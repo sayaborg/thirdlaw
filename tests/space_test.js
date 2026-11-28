@@ -24,6 +24,14 @@ console.log('-- 1b. 左向き（照準を左へ）でも同じ速さが出て、
     const v = Math.hypot(m.vx, m.vy); o += `${n} ${v.toFixed(2)} m/s  `; check(Math.abs(v / ref - 1) < 0.01 && mt < 0.5 * DEG && m.facing === -1, n + ' が右向きと合わない'); }
   console.log(o); }
 
+console.log('-- 1c. 上へ 10 m/s で流れているときに、前を 1.5 秒押す（横の流れも止める 切／入）');
+for (const drift of [false, true]) {
+  const w = S.newSpaceWorld(empty()), m = w.m; w.driftStop = drift; m.vy = 10; let mt = 0, tz = null;
+  run(w, 1.5, { mx: 1 }, t => { mt = Math.max(mt, Math.abs(m.th)); if (tz === null && Math.abs(m.vy) < 0.1) tz = t; });
+  console.log(`${drift ? '入' : '切'}\t前の速度 ${m.vx.toFixed(2)} m/s  残った上への速度 ${m.vy.toFixed(2)} m/s  ${tz === null ? '' : `流れが止まるまで ${tz.toFixed(2)} 秒  `}回った角度 最大 ${(mt / DEG).toFixed(3)}°  噴いた量 ${(m.used / 1000).toFixed(0)} kN·s`);
+  check(mt < 0.5 * DEG, '回った'); if (drift) check(Math.abs(m.vy) < 0.1, '流れが止まらない'); else check(Math.abs(m.vy - 10) < 0.01, '切なのに流れが変わった');
+}
+
 console.log('-- 2. 前へ 32 m/s から自動で止まる');
 for (const e of [0, 45, 90]) {
   const w = S.newSpaceWorld(empty()), m = w.m; m.x = 10; m.vx = 32; const x0 = m.x, u0 = m.used; let tS = null, mt = 0;

@@ -70,6 +70,7 @@
     <label class="sp">背中の推力 <input type="range" id="rBack" min="0" max="160" step="1"> <span id="vBack"></span> kN</label>
     <label class="sp">肩の推力 <input type="range" id="rSho" min="0" max="120" step="1"> <span id="vSho"></span> kN</label>
     <button id="bAuto" class="sp" aria-pressed="true">自動で止める <kbd>T</kbd></button>
+    <button id="bDrift" class="sp" aria-pressed="false">横の流れも止める <kbd>F</kbd></button>
   </div>
   <div class="cols">
     <section class="sp">
@@ -78,6 +79,7 @@
         <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>押したい向き（8 方向）。矢印キーでも同じ</dd>
         <dt>マウス</dt><dd>照準。左ボタンで機関砲、右ボタンか <kbd>E</kbd> で主砲</dd>
         <dt><kbd>T</kbd></dt><dd>キーを離したとき自動で止めるかどうか</dd>
+        <dt><kbd>F</kbd></dt><dd>キーを押しているあいだ、押していない向き（横）の流れも止めるかどうか。最初は切</dd>
         <dt><kbd>V</kbd></dt><dd>力の表示（各噴射口の力は水色、合計は黄色、速度は白）</dd>
       </dl>
       <ul>
@@ -147,7 +149,7 @@ const ART = /*ART*/;
   let Z = 3;
   const IMG = {}; for (const [k, v] of Object.entries(ART)) { IMG[k] = new Image(); IMG[k].src = v; }
   let w = newWorld(); w.turret.on = false; w.turret.dead = 1e9;
-  let mode = 'ground', autoStop = true; const thLim = [null, P.thBack, P.thSho], ASOL = arenaSolids(); // 試験場：推力の上限（主・背中・肩）は画面で変えられる
+  let mode = 'ground', autoStop = true, driftStop = false; const thLim = [null, P.thBack, P.thSho], ASOL = arenaSolids(); // 試験場：推力の上限（主・背中・肩）は画面で変えられる
   const keys = {}, edge = { jump: false, cannon: false, hit: false };
   let showJ = true; const bones = [];
   let mouse = null, mdown = false, showF = true, slow = false, started = false;
@@ -164,7 +166,7 @@ const ART = /*ART*/;
   fit(); addEventListener('resize', fit);
   function reset() {
     parts.length = 0;
-    if (mode === 'space') { setSolids(ASOL); w = newSpaceWorld(ARENA); w.thLim = thLim; w.autoStop = autoStop; camX = w.m.x; camY = w.m.y; return; }
+    if (mode === 'space') { setSolids(ASOL); w = newSpaceWorld(ARENA); w.thLim = thLim; w.autoStop = autoStop; w.driftStop = driftStop; camX = w.m.x; camY = w.m.y; return; }
     setSolids(SOL); w = newWorld(); w.turret.on = false; w.turret.dead = 1e9; camX = 0; camY = w.m.y - 4;
   }
   function enter(md) { mode = md; document.body.classList.toggle('space', md === 'space'); if (md === 'space') setWorld(G0); else setWorld(G0 * parseFloat($('selG').value)); reset(); started = true; $('start').style.display = 'none'; cv.focus(); last = 0; }
@@ -176,6 +178,7 @@ const ART = /*ART*/;
   $('rBack').addEventListener('input', e => { thLim[1] = parseFloat(e.target.value) * 1000; syncTh(); });
   $('rSho').addEventListener('input', e => { thLim[2] = parseFloat(e.target.value) * 1000; syncTh(); });
   $('bAuto').addEventListener('click', () => { autoStop = !autoStop; w.autoStop = autoStop; setP($('bAuto'), autoStop); });
+  $('bDrift').addEventListener('click', () => { driftStop = !driftStop; w.driftStop = driftStop; setP($('bDrift'), driftStop); });
   $('bForce').addEventListener('click', () => { showF = !showF; setP($('bForce'), showF); });
   $('bJoint').addEventListener('click', () => { showJ = !showJ; setP($('bJoint'), showJ); });
   
@@ -198,6 +201,7 @@ const ART = /*ART*/;
     
     if (e.code === 'KeyQ') $('bSlow').click();
     if (e.code === 'KeyT' && mode === 'space') $('bAuto').click();
+    if (e.code === 'KeyF' && mode === 'space') $('bDrift').click();
     if (e.code === 'KeyR') reset();
   });
   addEventListener('keyup', e => { keys[e.code] = false; });

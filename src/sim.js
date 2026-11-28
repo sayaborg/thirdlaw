@@ -30,7 +30,7 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   bp: [-9 / 11, 3 / 11], st: [1 / 11, 5 / 11], // 背中と肩の噴射口の位置（重心から、px ÷ 11。背中 [-9,3] px、肩 [1,5] px は腕を下げた姿勢）。仮の値で、調整画面で決めた値に差し替える
   thBack: 77000, thSho: 40000, // 背中と肩の推力 [N]。仮の値
   bpArc: 135 * Math.PI / 180, stArc: 90 * Math.PI / 180, // 力を出せる向きの幅：背中は真前 ±135°、肩は上腕の向き ±90°
-  spKp: 36, spKd: 10, spTq: 45000, spStopT: 0.1, // 無重力の姿勢の戻し（ばね・減衰、回す力の上限 [N·m]。合計の力 0 のまま出せる範囲に収めてある）と、自動で止めるときの絞り（速さ ÷ この時間 の減速を求める）
+  spKp: 36, spKd: 10, spTq: 45000, spStopT: 0.1, spDriftA: 15, // 無重力の姿勢の戻し（ばね・減衰、回す力の上限 [N·m]。合計の力 0 のまま出せる範囲に収めてある）と、自動で止めるときの絞り（速さ ÷ この時間 の減速を求める）。spDriftA：横の流れを止めるときに、押す向きの加速をこの値 [m/s²] と見なして向きを傾ける（傾きは最大 45°）
   ice: [1e9, 1e9],
   mu: [1.5, 1.2], muIce: [0.12, 0.08], // [静止, 動]
 };
@@ -634,7 +634,7 @@ function allocThrust(dir, want, tau, eb, lim) {
 function makeRock(o) { const r = o.r, M = 2500 * 4 / 3 * Math.PI * r * r * r; return { x: o.x, y: o.y, r, vx: o.vx || 0, vy: o.vy || 0, a: o.a || 0, om: o.om || 0, M, I: 0.4 * M * r * r, seed: o.seed || 1 }; }
 function rockImpulse(rk, px, py, jx, jy) { rk.vx += jx / rk.M; rk.vy += jy / rk.M; rk.om += ((px - rk.x) * jy - (py - rk.y) * jx) / rk.I; }
 function newSpaceWorld(arena) {
-  const w = newWorld(); w.space = true; w.autoStop = true; w.arena = arena; w.turret.on = false; w.turret.dead = 1e9; w.enemies = [];
+  const w = newWorld(); w.space = true; w.autoStop = true; w.driftStop = false; w.arena = arena; w.turret.on = false; w.turret.dead = 1e9; w.enemies = [];
   w.rocks = arena.rocks.map(makeRock); w.ref = [0, 0]; // ref：止まる基準の速度（試験場は世界に対して止まる）
   const m = w.m; m.x = arena.start[0]; m.y = arena.start[1]; m.fuel = 1; m.used = 0; m.thr = []; m.tqRes = 0;
   m.feet.forEach(f => { f.st = 'AIR'; f.phi = 0; f.om = 0; f.x = m.x; f.y = m.y + P.hip[1] - P.lAir; });
@@ -647,7 +647,11 @@ function stepSpace(w, inp, dt, fr) {
   // ── 押したい力：方向キーの向きへ全力。入力がなければ、基準に対する速度を打ち消す向きへ（速さに応じて絞る）──
   const mx = inp.mx || 0, my = inp.my || 0, rvx = m.vx - w.ref[0], rvy = m.vy - w.ref[1], sp = Math.hypot(rvx, rvy);
   let wx = 0, wy = 0, want = 0;
-  if (mx || my) { wx = mx; wy = my; want = 1e9; }
+  if (mx || my) { wx = mx; wy = my; want = 1e9;
+    if (w.driftStop) { // 押していない向き（横）の流れも止める：押す向きを、流れを打ち消す側へ傾ける
+      const L = Math.hypot(mx, my), ux = mx / L, uy = my / L, vp = -rvx * uy + rvy * ux, k = clamp(-vp / P.spStopT / P.spDriftA, -1, 1);
+      wx = ux - uy * k; wy = uy + ux * k;
+    } }
   else if (w.autoStop && sp > 1e-4) { wx = -rvx; wy = -rvy; want = P.M * sp / P.spStopT; }
   // ── 姿勢：傾きと回る速さから、戻すための回す力 ──
   const tau = clamp(P.I * (P.spKp * wrap(-m.th) - P.spKd * m.om), -P.spTq, P.spTq);
