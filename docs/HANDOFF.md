@@ -176,6 +176,13 @@
 9. 音。
 10. ローラーの最高速を公式の 53 km/h に合わせるか。
 
+## 8.5 訂正と追記（2026-11-28、リポジトリへ移したあと）
+
+- **原作のステージのデータが `src/stage1.js` にあった。** 原作の配置表と当たりの四角で、CLAUDE.md の「原作のデータは `assets/original/` にだけ置く」に反していた。決定（ユーザー、2026-11-28）：`assets/original/stage1.js` へ移す。`src/stage.js` は読み込みと形の変換だけにし、`build.py --placeholder` は仮のステージ（`assets/placeholder/stage1.js`）を使う。
+- 仮の絵の地形（`assets/placeholder/art.json` の `bg1`）も、原作の当たりの四角から描いていた。仮のステージから描くように直し、作り直した。
+- 移す前のコミット（`486d517`、`7b74028`）には `src/stage1.js` と古い `bg1` が残っている。公開のときに取り除く履歴に含める。
+- `docs/handoff/CODE_INSTRUCTIONS.md` の「`src/`（sim.js、page.html、stage1.js）」は移す前の記述。今は `src/`（sim.js、page.html、stage.js）。
+
 ## 9. 過去の間違い（繰り返さない）
 
 - $7E1952/$1954 を自機の位置と思い込んだ（正しくは $14EC/$14F0）。

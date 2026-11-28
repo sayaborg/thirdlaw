@@ -14,11 +14,11 @@
 ## 動かし方
 
 ```
-python3 tools/build.py                 # dist/thirdlaw_dev.html（原作の絵）
-python3 tools/build.py --placeholder   # dist/thirdlaw.html（仮の絵）
+python3 tools/build.py                 # dist/thirdlaw_dev.html（原作の絵とステージ）
+python3 tools/build.py --placeholder   # dist/thirdlaw.html（仮の絵と仮のステージ）
 sh tests/run_all.sh                    # 物理のテスト（Node.js）
 python3 tools/tuner/build_tuner.py     # dist/mech_tuner.html（関節と噴射口の位置を決める画面）
-python3 tools/make_placeholder_art.py  # 仮の絵を作り直す（地形を変えたとき）
+python3 tools/make_placeholder_art.py  # 仮の絵を作り直す（仮のステージを変えたとき）
 ```
 
 できた HTML をブラウザで開きます。A/D 歩く、W ジャンプ（押し続けると噴射）、S しゃがむ、Shift ローラー、マウスで照準、左クリックでバルカン、右クリックで主砲、J で開発用の表示。
@@ -29,9 +29,9 @@ python3 tools/make_placeholder_art.py  # 仮の絵を作り直す（地形を変
 |---|---|
 | `src/sim.js` | 物理（機体、脚、噴射、反動、敵）。Node.js でもブラウザでも動く |
 | `src/page.html` | 画面の雛形（描画、入力、HUD） |
-| `src/stage1.js` | ヴァルケン ステージ1 の地形と配置 |
+| `src/stage.js` | ステージの読み込み（当たりの四角を物理の形に直す）。地形と配置の中身は `assets/original/stage1.js`（原作）か `assets/placeholder/stage1.js`（仮） |
 | `assets/original/` | 原作から取り出した絵とデータ（`art.json`、マップ画像、部品の絵、エミュレータの状態ファイル）。**公開前に取り除く** |
-| `assets/placeholder/` | 仮の絵（`tools/make_placeholder_art.py` が作る） |
+| `assets/placeholder/` | 仮の絵（`tools/make_placeholder_art.py` が作る）と仮のステージ（`stage1.js`。原作の地形を使わない単純な地形） |
 | `tests/` | 測定とテスト |
 | `tools/` | 組み立て、調整画面、調整に使った台本 |
 | `romtools/` | 原作の解析に使った自作の道具（逆アセンブラ、RAM への書き込みなど）。ROM は含まない |

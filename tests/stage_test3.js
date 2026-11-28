@@ -1,4 +1,4 @@
-const S = require('../src/sim.js'); const { stage1Solids, STAGE1 } = require('../src/stage1.js');
+const S = require('../src/sim.js'); const { stage1Solids, STAGE1 } = require('../src/stage.js');
 S.setSolids(stage1Solids(0.15)); const dt = 1/240; const X=px=>(px-STAGE1.px0)*0.15, Y=py=>(STAGE1.py0-py)*0.15, PXx=x=>x/0.15+STAGE1.px0, PYy=y=>STAGE1.py0-y/0.15;
 function run(name, init, script, T, every=1) { const w = S.newWorld(); w.turret.on = false; const m = w.m; init(m); let log = [], pj=false, mt=0, down=0, t0=Date.now();
   for (let t = 0; t < T; t += dt) { const i = Object.assign({ mx: 0, aimX: m.x + 30, aimY: m.y }, script(t, m)); i.jumpPressed = !!i.jump && !pj; pj = !!i.jump; S.step(w, i, dt); mt=Math.max(mt,Math.abs(m.th)); if(m.getup) down++;

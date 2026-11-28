@@ -2,7 +2,7 @@
 """仮の絵を作る（このリポジトリのために新しく描く、単純な図形だけの絵）。
   python3 tools/make_placeholder_art.py -> assets/placeholder/art.json
 原作の絵は使わない。使うのは、絵の大きさと、部品が占める四角の範囲（数値）だけ。
-地形の絵は src/stage1.js の当たりの四角から描く。
+地形の絵は仮のステージ（assets/placeholder/stage1.js）の当たりの四角から描く。原作の地形は使わない。
 """
 import os, re, json, io, base64, random
 from PIL import Image, ImageDraw
@@ -44,9 +44,9 @@ for k, (w, h, n, c) in STRIPS.items():
     art[k] = enc(im)
 
 # 地形：当たりの四角をそのまま描く
-src = open(os.path.join(root, 'src', 'stage1.js'), encoding='utf-8').read()
+src = open(os.path.join(root, 'assets', 'placeholder', 'stage1.js'), encoding='utf-8').read()
 rects = json.loads(re.search(r'rects:\s*(\[\[.*?\]\])', src, re.S).group(1))
-W, H = 5632, 976
+W, H = int(re.search(r'\bw:\s*(\d+)', src).group(1)), int(re.search(r'\bh:\s*(\d+)', src).group(1))
 bg = Image.new('RGBA', (W, H), (18, 22, 30, 255)); d = ImageDraw.Draw(bg)
 for x in range(0, W, 64): d.line([x, 0, x, H], fill=(24, 29, 39, 255))
 for y in range(0, H, 64): d.line([0, y, W, y], fill=(24, 29, 39, 255))
