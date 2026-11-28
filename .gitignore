@@ -1,0 +1,11 @@
+# ROM は入れない
+*.sfc
+*.smc
+*.srm
+local/
+# 作ったもの
+dist/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store

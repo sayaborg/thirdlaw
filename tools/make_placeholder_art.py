@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""仮の絵を作る（このリポジトリのために新しく描く、単純な図形だけの絵）。
+  python3 tools/make_placeholder_art.py -> assets/placeholder/art.json
+原作の絵は使わない。使うのは、絵の大きさと、部品が占める四角の範囲（数値）だけ。
+地形の絵は src/stage1.js の当たりの四角から描く。
+"""
+import os, re, json, io, base64, random
+from PIL import Image, ImageDraw
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# 名前: (幅, 高さ, 部品の範囲 x0,y0,x1,y1, 色)
+BLUE, BLUE_F = (126, 170, 214), (84, 118, 156)        # 自機／自機の奥の脚
+ORG, ORG_F = (214, 142, 92), (150, 98, 66)            # 敵メカ（盾なし）
+RED, RED_F = (200, 96, 96), (140, 68, 68)             # 敵メカ（盾持ち）
+SPEC = {
+  'torso': (32, 32, (1, 2, 28, 27), BLUE), 'arm': (32, 32, (0, 0, 31, 18), BLUE),
+  'armA': (32, 32, (0, 0, 12, 14), BLUE), 'armB': (32, 32, (5, 8, 31, 18), (168, 176, 188)),
+  'thighn': (32, 32, (3, 0, 16, 11), BLUE), 'shinn': (32, 32, (3, 8, 17, 21), BLUE), 'footn': (32, 32, (3, 19, 19, 24), BLUE),
+  'thighf': (32, 32, (3, 0, 16, 11), BLUE_F), 'shinf': (32, 32, (3, 8, 17, 21), BLUE_F), 'footf': (32, 32, (3, 19, 19, 24), BLUE_F),
+  'e10torso': (32, 32, (0, 0, 32, 32), ORG),
+  'e10thighn': (32, 32, (0, 0, 20, 19), ORG), 'e10shinn': (32, 32, (2, 15, 19, 21), ORG), 'e10footn': (32, 32, (1, 21, 28, 25), ORG),
+  'e10thighf': (32, 32, (0, 0, 20, 19), ORG_F), 'e10shinf': (32, 32, (2, 15, 19, 21), ORG_F), 'e10footf': (32, 32, (1, 21, 28, 25), ORG_F),
+  'e1atorso': (32, 32, (0, 0, 32, 32), RED),
+  'e1athighn': (32, 32, (0, 0, 22, 22), RED), 'e1ashinn': (32, 32, (2, 19, 10, 22), RED), 'e1afootn': (32, 32, (1, 22, 32, 32), RED),
+  'e1athighf': (32, 32, (0, 0, 22, 22), RED_F), 'e1ashinf': (32, 32, (2, 19, 10, 22), RED_F), 'e1afootf': (32, 32, (1, 22, 32, 32), RED_F),
+  'e1ashield': (16, 32, (0, 0, 16, 32), (230, 206, 110)),
+  'enemy1a': (44, 55, (0, 0, 44, 55), RED),
+  'itembox': (16, 16, (0, 0, 16, 16), (110, 190, 120)), 'itemP': (16, 16, (2, 2, 14, 14), (240, 240, 150)),
+  'saucer': (31, 32, (0, 8, 31, 24), (176, 130, 210)),
+}
+STRIPS = {'enemy10Walk': (1200, 49, 24, ORG), 'enemy1aWalk': (1056, 55, 24, RED)}   # 幅, 高さ, コマ数, 色
+
+def dark(c, k=0.55): return tuple(int(v * k) for v in c)
+def box(w, h, b, c):
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle([b[0], b[1], b[2] - 1, b[3] - 1], fill=c + (255,), outline=dark(c) + (255,)); return im
+def enc(im):
+    buf = io.BytesIO(); im.save(buf, 'PNG', optimize=True); return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
+
+art = {k: enc(box(*v)) for k, v in SPEC.items()}
+for k, (w, h, n, c) in STRIPS.items():
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); fw = w // n
+    for i in range(n): d.rectangle([i * fw + 4, 4, (i + 1) * fw - 5, h - 1], fill=c + (255,), outline=dark(c) + (255,))
+    art[k] = enc(im)
+
+# 地形：当たりの四角をそのまま描く
+src = open(os.path.join(root, 'src', 'stage1.js'), encoding='utf-8').read()
+rects = json.loads(re.search(r'rects:\s*(\[\[.*?\]\])', src, re.S).group(1))
+W, H = 5632, 976
+bg = Image.new('RGBA', (W, H), (18, 22, 30, 255)); d = ImageDraw.Draw(bg)
+for x in range(0, W, 64): d.line([x, 0, x, H], fill=(24, 29, 39, 255))
+for y in range(0, H, 64): d.line([0, y, W, y], fill=(24, 29, 39, 255))
+for r in rects:
+    x0, y0, x1, y1 = r[:4]; thin = len(r) > 4 and r[4]
+    if thin: d.rectangle([x0, y0, x1 - 1, y0 + 3], fill=(150, 170, 190, 255))
+    else:
+        d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=(58, 68, 86, 255)); d.line([x0, y0, x1 - 1, y0], fill=(120, 136, 160, 255))
+art['bg1'] = enc(bg)
+rnd = random.Random(3); far = Image.new('RGBA', (271, 456), (10, 12, 18, 255)); d = ImageDraw.Draw(far)
+for _ in range(60): d.point((rnd.randrange(271), rnd.randrange(456)), fill=(60, 66, 80, 255))
+art['bg2'] = enc(far)
+
+dst = os.path.join(root, 'assets', 'placeholder', 'art.json')
+os.makedirs(os.path.dirname(dst), exist_ok=True)
+json.dump(art, open(dst, 'w'))
+print('wrote', dst, os.path.getsize(dst), 'bytes', len(art), 'images')
