@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASSAULT SUITS ステージ1 試作 15（参照用）</title>
+<title>重装機兵 THIRD LAW 試作</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -13,9 +13,13 @@
   h1 span { color: var(--dim); font-weight: 400; letter-spacing: 0; margin-left: .8em; }
   #wrap { position: relative; background:#000; line-height:0; display:flex; justify-content:center; }
   canvas { display:block; cursor: crosshair; image-rendering: pixelated; }
-  #start { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(8,10,14,.72); color:var(--ink); font-size:15px; line-height:1.7; letter-spacing:.1em; border:0; width:100%; cursor:pointer; font-family:inherit; }
-  #hud { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; margin:8px 0 0; font:13px ui-monospace,Menlo,Consolas,monospace; color:var(--ink); }
-  #hud b { color:var(--dim); font-weight:400; margin-right:6px; }
+  #start { position:absolute; inset:0; display:flex; flex-direction:column; gap:14px; align-items:center; justify-content:center; background:rgba(8,10,14,.72); line-height:1.7; }
+  #start button { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:3px; padding:10px 22px; min-width:300px; font:inherit; font-size:15px; letter-spacing:.1em; cursor:pointer; }
+  #start button:hover { border-color:var(--acc); color:var(--acc); }
+  .bar input[type=range] { vertical-align:middle; width:140px; }
+  .sp, .hud.sp { display:none; } body.space .sp { display:revert; } body.space .hud.sp { display:flex; } body.space .gr { display:none; }
+  #hud, .hud { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; margin:8px 0 0; font:13px ui-monospace,Menlo,Consolas,monospace; color:var(--ink); }
+  #hud b, .hud b { color:var(--dim); font-weight:400; margin-right:6px; }
   .mt { display:inline-block; width:90px; height:8px; background:var(--line); vertical-align:middle; }
   .mt i { display:block; height:100%; }
   .bar { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 0; align-items:center; }
@@ -32,31 +36,59 @@
 </head>
 <body>
 <main>
-  <h1>ASSAULT SUITS<span>ステージ1 試作 15 ― ヴァルケン1面の最初の区画を実物理で（原作の絵は参照用）</span></h1>
-  <div id="wrap"><canvas id="cv"></canvas><button id="start">クリックで開始（キーボード＋マウス）</button></div>
+  <h1>重装機兵 THIRD LAW<span>試作 ― ステージ1（地上）と、無重力の試験場</span></h1>
+  <div id="wrap"><canvas id="cv"></canvas><div id="start"><button id="goGround">ステージ1（地上）</button><button id="goSpace">無重力の試験場</button></div></div>
   <div id="hud">
-    <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
+    <span class="gr"><b>速度</b><span id="hSpd">0.0 m/s</span></span>
     <span><b>状態</b><span id="hMode">WALK</span></span>
-    <span><b>位置</b><span id="hPos">0 m</span></span>
+    <span class="gr"><b>位置</b><span id="hPos">0 m</span></span>
     <span><b>耐久</b><span class="mt"><i id="mHP" style="background:var(--rd)"></i></span></span>
     <span><b>武器</b><span id="hLv">L1 P0/4</span></span>
-    <span><b>ブースト</b><span class="mt"><i id="mBoost" style="background:var(--cy)"></i></span></span>
+    <span class="gr"><b>ブースト</b><span class="mt"><i id="mBoost" style="background:var(--cy)"></i></span></span>
     <span><b>主砲</b><span class="mt"><i id="mCannon" style="background:var(--acc)"></i></span></span>
-    <span><b>脚の荷重</b><span class="mt"><i id="mLoad" style="background:var(--ok)"></i></span></span>
+    <span class="gr"><b>脚の荷重</b><span class="mt"><i id="mLoad" style="background:var(--ok)"></i></span></span>
     <span id="hSlip" style="color:var(--rd)"></span>
     <span><b>表示</b><span id="hRes"></span></span>
   </div>
+  <div class="hud sp">
+    <span><b>速さ</b><span id="sV"></span></span>
+    <span><b>回る速さ</b><span id="sOm"></span></span>
+    <span><b>傾き</b><span id="sTh"></span></span>
+    <span><b>今の噴射 主／背中／肩</b><span id="sF"></span></span>
+    <span><b>残る回す力</b><span id="sRes"></span></span>
+    <span><b>噴いた量</b><span id="sUsed"></span></span>
+  </div>
   <div class="bar">
-    <label>重力 <select id="selG"><option value="1">1.0 G（地球）</option><option value="0.7">0.7 G</option><option value="0.5">0.5 G</option><option value="0.38">0.38 G（火星）</option><option value="0.17">0.17 G（月）</option></select></label>
+    <label class="gr">重力 <select id="selG"><option value="1">1.0 G（地球）</option><option value="0.7">0.7 G</option><option value="0.5">0.5 G</option><option value="0.38">0.38 G（火星）</option><option value="0.17">0.17 G（月）</option></select></label>
     <button id="bJoint" aria-pressed="true">関節と線 <kbd>J</kbd></button>
     <button id="bForce" aria-pressed="true">力の表示 <kbd>V</kbd></button>
     
     <button id="bSlow" aria-pressed="false">スロー 1/4 <kbd>Q</kbd></button>
     <button id="bHit">試験被弾 <kbd>H</kbd></button>
     <button id="bReset">やり直し <kbd>R</kbd></button>
+    <button id="bMenu">入り口へ戻る</button>
+    <label class="sp">背中の推力 <input type="range" id="rBack" min="0" max="160" step="1"> <span id="vBack"></span> kN</label>
+    <label class="sp">肩の推力 <input type="range" id="rSho" min="0" max="120" step="1"> <span id="vSho"></span> kN</label>
+    <button id="bAuto" class="sp" aria-pressed="true">自動で止める <kbd>T</kbd></button>
   </div>
   <div class="cols">
-    <section>
+    <section class="sp">
+      <h2>無重力の試験場</h2>
+      <dl>
+        <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>押したい向き（8 方向）。矢印キーでも同じ</dd>
+        <dt>マウス</dt><dd>照準。左ボタンで機関砲、右ボタンか <kbd>E</kbd> で主砲</dd>
+        <dt><kbd>T</kbd></dt><dd>キーを離したとき自動で止めるかどうか</dd>
+        <dt><kbd>V</kbd></dt><dd>力の表示（各噴射口の力は水色、合計は黄色、速度は白）</dd>
+      </dl>
+      <ul>
+        <li>重力 0。広さは画面 3 枚 × 2 枚（115 m × 67 m）。壁で囲ってある。岩は 7 個（うち 3 個はゆっくり動く）。岩は仮の図形</li>
+        <li>噴射口は 3 基：主噴射（真上 ±20° へ押す）、背中（真前 ±135° へ押す）、肩（上腕の向き ±90° へ押す。腕と一緒に回る）</li>
+        <li>押したい向きの力と、姿勢を戻す回す力を、3 基に割り振る。回す力が合わないぶんは、そのまま機体を回す</li>
+        <li>燃料は無制限。噴いた量（力 × 時間の合計）だけ数えている</li>
+        <li>脚は力を抜いていて、加速の反対へ流れる。脚は岩をよけるだけで、力は伝えない</li>
+      </ul>
+    </section>
+    <section class="gr">
       <h2>操作</h2>
       <dl>
         <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>歩く（空中ブースト中は機体を傾ける）</dd>
@@ -67,7 +99,7 @@
         <dt>マウス</dt><dd>照準。左ボタンで機関砲、右ボタンか <kbd>E</kbd> で主砲</dd>
       </dl>
     </section>
-    <section>
+    <section class="gr">
       <h2>この版について</h2>
       <ul>
         <li>ヴァルケン1面の最初の場面の全体（845 m × 146 m）。手前の面は原作の面データから再構成した。遠景は取れた範囲だけで、先へ進むと黒くなる</li>
@@ -115,6 +147,7 @@ const ART = /*ART*/;
   let Z = 3;
   const IMG = {}; for (const [k, v] of Object.entries(ART)) { IMG[k] = new Image(); IMG[k].src = v; }
   let w = newWorld(); w.turret.on = false; w.turret.dead = 1e9;
+  let mode = 'ground', autoStop = true; const thLim = [null, P.thBack, P.thSho], ASOL = arenaSolids(); // 試験場：推力の上限（主・背中・肩）は画面で変えられる
   const keys = {}, edge = { jump: false, cannon: false, hit: false };
   let showJ = true; const bones = [];
   let mouse = null, mdown = false, showF = true, slow = false, started = false;
@@ -129,8 +162,20 @@ const ART = /*ART*/;
     $('hRes').textContent = cv.width + '×' + cv.height + '（' + Z + '倍）';
   }
   fit(); addEventListener('resize', fit);
-  function reset() { w = newWorld(); w.turret.on = false; w.turret.dead = 1e9; parts.length = 0; camX = 0; camY = w.m.y - 4; }
-  $('start').addEventListener('click', () => { started = true; $('start').style.display = 'none'; cv.focus(); last = 0; });
+  function reset() {
+    parts.length = 0;
+    if (mode === 'space') { setSolids(ASOL); w = newSpaceWorld(ARENA); w.thLim = thLim; w.autoStop = autoStop; camX = w.m.x; camY = w.m.y; return; }
+    setSolids(SOL); w = newWorld(); w.turret.on = false; w.turret.dead = 1e9; camX = 0; camY = w.m.y - 4;
+  }
+  function enter(md) { mode = md; document.body.classList.toggle('space', md === 'space'); if (md === 'space') setWorld(G0); else setWorld(G0 * parseFloat($('selG').value)); reset(); started = true; $('start').style.display = 'none'; cv.focus(); last = 0; }
+  $('goGround').addEventListener('click', () => enter('ground'));
+  $('goSpace').addEventListener('click', () => enter('space'));
+  $('bMenu').addEventListener('click', () => { started = false; $('start').style.display = ''; });
+  const syncTh = () => { $('rBack').value = thLim[1] / 1000; $('rSho').value = thLim[2] / 1000; $('vBack').textContent = (thLim[1] / 1000).toFixed(0); $('vSho').textContent = (thLim[2] / 1000).toFixed(0); };
+  syncTh();
+  $('rBack').addEventListener('input', e => { thLim[1] = parseFloat(e.target.value) * 1000; syncTh(); });
+  $('rSho').addEventListener('input', e => { thLim[2] = parseFloat(e.target.value) * 1000; syncTh(); });
+  $('bAuto').addEventListener('click', () => { autoStop = !autoStop; w.autoStop = autoStop; setP($('bAuto'), autoStop); });
   $('bForce').addEventListener('click', () => { showF = !showF; setP($('bForce'), showF); });
   $('bJoint').addEventListener('click', () => { showJ = !showJ; setP($('bJoint'), showJ); });
   
@@ -152,6 +197,7 @@ const ART = /*ART*/;
     if (e.code === 'KeyJ') $('bJoint').click();
     
     if (e.code === 'KeyQ') $('bSlow').click();
+    if (e.code === 'KeyT' && mode === 'space') $('bAuto').click();
     if (e.code === 'KeyR') reset();
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
@@ -173,6 +219,7 @@ const ART = /*ART*/;
   function input() {
     const i = {
       mx: ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0),
+      my: ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0),
       walk: !!(keys.KeyW || keys.ArrowUp), crouch: !!(keys.KeyS || keys.ArrowDown), jump: !!keys.Space, jumpPressed: edge.jump,
       dash: !!(keys.ShiftLeft || keys.ShiftRight), fire: mdown, cannon: !!(keys.KeyE || keys.RMB || edge.cannon), hit: edge.hit, aimX: null, aimY: null,
     };
@@ -187,6 +234,7 @@ const ART = /*ART*/;
       if (e === 'cannon') { shake = Math.max(shake, 3); flash = 0.07; }
       else if (e === 'mg') flash = Math.max(flash, 0.03);
       else if (e === 'bottom') { shake = Math.max(shake, 3); puff(m.x, m.dbg.ys || 0, 8, '#8d8674', 8, .5); }
+      else if (Array.isArray(e) && e[0] === 'bump') { puff(e[1], e[2], 8, '#9aa3b2', 8, .4, 1); shake = Math.max(shake, 3); }
       else if (e === 'land') { puff(m.x, m.feet[0].y, 5, '#8d8674', 6, .4); shake = Math.max(shake, 1); }
       else if (Array.isArray(e)) {
         if (e[0] === 'spark') puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1);
@@ -198,9 +246,38 @@ const ART = /*ART*/;
     }
     if (m.dbg.slip && m.dbg.sup) for (const f of m.feet) if (f.st !== 'AIR' && f.st !== 'SW' && Math.random() < .25) puff(f.x, f.y, 1, '#b9a98a', 4, .35);
   }
+  // ── 試験場の絵（仮の図形。星・壁・岩）──
+  function fillPoly(pts, col) { // 多角形をドットの横線で塗る（アンチエイリアスなし）。pts は絵のドット座標
+    let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    y0 = Math.max(0, Math.ceil(y0)); y1 = Math.min(VH - 1, Math.floor(y1)); g.fillStyle = col;
+    for (let y = y0; y <= y1; y++) { const xs = [];
+      for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= y && b[1] > y) || (b[1] <= y && a[1] > y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }
+      xs.sort((p, q) => p - q);
+      for (let i = 0; i + 1 < xs.length; i += 2) { const xa = Math.max(0, Math.round(xs[i])), xb = Math.min(VW, Math.round(xs[i + 1])); if (xb > xa) g.fillRect(xa * Z, y * Z, (xb - xa) * Z, Z); } }
+  }
+  const rockShapes = {};
+  function rockShape(seed) { if (!rockShapes[seed]) { let q = seed * 7919 + 13; const rnd = () => { q = (q * 9301 + 49297) % 233280; return q / 233280; }; const a = []; for (let i = 0; i < 11; i++) a.push(0.8 + 0.2 * rnd()); rockShapes[seed] = a; } return rockShapes[seed]; }
+  function drawArena() {
+    g.fillStyle = '#05070b'; g.fillRect(0, 0, VW * Z, VH * Z);
+    for (let i = 0; i < 70; i++) { // 星：遠くにあるので、カメラの 1/5 だけ動く
+      const sx = ((i * 127.1 + 31) % 300 - camX / PX * 0.2) % 300, sy = ((i * 311.7 + 17) % 260 + camY / PX * 0.2) % 260;
+      R((sx + 300) % 300 - 20, (sy + 260) % 260 - 18, 1, 1, i % 5 ? '#39414f' : '#6b7688'); }
+    for (const r of ASOL) { const x0 = ax(r[0]), x1 = ax(r[1]), y0 = ay(r[2]), y1 = ay(r[3]); if (x1 < 0 || x0 > VW || y1 < 0 || y0 > VH) continue; // 壁
+      const xa = Math.max(0, Math.round(x0)), xb = Math.min(VW, Math.round(x1)), ya = Math.max(0, Math.round(y0)), yb = Math.min(VH, Math.round(y1)); if (xb > xa && yb > ya) { g.fillStyle = '#2a313c'; g.fillRect(xa * Z, ya * Z, (xb - xa) * Z, (yb - ya) * Z); } }
+    for (const rk of w.rocks) { const cx = ax(rk.x), cy = ay(rk.y), rp = rk.r / PX; if (cx < -rp || cx > VW + rp || cy < -rp || cy > VH + rp) continue;
+      const sh = rockShape(rk.seed), poly = k => sh.map((q, i) => { const a = rk.a + i / sh.length * 2 * Math.PI; return [cx + Math.cos(a) * rp * q * k, cy - Math.sin(a) * rp * q * k]; });
+      fillPoly(poly(1), '#3b4250'); fillPoly(poly(0.82).map(p => [p[0] - rp * 0.06, p[1] - rp * 0.06]), '#596274');
+      for (let i = 0; i < 3; i++) { const a = rk.a + 1 + i * 2.2, d = rp * (0.25 + 0.15 * i); R(cx + Math.cos(a) * d - 1, cy - Math.sin(a) * d - 1, Math.max(2, rp * 0.14), Math.max(2, rp * 0.1), '#454d5c'); } // 回っているのが見えるように、表面にしるし
+      if (showJ) for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * Math.PI; R(cx + Math.cos(a) * rp, cy - Math.sin(a) * rp, 1, 1, '#3cff6a'); } } // 開発用：当たりの円
+  }
   function draw(dtR) {
     const m = w.m, fr = frame(m), D = m.dbg, f = m.facing;
-    const tx = m.x + f * 4 + m.vx * 0.3, ty = m.y - 4 + clamp(m.vy * 0.25, -8, 4);
+    const SPC = mode === 'space';
+    let tx = m.x + f * 4 + m.vx * 0.3, ty = m.y - 4 + clamp(m.vy * 0.25, -8, 4);
+    if (SPC) { // 試験場：機体を画面のまん中に。壁の外は少しだけ見せる
+      const hw = VW / 2 * PX, up = GY * PX, dn = (VH - GY) * PX, mg = 3;
+      tx = clamp(m.x + f * 3 + clamp(m.vx * 0.25, -8, 8), hw - mg, ARENA.w - hw + mg); ty = clamp(m.y - (GY - VH / 2) * PX + clamp(m.vy * 0.2, -6, 6), dn - mg, ARENA.h - up + mg);
+    }
     camX += (tx - camX) * Math.min(1, dtR * 4); camY += (ty - camY) * Math.min(1, dtR * 5);
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
     const sh = shake > 0.3 ? [Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake)] : [0, 0];
@@ -210,8 +287,10 @@ const ART = /*ART*/;
     // 原作の背景：遠景（BG2）はカメラの 1/64（横）・1/2（縦）で動く。手前（BG1）は世界に固定
     const CL = 968 + STAGE1.px0 + camX / PX - VW / 2, CT = STAGE1.py0 - camY / PX - GY;
     const h2 = 18 + (CL - 1267) / 64, v2 = 29 + (CT - 60) * 0.5;
+    if (!SPC) {
     g.drawImage(IMG.bg2, Math.round((14 - h2) * Z), Math.round((5 - v2) * Z), IMG.bg2.width * Z, IMG.bg2.height * Z);
     g.drawImage(IMG.bg1, Math.round((VW / 2 - STAGE1.px0 - camX / PX) * Z), Math.round((GY - STAGE1.py0 + camY / PX) * Z), IMG.bg1.width * Z, IMG.bg1.height * Z);
+    } else drawArena();
     const gy = Math.round(ay(D.ys || 0));
     // ── 機体：部品ごとに位置と回転を高解像度で置く（補間なし）──
     const spr = (img, wx, wy, ang, px, py, mirror) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * (mirror ? -1 : 1), Z); g.rotate(-ang); g.drawImage(img, -px, -py); g.restore(); };
@@ -238,6 +317,12 @@ const ART = /*ART*/;
     bones.length = 0;
     const order = f > 0 ? [1, 0] : [0, 1];
     legArt(m.feet[order[0]], true, 1);
+    if (SPC) for (const t of m.thr) { // 噴射の炎：力と反対の向きへ、強さに比例した長さ
+      const F = Math.hypot(t.fx, t.fy); if (F < 800) continue;
+      const L = F / 77000 * (2.6 + Math.random() * 1.2), ux = -t.fx / F, uy = -t.fy / F;
+      PL(ax(t.x), ay(t.y), ax(t.x + ux * L), ay(t.y + uy * L), '#ffb14a', F > 30000 ? 3 : 2); PL(ax(t.x), ay(t.y), ax(t.x + ux * L * .55), ay(t.y + uy * L * .55), '#fff3c4', 1);
+      if (Math.random() < .3) parts.push({ x: t.x + ux * L, y: t.y + uy * L, vx: m.vx + ux * 9, vy: m.vy + uy * 9, life: .25, col: '#c9773a' });
+    }
     if (m.boost) {
       const a = m.th + m.gim, n = fr.noz, L = 2.4 + Math.random() * 1.4, ex = n[0] + Math.sin(a) * L, ey = n[1] - Math.cos(a) * L;
       PL(ax(n[0]), ay(n[1]), ax(ex), ay(ey), '#ffb14a', 3); PL(ax(n[0]), ay(n[1]), ax(n[0] + Math.sin(a) * L * .55), ay(n[1] - Math.cos(a) * L * .55), '#fff3c4', 1);
@@ -285,13 +370,13 @@ const ART = /*ART*/;
     for (const s of w.shots) PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), s.own ? '#ffe9a6' : '#ff7b62', s.big ? 2 : 1);
     for (let k = parts.length - 1; k >= 0; k--) {
       const p = parts[k]; p.life -= dtR; if (p.life <= 0) { parts.splice(k, 1); continue; }
-      p.x += p.vx * dtR; p.y += p.vy * dtR; p.vy -= G * dtR; R(ax(p.x), ay(p.y) - 1, 1, 1, p.col);
+      p.x += p.vx * dtR; p.y += p.vy * dtR; p.vy -= (SPC ? 0 : G) * dtR; R(ax(p.x), ay(p.y) - 1, 1, 1, p.col);
     }
     if (showJ) { // 開発用：当たりの箱
-      for (const r of SOL) { const cT = r[4] ? '#ffe14a' : '#3cff6a'; const x0 = ax(r[0]), x1 = ax(r[1]), y0 = ay(r[2]), y1 = ay(r[3]); if (x1 < -4 || x0 > VW + 4 || y1 < -4 || y0 > VH + 4) continue;
+      for (const r of (SPC ? ASOL : SOL)) { const cT = r[4] ? '#ffe14a' : '#3cff6a'; const x0 = ax(r[0]), x1 = ax(r[1]), y0 = ay(r[2]), y1 = ay(r[3]); if (x1 < -4 || x0 > VW + 4 || y1 < -4 || y0 > VH + 4) continue;
         R(x0, y0, x1 - x0, 1, cT); R(x0, y1, x1 - x0, 1, '#1f8a3a'); R(x0, y0, 1, y1 - y0, '#1f8a3a'); R(x1, y0, 1, y1 - y0, '#1f8a3a'); }
     }
-    if (showJ) { // 開発用：原作の物体の配置（種類ごとに色分け）
+    if (showJ && !SPC) { // 開発用：原作の物体の配置（種類ごとに色分け）
       const KC = {"2": "#6a6a6a", "10": "#ff9d2e", "14": "#39d0ff", "16": "#ff3b3b", "20": "#c77dff", "22": "#ffffff", "24": "#ff5fd2", "26": "#ff2020"};
       for (const en of w.enemies) if (en.hp > 0 && en.ang !== undefined) PL(ax(en.x), ay(en.y), ax(en.x + Math.cos(en.ang) * 2.5), ay(en.y + Math.sin(en.ang) * 2.5), '#ff4d4d', 1);
       for (const en of w.enemies) if (en.hp > 0) { const x = ax(en.x), y = ay(en.y) - (en.type === 'walker' || en.type === 'suit' ? 56 : en.type === 'saucer' ? 10 : en.type === 'box' ? 12 : 0); if (x > -10 && x < VW + 10) R(x - 6, y - 10, Math.round(12 * en.hp / en.hp0), 1, '#ff4d4d'); }
@@ -309,8 +394,16 @@ const ART = /*ART*/;
       Ln(fr.hip, head, '#ffffff'); Ln(shp, el, '#ffe14a'); Ln(el, fr.muz, '#ffe14a'); Ln(fr.hip, fr.noz, '#8a96a6');
       for (const bn of bones) { const c = bn.far ? '#bff4ff' : '#ffd0f4'; J(bn.pts[1], c); J(bn.pts[2], c); }
       J(fr.hip, '#ffffff'); J(shp, '#fff6b0'); J(el, '#fff6b0'); J(fr.muz, '#fff6b0'); J(fr.noz, '#c0c8d4');
+      if (SPC) for (const t of m.thr) J([t.x, t.y], '#62c8e8'); // 噴射口の位置
     }
-    if (showF) {
+    if (showF && SPC) { // 開発用：各噴射口の力（水色）、合計の力（黄色）、速度（白）
+      const k = 3.5 / (P.M * G0); let sx = 0, sy = 0;
+      for (const t of m.thr) { sx += t.fx; sy += t.fy; if (Math.hypot(t.fx, t.fy) > 300) PL(ax(t.x), ay(t.y), ax(t.x + t.fx * k), ay(t.y + t.fy * k), '#62c8e8', 1); }
+      if (Math.hypot(sx, sy) > 300) PL(ax(m.x), ay(m.y), ax(m.x + sx * k), ay(m.y + sy * k), '#f2b84b', 1);
+      PL(ax(m.x), ay(m.y), ax(m.x + m.vx * 0.3), ay(m.y + m.vy * 0.3), '#ffffff', 1);
+      R(ax(m.x) - 2, ay(m.y), 5, 1, '#fff'); R(ax(m.x), ay(m.y) - 2, 1, 5, '#fff');
+    }
+    if (showF && !SPC) {
       if (D.sup && D.Fy > 1) {
         R(ax(D.lo), gy + 2, (D.hi - D.lo) / PX, 1, '#6fd08c');
         if (Math.abs(D.pReq - D.p) > 0.05) R(ax(D.pReq) - 1, gy + 4, 2, 2, '#ef6a5b');
@@ -322,8 +415,15 @@ const ART = /*ART*/;
     }
     // HUD（キャンバスの外）
     const rl = m.feet.every(q => q.st === 'RL');
+    if (SPC) {
+      const kn = t => (Math.hypot(t.fx, t.fy) / 1000).toFixed(0).padStart(3, ' ');
+      $('sV').textContent = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s（横 ' + m.vx.toFixed(1) + '、縦 ' + m.vy.toFixed(1) + '）';
+      $('sOm').textContent = (m.om * 180 / Math.PI).toFixed(1) + ' °/s'; $('sTh').textContent = (wrap(m.th) * 180 / Math.PI).toFixed(1) + '°';
+      $('sF').textContent = m.thr.length ? m.thr.map(kn).join(' ／ ') + ' kN（上限 ' + (P.M * G0 * P.thrust / 1000).toFixed(0) + ' ／ ' + (thLim[1] / 1000).toFixed(0) + ' ／ ' + (thLim[2] / 1000).toFixed(0) + '）' : '';
+      $('sRes').textContent = ((m.tqRes || 0) / 1000).toFixed(1) + ' kN·m'; $('sUsed').textContent = ((m.used || 0) / 1000).toFixed(0) + ' kN·s';
+    }
     $('hSpd').textContent = Math.abs(m.vx).toFixed(1) + ' m/s（' + (Math.abs(m.vx) * 3.6).toFixed(0) + ' km/h）';
-    $('hMode').textContent = m.boost ? 'BOOST' : rl ? 'ROLLER' : m.run ? 'RUN' : !D.sup ? 'AIR' : 'WALK';
+    $('hMode').textContent = SPC ? 'ZERO-G' : m.boost ? 'BOOST' : rl ? 'ROLLER' : m.run ? 'RUN' : !D.sup ? 'AIR' : 'WALK';
     $('hPos').textContent = m.x.toFixed(0) + ' m';
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%';
     $('hLv').textContent = 'L' + w.m.lv + ' P' + w.m.chips + '/4';
@@ -339,7 +439,7 @@ const ART = /*ART*/;
       acc += dtR * (slow ? 0.25 : 1); let n = 0;
       while (acc >= DT && n < 16) { step(w, input(), DT); edge.jump = edge.hit = edge.cannon = false; events(); acc -= DT; n++; }
       if (n === 16) acc = 0;
-      const m = w.m; if (m.y < -75 || m.x < -70 || m.x > 800 || !isFinite(m.x) || !isFinite(m.th)) reset();
+      const m = w.m; if ((mode !== 'space' && (m.y < -75 || m.x < -70 || m.x > 800)) || !isFinite(m.x) || !isFinite(m.th)) reset();
     }
     draw(dtR);
   }

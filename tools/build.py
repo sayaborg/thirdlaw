@@ -16,7 +16,7 @@ name = 'thirdlaw_dev.html' if use_local else 'thirdlaw.html'
 page = rd('src/page.html')
 for key in ('/*ART*/', '/*SIM*/', '/*STAGE*/'):
     assert page.count(key) == 1, key
-out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', rd(('assets/original' if use_local else 'assets/placeholder') + '/stage1.js') + '\n' + rd('src/stage.js'))
+out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', rd(('assets/original' if use_local else 'assets/placeholder') + '/stage1.js') + '\n' + rd('src/stage.js') + '\n' + rd('src/arena.js'))
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)
 dst = os.path.join(root, 'dist', name)
 open(dst, 'w', encoding='utf-8').write(out)

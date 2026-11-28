@@ -25,6 +25,7 @@
 - `src/page.html`：`/*ART*/` `/*SIM*/` `/*STAGE*/` の 3 か所を `tools/build.py` が埋める。絵は `assets/original/art.json`（原作の絵）。`--placeholder` を付けると `assets/placeholder/art.json`（仮の絵）。
 - ステージ：地形と配置の中身は `assets/original/stage1.js`（原作の当たりと配置表）。`--placeholder` のときは `assets/placeholder/stage1.js`（仮のステージ）。`src/stage.js` は読み込みと形の変換だけで、原作のデータを書かない。原作の配置や当たりの数値を `src/` `tests/` に写さない。
 - 絵を足すとき：`src/page.html` が使う名前を、仮の絵（`tools/make_placeholder_art.py` の `SPEC`）にも必ず足す。仮の絵は単純な図形だけにする。原作の絵をなぞった形・色にしない。
+- 無重力：`w.space` のとき `step()` は `stepSpace()` へ分かれ、噴射口 3 基（`thrusters()`）に `allocThrust()` で力を割り振る。試験場は `src/arena.js`。地上の主噴射の処理とは別なので、片方を直してももう片方は変わらない。
 - `tests/`：`require('../src/sim.js')`。ステージは `require('../src/stage.js')`（原作のものがあればそれを、なければ仮のものを読む）。
 - `romtools/`：解析の道具。ROM の場所は各自の環境に合わせる（`emu.py` の `ROM`。ROM は `local/` などリポジトリの外に置く）。状態ファイルは `assets/original/romdata/states/`。台本は `st_*.bin` を同じフォルダから読む書き方なので、使うときに場所を合わせる。
 

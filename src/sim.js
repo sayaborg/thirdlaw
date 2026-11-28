@@ -27,6 +27,10 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   dmgHit: 14,            // 被弾1回で減る耐久力（原作の実測）
   enCd: 208 / 60, enShot: 2.5 * 60 * 0.15, enTurn: 2 * Math.PI / 256 * 60, enRangeX: 38, enRangeY: 26, enHp: 72, dmgMG: 18, dmgCN: 40, dmgSmall: 6, // バルカンの威力 18、敵メカと円盤の弾の威力 6 は原作 // 砲台：撃つ間隔 208 フレーム、弾 2.5 px/フレーム、旋回 1/256 回転/フレーム、耐久力 72 は原作のプログラムから。自機の武器の威力と射程は仮
   cdMG: 7 / 60, vMG: 8 * 60 * 0.15, spMG: Math.atan2(0.78, 7.96), cdCN: 1.3, aimRate: 14, leanK: 0.035, leanMax: 0.4, leadMax: 1.4, airKp: 60, airKd: 13, boostLean: 0.45, // バルカンは原作：7 フレームに1発、8 px/フレーム、上・下・まっすぐの順に ±5.6° 散る
+  bp: [-9 / 11, 3 / 11], st: [1 / 11, 5 / 11], // 背中と肩の噴射口の位置（重心から、px ÷ 11。背中 [-9,3] px、肩 [1,5] px は腕を下げた姿勢）。仮の値で、調整画面で決めた値に差し替える
+  thBack: 77000, thSho: 40000, // 背中と肩の推力 [N]。仮の値
+  bpArc: 135 * Math.PI / 180, stArc: 90 * Math.PI / 180, // 力を出せる向きの幅：背中は真前 ±135°、肩は上腕の向き ±90°
+  spKp: 36, spKd: 10, spTq: 45000, spStopT: 0.1, // 無重力の姿勢の戻し（ばね・減衰、回す力の上限 [N·m]。合計の力 0 のまま出せる範囲に収めてある）と、自動で止めるときの絞り（速さ ÷ この時間 の減速を求める）
   ice: [1e9, 1e9],
   mu: [1.5, 1.2], muIce: [0.12, 0.08], // [静止, 動]
 };
@@ -42,7 +46,7 @@ function suitOverrides() { return { thigh: 2.132, shin: 1.5, ankle: 0.6, legMax:
 function walkerOverrides() { return { thigh: 1.622, shin: 1.875, ankle: 0.525, legMax: 3.45, lAir: 3.935, hip: [-1.275, -2.775], hStand: 3.0, hMove: 2.8, hCrouch: 2.4, hRoll: 2.3, hMin: 2.0, hLift: 3.6, fJump: 8.2, fLeg2: 9.5, fLeg1: 9.5,
   toe: 2.775, heel: 1.2, vWalk: 0.375 * 60 * 0.15, box: [-2.4, -2.4, 2.4, 2.4] }; }
 let SUIT_HIPX = 0.3; // 逆関節。寸法は調整画面で決めた関節から：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)、足裏 25、かかと 1、つま先 28
-const LEN = ['rollHalf', 'stance', 'hMove', 'hip', 'sho', 'noz', 'box', 'ankle', 'seg', 'thigh', 'shin', 'legMax', 'toe', 'heel', 'hStand', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'leadMax', 'uArm', 'fArm', 'gunUp', 'jPrep', 'kAcc', 'hDip'];
+const LEN = ['rollHalf', 'stance', 'hMove', 'hip', 'sho', 'noz', 'box', 'ankle', 'seg', 'thigh', 'shin', 'legMax', 'toe', 'heel', 'hStand', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'leadMax', 'uArm', 'fArm', 'gunUp', 'jPrep', 'kAcc', 'hDip', 'bp', 'st'];
 function setWorld(g) {
   G = g;
   const k = B.K, t = Math.sqrt(k), tg = Math.sqrt(k * G0 / g); // 長さ k 倍・重力 g での時間の倍率
@@ -168,6 +172,8 @@ function step(w, inp, dt) {
   if (inp.hit) { // 試験用の被弾：正面から胸へ
     w.shots.push({ x: m.x + m.facing * 14, y: m.y + 0.6, vx: -m.facing * 40, vy: 0, life: 2, big: 1, own: 0 });
   }
+
+  if (w.space) { stepSpace(w, inp, dt, fr); return; } // 無重力：脚は使わず、噴射口 3 基で動く
 
   // ── 力の集計 ──
   let fx = 0, fy = -P.M * G, tq = 0; const K = P.K, TG = P.TG;
@@ -521,6 +527,8 @@ function stepShots(w, fr, dt) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     let dead = s.life <= 0;
     if (solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]); }
+    if (!dead && w.rocks) for (const rk of w.rocks) if (Math.hypot(s.x - rk.x, s.y - rk.y) < rk.r) { // 岩に当たった弾は消え、岩を押す
+      const L = Math.hypot(s.vx, s.vy) || 1, J = s.big ? 9000 : 500; rockImpulse(rk, s.x, s.y, J * s.vx / L, J * s.vy / L); dead = true; m.ev.push(['spark', s.x, s.y]); break; }
     if (!dead && s.own && tu.dead <= 0 && Math.abs(s.x - tu.x) < 1.7 && s.y < 3.8) {
       dead = true; tu.hp -= s.big ? 10 : 1; m.ev.push(['spark', s.x, s.y]);
       if (tu.hp <= 0) { tu.dead = 6; m.ev.push(['boom', tu.x, 1.2]); }
@@ -558,4 +566,149 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { m.chips++; if (m.chips >= 4) { m.chips = 0; m.lv++; } m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { P, B, G0, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setSolids, setEnemies, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, muAt, clamp };
+
+// ══ 噴射口 3 基（主・背中・肩）の割り振り ══
+// 胴体の座標（重心が原点、前が +x、上が +y）で考える。左向きのときは呼ぶ側で前後を反転する。
+// 噴射口の一覧：位置、力を出せる向きの中心と幅、推力の上限。eb は上腕が真下から前へ回った角度（胴体から見て）
+function thrusters(eb) {
+  const j = P.sho, ox = P.st[0] - j[0], oy = P.st[1] - j[1], c = Math.cos(eb), s = Math.sin(eb);
+  return [
+    { name: 'main', pos: P.noz, mid: Math.PI / 2, arc: P.gimbal, max: P.M * G0 * P.thrust },
+    { name: 'back', pos: P.bp, mid: 0, arc: P.bpArc, max: P.thBack },
+    { name: 'sho', pos: [j[0] + c * ox - s * oy, j[1] + s * ox + c * oy], mid: eb - Math.PI / 2, arc: P.stArc, max: P.thSho },
+  ];
+}
+// 小さな線形計画（単体法）。最小化 c·x、A x = b（b ≥ 0）、x ≥ 0。最初の基底 bas を渡す（その列は単位行列になっていること）
+function simplex(T, m, n, bas) { // T は (m+1)×(n+1) の表。最後の行が費用、最後の列が右辺
+  const W = n + 1;
+  for (let i = 0; i < m; i++) { const cb = T[m * W + bas[i]]; if (cb !== 0) for (let k = 0; k < W; k++) T[m * W + k] -= cb * T[i * W + k]; }
+  for (let it = 0; it < 400; it++) {
+    let e = -1, best = -1e-9;
+    if (it < 80) { for (let k = 0; k < n; k++) if (T[m * W + k] < best) { best = T[m * W + k]; e = k; } }
+    else { for (let k = 0; k < n; k++) if (T[m * W + k] < -1e-9) { e = k; break; } } // 回り続けるのを防ぐ（番号の小さい列から）
+    if (e < 0) return it;
+    let r = -1, br = Infinity;
+    for (let i = 0; i < m; i++) { const a = T[i * W + e]; if (a > 1e-9) { const q = T[i * W + n] / a; if (q < br - 1e-12 || (q < br + 1e-12 && r >= 0 && bas[i] < bas[r])) { br = q; r = i; } } }
+    if (r < 0) return -1;
+    const pv = T[r * W + e]; for (let k = 0; k < W; k++) T[r * W + k] /= pv;
+    for (let i = 0; i <= m; i++) if (i !== r) { const a = T[i * W + e]; if (a !== 0) for (let k = 0; k < W; k++) T[i * W + k] -= a * T[r * W + k]; }
+    bas[r] = e;
+  }
+  return 400;
+}
+const ALLOC_STEP = 5 * Math.PI / 180;
+// 押したい向き dir [rad]・強さ want [N]、欲しい回す力 tau [N·m]、上腕の角度 eb から、3 基の力を決める。
+// 優先の順：① 合計の力が押したい向きを向く ② 回す力が tau になる ③ 強さが want に近い ④ 噴く量が少ない。
+// 返す値：f（3 基の力 [x, y]）、F（合計の力）、tq（実際の回す力）、res（残った回す力 ＝ tau − tq）、use（噴く量の合計 [N]）
+function allocThrust(dir, want, tau, eb, lim) {
+  const th = thrusters(eb); if (lim) th.forEach((t, i) => { if (lim[i] != null) t.max = lim[i]; });
+  const dx = Math.cos(dir), dy = Math.sin(dir), U = 1000; // 表の中は kN、kN·m
+  let bestR = null;
+  for (let half = 0; half < 2; half++) { // 背中の幅（270°）は凸でないので、上半分と下半分に分けて解き、良いほうを取る
+    const cols = [];
+    th.forEach((t, i) => {
+      let lo = t.mid - t.arc, hi = t.mid + t.arc;
+      if (i === 1) { if (half === 0) lo = t.mid; else hi = t.mid; }
+      const nn = Math.max(1, Math.round((hi - lo) / ALLOC_STEP));
+      for (let k = 0; k <= nn; k++) { const a = lo + (hi - lo) * k / nn, ux = Math.cos(a), uy = Math.sin(a); cols.push([i, ux, uy, t.pos[0] * uy - t.pos[1] * ux]); }
+    });
+    const nc = cols.length, n = nc + 9, m = 6, W = n + 1, T = new Float64Array((m + 1) * W), sg = tau < 0 ? -1 : 1;
+    for (let k = 0; k < nc; k++) { const q = cols[k]; T[q[0] * W + k] = 1; T[3 * W + k] = -dy * q[1] + dx * q[2]; T[4 * W + k] = sg * q[3]; T[5 * W + k] = dx * q[1] + dy * q[2]; T[m * W + k] = 1e-3; }
+    for (let i = 0; i < 3; i++) { T[i * W + nc + i] = 1; T[i * W + n] = th[i].max / U; }
+    T[3 * W + nc + 3] = 1; T[3 * W + nc + 4] = -1; T[m * W + nc + 3] = 1e5; T[m * W + nc + 4] = 1e5;      // 向きのずれ（許さない）
+    T[4 * W + nc + 5] = 1; T[4 * W + nc + 6] = -1; T[m * W + nc + 5] = 100; T[m * W + nc + 6] = 100; T[4 * W + n] = sg * tau / U; // 残る回す力
+    T[5 * W + nc + 7] = 1; T[5 * W + nc + 8] = -1; T[m * W + nc + 7] = 1; T[m * W + nc + 8] = 1; T[5 * W + n] = Math.min(want, 1e7) / U; // 足りない強さ
+    const bas = [nc, nc + 1, nc + 2, nc + 3, nc + 5, nc + 7];
+    const it = simplex(T, m, n, bas), cost = -T[m * W + n];
+    const f = [[0, 0], [0, 0], [0, 0]];
+    for (let i = 0; i < m; i++) if (bas[i] < nc) { const q = cols[bas[i]], v = T[i * W + n] * U; f[q[0]][0] += v * q[1]; f[q[0]][1] += v * q[2]; }
+    if (!bestR || cost < bestR.cost - 1e-9) bestR = { cost, f, it };
+  }
+  const f = bestR.f; let Fx = 0, Fy = 0, tq = 0, use = 0;
+  f.forEach((v, i) => { Fx += v[0]; Fy += v[1]; tq += th[i].pos[0] * v[1] - th[i].pos[1] * v[0]; use += Math.hypot(v[0], v[1]); });
+  return { f, pos: th.map(t => t.pos), F: [Fx, Fy], tq, res: tau - tq, use, it: bestR.it };
+}
+
+// ══ 無重力 ══
+// 岩：円。質量は半径から（密度 2500 kg/m³ の球）。機体・弾・岩どうし・壁と衝突する
+function makeRock(o) { const r = o.r, M = 2500 * 4 / 3 * Math.PI * r * r * r; return { x: o.x, y: o.y, r, vx: o.vx || 0, vy: o.vy || 0, a: o.a || 0, om: o.om || 0, M, I: 0.4 * M * r * r, seed: o.seed || 1 }; }
+function rockImpulse(rk, px, py, jx, jy) { rk.vx += jx / rk.M; rk.vy += jy / rk.M; rk.om += ((px - rk.x) * jy - (py - rk.y) * jx) / rk.I; }
+function newSpaceWorld(arena) {
+  const w = newWorld(); w.space = true; w.autoStop = true; w.arena = arena; w.turret.on = false; w.turret.dead = 1e9; w.enemies = [];
+  w.rocks = arena.rocks.map(makeRock); w.ref = [0, 0]; // ref：止まる基準の速度（試験場は世界に対して止まる）
+  const m = w.m; m.x = arena.start[0]; m.y = arena.start[1]; m.fuel = 1; m.used = 0; m.thr = []; m.tqRes = 0;
+  m.feet.forEach(f => { f.st = 'AIR'; f.phi = 0; f.om = 0; f.x = m.x; f.y = m.y + P.hip[1] - P.lAir; });
+  return w;
+}
+function stepSpace(w, inp, dt, fr) {
+  const m = w.m, D = m.dbg, f = m.facing, c = fr.c, s = fr.s;
+  let fx = 0, fy = 0, tq = 0;
+  D.sup = 0; D.slip = false; D.Fx = 0; D.Fy = 0; m.boost = false; m.jump = false; m.vcmd = m.vx;
+  // ── 押したい力：方向キーの向きへ全力。入力がなければ、基準に対する速度を打ち消す向きへ（速さに応じて絞る）──
+  const mx = inp.mx || 0, my = inp.my || 0, rvx = m.vx - w.ref[0], rvy = m.vy - w.ref[1], sp = Math.hypot(rvx, rvy);
+  let wx = 0, wy = 0, want = 0;
+  if (mx || my) { wx = mx; wy = my; want = 1e9; }
+  else if (w.autoStop && sp > 1e-4) { wx = -rvx; wy = -rvy; want = P.M * sp / P.spStopT; }
+  // ── 姿勢：傾きと回る速さから、戻すための回す力 ──
+  const tau = clamp(P.I * (P.spKp * wrap(-m.th) - P.spKd * m.om), -P.spTq, P.spTq);
+  // 胴体の座標へ（左向きは前後を反転。回す力の符号も反転する）
+  const bdx = f * (c * wx + s * wy), bdy = -s * wx + c * wy;
+  const sh = fr.sho, ex = fr.elb[0] + (m.rc || 0) * Math.cos(m.aim) - sh[0], ey = fr.elb[1] + (m.rc || 0) * Math.sin(m.aim) - sh[1]; // 上腕の向き（反動で下がるぶんは除く）
+  const eb = Math.atan2(-s * ex + c * ey, f * (c * ex + s * ey)) + Math.PI / 2;
+  const R = allocThrust(Math.atan2(bdy, bdx), want, f * tau, eb, w.thLim);
+  m.thr.length = 0; let use = 0;
+  for (let i = 0; i < 3; i++) {
+    const v = R.f[i], p = fr.loc(R.pos[i]), Fx = c * v[0] * f - s * v[1], Fy = s * v[0] * f + c * v[1];
+    fx += Fx; fy += Fy; tq += (p[0] - m.x) * Fy - (p[1] - m.y) * Fx; use += Math.hypot(Fx, Fy);
+    m.thr.push({ x: p[0], y: p[1], fx: Fx, fy: Fy });
+  }
+  m.used += use * dt; m.tqRes = tau - f * R.tq; D.thF = [fx, fy]; D.thTq = tq;
+  // ── 衝突：壁（箱）と岩（円）。当たった点に、めり込みに応じた力と摩擦。岩には反対向きの力 ──
+  const b = P.box, K = P.K; let touch = false;
+  const pts = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [0, 1.5 * K], [b[0], 0], [b[2], 0], [0, b[1]], [0, b[3]]].map(q => fr.loc(q));
+  for (const wp of pts) {
+    let nx = 0, ny = 0, dm = 0, rk = null;
+    const r = solidAt(wp[0], wp[1]);
+    if (r) { const dT = topOf(r, wp[0]) - wp[1], dB = wp[1] - r[3], dL = wp[0] - r[0], dR = r[1] - wp[0]; dm = Math.min(dT, dB, dL, dR); if (dm === dT) ny = 1; else if (dm === dB) ny = -1; else if (dm === dL) nx = -1; else nx = 1; }
+    else { for (const q of w.rocks) { const ddx = wp[0] - q.x, ddy = wp[1] - q.y, d = Math.hypot(ddx, ddy); if (d < q.r) { rk = q; dm = q.r - d; nx = ddx / (d || 1); ny = ddy / (d || 1); break; } } if (!rk) continue; }
+    const rx = wp[0] - m.x, ry = wp[1] - m.y; let vpx = m.vx - m.om * ry, vpy = m.vy + m.om * rx;
+    if (rk) { vpx -= rk.vx - rk.om * (wp[1] - rk.y); vpy -= rk.vy + rk.om * (wp[0] - rk.x); } // 岩の表面に対する速度
+    const vn = vpx * nx + vpy * ny, fn = Math.max(0, P.M * (1500 / K * dm - 60 / Math.sqrt(K) * vn));
+    const vt = vpx * ny - vpy * nx, ft = -clamp(vt * P.M * 20, -0.6 * fn, 0.6 * fn);
+    const Fxp = fn * nx + ft * ny, Fyp = fn * ny - ft * nx;
+    fx += Fxp; fy += Fyp; tq += rx * Fyp - ry * Fxp; touch = true;
+    if (rk) rockImpulse(rk, wp[0], wp[1], -Fxp * dt, -Fyp * dt);
+    if (fn > P.M * 30 && !m.bumpT) { m.ev.push(['bump', wp[0], wp[1]]); m.bumpT = 0.2; }
+  }
+  m.bumpT = Math.max(0, (m.bumpT || 0) - dt); D.touch = touch;
+  // ── 脚：力を抜く。機体の加速と反対向きへ流れる振り子（脚に質量はないので機体には影響しない）。股関節には弱い戻しがあり、胴体の向きへゆっくり戻る ──
+  const gxA = -fx / P.M, gyA = -fy / P.M;
+  m.feet.forEach((ft, i) => {
+    if (ft.phi === undefined) { ft.phi = 0; ft.om = 0; }
+    const L = P.lAir * (i ? 0.82 : 1.0) * 0.6;
+    ft.om += ((gxA * Math.cos(ft.phi) + gyA * Math.sin(ft.phi)) / L - (i ? 2.4 : 2.0) * ft.om - (i ? 5 : 4) * (ft.phi - m.th)) * dt;
+    ft.phi = m.th + clamp(ft.phi + ft.om * dt - m.th, -1.35, 1.35); ft.st = 'AIR';
+  });
+  // ── 積分 ──
+  m.vx += fx / P.M * dt; m.vy += fy / P.M * dt; m.om += tq / P.I * dt;
+  m.x += m.vx * dt; m.y += m.vy * dt; m.th += m.om * dt;
+  const fr2 = frame(m);
+  m.feet.forEach(ft => {
+    ft.x = fr2.hip[0] + P.lAir * Math.sin(ft.phi); ft.y = fr2.hip[1] - P.lAir * Math.cos(ft.phi);
+    for (const q of w.rocks) { const ddx = ft.x - q.x, ddy = ft.y - q.y, d = Math.hypot(ddx, ddy) || 1; if (d < q.r) { ft.x = q.x + ddx / d * q.r; ft.y = q.y + ddy / d * q.r; } } // 足先は岩の中へ入らない（力は伝えない）
+  });
+  // ── 岩：等速で進み、壁と岩どうしで跳ね返る ──
+  const A = w.arena;
+  for (const q of w.rocks) {
+    q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.om * dt;
+    if (q.x < q.r && q.vx < 0) q.vx = -q.vx; if (q.x > A.w - q.r && q.vx > 0) q.vx = -q.vx;
+    if (q.y < q.r && q.vy < 0) q.vy = -q.vy; if (q.y > A.h - q.r && q.vy > 0) q.vy = -q.vy;
+  }
+  for (let i = 0; i < w.rocks.length; i++) for (let j = i + 1; j < w.rocks.length; j++) {
+    const p = w.rocks[i], q = w.rocks[j], ddx = q.x - p.x, ddy = q.y - p.y, d = Math.hypot(ddx, ddy) || 1; if (d >= p.r + q.r) continue;
+    const nx = ddx / d, ny = ddy / d, vn = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny; if (vn >= 0) continue;
+    const J = -2 * vn / (1 / p.M + 1 / q.M); p.vx -= J * nx / p.M; p.vy -= J * ny / p.M; q.vx += J * nx / q.M; q.vy += J * ny / q.M;
+  }
+  stepShots(w, fr2, dt);
+}
+if (typeof module !== 'undefined') module.exports = { newSpaceWorld, makeRock, thrusters, allocThrust, P, B, G0, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setSolids, setEnemies, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, muAt, clamp };
