@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ヴァルケンの残りの場面（4〜17。8 は地図がない）の当たりと地図の絵を、試作が読める形に書き出す。地形だけ（敵・仕掛け・進行はない）。
+"""ヴァルケンの残りの場面（4〜17。8 は地図がないので、空だけの場面として足す）の当たりと地図の絵を、試作が読める形に書き出す。地形だけ（敵・仕掛け・進行はない）。
   python3 tools/make_valken_scenes.py -> assets/original/vscenes.js と assets/original/art.json（vs04 など）
 元は assets/original/romdata/scenes/ の scene_XX_attr.npy（当たり）、scene_XX.png（地図の絵）、info.json（記録したときの画面と自機の位置）。
 当たりの値の読み方は tools/make_stage3.py と同じ（その rects_of を使う）。原作から取り出したものなので assets/original の外へは出さない。"""
@@ -21,6 +21,9 @@ for n, name in NAMES.items():
     out[n] = {'name': name, 'W': W * 16, 'H': H * 16, 'start': st, 'zeroG': n == 4, 'rects': rects_of(A)}
     art['vs%02d' % n] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(sc, 'scene_%02x.png' % n), 'rb').read()).decode()
     print(n, name, 'px', W * 16, H * 16, 'rects', len(out[n]['rects']), 'start', st)
+# 場面 8（ステージ5 の後半：打ち上がったシャトルを追う）は地図を持たない。空だけの場面として足す（大きさと開始の位置はこちらで決めた仮のもの。縦に長い空で、下の端の床から始まる）
+out[8] = {'name': '5 黄昏の追撃（シャトルを追う）', 'W': 512, 'H': 8192, 'start': [256, 8100], 'zeroG': False, 'rects': [], 'sky': True}
+out = dict(sorted(out.items()))
 json.dump(art, open(ap, 'w'))
 txt = ('// ヴァルケンの残りの場面（地形だけ）のデータ。tools/make_valken_scenes.py が作る。手で直さない。\n'
        '// rects：当たり [x0, y0, x1, y1, すり抜け, 左の上面, 右の上面]（地図の px、左上原点。坂だけ 7 個）。start：記録したときの自機の位置（地図の px）\n'
