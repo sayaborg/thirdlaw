@@ -1,6 +1,6 @@
 # 出す処理（スポーナ）が物体の枠に書く 44 バイトを、命令の並びから読み取る
-import leynos_lu as lu, sys
-R=lu.ROM
+import sys, os
+R=open(os.environ.get('LEYNOS_ROM','/home/claude/rom/leynos/Juusou Kihei Leynos (Japan).md'),'rb').read()
 def rec(a):
     # 最初の move.w #imm,(a0)+ を探す
     i=a; end=a+80
