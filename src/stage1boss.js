@@ -1,0 +1,45 @@
+// ステージ1 の最後の敵（原作の種類 16）。規則と数値は docs/HANDOFF.md 5 章「最後の敵」（実測）から。
+//  世界 (5504, 549) に出て、上へ昇り続ける。2 段階：耐久力 1000・昇る速さ 0.109 px/f → 尽きると耐久力 1000 に戻り、付属物が外れて 0.156 px/f。
+//  砲台 2 基（耐久力 72）：本体の中心から ±64 px。横は動かず、自機の高さへ上下（最大 3 px/f）。240 フレーム周期で 2 発（32 フレーム間隔）。弾は威力 14、2.5 px/f。
+//  世界 y 77 まで昇りきると失敗。2 段階目が尽きると成功。
+// 座標はステージ1 の試作と同じ：X = (x − 968 − px0) × 0.15、Y = (py0 − y) × 0.15。
+const S1B = (function () {
+  const node = typeof module !== 'undefined';
+  const A = node ? require('./sim.js') : { P, clamp };
+  const ST = node ? require('./stage1.js').STAGE1 : STAGE1;
+  const PX = node ? A.PXM : PXM, FPS = 60, VPF = PX * FPS;
+  const X = x => (x - 968 - ST.px0) * PX, Y = y => (ST.py0 - y) * PX;
+  const TRIG = 5360, TOP = 77;                   // 自機がマップ x 5360 を超えたら出す（原作は配置表 x 5488 がカメラに入ったとき。仮）／昇りきる高さ
+  function init(w) { w.s1 = { on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false }; }
+  const say = (s, t, sec) => { s.msg = t; s.msgT = sec; };
+  function spawn(w) {
+    const s = w.s1, b = { ext: 1, type: 'boss1', hp: 1000, hp0: 1000, hr: [40 * PX, 50 * PX], x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
+    s.boss = b; w.enemies.push(b);
+    for (const side of [-1, 1]) { const g = { side, ext: 1, type: 'gun1', hp: 72, hp0: 72, hr: [8 * PX, 16 * PX], x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', t: side > 0 ? 120 : 0, vx: 0, vy: 0 }; s.guns.push(g); w.enemies.push(g); }
+    s.on = true; say(s, '艦長！ 敵戦艦の艦首にエネルギー反応！', 3);
+  }
+  function tick(w) {
+    const s = w.s1, m = w.m;
+    if (!s.on) { if (m.x > X(TRIG) && !s.clear) spawn(w); return; }
+    const b = s.boss; if (!b || s.clear || s.lost) return;
+    b.t++;
+    if (b.hp <= 0) {
+      if (b.ph === 1) { b.ph = 2; b.hp = b.hp0 = 1000; b.fr = 1; m.ev.push(['boom', b.x, b.y - 30 * PX]); m.ev.push(['boom', b.x - 2, b.y - 40 * PX]); m.ev.push(['boom', b.x + 2, b.y - 40 * PX]); }
+      else { s.clear = true; say(s, 'MISSION COMPLETE', 1e9); for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x + (Math.random() - .5) * 10, b.y + (Math.random() - .5) * 12]); w.enemies = w.enemies.filter(e => e !== b && !s.guns.includes(e)); s.boss = null; return; }
+    }
+    b.y += (b.ph === 1 ? 0.109 : 0.156) * VPF / FPS;
+    for (const g of s.guns) {
+      g.x = b.x + g.side * 64 * PX;
+      if (g.hp <= 0) continue; g.t++;
+      g.y += A.clamp(m.y - g.y, -3 * PX, 3 * PX); g.y = A.clamp(g.y, b.y - 50 * PX, b.y + 40 * PX);
+      const c = g.t % 240; if (c === 0 || c === 32) { const dx = m.x - g.x, dy = m.y - g.y, L = Math.hypot(dx, dy) || 1; w.shots.push({ x: g.x + dx / L * 1.2, y: g.y + dy / L * 1.2, vx: dx / L * 2.5 * VPF, vy: dy / L * 2.5 * VPF, life: 6, big: 1, own: 0, dmg: 14, art: 'shotShell' }); }
+    }
+    w.enemies = w.enemies.filter(e => !(e.type === 'gun1' && e.hp <= 0));
+    s.guns = s.guns.filter(g => g.hp > 0);
+    if (b.y > Y(TOP) && !s.lost) { s.lost = true; say(s, 'MISSION FAILED', 1e9); }
+  }
+  function step(w, dt) { const s = w.s1; if (s.msgT > 0) s.msgT -= dt; s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } }
+  const api = { init, step, X, Y };
+  if (node) module.exports = api;
+  return api;
+})();

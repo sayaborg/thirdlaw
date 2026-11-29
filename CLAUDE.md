@@ -21,7 +21,7 @@
 
 ## 構成
 
-- `src/sim.js`：物理。`B` が基準の値（11 px ＝ 1 m の頃の単位）、`setWorld(g)` が長さを 1.65 倍して `P` に入れる。機体ごとの値の組は `PSETS.player / suit / walker` で、`useP()` で切り替えて `step()` を呼ぶ。
+- `src/sim.js`：物理。`B` が基準の値（11 px ＝ 1 m の頃の単位）、`setWorld(g)` が長さを `PXM`×11 倍して `P` に入れる（`PXM` は絵の 1 px の長さ。縮尺はこの定数だけで決める。今は 0.14 m）。機体ごとの値の組は `PSETS.player / suit / walker` で、`useP()` で切り替えて `step()` を呼ぶ。
 - `src/page.html`：`/*ART*/` `/*SIM*/` `/*STAGE*/` の 3 か所を `tools/build.py` が埋める。絵は `assets/original/art.json`（原作の絵）。`--placeholder` を付けると `assets/placeholder/art.json`（仮の絵）。
 - 絵を足すとき：`src/page.html` が使う名前を、仮の絵（`tools/make_placeholder_art.py` の `SPEC`）にも必ず足す。仮の絵は単純な図形だけにする。原作の絵をなぞった形・色にしない。
 - `tests/`：`require('../src/sim.js')`。

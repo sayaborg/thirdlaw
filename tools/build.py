@@ -15,7 +15,13 @@ name = 'thirdlaw_dev.html' if use_local else 'thirdlaw.html'
 page = rd('src/page.html')
 for key in ('/*ART*/', '/*SIM*/', '/*STAGE*/'):
     assert page.count(key) == 1, key
-out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', rd('src/stage1.js'))
+s2data = os.path.join(root, 'assets', 'original', 'stage2data.js')   # ステージ2 の当たりと配置（原作から取り出したもの。なければステージ2 は選べない）
+s3data = os.path.join(root, 'assets', 'original', 'stage3data.js')   # ステージ3 の当たりと配置（同上）
+meta = os.path.join(root, 'assets', 'original' if use_local else 'placeholder', 'artmeta.js')   # 絵の大きさ・基準点・コマ数
+opt = lambda p, alt: open(p, encoding='utf-8').read() if use_local and os.path.exists(p) else alt
+stage = '\n'.join([rd('src/stage1.js'), opt(s2data, 'const STAGE2 = null;'), rd('src/stage2.js'), opt(s3data, 'const STAGE3 = null;'), rd('src/stage3.js'), rd('src/stage1boss.js'),
+                   open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
+out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', stage)
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)
 dst = os.path.join(root, 'dist', name)
 open(dst, 'w', encoding='utf-8').write(out)

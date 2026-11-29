@@ -1,0 +1,59 @@
+// ステージ3 の仕掛けを、自機を置いて確かめる（物理つき。自動の通しの代わりに、仕掛けごとに見る）
+//   node tests/stage3_func.js
+const S = require('../src/sim.js'), S3 = require('../src/stage3.js');
+const DT = 1 / 240, PX = S.PXM;
+const I = o => Object.assign({ mx: 0, my: 0, walk: false, crouch: false, jump: false, jumpPressed: false, dash: false, fire: false, cannon: false, hit: false, aimX: null, aimY: null }, o);
+function mkw(sc) { S.setWorld(S.G0); S.setEnemies([]); S.P.tBack = 77000; S.P.tSho = 40000; const w = S.newWorld(); S3.init(w, sc); return w; }
+function put(w, x, y, stand) { const s = w.s3, m = w.m; s.camL = Math.max(0, x - 80); s.camT = Math.max(0, y - 144); m.x = s.X(x); m.y = s.Y(y); m.vx = m.vy = 0; m.th = m.om = 0; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; f.x = m.x; f.y = m.y - S.P.lAir - 1; }); s.solT = 0; S3.step(w, DT); }
+function run(w, sec, fn) { const m = w.m; for (let t = 0; t < sec; t += DT) { const inp = I(fn ? fn(t) : {}); S.step(w, inp, DT); S3.step(w, DT); if (w.god) m.hp = m.hpMax; } }
+const out = [];
+{ // 隔壁：近づくと下りて道をふさぐ。撃つと壊れて通れる
+  const w = mkw('inn'), s = w.s3, m = w.m; w.god = true; put(w, 250, 120);
+  run(w, 4, () => ({ mx: 1 })); const x1 = s.mx(m.x), wall = w.enemies.find(e => e.type === 'wall');
+  run(w, 6, () => ({ fire: true, aimX: wall.x, aimY: wall.cy }));
+  const alive = w.enemies.includes(wall) && wall.hp > 0; run(w, 4, () => ({ mx: 1 }));
+  out.push('隔壁：歩いて止まった x ' + x1.toFixed(0) + '（隔壁 344）、撃って ' + (alive ? '壊れない' : '壊れた') + '、そのあと x ' + s.mx(m.x).toFixed(0));
+}
+{ // 丸い部屋：入ると無重力、レーザー、発射機を壊すと重力が戻り床が開く
+  const w = mkw('inn'), s = w.s3, m = w.m; w.god = true; put(w, 1560, 130); run(w, 0.5, () => ({ mx: 1 })); put(w, 1640, 130);
+  for (let k = 0; k < 600 && !s.room; k++) run(w, 1 / 60, () => ({}));
+  run(w, 1, () => ({ mx: 0.3 })); const g1 = S.getG(), on = s.room && s.room.on;
+  let hp0 = m.hp; w.god = false; m.hp = 99999; m.hpMax = 99999; run(w, 4, () => ({})); const laserDmg = 99999 - m.hp; m.hp = m.hpMax = 256; w.god = true;
+  // 発射機を撃つ（主砲も使う）
+  let t = 0; while (t < 90 && s.room.L.some(e => e.hp > 0)) { const tg = s.room.L.find(e => e.hp > 0); run(w, 0.5, () => ({ fire: true, cannon: true, aimX: tg.x, aimY: tg.y })); t += 0.5; }
+  const killed = s.room.L.every(e => e.hp <= 0), tKill = t; run(w, 3, () => ({})); const g2 = S.getG(), open = !s.dyn.includes(s.room.hatch);
+  run(w, 4, () => ({})); 
+  out.push('丸い部屋：入って ' + (on ? '動き出した' : '動かない') + '、重力 ' + g1 + '、4 秒立っているとレーザーで ' + laserDmg + ' の傷、発射機 ' + (killed ? tKill.toFixed(0) + ' 秒で 2 基とも壊した' : '壊せない') + '、重力 ' + g2 + '、床の扉 ' + (open ? '開いた' : '閉じたまま') + '、自機 y ' + s.my(m.y).toFixed(0));
+}
+{ // 通路のミサイル：自機のいる段を走り、当たると押し流される。床のくぼみ（x 600）に入れば当たらない
+  const r = [];
+  for (const X of [300, 600]) {
+    const w = mkw('inn'), s = w.s3, m = w.m; w.god = false; m.hp = m.hpMax = 9999; put(w, X, 1268); run(w, 1, () => ({})); // 立たせてから始める
+    s.lane.on = true; let seen = 0, vmin = 0;
+    for (let t = 0; t < 8; t += 1 / 60) { run(w, 1 / 60, () => ({})); if (s.lane.ms) seen = 1; vmin = Math.min(vmin, m.vx); }
+    r.push('x ' + X + '：' + (seen ? '出た' : '出ない') + '、傷 ' + (9999 - m.hp) + '、押された速さ 最大 ' + vmin.toFixed(1) + ' m/s');
+  }
+  out.push('通路のミサイル：' + r.join('／'));
+}
+{ // 格納庫：大型機が飛び去り、右端で STAGE 3 CLEAR
+  const w = mkw('inn'), s = w.s3, m = w.m; w.god = true; put(w, 1500, 2880);
+  run(w, 2, () => ({})); const c = w.enemies.find(e => e.type === 'carrier');
+  let shot = 0;
+  for (let t = 0; t < 40 && !s.clear; t += 0.25) { const wl = w.enemies.find(e => e.type === 'wall' && e.hp > 0 && e.x > m.x && e.x - m.x < 120 * PX); if (wl) shot++; const x0 = m.x; run(w, 0.25, () => wl ? { fire: true, aimX: wl.x, aimY: wl.cy } : { mx: 1 }); if (!wl && m.x - x0 < 0.3) run(w, 0.5, t => ({ mx: 1, jump: t < 0.3, jumpPressed: t < 0.02 })); } // 隔壁が前にあれば止まって撃ち、なければ右へ歩く。段差で止まったら跳ぶ
+  if (process.env.DBG) console.log('hangar', s.mx(m.x).toFixed(0), s.my(m.y).toFixed(0), (m.th * 57).toFixed(0), 'walls', w.enemies.filter(e => e.type === 'wall').map(e => s.mx(e.x).toFixed(0) + ':' + e.hp).join(' '), 'shot', shot);
+  out.push('格納庫：大型機 ' + (c ? (w.enemies.includes(c) ? 'まだいる' : '飛び去った') : '出ない') + '、自機 x ' + s.mx(m.x).toFixed(0) + '、' + (s.clear ? '出口に着いた' : '出口に着かない'));
+}
+{ // 外：磁石の靴で下の艦の上に立ち、歩き、跳んで離れる
+  const w = mkw('out'), s = w.s3, m = w.m; w.god = true; put(w, 900, 600);
+  run(w, 1.5, () => ({ my: -1 })); run(w, 1.5, () => ({})); const st = m.feet.some(f => f.st === 'ST'); // 下へ噴いて近づく（離すと止めにいくので、押さないと降りない）
+  const x0 = s.mx(m.x); run(w, 2, () => ({ mx: -1 })); const x1 = s.mx(m.x);
+  run(w, 1, () => ({ jump: true, jumpPressed: true })); run(w, 1, () => ({})); const off = !m.feet.some(f => f.st === 'ST' || f.st === 'RL');
+  out.push('外の磁石の靴：艦の上に' + (st ? '立った' : '立てない') + '、2 秒歩いて ' + (x1 - x0).toFixed(0) + ' px、跳ぶと' + (off ? '離れた' : '離れない'));
+}
+{ // 外：壊せる区画を壊すと当たりが消える
+  const w = mkw('out'), s = w.s3, m = w.m; w.god = true; put(w, 1100, 860);
+  const sec = w.enemies.find(e => e.type === 'sec' && Math.abs(s.mx(e.x) - 1240) < 5); const n0 = sec.sec.live.length;
+  let t = 0; while (t < 30 && sec.hp > 0) { run(w, 0.5, () => ({ fire: true, aimX: sec.x, aimY: sec.y })); t += 0.5; }
+  run(w, 3, () => ({})); out.push('外の区画（x 1240）：' + (sec.hp <= 0 ? t.toFixed(1) + ' 秒で壊れた' : '壊れない') + '、当たりのマス ' + n0 + ' → ' + sec.sec.live.length);
+}
+console.log(out.join('\n'));

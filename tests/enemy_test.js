@@ -1,4 +1,4 @@
-const S = require('../src/sim.js'); const { stage1Solids, STAGE1 } = require('../src/stage1.js'); const PX=0.15;
+const S = require('../src/sim.js'); const { stage1Solids, STAGE1 } = require('../src/stage1.js'); const PX=S.PXM;
 S.setSolids(stage1Solids(PX)); S.setEnemies(STAGE1.objs.filter(o=>o[0]===0x0A).map(o=>({x:(o[1]-968-STAGE1.px0)*PX,y:(STAGE1.py0-o[2])*PX,hp:S.B.enHp,kind:o[0]})));
 const dt=1/240; const w=S.newWorld(); w.turret.on=false; w.turret.dead=1e9; const m=w.m; let hits=0, fired=0, dead=null, pj=false, mt=0;
 console.log('enemies',w.enemies.length);

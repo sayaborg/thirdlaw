@@ -1,4 +1,4 @@
-const S = require('../src/sim.js'); const { stage1Solids, STAGE1 } = require('../src/stage1.js'); const PX=0.15;
+const S = require('../src/sim.js'); const { stage1Solids, STAGE1 } = require('../src/stage1.js'); const PX=S.PXM;
 S.setSolids(stage1Solids(PX)); const dt=1/240;
 function run(name,place,script,T){ const w=S.newWorld(); w.turret.on=false; w.turret.dead=1e9; const m=w.m; if(place){ m.x=(place[0]-STAGE1.px0)*PX; const g=(STAGE1.py0-place[1])*PX; m.y=g+S.P.hStand-S.P.hip[1]; m.feet.forEach(f=>{f.x=m.x;f.y=g;}); }
   let pj=false, log=[];

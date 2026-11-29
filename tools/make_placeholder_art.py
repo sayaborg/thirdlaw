@@ -13,7 +13,7 @@ BLUE, BLUE_F = (126, 170, 214), (84, 118, 156)        # 自機／自機の奥の
 ORG, ORG_F = (214, 142, 92), (150, 98, 66)            # 敵メカ（盾なし）
 RED, RED_F = (200, 96, 96), (140, 68, 68)             # 敵メカ（盾持ち）
 SPEC = {
-  'torso': (32, 32, (1, 2, 28, 27), BLUE), 'arm': (32, 32, (0, 0, 31, 18), BLUE),
+  'torso': (32, 32, (1, 2, 28, 27), BLUE), 'torsoShield': (32, 32, (6, 0, 31, 26), BLUE), 'arm': (32, 32, (0, 0, 31, 18), BLUE),
   'armA': (32, 32, (0, 0, 12, 14), BLUE), 'armB': (32, 32, (5, 8, 31, 18), (168, 176, 188)),
   'thighn': (32, 32, (3, 0, 16, 11), BLUE), 'shinn': (32, 32, (3, 8, 17, 21), BLUE), 'footn': (32, 32, (3, 19, 19, 24), BLUE),
   'thighf': (32, 32, (3, 0, 16, 11), BLUE_F), 'shinf': (32, 32, (3, 8, 17, 21), BLUE_F), 'footf': (32, 32, (3, 19, 19, 24), BLUE_F),
@@ -23,10 +23,16 @@ SPEC = {
   'e1atorso': (32, 32, (0, 0, 32, 32), RED),
   'e1athighn': (32, 32, (0, 0, 22, 22), RED), 'e1ashinn': (32, 32, (2, 19, 10, 22), RED), 'e1afootn': (32, 32, (1, 22, 32, 32), RED),
   'e1athighf': (32, 32, (0, 0, 22, 22), RED_F), 'e1ashinf': (32, 32, (2, 19, 10, 22), RED_F), 'e1afootf': (32, 32, (1, 22, 32, 32), RED_F),
+  'lytorso': (32, 32, (9, 1, 26, 20), (150, 160, 190)),
+  'lythighn': (32, 32, (13, 14, 22, 25), (150, 160, 190)), 'lyshinn': (32, 32, (13, 22, 21, 29), (150, 160, 190)), 'lyfootn': (32, 32, (10, 28, 25, 32), (150, 160, 190)),
+  'lythighf': (32, 32, (13, 14, 22, 25), (90, 96, 114)), 'lyshinf': (32, 32, (13, 22, 21, 29), (90, 96, 114)), 'lyfootf': (32, 32, (10, 28, 25, 32), (90, 96, 114)),
   'e1ashield': (16, 32, (0, 0, 16, 32), (230, 206, 110)),
   'enemy1a': (44, 55, (0, 0, 44, 55), RED),
   'itembox': (16, 16, (0, 0, 16, 16), (110, 190, 120)), 'itemP': (16, 16, (2, 2, 14, 14), (240, 240, 150)),
   'saucer': (31, 32, (0, 8, 31, 24), (176, 130, 210)),
+  's2rock': (27, 25, (2, 2, 25, 23), (150, 150, 130)), 's2e1e': (32, 31, (4, 4, 28, 27), ORG), 's2e22': (59, 49, (6, 6, 52, 43), RED),
+  's2boss': (128, 96, (4, 20, 124, 92), (190, 170, 130)), 's2bossrock': (32, 32, (2, 2, 30, 30), (150, 150, 130)), 's2bg': (16, 16, (0, 0, 1, 1), (0, 0, 0)),
+  's2turret': (16, 16, (2, 2, 14, 14), ORG), 's2mine': (32, 16, (8, 2, 24, 14), RED), 's2mineB': (32, 13, (8, 1, 24, 12), (255, 255, 255)), 's2e28': (59, 49, (6, 6, 52, 43), ORG),
 }
 STRIPS = {'enemy10Walk': (1200, 49, 24, ORG), 'enemy1aWalk': (1056, 55, 24, RED)}   # 幅, 高さ, コマ数, 色
 
@@ -42,6 +48,44 @@ for k, (w, h, n, c) in STRIPS.items():
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); fw = w // n
     for i in range(n): d.rectangle([i * fw + 4, 4, (i + 1) * fw - 5, h - 1], fill=c + (255,), outline=dark(c) + (255,))
     art[k] = enc(im)
+
+# 切り分けて使う絵（コマを横に並べた帯）。値は [1 コマの幅, 高さ, 基準点 x, y, コマ数, (コマごとの向き 度)]。
+# 数値（大きさ・基準点・向き）だけを決め、形は単純な図形で新しく描く。向きのある物は、基準点から向きへ線を引く。
+META = {
+  'fxSpark': [15, 16, 7, 8, 4], 'fxDust': [16, 16, 8, 8, 3], 'fxBoom': [16, 16, 8, 8, 5],
+  'shotEn': [6, 6, 3, 3, 1], 'shotShell': [16, 16, 8, 8, 1], 'shotMG': [6, 6, 4, 3, 1, [135]],
+  'barrel': [16, 16, 8, 8, 5, [-10.5, 14.8, 40.6, 64.2, 92.4]], 's1boss': [96, 116, 48, 64, 2], 's1bossGun': [16, 32, 8, 16, 1],
+  's2gun': [15, 14, 7, 6, 1], 's2gunShot': [48, 16, 24, 8, 1], 's2gunSmoke': [8, 8, 4, 4, 7],
+  's2bolt': [16, 16, 8, 8, 5, [0, 90, 119.5, 138.1, 160.3]], 's2mis': [8, 8, 4, 4, 1],
+  's3e3e': [59, 49, 27, 24, 1], 's3rail': [32, 32, 8, 8, 2], 's3door': [32, 106, 16, 48, 1], 's3mis': [8, 8, 4, 4, 1],
+  's3trail': [16, 16, 8, 8, 5, [90, 113.5, 135, 157.4, 0]], 's3wall': [16, 16, 8, 8, 1], 's3plat': [48, 16, 24, 8, 1], 's3drop': [14, 16, 6, 8, 1],
+  's3mine': [16, 16, 8, 8, 4], 's3inf': [16, 16, 8, 8, 11], 's3walk': [52, 28, 26, 12, 20], 's3laun': [16, 16, 8, 8, 1], 's3hatch': [64, 16, 32, 0, 1],
+  's3bolt': [36, 35, 32, 3, 5, [90, 116.5, 135, 153.5, 180]], 's3carrier': [126, 96, 63, 48, 1], 's3laser': [16, 224, 8, 112, 1], 's3laserW': [6, 224, 3, 112, 1],
+  's3rocket': [351, 56, 175, 28, 1],
+}
+YEL, GRY, CYA = (240, 220, 120), (160, 166, 176), (120, 220, 220)
+COL = {'fx': YEL, 'shot': YEL, 's1boss': RED, 's1bossGun': ORG, 'barrel': ORG, 's3wall': GRY, 's3plat': GRY, 's3door': GRY, 's3hatch': GRY, 's3rail': GRY, 's3laser': CYA, 's3laserW': (255, 255, 255), 's3rocket': GRY, 's3carrier': (190, 170, 130)}
+import math
+def strip(k, cw, ch, ax, ay, n, ang=None):
+    c = next((v for p, v in COL.items() if k.startswith(p)), ORG)
+    im = Image.new('RGBA', (cw * n, ch), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for i in range(n):
+        x0 = i * cw
+        if k.startswith('fx'):                                    # 光・煙・爆発：コマが進むと広がる丸
+            r = max(1, int(min(cw, ch) / 2 * (0.3 + 0.7 * (i + 1) / n)) - 1); d.ellipse([x0 + ax - r, ay - r, x0 + ax + r, ay + r], outline=c + (255,), width=1)
+        elif ang:                                                 # 向きのある物：基準点に小さな四角、向きへ線
+            a = math.radians(ang[i]); L = max(cw, ch) / 2 - 1
+            d.rectangle([x0 + ax - 2, ay - 2, x0 + ax + 2, ay + 2], fill=dark(c) + (255,))
+            d.line([x0 + ax, ay, x0 + ax + L * math.cos(a), ay + L * math.sin(a)], fill=c + (255,), width=2)
+        else:                                                     # そのほか：枠の内側の四角。コマごとに少し形を変えて、動いているのが分かるように
+            m = 1 + (i % 2); d.rectangle([x0 + m, m, x0 + cw - 1 - m, ch - 1 - m], fill=c + (255,), outline=dark(c) + (255,))
+    return im
+for k, v in META.items(): art[k] = enc(strip(k, *v))
+rnd2 = random.Random(5); t = Image.new('RGBA', (512, 256), (8, 10, 16, 255)); d = ImageDraw.Draw(t)
+for _ in range(80): d.point((rnd2.randrange(512), rnd2.randrange(256)), fill=(70, 76, 92, 255))
+art['s1bg2wrap'] = enc(t); META['s1bg2wrap'] = [512, 256, 0, 0, 1]
+mdst = os.path.join(root, 'assets', 'placeholder', 'artmeta.js')
+open(mdst, 'w').write('const ARTMETA = ' + json.dumps(META) + ';\n')
 
 # 地形：当たりの四角をそのまま描く
 src = open(os.path.join(root, 'src', 'stage1.js'), encoding='utf-8').read()

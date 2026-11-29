@@ -1,0 +1,239 @@
+// ステージ3（アーク・ノバ）の進行と敵。データ（当たり・配置・壊せる区画）は STAGE3（assets/original/stage3data.js）から読む。
+// 艦の外（out）：無重力。噴射口 3 基で動き、磁石の靴で艦の上に立てる（ユーザーの決定。強さ 51 kN も決定。届く距離と切り方は仮）。
+// 艦内（inn）：重力あり。丸い部屋だけ無重力になる。
+// 敵・弾・仕掛けの規則と数値は、原作のプログラムと実測から（docs/project の解析 14）。「仮」と書いた値は原作で確かめていない。
+// 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
+const S3 = (function () {
+  const node = typeof module !== 'undefined';
+  const A = node ? require('./sim.js') : { P, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G };
+  const D = node ? require('../assets/original/stage3data.js').STAGE3 : (typeof STAGE3 !== 'undefined' ? STAGE3 : null);
+  const PX = node ? A.PXM : PXM, FPS = 60, VPF = PX * FPS;           // 1 px/フレーム ＝ 9 m/s
+  const MAG = 9.8;                                      // 磁石の靴の力（機体の質量あたり、m/s²）。地上の重さと同じ 51 kN（ユーザーの決定 2026-11-29）
+  const ROOM = { cx: 1664, cy: 128, r: 107, lockX: 1543, trig: 1543 };   // 丸い部屋（中心、発射機の半径、カメラを止める位置）
+  const HATCH = [1632, 256, 1696, 272];                 // 丸い部屋の床の扉（当たりの表には無い。物体 4E が持つ）
+  const LANES = [1264, 1488, 1712];                     // 通路のミサイルが走る段の中心（当たりの表から読んだ通路の高さ）
+  const CARRIER_GO = 1568, EXIT_X = 1791 + 200;         // 格納庫：カメラがここを超えると大型機が飛び去る／自機がここを超えると次の面へ
+
+  function init(w, sc) {
+    const d = D[sc], H = d.H;
+    const s = w.s3 = { sc, d, H, W: d.W, camL: 0, camT: 0, t: 0, acc: 0, seed: 777, done: new Set(), msg: '', msgT: 0, solT: 0, clear: false, next: null,
+      erase: [], dyn: [], room: null, lane: { t: 0, ms: null, band: -1 }, fx: [] };
+    s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
+    // 当たり（px → m）。坂は左右の上面の高さを持つ
+    s.stat = d.rects.map(r => r.length > 5 ? [r[0] * PX, r[2] * PX, (H - Math.min(r[5], r[6])) * PX, (H - r[3]) * PX, 0, (H - r[5]) * PX, (H - r[6]) * PX]
+      : [r[0] * PX, r[2] * PX, (H - r[1]) * PX, (H - r[3]) * PX, r[4] || 0]);
+    { const W = d.W, E = 64; // マップの端は壁（原作はカメラと自機の位置が地図の中に限られる。押し流されたり飛んだりして地図の外へ出ないように）
+      s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]); }
+    s.secs = (d.secs || []).map(q => Object.assign({}, q, { live: q.cells.slice(), gone: false }));
+    const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.turret.on = false; w.turret.dead = 1e9; w.refVx = 0; w.refVy = 0;
+    m.hp = m.hpMax = 256;
+    if (sc === 'out') {
+      A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; });
+      m.x = s.X(110); m.y = s.Y(150); m.vx = 1.459 * VPF; m.vy = 0; m.th = 0; m.om = 0; // 射出のあと、右へ 13 m/s で流れている（原作）
+      for (const q of s.secs) w.enemies.push(mk('sec', q.hp, [(q.box[2] - q.box[0]) / 2 + 8, (q.box[3] - q.box[1]) / 2 + 16],  // 当たりは、壊れると消える範囲（箱の上下 16 px 広げた範囲）に合わせる
+        { x: s.X((q.box[0] + q.box[2]) / 2), y: s.Y((q.box[1] + q.box[3]) / 2), sec: q, inWall: 1 }));
+      say(s, 'アーク・ノバに取りつけ（艦の上に足を着けると磁石で立てる）', 4);
+    } else {
+      A.setGravity(A.G0); A.P.aMag = 0;
+      s.camL = 0; s.camT = 0; solids(w);
+      const gx = s.X(88), g = A.groundAt(gx, s.Y(70)); m.x = gx; m.y = (g > -1e8 ? g : s.Y(97)) + A.P.hStand - A.P.hip[1]; m.vx = m.vy = 0; m.th = 0; m.om = 0;
+      m.feet.forEach((f, i) => { f.x = gx + (i ? 1 : -1) * A.P.stance; f.y = g; f.st = 'ST'; f.mass = false; });
+      say(s, 'アーク・ノバの艦内', 3);
+    }
+    cam(w, true); solids(w);
+    return s;
+  }
+  const mk = (type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, t: 0, cd: 0 }, o);
+  const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
+  const say = (s, t, sec) => { s.msg = t; s.msgT = sec; };
+  function solids(w) { // カメラのまわりだけ（地面を探す計算を軽くする）。動く当たり（隔壁・扉・足場）と、壊れずに残っている区画のマスを足す
+    const s = w.s3, x0 = s.X(s.camL - 300), x1 = s.X(s.camL + 556), y0 = s.Y(s.camT + 524), y1 = s.Y(s.camT - 300);
+    const a = s.stat.filter(r => r[1] > x0 && r[0] < x1 && r[2] > y0 && r[3] < y1);
+    for (const q of s.secs) for (const c of q.live) a.push([s.X(c[0]), s.X(c[0] + 16), s.Y(c[1]), s.Y(c[1] + 16), 0]);
+    for (const r of s.dyn) a.push(r);
+    A.setSolids(a);
+  }
+  function cam(w, snap) { // 原作：右向きなら自機が画面 x 80、左向きなら 176。縦は 122（外）／144（中、仮）
+    const s = w.s3, m = w.m, px = s.mx(m.x), py = s.my(m.y), k = snap ? 1e9 : 1;
+    let tL = A.clamp(px - (m.facing > 0 ? 80 : 176), 0, s.W - 256), tT = A.clamp(py - (s.sc === 'out' ? 122 : 144), 0, s.H - 224);
+    if (s.room && s.room.lock) tL = ROOM.lockX;
+    const vx = (Math.abs(m.vx) / PX + 90) / FPS * k, vy = (Math.abs(m.vy) / PX + 90) / FPS * k;
+    s.camL += A.clamp(tL - s.camL, -vx, vx); s.camT += A.clamp(tT - s.camT, -vy, vy);
+  }
+  // 弾（速度は px/フレーム、画面の向き：y は下）
+  function shot(w, x, y, vsx, vsy, dmg, art, extra) { const o = Object.assign({ x, y, vx: vsx * VPF, vy: -vsy * VPF, life: 8, big: 1, own: 0, dmg, art }, extra || {}); w.shots.push(o); return o; }
+  function aimed(w, e, spd, dmg, art, n) { // 自機を狙う。向きは n 方向に丸める（原作は 32 方向）
+    const m = w.m; let a = Math.atan2(-(m.y - e.y), m.x - e.x); const st = 2 * Math.PI / (n || 32); a = Math.round(a / st) * st;
+    return shot(w, e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, dmg, art);
+  }
+  const hurt = (w, d) => { const m = w.m; if (m.hp <= 0 || w.ghost) return; m.hp -= d; m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); };
+  function bump(w, x, y, mo, evx, evy) { // 重い物とはね返りなしでぶつかる（ステージ2 と同じ扱い）
+    const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L;
+    const vn = (m.vx - evx) * nx + (m.vy - evy) * ny; if (vn >= 0) return;
+    const J = -vn * A.P.M * mo / (A.P.M + mo); A.impulse(m, x, y, J * nx, J * ny);
+  }
+  const near = (w, e, hx, hy) => Math.abs(w.m.x - e.x) < (10 + hx) * PX && Math.abs(w.m.y - e.y) < (20 + hy) * PX;
+  const boom = (w, x, y) => w.m.ev.push(['boom', x, y]);
+
+  function spawn(w, o, i) {
+    const s = w.s3, E = w.enemies, k = o[0], x = s.X(o[1]), y = s.Y(o[2]);
+    if (k === 0x0A) E.push({ type: 'turret', x, y, hp: 72, hp0: 72, cd: 1 + rnd(s) * 2, art: 'barrel' });                         // 砲台（ステージ1 と同じ物）
+    else if (k === 0x0E) E.push({ type: 'box', x, y: s.Y(o[2] + 9), hp: 1, hp0: 1, init: s.sc === 'out' ? 1 : 0 });
+    else if (k === 0x3A) E.push(mk('rail', 280, [16, 10], { x, y, ph: 0, art: 's3rail', fr: 0 }));                                    // レールの発射機
+    else if (k === 0x3E) E.push(mk('e3e', 180, [22, 20], { x, y, art: 's3e3e', tx: x, ty: y }));                                       // 敵機
+    else if (k === 0x3C) { const e = mk('door', 360, [18, 55], { x, y: s.Y(o[2] + 5), art: 's3door', open: 0, inWall: 1 }); e.box = [s.X(o[1] - 16), s.X(o[1] + 16), s.Y(o[2] - 48), s.Y(o[2] + 58), 0]; s.dyn.push(e.box); E.push(e); }
+    else if (k === 0x40) { const e = mk('wall', 110, [13, 32], { x, y, oy: o[2], len: 8, art: 's3wall', inWall: 1 }); e.box = [x - 11 * PX, x + 11 * PX, y, y - 8 * PX, 0]; s.dyn.push(e.box); E.push(e); }   // 隔壁
+    else if (k === 0x42) { const e = mk('plat', 200, [26, 10], { x, y, art: 's3plat', inWall: 1 }); e.box = [x - 24 * PX, x + 24 * PX, y + 8 * PX, y - 8 * PX, 0]; s.dyn.push(e.box); E.push(e); } // 壊せる足場
+    else if (k === 0x44) E.push(mk('drop', 2048, [7, 8], { x, y, inv: 1, ph: 0, art: 's3drop' }));                                       // 天井から落ちる物（壊せない）
+    else if (k === 0x46) E.push(mk('mine', 120, [8, 8], { x, y, ph: 0, wait: 20 + Math.floor(rnd(s) * 21), art: 's3mine' }));           // 追う機雷
+    else if (k === 0x4A) E.push(mk('inf', 1, [6, 8], { x, y, ph: 0, art: 's3inf' }));                                                     // 歩兵
+    else if (k === 0x52) E.push(mk('walk', 180, [24, 14], { x, y, ph: 0, art: 's3walk', grounded: false }));                              // 脚の多い敵
+    else if (k === 0x4E) room(w);
+    else if (k === 0x50) s.lane.on = true;                                                                                                 // 通路のミサイルの進行役
+    else if (k === 0x4C) E.push(mk('carrier', 1000, [56, 40], { x, y, ph: 0, inv: 1, art: 's3carrier' }));                               // 格納庫の大型機（ここでは戦わない）
+  }
+  function room(w) { // 丸い部屋：発射機 2 基（耐久力 各 2800）、床の扉
+    const s = w.s3; if (s.room) return;
+    const R = s.room = { a: 0, va: 0, ph: 'laser', t: 0, dir: 8, start: 0, lock: false, on: false, done: false, open: -1 };
+    R.L = [0, 1].map(j => mk('laun', 2800, [8, 8], { x: 0, y: 0, j, art: 's3laun' }));
+    for (const e of R.L) w.enemies.push(e);
+    R.hatch = [s.X(HATCH[0]), s.X(HATCH[2]), s.Y(HATCH[1]), s.Y(HATCH[3]), 0]; s.dyn.push(R.hatch);
+    placeL(s);
+  }
+  function placeL(s) { const R = s.room; for (const e of R.L) { const a = (R.a / 65536 + e.j * 0.5) * 2 * Math.PI; e.x = s.X(ROOM.cx + ROOM.r * Math.sin(a)); e.y = s.Y(ROOM.cy - ROOM.r * Math.cos(a)); e.ang = a; } }
+
+  function tick(w) { // 1/60 秒ごと
+    const s = w.s3, m = w.m, E = w.enemies, px = s.mx(m.x), py = s.my(m.y);
+    // 配置表：画面の少し外（右 300、下 270、左 −48、上 −48 px）に入ったら出す（原作の実測）
+    s.d.objs.forEach((o, i) => { if (s.done.has(i)) return; const qx = o[1] - s.camL, qy = o[2] - s.camT;
+      if (qx > -48 && qx < 300 && qy > -48 && qy < 270) { s.done.add(i); if (o[0] !== 0x00) spawn(w, o, i); } });
+    for (const e of E) {
+      if (e.hp <= 0 || !e.ext) continue; e.t++;
+      const sx = s.mx(e.x), sy = s.my(e.y), dxp = px - sx, dyp = py - sy;
+      if (e.type === 'rail') { // 自機が自分より上にいるときだけ動く。15 フレームでせり上がり、追うミサイルを 1 発。112 フレーム待って引っ込む（1 周 178 フレーム）
+        if (e.ph === 0) { e.fr = 0; if (dyp < -8 && Math.abs(dxp) < 260) { e.ph = 1; e.t = 0; } }
+        else { e.fr = 1; if (e.t === 15) missile(w, e, dxp >= 0 ? 1 : -1); if (e.t >= 178) { e.ph = 0; e.t = 0; } }
+      } else if (e.type === 'e3e') { // 敵機：128 フレームごとに画面の中の目標の点へ。12 フレームあけて 2 発。512 フレームで右へ去る
+        if (e.t < 512) {
+          if (e.t % 128 === 1) { e.tx = s.X(s.camL + (m.facing > 0 ? 208 : 48)); e.ty = s.Y(s.camT + 64 + rnd(s) * 127); }
+          const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy), v = Math.min(1.15 * VPF, L * 4);
+          e.vx = L > 1e-3 ? dx / L * v : 0; e.vy = L > 1e-3 ? dy / L * v : 0;
+          const c = e.t % 128; if ((c === 72 || c === 84) && Math.abs(sx - s.camL - 128) < 140) aimed(w, e, 2.5, 8, 'shotEn');
+        } else { e.vx = Math.min(e.vx + 0.0625 * VPF, 4 * VPF); e.vy = 0; }
+        e.x += e.vx / FPS; e.y += e.vy / FPS; e.mir = m.x < e.x; if (sx - s.camL > 340 && e.t > 512) e.hp = -1;
+      } else if (e.type === 'door') { if (e.open > 0) { e.open = Math.min(32, e.open + 1); e.x += PX; } }
+      else if (e.type === 'wall') { // 隔壁：自機が近づくと天井から下りる（最大 64 px）。下りる速さは仮
+        if (Math.abs(dxp) < 96 && Math.abs(py - e.oy - 32) < 72) e.len = Math.min(64, e.len + 2);
+        e.box[3] = e.y - (e.len + 2) * PX; e.hr[1] = (e.len + 4) * PX; e.cy = e.y - e.len / 2 * PX;
+      } else if (e.type === 'drop') { // 自機が真下（横 24 px 以内）に来ると、16 フレーム後に落ちる。当たると 16
+        if (e.ph === 0 && Math.abs(dxp) < 24 && dyp > 0) { e.ph = 1; e.t = 0; }
+        else if (e.ph === 1 && e.t >= 16) e.ph = 2;
+        else if (e.ph === 2) { e.vy -= A.G0 / FPS; e.y += e.vy / FPS; const g = A.groundAt(e.x, e.y + 0.5);
+          if (near(w, e, 7, 8)) { bump(w, e.x, e.y, 800, 0, e.vy); hurt(w, 16); e.hp = 0; boom(w, e.x, e.y); }
+          else if (g > -1e8 && e.y - 8 * PX <= g) { e.hp = 0; boom(w, e.x, e.y); } }
+      } else if (e.type === 'mine') { // 追う機雷：待って、自機へ 64 フレーム突っ込む（加速して減速、最高 約 1.7 px/f）。待ちは毎回 2 フレームずつ短くなる。当たると 20
+        if (e.ph === 0) { e.vx *= 0.9; e.vy *= 0.9; if (e.t >= e.wait) { e.ph = 1; e.t = 0; const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; e.ux = (m.x - e.x) / L; e.uy = (m.y - e.y) / L; } }
+        else { const a = (e.t <= 32 ? 1 : -1) * 0.053 * VPF * FPS; e.vx += e.ux * a / FPS; e.vy += e.uy * a / FPS; if (e.t >= 64) { e.ph = 0; e.t = 0; e.wait = Math.max(0, e.wait - 2); } }
+        e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = Math.floor(e.t / 6) % 4;
+        if (A.solidAt(e.x, e.y)) { e.x -= e.vx / FPS; e.y -= e.vy / FPS; e.vx = e.vy = 0; }
+        if (near(w, e, 8, 8)) { const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; if (!w.ghost) A.impulse(m, e.x, e.y, 9000 * (m.x - e.x) / L, 9000 * (m.y - e.y) / L); hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }
+      } else if (e.type === 'inf') { // 歩兵：約 100 フレーム自機へ走り、止まって 1 発（威力 2）
+        ground(e, 8);
+        if (e.ph === 0) { const v = (0.65 + 0.35 * ((e.t >> 4) & 1)) * VPF * Math.sign(dxp || 1); stepX(e, v / FPS, 8); e.mir = dxp < 0; e.fr = 1 + Math.floor(e.t / 5) % 6; if (e.t >= 100) { e.ph = 1; e.t = 0; } }
+        else { e.fr = 7; if (e.t === 16) aimed(w, { x: e.x, y: e.y + 4 * PX }, 2.5, 2, 'shotEn', 16); if (e.t >= 34) { e.ph = 0; e.t = 0; } }
+      } else if (e.type === 'walk') { // 脚の多い敵：自機へ歩き（0.75 px/f）、止まって 4 発（8 フレームおき、威力 8）。近いと跳び越える
+        ground(e, 14);
+        if (e.grounded) {
+          if (e.ph === 0) { stepX(e, 0.75 * VPF * Math.sign(dxp || 1) / FPS, 14); if (e.t >= 116) { e.ph = 1; e.t = 0; } if (Math.abs(dxp) < 40 && rnd(s) < 0.02) { e.vy = 9.8; e.vjx = Math.sign(dxp || 1) * 0.75 * VPF; e.grounded = false; } }
+          else { if (e.t % 8 === 0 && e.t <= 24) aimed(w, e, 2.5, 8, 'shotEn'); if (e.t >= 40) { e.ph = 0; e.t = 0; } }
+        } else stepX(e, (e.vjx || 0) / FPS, 14);
+        e.fr = Math.floor(s.t * 12) % 20; e.mir = dxp > 0;
+      } else if (e.type === 'laun') { /* 丸い部屋の発射機は room() が動かす */ }
+      else if (e.type === 'carrier') { // 大型機：カメラが近づくと右へ飛び去る
+        if (e.ph === 0 && s.camL >= CARRIER_GO) { e.ph = 1; say(s, '気をつけてください。', 2); }
+        if (e.ph === 1) { e.vx = Math.min(e.vx + 0.06 * VPF, 6 * VPF); e.vy = Math.min(e.vy + 0.01 * VPF, 1 * VPF); e.x += e.vx / FPS; e.y += e.vy / FPS; if (sx - s.camL > 400) { e.hp = -1; s.exit = true; } }
+      }
+    }
+    if (s.room) roomTick(w);
+    if (s.lane.on) laneTick(w);
+    // 追うミサイル（レールの発射機）：横へ出て 28 フレーム止まり、そのあと 2.1 px/f。112 フレームまで自機のほうへ 1 フレームに 2/256 周ずつ曲がる。向きは 16 方向
+    for (const o of w.shots) if (o.m3) {
+      o.k++; if (o.k <= 28) { o.vx = 0; o.vy = 0; continue; }
+      if (o.k <= 28 + 112) { const want = Math.atan2(m.x - o.x, m.y - o.y) * 128 / Math.PI; let d = ((want - o.a + 128) % 256 + 256) % 256 - 128; o.a += A.clamp(d, -2, 2); }
+      const q = Math.round(o.a / 16) * 16 * Math.PI / 128; o.vx = Math.sin(q) * 2.1 * VPF; o.vy = Math.cos(q) * 2.1 * VPF; o.dir = q;
+      if (o.k % 8 === 0) s.fx.push({ art: 's3trail', x: o.x, y: o.y, t: 0, life: 0.3, ang: Math.atan2(-o.vy, o.vx) });
+    }
+    // 壊れた区画：当たりのマスを 2 フレームに 1 つずつ消す（原作は約 90 フレーム）
+    for (const q of s.secs) if (q.gone && q.live.length && s.t * FPS % 2 < 1) { const c = q.live.shift(); s.erase.push(c); if (q.live.length % 4 === 0) boom(w, s.X(c[0] + 8), s.Y(c[1] + 8)); s.solT = 0; }
+    for (let i = E.length - 1; i >= 0; i--) if (E[i].ext && E[i].hp <= 0) { const e = E[i];
+      if (e.type === 'sec') { e.sec.gone = true; boom(w, e.x, e.y); }
+      if (e.type === 'door' && !e.open) { e.open = 1; e.hp = 1; e.inv = 1; s.dyn = s.dyn.filter(r => r !== e.box); s.solT = 0; say(s, '扉が開いた', 2); continue; }
+      if (e.box) { s.dyn = s.dyn.filter(r => r !== e.box); s.solT = 0; }
+      E.splice(i, 1); }
+    // 艦の外：開いた扉の奥へ入ると艦内へ
+    if (s.sc === 'out') { const dr = E.find(e => e.type === 'door'); if (dr && dr.open && px > 1712 && py > 780 && py < 900) s.next = 'inn'; }
+    if (s.sc === 'inn' && s.exit && px >= EXIT_X && !s.clear) { s.clear = true; say(s, '艦内を抜けた（この先、艦の外壁でエンジン 4 基を壊す場面は未実装）', 1e9); }
+  }
+  function ground(e, hh) { // 地上の敵：地面に乗せる（重力は 1 G）
+    const g = A.groundAt(e.x, e.y + 0.4);
+    if (e.vy > 0 || !(g > -1e8) || e.y - hh * PX > g + 0.05) { e.vy -= A.G0 / FPS; e.y += e.vy / FPS; e.grounded = false; if (g > -1e8 && e.y - hh * PX <= g && e.vy <= 0) { e.y = g + hh * PX; e.vy = 0; e.grounded = true; } }
+    else { e.y = g + hh * PX; e.vy = 0; e.grounded = true; }
+  }
+  function stepX(e, dx, hh) { const nx = e.x + dx; if (!A.solidAt(nx + Math.sign(dx) * 8 * PX, e.y - hh * PX + 6 * PX)) e.x = nx; }
+  function missile(w, e, side) { const o = shot(w, e.x + side * 12 * PX, e.y + 4 * PX, 0, 0, 16, 's3mis', { m3: 1, k: 0, a: side > 0 ? 64 : 192, life: 6 }); o.big = 1; }
+  function roomTick(w) { // 丸い部屋（解析 14 の 2.4）
+    const s = w.s3, R = s.room, m = w.m;
+    if (!R.on) { if (s.camL >= ROOM.trig - 4 && s.mx(m.x) > ROOM.trig + 20) { R.on = true; R.lock = true; A.setGravity(0); say(s, '無重力の部屋', 2); } else return; }
+    const live = R.L.filter(e => e.hp > 0);
+    if (!live.length) { // 2 基とも壊した：重力が戻り、床の扉が 96 フレームかけて爆発して開く
+      if (!R.done) { R.done = true; A.setGravity(A.G0); R.open = 96; R.ph = 'off'; }
+      if (R.open > 0) { R.open--; if (R.open % 8 === 0) boom(w, s.X(HATCH[0] + 8 + Math.random() * 48), s.Y(HATCH[1])); if (R.open === 0) { s.dyn = s.dyn.filter(r => r !== R.hatch); s.solT = 0; R.lock = false; } }
+      return;
+    }
+    R.t++;
+    if (R.ph === 'laser') { // 予告 48 フレーム → 光 96 フレーム → 消える 47 フレーム。光の中にいると 1 フレームに 28
+      if (R.t > 48 && R.t <= 48 + 96 + 47 && live.length === 2 && Math.abs(s.mx(m.x) - s.mx(R.L[0].x)) < 8 + 8 && !w.ghost) { m.hp -= 28; if (R.t % 6 === 0) m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0 && !R.killed) { R.killed = true; m.ev.push(['dead', m.x, m.y]); } }
+      if (R.t >= 48 + 96 + 47) { R.ph = 'pick'; R.t = 0; }
+    } else if (R.ph === 'pick') { // 次：上下に並んでいれば半分の確率でレーザー、ほかは 1/8 周まわる（1/8 の確率で逆向き）
+      R.dir = rnd(s) < 0.125 ? -8 : 8; if ((R.a & 0x7fff) === 0 && rnd(s) < 0.5) { R.ph = 'laser'; R.t = 0; } else { R.ph = 'turn'; R.t = 0; R.start = R.a; R.va = 0; }
+    } else if (R.ph === 'turn') { // 32 フレーム加速、32 フレーム減速して 1/8 周
+      R.va += R.t <= 32 ? R.dir : -R.dir; R.a = (R.a + R.va) & 0xffff;
+      if (R.t >= 64) { R.a = (R.start + R.dir * 512) & 0xffff; R.a = Math.round(R.a / 0x2000) * 0x2000 & 0xffff; R.ph = 'pick'; R.t = 0; }
+      if (R.t % 32 === 16) for (const e of live) aimed(w, e, 2, 10, 's3bolt'); // 回っているあいだ、緑の棒を撃つ（間隔は仮）
+    }
+    placeL(s);
+  }
+  // 通路のミサイル（原作の進行役 $82:C879、段の判定 $84:BA10、出す $84:B9C2。プログラムで確かめた）
+  //  段：自機の y が 1088〜1375 → 1264、1376〜1599 → 1488、1600〜1791 → 1712（表 $83:B175）。
+  //  出す位置：中心が画面 x 464。毎フレーム 4 px 左へ。中心が画面 x −224 より左へ出たら終わり（$83:B12D の範囲）。
+  //  待ち：終わってから 168 フレーム。ただし数えるのは、自機が前と同じ段にいるあいだだけ。段が変わると、すぐ新しい段に出す。カメラ x 1280 以上では出さない。
+  //  当たり：先端（中心から左へ 176 px、幅 8 px、縦は段の ±32 px）だけ（$83:B124）。当たると自機の横の速度を −4 px/f、16 px 左へずらす（毎フレーム）。
+  //  試作の当たり：先端の帯に自機の胴体が入ったら、重さ 60 t（仮）の物とぶつかる。傷 16 は 1 本につき 1 回。縦は胴体の中心が段の ±36 px（床のくぼみに入れば当たらない）。
+  const LANE_WAIT = 300; // 待ち（フレーム）。原作は 168。ユーザーの決定（2026-11-29、案A）：試作のローラーは原作より加速が遅いので長くする。300 は仮
+  const band = py => py >= 1088 && py < 1376 ? 1264 : py >= 1376 && py < 1600 ? 1488 : py >= 1600 && py < 1792 ? 1712 : 0;
+  function laneTick(w) {
+    const s = w.s3, L = s.lane, m = w.m, py = s.my(m.y);
+    if (!L.ms) {
+      const b = band(py);
+      if (b === L.band) { L.t--; if (L.t >= 0) return; }
+      if (s.camL >= 1280) return;
+      L.band = b; L.t = LANE_WAIT; if (!b) return;
+      L.ms = { x: s.X(s.camL + 464), y: s.Y(b), hit: false }; return;
+    }
+    const o = L.ms; o.x -= 4 * PX; const nose = o.x - 176 * PX;
+    if (!w.ghost && m.x > nose - 9 * PX && m.x < nose + 17 * PX && Math.abs(m.y - o.y) < 36 * PX) { if (!o.hit) { o.hit = true; hurt(w, 16); } bump(w, m.x + 9 * PX, m.y, 60000, -4 * VPF, 0); }
+    if (s.mx(o.x) < s.camL - 224) { L.ms = null; L.t = LANE_WAIT; }
+  }
+  function step(w, dt) {
+    const s = w.s3; s.t += dt; if (s.msgT > 0) s.msgT -= dt;
+    cam(w, false);
+    if (w.ghost) { const m = w.m, x0 = s.X(8), x1 = s.X(s.W - 8), y0 = s.Y(s.H - 8), y1 = s.Y(8); // 無敵（試験用）は無重力で地形をすり抜けるので、マップの外へ出ないように止める
+      if (m.x < x0) { m.x = x0; m.vx = Math.max(0, m.vx); } if (m.x > x1) { m.x = x1; m.vx = Math.min(0, m.vx); } if (m.y < y0) { m.y = y0; m.vy = Math.max(0, m.vy); } if (m.y > y1) { m.y = y1; m.vy = Math.min(0, m.vy); } }
+    s.solT -= dt; if (s.solT <= 0) { s.solT = 0.2; solids(w); }
+    s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); }
+    for (let i = s.fx.length - 1; i >= 0; i--) { s.fx[i].t += dt; if (s.fx[i].t > s.fx[i].life) s.fx.splice(i, 1); }
+  }
+  const api = { init, step, PX, ROOM, LANES, has: () => !!D };
+  if (node) module.exports = api;
+  return api;
+})();

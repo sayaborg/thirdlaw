@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASSAULT SUITS ステージ1 試作 15（参照用）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 38）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -13,6 +13,12 @@
   h1 span { color: var(--dim); font-weight: 400; letter-spacing: 0; margin-left: .8em; }
   #wrap { position: relative; background:#000; line-height:0; display:flex; justify-content:center; }
   canvas { display:block; cursor: crosshair; image-rendering: pixelated; }
+  #wrap { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .stick { position:absolute; width:112px; height:112px; margin:-56px 0 0 -56px; border:2px solid rgba(255,255,255,.35); border-radius:50%; display:none; pointer-events:none; }
+  .stick i { position:absolute; left:50%; top:50%; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%; background:rgba(255,255,255,.35); }
+  #bWeapon { position:absolute; right:6px; top:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:#ffe9a6; }
+  body.touch h1, body.touch aside, body.touch .legend, body.touch footer { display:none; }
+  body.touch { margin:0; padding:0; }
   #start { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(8,10,14,.72); color:var(--ink); font-size:15px; line-height:1.7; letter-spacing:.1em; border:0; width:100%; cursor:pointer; font-family:inherit; }
   #hud { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; margin:8px 0 0; font:13px ui-monospace,Menlo,Consolas,monospace; color:var(--ink); }
   #hud b { color:var(--dim); font-weight:400; margin-right:6px; }
@@ -32,8 +38,8 @@
 </head>
 <body>
 <main>
-  <h1>ASSAULT SUITS<span>ステージ1 試作 15 ― ヴァルケン1面の最初の区画を実物理で（原作の絵は参照用）</span></h1>
-  <div id="wrap"><canvas id="cv"></canvas><button id="start">クリックで開始（キーボード＋マウス）</button></div>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 38 ― ステージ1〜3（ステージ1 の最後の敵まで、ステージ2 軌道の巣窟、ステージ3 艦の外と艦内）、無重力の試験場。原作の権利者とは関係ありません</span></h1>
+  <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bWeapon">武器：バルカン</button><div id="msg" style="position:absolute;left:0;right:0;top:12%;text-align:center;font:600 16px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#ffe9a6;text-shadow:0 0 4px #000,0 0 2px #000;pointer-events:none;letter-spacing:.08em"></div><button id="start">クリックで開始（キーボード＋マウス）</button></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
     <span><b>状態</b><span id="hMode">WALK</span></span>
@@ -47,6 +53,7 @@
     <span><b>表示</b><span id="hRes"></span></span>
   </div>
   <div class="bar">
+    <label>ステージ <select id="selStage"><option value="1">1 コロニー強襲</option><option value="2">2 軌道の巣窟（無重力）</option><option value="3">3 アーク・ノバ（外・無重力）</option><option value="4">3 アーク・ノバ（中）</option><option value="5">無重力の試験場</option><option value="6">レイノス自機の試験場（平地）</option></select></label>
     <label>重力 <select id="selG"><option value="1">1.0 G（地球）</option><option value="0.7">0.7 G</option><option value="0.5">0.5 G</option><option value="0.38">0.38 G（火星）</option><option value="0.17">0.17 G（月）</option></select></label>
     <button id="bJoint" aria-pressed="true">関節と線 <kbd>J</kbd></button>
     <button id="bForce" aria-pressed="true">力の表示 <kbd>V</kbd></button>
@@ -54,6 +61,15 @@
     <button id="bSlow" aria-pressed="false">スロー 1/4 <kbd>Q</kbd></button>
     <button id="bHit">試験被弾 <kbd>H</kbd></button>
     <button id="bReset">やり直し <kbd>R</kbd></button>
+    <button id="bGod" aria-pressed="false">無敵 <kbd>G</kbd></button>
+    <button id="bFallF">前へ倒す <kbd>K</kbd></button>
+    <button id="bFallB">後ろへ倒す <kbd>L</kbd></button>
+    <span id="zgBar" style="display:none">
+      <label>背中 <input id="inBack" type="number" value="77" min="0" max="2000" step="1" style="width:5em"> kN</label>
+      <label>肩 <input id="inSho" type="number" value="40" min="0" max="2000" step="1" style="width:5em"> kN</label>
+      <button id="bBrake" aria-pressed="true">離すと止めにいく <kbd>B</kbd></button>
+      <span id="hZg" style="font:13px ui-monospace,Menlo,Consolas,monospace;color:var(--dim)"></span>
+    </span>
   </div>
   <div class="cols">
     <section>
@@ -65,11 +81,17 @@
         <dt><kbd>Space</kbd></dt><dd>押すとジャンプ、空中で押し続けるとブースト</dd>
         <dt><kbd>S</kbd></dt><dd>しゃがむ（高く跳べる）</dd>
         <dt>マウス</dt><dd>照準。左ボタンで機関砲、右ボタンか <kbd>E</kbd> で主砲</dd>
+        <dt><kbd>K</kbd> <kbd>L</kbd></dt><dd>試験用。自機と、動いている敵メカをすべて、前へ（K）・後ろへ（L）倒す</dd>
+        <dt><kbd>G</kbd></dt><dd>無敵（試験用）。傷を受けない。ステージ2 では地形と岩もすり抜ける</dd>
+        <dt><kbd>C</kbd></dt><dd>シールド（押しているあいだ構える。撃てない。弾の傷は受けず、勢いは受ける）。<kbd>Q</kbd> で武器の切り替え</dd>
+        <dt>タッチ</dt><dd>画面の左半分に触れてずらすと移動（横＝歩く、大きく横＝ローラー、上＝ジャンプと噴射、下＝しゃがむ。無重力では押したい向きと強さ）。右半分に触れるとシールド、ずらすとその向きへ撃つ。右上のボタンで武器を切り替える（キーボードは <kbd>Q</kbd>、シールドは <kbd>C</kbd>）</dd>
+        <dt>ステージ2</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> で押したい向き（噴射口 3 基に割り振る）。離すと画面に対して止めにいく。左端から出ると脱落</dd>
       </dl>
     </section>
     <section>
       <h2>この版について</h2>
       <ul>
+        <li>ステージ2：前半は強制スクロール（27 m/s）で同じ岩場を 3 周、後半は鉱石加工設備の中、最後に機動兵器。自機は噴射口 3 基（主噴射・背中・肩）の本物の慣性で動く。背中と肩の推力は仮の値で、上の欄で変えられる。敵・弾・岩の規則は原作の解析から（機雷・砲台・射出機・ボスの一部は仮）。ミサイル・機雷・砲台・体当たりの敵の絵はまだ仮の図形。遠景（茶色の岩盤）は未収録</li>
         <li>ヴァルケン1面の最初の場面の全体（845 m × 146 m）。手前の面は原作の面データから再構成した。遠景は取れた範囲だけで、先へ進むと黒くなる</li>
         <li>当たりがあるのは、最初の区画の足場10個と、端から端までの最下段の床だけ。その先の足場・柱・壁・敵艦はまだ素通りする。「関節と線」を出すと、通れない箱は緑、すり抜け足場は黄色の線で見える。原作の当たりとは未照合</li>
         <li>すり抜け足場は、下からジャンプで通り抜けて上に乗れ、下＋ジャンプで降りられる。どの足場がそうかは仮（細い梁と張り出し3つ）</li>
@@ -102,34 +124,62 @@ const ART = /*ART*/;
 <script>
 'use strict';
 (function () {
+  const $ = id => document.getElementById(id);
   const cv = document.getElementById('cv'), g = cv.getContext('2d');
-  const VW = 256, VH = 224, PX = 0.15, GY = 190;
+  const VW = 256, VH = 224, PX = PXM, GY = 190;
   const SOL = stage1Solids(PX); setSolids(SOL);
   // 敵：原作の配置表のうち、種類 0A（絵に描かれた固定砲台）を置く
-  { const X = o => (o[1] - 968 - STAGE1.px0) * PX, Y = (o, d) => (STAGE1.py0 - (o[2] + (d || 0))) * PX; // 原作の配置表から。耐久力も原作
-    setEnemies(STAGE1.objs.map(o => o[0] === 0x0A ? { type: 'turret', x: X(o), y: Y(o), hp: B.enHp }
+  function ENEMIES_FOR_STAGE1() { const X = o => (o[1] - 968 - STAGE1.px0) * PX, Y = (o, d) => (STAGE1.py0 - (o[2] + (d || 0))) * PX; // 原作の配置表から。耐久力も原作
+    return (STAGE1.objs.map(o => o[0] === 0x0A ? { type: 'turret', x: X(o), y: Y(o), hp: B.enHp }
       : o[0] === 0x1A ? { type: 'walker', x: X(o), y: Y(o, 24), hp: 80 }
       : o[0] === 0x10 ? { type: 'suit', x: X(o), y: Y(o, 24), hp: 160 }
       : o[0] === 0x18 ? { type: 'saucer', x: X(o), y: Y(o), hp: 1 }
       : o[0] === 0x0E ? { type: 'box', x: X(o), y: Y(o, 9), hp: 1 } : null).filter(Boolean)); } // 画面は原作と同じ 256×224 px、1 px = 15 cm
-  let Z = 3;
+  let Z = 3, stage = 1, brake = true, god = false;
+  const HAS2 = typeof STAGE2 !== 'undefined' && !!STAGE2, HAS3 = typeof STAGE3 !== 'undefined' && !!STAGE3;
+  const AM = typeof ARTMETA !== 'undefined' ? ARTMETA : {};
   const IMG = {}; for (const [k, v] of Object.entries(ART)) { IMG[k] = new Image(); IMG[k].src = v; }
-  let w = newWorld(); w.turret.on = false; w.turret.dead = 1e9;
+  const S1EN = ENEMIES_FOR_STAGE1();
+  function makeWorld() { // ステージごとの世界を作る
+    if (stage === 2) { setWorld(G0); setGravity(0); setEnemies([]); P.tBack = (parseFloat($('inBack').value) || 0) * 1000; P.tSho = (parseFloat($('inSho').value) || 0) * 1000; const nw = newWorld(); S2.init(nw); return nw; }
+    if (stage === 3 || stage === 4) { setWorld(G0); setEnemies([]); P.tBack = (parseFloat($('inBack').value) || 0) * 1000; P.tSho = (parseFloat($('inSho').value) || 0) * 1000;
+      const nw = newWorld(); S3.init(nw, stage === 3 ? 'out' : 'inn'); return nw; }
+    if (stage === 6) { setWorld(G0 * parseFloat($('selG').value)); setEnemies([]); setSolids(LYGROUND); PSETS.player = PSETS.leynos; useP(PSETS.player); const nw = newWorld(); nw.turret.on = false; nw.turret.dead = 1e9; return nw; } // レイノス自機の歩きを見る平地。自機の値の組をレイノスのものに入れ替える（setWorld で元に戻る）
+    if (stage === 5) { setWorld(G0); setGravity(0); setEnemies([]); setSolids(FIELD); P.tBack = (parseFloat($('inBack').value) || 0) * 1000; P.tSho = (parseFloat($('inSho').value) || 0) * 1000;
+      const nw = newWorld(); nw.turret.on = false; nw.turret.dead = 1e9; nw.m.y = 20; nw.m.feet.forEach(f => { f.st = 'AIR'; }); nw.refVx = 0; nw.refVy = 0; return nw; }
+    setWorld(G0 * parseFloat($('selG').value)); setSolids(SOL); setEnemies(S1EN); const nw = newWorld(); nw.turret.on = false; nw.turret.dead = 1e9; S1B.init(nw); return nw;
+  }
+  const LYGROUND = [[-400, 400, 0, -10, 0]]; // [左, 右, 上面, 下面, 片面か]
+  const FIELD = [[18, 24, 26, 20, 0], [34, 44, 16, 9, 0], [-30, -22, 30, 14, 0], [60, 64, 40, 2, 0], [-10, 6, 2, -2, 0], [-70, -66, 60, -20, 0], [90, 94, 60, -20, 0], [-70, 94, 64, 60, 0], [-70, 94, -20, -24, 0]]; // 試験場の箱 [x0, x1, 上, 下]（m）。外枠つき
+  let w = null;
   const keys = {}, edge = { jump: false, cannon: false, hit: false };
   let showJ = true; const bones = [];
   let mouse = null, mdown = false, showF = true, slow = false, started = false;
   let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;
-  const parts = [];
-  const $ = id => document.getElementById(id);
+  const parts = [], fxs = []; // fxs：原作の絵の爆発・火花（art, x, y, t, rate＝1 コマのフレーム数）
   const setP = (b, v) => b.setAttribute('aria-pressed', v ? 'true' : 'false');
   function fit() { // 表示できる最大の整数倍
-    const dpr = window.devicePixelRatio || 1, availW = $('wrap').clientWidth * dpr, availH = Math.max(300, window.innerHeight - 150) * dpr;
+    const dpr = window.devicePixelRatio || 1, availW = $('wrap').clientWidth * dpr, availH = (document.body.classList.contains('touch') ? Math.max(180, window.innerHeight - 56) : Math.max(300, window.innerHeight - 150)) * dpr;
     Z = Math.max(1, Math.floor(Math.min(availW / VW, availH / VH)));
     cv.width = VW * Z; cv.height = VH * Z; cv.style.width = (cv.width / dpr) + 'px'; cv.style.height = (cv.height / dpr) + 'px';
     $('hRes').textContent = cv.width + '×' + cv.height + '（' + Z + '倍）';
   }
   fit(); addEventListener('resize', fit);
-  function reset() { w = newWorld(); w.turret.on = false; w.turret.dead = 1e9; parts.length = 0; camX = 0; camY = w.m.y - 4; }
+  function reset() { w = makeWorld(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = stage !== 1 ? '' : 'none'; nextT = 0; bgOut = null; $('msg').textContent = ''; }
+  w = makeWorld();
+  if (!HAS2) $('selStage').querySelector('option[value="2"]').disabled = true; // 原作のデータがない版（仮の絵の版）では、ステージ2・3 は選べない
+  if (!HAS3) for (const v of ['3', '4']) $('selStage').querySelector('option[value="' + v + '"]').disabled = true;
+  // 面の進行：ステージ1 → 2 → 3（外）→ 3（中）。クリアの表示から 4 秒で次へ
+  let nextT = 0;
+  function goStage(n) { stage = n; $('selStage').value = String(n); reset(); }
+  globalThis.TL_TEST = { w: () => w, stage: () => stage, go: n => goStage(n), keys }; // 試験（tests/page_smoke.js）が進行を確かめるための入口。遊びには使わない
+  $('selStage').addEventListener('change', e => { stage = parseInt(e.target.value, 10); reset(); e.target.blur(); });
+  $('bBrake').addEventListener('click', () => { brake = !brake; setP($('bBrake'), brake); });
+  $('bGod').addEventListener('click', () => { god = !god; setP($('bGod'), god); });
+  // 試験用：自機と、動いている敵メカをすべて倒す（転倒と起き上がりの動きを見る）
+  function fall(dir) { topple(w.m, dir); for (const en of w.enemies) if (en.w && en.hp > 0) topple(en.w.m, dir); }
+  $('bFallF').addEventListener('click', () => fall(1)); $('bFallB').addEventListener('click', () => fall(-1));
+  for (const id of ['inBack', 'inSho']) $(id).addEventListener('change', () => { P.tBack = (parseFloat($('inBack').value) || 0) * 1000; P.tSho = (parseFloat($('inSho').value) || 0) * 1000; });
   $('start').addEventListener('click', () => { started = true; $('start').style.display = 'none'; cv.focus(); last = 0; });
   $('bForce').addEventListener('click', () => { showF = !showF; setP($('bForce'), showF); });
   $('bJoint').addEventListener('click', () => { showJ = !showJ; setP($('bJoint'), showJ); });
@@ -137,7 +187,7 @@ const ART = /*ART*/;
   $('bSlow').addEventListener('click', () => { slow = !slow; setP($('bSlow'), slow); });
   $('bHit').addEventListener('click', () => { edge.hit = true; });
   $('bReset').addEventListener('click', reset);
-  $('selG').addEventListener('change', e => { setWorld(G0 * parseFloat(e.target.value)); reset(); e.target.blur(); });
+  $('selG').addEventListener('change', e => { reset(); e.target.blur(); });
   cv.tabIndex = 0;
   const GAME = ['KeyA', 'KeyD', 'KeyS', 'KeyW', 'KeyE', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'];
   addEventListener('keydown', e => {
@@ -153,6 +203,11 @@ const ART = /*ART*/;
     
     if (e.code === 'KeyQ') $('bSlow').click();
     if (e.code === 'KeyR') reset();
+    if (e.code === 'KeyB' && stage !== 1) $('bBrake').click();
+    if (e.code === 'KeyQ') $('bWeapon').click();
+    if (e.code === 'KeyG') $('bGod').click();
+    if (e.code === 'KeyK') fall(1);
+    if (e.code === 'KeyL') fall(-1);
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; mdown = false; });
@@ -161,6 +216,20 @@ const ART = /*ART*/;
   cv.addEventListener('mousedown', e => { mpos(e); if (e.button === 0) mdown = true; if (e.button === 2) { keys.RMB = true; edge.cannon = true; } e.preventDefault(); cv.focus(); });
   addEventListener('mouseup', e => { if (e.button === 0) mdown = false; if (e.button === 2) keys.RMB = false; });
   cv.addEventListener('contextmenu', e => e.preventDefault());
+  // ── タッチ：触れた位置が中心になり、そこからのずれ（半径 56 px で最大）が入力。画面の左半分が左手、右半分が右手 ──
+  let weapon = 0; const TS = { L: { on: false, id: -1, x: 0, y: 0 }, R: { on: false, id: -1, x: 0, y: 0 }, pj: false }, SR = 56;
+  $('bWeapon').addEventListener('click', () => { weapon = 1 - weapon; $('bWeapon').textContent = '武器：' + (weapon ? '主砲' : 'バルカン'); });
+  $('bWeapon').addEventListener('pointerdown', e => e.stopPropagation());
+  const wrapEl = $('wrap'), stickEl = { L: $('stL'), R: $('stR') };
+  const tsSet = (k, e, down) => { const t = TS[k], el = stickEl[k], r = wrapEl.getBoundingClientRect();
+    if (down) { t.on = true; t.id = e.pointerId; t.ox = e.clientX; t.oy = e.clientY; t.x = t.y = 0; el.style.display = 'block'; el.style.left = (e.clientX - r.left) + 'px'; el.style.top = (e.clientY - r.top) + 'px'; }
+    let dx = (e.clientX - t.ox) / SR, dy = (t.oy - e.clientY) / SR; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+    t.x = dx; t.y = dy; el.firstChild.style.transform = 'translate(' + (dx * SR) + 'px,' + (-dy * SR) + 'px)'; };
+  wrapEl.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; e.preventDefault(); document.body.classList.add('touch'); if (!started) { $('start').click(); }
+    const r = wrapEl.getBoundingClientRect(), k = e.clientX < r.left + r.width / 2 ? 'L' : 'R'; if (!TS[k].on) tsSet(k, e, true); fit(); });
+  const tsMove = e => { for (const k of ['L', 'R']) if (TS[k].on && TS[k].id === e.pointerId) { e.preventDefault(); tsSet(k, e, false); } };
+  const tsEnd = e => { for (const k of ['L', 'R']) if (TS[k].on && TS[k].id === e.pointerId) { TS[k].on = false; TS[k].x = TS[k].y = 0; stickEl[k].style.display = 'none'; } };
+  addEventListener('pointermove', tsMove, { passive: false }); addEventListener('pointerup', tsEnd); addEventListener('pointercancel', tsEnd);
 
   // 世界座標 [m] → 絵のドット座標（小数）
   const ax = x => (x - camX) / PX + VW / 2, ay = y => GY - (y - camY) / PX;
@@ -170,13 +239,27 @@ const ART = /*ART*/;
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); g.fillStyle = col; const o = Math.floor((wd || 1) / 2);
     for (let i = 0; i <= n; i++) g.fillRect((Math.round(x0 + (x1 - x0) * i / n) - o) * Z, (Math.round(y0 + (y1 - y0) * i / n) - o) * Z, (wd || 1) * Z, (wd || 1) * Z);
   };
+  // 無重力の操作（押したい向きへ噴く）にするか：ステージ2・試験場、ステージ3 の無重力のとき（磁石の靴で立っているあいだは地上と同じ操作）
+  const zgCtl = () => stage === 2 || stage === 5 || ((stage === 3 || stage === 4) && G === 0 && !w.m.feet.some(f => f.st === 'ST' || f.st === 'RL'));
   function input() {
+    const zg = zgCtl();
     const i = {
       mx: ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0),
       walk: !!(keys.KeyW || keys.ArrowUp), crouch: !!(keys.KeyS || keys.ArrowDown), jump: !!keys.Space, jumpPressed: edge.jump,
-      dash: !!(keys.ShiftLeft || keys.ShiftRight), fire: mdown, cannon: !!(keys.KeyE || keys.RMB || edge.cannon), hit: edge.hit, aimX: null, aimY: null,
+      dash: !!(keys.ShiftLeft || keys.ShiftRight), fire: mdown && weapon === 0, cannon: !!(keys.KeyE || keys.RMB || edge.cannon || (mdown && weapon === 1)), hit: edge.hit, aimX: null, aimY: null,
     };
+    // タッチ：左は移動のすべて、右は「触れるとシールド、ずらすとその向きへ撃つ」
+    const L = TS.L, Rr = TS.R;
+    if (L.on) { const lx = Math.abs(L.x) > 0.15 ? L.x : 0, ly = Math.abs(L.y) > 0.15 ? L.y : 0;
+      if (zg) { i.mx = lx; i.tmy = ly; }
+      else { i.mx = Math.abs(lx) > 0.25 ? Math.sign(lx) : 0; i.dash = Math.abs(lx) > 0.8; i.crouch = ly < -0.5; i.jump = ly > 0.5; i.jumpPressed = i.jump && !TS.pj; }
+      TS.pj = !zg && ly > 0.5; } else TS.pj = false;
+    if (zg) { i.my = i.tmy !== undefined ? i.tmy : ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0); i.crouch = false; i.walk = false; i.jump = false; i.jumpPressed = false; i.dash = false; i.noBrake = !brake; }
     if (mouse) { i.aimX = (mouse[0] - VW / 2) * PX + camX; i.aimY = (GY - mouse[1]) * PX + camY; }
+    if (Rr.on) { const mag = Math.hypot(Rr.x, Rr.y);
+      if (mag > 0.3) { i.aimX = w.m.x + Rr.x / mag * 30; i.aimY = w.m.y + 1 + Rr.y / mag * 30; i.fire = weapon === 0; i.cannon = weapon === 1; }
+      else i.shield = true; }
+    if (keys.KeyC) i.shield = true;
     return i;
   }
   function puff(x, y, n, col, sp, life, up) { for (let k = 0; k < n; k++) parts.push({ x, y, vx: (Math.random() - .5) * sp, vy: Math.random() * sp * (up || .6), life: life * (.5 + Math.random() * .5), col }); }
@@ -189,38 +272,96 @@ const ART = /*ART*/;
       else if (e === 'bottom') { shake = Math.max(shake, 3); puff(m.x, m.dbg.ys || 0, 8, '#8d8674', 8, .5); }
       else if (e === 'land') { puff(m.x, m.feet[0].y, 5, '#8d8674', 6, .4); shake = Math.max(shake, 1); }
       else if (Array.isArray(e)) {
-        if (e[0] === 'spark') puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1);
-        if (e[0] === 'hit') { puff(e[1], e[2], 12, '#ff9b5e', 14, .4, 1); shake = Math.max(shake, 3); }
+        if (e[0] === 'spark') { if (AM.fxSpark) fxs.push({ art: 'fxSpark', x: e[1], y: e[2], t: 0, rate: 3 }); else puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1); }
+        if (e[0] === 'hit') { puff(e[1], e[2], 6, '#ff9b5e', 14, .3, 1); if (AM.fxSpark) fxs.push({ art: 'fxSpark', x: e[1], y: e[2], t: 0, rate: 3 }); shake = Math.max(shake, 3); }
         if (e[0] === 'pickup') puff(e[1], e[2] + 1, 10, '#9ad7ff', 8, .4, 1);
-        if (e[0] === 'boom') { puff(e[1], e[2], 30, '#ff9b5e', 20, .8, 1); shake = Math.max(shake, 4); }
-        if (e[0] === 'dead' && !dying) { dying = true; puff(e[1], e[2], 60, '#ff9b5e', 26, 1.2, 1); shake = 6; setTimeout(() => { dying = false; reset(); }, 1500); }
+        if (e[0] === 'boom') { if (AM.fxBoom) { fxs.push({ art: 'fxBoom', x: e[1], y: e[2], t: 0, rate: 4 }); for (let k = 0; k < 2; k++) fxs.push({ art: 'fxBoom', x: e[1] + (Math.random() - .5) * 2.4, y: e[2] + (Math.random() - .5) * 2.4, t: -0.05 - k * 0.06, rate: 4 }); puff(e[1], e[2], 8, '#ff9b5e', 14, .5, 1); } else puff(e[1], e[2], 30, '#ff9b5e', 20, .8, 1); shake = Math.max(shake, 4); }
+        if (e[0] === 'dead' && !dying && !god) { dying = true; puff(e[1], e[2], 40, '#ff9b5e', 26, 1.2, 1); for (let k = 0; k < 5; k++) fxs.push({ art: 'fxBoom', x: e[1] + (Math.random() - .5) * 4, y: e[2] + (Math.random() - .5) * 5, t: -k * 0.08, rate: 4 }); shake = 6; setTimeout(() => { dying = false; reset(); }, 1500); }
       }
     }
     if (m.dbg.slip && m.dbg.sup) for (const f of m.feet) if (f.st !== 'AIR' && f.st !== 'SW' && Math.random() < .25) puff(f.x, f.y, 1, '#b9a98a', 4, .35);
   }
+  function drawBg2() { // ステージ2：星と、マップの絵（前半は左 2048 px を 3 回、そのあと全体）
+    const s2 = w.s2, L = s2.camL, T = s2.camT;
+    for (let k = 0; k < 70; k++) { const x = ((k * 7919 % 997) / 997 * 512 - L * 0.08) % 512, y = (k * 104729 % 991) / 991 * VH; R((x + 512) % 512 - 128, y, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); }
+    const im = IMG.s2bg; if (!im || !im.width) return;
+    const put = (off, w0) => { const sx0 = Math.max(0, Math.floor(L - off)), sx1 = Math.min(w0, Math.ceil(L - off + VW)); if (sx1 <= sx0) return;
+      g.drawImage(im, sx0, Math.floor(T), sx1 - sx0, VH, Math.round((off + sx0 - L) * Z), Math.round((Math.floor(T) - T) * Z), (sx1 - sx0) * Z, VH * Z); };
+    for (let k = 0; k < STAGE2.loops; k++) put(k * STAGE2.loopW, STAGE2.loopW);
+    put(S2.OFF, STAGE2.W);
+  }
+  // 原作の絵（横に並んだコマ）を描く。位置は世界の m、基準点が物体の位置。ang は世界の向き（反時計回り、rad）で、絵を回して描く
+  function SP(name, x, y, fr, mir, ang, vflip) {
+    const a = AM[name], im = IMG[name]; if (!a || !im || !im.width) return false; const n = a[4], k = (((fr | 0) % n) + n) % n;
+    g.save(); g.translate(Math.round(ax(x)) * Z, Math.round(ay(y)) * Z); g.scale(Z * (mir ? -1 : 1), Z * (vflip ? -1 : 1)); if (ang) g.rotate(-ang);
+    g.drawImage(im, k * a[0], 0, a[0], a[1], -a[2], -a[3], a[0], a[1]); g.restore(); return true;
+  }
+  // 向きのある絵（砲身・弾など）：コマの向き（ARTMETA の 6 番目、画面の度）と左右・上下の反転の組み合わせから、いちばん近いものを選ぶ（回さない）
+  function SPD(name, x, y, ang) {
+    const a = AM[name]; if (!a || !a[5]) return SP(name, x, y, 0, false, ang);
+    const axis = a[5].some(v => v >= 0) && a[5].every(v => v >= 0 && v < 180), want = -ang * 180 / Math.PI; let best = null;
+    a[5].forEach((d, i) => { for (const [h, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      let dd = d; if (h) dd = 180 - dd; if (v) dd = -dd; let e = ((want - dd) % 360 + 540) % 360 - 180; if (axis) e = ((e % 180) + 270) % 180 - 90;
+      if (!best || Math.abs(e) < best[0]) best = [Math.abs(e), i, h, v]; } });
+    return SP(name, x, y, best[1], !!best[2], 0, !!best[3]);
+  }
+  let bgOut = null; // ステージ3 の外の手前の面（壊れた区画を消していくので、写しを持つ）
+  function drawBg3() { // ステージ3：遠景（外は地球でほぼ止まっている、中は壁の模様でカメラの 1/2 で動く）、手前の面、通路のミサイル（原作は遠景の面に描かれ、手前の面より前に出る）
+    const s = w.s3, L = s.camL, T = s.camT, out = s.sc === 'out';
+    if (out) for (let k = 0; k < 70; k++) { const x = ((k * 7919 % 997) / 997 * 512 - L * 0.05) % 512, y = (k * 104729 % 991) / 991 * VH; R((x + 512) % 512 - 128, y, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); }
+    const b2 = IMG[out ? 's3outBg2' : 's3inBg2'];
+    if (b2 && b2.width) { const h = out ? 0 : Math.round(L / 2), v = out ? -4 : Math.round(T / 2), ox = -(((h % 512) + 512) % 512), oy = -(((v % 256) + 256) % 256);
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) g.drawImage(b2, (ox + i * 512) * Z, (oy + j * 256) * Z, 512 * Z, 256 * Z); }
+    let b1 = IMG[out ? 's3outBg1' : 's3inBg1'];
+    if (out && b1 && b1.width) { if (!bgOut) { bgOut = document.createElement('canvas'); bgOut.width = b1.width; bgOut.height = b1.height; bgOut.getContext('2d').drawImage(b1, 0, 0); }
+      const c = bgOut.getContext('2d'); for (const e of s.erase) c.clearRect(e[0], e[1], 16, 16); s.erase.length = 0; b1 = bgOut; }
+    else if (out) s.erase.length = 0;
+    if (b1 && b1.width) { const x0 = Math.max(0, Math.floor(L)), y0 = Math.max(0, Math.floor(T)), sw = Math.min(VW + 1, b1.width - x0), sh = Math.min(VH + 1, b1.height - y0);
+      if (sw > 0 && sh > 0) g.drawImage(b1, x0, y0, sw, sh, Math.round((x0 - L) * Z), Math.round((y0 - T) * Z), sw * Z, sh * Z); }
+
+    if (s.lane && s.lane.ms) SP('s3rocket', s.lane.ms.x, s.lane.ms.y, 0); // 通路のミサイル：原作は遠景の面（BG2）の優先度の高いタイルで、手前の面より前に出る（推定）。だから手前の面のあとに描く
+  }
   function draw(dtR) {
     const m = w.m, fr = frame(m), D = m.dbg, f = m.facing;
     const tx = m.x + f * 4 + m.vx * 0.3, ty = m.y - 4 + clamp(m.vy * 0.25, -8, 4);
-    camX += (tx - camX) * Math.min(1, dtR * 4); camY += (ty - camY) * Math.min(1, dtR * 5);
+    if (stage === 2) { camX = (w.s2.camL + VW / 2) * PX; camY = (240 - GY - w.s2.camT) * PX; } // ステージ2：カメラは進行（S2）が決める
+    else if (w.s3) { camX = (w.s3.camL + VW / 2) * PX; camY = (w.s3.H - GY - w.s3.camT) * PX; } // ステージ3：カメラは進行（S3）が決める
+    else { camX += (tx - camX) * Math.min(1, dtR * 4); camY += (ty - camY) * Math.min(1, dtR * 5); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
     const sh = shake > 0.3 ? [Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake)] : [0, 0];
     shake *= Math.pow(0.001, dtR);
     g.translate(sh[0] * Z, sh[1] * Z);
     g.fillStyle = '#000'; g.fillRect(-8 * Z, -8 * Z, (VW + 16) * Z, (VH + 16) * Z);
     // 原作の背景：遠景（BG2）はカメラの 1/64（横）・1/2（縦）で動く。手前（BG1）は世界に固定
+    if (stage === 6) { g.fillStyle = '#1b2330'; g.fillRect(0, 0, VW * Z, VH * Z); for (const r of LYGROUND) R(ax(r[0]), ay(r[2]), (r[1] - r[0]) / PX, (r[2] - r[3]) / PX, '#3d4650');
+      for (let k = Math.floor((camX - 30) / 5); k <= Math.ceil((camX + 30) / 5); k++) R(ax(k * 5), ay(0), 1, k % 2 ? 3 : 6, '#8a94a3'); } // 平地と 5 m ごとの目盛り
+    else if (stage === 5) { for (let k = 0; k < 90; k++) { const x = (((k * 7919 % 997) / 997 * 600 - camX / PX * 0.15) % 600 + 600) % 600 - 170, y = (((k * 104729 % 991) / 991 * 400 + camY / PX * 0.15) % 400 + 400) % 400 - 80; R(x, y, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); }
+      for (const r of FIELD) R(ax(r[0]), ay(r[2]), (r[1] - r[0]) / PX, (r[2] - r[3]) / PX, '#4a5246'); }
+    else if (w.s3) drawBg3();
+    else if (stage === 2) drawBg2(); else {
+    if (IMG.s1bg2wrap && IMG.s1bg2wrap.width) { // 遠景の面の全体（1 周する）を先に敷く。取り出した遠景の絵が届かない所も黒くならない
+      const CL0 = 968 + STAGE1.px0 + camX / PX - VW / 2, CT0 = STAGE1.py0 - camY / PX - GY, h2 = 18 + (CL0 - 1267) / 64, v2 = 29 + (CT0 - 60) * 0.5;
+      const ox = -(((Math.round(h2) % 512) + 512) % 512), oy = -(((Math.round(v2) % 256) + 256) % 256);
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) g.drawImage(IMG.s1bg2wrap, (ox + i * 512) * Z, (oy + j * 256) * Z, 512 * Z, 256 * Z); }
     const CL = 968 + STAGE1.px0 + camX / PX - VW / 2, CT = STAGE1.py0 - camY / PX - GY;
     const h2 = 18 + (CL - 1267) / 64, v2 = 29 + (CT - 60) * 0.5;
     g.drawImage(IMG.bg2, Math.round((14 - h2) * Z), Math.round((5 - v2) * Z), IMG.bg2.width * Z, IMG.bg2.height * Z);
     g.drawImage(IMG.bg1, Math.round((VW / 2 - STAGE1.px0 - camX / PX) * Z), Math.round((GY - STAGE1.py0 + camY / PX) * Z), IMG.bg1.width * Z, IMG.bg1.height * Z);
+    }
     const gy = Math.round(ay(D.ys || 0));
     // ── 機体：部品ごとに位置と回転を高解像度で置く（補間なし）──
-    const spr = (img, wx, wy, ang, px, py, mirror) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * (mirror ? -1 : 1), Z); g.rotate(-ang); g.drawImage(img, -px, -py); g.restore(); };
+    const spr = (img, wx, wy, ang, px, py, mirror, sc = 1) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, -px, -py); g.restore(); };
     const ik = (hj, ft) => {
       const L1 = P.thigh, L2 = P.shin; let ax_ = ft.x, ay_ = ft.y + P.ankle, dx = ax_ - hj[0], dy = ay_ - hj[1], d = Math.hypot(dx, dy) || 1e-6;
       const dd = clamp(d, L2 - L1 + 0.03, L1 + L2 - 0.008); if (dd !== d) { ax_ = hj[0] + dx / d * dd; ay_ = hj[1] + dy / d * dd; }
-      const beta = Math.atan2((ax_ - hj[0]) * f, hj[1] - ay_), a1 = beta - Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1));
-      const kx = hj[0] + L1 * Math.sin(a1) * f, ky = hj[1] - L1 * Math.cos(a1);
-      return { a1, a2: Math.atan2((ax_ - kx) * f, ky - ay_), kx, ky, ax: ax_, ay: ay_ };
+      const beta = Math.atan2((ax_ - hj[0]) * f, hj[1] - ay_), a1 = beta + Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1)); // 自機は正関節：膝は前へ出る（敵メカ 2 種は逆関節で、下の leg は「−」）
+      const kx = hj[0] + L1 * Math.sin(a1) * f, ky = hj[1] - L1 * Math.cos(a1), a2 = Math.atan2((ax_ - kx) * f, ky - ay_);
+      if (ft.st !== 'AIR' && !(m.getup > 0) && Math.abs(wrap(m.th)) < 0.9) return { a1, a2, kx, ky, ax: ax_, ay: ay_ };
+      // 足が地面を離れているとき、倒れているとき、起き上がりの途中は、関節の可動域の中で描く：股関節は胴体に対して ±90°、膝は 0〜150°（すねは大腿より前へは折れない）。
+      // 接地中（歩き・ローラー）は足の位置を優先して、今までどおり描く（歩きを作り直すときに可動域を入れる）
+      const tb = m.th * f, c1 = tb + clamp(wrap(a1 - tb), -Math.PI / 2, Math.PI / 2), c2 = c1 - clamp(wrap(c1 - a2), 0, 150 * Math.PI / 180);
+      const k2x = hj[0] + L1 * Math.sin(c1) * f, k2y = hj[1] - L1 * Math.cos(c1);
+      return { a1: c1, a2: c2, kx: k2x, ky: k2y, ax: k2x + L2 * Math.sin(c2) * f, ay: k2y - L2 * Math.cos(c2) };
     };
     const legArt = (ft, far, side) => {
       let hj = fr.hip; const q = ik(hj, ft), k = far ? 'f' : 'n', mir = f < 0;
@@ -237,52 +378,87 @@ const ART = /*ART*/;
     };
     bones.length = 0;
     const order = f > 0 ? [1, 0] : [0, 1];
-    legArt(m.feet[order[0]], true, 1);
+    const LY = stage === 6; // レイノス自機の試験場：自機は下の drawSuit で描く
+    if (!LY) legArt(m.feet[order[0]], true, 1);
+    if (G === 0 && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of m.thr) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
+      const F = Math.hypot(q[2], q[3]); if (F < 1500) continue; const L = (0.5 + 2.6 * F / 77000) * (0.85 + Math.random() * 0.3), ux = -q[2] / F, uy = -q[3] / F;
+      PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L), ay(q[1] + uy * L), '#ffb14a', 3); PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L * .55), ay(q[1] + uy * L * .55), '#fff3c4', 1);
+    }
     if (m.boost) {
       const a = m.th + m.gim, n = fr.noz, L = 2.4 + Math.random() * 1.4, ex = n[0] + Math.sin(a) * L, ey = n[1] - Math.cos(a) * L;
       PL(ax(n[0]), ay(n[1]), ax(ex), ay(ey), '#ffb14a', 3); PL(ax(n[0]), ay(n[1]), ax(n[0] + Math.sin(a) * L * .55), ay(n[1] - Math.cos(a) * L * .55), '#fff3c4', 1);
       if (Math.random() < .5) parts.push({ x: ex, y: ey, vx: Math.sin(a) * 9, vy: -Math.cos(a) * 9, life: .25, col: '#c9773a' });
     }
-    spr(IMG.torso, m.x, m.y, m.th * f, 14, 14, f < 0);
-    legArt(m.feet[order[1]], false, -1);
+    if (LY) { /* 下で描く */ } else if (m.shield && IMG.torsoShield) spr(IMG.torsoShield, m.x, m.y, m.th * f, 12, 14, f < 0); else spr(IMG.torso, m.x, m.y, m.th * f, 14, 14, f < 0); // シールドを構えた上半身（原作の絵は上半身ごと差し替わる）
+    if (!LY) legArt(m.feet[order[1]], false, -1);
     const shd = fr.sho, aArm = f > 0 ? m.aim : Math.PI - m.aim, angA = Math.atan2((fr.elb[0] - shd[0]) * f, -(fr.elb[1] - shd[1])); // 上腕の向き：肩から肘へ
-    spr(IMG.armB, fr.elb[0] - 2 * PX * f, fr.elb[1], aArm, 6, 13, f < 0);   // 前腕と砲：肘の位置に、照準の向きで
-    spr(IMG.armA, shd[0] - 2 * PX * f, shd[1], angA, 6, 7, f < 0);           // 肩と上腕：下を狙うときは真下のまま。反動で後ろへ振れる
+    if (!m.shield && !LY) spr(IMG.armB, fr.elb[0] - 2 * PX * f, fr.elb[1], aArm, 6, 13, f < 0);   // 前腕と砲：肘の位置に、照準の向きで
+    if (!m.shield && !LY) spr(IMG.armA, shd[0] - 2 * PX * f, shd[1], angA, 6, 7, f < 0);           // 肩と上腕：下を狙うときは真下のまま。反動で後ろへ振れる
     const mz = [fr.muz[0] - 2 * PX * f, fr.muz[1]], ca = Math.cos(m.aim), sa = Math.sin(m.aim);
     if (flash > 0) { flash -= dtR; const s = flash > .04 ? 5 : 3; R(ax(mz[0] + ca * .3) - s / 2, ay(mz[1] + sa * .3) - 1, s, 2, '#fff1b8'); R(ax(mz[0] + ca * .3) - 1, ay(mz[1] + sa * .3) - s / 2, 2, s, '#fff1b8'); }
     // 人型の敵メカ：自機と同じく、物理で動く脚を逆運動学で描く。逆関節（膝が後ろ）。関節（脚の絵の中、調整画面で決めた値）：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)。胴体の絵の中の重心 (14,13)
     // 敵メカ（2種とも逆関節）：自機と同じく、物理で動く脚を逆運動学で描く。関節の位置は調整画面で決めた値
     const MECH_ART = {
       suit: { pre: 'e10', hip: [16.5, 6], knee: [5.5, 15], ank: [13.5, 21], r1: -0.8851, r2: 0.9273, com: [14, 13] },
+      leynos: { pre: 'ly', hip: [17, 18.5], knee: [19, 23.5], ank: [16, 29], r1: 0.3805, r2: -0.4993, com: [15, 10], ks: 1, sc: 0.19 / PX }, // レイノス自機：順関節。絵の 1 px ＝ 19 cm なので、画面では 19÷14 倍で描く
       walker: { pre: 'e1a', hip: [8.5, 11.5], knee: [2.5, 20.5], ank: [12.5, 28], r1: -0.5880, r2: 0.9273, com: [17, 16], over: ['e1ashield', 25, 11] }, // 盾は胴体に固定、手前の脚より前
     };
     const drawSuit = en => {
       const A = MECH_ART[en.type]; useP(PSETS[en.type]); const em = en.w.m, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
       const leg = (ft, far, side) => {
-        const L1 = P.thigh, L2 = P.shin, dz = side * 2 * PX * f2, hj = fr2.hip; let ax_ = ft.x, ay_ = ft.y + P.ankle, dx = ax_ - hj[0], dy = ay_ - hj[1], d = Math.hypot(dx, dy) || 1e-6;
+        const L1 = P.thigh, L2 = P.shin, sc = A.sc || 1, dz = side * 2 * PX * sc * f2, hj = fr2.hip; let ax_ = ft.x, ay_ = ft.y + P.ankle, dx = ax_ - hj[0], dy = ay_ - hj[1], d = Math.hypot(dx, dy) || 1e-6;
         const dd = clamp(d, Math.abs(L2 - L1) + 0.03, L1 + L2 - 0.008); if (dd !== d) { ax_ = hj[0] + dx / d * dd; ay_ = hj[1] + dy / d * dd; }
-        const beta = Math.atan2((ax_ - hj[0]) * f2, hj[1] - ay_), a1 = beta - Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1));
+        const beta = Math.atan2((ax_ - hj[0]) * f2, hj[1] - ay_), a1 = beta + (A.ks || -1) * Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1));
         const kx = hj[0] + L1 * Math.sin(a1) * f2, ky = hj[1] - L1 * Math.cos(a1), a2 = Math.atan2((ax_ - kx) * f2, ky - ay_), k = far ? 'f' : 'n';
-        spr(IMG[A.pre + 'foot' + k], ax_ + dz, ay_, 0, A.ank[0], A.ank[1], mir); spr(IMG[A.pre + 'shin' + k], kx + dz, ky, a2 - A.r2, A.knee[0], A.knee[1], mir); spr(IMG[A.pre + 'thigh' + k], hj[0] + dz, hj[1], a1 - A.r1, A.hip[0], A.hip[1], mir);
+        spr(IMG[A.pre + 'foot' + k], ax_ + dz, ay_, 0, A.ank[0], A.ank[1], mir, sc); spr(IMG[A.pre + 'shin' + k], kx + dz, ky, a2 - A.r2, A.knee[0], A.knee[1], mir, sc); spr(IMG[A.pre + 'thigh' + k], hj[0] + dz, hj[1], a1 - A.r1, A.hip[0], A.hip[1], mir, sc);
         if (showJ) { PL(ax(hj[0] + dz), ay(hj[1]), ax(kx + dz), ay(ky), far ? '#7a5fa8' : '#d7a8ff', 1); PL(ax(kx + dz), ay(ky), ax(ax_ + dz), ay(ay_), far ? '#7a5fa8' : '#d7a8ff', 1); }
       };
       const ord = f2 > 0 ? [1, 0] : [0, 1];
-      leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir); leg(em.feet[ord[1]], false, -1);
+      leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
       if (A.over) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
       useP(PSETS.player);
     };
+    if (LY) drawSuit({ type: 'leynos', w: { m } });
+    const S2A = HAS2 ? STAGE2.art : {}, sp2 = (name, en, mir) => { if (AM[name]) return SP(name, en.x, en.y, 0, mir); const a = S2A[name]; if (a && IMG[name]) spr(IMG[name], en.x, en.y, 0, mir ? a[0] - a[2] : a[2], a[3], mir); };
+    const dot = (x, y, r, col) => R(ax(x) - r, ay(y) - r, 2 * r + 1, 2 * r + 1, col);
+    const ft = Math.floor(w.t * 60); // 原作のフレーム数（動きのコマ送り用）
+    const s3 = w.s3, room = s3 && s3.room;
+    if (room && room.ph === 'laser' && room.L.every(e => e.hp > 0)) { // 丸い部屋のレーザー：予告（細い緑）→ 光（太い）→ 消える（点滅）。2 基のあいだに縦に張る
+      const t = room.t, top = Math.max(room.L[0].y, room.L[1].y), bot = Math.min(room.L[0].y, room.L[1].y), nm = t <= 48 ? 's3laserW' : 's3laser', a = AM[nm], im = IMG[nm];
+      if (a && im && im.width && (t <= 48 ? ft % 4 < 2 : t <= 144 || ft % 4 < 2)) { const x0 = Math.round(ax(room.L[0].x)) - a[2], y0 = Math.round(ay(top)), hgt = Math.round(ay(bot)) - y0; if (hgt > 0) g.drawImage(im, 0, 0, a[0], a[1], x0 * Z, y0 * Z, a[0] * Z, hgt * Z); } }
+    if (room && room.hatch && s3.dyn.includes(room.hatch)) SP('s3hatch', s3.X(1664), s3.Y(256), 0);
     for (const en of w.enemies) {
+      if (en.hp <= 0) { if (stage === 1 && en.type === 'turret') R(ax(en.x) - 9, ay(en.y) - 9, 18, 16, '#151515'); continue; } // 壊した砲台（ステージ1 は面の絵に描かれている）
+      if (en.type === 'turret') { if (en.ang !== undefined) SPD(stage === 2 ? 's2turret' : 'barrel', en.x, en.y, en.ang); else if (stage === 2) SP('s2turret', en.x, en.y, 0); continue; } // 砲身は自機へ向く
+      if (en.type === 'sec') continue; // 壊せる区画は手前の面の絵
+      if (en.type === 'wall') { const n = Math.ceil(en.len / 16); for (let k = 0; k < n; k++) SP('s3wall', en.x, en.y - (8 + Math.min(16 * k, en.len - 8)) * PX, 0); continue; }
+      if (en.type === 'laun') { SP('s3laun', en.x, en.y, 0, false, -en.ang + Math.PI); continue; } // 部屋の中心へ向けて回す（向きは仮）
+      if (en.type === 'door') { SP('s3door', en.x, en.y + 5 * PX, 0); continue; }
+      if (en.type === 'rail') { SP('s3rail', en.x, en.y, en.fr || 0, en.x > w.m.x); continue; }
+      if (en.art && AM[en.art]) { const mov = en.fr !== undefined ? en.fr : (AM[en.art][4] > 1 ? Math.floor(ft / 6) : 0); SP(en.art, en.x, en.y, mov, !!en.mir); continue; } // ステージ1 の最後の敵、ステージ3 の敵
+      if (en.type === 'rock') { sp2('s2rock', en); continue; }
+      if (en.type === 'e1e') { SP('s2e1e', en.x, en.y, Math.floor(ft / 4)) || sp2('s2e1e', en); continue; }
+      if (en.type === 'e22') { sp2('s2e22', en); continue; }
+      if (en.type === 'e28') { sp2('s2e22', en, true); continue; }
+      if (en.type === 'boss') { SP('s2boss', en.x, en.y, 0) || sp2('s2boss', en); continue; }
+      if (en.type === 'brock') { sp2('s2bossrock', en); continue; }
+      if (en.type === 'mine') { const blink = en.fuse >= 0 && Math.floor(en.fuse / 4) % 2; if (!(AM.s2mine && SP('s2mine', en.x, en.y, blink ? 1 : 0))) { dot(en.x, en.y, 3, blink ? '#ffffff' : '#ff5a3c'); dot(en.x, en.y, 1, '#ffd27a'); } continue; }
+      if (en.type === 'gun') { SP('s2gun', en.x, en.y, 0); if (en.fired !== undefined && en.t - en.fired < 192) SP('s2gunSmoke', en.x - 10 * PX, en.y + ((en.t - en.fired) / 192) * 12 * PX, Math.floor((en.t - en.fired) / 28)); continue; } // 射出機と、撃ったあとの煙
       if (en.type === 'suit' || en.type === 'walker') { if (en.hp > 0 && en.w) drawSuit(en); }
-      else if (en.type === 'walker' || en.type === 'suit') { if (en.hp > 0) { const su = en.type === 'suit', k = ((Math.floor(en.walk || 0) % 24) + 24) % 24, fc = (en.face || -1) > 0;
-          g.save(); g.translate(ax(en.x) * Z, ay(en.y) * Z); g.scale(Z * (fc ? -1 : 1), Z);
-          if (su) g.drawImage(IMG.enemy10Walk, k * 50, 0, 50, 49, -30, -49, 50, 49); else g.drawImage(IMG.enemy1aWalk, k * 44, 0, 44, 55, -24, -55, 44, 55);
-          g.restore(); } }
       else if (en.type === 'box') { if (en.hp > 0) spr(IMG.itembox, en.x, en.y, 0, 8, 16, false); }
       else if (en.type === 'saucer') { if (en.hp > 0) spr(IMG.saucer, en.x, en.y, 0, 16, 17, false); }
-      else if (en.hp <= 0) R(ax(en.x) - 9, ay(en.y) - 9, 18, 16, '#151515'); // 壊した砲台
     }
+    if (s3) for (const q of s3.fx) SPD(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
     for (const it of w.items) if (it.t < 128 / 60 || Math.floor(it.t * 15) % 2) spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); // 消える前は点滅
-    for (const s of w.shots) PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), s.own ? '#ffe9a6' : '#ff7b62', s.big ? 2 : 1);
+    for (const s of w.shots) { // 弾：原作の絵。自機の主砲は線のまま（原作に同じ武器がない）
+      const va = Math.atan2(s.vy, s.vx - (s.mis ? (w.refVx || 0) : 0));
+      if (s.mis) { SP('s2mis', s.x, s.y, 0) || dot(s.x, s.y, 1, '#ff9b5e'); continue; }
+      if (s.own) { if (!s.big && SPD('shotMG', s.x, s.y, va)) continue; PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), '#ffe9a6', s.big ? 2 : 1); continue; }
+      const nm = s.art || (s.big ? 'shotShell' : 'shotEn');
+      if ((nm === 's2bolt' || nm === 's3bolt') ? SPD(nm, s.x, s.y, va) : SP(nm, s.x, s.y, 0)) continue;
+      PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), '#ff7b62', s.big ? 2 : 1);
+    }
+    for (let k = fxs.length - 1; k >= 0; k--) { const q = fxs[k], a = AM[q.art]; q.t += dtR; if (q.t < 0) continue; const fi = Math.floor(q.t * 60 / q.rate); if (!a || fi >= a[4]) { fxs.splice(k, 1); continue; } SP(q.art, q.x, q.y, fi); } // 爆発・火花
     for (let k = parts.length - 1; k >= 0; k--) {
       const p = parts[k]; p.life -= dtR; if (p.life <= 0) { parts.splice(k, 1); continue; }
       p.x += p.vx * dtR; p.y += p.vy * dtR; p.vy -= G * dtR; R(ax(p.x), ay(p.y) - 1, 1, 1, p.col);
@@ -294,8 +470,8 @@ const ART = /*ART*/;
     if (showJ) { // 開発用：原作の物体の配置（種類ごとに色分け）
       const KC = {"2": "#6a6a6a", "10": "#ff9d2e", "14": "#39d0ff", "16": "#ff3b3b", "20": "#c77dff", "22": "#ffffff", "24": "#ff5fd2", "26": "#ff2020"};
       for (const en of w.enemies) if (en.hp > 0 && en.ang !== undefined) PL(ax(en.x), ay(en.y), ax(en.x + Math.cos(en.ang) * 2.5), ay(en.y + Math.sin(en.ang) * 2.5), '#ff4d4d', 1);
-      for (const en of w.enemies) if (en.hp > 0) { const x = ax(en.x), y = ay(en.y) - (en.type === 'walker' || en.type === 'suit' ? 56 : en.type === 'saucer' ? 10 : en.type === 'box' ? 12 : 0); if (x > -10 && x < VW + 10) R(x - 6, y - 10, Math.round(12 * en.hp / en.hp0), 1, '#ff4d4d'); }
-      for (const o of STAGE1.objs) { const x = ax((o[1] - 968 - STAGE1.px0) * PX), y = ay((STAGE1.py0 - o[2]) * PX); if (x < -4 || x > VW + 4 || y < -4 || y > VH + 4) continue;
+      for (const en of w.enemies) if (en.hp > 0 && en.hp0) { const x = ax(en.x), y = ay(en.y) - (en.type === 'walker' || en.type === 'suit' ? 56 : en.type === 'saucer' ? 10 : en.type === 'box' ? 12 : 0); if (x > -10 && x < VW + 10) R(x - 6, y - 10, Math.round(12 * en.hp / en.hp0), 1, '#ff4d4d'); }
+      if (stage === 1) for (const o of STAGE1.objs) { const x = ax((o[1] - 968 - STAGE1.px0) * PX), y = ay((STAGE1.py0 - o[2]) * PX); if (x < -4 || x > VW + 4 || y < -4 || y > VH + 4) continue;
         const c = KC[o[0]] || '#ffff00'; R(x - 3, y, 7, 1, c); R(x, y - 3, 1, 7, c); }
     }
     if (showJ) { // 開発用：関節と骨の線
@@ -325,6 +501,14 @@ const ART = /*ART*/;
     $('hSpd').textContent = Math.abs(m.vx).toFixed(1) + ' m/s（' + (Math.abs(m.vx) * 3.6).toFixed(0) + ' km/h）';
     $('hMode').textContent = m.boost ? 'BOOST' : rl ? 'ROLLER' : m.run ? 'RUN' : !D.sup ? 'AIR' : 'WALK';
     $('hPos').textContent = m.x.toFixed(0) + ' m';
+    if (stage === 5) { $('hMode').textContent = 'ZERO-G'; $('hSpd').textContent = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; $('hZg').textContent = '噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s'; }
+    if (stage === 2) { const s2 = w.s2; $('msg').textContent = s2.msgT > 0 ? s2.msg : '';
+      $('hMode').textContent = 'ZERO-G'; $('hSpd').textContent = Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）';
+      $('hZg').textContent = '進んだ距離 ' + s2.camL.toFixed(0) + ' px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s2.boss && s2.boss.hp > 0 ? '　機動兵器 ' + Math.max(0, s2.boss.hp).toFixed(0) + '/500' : ''); }
+    if (w.s3) { const s3 = w.s3, zg = G === 0, att = m.feet.some(q => q.st === 'ST' || q.st === 'RL'); $('msg').textContent = s3.msgT > 0 ? s3.msg : '';
+      if (zg) { $('hMode').textContent = att ? 'MAGNET' : 'ZERO-G'; $('hSpd').textContent = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; }
+      $('hZg').textContent = 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s3.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s3.room && s3.room.on && !s3.room.done ? '　発射機 ' + s3.room.L.map(e => Math.max(0, e.hp)).join(' / ') : ''); }
+    if (stage === 1 && w.s1) { $('msg').textContent = w.s1.msgT > 0 ? w.s1.msg : ''; if (w.s1.boss) $('hPos').textContent += '　最後の敵 ' + Math.max(0, w.s1.boss.hp) + '/1000（' + w.s1.boss.ph + ' 段目）'; }
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%';
     $('hLv').textContent = 'L' + w.m.lv + ' P' + w.m.chips + '/4';
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / P.cdCN) * 100) + '%';
@@ -337,9 +521,15 @@ const ART = /*ART*/;
     const dtR = Math.min(0.05, (t - last) / 1000); last = t;
     if (started) {
       acc += dtR * (slow ? 0.25 : 1); let n = 0;
-      while (acc >= DT && n < 16) { step(w, input(), DT); edge.jump = edge.hit = edge.cannon = false; events(); acc -= DT; n++; }
+      // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
+      while (acc >= DT && n < 16) { w.ghost = god; step(w, input(), DT); if (god) w.m.hp = w.m.hpMax; if (w.s3) S3.step(w, DT); if (stage === 1 && w.s1) S1B.step(w, DT); if (stage === 2) { S2.step(w, DT); if (god) { const q = w.m, s2 = w.s2; if (s2.phase === 1 && (S2.sx(s2, q.x) < 12 || S2.sx(s2, q.x) > 250 || S2.sy(s2, q.y) < 0 || S2.sy(s2, q.y) > 224)) { q.x = (s2.camL + 60) * PX; q.y = S2.Y(112); q.vx = w.refVx; q.vy = 0; } } } edge.jump = edge.hit = edge.cannon = false; events(); acc -= DT; n++; }
       if (n === 16) acc = 0;
-      const m = w.m; if (m.y < -75 || m.x < -70 || m.x > 800 || !isFinite(m.x) || !isFinite(m.th)) reset();
+      // 面の進行：クリアの表示から 4 秒で次の面へ。ステージ3 は外の扉から中へ入ったらすぐ。失敗は 3 秒でやり直し
+      const clr = stage === 1 ? w.s1 && w.s1.clear : stage === 2 ? w.s2 && w.s2.clear : stage === 4 ? w.s3 && w.s3.clear : false, lost = stage === 1 && w.s1 && w.s1.lost;
+      if (w.s3 && w.s3.next === 'inn') goStage(4);
+      else if (clr || lost) { nextT += dtR; if (nextT > (lost ? 3 : 4)) { if (lost) reset(); else if (stage === 1) goStage(HAS2 ? 2 : 1); else if (stage === 2) goStage(HAS3 ? 3 : 2); } }
+      const m = w.m; if (w.s3 && !god && m.hp > 0 && (m.x < -30 || m.x > w.s3.W * PX + 30 || m.y < -30 || m.y > w.s3.H * PX + 30)) reset(); // ステージ3：マップの外へ流れ出たらやり直し
+      if ((stage === 1 && (m.y < -75 || m.x < -70 || m.x > 800)) || !isFinite(m.x) || !isFinite(m.th)) reset();
     }
     draw(dtR);
   }
