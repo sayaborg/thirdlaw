@@ -46,7 +46,7 @@ PICS = {'lyescort': ('2', 'leynos_planeA_s2_escort.png', 80, 20), 'lyland': ('2'
 placed = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/placed.json')))
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
 for name, title, zg, start in SCENES:
-    if name == '3': d = {'W': 2592, 'H': 608, 'rects': [], 'water': []}   # 3 面目は地図を持たない。画面の送りの範囲（横 160〜2270、縦 384）から決めた大きさ
+    if name == '3': d = {'W': 2592, 'H': 1024, 'rects': [], 'water': []}   # 3 面目は地図を持たない。画面の送りの範囲（横 160〜2270、縦 384）から決めた大きさ
     else:
         M = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/stage%s_map.json' % name)))
         rc, water = rects_of(M); d = {'W': M['cols'] * T, 'H': M['rows'] * T, 'rects': rc, 'water': water}

@@ -26,10 +26,10 @@ run('7a', '右へ運ぶ（居住区の中は床の上）→ 7b で艦を倒す',
 run('6a', '陸上の艦を倒す → 6b を入口まで運ぶ → 6c で大きい機体の所へ運んで倒す', (t, w, s, st) => { const k = Math.floor(t * 2); if (k === st.k) return; st.k = k;
   if (s.name === '6a') { if (t > 30) kill(w, e => e.type === 'lyboss'); else move(w, s, Math.min(2900, 160 + k * 60), s.camT + 100); return; }
   if (s.name === '6b') { st.b = (st.b || 0) + 1; const pl = [[177, 1380], [1560, 1300], [2440, 700], [3416, 480], [4195, 440]][Math.min(4, st.b >> 2)]; move(w, s, pl[0], pl[1] - 60); return; }
-  st.c = (st.c || 0) + 1; if (st.c === 4) move(w, s, 1700, 1100); if (st.c > 30) kill(w, e => e.type === 'lymech'); }, 200);
+  st.c = (st.c || 0) + 1; if (st.c === 4) move(w, s, 2050, 1100); if (st.c > 30) kill(w, e => e.type === 'lymech'); }, 200);
 run('4a', '落ちる → 4b を入口まで運ぶ → 4c の底で番人を倒す', (t, w, s, st) => { const k = Math.floor(t * 2); if (k === st.k) return; st.k = k;
   if (s.name === '4b') { st.b = (st.b || 0) + 1; if (st.b === 8) move(w, s, 2000, 600); if (st.b === 16) move(w, s, 2440, 600); return; }
   if (s.name === '4c') { st.c = (st.c || 0) + 1; if (st.c === 4) fly(w, s, 256, 3560); if (st.c > 24) kill(w, e => e.type === 'lyboss'); } }, 200);
-run('3', '艦から離れて待ち（横 1200）、扉が開いたら元の位置へ戻る', (t, w, s, st) => { if (!st.o) { st.o = 1; fly(w, s, 1200, 300); } if (s.f >= 14100 && !st.a) { st.a = 1; fly(w, s, s.d.start[0], s.d.start[1]); } }, 320);
+run('3', '艦から離れて待ち（横 1200）、扉が開いたら艦の右の扉へ戻る', (t, w, s, st) => { if (!st.o) { st.o = 1; fly(w, s, 1200, 300); } if (s.f >= 14100 && !st.a) { st.a = 1; fly(w, s, s.d.start[0] + 45, s.d.start[1] - 1); } }, 320);   // 扉は、出てきた所（艦の中心の右 48 px）より 45 px 右
 run('3', '艦から離れたまま戻らない', (t, w, s, st) => { if (!st.o) { st.o = 1; fly(w, s, 1200, 300); } }, 320);
 run('3', '艦のそばで何もしない', () => ({}), 320);
