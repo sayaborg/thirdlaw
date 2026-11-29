@@ -38,7 +38,7 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
 };
 const P = {};
 // 機種ごとの数値の組。物理の計算はどの機体も同じ step() を使い、その間だけ P の中身を入れ替える
-const PSETS = { player: null, suit: null, walker: null, leynos: null, lysuit: null };
+const PSETS = { player: null, suit: null, walker: null, leynos: null, lysuit: null, lyally: null, lyallyd: null };
 const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; };
 function useP(src) { for (const k in src) P[k] = Array.isArray(src[k]) ? src[k].slice() : src[k]; }
 // 人型の敵メカ（原作の種類 10）：脚の寸法は原作の絵から。股関節 → 膝 11.4 px、膝 → 足首 11.4 px、足首の高さ 11.5 px、股関節の高さ 19 px
@@ -74,6 +74,7 @@ function setWorld(g) {
   P.drag = B.drag / k; P.TG = tg; P.K = k;
   PSETS.player = cloneP(P); PSETS.suit = Object.assign(cloneP(P), suitOverrides()); PSETS.walker = Object.assign(cloneP(P), walkerOverrides()); PSETS.leynos = Object.assign(cloneP(P), leynosOverrides());
   PSETS.lysuit = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.8125 * 60 * LY_PX }); // レイノスの敵の機体：最高速は原作の 0.8125 px/フレーム。寸法は絵が 1 枚で関節を決められないので、自機と同じ値（仮）
+  PSETS.lyally = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.6875 * 60 * LY_PX }); PSETS.lyallyd = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.9453 * 60 * LY_PX }); // レイノスの味方 2 種：最高速は原作の値（$B000、$F200）。寸法は自機と同じ値（仮）
 }
 setWorld(9.8);
 function setGravity(g) { G = g; } // 無重力（0）などに使う。setWorld と違い、脚の調整値は変えない
@@ -650,7 +651,7 @@ function stepShots(w, fr, dt) {
     if (en.hp <= 0) continue;
     if (en.type === 'suit') { stepSuit(w, en, dt); continue; }
     if (en.type === 'walker') { stepSuit(w, en, dt); continue; }
-    if (en.type === 'lysuit' || en.type === 'lywalk') { stepSuit(w, en, dt); continue; }
+    if (en.pilot) { stepSuit(w, en, dt); continue; } // 操縦を外から渡された機体（レイノスの敵の機体・脚で歩く敵・味方）
     if (en.type === 'saucer') { stepSaucer(w, en, dt); continue; }
     if (en.ext) continue;
     if (en.type === 'box') { if (!en.init) { en.init = 1; const g0 = groundAt(en.x, en.y + 1); if (g0 > -1e8) en.y = g0; } continue; } // アイテムの箱：地面に置かれて動かない
@@ -679,7 +680,7 @@ function stepShots(w, fr, dt) {
       if (tu.hp <= 0) { tu.dead = 6; m.ev.push(['boom', tu.x, 1.2]); }
     }
     if (!dead && s.own) for (const en of w.enemies) {
-      if (en.hp <= 0) continue;
+      if (en.hp <= 0 || en.ally) continue; // 味方には自機側の弾は当たらない
       if (en.type === 'walker') { // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える
         const fx = (s.x - en.x) * (en.face || -1);
         if (fx > 13 * PXM && fx < 31 * PXM && s.y > en.y + 12 * PXM && s.y < en.y + 44 * PXM) { dead = true; m.ev.push(['spark', s.x, s.y]); break; }
