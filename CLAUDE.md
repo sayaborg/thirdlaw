@@ -24,6 +24,7 @@
 - `src/sim.js`：物理。`B` が基準の値（11 px ＝ 1 m の頃の単位）、`setWorld(g)` が長さを `PXM`×11 倍して `P` に入れる（`PXM` は絵の 1 px の長さ。縮尺はこの定数だけで決める。今は 0.14 m）。機体ごとの値の組は `PSETS.player / suit / walker` で、`useP()` で切り替えて `step()` を呼ぶ。
 - `src/page.html`：`/*ART*/` `/*SIM*/` `/*STAGE*/` の 3 か所を `tools/build.py` が埋める。絵は `assets/original/art.json`（原作の絵）。`--placeholder` を付けると `assets/placeholder/art.json`（仮の絵）。
 - 絵を足すとき：`src/page.html` が使う名前を、仮の絵（`tools/make_placeholder_art.py` の `SPEC`）にも必ず足す。仮の絵は単純な図形だけにする。原作の絵をなぞった形・色にしない。
+- `src/leynos1.js`（レイノス 1 面目と、敵・味方の共通の道具 `kit`）、`src/leynos.js`（`LS`：レイノスの残りの場面。面ごとの進行は `SC['場面']`）。データは `tools/make_leynos1.py`・`tools/make_leynos.py` が `assets/original/` に作る。原作の値が未確認のまま置いた所には【仮】、こちらで足した決まりには【案】と書く。
 - `tests/`：`require('../src/sim.js')`。
 - `romtools/`：解析の道具。ROM の場所は各自の環境に合わせる（`emu.py` の `ROM`。ROM は `local/` などリポジトリの外に置く）。状態ファイルは `assets/original/romdata/states/`。台本は `st_*.bin` を同じフォルダから読む書き方なので、使うときに場所を合わせる。
 

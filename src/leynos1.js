@@ -44,6 +44,7 @@ const L1 = (function () {
   function pilot(w, en, em, dt) { const pm = w.m; en.pacc = (en.pacc || 0) + dt; const dy = () => Math.abs(pm.y - em.y);
     while (en.pacc >= 1 / FPS) { en.pacc -= 1 / FPS; en.pt++; const k = en.ptype, beat = en.pt % 64 === 0;
       if (en.pto && en.pt >= en.pto[0] && k !== en.pto[1]) { en.ptype = en.pto[1]; continue; }   // 物体の処理の側で操縦を切り替えるもの（味方：332 フレームで種類 5）
+      if (k === 11) { en.pd = 0; continue; }   // 種類 11（$D4C8）：何もしない（立ったまま）
       if (k === 4 || k === 5) en.pd = k === 4 ? 1 : -1;
       else if (k === 9) { if (en.pt >= 1024) { en.ptype = 4; continue; }
         if (en.pt % 128 === 0) { const q = w.enemies.find(e => e.hp > 0 && e.ly && !e.ally && e.type !== 'lyship'); en.pd = q && q.x < em.x ? -1 : 1;
@@ -67,7 +68,7 @@ const L1 = (function () {
   const say = (s, t, sec) => { s.msg = t; s.msgT = sec || 4; };
   function shot(w, x, y, vsx, vsy, dmg) { w.shots.push({ x, y, vx: vsx * VPF, vy: -vsy * VPF, life: 8, big: 0, own: 0, dmg }); }
   // 敵を出す（面に共通。src/leynos.js からも使う）。原作の敵の枠は 10 個。o は上書きする値。s.gTop が立っている場面では、機体は画面の中の高さから落として出す（原作と同じ。地形が何段もある地図のため）
-  const nEn = E => E.filter(e => e.hp > 0 && e.ly && !e.ally).length;
+  const nEn = E => E.filter(e => e.hp > 0 && e.ly && !e.ally && !e.fix).length;   // fix：地図に固定の物（枠の数に入れない）
   const suitO = o => Object.assign({ type: 'lysuit', pset: 'lysuit', ly: 1, ext: true, hr: [11 * PX, 15 * PX], suitBox: [11 * PX, 1 * PX, 31 * PX], cy: 16 * PX, mirR: 1, t: 0, pt: 0, pd: 0, stuck: 0, ptype: 1, pilot, col: '#4f9a3a' }, o);
   function place(s, e, sy) { if (!s.gTop) { e.y = A.groundAt(e.x, s.Y(0)); return e; }   // 1 面目：最初から地面に置く
     let y = s.Y(s.camT + sy), k = 0; while (A.solidAt(e.x, y + 16 * PX) && k++ < 40) y += 16 * PX; e.y = y; e.air = 1; e.vy0 = e.vy0 || 0; return e; }
