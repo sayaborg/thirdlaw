@@ -17,10 +17,11 @@ for key in ('/*ART*/', '/*SIM*/', '/*STAGE*/'):
     assert page.count(key) == 1, key
 s2data = os.path.join(root, 'assets', 'original', 'stage2data.js')   # ステージ2 の当たりと配置（原作から取り出したもの。なければステージ2 は選べない）
 s3data = os.path.join(root, 'assets', 'original', 'stage3data.js')   # ステージ3 の当たりと配置（同上）
+vsdata = os.path.join(root, 'assets', 'original', 'vscenes.js')    # ヴァルケンの残りの場面の当たり（同上）
 l1data = os.path.join(root, 'assets', 'original', 'leynos1data.js')  # レイノス 1 面目の当たり（同上）
 meta = os.path.join(root, 'assets', 'original' if use_local else 'placeholder', 'artmeta.js')   # 絵の大きさ・基準点・コマ数
 opt = lambda p, alt: open(p, encoding='utf-8').read() if use_local and os.path.exists(p) else alt
-stage = '\n'.join([rd('src/stage1.js'), opt(s2data, 'const STAGE2 = null;'), rd('src/stage2.js'), opt(s3data, 'const STAGE3 = null;'), rd('src/stage3.js'), rd('src/stage1boss.js'), opt(l1data, 'const LEYNOS1 = null;'), rd('src/leynos1.js'),
+stage = '\n'.join([rd('src/stage1.js'), opt(s2data, 'const STAGE2 = null;'), rd('src/stage2.js'), opt(s3data, 'const STAGE3 = null;'), rd('src/stage3.js'), rd('src/stage1boss.js'), opt(l1data, 'const LEYNOS1 = null;'), rd('src/leynos1.js'), opt(vsdata, 'const VSCENES = null;'), rd('src/vscene.js'),
                    open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
 out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', stage)
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)

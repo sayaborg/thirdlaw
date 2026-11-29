@@ -18,3 +18,4 @@ echo "== ステージ1 の最後の敵"; node stage1boss_func.js
 echo "== レイノス自機（平地）"; node leynos_walk.js
 echo "== レイノス 1 面目の地形を渡る"; node leynos1_walk.js
 echo "== レイノス 1 面目の進行"; node leynos1_play.js
+echo "== ヴァルケンの残りの場面（地形だけ）"; node vscene_test.js
