@@ -59,6 +59,13 @@ for name, title, zg, start in SCENES:
         if sc == name:
             art[key] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg', f), 'rb').read()).decode(); d['pics'][key] = [ax, ay]
     out[name] = d; print(name, title, 'px', d['W'], d['H'], 'rects', len(d['rects']), '水', len(d['water']), '置く物', len(d['placed']), '絵', d['art'], 'start', start)
+# 敵・味方・置く物の絵（取りこんだ見本から切る。tools/leynos_unit_pics.py）。位置は絵の中の「物体の中心」
+import sys, io; sys.path.insert(0, os.path.join(root, 'tools')); import leynos_unit_pics as UP
+for key, u in UP.UNITS.items():
+    r = UP.cut(*u)
+    if not r: print('絵が切れなかった', key); continue
+    buf = io.BytesIO(); r[0].save(buf, 'PNG'); art[key] = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode(); out['2']['pics'][key] = r[1]
+print('切った絵', len([k for k in out['2']['pics'] if k.startswith('lyu_')]))
 json.dump(art, open(ap, 'w'))
 txt = ('// レイノスの全部の場面のデータ。tools/make_leynos.py が作る。手で直さない。\n'
        '// rects：当たり [x0, y0, x1, y1, すり抜け, 左の上面, 右の上面]（地図の px、左上原点。坂だけ 7 個）。water：水の範囲。placed：位置で置く物 [横, 縦, 出す処理の番地]。start：開始時の自機の位置\n'
