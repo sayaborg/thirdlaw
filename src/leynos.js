@@ -262,7 +262,7 @@ const LS = (function () {
   //  くじ（原作 $C028）：敵の機体／飛ぶ敵／浮いて撃つ敵／降りてくる味方／残りは跳ねて飛ぶ敵。番人の位置は地図の横 2928・縦 1464（原作 $CCD2。実機でも同じ［両方］）。最初に、降りてくる味方が 3 機いる（原作 $AD0E：画面の横 256・192・128、縦 104）
   const S6 = { bossX: 2928, bossY: 1464, far: [-0.5, -1, -1.5, -2, -2.5, -3, -3.5, -4] };
   SC['6a'] = { time: [[272, s => { s.rate = 288; }], [528, s => { s.rate = 480; }], [1296, s => { s.rate = 608; }]], pos: [[2560, s => { s.rate = 0; }], [3120, s => { s.next = '6b'; }]],
-    start(s, w) { boss(w, s, { x: s.X(S6.bossX), y: s.Y(S6.bossY), hp: 65 * hp1(), hr: [100 * PX, 40 * PX], guns: [[-60, -20, 32, 0, 4]], col: '#4a7a3a' }); for (const sx of [256, 192, 128]) K.ally(w, sx, 104, 1, s); },
+    start(s, w) { boss(w, s, { art: 'lyboss6a', x: s.X(S6.bossX), y: s.Y(S6.bossY), hp: 65 * hp1(), hr: [100 * PX, 40 * PX], guns: [[-60, -20, 32, 0, 4]], col: '#4a7a3a' }); for (const sx of [256, 192, 128]) K.ally(w, sx, 104, 1, s); },
     lot(s, w, r) { if (!(r & 1)) return K.spawn(w, s, 'suit'); r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'fly'); r >>= 1; if (!(r & 1)) return floater(w, s); r >>= 1; if (!(r & 1)) return K.ally(w, 160, -24, 1, s); return hopper(w, s); },
     tick(s, w) { const e = s.boss, m = w.m; if (e.dead) { if (e.dead === 2) say(s, '陸上の艦を倒した', 5); if (e.dead >= 128) s.next = '6b'; return; } if (!onScreen(s, e, 64)) return;
       if (e.t % 64 === 0) K.spawn(w, s, 'suit', { x: e.x - 60 * PX, y: e.y + 40 * PX, air: 1, vy0: VPF, hp: hp1(), hp0: hp1(), ptype: 2 });
@@ -314,9 +314,9 @@ const LS = (function () {
   //  【仮】どの艦が旗艦か（自機が出てくる艦とした）、線の上がる速さ（0.5 px／フレーム）、線の下で削られる拍子（8 フレームに 1）
   const S3 = { door: [14048, 17600], line: 17520, win: 18304, lineV: 0.5 };
   SC['3'] = { time: [[528, s => { s.rate = 480; }], [912, s => { s.rate = 768; }], [16288, s => { s.rate = 0; }], [S3.door[0], s => { say(s, '艦の扉が開いた。右の扉へ戻れ', 6); }], [S3.line, s => { say(s, '危険な線が上がってくる', 5); }]],
-    start(s, w) { const mk = (x, y, flag) => { const e = { type: 'lyland', ls: 1, ly: 1, ext: true, ally: 1, keep: 1, fix: 1, x: s.X(x), y: s.Y(y), hp: 20, hp0: 20, hr: [40 * PX, 12 * PX], t: 0, flag, mirR: 1, face: 1, col: '#7a7f96' }; w.enemies.push(e); return e; };   // 絵は 2 面目の着陸する艦と同じ（左右を返して、扉を右にする）
+    start(s, w) { const mk = (x, y, flag) => { const e = { type: 'lyland', art: 'lyship3', ls: 1, ly: 1, ext: true, ally: 1, keep: 1, fix: 1, x: s.X(x), y: s.Y(y), hp: 20, hp0: 20, hr: [40 * PX, 12 * PX], t: 0, flag, col: '#7a7f96' }; w.enemies.push(e); return e; };   // 絵は 3 面目のもの（2 面目の着陸する艦と左右が逆で、機首と扉が右）
       const p0 = pc(s, w.m); s.flag = mk(p0[0] - 48, p0[1] - 5, 1); s.ships = [s.flag, mk(546, 902, 0), mk(802, 113, 0)];
-      boss(w, s, { x: s.X(2218), y: s.Y(464), hp: 34 * hp1(), hr: [90 * PX, 46 * PX], guns: [[-80, 0, 32, 0, 4], [-60, 30, 32, 10, 4, 0, 11], [-60, -30, 32, 20, 4, 0, 11]] }); },
+      boss(w, s, { art: 'lyboss3', x: s.X(2218), y: s.Y(464), hp: 34 * hp1(), hr: [90 * PX, 46 * PX], guns: [[-80, 0, 32, 0, 4], [-60, 30, 32, 10, 4, 0, 11], [-60, -30, 32, 20, 4, 0, 11]] }); },
     lot(s, w, r) { if (!(r & 1)) return zgSuit(w, s); r >>= 1; if (!(r & 1)) return zgTwo(w, s); r >>= 1; if (!(r & 1)) return zg(w, s, { ally: 1, type: 'lyflyally', x: s.X(Math.max(24, s.camL - 24)), hp: 3, hr: [14 * PX, 10 * PX], acc: 0.02, artR: 1, col: '#4a90d8' }); r >>= 1;
       const tur = () => zg(w, s, { type: 'lydrift', art: 'lyu_drift', vx: -0.5, acc: 0, vmax: 4, hp: hp1(), hr: [8 * PX, 8 * PX], gun: 'aim', beat: 32, col: '#c8a040' });
       if (!(r & 1)) return tur(); r >>= 1; if (!(r & 1)) return zgAlly(w, s); return tur(); },

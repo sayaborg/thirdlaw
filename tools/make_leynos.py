@@ -41,8 +41,11 @@ def rects_of(M):
         q[1] += OFF; q[3] = min(R * T + OFF, q[3] + OFF)
         if len(q) > 5: q[5] += OFF; q[6] += OFF
     return out, water
-# 大きい物の絵：名前 → (場面、ファイル、絵の中の物体の中心)。着陸する艦の中心は、扉（絵の左から 55 px 付近）が中心の左 73〜113 px に来るように決めた【仮】
-PICS = {'lyescort': ('2', 'leynos_planeA_s2_escort.png', 80, 20), 'lyland': ('2', 'leynos_planeA_s2_landing.png', 148, 26)}
+# 大きい物の絵（背景の A 面から取り出したもの）：名前 → (場面、ファイル、絵の中の物体の中心 横・縦、切る範囲)。
+# 物体の中心は、実機の画面と絵を照らし合わせて求めた（romtools/leynos_anchor.py。色の一致 88〜95 %）。6a は絵に地面と表示の切れ端が混ざるので、艦の所だけ切る（一致は低く、目で確かめた）
+PICS = {'lyescort': ('2', 'leynos_planeA_s2_escort.png', 79, 25, None), 'lyland': ('2', 'leynos_planeA_s2_landing.png', 88, 26, None),
+        'lyship3': ('3', 'leynos_planeA_s3_start.png', 80, 24, None), 'lyboss3': ('3', 'leynos_planeA_s3_boss.png', 95, 48, None),
+        'lyboss6a': ('6a', 'leynos_planeA_s6a_boss.png', 368, 169, (258, 78, 512, 190))}
 placed = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/placed.json')))
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
 for name, title, zg, start in SCENES:
@@ -55,9 +58,12 @@ for name, title, zg, start in SCENES:
     fg = os.path.join(root, 'assets/original/bg/leynos_s%s_fg.png' % name); d['art'] = os.path.exists(fg)
     if d['art']: art['lyfg_' + name] = 'data:image/png;base64,' + base64.b64encode(open(fg, 'rb').read()).decode()
     d['pics'] = {}
-    for key, (sc, f, ax, ay) in PICS.items():   # 大きい物の絵（背景の A 面から取り出したもの）。pics は絵の中の「物体の中心」の位置
+    for key, (sc, f, ax, ay, box) in PICS.items():   # 大きい物の絵。pics は絵の中の「物体の中心」の位置
         if sc == name:
-            art[key] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg', f), 'rb').read()).decode(); d['pics'][key] = [ax, ay]
+            from PIL import Image; import io as _io
+            im = Image.open(os.path.join(root, 'assets/original/bg', f)).convert('RGBA')
+            if box: im = im.crop(box); ax -= box[0]; ay -= box[1]
+            buf = _io.BytesIO(); im.save(buf, 'PNG'); art[key] = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode(); d['pics'][key] = [ax, ay]
     out[name] = d; print(name, title, 'px', d['W'], d['H'], 'rects', len(d['rects']), '水', len(d['water']), '置く物', len(d['placed']), '絵', d['art'], 'start', start)
 # 敵・味方・置く物の絵（取りこんだ見本から切る。tools/leynos_unit_pics.py）。位置は絵の中の「物体の中心」
 import sys, io; sys.path.insert(0, os.path.join(root, 'tools')); import leynos_unit_pics as UP
