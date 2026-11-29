@@ -19,3 +19,4 @@ echo "== レイノス自機（平地）"; node leynos_walk.js
 echo "== レイノス 1 面目の地形を渡る"; node leynos1_walk.js
 echo "== レイノス 1 面目の進行"; node leynos1_play.js
 echo "== ヴァルケンの残りの場面（地形だけ）"; node vscene_test.js
+if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの全部の場面（地形だけ）"; node leynos_scenes.js; fi
