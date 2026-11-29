@@ -53,7 +53,7 @@ def pic(path, cx, cy):
     im = Image.open(os.path.join(root, 'assets/original/sprites/leynos', path)).convert('RGBA'); a = np.array(im)[:, :, 3]; ys, xs = np.nonzero(a)
     x0, y0 = int(xs.min()), int(ys.min()); im = im.crop((x0, y0, int(xs.max()) + 1, int(ys.max()) + 1)); b = io.BytesIO(); im.save(b, 'PNG')
     return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(), [cx - x0, cy - y0]
-PICS = {'lyfly': ('flyer_00.png', None), 'lyship': ('ship_body.png', (79, 12))}   # 艦：物体の中心は絵の左上から (79, 12)（実機の画面で、物体の位置と絵の位置を突き合わせた値）
+PICS = {'lysuit': ('esuit_03.png', None), 'lyfly': ('flyer_00.png', None), 'lyship': ('ship_body.png', (79, 12))}   # 艦：物体の中心は絵の左上から (79, 12)（実機の画面で、物体の位置と絵の位置を突き合わせた値）
 ARTP, ANCH = {}, {}
 for k, (f, c) in PICS.items():
     im0 = Image.open(os.path.join(root, 'assets/original/sprites/leynos', f)); cx, cy = c if c else (im0.width // 2, im0.height // 2)

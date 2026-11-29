@@ -38,7 +38,7 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
 };
 const P = {};
 // 機種ごとの数値の組。物理の計算はどの機体も同じ step() を使い、その間だけ P の中身を入れ替える
-const PSETS = { player: null, suit: null, walker: null, leynos: null };
+const PSETS = { player: null, suit: null, walker: null, leynos: null, lysuit: null };
 const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; };
 function useP(src) { for (const k in src) P[k] = Array.isArray(src[k]) ? src[k].slice() : src[k]; }
 // 人型の敵メカ（原作の種類 10）：脚の寸法は原作の絵から。股関節 → 膝 11.4 px、膝 → 足首 11.4 px、足首の高さ 11.5 px、股関節の高さ 19 px
@@ -73,6 +73,7 @@ function setWorld(g) {
   P.airKp = B.airKp / k; P.airKd = B.airKd / t; P.rcs = B.rcs / k; P.aimRate = B.aimRate / t;
   P.drag = B.drag / k; P.TG = tg; P.K = k;
   PSETS.player = cloneP(P); PSETS.suit = Object.assign(cloneP(P), suitOverrides()); PSETS.walker = Object.assign(cloneP(P), walkerOverrides()); PSETS.leynos = Object.assign(cloneP(P), leynosOverrides());
+  PSETS.lysuit = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.8125 * 60 * LY_PX }); // レイノスの敵の機体：最高速は原作の 0.8125 px/フレーム。寸法は絵が 1 枚で関節を決められないので、自機と同じ値（仮）
 }
 setWorld(9.8);
 function setGravity(g) { G = g; } // 無重力（0）などに使う。setWorld と違い、脚の調整値は変えない
@@ -593,7 +594,7 @@ function stepWalker(w, en, dt) {
 }
 // 人型の敵メカ：自機と同じ物理（脚で立ち、歩き、跳ぶ）。考える処理が「左右とジャンプ」の入力を作る（原作と同じ作り）
 function stepSuit(w, en, dt) {
-  const pm = w.m, PS = PSETS[en.type], wk = en.type === 'walker';
+  const pm = w.m, PS = PSETS[en.pset || en.type], wk = en.type === 'walker';
   if (!en.w) {
     useP(PS); const sw = newWorld(); sw.enemies = []; sw.items = []; sw.turret.on = false; sw.turret.dead = 1e9;
     const g0 = groundAt(en.x, en.y + 2), g = g0 > -1e8 ? g0 : en.y, em = sw.m;
@@ -601,10 +602,11 @@ function stepSuit(w, en, dt) {
     en.w = sw; en.tAI = 1e9; en.t = 0; en.dir = 0; en.pj = false; en.off = ((en.x * 7.1) % 9.6 + 9.6) % 9.6 - 4.8; useP(PSETS.player);
   }
   const em = en.w.m, dx = pm.x - em.x;
-  if (Math.abs(dx) > P.enRangeX || Math.abs(pm.y - em.y) > P.enRangeY * 1.5) return;
+  if (!en.pilot && (Math.abs(dx) > P.enRangeX || Math.abs(pm.y - em.y) > P.enRangeY * 1.5)) return;
   en.t += dt; en.tAI += dt;
   let wantJump;
-  if (wk) { // 盾持ち：盾を自機へ向けたまま、自機から離れる向きへ歩く。256 フレームごとに跳ぶ（原作の考える処理）
+  if (en.pilot) { const o = en.pilot(w, en, em, dt); en.dir = o.mx; wantJump = !!o.jump; } // 操縦を外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶだけを返す
+  else if (wk) { // 盾持ち：盾を自機へ向けたまま、自機から離れる向きへ歩く。256 フレームごとに跳ぶ（原作の考える処理）
     en.dir = dx > 0 ? -1 : 1; wantJump = en.t >= P.wkJumpT; if (en.t >= P.wkJumpT + 0.25) en.t = 0;
   } else {
     if (en.tAI >= 64 / 60) { en.tAI = 0; en.dir = (pm.x + en.off) > em.x ? 1 : -1; }
@@ -647,6 +649,7 @@ function stepShots(w, fr, dt) {
     if (en.hp <= 0) continue;
     if (en.type === 'suit') { stepSuit(w, en, dt); continue; }
     if (en.type === 'walker') { stepSuit(w, en, dt); continue; }
+    if (en.type === 'lysuit') { stepSuit(w, en, dt); continue; }
     if (en.type === 'saucer') { stepSaucer(w, en, dt); continue; }
     if (en.ext) continue;
     if (en.type === 'box') { if (!en.init) { en.init = 1; const g0 = groundAt(en.x, en.y + 1); if (g0 > -1e8) en.y = g0; } continue; } // アイテムの箱：地面に置かれて動かない
@@ -680,7 +683,7 @@ function stepShots(w, fr, dt) {
         const fx = (s.x - en.x) * (en.face || -1);
         if (fx > 13 * PXM && fx < 31 * PXM && s.y > en.y + 12 * PXM && s.y < en.y + 44 * PXM) { dead = true; m.ev.push(['spark', s.x, s.y]); break; }
       }
-      const hit = (en.type === 'walker' || en.type === 'suit') ? (Math.abs(s.x - en.x) < 16 * PXM && s.y > en.y - 5 * PXM && s.y < en.y + 45 * PXM)
+      const hit = en.suitBox ? (Math.abs(s.x - en.x) < en.suitBox[0] && s.y > en.y + en.suitBox[1] && s.y < en.y + en.suitBox[2]) : (en.type === 'walker' || en.type === 'suit') ? (Math.abs(s.x - en.x) < 16 * PXM && s.y > en.y - 5 * PXM && s.y < en.y + 45 * PXM)
         : en.hr ? (Math.abs(s.x - en.x) < en.hr[0] && Math.abs(s.y - en.y) < en.hr[1]) : en.type === 'saucer' ? (Math.abs(s.x - en.x) < 2.2 && Math.abs(s.y - en.y) < 1.8) : en.type === 'box' ? (Math.abs(s.x - en.x) < 1.2 && s.y > en.y && s.y < en.y + 2.4) : (Math.abs(s.x - en.x) < 1.3 && Math.abs(s.y - en.y) < 1.3);
       if (hit) {
         if (en.w) { const L = Math.hypot(s.vx, s.vy) || 1, J = s.big ? 9000 : 500; impulse(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); } // 物理で立っている敵は、被弾で押される
