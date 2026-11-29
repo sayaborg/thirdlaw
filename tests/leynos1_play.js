@@ -1,0 +1,12 @@
+// レイノス 1 面目の進行：何もしないと失敗するか／艦を撃つと成功するか／飛ぶ敵の出方
+const S = require('../src/sim.js'); const L1 = require('../src/leynos1.js'); const dt = 1 / 240;
+function run(name, bot, T, ghost) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = L1.init(w), m = w.m; w.ghost = !!ghost; let fly = 0, seen = new Set(), hpMin = 99, end = null, shipSeen = null;
+  for (let t = 0; t < T && !end; t += dt) { const i = bot(t, w, s) || {}; S.step(w, Object.assign({ mx: 0, aimX: m.x + 30, aimY: m.y }, i), dt); L1.step(w, dt); if (ghost) m.hp = m.hpMax;
+    for (const e of w.enemies) if (e.type === 'lyfly' && !seen.has(e)) { seen.add(e); fly++; }
+    hpMin = Math.min(hpMin, m.hp); if (shipSeen === null && s.ship && s.mx(s.ship.x) < s.camL + 320) shipSeen = t;
+    if (s.clear) end = '成功 ' + t.toFixed(0) + ' 秒'; else if (s.lost) end = '失敗 ' + t.toFixed(0) + ' 秒'; else if (m.hp <= 0) end = '自機が撃破 ' + t.toFixed(0) + ' 秒'; }
+  console.log(name + '：' + (end || '終わらず（' + T + ' 秒）') + '、艦が画面に入った ' + (shipSeen === null ? 'なし' : shipSeen.toFixed(0) + ' 秒') + '、出た飛ぶ敵 ' + fly + '、自機の耐久の最小 ' + hpMin + '、基地の残り ' + s.base + '、艦の耐久 ' + Math.ceil(Math.max(0, s.ship.hp) / S.P.dmgMG)); }
+run('何もしない（無敵）', () => ({}), 260, true);
+const aimShip = (t, w, s) => { const sh = s.ship, m = w.m, on = sh && sh.hp > 0 && s.mx(sh.x) < s.camL + 330; return on ? { fire: true, aimX: sh.x, aimY: sh.y } : {}; };
+run('艦が見えたら撃ち続ける（無敵）', aimShip, 260, true);
+run('艦が見えたら撃ち続ける（被弾あり）', aimShip, 260, false);

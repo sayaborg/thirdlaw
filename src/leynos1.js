@@ -1,0 +1,82 @@
+// レイノス 1 面目（ガニメデ基地）。データ（当たり）は LEYNOS1（assets/original/leynos1data.js）から読む。
+// 規則と数値は原作のプログラムから（docs/handoff/leynos-code-analysis-01〜04）。入っているもの：地形、画面の送り、自機、敵の出方（飛ぶ敵だけ）、敵の艦、成功と失敗。未実装：敵の機体・脚の敵・運ぶ機体・味方、最初の演出、絵（敵は仮の四角）。
+// 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
+const L1 = (function () {
+  const node = typeof module !== 'undefined';
+  const A = node ? require('./sim.js') : { P, PSETS, useP, setSolids, groundAt, solidAt, clamp, LY_PX };
+  const D = node ? require('../assets/original/leynos1data.js').LEYNOS1 : (typeof LEYNOS1 !== 'undefined' ? LEYNOS1 : null);
+  const PX = A.LY_PX, VW = 320, VH = 224;
+  const HOME = [160, 144];            // 自機が留まる画面の位置（横、足元の縦）。原作は横 160・物体の中心の縦 128（足元はその 16 px 下）
+  function init(w) {
+    const H = D.H, W = D.W, s = w.l1 = { H, W, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false };
+    s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
+    s.stat = D.rects.map(r => r.length > 5 ? [r[0] * PX, r[2] * PX, (H - Math.min(r[5], r[6])) * PX, (H - r[3]) * PX, 0, (H - r[5]) * PX, (H - r[6]) * PX]
+      : [r[0] * PX, r[2] * PX, (H - r[1]) * PX, (H - r[3]) * PX, 0]);
+    const E = 64; // 地図の左右の端は壁（原作は画面が地図の中で止まり、自機は画面の中から出られない）
+    s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0]);
+    A.setSolids(s.stat);
+    A.PSETS.player = A.PSETS.leynos; A.useP(A.PSETS.player);   // 自機の値の組をレイノスのものに入れ替える（setWorld で元に戻る）
+    const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.turret.on = false; w.turret.dead = 1e9;
+    const x0 = s.X(D.start[0]), g = A.groundAt(x0, s.Y(0)), dx = x0 - m.x, dy = g;   // 開始の位置：地面の上に立たせる
+    m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; }
+    cam(w); return s;
+  }
+  // 画面の送り（原作 $39DB0）：自機が画面の決まった位置に留まるように、遅れなしで付いていく。地図の端で止まる
+  function cam(w) {
+    const s = w.l1, m = w.m, P_ = A.PSETS.leynos, feet = s.my(m.y - (P_.hStand - P_.hip[1]));   // 立ち姿の重心の高さを引いて、足元の高さ（地図の px）にする
+    s.camL = A.clamp(s.mx(m.x) - HOME[0], 16, s.W - 321);
+    s.camT = A.clamp(feet - HOME[1], 1, s.H - VH - 1);
+  }
+  // ── 進行（原作の値。docs/handoff/leynos-code-analysis-03・04）。1/60 秒ごとに tick ──
+  const FPS = 60, VPF = PX * FPS;                     // 1 px/フレーム ＝ 11.4 m/s
+  const RATE = [288, 480];                            // 敵の出やすさ（65536 分のいくつ／フレーム）。難しさの表の 1 番目（何も選ばないときの値。実機で 2 段目が 480 になるのを確かめた）。383 フレームと 768 フレームで切り替わる
+  const SHIP = { x0: 5376, v: 0.5, hp: 36, hr: [64, 24], stopX: 256, score: 2800 };   // 敵の艦：画面の横 5120 px（開始時の画面の位置 256 を足して地図の横 5376 px）から毎フレーム 0.5 px で左へ。耐久力 36
+  const GUNS = [[-72, 8, 0], [-16, 4, 16]];           // 艦の砲 2 門：艦からのずれ（px）と、32 フレームごとに撃つ拍子のずれ
+  const BASE0 = 48;                                   // 基地の残り。艦が着いてから爆弾 1 発ごとに 1 減り、負になると失敗
+  const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+  const say = (s, t, sec) => { s.msg = t; s.msgT = sec || 4; };
+  function shot(w, x, y, vsx, vsy, dmg) { w.shots.push({ x, y, vx: vsx * VPF, vy: -vsy * VPF, life: 8, big: 0, own: 0, dmg }); }
+  function start(w) {
+    const s = w.l1, m = w.m; Object.assign(s, { f: 0, acc: 0, seed: 20261130, rate: 0, bonus: 0, lastCam: s.camL, base: BASE0, endT: 0, ship: null });
+    m.hp = m.hpMax = 16;                              // 自機の耐久力 16（原作）。敵の弾の威力は原作の値（ふつうの弾 1、砲弾 3）
+    const hp1 = A.P.dmgMG;                            // 敵の耐久力は原作の値 × 自機の弾 1 発の威力（原作の LG-GUN は威力 1。今の自機の武器はヴァルケンのバルカンのまま）
+    s.ship = { type: 'lyship', ly: 1, ext: true, x: s.X(SHIP.x0), y: s.Y(s.camT), hp: SHIP.hp * hp1, hp0: SHIP.hp * hp1, hr: [SHIP.hr[0] * PX, SHIP.hr[1] * PX], vx: -SHIP.v, ph: 0, t: 0, col: '#8f5a3a' };
+    w.enemies.push(s.ship);
+  }
+  function tick(w) {
+    const s = w.l1, m = w.m, E = w.enemies, sh = s.ship, hp1 = A.P.dmgMG; s.f++;
+    // 時刻表（原作 $F420）：383 フレームで出やすさ 1 段目、768 フレームで 2 段目
+    if (s.f === 383) s.rate = RATE[0]; if (s.f === 768) s.rate = RATE[1];
+    // 前進のおまけ（原作 $10134）：256 フレームごとに画面が横へ進んだ量を見て、112 px より多ければその量を出やすさに足す
+    if (s.f % 256 === 0) { const d = Math.abs(s.camL - s.lastCam); s.lastCam = s.camL; s.bonus = d > 112 ? d : 0; }
+    // 自然回復：128 フレームごとに +1（原作 $10100）
+    if (s.f % 128 === 0 && m.hp > 0 && m.hp < m.hpMax) m.hp++;
+    // 敵を出す（原作 $BEB6）：乱数が出やすさより小さければ 1 体。種類は乱数のビットで決まる。今は飛ぶ敵（1/4）だけ実装。ほかの口（敵の機体 1/2、味方 1/8・1/16、脚の敵 1/32、運ぶ機体 1/64）は未実装で、当たっても何も出ない
+    if (s.rate && !s.clear && !s.lost && rnd(s) * 65536 < s.rate + s.bonus) { const r = Math.floor(rnd(s) * 65536);
+      if ((r & 1) === 1 && (r & 2) === 0 && E.filter(e => e.hp > 0 && e.type === 'lyfly').length < 10)
+        E.push({ type: 'lyfly', ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 64 + Math.floor(rnd(s) * 64)), hp: hp1, hp0: hp1, hr: [25 * PX, 10 * PX], t: 0, col: '#a05ad0' }); }
+    for (const e of E) { if (e.hp <= 0 || !e.ly) continue; e.t++;
+      if (e.type === 'lyfly') { // 飛ぶ敵（原作 $576A）：毎フレーム 2 px で左へ直進。64 フレームに 2 回、前へ砲弾（威力 3、毎フレーム 2 px）。地形に当たると爆発
+        e.x -= 2 * PX; if (s.f % 64 === 0 || s.f % 64 === 16) shot(w, e.x - 20 * PX, e.y, -2, 0, 3);
+        if (A.solidAt(e.x, e.y)) { e.hp = 0; m.ev.push(['boom', e.x, e.y]); }
+        if (s.mx(e.x) < s.camL - 48) e.hp = 0; }
+    }
+    if (sh && sh.hp > 0) { // 敵の艦（原作 $5B0E）
+      const sx = s.mx(sh.x); sh.x += sh.vx * PX; sh.y = s.Y(s.camT);   // 艦の中心は画面の上端（実機で、近づいてくる間ずっと画面の縦 0 だった。見えるのは下半分）
+      s.dist = Math.max(0, Math.floor(sx / 64) - 3);
+      if (sh.ph === 0 && sx <= 3840 && !sh.said) { sh.said = 1; say(s, '敵の艦が近づいている'); }
+      if (sx <= SHIP.stopX) { if (sh.ph < 2) { sh.ph = 2; say(s, '敵の艦が基地に着いた。爆撃が始まる'); } sh.vx = Math.min(0, sh.vx + 0x222 / 65536);   // 減速して止まる
+        if (s.f % 16 === 0) { const k = (s.f >> 4) & 3; shot(w, sh.x - 12 * PX, sh.y - 12 * PX, [-1.5, -0.5, 0.5, 1.5][k], 2, 3); s.base--; if (s.base < 0 && !s.lost) { s.lost = true; say(s, '基地が破壊された（失敗）', 6); m.hp = 0; m.ev.push(['dead', m.x, m.y]); } } }
+      const on = sx > s.camL - 80 && sx < s.camL + VW + 80;   // 画面の近くにいるときだけ砲を撃つ
+      if (on) GUNS.forEach((gq, i) => { if (i === 1 && sh.ph < 2) return; if (s.f % 32 !== gq[2]) return;   // 2 門目は段階が進んでから（原作は段階 2 以上）
+        const gx = sh.x + gq[0] * PX, gy = sh.y - gq[1] * PX; let a = Math.atan2(-(m.y - gy), m.x - gx); const st = Math.PI / 8; a = Math.round(a / st) * st;   // 自機を 16 方位でねらう
+        shot(w, gx, gy, Math.cos(a) * 6, Math.sin(a) * 6, 1); });
+    } else if (sh && !s.clear && !s.lost) { s.endT++; if (s.endT === 1) say(s, '敵の艦を落とした', 6); if (s.endT >= 128) s.clear = true; }   // 落としてから 128 フレームで成功（原作 $B74E）
+    w.enemies = E.filter(e => e.hp > 0 || e === sh);
+  }
+  function step(w, dt) { const s = w.l1; if (s.f === undefined) start(w); s.t += dt; if (s.msgT > 0) s.msgT -= dt; s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } cam(w); }
+  const status = w => { const s = w.l1; return s.ship && s.ship.hp > 0 ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.ceil(s.ship.hp / A.P.dmgMG) + '/' + SHIP.hp + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : ''; };
+  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {} };
+  if (node) module.exports = api;
+  return api;
+})();
