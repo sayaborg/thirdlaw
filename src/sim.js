@@ -670,6 +670,7 @@ function stepShots(w, fr, dt) {
   }
   for (let i = w.shots.length - 1; i >= 0; i--) {
     const s = w.shots[i];
+    if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾（レイノスの山なりの弾）。本物の放物線
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     let dead = s.life <= 0;
     if (solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);

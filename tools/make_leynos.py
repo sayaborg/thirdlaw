@@ -41,6 +41,8 @@ def rects_of(M):
         q[1] += OFF; q[3] = min(R * T + OFF, q[3] + OFF)
         if len(q) > 5: q[5] += OFF; q[6] += OFF
     return out, water
+# 大きい物の絵：名前 → (場面、ファイル、絵の中の物体の中心)。着陸する艦の中心は、扉（絵の左から 55 px 付近）が中心の左 73〜113 px に来るように決めた【仮】
+PICS = {'lyescort': ('2', 'leynos_planeA_s2_escort.png', 80, 20), 'lyland': ('2', 'leynos_planeA_s2_landing.png', 148, 26)}
 placed = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/placed.json')))
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
 for name, title, zg, start in SCENES:
@@ -52,6 +54,10 @@ for name, title, zg, start in SCENES:
     d.update(name=title, zeroG=zg, start=start, placed=placed.get(name, []))
     fg = os.path.join(root, 'assets/original/bg/leynos_s%s_fg.png' % name); d['art'] = os.path.exists(fg)
     if d['art']: art['lyfg_' + name] = 'data:image/png;base64,' + base64.b64encode(open(fg, 'rb').read()).decode()
+    d['pics'] = {}
+    for key, (sc, f, ax, ay) in PICS.items():   # 大きい物の絵（背景の A 面から取り出したもの）。pics は絵の中の「物体の中心」の位置
+        if sc == name:
+            art[key] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg', f), 'rb').read()).decode(); d['pics'][key] = [ax, ay]
     out[name] = d; print(name, title, 'px', d['W'], d['H'], 'rects', len(d['rects']), '水', len(d['water']), '置く物', len(d['placed']), '絵', d['art'], 'start', start)
 json.dump(art, open(ap, 'w'))
 txt = ('// レイノスの全部の場面のデータ。tools/make_leynos.py が作る。手で直さない。\n'
