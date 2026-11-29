@@ -1,5 +1,5 @@
 // レイノス 1 面目（ガニメデ基地）。データ（当たり）は LEYNOS1（assets/original/leynos1data.js）から読む。
-// 規則と数値は原作のプログラムから（docs/handoff/leynos-code-analysis-01〜04）。入っているもの：地形、画面の送り、自機、敵の出方（飛ぶ敵だけ）、敵の艦、成功と失敗。未実装：敵の機体・脚の敵・運ぶ機体・味方、最初の演出、絵（敵は仮の四角）。
+// 規則と数値は原作のプログラムから（docs/handoff/leynos-code-analysis-01〜04）。入っているもの：地形、画面の送り、自機、敵の出方（敵の機体・飛ぶ敵・脚で歩く敵・運ぶ機体）、敵の艦、成功と失敗。未実装：味方、最初の演出、艦と運ぶ機体が落ちる動き。
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
@@ -34,12 +34,18 @@ const L1 = (function () {
   const GUNS = [[-72, 8, 0], [-16, 4, 16]];           // 艦の砲 2 門：艦からのずれ（px）と、32 フレームごとに撃つ拍子のずれ
   const BASE0 = 48;                                   // 基地の残り。艦が着いてから爆弾 1 発ごとに 1 減り、負になると失敗
   const VYS = [0.0481, 0.0323, 0.0186, 0.0083, 0, -0.0088, -0.0283, -0.0467];   // 敵の機体の弾の縦の速さ（px／フレーム、下が正。原作の表 $D1F8）
-  // 敵の機体の操縦（原作の種類 1、$D4CC）：128 フレームごとに自機のいる側へ向きを決めて歩く。64 フレームごとに、自機との高さの差が 12 px 未満なら撃ち、それ以上なら跳ぶ。768 フレームたつと右へ退く（種類 4：128 フレームごとに跳ぶ）
-  function pilot(w, en, em, dt) { const pm = w.m; en.pacc = (en.pacc || 0) + dt; let jump = false;
-    while (en.pacc >= 1 / FPS) { en.pacc -= 1 / FPS; en.pt++;
-      if (en.ptype === 1) { if (en.pt >= 768) { en.ptype = 4; continue; } if (en.pt % 128 === 1) en.pd = pm.x > em.x ? 1 : pm.x < em.x ? -1 : en.pd;
-        if (en.pt % 64 === 0) { if (Math.abs(pm.y - em.y) < 12 * PX) en.fire = 1; else en.jnow = 6; } }
-      else { en.pd = 1; if (en.pt % 128 === 0) en.jnow = 6; }
+  // 操縦（原作 $D486 の表。返すのは左右と「跳ぶ」。「撃つ」は en.fire に立てる）。拍子は 64 フレームごと（$F0CE ＝ 63）
+  //  種類 1（$D4CC、敵の機体）：128 フレームごとに自機のいる側へ向きを決める。拍子ごとに、自機との高さの差が 12 px 未満なら撃ち、それ以上なら跳ぶ。768 フレームで種類 4 へ
+  //  種類 2（$D52E、運ぶ機体から落ちた機体）：向きは種類 1 と同じ。拍子ごとに必ず撃つ（跳ばない）。512 フレームで種類 4 へ
+  //  種類 3（$D598、脚で歩く敵）：毎フレーム自機のいる側へ。拍子ごとに、高さの差が 32 px 未満なら撃つ。1024 フレームで種類 4 へ
+  //  種類 4（$D570）：右へ退く。128 フレームごとに跳ぶ（脚で歩く敵は「跳ぶ」を使わない）
+  function pilot(w, en, em, dt) { const pm = w.m; en.pacc = (en.pacc || 0) + dt; const dy = () => Math.abs(pm.y - em.y);
+    while (en.pacc >= 1 / FPS) { en.pacc -= 1 / FPS; en.pt++; const k = en.ptype, beat = en.pt % 64 === 0;
+      if (k === 4) { en.pd = 1; if (en.pt % 128 === 0 && !en.nojump) en.jnow = 6; }
+      else if (en.pt >= [0, 768, 512, 1024][k]) { en.ptype = 4; continue; }
+      else if (k === 3) { en.pd = pm.x >= em.x ? 1 : -1; if (beat && dy() < 32 * PX) en.fire = 1; }
+      else { if (en.pt % 128 === 1) en.pd = pm.x > em.x ? 1 : pm.x < em.x ? -1 : en.pd;
+        if (beat) { if (k === 2 || dy() < 12 * PX) en.fire = 1; else en.jnow = 6; } }
       if (en.jnow > 0) en.jnow--; }
     return { mx: en.pd, jump: en.jnow > 0 }; }
   const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
@@ -60,14 +66,28 @@ const L1 = (function () {
     if (s.f % 256 === 0) { const d = Math.abs(s.camL - s.lastCam); s.lastCam = s.camL; s.bonus = d > 112 ? d : 0; }
     // 自然回復：128 フレームごとに +1（原作 $10100）
     if (s.f % 128 === 0 && m.hp > 0 && m.hp < m.hpMax) m.hp++;
-    // 敵を出す（原作 $BEB6）：乱数が出やすさより小さければ 1 体。種類は乱数のビットで決まる。今は飛ぶ敵（1/4）だけ実装。ほかの口（敵の機体 1/2、味方 1/8・1/16、脚の敵 1/32、運ぶ機体 1/64）は未実装で、当たっても何も出ない
+    // 敵を出す（原作 $BEB6）：乱数が出やすさより小さければ 1 体。種類は乱数のビットで決まる。味方の口（1/8・1/16・1/128）は未実装で、当たっても何も出ない
     if (s.rate && !s.clear && !s.lost && rnd(s) * 65536 < s.rate + s.bonus) { const r = Math.floor(rnd(s) * 65536);
       if ((r & 1) === 0 && E.filter(e => e.hp > 0 && e.ly).length < 10) { // 敵の機体（原作 $C1CA、1/2 の口）：画面の右の外（横 344）に出る。耐久力 2。物理で歩く（操縦は下の pilot）
         const x = s.X(Math.min(s.W - 24, s.camL + 344)), g = A.groundAt(x, s.Y(0));
         E.push({ type: 'lysuit', pset: 'lysuit', ly: 1, ext: true, x, y: g, hp: 2 * hp1, hp0: 2 * hp1, hr: [11 * PX, 15 * PX], suitBox: [11 * PX, 1 * PX, 31 * PX], cy: 16 * PX, mirR: 1, t: 0, pt: 0, pd: 0, ptype: 1, pilot, col: '#4f9a3a' }); }
       if ((r & 1) === 1 && (r & 2) === 0 && E.filter(e => e.hp > 0 && e.type === 'lyfly').length < 10)
-        E.push({ type: 'lyfly', ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 64 + Math.floor(rnd(s) * 64)), hp: hp1, hp0: hp1, hr: [25 * PX, 10 * PX], t: 0, col: '#a05ad0' }); }
+        E.push({ type: 'lyfly', ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 64 + Math.floor(rnd(s) * 64)), hp: hp1, hp0: hp1, hr: [25 * PX, 10 * PX], t: 0, col: '#a05ad0' });
+      const room = E.filter(e => e.hp > 0 && e.ly).length < 10;   // 原作の敵の枠は 10 個
+      // 脚で歩く敵（原作 $C646、1/32 の口）：画面の右の外（横 344）。耐久力 8。原作は画面の縦 112 に出て地面まで落ちる。ここでは最初から地面に置く
+      if ((r & 31) === 15 && room) { const x = s.X(Math.min(s.W - 24, s.camL + 344)), g = A.groundAt(x, s.Y(0));
+        E.push({ type: 'lywalk', pset: 'lysuit', ly: 1, ext: true, x, y: g, hp: 8 * hp1, hp0: 8 * hp1, hr: [17 * PX, 17 * PX], suitBox: [17 * PX, 1 * PX, 34 * PX], cy: 16 * PX, mirR: 1, t: 0, pt: 0, pd: 0, ptype: 3, nojump: 1, pilot, col: '#3a8a5a' }); }
+      // 運ぶ機体（原作 $C4FC、1/64 の口）：画面の横 344、縦 48〜111（乱数）。耐久力 11
+      if ((r & 63) === 31 && room) E.push({ type: 'lycarry', ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 48 + Math.floor(rnd(s) * 64)), hp: 11 * hp1, hp0: 11 * hp1, hr: [63.5 * PX, 17 * PX], t: 0, col: '#5a8a3a' }); }
     for (const e of E) { if (e.hp <= 0 || !e.ly) continue; e.t++;
+      if (e.type === 'lywalk') { // 脚で歩く敵の射撃（原作 $55F4）：操縦が「撃つ」を出したフレームに、前 54 px の所から砲弾（威力 3、毎フレーム 2 px でまっすぐ）
+        if (e.fire) { e.fire = 0; const f = e.face || -1; shot(w, e.x + f * 54 * PX, e.y + 16 * PX, f * 2, 0, 3); }
+        if (s.mx(e.x) < s.camL - 80 || s.mx(e.x) > s.camL + 420) e.hp = 0; continue; }
+      if (e.type === 'lycarry') { // 運ぶ機体（原作 $5368）：毎フレーム 1 px で左へ。64 フレームごとに敵の機体を 1 機落とす。512 フレームたつか、地形に触れると、毎フレーム 1 px で上がっていく。撃破されたあとの斜めに落ちる動きは未実装
+        e.x -= PX; if (e.t >= 512 || A.solidAt(e.x, e.y)) e.y += PX;
+        else if (e.t % 64 === 0 && E.filter(q => q.hp > 0 && q.ly).length < 10)   // 落とす機体（原作 $C552）：運ぶ機体の 32 px 右・同じ高さに出る。最初の縦の速さは上向き 1 px／フレーム。耐久力 2、操縦は種類 2
+          E.push({ type: 'lysuit', pset: 'lysuit', ly: 1, ext: true, air: 1, vy0: VPF, x: e.x + 32 * PX, y: e.y - 16 * PX, hp: 2 * hp1, hp0: 2 * hp1, hr: [11 * PX, 15 * PX], suitBox: [11 * PX, 1 * PX, 31 * PX], cy: 16 * PX, mirR: 1, t: 0, pt: 0, pd: 0, ptype: 2, pilot, col: '#4f9a3a' });
+        if (s.mx(e.x) < s.camL - 96 || s.my(e.y) < s.camT - 64) e.hp = 0; continue; }
       if (e.type === 'lysuit') { // 敵の機体の射撃（原作 $D1B2）：操縦が「撃つ」を出したフレームに、横 2 px／フレーム、縦は 8 通りの小さな値から乱数で選ぶ。威力 1
         if (e.fire) { e.fire = 0; const f = e.face || -1; shot(w, e.x + f * 12 * PX, e.y + 17 * PX, f * 2, VYS[Math.floor(rnd(s) * 8)], 1); }
         if (s.mx(e.x) < s.camL - 80 || s.mx(e.x) > s.camL + 420) e.hp = 0; continue; }

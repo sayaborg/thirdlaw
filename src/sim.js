@@ -599,6 +599,7 @@ function stepSuit(w, en, dt) {
     useP(PS); const sw = newWorld(); sw.enemies = []; sw.items = []; sw.turret.on = false; sw.turret.dead = 1e9;
     const g0 = groundAt(en.x, en.y + 2), g = g0 > -1e8 ? g0 : en.y, em = sw.m;
     em.x = en.x - P.hip[0]; em.y = g + P.hStand - P.hip[1]; em.feet.forEach(f => { f.x = en.x; f.y = g; f.st = 'ST'; });
+    if (en.air) { em.y = en.y + P.hStand - P.hip[1]; em.vy = en.vy0 || 0; em.feet.forEach(f => { f.y = en.y; f.st = 'AIR'; f.phi = 0; f.om = 0; }); } // 空中に出る機体（運ぶ機体から落ちるもの）：en.y を足元の高さとして、足を浮かせた状態で始める
     en.w = sw; en.tAI = 1e9; en.t = 0; en.dir = 0; en.pj = false; en.off = ((en.x * 7.1) % 9.6 + 9.6) % 9.6 - 4.8; useP(PSETS.player);
   }
   const em = en.w.m, dx = pm.x - em.x;
@@ -649,7 +650,7 @@ function stepShots(w, fr, dt) {
     if (en.hp <= 0) continue;
     if (en.type === 'suit') { stepSuit(w, en, dt); continue; }
     if (en.type === 'walker') { stepSuit(w, en, dt); continue; }
-    if (en.type === 'lysuit') { stepSuit(w, en, dt); continue; }
+    if (en.type === 'lysuit' || en.type === 'lywalk') { stepSuit(w, en, dt); continue; }
     if (en.type === 'saucer') { stepSaucer(w, en, dt); continue; }
     if (en.ext) continue;
     if (en.type === 'box') { if (!en.init) { en.init = 1; const g0 = groundAt(en.x, en.y + 1); if (g0 > -1e8) en.y = g0; } continue; } // アイテムの箱：地面に置かれて動かない

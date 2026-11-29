@@ -49,15 +49,19 @@ for q in out:
 # 敵の絵（romtools/leynos_cap.py と、艦の本体は背景の A 面から取り出したもの）。art：[絵の名前, 物体の中心にあたる絵の中の点 x, y]
 from PIL import Image
 import numpy as np
-def pic(path, cx, cy):
-    im = Image.open(os.path.join(root, 'assets/original/sprites/leynos', path)).convert('RGBA'); a = np.array(im)[:, :, 3]; ys, xs = np.nonzero(a)
+def pic(path, cx, cy, box=None):
+    im = Image.open(os.path.join(root, 'assets/original/sprites/leynos', path)).convert('RGBA'); bx, by = (box[0], box[1]) if box else (0, 0)
+    if box: im = im.crop(box)   # 取り込んだ画面には近くの別の物体も写っているので、その物体だけの範囲に切る
+    a = np.array(im)[:, :, 3]; ys, xs = np.nonzero(a)
     x0, y0 = int(xs.min()), int(ys.min()); im = im.crop((x0, y0, int(xs.max()) + 1, int(ys.max()) + 1)); b = io.BytesIO(); im.save(b, 'PNG')
-    return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(), [cx - x0, cy - y0]
-PICS = {'lysuit': ('esuit_03.png', None), 'lyfly': ('flyer_00.png', None), 'lyship': ('ship_body.png', (79, 12))}   # 艦：物体の中心は絵の左上から (79, 12)（実機の画面で、物体の位置と絵の位置を突き合わせた値）
+    return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(), [cx - bx - x0, cy - by - y0]
+# [絵のファイル, 物体の中心（None は絵の中央）, 切る範囲]。艦：物体の中心は絵の左上から (79, 12)（実機の画面で、物体の位置と絵の位置を突き合わせた値）
+PICS = {'lysuit': ('esuit_03.png', None, None), 'lyfly': ('flyer_00.png', None, None), 'lyship': ('ship_body.png', (79, 12), None),
+        'lywalk': ('walker_00.png', None, (0, 18, 66, 50)), 'lycarry': ('carrier_02.png', None, (14, 18, 144, 54))}
 ARTP, ANCH = {}, {}
-for k, (f, c) in PICS.items():
+for k, (f, c, box) in PICS.items():
     im0 = Image.open(os.path.join(root, 'assets/original/sprites/leynos', f)); cx, cy = c if c else (im0.width // 2, im0.height // 2)
-    ARTP[k], ANCH[k] = pic(f, cx, cy)
+    ARTP[k], ANCH[k] = pic(f, cx, cy, box)
 D = {'W': C * T, 'H': R * T, 'start': [M['start'][0] + 160, M['start'][1] + 144], 'rects': out, 'art': ANCH}
 txt = ('// レイノス 1 面目のデータ。tools/make_leynos1.py が作る。手で直さない。\n'
        '// rects：当たり [x0, y0, x1, y1, すり抜け, 左の上面, 右の上面]（地図の px、左上原点。坂だけ 7 個）。start：開始時の自機の位置（地図の px）\n'
