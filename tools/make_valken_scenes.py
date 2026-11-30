@@ -40,7 +40,7 @@ for n, name in NAMES.items():
     art['vs%02d' % n] = 'data:image/png;base64,' + base64.b64encode(pic).decode()
     print(n, name, 'px', W * 16, H * 16, 'rects', len(out[n]['rects']), 'start', st)
 # 場面 8（ステージ5 の後半：打ち上がったシャトルを追う）は地図を持たない。空だけの場面として足す（大きさと開始の位置はこちらで決めた仮のもの。縦に長い空で、下の端の床から始まる）
-out[8] = {'name': '5 黄昏の追撃（シャトルを追う）', 'W': 512, 'H': 8192, 'start': [256, 8100], 'zeroG': False, 'rects': [], 'sky': True}
+out[8] = {'name': '5 黄昏の追撃（シャトルを追う）', 'W': 512, 'H': 512, 'start': [256, 440], 'zeroG': True, 'rects': [], 'sky': True}   # 上がっていくシャトルと一緒に動く枠として、無重力の場面にした【案】（解析 22）
 out = dict(sorted(out.items()))
 json.dump(art, open(ap, 'w'))
 txt = ('// ヴァルケンの残りの場面（地形だけ）のデータ。tools/make_valken_scenes.py が作る。手で直さない。\n'

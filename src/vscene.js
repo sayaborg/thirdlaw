@@ -1,4 +1,4 @@
-// ヴァルケンの残りの場面（4〜17）。場面 4〜7 は進行が入っている（試作 58・59。下の SCN[4]〜SCN[7]）。ほかは地形だけで、敵・仕掛け・進行はまだない。
+// ヴァルケンの残りの場面（4〜17）。場面 4〜8 は進行が入っている（試作 58・59。下の SCN[4]〜SCN[8]）。ほかは地形だけで、敵・仕掛け・進行はまだない。
 // データは VSCENES（assets/original/vscenes.js）。座標はステージ3 と同じ：X = x × PXM、Y = (H − y) × PXM。
 const VS = (function () {
   const node = typeof module !== 'undefined';
@@ -186,6 +186,39 @@ const VS = (function () {
       if (px >= S7.silo && !s.result) { s.result = 'silo'; s.endT = 0; say(s, 'シャトルはこの奥か……しまった、間に合わなかったか', 5); }
       if (s.result && ++s.endT >= S7.end && !s.next) s.next = 8; },
     status(s) { const b = s.boss; return b && b.hp > 0 ? '　中ボスの耐久 ' + Math.ceil(b.hp) + '/4450' : ''; } };
+  // ── 場面 8：打ち上がったシャトルを追う（原作のステージ5 の後半）。解析 17（実測）・19・22（プログラム） ──
+  //  原作の自機は「自由に飛ぶ」処理（$82:8839：入力の向きへ 0.645 px／f²、最高 2.25 px／f）。重力の値 0x7600 は、落ちる物（外れた部品など）にだけ効く
+  //  シャトル：左右の部品 2 個（耐久 2000 を 2 段ずつ）→ 4 段こわすと芯が出る（耐久 2000、そのあと 200 を 5 段）。段をこわすたびに数え（始め 11）が 1 減り、1 になると成功。合わせて 10 段、傷の合計 11000
+  //  砲 2 門（耐久 各 1000。数えには関わらない）：弾の威力 14。護衛 2 機（耐久 各 400）：64 フレームごとに目標の点を選んで寄る
+  //  残り時間 4320 フレーム（72 秒）。2160 で合図。0 になるとシャトルが上へ逃げて失敗。成功でも失敗でも次（場面 9）へ
+  //  【案】場面を「シャトルと一緒に上がる枠」として無重力にした（自機は磁石の靴なしで飛ぶだけ）。THIRD LAW の物理でロケットの推力と重力をどう置くかは、調整の段階で決める
+  //  【仮】シャトルと部品の位置・当たりの大きさ・絵（四角）、砲の撃つ間合い（96 フレーム）と弾の速さ（2.5 px／f、自機をねらう）、護衛の出る時（224・320 フレーム）・寄る速さ（1.5 px／f）・撃ち方（128 フレームのうち前の 64 フレームに 8 フレームおき。威力 14 は実測がどちらの弾か未確認）、成功・失敗のあとの間（176 フレーム）
+  const S8 = { time: 4320, half: 2160, end: 176, parts: [[-40, [2000, 2000]], [40, [2000, 2000]]], core: [2000, 200, 200, 200, 200, 200], esc: [224, 320] };
+  SCN[8] = {
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; A.P.aMag = 0; s.clock = S8.time; s.left = 11; s.en = []; s.sx = s.X(256); s.sy = s.Y(200);
+      const add = (type, hp, hr, o) => { const e = mk(type, hp, hr, Object.assign({ ly: 1 }, o)); s.en.push(e); w.enemies.push(e); return e; };
+      s.add = add; s.body = add('v8body', 1, [20, 70], { ox: 0, oy: 0, inv: 1, col: '#c8c8d0' });
+      for (const q of S8.parts) add('v8part', q[1][0], [14, 44], { ox: q[0], oy: -10, stg: q[1].slice(1), col: '#a05a3a' });
+      for (const k of [-1, 1]) add('v8gun', 1000, [8, 8], { ox: k * 40, oy: 50, col: '#9a4a4a', gun: 1, k });
+      say(s, 'シャトルを壊せ。相手は 1 機だけだ', 5); },
+    tick(s, w) { const m = w.m; if (!s.result) { s.clock--; if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
+      for (let k = 0; k < 2; k++) if (s.f === S8.esc[k]) s.add('v8esc', 400, [12, 14], { x: s.X(80 + 352 * k), y: s.Y(520), esc: 1, col: '#7a8a5a', k });
+      if (s.result === 'win') s.sy -= Math.min(6, s.endT * 0.1) * PX; if (s.result === 'fail') s.sy += Math.min(8, s.endT * 0.15) * PX;
+      for (const e of s.en) { if (e.hp <= 0 && !e.stg) continue; e.t++;
+        if (e.esc) { if (e.t % 64 === 1) { e.tx = s.X(128 + rnd(s) * 255); e.ty = rnd(s) < 0.1 ? m.y + 8 * PX : s.Y(180 + rnd(s) * 56); }
+          const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy), v = Math.min(1.5 * PX, L / 12); if (L > 1e-3) { e.x += dx / L * v; e.y += dy / L * v; }
+          const c = s.f & 127; if (c < 64 && (c & 7) === 2) aimed(w, e, 2.5, 14); continue; }
+        e.x = s.sx + e.ox * PX; e.y = s.sy - e.oy * PX;
+        if (e.gun && !s.result && (s.f + e.k * 24) % 96 === 0) aimed(w, e, 2.5, 14);
+        if (e.stg && e.hp <= 0) { s.left--; for (let k = 0; k < 4; k++) m.ev.push(['boom', e.x + (rnd(s) - 0.5) * 30 * PX, e.y + (rnd(s) - 0.5) * 60 * PX]);
+          if (e.stg.length) e.hp = e.hp0 = e.stg.shift(); else e.stg = null;
+          if (s.left === 7) s.add('v8part', S8.core[0], [10, 30], { ox: 0, oy: 30, stg: S8.core.slice(1), col: '#d0a040' });
+          say(s, 'シャトルの部品を壊した（残り ' + (s.left - 1) + ' 段）', 3); } }
+      s.en = s.en.filter(e => e.hp > 0 || e.stg); w.enemies = w.enemies.filter(e => e.hp > 0 || e.stg);
+      if (!s.result) { if (s.left <= 1) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE　シャトルを落とした', 6); }
+        else if (s.clock <= 0) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　シャトルは大気圏を離れた', 6); } }
+      else if (++s.endT >= S8.end && !s.next) s.next = 9; },
+    status(s) { return '　シャトル 残り ' + Math.max(0, s.left - 1) + ' 段　残り ' + Math.max(0, Math.ceil(s.clock / 60)) + ' 秒'; } };
   let acc = 0;
   function step(w, dt) { const s = w.vs; s.t += dt; if (s.msgT > 0) s.msgT -= dt; acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); cam(w); } }
   const status = w => { const s = w.vs; return SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : ''; };
