@@ -494,3 +494,19 @@
 - **リポジトリに入っていないもの（入れてはいけないもの）**：ROM 3 本（`/home/claude/rom/` に置いていた。新しい環境ではユーザーが渡す）、レイノス2 のディスクの中身、`dist/`（`python3 tools/build.py` で作り直せる）。逆アセンブルは capstone（M68K）。
 - **コードの行の途中に `//` のコメントを足すと、同じ行の後ろが消える。** 今回 2 回やった（`src/leynos.js`）。コメントは前の行に書く。
 
+### リポジトリに入っているもの・いないもの（2026-11-30 の最後に確かめ直した）
+
+ユーザーの指示「全ての成果物をレポジトリに置いてください」を受けて、作業環境に残っていたものを集めた。
+
+- **足したもの**：
+  - 書き捨ての台本 28 本（`romtools/scratch/leynos/` 16 本、`romtools/scratch/valken/` 12 本。説明は `romtools/scratch/README.md`）。
+  - レイノスの逆アセンブルの道具（`romtools/leynos_dis.py`）。
+  - ヴァルケンの実機の状態 89 個（`assets/original/romdata/states/`。前から入っていた 47 個と合わせて 136 個）。
+  - 解析の途中の結果（`assets/original/romdata/work/leynos/` に面を流した記録 7 個、`assets/original/romdata/work/valken/` に場面ごとの物体の記録と場面の絵）。
+- **入れていないもの**：
+  - ROM（レイノス、ヴァルケン）とレイノス2 のディスクの中身（決まり：ROM はコミットしない）。新しい環境ではユーザーが渡す。
+  - `dist/`（組み立てた試作。`python3 tools/build.py` で作り直せる）。
+  - ヴァルケンの画面の取りこみの生の記録（作業環境の `cap*` フォルダ、合わせて約 97 MB）。ここから切った絵は `assets/original/sprites/` に入っている。要るときは `romtools/capture*.py` で取り直す。
+  - 前のスレッドで渡した試作の HTML と確認用の画像（作業環境の `out/`）。
+- プロジェクトの文書（`claude/…`）のうち、`leynos-stages-proto48-notes.md`・`leynos-stages-proto50-notes.md`・`handoff-proto53-next-thread.md` は、この文書の 10・11 章と同じ中身をまとめ直したもので、リポジトリには写していない。
+
