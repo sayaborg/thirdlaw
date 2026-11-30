@@ -49,10 +49,11 @@ out[8] = {'name': '5 黄昏の追撃（シャトルを追う）', 'W': 512, 'H':
 #  【案】高い段（70 px より上）には、試作の機体で登れるように、すり抜けの足場を 60 px おきに足している。
 l2d = os.path.join(root, 'assets', 'original', 'romdata', 'leynos2')
 L2P = json.load(open(os.path.join(l2d, 'place.json'))); L2T = json.load(open(os.path.join(l2d, 'terrain.json'))); L2S = json.load(open(os.path.join(l2d, 'talk.json'), encoding='utf-8')); L2 = L2S['titles']   # 題と会話の文は原作の文なので、assets/original の中に置く
-# 種類（任務のプログラムの中の番地）→［試作での扱い、耐久力］。g 歩く敵の機体、h 地上の大きい敵、f 飛ぶ敵、r 小さい物を次々に出す物（落石か。正体は未確認）、b 最後の敵の部品。耐久力は実機の値。None は見ていない（仮に 200）
-L2K = {'g': {'60A1D50': ('g', 200), '60A05D4': ('h', 1000), '60A05D0': ('h', 2000), '60A4190': ('f', 2000), '60A4A84': ('h', 2000), '60A862C': ('f', None), '60A9584': ('r', 200)},
-       's': {'60A013C': ('f', 200), '60A3108': ('f', 1000), '60A1CA8': ('f', 4000), '60A62B0': ('f', 300), '60A66C4': ('f', None), '60A37A4': ('f', None),
-             '60A8764': ('b', None), '60A8448': ('b', None), '60A85C4': ('b', None), '60A869A': ('b', None)}}
+# 種類（任務のプログラムの中の番地）→［試作での扱い、耐久力、速さ px／f］。耐久力と速さは実機の値（物体の +1C、+10・+12。解析 12 の 8 章）。None は見ていない（仮に 200）
+#  g 歩いて跳ぶ敵の機体、f 飛ぶ敵、t 動かない敵（砲台と思われる）、r 小さい物を次々に出す物（落石か。正体は未確認）、b 最後の敵の部品
+L2K = {'g': {'60A1D50': ('g', 200, 2.5), '60A4A84': ('g', 2000, 3), '60A05D4': ('f', 1000, 2), '60A05D0': ('f', 2000, 2), '60A4190': ('t', 2000, 0), '60A862C': ('f', None, 1), '60A9584': ('r', 200, 0)},
+       's': {'60A013C': ('f', 200, 2.5), '60A3108': ('f', 1000, 2), '60A1CA8': ('f', 4000, 2), '60A62B0': ('f', 300, 1.5), '60A66C4': ('f', None, 1), '60A37A4': ('f', None, 1),
+             '60A8764': ('b', None, 0), '60A8448': ('b', None, 0), '60A85C4': ('b', None, 0), '60A869A': ('b', None, 0)}}
 # 任務ごと：原作の座標（自機の位置と同じ系。配置の表の値から 1024 を引いたもの）から試作の地図への平行移動 X0・Y0、地図の大きさ、始めの位置（原作の座標）
 L2M = [dict(X0=0, Y0=2560, W=6400, H=640, st=(320, 2975)), dict(X0=0, Y0=0, W=3456, H=3136, st=(80, 2975)), dict(X0=0, Y0=-120, W=512, H=400, st=(200, 95)),
        dict(X0=0, Y0=0, W=15800, H=480, st=(72, 399)), dict(X0=3400, Y0=900, W=6960, H=720, st=(3765, 1280)), dict(X0=400, Y0=400, W=15700, H=2900, st=(693, 1280)), dict(X0=-300, Y0=-240, W=2400, H=960, st=(181, 265))]
@@ -109,12 +110,12 @@ def l2spawns(i, c):
             if t <= 0 or (s0, s1) != (81, 112): continue                           # 味方（物体 9〜11）、輸送機・補給部隊など（12〜18）、飾り（160〜）は出さない
             k = L2K[fam].get(d['handlers'][t])
             if not k: continue
-            sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], k[0], k[1] or 200, t])
+            sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], k[0], k[1] or 200, t, k[2]])
     return sp, gates
 for i, title in enumerate(L2):
     c = L2M[i]; sp, gates = l2spawns(i, c)
     out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'sp': sp, 'gates': gates, 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])]}}
-    print('レイノス2 任務 %d：当たり %d、敵 %d' % (i + 1, len(out[21 + i]['rects']), len(sp)), {k: sum(1 for q in sp if q[2] == k) for k in 'ghfrb'})
+    print('レイノス2 任務 %d：当たり %d、敵 %d' % (i + 1, len(out[21 + i]['rects']), len(sp)), {k: sum(1 for q in sp if q[2] == k) for k in 'gftrb'})
 out = dict(sorted(out.items()))
 json.dump(art, open(ap, 'w'))
 txt = ('// ヴァルケンの残りの場面（地形だけ）のデータ。tools/make_valken_scenes.py が作る。手で直さない。\n'
