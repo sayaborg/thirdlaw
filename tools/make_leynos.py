@@ -47,12 +47,16 @@ PICS = {'lyescort': ('2', 'leynos_planeA_s2_escort.png', 79, 25, None), 'lyland'
         'lyship3': ('3', 'leynos_planeA_s3_start.png', 80, 24, None), 'lyboss3': ('3', 'leynos_planeA_s3_boss.png', 95, 48, None),
         'lyboss6a': ('6a', 'leynos_planeA_s6a_boss.png', 368, 169, (258, 78, 512, 190))}
 placed = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/placed.json')))
+OPEN = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/map_open.json')))
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
 for name, title, zg, start in SCENES:
     if name == '3': d = {'W': 2592, 'H': 1024, 'rects': [], 'water': []}   # 3 面目は地図を持たない。画面の送りの範囲（横 160〜2270、縦 384）から決めた大きさ
     else:
         M = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/stage%s_map.json' % name)))
         rc, water = rects_of(M); d = {'W': M['cols'] * T, 'H': M['rows'] * T, 'rects': rc, 'water': water}
+        if name in OPEN:   # 入口が開いたあとの当たり（romtools/leynos_map_open.py。味方が入口を爆破すると、原作は地図の列を書きかえる）
+            for r, c, v in OPEN[name]: M['attr'][r][c] = v
+            d['rects2'] = rects_of(M)[0]
         if start is None: start = [M['start'][0] + 160, M['start'][1] + 144]
     d.update(name=title, zeroG=zg, start=start, placed=placed.get(name, []))
     fg = os.path.join(root, 'assets/original/bg/leynos_s%s_fg.png' % name); d['art'] = os.path.exists(fg)
