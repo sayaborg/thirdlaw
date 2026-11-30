@@ -46,6 +46,9 @@ const L1 = (function () {
   function gun(w, s, x, y, g, tx, ty, own, dmg, face) { if ((s.f & g[2]) !== g[3]) return -1; const gx = x + g[0] * (face || 1) * PX, gy = y - g[1] * PX, d = dir8(Math.round((tx - gx) / PX), Math.round((gy - ty) / PX)), mk = face < 0 && g[6] ? g[6] : g[5];
     if (d < 0 || (mk && !(mk >> d & 1))) return -1; const a = d * Math.PI / 4;
     w.shots.push({ x: gx, y: gy, vx: Math.sin(a) * g[4] * VPF, vy: -Math.cos(a) * g[4] * VPF, life: 8, big: 0, own: own ? 1 : 0, dmg: dmg || 1 }); return d; }
+  // 大きい物の「段階」（原作の +$1A。解析 18）：耐久力が尽きても、段階の数えが 0 以上なら、数えを 1 減らして耐久力を決まった値に戻す（爆発が 1 つ出る）。数えが負のときに尽きると本当の撃破
+  //  e.stg：段階の数え、refill：戻す耐久力（原作の値 ＋ 1 に、威力の単位を掛けたもの）。戻したら true
+  function stage(w, e, refill) { if (e.hp > 0 || !(e.stg >= 0)) return false; e.stg--; e.hp = refill; w.m.ev.push(['boom', e.x + (e.ho ? e.ho[0] : 0), e.y + (e.ho ? e.ho[1] : 0)]); return true; }
   const BASE0 = 48;                                   // 基地の残り。艦が着いてから爆弾 1 発ごとに 1 減り、負になると失敗
   const VYS = [0.0481, 0.0323, 0.0186, 0.0083, 0, -0.0088, -0.0283, -0.0467];   // 敵の機体の弾の縦の速さ（px／フレーム、下が正。原作の表 $D1F8）
   // 操縦（原作 $D486 の表。返すのは左右と「跳ぶ」。「撃つ」は en.fire に立てる）。拍子は 64 フレームごと（$F0CE ＝ 63）
@@ -127,7 +130,7 @@ const L1 = (function () {
     const s = w.l1, m = w.m; Object.assign(s, { f: 0, acc: 0, seed: 20261130, rate: 0, bonus: 0, lastCam: s.camL, base: BASE0, endT: 0, ship: null });
     m.hp = m.hpMax = 16;                              // 自機の耐久力 16（原作）。敵の弾の威力は原作の値（ふつうの弾 1、砲弾 3）
     const hp1 = A.P.dmgMG;                            // 原作は耐久力が「負」になると撃破（$BBBC）なので、倒すのに要る弾は 耐久力 ＋ 1 発。下の hp は（原作の耐久力 ＋ 1）× 自機の弾 1 発の威力。落とされた機体は原作の耐久力 0（1 発）。敵の耐久力は原作の値 × 自機の弾 1 発の威力（原作の LG-GUN は威力 1。今の自機の武器はヴァルケンのバルカンのまま）
-    s.ship = { type: 'lyship', ly: 1, ext: true, x: s.X(SHIP.x0), y: s.Y(s.camT), hp: (SHIP.hp + 1) * hp1, hp0: (SHIP.hp + 1) * hp1, hr: [SHIP.hr[0] * PX, SHIP.hr[1] * PX], vx: -SHIP.v, ph: 0, t: 0, col: '#8f5a3a' };
+    s.ship = { type: 'lyship', ly: 1, ext: true, x: s.X(SHIP.x0), y: s.Y(s.camT), hp: (SHIP.hp + 1) * hp1, hp0: (SHIP.hp + 1) * hp1, hr: [SHIP.hr[0] * PX, SHIP.hr[1] * PX], vx: -SHIP.v, ph: 0, stg: 4, t: 0, col: '#8f5a3a' };
     w.enemies.push(s.ship);
     for (const sx of [256, 224, 48, 336]) ally(w, sx, 128, 0);   // 最初から置かれる味方 4 機（原作 $ABE6：画面の横 256・224・48・336、縦 128）
   }
@@ -148,6 +151,8 @@ const L1 = (function () {
       if ((r & 31) === 15) spawn(w, s, 'walk');                      // 脚で歩く敵（原作 $C646、1/32 の口）
       if ((r & 63) === 31) spawn(w, s, 'carry'); }                   // 運ぶ機体（原作 $C4FC、1/64 の口）
     units(w, s);
+    // 艦の段階：数えは 4 から。尽きるたびに耐久力 8 に戻る（実機で確かめた）。＝ 36 ＋ 8 × 5 を削りきると落ちる
+    if (sh) stage(w, sh, 9 * A.P.dmgMG);
     if (sh && sh.hp > 0) { // 敵の艦（原作 $5B0E）
       const sx = s.mx(sh.x); sh.x += sh.vx * PX; sh.y = s.Y(s.camT);   // 艦の中心は画面の上端（実機で、近づいてくる間ずっと画面の縦 0 だった。見えるのは下半分）
       s.dist = Math.max(0, Math.floor(sx / 64) - 3);
@@ -155,14 +160,14 @@ const L1 = (function () {
       if (sx <= SHIP.stopX) { if (sh.ph < 2) { sh.ph = 2; say(s, '敵の艦が基地に着いた。爆撃が始まる'); } sh.vx = Math.min(0, sh.vx + 0x222 / 65536);   // 減速して止まる
         if (s.f % 16 === 0) { const k = (s.f >> 4) & 3; shot(w, sh.x - 12 * PX, sh.y - 12 * PX, [-1.5, -0.5, 0.5, 1.5][k], 2, 3); s.base--; if (s.base < 0 && !s.lost) { s.lost = true; say(s, '基地が破壊された（失敗）', 6); m.hp = 0; m.ev.push(['dead', m.x, m.y]); } } }
       const on = sx > s.camL - 80 && sx < s.camL + VW + 80;   // 画面の近くにいるときだけ砲を撃つ
-      // 艦の砲 2 門（砲の表 $5D6E・$5D80）：32 フレームごとに交互、自機を 8 方位でねらう、速さ 6。2 門目は段階が進んでから（原作は段階 2 以上）
-      if (on) { gun(w, s, sh.x, sh.y, GT.ship1a, m.x, m.y, 0, 1); if (sh.ph >= 2) gun(w, s, sh.x, sh.y, GT.ship1b, m.x, m.y, 0, 1); }
+      // 艦の砲 2 門（砲の表 $5D6E・$5D80）：32 フレームごとに交互、自機を 8 方位でねらう、速さ 6。2 門目は段階の数えが 2 以上のあいだ（＝削っていくと 1 門になる。試作 55 で訂正：前は「基地に着いてから」と読み違えていた）
+      if (on) { gun(w, s, sh.x, sh.y, GT.ship1a, m.x, m.y, 0, 1); if (sh.stg >= 2) gun(w, s, sh.x, sh.y, GT.ship1b, m.x, m.y, 0, 1); }
     } else if (sh && !s.clear && !s.lost) { s.endT++; if (s.endT === 1) say(s, '敵の艦を落とした', 6); if (s.endT >= 128) s.clear = true; }   // 落としてから 128 フレームで成功（原作 $B74E）
     w.enemies = E.filter(e => e.hp > 0 || e === sh);
   }
   function step(w, dt) { const s = w.l1; if (s.f === undefined) start(w); s.t += dt; if (s.msgT > 0) s.msgT -= dt; s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } cam(w); }
-  const status = w => { const s = w.l1; return s.ship && s.ship.hp > 0 ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.max(0, Math.ceil(s.ship.hp / A.P.dmgMG) - 1) + '/' + SHIP.hp + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : ''; };
-  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { pilot, ally, spawn, units, suitO, place, nEn, rnd, shot, say, VYS, VPF, gun, GT, dir8 } };
+  const status = w => { const s = w.l1; return s.ship && s.ship.hp > 0 ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.max(0, Math.ceil(s.ship.hp / A.P.dmgMG) - 1) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : ''; };
+  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { pilot, ally, spawn, units, suitO, place, nEn, rnd, shot, say, VYS, VPF, gun, GT, dir8, stage } };
   if (node) module.exports = api;
   return api;
 })();
