@@ -80,13 +80,14 @@ const VS = (function () {
   // ── 場面 5：大気圏突入（原作のステージ4 の前半）。解析 15・16・19 ──
   //  原作は無重力の処理のまま（空気の力も熱の傷も数値としては入っていない）。敵 3 機（耐久力 各 500）：128 フレームごとに画面の中の点（横 0〜255、縦 0〜127 の乱数）を選んで寄る。自機をねらう弾（2.5 px／フレーム、威力 8）を 12 フレームあけて 2 発
   //  時計 2040〜2310 で通信、敵は 1 機だけ残る。そのあと画面の下に母艦が現れ、自機が母艦に降りると場面 6 へ
-  //  【案】空気の力と重力は入れていない（原作どおり）。入れるかどうかは、ユーザーに決めていただく点（解析 16 の「決定」）。
+  //  決定（ユーザー、2026-12-01）：大気圏突入は自由落下なので無重力。艦に接地したらひっつく（磁石の靴）。
+  //   磁石の力は決定どおり 51 kN（質量あたり 9.8 m/s²）。届く距離はこの場面では 5 m にした【仮】：0.93 m（ステージ3 の外と同じ値）だと、1 m/s で降りても足が着かず、5 m なら 1〜10 m/s で降りて、着いたあと離れなかった（測定は記録に）
   //  【仮】敵の寄る速さと撃つ時（ステージ3 の敵機と同じにした：最高 1.15 px／フレーム、128 フレームのうち 72 と 84）、敵が出る時（60 フレーム）、敵の当たりの大きさと絵（四角）、
-  //   母艦の現れ方（時計 2400 から 300 フレームかけて、地図の縦 400 まで上がってくる幅 400 px の甲板）、降りたと見なす条件（足が甲板に着く）
+  //   母艦の現れ方（時計 2400 から 300 フレームかけて、地図の縦 400 まで上がってくる幅 400 px の甲板。上がっている間は当たりが無く、止まってから当たりになる：動く当たりを物理が扱えないため。止まった時に自機が重なっていたら甲板の上へ出す）、降りたと見なす条件（足が甲板に着いて 60 フレーム）
   const aimed = (w, e, sp, dmg) => { const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1; w.shots.push({ x: e.x, y: e.y, vx: dx / L * sp * VPF, vy: dy / L * sp * VPF, life: 8, big: 1, own: 0, dmg, art: 'shotEn' }); };
-  const S5 = { enemy: 60, talk: [[2040, '（通信）そろそろ限界だ。艦に戻るぞ'], [2310, '（通信）敵の 1 機が逃げおくれたらしい']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400 };
+  const S5 = { reach: 5, enemy: 60, talk: [[2040, '（通信）そろそろ限界だ。艦に戻るぞ'], [2310, '（通信）敵の 1 機が逃げおくれたらしい']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400 };
   SCN[5] = {
-    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; A.setGravity(0); A.P.aMag = MAG; A.P.dMag = S5.reach; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
     tick(s, w) { const m = w.m; s.clock++; for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);
       if (s.clock === S5.enemy) for (let k = 0; k < 3; k++) { const e = mk('v5suit', 500, [14, 18], { x: s.X(s.camL + 300 + 30 * k), y: s.Y(s.camT + 40 + 50 * k), ly: 1, col: '#7a8a5a', k }); s.en.push(e); w.enemies.push(e); }
       const live = s.en.filter(e => e.hp > 0 && !e.away);
@@ -97,8 +98,10 @@ const VS = (function () {
         const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy), v = Math.min(1.15 * PX, L / 15); if (L > 1e-3) { e.x += dx / L * v; e.y += dy / L * v; }
         const c = (e.t + e.k * 40) % 128; if (c === 72 || c === 84) aimed(w, e, 2.5, 8); }
       w.enemies = w.enemies.filter(e => e.hp > 0 || e === s.deck);
-      if (s.clock === S5.ship) { const x0 = s.camL + 128 - S5.deckW / 2; s.deck = { type: 'vdeck', ext: 1, ly: 1, inv: 1, hp: 1, col: '#4a5568', x: s.X(x0 + S5.deckW / 2), y: 0, hr: [S5.deckW / 2 * PX, 8 * PX], x0 }; s.deck.box = [s.X(x0), s.X(x0 + S5.deckW), 0, 0, 0]; s.dyn.push(s.deck.box); w.enemies.push(s.deck); say(s, '母艦が下から来る。甲板に降りろ', 6); }
-      if (s.deck) { const k = Math.min(1, (s.clock - S5.ship) / S5.rise), top = s.H + 40 - (s.H + 40 - S5.deckY) * k; s.deck.box[2] = s.Y(top); s.deck.box[3] = s.Y(top + 16); s.deck.y = s.Y(top + 8); s.solids();
+      if (s.clock === S5.ship) { const x0 = s.camL + 128 - S5.deckW / 2; s.deck = { type: 'vdeck', ext: 1, ly: 1, inv: 1, hp: 1, col: '#4a5568', x: s.X(x0 + S5.deckW / 2), y: 0, hr: [S5.deckW / 2 * PX, 8 * PX], x0 }; s.deck.box = [s.X(x0), s.X(x0 + S5.deckW), 0, 0, 0]; w.enemies.push(s.deck); say(s, '母艦が下から来る。甲板に降りろ', 6); }
+      if (s.deck) { const k = Math.min(1, (s.clock - S5.ship) / S5.rise), top = s.H + 40 - (s.H + 40 - S5.deckY) * k; s.deck.box[2] = s.Y(top); s.deck.box[3] = s.Y(top + 16); s.deck.y = s.Y(top + 8);
+        if (k >= 1 && !s.deck.solid) { s.deck.solid = 1; s.dyn.push(s.deck.box); s.solids();   // 止まったので当たりにする。自機が重なっていたら甲板の上へ出す
+          const lo = Math.min(m.y, m.feet[0].y, m.feet[1].y); if (m.x > s.deck.box[0] && m.x < s.deck.box[1] && lo < s.deck.box[2] && m.y > s.deck.box[3] - 2) { const dy = s.deck.box[2] + 0.05 - lo; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = Math.max(0, m.vy); } }
         if (k >= 1 && m.hp > 0 && m.feet.some(f => f.st === 'ST' || f.st === 'RL') && !s.next) { s.landT = (s.landT || 0) + 1; if (s.landT === 1) say(s, '母艦に降りた', 3); if (s.landT >= 60) s.next = 6; } } },
     status(s) { return '　敵 ' + s.en.filter(e => e.hp > 0 && !e.away).length + ' 機' + (s.deck ? '　母艦の甲板に降りろ' : '　母艦が来るまで ' + Math.max(0, Math.ceil((S5.ship - s.clock) / 60)) + ' 秒'); } };
   // ── 場面 6：母艦の上（原作のステージ4 の後半）。解析 16 ──
