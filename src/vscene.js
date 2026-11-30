@@ -1,4 +1,4 @@
-// ヴァルケンの残りの場面（4〜17）。場面 4〜9 と 11 は進行が入っている（試作 58〜60。下の SCN[4]〜SCN[11]）。ほかは地形だけで、敵・仕掛け・進行はまだない。
+// ヴァルケンの残りの場面（4〜17）。場面 4〜11 は進行が入っている（試作 58〜60。下の SCN[4]〜SCN[11]）。ほかは地形だけで、敵・仕掛け・進行はまだない。
 // データは VSCENES（assets/original/vscenes.js）。座標はステージ3 と同じ：X = x × PXM、Y = (H − y) × PXM。
 const VS = (function () {
   const node = typeof module !== 'undefined';
@@ -244,6 +244,27 @@ const VS = (function () {
       s.bombs = s.bombs.filter(b => b.hp > 0); s.act = s.act.filter(q => q.hp > 0); w.enemies = w.enemies.filter(q => q.hp > 0);
       if (s.kills >= 3 && px >= S9.out && !s.next) s.next = 10; },
     status(s) { return '　敵 ' + Math.min(3, s.kills) + '/3' + (s.boss ? '　耐久 ' + Math.ceil(s.boss.hp) + '/2000' : ''); } };
+  // ── 場面 10：洞くつと基地（原作のステージ6 の中ほど）。解析 18（実測）・25（プログラム。一部） ──
+  //  種類 60（33 個、耐久 160）：動かない。触れると傷 20。種類 58（16 個、実測の耐久 1600）：隠れていて、自機が触れる範囲に入ると（乱数 0〜63 フレーム待って）現れて襲う
+  //  種類 5C（1 個）：自機が地図の縦 472〜524 の高さに来ると動き出し、右へ走る。カメラの右の限界を押し広げる。触れると傷 24 と右への押し（4 px／f）
+  //  【仮】種類 58 の襲い方（現れたあと、64 フレームごとに自機をねらう弾 2.5 px／f・威力 8）、種類 5C の速さ（2 px／f：解析 18 の実測）と当たりの大きさ、種類 12・5A（原作でも出る条件が未確認）と種類 5E（流れる足場）は入れていない。
+  //   暗い画面（自機の前だけ明るい）は入れていない。場面を抜ける位置（x 4400 以上・y 260 以下：解析 18 の実測の範囲）
+  SCN[10] = {
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); say(s, '洞くつと基地。右上の出口へ', 5); },
+    tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
+      for (const o of s.todo) { if (o.done || Math.abs(o.x - (s.camL + 128)) > 190) continue; let e = null;
+        if (o.k === 96) e = mk('v10mine', 160, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#8a4a6a' });
+        else if (o.k === 88) { if (Math.abs(o.x - px) > 40 || Math.abs(o.y - py) > 48) continue; e = mk('v10amb', 1600, [14, 18], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a7a4a', wait: Math.floor(rnd(s) * 64) }); }
+        else if (o.k === 92) e = mk('v10run', 1, [24, 16], { x: s.X(o.x), y: s.Y(o.y), ly: 1, inv: 1, col: '#a07030' });
+        else { o.done = 1; continue; }
+        o.done = 1; e.k = o.k; s.act.push(e); w.enemies.push(e); }
+      for (const e of s.act) { if (e.hp <= 0) continue; e.t++; const near = Math.abs(m.x - e.x) < (e.hr[0] + 10 * PX) && Math.abs(m.y - e.y) < (e.hr[1] + 20 * PX);
+        if (e.k === 96) { if (near && !(e.cd > 0)) { hurt(w, 20); e.cd = 30; } if (e.cd > 0) e.cd--; }
+        else if (e.k === 88) { if (e.t > e.wait && (e.t - e.wait) % 64 === 0) aimed(w, e, 2.5, 8); }
+        else if (e.k === 92) { if (!e.go && py >= 472 && py <= 524) { e.go = 1; say(s, '何かが走ってくる', 3); } if (e.go) { e.x += 2 * PX; if (near && !(e.cd > 0)) { hurt(w, 24); if (!w.ghost) m.vx = 4 * VPF; e.cd = 30; } if (e.cd > 0) e.cd--; if (s.mx(e.x) > s.W) e.hp = 0; } } }
+      s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
+      if (px >= 4400 && py <= 260 && !s.next) s.next = 11; },
+    status(s) { return ''; } };
   // ── 場面 11：対空砲の列（原作のステージ6 の終わり）。解析 18（実測）・19（プログラム） ──
   //  対空砲 8 門（耐久 各 2000）が空の母艦を撃っている。ほかに壊せる砲台 9 個（耐久 各 300。成功には関わらない）と、飛ぶボス（耐久 4500。落ちる弾は威力 16）
   //  時計 3835 までに対空砲を残していると、母艦が落ちて失敗（原作はゲームオーバー）。成功は「対空砲 8 門」ともう 1 つの条件（原作の $7E0218。中身は読み切れていない）がそろったとき
