@@ -354,6 +354,7 @@ const ART = /*ART*/;
       for (const q of w.ls.d.water) R(q[0] - L, q[1] - T, q[2] - q[0], q[3] - q[1], '#16306a');   // 水（仮の色）
       if (im && im.width) { const sx = Math.floor(L), sy = Math.floor(T); g.drawImage(im, sx, sy, VW + 1, VH + 1, Math.round((sx - L) * Z), Math.round((sy - T) * Z), (VW + 1) * Z, (VH + 1) * Z); }
       { const io = w.ls.open && w.ls.d.openAt && IMG['lyopen_' + w.ls.name]; if (io && io.width) g.drawImage(io, Math.round((w.ls.d.openAt[0] - L) * Z), Math.round((w.ls.d.openAt[1] - T) * Z), io.width * Z, io.height * Z); }   // 開いた入口の絵（4b・6b。味方が爆破したあと）
+      { const sa = w.ls.strikeAt, io = sa && IMG.lyu_strike, q = sa && LS.art().lyu_strike; if (io && io.width && q) { g.save(); g.translate(Math.round((sa[0] - L) * Z), Math.round((sa[1] - T) * Z)); g.scale(-1, 1); g.drawImage(io, -q[0] * Z, -q[1] * Z, io.width * Z, io.height * Z); g.restore(); } }   // 6b：入口へ突っこむ味方の機体（絵は左向きなので左右を返す）
       if (im && im.width) {}
       else for (const r of w.ls.d.rects) { const y0 = r.length > 5 ? Math.min(r[5], r[6]) : r[1]; if (r[2] > L && r[0] < L + VW && r[3] > T && y0 < T + VH) R(r[0] - L, y0 - T, r[2] - r[0], r[3] - y0, '#3d4650'); }
       if (w.ls.lineY !== undefined) { R(0, w.ls.lineY - T, VW, 2, '#ff4040'); R(0, w.ls.lineY - T + 2, VW, VH, 'rgba(255,64,64,0.18)'); } }   // 3 面目の危険な線。絵が無い場面は当たりの形を塗る

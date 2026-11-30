@@ -64,7 +64,7 @@ const LS = (function () {
     time: [[144, s => { s.rate = 288; }], [895, s => { s.rate = 480; }], [1663, s => { s.rate += 16; }], [14400, s => { s.landGo = 1; }]],
     pos: [[1136, (s, w) => { s.escort = { type: 'lyescort', ...bx(9), ls: 1, ly: 1, ext: true, ally: 1, x: s.X(s.camL - 100), y: s.Y(s.camT + 64), hp: 66, hp0: 66, stg: 4, t: 0, artR: 1, col: '#5f6f9a' }; w.enemies.push(s.escort); say(s, '味方の艦が付いてくる', 4, '1E226'); }],
       [2816, s => { s.rate = 0; }],
-      [3072, (s, w) => { s.rate = 608; w.enemies.push({ type: 'lykami', ls: 1, ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 64), hp: 7 * hp1(), hp0: 7 * hp1(), ...bx(1), vx: -0.625, vy: 0, t: 0, col: '#d04040' }); say(s, '体当たりの機体が味方の艦をねらっている'); }],   // 原作 $C312：画面の横 344・縦 64、横の速さ −0.625、耐久力 6
+      [3072, (s, w) => { s.rate = 608; w.enemies.push({ type: 'lykami', art: 'lyu_kami', mirR: 1, ls: 1, ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 64), hp: 7 * hp1(), hp0: 7 * hp1(), ...bx(1), vx: -0.625, vy: 0, t: 0, col: '#d04040' }); say(s, '体当たりの機体が味方の艦をねらっている'); }],   // 原作 $C312：画面の横 344・縦 64、横の速さ −0.625、耐久力 6
       [4608, s => { s.landGo = 1; }]],
     start(s, w) { s.land = { type: 'lyland', ls: 1, ly: 1, ext: true, ally: 1, keep: 1, x: s.X(S2.landX), y: s.Y(S2.landY - 400), hp: 20, hp0: 20, hr: [84 * PX, 24 * PX], t: 0, ph: 0, col: '#7a7f96' }; w.enemies.push(s.land); },
     // くじ（原作 $BEFA）：乱数の桁 8 が 1 のときだけ、敵の機体／飛ぶ敵 が先に付く。そのあと 山なりの弾の機体／左から来る味方（撃つ）／脚で歩く敵／残りは左から来る味方（撃たない）
@@ -295,10 +295,10 @@ const LS = (function () {
     lot(s, w, r) { if (!(r & 1)) return K.spawn(w, s, 'suit'); r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'fly'); r >>= 1; if (!(r & 1)) return hopper(w, s); r >>= 1; if (!(r & 1)) return dropSuit(w, s); r >>= 1; if (!(r & 1)) return walk2(w, s); r >>= 1; if (!(r & 1)) return K.ally(w, 160, -24, 1, s); return lobSuit(w, s); },
     // 6c への入り方（解析 18。プログラムのみ）：入口に置かれた印（原作 $B0CA。地図の横 4198）が画面に入ると、味方の機体（$3F76）が地図の (3798, 272) から毎フレーム（＋2, ＋1）px で 192 フレーム飛んで、入口（4182, 464）に突っこむ。
     //  爆発の 7 フレーム後に、原作は地図の 2 列（横 4160〜4191）を書きかえて、深さ 3 ますの穴を開ける。自機が「横 4150・縦 472 以上」に来ると 6c へ。
-    //  ここでは、飛んでくる機体は火花の跡だけ（絵が無い【仮】）。印が画面に入る時は、画面の横の位置 3862（印が画面の右の外 16 px に来る所）とした【仮】
+    //  飛んでくる機体は絵だけを描く（s.strikeAt。当たりは無い）。印が画面に入る時は、画面の横の位置 3862（印が画面の右の外 16 px に来る所）とした【仮】
     tick(s, w) { const p = pc(s, w.m);
       if (!s.strike && s.camL >= 3862) { s.strike = 1; }
-      if (s.strike && !s.open) { const t = s.strike++; if (t <= 192 && t % 8 === 0) w.m.ev.push(['spark', s.X(3798 + 2 * t), s.Y(272 + t)]); if (t === 64) say(s, '味方の機体が入口へ突っこむ。どけ', 4, '1E7AC');
+      if (s.strike && !s.open) { const t = s.strike++; s.strikeAt = t <= 192 ? [3798 + 2 * t, 272 + t] : null; if (t <= 192 && t % 16 === 0) w.m.ev.push(['spark', s.X(3798 + 2 * t - 20), s.Y(272 + t - 8)]); if (t === 64) say(s, '味方の機体が入口へ突っこむ。どけ', 4, '1E7AC');
         if (t === 192) for (const d of [-16, 0, 16]) w.m.ev.push(['boom', s.X(4182 + d), s.Y(464)]);
         if (t >= 199) { s.open = 1; if (s.d.rects2) s.terrain(s.d.rects2); say(s, '入口が開いた。突っこめ', 5, '1E7DE'); } }
       if (s.open && p[0] >= 4150 && p[1] >= 472) s.next = '6c'; },
@@ -336,7 +336,7 @@ const LS = (function () {
       if (s.mx(em.x) >= 2415) { en.pd = 0; en.arrived = 1; continue; } en.pd = 1; if (en.pt % 80 === 0) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }
     return { mx: en.pd, jump: en.jnow > 0 }; }
   SC['4b'] = { time: [[1, s => { s.rate = 608; }]],
-    pos: [[2127, (s, w) => { const e = K.ally(w, 64, 0, 0, s); if (e) { e.y = A.groundAt(e.x, s.Y(530)); e.pilot = guidePilot; e.pto = null; e.ptype = 11; e.inv = 1; e.keep = 1; e.guide = 1; s.guide = e; say(s, '案内役の味方が来た。入口まで付いていけ', 5); } }]],
+    pos: [[2127, (s, w) => { const e = K.ally(w, 64, 0, 0, s); if (e) { e.y = A.groundAt(e.x, s.Y(530)); e.art = 'lyu_guide'; e.pilot = guidePilot; e.pto = null; e.ptype = 11; e.inv = 1; e.keep = 1; e.guide = 1; s.guide = e; say(s, '案内役の味方が来た。入口まで付いていけ', 5); } }]],
     lot(s, w, r) { if (!(r & 1)) return suit2(w, s); r >>= 1; if (!(r & 1)) return floater(w, s); r >>= 1; if (!(r & 1)) return lowerer(w, s, 1); r >>= 1; if (!(r & 1)) return lowerer(w, s, 0); r >>= 1; if (!(r & 1)) return lobSuit(w, s); r >>= 1; if (!(r & 1)) return K.ally(w, 160, -24, 1, s); return lobSuit(w, s); },
     tick(s, w) { const p = pc(s, w.m), g = s.guide;
       if (g && g.arrived && !s.bombSet) { s.bombSet = 1; s.bomb = 120; say(s, '味方が入口を爆破する。離れていろ', 4, '1E4A6'); }
@@ -363,7 +363,7 @@ const LS = (function () {
     start(s, w) { const mk = (x, y, flag) => { const e = { type: 'lyland', art: 'lyship3', ls: 1, ly: 1, ext: true, ally: 1, keep: 1, fix: 1, x: s.X(x), y: s.Y(y), hp: 20, hp0: 20, stg: 4, ...bx(9), t: 0, flag, col: '#7a7f96' }; w.enemies.push(e); return e; };   // 絵は 3 面目のもの（2 面目の着陸する艦と左右が逆で、機首と扉が右）
       const p0 = pc(s, w.m); s.ships = [mk(802, 113, 0), mk(546, 902, 0), mk(p0[0] - 48, p0[1] - 5, 0)];   // 原作の番号の順（シャトル 1・2・3）。自機が出てくるのはシャトル 3
       boss(w, s, { art: 'lyboss3', x: s.X(2218), y: s.Y(464), hp: 34 * hp1(), ...bx(12), stg: 6, refill: 21 * hp1(), tguns: [{ g: K.GT.g3a }, { g: K.GT.g3b, stg: 2 }, { g: K.GT.g3c, stg: 2 }] }); },
-    lot(s, w, r) { if (!(r & 1)) return zgSuit(w, s); r >>= 1; if (!(r & 1)) return zgTwo(w, s); r >>= 1; if (!(r & 1)) return zg(w, s, { ally: 1, type: 'lyflyally', x: s.X(Math.max(24, s.camL - 24)), hp: 3, hr: [14 * PX, 10 * PX], acc: 0.02, artR: 1, col: '#4a90d8' }); r >>= 1;
+    lot(s, w, r) { if (!(r & 1)) return zgSuit(w, s); r >>= 1; if (!(r & 1)) return zgTwo(w, s); r >>= 1; if (!(r & 1)) return zg(w, s, { ally: 1, type: 'lyflyally', art: 'lyu_guard', x: s.X(Math.max(24, s.camL - 24)), hp: 3, hr: [14 * PX, 10 * PX], acc: 0.02, col: '#4a90d8' }); r >>= 1;
       const tur = () => zg(w, s, { type: 'lydrift', art: 'lyu_drift', vx: -0.5, acc: 0, vmax: 4, hp: hp1(), hr: [8 * PX, 8 * PX], gun: 'aim', beat: 32, col: '#c8a040' });
       if (!(r & 1)) return tur(); r >>= 1; if (!(r & 1)) return zgAlly(w, s); return tur(); },
     tick(s, w) { const m = w.m, p = pc(s, m);
