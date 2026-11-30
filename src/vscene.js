@@ -349,45 +349,51 @@ const VS = (function () {
       w.enemies = w.enemies.filter(q => q.hp > 0);
       if (s.result && ++s.endT === 256) { s.ending = WON[4] && WON[8] ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（普通）：燃える街をひとりで見ている', 600); } },
     status(s) { return s.core.hp > 0 ? '　芯の耐久 ' + Math.ceil(s.core.hp) + '/4800' : s.ending ? '　おわり' : ''; } };
-  // ── レイノス2 の任務 1〜7（場面 21〜27）。解析 01〜10 ──
-  //  原作から確かめたのは：任務の題（実機の画面）、任務 1 の流れ（横 785 px で会話が始まり、ゲームが止まって、ボタンで送る。その先に敵。時間では何も起きない）、
-  //   敵の種類の記録（装甲の 3 つ組）と機体・武器の表（まだ試作には使っていない）。
-  //   任務ごとの面の見た目（実機の画面。解析 11）：1 森、2 山の斜面、3 屋内の試合場（司会者の声で始まり、終わると結果の画面）、4 荒野の道、5 大きな乗り物の上（敵が前から来る）、6 宇宙の艦の外板（重力 0）、7 宇宙空間で巨大な機動兵器 QZ（重力 0）
-  //  【仮】それ以外の全部：地形の形、敵の数・位置・耐久力・撃ち方、勝ち負けの条件、自機（ヴァルケンの自機の物理のまま）。
-  //   任務 3 は 1 機ずつ 3 回戦、任務 4 は補給部隊（耐久 600、右へ 0.5 px／f）を右の端まで守る、任務 5 は乗り物の上で 60 秒しのぐ、任務 6 は外板を右の端まで（磁石の靴）、任務 7 は QZ（耐久 6000）を倒す
-  const L2E = (s, w, x, hp, o) => { const e = Object.assign({ type: 'suit', x: s.X(x), y: s.Y(380), hp, hp0: hp, k7: 50, f7: 0, pilot: P7[50], cd: 30 + Math.floor(rnd(s) * 60) }, o); s.act.push(e); w.enemies.push(e); return e; };
-  const L2F = (s, w, x, y, hp) => { const e = mk('l2fly', hp, [14, 10], { x: s.X(x), y: s.Y(y), ly: 1, col: '#8a6a4a', hy: s.Y(y), k7: 100, dir: -1, uv: 0, f7: 0 }); s.act.push(e); w.enemies.push(e); return e; };
+  // ── レイノス2 の任務 1〜7（場面 21〜27）。解析 01〜12 ──
+  //  原作から：任務の題、敵の配置（位置・種類・難しさによる出し分け。配置の表）、種類ごとの耐久力（実機の主記憶）、任務 1〜4 の地面の高さ（実機で測った）、
+  //   任務 1 の流れ（横 785 px で会話。その先に敵。時間では何も起きない。右の限界 5120 の壁）、任務 5〜7 は重力 0、任務 4 の補給部隊は 6 台（耐久力の合計 1600）で、横 3200〜3760 で合流する。
+  //   任務 3 は相手 1 機（横 312 の上の足場に出る。物体の耐久力 10000）。任務 7 の QZ は本体 2 つ（耐久力 10000 ずつ）と部品 12 個（1000×4、2000×3、1800×2、7000×1 ほか）。試作では 7000 の 1 つにまとめた【仮】。
+  //  【仮】敵の動きと撃ち方（歩く・飛ぶの区別は推定）、勝ち負けの条件（任務 3 は、原作では点数で決まると思われる）、任務 6 の最後の敵の耐久力、
+  //   補給部隊の速さ（1 px／f）と傷の受け方、壁が開く条件（それまでに出た敵を全部倒す）、自機（ヴァルケンの自機の物理のまま）。地形の仮の所は tools/make_valken_scenes.py に書いた。
+  const L2E = (s, w, o, a) => { const x = s.X(o[0]), g = A.groundAt(x, s.Y(o[1] - 40)), hv = o[2] === 'h'; const e = Object.assign({ type: 'suit', x, y: g < -1e8 ? s.Y(o[1]) : g, hp: o[3], hp0: o[3], k7: 50, f7: 0, pilot: P7[50], cd: 30 + Math.floor(rnd(s) * 60), hv }, hv ? { col: '#7a6a4a' } : null, a); s.act.push(e); w.enemies.push(e); return e; };
+  const L2F = (s, w, o) => { const big = o[3] >= 1000, e = mk(o[2] === 'b' ? 'l2part' : 'l2fly', o[3], big ? [22, 14] : [14, 10], { x: s.X(o[0]), y: s.Y(o[1]), ly: 1, col: o[2] === 'r' ? '#8a8a7a' : big ? '#6a7a8a' : '#8a6a4a', hy: s.Y(o[1]), k7: 100, dir: -1, uv: 0, f7: 0, big, still: o[2] === 'r' || o[2] === 'b' }); s.act.push(e); w.enemies.push(e); return e; };
   const L2DEF = {
-    21: { talk: [[785, 'セキ：カイル少尉、前進しすぎです！／うるせぇな。俺は今、機嫌が悪いんだ。']], en: [[1100, 160], [1300, 160], [1700, 160], [1900, 300], [2300, 160], [2500, 160], [2700, 300], [2900, 160]], win: 'all' },
-    22: { en: [[900, 160], [1400, 160], [1800, 300], [2400, 160], [2900, 160], [3800, 300], [4000, 300], [4200, 300], [4400, 600]], fly: [[1600, 250, 200], [3000, 240, 200]], win: 'all' },
-    23: { duel: [600, 1200, 2400], win: 'duel' },
-    24: { en: [[1200, 160], [1700, 160], [2300, 300], [2900, 160], [3500, 300], [4100, 300]], fly: [[2000, 240, 200], [3300, 250, 200]], escort: 1, win: 'escort' },
-    25: { wave: 1, time: 3600, win: 'time' },
-    26: { en: [[900, 160], [1500, 300], [2300, 300], [3100, 300]], fly: [[700, 200, 200], [1200, 280, 200], [1800, 180, 300], [2400, 300, 300], [3000, 220, 300], [3500, 260, 500]], win: 'reach' },
-    27: { fly: [[900, 150, 200], [1100, 330, 200], [1400, 240, 300]], boss: 6000, win: 'boss' } };
+    21: { win: 'all' },
+    22: { win: 'all' },
+    23: { duel: [10000], win: 'duel' },
+    24: { escort: [3211, 3764, 1600], win: 'escort' },
+    25: { win: 'reach' },
+    26: { win: 'parts' },
+    27: { boss: 7000, win: 'boss' } };
   const l2 = n => ({
-    start(s, w) { const m = w.m, d = L2DEF[n]; m.hp = m.hpMax = 256; s.act = []; s.bombs = []; s.todo = (d.en || []).map(q => ({ x: q[0], hp: q[1] })).concat((d.fly || []).map(q => ({ x: q[0], y: q[1], hp: q[2], fly: 1 }))); s.talk = (d.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120;
-      if (d.escort) { s.conv = mk('l2conv', 600, [30, 14], { x: m.x + 60 * PX, y: m.y - 10 * PX, ly: 1, ally: 1, col: '#5a8a6a' }); w.enemies.push(s.conv); }
+    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], gates: [], talk: [] }; m.hp = m.hpMax = 256; s.act = []; s.bombs = []; s.todo = q.sp.map(o => ({ o })); s.gates = q.gates.map(g => ({ at: g[0], x: g[1] })); s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120;
       if (d.boss) { s.qz = mk('l2qz', d.boss, [70, 60], { x: m.x + 420 * PX, y: m.y, ly: 1, col: '#5a6a5a' }); w.enemies.push(s.qz); }
       if (n === 27) A.P.aMag = 0;
       say(s, 'MISSION ' + (n - 20) + '　' + s.d.title, 6); },
     tick(s, w) { const m = w.m, d = L2DEF[n], px = s.mx(m.x);
+      { const lo = s.X(12), hi = s.X(s.W - 12), yl = s.Y(s.H - 12), yh = s.Y(12);   // 広い面：速さが大きいと端の壁を通り抜けるので、地図の中に止める（端は壁）
+        if (m.x < lo || m.x > hi) { const dx = A.clamp(m.x, lo, hi) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; m.vx = 0; }
+        if (m.y < yl || m.y > yh) { const dy = A.clamp(m.y, yl, yh) - m.y; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = 0; } }
       for (const q of s.talk) if (!q.done && px >= q.x) { q.done = 1; say(s, q.t, 6); }
-      for (const o of s.todo) { if (o.done || o.x > s.camL + 304) continue; o.done = 1; if (o.fly) L2F(s, w, o.x, o.y, o.hp); else L2E(s, w, o.x, o.hp); }
-      if (d.wave && s.f % 240 === 120 && s.f < d.time - 300) { if ((s.f / 240 | 0) % 2) L2F(s, w, s.camL + 290, 250 + rnd(s) * 80, 200); else L2E(s, w, Math.min(s.W - 40, s.camL + 280), 160); }
-      if (d.duel && !s.cur && s.round < d.duel.length && --s.wait <= 0) { s.cur = L2E(s, w, A.clamp(px + 180, 60, s.W - 60), d.duel[s.round], { cd: 40 }); say(s, '第 ' + (s.round + 1) + ' 回戦', 3); }
+      for (const t of s.todo) { const o = t.o; if (t.done) continue; if (n !== 22 && o[0] < s.camL - 600) { t.done = 1; continue; }   // 通りすぎた敵は出さない【案】
+        if (o[0] > s.camL + 320 || o[0] < s.camL - 320 || o[1] < s.camT - 300 || o[1] > s.camT + 524) continue; t.done = 1; if (o[2] === 'g' || o[2] === 'h') L2E(s, w, o); else L2F(s, w, o); }
+      for (const g of s.gates) { if (!g.on && !g.open && px >= g.at) { g.on = 1; s.limR = g.x - 256; }                      // 右の限界（原作の -5 の命令）。【仮】それまでに出た敵を全部倒すと開く
+        if (g.on && !g.open) { if (m.x > s.X(g.x - 8)) { const dx = s.X(g.x - 8) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; }
+          if (!s.act.length && !s.todo.some(t => !t.done && t.o[0] < g.x)) { g.open = 1; s.limR = null; say(s, '敵を一掃した。先へ進める', 4); } } }
+      if (d.escort && !s.conv && px >= d.escort[0] - 200) { s.conv = mk('l2conv', d.escort[2], [30, 14], { x: s.X((d.escort[0] + d.escort[1]) / 2), y: A.groundAt(s.X(d.escort[0]), s.Y(300)) + 14 * PX, ly: 1, ally: 1, col: '#5a8a6a' }); w.enemies.push(s.conv); say(s, '補給部隊と合流した。シャトル基地まで守れ', 5); }
+      if (d.duel && !s.cur && s.round < d.duel.length && --s.wait <= 0) { s.cur = L2E(s, w, [312, 200, 'g', d.duel[s.round]], { cd: 40 }); say(s, 'READY GO!!', 3); }
       if (s.cur && s.cur.hp <= 0) { s.cur = null; s.round++; s.wait = 150; }
       for (const e of s.act) { if (e.hp <= 0) continue; e.f7++; const side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
-        if (e.k7 === 100) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * 0.625 * PX; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; if (e.f7 % 96 === 0) aimed(w, e, 2.5, 8); }
-        else if (--e.cd < 0 && (e.face || -1) === side) { shotH(w, e.x + side * 12 * PX, e.y + 20 * PX, side, 2.5, 12); e.cd = 80 + Math.floor(rnd(s) * 32); } }
-      const c = s.conv; if (c && c.hp > 0) { c.x += 0.5 * PX; if (s.f % 240 === 0 && s.act.some(e => e.hp > 0)) c.hp -= 30; }
+        if (e.k7 === 100) { if (!e.still) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * 0.625 * PX; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; } if (e.f7 % (e.big ? 64 : 96) === 0 && sx > -40 && sx < 300) aimed(w, e, 2.5, e.big ? 12 : 8); }
+        else if (--e.cd < 0 && (e.face || -1) === side) { shotH(w, e.x + side * 12 * PX, e.y + 20 * PX, side, 2.5, e.hv ? 16 : 12); e.cd = (e.hv ? 60 : 80) + Math.floor(rnd(s) * 32); } }
+      const c = s.conv; if (c && c.hp > 0) { c.x += 1 * PX; if (s.f % 240 === 0 && s.act.some(e => e.hp > 0 && Math.abs(e.x - c.x) < 200 * PX)) c.hp -= 60; }
       const z = s.qz; if (z && z.hp > 0) { z.x += (s.mx(z.x) - px < 200 ? 1.2 : 0.3) * PX; z.x = Math.min(z.x, s.X(s.W - 80)); if (s.d.zeroG) z.y += A.clamp(m.y - z.y, -0.4 * PX, 0.4 * PX); if (s.f % 110 === 0) aimed(w, z, 3, 16); }
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
-      if (!s.result) { const left = s.act.length + s.todo.filter(o => !o.done).length;
-        const win = d.win === 'all' ? left === 0 : d.win === 'duel' ? s.round >= d.duel.length : d.win === 'reach' ? px >= s.W - 60 : d.win === 'time' ? s.f >= d.time : d.win === 'escort' ? c && s.mx(c.x) >= s.W - 80 : z && z.hp <= 0;
+      if (!s.result) { const left = s.act.length + s.todo.filter(t => !t.done).length, parts = s.todo.filter(t => t.o[2] === 'b');
+        const win = d.win === 'all' ? left === 0 : d.win === 'duel' ? s.round >= d.duel.length : d.win === 'reach' ? px >= s.W - 60 && left === 0 : d.win === 'parts' ? parts.every(t => t.done) && !s.act.some(e => e.type === 'l2part') : d.win === 'escort' ? c && s.mx(c.x) >= s.W - 80 : z && z.hp <= 0;
         if (win) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 5); } else if (c && c.hp <= 0) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　補給部隊がやられた', 5); } }
       else if (++s.endT >= 240) { if (s.result === 'fail') { if (!s.next) s.next = n; } else if (n < 27) { if (!s.next) s.next = n + 1; } else if (!s.ending) { s.ending = 1; say(s, 'レイノス2　全任務 終わり', 600); } } },
-    status(s) { const d = L2DEF[n]; return d.win === 'all' ? '　敵 残り ' + (s.act.length + s.todo.filter(o => !o.done).length) : d.win === 'duel' ? '　' + Math.min(3, s.round + 1) + ' 回戦' : d.win === 'escort' && s.conv ? '　補給部隊 ' + Math.max(0, Math.ceil(s.conv.hp)) + '/600' : d.win === 'time' ? '　残り ' + Math.max(0, Math.ceil((d.time - s.f) / 60)) + ' 秒' : d.win === 'boss' && s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/6000' : '　右の端へ'; } });
+    status(s) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.done).length; return d.win === 'all' ? '　敵 残り ' + left : d.win === 'duel' ? '　試合' + (s.cur ? '　相手 ' + Math.max(0, Math.ceil(s.cur.hp)) + '/' + d.duel[0] : '') : d.win === 'escort' ? (s.conv ? '　補給部隊 ' + Math.max(0, Math.ceil(s.conv.hp)) + '/' + d.escort[2] : '　補給部隊と合流せよ') : d.win === 'parts' ? '　要塞の奥へ（敵 残り ' + left + '）' : d.win === 'boss' && s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/7000' : '　右の端へ（敵 残り ' + left + '）'; } });
   for (let n = 21; n <= 27; n++) SCN[n] = l2(n);
   const WON = {};
   let acc = 0;
