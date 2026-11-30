@@ -489,7 +489,8 @@
 ### 道具の覚え書き
 
 - 測定：`sh tests/run_all.sh`（5 分ほど）。進行だけなら `node tests/leynos_stages.js`。
-- 画面をブラウザなしで描く道具（`/tmp/render/shots.js`）はリポジトリの外にあり、環境が変わると無くなる。無ければ作り直す（jsdom ＋ canvas で `dist/thirdlaw_dev.html` を動かし、`TL_TEST` の口から面を選んで撮る）。
-- 実機：stable-retro。作業用の台本と状態は `/home/claude/work/l`（リポジトリの外）。リポジトリに入れた分は `romtools/` と `assets/original/romdata/states/leynos/`。逆アセンブルは capstone（M68K）。
+- 画面をブラウザなしで描く道具は `tools/render_shots.js` に入れた（2026-11-30 追記。node の `canvas` が要る。使い方はファイルの先頭）。
+- 実機：stable-retro。リポジトリに入れた分は `romtools/`（台本 36 本）と `assets/original/romdata/states/leynos/`（状態 44 個。2026-11-30 に、台本が読む残りの 17 個を足した）。作業用の書き捨ての台本は `/home/claude/work/l` にあったが、リポジトリには入れていない（環境が変わると無くなる。要るものは `romtools/` にある）。
+- **リポジトリに入っていないもの（入れてはいけないもの）**：ROM 3 本（`/home/claude/rom/` に置いていた。新しい環境ではユーザーが渡す）、レイノス2 のディスクの中身、`dist/`（`python3 tools/build.py` で作り直せる）。逆アセンブルは capstone（M68K）。
 - **コードの行の途中に `//` のコメントを足すと、同じ行の後ろが消える。** 今回 2 回やった（`src/leynos.js`）。コメントは前の行に書く。
 
