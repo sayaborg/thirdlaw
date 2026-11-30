@@ -7,7 +7,7 @@ from PIL import Image
 CORE = glob.glob('/usr/local/lib/python3*/site-packages/stable_retro/cores/mednafen_saturn_libretro.so')[0]
 SYS = b'/home/claude/rom/saturn_sys'; SAVE = b'/home/claude/rom/saturn_save'
 DISC = '/home/claude/rom/leynos2/Assault Suit Leynos 2 (Japan).cue'
-BTN = ['B', 'Y', 'SELECT', 'START', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'A', 'X', 'L', 'R']   # libretro のパッドの番号の順。サターンの A/B/C/X/Y/Z との対応は本体の決まり（下の KEYS で確かめる）
+BTN = ['B', 'Y', 'SELECT', 'START', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'A', 'X', 'L', 'R', 'L2', 'R2']   # libretro のパッドの番号の順。サターンの A/B/C/X/Y/Z との対応は本体の決まり（下の KEYS で確かめる）
 class GameInfo(C.Structure): _fields_ = [('path', C.c_char_p), ('data', C.c_void_p), ('size', C.c_size_t), ('meta', C.c_char_p)]
 class Var(C.Structure): _fields_ = [('key', C.c_char_p), ('value', C.c_char_p)]
 class Sat:
