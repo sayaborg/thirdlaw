@@ -82,7 +82,11 @@ const L1 = (function () {
     const e = (drop ? Object.assign(o, { type: 'lyallyd', pset: 'lyallyd', air: 1, vy0: 0, y: s.Y(s.camT + sy + 16), hp: 13, hp0: 13, ptype: 9, artR: 1, col: '#b09050' })
       : Object.assign(o, { type: 'lyally', pset: 'lyally', hr: [12 * PX, 12 * PX], suitBox: [12 * PX, 1 * PX, 24 * PX], cy: 12 * PX, y: g, hp: 9, hp0: 9, ptype: 1, pto: [332, 5], nofire: 1, col: '#5080d0' })); w.enemies.push(e); return e; }
   const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
-  const say = (s, t, sec) => { s.msg = t; s.msgT = sec || 4; };
+  // 通信の文。id（原作の文の番地、または番地の並び。解析 16・18・19）を渡すと、原作の絵の版では原作の文（LYTEXT。tools/build.py が入れる）を出す。無い版と試験では、こちらで書いた短い文 t を出す
+  //  【案】原作は文が出ている間ゲームが止まり、ボタンで送る。ここでは止めずに、1 ページ 3 秒で送る。文の中の制御の印（〔…〕）は取り除く
+  const TX = (typeof LYTEXT !== 'undefined' && LYTEXT) || null;
+  const say = (s, t, sec, id) => { const pg = id && TX && [].concat(id).reduce((a, k) => a.concat(TX[k] || []), []); if (pg && pg.length) { s.pages = pg.map(q => q.text.replace(/〔[^〕]*〕/g, '')); s.msg = s.pages.shift(); s.msgT = 3; } else { s.pages = null; s.msg = t; s.msgT = sec || 4; } };
+  const sayStep = (s, dt) => { if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = 3; } } };
   function shot(w, x, y, vsx, vsy, dmg) { w.shots.push({ x, y, vx: vsx * VPF, vy: -vsy * VPF, life: 8, big: 0, own: 0, dmg }); }
   // 敵を出す（面に共通。src/leynos.js からも使う）。原作の敵の枠は 10 個。o は上書きする値。s.gTop が立っている場面では、機体は画面の中の高さから落として出す（原作と同じ。地形が何段もある地図のため）
   const nEn = E => E.filter(e => e.hp > 0 && e.ly && !e.ally && !e.fix).length;   // fix：地図に固定の物（枠の数に入れない）
@@ -156,18 +160,18 @@ const L1 = (function () {
     if (sh && sh.hp > 0) { // 敵の艦（原作 $5B0E）
       const sx = s.mx(sh.x); sh.x += sh.vx * PX; sh.y = s.Y(s.camT);   // 艦の中心は画面の上端（実機で、近づいてくる間ずっと画面の縦 0 だった。見えるのは下半分）
       s.dist = Math.max(0, Math.floor(sx / 64) - 3);
-      if (sh.ph === 0 && sx <= 3840 && !sh.said) { sh.said = 1; say(s, '敵の艦が近づいている'); }
-      if (sx <= SHIP.stopX) { if (sh.ph < 2) { sh.ph = 2; say(s, '敵の艦が基地に着いた。爆撃が始まる'); } sh.vx = Math.min(0, sh.vx + 0x222 / 65536);   // 減速して止まる
+      if (sh.ph === 0 && sx <= 3840 && !sh.said) { sh.said = 1; say(s, '敵の艦が近づいている', 4, '1E076'); }
+      if (sx <= SHIP.stopX) { if (sh.ph < 2) { sh.ph = 2; say(s, '敵の艦が基地に着いた。爆撃が始まる', 4, '1E0FE'); } sh.vx = Math.min(0, sh.vx + 0x222 / 65536);   // 減速して止まる
         if (s.f % 16 === 0) { const k = (s.f >> 4) & 3; shot(w, sh.x - 12 * PX, sh.y - 12 * PX, [-1.5, -0.5, 0.5, 1.5][k], 2, 3); s.base--; if (s.base < 0 && !s.lost) { s.lost = true; say(s, '基地が破壊された（失敗）', 6); m.hp = 0; m.ev.push(['dead', m.x, m.y]); } } }
       const on = sx > s.camL - 80 && sx < s.camL + VW + 80;   // 画面の近くにいるときだけ砲を撃つ
       // 艦の砲 2 門（砲の表 $5D6E・$5D80）：32 フレームごとに交互、自機を 8 方位でねらう、速さ 6。2 門目は段階の数えが 2 以上のあいだ（＝削っていくと 1 門になる。試作 55 で訂正：前は「基地に着いてから」と読み違えていた）
       if (on) { gun(w, s, sh.x, sh.y, GT.ship1a, m.x, m.y, 0, 1); if (sh.stg >= 2) gun(w, s, sh.x, sh.y, GT.ship1b, m.x, m.y, 0, 1); }
-    } else if (sh && !s.clear && !s.lost) { s.endT++; if (s.endT === 1) say(s, '敵の艦を落とした', 6); if (s.endT >= 128) s.clear = true; }   // 落としてから 128 フレームで成功（原作 $B74E）
+    } else if (sh && !s.clear && !s.lost) { s.endT++; if (s.endT === 1) say(s, '敵の艦を落とした', 6, '1E0C0'); if (s.endT >= 128) s.clear = true; }   // 落としてから 128 フレームで成功（原作 $B74E）
     w.enemies = E.filter(e => e.hp > 0 || e === sh);
   }
-  function step(w, dt) { const s = w.l1; if (s.f === undefined) start(w); s.t += dt; if (s.msgT > 0) s.msgT -= dt; s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } cam(w); }
+  function step(w, dt) { const s = w.l1; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } cam(w); }
   const status = w => { const s = w.l1; return s.ship && s.ship.hp > 0 ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.max(0, Math.ceil(s.ship.hp / A.P.dmgMG) - 1) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : ''; };
-  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { pilot, ally, spawn, units, suitO, place, nEn, rnd, shot, say, VYS, VPF, gun, GT, dir8, stage } };
+  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { pilot, ally, spawn, units, suitO, place, nEn, rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();
