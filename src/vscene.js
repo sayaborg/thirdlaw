@@ -77,6 +77,43 @@ const VS = (function () {
         else if (s.clock >= S4.fail) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　アーク・ノバは大気圏に入った', 6); } }
       else if (++s.endT >= S4.end && !s.next) s.next = 5; },
     status(s) { return '　エンジン ' + s.count + '/4　残り ' + Math.max(0, Math.ceil((S4.fail - s.clock) / 60)) + ' 秒' + (s.boss && s.boss.hp > 0 ? '　大型機 ' + Math.ceil(s.boss.hp) + (s.arm && s.arm.hp > 0 ? '（腕 ' + Math.ceil(s.arm.hp) + '）' : '') : ''); } };
+  // ── 場面 5：大気圏突入（原作のステージ4 の前半）。解析 15・16・19 ──
+  //  原作は無重力の処理のまま（空気の力も熱の傷も数値としては入っていない）。敵 3 機（耐久力 各 500）：128 フレームごとに画面の中の点（横 0〜255、縦 0〜127 の乱数）を選んで寄る。自機をねらう弾（2.5 px／フレーム、威力 8）を 12 フレームあけて 2 発
+  //  時計 2040〜2310 で通信、敵は 1 機だけ残る。そのあと画面の下に母艦が現れ、自機が母艦に降りると場面 6 へ
+  //  【案】空気の力と重力は入れていない（原作どおり）。入れるかどうかは、ユーザーに決めていただく点（解析 16 の「決定」）。
+  //  【仮】敵の寄る速さと撃つ時（ステージ3 の敵機と同じにした：最高 1.15 px／フレーム、128 フレームのうち 72 と 84）、敵が出る時（60 フレーム）、敵の当たりの大きさと絵（四角）、
+  //   母艦の現れ方（時計 2400 から 300 フレームかけて、地図の縦 400 まで上がってくる幅 400 px の甲板）、降りたと見なす条件（足が甲板に着く）
+  const aimed = (w, e, sp, dmg) => { const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1; w.shots.push({ x: e.x, y: e.y, vx: dx / L * sp * VPF, vy: dy / L * sp * VPF, life: 8, big: 1, own: 0, dmg, art: 'shotEn' }); };
+  const S5 = { enemy: 60, talk: [[2040, '（通信）そろそろ限界だ。艦に戻るぞ'], [2310, '（通信）敵の 1 機が逃げおくれたらしい']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400 };
+  SCN[5] = {
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
+    tick(s, w) { const m = w.m; s.clock++; for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);
+      if (s.clock === S5.enemy) for (let k = 0; k < 3; k++) { const e = mk('v5suit', 500, [14, 18], { x: s.X(s.camL + 300 + 30 * k), y: s.Y(s.camT + 40 + 50 * k), ly: 1, col: '#7a8a5a', k }); s.en.push(e); w.enemies.push(e); }
+      const live = s.en.filter(e => e.hp > 0 && !e.away);
+      if (s.clock === S5.leave) live.slice(1).forEach(e => { e.away = 1; });
+      for (const e of s.en) { if (e.hp <= 0) continue; e.t++;
+        if (e.away) { e.x += 3 * PX; if (s.mx(e.x) > s.camL + 320) e.hp = 0; continue; }
+        if (e.t % 128 === 1) { e.tx = s.X(s.camL + rnd(s) * 255); e.ty = s.Y(s.camT + rnd(s) * 127); }
+        const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy), v = Math.min(1.15 * PX, L / 15); if (L > 1e-3) { e.x += dx / L * v; e.y += dy / L * v; }
+        const c = (e.t + e.k * 40) % 128; if (c === 72 || c === 84) aimed(w, e, 2.5, 8); }
+      w.enemies = w.enemies.filter(e => e.hp > 0 || e === s.deck);
+      if (s.clock === S5.ship) { const x0 = s.camL + 128 - S5.deckW / 2; s.deck = { type: 'vdeck', ext: 1, ly: 1, inv: 1, hp: 1, col: '#4a5568', x: s.X(x0 + S5.deckW / 2), y: 0, hr: [S5.deckW / 2 * PX, 8 * PX], x0 }; s.deck.box = [s.X(x0), s.X(x0 + S5.deckW), 0, 0, 0]; s.dyn.push(s.deck.box); w.enemies.push(s.deck); say(s, '母艦が下から来る。甲板に降りろ', 6); }
+      if (s.deck) { const k = Math.min(1, (s.clock - S5.ship) / S5.rise), top = s.H + 40 - (s.H + 40 - S5.deckY) * k; s.deck.box[2] = s.Y(top); s.deck.box[3] = s.Y(top + 16); s.deck.y = s.Y(top + 8); s.solids();
+        if (k >= 1 && m.hp > 0 && m.feet.some(f => f.st === 'ST' || f.st === 'RL') && !s.next) { s.landT = (s.landT || 0) + 1; if (s.landT === 1) say(s, '母艦に降りた', 3); if (s.landT >= 60) s.next = 6; } } },
+    status(s) { return '　敵 ' + s.en.filter(e => e.hp > 0 && !e.away).length + ' 機' + (s.deck ? '　母艦の甲板に降りろ' : '　母艦が来るまで ' + Math.max(0, Math.ceil((S5.ship - s.clock) / 60)) + ' 秒'); } };
+  // ── 場面 6：母艦の上（原作のステージ4 の後半）。解析 16 ──
+  //  重力あり。自機は母艦の上を歩く。通信のあと、敵 1 機（耐久力 1600）との一騎打ち。弾は場面 5 と同じ（2.5 px／フレーム、威力 8、2 発ずつ）。倒すと MISSION COMPLETE → 場面 7 へ。倒さなければ終わらない
+  //  敵は、ステージ1 の敵のアサルトスーツと同じ脚の物理で歩かせる（歩く敵は同じ脚の物理：ユーザーの決定）。
+  //  【仮】通信と敵が出る時（120・480 フレーム）、敵の出る位置、弾を撃つ時（128 フレームのうち 72 と 84）。原作の動きの規則、跳び方、ほかの攻撃は測っていない。味方機と輸送艇は入れていない
+  const S6 = { talk: [[120, '（通信）突入の角度が深すぎる。機体の速さが落ちない'], [400, '（通信）敵の輸送艇が近づく']], enemy: 480, end: 176 };
+  SCN[6] = {
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.clock = 0; say(s, '母艦の上', 3); },
+    tick(s, w) { const m = w.m; s.clock++; for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);
+      if (s.clock === S6.enemy) { const x = A.clamp(m.x + 150 * PX, s.X(40), s.X(s.W - 40)); s.duel = { type: 'suit', x, y: A.groundAt(x, s.Y(300)), hp: 1600, hp0: 1600, t: 0 }; w.enemies.push(s.duel); say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5); }
+      const e = s.duel; if (e && e.hp > 0) { e.t6 = (e.t6 || 0) + 1; const c = e.t6 % 128; if (c === 72 || c === 84) aimed(w, { x: e.x, y: e.y + 20 * PX }, 2.5, 8); }
+      if (e && e.hp <= 0 && !s.result) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 6); }
+      if (s.result && ++s.endT >= S6.end && !s.next) s.next = 7; },
+    status(s) { const e = s.duel; return e && e.hp > 0 ? '　敵の耐久 ' + Math.ceil(e.hp) + '/1600' : ''; } };
   let acc = 0;
   function step(w, dt) { const s = w.vs; s.t += dt; if (s.msgT > 0) s.msgT -= dt; acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); cam(w); } }
   const status = w => { const s = w.vs; return SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : ''; };

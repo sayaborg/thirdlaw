@@ -26,7 +26,7 @@ for n, name in NAMES.items():
             while r < H and not (A[r][c0 - 1] and (c1 + 1 >= W or A[r][c1 + 1])): r += 1
             A[0:r, c0:c1 + 1] = 0; eng.append({'x': x, 'y': y, 'col': [c0 * 16, 0, (c1 + 1) * 16, r * 16], 'top': y - 24})
         extra = {'engines': eng, 'bridges': [[o[1], o[2]] for o in objs if o[0] == 86]}
-    out[n] = dict({'name': name, 'W': W * 16, 'H': H * 16, 'start': st, 'zeroG': n == 4, 'rects': rects_of(A)}, **extra)
+    out[n] = dict({'name': name, 'W': W * 16, 'H': H * 16, 'start': st, 'zeroG': n in (4, 5), 'rects': rects_of(A)}, **extra)
     art['vs%02d' % n] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(sc, 'scene_%02x.png' % n), 'rb').read()).decode()
     print(n, name, 'px', W * 16, H * 16, 'rects', len(out[n]['rects']), 'start', st)
 # 場面 8（ステージ5 の後半：打ち上がったシャトルを追う）は地図を持たない。空だけの場面として足す（大きさと開始の位置はこちらで決めた仮のもの。縦に長い空で、下の端の床から始まる）
