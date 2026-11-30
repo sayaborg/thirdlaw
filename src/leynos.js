@@ -41,7 +41,10 @@ const LS = (function () {
     s.camT = A.clamp(feet - HOME[1], Math.min(1, Math.max(0, s.H - VH - 1)), Math.max(0, s.H - VH - 1));
   }
   // ── 面ごとの進行 ──
-  const say = (s, t, sec) => { s.msg = t; s.msgT = sec || 4; };
+  // 通信の文。id（原作の文の番地。解析 16・18）を渡すと、原作の絵の版では原作の文（LYTEXT。tools/build.py が入れる）を出す。無い版と試験では、こちらで書いた短い文 t を出す
+  //  【案】原作は文が出ている間ゲームが止まり、ボタンで送る。ここでは止めずに、1 ページ 3 秒で送る
+  const TX = (typeof LYTEXT !== 'undefined' && LYTEXT) || null;
+  const say = (s, t, sec, id) => { const pg = id && TX && TX[id]; if (pg) { s.pages = pg.map(q => q.text); s.msg = s.pages.shift(); s.msgT = 3; } else { s.pages = null; s.msg = t; s.msgT = sec || 4; } };
   const hp1 = () => A.P.dmgMG;                       // 自機の弾 1 発の威力。敵の耐久力は（原作の値 ＋ 1）× これ（解析 04 の 11 章）
   const feetY = (s, m) => s.my(m.y - (A.PSETS.leynos.hStand - A.PSETS.leynos.hip[1]));   // 自機の足元（地図の px）
   // 山なりの弾（原作 $D0E2 → 弾 $E300）。【案】弾は本物の重力で落とす。原作の重力は本物より強いので、原作と同じ角度・同じ届く距離になるように、出す速さを重力の比の平方根で直す
@@ -82,12 +85,12 @@ const LS = (function () {
           else if (!onScreen(s, e, 200)) e.hp = 0; } }
       // 味方の艦（原作 $4AB6、耐久力 65）：画面の左上（横 128、縦 64）に、ゆるく位置を合わせて付いてくる
       //  段階（解析 18）：数えは 4 から。耐久力が尽きるたびに 8 に戻る。数えも尽きると通信の文が出て、そのあとは弾ではやられない（原作は耐久力を 127 に戻し続ける）。やられるのは体当たりの機体に触れたときだけ
-      if (es && es.hp > 0) { takeHits(w, es); if (!K.stage(w, es, 9) && es.hp <= 0) { if (!es.worn) { es.worn = 1; say(s, '味方の艦が大きく傷ついた', 5); } es.hp = 128; }
+      if (es && es.hp > 0) { takeHits(w, es); if (!K.stage(w, es, 9) && es.hp <= 0) { if (!es.worn) { es.worn = 1; say(s, '味方の艦が大きく傷ついた', 5, '1E242'); } es.hp = 128; }
         const tx = s.X(s.camL + 128), ty = s.Y(s.camT + 64); es.x += A.clamp((tx - es.x) * 0.03, -2 * PX, 2 * PX); es.y += A.clamp((ty - es.y) * 0.03, -PX, PX);
         // 艦の砲（砲の表 $4C26。試作 54）：16 あけて 2 発・48 休む拍子で、敵の枠で最初に生きている物を 8 方位でねらう、速さ 6
         { const q = firstEnemy(w, s); if (q) K.gun(w, s, es.x, es.y, K.GT.escort, q.x, q.y + (q.cy || 0), 1, 1); }
         if (es.hp <= 0) m.ev.push(['boom', es.x, es.y]); }
-      if (es && es.hp <= 0 && !es.said) { es.said = 1; say(s, '味方の艦がやられた', 5); for (let k = -2; k <= 2; k++) m.ev.push(['boom', es.x + k * 30 * PX, es.y]); }
+      if (es && es.hp <= 0 && !es.said) { es.said = 1; say(s, '味方の艦がやられた', 5, '1E25A'); for (let k = -2; k <= 2; k++) m.ev.push(['boom', es.x + k * 30 * PX, es.y]); }
       // 着陸する艦（原作 $46FA）。耐久力 19 だが、やられたときの流れは未実装（弾は当たらない）
       if (s.landGo && ld.ph === 0) { ld.ph = 1; say(s, '着陸地点に艦が降りてくる'); }
       // 着陸する艦の砲（砲の表 $4A70。試作 54）：16 ごとに 4 発・80 休む拍子で、敵の枠で最初に生きている物を 8 方位でねらう、速さ 6。原作の弾は画面の外で消えるので、艦が画面の近くにいるときだけ
@@ -146,7 +149,7 @@ const LS = (function () {
     lot(s, w, r) { if (!(r & 1)) return suit2(w, s); r >>= 1; if (!(r & 1)) return null; r >>= 1; if (!(r & 1)) return hopper(w, s); r >>= 1;
       if (!(r & 1)) return K.ally(w, 160, -24, 1, s); r >>= 1; if (!(r & 1)) return flyAlly(w, s); return K.spawn(w, s, 'carry'); },
     tick(s, w) { const m = w.m, a = s.wait;
-      if (a && !s.met && a.hp > 0 && Math.abs(a.x - m.x) < S5.touch * PX && Math.abs(a.y - (m.y - 16 * PX)) < 48 * PX) { s.met = 1; s.f = 0; s.rate = 608; s.bonus0 = 256; say(s, '味方と合流した。ここで持ちこたえろ', 5); }
+      if (a && !s.met && a.hp > 0 && Math.abs(a.x - m.x) < S5.touch * PX && Math.abs(a.y - (m.y - 16 * PX)) < 48 * PX) { s.met = 1; s.f = 0; s.rate = 608; s.bonus0 = 256; say(s, '味方と合流した。ここで持ちこたえろ', 5, '1E598'); }
       if (s.met && a && a.hp > 0 && s.f >= 32) { a.hp = 0; m.ev.push(['boom', a.x, a.y + 16 * PX]); say(s, '味方がやられた', 4); }
       if (s.met && s.f >= S5.ace && !s.ace) { const old = w.enemies.find(q => q.hp > 0 && q.type === 'lysuit' && K.nEn(w.enemies) >= 10); if (old) old.hp = 0;   // 枠がいっぱいなら 1 体どかす【案】（原作は枠の空きを待たずに先頭の枠を使う形）
         const e = K.spawn(w, s, 'suit', { type: 'lyace', art: 'lyu_ace', pset: 'lyace5', ls: 1, hp: 25 * hp1(), hp0: 25 * hp1(), ptype: 10, col: '#d04a4a' }); if (e) { s.ace = e; e.y = s.Y(s.camT + 64); say(s, '強い機体が来る', 4); } }   // 原作 $C36C → $4FCE：画面の横 344・縦 64。耐久力 24、操縦は種類 10、ねらう弾。歩きの最高速は原作の値の組 $D13C の 1.4375（試作 55）。加速と跳ぶ速さは暫定値のまま
@@ -297,9 +300,9 @@ const LS = (function () {
     //  ここでは、飛んでくる機体は火花の跡だけ（絵が無い【仮】）。印が画面に入る時は、画面の横の位置 3862（印が画面の右の外 16 px に来る所）とした【仮】
     tick(s, w) { const p = pc(s, w.m);
       if (!s.strike && s.camL >= 3862) { s.strike = 1; }
-      if (s.strike && !s.open) { const t = s.strike++; if (t <= 192 && t % 8 === 0) w.m.ev.push(['spark', s.X(3798 + 2 * t), s.Y(272 + t)]); if (t === 64) say(s, '味方の機体が入口へ突っこむ。どけ', 4);
+      if (s.strike && !s.open) { const t = s.strike++; if (t <= 192 && t % 8 === 0) w.m.ev.push(['spark', s.X(3798 + 2 * t), s.Y(272 + t)]); if (t === 64) say(s, '味方の機体が入口へ突っこむ。どけ', 4, '1E7AC');
         if (t === 192) for (const d of [-16, 0, 16]) w.m.ev.push(['boom', s.X(4182 + d), s.Y(464)]);
-        if (t >= 199) { s.open = 1; if (s.d.rects2) s.terrain(s.d.rects2); say(s, '入口が開いた。突っこめ', 5); } }
+        if (t >= 199) { s.open = 1; if (s.d.rects2) s.terrain(s.d.rects2); say(s, '入口が開いた。突っこめ', 5, '1E7DE'); } }
       if (s.open && p[0] >= 4150 && p[1] >= 472) s.next = '6c'; },
     status(s) { return s.open ? '入口が開いた。穴へ降りろ' : '丘の上の入口へ（あと ' + Math.max(0, Math.round(4190 - s.mx(0) - s.camL - 160)) + ' px）'; } };
   //  6c：建物の中。砲台と光の柵、出てくる砲 3。くじ（原作 $C0A0）：落とされる機体／敵の機体／なし／なし／脚で歩く敵・別／降りてくる味方。出やすさ 480［実測］
@@ -338,8 +341,8 @@ const LS = (function () {
     pos: [[2127, (s, w) => { const e = K.ally(w, 64, 0, 0, s); if (e) { e.y = A.groundAt(e.x, s.Y(530)); e.pilot = guidePilot; e.pto = null; e.ptype = 11; e.inv = 1; e.keep = 1; e.guide = 1; s.guide = e; say(s, '案内役の味方が来た。入口まで付いていけ', 5); } }]],
     lot(s, w, r) { if (!(r & 1)) return suit2(w, s); r >>= 1; if (!(r & 1)) return floater(w, s); r >>= 1; if (!(r & 1)) return lowerer(w, s, 1); r >>= 1; if (!(r & 1)) return lowerer(w, s, 0); r >>= 1; if (!(r & 1)) return lobSuit(w, s); r >>= 1; if (!(r & 1)) return K.ally(w, 160, -24, 1, s); return lobSuit(w, s); },
     tick(s, w) { const p = pc(s, w.m), g = s.guide;
-      if (g && g.arrived && !s.bombSet) { s.bombSet = 1; s.bomb = 120; say(s, '味方が入口を爆破する。離れていろ', 4); }
-      if (s.bomb > 0 && --s.bomb === 0) { s.open = 1; if (s.d.rects2) s.terrain(s.d.rects2); for (const d of [-12, 0, 12]) w.m.ev.push(['boom', s.X(2415 + d), s.Y(624)]); say(s, '入口が開いた。突入せよ', 5); }
+      if (g && g.arrived && !s.bombSet) { s.bombSet = 1; s.bomb = 120; say(s, '味方が入口を爆破する。離れていろ', 4, '1E4A6'); }
+      if (s.bomb > 0 && --s.bomb === 0) { s.open = 1; if (s.d.rects2) s.terrain(s.d.rects2); for (const d of [-12, 0, 12]) w.m.ev.push(['boom', s.X(2415 + d), s.Y(624)]); say(s, '入口が開いた。突入せよ', 5, '1E4BE'); }
       if (s.open && p[0] >= 2415 && p[1] >= 616) s.next = '4c'; },
     status(s) { return (s.open ? '入口が開いた。開いた所へ降りろ' : s.guide ? '案内役の味方が入口を開けるのを待て' : '右の建物の入口へ') + '　出やすさ ' + s.rate; } };
   //  4c：縦の通路を下りる。砲台と光の柵 59。底（縦 3680）の番人：耐久力 43。ねらう砲（速さ 4）、64 フレームごとに追う弾を 1 発。倒すと沈み、成功。残り時間の表示（99 から減る。0 でも失敗しない）は未実装
@@ -367,7 +370,7 @@ const LS = (function () {
       for (const e of s.ships) if (e.hp > 0 && onScreen(s, e, 32)) { const q = firstEnemy(w, s); if (q) K.gun(w, s, e.x, e.y, K.GT.ship3, q.x, q.y + (q.cy || 0), 1, 1); }
       // 艦（シャトル 1〜3）は 3 隻とも同じ物で、「旗艦」は無い（解析 18。試作 55 で訂正）。やられた艦に自機が乗っていたときだけ、自機も失われる（原作 $4A28）。乗ったあとも艦は弾を受ける
       s.ships.forEach((e, i) => { if (e.hp <= 0) return; takeHits(w, e); K.stage(w, e, 9);
-        if (e.hp <= 0) { for (let k = -2; k <= 2; k++) m.ev.push(['boom', e.x + k * 30 * PX, e.y]); const on = s.aboard === e; say(s, 'シャトル ' + (i + 1) + ' がやられた' + (on ? '（失敗）' : ''), 5); if (on && !s.clear) { s.lost = true; m.hp = 0; m.ev.push(['dead', m.x, m.y]); } } });
+        if (e.hp <= 0) { for (let k = -2; k <= 2; k++) m.ev.push(['boom', e.x + k * 30 * PX, e.y]); const on = s.aboard === e; say(s, 'シャトル ' + (i + 1) + ' がやられた' + (on ? '（失敗）' : ''), 5, ['1E340', '1E35C', '1E37C'][i]); if (on && !s.clear) { s.lost = true; m.hp = 0; m.ev.push(['dead', m.x, m.y]); } } });
       if (s.bossDead && !s.bd) { s.bd = 1; s.rate = s.rate ? 480 : 0; say(s, '番人を倒した', 5); }
       const open = s.f >= S3.door[0] && s.f < S3.door[1];
       // どの艦にも戻れる（3 隻とも同じ処理）。【案】高さの幅 ±4 px は 2 面目と同じ
@@ -391,7 +394,7 @@ const LS = (function () {
     w.enemies = w.enemies.filter(e => e.hp > 0 || e.keep);
     if (s.next) go(w, s.next);
   }
-  function step(w, dt) { const s = w.ls; s.t += dt; if (s.msgT > 0) s.msgT -= dt; s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } cam(w); }
+  function step(w, dt) { const s = w.ls; s.t += dt; if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = 3; } } s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } cam(w); }
   const status = w => { const s = w.ls, sc = SC[s.name]; return s.d.name + (s.zeroG ? '（無重力）' : '') + (sc ? '　' + sc.status(s) : '　地形だけ'); };
   const art = () => { const o = {}; if (D) for (const k in D) Object.assign(o, D[k].pics || {}); return o; };
   const api = { init, step, cam, status, art, go, scripted: n => !!SC[n], PX, VW, VH, has: () => !!D, list: () => (D ? Object.keys(D).map(k => [k, D[k].name]) : []), names: ['2', '3', '4a', '4b', '4c', '5', '6a', '6b', '6c', '7a', '7b', '8a', '8b', '8c'] };
