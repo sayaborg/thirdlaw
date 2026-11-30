@@ -81,13 +81,13 @@ const VS = (function () {
   //  原作は無重力の処理のまま（空気の力も熱の傷も数値としては入っていない）。敵 3 機（耐久力 各 500）：128 フレームごとに画面の中の点（横 0〜255、縦 0〜127 の乱数）を選んで寄る。自機をねらう弾（2.5 px／フレーム、威力 8）を 12 フレームあけて 2 発
   //  時計 2040〜2310 で通信、敵は 1 機だけ残る。そのあと画面の下に母艦が現れ、自機が母艦に降りると場面 6 へ
   //  決定（ユーザー、2026-12-01）：大気圏突入は自由落下なので無重力。艦に接地したらひっつく（磁石の靴）。
-  //   磁石の力は決定どおり 51 kN（質量あたり 9.8 m/s²）。届く距離はこの場面では 5 m にした【仮】：0.93 m（ステージ3 の外と同じ値）だと、1 m/s で降りても足が着かず、5 m なら 1〜10 m/s で降りて、着いたあと離れなかった（測定は記録に）
+  //   磁石の力は決定どおり 51 kN（質量あたり 9.8 m/s²）。届く距離は 5 m（どの場面も同じ。src/sim.js の dMag。ユーザーの決定 2026-12-01）
   //  【仮】敵の寄る速さと撃つ時（ステージ3 の敵機と同じにした：最高 1.15 px／フレーム、128 フレームのうち 72 と 84）、敵が出る時（60 フレーム）、敵の当たりの大きさと絵（四角）、
   //   母艦の現れ方（時計 2400 から 300 フレームかけて、地図の縦 400 まで上がってくる幅 400 px の甲板。上がっている間は当たりが無く、止まってから当たりになる：動く当たりを物理が扱えないため。止まった時に自機が重なっていたら甲板の上へ出す）、降りたと見なす条件（足が甲板に着いて 60 フレーム）
   const aimed = (w, e, sp, dmg) => { const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1; w.shots.push({ x: e.x, y: e.y, vx: dx / L * sp * VPF, vy: dy / L * sp * VPF, life: 8, big: 1, own: 0, dmg, art: 'shotEn' }); };
-  const S5 = { reach: 5, enemy: 60, talk: [[2040, '（通信）そろそろ限界だ。艦に戻るぞ'], [2310, '（通信）敵の 1 機が逃げおくれたらしい']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400 };
+  const S5 = { enemy: 60, talk: [[2040, '（通信）そろそろ限界だ。艦に戻るぞ'], [2310, '（通信）敵の 1 機が逃げおくれたらしい']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400 };
   SCN[5] = {
-    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; A.setGravity(0); A.P.aMag = MAG; A.P.dMag = S5.reach; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
     tick(s, w) { const m = w.m; s.clock++; for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);
       if (s.clock === S5.enemy) for (let k = 0; k < 3; k++) { const e = mk('v5suit', 500, [14, 18], { x: s.X(s.camL + 300 + 30 * k), y: s.Y(s.camT + 40 + 50 * k), ly: 1, col: '#7a8a5a', k }); s.en.push(e); w.enemies.push(e); }
       const live = s.en.filter(e => e.hp > 0 && !e.away);
