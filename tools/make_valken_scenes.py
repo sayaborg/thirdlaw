@@ -26,8 +26,18 @@ for n, name in NAMES.items():
             while r < H and not (A[r][c0 - 1] and (c1 + 1 >= W or A[r][c1 + 1])): r += 1
             A[0:r, c0:c1 + 1] = 0; eng.append({'x': x, 'y': y, 'col': [c0 * 16, 0, (c1 + 1) * 16, r * 16], 'top': y - 24})
         extra = {'engines': eng, 'bridges': [[o[1], o[2]] for o in objs if o[0] == 86]}
+    pic = open(os.path.join(sc, 'scene_%02x.png' % n), 'rb').read()
+    if n == 7:   # 場面 7：始めの地面は「横 512 px の地図をくり返す」作り（解析 21 の実測）。原作の座標（配置表・カメラ）は、地図の x に 512、1024、1536、2048 を順に足したもの
+        #  試作では、地図の左の 512 px を 3 回前に足して 1 本に伸ばす。伸ばした地図の x ＝ 原作の座標 − 512。配置表（敵・壊せる物・箱）もこの x にして持つ
+        from PIL import Image
+        A = np.concatenate([A[:, :32]] * 3 + [A], axis=1); W = A.shape[1]
+        im = Image.open(io.BytesIO(pic)); im2 = Image.new(im.mode, (W * 16, im.height))
+        for k in range(3): im2.paste(im.crop((0, 0, 512, im.height)), (512 * k, 0))
+        im2.paste(im, (1536, 0)); buf = io.BytesIO(); im2.save(buf, 'PNG'); pic = buf.getvalue()
+        st = [154, 492]   # 自動で飛んで降りたあとの位置（解析 17 の実測）
+        extra = {'objs': [[o[0], o[1] - 512, o[2]] for o in json.load(open(os.path.join(sc, 'objects.json')))['7']]}
     out[n] = dict({'name': name, 'W': W * 16, 'H': H * 16, 'start': st, 'zeroG': n in (4, 5), 'rects': rects_of(A)}, **extra)
-    art['vs%02d' % n] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(sc, 'scene_%02x.png' % n), 'rb').read()).decode()
+    art['vs%02d' % n] = 'data:image/png;base64,' + base64.b64encode(pic).decode()
     print(n, name, 'px', W * 16, H * 16, 'rects', len(out[n]['rects']), 'start', st)
 # 場面 8（ステージ5 の後半：打ち上がったシャトルを追う）は地図を持たない。空だけの場面として足す（大きさと開始の位置はこちらで決めた仮のもの。縦に長い空で、下の端の床から始まる）
 out[8] = {'name': '5 黄昏の追撃（シャトルを追う）', 'W': 512, 'H': 8192, 'start': [256, 8100], 'zeroG': False, 'rects': [], 'sky': True}
