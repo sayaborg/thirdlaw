@@ -309,15 +309,15 @@ const VS = (function () {
   // ── 場面 14：議事堂。敵のエースとの一騎打ち（解析 18 の実測） ──
   //  本体 耐久 5500 ＋ まわりを飛ぶ部品 2 個（各 1000）。横へ 3.0 px／f の連射（威力 6、12 フレームおき）、ねらう弾 2.5 px／f（威力 12、2 発同時）、体当たり（威力 32）
   //  倒すと場面 15（大統領の部屋。操作なしの会話、約 30 秒）→ 場面 16
-  //  【仮】撃つ時（128 フレームのうち、0〜48 に連射 5 発、80 にねらう弾）、体当たりの当たりと間（30 フレーム）、部品の回り方（半径 40 px、128 フレームで 1 周）と部品の攻撃（無し）、動き（脚の物理で自機へ寄る）。プログラム（$82:D9EA ほか）は読んでいない
+  //  【仮】撃つ時（128 フレームのうち、0〜48 に連射 5 発、80 にねらう弾）、体当たりの当たりと間（30 フレーム）、部品の寄る速さ（2 px／f）と撃つ時（128 フレームのうち 80）、動き（脚の物理で自機へ寄る）。部品は本体からの決まったずれ（表 $83:C7CC：(24,−40)(48,−64)(56,−24)(64,8)。512 フレームごとに組を替える）の位置に付き、ねらう弾（威力 12）は部品が撃つ（解析 27）
   SCN[14] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', x, y: m.y, hp: 5500, hp0: 5500, f7: 0, pilot: (w2, e, em) => ({ mx: Math.abs(w2.m.x - em.x) < 40 * PX ? 0 : w2.m.x > em.x ? 1 : -1, jump: e.f7 % 256 === 200 }) };
       s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5); },
     tick(s, w) { const m = w.m, e = s.ace;
       if (e.hp > 0) { e.f7++; const c = e.f7 & 127, side = m.x > e.x ? 1 : -1, y = e.y + 20 * PX;
-        if (c <= 48 && c % 12 === 0) shotH(w, e.x + side * 14 * PX, y, side, 3, 6); if (c === 80) { aimed(w, { x: e.x, y: y + 6 * PX }, 2.5, 12); aimed(w, { x: e.x, y: y - 6 * PX }, 2.5, 12); }
+        if (c <= 48 && c % 12 === 0) shotH(w, e.x + side * 14 * PX, y, side, 3, 6); if (c === 80) for (const b of s.bits) if (b.hp > 0) aimed(w, b, 2.5, 12);
         if (!(e.ramT > 0) && Math.abs(m.x - e.x) < 16 * PX && Math.abs(m.y - y) < 26 * PX) { hurt(w, 32); e.ramT = 30; } if (e.ramT > 0) e.ramT--;
-        for (const b of s.bits) if (b.hp > 0) { const a = (e.f7 / 128 + b.k / 2) * 2 * Math.PI; b.x = e.x + Math.cos(a) * 40 * PX; b.y = y + Math.sin(a) * 40 * PX; } }
+        for (const b of s.bits) if (b.hp > 0) { const q = [[24, -40], [48, -64], [56, -24], [64, 8]][b.k * 2 + ((s.f >> 9) & 1)], tx = e.x + (b.k ? 1 : -1) * q[0] * PX, ty = y - q[1] * PX; b.x += A.clamp(tx - b.x, -2 * PX, 2 * PX); b.y += A.clamp(ty - b.y, -2 * PX, 2 * PX); } }
       else { for (const b of s.bits) b.hp = 0; if (!s.result) { s.result = 'win'; s.endT = 0; say(s, '敵のエースを倒した', 5); } }
       w.enemies = w.enemies.filter(q => q.hp > 0); if (s.result && ++s.endT >= 240 && !s.next) s.next = 15; },
     status(s) { return s.ace.hp > 0 ? '　敵の耐久 ' + Math.ceil(s.ace.hp) + '/5500' : ''; } };
