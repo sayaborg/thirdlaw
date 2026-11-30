@@ -343,20 +343,23 @@ const LS = (function () {
       if (s.bomb > 0 && --s.bomb === 0) { s.open = 1; if (s.d.rects2) s.terrain(s.d.rects2); for (const d of [-12, 0, 12]) w.m.ev.push(['boom', s.X(2415 + d), s.Y(624)]); say(s, '入口が開いた。突入せよ', 5, '1E4BE'); }
       if (s.open && p[0] >= 2415 && p[1] >= 616) s.next = '4c'; },
     status(s) { return (s.open ? '入口が開いた。開いた所へ降りろ' : s.guide ? '案内役の味方が入口を開けるのを待て' : '右の建物の入口へ') + '　出やすさ ' + s.rate; } };
-  //  4c：縦の通路を下りる。砲台と光の柵 59。底（縦 3680）の番人：耐久力 43。ねらう砲（速さ 4）、64 フレームごとに追う弾を 1 発。倒すと沈み、成功。残り時間の表示（99 から減る。0 でも失敗しない）は未実装
+  //  4c：縦の通路を下りる。砲台と光の柵 59。底（縦 3680）の番人：耐久力 43。ねらう砲（速さ 4）、64 フレームごとに追う弾を 1 発。倒すと沈み、成功。残り時間の表示（99 から減る。0 でも失敗しない）
   SC['4c'] = { start(s, w) { boss(w, s, { x: s.X(s.W / 2), y: s.Y(3680), hp: 44 * hp1(), ...bx(18), tguns: [{ g: K.GT.top }], col: '#7a5a9a' }); },
     tick(s, w) { const e = s.boss, m = w.m; if (e.dead) { e.y -= Math.min(3, e.dead / 32) * PX; if (e.dead === 2) say(s, '番人を倒した', 5, '1E4CE'); if (e.dead >= 128 && !s.clear) { s.clear = true; if (!s.pages) say(s, '成功', 6); } return; }
       if (onScreen(s, e, 64) && e.t % 64 === 0) homing(w, s, e.x, e.y + (m.y > e.y ? 44 : -44) * PX, m.y > e.y); },
-    status(s) { const e = s.boss; return e && !e.dead ? '底の番人の耐久 ' + Math.max(0, Math.ceil(e.hp / hp1()) - 1) + '/43　深さ ' + Math.round(s.camT) : ''; } };
+    status(s) { const e = s.boss; return (e && !e.dead ? '底の番人の耐久 ' + Math.max(0, Math.ceil(e.hp / hp1()) - 1) + '/43　深さ ' + Math.round(s.camT) : '') + '　残り ' + Math.max(0, 99 - Math.floor(s.f / 60)) + ' 秒'; } };   // 残り時間の表示（原作：99 から 60 フレームごとに 1 減る。0 になっても失敗しない［実測。解析 16］）
   // ── 3 面目（解析 05・07・10・11。宇宙。地図なし）──
   //  出撃 → 約 3 分 50 秒戦う → 扉が開いている間（14048〜17600 フレーム）に味方の艦へ戻る（艦の右 73〜113 px、中心より 4 px 下）→ 18304 フレームで成功
   //  17520 フレームから危険な線が下から上がってくる（線より下にいると削られる）。失敗は、戻らないまま時間が尽きるか、乗った艦がやられたとき（艦は 3 隻。どれに戻ってもよい）。番人（横 2056、耐久力 33、砲 3 門）は倒さなくてよい。倒すと出やすさが 2 段目になる
   //  くじ（原作 $BF3A）：敵の機体（高さは乱数）／前へ 2 発の機体／護衛の味方／浮いている砲台／降りてくる味方／残りは浮いている砲台
   //  艦の当たりの箱は原作の 9 番（横 −64〜＋63、縦 ±24 px。試作 55）
   //  艦 3 隻と番人の位置は原作の値（$AF30・$C9A6。実機でも同じ位置にいた［両方］：艦 (274,484)・(546,902)・(802,113)、番人 (2218,464)。物体の位置は画面の中の値なので、開始時の画面の位置（横 160・縦 384）を足して地図の位置にした）。自機は旗艦の中心の右 48・下 5 px から出る（$A132）
-  //  【仮】線の上がる速さ（0.5 px／フレーム）、線の下で削られる拍子（8 フレームに 1）
-  const S3 = { door: [14048, 17600], line: 17520, win: 18304, lineV: 0.5 };
-  SC['3'] = { time: [[528, s => { s.rate = 480; }], [912, s => { s.rate = 768; }], [16288, s => { s.rate = 0; }], [S3.door[0], s => { say(s, '艦の扉が開いた。右の扉へ戻れ', 6); }], [S3.line, s => { say(s, '危険な線が上がってくる', 5); }]],
+  //  （試作 57：線の上がる速さと削られ方を原作の値にした。上の S3 の説明）
+  //  大気の線（原作 $B732。解析 20）：3 面目の始めから地図の縦 1056（地図の下の端より 32 px 下）にあり、17520 フレームから毎フレーム 1 px ずつ上がる。
+  //   無重力の物（自機、敵の機体、浮いている砲台、護衛の味方）は、32 フレームごとに、線より下なら耐久力 −1、線より 64 px より深ければ −5（原作 $BCB2）。艦に乗っている自機と、艦・番人は削られない
+  //   17648 フレームから、艦は下へ加速する（毎フレーム 0.0021 px／フレーム²。原作 $8084 ＝ $88）。乗っている自機も一緒に動く
+  const S3 = { door: [14048, 17600], line: 17520, line0: 1056, win: 18304, lineV: 1, sink: 17648, sinkA: 0x88 / 65536 };
+  SC['3'] = { time: [[528, s => { s.rate = 480; }], [912, s => { s.rate = 768; }], [16288, s => { s.rate = 0; }], [S3.door[0], s => { say(s, '艦の扉が開いた。右の扉へ戻れ', 6); }], [S3.line, s => { say(s, '大気の線が上がってくる。線より下にいると燃える', 5); }]],
     start(s, w) { const mk = (x, y, flag) => { const e = { type: 'lyland', art: 'lyship3', ls: 1, ly: 1, ext: true, ally: 1, keep: 1, fix: 1, x: s.X(x), y: s.Y(y), hp: 20, hp0: 20, stg: 4, ...bx(9), t: 0, flag, col: '#7a7f96' }; w.enemies.push(e); return e; };   // 絵は 3 面目のもの（2 面目の着陸する艦と左右が逆で、機首と扉が右）
       const p0 = pc(s, w.m); s.ships = [mk(802, 113, 0), mk(546, 902, 0), mk(p0[0] - 48, p0[1] - 5, 0)];   // 原作の番号の順（シャトル 1・2・3）。自機が出てくるのはシャトル 3
       boss(w, s, { art: 'lyboss3', x: s.X(2218), y: s.Y(464), hp: 34 * hp1(), ...bx(12), stg: 6, refill: 21 * hp1(), tguns: [{ g: K.GT.g3a }, { g: K.GT.g3b, stg: 2 }, { g: K.GT.g3c, stg: 2 }] }); },
@@ -374,9 +377,13 @@ const LS = (function () {
       // どの艦にも戻れる（3 隻とも同じ処理）。【案】高さの幅 ±4 px は 2 面目と同じ
       if (open && !s.aboard && m.hp > 0) for (const e of s.ships) { const dx = p[0] - s.mx(e.x), dy = p[1] - s.my(e.y); if (e.hp > 0 && dx >= 73 && dx <= 113 && Math.abs(dy - 4) <= 4) { s.aboard = e; say(s, '艦に戻った', 5); break; } }
       if (s.aboard) { m.vx = 0; m.vy = 0; }   // 乗ったあとは艦の中（動かない）
-      if (s.f >= S3.line) { s.lineY = s.H - (s.f - S3.line) * S3.lineV; if (!s.aboard && p[1] > s.lineY && s.f % 8 === 0) hurt(w, 1); }
+      s.lineY = S3.line0 - Math.max(0, s.f - S3.line) * S3.lineV;
+      if (s.f % 32 === 0) { const burn = y => y >= s.lineY + 64 ? 5 : y >= s.lineY ? 1 : 0; if (!s.aboard) { const n = burn(p[1]); if (n) hurt(w, n); }
+        for (const e of w.enemies) if (e.hp > 0 && (e.vmax || e.type === 'lydrift' || e.type === 'lyflyally')) { const n = burn(s.my(e.y)); if (n) { e.hp -= n * (e.ally ? 1 : hp1()); if (e.hp <= 0) m.ev.push(['boom', e.x, e.y]); } } }
+      if (s.f >= S3.sink) for (const e of s.ships) if (e.hp > 0) { e.vyd = (e.vyd || 0) + S3.sinkA; e.y -= e.vyd * PX; if (s.aboard === e) { m.y -= e.vyd * PX; for (const f of m.feet) f.y -= e.vyd * PX; } }
       if (s.f >= S3.win && !s.clear && !s.lost) { if (s.aboard) { s.clear = true; say(s, '艦は離れた（成功）', 6); } else if (!s.late) { s.late = 1; say(s, '艦に戻れなかった', 6); } } },
-    status(s) { return s.f < S3.door[0] ? '戦う　扉が開くまで ' + Math.ceil((S3.door[0] - s.f) / 60) + ' 秒　出やすさ ' + s.rate : s.aboard ? '艦の中　あと ' + Math.max(0, Math.ceil((S3.win - s.f) / 60)) + ' 秒' : s.f < S3.door[1] ? '艦の右の扉へ戻れ　閉まるまで ' + Math.ceil((S3.door[1] - s.f) / 60) + ' 秒' : '扉は閉まった'; } };
+    status(s) { const left = s.f >= 13922 ? '　大気圏突入まで ' + Math.max(0, 60 - Math.floor((s.f - 13922) / 60)) + ' 秒' : '';   // 残り時間の表示（原作 $F6F6：13922 フレームに 60 から始まり、60 フレームごとに 1 減る。0 になっても何も起きない）
+      return left + '　' + (s.f < S3.door[0] ? '戦う　扉が開くまで ' + Math.ceil((S3.door[0] - s.f) / 60) + ' 秒　出やすさ ' + s.rate : s.aboard ? '艦の中　あと ' + Math.max(0, Math.ceil((S3.win - s.f) / 60)) + ' 秒' : s.f < S3.door[1] ? '艦の右の扉へ戻れ　閉まるまで ' + Math.ceil((S3.door[1] - s.f) / 60) + ' 秒' : '扉は閉まった'); } };
   // 時刻表から出る通信の文（原作の時刻表 $F432〜 を読んだ。解析 19）と、場面の始めの文。[フレーム, 番地, こちらで書いた文, 条件]
   //  2 つ並んだ番地は、原作が続けて出す 2 部（2 つ目は別の話し手）。4b・7b・8b の始めの文と、7a の居住区に入る文は、出す所の番地から見た推定
   const TMSG = { '2': [[64, ['1E176', '1E202'], '（通信）包囲された基地から脱出する。着陸地点へ向かえ']], '3': [[16, ['1E294', '1E332'], '（通信）地球へ降りる。敵の艦を見つけた'], [13920, '1E390', '（通信）大気圏突入まであと 60 秒', s => s.ships.some(e => e.hp > 0)], [15720, '1E3AC', '（通信）あと 30 秒。帰艦せよ', s => s.ships.some(e => e.hp > 0)], [17520, '1E3E8', '（通信）ハッチを閉める', s => s.ships.some(e => e.hp > 0)], [18062, '1E3F6', '（通信）外に残った味方がいる。待ってくれ', s => !!s.aboard]],   // 18032 に出る物（原作 $41F0）が、30 フレーム後に出す文。自機が艦に乗っているときだけ
