@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 61）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 62）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 61 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 62 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bWeapon">武器：バルカン</button><div id="msg" style="position:absolute;left:0;right:0;top:12%;text-align:center;font:600 16px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#ffe9a6;text-shadow:0 0 4px #000,0 0 2px #000;pointer-events:none;letter-spacing:.08em"></div><button id="start">クリックで開始（キーボード＋マウス）</button></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
@@ -53,7 +53,7 @@
     <span><b>表示</b><span id="hRes"></span></span>
   </div>
   <div class="bar">
-    <label>ステージ <select id="selStage"><optgroup label="ヴァルケン（全 7 ステージ）"><option value="1">1 コロニー強襲</option><option value="2">2 軌道の巣窟（無重力）</option><option value="3">3 アーク・ノバ（外・無重力）</option><option value="4">3 アーク・ノバ（中）</option><option value="104">3 アーク・ノバ（外壁・エンジン）</option><option value="105">4 大気圏突入（前）</option><option value="106">4 大気圏突入（後）</option><option value="107">5 黄昏の追撃［地形だけ］</option><option value="108">5 黄昏の追撃（シャトルを追う）［空だけ］</option><option value="109">6 銃火山脈（1）［地形だけ］</option><option value="110">6 銃火山脈（2）［地形だけ］</option><option value="111">6 銃火山脈（3）［地形だけ］</option><option value="112">7 兵士達の終幕（1）［地形だけ］</option><option value="113">7 兵士達の終幕（2）［地形だけ］</option><option value="114">7 兵士達の終幕（3）［地形だけ］</option><option value="115">7 兵士達の終幕（4）［地形だけ］</option><option value="116">7 兵士達の終幕（5）［地形だけ］</option><option value="117">7 兵士達の終幕（6）［地形だけ］</option></optgroup><optgroup label="レイノス（全 8 面）"><option value="7">1 ガニメデ基地</option><option value="201">2 丘を下って着陸地点へ</option><option value="202">3 宇宙（艦を守って戻る）</option><option value="203">4-1 落ちる</option><option value="204">4-2 森と水辺</option><option value="205">4-3 縦の通路</option><option value="206">5 水の上の基地</option><option value="207">6-1 崖を下る</option><option value="208">6-2 丘を登る</option><option value="209">6-3 建物の中</option><option value="210">7-1 居住区</option><option value="211">7-2 宇宙の艦</option><option value="212">8-1 宇宙</option><option value="213">8-2 一騎打ち</option><option value="214">8-3 建物の中</option></optgroup><optgroup label="試験場"><option value="5">無重力の試験場</option><option value="6">レイノス自機の試験場（平地）</option></optgroup></select></label>
+    <label>ステージ <select id="selStage"><optgroup label="ヴァルケン（全 7 ステージ）"><option value="1">1 コロニー強襲</option><option value="2">2 軌道の巣窟（無重力）</option><option value="3">3 アーク・ノバ（外・無重力）</option><option value="4">3 アーク・ノバ（中）</option><option value="104">3 アーク・ノバ（外壁・エンジン）</option><option value="105">4 大気圏突入（前）</option><option value="106">4 大気圏突入（後）</option><option value="107">5 黄昏の追撃</option><option value="108">5 黄昏の追撃（シャトルを追う）</option><option value="109">6 銃火山脈（1）</option><option value="110">6 銃火山脈（2）</option><option value="111">6 銃火山脈（3）</option><option value="112">7 兵士達の終幕（1）</option><option value="113">7 兵士達の終幕（2）</option><option value="114">7 兵士達の終幕（3）</option><option value="115">7 兵士達の終幕（4）</option><option value="116">7 兵士達の終幕（5）</option><option value="117">7 兵士達の終幕（6）</option></optgroup><optgroup label="レイノス（全 8 面）"><option value="7">1 ガニメデ基地</option><option value="201">2 丘を下って着陸地点へ</option><option value="202">3 宇宙（艦を守って戻る）</option><option value="203">4-1 落ちる</option><option value="204">4-2 森と水辺</option><option value="205">4-3 縦の通路</option><option value="206">5 水の上の基地</option><option value="207">6-1 崖を下る</option><option value="208">6-2 丘を登る</option><option value="209">6-3 建物の中</option><option value="210">7-1 居住区</option><option value="211">7-2 宇宙の艦</option><option value="212">8-1 宇宙</option><option value="213">8-2 一騎打ち</option><option value="214">8-3 建物の中</option></optgroup><optgroup label="試験場"><option value="5">無重力の試験場</option><option value="6">レイノス自機の試験場（平地）</option></optgroup><optgroup label="レイノス2（任務 1〜7。地形と敵は仮）"><option value="121">任務 1 森林地帯の敵を一掃</option><option value="122">任務 2 山岳地帯と前線基地</option><option value="123">任務 3 トーナメント</option><option value="124">任務 4 補給部隊の護衛</option><option value="125">任務 5 攻略ポイントまで進行</option><option value="126">任務 6 宇宙要塞に潜行</option><option value="127">任務 7 機動兵器 QZ を追う</option></optgroup></select></label>
     <label>重力 <select id="selG"><option value="1">1.0 G（地球）</option><option value="0.7">0.7 G</option><option value="0.5">0.5 G</option><option value="0.38">0.38 G（火星）</option><option value="0.17">0.17 G（月）</option></select></label>
     <button id="bJoint" aria-pressed="true">関節と線 <kbd>J</kbd></button>
     <button id="bForce" aria-pressed="true">力の表示 <kbd>V</kbd></button>
@@ -172,7 +172,7 @@ const ART = /*ART*/;
   function reset() { const ly = stage === 7 || stage >= 201; VW = ly ? 320 : 256; PX = ly ? LY_PX : PXM; fit(); w = makeWorld(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = stage !== 1 ? '' : 'none'; nextT = 0; bgOut = null; $('msg').textContent = ''; }
   w = makeWorld();
   if (!HAS2) $('selStage').querySelector('option[value="2"]').disabled = true; // 原作のデータがない版（仮の絵の版）では、ステージ2・3 は選べない
-  if (!VS.has()) for (const n of [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) $('selStage').querySelector('option[value="' + (100 + n) + '"]').disabled = true; // 原作のデータがない版では選べない
+  if (!VS.has()) for (const n of [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 27]) $('selStage').querySelector('option[value="' + (100 + n) + '"]').disabled = true; // 原作のデータがない版では選べない
   if (!LS.has()) for (let n = 201; n < 201 + LS.names.length; n++) $('selStage').querySelector('option[value="' + n + '"]').disabled = true; // 原作のデータがない版では選べない
   if (!L1.has()) $('selStage').querySelector('option[value="7"]').disabled = true; // 原作のデータがない版では選べない
   if (!HAS3) for (const v of ['3', '4']) $('selStage').querySelector('option[value="' + v + '"]').disabled = true;
