@@ -57,6 +57,8 @@ for name, title, zg, start in SCENES:
         if name in OPEN:   # 入口が開いたあとの当たり（romtools/leynos_map_open.py。味方が入口を爆破すると、原作は地図の列を書きかえる）
             for r, c, v in OPEN[name]: M['attr'][r][c] = v
             d['rects2'] = rects_of(M)[0]
+            op = os.path.join(root, 'assets/original/bg/leynos_s%s_open.png' % name)   # 開いた入口の絵（書きかわるますだけ。romtools/leynos_map_open.py）
+            if os.path.exists(op): art['lyopen_' + name] = 'data:image/png;base64,' + base64.b64encode(open(op, 'rb').read()).decode(); d['openAt'] = OPEN['pic'][name]
         if start is None: start = [M['start'][0] + 160, M['start'][1] + 144]
     d.update(name=title, zeroG=zg, start=start, placed=placed.get(name, []))
     fg = os.path.join(root, 'assets/original/bg/leynos_s%s_fg.png' % name); d['art'] = os.path.exists(fg)
