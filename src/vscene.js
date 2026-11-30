@@ -350,12 +350,12 @@ const VS = (function () {
       if (s.result && ++s.endT === 256) { s.ending = WON[4] && WON[8] ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（普通）：燃える街をひとりで見ている', 600); } },
     status(s) { return s.core.hp > 0 ? '　芯の耐久 ' + Math.ceil(s.core.hp) + '/4800' : s.ending ? '　おわり' : ''; } };
   // ── レイノス2 の任務 1〜7（場面 21〜27）。解析 01〜12 ──
-  //  原作から：任務の題、敵の配置（位置・種類・難しさによる出し分け。配置の表）、種類ごとの耐久力（実機の主記憶）、任務 1〜4 の地面の高さ（実機で測った）、
+  //  原作から：任務の題、敵の配置（位置・種類・難しさによる出し分け。配置の表）、種類ごとの耐久力（実機の主記憶）、**地形の当たり（当たりの地図。解析 13）**、
   //   任務 1 の流れ（横 785 px で会話。その先に敵。時間では何も起きない。右の限界 5120 の壁）、任務 5〜7 は重力 0、任務 4 の補給部隊は 6 台（耐久力の合計 1600）で、横 3200〜3760 で合流する。
   //   任務 3 は相手 1 機（横 312 の上の足場に出る。物体の耐久力 10000）。任務 7 の QZ は本体 2 つ（耐久力 10000 ずつ）と部品 12 個（1000×4、2000×3、1800×2、7000×1 ほか）。試作では 7000 の 1 つにまとめた【仮】。
   //   種類ごとの「歩く・飛ぶ・動かない」と速さは、実機で物体の速さ（+10・+12）を見て決めた（解析 12 の 8 章）。
   //  【仮】敵の細かい動きと撃ち方、勝ち負けの条件（任務 3 は、原作では点数で決まると思われる）、任務 6 の最後の敵の耐久力、
-  //   補給部隊の速さ（1 px／f）と傷の受け方、壁が開く条件（それまでに出た敵を全部倒す）、自機（ヴァルケンの自機の物理のまま）。地形の仮の所は tools/make_valken_scenes.py に書いた。
+  //   補給部隊の速さ（1 px／f）と傷の受け方、壁が開く条件（それまでに出た敵を全部倒す）、自機（ヴァルケンの自機の物理のまま）。任務 5 の艦と任務 6 の始めの艦（物体なので当たりの地図にない）。
   const L2E = (s, w, o, a) => { const x = s.X(o[0]), g = A.groundAt(x, s.Y(o[1] - 40)), hv = o[3] >= 1000; const e = Object.assign({ type: 'suit', x, y: g < -1e8 ? s.Y(o[1]) : g, hp: o[3], hp0: o[3], k7: 50, f7: 0, pilot: P7[50], cd: 30 + Math.floor(rnd(s) * 60), hv }, hv ? { col: '#7a6a4a' } : null, a); s.act.push(e); w.enemies.push(e); return e; };
   const L2F = (s, w, o) => { const big = o[3] >= 1000, still = o[2] === 't' || o[2] === 'r' || o[2] === 'b', g = o[2] === 't' ? A.groundAt(s.X(o[0]), s.Y(o[1] - 40)) : -1e9, y = g > -1e8 ? g + 10 * PX : s.Y(o[1]);
     const e = mk(o[2] === 'b' ? 'l2part' : 'l2fly', o[3], big ? [22, 14] : [14, 10], { x: s.X(o[0]), y, ly: 1, col: o[2] === 'r' ? '#8a8a7a' : o[2] === 't' ? '#7a6a4a' : big ? '#6a7a8a' : '#8a6a4a', hy: y, k7: 100, dir: -1, uv: 0, f7: 0, big, still, spd: o[5] || 0.625 }); s.act.push(e); w.enemies.push(e); return e; };
@@ -383,7 +383,7 @@ const VS = (function () {
         if (g.on && !g.open) { if (m.x > s.X(g.x - 8)) { const dx = s.X(g.x - 8) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; }
           if (!s.act.length && !s.todo.some(t => !t.done && t.o[0] < g.x)) { g.open = 1; s.limR = null; say(s, '敵を一掃した。先へ進める', 4); } } }
       if (d.escort && !s.conv && px >= d.escort[0] - 200) { s.conv = mk('l2conv', d.escort[2], [30, 14], { x: s.X((d.escort[0] + d.escort[1]) / 2), y: A.groundAt(s.X(d.escort[0]), s.Y(300)) + 14 * PX, ly: 1, ally: 1, col: '#5a8a6a' }); w.enemies.push(s.conv); say(s, '補給部隊と合流した。シャトル基地まで守れ', 5); }
-      if (d.duel && !s.cur && s.round < d.duel.length && --s.wait <= 0) { s.cur = L2E(s, w, [312, 200, 'g', d.duel[s.round]], { cd: 40 }); say(s, 'READY GO!!', 3); }
+      if (d.duel && !s.cur && s.round < d.duel.length && --s.wait <= 0) { s.cur = L2E(s, w, [312, 96, 'g', d.duel[s.round]], { cd: 40 }); say(s, 'READY GO!!', 3); }
       if (s.cur && s.cur.hp <= 0) { s.cur = null; s.round++; s.wait = 150; }
       for (const e of s.act) { if (e.hp <= 0) continue; e.f7++; const side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
         if (e.k7 === 100) { if (!e.still) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * e.spd * PX; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; } if (e.f7 % (e.big ? 64 : 96) === 0 && sx > -40 && sx < 300) aimed(w, e, 2.5, e.big ? 12 : 8); }

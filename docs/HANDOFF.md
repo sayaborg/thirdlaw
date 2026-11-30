@@ -589,7 +589,9 @@
 - **試作 63**（解析 12）：レイノス2 の**敵の配置の表**を読んだ（下の主記憶 $002DCxxx。本体 $06030A40〜・$06030C78〜）。全部の任務の敵の位置・種類・難しさによる出し分けを取り出し、試作の場面 21〜27 をその配置に置きかえた。敵の耐久力は物体の ＋1C。任務 1〜4 の地面は実機で測った。`docs/handoff/leynos2-analysis-12.md`。
   - 道具：`romtools/leynos2_begin.py`（任務を始めて主記憶を書き出す）、`leynos2_place.py`（配置の表）、`leynos2_terrain.py`（地面の高さ）。データは `assets/original/romdata/leynos2/`（`place.json`・`terrain.json`・`talk.json`）。
   - 原作の文（任務の題・会話）は `assets/original/romdata/leynos2/talk.json` に置く（`src/`・`tools/` に書かない）。
-- **次**：種類ごとの動き（任務のプログラムの中の処理）を読む。地形の当たりのデータ。任務 2 の右半分・任務 5・6 の地形。
+- **試作 64**（解析 13）：レイノス2 の**地形の当たりの地図**を読んだ（$0602F968 の番地 6 つ、3 枚目が当たり。1 ます 16 px、形の番号つき）。場面 21〜26 の地形を原作の形に置きかえた。`docs/handoff/leynos2-analysis-13.md`。道具 `romtools/leynos2_col.py`、データ `assets/original/romdata/leynos2/col.json`。
+  - 【案】高い崖のすり抜けの足場（原作はブースターで登る）。レイノス2 のブースター（空中でもう一度押すと噴射）を自機に入れたら外す。
+- **次**：種類ごとの撃ち方と見た目。任務 5・6 の艦（物体）。勝ち負けの条件。
 
 ### 道具の覚え書き
 
