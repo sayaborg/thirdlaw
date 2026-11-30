@@ -172,7 +172,7 @@ const S3 = (function () {
       E.splice(i, 1); }
     // 艦の外：開いた扉の奥へ入ると艦内へ
     if (s.sc === 'out') { const dr = E.find(e => e.type === 'door'); if (dr && dr.open && px > 1712 && py > 780 && py < 900) s.next = 'inn'; }
-    if (s.sc === 'inn' && s.exit && px >= EXIT_X && !s.clear) { s.clear = true; say(s, '艦内を抜けた（この先、艦の外壁でエンジン 4 基を壊す場面は未実装）', 1e9); }
+    if (s.sc === 'inn' && s.exit && px >= EXIT_X && !s.clear) { s.clear = true; say(s, '艦内を抜けた。艦の外壁へ出る', 1e9); }
   }
   function ground(e, hh) { // 地上の敵：地面に乗せる（重力は 1 G）
     const g = A.groundAt(e.x, e.y + 0.4);

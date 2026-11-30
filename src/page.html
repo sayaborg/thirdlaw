@@ -53,7 +53,7 @@
     <span><b>表示</b><span id="hRes"></span></span>
   </div>
   <div class="bar">
-    <label>ステージ <select id="selStage"><optgroup label="ヴァルケン（全 7 ステージ）"><option value="1">1 コロニー強襲</option><option value="2">2 軌道の巣窟（無重力）</option><option value="3">3 アーク・ノバ（外・無重力）</option><option value="4">3 アーク・ノバ（中）</option><option value="104">3 アーク・ノバ（外壁・エンジン）［地形だけ］</option><option value="105">4 大気圏突入（前）［地形だけ］</option><option value="106">4 大気圏突入（後）［地形だけ］</option><option value="107">5 黄昏の追撃［地形だけ］</option><option value="108">5 黄昏の追撃（シャトルを追う）［空だけ］</option><option value="109">6 銃火山脈（1）［地形だけ］</option><option value="110">6 銃火山脈（2）［地形だけ］</option><option value="111">6 銃火山脈（3）［地形だけ］</option><option value="112">7 兵士達の終幕（1）［地形だけ］</option><option value="113">7 兵士達の終幕（2）［地形だけ］</option><option value="114">7 兵士達の終幕（3）［地形だけ］</option><option value="115">7 兵士達の終幕（4）［地形だけ］</option><option value="116">7 兵士達の終幕（5）［地形だけ］</option><option value="117">7 兵士達の終幕（6）［地形だけ］</option></optgroup><optgroup label="レイノス（全 8 面）"><option value="7">1 ガニメデ基地</option><option value="201">2 丘を下って着陸地点へ</option><option value="202">3 宇宙（艦を守って戻る）</option><option value="203">4-1 落ちる</option><option value="204">4-2 森と水辺</option><option value="205">4-3 縦の通路</option><option value="206">5 水の上の基地</option><option value="207">6-1 崖を下る</option><option value="208">6-2 丘を登る</option><option value="209">6-3 建物の中</option><option value="210">7-1 居住区</option><option value="211">7-2 宇宙の艦</option><option value="212">8-1 宇宙</option><option value="213">8-2 一騎打ち</option><option value="214">8-3 建物の中</option></optgroup><optgroup label="試験場"><option value="5">無重力の試験場</option><option value="6">レイノス自機の試験場（平地）</option></optgroup></select></label>
+    <label>ステージ <select id="selStage"><optgroup label="ヴァルケン（全 7 ステージ）"><option value="1">1 コロニー強襲</option><option value="2">2 軌道の巣窟（無重力）</option><option value="3">3 アーク・ノバ（外・無重力）</option><option value="4">3 アーク・ノバ（中）</option><option value="104">3 アーク・ノバ（外壁・エンジン）</option><option value="105">4 大気圏突入（前）［地形だけ］</option><option value="106">4 大気圏突入（後）［地形だけ］</option><option value="107">5 黄昏の追撃［地形だけ］</option><option value="108">5 黄昏の追撃（シャトルを追う）［空だけ］</option><option value="109">6 銃火山脈（1）［地形だけ］</option><option value="110">6 銃火山脈（2）［地形だけ］</option><option value="111">6 銃火山脈（3）［地形だけ］</option><option value="112">7 兵士達の終幕（1）［地形だけ］</option><option value="113">7 兵士達の終幕（2）［地形だけ］</option><option value="114">7 兵士達の終幕（3）［地形だけ］</option><option value="115">7 兵士達の終幕（4）［地形だけ］</option><option value="116">7 兵士達の終幕（5）［地形だけ］</option><option value="117">7 兵士達の終幕（6）［地形だけ］</option></optgroup><optgroup label="レイノス（全 8 面）"><option value="7">1 ガニメデ基地</option><option value="201">2 丘を下って着陸地点へ</option><option value="202">3 宇宙（艦を守って戻る）</option><option value="203">4-1 落ちる</option><option value="204">4-2 森と水辺</option><option value="205">4-3 縦の通路</option><option value="206">5 水の上の基地</option><option value="207">6-1 崖を下る</option><option value="208">6-2 丘を登る</option><option value="209">6-3 建物の中</option><option value="210">7-1 居住区</option><option value="211">7-2 宇宙の艦</option><option value="212">8-1 宇宙</option><option value="213">8-2 一騎打ち</option><option value="214">8-3 建物の中</option></optgroup><optgroup label="試験場"><option value="5">無重力の試験場</option><option value="6">レイノス自機の試験場（平地）</option></optgroup></select></label>
     <label>重力 <select id="selG"><option value="1">1.0 G（地球）</option><option value="0.7">0.7 G</option><option value="0.5">0.5 G</option><option value="0.38">0.38 G（火星）</option><option value="0.17">0.17 G（月）</option></select></label>
     <button id="bJoint" aria-pressed="true">関節と線 <kbd>J</kbd></button>
     <button id="bForce" aria-pressed="true">力の表示 <kbd>V</kbd></button>
@@ -348,7 +348,10 @@ const ART = /*ART*/;
     else if (stage === 5) { for (let k = 0; k < 90; k++) { const x = (((k * 7919 % 997) / 997 * 600 - camX / PX * 0.15) % 600 + 600) % 600 - 170, y = (((k * 104729 % 991) / 991 * 400 + camY / PX * 0.15) % 400 + 400) % 400 - 80; R(x, y, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); }
       for (const r of FIELD) R(ax(r[0]), ay(r[2]), (r[1] - r[0]) / PX, (r[2] - r[3]) / PX, '#4a5246'); }
     else if (w.vs) { const im = IMG['vs' + String(w.vs.n).padStart(2, '0')], L = w.vs.camL, T = w.vs.camT; if (w.vs.d.sky) { const k = Math.max(0, Math.min(1, T / (w.vs.H - VH))); g.fillStyle = 'rgb(' + Math.round(20 + 150 * k) + ',' + Math.round(24 + 90 * k) + ',' + Math.round(48 + 60 * k) + ')'; g.fillRect(0, 0, VW * Z, VH * Z); R(0, w.vs.H - T, VW, 8, '#3d4650'); }   // 空だけの場面（仮の色。上へ行くほど暗い）
-      if (im && im.width) { const sx = Math.floor(L), sy = Math.floor(T); g.drawImage(im, sx, sy, VW + 1, VH + 1, Math.round((sx - L) * Z), Math.round((sy - T) * Z), (VW + 1) * Z, (VH + 1) * Z); } }
+      if (im && im.width) { const sx = Math.floor(L), sy = Math.floor(T); g.drawImage(im, sx, sy, VW + 1, VH + 1, Math.round((sx - L) * Z), Math.round((sy - T) * Z), (VW + 1) * Z, (VH + 1) * Z); }
+      for (const c of w.vs.gone) R(c[0] - L, c[1] - T, c[2] - c[0], c[3] - c[1], '#281838');
+      for (const e of w.vs.eng || []) if (!e.gone) { const c = e.q.col, fl = Math.floor(w.t * 30) % 2; R(c[0] + 8 - L, c[1] - T, c[2] - c[0] - 16, e.q.top - c[1], fl ? 'rgba(255,236,200,0.55)' : 'rgba(255,214,160,0.45)'); R(c[0] + 28 - L, c[1] - T, c[2] - c[0] - 56, e.q.top - c[1], 'rgba(255,255,255,0.6)'); } }   // エンジンの噴射の柱（仮の絵。原作は白い噴射）
+   // 壊したエンジンと噴射の柱は、空の色で塗って消す（仮）
     else if (w.ls) { g.fillStyle = '#080a14'; g.fillRect(0, 0, VW * Z, VH * Z); const im = IMG['lyfg_' + w.ls.name], L = w.ls.camL, T = w.ls.camT;
       for (let k = 0; k < 80; k++) { const x = (((k * 7919 % 997) / 997 * 640 - L / 4) % 640 + 640) % 640 - 160, y = (k * 104729 % 991) / 991 * VH; R(x, y, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); }   // 奥の星（仮。原作の奥の背景はまだ取り出していない）
       for (const q of w.ls.d.water) R(q[0] - L, q[1] - T, q[2] - q[0], q[3] - q[1], '#16306a');   // 水（仮の色）
@@ -452,6 +455,7 @@ const ART = /*ART*/;
     if (room && room.hatch && s3.dyn.includes(room.hatch)) SP('s3hatch', s3.X(1664), s3.Y(256), 0);
     for (const en of w.enemies) {
       if (en.hp <= 0) { if (stage === 1 && en.type === 'turret') R(ax(en.x) - 9, ay(en.y) - 9, 18, 16, '#151515'); continue; } // 壊した砲台（ステージ1 は面の絵に描かれている）
+      if (en.hide) continue;   // 地図の絵に描かれている物（場面 4 のエンジン）
       if (en.type === 'turret') { if (en.ang !== undefined) SPD(stage === 2 ? 's2turret' : 'barrel', en.x, en.y, en.ang); else if (stage === 2) SP('s2turret', en.x, en.y, 0); continue; } // 砲身は自機へ向く
       const at = en.art || en.type; if (en.ly && !en.dead && IMG[at] && IMG[at].width && (L1.art()[at] || LS.art()[at])) { const q = L1.art()[at] || LS.art()[at], im = IMG[at], cy = ay(en.y + (en.cy || 0)), mir = en.mirR && (en.face || -1) * (en.artR ? -1 : 1) > 0; // mirR：絵は左向き（artR があれば右向き）。逆を向いたら左右を返す
         if (mir) { g.save(); g.translate(Math.round(ax(en.x)) * Z, 0); g.scale(-1, 1); g.drawImage(im, -q[0] * Z, Math.round(cy - q[1]) * Z, im.width * Z, im.height * Z); g.restore(); } else g.drawImage(im, Math.round(ax(en.x) - q[0]) * Z, Math.round(cy - q[1]) * Z, im.width * Z, im.height * Z); continue; } // レイノスの敵：取り出した絵があればそれを描く
@@ -537,6 +541,7 @@ const ART = /*ART*/;
       $('hZg').textContent = 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s3.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s3.room && s3.room.on && !s3.room.done ? '　発射機 ' + s3.room.L.map(e => Math.max(0, e.hp)).join(' / ') : ''); }
     if (w.l1) { $('msg').textContent = w.l1.msgT > 0 ? w.l1.msg : ''; $('hPos').textContent += '　' + L1.status(w); }
     if (w.ls) { $('msg').textContent = w.ls.msgT > 0 ? w.ls.msg : ''; $('hPos').textContent += '　' + LS.status(w); }
+    if (w.vs) { $('msg').textContent = w.vs.msgT > 0 ? w.vs.msg : ''; $('hPos').textContent += VS.status(w); }
     if (stage === 1 && w.s1) { $('msg').textContent = w.s1.msgT > 0 ? w.s1.msg : ''; if (w.s1.boss) $('hPos').textContent += '　最後の敵 ' + Math.max(0, w.s1.boss.hp) + '/1000（' + w.s1.boss.ph + ' 段目）'; }
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%';
     $('hLv').textContent = 'L' + w.m.lv + ' P' + w.m.chips + '/4';
@@ -556,7 +561,9 @@ const ART = /*ART*/;
       // 面の進行：クリアの表示から 4 秒で次の面へ。ステージ3 は外の扉から中へ入ったらすぐ。失敗は 3 秒でやり直し
       const clr = stage === 1 ? w.s1 && w.s1.clear : stage === 2 ? w.s2 && w.s2.clear : stage === 4 ? w.s3 && w.s3.clear : stage === 7 ? w.l1 && w.l1.clear : stage >= 201 ? w.ls && w.ls.clear : false, lost = (stage === 1 && w.s1 && w.s1.lost) || (stage === 7 && w.l1 && w.l1.lost) || (stage >= 201 && w.ls && w.ls.lost);
       if (w.s3 && w.s3.next === 'inn') goStage(4);
+      else if (w.vs && w.vs.next) goStage(100 + w.vs.next);   // ヴァルケンの残りの場面：次の場面へ（場面 4 は成功でも失敗でも進む）
       else if (clr || lost) { nextT += dtR; if (nextT > (lost ? 3 : 4)) { if (lost) reset(); else if (stage === 1) goStage(HAS2 ? 2 : 1); else if (stage === 2) goStage(HAS3 ? 3 : 2);
+          else if (stage === 4 && VS.has()) goStage(104);   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ（試作 58）
           else if (stage === 7 && LS.has()) goStage(201 + LS.names.indexOf('2'));
           else if (stage >= 201 && LS.after[w.ls.name]) goStage(201 + LS.names.indexOf(LS.after[w.ls.name])); } }   // レイノス：成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
       const m = w.m; if (w.s3 && !god && m.hp > 0 && (m.x < -30 || m.x > w.s3.W * PX + 30 || m.y < -30 || m.y > w.s3.H * PX + 30)) reset(); // ステージ3：マップの外へ流れ出たらやり直し

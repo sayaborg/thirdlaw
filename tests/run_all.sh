@@ -22,3 +22,4 @@ echo "== ヴァルケンの残りの場面（地形だけ）"; node vscene_test.
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの全部の場面（地形だけ）"; node leynos_scenes.js; fi
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの面の進行（2 面目以降）"; node leynos_stages.js; fi
 echo "== レイノスの砲の表（向きと拍子）"; node leynos_guns.js | tail -1
+if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 4（外壁）の進行"; node valken_scene4.js; fi
