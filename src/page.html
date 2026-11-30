@@ -553,7 +553,9 @@ const ART = /*ART*/;
       // 面の進行：クリアの表示から 4 秒で次の面へ。ステージ3 は外の扉から中へ入ったらすぐ。失敗は 3 秒でやり直し
       const clr = stage === 1 ? w.s1 && w.s1.clear : stage === 2 ? w.s2 && w.s2.clear : stage === 4 ? w.s3 && w.s3.clear : stage === 7 ? w.l1 && w.l1.clear : stage >= 201 ? w.ls && w.ls.clear : false, lost = (stage === 1 && w.s1 && w.s1.lost) || (stage === 7 && w.l1 && w.l1.lost) || (stage >= 201 && w.ls && w.ls.lost);
       if (w.s3 && w.s3.next === 'inn') goStage(4);
-      else if (clr || lost) { nextT += dtR; if (nextT > (lost ? 3 : 4)) { if (lost) reset(); else if (stage === 1) goStage(HAS2 ? 2 : 1); else if (stage === 2) goStage(HAS3 ? 3 : 2); } }
+      else if (clr || lost) { nextT += dtR; if (nextT > (lost ? 3 : 4)) { if (lost) reset(); else if (stage === 1) goStage(HAS2 ? 2 : 1); else if (stage === 2) goStage(HAS3 ? 3 : 2);
+          else if (stage === 7 && LS.has()) goStage(201 + LS.names.indexOf('2'));
+          else if (stage >= 201 && LS.after[w.ls.name]) goStage(201 + LS.names.indexOf(LS.after[w.ls.name])); } }   // レイノス：成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
       const m = w.m; if (w.s3 && !god && m.hp > 0 && (m.x < -30 || m.x > w.s3.W * PX + 30 || m.y < -30 || m.y > w.s3.H * PX + 30)) reset(); // ステージ3：マップの外へ流れ出たらやり直し
       if ((stage === 1 && (m.y < -75 || m.x < -70 || m.x > 800)) || !isFinite(m.x) || !isFinite(m.th)) reset();
     }

@@ -375,11 +375,11 @@ const LS = (function () {
       if (open && !s.aboard && m.hp > 0) for (const e of s.ships) { const dx = p[0] - s.mx(e.x), dy = p[1] - s.my(e.y); if (e.hp > 0 && dx >= 73 && dx <= 113 && Math.abs(dy - 4) <= 4) { s.aboard = e; say(s, '艦に戻った', 5); break; } }
       if (s.aboard) { m.vx = 0; m.vy = 0; }   // 乗ったあとは艦の中（動かない）
       if (s.f >= S3.line) { s.lineY = s.H - (s.f - S3.line) * S3.lineV; if (!s.aboard && p[1] > s.lineY && s.f % 8 === 0) hurt(w, 1); }
-      if (s.f >= S3.win && !s.clear && !s.lost) { if (s.aboard) { s.clear = true; say(s, '艦は離れた（成功）', 6); } else if (!s.late) { s.late = 1; say(s, '艦に戻れなかった', 6, '1E3F6'); } } },
+      if (s.f >= S3.win && !s.clear && !s.lost) { if (s.aboard) { s.clear = true; say(s, '艦は離れた（成功）', 6); } else if (!s.late) { s.late = 1; say(s, '艦に戻れなかった', 6); } } },
     status(s) { return s.f < S3.door[0] ? '戦う　扉が開くまで ' + Math.ceil((S3.door[0] - s.f) / 60) + ' 秒　出やすさ ' + s.rate : s.aboard ? '艦の中　あと ' + Math.max(0, Math.ceil((S3.win - s.f) / 60)) + ' 秒' : s.f < S3.door[1] ? '艦の右の扉へ戻れ　閉まるまで ' + Math.ceil((S3.door[1] - s.f) / 60) + ' 秒' : '扉は閉まった'; } };
   // 時刻表から出る通信の文（原作の時刻表 $F432〜 を読んだ。解析 19）と、場面の始めの文。[フレーム, 番地, こちらで書いた文, 条件]
   //  2 つ並んだ番地は、原作が続けて出す 2 部（2 つ目は別の話し手）。4b・7b・8b の始めの文と、7a の居住区に入る文は、出す所の番地から見た推定
-  const TMSG = { '2': [[64, ['1E176', '1E202'], '（通信）包囲された基地から脱出する。着陸地点へ向かえ']], '3': [[16, ['1E294', '1E332'], '（通信）地球へ降りる。敵の艦を見つけた'], [13920, '1E390', '（通信）大気圏突入まであと 60 秒', s => s.ships.some(e => e.hp > 0)], [15720, '1E3AC', '（通信）あと 30 秒。帰艦せよ', s => s.ships.some(e => e.hp > 0)], [17520, '1E3E8', '（通信）ハッチを閉める', s => s.ships.some(e => e.hp > 0)]],
+  const TMSG = { '2': [[64, ['1E176', '1E202'], '（通信）包囲された基地から脱出する。着陸地点へ向かえ']], '3': [[16, ['1E294', '1E332'], '（通信）地球へ降りる。敵の艦を見つけた'], [13920, '1E390', '（通信）大気圏突入まであと 60 秒', s => s.ships.some(e => e.hp > 0)], [15720, '1E3AC', '（通信）あと 30 秒。帰艦せよ', s => s.ships.some(e => e.hp > 0)], [17520, '1E3E8', '（通信）ハッチを閉める', s => s.ships.some(e => e.hp > 0)], [18062, '1E3F6', '（通信）外に残った味方がいる。待ってくれ', s => !!s.aboard]],   // 18032 に出る物（原作 $41F0）が、30 フレーム後に出す文。自機が艦に乗っているときだけ
     '4a': [[48, ['1E45C', '1E482'], '（通信）降下の準備']], '4b': [[2, '1DFBC', '（通信）着地したら敵の基地へ向かえ']], '5': [[16, ['1E4E6', '1E540'], '（通信）見張りの交代の時間だ']], '6a': [[16, ['1E6CE', '1E756'], '（通信）敵の司令部を攻撃する']],
     '7a': [[16, ['1E9BE', '1EA28'], '（通信）敵は占領した居住区を使っている']], '7b': [[2, '1EA88', '（通信）敵の艦だ。逃がすな']], '8a': [[16, ['1EABC', '1EB2E'], '（通信）敵の艦隊を攻撃する']], '8b': [[2, '1EBBA', '（通信）敵の艦隊の中心へ']] };
   for (const k in TMSG) if (SC[k]) SC[k].time = (SC[k].time || []).concat(TMSG[k].map(q => [q[0], s => { if (!q[3] || q[3](s)) say(s, q[2], 5, q[1]); }]));
@@ -401,7 +401,8 @@ const LS = (function () {
   function step(w, dt) { const s = w.ls; s.t += dt; K.sayStep(s, dt); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } cam(w); }
   const status = w => { const s = w.ls, sc = SC[s.name]; return s.d.name + (s.zeroG ? '（無重力）' : '') + (sc ? '　' + sc.status(s) : '　地形だけ'); };
   const art = () => { const o = {}; if (D) for (const k in D) Object.assign(o, D[k].pics || {}); return o; };
-  const api = { init, step, cam, status, art, go, scripted: n => !!SC[n], PX, VW, VH, has: () => !!D, list: () => (D ? Object.keys(D).map(k => [k, D[k].name]) : []), names: ['2', '3', '4a', '4b', '4c', '5', '6a', '6b', '6c', '7a', '7b', '8a', '8b', '8c'] };
+  const api = { init, step, cam, status, art, go, scripted: n => !!SC[n], PX, VW, VH, has: () => !!D, list: () => (D ? Object.keys(D).map(k => [k, D[k].name]) : []), names: ['2', '3', '4a', '4b', '4c', '5', '6a', '6b', '6c', '7a', '7b', '8a', '8b', '8c'],
+    after: { '2': '3', '3': '4a', '4c': '5', '5': '6a', '6c': '7a', '7b': '8a' } };   // 面の最後の場面 → 次の面の最初の場面
   if (node) module.exports = api;
   return api;
 })();
