@@ -1,4 +1,4 @@
-// ヴァルケンの残りの場面（4〜17）。場面 4〜11 は進行が入っている（試作 58〜60。下の SCN[4]〜SCN[11]）。ほかは地形だけで、敵・仕掛け・進行はまだない。
+// ヴァルケンの残りの場面（4〜17）。場面 4〜17 のすべてに進行が入っている（試作 58〜61。下の SCN[4]〜SCN[17]）。原作の値を確かめていない所は、各場面の頭の【仮】に書いた。
 // データは VSCENES（assets/original/vscenes.js）。座標はステージ3 と同じ：X = x × PXM、Y = (H − y) × PXM。
 const VS = (function () {
   const node = typeof module !== 'undefined';
@@ -284,8 +284,68 @@ const VS = (function () {
         else if (s.clock >= S11.fail && left > 0) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　母艦が落とされた', 6); } }
       else { s.endT++; if (s.result === 'win' && s.endT === S11.msg) say(s, 'MISSION COMPLETE', 5); if (s.endT >= S11.end && !s.next) s.next = s.result === 'win' ? 12 : 11; } },
     status(s) { return '　対空砲 残り ' + s.guns.filter(g => g.hp > 0).length + '/8　残り ' + Math.max(0, Math.ceil((S11.fail - s.clock) / 60)) + ' 秒' + (s.boss && s.boss.hp > 0 ? '　飛ぶ敵 ' + Math.ceil(s.boss.hp) : ''); } };
+  // ── 場面 12・13：不時着した先、首都の通り（原作の最後のステージの前半）。解析 18（実測）・26（プログラム。処理の頭） ──
+  //  種類 64（耐久 500）：浮いて動く機体。画面の横 64 と 192 の間を行き来し、出た高さを保つ。まれに（毎フレーム 1/256）上へ跳ねる。種類 6A（耐久 500）：左へ飛ぶ機体（最高 1.125 px／f、加速 0.086）。画面の左半分に入ると物を 1 つ落として上へ逃げる
+  //  種類 66・68（敵のアサルトスーツ、耐久 280・600）、種類 6C（耐久 300。機体）。右の端で次の場面へ（12 → 13 → 14）
+  //  【仮】敵の撃ち方（原作の武器の処理を読んでいない。種類 64 は 96 フレームごとに自機をねらう弾、種類 66・68・6C は場面 7 の種類 32 と同じ決まり、種類 6A が落とす物は威力 20 の爆弾とした）、歩兵（種類 62）と種類 6E は入れていない
+  const HP12 = { 102: 280, 104: 600, 108: 300 };
+  const city = next => ({
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.bombs = []; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); say(s, s.n === 12 ? '母艦は浮上できない。右へ進め' : '首都の通り。議事堂はもうすぐだ', 5); },
+    tick(s, w) { const m = w.m, px = s.mx(m.x);
+      for (const o of s.todo) { if (o.done || o.x > s.camL + 304 || o.x < s.camL - 48) continue; o.done = 1; const x = s.X(o.x), y = s.Y(o.y); let e = null;
+        if (o.k === 100) e = mk('v12hover', 500, [14, 18], { x, y, ly: 1, col: '#6a7a9a', hy: y, dir: -1, uv: 0 });
+        else if (o.k === 106) e = mk('v12fly', 500, [16, 10], { x, y, ly: 1, col: '#8a6a4a', hv: 0, uv: 0 });
+        else if (HP12[o.k]) e = { type: 'suit', x, y, hp: HP12[o.k], hp0: HP12[o.k], f7: 0, pilot: P7[50], cd: 16 };
+        if (e) { e.k7 = o.k; s.act.push(e); w.enemies.push(e); } }
+      for (const e of s.act) { if (e.hp <= 0) continue; e.f7 = (e.f7 || 0) + 1; const k = e.k7, side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
+        if (k === 100) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * 0.625 * PX; if (rnd(s) < 1 / 256) e.uv = 3; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; if (e.f7 % 96 === 0) aimed(w, e, 2.5, 8); }
+        else if (k === 106) { e.hv = Math.max(-1.125, e.hv - 0.086); e.x += e.hv * PX; if (!e.drop && sx < 128) { e.drop = 1; bomb7(s, w, e.x, e.y - 8 * PX, 0, 0, 0, 20); } if (e.drop) { e.uv += 0.0625; e.y += e.uv * PX; } if (sx < -80 || s.my(e.y) < s.camT - 80) e.hp = 0; }
+        else if (--e.cd < 0 && (e.face || -1) === side) { shotH(w, e.x + side * 12 * PX, e.y + 20 * PX, side, 2.5, 20); e.cd = 80 + Math.floor(rnd(s) * 32); } }
+      for (const b of s.bombs) { if (b.hp <= 0) continue; b.t++; b.bvy -= S7.g * PX; b.y += b.bvy; if (Math.abs(m.x - b.x) < 12 * PX && Math.abs(m.y - b.y) < 22 * PX) { hurt(w, b.dmg); b.hp = 0; } else if ((b.t > 4 && A.solidAt(b.x, b.y)) || b.t > 600) { b.hp = 0; m.ev.push(['boom', b.x, b.y]); } }
+      s.bombs = s.bombs.filter(b => b.hp > 0); s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
+      if (px >= s.W - 40 && !s.next) s.next = next; },
+    status() { return ''; } });
+  SCN[12] = city(13); SCN[13] = city(14);
+  // ── 場面 14：議事堂。敵のエースとの一騎打ち（解析 18 の実測） ──
+  //  本体 耐久 5500 ＋ まわりを飛ぶ部品 2 個（各 1000）。横へ 3.0 px／f の連射（威力 6、12 フレームおき）、ねらう弾 2.5 px／f（威力 12、2 発同時）、体当たり（威力 32）
+  //  倒すと場面 15（大統領の部屋。操作なしの会話、約 30 秒）→ 場面 16
+  //  【仮】撃つ時（128 フレームのうち、0〜48 に連射 5 発、80 にねらう弾）、体当たりの当たりと間（30 フレーム）、部品の回り方（半径 40 px、128 フレームで 1 周）と部品の攻撃（無し）、動き（脚の物理で自機へ寄る）。プログラム（$82:D9EA ほか）は読んでいない
+  SCN[14] = {
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', x, y: m.y, hp: 5500, hp0: 5500, f7: 0, pilot: (w2, e, em) => ({ mx: Math.abs(w2.m.x - em.x) < 40 * PX ? 0 : w2.m.x > em.x ? 1 : -1, jump: e.f7 % 256 === 200 }) };
+      s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5); },
+    tick(s, w) { const m = w.m, e = s.ace;
+      if (e.hp > 0) { e.f7++; const c = e.f7 & 127, side = m.x > e.x ? 1 : -1, y = e.y + 20 * PX;
+        if (c <= 48 && c % 12 === 0) shotH(w, e.x + side * 14 * PX, y, side, 3, 6); if (c === 80) { aimed(w, { x: e.x, y: y + 6 * PX }, 2.5, 12); aimed(w, { x: e.x, y: y - 6 * PX }, 2.5, 12); }
+        if (!(e.ramT > 0) && Math.abs(m.x - e.x) < 16 * PX && Math.abs(m.y - y) < 26 * PX) { hurt(w, 32); e.ramT = 30; } if (e.ramT > 0) e.ramT--;
+        for (const b of s.bits) if (b.hp > 0) { const a = (e.f7 / 128 + b.k / 2) * 2 * Math.PI; b.x = e.x + Math.cos(a) * 40 * PX; b.y = y + Math.sin(a) * 40 * PX; } }
+      else { for (const b of s.bits) b.hp = 0; if (!s.result) { s.result = 'win'; s.endT = 0; say(s, '敵のエースを倒した', 5); } }
+      w.enemies = w.enemies.filter(q => q.hp > 0); if (s.result && ++s.endT >= 240 && !s.next) s.next = 15; },
+    status(s) { return s.ace.hp > 0 ? '　敵の耐久 ' + Math.ceil(s.ace.hp) + '/5500' : ''; } };
+  // ── 場面 15：大統領の部屋（操作なしの会話、約 30 秒）→ 場面 16 ──  【仮】文は内容の要約。時刻は 30 秒を 3 つに分けただけ
+  SCN[15] = { start(s) { s.clock = 0; say(s, '（大統領）もうあきらめるんだな', 8); },
+    tick(s) { s.clock++; if (s.clock === 600) say(s, '（会話）こんなことで……', 8); if (s.clock === 1200) say(s, '（会話）第32AS隊の……中尉だ', 8); if (s.clock >= 1800 && !s.next) s.next = 16; }, status() { return ''; } };
+  // ── 場面 16：走り続ける通路（解析 18。見ただけ）→ 場面 17 ──
+  //  原作：自機は走り続ける状態。同じ地図をくり返しながら右下へ下りる。耐久 6000 の物体（種類 7E）が 1 個。何もしないと時計 1902 で死ぬ
+  //  【仮】ここでは、くり返しと走り続ける動きは入れていない。耐久 6000 の物体を、開始の位置の右 400 px に置き、倒すと場面 17 へ、とした。原作での役わりと攻撃は未確認
+  SCN[16] = { start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.big = mk('v16big', 6000, [30, 30], { x: m.x + 400 * PX, y: m.y + 20 * PX, ly: 1, col: '#7a5a8a' }); w.enemies.push(s.big); say(s, '生きているかぎり戦いを続ける', 5); },
+    tick(s, w) { if (s.big.hp <= 0 && !s.result) { s.result = 'win'; s.endT = 0; } w.enemies = w.enemies.filter(q => q.hp > 0); if (s.result && ++s.endT >= 180 && !s.next) s.next = 17; },
+    status(s) { return s.big.hp > 0 ? '　耐久 ' + Math.ceil(s.big.hp) + '/6000' : ''; } };
+  // ── 場面 17：最後の敵（解析 19 の 6 章・13.2） ──
+  //  部品 5 個：芯（耐久 4800）、動く部品 2 個（各 3200）、下の部品 2 個（各 3000）。芯の耐久力が尽きると終わり。弾：斜めに 3.5 px／f、威力 20、12 フレームおきに 4 発、約 148 フレームごと
+  //  結末：成功の印（ステージ3 のエンジン、ステージ5 のシャトル）が 2 つともあるときだけ「両方成功」の結末（原作の場面 19）。それ以外は普通の結末（場面 18）。倒して 256 フレーム後
+  //  【仮】部品の位置（芯のまわり）と当たりの大きさ、弾を出す部品（動く部品 2 個が交代で）、自機が上下に運ばれる動き（原作 $82:8C86。入れていない）、「ほかに威力 16 の傷」（入れていない）。結末の絵は無く、文だけ
+  SCN[17] = {
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; const cx = s.X(256), cy = m.y + 80 * PX, P = (hp, ox, oy, o) => { const e = mk('v17part', hp, [22, 22], Object.assign({ x: cx + ox * PX, y: cy + oy * PX, ly: 1, col: '#8a4a4a' }, o)); w.enemies.push(e); return e; };
+      s.core = P(4800, 0, 0, { col: '#d0a040' }); s.parts = [P(3200, -70, 30, { gun: 1 }), P(3200, 70, 30, { gun: 1 }), P(3000, -60, -50), P(3000, 60, -50)]; s.f17 = 0; say(s, '最終機動兵器。芯を壊せ', 5); },
+    tick(s, w) { const m = w.m; s.f17++;
+      if (s.core.hp > 0) { const c = s.f17 % 148, g = s.parts.filter(e => e.gun && e.hp > 0); if (g.length && c < 48 && c % 12 === 0) { const e = g[Math.floor(s.f17 / 148) % g.length], sx = m.x > e.x ? 1 : -1, v = 3.5 * VPF * Math.SQRT1_2; w.shots.push({ x: e.x, y: e.y, vx: sx * v, vy: (m.y > e.y ? 1 : -1) * v, life: 8, big: 1, own: 0, dmg: 20, art: 'shotEn' }); } }
+      else if (!s.result) { s.result = 'win'; s.endT = 0; for (const e of s.parts) e.hp = 0; say(s, '最終機動兵器を倒した', 5); }
+      w.enemies = w.enemies.filter(q => q.hp > 0);
+      if (s.result && ++s.endT === 256) { s.ending = WON[4] && WON[8] ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（普通）：燃える街をひとりで見ている', 600); } },
+    status(s) { return s.core.hp > 0 ? '　芯の耐久 ' + Math.ceil(s.core.hp) + '/4800' : s.ending ? '　おわり' : ''; } };
+  const WON = {};
   let acc = 0;
-  function step(w, dt) { const s = w.vs; s.t += dt; if (s.msgT > 0) s.msgT -= dt; acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); cam(w); } }
+  function step(w, dt) { const s = w.vs; s.t += dt; if (s.msgT > 0) s.msgT -= dt; acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); if (s.result === 'win') WON[s.n] = 1; cam(w); } }
   const status = w => { const s = w.vs; return SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : ''; };
   const api = { init, step, cam, status, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
   if (node) module.exports = api;
