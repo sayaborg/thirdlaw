@@ -36,6 +36,7 @@ for n, name in NAMES.items():
         im2.paste(im, (1536, 0)); buf = io.BytesIO(); im2.save(buf, 'PNG'); pic = buf.getvalue()
         st = [154, 492]   # 自動で飛んで降りたあとの位置（解析 17 の実測）
         extra = {'objs': [[o[0], o[1] - 512, o[2]] for o in json.load(open(os.path.join(sc, 'objects.json')))['7']]}
+    if n in (9, 11): extra = {'objs': [[o[0], o[1], o[2]] for o in json.load(open(os.path.join(sc, 'objects.json')))[str(n)]]}   # 配置表（場面 9：敵のアサルトスーツ 4 機。場面 11：壊せる砲台 9 個）
     out[n] = dict({'name': name, 'W': W * 16, 'H': H * 16, 'start': st, 'zeroG': n in (4, 5), 'rects': rects_of(A)}, **extra)
     art['vs%02d' % n] = 'data:image/png;base64,' + base64.b64encode(pic).decode()
     print(n, name, 'px', W * 16, H * 16, 'rects', len(out[n]['rects']), 'start', st)

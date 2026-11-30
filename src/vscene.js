@@ -1,4 +1,4 @@
-// ヴァルケンの残りの場面（4〜17）。場面 4〜8 は進行が入っている（試作 58・59。下の SCN[4]〜SCN[8]）。ほかは地形だけで、敵・仕掛け・進行はまだない。
+// ヴァルケンの残りの場面（4〜17）。場面 4〜9 と 11 は進行が入っている（試作 58〜60。下の SCN[4]〜SCN[11]）。ほかは地形だけで、敵・仕掛け・進行はまだない。
 // データは VSCENES（assets/original/vscenes.js）。座標はステージ3 と同じ：X = x × PXM、Y = (H − y) × PXM。
 const VS = (function () {
   const node = typeof module !== 'undefined';
@@ -219,6 +219,50 @@ const VS = (function () {
         else if (s.clock <= 0) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　シャトルは大気圏を離れた', 6); } }
       else if (++s.endT >= S8.end && !s.next) s.next = 9; },
     status(s) { return '　シャトル 残り ' + Math.max(0, s.left - 1) + ' 段　残り ' + Math.max(0, Math.ceil(s.clock / 60)) + ' 秒'; } };
+  // ── 場面 9：雪の森（原作のステージ6 の始め）。解析 18（実測）・23・24（プログラム） ──
+  //  耐久力 2000 の敵（$82:CB84）が 1 機ずつ、3 回来る。動きは台本：4 本の台本（表 $83:B3AA）から乱数で 1 本を選び、時刻ごとに「目標の横の位置（画面の中の x）」と「跳ねる速さ（上へ 2 か 4 px／f）」を入れる。台本の終わりで次の 1 本を選び直す
+  //  投げる物（$82:CBBA）：重力で落ちて跳ねる。当たると傷 20。3 機目を倒すと、敵のアサルトスーツ 4 機（種類 36、耐久 240。場面 7 と同じ決まり）。右の端で場面 10 へ
+  //  【仮】自機が雪の上を滑り続ける動き（原作 $82:895B）は入れていない。敵の横へ寄る速さ（1.5 px／f）、投げる間合い（96 フレーム）と投げ方、敵の出る間（倒して 120 フレーム後）、当たりの大きさと絵（四角）、場面を抜ける位置（x 1400）
+  const S9 = { scr: [[[48, 'x', 192], [88, 'j', 4], [96, 'x', 208], [161, 'x', 64], [320, 'x', 128], [321, 'j', 2], [384, 'x', 192], [400, 'x', 224], [448, 'x', 112], [576, 'e']],
+    [[32, 'j', 2], [96, 'x', 64], [160, 'x', 208], [320, 'x', 128], [384, 'x', 160], [400, 'j', 2], [544, 'x', 64], [552, 'j', 4], [640, 'x', 192], [672, 'e']],
+    [[48, 'x', 32], [88, 'j', 2], [96, 'x', 160], [160, 'j', 4], [256, 'x', 64], [272, 'e']],
+    [[32, 'x', 128], [96, 'j', 2], [104, 'x', 208], [160, 'j', 4], [176, 'x', 32], [208, 'e']]], out: 1400, g: 0.1484 };
+  SCN[9] = {
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.bombs = []; s.act = []; s.kills = 0; s.wait = 120; s.todo = s.d.objs ? s.d.objs.map(o => ({ k: o[0], x: o[1], y: o[2] })) : []; say(s, '雪の森。浮いて来る敵を 3 機倒せ', 5); },
+    tick(s, w) { const m = w.m, px = s.mx(m.x);
+      if (!s.boss && s.kills < 3 && --s.wait <= 0) { const e = s.boss = mk('v9boss', 2000, [18, 20], { x: s.X(s.camL + 280), y: m.y + 40 * PX, ly: 1, col: '#9aa8c0', sc: S9.scr[Math.floor(rnd(s) * 4)], st: 0, ct: 0, gx: 192, uv: 0 }); w.enemies.push(e); say(s, '敵が来る（' + (s.kills + 1) + '/3）', 3); }
+      const e = s.boss; if (e) { if (e.hp <= 0) { s.boss = null; s.kills++; s.wait = 120; if (s.kills >= 3) { s.limR = null; say(s, '3 機とも倒した。右へ進め', 5); } }
+        else { e.ct++; while (e.st < e.sc.length && e.ct >= e.sc[e.st][0]) { const q = e.sc[e.st++]; if (q[1] === 'x') e.gx = q[2]; else if (q[1] === 'j') e.uv = q[2]; else { e.sc = S9.scr[Math.floor(rnd(s) * 4)]; e.st = 0; e.ct = 0; } }
+          const tx = s.X(s.camL + e.gx), dx = tx - e.x; e.x += A.clamp(dx, -1.5 * PX, 1.5 * PX); e.uv -= S9.g; e.y += e.uv * PX; const g = A.groundAt(e.x, e.y + 40 * PX) + 20 * PX; if (e.y < g) { e.y = g; e.uv = Math.max(0, e.uv); }
+          if (e.ct % 96 === 48) bomb7(s, w, e.x, e.y, (m.x - e.x) / PX / 64, 3, 0, 20); } }
+      if (s.kills < 3) s.limR = Math.min(s.W - 256, 800);
+      // 3 機のあと：敵のアサルトスーツ 4 機（場面 7 の種類 36 と同じ）
+      if (s.kills >= 3) for (const o of s.todo) { if (o.done || o.x > s.camL + 304) continue; o.done = 1; const q = { type: 'suit', x: s.X(o.x), y: s.Y(o.y), hp: 240, hp0: 240, k7: 54, f7: 0, pilot: P7[54], cd: 5, sq: 0 }; s.act.push(q); w.enemies.push(q); }
+      for (const q of s.act) { if (q.hp <= 0) continue; q.f7++; if (q.seen === undefined) q.seen = q.hp; q.flee = q.hp < q.seen; if (q.flee) q.seen = Math.max(q.hp, q.seen - 1); const side = m.x > q.x ? 1 : -1; if (--q.cd <= 0) { q.cd = [112, 12, 12][q.sq++ % 3]; if ((q.face || -1) === side) aimed(w, { x: q.x, y: q.y + 20 * PX }, 2.5, 6); } }
+      for (const b of s.bombs) { if (b.hp <= 0) continue; b.t++; b.bvy -= S7.g * PX; b.x += b.bvx; b.y += b.bvy;
+        if (Math.abs(m.x - b.x) < 12 * PX && Math.abs(m.y - b.y) < 22 * PX) { hurt(w, b.dmg); b.hp = 0; m.ev.push(['boom', b.x, b.y]); } else if (b.t > 4 && A.solidAt(b.x, b.y)) { if (b.bn) { b.hp = 0; m.ev.push(['boom', b.x, b.y]); } else { b.bn = 1; b.bvy = Math.abs(b.bvy) * 0.5; b.y += 4 * PX; } } else if (b.t > 600) b.hp = 0; }
+      s.bombs = s.bombs.filter(b => b.hp > 0); s.act = s.act.filter(q => q.hp > 0); w.enemies = w.enemies.filter(q => q.hp > 0);
+      if (s.kills >= 3 && px >= S9.out && !s.next) s.next = 10; },
+    status(s) { return '　敵 ' + Math.min(3, s.kills) + '/3' + (s.boss ? '　耐久 ' + Math.ceil(s.boss.hp) + '/2000' : ''); } };
+  // ── 場面 11：対空砲の列（原作のステージ6 の終わり）。解析 18（実測）・19（プログラム） ──
+  //  対空砲 8 門（耐久 各 2000）が空の母艦を撃っている。ほかに壊せる砲台 9 個（耐久 各 300。成功には関わらない）と、飛ぶボス（耐久 4500。落ちる弾は威力 16）
+  //  時計 3835 までに対空砲を残していると、母艦が落ちて失敗（原作はゲームオーバー）。成功は「対空砲 8 門」ともう 1 つの条件（原作の $7E0218。中身は読み切れていない）がそろったとき
+  //  【仮】対空砲の位置（配置表に無いので、砲台 9 個のうち 8 個の横 24 px に置いた）、飛ぶボスの動き（自機の上 90 px をめざして 1.5 px／f）と弾を落とす間合い（80 フレーム）、成功の 2 つ目の条件（ここでは飛ぶボスを倒すこと、とした）、
+  //   失敗のあと（文を出して同じ場面をやり直す）、成功のあと（320 フレームで文、400 フレームで次へ：これは原作の値）。次の場面は 12
+  const S11 = { fail: 3835, msg: 320, end: 400 };
+  SCN[11] = {
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.clock = 0; s.guns = []; s.bombs = []; const os = (s.d.objs || []);
+      os.forEach((o, i) => { const b = mk('v11bat', 300, [10, 10], { x: s.X(o[1]), y: s.Y(o[2]), ly: 1, col: '#7a6a4a' }); w.enemies.push(b);
+        if (i < 8) { const g = mk('v11gun', 2000, [12, 18], { x: s.X(o[1] + 24), y: s.Y(o[2] - 10), ly: 1, col: '#9a4a4a' }); s.guns.push(g); w.enemies.push(g); } });
+      s.boss = mk('v11boss', 4500, [30, 16], { x: m.x + 200 * PX, y: m.y + 120 * PX, ly: 1, col: '#5a6a8a' }); w.enemies.push(s.boss); say(s, '対空砲 8 門を壊せ。母艦が撃たれている', 5); },
+    tick(s, w) { const m = w.m, b = s.boss; if (!s.result) s.clock++;
+      if (b && b.hp > 0) { b.t++; const tx = m.x, ty = m.y + 90 * PX, dx = tx - b.x, dy = ty - b.y, L = Math.hypot(dx, dy) || 1, v = Math.min(1.5 * PX, L); b.x += dx / L * v; b.y += dy / L * v; if (b.t % 80 === 0) bomb7(s, w, b.x, b.y - 10 * PX, 0, 0, 0, 16); }
+      for (const q of s.bombs) { if (q.hp <= 0) continue; q.t++; q.bvy -= S7.g * PX; q.y += q.bvy; if (Math.abs(m.x - q.x) < 12 * PX && Math.abs(m.y - q.y) < 22 * PX) { hurt(w, q.dmg); q.hp = 0; } else if ((q.t > 4 && A.solidAt(q.x, q.y)) || q.t > 600) { q.hp = 0; m.ev.push(['boom', q.x, q.y]); } }
+      s.bombs = s.bombs.filter(q => q.hp > 0); w.enemies = w.enemies.filter(q => q.hp > 0); const left = s.guns.filter(g => g.hp > 0).length;
+      if (!s.result) { if (left === 0 && (!b || b.hp <= 0)) { s.result = 'win'; s.endT = 0; }
+        else if (s.clock >= S11.fail && left > 0) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　母艦が落とされた', 6); } }
+      else { s.endT++; if (s.result === 'win' && s.endT === S11.msg) say(s, 'MISSION COMPLETE', 5); if (s.endT >= S11.end && !s.next) s.next = s.result === 'win' ? 12 : 11; } },
+    status(s) { return '　対空砲 残り ' + s.guns.filter(g => g.hp > 0).length + '/8　残り ' + Math.max(0, Math.ceil((S11.fail - s.clock) / 60)) + ' 秒' + (s.boss && s.boss.hp > 0 ? '　飛ぶ敵 ' + Math.ceil(s.boss.hp) : ''); } };
   let acc = 0;
   function step(w, dt) { const s = w.vs; s.t += dt; if (s.msgT > 0) s.msgT -= dt; acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); cam(w); } }
   const status = w => { const s = w.vs; return SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : ''; };
