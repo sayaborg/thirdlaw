@@ -186,6 +186,7 @@ const LS = (function () {
     if (e.ram) { if (Math.abs(m.x - e.x) < 14 * PX && Math.abs(m.y - e.y) < 22 * PX) { hurt(w, e.ram); e.hp = 0; m.ev.push(['boom', e.x, e.y]); return; } if (A.solidAt(e.x, e.y)) { e.hp = 0; return; } }
     if (e.gun !== 'none' && e.t % e.beat === 0 && onScreen(s, e, 0)) { const own = e.ally ? 1 : 0;
       if (e.gun === 'aim') aim16(w, e.x, e.y, 2.5, 1, tx, ty, own);
+      else if (e.gun === 'dir') { const v = Math.hypot(e.vx, e.vy) || 1; w.shots.push({ x: e.x, y: e.y, vx: e.vx / v * 4 * VPF, vy: e.vy / v * 4 * VPF, life: 6, big: 0, own, dmg: 1 }); }
       else if (Math.abs(dy) < 24 * PX) { w.shots.push({ x: e.x + f * 14 * PX, y: e.y + 9 * PX, vx: f * 2 * VPF, vy: 0, life: 8, big: 0, own, dmg: 1 }); if (e.gun === 'two') w.shots.push({ x: e.x + f * 14 * PX, y: e.y + 7 * PX, vx: f * 2 * VPF, vy: 0, life: 8, big: 0, own, dmg: 1 }); } }
     if (!e.keep && !onScreen(s, e, 200)) e.hp = 0; }
   const zgSuit = (w, s) => zg(w, s, {});                                                                    // 敵の機体・無重力（原作 $C1B6。高さは乱数）。耐久力 2
@@ -206,8 +207,10 @@ const LS = (function () {
     if (e.hp <= 0) { e.dead = 1; e.inv = 1; s.bossDead = s.f; return; } if (!onScreen(s, e, 64)) return; e.t++;
     e.guns.forEach((g, i) => { if (g[5] && e.hp > g[5] * hp1()) return; if (g[6] && e.hp <= g[6] * hp1()) return; if (e.t % g[2] === g[3]) aim16(w, e.x + g[0] * PX, e.y - g[1] * PX, g[4], 1, m.x, m.y); }); }
   // ── 8 面目（解析 10 の 7 章［場面の切り替わりは実測］、解析 12・13）──
-  //  くじ（原作 $C128）：$A8C2／ねらう機体／無重力でも動く機体／前へ 2 発の機体／右から来る艦／$A89C／左から来る味方の艦／降りてくる味方。$A8C2 と $A89C は未読なので出さない【仮】
-  const lot8 = (s, w, r) => { if (!(r & 1)) return null; r >>= 1; if (!(r & 1)) return zgAim(w, s); r >>= 1; if (!(r & 1)) return zgAce(w, s); r >>= 1; if (!(r & 1)) return zgTwo(w, s); r >>= 1; if (!(r & 1)) return cruiser(w, s, 0); r >>= 1; if (!(r & 1)) return null; r >>= 1; if (!(r & 1)) return cruiser(w, s, 1); return zgAlly(w, s); };
+  //  くじ（原作 $C128）：右から走る光／ねらう機体／無重力でも動く機体／前へ 2 発の機体／右から来る艦／左から走る光（味方側）／左から来る味方の艦／降りてくる味方
+  //   走る光（$A8C2・$A89C → $2E3A）［プログラムのみ。試作 53 で読んだ］：画面の右の外（横 352）または左の外（横 −32）、縦は乱数（0〜175）から、横へ毎フレーム 8 px。原作は突き抜ける（4 フレームごとに当たりを見る）。ここでは当たると消える弾として出す。威力 1 は【仮】
+  const beam8 = (s, w, own) => { w.shots.push({ x: s.X(s.camL + (own ? -32 : 352)), y: s.Y(s.camT + Math.floor(K.rnd(s) * 176)), vx: (own ? 8 : -8) * VPF, vy: 0, life: 2, big: 0, own: own ? 1 : 0, dmg: 1 }); return null; };
+  const lot8 = (s, w, r) => { if (!(r & 1)) return beam8(s, w, 0); r >>= 1; if (!(r & 1)) return zgAim(w, s); r >>= 1; if (!(r & 1)) return zgAce(w, s); r >>= 1; if (!(r & 1)) return zgTwo(w, s); r >>= 1; if (!(r & 1)) return cruiser(w, s, 0); r >>= 1; if (!(r & 1)) return beam8(s, w, 1); r >>= 1; if (!(r & 1)) return cruiser(w, s, 1); return zgAlly(w, s); };
   SC['8a'] = { start(s, w) { for (const q of [[112, 64], [112, 144], [208, 104]]) { const e = zgAlly(w, s); if (e) { e.x = s.X(s.camL + q[0]); e.y = s.Y(s.camT + q[1]); e.vy = 0; } } },   // 最初にいる味方 3 機（原作 $ACF0 の位置）
     time: [[32, s => { s.rate = 608; }]], pos: [[4352, s => { s.rate = 0; }], [4735, (s, w) => { s.next = '8b'; }]], lot: lot8,
     status(s) { return '出やすさ ' + s.rate + '　右の端へ（あと ' + Math.max(0, Math.round(4735 - s.camL)) + ' px）'; } };
@@ -287,11 +290,14 @@ const LS = (function () {
     status(s) { const e = s.mech; return e && e.awake && e.hp > 0 ? '大きい機体の耐久 ' + Math.max(0, Math.ceil(e.hp / hp1()) - 1) + '/96' : '建物の奥へ'; } };
   // ── 4 面目（解析 10 の 3 章、解析 11 の 3 章、解析 13 の 2 章）──
   //  4a：落ちる場面。原作は画面が毎フレーム 3 px 下へ流れる。ここでは「一緒に落ちている」ので無重力として扱い（自由落下の中は無重力）、落ちた深さだけを数える【仮】。深さ 257 で出やすさ 768、3843 で 0、4353 で 4b へ
-  //  くじ（原作 $BF74）：$A58E／$A3A4／降りてくる味方／残りは $A3C2。出す処理が未読なので、$A58E を「横から来て撃つ敵（$2A12、耐久力 1）」、$A3A4・$A3C2 を「落ちる物（$2AB8、1 発で壊れ、触れると爆発）」に割り当てた【仮】
-  SC['4a'] = { lot(s, w, r) { const E = w.enemies; if (K.nEn(E) >= 10) return null;
-      if (!(r & 1)) { const left = K.rnd(s) < 0.5; return zg(w, s, { type: 'lyfall', art: 'lyu_fall', x: s.X(left ? s.camL - 20 : s.camL + 340), vx: left ? 1 : -1, acc: 0, vmax: 1, hp: 2 * hp1(), beat: 25, col: '#a05ad0' }); } r >>= 1;
-      if ((r & 3) === 1) return zgAlly(w, s);
-      return zg(w, s, { type: 'lyrock', art: 'lyu_rock', x: s.X(s.camL + 20 + Math.floor(K.rnd(s) * 280)), y: s.Y(s.camT - 16), vy: -1.5, acc: 0, vmax: 2, hp: hp1(), hr: [8 * PX, 8 * PX], gun: 'none', beat: 1e9, ram: 3, col: '#c0a080' }); },
+  //  くじ（原作 $BF74）：落ちる物（$A58E → $2AB8）／撃つ敵・右下から（$A3A4 → $2A12）／降りてくる味方／残りは撃つ敵・左下から（$A3C2 → $2A12）［プログラムのみ。試作 53 で読んだ］
+  //   どれも画面の下か横から出て、斜め上へ動く（自機のほうが速く落ちているので、下から追いこされて見える）。出る位置は 8 個の表から、フレームの数の下 3 桁で選ぶ（画面の中の 横・縦）
+  //   落ちる物：速さ（左へ 2.5、上へ 2.5）。撃つ敵：速さ（左右へ 2、上へ 2）。25 フレームごとに進む向きへ撃つ（弾の速さ 4 は【仮】）
+  const P4A = { R: [[200, 255], [240, 255], [280, 255], [320, 255], [320, 224], [320, 192], [320, 160], [320, 128]], L: [[0, 160], [0, 192], [0, 224], [0, 255], [40, 255], [80, 255], [120, 255], [160, 255]] };
+  SC['4a'] = { lot(s, w, r) { if (K.nEn(w.enemies) >= 10) return null; const at = tb => { const q = tb[s.f & 7]; return { x: s.X(s.camL + q[0]), y: s.Y(s.camT + q[1]) }; };
+      const shooter = (tb, vx) => zg(w, s, Object.assign({ type: 'lyfall', art: 'lyu_fall', vx, vy: 2, acc: 0, vmax: 3, hp: 2 * hp1(), gun: 'dir', beat: 25, col: '#a05ad0' }, at(tb)));
+      if (!(r & 1)) return zg(w, s, Object.assign({ type: 'lyrock', art: 'lyu_rock', vx: -2.5, vy: 2.5, acc: 0, vmax: 3, hp: hp1(), hr: [8 * PX, 8 * PX], gun: 'none', beat: 1e9, ram: 3, col: '#c0a080' }, at(P4A.R))); r >>= 1;
+      if (!(r & 1)) return shooter(P4A.R, -2); r >>= 1; if (!(r & 1)) return zgAlly(w, s); return shooter(P4A.L, 2); },
     tick(s, w) { s.depth = (s.depth || 0) + (s.depth >= 257 ? 4.08 : 257 / 271); if (s.depth >= 257 && !s.d1) { s.d1 = 1; s.rate = 768; } if (s.depth >= 3843) s.rate = 0; if (s.depth >= 4353) s.next = '4b'; },   // 落ちる速さ［実測］：深さ 257 まで 271 フレーム、そのあと毎フレーム約 4.08 px（解析 13 の「3 px」は物体の側の足し分で、画面の速さとは別だった）
     status(s) { return '落ちている　深さ ' + Math.round(s.depth || 0) + '/4353'; } };
   //  4b：森と水辺。くじ（原作 $BFA6）：機体・別の種類／浮いて撃つ敵／機体を降ろす物（左）／機体を降ろす物（右）／山なりの弾の機体／降りてくる味方／残りは山なりの弾の機体（$C758）。出やすさ 608［実測：4a の終わり（深さ 4353）で 608 になり、そのまま 4b へ持ちこす］
