@@ -362,13 +362,13 @@ const VS = (function () {
   const L2DEF = {
     21: { win: 'all' },
     22: { win: 'all' },
-    23: { duel: [10000], win: 'duel' },
+    23: { duel: [10000, 10000, 10000, 10000, 10000], win: 'duel' },   // 4 回戦のあと、無敗の王者と戦う（実機の画面）。耐久力は 1 人目だけ実機の値、ほかは【仮】
     24: { escort: [3211, 3764, 1600], win: 'escort' },
     25: { win: 'reach' },
     26: { win: 'parts' },
     27: { boss: 7000, win: 'boss' } };
   const l2 = n => ({
-    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], gates: [], talk: [] }; m.hp = m.hpMax = 256; s.act = []; s.bombs = []; s.todo = q.sp.map(o => ({ o })); s.gates = q.gates.map(g => ({ at: g[0], x: g[1] })); s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120;
+    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], gates: [], talk: [] }; m.hp = m.hpMax = 256; s.act = []; s.bombs = []; s.todo = q.sp.map(o => ({ o })); s.gates = q.gates.map(g => ({ at: g[0], x: g[1] })); s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120; s.gy = q.gy == null ? null : q.gy;
       if (d.boss) { s.qz = mk('l2qz', d.boss, [70, 60], { x: m.x + 420 * PX, y: m.y, ly: 1, col: '#5a6a5a' }); w.enemies.push(s.qz); }
       if (n === 27) A.P.aMag = 0;
       say(s, 'MISSION ' + (n - 20) + '　' + s.d.title, 6); },
@@ -382,8 +382,11 @@ const VS = (function () {
       for (const g of s.gates) { if (!g.on && !g.open && px >= g.at) { g.on = 1; s.limR = g.x - 256; }                      // 右の限界（原作の -5 の命令）。【仮】それまでに出た敵を全部倒すと開く
         if (g.on && !g.open) { if (m.x > s.X(g.x - 8)) { const dx = s.X(g.x - 8) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; }
           if (!s.act.length && !s.todo.some(t => !t.done && t.o[0] < g.x)) { g.open = 1; s.limR = null; say(s, '敵を一掃した。先へ進める', 4); } } }
+      if (s.gy != null) { if (s.my(m.y) < s.gy + 24) { const dy = s.Y(s.gy + 24) - m.y; m.y += dy; for (const f of m.feet) f.y += dy; if (m.vy > 0) m.vy = 0; }   // 任務 2：上の限界（実機の始めの値 1408）。【仮】下の敵を全部倒すと開く
+        if (!s.act.length && !s.todo.some(t => !t.done && t.o[1] > s.gy)) { s.gy = null; say(s, '上へ進める', 4); } }
+      if (n === 27 && s.f === 3840) say(s, 'QZ が地球へ向かう。大気圏に入る', 6);                                                   // 実機：64 秒あたりで会話が入り、背景が赤くなる（大気圏）。縦の限界が開く
       if (d.escort && !s.conv && px >= d.escort[0] - 200) { s.conv = mk('l2conv', d.escort[2], [30, 14], { x: s.X((d.escort[0] + d.escort[1]) / 2), y: A.groundAt(s.X(d.escort[0]), s.Y(300)) + 14 * PX, ly: 1, ally: 1, col: '#5a8a6a' }); w.enemies.push(s.conv); say(s, '補給部隊と合流した。シャトル基地まで守れ', 5); }
-      if (d.duel && !s.cur && s.round < d.duel.length && --s.wait <= 0) { s.cur = L2E(s, w, [312, 96, 'g', d.duel[s.round]], { cd: 40 }); say(s, 'READY GO!!', 3); }
+      if (d.duel && !s.cur && s.round < d.duel.length && --s.wait <= 0) { s.cur = L2E(s, w, [312, 96, 'g', d.duel[s.round]], { cd: 40 }); say(s, s.round < 4 ? '第 ' + (s.round + 1) + ' 回戦　READY GO!!' : '無敗の王者との試合　READY GO!!', 3); }
       if (s.cur && s.cur.hp <= 0) { s.cur = null; s.round++; s.wait = 150; }
       for (const e of s.act) { if (e.hp <= 0) continue; e.f7++; const side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
         if (e.k7 === 100) { if (!e.still) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * e.spd * PX; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; } if (e.f7 % (e.big ? 64 : 96) === 0 && sx > -40 && sx < 300) aimed(w, e, 2.5, e.big ? 12 : 8); }
