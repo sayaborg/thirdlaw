@@ -57,6 +57,7 @@ L2K = {'g': {'60A1D50': ('g', 200, 2.5), '60A4A84': ('g', 2000, 3), '60A05D4': (
 L2M = [dict(X0=0, Y0=2432, W=7680, H=640, st=(320, 2975)), dict(X0=0, Y0=0, W=4320, H=3072, st=(80, 2975)), dict(X0=0, Y0=0, W=512, H=400, st=(200, 95)),
        dict(X0=0, Y0=0, W=15808, H=480, st=(72, 399)), dict(X0=3392, Y0=896, W=6976, H=720, st=(3765, 1280)), dict(X0=400, Y0=400, W=15712, H=2912, st=(693, 1280)), dict(X0=-300, Y0=-240, W=2400, H=960, st=(181, 265))]
 L2C = json.load(open(os.path.join(l2d, 'col.json')))
+L2Y = json.load(open(os.path.join(l2d, 'types.json')))   # 種類ごとの始めの耐久力（プログラムの値。romtools/leynos2_types.py）。実機で見た値（L2K）がないときに使う
 def l2grid(i):
     import zlib
     c = L2C[str(i + 1)]; b = zlib.decompress(base64.b64decode(c['z'])); return c['w'], c['h'], b
@@ -126,11 +127,13 @@ def l2spawns(i, c):
             k = L2K[fam].get(d['handlers'][t])
             if not k: continue
             if i == 1 and d['handlers'][t] == '60A4190': k = ('t', 5000, 0, 1)                # 任務 2 の $060A4190 は門の役：耐久力 5000（プログラムの値 0x1388）。壊すと、右の限界が 4320、上の限界が 0 に開く（プ。解析 14 の 5 章）
-            sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], k[0], k[1] or 200, t, k[2]] + ([1] if len(k) > 3 else []))
+            ty = L2Y[str(i + 1)].get(d['handlers'][t], {}); hp = k[1] or ty.get('hp') or 200
+            sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], k[0], hp, t, k[2], 1 if len(k) > 3 else 0, ty.get('pts') or 0])   # 終わりの 2 つ：門の役（任務 2）、倒したときの点（プログラムの値。難しさを掛ける前）
     # 始めの限界（実機の $060202E0〜：自機が動ける範囲。解析 14）。任務 1 は右が 5120、任務 2 は上が 1408。任務 1 はそこの敵を倒すと開く（実機）。任務 2 は門の敵（$060A4190）を壊すと両方開く（プログラム）
-    if i == 0: gates.append([0, 5120 - c['X0']])
+    if i == 0: gates.append([0, 5120 - c['X0'], 0, 130])                              # 任務 1：点が 130×難しさ になると開く（本体 $06038CA0）。壁までに置かれた敵の点の合計がちょうど 130
     if i == 1: gates.append([0, 3072 - c['X0'], 1])                                   # 任務 2：右 3072。門の敵を壊すと開く
     return sp, gates
+# 任務 5：終点の敵（解析 15）。右の端で敵がいなくなると、会話のあと種類 11（$060A1CA8、耐久力 10000）が出て、倒すと終わる。出る場所は別の区間（横 2240〜2560）だが、試作では右の端に出す【仮】
 for i, title in enumerate(L2):
     c = L2M[i]; sp, gates = l2spawns(i, c)
     out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'sp': sp, 'gates': gates, 'gy': (1408 - c['Y0']) if i == 1 else None, 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])]}}
