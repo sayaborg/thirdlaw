@@ -260,10 +260,13 @@ const VS = (function () {
           const hd = mk('v10worm', s.wormHp || 1600, [10, 10], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a7a4a', ang: Math.atan2(m.y - s.Y(o.y), m.x - s.X(o.x)), trail: [], life: 0 }); hd.k = 88; s.worm = hd; s.act.push(hd); w.enemies.push(hd); if (!s.wormSaid) { s.wormSaid = 1; say(s, '穴から何かが出てくる', 3); } continue; }
         else if (o.k === 92) e = mk('v10run', 1, [24, 16], { x: s.X(o.x), y: s.Y(o.y), ly: 1, inv: 1, col: '#a07030' });
         else if (o.k === 90) e = mk('v10walk', 300, [10, 20], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#7a6a8a', dir: -1, cd: 120 });
-        else if (o.k === 94) { if (s.camL >= 3904 - 256 && py >= 448 - 100 && !o.said) { o.said = 1; o.done = 1; say(s, '（通信）出口は近い', 4); } continue; }
+        // 種類 5E（解析 34・38）：カメラが横 3904・縦 448 に入ると知らせ。そのあと 128 フレームごとに物を 1 つ出す（$84:C053、ひな形 $83:B554、処理 $82:CAEE）。
+        // 出た物：耐久力 2000、右上へ 0.75 px/f ずつ（横 +0.75・縦 −0.75）動き、地図の横 4544 で止まる。体当たりや弾の処理は見つからない。何の物か（足場か、敵か）は未確認、見た目は【仮】
+        else if (o.k === 94) { if (s.camL >= 3904 - 256 && py >= 448 - 100 && !o.said) { o.said = 1; o.src = 1; s.src5e = o; say(s, '（通信）出口は近い', 4); } continue; }
         else { o.done = 1; continue; }
         o.done = 1; e.k = o.k; s.act.push(e); w.enemies.push(e); }
-      for (const e of s.act) { if (e.hp <= 0) continue; e.t++; const near = Math.abs(m.x - e.x) < (e.hr[0] + 10 * PX) && Math.abs(m.y - e.y) < (e.hr[1] + 20 * PX);
+      if (s.src5e && (s.t5e = (s.t5e || 0) + 1) % 128 === 0) { const o = s.src5e, e = mk('v10drift', 2000, [14, 14], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a6a7a' }); e.k = 0x5F; e.t = 0; s.act.push(e); w.enemies.push(e); }
+      for (const e of s.act) { if (e.hp <= 0) continue; e.t++; if (e.k === 0x5F) { if (s.mx(e.x) < 4544) { e.x += 0.75 * PX; e.y += 0.75 * PX; } continue; } const near = Math.abs(m.x - e.x) < (e.hr[0] + 10 * PX) && Math.abs(m.y - e.y) < (e.hr[1] + 20 * PX);
         // 種類 5A（$82:CDBC。解析 34）：下の通路を歩く敵。32 フレームごとに乱数で左か右を選ぶ。撃つ間は構えの時計（＋12）が切れてから。歩く速さ・耐久力・弾は【仮】
         if (e.k === 90) { if (e.t % 32 === 0) e.dir = rnd(s) < 0.5 ? 1 : -1; const nx = e.x + e.dir * 0.75 * PX, mxn = s.mx(nx); if (mxn > 232 && mxn < 1600) e.x = nx;
           const side = m.x >= e.x ? 1 : -1; if (--e.cd < 0 && Math.abs(m.y - e.y) < 40 * PX && Math.abs(m.x - e.x) < 200 * PX) { shotH(w, e.x + side * 12 * PX, e.y - 6 * PX, side, 2.5, 12); e.cd = 96; } }
@@ -337,8 +340,9 @@ const VS = (function () {
       s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5); },
     tick(s, w) { const m = w.m, e = s.ace;
       if (e.hp > 0) { e.f7++; const c = e.f7 & 127, side = m.x > e.x ? 1 : -1, y = e.y + 20 * PX;
-        if (c <= 48 && c % 12 === 0) shotH(w, e.x + side * 14 * PX, y, side, 3, 6); // 突進（$82:DA2D、$84:C9C3〜CA27。解析 34）：自機の横へ寄りつづける（原作は 0.125 px／f² の加速）。長くて 128 フレーム。当たると 32 の傷と、はじき飛ばし（自機 4 px／f）。突進が終わると印（$7E007A）が立ち、部品 2 個が 1 発ずつ撃つ。突進に入る条件は未読で、256 フレームごとは【仮】
-        if (!(e.dashT > 0) && (e.f7 & 255) === 128) e.dashT = 128;
+        if (c <= 48 && c % 12 === 0) shotH(w, e.x + side * 14 * PX, y, side, 3, 6); // 突進（$82:DA2D、$84:C9C3〜CA27。解析 34）：自機の横へ寄りつづける（原作は 0.125 px／f² の加速）。長くて 128 フレーム。当たると 32 の傷と、はじき飛ばし（自機 4 px／f）。突進が終わると印（$7E007A）が立ち、部品 2 個が 1 発ずつ撃つ。突進に入る条件（$84:C933。解析 38）：ふつうの状態で 104 フレーム（0x68）たつと突進。耐久力が 1833（0x729）より少ないと、120 フレームごとに前に 5 つ縦に並べて物を出す（$84:C8C1、ひな形 $84:C806。中身は未読で、試作では弾【仮】）
+        if (!(e.dashT > 0)) { e.calm = (e.calm || 0) + 1; if (e.calm >= 104) { e.dashT = 128; e.calm = 0; } }
+        if (e.hp < 1833 && (e.wall = (e.wall || 0) + 1) % 120 === 0) for (let k = 0; k < 5; k++) shotH(w, e.x + side * 40 * PX, y + (40 - 18 * k) * PX, side, 2, 8);
         let endDash = 0; if (e.dashT > 0 && --e.dashT === 0) endDash = 1;
         if (!(e.ramT > 0) && Math.abs(m.x - e.x) < 16 * PX && Math.abs(m.y - y) < 26 * PX) { hurt(w, 32); e.ramT = 30; if (e.dashT > 0) { if (!w.ghost) m.vx = side * 4 * VPF; e.dashT = 0; endDash = 1; } } if (e.ramT > 0) e.ramT--;
         if (endDash) for (const b of s.bits) if (b.hp > 0) aimed(w, b, 2.5, 12);
