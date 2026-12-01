@@ -279,7 +279,17 @@ const VS = (function () {
         if (i < 8) { const g = mk('v11gun', 2000, [12, 18], { x: s.X(o[1] + 24), y: s.Y(o[2] - 10), ly: 1, col: '#9a4a4a' }); s.guns.push(g); w.enemies.push(g); } });
       s.boss = mk('v11boss', 4500, [30, 16], { x: m.x + 200 * PX, y: m.y + 120 * PX, ly: 1, col: '#5a6a8a' }); w.enemies.push(s.boss); say(s, '対空砲 8 門を壊せ。母艦が撃たれている', 5); },
     tick(s, w) { const m = w.m, b = s.boss; if (!s.result) s.clock++;
-      if (b && b.hp > 0) { b.t++; const tx = m.x, ty = m.y + 90 * PX, dx = tx - b.x, dy = ty - b.y, L = Math.hypot(dx, dy) || 1, v = Math.min(1.5 * PX, L); b.x += dx / L * v; b.y += dy / L * v; if (b.t % 80 === 0) bomb7(s, w, b.x, b.y - 10 * PX, 0, 0, 0, 16); }
+      if (b && b.hp > 0) { b.t++;   // 飛ぶボス（$82:CE10〜。解析 30）：ふだんは 128 フレームごとに乱数で横の行き先を変え、高さ 128 へ寄る。自機より上にいるとき、横が 32 px 以内なら 32 フレームごとに弾を 3 つ落とし、ときどき（1 フレームに 1/32）突進に移る
+        let bx = s.mx(b.x), by = s.my(b.y); const px = s.mx(m.x), py = s.my(m.y); if (b.vxp == null) { b.vxp = 0; b.vyp = 0; b.ph = 0; b.pt = 0; b.tx = bx; b.ty = s.camT + 128; }
+        if (b.ph === 0) { if (b.t % 128 === 0) b.tx = s.camL + rnd(s) * 512 - 128; b.ty = s.camT + 128;
+          if (by < py) { if (s.f % 32 === 0 && Math.abs(px - bx) < 32) for (let k = 0; k < 3; k++) bomb7(s, w, b.x + (rnd(s) * 2 - 1) * 8 * PX, b.y + 20 * PX, 0, 0, 0, 16);
+            if (Math.abs(b.vxp) < 0.5 && rnd(s) < 1 / 32) { b.ph = 1; b.pt = 80; b.vxp = 0; b.vyp = 0; } } }
+        else if (b.ph === 1) { if (--b.pt <= 0) { b.ph = 2; b.pt = 240; b.tx = px; b.ty = py; } }                                  // 突進の前：40＋40 フレーム止まる
+        else { if (s.f % 64 === 0) { b.tx = px; b.ty = py; } if (--b.pt <= 0) { b.ph = 0; b.ty = s.camT + 128; }                  // 突進：240 フレーム、64 フレームごとに自機の位置をねらい直す。当たると 24 の傷と、はじき飛ばし
+          if (Math.abs(px - bx) < 24 && Math.abs(py - by) < 24 && !b.hitT) { hurt(w, 24); m.vx += (px > bx ? 1 : -1) * 3 * VPF; b.hitT = 30; } }
+        if (b.hitT) b.hitT--;
+        if (b.ph !== 1) { b.vxp = A.clamp(b.vxp + Math.sign(b.tx - bx) * 0.03, -4, 4); b.vyp = A.clamp(b.vyp + (b.ty < by ? -0.008 : 0.004), -4, 4); }   // 速さは ±4 px／f で頭打ち（プログラム）。横の加速 0.03 は【仮】
+        bx += b.vxp; by = A.clamp(by + b.vyp, s.camT + 16, s.camT + 208); b.x = s.X(bx); b.y = s.Y(by); }
       for (const q of s.bombs) { if (q.hp <= 0) continue; q.t++; q.bvy -= S7.g * PX; q.y += q.bvy; if (Math.abs(m.x - q.x) < 12 * PX && Math.abs(m.y - q.y) < 22 * PX) { hurt(w, q.dmg); q.hp = 0; } else if ((q.t > 4 && A.solidAt(q.x, q.y)) || q.t > 600) { q.hp = 0; m.ev.push(['boom', q.x, q.y]); } }
       s.bombs = s.bombs.filter(q => q.hp > 0); w.enemies = w.enemies.filter(q => q.hp > 0); const left = s.guns.filter(g => g.hp > 0).length;
       if (!s.result) { if (left === 0 && (!b || b.hp <= 0)) { s.result = 'win'; s.endT = 0; }
