@@ -29,7 +29,7 @@ const VS = (function () {
     const s = w.vs, m = w.m, px = s.mx(m.x), py = s.my(m.y), k = snap ? 1e9 : 1;
     const lo = s.limL || 0, hi = Math.max(lo, s.limR != null ? s.limR : Math.max(0, s.W - 256)), tL = A.clamp(px - (m.facing > 0 ? 80 : 176), lo, hi), tT = A.clamp(py - 144, 0, Math.max(0, s.H - 224));
     const vx = (Math.abs(m.vx) / PX + 90) / FPS * k, vy = (Math.abs(m.vy) / PX + 90) / FPS * k;
-    s.camL += A.clamp(tL - s.camL, -vx, vx); s.camT += A.clamp(tT - s.camT, -vy, vy);
+    if (!s.auto) s.camL += A.clamp(tL - s.camL, -vx, vx); s.camT += A.clamp(tT - s.camT, -vy, vy);   // 勝手に進む画面（場面 16）では、横は場面が決める
   }
   const VPF = PX * FPS;
   const say = (s, t, sec) => { s.msg = t; s.msgT = sec || 4; };
@@ -356,7 +356,14 @@ const VS = (function () {
   //  原作から：地形のくり返し、物の位置と数、耐久力（機体 300、相手 6000、落ちる物・動かない物 1）、機体は 64 フレームごと（横に 40 px 以上離れていれば）、動かない物は 32 フレームごとに撃つ。
   //  【仮】自機が走りつづける動き（入れていない）、落ちる物が落ちはじめる条件（自機が 140 px まで近づいたら）と触れたときの傷、相手の動きと撃ち方、弾の威力、何もしないと 1902 フレームで死ぬ決まり（入れていない）。種類 70（触れると 8）と 76（壊せる物）は解析 35 で足した。80（8 フレームで消える係）と 0E は出していない。走りつづける動きは、原作では「立った状態をダッシュに書きかえる」作り（$82:A7D9。跳ぶことはできる：解析 36 で訂正）で、画面は勝手に 5 px／f で進む。試作にはダッシュが無いので入れていない（ブースターの扱いが未決定）。
   SCN[16] = { start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); s.big = null; s.bigDead = 0; say(s, '生きているかぎり戦いを続ける', 5); },
-    tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
+    tick(s, w) { const m = w.m;
+      // 勝手に進む画面（解析 36・37。実機：カメラの横＝時計×5）。原作は自機の位置を画面に合わせて決めている。
+      // 【案】力を足さないために、画面の左から 100 px の所に、画面といっしょに 5 px/f で進む見えない壁を置き、自機はそれに押されて進む（ふれて押されるだけ）。
+      // ユーザーの決定（2026-12-02）：「あくまで試作なので自機が進めなくてもよい」。斜めの通り道の段の天井に体が引っかかると、自機は置いていかれる（壁は自機をすりぬけて先へ行く）。
+      if (!s.bigDead && s.camL < s.W - 400) { s.auto = 1; s.camL += 5; if (s.push) s.dyn = s.dyn.filter(r => r !== s.push); s.push = [s.X(s.camL - 200), s.X(s.camL + 100), s.Y(0), s.Y(s.H), 0]; s.dyn.push(s.push); s.solids(); }
+      else if (s.auto) { s.auto = 0; s.dyn = s.dyn.filter(r => r !== s.push); s.push = null; s.solids(); }
+      const px = s.mx(m.x), py = s.my(m.y);
+      if (s.auto && px < s.camL - 64 && !s.left) { s.left = 1; say(s, '置いていかれた（試作：この場面は通れないことがある）', 5); }
       for (const o of s.todo) { if (o.done || o.x > s.camL + 320 || o.x < s.camL - 64) continue; o.done = 1; let e = null;
         if (o.k === 0x78) { e = { type: 'suit', vart: 'v16k78', x: s.X(o.x), y: A.groundAt(s.X(o.x), s.Y(o.y - 20)), hp: 300, hp0: 300, k7: 54, f7: 0, pilot: P7[54], cd: 64 }; if (e.y < -1e8) e.y = s.Y(o.y); }
         else if (o.k === 0x72) e = mk('v16mine', 1, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#a05050' });
