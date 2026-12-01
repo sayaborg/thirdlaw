@@ -14,6 +14,8 @@ for k in [k for k in art if k.startswith('vx_l2_')]: del art[k]
 # 配置の表に無い敵（最後の敵、試合の相手）。src/vscene.js の L2ART と同じ番地
 EXTRA = {1: ['60A4924'], 2: ['60A5D58'], 3: ['60A457C', '60A1CA8', '60A5BBC', '60A7810', '60AAA50'], 5: ['60A1CA8'], 7: ['60A05C4']}
 COMMON = {0x40, 0x45, 0x83, 0x88}
+# 任務 3 の試合の相手は、どの回も同じ処理で動くので、集めるときに「試合の印」で分けてある（0x03000000＋印）。今ある状態ファイルは 1 回戦だけ
+ALIAS = {(3, '60A457C'): '03000000'}
 vs = open('assets/original/vscenes.js', encoding='utf-8').read(); n = 0
 for m in range(1, 8):
     i = vs.index('"%d":' % (20 + m)); seg = vs[i:vs.index('"%d":' % (21 + m)) if m < 7 else len(vs)]; used = {}
@@ -22,8 +24,10 @@ for m in range(1, 8):
         for name, v in ix.items():
             mm, pal, h = name.split('_'); p = int(pal[1:], 16)
             if mm != 'm%d' % m or p < 0x40 or p in COMMON or v['size'][0] > 420: continue
-            inr = sum(c for hh, c in v['votes'].items() if 0 <= int(hh, 16) - a0 < 0x400); tot = sum(v['votes'].values())
-            if inr >= 5 and inr >= 0.2 * tot and (best is None or inr > best[0]): best = (inr, name)
+            if v['votes'] and max(v['votes'], key=v['votes'].get) == '00000001': continue      # 自機の絵
+            al = ALIAS.get((m, init)); inr = v['votes'].get(al, 0) if al else sum(c for hh, c in v['votes'].items() if 0 <= int(hh, 16) - a0 < 0x400); tot = sum(v['votes'].values())
+            big = v['size'][0] * v['size'][1] >= 20000      # 大きい絵（本体）は部品が多く、位置の票が入りにくいので、1 票でも使う
+            if ((inr >= 5 and inr >= 0.2 * tot) or (big and inr >= 1)) and (best is None or inr > best[0]): best = (inr, name)
         # 1 つの色の組は 1 つの種類だけに使う（番地が 0x10 より近い、同じ処理のちがう入り口は別）。票の少ないほうは絵なし
         if best and best[1] in used and abs(used[best[1]][1] - a0) >= 0x10:
             if used[best[1]][0] >= best[0]: best = None
