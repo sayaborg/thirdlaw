@@ -42,9 +42,13 @@ class Sat:
         for _ in range(n): s.step(keys)
     def img(s): return Image.fromarray(s.frame[:, :, [2, 1, 0]]) if s.frame is not None else None
     def ram(s, mid=2): p = s.L.retro_get_memory_data(mid); n = s.L.retro_get_memory_size(mid); return C.string_at(p, n) if p and n else b''
-    def peek8(s, addr):   # 高位側の主記憶（$06000000〜）の 1 バイト。中では 16 ビットごとにバイトが入れかわっているので、番地の下 1 ビットを反転して読む
+    def peek8(s, addr):   # ※ $06000000〜$060FFFFF だけ。それ以外の番地は確かめずに記憶の外を読む
+    # 高位側の主記憶（$06000000〜）の 1 バイト。中では 16 ビットごとにバイトが入れかわっているので、番地の下 1 ビットを反転して読む
         return C.string_at(s.L.retro_get_memory_data(2) + 0x100000 + ((addr - 0x06000000) ^ 1), 1)[0]
     def poke8(s, addr, v): C.memmove(s.L.retro_get_memory_data(2) + 0x100000 + ((addr - 0x06000000) ^ 1), bytes([v & 255]), 1)
     def peek16(s, addr): return s.peek8(addr) << 8 | s.peek8(addr + 1)
+    def peekL8(s, addr):  # 低位側の主記憶（$00200000〜$002FFFFF）の 1 バイト。peek8 に $06 以外の番地を渡すと記憶の外を読んで落ちる（2026-12-02 に 2 回落ちた）ので、こちらを使う
+        assert 0x00200000 <= addr < 0x00300000; return C.string_at(s.L.retro_get_memory_data(2) + ((addr - 0x00200000) ^ 1), 1)[0]
+    def peekL16(s, addr): return s.peekL8(addr) << 8 | s.peekL8(addr + 1)
     def save(s): n = s.L.retro_serialize_size(); b = C.create_string_buffer(n); assert s.L.retro_serialize(b, n); return b.raw
     def load(s, st): assert s.L.retro_unserialize(C.create_string_buffer(st, len(st)), len(st))
