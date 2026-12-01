@@ -354,7 +354,7 @@ const VS = (function () {
   // ── レイノス2 の任務 1〜7（場面 21〜27）。解析 01〜12 ──
   //  原作から：任務の題、敵の配置（位置・種類・難しさによる出し分け。配置の表）、種類ごとの耐久力（実機の主記憶）、**地形の当たり（当たりの地図。解析 13）**、
   //   任務 1 の流れ（横 785 px で会話。その先に敵。時間では何も起きない。右の限界 5120 の壁）、任務 5〜7 は重力 0、任務 4 の補給部隊は 6 台（耐久力の合計 1600）で、横 3200〜3760 で合流する。
-  //   任務 3 は相手 1 機（横 312 の上の足場に出る。物体の耐久力 10000）。任務 7 の QZ は本体 2 つ（耐久力 10000 ずつ）と部品 12 個（1000×4、2000×3、1800×2、7000×1 ほか）。試作では 7000 の 1 つにまとめた【仮】。
+  //   任務 3 は相手 1 機（横 312 の上の足場に出る。物体の耐久力 10000）。任務 7 の QZ は本体 2 つ（耐久力 10000 ずつ）と部品 12 個（1000×4、2000×3、1800×2、7000×1 ほか）。試作では本体 1 つ（耐久力 10000。倒れると終わりの印を立てる種類 8）にまとめた【仮】。
   //   種類ごとの「歩く・飛ぶ・動かない」と速さは、実機で物体の速さ（+10・+12）を見て決めた（解析 12 の 8 章）。
   //  【仮】敵の細かい動きと撃ち方、勝ち負けの条件（任務 3 は、原作では点数で決まると思われる）、任務 6 の最後の敵の耐久力、
   //   補給部隊の傷の受け方、壁が開く条件（それまでに出た敵を全部倒す）、自機（ヴァルケンの自機の物理のまま）。任務 5 の艦と任務 6 の始めの艦（物体なので当たりの地図にない）。
@@ -362,13 +362,13 @@ const VS = (function () {
   const L2F = (s, w, o) => { const big = o[3] >= 1000, still = o[2] === 't' || o[2] === 'r' || o[2] === 'b', g = o[2] === 't' ? A.groundAt(s.X(o[0]), s.Y(o[1] - 40)) : -1e9, y = g > -1e8 ? g + 10 * PX : s.Y(o[1]);
     const e = mk(o[2] === 'b' ? 'l2part' : 'l2fly', o[3], big ? [22, 14] : [14, 10], { x: s.X(o[0]), y, ly: 1, col: o[2] === 'r' ? '#8a8a7a' : o[2] === 't' ? '#7a6a4a' : big ? '#6a7a8a' : '#8a6a4a', hy: y, k7: 100, dir: -1, uv: 0, f7: 0, big, still, spd: o[5] || 0.625 }); s.act.push(e); w.enemies.push(e); return e; };
   const L2DEF = {
-    21: { win: 'reach', late: [6600, 5000, 100] },   // 最後の敵：カメラの横が 6832 をこえると出て、倒れると終わる（本体 $06038CF8〜）。正体は種類 14（$060A4924、耐久力 5000、点 100）と見た【推定】
-    22: { win: 'reach', late: [3700, 5000, 200] },   // 門の先（前線基地の中。横 3584〜）に最後の敵。正体は種類 14（$060A5D58、耐久力 5000、点 200）と見た【推定】。倒れると終わる（本体：敵がいなくて $0602F9D0 が 2）
+    21: { win: 'reach', late: [6600, 5000, 100] },   // 最後の敵：カメラの横が 6832 をこえると出て、倒れると終わる（本体 $06038CF8〜）。正体は種類 14（$060A4924、耐久力 5000、点 100）。倒れると「最後の敵が倒れた印」を立てるのがこの種類（プログラムで確かめた）
+    22: { win: 'reach', late: [3700, 5000, 200] },   // 門の先（前線基地の中。横 3584〜）に最後の敵。正体は種類 14（$060A5D58、耐久力 5000、点 200。印を立てる種類。プログラムで確かめた）。倒れると終わる（本体：敵がいなくて $0602F9D0 が 2）
     23: { duel: [2000, 5000, 4000, 5000, 20000], win: 'duel' },   // 5 試合。出る順は種類 11・14・12・13・15（本体 $06038242〜）、耐久力は任務のプログラムの値。1 試合ごとに 120 秒の区切りがある（こえても負けではない）
     24: { escort: [3211, 3764, 1600], win: 'escort' },
     25: { win: 'reach', late: [0, 10000, 200] },   // 右の端まで進み、敵がいなくなると最後の敵（耐久力 10000）が出る。倒すと終わり（解析 15）
     26: { win: 'parts' },
-    27: { boss: 7000, win: 'boss' } };
+    27: { boss: 10000, win: 'boss' } };
   const l2 = n => ({
     start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], gates: [], talk: [] }; m.hp = m.hpMax = 256; s.act = []; s.bombs = []; s.todo = q.sp.map(o => ({ o })); s.gates = q.gates.map(g => ({ at: g[0], x: g[1], key: g[2], pts: g[3] })); s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120; s.gy = q.gy == null ? null : q.gy;
       if (d.boss) { s.qz = mk('l2qz', d.boss, [70, 60], { x: m.x + 420 * PX, y: m.y, ly: 1, col: '#5a6a5a' }); w.enemies.push(s.qz); }
@@ -406,7 +406,7 @@ const VS = (function () {
         const win = d.win === 'all' ? left === 0 : d.win === 'duel' ? s.round >= d.duel.length : d.win === 'reach' ? !!s.boss5 && s.boss5.hp <= 0 : d.win === 'parts' ? parts.every(t => t.done) && !s.act.some(e => e.type === 'l2part') : d.win === 'escort' ? c && s.mx(c.x) >= s.W - 80 : z && z.hp <= 0;
         if (win) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 5); } else if (c && c.hp <= 0) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　補給部隊がやられた', 5); } }
       else if (++s.endT >= 240) { if (s.result === 'fail') { if (!s.next) s.next = n; } else if (n < 27) { if (!s.next) s.next = n + 1; } else if (!s.ending) { s.ending = 1; say(s, 'レイノス2　全任務 終わり', 600); } } },
-    status(s) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.done).length; return d.win === 'all' ? '　敵 残り ' + left : d.win === 'duel' ? '　試合' + (s.cur ? '　相手 ' + Math.max(0, Math.ceil(s.cur.hp)) + '/' + d.duel[0] : '') : d.win === 'escort' ? (s.conv ? '　補給部隊 ' + Math.max(0, Math.ceil(s.conv.hp)) + '/' + d.escort[2] : '　補給部隊と合流せよ') : d.win === 'parts' ? '　要塞の奥へ（敵 残り ' + left + '）' : d.win === 'boss' && s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/7000' : (s.boss5 ? '　大きい敵 ' + Math.max(0, Math.ceil(s.boss5.hp)) + '/' + d.late[1] : '　右の端へ（敵 残り ' + left + '）'); } });
+    status(s) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.done).length; return d.win === 'all' ? '　敵 残り ' + left : d.win === 'duel' ? '　試合' + (s.cur ? '　相手 ' + Math.max(0, Math.ceil(s.cur.hp)) + '/' + d.duel[0] : '') : d.win === 'escort' ? (s.conv ? '　補給部隊 ' + Math.max(0, Math.ceil(s.conv.hp)) + '/' + d.escort[2] : '　補給部隊と合流せよ') : d.win === 'parts' ? '　要塞の奥へ（敵 残り ' + left + '）' : d.win === 'boss' && s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/10000' : (s.boss5 ? '　大きい敵 ' + Math.max(0, Math.ceil(s.boss5.hp)) + '/' + d.late[1] : '　右の端へ（敵 残り ' + left + '）'); } });
   for (let n = 21; n <= 27; n++) SCN[n] = l2(n);
   const WON = {};
   let acc = 0;
