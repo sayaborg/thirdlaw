@@ -121,8 +121,9 @@ def l2spawns(i, c):
             if skip: skip = False; continue
             if t == -9:   # 難しさ（$002FFC00。始めは 3）が範囲の中のときだけ、次の記録を使う
                 skip = not (par >> 8 <= 3 <= par & 255); continue
-            if t == -11:  # 印の番地の値で、次の記録を使うかを決める。任務 6 の $002FFC35（前の任務の結果の印。解析 14 の 5 章）は、始めの値 0（どのビットも立っていない）として、印つきの記録は使わない
-                skip = True if (s0 << 16 | s1) == 0x2FFC35 else False; continue
+            if t == -11:  # 印の番地の値で、次の記録を使うかを決める：(値 & マスク) == 比べる値 のとき使う。任務 6 の $002FFC35 は任務 3 の試合の結果（1・2・3 回戦に勝つと ビット 0・1・2。解析 15 の 7 章）。
+                #  試作は任務 3 を 5 試合とも勝たないと先へ進まないので、3 つとも立っているものとして出す
+                skip = False if (s0 << 16 | s1) == 0x2FFC35 and cnt == (par >> 8) and cnt in (1, 2, 4) else True; continue
             if t <= 0 or (s0, s1) != (81, 112): continue                           # 味方（物体 9〜11）、輸送機・補給部隊など（12〜18）、飾り（160〜）は出さない
             k = L2K[fam].get(d['handlers'][t])
             if not k: continue
