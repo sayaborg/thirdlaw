@@ -609,6 +609,7 @@
 - 追記（レイノス2 解析 17）：**レイノス2 の機体・敵・弾の絵は取り出せる**。状態ファイルの中のスプライト側の記憶と命令の表を読む道具 `romtools/leynos2_vdp1.py` を作り、実機の画面と形・色が合った。部品ごとに 4 つの角の座標つきで取れる。背景はまだ試していない。`docs/handoff/leynos2-analysis-17.md`。
 - **試作 74**（レイノス2 解析 18）：レイノス2 の地形の絵も取り出せた（`assets/original/bg/leynos2/map_m1`〜`m7.png`）。任務 1〜4 を試作に入れた（`tools/add_leynos2_maps.py`、`vs21`〜`vs24`）。任務 6 は大きすぎて未収録。道具 `romtools/leynos2_vdp2.py`・`leynos2_maps.py`。`docs/handoff/leynos2-analysis-18.md`。
 - 追記（レイノス2 解析 18 の 6 章）：レイノス2 の敵・味方の絵を物体ごとに集める道具 `romtools/leynos2_sprites.py`。1 回目で 22 種類（`assets/original/sprites/leynos2/`）。位置から当てているので爆発や印が混じる。物体 → 部品の表を直接読むのが次。試作にはまだ入れていない。
+- **試作 75**（レイノス2 解析 18 の 7 章）：レイノス2 の敵の絵を「色の組」で分けて集め直した（68 組、混じり物なし）。配置のデータに処理の番地を足し、試作の敵を原作の絵で描く（`tools/add_leynos2_art.py`、`vx_l2_<任務>_<番地>`）。絵が無い種類は四角のまま。組み立ての順：`make_valken_scenes.py` → `add_vscene_art.py` → `add_leynos2_maps.py` → `add_leynos2_art.py` → `build.py`。
 - **次**：ヴァルケンの残り（場面 10 の 5E が出す物と種類 12、場面 14 の突進に入る条件と武器、場面 16 の種類 70・76・80・0E と走りつづける仕組み、各種類の表の値）。レイノス2 の任務 2 の基地の中の物、任務 5・6 の艦、見た目。
 
 ### 道具の覚え書き

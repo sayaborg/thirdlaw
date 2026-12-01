@@ -424,7 +424,7 @@ const VS = (function () {
         if (m.y < yl || m.y > yh) { const dy = A.clamp(m.y, yl, yh) - m.y; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = 0; } }
       for (const q of s.talk) if (!q.done && px >= q.x) { q.done = 1; say(s, q.t, 6); }
       for (const t of s.todo) { const o = t.o; if (t.done) continue; if (n !== 22 && o[0] < s.camL - 600) { t.done = 1; continue; }   // 通りすぎた敵は出さない【案】
-        if (o[0] > s.camL + 320 || o[0] < s.camL - 320 || o[1] < s.camT - 300 || o[1] > s.camT + 524) continue; t.done = 1; const e = o[2] === 'g' ? L2E(s, w, o) : L2F(s, w, o); if (o[6]) e.gate = 1; e.pts = o[7] || 0; }
+        if (o[0] > s.camL + 320 || o[0] < s.camL - 320 || o[1] < s.camT - 300 || o[1] > s.camT + 524) continue; t.done = 1; const e = o[2] === 'g' ? L2E(s, w, o) : L2F(s, w, o); if (o[6]) e.gate = 1; e.pts = o[7] || 0; if (o[8]) e.vart = 'l2_' + (n - 20) + '_' + o[8]; }
       const gateDead = s.todo.some(t => t.o[6] && t.done) && !s.act.some(e => e.gate);   // 門の敵（任務 2）を出して、壊した
       for (const g of s.gates) { if (!g.on && !g.open && px >= g.at) { g.on = 1; s.limR = g.x - 256; }                      // 右の限界（原作の -5 の命令）。【仮】それまでに出た敵を全部倒すと開く
         if (g.on && !g.open) { if (m.x > s.X(g.x - 8)) { const dx = s.X(g.x - 8) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; }

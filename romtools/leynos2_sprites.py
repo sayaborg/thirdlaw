@@ -79,44 +79,44 @@ def center(qs, objs, s):
     if not votes: return 176, 112, 0
     k = max(votes, key=lambda k: sum(votes.get((k[0] + dx, k[1] + dy), 0) for dx in (-1, 0, 1) for dy in (-1, 0, 1))); return k[0] * 8, k[1] * 8, votes[k]
 def collect(folder):
-    """状態ファイルごとに：(任務, 処理) → [(命令の組, v1, cram, 倍率, ファイル, まとまりの中の物体の数)]"""
+    """状態ファイルごとに、命令を「色の組（128 色のかたまり）」で分けてから、近いものどうしでまとめる。
+    同じ種類の物体は同じ色の組を使い、爆発・弾・印は別の色の組なので、混じらない。まとまり 1 つ＝その種類の物体 1 つ。
+    どの処理の物体かは、位置がいちばん近い物体で票を入れ、色の組ごとに多数決で決める。"""
     res = []
     for fn in sorted(glob.glob(folder + '/l2_*_m[1-7]*.st')):
         m = int(re.search(r'_m(\d)', fn).group(1)); b = open(fn, 'rb').read()
         try: v1, v2, cram = parse(b); objs = objects(ramof(b))
         except Exception: continue
-        if not objs: continue
-        qs = quads(v1); s = zoom(qs); cx, cy, nv = center(qs, objs, s)
-        if nv < 2: continue
-        pos = [(n, h, cx + s * rx, cy + s * ry) for n, h, rx, ry in objs]
-        for cl in clusters(qs, 3):
-            x0 = min(q[2][0] for q in cl) - 12; y0 = min(q[2][1] for q in cl) - 12; x1 = max(q[2][2] for q in cl) + 12; y1 = max(q[2][3] for q in cl) + 12
-            ins = [o for o in pos if x0 <= o[2] <= x1 and y0 <= o[3] <= y1]
-            if not ins:
-                d, o = min((abs((x0 + x1) / 2 - o[2]) + abs((y0 + y1) / 2 - o[3]), o) for o in pos)
-                if d > 30 * s: continue
-                ins = [o]
-            own = {}
-            for item in cl:
-                bb = item[2]; qx, qy = (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2; d, o = min((abs(qx - o[2]) + abs(qy - o[3]), o) for o in ins); own.setdefault((o[0], o[1]), []).append(item)
-            for (n, h), items in own.items(): res.append((m, h, items, v1, cram, s, os.path.basename(fn), len(own)))
+        qs = quads(v1); s = zoom(qs); pos = []
+        if objs:
+            cx, cy, nv = center(qs, objs, s)
+            if nv >= 2: pos = [(n, h, cx + s * rx, cy + s * ry) for n, h, rx, ry in objs]
+        groups = {}
+        for it in qs:
+            if it[0]['w'] * it[0]['h'] >= 64: groups.setdefault(it[0]['colr'] >> 7, []).append(it)
+        for pal, g in groups.items():
+            for cl in clusters(g, 6):
+                x0 = min(q[2][0] for q in cl); y0 = min(q[2][1] for q in cl); x1 = max(q[2][2] for q in cl); y1 = max(q[2][3] for q in cl); h = None
+                if pos:
+                    d, o = min((abs((x0 + x1) / 2 - o[2]) + abs((y0 + y1) / 2 - o[3]), o) for o in pos)
+                    if d < max(x1 - x0, y1 - y0) / 2 + 40: h = o[1]
+                res.append((m, pal, h, cl, v1, cram, s, os.path.basename(fn)))
     return res
 if __name__ == '__main__':
+    from collections import Counter
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original', 'sprites', 'leynos2'); os.makedirs(out, exist_ok=True)
     for f in glob.glob(out + '/m*.png'): os.remove(f)
-    res = collect(sys.argv[1]); use = {}
-    for m, h, cl, v1, cram, s, fn, k in res:
-        for c, q, bb in cl: use.setdefault((m, c['src']), set()).add(h)
-    common = {k for k, v in use.items() if len(v) >= 3}      # いろいろな物体に付く絵（ねらいの印、弾、爆発）は外す
-    best = {}; seen = {}
-    for m, h, cl, v1, cram, s, fn, k in res:
-        cl = [it for it in cl if (m, it[0]['src']) not in common]
-        if not cl: continue
-        key = (m, h); seen[key] = seen.get(key, 0) + 1; score = len(cl) * 10 - abs(s - 1) * 100 - (k - 1) * 40
-        if key not in best or score > best[key][0]: best[key] = (score, cl, v1, cram, s, fn)
+    res = collect(sys.argv[1]); by = {}
+    for r in res: by.setdefault((r[0], r[1]), []).append(r)
     index = {}
-    for (m, h), (score, cl, v1, cram, s, fn) in sorted(best.items()):
-        im = draw(cl, v1, cram, s); bb = im.getbbox()
+    for (m, pal), rs in sorted(by.items()):
+        hs = Counter(r[2] for r in rs if r[2]); h = hs.most_common(1)[0][0] if hs else 0
+        sig = Counter(tuple(sorted(it[0]['src'] for it in r[3])) for r in rs); cn = Counter(len(r[3]) for r in rs); n0 = max([k for k, v in cn.items() if v >= 2] or [cn.most_common(1)[0][0]])
+        # 2 回以上見た部品の数のうち、いちばん多いもの（部品がそろったコマ）。その中で、倍率がふつう（1.2）に近いもの
+        c = [r for r in rs if len(r[3]) == n0]; r = min(c, key=lambda r: abs(r[6] - 1.2)); im = draw(r[3], r[4], r[5], r[6]); bb = im.getbbox()
         if not bb: continue
-        im = im.crop(bb); name = 'm%d_%08X' % (m, h); im.save(os.path.join(out, name + '.png')); index[name] = dict(size=im.size, parts=len(cl), scale=round(s, 3), seen=seen[(m, h)], state=fn); print(name, im.size, '部品', len(cl), '倍率', round(s, 2), '見た回数', seen[(m, h)])
+        im = im.crop(bb)
+        if im.width * im.height < 100: continue
+        name = 'm%d_p%02X_%s' % (m, pal, ('%08X' % h) if h else 'none'); im.save(os.path.join(out, name + '.png'))
+        index[name] = dict(size=im.size, parts=n0, scale=round(r[6], 3), seen=len(rs), votes={('%08X' % k): v for k, v in hs.items()}, state=r[7]); print(name, im.size, '部品', n0, '見た回数', len(rs), '票', dict(('%08X' % k, v) for k, v in hs.most_common(3)))
     json.dump(index, open(os.path.join(out, 'index.json'), 'w'), indent=1)
