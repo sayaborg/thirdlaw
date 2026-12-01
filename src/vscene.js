@@ -333,7 +333,7 @@ const VS = (function () {
   //  倒すと場面 15（大統領の部屋。操作なしの会話、約 30 秒）→ 場面 16
   //  【仮】撃つ時（128 フレームのうち、0〜48 に連射 5 発、80 にねらう弾）、体当たりの当たりと間（30 フレーム）、部品の寄る速さ（2 px／f）と撃つ時（128 フレームのうち 80）、動き（脚の物理で自機へ寄る）。部品は本体からの決まったずれ（表 $83:C7CC：(24,−40)(48,−64)(56,−24)(64,8)。512 フレームごとに組を替える）の位置に付き、ねらう弾（威力 12）は部品が撃つ（解析 27）
   SCN[14] = {
-    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', x, y: m.y, hp: 5500, hp0: 5500, f7: 0, pilot: (w2, e, em) => ({ mx: (!(e.dashT > 0) && Math.abs(w2.m.x - em.x) < 40 * PX) ? 0 : w2.m.x > em.x ? 1 : -1, jump: !(e.dashT > 0) && e.f7 % 256 === 200 }) };
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', vart: 'v14ace', x, y: m.y, hp: 5500, hp0: 5500, f7: 0, pilot: (w2, e, em) => ({ mx: (!(e.dashT > 0) && Math.abs(w2.m.x - em.x) < 40 * PX) ? 0 : w2.m.x > em.x ? 1 : -1, jump: !(e.dashT > 0) && e.f7 % 256 === 200 }) };
       s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5); },
     tick(s, w) { const m = w.m, e = s.ace;
       if (e.hp > 0) { e.f7++; const c = e.f7 & 127, side = m.x > e.x ? 1 : -1, y = e.y + 20 * PX;
@@ -358,7 +358,7 @@ const VS = (function () {
   SCN[16] = { start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); s.big = null; s.bigDead = 0; say(s, '生きているかぎり戦いを続ける', 5); },
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
       for (const o of s.todo) { if (o.done || o.x > s.camL + 320 || o.x < s.camL - 64) continue; o.done = 1; let e = null;
-        if (o.k === 0x78) { e = { type: 'suit', x: s.X(o.x), y: A.groundAt(s.X(o.x), s.Y(o.y - 20)), hp: 300, hp0: 300, k7: 54, f7: 0, pilot: P7[54], cd: 64 }; if (e.y < -1e8) e.y = s.Y(o.y); }
+        if (o.k === 0x78) { e = { type: 'suit', vart: 'v16k78', x: s.X(o.x), y: A.groundAt(s.X(o.x), s.Y(o.y - 20)), hp: 300, hp0: 300, k7: 54, f7: 0, pilot: P7[54], cd: 64 }; if (e.y < -1e8) e.y = s.Y(o.y); }
         else if (o.k === 0x72) e = mk('v16mine', 1, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#a05050' });
         else if (o.k === 0x7A) e = mk('v16fall', 1, [12, 12], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#707a86', vy: 0 });
         else if (o.k === 0x76) e = mk('v16crate', 1, [10, 10], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#8a7a4a' });

@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""ヴァルケンの場面 4〜17 の敵の絵を、assets/original/sprites/ から 1 コマずつ選んで assets/original/art.json に足す。
+原作の絵。assets/original の外へは出さない。名前は vx_<試作での物の名前>。ページは、この名前の絵があれば四角の代わりに描く。
+選び方：いちばん大きいコマの 6 割より大きいもののうち、いちばん多く見たコマ（欠けたコマをさける）。
+使い方: python3 tools/add_vscene_art.py [確かめ用の 1 枚の出力先.png]"""
+import json, io, base64, sys
+from PIL import Image
+M = {
+    'v5suit': 'scene5/enemy_D3A3', 'v7gun': 'scene7/enemy_B880',
+    'v9boss': 'scene9/enemy_CB84_mix', 'v10mine': 'scene10/k60', 'v10worm': 'scene10/enemy_CA2A',
+    'v11boss': 'scene11/enemy_CE58', 'v12hover': 'scene12/k64', 'v12fly': 'scene12/k6A', 
+    'v14ace': 'scene14/enemy_D9CF', 'v14bit': 'scene14/enemy_DAD7',
+    'v16k78': 'scene16/k78', 'v16mine': 'scene16/k72', 'v16fall': 'scene16/k7A', 'v16crate': 'scene16/enemy_F868',
+    'v17part': 'scene17/enemy_DD1D',
+}
+# 会話の顔が重なったコマをさけるための、高さの上限（px）
+HMAX = {}
+ix = json.load(open('assets/original/sprites/index.json')); art = json.load(open('assets/original/art.json')); picks = []
+for k in [k for k in art if k.startswith('vx_')]: del art[k]
+for name, key in M.items():
+    if key not in ix: print('無い', key); continue
+    fr = ix[key]['frames']; amax = max(f[2] * f[3] for f in fr); hm = HMAX.get(name); fr = [f for f in fr if not hm or f[3] < hm]; amax = max(f[2] * f[3] for f in fr); c = [f for f in fr if f[2] * f[3] >= 0.6 * amax]; f = max(c, key=lambda f: (f[6], f[2] * f[3]))
+    im = Image.open('assets/original/sprites/%s.png' % key).convert('RGBA').crop((f[0], f[1], f[0] + f[2], f[1] + f[3]))
+    b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size, '見た回数', f[6])
+json.dump(art, open('assets/original/art.json', 'w'))
+if len(sys.argv) > 1:
+    W = sum(i.width + 4 for _, i in picks); H = max(i.height for _, i in picks); S = Image.new('RGB', (W, H), (60, 40, 80)); x = 0
+    for _, i in picks: S.paste(i, (x, 0), i); x += i.width + 4
+    S = S.resize((S.width * 2, S.height * 2), Image.NEAREST); S.save(sys.argv[1])
