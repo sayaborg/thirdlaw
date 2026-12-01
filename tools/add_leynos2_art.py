@@ -1,26 +1,34 @@
 #!/usr/bin/env python3
 """レイノス2 の敵の絵（assets/original/sprites/leynos2/。romtools/leynos2_sprites.py が作る）を、assets/original/art.json に vx_l2_<任務>_<処理の番地> で入れる。
-原作の絵。assets/original の外へは出さない。同じ（任務、処理）に色の組が複数あるときは、その処理の物体の近くで見た回数がいちばん多い絵を使う。試作の敵は、配置のデータの処理の番地でこの絵を引く。"""
-import json, io, base64
-from PIL import Image
-d = 'assets/original/sprites/leynos2/'; ix = json.load(open(d + 'index.json')); art = json.load(open('assets/original/art.json')); pick = {}
+原作の絵。assets/original の外へは出さない。試作の敵は、配置のデータの処理の番地（その種類の始めの処理）でこの絵を引く。
+
+結びつけ方【推定。処理を読んで確かめたものではない】：
+ 絵は「色の組」ごとに 1 枚。色の組ごとに、近くにいた物体の「動いている最中の処理の番地」の票がある（index.json の votes）。
+ 種類の始めの番地から 0x400 より近い先にある番地の票を数え、その票がいちばん多い色の組を、その種類の絵とする。
+ 票が 5 より少ないもの、その色の組の票の 2 割に満たないものは使わない（絵なし＝四角のまま）。
+ 1 つの色の組は 1 つの種類だけに使う。
+ 自機と計器の色の組（00〜3F、40、45、83、88。どの任務にも出る）は外す。"""
+import json, base64, re
+d = 'assets/original/sprites/leynos2/'; ix = json.load(open(d + 'index.json')); art = json.load(open('assets/original/art.json'))
 for k in [k for k in art if k.startswith('vx_l2_')]: del art[k]
-for name, v in ix.items():
-    m, pal, h = name.split('_')
-    if h == 'none' or v['size'][0] > 420: continue
-    if int(pal[1:], 16) < 0x40: continue                      # 色の組 00〜3F は文字や計器
-    key = (m[1:], h.lstrip('0')); a = (v['votes'].get(h, 0), v['size'][0] * v['size'][1])
-    if key not in pick or a > pick[key][0]: pick[key] = (a, name)
-for (m, h), (a, name) in sorted(pick.items()):
-    art['vx_l2_%s_%s' % (m, h)] = 'data:image/png;base64,' + base64.b64encode(open(d + name + '.png', 'rb').read()).decode(); print('vx_l2_%s_%s' % (m, h), name, ix[name]['size'])
-# 配置のデータが持つ番地は「その種類の始めの処理」で、絵を集めたときの番地は「動いている最中の処理」（始めの少し先）。
-# 同じ任務の中で、始めの番地より先でいちばん近い（0x400 より近い）ものを、その種類の絵とする【推定。処理を読んで確かめたものではない】
-import re
-vs = open('assets/original/vscenes.js', encoding='utf-8').read()
+# 配置の表に無い敵（最後の敵、試合の相手）。src/vscene.js の L2ART と同じ番地
+EXTRA = {1: ['60A4924'], 2: ['60A5D58'], 3: ['60A457C', '60A1CA8', '60A5BBC', '60A7810', '60AAA50'], 5: ['60A1CA8'], 7: ['60A05C4']}
+COMMON = {0x40, 0x45, 0x83, 0x88}
+vs = open('assets/original/vscenes.js', encoding='utf-8').read(); n = 0
 for m in range(1, 8):
-    i = vs.index('"%d":' % (20 + m)); seg = vs[i:vs.index('"%d":' % (21 + m)) if m < 7 else len(vs)]
-    for init in sorted(set(re.findall(r'"(60A[0-9A-F]{4})"', seg))):
-        c = [(int(h, 16) - int(init, 16), h) for (mm, h) in pick if mm == str(m) and 0 <= int(h, 16) - int(init, 16) < 0x400]
-        if c and ('vx_l2_%d_%s' % (m, init)) not in art: h = min(c)[1]; art['vx_l2_%d_%s' % (m, init)] = art['vx_l2_%d_%s' % (m, h)]; print('  種類 %s ← %s' % (init, h))
-        elif not c: print('  種類 %s：絵なし（任務 %d）' % (init, m))
-json.dump(art, open('assets/original/art.json', 'w'))
+    i = vs.index('"%d":' % (20 + m)); seg = vs[i:vs.index('"%d":' % (21 + m)) if m < 7 else len(vs)]; used = {}
+    for init in sorted(set(re.findall(r'"(60A[0-9A-F]{4})"', seg)) | set(EXTRA.get(m, []))):
+        a0 = int(init, 16); best = None
+        for name, v in ix.items():
+            mm, pal, h = name.split('_'); p = int(pal[1:], 16)
+            if mm != 'm%d' % m or p < 0x40 or p in COMMON or v['size'][0] > 420: continue
+            inr = sum(c for hh, c in v['votes'].items() if 0 <= int(hh, 16) - a0 < 0x400); tot = sum(v['votes'].values())
+            if inr >= 5 and inr >= 0.2 * tot and (best is None or inr > best[0]): best = (inr, name)
+        # 1 つの色の組は 1 つの種類だけに使う（番地が 0x10 より近い、同じ処理のちがう入り口は別）。票の少ないほうは絵なし
+        if best and best[1] in used and abs(used[best[1]][1] - a0) >= 0x10:
+            if used[best[1]][0] >= best[0]: best = None
+            else: del art['vx_l2_%d_%s' % (m, used[best[1]][2])]; print('  （%s は票が少ないので外した）' % used[best[1]][2])
+        if best: used[best[1]] = (best[0], a0, init)
+        if best: art['vx_l2_%d_%s' % (m, init)] = 'data:image/png;base64,' + base64.b64encode(open(d + best[1] + '.png', 'rb').read()).decode(); n += 1; print('任務 %d 種類 %s ← %s %s 票 %d' % (m, init, best[1], ix[best[1]]['size'], best[0]))
+        else: print('任務 %d 種類 %s：絵なし' % (m, init))
+json.dump(art, open('assets/original/art.json', 'w')); print('入れた絵', n)

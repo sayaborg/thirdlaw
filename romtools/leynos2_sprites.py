@@ -78,45 +78,68 @@ def center(qs, objs, s):
         for n, h, rx, ry in objs: k = (round((qx - s * rx) / 8), round((qy - s * ry) / 8)); votes[k] = votes.get(k, 0) + 1
     if not votes: return 176, 112, 0
     k = max(votes, key=lambda k: sum(votes.get((k[0] + dx, k[1] + dy), 0) for dx in (-1, 0, 1) for dy in (-1, 0, 1))); return k[0] * 8, k[1] * 8, votes[k]
-def collect(folder):
-    """状態ファイルごとに、命令を「色の組（128 色のかたまり）」で分けてから、近いものどうしでまとめる。
+class Acc:
+    """コマをためる。命令を「色の組（128 色のかたまり）」で分けてから、近いものどうしでまとめる。
     同じ種類の物体は同じ色の組を使い、爆発・弾・印は別の色の組なので、混じらない。まとまり 1 つ＝その種類の物体 1 つ。
-    どの処理の物体かは、位置がいちばん近い物体で票を入れ、色の組ごとに多数決で決める。"""
-    res = []
-    for fn in sorted(glob.glob(folder + '/l2_*_m[1-7]*.st')):
-        m = int(re.search(r'_m(\d)', fn).group(1)); b = open(fn, 'rb').read()
+    どの処理の物体かは、位置がいちばん近い物体で票を入れ、色の組ごとに多数決で決める。
+    絵は、（任務、色の組、部品の数）ごとに 1 コマだけ持つ（倍率がふつう＝1.2 にいちばん近いもの）。"""
+    def __init__(s): s.cnt = {}; s.votes = {}; s.keep = {}
+    def add(s, m, b, tag):
+        from collections import Counter
         try: v1, v2, cram = parse(b); objs = objects(ramof(b))
-        except Exception: continue
-        qs = quads(v1); s = zoom(qs); pos = []
+        except Exception: return
+        qs = quads(v1); z = zoom(qs); pos = []
         if objs:
-            cx, cy, nv = center(qs, objs, s)
-            if nv >= 2: pos = [(n, h, cx + s * rx, cy + s * ry) for n, h, rx, ry in objs]
+            cx, cy, nv = center(qs, objs, z)
+            if nv >= 2: pos = [(n, h, cx + z * rx, cy + z * ry) for n, h, rx, ry in objs]
         groups = {}
         for it in qs:
             if it[0]['w'] * it[0]['h'] >= 64: groups.setdefault(it[0]['colr'] >> 7, []).append(it)
         for pal, g in groups.items():
             for cl in clusters(g, 6):
-                x0 = min(q[2][0] for q in cl); y0 = min(q[2][1] for q in cl); x1 = max(q[2][2] for q in cl); y1 = max(q[2][3] for q in cl); h = None
+                x0 = min(q[2][0] for q in cl); y0 = min(q[2][1] for q in cl); x1 = max(q[2][2] for q in cl); y1 = max(q[2][3] for q in cl); k = (m, pal)
+                s.cnt.setdefault(k, Counter())[len(cl)] += 1
                 if pos:
                     d, o = min((abs((x0 + x1) / 2 - o[2]) + abs((y0 + y1) / 2 - o[3]), o) for o in pos)
-                    if d < max(x1 - x0, y1 - y0) / 2 + 40: h = o[1]
-                res.append((m, pal, h, cl, v1, cram, s, os.path.basename(fn)))
-    return res
+                    if d < max(x1 - x0, y1 - y0) / 2 + 40: s.votes.setdefault(k, Counter())[o[1]] += 1
+                kk = (m, pal, len(cl))
+                if kk not in s.keep or abs(z - 1.2) < abs(s.keep[kk][1] - 1.2) - 0.01:
+                    im = draw(cl, v1, cram, z); bb = im.getbbox()
+                    if bb: s.keep[kk] = (im.crop(bb), z, tag)
+    def write(s, out):
+        for f in glob.glob(out + '/m*.png'): os.remove(f)
+        index = {}
+        for (m, pal), cn in sorted(s.cnt.items()):
+            hs = s.votes.get((m, pal), {}); h = max(hs, key=hs.get) if hs else 0
+            # よく見た部品の数（いちばん多い回数の 3 割以上）のうち、部品がいちばん多いもの。たまにしか無い「同じ種類が重なったコマ」と、部品の欠けたコマの両方をさける
+            top = max(cn.values()); n0 = max(k for k in cn if cn[k] >= max(2, 0.3 * top) or cn[k] == top)
+            if (m, pal, n0) not in s.keep: continue
+            im, z, tag = s.keep[(m, pal, n0)]
+            if im.width * im.height < 100: continue
+            name = 'm%d_p%02X_%s' % (m, pal, ('%08X' % h) if h else 'none'); im.save(os.path.join(out, name + '.png'))
+            index[name] = dict(size=im.size, parts=n0, scale=round(z, 3), seen=sum(cn.values()), votes={('%08X' % k): v for k, v in hs.items()}, state=tag); print(name, im.size, '部品', n0, '見た回数', sum(cn.values()), '票', dict(('%08X' % k, v) for k, v in sorted(hs.items(), key=lambda kv: -kv[1])[:3]))
+        json.dump(index, open(os.path.join(out, 'index.json'), 'w'), indent=1)
 if __name__ == '__main__':
-    from collections import Counter
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original', 'sprites', 'leynos2'); os.makedirs(out, exist_ok=True)
-    for f in glob.glob(out + '/m*.png'): os.remove(f)
-    res = collect(sys.argv[1]); by = {}
-    for r in res: by.setdefault((r[0], r[1]), []).append(r)
-    index = {}
-    for (m, pal), rs in sorted(by.items()):
-        hs = Counter(r[2] for r in rs if r[2]); h = hs.most_common(1)[0][0] if hs else 0
-        sig = Counter(tuple(sorted(it[0]['src'] for it in r[3])) for r in rs); cn = Counter(len(r[3]) for r in rs); n0 = max([k for k, v in cn.items() if v >= 2] or [cn.most_common(1)[0][0]])
-        # 2 回以上見た部品の数のうち、いちばん多いもの（部品がそろったコマ）。その中で、倍率がふつう（1.2）に近いもの
-        c = [r for r in rs if len(r[3]) == n0]; r = min(c, key=lambda r: abs(r[6] - 1.2)); im = draw(r[3], r[4], r[5], r[6]); bb = im.getbbox()
-        if not bb: continue
-        im = im.crop(bb)
-        if im.width * im.height < 100: continue
-        name = 'm%d_p%02X_%s' % (m, pal, ('%08X' % h) if h else 'none'); im.save(os.path.join(out, name + '.png'))
-        index[name] = dict(size=im.size, parts=n0, scale=round(r[6], 3), seen=len(rs), votes={('%08X' % k): v for k, v in hs.items()}, state=r[7]); print(name, im.size, '部品', n0, '見た回数', len(rs), '票', dict(('%08X' % k, v) for k, v in hs.most_common(3)))
-    json.dump(index, open(os.path.join(out, 'index.json'), 'w'), indent=1)
+    if sys.argv[1] == 'again':      # ためたもの（/tmp/l2spr_acc.pkl）から、選び方だけ変えて書き直す
+        import pickle; acc = Acc(); acc.cnt, acc.votes, acc.keep = pickle.load(open('/tmp/l2spr_acc.pkl', 'rb')); acc.write(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original', 'sprites', 'leynos2')); sys.exit()
+    # python3 romtools/leynos2_sprites.py <状態ファイルの置き場> [動かすフレーム数]
+    # フレーム数を付けると、状態ファイルごとに実機を動かし（右へ進む。自機の耐久力は戻す。敵は倒さない）、15 フレームごとのコマも集める
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original', 'sprites', 'leynos2'); os.makedirs(out, exist_ok=True); acc = Acc()
+    files = sorted(glob.glob(sys.argv[1] + '/l2_*_m[1-7]*.st')); N = int(sys.argv[2]) if len(sys.argv) > 2 else 0
+    if N:
+        from saturn_emu import Sat
+        e = Sat(); e.run(2)
+    for fn in files:
+        m = int(re.search(r'_m(\d)', fn).group(1)); b = open(fn, 'rb').read(); tag = os.path.basename(fn); acc.add(m, b, tag)
+        if N:
+            try: e.load(b)
+            except Exception: continue
+            for t in range(N):
+                e.poke8(0x060189A8, 2); e.poke8(0x060189A9, 0xBC); keys = ['RIGHT'] if (t // 150) % 3 != 2 else ['LEFT']
+                if t % 8 < 4: keys.append('B')
+                if t % 120 > 90: keys.append('A')
+                e.step(keys)
+                if t % 15 == 14: acc.add(m, e.save(), '%s+%d' % (tag, t + 1))
+            print(tag, 'まで', len(acc.cnt), '組', flush=True)
+    import pickle; pickle.dump((acc.cnt, acc.votes, acc.keep), open('/tmp/l2spr_acc.pkl', 'wb'))     # 選び方だけ変えてやり直せるように、ためたものを残す
+    acc.write(out)
