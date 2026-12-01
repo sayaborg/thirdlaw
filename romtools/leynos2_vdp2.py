@@ -16,7 +16,7 @@ def layer(b, which='nbg0'):
         k = (cn, po, hf, vf)
         if k not in cache:
             t = np.zeros((16, 16), np.uint8)
-            for i in range(4): a = ((cn + i) * 0x20) & 0x7FFFF; d = np.frombuffer(by[a:a + 64], np.uint8).reshape(8, 8); t[(i // 2) * 8:(i // 2) * 8 + 8, (i % 2) * 8:(i % 2) * 8 + 8] = d
+            for i in range(4): a = (cn * 0x20 + i * 64) & 0x7FFFF; d = np.frombuffer(by[a:a + 64], np.uint8).reshape(8, 8); t[(i // 2) * 8:(i // 2) * 8 + 8, (i % 2) * 8:(i % 2) * 8 + 8] = d
             if hf: t = t[:, ::-1]
             if vf: t = t[::-1]
             im = pal[(po + t.astype(int)) & 0x7FF].copy(); im[t == 0] = 0; cache[k] = im
@@ -26,8 +26,8 @@ def layer(b, which='nbg0'):
         for cy in range(32):
             for cx in range(32):
                 w = struct.unpack('>H', by[base + (cy * 32 + cx) * 2:base + (cy * 32 + cx) * 2 + 2])[0]
-                cn = ((w & 0x3FF) << 2) | (scn & 3) | ((scn & 0x1C) << 10); po = ((w >> 12) & 7) << 8
-                out[py + cy * 16:py + cy * 16 + 16, px + cx * 16:px + cx * 16 + 16] = cell(cn, po, (w >> 10) & 1, (w >> 11) & 1)
+                big = bool(pncn & 0x4000); cn = (((w & 0xFFF) << 2) | (scn & 3) | ((scn & 0x10) << 10)) if big else (((w & 0x3FF) << 2) | (scn & 3) | ((scn & 0x1C) << 10)); po = ((w >> 12) & 7) << 8
+                out[py + cy * 16:py + cy * 16 + 16, px + cx * 16:px + cx * 16 + 16] = cell(cn, po, 0 if big else (w >> 10) & 1, 0 if big else (w >> 11) & 1)
     return Image.fromarray(out), dict(pncn='%04X' % pncn, mpof=mpof, planes=planes, scroll=(g(0x70) & 0x7FF, g(0x74) & 0x7FF))
 if __name__ == '__main__':
     im, info = layer(open(sys.argv[1], 'rb').read(), sys.argv[3] if len(sys.argv) > 3 else 'nbg0'); bg = Image.new('RGB', im.size, (30, 20, 50)); bg.paste(im, (0, 0), im); bg.save(sys.argv[2]); print(info)
@@ -39,17 +39,20 @@ def fullmap(b, k=0, pncn_reg=0x38):
     def sec(name):
         i = b.find(bytes([len(name)]) + name); L = struct.unpack('<I', b[i + 1 + len(name):i + 5 + len(name)])[0]; return np.frombuffer(b[i + 5 + len(name):i + 5 + len(name) + L], '<u2').byteswap().tobytes()
     ram = sec(b'WorkRAML') + sec(b'WorkRAMH'); W, H, d = maplayer(ram, k)
-    v1, v2, cram = parse(b); r = regs(b); by = v2.byteswap().tobytes(); scn = int(r[pncn_reg // 2]) & 0x1F
+    v1, v2, cram = parse(b); r = regs(b); by = v2.byteswap().tobytes(); scn = int(r[pncn_reg // 2]) & 0x1F; big = bool(int(r[pncn_reg // 2]) & 0x4000)
     pal = np.array([(*rgb(int(c)), 255) for c in cram], np.uint8); out = np.zeros((H * 16, W * 16, 4), np.uint8); cache = {}
     ws = np.frombuffer(d, '>u2').reshape(H, W)
     for cy in range(H):
         for cx in range(W):
             w = int(ws[cy, cx]); key = w
             if key not in cache:
-                cn = ((w & 0x3FF) << 2) | (scn & 3) | ((scn & 0x1C) << 10); t = np.zeros((16, 16), np.uint8)
-                for i in range(4): a = ((cn + i) * 0x20) & 0x7FFFF; t[(i // 2) * 8:(i // 2) * 8 + 8, (i % 2) * 8:(i % 2) * 8 + 8] = np.frombuffer(by[a:a + 64], np.uint8).reshape(8, 8)
-                if w & 0x400: t = t[:, ::-1]
-                if w & 0x800: t = t[::-1]
+                # 名前 1 語の読み方は 2 通り（設定の 14 ビット目）：0＝絵の番号 10 ビット＋裏返し 2 ビット、1＝絵の番号 12 ビットで裏返しなし
+                if big: cn = ((w & 0xFFF) << 2) | (scn & 3) | ((scn & 0x10) << 10)
+                else: cn = ((w & 0x3FF) << 2) | (scn & 3) | ((scn & 0x1C) << 10)
+                t = np.zeros((16, 16), np.uint8)
+                for i in range(4): a = (cn * 0x20 + i * 64) & 0x7FFFF; t[(i // 2) * 8:(i // 2) * 8 + 8, (i % 2) * 8:(i % 2) * 8 + 8] = np.frombuffer(by[a:a + 64], np.uint8).reshape(8, 8)
+                if not big and w & 0x400: t = t[:, ::-1]
+                if not big and w & 0x800: t = t[::-1]
                 im = pal[((((w >> 12) & 7) << 8) + t.astype(int)) & 0x7FF].copy(); im[t == 0] = 0; cache[key] = im
             out[cy * 16:cy * 16 + 16, cx * 16:cx * 16 + 16] = cache[key]
     return Image.fromarray(out)

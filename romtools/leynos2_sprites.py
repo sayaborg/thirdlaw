@@ -10,11 +10,15 @@ from leynos2_vdp1 import parse, cmds, tex
 def ramof(b):
     def sec(name): i = b.find(bytes([len(name)]) + name); L = struct.unpack('<I', b[i + 1 + len(name):i + 5 + len(name)])[0]; return np.frombuffer(b[i + 5 + len(name):i + 5 + len(name) + L], '<u2').byteswap().tobytes()
     return sec(b'WorkRAML') + sec(b'WorkRAMH')
-def objects(ram):
-    H = 0x100000; out = []
+def objects(ram, m=0):
+    """物体の表から：(番号, 処理の番地, 自機からの相対位置)。自機（3 番）は番地 1 として入れる（自機の絵に、近くの敵の票が入らないように）。
+    任務 3 の試合の相手は、どの回も同じ処理（$060A0234）なので、試合の印（$002FFC35）を付けて 0x03000000＋印 として区別する。"""
+    H = 0x100000; out = [(3, 1, 0.0, 0.0)]
     for n in list(range(9, 19)) + list(range(81, 113)):
         a = H + 0x18824 + 120 * n; h = struct.unpack('>I', ram[a + 4:a + 8])[0]; rx, ry = struct.unpack('>hh', ram[a + 0x20:a + 0x24])
-        if h and 0x060A0000 <= h < 0x060C0000 and abs(rx - 0x4000) < 16 * 600 and abs(ry - 0x4000) < 16 * 500: out.append((n, h, (rx - 0x4000) / 16, (ry - 0x4000) / 16))
+        if h and 0x060A0000 <= h < 0x060C0000 and abs(rx - 0x4000) < 16 * 600 and abs(ry - 0x4000) < 16 * 500:
+            if m == 3 and h == 0x060A0234: h = 0x03000000 | ram[0xFFC35]
+            out.append((n, h, (rx - 0x4000) / 16, (ry - 0x4000) / 16))
     return out
 def quads(v1):
     lx = ly = 0; out = []
@@ -86,10 +90,10 @@ class Acc:
     def __init__(s): s.cnt = {}; s.votes = {}; s.keep = {}
     def add(s, m, b, tag):
         from collections import Counter
-        try: v1, v2, cram = parse(b); objs = objects(ramof(b))
+        try: v1, v2, cram = parse(b); objs = objects(ramof(b), m)
         except Exception: return
         qs = quads(v1); z = zoom(qs); pos = []
-        if objs:
+        if len(objs) > 1:
             cx, cy, nv = center(qs, objs, z)
             if nv >= 2: pos = [(n, h, cx + z * rx, cy + z * ry) for n, h, rx, ry in objs]
         groups = {}
@@ -100,8 +104,9 @@ class Acc:
                 x0 = min(q[2][0] for q in cl); y0 = min(q[2][1] for q in cl); x1 = max(q[2][2] for q in cl); y1 = max(q[2][3] for q in cl); k = (m, pal)
                 s.cnt.setdefault(k, Counter())[len(cl)] += 1
                 if pos:
-                    d, o = min((abs((x0 + x1) / 2 - o[2]) + abs((y0 + y1) / 2 - o[3]), o) for o in pos)
-                    if d < max(x1 - x0, y1 - y0) / 2 + 40: s.votes.setdefault(k, Counter())[o[1]] += 1
+                    ds = sorted((abs((x0 + x1) / 2 - o[2]) + abs((y0 + y1) / 2 - o[3]), o[1]) for o in pos); d, hh = ds[0]; d2 = min([x for x, h2 in ds[1:] if h2 != hh and x > d + 6] or [9999])      # 同じ所に重なっている別の処理（本体と付属の組）は数えない
+                    # 票は、いちばん近い物体がはっきりしているときだけ（別の種類の物体が 1.5 倍より遠い）
+                    if d < max(x1 - x0, y1 - y0) / 2 + 40 and d2 > 1.5 * d + 8: s.votes.setdefault(k, Counter())[hh] += 1
                 kk = (m, pal, len(cl))
                 if kk not in s.keep or abs(z - 1.2) < abs(s.keep[kk][1] - 1.2) - 0.01:
                     im = draw(cl, v1, cram, z); bb = im.getbbox()
