@@ -258,7 +258,10 @@ const VS = (function () {
         if (o.k === 96) e = mk('v10mine', 160, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#8a4a6a' });
         else if (o.k === 88) { if (s.wormDead || s.worm || s.wormWait > 0 || Math.abs(o.x - px) > 40 || Math.abs(o.y - py) > 48) continue;   // 種類 58：16 個の穴にひそむ「1 匹」の長い敵（解析 32）。自機が穴に触れると、その穴から出る。同時に出るのは 1 匹だけ
           const hd = mk('v10worm', s.wormHp || 1600, [10, 10], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a7a4a', ang: Math.atan2(m.y - s.Y(o.y), m.x - s.X(o.x)), trail: [], life: 0 }); hd.k = 88; s.worm = hd; s.act.push(hd); w.enemies.push(hd); if (!s.wormSaid) { s.wormSaid = 1; say(s, '穴から何かが出てくる', 3); } continue; }
-        else if (o.k === 92) e = mk('v10run', 1, [24, 16], { x: s.X(o.x), y: s.Y(o.y), ly: 1, inv: 1, col: '#a07030' });
+        else if (o.k === 92) { e = mk('v10run', 1, [24, 16], { x: s.X(o.x), y: s.Y(o.y), ly: 1, inv: 1, col: '#a07030' }); s.flag12 = 0; }   // 5C を出すとき印 $7E19D4 を 0 にする（$84:BFD1。解析 39）
+        // 種類 12（解析 39）：敵のアサルトスーツ（ステージ1 と同じ処理 $82:9EE1、ひな形 $83:A081、耐久力 280）。印 $7E19D4 が 0 でないときだけ出る（$84:C080）。
+        // 印は場面の中の出来事で立つ（$82:CA10 など）。試作では場面の始めから立っていて、5C が出ると消える【仮】
+        else if (o.k === 18) { if (s.flag12 === 0) { o.done = 1; continue; } e = { type: 'suit', x: s.X(o.x), y: A.groundAt(s.X(o.x), s.Y(o.y - 20)), hp: 280, hp0: 280, k7: 54, f7: 0, pilot: P7[54], cd: 64 }; if (e.y < -1e8) e.y = s.Y(o.y); }
         else if (o.k === 90) e = mk('v10walk', 300, [10, 20], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#7a6a8a', dir: -1, cd: 120 });
         // 種類 5E（解析 34・38）：カメラが横 3904・縦 448 に入ると知らせ。そのあと 128 フレームごとに物を 1 つ出す（$84:C053、ひな形 $83:B554、処理 $82:CAEE）。
         // 出た物：耐久力 2000、右上へ 0.75 px/f ずつ（横 +0.75・縦 −0.75）動き、地図の横 4544 で止まる。体当たりや弾の処理は見つからない。何の物か（足場か、敵か）は未確認、見た目は【仮】
@@ -266,7 +269,7 @@ const VS = (function () {
         else { o.done = 1; continue; }
         o.done = 1; e.k = o.k; s.act.push(e); w.enemies.push(e); }
       if (s.src5e && (s.t5e = (s.t5e || 0) + 1) % 128 === 0) { const o = s.src5e, e = mk('v10drift', 2000, [14, 14], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a6a7a' }); e.k = 0x5F; e.t = 0; s.act.push(e); w.enemies.push(e); }
-      for (const e of s.act) { if (e.hp <= 0) continue; e.t++; if (e.k === 0x5F) { if (s.mx(e.x) < 4544) { e.x += 0.75 * PX; e.y += 0.75 * PX; } continue; } const near = Math.abs(m.x - e.x) < (e.hr[0] + 10 * PX) && Math.abs(m.y - e.y) < (e.hr[1] + 20 * PX);
+      for (const e of s.act) { if (e.hp <= 0) continue; e.t++; if (e.k === 0x5F) { if (s.mx(e.x) < 4544) { e.x += 0.75 * PX; e.y += 0.75 * PX; } continue; } if (e.k === 18) { e.f7++; if (e.t % 64 === 0 && Math.abs(m.x - e.x) >= 40 * PX) aimed(w, { x: e.x, y: e.y + 20 * PX }, 2.5, 6); continue; } const near = Math.abs(m.x - e.x) < (e.hr[0] + 10 * PX) && Math.abs(m.y - e.y) < (e.hr[1] + 20 * PX);
         // 種類 5A（$82:CDBC。解析 34）：下の通路を歩く敵。32 フレームごとに乱数で左か右を選ぶ。撃つ間は構えの時計（＋12）が切れてから。歩く速さ・耐久力・弾は【仮】
         if (e.k === 90) { if (e.t % 32 === 0) e.dir = rnd(s) < 0.5 ? 1 : -1; const nx = e.x + e.dir * 0.75 * PX, mxn = s.mx(nx); if (mxn > 232 && mxn < 1600) e.x = nx;
           const side = m.x >= e.x ? 1 : -1; if (--e.cd < 0 && Math.abs(m.y - e.y) < 40 * PX && Math.abs(m.x - e.x) < 200 * PX) { shotH(w, e.x + side * 12 * PX, e.y - 6 * PX, side, 2.5, 12); e.cd = 96; } }
