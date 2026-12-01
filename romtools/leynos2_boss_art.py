@@ -15,6 +15,7 @@ def L(a): return (e.peek16(a) << 16) | e.peek16(a + 2)
 def W32(a, v):
     for i in range(4): e.poke8(a + i, (v >> (24 - 8 * i)) & 255)
 def W16(a, v): e.poke8(a, (v >> 8) & 255); e.poke8(a + 1, v & 255)
+# 最後の敵が画面の外にいるときは、20 フレームごとに自機をその 120 px 左へ運ぶ（出した物が自分で地図の決まった所へ行く種類がある）
 if spawn:
     tbl = [L(0x060A0000 + i * 4) for i in range(24)]; r1 = 0x0601ADF8
     W32(r1 + 32, 0); W32(r1 + 44 + 32, 0); W16(r1 + 44 + 24, 0x4000 + 120 * 16); W16(r1 + 44 + 26, 0x4000); W16(r1 + 16, 1); W32(r1 + 40, tbl[tbl.index(a0)])
@@ -24,7 +25,7 @@ for t in range(400):
     for n in range(81, 113):
         a = 0x06018824 + n * 120; h = L(a + 4)
         if 0 <= h - a0 < 0x400 and e.peek16(a + 0x1C) > 0: boss = (n, (e.peek16(a + 0x20) - 0x4000) / 16, (e.peek16(a + 0x22) - 0x4000) / 16)
-    if boss and t % 20 == 0 and not spawn and (abs(boss[1]) > 120 or abs(boss[2]) > 60):      # 自機を最後の敵の 120 px 左へ運ぶ
+    if boss and t % 20 == 0 and (abs(boss[1]) > 120 or abs(boss[2]) > 60):
         W32(0x060189FC, (L(0x060189FC) + int((boss[1] - 120) * 16)) & 0xFFFFFFFF); W32(0x06018A00, (L(0x06018A00) + int(boss[2] * 16)) & 0xFFFFFFFF)
     e.step(['RIGHT'] if t % 40 < 3 else [])
     if boss and abs(boss[1]) < 150 and abs(boss[2]) < 90 and t % 5 == 0:

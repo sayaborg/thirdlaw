@@ -19,7 +19,8 @@ ALIAS = {}
 # 票では決まらなかったので、実機で 1 回戦ずつ撃って進めた状態（l2_duelN_m3_r1〜5.st）から、その回の相手の色の組だけを描いた絵を使う（任務 3 の試合の相手）
 MANUAL = {(3, '60A013C'): 'm3_duel_r1', (3, '60A457C'): 'm3_duel_r2', (3, '60A1CA8'): 'm3_duel_r3', (3, '60A5BBC'): 'm3_duel_r4', (3, '60A7810'): 'm3_duel_r5',
           # 最後の敵：romtools/leynos2_boss_art.py が、物体の表に直接出して撮った絵（解析 18 の 15 章。任務 2 は色が正しいか未確認）
-          (2, '60A5D58'): 'm2_boss_60A5D58', (5, '60A1CA8'): 'm5_boss_60A1CA8'}
+          (2, '60A5D58'): 'm2_boss_60A5D58', (5, '60A1CA8'): 'm5_boss_60A1CA8',
+          (2, '60A1D50'): 'm2_boss_60A1D50', (2, '60A862C'): 'm2_boss_60A862C', (4, '60A4A84'): 'm4_boss_60A4A84'}
 vs = open('assets/original/vscenes.js', encoding='utf-8').read(); n = 0
 for m in range(1, 8):
     i = vs.index('"%d":' % (20 + m)); seg = vs[i:vs.index('"%d":' % (21 + m)) if m < 7 else len(vs)]; used = {}
