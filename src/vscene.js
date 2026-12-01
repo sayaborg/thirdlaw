@@ -254,17 +254,20 @@ const VS = (function () {
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
       for (const o of s.todo) { if (o.done || Math.abs(o.x - (s.camL + 128)) > 190) continue; let e = null;
         if (o.k === 96) e = mk('v10mine', 160, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#8a4a6a' });
-        else if (o.k === 88) { if (Math.abs(o.x - px) > 40 || Math.abs(o.y - py) > 48) continue; e = mk('v10amb', 1600, [14, 18], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a7a4a', wait: Math.floor(rnd(s) * 64) }); }
+        else if (o.k === 88) { if (s.wormDead || s.worm || s.wormWait > 0 || Math.abs(o.x - px) > 40 || Math.abs(o.y - py) > 48) continue;   // 種類 58：16 個の穴にひそむ「1 匹」の長い敵（解析 32）。自機が穴に触れると、その穴から出る。同時に出るのは 1 匹だけ
+          const hd = mk('v10worm', s.wormHp || 1600, [10, 10], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a7a4a', ang: Math.atan2(m.y - s.Y(o.y), m.x - s.X(o.x)), trail: [], life: 0 }); hd.k = 88; s.worm = hd; s.act.push(hd); w.enemies.push(hd); if (!s.wormSaid) { s.wormSaid = 1; say(s, '穴から何かが出てくる', 3); } continue; }
         else if (o.k === 92) e = mk('v10run', 1, [24, 16], { x: s.X(o.x), y: s.Y(o.y), ly: 1, inv: 1, col: '#a07030' });
         else { o.done = 1; continue; }
         o.done = 1; e.k = o.k; s.act.push(e); w.enemies.push(e); }
       for (const e of s.act) { if (e.hp <= 0) continue; e.t++; const near = Math.abs(m.x - e.x) < (e.hr[0] + 10 * PX) && Math.abs(m.y - e.y) < (e.hr[1] + 20 * PX);
         if (e.k === 96) { if (near && !(e.cd > 0)) { hurt(w, 20); e.cd = 30; } if (e.cd > 0) e.cd--; }
-        else if (e.k === 88) { if (e.t > e.wait && (e.t - e.wait) % 64 === 0) aimed(w, e, 2.5, 8); }
+        else if (e.k === 88) { e.life++; let da = Math.atan2(m.y - e.y, m.x - e.x) - e.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); e.ang += A.clamp(da, -0.035, 0.035); e.x += Math.cos(e.ang) * 2 * PX; e.y += Math.sin(e.ang) * 2 * PX;   // 頭：自機のほうへ向きを少しずつ変えながら進む。体（8 節）は頭の通った道をたどる（$84:C1A3・C1D4）。回る速さと進む速さは【仮】
+          e.trail.push([e.x, e.y]); if (e.trail.length > 8 * 8) e.trail.shift(); e.seg = []; for (let k = 1; k <= 8; k++) { const q = e.trail[e.trail.length - 1 - k * 7]; if (q) e.seg.push(q); }
+          const hit = near || e.seg.some(q => Math.abs(m.x - q[0]) < 14 * PX && Math.abs(m.y - q[1]) < 24 * PX); if (hit && !(e.cd > 0)) { hurt(w, 16); e.cd = 30; } if (e.cd > 0) e.cd--;   // 触れたときの傷 16 は【仮】
+          if (e.life > 600) { s.wormHp = e.hp; e.hp = 0; e.back = 1; } }                                                              // 【仮】10 秒で穴へ戻る（原作は節を出しきると戻る）。耐久力は持ちこす
         else if (e.k === 92) { if (!e.go && py >= 472 && py <= 524) { e.go = 1; say(s, '何かが走ってくる', 3); } if (e.go) { e.x += 2 * PX; if (near && !(e.cd > 0)) { hurt(w, 24); if (!w.ghost) m.vx = 4 * VPF; e.cd = 30; } if (e.cd > 0) e.cd--; if (s.mx(e.x) > s.W) e.hp = 0; } } }
-      for (const e of s.act) if (e.hp <= 0) s.ep += e.pts || 0;                                                                   // 倒した敵の点（原作の EP。難しさを掛ける前の値）
-      if (d.late && !s.boss5 && px >= (d.late[0] || s.W - 300) && (n !== 25 || (!s.act.length && !s.todo.some(t => !t.done)))) { s.boss5 = L2F(s, w, [Math.min(s.W - 120, px + 220), s.my(m.y) - (n === 21 ? 90 : 0), 'f', d.late[1], 11, 2]); s.boss5.pts = d.late[2]; say(s, '大きい敵が来る', 4); }
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
+      if (s.worm && s.worm.hp <= 0) { if (!s.worm.back) { s.wormDead = 1; say(s, '長い敵を倒した', 3); } s.worm = null; s.wormWait = Math.floor(rnd(s) * 64); } if (s.wormWait > 0) s.wormWait--;   // 戻ったあとは 0〜63 フレームの乱数の待ち（$82:C9D0）。頭を倒すと、もう出ない（$7E007C）
       if (px >= 4400 && py <= 260 && !s.next) s.next = 11; },
     status(s) { return ''; } };
   // ── 場面 11：対空砲の列（原作のステージ6 の終わり）。解析 18（実測）・19（プログラム） ──
