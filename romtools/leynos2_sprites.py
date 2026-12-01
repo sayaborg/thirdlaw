@@ -112,8 +112,9 @@ class Acc:
                     im = draw(cl, v1, cram, z); bb = im.getbbox()
                     if bb: s.keep[kk] = (im.crop(bb), z, tag)
     def write(s, out):
-        for f in glob.glob(out + '/m*.png'): os.remove(f)
-        index = {}
+        for f in glob.glob(out + '/m*_p*.png'): os.remove(f)      # 手で撮った絵（_duel_、_boss_）は残す
+        old = json.load(open(os.path.join(out, 'index.json'))) if os.path.exists(os.path.join(out, 'index.json')) else {}
+        index = {k: v for k, v in old.items() if '_duel_' in k or '_boss_' in k}
         for (m, pal), cn in sorted(s.cnt.items()):
             hs = s.votes.get((m, pal), {}); h = max(hs, key=hs.get) if hs else 0
             # よく見た部品の数（いちばん多い回数の 3 割以上）のうち、部品がいちばん多いもの。たまにしか無い「同じ種類が重なったコマ」と、部品の欠けたコマの両方をさける

@@ -25,7 +25,8 @@ def objs():
     out = []
     for n in range(81, 113):
         a = 0x06018824 + n * 120; h = L(a + 4) or L(a); hp = e.peek16(a + 0x1C)     # ＋04 が 0 でも ＋00 が動いていれば生きている（画面の外へ出た敵。任務 5 で見た）
-        if (L(a) >> 16) == 0x060A and (h >> 16) == 0x060A and 0 < hp <= 20000: out.append((n, h, hp, (e.peek16(a + 0x20) - 0x4000) / 16, (e.peek16(a + 0x22) - 0x4000) / 16, L(a + 4) != 0))
+        # ＋00 が本体の処理のこともある（任務 1 の最後の敵）
+        if ((L(a) >> 16) == 0x060A or (L(a + 4) >> 16) == 0x060A) and (h >> 16) == 0x060A and 0 < hp <= 20000: out.append((n, h, hp, (e.peek16(a + 0x20) - 0x4000) / 16, (e.peek16(a + 0x22) - 0x4000) / 16, L(a + 4) != 0))
     return out
 got = 0; tgt = None; t = 0; facing = 0; idle = 0
 for t in range(N):

@@ -17,7 +17,9 @@ COMMON = {0x40, 0x45, 0x83, 0x88}
 # 別の名前の票で引きたい種類があれば、ここに書く（今は無い）
 ALIAS = {}
 # 票では決まらなかったので、実機で 1 回戦ずつ撃って進めた状態（l2_duelN_m3_r1〜5.st）から、その回の相手の色の組だけを描いた絵を使う（任務 3 の試合の相手）
-MANUAL = {(3, '60A013C'): 'm3_duel_r1', (3, '60A457C'): 'm3_duel_r2', (3, '60A1CA8'): 'm3_duel_r3', (3, '60A5BBC'): 'm3_duel_r4', (3, '60A7810'): 'm3_duel_r5'}
+MANUAL = {(3, '60A013C'): 'm3_duel_r1', (3, '60A457C'): 'm3_duel_r2', (3, '60A1CA8'): 'm3_duel_r3', (3, '60A5BBC'): 'm3_duel_r4', (3, '60A7810'): 'm3_duel_r5',
+          # 最後の敵：romtools/leynos2_boss_art.py が、物体の表に直接出して撮った絵（解析 18 の 15 章。任務 2 は色が正しいか未確認）
+          (2, '60A5D58'): 'm2_boss_60A5D58', (5, '60A1CA8'): 'm5_boss_60A1CA8'}
 vs = open('assets/original/vscenes.js', encoding='utf-8').read(); n = 0
 for m in range(1, 8):
     i = vs.index('"%d":' % (20 + m)); seg = vs[i:vs.index('"%d":' % (21 + m)) if m < 7 else len(vs)]; used = {}
@@ -27,7 +29,7 @@ for m in range(1, 8):
             nm = [k for k in ix if k.startswith(MANUAL[(m, init)])]
             if nm: art['vx_l2_%d_%s' % (m, init)] = 'data:image/png;base64,' + base64.b64encode(open(d + nm[0] + '.png', 'rb').read()).decode(); n += 1; print('任務 %d 種類 %s ← %s %s（手で決めた）' % (m, init, nm[0], ix[nm[0]]['size'])); continue
         for name, v in ix.items():
-            if '_duel_' in name: continue
+            if '_duel_' in name or '_boss_' in name: continue
             mm, pal, h = name.split('_'); p = int(pal[1:], 16)
             if mm != 'm%d' % m or p < 0x40 or p in COMMON or v['size'][0] > 420: continue
             if v['votes'] and max(v['votes'], key=v['votes'].get) == '00000001': continue      # 自機の絵
