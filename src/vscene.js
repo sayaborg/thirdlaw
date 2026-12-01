@@ -349,12 +349,16 @@ const VS = (function () {
   //  【仮】部品の位置（芯のまわり）と当たりの大きさ、弾を出す部品（下の部品 2 個が交代で、とした。原作の弾の出どころは未確認）、体当たりの動き（256 フレームのうち 96 フレーム自機へ寄る、2 px／f）、自機が上下に運ばれる動き（原作 $82:8C86。入れていない）。結末の絵は無く、文だけ
   SCN[17] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; const cx = s.X(256), cy = m.y + 80 * PX, P = (hp, ox, oy, o) => { const e = mk('v17part', hp, [22, 22], Object.assign({ x: cx + ox * PX, y: cy + oy * PX, ly: 1, col: '#8a4a4a' }, o)); w.enemies.push(e); return e; };
-      s.core = P(4800, 0, 0, { col: '#d0a040' }); s.parts = [P(3200, -70, 30, { ram: 1, hx: cx - 70 * PX, hy: cy + 30 * PX }), P(3200, 70, 30, { lock: 1 }), P(3000, -60, -50, { gun: 1, low: 1 }), P(3000, 60, -50, { gun: 1, low: 1 })]; s.f17 = 0; say(s, '最終機動兵器。芯を壊せ', 5); },
+      s.core = P(4800, 0, 0, { col: '#d0a040' }); s.parts = [P(3200, -70, 30, { ram: 1, hx: cx - 70 * PX, hy: cy + 30 * PX }), P(3200, 70, 30, { lock: 1 }), P(3000, -60, -50, { low: 1 }), P(3000, 60, -50, { gun: 1, low: 1 })]; s.f17 = 0; say(s, '最終機動兵器。芯を壊せ', 5); },
     tick(s, w) { const m = w.m; s.f17++;
       const lowDead = s.parts.some(e => e.low && e.hp <= 0);
+      for (const e of s.parts) if (e.ram && e.hp <= 0 && !e.second) { e.second = 1; e.hp = e.hp0 = 3200; e.col = '#b05a3a'; m.ev.push(['boom', e.x, e.y]); }   // 動く部品 A は 2 段：耐久力が尽きると、もう一度 3200（$82:DD21〜）
       for (const e of s.parts) { if (e.hp <= 0) continue; if (e.lock && !lowDead) e.hp = e.hp0;   // 動く部品の片方は、下の部品をどれか壊すまで耐久力が戻る（原作 $82:DED7）
-        if (e.ram) { const out = (s.f17 & 255) < 96, tx = out ? m.x : e.hx, ty = out ? m.y : e.hy, dx = tx - e.x, dy = ty - e.y, L = Math.hypot(dx, dy) || 1, v = Math.min(2 * PX, L); e.x += dx / L * v; e.y += dy / L * v;
-          if (out && !(e.cd > 0) && Math.abs(m.x - e.x) < 20 * PX && Math.abs(m.y - e.y) < 26 * PX) { hurt(w, 16); if (!w.ghost) m.vx = -4 * VPF; e.cd = 40; } if (e.cd > 0) e.cd--; }
+        if (e.ram) {   // 動く部品 A（$82:DD1D、$84:D1CE。解析 31）：待つ（112〜367 f の乱数）→ 構え 96 f → 突き 176 f（そのときの自機の高さで、画面の左の端へ）。当たると傷 16・左へ 4 px／f、そのあと 288 f 待つ
+          if (e.st == null) { e.st = 0; e.tm = 112 + Math.floor(rnd(s) * 256); }
+          if (--e.tm < 0) { if (e.st === 0) { e.st = 1; e.tm = 96; } else if (e.st === 1) { e.st = 2; e.tm = 176; e.ty = m.y; } else { e.st = 0; e.tm = 112 + Math.floor(rnd(s) * 256); } }
+          const out = e.st === 2, tx = out ? s.X(s.camL + 8) : e.hx, ty = out ? e.ty : e.hy, dx = tx - e.x, dy = ty - e.y, L = Math.hypot(dx, dy) || 1, v = Math.min(3 * PX, L); e.x += dx / L * v; e.y += dy / L * v;   // 寄る速さ 3 px／f は【仮】（表 $83:C9AC・C9B4 を読んでいない）
+          if (out && Math.abs(m.x - e.x) < 24 * PX && Math.abs(m.y - e.y) < 24 * PX) { hurt(w, 16); if (!w.ghost) m.vx = -4 * VPF; e.st = 0; e.tm = 288; } }
         else if (e.low && Math.abs(m.x - e.x) < 24 * PX && Math.abs(m.y - e.y) < 30 * PX && !w.ghost) { m.vx = -2 * VPF; m.vy = -2 * VPF; } }
       if (s.core.hp > 0) { const c = s.f17 % 148, g = s.parts.filter(e => e.gun && e.hp > 0); if (g.length && c < 48 && c % 12 === 0) { const e = g[Math.floor(s.f17 / 148) % g.length], sx = m.x > e.x ? 1 : -1, v = 3.5 * VPF * Math.SQRT1_2; w.shots.push({ x: e.x, y: e.y, vx: sx * v, vy: (m.y > e.y ? 1 : -1) * v, life: 8, big: 1, own: 0, dmg: 20, art: 'shotEn' }); } }
       else if (!s.result) { s.result = 'win'; s.endT = 0; for (const e of s.parts) e.hp = 0; say(s, '最終機動兵器を倒した', 5); }
