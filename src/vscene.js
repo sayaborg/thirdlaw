@@ -38,7 +38,7 @@ const VS = (function () {
   // 場面ごとの会話の表（原作 $83:96C8〜。$84:A29F が受けとり、比べる値が次の組の値に届くたびに 1 つ出す。解析 47）。原作の文がある版だけで出す（こちらで書いた文は無いので）
   //  比べる値：clock＝場面の時計（$19C2。試作は場面の始めからのフレーム数【推定】）、camX・camY＝画面の位置（$19CC・$19CE。地図の px）
   const dlgTick = s => { if (!VKT || !s.d.dlg) return; s.dlgI = s.dlgI || s.d.dlg.map(() => 0);
-    s.d.dlg.forEach((L, k) => { const q = L[1][s.dlgI[k]]; if (!q) return; const v = L[0] === 'clock' ? s.f : L[0] === 'camX' ? s.camL : s.camT; if (v >= q[0]) { s.dlgI[k]++; say(s, '', 5, q[1]); } }); };
+    s.d.dlg.forEach((L, k) => { const q = L[1][s.dlgI[k]]; if (!q) return; const v = L[0] === 'clock' ? s.f : L[0] === 'camX' ? s.camL : s.camT; if (v >= q[0]) { s.dlgI[k]++; if (VKT[q[1]]) say(s, '', 5, q[1]); } }); };
   const say = (s, t, sec, id) => { const pg = id && VKT && VKT[id]; if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = 3; } else { s.pages = null; s.msg = t; s.msgT = sec || 4; } };
   const hurt = (w, d) => { const m = w.m; if (m.hp <= 0 || w.ghost) return; m.hp -= d; m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); };
   const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };

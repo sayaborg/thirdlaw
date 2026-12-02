@@ -5,7 +5,7 @@ import struct, json, os
 ROM = os.environ.get('VALKEN_ROM', '/home/claude/rom/valken/Juusou Kihei Valken (Japan).sfc')
 r = open(ROM, 'rb').read(); base = 3 * 0x8000 - 0x8000
 W = lambda a: struct.unpack('<H', r[base + a:base + a + 2])[0]
-SCENE = {0x96C8: 0, 0x96E0: 1, 0x9700: 2, 0x970C: 2, 0x9718: 5, 0x9754: 7, 0x9764: 7, 0x9790: 10, 0x979C: 12, 0x97A8: 13, 0x97B8: 14, 0x97D0: 17, 0x977C: None, 0x9734: None, 0x97C4: None}
+SCENE = {0x96C8: 0, 0x96E0: 1, 0x9700: 2, 0x970C: 2, 0x9718: 5, 0x9754: 7, 0x9764: 7, 0x9790: 10, 0x979C: 12, 0x97A8: 13, 0x97B8: 14, 0x97D0: 17, 0x977C: 9, 0x9734: 6, 0x97C4: 15, 0xF318: 16}   # 977C・9734・97C4・F318 は会話の中身と、場面の始めの処理の並び（$80:A060 は場面 16 の通路を作る $84:D01C を呼ぶ）で決めた（解析 47 の追記）
 VAR = {0x19C2: 'clock', 0x19CC: 'camX', 0x19CE: 'camY'}
 out = []
 for st, sc in sorted(SCENE.items()):

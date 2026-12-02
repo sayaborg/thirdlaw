@@ -124,7 +124,7 @@
  },
  {
   "list": "9734",
-  "scene": null,
+  "scene": 6,
   "var": "clock",
   "pairs": [
    [
@@ -205,7 +205,7 @@
  },
  {
   "list": "977C",
-  "scene": null,
+  "scene": 9,
   "var": "clock",
   "pairs": [
    [
@@ -292,7 +292,7 @@
  },
  {
   "list": "97C4",
-  "scene": null,
+  "scene": 15,
   "var": "clock",
   "pairs": [
    [
@@ -317,6 +317,17 @@
    [
     580,
     "A202"
+   ]
+  ]
+ },
+ {
+  "list": "F318",
+  "scene": 16,
+  "var": "camX",
+  "pairs": [
+   [
+    384,
+    "A0E7"
    ]
   ]
  }
