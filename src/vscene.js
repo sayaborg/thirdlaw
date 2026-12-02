@@ -475,7 +475,7 @@ const VS = (function () {
   // ── レイノス2 の任務 1〜7（場面 21〜27）。解析 01〜12 ──
   //  原作から：任務の題、敵の配置（位置・種類・難しさによる出し分け。配置の表）、種類ごとの耐久力（実機の主記憶）、**地形の当たり（当たりの地図。解析 13）**、
   //   任務 1 の流れ（横 785 px で会話。その先に敵。時間では何も起きない。右の限界 5120 の壁）、任務 5〜7 は重力 0、任務 4 の補給部隊は 6 台（耐久力の合計 1600）で、横 3200〜3760 で合流する。
-  //   任務 3 は相手 1 機（横 312 の上の足場に出る。物体の耐久力 10000）。任務 7 の QZ は本体 2 つ（耐久力 10000 ずつ）と部品 12 個（1000×4、2000×3、1800×2、7000×1 ほか）。試作では本体 1 つ（耐久力 10000。倒れると終わりの印を立てる種類 8）にまとめた【仮】。
+  //   任務 3 は相手 1 機（横 312 の上の足場に出る。物体の耐久力 10000）。任務 7 の QZ は本体 2 つ（耐久力 10000 ずつ）と部品 12 個（1000×4、2000×3、1800×2、7000×1 ほか）。試作では 14 個とも置いた（解析 30）。終わりは種類 8（物体 100）が倒れたとき。それに弾が当たるのは芯と部品を全部壊した後【仮】。
   //   種類ごとの「歩く・飛ぶ・動かない」と速さは、実機で物体の速さ（+10・+12）を見て決めた（解析 12 の 8 章）。
   //  任務 6 の最後の敵は本体と腕 3 本とも耐久力 10000（実：l2_m6_lastroom の物体 109〜112。解析 25 の 4 章）。【仮】敵の細かい動きと撃ち方、勝ち負けの条件（任務 3 は、原作では点数で決まると思われる）、
   //   補給部隊の傷の受け方、壁が開く条件（それまでに出た敵を全部倒す）、自機（ヴァルケンの自機の物理のまま）。任務 5 の艦と任務 6 の始めの艦（物体なので当たりの地図にない）。
@@ -484,6 +484,9 @@ const VS = (function () {
     const e = mk(o[2] === 'b' ? 'l2part' : 'l2fly', o[3], big ? [22, 14] : [14, 10], { x: s.X(o[0]), y, ly: 1, col: o[2] === 'r' ? '#8a8a7a' : o[2] === 't' ? '#7a6a4a' : big ? '#6a7a8a' : '#8a6a4a', hy: y, k7: 100, dir: -1, uv: 0, f7: 0, big, still, spd: o[5] || 0.625 }); s.act.push(e); w.enemies.push(e); return e; };
   // 絵を選ぶための、原作の処理の番地（その種類の始めの処理）。試合の相手 5 機の順は、実機で 1 回戦ずつ撃って進めて見た（解析 18 の 12 章）
   const L2ART = { 21: '60A4924', 22: '60A5D58', 23: ['60A013C', '60A457C', '60A1CA8', '60A5BBC', '60A7810'], 25: '60A1CA8', 27: '60A05C4' };
+  // QZ の本体と部品（実：l2_begin_m7 の物体 99〜112。位置は本体 2 つ目＝物体 100 からのずれ。y は下が正。部品は本体と一緒に動く。解析 30）
+  //  [横, 縦, 耐久力, 芯]。物体 99（耐久力 10000、処理 $060A0A9C）を「芯」とした。
+  const QZP = [[-46, 3, 10000, 1], [-13, -89, 2000], [-51, 78, 2000], [-151, -49, 2000], [37, 1, 1000], [-136, 79, 1000], [-6, 91, 7000], [64, -18, 8000], [-42, 111, 1800], [-129, 3, 1800], [-21, 21, 1000], [-165, -77, 1000], [33, 61, 10000]];
   const L2DEF = {
     21: { win: 'reach', late: [6600, 5000, 100] },   // 最後の敵：カメラの横が 6832 をこえると出て、倒れると終わる（本体 $06038CF8〜）。正体は種類 14（$060A4924、耐久力 5000、点 100）。倒れると「最後の敵が倒れた印」を立てるのがこの種類（プログラムで確かめた）
     22: { win: 'reach', late: [3700, 5000, 200] },   // 門の先（前線基地の中。横 3584〜）に最後の敵。正体は種類 14（$060A5D58、耐久力 5000、点 200。印を立てる種類。プログラムで確かめた）。倒れると終わる（本体：敵がいなくて $0602F9D0 が 2）
@@ -494,7 +497,8 @@ const VS = (function () {
     27: { boss: 10000, win: 'boss' } };
   const l2 = n => ({
     start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], gates: [], talk: [] }; m.hp = m.hpMax = 256; s.act = []; s.bombs = []; s.todo = q.sp.map(o => ({ o })); s.gates = q.gates.map(g => ({ at: g[0], x: g[1], key: g[2], pts: g[3] })); s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120; s.gy = q.gy == null ? null : q.gy;
-      if (d.boss) { s.qz = mk('l2qz', d.boss, [70, 60], { x: m.x + 420 * PX, y: m.y, ly: 1, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27] }); w.enemies.push(s.qz); }
+      if (d.boss) { s.qz = mk('l2qz', d.boss, [70, 60], { x: m.x + 260 * PX, y: m.y - 40 * PX, ly: 1, inv: 1, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-191, -113] }); w.enemies.push(s.qz); s.qzp = [];
+        for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], q[2] >= 7000 ? [24, 18] : [14, 10], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]] }); s.qzp.push(e); w.enemies.push(e); } }
       if (n === 27) A.P.aMag = 0;
       say(s, 'MISSION ' + (n - 20) + '　' + s.d.title, 6); },
     tick(s, w) { const m = w.m, d = L2DEF[n], px = s.mx(m.x);
@@ -521,7 +525,10 @@ const VS = (function () {
         else if (--e.cd < 0 && (e.face || -1) === side) { shotH(w, e.x + side * 12 * PX, e.y + 20 * PX, side, 4, e.hv ? 2.6 : 2.2); e.cd = 780 + Math.floor(rnd(s) * 840);   /* 歩く敵：実機では 1 機あたり 13〜27 秒に 1 発（弾の速さ 4 px／f）。その幅の乱数にした（原作の決め方は未読） */ } }
       const c = s.conv; if (c && c.hp > 0) { c.x += 1.5 * PX;   // 補給部隊の速さ 1.5 px／f（実機。自機を待たずに進みつづける）
         if (s.f % 240 === 0 && s.act.some(e => e.hp > 0 && Math.abs(e.x - c.x) < 200 * PX)) c.hp -= 60; }
-      const z = s.qz; if (z && z.hp > 0) { z.x += (s.mx(z.x) - px < 200 ? 1.2 : 0.3) * PX; z.x = Math.min(z.x, s.X(s.W - 80)); if (s.d.zeroG) z.y += A.clamp(m.y - z.y, -0.4 * PX, 0.4 * PX); if (s.f % 110 === 0) aimed(w, z, 4, 2.6); }
+      const z = s.qz; if (z && z.hp > 0) { z.x += (s.mx(z.x) - px < 200 ? 1.2 : 0.3) * PX; z.x = Math.min(z.x, s.X(s.W - 80)); if (s.d.zeroG) z.y += A.clamp(m.y - z.y, -0.4 * PX, 0.4 * PX);
+        const live = s.qzp.filter(e => e.hp > 0); for (const e of live) { e.x = z.x + e.qo[0] * PX; e.y = z.y - e.qo[1] * PX; }
+        if (s.f % 110 === 0) aimed(w, live.length ? live[Math.floor(s.f / 110) % live.length] : z, 4, 2.6);
+        if (z.inv && !live.length) { z.inv = 0; say(s, '部品を全部壊した。QZ の本体を撃て', 4); } }   // 【仮】原作の記録では、芯と部品が全部壊れても物体 100 は 10000 のまま（記録がそこで終わる）。本体に当たるようになる時を決めた
       for (const e of s.act) if (e.hp <= 0) s.ep += e.pts || 0;                                                                   // 倒した敵の点（原作の EP。難しさを掛ける前の値）
       if (d.late && !s.boss5 && px >= (d.late[0] || s.W - 300) && (n !== 25 || (!s.act.length && !s.todo.some(t => !t.done)))) { s.boss5 = L2F(s, w, [Math.min(s.W - 120, px + 220), s.my(m.y) - (n === 21 ? 90 : 0), 'f', d.late[1], 11, 2]); s.boss5.pts = d.late[2]; if (L2ART[n]) s.boss5.vart = 'l2_' + (n - 20) + '_' + L2ART[n]; say(s, '大きい敵が来る', 4); }
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
