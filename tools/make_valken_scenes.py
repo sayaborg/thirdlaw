@@ -148,6 +148,11 @@ for i, title in enumerate(L2):
     out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'sp': sp, 'gates': gates, 'gy': (1408 - c['Y0']) if i == 1 else None, 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])]}}
     print('レイノス2 任務 %d：当たり %d、敵 %d' % (i + 1, len(out[21 + i]['rects']), len(sp)), {k: sum(1 for q in sp if q[2] == k) for k in 'gftrb'})
 out = dict(sorted(out.items()))
+# 場面ごとの会話の表（romtools/valken_dlg_lists.py。解析 47）
+dlp = os.path.join(root, 'assets', 'original', 'romdata', 'valken', 'dlg_lists.json')
+if os.path.exists(dlp):
+    for L in json.load(open(dlp)):
+        if L['scene'] in out: out[L['scene']].setdefault('dlg', []).append([L['var'], L['pairs']])
 json.dump(art, open(ap, 'w'))
 txt = ('// ヴァルケンの残りの場面（地形だけ）のデータ。tools/make_valken_scenes.py が作る。手で直さない。\n'
        '// rects：当たり [x0, y0, x1, y1, すり抜け, 左の上面, 右の上面]（地図の px、左上原点。坂だけ 7 個）。start：記録したときの自機の位置（地図の px）\n'
