@@ -402,7 +402,7 @@ const VS = (function () {
   //  【仮】ここでは、くり返しと走り続ける動きは入れていない。耐久 6000 の物体を、開始の位置の右 400 px に置き、倒すと場面 17 へ、とした。原作での役わりと攻撃は未確認
   // ── 場面 16：走り続ける通路（解析 27・33）。地図の 2048 px を右下へずらして 9 回くり返す。配置表：落ちる物 31、敵の機体 10、動かない物 8、相手（耐久力 6000）1 ──
   //  原作から：地形のくり返し、物の位置と数、耐久力（機体 300、相手 6000、落ちる物・動かない物 1）、機体は 64 フレームごと（横に 40 px 以上離れていれば）、動かない物は 32 フレームごとに撃つ。
-  //  【仮】自機が走りつづける動き（入れていない）、落ちる物が落ちはじめる条件（自機が 140 px まで近づいたら）と触れたときの傷、相手の動きと撃ち方、弾の威力、何もしないと 1902 フレームで死ぬ決まり（入れていない）。種類 70（触れると 8）と 76（壊せる物）は解析 35 で足した。80（8 フレームで消える係）と 0E は出していない。走りつづける動きは、原作では「立った状態をダッシュに書きかえる」作り（$82:A7D9。跳ぶことはできる：解析 36 で訂正）で、画面は勝手に 5 px／f で進む。試作にはダッシュが無いので入れていない（ブースターの扱いが未決定）。
+  //  【仮】自機が走りつづける動き（入れていない）、相手の動きと撃ち方、弾の威力。種類 70（触れると 8）と 76（壊せる物）は解析 35 で足した。80（8 フレームで消える係）と 0E は出していない。走りつづける動きは、原作では「立った状態をダッシュに書きかえる」作り（$82:A7D9。跳ぶことはできる：解析 36 で訂正）で、画面は勝手に 5 px／f で進む。試作にはダッシュが無いので入れていない（ブースターの扱いが未決定）。
   // 種類 7E の光線（$82:FBF3〜$82:FDBA。解析 43）：128 フレームの周期。0〜94 は自機との縦の差で向きを決める（自機が 8 px 以上上：上向き、0〜7：少し上、−8〜−1：少し下、それより下：下向き。真横はない）。
   // 95〜127 は 1 フレームおきに光線。前の 24〜36 px・上の 12〜28 px から、2 区切りで横 24〜32 px・縦 ±8／±16 px ずつ伸び、画面の外か地形で止まる。自機に触れると 8 の傷（1 フレームに 1 回）。
   const B7E = { sx: [24, 36, 36, 32], sy: [28, 28, 16, 12], dx: [24, 32, 32, 24], dy: [16, 8, -8, -16] };
@@ -421,6 +421,7 @@ const VS = (function () {
       if (!s.bigDead && s.camL < s.W - 400) { s.auto = 1; s.camL += 5; if (s.push) s.dyn = s.dyn.filter(r => r !== s.push); s.push = [s.X(s.camL - 200), s.X(s.camL + 100), s.Y(0), s.Y(s.H), 0]; s.dyn.push(s.push); s.solids(); }
       else if (s.auto) { s.auto = 0; s.dyn = s.dyn.filter(r => r !== s.push); s.push = null; s.solids(); }
       const px = s.mx(m.x), py = s.my(m.y);
+      if (py >= s.camT + 239 && m.hp > 0) hurt(w, 999);   // 画面の下（縦 239）に着くと耐久力が 0 になる（解析 36 の実測：何もしないと時計 1805 で足もとが無くなり、1837 に 0）
       if (s.auto && px < s.camL - 64 && !s.left) { s.left = 1; say(s, '置いていかれた（試作：この場面は通れないことがある）', 5); }
       for (const o of s.todo) { if (o.done || o.x > s.camL + 320 || o.x < s.camL - 64) continue; o.done = 1; let e = null;
         if (o.k === 0x78) { e = { type: 'suit', vart: 'v16k78', x: s.X(o.x), y: A.groundAt(s.X(o.x), s.Y(o.y - 20)), hp: 300, hp0: 300, k7: 54, f7: 0, pilot: P7[54], cd: 64 }; if (e.y < -1e8) e.y = s.Y(o.y); }
@@ -435,7 +436,8 @@ const VS = (function () {
       for (const e of s.act) { if (e.hp <= 0) continue; e.t++; const dx = (m.x - e.x) / PX, dy = (e.y - m.y) / PX, near = Math.abs(dx) < 20 && Math.abs(dy) < 28;
         if (e.k === 0x78) { e.f7++; if (e.t % 64 === 0 && Math.abs(dx) >= 40) aimed(w, { x: e.x, y: e.y + 20 * PX }, 2.5, 6); }
         else if (e.k === 0x72) { if (e.t % 31 === 0) { const sd = m.x >= e.x ? 1 : -1; w.shots.push({ x: e.x, y: e.y, vx: sd * 8 * VPF, vy: 0, life: 1, big: 1, own: 0, dmg: 4, art: 'shotEn' }); }   /* 種類 72（ひな形 $83:F374、処理 $82:F8BA。解析 44）：31 f ごとに、自機の側へ横 8 px/f の弾（ひな形 $83:F386、60 f で消える、傷 4【推定】）。撃てない向きなら出さない（$84:A190。試作では見ていない） */ if (near) { hurt(w, 20); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }
-        else if (e.k === 0x7A) { if (!e.go && Math.abs(dx) < 140) e.go = 1; if (e.go && !e.land) { e.vy += 0.15; e.y -= e.vy * PX; const g = A.groundAt(e.x, e.y + 4 * PX); if (g > -1e8 && e.y - 12 * PX <= g) { e.y = g + 12 * PX; e.land = 1; e.box = [e.x - 12 * PX, e.x + 12 * PX, e.y + 12 * PX, e.y - 12 * PX, 0]; s.dyn.push(e.box); s.solids(); } else if (near) { hurt(w, 20); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } } }
+        else if (e.k === 0x7A) { if (!e.land) { e.acc = Math.min((e.acc || 0) + 0x60, 0xF00); e.vyp = (e.vyp == null ? 8 : e.vyp) + e.acc / 256; e.y -= e.vyp * PX; const g = A.groundAt(e.x, e.y + 4 * PX); if (g > -1e8 && e.y - 12 * PX <= g) { e.y = g + 12 * PX; e.land = 1; } }   // 種類 7A（$84:F81A → $82:FA01。解析 56）：出たらすぐ、8 px／f で落ちはじめ、毎フレーム速さに（0x60 ずつ増える値 ÷256、最大 0xF00）を足す。地形に着くと止まる
+          if (near) { hurt(w, 4); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }   // 触れると自機の耐久力 −4 で、物は砕ける（$82:FA78〜。落ちている間も、止まったあとも）。当たりは床にならない
         else if (e.k === 0x70) { if (near && s.mx(m.x) - s.camL < 32) { hurt(w, 8); e.hp = 0; } }   // 種類 70（$82:F7FF。解析 44）：触れていて、かつ自機が画面の左 32 px より左にいるときだけ 8 の傷を与えて消える（置いていかれそうなときの罰と読める［推定］）
         else if (e.k === 0x7E) { const tx = m.x + 110 * PX, ex = tx - e.x; e.x += A.clamp(ex, -3 * PX, 3 * PX); const g = A.groundAt(e.x, m.y + 60 * PX); if (g > -1e8) e.y += A.clamp(g + 28 * PX - e.y, -4 * PX, 4 * PX); beam7e(s, w, e); } }
       for (const e of s.act) if (e.hp <= 0 && e.box) { s.dyn = s.dyn.filter(r => r !== e.box); e.box = null; s.solids(); }
