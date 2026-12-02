@@ -103,21 +103,25 @@ const VS = (function () {
   //  時計 2040〜2310 で通信、敵は 1 機だけ残る。そのあと画面の下に母艦が現れ、自機が母艦に降りると場面 6 へ
   //  決定（ユーザー、2026-12-01）：大気圏突入は自由落下なので無重力。艦に接地したらひっつく（磁石の靴）。
   //   磁石の力は決定どおり 51 kN（質量あたり 9.8 m/s²）。届く距離は 5 m（どの場面も同じ。src/sim.js の dMag。ユーザーの決定 2026-12-01）
-  //  【仮】敵の寄る速さと撃つ時（ステージ3 の敵機と同じにした：最高 1.15 px／フレーム、128 フレームのうち 72 と 84）、敵が出る時（60 フレーム）、敵の当たりの大きさと絵（四角）、
+  //  敵の出方・動き・撃つ時は ROM と実測（解析 55）。【仮】敵が出る時（開始から 3 フレームとした。原作は場面の始めの処理で出る）、敵の当たりの大きさと絵（四角）、
   //   母艦の現れ方（時計 2400 から 300 フレームかけて、地図の縦 400 まで上がってくる幅 400 px の甲板。上がっている間は当たりが無く、止まってから当たりになる：動く当たりを物理が扱えないため。止まった時に自機が重なっていたら甲板の上へ出す）、降りたと見なす条件（足が甲板に着いて 60 フレーム）
   const aimed = (w, e, sp, dmg) => { const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1; w.shots.push({ x: e.x, y: e.y, vx: dx / L * sp * VPF, vy: dy / L * sp * VPF, life: 8, big: 1, own: 0, dmg, art: 'shotEn' }); };
-  const S5 = { enemy: 60, talk: [[2040, '（通信）そろそろ限界だ。艦に戻るぞ'], [2310, '（通信）敵の 1 機が逃げおくれたらしい']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400 };
+  const S5 = { enemy: 3, wait: [96, 128, 168], ph: [112, 80, 96], fire0: 162, talk: [[2040, '（通信）そろそろ限界だ。艦に戻るぞ'], [2310, '（通信）敵の 1 機が逃げおくれたらしい']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400 };
   SCN[5] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
     tick(s, w) { const m = w.m; s.clock++; for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);
-      if (s.clock === S5.enemy) for (let k = 0; k < 3; k++) { const e = mk('v5suit', 500, [14, 18], { x: s.X(s.camL + 300 + 30 * k), y: s.Y(s.camT + 40 + 50 * k), ly: 1, col: '#7a8a5a', k }); s.en.push(e); w.enemies.push(e); }
+      if (s.clock === S5.enemy) for (let k = 0; k < 3; k++) { const e = mk('v5suit', 500, [14, 18], { x: s.X(s.camL + 384), y: s.Y(s.camT + 64), ly: 1, col: '#7a8a5a', k, wait: S5.wait[k], ph: S5.ph[k], tx: s.camL + 384, ty: s.camT + 64, vxp: 0, vyp: 0 }); s.en.push(e); w.enemies.push(e); }   // 画面の右の外 (384, 64) で待つ（$82:D39E。ひな形 $83:BB4F〜）
       const live = s.en.filter(e => e.hp > 0 && !e.away);
       if (s.clock === S5.leave) live.slice(1).forEach(e => { e.away = 1; });
       for (const e of s.en) { if (e.hp <= 0) continue; e.t++;
         if (e.away) { e.x += 3 * PX; if (s.mx(e.x) > s.camL + 320) e.hp = 0; continue; }
-        if (e.t % 128 === 1) { e.tx = s.X(s.camL + rnd(s) * 255); e.ty = s.Y(s.camT + rnd(s) * 127); }
-        const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy), v = Math.min(1.15 * PX, L / 15); if (L > 1e-3) { e.x += dx / L * v; e.y += dy / L * v; }
-        const c = (e.t + e.k * 40) % 128; if (c === 72 || c === 84) aimed(w, e, 2.5, 8); }
+        if (e.t <= e.wait) { e.x = s.X(s.camL + 384); e.y = s.Y(s.camT + 64); continue; }
+        if ((e.t + e.ph) % 128 === 0) { e.tx = s.camL + Math.floor(rnd(s) * 256); e.ty = s.camT + Math.floor(rnd(s) * 128); }   // 128 フレームごとに画面の中の点（$82:D348）
+        e.ty++;   // 目標は毎フレーム 1 px ずつ下へずれる（$82:D37C）
+        const ex = s.mx(e.x), ey = s.my(e.y), lim = (v) => Math.abs(v) > 2 ? v - Math.sign(v) * 0x0F20 / 65536 : v;
+        e.vxp = lim((e.vxp + (e.tx - ex) / 32) / 2); e.vyp = lim((e.vyp + (e.ty - ey) / 32) / 2 + 0x0800 / 65536);   // 速さ ＝（速さ ＋ 距離／32）÷2（$82:E6AF）、縦に 0x800 を足す（$82:D381）、2 px／f を超えたら 0x0F20 ずつ戻す（$82:A142）
+        e.x = s.X(ex + e.vxp); e.y = s.Y(ey + e.vyp); e.mir = m.x > e.x;
+        const c = e.t - e.wait - S5.fire0; if (c >= 0 && (c % 172 === 0 || c % 172 === 12)) { const sd = m.x > e.x ? 1 : -1, q = { x: e.x + sd * 28 * PX, y: e.y }; aimed(w, q, 2.5, 8); } }   // 動き出して 162 フレーム後から 172 フレームごとに、12 フレームあけて 2 発（実測）。弾は向いている側 28 px から
       w.enemies = w.enemies.filter(e => e.hp > 0 || e === s.deck);
       if (s.clock === S5.ship) { const x0 = s.camL + 128 - S5.deckW / 2; s.deck = { type: 'vdeck', ext: 1, ly: 1, inv: 1, hp: 1, col: '#4a5568', x: s.X(x0 + S5.deckW / 2), y: 0, hr: [S5.deckW / 2 * PX, 8 * PX], x0 }; s.deck.box = [s.X(x0), s.X(x0 + S5.deckW), 0, 0, 0]; w.enemies.push(s.deck); say(s, '母艦が下から来る。甲板に降りろ', 6); }
       if (s.deck) { const k = Math.min(1, (s.clock - S5.ship) / S5.rise), top = s.H + 40 - (s.H + 40 - S5.deckY) * k; s.deck.box[2] = s.Y(top); s.deck.box[3] = s.Y(top + 16); s.deck.y = s.Y(top + 8);
