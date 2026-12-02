@@ -12,7 +12,7 @@ class GameInfo(C.Structure): _fields_ = [('path', C.c_char_p), ('data', C.c_void
 class Var(C.Structure): _fields_ = [('key', C.c_char_p), ('value', C.c_char_p)]
 class Sat:
     def __init__(s, disc=DISC, opts=None):
-        s.L = L = C.CDLL(CORE); s.keys = set(); s.frame = None; s.f = 0; s.opts = {k.encode(): v.encode() for k, v in (opts or {}).items()}; s.asked = []
+        s.L = L = C.CDLL(CORE); s.keys = set(); s.frame = None; s.f = 0; s.opts = {k.encode(): v.encode() for k, v in (opts or {}).items()}; s.asked = []; s.aud = []; s.rec = False   # rec を True にすると、音（2 チャンネル 16 ビット）を aud に集める
         ENV = C.CFUNCTYPE(C.c_bool, C.c_uint, C.c_void_p); VID = C.CFUNCTYPE(None, C.c_void_p, C.c_uint, C.c_uint, C.c_size_t)
         AUD = C.CFUNCTYPE(None, C.c_int16, C.c_int16); AUB = C.CFUNCTYPE(C.c_size_t, C.c_void_p, C.c_size_t); POLL = C.CFUNCTYPE(None); INP = C.CFUNCTYPE(C.c_int16, C.c_uint, C.c_uint, C.c_uint, C.c_uint)
         def env(cmd, data):
@@ -32,7 +32,7 @@ class Sat:
             if port: return 0
             if bid == 256: return sum(1 << i for i, b in enumerate(BTN) if b in s.keys)
             return 1 if bid < len(BTN) and BTN[bid] in s.keys else 0
-        s._cb = (ENV(env), VID(vid), AUD(lambda a, b: None), AUB(lambda d, n: n), POLL(lambda: None), INP(inp))
+        s._cb = (ENV(env), VID(vid), AUD(lambda a, b: None), AUB(lambda d, n: (s.aud.append(np.frombuffer(C.string_at(d, n * 4), np.int16).copy()) if s.rec else None) or n), POLL(lambda: None), INP(inp))
         L.retro_set_environment(s._cb[0]); L.retro_set_video_refresh(s._cb[1]); L.retro_set_audio_sample(s._cb[2]); L.retro_set_audio_sample_batch(s._cb[3]); L.retro_set_input_poll(s._cb[4]); L.retro_set_input_state(s._cb[5])
         L.retro_init(); L.retro_load_game.restype = C.c_bool; gi = GameInfo(disc.encode(), None, 0, None)
         if not L.retro_load_game(C.byref(gi)): raise RuntimeError('ディスクを読めない')
