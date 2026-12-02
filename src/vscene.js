@@ -226,13 +226,13 @@ const VS = (function () {
   //  残り時間 4320 フレーム（72 秒）。2160 で合図。0 になるとシャトルが上へ逃げて失敗。成功でも失敗でも次（場面 9）へ
   //  【案】場面を「シャトルと一緒に上がる枠」として無重力にした（自機は磁石の靴なしで飛ぶだけ）。THIRD LAW の物理でロケットの推力と重力をどう置くかは、調整の段階で決める
   //  【仮】シャトルと部品の位置・当たりの大きさ・絵（四角）、砲の位置（原作の値は解析 55 の 12 章。絵が無いので並べ方は試作のまま）と、2 門の撃つ時のずれ、護衛の出る横の位置、成功・失敗のあとの間（176 フレーム）。護衛の動きと弾は解析 55 の 12 章
-  const S8 = { time: 4320, half: 2160, end: 176, parts: [[-40, [2000, 2000]], [40, [2000, 2000]]], core: [2000, 200, 200, 200, 200, 200], esc: [224, 320] };
+  const S8 = { time: 4320, half: 2160, end: 176, parts: [[-56, [2000, 2000]], [56, [2000, 2000]]],   /* 左右の部品と砲の位置は、表 $83:A820・A830・A7E6・A7EC の値を、つなぎ合わせたシャトルの絵（208×432。中心からのずれ）に合わせた。解析 58 の 7 章 */ core: [2000, 200, 200, 200, 200, 200], esc: [224, 320] };
   SCN[8] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; A.P.aMag = 0; s.clock = S8.time; s.left = 11; s.en = []; s.sx = s.X(256); s.sy = s.Y(200);
       const add = (type, hp, hr, o) => { const e = mk(type, hp, hr, Object.assign({ ly: 1 }, o)); s.en.push(e); w.enemies.push(e); return e; };
       s.add = add; s.body = add('v8body', 1, [20, 70], { ox: 0, oy: 0, inv: 1, col: '#c8c8d0' });
-      for (const q of S8.parts) add('v8part', q[1][0], [14, 44], { ox: q[0], oy: -10, stg: q[1].slice(1), col: '#a05a3a' });
-      for (const k of [-1, 1]) add('v8gun', 1000, [16, 15], { ox: k * 40, oy: 50, col: '#9a4a4a', gun: 1, k, gt: k * 32 });
+      for (const q of S8.parts) add('v8part', q[1][0], [16, 60], { ox: q[0], oy: -62, stg: q[1].slice(1), col: '#a05a3a' });
+      for (const k of [-1, 1]) add('v8gun', 1000, [16, 15], { ox: 4, oy: k < 0 ? 154 : -118, col: '#9a4a4a', gun: 1, k, gt: k * 32 });
       say(s, 'シャトルを壊せ。相手は 1 機だけだ', 5); },
     tick(s, w) { const m = w.m; if (!s.result) { s.clock--; if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
       for (let k = 0; k < 2; k++) if (s.f === S8.esc[k]) s.add('v8esc', 400, [24, 16], { x: s.X(s.camL + 80 + 96 * k), y: s.Y(s.camT + 272), esc: 1, col: '#7a8a5a', k });
