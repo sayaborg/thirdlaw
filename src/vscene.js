@@ -171,7 +171,7 @@ const VS = (function () {
   const TL9293 = [5, 112, 12, 12], TLC78A = [80, 12, 12, 12, 12, 32], TLC38D = [16, 120, 12];
   const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.length ? e.tlI + 1 : (L === TLC78A ? 0 : 1); e.tlC = L[e.tlI]; return true; };
   const shotH = (w, x, y, dir, sp, dmg) => w.shots.push({ x, y, vx: dir * sp * VPF, vy: 0, life: 8, big: 1, own: 0, dmg, art: 'shotEn' });
-  const bomb7 = (s, w, x, y, vx, vy, hang, dmg) => { const b = mk('v7bomb', 1, [3, 3], { x, y, ly: 1, inv: 1, col: '#e0c040', bvx: vx * PX, bvy: vy * PX, hang, dmg }); s.bombs.push(b); w.enemies.push(b); };
+  const bomb7 = (s, w, x, y, vx, vy, hang, dmg) => { const b = mk('v7bomb', 1, [3, 3], { x, y, ly: 1, inv: 1, col: '#e0c040', bvx: vx * PX, bvy: vy * PX, hang, dmg }); s.bombs.push(b); w.enemies.push(b); return b; };
   SCN[7] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.limL = 0; s.limR = null; s.todo = s.d.objs.map(o => ({ k: o[0], x: o[1], y: o[2] })); s.bombs = []; s.act = []; say(s, '地上の基地。右の端のサイロへ進め', 5); },
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
@@ -188,7 +188,7 @@ const VS = (function () {
       // 中ボス：自機が横を通りすぎると起きる
       if (s.bossAt && !s.boss && px > s.bossAt.x) { const o = s.bossAt, e = s.boss = { type: 'suit', x: s.X(o.x), y: s.Y(o.y), hp: 4450, hp0: 4450, k7: 48, f7: 0, pilot: P7[48], col: '#b05a3a' }; s.act.push(e); w.enemies.push(e); s.limL = s.camL; s.limR = S7.lockR; say(s, '大型のアサルトスーツが出た。倒さないと先へ進めない', 5, '97DE'); }
       for (const e of s.act) { if (e.hp <= 0) continue; e.f7 = (e.f7 || 0) + 1; const k = e.k7, ex = e.x, ey = e.y, on = Math.abs(s.mx(ex) - (s.camL + 128)) < 190, side = m.x > ex ? 1 : -1;
-        if (k === 52) { e.x -= 1.5 * PX; if (e.n < 3 && e.x < m.x && --e.cd < 0) { bomb7(s, w, e.x + [22, 10, -2][e.n] * PX, e.y - 4 * PX, 0, 0, 16, 20); e.n++; e.cd = 28; }
+        if (k === 52) { e.x -= 1.5 * PX; if (e.n < 3 && e.x < m.x && --e.cd < 0) { bomb7(s, w, e.x + [22, 10, -2][e.n] * PX, e.y - 4 * PX, 0, 0, 16, 20).vart = 'v7missile'; e.n++; e.cd = 28; }
           if (e.n >= 3) { e.uv += 0.03125; e.y += e.uv * PX; } if (s.mx(e.x) < s.camL - 80 || s.my(e.y) < s.camT - 80) e.hp = 0; continue; }
         if (k === 46) { if (on && (s.f & 0x27) === 0) w.shots.push({ x: ex - 8 * PX, y: ey + 8 * PX, vx: -3 * VPF, vy: 3 * VPF, life: 8, big: 1, own: 0, dmg: 8, art: 'shotEn' }); continue; }
         if (k === 0 || !on) continue;
