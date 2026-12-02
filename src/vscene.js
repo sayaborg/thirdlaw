@@ -106,7 +106,7 @@ const VS = (function () {
   //  敵の出方・動き・撃つ時は ROM と実測（解析 55）。【仮】敵が出る時（開始から 3 フレームとした。原作は場面の始めの処理で出る）、敵の当たりの大きさと絵（四角）、
   //   母艦の現れ方（時計 2400 から 300 フレームかけて、地図の縦 400 まで上がってくる幅 400 px の甲板。上がっている間は当たりが無く、止まってから当たりになる：動く当たりを物理が扱えないため。止まった時に自機が重なっていたら甲板の上へ出す）、降りたと見なす条件（足が甲板に着いて 60 フレーム）
   const aimed = (w, e, sp, dmg) => { const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1; w.shots.push({ x: e.x, y: e.y, vx: dx / L * sp * VPF, vy: dy / L * sp * VPF, life: 8, big: 1, own: 0, dmg, art: 'shotEn' }); };
-  const S5 = { enemy: 1, wait: [96, 128, 168], ph: [112, 80, 96], fire0: 162, talk: [[2040, '（通信）そろそろ限界だ。艦に戻るぞ'], [2310, '（通信）敵の 1 機が逃げおくれたらしい']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400 };
+  const S5 = { enemy: 1, wait: [96, 128, 168], ph: [112, 80, 96], fire0: 165, talk: [[2040, '（通信）そろそろ限界だ。艦に戻るぞ'], [2310, '（通信）敵の 1 機が逃げおくれたらしい']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400 };
   SCN[5] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
     tick(s, w) { const m = w.m; s.clock++; if (!VKT) for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 原作の文があるときは、時計の表 $83:9718 の会話が出るので、要約は出さない */
@@ -121,7 +121,7 @@ const VS = (function () {
         const ex = s.mx(e.x), ey = s.my(e.y), lim = (v) => Math.abs(v) > 2 ? v - Math.sign(v) * 0x0F20 / 65536 : v;
         e.vxp = lim((e.vxp + (e.tx - ex) / 32) / 2); e.vyp = lim((e.vyp + (e.ty - ey) / 32) / 2 + 0x0800 / 65536);   // 速さ ＝（速さ ＋ 距離／32）÷2（$82:E6AF）、縦に 0x800 を足す（$82:D381）、2 px／f を超えたら 0x0F20 ずつ戻す（$82:A142）
         e.x = s.X(ex + e.vxp); e.y = s.Y(ey + e.vyp); e.mir = m.x > e.x;
-        const c = e.t - e.wait - S5.fire0; if (c >= 0 && (c % 172 === 0 || c % 172 === 12)) { const sd = m.x > e.x ? 1 : -1, q = { x: e.x + sd * 28 * PX, y: e.y }; aimed(w, q, 2.5, 8); } }   // 動き出して 162 フレーム後から 172 フレームごとに、12 フレームあけて 2 発（実測）。弾は向いている側 28 px から
+        const c = e.t - e.wait - S5.fire0; if (c >= 0 && (c % 172 === 0 || c % 172 === 12)) { const sd = m.x > e.x ? 1 : -1, q = { x: e.x + sd * 28 * PX, y: e.y }; aimed(w, q, 2.5, 8); } }   // 間合いの表 $83:BC0F（5、160、12 のくり返し。解析 55 の 10 章）。最初の 5 の 1 発は画面の外なので出ない（推定）。実測では動き出して 165 フレーム後から 172 フレームごとに、12 フレームあけて 2 発。弾は向いている側 28 px から
       w.enemies = w.enemies.filter(e => e.hp > 0 || e === s.deck);
       if (s.clock === S5.ship) { const x0 = s.camL + 128 - S5.deckW / 2; s.deck = { type: 'vdeck', ext: 1, ly: 1, inv: 1, hp: 1, col: '#4a5568', x: s.X(x0 + S5.deckW / 2), y: 0, hr: [S5.deckW / 2 * PX, 8 * PX], x0 }; s.deck.box = [s.X(x0), s.X(x0 + S5.deckW), 0, 0, 0]; w.enemies.push(s.deck); say(s, '母艦が下から来る。甲板に降りろ', 6); }
       if (s.deck) { const k = Math.min(1, (s.clock - S5.ship) / S5.rise), top = s.H + 40 - (s.H + 40 - S5.deckY) * k; s.deck.box[2] = s.Y(top); s.deck.box[3] = s.Y(top + 16); s.deck.y = s.Y(top + 8);
@@ -250,7 +250,7 @@ const VS = (function () {
   // ── 場面 9：雪の森（原作のステージ6 の始め）。解析 18（実測）・23・24（プログラム） ──
   //  耐久力 2000 の敵（$82:CB84）が 1 機ずつ、3 回来る。動きは台本：4 本の台本（表 $83:B3AA）から乱数で 1 本を選び、時刻ごとに「目標の横の位置（画面の中の x）」と「跳ねる速さ（上へ 2 か 4 px／f）」を入れる。台本の終わりで次の 1 本を選び直す
   //  投げる物（$82:CBBA）：重力で落ちて跳ねる。当たると傷 20。3 機目を倒すと、敵のアサルトスーツ 4 機（種類 36、耐久 240。場面 7 と同じ決まり）。右の端で場面 10 へ
-  //  【仮】自機が雪の上を滑り続ける動き（原作 $82:895B）は入れていない。敵の横へ寄る速さ（1.5 px／f）、投げる間合い（96 フレーム）と投げ方、敵の出る間（倒して 120 フレーム後）、当たりの大きさと絵（四角）、場面を抜ける位置（x 1400）
+  //  【仮】自機が雪の上を滑り続ける動き（原作 $82:895B）は入れていない。速い弾（自機より左にいるとき）の間合いと傷、当たりの大きさと絵（四角）、場面を抜ける位置（x 1400）。敵の横の寄り方は $82:E6B2（解析 55）
   const S9 = { scr: [[[48, 'x', 192], [88, 'j', 4], [96, 'x', 208], [161, 'x', 64], [320, 'x', 128], [321, 'j', 2], [384, 'x', 192], [400, 'x', 224], [448, 'x', 112], [576, 'e']],
     [[32, 'j', 2], [96, 'x', 64], [160, 'x', 208], [320, 'x', 128], [384, 'x', 160], [400, 'j', 2], [544, 'x', 64], [552, 'j', 4], [640, 'x', 192], [672, 'e']],
     [[48, 'x', 32], [88, 'j', 2], [96, 'x', 160], [160, 'j', 4], [256, 'x', 64], [272, 'e']],
@@ -262,7 +262,7 @@ const VS = (function () {
         const e = s.boss = mk('v9boss', 2000, [18, 20], { x: s.X(s.camL + sx), y: k === 3 ? s.Y(s.camT + 250) : m.y + 40 * PX, ly: 1, col: '#9aa8c0', sc: S9.scr[Math.floor(rnd(s) * 4)], st: 0, ct: 0, gx: k === 1 ? 64 : 192, uv: k === 3 ? 8 : 0, op: 0 }); w.enemies.push(e); say(s, '敵が来る（' + (k + 1) + '/4）', 3); }
       const e = s.boss; if (e) { if (e.hp <= 0) { s.boss = null; s.kills++; s.wait = [256, 128, 128, 256][Math.min(3, s.kills)]; if (s.kills >= 4) { s.limR = null; say(s, '4 機とも倒した。右へ進め', 5); } }
         else { e.ct++; while (e.st < e.sc.length && e.ct >= e.sc[e.st][0]) { const q = e.sc[e.st++]; if (q[1] === 'x') e.gx = q[2]; else if (q[1] === 'j') e.uv = q[2]; else { e.sc = S9.scr[Math.floor(rnd(s) * 4)]; e.st = 0; e.ct = 0; } }
-          const tx = s.X(s.camL + e.gx), dx = tx - e.x; e.x += A.clamp(dx, -1.5 * PX, 1.5 * PX); e.uv -= S9.g; e.y += e.uv * PX; const g = A.groundAt(e.x, e.y + 40 * PX) + 20 * PX; if (e.y < g) { e.y = g; e.uv = Math.max(0, e.uv); }
+          e.vxp = ((e.vxp || 0) + (s.camL + e.gx - s.mx(e.x)) / 32) / 2; e.x += e.vxp * PX;   /* 横：速さ ＝（速さ ＋ 目標までの距離÷32）÷2（$82:E6B2。解析 55） */ e.uv -= S9.g; e.y += e.uv * PX; const g = A.groundAt(e.x, e.y + 40 * PX) + 20 * PX; if (e.y < g) { e.y = g; e.uv = Math.max(0, e.uv); }
           const esx = s.mx(e.x) - s.camL; if (esx < 64) e.op = Math.max(0, e.op - 1); else { e.op = (e.op + 1) % 182; if (e.op === 44 || e.op === 114) bomb7(s, w, e.x, e.y, -1.125, 1.75, 0, 20); }   // ふたの開け閉め（1 回り 182 フレーム）。開く途中で 2 回、傷 20 の物を左上へ投げる（横 −1.125、縦 −1.75 px／f。$84:BE5C〜）。画面の左の端（横 64 より左）では投げない
           if (m.x - e.x > 64 * PX && e.ct % 96 === 48) shotH(w, e.x + 12 * PX, e.y, 1, 3.5, 8); } }   // 自機より 64 px 以上左にいるときは、右へ速い弾（3.5 px／f。$84:BE1B〜）。間合いと傷は【仮】
       if (s.kills < 4) s.limR = Math.min(s.W - 256, 800);
