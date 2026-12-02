@@ -1566,5 +1566,16 @@
   "seen": 1,
   "votes": {},
   "state": "l2_play_m6_12000.st spawn +40 f\uff08\u7269\u4f53\u306e\u4f4d\u7f6e\u3092\u305a\u3089\u3057\u3066\u4e00\u7dd2\u306b\u52d5\u3044\u305f\u90e8\u54c1\uff09"
+ },
+ "m6_shift_60A37A4": {
+  "size": [
+   42,
+   42
+  ],
+  "parts": 5,
+  "scale": 1.198,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_m6_route1.st spawn +40 f\uff08\u7269\u4f53\u306e\u4f4d\u7f6e\u3092\u305a\u3089\u3057\u3066\u4e00\u7dd2\u306b\u52d5\u3044\u305f\u90e8\u54c1\uff09"
  }
 }
