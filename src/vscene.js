@@ -155,7 +155,7 @@ const VS = (function () {
   //    落ちてきて足が自機に当たると傷 16 と横への押し（2 px／f）。倒すと 40 フレーム後から、カメラの右の限界が毎フレーム 4 px ずつ開く
   //   種類 00（壊せる区画、耐久 280）：撃つと壊れる
   //  歩く機体は、ステージ1 の敵と同じ脚の物理（ユーザーの決定）。歩く速さ・跳ぶ速さは今の暫定値のまま（原作の値：種類 32 は 0.375、36 は 0.75、38 と中ボスは 0.625 px／f、跳び −4.10 px／f）
-  //  【仮】敵が出る条件（画面の右 48 px まで近づいたとき）、当たりの大きさと絵（四角）、中ボスの腕の砲の向き（原作は 1 フレームに 1/256 回転ずつ自機へ向け、前の半分にだけ向く。ここでは自機をまっすぐねらう）、
+  //  【仮】敵が出る条件（画面の右 48 px まで近づいたとき）、当たりの大きさと絵（四角）、
   //   種類 36 の撃てる向きの制限（表 $83:9610 を読み切っていない。ここでは向いている側ならねらう）、中ボスの踏みつけの当たりと間合い、壊せる区画の当たり（地形にしていない）と連なって壊れる動き、
   //   いちばん下に落ちたときの死（y 690 より下）、サイロに着いたと見なす位置（x 7136）と、そこからの台本（文を出して 300 フレーム後に場面 8 へ）。アイテムの箱（種類 0E）は入れていない
   const S7 = { bossL: 5103, bossR: 5552, lockR: 5376, low: 1483, silo: 7136, pit: 690, end: 300, g: 0.1484 };
@@ -196,7 +196,10 @@ const VS = (function () {
           if (--e.cd <= 0) { e.cd = [112, 12, 12][e.sq++ % 3]; if (facing) aimed(w, { x: ex, y: my }, 2.5, 6); } }
         else if (k === 56) { if (Math.abs(s.mx(ex) - 32 - px) >= 24 && --e.cd < 0) { shotH(w, ex + side * 24 * PX, my, side, 2, 6); if (++e.bn >= 3) { e.bn = 0; e.cd = 80; } else e.cd = 6; } }
         else if (k === 48 && e.f7 >= 72) { const c = e.f7 & 127, em = e.w && e.w.m, by = em ? em.y : my;
-          if (c === 64 || c === 96) aimed(w, { x: ex, y: by }, 3, 8);
+          { const fc = e.face || -1, want = Math.atan2(m.y - by, m.x - ex); if (e.gang == null) e.gang = fc > 0 ? 0 : Math.PI;   // 腕の砲の向き：1 フレームに 1/256 回転ずつ自機へ向け、前の半分にだけ向く（解析 21）
+            let d = Math.atan2(Math.sin(want - e.gang), Math.cos(want - e.gang)); e.gang += A.clamp(d, -Math.PI / 128, Math.PI / 128);
+            if (Math.cos(e.gang) * fc < 0) e.gang = Math.sin(e.gang) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+            if (c === 64 || c === 96) w.shots.push({ x: ex, y: by, vx: Math.cos(e.gang) * 3 * VPF, vy: Math.sin(e.gang) * 3 * VPF, life: 8, big: 1, own: 0, dmg: 8, art: 'shotEn' }); }
           if ((c === 0 || c === 16) && m.y <= by) bomb7(s, w, ex, by, (m.x - ex) / PX / 64, 3, 0, 16);
           if (em && em.vy < 0 && !(e.stompT > 0) && Math.abs(m.x - em.x) < 24 * PX && by - m.y > 20 * PX && by - m.y < 70 * PX) { hurt(w, 16); if (!w.ghost) m.vx += side * 2 * VPF; e.stompT = 30; }
           if (e.stompT > 0) e.stompT--;
