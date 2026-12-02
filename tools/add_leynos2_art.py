@@ -27,7 +27,7 @@ for m in range(1, 8):
     for init in sorted(set(re.findall(r'"(60A[0-9A-F]{4})"', seg)) | set(EXTRA.get(m, []))):
         a0 = int(init, 16); best = None
         if (m, init) in MANUAL:
-            nm = [k for k in ix if k.startswith(MANUAL[(m, init)])]
+            nm = [k for k in ix if k == MANUAL[(m, init)]] or [k for k in ix if k.startswith(MANUAL[(m, init)])]   # 同じ名前を先に（_wrongcolor などを拾わない）
             if nm: art['vx_l2_%d_%s' % (m, init)] = 'data:image/png;base64,' + base64.b64encode(open(d + nm[0] + '.png', 'rb').read()).decode(); n += 1; print('任務 %d 種類 %s ← %s %s（手で決めた）' % (m, init, nm[0], ix[nm[0]]['size'])); continue
         for name, v in ix.items():
             if '_duel_' in name or '_boss_' in name or '_shift_' in name: continue
