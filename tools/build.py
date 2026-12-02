@@ -36,7 +36,9 @@ vktx = "const VKTEXT = " + (_json.dumps(vk_pages(), ensure_ascii=False) if use_l
 vkdl = os.path.join(root, 'assets', 'original', 'romdata', 'valken', 'dlg_lists.json')   # ヴァルケンの場面ごとの会話の表（解析 47。ステージ1〜3 の別の作りで使う）
 vkdx = 'const VKDLG = ' + (open(vkdl, encoding='utf-8').read() if use_local and os.path.exists(vkdl) else 'null') + ';'
 sdirs = [os.path.join(root, 'assets', 'original', 'sound', g) for g in ('valken', 'leynos', 'leynos2')]; bsrc = {f[:-4]: os.path.join(d, f) for d in sdirs if use_local and os.path.isdir(d) for f in os.listdir(d) if f.endswith('.mp3')}; bgm = sorted(bsrc)
-bgmx = 'const BGMLIST = ' + (_json.dumps(bgm) if bgm else 'null') + ';'   # 音楽の名前の一覧（原作の音。dist/sound/ に写す。リポジトリの dist は入れない）
+bgmx = 'const BGMLIST = ' + (_json.dumps(bgm) if bgm else 'null') + ';'
+lpf = os.path.join(root, 'assets', 'original', 'sound', 'loops.json')
+bgmx += 'const BGMLOOP = ' + (open(lpf).read() if bgm and os.path.exists(lpf) else 'null') + ';'   # くり返しの切れ目（秒。始め・終わり）   # 音楽の名前の一覧（原作の音。dist/sound/ に写す。リポジトリの dist は入れない）
 stage = '\n'.join([bgmx, lytx, vktx, vkdx, rd('src/stage1.js'), opt(s2data, 'const STAGE2 = null;'), rd('src/stage2.js'), opt(s3data, 'const STAGE3 = null;'), rd('src/stage3.js'), rd('src/stage1boss.js'), opt(l1data, 'const LEYNOS1 = null;'), rd('src/leynos1.js'), opt(vsdata, 'const VSCENES = null;'), rd('src/vscene.js'), opt(lydata, 'const LEYNOS = null;'), rd('src/leynos.js'),
                    open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
 out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', stage)
