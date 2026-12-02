@@ -141,6 +141,8 @@ const L1 = (function () {
   function tick(w) {
     const s = w.l1, m = w.m, E = w.enemies, sh = s.ship, hp1 = A.P.dmgMG; s.f++;
     // 時刻表（原作 $F420）：383 フレームで出やすさ 1 段目、768 フレームで 2 段目
+    if (s.f === 332) say(s, '（通信）上から何かが降りてくる', 5, ['1DFF2', '1E04A']);   // 面の始めの演出（原作 $62BA）が 332 フレーム（0x14C）に出す 2 部の文（$62E6。解析 21）
+    if (!s.said136 && s.base <= BASE0 / 2) { s.said136 = 1; say(s, '（通信）基地の守りがもたない', 4, '1E136'); }   // 原作 $FCC0 の文。出す条件は読めていない。基地の残りが半分になったときにした【推定】（解析 21）
     if (s.f === 383) s.rate = RATE[0]; if (s.f === 768) s.rate = RATE[1];
     // 前進のおまけ（原作 $10134）：256 フレームごとに画面が横へ進んだ量を見て、112 px より多ければその量を出やすさに足す
     if (s.f % 256 === 0) { const d = Math.abs(s.camL - s.lastCam); s.lastCam = s.camL; s.bonus = d > 112 ? d : 0; }

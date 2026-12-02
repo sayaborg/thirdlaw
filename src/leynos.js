@@ -239,6 +239,8 @@ const LS = (function () {
   //  8c：建物の中（砲台と光の柵）→ 一騎打ちの相手・2 回目（位置で置かれる。画面に入ると動き出す。耐久力 64、加速 0.032）→ 障壁（耐久力 64）→ 最後の相手（耐久力 16。障壁が壊れるまで弾が効かない）→ 成功
   SC['8c'] = { tick(s, w) { const mk = s.mark && s.mark.rival2;
       if (mk && !s.rival && s.mx(w.m.x) > mk[0] - 272) { s.rival = zg(w, s, { type: 'lyrival', x: s.X(mk[0]), y: s.Y(mk[1] - 40), hp: 65 * hp1(), gun: 'aim', beat: 32, acc: 0.032, vmax: 1.5, col: '#e04040' }); if (s.rival) say(s, '相手がもう一度来た', 5, '1ECCE'); }
+      if (s.rival && s.rival.hp <= 0 && !s.said56) { s.said56 = 1; say(s, '（通信）なぜ戦わなければならない', 5, '1ED56'); }   // 原作 $5320（2 回目の相手 $5240 の続き）が、相手が消えるときに出す文【推定。解析 21】
+      if (!s.said8c) { const f = w.enemies.find(q => q.kind === 'final'); if (f && onScreen(s, f, 0)) { s.said8c = 1; say(s, '（通信）最後の相手が話しかけてくる', 6, '1ED8C'); } }   // 原作 $3E4E（最後の相手の処理の中、初めて状態 2 になったとき）。試作では画面に入ったとき【推定。解析 21】
       if (s.endT) { s.endT++; if (s.endT < 120 && s.endT % 8 === 0) { const e = w.enemies.find(q => q.kind === 'final'); if (e) w.m.ev.push(['boom', e.x + (K.rnd(s) - 0.5) * 6, e.y + (K.rnd(s) - 0.5) * 6]); } if (s.endT >= 120 && !s.clear) { s.clear = true; say(s, '終わり（成功）', 8); } } },
     status(s) { return s.barrier ? '最後の相手を撃て' : '建物の奥の障壁へ'; } };
   // ── 7 面目（解析 11 の 6 章、解析 12 の 2 章、解析 14）──

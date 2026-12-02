@@ -19,15 +19,23 @@ def W16(a, v): e.poke8(a, (v >> 8) & 255); e.poke8(a + 1, v & 255)
 if spawn:
     tbl = [L(0x060A0000 + i * 4) for i in range(24)]; r1 = 0x0601ADF8
     W32(r1 + 32, 0); W32(r1 + 44 + 32, 0); W16(r1 + 44 + 24, 0x4000 + 120 * 16); W16(r1 + 44 + 26, 0x4000); W16(r1 + 16, 1); W32(r1 + 40, tbl[tbl.index(a0)])
+# 環境変数 TALK＝n：会話の番号（$06018A58）に n を書いてから始める（任務 1 の最後の敵 $060A4924 は会話 8 番を待つ。解析 19）
+# 環境変数 RANGE＝16 進：種類の処理の番地の幅（始めの処理から別の処理へ移る種類。ふだんは 0x400）
+if os.environ.get('TALK'): e.poke8(0x06018A58, int(os.environ['TALK']))
+RG = int(os.environ.get('RANGE', '400'), 16)
 COMMON = {0x40, 0x41, 0x45, 0x83, 0x88}; best = None
-for t in range(400):
+for t in range(int(os.environ.get('FR', '400'))):
     e.poke8(0x060189A8, 2); e.poke8(0x060189A9, 0xBC); boss = None
+    # 環境変数 PIN＝物体の番号：60 フレーム目に、その物体の位置を自機の右 100 px に書く（画面の外で待ったまま動かない種類。任務 1 の $060A4924）
+    if os.environ.get('PIN') and t == 60: pa = 0x06018824 + int(os.environ['PIN']) * 120; W16(pa + 0x20, 0x4000 + 100 * 16); W16(pa + 0x22, 0x4000)
     for n in range(81, 113):
         a = 0x06018824 + n * 120; h = L(a + 4)
-        if 0 <= h - a0 < 0x400 and e.peek16(a + 0x1C) > 0: boss = (n, (e.peek16(a + 0x20) - 0x4000) / 16, (e.peek16(a + 0x22) - 0x4000) / 16)
+        if os.environ.get('OBJ') and n != int(os.environ['OBJ']): continue
+        if (0 <= h - a0 < RG or 0 <= L(a) - a0 < RG) and e.peek16(a + 0x1C) > 0: boss = (n, (e.peek16(a + 0x20) - 0x4000) / 16, (e.peek16(a + 0x22) - 0x4000) / 16)
     if boss and t % 20 == 0 and (abs(boss[1]) > 120 or abs(boss[2]) > 60):
         W32(0x060189FC, (L(0x060189FC) + int((boss[1] - 120) * 16)) & 0xFFFFFFFF); W32(0x06018A00, (L(0x06018A00) + int(boss[2] * 16)) & 0xFFFFFFFF)
-    e.step(['RIGHT'] if t % 40 < 3 else [])
+    if os.environ.get("DBG") and t % 50 == 0: print(t, boss)
+    e.step(["RIGHT"] if t % 40 < 3 else [])
     if boss and abs(boss[1]) < 150 and abs(boss[2]) < 90 and t % 5 == 0:
         v1, v2, cr = parse(e.save()); qs = quads(v1); z = zoom(qs)
         # 画面の中の最後の敵の位置：自機（画面の中心とみなす所）からの相対位置×倍率。自機の絵（色の組 45）の中心を自機の位置とする
