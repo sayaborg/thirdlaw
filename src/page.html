@@ -567,7 +567,7 @@ const ART = /*ART*/;
   function bgmTick() { if (typeof BGMLIST === 'undefined' || !BGMLIST || !started || typeof Audio === 'undefined') return;
     const n = w.vs ? w.vs.n : (stage >= 1 && stage <= 3 ? stage - 1 : -1), key = w.l1 ? 'l_1' : w.ls ? 'l_' + w.ls.name : n >= 21 && n <= 27 ? 'l2_m' + (n - 20) : n >= 0 && n <= 17 ? 'v_sc' + String(n).padStart(2, '0') : null;   // レイノスは面の名前ごと（l_1、l_2、l_4a …）
     if (key === bgmKey) return; bgmKey = key; if (bgmEl) { bgmEl.pause(); bgmEl = null; }
-    if (key && BGMLIST.includes(key)) { bgmEl = new Audio('sound/' + key + '.m4a'); bgmEl.loop = true; bgmEl.volume = 0.6; bgmEl.play().catch(() => { bgmKey = null; }); } }
+    if (key && BGMLIST.includes(key)) { bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = true; bgmEl.volume = 0.6; bgmEl.play().catch(() => { bgmKey = null; }); } }
   const DT = 1 / 240;
   function tick(t) {
     requestAnimationFrame(tick);
