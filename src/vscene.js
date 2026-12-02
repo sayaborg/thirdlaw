@@ -396,12 +396,9 @@ const VS = (function () {
       else { for (const b of s.bits) b.hp = 0; if (!s.result) { s.result = 'win'; s.endT = 0; say(s, '敵のエースを倒した', 5, '9F2A'); } }
       w.enemies = w.enemies.filter(q => q.hp > 0); if (s.result && ++s.endT >= 240 && !s.next) s.next = 15; },
     status(s) { return s.ace.hp > 0 ? '　敵の耐久 ' + Math.ceil(s.ace.hp) + '/5500' : ''; } };
-  // ── 場面 15：大統領の部屋（操作なしの会話、約 30 秒）→ 場面 16 ──  【仮】文は内容の要約。時刻は 30 秒を 3 つに分けただけ
-  SCN[15] = { start(s) { s.clock = 0; say(s, '（大統領）もうあきらめるんだな', 8); },
-    tick(s) { s.clock++; if (s.clock === 600) say(s, '（会話）こんなことで……', 8); if (s.clock === 1200) say(s, '（会話）第32AS隊の……中尉だ', 8); if (s.clock >= 1800 && !s.next) s.next = 16; }, status() { return ''; } };
-  // ── 場面 16：走り続ける通路（解析 18。見ただけ）→ 場面 17 ──
-  //  原作：自機は走り続ける状態。同じ地図をくり返しながら右下へ下りる。耐久 6000 の物体（種類 7E）が 1 個。何もしないと時計 1902 で死ぬ
-  //  【仮】ここでは、くり返しと走り続ける動きは入れていない。耐久 6000 の物体を、開始の位置の右 400 px に置き、倒すと場面 17 へ、とした。原作での役わりと攻撃は未確認
+  // ── 場面 15：大統領の部屋（操作なしの会話、約 30 秒）→ 場面 16 ──  会話は時計の表 $83:97C4。【仮】要約の文（原作の文が無いときだけ）と、次の場面へ移る時（1800 フレーム）
+  SCN[15] = { start(s) { s.clock = 0; if (!VKT) say(s, '（大統領）もうあきらめるんだな', 8); },
+    tick(s) { s.clock++; if (!VKT && s.clock === 600) say(s, '（会話）こんなことで……', 8); if (!VKT && s.clock === 1200) say(s, '（会話）第32AS隊の……中尉だ', 8);   /* 原作の文があるときは、時計の表 $83:97C4（260・516）の会話が出るので、要約は出さない */ if (s.clock >= 1800 && !s.next) s.next = 16; }, status() { return ''; } };
   // ── 場面 16：走り続ける通路（解析 27・33）。地図の 2048 px を右下へずらして 9 回くり返す。配置表：落ちる物 31、敵の機体 10、動かない物 8、相手（耐久力 6000）1 ──
   //  原作から：地形のくり返し、物の位置と数、耐久力（機体 300、相手 6000、落ちる物・動かない物 1）、機体は 64 フレームごと（横に 40 px 以上離れていれば）、動かない物は 32 フレームごとに撃つ。
   //  【仮】自機が走りつづける動き（入れていない）、相手の動きと撃ち方、弾の威力。種類 70（触れると 8）と 76（壊せる物）は解析 35 で足した。80（8 フレームで消える係）と 0E は出していない。走りつづける動きは、原作では「立った状態をダッシュに書きかえる」作り（$82:A7D9。跳ぶことはできる：解析 36 で訂正）で、画面は勝手に 5 px／f で進む。試作にはダッシュが無いので入れていない（ブースターの扱いが未決定）。
@@ -432,7 +429,7 @@ const VS = (function () {
         else if (o.k === 0x76) e = mk('v16crate', 1, [10, 10], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#8a7a4a' });
         else if (o.k === 0x70) e = mk('v16haz', 1, [16, 20], { x: s.X(o.x), y: s.Y(o.y), ly: 1, inv: 1, col: '#a04a4a' });
         else if (o.k === 14) { w.enemies.push({ type: 'box', x: s.X(o.x), y: s.Y(o.y + 9), hp: 1, hp0: 1, init: 1 }); o.done = 1; continue; }   // 種類 0E：アイテムの箱（ひな形 $83:CDBE、処理 $82:E0BE。ステージ1 と同じ。解析 43）。壊すと中身が出る（中身の種類は【仮】で、ステージ1 と同じ扱い）
-        else if (o.k === 0x7E) { e = s.big = mk('v16big', 6000, [26, 28], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#7a5a8a' }); say(s, '大型の敵が並んで走ってくる', 4, 'A28A'); }
+        else if (o.k === 0x7E) { e = s.big = mk('v16big', 6000, [26, 28], { x: s.X(s.camL - 32), y: s.Y(s.camT + 128), ly: 1, col: '#7a5a8a' }); say(s, '大型の敵が並んで走ってくる', 4, 'A28A'); }
         else continue;
         e.k = o.k; e.t = e.t || 0; s.act.push(e); w.enemies.push(e); }
       for (const e of s.act) { if (e.hp <= 0) continue; e.t++; const dx = (m.x - e.x) / PX, dy = (e.y - m.y) / PX, near = Math.abs(dx) < 20 && Math.abs(dy) < 28;
@@ -441,7 +438,11 @@ const VS = (function () {
         else if (e.k === 0x7A) { if (!e.land) { e.acc = Math.min((e.acc || 0) + 0x60, 0xF00); e.vyp = (e.vyp == null ? 8 : e.vyp) + e.acc / 256; e.y -= e.vyp * PX; const g = A.groundAt(e.x, e.y + 4 * PX); if (g > -1e8 && e.y - 12 * PX <= g) { e.y = g + 12 * PX; e.land = 1; } }   // 種類 7A（$84:F81A → $82:FA01。解析 56）：出たらすぐ、8 px／f で落ちはじめ、毎フレーム速さに（0x60 ずつ増える値 ÷256、最大 0xF00）を足す。地形に着くと止まる
           if (near) { hurt(w, 4); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }   // 触れると自機の耐久力 −4 で、物は砕ける（$82:FA78〜。落ちている間も、止まったあとも）。当たりは床にならない
         else if (e.k === 0x70) { if (near && s.mx(m.x) - s.camL < 32) { hurt(w, 8); e.hp = 0; } }   // 種類 70（$82:F7FF。解析 44）：触れていて、かつ自機が画面の左 32 px より左にいるときだけ 8 の傷を与えて消える（置いていかれそうなときの罰と読める［推定］）
-        else if (e.k === 0x7E) { const tx = m.x + 110 * PX, ex = tx - e.x; e.x += A.clamp(ex, -3 * PX, 3 * PX); const g = A.groundAt(e.x, m.y + 60 * PX); if (g > -1e8) e.y += A.clamp(g + 28 * PX - e.y, -4 * PX, 4 * PX); beam7e(s, w, e); } }
+        else if (e.k === 0x7E) { const ex = s.mx(e.x) - s.camL, ey = s.my(e.y) - s.camT; e.c36 = (e.c36 || 0) + 1; if (e.vxp == null) { e.vxp = -2; e.vyp = 0; }   // 種類 7E（考える処理 $82:FE04、組 $83:F99F。解析 57）
+          if ((e.c36 & 127) < 0x5F) { const r = Math.floor(rnd(s) * 128), tx = r + (ex >= s.mx(m.x) - s.camL && ex >= 0 ? 128 : 0); e.vxp += (tx < ex ? -1 : 1) * 0x2500 / 65536; }   // 128 フレームのうち 95：毎フレーム乱数の目標（自機より右にいれば画面の右半分、左なら左半分）へ横に押す（0x2500）
+          if (Math.abs(e.vxp) > 1.5) e.vxp -= Math.sign(e.vxp) * 0x0F20 / 65536;   // 横は 1.5 px／f を超えると戻す（$82:A1A1）
+          e.vyp = A.clamp(e.vyp + (ey < 128 ? 1 : -1) * 0x1000 / 65536, -1.125, 1.125);   // 縦は画面の 128 へ 0x1000 ずつ（$82:FE3E）、±1.125 px／f まで（$82:A11B）
+          e.x = s.X(s.mx(e.x) + e.vxp); e.y = s.Y(s.my(e.y) + e.vyp); e.mir = m.x > e.x; beam7e(s, w, e); } }
       for (const e of s.act) if (e.hp <= 0 && e.box) { s.dyn = s.dyn.filter(r => r !== e.box); e.box = null; s.solids(); }
       if (s.big && s.big.hp <= 0 && !s.bigDead) { s.bigDead = 1; say(s, '相手を倒した。先へ', 4, '9DAC'); }
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
