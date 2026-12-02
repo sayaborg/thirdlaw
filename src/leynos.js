@@ -209,13 +209,13 @@ const LS = (function () {
     if (e.gun !== 'none' && e.t % e.beat === 0 && onScreen(s, e, 0)) { const own = e.ally ? 1 : 0;
       if (e.gun === 'aim') aim16(w, e.x, e.y, 2.5, 1, tx, ty, own);
       else if (e.gun === 'dir') { const sd = e.vx < 0 ? -1 : 1; w.shots.push({ x: e.x, y: e.y, vx: sd * VPF, vy: 0, ax: sd * 0x1800 / 65536 * VPF * FPS, life: 6, big: 0, own, dmg: 1 }); }   // 進む向き（横）へ、1 px／f で出て 0x1800／65536 px／f² ずつ速くなる弾（原作 $2A12 → $A53C → $2A6C。解析 24）
-      else if (Math.abs(dy) < 24 * PX) { w.shots.push({ x: e.x + f * 14 * PX, y: e.y + 9 * PX, vx: f * 2 * VPF, vy: 0, life: 8, big: 0, own, dmg: 1 }); if (e.gun === 'two') w.shots.push({ x: e.x + f * 14 * PX, y: e.y + 7 * PX, vx: f * 2 * VPF, vy: 0, life: 8, big: 0, own, dmg: 1 }); } }
+      else if (Math.abs(dy) < (e.ally ? 16 : 24) * PX) {   /* 味方は操縦の種類 14（高さの差 16 px 未満で撃つ。解析 01 の 4.3）。敵の 24 は【仮】 */ w.shots.push({ x: e.x + f * 14 * PX, y: e.y + 9 * PX, vx: f * 2 * VPF, vy: 0, life: 8, big: 0, own, dmg: 1 }); if (e.gun === 'two') w.shots.push({ x: e.x + f * 14 * PX, y: e.y + 7 * PX, vx: f * 2 * VPF, vy: 0, life: 8, big: 0, own, dmg: 1 }); } }
     if (!e.keep && !onScreen(s, e, 200)) e.hp = 0; }
   const zgSuit = (w, s) => zg(w, s, {});                                                                    // 敵の機体・無重力（原作 $C1B6。高さは乱数）。耐久力 2
   const zgAim = (w, s) => zg(w, s, { hp: 6 * hp1(), gun: 'aim', beat: 32, col: '#3a7a9a' });                // 原作 $C224（耐久力 5、ねらう弾）
   const zgAce = (w, s) => zg(w, s, { hp: 8 * hp1(), gun: 'aim', beat: 32, acc: 0.0352, vmax: 1.5625, y: s.Y(s.camT + 64), vx: -0.625, art: 'lyu_zgace', col: '#9a3a7a' });   // 原作 $C44A → $50B8（耐久力 7。無重力でも動く機体。値の組 $D174）
   const zgTwo = (w, s) => zg(w, s, { hp: 5 * hp1(), gun: 'two', art: 'lyu_two', col: '#7a9a3a' });                          // 原作 $C7B2 → $599C（耐久力 4、前へ 2 発）
-  const zgAlly = (w, s) => zg(w, s, { ally: 1, type: 'lyallyd', art: 'lyallyd', x: s.X(s.camL + Math.floor(K.rnd(s) * 320)), y: s.Y(s.camT - 24), hp: 13, vy: -1, artR: 1, mirR: 1, cy: 0, col: '#b09050' });   // 降りてくる味方・無重力（原作は操縦の種類 14）。敵の方へ動いて前へ撃つ【仮】
+  const zgAlly = (w, s) => zg(w, s, { ally: 1, type: 'lyallyd', art: 'lyallyd', x: s.X(s.camL + Math.floor(K.rnd(s) * 320)), y: s.Y(s.camT - 24), hp: 13, vy: -1, artR: 1, mirR: 1, cy: 0, col: '#b09050' });   // 降りてくる味方・無重力（原作は操縦の種類 14：敵の枠の最初の 1 機へ縦横とも寄り、高さの差が 16 px 未満なら撃つ）。試作はいちばん近い敵へ寄る【仮】
   // 横切る艦（原作 $582A。8a）：右から来るものは敵（耐久力 16）：64 フレームごとに爆弾 2 つ（威力 3、下へ加速 0.11）、32 フレームごとに、自機が左にいて高さの差が 16 px 未満なら前へ撃つ。左から来るものは味方（耐久力 12、横 1.09）：敵をねらって撃つ
   function cruiser(w, s, ally) { const e = { type: ally ? 'lycruA' : 'lycruE', art: 'lyu_cruiser', mirR: 1, ls: 1, ly: 1, ext: true, ally: ally ? 1 : 0, x: s.X(ally ? Math.max(24, s.camL - 24) : s.camL + 344), y: s.Y(s.camT + 48 + Math.floor(K.rnd(s) * 96)), hp: ally ? 13 : 17 * hp1(), ...bx(ally ? 27 : 28), vx: ally ? 1.09 : -1, t: 0, artR: ally ? 1 : 0, col: ally ? '#5f6f9a' : '#9a5f5f' }; e.hp0 = e.hp; w.enemies.push(e); return e; }
   function cruStep(w, s, e) { const m = w.m; e.t++; e.x += e.vx * PX;
