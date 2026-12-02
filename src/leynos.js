@@ -165,7 +165,7 @@ const LS = (function () {
   // ── 位置で置く物（解析 12 の 1・2 章。出す処理の番地 → 種類）。どれも地図に固定で、画面の中にあるときだけ動く ──
   //  耐久力：砲台は 1（$F0E8）、光の柵 4、機雷 0、的 5、破片を出す物 5、8b の砲 7、4b の砲 12
   const PL = { CB1A: 'turA', CB44: 'turB', CB56: 'turB', CB9E: 'turB', CBAA: 'turB', CC92: 'fence', CC46: 'turR', CBFC: 'turC', CD5E: 'mine', CD24: 'target', CD98: 'frag', CD9E: 'frag', CDA2: 'frag', CDDA: 'beam', CDEE: 'beam2', A616: 'pop', AB5E: 'barrier', AB9E: 'final', C49E: 'rival2', '1F0B6': 'boss6c' };
-  const PLA = { fence: 'lyu_fence', turA: 'lyu_turA', turB: 'lyu_turB', turR: 'lyu_turR', turC: 'lyu_turC', target: 'lyu_target', mine: 'lyu_mine' };   // 絵（切れた物だけ。ほかは色の四角）。$64C6 の砲台（4b・6b）は別の絵
+  const PLA = { fence: 'lyu_fence', barrier: 'lyu_barrier', final: 'lyu_final', turA: 'lyu_turA', turB: 'lyu_turB', turR: 'lyu_turR', turC: 'lyu_turC', target: 'lyu_target', mine: 'lyu_mine' };   // 絵（切れた物だけ。ほかは色の四角）。$64C6 の砲台（4b・6b）は別の絵
   const PLV = { turA: [2, 8, '#c8a040'], turB: [2, 8, '#c88a40'], turR: [2, 8, '#c86a40'], turC: [13, 12, '#a06a3a'], fence: [5, 16, '#e04040'], mine: [1, 8, '#b0b0b0'], target: [6, 17, '#40c0c0'], frag: [6, 12, '#909090'], beam: [0, 8, '#8040c0'], beam2: [8, 12, '#a050d0'], pop: [3, 10, '#c0c060'], barrier: [65, 30, '#40a0e0'], final: [17, 11, '#e0e0e0'] };
   function placeAll(w, s) { for (const q of s.d.placed || []) { const k = PL[q[2]]; if (!k) continue;
       if (k === 'boss6c' || k === 'rival2') { s.mark = s.mark || {}; s.mark[k] = [q[0], q[1]]; continue; }

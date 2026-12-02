@@ -24,7 +24,11 @@ LAY={'6626':[('w',0x6626),Z,Z,Z,('y',0),('x',0),('b',0x10),('b',0),('b',0),('b',
  '3D7E':[('w',0x3D7E),('w',0x191),('w',0x8230),Z,('y',0),('x',0),('b',0x1E),('b',0),('b',0),('b',0),('b',0x40),('b',1),('b',0),('b',0),('w',0x350),Z,Z,Z,Z,Z,Z,Z,Z],
  '3DE6':[('w',0x3DE6),('w',0x192),('w',0x8208),Z,('y',0),('x',0),('b',0xB),('b',0),('b',0),('b',0),('b',0x10),('b',1),('b',0),('b',0),('w',0x9550),Z,Z,Z,Z,Z,Z,Z,Z]}
 for code in codes:
-    e.load(open(st,'rb').read()); e.run(1); m=lu.mem()
+    e.load(open(st,'rb').read()); e.run(1)
+    if os.environ.get('CAM'):   # 環境変数 CAM＝横,縦：画面の位置（$F096・$F098）を書いて 60 フレーム待つ（その辺りの絵を読みこませる）
+        cx, cy = map(int, os.environ['CAM'].split(','))
+        for f in range(60): W(0xF096, cx); W(0xF098, cy); e.data.memory.assign(0xFF0000+0xB044,'|u1',16); e.step([])
+    m=lu.mem()
     # 空いた枠をさがす
     slot=None
     for a in range(0xB3A0,0xB710,0x2C):
