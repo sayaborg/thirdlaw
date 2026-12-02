@@ -169,7 +169,7 @@ const LS = (function () {
   const PLV = { turA: [2, 8, '#c8a040'], turB: [2, 8, '#c88a40'], turR: [2, 8, '#c86a40'], turC: [13, 12, '#a06a3a'], fence: [5, 16, '#e04040'], mine: [1, 8, '#b0b0b0'], target: [6, 17, '#40c0c0'], frag: [6, 12, '#909090'], beam: [0, 8, '#8040c0'], beam2: [8, 12, '#a050d0'], pop: [3, 10, '#c0c060'], barrier: [65, 30, '#40a0e0'], final: [17, 11, '#e0e0e0'] };
   function placeAll(w, s) { for (const q of s.d.placed || []) { const k = PL[q[2]]; if (!k) continue;
       if (k === 'boss6c' || k === 'rival2') { s.mark = s.mark || {}; s.mark[k] = [q[0], q[1]]; continue; }
-      const v = PLV[k], x = s.X(q[0]), y = s.Y(q[1]), e = { type: 'lyp_' + k, kind: k, ls: 1, ly: 1, ext: true, keep: 1, fix: 1, inWall: 1, x, y, hp: v[0] ? v[0] * hp1() : 1, hr: [v[1] * PX, v[1] * PX], t: 0, col: v[2], inv: v[0] ? 0 : 1, ang: Math.PI };
+      const v = PLV[k], x = s.X(q[0]), y = s.Y(q[1]), e = { type: 'lyp_' + k, kind: k, fragL: q[2] === 'CD98' ? 1 : 0, ls: 1, ly: 1, ext: true, keep: 1, fix: 1, inWall: 1, x, y, hp: v[0] ? v[0] * hp1() : 1, hr: [v[1] * PX, v[1] * PX], t: 0, col: v[2], inv: v[0] ? 0 : 1, ang: Math.PI };
       e.hp0 = e.hp; const d = 12 * PX; e.nx = (A.solidAt(x - d, y) ? 1 : 0) - (A.solidAt(x + d, y) ? 1 : 0); e.ny = (A.solidAt(x, y - d) ? 1 : 0) - (A.solidAt(x, y + d) ? 1 : 0);   // 付いている壁の反対の向き（砲台はこの側の半分にしか撃たない）
       if (k === 'frag' && s.name === '7a') e.hide = 1;   // 7a の栓は地図の絵に描かれている（白い柱。解析 22）。物の絵は描かない【推定：原作の物は絵を持たない】
       if (k === 'final') e.inv = 1; e.art = (q[2] === 'CB9E' || q[2] === 'CBAA') ? 'lyu_turD' : (PLA[k] || e.type); if (k.slice(0, 3) === 'tur') { e.mirR = 1; e.face = e.nx > 0 ? 1 : -1; }   // 砲台の絵は左向き。左の壁に付いているときは左右を返す
@@ -178,7 +178,7 @@ const LS = (function () {
     if (e.dead) return; if (e.hp <= 0) { e.dead = 1; e.inv = 1;
       if (k === 'target') s.count = (s.count || 0) + 1;
       if (k === 'frag' && s.name === '7a' && s.carve) { const c = Math.floor(s.mx(e.x) / 16); s.carve(c * 16, 352, c * 16 + 16, 384); const pk = '7a_' + ({ 91: 7, 320: 8, 340: 9 }[c] || 0); (s.plugOpen = s.plugOpen || {})[pk] = 1; }   // 原作 $68DC → $9A6（表 $88E の 7・8・9 番：列 91・320・340 の 22・23 行目が空く）
-      if (k === 'frag') for (let i = 0; i < 8; i++) w.shots.push({ x: e.x, y: e.y, vx: (i % 4 - 1.5) * 0.8 * VPF, vy: (i < 4 ? 1 : -1) * 1.5 * VPF, life: 4, big: 0, own: 0, dmg: 1 });   // 破片 8 個を上下に散らす（原作は床と天井で跳ね返る。ここでは壁で消える【仮】）
+      if (k === 'frag') { const sd = e.fragL ? -1 : 1, T = [[3.092, -2.538], [3.528, -1.886], [3.828, -1.161], [3.981, -0.393], [3.981, 0.393], [3.828, 1.161], [3.528, 1.886], [3.092, 2.538]]; T.forEach((q, i) => w.shots.push({ x: e.x, y: e.y + (20 - 8 * i) * PX, vx: sd * q[0] * VPF, vy: -q[1] * VPF, life: 4, big: 0, own: 0, dmg: 1, bnc: 1 })); }   // 破片 8 個（$68DC。表 $6952）：上 20 px から 8 px おきに、扇形に約 4 px／f。床と天井で縦に跳ね返る（$6992）。向きは CD98 が左、CD9E・CDA2 が右
       if (k === 'barrier') { s.barrier = 1; say(s, '障壁が壊れた', 4); } if (k === 'final') { s.endT = 1; say(s, '最後の相手を倒した', 6, '1EF6C'); } return; }
     if (!onScreen(s, e, 16)) return; e.t++;
     if (k === 'turA') { if ((e.t & 63) === 0 && front) aim16(w, e.x, e.y, 4, 1, m.x, m.y); }                 // 256 フレームに 4 回、速さ 4

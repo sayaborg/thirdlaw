@@ -676,6 +676,7 @@ function stepShots(w, fr, dt) {
     if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾（レイノスの山なりの弾）。本物の放物線
     if (s.ax) s.vx += s.ax * dt;   // 自分で加速する弾（レイノス 4a の撃つ敵の弾。原作 $2A6C）
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+    if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
     let dead = s.life <= 0;
     if (solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
       if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
