@@ -20,9 +20,12 @@ HMAX = {}
 ix = json.load(open('assets/original/sprites/index.json')); art = json.load(open('assets/original/art.json')); picks = []
 for k in [k for k in art if k.startswith('vx_')]: del art[k]
 # ひな形を物の表に書きこんで、その物の絵だけを集めた 1 枚（/home/claude/work/vcap/injcap.py。炎と水の色を除いた。ヴァルケン解析 54）
-FILES = {'v16big': 'scene16/inj_FBF3'}
+FILES = {'v16big': 'scene16/inj_FBF3', 'v7fly': 'scene7/inj_B7E3', 'v10walk': 'scene10/inj_CDA4', 'v16haz': 'scene16/inj_F7FF'}   # 試作 119（解析 58）：v7fly は種類 34（ひな形 $83:A004）、v10walk は種類 5A（$83:B7EA）
 for name, key in FILES.items():
     im = Image.open('assets/original/sprites/%s.png' % key).convert('RGBA'); b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size)
+# 地図の絵の一部として描かれる物（種類 00：処理 $82:F5F5 は絵を出さず、壊れると地図を書きかえる。解析 58）。重ねて四角を描かないよう、透明な 1 px を当てる
+for name in ('v7barrel', 'v11bat'):
+    b = io.BytesIO(); Image.new('RGBA', (1, 1), (0, 0, 0, 0)).save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 for name, key in M.items():
     if key not in ix: print('無い', key); continue
     fr = ix[key]['frames']; amax = max(f[2] * f[3] for f in fr); hm = HMAX.get(name); fr = [f for f in fr if not hm or f[3] < hm]; amax = max(f[2] * f[3] for f in fr); c = [f for f in fr if f[2] * f[3] >= 0.6 * amax]; f = max(c, key=lambda f: (f[6], f[2] * f[3]))

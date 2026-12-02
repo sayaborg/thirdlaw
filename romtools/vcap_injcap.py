@@ -15,6 +15,9 @@ for kv in os.environ.get('EXTRA', '').split(','):
 inject(slot, tpl, x, y, ex)
 capture.EVERY = 1
 for f in range(N):
+    if os.environ.get('PIN'):   # 位置と耐久力を毎フレーム書き戻す（消えたり画面の外へ出たりしないように）
+        from inject import w16
+        w16(slot + 0x22, x); w16(slot + 0x26, y); w16(slot + 0x0A, 300)
     e.step([]); capture.tick()
     if os.environ.get("DBG") and f < 6: rr = R(); print(f, "%04X" % rd16(rr, slot), rd16(rr, slot + 0x22), rd16(rr, slot + 0x26), "cam", rd16(rr, 0x19CC), rd16(rr, 0x19CE))
 lab = capture.SLOTLAB.get(slot); print('枠', hex(slot), '名', lab, '処理 %04X' % rd16(R(), slot))
