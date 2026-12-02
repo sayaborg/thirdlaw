@@ -180,7 +180,7 @@ const VS = (function () {
       // 出す
       for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; const x = s.X(o.x), y = s.Y(o.y); let e = null;
         if (o.k === 52) e = mk('v7fly', 360, [36, 14], { x, y, ly: 1, col: '#8a6a4a', n: 0, cd: 0, uv: 0 });
-        else if (o.k === 46) e = mk('v7gun', 400, [12, 12], { x, y, ly: 1, col: '#9a4a4a' });
+        else if (o.k === 46) e = mk('v7gun', 400, [32, 12], { x, y, ly: 1, col: '#9a4a4a' });
         else if (o.k === 0) e = mk('v7barrel', 280, [8, 16], { x, y, ly: 1, col: '#2f7a46' });
         else if (o.k === 48) { s.bossAt = o; continue; }
         else if (HP7[o.k]) e = { type: 'suit', x, y, hp: HP7[o.k], hp0: HP7[o.k], k7: o.k, f7: 0, home: x, pilot: P7[o.k], bn: 2, cd: o.k === 54 ? 5 : 16, sq: 0 };
@@ -232,7 +232,7 @@ const VS = (function () {
       const add = (type, hp, hr, o) => { const e = mk(type, hp, hr, Object.assign({ ly: 1 }, o)); s.en.push(e); w.enemies.push(e); return e; };
       s.add = add; s.body = add('v8body', 1, [20, 70], { ox: 0, oy: 0, inv: 1, col: '#c8c8d0' });
       for (const q of S8.parts) add('v8part', q[1][0], [16, 60], { ox: q[0], oy: -62, stg: q[1].slice(1), col: '#a05a3a' });
-      for (const k of [-1, 1]) add('v8gun', 1000, [16, 15], { ox: 4, oy: k < 0 ? 154 : -118, col: '#9a4a4a', gun: 1, k, gt: k * 32 });
+      for (const k of [-1, 1]) add('v8gun', 1000, [16, 16], { ox: 4, oy: k < 0 ? 154 : -118, col: '#9a4a4a', gun: 1, k, gt: k * 32 });
       say(s, 'シャトルを壊せ。相手は 1 機だけだ', 5); },
     tick(s, w) { const m = w.m; if (!s.result) { s.clock--; if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
       for (let k = 0; k < 2; k++) if (s.f === S8.esc[k]) s.add('v8esc', 400, [24, 16], { x: s.X(s.camL + 80 + 96 * k), y: s.Y(s.camT + 272), esc: 1, col: '#7a8a5a', k });
@@ -331,7 +331,7 @@ const VS = (function () {
   const S11 = { fail: 3835, msg: 320, end: 400 };
   SCN[11] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.clock = 0; s.guns = []; s.bombs = []; const os = (s.d.objs || []);
-      os.forEach(o => { const b = mk('v11bat', 300, [10, 10], { x: s.X(o[1]), y: s.Y(o[2]), ly: 1, col: '#7a6a4a' }); w.enemies.push(b); });
+      os.forEach(o => { const b = mk('v11bat', 300, [16, 16], { ho: [8 * PX, -8 * PX], x: s.X(o[1]), y: s.Y(o[2]), ly: 1, col: '#7a6a4a' }); w.enemies.push(b); });
       for (let k = 0; k < 8; k++) { const g = mk('v11gun', 2000, [32, 32], { ho: [8 * PX, -16 * PX], x: s.X(128 + 192 * k), y: s.Y(416), ly: 1, col: '#9a4a4a' }); s.guns.push(g); w.enemies.push(g); }   // 対空砲 8 門：横 128〜1472 を 192 おき、縦 416（実：状態 st_sc11_play の進行役の並び $7E1012〜。出す処理 $84:F669〜、ひな形 $83:F290。解析 65）
       s.boss = mk('v11boss', 4500, [56, 16], { ho: [8 * PX, 8 * PX], x: m.x + 200 * PX, y: m.y + 120 * PX, ly: 1, col: '#5a6a8a' }); w.enemies.push(s.boss); say(s, '対空砲 8 門を壊せ。母艦が撃たれている', 5); },
     tick(s, w) { const m = w.m, b = s.boss; if (!s.result) s.clock++;
