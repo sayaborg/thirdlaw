@@ -232,10 +232,10 @@ const VS = (function () {
       const add = (type, hp, hr, o) => { const e = mk(type, hp, hr, Object.assign({ ly: 1 }, o)); s.en.push(e); w.enemies.push(e); return e; };
       s.add = add; s.body = add('v8body', 1, [20, 70], { ox: 0, oy: 0, inv: 1, col: '#c8c8d0' });
       for (const q of S8.parts) add('v8part', q[1][0], [14, 44], { ox: q[0], oy: -10, stg: q[1].slice(1), col: '#a05a3a' });
-      for (const k of [-1, 1]) add('v8gun', 1000, [8, 8], { ox: k * 40, oy: 50, col: '#9a4a4a', gun: 1, k, gt: k * 32 });
+      for (const k of [-1, 1]) add('v8gun', 1000, [16, 15], { ox: k * 40, oy: 50, col: '#9a4a4a', gun: 1, k, gt: k * 32 });
       say(s, 'シャトルを壊せ。相手は 1 機だけだ', 5); },
     tick(s, w) { const m = w.m; if (!s.result) { s.clock--; if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
-      for (let k = 0; k < 2; k++) if (s.f === S8.esc[k]) s.add('v8esc', 400, [12, 14], { x: s.X(s.camL + 80 + 96 * k), y: s.Y(s.camT + 272), esc: 1, col: '#7a8a5a', k });
+      for (let k = 0; k < 2; k++) if (s.f === S8.esc[k]) s.add('v8esc', 400, [24, 16], { x: s.X(s.camL + 80 + 96 * k), y: s.Y(s.camT + 272), esc: 1, col: '#7a8a5a', k });
       if (s.result === 'win') s.sy -= Math.min(6, s.endT * 0.1) * PX; if (s.result === 'fail') s.sy += Math.min(8, s.endT * 0.15) * PX;
       for (const e of s.en) { if (e.hp <= 0 && !e.stg) continue; e.t++;
         if (e.esc) { const ex = s.mx(e.x), ey = s.my(e.y), top = s.camT;   // 護衛（$82:B981〜BA4F。解析 55 の 12 章）：下から 2 px／f で上がり、画面の縦 112 より上に来たら、64 フレームごとに目標を選んで寄る
