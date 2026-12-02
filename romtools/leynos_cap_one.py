@@ -11,7 +11,7 @@ import leynos_stages; leynos_stages.e=lu.e
 e=lu.e
 from PIL import Image
 import numpy as np
-def crop(x,y,W=112,H=96):
+def crop(x,y,W=int(os.environ.get('CW','112')),H=int(os.environ.get('CH','96'))):   # 環境変数 CW・CH で切る大きさ（大きい物）
     m2,P,sp,pal=grab(); img=np.zeros((H,W,4),np.uint8); ox,oy=x-W//2,y-H//2; n=0
     for s in reversed(sp):
         if s['x']+s['w']*8<ox or s['x']>ox+W or s['y']+s['h']*8<oy or s['y']>oy+H: continue
@@ -32,7 +32,7 @@ for f in range(N):
     for a in list(range(0xB3A0,0xB558,0x2C)):
         if lu.w16(m,a)!=H: continue
         x=lu.s16(lu.w16(m,a+0xC)); y=lu.s16(lu.w16(m,a+8))
-        if not (40<x<280 and 30<y<150) or f-last<20: continue
+        if not (int(os.environ.get('XL','40'))<x<int(os.environ.get('XR','280')) and 30<y<150) or f-last<int(os.environ.get('GAP','20')): continue
         img=crop(x,y)
         if img is None: continue
         Image.fromarray(img).save('/tmp/l51/%04X_%03d.png'%(H,got)); got+=1; last=f
