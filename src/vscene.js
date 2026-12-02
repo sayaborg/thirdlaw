@@ -141,8 +141,8 @@ const VS = (function () {
     48: (w, e, em) => { const s = w.vs, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - em.x) / PX; return { mx: e.f7 < 72 ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, jump: e.f7 >= 72 && s.my(em.y) >= 249 }; } };
   const HP7 = { 50: 290, 54: 240, 56: 400, 48: 4450 };
   // 間合いの表（$84:A163・$84:A173）：最初の値だけ待ち、そのあとは表の値を順に待つたびに撃つ。0 で表の 2 つ目へもどる。
-  const TL9293 = [5, 112, 12, 12], TLC78A = [80, 12, 12, 12, 12, 32];
-  const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.length ? e.tlI + 1 : (L === TL9293 ? 1 : 0); e.tlC = L[e.tlI]; return true; };
+  const TL9293 = [5, 112, 12, 12], TLC78A = [80, 12, 12, 12, 12, 32], TLC38D = [16, 120, 12];
+  const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.length ? e.tlI + 1 : (L === TLC78A ? 0 : 1); e.tlC = L[e.tlI]; return true; };
   const shotH = (w, x, y, dir, sp, dmg) => w.shots.push({ x, y, vx: dir * sp * VPF, vy: 0, life: 8, big: 1, own: 0, dmg, art: 'shotEn' });
   const bomb7 = (s, w, x, y, vx, vy, hang, dmg) => { const b = mk('v7bomb', 1, [3, 3], { x, y, ly: 1, inv: 1, col: '#e0c040', bvx: vx * PX, bvy: vy * PX, hang, dmg }); s.bombs.push(b); w.enemies.push(b); };
   SCN[7] = {
@@ -329,9 +329,9 @@ const VS = (function () {
         else if (HP12[o.k]) e = { type: 'suit', x, y, hp: HP12[o.k], hp0: HP12[o.k], f7: 0, pilot: P7[50], cd: 16 };
         if (e) { e.k7 = o.k; s.act.push(e); w.enemies.push(e); } }
       for (const e of s.act) { if (e.hp <= 0) continue; e.f7 = (e.f7 || 0) + 1; const k = e.k7, side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
-        if (k === 100) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * 0.625 * PX; if (rnd(s) < 1 / 256) e.uv = 3; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; if (e.f7 % 96 === 0) aimed(w, e, 2.5, 8); }
+        if (k === 100) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * 0.625 * PX; if (rnd(s) < 1 / 256) e.uv = 3; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; if (tlist(e, TLC38D)) aimed(w, e, 2.5, 6); }   // 種類 64：組 $83:C288、武器 $84:C544（$84:9FD5 と同じねらい撃ち）、間合いの表 $83:C38D（16 のあと 120・12。解析 41）
         else if (k === 106) { e.hv = Math.max(-1.125, e.hv - 0.086); e.x += e.hv * PX; if (!e.drop && sx < 128) { e.drop = 1; bomb7(s, w, e.x, e.y - 8 * PX, 0, 0, 0, 20); } if (e.drop) { e.uv += 0.0625; e.y += e.uv * PX; } if (sx < -80 || s.my(e.y) < s.camT - 80) e.hp = 0; }
-        else if (--e.cd < 0 && (e.face || -1) === side) { shotH(w, e.x + side * 12 * PX, e.y + 20 * PX, side, 2.5, 20); e.cd = 80 + Math.floor(rnd(s) * 32); } }
+        else if (tlist(e, k === 102 ? TLC38D : TL9293) && (e.face || -1) === side) aimed(w, { x: e.x, y: e.y + 20 * PX }, 2.5, 6); }   // 種類 66・68・6C：武器 $84:9FD5（自機をねらう。向いている側だけ）。間合いの表は 66 が $83:C38D、68・6C が $83:9293（解析 41）
       for (const b of s.bombs) { if (b.hp <= 0) continue; b.t++; b.bvy -= S7.g * PX; b.y += b.bvy; if (Math.abs(m.x - b.x) < 12 * PX && Math.abs(m.y - b.y) < 22 * PX) { hurt(w, b.dmg); b.hp = 0; } else if ((b.t > 4 && A.solidAt(b.x, b.y)) || b.t > 600) { b.hp = 0; m.ev.push(['boom', b.x, b.y]); } }
       s.bombs = s.bombs.filter(b => b.hp > 0); s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
       if (px >= s.W - 40 && !s.next) s.next = next; },
