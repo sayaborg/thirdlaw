@@ -12,6 +12,12 @@ const S1B = (function () {
   const TRIG = 5360, TOP = 77;                   // 自機がマップ x 5360 を超えたら出す（原作は配置表 x 5488 がカメラに入ったとき。仮）／昇りきる高さ
   function init(w) { w.s1 = { on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false }; }
   const say = (s, t, sec) => { s.msg = t; s.msgT = sec; };
+  // 原作の会話の表（解析 47）：場面 0 の表 $96C8 は画面の横（$19CC）で比べる。試作には画面の位置が無いので、自機の原作の横 − 128（画面のまん中）を使う【推定】。原作の文がある版だけ
+  const VKT = (typeof VKTEXT !== 'undefined' && VKTEXT) || null, VKD = (typeof VKDLG !== 'undefined' && VKDLG) || null;
+  const dlgTick = (s, w) => { if (!VKT || !VKD) return; const Ls = VKD.filter(L => L.scene === 0); s.dlgI = s.dlgI || Ls.map(() => 0); const cx = w.m.x / PX + 968 + ST.px0 - 128;
+    Ls.forEach((L, k) => { const q = L.pairs[s.dlgI[k]]; if (q && L.var === 'camX' && cx >= q[0]) { s.dlgI[k]++; const pg = VKT[q[1]]; if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = 3; } } });
+    if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = 3; } };
+
   function spawn(w) {
     const s = w.s1, b = { ext: 1, type: 'boss1', hp: 1000, hp0: 1000, hr: [40 * PX, 50 * PX], x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
     s.boss = b; w.enemies.push(b);
@@ -38,7 +44,7 @@ const S1B = (function () {
     s.guns = s.guns.filter(g => g.hp > 0);
     if (b.y > Y(TOP) && !s.lost) { s.lost = true; say(s, 'MISSION FAILED', 1e9); }
   }
-  function step(w, dt) { const s = w.s1; if (s.msgT > 0) s.msgT -= dt; s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } }
+  function step(w, dt) { const s = w.s1; if (s.msgT > 0) s.msgT -= dt; dlgTick(s, w); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } }
   const api = { init, step, X, Y };
   if (node) module.exports = api;
   return api;
