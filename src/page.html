@@ -562,12 +562,19 @@ const ART = /*ART*/;
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / P.cdCN) * 100) + '%';
     $('mLoad').style.width = (clamp(D.Fy / (P.M * G0 * P.fLeg2), 0, 1) * 100) + '%'; $('hSlip').textContent = D.slip ? 'SLIP' : '';
   }
+  // 音楽（原作の音を録った物。tools/build.py が dist/sound/ に置き、BGMLIST に名前を入れる。仮の絵の版では鳴らない）。ヴァルケンの場面ごと（romtools/valken_bgm.py）
+  let bgmEl = null, bgmKey = null;
+  function bgmTick() { if (typeof BGMLIST === 'undefined' || !BGMLIST || !started || typeof Audio === 'undefined') return;
+    const n = w.vs ? w.vs.n : (stage >= 1 && stage <= 3 ? stage - 1 : -1), key = n >= 0 && n <= 17 ? 'v_sc' + String(n).padStart(2, '0') : null;
+    if (key === bgmKey) return; bgmKey = key; if (bgmEl) { bgmEl.pause(); bgmEl = null; }
+    if (key && BGMLIST.includes(key)) { bgmEl = new Audio('sound/' + key + '.m4a'); bgmEl.loop = true; bgmEl.volume = 0.6; bgmEl.play().catch(() => { bgmKey = null; }); } }
   const DT = 1 / 240;
   function tick(t) {
     requestAnimationFrame(tick);
     if (!last) last = t;
     const dtR = Math.min(0.05, (t - last) / 1000); last = t;
     if (started) {
+      bgmTick();
       acc += dtR * (slow ? 0.25 : 1); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
       while (acc >= DT && n < 16) { w.ghost = god; step(w, w.vs ? VS.input(w, input()) : input(), DT); if (god) w.m.hp = w.m.hpMax; if (w.s3) S3.step(w, DT); if (w.l1) L1.step(w, DT); if (w.ls) LS.step(w, DT); if (w.vs) VS.step(w, DT); if (stage === 1 && w.s1) S1B.step(w, DT); if (stage === 2) { S2.step(w, DT); if (god) { const q = w.m, s2 = w.s2; if (s2.phase === 1 && (S2.sx(s2, q.x) < 12 || S2.sx(s2, q.x) > 250 || S2.sy(s2, q.y) < 0 || S2.sy(s2, q.y) > 224)) { q.x = (s2.camL + 60) * PX; q.y = S2.Y(112); q.vx = w.refVx; q.vy = 0; } } } edge.jump = edge.hit = edge.cannon = false; events(); acc -= DT; n++; }
