@@ -369,6 +369,16 @@ const VS = (function () {
   // ── 場面 16：走り続ける通路（解析 27・33）。地図の 2048 px を右下へずらして 9 回くり返す。配置表：落ちる物 31、敵の機体 10、動かない物 8、相手（耐久力 6000）1 ──
   //  原作から：地形のくり返し、物の位置と数、耐久力（機体 300、相手 6000、落ちる物・動かない物 1）、機体は 64 フレームごと（横に 40 px 以上離れていれば）、動かない物は 32 フレームごとに撃つ。
   //  【仮】自機が走りつづける動き（入れていない）、落ちる物が落ちはじめる条件（自機が 140 px まで近づいたら）と触れたときの傷、相手の動きと撃ち方、弾の威力、何もしないと 1902 フレームで死ぬ決まり（入れていない）。種類 70（触れると 8）と 76（壊せる物）は解析 35 で足した。80（8 フレームで消える係）と 0E は出していない。走りつづける動きは、原作では「立った状態をダッシュに書きかえる」作り（$82:A7D9。跳ぶことはできる：解析 36 で訂正）で、画面は勝手に 5 px／f で進む。試作にはダッシュが無いので入れていない（ブースターの扱いが未決定）。
+  // 種類 7E の光線（$82:FBF3〜$82:FDBA。解析 43）：128 フレームの周期。0〜94 は自機との縦の差で向きを決める（自機が 8 px 以上上：上向き、0〜7：少し上、−8〜−1：少し下、それより下：下向き。真横はない）。
+  // 95〜127 は 1 フレームおきに光線。前の 24〜36 px・上の 12〜28 px から、2 区切りで横 24〜32 px・縦 ±8／±16 px ずつ伸び、画面の外か地形で止まる。自機に触れると 8 の傷（1 フレームに 1 回）。
+  const B7E = { sx: [24, 36, 36, 32], sy: [28, 28, 16, 12], dx: [24, 32, 32, 24], dy: [16, 8, -8, -16] };
+  const beam7e = (s, w, e) => { const m = w.m, c = e.t & 127; w.beams = [];
+    if (c < 95) { const d = (m.y - e.y) / PX; e.bd = d >= 8 ? 0 : d >= 0 ? 1 : d >= -8 ? 2 : 3; e.bs = m.x >= e.x ? 1 : -1; return; }
+    if (c & 1) return; const i = e.bd, sd = e.bs; let x = e.x + sd * B7E.sx[i] * PX, y = e.y + B7E.sy[i] * PX;
+    for (let k = 0; k < 40; k++) { const nx = x + sd * B7E.dx[i] / 2 * PX, ny = y + B7E.dy[i] / 2 * PX, sxp = s.mx(nx) - s.camL;
+      w.beams.push([x, y, nx, ny]);
+      if (Math.abs(m.x - nx) < 10 * PX && Math.abs(m.y - ny) < 20 * PX) { hurt(w, 8); break; }
+      if (sxp < 0 || sxp >= 256 || A.solidAt(nx, ny)) break; x = nx; y = ny; } };
   SCN[16] = { start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); s.big = null; s.bigDead = 0; say(s, '生きているかぎり戦いを続ける', 5); },
     tick(s, w) { const m = w.m;
       // 勝手に進む画面（解析 36・37。実機：カメラの横＝時計×5）。原作は自機の位置を画面に合わせて決めている。
@@ -392,7 +402,7 @@ const VS = (function () {
         else if (e.k === 0x72) { if (e.t % 32 === 0 && Math.abs(dx) < 260) aimed(w, e, 2.5, 6); if (near) { hurt(w, 20); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }
         else if (e.k === 0x7A) { if (!e.go && Math.abs(dx) < 140) e.go = 1; if (e.go && !e.land) { e.vy += 0.15; e.y -= e.vy * PX; const g = A.groundAt(e.x, e.y + 4 * PX); if (g > -1e8 && e.y - 12 * PX <= g) { e.y = g + 12 * PX; e.land = 1; e.box = [e.x - 12 * PX, e.x + 12 * PX, e.y + 12 * PX, e.y - 12 * PX, 0]; s.dyn.push(e.box); s.solids(); } else if (near) { hurt(w, 20); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } } }
         else if (e.k === 0x70) { if (near) { hurt(w, 8); e.hp = 0; } }
-        else if (e.k === 0x7E) { const tx = m.x + 110 * PX, ex = tx - e.x; e.x += A.clamp(ex, -3 * PX, 3 * PX); const g = A.groundAt(e.x, m.y + 60 * PX); if (g > -1e8) e.y += A.clamp(g + 28 * PX - e.y, -4 * PX, 4 * PX); if (e.t % 64 === 0) aimed(w, e, 3, 10); } }
+        else if (e.k === 0x7E) { const tx = m.x + 110 * PX, ex = tx - e.x; e.x += A.clamp(ex, -3 * PX, 3 * PX); const g = A.groundAt(e.x, m.y + 60 * PX); if (g > -1e8) e.y += A.clamp(g + 28 * PX - e.y, -4 * PX, 4 * PX); beam7e(s, w, e); } }
       for (const e of s.act) if (e.hp <= 0 && e.box) { s.dyn = s.dyn.filter(r => r !== e.box); e.box = null; s.solids(); }
       if (s.big && s.big.hp <= 0 && !s.bigDead) { s.bigDead = 1; say(s, '相手を倒した。先へ', 4); }
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
