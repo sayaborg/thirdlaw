@@ -12,6 +12,8 @@ M = {
     'v14ace': 'scene14/enemy_D9CF', 'v14bit': 'scene14/enemy_DAD7',
     'v16k78': 'scene16/k78', 'v16mine': 'scene16/k72', 'v16fall': 'scene16/k7A', 'v16crate': 'scene16/enemy_F868',
     'v17part': 'scene17/enemy_DD1D',
+    # 試作 109（ヴァルケン解析 53）：前に撮ってあった絵から当てた。v11gun は処理 $82:F71B（対空砲。解析 19 の 11.2）。種類 00（壊せる砲台）の k00 は、会話の顔と火花しか写っていなかったので使わない
+    'v11gun': 'scene11/enemy_F71B',
 }
 # 会話の顔が重なったコマをさけるための、高さの上限（px）
 HMAX = {}
