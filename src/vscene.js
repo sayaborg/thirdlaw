@@ -455,7 +455,9 @@ const VS = (function () {
         if (e.ram) {   // 動く部品 A（$82:DD1D、$84:D1CE。解析 31）：待つ（112〜367 f の乱数）→ 構え 96 f → 突き 176 f（そのときの自機の高さで、画面の左の端へ）。当たると傷 16・左へ 4 px／f、そのあと 288 f 待つ
           if (e.st == null) { e.st = 0; e.tm = 112 + Math.floor(rnd(s) * 256); }
           if (--e.tm < 0) { if (e.st === 0) { e.st = 1; e.tm = 96; } else if (e.st === 1) { e.st = 2; e.tm = 176; e.ty = m.y; } else { e.st = 0; e.tm = 112 + Math.floor(rnd(s) * 256); } }
-          const out = e.st === 2, tx = out ? s.X(s.camL + 8) : e.hx, ty = out ? e.ty : e.hy, dx = tx - e.x, dy = ty - e.y, L = Math.hypot(dx, dy) || 1, v = Math.min(3 * PX, L); e.x += dx / L * v; e.y += dy / L * v;   // 寄る速さ 3 px／f は【仮】（表 $83:C9AC・C9B4 を読んでいない）
+          const out = e.st === 2, tx = s.mx(out ? s.X(s.camL) : e.hx), ty = s.my(out ? e.ty : e.hy), T = out ? [0x2800, 0x4800, 0x1400, 0x2C00] : [0x900, 0x2800, 0x1400, 0x2C00], x = s.mx(e.x), y = s.my(e.y);   // 動き（$82:E70F）：突きは表 $83:C9B4、ほかは $83:C9AC（解析 56 の 3 章）。目標へ向かうときは前の値、逆向きに動いているときは後の値で速さを変える
+          if (e.vxp == null) { e.vxp = 0; e.vyp = 0; } e.vxp += (tx > x ? 1 : tx < x ? -1 : 0) * ((tx > x) === (e.vxp < 0) && e.vxp !== 0 ? T[1] : T[0]) / 65536; e.vyp += (ty > y ? 1 : ty < y ? -1 : 0) * ((ty > y) === (e.vyp < 0) && e.vyp !== 0 ? T[3] : T[2]) / 65536;
+          if (x - s.camL < 16 && e.vxp < 0) { e.vxp = 1; e.vyp = 0; } e.x = s.X(x + e.vxp); e.y = s.Y(y + e.vyp);   // 画面の左 16 px まで来たら、縦の速さを 0、横を右へ 1 px／f にする（$82:DD64〜DD77）
           if (out && Math.abs(m.x - e.x) < 24 * PX && Math.abs(m.y - e.y) < 24 * PX) { hurt(w, 16); if (!w.ghost) m.vx = -4 * VPF; e.st = 0; e.tm = 288; } }
         else if (e.low && Math.abs(m.x - e.x) < 24 * PX && Math.abs(m.y - e.y) < 30 * PX && !w.ghost) { m.vx = -2 * VPF; m.vy = -2 * VPF; } }
       if (s.core.hp > 0) { const c = s.f17 % 148, g = s.parts.filter(e => e.gun && e.hp > 0); if (g.length && c < 48 && c % 12 === 0) { const e = g[Math.floor(s.f17 / 148) % g.length], sx = m.x > e.x ? 1 : -1, v = 3.5 * VPF * Math.SQRT1_2; w.shots.push({ x: e.x, y: e.y, vx: sx * v, vy: (m.y > e.y ? 1 : -1) * v, life: 8, big: 1, own: 0, dmg: 20, art: 'shotEn' }); } }
