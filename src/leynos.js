@@ -191,7 +191,8 @@ const LS = (function () {
     else if (k === 'fence') { if (e.t % 4 === 0 && Math.abs(dx) < 19 * PX && Math.abs(dy - 16 * PX) < 19 * PX + 16 * PX) hurt(w, 1); }   // 4 フレームごとに、箱（大きさ 19）の中の自機の耐久力を 1 減らす
     else if (k === 'mine') { if (Math.abs(dx) < 16 * PX && Math.abs(dy) < 24 * PX) { hurt(w, 5); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }   // 触れると耐久力を 5 減らして爆発
     else if (k === 'beam' || k === 'beam2') { if ((s.f & 0x2F) === 0) w.shots.push({ x: e.x, y: e.y, vx: (k === 'beam' ? 8 : -8) * VPF, vy: 0, life: 3, big: 0, own: 0, dmg: 1 }); }   // 光の砲（$69DA・$69C6。解析 24）：全体の時計（$804C）を 0x2F で切って 0 の時（64 フレームに 2 回）、横に 8 px／フレームの光を 1 つ。$69DA は右へ（$A80A）、$69C6 は向き（置いたとき 0 ＝ 左）へ（$A83E）
-    else if (k === 'pop') { if (!e.out && Math.abs(dx) < 120 * PX) e.out = 1; if (e.out && e.t % 25 === 0) aim16(w, e.x, e.y, 2.5, 1, m.x, m.y); }   // 出てくる砲：自機が 120 px 以内に来るとせり出して撃つ。撃ち方は【仮】（原作は段階ごとに 2 種の物を出す。未読）
+    else if (k === 'pop') { if (!e.ph) { if (dx < 120 * PX) { e.ph = 1; e.c = 32; } } else if (--e.c <= 0) { e.ph = e.ph === 1 ? 2 : e.ph === 2 ? 3 : e.ph === 3 ? 4 : 3; e.c = { 2: 30, 3: 200, 4: 250 }[e.ph]; }   // 出てくる砲（$A616 → $2C64。解析 24）：自機が右 120 px より手前に来ると 32 フレームでせり出し、30 待って、200 フレーム撃ち、250 休む、をくり返す
+      if (e.ph === 3 && (s.f & 7) === 0) w.shots.push({ x: e.x + 16 * PX, y: e.y, vx: 6 * VPF, vy: 0, life: 3, big: 0, own: 0, dmg: 1 }); }   // 撃つ間は 8 フレームごとに、前（右）16 px から横へ 6 px／f の弾（$A79E。$A71C は煙の飾り）
     else if (k === 'barrier') { if (Math.abs(dx) < 30 * PX && Math.abs(dy) < 46 * PX) { if (e.t % 8 === 0) hurt(w, 1); if (!w.ghost) m.vx = Math.min(m.vx, -2 * VPF); } }   // 障壁：箱（大きさ 30）の中の自機を、左へ 2 px／フレームで押し返し、耐久力を減らす（減らす拍子 8 フレームは【仮】。原作は入ったフレームごとに 1）
     else if (k === 'final') { if (s.barrier) e.inv = 0; } }
   // ── 無重力の機体（推進器で動く。速さを直に動かす）。原作の「操縦のとおりに加速、上下の入力は 8 フレームのうち半分だけ通す」（$599C）を、無重力の敵・味方に共通で使う ──
