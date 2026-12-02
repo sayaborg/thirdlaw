@@ -316,7 +316,7 @@ const VS = (function () {
   // ── 場面 11：対空砲の列（原作のステージ6 の終わり）。解析 18（実測）・19（プログラム） ──
   //  対空砲 8 門（耐久 各 2000）が空の母艦を撃っている。ほかに壊せる砲台 9 個（耐久 各 300。成功には関わらない）と、飛ぶボス（耐久 4500。落ちる弾は威力 16）
   //  時計 3835 までに対空砲を残していると、母艦が落ちて失敗（原作はゲームオーバー）。成功は「対空砲 8 門」ともう 1 つの条件（原作の $7E0218。中身は読み切れていない）がそろったとき
-  //  【仮】対空砲の位置（配置表に無いので、砲台 9 個のうち 8 個の横 24 px に置いた）、飛ぶボスの動き（自機の上 90 px をめざして 1.5 px／f）と弾を落とす間合い（80 フレーム）、成功の 2 つ目の条件（ここでは飛ぶボスを倒すこと、とした）、
+  //  【仮】対空砲の位置（配置表に無いので、砲台 9 個のうち 8 個の横 24 px に置いた）、成功の 2 つ目の条件（ここでは飛ぶボスを倒すこと、とした）。飛ぶボスの動きは解析 30・55（$82:CE10〜）
   //   失敗のあと（文を出して同じ場面をやり直す）、成功のあと（320 フレームで文、400 フレームで次へ：これは原作の値）。次の場面は 12
   const S11 = { fail: 3835, msg: 320, end: 400 };
   SCN[11] = {
@@ -334,7 +334,7 @@ const VS = (function () {
         else { if (s.f % 64 === 0) { b.tx = px; b.ty = py; } if (--b.pt <= 0) { b.ph = 0; b.ty = s.camT + 128; }                  // 突進：240 フレーム、64 フレームごとに自機の位置をねらい直す。当たると 24 の傷と、はじき飛ばし
           if (Math.abs(px - bx) < 24 && Math.abs(py - by) < 24 && !b.hitT) { hurt(w, 24); m.vx += (px > bx ? 1 : -1) * 3 * VPF; b.hitT = 30; } }
         if (b.hitT) b.hitT--;
-        if (b.ph !== 1) { b.vxp = A.clamp(b.vxp + Math.sign(b.tx - bx) * 0.03, -4, 4); b.vyp = A.clamp(b.vyp + (b.ty < by ? -0.008 : 0.004), -4, 4); }   // 速さは ±4 px／f で頭打ち（プログラム）。横の加速 0.03 は【仮】
+        if (b.ph !== 1) { const ax = b.tx > bx ? (b.vxp < 0 ? 0x2000 : 0x800) : b.tx < bx ? -(b.vxp > 0 ? 0x2000 : 0x800) : 0, sy = by - s.camT; b.vxp = A.clamp(b.vxp + ax / 65536, -4, 4); b.vyp = A.clamp(b.vyp + (sy < 0 ? 0x3FF : sy >= 256 ? -0x3FF : b.ty < by ? -0x1FF : 0xFF) / 65536, -4, 4); }   // 横は目標へ 0x800、逆向きに動いているときは 0x2000（表 $83:BB05。$82:E70F）。縦は目標より下なら −0x1FF、上なら ＋0xFF、画面の外なら 0x3FF で戻す（$82:CE58）。速さは ±4 px／f で頭打ち（$82:CE89〜）
         bx += b.vxp; by = A.clamp(by + b.vyp, s.camT + 16, s.camT + 208); b.x = s.X(bx); b.y = s.Y(by); }
       for (const q of s.bombs) { if (q.hp <= 0) continue; q.t++; q.bvy -= S7.g * PX; q.y += q.bvy; if (Math.abs(m.x - q.x) < 12 * PX && Math.abs(m.y - q.y) < 22 * PX) { hurt(w, q.dmg); q.hp = 0; } else if ((q.t > 4 && A.solidAt(q.x, q.y)) || q.t > 600) { q.hp = 0; m.ev.push(['boom', q.x, q.y]); } }
       s.bombs = s.bombs.filter(q => q.hp > 0); w.enemies = w.enemies.filter(q => q.hp > 0); const left = s.guns.filter(g => g.hp > 0).length;
