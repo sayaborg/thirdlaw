@@ -44,6 +44,8 @@ const VS = (function () {
   const say = (s, t, sec, id) => { const pg = id && VKT && [].concat(id).reduce((a, k) => a.concat(VKT[k] || []), []); if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } else { s.pages = null; s.msg = t; s.msgT = sec || 4; } };
   const hurt = (w, d) => { const m = w.m; if (m.hp <= 0 || w.ghost) return; m.hp -= d; m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); };
   const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
+  // 配置の物が出る条件（$84:D631〜D706。解析 56 の 6 章）：画面のまわりの幅 32 px の帯（外の四角 横 −48〜303・縦 −48〜271 の中で、内の四角 横 −16〜271・縦 −16〜239 の外）に入ったとき。画面の中に最初からある物は出ない
+  const band = (s, o) => { const x = o.x - s.camL, y = o.y - s.camT; return x >= -48 && x < 304 && y >= -48 && y < 272 && !(x >= -16 && x < 272 && y >= -16 && y < 240); };
   const mk = (type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, t: 0 }, o);
   const SCN = {};
   // ── 場面 4：アーク・ノバの外壁（ステージ3 の最後）。解析 15・16・19 ──
@@ -176,7 +178,7 @@ const VS = (function () {
       // くり返す地面：512 px 進むごとに、カメラの左の限界が進む（3 回まで）
       if (!s.boss) s.limL = Math.max(s.limL, Math.min(1536, Math.floor(s.camL / 512) * 512));
       // 出す
-      for (const o of s.todo) { if (o.done || o.x > s.camL + 304 || o.x < s.camL - 48) continue; o.done = 1; const x = s.X(o.x), y = s.Y(o.y); let e = null;
+      for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; const x = s.X(o.x), y = s.Y(o.y); let e = null;
         if (o.k === 52) e = mk('v7fly', 360, [16, 10], { x, y, ly: 1, col: '#8a6a4a', n: 0, cd: 0, uv: 0 });
         else if (o.k === 46) e = mk('v7gun', 400, [12, 12], { x, y, ly: 1, col: '#9a4a4a' });
         else if (o.k === 0) e = mk('v7barrel', 280, [8, 16], { x, y, ly: 1, col: '#2f7a46' });
@@ -275,7 +277,7 @@ const VS = (function () {
           if (m.x - e.x > 64 * PX && e.ct % 96 === 48) shotH(w, e.x + 12 * PX, e.y, 1, 3.5, 8); } }   // 自機より 64 px 以上左にいるときは、右へ速い弾（3.5 px／f。$84:BE1B〜）。間合いと傷は【仮】
       if (s.kills < 4) s.limR = Math.min(s.W - 256, 800);
       // 3 機のあと：敵のアサルトスーツ 4 機（場面 7 の種類 36 と同じ）
-      if (s.kills >= 4) for (const o of s.todo) { if (o.done || o.x > s.camL + 304) continue; o.done = 1; const q = { type: 'suit', x: s.X(o.x), y: s.Y(o.y), hp: 240, hp0: 240, k7: 54, f7: 0, pilot: P7[54], cd: 5, sq: 0 }; s.act.push(q); w.enemies.push(q); }
+      if (s.kills >= 4) for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; const q = { type: 'suit', x: s.X(o.x), y: s.Y(o.y), hp: 240, hp0: 240, k7: 54, f7: 0, pilot: P7[54], cd: 5, sq: 0 }; s.act.push(q); w.enemies.push(q); }
       for (const q of s.act) { if (q.hp <= 0) continue; q.f7++; if (q.seen === undefined) q.seen = q.hp; q.flee = q.hp < q.seen; if (q.flee) q.seen = Math.max(q.hp, q.seen - 1); const side = m.x > q.x ? 1 : -1; if (--q.cd <= 0) { q.cd = [112, 12, 12][q.sq++ % 3]; if ((q.face || -1) === side) aimed(w, { x: q.x, y: q.y + 20 * PX }, 2.5, 6); } }
       for (const b of s.bombs) { if (b.hp <= 0) continue; b.t++; b.bvy -= S7.g * PX; b.x += b.bvx; b.y += b.bvy;
         if (Math.abs(m.x - b.x) < 12 * PX && Math.abs(m.y - b.y) < 22 * PX) { hurt(w, b.dmg); b.hp = 0; m.ev.push(['boom', b.x, b.y]); } else if (b.t > 4 && A.solidAt(b.x, b.y)) { if (b.bn) { b.hp = 0; m.ev.push(['boom', b.x, b.y]); } else { b.bn = 1; b.bvy = Math.abs(b.bvy) * 0.5; b.y += 4 * PX; } } else if (b.t > 600) b.hp = 0; }
@@ -358,7 +360,7 @@ const VS = (function () {
   const city = next => ({
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.bombs = []; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); say(s, s.n === 12 ? '母艦は浮上できない。右へ進め' : '首都の通り。議事堂はもうすぐだ', 5, s.n === 12 ? '9CB6' : undefined); },
     tick(s, w) { const m = w.m, px = s.mx(m.x);
-      for (const o of s.todo) { if (o.done || o.x > s.camL + 304 || o.x < s.camL - 48) continue; o.done = 1; const x = s.X(o.x), y = s.Y(o.y); let e = null;
+      for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; const x = s.X(o.x), y = s.Y(o.y); let e = null;
         if (o.k === 100) e = mk('v12hover', 500, [14, 18], { x, y, ly: 1, col: '#6a7a9a', hy: y, dir: -1, uv: 0 });
         else if (o.k === 106) e = mk('v12fly', 500, [16, 10], { x, y, ly: 1, col: '#8a6a4a', hv: 0, uv: 0 });
         else if (HP12[o.k]) e = { type: 'suit', x, y, hp: HP12[o.k], hp0: HP12[o.k], f7: 0, pilot: P7[50], cd: 16 };
@@ -423,7 +425,7 @@ const VS = (function () {
       const px = s.mx(m.x), py = s.my(m.y);
       if (py >= s.camT + 239 && m.hp > 0) hurt(w, 999);   // 画面の下（縦 239）に着くと耐久力が 0 になる（解析 36 の実測：何もしないと時計 1805 で足もとが無くなり、1837 に 0）
       if (s.auto && px < s.camL - 64 && !s.left) { s.left = 1; say(s, '置いていかれた（試作：この場面は通れないことがある）', 5); }
-      for (const o of s.todo) { if (o.done || o.x > s.camL + 320 || o.x < s.camL - 64) continue; o.done = 1; let e = null;
+      for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; let e = null;
         if (o.k === 0x78) { e = { type: 'suit', vart: 'v16k78', x: s.X(o.x), y: A.groundAt(s.X(o.x), s.Y(o.y - 20)), hp: 300, hp0: 300, k7: 54, f7: 0, pilot: P7[54], cd: 64 }; if (e.y < -1e8) e.y = s.Y(o.y); }
         else if (o.k === 0x72) e = mk('v16mine', 1, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#a05050' });
         else if (o.k === 0x7A) e = mk('v16fall', 1, [12, 12], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#707a86', vy: 0 });
