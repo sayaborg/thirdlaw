@@ -255,7 +255,7 @@ const VS = (function () {
   //  【仮】種類 58 の襲い方（現れたあと、64 フレームごとに自機をねらう弾 2.5 px／f・威力 8）、種類 5C の速さ（2 px／f：解析 18 の実測）と当たりの大きさ、種類 12・5A（原作でも出る条件が未確認）と種類 5E（流れる足場）は入れていない。
   //   暗い画面（自機の前だけ明るい）は入れていない。場面を抜ける位置（x 4400 以上・y 260 以下：解析 18 の実測の範囲）
   SCN[10] = {
-    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); say(s, '洞くつと基地。右上の出口へ', 5); },
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); s.flag12 = 0; say(s, '洞くつと基地。右上の出口へ', 5); },   // 印 $7E19D4 は場面 10 の始めで 0（実機の状態ファイル st_sc10_play。解析 42）
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
       for (const o of s.todo) { if (o.done || Math.abs(o.x - (s.camL + 128)) > 190) continue; let e = null;
         if (o.k === 96) e = mk('v10mine', 160, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#8a4a6a' });
@@ -264,7 +264,7 @@ const VS = (function () {
         else if (o.k === 92) { e = mk('v10run', 1, [24, 16], { x: s.X(o.x), y: s.Y(o.y), ly: 1, inv: 1, col: '#a07030' }); s.flag12 = 0; }   // 5C を出すとき印 $7E19D4 を 0 にする（$84:BFD1。解析 39）
         // 種類 12（解析 39）：敵のアサルトスーツ（ステージ1 と同じ処理 $82:9EE1、ひな形 $83:A081、耐久力 280）。印 $7E19D4 が 0 でないときだけ出る（$84:C080）。
         // 印は場面の中の出来事で立つ（$82:CA10 など）。試作では場面の始めから立っていて、5C が出ると消える【仮】
-        else if (o.k === 18) { if (s.flag12 === 0) { o.done = 1; continue; } e = { type: 'suit', x: s.X(o.x), y: A.groundAt(s.X(o.x), s.Y(o.y - 20)), hp: 280, hp0: 280, k7: 54, f7: 0, pilot: P7[54], cd: 64 }; if (e.y < -1e8) e.y = s.Y(o.y); }
+        else if (o.k === 18) { if (!s.flag12) { o.done = 0; continue; } e = { type: 'suit', x: s.X(o.x), y: A.groundAt(s.X(o.x), s.Y(o.y - 20)), hp: 280, hp0: 280, k7: 54, f7: 0, pilot: P7[54], cd: 64 }; if (e.y < -1e8) e.y = s.Y(o.y); }
         else if (o.k === 90) e = mk('v10walk', 300, [10, 20], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#7a6a8a', dir: -1, cd: 120 });
         // 種類 5E（解析 34・38）：カメラが横 3904・縦 448 に入ると知らせ。そのあと 128 フレームごとに物を 1 つ出す（$84:C053、ひな形 $83:B554、処理 $82:CAEE）。
         // 出た物：耐久力 2000、右上へ 0.75 px/f ずつ（横 +0.75・縦 −0.75）動き、地図の横 4544 で止まる。体当たりや弾の処理は見つからない。何の物か（足場か、敵か）は未確認、見た目は【仮】
@@ -283,7 +283,8 @@ const VS = (function () {
           if (e.life > 600) { s.wormHp = e.hp; e.hp = 0; e.back = 1; } }                                                              // 【仮】10 秒で穴へ戻る（原作は節を出しきると戻る）。耐久力は持ちこす
         else if (e.k === 92) { if (!e.go && py >= 472 && py <= 524) { e.go = 1; say(s, '何かが走ってくる', 3); } if (e.go) { e.x += 2 * PX; if (near && !(e.cd > 0)) { hurt(w, 24); if (!w.ghost) m.vx = 4 * VPF; e.cd = 30; } if (e.cd > 0) e.cd--; if (s.mx(e.x) > s.W) e.hp = 0; } } }
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
-      if (s.worm && s.worm.hp <= 0) { if (!s.worm.back) { s.wormDead = 1; say(s, '長い敵を倒した', 3); } s.worm = null; s.wormWait = Math.floor(rnd(s) * 64); } if (s.wormWait > 0) s.wormWait--;   // 戻ったあとは 0〜63 フレームの乱数の待ち（$82:C9D0）。頭を倒すと、もう出ない（$7E007C）
+      if (s.worm && s.worm.hp <= 0) { if (!s.worm.back) { s.wormDead = 1; say(s, '長い敵を倒した', 3); } s.worm = null; s.wormWait = Math.floor(rnd(s) * 64); } if (s.wormWait > 0) s.wormWait--;
+      if (s.wormDead && !s.ev392 && 392 - s.camL >= 48 && 392 - s.camL < 208) { s.ev392 = 1; s.flag12 = 1; m.ev.push(['boom', s.X(392), s.Y(280)]); say(s, '奥で何かが崩れた', 3); }   // 長い敵がいなくなると、穴の物は「横 392・縦 280 が画面のまん中（横 48〜207）に来るのを待つ」状態（$82:C9E5）になり、来たら物を出し（$85:81CE）、揺れ 48 f（$19A6）、印 $7E19D4 と $19F6 を 1 増やし、音を出し、$81:8AE7 の表で何かを書き換える（推定：画面の一部）。解析 42。言葉と見た目は【仮】   // 戻ったあとは 0〜63 フレームの乱数の待ち（$82:C9D0）。頭を倒すと、もう出ない（$7E007C）
       if (px >= 4400 && py <= 260 && !s.next) s.next = 11; },
     status(s) { return ''; } };
   // ── 場面 11：対空砲の列（原作のステージ6 の終わり）。解析 18（実測）・19（プログラム） ──
