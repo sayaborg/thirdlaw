@@ -82,8 +82,8 @@ const VS = (function () {
         else if (a && !a.fell) { a.fell = 1; m.ev.push(['boom', a.x, a.y]); } }
       // 進行役：時計と、成功・失敗
       if (!s.result) { s.clock++; for (const q of S4.talk) if (s.clock === q[0]) say(s, q[1], 5);
-        if (s.count >= 4) { s.winT = (s.winT || 0) + 1; if (s.winT >= S4.win) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE　主エンジンを 4 基とも壊した', 6); } }
-        else if (s.clock >= S4.fail) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　アーク・ノバは大気圏に入った', 6); } }
+        if (s.count >= 4) { s.winT = (s.winT || 0) + 1; if (s.winT >= S4.win) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE　主エンジンを 4 基とも壊した', 6, '90A3'); } }
+        else if (s.clock >= S4.fail) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　アーク・ノバは大気圏に入った', 6, '90D5'); } }
       else if (++s.endT >= S4.end && !s.next) s.next = 5; },
     status(s) { return '　エンジン ' + s.count + '/4　残り ' + Math.max(0, Math.ceil((S4.fail - s.clock) / 60)) + ' 秒' + (s.boss && s.boss.hp > 0 ? '　大型機 ' + Math.ceil(s.boss.hp) + (s.arm && s.arm.hp > 0 ? '（腕 ' + Math.ceil(s.arm.hp) + '）' : '') : ''); } };
   // ── 場面 5：大気圏突入（原作のステージ4 の前半）。解析 15・16・19 ──
@@ -123,7 +123,7 @@ const VS = (function () {
     tick(s, w) { const m = w.m; s.clock++; for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);
       if (s.clock === S6.enemy) { const x = A.clamp(m.x + 150 * PX, s.X(40), s.X(s.W - 40)); s.duel = { type: 'suit', x, y: A.groundAt(x, s.Y(300)), hp: 1600, hp0: 1600, t: 0 }; w.enemies.push(s.duel); say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5); }
       const e = s.duel; if (e && e.hp > 0) { e.t6 = (e.t6 || 0) + 1; const c = e.t6 % 128; if (c === 72 || c === 84) aimed(w, { x: e.x, y: e.y + 20 * PX }, 2.5, 8); }
-      if (e && e.hp <= 0 && !s.result) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 6); }
+      if (e && e.hp <= 0 && !s.result) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 6, '9558'); }
       if (s.result && ++s.endT >= S6.end && !s.next) s.next = 7; },
     status(s) { const e = s.duel; return e && e.hp > 0 ? '　敵の耐久 ' + Math.ceil(e.hp) + '/1600' : ''; } };
   // ── 場面 7：地上の基地（原作のステージ5 の前半）。解析 17（実測）・21（プログラム） ──
@@ -227,8 +227,8 @@ const VS = (function () {
           if (s.left === 7) s.add('v8part', S8.core[0], [10, 30], { ox: 0, oy: 30, stg: S8.core.slice(1), col: '#d0a040' });
           say(s, 'シャトルの部品を壊した（残り ' + (s.left - 1) + ' 段）', 3); } }
       s.en = s.en.filter(e => e.hp > 0 || e.stg); w.enemies = w.enemies.filter(e => e.hp > 0 || e.stg);
-      if (!s.result) { if (s.left <= 1) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE　シャトルを落とした', 6); }
-        else if (s.clock <= 0) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　シャトルは大気圏を離れた', 6); } }
+      if (!s.result) { if (s.left <= 1) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE　シャトルを落とした', 6, '98E9'); }
+        else if (s.clock <= 0) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　シャトルは大気圏を離れた', 6, '9895'); } }
       else if (++s.endT >= S8.end && !s.next) s.next = 9; },
     status(s) { return '　シャトル 残り ' + Math.max(0, s.left - 1) + ' 段　残り ' + Math.max(0, Math.ceil(s.clock / 60)) + ' 秒'; } };
   // ── 場面 9：雪の森（原作のステージ6 の始め）。解析 18（実測）・23・24（プログラム） ──
@@ -323,8 +323,8 @@ const VS = (function () {
       for (const q of s.bombs) { if (q.hp <= 0) continue; q.t++; q.bvy -= S7.g * PX; q.y += q.bvy; if (Math.abs(m.x - q.x) < 12 * PX && Math.abs(m.y - q.y) < 22 * PX) { hurt(w, q.dmg); q.hp = 0; } else if ((q.t > 4 && A.solidAt(q.x, q.y)) || q.t > 600) { q.hp = 0; m.ev.push(['boom', q.x, q.y]); } }
       s.bombs = s.bombs.filter(q => q.hp > 0); w.enemies = w.enemies.filter(q => q.hp > 0); const left = s.guns.filter(g => g.hp > 0).length;
       if (!s.result) { if (left === 0 && (!b || b.hp <= 0)) { s.result = 'win'; s.endT = 0; }
-        else if (s.clock >= S11.fail && left > 0) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　母艦が落とされた', 6); } }
-      else { s.endT++; if (s.result === 'win' && s.endT === S11.msg) say(s, 'MISSION COMPLETE', 5, '9C0C'); if (s.endT >= S11.end && !s.next) s.next = s.result === 'win' ? 12 : 11; } },
+        else if (s.clock >= S11.fail && left > 0) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　母艦が落とされた', 6, '9BE4'); } }
+      else { s.endT++; if (s.result === 'win' && s.endT === S11.msg) say(s, 'MISSION COMPLETE', 5, ['9C0C', '9C6F']); if (s.endT >= S11.end && !s.next) s.next = s.result === 'win' ? 12 : 11; } },
     status(s) { return '　対空砲 残り ' + s.guns.filter(g => g.hp > 0).length + '/8　残り ' + Math.max(0, Math.ceil((S11.fail - s.clock) / 60)) + ' 秒' + (s.boss && s.boss.hp > 0 ? '　飛ぶ敵 ' + Math.ceil(s.boss.hp) : ''); } };
   // ── 場面 12・13：不時着した先、首都の通り（原作の最後のステージの前半）。解析 18（実測）・26（プログラム。処理の頭） ──
   //  種類 64（耐久 500）：浮いて動く機体。画面の横 64 と 192 の間を行き来し、出た高さを保つ。まれに（毎フレーム 1/256）上へ跳ねる。種類 6A（耐久 500）：左へ飛ぶ機体（最高 1.125 px／f、加速 0.086）。画面の左半分に入ると物を 1 つ落として上へ逃げる
