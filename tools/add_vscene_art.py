@@ -19,6 +19,10 @@ M = {
 HMAX = {}
 ix = json.load(open('assets/original/sprites/index.json')); art = json.load(open('assets/original/art.json')); picks = []
 for k in [k for k in art if k.startswith('vx_')]: del art[k]
+# ひな形を物の表に書きこんで、その物の絵だけを集めた 1 枚（/home/claude/work/vcap/injcap.py。炎と水の色を除いた。ヴァルケン解析 54）
+FILES = {'v16big': 'scene16/inj_FBF3'}
+for name, key in FILES.items():
+    im = Image.open('assets/original/sprites/%s.png' % key).convert('RGBA'); b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size)
 for name, key in M.items():
     if key not in ix: print('無い', key); continue
     fr = ix[key]['frames']; amax = max(f[2] * f[3] for f in fr); hm = HMAX.get(name); fr = [f for f in fr if not hm or f[3] < hm]; amax = max(f[2] * f[3] for f in fr); c = [f for f in fr if f[2] * f[3] >= 0.6 * amax]; f = max(c, key=lambda f: (f[6], f[2] * f[3]))
