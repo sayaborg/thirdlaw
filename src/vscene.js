@@ -223,24 +223,29 @@ const VS = (function () {
   //  砲 2 門（耐久 各 1000。数えには関わらない）：弾の威力 14。護衛 2 機（耐久 各 400）：64 フレームごとに目標の点を選んで寄る
   //  残り時間 4320 フレーム（72 秒）。2160 で合図。0 になるとシャトルが上へ逃げて失敗。成功でも失敗でも次（場面 9）へ
   //  【案】場面を「シャトルと一緒に上がる枠」として無重力にした（自機は磁石の靴なしで飛ぶだけ）。THIRD LAW の物理でロケットの推力と重力をどう置くかは、調整の段階で決める
-  //  【仮】シャトルと部品の位置・当たりの大きさ・絵（四角）、砲の撃つ間合い（96 フレーム）と弾の速さ（2.5 px／f、自機をねらう）、護衛の出る時（224・320 フレーム）・寄る速さ（1.5 px／f）・撃ち方（128 フレームのうち前の 64 フレームに 8 フレームおき。威力 14 は実測がどちらの弾か未確認）、成功・失敗のあとの間（176 フレーム）
+  //  【仮】シャトルと部品の位置・当たりの大きさ・絵（四角）、砲の位置（原作の値は解析 55 の 12 章。絵が無いので並べ方は試作のまま）と、2 門の撃つ時のずれ、護衛の出る横の位置、成功・失敗のあとの間（176 フレーム）。護衛の動きと弾は解析 55 の 12 章
   const S8 = { time: 4320, half: 2160, end: 176, parts: [[-40, [2000, 2000]], [40, [2000, 2000]]], core: [2000, 200, 200, 200, 200, 200], esc: [224, 320] };
   SCN[8] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; A.P.aMag = 0; s.clock = S8.time; s.left = 11; s.en = []; s.sx = s.X(256); s.sy = s.Y(200);
       const add = (type, hp, hr, o) => { const e = mk(type, hp, hr, Object.assign({ ly: 1 }, o)); s.en.push(e); w.enemies.push(e); return e; };
       s.add = add; s.body = add('v8body', 1, [20, 70], { ox: 0, oy: 0, inv: 1, col: '#c8c8d0' });
       for (const q of S8.parts) add('v8part', q[1][0], [14, 44], { ox: q[0], oy: -10, stg: q[1].slice(1), col: '#a05a3a' });
-      for (const k of [-1, 1]) add('v8gun', 1000, [8, 8], { ox: k * 40, oy: 50, col: '#9a4a4a', gun: 1, k });
+      for (const k of [-1, 1]) add('v8gun', 1000, [8, 8], { ox: k * 40, oy: 50, col: '#9a4a4a', gun: 1, k, gt: k * 32 });
       say(s, 'シャトルを壊せ。相手は 1 機だけだ', 5); },
     tick(s, w) { const m = w.m; if (!s.result) { s.clock--; if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
-      for (let k = 0; k < 2; k++) if (s.f === S8.esc[k]) s.add('v8esc', 400, [12, 14], { x: s.X(80 + 352 * k), y: s.Y(520), esc: 1, col: '#7a8a5a', k });
+      for (let k = 0; k < 2; k++) if (s.f === S8.esc[k]) s.add('v8esc', 400, [12, 14], { x: s.X(s.camL + 80 + 96 * k), y: s.Y(s.camT + 272), esc: 1, col: '#7a8a5a', k });
       if (s.result === 'win') s.sy -= Math.min(6, s.endT * 0.1) * PX; if (s.result === 'fail') s.sy += Math.min(8, s.endT * 0.15) * PX;
       for (const e of s.en) { if (e.hp <= 0 && !e.stg) continue; e.t++;
-        if (e.esc) { if (e.t % 64 === 1) { e.tx = s.X(128 + rnd(s) * 255); e.ty = rnd(s) < 0.1 ? m.y + 8 * PX : s.Y(180 + rnd(s) * 56); }
-          const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy), v = Math.min(1.5 * PX, L / 12); if (L > 1e-3) { e.x += dx / L * v; e.y += dy / L * v; }
-          const c = s.f & 127; if (c < 64 && (c & 7) === 2) aimed(w, e, 2.5, 14); continue; }
+        if (e.esc) { const ex = s.mx(e.x), ey = s.my(e.y), top = s.camT;   // 護衛（$82:B981〜BA4F。解析 55 の 12 章）：下から 2 px／f で上がり、画面の縦 112 より上に来たら、64 フレームごとに目標を選んで寄る
+          if (!e.up) { e.y = s.Y(ey - 2); if (ey - 2 - top < 112) { e.up = 1; e.vxp = 0; e.vyp = 0; e.tx = ex; e.ty = ey; } continue; }
+          if (e.t % 64 === 0) { e.tx = s.camL + Math.floor(rnd(s) * 256); const r = Math.floor(rnd(s) * 256) & 0x37; e.ty = r ? top + r + 32 : s.my(m.y) - 8; }   // 横は画面の 0〜255、縦はほとんど画面の上のほう（32〜87）、ときどき自機の少し上
+          e.ty++; e.vxp = (e.vxp + (e.tx - ex) / 32) / 2; e.vyp = (e.vyp + (e.ty - ey) / 32) / 2; e.x = s.X(ex + e.vxp); e.y = s.Y(ey + e.vyp);   // 速さ ＝（速さ ＋ 距離÷32）÷2（$82:E6AF）
+          const c = s.f & 127; if (c < 64 && (c & 7) === 2) { const dx = s.mx(m.x) - ex, ad = Math.abs(dx), i = ad >= 64 ? 2 : ad >= 32 ? 1 : 0, sd = dx < 0 ? -1 : 1;   // 弾（$84:B204）：自機との横の差で 3 通り。近い（32 未満）は真下へ 2、中ほどは斜め (1, 1)、遠い（64 以上）は横へ 2 px／f。威力 14
+            w.shots.push({ x: s.X(ex + sd * [0, 12, 28][i]), y: s.Y(ey + [29, 27, 8][i]), vx: sd * [0, 1, 2][i] * VPF, vy: -[2, 1, 0][i] * VPF, life: 8, big: 1, own: 0, dmg: 14, art: 'shotEn' }); }
+          continue; }
         e.x = s.sx + e.ox * PX; e.y = s.sy - e.oy * PX;
-        if (e.gun && !s.result && (s.f + e.k * 24) % 96 === 0) aimed(w, e, 2.5, 14);
+        if (e.gun && !s.result) { const want = Math.atan2(m.y - e.y, m.x - e.x); if (e.gang == null) e.gang = want; const d = Math.atan2(Math.sin(want - e.gang), Math.cos(want - e.gang)); e.gang += A.clamp(d, -Math.PI / 64, Math.PI / 64);   // 砲（$82:BAC4〜。解析 55 の 12 章）：1 フレームに 2/256 回転ずつ自機へ向く
+          if (++e.gt >= 64) { e.gt = 0; w.shots.push({ x: e.x + Math.cos(e.gang) * 16 * PX, y: e.y + Math.sin(e.gang) * 16 * PX, vx: Math.cos(e.gang) * 2.5 * VPF, vy: Math.sin(e.gang) * 2.5 * VPF, life: 8, big: 1, own: 0, dmg: 14, art: 'shotEn' }); } }   // 64 フレームごと（$2E ＝ 0x40。$84:AE77）、砲の向きへ 2.5 px／f、威力 14（$84:9F35・9FAE）
         if (e.stg && e.hp <= 0) { s.left--; for (let k = 0; k < 4; k++) m.ev.push(['boom', e.x + (rnd(s) - 0.5) * 30 * PX, e.y + (rnd(s) - 0.5) * 60 * PX]);
           if (e.stg.length) e.hp = e.hp0 = e.stg.shift(); else e.stg = null;
           if (s.left === 7) s.add('v8part', S8.core[0], [10, 30], { ox: 0, oy: 30, stg: S8.core.slice(1), col: '#d0a040' });
