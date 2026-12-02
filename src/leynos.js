@@ -251,9 +251,9 @@ const LS = (function () {
     status(s) { return s.barrier ? '最後の相手を撃て' : '建物の奥の障壁へ'; } };
   // ── 7 面目（解析 11 の 6 章、解析 12 の 2 章、解析 14）──
   //  7a：宇宙 → 居住区の中（重力あり）→ 宇宙。置かれる物：機雷 27、的 19（壊した数を数える）、回る砲台 2、破片を出す物 3。32 フレームで出やすさ 608。居住区の中（画面の横 1494 から）でくじ $C0DA が入る。画面の横 5759 で 7b へ
-  //  くじ（原作 $C0DA）：（半分は出ない【仮】。原作は降りてくる味方がまれに出る）／ねらう機体／山なりの弾の機体／無重力でも動く機体／脚で歩く敵・別／脚で歩く敵／残りは降りてくる味方。居住区の中は重力があるので、脚の物理で歩く機体を出す
+  //  くじ（原作 $C0DA）：（下の位が 0 の半分：そのうち 1/4 で降りてくる味方、3/4 は出ない。解析 24 の 8 章）／ねらう機体／山なりの弾の機体／無重力でも動く機体／脚で歩く敵・別／脚で歩く敵／残りは降りてくる味方。居住区の中は重力があるので、脚の物理で歩く機体を出す
   SC['7a'] = { time: [[32, s => { s.rate = 608; }]], pos: [[1494, s => { s.in7 = 1; say(s, '（通信）居住区に入る。重力に気をつけろ', 4, '1EA6A'); }], [5118, s => { s.in7 = 0; }], [5759, s => { s.next = '7b'; }]],
-    lot(s, w, r) { if (!s.in7 || s.zeroG) return null; if (!(r & 1)) return null; r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'suit', { type: 'lyace', art: 'lysuit', ls: 1, hp: 6 * hp1(), hp0: 6 * hp1(), col: '#3a7a9a' }); r >>= 1;
+    lot(s, w, r) { if (!s.in7 || s.zeroG) return null; if (!(r & 1)) { r >>= 1; if (!(r & 1)) return null; r >>= 2; if (!(r & 1)) return null; return K.ally(w, 160, -24, 1, s); } r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'suit', { type: 'lyace', art: 'lysuit', ls: 1, hp: 6 * hp1(), hp0: 6 * hp1(), col: '#3a7a9a' }); r >>= 1;
       if (!(r & 1)) return K.spawn(w, s, 'suit', { type: 'lylob', art: 'lyu_lob2', pset: 'lylob2', hr: [16 * PX, 10 * PX], suitBox: [16 * PX, 6 * PX, 26 * PX], ls: 1, ptype: 2, col: '#8a9a3a' }); r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'suit', { type: 'lyace', art: 'lyu_zgace', pset: 'lyzgace', ls: 1, hp: 8 * hp1(), hp0: 8 * hp1(), col: '#9a3a7a' }); r >>= 1;
       if (!(r & 1)) return K.spawn(w, s, 'walk', { art: 'lyu_walk2', w2: 1, pset: 'lywalk2', hp: 4 * hp1(), hp0: 4 * hp1() }); r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'walk'); return K.ally(w, 160, -24, 1, s); },
     status(s) { return '壊した的 ' + (s.count || 0) + '/19　右の端へ（あと ' + Math.max(0, Math.round(5759 - s.camL)) + ' px）'; } };
