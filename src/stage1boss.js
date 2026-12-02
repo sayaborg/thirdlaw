@@ -12,10 +12,10 @@ const S1B = (function () {
   const TRIG = 5360, TOP = 77;                   // 自機がマップ x 5360 を超えたら出す（原作は配置表 x 5488 がカメラに入ったとき。仮）／昇りきる高さ
   function init(w) { w.s1 = { on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false }; }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに 3 秒ずつ。最後の頁は残す
-  const say = (s, t, sec, id) => { const pg = id && typeof VKTEXT !== 'undefined' && VKTEXT && VKTEXT[id]; if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = pg.length > 1 ? 3 : sec; } else { s.msg = t; s.msgT = sec; } };
+  const say = (s, t, sec, id) => { const pg = id && typeof VKTEXT !== 'undefined' && VKTEXT && [].concat(id).reduce((a, k) => a.concat(VKTEXT[k] || []), []); if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = pg.length > 1 ? 3 : sec; } else { s.msg = t; s.msgT = sec; } };
   // 原作の会話の表（解析 47）：場面 0 の表 $96C8 は画面の横（$19CC）で比べる。試作には画面の位置が無いので、自機の原作の横 − 128（画面のまん中）を使う【推定】。原作の文がある版だけ
   const VKT = (typeof VKTEXT !== 'undefined' && VKTEXT) || null, VKD = (typeof VKDLG !== 'undefined' && VKDLG) || null;
-  const dlgTick = (s, w) => { if (VKT && !s.brief) { s.brief = 1; const pg = [].concat(VKT['820F'] || [], VKT['838F'] || [], VKT['839E'] || []);   /* ゲームの始めの語り $85:820F（解析 20 の並びの先頭。解析 50）を説明の前に */ if (pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } }   /* ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）【案：説明の画面の代わりに文で出す】 */ if (!VKT || !VKD) return; const Ls = VKD.filter(L => L.scene === 0); s.dlgI = s.dlgI || Ls.map(() => 0); const cx = w.m.x / PX + 968 + ST.px0 - 128;
+  const dlgTick = (s, w) => { if (VKT && !s.brief) { s.brief = 1; const pg = [].concat(VKT['820F'] || [], VKT['838F'] || [], VKT['839E'] || [], VKT['8835'] || [], VKT['8824'] || []);   /* ゲームの始めの語り $85:820F（解析 20 の並びの先頭。解析 50）を説明の前に */ if (pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } }   /* ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）【案：説明の画面の代わりに文で出す】 */ if (!VKT || !VKD) return; const Ls = VKD.filter(L => L.scene === 0); s.dlgI = s.dlgI || Ls.map(() => 0); const cx = w.m.x / PX + 968 + ST.px0 - 128;
     Ls.forEach((L, k) => { const q = L.pairs[s.dlgI[k]]; if (q && L.var === 'camX' && cx >= q[0]) { s.dlgI[k]++; const pg = VKT[q[1]]; if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } } });
     if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = Math.max(3, s.msg.length / 10); } };
 
@@ -32,7 +32,7 @@ const S1B = (function () {
     b.t++;
     if (b.hp <= 0) {
       if (b.ph === 1) { b.ph = 2; b.hp = b.hp0 = 1000; b.fr = 1; m.ev.push(['boom', b.x, b.y - 30 * PX]); m.ev.push(['boom', b.x - 2, b.y - 40 * PX]); m.ev.push(['boom', b.x + 2, b.y - 40 * PX]); }
-      else { s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8A9F'); for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x + (Math.random() - .5) * 10, b.y + (Math.random() - .5) * 12]); w.enemies = w.enemies.filter(e => e !== b && !s.guns.includes(e)); s.boss = null; return; }
+      else { s.clear = true; say(s, 'MISSION COMPLETE', 1e9, ['8A90', '8A9F']); for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x + (Math.random() - .5) * 10, b.y + (Math.random() - .5) * 12]); w.enemies = w.enemies.filter(e => e !== b && !s.guns.includes(e)); s.boss = null; return; }
     }
     b.y += (b.ph === 1 ? 0.109 : 0.156) * VPF / FPS;
     for (const g of s.guns) {

@@ -33,7 +33,7 @@ const S2 = (function () {
   }
   const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに 3 秒ずつ。最後の頁は残す
-  const say = (s, t, sec, id) => { const pg = id && typeof VKTEXT !== 'undefined' && VKTEXT && VKTEXT[id]; if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = pg.length > 1 ? 3 : sec; } else { s.msg = t; s.msgT = sec; } };
+  const say = (s, t, sec, id) => { const pg = id && typeof VKTEXT !== 'undefined' && VKTEXT && [].concat(id).reduce((a, k) => a.concat(VKTEXT[k] || []), []); if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = pg.length > 1 ? 3 : sec; } else { s.msg = t; s.msgT = sec; } };
   // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに 3 秒ずつ出す。原作の文がある版だけ
   const VKT = (typeof VKTEXT !== 'undefined' && VKTEXT) || null, VKD = (typeof VKDLG !== 'undefined' && VKDLG) || null;
   const dlgTick = (s, SC, v) => { if (VKT && !s.brief) { s.brief = 1; const pg = [].concat(VKT['8419'] || [], VKT['8428'] || []); if (pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } }   /* ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）【案：説明の画面の代わりに文で出す】 */ if (!VKT || !VKD) return; const Ls = VKD.filter(L => L.scene === SC); s.dlgI = s.dlgI || Ls.map(() => 0);
@@ -83,7 +83,7 @@ const S2 = (function () {
     const s = w.s2, b = mk(s, 'boss', 500, [44, 30], { sx: 181, sy: 304, ph: 0, ti: 0, tf: 0, burst: 0 }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = [];
     for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', 78, [14, 14], { sx: 181, sy: 320, j, thrown: 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
-    say(s, '機動兵器だ！', 3);
+    say(s, '機動兵器だ！', 3, '8C9F');
   }
   const BT = [[181, 144], [275, 144], [286, 144], [200, 175], [281, 179], [314, 179], [300, 160]]; // ボスが向かう点（実測した目標の点）
 

@@ -38,14 +38,14 @@ const S3 = (function () {
       s.camL = 0; s.camT = 0; solids(w);
       const gx = s.X(88), g = A.groundAt(gx, s.Y(70)); m.x = gx; m.y = (g > -1e8 ? g : s.Y(97)) + A.P.hStand - A.P.hip[1]; m.vx = m.vy = 0; m.th = 0; m.om = 0;
       m.feet.forEach((f, i) => { f.x = gx + (i ? 1 : -1) * A.P.stance; f.y = g; f.st = 'ST'; f.mass = false; });
-      say(s, 'アーク・ノバの艦内', 3);
+      say(s, 'アーク・ノバの艦内', 3, '8E09');
     }
     cam(w, true); solids(w);
     return s;
   }
   const mk = (type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, t: 0, cd: 0 }, o);
   const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
-  const say = (s, t, sec) => { s.msg = t; s.msgT = sec; };
+  const say = (s, t, sec, id) => { const pg = id && typeof VKTEXT !== 'undefined' && VKTEXT && [].concat(id).reduce((a, k) => a.concat(VKTEXT[k] || []), []); if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } else { s.msg = t; s.msgT = sec; } };   // id：原作の会話の番地（解析 52）
   // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに 3 秒ずつ出す。原作の文がある版だけ
   const VKT = (typeof VKTEXT !== 'undefined' && VKTEXT) || null, VKD = (typeof VKDLG !== 'undefined' && VKDLG) || null;
   const dlgTick = (s, SC, v) => { if (VKT && !s.brief && s.sc === 'out') { s.brief = 1; const pg = [].concat(VKT['8496'] || [], VKT['84A4'] || []); if (pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } }   /* ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）【案：説明の画面の代わりに文で出す】 */ if (!VKT || !VKD) return; const Ls = VKD.filter(L => L.scene === SC); s.dlgI = s.dlgI || Ls.map(() => 0);
@@ -189,7 +189,7 @@ const S3 = (function () {
   function missile(w, e, side) { const o = shot(w, e.x + side * 12 * PX, e.y + 4 * PX, 0, 0, 16, 's3mis', { m3: 1, k: 0, a: side > 0 ? 64 : 192, life: 6 }); o.big = 1; }
   function roomTick(w) { // 丸い部屋（解析 14 の 2.4）
     const s = w.s3, R = s.room, m = w.m;
-    if (!R.on) { if (s.camL >= ROOM.trig - 4 && s.mx(m.x) > ROOM.trig + 20) { R.on = true; R.lock = true; A.setGravity(0); say(s, '無重力の部屋', 2); } else return; }
+    if (!R.on) { if (s.camL >= ROOM.trig - 4 && s.mx(m.x) > ROOM.trig + 20) { R.on = true; R.lock = true; A.setGravity(0); say(s, '無重力の部屋', 2, '8F1E'); } else return; }
     const live = R.L.filter(e => e.hp > 0);
     if (!live.length) { // 2 基とも壊した：重力が戻り、床の扉が 96 フレームかけて爆発して開く
       if (!R.done) { R.done = true; A.setGravity(A.G0); R.open = 96; R.ph = 'off'; }

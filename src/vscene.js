@@ -57,7 +57,7 @@ const VS = (function () {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.clock = 0; s.count = 0; s.eng = [];
       for (const q of s.d.engines) { const c = q.col, e = mk('vengine', 1400, [64, 64], { x: s.X((c[0] + c[2]) / 2), y: s.Y((q.top + c[3]) / 2), inWall: 1, hide: 1, q });
         e.box = [s.X(c[0]), s.X(c[2]), s.Y(c[1]), s.Y(c[3]), 0]; s.dyn.push(e.box); s.eng.push(e); w.enemies.push(e); }
-      say(s, '主エンジン 4 基を壊せ（右下から順に）', 5); },
+      say(s, '主エンジン 4 基を壊せ（右下から順に）', 5, '9008'); },
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
       // エンジン：壊れたら当たりを消す。噴射の柱に触れたら傷と押し返し
       for (const e of s.eng) { if (e.gone) continue; const c = e.q.col;
@@ -65,9 +65,9 @@ const VS = (function () {
         if (px > c[0] - 14 && px < c[2] + 14 && py < c[3] + 8 && s.f % 30 === 0) { hurt(w, 2); if (!w.ghost) m.vx += (px < (c[0] + c[2]) / 2 ? -1 : 1) * 0.5 * VPF; } }
       w.enemies = w.enemies.filter(e => e.hp > 0 || (e.type === 'vboss' && !e.done));
       // 大型機
-      if (!s.boss && s.f >= S4.boss) { s.boss = mk('vboss', 4000, [48, 36], { x: m.x + 300 * PX, y: m.y + 60 * PX, art: 's3carrier', ph: 0, pt: 0, tx: 0, ty: 0 }); s.arm = mk('varm', 1000, [14, 14], { x: s.boss.x, y: s.boss.y, ly: 1, col: '#c06a3a', st: 0, at: 0 }); w.enemies.push(s.boss, s.arm); say(s, '大型機が来る', 4); }
+      if (!s.boss && s.f >= S4.boss) { s.boss = mk('vboss', 4000, [48, 36], { x: m.x + 300 * PX, y: m.y + 60 * PX, art: 's3carrier', ph: 0, pt: 0, tx: 0, ty: 0 }); s.arm = mk('varm', 1000, [14, 14], { x: s.boss.x, y: s.boss.y, ly: 1, col: '#c06a3a', st: 0, at: 0 }); w.enemies.push(s.boss, s.arm); say(s, '大型機が来る', 4, '8F8E'); }
       const b = s.boss, a = s.arm;
-      if (b && b.hp <= 0 && !b.done) { b.done = 1; if (a) a.hp = 0; for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x + (rnd(s) - 0.5) * 90 * PX, b.y + (rnd(s) - 0.5) * 60 * PX]); say(s, '大型機を倒した', 5); }
+      if (b && b.hp <= 0 && !b.done) { b.done = 1; if (a) a.hp = 0; for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x + (rnd(s) - 0.5) * 90 * PX, b.y + (rnd(s) - 0.5) * 60 * PX]); say(s, '大型機を倒した', 5, '8FED'); }
       if (b && b.hp > 0) { b.pt++; const near = b.ph === 1; if (b.pt >= (near ? 384 : 128)) { b.ph = near ? 0 : 1; b.pt = 0; }
         if (b.pt % 16 === 0) b.tx = Math.min(s.X(1472), m.x + ((near ? 136 : 256) + rnd(s) * 64) * PX); if (b.pt % 64 === 0) b.ty = m.y + (near ? 0 : (rnd(s) * 128 - 64) * PX);
         const armOk = a && a.hp > 0;
@@ -168,7 +168,7 @@ const VS = (function () {
         else if (HP7[o.k]) e = { type: 'suit', x, y, hp: HP7[o.k], hp0: HP7[o.k], k7: o.k, f7: 0, home: x, pilot: P7[o.k], bn: 2, cd: o.k === 54 ? 5 : 16, sq: 0 };
         if (e) { e.k7 = o.k; s.act.push(e); w.enemies.push(e); } }
       // 中ボス：自機が横を通りすぎると起きる
-      if (s.bossAt && !s.boss && px > s.bossAt.x) { const o = s.bossAt, e = s.boss = { type: 'suit', x: s.X(o.x), y: s.Y(o.y), hp: 4450, hp0: 4450, k7: 48, f7: 0, pilot: P7[48], col: '#b05a3a' }; s.act.push(e); w.enemies.push(e); s.limL = s.camL; s.limR = S7.lockR; say(s, '大型のアサルトスーツが出た。倒さないと先へ進めない', 5); }
+      if (s.bossAt && !s.boss && px > s.bossAt.x) { const o = s.bossAt, e = s.boss = { type: 'suit', x: s.X(o.x), y: s.Y(o.y), hp: 4450, hp0: 4450, k7: 48, f7: 0, pilot: P7[48], col: '#b05a3a' }; s.act.push(e); w.enemies.push(e); s.limL = s.camL; s.limR = S7.lockR; say(s, '大型のアサルトスーツが出た。倒さないと先へ進めない', 5, '97DE'); }
       for (const e of s.act) { if (e.hp <= 0) continue; e.f7 = (e.f7 || 0) + 1; const k = e.k7, ex = e.x, ey = e.y, on = Math.abs(s.mx(ex) - (s.camL + 128)) < 190, side = m.x > ex ? 1 : -1;
         if (k === 52) { e.x -= 1.5 * PX; if (e.n < 3 && e.x < m.x && --e.cd < 0) { bomb7(s, w, e.x + [22, 10, -2][e.n] * PX, e.y - 4 * PX, 0, 0, 16, 20); e.n++; e.cd = 28; }
           if (e.n >= 3) { e.uv += 0.03125; e.y += e.uv * PX; } if (s.mx(e.x) < s.camL - 80 || s.my(e.y) < s.camT - 80) e.hp = 0; continue; }
@@ -332,7 +332,7 @@ const VS = (function () {
   //  【仮】敵の撃ち方（原作の武器の処理を読んでいない。種類 64 は 96 フレームごとに自機をねらう弾、種類 66・68・6C は場面 7 の種類 32 と同じ決まり、種類 6A が落とす物は威力 20 の爆弾とした）、歩兵（種類 62）と種類 6E は入れていない
   const HP12 = { 102: 280, 104: 600, 108: 300 };
   const city = next => ({
-    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.bombs = []; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); say(s, s.n === 12 ? '母艦は浮上できない。右へ進め' : '首都の通り。議事堂はもうすぐだ', 5); },
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.bombs = []; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); say(s, s.n === 12 ? '母艦は浮上できない。右へ進め' : '首都の通り。議事堂はもうすぐだ', 5, s.n === 12 ? '9CB6' : undefined); },
     tick(s, w) { const m = w.m, px = s.mx(m.x);
       for (const o of s.todo) { if (o.done || o.x > s.camL + 304 || o.x < s.camL - 48) continue; o.done = 1; const x = s.X(o.x), y = s.Y(o.y); let e = null;
         if (o.k === 100) e = mk('v12hover', 500, [14, 18], { x, y, ly: 1, col: '#6a7a9a', hy: y, dir: -1, uv: 0 });
