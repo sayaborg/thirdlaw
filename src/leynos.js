@@ -126,10 +126,10 @@ const LS = (function () {
     if (!onScreen(s, e, 160)) e.hp = 0; }
   // 飛ぶ味方（原作 $A65C → $2B1C。5 面目）：画面の左の外から速さ（＋1.5, −0.03）で出る。耐久力 2。左右へ加速 0.043（最高速 1.5）。地面の上に浮く（真下 16 px に地形が無ければ沈み、あれば上へ 0.25 ずつ、上向きは 0.875 まで）。前へ撃つ
   const flyAlly = (w, s) => { if (w.enemies.filter(e => e.hp > 0 && e.ally).length >= 9) return null; const e = { type: 'lyflyally', art: 'lyu_flyally', mirR: 1, ls: 1, ly: 1, ext: true, ally: 1, x: s.X(Math.max(24, s.camL - 24)), y: s.Y(s.camT + 16), hp: 3, hp0: 3, ...bx(10), vx: 1.5, vy: -0.03, t: 0, col: '#4a90d8' }; w.enemies.push(e); return e; };
-  function flyAllyStep(w, s, e) { const q = nearEnemy(w, s, e), dir = q ? (q.x > e.x ? 1 : -1) : 1; takeHits(w, e); if (e.hp <= 0) { w.m.ev.push(['boom', e.x, e.y]); return; }
+  function flyAllyStep(w, s, e) { const m = w.m; e.pt = (e.pt || 0) + 1; if (e.pt >= 768) e.pdir = 1; else if (e.pt % 128 === 1 || !e.pdir) e.pdir = m.x > e.x ? 1 : -1; const dir = e.pdir; takeHits(w, e);   /* 操縦は種類 1（出す処理 $A666 が ＋$15 に 1。$D4CC）：128 フレームごとに自機のいる側へ。768 フレームで種類 4（右へ退く）。レイノス解析 28 */ if (e.hp <= 0) { w.m.ev.push(['boom', e.x, e.y]); return; }
     e.vx = A.clamp(e.vx + 0.043 * dir, -1.5, 1.5); if (A.solidAt(e.x, e.y - 16 * PX) || A.solidAt(e.x + dir * 16 * PX, e.y - 16 * PX)) e.vy = Math.min(0.875, e.vy + 0.25); else e.vy -= G_ORIG / 2;
     e.vy = Math.max(e.vy, -2); e.x += e.vx * PX; e.y += e.vy * PX; e.face = dir;
-    if (q && s.f % 64 === 0 && Math.abs(q.y - e.y) < 32 * PX) w.shots.push({ x: e.x + dir * 14 * PX, y: e.y, vx: dir * 2 * VPF, vy: 0, life: 8, big: 0, own: 1 });   // 撃つ拍子と条件は【仮】（原作は操縦が「撃つ」を出したとき）
+    if (e.pt < 768 && e.pt % 64 === 0 && Math.abs(m.y - e.y) < 12 * PX) w.shots.push({ x: e.x + dir * 14 * PX, y: e.y, vx: dir * 2 * VPF, vy: 0, life: 8, big: 0, own: 1 });   // 撃つのは拍子（64 フレームごと）で、自機との高さの差が 12 px 未満のとき（種類 1 の決まり。$2C4E で「撃つ」のビットを見て $E804 を呼ぶ）。【仮】弾の速さと出る所
     if (!onScreen(s, e, 120)) e.hp = 0; }
   // 機体・別の種類（原作 $C27A → $4E8E。値の組 $D072）：敵の機体と同じ撃ち方。耐久力 3。跳ぶ速さが大きい（−3.75。ここでは敵の機体の値のまま【仮】）
   const suit2 = (w, s) => K.spawn(w, s, 'suit', { art: 'lyu_suit2', hp: 4 * hp1(), hp0: 4 * hp1(), col: '#3a9a7a' });
