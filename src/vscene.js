@@ -269,6 +269,7 @@ const VS = (function () {
         // 種類 5E（解析 34・38）：カメラが横 3904・縦 448 に入ると知らせ。そのあと 128 フレームごとに物を 1 つ出す（$84:C053、ひな形 $83:B554、処理 $82:CAEE）。
         // 出た物：耐久力 2000、右上へ 0.75 px/f ずつ（横 +0.75・縦 −0.75）動き、地図の横 4544 で止まる。体当たりや弾の処理は見つからない。何の物か（足場か、敵か）は未確認、見た目は【仮】
         else if (o.k === 94) { if (s.camL >= 3904 - 256 && py >= 448 - 100 && !o.said) { o.said = 1; o.src = 1; s.src5e = o; say(s, '（通信）出口は近い', 4); } continue; }
+        else if (o.k === 14) { w.enemies.push({ type: 'box', x: s.X(o.x), y: s.Y(o.y + 9), hp: 1, hp0: 1, init: 1 }); o.done = 1; continue; }   // 種類 0E：アイテムの箱（ひな形 $83:CDBE、処理 $82:E0BE。ステージ1 と同じ。解析 43）。壊すと中身が出る（中身の種類は【仮】で、ステージ1 と同じ扱い）
         else { o.done = 1; continue; }
         o.done = 1; e.k = o.k; s.act.push(e); w.enemies.push(e); }
       if (s.src5e && (s.t5e = (s.t5e || 0) + 1) % 128 === 0) { const o = s.src5e, e = mk('v10drift', 2000, [14, 14], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a6a7a' }); e.k = 0x5F; e.t = 0; s.act.push(e); w.enemies.push(e); }
@@ -394,6 +395,7 @@ const VS = (function () {
         else if (o.k === 0x7A) e = mk('v16fall', 1, [12, 12], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#707a86', vy: 0 });
         else if (o.k === 0x76) e = mk('v16crate', 1, [10, 10], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#8a7a4a' });
         else if (o.k === 0x70) e = mk('v16haz', 1, [16, 20], { x: s.X(o.x), y: s.Y(o.y), ly: 1, inv: 1, col: '#a04a4a' });
+        else if (o.k === 14) { w.enemies.push({ type: 'box', x: s.X(o.x), y: s.Y(o.y + 9), hp: 1, hp0: 1, init: 1 }); o.done = 1; continue; }   // 種類 0E：アイテムの箱（ひな形 $83:CDBE、処理 $82:E0BE。ステージ1 と同じ。解析 43）。壊すと中身が出る（中身の種類は【仮】で、ステージ1 と同じ扱い）
         else if (o.k === 0x7E) { e = s.big = mk('v16big', 6000, [26, 28], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#7a5a8a' }); say(s, '大型の敵が並んで走ってくる', 4); }
         else continue;
         e.k = o.k; e.t = e.t || 0; s.act.push(e); w.enemies.push(e); }
