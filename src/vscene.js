@@ -41,7 +41,7 @@ const VS = (function () {
   const BRIEF = { 5: ['856C', '8579'], 7: ['85F1', '8600'], 9: ['86A3', '86B4'], 12: ['8746', '8754'] };
   const dlgTick = s => { if (VKT && BRIEF[s.n] && !s.brief && s.f >= 2) { s.brief = 1; say(s, '', 5, BRIEF[s.n]); } if (!VKT || !s.d.dlg) return; s.dlgI = s.dlgI || s.d.dlg.map(() => 0);
     s.d.dlg.forEach((L, k) => { const q = L[1][s.dlgI[k]]; if (!q) return; const v = L[0] === 'clock' ? s.f : L[0] === 'camX' ? s.camL : s.camT; if (v >= q[0]) { s.dlgI[k]++; if (VKT[q[1]]) say(s, '', 5, q[1]); } }); };
-  const say = (s, t, sec, id) => { const pg = id && VKT && [].concat(id).reduce((a, k) => a.concat(VKT[k] || []), []); if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = 3; } else { s.pages = null; s.msg = t; s.msgT = sec || 4; } };
+  const say = (s, t, sec, id) => { const pg = id && VKT && [].concat(id).reduce((a, k) => a.concat(VKT[k] || []), []); if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } else { s.pages = null; s.msg = t; s.msgT = sec || 4; } };
   const hurt = (w, d) => { const m = w.m; if (m.hp <= 0 || w.ghost) return; m.hp -= d; m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); };
   const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
   const mk = (type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, t: 0 }, o);
@@ -435,7 +435,7 @@ const VS = (function () {
       if (s.core.hp > 0) { const c = s.f17 % 148, g = s.parts.filter(e => e.gun && e.hp > 0); if (g.length && c < 48 && c % 12 === 0) { const e = g[Math.floor(s.f17 / 148) % g.length], sx = m.x > e.x ? 1 : -1, v = 3.5 * VPF * Math.SQRT1_2; w.shots.push({ x: e.x, y: e.y, vx: sx * v, vy: (m.y > e.y ? 1 : -1) * v, life: 8, big: 1, own: 0, dmg: 20, art: 'shotEn' }); } }
       else if (!s.result) { s.result = 'win'; s.endT = 0; for (const e of s.parts) e.hp = 0; say(s, '最終機動兵器を倒した', 5, 'A268'); }
       w.enemies = w.enemies.filter(q => q.hp > 0);
-      if (s.result && ++s.endT === 256) { s.ending = WON[4] && WON[8] ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（普通）：燃える街をひとりで見ている', 600); } },
+      if (s.result && ++s.endT === 256) { s.ending = WON[4] && WON[8] ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（普通）：燃える街をひとりで見ている', 600, s.ending === 'both' ? 'A3A6' : 'A5BD'); } },   // 結末の語り（場面 19 は $85:A3A6、場面 18 は $85:A5BD。中身から決めた。解析 50）
     status(s) { return s.core.hp > 0 ? '　芯の耐久 ' + Math.ceil(s.core.hp) + '/4800' : s.ending ? '　おわり' : ''; } };
   // ── レイノス2 の任務 1〜7（場面 21〜27）。解析 01〜12 ──
   //  原作から：任務の題、敵の配置（位置・種類・難しさによる出し分け。配置の表）、種類ごとの耐久力（実機の主記憶）、**地形の当たり（当たりの地図。解析 13）**、
@@ -498,7 +498,7 @@ const VS = (function () {
   for (let n = 21; n <= 27; n++) SCN[n] = l2(n);
   const WON = {};
   let acc = 0;
-  function step(w, dt) { const s = w.vs; s.t += dt; if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = 3; } } acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); if (s.result === 'win') WON[s.n] = 1; cam(w); } }
+  function step(w, dt) { const s = w.vs; s.t += dt; if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = Math.max(3, s.msg.length / 10); } } acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); if (s.result === 'win') WON[s.n] = 1; cam(w); } }
   const status = w => { const s = w.vs; return SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : ''; };
   const api = { init, step, cam, status, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
   if (node) module.exports = api;

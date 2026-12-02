@@ -48,9 +48,9 @@ const S3 = (function () {
   const say = (s, t, sec) => { s.msg = t; s.msgT = sec; };
   // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに 3 秒ずつ出す。原作の文がある版だけ
   const VKT = (typeof VKTEXT !== 'undefined' && VKTEXT) || null, VKD = (typeof VKDLG !== 'undefined' && VKDLG) || null;
-  const dlgTick = (s, SC, v) => { if (VKT && !s.brief && s.sc === 'out') { s.brief = 1; const pg = [].concat(VKT['8496'] || [], VKT['84A4'] || []); if (pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = 3; } }   /* ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）【案：説明の画面の代わりに文で出す】 */ if (!VKT || !VKD) return; const Ls = VKD.filter(L => L.scene === SC); s.dlgI = s.dlgI || Ls.map(() => 0);
-    Ls.forEach((L, k) => { const q = L.pairs[s.dlgI[k]]; if (q && v[L.var] >= q[0]) { s.dlgI[k]++; const pg = VKT[q[1]]; if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = 3; } } });
-    if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = 3; } };
+  const dlgTick = (s, SC, v) => { if (VKT && !s.brief && s.sc === 'out') { s.brief = 1; const pg = [].concat(VKT['8496'] || [], VKT['84A4'] || []); if (pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } }   /* ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）【案：説明の画面の代わりに文で出す】 */ if (!VKT || !VKD) return; const Ls = VKD.filter(L => L.scene === SC); s.dlgI = s.dlgI || Ls.map(() => 0);
+    Ls.forEach((L, k) => { const q = L.pairs[s.dlgI[k]]; if (q && v[L.var] >= q[0]) { s.dlgI[k]++; const pg = VKT[q[1]]; if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } } });
+    if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = Math.max(3, s.msg.length / 10); } };
 
   function solids(w) { // カメラのまわりだけ（地面を探す計算を軽くする）。動く当たり（隔壁・扉・足場）と、壊れずに残っている区画のマスを足す
     const s = w.s3, x0 = s.X(s.camL - 300), x1 = s.X(s.camL + 556), y0 = s.Y(s.camT + 524), y1 = s.Y(s.camT - 300);
