@@ -412,7 +412,9 @@ const VS = (function () {
       w.beams.push([x, y, nx, ny]);
       if (Math.abs(m.x - nx) < 10 * PX && Math.abs(m.y - ny) < 20 * PX) { hurt(w, 8); break; }
       if (sxp < 0 || sxp >= 256 || A.solidAt(nx, ny)) break; x = nx; y = ny; } };
-  SCN[16] = { start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); s.big = null; s.bigDead = 0; say(s, '生きているかぎり戦いを続ける', 5); },
+  SCN[16] = {
+    input(s, w, inp) { if (s.auto && w.m.hp > 0) return Object.assign({}, inp, { mx: 1 }); return inp; },   // 走りつづける（原作は立った状態をダッシュに書きかえる。$82:A7D9。解析 36）：画面が進む間は、右を押し続けているのと同じにする。跳ぶことはできる。物理は自機と同じ
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); s.big = null; s.bigDead = 0; say(s, '生きているかぎり戦いを続ける', 5); },
     tick(s, w) { const m = w.m;
       // 勝手に進む画面（解析 36・37。実機：カメラの横＝時計×5）。原作は自機の位置を画面に合わせて決めている。
       // 【案】力を足さないために、画面の左から 100 px の所に、画面といっしょに 5 px/f で進む見えない壁を置き、自機はそれに押されて進む（ふれて押されるだけ）。
@@ -531,7 +533,8 @@ const VS = (function () {
   let acc = 0;
   function step(w, dt) { const s = w.vs; s.t += dt; if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = Math.max(3, s.msg.length / 10); } } acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); if (!s.warn64 && w.m.hp > 0 && w.m.hp < 64 && w.m.hpMax >= 256 && s.n < 21) { s.warn64 = 1; say(s, '（通信）機体の損傷が大きい', 4, '8805'); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') WON[s.n] = 1; cam(w); } }
   const status = w => { const s = w.vs; return SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : ''; };
-  const api = { init, step, cam, status, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
+  const input = (w, inp) => { const s = w.vs; return s && SCN[s.n] && SCN[s.n].input ? SCN[s.n].input(s, w, inp) : inp; };   // 場面が入力を書きかえる口（場面 16 の走りつづける状態）
+  const api = { init, step, cam, status, input, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
   if (node) module.exports = api;
   return api;
 })();

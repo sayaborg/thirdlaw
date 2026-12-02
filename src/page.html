@@ -570,7 +570,7 @@ const ART = /*ART*/;
     if (started) {
       acc += dtR * (slow ? 0.25 : 1); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
-      while (acc >= DT && n < 16) { w.ghost = god; step(w, input(), DT); if (god) w.m.hp = w.m.hpMax; if (w.s3) S3.step(w, DT); if (w.l1) L1.step(w, DT); if (w.ls) LS.step(w, DT); if (w.vs) VS.step(w, DT); if (stage === 1 && w.s1) S1B.step(w, DT); if (stage === 2) { S2.step(w, DT); if (god) { const q = w.m, s2 = w.s2; if (s2.phase === 1 && (S2.sx(s2, q.x) < 12 || S2.sx(s2, q.x) > 250 || S2.sy(s2, q.y) < 0 || S2.sy(s2, q.y) > 224)) { q.x = (s2.camL + 60) * PX; q.y = S2.Y(112); q.vx = w.refVx; q.vy = 0; } } } edge.jump = edge.hit = edge.cannon = false; events(); acc -= DT; n++; }
+      while (acc >= DT && n < 16) { w.ghost = god; step(w, w.vs ? VS.input(w, input()) : input(), DT); if (god) w.m.hp = w.m.hpMax; if (w.s3) S3.step(w, DT); if (w.l1) L1.step(w, DT); if (w.ls) LS.step(w, DT); if (w.vs) VS.step(w, DT); if (stage === 1 && w.s1) S1B.step(w, DT); if (stage === 2) { S2.step(w, DT); if (god) { const q = w.m, s2 = w.s2; if (s2.phase === 1 && (S2.sx(s2, q.x) < 12 || S2.sx(s2, q.x) > 250 || S2.sy(s2, q.y) < 0 || S2.sy(s2, q.y) > 224)) { q.x = (s2.camL + 60) * PX; q.y = S2.Y(112); q.vx = w.refVx; q.vy = 0; } } } edge.jump = edge.hit = edge.cannon = false; events(); acc -= DT; n++; }
       if (n === 16) acc = 0;
       // 面の進行：クリアの表示から 4 秒で次の面へ。ステージ3 は外の扉から中へ入ったらすぐ。失敗は 3 秒でやり直し
       const clr = stage === 1 ? w.s1 && w.s1.clear : stage === 2 ? w.s2 && w.s2.clear : stage === 4 ? w.s3 && w.s3.clear : stage === 7 ? w.l1 && w.l1.clear : stage >= 201 ? w.ls && w.ls.clear : false, lost = (stage === 1 && w.s1 && w.s1.lost) || (stage === 7 && w.l1 && w.l1.lost) || (stage >= 201 && w.ls && w.ls.lost);
