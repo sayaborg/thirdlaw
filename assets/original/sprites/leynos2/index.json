@@ -1392,13 +1392,24 @@
  },
  "m6_boss_60A8764": {
   "size": [
-   178,
-   120
+   308,
+   248
   ],
-  "parts": 10,
+  "parts": 27,
   "scale": 1.203,
   "seen": 1,
   "votes": {},
-  "state": "l2_run_m6_12000.st +180 f\uff08\u7269\u4f53\u306e\u8868\u306b\u76f4\u63a5\u51fa\u3057\u305f\uff09"
+  "state": "l2_m6_lastroom\uff08\u4efb\u52d9 6 \u306e\u6bb5\u968e\u3092 $0601FDB8 \u306b 0x060377B0 \u3068\u66f8\u3044\u3066\u6700\u5f8c\u306e\u90e8\u5c4b\u3092\u958b\u3044\u305f\uff09+400 f\u3001\u8272\u306e\u7d44 4A"
+ },
+ "m6_boss_arm": {
+  "size": [
+   82,
+   215
+  ],
+  "parts": 2,
+  "scale": 1.203,
+  "seen": 1,
+  "votes": {},
+  "state": "\u540c\u4e0a\u3001\u8272\u306e\u7d44 49\uff08\u5929\u4e95\u304b\u3089\u4e0b\u304c\u308b\u8155\u30023 \u672c\u306e\u3046\u3061\u306e 1 \u672c\uff09"
  }
 }
