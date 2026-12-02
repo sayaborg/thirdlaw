@@ -46,6 +46,12 @@ const S3 = (function () {
   const mk = (type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, t: 0, cd: 0 }, o);
   const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
   const say = (s, t, sec) => { s.msg = t; s.msgT = sec; };
+  // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに 3 秒ずつ出す。原作の文がある版だけ
+  const VKT = (typeof VKTEXT !== 'undefined' && VKTEXT) || null, VKD = (typeof VKDLG !== 'undefined' && VKDLG) || null;
+  const dlgTick = (s, SC, v) => { if (!VKT || !VKD) return; const Ls = VKD.filter(L => L.scene === SC); s.dlgI = s.dlgI || Ls.map(() => 0);
+    Ls.forEach((L, k) => { const q = L.pairs[s.dlgI[k]]; if (q && v[L.var] >= q[0]) { s.dlgI[k]++; const pg = VKT[q[1]]; if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = 3; } } });
+    if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = 3; } };
+
   function solids(w) { // カメラのまわりだけ（地面を探す計算を軽くする）。動く当たり（隔壁・扉・足場）と、壊れずに残っている区画のマスを足す
     const s = w.s3, x0 = s.X(s.camL - 300), x1 = s.X(s.camL + 556), y0 = s.Y(s.camT + 524), y1 = s.Y(s.camT - 300);
     const a = s.stat.filter(r => r[1] > x0 && r[0] < x1 && r[2] > y0 && r[3] < y1);
@@ -225,7 +231,7 @@ const S3 = (function () {
     if (s.mx(o.x) < s.camL - 224) { L.ms = null; L.t = LANE_WAIT; }
   }
   function step(w, dt) {
-    const s = w.s3; s.t += dt; if (s.msgT > 0) s.msgT -= dt;
+    const s = w.s3; s.t += dt; if (s.msgT > 0) s.msgT -= dt; if (s.sc === 'out') dlgTick(s, 2, { clock: s.t * 60, camX: s.camL, camY: s.camT });   // 原作の場面 2 の表（時計と画面の縦。時計は試作の場面の始めからの時間【推定】）
     cam(w, false);
     if (w.ghost) { const m = w.m, x0 = s.X(8), x1 = s.X(s.W - 8), y0 = s.Y(s.H - 8), y1 = s.Y(8); // 無敵（試験用）は無重力で地形をすり抜けるので、マップの外へ出ないように止める
       if (m.x < x0) { m.x = x0; m.vx = Math.max(0, m.vx); } if (m.x > x1) { m.x = x1; m.vx = Math.min(0, m.vx); } if (m.y < y0) { m.y = y0; m.vy = Math.max(0, m.vy); } if (m.y > y1) { m.y = y1; m.vy = Math.min(0, m.vy); } }

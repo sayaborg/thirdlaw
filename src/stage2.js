@@ -33,6 +33,12 @@ const S2 = (function () {
   }
   const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
   const say = (s, t, sec) => { s.msg = t; s.msgT = sec; };
+  // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに 3 秒ずつ出す。原作の文がある版だけ
+  const VKT = (typeof VKTEXT !== 'undefined' && VKTEXT) || null, VKD = (typeof VKDLG !== 'undefined' && VKDLG) || null;
+  const dlgTick = (s, SC, v) => { if (!VKT || !VKD) return; const Ls = VKD.filter(L => L.scene === SC); s.dlgI = s.dlgI || Ls.map(() => 0);
+    Ls.forEach((L, k) => { const q = L.pairs[s.dlgI[k]]; if (q && v[L.var] >= q[0]) { s.dlgI[k]++; const pg = VKT[q[1]]; if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = 3; } } });
+    if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = 3; } };
+
   function solids(w) { const s = w.s2, a = X(s.camL - 260), b = X(s.camL + 516); A.setSolids(ALL.filter(r => r[1] > a && r[0] < b)); }
   // 画面の座標（px）と世界の座標（m）
   const sx = (s, x) => x / PX - s.camL, sy = (s, y) => 240 - y / PX - s.camT;
@@ -157,7 +163,7 @@ const S2 = (function () {
   function win(w) { const s = w.s2; s.clear = true; say(s, 'MISSION COMPLETE', 1e9); for (const e of w.enemies) if (e.type === 'brock') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); } }
 
   function step(w, dt) {
-    const s = w.s2, m = w.m; s.t += dt; if (s.msgT > 0) s.msgT -= dt;
+    const s = w.s2, m = w.m; s.t += dt; if (s.msgT > 0) s.msgT -= dt; dlgTick(s, 1, { clock: s.t * 60, camX: s.camL, camY: s.camT || 0 });   // 原作の場面 1 の表（画面の横。試作の camL を原作の画面の横とみなす【推定】）
     if (s.phase === 1) { // 強制スクロール。終わりは一定の減速で止める（原作は、いったん止まってからゆっくり進む）
       s.v = s.camL < SLOW0 ? SCROLL : Math.max(6, Math.sqrt(Math.max(0, 2 * (SCROLL * SCROLL / (2 * (GATE - SLOW0))) * (GATE - s.camL))));
       s.camL += s.v * dt; w.refVx = s.v * PX;
