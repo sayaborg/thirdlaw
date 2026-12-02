@@ -176,7 +176,7 @@ const LS = (function () {
   function placedStep(w, s, e) { const m = w.m, k = e.kind, dx = m.x - e.x, dy = m.y - e.y, front = dx * e.nx + dy * e.ny >= 0;
     if (e.dead) return; if (e.hp <= 0) { e.dead = 1; e.inv = 1;
       if (k === 'target') s.count = (s.count || 0) + 1;
-      if (k === 'frag' && s.name === '7a' && s.carve) { const c = Math.floor(s.mx(e.x) / 16); s.carve(c * 16, 352, c * 16 + 16, 384); }   // 原作 $68DC → $9A6（表 $88E の 7・8・9 番：列 91・320・340 の 22・23 行目が空く）
+      if (k === 'frag' && s.name === '7a' && s.carve) { const c = Math.floor(s.mx(e.x) / 16); s.carve(c * 16, 352, c * 16 + 16, 384); const pk = '7a_' + ({ 91: 7, 320: 8, 340: 9 }[c] || 0); (s.plugOpen = s.plugOpen || {})[pk] = 1; }   // 原作 $68DC → $9A6（表 $88E の 7・8・9 番：列 91・320・340 の 22・23 行目が空く）
       if (k === 'frag') for (let i = 0; i < 8; i++) w.shots.push({ x: e.x, y: e.y, vx: (i % 4 - 1.5) * 0.8 * VPF, vy: (i < 4 ? 1 : -1) * 1.5 * VPF, life: 4, big: 0, own: 0, dmg: 1 });   // 破片 8 個を上下に散らす（原作は床と天井で跳ね返る。ここでは壁で消える【仮】）
       if (k === 'barrier') { s.barrier = 1; say(s, '障壁が壊れた', 4); } if (k === 'final') { s.endT = 1; say(s, '最後の相手を倒した', 6, '1EF6C'); } return; }
     if (!onScreen(s, e, 16)) return; e.t++;

@@ -43,5 +43,10 @@ if __name__ == '__main__':
         st = open(os.path.join(root, 'assets/original/romdata/states/leynos/st_scene%s.bin' % nm), 'rb').read()
         pos[nm] = draw_patch(nm, blk, st, e, os.path.join(root, 'assets/original/bg/leynos_s%s_open.png' % nm))
         print(nm, '変わるます（地形）', len(at), '（絵）', len(blk), '絵の左上', pos[nm])
+    # 7a の壁の栓（破片を出す物 $68DC が壊れると 1 列ずつ書きかわる。表の 7・8・9 番。解析 22）：絵だけ（当たりは試作が自分で切る）
+    st7 = open(os.path.join(root, 'assets/original/romdata/states/leynos/st_auto7_EAFE.bin'), 'rb').read()
+    for k in (7, 8, 9):
+        at, blk = new_cols('7a', k); key = '7a_%d' % k
+        pos[key] = draw_patch('7a', blk, st7, e, os.path.join(root, 'assets/original/bg/leynos_s%s_open.png' % key)); print(key, '変わるます', len(at), '絵の左上', pos[key])
     res['pic'] = pos
     json.dump(res, open(os.path.join(root, 'assets/original/romdata/leynos/map_open.json'), 'w'))

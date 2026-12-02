@@ -59,6 +59,10 @@ for name, title, zg, start in SCENES:
             d['rects2'] = rects_of(M)[0]
             op = os.path.join(root, 'assets/original/bg/leynos_s%s_open.png' % name)   # 開いた入口の絵（書きかわるますだけ。romtools/leynos_map_open.py）
             if os.path.exists(op): art['lyopen_' + name] = 'data:image/png;base64,' + base64.b64encode(open(op, 'rb').read()).decode(); d['openAt'] = OPEN['pic'][name]
+        for key, at in OPEN.get('pic', {}).items():   # 面の途中で 1 列ずつ書きかわる所の絵（7a の壁の栓。解析 22）
+            if key.startswith(name + '_'):
+                op = os.path.join(root, 'assets/original/bg/leynos_s%s_open.png' % key)
+                if os.path.exists(op): art['lyopen_' + key] = 'data:image/png;base64,' + base64.b64encode(open(op, 'rb').read()).decode(); d.setdefault('plugs', {})[key] = at
         if start is None: start = [M['start'][0] + 160, M['start'][1] + 144]
     d.update(name=title, zeroG=zg, start=start, placed=placed.get(name, []))
     fg = os.path.join(root, 'assets/original/bg/leynos_s%s_fg.png' % name); d['art'] = os.path.exists(fg)
