@@ -377,7 +377,7 @@ const VS = (function () {
   // ── 場面 14：議事堂。敵のエースとの一騎打ち（解析 18 の実測） ──
   //  本体 耐久 5500 ＋ まわりを飛ぶ部品 2 個（各 1000）。横へ 3.0 px／f の連射（威力 6、12 フレームおき）、ねらう弾 2.5 px／f（威力 12、2 発同時）、体当たり（威力 32）
   //  倒すと場面 15（大統領の部屋。操作なしの会話、約 30 秒）→ 場面 16
-  //  撃つ時・突進は ROM（解析 34・38・40）。【仮】体当たりの当たりの大きさと間（30 フレーム）、部品の寄る速さ（2 px／f）、本体の歩き方（脚の物理で自機へ寄る）、耐久 1833 未満で出す物の中身。部品は本体からの決まったずれ（表 $83:C7CC：(24,−40)(48,−64)(56,−24)(64,8)。512 フレームごとに組を替える）の位置に付き、突進のあとにねらう弾（威力 12）を撃つ（解析 27）
+  //  撃つ時・突進は ROM（解析 34・38・40）。体当たりは突進の間だけ・箱は原作（解析 69）。【仮】本体の歩き方（脚の物理で自機へ寄る）、耐久 1833 未満で出す物の中身。部品は本体からの決まったずれ（表 $83:C7CC：(24,−40)(48,−64)(56,−24)(64,8)。512 フレームごとに組を替える）の位置に付き、突進のあとにねらう弾（威力 12）を撃つ（解析 27）
   SCN[14] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', vart: 'v14ace', x, y: m.y, hp: 5500, hp0: 5500, f7: 0, pilot: (w2, e, em) => ({ mx: (!(e.dashT > 0) && Math.abs(w2.m.x - em.x) < 40 * PX) ? 0 : w2.m.x > em.x ? 1 : -1, jump: !(e.dashT > 0) && e.f7 % 256 === 200 }) };
       s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5); },
@@ -389,10 +389,10 @@ const VS = (function () {
         if (!(e.dashT > 0)) { e.calm = (e.calm || 0) + 1; if (e.calm >= 104) { e.dashT = 128; e.calm = 0; } }
         if (e.hp < 1833 && (e.wall = (e.wall || 0) + 1) % 120 === 0) for (let k = 0; k < 5; k++) shotH(w, e.x + side * 40 * PX, y + (40 - 18 * k) * PX, side, 2, 8);
         let endDash = 0; if (e.dashT > 0 && --e.dashT === 0) endDash = 1;
-        if (!(e.ramT > 0) && Math.abs(m.x - e.x) < 16 * PX && Math.abs(m.y - y) < 26 * PX) { hurt(w, 32); e.ramT = 30; if (e.dashT > 0) { if (!w.ghost) m.vx = side * 4 * VPF; e.dashT = 0; endDash = 1; } } if (e.ramT > 0) e.ramT--;
+        if (e.dashT > 0 && Math.abs(m.x - e.x) < 26 * PX && Math.abs(m.y - y) < 36 * PX) { hurt(w, 32); if (!w.ghost) m.vx = side * 4 * VPF; e.dashT = 0; endDash = 1; }   /* 体当たりは突進の間だけ（$84:C9E6〜：当たると傷 32、自機を 4 px／f はじき、相手は 2 px／f で戻り、突進を終える）。箱は相手 32×32（$82:D9CF・D9EA の ＋08）と自機 20×40 の重なり。解析 69 */
         if (endDash) s.flag7a = 1;
         if (endDash) for (const b of s.bits) if (b.hp > 0) aimed(w, b, 2.5, 12);
-        for (const b of s.bits) if (b.hp > 0) { const q = [[24, -40], [48, -64], [56, -24], [64, 8]][b.k * 2 + ((s.f >> 9) & 1)], tx = e.x + (b.k ? 1 : -1) * q[0] * PX, ty = y - q[1] * PX; b.x += A.clamp(tx - b.x, -2 * PX, 2 * PX); b.y += A.clamp(ty - b.y, -2 * PX, 2 * PX); } }
+        for (const b of s.bits) if (b.hp > 0) { const q = [[24, -40], [48, -64], [56, -24], [64, 8]][b.k * 2 + ((s.f >> 9) & 1)], tx = e.x + (b.k ? 1 : -1) * q[0] * PX, ty = y - q[1] * PX; b.svx = ((b.svx || 0) + (tx - b.x) / 32) / 2; b.svy = ((b.svy || 0) + (ty - b.y) / 32) / 2; b.x += b.svx; b.y += b.svy; } }   /* 寄り方は $82:E6AF（速さ ＝（速さ ＋ 目標までの距離÷32）÷2。縦横とも。$82:DB1E。解析 69） */
       else { for (const b of s.bits) b.hp = 0; if (!s.result) { s.result = 'win'; s.endT = 0; say(s, '敵のエースを倒した', 5, '9F2A'); } }
       w.enemies = w.enemies.filter(q => q.hp > 0); if (s.result && ++s.endT >= 240 && !s.next) s.next = 15; },
     status(s) { return s.ace.hp > 0 ? '　敵の耐久 ' + Math.ceil(s.ace.hp) + '/5500' : ''; } };
