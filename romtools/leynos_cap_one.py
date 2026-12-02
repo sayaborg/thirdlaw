@@ -20,7 +20,7 @@ def crop(x,y,W=int(os.environ.get('CW','112')),H=int(os.environ.get('CH','96')))
 H=int(sys.argv[1],16); st=sys.argv[2]; N=int(sys.argv[3]); keys0=sys.argv[4].split(',') if len(sys.argv)>4 and sys.argv[4] else []
 if st.startswith('jump'): jump(int(st[4:]))
 else: e.load(open(st,'rb').read()); e.run(1)
-got=0; last=-99
+got=0; lastH={}; cnt={}; PER=int(os.environ.get('PER','24'))
 for f in range(N):
     m=lu.mem(); task=lu.w16(m,0x8000)<<16|lu.w16(m,0x8002)
     if task==0x12872: e.step(['START'] if f%60<3 else []); continue
@@ -29,13 +29,14 @@ for f in range(N):
     if f%45<2: k.append('C')
     e.step(k)
     if f%3 or task not in MAIN: continue
-    for a in list(range(0xB3A0,0xB558,0x2C)):
-        if lu.w16(m,a)!=H: continue
+    for a in list(range(0xB3A0,0xB710,0x2C)):   # 敵の枠と置く物の枠
+        h=lu.w16(m,a)
+        if not h or (H and h!=H) or cnt.get(h,0)>=PER: continue   # 番地 0 を渡すと、出てきた物を番地ごとに PER 枚ずつ
         x=lu.s16(lu.w16(m,a+0xC)); y=lu.s16(lu.w16(m,a+8))
-        if not (int(os.environ.get('XL','40'))<x<int(os.environ.get('XR','280')) and 30<y<150) or f-last<int(os.environ.get('GAP','20')): continue
+        if not (int(os.environ.get('XL','40'))<x<int(os.environ.get('XR','280')) and 30<y<150) or f-lastH.get(h,-99)<int(os.environ.get('GAP','20')): continue
         img=crop(x,y)
         if img is None: continue
-        Image.fromarray(img).save('/tmp/l51/%04X_%03d.png'%(H,got)); got+=1; last=f
-        print(f, x, y, 'face', lu.w16(m,a+6), 'hp', int(np.int8(m[a+0x14])), flush=True)
-    if got>=24: break
+        Image.fromarray(img).save('/tmp/l51/%04X_%03d.png'%(h,cnt.get(h,0))); got+=1; lastH[h]=f; cnt[h]=cnt.get(h,0)+1
+        print('%04X'%h, f, x, y, 'face', lu.w16(m,a+6), 'hp', int(np.int8(m[a+0x14])), flush=True)
+    if H and got>=24: break
 print('got',got)

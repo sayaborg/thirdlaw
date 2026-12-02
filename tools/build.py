@@ -24,7 +24,16 @@ meta = os.path.join(root, 'assets', 'original' if use_local else 'placeholder', 
 opt = lambda p, alt: open(p, encoding='utf-8').read() if use_local and os.path.exists(p) else alt
 lytext = os.path.join(root, 'assets', 'original', 'text', 'leynos_dialog.json')   # レイノスの通信の文（原作の文。原作の絵の版だけに入れる）
 lytx = 'const LYTEXT = ' + (open(lytext, encoding='utf-8').read() if use_local and os.path.exists(lytext) else 'null') + ';'
-stage = '\n'.join([lytx, rd('src/stage1.js'), opt(s2data, 'const STAGE2 = null;'), rd('src/stage2.js'), opt(s3data, 'const STAGE3 = null;'), rd('src/stage3.js'), rd('src/stage1boss.js'), opt(l1data, 'const LEYNOS1 = null;'), rd('src/leynos1.js'), opt(vsdata, 'const VSCENES = null;'), rd('src/vscene.js'), opt(lydata, 'const LEYNOS = null;'), rd('src/leynos.js'),
+vktext = os.path.join(root, 'assets', 'original', 'text', 'valken_dialog_85.tsv')   # ヴァルケンの会話の文（原作の文。原作の絵の版だけに入れる。解析 20・46）
+def vk_pages():   # 1 行＝1 つの会話。［顔 nn］で話す人が替わるところを頁の区切りに、／を改行にする
+    import re as _re; out = {}
+    for ln in open(vktext, encoding='utf-8'):
+        if not ln.startswith('$85:'): continue
+        a, s = ln.rstrip('\n').split('\t', 1); pg = [q.replace('／', ' ').strip() for q in _re.split(r'［[^］]*］', s)]; out[a[4:]] = [q for q in pg if q]
+    return out
+import json as _json
+vktx = "const VKTEXT = " + (_json.dumps(vk_pages(), ensure_ascii=False) if use_local and os.path.exists(vktext) else 'null') + ';'
+stage = '\n'.join([lytx, vktx, rd('src/stage1.js'), opt(s2data, 'const STAGE2 = null;'), rd('src/stage2.js'), opt(s3data, 'const STAGE3 = null;'), rd('src/stage3.js'), rd('src/stage1boss.js'), opt(l1data, 'const LEYNOS1 = null;'), rd('src/leynos1.js'), opt(vsdata, 'const VSCENES = null;'), rd('src/vscene.js'), opt(lydata, 'const LEYNOS = null;'), rd('src/leynos.js'),
                    open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
 out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', stage)
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)
