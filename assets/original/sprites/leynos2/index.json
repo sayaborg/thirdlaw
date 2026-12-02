@@ -1478,5 +1478,93 @@
   "seen": 1,
   "votes": {},
   "state": "l2_begin_m4.st spawn +60 f\uff08\u7269\u4f53\u306e\u4f4d\u7f6e\u3092\u305a\u3089\u3057\u3066\u4e00\u7dd2\u306b\u52d5\u3044\u305f\u90e8\u54c1\uff09"
+ },
+ "m2_shift_60A9584": {
+  "size": [
+   33,
+   37
+  ],
+  "parts": 3,
+  "scale": 1.203,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_run_m2_1500.st spawn +40 f\uff08\u7269\u4f53\u306e\u4f4d\u7f6e\u3092\u305a\u3089\u3057\u3066\u4e00\u7dd2\u306b\u52d5\u3044\u305f\u90e8\u54c1\uff09"
+ },
+ "m5_shift_60A013C": {
+  "size": [
+   48,
+   39
+  ],
+  "parts": 5,
+  "scale": 0.965,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_begin_m5.st spawn +40 f\uff08\u7269\u4f53\u306e\u4f4d\u7f6e\u3092\u305a\u3089\u3057\u3066\u4e00\u7dd2\u306b\u52d5\u3044\u305f\u90e8\u54c1\uff09"
+ },
+ "m5_shift_60A3108": {
+  "size": [
+   57,
+   46
+  ],
+  "parts": 3,
+  "scale": 0.965,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_begin_m5.st spawn +40 f\uff08\u7269\u4f53\u306e\u4f4d\u7f6e\u3092\u305a\u3089\u3057\u3066\u4e00\u7dd2\u306b\u52d5\u3044\u305f\u90e8\u54c1\uff09"
+ },
+ "m6_shift_60A013C": {
+  "size": [
+   48,
+   39
+  ],
+  "parts": 5,
+  "scale": 0.965,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_begin_m6.st spawn +40 f\uff08\u7269\u4f53\u306e\u4f4d\u7f6e\u3092\u305a\u3089\u3057\u3066\u4e00\u7dd2\u306b\u52d5\u3044\u305f\u90e8\u54c1\uff09"
+ },
+ "m6_shift_60A3108": {
+  "size": [
+   57,
+   46
+  ],
+  "parts": 3,
+  "scale": 0.965,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_begin_m6.st spawn +40 f\uff08\u7269\u4f53\u306e\u4f4d\u7f6e\u3092\u305a\u3089\u3057\u3066\u4e00\u7dd2\u306b\u52d5\u3044\u305f\u90e8\u54c1\uff09"
+ },
+ "m6_shift_60A62B0": {
+  "size": [
+   48,
+   18
+  ],
+  "parts": 1,
+  "scale": 0.965,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_begin_m6.st spawn +40 f\uff08\u7269\u4f53\u306e\u4f4d\u7f6e\u3092\u305a\u3089\u3057\u3066\u4e00\u7dd2\u306b\u52d5\u3044\u305f\u90e8\u54c1\uff09"
+ },
+ "m6_shift_60A66C4": {
+  "size": [
+   118,
+   95
+  ],
+  "parts": 2,
+  "scale": 0.965,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_play_m6_12000.st spawn +40 f\uff08\u7269\u4f53\u306e\u4f4d\u7f6e\u3092\u305a\u3089\u3057\u3066\u4e00\u7dd2\u306b\u52d5\u3044\u305f\u90e8\u54c1\uff09"
+ },
+ "m6_shift_60A1CA8": {
+  "size": [
+   185,
+   147
+  ],
+  "parts": 5,
+  "scale": 0.965,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_play_m6_12000.st spawn +40 f\uff08\u7269\u4f53\u306e\u4f4d\u7f6e\u3092\u305a\u3089\u3057\u3066\u4e00\u7dd2\u306b\u52d5\u3044\u305f\u90e8\u54c1\uff09"
  }
 }
