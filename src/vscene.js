@@ -51,8 +51,8 @@ const VS = (function () {
   //  噴射の柱に触れると、傷 2 と押し返し（押しつけ続けると 240 フレームで 16）。時計 6000 フレームで失敗。4 基ぜんぶ壊すと、96 フレーム後に成功。どちらも 176 フレーム後に次の場面へ（原作どおり、失敗でも進む：ユーザーの決定）
   //  大型機（本体 4000、腕 1000）：「離れる」128 フレームと「寄る」384 フレームを交互。寄っている間、腕が 48 フレーム待って、その瞬間の自機の位置へ飛び、戻る（傷 20、約 127 フレームごと）。
   //   腕を壊すと、本体が体当たりする（傷 20、約 155 フレームごと）。本体を壊しても場面は続く。弾は撃たない
-  //  【仮】大型機が出る時（開始から 300 フレーム）と出る位置、本体と腕の動く速さ（原作は目標の点へ寄る。速さは測っていない）、腕と体当たりの当たりの大きさ、噴射の押し返しの強さ。橋げた 6 本（近づくと崩れる飾り）は入れていない
-  const S4 = { fail: 6000, win: 96, end: 176, talk: [[600, '（通信）アーク・ノバは落ち続けている。エンジンを壊せ'], [3300, '（通信）落下までの時間は残り少ない'], [4800, '（通信）エンジンに攻撃を集中しろ']], boss: 300 };
+  //  大型機の出る時・位置・動き・当たりの箱は ROM から（解析 55）。【仮】自機の当たりの箱（16×32 px）、噴射の押し返しの強さ。腕が壁で止まる処理（$82:C809）と橋げた 6 本（近づくと崩れる飾り）は入れていない
+  const S4 = { fail: 6000, win: 96, end: 176, talk: [[600, '（通信）アーク・ノバは落ち続けている。エンジンを壊せ'], [3300, '（通信）落下までの時間は残り少ない'], [4800, '（通信）エンジンに攻撃を集中しろ']] };
   SCN[4] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.clock = 0; s.count = 0; s.eng = [];
       for (const q of s.d.engines) { const c = q.col, e = mk('vengine', 1400, [64, 64], { x: s.X((c[0] + c[2]) / 2), y: s.Y((q.top + c[3]) / 2), inWall: 1, hide: 1, q });
@@ -64,21 +64,33 @@ const VS = (function () {
         if (e.hp <= 0) { e.gone = 1; s.dyn = s.dyn.filter(r => r !== e.box); s.solids(); s.gone.push([c[0] - 30, e.q.top - 10, c[2] + 30, c[3] - 4]); s.count++; for (let k = 0; k < 6; k++) m.ev.push(['boom', s.X(c[0] + 16 + rnd(s) * 64), s.Y(e.q.top + rnd(s) * 120)]); say(s, 'エンジンを壊した（' + s.count + '/4）', 3); continue; }
         if (px > c[0] - 14 && px < c[2] + 14 && py < c[3] + 8 && s.f % 30 === 0) { hurt(w, 2); if (!w.ghost) m.vx += (px < (c[0] + c[2]) / 2 ? -1 : 1) * 0.5 * VPF; } }
       w.enemies = w.enemies.filter(e => e.hp > 0 || (e.type === 'vboss' && !e.done));
-      // 大型機
-      if (!s.boss && s.f >= S4.boss) { s.boss = mk('vboss', 4000, [48, 36], { x: m.x + 300 * PX, y: m.y + 60 * PX, art: 's3carrier', ph: 0, pt: 0, tx: 0, ty: 0 }); s.arm = mk('varm', 1000, [14, 14], { x: s.boss.x, y: s.boss.y, ly: 1, col: '#c06a3a', st: 0, at: 0 }); w.enemies.push(s.boss, s.arm); say(s, '大型機が来る', 4, '8F8E'); }
+      // 大型機（種類 4C。場面の始めに $80:9EB9 → $84:B462 が出す。解析 55）
+      //  本体：地図 (1312, 1920)、腕：(1248, 1928)。本体は 48 フレーム止まってから名乗り、「離れる」128 と「寄る」384 を交互
+      //  動き（$82:E70F）：目標へ向かうときは 0x1800/65536 px／f² ずつ速め、目標から離れる向きに動いているときは 横 0x3800・縦 0x6000 で戻す。速さの頭打ちは無い
+      if (!s.boss) { s.boss = mk('vboss', 4000, [48, 36], { x: s.X(1312), y: s.Y(1920), art: 's3carrier', ph: -1, pt: 48, tx: 1312, ty: 1920, vxp: 0, vyp: 0 });
+        s.arm = mk('varm', 1000, [14, 14], { x: s.X(1248), y: s.Y(1928), ly: 1, col: '#c06a3a', st: 2, at: 48, tx: 1248, ty: 1928, vxp: 0, vyp: 0 }); w.enemies.push(s.boss, s.arm); }
       const b = s.boss, a = s.arm;
+      const seek = (e, tx, ty) => { let x = s.mx(e.x), y = s.my(e.y);
+        if (Math.abs(x - tx) < 0.5 && Math.abs(e.vxp) < 1) e.vxp = 0; else if (x < tx) e.vxp += (e.vxp < 0 ? 0x3800 : 0x1800) / 65536; else e.vxp -= (e.vxp > 0 ? 0x3800 : 0x1800) / 65536;
+        if (Math.abs(y - ty) < 0.5 && Math.abs(e.vyp) < 1) e.vyp = 0; else if (y < ty) e.vyp += (e.vyp < 0 ? 0x6000 : 0x1800) / 65536; else e.vyp -= (e.vyp > 0 ? 0x6000 : 0x1800) / 65536;
+        e.x = s.X(x + e.vxp); e.y = s.Y(y + e.vyp); };
+      const touch = (e, L, R, T, B) => { const x = s.mx(e.x), y = s.my(e.y); return px + 8 > x + L && px - 8 < x + R && py + 16 > y + T && py - 16 < y + B; };   // 当たりの箱（$82:84E9。向きは見ない）。自機の箱は 16×32 px【仮】
+      const knock = () => { hurt(w, 20); if (!w.ghost) m.vx = -4 * VPF; };   // 当たると傷 20、自機は左へ 4 px／f（$82:C82A）
       if (b && b.hp <= 0 && !b.done) { b.done = 1; if (a) a.hp = 0; for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x + (rnd(s) - 0.5) * 90 * PX, b.y + (rnd(s) - 0.5) * 60 * PX]); say(s, '大型機を倒した', 5, '8FED'); }
-      if (b && b.hp > 0) { b.pt++; const near = b.ph === 1; if (b.pt >= (near ? 384 : 128)) { b.ph = near ? 0 : 1; b.pt = 0; }
-        if (b.pt % 16 === 0) b.tx = Math.min(s.X(1472), m.x + ((near ? 136 : 256) + rnd(s) * 64) * PX); if (b.pt % 64 === 0) b.ty = m.y + (near ? 0 : (rnd(s) * 128 - 64) * PX);
-        const armOk = a && a.hp > 0;
-        if (!armOk && near && b.pt % 155 === 154) { b.ram = 40; b.rx = m.x; b.ry = m.y; }   // 腕が無いときは体当たり
-        const gx = b.ram > 0 ? b.rx : b.tx, gy = b.ram > 0 ? b.ry : b.ty, sp = (b.ram > 0 ? 4 : 2) * PX, dx = gx - b.x, dy = gy - b.y, L = Math.hypot(dx, dy) || 1, st = Math.min(sp, L);
-        b.x += dx / L * st; b.y += dy / L * st; b.mir = m.x > b.x; if (b.ram > 0) { b.ram--; if (Math.abs(m.x - b.x) < 40 * PX && Math.abs(m.y - b.y) < 36 * PX) { hurt(w, 20); b.ram = 0; } }
-        if (armOk) { a.at++;   // 腕：待つ（本体に付いている）→ 自機のいた所へ飛ぶ → 戻る
-          if (a.st === 0) { a.x = b.x - (b.mir ? -30 : 30) * PX; a.y = b.y; if (near && a.at >= 48) { a.st = 1; a.at = 0; a.gx = m.x; a.gy = m.y; } }
-          else { const tx = a.st === 1 ? a.gx : b.x, ty = a.st === 1 ? a.gy : b.y, ex = tx - a.x, ey = ty - a.y, D2 = Math.hypot(ex, ey) || 1, v = Math.min(5 * PX, D2); a.x += ex / D2 * v; a.y += ey / D2 * v;
-            if (a.st === 1 && !a.hit && Math.abs(m.x - a.x) < 18 * PX && Math.abs(m.y - a.y) < 24 * PX) { a.hit = 1; hurt(w, 20); }
-            if (D2 <= 5 * PX) { if (a.st === 1) a.st = 2; else { a.st = 0; a.at = -40; a.hit = 0; } } } }
+      if (b && b.hp > 0) { const near = b.ph === 1;
+        if (b.ph === -1) { if (--b.pt < 0) { say(s, '大型機が来る', 4, '8F8E'); b.ph = 0; b.pt = 128; } }   // $82:C6CC：48 フレーム待って名乗り
+        else { b.pt--;
+          if (b.ph === 2) { seek(b, b.tx, b.ty); if (touch(b, -64, -48, -48, 16)) { knock(); b.vxp = 4; } if (b.vxp >= 0) { b.ph = 1; b.pt = 128; } }   // 体当たり（$82:C732）：左へ 2 px／f で出て、自機のいた所へ。止まって右へ向き直ったら「寄る」128 フレーム
+          else { const fresh = b.pt < 0;
+            if (fresh) { if (near) { if (a && a.hp > 0) { b.ph = 0; b.pt = 128; } else { b.ph = 2; b.vxp = -2; b.tx = px; b.ty = py; } } else { b.ph = 1; b.pt = 384; } }   // 腕が無いと、「離れる」の代わりに体当たり
+            if (b.ph !== 2) { const nr = b.ph === 1;   // 目標（$82:C7BF）：横は 16 フレームごとに 自機＋256（離れる）／＋136（寄る）＋乱数 0〜63、縦は 64 フレームごとに 自機 ±64 の乱数
+              if ((b.pt & 15) === 0) b.tx = px + (nr ? 136 : 256) + Math.floor(rnd(s) * 64); if ((b.pt & 63) === 0) b.ty = py + Math.floor(rnd(s) * 128) - 64;
+              if (nr) b.tx = Math.min(b.tx, 1472);   // 寄る間は地図の横 1472 より右へ行かない（$82:C7FB）
+              seek(b, b.tx, b.ty); } } }
+        b.mir = m.x > b.x;
+        if (a && a.hp > 0) {   // 腕：本体へ戻りながら 48 フレーム待つ → 本体が「寄る」ならその時の自機の位置へ（$82:C641）→ 速さの向きが変わったら戻る（$82:C623）
+          if (a.st === 1) { seek(a, a.tx, a.ty); if (touch(a, -32, -16, -16, 16)) { knock(); a.vxp = 4; } if (a.vxp >= 0) { a.st = 2; a.at = 48; } }
+          else { if (--a.at < 0 && b.ph === 1) { a.st = 1; a.tx = px; a.ty = py; seek(a, a.tx, a.ty); } else seek(a, s.mx(b.x), s.my(b.y)); } }
         else if (a && !a.fell) { a.fell = 1; m.ev.push(['boom', a.x, a.y]); } }
       // 進行役：時計と、成功・失敗
       if (!s.result) { s.clock++; for (const q of S4.talk) if (s.clock === q[0]) say(s, q[1], 5, { 600: '912D', 3300: '9159', 4800: '9084' }[q[0]]);   // 進行役 $82:C120 の時刻の表の会話（解析 19 の 2 章。解析 50 で当てた）
