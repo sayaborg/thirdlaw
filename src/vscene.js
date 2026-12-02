@@ -401,9 +401,9 @@ const VS = (function () {
         e.k = o.k; e.t = e.t || 0; s.act.push(e); w.enemies.push(e); }
       for (const e of s.act) { if (e.hp <= 0) continue; e.t++; const dx = (m.x - e.x) / PX, dy = (e.y - m.y) / PX, near = Math.abs(dx) < 20 && Math.abs(dy) < 28;
         if (e.k === 0x78) { e.f7++; if (e.t % 64 === 0 && Math.abs(dx) >= 40) aimed(w, { x: e.x, y: e.y + 20 * PX }, 2.5, 6); }
-        else if (e.k === 0x72) { if (e.t % 32 === 0 && Math.abs(dx) < 260) aimed(w, e, 2.5, 6); if (near) { hurt(w, 20); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }
+        else if (e.k === 0x72) { if (e.t % 31 === 0) { const sd = m.x >= e.x ? 1 : -1; w.shots.push({ x: e.x, y: e.y, vx: sd * 8 * VPF, vy: 0, life: 1, big: 1, own: 0, dmg: 4, art: 'shotEn' }); }   /* 種類 72（ひな形 $83:F374、処理 $82:F8BA。解析 44）：31 f ごとに、自機の側へ横 8 px/f の弾（ひな形 $83:F386、60 f で消える、傷 4【推定】）。撃てない向きなら出さない（$84:A190。試作では見ていない） */ if (near) { hurt(w, 20); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }
         else if (e.k === 0x7A) { if (!e.go && Math.abs(dx) < 140) e.go = 1; if (e.go && !e.land) { e.vy += 0.15; e.y -= e.vy * PX; const g = A.groundAt(e.x, e.y + 4 * PX); if (g > -1e8 && e.y - 12 * PX <= g) { e.y = g + 12 * PX; e.land = 1; e.box = [e.x - 12 * PX, e.x + 12 * PX, e.y + 12 * PX, e.y - 12 * PX, 0]; s.dyn.push(e.box); s.solids(); } else if (near) { hurt(w, 20); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } } }
-        else if (e.k === 0x70) { if (near) { hurt(w, 8); e.hp = 0; } }
+        else if (e.k === 0x70) { if (near && s.mx(m.x) - s.camL < 32) { hurt(w, 8); e.hp = 0; } }   // 種類 70（$82:F7FF。解析 44）：触れていて、かつ自機が画面の左 32 px より左にいるときだけ 8 の傷を与えて消える（置いていかれそうなときの罰と読める［推定］）
         else if (e.k === 0x7E) { const tx = m.x + 110 * PX, ex = tx - e.x; e.x += A.clamp(ex, -3 * PX, 3 * PX); const g = A.groundAt(e.x, m.y + 60 * PX); if (g > -1e8) e.y += A.clamp(g + 28 * PX - e.y, -4 * PX, 4 * PX); beam7e(s, w, e); } }
       for (const e of s.act) if (e.hp <= 0 && e.box) { s.dyn = s.dyn.filter(r => r !== e.box); e.box = null; s.solids(); }
       if (s.big && s.big.hp <= 0 && !s.bigDead) { s.bigDead = 1; say(s, '相手を倒した。先へ', 4); }
