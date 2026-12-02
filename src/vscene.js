@@ -140,6 +140,9 @@ const VS = (function () {
     56: (w, e, em) => { if (!e.d7) e.d7 = -1; if (em.x - e.home < -48 * PX) e.d7 = 1; else if (em.x - e.home >= 48 * PX) e.d7 = -1; return { mx: e.d7, jump: false }; },
     48: (w, e, em) => { const s = w.vs, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - em.x) / PX; return { mx: e.f7 < 72 ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, jump: e.f7 >= 72 && s.my(em.y) >= 249 }; } };
   const HP7 = { 50: 290, 54: 240, 56: 400, 48: 4450 };
+  // 間合いの表（$84:A163・$84:A173）：最初の値だけ待ち、そのあとは表の値を順に待つたびに撃つ。0 で表の 2 つ目へもどる。
+  const TL9293 = [5, 112, 12, 12], TLC78A = [80, 12, 12, 12, 12, 32];
+  const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.length ? e.tlI + 1 : (L === TL9293 ? 1 : 0); e.tlC = L[e.tlI]; return true; };
   const shotH = (w, x, y, dir, sp, dmg) => w.shots.push({ x, y, vx: dir * sp * VPF, vy: 0, life: 8, big: 1, own: 0, dmg, art: 'shotEn' });
   const bomb7 = (s, w, x, y, vx, vy, hang, dmg) => { const b = mk('v7bomb', 1, [3, 3], { x, y, ly: 1, inv: 1, col: '#e0c040', bvx: vx * PX, bvy: vy * PX, hang, dmg }); s.bombs.push(b); w.enemies.push(b); };
   SCN[7] = {
@@ -269,7 +272,7 @@ const VS = (function () {
         else { o.done = 1; continue; }
         o.done = 1; e.k = o.k; s.act.push(e); w.enemies.push(e); }
       if (s.src5e && (s.t5e = (s.t5e || 0) + 1) % 128 === 0) { const o = s.src5e, e = mk('v10drift', 2000, [14, 14], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a6a7a' }); e.k = 0x5F; e.t = 0; s.act.push(e); w.enemies.push(e); }
-      for (const e of s.act) { if (e.hp <= 0) continue; e.t++; if (e.k === 0x5F) { if (s.mx(e.x) < 4544) { e.x += 0.75 * PX; e.y += 0.75 * PX; } continue; } if (e.k === 18) { e.f7++; if (e.t % 64 === 0 && Math.abs(m.x - e.x) >= 40 * PX) aimed(w, { x: e.x, y: e.y + 20 * PX }, 2.5, 6); continue; } const near = Math.abs(m.x - e.x) < (e.hr[0] + 10 * PX) && Math.abs(m.y - e.y) < (e.hr[1] + 20 * PX);
+      for (const e of s.act) { if (e.hp <= 0) continue; e.t++; if (e.k === 0x5F) { if (s.mx(e.x) < 4544) { e.x += 0.75 * PX; e.y += 0.75 * PX; } continue; } if (e.k === 18) { e.f7++; if (tlist(e, TL9293) && Math.abs(m.x - e.x) >= 40 * PX) aimed(w, { x: e.x, y: e.y + 20 * PX }, 2.5, 6); continue; } const near = Math.abs(m.x - e.x) < (e.hr[0] + 10 * PX) && Math.abs(m.y - e.y) < (e.hr[1] + 20 * PX);
         // 種類 5A（$82:CDBC。解析 34）：下の通路を歩く敵。32 フレームごとに乱数で左か右を選ぶ。撃つ間は構えの時計（＋12）が切れてから。歩く速さ・耐久力・弾は【仮】
         if (e.k === 90) { if (e.t % 32 === 0) e.dir = rnd(s) < 0.5 ? 1 : -1; const nx = e.x + e.dir * 0.75 * PX, mxn = s.mx(nx); if (mxn > 232 && mxn < 1600) e.x = nx;
           const side = m.x >= e.x ? 1 : -1; if (--e.cd < 0 && Math.abs(m.y - e.y) < 40 * PX && Math.abs(m.x - e.x) < 200 * PX) { shotH(w, e.x + side * 12 * PX, e.y - 6 * PX, side, 2.5, 12); e.cd = 96; } }
@@ -343,11 +346,14 @@ const VS = (function () {
       s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5); },
     tick(s, w) { const m = w.m, e = s.ace;
       if (e.hp > 0) { e.f7++; const c = e.f7 & 127, side = m.x > e.x ? 1 : -1, y = e.y + 20 * PX;
-        if (c <= 48 && c % 12 === 0) shotH(w, e.x + side * 14 * PX, y, side, 3, 6); // 突進（$82:DA2D、$84:C9C3〜CA27。解析 34）：自機の横へ寄りつづける（原作は 0.125 px／f² の加速）。長くて 128 フレーム。当たると 32 の傷と、はじき飛ばし（自機 4 px／f）。突進が終わると印（$7E007A）が立ち、部品 2 個が 1 発ずつ撃つ。突進に入る条件（$84:C933。解析 38）：ふつうの状態で 104 フレーム（0x68）たつと突進。耐久力が 1833（0x729）より少ないと、120 フレームごとに前に 5 つ縦に並べて物を出す（$84:C8C1、ひな形 $84:C806。中身は未読で、試作では弾【仮】）
+        if (tlist(e, TLC78A) && s.flag7a && Math.abs(m.y - y) < 32 * PX) shotH(w, e.x + side * 48 * PX, y - 13 * PX, side, 3, 6);
+        // 武器（解析 40）：$84:C86A。印 $7A が立っていて（突進を 1 回終えたあと）、自機との縦の差が 32 px より小さいとき、間合いの表 $83:C78A（80・12・12・12・12・32 のくり返し）で、前へ横 3 px／f の弾。出る所は前 48 px・上 13 px。
+        // 突進（$82:DA2D、$84:C9C3〜CA27。解析 34）：自機の横へ寄りつづける（原作は 0.125 px／f² の加速）。長くて 128 フレーム。当たると 32 の傷と、はじき飛ばし（自機 4 px／f）。突進が終わると印（$7E007A）が立ち、部品 2 個が 1 発ずつ撃つ。突進に入る条件（$84:C933。解析 38）：ふつうの状態で 104 フレーム（0x68）たつと突進。耐久力が 1833（0x729）より少ないと、120 フレームごとに前に 5 つ縦に並べて物を出す（$84:C8C1、ひな形 $84:C806。中身は未読で、試作では弾【仮】）
         if (!(e.dashT > 0)) { e.calm = (e.calm || 0) + 1; if (e.calm >= 104) { e.dashT = 128; e.calm = 0; } }
         if (e.hp < 1833 && (e.wall = (e.wall || 0) + 1) % 120 === 0) for (let k = 0; k < 5; k++) shotH(w, e.x + side * 40 * PX, y + (40 - 18 * k) * PX, side, 2, 8);
         let endDash = 0; if (e.dashT > 0 && --e.dashT === 0) endDash = 1;
         if (!(e.ramT > 0) && Math.abs(m.x - e.x) < 16 * PX && Math.abs(m.y - y) < 26 * PX) { hurt(w, 32); e.ramT = 30; if (e.dashT > 0) { if (!w.ghost) m.vx = side * 4 * VPF; e.dashT = 0; endDash = 1; } } if (e.ramT > 0) e.ramT--;
+        if (endDash) s.flag7a = 1;
         if (endDash) for (const b of s.bits) if (b.hp > 0) aimed(w, b, 2.5, 12);
         for (const b of s.bits) if (b.hp > 0) { const q = [[24, -40], [48, -64], [56, -24], [64, 8]][b.k * 2 + ((s.f >> 9) & 1)], tx = e.x + (b.k ? 1 : -1) * q[0] * PX, ty = y - q[1] * PX; b.x += A.clamp(tx - b.x, -2 * PX, 2 * PX); b.y += A.clamp(ty - b.y, -2 * PX, 2 * PX); } }
       else { for (const b of s.bits) b.hp = 0; if (!s.result) { s.result = 'win'; s.endT = 0; say(s, '敵のエースを倒した', 5); } }
