@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 130）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 131）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 130 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 131 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bWeapon">武器：バルカン</button><div id="msg" style="position:absolute;left:0;right:0;top:12%;text-align:center;font:600 16px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#ffe9a6;text-shadow:0 0 4px #000,0 0 2px #000;pointer-events:none;letter-spacing:.08em"></div><button id="start">クリックで開始（キーボード＋マウス）</button></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
@@ -382,7 +382,7 @@ const ART = /*ART*/;
     g.drawImage(IMG.bg2, Math.round((14 - h2) * Z), Math.round((5 - v2) * Z), IMG.bg2.width * Z, IMG.bg2.height * Z);
     g.drawImage(IMG.bg1, Math.round((VW / 2 - STAGE1.px0 - camX / PX) * Z), Math.round((GY - STAGE1.py0 + camY / PX) * Z), IMG.bg1.width * Z, IMG.bg1.height * Z);
     }
-    const gy = Math.round(ay(D.ys || 0));
+    const gy = Math.round(ay(D.sup ? D.ys : Math.min(...m.feet.map(f => f.y))));   // 力の表示の基準の高さ：支えている足の高さ。空中では低いほうの足（前は 0 にしていて、地面の高さが 0 でない面で印が離れた所に出た）
     // ── 機体：部品ごとに位置と回転を高解像度で置く（補間なし）──
     const spr = (img, wx, wy, ang, px, py, mirror, sc = 1) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, -px, -py); g.restore(); };
     const ik = (hj, ft) => {
@@ -539,7 +539,7 @@ const ART = /*ART*/;
         R(ax(D.lo), gy + 2, (D.hi - D.lo) / PX, 1, '#6fd08c');
         if (Math.abs(D.pReq - D.p) > 0.05) R(ax(D.pReq) - 1, gy + 4, 2, 2, '#ef6a5b');
         const k = 3.5 / (P.M * G0), col = D.slip ? '#ef6a5b' : '#f2b84b';
-        PL(ax(D.p), gy, ax(D.p + D.Fx * k), ay(D.Fy * k), col, 1); R(ax(D.p) - 1, gy - 1, 3, 2, col);
+        PL(ax(D.p), gy, ax(D.p + D.Fx * k), gy - D.Fy * k / PX, col, 1); R(ax(D.p) - 1, gy - 1, 3, 2, col);
       }
       R(ax(D.cp) - 1, gy + 7, 3, 1, '#62c8e8'); R(ax(D.cp), gy + 6, 1, 1, '#62c8e8');
       R(ax(m.x) - 2, ay(m.y), 5, 1, '#fff'); R(ax(m.x), ay(m.y) - 2, 1, 5, '#fff');
