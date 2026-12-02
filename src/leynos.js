@@ -136,8 +136,8 @@ const LS = (function () {
   // 面に共通の物の 1 フレーム
   function common(w, s) { for (const e of w.enemies) { if (!e.ls || (e.hp <= 0 && !e.keep)) continue;
     if (e.kind) placedStep(w, s, e); else if (e.type === 'lyboss') bossStep(w, s, e); else if (e.vmax) zgStep(w, s, e); else if (e.type === 'lycruA' || e.type === 'lycruE') cruStep(w, s, e);
-    else if (e.type === 'lylob') { e.t++;   // 山なりの弾の機体：頭の 7 px 上から、横 ±2・上向き 2.5（原作の値。速さは lob が直す）。威力 3 は【仮】
-      if (e.fire) { e.fire = 0; lob(w, e.x, e.y + 38 * PX, (e.face || -1) * 2, 2.5, 3); } if (!onScreen(s, e, 100)) e.hp = 0; }
+    else if (e.type === 'lylob') { e.t++;   // 山なりの弾の機体：頭の 7 px 上から、横 ±2・上向き 2.5（原作の値。速さは lob が直す）。威力 2（原作 $E300：moveq #2,d7 → 弾の ＋$12。自機の GL は同じ形で威力 5。レイノス解析 27）
+      if (e.fire) { e.fire = 0; lob(w, e.x, e.y + 38 * PX, (e.face || -1) * 2, 2.5, 2); } if (!onScreen(s, e, 100)) e.hp = 0; }
     else if (e.type === 'lyfloat') floatStep(w, s, e); else if (e.type === 'lylower') lowerStep(w, s, e);
     else if (e.type === 'lyhop') { e.t++; hopStep(w, s, e); } else if (e.type === 'lyflyally') { e.t++; flyAllyStep(w, s, e); }
     else if (e.type === 'lyace') { e.t++; if (e.fire) e.fire = 0; if (s.f % 32 === 0 && onScreen(s, e, 0) && (w.m.x - e.x) * (e.face || -1) > 0) aim16(w, e.x, e.y + 20 * PX, 2.5, 1, w.m.x, w.m.y); } } }   // ねらう弾（原作 $D218）：32 フレームごと、自機が前にいるとき、速さ 2.5
