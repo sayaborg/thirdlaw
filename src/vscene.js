@@ -301,7 +301,7 @@ const VS = (function () {
         else { o.done = 1; continue; }
         o.done = 1; e.k = o.k; s.act.push(e); w.enemies.push(e); }
       if (s.src5e && (s.t5e = (s.t5e || 0) + 1) % 128 === 0) { const o = s.src5e, e = mk('v10drift', 2000, [14, 14], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a6a7a' }); e.k = 0x5F; e.t = 0; s.act.push(e); w.enemies.push(e); }
-      for (const e of s.act) { if (e.hp <= 0) continue; e.t++; if (e.k === 0x5F) { if (s.mx(e.x) < 4544) { e.x += 0.75 * PX; e.y += 0.75 * PX; } continue; } if (e.k === 18) { e.f7++; if (tlist(e, TL9293) && Math.abs(m.x - e.x) >= 40 * PX) aimed(w, { x: e.x, y: e.y + 20 * PX }, 2.5, 6); continue; } const near = Math.abs(m.x - e.x) < (e.hr[0] + 10 * PX) && Math.abs(m.y - e.y) < (e.hr[1] + 20 * PX);
+      for (const e of s.act) { if (e.hp <= 0) continue; e.t++; if (e.k === 0x5F) { if (s.mx(e.x) < 4544) { e.x += 0.75 * PX; e.y += 0.75 * PX; } continue; } if (e.k === 18) { e.f7++; if (tlist(e, TL9293) && Math.abs(m.x - e.x) >= 40 * PX) aimed(w, { x: e.x + (m.x > e.x ? 12 : -12) * PX, y: e.y + 20 * PX }, 2.5, 8); continue; }   /* 威力 8・銃口 ±12（組 $83:A0C5 の ＋2C・＋26。解析 55 の 11 章） */ const near = Math.abs(m.x - e.x) < (e.hr[0] + 10 * PX) && Math.abs(m.y - e.y) < (e.hr[1] + 20 * PX);
         // 種類 5A（$82:CDBC。解析 34）：下の通路を歩く敵。32 フレームごとに乱数で左か右を選ぶ。撃つ間は構えの時計（＋12）が切れてから。歩く速さ・耐久力・弾は【仮】
         if (e.k === 90) { if (e.t % 32 === 0) e.dir = rnd(s) < 0.5 ? 1 : -1; const nx = e.x + e.dir * 0.75 * PX, mxn = s.mx(nx); if (mxn > 232 && mxn < 1600) e.x = nx;
           const side = m.x >= e.x ? 1 : -1; if (--e.cd < 0 && Math.abs(m.y - e.y) < 40 * PX && Math.abs(m.x - e.x) < 200 * PX) { shotH(w, e.x + side * 12 * PX, e.y - 6 * PX, side, 2.5, 12); e.cd = 96; } }
@@ -348,7 +348,7 @@ const VS = (function () {
   // ── 場面 12・13：不時着した先、首都の通り（原作の最後のステージの前半）。解析 18（実測）・26（プログラム。処理の頭） ──
   //  種類 64（耐久 500）：浮いて動く機体。画面の横 64 と 192 の間を行き来し、出た高さを保つ。まれに（毎フレーム 1/256）上へ跳ねる。種類 6A（耐久 500）：左へ飛ぶ機体（最高 1.125 px／f、加速 0.086）。画面の左半分に入ると物を 1 つ落として上へ逃げる
   //  種類 66・68（敵のアサルトスーツ、耐久 280・600）、種類 6C（耐久 300。機体）。右の端で次の場面へ（12 → 13 → 14）
-  //  【仮】敵の撃ち方（原作の武器の処理を読んでいない。種類 64 は 96 フレームごとに自機をねらう弾、種類 66・68・6C は場面 7 の種類 32 と同じ決まり、種類 6A が落とす物は威力 20 の爆弾とした）、歩兵（種類 62）と種類 6E は入れていない
+  //  撃ち方は武器の組の値（解析 41・55）。【仮】種類 6A が落とす物（威力 20 の爆弾とした）、歩兵（種類 62）と種類 6E は入れていない
   const HP12 = { 102: 280, 104: 600, 108: 300 };
   const city = next => ({
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.bombs = []; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); say(s, s.n === 12 ? '母艦は浮上できない。右へ進め' : '首都の通り。議事堂はもうすぐだ', 5, s.n === 12 ? '9CB6' : undefined); },
@@ -359,9 +359,9 @@ const VS = (function () {
         else if (HP12[o.k]) e = { type: 'suit', x, y, hp: HP12[o.k], hp0: HP12[o.k], f7: 0, pilot: P7[50], cd: 16 };
         if (e) { e.k7 = o.k; s.act.push(e); w.enemies.push(e); } }
       for (const e of s.act) { if (e.hp <= 0) continue; e.f7 = (e.f7 || 0) + 1; const k = e.k7, side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
-        if (k === 100) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * 0.625 * PX; if (rnd(s) < 1 / 256) e.uv = 3; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; if (tlist(e, TLC38D)) aimed(w, e, 2.5, 6); }   // 種類 64：組 $83:C288、武器 $84:C544（$84:9FD5 と同じねらい撃ち）、間合いの表 $83:C38D（16 のあと 120・12。解析 41）
+        if (k === 100) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * 0.625 * PX; if (rnd(s) < 1 / 256) e.uv = 3; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; if (tlist(e, TLC38D)) aimed(w, { x: e.x + side * 32 * PX, y: e.y + 10 * PX }, 2.5, 18); }   // 種類 64：組 $83:C288、武器 $84:C544（$84:9FD5 と同じねらい撃ち）、間合いの表 $83:C38D（16 のあと 120・12。解析 41）。威力 18・銃口 (±32, −10)（組の ＋2C・＋26〜2A。解析 55 の 11 章）
         else if (k === 106) { e.hv = Math.max(-1.125, e.hv - 0.086); e.x += e.hv * PX; if (!e.drop && sx < 128) { e.drop = 1; bomb7(s, w, e.x, e.y - 8 * PX, 0, 0, 0, 20); } if (e.drop) { e.uv += 0.0625; e.y += e.uv * PX; } if (sx < -80 || s.my(e.y) < s.camT - 80) e.hp = 0; }
-        else if (tlist(e, k === 102 ? TLC38D : TL9293) && (e.face || -1) === side) aimed(w, { x: e.x, y: e.y + 20 * PX }, 2.5, 6); }   // 種類 66・68・6C：武器 $84:9FD5（自機をねらう。向いている側だけ）。間合いの表は 66 が $83:C38D、68・6C が $83:9293（解析 41）
+        else if (tlist(e, k === 102 ? TLC38D : TL9293) && (e.face || -1) === side) aimed(w, { x: e.x + side * (k === 108 ? 8 : 12) * PX, y: e.y + 20 * PX }, 2.5, 18); }   /* 威力 18（組 $83:C342・C3B2・C1E9 の ＋2C。解析 55 の 11 章） */   // 種類 66・68・6C：武器 $84:9FD5（自機をねらう。向いている側だけ）。間合いの表は 66 が $83:C38D、68・6C が $83:9293（解析 41）
       for (const b of s.bombs) { if (b.hp <= 0) continue; b.t++; b.bvy -= S7.g * PX; b.y += b.bvy; if (Math.abs(m.x - b.x) < 12 * PX && Math.abs(m.y - b.y) < 22 * PX) { hurt(w, b.dmg); b.hp = 0; } else if ((b.t > 4 && A.solidAt(b.x, b.y)) || b.t > 600) { b.hp = 0; m.ev.push(['boom', b.x, b.y]); } }
       s.bombs = s.bombs.filter(b => b.hp > 0); s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
       if (px >= s.W - 40 && !s.next) s.next = next; },
