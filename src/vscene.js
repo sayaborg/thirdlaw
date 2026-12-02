@@ -307,7 +307,7 @@ const VS = (function () {
         else if (o.k === 14) { w.enemies.push({ type: 'box', x: s.X(o.x), y: s.Y(o.y + 9), hp: 1, hp0: 1, init: 1 }); o.done = 1; continue; }   // 種類 0E：アイテムの箱（ひな形 $83:CDBE、処理 $82:E0BE。ステージ1 と同じ。解析 43）。壊すと中身が出る（中身の種類は【仮】で、ステージ1 と同じ扱い）
         else { o.done = 1; continue; }
         o.done = 1; e.k = o.k; s.act.push(e); w.enemies.push(e); }
-      if (s.src5e && (s.t5e = (s.t5e || 0) + 1) % 128 === 0) { const o = s.src5e, e = mk('v10drift', 2000, [52, 96], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a6a7a' }); e.k = 0x5F; e.t = 0; s.act.push(e); w.enemies.push(e); }   /* 5E が出す物（ひな形 $83:B554、処理 $82:CAEE）。印の 0x5F は試作の中だけの呼び名（種類 5F は別の敵。解析 63 の訂正） */
+      if (s.src5e && (s.t5e = (s.t5e || 0) + 1) % 128 === 0) { const o = s.src5e, e = mk('v10drift', 2000, [32, 32], { ho: [8 * PX, -16 * PX], x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a6a7a' }); e.k = 0x5F; e.t = 0; s.act.push(e); w.enemies.push(e); }   /* 5E が出す物（ひな形 $83:B554、処理 $82:CAEE）。印の 0x5F は試作の中だけの呼び名（種類 5F は別の敵。解析 63 の訂正） */
       for (const e of s.act) { if (e.hp <= 0) continue; e.t++; if (e.k === 0x5F) { if (s.mx(e.x) < 4544) { e.x += 0.75 * PX; e.y += 0.75 * PX; } continue; } if (e.k === 18) { e.f7++; if (tlist(e, TL9293) && Math.abs(m.x - e.x) >= 40 * PX) aimed(w, { x: e.x + (m.x > e.x ? 12 : -12) * PX, y: e.y + 20 * PX }, 2.5, 8); continue; }   /* 威力 8・銃口 ±12（組 $83:A0C5 の ＋2C・＋26。解析 55 の 11 章） */ const near = Math.abs(m.x - e.x) < (e.hr[0] + 10 * PX) && Math.abs(m.y - e.y) < (e.hr[1] + 20 * PX);
         // 種類 5A（$82:CDBC。解析 34）：下の通路を歩く敵。32 フレームごとに乱数で左か右を選ぶ。撃つ間は構えの時計（＋12）が切れてから。歩く速さ・耐久力・弾は【仮】
         if (e.k === 90) { if (e.t % 32 === 0) e.dir = rnd(s) < 0.5 ? 1 : -1; const nx = e.x + e.dir * 0.75 * PX, mxn = s.mx(nx); if (mxn > 232 && mxn < 1600) e.x = nx;
@@ -332,8 +332,8 @@ const VS = (function () {
   SCN[11] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.clock = 0; s.guns = []; s.bombs = []; const os = (s.d.objs || []);
       os.forEach(o => { const b = mk('v11bat', 300, [10, 10], { x: s.X(o[1]), y: s.Y(o[2]), ly: 1, col: '#7a6a4a' }); w.enemies.push(b); });
-      for (let k = 0; k < 8; k++) { const g = mk('v11gun', 2000, [12, 18], { x: s.X(128 + 192 * k), y: s.Y(416), ly: 1, col: '#9a4a4a' }); s.guns.push(g); w.enemies.push(g); }   // 対空砲 8 門：横 128〜1472 を 192 おき、縦 416（実：状態 st_sc11_play の進行役の並び $7E1012〜。出す処理 $84:F669〜、ひな形 $83:F290。解析 65）
-      s.boss = mk('v11boss', 4500, [30, 16], { x: m.x + 200 * PX, y: m.y + 120 * PX, ly: 1, col: '#5a6a8a' }); w.enemies.push(s.boss); say(s, '対空砲 8 門を壊せ。母艦が撃たれている', 5); },
+      for (let k = 0; k < 8; k++) { const g = mk('v11gun', 2000, [32, 32], { ho: [8 * PX, -16 * PX], x: s.X(128 + 192 * k), y: s.Y(416), ly: 1, col: '#9a4a4a' }); s.guns.push(g); w.enemies.push(g); }   // 対空砲 8 門：横 128〜1472 を 192 おき、縦 416（実：状態 st_sc11_play の進行役の並び $7E1012〜。出す処理 $84:F669〜、ひな形 $83:F290。解析 65）
+      s.boss = mk('v11boss', 4500, [56, 16], { ho: [8 * PX, 8 * PX], x: m.x + 200 * PX, y: m.y + 120 * PX, ly: 1, col: '#5a6a8a' }); w.enemies.push(s.boss); say(s, '対空砲 8 門を壊せ。母艦が撃たれている', 5); },
     tick(s, w) { const m = w.m, b = s.boss; if (!s.result) s.clock++;
       if (b && b.hp > 0) { b.t++;   // 飛ぶボス（$82:CE10〜。解析 30）：ふだんは 128 フレームごとに乱数で横の行き先を変え、高さ 128 へ寄る。自機より上にいるとき、横が 32 px 以内なら 32 フレームごとに弾を 3 つ落とし、ときどき（1 フレームに 1/32）突進に移る
         let bx = s.mx(b.x), by = s.my(b.y); const px = s.mx(m.x), py = s.my(m.y); if (b.vxp == null) { b.vxp = 0; b.vyp = 0; b.ph = 0; b.pt = 0; b.tx = bx; b.ty = s.camT + 128; }
