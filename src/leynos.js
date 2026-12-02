@@ -16,7 +16,11 @@ const LS = (function () {
     const d = D[name], H = d.H, W = d.W, s = w.ls = { name, d, H, W, camL: 0, camT: 0, t: 0, f: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, g0: A.getG(), zeroG: !!d.zeroG, seed: 20261130, rate: 0, bonus: 0, lastCam: 0, gTop: 1, done: {} };
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     // 当たりを物理へ渡す。s.terrain(d.rects2) で、入口が開いたあとの当たりに替える（4b・6b）
-    s.terrain = rects => { s.stat = rects.map(r => r.length > 5 ? [r[0] * PX, r[2] * PX, (H - Math.min(r[5], r[6])) * PX, (H - r[3]) * PX, 0, (H - r[5]) * PX, (H - r[6]) * PX]
+    // 地図の一部を空きにする（原作の地図の書きかえ $9A6。7a の破片を出す物が壊れると、その列の 2 ますが空く。解析 22）。坂の当たりで重なるものは落とす【仮】
+    s.carve = (x0, y0, x1, y1) => { const out = []; for (const r of s.cur) { if (r[2] <= x0 || r[0] >= x1 || r[3] <= y0 || r[1] >= y1) { out.push(r); continue; } if (r.length > 5) continue;
+        if (r[1] < y0) out.push([r[0], r[1], r[2], y0, r[4]]); if (r[3] > y1) out.push([r[0], y1, r[2], r[3], r[4]]); const ya = Math.max(r[1], y0), yb = Math.min(r[3], y1);
+        if (r[0] < x0) out.push([r[0], ya, x0, yb, r[4]]); if (r[2] > x1) out.push([x1, ya, r[2], yb, r[4]]); } s.terrain(out); };
+    s.terrain = rects => { s.cur = rects; s.stat = rects.map(r => r.length > 5 ? [r[0] * PX, r[2] * PX, (H - Math.min(r[5], r[6])) * PX, (H - r[3]) * PX, 0, (H - r[5]) * PX, (H - r[6]) * PX]
         : [r[0] * PX, r[2] * PX, (H - r[1]) * PX, (H - r[3]) * PX, 0]);
       const E = 64; // 地図の端は壁（原作は画面が地図の中で止まり、自機は画面の中から出られない）
       s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]);
@@ -172,6 +176,7 @@ const LS = (function () {
   function placedStep(w, s, e) { const m = w.m, k = e.kind, dx = m.x - e.x, dy = m.y - e.y, front = dx * e.nx + dy * e.ny >= 0;
     if (e.dead) return; if (e.hp <= 0) { e.dead = 1; e.inv = 1;
       if (k === 'target') s.count = (s.count || 0) + 1;
+      if (k === 'frag' && s.name === '7a' && s.carve) { const c = Math.floor(s.mx(e.x) / 16); s.carve(c * 16, 352, c * 16 + 16, 384); }   // 原作 $68DC → $9A6（表 $88E の 7・8・9 番：列 91・320・340 の 22・23 行目が空く）
       if (k === 'frag') for (let i = 0; i < 8; i++) w.shots.push({ x: e.x, y: e.y, vx: (i % 4 - 1.5) * 0.8 * VPF, vy: (i < 4 ? 1 : -1) * 1.5 * VPF, life: 4, big: 0, own: 0, dmg: 1 });   // 破片 8 個を上下に散らす（原作は床と天井で跳ね返る。ここでは壁で消える【仮】）
       if (k === 'barrier') { s.barrier = 1; say(s, '障壁が壊れた', 4); } if (k === 'final') { s.endT = 1; say(s, '最後の相手を倒した', 6, '1EF6C'); } return; }
     if (!onScreen(s, e, 16)) return; e.t++;
