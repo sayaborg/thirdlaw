@@ -300,7 +300,7 @@ const VS = (function () {
         // 種類 12（解析 39）：敵のアサルトスーツ（ステージ1 と同じ処理 $82:9EE1、ひな形 $83:A081、耐久力 280）。印 $7E19D4 が 0 でないときだけ出る（$84:C080）。
         // 印は場面の中の出来事で立つ（$82:CA10 など）。試作では場面の始めから立っていて、5C が出ると消える【仮】
         else if (o.k === 18) { if (!s.flag12) { o.done = 0; continue; } e = { type: 'suit', x: s.X(o.x), y: A.groundAt(s.X(o.x), s.Y(o.y - 20)), hp: 280, hp0: 280, k7: 54, f7: 0, pilot: P7[54], cd: 64 }; if (e.y < -1e8) e.y = s.Y(o.y); }
-        else if (o.k === 90) e = mk('v10walk', 256, [7, 7], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#7a6a8a', dir: -1, cd: 120 });
+        else if (o.k === 90) e = mk('v10walk', 256, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#7a6a8a', dir: -1, cd: 120 });
         // 種類 5E（解析 34・38）：カメラが横 3904・縦 448 に入ると知らせ。そのあと 128 フレームごとに物を 1 つ出す（$84:C053、ひな形 $83:B554、処理 $82:CAEE）。
         // 出た物：耐久力 2000、右上へ 0.75 px/f ずつ（横 +0.75・縦 −0.75）動き、地図の横 4544 で止まる。体当たりや弾の処理は見つからない。何の物か（足場か、敵か）は未確認、見た目は【仮】
         else if (o.k === 94) { if (s.camL >= 3904 - 256 && py >= 448 - 100 && !o.said) { o.said = 1; o.src = 1; s.src5e = o; say(s, '（通信）出口は近い', 4, '9AFC'); } continue; }
@@ -361,8 +361,8 @@ const VS = (function () {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.bombs = []; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2] })); say(s, s.n === 12 ? '母艦は浮上できない。右へ進め' : '首都の通り。議事堂はもうすぐだ', 5, s.n === 12 ? '9CB6' : undefined); },
     tick(s, w) { const m = w.m, px = s.mx(m.x);
       for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; const x = s.X(o.x), y = s.Y(o.y); let e = null;
-        if (o.k === 100) e = mk('v12hover', 500, [14, 18], { x, y, ly: 1, col: '#6a7a9a', hy: y, dir: -1, uv: 0 });
-        else if (o.k === 106) e = mk('v12fly', 500, [16, 10], { x, y, ly: 1, col: '#8a6a4a', hv: 0, uv: 0 });
+        if (o.k === 100) e = mk('v12hover', 500, [32, 16], { x, y, ly: 1, col: '#6a7a9a', hy: y, dir: -1, uv: 0 });
+        else if (o.k === 106) e = mk('v12fly', 500, [16, 16], { x, y, ly: 1, col: '#8a6a4a', hv: 0, uv: 0 });
         else if (HP12[o.k]) e = { type: 'suit', x, y, hp: HP12[o.k], hp0: HP12[o.k], f7: 0, pilot: P7[50], cd: 16 };
         if (e) { e.k7 = o.k; s.act.push(e); w.enemies.push(e); } }
       for (const e of s.act) { if (e.hp <= 0) continue; e.f7 = (e.f7 || 0) + 1; const k = e.k7, side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
@@ -429,7 +429,7 @@ const VS = (function () {
         else if (o.k === 0x72) e = mk('v16mine', 1, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#a05050' });
         else if (o.k === 0x7A) e = mk('v16fall', 1, [12, 12], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#707a86', vy: 0 });
         else if (o.k === 0x76) e = mk('v16crate', 1, [10, 10], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#8a7a4a' });
-        else if (o.k === 0x70) e = mk('v16haz', 1, [31, 24], { x: s.X(o.x), y: s.Y(o.y), ly: 1, inv: 1, col: '#a04a4a' });
+        else if (o.k === 0x70) e = mk('v16haz', 1, [16, 20], { ho: [0, 4 * PX], x: s.X(o.x), y: s.Y(o.y), ly: 1, inv: 1, col: '#a04a4a' });
         else if (o.k === 14) { w.enemies.push({ type: 'box', x: s.X(o.x), y: s.Y(o.y + 9), hp: 1, hp0: 1, init: 1 }); o.done = 1; continue; }   // 種類 0E：アイテムの箱（ひな形 $83:CDBE、処理 $82:E0BE。ステージ1 と同じ。解析 43）。壊すと中身が出る（中身の種類は【仮】で、ステージ1 と同じ扱い）
         else if (o.k === 0x7E) { e = s.big = mk('v16big', 6000, [26, 28], { x: s.X(s.camL - 32), y: s.Y(s.camT + 128), ly: 1, col: '#7a5a8a' }); say(s, '大型の敵が並んで走ってくる', 4, 'A28A'); }
         else continue;
