@@ -20,7 +20,7 @@ ALIAS = {}
 MANUAL = {(3, '60A013C'): 'm3_duel_r1', (3, '60A457C'): 'm3_duel_r2', (3, '60A1CA8'): 'm3_duel_r3', (3, '60A5BBC'): 'm3_duel_r4', (3, '60A7810'): 'm3_duel_r5',
           # 最後の敵：romtools/leynos2_boss_art.py が、物体の表に直接出して撮った絵（解析 18 の 15 章。任務 2 は色が正しいか未確認）
           (1, '60A4924'): 'm1_boss_60A4924', (2, '60A5D58'): 'm2_boss_60A5D58', (5, '60A1CA8'): 'm5_boss_60A1CA8',
-          (1, '60A4190'): 'm1_boss_60A4190', (2, '60A4190'): 'm1_boss_60A4190', (6, '60A8764'): 'm6_boss_60A8764', (6, '60A8448'): 'm6_boss_arm', (6, '60A85C4'): 'm6_boss_arm', (6, '60A869A'): 'm6_boss_arm', (2, '60A1D50'): 'm2_boss_60A1D50', (2, '60A862C'): 'm2_boss_60A862C', (4, '60A4A84'): 'm4_boss_60A4A84'}
+          (1, '60A05D4'): 'm1_shift_60A05D4', (4, '60A05D4'): 'm4_shift_60A05D4', (4, '60A05D0'): 'm4_shift_60A05D0', (1, '60A4190'): 'm1_boss_60A4190', (2, '60A4190'): 'm1_boss_60A4190', (6, '60A8764'): 'm6_boss_60A8764', (6, '60A8448'): 'm6_boss_arm', (6, '60A85C4'): 'm6_boss_arm', (6, '60A869A'): 'm6_boss_arm', (2, '60A1D50'): 'm2_boss_60A1D50', (2, '60A862C'): 'm2_boss_60A862C', (4, '60A4A84'): 'm4_boss_60A4A84'}
 vs = open('assets/original/vscenes.js', encoding='utf-8').read(); n = 0
 for m in range(1, 8):
     i = vs.index('"%d":' % (20 + m)); seg = vs[i:vs.index('"%d":' % (21 + m)) if m < 7 else len(vs)]; used = {}
@@ -30,7 +30,7 @@ for m in range(1, 8):
             nm = [k for k in ix if k.startswith(MANUAL[(m, init)])]
             if nm: art['vx_l2_%d_%s' % (m, init)] = 'data:image/png;base64,' + base64.b64encode(open(d + nm[0] + '.png', 'rb').read()).decode(); n += 1; print('任務 %d 種類 %s ← %s %s（手で決めた）' % (m, init, nm[0], ix[nm[0]]['size'])); continue
         for name, v in ix.items():
-            if '_duel_' in name or '_boss_' in name: continue
+            if '_duel_' in name or '_boss_' in name or '_shift_' in name: continue
             mm, pal, h = name.split('_'); p = int(pal[1:], 16)
             if mm != 'm%d' % m or p < 0x40 or p in COMMON or v['size'][0] > 420: continue
             if v['votes'] and max(v['votes'], key=v['votes'].get) == '00000001': continue      # 自機の絵
