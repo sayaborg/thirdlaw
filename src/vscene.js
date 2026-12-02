@@ -179,8 +179,8 @@ const VS = (function () {
       if (!s.boss) s.limL = Math.max(s.limL, Math.min(1536, Math.floor(s.camL / 512) * 512));
       // 出す
       for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; const x = s.X(o.x), y = s.Y(o.y); let e = null;
-        if (o.k === 52) e = mk('v7fly', 360, [36, 14], { x, y, ly: 1, col: '#8a6a4a', n: 0, cd: 0, uv: 0 });
-        else if (o.k === 46) e = mk('v7gun', 400, [32, 12], { x, y, ly: 1, col: '#9a4a4a' });
+        if (o.k === 52) e = mk('v7fly', 360, [32, 12], { x, y, ly: 1, col: '#8a6a4a', n: 0, cd: 0, uv: 0 });
+        else if (o.k === 46) e = mk('v7gun', 400, [12, 12], { x, y, ly: 1, col: '#9a4a4a' });
         else if (o.k === 0) e = mk('v7barrel', 280, [8, 16], { x, y, ly: 1, col: '#2f7a46' });
         else if (o.k === 48) { s.bossAt = o; continue; }
         else if (HP7[o.k]) e = { type: 'suit', x, y, hp: HP7[o.k], hp0: HP7[o.k], k7: o.k, f7: 0, home: x, pilot: P7[o.k], bn: 2, cd: o.k === 54 ? 5 : 16, sq: 0 };
