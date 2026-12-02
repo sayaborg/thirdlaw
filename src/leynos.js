@@ -275,14 +275,14 @@ const LS = (function () {
     if (A.solidAt(e.x + e.vx * PX * 6, e.y)) e.vx = 0; e.x += e.vx * PX; e.y += e.vy * PX; e.face = dir;
     if ((e.t & 63) === 0 && onScreen(s, e, 0) && Math.abs(dx) >= 16 * PX) { if (Math.abs(dy) < 32 * PX) w.shots.push({ x: e.x + dir * 12 * PX, y: e.y, vx: dir * 2 * VPF, vy: 0, life: 8, big: 0, own: 0, dmg: 1 }); else lob(w, e.x, e.y + 8 * PX, dir * 2, 2.5, 3); }
     if (!onScreen(s, e, 160)) e.hp = 0; }
-  // 機体を降ろす物（原作 $A9FC・$AA14 → $31F6。耐久力 2）：横へ加速 0.008（最高速 1.5）で入ってきて、画面の中（左から来たら横 64、右から来たら横 256）で止まり、少しずつ下がって、機体を 1 機降ろす。降ろしたあとは上がって去る【仮】
+  // 機体を降ろす物（原作 $A9FC・$AA14 → $31F6。耐久力 2）：横へ加速 0.008（最高速 1.5）で入ってきて、画面の中（左から来たら横 64、右から来たら横 256）で止まり、少しずつ下がって、機体を 1 機降ろす。降ろしたあとは高さを戻し、同じ向きへ加速して去る（解析 24 の 7 章）。浮く高さの保ち方（下 $17 px に地形があれば上へ、なければ下へ）は簡単にした【仮】
   const lowerer = (w, s, left) => { if (K.nEn(w.enemies) >= 10) return null; const e = { type: 'lylower', art: 'lyu_lower', mirR: 1, ls: 1, ly: 1, ext: true, x: s.X(left ? Math.max(24, s.camL - 24) : s.camL + 344), y: s.Y(s.camT + 48), hp: 3 * hp1(), ...bx(1), vx: 0, t: 0, left, ph: 0, col: '#7a8a4a' }; e.hp0 = e.hp; w.enemies.push(e); return e; };
   function lowerStep(w, s, e) { const sx = s.mx(e.x) - s.camL, d = e.left ? 1 : -1; e.t++;
     // 砲（砲の表 $333C。試作 55）：16 あけて 2 発・48 休む拍子、速さ 2.5。撃てる向きは、右向きのとき下・右下・右・左下、左向きのとき上・左上・左・左下
     if (onScreen(s, e, 0)) K.gun(w, s, e.x, e.y, K.GT.lower, w.m.x, w.m.y, 0, 1, d);
     if (e.ph === 0) { e.vx = A.clamp(e.vx + 0.008 * d, -1.5, 1.5); e.x += e.vx * PX; if (e.left ? sx >= 64 : sx <= 256) { e.ph = 1; e.t = 0; } }
     else if (e.ph === 1) { e.y -= 0.25 * PX; if (e.t >= 64 || A.solidAt(e.x, e.y - 40 * PX)) { e.ph = 2; K.spawn(w, s, 'suit', { art: 'lyu_suit2', x: e.x, y: e.y - 44 * PX, air: 1, vy0: 0, hp: 4 * hp1(), hp0: 4 * hp1(), col: '#3a9a7a' }); } }
-    else { e.y += 0.5 * PX; if (!onScreen(s, e, 60)) e.hp = 0; } }
+    else { if (e.up == null) e.up = 0; if (e.up < 55) { e.y += 0.5 * PX; e.up += 0.5; } e.vx = A.clamp(e.vx + 0.008 * d, -1.5, 1.5); e.x += e.vx * PX; if (!onScreen(s, e, 60)) e.hp = 0; } }   // 降ろしたあと：地面からの高さを 40 から 95 へ戻しながら、同じ向きへまた加速して横へ去る（$31F6 の $17 と $26。解析 24）
   const dropSuit = (w, s) => K.spawn(w, s, 'suit', { x: s.X(s.camL + 40 + Math.floor(K.rnd(s) * 240)), y: s.Y(s.camT + 8), air: 1, vy0: 0, hp: hp1(), hp0: hp1(), ptype: 2, pset: 'lydrop', hr: [8 * PX, 8 * PX], suitBox: [8 * PX, 8 * PX, 24 * PX] });   // 落とされる機体の形（原作 $C5EC）：耐久力 0、操縦は種類 2。出る位置は画面の上の乱数の所【仮】
   const lobSuit = (w, s) => K.spawn(w, s, 'suit', { type: 'lylob', art: 'lyu_lob2', pset: 'lylob2', hr: [16 * PX, 10 * PX], suitBox: [16 * PX, 6 * PX, 26 * PX], ls: 1, ptype: 2, vy0: 2 * VPF, col: '#8a9a3a' });
   const walk2 = (w, s) => K.spawn(w, s, 'walk', { art: 'lyu_walk2', w2: 1, pset: 'lywalk2', hp: 4 * hp1(), hp0: 4 * hp1() });   // 脚で歩く敵・別の種類（原作 $AA90 → $33F0。耐久力 3）
