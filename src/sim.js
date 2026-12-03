@@ -433,7 +433,13 @@ function stepCore(w, inp, dt) {
   for (const wp of pts) {
     const r = (w.ghost && G === 0) ? null : solidAt(wp[0], wp[1]); if (!r) continue; // 無敵（試験用）：無重力では地形をすり抜ける
     // 一番近い面へ押し出す
-    const dT = topOf(r, wp[0]) - wp[1], dB = wp[1] - r[3], dL = wp[0] - r[0], dR = r[1] - wp[0], dm = Math.min(dT, dB, dL, dR);
+    // 隣の四角とくっついている面は、地形の中の継ぎ目で、本当の面ではない。浅くめりこんだ点は、継ぎ目でなく本当の面へ押し出す（坂の小さな四角の継ぎ目が壁になって、胴が坂に引っかかり動けなくなっていた。試作 169）。
+    //  本当の面が遠い（0.5 K より深い）ときは、今までどおり一番近い面へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）
+    const E = 0.02, t0 = topOf(r, wp[0]); let tp = t0; for (let i = 0, q; i < 8 && (q = solidAt(wp[0], tp + E)); i++) tp = topOf(q, wp[0]);
+    let dT = tp - wp[1], dB = solidAt(wp[0], r[3] - E) ? Infinity : wp[1] - r[3];
+    let dL = solidAt(r[0] - E, wp[1]) ? Infinity : wp[0] - r[0], dR = solidAt(r[1] + E, wp[1]) ? Infinity : r[1] - wp[0];
+    if (Math.min(dT, dB, dL, dR) > 0.5 * K) { dT = t0 - wp[1]; dB = wp[1] - r[3]; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
+    const dm = Math.min(dT, dB, dL, dR);
     const rx = wp[0] - m.x, ry = wp[1] - m.y, vpx = m.vx - m.om * ry, vpy = m.vy + m.om * rx;
     let nx = 0, ny = 0; if (dm === dT) ny = 1; else if (dm === dB) ny = -1; else if (dm === dL) nx = -1; else nx = 1;
     const vn = vpx * nx + vpy * ny, fn = Math.max(0, P.M * (1500 / K * dm - 60 / Math.sqrt(K) * vn));
