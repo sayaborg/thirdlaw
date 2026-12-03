@@ -1,7 +1,7 @@
 // 通しの確認（計画 2026-12-04 の 1 番）：全部の面を、自動の操縦で最初から動かし、どこまで進むかを記録する
 // 使い方：TL_CANVAS=<…/node_modules/canvas> node tools/render_shots.js dist/thirdlaw_dev.html /tmp/shots tools/playthrough_plan.js [面の番号,…]
 //   結果は表で出す。/tmp/playthrough.json にも書く。
-// 操縦：無敵（G）、撃ちつづける、右へ進む。進まなくなったら、跳ぶ → 上下 → 左 の順に試す。
+// 操縦：耐久力を満たしつづける（無敵 G は使わない）、撃ちつづける、右へ進む。進まなくなったら、跳ぶ → 上下 → 左 の順に試す。
 //   面が「次へ進んだ」「クリア」「失敗」になるか、上限のフレームで止める。
 // これは原作の遊び方ではない。止まった所は「面が壊れている」とは限らない（操縦が下手なだけのこともある）
 const fs = require('fs');
@@ -12,7 +12,7 @@ module.exports = ({ T, frames, sel, els, key }) => {
   for (const v of LIST) {
     const r = { stage: v, end: '上限', frames: 0, err: null, path: [] };
     try {
-      sel(v); T.god(true); T.fire(true);
+      sel(v); T.god(false); T.fire(true);   // 無敵（G）は無重力で地形をすり抜けるので使わない。かわりに 10 フレームごとに耐久力を満たす
       const w0 = T.w(), x0 = w0.m.x, y0 = w0.m.y; let best = 0, bestF = 0, mode = 0, f = 0;
       const K = T.keys, set = (k, on) => { if (!!K[k] !== on) key(k, on); };   // キーは押す・離すの出来事で送る（跳ぶのは押した瞬間の出来事で決まるため）
       while (f < MAXF) {
@@ -21,8 +21,9 @@ module.exports = ({ T, frames, sel, els, key }) => {
         set('ArrowRight', right); set('ArrowLeft', !right);
         const jumpOn = mode === 1 ? (f % 90) < 60 : (f % 90) < 40;   // 型 1 は長く押す（噴射で高く上がる）
         set('Space', jumpOn); set('ArrowUp', mode === 1 || (mode === 0 && (f % 240) < 60)); set('ArrowDown', mode === 2);
-        frames(10); f += 10; if (f % 30) continue;
-        if (process.env.PT_KILL) { const ww = T.w(); for (const e of (ww.enemies || [])) if (e.hp > 0) e.hp = 0; if (ww.vs && ww.vs.act) for (const e of ww.vs.act) if (e.hp > 0) e.hp = 0; }   // PT_KILL=1：敵を全部倒しながら進める（面の進行の決まりが動くかだけを見る）
+        frames(10); f += 10; { const mm = T.w().m; if (mm.hp > 0) mm.hp = mm.hpMax; }
+        if (f % 30) continue;
+        if (process.env.PT_KILL) { const ww = T.w(); const foe = e => e.hp > 0 && !e.ally && !e.inv && !/escort|ally|convoy|deck/i.test(e.type || ''); for (const e of (ww.enemies || [])) if (foe(e)) e.hp = 0; if (ww.vs && ww.vs.act) for (const e of ww.vs.act) if (foe(e)) e.hp = 0; }   // 味方・壊れない物は倒さない   // PT_KILL=1：敵を全部倒しながら進める（面の進行の決まりが動くかだけを見る）
         const w = T.w(), st = T.stage();
         if (st !== v) { r.end = '次へ（' + st + '）'; break; }
         const m = w.m, d = Math.hypot(m.x - x0, m.y - y0);
