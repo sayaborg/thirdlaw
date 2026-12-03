@@ -177,7 +177,7 @@ const LS = (function () {
   function placedStep(w, s, e) { const m = w.m, k = e.kind, dx = m.x - e.x, dy = m.y - e.y, front = dx * e.nx + dy * e.ny >= 0;
     if (e.dead) return; if (e.hp <= 0) { e.dead = 1; e.inv = 1;
       if (k === 'target') s.count = (s.count || 0) + 1;
-      if (k === 'frag' && s.name === '7a' && s.carve) { const c = Math.floor(s.mx(e.x) / 16); s.carve(c * 16, 352, c * 16 + 16, 384); const pk = '7a_' + ({ 91: 7, 320: 8, 340: 9 }[c] || 0); (s.plugOpen = s.plugOpen || {})[pk] = 1; }   // 原作 $68DC → $9A6（表 $88E の 7・8・9 番：列 91・320・340 の 22・23 行目が空く）
+      if (k === 'frag' && s.name === '7a' && s.carve) { const c = Math.floor(s.mx(e.x) / 16); s.carve(c * 16, 352, c * 16 + 16, 400);   /* 試作 170：24 行目（縦 384〜400）も空ける【仮】。原作は 24 行目の地形の種類を替える（解析 22）。22・23 行目だけ空けると、通路（縦 368〜400）と半分しか重ならず、自機が通れなかった */ const pk = '7a_' + ({ 91: 7, 320: 8, 340: 9 }[c] || 0); (s.plugOpen = s.plugOpen || {})[pk] = 1; }   // 原作 $68DC → $9A6（表 $88E の 7・8・9 番：列 91・320・340 の 22・23 行目が空く）
       if (k === 'frag') { const sd = e.fragL ? -1 : 1, T = [[3.092, -2.538], [3.528, -1.886], [3.828, -1.161], [3.981, -0.393], [3.981, 0.393], [3.828, 1.161], [3.528, 1.886], [3.092, 2.538]]; T.forEach((q, i) => w.shots.push({ x: e.x, y: e.y + (20 - 8 * i) * PX, vx: sd * q[0] * VPF, vy: -q[1] * VPF, life: 4, big: 0, own: 0, dmg: 1, bnc: 1 })); }   // 破片 8 個（$68DC。表 $6952）：上 20 px から 8 px おきに、扇形に約 4 px／f。床と天井で縦に跳ね返る（$6992）。向きは CD98 が左、CD9E・CDA2 が右
       if (k === 'barrier') { s.barrier = 1; say(s, '障壁が壊れた', 4); } if (k === 'final') { s.endT = 1; say(s, '最後の相手を倒した', 6, '1EF6C'); } return; }
     if (!onScreen(s, e, 16)) return; e.t++;
