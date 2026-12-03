@@ -132,7 +132,7 @@ const L1 = (function () {
   }
   function start(w) {
     const s = w.l1, m = w.m; Object.assign(s, { f: 0, acc: 0, seed: 20261130, rate: 0, bonus: 0, lastCam: s.camL, base: BASE0, endT: 0, ship: null });
-    m.hp = m.hpMax = 16;                              // 自機の耐久力 16（原作）。敵の弾の威力は原作の値（ふつうの弾 1、砲弾 3）
+    m.hp = m.hpMax = Math.round(16 * (m.hpK || 1));   // 自機の耐久力 16（原作）。hpK：別の作品の機体で出たときの倍率（page の applyMech）。敵の弾の威力は原作の値（ふつうの弾 1、砲弾 3）
     const hp1 = A.P.dmgMG;                            // 原作は耐久力が「負」になると撃破（$BBBC）なので、倒すのに要る弾は 耐久力 ＋ 1 発。下の hp は（原作の耐久力 ＋ 1）× 自機の弾 1 発の威力。落とされた機体は原作の耐久力 0（1 発）。敵の耐久力は原作の値 × 自機の弾 1 発の威力（原作の LG-GUN は威力 1。今の自機の武器はヴァルケンのバルカンのまま）
     s.ship = { type: 'lyship', ly: 1, ext: true, x: s.X(SHIP.x0), y: s.Y(s.camT), hp: (SHIP.hp + 1) * hp1, hp0: (SHIP.hp + 1) * hp1, hr: [SHIP.hr[0] * PX, SHIP.hr[1] * PX], vx: -SHIP.v, ph: 0, stg: 4, t: 0, col: '#8f5a3a' };
     w.enemies.push(s.ship);
