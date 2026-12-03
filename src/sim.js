@@ -30,6 +30,7 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   gunM: 600, rcMax: 0.75, rcW: 20,     // 反動の受け：砲と前腕 600 kg が上腕の振りで後ろへ下がり、ばねと減衰（臨界減衰、固有角振動数 20 rad/s）で胴体へ力を伝える。行程の上限 0.75 m
   suV: 0.5 * 60 * PXM, saV: 1.5 * 60 * PXM, saTurn: 3.0, saCd: 140 / 60, // 敵メカ（種類 10）の歩き 0.5 px/フレーム。円盤：1.5 px/フレーム、140 フレームごとに撃つ（旋回の速さ 3 rad/秒は原作の軌道の半径 約30 px から逆算）
   walkPer: 24, wkV: 0.375 * 60 * PXM, wkA: 0x1100 / 65536 * 3600 * PXM, wkJumpT: 256 / 60, wkJumpH: 8.5 * SC, // 地上の敵メカ：歩き 0.375 px/フレーム、加速 0.066 px/フレーム²、256 フレームごとに跳ぶ（高さは原作の 57 px）
+  dmgJ: 0.5 * 1400 * 8 * 60 * 0.14 / 18,   // 威力 1 あたりのエネルギー [J]（ヴァルケンの単位：バルカン 1 発 47.0 kJ ＝ 威力 18）。面の作品ごとに w.dmgJ で変える
   dmgHit: 14,            // 被弾1回で減る耐久力（原作の実測）
   enCd: 208 / 60, enShot: 2.5 * 60 * PXM, enTurn: 2 * Math.PI / 256 * 60, enRangeX: 38 * SC, enRangeY: 26 * SC, enHp: 72, dmgMG: 18, dmgCN: 40, dmgSmall: 6, // バルカンの威力 18、敵メカと円盤の弾の威力 6 は原作 // 砲台：撃つ間隔 208 フレーム、弾 2.5 px/フレーム、旋回 1/256 回転/フレーム、耐久力 72 は原作のプログラムから。自機の武器の威力と射程は仮
   cdMG: 7 / 60, vMG: 8 * 60 * PXM, spMG: Math.atan2(0.78, 7.96), cdCN: 1.3, aimRate: 14, leanK: 0.035, leanMax: 0.4, leadMax: 1.4, airKp: 60, airKd: 13, boostLean: 0.45, // バルカンは原作：7 フレームに1発、8 px/フレーム、上・下・まっすぐの順に ±5.6° 散る
@@ -804,7 +805,7 @@ function stepShots(w, fr, dt) {
       const lx = (fr.c * rx + fr.s * ry), ly = (-fr.s * rx + fr.c * ry);
       if (lx > b[0] && lx < b[2] && ly > b[1] && ly < b[3] + 0.5 * P.K) {
         const L = Math.hypot(s.vx, s.vy) || 1;
-        const dm = s.dmg || P.dmgHit; impulse(m, s.x, s.y, P.jShell * dm / P.dmgHit * s.vx / L, P.jShell * dm / P.dmgHit * s.vy / L);
+        const dm = s.dmg || P.dmgHit, Jh = 2 * dm * (w.dmgJ || P.dmgJ) / L; impulse(m, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける：運動量 ＝ 2 × エネルギー ÷ 速さ。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
         dead = true;
         if (m.shield) m.ev.push(['spark', s.x, s.y]); else { m.ev.push(['hit', s.x, s.y]); m.hp -= dm; if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
       }
