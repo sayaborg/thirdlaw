@@ -26,6 +26,7 @@ module.exports = ({ T, frames, sel, els, key }) => {
         if (process.env.PT_KILL) { const ww = T.w(); const foe = e => e.hp > 0 && !e.ally && !e.inv && !/escort|ally|convoy|deck/i.test(e.type || ''); for (const e of (ww.enemies || [])) if (foe(e)) e.hp = 0; if (ww.vs && ww.vs.act) for (const e of ww.vs.act) if (foe(e)) e.hp = 0; }   // 味方・壊れない物は倒さない   // PT_KILL=1：敵を全部倒しながら進める（面の進行の決まりが動くかだけを見る）
         const w = T.w(), st = T.stage();
         if (st !== v) { r.end = '次へ（' + st + '）'; break; }
+        if (w.ls && r.ls0 == null) r.ls0 = w.ls.name; if (w.ls && w.ls.name !== r.ls0) { r.end = '次へ（レイノスの ' + w.ls.name + '）'; break; }   // レイノスは面の中で次の場面へ移る（番号は変わらない）
         const m = w.m, d = Math.hypot(m.x - x0, m.y - y0);
         if (d > best + 2 * 0.14 * 11 / 11) { best = d; bestF = f; }
         if (f % 600 === 0) r.path.push([f, Math.round(m.x / 0.14), Math.round(m.y / 0.14)]);

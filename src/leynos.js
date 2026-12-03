@@ -341,14 +341,18 @@ const LS = (function () {
   //  4b：森と水辺。くじ（原作 $BFA6）：機体・別の種類／浮いて撃つ敵／機体を降ろす物（左）／機体を降ろす物（右）／山なりの弾の機体／降りてくる味方／残りは山なりの弾の機体（$C758）。出やすさ 608［実測：4a の終わり（深さ 4353）で 608 になり、そのまま 4b へ持ちこす］
   //  4c への入り方（解析 18。実機で流れを確かめた）：画面が横 2127 まで進むと、案内役の味方（原作 $4472）が出て、跳ねながら右へ進む。地図の横 2415（建物の入口）に着くと爆弾（$4604）を置き、120 フレーム後に爆発して入口の床が開く。
   //   開いた所（横 2400〜2424 のあたり）へ自機が降りると、位置が「横 2415・縦 616 以上」になって 4c へ切り替わる。開く前は、入口の上を歩いても切り替わらない（地形の読みは正しかった。試作 48 の「くぼみの上が床になっていて入れない」は、開く前の姿）
-  //  爆発のあと、当たりを「開いたあとの地図」（原作が書きかえる 2 列。romtools/leynos_map_open.py）に替える。切り替わりの条件は原作のまま（横 2415・縦 616 以上）。地図の絵も、開いた入口の絵（書きかわる 4 ます）を上に描く。【仮】案内役は弾を受けない（原作でやられたときの流れは未確認）。跳ねる間隔は 80 フレーム（原作は着地のたびに 40 フレーム止まる）。爆弾の絵は無い
-  function guidePilot(w, en, em, dt) { en.pacc = (en.pacc || 0) + dt; while (en.pacc >= 1 / FPS) { en.pacc -= 1 / FPS; en.pt++; const s = w.ls;
-      if (s.mx(em.x) >= 2415) { en.pd = 0; en.arrived = 1; continue; } en.pd = 1; if (en.pt % 80 === 0) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }
-    return { mx: en.pd, jump: en.jnow > 0 }; }
+  //  爆発のあと、当たりを「開いたあとの地図」（原作が書きかえる 2 列。romtools/leynos_map_open.py）に替える。切り替わりの条件は原作のまま（横 2415・縦 616 以上）。地図の絵も、開いた入口の絵（書きかわる 4 ます）を上に描く。【仮】案内役は弾を受けない（原作でやられたときの流れは未確認）。跳ねる間隔は 80 フレーム（原作は着地のたびに 40 フレーム止まる）〔訂正 試作 168：案内役は機体の物理で歩かせると x 2228 の段を登れず、入口が開かなかった。原作どおり、跳ね（縦 −3.34・原作の重力）・着地ごとに 40 フレーム待ち・加速 0.02・最高 0.94 px/フレームで動く物に替えた〕。爆弾の絵は無い
   SC['4b'] = { time: [[1, s => { s.rate = 608; }]],
-    pos: [[2127, (s, w) => { const e = K.ally(w, 64, 0, 0, s); if (e) { e.y = A.groundAt(e.x, s.Y(530)); e.art = 'lyu_guide'; e.pilot = guidePilot; e.pto = null; e.ptype = 11; e.inv = 1; e.keep = 1; e.guide = 1; s.guide = e; say(s, '案内役の味方が来た。入口まで付いていけ', 5); } }]],
+    //  案内役は原作どおり、跳ねて進む物として動かす（試作 168。前は機体の物理で歩かせていたが、建物の段（横 2228 あたり）を越えられず、入口が開かなかった。通しの確認で見つけた）
+    //  原作 $4472・$44DE（解析 16）：上向き 3.34 px／f で跳ね、着地のたびに 40 フレーム止まる。横の加速 0.02、最高速 0.94 px／f。重力は原作の値（G_ORIG）
+    pos: [[2127, (s, w) => { const x = s.X(s.camL + 64), e = { type: 'lyguide', art: 'lyu_guide', ls: 1, ly: 1, ext: true, ally: 1, inv: 1, keep: 1, guide: 1, ...bx(9), x, y: A.groundAt(x, s.Y(530)), hp: 12, hp0: 12, vx: 0, vy: 0, wait: 0, artR: 1, col: '#6a8a5a' };
+      w.enemies.push(e); s.guide = e; say(s, '案内役の味方が来た。入口まで付いていけ', 5); }]],
     lot(s, w, r) { if (!(r & 1)) return suit2(w, s); r >>= 1; if (!(r & 1)) return floater(w, s); r >>= 1; if (!(r & 1)) return lowerer(w, s, 1); r >>= 1; if (!(r & 1)) return lowerer(w, s, 0); r >>= 1; if (!(r & 1)) return lobSuit(w, s); r >>= 1; if (!(r & 1)) return K.ally(w, 160, -24, 1, s); return lobSuit(w, s); },
     tick(s, w) { const p = pc(s, w.m), g = s.guide;
+      if (g && g.hp > 0) { if (!g.arrived && s.mx(g.x) >= 2415) { g.arrived = 1; g.vx = 0; }   // 入口に着いたら向きを変えて左へもどる（原作：横 2415 で向きを変える。解析 16）。前は入口の穴の中に残り、自機が穴へ降りられなかった
+        { const dir = g.arrived ? -1 : 1; g.vx = dir > 0 ? Math.min(g.vx + 0.02, 0.94) : Math.max(g.vx - 0.02, -0.94); g.mir = dir < 0; const gy = A.groundAt(g.x, g.y + 8 * PX), onG = gy > -1e8 && g.y <= gy + 0.5 * PX && g.vy >= 0;
+          if (onG) { g.y = gy; g.vy = 0; if (g.wait > 0) g.wait--; else { g.vy = -3.34; g.wait = 40; } } else g.vy += G_ORIG;
+          const nx = g.x + g.vx * PX; if (!A.solidAt(nx, g.y + 8 * PX)) g.x = nx; g.y -= g.vy * PX; if (g.arrived && !onScreen(s, g, 48)) { g.hp = 0; } } }   // 画面の外へ出たら消える（原作 $4472：画面の外で消える）
       if (g && g.arrived && !s.bombSet) { s.bombSet = 1; s.bomb = 120; say(s, '味方が入口を爆破する。離れていろ', 4, '1E4A6'); }
       if (s.bomb > 0 && --s.bomb === 0) { s.open = 1; if (s.d.rects2) s.terrain(s.d.rects2); for (const d of [-12, 0, 12]) w.m.ev.push(['boom', s.X(2415 + d), s.Y(624)]); say(s, '入口が開いた。突入せよ', 5, '1E4BE'); }
       if (s.open && p[0] >= 2415 && p[1] >= 616) s.next = '4c'; },
