@@ -198,13 +198,16 @@ const LS = (function () {
   // ── 無重力の機体（推進器で動く。速さを直に動かす）。原作の「操縦のとおりに加速、上下の入力は 8 フレームのうち半分だけ通す」（$599C）を、無重力の敵・味方に共通で使う ──
   //  gun：'fwd' 前へ 2 px／フレーム（敵の機体と同じ）／'two' 前へ 2 発並べる（$D2A8）／'aim' ねらう弾（$D218。速さ 2.5）
   function zg(w, s, o) { if (!o.ally && K.nEn(w.enemies) >= 10) return null; if (o.ally && w.enemies.filter(e => e.hp > 0 && e.ally).length >= 9) return null;
-    const e = Object.assign({ type: 'lyzg', art: 'lyu_zgsuit', mirR: 1, ls: 1, ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 32 + Math.floor(K.rnd(s) * 160)), hp: 3 * hp1(), hr: [11 * PX, 15 * PX], vx: 0, vy: 0, t: 0, acc: 0x700 / 65536, vmax: 0x1D000 / 65536, gun: 'fwd', beat: 64, col: '#4f9a3a' }, o); if (e.type !== 'lyzg' && !o.art) e.art = e.type; e.hp0 = e.hp; w.enemies.push(e); return e; }
+    const e = Object.assign({ type: 'lyzg', art: 'lyu_zgsuit', mirR: 1, ls: 1, ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 32 + Math.floor(K.rnd(s) * 160)), hp: 3 * hp1(), hr: [11 * PX, 15 * PX], vx: 0, vy: 0, t: 0, acc: 0x700 / 65536, vmax: 0x1D000 / 65536, gun: 'fwd', beat: 64, col: '#4f9a3a' }, o); if (e.type !== 'lyzg' && !o.art) e.art = e.type; e.hp0 = e.hp; if (!e.ram && !e.flee && !o.kin) Object.assign(e, { phys: 1, cen: 1, pset: 'lysuit', air: 1, vy0: 0, pilot: (w2, q) => ({ mx: q.pmx || 0, my: q.pmy || 0, jump: false }) }); w.enemies.push(e); return e; }   /* 試作 179：無重力の機体を、自機と同じ物理（脚と噴射口）で動かす。操縦は下の zgStep が原作の決まりで出す（計画 C） */
   function zgStep(w, s, e) { const m = w.m; let tx = m.x, ty = m.y; e.t++;
     if (e.ally) { takeHits(w, e); if (e.hp <= 0) { m.ev.push(['boom', e.x, e.y]); return; } const q = nearEnemy(w, s, e); if (q) { tx = q.x; ty = q.y; } else { tx = e.x + 100; ty = e.y; } }
-    if (e.flee) { e.vx = Math.min(2, e.vx + 0.05); e.x += e.vx * PX; return; }
-    const out = !e.ally && !e.ram && e.t >= 1024, dx = out ? 1 : tx - e.x, dy = out ? 0 : ty - e.y; e.vx = A.clamp(e.vx + e.acc * Math.sign(dx), -e.vmax, e.vmax); e.vy = A.clamp(e.vy + e.acc * Math.sign(dy), -e.vmax, e.vmax);   /* 無重力の機体（$CFE4 → $D3F6）：仮のパッドの上下左右で、毎フレーム縦横とも 加速（値の組の ＋$20）、最高 0x1D000（1.8125 px／f）。操縦は値の組の ＋$1F（敵の機体は種類 3：毎フレーム自機の側へ。1024 フレームで右へ退く）。レイノス解析 29 */
+    if (e.flee) { if (e.phys) { e.pmx = 1; e.pmy = 0; return; } e.vx = Math.min(2, e.vx + 0.05); e.x += e.vx * PX; return; }
+    const out = !e.ally && !e.ram && e.t >= 1024, dx = out ? 1 : tx - e.x, dy = out ? 0 : ty - e.y;
+    if (e.phys) { e.vx = e.w ? e.w.m.vx / VPF : 0; e.vy = e.w ? e.w.m.vy / VPF : 0; e.pmx = Math.sign(dx); e.pmy = (e.t & 7) < 4 ? Math.sign(dy) : 0; if (e.pmx * e.vx >= e.vmax) e.pmx = 0; if (e.pmy * e.vy >= e.vmax) e.pmy = 0; }   /* 原作の最高 1.8125 px／f をこえる向きには噴かない（操縦の決まり。物理の力は足さない） */   /* 物理で動く：仮のパッド（左右・上下。上下は 8 フレームのうち半分だけ通す＝原作 $599C）を出すだけ */
+    else { e.vx = A.clamp(e.vx + e.acc * Math.sign(dx), -e.vmax, e.vmax); e.vy = A.clamp(e.vy + e.acc * Math.sign(dy), -e.vmax, e.vmax);   /* 無重力の機体（$CFE4 → $D3F6）：仮のパッドの上下左右で、毎フレーム縦横とも 加速（値の組の ＋$20）、最高 0x1D000（1.8125 px／f）。操縦は値の組の ＋$1F（敵の機体は種類 3：毎フレーム自機の側へ。1024 フレームで右へ退く）。レイノス解析 29 */
     if (!e.ram) { if (A.solidAt(e.x + e.vx * PX * 4, e.y)) e.vx = 0; if (A.solidAt(e.x, e.y + e.vy * PX * 4)) e.vy = 0; }
-    e.x += e.vx * PX; e.y += e.vy * PX; const f = e.face = dx > 0 ? 1 : -1;
+    e.x += e.vx * PX; e.y += e.vy * PX; }
+    const f = e.face = dx > 0 ? 1 : -1;
     if (e.ram) { if (Math.abs(m.x - e.x) < 14 * PX && Math.abs(m.y - e.y) < 22 * PX) { hurt(w, e.ram); e.hp = 0; m.ev.push(['boom', e.x, e.y]); return; } if (A.solidAt(e.x, e.y)) { e.hp = 0; return; } }
     if (e.gun !== 'none' && e.t % e.beat === 0 && onScreen(s, e, 0)) { const own = e.ally ? 1 : 0;
       if (e.gun === 'aim') aim16(w, e.x, e.y, 2.5, 1, tx, ty, own);

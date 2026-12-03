@@ -696,7 +696,7 @@ function stepSuit(w, en, dt) {
   if (!en.pilot && (Math.abs(dx) > P.enRangeX || Math.abs(pm.y - em.y) > P.enRangeY * 1.5)) return;
   en.t += dt; en.tAI += dt;
   let wantJump;
-  if (en.pilot) { const o = en.pilot(w, en, em, dt); en.dir = o.mx; wantJump = !!o.jump; } // 操縦を外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶだけを返す
+  if (en.pilot) { const o = en.pilot(w, en, em, dt); en.dir = o.mx; en.my = o.my || 0; wantJump = !!o.jump; } // 操縦を外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶだけを返す
   else if (wk) { // 盾持ち：盾を自機へ向けたまま、自機から離れる向きへ歩く。256 フレームごとに跳ぶ（原作の考える処理）
     en.dir = dx > 0 ? -1 : 1; wantJump = en.t >= P.wkJumpT; if (en.t >= P.wkJumpT + 0.25) en.t = 0;
   } else {
@@ -705,8 +705,8 @@ function stepSuit(w, en, dt) {
     wantJump = pm.y - em.y > 6.0 && en.t > 1.0 && en.t < 1.25; if (en.t >= 1.25 && wantJump === false && pm.y - em.y > 6.0) en.t = 0;
   }
   useP(PS);
-  step(en.w, { mx: en.dir, jump: wantJump, jumpPressed: wantJump && !en.pj, aimX: pm.x, aimY: em.y, fire: false, cannon: false }, dt); en.pj = wantJump;
-  en.x = em.x + P.hip[0]; en.y = em.dbg.sup ? Math.min(em.feet[0].y, em.feet[1].y) : em.y + P.hip[1] - P.hStand; en.face = em.facing;
+  step(en.w, { mx: en.dir, my: en.my || 0, jump: wantJump, jumpPressed: wantJump && !en.pj, aimX: pm.x, aimY: em.y, fire: false, cannon: false }, dt); en.pj = wantJump;   // my：無重力での上下（自機と同じ噴射口で動く）
+  en.x = em.x + P.hip[0]; en.y = en.cen ? em.y : em.dbg.sup ? Math.min(em.feet[0].y, em.feet[1].y) : em.y + P.hip[1] - P.hStand; en.face = em.facing;   // cen：絵と当たりの中心を胴の位置にする物（無重力の機体）
   useP(PSETS.player);
   if (em.y < -400 || !isFinite(em.x)) en.hp = 0;
 }
