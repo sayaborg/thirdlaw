@@ -117,8 +117,14 @@ const LS = (function () {
   //  飛ぶ状態：左右へ加速 0.02（最高速 1.5）、自機より 48 px 上に留まろうとする（それより下なら上へ 0.047 ずつ加速）。地形に触れるか 600 フレームで跳ねる状態へ：上向き 2.0 で跳ね、横の加速 0.012
   //  砲（表 $31E4）：自機をねらう、速さ 4、256 フレームに 8 回（0,16,32,48,128,144,160,176）
   //  推進器を持つ機体として、速さを直に動かしている（脚の物理ではない）。跳ねる状態で落ちる速さは本物の重力
-  const hopper = (w, s) => { if (K.nEn(w.enemies) >= 10) return null; const e = { type: 'lyhop', art: 'lyu_hop', mirR: 1, ls: 1, ly: 1, ext: true, x: s.X(s.camL + 320), y: s.Y(s.camT + 128), hp: 4 * hp1(), hp0: 4 * hp1(), ...bx(8), vx: -1.5, vy: 0.03, t: 0, ph: 0, col: '#c07a30' }; w.enemies.push(e); return e; };
+  const hopper = (w, s) => { if (K.nEn(w.enemies) >= 10) return null; const e = { type: 'lyhop', art: 'lyu_hop', mirR: 1, ls: 1, ly: 1, ext: true, x: s.X(s.camL + 320), y: s.Y(s.camT + 128), hp: 4 * hp1(), hp0: 4 * hp1(), ...bx(8), vx: -1.5, vy: 0.03, t: 0, ph: 0, col: '#c07a30', phys: 1, cen: 1, air: 1, vy0: 0, pset: 'lysuit', pilot: (w2, q) => ({ mx: q.pmx || 0, jump: !!q.pj }) }; w.enemies.push(e); return e; };   /* 試作 181：自機と同じ物理（脚と噴射）で動く（計画 C） */
   function hopStep(w, s, e) { const m = w.m, dir = m.x > e.x ? 1 : -1, gpf = A.getG() / (PX * 3600);   // gpf：本物の重力（px／フレーム²）
+    if (e.phys) { e.fh = (e.fh || 0) + 1; const vx = e.w ? e.w.m.vx / VPF : 0, gnd = e.w && e.w.m.feet.some(f => f.st !== 'AIR');   // 物理で動く：原作の操縦（飛ぶ状態は自機の 48 px 上に留まる、地形に触れるか 600 フレームで跳ねる状態へ）を、左右と跳ぶ（噴射）のパッドにした
+      if (e.ph === 0 && (e.fh >= 600 || gnd)) e.ph = 1;
+      e.pmx = dir; if (dir * vx >= 1.5) e.pmx = 0;
+      e.pj = e.ph === 0 ? e.y < m.y + 48 * PX : gnd ? (e.fh & 31) < 12 : false; e.face = dir;
+      if (onScreen(s, e, 0)) K.gun(w, s, e.x, e.y, K.GT.hop, m.x, m.y, 0, 1);
+      if (!onScreen(s, e, 160)) e.hp = 0; return; }
     if (e.ph === 0) { e.vx = A.clamp(e.vx + 0.02 * dir, -1.5, 1.5); if (e.y < m.y + 48 * PX) e.vy += 0.047; else e.vy -= 0.03; e.vy = A.clamp(e.vy, -1, 1); if (e.t >= 600 || A.solidAt(e.x, e.y - 12 * PX)) { e.ph = 1; e.vy = 2; } }
     else { e.vx = A.clamp(e.vx + 0.012 * dir, -1.5, 1.5); e.vy -= gpf; if (e.vy < 0 && A.solidAt(e.x, e.y - 12 * PX)) e.vy = 2; }
     if (A.solidAt(e.x + e.vx * PX, e.y)) e.vx = -e.vx; e.x += e.vx * PX; e.y += e.vy * PX; e.face = dir;
