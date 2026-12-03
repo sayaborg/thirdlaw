@@ -2,7 +2,7 @@
 // データは VSCENES（assets/original/vscenes.js）。座標はステージ3 と同じ：X = x × PXM、Y = (H − y) × PXM。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, G0, setSolids, setGravity, groundAt, solidAt, clamp, PXM };
+  const A = node ? require('./sim.js') : { P, G0, setSolids, setGravity, groundAt, solidAt, clamp, PXM, keepInside };
   const D = node ? require('../assets/original/vscenes.js').VSCENES : (typeof VSCENES !== 'undefined' ? VSCENES : null);
   const PX = A.PXM, FPS = 60, MAG = 9.8;   // 磁石の靴：ステージ3 の外と同じ強さ（ユーザーの決定）
   function init(w, n) {
@@ -589,7 +589,7 @@ const VS = (function () {
   for (let n = 21; n <= 27; n++) SCN[n] = l2(n);
   const WON = {};
   let acc = 0;
-  function step(w, dt) { const s = w.vs; s.t += dt; if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = Math.max(3, s.msg.length / 10); } } acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); if (!s.warn64 && w.m.hp > 0 && w.m.hp < 64 && w.m.hpMax >= 256 && s.n < 21) { s.warn64 = 1; say(s, '（通信）機体の損傷が大きい', 4, '8805'); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') WON[s.n] = 1; cam(w); } }
+  function step(w, dt) { const s = w.vs; s.t += dt; if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = Math.max(3, s.msg.length / 10); } } acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); if (!s.warn64 && w.m.hp > 0 && w.m.hp < 64 && w.m.hpMax >= 256 && s.n < 21) { s.warn64 = 1; say(s, '（通信）機体の損傷が大きい', 4, '8805'); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') WON[s.n] = 1; if (s.d.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); } }   // 無重力の場面は地図の端を壁にする（sim.js の keepInside）
   const status = w => { const s = w.vs; return SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : ''; };
   const input = (w, inp) => { const s = w.vs; return s && SCN[s.n] && SCN[s.n].input ? SCN[s.n].input(s, w, inp) : inp; };   // 場面が入力を書きかえる口（場面 16 の走りつづける状態）
   const api = { init, step, cam, status, input, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };

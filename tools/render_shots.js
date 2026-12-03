@@ -7,7 +7,7 @@ const file = process.argv[2], outDir = process.argv[3] || '/tmp/shots';
 const html = fs.readFileSync(file, 'utf8');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 const els = {}, listeners = {};
-const mkEl = id => { const c = id === 'cv' ? createCanvas(256, 224) : null;
+const mkEl = id => { const c = id === 'cv' && !process.env.TL_NODRAW ? createCanvas(256, 224) : null;   // TL_NODRAW=1 のときは描かない（通しの確認など、絵の要らない試験を速くする）
   const e = { id, style: {}, value: id === 'selG' ? '1' : id === 'inBack' ? '77' : id === 'inSho' ? '40' : '', textContent: '', clientWidth: 1024, tabIndex: 0, _l: {},
   firstChild: { style: {} }, addEventListener(t, f) { (this._l[t] = this._l[t] || []).push(f); }, setAttribute() {}, focus() {}, blur() {}, click() { (this._l.click || []).forEach(f => f({})); },
   querySelector() { return { disabled: false }; }, getBoundingClientRect() { return { left: 0, top: 0, width: 768, height: 672 }; } };

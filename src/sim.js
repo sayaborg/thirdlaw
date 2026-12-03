@@ -189,6 +189,12 @@ function frame(m) {
 }
 
 // 試験用：機体を倒す。向いている側へ（dir = +1）か、背中側へ（dir = -1）、回る速さと横の速さを足す
+// 無重力の場面で、自機を地図の中にとどめる（地図の端を壁とみなす。壁に当たったら、その向きの速さを 0 にする。押し返す力は足さない）
+// 原作は自機が画面・地図の外へ出られない。試作は地図の端だけを壁にした【案】（通しの確認 2026-12-04 で、右を押しつづけると地図の外へ何百万 px も飛んでいったため）
+function keepInside(m, x0, x1, y0, y1) { let dx = 0, dy = 0;
+  if (m.x < x0) { dx = x0 - m.x; if (m.vx < 0) m.vx = 0; } else if (m.x > x1) { dx = x1 - m.x; if (m.vx > 0) m.vx = 0; }
+  if (m.y < y0) { dy = y0 - m.y; if (m.vy < 0) m.vy = 0; } else if (m.y > y1) { dy = y1 - m.y; if (m.vy > 0) m.vy = 0; }
+  if (dx || dy) { m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; } } }
 function topple(m, dir) { const d = dir * m.facing; m.om -= d * 3.6; m.vx += d * 1.5; }
 function impulse(m, px, py, jx, jy) {
   m.vx += jx / P.M; m.vy += jy / P.M;
@@ -718,4 +724,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { m.chips++; if (m.chips >= 4) { m.chips = 0; m.lv++; } m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, setSolids, setEnemies, impulse, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, muAt, clamp };
+if (typeof module !== 'undefined') module.exports = { P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, muAt, clamp };
