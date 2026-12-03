@@ -175,6 +175,26 @@ function newWorld() {
   };
 }
 
+// 自機側の弾が敵の箱に入っているか（敵の種類ごとの箱）
+function hitEn(en, x, y) { const s = { x, y };
+  return en.suitBox ? (Math.abs(s.x - en.x) < en.suitBox[0] && s.y > en.y + en.suitBox[1] && s.y < en.y + en.suitBox[2]) : (en.type === 'walker' || en.type === 'suit') ? (Math.abs(s.x - en.x) < 16 * PXM && s.y > en.y - 5 * PXM && s.y < en.y + 45 * PXM)
+        : en.hr ? (Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) : en.type === 'saucer' ? (Math.abs(s.x - en.x) < 2.2 && Math.abs(s.y - en.y) < 1.8) : en.type === 'box' ? (Math.abs(s.x - en.x) < 1.2 && s.y > en.y && s.y < en.y + 2.4) : (Math.abs(s.x - en.x) < 1.3 && Math.abs(s.y - en.y) < 1.3); }
+function shotDmg(s) { return s.wd != null ? s.wd : s.big ? P.dmgCN : P.dmgMG; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
+// ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
+//  0 VULCAN 1 LASER 2 MISSILE 3 PUNCH 4 NAPALM。レベルは 1〜3。need：次のレベルまでの P（L1→L2、L2→L3。表 $83:8458）
+const VWPN = { name: ['VULCAN', 'LASER', 'MISSILE', 'PUNCH', 'NAPALM'], need: [[4, 8], [3, 6], [4, 6], [5, 6], [5, 8]],
+  mgCd: [7, 6, 5], mgDmg: [18, 24, 30], mgN: 20, mgGap: [48, 36, 21],
+  laCharge: [35, 25, 15], laDmg: [42, 52, 62], laE: 40, laHit: 4, laLen: 256,
+  msCd: [31, 25, 19], msPair: 5, msDmg: 140, msV: 3, msAcc: 0.111, msHomeV: 4, msTurn: 2 * Math.PI / 32 / 2.7,
+  puCd: 30, puDmg: [80, 240, 400], puV: 10, puLife: 3 };
+function valkenArms() { return { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5], mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laOn: 0, ms2: -1, pf: false }; }
+function armsNext(a, dir) { for (let i = 1; i <= 5; i++) { const k = (a.cur + i * (dir || 1) + 10) % 5; if (a.lv[k]) { a.cur = k; return k; } } return a.cur; }
+//  アイテムを取ったとき（原作 $82:E18E〜）：P は今の武器の残りを 1 減らし、0 でレベルが上がる。武器の箱は、持っていなければ L1 で持つ
+function armsPick(m, kind) { const a = m.wv; if (kind === 'H') { m.hp = Math.min(m.hpMax, m.hp + 30); return; }
+  if (!a) { m.chips++; if (m.chips >= 4) { m.chips = 0; m.lv++; } return; }
+  if (kind === 'P') { const k = a.cur; if (a.lv[k] >= 3 || a.p[k] <= 0) return; if (--a.p[k] <= 0) { a.lv[k]++; a.p[k] = a.lv[k] >= 3 ? 0 : VWPN.need[k][a.lv[k] - 1]; } return; }
+  if (typeof kind === 'number' && !a.lv[kind]) a.lv[kind] = 1; }
+function boxKind(sub) { return sub & 0x8000 ? (sub & 0x7fff) >> 1 : sub === 0 ? 'H' : 'P'; }   // 箱の副番号：0 は H、2 は P、0x8000 ＋ 2×番号 は武器（解析 73）
 function frame(m) {
   const c = Math.cos(m.th), s = Math.sin(m.th), f = m.facing;
   const loc = p => [m.x + c * p[0] * f - s * p[1], m.y + s * p[0] * f + c * p[1]];
@@ -261,7 +281,28 @@ function stepCore(w, inp, dt) {
     w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: cx * spd + m.vx, vy: cy * spd + m.vy, life: 1.3, big, own: 1 });
     m.ev.push(big ? 'cannon' : 'mg');
   };
-  if (inp.fire && m.cdMG <= 0) { m.cdMG = P.cdMG; m.mgN = ((m.mgN || 0) + 1) % 3; fire(P.jMG, P.vMG, 0, [P.spMG, -P.spMG, 0][m.mgN === 1 ? 0 : m.mgN === 2 ? 1 : 2]); }
+  const mgDir = () => { m.mgN = ((m.mgN || 0) + 1) % 3; return [P.spMG, -P.spMG, 0][m.mgN === 1 ? 0 : m.mgN === 2 ? 1 : 2]; };
+  m.beam = null;
+  if (!m.wv) { if (inp.fire && m.cdMG <= 0) { m.cdMG = P.cdMG; fire(P.jMG, P.vMG, 0, mgDir()); } }
+  else { const a = m.wv, k = a.cur, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
+    if (k !== 1 || !inp.fire) { a.laOn = 0; a.laT = 0; a.la = Math.min(VWPN.laE, a.la + dt * 60); }   // レーザーの力は撃っていないと戻る（実：40 フレームほどで満ちる）
+    if (k === 0 && inp.fire && a.cd <= 0 && a.rel <= 0) {   // バルカン：20 発撃つと、次の 1 発まで間があく（実：48・36・21 フレーム）
+      a.cd = VWPN.mgCd[L] * F; fire(P.jMG, P.vMG, 0, mgDir()); w.shots[w.shots.length - 1].wd = VWPN.mgDmg[L];
+      if (--a.mag <= 0) { a.mag = VWPN.mgN; a.rel = VWPN.mgGap[L] * F; } }
+    if (k === 1 && inp.fire && a.la > 0) {   // レーザー：押してから光るまで待つ（$83:84E6）。光っている間、力が 4 フレームに 1 減る
+      a.laT += dt; if (a.laT >= VWPN.laCharge[L] * F) { a.laOn += dt; a.la -= dt * 60 / VWPN.laHit;
+        const x0 = fr.muz[0], y0 = fr.muz[1], ux = Math.cos(m.aim), uy = Math.sin(m.aim), ds = 4 * PXM; let x = x0, y = y0, hitE = null;
+        for (let d = 0; d < VWPN.laLen * PXM; d += ds) { x = x0 + ux * d; y = y0 + uy * d; if (solidAt(x, y)) break; for (const en of w.enemies) if (en.hp > 0 && !en.ally && hitEn(en, x, y)) { hitE = en; break; } if (hitE) break; }
+        m.beam = [x0, y0, x, y];
+        if (hitE && a.cd <= 0) { a.cd = VWPN.laHit * F; if (!hitE.inv) hitE.hp -= VWPN.laDmg[L]; m.ev.push(['spark', x, y]); if (hitE.hp <= 0) { if (hitE.type === 'box') { w.items.push({ x: hitE.x, y: hitE.y, kind: boxKind(hitE.sub || 2), t: 0 }); } else m.ev.push(['boom', hitE.x, hitE.y]); } } } }
+    if (k === 2) {   // ミサイル：2 発（5 フレームおき）。L1 はまっすぐ速くなる、L2・L3 は近い敵へ向きを変える（実）。反動はない（自分で飛ぶ）
+      const mis = () => { const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = (L ? VWPN.msHomeV : VWPN.msV) * 60 * PXM; w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: 3, big: 0, own: 1, wd: VWPN.msDmg, pm: L ? 2 : 1 }); m.ev.push('mg'); };
+      if (a.ms2 >= 0) { a.ms2 -= dt; if (a.ms2 < 0) mis(); }
+      if (inp.fire && a.cd <= 0) { a.cd = VWPN.msCd[L] * F; mis(); a.ms2 = VWPN.msPair * F; } }
+    if (k === 3 && press && a.cd <= 0) {   // パンチ：押すたびに 1 回（30 フレームあける）。腕の先のすぐ前だけに当たる【案：腕は動かさず、短い当たりで表す】
+      a.cd = VWPN.puCd * F; const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = VWPN.puV * 60 * PXM;
+      w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.puLife * F, big: 0, own: 1, wd: VWPN.puDmg[L], punch: 1 }); }
+  }
   if (inp.cannon && m.cdCN <= 0) { m.cdCN = P.cdCN; fire(P.jCN, 95, 1); }
   { // 砲の後退：胴体が受ける力 F = 質量 ×（ω²×後退量 ＋ 2ω×後退の速さ）。行程の端に当たったら残りの勢いは一度に伝わる
     const F = P.gunM * (P.rcW * P.rcW * m.rc + 2 * P.rcW * m.rcv);
@@ -686,13 +727,16 @@ function stepShots(w, fr, dt) {
   for (let i = w.shots.length - 1; i >= 0; i--) {
     const s = w.shots[i];
     if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾（レイノスの山なりの弾）。本物の放物線
-    if (s.ax) s.vx += s.ax * dt;   // 自分で加速する弾（レイノス 4a の撃つ敵の弾。原作 $2A6C）
+    if (s.ax) s.vx += s.ax * dt;
+    if (s.pm === 1) { const v = Math.hypot(s.vx, s.vy) || 1, ac = VWPN.msAcc * 3600 * PXM * dt; s.vx += s.vx / v * ac; s.vy += s.vy / v * ac; }   // ミサイル L1：向きのまま速くなる（実：毎フレーム 0.111 px）
+    if (s.pm === 2) { let best = null, bd = 1e9; for (const en of w.enemies) { if (en.hp <= 0 || en.ally || en.inv || en.type === 'box') continue; const d = Math.hypot(en.x - s.x, en.y - s.y); if (d < bd) { bd = d; best = en; } }   // ミサイル L2・L3：いちばん近い敵へ向きを変える（実：32 方位を 2.7 フレームに 1 つ）
+      if (best) { const v = Math.hypot(s.vx, s.vy), h = Math.atan2(s.vy, s.vx), want = Math.atan2(best.y - s.y, best.x - s.x); let d = want - h; d = Math.atan2(Math.sin(d), Math.cos(d)); const h2 = h + clamp(d, -VWPN.msTurn * 60 * dt, VWPN.msTurn * 60 * dt); s.vx = Math.cos(h2) * v; s.vy = Math.sin(h2) * v; } }   // 自分で加速する弾（レイノス 4a の撃つ敵の弾。原作 $2A6C）
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
     let dead = s.life <= 0;
     if (solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
       if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
-        if (!en.inv) en.hp -= s.big ? P.dmgCN : P.dmgMG; if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
+        if (!en.inv) en.hp -= shotDmg(s); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
     if (!dead && s.own && tu.dead <= 0 && Math.abs(s.x - tu.x) < 1.7 && s.y < 3.8) {
       dead = true; tu.hp -= s.big ? 10 : 1; m.ev.push(['spark', s.x, s.y]);
       if (tu.hp <= 0) { tu.dead = 6; m.ev.push(['boom', tu.x, 1.2]); }
@@ -703,12 +747,11 @@ function stepShots(w, fr, dt) {
         const fx = (s.x - en.x) * (en.face || -1);
         if (fx > 13 * PXM && fx < 31 * PXM && s.y > en.y + 12 * PXM && s.y < en.y + 44 * PXM) { dead = true; m.ev.push(['spark', s.x, s.y]); break; }
       }
-      const hit = en.suitBox ? (Math.abs(s.x - en.x) < en.suitBox[0] && s.y > en.y + en.suitBox[1] && s.y < en.y + en.suitBox[2]) : (en.type === 'walker' || en.type === 'suit') ? (Math.abs(s.x - en.x) < 16 * PXM && s.y > en.y - 5 * PXM && s.y < en.y + 45 * PXM)
-        : en.hr ? (Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) : en.type === 'saucer' ? (Math.abs(s.x - en.x) < 2.2 && Math.abs(s.y - en.y) < 1.8) : en.type === 'box' ? (Math.abs(s.x - en.x) < 1.2 && s.y > en.y && s.y < en.y + 2.4) : (Math.abs(s.x - en.x) < 1.3 && Math.abs(s.y - en.y) < 1.3);
+      const hit = hitEn(en, s.x, s.y);
       if (hit) {
         if (en.w) { const L = Math.hypot(s.vx, s.vy) || 1, J = s.big ? 9000 : 500; impulse(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); } // 物理で立っている敵は、被弾で押される
-        dead = true; if (!en.inv) en.hp -= s.big ? P.dmgCN : P.dmgMG; m.ev.push(['spark', s.x, s.y]);
-        if (en.hp <= 0) { if (en.type === 'box') { w.items.push({ x: en.x, y: en.y, kind: 'P', t: 0 }); m.ev.push(['spark', en.x, en.y + 1]); } else m.ev.push(['boom', en.x, en.y + (en.type === 'walker' || en.type === 'suit' ? 4 : 0)]); }
+        dead = true; if (!en.inv) en.hp -= shotDmg(s); m.ev.push(['spark', s.x, s.y]);
+        if (en.hp <= 0) { if (en.type === 'box') { w.items.push({ x: en.x, y: en.y, kind: boxKind(en.sub == null ? 2 : en.sub), t: 0 }); m.ev.push(['spark', en.x, en.y + 1]); } else m.ev.push(['boom', en.x, en.y + (en.type === 'walker' || en.type === 'suit' ? 4 : 0)]); }
         break;
       }
     }
@@ -724,10 +767,10 @@ function stepShots(w, fr, dt) {
     }
     if (dead) w.shots.splice(i, 1);
   }
-  // アイテム（P）：320 フレームで消える。機体が触れると取る。4個で武器のレベルが上がる（原作。レベルの効果は未解析で、試作では数えるだけ）
+  // アイテム：320 フレームで消える。機体が触れると取る。中身は armsPick（ヴァルケンの武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる）
   const footY = Math.min(m.feet[0].y, m.feet[1].y);
   for (let i = w.items.length - 1; i >= 0; i--) { const it = w.items[i]; it.t += dt;
-    if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { m.chips++; if (m.chips >= 4) { m.chips = 0; m.lv++; } m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
+    if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(m, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, muAt, clamp };
+if (typeof module !== 'undefined') module.exports = { P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, muAt, clamp };

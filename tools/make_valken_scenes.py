@@ -35,14 +35,14 @@ for n, name in NAMES.items():
         for k in range(3): im2.paste(im.crop((0, 0, 512, im.height)), (512 * k, 0))
         im2.paste(im, (1536, 0)); buf = io.BytesIO(); im2.save(buf, 'PNG'); pic = buf.getvalue()
         st = [154, 492]   # 自動で飛んで降りたあとの位置（解析 17 の実測）
-        extra = {'objs': [[o[0], o[1] - 512, o[2]] for o in json.load(open(os.path.join(sc, 'objects.json')))['7']]}
-    if n in (9, 10, 11, 12, 13): extra = {'objs': [[o[0], o[1], o[2]] for o in json.load(open(os.path.join(sc, 'objects.json')))[str(n)]]}   # 配置表（場面 9：敵のアサルトスーツ 4 機。場面 11：壊せる砲台 9 個）
+        extra = {'objs': [[o[0], o[1] - 512, o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))['7']]}
+    if n in (9, 10, 11, 12, 13): extra = {'objs': [[o[0], o[1], o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))[str(n)]]}   # 配置表（場面 9：敵のアサルトスーツ 4 機。場面 11：壊せる砲台 9 個）
     if n == 16:   # 場面 16：走り続ける通路。**地図の左の 2048 px を、右へ 2048・下へ 256 ずつずらして 9 回くり返す**作り（配置表の位置がこの決まりで地図に合う。解析 33）。
         #  原作の座標（配置表）をそのまま使う。地図の絵は大きくなりすぎるので持たず、当たりを塗って見せる（fill）
         base = rects_of(A[:, :128]); R = []
         for k in range(9):
             for r in base: R.append([r[0] + 2048 * k, r[1] + 256 * k, r[2] + 2048 * k, r[3] + 256 * k] + ([r[4], r[5] + 256 * k, r[6] + 256 * k] if len(r) > 5 else list(r[4:])))
-        out[n] = {'name': name, 'W': 2048 * 9, 'H': 736 + 256 * 8, 'start': [200, 380], 'zeroG': False, 'rects': R, 'sky': True, 'fill': True, 'objs': [[o[0], o[1], o[2]] for o in json.load(open(os.path.join(sc, 'objects.json')))['16']]}
+        out[n] = {'name': name, 'W': 2048 * 9, 'H': 736 + 256 * 8, 'start': [200, 380], 'zeroG': False, 'rects': R, 'sky': True, 'fill': True, 'objs': [[o[0], o[1], o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))['16']]}
         art.pop('vs16', None)   # 地図の絵は 1 回りぶんしかなく、くり返した地形と合わないので使わない
         print(n, name, 'px', out[n]['W'], out[n]['H'], 'rects', len(R), '（くり返し 9 回）'); continue
     out[n] = dict({'name': name, 'W': W * 16, 'H': H * 16, 'start': st, 'zeroG': n in (4, 5), 'rects': rects_of(A)}, **extra)

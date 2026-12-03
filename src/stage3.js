@@ -84,7 +84,7 @@ const S3 = (function () {
   function spawn(w, o, i) {
     const s = w.s3, E = w.enemies, k = o[0], x = s.X(o[1]), y = s.Y(o[2]);
     if (k === 0x0A) E.push({ type: 'turret', x, y, hp: 72, hp0: 72, cd: 1 + rnd(s) * 2, art: 'barrel' });                         // 砲台（ステージ1 と同じ物）
-    else if (k === 0x0E) E.push({ type: 'box', x, y: s.Y(o[2] + 9), hp: 1, hp0: 1, init: s.sc === 'out' ? 1 : 0 });
+    else if (k === 0x0E) E.push({ type: 'box', x, y: s.Y(o[2] + 9), hp: 1, hp0: 1, init: s.sc === 'out' ? 1 : 0, sub: o[3] });
     else if (k === 0x3A) E.push(mk('rail', 280, [16, 10], { x, y, ph: 0, art: 's3rail', fr: 0 }));                                    // レールの発射機
     else if (k === 0x3E) E.push(mk('e3e', 180, [22, 20], { x, y, art: 's3e3e', tx: x, ty: y }));                                       // 敵機
     else if (k === 0x3C) { const e = mk('door', 360, [18, 55], { x, y: s.Y(o[2] + 5), art: 's3door', open: 0, inWall: 1 }); e.box = [s.X(o[1] - 16), s.X(o[1] + 16), s.Y(o[2] - 48), s.Y(o[2] + 58), 0]; s.dyn.push(e.box); E.push(e); }

@@ -77,7 +77,7 @@ const S2 = (function () {
     else if (k === 0x26) E.push({ type: 'turret', x: X(o[1]), y: Y(o[2]), hp: 60, hp0: 60, cd: 1 + rnd(s) * 2 });                      // 回る砲台。撃ち方はステージ1 の砲台の値（仮）
     else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷
     else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1, t: rnd(s) * 128 }));                           // 壊せない射出機
-    else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1 });
+    else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
   }
   function spawnBoss(w) {
     const s = w.s2, b = mk(s, 'boss', 500, [44, 30], { sx: 181, sy: 304, ph: 0, ti: 0, tf: 0, burst: 0 }); place(s, b);
