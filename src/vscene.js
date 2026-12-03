@@ -107,7 +107,7 @@ const VS = (function () {
   //   磁石の力は決定どおり 51 kN（質量あたり 9.8 m/s²）。届く距離は 5 m（どの場面も同じ。src/sim.js の dMag。ユーザーの決定 2026-12-01）
   //  敵の出方・動き・撃つ時は ROM と実測（解析 55）。【仮】敵が出る時（開始から 3 フレームとした。原作は場面の始めの処理で出る）。敵は自機と同じ物理の機体（絵は v5suit）、
   //   母艦の現れ方（時計 2400 から 300 フレームかけて、地図の縦 400 まで上がってくる幅 400 px の甲板。上がっている間は当たりが無く、止まってから当たりになる：動く当たりを物理が扱えないため。止まった時に自機が重なっていたら甲板の上へ出す）、降りたと見なす条件（足が甲板に着いて 60 フレーム）
-  const aimed = (w, e, sp, dmg) => { const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1; w.shots.push({ x: e.x, y: e.y, vx: dx / L * sp * VPF, vy: dy / L * sp * VPF, life: 8, big: 1, own: 0, dmg, art: 'shotEn' }); };
+  const aimed = (w, e, sp, dmg, life = 8) => { const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1; w.shots.push({ x: e.x, y: e.y, vx: dx / L * sp * VPF, vy: dy / L * sp * VPF, life, big: 1, own: 0, dmg, art: 'shotEn' }); };
   const S5 = { enemy: 1, wait: [96, 128, 168], ph: [112, 80, 96], fire0: 165, talk: [[2040, '（通信）そろそろ限界だ。艦に戻るぞ'], [2310, '（通信）敵の 1 機が逃げおくれたらしい']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400 };
   SCN[5] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
@@ -171,7 +171,7 @@ const VS = (function () {
       if (!e.ph) { e.ph = 'move'; e.pt = 60 * (1 + Math.floor(rnd(s) * 4)); e.d7 = m.x > em.x ? 1 : -1; e.walk = 1; }
       if (--e.pt <= 0) { if (e.ph === 'shoot') { e.walk ^= 1; if (e.walk) { e.ph = 'move'; e.pt = 60 * (1 + Math.floor(rnd(s) * 4)); e.d7 = m.x > em.x ? 1 : -1; } else { e.ph = 'idle'; e.pt = 53 + Math.floor(rnd(s) * 128); } } else { e.ph = 'shoot'; e.pt = 180; e.aim = 48; } }
       if (e.ph === 'move') return { mx: e.d7, jump: rnd(s) < 1 / 256 };
-      if (e.ph === 'shoot' && --e.aim <= 0) { e.aim = 51; const sx = s.mx(em.x) - s.camL; if (sx > -16 && sx < 272) { const side = m.x > em.x ? 1 : -1, dx = Math.abs(m.x - em.x), dy = m.y - em.y, a = Math.max(-1.03, Math.min(1.03, Math.atan2(dy, dx))); w.shots.push({ x: em.x + side * 12 * PX, y: em.y + 20 * PX, vx: side * Math.cos(a) * 4 * VPF, vy: Math.sin(a) * 4 * VPF, life: 8, big: 1, own: 0, dmg: 3.7, art: 'shotEn' }); } }
+      if (e.ph === 'shoot' && --e.aim <= 0) { e.aim = 51; { const side = m.x > em.x ? 1 : -1, dx = Math.abs(m.x - em.x), dy = m.y - em.y, a = Math.max(-1.03, Math.min(1.03, Math.atan2(dy, dx))); w.shots.push({ x: em.x + side * 12 * PX, y: em.y + 20 * PX, vx: side * Math.cos(a) * 4 * VPF, vy: Math.sin(a) * 4 * VPF, life: 80 / FPS, big: 1, own: 0, dmg: 3.7, art: 'shotEn' }); } }   // 画面の外でも撃つ（実：560 px 離れていても弾が出た）。弾は 80 f で消える（記録 $06039114）
       return { mx: 0, jump: false }; },
     48: (w, e, em) => { const s = w.vs, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - em.x) / PX; return { mx: e.f7 < 72 ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, jump: e.f7 >= 72 && s.my(em.y) >= 249 }; } };
   const HP7 = { 50: 290, 54: 240, 56: 400, 48: 4450 };
@@ -489,7 +489,7 @@ const VS = (function () {
   //   補給部隊の傷の受け方、壁が開く条件（それまでに出た敵を全部倒す）、自機（ヴァルケンの自機の物理のまま）。任務 5 の艦と任務 6 の始めの艦（物体なので当たりの地図にない）。
   const L2E = (s, w, o, a) => { const x = s.X(o[0]), g = A.groundAt(x, s.Y(o[1] - 40)), hv = o[3] >= 1000; const e = Object.assign({ type: 'suit', x, y: g < -1e8 ? s.Y(o[1]) : g, hp: o[3], hp0: o[3], k7: 50, f7: 0, pilot: P7[50], cd: 30 + Math.floor(rnd(s) * 60), hv }, hv ? { col: '#7a6a4a' } : null, o[8] === '60A1D50' ? { k7: 51, pilot: P7.l2w } : null, a); s.act.push(e); w.enemies.push(e); return e; };
   const L2F = (s, w, o) => { const big = o[3] >= 1000, still = o[2] === 't' || o[2] === 'r' || o[2] === 'b', g = o[2] === 't' ? A.groundAt(s.X(o[0]), s.Y(o[1] - 40)) : -1e9, y = g > -1e8 ? g + 10 * PX : s.Y(o[1]);
-    const e = mk(o[2] === 'b' ? 'l2part' : 'l2fly', o[3], big ? [22, 14] : [14, 10], { x: s.X(o[0]), y, ly: 1, col: o[2] === 'r' ? '#8a8a7a' : o[2] === 't' ? '#7a6a4a' : big ? '#6a7a8a' : '#8a6a4a', hy: y, k7: 100, dir: -1, uv: 0, f7: 0, big, still, spd: o[5] || 0.625 }); s.act.push(e); w.enemies.push(e); return e; };
+    const e = mk(o[2] === 'b' ? 'l2part' : 'l2fly', o[3], big ? [22, 14] : [14, 10], { x: s.X(o[0]), y, ly: 1, col: o[2] === 'r' ? '#8a8a7a' : o[2] === 't' ? '#7a6a4a' : big ? '#6a7a8a' : '#8a6a4a', hy: y, k7: 100, dir: -1, uv: 0, f7: 0, big, still, spd: o[5] || 0.625, f5d4: o[8] === '60A05D4' }); s.act.push(e); w.enemies.push(e); return e; };
   // 絵を選ぶための、原作の処理の番地（その種類の始めの処理）。試合の相手 5 機の順は、実機で 1 回戦ずつ撃って進めて見た（解析 18 の 12 章）
   const L2ART = { 21: '60A4924', 22: '60A5D58', 23: ['60A013C', '60A457C', '60A1CA8', '60A5BBC', '60A7810'], 25: '60A1CA8', 27: '60A05C4' };
   // QZ の本体と部品（実：l2_begin_m7 の物体 99〜112。位置は本体 2 つ目＝物体 100 からのずれ。y は下が正。部品は本体と一緒に動く。解析 30）
@@ -529,7 +529,8 @@ const VS = (function () {
       if (d.duel && !s.cur && s.round < d.duel.length && --s.wait <= 0) { s.cur = L2E(s, w, [312, 96, 'g', d.duel[s.round]], { cd: 40 }); s.cur.vart = 'l2_3_' + L2ART[23][s.round]; say(s, '第 ' + (s.round + 1) + ' 回戦', 3); }
       if (s.cur && s.cur.hp <= 0) { s.cur = null; s.round++; s.wait = 150; }
       for (const e of s.act) { if (e.hp <= 0) continue; e.f7++; const side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
-        if (e.k7 === 100) { if (!e.still) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * e.spd * PX; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; } if (e.rest == null) e.rest = 60; if (--e.rest < 0 && sx > -40 && sx < 300) { e.burst = (e.burst || 0) + 1; if (e.burst % 5 === 1) aimed(w, e, s.d.zeroG ? 9 : 6, e.big ? 2.6 : 1.1); if (e.burst >= 15) { e.burst = 0; e.rest = 1080 + Math.floor(rnd(s) * 2220); } } }   // 飛ぶ敵：3 発つづけて（5 フレームおき）撃ち、長く休む。弾の速さは地上 6、宇宙 9 px／f（実機）。休みの長さは実機の 1 機あたり 18〜55 秒に 1 回に合わせた（乱数。原作の決め方は未読）
+        if (e.k7 === 100) { if (!e.still) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * e.spd * PX; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; } if (e.f5d4) { if (e.rest == null) e.rest = 180; if (--e.rest < 0) { const k = -e.rest; if (k % 8 === 0) aimed(w, e, 6, 2.6, 74 / FPS); if (k >= 60) e.rest = 180; } }   // 飛ぶ大きい敵（$060A05D4。解析 32）：180 f 待って、60 f の間 8 f おきに 7 発（6 px／f、自機へ）。これをくり返す。画面の外でも撃つ（実）
+          else { if (e.rest == null) e.rest = 60; if (--e.rest < 0 && sx > -40 && sx < 300) { e.burst = (e.burst || 0) + 1; if (e.burst % 5 === 1) aimed(w, e, s.d.zeroG ? 9 : 6, e.big ? 2.6 : 1.1); if (e.burst >= 15) { e.burst = 0; e.rest = 1080 + Math.floor(rnd(s) * 2220); } } } }   // 飛ぶ敵：3 発つづけて（5 フレームおき）撃ち、長く休む。弾の速さは地上 6、宇宙 9 px／f（実機）。休みの長さは実機の 1 機あたり 18〜55 秒に 1 回に合わせた（乱数。原作の決め方は未読）
         else if (e.k7 === 50 && --e.cd < 0 && (e.face || -1) === side) { shotH(w, e.x + side * 12 * PX, e.y + 20 * PX, side, 4, e.hv ? 2.6 : 2.2); e.cd = 780 + Math.floor(rnd(s) * 840);   /* 歩く敵：実機では 1 機あたり 13〜27 秒に 1 発（弾の速さ 4 px／f）。その幅の乱数にした（原作の決め方は未読） */ } }
       const c = s.conv; if (c && c.hp > 0) { c.x += 1.5 * PX;   // 補給部隊の速さ 1.5 px／f（実機。自機を待たずに進みつづける）
         if (s.f % 240 === 0 && s.act.some(e => e.hp > 0 && Math.abs(e.x - c.x) < 200 * PX)) c.hp -= 60; }
