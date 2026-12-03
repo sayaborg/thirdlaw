@@ -115,15 +115,18 @@ const VS = (function () {
       if (s.clock === S5.enemy) for (let k = 0; k < 3; k++) { const e = mk('v5suit', 500, [14, 18], { x: s.X(s.camL + 384), y: s.Y(s.camT + 64), ly: 1, col: '#7a8a5a', k, wait: S5.wait[k], ph: S5.ph[k], tx: s.camL + 384, ty: s.camT + 64, vxp: 0, vyp: 0 }); s.en.push(e); w.enemies.push(e); }   // 画面の右の外 (384, 64) で待つ（$82:D39E。ひな形 $83:BB4F〜）
       const live = s.en.filter(e => e.hp > 0 && !e.away);
       if (s.clock === S5.leave) live.slice(1).forEach(e => { e.away = 1; });
-      for (const e of s.en) { if (e.hp <= 0) continue; e.t++;
-        if (e.away) { e.x += 3 * PX; if (s.mx(e.x) > s.camL + 320) e.hp = 0; continue; }
-        if (e.t <= e.wait) { e.x = s.X(s.camL + 384); e.y = s.Y(s.camT + 64); continue; }
-        if ((e.t + e.ph) % 128 === 0) { e.tx = s.camL + Math.floor(rnd(s) * 256); e.ty = s.camT + Math.floor(rnd(s) * 128); }   // 128 フレームごとに画面の中の点（$82:D348）
+      // f5：この場面の数え（フレーム）。e.t は物理の機体（stepSuit）が秒で数えるので分けた
+      for (const e of s.en) { if (e.hp <= 0) continue; e.f5 = (e.f5 || 0) + 1;
+        if (e.away) { if (e.phys) { e.pmx = 1; e.pmy = 0; } else e.x += 3 * PX; if (s.mx(e.x) > s.camL + 320) e.hp = 0; continue; }
+        if (e.f5 <= e.wait) { e.x = s.X(s.camL + 384); e.y = s.Y(s.camT + 64); continue; }
+        if ((e.f5 + e.ph) % 128 === 0) { e.tx = s.camL + Math.floor(rnd(s) * 256); e.ty = s.camT + Math.floor(rnd(s) * 128); }   // 128 フレームごとに画面の中の点（$82:D348）
         e.ty++;   // 目標は毎フレーム 1 px ずつ下へずれる（$82:D37C）
-        const ex = s.mx(e.x), ey = s.my(e.y), lim = (v) => Math.abs(v) > 2 ? v - Math.sign(v) * 0x0F20 / 65536 : v;
-        e.vxp = lim((e.vxp + (e.tx - ex) / 32) / 2); e.vyp = lim((e.vyp + (e.ty - ey) / 32) / 2 + 0x0800 / 65536);   // 速さ ＝（速さ ＋ 距離／32）÷2（$82:E6AF）、縦に 0x800 を足す（$82:D381）、2 px／f を超えたら 0x0F20 ずつ戻す（$82:A142）
-        e.x = s.X(ex + e.vxp); e.y = s.Y(ey + e.vyp); e.mir = m.x > e.x;
-        const c = e.t - e.wait - S5.fire0; if (c >= 0 && (c % 172 === 0 || c % 172 === 12)) { const sd = m.x > e.x ? 1 : -1, q = { x: e.x + sd * 28 * PX, y: e.y }; aimed(w, q, 2.5, 8); } }   // 間合いの表 $83:BC0F（5、160、12 のくり返し。解析 55 の 10 章）。最初の 5 の 1 発は画面の外なので出ない（推定）。実測では動き出して 165 フレーム後から 172 フレームごとに、12 フレームあけて 2 発。弾は向いている側 28 px から
+        const ex = s.mx(e.x), ey = s.my(e.y);
+        if (!e.phys) Object.assign(e, { phys: 1, cen: 1, air: 1, vy0: 0, pset: 'suit', pilot: (w2, q) => ({ mx: q.pmx || 0, my: q.pmy || 0, jump: false }) });   // 試作 180：自機と同じ物理（噴射口）で動く。待つ間は画面の外に置いたまま（計画 C）
+        { const vx = e.w ? e.w.m.vx / VPF : 0, vy = e.w ? -e.w.m.vy / VPF : 0, gx = e.tx - ex, gy = e.ty - ey;   // 原作の操縦（$82:E6AF：目標の点へ寄せる、2 px／f をこえない）を仮のパッドにした。地図の縦は下が＋
+          e.pmx = Math.abs(gx) < 6 ? 0 : Math.sign(gx); if (e.pmx * vx >= 2) e.pmx = 0; let py = Math.abs(gy) < 6 ? 0 : Math.sign(gy); if (py * vy >= 2) py = 0; e.pmy = -py; }
+        e.mir = m.x > e.x;
+        const c = e.f5 - e.wait - S5.fire0; if (c >= 0 && (c % 172 === 0 || c % 172 === 12)) { const sd = m.x > e.x ? 1 : -1, q = { x: e.x + sd * 28 * PX, y: e.y }; aimed(w, q, 2.5, 8); } }   // 間合いの表 $83:BC0F（5、160、12 のくり返し。解析 55 の 10 章）。最初の 5 の 1 発は画面の外なので出ない（推定）。実測では動き出して 165 フレーム後から 172 フレームごとに、12 フレームあけて 2 発。弾は向いている側 28 px から
       w.enemies = w.enemies.filter(e => e.hp > 0 || e === s.deck);
       if (s.clock === S5.ship) { const x0 = s.camL + 128 - S5.deckW / 2; s.deck = { type: 'vdeck', ext: 1, ly: 1, inv: 1, hp: 1, col: '#4a5568', x: s.X(x0 + S5.deckW / 2), y: 0, hr: [S5.deckW / 2 * PX, 8 * PX], x0 }; s.deck.box = [s.X(x0), s.X(x0 + S5.deckW), 0, 0, 0]; w.enemies.push(s.deck); say(s, '母艦が下から来る。甲板に降りろ', 6); }
       if (s.deck) { const k = Math.min(1, (s.clock - S5.ship) / S5.rise), top = s.H + 40 - (s.H + 40 - S5.deckY) * k; s.deck.box[2] = s.Y(top); s.deck.box[3] = s.Y(top + 16); s.deck.y = s.Y(top + 8);

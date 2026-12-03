@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 179）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 180）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 179 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 180 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bWeapon">武器：バルカン</button><div id="msg" style="position:absolute;left:0;right:0;top:12%;text-align:center;font:600 16px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#ffe9a6;text-shadow:0 0 4px #000,0 0 2px #000;pointer-events:none;letter-spacing:.08em"></div><button id="start">クリックで開始（キーボード＋マウス）</button></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
@@ -472,7 +472,7 @@ const ART = /*ART*/;
       walker: { pre: 'e1a', hip: [8.5, 11.5], knee: [2.5, 20.5], ank: [12.5, 28], r1: -0.5880, r2: 0.9273, com: [17, 16], over: ['e1ashield', 25, 11] }, // 盾は胴体に固定、手前の脚より前
     };
     const drawSuit = en => {
-      const A = MECH_ART[en.type]; useP(PSETS[en.type]); const em = en.w.m, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
+      const A = MECH_ART[en.type], keepP = Object.assign({}, P); useP(PSETS[en.type]); const em = en.w.m, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
       const leg = (ft, far, side) => {
         const L1 = P.thigh, L2 = P.shin, sc = A.sc || 1, dz = side * 2 * PX * sc * f2, hj = fr2.hip; let ax_ = ft.x, ay_ = ft.y + P.ankle, dx = ax_ - hj[0], dy = ay_ - hj[1], d = Math.hypot(dx, dy) || 1e-6;
         const dd = clamp(d, Math.abs(L2 - L1) + 0.03, L1 + L2 - 0.008); if (dd !== d) { ax_ = hj[0] + dx / d * dd; ay_ = hj[1] + dy / d * dd; }
@@ -484,7 +484,7 @@ const ART = /*ART*/;
       const ord = f2 > 0 ? [1, 0] : [0, 1];
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
       if (A.over) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
-      useP(PSETS.player);
+      Object.assign(P, keepP);   // 描く前の値の組に戻す（場面が P に書いた値を消さない）
     };
     if (LY) drawSuit({ type: 'leynos', w: { m } });
     const S2A = HAS2 ? STAGE2.art : {}, sp2 = (name, en, mir) => { if (AM[name]) return SP(name, en.x, en.y, 0, mir); const a = S2A[name]; if (a && IMG[name]) spr(IMG[name], en.x, en.y, 0, mir ? a[0] - a[2] : a[2], a[3], mir); };

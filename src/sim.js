@@ -683,14 +683,14 @@ function stepWalker(w, en, dt) {
   if (en.y < -400) en.hp = 0;
 }
 // 人型の敵メカ：自機と同じ物理（脚で立ち、歩き、跳ぶ）。考える処理が「左右とジャンプ」の入力を作る（原作と同じ作り）
-function stepSuit(w, en, dt) {
+function stepSuit(w, en, dt) { const keepP = Object.assign({}, P);   // 今の値の組を覚えて、終わりに戻す（場面が P に書いた値＝磁石の靴など を、自機の値の組で上書きしないため。試作 180）
   const pm = w.m, PS = PSETS[en.pset || en.type], wk = en.type === 'walker';
   if (!en.w) {
     useP(PS); const sw = newWorld(); sw.enemies = []; sw.items = []; sw.turret.on = false; sw.turret.dead = 1e9;
     const g0 = groundAt(en.x, en.y + 2), g = g0 > -1e8 ? g0 : en.y, em = sw.m;
     em.x = en.x - P.hip[0]; em.y = g + P.hStand - P.hip[1]; em.feet.forEach(f => { f.x = en.x; f.y = g; f.st = 'ST'; });
     if (en.air) { em.y = en.y + P.hStand - P.hip[1]; em.vy = en.vy0 || 0; em.feet.forEach(f => { f.y = en.y; f.st = 'AIR'; f.phi = 0; f.om = 0; }); } // 空中に出る機体（運ぶ機体から落ちるもの）：en.y を足元の高さとして、足を浮かせた状態で始める
-    en.w = sw; en.tAI = 1e9; en.t = 0; en.dir = 0; en.pj = false; en.off = ((en.x * 7.1) % 9.6 + 9.6) % 9.6 - 4.8; useP(PSETS.player);
+    en.w = sw; en.tAI = 1e9; en.t = 0; en.dir = 0; en.pj = false; en.off = ((en.x * 7.1) % 9.6 + 9.6) % 9.6 - 4.8; Object.assign(P, keepP);
   }
   const em = en.w.m, dx = pm.x - em.x;
   if (!en.pilot && (Math.abs(dx) > P.enRangeX || Math.abs(pm.y - em.y) > P.enRangeY * 1.5)) return;
@@ -707,7 +707,7 @@ function stepSuit(w, en, dt) {
   useP(PS);
   step(en.w, { mx: en.dir, my: en.my || 0, jump: wantJump, jumpPressed: wantJump && !en.pj, aimX: pm.x, aimY: em.y, fire: false, cannon: false }, dt); en.pj = wantJump;   // my：無重力での上下（自機と同じ噴射口で動く）
   en.x = em.x + P.hip[0]; en.y = en.cen ? em.y : em.dbg.sup ? Math.min(em.feet[0].y, em.feet[1].y) : em.y + P.hip[1] - P.hStand; en.face = em.facing;   // cen：絵と当たりの中心を胴の位置にする物（無重力の機体）
-  useP(PSETS.player);
+  Object.assign(P, keepP);
   if (em.y < -400 || !isFinite(em.x)) en.hp = 0;
 }
 // 円盤（種類 18）：自機の 48 px 上をめざして 1.5 px/フレームで飛び、向きを少しずつ変えるので周りを回る。140 フレームごとに自機へ撃つ
