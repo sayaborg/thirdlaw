@@ -567,7 +567,9 @@ const VS = (function () {
       if (z && z.hp <= 0 && s.qzp.some(e => e.hp > 0)) for (const e of s.qzp) if (e.hp > 0) { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); }   // 本体 2 つ目（物体 100）が倒れると、芯（物体 99）も爆発へ移る（$060A064C：次の物体の処理が無くなると爆発の処理へ）。部品も一緒に消すのは【仮】
       for (const e of s.act) if (e.hp <= 0) { s.ep += e.pts || 0; const k = e.glw || 1; s.kg = Math.min(255, (s.kg || 0) + k + (k >> 2)); }   // 倒した量（$002FFC01）。敵ごとの量は任務 2 の飛ぶ敵の 2 しか分かっていないので、ほかは 1【仮】（実機で歩く機体を倒すと 1 増えた）
       if (s.gl == null) { s.gl = 3; s.kg = 0; s.hurtSum = 0; s.hp0 = m.hp; }   // GL は 3 で始まる（実）
-      if (m.hp < s.hp0) s.hurtSum += (s.hp0 - m.hp) * 700 / 256; s.hp0 = m.hp;   // 受けた傷の合計（$002FFC40。原作の耐久力 700 の単位に直してためる）
+      if (m.hp < s.hp0) { s.hurtSum += (s.hp0 - m.hp) * 700 / 256; s.lastHurt = s.f; }
+      if (m.hp > 0 && m.hp < m.hpMax && s.f - (s.lastHurt || -999) > 66) { const h7 = m.hp * 700 / 256; m.hp = Math.min(m.hpMax, m.hp + (0.150 + 0.000215 * (700 - h7)) * 256 / 700); }   // 耐久力は、傷を受けて 66 f たつと少しずつもどる。減っているほど速い（実：耐久力 650 で 6.2 f、300 で 4.0 f、100 で 3.6 f に 1。その近似の直線。GL や操作では変わらない）
+      s.hp0 = m.hp;   // 受けた傷の合計（$002FFC40。原作の耐久力 700 の単位に直してためる）
       if (s.f % 60 === 0 && s.kg > [8, 10, 15, 22, 200][s.gl - 1]) { if (s.gl < 5) s.gl++; s.kg = 0; }   // 倒した量がしきい値をこえたら GL を上げる（$060334A8。60 f ごとに見る）
       if (s.hurtSum >= 250) { if (s.gl > 1) s.gl--; s.hurtSum = 0; }   // 傷の合計が 250 で GL を下げる（実：700 → 476 で 3 → 2、→ 231 で 2 → 1）                                                                   // 倒した敵の点（原作の EP。難しさを掛ける前の値）
       if (d.late && !s.boss5 && px >= (d.late[0] || s.W - 300) && (n !== 25 || (!s.act.length && !s.todo.some(t => !t.done)))) { s.boss5 = L2F(s, w, [Math.min(s.W - 120, px + 220), s.my(m.y) - (n === 21 ? 90 : 0), 'f', d.late[1], 11, 2]); s.boss5.pts = d.late[2]; if (L2ART[n]) s.boss5.vart = 'l2_' + (n - 20) + '_' + L2ART[n]; say(s, '大きい敵が来る', 4); }
