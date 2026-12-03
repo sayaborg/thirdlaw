@@ -179,7 +179,8 @@ function newWorld() {
 function hitEn(en, x, y) { const s = { x, y };
   return en.suitBox ? (Math.abs(s.x - en.x) < en.suitBox[0] && s.y > en.y + en.suitBox[1] && s.y < en.y + en.suitBox[2]) : (en.type === 'walker' || en.type === 'suit') ? (Math.abs(s.x - en.x) < 16 * PXM && s.y > en.y - 5 * PXM && s.y < en.y + 45 * PXM)
         : en.hr ? (Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) : en.type === 'saucer' ? (Math.abs(s.x - en.x) < 2.2 && Math.abs(s.y - en.y) < 1.8) : en.type === 'box' ? (Math.abs(s.x - en.x) < 1.2 && s.y > en.y && s.y < en.y + 2.4) : (Math.abs(s.x - en.x) < 1.3 && Math.abs(s.y - en.y) < 1.3); }
-function shotDmg(s) { return s.wd != null ? s.wd : s.big ? P.dmgCN : P.dmgMG; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
+function shotDmg(s) { if (s.wdR) { const d = Math.hypot(s.x - s.x0, s.y - s.y0) / PXM; return s.wdR[d < L2WPN.band[0] ? 0 : d < L2WPN.band[1] ? 1 : 2]; }   // レイノス2：撃った所からの距離で威力が落ちる（近い・中・遠い。境目は【仮】）
+  return s.wd != null ? s.wd : s.big ? P.dmgCN : P.dmgMG; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
 // ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
 //  0 VULCAN 1 LASER 2 MISSILE 3 PUNCH 4 NAPALM。レベルは 1〜3。need：次のレベルまでの P（L1→L2、L2→L3。表 $83:8458）
 const VWPN = { name: ['VULCAN', 'LASER', 'MISSILE', 'PUNCH', 'NAPALM'], need: [[4, 8], [3, 6], [4, 6], [5, 6], [5, 8]],
@@ -195,6 +196,9 @@ const LWPN = { name: [, 'LG-GUN', 'HG-GUN', '25-SC', '40-SC', 'GL', 'MGL', '150B
   k: [, 'mg', 'mg', 'sc', 'sc', 'gl', 'gl', 'bz', 'bz', 'hm', 'hm', 'pr', 'mg', 'dd', 'pr'], flat: [, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0], jk: [, 1, 2, 1, 2, 2, 2, 0, 0, 0, 0, 0, 1, 0, 0],
   mag: 32, rel: 48, scStep: Math.PI / 16, hmTurn: Math.PI / 8 / 4, boomR: { gl: 16, bz: 8, dd: 24 }, ddDec: 0.375 / 2 };
 function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur: 0, cd: 0, mag: LWPN.mag, rel: 0, pf: false }; }   // 始めに選べる品（得点 0 で持つ物。表 $14188）
+// ── レイノス2 の武器（解析 42。任務 1 の始めの装備を原作で撃って測った）。威力は距離（近い・中・遠い）ごと、原作の表の値 ÷ 40 ──
+const L2WPN = { 'MG-120': { k: 'mg', cd: 5, v: 16, life: 8.5, mag: 25, rel: 21, pw: [30, 12.5, 5] }, 'MSL.45-A': { k: 'ms', acc: 0.027, life: 4, pw: [125, 12.5, 12.5] }, band: [45, 90] };
+function l2Arms() { return { kit: 'l2', slots: ['MG-120', 'MSL.45-A'], cur: 0, cd: 0, mag: L2WPN['MG-120'].mag, rel: 0, pf: false }; }
 function valkenArms() { return { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5], mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laOn: 0, ms2: -1, pf: false }; }
 function armsNext(a, dir) { for (let i = 1; i <= 5; i++) { const k = (a.cur + i * (dir || 1) + 10) % 5; if (a.lv[k]) { a.cur = k; return k; } } return a.cur; }
 //  アイテムを取ったとき（原作 $82:E18E〜）：P は今の武器の残りを 1 減らし、0 でレベルが上がる。武器の箱は、持っていなければ L1 で持つ
@@ -292,6 +296,12 @@ function stepCore(w, inp, dt) {
   const mgDir = () => { m.mgN = ((m.mgN || 0) + 1) % 3; return [P.spMG, -P.spMG, 0][m.mgN === 1 ? 0 : m.mgN === 2 ? 1 : 2]; };
   m.beam = null;
   if (!m.wv) { if (inp.fire && m.cdMG <= 0) { m.cdMG = P.cdMG; fire(P.jMG, P.vMG, 0, mgDir()); } }
+  else if (m.wv.kit === 'l2') { const a = m.wv, nm = a.slots[a.cur], q = L2WPN[nm], F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
+    const c = Math.cos(m.aim), s_ = Math.sin(m.aim);
+    if (q.k === 'mg' && inp.fire && a.cd <= 0 && a.rel <= 0) { a.cd = q.cd * F; fire(P.jMG, q.v * 60 * PXM, 0); Object.assign(w.shots[w.shots.length - 1], { life: q.life * F, wdR: q.pw, x0: fr.muz[0], y0: fr.muz[1] });   // 5 フレームに 1 発、16 px／f、9 フレームほどで消える。25 発ごとに、次の 1 発まで 21 フレームあく（実）
+      if (--a.mag <= 0) { a.mag = q.mag; a.rel = q.rel * F; } }
+    if (q.k === 'ms' && press && a.cd <= 0) { a.cd = 30 * F;   // ミサイル：押すたびに 1 発。止まった所から向きのまま速くなる（実：毎フレーム 0.027 px）。反動はない【間の 30 フレームは仮】
+      w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: m.vx + c * 0.1, vy: m.vy + s_ * 0.1, life: q.life, big: 0, own: 1, wdR: q.pw, x0: fr.muz[0], y0: fr.muz[1], pm: 1, acc: q.acc, ux: c, uy: s_ }); m.ev.push('mg'); } }
   else if (m.wv.kit === 'l') { const a = m.wv, id = a.slots[a.cur], K = LWPN.k[id], F = 1 / 60, LP = 60 * LY_PX, pw = LWPN.pw[id] * P.dmgMG; a.cd -= dt; a.rel -= dt;
     if (inp.fire && a.cd <= 0 && a.rel <= 0 && id !== 14) { a.cd = LWPN.cd[id] * F;
       const base = LWPN.flat[id] ? (m.facing > 0 ? 0 : Math.PI) : m.aim, v = LWPN.v[id] * LP;
@@ -750,7 +760,7 @@ function stepShots(w, fr, dt) {
     if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾（レイノスの山なりの弾）。本物の放物線
     if (s.ax) s.vx += s.ax * dt;
     if (s.dec) { const v = Math.hypot(s.vx, s.vy), nv = v - s.dec * 3600 * LY_PX * dt; if (nv <= 0) { s.vx = s.vy = 0; s.life = Math.min(s.life, 0); } else { s.vx *= nv / v; s.vy *= nv / v; } }   // D-D：2 フレームごとに 0.375 ずつ遅くなり、止まると爆発（原作 $72C8 → $77D4）
-    if (s.pm === 1) { const v = Math.hypot(s.vx, s.vy) || 1, ac = VWPN.msAcc * 3600 * PXM * dt; s.vx += s.vx / v * ac; s.vy += s.vy / v * ac; }   // ミサイル L1：向きのまま速くなる（実：毎フレーム 0.111 px）
+    if (s.pm === 1) { const v = Math.hypot(s.vx, s.vy) || 1, ac = (s.acc || VWPN.msAcc) * 3600 * PXM * dt, ux = s.ux != null ? s.ux : s.vx / v, uy = s.uy != null ? s.uy : s.vy / v; s.vx += ux * ac; s.vy += uy * ac; }   // ux,uy：推す向き（レイノス2 のミサイルは照準の向き）   // ミサイル L1：向きのまま速くなる（実：毎フレーム 0.111 px）
     if (s.pm === 2) { let best = null, bd = 1e9; for (const en of w.enemies) { if (en.hp <= 0 || en.ally || en.inv || en.type === 'box') continue; const d = Math.hypot(en.x - s.x, en.y - s.y); if (d < bd) { bd = d; best = en; } }   // ミサイル L2・L3：いちばん近い敵へ向きを変える（実：32 方位を 2.7 フレームに 1 つ）
       if (best) { const v = Math.hypot(s.vx, s.vy), h = Math.atan2(s.vy, s.vx), want = Math.atan2(best.y - s.y, best.x - s.x); let d = want - h; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = (s.turn || VWPN.msTurn) * 60 * dt, h2 = h + clamp(d, -tr, tr); s.vx = Math.cos(h2) * v; s.vy = Math.sin(h2) * v; } }   // 自分で加速する弾（レイノス 4a の撃つ敵の弾。原作 $2A6C）
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
@@ -798,4 +808,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(m, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, muAt, clamp };
+if (typeof module !== 'undefined') module.exports = { P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, muAt, clamp };
