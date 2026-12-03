@@ -312,7 +312,7 @@ function stepCore(w, inp, dt) {
       else if (K === 'gl') one(base, { grav: 1, boom: LWPN.boomR.gl });
       else if (K === 'bz') one(base, { boom: LWPN.boomR.bz });
       else if (K === 'hm') one(base, { pm: 2, turn: LWPN.hmTurn, life: 5 });
-      else if (K === 'pr') one(base, { pierce: 1 });
+      else if (K === 'pr') one(base, id === 11 ? { pierce: 1, thru: 1 } : { pierce: 1 });   // E-AS は壁も抜ける（原作 $7290。ユーザーの決定 2026-12-04）。BURST は地形で消える（$743C）
       else if (K === 'dd') one(base, { dec: LWPN.ddDec, boom: LWPN.boomR.dd });
       m.ev.push('mg'); } }
   else { const a = m.wv, k = a.cur, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
@@ -766,7 +766,7 @@ function stepShots(w, fr, dt) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
     let dead = s.life <= 0;
-    if (solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
+    if (!s.thru && solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
       if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
         if (!en.inv) en.hp -= shotDmg(s); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
     if (!dead && s.own && tu.dead <= 0 && Math.abs(s.x - tu.x) < 1.7 && s.y < 3.8) {
