@@ -38,7 +38,7 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
 };
 const P = {};
 // 機種ごとの数値の組。物理の計算はどの機体も同じ step() を使い、その間だけ P の中身を入れ替える
-const PSETS = { player: null, suit: null, walker: null, leynos: null, lysuit: null, lyally: null, lyallyd: null };
+const PSETS = { player: null, suit: null, walker: null, leynos: null, l2: null, lysuit: null, lyally: null, lyallyd: null };
 // レイノスの機体の値の組のうち、歩きの最高速が敵の機体（0.8125）とちがうもの（px／フレーム。原作の表は解析 08）。加速と跳ぶ速さは、歩きと跳びの合わせ方が決まるまで自機と同じ暫定値のまま
 const LY_VWALK = { lywalk2: 1.0, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375 };
 const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; };
@@ -75,6 +75,8 @@ function setWorld(g) {
   P.airKp = B.airKp / k; P.airKd = B.airKd / t; P.rcs = B.rcs / k; P.aimRate = B.aimRate / t;
   P.drag = B.drag / k; P.TG = tg; P.K = k;
   PSETS.player = cloneP(P); PSETS.suit = Object.assign(cloneP(P), suitOverrides()); PSETS.walker = Object.assign(cloneP(P), walkerOverrides()); PSETS.leynos = Object.assign(cloneP(P), leynosOverrides());
+  PSETS.leynos.vWalk = 1.125 * 60 * LY_PX;   // レイノスの自機の歩きの最高速：原作の 1.125 px／フレーム（解析 01）。敵の機体と同じ直し方（ユーザーの決定 2026-12-04：作品ごとに原作の比で変える。試作 175）
+  PSETS.l2 = Object.assign(cloneP(P), { vWalk: 1.75 * 60 * PXM });   // レイノス2 の自機（AS-7ES LEYNOS 2）：原作の歩き 1.75 px／フレーム（解析 04）。1 px を 0.14 m と見た【推定】
   PSETS.lysuit = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.8125 * 60 * LY_PX }); // レイノスの敵の機体：最高速は原作の 0.8125 px/フレーム。寸法は絵が 1 枚で関節を決められないので、自機と同じ値（仮）
   for (const k in LY_VWALK) PSETS[k] = Object.assign(cloneP(PSETS.leynos), { vWalk: LY_VWALK[k] * 60 * LY_PX });
   PSETS.lyally = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.6875 * 60 * LY_PX }); PSETS.lyallyd = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.9453 * 60 * LY_PX }); // レイノスの味方 2 種：最高速は原作の値（$B000、$F200）。寸法は自機と同じ値（仮）
