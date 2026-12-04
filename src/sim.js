@@ -183,7 +183,7 @@ function hitEn(en, x, y) { const s = { x, y };
   return en.suitBox ? (Math.abs(s.x - en.x) < en.suitBox[0] && s.y > en.y + en.suitBox[1] && s.y < en.y + en.suitBox[2]) : (en.type === 'walker' || en.type === 'suit') ? (Math.abs(s.x - en.x) < 16 * PXM && s.y > en.y - 5 * PXM && s.y < en.y + 45 * PXM)
         : en.hr ? (Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) : en.type === 'saucer' ? (Math.abs(s.x - en.x) < 2.2 && Math.abs(s.y - en.y) < 1.8) : en.type === 'box' ? (Math.abs(s.x - en.x) < 1.2 && s.y > en.y && s.y < en.y + 2.4) : (Math.abs(s.x - en.x) < 1.3 && Math.abs(s.y - en.y) < 1.3); }
 function shotE(s) { return s.E != null ? s.E : shotDmg(s) * (s.eJ || P.dmgJ); }   // 弾のエネルギー [J]（計画 E）。E があればそれ、無ければ 威力 × 威力 1 あたりの J
-function enDmg(w, s) { return s.eJ && w.enJ ? shotDmg(s) * s.eJ / w.enJ : shotDmg(s); }   // 敵に与える威力：威力 × 威力 1 あたりの J ÷ 面の作品の敵の耐久 1 あたりの J（ユーザーの決定 2026-12-04：J でそろえる）。主砲は E（1140 kJ）ではなく威力 40 のまま【仮：相談】
+function enDmg(w, s) { return w.enJ && s.E != null ? s.E / w.enJ : s.eJ && w.enJ ? shotDmg(s) * s.eJ / w.enJ : shotDmg(s); }   // 敵に与える威力：エネルギー ÷ 面の作品の敵の耐久 1 あたりの J（ユーザーの決定 2026-12-04：J でそろえる）。主砲も E（1140 kJ。ヴァルケンの単位で 436）で（ユーザーの決定 2026-12-04：原作に無い武器だが、120mm 滑腔砲のような物として残す）
 function shotDmg(s) { if (s.wdR) { const d = Math.hypot(s.x - s.x0, s.y - s.y0) / PXM; return s.wdR[d < L2WPN.band[0] ? 0 : d < L2WPN.band[1] ? 1 : 2]; }   // レイノス2：撃った所からの距離で威力が落ちる（近い・中・遠い。境目は【仮】）
   return s.wd != null ? s.wd : s.big ? P.dmgCN : P.dmgMG; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
 // ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
