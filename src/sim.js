@@ -183,6 +183,7 @@ function hitEn(en, x, y) { const s = { x, y };
   return en.suitBox ? (Math.abs(s.x - en.x) < en.suitBox[0] && s.y > en.y + en.suitBox[1] && s.y < en.y + en.suitBox[2]) : (en.type === 'walker' || en.type === 'suit') ? (Math.abs(s.x - en.x) < 16 * PXM && s.y > en.y - 5 * PXM && s.y < en.y + 45 * PXM)
         : en.hr ? (Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) : en.type === 'saucer' ? (Math.abs(s.x - en.x) < 2.2 && Math.abs(s.y - en.y) < 1.8) : en.type === 'box' ? (Math.abs(s.x - en.x) < 1.2 && s.y > en.y && s.y < en.y + 2.4) : (Math.abs(s.x - en.x) < 1.3 && Math.abs(s.y - en.y) < 1.3); }
 function shotE(s) { return s.E != null ? s.E : shotDmg(s) * (s.eJ || P.dmgJ); }   // 弾のエネルギー [J]（計画 E）。E があればそれ、無ければ 威力 × 威力 1 あたりの J
+function enDmg(w, s) { return s.eJ && w.enJ ? shotDmg(s) * s.eJ / w.enJ : shotDmg(s); }   // 敵に与える威力：威力 × 威力 1 あたりの J ÷ 面の作品の敵の耐久 1 あたりの J（ユーザーの決定 2026-12-04：J でそろえる）。主砲は E（1140 kJ）ではなく威力 40 のまま【仮：相談】
 function shotDmg(s) { if (s.wdR) { const d = Math.hypot(s.x - s.x0, s.y - s.y0) / PXM; return s.wdR[d < L2WPN.band[0] ? 0 : d < L2WPN.band[1] ? 1 : 2]; }   // レイノス2：撃った所からの距離で威力が落ちる（近い・中・遠い。境目は【仮】）
   return s.wd != null ? s.wd : s.big ? P.dmgCN : P.dmgMG; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
 // ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
@@ -338,7 +339,7 @@ function stepCore(w, inp, dt) {
         const x0 = fr.muz[0], y0 = fr.muz[1], ux = Math.cos(m.aim), uy = Math.sin(m.aim), ds = 4 * PXM; let x = x0, y = y0, hitE = null;
         for (let d = 0; d < VWPN.laLen * PXM; d += ds) { x = x0 + ux * d; y = y0 + uy * d; if (solidAt(x, y)) break; for (const en of w.enemies) if (en.hp > 0 && !en.ally && hitEn(en, x, y)) { hitE = en; break; } if (hitE) break; }
         m.beam = [x0, y0, x, y];
-        if (hitE && a.cd <= 0) { a.cd = VWPN.laHit * F; if (!hitE.inv) hitE.hp -= VWPN.laDmg[L]; m.ev.push(['spark', x, y]); if (hitE.hp <= 0) { if (hitE.type === 'box') { w.items.push({ x: hitE.x, y: hitE.y, kind: boxKind(hitE.sub || 2), t: 0 }); } else m.ev.push(['boom', hitE.x, hitE.y]); } } } }
+        if (hitE && a.cd <= 0) { a.cd = VWPN.laHit * F; if (!hitE.inv) hitE.hp -= VWPN.laDmg[L] * P.dmgJ / (w.enJ || P.dmgJ); m.ev.push(['spark', x, y]); if (hitE.hp <= 0) { if (hitE.type === 'box') { w.items.push({ x: hitE.x, y: hitE.y, kind: boxKind(hitE.sub || 2), t: 0 }); } else m.ev.push(['boom', hitE.x, hitE.y]); } } } }
     if (k === 2) {   // ミサイル：2 発（5 フレームおき）。L1 はまっすぐ速くなる、L2・L3 は近い敵へ向きを変える（実）。反動はない（自分で飛ぶ）
       const mis = () => { const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = (L ? VWPN.msHomeV : VWPN.msV) * 60 * PXM; w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: 3, big: 0, own: 1, wd: VWPN.msDmg, pm: L ? 2 : 1 }); m.ev.push('mg'); };
       if (a.ms2 >= 0) { a.ms2 -= dt; if (a.ms2 < 0) mis(); }
@@ -784,7 +785,7 @@ function stepShots(w, fr, dt) {
     let dead = s.life <= 0;
     if (!s.thru && solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
       if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
-        if (!en.inv) en.hp -= shotDmg(s); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
+        if (!en.inv) en.hp -= enDmg(w, s); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
     if (!dead && s.own && tu.dead <= 0 && Math.abs(s.x - tu.x) < 1.7 && s.y < 3.8) {
       dead = true; tu.hp -= s.big ? 10 : 1; m.ev.push(['spark', s.x, s.y]);
       if (tu.hp <= 0) { tu.dead = 6; m.ev.push(['boom', tu.x, 1.2]); }
@@ -799,7 +800,7 @@ function stepShots(w, fr, dt) {
       if (hit) {
         if (en.w) { const L = Math.hypot(s.vx, s.vy) || 1, J = 2 * shotE(s) / L; impulse(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); } // 物理で立っている敵は、被弾で押される
         if (s.pierce) { if ((s.hitSet = s.hitSet || new Set()).has(en)) continue; s.hitSet.add(en); } else dead = true;   // 突き抜ける光（E-AS）：相手ごとに 1 回【案：原作は 4 フレームごとに当たりを見る】
-        if (!en.inv && !s.boom) en.hp -= shotDmg(s); m.ev.push(['spark', s.x, s.y]);
+        if (!en.inv && !s.boom) en.hp -= enDmg(w, s); m.ev.push(['spark', s.x, s.y]);
         if (en.hp <= 0) { if (en.type === 'box') { w.items.push({ x: en.x, y: en.y, kind: boxKind(en.sub == null ? 2 : en.sub), t: 0 }); m.ev.push(['spark', en.x, en.y + 1]); } else m.ev.push(['boom', en.x, en.y + (en.type === 'walker' || en.type === 'suit' ? 4 : 0)]); }
         break;
       }
@@ -816,7 +817,7 @@ function stepShots(w, fr, dt) {
     }
     if (dead && s.dd && s.own) { s.dd = 0; const v = 60 * LY_PX; for (const [vx, vy] of [[2, 1], [2, 1.375], [-2, 1], [-2, 1.375]]) w.shots.push({ x: s.x, y: s.y, vx: vx * v, vy: -vy * v, life: 2, big: 0, own: 1, wd: 2 * P.dmgMG, pierce: 1 }); m.ev.push(['boom', s.x, s.y]); }   // D-D：止まって 24 フレームのあと、下の左右へ 4 つの子弾（横 ±2・縦 1.0／1.375 px／f、威力 2。原作 $7B6E → $E7C4 → $7364）
     if (dead && s.boom && s.own) { const R = s.boom * LY_PX; m.ev.push(['boom', s.x, s.y]);   // 爆風：半径の中の敵すべてに威力【仮：原作の爆風の大きさは未読】
-      for (const en of w.enemies) if (en.hp > 0 && !en.ally && !en.inv && Math.hypot(en.x - s.x, en.y - s.y) < R + 1) en.hp -= shotDmg(s); s.boom = 0; }
+      for (const en of w.enemies) if (en.hp > 0 && !en.ally && !en.inv && Math.hypot(en.x - s.x, en.y - s.y) < R + 1) en.hp -= enDmg(w, s); s.boom = 0; }
     if (dead && s.boom && !s.own) { const R = s.boom * LY_PX; m.ev.push(['boom', s.x, s.y]); s.boom = 0;   // 敵の弾の爆風：半径の中に自機がいれば威力（試作 186。押す力は直に当たった時だけ【案】）
       if (!w.ghost && m.hp > 0 && Math.hypot(m.x - s.x, m.y - s.y) < R + 1) { m.hp -= shotE(s) / (w.dmgJ || P.dmgJ); m.ev.push(['hit', s.x, s.y]); if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); } }
     if (dead) w.shots.splice(i, 1);
