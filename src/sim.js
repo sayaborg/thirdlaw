@@ -705,8 +705,8 @@ function stepSuit(w, en, dt) { const keepP = Object.assign({}, P);   // 今の�
   const em = en.w.m, dx = pm.x - em.x;
   if (!en.pilot && (Math.abs(dx) > P.enRangeX || Math.abs(pm.y - em.y) > P.enRangeY * 1.5)) return;
   en.t += dt; en.tAI += dt;
-  let wantJump;
-  if (en.pilot) { const o = en.pilot(w, en, em, dt); en.dir = o.mx; en.my = o.my || 0; wantJump = !!o.jump; } // 操縦を外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶだけを返す
+  let wantJump, kf = false, kax, kay;
+  if (en.pilot) { const o = en.pilot(w, en, em, dt); en.dir = o.mx; en.my = o.my || 0; wantJump = !!o.jump; kf = !!o.fire; kax = o.ax; kay = o.ay; }   // fire・ax・ay：撃つ指と、ねらう所（en.arms を持つ機体。試作 185。en.fire は レイノス 1 面目の操縦が別の意味で使う） // 操縦を外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶだけを返す
   else if (wk) { // 盾持ち：盾を自機へ向けたまま、自機から離れる向きへ歩く。256 フレームごとに跳ぶ（原作の考える処理）
     en.dir = dx > 0 ? -1 : 1; wantJump = en.t >= P.wkJumpT; if (en.t >= P.wkJumpT + 0.25) en.t = 0;
   } else {
@@ -715,7 +715,9 @@ function stepSuit(w, en, dt) { const keepP = Object.assign({}, P);   // 今の�
     wantJump = pm.y - em.y > 6.0 && en.t > 1.0 && en.t < 1.25; if (en.t >= 1.25 && wantJump === false && pm.y - em.y > 6.0) en.t = 0;
   }
   useP(PS);
-  step(en.w, { mx: en.dir, my: en.my || 0, jump: wantJump, jumpPressed: wantJump && !en.pj, aimX: pm.x, aimY: em.y, fire: false, cannon: false }, dt); en.pj = wantJump;   // my：無重力での上下（自機と同じ噴射口で動く）
+  if (en.arms && !em.wv) em.wv = en.arms === 'l' ? leynosArms([1]) : en.arms === 'l2' ? l2Arms() : en.arms === 'v' ? valkenArms() : en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
+  step(en.w, { mx: en.dir, my: en.my || 0, jump: wantJump, jumpPressed: wantJump && !en.pj, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : em.y, fire: !!(em.wv && kf), cannon: false }, dt); en.pj = wantJump;
+  if (em.wv) { const eJ = (em.wv.kit === 'l2' ? 18 / 25 : 1) * P.dmgJ; for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; w.shots.push(s); } en.w.shots.length = 0; }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）
   en.x = em.x + P.hip[0]; en.y = en.cen ? em.y : em.dbg.sup ? Math.min(em.feet[0].y, em.feet[1].y) : em.y + P.hip[1] - P.hStand; en.face = em.facing;   // cen：絵と当たりの中心を胴の位置にする物（無重力の機体）
   Object.assign(P, keepP);
   if (em.y < -400 || !isFinite(em.x)) en.hp = 0;
@@ -773,7 +775,7 @@ function stepShots(w, fr, dt) {
     if (s.ax) s.vx += s.ax * dt;
     if (s.dec) { const v = Math.hypot(s.vx, s.vy), nv = v - s.dec * 3600 * LY_PX * dt; if (nv <= 0) { s.vx = s.vy = 0; s.dec = 0; s.life = Math.min(s.life, 24 / 60); } else { s.vx *= nv / v; s.vy *= nv / v; } }   // D-D：2 フレームごとに 0.375 ずつ遅くなり、止まると爆発（原作 $72C8 → $77D4）
     if (s.pm === 1) { const v = Math.hypot(s.vx, s.vy) || 1, ac = (s.acc || VWPN.msAcc) * 3600 * PXM * dt, ux = s.ux != null ? s.ux : s.vx / v, uy = s.uy != null ? s.uy : s.vy / v; s.vx += ux * ac; s.vy += uy * ac; }   // ux,uy：推す向き（レイノス2 のミサイルは照準の向き）   // ミサイル L1：向きのまま速くなる（実：毎フレーム 0.111 px）
-    if (s.pm === 2) { let best = null, bd = 1e9; for (const en of w.enemies) { if (en.hp <= 0 || en.ally || en.inv || en.type === 'box') continue; const d = Math.hypot(en.x - s.x, en.y - s.y); if (d < bd) { bd = d; best = en; } }   // ミサイル L2・L3：いちばん近い敵へ向きを変える（実：32 方位を 2.7 フレームに 1 つ）
+    if (s.pm === 2) { let best = s.own ? null : m, bd = s.own ? 1e9 : -1; for (const en of w.enemies) { if (en.hp <= 0 || en.ally || en.inv || en.type === 'box') continue; const d = Math.hypot(en.x - s.x, en.y - s.y); if (d < bd) { bd = d; best = en; } }   // ミサイル L2・L3：いちばん近い敵へ向きを変える（実：32 方位を 2.7 フレームに 1 つ）
       if (best) { const v = Math.hypot(s.vx, s.vy), h = Math.atan2(s.vy, s.vx), want = Math.atan2(best.y - s.y, best.x - s.x); let d = want - h; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = (s.turn || VWPN.msTurn) * 60 * dt, h2 = h + clamp(d, -tr, tr); s.vx = Math.cos(h2) * v; s.vy = Math.sin(h2) * v; } }   // 自分で加速する弾（レイノス 4a の撃つ敵の弾。原作 $2A6C）
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
@@ -805,7 +807,7 @@ function stepShots(w, fr, dt) {
       const lx = (fr.c * rx + fr.s * ry), ly = (-fr.s * rx + fr.c * ry);
       if (lx > b[0] && lx < b[2] && ly > b[1] && ly < b[3] + 0.5 * P.K) {
         const L = Math.hypot(s.vx, s.vy) || 1;
-        const dm = s.dmg || P.dmgHit, Jh = 2 * dm * (w.dmgJ || P.dmgJ) / L; impulse(m, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける：運動量 ＝ 2 × エネルギー ÷ 速さ。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
+        const dm = s.eJ ? shotDmg(s) * s.eJ / (w.dmgJ || P.dmgJ) : (s.dmg || P.dmgHit), Jh = 2 * dm * (w.dmgJ || P.dmgJ) / L; impulse(m, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける：運動量 ＝ 2 × エネルギー ÷ 速さ。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
         dead = true;
         if (m.shield) m.ev.push(['spark', s.x, s.y]); else { m.ev.push(['hit', s.x, s.y]); m.hp -= dm; if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
       }
