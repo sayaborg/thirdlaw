@@ -1,0 +1,1 @@
+module.exports = ({ T, frames, sel, shot }) => { sel(201 + 9); frames(5); const w = T.w(), s = w.ls; const fr = w.enemies.filter(e => e.kind === 'frag'); s.camL = s.mx(fr[0].x) - 128; w.m.x = fr[0].x - 40 * 0.19; w.m.y = fr[0].y; frames(2); shot('plug0'); fr[0].hp = 0; frames(3); shot('plug1'); console.log(Object.keys(s.plugOpen || {})); };

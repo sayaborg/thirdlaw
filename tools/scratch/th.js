@@ -1,0 +1,3 @@
+module.exports=({T,frames,sel,shot})=>{ for (const st of [206,207,208]) { sel(st); T.god(1); const ids=new Set(); let air=0,n=0,shots=0; const seenS=new Set();
+ for (let i=0;i<60*40;i++){ frames(1); for (const e of T.w().enemies) if (e.type==='lyhop'){ ids.add(e); if (e.w){ n++; if (e.w.m.feet.every(f=>f.st==='AIR')) air++; } } for (const q of T.w().shots) if(!q.own&&!seenS.has(q)){seenS.add(q);shots++;} if (i===60*25 && ids.size) shot('hop_'+st); }
+ const L=[...ids]; console.log(st, 'lyhop', L.length, 'phys', L.filter(e=>e.w).length, 'air%', n?(100*air/n).toFixed(0):'-', 'fallen', L.filter(e=>e.w&&Math.abs(e.w.m.th)>1.2).length, 'enemy shots', shots); T.god(0); } };

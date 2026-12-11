@@ -1,0 +1,2 @@
+module.exports=({T,frames,sel,shot})=>{ sel(204); const w=T.w(), s=w.ls; frames(60); const mv=(x,y)=>{ const m=w.m, dx=s.X(x)-m.x, dy=s.Y(y)-m.y; m.x+=dx; m.y+=dy; for (const q of m.feet){q.x+=dx;q.y+=dy;} m.vx=m.vy=0; };
+ mv(2300,520); for (let i=0;i<20;i++){ frames(60); w.m.hp=w.m.hpMax; const g=s.guide; if (g) console.log(i, Math.round(s.mx(g.x)), Math.round(s.my(g.y)), 'hp', g.hp, 'st', g.feet? g.feet.map(f=>f.st).join(''):'', g.pilot===undefined); } shot('guide204'); };

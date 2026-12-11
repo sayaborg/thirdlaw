@@ -1,0 +1,1 @@
+module.exports = ({ T, sel }) => { const r = []; for (const st of [1, 202, 121]) for (const mc of ['v', 'l', 'l2']) { sel(st); T.mech(mc); const w = T.w(); r.push(st + ':' + mc + ' 耐久 ' + w.m.hpMax + ' enJ ' + Math.round(w.enJ)); } console.log(r.join('\n')); };

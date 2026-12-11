@@ -1,0 +1,1 @@
+module.exports=({T,frames,sel})=>{ for (const st of [1,2,3,4,104,110,121,124,7,203]) { sel(st); frames(60); const w0=T.w(); w0.m.hp=0; frames(60*7); const w1=T.w(); console.log(st, 'reset?', w1!==w0, 'stage', T.stage(), 'hp', Math.round(w1.m.hp)); } };

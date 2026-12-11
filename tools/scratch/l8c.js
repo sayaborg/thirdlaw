@@ -1,0 +1,1 @@
+module.exports = ({ T, frames, shot, sel }) => { sel(201 + 13); frames(10); const w = T.w(), s = w.ls; const f = w.enemies.find(e => e.kind === 'fence'); w.m.x = f.x - 50 * 0.19; w.m.y = f.y + 10 * 0.19; w.m.vx = 0; w.m.vy = 0; frames(20); shot('l8c'); console.log('fence', s.mx(f.x), f.art); };

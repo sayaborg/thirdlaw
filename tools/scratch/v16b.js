@@ -1,0 +1,1 @@
+module.exports = ({ T, frames, key, shot, sel }) => { sel(116); frames(60); shot('r1'); const w = T.w(); for (let k = 0; k < 6; k++) { for (let i = 0; i < 300; i++) { key('KeyW', i % 60 < 20); frames(1); } shot('r' + (k + 2)); console.log('x', Math.round(w.vs.mx(w.m.x)), 'y', Math.round(w.vs.my(w.m.y)), 'hp', Math.round(w.m.hp), 'cam', Math.round(w.vs.camL)); } };

@@ -1,0 +1,1 @@
+module.exports = ({ T, frames, sel }) => { for (const n of [112, 113]) { sel(n); const w = T.w(); w.ghost = 1; let c = 0, sh = 0; for (let i = 0; i < 400; i++) { w.m.x += 1.0; frames(3); c = Math.max(c, w.enemies.filter(e => e.k7 === 98).length); } console.log(n, 'inf seen', c); } };

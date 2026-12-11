@@ -1,0 +1,1 @@
+module.exports=({T,frames,sel,shot})=>{ sel(1); frames(30); const a=T.w().m.wv; a.lv=[1,1,1,1,0]; a.cur=1; T.fire(1); frames(60); shot('laser'); a.cur=2; a.lv[2]=2; frames(40); shot('missile'); T.fire(0); const S=T.w(); S.items.push({x:S.m.x+3,y:S.m.y-1,kind:'H',t:0},{x:S.m.x+5,y:S.m.y-1,kind:2,t:0}); frames(2); shot('items'); };

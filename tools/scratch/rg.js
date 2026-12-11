@@ -1,0 +1,1 @@
+module.exports=({T,frames,sel})=>{ sel(121); frames(20); const w=T.w(); w.m.hp=256*300/700; frames(1); const a=w.m.hp; frames(60); const b=w.m.hp; frames(120); console.log('始め', Math.round(a*700/256), '60f後', Math.round(b*700/256), '180f後', Math.round(w.m.hp*700/256)); };

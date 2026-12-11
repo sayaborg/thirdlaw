@@ -1,0 +1,2 @@
+module.exports=({T,frames,sel,key,shot})=>{ sel(1); T.god(true); const w=T.w(); key('ArrowRight',true); frames(400); key('ArrowRight',false); frames(60); console.log('x', (w.m.x/0.15+380+968).toFixed(0), 'y', (224 - w.m.y/0.15).toFixed(0)); shot('s1_edge');
+ key('ArrowDown',true); frames(20); key('Space',true); frames(10); key('Space',false); frames(60); key('ArrowDown',false); frames(60); console.log('下＋跳ぶのあと x', (w.m.x/0.15+380+968).toFixed(0), 'y', (224 - w.m.y/0.15).toFixed(0)); shot('s1_drop'); };

@@ -1,0 +1,1 @@
+module.exports=({T,frames,sel})=>{ sel(202); T.god(1); let enemyShots=0; const seen=new Set(); for (let i=0;i<60*30;i++){ frames(1); for (const q of T.w().shots) if (!q.own && !seen.has(q)) { seen.add(q); enemyShots++; } } console.log('202 enemy shots in 30s', enemyShots); };

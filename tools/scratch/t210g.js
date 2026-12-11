@@ -1,0 +1,3 @@
+module.exports=({T,frames,sel,key})=>{ sel(210); frames(30); const w=T.w(), s=w.ls; const mv=(x,y)=>{ const m=w.m, dx=s.X(x)-m.x, dy=s.Y(y)-m.y; m.x+=dx; m.y+=dy; for (const q of m.feet){q.x+=dx;q.y+=dy;} m.vx=m.vy=0; };
+ mv(1500,384); key('ArrowRight',true); let hp=w.m.hp; console.log('hpMax', w.m.hpMax);
+ for (let f=0; f<1500; f++){ frames(1); const m=w.m; if (m.hp!==hp){ console.log(f, Math.round(s.mx(m.x)), Math.round(s.my(m.y)), 'hp', hp, '→', m.hp, s.zeroG?'0G':'G', (w.enemies||[]).filter(e=>e.hp>0&&Math.abs(e.x-m.x)<40*0.14*11).map(e=>e.type).join(',')); hp=m.hp; } if (m.hp<=0) break; } };

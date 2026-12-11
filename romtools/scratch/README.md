@@ -7,3 +7,8 @@
 - `valken/`：ヴァルケン（SFC）。ステージ2 の絵の取り出しと確かめ（`s2*.py`）、絵の一覧（`sh*.py`、`stitchs2.py`）。
 
 原作のデータは入っていない（台本だけ）。状態ファイルは `assets/original/romdata/states/`、途中の結果は `assets/original/romdata/work/`。
+
+## 2026-12 に足した物（2026-12-12）
+
+- `2026-12/`：2026-12-01〜04 の作業で使った書き捨ての台本 134 本。`l2*.py`・`sat*.py`・`lshim_*.py` はレイノス2（サターン）、ほかはヴァルケン（`s16*.py`・`vw*.py`・`b5*.py` など）とレイノス（`le.py`・`fix4b.py` など）。場所の名前（`/home/claude/rom/…`、`/tmp/…`）は作業したときのまま。
+- レイノス2 の状態ファイルは `assets/original/romdata/states/leynos2/`（説明はそこの README）。

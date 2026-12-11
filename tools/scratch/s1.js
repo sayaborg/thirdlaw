@@ -1,0 +1,1 @@
+module.exports=({T,frames,sel})=>{ sel(1); T.god(true); T.fire(true); T.keys.ArrowRight=true; for (let i=0;i<5;i++){ const t0=Date.now(); frames(30); const w=T.w(); console.log(i, Date.now()-t0,'ms', Math.round(w.m.x/0.14), (w.enemies||[]).length, (w.shots||[]).length, (w.parts||[]).length); } };

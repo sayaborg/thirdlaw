@@ -1,0 +1,3 @@
+module.exports=({T,frames,sel,shot})=>{ for (const st of [202,212]) { sel(st); T.god(1); let seen=0, phys=0, kills=0, maxv=0; const ids=new Set();
+  for (let i=0;i<60*40;i++){ frames(1); for (const e of T.w().enemies) if (e.type==='lyzg'){ if(!ids.has(e)){ids.add(e); seen++; if(e.phys) phys++;} if (e.w) maxv=Math.max(maxv, Math.hypot(e.w.m.vx,e.w.m.vy)); } if (i===60*20) shot('zg_'+st); }
+  const alive=[...ids].filter(e=>e.hp>0).length; console.log(st, 'lyzg seen', seen, 'phys', phys, 'alive', alive, 'maxv m/s', maxv.toFixed(1), 'falls', [...ids].filter(e=>e.w&&Math.abs(e.w.m.th)>1.2).length); T.god(0); } };

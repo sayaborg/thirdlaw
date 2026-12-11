@@ -1,0 +1,1 @@
+module.exports = ({ T, frames, key, shot, sel }) => { sel(123); frames(200); shot('d3a'); const w = T.w(); for (let k = 0; k < 4; k++) { if (w.vs.cur) w.vs.cur.hp = 0; frames(260); shot('d3' + 'bcde'[k]); } };

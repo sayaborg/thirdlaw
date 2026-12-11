@@ -1,0 +1,1 @@
+module.exports=({T,frames,shot,sel})=>{ sel(127); frames(30); const v=T.w().vs; v.f=204*60-5; frames(60); console.log('A',v.msg,v.result); v.f=208*60-3; frames(60); console.log('B',v.msg,v.result); };

@@ -1,0 +1,1 @@
+module.exports = ({ T, frames, shot, sel }) => { const names = ['2','3','4a','4b','4c','5','6a','6b','6c','7a','7b','8a','8b','8c']; sel(201 + names.indexOf('8b')); frames(30); const w = T.w(), s = w.ls; s.camL = 4500; frames(90); const e = s.rival; if (e) { w.m.x = e.x - 60 * 0.19; w.m.y = e.y; } frames(2); shot('l8b'); console.log('rival', !!e); };

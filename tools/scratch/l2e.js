@@ -1,0 +1,1 @@
+module.exports = ({ frames, key, shot, sel }) => { for (const [n, f] of [[121, 900], [127, 200], [125, 500], [201, 60]]) { sel(n); key('KeyD', true); frames(f); key('KeyD', false); frames(20); shot('f' + n); } };
