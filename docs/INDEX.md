@@ -45,7 +45,7 @@
 claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 199 本ある（2026-12-12）。
 
 - そのうち 138 本は、同じ名前で `docs/handoff/` にある（解析の 3 つの組のうち 131 本、計画 3 本、通しの確認、武器の物差し、試作 58・61 の記録）。
-- 残りの 61 本は、リポジトリを作る前の文書（2026-11-27〜28）、ヴァルケンの解析 01〜14、同じ中身を HANDOFF にまとめ直した文書。`docs/project-archive/` に写す。**写し終えた物と、まだプロジェクトにしか無い物の一覧は、そのフォルダの `README.md`。**
+- 残りの 61 本は、リポジトリを作る前の文書（2026-11-27〜28）、ヴァルケンの解析 01〜14、同じ中身を HANDOFF にまとめ直した文書。このうち 18 本を `docs/project-archive/` に写した。43 本はまだプロジェクトにしか無い。**一覧は、そのフォルダの `README.md`。**
 - リポジトリにだけある文書：`docs/STATUS.md`、`docs/PLAN.md`、この索引、`docs/HANDOFF.md`、`docs/handoff/NEXT_THREAD.md`・`PREPARATION.md`・`CODE_INSTRUCTIONS.md`・`proto35-notes.md`、`docs/handoff/measure/`。
 
 ## 5. 一覧
@@ -216,7 +216,25 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-scenes-proto58-notes.md` | ヴァルケン：場面 4〜6 に進行を入れた（試作 58、2026-12-01） |
 | `handoff/weapon-scale-proposal.md` | 武器の強さを 3 作で 1 つの物差しに（計画 E の案。2026-12-04、試作 181 の時点） |
 
-### プロジェクトから写した文書（`docs/project-archive/`、0 本）
+### プロジェクトから写した文書（`docs/project-archive/`、18 本）
 
 | 文書 | 見出し |
 |---|---|
+| `project-archive/art-extraction-stage1-3.md` | ステージ1〜3 の絵の取り出しと、決定の追加（2026-11-29。同日 2 回目の更新） |
+| `project-archive/design-00-overview.md` | 重装機兵 THIRD LAW　設計書 0：全体 |
+| `project-archive/prototype-05-scale.md` | プロトタイプ 05 ― 1 px = 15 cm・実数値・重力切り替え・高解像度描画 |
+| `project-archive/stage1-proto01-notes.md` | ステージ1 試作 01 ― 最初の区画を実物理で |
+| `project-archive/valken-code-analysis-01.md` | ヴァルケン（SFC）のプログラム解析・その1（2026-11-28） |
+| `project-archive/valken-code-analysis-02.md` | ヴァルケン（SFC）のプログラム解析・その2（2026-11-28） |
+| `project-archive/valken-code-analysis-03.md` | ヴァルケン（SFC）のプログラム解析・その3 と 試作09（2026-11-28） |
+| `project-archive/valken-code-analysis-04.md` | ヴァルケン（SFC）のプログラム解析・その4 と 試作12・13（2026-11-28） |
+| `project-archive/valken-code-analysis-05.md` | ヴァルケン（SFC）のプログラム解析・その5 と 試作14（2026-11-28） |
+| `project-archive/valken-code-analysis-06.md` | ヴァルケン プログラム解析 6（2026-11-28）：ステージ1の最後の敵（種類 16） |
+| `project-archive/valken-code-analysis-07.md` | ヴァルケン プログラム解析 7（2026-11-28）：ステージ1の最後を本来の場所で実測／試作20 |
+| `project-archive/valken-code-analysis-08.md` | ヴァルケン プログラム解析 8（2026-11-28）：ステージ1の決着からステージ2の開始まで |
+| `project-archive/valken-code-analysis-09.md` | ヴァルケン プログラム解析 9（2026-11-28）：ステージ1 の失敗側／ステージ2 の自機の動き |
+| `project-archive/valken-code-analysis-10.md` | ヴァルケン プログラム解析 10（2026-11-29）：ステージ2 の構造と、無重力の 2 つの動き |
+| `project-archive/valken-code-analysis-11.md` | ヴァルケン プログラム解析 11（2026-11-29）：ステージ2 前半の岩と地形 |
+| `project-archive/valken-code-analysis-12.md` | ヴァルケン プログラム解析 12（2026-11-29）：ステージ2 前半の敵 3 種と弾 |
+| `project-archive/valken-code-analysis-13.md` | ヴァルケン プログラム解析 13 と 試作 24（2026-11-29）：ステージ2 の後半・ボス、遊べる版 |
+| `project-archive/valken-code-analysis-14.md` | ヴァルケン プログラム解析 14（2026-11-29）：ステージ3（アーク・ノバ） |
