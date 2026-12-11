@@ -21,7 +21,7 @@ module.exports = ({ T, frames, sel, els, key }) => {
         set('ArrowRight', right); set('ArrowLeft', !right);
         const jumpOn = mode === 1 ? (f % 90) < 60 : (f % 90) < 40;   // 型 1 は長く押す（噴射で高く上がる）
         set('Space', jumpOn); set('ArrowUp', mode === 1 || (mode === 0 && (f % 240) < 60)); set('ArrowDown', mode === 2);
-        frames(10); f += 10; { const mm = T.w().m; if (mm.hp > 0) mm.hp = mm.hpMax; }
+        frames(10); f += 10; { const mm = T.w().m; if (!isFinite(mm.hp) || !isFinite(mm.hpMax)) r.nan = 1; r.hpMax = mm.hpMax; if (mm.hp < mm.hpMax) r.dmg = (r.dmg || 0) + (mm.hpMax - Math.max(0, mm.hp)); if (mm.hp <= 0) r.dead10 = (r.dead10 || 0) + 1; else mm.hp = mm.hpMax; }   /* 試作 189：受けた傷の合計と、10 フレームのあいだに耐久力が尽きた回数を数える（尽きたら面の決まりどおり始めからになる） */
         if (f % 30) continue;
         if (process.env.PT_KILL) { const ww = T.w(); const foe = e => e.hp > 0 && !e.ally && !e.inv && !/escort|ally|convoy|deck/i.test(e.type || ''); for (const e of (ww.enemies || [])) if (foe(e)) e.hp = 0; if (ww.vs && ww.vs.act) for (const e of ww.vs.act) if (foe(e)) e.hp = 0; }   // 味方・壊れない物は倒さない   // PT_KILL=1：敵を全部倒しながら進める（面の進行の決まりが動くかだけを見る）
         const w = T.w(), st = T.stage();
@@ -43,7 +43,7 @@ module.exports = ({ T, frames, sel, els, key }) => {
     } catch (e) { r.end = '例外'; r.err = String(e && e.stack || e).split('\n').slice(0, 3).join(' / '); }
     for (const k of ['ArrowRight', 'ArrowLeft', 'Space', 'ArrowUp', 'ArrowDown']) if (T.keys[k]) key(k, false);
     out.push(r);
-    console.log([r.stage, r.end, 'f=' + r.frames, '最も遠く ' + r.best + ' px', '今 ' + JSON.stringify(r.at), '行きづまり ' + (r.stuck || 0), r.hud, r.err || ''].join('  '));
+    console.log([r.stage, r.end, 'f=' + r.frames, '最も遠く ' + r.best + ' px', '今 ' + JSON.stringify(r.at), '行きづまり ' + (r.stuck || 0), '傷 ' + Math.round(r.dmg || 0) + '／耐久 ' + Math.round(r.hpMax || 0) + (r.dead10 ? '（尽きた ' + r.dead10 + ' 回）' : '') + (r.nan ? '（耐久力が数でない）' : ''), r.hud, r.err || ''].join('  '));
   }
   fs.writeFileSync('/tmp/playthrough.json', JSON.stringify(out, null, 1));
 };

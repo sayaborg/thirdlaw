@@ -201,7 +201,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-41.md` | レイノス2 解析 41：任務 6 の $060A66C4 は GL で撃つ長さが変わる（解析 40 の続き） |
 | `handoff/leynos2-analysis-42.md` | レイノス2 解析 42：任務 1 の始めの装備を撃って測った（試作 173） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、11 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、13 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -209,10 +209,12 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/NEXT_THREAD-2026-11-28.md` | 次のスレッドに渡す文（2026-11-28 の版。古い。今の版は docs/NEXT_THREAD.md） |
 | `handoff/PREPARATION.md` | 準備（リポジトリで制作を続けるために） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
+| `handoff/leynos1-walk-drift.md` | レイノス 1 面目を渡る試しが、試作 186 から悪くなったわけ（計画 2026-12-12 の 1-1。試作 189） |
 | `handoff/plan-2026-12-03.md` | これからの計画（2026-12-03、試作 153 の時点）【案】 |
 | `handoff/plan-2026-12-04.md` | これからの計画（2026-12-04、試作 166 の時点）【案】 |
 | `handoff/plan-2026-12-04b.md` | これからの計画（2026-12-04 の 2 つ目、試作 176 の時点） |
 | `handoff/playthrough-1.md` | 通しの確認 1 回目（計画 2026-12-04 の 1 番。試作 167） |
+| `handoff/playthrough-2.md` | 通しの確認 2 回目（計画 2026-12-12 の 1-3。試作 189） |
 | `handoff/proto35-notes.md` | 試作 35 の記録（2026-11-29）：ステージ1〜3 を通しで |
 | `handoff/valken-scenes-proto58-notes.md` | ヴァルケン：場面 4〜6 に進行を入れた（試作 58、2026-12-01） |
 | `handoff/weapon-scale-proposal.md` | 武器の強さを 3 作で 1 つの物差しに（計画 E の案。2026-12-04、試作 181 の時点） |
