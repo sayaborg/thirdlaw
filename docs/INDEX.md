@@ -119,7 +119,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-72.md` | ヴァルケン 解析 72：場面 12・13 の歩兵（試作 150） |
 | `handoff/valken-code-analysis-73.md` | ヴァルケン解析 73：自機の武器 5 種とレベル、アイテムの中身（試作 171） |
 
-### レイノス（MD）の解析（`docs/handoff/`、30 本）
+### レイノス（MD）の解析（`docs/handoff/`、31 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -153,8 +153,9 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-28.md` | レイノス 解析 28：飛ぶ味方の操縦と撃ち方（試作 145） |
 | `handoff/leynos-code-analysis-29.md` | レイノス 解析 29：無重力の機体の動き（試作 146） |
 | `handoff/leynos-code-analysis-30.md` | レイノス 解析 30：品が増える得点の表、D-D の中身、自機の武器を試作へ（試作 172） |
+| `handoff/leynos-code-analysis-31.md` | レイノス 解析 31：爆発する弾が直に当たったとき（GL・MGL・BZ）（試作 190） |
 
-### レイノス2（SS）の解析（`docs/handoff/`、42 本）
+### レイノス2（SS）の解析（`docs/handoff/`、43 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -200,6 +201,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-40.md` | レイノス2 解析 40：任務 6 の 68 機の敵（種類 $060A66C4）と、解析 35 の取りちがえ |
 | `handoff/leynos2-analysis-41.md` | レイノス2 解析 41：任務 6 の $060A66C4 は GL で撃つ長さが変わる（解析 40 の続き） |
 | `handoff/leynos2-analysis-42.md` | レイノス2 解析 42：任務 1 の始めの装備を撃って測った（試作 173） |
+| `handoff/leynos2-analysis-43.md` | レイノス2 解析 43：傷の式（自機の武器も敵の弾も）。「表の値 ÷ 40」は誤りだった（試作 190） |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、13 本）
 
