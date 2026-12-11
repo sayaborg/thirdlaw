@@ -47,4 +47,4 @@ python3 tools/make_placeholder_art.py  # 仮の絵を作り直す（地形を変
 | `romtools/` | 原作の解析に使った自作の道具（逆アセンブラ、RAM への書き込みなど）。ROM は含まない |
 | `docs/` | 設計と引き継ぎ |
 
-作業を続けるときは、`CLAUDE.md`（決まり）→ `docs/STATUS.md` → `docs/PLAN.md` の順に読みます。試作ごとの記録と数値は `docs/HANDOFF.md`。
+作業を続けるときは、`CLAUDE.md`（決まり）→ `docs/NEXT_THREAD.md`（引き継ぎと環境の作り方）→ `docs/STATUS.md` → `docs/PLAN.md` の順に読みます。試作ごとの記録と数値は `docs/HANDOFF.md`。

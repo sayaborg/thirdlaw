@@ -5,6 +5,7 @@
 | 文書 | 中身 |
 |---|---|
 | `CLAUDE.md`（リポジトリの一番上） | このリポジトリで作業するときの決まり。**絶対に守ること 5 つ** |
+| `docs/NEXT_THREAD.md` | 新しいスレッドへの引き継ぎ：最初のメッセージ、環境の作り方、作業の型 |
 | `docs/STATUS.md` | 今の状態のまとめ：目標ごとの進み具合、遊べる中身、決定の一覧、決まっていないこと、リポジトリの中と外 |
 | `docs/PLAN.md` | これからの計画：精査で分かったこと、順番、決めていただくこと |
 | `docs/HANDOFF.md` | 試作ごとの記録（試作 1〜188）。数値と経緯。1〜9 章は 2026-11-28 の時点のまとめで、古い所がある。食い違うときは `STATUS.md` と、HANDOFF の後ろの記録が正しい |
@@ -46,7 +47,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 
 - そのうち 138 本は、同じ名前で `docs/handoff/` にある（解析の 3 つの組のうち 131 本、計画 3 本、通しの確認、武器の物差し、試作 58・61 の記録）。
 - 残りの 61 本は、リポジトリを作る前の文書（2026-11-27〜28）、ヴァルケンの解析 01〜14、同じ中身を HANDOFF にまとめ直した文書。このうち 18 本を `docs/project-archive/` に写した。43 本はまだプロジェクトにしか無い。**一覧は、そのフォルダの `README.md`。**
-- リポジトリにだけある文書：`docs/STATUS.md`、`docs/PLAN.md`、この索引、`docs/HANDOFF.md`、`docs/handoff/NEXT_THREAD.md`・`PREPARATION.md`・`CODE_INSTRUCTIONS.md`・`proto35-notes.md`、`docs/handoff/measure/`。
+- リポジトリにだけある文書：`docs/STATUS.md`、`docs/PLAN.md`、この索引、`docs/HANDOFF.md`、`docs/NEXT_THREAD.md`、`docs/handoff/NEXT_THREAD-2026-11-28.md`・`PREPARATION.md`・`CODE_INSTRUCTIONS.md`・`proto35-notes.md`、`docs/handoff/measure/`。
 
 ## 5. 一覧
 
@@ -205,7 +206,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | 文書 | 見出し |
 |---|---|
 | `handoff/CODE_INSTRUCTIONS.md` | Claude Code に渡す指示文 |
-| `handoff/NEXT_THREAD.md` | 次のスレッドに渡す文 |
+| `handoff/NEXT_THREAD-2026-11-28.md` | 次のスレッドに渡す文（2026-11-28 の版。古い。今の版は docs/NEXT_THREAD.md） |
 | `handoff/PREPARATION.md` | 準備（リポジトリで制作を続けるために） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/plan-2026-12-03.md` | これからの計画（2026-12-03、試作 153 の時点）【案】 |
