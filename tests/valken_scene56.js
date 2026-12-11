@@ -7,7 +7,11 @@ function run(n, name, plan, T, ghost) { S.setWorld(S.G0); S.setEnemies([]); cons
 const put = (w, s, x, y) => { const m = w.m, dx = s.X(x) - m.x, dy = s.Y(y) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
 run(5, '何もしない（無敵）。母艦が来ても降りない', () => {}, 60, true);
 run(5, '母艦が上がりきったら、甲板のすぐ上に置く（耐久力を戻し続ける。無敵は無重力で地形をすり抜けるので使わない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2400 + 320 && !st.p) { st.p = 1; put(w, s, s.deck.x0 + 200, 400 - (S.P.hStand - S.P.hip[1]) / S.PXM - 2); w.m.vy = -1; } }, 70, false);   // 足が甲板の 2 px 上に来る高さに置き、ゆっくり下へ
-run(5, '母艦が上がってくる通り道（止まる所の中）で待つ（耐久力を戻し続ける）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.deck.x0 + 200, 405); } }, 70, false);
+// 試作 189 で作り直した：前は敵を出したままで、敵の弾に押されるかどうかで結果が変わった（試作 178・184 以降は次へ進まなかった）。物差しにするため、敵を出るたびに消して（弾も消して）待つ。
+// 敵ありの形は、参考として下に残す（結果は弾の当たり方しだい。物差しにはしない）
+const calm = (w, s) => { s.en.forEach(e => { e.hp = 0; }); for (let i = w.shots.length - 1; i >= 0; i--) if (!w.shots[i].own) w.shots.splice(i, 1); };
+run(5, '母艦が上がってくる通り道（止まる所の中）で待つ（敵と敵の弾を消す）', (t, w, s, st) => { calm(w, s); if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.deck.x0 + 200, 405); } }, 70, false);
+run(5, '参考：同じ通り道で、敵を出したまま待つ（耐久力を戻し続ける。物差しにしない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.deck.x0 + 200, 405); } }, 70, false);
 run(5, '置いたまま 30 秒（被弾あり）', () => {}, 30, false);
 // 決定（2026-12-01）：艦に接地したらひっつく。降りる速さを変えて、足が着いたあと離れないことを確かめる
 for (const v of [0.3, 1, 3, 6, 10]) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m, s = VS.init(w, 5); s.clock = 2399; let on = 0, tot = 0, placed = 0, gap = 0, maxGap = 0, first = null;

@@ -559,7 +559,9 @@ function stepCore(w, inp, dt) {
       let th_ = -Il * (i ? 0.7 : 0.5) * wr;                                 // 股関節のまさつ（左右で少し変えてあり、ばらばらに揺れる）
       // 地面が近づいたら（あと 0.3 秒ほどで届く）脚を股関節の真下へ構える。脚を動かす力なので、胴体も逆に回される
       const gap = hipP[1] - P.lAir - groundAt(hipP[0], hipP[1]);
-      const near = (m.vy < 0 && (G > 0 || MAGON)) ? clamp(1.6 - gap / (0.3 * -m.vy + 0.3 * P.K), 0, 1) : 0;
+      // 試作 189：磁石の届く床があって、ほとんど止まっているとき（離れる速さ 0.5 m/s 未満）も構える。前は「下へ動いているとき」だけで、床に足先が触れたまま脚が斜めで止まると、いつまでも着地できなかった（ヴァルケン場面 5 の甲板）
+      const appr = m.vy < 0 || (MAGN && m.vy < 0.5);
+      const near = (appr && (G > 0 || MAGON)) ? clamp(1.6 - gap / (0.3 * Math.max(0, -m.vy) + 0.3 * P.K), 0, 1) : 0;
       if (near > 0) th_ += Il * (-260 * near * a - 26 * near * wl);
       if (Math.abs(pr) > P.hipLim) th_ += Il * (-400 * (pr - Math.sign(pr) * P.hipLim) - 40 * wr); // 股関節の可動域（胴体に対して ±90°）の端
       const Ft = th_ / len, Fx = Fr * ux + Ft * tx_, Fy = Fr * uy + Ft * ty_;
