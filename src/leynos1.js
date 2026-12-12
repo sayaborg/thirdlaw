@@ -73,6 +73,8 @@ const L1 = (function () {
       // 【THIRD LAW で足した規則（案）】進みたいのに 32 フレーム進めていなければ跳ぶ。原作の機体は地形の段をそのまま越えるが（当たりが物体の中心 1 点）、脚の物理では 16 px（3 m）の段を歩いて越えられないため
       if (en.pd && Math.abs(em.vx) < 1 && !(em.downT > 0)) { if (++en.stuck >= 32) { en.stuck = 0; en.jnow = 6; } } else en.stuck = 0;
       if (en.jnow > 0) en.jnow--; }
+    if (en.arms === undefined) en.arms = w.enArms && !en.ally && (en.type === 'lysuit' || en.type === 'lywalk') ? (en.type === 'lywalk' ? A.leynosArms([2]) : 'l') : 0;   // 一式の武器（試作 191）：敵の機体は LG-GUN、脚で歩く敵は HG-GUN【案】
+    if (en.arms && en.fire) { en.fire = 0; const f = pm.x >= em.x ? 1 : -1; return { mx: en.pd, jump: en.jnow > 0, fire: true, ax: em.x + f * 200 * PX, ay: em.y }; }   // 原作は前へまっすぐ撃つので、照準は前（横）へ
     return { mx: en.pd, jump: en.jnow > 0 }; }
   // 味方（原作 $AC04〜、$AD42〜）。耐久力は原作の値 ＋ 1（負になると撃破）。敵の弾が当たる。自機の弾は当たらない
   //  ふつうの味方（処理 $4058、値の組 $B01E）：耐久力 8、操縦は種類 1（自機の側へ歩く。撃つ処理は空なので撃たない）。332 フレームで種類 5（左へ退く）。最高速 0.6875 px／フレーム

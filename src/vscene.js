@@ -185,7 +185,8 @@ const VS = (function () {
       if (!e.ph) { e.ph = 'move'; e.pt = 60 * (1 + Math.floor(rnd(s) * 4)); e.d7 = m.x > em.x ? 1 : -1; e.walk = 1; }
       if (--e.pt <= 0) { if (e.ph === 'shoot') { e.walk ^= 1; if (e.walk) { e.ph = 'move'; e.pt = 60 * (1 + Math.floor(rnd(s) * 4)); e.d7 = m.x > em.x ? 1 : -1; } else { e.ph = 'idle'; e.pt = 53 + Math.floor(rnd(s) * 128); } } else { e.ph = 'shoot'; e.pt = GLT.wShoot[gl1(w)]; e.aim = GLT.wAim[gl1(w)]; } }
       if (e.ph === 'move') return { mx: e.d7, jump: rnd(s) < 1 / 256 };
-      if (e.ph === 'shoot' && --e.aim <= 0) { e.aim = GLT.wAim[gl1(w)] + GLT.wCool[gl1(w)] / 4; { const side = m.x > em.x ? 1 : -1, dx = Math.abs(m.x - em.x), dy = m.y - em.y, a = Math.max(-1.03, Math.min(1.03, Math.atan2(dy, dx))); w.shots.push(l2b({ x: em.x + side * 12 * PX, y: em.y + 20 * PX, vx: side * Math.cos(a) * 4 * VPF, vy: Math.sin(a) * 4 * VPF, life: 80 / FPS, big: 1, own: 0, dmg: 3.7, art: 'shotEn' }, '06039114')); } }   // 画面の外でも撃つ（実：560 px 離れていても弾が出た）。弾は 80 f で消える（記録 $06039114）
+      if (e.ph === 'shoot' && --e.aim <= 0) { e.aim = GLT.wAim[gl1(w)] + GLT.wCool[gl1(w)] / 4; { const side = m.x > em.x ? 1 : -1, dx = Math.abs(m.x - em.x), dy = m.y - em.y, a = Math.max(-1.03, Math.min(1.03, Math.atan2(dy, dx))); if (e.arms) return { mx: 0, jump: false, fire: true, ax: em.x + side * Math.cos(a) * 100 * PX, ay: em.y + Math.sin(a) * 100 * PX };   /* 一式の武器（試作 191）：同じ拍子とねらいで MG-120 を 1 発 */
+        w.shots.push(l2b({ x: em.x + side * 12 * PX, y: em.y + 20 * PX, vx: side * Math.cos(a) * 4 * VPF, vy: Math.sin(a) * 4 * VPF, life: 80 / FPS, big: 1, own: 0, dmg: 3.7, art: 'shotEn' }, '06039114')); } }   // 画面の外でも撃つ（実：560 px 離れていても弾が出た）。弾は 80 f で消える（記録 $06039114）
       return { mx: 0, jump: false }; },
     // レイノス2 任務 4 の強い機体（種類 $060A4A84。解析 36。実）：動く（70〜210 f）→ 約 68 f 撃ちつづける（ほぼ 1 フレームに 1 発。弾は 16 px／f、20 f で消える。記録 $06039218）をくり返す
     l2hv: (w, e, em, dt) => { const s = w.vs, m = w.m; e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return { mx: e.ph === 'move' ? e.d7 : 0, jump: false }; e.pacc -= 1;
@@ -193,6 +194,7 @@ const VS = (function () {
       if (--e.pt <= 0) { if (e.ph === 'move') { e.ph = 'fire'; e.pt = 68; } else { e.ph = 'move'; e.pt = 70 + Math.floor(rnd(s) * 140); e.d7 = m.x > em.x ? 1 : -1; } }
       if (e.ph === 'move') return { mx: e.d7, jump: rnd(s) < 1 / 120 };   // 跳ぶ割合は【仮】（実機では動く間に跳ぶ状態 $060A5284〜$060A53B4 を通ることがある）
       const side = m.x > em.x ? 1 : -1, dx = Math.abs(m.x - em.x), dy = m.y - em.y, a = Math.max(-0.6, Math.min(0.6, Math.atan2(dy, dx)));   // 上下のねらいの幅は【仮】
+      if (e.arms) return { mx: 0, jump: false, fire: true, ax: em.x + side * Math.cos(a) * 100 * PX, ay: em.y + Math.sin(a) * 100 * PX };   /* 一式の武器（試作 191）：撃ちつづける間、MG-120 の引き金を引いたまま（5 フレームに 1 発になる） */
       w.shots.push(l2b({ x: em.x + side * 14 * PX, y: em.y + 20 * PX, vx: side * Math.cos(a) * 16 * VPF, vy: Math.sin(a) * 16 * VPF, life: 20 / FPS, big: 0, own: 0, dmg: 0.82, art: 'shotEn' }, '06039218'));
       return { mx: 0, jump: false }; },
     48: (w, e, em) => { const s = w.vs, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - em.x) / PX; return { mx: e.f7 < 72 ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, jump: e.f7 >= 72 && s.my(em.y) >= 249 }; } };
@@ -509,7 +511,8 @@ const VS = (function () {
   //   種類ごとの「歩く・飛ぶ・動かない」と速さは、実機で物体の速さ（+10・+12）を見て決めた（解析 12 の 8 章）。
   //  任務 6 の最後の敵は本体と腕 3 本とも耐久力 10000（実：l2_m6_lastroom の物体 109〜112。解析 25 の 4 章）。【仮】敵の細かい動きと撃ち方、勝ち負けの条件（任務 3 は、原作では点数で決まると思われる）、
   //   補給部隊の傷の受け方、壁が開く条件（それまでに出た敵を全部倒す）、自機（ヴァルケンの自機の物理のまま）。任務 5 の艦と任務 6 の始めの艦（物体なので当たりの地図にない）。
-  const L2E = (s, w, o, a) => { const x = s.X(o[0]), g = A.groundAt(x, s.Y(o[1] - 40)), hv = o[3] >= 1000; const e = Object.assign({ type: 'suit', x, y: g < -1e8 ? s.Y(o[1]) : g, hp: o[3], hp0: o[3], k7: 50, f7: 0, pilot: P7[50], cd: 30 + Math.floor(rnd(s) * 60), hv }, hv ? { col: '#7a6a4a' } : null, o[8] === '60A1D50' ? { k7: 51, pilot: P7.l2w } : o[8] === '60A4A84' ? { k7: 52, pilot: P7.l2hv } : null, a); s.act.push(e); w.enemies.push(e); return e; };
+  const L2E = (s, w, o, a) => { const x = s.X(o[0]), g = A.groundAt(x, s.Y(o[1] - 40)), hv = o[3] >= 1000; const e = Object.assign({ type: 'suit', x, y: g < -1e8 ? s.Y(o[1]) : g, hp: o[3], hp0: o[3], k7: 50, f7: 0, pilot: P7[50], cd: 30 + Math.floor(rnd(s) * 60), hv }, hv ? { col: '#7a6a4a' } : null, o[8] === '60A1D50' ? { k7: 51, pilot: P7.l2w } : o[8] === '60A4A84' ? { k7: 52, pilot: P7.l2hv } : null, a); if (w.enArms && (e.k7 === 51 || e.k7 === 52)) e.arms = 'l2';   /* 一式の武器（試作 191）：歩く機体と強い機体は MG-120 */
+    s.act.push(e); w.enemies.push(e); return e; };
   const L2F = (s, w, o) => { const big = o[3] >= 1000, still = o[2] === 't' || o[2] === 'r' || o[2] === 'b', g = o[2] === 't' ? A.groundAt(s.X(o[0]), s.Y(o[1] - 40)) : -1e9, y = g > -1e8 ? g + 10 * PX : s.Y(o[1]);
     const e = mk(o[2] === 'b' ? 'l2part' : 'l2fly', o[3], big ? [22, 14] : [14, 10], { x: s.X(o[0]), y, ly: 1, col: o[2] === 'r' ? '#8a8a7a' : o[2] === 't' ? '#7a6a4a' : big ? '#6a7a8a' : '#8a6a4a', hy: y, k7: 100, dir: -1, uv: 0, f7: 0, big, still, spd: o[5] || 0.625, f5d4: o[8] === '60A05D4', f13c: o[8] === '60A013C', f3108: o[8] === '60A3108', f62b0: o[8] === '60A62B0', f66c4: o[8] === '60A66C4' ? (o[9] || -1) : 0, glw: o[8] === '60A862C' ? 2 : 1, f1ca8: o[8] === '60A1CA8' }); s.act.push(e); w.enemies.push(e); return e; };
   // 絵を選ぶための、原作の処理の番地（その種類の始めの処理）。試合の相手 5 機の順は、実機で 1 回戦ずつ撃って進めて見た（解析 18 の 12 章）
