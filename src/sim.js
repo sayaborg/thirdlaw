@@ -701,6 +701,15 @@ function stepWalker(w, en, dt) {
   if (en.y < -400) en.hp = 0;
 }
 // 人型の敵メカ：自機と同じ物理（脚で立ち、歩き、跳ぶ）。考える処理が「左右とジャンプ」の入力を作る（原作と同じ作り）
+// ヴァルケンの敵メカ（種類 10）の武器（プ。ヴァルケン解析 21・40・41、試作 191 で読み足した）：武器 $84:9FD8、間合いの表 $83:9293（5、そのあと 112・12・12 のくり返し）。
+//  撃つ条件（$84:A190 → $82:E8AA）：自機が向いている側にいる、横・縦とも 256 px より近い、角度が横から 9 段のうち 0〜4 段（表 $83:9610。およそ 45° まで【推定】）。
+//  種類 10 は撃つ前に向きを直さない（$84:9FD8 は $84:9FD5 の「向きを直す」を飛ばした入口）。弾はひな形 $83:9281：自機へ 2.5 px／f、威力 6。表の数えはフレームで進める
+function vGun(w, en, em, pm, dt) { en.gAcc = (en.gAcc || 0) + dt * 60; if (en.dir) en.vFace = en.dir; let fire = false;
+  while (en.gAcc >= 1) { en.gAcc -= 1; if (en.gN == null) { en.gN = 5; en.gI = 0; } if (--en.gN > 0) continue; en.gN = [112, 12, 12][en.gI]; en.gI = (en.gI + 1) % 3;
+    const dx = pm.x - em.x, dy = pm.y - em.y, ax = Math.abs(dx) / PXM, ay = Math.abs(dy) / PXM;
+    if (ax < 256 && ay < 256 && ay <= ax && Math.sign(dx) === (en.vFace || -1)) fire = true; }
+  if (!fire) return null; const dx = pm.x - em.x, dy = pm.y - em.y, L = Math.hypot(dx, dy) || 1, v = 2.5 * 60 * PXM, gx = em.x + (en.vFace || -1) * 12 * PXM, gy = em.y;
+  return { x: gx, y: gy, vx: dx / L * v, vy: dy / L * v, life: 6, big: 0, own: 0, dmg: 6 }; }
 function stepSuit(w, en, dt) { const keepP = Object.assign({}, P);   // 今の値の組を覚えて、終わりに戻す（場面が P に書いた値＝磁石の靴など を、自機の値の組で上書きしないため。試作 180）
   const pm = w.m, PS = PSETS[en.pset || en.type], wk = en.type === 'walker';
   if (!en.w) {
@@ -722,9 +731,11 @@ function stepSuit(w, en, dt) { const keepP = Object.assign({}, P);   // 今の�
     if (Math.abs(pm.x + en.off - em.x) < 1.0) en.dir = 0;
     wantJump = pm.y - em.y > 6.0 && en.t > 1.0 && en.t < 1.25; if (en.t >= 1.25 && wantJump === false && pm.y - em.y > 6.0) en.t = 0;
   }
+  if (en.vgun) { if (w.enArms && !en.arms) en.arms = 'v'; const g = vGun(w, en, em, pm, dt); if (g) { if (en.arms) { kf = true; kax = pm.x; kay = pm.y; } else w.shots.push(g); } }   // ヴァルケンの敵メカ（種類 10）の武器（試作 191。解析 40・41 と下の vGun）
   useP(PS);
+  // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms === 'l' ? leynosArms([1]) : en.arms === 'l2' ? l2Arms() : en.arms === 'v' ? valkenArms() : en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
-  step(en.w, { mx: en.dir, my: en.my || 0, jump: wantJump, jumpPressed: wantJump && !en.pj, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : em.y, fire: !!(em.wv && kf), cannon: false }, dt); en.pj = wantJump;
+  step(en.w, { mx: en.dir, my: en.my || 0, jump: wantJump, jumpPressed: wantJump && !en.pj, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf), cannon: false }, dt); en.pj = wantJump;
   if (em.wv) { const eJ = (em.wv.kit === 'l2' ? 18 / 25 : 1) * P.dmgJ; for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; w.shots.push(s); } en.w.shots.length = 0; }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）
   en.x = em.x + P.hip[0]; en.y = en.cen ? em.y : em.dbg.sup ? Math.min(em.feet[0].y, em.feet[1].y) : em.y + P.hip[1] - P.hStand; en.face = em.facing;   // cen：絵と当たりの中心を胴の位置にする物（無重力の機体）
   Object.assign(P, keepP);
