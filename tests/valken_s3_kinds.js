@@ -18,11 +18,13 @@ const out = [];
   const y1 = s.my(m.y); for (let f = 0; f < 4; f++) frame(w, { crouch: true }); for (let f = 0; f < 6; f++) frame(w, { crouch: true, jump: true, jumpPressed: f === 0 }); for (let f = 0; f < 150; f++) frame(w);
   const y2 = s.my(m.y), p = w.enemies.find(e => e.type === 'plat' && Math.abs(s.my(e.y) - 1190) < 2); if (p) p.hp = -1; for (let f = 0; f < 180; f++) frame(w);
   out.push('壊せる足場：上から乗った y ' + y1.toFixed(0) + '、下＋跳ぶのあと y ' + y2.toFixed(0) + '（降りられない）、壊すと y ' + s.my(m.y).toFixed(0) + '（下の足場 1222 へ）'); }
-{ // 歩く人：画面の x が 208 未満になると右へ歩き出し、画面から出ると消える（自機は壁まで右へ歩く）
+{ // 歩く人：画面の x が 208 未満になると数えはじめ、副番号の台本（止まる → 歩く速さ。解析 84 の 5 章）で右へ歩き、画面から出ると消える（自機は壁まで右へ歩く）
   const w = mkw('inn'), s = w.s3, m = w.m; w.god = true; put(w, 1700, 880); const seen = new Map();
-  for (let f = 0; f < 900; f++) { frame(w, { mx: f < 400 ? 1 : 0 }); m.hp = m.hpMax; for (const e of w.enemies) if (e.type === 'walker48') { const r = seen.get(e) || { x0: e.x, f0: null }; if (e.ph === 1 && r.f0 == null) { r.f0 = f; r.x0 = e.x; } if (e.ph === 1) { r.v = (e.x - r.x0) / PX / Math.max(1, f - r.f0); } seen.set(e, r); } }
+  for (let f = 0; f < 900; f++) { frame(w, { mx: f < 400 ? 1 : 0 }); m.hp = m.hpMax; for (const e of w.enemies) if (e.type === 'walker48') { const r = seen.get(e) || { sub: e.p, x: e.x, seq: [] }; seen.set(e, r); if (e.ph !== 1) { r.x = e.x; continue; }
+      const v = +((e.x - r.x) / PX).toFixed(4); r.x = e.x; const q = r.seq[r.seq.length - 1]; if (q && q[1] === v) q[0]++; else r.seq.push([1, v]); } }
   for (const [e, r] of seen) r.gone = !w.enemies.includes(e);
-  const v = [...seen.values()], go = v.filter(r => r.f0 != null); out.push('歩く人：' + v.length + ' 人、歩き出した ' + go.length + ' 人、そのうち画面から出た ' + go.filter(r => r.gone).length + ' 人、速さ ' + [...new Set(go.map(r => r.v.toFixed(3)))].join('・') + ' px/f（原作：右へ 0.875〜1.125 px/f で歩き、画面から消える）'); }
+  const v = [...seen.values()], go = v.filter(r => r.seq.length), txt = r => r.seq.slice(0, 5).map(q => q[0] + 'f×' + q[1]).join('→');
+  out.push('歩く人：' + v.length + ' 人、歩き出した ' + go.length + ' 人、そのうち画面から出た ' + go.filter(r => r.gone).length + ' 人。動き（フレーム×px/f）' + [...new Set(go.map(txt))].join('／') + '（原作：0 は 61f 止まる→1.125×24→0.1875×30→1.0×47→…、2 は 130f 止まる→1.0、4 は 88f 止まる→0.875）'); }
 { // 歩兵 4A：副番号ごとに、止まる長さと撃つ時（止まってから）
   for (const sub of [0, 2]) { const e = { ph: 0, it: 0, spec: S3.INF[0x4A][sub] }, ev = []; let walk = 0;
     for (let f = 0; f < 300; f++) { const q = S3.infStep(e, 1); if (q.dx) walk++; else ev.push(f); if (q.fire) ev.push('撃' + f); }

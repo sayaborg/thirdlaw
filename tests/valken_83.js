@@ -24,7 +24,7 @@ const out = [];
   const { w, s } = mkw(17), m = w.m; w.ghost = true; const seen = new Set(), t = []; let fly = [];
   go(w, 700, f => { for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); t.push(f); } });
   const A_ = s.parts.find(e => e.ram); A_.hp = -1; go(w, 2); const a2 = A_.hp, inv = !!A_.inv; A_.hp = -5; go(w, 2); const a3 = A_.hp > 0;
-  for (const e of s.parts) if (e.low) e.hp = 0; go(w, 700, f => { for (const q of w.shots) if (q.fly17 && !seen.has(q)) { seen.add(q); fly.push(f); } });
+  for (const e of s.parts) if (e.low) e.hp = 0; const sp = new Map(); go(w, 700, f => { for (const q of w.shots) if (q.f17 != null) { if (!seen.has(q)) { seen.add(q); fly.push(f); } const v = +(Math.hypot(q.vx, q.vy) / S.PXM / 60).toFixed(3), r = sp.get(q) || []; if (!r.length || r[r.length - 1][1] !== v) r.push([q.f17, v]); sp.set(q, r); } });   /* 飛ぶ弾の段：[変わったフレーム, 速さ px/f] */
   const fg = [...new Set(fly)];
-  out.push('場面 17：砲の初めの弾 ' + t[0] + ' f（原作 272 の待ちのあと）、A の 2 段目の耐久力 ' + a2 + '・壊せない ' + (inv && a3) + '、下の部品を壊したあとの飛ぶ弾 ' + fly.length + ' 発（' + fg.slice(0, 3).join('・') + ' f。原作：200 f ごとに 6 発）'); }
+  out.push('場面 17：砲の初めの弾 ' + t[0] + ' f（原作 272 の待ちのあと）、A の 2 段目の耐久力 ' + a2 + '・壊せない ' + (inv && a3) + '、下の部品を壊したあとの飛ぶ弾 ' + fly.length + ' 発（' + fg.slice(0, 3).join('・') + ' f。原作：200 f ごとに 6 発）、1 発目の段 ' + (sp.values().next().value || []).map(q => q[0] + 'f:' + q[1]).join('→') + '（原作：32 f 止まる → 0.5 → 97 f 目から 5.5）'); }
 console.log(out.join('\n'));
