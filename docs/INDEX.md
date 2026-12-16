@@ -16,7 +16,7 @@
 |---|---|
 | 武器の強さを J でそろえる考え方と値 | `docs/handoff/weapon-scale-proposal.md`（1〜13 章） |
 | 全部の面を自動で流した結果 | `docs/handoff/playthrough-1.md` |
-| 前の計画（終わった物） | `docs/handoff/plan-2026-12-03.md`、`plan-2026-12-04.md`、`plan-2026-12-04b.md` |
+| 前の計画（終わった物） | `docs/handoff/plan-2026-12-03.md`、`plan-2026-12-04.md`、`plan-2026-12-04b.md`、`plan-2026-12-12.md`（2026-12-12 の計画と、2026-12-16 までの PLAN の全文） |
 | ヴァルケンの武器 | `valken-code-analysis-73.md` |
 | レイノスの武器 13 種 | `leynos-code-analysis-02.md`、`-30.md` |
 | レイノス2 の機体 8 機の名前と値 | `leynos2-analysis-04.md`、`-05.md` |
@@ -254,6 +254,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/plan-2026-12-03.md` | これからの計画（2026-12-03、試作 153 の時点）【案】 |
 | `handoff/plan-2026-12-04.md` | これからの計画（2026-12-04、試作 166 の時点）【案】 |
 | `handoff/plan-2026-12-04b.md` | これからの計画（2026-12-04 の 2 つ目、試作 176 の時点） |
+| `handoff/plan-2026-12-12.md` | 2026-12-12 の計画（段階 1〜7）と、2026-12-16 までの PLAN の全文（解析のあとの 6 章を含む） |
 | `handoff/playtest-sheet.md` | 人の手で遊ぶ確認の表（playtest sheet。2026-12-16、試作 202 の時点） |
 | `handoff/playthrough-1.md` | 通しの確認 1 回目（計画 2026-12-04 の 1 番。試作 167） |
 | `handoff/playthrough-2.md` | 通しの確認 2 回目（計画 2026-12-12 の 1-3。試作 189） |
