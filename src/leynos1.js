@@ -79,10 +79,11 @@ const L1 = (function () {
   // 味方（原作 $AC04〜、$AD42〜）。耐久力は原作の値 ＋ 1（負になると撃破）。敵の弾が当たる。自機の弾は当たらない
   //  ふつうの味方（処理 $4058、値の組 $B01E）：耐久力 8、操縦は種類 1（自機の側へ歩く。撃つ処理は空なので撃たない）。332 フレームで種類 5（左へ退く）。最高速 0.6875 px／フレーム
   //  降りてくる味方（処理 $40EC、値の組 $B05E）：耐久力 12、操縦は種類 9。前 12 px の所から、毎フレーム 2 px の弾をまっすぐ撃つ。最高速 0.945 px／フレーム
-  function ally(w, sx, sy, drop, s) { s = s || w.l1; if (w.enemies.filter(e => e.hp > 0 && e.ally).length >= 9) return;   // 自機側の枠は自機のほかに 9 個
+  function ally(w, sx, sy, drop, s, opt) {   // opt：種類ごとに違う値（値の組など）を上書きする
+    s = s || w.l1; if (w.enemies.filter(e => e.hp > 0 && e.ally).length >= 9) return;   // 自機側の枠は自機のほかに 9 個
     const x = s.X(s.camL + sx), g = A.groundAt(x, s.Y(s.gTop ? s.camT : 0)), o = { ly: 1, ext: true, ally: 1, x, hr: [11 * PX, 15 * PX], suitBox: [11 * PX, 1 * PX, 31 * PX], cy: 16 * PX, mirR: 1, t: 0, pt: 0, pd: 0, stuck: 0, pilot };
     const e = (drop ? Object.assign(o, { type: 'lyallyd', pset: 'lyallyd', air: 1, vy0: 0, y: s.Y(s.camT + sy + 16), hp: 13, hp0: 13, ptype: 9, artR: 1, col: '#b09050' })
-      : Object.assign(o, { type: 'lyally', pset: 'lyally', hr: [12 * PX, 12 * PX], suitBox: [12 * PX, 1 * PX, 24 * PX], cy: 12 * PX, y: g, hp: 9, hp0: 9, ptype: 1, pto: [332, 5], nofire: 1, col: '#5080d0' })); w.enemies.push(e); return e; }
+      : Object.assign(o, { type: 'lyally', pset: 'lyally', hr: [12 * PX, 12 * PX], suitBox: [12 * PX, 1 * PX, 24 * PX], cy: 12 * PX, y: g, hp: 9, hp0: 9, ptype: 1, pto: [332, 5], nofire: 1, col: '#5080d0' })); if (opt) Object.assign(e, opt); w.enemies.push(e); return e; }
   const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
   // 通信の文。id（原作の文の番地、または番地の並び。解析 16・18・19）を渡すと、原作の絵の版では原作の文（LYTEXT。tools/build.py が入れる）を出す。無い版と試験では、こちらで書いた短い文 t を出す
   //  【案】原作は文が出ている間ゲームが止まり、ボタンで送る。ここでは止めずに、1 ページ 3 秒で送る。文の中の制御の印（〔…〕）は取り除く
