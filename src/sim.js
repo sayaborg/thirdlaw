@@ -5,6 +5,7 @@ const G0 = 9.8; // 地球の重力。脚の出力や推力はこれを基準に�
 let G = 9.8;    // その面の重力
 const PXM = (typeof process !== 'undefined' && process.env && +process.env.TL_PXM) || 0.14;     // （測定のとき環境変数 TL_PXM で差し替えられる）絵の 1 px の長さ [m]。縮尺はここだけで決める（ヴァルケンの絵。ユーザーの決定 2026-11-30：15 cm → 14 cm）
 const SC = PXM / 0.15; // m で書いてある寸法（15 cm の頃に px から直した値）を、今の縮尺へ直す倍率
+const pxf = (v, px) => v * 60 * px;   // 原作の速さ（px／フレーム）を m/s に。px は絵の 1 px の長さ [m]
 const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld で実寸と重力に合わせて換算する
   K: PXM * 11, // 長さの倍率（11 px = 1 m の頃の単位 → 今の縮尺の m）
 
@@ -12,7 +13,7 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   hip: [0, -9 / 11], sho: [0, 0.36], uArm: 0.9 / 1.65, gunUp: 0.3 / 1.65, fArm: 2.2, noz: [-0.25, -0.85], // 胴体座標（重心が原点、x は向きで反転）。上腕は原作の絵で肩から肘まで 6 px（0.90 m）、砲身の軸は肘より 2 px（0.30 m）上
   box: [-0.8, -0.9, 0.8, 1.0],
   ankle: 4.5 / 11, seg: 1.2, thigh: 9.18 / 11, shin: 10.12 / 11, legMax: 1.74, // 股関節〜足首の最大長
-  toe: 9.5 / 11, heel: 5.5 / 11, stance: 0, rollLean: 0.9, rollLeanMax: 0.85, rollHalf: 0.62, rollShift: 0.55, runFlight: 0.12, runAt: 1.15, runDip: 0.1, runPush: 0.35, runSwing: 1.8, hMove: 1.8, vRun: 9.0,
+  toe: 9.5 / 11, heel: 5.5 / 11, stance: 0, rollLean: 0.9, rollLeanMax: 0.85, rollHalf: 0.62, rollShift: 0.55, hMove: 1.8,
   hStand: 2.0, hCrouch: 1.3, hRoll: 1.15, hMin: 0.95, hLift: 2.13, lAir: 2.128,
   kz: 180, cz: 24, kzRoll: 60, czRoll: 10,
   kp: 90, kd: 16,
@@ -26,25 +27,24 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   aMag: 0, dMag: 5 / (PXM * 11),     // 磁石の靴（ユーザーの決定）。aMag：引く力を機体の質量で割った値 [m/s²]、0 で切れている。dMag：届く距離。どの場面でも 5 m（ユーザーの決定 2026-12-01：大気圏突入の場面で決めた値に、ほかの場面もそろえる。前は 0.93 m）。ここは K 倍される前の値
   mFoot: 200, hipLim: 1.5708,         // 足（足首から先）1 本の質量 [kg]（仮）。400 だと前へ倒れる回数が約 3 倍になった（乱れた入力 60 分で 19 → 64 回）ので 200 にした（22 回）。空中でだけ別の物として動かす。股関節の可動域 ±90°
   bp: [-9 / 11, 3 / 11], st: [1 / 11, 5 / 11], tBack: 77000, tSho: 40000, bpHalf: 2.356, zgKb: 4, zgA: 27, zgKp: 30, zgKd: 9, // 無重力用。背中 bp と肩 st の位置は仮（重心から px、11 px = 1 m の頃の単位で書く）。推力 [N] も仮
-  jMG: 1400, jCN: 24000, jShell: 6000, // 力積 [N·s]
+  jMG: 1400, jCN: 24000, // 力積 [N·s]
   gunM: 600, rcMax: 0.75, rcW: 20,     // 反動の受け：砲と前腕 600 kg が上腕の振りで後ろへ下がり、ばねと減衰（臨界減衰、固有角振動数 20 rad/s）で胴体へ力を伝える。行程の上限 0.75 m
-  suV: 0.5 * 60 * PXM, saV: 1.5 * 60 * PXM, saTurn: 3.0, saCd: 140 / 60, // 敵メカ（種類 10）の歩き 0.5 px/フレーム。円盤：1.5 px/フレーム、140 フレームごとに撃つ（旋回の速さ 3 rad/秒は原作の軌道の半径 約30 px から逆算）
-  walkPer: 24, wkV: 0.375 * 60 * PXM, wkA: 0x1100 / 65536 * 3600 * PXM, wkJumpT: 256 / 60, wkJumpH: 8.5 * SC, // 地上の敵メカ：歩き 0.375 px/フレーム、加速 0.066 px/フレーム²、256 フレームごとに跳ぶ（高さは原作の 57 px）
+  saV: pxf(1.5, PXM), saTurn: 3.0, saCd: 140 / 60, // 円盤（種類 18）：1.5 px/フレーム、140 フレームごとに撃つ（旋回の速さ 3 rad/秒は原作の軌道の半径 約30 px から逆算）
+  wkJumpT: 256 / 60, // 盾持ち（種類 1A）：256 フレームごとに跳ぶ（歩きの最高速は値の組 PDEF.walker。跳ぶ高さ 57 px は脚の出力 fJump で合わせてある）
   dmgJ: 0.5 * 1400 * 8 * 60 * 0.14 / 18,   // 威力 1 あたりのエネルギー [J]（ヴァルケンの単位：バルカン 1 発 47.0 kJ ＝ 威力 18）。面の作品ごとに w.dmgJ で変える
   dmgHit: 14,            // 被弾1回で減る耐久力（原作の実測）
-  enCd: 208 / 60, enShot: 2.5 * 60 * PXM, enTurn: 2 * Math.PI / 256 * 60, enRangeX: 38 * SC, enRangeY: 26 * SC, enHp: 72, dmgMG: 18, dmgCN: 40, dmgSmall: 6, // バルカンの威力 18、敵メカと円盤の弾の威力 6 は原作 // 砲台：撃つ間隔 208 フレーム、弾 2.5 px/フレーム、旋回 1/256 回転/フレーム、耐久力 72 は原作のプログラムから。自機の武器の威力と射程は仮
-  cdMG: 7 / 60, vMG: 8 * 60 * PXM, spMG: Math.atan2(0.78, 7.96), cdCN: 1.3, aimRate: 14, leanK: 0.035, leanMax: 0.4, leadMax: 1.4, airKp: 60, airKd: 13, boostLean: 0.45, // バルカンは原作：7 フレームに1発、8 px/フレーム、上・下・まっすぐの順に ±5.6° 散る
+  enCd: 208 / 60, enShot: pxf(2.5, PXM), enTurn: 2 * Math.PI / 256 * 60, enRangeX: 38 * SC, enRangeY: 26 * SC, enHp: 72, dmgMG: 18, dmgCN: 40, dmgSmall: 6, // バルカンの威力 18、敵メカと円盤の弾の威力 6 は原作 // 砲台：撃つ間隔 208 フレーム、弾 2.5 px/フレーム、旋回 1/256 回転/フレーム、耐久力 72 は原作のプログラムから。自機の武器の威力と射程は仮
+  cdMG: 7 / 60, vMG: pxf(8, PXM), spMG: Math.atan2(0.78, 7.96), cdCN: 1.3, aimRate: 14, leanK: 0.035, leanMax: 0.4, leadMax: 1.4, airKp: 60, airKd: 13, boostLean: 0.45, // バルカンは原作：7 フレームに1発、8 px/フレーム、上・下・まっすぐの順に ±5.6° 散る
   ice: [1e9, 1e9],
   mu: [1.5, 1.2], muIce: [0.12, 0.08], // [静止, 動]
 };
 const P = {};
-// 機種ごとの数値の組。物理の計算はどの機体も同じ step() を使い、その間だけ P の中身を入れ替える
 // レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT]）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
 const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600], 1: ['AS-7ES LEYNOS 2', 1.75, 700], 2: ['ASX-099 α LEYNOS', 2.00, 700], 3: ['VRS-19A GALLIVER', 2.00, 450],
   4: ['ASS-117A VALKEN', 1.25, 450], 5: ['AS-633A ZYREC', 1.50, 500], 6: ['AS-625 PHANTOMA', 1.25, 900], 7: ['VRS-00X GARWIN', 2.00, 850] };
-const PSETS = { player: null, valken: null, suit: null, walker: null, leynos: null, l2: null, lysuit: null, lyally: null, lyallyd: null };
-// レイノスの機体の値の組のうち、歩きの最高速が敵の機体（0.8125）とちがうもの（px／フレーム。原作の表は解析 08。lyally3 は横から来る味方 $ADE4 の組 $B082）。加速と跳ぶ速さは、歩きと跳びの合わせ方が決まるまで自機と同じ暫定値のまま
-const LY_VWALK = { lyally3: 0.6953, lywalk2: 1.0, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375 };
+// レイノスの機体の歩きの最高速（px／フレーム。原作の表は解析 08）。寸法はどれも自機と同じ値（絵が 1 枚で関節を決められないので【仮】）。加速と跳ぶ速さは、歩きと跳びの合わせ方が決まるまで自機と同じ暫定値のまま
+//  lysuit：敵の機体。lyally・lyallyd：味方 2 種（$B000、$F200）。lyally3：横から来る味方 $ADE4 の組 $B082
+const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.6953, lywalk2: 1.0, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375 };
 const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; };
 function useP(src) { for (const k in src) P[k] = Array.isArray(src[k]) ? src[k].slice() : src[k]; }
 // 人型の敵メカ（原作の種類 10）：脚の寸法は原作の絵から。股関節 → 膝 11.4 px、膝 → 足首 11.4 px、足首の高さ 11.5 px、股関節の高さ 19 px
@@ -52,10 +52,10 @@ const OVLEN = ['thigh', 'shin', 'ankle', 'legMax', 'lAir', 'hip', 'hStand', 'hMo
 // 機体ごとの値のうち、m で書いてある寸法を今の縮尺へ直す
 function scLen(o) { for (const k of OVLEN) if (k in o) o[k] = Array.isArray(o[k]) ? o[k].map(v => v * SC) : o[k] * SC; return o; }
 function suitOverrides() { const o = scLen({ thigh: 2.132, shin: 1.5, ankle: 0.6, legMax: 3.55, lAir: 4.11, hip: [SUIT_HIPX, -1.95], hStand: 2.85, hMove: 2.65, hCrouch: 2.25, hRoll: 2.15, hMin: 1.85,
-  toe: 2.175, heel: 1.875, vWalk: 0.5 * 60 * PXM, box: [-1.9, -2.1, 1.9, 1.9] }); o.hLift = P.hLift * 0.864; return o; }
+  toe: 2.175, heel: 1.875, box: [-1.9, -2.1, 1.9, 1.9] }); o.hLift = P.hLift * 0.864; return o; }
 // 盾持ち（種類 1A）：逆関節。寸法は調整画面で決めた関節から：股関節 (8.5,11.5)、膝 (2.5,20.5)、足首 (12.5,28)、足裏 31.5、かかと 4.5、つま先 31。重心→股関節 (-8.5,-18.5) px（原作の絵の配置）。跳ぶ高さを原作の 57 px（8.5 m）に合わせるため、脚の出力は機体重量の 9.5 倍
 function walkerOverrides() { return scLen({ thigh: 1.622, shin: 1.875, ankle: 0.525, legMax: 3.45, lAir: 3.935, hip: [-1.275, -2.775], hStand: 3.0, hMove: 2.8, hCrouch: 2.4, hRoll: 2.3, hMin: 2.0, hLift: 3.6, fJump: 8.2, fLeg2: 9.5, fLeg1: 9.5,
-  toe: 2.775, heel: 1.2, vWalk: 0.375 * 60 * PXM, box: [-2.4, -2.4, 2.4, 2.4] }); }
+  toe: 2.775, heel: 1.2, box: [-2.4, -2.4, 2.4, 2.4] }); }
 // レイノス自機（AS-5E3）：絵の 1 px ＝ 19 cm（ヴァルケンの絵とは別の縮尺。ユーザーの決定 2026-11-30）。値は m で書く（PXM では動かさない）。
 // 関節は調整画面の値（体の絵の中の座標）：股関節 (17,18.5)、膝 (19,23.5)、足首 (16,29)、足裏 32、かかと 10、つま先 25、重心 (15,10)、重心→股関節 (−1,−9)。「一応これで」＝歩かせてから見直す前提
 // 腕・噴射口・質量はまだ決めていないので、ヴァルケンの自機の値のまま（仮）。腰の高さの類は、脚の長さの比でヴァルケンの値から直す
@@ -66,6 +66,33 @@ function leynosOverrides() {
   return Object.assign(o, { thigh: th, shin: sh, ankle: 3 * px, legMax: (th + sh) * 0.992, toe: 9 * px, heel: 6 * px, hip: [-1 * px, -9 * px], hStand: 13.5 * px, artPx: px });
 }
 let SUIT_HIPX = 0.3; // 逆関節。寸法は調整画面で決めた関節から：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)、足裏 25、かかと 1、つま先 28
+// ── 機体の値の組（PSETS）──
+// 物理の計算はどの機体も同じ step() を使い、その間だけ P の中身を入れ替える（useP）。値の組は、この表 PDEF の 1 行ずつから作る（setWorld のたびに作り直す）：
+//   from：もとにする組（その組の値を全部写す）。無ければ基準の値（setWorld が B から作った P）
+//   o：寸法などの上書き（関数。基準の値が P に入った状態で呼ぶ）
+//   walk：歩きの最高速 [原作の px／フレーム, 絵の 1 px の長さ m]（ユーザーの決定 2026-12-04：作品ごとに原作の比で変える。試作 175）
+//   jump：跳ぶ力 ＝ 脚の出力の上限（fJump と両脚の fLeg2。機体の地球上の重さの倍数）
+// 跳ぶ力（試作 193。決定 2026-12-04 と 2026-12-16：作品ごとに原作の比で変える）。原作の自機の跳ぶ高さ（押し続け）を m に直した比：
+//  ヴァルケン 93 px × 0.14 ＝ 13.0 m、レイノス 70 px × 0.19 ＝ 13.3 m（1.02 倍）、レイノス2 183 px × 0.14 ＝ 25.6 m（1.97 倍。1 px ＝ 0.14 m は【推定】）。
+//  試作の軽い跳び（脚だけ）の高さをこの比にする：ヴァルケン 3.71 m（基準の値のまま）、レイノス 3.79 m、レイノス2 7.31 m。両脚の上限も同じだけ上げる（上限に当たると跳ぶ力が効かない）。
+//  敵と味方の組は jump を持たない（基準の値のまま）。レイノス2 の 8 機は自機の組を写すので自機と同じ【仮】（原作は機体ごとに違う：押し続けの高さ 118〜224 px。解析 44）
+// ヴァルケンの自機の歩きは、まだ基準の値 B.vWalk（重力で変わる）のまま。原作は 1.125 px／フレーム（表 $83:83C4）＝ 9.45 m/s で、今の 9.18 m/s と 3% ちがう【案：docs/handoff/review-2026-12-16.md】
+const PDEF = {
+  valken: {},                                                               // ASS-117A ヴァルケン（自機）：基準の値そのもの
+  suit: { from: 'valken', o: suitOverrides, walk: [0.5, PXM] },             // 人型の敵メカ（原作の種類 10）
+  walker: { from: 'valken', o: walkerOverrides, walk: [0.375, PXM] },       // 盾持ち（種類 1A）
+  leynos: { from: 'valken', o: leynosOverrides, walk: [1.125, LY_PX], jump: 12.1 },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
+  l2: { from: 'valken', walk: [1.75, PXM], jump: 16.5 },                   // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。1 px を 0.14 m と見た【推定】
+};
+for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX] };   // レイノスの敵と味方
+for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM] };                    // レイノス2 の機体 8 機（解析 44。試作 194）
+const PSETS = { player: null };   // player：今の自機の組（画面で選んだ機体。初めは valken）
+function buildPsets() {
+  for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : P);
+    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; }
+    PSETS[k] = r; }
+  PSETS.player = PSETS.valken;
+}
 const LEN = ['dMag', 'rollHalf', 'stance', 'hMove', 'hip', 'sho', 'noz', 'box', 'ankle', 'seg', 'thigh', 'shin', 'legMax', 'toe', 'heel', 'hStand', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'leadMax', 'uArm', 'fArm', 'gunUp', 'jPrep', 'kAcc', 'hDip', 'bp', 'st'];
 function setWorld(g) {
   G = g;
@@ -75,22 +102,10 @@ function setWorld(g) {
   P.I = B.M * 0.64 * k * k;
   P.kz = B.kz / (tg * tg); P.cz = B.cz / tg; P.kzRoll = B.kzRoll / (tg * tg); P.czRoll = B.czRoll / tg;
   P.kp = B.kp / (tg * tg); P.kd = B.kd / tg; P.kv = B.kv / tg; P.kCap = B.kCap * tg; P.tSwing = B.tSwing * tg;
-  P.vWalk = B.vWalk * k / tg; P.vRun = B.vRun * k / tg; P.aWalk = B.aWalk * g / G0; P.leanK = B.leanK * G0 / g;
+  P.vWalk = B.vWalk * k / tg; P.aWalk = B.aWalk * g / G0; P.leanK = B.leanK * G0 / g;
   P.airKp = B.airKp / k; P.airKd = B.airKd / t; P.rcs = B.rcs / k; P.aimRate = B.aimRate / t;
   P.drag = B.drag / k; P.TG = tg; P.K = k;
-  PSETS.player = cloneP(P); PSETS.valken = PSETS.player; PSETS.suit = Object.assign(cloneP(P), suitOverrides()); PSETS.walker = Object.assign(cloneP(P), walkerOverrides()); PSETS.leynos = Object.assign(cloneP(P), leynosOverrides());
-  PSETS.leynos.vWalk = 1.125 * 60 * LY_PX;   // レイノスの自機の歩きの最高速：原作の 1.125 px／フレーム（解析 01）。敵の機体と同じ直し方（ユーザーの決定 2026-12-04：作品ごとに原作の比で変える。試作 175）
-  PSETS.l2 = Object.assign(cloneP(P), { vWalk: 1.75 * 60 * PXM });   // レイノス2 の自機（AS-7ES LEYNOS 2）：原作の歩き 1.75 px／フレーム（解析 04）。1 px を 0.14 m と見た【推定】
-  PSETS.lysuit = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.8125 * 60 * LY_PX }); // レイノスの敵の機体：最高速は原作の 0.8125 px/フレーム。寸法は絵が 1 枚で関節を決められないので、自機と同じ値（仮）
-  for (const k in LY_VWALK) PSETS[k] = Object.assign(cloneP(PSETS.leynos), { vWalk: LY_VWALK[k] * 60 * LY_PX });
-  PSETS.lyally = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.6875 * 60 * LY_PX }); PSETS.lyallyd = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.9453 * 60 * LY_PX }); // レイノスの味方 2 種：最高速は原作の値（$B000、$F200）。寸法は自機と同じ値（仮）
-  // 跳ぶ力（試作 193。決定 2026-12-04 と 2026-12-16：作品ごとに原作の比で変える）。原作の自機の跳ぶ高さ（押し続け）を m に直した比：
-  // ヴァルケン 93 px × 0.14 ＝ 13.0 m、レイノス 70 px × 0.19 ＝ 13.3 m（1.02 倍）、レイノス2 183 px × 0.14 ＝ 25.6 m（1.97 倍。1 px ＝ 0.14 m は【推定】）。
-  // 試作の軽い跳び（脚だけ）の高さをこの比にする：ヴァルケン 3.71 m（変えない）、レイノス 3.79 m、レイノス2 7.31 m。脚の出力の上限（両脚）も同じだけ上げる（強い脚。上限に当たると跳ぶ力が効かない）。
-  // 敵と味方の値の組は、上で自機の組から写したあとなので変わらない。
-  PSETS.leynos.fJump = 12.1; PSETS.leynos.fLeg2 = 12.1;
-  PSETS.l2.fJump = 16.5; PSETS.l2.fLeg2 = 16.5;
-  for (const n in L2BODY) PSETS['l2b' + n] = Object.assign(cloneP(PSETS.l2), { vWalk: L2BODY[n][1] * 60 * PXM });   // レイノス2 の機体 8 機（解析 44。試作 194）。歩きは原作の px／フレーム。跳ぶ力は 8 機ともレイノス2 の自機と同じ【仮】（原作は機体ごとに違う：押し続けの高さ 118〜224 px。解析 44）
+  buildPsets();
 }
 setWorld(9.8);
 function setGravity(g) { G = g; } // 無重力（0）などに使う。setWorld と違い、脚の調整値は変えない
@@ -178,13 +193,12 @@ function newWorld() {
     m: {
       x: 0, y: P.hStand - P.hip[1], vx: 0, vy: 0, th: 0, om: 0, facing: 1, aim: 0,
       feet: [{ x: -P.stance, y: 0, st: 'ST', t: 0, x0: 0 }, { x: P.stance, y: 0, st: 'ST', t: 0, x0: 0 }],
-      jump: false, jumpT: 0, run: false, legPhi: 0, legOm: 0, ign: null, ignT: 0, acmd: 0, aAct: 0, landT: [0, 0], stDur: 0.27, vcmd: 0, downT: 0, getup: 0, gu: null, hp: 232, hpMax: 232, chips: 0, lv: 1, fuel: 1, cdMG: 0, cdCN: 0, rc: 0, rcv: 0, boost: false, gim: 0,
+      jump: false, jumpT: 0, legPhi: 0, legOm: 0, ign: null, ignT: 0, acmd: 0, aAct: 0, vcmd: 0, downT: 0, getup: 0, gu: null, hp: 232, hpMax: 232, chips: 0, lv: 1, fuel: 1, cdMG: 0, cdCN: 0, rc: 0, rcv: 0, boost: false, gim: 0,
       dbg: { p: 0, pReq: 0, Fx: 0, Fy: 0, lo: 0, hi: 0, slip: false, cp: 0, sup: 2 },
       ev: [], // このステップで起きた出来事（描画・効果用）
     },
     shots: [], items: [],
     enemies: ENEMIES.map(e => Object.assign({ cd: 1 + (e.x * 7.3 % 2.6), hp0: e.hp }, e)),
-    turret: { x: 90, hp: 30, cd: 2, on: true, dead: 0 },
   };
 }
 
@@ -193,7 +207,9 @@ function hitEn(en, x, y) { const s = { x, y };
   return en.suitBox ? (Math.abs(s.x - en.x) < en.suitBox[0] && s.y > en.y + en.suitBox[1] && s.y < en.y + en.suitBox[2]) : (en.type === 'walker' || en.type === 'suit') ? (Math.abs(s.x - en.x) < 16 * PXM && s.y > en.y - 5 * PXM && s.y < en.y + 45 * PXM)
         : en.hr ? (Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) : en.type === 'saucer' ? (Math.abs(s.x - en.x) < 2.2 && Math.abs(s.y - en.y) < 1.8) : en.type === 'box' ? (Math.abs(s.x - en.x) < 1.2 && s.y > en.y && s.y < en.y + 2.4) : (Math.abs(s.x - en.x) < 1.3 && Math.abs(s.y - en.y) < 1.3); }
 function shotE(s) { return s.E != null ? s.E : shotDmg(s) * (s.eJ || P.dmgJ); }   // 弾のエネルギー [J]（計画 E）。E があればそれ、無ければ 威力 × 威力 1 あたりの J
-function enDmg(w, s) { return s.wdR && s.eJ && w.enJ ? shotDmg(s) * s.eJ / w.enJ : w.enJ && s.E != null ? s.E / w.enJ : s.eJ && w.enJ ? shotDmg(s) * s.eJ / w.enJ : shotDmg(s); }   // 敵に与える威力（レイノス2 の弾は、原作の近・中・遠の傷を面の作品の単位に直す。試作 190）：エネルギー ÷ 面の作品の敵の耐久 1 あたりの J（ユーザーの決定 2026-12-04：J でそろえる）。主砲も E（1140 kJ。ヴァルケンの単位で 436）で（ユーザーの決定 2026-12-04：原作に無い武器だが、120mm 滑腔砲のような物として残す）
+// 敵に与える威力 ＝ 弾のエネルギー ÷ 面の作品の敵の耐久 1 あたりの J（w.enJ）。エネルギーの決め方は弾の種類で 1 つ：
+//  原作の近・中・遠の傷を持つ弾（レイノス2。wdR）は、その傷 × 一式の 1 あたりの J（eJ）。主砲などエネルギーそのもの（E）を持つ弾は E。ほかは威力 × eJ。enJ の無い世界（試験）は原作の威力のまま
+function enDmg(w, s) { if (!w.enJ) return shotDmg(s); if (s.wdR && s.eJ) return shotDmg(s) * s.eJ / w.enJ; if (s.E != null) return s.E / w.enJ; return s.eJ ? shotDmg(s) * s.eJ / w.enJ : shotDmg(s); }   // 敵に与える威力（レイノス2 の弾は、原作の近・中・遠の傷を面の作品の単位に直す。試作 190）：エネルギー ÷ 面の作品の敵の耐久 1 あたりの J（ユーザーの決定 2026-12-04：J でそろえる）。主砲も E（1140 kJ。ヴァルケンの単位で 436）で（ユーザーの決定 2026-12-04：原作に無い武器だが、120mm 滑腔砲のような物として残す）
 function shotDmg(s) { if (s.wdR) { const a = s.age || 0, b = s.wdB || [Infinity, Infinity]; return s.wdR[a < b[0] ? 0 : a < b[1] ? 1 : 2]; }   // レイノス2：弾が出てからのフレーム数で、近・中・遠の威力を選ぶ（解析 43。プ：$06021DBA、武器の行の 44・45 バイト目。試作 173〜189 は撃った所からの距離で、境目は【仮】だった）
   return s.wd != null ? s.wd : s.big ? P.dmgCN : P.dmgMG; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
 // ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
@@ -209,27 +225,30 @@ VWPN.puImp = 500 * 10;   // パンチの押す力 [N·s] ＝ 腕の重さ 500 kg
 //  照準は 9〜12 番が水平に固定（原作 $A294）。jk：反動（バルカンの何発ぶんか）【案：原作に反動の値はない】
 const LWPN = { name: [, 'LG-GUN', 'HG-GUN', '25-SC', '40-SC', 'GL', 'MGL', '150BZ', '203BZ', 'MISSILE', 'M.POD', 'E-AS', 'E-CN', 'D-D', 'BURST'],
   cd: [, 8, 11, 20, 20, 43, 43, 17, 15, 50, 20, 8, 8, 180, 10], pw: [, 1, 2, 1, 2, 5, 5, 5, 7, 4, 6, 1, 2, 5, 1], v: [, 10, 6, 6, 6, 2.5, 2.5, 6, 6, 2.5, 2.5, 6, 6, 6, 6],
-  k: [, 'mg', 'mg', 'sc', 'sc', 'gl', 'gl', 'bz', 'bz', 'hm', 'hm', 'pr', 'mg', 'dd', 'bu'], flat: [, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0], jk: [, 1, 2, 1, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0], jr: null,   /* 試作 192：E-CN（12）の反動を 1 → 0（光は押さない。ユーザーの決定 2026-12-16） */
+  k: [, 'mg', 'mg', 'sc', 'sc', 'gl', 'gl', 'bz', 'bz', 'hm', 'hm', 'pr', 'mg', 'dd', 'bu'], flat: [, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0],
+  light: [, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0], thru: [, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],   // light：光（E-AS・E-CN）。押す力と反動は 0（ユーザーの決定 2026-12-16。光の運動量はとても小さい）。thru：壁も抜ける（E-AS。原作 $7290。ユーザーの決定 2026-12-04）
+  jk: [, 1, 2, 1, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0], jr: null,   /* 試作 192：E-CN（12）の反動を 1 → 0（光は押さない。ユーザーの決定 2026-12-16） */
   mag: 32, rel: 48, scStep: Math.PI / 16, hmTurn: Math.PI / 8 / 4, boomR: { gl: 16, bz: 8, dd: 24 }, ddDec: 0.375 / 2, glMass: 40.4 };
+const keMG = () => 0.5 * P.jMG * P.vMG;   // バルカン 1 発の運動エネルギー [J]（47.0 kJ）。3 作の武器のエネルギーの物差し（試作 182）
 //  反動（試作 182。ユーザーの決定 2026-12-04：威力は弾の運動エネルギーで決める。J で比べ、ゲームの数への換算は最後）
 //   弾の運動エネルギー ＝ 原作の威力 × バルカン 1 発の運動エネルギー（威力 1 ＝ バルカンの威力 18 として）。反動の力積 ＝ 2 × 運動エネルギー ÷ 弾の速さ（運動量の保存）。散弾は 3 発ぶん
 //   擲弾・バズーカ・ミサイル・光・D-D は炸薬などで別に決める（まだ。前の仮の値のまま）
-function lwRecoil(id) { const KE1 = 0.5 * P.jMG * P.vMG, v = LWPN.v[id] * 60 * LY_PX, k = LWPN.k[id];
-  if (id === 12) return 0;   // E-CN は光（種類は機関砲と同じ mg）：反動なし（試作 192。前は威力 2 の機関砲と同じ反動だった）
+function lwRecoil(id) { const KE1 = keMG(), v = pxf(LWPN.v[id], LY_PX), k = LWPN.k[id];
+  if (LWPN.light[id]) return 0;   // 光：反動なし（試作 192。E-CN は種類が機関砲と同じ mg なので、前は威力 2 の機関砲と同じ反動だった）
   if (k === 'mg' || k === 'sc') return 2 * LWPN.pw[id] * KE1 / v * (k === 'sc' ? 3 : 1);
   if (k === 'gl') return LWPN.glMass * v;   // 擲弾：弾の運動量（重さは 40 mm 級の弾と同じ 40.4 kg と見た【案】）。炸薬のエネルギーは反動に入らない
   return 0; }   // バズーカ（後ろへ噴く）・ミサイル（自分で飛ぶ）・D-D・光は反動なし
 //  爆発の見た目の大きさ：炸薬のエネルギーの 1/3 乗に比例。GL（威力 5）で 16 px を基準にした【案】。試作 190 から見た目だけ（原作の爆発は点で、半径の広い爆風は無い。レイノス 解析 31）
 function lwBoom(id) { return 16 * Math.cbrt(LWPN.pw[id] / 5); }
 function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur: 0, cd: 0, mag: LWPN.mag, rel: 0, pf: false }; }   // 始めに選べる品（得点 0 で持つ物。表 $14188）
-// ── レイノス2 の武器（解析 42。任務 1 の始めの装備を原作で撃って測った）。威力は距離（近い・中・遠い）ごと、原作の表の値 ÷ 40 ──
+// ── レイノス2 の武器（解析 42。任務 1 の始めの装備を原作で撃って測った）。威力は距離（近い・中・遠い）ごと、表の威力から式で出す（解析 43）──
 // レイノス2 の自機の武器（解析 42・43）。pw：敵（装甲 0、種類 0 の弾）への傷 近・中・遠。傷 ＝ 四捨五入((表の威力 × 700 − 20000) ÷ 10000)（プ：$06033088、実：MG-120 で 82・33・12、MSL.45-A で 348）。
 // bd：近・中の境（弾が出てからのフレーム数。a < bd[0] で近、a < bd[1] で中）。kr：反動の倍率 ＝ 表の近の威力 ÷ MG-100 の 1000（運動エネルギーの比。試作 182）
 // レイノス2 の傷 1 あたりのエネルギー ＝ L2K × バルカンの威力 1 あたり（P.dmgJ）。ユーザーの決定 2026-12-16（weapon-scale-proposal 14.3 の案 3）：MG-100 の中の段 26 ＝ バルカン 18 にそろえる。
 //  1 あたり 18 ÷ 26 × 2613 J ＝ 1809 J（試作 191 までは 18 ÷ 25 ＝ 1882 J。「MG-100 の 25」は誤りだった）
 const L2K = 18 / 26;
 const L2WPN = { 'MG-120': { k: 'mg', cd: 5, v: 16, life: 10, mag: 25, rel: 21, pw: [82, 33, 12], bd: [5, 8], kr: 1200 / 1000 },
-  'MSL.45-A': { k: 'ms', acc: 0.027, life: 4, pw: [348, 348, 348] },   // ミサイル：当たった瞬間の傷 348（実）。そのあと 1 フレームに 33 が 5〜6 回続いた（実。爆発の残りと見る【推定】。試作には入れていない）
+  'MSL.45-A': { k: 'ms', acc: 0.027, life: 4, pw: [348, 348, 348], kr: 5000 / 1000 },   // ミサイル：当たった瞬間の傷 348（実）。そのあと 1 フレームに 33 が 5〜6 回続いた（実。爆発の残りと見る【推定】。試作には入れていない）
   // 散弾（解析 45。実：任務 1 の始め。原作は Y ボタン（サターンの A）で撃つ。最初の 1 回は持ち替え）：押すたびに 1 発（押し続けても 1 発）、16 フレームに 1 回まで。1 発で 16 粒。
   //  粒は向きに 16 px／f、向きと直角に −6.25〜＋6.25 px／f（原作は乱数。ここでは等しい間隔に並べる）。粒の出る所は向きに沿って 0〜15 px ばらける（同じく等間隔）。
   //  12 発ごとに込め直し（12 発目から次まで 80 フレーム）。命と近・中・遠の境と威力は表（解析 43：命 16、境 10／15、近・中・遠 208・68・33）
@@ -335,26 +354,26 @@ function stepCore(w, inp, dt) {
   if (!m.wv) { if (inp.fire && m.cdMG < HALF_F) { m.cdMG = P.cdMG; fire(P.jMG, P.vMG, 0, mgDir()); } }
   else if (m.wv.kit === 'l2') { const A_ = m.wv, nm = A_.slots[A_.cur], q = L2WPN[nm], F = 1 / 60, press = inp.fire && !A_.pf; A_.pf = !!inp.fire; for (const k in A_.ws) { A_.ws[k].cd -= dt; A_.ws[k].rel -= dt; } const a = A_.ws[nm];
     const c = Math.cos(m.aim), s_ = Math.sin(m.aim);
-    if (q.k === 'mg' && inp.fire && a.cd < HALF_F && a.rel < HALF_F) { a.cd = q.cd * F; fire(2 * q.kr * 0.5 * P.jMG * P.vMG / (q.v * 60 * PXM), q.v * 60 * PXM, 0);   /* 反動 ＝ 2 × 運動エネルギー ÷ 速さ。運動エネルギー ＝（近い威力 ÷ MG-100 の 25）× バルカン 1 発（試作 182） */ Object.assign(w.shots[w.shots.length - 1], { life: q.life * F, wdR: q.pw, wdB: q.bd, E: q.kr * 0.5 * P.jMG * P.vMG });   /* エネルギーは反動と同じ値（バルカン 1 発 × kr）。傷は原作の近・中・遠（試作 190 で分けた。前は傷 × J で、傷が変わると押す力も変わった） */   // 5 フレームに 1 発、16 px／f、10 フレームで消える（表の 32 バイト目。実測は 8〜9 フレームで画面から消えた）。25 発ごとに、次の 1 発まで 21 フレームあく（実）
+    if (q.k === 'mg' && inp.fire && a.cd < HALF_F && a.rel < HALF_F) { a.cd = q.cd * F; fire(2 * q.kr * keMG() / (pxf(q.v, PXM)), pxf(q.v, PXM), 0);   /* 反動 ＝ 2 × 運動エネルギー ÷ 速さ。運動エネルギー ＝ kr（表の近の威力 ÷ MG-100 の 1000）× バルカン 1 発（試作 182） */ Object.assign(w.shots[w.shots.length - 1], { life: q.life * F, wdR: q.pw, wdB: q.bd, E: q.kr * 0.5 * P.jMG * P.vMG });   /* エネルギーは反動と同じ値（バルカン 1 発 × kr）。傷は原作の近・中・遠（試作 190 で分けた。前は傷 × J で、傷が変わると押す力も変わった） */   // 5 フレームに 1 発、16 px／f、10 フレームで消える（表の 32 バイト目。実測は 8〜9 フレームで画面から消えた）。25 発ごとに、次の 1 発まで 21 フレームあく（実）
       if (--a.mag <= 0) { a.mag = q.mag; a.rel = q.rel * F; } }
-    if (q.k === 'sg' && press && a.cd < HALF_F && a.rel < HALF_F) { a.cd = q.cd * F; const v = q.v * 60 * PXM, E = q.kr * 0.5 * P.jMG * P.vMG;   // 散弾：粒ごとの運動エネルギーは MG と同じ決まり（近い威力 ÷ 1000 × バルカン 1 発）。反動は粒の数だけ足す
+    if (q.k === 'sg' && press && a.cd < HALF_F && a.rel < HALF_F) { a.cd = q.cd * F; const v = pxf(q.v, PXM), E = q.kr * keMG();   // 散弾：粒ごとの運動エネルギーは MG と同じ決まり（近い威力 ÷ 1000 × バルカン 1 発）。反動は粒の数だけ足す
       m.rcv += q.n * 2 * E / v / P.gunM;
       for (let k = 0; k < q.n; k++) { const f = (k + 0.5) / q.n, p = (2 * f - 1) * q.vp * 60 * PXM, b = f * q.back * PXM;
         w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: c * v - s_ * p + m.vx, vy: s_ * v + c * p + m.vy, life: q.life * F, big: 0, own: 1, wdR: q.pw, wdB: q.bd, E }); }
       m.ev.push('mg'); if (--a.mag <= 0) { a.mag = q.mag; a.rel = q.rel * F; } }
     if (q.k === 'ms' && press && a.cd < HALF_F) { a.cd = 30 * F;   // ミサイル：押すたびに 1 発。止まった所から向きのまま速くなる（実：毎フレーム 0.027 px）。反動はない【間の 30 フレームは仮】
-      w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: m.vx + c * 0.1, vy: m.vy + s_ * 0.1, life: q.life, big: 0, own: 1, wdR: q.pw, pm: 1, acc: q.acc, ux: c, uy: s_, E: 125 * 18 / 25 * P.dmgJ });   /* エネルギー：試作 189 までの値のまま（表の近の威力 ÷ 40 × レイノス2 の J）【案：ミサイルの J は未定】 */ m.ev.push('mg'); } }
+      w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: m.vx + c * 0.1, vy: m.vy + s_ * 0.1, life: q.life, big: 0, own: 1, wdR: q.pw, pm: 1, acc: q.acc, ux: c, uy: s_, E: q.kr * keMG() });   /* エネルギー：ほかの武器と同じ kr × バルカン 1 発（試作 189 までの式「125 × 18 ÷ 25 × 威力 1 あたり」と同じ値。整理 2026-12-16）【案：ミサイルの J は未定】 */ m.ev.push('mg'); } }
   else if (m.wv.kit === 'l') { const a = m.wv, id = a.slots[a.cur], K = LWPN.k[id], F = 1 / 60, LP = 60 * LY_PX, pw = LWPN.pw[id] * P.dmgMG; a.cd -= dt; a.rel -= dt;
     if (inp.fire && a.cd < HALF_F && a.rel < HALF_F) {   /* 試作 192 から BURST も撃つ（前は中身が分からないので撃たなかった） */ a.cd = LWPN.cd[id] * F;
       const base = LWPN.flat[id] ? (m.facing > 0 ? 0 : Math.PI) : m.aim, v = LWPN.v[id] * LP;
       const one = (ang, extra) => { const c = Math.cos(ang), s_ = Math.sin(ang); const q = Object.assign({ x: fr.muz[0], y: fr.muz[1], vx: c * v + m.vx, vy: s_ * v + m.vy, life: 3, big: 0, own: 1, wd: pw }, extra); w.shots.push(q); };
       { const J = lwRecoil(id); if (J) m.rcv += J / P.gunM; }
-      if (K === 'mg') { one(base, id === 12 ? { light: 1 } : undefined); if (--a.mag <= 0) { a.mag = LWPN.mag; a.rel = LWPN.rel * F; } }   // 32 発で弾切れ → 48 フレーム待つ（LG-GUN。HG-GUN も同じと読める）
+      if (K === 'mg') { one(base, LWPN.light[id] ? { light: 1 } : undefined); if (--a.mag <= 0) { a.mag = LWPN.mag; a.rel = LWPN.rel * F; } }   // 32 発で弾切れ → 48 フレーム待つ（LG-GUN。HG-GUN も同じと読める）
       else if (K === 'sc') { for (const d of [-1, 0, 1]) one(base + d * LWPN.scStep); }
       else if (K === 'gl') one(base, { grav: 1, boom: lwBoom(id), boomN: 1 });   // boom は見た目の大きさ。傷のある爆発は boomN（GL・MGL だけ）
       else if (K === 'bz') one(base, { boom: lwBoom(id) });
       else if (K === 'hm') one(base, { pm: 2, turn: LWPN.hmTurn, life: 5 });
-      else if (K === 'pr') one(base, id === 11 ? { pierce: 1, thru: 1, light: 1 } : id === 12 ? { pierce: 1, light: 1 } : { pierce: 1 });   // light：光（E-AS・E-CN）は押す力 0（ユーザーの決定 2026-12-16。光の運動量はとても小さい）   // E-AS は壁も抜ける（原作 $7290。ユーザーの決定 2026-12-04）。BURST は地形で消える（$743C）
+      else if (K === 'pr') one(base, Object.assign({ pierce: 1 }, LWPN.thru[id] ? { thru: 1 } : {}, LWPN.light[id] ? { light: 1 } : {}));   // 突き抜ける光（E-AS）。BURST は地形で消える（$743C）
       else if (K === 'dd') one(base, { dec: LWPN.ddDec, dd: 1, life: 6, nohit: 1 });
       else if (K === 'bu') one(base, { burst: 1, per: 4, hitAge: 0, bmode: 0, bt: 0, bf: Math.cos(base) >= 0 ? 1 : -1, life: 600 / 60 });   // BURST（レイノス 解析 32。プ：$E728・$743C・$755A）：威力 1（表は 0 だが、弾を作る処理が 1 を入れる）。動きは stepShots   // D-D 本体は当たりを見ない（$72C8 は当たりの処理を呼ばない）
       m.ev.push('mg'); } }
@@ -374,7 +393,7 @@ function stepCore(w, inp, dt) {
       if (a.ms2 >= 0) { a.ms2 -= dt; if (a.ms2 < 0) mis(); }
       if (inp.fire && a.cd < HALF_F) { a.cd = VWPN.msCd[L] * F; mis(); a.ms2 = VWPN.msPair * F; } }
     if (k === 3 && press && a.cd < HALF_F) {   // パンチ：押すたびに 1 回（30 フレームあける）。腕の先のすぐ前だけに当たる【案：腕は動かさず、短い当たりで表す】
-      a.cd = VWPN.puCd * F; const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = VWPN.puV * 60 * PXM;
+      a.cd = VWPN.puCd * F; const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = pxf(VWPN.puV, PXM);
       w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.puLife * F, big: 0, own: 1, wd: VWPN.puDmg[L], punch: 1 }); }
   }
   if (inp.cannon && m.cdCN < HALF_F) { m.cdCN = P.cdCN; fire(P.jCN, 95, 1); w.shots[w.shots.length - 1].E = 0.5 * P.jCN * 95; }   // 主砲：運動エネルギー ＝ ½ × 反動 × 速さ（試作 186）
@@ -437,11 +456,6 @@ function stepCore(w, inp, dt) {
     let hT = inp.crouch ? P.hCrouch : rolling ? P.hRoll : P.hStand - (P.hStand - P.hMove) * clamp(Math.abs(m.vcmd) / (0.5 * P.vWalk), 0, 1); // 動くときは腰を落とす
     // 加速・減速のあいだは腰を落とす：重心が下がり、足を遠くへ置けるので、倒れずに強く蹴れる（踏ん張れる）
     if (!rolling && !inp.crouch) hT -= P.hDip * clamp(Math.abs(inp.mx * P.vWalk - m.vx) / (0.5 * P.vWalk), 0, 1);
-    m.run = false; // 走りはなし
-    if (m.run) { // 走り：支持脚が後ろへ行くほど脚を伸ばして蹴り、体を浮かせる
-      const back = Math.max(...sup.map(f => (hip[0] - f.x) * sgn(m.vx)));
-      hT = P.hMove - P.runDip * K + P.runPush * K * clamp(back / (P.leadMax), 0, 1);
-    }
     const kz = rolling ? P.kzRoll : P.kz, cz = rolling ? P.czRoll : P.cz;
     const fMax = P.M * G0 * (sup.length > 1 ? P.fLeg2 : P.fLeg1);
     const hipH = hip[1] - yS, cyS = Math.max(0.5, m.y - yS);
@@ -637,15 +651,10 @@ function stepCore(w, inp, dt) {
   const lead = clamp(m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes) + kick, -P.leadMax, P.leadMax);
   const spread = 1 - clamp(Math.abs(m.vx) / (1.5 * P.K / P.TG), 0, 1);
   const off = i => (i ? 1 : -1) * P.stance * spread; // 止まっているときは片足を後ろ、片足を前に置いて立つ
-  // 走りの拍子：片方が着地したら、もう片方は「支持の時間＋浮く時間」後に着地する予定にする
-  const landed = i => { m.landT[i] = w.t; const o = feet[1 - i]; if (m.run && o.st === 'SW') o.landAt = w.t + m.stDur + P.runFlight * P.TG; };
-  const release = (f, i) => {
-    f.st = 'SW'; f.t = 0; f.x0 = f.x; f.y0 = f.y; f.t0 = w.t; f.landAt = null;
-    if (m.run) { m.stDur = clamp(w.t - m.landT[i], 0.08, 0.6); if (feet[1 - i].st === 'ST') f.landAt = m.landT[1 - i] + m.stDur + P.runFlight * P.TG; }
-  };
+  const release = f => { f.st = 'SW'; f.t = 0; f.x0 = f.x; f.y0 = f.y; };
   feet.forEach((f, i) => {
     if (f.st === 'ST') {
-      if (!reach(f)) { release(f, i); } // 脚が届かない → 足が離れる
+      if (!reach(f)) { release(f); } // 脚が届かない → 足が離れる
     } else if (f.st === 'RL') {
       // 車輪の位置：必要な圧力中心（加速するほど重心の後ろ）を前後の車輪で挟む。脚の届く範囲に収める
       const hh_ = hp[1] - f.y - P.ankle, rH = 0.9 * Math.sqrt(Math.max(0.01, P.legMax * P.legMax - hh_ * hh_));
@@ -656,10 +665,7 @@ function stepCore(w, inp, dt) {
       else { f.x = nx_; f.y = g; }
       if (f.st === 'RL' && !reach(f)) f.st = 'AIR';
     } else if (f.st === 'SW') {
-      let rem = (1 - f.t) * P.tSwing; // 着地までの残り時間
-      if (m.run) { // 走り：反対の足の着地から「支持の時間＋浮く時間」後に着地するよう振り出しを合わせる
-        rem = Math.max((f.landAt != null ? f.landAt : f.t0 + P.tSwing * P.runSwing) - w.t, (1 - f.t) * P.tSwing * 0.5);
-      }
+      const rem = (1 - f.t) * P.tSwing; // 着地までの残り時間
       f.t = rem <= dt ? 1 : f.t + (1 - f.t) * dt / rem;
       const xt = clamp(hp[0] + m.vx * rem + lead + off(i), hp[0] - 1.0 * P.K, hp[0] + 1.0 * P.K);
       const k = f.t * f.t * (3 - 2 * f.t);
@@ -667,7 +673,7 @@ function stepCore(w, inp, dt) {
       if (gT > f.y0 + stepMax) { xT = f.x0; gT = f.y0; }         // 段差が高すぎる → その場に下ろす
       if (gT < -1e8) gT = hp[1] - P.lAir - 1;                   // 下に足場がない
       f.x = f.x0 + (xT - f.x0) * k; f.y = f.y0 + (gT - f.y0) * k + 0.3 * P.K * Math.sin(Math.PI * clamp(f.t, 0, 1));
-      if (f.t >= 1) { f.x = xT; f.y = gT; if (reach(f)) { f.st = 'ST'; landed(i); m.ev.push('step'); } else f.st = 'AIR'; }
+      if (f.t >= 1) { f.x = xT; f.y = gT; if (reach(f)) { f.st = 'ST'; m.ev.push('step'); } else f.st = 'AIR'; }
     } else { // AIR：股関節の下に足を構え、地面に届いたら接地
       const ph = f.phi || 0;
       const tx = f.mass ? f.px : hp[0] + P.lAir * Math.sin(ph); // 接地していないときの足の位置：重さのある点として動かした結果
@@ -677,7 +683,7 @@ function stepCore(w, inp, dt) {
       f.y = (G > 0 || MAGN) ? Math.max(gA, ty) : ty;
       if ((G > 0 || MAGN) && ty <= gA && (m.vy <= 1.0 || !thinAt(f.x, gA)) && Math.abs(tx - f.x) < 0.2 * P.K && Math.abs(ph) < 0.25 && !m.jump && tilt < 0.9) {
         // 歩きより速い勢いで着地したら、入力がなくても車輪で受けて全力で止める（足では追いつけない）
-        f.y = gA; f.st = (inp.dash || Math.abs(m.vx) > 1.15 * P.vWalk) ? 'RL' : 'ST'; landed(i); m.ev.push('land');
+        f.y = gA; f.st = (inp.dash || Math.abs(m.vx) > 1.15 * P.vWalk) ? 'RL' : 'ST'; m.ev.push('land');
       }
     }
   });
@@ -696,36 +702,6 @@ function stepCore(w, inp, dt) {
 // 地上の敵メカ。数値は原作のプログラムから。
 //  walker（種類 1A）：盾を構え、自機から離れる向きへ歩く（最高 0.375 px/フレーム）。256 フレームごとに跳ぶ
 //  suit（種類 10）：自機の近く（前後 ±4.8 m のどこか）へ歩いて寄る（最高 0.5 px/フレーム）。64 フレームごとに向かう先を決め直す
-function stepWalker(w, en, dt) {
-  const m = w.m, dx = m.x - en.x, suit = en.type === 'suit';
-  if (en.gnd === undefined) { en.gnd = true; en.vx = 0; en.vy = 0; en.t = 0; en.dir = 0; en.tAI = 1e9; en.off = ((en.x * 7.1) % 9.6 + 9.6) % 9.6 - 4.8; const g0 = groundAt(en.x, en.y + 2); if (g0 > -1e8) en.y = g0; }
-  en.face = dx > 0 ? 1 : -1;
-  if (Math.abs(dx) > P.enRangeX || Math.abs(m.y - en.y) > P.enRangeY * 1.5) { if (en.gnd) return; }
-  en.t += dt; en.tAI += dt;
-  let dir = -en.face, vmax = P.wkV;
-  if (suit) {
-    if (en.tAI >= 64 / 60) { en.tAI = 0; en.dir = (m.x + en.off) > en.x ? 1 : -1; }
-    dir = en.dir; vmax = P.suV;
-  }
-  if (en.gnd) {
-    en.vx += clamp(dir * vmax - en.vx, -P.wkA * dt, P.wkA * dt);
-    const wantJump = suit ? (m.y - (en.y + 4.65) > 6.0 && en.t > 1.0) : en.t >= P.wkJumpT;
-    if (wantJump) { en.t = 0; en.vy = Math.sqrt(2 * G * P.wkJumpH); en.gnd = false; }
-  } else en.vy -= G * dt;
-  const nx = en.x + en.vx * dt;
-  if (en.gnd) en.walk = (en.walk || 0) + (suit ? 1 : -1) * en.face * en.vx * dt / PXM; // 歩いた距離（px）。絵のコマは原作と同じく距離で決まる
-  if (solidAt(nx + Math.sign(en.vx) * 2.5, en.y + 2.0) || solidAt(nx + Math.sign(en.vx) * 2.5, en.y + 6.0)) en.vx = 0; else en.x = nx;
-  if (en.gnd) {
-    const g = groundAt(en.x, en.y + 1.0);
-    if (g < en.y - 1.0) { en.gnd = false; en.vy = 0; } else en.y = g;
-  } else {
-    en.y += en.vy * dt;
-    const g = groundAt(en.x, en.y + 1.5);
-    if (en.vy <= 0 && en.y <= g) { en.y = g; en.vy = 0; en.gnd = true; }
-    if (en.vy > 0 && solidAt(en.x, en.y + 8.2)) en.vy = 0;
-  }
-  if (en.y < -400) en.hp = 0;
-}
 // 人型の敵メカ：自機と同じ物理（脚で立ち、歩き、跳ぶ）。考える処理が「左右とジャンプ」の入力を作る（原作と同じ作り）
 // ヴァルケンの敵メカ（種類 10）の武器（プ。ヴァルケン解析 21・40・41、試作 191 で読み足した）：武器 $84:9FD8、間合いの表 $83:9293（5、そのあと 112・12・12 のくり返し）。
 //  撃つ条件（$84:A190 → $82:E8AA）：自機が向いている側にいる、横・縦とも 256 px より近い、角度が横から 9 段のうち 0〜4 段（表 $83:9610。およそ 45° まで【推定】）。
@@ -734,12 +710,12 @@ function vGun(w, en, em, pm, dt) { en.gAcc = (en.gAcc || 0) + dt * 60; if (en.di
   while (en.gAcc >= 1) { en.gAcc -= 1; if (en.gN == null) { en.gN = 5; en.gI = 0; } if (--en.gN > 0) continue; en.gN = [112, 12, 12][en.gI]; en.gI = (en.gI + 1) % 3;
     const dx = pm.x - em.x, dy = pm.y - em.y, ax = Math.abs(dx) / PXM, ay = Math.abs(dy) / PXM;
     if (ax < 256 && ay < 256 && ay <= ax && Math.sign(dx) === (en.vFace || -1)) fire = true; }
-  if (!fire) return null; const dx = pm.x - em.x, dy = pm.y - em.y, L = Math.hypot(dx, dy) || 1, v = 2.5 * 60 * PXM, gx = em.x + (en.vFace || -1) * 12 * PXM, gy = em.y;
+  if (!fire) return null; const dx = pm.x - em.x, dy = pm.y - em.y, L = Math.hypot(dx, dy) || 1, v = pxf(2.5, PXM), gx = em.x + (en.vFace || -1) * 12 * PXM, gy = em.y;
   return { x: gx, y: gy, vx: dx / L * v, vy: dy / L * v, life: 6, big: 0, own: 0, dmg: 6 }; }
 function stepSuit(w, en, dt) { const keepP = Object.assign({}, P);   // 今の値の組を覚えて、終わりに戻す（場面が P に書いた値＝磁石の靴など を、自機の値の組で上書きしないため。試作 180）
   const pm = w.m, PS = PSETS[en.pset || en.type], wk = en.type === 'walker';
   if (!en.w) {
-    useP(PS); const sw = newWorld(); sw.enemies = []; sw.items = []; sw.turret.on = false; sw.turret.dead = 1e9;
+    useP(PS); const sw = newWorld(); sw.enemies = []; sw.items = [];
     const g0 = groundAt(en.x, en.y + 2), g = g0 > -1e8 ? g0 : en.y, em = sw.m;
     em.x = en.x - P.hip[0]; em.y = g + P.hStand - P.hip[1]; em.feet.forEach(f => { f.x = en.x; f.y = g; f.st = 'ST'; });
     if (en.air) { em.y = en.y + P.hStand - P.hip[1]; em.vy = en.vy0 || 0; em.feet.forEach(f => { f.y = en.y; f.st = 'AIR'; f.phi = 0; f.om = 0; }); } // 空中に出る機体（運ぶ機体から落ちるもの）：en.y を足元の高さとして、足を浮かせた状態で始める
@@ -783,23 +759,10 @@ function stepSaucer(w, en, dt) {
 const perDue = s => !s.per || s.hitAge == null || s.age - s.hitAge >= s.per - 1e-6;
 function stepShots(w, fr, dt) {
   const m = w.m, b = P.box;
-  const tu = w.turret;
-  if (tu.dead > 0) { tu.dead -= dt; if (tu.dead <= 0) tu.hp = 30; }
-  else if (tu.on) {
-    tu.cd -= dt;
-    const dx = m.x - tu.x;
-    if (tu.cd <= 0 && Math.abs(dx) < 70) {
-      tu.cd = 2.6;
-      const sy = 3.0, dy = m.y + 0.2 - sy, L = Math.hypot(dx, dy) || 1;
-      w.shots.push({ x: tu.x + dx / L * 2.5, y: sy + dy / L * 2.5, vx: dx / L * 55, vy: dy / L * 55, life: 3, big: 1, own: 0 });
-    }
-  }
   // 敵（固定砲台）：自機が画面内ほどの距離にいて、間に壁がなければ撃つ
   for (const en of w.enemies) {
     if (en.hp <= 0) continue;
-    if (en.type === 'suit') { stepSuit(w, en, dt); continue; }
-    if (en.type === 'walker') { stepSuit(w, en, dt); continue; }
-    if (en.pilot) { stepSuit(w, en, dt); continue; } // 操縦を外から渡された機体（レイノスの敵の機体・脚で歩く敵・味方）
+    if (en.type === 'suit' || en.type === 'walker' || en.pilot) { stepSuit(w, en, dt); continue; }   // 脚のある機体は自機と同じ物理（pilot：操縦を外から渡された機体。レイノスの敵の機体・脚で歩く敵・味方など）
     if (en.type === 'saucer') { stepSaucer(w, en, dt); continue; }
     if (en.ext) continue;
     if (en.type === 'box') { if (!en.init) { en.init = 1; const g0 = groundAt(en.x, en.y + 1); if (g0 > -1e8) en.y = g0; } continue; } // アイテムの箱：地面に置かれて動かない
@@ -836,10 +799,6 @@ function stepShots(w, fr, dt) {
     if (!s.thru && solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
       if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
         if (!en.inv) en.hp -= enDmg(w, s); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
-    if (!dead && s.own && tu.dead <= 0 && Math.abs(s.x - tu.x) < 1.7 && s.y < 3.8) {
-      dead = true; tu.hp -= s.big ? 10 : 1; m.ev.push(['spark', s.x, s.y]);
-      if (tu.hp <= 0) { tu.dead = 6; m.ev.push(['boom', tu.x, 1.2]); }
-    }
     if (!dead && s.own && !s.nohit) for (const en of w.enemies) {
       if (en.hp <= 0 || en.ally) continue; // 味方には自機側の弾は当たらない
       if (en.type === 'walker') { // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える

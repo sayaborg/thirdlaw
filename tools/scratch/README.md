@@ -14,3 +14,5 @@ TL_NODRAW=1 TL_CANVAS=<…/node_modules/canvas> node tools/render_shots.js dist/
 - 整えた道具は 1 つ上の `tools/`（`playthrough_plan.js` など）と `tests/`。
 
 原作のデータは入っていない（台本だけ）。
+
+- `tuning/`（2026-12-16 に `tools/tuning/` から移した）：試作 23 のころ、関節の位置を `src/sim.js` に書きこむのに使った台本と測定の手順。縮尺が 1 px ＝ 15 cm の頃の物で、`apply_*.py` は今の値の組の表（`PDEF`）の形を知らないので、そのままでは動かない。

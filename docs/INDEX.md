@@ -34,7 +34,7 @@
 | 測定と試験 | `tests/`（`sh tests/run_all.sh`） |
 | 絵とデータを作る道具 | `tools/make_*.py`、`tools/add_*_art.py`、`tools/art_pick.py` |
 | 画面をブラウザなしで動かす道具 | `tools/render_shots.js`、通しの確認は `tools/playthrough_plan.js` |
-| 関節と噴射口の位置を決める画面 | `tools/tuner/`、調整に使った台本は `tools/tuning/` |
+| 関節と噴射口の位置を決める画面 | `tools/tuner/`、調整に使った台本は `tools/scratch/tuning/`（試作 23 のころの書き捨て。今の値の組の形には当てはまらない） |
 | 文書の索引を作り直す道具 | `tools/make_docs_index.py` |
 | 原作の解析の道具 | `romtools/`（説明は各ファイルの先頭。書き捨ては `romtools/scratch/`） |
 | 原作から取り出した物 | `assets/original/`（絵 `art.json`・`sprites/`・`frames/`・`cells/`・`bg/`、音 `sound/`、文 `text/`、面のデータ `*.js`、解析の途中の結果と状態ファイル `romdata/`） |
@@ -56,7 +56,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 
 <!-- LIST -->
 
-### ヴァルケン（SFC）の解析（`docs/handoff/`、59 本）
+### ヴァルケン（SFC）の解析（`docs/handoff/`、64 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -119,11 +119,11 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-71.md` | ヴァルケン 解析 71：場面 10 の長い敵の頭が向きを決め直す時（試作 148） |
 | `handoff/valken-code-analysis-72.md` | ヴァルケン 解析 72：場面 12・13 の歩兵（試作 150） |
 | `handoff/valken-code-analysis-73.md` | ヴァルケン解析 73：自機の武器 5 種とレベル、アイテムの中身（試作 171） |
-| `handoff/valken-code-analysis-74.md` | ヴァルケン解析 74：場面 10 の崩れる岩（$82:C9E5）と、組 $83:BB87 を出す所（試作 194） |
-| `handoff/valken-code-analysis-75.md` | ヴァルケン解析 75：場面 10・14・15・16 の【仮】を確かめた（種類 80・5A・5C・5E、箱、場面 14 の物、場面 15 の時間。試作 195） |
-| `handoff/valken-code-analysis-76.md` | ヴァルケン解析 76：場面 9 の走りつづける区間は場面 16 と同じ作り。共通の画面送りと地図の並べ方（試作 196） |
-| `handoff/valken-code-analysis-77.md` | ヴァルケン解析 77：場面 8 の砲は同時に撃つ、護衛の出る位置、終わりのシャトルの動きと間 16 フレーム、本体に当たりは無い（試作 200） |
-| `handoff/valken-code-analysis-78.md` | ヴァルケン解析 78：場面 4 の噴射の傷と押し返し（右へ 2 px/f）、腕と本体が壁で止まる処理、崩れる橋げた（試作 201） |
+| `handoff/valken-code-analysis-74.md` | ヴァルケン解析 74：場面 10 の「崩れる岩」と、組 $83:BB87 を出す所（試作 194） |
+| `handoff/valken-code-analysis-75.md` | ヴァルケン解析 75：場面 10・14・15・16 の【仮】を確かめる（試作 195） |
+| `handoff/valken-code-analysis-76.md` | ヴァルケン解析 76：場面 9 の「滑りつづける」は、画面が 5 px／f で進む区間（場面 16 と同じ作り） |
+| `handoff/valken-code-analysis-77.md` | ヴァルケン 解析 77：場面 8（シャトル）の残りの【仮】（試作 200） |
+| `handoff/valken-code-analysis-78.md` | ヴァルケン 解析 78：場面 4（アーク・ノバの外壁）の残りの【仮】（試作 201） |
 
 ### レイノス（MD）の解析（`docs/handoff/`、32 本）
 
@@ -163,7 +163,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-32.md` | レイノス 解析 32：BURST の中身（試作 192） |
 | `handoff/leynos-code-analysis-33.md` | レイノス解析 33：残りの【仮】8 か所（走る光、降ろす物、落とされる機体、味方の的、6b の印、案内役、地図の書きかえ）（試作 202） |
 
-### レイノス2（SS）の解析（`docs/handoff/`、43 本）
+### レイノス2（SS）の解析（`docs/handoff/`、46 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -211,11 +211,11 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-42.md` | レイノス2 解析 42：任務 1 の始めの装備を撃って測った（試作 173） |
 | `handoff/leynos2-analysis-43.md` | レイノス2 解析 43：傷の式（自機の武器も敵の弾も）。「表の値 ÷ 40」は誤りだった（試作 190） |
 | `handoff/leynos2-analysis-44.md` | レイノス2 解析 44：機体 8 機を 1 面目で測った・ボタンの働き（試作 194） |
-| `handoff/leynos2-analysis-45.md` | レイノス2 解析 45：散弾 SG-V20 は Y で撃つ。粒・間・込め直し。武器の間の 1 ステップのずれ（試作 198） |
+| `handoff/leynos2-analysis-45.md` | レイノス2 解析 45：散弾（SG-V20）は Y ボタンで撃つ。粒・間・込め直しを測った。武器の間の 1 フレームのずれ（試作 198） |
 | `handoff/leynos2-analysis-46.md` | レイノス2 解析 46：盾は前から来た弾を防ぐ（試作 199） |
 | `handoff/leynos2-analysis-47.md` | レイノス2 解析 47：盾の耐久力は 5000（$060FB6C8）、防ぐたびに 6〜8 減る（実） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、14 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、15 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -231,6 +231,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/playthrough-1.md` | 通しの確認 1 回目（計画 2026-12-04 の 1 番。試作 167） |
 | `handoff/playthrough-2.md` | 通しの確認 2 回目（計画 2026-12-12 の 1-3。試作 189） |
 | `handoff/proto35-notes.md` | 試作 35 の記録（2026-11-29）：ステージ1〜3 を通しで |
+| `handoff/review-2026-12-16.md` | 成果物の再整理（2026-12-16、試作 199 の時点） |
 | `handoff/valken-scenes-proto58-notes.md` | ヴァルケン：場面 4〜6 に進行を入れた（試作 58、2026-12-01） |
 | `handoff/weapon-scale-proposal.md` | 武器の強さを 3 作で 1 つの物差しに（計画 E の案。2026-12-04、試作 181 の時点） |
 

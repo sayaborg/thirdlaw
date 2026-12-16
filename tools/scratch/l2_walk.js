@@ -1,6 +1,6 @@
 // レイノス自機（19 cm／px の値の組）を平地で動かして測る：立つ、歩く、止まる、跳ぶ、乱れた入力
 const S = require('/home/claude/thirdlaw/src/sim.js'); const dt = 1 / 240;
-function mk() { S.setWorld(S.G0); S.setSolids([[-4000, 4000, 0, -10, 0]]); S.setEnemies([]); S.PSETS.player = S.PSETS.l2; S.useP(S.PSETS.player); const w = S.newWorld(); w.turret.on = false; w.turret.dead = 1e9; return w; }
+function mk() { S.setWorld(S.G0); S.setSolids([[-4000, 4000, 0, -10, 0]]); S.setEnemies([]); S.PSETS.player = S.PSETS.l2; S.useP(S.PSETS.player); const w = S.newWorld(); return w; }
 function run(name, inp, T) { const w = mk(), m = w.m; let tilt = 0, down = 0, vmax = 0, ymax = 0, y0 = 0, bad = 0;
   for (let t = 0; t < T; t += dt) { const i = inp(t, m); S.step(w, Object.assign({ mx: 0, aimX: m.x + 30 * m.facing, aimY: m.y }, i), dt); if (t < 1.9) y0 = m.y;
     if (!isFinite(m.x) || !isFinite(m.th)) { bad++; break; } tilt = Math.max(tilt, Math.abs(S.wrap(m.th))); if (m.downT > 0) down += dt; vmax = Math.max(vmax, Math.abs(m.vx)); ymax = Math.max(ymax, m.y); }

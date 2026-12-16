@@ -1,7 +1,7 @@
 // 無重力の測定：押す・止まる・反動。node tests/zerog.js
 const S = require('../src/sim.js'); S.setWorld(9.8); S.setGravity(0); S.setSolids([]);
 const DT = 1 / 240, P = S.P;
-function mk(vx, aimDeg) { const w = S.newWorld(); const m = w.m; m.feet.forEach(f => f.st = 'AIR'); m.y = 100; m.vx = vx || 0; m.aim = (aimDeg || 0) * Math.PI / 180; w.turret.on = false; w.turret.dead = 1e9; return w; }
+function mk(vx, aimDeg) { const w = S.newWorld(); const m = w.m; m.feet.forEach(f => f.st = 'AIR'); m.y = 100; m.vx = vx || 0; m.aim = (aimDeg || 0) * Math.PI / 180; return w; }
 const inp = o => Object.assign({ mx: 0, my: 0, jump: false, jumpPressed: false, crouch: false, dash: false, fire: false, cannon: false, aimX: null, aimY: null }, o);
 console.log('-- 止まった状態から 1 秒押す（照準 水平）');
 for (const [n, mx, my] of [['前', 1, 0], ['後ろ', -1, 0], ['上', 0, 1], ['下', 0, -1], ['前上', 1, 1], ['後ろ上', -1, 1], ['前下', 1, -1], ['後ろ下', -1, -1]]) {
