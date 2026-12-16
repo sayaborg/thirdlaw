@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 239）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 240）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -39,7 +39,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 239 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 240 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="msg" style="position:absolute;left:0;right:0;top:12%;text-align:center;font:600 16px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#ffe9a6;text-shadow:0 0 4px #000,0 0 2px #000;pointer-events:none;letter-spacing:.08em"></div><button id="start">クリックで開始（キーボード＋マウス）</button></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
@@ -130,7 +130,7 @@ const ART = /*ART*/;
 (function () {
   const $ = id => document.getElementById(id);
   const cv = document.getElementById('cv'), g = cv.getContext('2d');
-  let VW = 256, VH = 224, PX = PXM; // 画面の大きさ（px）と 1 px の長さ（m）。面の作品の単位の表から入れる（reset。sim.js の gameUnits）
+  let OW = 256, OH = 224, VW = 256, VH = 224, PX = PXM; // OW・OH：画面の大きさ（原作の出力の px）と 1 px の長さ（m）。面の作品の単位の表から入れる（reset。sim.js の gameUnits）。VW・VH：見える世界の広さ（px）。進行の係が vw・vh を持つ面はそれ（レイノス2 の拡大。draw で毎回入れる）、ほかは OW・OH
   const GY = 190;
   const SOL = stage1Solids(PX); setSolids(SOL);
   // 敵：原作の配置表のうち、種類 0A（絵に描かれた固定砲台）を置く
@@ -187,9 +187,9 @@ const ART = /*ART*/;
   const setP = (b, v) => b.setAttribute('aria-pressed', v ? 'true' : 'false');
   function fit() { // 表示できる最大の整数倍
     const dpr = window.devicePixelRatio || 1, availW = $('wrap').clientWidth * dpr, availH = (document.body.classList.contains('touch') ? Math.max(180, window.innerHeight - 56) : Math.max(300, window.innerHeight - 150)) * dpr;
-    Z = Math.max(1, Math.floor(Math.min(availW / VW, availH / VH)));
-    cv.width = VW * Z; cv.height = VH * Z; cv.style.width = (cv.width / dpr) + 'px'; cv.style.height = (cv.height / dpr) + 'px';
-    $('hRes').textContent = cv.width + '×' + cv.height + '（' + Z + '倍）';
+    const Z0 = Math.max(1, Math.floor(Math.min(availW / OW, availH / OH)));
+    cv.width = OW * Z0; cv.height = OH * Z0; Z = cv.width / VW; cv.style.width = (cv.width / dpr) + 'px'; cv.style.height = (cv.height / dpr) + 'px';
+    $('hRes').textContent = cv.width + '×' + cv.height + '（' + cv.width / OW + '倍）';
   }
   fit(); addEventListener('resize', fit);
   let vArms = null; const A_ = { valkenArms, armsNext, VW: VWPN, LW: LWPN, leynosArms, l2Arms };   // ヴァルケンの武器（面をまたいで持ち越す。原作どおり）
@@ -213,7 +213,7 @@ const ART = /*ART*/;
     w.enArms = $('selEnArms').value === 'kit';   /* 敵の武器：原作どおりの弾か、自機と同じ一式の武器か（計画 C の残り。試作 185。試作 191 から、ヴァルケンの敵メカ・レイノスの敵の機体と脚で歩く敵・レイノス2 の歩く機体と強い機体にも） */
     w.hpK = game && mechNow !== game ? mechJ(mechNow) / mechJ(game) : 1; fullHp(w, n); }   // 別の作品の機体：耐久力は機体の J の比で（面の係があとで満たすときも w.hpK を使う）
   $('selMech').addEventListener('change', () => reset()); $('selL2W').addEventListener('change', e => { reset(); e.target.blur(); }); $('selEnArms').addEventListener('change', () => reset());
-  function reset() { const ly = STAGES[stage].ly; ({ vw: VW, vh: VH, px: PX } = gameUnits(STAGES[stage].view)); fit(); w = makeWorld(); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = w.s1 ? 'none' : ''; nextT = 0; bgOut = null; $('msg').textContent = ''; }
+  function reset() { const ly = STAGES[stage].ly; ({ vw: OW, vh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = w.s1 ? 'none' : ''; nextT = 0; bgOut = null; $('msg').textContent = ''; }
   w = makeWorld();
   for (const n in STAGES) if (!STAGES[n].has) $('selStage').querySelector('option[value="' + n + '"]').disabled = true;   // 原作のデータがない版（仮の絵の版）では選べない
   // 面の進行：ステージ1 → 2 → 3（外）→ 3（中）。クリアの表示から 4 秒で次へ
@@ -447,6 +447,7 @@ const ART = /*ART*/;
     const m = w.m, fr = frame(m), D = m.dbg, f = m.facing;
     const tx = m.x + f * 4 + m.vx * 0.3, ty = m.y - 4 + clamp(m.vy * 0.25, -8, 4);
     const cs = w.s2 || w.vs || w.ls || w.l1 || w.s3;   // 面の進行の係が画面（camL・camT。地図の px、縦は上から）を持つ面は、それに従う。どの面も高さ 0 は地図の下端 H（ステージ2 も。2026-12-16 案 E）
+    VW = cs && cs.vw || OW; VH = cs && cs.vh || OH; Z = cv.width / VW;   // 見える広さ（レイノス2 は任務ごとの倍率。l2scene.js の L2CAM）。絵は画面いっぱいに拡大して描く
     if (cs) { camX = (cs.camL + VW / 2) * PX; camY = (cs.H - GY - cs.camT) * PX; }
     else { camX += (tx - camX) * Math.min(1, dtR * 4); camY += (ty - camY) * Math.min(1, dtR * 5); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
