@@ -56,7 +56,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 
 <!-- LIST -->
 
-### ヴァルケン（SFC）の解析（`docs/handoff/`、68 本）
+### ヴァルケン（SFC）の解析（`docs/handoff/`、69 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -128,6 +128,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-80.md` | ヴァルケン 解析 80：場面 10 を抜ける所（試作 206） |
 | `handoff/valken-code-analysis-81.md` | ヴァルケン 解析 81：場面 16 の種類 70・72・76、ステージ3 の脚の多い敵（種類 52） |
 | `handoff/valken-code-analysis-82.md` | ヴァルケン プログラム解析 82（2026-12-16）：「片方だけ」の物を両方で確かめる（その 1） |
+| `handoff/valken-code-analysis-83.md` | ヴァルケン 解析 83：残りの 5 行を「両方」に（場面 10 の 60、場面 11 の 00、場面 16 の 70・72・7A・78、場面 17 の最後の敵） |
 
 ### レイノス（MD）の解析（`docs/handoff/`、34 本）
 
