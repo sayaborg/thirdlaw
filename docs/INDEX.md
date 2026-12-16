@@ -173,7 +173,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-35.md` | レイノス 解析 35：「プだけ」の物を実機で確かめ、46 行を「両方」に |
 | `handoff/leynos-code-analysis-36.md` | レイノス 解析 36：脚で歩く敵・別の種類（L20）の跳ぶ条件と速さ |
 
-### レイノス2（SS）の解析（`docs/handoff/`、57 本）
+### レイノス2（SS）の解析（`docs/handoff/`、58 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -234,9 +234,9 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-55.md` | レイノス2 解析 55：残りの敵を読んで実機で確かめた（coverage の R4〜R26） |
 | `handoff/leynos2-analysis-56.md` | レイノス2 解析 56：残っていた浅い所（R2・R8・R9・R19・R21）を両方で深めた |
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
-| `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、R11 の部品 109 と誘導弾の出どころ、R19 の添え値ごとの撃ち方、R25 の味方は撃つ、GL 4 以上の歩く機体の別種） |
+| `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、23 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、25 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -244,6 +244,8 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/NEXT_THREAD-2026-11-28.md` | 次のスレッドに渡す文（2026-11-28 の版。古い。今の版は docs/NEXT_THREAD.md） |
 | `handoff/PREPARATION.md` | 準備（リポジトリで制作を続けるために） |
 | `handoff/coverage.md` | 解析の進み具合の表（coverage。2026-12-16、試作 203・コミット a9a1dab の時点） |
+| `handoff/design-review-01.md` | 設計の見直し 1 回目（2026-12-16、コミット 0f30820 の時点。【案】） |
+| `handoff/design-review-02.md` | 設計の見直し 2 回目（2026-12-16、コミット 42fec95 の時点。【案】） |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/hitbox-body-20261216.md` | 当たり判定を機体の胴体の形から作る（試作 218、2026-12-16） |
@@ -259,8 +261,6 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/review-2026-12-16.md` | 成果物の再整理（2026-12-16、試作 202 の時点） |
 | `handoff/stage4-5-design.md` | 段階 4・5 の下調べと設計（PLAN 6 章。2026-12-16、コミット cc4119d の時点。【案】） |
 | `handoff/stage6-prep.md` | 段階 6 の下調べ（横断の仕上げ。PLAN 6 章。2026-12-16、コミット 267d7c4 の時点。【案】） |
-| `handoff/design-review-01.md` | 設計の見直し 1 回目（機体ごとの別の世界、大域の値、物理の中の敵の決まり、拍子と乱数。2026-12-16） |
-| `handoff/design-review-02.md` | 設計の見直し 2 回目（場面の番号の比べ 24 か所、遊びの決まりが画面のファイルに、入口の文書。2026-12-16） |
 | `handoff/structure-proposal.md` | 作りをそろえる下調べ（PLAN 6 章の段階 3 と 6-2。2026-12-16、コミット 883dd77 の時点。【案】） |
 | `handoff/valken-scenes-proto58-notes.md` | ヴァルケン：場面 4〜6 に進行を入れた（試作 58、2026-12-01） |
 | `handoff/verify-20261216.md` | 解析の検証（2026-12-16 の 2 回目） |
