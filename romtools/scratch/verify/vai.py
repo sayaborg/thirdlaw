@@ -19,3 +19,4 @@ for f in range(N):
 for s,t in tr.items():
     print(hex(s),'f',t[0][0],'〜',t[-1][0])
     print('  ',' '.join('%d:dx%+.0f dy%+d 向%d 画%d'%(f,dx,dy,fc,sx) for f,dx,dy,fc,X,sx in t[::20]))
+    if '--v' in sys.argv: d=collections.Counter(round(t[i+1][4]-t[i][4],3) for i in range(len(t)-1)); print('   1 f の横の差（地図）',d.most_common(8))
