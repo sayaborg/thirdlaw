@@ -164,6 +164,30 @@
   // 大きな飛ぶ艇（灰 $060A05D4・緑 $060A05D0）の銃の向き（解析 55 の 2 章。プ）：90 f ごとに自機への向きを決め直し、砲は 1 f に 20/1024 周ずつそちらへ回る。弾 6 px／f。向きの範囲 FF58〜01F0 は入れていない【未】
   //  爆弾（解析 57 の 3 章。プ＋実）：灰は自機との横の差が 80 px 以内の f に数えへ 1、緑は動いている f に 2 を足し、組の 1 発目は first・2・3 発目は next（GL 1〜5）に届くと落とす。
   //   爆弾は縦に 1/16 px／f² で 灰 3・緑 6 px／f まで落ち、自機か地形に当たると爆発（毎 f 式の値で灰 2・緑 5 の傷を 34・15 f。止まった自機では 3・7）。爆弾そのものは傷を与えない。撃てるかは読んでいない（撃てないとした【推定】）
+  // 宇宙の小さい敵の動き（$060A0234 の 0A44・0AB4。検証 15.1・20 章。プ＋実。単位は px／f）：0A44 で残り時間を 16＋（乱数 & 48）f に、的を自機の位置から各軸 ((乱数 & 7) − 3)×16 px ずらした所に決め、
+  //  的への向きに大きさ acc の加速を持つ。0AB4 は毎 f その加速を速さに足し、各軸 ±max で止める。残り時間が尽きたら 0A44 へ。〔試作 237〕前は画面の横 64〜192 の往復（flyMove）を借りていた。
+  //  縦で地形に当たって縦の速さが下向きなら着く段 09AC へ移る（重力のある所の道）が、試作の配置は無重力の所だけなので入れていない【未】
+  const R14M = { t: [16, 48], off: [7, 3, 16], acc: 2 / 16, max: 3 };
+  const r14Move = (s, w, e) => { const m = w.m; if (e.vx == null) { e.vx = 0; e.vy = 0; }
+    if (!(e.t14 > 0)) { const B = () => Math.floor(rnd(s) * 256), O = R14M.off, tx = m.x + ((B() & O[0]) - O[1]) * O[2] * PX, ty = m.y + ((B() & O[0]) - O[1]) * O[2] * PX, L = Math.hypot(tx - e.x, ty - e.y) || 1;
+      e.t14 = R14M.t[0] + (B() & R14M.t[1]); e.ax = (tx - e.x) / L * R14M.acc; e.ay = (ty - e.y) / L * R14M.acc; }
+    e.t14--; e.vx = A.clamp(e.vx + e.ax, -R14M.max, R14M.max); e.vy = A.clamp(e.vy + e.ay, -R14M.max, R14M.max); e.x += e.vx * PX; e.y += e.vy * PX; };
+  // 大きな飛ぶ艇の動き（物の ＋80 の状態。動く $060A08D8・止まる $060A0A10。検証 15.4・21 章。プ。単位は px／f）：動く間は、自機との横の差が far px より大きければ自機の方へ acc、
+  //  far 以内なら逆向きに dec を足す（速いまま通りこし、向こう側でゆっくり止まる）。速さは max まで。速さが stop 以内になるか、前後 probe[0] px・縦 ±probe[1] px の 2 点が地形に当たったら止まる状態へ。
+  //  縦は動く間だけ、目標の高さ（出た高さ。原作は出た高さ − 置き場の値 r10＋16。試作の配置はその値を持たないので 0 とした【未】）へ vy ずつ寄せる。
+  //  止まる間は横の速さを 1 f に dec ずつ 0 へ戻し、wait[0]＋wait[1]×（乱数 0〜3）f 待ってから、また動く。
+  //  居る時間（欄 ＋24）：出た時に life f。尽きると縦の目標が地図のいちばん上になり、横の加速の向きが逆になる（自機から離れて上へ去る）。
+  //  〔試作 237〕前は画面の横 64〜192 の往復と上下のゆれ（flyMove）を借りていた。原作の ＋12 は位置でなく傾き（絵の回す量）なので、上下のゆれは無い。
+  //  部品（$06034FB8）を下げている間の上限 4 px／f は、試作が部品を出していないので入れていない【未】
+  const R3M = { far: 80, acc: 4 / 16, dec: 1 / 16, max: 8, stop: 2 / 16, wait: [60, 60], vy: 0.5, life: 1800, probe: [56, 8] };
+  const r3Move = (s, w, e) => { if (e.still) return; const m = w.m, U = 1 / PX;
+    if (e.mv == null) { e.mv = 'go'; e.hv = 0; e.life3 = R3M.life; }
+    const away = --e.life3 < 0, ty = away ? s.Y(0) : e.hy, hit = d => A.solidAt(e.x + d * R3M.probe[0] * PX, e.y + R3M.probe[1] * PX) || A.solidAt(e.x + d * R3M.probe[0] * PX, e.y - R3M.probe[1] * PX);
+    if (e.mv === 'go') { const dx = (m.x - e.x) * U, d = (Math.sign(dx) || 1) * (away ? -1 : 1); e.hv += Math.abs(dx) > R3M.far ? d * R3M.acc : -d * R3M.dec; e.hv = A.clamp(e.hv, -R3M.max, R3M.max);
+      e.y += A.clamp((ty - e.y) * U, -R3M.vy, R3M.vy) * PX;
+      if (Math.abs(e.hv) <= R3M.stop || hit(Math.sign(e.hv))) { e.mv = 'stop'; e.wt = R3M.wait[0] + R3M.wait[1] * Math.floor(rnd(s) * 4); } }
+    else { e.hv -= Math.sign(e.hv) * Math.min(Math.abs(e.hv), R3M.dec); if (--e.wt <= 0) e.mv = 'go'; }
+    if (!hit(Math.sign(e.hv))) e.x += e.hv * PX; };
   const R4 = { re: 90, turn: 20, near: 80, first: [280, 240, 200, 180, 120], next: [200, 180, 150, 120, 90], bomb: { '60A05D4': ['60A0464', 1, 3, 2, 34], '60A05D0': ['60A0158', 2, 6, 5, 15] }, acc: 1 / 16, hr: 6 };
   // 任務 6 の最後（R22。解析 55 の 14 章。プ＋実）：戦う敵ではなく、腕 3 本が艦を離し、艦が下へ落ちて消える演出。4 つとも撃っても減らない。演出の間、自機は動かない（実）。
   //  腕（$060A8448・85C4・869A → 動き $060A8510）：段階の番号が 9 になると、30・50・118 f 待って、横に 0.5 px／f で 360 f 動いて止まる（向きは艦から離れる側【推定：r9 の欄は読んでいない】。縦 −0.5 px／f の段の長さ (12,r11) は読んでいない【未】：入れていない）。
@@ -285,7 +309,7 @@
     '60A0464'(s, w, e) { r4bomb(s, w, e); },
     '60A0158'(s, w, e) { r4bomb(s, w, e); },
     '60A013C'(s, w, e) { const g = gl1(w), m = w.m, f = m.x > e.x ? 1 : -1;   // 上の R14
-      flyMove(s, e);
+      r14Move(s, w, e);
       if (e.ty == null) { e.ty = (e.par & 255) || (g + 1 >= 4 ? 1 : 0); e.k14 = -Math.floor(rnd(s) * (R14.wait[g] + R14.len[e.ty][g] + 4)); }
       const W = R14.wait[g] + 1, L = R14.len[e.ty][g] + 1, k = ++e.k14 - W; if (k >= L + R14.sw) { e.k14 = 0; return; } if (k < 0 || k >= L || k % R14.every[e.ty]) return;
       if (e.ty === 0) l2aim(w, e, '06039254'); else l2msl(s, w, e.x + f * R14.at[0] * PX, e.y + R14.at[1] * PX, f, R14.turn[e.ty][g], MSLPW.r14); },
@@ -450,7 +474,7 @@
           else if (--e.pt <= 0) e.ph = 0;   // 撃ったあと、次に動き出すまで約 50 f（実：$060A33BC から $060A3224 まで 26〜52 f）
           //  〔訂正 試作 223〕撃つのは誘導弾 5 発（$060A33BC。解析 55 の 8 章。プ＋実）。前の「弾 1 発・6.4 px／f【推定】」は誤り。出る所は R15.at（向いている側へ横、縦は原作の向き）
           e.x += e.vx * PX; e.y += e.vy * PX; }
-        else if (e.k7 === 100) { flyMove(s, e); if (e.h === '60A05D4' || e.h === '60A05D0') { const g = gl1(w), B = R4.bomb[e.h]; e.nb = (e.nb || 0) + (e.h === '60A05D4' ? (Math.abs(m.x - e.x) <= R4.near * PX ? B[1] : 0) : (e.still ? 0 : B[1])); if (e.nb >= (e.bi ? R4.next[g] : R4.first[g])) { e.nb = 0; e.bi = ((e.bi || 0) + 1) % 3; const b = mk('l2fly', 1, [R4.hr, R4.hr], { x: e.x, y: e.y, ly: 1, inv: 1, col: '#5a5a4a', k7: 100, h: B[0], age: 0, pts: 0, glw: 0, vx: 0, vy: 0, cap: B[2], pw: [B[3], B[4]] }); s.act.push(b); w.enemies.push(b); } const want = Math.atan2(m.y - e.y, m.x - e.x); if (e.age % R4.re === 1 || e.ga == null) e.want = want; e.ga = turnTo(e.ga ?? want, e.want, R4.turn); if (e.rest == null) e.rest = GLT.fWait[g]; if (--e.rest < 0) { const k = -e.rest; if (k > 0 && k < GLT.fLen[g] && k % 8 === 0) l2shot(w, '06039128', e.x, e.y, e.ga); if (k >= GLT.fLen[g]) e.rest = GLT.fWait[g]; } }   // 飛ぶ大きい敵（$060A05D4。解析 32）：180 f 待って、60 f の間 8 f おきに 7 発（6 px／f、自機へ）。これをくり返す。画面の外でも撃つ（実）。〔試作 223〕緑（$060A05D0）も同じ銃（解析 55 の 2 章：GL 5 で 150 f 待ち・120 f に 14 発、組の間 270 f。プ＋実）。撃つのは数えの 8・16・…（0 と終わりの時は撃たない。前は 1 発多かった）
+        else if (e.k7 === 100) { if (R4.bomb[e.h]) r3Move(s, w, e); else flyMove(s, e); if (R4.bomb[e.h]) { const g = gl1(w), B = R4.bomb[e.h]; e.nb = (e.nb || 0) + (e.h === '60A05D4' ? (Math.abs(m.x - e.x) <= R4.near * PX ? B[1] : 0) : (e.still ? 0 : B[1])); if (e.nb >= (e.bi ? R4.next[g] : R4.first[g])) { e.nb = 0; e.bi = ((e.bi || 0) + 1) % 3; const b = mk('l2fly', 1, [R4.hr, R4.hr], { x: e.x, y: e.y, ly: 1, inv: 1, col: '#5a5a4a', k7: 100, h: B[0], age: 0, pts: 0, glw: 0, vx: 0, vy: 0, cap: B[2], pw: [B[3], B[4]] }); s.act.push(b); w.enemies.push(b); } const want = Math.atan2(m.y - e.y, m.x - e.x); if (e.age % R4.re === 1 || e.ga == null) e.want = want; e.ga = turnTo(e.ga ?? want, e.want, R4.turn); if (e.rest == null) e.rest = GLT.fWait[g]; if (--e.rest < 0) { const k = -e.rest; if (k > 0 && k < GLT.fLen[g] && k % 8 === 0) l2shot(w, '06039128', e.x, e.y, e.ga); if (k >= GLT.fLen[g]) e.rest = GLT.fWait[g]; } }   // 飛ぶ大きい敵（$060A05D4。解析 32）：180 f 待って、60 f の間 8 f おきに 7 発（6 px／f、自機へ）。これをくり返す。画面の外でも撃つ（実）。〔試作 223〕緑（$060A05D0）も同じ銃（解析 55 の 2 章：GL 5 で 150 f 待ち・120 f に 14 発、組の間 270 f。プ＋実）。撃つのは数えの 8・16・…（0 と終わりの時は撃たない。前は 1 発多かった）
           //  〔試作 223〕任務 5 の最後の敵・任務 6 の耐久力 10000 の機体（$060A1CA8）は L2H の表へ移した（前の「330〜470 f に 4 回に 1 回 15 発【仮】」は解析 55 の 9 章の決まりで置きかえた）
           //  〔試作 225〕任務 6 の 68 機（$060A66C4）は L2H の表へ移した（R19。添え値 0〜4 の撃ち方。前の「添え値 1＝319 f ごとに 8 発」は添え値 2 の姿だった：解析 58 の 3 章）
           //  〔試作 223〕任務 6 の 11 機の敵（$060A62B0）は L2H の表へ移した（1 回り 93 f に 1 発。前の「続く 3 フレームに 1 発ずつ」は近くの機体の弾が混じった数だった：解析 55 の 10 章）
