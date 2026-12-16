@@ -37,8 +37,8 @@ const out = [];
 }
 { // 脚の多い敵（種類 52。解析 81）：歩く 96 f・撃つ 80 f（24・32・40・48 f 目に 4 発）、64 f ごとに向き、256 f ごとに跳ぶ
   const w = mkw('inn'), s = w.s3, m = w.m; w.god = true; put(w, 1060, 1016); run(w, 0.5, () => ({}));
-  const e = w.enemies.find(q => q.type === 'walk' && Math.abs(s.mx(q.x) - 936) < 200); let shots = 0, jumps = 0, vmax = 0, ph = e ? e.ph : -1, chg = [], air = false;
-  if (e) for (let f = 0; f < 60 * 12; f++) { const seen = new Set(w.shots); run(w, 1 / 60, () => ({})); if (e.hp <= 0) break; shots += w.shots.filter(o => !seen.has(o) && !o.own && Math.hypot(o.x - e.x, o.y - e.y) < 16 * PX).length; vmax = Math.max(vmax, Math.abs(e.wv || 0)); if (e.ph !== ph) { chg.push(f); ph = e.ph; } if (!e.grounded && !air) jumps++; air = !e.grounded; }
+  const e = w.enemies.find(q => q.art === 's3walk' && Math.abs(s.mx(q.x) - 936) < 200); let shots = 0, jumps = 0, vmax = 0, ph = e ? e.ph : -1, chg = [], air = false;
+  if (e) for (let f = 0; f < 60 * 12; f++) { const seen = new Set(w.shots); run(w, 1 / 60, () => ({})); if (e.hp <= 0) break; shots += w.shots.filter(o => !seen.has(o) && !o.own && Math.hypot(o.x - e.x, o.y - e.y) < 16 * PX).length; const gr = e.wv !== undefined ? e.grounded : e.w && e.w.m.feet.some(q => q.st !== 'AIR'), v = e.wv !== undefined ? Math.abs(e.wv) : e.w ? Math.abs(e.w.m.vx) / (S.PXM * 60) : 0; vmax = Math.max(vmax, v); if (e.ph !== ph) { chg.push(f); ph = e.ph; } if (!gr && !air) jumps++; air = !gr; }
   const per = chg.slice(1).map((f, i) => f - chg[i]);
   out.push('脚の多い敵：' + (e ? '12 秒で段の長さ ' + per.slice(0, 4).join('・') + ' f、この敵の弾 ' + shots + ' 発、跳んだ ' + jumps + ' 回、歩きの最高 ' + vmax.toFixed(3) + ' px／f' : '見つからない'));
 }

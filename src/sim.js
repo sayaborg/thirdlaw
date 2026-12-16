@@ -82,10 +82,12 @@ let SUIT_HIPX = 0.3; // 逆関節。寸法は調整画面で決めた関節か�
 //  試作の軽い跳び（脚だけ）の高さをこの比にする：ヴァルケン 3.71 m（基準の値のまま）、レイノス 3.79 m、レイノス2 7.31 m。両脚の上限も同じだけ上げる（上限に当たると跳ぶ力が効かない）。
 //  レイノスの敵と味方は機体ごとに原作の比（LY_JUMP。試作 203）。ヴァルケンの敵は基準の値のまま。レイノス2 の 8 機も機体ごとに原作の比（L2BODY の跳ぶ力。tools/fit_l2_jump.js）
 // 歩きの最高速は、どの組も原作の px／フレーム × 1 px の長さ（walk）。ヴァルケンの自機は 1.125 px／フレーム（表 $83:83C4）＝ 9.45 m/s（2026-12-16 案 C。前は基準の値 B.vWalk ＝ 重力で変わる 9.18 m/s）
+const S3WALK_JUMP = 4.8;   // ステージ3 の脚の多い敵の跳ぶ力（tools/fit_v_jump.js：種類 10 の軽い跳び 3.42 m × (3.10 ÷ 4.1)² ＝ 1.96 m に届く値）
 const PDEF = {
   valken: { walk: [1.125, PXM] },                                           // ASS-117A ヴァルケン（自機）：基準の値。歩きは原作の 1.125 px／フレーム
   suit: { from: 'valken', o: suitOverrides, walk: [0.5, PXM] },             // 人型の敵メカ（原作の種類 10）
   walker: { from: 'valken', o: walkerOverrides, walk: [0.375, PXM] },       // 盾持ち（種類 1A）
+  s3walk: { from: 'suit', walk: [0.75, PXM], jump: S3WALK_JUMP },          // ステージ3 の脚の多い敵（種類 52。解析 81）：歩きは原作の 0.75 px／フレーム。体は種類 10 の機体と同じ【案】。跳ぶ力は tools/fit_v_jump.js
   leynos: { from: 'valken', o: leynosOverrides, walk: [1.125, LY_PX], jump: 12.1 },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
   l2: { from: 'valken', walk: [1.75, PXM], jump: 16.5 },                   // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。1 px を 0.14 m と見た【推定】
 };
