@@ -41,7 +41,7 @@ sdirs = [os.path.join(root, 'assets', 'original', 'sound', g) for g in ('valken'
 bgmx = 'const BGMLIST = ' + (_json.dumps(bgm) if bgm else 'null') + ';'
 lpf = os.path.join(root, 'assets', 'original', 'sound', 'loops.json')
 bgmx += 'const BGMLOOP = ' + (open(lpf).read() if bgm and os.path.exists(lpf) else 'null') + ';'   # くり返しの切れ目（秒。始め・終わり）   # 音楽の名前の一覧（原作の音。dist/sound/ に写す。リポジトリの dist は入れない）
-stage = '\n'.join([bgmx, lytx, vktx, vkdx, open(s1data if use_local and os.path.exists(s1data) else s1ph, encoding='utf-8').read(), rd('src/talk.js'), rd('src/stage1.js'), opt(s2data, 'const STAGE2 = null;'), rd('src/stage2.js'), opt(s3data, 'const STAGE3 = null;'), rd('src/stage3.js'), rd('src/stage1boss.js'), opt(l1data, 'const LEYNOS1 = null;'), rd('src/leynos1.js'), opt(vsdata, 'const VSCENES = null;'), rd('src/vscene.js'), rd('src/l2scene.js'), opt(lydata, 'const LEYNOS = null;'), rd('src/leynos.js'),
+stage = '\n'.join([bgmx, lytx, vktx, vkdx, open(s1data if use_local and os.path.exists(s1data) else s1ph, encoding='utf-8').read(), rd('src/talk.js'), rd('src/stage1.js'), opt(s2data, 'const STAGE2 = null;'), rd('src/stage2.js'), opt(s3data, 'const STAGE3 = null;'), rd('src/stage3.js'), rd('src/stage1boss.js'), opt(l1data, 'const LEYNOS1 = null;'), rd('src/leynos1.js'), opt(vsdata, 'const VSCENES = null;'), rd('src/vscene.js'), rd('src/l2scene.js'), opt(lydata, 'const LEYNOS = null;'), rd('src/leynos.js'), rd('src/game.js'),
                    open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
 out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', stage)
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)

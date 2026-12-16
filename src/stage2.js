@@ -194,7 +194,12 @@ const S2 = (function () {
     s.solT -= dt; if (s.solT <= 0) { s.solT = 0.25; solids(w); }
     s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); }
   }
-  const api = { init, step, spawn, sx, sy, PX, X, Y, OFF, GATE, build, all: () => ALL };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く
+  // 無敵（試験用）のとき：前半（phase 1）で自機が画面の外へ出たら、画面の中（左から 60 px、高さ 112 px）へ戻す。地形と岩もすり抜けるので、外へ流れ出ても進めるように
+  function ghost(w) { const q = w.m, s = w.s2; if (s.phase === 1 && (sx(s, q.x) < 12 || sx(s, q.x) > 250 || sy(s, q.y) < 0 || sy(s, q.y) > 224)) { q.x = (s.camL + 60) * PX; q.y = Y(112); q.vx = w.refVx; q.vy = 0; } }
+  // 画面の表示（page.html が出す。msg：言葉、mode・spd・zg：動きの欄。速さは画面に対して）
+  const hud = w => { const s = w.s2, m = w.m; return { msg: s.msgT > 0 ? s.msg : '', mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
+    zg: '進んだ距離 ' + s.camL.toFixed(0) + ' px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.boss && s.boss.hp > 0 ? '　機動兵器 ' + Math.max(0, s.boss.hp).toFixed(0) + '/500' : '') }; };
+  const api = { init, step, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, build, all: () => ALL, has: () => !!D };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く
   if (node) module.exports = api;
   return api;
 })();
