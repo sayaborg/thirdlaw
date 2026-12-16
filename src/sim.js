@@ -124,7 +124,8 @@ let SOLIDS = [[-1e6, 1e6, 0, -50]];
 let ENEMIES = []; // 面に置く敵のひな形 [{x, y, hp, kind}]
 function setEnemies(a) { ENEMIES = a; }
 function setSolids(a) { SOLIDS = a; }
-// 5番目の値が 1 の箱は「すり抜け足場」：上から乗れるが、下からは通り抜け、胴体は当たらない
+// 5番目の値が 1 の箱は「すり抜け足場」：上から乗れるが、下からは通り抜け、胴体は当たらない。下＋ジャンプで降りられる
+// 5番目の値が 2 の箱は、すり抜け足場と同じだが降りられない（ヴァルケン ステージ3 の壊せる足場 42。解析 82 の 3.2）
 let IGN = null; // いま降りようとしている足場の上面（その足場には乗らない）
 function groundAt(x, yMax) { // x の位置で、yMax 以下にある一番高い上面
   let g = -1e9;
@@ -133,7 +134,7 @@ function groundAt(x, yMax) { // x の位置で、yMax 以下にある一番高�
 }
 // 上面は傾いていてもよい（r[5], r[6] = 左端・右端の高さ。なければ水平）
 function topOf(r, x) { return r[5] === undefined ? r[2] : r[5] + (r[6] - r[5]) * clamp((x - r[0]) / (r[1] - r[0]), 0, 1); }
-function thinAt(x, y) { for (const r of SOLIDS) if (r[4] && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
+function thinAt(x, y, k) { for (const r of SOLIDS) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
 function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && x > r[0] && x < r[1] && y < topOf(r, x) && y > r[3]) return r; return null; }
 
 
@@ -516,7 +517,7 @@ function stepCore(w, inp, dt) {
   IGN = m.ign;
   if (m.ign !== null && (hip[1] < m.ign - 0.5 || w.t > m.ignT)) m.ign = IGN = null; // 足場の下へ抜けた
   if (inp.jumpPressed && sup.length && !m.jump) {
-    if (inp.crouch && sup.every(f => thinAt(f.x, f.y))) { // 下＋ジャンプ：すり抜け足場から降りる
+    if (inp.crouch && sup.every(f => thinAt(f.x, f.y, 1))) { // 下＋ジャンプ：すり抜け足場から降りる
       m.ign = IGN = sup[0].y; m.ignT = w.t + 1.5; for (const f of feet) f.st = 'AIR'; sup.length = 0; m.ev.push('drop');
     } else { m.jump = true; m.jPrep = true; m.jumpT = 0; m.ev.push('jump'); }
   }
@@ -741,6 +742,7 @@ function stepCore(w, inp, dt) {
   feet.forEach((f, i) => {
     if (f.st === 'ST') {
       if (!reach(f)) { release(f); } // 脚が届かない → 足が離れる
+      else if (groundAt(f.x, f.y + 0.5 * K) < f.y - 0.6 * K) f.st = 'AIR';   // 足の下の床が無くなった（壊れた足場など。車輪の「足場が切れた」と同じ決まり。試作 216）
     } else if (f.st === 'RL') {
       // 車輪の位置：必要な圧力中心（加速するほど重心の後ろ）を前後の車輪で挟む。脚の届く範囲に収める
       const hh_ = hp[1] - f.y - P.ankle, rH = 0.9 * Math.sqrt(Math.max(0.01, P.legMax * P.legMax - hh_ * hh_));
@@ -882,7 +884,8 @@ function stepShots(w, fr, dt) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; s.age = (s.age || 0) + dt * 60;   // age：出てからのフレーム数（レイノス2 の威力の近・中・遠はこれで決まる。解析 43）
     if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
     let dead = s.life <= 0;
-    if (!s.thru && solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
+    if (s.emerge && !solidAt(s.x, s.y)) s.emerge = 0;   // emerge：地形の中から出る弾（天井から落ちるかけら。ヴァルケン 44）は、一度地形の外へ出るまで地形に当たらない
+    if (!s.thru && !s.emerge && solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
       if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && hitEn(en, s.x, s.y)) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
         if (!en.inv) en.hp -= enDmg(w, s); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
     if (!dead && s.own && !s.nohit) for (const en of w.enemies) {

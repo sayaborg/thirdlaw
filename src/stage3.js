@@ -77,6 +77,16 @@ const S3 = (function () {
     if (e.ph === 0) { const jump = (e.c & 255) === 0; if (!jump && (e.c & 63) === 0) e.dir = (m.x - em.x) / PX + e.off < 0 ? -1 : 1; if (e.t7 >= 96) { e.ph = 1; e.t7 = 0; } o = { mx: e.dir, jump }; }
     else { e.dir = m.x < em.x ? -1 : 1; if (e.t7 >= 24 && e.t7 <= 48 && e.t7 % 8 === 0) aimed(w, { x: em.x, y: e.y + e.cy }, 2.5, 8, 'shotEn'); if (e.t7 >= 80) { e.ph = 0; e.t7 = 0; } o = { mx: 0, jump: false }; }
     e.fr = Math.floor(e.c / 5) % 20; e.mir = e.dir > 0; e.last = { mx: o.mx, jump: false }; return o; }
+  // 歩兵（ヴァルケン 種類 4A・62。プ＋実。解析 82 の 3.4）：96 フレーム歩き（最高速 0.75 px/f）、止まって自機の側を向き、表を 8 フレームずつ進めて撃つ。弾は自機をねらって 2.5 px/f、傷は組の値
+  //  stop：止まる長さ（f）、at：撃つフレーム（止まってから）、dmg：傷。4A は副番号 0・2 で違う（組 $83:ABEF・$83:AC1F）、62 は組 $83:C300
+  //  原作は機体と同じ考える処理（256 f ごとに跳ぶ。解析 81）も使うが、跳びは入れていない【未】
+  const INF = { walk: 96, vmax: 0.75, v: 2.5, 0x4A: { 0: { stop: 33, at: [24], dmg: 2 }, 2: { stop: 9, at: [0, 8], dmg: 2 } }, 0x62: { stop: 49, at: [40, 48], dmg: 18 } };
+  // 歩く人（種類 48 の副番号 0・2・4）の速さ。実測は 8 人で 0.875〜1.125 px/f。副番号との対応は【推定】
+  const PEOPLE = { 0: 0.875, 2: 1, 4: 1.125 };
+  // 1 フレーム進める。side は自機のいる側。返す値：dx（この フレームに歩く px）、fire（撃つ）
+  function infStep(e, side) {
+    if (e.ph === 0) { if (++e.it >= INF.walk) { e.ph = 1; e.it = 0; e.face = side; } return { dx: side * INF.vmax, fire: false }; }
+    const fire = e.spec.at.includes(e.it); if (++e.it >= e.spec.stop) { e.ph = 0; e.it = 0; } return { dx: 0, fire }; }
   function aimed(w, e, spd, dmg, art, n) { // 自機を狙う。向きは n 方向に丸める（原作は 32 方向）
     const m = w.m; let a = Math.atan2(-(m.y - e.y), m.x - e.x); const st = 2 * Math.PI / (n || 32); a = Math.round(a / st) * st;
     return shot(w, e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, dmg, art);
@@ -97,10 +107,11 @@ const S3 = (function () {
     else if (k === 0x3E) E.push(mk('e3e', 180, [22, 20], { x, y, art: 's3e3e', tx: x, ty: y }));                                       // 敵機
     else if (k === 0x3C) { const e = mk('door', 360, [18, 55], { x, y: s.Y(o[2] + 5), art: 's3door', open: 0, inWall: 1 }); e.box = [s.X(o[1] - 16), s.X(o[1] + 16), s.Y(o[2] - 48), s.Y(o[2] + 58), 0]; s.dyn.push(e.box); E.push(e); }
     else if (k === 0x40) { const e = mk('wall', 110, [13, 32], { x, y, oy: o[2], len: 8, art: 's3wall', inWall: 1 }); e.box = [x - 11 * PX, x + 11 * PX, y, y - 8 * PX, 0]; s.dyn.push(e.box); E.push(e); }   // 隔壁
-    else if (k === 0x42) { const e = mk('plat', 200, [26, 10], { x, y, art: 's3plat', inWall: 1 }); e.box = [x - 24 * PX, x + 24 * PX, y + 8 * PX, y - 8 * PX, 0]; s.dyn.push(e.box); E.push(e); } // 壊せる足場
-    else if (k === 0x44) E.push(mk('drop', 2048, [7, 8], { x, y, inv: 1, ph: 0, art: 's3drop' }));                                       // 天井から落ちる物（壊せない）
+    else if (k === 0x42) { const e = mk('plat', 200, [40, 8], { x, y, art: 's3plat', inWall: 1 }); e.box = [x - 40 * PX, x + 40 * PX, y + 8 * PX, y - 8 * PX, 2]; s.dyn.push(e.box); E.push(e); } // 壊せる足場（$82:BFE8。箱 80×16、耐久力 200）：下からは抜けて上に乗れ、下＋跳ぶでは降りられない（sim.js の箱の 5 番目の値 2。解析 82 の 3.2）。縦穴をふさぐので、壊さないと下へ行けない
+    else if (k === 0x44) E.push(mk('drop', 2048, [7, 8], { x, y, inv: 1, ph: 0, art: 's3drop' }));                                       // 天井から落ちる物（壊せない。$82:BEB8）
+    else if (k === 0x48 && o[3] !== 8) E.push(mk('walker48', 1, [0, 0], { x, y, ph: 0, v: PEOPLE[o[3]], art: 's3inf' }));                    // 歩く人（副番号 0・2・4。当たりの箱は無い。解析 82 の 3.3）。絵は歩兵の絵を借りる（見た目）。副番号 8（大型機が通ると吹き飛ぶ飾り）は絵が無いので置かない【未】
     else if (k === 0x46) E.push(mk('mine', 120, [8, 8], { x, y, ph: 0, wait: 20 + Math.floor(rnd(s) * 21), art: 's3mine' }));           // 追う機雷
-    else if (k === 0x4A) E.push(mk('inf', 1, [6, 8], { x, y, ph: 0, art: 's3inf' }));                                                     // 歩兵
+    else if (k === 0x4A) E.push(mk('inf', 1, [6, 8], { x, y, ph: 0, it: 0, spec: INF[0x4A][o[3]] || INF[0x4A][0], art: 's3inf' }));          // 歩兵（副番号で撃ち方が違う。下の INF）
     else if (k === 0x52) E.push({ type: 'suit', pset: 's3walk', pilot: walkPilot, x, y, hp: 180, hp0: 180, art: 's3walk', cy: 14 * PX, suitBox: [24 * PX, 0, 28 * PX], c: 0, t7: 0, ph: 0, dir: -1, off: Math.floor(rnd(s) * 64) - 32 });   // 脚の多い敵（ひな形 $83:AC7F）：ほかの機体と同じ物理で動く（ユーザーの決定 2026-12-16）。off は物ごとの目標のずれ $28（−32〜＋31）。当たりの箱と絵の位置は前の決まった動きのときと同じ
     else if (k === 0x4E) room(w);
     else if (k === 0x50) s.lane.on = true;                                                                                                 // 通路のミサイルの進行役
@@ -139,22 +150,22 @@ const S3 = (function () {
       else if (e.type === 'wall') { // 隔壁：自機が近づくと天井から下りる（最大 64 px）。下りる速さは仮
         if (Math.abs(dxp) < 96 && Math.abs(py - e.oy - 32) < 72) e.len = Math.min(64, e.len + 2);
         e.box[3] = e.y - (e.len + 2) * PX; e.hr[1] = (e.len + 4) * PX; e.cy = e.y - e.len / 2 * PX;
-      } else if (e.type === 'drop') { // 自機が真下（横 24 px 以内）に来ると、16 フレーム後に落ちる。当たると 16
+      } else if (e.type === 'drop') { // 自機との横の差が 24 px 未満になると、16 フレーム待ち、そのあと 4 フレームごとにかけらを出し続ける。かけらは下へ 6〜8 px/f、自機の箱に入っているフレームごとに傷 16（プ＋実。解析 82 の 3.1）
         if (e.ph === 0 && Math.abs(dxp) < 24 && dyp > 0) { e.ph = 1; e.t = 0; }
-        else if (e.ph === 1 && e.t >= 16) e.ph = 2;
-        else if (e.ph === 2) { e.vy -= A.G0 / FPS; e.y += e.vy / FPS; const g = A.groundAt(e.x, e.y + 0.5);
-          if (near(w, e, 7, 8)) { bump(w, e.x, e.y, 800, 0, e.vy); A.hurt(w, 16); e.hp = 0; boom(w, e.x, e.y); }
-          else if (g > -1e8 && e.y - 8 * PX <= g) { e.hp = 0; boom(w, e.x, e.y); } }
+        else if (e.ph === 1 && e.t >= 16 && (e.t - 16) % 4 === 0) shot(w, e.x + (rnd(s) - 0.5) * 4 * PX, e.y - 8 * PX, (rnd(s) - 0.5) * 0.25, 6 + rnd(s) * 2, 16, 'shotEn', { big: 0, per: 1, emerge: 1 });   // 横のばらつき（±2 px・±0.125 px/f）は【推定】。per 1：抜けるまで毎フレーム当たる（無敵で 25 フレームに 1 回）。地形に当たると消える
       } else if (e.type === 'mine') { // 追う機雷：待って、自機へ 64 フレーム突っ込む（加速して減速、最高 約 1.7 px/f）。待ちは毎回 2 フレームずつ短くなる。当たると 20
         if (e.ph === 0) { e.vx *= 0.9; e.vy *= 0.9; if (e.t >= e.wait) { e.ph = 1; e.t = 0; const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; e.ux = (m.x - e.x) / L; e.uy = (m.y - e.y) / L; } }
         else { const a = (e.t <= 32 ? 1 : -1) * 0.053 * VPF * FPS; e.vx += e.ux * a / FPS; e.vy += e.uy * a / FPS; if (e.t >= 64) { e.ph = 0; e.t = 0; e.wait = Math.max(0, e.wait - 2); } }
         e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = Math.floor(e.t / 6) % 4;
         if (A.solidAt(e.x, e.y)) { e.x -= e.vx / FPS; e.y -= e.vy / FPS; e.vx = e.vy = 0; }
         if (near(w, e, 8, 8)) { const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; if (!w.ghost) A.impulse(m, e.x, e.y, 9000 * (m.x - e.x) / L, 9000 * (m.y - e.y) / L); A.hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }
-      } else if (e.type === 'inf') { // 歩兵：約 100 フレーム自機へ走り、止まって 1 発（威力 2）
-        ground(e, 8);
-        if (e.ph === 0) { const v = (0.65 + 0.35 * ((e.t >> 4) & 1)) * VPF * Math.sign(dxp || 1); stepX(e, v / FPS, 8); e.mir = dxp < 0; e.fr = 1 + Math.floor(e.t / 5) % 6; if (e.t >= 100) { e.ph = 1; e.t = 0; } }
-        else { e.fr = 7; if (e.t === 16) aimed(w, { x: e.x, y: e.y + 4 * PX }, 2.5, 2, 'shotEn', 16); if (e.t >= 34) { e.ph = 0; e.t = 0; } }
+      } else if (e.type === 'inf') { // 歩兵（下の infStep。ヴァルケンの場面 12 の歩兵 62 も同じ）
+        ground(e, 8); const q = infStep(e, Math.sign(dxp || 1));
+        if (q.dx) { stepX(e, q.dx * PX, 8); e.mir = q.dx < 0; e.fr = 1 + Math.floor(e.it / 5) % 6; } else e.fr = 7;
+        if (q.fire) aimed(w, { x: e.x, y: e.y + 4 * PX }, INF.v, e.spec.dmg, 'shotEn', 16);
+      } else if (e.type === 'walker48') { // 歩く人：画面の x が 208 未満になるまで待ち、右へ歩いて画面から出ると消える
+        ground(e, 8); if (e.ph === 0 && sx - s.camL < 208) e.ph = 1;
+        if (e.ph === 1) { e.x += e.v * PX; e.fr = 1 + Math.floor(e.t / 5) % 6; if (sx - s.camL > 280) e.hp = -1; }
       } else if (e.type === 'laun') { /* 丸い部屋の発射機は room() が動かす */ }
       else if (e.type === 'carrier') { // 大型機：カメラが近づくと右へ飛び去る
         if (e.ph === 0 && s.camL >= CARRIER_GO) { e.ph = 1; say(s, '（通信）大型機の反応', 2); }
@@ -240,7 +251,7 @@ const S3 = (function () {
     s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); }
     for (let i = s.fx.length - 1; i >= 0; i--) { s.fx[i].t += dt; if (s.fx[i].t > s.fx[i].life) s.fx.splice(i, 1); }
   }
-  const api = { init, step, PX, ROOM, LANES, has: () => !!D };
+  const api = { init, step, PX, ROOM, LANES, INF, infStep, has: () => !!D };   // INF・infStep はヴァルケンの場面 12 の歩兵も使う
   if (node) module.exports = api;
   return api;
 })();

@@ -4,6 +4,7 @@
 const VS = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : { P, G0, setSolids, setGravity, groundAt, solidAt, clamp, PXM, keepInside, setGame, fullHp, hurt, hpN };
+  const ST3 = node ? require('./stage3.js') : S3;   // ステージ3 と歩兵の動き（infStep）を共にする
   const D = node ? require('../assets/original/vscenes.js').VSCENES : (typeof VSCENES !== 'undefined' ? VSCENES : null);
   const PX = A.PXM, FPS = 60, MAG = 9.8;   // 磁石の靴：ステージ3 の外と同じ強さ（ユーザーの決定）
   function init(w, n) {
@@ -432,11 +433,11 @@ const VS = (function () {
       for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; const x = s.X(o.x), y = s.Y(o.y); let e = null;
         if (o.k === 100) e = mk('v12hover', 500, [32, 16], { x, y, ly: 1, col: '#6a7a9a', hy: y, dir: -1, uv: 0 });
         else if (o.k === 106) e = mk('v12fly', 500, [16, 16], { x, y, ly: 1, col: '#8a6a4a', hv: 0, uv: 0 });
-        else if (o.k === 98) e = mk('v12inf', 1, [8, 8], { x, y: A.groundAt(x, y + 8 * PX) > -1e8 ? A.groundAt(x, y + 8 * PX) + 8 * PX : y, ly: 1, col: '#c0a070', ph: 0, it: 0 });   // 種類 62：歩兵（処理 $82:C183、耐久力 1、箱 16×16。解析 68 の 5 章）。動きはステージ3 の歩兵と同じ処理（解析 26）なので、試作のステージ3 と同じ動きにした（stage3.js の inf）
+        else if (o.k === 98) e = mk('v12inf', 1, [8, 8], { x, y: A.groundAt(x, y + 8 * PX) > -1e8 ? A.groundAt(x, y + 8 * PX) + 8 * PX : y, ly: 1, col: '#c0a070', ph: 0, it: 0, spec: ST3.INF[0x62] });   // 種類 62：歩兵（処理 $82:C183、耐久力 1、箱 16×16。解析 68 の 5 章）。動きはステージ3 の歩兵と同じ処理（解析 26）なので、試作のステージ3 と同じ動きにした（stage3.js の inf）
         else if (HP12[o.k]) e = { type: 'suit', x, y, hp: HP12[o.k], hp0: HP12[o.k], age: 0, pilot: P7[50], cd: 16 };
         if (e) { e.k7 = o.k; s.act.push(e); w.enemies.push(e); } }
       for (const e of s.act) { if (e.hp <= 0) continue; e.age = (e.age || 0) + 1; const k = e.k7, side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
-        if (k === 98) { e.it++; if (e.ph === 0) { e.x += side * (0.65 + 0.35 * ((e.it >> 4) & 1)) * PX; const g = A.groundAt(e.x, e.y + 8 * PX); if (g > -1e8) e.y = g + 8 * PX; if (e.it >= 100) { e.ph = 1; e.it = 0; } } else { if (e.it === 16) aimed(w, { x: e.x, y: e.y + 4 * PX }, 2.5, 2); if (e.it >= 34) { e.ph = 0; e.it = 0; } } }
+        if (k === 98) { const q = ST3.infStep(e, side); if (q.dx) { e.x += q.dx * PX; const g = A.groundAt(e.x, e.y + 8 * PX); if (g > -1e8) e.y = g + 8 * PX; } if (q.fire) aimed(w, { x: e.x, y: e.y + 4 * PX }, ST3.INF.v, e.spec.dmg); }   // 歩兵 62：ステージ3 の歩兵と同じ処理（stage3.js の infStep。止まって 40・48 f 目に 2 発、傷 18。解析 82 の 3.4）
         else if (k === 100) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * 0.625 * PX; if (rnd(s) < 1 / 256) e.uv = 3; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; if (tlist(e, TLC38D)) aimed(w, { x: e.x + side * 32 * PX, y: e.y + 10 * PX }, 2.5, 18); }   // 種類 64：組 $83:C288、武器 $84:C544（$84:9FD5 と同じねらい撃ち）、間合いの表 $83:C38D（16 のあと 120・12。解析 41）。威力 18・銃口 (±32, −10)（組の ＋2C・＋26〜2A。解析 55 の 11 章）
         else if (k === 106) { e.hv = Math.max(-1.125, e.hv - 0.086); e.x += e.hv * PX; if (!e.drop && (sx < 128 || e.hp <= 0)) { e.drop = 1; const d = { type: 'suit', x: e.x, y: e.y, hp: HP12[104], hp0: HP12[104], age: 0, pilot: P7[50], cd: 16, k7: 104, face: -1 }; s.act.push(d); w.enemies.push(d); }   /* 落とす物は種類 68 の敵のアサルトスーツ（$84:C5A3 → $84:C57A：ひな形 $83:C397、組 $83:C3B2、処理 $82:9EE1、耐久力 600、左向き。解析 64） */ if (e.ty === undefined) e.ty = s.my(e.y); if (e.drop === 1) { e.drop = 2; e.uv += 4; } e.uv += s.my(e.y) > e.ty ? 0.0625 : -0.0625; e.y += e.uv * PX;   /* 高さ：出たときの高さ（＋34）へ毎フレーム 0.0625 ずつ寄せる（$82:D6EE。減衰なし）。落としたとき縦の速さを上へ 4（DEC $1E ×4）。原作は目標を 0x60 上げる計算をしているが書き戻していない（$82:D760〜D766）ので、上へはねてから元の高さへ戻る。解析 70 */ if (sx < -80 || s.my(e.y) < s.camT - 80) e.hp = 0; }
         else if (tlist(e, k === 102 ? TLC38D : TL9293) && (e.face || -1) === side) aimed(w, { x: e.x + side * (k === 108 ? 8 : 12) * PX, y: e.y + 20 * PX }, 2.5, 18); }   /* 威力 18（組 $83:C342・C3B2・C1E9 の ＋2C。解析 55 の 11 章） */   // 種類 66・68・6C：武器 $84:9FD5（自機をねらう。向いている側だけ）。間合いの表は 66 が $83:C38D、68・6C が $83:9293（解析 41）

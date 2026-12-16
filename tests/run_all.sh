@@ -29,6 +29,7 @@ if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 起動（ブラウザなし�
 echo "== 関節の動いた範囲（自機）"; node joint_range.js
 echo "== 磁石の靴（無重力の床）"; node magnet.js
 if [ -f ../assets/original/stage3data.js ]; then echo "== ステージ3 の仕掛け"; node stage3_func.js; fi
+if [ -f ../assets/original/stage3data.js ]; then echo "== ステージ3 の物（落ちる物・壊せる足場・歩く人・歩兵。解析 82）"; node valken_s3_kinds.js; fi
 echo "== ステージ1 の最後の敵"; node stage1boss_func.js
 echo "== レイノス自機（平地）"; node leynos_walk.js
 echo "== レイノス2 自機（平地）"; TL_PSET=l2 node leynos_walk.js

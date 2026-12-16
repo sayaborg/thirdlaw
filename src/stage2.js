@@ -64,8 +64,8 @@ const S2 = (function () {
     const vn = (m.vx - evx) * nx + (m.vy - evy) * ny; if (vn >= 0) return;
     const J = -vn * A.P.M * mo / (A.P.M + mo); A.impulse(m, e.x, e.y, J * nx, J * ny);
   }
-  // 自機の箱の半分（px）。触れる物と機雷が使う。原作の自機の箱は ±10・±20（解析 82 の 2.3）で、機雷の作動 58 px・傷 42 px はそれとの和。自機の箱を原作に合わせるかはご判断待ち（STATUS）なので、今の試作の値のまま
-  const MB = [16, 22];
+  // 自機の箱の半分（px）。触れる物と機雷が使う。原作の自機の箱 ±10・±20（解析 82 の 2.3。機雷の作動 58 px・傷 42 px はそれとの和）。ステージ3 の near と同じ値（試作 216 でそろえた。前は ±16・±22）
+  const MB = [10, 20];
   const touch = (w, e, hx, hy) => Math.abs(w.m.x - e.x) < (MB[0] + hx) * PX && Math.abs(w.m.y - e.y) < (MB[1] + hy) * PX;
   const mk = (s, type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, t: 0, x: 0, y: 0, cd: 0 }, o);
 
