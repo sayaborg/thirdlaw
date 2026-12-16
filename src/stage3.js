@@ -5,9 +5,9 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
+  const A = node ? require('./sim.js') : { P, gameUnits, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
   const D = node ? require('../assets/original/stage3data.js').STAGE3 : (typeof STAGE3 !== 'undefined' ? STAGE3 : null);
-  const PX = node ? A.PXM : PXM, FPS = 60, VPF = PX * FPS;           // 1 px/フレーム ＝ 9 m/s
+  const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）           // 1 px/フレーム ＝ 9 m/s
   const MAG = 9.8;                                      // 磁石の靴の力（機体の質量あたり、m/s²）。地上の重さと同じ 51 kN（ユーザーの決定 2026-11-29）
   const ROOM = { cx: 1664, cy: 128, r: 107, lockX: 1543, trig: 1543 };   // 丸い部屋（中心、発射機の半径、カメラを止める位置）
   const HATCH = [1632, 256, 1696, 272];                 // 丸い部屋の床の扉（当たりの表には無い。物体 4E が持つ）

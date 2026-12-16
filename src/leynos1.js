@@ -3,9 +3,9 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, PSETS, useP, setSolids, groundAt, solidAt, clamp, LY_PX, setGame, fullHp, getG: () => G };
+  const A = node ? require('./sim.js') : { P, PSETS, useP, setSolids, groundAt, solidAt, clamp, gameUnits, setGame, fullHp, getG: () => G };
   const D = node ? require('../assets/original/leynos1data.js').LEYNOS1 : (typeof LEYNOS1 !== 'undefined' ? LEYNOS1 : null);
-  const PX = A.LY_PX, VW = 320, VH = 224;
+  const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('l'), VW = 320, VH = 224;   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
   const HOME = [160, 144];            // 自機が留まる画面の位置（横、足元の縦）。原作は横 160・物体の中心の縦 128（足元はその 16 px 下）
   function init(w) {
     A.setGame(w, 'l');
@@ -29,7 +29,6 @@ const L1 = (function () {
     s.camT = A.clamp(feet - HOME[1], 1, s.H - VH - 1);
   }
   // ── 進行（原作の値。docs/handoff/leynos-code-analysis-03・04）。1/60 秒ごとに tick ──
-  const FPS = 60, VPF = PX * FPS;                     // 1 px/フレーム ＝ 11.4 m/s
   const RATE = [288, 480];                            // 敵の出やすさ（65536 分のいくつ／フレーム）。難しさの表の 1 番目（何も選ばないときの値。実機で 2 段目が 480 になるのを確かめた）。383 フレームと 768 フレームで切り替わる
   const SHIP = { x0: 5376, v: 0.5, hp: 36, hr: [64, 24], stopX: 256, score: 2800 };   // 敵の艦：画面の横 5120 px（開始時の画面の位置 256 を足して地図の横 5376 px）から毎フレーム 0.5 px で左へ。耐久力 36
   // 砲の表（原作の 18 バイトの形。解析 08・17）：[横のずれ, 縦のずれ（下が正）, フレームの AND の値, 比べる値, 弾の速さ（px／フレーム）, 撃てる向き（8 方位のビット。省くと全部）]
