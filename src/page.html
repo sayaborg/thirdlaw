@@ -387,11 +387,8 @@ const ART = /*ART*/;
   function draw(dtR) {
     const m = w.m, fr = frame(m), D = m.dbg, f = m.facing;
     const tx = m.x + f * 4 + m.vx * 0.3, ty = m.y - 4 + clamp(m.vy * 0.25, -8, 4);
-    if (w.s2) { camX = (w.s2.camL + VW / 2) * PX; camY = (240 - GY - w.s2.camT) * PX; } // ステージ2：カメラは進行（S2）が決める（S2 の縦の原点は地図の縦 240。ほかの面は地図の下端 H）
-    else if (w.vs) { camX = (w.vs.camL + VW / 2) * PX; camY = (w.vs.H - GY - w.vs.camT) * PX; }
-    else if (w.ls) { camX = (w.ls.camL + VW / 2) * PX; camY = (w.ls.H - GY - w.ls.camT) * PX; } // レイノスの場面：カメラは LS が決める
-    else if (w.l1) { camX = (w.l1.camL + VW / 2) * PX; camY = (w.l1.H - GY - w.l1.camT) * PX; } // レイノス：カメラは進行（L1）が決める
-    else if (w.s3) { camX = (w.s3.camL + VW / 2) * PX; camY = (w.s3.H - GY - w.s3.camT) * PX; } // ステージ3：カメラは進行（S3）が決める
+    const cs = w.s2 || w.vs || w.ls || w.l1 || w.s3;   // 面の進行の係が画面（camL・camT。地図の px、縦は上から）を持つ面は、それに従う。どの面も高さ 0 は地図の下端 H（ステージ2 も。2026-12-16 案 E）
+    if (cs) { camX = (cs.camL + VW / 2) * PX; camY = (cs.H - GY - cs.camT) * PX; }
     else { camX += (tx - camX) * Math.min(1, dtR * 4); camY += (ty - camY) * Math.min(1, dtR * 5); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
     const sh = shake > 0.3 ? [Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake)] : [0, 0];
