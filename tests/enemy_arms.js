@@ -20,9 +20,9 @@ function push(kind) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld()
   if (kind === 'punch') { m.wv = S.valkenArms(); m.wv.cur = 3; } else if (kind === 'vu3') { m.wv = S.valkenArms(); m.wv.cur = 0; m.wv.lv[0] = 3; } else if (kind === 'mg120') { m.wv = S.l2Arms(); m.wv.cur = 0; } else if (kind === 'sg') { m.wv = S.l2Arms(); m.wv.cur = 2; } else { m.wv = S.leynosArms(); m.wv.slots = [kind === 'ecn' ? 12 : 1]; m.wv.cur = 0; }
   for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
   const fr = S.frame(m), g = S.groundAt(fr.muz[0] + 4 * S.PXM, m.y + 5), en = { type: 'suit', x: fr.muz[0] + (kind === 'punch' ? 6 : 30) * S.PXM, y: g, hp: 1e9, hp0: 1e9, pilot: () => ({ mx: 0, jump: false }) }; w.enemies = [en];
-  for (let i = 0; i < 8; i++) S.step(w, { aimX: en.x, aimY: fr.muz[1] }, dt);
+  for (let i = 0; i < 120; i++) S.step(w, { aimX: en.x, aimY: en.w ? en.w.m.y : fr.muz[1] }, dt);   /* 腕を相手の胴体へ向けておく（試作 218 から） */
   const ev0 = en.w.m.vx, mv0 = m.vx; let hitAt = -1; const h0 = en.hp;
-  for (let i = 0; i < 240; i++) { S.step(w, { fire: i < 2, aimX: en.x, aimY: fr.muz[1] }, dt); if (hitAt < 0 && en.hp < h0) { hitAt = i; break; } }
+  for (let i = 0; i < 240; i++) { S.step(w, { fire: i < 2, aimX: en.x, aimY: en.w.m.y }, dt);   /* 相手の胴体の真ん中をねらう（試作 218 から、弾は胴体の形にだけ当たる。脚の間は抜ける） */ if (hitAt < 0 && en.hp < h0) { hitAt = i; break; } }
   return hitAt < 0 ? '当たらず' : '相手の横の速さ ' + (en.w.m.vx - ev0 >= 0 ? '+' : '') + (en.w.m.vx - ev0).toFixed(2) + ' m/s、撃った側 ' + (m.vx - mv0 >= 0 ? '+' : '') + (m.vx - mv0).toFixed(2) + ' m/s'; }
 console.log('パンチ（ヴァルケン）：' + push('punch') + '（5000 N·s ÷ 5240 kg ＝ 0.95 m/s。足の摩擦で少し減る）');
 console.log('E-CN（光、レイノス）：' + push('ecn') + '（押さない）');

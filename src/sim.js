@@ -12,6 +12,7 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   M: 5240, I: 0,          // 胴体の質量と慣性（脚は質量なし）
   hip: [0, -9 / 11], sho: [0, 0.36], uArm: 0.9 / 1.65, gunUp: 0.3 / 1.65, fArm: 2.2, noz: [-0.25, -0.85], // 胴体座標（重心が原点、x は向きで反転）。上腕は原作の絵で肩から肘まで 6 px（0.90 m）、砲身の軸は肘より 2 px（0.30 m）上
   box: [-0.8, -0.9, 0.8, 1.0],
+  head: 1.5,   // 頭の上の端（胴体座標の縦）。胴体の形は box と頭の点で、地形との当たり（下の pts）と弾の当たり（bodyHit）が同じ形を使う（試作 218）
   ankle: 4.5 / 11, seg: 1.2, thigh: 9.18 / 11, shin: 10.12 / 11, legMax: 1.74, // 股関節〜足首の最大長
   toe: 9.5 / 11, heel: 5.5 / 11, stance: 0, rollLean: 0.9, rollLeanMax: 0.85, rollHalf: 0.62, rollShift: 0.55, hMove: 1.8,
   hStand: 2.0, hCrouch: 1.3, hRoll: 1.15, hMin: 0.95, hLift: 2.13, lAir: 2.128,
@@ -100,7 +101,7 @@ function buildPsets() {
     PSETS[k] = r; }
   PSETS.player = PSETS.valken;
 }
-const LEN = ['dMag', 'rollHalf', 'stance', 'hMove', 'hip', 'sho', 'noz', 'box', 'ankle', 'seg', 'thigh', 'shin', 'legMax', 'toe', 'heel', 'hStand', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'leadMax', 'uArm', 'fArm', 'gunUp', 'jPrep', 'kAcc', 'hDip', 'bp', 'st'];
+const LEN = ['dMag', 'rollHalf', 'stance', 'hMove', 'hip', 'sho', 'noz', 'box', 'head', 'ankle', 'seg', 'thigh', 'shin', 'legMax', 'toe', 'heel', 'hStand', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'leadMax', 'uArm', 'fArm', 'gunUp', 'jPrep', 'kAcc', 'hDip', 'bp', 'st'];
 function setWorld(g) {
   G = g;
   const k = B.K, t = Math.sqrt(k), tg = Math.sqrt(k * G0 / g); // 長さ k 倍・重力 g での時間の倍率
@@ -236,7 +237,11 @@ function enBox(en) {
   if (en.hr) { const ox = en.ho ? en.ho[0] : 0, oy = en.ho ? en.ho[1] : 0; return [ox - en.hr[0], oy - en.hr[1], ox + en.hr[0], oy + en.hr[1]]; }
   return EN_BOX[en.type] || EN_BOX._;
 }
-function hitEn(en, x, y) { const b = enBox(en), dx = x - en.x, dy = y - en.y; return dx > b[0] && dx < b[2] && dy > b[1] && dy < b[3]; }
+function hitEn(en, x, y) { const PS = en.w && en.w.m && PSETS[en.pset || en.type]; if (PS) return bodyHit(en.w.m, PS, x, y);   // 物理の体を持つ機体は、自機と同じく胴体の形で当たる
+  const b = enBox(en), dx = x - en.x, dy = y - en.y; return dx > b[0] && dx < b[2] && dy > b[1] && dy < b[3]; }
+// 弾の当たり：機体の胴体の形（値の組 PS の box と頭の点 head。胴体座標）に点 (x, y) が入っているか。自機も、物理の体を持つ敵も同じ決まり（ユーザーの方針 2026-12-16：決まった数値を置かず、機体の胴体の形から作る。試作 218）
+function bodyHit(mm, PS, x, y) { const c = Math.cos(mm.th), s = Math.sin(mm.th), rx = x - mm.x, ry = y - mm.y, lx = mm.facing * (c * rx + s * ry), ly = -s * rx + c * ry, b = PS.box;
+  return lx > b[0] && lx < b[2] && ly > b[1] && ly < Math.max(b[3], PS.head); }
 // 弾が当たって相手を押す運動量 [N·s]（2026-12-16 案 A：作用・反作用）。砲から撃ち出す弾は、撃つときに撃った側が受けた反動と同じ運動量 p を持つ（fire・散弾・レイノスの武器が入れる）。
 // 撃つ側に反動を残さない弾（自分で飛ぶバズーカ・ミサイル、敵の砲台の弾など）は、弾のエネルギー E から 2E ÷ 速さ。光は押さない。傷（減る耐久力）は別に E で数える
 function shotP(s, E, L) { return s.light ? 0 : s.p != null ? s.p : 2 * E / L; }
@@ -645,7 +650,7 @@ function stepCore(w, inp, dt) {
   }
   // 胴体が地面に当たったとき（膝をつく・倒れる）
   const b = P.box; let touch = false;
-  const pts = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [0, 1.5 * K], [b[0], 0], [b[2], 0]].map(q => fr.loc(q));
+  const pts = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [0, P.head], [b[0], 0], [b[2], 0]].map(q => fr.loc(q));
   if (sup.length) { pts.push([hip[0] - 0.9, yS + 1.6], [hip[0] + 0.9, yS + 1.6], [hip[0] - 0.9, yS + 2.6], [hip[0] + 0.9, yS + 2.6]); } // 脚の高さでも壁に当たる
   for (const wp of pts) {
     const r = (w.ghost && G === 0) ? null : solidAt(wp[0], wp[1]); if (!r) continue; // 無敵（試験用）：無重力では地形をすり抜ける
@@ -906,9 +911,7 @@ function stepShots(w, fr, dt) {
       }
     }
     if (!dead && !s.own && !w.ghost) { // 被弾：着弾点に力積
-      const rx = s.x - m.x, ry = s.y - m.y;
-      const lx = (fr.c * rx + fr.s * ry), ly = (-fr.s * rx + fr.c * ry);
-      if (lx > b[0] && lx < b[2] && ly > b[1] && ly < b[3] + 0.5 * P.K && perDue(s) && !(s.grp && s.grp.hitMe)) { if (s.grp) s.grp.hitMe = 1;   // 散弾の 1 発は、自機にも 1 回だけ
+      if (bodyHit(m, P, s.x, s.y) && perDue(s) && !(s.grp && s.grp.hitMe)) { if (s.grp) s.grp.hitMe = 1;   // 散弾の 1 発は、自機にも 1 回だけ
         const L = Math.hypot(s.vx, s.vy) || 1;
         if (s.dA) { const a = s.age || 0; s.dmg = s.dA[a <= s.dB[0] ? 0 : a <= s.dB[1] ? 1 : 2]; }   // レイノス2 の敵の弾：出てからのフレーム数で近・中・遠（a ≤ 記録[0] で近、≤ 記録[1] で中。解析 43。プ：$06032D30）
         const E = (s.eJ || s.E) ? shotE(s) : (s.dmg || P.dmgHit) * w.dmgJ, Jh = shotP(s, E, L); impulse(m, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける（shotP：反動と同じ。案 A）。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
