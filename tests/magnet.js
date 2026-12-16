@@ -23,3 +23,11 @@ const on2 = () => m2.feet.some(f => f.st === 'ST' || f.st === 'RL');
 for (let k = 0; k < 240 * 3; k++) S.step(w2, I({}), 1 / 240);
 let off = null; for (let k = 0; k < 240 * 4; k++) { S.step(w2, I({ mx: off === null ? 1 : 0 }), 1 / 240); if (!on2() && off === null) off = m2.x; }
 console.log('端から出る：', off === null ? '出ない' : 'x ' + off.toFixed(1) + ' m で離れた', '速さ', m2.vx.toFixed(1), m2.vy.toFixed(1), '傾き', (m2.th * 57.3).toFixed(0) + '°');
+// 磁石の靴で床に着いている自機のそばで、空中の敵の機体が落ちないこと（段階 3。前は自機の step の中で重力 G を磁石の強さに書きかえていたので、中で動く敵の機体がその重さで落ちていた）
+S.setSolids([[-60, 60, 0, -10, 0]]);
+const w3 = S.newWorld(); w3.aMag = S.G0; const m3 = w3.m; for (let k = 0; k < 240 * 2; k++) S.step(w3, I({}), 1 / 240);
+w3.enemies = [{ type: 'suit', x: m3.x + 8, y: 20, hp: 99, air: true, vy0: 0, pilot: () => ({ mx: 0 }) }]; const e3 = w3.enemies[0];
+for (let k = 0; k < 240 * 2; k++) S.step(w3, I({}), 1 / 240);
+const y3 = e3.w.m.y, vy3 = e3.w.m.vy;
+console.log('磁石で着いた自機のそばの空中の敵：自機', w3.m.feet.some(f => f.st === 'ST' || f.st === 'RL') ? '着いている' : '離れた', '・敵の 2 秒後の上下の速さ', vy3.toFixed(2) + ' m/s', Math.abs(vy3) < 0.5 ? 'ok（落ちない）' : 'NG（落ちている）');
+if (!(Math.abs(vy3) < 0.5)) process.exitCode = 1;
