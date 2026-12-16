@@ -92,7 +92,7 @@ const S3 = (function () {
     else if (k === 0x44) E.push(mk('drop', 2048, [7, 8], { x, y, inv: 1, ph: 0, art: 's3drop' }));                                       // 天井から落ちる物（壊せない）
     else if (k === 0x46) E.push(mk('mine', 120, [8, 8], { x, y, ph: 0, wait: 20 + Math.floor(rnd(s) * 21), art: 's3mine' }));           // 追う機雷
     else if (k === 0x4A) E.push(mk('inf', 1, [6, 8], { x, y, ph: 0, art: 's3inf' }));                                                     // 歩兵
-    else if (k === 0x52) E.push(mk('walk', 180, [24, 14], { x, y, ph: 0, art: 's3walk', grounded: false }));                              // 脚の多い敵
+    else if (k === 0x52) E.push(mk('walk', 180, [24, 14], { x, y, ph: 0, art: 's3walk', grounded: false, c: 0, wv: 0, dir: -1, off: Math.floor(rnd(s) * 64) - 32 }));   // 脚の多い敵（ひな形 $83:AC7F。off は物ごとの目標のずれ $28、−32〜＋31）
     else if (k === 0x4E) room(w);
     else if (k === 0x50) s.lane.on = true;                                                                                                 // 通路のミサイルの進行役
     else if (k === 0x4C) E.push(mk('carrier', 1000, [56, 40], { x, y, ph: 0, inv: 1, art: 's3carrier' }));                               // 格納庫の大型機（ここでは戦わない）
@@ -146,13 +146,22 @@ const S3 = (function () {
         ground(e, 8);
         if (e.ph === 0) { const v = (0.65 + 0.35 * ((e.t >> 4) & 1)) * VPF * Math.sign(dxp || 1); stepX(e, v / FPS, 8); e.mir = dxp < 0; e.fr = 1 + Math.floor(e.t / 5) % 6; if (e.t >= 100) { e.ph = 1; e.t = 0; } }
         else { e.fr = 7; if (e.t === 16) aimed(w, { x: e.x, y: e.y + 4 * PX }, 2.5, 2, 'shotEn', 16); if (e.t >= 34) { e.ph = 0; e.t = 0; } }
-      } else if (e.type === 'walk') { // 脚の多い敵：自機へ歩き（0.75 px/f）、止まって 4 発（8 フレームおき、威力 8）。近いと跳び越える
-        ground(e, 14);
-        if (e.grounded) {
-          if (e.ph === 0) { stepX(e, 0.75 * VPF * Math.sign(dxp || 1) / FPS, 14); if (e.t >= 116) { e.ph = 1; e.t = 0; } if (Math.abs(dxp) < 40 && rnd(s) < 0.02) { e.vy = 9.8; e.vjx = Math.sign(dxp || 1) * 0.75 * VPF; e.grounded = false; } }
-          else { if (e.t % 8 === 0 && e.t <= 24) aimed(w, e, 2.5, 8, 'shotEn'); if (e.t >= 40) { e.ph = 0; e.t = 0; } }
-        } else stepX(e, (e.vjx || 0) / FPS, 14);
-        e.fr = Math.floor(s.t * 12) % 20; e.mir = dxp > 0;
+      } else if (e.type === 'walk') { // 脚の多い敵（種類 52。考える処理 $82:A3D8・段取り $82:C25A。解析 81。プ＋実）
+        //  歩く 96 f → 止まって撃つ 80 f をくり返す。歩く間：向いている側へ 0.066 px／f² で寄せ、最高 0.75 px／f（平らな所の値。坂の 0.625〜0.375 は入れていない）。
+        //  数え（毎フレーム 1）が 64 の倍数で向きを選び直す（目標は自機の横 ＋ 物ごとのずれ）。256 の倍数で上へ 3.10 px／f で跳ぶ。撃つ間：入力 0 で止まり（実：0.051 px／f² で減る）、
+        //  自機の側を向き、24・32・40・48 f 目に自機をねらって 1 発ずつ（傷 8）。重さはほかの地上の敵と同じ 1 G（原作の空中の重力 0.149 px／f² はこの面の重力の値と別に持たない）。
+        //  歩く・撃つの段で跳び・向きを見るかは、歩く段だけとした【推定】
+        ground(e, 14); e.c++;
+        if (e.ph === 0) {
+          if ((e.c & 255) === 0 && e.grounded) { e.vy = 3.10 * VPF; e.grounded = false; }
+          else if ((e.c & 63) === 0) e.dir = dxp + e.off < 0 ? -1 : 1;
+          e.wv = A.clamp(e.wv + e.dir * 0.066, -0.75, 0.75); if (e.t >= 96) { e.ph = 1; e.t = 0; }
+        } else {
+          e.wv -= Math.sign(e.wv) * Math.min(Math.abs(e.wv), 0.051); e.dir = dxp < 0 ? -1 : 1;
+          if (e.t >= 24 && e.t <= 48 && e.t % 8 === 0) aimed(w, e, 2.5, 8, 'shotEn'); if (e.t >= 80) { e.ph = 0; e.t = 0; }
+        }
+        stepX(e, e.wv * VPF / FPS, 14);
+        e.fr = Math.floor(s.t * 12) % 20; e.mir = e.dir > 0;
       } else if (e.type === 'laun') { /* 丸い部屋の発射機は room() が動かす */ }
       else if (e.type === 'carrier') { // 大型機：カメラが近づくと右へ飛び去る
         if (e.ph === 0 && s.camL >= CARRIER_GO) { e.ph = 1; say(s, '（通信）大型機の反応', 2); }
