@@ -30,3 +30,9 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」にだけあった�
 **これで、プロジェクトの文書（`knowledge/claude/`、201 本）は全部リポジトリにある。** リポジトリが正本。プロジェクトの写しのうち 11 本（`leynos2-analysis-01`・`02`・`18`、`valken-code-analysis-06`〜`10`・`13`・`14`、`weapon-scale-proposal`）は、リポジトリの方が新しい（訂正の追記、原作の文の引用を説明に置きかえた所、計画の段階 2 の追記）。
 
 ユーザーの決定は、これらの文書とは別に `docs/STATUS.md` の 6 章にまとめてある。
+
+## 2026-12-16 精査：ユーザーの手元にあった包み 3 つ
+
+- `thirdlaw_handoff_kit_20261212.zip`（引き継ぎの包み）：文書 10 本（`CLAUDE.md`・`README.md`・`docs/STATUS.md`・`PLAN.md`・`INDEX.md`・`HANDOFF.md`・`NEXT_THREAD.md`・`handoff/weapon-scale-proposal.md`・この `README.md`）はコミット 3412ff2 の物と一字も違わない。`FIRST_MESSAGE.txt` は `docs/NEXT_THREAD.md` の 1 章と同じ。入れる物は無かった。
+- `thirdlaw_repo_3412ff2.bundle`（リポジトリの控え）：枝 `stage2-zero-g` の 3412ff2 までで、今の `stage2-zero-g` の祖先。リポジトリに無いコミットは無かった。
+- `thirdlaw_l2_states_rest.tar`（レイノス2 の状態ファイルの残り 120 個）：`assets/original/romdata/states/leynos2/rest_20261212/` へ入れた（そのフォルダの `README.md`）。
