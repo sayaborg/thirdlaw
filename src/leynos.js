@@ -252,9 +252,9 @@ const LS = (function () {
     tick(s, w) { const e = s.rival; if (!e) return; if (e.hp <= 0 && !e.flee) { e.flee = 1; e.inv = 1; e.hp = 1; say(s, '相手は退いた。追え', 5, '1ECC0'); w.m.ev.push(['boom', e.x, e.y]); }
       if (e.flee && !onScreen(s, e, 64)) s.next = '8c'; },
     status(s) { return s.rival ? '一騎打ち　相手の耐久 ' + Math.max(0, Math.ceil(s.rival.hp) - 1) + '/40' : '出やすさ ' + s.rate + '　右へ（あと ' + Math.max(0, Math.round(4480 - s.camL)) + ' px）'; } };
-  //  8c：建物の中（砲台と光の柵）→ 一騎打ちの相手・2 回目（位置で置かれる。画面に入ると動き出す。耐久力 64、加速 0.032）→ 障壁（耐久力 64）→ 最後の相手（耐久力 16。障壁が壊れるまで弾が効かない）→ 成功
+  //  8c：建物の中（砲台と光の柵）→ 一騎打ちの相手・2 回目（位置で置かれる。画面に入ると動き出す。耐久力 96（物の ＋14。＋18 の $40 は点数 40）、加速 0.032。試作 203 までは 64 と取り違えていた。解析 33 の 11 章）→ 障壁（耐久力 64）→ 最後の相手（耐久力 16。障壁が壊れるまで弾が効かない）→ 成功
   SC['8c'] = { tick(s, w) { const mk = s.mark && s.mark.rival2;
-      if (mk && !s.rival && s.mx(w.m.x) > mk[0] - 272) { s.rival = zg(w, s, { type: 'lyrival', art: 'lyu_rival', x: s.X(mk[0]), y: s.Y(mk[1] - 40), hp: 65, gun: 'aim', beat: 32, acc: 0.032, vmax: 1.5, col: '#e04040' }); if (s.rival) say(s, '相手がもう一度来た', 5, '1ECCE'); }
+      if (mk && !s.rival && s.mx(w.m.x) > mk[0] - 272) { s.rival = zg(w, s, { type: 'lyrival', art: 'lyu_rival', x: s.X(mk[0]), y: s.Y(mk[1] - 40), hp: 97, gun: 'aim', beat: 32, acc: 0.032, vmax: 1.5, col: '#e04040' }); if (s.rival) say(s, '相手がもう一度来た', 5, '1ECCE'); }
       if (s.rival && s.rival.hp <= 0 && !s.said56) { s.said56 = 1; say(s, '（通信）相手の機体を倒した', 5, '1ED56'); }   // 原作 $5320（2 回目の相手 $5240 の続き）が、相手が消えるときに出す文【推定。解析 21】
       if (!s.said8c) { const f = w.enemies.find(q => q.kind === 'final'); if (f && onScreen(s, f, 0)) { s.said8c = 1; say(s, '（通信）最後の相手が話しかけてくる', 6, '1ED8C'); } }   // 原作 $3E4E（最後の相手の処理の中、初めて状態 2 になったとき）。試作では画面に入ったとき【推定。解析 21】
       if (s.endT) { s.endT++; if (s.endT < 120 && s.endT % 8 === 0) { const e = w.enemies.find(q => q.kind === 'final'); if (e) w.m.ev.push(['boom', e.x + (K.rnd(s) - 0.5) * 6, e.y + (K.rnd(s) - 0.5) * 6]); } if (s.endT >= 120 && !s.clear) { s.clear = true; say(s, '終わり（成功）', 8); } } },
