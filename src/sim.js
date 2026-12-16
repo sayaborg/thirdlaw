@@ -25,7 +25,7 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   thrust: 1.5, gimbal: 0.35, fuelT: 2.5, fuelRe: 1.5,
   rcs: 5,                             // 空中の姿勢用バーニア（角加速度の上限）
   tDown: 0.25, tGetup: 0.8,           // 倒れてから起き上がり始めるまで [s]（前は 0.7）、起き上がりにかける時間 [s]（前は 1.4）
-  aMag: 0, dMag: 5 / (PXM * 11),     // 磁石の靴（ユーザーの決定）。aMag：引く力を機体の質量で割った値 [m/s²]、0 で切れている。dMag：届く距離。どの場面でも 5 m（ユーザーの決定 2026-12-01：大気圏突入の場面で決めた値に、ほかの場面もそろえる。前は 0.93 m）。ここは K 倍される前の値
+  dMag: 5 / (PXM * 11),     // 磁石の靴（ユーザーの決定）。引く強さ aMag は場所の値なので世界 w に持つ（newWorld。段階 3）。dMag：届く距離。どの場面でも 5 m（ユーザーの決定 2026-12-01：大気圏突入の場面で決めた値に、ほかの場面もそろえる。前は 0.93 m）。ここは K 倍される前の値
   mFoot: 200, hipLim: 1.5708,         // 足（足首から先）1 本の質量 [kg]（仮）。400 だと前へ倒れる回数が約 3 倍になった（乱れた入力 60 分で 19 → 64 回）ので 200 にした（22 回）。空中でだけ別の物として動かす。股関節の可動域 ±90°
   bp: [-9 / 11, 3 / 11], st: [1 / 11, 5 / 11], tBack: 77000, tSho: 40000, bpHalf: 2.356, zgKb: 4, zgA: 27, zgKp: 30, zgKd: 9, // 無重力用。背中 bp と肩 st の位置は仮（重心から px、11 px = 1 m の頃の単位で書く）。推力 [N] も仮
   jMG: 1400, jCN: 24000, // 力積 [N·s]
@@ -208,7 +208,7 @@ function newWorld() {
       dbg: { p: 0, pReq: 0, Fx: 0, Fy: 0, lo: 0, hi: 0, slip: false, cp: 0, sup: 2 },
       ev: [], // このステップで起きた出来事（描画・効果用）
     },
-    shots: [], items: [],
+    shots: [], items: [], aMag: 0,   // aMag：磁石の靴が床を引く強さ [m/s²]（場所の値。無重力の床のある場面が入れる。0 で切れている）
     enemies: ENEMIES.map(e => Object.assign({ cd: 1 + (e.x * 7.3 % 2.6), hp0: e.hp }, e)),
   };
   setGame(w, 'v'); fullHp(w, 232);   // 面の係が自分の作品と耐久力を入れ直す（ヴァルケンのステージ1 は 232）
@@ -411,10 +411,10 @@ function impulse(m, px, py, jx, jy) {
 //  足が離れていて、床が届く距離にあるあいだ：磁石が足（重さのある点）を床へ引く。反作用は床が受ける。
 let MAGN = false, MAGON = false;
 function step(w, inp, dt) {
-  const g0 = G; MAGN = false; MAGON = g0 === 0 && P.aMag > 0 && !w.ghost;
-  if (g0 === 0 && P.aMag > 0 && !w.ghost && !(w.m.getup > 0)) {
+  const g0 = G, aMag = w.aMag || 0; MAGN = false; MAGON = g0 === 0 && aMag > 0 && !w.ghost;
+  if (g0 === 0 && aMag > 0 && !w.ghost && !(w.m.getup > 0)) {
     const m = w.m;
-    if (m.feet.some(f => f.st === 'ST' || f.st === 'RL')) G = P.aMag;
+    if (m.feet.some(f => f.st === 'ST' || f.st === 'RL')) G = aMag;
     else if (Math.abs(wrap(m.th)) < 0.9) MAGN = m.feet.some(f => { const x = f.mass ? f.px : f.x, y = f.mass ? f.py : f.y, g = groundAt(x, y + 0.3); return g > -1e8 && y - g < P.dMag; });
   }
   try { stepCore(w, inp, dt); } finally { G = g0; }
@@ -719,7 +719,7 @@ function stepCore(w, inp, dt) {
       let gx = 0, gy = 0;                                                   // 足が地面に当たったとき（倒れているときなど）
       // 足が地面に当たったとき（倒れているときなど）。すり抜け足場には乗らない。股関節が足より下にあるとき（足場の縁から落ちたあとなど）も支えない：足だけ引っかかってぶら下がるのを防ぐ
       if ((G > 0 || MAGON) && hipP[1] > f.py + 0.3 * f.L) { const g0 = groundAt(f.px, f.py + 0.5 * P.K); if (g0 > -1e8 && f.py < g0 && !thinAt(f.px, g0)) { gy = Math.max(0, mf * (2000 * (g0 - f.py) - 90 * f.pvy)); gx = tilt > 0.9 ? -clamp(f.pvx * mf * 20, -0.8 * gy, 0.8 * gy) : 0; } }
-      if (MAGN) { const g1 = groundAt(f.px, f.py + 0.3), dd = f.py - g1; if (g1 > -1e8 && dd < P.dMag) gy -= 0.5 * P.M * P.aMag * clamp(1 - dd / P.dMag, 0, 1); } // 磁石が足を床へ引く（反作用は床）
+      if (MAGN) { const g1 = groundAt(f.px, f.py + 0.3), dd = f.py - g1; if (g1 > -1e8 && dd < P.dMag) gy -= 0.5 * P.M * w.aMag * clamp(1 - dd / P.dMag, 0, 1); } // 磁石が足を床へ引く（反作用は床）
       f.pvx += (Fx + gx) / mf * dt; f.pvy += (Fy + gy - mf * G) / mf * dt; f.px += f.pvx * dt; f.py += f.pvy * dt;
       fx -= Fx; fy -= Fy; tq += -((hipP[0] - m.x) * Fy - (hipP[1] - m.y) * Fx) - th_;  // 胴体への反作用：股関節の位置に逆向きの力、股関節の力は逆向きの回す力
       // 股関節の可動域の端は、固い当たりにする：超えたら端へ戻し、脚と胴体の回る速さをそろえる（脚が胴体を回し、胴体が脚を止める）

@@ -60,7 +60,7 @@ console.log('試験場（タッチ）：左スティックを右上へ 2 秒で�
   els.selMech.value = 'auto'; console.log('機体を選んだあとの値：面 ' + sts.length + ' × 機体 4 通り ＝ ' + n + ' 通り、' + (bad.length ? 'NG ' + bad.join('／') : 'ok')); if (bad.length) process.exitCode = 1; }
 // 磁石の靴（試作 189）：画面の版で、無重力の床のある面（ステージ3 の外・大気圏突入・レイノス2 任務 6）に入ったとき、機体を替えても磁石が入っていること。試作 177〜188 は、機体の値の組を入れるときに消えていた
 if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) && has3) { const T = vm.runInContext('TL_TEST', ctx), r = [];
-  for (const st of ['v:2', 'v:5', 'l2:6']) for (const mc of ['auto', 'l']) { els.selStage.value = st; els.selStage._l.change.forEach(f => f({ target: els.selStage })); T.mech(mc); frames(5); r.push(st + '/' + mc + '=' + vm.runInContext('P.aMag', ctx)); }
+  for (const st of ['v:2', 'v:5', 'l2:6']) for (const mc of ['auto', 'l']) { els.selStage.value = st; els.selStage._l.change.forEach(f => f({ target: els.selStage })); T.mech(mc); frames(5); r.push(st + '/' + mc + '=' + T.w().aMag); }
   T.mech('auto'); const ok = r.every(q => parseFloat(q.split('=')[1]) > 0); console.log('磁石の靴（面/機体＝引く強さ m/s²）：' + r.join('、') + (ok ? '　ok' : '　NG')); if (!ok) process.exitCode = 1; }
 // 進行：ステージを終えたら次へ移るか（終わった印を立てて、数秒回す）
 { const T = vm.runInContext('TL_TEST', ctx), seq = [];
