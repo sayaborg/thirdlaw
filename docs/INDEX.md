@@ -129,6 +129,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-81.md` | ヴァルケン 解析 81：場面 16 の種類 70・72・76、ステージ3 の脚の多い敵（種類 52） |
 | `handoff/valken-code-analysis-82.md` | ヴァルケン プログラム解析 82（2026-12-16）：「片方だけ」の物を両方で確かめる（その 1） |
 | `handoff/valken-code-analysis-83.md` | ヴァルケン 解析 83：残りの 5 行を「両方」に（場面 10 の 60、場面 11 の 00、場面 16 の 70・72・7A・78、場面 17 の最後の敵） |
+| `handoff/valken-code-analysis-84.md` | ヴァルケン 解析 84：浅かった 8 行（岩・外の砲台・隔壁・かけら・歩く人・場面 9 の見張り・78・最後の敵の飛ぶ弾）を両方で深めた。訂正 3 つ |
 
 ### レイノス（MD）の解析（`docs/handoff/`、35 本）
 
@@ -169,6 +170,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-33.md` | レイノス 解析 33：残りの【仮】を確かめた（試作 202） |
 | `handoff/leynos-code-analysis-34.md` | レイノス 解析 34：地図の書きかえ表 $88E の残りと、敵の弾の当たりの大きさ |
 | `handoff/leynos-code-analysis-35.md` | レイノス 解析 35：「プだけ」の物を実機で確かめ、46 行を「両方」に |
+| `handoff/leynos-code-analysis-36.md` | レイノス 解析 36：脚で歩く敵・別の種類（L20）の跳ぶ条件（横の壁で止められたとき）と速さ −2.875 |
 
 ### レイノス2（SS）の解析（`docs/handoff/`、55 本）
 
