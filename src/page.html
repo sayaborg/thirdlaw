@@ -157,7 +157,6 @@ const ART = /*ART*/;
     $('hRes').textContent = cv.width + '×' + cv.height + '（' + cv.width / OW + '倍）';
   }
   fit(); addEventListener('resize', fit);
-  const A_ = { valkenArms, armsNext, VW: VWPN, LW: LWPN, leynosArms, l2Arms };   // ヴァルケンの武器（面をまたいで持ち越す。原作どおり）
   const { MECHS, GAMES } = GM;   // 機体の表・作品の表（src/game.js）
   for (const nm in L2WPN) { const o = document.createElement('option'); o.value = o.textContent = nm; $('selL2W').appendChild(o); } $('selL2W').value = 'MG-120';
   let mechNow = 'v';
@@ -236,11 +235,9 @@ const ART = /*ART*/;
   cv.addEventListener('contextmenu', e => e.preventDefault());
   // ── タッチ：触れた位置が中心になり、そこからのずれ（半径 56 px で最大）が入力。画面の左半分が左手、右半分が右手 ──
   let weapon = 0; const TS = { L: { on: false, id: -1, x: 0, y: 0 }, R: { on: false, id: -1, x: 0, y: 0 }, pj: false }, SR = 56;
-  $('bWeapon').addEventListener('click', () => { const a = w && w.m.wv;   // ヴァルケンの面：持っている武器を順に、最後に主砲（試作で足した武器）。ほかの面：バルカンと主砲
-    if (a && (a.kit === 'l' || a.kit === 'l2')) { if (weapon === 1) { weapon = 0; a.cur = 0; } else if (a.cur + 1 < a.slots.length) a.cur++; else weapon = 1; }
-    else if (a) { if (weapon === 1) { weapon = 0; a.cur = 4; A_.armsNext(a, 1); } else { const k0 = a.cur; A_.armsNext(a, 1); if (a.cur <= k0) { a.cur = k0; weapon = 1; } } }
-    else weapon = 1 - weapon;
-    $('bWeapon').textContent = '武器：' + (weapon ? '主砲（120mm 滑腔砲）' : a ? (a.kit === 'l2' ? a.slots[a.cur] : a.kit === 'l' ? A_.LW.name[a.slots[a.cur]] : A_.VW.name[a.cur]) : 'バルカン'); });
+  $('bWeapon').addEventListener('click', () => { const a = w && w.m.wv, K = w ? kitOf(w.m) : KITS.none;   // 一式の武器を順に、最後を越えたら主砲（試作で足した武器）。決まりは一式の表 KITS（sim.js）
+    if (weapon === 1) { weapon = 0; K.first(a); } else if (K.next(a)) weapon = 1;
+    $('bWeapon').textContent = '武器：' + (weapon ? '主砲（120mm 滑腔砲）' : K.name(a)); });
   $('bWeapon').addEventListener('pointerdown', e => e.stopPropagation());
   // 照準を前に固定する切りかえ（原作レイノス2 のボタン。解析 56 の 10 章。試作 230）：押した瞬間に自機の印を反転する（sim.js の lockPressed）。レイノス2 では、固定していないときに倒すと倒した量に 1/4 を足す
   $('bLock').addEventListener('click', () => { edge.lock = true; });   // 表示は描くときに自機の印から（面をやり直すと印も消えるので）
@@ -581,7 +578,7 @@ const ART = /*ART*/;
     if (missionMsg) $('msg').textContent = missionMsg; else if (mission) $('hPos').textContent = '［' + mission.name + '］　' + $('hPos').textContent;
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%';
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
-    { const a = w.m.wv; $('hLv').textContent = a && (a.kit === 'l' || a.kit === 'l2') ? (weapon ? '主砲（120mm 滑腔砲）' : (a.kit === 'l2' ? a.slots[a.cur] : A_.LW.name[a.slots[a.cur]]) + '（枠 ' + (a.cur + 1) + '/' + a.slots.length + '）') : a ? (weapon ? '主砲（120mm 滑腔砲）' : A_.VW.name[a.cur] + ' L' + a.lv[a.cur] + (a.lv[a.cur] >= 3 ? ' MAX' : ' あと P' + a.p[a.cur]) + (a.cur === 1 ? ' 力' + Math.ceil(a.la) : '')) : 'L' + w.m.lv + ' P' + w.m.chips + '/4'; }
+    $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv);
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / P.cdCN) * 100) + '%';
     $('mLoad').style.width = (clamp(D.Fy / (P.M * G0 * P.fLeg2), 0, 1) * 100) + '%'; $('hSlip').textContent = D.slip ? 'SLIP' : '';
   }
