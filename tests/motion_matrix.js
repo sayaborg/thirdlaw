@@ -60,8 +60,8 @@ const IN0 = { mx: 0, my: 0, walk: false, jump: false, jumpPressed: false, crouch
 function world(mech, g, terr) {
   S.setWorld(S.G0 * (g || 1)); S.setSolids(TERRAIN[terr]()); S.setEnemies([]);
   S.PSETS.player = S.PSETS[mech]; S.useP(S.PSETS.player);
-  if (g === 0) { S.setGravity(0); S.P.aMag = MAG; }
-  return S.newWorld();
+  if (g === 0) S.setGravity(0);
+  const w = S.newWorld(); if (g === 0) w.aMag = MAG; return w;
 }
 // script(t, m) → 入力。each(t, m) を毎ステップ呼ぶ。数えた物（転倒・関節）は acc に足す
 function run(mech, g, terr, T, script, each, acc) {

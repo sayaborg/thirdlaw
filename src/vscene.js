@@ -31,7 +31,7 @@ const VS = (function () {
     A.setSolids(s.stat);
     s.solids = () => A.setSolids(s.stat.concat(s.dyn));   // 動く当たり（壊すと消える物）を足して渡し直す
     const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.refVx = 0; w.refVy = 0;
-    if (d.zeroG) { A.setGravity(0); A.P.aMag = MAG; } else A.P.aMag = 0;
+    if (d.zeroG) { A.setGravity(0); w.aMag = MAG; } else w.aMag = 0;
     // 開始の位置：記録したときの自機の位置。そこが壁の中なら、上へずらして空いている所に置く。重力のある場面は、その下の地面に立たせる
     let x = s.X(A.clamp(d.start[0], 32, W - 32)), y = s.Y(A.clamp(d.start[1], 32, H - 32)), k = 0;
     while (A.solidAt(x, y) && k++ < 200) y += 16 * PX;
@@ -142,7 +142,7 @@ const VS = (function () {
   const aimed = (w, e, sp, dmg, life = 8, rec) => { const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1; w.shots.push(l2b({ x: e.x, y: e.y, vx: dx / L * sp * VPF, vy: dy / L * sp * VPF, life, big: 1, own: 0, dmg, art: 'shotEn' }, rec)); };
   const S5 = { enemy: 1, wait: [96, 128, 168], ph: [112, 80, 96], fire0: 165, talk: [[2040, '（通信）敵が引き上げる'], [2310, '（通信）敵が 1 機残った']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400, heat: 2664, heatN: 6 };
   SCN[5] = {
-    start(s, w) { const m = w.m; A.fullHp(w, 256); A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
+    start(s, w) { const m = w.m; A.fullHp(w, 256); A.setGravity(0); w.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
     tick(s, w) { const m = w.m; s.clock++; if (!T.has('v')) for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 原作の文があるときは、時計の表 $83:9718 の会話が出るので、要約は出さない */
       if (s.clock === S5.enemy) for (let k = 0; k < 3; k++) { const e = mk('v5suit', 500, [14, 18], { x: s.X(s.camL + 384), y: s.Y(s.camT + 64), ly: 1, col: '#7a8a5a', k, wait: S5.wait[k], ph: S5.ph[k], tx: s.camL + 384, ty: s.camT + 64, vxp: 0, vyp: 0 }); s.en.push(e); w.enemies.push(e); }   // 画面の右の外 (384, 64) で待つ（$82:D39E。ひな形 $83:BB4F〜）
       const live = s.en.filter(e => e.hp > 0 && !e.away);
@@ -320,7 +320,7 @@ const VS = (function () {
   //  部品と砲の位置は原作の表を絵に合わせた（解析 58 の 7 章）。当たりの箱は部品 40×192・砲 32×32（解析 68）。2 門は同時に撃つ（解析 77）。終わりのシャトルの動きと間（16 フレーム）、護衛の出る横の位置、本体に当たりが無いこと（解析 77）。護衛の動きと弾は解析 55 の 12 章
   const S8 = { time: 4320, half: 2160, end: 16, off: [384, -512], size: [208, 432], parts: [[-56, [2000, 2000]], [56, [2000, 2000]]],   /* 左右の部品と砲の位置は、表 $83:A820・A830・A7E6・A7EC の値を、つなぎ合わせたシャトルの絵（208×432。中心からのずれ）に合わせた。解析 58 の 7 章 */ core: [2000, 200, 200, 200, 200, 200], esc: [224, 320] };
   SCN[8] = {
-    start(s, w) { const m = w.m; A.fullHp(w, 256); A.P.aMag = 0; s.clock = S8.time; s.left = 11; s.en = []; s.sx = s.X(256); s.sy = s.Y(200);
+    start(s, w) { const m = w.m; A.fullHp(w, 256); w.aMag = 0; s.clock = S8.time; s.left = 11; s.en = []; s.sx = s.X(256); s.sy = s.Y(200);
       const add = (type, hp, hr, o) => { const e = mk(type, hp, hr, Object.assign({ ly: 1 }, o)); s.en.push(e); w.enemies.push(e); return e; };
       s.add = add; s.body = add('v8body', 1, [0, 0], { ox: 0, oy: 0, inv: 1, col: '#c8c8d0' });   // 本体は絵（BG）だけで、敵の枠を持たない。当たりの箱は無い（弾は抜ける。解析 77）
       for (const q of S8.parts) add('v8part', q[1][0], [20, 96], { ox: q[0], oy: -62, stg: q[1].slice(1), col: '#a05a3a' });
@@ -942,7 +942,7 @@ const VS = (function () {
     start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], gates: [], talk: [] }; A.fullHp(w, 700); s.act = []; s.bombs = []; s.todo = q.sp.map(o => ({ o })); s.gates = q.gates.map(g => ({ at: g[0], x: g[1], key: g[2], pts: g[3] })); s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120; s.gy = q.gy == null ? null : q.gy;
       if (d.boss) { s.qz = mk('l2qz', d.boss, [70, 60], { x: m.x + 260 * PX, y: m.y - 40 * PX, ly: 1, inv: 1, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-191, -113] }); w.enemies.push(s.qz); s.qzp = [];
         for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], q[2] >= 7000 ? [24, 18] : [14, 10], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, inv: q[3] ? 1 : 0, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]], qg: QZG[s.qzp.length] }); s.qzp.push(e); w.enemies.push(e); } }
-      if (n === 27) A.P.aMag = 0;
+      if (n === 27) w.aMag = 0;
       s.allies = (ALLY[n] || []).map(r => { const a = mk('l2ally', 30000, [14, 10], { x: m.x + r[0] * PX, y: m.y - r[1] * PX, ly: 1, ally: 1, col: '#5a7aa0', vx: 0, vy: 0, dvx: 0, dvy: 0, t: 1, gt: R25.every }); w.enemies.push(a); return a; });
       say(s, 'MISSION ' + (n - 20) + '　' + s.d.title, 6); },
     tick(s, w) { const m = w.m, d = L2DEF[n], px = s.mx(m.x);
@@ -967,7 +967,7 @@ const VS = (function () {
         const y = q[0] === 15 ? q[4] + (8 + Math.floor(rnd(s) * 4)) * 16 : q[0] === 17 ? q[4] + 8 : q[4], o = [q[3], y, q[0] === 17 ? 'g' : 'f', q[5], 0, q[0] === 15 ? 2 : 1, 0, q[1], 0], e = o[2] === 'g' ? L2E(s, w, o) : L2F(s, w, o);   // 15 は自分の下 8〜11×16 px、17 は 8 px 下、18 は自分の位置（プ）
         e.vart = 'l2_2_' + q[1]; p.kids.push(e); p.n++; s.base.made++; if (!q[6]) p.wait = Math.floor(rnd(s) * 256); }
       if (n === 26 && !s.route && s.camL >= 8512 - 400) { const cy = s.camT + 400; s.route = cy <= 2048 ? 1 : cy >= 2560 ? 4 : 2; say(s, '要塞へ入る道：' + ['', '上', '中', '', '下'][s.route], 4); }   // 要塞の入り口（カメラの横 8512）で、カメラの縦が 2048 以下なら上、2560 以上なら下、間は中の道（$06037510。解析 50 の 6-1。プ＋実）。道の敵だけを出す（配置の記録の道の印）。カメラの縦の基準（上の端か中か）は確かめていない【推定】
-      if (n === 26 && !s.gOn && px >= 7330 - 400) { s.gOn = 1; A.setGravity(A.G0); A.P.aMag = 0; say(s, '要塞の中に入った。ここからは重力がある', 5); }   // 原作：カメラの横が 8512 をこえると、面の印に 0x40（重力あり）を立てる（本体 $060374D2）
+      if (n === 26 && !s.gOn && px >= 7330 - 400) { s.gOn = 1; A.setGravity(A.G0); w.aMag = 0; say(s, '要塞の中に入った。ここからは重力がある', 5); }   // 原作：カメラの横が 8512 をこえると、面の印に 0x40（重力あり）を立てる（本体 $060374D2）
       if (n === 27 && s.f === 3600) say(s, 'QZ が地球へ向かう。大気圏に入る', 6);                                                   // 任務の時間が 60 秒になると下の限界が開く（本体 $06037100）。そのあと背景が赤くなる（大気圏）
       if (d.escort && !s.cars && px >= d.escort[0] - 200) { const x0 = (d.escort[0] + d.escort[1]) / 2 - R13.cars[R13.cars.length - 1][0] / 2, y = A.groundAt(s.X(d.escort[0]), s.Y(300)) + 14 * PX;   // 並びのまん中を前の 1 台の置き場（合流の所）にした【推定】
         s.cars = R13.cars.map(q => { const c = mk('l2conv', q[1], q[2] === 'big' ? [30, 14] : [20, 12], { x: s.X(x0 + q[0]), y, ly: 1, ally: 1, col: q[2] ? '#5a8a6a' : '#6a9a7a', role: q[2] || '', gt: 0 }); w.enemies.push(c); return c; }); say(s, '補給部隊と合流した。シャトル基地まで守れ', 5); }

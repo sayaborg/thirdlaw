@@ -29,13 +29,13 @@ const S3 = (function () {
     const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.refVx = 0; w.refVy = 0;
     A.setGame(w, 'v'); A.fullHp(w, 256);
     if (sc === 'out') {
-      A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; });
+      A.setGravity(0); w.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; });
       m.x = s.X(110); m.y = s.Y(150); m.vx = 1.459 * VPF; m.vy = 0; m.th = 0; m.om = 0; // 射出のあと、右へ 13 m/s で流れている（原作）
       for (const q of s.secs) w.enemies.push(mk('sec', q.hp, [(q.box[2] - q.box[0]) / 2 + 8, (q.box[3] - q.box[1]) / 2 + 16],  // 当たりは、壊れると消える範囲（箱の上下 16 px 広げた範囲）に合わせる
         { x: s.X((q.box[0] + q.box[2]) / 2), y: s.Y((q.box[1] + q.box[3]) / 2), sec: q, inWall: 1 }));
       say(s, 'アーク・ノバに取りつけ（艦の上に足を着けると磁石で立てる）', 4);
     } else {
-      A.setGravity(A.G0); A.P.aMag = 0;
+      A.setGravity(A.G0); w.aMag = 0;
       s.camL = 0; s.camT = 0; solids(w);
       const gx = s.X(88), g = A.groundAt(gx, s.Y(70)); m.x = gx; m.y = (g > -1e8 ? g : s.Y(97)) + A.P.hStand - A.P.hip[1]; m.vx = m.vy = 0; m.th = 0; m.om = 0;
       m.feet.forEach((f, i) => { f.x = gx + (i ? 1 : -1) * A.P.stance; f.y = g; f.st = 'ST'; f.mass = false; });

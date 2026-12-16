@@ -209,7 +209,7 @@ const ART = /*ART*/;
   for (const nm in L2WPN) { const o = document.createElement('option'); o.value = o.textContent = nm; $('selL2W').appendChild(o); } $('selL2W').value = 'MG-120';
   let mechNow = 'v';
   function applyMech() { const game = STAGES[stage].game, sel = $('selMech').value; mechNow = sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel;   /* 知らない値（試験の仮の画面の空の値など）は「面の作品の機体」として扱う。試作 185 で直した：前は耐久力が NaN になっていた */
-    { const keep = { aMag: P.aMag, tBack: P.tBack, tSho: P.tSho }; PSETS.player = PSETS[MECHS[mechNow].pset]; useP(PSETS.player); Object.assign(P, keep); }   /* 試作 189 で直した：機体の値の組を入れると、面が先に決めた値（磁石の靴 aMag、噴射の強さの欄 tBack・tSho）が消えていた。試作 177 から、画面の版では無重力の面（ステージ3 の外・大気圏突入・レイノス2 任務 6）の磁石の靴が切れていた */
+    { const keep = { tBack: P.tBack, tSho: P.tSho }; PSETS.player = PSETS[MECHS[mechNow].pset]; useP(PSETS.player); Object.assign(P, keep); }   /* 試作 189 で直した：機体の値の組を入れると、面が先に決めた値（磁石の靴 aMag、噴射の強さの欄 tBack・tSho）が消えていた。試作 177 から、画面の版では無重力の面（ステージ3 の外・大気圏突入・レイノス2 任務 6）の磁石の靴が切れていた。段階 3 で aMag は世界 w の値に移したので、ここで守る必要はなくなった */
     w.m.wv = GAMES[MECHS[mechNow].game].arms(); const n = w.m.hpMax / w.dmgJ / (w.hpK || 1); setGame(w, game || 'v');   // 面の作品の単位（sim.js の GAME_U）
     w.enArms = $('selEnArms').value === 'kit';   /* 敵の武器：原作どおりの弾か、自機と同じ一式の武器か（計画 C の残り。試作 185。試作 191 から、ヴァルケンの敵メカ・レイノスの敵の機体と脚で歩く敵・レイノス2 の歩く機体と強い機体にも） */
     w.hpK = game && mechNow !== game ? mechJ(mechNow) / mechJ(game) : 1; fullHp(w, n); }   // 別の作品の機体：耐久力は機体の J の比で（面の係があとで満たすときも w.hpK を使う）
