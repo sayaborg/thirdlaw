@@ -6,4 +6,4 @@ L=lambda a: (e.peek16(a)<<16)|e.peek16(a+2)
 for n in range(81,113):
     b=OT+120*n
     if L(b+4)!=int(sys.argv[2],16): continue
-    r10=b-36; print(n,'%08X'%L(b), [e.peek16(r10+k) for k in range(0,24,2)])
+    r10=b-36; print(n,'%08X'%L(b),'fire %08X'%L(r10+24), [e.peek16(r10+k) for k in range(0,24,2)])
