@@ -35,8 +35,7 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   dmgHit: 14,            // 被弾1回で減る耐久力（原作の実測）
   enCd: 208 / 60, enShot: pxf(2.5, PXM), enTurn: 2 * Math.PI / 256 * 60, enRangeX: 38 * SC, enRangeY: 26 * SC, enHp: 72, dmgMG: 18, dmgCN: 40, dmgSmall: 6, // バルカンの威力 18、敵メカと円盤の弾の威力 6 は原作 // 砲台：撃つ間隔 208 フレーム、弾 2.5 px/フレーム、旋回 1/256 回転/フレーム、耐久力 72 は原作のプログラムから。自機の武器の威力と射程は仮
   cdMG: 7 / 60, vMG: pxf(8, PXM), spMG: Math.atan2(0.78, 7.96), cdCN: 1.3, aimRate: 14, leanK: 0.035, leanMax: 0.4, leadMax: 1.4, airKp: 60, airKd: 13, boostLean: 0.45, // バルカンは原作：7 フレームに1発、8 px/フレーム、上・下・まっすぐの順に ±5.6° 散る
-  ice: [1e9, 1e9],
-  mu: [1.5, 1.2], muIce: [0.12, 0.08], // [静止, 動]
+  mu: [1.5, 1.2], // 摩擦 [静止, 動]
 };
 const P = {};
 // レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT]）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
@@ -128,7 +127,6 @@ function groundAt(x, yMax) { // x の位置で、yMax 以下にある一番高�
 function topOf(r, x) { return r[5] === undefined ? r[2] : r[5] + (r[6] - r[5]) * clamp((x - r[0]) / (r[1] - r[0]), 0, 1); }
 function thinAt(x, y) { for (const r of SOLIDS) if (r[4] && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
 function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && x > r[0] && x < r[1] && y < topOf(r, x) && y > r[3]) return r; return null; }
-function muAt(x) { return (x >= P.ice[0] && x <= P.ice[1]) ? P.muIce : P.mu; }
 
 
 // ── 無重力：噴射口 3 基への割り振り ──
@@ -493,13 +491,7 @@ function stepCore(w, inp, dt) {
       D.pReq = p;
       if (p < lo || p > hi) { p = clamp(p, lo, hi); Fx = (tqDes - (p - m.x) * Fy) / cyS; } // 姿勢を優先し、水平力を譲る
       if (!rolling && P.noBack && a * Fx < 0 && Math.abs(a) > 1) Fx = 0; // 進みたい向きと逆へは蹴らない（前傾は、支えの端に乗って重力で倒れ込んで作る）
-      let mu;
-      if (sup.length > 1) {
-        const a0 = sup[0].x < sup[1].x ? sup[0] : sup[1], a1 = a0 === sup[0] ? sup[1] : sup[0];
-        const wgt = clamp((p - a0.x) / Math.max(0.05, a1.x - a0.x), 0, 1);
-        const m0 = muAt(a0.x), m1 = muAt(a1.x);
-        mu = [m0[0] * (1 - wgt) + m1[0] * wgt, m0[1] * (1 - wgt) + m1[1] * wgt];
-      } else mu = muAt(sup[0].x);
+      const mu = P.mu;   // 摩擦は全部の地面で同じ（滑る床は原作に無い。2026-12-16 案 G で取り除いた）
       if (Math.abs(Fx) > mu[0] * Fy) { // 摩擦の限界を超えた → 滑る
         // 歩行中の足は「機体速度 − 脚の送り速度」で地面を滑り、動摩擦はその逆向きにかかる
         const vs = rolling ? 0 : m.vx - vdes;
@@ -842,4 +834,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(m, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, muAt, clamp };
+if (typeof module !== 'undefined') module.exports = { L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp };
