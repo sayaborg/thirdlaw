@@ -419,6 +419,10 @@ function stepCore(w, inp, dt) {
   // 原作は構えているあいだ歩けず跳べないが、ここでは動きはそのまま（ユーザーの決定）
   m.shield = !!inp.shield && m.hp > 0;
   if (m.shield) inp = Object.assign({}, inp, { fire: false, cannon: false });
+  // 照準を前に固定する（原作レイノス2 の切りかえ。$0602D676 がボタンを押した瞬間に印を反転する。解析 56 の 10 章。試作 222）：
+  //  固定している間は、照準を体の前（横）に置く。向きは左右の入力で替える。倒した量の上乗せ（固定していないとき 1/4）は面の側（vscene.js の l2Kill）
+  if (inp.lockPressed) m.aimLock = !m.aimLock;
+  if (m.aimLock && inp.aimX != null) { const f = inp.mx ? Math.sign(inp.mx) : m.facing; inp = Object.assign({}, inp, { aimX: m.x + f * 30, aimY: m.y + 1 }); }
   // ── 起き上がり（ここだけは物理ではなく、決めた動きで立て直す）──
   if (m.getup > 0) {
     m.getup -= dt;

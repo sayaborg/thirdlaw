@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 221）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 222）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -16,6 +16,7 @@
   #wrap { touch-action: none; user-select: none; -webkit-user-select: none; }
   .stick { position:absolute; width:112px; height:112px; margin:-56px 0 0 -56px; border:2px solid rgba(255,255,255,.35); border-radius:50%; display:none; pointer-events:none; }
   .stick i { position:absolute; left:50%; top:50%; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%; background:rgba(255,255,255,.35); }
+  #bLock { position:absolute; right:6px; top:46px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:#a6e9ff; }
   #bWeapon { position:absolute; right:6px; top:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:#ffe9a6; }
   body.touch h1, body.touch aside, body.touch .legend, body.touch footer { display:none; }
   body.touch { margin:0; padding:0; }
@@ -38,8 +39,8 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 221 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
-  <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bWeapon">武器：バルカン</button><div id="msg" style="position:absolute;left:0;right:0;top:12%;text-align:center;font:600 16px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#ffe9a6;text-shadow:0 0 4px #000,0 0 2px #000;pointer-events:none;letter-spacing:.08em"></div><button id="start">クリックで開始（キーボード＋マウス）</button></div>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 222 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
+  <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="msg" style="position:absolute;left:0;right:0;top:12%;text-align:center;font:600 16px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#ffe9a6;text-shadow:0 0 4px #000,0 0 2px #000;pointer-events:none;letter-spacing:.08em"></div><button id="start">クリックで開始（キーボード＋マウス）</button></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
     <span><b>状態</b><span id="hMode">WALK</span></span>
@@ -87,7 +88,7 @@
         <dt><kbd>K</kbd> <kbd>L</kbd></dt><dd>試験用。自機と、動いている敵メカをすべて、前へ（K）・後ろへ（L）倒す</dd>
         <dt><kbd>G</kbd></dt><dd>無敵（試験用）。傷を受けない。ステージ2 では地形と岩もすり抜ける</dd>
         <dt><kbd>C</kbd></dt><dd>シールド（押しているあいだ構える。撃てない。弾の傷は受けず、勢いは受ける）。<kbd>Q</kbd> で武器の切り替え</dd>
-        <dt>タッチ</dt><dd>画面の左半分に触れてずらすと移動（横＝歩く、大きく横＝ローラー、上＝ジャンプと噴射、下＝しゃがむ。無重力では押したい向きと強さ）。右半分に触れるとシールド、ずらすとその向きへ撃つ。右上のボタンで武器を切り替える（キーボードは <kbd>Q</kbd>、シールドは <kbd>C</kbd>）</dd>
+        <dt>タッチ</dt><dd>画面の左半分に触れてずらすと移動（横＝歩く、大きく横＝ローラー、上＝ジャンプと噴射、下＝しゃがむ。無重力では押したい向きと強さ）。右半分に触れるとシールド、ずらすとその向きへ撃つ。右上のボタンで武器を切り替える（キーボードは <kbd>Q</kbd>、シールドは <kbd>C</kbd>）。その下のボタンで照準を前に固定する（キーボードは <kbd>F</kbd>。レイノス2 では固定していないときに倒すと倒した量が 1/4 増える）</dd>
         <dt>ステージ2</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> で押したい向き（噴射口 3 基に割り振る）。離すと画面に対して止めにいく。左端から出ると脱落</dd>
       </dl>
     </section>
@@ -179,7 +180,7 @@ const ART = /*ART*/;
     const nw = newWorld(); if (S.init) S.init(nw); return nw;
   }
   let w = null;
-  const keys = {}, edge = { jump: false, cannon: false, hit: false };
+  const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false };
   let showJ = true; const bones = [];
   let mouse = null, mdown = false, showF = true, slow = false, started = false;
   let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;
@@ -279,6 +280,7 @@ const ART = /*ART*/;
     if (e.code === 'KeyN' && missionNext) startMission(missionNext.id);   // クリアのあと、原作の順の次のミッションへ（ミッションの決まり 3.5）
     if (e.code === 'KeyB' && !w.s1) $('bBrake').click();
     if (e.code === 'KeyQ') $('bWeapon').click();
+    if (e.code === 'KeyF') $('bLock').click();   // 照準を前に固定する切りかえ（試作 222）
     if (e.code === 'KeyG') $('bGod').click();
     if (e.code === 'KeyK') fall(1);
     if (e.code === 'KeyL') fall(-1);
@@ -298,6 +300,9 @@ const ART = /*ART*/;
     else weapon = 1 - weapon;
     $('bWeapon').textContent = '武器：' + (weapon ? '主砲（120mm 滑腔砲）' : a ? (a.kit === 'l2' ? a.slots[a.cur] : a.kit === 'l' ? A_.LW.name[a.slots[a.cur]] : A_.VW.name[a.cur]) : 'バルカン'); });
   $('bWeapon').addEventListener('pointerdown', e => e.stopPropagation());
+  // 照準を前に固定する切りかえ（原作レイノス2 のボタン。解析 56 の 10 章。試作 222）：押した瞬間に自機の印を反転する（sim.js の lockPressed）。レイノス2 では、固定していないときに倒すと倒した量に 1/4 を足す
+  $('bLock').addEventListener('click', () => { edge.lock = true; });   // 表示は描くときに自機の印から（面をやり直すと印も消えるので）
+  $('bLock').addEventListener('pointerdown', e => e.stopPropagation());
   const wrapEl = $('wrap'), stickEl = { L: $('stL'), R: $('stR') };
   const tsSet = (k, e, down) => { const t = TS[k], el = stickEl[k], r = wrapEl.getBoundingClientRect();
     if (down) { t.on = true; t.id = e.pointerId; t.ox = e.clientX; t.oy = e.clientY; t.x = t.y = 0; el.style.display = 'block'; el.style.left = (e.clientX - r.left) + 'px'; el.style.top = (e.clientY - r.top) + 'px'; }
@@ -323,7 +328,7 @@ const ART = /*ART*/;
     const zg = zgCtl();
     const i = {
       mx: ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0),
-      walk: !!(keys.KeyW || keys.ArrowUp), crouch: !!(keys.KeyS || keys.ArrowDown), jump: !!keys.Space, jumpPressed: edge.jump,
+      walk: !!(keys.KeyW || keys.ArrowUp), crouch: !!(keys.KeyS || keys.ArrowDown), jump: !!keys.Space, jumpPressed: edge.jump, lockPressed: edge.lock,
       dash: !!(keys.ShiftLeft || keys.ShiftRight), fire: mdown && weapon === 0, cannon: !!(keys.KeyE || keys.RMB || edge.cannon || (mdown && weapon === 1)), hit: edge.hit, aimX: null, aimY: null,
     };
     // タッチ：左は移動のすべて、右は「触れるとシールド、ずらすとその向きへ撃つ」
@@ -635,6 +640,7 @@ const ART = /*ART*/;
     if (missionMsg) $('msg').textContent = missionMsg; else if (mission) $('hPos').textContent = '［' + mission.name + '］　' + $('hPos').textContent;
     if (w.s1) { $('msg').textContent = w.s1.msgT > 0 ? w.s1.msg : ''; if (w.s1.boss) $('hPos').textContent += '　最後の敵 ' + Math.max(0, w.s1.boss.hp) + '/1000（' + w.s1.boss.ph + ' 段目）'; }
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%';
+    { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
     { const a = w.m.wv; $('hLv').textContent = a && (a.kit === 'l' || a.kit === 'l2') ? (weapon ? '主砲（120mm 滑腔砲）' : (a.kit === 'l2' ? a.slots[a.cur] : A_.LW.name[a.slots[a.cur]]) + '（枠 ' + (a.cur + 1) + '/' + a.slots.length + '）') : a ? (weapon ? '主砲（120mm 滑腔砲）' : A_.VW.name[a.cur] + ' L' + a.lv[a.cur] + (a.lv[a.cur] >= 3 ? ' MAX' : ' あと P' + a.p[a.cur]) + (a.cur === 1 ? ' 力' + Math.ceil(a.la) : '')) : 'L' + w.m.lv + ' P' + w.m.chips + '/4'; }
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / P.cdCN) * 100) + '%';
     $('mLoad').style.width = (clamp(D.Fy / (P.M * G0 * P.fLeg2), 0, 1) * 100) + '%'; $('hSlip').textContent = D.slip ? 'SLIP' : '';
@@ -672,7 +678,7 @@ const ART = /*ART*/;
       bgmTick(); sfxShots();
       acc += dtR * (slow ? 0.25 : 1); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
-      while (acc >= DT && n < 16) { w.ghost = god; const md = STAGES[stage].mod; step(w, md && md.input ? md.input(w, input()) : input(), DT); if (god) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); if (w.s2) { if (god) { const q = w.m, s2 = w.s2; if (s2.phase === 1 && (S2.sx(s2, q.x) < 12 || S2.sx(s2, q.x) > 250 || S2.sy(s2, q.y) < 0 || S2.sy(s2, q.y) > 224)) { q.x = (s2.camL + 60) * PX; q.y = S2.Y(112); q.vx = w.refVx; q.vy = 0; } } } edge.jump = edge.hit = edge.cannon = false; events(); acc -= DT; n++; }
+      while (acc >= DT && n < 16) { w.ghost = god; const md = STAGES[stage].mod; step(w, md && md.input ? md.input(w, input()) : input(), DT); if (god) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); if (w.s2) { if (god) { const q = w.m, s2 = w.s2; if (s2.phase === 1 && (S2.sx(s2, q.x) < 12 || S2.sx(s2, q.x) > 250 || S2.sy(s2, q.y) < 0 || S2.sy(s2, q.y) > 224)) { q.x = (s2.camL + 60) * PX; q.y = S2.Y(112); q.vx = w.refVx; q.vy = 0; } } } edge.jump = edge.hit = edge.cannon = edge.lock = false; events(); acc -= DT; n++; }
       if (n === 16) acc = 0;
       // 面の進行：クリアの表示から 4 秒で次の面へ。ステージ3 は外の扉から中へ入ったらすぐ。失敗は 3 秒でやり直し
       const SD = STAGES[stage], clr = SD.clear(w), lost = SD.lost(w);   // lost：失敗のわけの文

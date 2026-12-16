@@ -35,4 +35,11 @@ for (const n of [25, 26]) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newW
 { const pk = (n, h, par) => { const k = VS.init(S.newWorld(), n).d.l2.kill[h] || [], v = par & 255, q = k.find(x => x[0] === v) || k.find(x => x[0] == null); return q ? q[1] + '/' + q[2] : '0/0'; };
   const got = [pk(26, '60A013C', 0), pk(26, '60A66C4', 4), pk(26, '60A66C4', 1), pk(22, '60A5D58', 0), pk(22, '60A862C', 0), pk(22, '60A9584', 0), pk(24, '60A4A84', 0)].join(' ');
   say(got === '8/2 8/2 40/4 200/10 2/2 0/0 20/4', '点/倒した量：任務 6 の $060A013C・$060A66C4 型 4・型 1、任務 2 の最後の敵・飛ぶ敵・落石、任務 4 の $060A4A84 ＝ ' + got); }
+// 5. 照準を前に固定する切りかえ（解析 56 の 10 章。試作 222。K の決定）：押すたびに印が反転し、固定の間は照準が前（上下の入力を無視）。固定していないときに倒すと倒した量に 1/4 を足す
+{ const r = [];
+  for (const lock of [0, 1]) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 21), m = w.m; w.ghost = 1; run(w, 2);
+    if (lock) S.step(w, { mx: 0, lockPressed: true, aimX: m.x + 10, aimY: m.y }, 1 / 60);
+    S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y + 30 }, 1 / 60); const up = m.aim;
+    const kg0 = s.kg || 0, e = { type: 'suit', x: m.x + 50, y: m.y, hp: 0, hp0: 1, pts: 0, glw: 8, age: 0 }; s.act.push(e); w.enemies.push(e); run(w, 1);   /* 倒れた敵を 1 機置く（倒した量 8） */ r.push({ lock: !!m.aimLock, up, dk: (s.kg || 0) - kg0 }); }
+  say(r[0].lock === false && r[1].lock === true && r[0].dk === 10 && r[1].dk === 8 && Math.abs(r[1].up) < Math.abs(r[0].up), '照準の固定：固定なしで倒した量 8 → +' + r[0].dk + '、固定ありで +' + r[1].dk + '（原作：固定なしは 1/4 を足す）。上へ向けたときの照準の角度 固定なし ' + (r[0].up * 57.3).toFixed(0) + '°・固定あり ' + (r[1].up * 57.3).toFixed(0) + '°'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
