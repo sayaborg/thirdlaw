@@ -130,6 +130,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-82.md` | ヴァルケン プログラム解析 82（2026-12-16）：「片方だけ」の物を両方で確かめる（その 1） |
 | `handoff/valken-code-analysis-83.md` | ヴァルケン 解析 83：残りの 5 行を「両方」に（場面 10 の 60、場面 11 の 00、場面 16 の 70・72・7A・78、場面 17 の最後の敵） |
 | `handoff/valken-code-analysis-84.md` | ヴァルケン 解析 84：浅かった所を両方で深める（V16・V19・V24・V26・V28・V50・V69・V71） |
+| `handoff/valken-code-analysis-85.md` | ヴァルケン解析 85：V46 場面 7 の樽（地図の書きかえ）と V28 副番号 8（吹き飛ぶ物） |
 
 ### レイノス（MD）の解析（`docs/handoff/`、36 本）
 
@@ -232,8 +233,9 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-54.md` | レイノス2 解析 54：倒したときの点と「倒した量」（全種類） |
 | `handoff/leynos2-analysis-55.md` | レイノス2 解析 55：残りの敵を読んで実機で確かめた（coverage の R4〜R26） |
 | `handoff/leynos2-analysis-56.md` | レイノス2 解析 56：残っていた浅い所（R2・R8・R9・R19・R21）を両方で深めた |
+| `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（誘導弾と爆発の傷、記録の残り、R4 爆弾、技 2208、R11 部品、R13 並び、R14 型、R26 位置） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、19 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、23 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -241,7 +243,6 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/NEXT_THREAD-2026-11-28.md` | 次のスレッドに渡す文（2026-11-28 の版。古い。今の版は docs/NEXT_THREAD.md） |
 | `handoff/PREPARATION.md` | 準備（リポジトリで制作を続けるために） |
 | `handoff/coverage.md` | 解析の進み具合の表（coverage。2026-12-16、試作 203・コミット a9a1dab の時点） |
-| `handoff/verify-20261216.md` | 解析の検証（2026-12-16 の 2 回目）：20 か所を自前の道具で ROM と実機から確かめ直した。数値の誤りは無し、coverage のまとめの文を訂正 |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/hitbox-body-20261216.md` | 当たり判定を機体の胴体の形から作る（試作 218、2026-12-16） |
@@ -255,10 +256,11 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/playthrough-2.md` | 通しの確認 2 回目（計画 2026-12-12 の 1-3。試作 189） |
 | `handoff/proto35-notes.md` | 試作 35 の記録（2026-11-29）：ステージ1〜3 を通しで |
 | `handoff/review-2026-12-16.md` | 成果物の再整理（2026-12-16、試作 202 の時点） |
-| `handoff/structure-proposal.md` | 作りをそろえる下調べ（PLAN 6 章の段階 3 と 6-2。種類の表・単位の表・【案】の一覧。2026-12-16） |
-| `handoff/stage4-5-design.md` | 段階 4（決まった動きを物理へ）と段階 5（調整の物差し・原作の重力と時間のくい違い）の下調べ（2026-12-16） |
-| `handoff/stage6-prep.md` | 段階 6（武器の残り・選べる機体・選ぶ画面・重力の置き場）の下調べ（2026-12-16） |
+| `handoff/stage4-5-design.md` | 段階 4・5 の下調べと設計（PLAN 6 章。2026-12-16、コミット cc4119d の時点。【案】） |
+| `handoff/stage6-prep.md` | 段階 6 の下調べ（横断の仕上げ。PLAN 6 章。2026-12-16、コミット 267d7c4 の時点。【案】） |
+| `handoff/structure-proposal.md` | 作りをそろえる下調べ（PLAN 6 章の段階 3 と 6-2。2026-12-16、コミット 883dd77 の時点。【案】） |
 | `handoff/valken-scenes-proto58-notes.md` | ヴァルケン：場面 4〜6 に進行を入れた（試作 58、2026-12-01） |
+| `handoff/verify-20261216.md` | 解析の検証（2026-12-16 の 2 回目） |
 | `handoff/weapon-scale-proposal.md` | 武器の強さを 3 作で 1 つの物差しに（計画 E の案。2026-12-04、試作 181 の時点） |
 
 ### プロジェクトから写した文書（`docs/project-archive/`、60 本）

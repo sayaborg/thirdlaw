@@ -353,11 +353,13 @@ const LS = (function () {
   //  最後の番人（原作 $3620、耐久力 96）：脚で歩く大きい機体。自機が部屋に入るまで動かない。自機との横の距離が 112〜128 px のとき跳ぶ（跳ぶ速さ 2.875。LY_JUMP）
   //  同じ脚の物理で歩かせる（ユーザーの決定）。歩きの最高速は原作の 1.375（試作 55。自機より速い）。寸法と加速は敵の機体と同じ暫定値
   //  〔訂正 試作 219〕弾は「32 フレームごとに前へ 2.5」ではなかった。原作は $E908 が出す $6E80：全体の時計 ＆$3F が 0（64 フレームごと）、上 12 px から（±3, 上へ 2.871）、重力で落ちる、威力 3（解析 35 の L25）
-  //   近づいたときの打撃（$3976 → $3AFA）：自機の耐久力 −4、自機を（離れる向きへ 2、上へ 2 px／フレーム）にする。THIRD LAW は触れた瞬間に 1 回、その速さの差だけの力積で押す（触れ続けても 1 回【推定】）
+  //   近づいたときの打撃（$3976 → $3AFA）：自機の耐久力 −4、自機を（離れる向きへ 2、上へ 2 px／フレーム）にする。THIRD LAW はその速さの差だけの力積で押す
+  //   〔訂正 試作 222。解析 36 の 4 章〕打撃は 2 回：48 f 構える → 15 f 打つ（9 f 目に 1 回だけ当たりを見る）→ 48 f → 9 f 目にもう 1 回。前の「触れた瞬間に 1 回【推定】」は取りやめ。
+  //   構えに入るのは自機が胴体に触れたとき【推定：原作の「近づく」の距離は読んでいない】。打つ間は歩かない（操縦の入力 0）
   //   弾の出る位置の「上 12 px」は、物の位置を絵の中心（e.y ＋ cy）として数えた【推定】
-  const MECH = { gun: 0x3F, up: 12, v: [3, 2.871], dmg: 3, hit: 4, push: 2 };
+  const MECH = { gun: 0x3F, up: 12, v: [3, 2.871], dmg: 3, hit: 4, push: 2, blow: [56, 119] };   // blow：打撃の当たりを見るフレーム（構え 48 ＋ 9 目、そのあと 15 ＋ 48 ＋ 9 目）。打撃の長さは 48 ＋ 15 ＋ 48 ＋ 15
   function mechPilot(w, en, em, dt) { const pm = w.m; en.pacc = (en.pacc || 0) + dt; while (en.pacc >= 1 / FPS) { en.pacc -= 1 / FPS; const d = Math.abs(pm.x - em.x) / PX;
-      if (!en.awake) { if (d < 200 && Math.abs(pm.y - em.y) < 120 * PX) en.awake = 1; en.pd = 0; continue; } en.pt++; en.pd = pm.x > em.x ? 1 : -1; if (d >= 112 && d <= 128) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }
+      if (!en.awake) { if (d < 200 && Math.abs(pm.y - em.y) < 120 * PX) en.awake = 1; en.pd = 0; continue; } if (en.blow != null) { en.pd = 0; en.jnow = 0; continue; } en.pt++; en.pd = pm.x > em.x ? 1 : -1; if (d >= 112 && d <= 128) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }
     return { mx: en.pd, jump: en.jnow > 0 }; }
   //  大きい機体の位置は実機の値（地図の横 2192・縦 1153。場面の始めから置かれている）［実測］
   SC['6c'] = { time: [[1, s => { s.rate = 480; }]],
@@ -365,7 +367,8 @@ const LS = (function () {
     lot(s, w, r) { if (!(r & 1)) return dropSuit(w, s); r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'suit'); r >>= 1; if (!(r & 1)) return null; r >>= 1; if (!(r & 1)) return null; r >>= 1; if (!(r & 1)) return walk2(w, s); r >>= 1; if (!(r & 1)) return K.ally(w, 160, -24, 1, s); return null; },
     tick(s, w) { const e = s.mech; if (!e) return; if (e.hp > 0) { const m = w.m, f = e.face || -1;
         if (e.awake && (s.f & MECH.gun) === 0) lob(w, e.x, e.y + e.cy + MECH.up * PX, f * MECH.v[0], MECH.v[1], MECH.dmg);
-        const t = e.awake && touch(w, e); if (t && !e.touched) { A.hurt(w, MECH.hit); if (!w.ghost) { const sx = m.x > e.x ? 1 : -1; A.impulse(m, e.x, e.y + e.cy, A.P.M * MECH.push * VPF * sx, A.P.M * MECH.push * VPF); } } e.touched = t; if (e.awake && !s.rate0) { s.rate0 = 1; s.rate = 0; say(s, '大きい機体が動き出した', 5, '1E7F4'); } }
+        if (e.blow == null && e.awake && touch(w, e)) e.blow = 0;
+        if (e.blow != null) { e.blow++; if (MECH.blow.includes(e.blow) && touch(w, e)) { A.hurt(w, MECH.hit); if (!w.ghost) { const sx = m.x > e.x ? 1 : -1; A.impulse(m, e.x, e.y + e.cy, A.P.M * MECH.push * VPF * sx, A.P.M * MECH.push * VPF); } } if (e.blow >= 126) e.blow = null; } if (e.awake && !s.rate0) { s.rate0 = 1; s.rate = 0; say(s, '大きい機体が動き出した', 5, '1E7F4'); } }
       else { s.endT = (s.endT || 0) + 1; if (s.endT === 1) say(s, '大きい機体を倒した', 6, ['1E978', '1E990']); if (s.endT >= 128 && !s.clear) s.clear = true; } },
     status(s) { const e = s.mech; return e && e.awake && e.hp > 0 ? '大きい機体の耐久 ' + Math.max(0, Math.ceil(e.hp) - 1) + '/96' : '建物の奥へ'; } };
   // ── 4 面目（解析 10 の 3 章、解析 11 の 3 章、解析 13 の 2 章）──
