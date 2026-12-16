@@ -339,6 +339,29 @@ def _():
 def _():
     R = run('st_scene6c.bin', frames=15000, bot=nav('6c', [(53, 384), (1400, 480), (1760, 470)]), key='6c_nav')
     return all([c_spawn(R, 0xA616), c_kids(R, 0x2C64, 0x6ED4, speed=6.0, mask=7, vals=[0], tol=0.1, v0=True, label='弾（$A79E：撃つ間、時計＆7＝0 で前へ 6 px／f）')])
+@row('L58', '敵の弾の当たり（弾は点。受ける側の箱：表 $BDA4 の ＋$10 の行。自機は 1 番）')
+def _():
+    """敵の弾（＋$18 が 0 でない $6ED4）を 1 つ止め、自機からのずれ (dx, dy) に置いて 1 フレーム進め、自機の耐久力が減るかを見る。ずれごとに同じ状態から始める"""
+    e = emu(); e.load(open(D + 'st_stage2_play.bin', 'rb').read()); e.run(1)
+    def put(a, o, v): v &= 0xFFFF; e.data.memory.assign(0xFF0000 + a + o, '|u1', v >> 8); e.data.memory.assign(0xFF0000 + a + o + 1, '|u1', v & 255)
+    S = slot = None
+    for f in range(4000):   # 敵の弾が出るまで、止まる 40 f・右へ 20 f をくり返す
+        e.data.memory.assign(0xFF0000 + 0xB044, '|u1', 16); e.step([] if f % 60 < 40 else ['RIGHT']); m = mem(e)
+        sl = [a for a in SLOTS if w16(m, a) == 0x6ED4 and m[a + 0x18]]
+        if sl and f > 200: S = e.save(); slot = sl[0]; break
+    if S is None: say('   測れない（敵の弾が出ない）'); return False
+    x0, w, y0, h = struct.unpack('>4h', ROMB[0xBDA4 + 8:0xBDA4 + 16]); hit = set()
+    for dy in range(y0 - 3, y0 + h + 4):
+        for dx in range(x0 - 3, x0 + w + 4):
+            e.load(S); m = mem(e); e.data.memory.assign(0xFF0000 + 0xB044, '|u1', 16)
+            put(slot, 0xC, w16(m, 0xB03C) + dx); put(slot, 8, w16(m, 0xB038) + dy)
+            for o in (0xA, 0xE, 0x1E, 0x20, 0x22, 0x24): put(slot, o, 0)
+            e.step([])
+            if mem(e)[0xB044] < 16: hit.add((dx, dy))
+    xs = sorted({d[0] for d in hit}); ys = sorted({d[1] for d in hit})
+    want = (x0, x0 + w, y0, y0 + h); got = (xs[0], xs[-1], ys[0], ys[-1]) if hit else None
+    full = bool(hit) and len(hit) == (w + 1) * (h + 1)
+    return c_val('当たるずれの範囲（横の始め・終わり・縦の始め・終わり。$4D1C は両端を含む）と、範囲の中が全部当たるか', (want, True), (got, full), got == want and full)
 @row('L41', '障壁（8c。$AB5E → $3D7E）')
 def _():
     R = run('st_scene8c.bin', frames=20000, bot=nav('8c', [(73, 128), (1250, 1430), (2400, 1390)], gravity=False, margin=(10, 14)), key='8c_nav')
