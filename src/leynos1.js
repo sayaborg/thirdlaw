@@ -10,7 +10,7 @@ const L1 = (function () {
   const HOME = [160, 144];            // 自機が留まる画面の位置（横、足元の縦）。原作は横 160・物体の中心の縦 128（足元はその 16 px 下）
   function init(w) {
     A.setGame(w, 'l');
-    const H = D.H, W = D.W, s = w.l1 = { H, W, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false };
+    const H = D.H, W = D.W, s = w.l1 = { H, W, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, beat: BEAT[1] };
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     s.stat = D.rects.map(r => r.length > 5 ? [r[0] * PX, r[2] * PX, (H - Math.min(r[5], r[6])) * PX, (H - r[3]) * PX, 0, (H - r[5]) * PX, (H - r[6]) * PX]
       : [r[0] * PX, r[2] * PX, (H - r[1]) * PX, (H - r[3]) * PX, 0]);
@@ -52,7 +52,11 @@ const L1 = (function () {
   function stage(w, e, refill) { if (e.hp > 0 || !(e.stg >= 0)) return false; e.stg--; e.hp = refill; w.m.ev.push(['boom', e.x + (e.ho ? e.ho[0] : 0), e.y + (e.ho ? e.ho[1] : 0)]); return true; }
   const BASE0 = 48;                                   // 基地の残り。艦が着いてから爆弾 1 発ごとに 1 減り、負になると失敗
   const VYS = [0.0481, 0.0323, 0.0186, 0.0083, 0, -0.0088, -0.0283, -0.0467];   // 敵の機体の弾の縦の速さ（px／フレーム、下が正。原作の表 $D1F8）
-  // 操縦（原作 $D486 の表。返すのは左右と「跳ぶ」。「撃つ」は en.fire に立てる）。拍子は 64 フレームごと（$F0CE ＝ 63）
+  // 操縦の拍子（$F0CE）：操縦が撃つ・跳ぶを決めるのは「物の数え ＋$1B AND $F0CE ＝ 0」の f。$F0CE は面の始めに面の設定から表 $F0CA（4F・3F・1F・2F）の 1 つが入る（$FB28）。
+//  面ごとの値（実、主記憶）：2〜5 面目 $3F（64 f ごと）、6・7 面目 $1F（32 f ごと）、8 面目 $2F（数えの下 8 ビットが 0・16・64・80…＝16 あけて 2 回、48 休む）。検証 14 章。
+//  1 面目の $3F は遊ぶ前の画面の状態（st_stage1）で読んだ値【推定】。〔試作 235〕前はどの面も 64 f ごとだった
+  const BEAT = { 1: 0x3F, 2: 0x3F, 3: 0x3F, 4: 0x3F, 5: 0x3F, 6: 0x1F, 7: 0x1F, 8: 0x2F };
+  // 操縦（原作 $D486 の表。返すのは左右と「跳ぶ」。「撃つ」は en.fire に立てる）。拍子は上の BEAT（面の状態の beat。種類 1・2・3）。種類 9 は 128 f ごとの f でしか相手を選ばないので、拍子の値によらず 128 f ごと（$D6BE・$D6FE）
   //  種類 1（$D4CC、敵の機体）：128 フレームごとに自機のいる側へ向きを決める。拍子ごとに、自機との高さの差が 12 px 未満なら撃ち、それ以上なら跳ぶ。768 フレームで種類 4 へ
   //  種類 2（$D52E、運ぶ機体から落ちた機体）：向きは種類 1 と同じ。拍子ごとに必ず撃つ（跳ばない）。512 フレームで種類 4 へ
   //  種類 3（$D598、脚で歩く敵）：毎フレーム自機のいる側へ。拍子ごとに、高さの差が 32 px 未満なら撃つ。1024 フレームで種類 4 へ
@@ -60,7 +64,7 @@ const L1 = (function () {
   //  種類 5（$D584）：左へ退く。跳ばない
   //  種類 4（$D570）：右へ退く。跳ばない（原作は跳ぶ条件に固定の番地 $1A の値 $8006 を読んでいて、条件が成り立つことがない。解析 04 の 11 章）
   function pilot(w, en, em, dt) { const pm = w.m; en.pacc = (en.pacc || 0) + dt; const dy = () => Math.abs(pm.y - em.y);
-    while (en.pacc >= 1 / FPS) { en.pacc -= 1 / FPS; en.pt++; const k = en.ptype, beat = en.pt % 64 === 0;
+    while (en.pacc >= 1 / FPS) { en.pacc -= 1 / FPS; en.pt++; const k = en.ptype, beat = (en.pt & (w.ls || w.l1).beat) === 0;
       if (en.pto && en.pt >= en.pto[0] && k !== en.pto[1]) { en.ptype = en.pto[1]; continue; }   // 物体の処理の側で操縦を切り替えるもの（味方：332 フレームで種類 5）
       if (k === 11) { en.pd = 0; continue; }   // 種類 11（$D4C8）：何もしない（立ったまま）
       if (k === 4 || k === 5) en.pd = k === 4 ? 1 : -1;
@@ -185,7 +189,7 @@ const L1 = (function () {
   }
   function step(w, dt) { const s = w.l1; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } cam(w); }
   const status = w => { const s = w.l1; return s.ship && s.ship.hp > 0 ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.max(0, Math.ceil(s.ship.hp) - 1) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : ''; };
-  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { G_ORIG, lob, out, pilot, ally, spawn, units, suitO, place, nEn, rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
+  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { G_ORIG, BEAT, lob, out, pilot, ally, spawn, units, suitO, place, nEn, rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();

@@ -50,6 +50,7 @@ if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=8;
 if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=9; fi
 if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=10-; fi
 echo "== レイノスの砲の表（向きと拍子）"; node leynos_guns.js | tail -1
+echo "== レイノスの操縦の拍子（\$F0CE。検証 14 章。試作 235）"; node leynos_beat.js
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 4（外壁）の進行"; node valken_scene4.js; fi
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 5・6（大気圏突入）の進行"; node valken_scene56.js; fi
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 10 を抜ける所（終わりの物体）"; node valken_exits.js; fi
