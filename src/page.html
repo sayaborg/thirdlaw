@@ -165,10 +165,9 @@ const ART = /*ART*/;
   defStage('t:zerog', { test: 'zerog', bg: bgZeroG, g: 0, thr: true, zg: true, solids: FIELD, init: nw => { nw.m.y = 20; nw.m.feet.forEach(f => { f.st = 'AIR'; }); nw.refVx = 0; nw.refVy = 0; } });   // 無重力の試験場
   defStage('t:flat', { test: 'flat', bg: bgFlat, game: 'l', solids: LYGROUND, pset: 'leynos' });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
   defStage('l:1', { bg: bgL1, has: L1.has(), init: nw => L1.init(nw), mod: L1, clear: w => w.l1 && w.l1.clear, lost: w => w.l1 && w.l1.lost, next: () => LS.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
-  const vsId = n => n >= 21 ? 'l2:' + (n - 20) : 'v:' + n;   // VS の場面の番号（ヴァルケン 4〜17、レイノス2 の任務は 21〜27）→ 面の名前
-  const vsDef = n => defStage(vsId(n), { bg: bgVS, thr: true, has: VS.has(), pset: n >= 21 ? 'l2' : null, init: nw => VS.init(nw, n), mod: VS, go: w => w.vs && w.vs.next ? vsId(w.vs.next) : null, lost: w => w.vs && w.vs.lost, end: w => !!(w.vs && w.vs.ending), goal: () => VS.goal(n) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.vs.next を決める）
-  for (let n = 4; n <= 17; n++) vsDef(n);    // ヴァルケンの場面 4〜17
-  for (let n = 21; n <= 27; n++) vsDef(n);  // レイノス2 の任務 1〜7
+  // VS の場面（場面の番号 → 面の名前 id と作品 game は場面の表が持つ。ヴァルケンの場面は vscene.js、レイノス2 の任務は l2scene.js）
+  const vsDef = (n, id, game) => defStage(id, { bg: bgVS, thr: true, has: VS.has(), pset: game === 'l2' ? 'l2' : null, init: nw => VS.init(nw, n), mod: VS, go: w => w.vs && w.vs.next ? VS.id(w.vs.next) : null, lost: w => w.vs && w.vs.lost, end: w => !!(w.vs && w.vs.ending), goal: () => VS.goal(n) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.vs.next を決める）
+  for (const [n, id, game] of VS.scenes()) vsDef(n, id, game);
   LS.names.forEach(nm => defStage('l:' + nm, { bg: bgLS, has: LS.has(), init: nw => LS.init(nw, nm), mod: LS, clear: w => w.ls && w.ls.clear, lost: w => w.ls && w.ls.lost,
     next: w => LS.after[w.ls.name] ? 'l:' + LS.after[w.ls.name] : null, end: w => !!(w.ls && w.ls.clear && !LS.after[w.ls.name]) }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
   function makeWorld() { // ステージごとの世界を作る（面の表から）
@@ -350,7 +349,7 @@ const ART = /*ART*/;
   function events() {
     const m = w.m;
     for (const e of m.ev) {
-      if (typeof e === 'string') sfx(e === 'cannon' && !(w.l1 || w.ls || (w.vs && w.vs.n >= 21)) ? 'mg' : e === 'bottom' ? 'land' : e);
+      if (typeof e === 'string') sfx(e === 'cannon' && !(w.l1 || w.ls || w.game === 'l2') ? 'mg' : e === 'bottom' ? 'land' : e);
       else if (Array.isArray(e)) sfx(e[0] === 'dead' ? 'boom' : e[0]);
       if (e === 'cannon') { shake = Math.max(shake, 3); flash = 0.07; }
       else if (e === 'mg') flash = Math.max(flash, 0.03);
@@ -666,12 +665,12 @@ const ART = /*ART*/;
   const SE = { mg: 'v_se40', enShot: 'v_se0b', jump: 'v_se78', land: 'v_se66', spark: 'v_se20', hit: 'v_se20', boom: 'v_se53', bump: 'v_se44' }, seBuf = {}, seLast = {};
   const SEL = { mg: 'l_se01', cannon: 'l_se04', boom: 'l_se1d' };   // レイノスの場面（解析 26）。ここにない出来事は鳴らさない
   const SE2 = { mg: 'l2_se_mg', cannon: 'l2_se_mg', jump: 'l2_se_jump', boom: 'l2_se_boom', dead: 'l2_se_boom' };   // レイノス2 の任務（解析 24。CD の音を消したディスクで、押したときと押さないときの差から取り出した）
-  function sfx(k, vol) { const l2 = w.vs && w.vs.n >= 21, key = l2 ? SE2[k] : (w.l1 || w.ls) ? SEL[k] : SE[k]; if (!key || !bgmCtx || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return;
+  function sfx(k, vol) { const l2 = w.game === 'l2', key = l2 ? SE2[k] : (w.l1 || w.ls) ? SEL[k] : SE[k]; if (!key || !bgmCtx || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return;
     const now = bgmCtx.currentTime; if (seLast[k] && now - seLast[k] < 0.06) return; seLast[k] = now;
     const go = buf => { const s = bgmCtx.createBufferSource(), gn = bgmCtx.createGain(); gn.gain.value = vol || 0.8; s.buffer = buf; s.connect(gn); gn.connect(bgmCtx.destination); s.start(); };
     if (seBuf[key] && seBuf[key] !== 1) go(seBuf[key]); else if (!seBuf[key]) { seBuf[key] = 1; fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { seBuf[key] = buf; }).catch(() => {}); } }
   let seShots = new WeakSet();
-  function sfxShots() { if (!bgmCtx) return; let en = 0; for (const q of w.shots) if (!seShots.has(q)) { seShots.add(q); if (!q.own) en++; } if (en && !(w.l1 || w.ls) && !(w.vs && w.vs.n >= 21)) sfx('enShot', 0.5); }
+  function sfxShots() { if (!bgmCtx) return; let en = 0; for (const q of w.shots) if (!seShots.has(q)) { seShots.add(q); if (!q.own) en++; } if (en && !(w.l1 || w.ls) && w.game !== 'l2') sfx('enShot', 0.5); }
   const DT = 1 / 240;
   function tick(t) {
     requestAnimationFrame(tick);
