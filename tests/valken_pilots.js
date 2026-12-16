@@ -1,0 +1,20 @@
+// ヴァルケン 場面 12 の機体の考える処理（検証 13 章。試作 231）
+// 66：自機の背中の側へ回りこむ。68：画面の横 80〜175 の間だけ自機から離れ、外では立つ。6C：右から入って画面の横 96〜223 あたりで止まり、そのあと立ったまま。64：始めの 256 f は左へ進む
+const S = require('../src/sim.js'), VS = require('../src/vscene.js');
+function mkw() { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 12); s.todo = []; return { w, s }; }
+const go = (w, n) => { for (let f = 0; f < n; f++) { S.fullHp(w, 256); w.shots = w.shots.filter(o => o.own); S.step(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }, 1 / 60); VS.step(w, 1 / 60); } };
+const out = []; let ok = true;
+// 置き場は画面の外の帯でだけ出る（band）ので、画面の右の外 280 で出し、物理が始まる前に横を sx（画面の横）へ移す
+const put = (s, w, k, sx) => { const y = s.my(w.m.y) - 10; s.todo.push({ k, x: s.camL + 280, y, sub: 0 }); go(w, 1); const e = s.act.find(q => q.k7 === k); e.x = s.X(s.camL + sx); return e; };
+{ const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x66, 280); const face = m.facing; let lo = 1e9, hi = -1e9, sum = 0;
+  go(w, 600); for (let f = 0; f < 300; f++) { go(w, 1); const d = (e.x - m.x) / S.PXM * face; lo = Math.min(lo, d); hi = Math.max(hi, d); sum += d; }
+  const av = sum / 300, r = av < -20 && av > -90; ok = ok && r; out.push('66：自機の向き ' + face + '、600 f のあと 300 f の自機からの前後の差 平均 ' + av.toFixed(0) + '（' + lo.toFixed(0) + '〜' + hi.toFixed(0) + '）px（負＝背中の側。原作 58〜79 px 後ろ。目標 48 のまわりを行き来する幅は機体の止まり方で決まる）' + (r ? '' : '　NG')); }
+{ const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x68, 200); const x0 = e.x; go(w, 300);
+  const d = Math.abs(e.x - x0) / S.PXM, r = d < 4; ok = ok && r; out.push('68：画面の横 200 に出て 300 f で ' + d.toFixed(1) + ' px 動いた（立ったまま）' + (r ? '' : '　NG')); }
+{ const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x68, 140), x0 = e.x, side = Math.sign(e.x - m.x); go(w, 120);
+  const d = (e.x - x0) / S.PXM * side, sx = s.mx(e.x) - s.camL, r = d > 8 && sx >= 170; ok = ok && r; out.push('68：画面の横 140 に出て 120 f で自機から ' + d.toFixed(0) + ' px 離れ、画面の横 ' + sx.toFixed(0) + ' で止まった' + (r ? '' : '　NG')); }
+{ const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x6C, 280); go(w, 400); const x1 = e.x; go(w, 300);
+  const sx = s.mx(e.x) - s.camL, d = Math.abs(e.x - x1) / S.PXM, r = e.halt && d < 2 && sx > 60 && sx < 250; ok = ok && r; out.push('6C：画面の横 280 から入り、止まる所 ' + e.stopX + '、止まった所 ' + sx.toFixed(0) + '、そのあと 300 f で ' + d.toFixed(1) + ' px' + (r ? '' : '　NG')); }
+{ const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x64, 250), x0 = e.x; go(w, 200);
+  const d = (e.x - x0) / S.PXM, r = d < -100; ok = ok && r; out.push('64：画面の横 250 に出て 200 f で ' + d.toFixed(0) + ' px（左へ進む）' + (r ? '' : '　NG')); }
+console.log(out.join('\n')); console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
