@@ -5,7 +5,7 @@
   from valken_put import put
   put(e, 0x24, x=200, y=112, sub=0)   # x・y は画面の位置（配置表の値からカメラを引いた物。出す処理が受け取るのと同じ）
 
-読む命令は、出す処理で使われている物だけ：JSR（枠探し $810B・$81AE・$81C5・$81DC・$81F3・$8169、ひな形 $827B・$82A4）、
+読む命令は、出す処理で使われている物だけ：JSR（枠探し $810B・$81AE・$81C5・$81DC・$81F3・$8169、ひな形 $827B・$82A4。ほかの $84 の中の JSR は中へ入って読む）、
 LDX/LDY/LDA の即値と $00xx、LDA long,X、STA/STZ の直接、LDA $xxxx,Y（表）、CPY・BNE・BEQ・BCS・CLC・RTS、自前の枠探しの輪（LDX → SBC #$3A → CPX → BEQ → LDA $0000,X → BNE）。
 知らない命令に当たったら止めて知らせる（黙って違う物を置かない）。
 """
@@ -29,7 +29,7 @@ def put(e, kind, x, y, sub=0, idx=0, log=False):
     r16 = lambda a: struct.unpack_from('<H', ram, a)[0]
     def w16(a, v): e.data.memory.assign(0x7E0000 + a, '|u1', v & 255); e.data.memory.assign(0x7E0000 + a + 1, '|u1', (v >> 8) & 255)
     mem = {0x12: x & 0xFFFF, 0x14: y & 0xFFFF, 0x16: sub, 0x18: idx}   # 出す処理が受け取る $0012〜$0018
-    pc = KINDS[str(kind)]['spawn']; A = X = Y = D = 0; slot = None; C = 0; Z = 0
+    pc = KINDS[str(kind)]['spawn']; A = X = Y = D = 0; slot = None; C = 0; Z = 0; stack = []
     for _ in range(200):
         op = rb(0x84, pc)
         if op == 0x20:   # JSR
@@ -40,7 +40,7 @@ def put(e, kind, x, y, sub=0, idx=0, log=False):
                 for i in range(0, 0x12, 2): w16(X + i, rw(0x83, Y + i))
                 for f in (0x12, 0x14, 0x16, 0x18, 0x1A, 0x1C, 0x1E, 0x20, 0x24): w16(X + f, 0)
                 if t == 0x82A4: D = X   # $82A4 は D を新しい枠にして戻る（PHX・PHD … PLX・PLD）
-            else: raise RuntimeError('知らない JSR $%04X（$84:%04X）' % (t, pc))
+            else: stack.append(pc + 3); pc = t; continue   # ほかの JSR は、その中の命令も同じように読む（戻り先を積む）
             pc += 3
         elif op == 0xA2: X = rw(0x84, pc + 1); Z = X == 0; pc += 3          # LDX #
         elif op == 0xA0: Y = rw(0x84, pc + 1); Z = Y == 0; pc += 3                      # LDY #
@@ -67,6 +67,7 @@ def put(e, kind, x, y, sub=0, idx=0, log=False):
             go = (op == 0xB0 and C) or (op == 0xF0 and Z) or (op == 0xD0 and not Z)
             pc = pc + 2 + (d if go else 0)
             if op == 0xB0 and go: return None
+        elif op == 0x60 and stack: pc = stack.pop()                          # 中の RTS：呼んだ所へ戻る
         elif op == 0x60:
             if slot is None: slot = D or X
             if log: print('置いた 種類 %02X 枠 %04X 処理 %04X' % (kind, slot, r16(slot) if slot else 0))

@@ -128,6 +128,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-80.md` | ヴァルケン 解析 80：場面 10 を抜ける所（試作 206） |
 | `handoff/valken-code-analysis-81.md` | ヴァルケン 解析 81：場面 16 の種類 70・72・76、ステージ3 の脚の多い敵（種類 52） |
 | `handoff/valken-code-analysis-82.md` | ヴァルケン 解析 82：片方だけの物を両方で（ステージ1〜3・場面 5・7。自機の傷のあとの無敵 24 f、場面 5 の熱の傷）。道具 `romtools/valken_put.py`・`valken_watch.py` |
+| `handoff/valken-code-analysis-83.md` | ヴァルケン 解析 83：残りの 5 行を両方で（場面 10 の 60、場面 11 の 00、場面 16 の 70・72・7A・78、場面 17 の最後の敵）。7A は下へ伸びる柱、78 は浮いて漂う、最後の敵の A の 2 段目は壊せない（訂正）。ヴァルケンは全 71 種類が「両方」に |
 
 ### レイノス（MD）の解析（`docs/handoff/`、34 本）
 
