@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, rnd, gameUnits, impulse, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt };
+  const A = node ? require('./sim.js') : { P, rnd, perFrame, gameUnits, impulse, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）        // 1 px/フレーム ＝ 9 m/s
@@ -192,7 +192,7 @@ const S2 = (function () {
       if (m.y < y0) { m.y = y0; m.vy = Math.max(0, m.vy); } if (m.y > y1) { m.y = y1; m.vy = Math.min(0, m.vy); }
     }
     s.solT -= dt; if (s.solT <= 0) { s.solT = 0.25; solids(w); }
-    s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); }
+    A.perFrame(s, dt, FPS, () => tick(w));
   }
   // 無敵（試験用）のとき：前半（phase 1）で自機が画面の外へ出たら、画面の中（左から 60 px、高さ 112 px）へ戻す。地形と岩もすり抜けるので、外へ流れ出ても進めるように
   function ghost(w) { const q = w.m, s = w.st; if (s.phase === 1 && (sx(s, q.x) < 12 || sx(s, q.x) > 250 || sy(s, q.y) < 0 || sy(s, q.y) > 224)) { q.x = (s.camL + 60) * PX; q.y = Y(112); q.vx = w.refVx; q.vy = 0; } }

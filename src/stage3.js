@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, rnd, gameUnits, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
+  const A = node ? require('./sim.js') : { P, rnd, perFrame, gameUnits, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/stage3data.js').STAGE3 : (typeof STAGE3 !== 'undefined' ? STAGE3 : null);
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）           // 1 px/フレーム ＝ 9 m/s
@@ -261,7 +261,7 @@ const S3 = (function () {
     if (w.ghost) { const m = w.m, x0 = s.X(8), x1 = s.X(s.W - 8), y0 = s.Y(s.H - 8), y1 = s.Y(8); // 無敵（試験用）は無重力で地形をすり抜けるので、マップの外へ出ないように止める
       if (m.x < x0) { m.x = x0; m.vx = Math.max(0, m.vx); } if (m.x > x1) { m.x = x1; m.vx = Math.min(0, m.vx); } if (m.y < y0) { m.y = y0; m.vy = Math.max(0, m.vy); } if (m.y > y1) { m.y = y1; m.vy = Math.min(0, m.vy); } }
     s.solT -= dt; if (s.solT <= 0) { s.solT = 0.2; solids(w); }
-    s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); }
+    A.perFrame(s, dt, FPS, () => tick(w));
     for (let i = s.fx.length - 1; i >= 0; i--) { s.fx[i].t += dt; if (s.fx[i].t > s.fx[i].life) s.fx.splice(i, 1); }
   }
   // 画面の表示（page.html が出す。msg：言葉、mode・spd：無重力のときの動きの欄、zg：マップの位置と噴いた量）
