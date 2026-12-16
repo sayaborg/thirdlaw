@@ -23,7 +23,7 @@ const S1B = (function () {
     const s = w.s1, b = { ext: 1, type: 'boss1', hp: 1000, hp0: 1000, hr: [40 * PX, 50 * PX], x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
     s.boss = b; w.enemies.push(b);
     for (const side of [-1, 1]) { const g = { side, ext: 1, type: 'gun1', hp: 72, hp0: 72, hr: [8 * PX, 16 * PX], x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', t: side > 0 ? 120 : 0, vx: 0, vy: 0 }; s.guns.push(g); w.enemies.push(g); }
-    s.on = true; say(s, '艦長！ 敵戦艦の艦首にエネルギー反応！', 3);
+    s.on = true; say(s, '（通信）敵艦の艦首に大きな反応', 3);
   }
   function tick(w) {
     const s = w.s1, m = w.m;

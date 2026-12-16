@@ -24,7 +24,7 @@
 - `src/sim.js`：物理。`B` が基準の値（11 px ＝ 1 m の頃の単位）、`setWorld(g)` が長さを `PXM`×11 倍して `P` に入れる（`PXM` は絵の 1 px の長さ。縮尺はこの定数だけで決める。今は 0.14 m）。機体ごとの値の組は `PSETS`（`player`＝`valken`・`suit`・`walker`・`leynos`・`l2`・`lysuit`・`lyally`・`lyallyd`）で、`useP()` で切り替えて `step()` を呼ぶ。敵の機体も `stepSuit` で同じ物理を使う。武器は `VWPN`（ヴァルケン）・`LWPN`（レイノス）・`L2WPN`（レイノス2）、傷と押す力は運動エネルギー（J）で数える（換算は `docs/handoff/weapon-scale-proposal.md`）。
 - `src/page.html`：`/*ART*/` `/*SIM*/` `/*STAGE*/` の 3 か所を `tools/build.py` が埋める。絵は `assets/original/art.json`（原作の絵）。`--placeholder` を付けると `assets/placeholder/art.json`（仮の絵）。出来上がりは `dist/thirdlaw_dev.html`。
 - 絵を足すとき：`src/page.html` が使う名前を、仮の絵（`tools/make_placeholder_art.py` の `SPEC`）にも必ず足す。仮の絵は単純な図形だけにする。原作の絵をなぞった形・色にしない。
-- ヴァルケン：`src/stage1.js`・`src/stage1boss.js`（ステージ1）、`src/stage2.js`、`src/stage3.js`、`src/vscene.js`（`VS`：場面 4〜17）。
+- ヴァルケン：`src/stage1.js`・`src/stage1boss.js`（ステージ1。当たりと配置は `assets/original/stage1data.js`、仮は `assets/placeholder/stage1data.js`）、`src/stage2.js`、`src/stage3.js`、`src/vscene.js`（`VS`：場面 4〜17）。
 - レイノス：`src/leynos1.js`（1 面目と、敵・味方の共通の道具 `kit`）、`src/leynos.js`（`LS`：残りの場面。面ごとの進行は `SC['場面']`）。
 - レイノス2：`src/vscene.js` の中（任務 1〜7。歩く機体 `l2w` など）。
 - データは `tools/make_*.py`・`tools/add_*.py` が `assets/original/` に作る。原作の値が未確認のまま置いた所には【仮】、こちらで足した決まりには【案】と書く。
