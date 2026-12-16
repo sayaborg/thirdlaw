@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：X = (x − 968 − px0) × 0.15、Y = (py0 − y) × 0.15。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, rnd, gameUnits, clamp };
+  const A = node ? require('./sim.js') : { P, rnd, perFrame, gameUnits, clamp };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const ST = node ? require('./stage1.js').STAGE1 : STAGE1;
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）
@@ -53,7 +53,7 @@ const S1B = (function () {
     s.guns = s.guns.filter(g => g.hp > 0);
     if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
   }
-  function step(w, dt) { const s = w.st; T.step(s, dt); dlgTick(s, w); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } }
+  function step(w, dt) { const s = w.st; T.step(s, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => tick(w)); }
   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const hud = w => { const s = w.st; return { msg: s.msgT > 0 ? s.msg : '', pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
   const api = { init, step, hud, X, Y, SAUCER };
