@@ -63,9 +63,9 @@ const mk = n => { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s 
   say(res.every(Array.isArray) && res[0][1] === f(457, 5) && res[1][1] === f(457, 42) && res[0][2] === 600 && res[1][2] === 0 && res[0][3] && res[1][3], '味方の傷と DP（任務・傷・DP）：' + res.map(r => Array.isArray(r) ? r.slice(0, 3).join('・') : r).join('、') + '（原作 傷 ' + f(457, 5) + '・' + f(457, 42) + '、DP 600・0）'); }
 // 10. 任務 6 の艇 R31（検証 41.2）：120 f 待ってから 123 f ごとに記録 $06039330 を右へ（味方の弾。3 発の列）
 { const { w, s } = mk(26); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const o = s.d.l2.sp.find(q => q[2] === 'a'), m = w.m, d = s.X(s.d.l2.keys[o[10]] + 10) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); const ts = [];
-  run(w, 600, i => { for (const q of w.shots) if (q.own && q.rec === '06039330' && !q.seen) { q.seen = 1; ts.push([i, q.cp || 0, q.vx > 0 ? 1 : 0]); } });
+  run(w, 600, i => { for (const q of w.shots) if (q.own && q.rec === '06039330' && !q.seen) { q.seen = 1; const b = s.mine.filter(a => Math.abs(a.y - q.y) < 1e-9).sort((u, v) => Math.abs(q.x - u.x - 16 * S.PXM) - Math.abs(q.x - v.x - 16 * S.PXM))[0]; ts.push([i, q.cp || 0, q.vx > 0 ? 1 : 0, b ? Math.round((q.x - b.x) / S.PXM) : null]); } });
   const first = ts.filter(q => !q[1]).map(q => q[0]), by = [...new Set(first)], col = ts.filter(q => q[1]).length / Math.max(1, first.length);
-  say(by.length >= 3 && by.slice(1).every((t, k) => t - by[k] === 123) && col === 2 && ts.every(q => q[2]), '任務 6 の艇：撃った f ' + by.join('・') + '（間 123）、1 回に列の写し ' + col + '、右向き ' + ts.every(q => q[2])); }
+  say(by.length >= 3 && by.slice(1).every((t, k) => t - by[k] === 123) && col === 2 && ts.every(q => q[2]) && ts.filter(q => !q[1]).every(q => q[3] === 16), '任務 6 の艇：撃った f ' + by.join('・') + '（間 123）、1 回に列の写し ' + col + '、右向き ' + ts.every(q => q[2]) + '、出る所 前 ' + [...new Set(ts.filter(q => !q[1]).map(q => q[3]))].join('/') + ' px（原作 16）'); }
 // 11. 宇宙の大きい敵 R15（検証 47 章）：撃つのは自機を通りこして止まった時で、誘導弾は自機の側へ出る。止まった時の差は 32 px より遠い（減速で通りこす）
 { const { w, s } = mk(25); w.ghost = 1; const o = s.d.l2.sp.find(q => q[7] === '60A3108'), m = w.m, d = s.X(o[0] - 120) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); s.todo.forEach(t => { if (t.o !== o) t.done = 1; });
   let e = null, ph = null; const shots = [];

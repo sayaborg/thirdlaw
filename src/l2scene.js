@@ -496,27 +496,30 @@
   //  耐久力が 0 以下になると爆発し、種類の dp を DP に足す（40.1。任務 1・2 の地上の部隊 600、任務 6 の艇 0）。そのあと種類ごとの動き go
   //  地上の部隊 R28（任務 1 の $060AA878）・R29（任務 2 の $060AD394）は同じ処理（42.1）。物の印 r10 は配置の記録の添え値：上の 8 ビットが 1 なら考える処理を呼ばない（立ったまま。R29）、下のビット 0 が向き（0＝右。実：R28 は 4 つとも 0 で右向き）
   //   立つ：((乱数 & 3)＋1)×60 f。終わりに向きを印にし、足もとの probe px 上の前に地面か壁があれば向きを返す。歩く：0.625 px／f を同じ式の長さ。前に地面があれば跳ぶ（横 (乱数 & 3)×0.5、縦 3〜6 px／f 上へ）。
-  //   縦の速さが fall 以上になると落ちる段（$060AABC4。中は読んでいない【未】。試作は着くまで落ち、着いたら立つ）。重さは物の共通の 3/16 px／f²（L2GR）。落ちる速さの上限 6 は R9 と同じ値にした【推定】。前を見る横の所は箱の端とした【推定】。箱の大きさ【仮】
-  //  艇 R31（任務 6 の $060AE7B8。41.2）：始めは縦 −2 px／f（上へ）。120 f 待ってから 123 f ごとに記録 $06039330（3 発の列）を右へ（出る所の表 $060AE988 は読んでいない【未】。試作は中心から）。
+  //   縦の速さが fall 以上になると落ちる段（$060AABC4 → 共通の落ちる処理 $06032DFC。検証 52 章。プ＋実）：横は壁でなければ速さのまま、縦は毎拍 3/16（L2GR）を足して上限 6 px／f、地面に着くと着地の段（$060AAC08）。
+  //   着地は絵が終わるまで（実：27 拍）止まってから立つ。跳んだあとも同じ落ちる処理を使う。上限の速さで着いた時の強い着地の絵（$060AAE8C）の長さは見ていない【未】（試作は同じ 27 拍）。
+  //   〔訂正 試作 246〕前は落ちる段の中を読んでおらず、横を 0 にし、着いたらすぐ立っていた。前を見る横の所は箱の端とした【推定】。箱の大きさ【仮】
+  //  艇 R31（任務 6 の $060AE7B8。41.2）：始めは縦 −2 px／f（上へ）。120 f 待ってから 123 f ごとに記録 $06039330（3 発の列）を右へ。出る所は表 $060AE988 の 1 行 (16, 0) px を銃の向きで回した所（右向きなので前へ 16 px。検証 52 章。〔試作 246〕前は【未】で中心から）。
   //   上下は R18 と同じ形の drift（$060AE98C → E9EC → EA30。試作 243 で読んだ。プ）：画面の外の段では縦 0 で、物の数え（r10＋15）の下 7 ビットが 0 の f に横を min(乱数 & 127, 48)/16 px／f に決め直す。
   //   画面の中で待ったあとの縦の加速は ((乱数 & 3) − 1)/16 px／f²（−1〜＋2）、上限 ±2 px／f。数えは試作の age とした【推定】。〔試作 243〕検証 41.2 の「自機に近い間」「縦を −1・0・＋1 から」は、画面の中の判定と加速の読みに置きかえた
-  const R28 = { stand: 60, v: 0.625, probe: 7, leap: [0.5, 3], fall: 4, cap: 6 };
-  const R31 = { vy0: -2, wait: 120, every: 123, rec: '06039330', re: 127, vx: [127, 48, 16], acc: [3, 1, 16], vmax: 2 };
+  const R28 = { stand: 60, v: 0.625, probe: 7, leap: [0.5, 3], fall: 4, cap: 6, land: 27 };
+  const R31 = { at: [16, 0], vy0: -2, wait: 120, every: 123, rec: '06039330', re: 127, vx: [127, 48, 16], acc: [3, 1, 16], vmax: 2 };
   const r28Step = (s, w, e) => { const R = R28, h = e.hr[1] / PX, B = () => Math.floor(rnd(s) * 256), len = () => ((B() & 3) + 1) * R.stand, idle = (e.par >> 8) === 1;
     const ahead = () => A.solidAt(e.x + e.f * (e.hr[0] + PX), e.y - (h - R.probe) * PX);   // 足もとの probe px 上の前
     e.vy = Math.min(R.cap, e.vy + L2GR); e.y -= e.vy * PX; const g = e.vy > 0 && onGround(e, h), gnd = g != null && g !== false; if (gnd) { e.y = g + h * PX; e.vy = 0; }
     if (e.ph == null) { e.ph = 'stand'; e.t = len(); e.f = e.par & 1 ? -1 : 1; }
     if (idle) return;
-    if (e.ph === 'air' || e.ph === 'fall') { const nx = e.x + e.vx * PX; if (!A.solidAt(nx, e.y)) e.x = nx; if (gnd) { e.ph = 'stand'; e.t = len(); e.vx = 0; } return; }
-    if (e.vy >= R.fall) { e.ph = 'fall'; e.vx = 0; return; }
-    if (e.ph === 'stand') { if (--e.t <= 0) { e.f = e.par & 1 ? -1 : 1; if (ahead()) e.f = -e.f; e.ph = 'walk'; e.t = len(); } return; }
+    if (e.ph === 'air' || e.ph === 'fall') { const nx = e.x + e.vx * PX; if (!A.solidAt(nx, e.y)) e.x = nx; if (gnd) { e.ph = 'land'; e.t = R.land; e.vx = 0; } return; }
+    if (e.ph === 'land') { if (--e.t <= 0) { e.ph = 'stand'; e.t = len(); } return; }
+    if (e.vy >= R.fall) { e.ph = 'fall'; return; }
+    if (e.ph === 'stand') { e.vx = 0; if (--e.t <= 0) { e.f = e.par & 1 ? -1 : 1; if (ahead()) e.f = -e.f; e.ph = 'walk'; e.t = len(); } return; }
     if (ahead()) { e.ph = 'air'; e.vx = e.f * (B() & 3) * R.leap[0]; e.vy = -(R.leap[1] + (B() & 3)); return; }
-    e.x += e.f * R.v * PX; if (--e.t <= 0) { e.ph = 'stand'; e.t = len(); } };
+    e.vx = e.f * R.v; e.x += e.vx * PX; if (--e.t <= 0) { e.ph = 'stand'; e.t = len(); } };
   const r31Step = (s, w, e) => { const R = R31;
     if (e.age === 0) { e.vx = 0; e.vy = R.vy0; }
     drift(s, e, r => ((r & R.acc[0]) - R.acc[1]) / R.acc[2], R.vmax, () => { if (!(e.age & R.re)) e.vx = Math.min(Math.floor(rnd(s) * 256) & R.vx[0], R.vx[1]) / R.vx[2]; });
     e.x += e.vx * PX; e.y -= e.vy * PX;   // 縦は原作の向き（下が＋）
-    if (e.age >= R.wait && (e.age - R.wait) % R.every === 0) l2shot(w, R.rec, e.x, e.y, 0, { big: 0, own: 1, ...l2wd(R.rec), eJ: w.enJ }); };
+    if (e.age >= R.wait && (e.age - R.wait) % R.every === 0) l2shot(w, R.rec, e.x + R.at[0] * PX, e.y + R.at[1] * PX, 0, { big: 0, own: 1, ...l2wd(R.rec), eJ: w.enJ }); };
   const L2MINE = { '60AA878': { dp: 600, box: [8, 12], go: r28Step }, '60AD394': { dp: 600, box: [8, 12], go: r28Step }, '60AE7B8': { dp: 0, box: [14, 8], go: r31Step } };
   const mineHit = (w, a) => { for (const q of w.shots) if (!q.own && q.life > 0 && A.hitEn(a, q.x, q.y)) { const b = L2B[q.rec], g = q.age || 0; a.hp -= b ? l2f(b[2][g <= q.dB[0] ? 0 : g <= q.dB[1] ? 1 : 2], b[6], L2ARM[a.arm]) : q.dmg || 0; q.life = 0; } };   // 敵の弾が味方に当たる：記録の威力を味方の装甲で（近・中・遠は出てからのフレーム数）
   const L2MK = (s, w, o) => { const K = L2MINE[o[7]], e = mk('l2mine', o[3], K.box, { x: s.X(o[0]), y: s.Y(o[1]), ly: 1, ally: 1, col: '#5a8aa0', h: o[7], par: o[8], arm: o[11], dp: K.dp, go: K.go, age: 0 }); s.mine.push(e); w.enemies.push(e); return e; };
