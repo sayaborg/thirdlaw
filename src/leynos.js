@@ -360,8 +360,8 @@ const LS = (function () {
   //   構えに入るのは自機が胴体に触れたとき【推定：原作の「近づく」の距離は読んでいない】。打つ間は歩かない（操縦の入力 0）
   //   弾の出る位置の「上 12 px」は、物の位置を絵の中心（e.y ＋ cy）として数えた【推定】
   const MECH = { gun: 0x3F, up: 12, v: [3, 2.871], dmg: 3, hit: 4, push: 2, blow: [56, 119] };   // blow：打撃の当たりを見るフレーム（構え 48 ＋ 9 目、そのあと 15 ＋ 48 ＋ 9 目）。打撃の長さは 48 ＋ 15 ＋ 48 ＋ 15
-  function mechPilot(w, en, em, dt) { const pm = w.m; en.pacc = (en.pacc || 0) + dt; while (en.pacc >= 1 / FPS) { en.pacc -= 1 / FPS; const d = Math.abs(pm.x - em.x) / PX;
-      if (!en.awake) { if (d < 200 && Math.abs(pm.y - em.y) < 120 * PX) en.awake = 1; en.pd = 0; continue; } if (en.blow != null) { en.pd = 0; en.jnow = 0; continue; } en.pt++; en.pd = pm.x > em.x ? 1 : -1; if (d >= 112 && d <= 128) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }
+  function mechPilot(w, en, em, dt) { const pm = w.m; A.perFrame(en, dt, FPS, () => { const d = Math.abs(pm.x - em.x) / PX;
+      if (!en.awake) { if (d < 200 && Math.abs(pm.y - em.y) < 120 * PX) en.awake = 1; en.pd = 0; return; } if (en.blow != null) { en.pd = 0; en.jnow = 0; return; } en.pt++; en.pd = pm.x > em.x ? 1 : -1; if (d >= 112 && d <= 128) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }, 'pacc');
     return { mx: en.pd, jump: en.jnow > 0 }; }
   //  大きい機体の位置は実機の値（地図の横 2192・縦 1153。場面の始めから置かれている）［実測］
   SC['6c'] = { time: [[1, s => { s.rate = 480; }]],
