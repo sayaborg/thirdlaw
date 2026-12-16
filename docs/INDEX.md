@@ -118,6 +118,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-71.md` | ヴァルケン 解析 71：場面 10 の長い敵の頭が向きを決め直す時（試作 148） |
 | `handoff/valken-code-analysis-72.md` | ヴァルケン 解析 72：場面 12・13 の歩兵（試作 150） |
 | `handoff/valken-code-analysis-73.md` | ヴァルケン解析 73：自機の武器 5 種とレベル、アイテムの中身（試作 171） |
+| `handoff/valken-code-analysis-74.md` | ヴァルケン解析 74：場面 10 の崩れる岩（$82:C9E5）と、組 $83:BB87 を出す所（試作 193） |
 
 ### レイノス（MD）の解析（`docs/handoff/`、31 本）
 
@@ -202,6 +203,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-41.md` | レイノス2 解析 41：任務 6 の $060A66C4 は GL で撃つ長さが変わる（解析 40 の続き） |
 | `handoff/leynos2-analysis-42.md` | レイノス2 解析 42：任務 1 の始めの装備を撃って測った（試作 173） |
 | `handoff/leynos2-analysis-43.md` | レイノス2 解析 43：傷の式（自機の武器も敵の弾も）。「表の値 ÷ 40」は誤りだった（試作 190） |
+| `handoff/leynos2-analysis-44.md` | レイノス2 解析 44：機体 8 機を 1 面目で測った・ボタンの働き（試作 193） |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、14 本）
 
