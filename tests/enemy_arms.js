@@ -17,7 +17,7 @@ console.log('原作：自機の前 300 px（256 px より遠い）：' + run(fal
 console.log('一式：自機の前 60 px：' + run(true, 60, 0));
 // 押す力（ユーザーの決定 2026-12-16。試作 192）：パンチは 500 kg × 10 m/s ＝ 5000 N·s で相手を押し、殴った側も同じだけ押し返される。光（E-CN）は押さない
 function push(kind) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m;
-  if (kind === 'punch') { m.wv = S.valkenArms(); m.wv.cur = 3; } else { m.wv = S.leynosArms(); m.wv.slots = [kind === 'ecn' ? 12 : 1]; m.wv.cur = 0; }
+  if (kind === 'punch') { m.wv = S.valkenArms(); m.wv.cur = 3; } else if (kind === 'vu3') { m.wv = S.valkenArms(); m.wv.cur = 0; m.wv.lv[0] = 3; } else if (kind === 'mg120') { m.wv = S.l2Arms(); m.wv.cur = 0; } else { m.wv = S.leynosArms(); m.wv.slots = [kind === 'ecn' ? 12 : 1]; m.wv.cur = 0; }
   for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
   const fr = S.frame(m), g = S.groundAt(fr.muz[0] + 4 * S.PXM, m.y + 5), en = { type: 'suit', x: fr.muz[0] + (kind === 'punch' ? 6 : 30) * S.PXM, y: g, hp: 1e9, hp0: 1e9, pilot: () => ({ mx: 0, jump: false }) }; w.enemies = [en];
   for (let i = 0; i < 8; i++) S.step(w, { aimX: en.x, aimY: fr.muz[1] }, dt);
@@ -27,3 +27,5 @@ function push(kind) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld()
 console.log('パンチ（ヴァルケン）：' + push('punch') + '（5000 N·s ÷ 5240 kg ＝ 0.95 m/s。足の摩擦で少し減る）');
 console.log('E-CN（光、レイノス）：' + push('ecn') + '（押さない）');
 console.log('LG-GUN（比べ、レイノス）：' + push('lg'));
+console.log('バルカン L3（ヴァルケン。反動 1400 N·s ÷ 5240 kg ＝ 0.27 m/s）：' + push('vu3'));   // 案 A：当たって押す運動量 ＝ 反動（2026-12-16）
+console.log('MG-120（レイノス2。反動 840 N·s ÷ 5240 kg ＝ 0.16 m/s）：' + push('mg120'));
