@@ -4,7 +4,7 @@ const S = require('../src/sim.js'); const LS = require('../src/leynos.js'); cons
 function move(w, s, x, y) { const m = w.m, tx = s.X(x), g = S.groundAt(tx, s.Y(y === undefined ? 0 : y)), dx = tx - m.x, dy = (g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } }
 const run = require('./cases.js')(function (sc, name, plan, T) {   // 場合ごとに --case で選べる（tests/cases.js）
   S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; let s = LS.init(w, sc); w.ghost = true; const seen = new Set(), cnt = {}, log = []; let end = null, st = {};
-  for (let t = 0; t < T && !end; t += dt) { if (w.ls !== s) { s = w.ls; log.push('→ 場面 ' + s.name); st.k = -1; st.x = 0; } const i = plan(t, w, s, st, log) || {}; S.step(w, Object.assign({ mx: 0, aimX: m.x + 30, aimY: m.y }, i), dt); LS.step(w, dt); m.hp = m.hpMax;
+  for (let t = 0; t < T && !end; t += dt) { if (w.st !== s) { s = w.st; log.push('→ 場面 ' + s.name); st.k = -1; st.x = 0; } const i = plan(t, w, s, st, log) || {}; S.step(w, Object.assign({ mx: 0, aimX: m.x + 30, aimY: m.y }, i), dt); LS.step(w, dt); m.hp = m.hpMax;
     for (const e of w.enemies) if (!seen.has(e)) { seen.add(e); cnt[e.type] = (cnt[e.type] || 0) + 1; }
     if (s.msg && s.msg !== st.msg) { st.msg = s.msg; log.push(s.f + ' ' + s.msg); }
     if (s.clear) end = '成功（' + s.f + ' フレーム）'; else if (s.lost) end = '失敗（' + s.f + ' フレーム）'; }

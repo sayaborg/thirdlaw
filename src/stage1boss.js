@@ -16,10 +16,10 @@ const S1B = (function () {
   //  画面の位置は、試作には画面が無いので会話の表と同じく自機の原作の位置から取る（横 − 128・縦 − 112：画面のまん中【推定】）
   const SAUCER = { kind: 0x02, at: 32767, win: [-48, 304, -32, 272], pos: [-16, 64, 127] };
   const scr = w => [w.m.x / PX + 968 + ST.px0 - 128, ST.py0 - w.m.y / PX - 112];   // 画面の左上（原作の地図の px）
-  function timers(w) { const s = w.s1, [L, T] = scr(w), q = SAUCER.win;
+  function timers(w) { const s = w.st, [L, T] = scr(w), q = SAUCER.win;
     for (const c of s.tm) { const x = c.o[1] - L, y = c.o[2] - T; if (x < q[0] || x >= q[1] || y < q[2] || y >= q[3]) { c.n = 0; continue; }
       if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', x: X(L + p[0]), y: Y(T + p[1] + Math.floor(A.rnd(s) * (p[2] + 1))), hp: 1 }); } } }
-  function init(w) { w.s1 = { on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }; }
+  function init(w) { w.st = { on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }; }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);
   // 原作の会話の表（解析 47）：場面 0 の表 $96C8 は画面の横（$19CC）で比べる。試作には画面の位置が無いので、自機の原作の横 − 128（画面のまん中）を使う【推定】。原作の文がある版だけ
@@ -27,13 +27,13 @@ const S1B = (function () {
   const dlgTick = (s, w) => { T.brief(s, 'v', ['820F', '838F', '839E', '8835', '8824']); T.lists(s, 'v', T.listsOf('v', 0), { camX: w.m.x / PX + 968 + ST.px0 - 128 }); };
 
   function spawn(w) {
-    const s = w.s1, b = { ext: 1, type: 'boss1', hp: 1000, hp0: 1000, hr: [40 * PX, 50 * PX], x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
+    const s = w.st, b = { ext: 1, type: 'boss1', hp: 1000, hp0: 1000, hr: [40 * PX, 50 * PX], x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
     s.boss = b; w.enemies.push(b);
     for (const side of [-1, 1]) { const g = { side, ext: 1, type: 'gun1', hp: 72, hp0: 72, hr: [8 * PX, 16 * PX], x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', t: side > 0 ? 120 : 0, vx: 0, vy: 0 }; s.guns.push(g); w.enemies.push(g); }
     s.on = true; say(s, '（通信）敵艦の艦首に大きな反応', 3);
   }
   function tick(w) {
-    const s = w.s1, m = w.m;
+    const s = w.st, m = w.m;
     timers(w);
     if (!s.on) { if (m.x > X(TRIG) && !s.clear) spawn(w); return; }
     const b = s.boss; if (!b || s.clear || s.lost) return;
@@ -53,9 +53,9 @@ const S1B = (function () {
     s.guns = s.guns.filter(g => g.hp > 0);
     if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
   }
-  function step(w, dt) { const s = w.s1; T.step(s, dt); dlgTick(s, w); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } }
+  function step(w, dt) { const s = w.st; T.step(s, dt); dlgTick(s, w); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } }
   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
-  const hud = w => { const s = w.s1; return { msg: s.msgT > 0 ? s.msg : '', pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
+  const hud = w => { const s = w.st; return { msg: s.msgT > 0 ? s.msg : '', pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
   const api = { init, step, hud, X, Y, SAUCER };
   if (node) module.exports = api;
   return api;

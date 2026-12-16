@@ -25,7 +25,7 @@ const S2 = (function () {
   }
   function init(w) {
     if (!ALL.length) build();
-    const s = w.s2 = { H, camL: 300, camT: 0, phase: 1, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, solT: 0, v: SCROLL };
+    const s = w.st = { H, camL: 300, camT: 0, phase: 1, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, solT: 0, v: SCROLL };
     const m = w.m; m.feet.forEach(f => { f.st = 'AIR'; });
     m.x = X(s.camL + 67); m.y = Y(122); m.vx = SCROLL * PX; m.vy = 0; m.th = 0; m.om = 0; A.setGame(w, 'v'); A.fullHp(w, 256);
     w.refVx = SCROLL * PX; w.refVy = 0; w.enemies = []; w.shots = []; w.items = [];
@@ -38,7 +38,7 @@ const S2 = (function () {
   //  ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）と、場面 SC の会話の表（比べる値 v は {clock, camX, camY}）
   const dlgTick = (s, SC, v) => { T.brief(s, 'v', ['8419', '8428']); T.lists(s, 'v', T.listsOf('v', SC), v); };
 
-  function solids(w) { const s = w.s2, a = X(s.camL - 260), b = X(s.camL + 516); A.setSolids(ALL.filter(r => r[1] > a && r[0] < b)); }
+  function solids(w) { const s = w.st, a = X(s.camL - 260), b = X(s.camL + 516); A.setSolids(ALL.filter(r => r[1] > a && r[0] < b)); }
   // 画面の座標（px）と世界の座標（m）
   const sx = (s, x) => x / PX - s.camL, sy = (s, y) => H - y / PX - s.camT;
   const wx = (s, x) => (s.camL + x) * PX, wy = (s, y) => Y(s.camT + y);
@@ -52,7 +52,7 @@ const S2 = (function () {
     return shot(w, e, Math.cos(a) * spd, Math.sin(a) * spd, dmg);
   }
   function target(w, e) { // 目標の点（画面の座標）。地形の中は避ける
-    const s = w.s2;
+    const s = w.st;
     for (let k = 0; k < 8; k++) { e.tx = 128 + A.rnd(s) * 63; e.ty = 44 + A.rnd(s) * 136; if (!A.solidAt(wx(s, e.tx), wy(s, e.ty))) break; }
   }
   const seek = e => { e.vx = (e.vx + (e.tx - e.sx) / 32) / 2; e.vy = (e.vy + (e.ty - e.sy) / 32) / 2; }; // 原作：速度 ←（速度 ＋ 差 ÷ 32）÷ 2
@@ -68,18 +68,18 @@ const S2 = (function () {
   const mk = (s, type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, t: 0, x: 0, y: 0, cd: 0 }, o);
 
   function spawn(w, o) {
-    const s = w.s2, k = o[0], E = w.enemies;
+    const s = w.st, k = o[0], E = w.enemies;
     if (k === 0x1C) E.push(mk(s, 'rock', 12, [12, 12], { x: X(o[1]), y: Y(o[2]) }));
     else if (k === 0x1E) { const e = mk(s, 'e1e', 80, [15, 14], { sx: 272, sy: 79 + A.rnd(s) * 41 }); target(w, e); place(s, e); E.push(e); }
     else if (k === 0x22) { const e = mk(s, 'e22', 120, [22, 20], { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0 }); place(s, e); E.push(e); }
     else if (k === 0x28) { const e = mk(s, 'e28', 80, [16, 14], { sx: -16, sy: 66 + A.rnd(s) * 56, ph: 0, vx: 3 }); place(s, e); E.push(e); }
-    else if (k === 0x26) E.push(mk(s, 'turret', 60, [12, 12], { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0 }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
+    else if (k === 0x26) E.push(mk(s, 'turret', 60, [12, 12], { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0, art: 's2turret' }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
     else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
     else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1, t: A.rnd(s) * 128 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
   }
   function spawnBoss(w) {
-    const s = w.s2, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: 181, sy: 304, ph: 0, ti: 0, tf: 0, burst: 0, stages: BOSS_HP.slice(1) }); place(s, b);
+    const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: 181, sy: 304, ph: 0, ti: 0, tf: 0, burst: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = [];
     for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [14, 14], { sx: 181, sy: 320, j, thrown: 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
     say(s, '機動兵器だ！', 3, '8C9F');
@@ -91,7 +91,7 @@ const S2 = (function () {
   const BT = [[181, 144], [275, 144], [286, 144], [200, 175], [281, 179], [314, 179], [300, 160]]; // ボスが向かう点（実測した目標の点）
 
   function tick(w) { // 1/60 秒ごと。敵の規則は原作と同じくフレーム単位
-    const s = w.s2, m = w.m, E = w.enemies, psx = sx(s, m.x), psy = sy(s, m.y);
+    const s = w.st, m = w.m, E = w.enemies, psx = sx(s, m.x), psy = sy(s, m.y);
     for (const o of D.objs.slice(s.next)) { if (o[1] - 297 > s.camL) break; s.next++; if (o[0] !== 0x2C) spawn(w, o); }
     if (!s.boss && s.camL >= BOSS_AT - 1) spawnBoss(w);
     for (const e of E) {
@@ -149,7 +149,7 @@ const S2 = (function () {
     if (s.phase === 1 && m.hp > 0 && !w.ghost && (psx < 8 || psx > 300 || psy < -44 || psy > 268)) { m.hp = 0; s.lost = '画面から置いていかれた'; m.ev.push(['dead', m.x, m.y]); }
   }
   function boss(w, b, psx, psy) {
-    const s = w.s2, m = w.m;
+    const s = w.st, m = w.m;
     if (b.ph === 0) { b.sy -= (b.sy - 144) * 0.02 + 0.2; if (b.sy <= 145) { b.ph = 1; b.t = 0; } }
     else { if (b.t % 90 === 0) b.ti = (b.ti + 1 + Math.floor(A.rnd(s) * 3)) % BT.length; const T = BT[b.ti]; b.vx += (T[0] - b.sx) * 0.004 - b.vx * 0.12; b.vy += (T[1] - b.sy) * 0.004 - b.vy * 0.12; b.sx += b.vx; b.sy += b.vy; }
     place(s, b); b.tf = (b.tf + 1) % 600;
@@ -173,10 +173,10 @@ const S2 = (function () {
     if (b.burst > 0 && b.t % 8 === 0) { b.burst--; const src = live.length ? live[Math.floor(A.rnd(s) * live.length)] : b; shot(w, src, -2.5, 0, 12, { art: 's2bolt' }); }
     if (b.ph === 1 && b.t % 1000 === 700) { const e = mk(s, 'e28', 50, [16, 14], { sx: b.sx, sy: b.sy, ph: 2, vx: -1 }); place(s, e); w.enemies.push(e); }
   }
-  function win(w) { const s = w.s2; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); } }
+  function win(w) { const s = w.st; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); } }
 
   function step(w, dt) {
-    const s = w.s2, m = w.m; s.t += dt; T.step(s, dt); dlgTick(s, 1, { clock: s.t * 60, camX: s.camL, camY: s.camT || 0 });   // 原作の場面 1 の表（画面の横。試作の camL を原作の画面の横とみなす【推定】）
+    const s = w.st, m = w.m; s.t += dt; T.step(s, dt); dlgTick(s, 1, { clock: s.t * 60, camX: s.camL, camY: s.camT || 0 });   // 原作の場面 1 の表（画面の横。試作の camL を原作の画面の横とみなす【推定】）
     if (s.phase === 1) { // 強制スクロール。終わりは一定の減速で止める（原作は、いったん止まってからゆっくり進む）
       s.v = s.camL < SLOW0 ? SCROLL : Math.max(6, Math.sqrt(Math.max(0, 2 * (SCROLL * SCROLL / (2 * (GATE - SLOW0))) * (GATE - s.camL))));
       s.camL += s.v * dt; w.refVx = s.v * PX;
@@ -195,9 +195,9 @@ const S2 = (function () {
     s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); }
   }
   // 無敵（試験用）のとき：前半（phase 1）で自機が画面の外へ出たら、画面の中（左から 60 px、高さ 112 px）へ戻す。地形と岩もすり抜けるので、外へ流れ出ても進めるように
-  function ghost(w) { const q = w.m, s = w.s2; if (s.phase === 1 && (sx(s, q.x) < 12 || sx(s, q.x) > 250 || sy(s, q.y) < 0 || sy(s, q.y) > 224)) { q.x = (s.camL + 60) * PX; q.y = Y(112); q.vx = w.refVx; q.vy = 0; } }
+  function ghost(w) { const q = w.m, s = w.st; if (s.phase === 1 && (sx(s, q.x) < 12 || sx(s, q.x) > 250 || sy(s, q.y) < 0 || sy(s, q.y) > 224)) { q.x = (s.camL + 60) * PX; q.y = Y(112); q.vx = w.refVx; q.vy = 0; } }
   // 画面の表示（page.html が出す。msg：言葉、mode・spd・zg：動きの欄。速さは画面に対して）
-  const hud = w => { const s = w.s2, m = w.m; return { msg: s.msgT > 0 ? s.msg : '', mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
+  const hud = w => { const s = w.st, m = w.m; return { msg: s.msgT > 0 ? s.msg : '', mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
     zg: '進んだ距離 ' + s.camL.toFixed(0) + ' px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.boss && s.boss.hp > 0 ? '　機動兵器 ' + Math.max(0, s.boss.hp).toFixed(0) + '/500' : '') }; };
   const api = { init, step, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, build, all: () => ALL, has: () => !!D };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く
   if (node) module.exports = api;

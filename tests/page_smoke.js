@@ -65,16 +65,16 @@ if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) && has3)
 // 進行：ステージを終えたら次へ移るか（終わった印を立てて、数秒回す）
 { const T = vm.runInContext('TL_TEST', ctx), seq = [];
   els.selStage.value = 'v:0'; els.selStage._l.change.forEach(f => f({ target: els.selStage })); frames(10); seq.push(T.stage());
-  T.w().s1.clear = true; frames(300); seq.push(T.stage());
-  if (has2) { T.w().s2.clear = true; frames(300); seq.push(T.stage()); }
-  if (has3) { T.w().s3.next = 'inn'; frames(30); seq.push(T.stage()); { const q = T.w(); q.s3.exit = true; q.m.x = q.s3.X(1995); } frames(300); seq.push(T.stage() + '（' + els.msg.textContent + '）'); }
+  T.w().st.clear = true; frames(300); seq.push(T.stage());
+  if (has2) { T.w().st.clear = true; frames(300); seq.push(T.stage()); }
+  if (has3) { T.w().st.next = 'inn'; frames(30); seq.push(T.stage()); { const q = T.w(); q.st.exit = true; q.m.x = q.st.X(1995); } frames(300); seq.push(T.stage() + '（' + els.msg.textContent + '）'); }
   console.log('進行：ステージ ' + seq.join(' → ')); }
 // ミッションの決まり（試作 205。mission-rules-proposal.md、決定 2026-12-16）：失敗の再開点（ヴァルケンは場面、レイノスはミッションの始め）、再開点の武器に戻す、失敗のわけの文
 if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) && has3 && vm.runInContext('typeof LEYNOS !== "undefined" && !!LEYNOS', ctx)) { const T = vm.runInContext('TL_TEST', ctx), r = [];
   T.god(false); T.mission('V3'); frames(5); T.go('v:3'); frames(5); const a0 = JSON.stringify(T.w().m.wv.lv); T.w().m.wv.lv[2] = 3; T.w().m.hp = 0; frames(60); const msg = els.msg.textContent; frames(240);
   r.push('V3 の v:3 でやられた → ' + T.stage() + '（武器のレベル ' + (JSON.stringify(T.w().m.wv.lv) === a0 ? '入った時に戻った' : '戻らない NG') + '。表示「' + msg + '」）');
-  T.mission('L4'); frames(5); T.go('l:4b'); frames(5); T.w().ls.lost = '試しの失敗'; frames(300); r.push('L4 の l:4b で失敗 → ' + T.stage());
-  T.mission('V3'); frames(5); T.go('v:4'); frames(5); T.w().vs.next = 5; frames(5); r.push('V3 を終えた：' + T.mstate().msg.slice(0, 40));
+  T.mission('L4'); frames(5); T.go('l:4b'); frames(5); T.w().st.lost = '試しの失敗'; frames(300); r.push('L4 の l:4b で失敗 → ' + T.stage());
+  T.mission('V3'); frames(5); T.go('v:4'); frames(5); T.w().st.next = 5; frames(5); r.push('V3 を終えた：' + T.mstate().msg.slice(0, 40));
   const ok = r[0].includes('→ v:3') && !r[0].includes('NG') && r[1].endsWith('l:4a') && r[2].includes('未達');
   console.log('ミッションの決まり：' + r.join('／') + (ok ? '　ok' : '　NG')); if (!ok) process.exitCode = 1; T.mission(''); }
 console.log('ok（描画の呼び出し ' + calls + ' 回、例外なし）');

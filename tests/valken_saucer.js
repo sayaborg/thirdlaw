@@ -5,7 +5,7 @@ const t0 = ST.objs.find(o => o[0] === S.SAUCER.kind);
 if (!t0) { console.log('仕掛けが無い（仮の地形）。とばす'); process.exit(0); }
 const w = { m: { x: S.X(t0[1] + 128), y: S.Y(t0[2] + 112), ev: [] }, enemies: [], shots: [] }; S.init(w);
 let first = 0;
-for (let f = 1; f <= 2 * 32768 + 2; f++) { w.s1.acc = 1 / 60; S.step(w, 0); if (!first && w.enemies.some(e => e.type === 'saucer')) first = f; }
+for (let f = 1; f <= 2 * 32768 + 2; f++) { w.st.acc = 1 / 60; S.step(w, 0); if (!first && w.enemies.some(e => e.type === 'saucer')) first = f; }
 const L = w.m.x / A.PXM + 968 + ST.px0 - 128, T = ST.py0 - w.m.y / A.PXM - 112;
 const at = w.enemies.filter(e => e.type === 'saucer').map(e => [Math.round(e.x / A.PXM + 968 + ST.px0 - L), Math.round(ST.py0 - e.y / A.PXM - T)]);
 const ok = first === 32768 && at.length >= 2 && at.every(p => p[0] === -16 && p[1] >= 64 && p[1] <= 191);
