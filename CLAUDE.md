@@ -21,20 +21,21 @@
 
 ## 構成
 
-- `src/sim.js`：物理。`B` が基準の値（11 px ＝ 1 m の頃の単位）、`setWorld(g)` が長さを `PXM`×11 倍して `P` に入れる（`PXM` は絵の 1 px の長さ。縮尺はこの定数だけで決める。今は 0.14 m）。機体ごとの値の組は `PSETS`（25 組。`player` は今の自機）で、表 `PDEF` の 1 行（もとの組・寸法の上書き・原作の歩き px／フレーム・跳ぶ力）から作る。`useP()` で切り替えて `step()` を呼ぶ。原作の速さは `pxf(px／フレーム, 1 px の長さ)` で m/s に直す。敵の機体も `stepSuit` で同じ物理を使う。武器は `VWPN`（ヴァルケン）・`LWPN`（レイノス）・`L2WPN`（レイノス2。行は `tools/make_l2wpn.py` が作る。手で書きかえない）、傷と押す力は運動エネルギー（J）で数える（換算は `docs/handoff/weapon-scale-proposal.md`）。耐久力も J で持ち、作品の単位は `GAME_U`（`setGame(w, 作品)`・`fullHp`・`hurt`・`hpN`）。弾は撃つときに運動量 `p`（反動と同じ）を持ち、押す力は `shotP`。敵の当たりの箱は `enBox`（種類ごとの既定は `EN_BOX`）。
-- `src/game.js`（`GM`）：遊びの決まり。面ごとの違いは面の表 `STAGES`（面の名前は「作品:場面」：`v:0`〜`v:17`・`l:1`〜`l:8c`・`l2:1`〜`l2:7`・`t:zerog`・`t:flat`。作品・画面・重力・進行の係・クリアと次の面・曲）に、機体は `MECHS`、作品ごとの武器の一式と失敗の再開点（`restart`）は `GAMES` に置く（作品は面の名前から決まる）。失敗は面の `lost(w)` が返すわけの文 1 つの道（自機がやられたのも「やられた」として同じ道）。面の番号を直接比べる分かれは書かない。世界の作り方 `makeWorld`・機体の入れ方 `applyMech`（画面で選んだ値は引数 `opt`）、ミッションの表 `MISSIONS` もここ。
-- `src/page.html`：描き方・入力・表示。背景は面の表の欄 `look` → 表 `BG`。`/*ART*/` `/*SIM*/` `/*STAGE*/` の 3 か所を `tools/build.py` が埋める。絵は `assets/original/art.json`（原作の絵）。`--placeholder` を付けると `assets/placeholder/art.json`（仮の絵）。出来上がりは `dist/thirdlaw_dev.html`。
+- `src/sim.js`：物理。`B` が基準の値（11 px ＝ 1 m の頃の単位）、`setWorld(g)` が長さを `PXM`×11 倍して `P` に入れる（`PXM` は絵の 1 px の長さ。縮尺はこの定数だけで決める。今は 0.14 m）。機体ごとの値の組は `PSETS`（25 組。`player` は今の自機）で、表 `PDEF` の 1 行（もとの組・寸法の上書き・原作の歩き px／フレーム・跳ぶ力）から作る。機体は自分の値の組を `m.P` に持つ（`newWorld(組)`。`step(w, 入力, dt)` は `w.m.P` を使う）。原作の速さは `pxf(px／フレーム, 1 px の長さ)` で m/s に直す。敵の機体も `stepSuit` で同じ物理を使う。武器は `VWPN`（ヴァルケン）・`LWPN`（レイノス）・`L2WPN`（レイノス2。行は `tools/make_l2wpn.py` が作る。手で書きかえない）、傷と押す力は運動エネルギー（J）で数える（換算は `docs/handoff/weapon-scale-proposal.md`）。耐久力も J で持ち、作品の単位は `GAME_U`（`setGame(w, 作品)`・`fullHp`・`hurt`・`hpN`）。弾は撃つときに運動量 `p`（反動と同じ）を持ち、押す力は `shotP`。物の種類は表 `KINDS`（形・操縦者・動かし方・当たりの箱 `box`。`kindOf`）、敵の当たりの箱は `enBox`。武器の一式は表 `KITS`（`none`・`v`・`l`・`l2`：撃つ `fire`・切りかえ・名前・表示・箱を取る `pick`。引くのは `kitOf(m)`、弾の威力 1 あたりの J は `kitJ(m)`＝`GAME_U[作品].hit × dmgJ`）。敵の武器 `en.arms` は一式そのもの。乱数は `rnd(状態)` 1 つ、原作のフレームの拍子は `perFrame`・`heldPerFrame`（端数はフレームの数）。面をまたいで持ち越す物は `w.carry`（`newCarry`）。
+- `src/game.js`（`GM`）：遊びの決まり。面ごとの違いは面の表 `STAGES`（面の名前は「作品:場面」：`v:0`〜`v:17`・`l:1`〜`l:8c`・`l2:1`〜`l2:7`・`t:zerog`・`t:flat`。作品・画面・重力・進行の係・クリアと次の面・曲）に、機体は `MECHS`、作品ごとの武器の一式の作り方と失敗の再開点（`restart`）は `GAMES` に置く（作品は面の名前から決まる）。進行の係の状態は `w.st` 1 つ、表示は係の `hud(w)`、世界の外は面の欄 `box` から 1 つの式。失敗は面の `lost(w)` が返すわけの文 1 つの道（自機がやられたのも「やられた」として同じ道）。面の番号を直接比べる分かれは書かない。世界の作り方 `makeWorld`・機体の入れ方 `applyMech`（画面で選んだ値は引数 `opt`）、ミッションの表 `MISSIONS` もここ。
+- `src/page.html`：描き方・入力・表示。背景は面の表の欄 `look` → 表 `BG`、暗さは `LIGHT`、効果音は `SND[作品][出来事]`、敵の描き分けは `DRAW`。`/*ART*/` `/*SIM*/` `/*STAGE*/` の 3 か所を `tools/build.py` が埋める。絵は `assets/original/art.json`（原作の絵）。`--placeholder` を付けると `assets/placeholder/art.json`（仮の絵）。出来上がりは `dist/thirdlaw_dev.html`。
 - 絵を足すとき：`src/page.html` が使う名前を、仮の絵（`tools/make_placeholder_art.py` の `SPEC`）にも必ず足す。仮の絵は単純な図形だけにする。原作の絵をなぞった形・色にしない。
 - ヴァルケン：`src/stage1.js`・`src/stage1boss.js`（ステージ1。当たりと配置は `assets/original/stage1data.js`、仮は `assets/placeholder/stage1data.js`）、`src/stage2.js`、`src/stage3.js`、`src/vscene.js`（`VS`：場面 4〜17）。
 - レイノス：`src/leynos1.js`（1 面目と、敵・味方の共通の道具 `kit`）、`src/leynos.js`（`LS`：残りの場面。面ごとの進行は `SC['場面']`）。
 - レイノス2：`src/l2scene.js`（任務 1〜7。場面の表の 21〜27、面の名前 `l2:1`〜`l2:7`。歩く機体の操縦者は表 `P2`）。場面の係（init・cam・step と道具 `VS.kit`）は `src/vscene.js` を使う。場面の作品と面の名前は場面の表の欄 `game`・`id`（段階 3 で分けた。前は `vscene.js` の中で、番号 21 以上で見分けていた）。
 - データは `tools/make_*.py`・`tools/add_*.py` が `assets/original/` に作る。原作の値が未確認のまま置いた所には【仮】、こちらで足した決まりには【案】と書く。
-- `tests/`：`require('../src/sim.js')`。全部は `sh tests/run_all.sh`（13 分ほど）。描画の確かめは `tests/page_smoke.js`・`tests/vscene_smoke.js`。測定の出力は `docs/handoff/measure/` に残す。
+- `src/` の各ファイルは、node では `require('./sim.js')` を `A` にし、ブラウザでは 6〜9 行目の一覧 `{ … }` を `A` にする。sim.js の物を `A.名前` で使ったら、その一覧にも足す（`tests/a_lists.js` が抜けを見つける）。
+- `tests/`：`require('../src/sim.js')`。全部は `sh tests/run_all.sh`（並行。4 CPU で 4 分ほど。最後に動きの物差しと描画の照合の値）。描画の確かめは `tests/page_smoke.js`・`tests/vscene_smoke.js`。測定の出力は `docs/handoff/measure/` に残す。
 - `romtools/`：解析の道具（`emu.py`：SFC・MD、`saturn_emu.py`：サターン、逆アセンブラ `dis65816.py`・`leynos_dis.py`・`sh2dis.py`）。ROM・ディスク・BIOS の場所は各自の環境に合わせる（リポジトリの外に置く）。状態ファイルは `assets/original/romdata/states/`。台本は `st_*.bin` を同じフォルダから読む書き方なので、使うときに場所を合わせる。
 - 文書：入口は `docs/STATUS.md`（今の状態）・`docs/PLAN.md`（計画と、決めていただくこと）・`docs/HANDOFF.md`（決定の経緯と数値）・`docs/INDEX.md`（文書の一覧）。
 
 ## 段階
 
-今の計画は `docs/PLAN.md` の 2 章（2026-12-04 の目標から立てた段階 1〜7）。
-1 足場を固める → 2 武器の強さの統一 → 3 敵を同じ物理と武器へ → 4 機体・武器・ミッションの残り → 5 解析の残り → 6 動きの調整（解析のあと） → 7 製品にするかの判断と公開版。
-最初の段階 A〜H（`docs/HANDOFF.md` の 7 章）は、A〜G をおおむね終えた。H（絵の描き直しと公開）は段階 7 に入っている。
+今の計画は `docs/PLAN.md` の 6 章（解析のあとの計画。2026-12-16）。
+1 試作へ入れ終える → 2 PR #1（`main` へ。済み、印 `analysis-complete`）→ 3 作りをそろえる（動きは変えない。今ここ）→ 4 決まった動きを物理へ → 5 動きの調整 → 6 横断の仕上げ → 7 製品にするかの判断と公開版。
+前の計画（PLAN 2 章の段階 1〜7、`docs/HANDOFF.md` 7 章の A〜H）は記録として残してある。
