@@ -35,7 +35,7 @@
   const l2b = (q, rec) => { const b = L2B[rec]; if (b) { q.rec = rec; q.dA = b[2].map(p => l2f(p, b[6], L2ARM.me)); q.dB = [b[0], b[1]]; q.dmg = q.dA[2]; } if (b && b[5]) q.col = b[5]; return q; };   // 傷はレイノス2 の単位（耐久力 700）のまま。試作 207 までは 256 の単位に直していて、案 H（耐久力を作品の単位に）のあと 256/700 倍に弱くなっていた（訂正。STATUS 12 章）
 
   const GLT = { wShoot: [120, 150, 180, 190, 200], wCool: [6, 12, 12, 18, 24], wAim: [54, 54, 48, 42, 36], wTurn: [4, 8, 12, 16, 20], fWait: [240, 210, 180, 180, 150], fLen: [30, 45, 60, 90, 120], bAcc: [1, 1, 1, 1, 3], bDec: [1, 1, 1, 2, 2], bMax: [64, 72, 80, 112, 128], bVy: [2, 4, 6, 10, 20], bTurn: [12, 10, 6, 4, 3] };   // bTurn：表 $06039EB2 の段 3＝誘導弾の曲がる間（解析 34・55 の 8 章）
-  const gl1 = w => ((w.vs && w.vs.gl) || 3) - 1;
+  const gl1 = w => ((w.st && w.st.gl) || 3) - 1;
   // 向きを目標へ 1 フレームに n/1024 周まで寄せる（原作 $060332A4。レイノス2 の腕と砲）
   const turnTo = (a, want, n) => { const d = Math.atan2(Math.sin(want - a), Math.cos(want - a)), st = n / 1024 * 2 * Math.PI; return a + Math.max(-st, Math.min(st, d)); };
   // 撃たれた反応の数え（物の ＋04。傷の処理 $06033088 が書き、毎 f 1 減る。検証 38.4。プ）：傷 200 以上で 17、50 以上で 9（傷 0 で 5 を書く所は、試作は傷 0 の当たりを見分けないので入れていない【未】。1〜49 は書かない【推定】）
@@ -44,13 +44,13 @@
 
   // 機体の操縦者（前は vscene.js の P7 の中。ヴァルケンの機体の操縦者 P7 とは別の表）
   const P2 = {
-    // レイノス2 の難しさ GL（1〜5。解析 38）ごとの値。添字は GL − 1。w.vs.gl が今の GL
+    // レイノス2 の難しさ GL（1〜5。解析 38）ごとの値。添字は GL − 1。w.st.gl が今の GL
     // （下の l2w・l2hv はこの表を使う。表の外の値は GL 3 のもの）
     // 歩く機体（表 $06039BAE）：撃つ時間・撃ったあとの間・ねらう長さ
     // 飛ぶ大きい敵（表 $06039C02）：待つ長さ・撃つ長さ。宇宙の大きい敵（表 $06039EB2）：速さの足し方・止まり方・最大の速さ・上下の速さ（どれも /16）
     // レイノス2 の歩く機体（種類 $060A1D50。解析 31）：歩く（60〜240 f、自機の方へ。毎フレーム 1/256 で跳ぶ）→ 撃つ（180 f）→ 止まる（53〜180 f）→ 撃つ → 歩く…をくり返す。
     //  撃つ間（解析 31・検証 36.1。プ＋実）：ねらう始めに、自機の足もとの 16 px 上への向きを、機体の前からの向き ±168/1024 周（±59°）に収めて目標にする。腕は 1 f に turn/1024 周ずつ目標へ寄り、数えが wAim（難しさの表）に届くと 1 発（記録 $06039114、4 px／f）。撃ったあと wCool/4 f おいて、またねらう始めへ。弾の出る所は、点 (6, 8) px（前・下）を腕の向きで回して足もとから 27 px 上（撃つ姿の絵の縦のずれ）に足した所。値は難しさ 3 のもの（表 $06039BAE）。〔訂正 試作 242〕前は腕をすぐ向け、的は自機の胴、出る所は (12, 20) px だった
-    l2w: (w, e, em, dt) => { const s = w.vs, m = w.m; e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return { mx: e.ph === 'move' ? e.d7 : 0, jump: false }; e.pacc -= 1;   // 機体の物理は 1 フレームに何回か呼ばれるので、1 フレームに 1 回だけ進める
+    l2w: (w, e, em, dt) => { const s = w.st, m = w.m; e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return { mx: e.ph === 'move' ? e.d7 : 0, jump: false }; e.pacc -= 1;   // 機体の物理は 1 フレームに何回か呼ばれるので、1 フレームに 1 回だけ進める
       if (!e.ph) { e.ph = 'move'; e.pt = 60 * (1 + Math.floor(rnd(s) * 4)); e.d7 = m.x > em.x ? 1 : -1; e.walk = 1; }
       if (--e.pt <= 0) { if (e.ph === 'shoot') { e.walk ^= 1; if (e.walk) { e.ph = 'move'; e.pt = 60 * (1 + Math.floor(rnd(s) * 4)); e.d7 = m.x > em.x ? 1 : -1; } else { e.ph = 'idle'; e.pt = 53 + Math.floor(rnd(s) * 128); } } else { e.ph = 'shoot'; e.pt = GLT.wShoot[gl1(w)]; e.aim = 0; } }
       if (e.ph === 'move') return { mx: e.d7, jump: rnd(s) < 1 / 256 };
@@ -69,7 +69,7 @@
     //   〔訂正 試作 242〕前は選び方を半々の乱数、長さを実測の幅（歩く 4〜241・走る 2〜155 f）、走ったあと半々で「止まる 41＋11 f」とした【推定】。止まる 41 f は走りの 2.5 px／f から 1/16 ずつ落ちる長さと読める（物理の減速が受け持つ）
     //  誘導弾（$060A2D94・$060A2DD8。検証 37.2）：待つ（表の待つ f）→ 自機が前にいれば、8 f おきに表の発数だけ撃つ → 待つ。出る所は前へ 8 px、縦は姿の絵の縦のずれ − 7 px（姿ごとに違い、実測 22〜36 px 上。試作は姿を持たないので 29 px 上【推定】）。威力は MSLPW.big（当たり 528・爆発 42、爆発の点 ±8）。
     //   表 $06039BDE（難しさ 0〜5）：発数・待つ f・曲がる間
-    l2w4: (w, e, em, dt) => { const s = w.vs, m = w.m, B = R1B, g = s.gl || 3, R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1)), Bt = () => Math.floor(rnd(s) * 256); e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return e.in4; e.pacc -= 1;
+    l2w4: (w, e, em, dt) => { const s = w.st, m = w.m, B = R1B, g = s.gl || 3, R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1)), Bt = () => Math.floor(rnd(s) * 256); e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return e.in4; e.pacc -= 1;
       const to = m.x > em.x ? 1 : -1, go = (ph, T) => { e.ph = ph; e.pt = T; };
       const pick = () => { e.d7 = to; e.alt = !e.alt; if (e.alt) go('run', (Bt() & B.run[0]) + B.run[1]); else go('walk', ((Bt() & B.walk[0]) + 1) * B.walk[1]); };
       if (!e.ph) pick();
@@ -80,13 +80,13 @@
       else if (--e.mc <= 0 && (m.x - em.x) * (e.d7 || to) > 0) e.mf = B.tab[0][g] * B.every;
       return (e.in4 = { mx: e.ph === 'land' || e.ph === 'jset' ? 0 : e.d7, dash: e.ph === 'run' || e.ph === 'rset' || e.ph === 'rup' || e.ph === 'rfall', jump: e.ph === 'jup' || e.ph === 'rup' }); },
     // 試合の 2 人目（上の R12[1]。検証 31 章）：撃つ（gn 発）→ 待つ（ダッシュで向いている方へ）か歩く（自機の側へ）を交互に → 撃つ…
-    duel2: (w, e, em, dt) => { const s = w.vs, m = w.m, Q = R12[1], B = () => Math.floor(rnd(s) * 256); e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return e.in2; e.pacc -= 1;
+    duel2: (w, e, em, dt) => { const s = w.st, m = w.m, Q = R12[1], B = () => Math.floor(rnd(s) * 256); e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return e.in2; e.pacc -= 1;
       if (!e.ph || (e.ph === 'shoot' && e.gn <= 0)) { e.alt = !e.alt; if (e.alt) { e.ph = 'wait'; e.pt = (B() & Q.wait[0]) + Q.wait[1]; e.d7 = em.facing || 1; } else { e.ph = 'walk'; e.pt = ((B() & Q.walk[0]) + 1) * Q.walk[1]; e.d7 = m.x > em.x ? 1 : -1; } }
       else if (e.ph !== 'shoot' && --e.pt <= 0) { e.ph = 'shoot'; e.gn = Q.len; }
       return (e.in2 = e.ph === 'shoot' ? { mx: 0, jump: false } : { mx: e.d7, dash: e.ph === 'wait', jump: rnd(s) < Q.jump }); },
     // 腕を回す量（1 フレームに 1/1024 周の何個分か。$060332A4 に渡す量。解析 56 の 1・4 章）：hv は強い機体（68 機の砲は R19）
     // レイノス2 任務 4 の強い機体（種類 $060A4A84。解析 36。実）：動く（70〜210 f）→ 約 68 f 撃ちつづける（ほぼ 1 フレームに 1 発。弾は 16 px／f、20 f で消える。記録 $06039218）をくり返す
-    l2hv: (w, e, em, dt) => { const s = w.vs, m = w.m; e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return { mx: e.ph === 'move' ? e.d7 : 0, jump: false }; e.pacc -= 1;
+    l2hv: (w, e, em, dt) => { const s = w.st, m = w.m; e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return { mx: e.ph === 'move' ? e.d7 : 0, jump: false }; e.pacc -= 1;
       if (!e.ph) { e.ph = 'move'; e.pt = 70 + Math.floor(rnd(s) * 140); e.d7 = m.x > em.x ? 1 : -1; }
       if (--e.pt <= 0) { if (e.ph === 'move') { e.ph = 'fire'; e.pt = 68; } else { e.ph = 'move'; e.pt = 70 + Math.floor(rnd(s) * 140); e.d7 = m.x > em.x ? 1 : -1; } }
       const hd = (e.hp1 == null ? e.hp : e.hp1) - e.hp; e.hp1 = e.hp; if (hd > 0) { const k = L2HIT.find(q => hd >= q[0]); if (k) e.r4 = k[1]; } if (e.r4 > 0) e.r4--;   // 撃たれた反応の数え（下の L2HIT）
@@ -174,7 +174,7 @@
   //  演出 $06032918 の倍率の変化（576・128・256 へ 1 f に差の 1/16 ずつ）は入れていない【未】
   const L2CAM = { one: 256, z: 320, at: [160, 160] };   // one：等倍の倍率の値
   const l2view = s => { const U = A.gameUnits('l2'); s.k = L2CAM.one / s.z; s.vw = U.ow * s.k; s.vh = U.oh * s.k; };   // k：出力の 1 px が世界の何 px か
-  const l2cam = w => { const s = w.vs, m = w.m, k = s.k, foot = Math.max(...m.feet.map(f => s.my(f.y)));
+  const l2cam = w => { const s = w.st, m = w.m, k = s.k, foot = Math.max(...m.feet.map(f => s.my(f.y)));
     const lo = s.limL || 0, hi = Math.max(lo, s.limR != null ? s.limR : Math.max(0, s.W - s.vw));
     s.camL = A.clamp(s.mx(m.x) - L2CAM.at[0] * k, lo, hi); s.camT = A.clamp(foot - L2CAM.at[1] * k, 0, Math.max(0, s.H - s.vh)); };
   const L2OFF = { r: [480, 336] }, l2mid = s => [s.camL + s.vw / 2, s.camT + s.vh / 2], l2out = (s, e) => { const c = l2mid(s); return Math.abs(s.mx(e.x) - c[0]) > L2OFF.r[0] || Math.abs(s.my(e.y) - c[1]) > L2OFF.r[1]; };   // 画面の中心 l2mid ＝ カメラ＋画面の大きさの半分（作品の表 GAME_U の vw・vh。〔試作 240〕320×224 にして、前の決め打ち (160, 112) をやめた）

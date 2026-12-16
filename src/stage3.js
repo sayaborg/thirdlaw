@@ -17,7 +17,7 @@ const S3 = (function () {
 
   function init(w, sc) {
     const d = D[sc], H = d.H;
-    const s = w.s3 = { sc, d, H, W: d.W, camL: 0, camT: 0, t: 0, acc: 0, seed: 777, done: new Set(), msg: '', msgT: 0, solT: 0, clear: false, next: null,
+    const s = w.st = { sc, d, H, W: d.W, camL: 0, camT: 0, t: 0, acc: 0, seed: 777, done: new Set(), msg: '', msgT: 0, solT: 0, clear: false, next: null,
       erase: [], dyn: [], room: null, lane: { t: 0, ms: null, band: -1 }, fx: [] };
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     // 当たり（px → m）。坂は左右の上面の高さを持つ
@@ -51,14 +51,14 @@ const S3 = (function () {
   const dlgTick = (s, SC, v) => { T.brief(s, 'v', ['8496', '84A4']); T.lists(s, 'v', T.listsOf('v', SC), v); };
 
   function solids(w) { // カメラのまわりだけ（地面を探す計算を軽くする）。動く当たり（隔壁・扉・足場）と、壊れずに残っている区画のマスを足す
-    const s = w.s3, x0 = s.X(s.camL - 300), x1 = s.X(s.camL + 556), y0 = s.Y(s.camT + 524), y1 = s.Y(s.camT - 300);
+    const s = w.st, x0 = s.X(s.camL - 300), x1 = s.X(s.camL + 556), y0 = s.Y(s.camT + 524), y1 = s.Y(s.camT - 300);
     const a = s.stat.filter(r => r[1] > x0 && r[0] < x1 && r[2] > y0 && r[3] < y1);
     for (const q of s.secs) for (const c of q.live) a.push([s.X(c[0]), s.X(c[0] + 16), s.Y(c[1]), s.Y(c[1] + 16), 0]);
     for (const r of s.dyn) a.push(r);
     A.setSolids(a);
   }
   function cam(w, snap) { // 原作：右向きなら自機が画面 x 80、左向きなら 176。縦は 122（外）／144（中、仮）
-    const s = w.s3, m = w.m, px = s.mx(m.x), py = s.my(m.y), k = snap ? 1e9 : 1;
+    const s = w.st, m = w.m, px = s.mx(m.x), py = s.my(m.y), k = snap ? 1e9 : 1;
     let tL = A.clamp(px - (m.facing > 0 ? 80 : 176), 0, s.W - 256), tT = A.clamp(py - (s.sc === 'out' ? 122 : 144), 0, s.H - 224);
     if (s.room && s.room.lock) tL = ROOM.lockX;
     const vx = (Math.abs(m.vx) / PX + 90) / FPS * k, vy = (Math.abs(m.vy) / PX + 90) / FPS * k;
@@ -109,7 +109,7 @@ const S3 = (function () {
   const boom = (w, x, y, dx, dy) => w.m.ev.push(['boom', x, y, dx || 0, dy || 0]);   // 爆発の飾り。dx・dy は散らばる幅（m）で、どこに出すかは描く側が決める（遊びの乱数を飾りに使わない）
 
   function spawn(w, o, i) {
-    const s = w.s3, E = w.enemies, k = o[0], x = s.X(o[1]), y = s.Y(o[2]);
+    const s = w.st, E = w.enemies, k = o[0], x = s.X(o[1]), y = s.Y(o[2]);
     if (k === 0x0A) E.push({ type: 'turret', x, y, hp: 72, hp0: 72, cd: 1 + A.rnd(s) * 2, art: 'barrel' });                         // 砲台（ステージ1 と同じ物）
     else if (k === 0x0E) E.push({ type: 'box', x, y: s.Y(o[2] + 9), hp: 1, hp0: 1, init: s.sc === 'out' ? 1 : 0, sub: o[3] });
     else if (k === 0x3A) E.push(mk('rail', 280, [16, 10], { x, y, ph: 0, art: 's3rail', fr: 0 }));                                    // レールの発射機
@@ -128,7 +128,7 @@ const S3 = (function () {
     else if (k === 0x4C) E.push(mk('carrier', 1000, [56, 40], { x, y, ph: 0, inv: 1, art: 's3carrier' }));                               // 格納庫の大型機（ここでは戦わない）
   }
   function room(w) { // 丸い部屋：発射機 2 基（耐久力 各 2800）、床の扉
-    const s = w.s3; if (s.room) return;
+    const s = w.st; if (s.room) return;
     const R = s.room = { a: 0, va: 0, ph: 'laser', t: 0, dir: 8, start: 0, lock: false, on: false, done: false, open: -1 };
     R.L = [0, 1].map(j => mk('laun', 2800, [8, 8], { x: 0, y: 0, j, art: 's3laun' }));
     for (const e of R.L) w.enemies.push(e);
@@ -138,7 +138,7 @@ const S3 = (function () {
   function placeL(s) { const R = s.room; for (const e of R.L) { const a = (R.a / 65536 + e.j * 0.5) * 2 * Math.PI; e.x = s.X(ROOM.cx + ROOM.r * Math.sin(a)); e.y = s.Y(ROOM.cy - ROOM.r * Math.cos(a)); e.ang = a; } }
 
   function tick(w) { // 1/60 秒ごと
-    const s = w.s3, m = w.m, E = w.enemies, px = s.mx(m.x), py = s.my(m.y);
+    const s = w.st, m = w.m, E = w.enemies, px = s.mx(m.x), py = s.my(m.y);
     // 配置表：画面の少し外（右 300、下 270、左 −48、上 −48 px）に入ったら出す（原作の実測）
     s.d.objs.forEach((o, i) => { if (s.done.has(i)) return; const qx = o[1] - s.camL, qy = o[2] - s.camT;
       if (qx > -48 && qx < 300 && qy > -48 && qy < 270) { s.done.add(i); if (o[0] !== 0x00) spawn(w, o, i); } });
@@ -213,7 +213,7 @@ const S3 = (function () {
   function stepX(e, dx, hh) { const nx = e.x + dx; if (!A.solidAt(nx + Math.sign(dx) * 8 * PX, e.y - hh * PX + 6 * PX)) e.x = nx; }
   function missile(w, e, side) { const o = shot(w, e.x + side * 12 * PX, e.y + 4 * PX, 0, 0, 16, 's3mis', { m3: 1, k: 0, a: side > 0 ? 64 : 192, life: 6 }); o.big = 1; }
   function roomTick(w) { // 丸い部屋（解析 14 の 2.4）
-    const s = w.s3, R = s.room, m = w.m;
+    const s = w.st, R = s.room, m = w.m;
     if (!R.on) { if (s.camL >= ROOM.trig - 4 && s.mx(m.x) > ROOM.trig + 20) { R.on = true; R.lock = true; A.setGravity(0); say(s, '無重力の部屋', 2, '8F1E'); } else return; }
     const live = R.L.filter(e => e.hp > 0);
     if (!live.length) { // 2 基とも壊した：重力が戻り、床の扉が 96 フレームかけて爆発して開く
@@ -243,7 +243,7 @@ const S3 = (function () {
   const LANE_WAIT = 300; // 待ち（フレーム）。原作は 168。ユーザーの決定（2026-11-29、案A）：試作のローラーは原作より加速が遅いので長くする。300 は仮
   const band = py => py >= 1088 && py < 1376 ? 1264 : py >= 1376 && py < 1600 ? 1488 : py >= 1600 && py < 1792 ? 1712 : 0;
   function laneTick(w) {
-    const s = w.s3, L = s.lane, m = w.m, py = s.my(m.y);
+    const s = w.st, L = s.lane, m = w.m, py = s.my(m.y);
     if (!L.ms) {
       const b = band(py);
       if (b === L.band) { L.t--; if (L.t >= 0) return; }
@@ -256,7 +256,7 @@ const S3 = (function () {
     if (s.mx(o.x) < s.camL - 224) { L.ms = null; L.t = LANE_WAIT; }
   }
   function step(w, dt) {
-    const s = w.s3; s.t += dt; T.step(s, dt); if (s.sc === 'out') dlgTick(s, 2, { clock: s.t * 60, camX: s.camL, camY: s.camT });   // 原作の場面 2 の表（時計と画面の縦。時計は試作の場面の始めからの時間【推定】）
+    const s = w.st; s.t += dt; T.step(s, dt); if (s.sc === 'out') dlgTick(s, 2, { clock: s.t * 60, camX: s.camL, camY: s.camT });   // 原作の場面 2 の表（時計と画面の縦。時計は試作の場面の始めからの時間【推定】）
     cam(w, false);
     if (w.ghost) { const m = w.m, x0 = s.X(8), x1 = s.X(s.W - 8), y0 = s.Y(s.H - 8), y1 = s.Y(8); // 無敵（試験用）は無重力で地形をすり抜けるので、マップの外へ出ないように止める
       if (m.x < x0) { m.x = x0; m.vx = Math.max(0, m.vx); } if (m.x > x1) { m.x = x1; m.vx = Math.min(0, m.vx); } if (m.y < y0) { m.y = y0; m.vy = Math.max(0, m.vy); } if (m.y > y1) { m.y = y1; m.vy = Math.min(0, m.vy); } }
@@ -265,7 +265,7 @@ const S3 = (function () {
     for (let i = s.fx.length - 1; i >= 0; i--) { s.fx[i].t += dt; if (s.fx[i].t > s.fx[i].life) s.fx.splice(i, 1); }
   }
   // 画面の表示（page.html が出す。msg：言葉、mode・spd：無重力のときの動きの欄、zg：マップの位置と噴いた量）
-  const hud = w => { const s = w.s3, m = w.m, zg = A.getG() === 0, att = m.feet.some(q => q.st === 'ST' || q.st === 'RL'), o = { msg: s.msgT > 0 ? s.msg : '',
+  const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = m.feet.some(q => q.st === 'ST' || q.st === 'RL'), o = { msg: s.msgT > 0 ? s.msg : '',
     zg: 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.room && s.room.on && !s.room.done ? '　発射機 ' + s.room.L.map(e => Math.max(0, e.hp)).join(' / ') : '') };
     if (zg) { o.mode = att ? 'MAGNET' : 'ZERO-G'; o.spd = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; } return o; };
   const api = { init, step, hud, PX, ROOM, LANES, INF, infStep, grow, has: () => !!D };   // INF・infStep はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う

@@ -8,7 +8,7 @@ function put(w, x) { const m = w.m, g = S.groundAt(x, S1B.Y(400)); m.x = x; m.y 
 function run(w, sec, fn) { for (let t = 0; t < sec; t += DT) { S.step(w, I(fn ? fn(t) : {}), DT); S1B.step(w, DT); if (w.god) w.m.hp = w.m.hpMax; } }
 const out = [];
 { // 撃ち続けて倒す
-  const w = mk(), m = w.m, s = w.s1; w.god = true; put(w, S1B.X(5380)); run(w, 0.5, () => ({}));
+  const w = mk(), m = w.m, s = w.st; w.god = true; put(w, S1B.X(5380)); run(w, 0.5, () => ({}));
   const appeared = s.on; let hurt = 0, t = 0, ph2 = null; const hp0 = m.hp;
   w.god = false; S.fullHp(w, 99999);
   for (; t < 120 && !s.clear && !s.lost; t += 0.25) {
@@ -19,7 +19,7 @@ const out = [];
   out.push('最後の敵：' + (appeared ? '出た' : '出ない') + '、2 段目 ' + (ph2 !== null ? ph2.toFixed(1) + ' 秒' : 'なし') + '、' + (s.clear ? '倒した ' + t.toFixed(1) + ' 秒' : s.lost ? '昇りきった（失敗）' : '終わらない') + '、受けた傷 ' + hurt + '、表示「' + s.msg + '」');
 }
 { // 撃たないと昇りきって失敗
-  const w = mk(), m = w.m, s = w.s1; w.god = true; put(w, S1B.X(5380)); run(w, 0.5, () => ({}));
+  const w = mk(), m = w.m, s = w.st; w.god = true; put(w, S1B.X(5380)); run(w, 0.5, () => ({}));
   let t = 0; for (; t < 200 && !s.lost; t += 0.5) run(w, 0.5, () => ({}));
   out.push('撃たないとき：' + (s.lost ? t.toFixed(0) + ' 秒で昇りきって「' + s.msg + '」' : '失敗にならない'));
 }
