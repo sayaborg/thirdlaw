@@ -17,7 +17,7 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   hStand: 2.0, hCrouch: 1.3, hRoll: 1.15, hMin: 0.95, hLift: 2.13, lAir: 2.128,
   kz: 180, cz: 24, kzRoll: 60, czRoll: 10,
   kp: 90, kd: 16,
-  vWalk: 7.4, aWalk: 13, kv: 9,
+  aWalk: 13, kv: 9,
   vDash: 32, aDrive: 14.5, pw: 2600, aBrake: 13, drag: 0.0028,
   tSwing: 0.2, stepThr: 0.3, kCap: 0.7, jPrep: 0.25 / 1.65, kAcc: 0.0, noBack: 0, hDip: 0.4, // ジャンプの溜めで腰を落とす深さ 0.25 m
   fLeg1: 6.0, fLeg2: 10.0, fJump: 8.5,  // 脚の出力上限（機体重量の倍数）
@@ -80,9 +80,9 @@ let SUIT_HIPX = 0.3; // 逆関節。寸法は調整画面で決めた関節か�
 //  ヴァルケン 93 px × 0.14 ＝ 13.0 m、レイノス 70 px × 0.19 ＝ 13.3 m（1.02 倍）、レイノス2 183 px × 0.14 ＝ 25.6 m（1.97 倍。1 px ＝ 0.14 m は【推定】）。
 //  試作の軽い跳び（脚だけ）の高さをこの比にする：ヴァルケン 3.71 m（基準の値のまま）、レイノス 3.79 m、レイノス2 7.31 m。両脚の上限も同じだけ上げる（上限に当たると跳ぶ力が効かない）。
 //  レイノスの敵と味方は機体ごとに原作の比（LY_JUMP。試作 203）。ヴァルケンの敵は基準の値のまま。レイノス2 の 8 機は自機の組を写すので自機と同じ【仮】（原作は機体ごとに違う：押し続けの高さ 118〜224 px。解析 44）
-// ヴァルケンの自機の歩きは、まだ基準の値 B.vWalk（重力で変わる）のまま。原作は 1.125 px／フレーム（表 $83:83C4）＝ 9.45 m/s で、今の 9.18 m/s と 3% ちがう【案：docs/handoff/review-2026-12-16.md】
+// 歩きの最高速は、どの組も原作の px／フレーム × 1 px の長さ（walk）。ヴァルケンの自機は 1.125 px／フレーム（表 $83:83C4）＝ 9.45 m/s（2026-12-16 案 C。前は基準の値 B.vWalk ＝ 重力で変わる 9.18 m/s）
 const PDEF = {
-  valken: {},                                                               // ASS-117A ヴァルケン（自機）：基準の値そのもの
+  valken: { walk: [1.125, PXM] },                                           // ASS-117A ヴァルケン（自機）：基準の値。歩きは原作の 1.125 px／フレーム
   suit: { from: 'valken', o: suitOverrides, walk: [0.5, PXM] },             // 人型の敵メカ（原作の種類 10）
   walker: { from: 'valken', o: walkerOverrides, walk: [0.375, PXM] },       // 盾持ち（種類 1A）
   leynos: { from: 'valken', o: leynosOverrides, walk: [1.125, LY_PX], jump: 12.1 },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
@@ -106,10 +106,10 @@ function setWorld(g) {
   P.I = B.M * 0.64 * k * k;
   P.kz = B.kz / (tg * tg); P.cz = B.cz / tg; P.kzRoll = B.kzRoll / (tg * tg); P.czRoll = B.czRoll / tg;
   P.kp = B.kp / (tg * tg); P.kd = B.kd / tg; P.kv = B.kv / tg; P.kCap = B.kCap * tg; P.tSwing = B.tSwing * tg;
-  P.vWalk = B.vWalk * k / tg; P.aWalk = B.aWalk * g / G0; P.leanK = B.leanK * G0 / g;
+  P.aWalk = B.aWalk * g / G0; P.leanK = B.leanK * G0 / g;
   P.airKp = B.airKp / k; P.airKd = B.airKd / t; P.rcs = B.rcs / k; P.aimRate = B.aimRate / t;
   P.drag = B.drag / k; P.TG = tg; P.K = k;
-  buildPsets();
+  buildPsets(); useP(PSETS.valken);   // 今の値 P は自機（ヴァルケン）の組から始まる（歩きの速さ vWalk も組の値。案 C）
 }
 setWorld(9.8);
 function setGravity(g) { G = g; } // 無重力（0）などに使う。setWorld と違い、脚の調整値は変えない
