@@ -13,10 +13,10 @@ def dump(st):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from saturn_emu import Sat
     e = Sat(); e.run(2); e.load(open('/home/claude/rom/saturn_save/' + st, 'rb').read()); e.run(1)
     L = lambda a: struct.unpack('>i', bytes(e.peek8(a + k) for k in range(4)))[0]; H = lambda a: e.peek16(a)
-    enemy = [[[L(0x06039470 + k * 32 + t * 8), L(0x06039470 + k * 32 + t * 8 + 4)] for t in range(3)] for k in range(16)]
+    enemy = [[[L(0x06039470 + k * 32 + t * 8), L(0x06039470 + k * 32 + t * 8 + 4)] for t in range(3)] for k in range(58)]   # 58 行（$06039470〜$06039BAF。検証 34.1）
     player = [[L(0x0602527C + k * 24 + t * 8), L(0x0602527C + k * 24 + t * 8 + 4)] for t in range(3) for k in (1,)]
     shots = {}
-    for k in range(40):
+    for k in range(45):   # 45 記録（$060390EC〜$0603945C。検証 34.1）
         a = 0x060390EC + k * 20; b = [e.peek8(a + i) for i in range(4)]
         if b[2] > 2: continue
         shots['%08X' % a] = {'near': b[0], 'mid': b[1], 'type': b[2], 'pw': [H(a + 4), H(a + 6), H(a + 8)]}
