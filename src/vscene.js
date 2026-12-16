@@ -588,16 +588,17 @@ const VS = (function () {
         const v = (t <= K17.wait + K17.turn ? K17.slow : K17.fast) * VPF, a = (q.d17 * 360 / 256 - 90) * Math.PI / 180; q.vx = Math.cos(a) * v; q.vy = -Math.sin(a) * v; }
       if (s.core.hp <= 0 && !s.result) { s.result = 'win'; s.endT = 0; for (const e of s.parts) e.hp = 0; say(s, '最終機動兵器を倒した', 5, 'A268'); }
       w.enemies = w.enemies.filter(q => q.hp > 0);
-      if (s.result && ++s.endT === 256) { s.ending = GOALS.every(k => WON[k]) ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（普通）：燃える街をひとりで見ている', 600, s.ending === 'both' ? 'A3A6' : 'A5BD'); } },   // 結末の語り（場面 19 は $85:A3A6、場面 18 は $85:A5BD。中身から決めた。解析 50）
+      if (s.result && ++s.endT === 256) { s.ending = GOALS.every(k => w.carry.won[k]) ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（普通）：燃える街をひとりで見ている', 600, s.ending === 'both' ? 'A3A6' : 'A5BD'); } },   // 結末の語り（場面 19 は $85:A3A6、場面 18 は $85:A5BD。中身から決めた。解析 50）
     status(s) { return s.core.hp > 0 ? '　芯の耐久 ' + Math.ceil(s.core.hp) + '/4800' : s.ending ? '　おわり' : ''; } };
   for (const n in SCN) Object.assign(SCN[n], { game: 'v', id: 'v:' + n });   // ここまでの場面はヴァルケン。面の名前は「v:場面」
-  const WON = {};
   const GOALS = [4, 8];   // 結末を分ける目標（場面 4 のエンジン、場面 8 のシャトル。成功の印 $19DC・$19DE。解析 19 の 13.3）。失敗しても次へ進む（ミッションの決まり 3.1：目標の一部が未達のクリア）
-  function step(w, dt) { const s = w.st; s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => { s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); if (!s.warn64 && w.m.hp > 0 && A.hpN(w) < 64 && w.m.hpMax / w.dmgJ >= 256 && w.game === 'v') { s.warn64 = 1; say(s, '（通信）機体の損傷が大きい', 4, '8805'); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') WON[s.n] = 1; if (s.d.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); }); }   // 無重力の場面は地図の端を壁にする（sim.js の keepInside）
+  // 作品ごとの「機体の損傷が大きい」の警告（ヴァルケンだけ。$82:93E2）：耐久力が below 未満になると 1 回だけ。full は満たんの耐久力がそれ以上の機体だけ（作品の単位）
+  const WARN = { v: { below: 64, full: 256, say: ['（通信）機体の損傷が大きい', 4, '8805'] } };
+  function step(w, dt) { const s = w.st; s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => { s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); const wn = WARN[w.game]; if (wn && !s.warn64 && w.m.hp > 0 && A.hpN(w) < wn.below && w.m.hpMax / w.dmgJ >= wn.full) { s.warn64 = 1; say(s, ...wn.say); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') w.carry.won[s.n] = 1; if (s.d.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); }); }   // 無重力の場面は地図の端を壁にする（sim.js の keepInside）
   const hud = w => { const s = w.st; return { msg: s.msgT > 0 ? s.msg : '', pos: SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : '' }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文。場面ごとの文は場面の表の status）
   const input = (w, inp) => { const s = w.st; return s && SCN[s.n] && SCN[s.n].input ? SCN[s.n].input(s, w, inp) : inp; };   // 場面が入力を書きかえる口（場面 16 の走りつづける状態）
   const kit = { A, T, D, PX, FPS, VPF, SCN, say, rnd: A.rnd, mk, aimed, shotH, P7 };   // 作品ごとの場面のファイル（l2scene.js）が使う道具
-  const api = { init, step, cam, hud, input, kit, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: n => GOALS.includes(n) ? !!WON[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
+  const api = { init, step, cam, hud, input, kit, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
   if (node) { module.exports = api; require('./l2scene.js'); }   // node：レイノス2 の任務を場面の表に入れる（画面の版は tools/build.py が並べる）
   return api;
 })();

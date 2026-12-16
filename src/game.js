@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, B, G0, PSETS, GAME_U, L2BODY, L2WPN, gameUnits, setWorld, setGravity, useP, setEnemies, setSolids, newWorld, setGame, fullHp, valkenArms, leynosArms, l2Arms };
+  const A = node ? require('./sim.js') : { P, B, G0, newCarry, PSETS, GAME_U, L2BODY, L2WPN, gameUnits, setWorld, setGravity, useP, setEnemies, setSolids, newWorld, setGame, fullHp, valkenArms, leynosArms, l2Arms };
   const ST1 = node ? require('./stage1.js') : { stage1Solids, stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const { S1B: s1b, S2: s2, S3: s3, L1: l1, LS: ls, VS: vs } = M;
@@ -30,7 +30,7 @@ const GM = (function () {
   defStage('t:flat', { test: 'flat', look: 'flat', game: 'l', solids: LYGROUND, pset: 'leynos' });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
   defStage('l:1', { look: 'l1', has: l1.has(), init: nw => l1.init(nw), mod: l1, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => ls.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
   // VS の場面（場面の番号 → 面の名前 id と作品 game は場面の表が持つ。ヴァルケンの場面は vscene.js、レイノス2 の任務は l2scene.js）
-  const vsDef = (n, id, game) => defStage(id, { look: 'vs', thr: true, has: vs.has(), pset: game === 'l2' ? 'l2' : null, init: nw => vs.init(nw, n), mod: vs, go: w => w.st && w.st.next ? vs.id(w.st.next) : null, lost: w => w.st && w.st.lost, end: w => !!(w.st && w.st.ending), goal: () => vs.goal(n) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
+  const vsDef = (n, id, game) => defStage(id, { look: 'vs', thr: true, has: vs.has(), pset: game === 'l2' ? 'l2' : null, init: nw => vs.init(nw, n), mod: vs, go: w => w.st && w.st.next ? vs.id(w.st.next) : null, lost: w => w.st && w.st.lost, end: w => !!(w.st && w.st.ending), goal: () => vs.goal(n, carry) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
   for (const [n, id, game] of vs.scenes()) vsDef(n, id, game);
   ls.names.forEach(nm => defStage('l:' + nm, { look: 'ls', has: ls.has(), init: nw => ls.init(nw, nm), mod: ls, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost,
     next: w => ls.after[w.st.name] ? 'l:' + ls.after[w.st.name] : null, end: w => !!(w.st && w.st.clear && !ls.after[w.st.name]) }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
@@ -41,7 +41,7 @@ const GM = (function () {
     if (S.pset) { A.PSETS.player = A.PSETS[S.pset]; A.useP(A.PSETS.player); }   // 面の作品の自機の値の組（setWorld で元に戻る）。機体を選んだときは applyMech が入れ直す
     A.setEnemies(S.enemies || []); if (S.solids) A.setSolids(S.solids);
     if (S.thr) { A.P.tBack = (opt.tBack || 0) * 1000; A.P.tSho = (opt.tSho || 0) * 1000; }
-    const nw = A.newWorld(); if (S.init) S.init(nw); return nw;
+    const nw = A.newWorld(); nw.carry = carry; if (S.init) S.init(nw); return nw;
   }
   // ── 機体の表（画面の「機体」の欄の値 → 機体）。ユーザーの決定 2026-12-04：機体を選んで、どの面にも出られる。武器は機体の作品の物。耐久力は面の単位に直して機体の比を保つ ──
   //  game：機体の作品（武器の一式）。pset：値の組。hpJ：耐久力 [J]（ユーザーの決定 2026-12-04：J でそろえる。weapon-scale-proposal 11 章）：
@@ -52,7 +52,7 @@ const GM = (function () {
   // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
   //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越す（原作どおり）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）【案：装備の画面ができるまで】
   //  restart：失敗したときの再開点（原作の実測。ミッションの決まり 1.1・3.2）。'scene' は今の場面の始め、'mission' はミッションの始め
-  const carry = { v: null };   // 面をまたいで持ち越す物：ヴァルケンの武器（原作どおり）
+  const carry = A.newCarry();   // 面をまたいで持ち越す物（sim.js の newCarry：ヴァルケンの武器 v・結末を分ける目標 won）。世界には makeWorld が入れる（w.carry）
   const GAMES = { v: { arms: () => (carry.v = carry.v || A.valkenArms()), restart: 'scene' }, l: { arms: () => A.leynosArms(), restart: 'mission' }, l2: { arms: o => A.l2Arms(l2Slots(o.l2w)), restart: 'mission' } };
   // レイノス2 の装備：任務 1 の始めの 3 つ（MG-120・MSL.45-A・SG-V20。解析 42）の 1 つ目を、選んだ武器に替える（段階 4-1。表の全部の武器を試せるように）
   const L2W0 = ['MG-120', 'MSL.45-A', 'SG-V20'], l2Slots = a => { return A.L2WPN[a] && !L2W0.includes(a) ? [a].concat(L2W0.slice(1)) : L2W0; };
