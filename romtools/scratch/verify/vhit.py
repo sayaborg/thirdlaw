@@ -18,6 +18,6 @@ for f in range(N):
     hpw(); e.step([]); r=e.ram()[0x7e0000]
     if rd(r,s+0x2A)!=SET: out.append('消えた'); break
     X=rd(r,0x19CC)+s16(rd(r,s+0x22))+r[s+0x21]/256; Y=rd(r,0x19CE)+s16(rd(r,s+0x26))+r[s+0x25]/256; P=rd(r,0x19CC)+s16(rd(r,0x14CA+0x22))
-    if pv: out.append('%d:%+.2f/%+.2f(+36=%d,自機%s)'%(f,X-pv[0],Y-pv[1],s16(rd(r,s+0x36)),'左' if P<X else '右'))
+    if pv: out.append('%d:%+.2f/%+.2f(+36=%d,自機%s,向き%s)'%(f,X-pv[0],Y-pv[1],s16(rd(r,s+0x36)),'左' if P<X else '右','左' if rd(r,s+0x0E)&0x4000 else '右'))
     pv=(X,Y)
 print(' '.join(out))
