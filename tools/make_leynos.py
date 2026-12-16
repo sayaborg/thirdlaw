@@ -66,6 +66,10 @@ for name, title, zg, start in SCENES:
             if key.startswith(name + '_'):
                 op = os.path.join(root, 'assets/original/bg/leynos_s%s_open.png' % key)
                 if os.path.exists(op): art['lyopen_' + key] = 'data:image/png;base64,' + base64.b64encode(open(op, 'rb').read()).decode(); d.setdefault('plugs', {})[key] = at
+        apos = os.path.join(root, 'assets/original/bg/lymap/pos.json')   # 絵だけが変わる地図の書きかえ（表 $88E の 4・12・13・11 番。romtools/leynos_map_anim.py。解析 34）：絵の名前と左上の位置
+        if os.path.exists(apos):
+            for key, at in json.load(open(apos)).items():
+                if key.startswith(name + '_'): art['lyanim_' + key] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/lymap', key + '.png'), 'rb').read()).decode(); d.setdefault('anims', {})[key] = at
         if start is None: start = [M['start'][0] + 160, M['start'][1] + 144]
     d.update(name=title, zeroG=zg, start=start, placed=placed.get(name, []))
     fg = os.path.join(root, 'assets/original/bg/leynos_s%s_fg.png' % name); d['art'] = os.path.exists(fg)
