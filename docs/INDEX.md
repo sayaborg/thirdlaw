@@ -170,7 +170,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-34.md` | レイノス 解析 34：地図の書きかえ表 $88E の残りと、敵の弾の当たりの大きさ |
 | `handoff/leynos-code-analysis-35.md` | レイノス 解析 35：「プだけ」の物を実機で確かめ、46 行を「両方」に |
 
-### レイノス2（SS）の解析（`docs/handoff/`、54 本）
+### レイノス2（SS）の解析（`docs/handoff/`、55 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -228,6 +228,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-52.md` | レイノス2 解析 52：敵の弾を撃った物に結びつけた（任務 2 の最後の敵、任務 6 の `$060A37A4`）。最後の敵が逃げると任務が終わる所を実機で見た |
 | `handoff/leynos2-analysis-53.md` | レイノス2 解析 53：任務 2 の基地の中の置き場所、任務 5・6 の味方の機体（試作 209） |
 | `handoff/leynos2-analysis-54.md` | レイノス2 解析 54：倒したときの点と「倒した量」（全種類） |
+| `handoff/leynos2-analysis-55.md` | レイノス2 解析 55：残りの敵を読んで実機で確かめた（coverage の R4〜R26） |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、18 本）
 

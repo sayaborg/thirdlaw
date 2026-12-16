@@ -4,6 +4,7 @@
 整えた道具は 1 つ上の `romtools/` にある。まずそちらを使う。
 
 - `leynos/`：レイノス（MD）。`stages2.py`・`autoall.py`（面を順に流す）、`s2board.py`（2 面目の乗りこみの条件を確かめたもの）、`s7*.py`（7 面目）、`probe49.py`・`anchor7.py`（`../leynos_probe_objs.py`・`../leynos_anchor.py` の元）など。
+- `leynos2/`：レイノス2（サターン）。解析 55 で使った台本（物体の値を読む `prm*.py`、弾や誘導弾を追う `big.py`・`mis.py`・`conv*.py`、倒した量を測る `kill.py`、状態を作る `go.py`・`move.py`・`gate.py` など）。状態ファイルの置き場は `/home/claude/rom/saturn_save/`（作業したときのまま）。
 - `valken/`：ヴァルケン（SFC）。ステージ2 の絵の取り出しと確かめ（`s2*.py`）、絵の一覧（`sh*.py`、`stitchs2.py`）。
 
 原作のデータは入っていない（台本だけ）。状態ファイルは `assets/original/romdata/states/`、途中の結果は `assets/original/romdata/work/`。
