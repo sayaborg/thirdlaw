@@ -93,13 +93,15 @@
       if (gnd && Math.abs(m.x - e.x) < R9.near[0] * PX && Math.abs(m.y - e.y) < R9.near[1] * PX) e.r9 = [[R9.run[1][0], R9.run[1][1]]];
       else { const k = Math.floor(rnd(s) * 4); e.r9 = k === 3 ? [['jump']] : (k === 0 ? R9.run : k === 1 ? R9.walk : R9.slow).map(q => [q[0], R(q[1], q[2])]); } }
     const q = e.r9[0];
-    if (q[0] === 'jump') { e.vx = J.vx[Math.floor(rnd(s) * 4)]; e.vy = -(J.up[0] + rnd(s) * (J.up[1] - J.up[0])); e.r9.splice(0, 1, ['up'], ['down'], [0, R(J.land[0], J.land[1])]); }
-    else if (q[0] === 'up') { wall(); land(L2GR, 6); if (e.vy >= J.skip) e.r9.shift(); else if (rnd(s) < J.toAir) e.r9.splice(0, 1, ['air', Math.floor(rnd(s) * (J.air + 1))]); }
+    if (q[0] === 'jump') e.r9.splice(0, 1, [0, J.crouch], ['leap'], ['up'], ['down']);   // しゃがむ（6818）のあと跳ぶ
+    else if (q[0] === 'leap') { e.vx = J.vx[Math.floor(rnd(s) * 4)]; e.vy = -J.vy[Math.floor(rnd(s) * 4)]; e.r9.shift(); }
+    else if (q[0] === 'up') { if (rnd(s) < J.toAir) e.r9.splice(0, 1, ['air', Math.floor(rnd(s) * (J.air + 1))]); else { wall(); land(L2GR, 6); if (e.vy >= J.skip) e.r9.shift(); } }
     else if (q[0] === 'air') { if ((q[2] = (q[2] || 0) + 1) % J.turn === 1) e.fc = side; e.vx = A.clamp(e.vx + (e.fc || side) * J.airX, -J.airVx, J.airVx); wall();
       e.vy = Math.max(-J.airV, e.vy - J.airA); if (A.solidAt(e.x, e.y + J.head * PX)) e.vy = 0; else e.y -= e.vy * PX; if (--q[1] <= 0) { e.vy = 0; e.r9.shift(); } }
-    else if (q[0] === 'down') { wall(); if (land(J.downA, J.down)) e.r9.shift(); }
+    else if (q[0] === 'down') { wall(); const v = Math.min(J.down, e.vy + J.downA); if (land(J.downA, J.down)) e.r9.splice(0, 1, [0, v >= J.down ? J.land[0] : J.land[1]], ['after']); }   // 着く（68C4）：縦の速さが ＋6 で着けば重い着き、それ未満は軽い着き
+    else if (q[0] === 'after') e.r9 = rnd(s) < 1 / 2 ? R9.walk.map(w2 => [w2[0], R(w2[1], w2[2])]) : [[0, Math.floor(rnd(s) * (J.stay + 1))]];   // 着いたあと（$060A68EE）：1/2 で歩きの分かれ 6598、ほかは止まる 69A0（乱数 & 127 f）
     else { e.x += side * q[0] * PX; land(L2GR, 6); if (--q[1] <= 0) e.r9.shift(); }
-    const cx = s.X(s.camL + R9.mid[0]), cy = s.Y(s.camT + R9.mid[1]), T = R9.tether;   // ひも
+    const cx = s.X(s.camL + L2OFF.c[0]), cy = s.Y(s.camT + L2OFF.c[1]), T = R9.tether;   // ひも
     if (Math.abs(e.y - cy) >= T[0] * PX) { e.y = cy; e.x = cx + Math.sign(e.x - cx || 1) * T[1] * PX; }
     e.x = A.clamp(e.x, cx - T[1] * PX, cx + T[1] * PX); }
   const L2K = (s, h, par) => { const r = (s.d.l2 && s.d.l2.kill[h]) || [], v = (par || 0) & 255, q = r.find(x => x[0] === v) || r.find(x => x[0] == null); return { pts: q ? q[1] || 0 : 0, glw: q ? q[2] || 0 : 0 }; };
@@ -119,10 +121,12 @@
   //  跳ぶ（67C0 → 6818 → 6838 → 6958 → 6880 → 69A0。解析 56 の 11 章。プ＋実。単位は px／f、縦は下が正）：横は (乱数&3)×16−24 の 4 つ（−1.5・−0.5・＋0.5・＋1.5。画面の向きそのまま）、縦は −6〜−3 で跳ぶ。
   //   昇り（6838）：重力 3/16。毎フレーム 1/8 で宙の段へ。縦が ＋1 以上になったら宙の段を飛ばして下りる段へ。
   //   宙の段（6958）：重力は無く、縦に −1/16 ずつ足して −2 で止める（上へ昇りつづける）。頭（40 px 上）が天井に入るフレームは縦 0。横は向いている側へ 3/16 ずつ、±4 で止める。向きは 64 f に 1 度自機の方へ。壁で横 0。長さは乱数&255 f。
-  //   下りる段（6880）：横はそのまま、縦に 3/16 ずつ足して ＋6 で止める。着いたら止まる段。しゃがむ 6818 の長さは読んでいない（0 とした【未】）
-  //  ひも（毎フレーム）：画面の中心から縦に 448 px 以上離れたら、縦を中心へ、横を中心から 640 px の同じ側へ置き直す。横はいつも中心 ±640 に収める。画面の中心は試作の画面（横 ＋128・縦 ＋112）とした【推定】
+  //   しゃがむ（6818）：14 f 動かない（絵のこまが 15 になるまで。実：5 回とも 14。検証 17.4）。跳ぶ縦の速さは ((乱数 & 3) − 6) の −6・−5・−4・−3 のどれか。昇りは毎 f まず 1/8 で宙の段へ、そうでなければ重力
+//   下りる段（6880）：横はそのまま、縦に 3/16 ずつ足して ＋6 で止める。着く（68C4）：速さ 0 で、＋6 で着いたら重い着き 19 f、それ未満は軽い着き 8 f（実：19・19・8・19・19・19）。
+//   そのあと 1/2 で歩きの分かれ（6598）、ほかは止まる（69A0。乱数 & 127 f）。〔試作 236〕前はしゃがみ 0 f【未】、着いたら 37〜73 f 止まる（実測の幅）だった。原作の乱数は x ← 5x＋1 で bit0 が交互になるので、実機では止まる側に片寄って見える（検証 17.4・18 章。乱数の作りは段階 6 で）
+  //  ひも（毎フレーム）：画面の中心から縦に 448 px 以上離れたら、縦を中心へ、横を中心から 640 px の同じ側へ置き直す。横はいつも中心 ±640 に収める。画面の中心はカメラから (160, 112)（画面 320×224 の半分。画面の外の判定 L2OFF と同じ。検証 17.4。〔試作 236〕前は横 ＋128【推定】）
   const R9 = { near: [56, 24], run: [[0, 44, 156], [2.75, 45, 45], [0, 18, 18]], walk: [[0.625, 36, 61]], slow: [[0.3125, 61, 181]],
-    jump: { vx: [-1.5, -0.5, 0.5, 1.5], up: [3, 6], toAir: 1 / 8, skip: 1, airA: 1 / 16, airV: 2, airX: 3 / 16, airVx: 4, turn: 64, air: 255, head: 40, downA: 3 / 16, down: 6, land: [37, 73] }, tether: [448, 640], mid: [128, 112] };
+    jump: { vx: [-1.5, -0.5, 0.5, 1.5], vy: [6, 5, 4, 3], crouch: 14, toAir: 1 / 8, skip: 1, airA: 1 / 16, airV: 2, airX: 3 / 16, airVx: 4, turn: 64, air: 255, head: 40, downA: 3 / 16, down: 6, land: [19, 8], stay: 127 }, tether: [448, 640] };
   const L2GR = 3 / 16, onGround = (e, h) => { const g = A.groundAt(e.x, e.y + 4 * PX); return g > -1e8 && e.y - h * PX <= g ? g : null; };
   //  任務 2 の落石（$060A9584。解析 49 の 3 章。プ＋実）：大きさ 0〜7（記録の添え値の下 3 ビット）、耐久力 1。表は [地面からの高さ, 当たりの半分の幅, 自機への傷（式の値。〔訂正 試作 228〕前は止まった自機の 24/16 倍の値）, 割れて出る岩]
   const ROCK = [[24, 20, 43, [1, 2, 3, 4]], [10, 8, 21, [5, 2]], [10, 8, 15, [5, 7]], [10, 8, 15, [6, 7]], [10, 8, 27, [2, 3]], [8, 8, 10, []], [6, 8, 10, []], [6, 8, 10, []]];   // 5〜7 の幅は【推定】
