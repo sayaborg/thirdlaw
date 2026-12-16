@@ -43,8 +43,8 @@ const P = {};
 const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600], 1: ['AS-7ES LEYNOS 2', 1.75, 700], 2: ['ASX-099 α LEYNOS', 2.00, 700], 3: ['VRS-19A GALLIVER', 2.00, 450],
   4: ['ASS-117A VALKEN', 1.25, 450], 5: ['AS-633A ZYREC', 1.50, 500], 6: ['AS-625 PHANTOMA', 1.25, 900], 7: ['VRS-00X GARWIN', 2.00, 850] };
 const PSETS = { player: null, valken: null, suit: null, walker: null, leynos: null, l2: null, lysuit: null, lyally: null, lyallyd: null };
-// レイノスの機体の値の組のうち、歩きの最高速が敵の機体（0.8125）とちがうもの（px／フレーム。原作の表は解析 08）。加速と跳ぶ速さは、歩きと跳びの合わせ方が決まるまで自機と同じ暫定値のまま
-const LY_VWALK = { lywalk2: 1.0, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375 };
+// レイノスの機体の値の組のうち、歩きの最高速が敵の機体（0.8125）とちがうもの（px／フレーム。原作の表は解析 08。lyally3 は横から来る味方 $ADE4 の組 $B082）。加速と跳ぶ速さは、歩きと跳びの合わせ方が決まるまで自機と同じ暫定値のまま
+const LY_VWALK = { lyally3: 0.6953, lywalk2: 1.0, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375 };
 const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; };
 function useP(src) { for (const k in src) P[k] = Array.isArray(src[k]) ? src[k].slice() : src[k]; }
 // 人型の敵メカ（原作の種類 10）：脚の寸法は原作の絵から。股関節 → 膝 11.4 px、膝 → 足首 11.4 px、足首の高さ 11.5 px、股関節の高さ 19 px

@@ -73,9 +73,9 @@ const LS = (function () {
     start(s, w) { s.land = { type: 'lyland', ls: 1, ly: 1, ext: true, ally: 1, keep: 1, x: s.X(S2.landX), y: s.Y(S2.landY - 400), hp: 20, hp0: 20, hr: [84 * PX, 24 * PX], t: 0, ph: 0, col: '#7a7f96' }; w.enemies.push(s.land); },
     // くじ（原作 $BEFA）：乱数の桁 8 が 1 のときだけ、敵の機体／飛ぶ敵 が先に付く。そのあと 山なりの弾の機体／左から来る味方（撃つ）／脚で歩く敵／残りは左から来る味方（撃たない）
     lot(s, w, r) { if (r & 256) { if (!(r & 1)) return K.spawn(w, s, 'suit'); r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'fly'); r >>= 1; }
-      if (!(r & 1)) return K.spawn(w, s, 'suit', { type: 'lylob', art: 'lyu_lob', hr: [12 * PX, 12 * PX], suitBox: [12 * PX, 4 * PX, 28 * PX], ls: 1, hp: 3 * hp1(), hp0: 3 * hp1(), ptype: 2, vy0: 2 * VPF, col: '#8a9a3a' });   // 原作 $C700：横 344・縦 144、上向き 2 px／フレームで跳びこんでくる。耐久力 2、操縦は種類 2。機体の値は敵の機体のものを使う【仮】（原作 $D0AA は歩きの最高速 0.8125）
+      if (!(r & 1)) return K.spawn(w, s, 'suit', { type: 'lylob', art: 'lyu_lob', hr: [12 * PX, 12 * PX], suitBox: [12 * PX, 4 * PX, 28 * PX], ls: 1, hp: 3 * hp1(), hp0: 3 * hp1(), ptype: 2, vy0: 2 * VPF, col: '#8a9a3a' });   // 原作 $C700：横 344・縦 144、上向き 2 px／フレームで跳びこんでくる。耐久力 2、操縦は種類 2。機体の値は敵の機体のもの（原作の値の組 $D0AA も歩きの最高速 0.8125 で同じ。加速と跳ぶ速さは LY_VWALK の注のとおり自機と同じ暫定値）
       r >>= 1; const sx = Math.max(-24, 24 - s.camL);
-      if (!(r & 1)) { const e = K.ally(w, sx, 128, 1, s); if (e) e.vy0 = 0; return e; }   // 原作 $ADE4：画面の左の外・縦 144。耐久力 12、操縦は種類 9（敵の方へ向かって撃つ）。機体の値は降りてくる味方のものを使う【仮】（原作 $B082 は歩きの最高速 0.6953）
+      if (!(r & 1)) return K.ally(w, sx, 128, 1, s, { pset: 'lyally3', vy0: 0 });   // 原作 $ADE4：画面の左の外・縦 144。耐久力 12、操縦は種類 9（敵の方へ向かって撃つ）。機体の値の組は $B082（歩きの最高速 0.6953。加速と跳ぶ速さは LY_VWALK の注のとおり自機と同じ暫定値）
       r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'walk');
       const e = K.ally(w, sx, 9, 0, s); if (e) { e.ptype = 10; delete e.pto; } return e; },   // 原作 $AC56：画面の左の外。耐久力 8、操縦は種類 10（自機の側へ歩く。時間で退かない）。撃たない
     tick(s, w) { const m = w.m, E = w.enemies, es = s.escort, ld = s.land;
