@@ -1,0 +1,814 @@
+0 obj 81 brain 060A0AF8 pos -199.9 -326.8 v 2.250 0.000 hp 1000
+0 obj 83 brain 060A0AF8 pos 203.3 -183.2 v 0.000 0.000 hp 1000
+0 obj 105 brain 00000000 pos 321.2 28.2 v 0.000 0.000 hp 0
+0 obj 106 brain 060A6958 pos -132.5 -154.8 v 4.000 -2.000 hp 4982
+0 obj 107 brain 060A8AA4 pos 113.2 -83.8 v -0.500 -4.438 hp 0
+0 obj 108 brain 060A1FEC pos 462.6 29.8 v -0.125 0.000 hp 0
+0 obj 110 brain 060A8AA4 pos 270.6 -98.2 v -0.500 -4.438 hp 0
+0 obj 112 brain 060A2468 pos 270.6 -226.2 v 0.000 0.000 hp 0
+0 shot from 107 rec 060391F0 at 63 -56 d 57
+0 shot from 106 rec 060390EC at -132 -163 d 8
+21 obj 81 brain 060A0B0C pos -94.9 -425.9 v 7.500 0.000 hp 1000
+29 shot from 81 rec 06039128 at 3 -404 d 44
+36 obj 106 brain 060A6880 pos 7.5 -313.4 v 4.000 0.000 hp 4982
+37 shot from 81 rec 06039128 at -7 -407 d 44
+45 shot from 81 rec 06039128 at 53 -412 d 44
+53 shot from 81 rec 06039128 at 105 -418 d 44
+60 obj 81 brain 060A0B0C pos 174.3 -445.4 v 3.938 0.000 hp 1000
+60 obj 83 brain 060A0AF8 pos 203.3 -271.7 v 0.000 0.000 hp 1000
+60 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+60 obj 106 brain 060A6880 pos 103.5 -261.7 v 4.000 4.500 hp 4982
+60 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+60 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+60 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+60 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+61 shot from 81 rec 06039128 at 140 -424 d 44
+66 obj 81 brain 060A0AF8 pos 192.7 -448.4 v 2.438 0.000 hp 1000
+100 shot from 105 rec 06039114 at 313 -19 d 42
+105 obj 106 brain 060A68C4 pos 283.5 1.6 v 4.000 6.000 hp 4982
+107 shot from 106 rec 060390EC at 284 -1 d 1
+120 obj 81 brain 060A0AF8 pos 203.3 -446.3 v 0.000 0.000 hp 1000
+120 obj 83 brain 060A0AF8 pos 203.3 -269.6 v 0.000 0.000 hp 1000
+120 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+120 obj 106 brain 060A68C4 pos 283.5 -0.4 v 0.000 0.000 hp 4982
+120 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+120 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+120 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+120 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+124 obj 106 brain 060A69A0 pos 283.5 -0.4 v 0.000 0.000 hp 4982
+125 obj 106 brain 060A69C4 pos 283.5 -0.4 v 0.000 0.000 hp 4982
+148 obj 83 brain 060A0B0C pos 115.6 -258.6 v -6.500 0.000 hp 1000
+156 shot from 83 rec 06039128 at 21 -229 d 44
+157 shot from 106 rec 06039114 at 313 -19 d 35
+160 shot from 83 rec 060390EC at -21 -270 d 51
+164 obj 106 brain 060A6164 pos 283.5 -0.4 v 0.000 0.000 hp 4982
+164 shot from 83 rec 06039128 at -36 -224 d 44
+165 obj 106 brain 060A6378 pos 283.5 -0.4 v 0.000 0.000 hp 4982
+166 obj 106 brain 060A63B8 pos 283.5 -0.4 v 0.000 0.000 hp 4982
+172 shot from 83 rec 06039128 at -25 -221 d 44
+172 shot from 106 rec 060390EC at 283 -0 d 0
+177 shot from 106 rec 060390EC at 280 -0 d 1
+180 obj 81 brain 060A0AF8 pos 203.3 -449.1 v 0.000 0.000 hp 1000
+180 obj 83 brain 060A0B0C pos -118.6 -242.6 v -6.500 0.000 hp 1000
+180 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+180 obj 106 brain 060A63B8 pos 276.9 -0.4 v -0.875 0.000 hp 4982
+180 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+180 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+180 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+180 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+180 shot from 83 rec 06039128 at -82 -219 d 44
+180 shot from 83 rec 06039114 at -67 -248 d 52
+182 shot from 106 rec 060390EC at 276 -0 d 1
+187 shot from 106 rec 06039114 at 270 -0 d 1
+188 shot from 83 rec 06039128 at -124 -217 d 44
+192 shot from 106 rec 060391DC at 263 -0 d 2
+193 obj 83 brain 060A0AD0 pos -180.4 -237.1 v -3.250 0.000 hp 1000
+197 shot from 106 rec 060390EC at 254 -0 d 2
+200 shot from 106 rec 060390EC at 242 -1 d 4
+206 shot from 106 rec 06039114 at 223 1 d 9
+207 shot from 105 rec 060390EC at 317 -0 d 60
+209 shot from 106 rec 060391DC at 219 1 d 6
+212 shot from 105 rec 06039114 at 315 -0 d 61
+212 shot from 106 rec 060390EC at 218 -1 d 2
+215 shot from 106 rec 06039114 at 206 -1 d 2
+217 shot from 105 rec 06039114 at 310 -0 d 61
+222 shot from 105 rec 060390EC at 304 -0 d 63
+224 shot from 106 rec 06039128 at 170 1 d 13
+230 shot from 106 rec 06039114 at 163 1 d 4
+233 shot from 106 rec 06039128 at 147 -1 d 12
+236 shot from 106 rec 06039114 at 152 -1 d 2
+239 shot from 106 rec 06039128 at 132 -1 d 10
+240 obj 81 brain 060A0AF8 pos 203.3 -454.2 v 0.000 0.000 hp 1000
+240 obj 83 brain 060A0AD0 pos -199.9 -239.3 v 0.000 0.000 hp 1000
+240 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+240 obj 106 brain 060A63B8 pos 139.1 -0.4 v -2.750 0.000 hp 4982
+240 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+240 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+240 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+240 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+242 shot from 106 rec 060390EC at 124 -1 d 9
+244 shot from 83 rec 06039128 at -142 -213 d 64
+245 shot from 106 rec 06039128 at 127 1 d 2
+248 shot from 106 rec 060391DC at 109 -1 d 8
+251 shot from 106 rec 060390EC at 104 -1 d 5
+254 shot from 106 rec 060390EC at 102 1 d 2
+256 shot from 105 rec 060391DC at 303 -24 d 41
+257 shot from 106 rec 06039128 at 92 -1 d 1
+258 shot from 106 rec 060391F0 at 72 -13 d 22
+259 shot from 106 rec 060390EC at 63 3 d 24
+260 shot from 106 rec 060390EC at 81 -1 d 4
+263 shot from 106 rec 060390EC at 76 -1 d 1
+264 shot from 106 rec 060390EC at 32 4 d 41
+266 shot from 106 rec 060391DC at 58 -1 d 10
+269 shot from 106 rec 060390EC at 5 6 d 55
+269 shot from 106 rec 060390EC at 51 -1 d 9
+272 shot from 106 rec 060390EC at 53 -1 d 2
+274 shot from 106 rec 060390EC at -17 2 d 62
+274 shot from 106 rec 060391DC at -10 -6 d 56
+275 shot from 106 rec 060391DC at 42 1 d 1
+275 shot from 106 rec 060391DC at 88 4 d 45
+276 obj 81 brain 060A0B0C pos 155.8 -466.1 v -4.750 0.000 hp 1000
+278 shot from 106 rec 060390EC at 36 -1 d 2
+281 shot from 106 rec 060390EC at 19 1 d 7
+284 shot from 81 rec 06039128 at 72 -446 d 44
+284 shot from 106 rec 06039128 at 18 1 d 1
+285 shot from 106 rec 060391DC at 0 -24 d 28
+287 shot from 106 rec 06039128 at 3 -1 d 7
+290 shot from 106 rec 06039128 at -1 -1 d 3
+292 shot from 81 rec 06039128 at 13 -449 d 44
+293 shot from 106 rec 060391DC at -6 1 d 1
+296 shot from 106 rec 06039114 at -13 -1 d 2
+299 shot from 106 rec 060390EC at -35 -1 d 12
+300 obj 81 brain 060A0B0C pos -8.9 -478.1 v -7.125 0.000 hp 1000
+300 obj 83 brain 060A0AD0 pos -53.0 -228.4 v 7.562 0.000 hp 1000
+300 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+300 obj 106 brain 060A63B8 pos -25.9 -0.4 v -2.750 0.000 hp 4982
+300 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+300 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+300 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+300 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+300 shot from 81 rec 06039128 at 26 -452 d 44
+300 shot from 106 rec 060391DC at -7 -20 d 28
+302 shot from 106 rec 060391DC at -31 -1 d 1
+304 shot from 106 rec 060390EC at -75 -29 d 48
+305 shot from 106 rec 060390EC at -37 1 d 3
+308 shot from 81 rec 06039128 at -32 -458 d 44
+308 shot from 106 rec 060390EC at -52 1 d 4
+308 shot from 106 rec 06039128 at -64 -14 d 21
+311 shot from 106 rec 060391DC at -66 1 d 10
+311 shot from 106 rec 060391DC at -52 2 d 5
+313 obj 106 brain 060A64A4 pos -61.6 -0.4 v -2.750 0.000 hp 4982
+314 shot from 106 rec 060390EC at -67 1 d 3
+316 shot from 81 rec 06039128 at -87 -463 d 44
+317 shot from 106 rec 060391DC at -78 -1 d 6
+320 shot from 106 rec 060390EC at -88 1 d 9
+321 obj 81 brain 060A0AD0 pos -152.4 -488.6 v -5.000 0.000 hp 1000
+323 shot from 106 rec 060390EC at -98 1 d 12
+326 shot from 106 rec 06039128 at -90 -0 d 2
+331 shot from 83 rec 060390EC at 120 -251 d 47
+331 shot from 106 rec 060390EC at -99 -0 d 2
+334 shot from 106 rec 06039114 at -164 -19 d 62
+336 shot from 106 rec 060390EC at -106 -0 d 1
+338 shot from 83 rec 060390EC at 136 -248 d 54
+341 shot from 106 rec 060390EC at -112 -0 d 1
+344 shot from 83 rec 060390EC at 169 -246 d 35
+344 shot from 106 rec 06039114 at -124 -19 d 20
+346 shot from 106 rec 060390EC at -117 -0 d 1
+349 shot from 83 rec 060390EC at 215 -249 d 24
+350 shot from 106 rec 060391DC at -149 -0 d 30
+351 shot from 106 rec 060390EC at -119 -0 d 0
+353 shot from 106 rec 060390EC at -149 -0 d 29
+356 shot from 106 rec 06039114 at -121 -0 d 0
+358 obj 106 brain 060A6550 pos -120.8 -0.4 v 0.000 0.000 hp 4982
+359 shot from 106 rec 060390EC at -149 -0 d 29
+360 obj 81 brain 060A0AD0 pos -199.9 -493.8 v 0.000 0.000 hp 1000
+360 obj 83 brain 060A0AD0 pos 203.3 -236.2 v 0.000 0.000 hp 996
+360 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+360 obj 106 brain 060A6550 pos -120.8 -0.4 v 0.000 0.000 hp 4982
+360 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+360 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+360 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+360 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+362 shot from 106 rec 060390EC at -149 -0 d 29
+365 shot from 106 rec 06039114 at -149 -0 d 29
+368 shot from 106 rec 060390EC at -149 -0 d 29
+375 shot from 106 rec 060390EC at -149 -0 d 29
+376 obj 106 brain 060A6164 pos -120.8 -0.4 v 0.000 0.000 hp 4982
+377 obj 106 brain 060A6568 pos -120.8 -0.4 v 0.000 0.000 hp 4982
+378 obj 106 brain 060A6598 pos -120.8 -0.4 v 0.000 0.000 hp 4982
+379 obj 106 brain 060A65FC pos -120.8 -0.4 v 0.625 0.000 hp 4982
+380 shot from 106 rec 060391DC at -151 -0 d 30
+385 shot from 106 rec 060390EC at -153 -0 d 36
+390 shot from 106 rec 060391DC at -154 -0 d 40
+395 shot from 106 rec 06039114 at -154 -0 d 43
+400 shot from 106 rec 060391DC at -152 -0 d 44
+403 obj 83 brain 060A0B0C pos 203.3 -229.9 v 0.000 0.000 hp 996
+410 shot from 106 rec 060390EC at -121 -10 d 22
+411 shot from 83 rec 06039128 at 163 -210 d 44
+415 shot from 106 rec 060390EC at -137 -0 d 39
+416 shot from 106 rec 060390EC at -112 -12 d 19
+419 shot from 83 rec 06039128 at 163 -217 d 44
+420 obj 81 brain 060A0AD0 pos -199.9 -498.8 v 0.000 0.000 hp 1000
+420 obj 83 brain 060A0B0C pos 203.3 -235.9 v 0.000 0.000 hp 996
+420 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+420 obj 106 brain 060A65FC pos -95.1 -0.4 v 0.625 0.000 hp 4982
+420 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+420 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+420 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+420 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+422 shot from 106 rec 060390EC at -102 -14 d 16
+427 shot from 83 rec 06039128 at 163 -219 d 44
+428 shot from 106 rec 060390EC at -90 -16 d 16
+428 shot from 106 rec 060390EC at -103 -0 d 13
+431 shot from 106 rec 060390EC at -94 -0 d 6
+434 shot from 106 rec 060391DC at -95 -0 d 9
+435 shot from 83 rec 06039128 at 163 -213 d 44
+440 obj 106 brain 060A6164 pos -82.6 -0.4 v 0.625 0.000 hp 4982
+440 shot from 106 rec 060390EC at -76 -0 d 7
+441 obj 106 brain 060A66AC pos -82.6 -0.4 v 0.000 0.000 hp 4982
+442 obj 106 brain 060A6710 pos -82.6 -0.4 v -0.312 0.000 hp 4982
+443 shot from 83 rec 06039128 at 163 -211 d 44
+446 shot from 106 rec 060391DC at -58 -0 d 26
+448 obj 83 brain 060A0AD0 pos 203.3 -233.0 v 0.000 0.000 hp 996
+449 shot from 106 rec 060390EC at -46 -0 d 39
+452 shot from 106 rec 060391DC at -27 -0 d 59
+480 obj 81 brain 060A0AD0 pos -199.9 -504.2 v 0.000 0.000 hp 1000
+480 obj 83 brain 060A0AD0 pos 189.6 -224.6 v -2.500 0.000 hp 996
+480 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+480 obj 106 brain 060A6710 pos -94.5 -0.4 v -0.312 0.000 hp 4982
+480 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+480 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+480 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+480 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+488 shot from 108 rec 06039114 at 482 0 d 62
+491 shot from 108 rec 060391DC at 482 0 d 62
+495 shot from 108 rec 06039128 at 482 0 d 62
+499 shot from 106 rec 06039114 at -126 -19 d 32
+500 shot from 108 rec 060391DC at 481 0 d 62
+514 shot from 105 rec 060390EC at 323 1 d 62
+515 shot from 108 rec 060390EC at 468 0 d 59
+515 shot from 105 rec 060391DC at 322 -0 d 60
+518 shot from 105 rec 060390EC at 340 -0 d 63
+520 shot from 108 rec 060390EC at 460 0 d 59
+525 shot from 108 rec 060391DC at 451 0 d 60
+527 shot from 108 rec 060390EC at 439 0 d 64
+530 shot from 83 rec 060391DC at -99 -157 d 53
+531 obj 81 brain 060A0B0C pos -186.1 -492.6 v 2.500 0.000 hp 1000
+539 shot from 81 rec 06039128 at -119 -467 d 44
+539 shot from 108 rec 060390EC at 444 -0 d 62
+540 obj 81 brain 060A0B0C pos -152.4 -488.1 v 4.750 0.000 hp 1000
+540 obj 83 brain 060A0AD0 pos -177.1 -197.6 v -3.500 0.000 hp 996
+540 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+540 obj 106 brain 060A6710 pos -113.2 -0.4 v -0.312 0.000 hp 4982
+540 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+540 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+540 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+540 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+542 shot from 106 rec 060391F0 at -96 -24 d 30
+542 shot from 108 rec 060391DC at 456 -0 d 59
+547 shot from 81 rec 06039128 at -75 -461 d 44
+548 shot from 108 rec 060391DC at 483 -0 d 62
+555 shot from 81 rec 06039128 at -17 -455 d 44
+556 shot from 106 rec 06039114 at -126 -19 d 20
+557 shot from 105 rec 060390EC at 340 0 d 63
+563 shot from 81 rec 06039128 at 40 -450 d 44
+563 shot from 105 rec 06039128 at 318 0 d 61
+566 shot from 105 rec 060391DC at 307 0 d 62
+571 shot from 81 rec 06039128 at 28 -447 d 44
+576 obj 81 brain 060A0AD0 pos 101.8 -470.1 v 7.250 0.000 hp 1000
+600 obj 81 brain 060A0AD0 pos 200.8 -462.1 v 1.250 0.000 hp 1000
+600 obj 83 brain 060A0AD0 pos -199.9 -206.6 v 0.000 0.000 hp 996
+600 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+600 obj 106 brain 060A6710 pos -132.0 -0.4 v -0.312 0.000 hp 4982
+600 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+600 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+600 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+600 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+602 shot from 106 rec 060391F0 at -132 -0 d 1
+607 shot from 106 rec 060390EC at -130 -0 d 4
+612 shot from 106 rec 060390EC at -127 -0 d 8
+617 shot from 106 rec 06039114 at -123 -0 d 15
+618 shot from 106 rec 060390EC at -110 -1 d 27
+622 shot from 106 rec 060391F0 at -116 -0 d 22
+623 obj 106 brain 060A6164 pos -139.2 -0.4 v -0.312 0.000 hp 4982
+624 obj 106 brain 060A6378 pos -139.2 -0.4 v 0.000 0.000 hp 4982
+625 obj 106 brain 060A63B8 pos -139.2 -0.4 v 0.000 0.000 hp 4982
+627 shot from 106 rec 060390EC at -109 -0 d 30
+628 shot from 106 rec 06039128 at -139 -0 d 0
+632 shot from 106 rec 060390EC at -99 -0 d 38
+633 shot from 106 rec 060391DC at -97 1 d 40
+633 shot from 106 rec 060390EC at -137 -0 d 0
+636 shot from 106 rec 06039128 at -77 -1 d 58
+638 shot from 106 rec 060390EC at -134 -0 d 1
+639 shot from 106 rec 060390EC at -78 1 d 55
+642 shot from 106 rec 06039114 at -72 1 d 58
+643 shot from 106 rec 060391DC at -130 -0 d 1
+648 shot from 106 rec 060391DC at -123 -0 d 1
+650 shot from 106 rec 060391DC at -56 0 d 63
+653 shot from 106 rec 060390EC at -116 -0 d 2
+657 shot from 106 rec 060391DC at -60 0 d 46
+658 obj 83 brain 060A0B0C pos -199.9 -202.6 v 0.000 0.000 hp 996
+658 shot from 106 rec 060390EC at -106 -0 d 2
+659 shot from 106 rec 060391DC at -97 -1 d 5
+660 obj 81 brain 060A0AD0 pos 203.3 -470.8 v 0.000 0.000 hp 1000
+660 obj 83 brain 060A0B0C pos -199.9 -204.5 v 0.000 0.000 hp 996
+660 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+660 obj 106 brain 060A63B8 pos -99.8 -0.4 v 2.188 0.000 hp 4982
+660 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+660 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+660 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+660 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+662 shot from 106 rec 060390EC at -90 1 d 6
+662 shot from 106 rec 060391DC at -68 0 d 28
+665 shot from 106 rec 060391F0 at -84 -1 d 4
+666 shot from 83 rec 06039128 at -160 -192 d 44
+667 shot from 106 rec 060390EC at -74 0 d 9
+668 shot from 106 rec 060390EC at -99 -13 d 22
+668 shot from 106 rec 060390EC at -79 1 d 1
+669 obj 106 brain 060A6274 pos -77.3 -0.4 v 2.750 0.000 hp 4982
+671 shot from 106 rec 060391DC at -62 1 d 10
+672 shot from 106 rec 060391DC at -78 0 d 9
+673 shot from 106 rec 060391F0 at -4 -0 d 62
+674 shot from 83 rec 06039128 at -160 -190 d 44
+674 shot from 106 rec 060390EC at -103 -11 d 41
+674 shot from 106 rec 060391DC at -56 -1 d 7
+676 shot from 106 rec 060391DC at -2 -14 d 58
+677 shot from 106 rec 06039114 at -42 -1 d 13
+677 shot from 106 rec 060390EC at -81 0 d 25
+678 shot from 106 rec 060390EC at 3 -0 d 56
+680 shot from 106 rec 06039204 at -47 -28 d 28
+680 shot from 106 rec 060390EC at -106 -9 d 59
+680 shot from 106 rec 060391F0 at -36 1 d 11
+682 shot from 83 rec 06039128 at -160 -183 d 44
+682 shot from 106 rec 060391DC at -82 0 d 40
+683 shot from 106 rec 06039204 at 1 -28 d 49
+683 shot from 106 rec 060391DC at 9 -0 d 48
+683 shot from 106 rec 060391DC at -29 1 d 10
+683 shot from 106 rec 06039204 at 1 -28 d 49
+683 shot from 106 rec 06039204 at 1 -28 d 49
+683 shot from 106 rec 06039204 at 1 -28 d 49
+683 shot from 106 rec 06039204 at 1 -28 d 49
+685 shot from 106 rec 06039114 at -21 -19 d 22
+686 shot from 106 rec 06039114 at -21 1 d 10
+688 shot from 106 rec 060391F0 at 14 -0 d 39
+689 shot from 106 rec 060390EC at -20 -1 d 3
+689 shot from 106 rec 06039114 at -5 -19 d 26
+690 shot from 83 rec 06039128 at -160 -185 d 44
+691 shot from 106 rec 06039114 at 41 -20 d 61
+691 shot from 106 rec 060391DC at -5 -15 d 18
+692 shot from 106 rec 060390EC at -16 1 d 2
+693 shot from 106 rec 060391DC at 16 -0 d 28
+695 obj 106 brain 060A64A4 pos -5.8 -0.4 v 2.750 0.000 hp 4982
+695 shot from 106 rec 060391F0 at -1 -1 d 5
+696 shot from 106 rec 060390EC at -2 -34 d 33
+698 shot from 83 rec 06039128 at -160 -192 d 44
+698 shot from 106 rec 06039114 at 18 -0 d 16
+698 shot from 106 rec 060390EC at 6 -1 d 4
+699 shot from 106 rec 060390EC at 6 -38 d 37
+699 shot from 106 rec 06039114 at 9 -20 d 20
+701 shot from 106 rec 060391DC at 14 1 d 4
+702 shot from 106 rec 060390EC at -2 -26 d 29
+703 obj 83 brain 060A0AD0 pos -199.9 -210.6 v 0.000 0.000 hp 996
+703 shot from 106 rec 060391DC at -6 -26 d 32
+704 shot from 106 rec 060390EC at -17 -36 d 48
+704 shot from 106 rec 06039204 at 16 1 d 1
+706 shot from 106 rec 060391DC at -5 -19 d 31
+707 shot from 106 rec 06039114 at 27 -1 d 5
+707 shot from 106 rec 06039128 at -11 1 d 34
+708 shot from 106 rec 060390EC at 22 -0 d 2
+712 shot from 106 rec 06039128 at -3 -26 d 43
+713 shot from 106 rec 060390EC at 31 -0 d 2
+718 shot from 106 rec 060390EC at 39 -0 d 1
+720 obj 81 brain 060A0AD0 pos -98.4 -493.8 v -7.250 0.000 hp 1000
+720 obj 83 brain 060A0AD0 pos -199.9 -202.7 v 0.000 0.000 hp 996
+720 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+720 obj 106 brain 060A64A4 pos 42.6 -0.4 v 1.188 0.000 hp 4982
+720 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+720 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+720 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+720 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+720 shot from 106 rec 06039128 at -3 -19 d 49
+721 shot from 106 rec 060391DC at -5 -22 d 54
+723 shot from 106 rec 06039128 at 45 -0 d 1
+728 shot from 106 rec 060390EC at 49 -0 d 1
+728 shot from 106 rec 06039128 at -3 -22 d 57
+733 shot from 106 rec 06039128 at 52 -0 d 0
+736 shot from 106 rec 060390EC at 47 -1 d 6
+736 shot from 106 rec 06039128 at -3 -29 d 63
+737 shot from 106 rec 060391DC at -1 -7 d 55
+738 shot from 106 rec 06039128 at 53 -0 d 0
+740 obj 106 brain 060A6550 pos 53.3 -0.4 v 0.000 0.000 hp 4982
+741 shot from 106 rec 06039128 at 46 -1 d 7
+746 shot from 106 rec 060390EC at 43 -1 d 10
+751 shot from 106 rec 06039128 at 39 -1 d 14
+752 shot from 106 rec 060391DC at -1 -6 d 55
+755 shot from 83 rec 060391DC at -100 -169 d 54
+756 shot from 106 rec 060391DC at 33 -1 d 20
+758 obj 106 brain 060A6164 pos 53.3 -0.4 v 0.000 0.000 hp 4982
+759 obj 106 brain 060A66AC pos 53.3 -0.4 v 0.000 0.000 hp 4982
+760 obj 106 brain 060A6710 pos 53.3 -0.4 v 0.312 0.000 hp 4982
+761 shot from 106 rec 060390EC at 25 -1 d 28
+766 shot from 106 rec 06039128 at 16 -1 d 39
+766 shot from 106 rec 060391DC at -5 -20 d 64
+767 shot from 106 rec 06039114 at 12 -19 d 48
+767 shot from 106 rec 06039114 at -4 -19 d 63
+768 shot from 106 rec 060390EC at 0 -2 d 56
+768 shot from 106 rec 06039114 at 8 -19 d 52
+774 shot from 83 rec 06039128 at 35 -158 d 55
+778 shot from 83 rec 060391DC at 29 -163 d 28
+780 obj 81 brain 060A0AD0 pos -199.9 -510.1 v 0.000 0.000 hp 1000
+780 obj 83 brain 060A0AD0 pos 34.1 -188.9 v 7.312 0.000 hp 996
+780 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+780 obj 106 brain 060A6710 pos 59.6 -0.4 v 0.312 0.000 hp 4982
+780 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+780 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+780 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+780 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+782 shot from 83 rec 060391DC at 22 -168 d 34
+786 obj 81 brain 060A0B0C pos -199.9 -505.9 v 0.000 0.000 hp 1000
+794 shot from 81 rec 06039128 at -160 -492 d 44
+802 shot from 81 rec 06039128 at -160 -498 d 44
+810 shot from 81 rec 06039128 at -160 -495 d 44
+818 shot from 81 rec 06039128 at -160 -489 d 44
+826 shot from 81 rec 06039128 at -160 -492 d 44
+831 obj 81 brain 060A0AD0 pos -199.9 -515.2 v 0.000 0.000 hp 1000
+840 obj 81 brain 060A0AD0 pos -199.9 -515.4 v 0.000 0.000 hp 1000
+840 obj 83 brain 060A0AD0 pos 203.3 -165.1 v 0.000 0.000 hp 996
+840 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+840 obj 106 brain 060A6710 pos 78.3 -0.4 v 0.312 0.000 hp 4982
+840 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+840 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+840 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+840 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+852 shot from 106 rec 060391F0 at 64 -24 d 30
+900 obj 81 brain 060A0AD0 pos -199.9 -518.9 v 0.000 0.000 hp 1000
+900 obj 83 brain 060A0AD0 pos 203.3 -163.3 v 0.000 0.000 hp 996
+900 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+900 obj 106 brain 060A6710 pos 97.1 -0.4 v 0.312 0.000 hp 4982
+900 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+900 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+900 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+900 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+910 shot from 106 rec 06039114 at 42 -19 d 61
+913 obj 83 brain 060A0B0C pos 203.3 -172.7 v 0.000 0.000 hp 996
+921 shot from 83 rec 06039128 at 163 -149 d 44
+929 shot from 83 rec 06039128 at 163 -145 d 44
+937 shot from 83 rec 06039128 at 163 -151 d 44
+941 obj 106 brain 060A6164 pos 109.9 -0.4 v 0.312 0.000 hp 4982
+942 obj 106 brain 060A6568 pos 109.9 -0.4 v 0.000 0.000 hp 4982
+943 obj 106 brain 060A6598 pos 109.9 -0.4 v 0.000 0.000 hp 4982
+944 obj 106 brain 060A65FC pos 109.9 -0.4 v -0.625 0.000 hp 4982
+945 shot from 83 rec 06039128 at 163 -156 d 44
+953 shot from 83 rec 06039128 at 163 -150 d 44
+958 obj 83 brain 060A0AD0 pos 203.3 -164.4 v 0.000 0.000 hp 996
+960 obj 81 brain 060A0AD0 pos -75.9 -503.6 v 7.750 0.000 hp 1000
+960 obj 83 brain 060A0AD0 pos 203.3 -163.8 v 0.000 0.000 hp 996
+960 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+960 obj 106 brain 060A65FC pos 99.9 -0.4 v -0.625 0.000 hp 4982
+960 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+960 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+960 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+960 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+967 shot from 106 rec 06039114 at 42 -19 d 56
+980 obj 106 brain 060A6164 pos 87.4 -0.4 v -0.625 0.000 hp 4982
+981 obj 106 brain 060A67C0 pos 87.4 -0.4 v 0.000 0.000 hp 4982
+982 obj 106 brain 060A6818 pos 87.4 -0.4 v 0.500 -3.000 hp 4982
+996 obj 106 brain 060A6838 pos 87.4 -0.4 v 0.500 -3.000 hp 4982
+1002 obj 106 brain 060A6920 pos 89.9 -13.6 v 0.500 -2.062 hp 4982
+1003 obj 106 brain 060A6958 pos 89.9 -13.6 v 0.500 -2.062 hp 4982
+1013 shot from 106 rec 060390EC at 48 0 d 50
+1018 shot from 106 rec 060390EC at 46 0 d 52
+1020 obj 81 brain 060A0AD0 pos 203.3 -500.1 v 0.000 0.000 hp 1000
+1020 obj 83 brain 060A0AD0 pos 266.6 -178.6 v 5.500 0.000 hp 996
+1020 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1020 obj 106 brain 060A6958 pos 69.7 -47.6 v -2.688 -2.000 hp 4982
+1020 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1020 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1020 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1020 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1023 shot from 106 rec 060391F0 at 43 0 d 56
+1028 shot from 106 rec 06039114 at 39 0 d 64
+1032 shot from 106 rec 060390EC at 26 -20 d 52
+1041 obj 81 brain 060A0B0C pos 203.3 -498.9 v 0.000 0.000 hp 1000
+1043 obj 106 brain 060A6880 pos -13.2 -91.6 v -3.438 0.000 hp 4982
+1049 shot from 81 rec 06039128 at 163 -484 d 44
+1057 shot from 81 rec 06039128 at 163 -478 d 44
+1065 shot from 81 rec 06039128 at 163 -475 d 44
+1068 shot from 106 rec 060390EC at -47 1 d 63
+1071 shot from 106 rec 060390EC at -69 -1 d 45
+1073 shot from 81 rec 06039128 at 163 -482 d 44
+1074 shot from 106 rec 060390EC at -76 -1 d 44
+1075 obj 106 brain 060A68C4 pos -123.2 1.4 v -3.438 6.000 hp 4982
+1077 shot from 106 rec 060391DC at -76 -1 d 48
+1077 shot from 106 rec 060390EC at -123 0 d 1
+1080 obj 81 brain 060A0B0C pos 203.3 -503.6 v 0.000 0.000 hp 1000
+1080 obj 83 brain 060A0AD0 pos 735.3 -208.6 v 8.000 0.000 hp 996
+1080 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1080 obj 106 brain 060A68C4 pos -123.2 -0.6 v 0.000 0.000 hp 4982
+1080 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1080 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1080 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1080 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1080 shot from 106 rec 06039114 at -85 1 d 38
+1081 shot from 81 rec 06039128 at 163 -485 d 44
+1083 shot from 106 rec 060390EC at -90 -1 d 33
+1086 obj 81 brain 060A0AD0 pos 203.3 -500.1 v 0.000 0.000 hp 1000
+1086 shot from 106 rec 060391DC at -91 1 d 32
+1089 shot from 106 rec 06039114 at -114 1 d 10
+1092 shot from 106 rec 060390EC at -119 -1 d 4
+1094 obj 106 brain 060A69A0 pos -123.2 -0.6 v 0.000 0.000 hp 4982
+1095 obj 106 brain 060A69C4 pos -123.2 -0.6 v 0.000 0.000 hp 4982
+1095 shot from 106 rec 060390EC at -124 1 d 2
+1098 shot from 106 rec 06039114 at -120 1 d 3
+1101 shot from 106 rec 060390EC at -134 1 d 11
+1104 obj 83 gone
+1104 shot from 106 rec 060390EC at -141 -1 d 18
+1107 shot from 106 rec 060391DC at -146 1 d 23
+1107 shot from 105 rec 060390EC at 310 0 d 61
+1110 shot from 106 rec 060390EC at -154 -1 d 31
+1113 shot from 106 rec 060390EC at -160 -1 d 37
+1116 shot from 106 rec 060391DC at -177 -1 d 54
+1119 shot from 106 rec 060390EC at -178 -1 d 55
+1136 shot from 106 rec 060391F0 at -105 -25 d 30
+1140 obj 81 brain 060A0AD0 pos 203.3 -504.1 v 0.000 0.000 hp 1000
+1140 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1140 obj 106 brain 060A69C4 pos -123.2 -0.6 v 0.000 0.000 hp 4982
+1140 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1140 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1140 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1140 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1149 shot from 108 rec 060390EC at 448 0 d 61
+1157 shot from 108 rec 060390EC at 458 0 d 59
+1162 shot from 108 rec 06039114 at 466 0 d 59
+1167 shot from 108 rec 060390EC at 471 0 d 60
+1168 obj 106 brain 060A6164 pos -123.2 -0.6 v 0.000 0.000 hp 4982
+1169 obj 106 brain 060A6378 pos -123.2 -0.6 v 0.000 0.000 hp 4982
+1170 obj 106 brain 060A63B8 pos -123.2 -0.6 v 0.000 0.000 hp 4982
+1171 shot from 106 rec 06039114 at -123 -1 d 0
+1172 shot from 108 rec 060390EC at 476 0 d 60
+1176 shot from 106 rec 060390EC at -122 -1 d 0
+1177 shot from 108 rec 060390EC at 479 0 d 61
+1181 shot from 106 rec 060390EC at -120 -1 d 1
+1185 shot from 107 rec 060391DC at 87 -115 d 63
+1186 shot from 106 rec 060390EC at -116 -1 d 1
+1191 shot from 106 rec 060390EC at -110 -1 d 1
+1196 shot from 106 rec 060390EC at -103 -1 d 2
+1200 obj 81 brain 060A0AD0 pos 203.3 -502.2 v 0.000 0.000 hp 1000
+1200 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1200 obj 106 brain 060A63B8 pos -94.2 -0.6 v 1.875 0.000 hp 4982
+1200 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1200 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1200 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1200 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1201 shot from 106 rec 060390EC at -94 -1 d 2
+1204 shot from 106 rec 060390EC at -80 -2 d 6
+1207 shot from 106 rec 06039114 at -81 0 d 2
+1210 shot from 106 rec 060390EC at -63 -2 d 9
+1213 shot from 106 rec 060390EC at -59 0 d 5
+1216 shot from 106 rec 060390EC at -45 0 d 11
+1219 shot from 106 rec 06039114 at -45 0 d 3
+1222 shot from 106 rec 060390EC at -32 -2 d 8
+1223 obj 83 brain 060A0AD0 pos 270.6 -194.8 v 0.000 0.000 hp 1000
+1225 shot from 106 rec 060390EC at -21 0 d 10
+1228 shot from 106 rec 060390EC at -18 -2 d 5
+1231 shot from 106 rec 060391DC at -17 0 d 2
+1234 shot from 106 rec 060390EC at -6 0 d 1
+1237 shot from 106 rec 060390EC at 14 0 d 12
+1238 shot from 106 rec 060391DC at -3 -16 d 17
+1240 shot from 106 rec 060391DC at 21 0 d 11
+1243 shot from 106 rec 060390EC at 18 0 d 1
+1246 shot from 106 rec 060391F0 at 24 -2 d 3
+1249 shot from 106 rec 060391DC at 32 0 d 3
+1252 shot from 106 rec 060390EC at 52 0 d 9
+1253 shot from 106 rec 060391DC at -0 -12 d 48
+1255 shot from 106 rec 060391F0 at 61 0 d 9
+1258 shot from 106 rec 060391DC at 67 0 d 8
+1260 obj 81 brain 060A0AD0 pos 210.3 -502.2 v 1.750 0.000 hp 1000
+1260 obj 83 brain 060A0AD0 pos 152.6 -194.8 v -4.000 0.000 hp 1000
+1260 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1260 obj 106 brain 060A63B8 pos 65.1 -0.6 v 2.750 0.000 hp 4982
+1260 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1260 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1260 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1260 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1261 shot from 106 rec 060391DC at 67 -2 d 2
+1264 shot from 106 rec 060391DC at 77 0 d 1
+1267 shot from 106 rec 060391DC at 95 0 d 11
+1270 shot from 106 rec 060391DC at 99 -2 d 7
+1273 shot from 106 rec 060390EC at 110 -2 d 9
+1276 shot from 106 rec 060391DC at 106 0 d 3
+1279 shot from 106 rec 060391DC at 124 0 d 7
+1282 shot from 106 rec 060391DC at 137 0 d 11
+1285 shot from 106 rec 060391DC at 132 0 d 2
+1288 shot from 106 rec 060391DC at 148 -2 d 6
+1291 shot from 106 rec 060391DC at 149 -2 d 2
+1294 shot from 106 rec 060391DC at 169 -2 d 11
+1296 obj 81 brain 060A0B0C pos 423.3 -520.2 v 8.000 0.000 hp 1000
+1297 shot from 106 rec 060390EC at 178 -2 d 11
+1300 shot from 106 rec 060391DC at 175 -2 d 1
+1303 shot from 106 rec 060391DC at 181 0 d 2
+1304 shot from 81 rec 06039128 at 444 -520 d 44
+1306 shot from 106 rec 060390EC at 195 -2 d 4
+1309 shot from 106 rec 060391DC at 211 0 d 11
+1312 shot from 81 rec 06039128 at 508 -525 d 44
+1312 shot from 106 rec 060391DC at 208 -2 d 1
+1315 shot from 106 rec 060391DC at 227 0 d 11
+1316 obj 83 brain 060A0B0C pos -38.8 -194.8 v -3.312 0.000 hp 1000
+1318 shot from 106 rec 060390EC at 225 0 d 1
+1320 obj 81 brain 060A0B0C pos 615.3 -532.2 v 8.000 0.000 hp 1000
+1320 obj 83 brain 060A0B0C pos -52.7 -194.8 v -3.562 0.000 hp 1000
+1320 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1320 obj 106 brain 060A63B8 pos 230.1 -0.6 v 2.750 0.000 hp 4982
+1320 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1320 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1320 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1320 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1320 shot from 81 rec 06039128 at 572 -529 d 44
+1321 shot from 106 rec 060391DC at 234 0 d 2
+1324 shot from 83 rec 06039128 at -32 -169 d 44
+1324 shot from 106 rec 060391DC at 241 -2 d 1
+1326 obj 106 brain 060A64A4 pos 246.6 -0.6 v 2.750 0.000 hp 4982
+1327 shot from 106 rec 060391DC at 247 -2 d 3
+1328 shot from 81 rec 06039128 at 636 -533 d 44
+1330 shot from 106 rec 060391DC at 262 -2 d 5
+1332 shot from 83 rec 06039128 at -60 -171 d 44
+1333 shot from 106 rec 060391DC at 273 -2 d 9
+1334 obj 81 gone
+1336 shot from 106 rec 060391DC at 274 0 d 4
+1339 shot from 106 rec 060391DC at 275 -1 d 2
+1340 shot from 83 rec 06039128 at -74 -173 d 44
+1344 shot from 106 rec 060391DC at 284 -1 d 2
+1346 obj 83 brain 060A0AF8 pos -113.4 -194.2 v 0.000 0.000 hp 1000
+1349 shot from 106 rec 060391DC at 291 -1 d 1
+1354 shot from 106 rec 060391DC at 297 -1 d 1
+1359 shot from 106 rec 060390EC at 302 -1 d 1
+1364 shot from 106 rec 060391DC at 304 -1 d 0
+1369 shot from 106 rec 060391DC at 306 -1 d 0
+1371 obj 106 brain 060A6550 pos 305.8 -0.6 v 0.000 0.000 hp 4982
+1375 shot from 110 rec 06039128 at 248 -128 d 63
+1375 shot from 110 rec 060391DC at 320 -159 d 57
+1379 shot from 110 rec 060391DC at 244 -132 d 61
+1379 shot from 110 rec 060391DC at 319 -167 d 53
+1380 obj 83 brain 060A0AF8 pos -113.4 -193.9 v 0.000 0.000 hp 1000
+1380 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1380 obj 106 brain 060A6550 pos 305.8 -0.6 v 0.000 0.000 hp 4982
+1380 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1380 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1380 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1380 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1383 shot from 110 rec 060391DC at 239 -136 d 60
+1383 shot from 110 rec 060390EC at 318 -173 d 49
+1387 shot from 110 rec 06039114 at 234 -139 d 60
+1387 shot from 110 rec 06039128 at 316 -180 d 46
+1389 obj 106 brain 060A6164 pos 305.8 -0.6 v 0.000 0.000 hp 4982
+1390 obj 106 brain 060A67C0 pos 305.8 -0.6 v 0.000 0.000 hp 4982
+1391 obj 106 brain 060A6818 pos 305.8 -0.6 v -1.500 -5.000 hp 4982
+1391 shot from 110 rec 06039114 at 228 -142 d 62
+1391 shot from 110 rec 06039128 at 313 -186 d 42
+1395 shot from 110 rec 060391DC at 309 -191 d 38
+1397 shot from 106 rec 060391DC at 359 0 d 53
+1399 shot from 110 rec 060391DC at 304 -196 d 35
+1400 shot from 106 rec 06039128 at 354 0 d 48
+1403 shot from 110 rec 060391DC at 298 -201 d 31
+1405 obj 106 brain 060A6838 pos 305.8 -0.6 v -1.500 -5.000 hp 4982
+1407 shot from 110 rec 06039128 at 292 -205 d 28
+1409 shot from 106 rec 06039128 at 315 0 d 25
+1411 shot from 110 rec 060391DC at 285 -209 d 27
+1415 shot from 107 rec 060391DC at 173 -151 d 64
+1415 shot from 110 rec 060391DC at 277 -213 d 27
+1419 shot from 107 rec 060390EC at 161 -151 d 53
+1419 shot from 110 rec 06039128 at 268 -216 d 29
+1420 shot from 106 rec 060391F0 at 275 -73 d 19
+1421 shot from 106 rec 060391DC at 274 0 d 59
+1423 obj 106 brain 060A6920 pos 280.2 -60.1 v -1.500 -1.812 hp 4982
+1423 shot from 107 rec 06039114 at 148 -150 d 41
+1423 shot from 110 rec 06039128 at 259 -219 d 34
+1424 obj 106 brain 060A6958 pos 280.2 -60.1 v -1.500 -1.812 hp 4982
+1425 shot from 107 rec 060391DC at 96 -112 d 63
+1427 shot from 107 rec 060391DC at 135 -150 d 31
+1427 shot from 110 rec 060391DC at 249 -221 d 41
+1431 shot from 107 rec 06039114 at 121 -149 d 25
+1431 shot from 110 rec 060391DC at 238 -223 d 49
+1435 shot from 107 rec 060391DC at 106 -147 d 26
+1435 shot from 110 rec 060390EC at 226 -225 d 59
+1439 shot from 107 rec 060391DC at 90 -145 d 36
+1440 obj 83 brain 060A0AF8 pos -12.5 -177.3 v 2.750 0.000 hp 1000
+1440 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1440 obj 106 brain 060A6958 pos 231.7 -91.9 v -4.000 -2.000 hp 4982
+1440 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1440 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1440 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1440 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1440 shot from 107 rec 060391DC at 96 -113 d 62
+1443 shot from 107 rec 06039114 at 74 -143 d 50
+1447 shot from 83 rec 060391DC at 58 -140 d 62
+1451 shot from 83 rec 060391DC at 42 -137 d 43
+1455 shot from 107 rec 060391DC at 96 -112 d 63
+1455 shot from 83 rec 060391DC at 26 -133 d 37
+1459 shot from 83 rec 06039114 at 10 -129 d 50
+1459 shot from 107 rec 060391DC at 138 -226 d 59
+1463 shot from 107 rec 060391DC at 122 -224 d 53
+1467 shot from 107 rec 060390EC at 106 -223 d 51
+1470 shot from 106 rec 060391DC at 96 -109 d 45
+1471 shot from 107 rec 06039114 at 90 -221 d 54
+1475 shot from 106 rec 06039114 at 74 -218 d 59
+1479 shot from 106 rec 060391DC at 58 -215 d 49
+1483 shot from 106 rec 060390EC at 42 -212 d 38
+1485 shot from 83 rec 060391DC at 96 -106 d 51
+1487 shot from 106 rec 060391DC at 26 -208 d 29
+1491 shot from 106 rec 060391DC at 10 -204 d 20
+1495 shot from 106 rec 060391DC at -6 -200 d 18
+1499 shot from 106 rec 060390EC at -21 -195 d 22
+1500 obj 83 brain 060A0AF8 pos 111.6 -148.4 v 0.000 0.000 hp 1000
+1500 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1500 obj 106 brain 060A6958 pos -8.3 -211.9 v -4.000 -2.000 hp 4982
+1500 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1500 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1500 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1500 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1500 shot from 83 rec 060391DC at 96 -105 d 46
+1503 shot from 106 rec 060390EC at -36 -190 d 32
+1507 shot from 106 rec 060391DC at -49 -184 d 44
+1511 shot from 106 rec 060391DC at -62 -178 d 57
+1515 shot from 83 rec 060391DC at 96 -107 d 49
+1530 shot from 83 rec 060391DC at 96 -110 d 44
+1545 shot from 83 rec 060391DC at 96 -114 d 41
+1560 obj 83 brain 060A0AF8 pos 111.6 -153.9 v 0.000 0.000 hp 1000
+1560 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1560 obj 106 brain 060A6958 pos -239.9 -331.9 v -2.312 -2.000 hp 4982
+1560 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1560 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1560 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1560 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1560 shot from 83 rec 060391DC at 97 -116 d 41
+1575 shot from 83 rec 060391DC at 97 -116 d 37
+1586 obj 83 brain 060A0B0C pos 111.6 -158.2 v 0.000 0.000 hp 1000
+1590 shot from 83 rec 060391DC at 97 -114 d 45
+1594 shot from 83 rec 06039128 at 72 -135 d 44
+1602 shot from 83 rec 06039128 at 72 -130 d 44
+1605 shot from 83 rec 060391DC at 96 -112 d 41
+1610 shot from 83 rec 06039128 at 72 -136 d 44
+1616 obj 83 brain 060A0AF8 pos 111.6 -158.8 v 0.000 0.000 hp 1000
+1620 obj 83 brain 060A0AF8 pos 111.6 -158.5 v 0.000 0.000 hp 1000
+1620 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1620 obj 106 brain 060A6958 pos -103.0 -451.9 v 4.000 -2.000 hp 4982
+1620 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1620 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1620 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1620 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1620 shot from 83 rec 060391DC at 96 -109 d 52
+1635 shot from 83 rec 060391DC at 96 -109 d 43
+1639 obj 106 brain 060A6880 pos 557.5 -38.2 v 4.000 0.000 hp 4982
+1640 shot from 106 rec 060390EC at 566 -0 d 38
+1646 shot from 106 rec 06039128 at 560 -0 d 34
+1650 shot from 83 rec 060391DC at 96 -112 d 51
+1656 shot from 106 rec 060390EC at 559 -0 d 13
+1660 obj 106 brain 060A68C4 pos 561.5 1.1 v 4.000 3.938 hp 4982
+1661 shot from 106 rec 06039114 at 559 -0 d 1
+1665 shot from 83 rec 060391DC at 97 -115 d 38
+1666 shot from 106 rec 060390EC at 558 -0 d 1
+1668 obj 106 brain 060A69A0 pos 557.5 -0.9 v 0.000 0.000 hp 4982
+1669 obj 106 brain 060A69C4 pos 557.5 -0.9 v 0.000 0.000 hp 4982
+1671 shot from 106 rec 060391DC at 558 -0 d 1
+1676 shot from 106 rec 060390EC at 558 -0 d 1
+1680 obj 83 brain 060A0AF8 pos 111.6 -160.6 v 0.000 0.000 hp 1000
+1680 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1680 obj 106 brain 060A69C4 pos 557.5 -0.9 v 0.000 0.000 hp 4982
+1680 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1680 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1680 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1680 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1680 shot from 83 rec 060391DC at 97 -119 d 44
+1691 shot from 106 rec 060391DC at 558 -0 d 1
+1695 shot from 83 rec 060391DC at 97 -120 d 35
+1696 shot from 106 rec 06039114 at 558 -0 d 1
+1701 shot from 106 rec 060391DC at 558 -0 d 1
+1704 shot from 106 rec 060391F0 at 550 -15 d 16
+1706 obj 106 brain 060A6164 pos 557.5 -0.9 v 0.000 0.000 hp 4982
+1706 shot from 106 rec 06039114 at 559 -0 d 1
+1707 obj 106 brain 060A66AC pos 557.5 -0.9 v 0.000 0.000 hp 4982
+1708 obj 106 brain 060A6710 pos 557.5 -0.9 v 0.312 0.000 hp 4982
+1710 shot from 83 rec 060391DC at 97 -119 d 44
+1711 shot from 106 rec 060391DC at 559 -0 d 1
+1716 shot from 106 rec 060391DC at 559 -0 d 1
+1721 shot from 106 rec 060391DC at 560 -0 d 2
+1725 shot from 83 rec 060391DC at 97 -117 d 40
+1728 shot from 106 rec 06039114 at 567 -0 d 9
+1731 shot from 106 rec 060391DC at 568 -0 d 10
+1740 obj 83 brain 060A0AF8 pos 85.3 -146.0 v -3.500 0.000 hp 1000
+1740 obj 105 brain 00000000 pos 321.2 -60.4 v 0.000 0.000 hp 0
+1740 obj 106 brain 060A6710 pos 557.8 -0.9 v 0.312 0.000 hp 4982
+1740 obj 107 brain 060A8AA4 pos 113.2 -172.4 v -0.500 -4.438 hp 0
+1740 obj 108 brain 060A1FEC pos 462.6 -58.9 v -0.125 0.000 hp 0
+1740 obj 110 brain 060A8AA4 pos 270.6 -186.9 v -0.500 -4.438 hp 0
+1740 obj 112 brain 060A2468 pos 270.6 -314.9 v 0.000 0.000 hp 0
+1740 shot from 83 rec 060391DC at 97 -114 d 34
+1740 shot from 106 rec 060391DC at 575 -0 d 18
+1743 shot from 106 rec 06039114 at 564 -0 d 6
+1755 shot from 107 rec 060391DC at 96 -113 d 62
+1761 shot from 106 rec 060390EC at 572 -0 d 14
+1767 shot from 106 rec 060391DC at 566 -0 d 8
+1769 obj 106 brain 060A6164 pos 557.8 -0.9 v 0.312 0.000 hp 4982
+1770 obj 106 brain 060A66AC pos 557.5 -0.9 v 0.000 0.000 hp 4982
+1770 shot from 107 rec 060391DC at 96 -114 d 61
+1770 shot from 106 rec 06039114 at 575 -0 d 18
+1771 obj 106 brain 060A6710 pos 557.5 -0.9 v 0.312 0.000 hp 4982
+1779 shot from 106 rec 060391DC at 578 -0 d 20
+1782 shot from 106 rec 060391DC at 567 -0 d 9
+1785 shot from 107 rec 060391DC at 97 -117 d 58
+1791 shot from 106 rec 060391DC at 573 -0 d 16
+# まとめ
+弾 06039128 数 219 はじめの速さ（px/f） [0.0, 0.0, 0.0] … [5.97, 5.97, 5.97] 命（f）の範囲 1 47
+弾 060391DC 数 628 はじめの速さ（px/f） [0.0, 0.0, 0.0] … [16.04, 16.04, 16.04] 命（f）の範囲 2 40
+弾 06039114 数 263 はじめの速さ（px/f） [0.0, 0.0, 0.0] … [4.01, 5.0, 7.0] 命（f）の範囲 1 80
+弾 060390EC 数 434 はじめの速さ（px/f） [0.0, 0.0, 0.0] … [4.0, 5.0, 5.25] 命（f）の範囲 3 57
+弾 060391F0 数 31 はじめの速さ（px/f） [0.0, 0.0, 0.0] … [10.0, 10.0, 10.0] 命（f）の範囲 1 31
+弾 06039204 数 9 はじめの速さ（px/f） [0.0, 0.0, 0.0] … [1.62, 1.98, 16.0] 命（f）の範囲 3 43
+obj 81 考える処理の移り変わり [(0, '060A0AF8'), (21, '060A0B0C'), (66, '060A0AF8'), (276, '060A0B0C'), (321, '060A0AD0'), (531, '060A0B0C'), (576, '060A0AD0'), (786, '060A0B0C'), (831, '060A0AD0'), (1041, '060A0B0C'), (1086, '060A0AD0'), (1296, '060A0B0C')] 横の速さの最大 8.00 縦 6.50 撃った 29 間 [8, 8, 8, 8, 223, 8, 8, 8, 8, 223, 8, 8, 8, 8, 223, 8, 8, 8, 8, 223, 8, 8, 8, 8, 223, 8, 8, 8]
+obj 83 考える処理の移り変わり [(0, '060A0AF8'), (148, '060A0B0C'), (193, '060A0AD0'), (403, '060A0B0C'), (448, '060A0AD0'), (658, '060A0B0C'), (703, '060A0AD0'), (913, '060A0B0C'), (958, '060A0AD0'), (1223, '060A0AD0'), (1316, '060A0B0C'), (1346, '060A0AF8'), (1586, '060A0B0C'), (1616, '060A0AF8')] 横の速さの最大 8.00 縦 6.25 撃った 60 間 [4, 4, 8, 8, 0, 8, 56, 87, 7, 6, 5, 62, 8, 8, 8, 8, 87, 136, 8, 8, 8, 8, 57, 19, 4, 4, 139, 8, 8, 8]
+obj 105 考える処理の移り変わり [(0, '00000000')] 横の速さの最大 0.00 縦 6.00 撃った 13 間 [107, 5, 5, 5, 34, 258, 1, 3, 39, 6, 3, 541]
+obj 106 考える処理の移り変わり [(0, '060A6958'), (36, '060A6880'), (105, '060A68C4'), (124, '060A69A0'), (125, '060A69C4'), (164, '060A6164'), (165, '060A6378'), (166, '060A63B8'), (313, '060A64A4'), (358, '060A6550'), (376, '060A6164'), (377, '060A6568'), (378, '060A6598'), (379, '060A65FC'), (440, '060A6164'), (441, '060A66AC'), (442, '060A6710'), (623, '060A6164'), (624, '060A6378'), (625, '060A63B8')] 横の速さの最大 588.50 縦 449.62 撃った 322 間 [107, 50, 15, 5, 5, 5, 5, 5, 3, 6, 3, 3, 3, 9, 6, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 3, 1, 2]
+obj 107 考える処理の移り変わり [(0, '060A8AA4')] 横の速さの最大 0.00 縦 6.00 撃った 20 間 [1185, 230, 4, 4, 2, 2, 4, 4, 4, 1, 3, 12, 4, 4, 4, 4, 284, 15, 15]
+obj 108 考える処理の移り変わり [(0, '060A1FEC')] 横の速さの最大 0.00 縦 6.00 撃った 17 間 [3, 4, 5, 15, 5, 5, 2, 12, 3, 6, 601, 8, 5, 5, 5, 5]
+obj 110 考える処理の移り変わり [(0, '060A8AA4')] 横の速さの最大 0.00 縦 6.00 撃った 21 間 [0, 4, 0, 4, 0, 4, 0, 4, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+obj 112 考える処理の移り変わり [(0, '060A2468')] 横の速さの最大 0.00 縦 6.00 撃った 0 間 []
