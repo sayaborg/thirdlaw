@@ -9,14 +9,14 @@ function run(label, ctl, tmax, god) {
     const i = inp(ctl(w, s, t)); S.step(w, i, DT); S2.step(w, DT); t += DT;
     for (const e of w.m.ev) { const k = Array.isArray(e) ? e[0] : e; ev[k] = (ev[k] || 0) + 1; }
     if (!isFinite(w.m.x) || !isFinite(w.m.th) || !isFinite(w.m.vx)) { bad++; break; }
-    minHp = Math.min(minHp, w.m.hp);
-    if (god) { w.m.hp = 256; s.lost = false; }
+    minHp = Math.min(minHp, S.hpN(w));
+    if (god) { w.m.hp = 256 * w.dmgJ; s.lost = false; }
     else if (w.m.hp <= 0) break;
     if (s.phase === 2 && tGate === null) tGate = t;
     if (s.boss && tBoss === null) tBoss = t;
     if (s.clear) break;
   }
-  console.log(`${label}: ${t.toFixed(1)} 秒, 進んだ距離 ${s.camL.toFixed(0)} px, 段階 ${s.phase}, 耐久 ${w.m.hp}（最小 ${minHp}）, 入口 ${tGate && tGate.toFixed(1)} 秒, ボス ${tBoss && tBoss.toFixed(1)} 秒, クリア ${s.clear}, 異常 ${bad}, 傾き ${(w.m.th * 57.3).toFixed(0)}°, 敵 ${w.enemies.length}, 弾 ${w.shots.length}, 出来事 ${JSON.stringify(ev)}`);
+  console.log(`${label}: ${t.toFixed(1)} 秒, 進んだ距離 ${s.camL.toFixed(0)} px, 段階 ${s.phase}, 耐久 ${S.hpN(w)}（最小 ${minHp}）, 入口 ${tGate && tGate.toFixed(1)} 秒, ボス ${tBoss && tBoss.toFixed(1)} 秒, クリア ${s.clear}, 異常 ${bad}, 傾き ${(w.m.th * 57.3).toFixed(0)}°, 敵 ${w.enemies.length}, 弾 ${w.shots.length}, 出来事 ${JSON.stringify(ev)}`);
   return { w, s };
 }
 run('何もしない', () => ({}), 60, false);
@@ -29,7 +29,7 @@ run('撃ち続ける（前を狙う）', (w) => ({ fire: true, aimX: w.m.x + 20,
   w.m.x = S2.X(S2.OFF + 5520); w.m.y = S2.Y(120); w.m.vx = 0; let t = 0, minHp = 999, shots = 0, tKill = null, rocks0 = null;
   while (t < 240 && !s.clear) {
     const b = s.boss; const i = inp(b ? { fire: true, aimX: b.x, aimY: b.y } : { mx: 1 });
-    S.step(w, i, DT); S2.step(w, DT); t += DT; minHp = Math.min(minHp, w.m.hp); w.m.hp = 256;
+    S.step(w, i, DT); S2.step(w, DT); t += DT; minHp = Math.min(minHp, S.hpN(w)); w.m.hp = 256 * w.dmgJ;
     if (b && rocks0 === null) rocks0 = b.rocks.length;
     if (!isFinite(w.m.x)) { console.log('異常'); break; }
   }

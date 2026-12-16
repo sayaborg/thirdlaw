@@ -2,17 +2,17 @@
 // 自機は本物の物理（sim.js の無重力）。敵・弾・岩の動きの規則と数値は、原作のプログラムと実測から（docs/project の解析 10〜13）。
 // 「仮」と書いた値は、原作で確かめていない。
 //
-// 座標：進んだ距離（原作の $7E19CC と同じ px）を x、マップの上からの px を y とし、m に直す：X = x × 0.15、Y = (240 − y) × 0.15。
+// 座標：進んだ距離（原作の $7E19CC と同じ px）を x、マップの上からの px を y とし、m に直す：X = x × PXM、Y = (H − y) × PXM（H はマップの高さ。ほかの面と同じく高さ 0 はマップの下端。2026-12-16 案 E。前は 240 − y）。
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, impulse, solidAt, clamp, setSolids, wrap };
+  const A = node ? require('./sim.js') : { P, impulse, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt };
   const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
   const PX = node ? A.PXM : PXM, FPS = 60, VPF = PX * FPS;        // 1 px/フレーム ＝ 9 m/s
   const SCROLL = 3 * FPS;                             // 強制スクロール 3 px/フレーム（px/秒）
   const OFF = 6144, GATE = OFF + 2130, SLOW0 = 7700;  // 4 周目の始まり、スクロールが止まる所、減速を始める所
   const BOSS_AT = OFF + 5260, BOSS_L = OFF + 5440, BOSS_R = OFF + 5631;
-  const X = x => x * PX, Y = y => (240 - y) * PX;
+  const H = D ? D.H : 0, X = x => x * PX, Y = y => (H - y) * PX;
   let ALL = [];
   function build() {
     ALL = [];
@@ -24,9 +24,9 @@ const S2 = (function () {
   }
   function init(w) {
     if (!ALL.length) build();
-    const s = w.s2 = { camL: 300, camT: 0, phase: 1, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, solT: 0, v: SCROLL };
+    const s = w.s2 = { H, camL: 300, camT: 0, phase: 1, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, solT: 0, v: SCROLL };
     const m = w.m; m.feet.forEach(f => { f.st = 'AIR'; });
-    m.x = X(s.camL + 67); m.y = Y(122); m.vx = SCROLL * PX; m.vy = 0; m.th = 0; m.om = 0; m.hp = m.hpMax = 256;
+    m.x = X(s.camL + 67); m.y = Y(122); m.vx = SCROLL * PX; m.vy = 0; m.th = 0; m.om = 0; A.setGame(w, 'v'); A.fullHp(w, 256);
     w.refVx = SCROLL * PX; w.refVy = 0; w.enemies = []; w.shots = []; w.items = [];
     solids(w); say(s, 'GOOD LUCK', 3);
     return s;
@@ -42,7 +42,7 @@ const S2 = (function () {
 
   function solids(w) { const s = w.s2, a = X(s.camL - 260), b = X(s.camL + 516); A.setSolids(ALL.filter(r => r[1] > a && r[0] < b)); }
   // 画面の座標（px）と世界の座標（m）
-  const sx = (s, x) => x / PX - s.camL, sy = (s, y) => 240 - y / PX - s.camT;
+  const sx = (s, x) => x / PX - s.camL, sy = (s, y) => H - y / PX - s.camT;
   const wx = (s, x) => (s.camL + x) * PX, wy = (s, y) => Y(s.camT + y);
   const place = (s, e) => { e.x = wx(s, e.sx); e.y = wy(s, e.sy); };
   function shot(w, e, vsx, vsy, dmg, extra) { // 敵の弾：速度は画面に対する px/フレーム
@@ -65,7 +65,6 @@ const S2 = (function () {
     const J = -vn * A.P.M * mo / (A.P.M + mo); A.impulse(m, e.x, e.y, J * nx, J * ny);
   }
   const touch = (w, e, hx, hy) => Math.abs(w.m.x - e.x) < (16 + hx) * PX && Math.abs(w.m.y - e.y) < (22 + hy) * PX;
-  const hurt = (w, d) => { const m = w.m; if (m.hp <= 0) return; m.hp -= d; m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); };
   const mk = (s, type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, t: 0, x: 0, y: 0, cd: 0 }, o);
 
   function spawn(w, o) {
@@ -94,7 +93,7 @@ const S2 = (function () {
     for (const e of E) {
       if (e.hp <= 0 || !e.ext) continue; e.t++;
       if (e.type === 'rock') {
-        if (!w.ghost && touch(w, e, 12, 12)) { bump(w, e, 20000, 0, 0); hurt(w, 16); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } // 岩は世界に止まっている。重さ 20 t は仮
+        if (!w.ghost && touch(w, e, 12, 12)) { bump(w, e, 20000, 0, 0); A.hurt(w, 16); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } // 岩は世界に止まっている。重さ 20 t は仮
         if (sx(s, e.x) < -60) e.hp = -1;
       } else if (e.type === 'e1e') { // ミサイルを撃つ敵：240 フレーム居て、左へ去る。64 フレームごとにミサイル
         if (e.t < 240) {
@@ -118,12 +117,12 @@ const S2 = (function () {
         else if (e.ph === 2) { e.vx += A.clamp((psx - e.sx) * 0.01, -0.08, 0.08); e.vy = A.clamp((psy - e.sy) * 0.1, -1.5, 1.5); e.vx = A.clamp(e.vx, -3, 3); if (e.t > 240) e.ph = 3; }
         else e.vx -= 0.125;
         e.sx += e.vx; e.sy += e.vy; place(s, e);
-        if (!w.ghost && touch(w, e, 14, 12)) { bump(w, e, 5000, e.vx * VPF + w.refVx, -e.vy * VPF); hurt(w, 10); e.hp = 0; m.ev.push(['boom', e.x, e.y]); }
+        if (!w.ghost && touch(w, e, 14, 12)) { bump(w, e, 5000, e.vx * VPF + w.refVx, -e.vy * VPF); A.hurt(w, 10); e.hp = 0; m.ev.push(['boom', e.x, e.y]); }
         if (e.sx < -60 || e.sx > 340) e.hp = -1;
       } else if (e.type === 'mine') { // 近接機雷：近づくと 48 フレーム後に爆発。範囲は仮
         const d = Math.hypot(m.x - e.x, m.y - e.y) / PX;
         if (e.fuse < 0 && d < 36) e.fuse = 48;
-        if (e.fuse >= 0 && --e.fuse < 0) { e.hp = 0; m.ev.push(['boom', e.x, e.y]); if (d < 46 && !w.ghost) { const L = d * PX || 1; A.impulse(m, e.x, e.y, 9000 * (m.x - e.x) / L, 9000 * (m.y - e.y) / L); hurt(w, 24); } }
+        if (e.fuse >= 0 && --e.fuse < 0) { e.hp = 0; m.ev.push(['boom', e.x, e.y]); if (d < 46 && !w.ghost) { const L = d * PX || 1; A.impulse(m, e.x, e.y, 9000 * (m.x - e.x) / L, 9000 * (m.y - e.y) / L); A.hurt(w, 24); } }
       } else if (e.type === 'gun') { // 射出機：256 フレームごとに、左へ速い弾（6 px/フレーム）。威力は仮
         const q = sx(s, e.x), r = sy(s, e.y);
         if (e.t % 256 === 64 && q > -20 && q < 300 && r > -40 && r < 264) { shot(w, { x: e.x - 16 * PX, y: e.y }, -6, 0, 12, { art: 's2gunShot' }); e.fired = e.t; }
@@ -150,7 +149,7 @@ const S2 = (function () {
         const dx = tx - r.sx, dy = ty - r.sy, L = Math.hypot(dx, dy) || 1, v = Math.min(3, L * 0.08); r.vx = dx / L * v; r.vy = dy / L * v;
       }
       r.sx += r.vx; r.sy += r.vy; place(s, r);
-      if (!w.ghost && touch(w, r, 14, 14)) { bump(w, r, 20000, r.vx * VPF, -r.vy * VPF); hurt(w, 16); r.hp = 0; m.ev.push(['boom', r.x, r.y]); }
+      if (!w.ghost && touch(w, r, 14, 14)) { bump(w, r, 20000, r.vx * VPF, -r.vy * VPF); A.hurt(w, 16); r.hp = 0; m.ev.push(['boom', r.x, r.y]); }
       if (r.thrown && (r.sx < -40 || r.sy < -40 || r.sy > 264)) r.hp = -1;
     }
     if (b.ph === 1 && b.tf === 300 && live.length) { // 岩を 1 個、自機へ投げる（速さ 1.5 px/フレーム、実測）
@@ -170,7 +169,7 @@ const S2 = (function () {
       s.camL += s.v * dt; w.refVx = s.v * PX;
       if (s.camL >= GATE) { s.camL = GATE; s.phase = 2; w.refVx = 0; say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
     } else { // 後半：カメラは自機を追う（原作：右向きなら自機が画面 x 80、左向きなら 176。縦は画面 y 144）
-      const px = m.x / PX, py = 240 - m.y / PX, tL = A.clamp(px - (m.facing > 0 ? 80 : 176), s.boss ? BOSS_L : GATE, s.boss ? BOSS_R : OFF + D.W - 256);
+      const px = m.x / PX, py = H - m.y / PX, tL = A.clamp(px - (m.facing > 0 ? 80 : 176), s.boss ? BOSS_L : GATE, s.boss ? BOSS_R : OFF + D.W - 256);
       s.camL += A.clamp(tL - s.camL, -(Math.abs(m.vx) / PX + 90) * dt, (Math.abs(m.vx) / PX + 90) * dt);
       const tT = A.clamp(py - 144, 0, D.H - 224); s.camT += A.clamp(tT - s.camT, -(Math.abs(m.vy) / PX + 90) * dt, (Math.abs(m.vy) / PX + 90) * dt);
     }

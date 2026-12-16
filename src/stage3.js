@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G };
+  const A = node ? require('./sim.js') : { P, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
   const D = node ? require('../assets/original/stage3data.js').STAGE3 : (typeof STAGE3 !== 'undefined' ? STAGE3 : null);
   const PX = node ? A.PXM : PXM, FPS = 60, VPF = PX * FPS;           // 1 px/フレーム ＝ 9 m/s
   const MAG = 9.8;                                      // 磁石の靴の力（機体の質量あたり、m/s²）。地上の重さと同じ 51 kN（ユーザーの決定 2026-11-29）
@@ -26,7 +26,7 @@ const S3 = (function () {
       s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]); }
     s.secs = (d.secs || []).map(q => Object.assign({}, q, { live: q.cells.slice(), gone: false }));
     const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.refVx = 0; w.refVy = 0;
-    m.hp = m.hpMax = 256;
+    A.setGame(w, 'v'); A.fullHp(w, 256);
     if (sc === 'out') {
       A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; });
       m.x = s.X(110); m.y = s.Y(150); m.vx = 1.459 * VPF; m.vy = 0; m.th = 0; m.om = 0; // 射出のあと、右へ 13 m/s で流れている（原作）
@@ -72,7 +72,6 @@ const S3 = (function () {
     const m = w.m; let a = Math.atan2(-(m.y - e.y), m.x - e.x); const st = 2 * Math.PI / (n || 32); a = Math.round(a / st) * st;
     return shot(w, e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, dmg, art);
   }
-  const hurt = (w, d) => { const m = w.m; if (m.hp <= 0 || w.ghost) return; m.hp -= d; m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); };
   function bump(w, x, y, mo, evx, evy) { // 重い物とはね返りなしでぶつかる（ステージ2 と同じ扱い）
     const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L;
     const vn = (m.vx - evx) * nx + (m.vy - evy) * ny; if (vn >= 0) return;
@@ -135,14 +134,14 @@ const S3 = (function () {
         if (e.ph === 0 && Math.abs(dxp) < 24 && dyp > 0) { e.ph = 1; e.t = 0; }
         else if (e.ph === 1 && e.t >= 16) e.ph = 2;
         else if (e.ph === 2) { e.vy -= A.G0 / FPS; e.y += e.vy / FPS; const g = A.groundAt(e.x, e.y + 0.5);
-          if (near(w, e, 7, 8)) { bump(w, e.x, e.y, 800, 0, e.vy); hurt(w, 16); e.hp = 0; boom(w, e.x, e.y); }
+          if (near(w, e, 7, 8)) { bump(w, e.x, e.y, 800, 0, e.vy); A.hurt(w, 16); e.hp = 0; boom(w, e.x, e.y); }
           else if (g > -1e8 && e.y - 8 * PX <= g) { e.hp = 0; boom(w, e.x, e.y); } }
       } else if (e.type === 'mine') { // 追う機雷：待って、自機へ 64 フレーム突っ込む（加速して減速、最高 約 1.7 px/f）。待ちは毎回 2 フレームずつ短くなる。当たると 20
         if (e.ph === 0) { e.vx *= 0.9; e.vy *= 0.9; if (e.t >= e.wait) { e.ph = 1; e.t = 0; const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; e.ux = (m.x - e.x) / L; e.uy = (m.y - e.y) / L; } }
         else { const a = (e.t <= 32 ? 1 : -1) * 0.053 * VPF * FPS; e.vx += e.ux * a / FPS; e.vy += e.uy * a / FPS; if (e.t >= 64) { e.ph = 0; e.t = 0; e.wait = Math.max(0, e.wait - 2); } }
         e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = Math.floor(e.t / 6) % 4;
         if (A.solidAt(e.x, e.y)) { e.x -= e.vx / FPS; e.y -= e.vy / FPS; e.vx = e.vy = 0; }
-        if (near(w, e, 8, 8)) { const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; if (!w.ghost) A.impulse(m, e.x, e.y, 9000 * (m.x - e.x) / L, 9000 * (m.y - e.y) / L); hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }
+        if (near(w, e, 8, 8)) { const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; if (!w.ghost) A.impulse(m, e.x, e.y, 9000 * (m.x - e.x) / L, 9000 * (m.y - e.y) / L); A.hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }
       } else if (e.type === 'inf') { // 歩兵：約 100 フレーム自機へ走り、止まって 1 発（威力 2）
         ground(e, 8);
         if (e.ph === 0) { const v = (0.65 + 0.35 * ((e.t >> 4) & 1)) * VPF * Math.sign(dxp || 1); stepX(e, v / FPS, 8); e.mir = dxp < 0; e.fr = 1 + Math.floor(e.t / 5) % 6; if (e.t >= 100) { e.ph = 1; e.t = 0; } }
@@ -198,7 +197,7 @@ const S3 = (function () {
     }
     R.t++;
     if (R.ph === 'laser') { // 予告 48 フレーム → 光 96 フレーム → 消える 47 フレーム。光の中にいると 1 フレームに 28
-      if (R.t > 48 && R.t <= 48 + 96 + 47 && live.length === 2 && Math.abs(s.mx(m.x) - s.mx(R.L[0].x)) < 8 + 8 && !w.ghost) { m.hp -= 28; if (R.t % 6 === 0) m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0 && !R.killed) { R.killed = true; m.ev.push(['dead', m.x, m.y]); } }
+      if (R.t > 48 && R.t <= 48 + 96 + 47 && live.length === 2 && Math.abs(s.mx(m.x) - s.mx(R.L[0].x)) < 8 + 8 && !w.ghost) { A.loseJ(m, 28 * w.dmgJ); if (R.t % 6 === 0) m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0 && !R.killed) { R.killed = true; m.ev.push(['dead', m.x, m.y]); } }
       if (R.t >= 48 + 96 + 47) { R.ph = 'pick'; R.t = 0; }
     } else if (R.ph === 'pick') { // 次：上下に並んでいれば半分の確率でレーザー、ほかは 1/8 周まわる（1/8 の確率で逆向き）
       R.dir = rnd(s) < 0.125 ? -8 : 8; if ((R.a & 0x7fff) === 0 && rnd(s) < 0.5) { R.ph = 'laser'; R.t = 0; } else { R.ph = 'turn'; R.t = 0; R.start = R.a; R.va = 0; }
@@ -227,7 +226,7 @@ const S3 = (function () {
       L.ms = { x: s.X(s.camL + 464), y: s.Y(b), hit: false }; return;
     }
     const o = L.ms; o.x -= 4 * PX; const nose = o.x - 176 * PX;
-    if (!w.ghost && m.x > nose - 9 * PX && m.x < nose + 17 * PX && Math.abs(m.y - o.y) < 36 * PX) { if (!o.hit) { o.hit = true; hurt(w, 16); } bump(w, m.x + 9 * PX, m.y, 60000, -4 * VPF, 0); }
+    if (!w.ghost && m.x > nose - 9 * PX && m.x < nose + 17 * PX && Math.abs(m.y - o.y) < 36 * PX) { if (!o.hit) { o.hit = true; A.hurt(w, 16); } bump(w, m.x + 9 * PX, m.y, 60000, -4 * VPF, 0); }
     if (s.mx(o.x) < s.camL - 224) { L.ms = null; L.t = LANE_WAIT; }
   }
   function step(w, dt) {

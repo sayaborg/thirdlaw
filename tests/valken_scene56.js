@@ -3,7 +3,7 @@
 const S = require('../src/sim.js'); const VS = require('../src/vscene.js'); const dt = 1 / 240;
 function run(n, name, plan, T, ghost) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; const s = VS.init(w, n); w.ghost = !!ghost; const log = []; let st = {}, hp0 = m.hp, last = '', shots = 0, seen = new Set();
   for (let t = 0; t < T && !s.next; t += dt) { plan(t, w, s, st); S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); shots++; } if (s.msg && s.msg !== last) { last = s.msg; log.push(s.f + ' ' + s.msg); } }
-  console.log('場面 ' + n + '　' + name + '：次の場面 ' + s.next + '、' + s.f + ' フレーム、敵の弾 ' + shots + ' 発、自機の耐久 ' + Math.round(hp0) + ' → ' + Math.round(m.hp) + '\n  ' + log.join('／')); return { w, s }; }
+  console.log('場面 ' + n + '　' + name + '：次の場面 ' + s.next + '、' + s.f + ' フレーム、敵の弾 ' + shots + ' 発、自機の耐久 ' + Math.round(hp0 / w.dmgJ) + ' → ' + Math.round(S.hpN(w)) + '\n  ' + log.join('／')); return { w, s }; }
 const put = (w, s, x, y) => { const m = w.m, dx = s.X(x) - m.x, dy = s.Y(y) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
 run(5, '何もしない（無敵）。母艦が来ても降りない', () => {}, 60, true);
 run(5, '母艦が上がりきったら、甲板のすぐ上に置く（耐久力を戻し続ける。無敵は無重力で地形をすり抜けるので使わない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2400 + 320 && !st.p) { st.p = 1; put(w, s, s.deck.x0 + 200, 400 - (S.P.hStand - S.P.hip[1]) / S.PXM - 2); w.m.vy = -1; } }, 70, false);   // 足が甲板の 2 px 上に来る高さに置き、ゆっくり下へ

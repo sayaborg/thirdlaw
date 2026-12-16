@@ -10,12 +10,12 @@ const out = [];
 { // 撃ち続けて倒す
   const w = mk(), m = w.m, s = w.s1; w.god = true; put(w, S1B.X(5380)); run(w, 0.5, () => ({}));
   const appeared = s.on; let hurt = 0, t = 0, ph2 = null; const hp0 = m.hp;
-  w.god = false; m.hp = m.hpMax = 99999;
+  w.god = false; S.fullHp(w, 99999);
   for (; t < 120 && !s.clear && !s.lost; t += 0.25) {
     const g = s.guns[0], b = s.boss, tg = g || b; if (b && b.ph === 2 && ph2 === null) ph2 = t;
     run(w, 0.25, () => tg ? { fire: true, cannon: true, aimX: tg.x, aimY: tg.y } : {});
   }
-  hurt = 99999 - m.hp;
+  hurt = +(99999 - S.hpN(w)).toFixed(6);
   out.push('最後の敵：' + (appeared ? '出た' : '出ない') + '、2 段目 ' + (ph2 !== null ? ph2.toFixed(1) + ' 秒' : 'なし') + '、' + (s.clear ? '倒した ' + t.toFixed(1) + ' 秒' : s.lost ? '昇りきった（失敗）' : '終わらない') + '、受けた傷 ' + hurt + '、表示「' + s.msg + '」');
 }
 { // 撃たないと昇りきって失敗

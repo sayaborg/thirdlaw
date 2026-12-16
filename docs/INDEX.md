@@ -124,7 +124,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-76.md` | ヴァルケン解析 76：場面 9 の「滑りつづける」は、画面が 5 px／f で進む区間（場面 16 と同じ作り） |
 | `handoff/valken-code-analysis-77.md` | ヴァルケン 解析 77：場面 8（シャトル）の残りの【仮】（試作 200） |
 | `handoff/valken-code-analysis-78.md` | ヴァルケン 解析 78：場面 4（アーク・ノバの外壁）の残りの【仮】（試作 201） |
-| `handoff/valken-code-analysis-79.md` | ヴァルケン 解析 79：場面 9・10・14 の残りの【仮】（試作 203） |
+| `handoff/valken-code-analysis-79.md` | ヴァルケン 解析 79：場面 9・10・14 の残りの【仮】（試作 203。6 章は場面 13 の種類 6E） |
 
 ### レイノス（MD）の解析（`docs/handoff/`、33 本）
 
@@ -164,7 +164,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-32.md` | レイノス 解析 32：BURST の中身（試作 192） |
 | `handoff/leynos-code-analysis-33.md` | レイノス 解析 33：残りの【仮】を確かめた（試作 202） |
 
-### レイノス2（SS）の解析（`docs/handoff/`、48 本）
+### レイノス2（SS）の解析（`docs/handoff/`、51 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -216,27 +216,30 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-46.md` | レイノス2 解析 46：盾は前から来た弾を防ぐ（試作 199） |
 | `handoff/leynos2-analysis-47.md` | レイノス2 解析 47：盾の耐久力の減り方（実） |
 | `handoff/leynos2-analysis-48.md` | レイノス2 解析 48：重い歩く敵（l2hv）の跳ぶ割合とねらいの幅（試作 203。プ） |
-| `handoff/leynos2-analysis-49.md` | レイノス2 解析 49：自機の武器 70 行を撃って測った（間・込め直し・速さは表の値の式）。任務 2 の落石と飛ぶ敵、任務 6 の $060A37A4 |
-| `handoff/leynos2-analysis-50.md` | レイノス2 解析 50：任務 2 の基地の中（敵を出す物 3 種・終わる条件・最後の敵の耐久力 5000 と逃げる条件）、任務 5・6 の艦は背景、任務 6 の上の道へ行く手順と $060A37A4 の動き |
+| `handoff/leynos2-analysis-49.md` | レイノス2 解析 49：自機の武器 70 行を撃って測った。任務 2 の落石と飛ぶ敵、任務 6 の $060A37A4 |
+| `handoff/leynos2-analysis-50.md` | レイノス2 解析 50：任務 2 の基地の中（最後の敵・敵を出す物 3 種・終わる条件）、任務 5・6 の艦、任務 6 の上の道と `$060A37A4` の動き |
+| `handoff/leynos2-analysis-51.md` | レイノス2 解析 51：散弾（SG-V20）の 1 発は、同じ敵に 1 回だけ傷を与える |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、15 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、18 本）
 
 | 文書 | 見出し |
 |---|---|
 | `handoff/CODE_INSTRUCTIONS.md` | Claude Code に渡す指示文 |
 | `handoff/NEXT_THREAD-2026-11-28.md` | 次のスレッドに渡す文（2026-11-28 の版。古い。今の版は docs/NEXT_THREAD.md） |
 | `handoff/PREPARATION.md` | 準備（リポジトリで制作を続けるために） |
+| `handoff/coverage.md` | 解析の進み具合の表（coverage。2026-12-16、試作 203・コミット a9a1dab の時点） |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/leynos1-walk-drift.md` | レイノス 1 面目を渡る試しが、試作 186 から悪くなったわけ（計画 2026-12-12 の 1-1。試作 189） |
+| `handoff/mission-rules-proposal.md` | ミッションの決まりの案（失敗・やり直し・コンティニュー） |
 | `handoff/plan-2026-12-03.md` | これからの計画（2026-12-03、試作 153 の時点）【案】 |
 | `handoff/plan-2026-12-04.md` | これからの計画（2026-12-04、試作 166 の時点）【案】 |
 | `handoff/plan-2026-12-04b.md` | これからの計画（2026-12-04 の 2 つ目、試作 176 の時点） |
+| `handoff/playtest-sheet.md` | 人の手で遊ぶ確認の表（playtest sheet。2026-12-16、試作 202 の時点） |
 | `handoff/playthrough-1.md` | 通しの確認 1 回目（計画 2026-12-04 の 1 番。試作 167） |
 | `handoff/playthrough-2.md` | 通しの確認 2 回目（計画 2026-12-12 の 1-3。試作 189） |
 | `handoff/proto35-notes.md` | 試作 35 の記録（2026-11-29）：ステージ1〜3 を通しで |
 | `handoff/review-2026-12-16.md` | 成果物の再整理（2026-12-16、試作 202 の時点） |
-| `handoff/mission-rules-proposal.md` | ミッションの失敗・やり直し・コンティニューの原作の決まりと案（2026-12-16。段階 4-5 の前半） |
 | `handoff/valken-scenes-proto58-notes.md` | ヴァルケン：場面 4〜6 に進行を入れた（試作 58、2026-12-01） |
 | `handoff/weapon-scale-proposal.md` | 武器の強さを 3 作で 1 つの物差しに（計画 E の案。2026-12-04、試作 181 の時点） |
 

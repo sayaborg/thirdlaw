@@ -2,7 +2,7 @@
 //   1. MG-120 で耐久力 200 の的を撃ち、1 発ごとの減りを距離ごとに見る（原作：近 82・中 33・遠 12。近は出てから 0〜4 フレーム、中は 5〜7、遠は 8 から）
 //   2. 敵の弾の記録（歩く機体 $06039114）の弾を、出てからのフレーム数を変えて自機に当て、減りを見る（原作：近 36・中 31・遠 6。耐久力 700 の単位）
 const S = require('../src/sim.js'); const dt = 1 / 240, F = 1 / 60;
-function mg(distPx) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; m.wv = S.l2Arms();
+function mg(distPx) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; S.setGame(w, 'l2'); m.wv = S.l2Arms();   // 的の耐久力はレイノス2 の単位
   for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);   // 立たせる
   const fr = S.frame(m); const en = { type: 'tgt', x: fr.muz[0] + distPx * S.PXM, y: fr.muz[1], hp: 200, hr: [0.6, 3] }; w.enemies = [en]; const seen = [];
   for (let i = 0; i < 240 * 3 && en.hp > 0; i++) { const h0 = en.hp; S.step(w, { fire: true, aimX: en.x, aimY: en.y }, dt); m.x = m.x; if (en.hp < h0) seen.push(Math.round(h0 - en.hp)); }
@@ -12,8 +12,8 @@ for (const d of [40, 100, 140]) { const r = mg(d); console.log('MG-120 で的（
 S.setWorld(S.G0); S.setEnemies([]);
 const out = [];
 for (const age of [0, 2, 10]) { const w = S.newWorld(), m = w.m; for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
-  m.hp = m.hpMax = 700; const dA = [36, 31, 6]; w.shots.push({ x: m.x + 0.5, y: m.y, vx: -1, vy: 0, life: 1, big: 1, own: 0, dmg: 6, dA, dB: [1, 3], age: age - 1 });
-  const h0 = m.hp; for (let i = 0; i < 8; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt); out.push('出て ' + age + ' f：' + Math.round(h0 - m.hp)); }
+  S.setGame(w, 'l2'); S.fullHp(w, 700); const dA = [36, 31, 6]; w.shots.push({ x: m.x + 0.5, y: m.y, vx: -1, vy: 0, life: 1, big: 1, own: 0, dmg: 6, dA, dB: [1, 3], age: age - 1 });
+  const h0 = m.hp; for (let i = 0; i < 8; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt); out.push('出て ' + age + ' f：' + Math.round((h0 - m.hp) / w.dmgJ)); }
 console.log('歩く機体の弾（原作 近 36・中 31・遠 6）：' + out.join('、'));
 // 3. レイノスの爆発する弾（レイノス 解析 31）：GL は直撃で威力そのまま（5）＋爆発 2、150BZ は直撃で威力そのまま（5）、爆発の傷なし
 { for (const nm of ['GL', '150BZ']) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; m.wv = S.leynosArms();

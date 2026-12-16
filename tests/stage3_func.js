@@ -18,7 +18,7 @@ const out = [];
   const w = mkw('inn'), s = w.s3, m = w.m; w.god = true; put(w, 1560, 130); run(w, 0.5, () => ({ mx: 1 })); put(w, 1640, 130);
   for (let k = 0; k < 600 && !s.room; k++) run(w, 1 / 60, () => ({}));
   run(w, 1, () => ({ mx: 0.3 })); const g1 = S.getG(), on = s.room && s.room.on;
-  let hp0 = m.hp; w.god = false; m.hp = 99999; m.hpMax = 99999; run(w, 4, () => ({})); const laserDmg = 99999 - m.hp; m.hp = m.hpMax = 256; w.god = true;
+  let hp0 = m.hp; w.god = false; S.fullHp(w, 99999); run(w, 4, () => ({})); const laserDmg = +(99999 - S.hpN(w)).toFixed(6); S.fullHp(w, 256); w.god = true;
   // 発射機を撃つ（主砲も使う）
   let t = 0; while (t < 90 && s.room.L.some(e => e.hp > 0)) { const tg = s.room.L.find(e => e.hp > 0); run(w, 0.5, () => ({ fire: true, cannon: true, aimX: tg.x, aimY: tg.y })); t += 0.5; }
   const killed = s.room.L.every(e => e.hp <= 0), tKill = t; run(w, 3, () => ({})); const g2 = S.getG(), open = !s.dyn.includes(s.room.hatch);
@@ -28,10 +28,10 @@ const out = [];
 { // 通路のミサイル：自機のいる段を走り、当たると押し流される。床のくぼみ（x 600）に入れば当たらない
   const r = [];
   for (const X of [300, 600]) {
-    const w = mkw('inn'), s = w.s3, m = w.m; w.god = false; m.hp = m.hpMax = 9999; put(w, X, 1268); run(w, 1, () => ({})); // 立たせてから始める
+    const w = mkw('inn'), s = w.s3, m = w.m; w.god = false; S.fullHp(w, 9999); put(w, X, 1268); run(w, 1, () => ({})); // 立たせてから始める
     s.lane.on = true; let seen = 0, vmin = 0;
     for (let t = 0; t < 8; t += 1 / 60) { run(w, 1 / 60, () => ({})); if (s.lane.ms) seen = 1; vmin = Math.min(vmin, m.vx); }
-    r.push('x ' + X + '：' + (seen ? '出た' : '出ない') + '、傷 ' + (9999 - m.hp) + '、押された速さ 最大 ' + vmin.toFixed(1) + ' m/s');
+    r.push('x ' + X + '：' + (seen ? '出た' : '出ない') + '、傷 ' + +(9999 - S.hpN(w)).toFixed(6) + '、押された速さ 最大 ' + vmin.toFixed(1) + ' m/s');
   }
   out.push('通路のミサイル：' + r.join('／'));
 }

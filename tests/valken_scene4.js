@@ -4,7 +4,7 @@
 const S = require('../src/sim.js'); const VS = require('../src/vscene.js'); const dt = 1 / 240;
 function run(name, plan, T, ghost) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; const s = VS.init(w, 4); w.ghost = !!ghost; const log = []; let st = {}, hp0 = m.hp, last = '';
   for (let t = 0; t < T && !s.next; t += dt) { plan(t, w, s, st); S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); if (s.msg && s.msg !== last) { last = s.msg; log.push(s.f + ' ' + s.msg); } }
-  console.log(name + '：' + (s.result === 'win' ? '成功' : s.result === 'fail' ? '失敗' : '終わらず') + '、次の場面 ' + s.next + '、' + s.f + ' フレーム、エンジン ' + s.count + '/4、自機の耐久 ' + Math.round(hp0) + ' → ' + Math.round(m.hp) + '\n  ' + log.join('／')); return { w, s }; }
+  console.log(name + '：' + (s.result === 'win' ? '成功' : s.result === 'fail' ? '失敗' : '終わらず') + '、次の場面 ' + s.next + '、' + s.f + ' フレーム、エンジン ' + s.count + '/4、自機の耐久 ' + Math.round(hp0 / w.dmgJ) + ' → ' + Math.round(S.hpN(w)) + '\n  ' + log.join('／')); return { w, s }; }
 // 1. 柱の当たり：壊す前は柱の中が当たり、壊したあとは空き
 { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 4), q = s.d.engines[0], x = s.X((q.col[0] + q.col[2]) / 2), y = s.Y(200);
   const a = !!S.solidAt(x, y); s.eng[0].hp = 0; for (let i = 0; i < 8; i++) { S.step(w, { mx: 0 }, dt); VS.step(w, dt); } const b = !!S.solidAt(x, y);
