@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, rnd, perFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, fullHp, hurt, hpN, impulse, vAim };
+  const A = node ? require('./sim.js') : { P, rnd, perFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, fullHp, hurt, hpN, impulse, vAim, hitEn };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const ST3 = node ? require('./stage3.js') : S3;   // ステージ3 と歩兵の動き（infStep）を共にする
   const D = node ? require('../assets/original/vscenes.js').VSCENES : (typeof VSCENES !== 'undefined' ? VSCENES : null);
@@ -595,7 +595,7 @@ const VS = (function () {
   // 作品ごとの「機体の損傷が大きい」の警告（ヴァルケンだけ。$82:93E2）：耐久力が below 未満になると 1 回だけ。full は満たんの耐久力がそれ以上の機体だけ（作品の単位）
   const WARN = { v: { below: 64, full: 256, say: ['（通信）機体の損傷が大きい', 4, '8805'] } };
   function step(w, dt) { const s = w.st; s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => { s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); const wn = WARN[w.game]; if (wn && !s.warn64 && w.m.hp > 0 && A.hpN(w) < wn.below && w.m.hpMax / w.dmgJ >= wn.full) { s.warn64 = 1; say(s, ...wn.say); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') w.carry.won[s.n] = 1; if (s.d.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); }); }   // 無重力の場面は地図の端を壁にする（sim.js の keepInside）
-  const hud = w => { const s = w.st; return { msg: s.msgT > 0 ? s.msg : '', pos: SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : '' }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文。場面ごとの文は場面の表の status）
+  const hud = w => { const s = w.st; return { msg: s.msgT > 0 ? s.msg : '', pos: SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s, w) : '' }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文。場面ごとの文は場面の表の status）
   const input = (w, inp) => { const s = w.st; return s && SCN[s.n] && SCN[s.n].input ? SCN[s.n].input(s, w, inp) : inp; };   // 場面が入力を書きかえる口（場面 16 の走りつづける状態）
   const kit = { A, T, D, PX, FPS, VPF, SCN, say, rnd: A.rnd, mk, aimed, shotH, P7 };   // 作品ごとの場面のファイル（l2scene.js）が使う道具
   const api = { init, step, cam, hud, input, kit, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };

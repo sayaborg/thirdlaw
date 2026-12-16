@@ -8,11 +8,11 @@ function move(w, s, x, y) { const m = w.m, tx = s.X(x), g = S.groundAt(tx, s.Y(y
 const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 for (const kill of [0, 1]) {
-  S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; s.gy = null; for (const g of s.gates) g.open = 1; s.limR = null;   // 門は壊したことにする
-  move(w, s, 5700, 400); VS.cam(w, true); let fleeAt = -1;   // 敵を出す物（横 6212〜6420）が画面の中心から 1000 px の中にある所（5450 だと出た機体がすぐ逃げた扱いで消える。L2DP。試作 242）
+  S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; s.gy = null; for (const g of s.gates) g.open = 1; s.limR = null; for (const t of s.todo) if (t.o[6]) t.done = 1;   // 門は壊したことにする（壊した印も立て、基地の中の区域へ入れかわるように。試作 248）
+  move(w, s, 5700, 400); VS.cam(w, true); let fleeAt = -1;   // 敵を出す物（横 6212〜6420）が画面の中心から 1000 px の中にある所（5450 だと出た機体がすぐ逃げた扱いで消える。L2PEN。試作 242）
   const f = run(w, 60 * 150, i => { if (kill) for (const e of s.act) if (e !== s.boss5) e.hp = 0; if (s.boss5 && s.boss5.flee && fleeAt < 0) fleeAt = i; return s.result; });
-  if (!kill) say(s.result === 'win' && s.boss5.fled && fleeAt > 60 * 59 && fleeAt < 60 * 61, '任務 2 の基地（何もしない）：' + (fleeAt / 60).toFixed(1) + ' 秒で逃げ始め、' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（逃げた ' + !!s.boss5.fled + '）');
-  else say(s.result === 'win' && !s.boss5.fled && s.base.made >= 24 && s.boss5.hp > 0, '任務 2 の基地（出た敵を倒し続ける）：' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（出した数 ' + s.base.made + '、最後の敵は残る）');
+  if (!kill) say(s.result === 'win' && s.boss5.fled && fleeAt > 60 * 61 - 60 && fleeAt < 60 * 61 + 60, '任務 2 の基地（何もしない）：' + (fleeAt / 60).toFixed(1) + ' 秒で逃げ始め、' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（逃げた ' + !!s.boss5.fled + '）');
+  else say(s.result === 'win' && !s.boss5.fled && s.made >= 24 && s.boss5.hp > 0, '任務 2 の基地（出た敵を倒し続ける）：' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（出した数 ' + s.made + '、最後の敵は残る）');
 }
 { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; const sp = s.d.l2.sp.find(o => o[7] === '60A9584');
   run(w, 1); move(w, s, sp[0] - 200, sp[1]); VS.cam(w, true); let rock = null, x0 = 0, minUp = Infinity;   // 始めの所で 1 f 回してから運ぶ（任務 2 の置き場の組は縦の鍵。下から登って越えた時に出る）
@@ -43,8 +43,8 @@ for (const n of [25, 26]) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newW
     const kg0 = s.kg || 0, e = { type: 'suit', x: m.x + 50, y: m.y, hp: 0, hp0: 1, pts: 0, glw: 8, age: 0 }; s.act.push(e); w.enemies.push(e); run(w, 1);   /* 倒れた敵を 1 機置く（倒した量 8） */ r.push({ lock: !!m.aimLock, up, dk: (s.kg || 0) - kg0 }); }
   say(r[0].lock === false && r[1].lock === true && r[0].dk === 10 && r[1].dk === 8 && Math.abs(r[1].up) < Math.abs(r[0].up), '照準の固定：固定なしで倒した量 8 → +' + r[0].dk + '、固定ありで +' + r[1].dk + '（原作：固定なしは 1/4 を足す）。上へ向けたときの照準の角度 固定なし ' + (r[0].up * 57.3).toFixed(0) + '°・固定あり ' + (r[1].up * 57.3).toFixed(0) + '°'); }
 // 5. 任務 2 の最後の敵の跳び（検証 17.4。試作 236）：しゃがむ 14 f（位置が変わらない）→ 跳ぶ → 下りる → 着く（重い 19 f・軽い 8 f）→ 歩くか止まる
-{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; s.gy = null; for (const g of s.gates) g.open = 1; s.limR = null;
-  move(w, s, 5450, 400); VS.cam(w, true); run(w, 2); const e = s.boss5; let crouch = 0; const lands = [];
+{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; s.gy = null; for (const g of s.gates) g.open = 1; s.limR = null; for (const t of s.todo) if (t.o[6]) t.done = 1;
+  move(w, s, 5500, 400); VS.cam(w, true); run(w, 120); const e = s.boss5; let crouch = 0; const lands = [];   // 最後の敵は区域の表の鍵 5456 を中心が越えた時に、表の所（上の端の外）から下りてくるので、着くまで回す（試作 248）
   for (let n = 0; n < 5; n++) { e.r9 = [['jump']]; const x0 = e.x, y0 = e.y; let c = 0, landF = null;   // 跳ぶ分かれを入れて、段の並び e.r9 を毎 f 見る
     run(w, 1200, () => { const q = e.r9[0] || [];
       if (q[0] === 0 && e.r9.length === 4 && e.x === x0 && e.y === y0) c++;   // しゃがむ段（[0, 14], leap, up, down の 4 つが残っている間）
