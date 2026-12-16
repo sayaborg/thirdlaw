@@ -260,7 +260,7 @@
 ### 公開している物
 
 - 試作の dev 版（原作の絵入り）は、claude.ai のアーティファクトとして置いてある。見られるのは持ち主（ユーザー）だけ。今は試作 192。
-- claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」の文書 199 本。138 本は同じ名前で `docs/handoff/` にある。リポジトリに無かった 61 本のうち、18 本（最初の設計書、ヴァルケンの解析 01〜14 など）を `docs/project-archive/` に写した。**残りの 43 本（初期の試作の記録など）は、まだプロジェクトにしか無い**（一覧は `docs/project-archive/README.md`）。
+- claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」の文書 199 本。138 本は同じ名前で `docs/handoff/` にある。リポジトリに無かった 61 本のうち、18 本（最初の設計書、ヴァルケンの解析 01〜14 など）を `docs/project-archive/` に写した。残りの 43 本（初期の試作の記録など）も 2026-12-16 に写した（1 本は `docs/handoff/proto35-notes.md` と同じなので 42 本）。**プロジェクトの文書は全部リポジトリにある**（一覧は `docs/project-archive/README.md`）。
 
 ---
 
