@@ -254,7 +254,7 @@
 | 物 | 場所 | 入れない・入れていないわけ |
 |---|---|---|
 | ROM（ヴァルケン・レイノス）、レイノス2 のディスク、サターンの BIOS | `/home/claude/rom/` | 決まり：ROM はコミットしない。新しい環境ではユーザーが渡す（2026-12-12 の新しいスレッドで受け取った。ROM 2 本と BIOS は claude.ai のプロジェクトのファイルにも置いてある） |
-| レイノス2 の状態ファイルの残り（120 個、約 550 MB） | `/home/claude/rom/saturn_save/` | 大きい。任務の始め 7 個と、文書と道具が名前で参照している 20 個は `assets/original/romdata/states/leynos2/` に入れた（gzip で約 45 MB）。残りは、入れた状態から道具で作り直せる【推定：全部は試していない】 |
+| レイノス2 の状態ファイルの残り（120 個、約 550 MB） | `/home/claude/rom/saturn_save/` | 大きい。任務の始め 7 個と、文書と道具が名前で参照している 20 個は `assets/original/romdata/states/leynos2/` に入れた（gzip で約 45 MB）。残りは、入れた状態から道具で作り直せる【推定：全部は試していない】。**訂正（2026-12-16）**：ユーザーの決定で入れた。2026-12-12 の包みの 120 個を `assets/original/romdata/states/leynos2/rest_20261212/` へ（gzip で約 196 MB）。もうリポジトリの外には無い |
 | 画面の取りこみの生の記録、確認用の画像 | `/tmp/`、`/home/claude/out/` | 作り直せる。原作の画面の写しなので `assets/original/` の外には置けない |
 | 組み立てた試作（`dist/`） | — | 決まり：コミットしない。`python3 tools/build.py` で作り直せる |
 
