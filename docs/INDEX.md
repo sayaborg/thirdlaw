@@ -249,6 +249,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-03.md` | 設計の見直し 3 回目（2026-12-16、コミット 433e348 の時点。【案】） |
 | `handoff/design-review-04.md` | 設計の見直し 4 回目（2026-12-16、コミット 241d649 の時点。【案】） |
 | `handoff/design-review-05.md` | 設計の見直し 5 回目（2026-12-16、コミット b52dd23 の時点。【案】） |
+| `handoff/design-review-06.md` | 設計の見直し 6 回目（2026-12-16、コミット 82228e9 の時点。【案】）：game.js・hud・SND を入れたあとの画面の側の分かれ、係の状態を `w.st` 1 つに |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/hitbox-body-20261216.md` | 当たり判定を機体の胴体の形から作る（試作 218、2026-12-16） |
