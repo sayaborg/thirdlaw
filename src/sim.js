@@ -49,8 +49,8 @@ const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.69
 // レイノスの敵と味方の跳ぶ力（試作 203。PLAN 3 章の 1 の決定「跳ぶ力も原作の比で」を機体ごとに広げた【案】。解析 33 の 10 章）
 //  [原作の跳ぶ速さ（px／フレーム。値の組の表、解析 08）, 試作の跳ぶ力 fJump]。原作は初速だけで跳ぶので、高さは速さの 2 乗に比例する。
 //  自機（2.0625 px／フレーム）の軽い跳び 3.82 m に (速さ÷2.0625)² を掛けた高さに届く、いちばん小さい跳ぶ力（0.1 刻み）を tools/fit_ly_jump.js で求めた。
-//  lywalk2 は値の組の表に無い（跳ぶ速さ未確認）ので入れていない（基準の値のまま【仮】）。lymech（6c の最後の番人 $3620）は跳ぶ速さ 2.875 をプログラムで読んだ（解析 35 の L25。試作 219）
-const LY_JUMP = { lysuit: [2.875, 23.7], lyally: [2.035, 11.6], lyallyd: [3.859, 41.2], lyally3: [2.035, 11.6], lydrop: [1.625, 7.6], lylob2: [2.883, 23.8], lyace5: [2.875, 23.7], lyace5b: [2.875, 23.7], lyzgace: [3.984, 42.3], lysuit2: [3.75, 40.2], lymech: [2.875, 23.7] };
+//  lywalk2（脚で歩く敵・別の種類 $33F0）は跳ぶ速さ 2.875 をプログラムで読んだ（解析 36。試作 221。前は基準の値のまま【仮】）。lymech（6c の最後の番人 $3620）は跳ぶ速さ 2.875 をプログラムで読んだ（解析 35 の L25。試作 219）
+const LY_JUMP = { lysuit: [2.875, 23.7], lyally: [2.035, 11.6], lyallyd: [3.859, 41.2], lyally3: [2.035, 11.6], lydrop: [1.625, 7.6], lylob2: [2.883, 23.8], lyace5: [2.875, 23.7], lyace5b: [2.875, 23.7], lyzgace: [3.984, 42.3], lysuit2: [3.75, 40.2], lymech: [2.875, 23.7], lywalk2: [2.875, 23.7] };
 const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; };
 function useP(src) { for (const k in src) P[k] = Array.isArray(src[k]) ? src[k].slice() : src[k]; }
 // 人型の敵メカ（原作の種類 10）：脚の寸法は原作の絵から。股関節 → 膝 11.4 px、膝 → 足首 11.4 px、足首の高さ 11.5 px、股関節の高さ 19 px
@@ -895,8 +895,10 @@ function stepShots(w, fr, dt) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; s.age = (s.age || 0) + dt * 60;   // age：出てからのフレーム数（レイノス2 の威力の近・中・遠はこれで決まる。解析 43）
     if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
     let dead = s.life <= 0;
-    if (s.emerge && !solidAt(s.x, s.y)) s.emerge = 0;   // emerge：地形の中から出る弾（天井から落ちるかけら。ヴァルケン 44）は、一度地形の外へ出るまで地形に当たらない
-    if (!s.thru && !s.emerge && solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
+    // solidAfter：出てからこのフレーム数までは地形を見ない（天井から落ちるかけら。ヴァルケン 44 は 6 フレーム目から。解析 84 の 4 章。〔訂正 試作 221〕前は「一度地形の外へ出るまで」の emerge）
+    // skid：地形に当たったら消えずに、横の速さをこの倍にし、縦を 0 にして、重力で落ちる（そのあとは地形を見ない。原作 $82:BF19 → $82:E661）
+    if (!s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y) && s.skid) { s.vx *= s.skid; s.vy = 0; s.grav = 1; s.thru = 1; s.skid = 0; }
+    if (!s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
       if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && hitEn(en, s.x, s.y)) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
         if (!en.inv) en.hp -= enDmg(w, s); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
     if (!dead && s.own && !s.nohit) for (const en of w.enemies) {
