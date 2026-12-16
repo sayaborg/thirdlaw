@@ -92,9 +92,9 @@ const PDEF = {
   leynos: { from: 'valken', o: leynosOverrides, walk: [1.125, LY_PX], jump: 12.1 },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
   l2: { from: 'valken', walk: [1.75, PXM], jump: 16.5 },                   // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。1 px を 0.14 m と見た【推定】
 };
-// ヴァルケンの人型の敵の歩き（原作の種類の番号を 10 進で。px／フレーム。ROM の型の表の ＋14 の語 ÷256。解析の検証 9 章）：12（場面 10。組 $83:A0C5。プだけ：実機では出なかった）・30 中ボス・32・36・38（場面 7。表 $83:A093）、66・68・6C（場面 12・13。表 $83:C342・$83:C3B2・$83:C1E9）
-const VK_WALK = { 18: 1.125, 48: 0.625, 50: 0.375, 54: 0.75, 56: 0.625, 102: 1.1875, 104: 1.5, 108: 1.0625 };
-for (const k in VK_WALK) PDEF['v' + k] = { from: 'suit', walk: [VK_WALK[k], PXM] };   // 〔試作 226〕前はどれも種類 10 の組 suit（0.5 px／フレーム）のままだった
+// ヴァルケンの人型の敵の歩き（原作の種類の番号を 10 進で。px／フレーム。ROM の型の表の ＋14 の語 ÷256。解析の検証 9 章）：30 中ボス・32・36・38（場面 7。表 $83:A093）、66・68・6C（場面 12・13。表 $83:C342・$83:C3B2・$83:C1E9）
+const VK_WALK = { 48: 0.625, 50: 0.375, 54: 0.75, 56: 0.625, 102: 1.1875, 104: 1.5, 108: 1.0625 };
+for (const k in VK_WALK) PDEF['v' + k] = { from: 'suit', walk: [VK_WALK[k], PXM] };   // 〔試作 226〕前はどれも種類 10 の組 suit（0.5 px／フレーム）のままだった。〔訂正 試作 229〕場面 10 の種類 12 は横に歩かない（考える処理 $84:9A7A が横を押さない。検証 12 章）ので、試作 227 で足した 18（1.125）は外した
 for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1] };   // レイノスの敵と味方
 for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM], jump: L2BODY[n][4] };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 const PSETS = { player: null };   // player：今の自機の組（画面で選んだ機体。初めは valken）
