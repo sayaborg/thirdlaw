@@ -1,0 +1,28 @@
+// レイノス2 の任務 2・6 の決まり（解析 49・50・52。試作 208）
+//  1. 任務 2 の基地の中：何もしないと、最後の敵が約 60 秒で逃げて任務は成功。敵を倒し続けると、出した数 24・残り 5 以下で成功（最後の敵は倒さない）
+//  2. 任務 2 の落石：左へ転がり、地面で跳ね、撃たれると割れて小さい岩になる
+//  3. 任務 6 の人型の機体：自機が近づくまで待ち、そのあと動いて、14 px／f の弾（組）と 12 px／f の大砲を撃つ
+const S = require('../src/sim.js'), VS = require('../src/vscene.js');
+function move(w, s, x, y) { const m = w.m, tx = s.X(x), g = S.groundAt(tx, s.Y(y)), dx = tx - m.x, dy = (g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } }
+const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
+let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
+for (const kill of [0, 1]) {
+  S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; s.gy = null; for (const g of s.gates) g.open = 1; s.limR = null;   // 門は壊したことにする
+  move(w, s, 5450, 400); s.camL = 5320; s.camT = Math.max(0, s.my(w.m.y) - 144); let fleeAt = -1;
+  const f = run(w, 60 * 150, i => { if (kill) for (const e of s.act) if (e !== s.boss5) e.hp = 0; if (s.boss5 && s.boss5.flee && fleeAt < 0) fleeAt = i; return s.result; });
+  if (!kill) say(s.result === 'win' && s.fled && fleeAt > 60 * 59 && fleeAt < 60 * 61, '任務 2 の基地（何もしない）：' + (fleeAt / 60).toFixed(1) + ' 秒で逃げ始め、' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（逃げた ' + !!s.fled + '）');
+  else say(s.result === 'win' && !s.fled && s.base.made >= 24 && s.boss5.hp > 0, '任務 2 の基地（出た敵を倒し続ける）：' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（出した数 ' + s.base.made + '、最後の敵は残る）');
+}
+{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; const sp = s.d.l2.sp.find(o => o[8] === '60A9584');
+  move(w, s, sp[0] - 200, sp[1]); s.camL = sp[0] - 128; s.camT = Math.max(0, sp[1] - 144); let rock = null, x0 = 0, minUp = Infinity;
+  run(w, 30, () => { rock = rock || s.act.find(e => e.h === '60A9584'); return !!rock; }); x0 = s.mx(rock.x);
+  run(w, 120, () => { const g = S.groundAt(rock.x, rock.y + 40 * S.PXM); if (g > -1e8) minUp = Math.min(minUp, (rock.y - g) / S.PXM); });
+  const moved = s.mx(rock.x) - x0; rock.hp = 0; const before = new Set(s.act); run(w, 1); const kids = s.act.filter(e => e.h === '60A9584' && !before.has(e)).length;
+  say(moved < -20 && kids === [4, 2, 2, 2, 2, 0, 0, 0][rock.sz], '任務 2 の落石（大きさ ' + rock.sz + '）：2 秒で横 ' + moved.toFixed(0) + ' px、地面からいちばん低く ' + minUp.toFixed(1) + ' px、撃つと ' + kids + ' 個に割れた'); }
+{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 26); w.ghost = 1; const o = s.d.l2.sp.find(q => q[8] === '60A37A4');
+  move(w, s, o[0] - 300, o[1] + 40); s.camL = o[0] - 300; s.camT = Math.max(0, o[1] - 144); let e = null; const shots = {};
+  run(w, 10, () => (e = s.act.find(q => q.h === '60A37A4')));
+  const waited = (run(w, 120), e.ph === 'wait'); move(w, s, o[0] - 100, o[1] + 40);
+  const seen = new Set(); run(w, 60 * 40, () => { seen.add(e.ph); for (const q of w.shots) if (!q.own && !q.seen37) { q.seen37 = 1; const v = Math.round(Math.hypot(q.vx, q.vy) / (S.PXM * 60)); shots[v] = (shots[v] || 0) + 1; } });
+  say(waited && seen.has('walk') && seen.has('dash') && shots[14] > 0 && shots[12] > 0, '任務 6 の人型の機体：遠いと待つ ' + waited + '、近づいたあとの動き ' + [...seen].join('・') + '、弾（px／f：数） ' + JSON.stringify(shots)); }
+console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
