@@ -232,6 +232,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-54.md` | レイノス2 解析 54：倒したときの点と「倒した量」（全種類） |
 | `handoff/leynos2-analysis-55.md` | レイノス2 解析 55：残りの敵を読んで実機で確かめた（coverage の R4〜R26） |
 | `handoff/leynos2-analysis-56.md` | レイノス2 解析 56：残っていた浅い所（R2・R8・R9・R19・R21）を両方で深めた |
+| `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（誘導弾と爆発の傷、記録の残り、R4 爆弾、技 2208、R11 部品、R13 並び、R14 型、R26 位置） |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、23 本）
 
