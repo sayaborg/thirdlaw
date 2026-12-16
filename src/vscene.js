@@ -125,7 +125,7 @@ const VS = (function () {
       else if (++s.endT >= S4.end && !s.next) s.next = 5; },
     status(s) { return '　エンジン ' + s.count + '/4　残り ' + Math.max(0, Math.ceil((S4.fail - s.clock) / 60)) + ' 秒' + (s.boss && s.boss.hp > 0 ? '　大型機 ' + Math.ceil(s.boss.hp) + (s.arm && s.arm.hp > 0 ? '（腕 ' + Math.ceil(s.arm.hp) + '）' : '') : ''); } };
   // ── 場面 5：大気圏突入（原作のステージ4 の前半）。解析 15・16・19 ──
-  //  原作は無重力の処理のまま（空気の力も熱の傷も数値としては入っていない）。敵 3 機（耐久力 各 500）：128 フレームごとに画面の中の点（横 0〜255、縦 0〜127 の乱数）を選んで寄る。自機をねらう弾（2.5 px／フレーム、威力 8）を 12 フレームあけて 2 発
+  //  原作は無重力の処理のまま（空気の力は入っていない）。熱の傷：時計 2664 から、母艦に降りるまで毎フレーム 6（傷のあとの無敵で、効くのは 25 フレームに 6。解析 82 の 5.2。プ＋実。前の「熱の傷も入っていない」は誤り：解析 16 は時計 2664 より前だけを見ていた）。敵 3 機（耐久力 各 500）：128 フレームごとに画面の中の点（横 0〜255、縦 0〜127 の乱数）を選んで寄る。自機をねらう弾（2.5 px／フレーム、威力 8）を 12 フレームあけて 2 発
   //  時計 2040〜2310 で通信、敵は 1 機だけ残る。そのあと画面の下に母艦が現れ、自機が母艦に降りると場面 6 へ
   //  決定（ユーザー、2026-12-01）：大気圏突入は自由落下なので無重力。艦に接地したらひっつく（磁石の靴）。
   //   磁石の力は決定どおり 51 kN（質量あたり 9.8 m/s²）。届く距離は 5 m（どの場面も同じ。src/sim.js の dMag。ユーザーの決定 2026-12-01）
@@ -138,13 +138,14 @@ const VS = (function () {
     '060391DC': [10, 20, [22, 15, 4]], '060391F0': [20, 40, [489, 411, 297]], '06039344': [5, 10, [61, 30, 10]], '06039358': [12, 18, [1407, 993, 69]] };   // 下の 4 つは任務 2 の飛ぶ敵・最後の敵、任務 6 の人型の機体の弾（解析 43 の表、解析 49・52）
   const l2b = (q, rec) => { const b = L2B[rec]; if (b) { q.dA = b[2]; q.dB = [b[0], b[1]]; q.dmg = q.dA[2]; } return q; };   // 傷はレイノス2 の単位（耐久力 700）のまま。試作 207 までは 256 の単位に直していて、案 H（耐久力を作品の単位に）のあと 256/700 倍に弱くなっていた（訂正。STATUS 12 章）
   const aimed = (w, e, sp, dmg, life = 8, rec) => { const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1; w.shots.push(l2b({ x: e.x, y: e.y, vx: dx / L * sp * VPF, vy: dy / L * sp * VPF, life, big: 1, own: 0, dmg, art: 'shotEn' }, rec)); };
-  const S5 = { enemy: 1, wait: [96, 128, 168], ph: [112, 80, 96], fire0: 165, talk: [[2040, '（通信）敵が引き上げる'], [2310, '（通信）敵が 1 機残った']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400 };
+  const S5 = { enemy: 1, wait: [96, 128, 168], ph: [112, 80, 96], fire0: 165, talk: [[2040, '（通信）敵が引き上げる'], [2310, '（通信）敵が 1 機残った']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400, heat: 2664, heatN: 6 };
   SCN[5] = {
     start(s, w) { const m = w.m; A.fullHp(w, 256); A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
     tick(s, w) { const m = w.m; s.clock++; if (!VKT) for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 原作の文があるときは、時計の表 $83:9718 の会話が出るので、要約は出さない */
       if (s.clock === S5.enemy) for (let k = 0; k < 3; k++) { const e = mk('v5suit', 500, [14, 18], { x: s.X(s.camL + 384), y: s.Y(s.camT + 64), ly: 1, col: '#7a8a5a', k, wait: S5.wait[k], ph: S5.ph[k], tx: s.camL + 384, ty: s.camT + 64, vxp: 0, vyp: 0 }); s.en.push(e); w.enemies.push(e); }   // 画面の右の外 (384, 64) で待つ（$82:D39E。ひな形 $83:BB4F〜）
       const live = s.en.filter(e => e.hp > 0 && !e.away);
       if (s.clock === S5.leave) live.slice(1).forEach(e => { e.away = 1; });
+      if (s.clock >= S5.heat && !s.landT) A.hurt(w, S5.heatN);   // 熱の傷（自機の乗る板 $82:D24C。降りると止まる）
       // age：出てからのフレーム数（弾の age と同じ名前）。e.t は物理の機体（stepSuit）が秒で数えるので分けた
       for (const e of s.en) { if (e.hp <= 0) continue; e.age = (e.age || 0) + 1;
         if (e.away) { if (e.phys) { e.pmx = 1; e.pmy = 0; } else e.x += 3 * PX; if (s.mx(e.x) > s.camL + 320) e.hp = 0; continue; }
