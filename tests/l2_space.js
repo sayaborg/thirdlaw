@@ -33,9 +33,9 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
   say(!Object.keys(res[0]).length && res[1][16] >= 60 && res[2][10] >= 2 && res[3].msl >= 6 && res[4][16] >= 20, '試合の相手の銃（12 秒。px／f：数）：' + res.map((q, i) => (i + 1) + ' 人目 ' + JSON.stringify(q)).join('、')); }
 { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 21), m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; });   // 7. 任務 1 の最後の敵（R11）
   const tx = s.X(6650), g = S.groundAt(tx, s.Y(100)), ddx = tx - m.x, ddy = (g > -1e8 ? g + 2 : m.y) - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; }
-  const sp = {}; let msl = 0, xs = new Set();
-  run(w, 60 * 60, () => { m.x = s.X(6650); for (const q of w.shots) if (!q.own && !q.r11) { q.r11 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } if (s.boss5 && s.boss5.mn === 5 && s.boss5.mt === 1) msl++; if (s.boss5) { s.boss5.hp = s.boss5.hp0; xs.add(s.boss5.st && s.boss5.st.k); } });
-  const e = s.boss5; say(e && e.parts.length === 4 && sp[16] > 100 && sp[10] >= 60 && msl >= 3 && xs.has('A') && xs.has('match'), '任務 1 の最後の敵：部品 ' + (e && e.parts.length) + '、60 秒の弾（px／f：数） ' + JSON.stringify(sp) + '、誘導弾の組 ' + msl + '（5 発ずつ）、動きの段 ' + [...xs].filter(Boolean).join('・')); }
+  const sp = {}, t6 = []; let msl = 0, xs = new Set();
+  run(w, 60 * 60, i => { m.x = s.X(6650); for (const q of w.shots) if (!q.own && !q.r11) { q.r11 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; if (k === 6) t6.push(i); } if (s.boss5 && s.boss5.mn === 5 && s.boss5.mt === 1) msl++; if (s.boss5) { s.boss5.hp = s.boss5.hp0; xs.add(s.boss5.st && s.boss5.st.k); } });
+  const e = s.boss5; say(e && e.parts.length === 4 && sp[16] > 100 && sp[10] >= 60 && msl >= 3 && xs.has('A') && xs.has('match') && t6.length >= 2 && t6.slice(1).every((t, k) => t - t6[k] >= 656), '任務 1 の最後の敵：部品 ' + (e && e.parts.length) + '、60 秒の弾（px／f：数） ' + JSON.stringify(sp) + '、部品 109 の 6 px／f の間 ' + t6.slice(1).map((t, k) => t - t6[k]).join('・') + ' f（原作 600 待ち・実測 656）' + '、誘導弾の組 ' + msl + '（5 発ずつ）、動きの段 ' + [...xs].filter(Boolean).join('・')); }
 { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 24), m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; });   // 8. 任務 4 の補給部隊 6 台（R13）：並び・1.5 px／f・先頭の車が前の敵を撃つ
   const tx = s.X(3300), g = S.groundAt(tx, s.Y(100)), ddx = tx - m.x, ddy = (g > -1e8 ? g + 2 : m.y) - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; }
   run(w, 2); const cs = s.cars || [], x0 = cs.map(c => s.mx(c.x)); let own = 0;
@@ -45,5 +45,23 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
   say(cs.length === 6 && gaps.join() === '63,58,48,172,212' && Math.abs(v13 - 1.5) < 0.01 && own >= 12, '補給部隊：' + cs.length + ' 台、間 ' + gaps.join('・') + ' px、速さ ' + v13.toFixed(2) + ' px／f、先頭の車が 5 秒で撃った ' + own + ' 発（原作 120 f に 10 f おき）、前の敵の減り ' + (9999 - foe.hp)); }
 { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 27); w.ghost = 1; const sp = {};   // 9. 任務 7 の QZ の部品の銃（R23）：7・13・16 px／f
   run(w, 60 * 20, () => { for (const q of w.shots) if (!q.own && !q.qz) { q.qz = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } if (s.qz) s.qz.hp = s.qz.hp0; });
-  say(sp[7] > 0 && sp[13] > 0 && sp[16] > 0, 'QZ の部品：20 秒の弾（px／f：数） ' + JSON.stringify(sp)); }
+  const msl = s.act.filter(q => q.h === '6036454').length;
+  say(sp[7] > 0 && sp[13] > 0 && sp[16] > 0 && msl > 0, 'QZ の部品：20 秒の弾（px／f：数） ' + JSON.stringify(sp) + '、部品 101〜103 の誘導弾 ' + msl);
+  s.qz.hp = 0; const n0 = s.qzp.filter(e => e.hp > 0).length; let half = -1; const f = run(w, 400, i => { if (half < 0 && s.qzp.filter(e => e.hp > 0).length < n0) half = i; return s.result; });
+  say(s.result === 'win' && f >= 238 && f <= 242 && s.qzp.every(e => e.hp <= 0), 'QZ の本体が倒れたあと：' + (f + 1) + ' f で ' + s.result + '（原作 240）、最初の部品がこわれた ' + half + ' f、残った部品 ' + s.qzp.filter(e => e.hp > 0 && !e.gone).length); }
+{ const res = [];   // 10. 任務 6 の 68 機（R19）：添え値 0＝誘導弾、1＝3 px／f（曲がる）、2＝8 px／f の 8 発の列、3＝16 px／f、4＝7 px／f の 2 発
+  for (let par = 0; par <= 4; par++) { const { w, s } = near(26, '60A66C4', -150); const o = s.d.l2.sp.find(q => q[7] === '60A66C4'), t = s.todo.find(q => q.o === o); t.done = 0; t.o = o.slice(); t.o[8] = par; const sp = {}; let turn = 0;
+    run(w, 60 * 12, () => { for (const q of w.shots) if (!q.own && !q.r19) { q.r19 = 1; q.a0 = Math.atan2(q.vy, q.vx); const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } else if (q.r19 && q.spin) turn = Math.max(turn, Math.abs(Math.atan2(q.vy, q.vx) - q.a0)); for (const q of s.act) if (q.h === '6036454' && !q.r19) { q.r19 = 1; sp.msl = (sp.msl || 0) + 1; } for (const e of s.act) if (e.h === '60A66C4') e.hp = e.hp0; });
+    res.push([sp, turn]); }
+  say(res[0][0].msl > 0 && res[1][0][3] > 0 && res[1][1] > 0 && res[2][0][8] % 8 === 0 && res[2][0][8] > 0 && res[3][0][16] > 0 && res[4][0][7] % 2 === 0 && res[4][0][7] > 0, '任務 6 の 68 機（12 秒。px／f：数）：' + res.map((q, i) => '添え値 ' + i + ' ' + JSON.stringify(q[0])).join('、') + '、添え値 1 の弾の曲がり ' + (res[1][1] * 180 / Math.PI).toFixed(1) + '°'); }
+{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 25); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const m = w.m;   // 11. 任務 5 の味方（R25）：近い敵へ 30 f ごとに 13 px／f
+  const P1 = s.X(1) - s.X(0), foe = { type: 'l2fly', ext: 1, hr: [10 * P1, 10 * P1], x: m.x + 120 * P1, y: m.y, hp: 9999, hp0: 9999, age: 0, k7: 99, h: '', still: 1 }; s.act.push(foe); w.enemies.push(foe); const ts = [];
+  run(w, 60 * 10, i => { for (const q of w.shots) if (q.own && !q.a25 && Math.round(v(q)) === 13) { q.a25 = 1; ts.push(i); } foe.hp = foe.hp0; });
+  say(ts.length >= 50, '任務 5 の味方：10 秒で 13 px／f を ' + ts.length + ' 発（3 機 × 30 f ごと）'); }
+{ S.setWorld(S.G0); S.setEnemies([]); const out = [];   // 12. 歩く機体の別種（$060A2BB4）：GL 4 以上では R1 の置き場所から出る。耐久力 300、誘導弾を 8 f おきに組で撃つ
+  for (const gl of [3, 4]) { const { w, s } = near(21, '60A1D50', -150); s.gl = gl; let e = null; const tm = [];
+    run(w, 60 * 20, i => { e = e || s.act.find(q => q.k7 === 51); for (const q of s.act) if (q.h === '6036454' && !q.b4) { q.b4 = 1; tm.push(i); } if (e) e.hp = e.hp0; });
+    out.push({ h: e && e.h, hp: e && e.hp0, tm }); }
+  const g4 = out[1].tm, gaps = g4.slice(1).map((t, k) => t - g4[k]);
+  say(out[0].h === '60A1D50' && !out[0].tm.length && out[1].h === '60A2BB4' && out[1].hp === 300 && gaps.slice(0, 2).join() === '8,8', '歩く機体：GL 3 は ' + out[0].h + '（誘導弾 ' + out[0].tm.length + '）、GL 4 は ' + out[1].h + '・耐久力 ' + out[1].hp + '・誘導弾 ' + g4.length + ' 発、間 ' + gaps.join('・') + ' f'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
