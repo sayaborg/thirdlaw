@@ -251,6 +251,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-05.md` | 設計の見直し 5 回目（2026-12-16、コミット b52dd23 の時点。【案】） |
 | `handoff/design-review-06.md` | 設計の見直し 6 回目（2026-12-16、コミット 82228e9 の時点。【案】） |
 | `handoff/design-review-07.md` | 設計の見直し 7 回目（2026-12-16、コミット ccfd3bd の時点。【案】） |
+| `handoff/design-review-08.md` | 設計の見直し 8 回目（2026-12-16、コミット 620c6aa の時点。【案】）：作品の名前で分ける所（武器の一式 8 か所・弾の威力の単位 2 通り）→ 一式の表 `KITS`、威力の換算は `GAME_U.hit` 1 つ |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/hitbox-body-20261216.md` | 当たり判定を機体の胴体の形から作る（試作 218、2026-12-16） |
