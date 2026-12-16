@@ -14,13 +14,13 @@ for (const kill of [0, 1]) {
   if (!kill) say(s.result === 'win' && s.fled && fleeAt > 60 * 59 && fleeAt < 60 * 61, '任務 2 の基地（何もしない）：' + (fleeAt / 60).toFixed(1) + ' 秒で逃げ始め、' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（逃げた ' + !!s.fled + '）');
   else say(s.result === 'win' && !s.fled && s.base.made >= 24 && s.boss5.hp > 0, '任務 2 の基地（出た敵を倒し続ける）：' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（出した数 ' + s.base.made + '、最後の敵は残る）');
 }
-{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; const sp = s.d.l2.sp.find(o => o[8] === '60A9584');
+{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; const sp = s.d.l2.sp.find(o => o[7] === '60A9584');
   move(w, s, sp[0] - 200, sp[1]); s.camL = sp[0] - 128; s.camT = Math.max(0, sp[1] - 144); let rock = null, x0 = 0, minUp = Infinity;
   run(w, 30, () => { rock = rock || s.act.find(e => e.h === '60A9584'); return !!rock; }); x0 = s.mx(rock.x);
   run(w, 120, () => { const g = S.groundAt(rock.x, rock.y + 40 * S.PXM); if (g > -1e8) minUp = Math.min(minUp, (rock.y - g) / S.PXM); });
   const moved = s.mx(rock.x) - x0; rock.hp = 0; const before = new Set(s.act); run(w, 1); const kids = s.act.filter(e => e.h === '60A9584' && !before.has(e)).length;
   say(moved < -20 && kids === [4, 2, 2, 2, 2, 0, 0, 0][rock.sz], '任務 2 の落石（大きさ ' + rock.sz + '）：2 秒で横 ' + moved.toFixed(0) + ' px、地面からいちばん低く ' + minUp.toFixed(1) + ' px、撃つと ' + kids + ' 個に割れた'); }
-{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 26); w.ghost = 1; const o = s.d.l2.sp.find(q => q[8] === '60A37A4');
+{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 26); w.ghost = 1; const o = s.d.l2.sp.find(q => q[7] === '60A37A4');
   move(w, s, o[0] - 300, o[1] + 40); s.camL = o[0] - 300; s.camT = Math.max(0, o[1] - 144); let e = null; const shots = {};
   run(w, 10, () => (e = s.act.find(q => q.h === '60A37A4')));
   const waited = (run(w, 120), e.ph === 'wait'); move(w, s, o[0] - 100, o[1] + 40);
@@ -31,4 +31,8 @@ for (const n of [25, 26]) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newW
   run(w, 60 * 60, () => { s.allies.forEach((a, k) => { const d = Math.hypot(a.x - prev[k][0], a.y - prev[k][1]) / S.PXM; vmax = Math.max(vmax, Math.abs(a.vx), Math.abs(a.vy)); path += d; prev[k] = [a.x, a.y]; far = Math.max(far, Math.abs(a.x - w.m.x) / S.PXM); }); });
   const alive = s.allies.every(a => a.hp === 30000);
   say(s.allies.length === 3 && alive && vmax <= 4 && path > 600 && far < 900, '任務 ' + (n - 20) + ' の味方 ' + s.allies.length + ' 機：60 秒で動いた道のり（3 機の合計）' + path.toFixed(0) + ' px、速さの最大 ' + vmax.toFixed(2) + ' px／f、自機から横にいちばん遠く ' + far.toFixed(0) + ' px、耐久力 ' + (alive ? '30000 のまま' : '減った')); }
+// 倒したときの点と倒した量（プ：レイノス2 解析 54）：記録の表から、種類と型（添え値）で引く
+{ const pk = (n, h, par) => { const k = VS.init(S.newWorld(), n).d.l2.kill[h] || [], v = par & 255, q = k.find(x => x[0] === v) || k.find(x => x[0] == null); return q ? q[1] + '/' + q[2] : '0/0'; };
+  const got = [pk(26, '60A013C', 0), pk(26, '60A66C4', 4), pk(26, '60A66C4', 1), pk(22, '60A5D58', 0), pk(22, '60A862C', 0), pk(22, '60A9584', 0), pk(24, '60A4A84', 0)].join(' ');
+  say(got === '8/2 8/2 40/4 200/10 2/2 0/0 20/4', '点/倒した量：任務 6 の $060A013C・$060A66C4 型 4・型 1、任務 2 の最後の敵・飛ぶ敵・落石、任務 4 の $060A4A84 ＝ ' + got); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

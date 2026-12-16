@@ -56,7 +56,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 
 <!-- LIST -->
 
-### ヴァルケン（SFC）の解析（`docs/handoff/`、66 本）
+### ヴァルケン（SFC）の解析（`docs/handoff/`、67 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -126,8 +126,9 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-78.md` | ヴァルケン 解析 78：場面 4（アーク・ノバの外壁）の残りの【仮】（試作 201） |
 | `handoff/valken-code-analysis-79.md` | ヴァルケン 解析 79：場面 9・10・14 の残りの【仮】（試作 203。6 章は場面 13 の種類 6E） |
 | `handoff/valken-code-analysis-80.md` | ヴァルケン 解析 80：場面 10 を抜ける所（試作 206） |
+| `handoff/valken-code-analysis-81.md` | ヴァルケン 解析 81：場面 16 の種類 70・72・76、ステージ3 の脚の多い敵（種類 52） |
 
-### レイノス（MD）の解析（`docs/handoff/`、33 本）
+### レイノス（MD）の解析（`docs/handoff/`、34 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -164,8 +165,9 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-31.md` | レイノス 解析 31：爆発する弾が直に当たったとき（GL・MGL・BZ）（試作 190） |
 | `handoff/leynos-code-analysis-32.md` | レイノス 解析 32：BURST の中身（試作 192） |
 | `handoff/leynos-code-analysis-33.md` | レイノス 解析 33：残りの【仮】を確かめた（試作 202） |
+| `handoff/leynos-code-analysis-34.md` | レイノス 解析 34：地図の書きかえ表 $88E の残りと、敵の弾の当たりの大きさ |
 
-### レイノス2（SS）の解析（`docs/handoff/`、53 本）
+### レイノス2（SS）の解析（`docs/handoff/`、54 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -222,6 +224,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-51.md` | レイノス2 解析 51：散弾（SG-V20）の 1 発は、同じ敵に 1 回だけ傷を与える |
 | `handoff/leynos2-analysis-52.md` | レイノス2 解析 52：敵の弾を撃った物に結びつけた（任務 2 の最後の敵、任務 6 の `$060A37A4`）。最後の敵が逃げると任務が終わる所を実機で見た |
 | `handoff/leynos2-analysis-53.md` | レイノス2 解析 53：任務 2 の基地の中の置き場所、任務 5・6 の味方の機体（試作 209） |
+| `handoff/leynos2-analysis-54.md` | レイノス2 解析 54：倒したときの点と「倒した量」（全種類） |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、18 本）
 
