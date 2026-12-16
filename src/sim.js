@@ -309,7 +309,7 @@ function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur:
 // レイノス2 の傷 1 あたりのエネルギー ＝ L2K × バルカンの威力 1 あたり（P.dmgJ）。ユーザーの決定 2026-12-16（weapon-scale-proposal 14.3 の案 3）：MG-100 の中の段 26 ＝ バルカン 18 にそろえる。
 //  1 あたり 18 ÷ 26 × 2613 J ＝ 1809 J（試作 191 までは 18 ÷ 25 ＝ 1882 J。「MG-100 の 25」は誤りだった）
 const L2K = 18 / 26;
-const GAME_U = { v: { px: PXM, fps: 60, hit: 1, en: 1, iframe: 24 }, l: { px: LY_PX, fps: 60, hit: 18, en: 18, iframe: 0 }, l2: { px: PXM, fps: 60, hit: L2K, en: L2K, iframe: 0 } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 はまだ確かめていない【未】ので 0）
+const GAME_U = { v: { px: PXM, fps: 60, hit: 1, en: 1, iframe: 24 }, l: { px: LY_PX, fps: 60, hit: 18, en: 18, iframe: 0 }, l2: { px: PXM, fps: 60, hit: L2K, en: L2K, iframe: 0 } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 作品の単位の表から、原作の値（px・フレーム）を物理の値へ直す数を作る（段階 3-3。換算の元はこの表だけ）。px：1 px の長さ [m]、fps：原作の 1 秒のフレーム数、vpf：1 px／フレーム ＝ 何 m/s。
 //  レイノス2 の 1 px ＝ PXM は【推定】（PDEF の l2 の注）
 function gameUnits(g) { const u = GAME_U[g]; return { px: u.px, fps: u.fps, vpf: u.px * u.fps }; }
@@ -825,12 +825,15 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
 //  suit（種類 10）：自機の近く（前後 ±4.8 m のどこか）へ歩いて寄る（最高 0.5 px/フレーム）。64 フレームごとに向かう先を決め直す
 // 人型の敵メカ：自機と同じ物理（脚で立ち、歩き、跳ぶ）。考える処理が「左右とジャンプ」の入力を作る（原作と同じ作り）
 // ヴァルケンの敵メカ（種類 10）の武器（プ。ヴァルケン解析 21・40・41、試作 191 で読み足した）：武器 $84:9FD8、間合いの表 $83:9293（5、そのあと 112・12・12 のくり返し）。
-//  撃つ条件（$84:A190 → $82:E8AA）：自機が向いている側にいる、横・縦とも 256 px より近い、角度が横から 9 段のうち 0〜4 段（表 $83:9610。およそ 45° まで【推定】）。
+//  撃つ条件（$84:A190 → $82:E8AA）：自機が向いている側にいる、横・縦とも 256 px より近い、角度が横から 9 段のうち 0〜4 段（表 $83:9610）。下の vAim。
+//  〔訂正 試作 233〕「およそ 45° まで【推定】」は、段の境 |dy|×256÷|dx| ＜ $137（50.5°）で確定（検証 17 章。プ）。前の試作は |dy| ≤ |dx| だった
 //  種類 10 は撃つ前に向きを直さない（$84:9FD8 は $84:9FD5 の「向きを直す」を飛ばした入口）。弾はひな形 $83:9281：自機へ 2.5 px／f、威力 6。表の数えはフレームで進める
+const VAIM = { r: 256, k: 0x137 };   // ヴァルケンの撃てる向き（$82:E8AA）：横・縦の差が r px 未満、|dy|×256÷|dx|（切り捨て）が k 未満。武器が $84:9FD8 に入る機体すべて（種類 10・36・12・58・66・68・6C）
+function vAim(dx, dy) { const ax = Math.abs(dx) / PXM, ay = Math.abs(dy) / PXM; return ax < VAIM.r && ay < VAIM.r && ay * 256 < VAIM.k * ax; }   // dx・dy：自機 − 自分（m）。切り捨てた商が k 未満 ⇔ ay×256 ＜ k×ax（横の差 0 は撃たない）
 function vGun(w, en, em, pm, dt) { en.gAcc = (en.gAcc || 0) + dt * 60; if (en.dir) en.vFace = en.dir; let fire = false;
   while (en.gAcc >= 1) { en.gAcc -= 1; if (en.gN == null) { en.gN = 5; en.gI = 0; } if (--en.gN > 0) continue; en.gN = [112, 12, 12][en.gI]; en.gI = (en.gI + 1) % 3;
-    const dx = pm.x - em.x, dy = pm.y - em.y, ax = Math.abs(dx) / PXM, ay = Math.abs(dy) / PXM;
-    if (ax < 256 && ay < 256 && ay <= ax && Math.sign(dx) === (en.vFace || -1)) fire = true; }
+    const dx = pm.x - em.x, dy = pm.y - em.y;
+    if (vAim(dx, dy) && Math.sign(dx) === (en.vFace || -1)) fire = true; }
   if (!fire) return null; const dx = pm.x - em.x, dy = pm.y - em.y, L = Math.hypot(dx, dy) || 1, v = pxf(2.5, PXM), gx = em.x + (en.vFace || -1) * 12 * PXM, gy = em.y;
   return { x: gx, y: gy, vx: dx / L * v, vy: dy / L * v, life: 6, big: 0, own: 0, dmg: 6 }; }
 // 種類の表の既定の操縦者（段階 3。前は stepSuit の中の分かれ）。en.t・en.tAI は stepSuit が秒で数える
@@ -968,4 +971,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { gameUnits, LY_JUMP, L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, hitEn, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U };
+if (typeof module !== 'undefined') module.exports = { gameUnits, LY_JUMP, L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U };

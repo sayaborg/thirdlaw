@@ -1,5 +1,5 @@
 // ヴァルケン 場面 12 の機体の考える処理（検証 13 章。試作 231）
-// 66：自機の背中の側へ回りこむ。68：画面の横 80〜175 の間だけ自機から離れ、外では立つ。6C：右から入って画面の横 96〜223 あたりで止まり、そのあと立ったまま。64：始めの 256 f は左へ進む
+// 66：自機の背中の側へ回りこみ、撃たれて点滅 ＋14 が 1 の f に跳ぶ。撃てる向き（vAim、検証 17 章）。68：画面の横 80〜175 の間だけ自機から離れ、外では立つ。6C：右から入って画面の横 96〜223 あたりで止まり、そのあと立ったまま。64：始めの 256 f は左へ進む
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
 function mkw() { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 12); s.todo = []; return { w, s }; }
 const go = (w, n) => { for (let f = 0; f < n; f++) { S.fullHp(w, 256); w.shots = w.shots.filter(o => o.own); S.step(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }, 1 / 60); VS.step(w, 1 / 60); } };
@@ -17,4 +17,9 @@ const put = (s, w, k, sx) => { const y = s.my(w.m.y) - 10; s.todo.push({ k, x: s
   const sx = s.mx(e.x) - s.camL, d = Math.abs(e.x - x1) / S.PXM, r = e.halt && d < 2 && sx > 60 && sx < 250; ok = ok && r; out.push('6C：画面の横 280 から入り、止まる所 ' + e.stopX + '、止まった所 ' + sx.toFixed(0) + '、そのあと 300 f で ' + d.toFixed(1) + ' px' + (r ? '' : '　NG')); }
 { const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x64, 250), x0 = e.x; go(w, 200);
   const d = (e.x - x0) / S.PXM, r = d < -100; ok = ok && r; out.push('64：画面の横 250 に出て 200 f で ' + d.toFixed(0) + ' px（左へ進む）' + (r ? '' : '　NG')); }
+{ const P = S.PXM, r = [S.vAim(100 * P, 121 * P), !S.vAim(100 * P, 122 * P), !S.vAim(-300 * P, 0), S.vAim(-255 * P, -10 * P), !S.vAim(0, 5 * P)].every(Boolean); ok = ok && r;
+  out.push('撃てる向き vAim：横 100 に縦 121 は撃つ・122 は撃たない（50.5°）、横 300 は撃たない、真上は撃たない' + (r ? '' : '　NG')); }
+{ const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x66, 280); go(w, 120); const air = () => e.w.m.feet.every(f => f.st === 'AIR');
+  let before = 0; for (let f = 0; f < 60; f++) { go(w, 1); if (air()) before++; } e.hp -= 10; let at = null, b1 = null; for (let f = 1; f <= 60 && at === null; f++) { go(w, 1); if (e.b14 === 1) b1 = f; if (air()) at = f; }
+  const r = before === 0 && b1 !== null && at !== null && at > b1; ok = ok && r; out.push('66：撃たれる前の 60 f に浮いた f ' + before + '、撃たれて ' + at + ' f で浮いた（点滅 ＋14 が 1 になったのは ' + b1 + ' f 目。そこで跳ぶを押す）' + (r ? '' : '　NG')); }
 console.log(out.join('\n')); console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
