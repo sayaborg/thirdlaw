@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 203）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 204）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 203 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 204 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bWeapon">武器：バルカン</button><div id="msg" style="position:absolute;left:0;right:0;top:12%;text-align:center;font:600 16px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#ffe9a6;text-shadow:0 0 4px #000,0 0 2px #000;pointer-events:none;letter-spacing:.08em"></div><button id="start">クリックで開始（キーボード＋マウス）</button></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
@@ -55,7 +55,8 @@
   <div class="bar">
     <label>ステージ <select id="selStage"><optgroup label="ヴァルケン（全 7 ステージ）"><option value="v:0">1 コロニー強襲</option><option value="v:1">2 軌道の巣窟（無重力）</option><option value="v:2">3 アーク・ノバ（外・無重力）</option><option value="v:3">3 アーク・ノバ（中）</option><option value="v:4">3 アーク・ノバ（外壁・エンジン）</option><option value="v:5">4 大気圏突入（前）</option><option value="v:6">4 大気圏突入（後）</option><option value="v:7">5 黄昏の追撃</option><option value="v:8">5 黄昏の追撃（シャトルを追う）</option><option value="v:9">6 銃火山脈（1）</option><option value="v:10">6 銃火山脈（2）</option><option value="v:11">6 銃火山脈（3）</option><option value="v:12">7 兵士達の終幕（1）</option><option value="v:13">7 兵士達の終幕（2）</option><option value="v:14">7 兵士達の終幕（3）</option><option value="v:15">7 兵士達の終幕（4）</option><option value="v:16">7 兵士達の終幕（5）</option><option value="v:17">7 兵士達の終幕（6）</option></optgroup><optgroup label="レイノス（全 8 面）"><option value="l:1">1 ガニメデ基地</option><option value="l:2">2 丘を下って着陸地点へ</option><option value="l:3">3 宇宙（艦を守って戻る）</option><option value="l:4a">4-1 落ちる</option><option value="l:4b">4-2 森と水辺</option><option value="l:4c">4-3 縦の通路</option><option value="l:5">5 水の上の基地</option><option value="l:6a">6-1 崖を下る</option><option value="l:6b">6-2 丘を登る</option><option value="l:6c">6-3 建物の中</option><option value="l:7a">7-1 居住区</option><option value="l:7b">7-2 宇宙の艦</option><option value="l:8a">8-1 宇宙</option><option value="l:8b">8-2 一騎打ち</option><option value="l:8c">8-3 建物の中</option></optgroup><optgroup label="試験場"><option value="t:zerog">無重力の試験場</option><option value="t:flat">レイノス自機の試験場（平地）</option></optgroup><optgroup label="レイノス2（任務 1〜7。敵の配置は原作、動きは仮）"><option value="l2:1">任務 1 森林地帯の敵を一掃</option><option value="l2:2">任務 2 山岳地帯と前線基地</option><option value="l2:3">任務 3 トーナメント</option><option value="l2:4">任務 4 補給部隊の護衛</option><option value="l2:5">任務 5 攻略ポイントまで進行</option><option value="l2:6">任務 6 宇宙要塞に潜行</option><option value="l2:7">任務 7 機動兵器 QZ を追う</option></optgroup></select></label>
     <label>ミッション <select id="selMission"><option value="">（面を選んで遊ぶ）</option><optgroup label="ヴァルケン"><option value="V1">ヴァルケン 1　コロニー強襲</option><option value="V2">ヴァルケン 2　軌道の巣窟</option><option value="V3">ヴァルケン 3　アーク・ノバ</option><option value="V4">ヴァルケン 4　大気圏突入</option><option value="V5">ヴァルケン 5　黄昏の追撃</option><option value="V6">ヴァルケン 6　銃火山脈</option><option value="V7">ヴァルケン 7　兵士達の終幕</option></optgroup><optgroup label="レイノス"><option value="L1">レイノス 1　ガニメデ基地</option><option value="L2">レイノス 2　丘を下って着陸地点へ</option><option value="L3">レイノス 3　宇宙</option><option value="L4">レイノス 4　落ちる・森・縦の通路</option><option value="L5">レイノス 5　水の上の基地</option><option value="L6">レイノス 6　崖・丘・建物</option><option value="L7">レイノス 7　居住区・宇宙の艦</option><option value="L8">レイノス 8　最後の戦い</option></optgroup><optgroup label="レイノス2"><option value="R1">レイノス2 任務 1　森林地帯</option><option value="R2">レイノス2 任務 2　山岳地帯と前線基地</option><option value="R3">レイノス2 任務 3　トーナメント</option><option value="R4">レイノス2 任務 4　補給部隊の護衛</option><option value="R5">レイノス2 任務 5　攻略ポイント</option><option value="R6">レイノス2 任務 6　宇宙要塞</option><option value="R7">レイノス2 任務 7　機動兵器 QZ</option></optgroup></select></label>
-    <label>機体 <select id="selMech"><option value="auto">面の作品の機体</option><option value="v">ASS-117A ヴァルケン</option><option value="l">レイノス</option><option value="l2">AS-7ES レイノス2</option><option value="l2b0">AS-5?1D LEYNOS EX（レイノス2）</option><option value="l2b2">ASX-099 α LEYNOS（レイノス2）</option><option value="l2b3">VRS-19A GALLIVER（レイノス2）</option><option value="l2b4">ASS-117A VALKEN（レイノス2）</option><option value="l2b5">AS-633A ZYREC（レイノス2）</option><option value="l2b6">AS-625 PHANTOMA（レイノス2）</option><option value="l2b7">VRS-00X GARWIN（レイノス2）</option></select></label> <label>敵の武器 <select id="selEnArms"><option value="orig">原作どおり</option><option value="kit">機体の作品の一式</option></select></label>
+    <label>機体 <select id="selMech"><option value="auto">面の作品の機体</option><option value="v">ASS-117A ヴァルケン</option><option value="l">レイノス</option><option value="l2">AS-7ES レイノス2</option><option value="l2b0">AS-5?1D LEYNOS EX（レイノス2）</option><option value="l2b2">ASX-099 α LEYNOS（レイノス2）</option><option value="l2b3">VRS-19A GALLIVER（レイノス2）</option><option value="l2b4">ASS-117A VALKEN（レイノス2）</option><option value="l2b5">AS-633A ZYREC（レイノス2）</option><option value="l2b6">AS-625 PHANTOMA（レイノス2）</option><option value="l2b7">VRS-00X GARWIN（レイノス2）</option></select></label>
+    <label>レイノス2 の 1 つ目の武器 <select id="selL2W"></select></label> <label>敵の武器 <select id="selEnArms"><option value="orig">原作どおり</option><option value="kit">機体の作品の一式</option></select></label>
     <label>重力 <select id="selG"><option value="1">1.0 G（地球）</option><option value="0.7">0.7 G</option><option value="0.5">0.5 G</option><option value="0.38">0.38 G（火星）</option><option value="0.17">0.17 G（月）</option></select></label>
     <button id="bJoint" aria-pressed="true">関節と線 <kbd>J</kbd></button>
     <button id="bForce" aria-pressed="true">力の表示 <kbd>V</kbd></button>
@@ -199,14 +200,17 @@ const ART = /*ART*/;
   for (const n in L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', pset: 'l2b' + n, hp: L2BODY[n][2] };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
   // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
   //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越す（原作どおり）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）【案：装備の画面ができるまで】
-  const GAMES = { v: { arms: () => (vArms = vArms || A_.valkenArms()) }, l: { arms: () => A_.leynosArms() }, l2: { arms: () => A_.l2Arms() } };
+  const GAMES = { v: { arms: () => (vArms = vArms || A_.valkenArms()) }, l: { arms: () => A_.leynosArms() }, l2: { arms: () => A_.l2Arms(l2Slots()) } };
+  // レイノス2 の装備：任務 1 の始めの 3 つ（MG-120・MSL.45-A・SG-V20。解析 42）の 1 つ目を、選んだ武器に替える（段階 4-1。表の全部の武器を試せるように）
+  const L2W0 = ['MG-120', 'MSL.45-A', 'SG-V20'], l2Slots = () => { const a = $('selL2W').value; return L2WPN[a] && !L2W0.includes(a) ? [a].concat(L2W0.slice(1)) : L2W0; };
+  for (const nm in L2WPN) { const o = document.createElement('option'); o.value = o.textContent = nm; $('selL2W').appendChild(o); } $('selL2W').value = 'MG-120';
   let mechNow = 'v';
   function applyMech() { const game = STAGES[stage].game, sel = $('selMech').value; mechNow = sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel;   /* 知らない値（試験の仮の画面の空の値など）は「面の作品の機体」として扱う。試作 185 で直した：前は耐久力が NaN になっていた */
     { const keep = { aMag: P.aMag, tBack: P.tBack, tSho: P.tSho }; PSETS.player = PSETS[MECHS[mechNow].pset]; useP(PSETS.player); Object.assign(P, keep); }   /* 試作 189 で直した：機体の値の組を入れると、面が先に決めた値（磁石の靴 aMag、噴射の強さの欄 tBack・tSho）が消えていた。試作 177 から、画面の版では無重力の面（ステージ3 の外・大気圏突入・レイノス2 任務 6）の磁石の靴が切れていた */
     w.m.wv = GAMES[MECHS[mechNow].game].arms(); const n = w.m.hpMax / w.dmgJ / (w.hpK || 1); setGame(w, game || 'v');   // 面の作品の単位（sim.js の GAME_U）
     w.enArms = $('selEnArms').value === 'kit';   /* 敵の武器：原作どおりの弾か、自機と同じ一式の武器か（計画 C の残り。試作 185。試作 191 から、ヴァルケンの敵メカ・レイノスの敵の機体と脚で歩く敵・レイノス2 の歩く機体と強い機体にも） */
     w.hpK = game && mechNow !== game ? mechJ(mechNow) / mechJ(game) : 1; fullHp(w, n); }   // 別の作品の機体：耐久力は機体の J の比で（面の係があとで満たすときも w.hpK を使う）
-  $('selMech').addEventListener('change', () => reset()); $('selEnArms').addEventListener('change', () => reset());
+  $('selMech').addEventListener('change', () => reset()); $('selL2W').addEventListener('change', e => { reset(); e.target.blur(); }); $('selEnArms').addEventListener('change', () => reset());
   function reset() { const ly = STAGES[stage].ly; VW = ly ? 320 : 256; PX = ly ? LY_PX : PXM; fit(); w = makeWorld(); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = w.s1 ? 'none' : ''; nextT = 0; bgOut = null; $('msg').textContent = ''; }
   w = makeWorld();
   for (const n in STAGES) if (!STAGES[n].has) $('selStage').querySelector('option[value="' + n + '"]').disabled = true;   // 原作のデータがない版（仮の絵の版）では選べない
