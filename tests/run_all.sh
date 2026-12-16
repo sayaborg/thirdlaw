@@ -49,6 +49,7 @@ if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=10
 echo "== レイノスの砲の表（向きと拍子）"; node leynos_guns.js | tail -1
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 4（外壁）の進行"; node valken_scene4.js; fi
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 5・6（大気圏突入）の進行"; node valken_scene56.js; fi
+if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 10 を抜ける所（終わりの物体）"; node valken_exits.js; fi
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン・レイノス2 の場面を動かす（例外なし）"; node vscene_smoke.js; fi
 echo "== レイノス2 の傷の式・レイノスの爆発する弾"; node l2_damage.js
 echo "== 敵の武器（ヴァルケンの敵メカ：原作／一式）"; node enemy_arms.js

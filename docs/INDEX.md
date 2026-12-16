@@ -56,7 +56,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 
 <!-- LIST -->
 
-### ヴァルケン（SFC）の解析（`docs/handoff/`、65 本）
+### ヴァルケン（SFC）の解析（`docs/handoff/`、66 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -125,6 +125,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-77.md` | ヴァルケン 解析 77：場面 8（シャトル）の残りの【仮】（試作 200） |
 | `handoff/valken-code-analysis-78.md` | ヴァルケン 解析 78：場面 4（アーク・ノバの外壁）の残りの【仮】（試作 201） |
 | `handoff/valken-code-analysis-79.md` | ヴァルケン 解析 79：場面 9・10・14 の残りの【仮】（試作 203。6 章は場面 13 の種類 6E） |
+| `handoff/valken-code-analysis-80.md` | ヴァルケン 解析 80：場面 10 を抜ける所（試作 206） |
 
 ### レイノス（MD）の解析（`docs/handoff/`、33 本）
 
