@@ -9,10 +9,10 @@ const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { S.step(w
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 for (const kill of [0, 1]) {
   S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; s.gy = null; for (const g of s.gates) g.open = 1; s.limR = null;   // 門は壊したことにする
-  move(w, s, 5450, 400); VS.cam(w, true); let fleeAt = -1;
+  move(w, s, 5700, 400); VS.cam(w, true); let fleeAt = -1;   // 敵を出す物（横 6212〜6420）が画面の中心から 1000 px の中にある所（5450 だと出た機体がすぐ逃げた扱いで消える。L2DP。試作 242）
   const f = run(w, 60 * 150, i => { if (kill) for (const e of s.act) if (e !== s.boss5) e.hp = 0; if (s.boss5 && s.boss5.flee && fleeAt < 0) fleeAt = i; return s.result; });
-  if (!kill) say(s.result === 'win' && s.fled && fleeAt > 60 * 59 && fleeAt < 60 * 61, '任務 2 の基地（何もしない）：' + (fleeAt / 60).toFixed(1) + ' 秒で逃げ始め、' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（逃げた ' + !!s.fled + '）');
-  else say(s.result === 'win' && !s.fled && s.base.made >= 24 && s.boss5.hp > 0, '任務 2 の基地（出た敵を倒し続ける）：' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（出した数 ' + s.base.made + '、最後の敵は残る）');
+  if (!kill) say(s.result === 'win' && s.boss5.fled && fleeAt > 60 * 59 && fleeAt < 60 * 61, '任務 2 の基地（何もしない）：' + (fleeAt / 60).toFixed(1) + ' 秒で逃げ始め、' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（逃げた ' + !!s.boss5.fled + '）');
+  else say(s.result === 'win' && !s.boss5.fled && s.base.made >= 24 && s.boss5.hp > 0, '任務 2 の基地（出た敵を倒し続ける）：' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（出した数 ' + s.base.made + '、最後の敵は残る）');
 }
 { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; const sp = s.d.l2.sp.find(o => o[7] === '60A9584');
   run(w, 1); move(w, s, sp[0] - 200, sp[1]); VS.cam(w, true); let rock = null, x0 = 0, minUp = Infinity;   // 始めの所で 1 f 回してから運ぶ（任務 2 の置き場の組は縦の鍵。下から登って越えた時に出る）
