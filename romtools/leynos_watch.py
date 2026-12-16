@@ -52,11 +52,14 @@ class Run:
     def kidsum(s, o):
         ks = sorted(o.kids, key=lambda k: k.f0)
         return [(k.f0 - o.f0, '%X' % k.h0, round(k.vx0, 3), round(k.vy0, 3), k.dmg) for k in ks]
-def watch(state, frames=2000, bot=None, hold=True, every=None, shot_dir=None, pre=None, hook=None):
-    """hook(e, m, f)：毎フレーム、進める前に呼ぶ（物を画面の近くへ運ぶ、など）"""
+def emu():
+    """このプロセスの 1 つだけのエミュレータ（stable-retro は 1 つしか作れない）"""
     global _E
     if _E is None: _E = Emu('l')
-    e = _E; e.load(open(state if os.path.isabs(state) else D + state, 'rb').read()); e.run(1)
+    return _E
+def watch(state, frames=2000, bot=None, hold=True, every=None, shot_dir=None, pre=None, hook=None):
+    """hook(e, m, f)：毎フレーム、進める前に呼ぶ（物を画面の近くへ運ぶ、など）"""
+    e = emu(); e.load(open(state if os.path.isabs(state) else D + state, 'rb').read()); e.run(1)
     if pre: pre(e)
     R = Run(); live = {}
     for f in range(frames):
