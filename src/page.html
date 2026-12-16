@@ -130,8 +130,8 @@ const ART = /*ART*/;
 (function () {
   const $ = id => document.getElementById(id);
   const cv = document.getElementById('cv'), g = cv.getContext('2d');
-  let VW = 256, PX = PXM; // 画面の幅（px）と 1 px の長さ（m）。レイノスの面では 320 px・19 cm に切り替える（reset）
-  const VH = 224, GY = 190;
+  let VW = 256, VH = 224, PX = PXM; // 画面の大きさ（px）と 1 px の長さ（m）。面の作品の単位の表から入れる（reset。sim.js の gameUnits）
+  const GY = 190;
   const SOL = stage1Solids(PX); setSolids(SOL);
   // 敵：原作の配置表のうち、種類 0A（絵に描かれた固定砲台）を置く
   function ENEMIES_FOR_STAGE1() { const X = o => (o[1] - 968 - STAGE1.px0) * PX, Y = (o, d) => (STAGE1.py0 - (o[2] + (d || 0))) * PX; // 原作の配置表から。耐久力も原作
@@ -155,7 +155,7 @@ const ART = /*ART*/;
   //  goal()：結末を分ける目標の場面なら、果たしたか（真偽）。ほかは null。bgm(w)：曲の名前。ミッションの決まり（mission-rules-proposal.md、決定 2026-12-16「全て案のとおり」）
   const STAGES = {};
   const no = () => false, none = () => null;
-  const defStage = (n, o) => { const [gm, sc] = n.split(':'); STAGES[n] = Object.assign({ n, sc, game: gm === 't' ? '' : gm, ly: gm === 'l', bgm: BGM[gm] ? () => BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, pset: null, has: true, solids: null, enemies: null, init: null, mod: null,
+  const defStage = (n, o) => { const [gm, sc] = n.split(':'); STAGES[n] = Object.assign({ n, sc, game: gm === 't' ? '' : gm, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? () => BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, pset: null, has: true, solids: null, enemies: null, init: null, mod: null,
     clear: no, lost: no, go: none, next: none, end: no, goal: none, test: '' }, o); if (typeof STAGES[n].bg !== 'function') throw new Error(n + '：背景の描き方 bg が無い'); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
   defStage('v:0', { bg: bgS1, solids: SOL, enemies: S1EN, init: nw => S1B.init(nw), mod: S1B, clear: w => w.s1 && w.s1.clear, lost: w => w.s1 && w.s1.lost, next: () => HAS2 ? 'v:1' : 'v:0' });
@@ -213,7 +213,7 @@ const ART = /*ART*/;
     w.enArms = $('selEnArms').value === 'kit';   /* 敵の武器：原作どおりの弾か、自機と同じ一式の武器か（計画 C の残り。試作 185。試作 191 から、ヴァルケンの敵メカ・レイノスの敵の機体と脚で歩く敵・レイノス2 の歩く機体と強い機体にも） */
     w.hpK = game && mechNow !== game ? mechJ(mechNow) / mechJ(game) : 1; fullHp(w, n); }   // 別の作品の機体：耐久力は機体の J の比で（面の係があとで満たすときも w.hpK を使う）
   $('selMech').addEventListener('change', () => reset()); $('selL2W').addEventListener('change', e => { reset(); e.target.blur(); }); $('selEnArms').addEventListener('change', () => reset());
-  function reset() { const ly = STAGES[stage].ly; VW = ly ? 320 : 256; PX = ly ? LY_PX : PXM; fit(); w = makeWorld(); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = w.s1 ? 'none' : ''; nextT = 0; bgOut = null; $('msg').textContent = ''; }
+  function reset() { const ly = STAGES[stage].ly; ({ vw: VW, vh: VH, px: PX } = gameUnits(STAGES[stage].view)); fit(); w = makeWorld(); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = w.s1 ? 'none' : ''; nextT = 0; bgOut = null; $('msg').textContent = ''; }
   w = makeWorld();
   for (const n in STAGES) if (!STAGES[n].has) $('selStage').querySelector('option[value="' + n + '"]').disabled = true;   // 原作のデータがない版（仮の絵の版）では選べない
   // 面の進行：ステージ1 → 2 → 3（外）→ 3（中）。クリアの表示から 4 秒で次へ
