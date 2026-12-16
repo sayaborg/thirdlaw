@@ -14,7 +14,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
   run(w, 60 * 30, () => { e = e || s.act.find(q => q.h === '60A3108'); for (const q of s.act) if (q.h === '6036454' && !msl.includes(q)) msl.push(q); for (const q of msl) { phases.add(q.ph); vmax = Math.max(vmax, Math.abs(q.vx), Math.abs(q.vy)); } return msl.length >= 5 && msl.slice(0, 5).every(q => q.ph === 'home'); });
   say(msl.length >= 5 && phases.has('push') && phases.has('home') && vmax <= 4.5 + 1e-9, '宇宙の大きい敵：誘導弾 ' + msl.length + ' 発、動きの段 ' + [...phases].join('・') + '、速さの最大 ' + vmax.toFixed(2) + ' px／f'); }
 { const { w, s } = near(26, '60A1CA8', -150); let e = null; const sp = {};
-  run(w, 60 * 20, () => { e = e || s.act.find(q => q.h === '60A1CA8'); for (const q of w.shots) if (!q.own && !q.s16) { q.s16 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } });
+  run(w, 60 * 20, () => { e = e || s.act.find(q => q.h === '60A1CA8'); if (e) w.m.x = e.x - 150 * S.PXM;   /* 自機は敵の横 150 px について行く（止まっていると、流れる敵は中心から 1000 px 離れて消える。L2DP） */ for (const q of w.shots) if (!q.own && !q.s16) { q.s16 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } });
   say(e && e.hp0 === 4000 && sp[6] >= 7, '任務 6 の耐久力 10000 の機体：耐久力 ' + (e && e.hp0) + '（原作 4000）、弾（px／f：数） ' + JSON.stringify(sp)); }
 { const { w, s } = near(26, '60A62B0', -100); let e = null, n = 0, t0 = -1, t1 = -1;
   run(w, 60 * 8, i => { e = e || s.act.find(q => q.h === '60A62B0'); for (const q of w.shots) if (!q.own && !q.s18 && Math.round(v(q)) === 16) { q.s18 = 1; n++; if (n === 1) t0 = i; if (n === 2) t1 = i; } });

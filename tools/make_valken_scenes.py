@@ -121,9 +121,11 @@ def l2rects(i, c):
     if i == 4: r.append([0, 1296 - Y0, W, 1340 - Y0, 0])                           # 【仮】任務 5：自機が立つ艦は「物体」で、当たりの地図にない。立つ高さ（1296）に厚さ 44 の板を置いた
     if i == 5: r.append([0, 1296 - Y0, 2000, 1340 - Y0, 0])                        # 【仮】任務 6 の始めの艦も同じ
     return r
+# 置き場の組の鍵の軸（0 横、1 縦）：任務 2 だけ縦（解析 12 の 3 章。鍵が落石などの記録の縦 ＋336 とそろう。検証 34 章の「どの状態でも横」は基地の中の状態で見た値【推定】）
+L2KAX = [0, 1, 0, 0, 0, 0, 0]
 def l2spawns(i, c):
     d = L2P[str(i + 1)]; fam = 's' if i >= 4 else 'g'; sp = []; gates = []; skip = False; route = 0
-    for g in d['groups']:
+    for gi, g in enumerate(d['groups']):
         skip = False
         for t, cnt, par, s0, s1, x, y in g['recs']:
             if skip: skip = False; continue
@@ -137,7 +139,7 @@ def l2spawns(i, c):
             if not k: route = 0; continue
             if i == 1 and d['handlers'][t] == '60A4190': k = ('t', 5000, 0, 1)                # 任務 2 の $060A4190 は門の役：耐久力 5000（プログラムの値 0x1388）。壊すと、右の限界が 4320、上の限界が 0 に開く（プ。解析 14 の 5 章）
             ty = L2Y[str(i + 1)].get(d['handlers'][t], {}); hp = (k[1] if d['handlers'][t] == '60A62B0' else ty.get('hp')) or k[1] or 200   # 任務ごとのプログラムの値を先に使う（L2K は別の任務で見た値。レイノス2 解析 20）。$060A62B0 だけは、プログラムの値 30000 が飛ぶ小さい敵に合わないので実機の 300 のまま【仮】
-            sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], k[0], hp, t, k[2], 1 if len(k) > 3 else 0, d['handlers'][t], par, route]); route = 0   # 終わりの 4 つ：門の役（任務 2）、原作の処理の番地（絵と動きを選ぶ鍵）、記録の添え値（種類の中の型を選ぶ。任務 6 の $060A66C4 で使う。解析 40）、道（任務 6 の要塞の道の印 $002FFC35 で出し分ける記録：1 上・2 中・4 下、0 はいつも。解析 50 の 6-1）。倒したときの点は種類ごとの表 kill（下）から、試作の側で引く（レイノス2 解析 54）
+            sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], k[0], hp, t, k[2], 1 if len(k) > 3 else 0, d['handlers'][t], par, route, gi]); route = 0   # 終わりの 5 つ：門の役（任務 2）、原作の処理の番地（絵と動きを選ぶ鍵）、記録の添え値（種類の中の型を選ぶ。任務 6 の $060A66C4 で使う。解析 40）、道（任務 6 の要塞の道の印 $002FFC35 で出し分ける記録：1 上・2 中・4 下、0 はいつも。解析 50 の 6-1）。倒したときの点は種類ごとの表 kill（下）から、試作の側で引く（レイノス2 解析 54）。gi＝組の番号（l2.keys の並び。検証 34 章）
     # 始めの限界（実機の $060202E0〜：自機が動ける範囲。解析 14）。任務 1 は右が 5120、任務 2 は上が 1408。任務 1 はそこの敵を倒すと開く（実機）。任務 2 は門の敵（$060A4190）を壊すと両方開く（プログラム）
     if i == 0: gates.append([0, 5120 - c['X0'], 0, 130])                              # 任務 1：点が 130×難しさ になると開く（本体 $06038CA0）。壁までに置かれた敵の点の合計がちょうど 130
     if i == 1: gates.append([0, 3072 - c['X0'], 1])                                   # 任務 2：右 3072。門の敵を壊すと開く
@@ -145,7 +147,7 @@ def l2spawns(i, c):
 # 任務 5：終点の敵（解析 15）。右の端で敵がいなくなると、会話のあと種類 11（$060A1CA8、耐久力 10000）が出て、倒すと終わる。出る場所は別の区間（横 2240〜2560）だが、試作では右の端に出す【仮】
 for i, title in enumerate(L2):
     c = L2M[i]; sp, gates = l2spawns(i, c)
-    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'sp': sp, 'gates': gates, 'gy': (1408 - c['Y0']) if i == 1 else None, 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
+    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'gates': gates, 'gy': (1408 - c['Y0']) if i == 1 else None, 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
         'kill': {h: v['kill'] for h, v in L2Y[str(i + 1)].items() if v.get('kill')}}}   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
     print('レイノス2 任務 %d：当たり %d、敵 %d' % (i + 1, len(out[21 + i]['rects']), len(sp)), {k: sum(1 for q in sp if q[2] == k) for k in 'gftrb'})
 out = dict(sorted(out.items()))
