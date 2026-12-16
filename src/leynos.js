@@ -137,8 +137,8 @@ const LS = (function () {
     e.vy = Math.max(e.vy, -2); e.x += e.vx * PX; e.y += e.vy * PX; e.face = dir;
     if (e.pt < 768 && e.pt % 64 === 0 && Math.abs(m.y - e.y) < 12 * PX) w.shots.push({ x: e.x, y: e.y, vx: dir * 2 * VPF, vy: 0, life: 8, big: 0, own: 1, dmg: 1 });   // 撃つのは拍子（64 フレームごと）で、自機との高さの差が 12 px 未満のとき（種類 1 の決まり。$2C4E で「撃つ」のビットを見て $E804 を呼ぶ）。弾は物の位置から、向きへ 2 px／f、威力 1（$2B3E〜・$E804。解析 28）
     if (!onScreen(s, e, 120)) e.hp = 0; }
-  // 機体・別の種類（原作 $C27A → $4E8E。値の組 $D072）：敵の機体と同じ撃ち方。耐久力 3。跳ぶ速さが大きい（−3.75。ここでは敵の機体の値のまま【仮】）
-  const suit2 = (w, s) => K.spawn(w, s, 'suit', { art: 'lyu_suit2', hp: 4 * hp1(), hp0: 4 * hp1(), col: '#3a9a7a' });
+  // 機体・別の種類（原作 $C27A → $4E8E。値の組 $D072）：敵の機体と同じ撃ち方。耐久力 3。跳ぶ速さが大きい（−3.75。値の組 lysuit2。試作 203）
+  const suit2 = (w, s) => K.spawn(w, s, 'suit', { art: 'lyu_suit2', pset: 'lysuit2', hp: 4 * hp1(), hp0: 4 * hp1(), col: '#3a9a7a' });
   // 面に共通の物の 1 フレーム
   function common(w, s) { for (const e of w.enemies) { if (!e.ls || (e.hp <= 0 && !e.keep)) continue;
     if (e.kind) placedStep(w, s, e); else if (e.type === 'lyboss') bossStep(w, s, e); else if (e.vmax) zgStep(w, s, e); else if (e.type === 'lycruA' || e.type === 'lycruE') cruStep(w, s, e);
