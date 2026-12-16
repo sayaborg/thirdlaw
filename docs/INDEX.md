@@ -164,7 +164,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-32.md` | レイノス 解析 32：BURST の中身（試作 192） |
 | `handoff/leynos-code-analysis-33.md` | レイノス 解析 33：残りの【仮】を確かめた（試作 202） |
 
-### レイノス2（SS）の解析（`docs/handoff/`、50 本）
+### レイノス2（SS）の解析（`docs/handoff/`、51 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -217,7 +217,8 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-47.md` | レイノス2 解析 47：盾の耐久力の減り方（実） |
 | `handoff/leynos2-analysis-48.md` | レイノス2 解析 48：重い歩く敵（l2hv）の跳ぶ割合とねらいの幅（試作 203。プ） |
 | `handoff/leynos2-analysis-49.md` | レイノス2 解析 49：自機の武器 70 行を撃って測った。任務 2 の落石と飛ぶ敵、任務 6 の $060A37A4 |
-| `handoff/leynos2-analysis-50.md` | レイノス2 解析 50：散弾（SG-V20）の 1 発は、同じ敵に 1 回だけ傷を与える |
+| `handoff/leynos2-analysis-50.md` | レイノス2 解析 50：任務 2 の基地の中（最後の敵・敵を出す物 3 種・終わる条件）、任務 5・6 の艦、任務 6 の上の道と `$060A37A4` の動き |
+| `handoff/leynos2-analysis-51.md` | レイノス2 解析 51：散弾（SG-V20）の 1 発は、同じ敵に 1 回だけ傷を与える |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、18 本）
 

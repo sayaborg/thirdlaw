@@ -386,7 +386,7 @@ function stepCore(w, inp, dt) {
     if (q.k === 'mg' && inp.fire && a.cd < HALF_F && a.rel < HALF_F) { a.cd = q.cd * F; fire(2 * q.kr * keMG() / (pxf(q.v, PXM)), pxf(q.v, PXM), 0);   /* 反動 ＝ 2 × 運動エネルギー ÷ 速さ。運動エネルギー ＝ kr（表の近の威力 ÷ MG-100 の 1000）× バルカン 1 発（試作 182） */ Object.assign(w.shots[w.shots.length - 1], { life: q.life * F, wdR: q.pw, wdB: q.bd, E: q.kr * 0.5 * P.jMG * P.vMG });   /* エネルギーは反動と同じ値（バルカン 1 発 × kr）。傷は原作の近・中・遠（試作 190 で分けた。前は傷 × J で、傷が変わると押す力も変わった） */   // 5 フレームに 1 発、16 px／f、10 フレームで消える（表の 32 バイト目。実測は 8〜9 フレームで画面から消えた）。25 発ごとに、次の 1 発まで 21 フレームあく（実）
       if (--a.mag <= 0) { a.mag = q.mag; a.rel = q.rel * F; } }
     if (q.k === 'sg' && press && a.cd < HALF_F && a.rel < HALF_F) { a.cd = q.cd * F; const v = pxf(q.v, PXM), E = q.kr * keMG(), grp = {};   // 散弾：1 発（16 粒）の運動エネルギーは MG と同じ決まり（近い威力 ÷ 1000 × バルカン 1 発）。反動は 1 発ぶん
-      m.rcv += 2 * E / v / P.gunM;   // 原作の実測（レイノス2 解析 50）：1 発で同じ敵に当たるのは 1 回（傷 208）。表の威力 3000 は粒 1 つでなく 1 発の値なので、粒は運動量を 1/16 ずつ持つ（2026-12-16 案 B。前は粒ごとに 3000 で、反動が 16 倍の 33,600 N·s）
+      m.rcv += 2 * E / v / P.gunM;   // 原作の実測（レイノス2 解析 51）：1 発で同じ敵に当たるのは 1 回（傷 208）。表の威力 3000 は粒 1 つでなく 1 発の値なので、粒は運動量を 1/16 ずつ持つ（2026-12-16 案 B。前は粒ごとに 3000 で、反動が 16 倍の 33,600 N·s）
       for (let k = 0; k < q.n; k++) { const f = (k + 0.5) / q.n, p = (2 * f - 1) * q.vp * 60 * PXM, b = f * q.back * PXM;
         w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: c * v - s_ * p + m.vx, vy: s_ * v + c * p + m.vy, life: q.life * F, big: 0, own: 1, wdR: q.pw, wdB: q.bd, E, p: 2 * E / v / q.n, grp }); }   // p：粒 1 つの運動量（1 発の反動の 1/n）。grp：同じ 1 発の粒の組（同じ相手には 1 回だけ当たる）
       m.ev.push('mg'); if (--a.mag <= 0) { a.mag = q.mag; a.rel = q.rel * F; } }

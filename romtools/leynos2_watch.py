@@ -1,9 +1,10 @@
-"""レイノス2：状態ファイルの中で動いている物（物体 81〜112）を、動きの処理の番地で選んで毎フレーム記録する（解析 49）。
-  python3 romtools/leynos2_watch.py <状態ファイル> <動きの処理(＋04)の番地 16進[,…]> <フレーム数> [保つ: hp]
+"""レイノス2：状態ファイルの中で動いている物（物体 0〜112）を、動きの処理の番地で選んで毎フレーム記録する（解析 49）。
+  python3 romtools/leynos2_watch.py <状態ファイル> <動きの処理(＋04)の番地 16進[,…]> <フレーム数> [保つ: hp|-] [押し続けるボタン[,…]]
 記録（標準出力）：考える処理（＋0）が変わった時と 60 フレームおきの、位置（＋20・＋22。1/16 px、0x4000 が画面の基準）・速さ（＋10・＋12）・耐久力（＋1C）。
 敵の弾（物体 113〜299 で ＋0 が弾の記録 $060390EC〜 を指す物）が出たら、出た所にいちばん近い記録中の物に結びつけ、記録の番地・出た所・はじめの速さを書く。
 最後に、物ごとの まとめ（考える処理の移り変わり・速さの範囲・撃った間）を出す。
-「保つ: hp」を渡すと、自機の耐久力（$060189A8）を毎フレーム 700 に戻す（自機がやられて止まらないように）。"""
+「保つ: hp」を渡すと、自機の耐久力（$060189A8）を毎フレーム 700 に戻す（自機がやられて止まらないように）。
+押し続けるボタン（例 RIGHT）を渡すと、その間ずっと押す（自機を敵へ近づけるため。解析 50 の 6 章）。"""
 import sys, os
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from saturn_emu import Sat
@@ -19,7 +20,7 @@ def main(st, moves, frames, keep=False, keys=()):
         if keep: W16(0x060189A8, 700)
         e.step(list(keys))
         cur = {}
-        for n in range(81, 113):
+        for n in range(0, 113):   # 任務 5・6 の味方の機体は 81 より前の番号に入る
             a = OT + 120 * n
             if L(a + 4) in moves:
                 cur[n] = (L(a), s16(e.peek16(a + 0x20)) / 16 - 1024, s16(e.peek16(a + 0x22)) / 16 - 1024, s16(e.peek16(a + 0x10)) / 16, s16(e.peek16(a + 0x12)) / 16, s16(e.peek16(a + 0x1C)))
@@ -59,4 +60,4 @@ def main(st, moves, frames, keep=False, keys=()):
         print('obj', n, '考える処理の移り変わり', hist[n][:20], '横の速さの最大 %.2f 縦 %.2f' % (mx, my), '撃った', len(shots[n]), '間', g[:30])
 if __name__ == '__main__':
     a = sys.argv
-    main(a[1], {int(x, 16) for x in a[2].split(',')}, int(a[3]), len(a) > 4 and a[4] == 'hp')
+    main(a[1], {int(x, 16) for x in a[2].split(',')}, int(a[3]), len(a) > 4 and a[4] == 'hp', a[5].split(',') if len(a) > 5 else ())
