@@ -84,6 +84,8 @@ const S3 = (function () {
   // 歩く人（種類 48 の副番号 0・2・4）の速さ。実測は 8 人で 0.875〜1.125 px/f。副番号との対応は【推定】
   //  〔訂正 試作 221〕副番号ごとの台本（$83:AB45・$83:AB7B・$83:AB97。解析 84 の 5 章。プ＋実）：[フレーム数, 速さ px／f] の並び。loop から後ろは終わるとくり返す
   //   0：61 止まる → 1.125 を 24 → 0.1875 を 30（足を止めて見回す）→ 1.0 を 47 → 0.1875 と 1.0 をくり返す（くり返しの長さは最初と同じとした【推定】）。2：130 止まる → 1.0。4：88 止まる → 0.875
+  // 吹き飛ぶ物（種類 48 副番号 8。ヴァルケン解析 85 の 2 章。プ・実）：上へ 1 px／f で出て、ステージ3 の重さ 0.148 px／f²（$1958 ＝ 9728/65536）で落ちる。横は動かない。当たりは無い
+  const BLOW = { up: 1, g: 9728 / 65536 };
   const PEOPLE = { 0: { seq: [[61, 0], [24, 1.125], [30, 0.1875], [47, 1]], loop: 2 }, 2: { seq: [[130, 0], [1, 1]], loop: 1 }, 4: { seq: [[88, 0], [1, 0.875]], loop: 1 } };
   function peopleV(p, c) { const q = p.seq; let i = 0; while (c >= q[i][0]) { c -= q[i][0]; i = i + 1 < q.length ? i + 1 : p.loop; } return q[i][1]; }
   // 下へ伸びる物（隔壁 40、場面 16 の種類 7A。解析 83 の 1 章・84 の 3 章。同じ作りで加速だけ違う）：下の端の速さ v は 0 から毎フレーム a ずつ増え、長さ len に足す。下の端が地形に着くと止まる。top は上の端（世界の縦）
@@ -118,7 +120,8 @@ const S3 = (function () {
     else if (k === 0x40) { const e = mk('wall', 110, [13, 32], { x, y, oy: o[2], len: WALL.len0, v: 0, run: 1, art: 's3wall', inWall: 1 }); e.box = [x - 11 * PX, x + 11 * PX, y, y - WALL.len0 * PX, 0]; s.dyn.push(e.box); E.push(e); }   // 隔壁
     else if (k === 0x42) { const e = mk('plat', 200, [40, 8], { x, y, art: 's3plat', inWall: 1 }); e.box = [x - 40 * PX, x + 40 * PX, y + 8 * PX, y - 8 * PX, 2]; s.dyn.push(e.box); E.push(e); } // 壊せる足場（$82:BFE8。箱 80×16、耐久力 200）：下からは抜けて上に乗れ、下＋跳ぶでは降りられない（sim.js の箱の 5 番目の値 2。解析 82 の 3.2）。縦穴をふさぐので、壊さないと下へ行けない
     else if (k === 0x44) E.push(mk('drop', 2048, [7, 8], { x, y, inv: 1, ph: 0, art: 's3drop' }));                                       // 天井から落ちる物（壊せない。$82:BEB8）
-    else if (k === 0x48 && o[3] !== 8) E.push(mk('walker48', 1, [0, 0], { x, y, ph: 0, c: 0, p: PEOPLE[o[3]], art: 's3inf' }));                    // 歩く人（副番号 0・2・4。当たりの箱は無い。解析 82 の 3.3）。絵は歩兵の絵を借りる（見た目）。副番号 8（大型機が通ると吹き飛ぶ飾り）は絵が無いので置かない【未】
+    else if (k === 0x48 && o[3] === 8) E.push(mk('blow48', 1, [0, 0], { x, y, ph: 0, inv: 1, col: '#9a8a6a' }));   // 吹き飛ぶ物（副番号 8、$82:C10F。BLOW）。当たりの処理を呼ばない飾り。絵は原作の絵 $2B28 を取り出していない（色の四角）
+    else if (k === 0x48) E.push(mk('walker48', 1, [0, 0], { x, y, ph: 0, c: 0, p: PEOPLE[o[3]], art: 's3inf' }));                    // 歩く人（副番号 0・2・4。当たりの箱は無い。解析 82 の 3.3）。絵は歩兵の絵を借りる（見た目）。副番号 8（大型機が通ると吹き飛ぶ飾り）は絵が無いので置かない【未】
     else if (k === 0x46) E.push(mk('mine', 120, [8, 8], { x, y, ph: 0, wait: 20 + Math.floor(rnd(s) * 21), art: 's3mine' }));           // 追う機雷
     else if (k === 0x4A) E.push(mk('inf', 1, [6, 8], { x, y, ph: 0, it: 0, spec: INF[0x4A][o[3]] || INF[0x4A][0], art: 's3inf' }));          // 歩兵（副番号で撃ち方が違う。下の INF）
     else if (k === 0x52) E.push({ type: 'suit', pset: 's3walk', pilot: walkPilot, x, y, hp: 180, hp0: 180, art: 's3walk', cy: 14 * PX, suitBox: [24 * PX, 0, 28 * PX], c: 0, t7: 0, ph: 0, dir: -1, off: Math.floor(rnd(s) * 64) - 32 });   // 脚の多い敵（ひな形 $83:AC7F）：ほかの機体と同じ物理で動く（ユーザーの決定 2026-12-16）。off は物ごとの目標のずれ $28（−32〜＋31）。当たりの箱と絵の位置は前の決まった動きのときと同じ
@@ -175,6 +178,9 @@ const S3 = (function () {
       } else if (e.type === 'walker48') { // 歩く人：画面の x が 208 未満になるまで待ち、右へ歩いて画面から出ると消える
         ground(e, 8); if (e.ph === 0 && sx - s.camL < 208) e.ph = 1;
         if (e.ph === 1) { const v = peopleV(e.p, e.c++); e.x += v * PX; e.fr = v ? 1 + Math.floor(e.t / 5) % 6 : 0; if (sx - s.camL > 280) e.hp = -1; }   // 数え c は画面の x が 208 未満になってから進める（$82:C0D0）
+      } else if (e.type === 'blow48') { // 上の BLOW：大型機の横が自分の横以上になると、上へ 1 px／f で飛び出し、重さで落ちて、画面の下で消える
+        const c = E.find(q => q.type === 'carrier'); if (e.ph === 0 && c && c.x >= e.x) { e.ph = 1; e.v = BLOW.up; }
+        if (e.ph === 1) { e.y += e.v * PX; e.v -= BLOW.g; if (sy - s.camT > 224) e.hp = -1; }
       } else if (e.type === 'laun') { /* 丸い部屋の発射機は room() が動かす */ }
       else if (e.type === 'carrier') { // 大型機：カメラが近づくと右へ飛び去る
         if (e.ph === 0 && s.camL >= CARRIER_GO) { e.ph = 1; say(s, '（通信）大型機の反応', 2); }

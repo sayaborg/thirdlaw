@@ -56,7 +56,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 
 <!-- LIST -->
 
-### ヴァルケン（SFC）の解析（`docs/handoff/`、70 本）
+### ヴァルケン（SFC）の解析（`docs/handoff/`、71 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -130,7 +130,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-82.md` | ヴァルケン プログラム解析 82（2026-12-16）：「片方だけ」の物を両方で確かめる（その 1） |
 | `handoff/valken-code-analysis-83.md` | ヴァルケン 解析 83：残りの 5 行を「両方」に（場面 10 の 60、場面 11 の 00、場面 16 の 70・72・7A・78、場面 17 の最後の敵） |
 | `handoff/valken-code-analysis-84.md` | ヴァルケン 解析 84：浅かった所を両方で深める（V16・V19・V24・V26・V28・V50・V69・V71） |
-| `handoff/valken-code-analysis-85.md` | ヴァルケン解析 85：V46 場面 7 の樽（地図の書きかえ）と V28 副番号 8（吹き飛ぶ物） |
+| `handoff/valken-code-analysis-85.md` | ヴァルケン 解析 85：実装スレッドの問い（V46 場面 7 の樽、V28 副番号 8） |
 
 ### レイノス（MD）の解析（`docs/handoff/`、36 本）
 
@@ -173,7 +173,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-35.md` | レイノス 解析 35：「プだけ」の物を実機で確かめ、46 行を「両方」に |
 | `handoff/leynos-code-analysis-36.md` | レイノス 解析 36：脚で歩く敵・別の種類（L20）の跳ぶ条件と速さ |
 
-### レイノス2（SS）の解析（`docs/handoff/`、56 本）
+### レイノス2（SS）の解析（`docs/handoff/`、57 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -233,7 +233,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-54.md` | レイノス2 解析 54：倒したときの点と「倒した量」（全種類） |
 | `handoff/leynos2-analysis-55.md` | レイノス2 解析 55：残りの敵を読んで実機で確かめた（coverage の R4〜R26） |
 | `handoff/leynos2-analysis-56.md` | レイノス2 解析 56：残っていた浅い所（R2・R8・R9・R19・R21）を両方で深めた |
-| `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（誘導弾と爆発の傷、記録の残り、R4 爆弾、技 2208、R11 部品、R13 並び、R14 型、R26 位置） |
+| `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、23 本）
 
