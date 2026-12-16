@@ -309,7 +309,7 @@ function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur:
 // レイノス2 の傷 1 あたりのエネルギー ＝ L2K × バルカンの威力 1 あたり（P.dmgJ）。ユーザーの決定 2026-12-16（weapon-scale-proposal 14.3 の案 3）：MG-100 の中の段 26 ＝ バルカン 18 にそろえる。
 //  1 あたり 18 ÷ 26 × 2613 J ＝ 1809 J（試作 191 までは 18 ÷ 25 ＝ 1882 J。「MG-100 の 25」は誤りだった）
 const L2K = 18 / 26;
-const GAME_U = { v: { px: PXM, fps: 60, vw: 256, vh: 224, hit: 1, en: 1, iframe: 24 }, l: { px: LY_PX, fps: 60, vw: 320, vh: 224, hit: 18, en: 18, iframe: 0 }, l2: { px: PXM, fps: 60, vw: 256, vh: 224, hit: L2K, en: L2K, iframe: 0 } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+const GAME_U = { v: { px: PXM, fps: 60, vw: 256, vh: 224, hit: 1, en: 1, iframe: 24 }, l: { px: LY_PX, fps: 60, vw: 320, vh: 224, hit: 18, en: 18, iframe: 0 }, l2: { px: PXM, fps: 60, vw: 320, vh: 224, hit: L2K, en: L2K, iframe: 0 } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 作品の単位の表から、原作の値（px・フレーム）を物理の値へ直す数を作る（段階 3-3。換算の元はこの表だけ）。px：1 px の長さ [m]、fps：原作の 1 秒のフレーム数、vpf：1 px／フレーム ＝ 何 m/s。
 //  レイノス2 の 1 px ＝ PXM は【推定】（PDEF の l2 の注）
 //  vw・vh：画面の大きさ（原作の px）。画面の幅（page.html の VW）・カメラ（各作品の cam）・画面の外の判定は、ここから引く（段階 3）。レイノス2 の原作は 320×224（検証 17.2・22 章）だが、試作は 256 のまま【仮】
