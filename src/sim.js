@@ -828,6 +828,7 @@ function stepSuit(w, en, dt) {   // 敵の機体は自分の値の組 em.P を�
     const g0 = groundAt(en.x, en.y + 2), g = g0 > -1e8 ? g0 : en.y, em = sw.m;
     em.x = en.x - EP.hip[0]; em.y = g + EP.hStand - EP.hip[1]; em.feet.forEach(f => { f.x = en.x; f.y = g; f.st = 'ST'; });
     if (en.air) { em.y = en.y + EP.hStand - EP.hip[1]; em.vy = en.vy0 || 0; em.feet.forEach(f => { f.y = en.y; f.st = 'AIR'; f.phi = 0; f.om = 0; }); } // 空中に出る機体（運ぶ機体から落ちるもの）：en.y を足元の高さとして、足を浮かせた状態で始める
+    em.vx = en.vx0 || 0;   // 横の速さを持って出る機体（ヴァルケンの種類 6C：出す処理 $84:C5F0 が ＋1A に −2 px／f。試作 231）
     en.w = sw; en.tAI = 1e9; en.t = 0; en.dir = 0; en.pj = false; en.off = ((en.x * 7.1) % 9.6 + 9.6) % 9.6 - 4.8;
   }
   const em = en.w.m, EP = em.P, dx = pm.x - em.x;
