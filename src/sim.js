@@ -206,7 +206,7 @@ function zgAlloc(P, D, tau, e, prev) {
 }
 
 // 面をまたいで持ち越す物の入れ物：v＝ヴァルケンの武器（原作どおり持ち越す）、won＝結末を分ける目標を果たした場面（vscene.js が書く）
-const newCarry = () => ({ v: null, won: {} });
+const newCarry = () => ({ v: null, won: {}, flag: {} });   // flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）
 function newWorld(ps) {   // ps：機体の値の組（敵の機体）。無ければ自機の値 P（画面と試験が書きかえる、自機の組そのもの）
   const mp = ps ? cloneP(ps) : P, w = {
     t: 0,

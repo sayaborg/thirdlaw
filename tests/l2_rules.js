@@ -22,7 +22,7 @@ const mk = n => { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s 
 // 4. 任務 6 の腕 3 本（検証 29.1）：出た所のずれ、待ち、段 1・段 2 の動きの合計
 { const { w, s } = mk(26); w.ghost = 1; const sp = s.d.l2.sp, res = [];
   for (const h of Object.keys(T.R22.arm)) { const o = sp.find(q => q[7] === h); if (!o) { res.push(h + ' 無し'); continue; } }
-  const o0 = sp.find(q => q[7] === '60A8764'), P0 = w.m.x, dx = s.X(o0[0] - 150) - P0; w.m.x += dx; w.m.y = s.Y(o0[1]); for (const f of w.m.feet) { f.x += dx; f.y = w.m.y; } VS.cam(w, true); s.todo.forEach(t => { if (!Object.keys(T.R22.arm).includes(t.o[7]) && t.o[7] !== '60A8764') t.done = 1; });
+  VS.kit.l2t.l2free(s, 1); const o0 = sp.find(q => q[7] === '60A8764'), P0 = w.m.x,   /* 限界は開けて運ぶ（試験の操作） */ dx = s.X(o0[0] - 150) - P0; w.m.x += dx; w.m.y = s.Y(o0[1]); for (const f of w.m.feet) { f.x += dx; f.y = w.m.y; } VS.cam(w, true); s.todo.forEach(t => { if (!Object.keys(T.R22.arm).includes(t.o[7]) && t.o[7] !== '60A8764') t.done = 1; });
   run(w, 2); const arms = s.act.filter(e => T.R22.arm[e.h]), at0 = new Map(arms.map(e => [e, [e.x, e.y]]));
   const cut = s.cut22; run(w, 700, () => { w.m.x = s.X(o0[0] - 150); });
   for (const e of arms) { const q = T.R22.arm[e.h], ex = q.v1[0] * q.n1 + q.v2[0] * q.n2, ey = -(q.v1[1] * q.n1 + q.v2[1] * q.n2), a = at0.get(e); res.push([e.h, ((e.x - a[0]) / P).toFixed(2), ((e.y - a[1]) / P).toFixed(2), ex.toFixed(2), ey.toFixed(2)]); }
@@ -77,18 +77,23 @@ const mk = n => { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s 
   s.todo.forEach(t => { t.done = 1; }); run(w, 1); const c = [s.camL + s.vw / 2, s.camT + s.vh / 2], far = { h: '60A66C4', x: s.X(c[0] + 1001), y: s.Y(c[1]), hp: 1000, hp0: 1000, age: 0, k7: 100, par: 0 };
   s.act.push(far); const dp0 = s.pen; run(w, 1); const said = []; const o = s.d.l2.sp.find(q => q[7] === '60A37A4');
   say(hp.join(',') === '1000,1000,1000,1000,300' && far.gone && s.pen - dp0 === 1000 && o && (o[8] & 15) === 7, '68 機：副種類 0〜4 の耐久力 ' + hp.join('・') + '、逃げて罰点 ＋' + (s.pen - dp0) + '（原作 1000）。人型の見つけた時の会話 ' + (o ? o[8] & 15 : '無し') + '（原作 7）'); }
-// 13. 任務 2 の区域の入れかわり（検証 53 章。試作 247）：門を壊す前は中心の横が $13A00 をこえても縦のまま。壊したあと、こえた拍に会話 1 を出し、軸が横（0）の区域へ
-{ const { w, s } = mk(22); w.ghost = 1; const m = w.m, at = 0x13A00 / 16 - s.d.l2.o[0], go = x => { const d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); };
-  run(w, 1); const ax0 = s.zn.kax; s.gates.forEach(g => { g.open = 1; }); s.limR = null; s.gy = null; go(at + 40); run(w, 2); const before = [s.zn.kax, !!s.swap];
-  s.todo.forEach(t => { t.done = 1; }); s.act.forEach(e => { if (e.gate) e.hp = 0; }); s.act = s.act.filter(e => e.hp > 0); go(at - 200); run(w, 2); const mid0 = !!s.swap; go(at + 40); run(w, 2);
-  say(ax0 === 1 && before.join() === '1,false' && !mid0 && s.swap && s.zn.kax === 0 && /会話 1/.test(s.msg || ''), '任務 2 の区域：始めの軸 ' + ax0 + '、門の前 ' + before.join('・') + '、門のあと手前で ' + mid0 + '、こえて ' + (s.swap ? '入れかわり・軸 ' + s.zn.kax + '・' + s.msg : '入れかわらない') + '（原作 1 → 0、会話 1）'); }
+// 13. 任務 2 の区域の入れかわり（検証 53・56.7・58.1 章。試作 247・249。入れかわりは任務の段階 L2DEF[22].seq の段で、会話の番号 s.tk が 1 になる）：門を壊す前は中心の横が $13A00 をこえても縦のまま。壊したあと、こえた拍に会話 1 を出し、下の限界を 512 へ寄せ終えたら軸が横（0）の区域へ（原作は 65 拍）
+{ const { w, s } = mk(22); w.ghost = 1; const m = w.m, at = 0x13A00 / 16 - s.d.l2.o[0], open = () => T.l2free(s), go = x => { const d = s.X(x) - m.x, e = s.Y(300) - m.y; m.x += d; m.y += e; for (const f of m.feet) { f.x += d; f.y += e; } VS.cam(w, true); };   // 原作の状態と同じく、登ったあとの高さ（縦 300）へ運ぶ
+  run(w, 1); const ax0 = s.zn.kax; open(); go(at + 40); run(w, 2); const before = [s.zn.kax, s.tk === 1];   // 限界は開けて運ぶ（運ぶための試験の操作）
+  s.todo.forEach(t => { t.done = 1; }); s.act.forEach(e => { if (e.gate) e.hp = 0; }); s.act = s.act.filter(e => e.hp > 0); go(at - 200); run(w, 2); open(); const mid0 = s.tk === 1; go(at + 40); run(w, 1); const said = s.msg, f0 = s.f, n = run(w, 300, () => s.zn.kax === 0), f1 = s.f;
+  say(ax0 === 1 && before.join() === '1,false' && !mid0 && s.tk === 1 && n > 0 && s.lim[3] === 512 && /会話 1/.test(said || ''), '任務 2 の区域：始めの軸 ' + ax0 + '、門の前 ' + before.join('・') + '、門のあと手前で ' + mid0 + '、こえて ' + (s.tk === 1 ? said + '、' + (f1 - f0) + ' 拍あと下の限界 ' + s.lim[3] + ' で軸 ' + s.zn.kax : '入れかわらない') + '（原作 1 → 0、会話 1、65 拍・512）'); }
 // 14. R28 の着地（検証 52.2・56.3。試作 248）：上限の速さ（6 px／f）で着くと強い着地 72 拍、それより遅いと 27 拍
 { const at = (w, s, x) => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; };
   const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); let a = null; run(w, 600, () => { at(w, s, 700); for (const q of s.mine) if (q.ph === 'land') q.wasLand = 1; a = s.mine.find(q => q.wasLand && q.ph === 'stand'); return a; }); const got = [], y0 = a.y;   // 一度着地して立った物を、その所から持ち上げて落とす
   for (const up of [20, 400]) { a.y = y0 + up * S.PXM; a.ph = 'fall'; a.vy = 0; a.vx = 0; let n = 0, v = 0; run(w, 600, () => { at(w, s, 700); if (a.ph === 'fall') v = a.vy; if (a.ph === 'land') n++; else if (n) return 1; }); got.push([up, v.toFixed(2), n]); }
   say(got[0][2] === 27 && got[1][2] === 72, 'R28 の着地：' + got.map(q => q[0] + ' px 上から（着く前の速さ ' + q[1] + '）' + q[2] + ' 拍').join('、') + '（原作 27・72）'); }
-// 15. R21 の会話 13 の印（検証 56.8。試作 248）：要塞の道が決まってから時計（1＝61 拍）が 120 に着いた時に敵が残っていれば立つ。先に敵がいなくなれば立たない
-{ const res = []; for (const left of [1, 0]) { const { w, s } = mk(26); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = left ? [{ h: '60A0060', x: w.m.x, y: w.m.y, hp: 10, hp0: 10, age: 0, k7: 100, still: 1 }] : [];
-  s.route = 1; s.clk0 = s.f; let at = -1; run(w, 120 * 61 + 5, i => { if (s.slow13 && at < 0) at = s.f - s.clk0; }); res.push([s.slow13, at]); }
-  say(res[0][0] === 1 && res[0][1] === 120 * 61 && res[1][0] === 0, 'R21 の会話 13 の印：敵が残る時 ' + res[0].join('・') + ' 拍、敵がいない時 ' + res[1][0] + '（原作 立つ・120×61 拍、立たない）'); }
+// 15. 任務 3 の印（$002FFC02 のビット 4。検証 56.8・60.1。試作 249）：試合の時計（1＝61 拍。相手が出た時から）が 120 に着いても相手が残っていれば立ち、面をまたいで（w.carry.flag.late3）任務 6 の R21 の見つけた時の会話を 13 にする。先に倒せば立たない
+{ const res = []; for (const left of [1, 0]) { const { w, s } = mk(23); w.ghost = 1; run(w, 400, () => s.foe); let at = -1; run(w, 120 * 61 + 5, () => { if (!left && s.foe) s.foe.hp = 0; if (w.carry.flag.late3 && at < 0) at = s.f - s.clk0; }); res.push([!!w.carry.flag.late3, at]); }
+  const { w, s } = mk(26); w.ghost = 1; w.carry.flag.late3 = 1; VS.kit.l2t.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); run(w, 1); const o = s.d.l2.sp.find(q => q[7] === '60A37A4'), e = { h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8], ph: 'wait' }; s.act.push(e); run(w, 2);
+  say(res[0][0] && res[0][1] === 120 * 61 && !res[1][0] && s.tk === 13, '任務 3 の印：相手が残る時 ' + res[0].join('・') + ' 拍、先に倒した時 ' + res[1][0] + '、印のあと任務 6 の R21 を見つけた会話 ' + s.tk + '（原作 立つ・120×61 拍、立たない、13）'); }
+// 16. 任務の段階（検証 60.3・60.4・61.1。試作 249）：任務 6 は中心の横 5120 以上で敵が 0 なら右の限界を 8192 へ（敵が残る間は開けない）。任務 7 は時計 20 で会話 1、60 で下の限界を開ける（下へ寄せ始める）
+{ const ox = (s, v) => v - s.d.l2.o[0] + 1024, go = (w, s, x) => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); }, res = [];
+  for (const left of [1, 0]) { const { w, s } = mk(26); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = left ? [{ h: '60A0060', x: w.m.x, y: w.m.y, hp: 10, hp0: 10, age: 0, k7: 100, still: 1 }] : []; s.lim[1] = s.W; T.l2edge(s); go(w, s, ox(s, 5120) + 200); run(w, 600, () => { w.m.vx = 0; }); res.push(s.lim[1] + s.d.l2.o[0] - 1024); }
+  const { w, s } = mk(27); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const b0 = s.lim[3]; let t1 = -1, t60 = -1; run(w, 61 * 61, () => { if (s.tk === 1 && t1 < 0) t1 = s.f; if (s.lim[3] > b0 && t60 < 0) t60 = s.f; });
+  say(res[0] !== 8192 && res[1] === 8192 && t1 === 20 * 61 && t60 === 60 * 61, '任務の段階：任務 6 の右の限界 敵が残る時 ' + res[0] + '・敵が 0 の時 ' + res[1] + '（原作 開けない・8192）、任務 7 の会話 1 ' + t1 + ' 拍・下を開け始める ' + t60 + ' 拍（原作 20×61・60×61）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
