@@ -9,9 +9,9 @@ for (const g of GS) { S.setWorld(S.G0 * g); const ns = Object.keys(S.PSETS); nam
   for (const n of ns) { const bad = check(S.PSETS[n]); if (bad.length) { console.log(n + '（' + g + ' G）NG：' + bad.join('、')); ng++; } } }
 console.log('値の組 ' + names.length + ' 個（' + names.join('・') + '）× 重力 ' + GS.length + ' 通り：' + (ng ? 'NG ' + ng + ' 件' : 'ok'));
 let ng2 = 0; S.setWorld(S.G0);
-for (const n of ['valken', 'leynos', 'l2']) { S.PSETS.player = S.PSETS[n]; S.useP(S.PSETS.player); const bad = check(S.P); if (bad.length) { console.log('機体 ' + n + ' を選んだあとの P NG：' + bad.join('、')); ng2++; }
+for (const n of ['valken', 'leynos', 'l2'].concat(Object.keys(S.L2BODY).map(k => 'l2b' + k))) { S.PSETS.player = S.PSETS[n]; S.useP(S.PSETS.player); const bad = check(S.P); if (bad.length) { console.log('機体 ' + n + ' を選んだあとの P NG：' + bad.join('、')); ng2++; }
   const w = S.newWorld(); for (let i = 0; i < 240; i++) S.step(w, { mx: 1, walk: true, aimX: w.m.x + 30, aimY: w.m.y }, 1 / 240); const m = w.m;
   if (![m.x, m.y, m.vx, m.vy, m.th, m.om].every(isFinite)) { console.log('機体 ' + n + '：1 秒歩かせたら位置か速さが数でなくなった'); ng2++; } }
 S.setWorld(S.G0);
-console.log('機体を選んだあとの値（valken・leynos・l2。1 秒歩かせる）：' + (ng2 ? 'NG ' + ng2 + ' 件' : 'ok'));
+console.log('機体を選んだあとの値（valken・leynos・l2 とレイノス2 の 8 機。1 秒歩かせる）：' + (ng2 ? 'NG ' + ng2 + ' 件' : 'ok'));
 console.log(ng + ng2 ? 'NG' : 'ok'); if (ng + ng2) process.exitCode = 1;
