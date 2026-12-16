@@ -37,7 +37,7 @@ python3 tools/make_placeholder_art.py  # 仮の絵を作り直す（地形を変
 |---|---|
 | `src/sim.js` | 物理（機体、脚、噴射、反動、敵）。Node.js でもブラウザでも動く |
 | `src/page.html` | 画面の雛形（描画、入力、HUD） |
-| `src/stage1.js`・`stage1boss.js`・`stage2.js`・`stage3.js` | ヴァルケン ステージ1〜3 |
+| `src/stage1.js`・`stage1boss.js`・`stage2.js`・`stage3.js` | ヴァルケン ステージ1〜3（ステージ1 の当たりと配置は `assets/original/stage1data.js`、仮の地形は `assets/placeholder/stage1data.js`） |
 | `src/vscene.js` | ヴァルケンの場面 4〜17 と、レイノス2 の任務 1〜7 |
 | `src/leynos1.js`・`src/leynos.js` | レイノスの 1 面目と共通の道具、残りの面 |
 | `assets/original/` | 原作から取り出した絵とデータ（`art.json`、マップ画像、部品の絵、エミュレータの状態ファイル）。**公開前に取り除く** |

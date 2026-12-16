@@ -156,7 +156,7 @@ const S3 = (function () {
         e.fr = Math.floor(s.t * 12) % 20; e.mir = dxp > 0;
       } else if (e.type === 'laun') { /* 丸い部屋の発射機は room() が動かす */ }
       else if (e.type === 'carrier') { // 大型機：カメラが近づくと右へ飛び去る
-        if (e.ph === 0 && s.camL >= CARRIER_GO) { e.ph = 1; say(s, '気をつけてください。', 2); }
+        if (e.ph === 0 && s.camL >= CARRIER_GO) { e.ph = 1; say(s, '（通信）大型機の反応', 2); }
         if (e.ph === 1) { e.vx = Math.min(e.vx + 0.06 * VPF, 6 * VPF); e.vy = Math.min(e.vy + 0.01 * VPF, 1 * VPF); e.x += e.vx / FPS; e.y += e.vy / FPS; if (sx - s.camL > 400) { e.hp = -1; s.exit = true; } }
       }
     }

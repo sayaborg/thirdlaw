@@ -2,7 +2,7 @@
 """仮の絵を作る（このリポジトリのために新しく描く、単純な図形だけの絵）。
   python3 tools/make_placeholder_art.py -> assets/placeholder/art.json
 原作の絵は使わない。使うのは、絵の大きさと、部品が占める四角の範囲（数値）だけ。
-地形の絵は src/stage1.js の当たりの四角から描く。
+地形の絵は assets/placeholder/stage1data.js（仮の地形）の当たりの四角から描く。原作の地形は使わない。
 """
 import os, re, json, io, base64, random
 from PIL import Image, ImageDraw
@@ -94,8 +94,8 @@ art['s1bg2wrap'] = enc(t); META['s1bg2wrap'] = [512, 256, 0, 0, 1]
 mdst = os.path.join(root, 'assets', 'placeholder', 'artmeta.js')
 open(mdst, 'w').write('const ARTMETA = ' + json.dumps(META) + ';\n')
 
-# 地形：当たりの四角をそのまま描く
-src = open(os.path.join(root, 'src', 'stage1.js'), encoding='utf-8').read()
+# 地形：仮の地形の当たりの四角をそのまま描く
+src = open(os.path.join(root, 'assets', 'placeholder', 'stage1data.js'), encoding='utf-8').read()
 rects = json.loads(re.search(r'rects:\s*(\[\[.*?\]\])', src, re.S).group(1))
 W, H = 5632, 976
 bg = Image.new('RGBA', (W, H), (18, 22, 30, 255)); d = ImageDraw.Draw(bg)
