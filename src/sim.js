@@ -130,10 +130,9 @@ function setEnemies(a) { ENEMIES = a; }
 function setSolids(a) { SOLIDS = a; }
 // 5番目の値が 1 の箱は「すり抜け足場」：上から乗れるが、下からは通り抜け、胴体は当たらない。下＋ジャンプで降りられる
 // 5番目の値が 2 の箱は、すり抜け足場と同じだが降りられない（ヴァルケン ステージ3 の壊せる足場 42。解析 82 の 3.2）
-let IGN = null; // いま降りようとしている足場の上面（その足場には乗らない）
-function groundAt(x, yMax) { // x の位置で、yMax 以下にある一番高い上面
+function groundAt(x, yMax, ign = null) { // x の位置で、yMax 以下にある一番高い上面。ign：降りようとしているすり抜け足場の上面（その足場には乗らない。機体の m.ign）
   let g = -1e9;
-  for (const r of SOLIDS) if (x >= r[0] && x <= r[1]) { const t = topOf(r, x); if (t <= yMax && t > g && !(r[4] && IGN !== null && Math.abs(t - IGN) < 0.05)) g = t; }
+  for (const r of SOLIDS) if (x >= r[0] && x <= r[1]) { const t = topOf(r, x); if (t <= yMax && t > g && !(r[4] && ign !== null && Math.abs(t - ign) < 0.05)) g = t; }
   return g;
 }
 // 上面は傾いていてもよい（r[5], r[6] = 左端・右端の高さ。なければ水平）
@@ -411,18 +410,18 @@ function impulse(m, px, py, jx, jy) {
 //  足が床に着いているあいだ：足は床に吸いついていて、脚は胴体を床へ引き寄せることも押すこともできる（引ける力は磁石の力まで）。
 //   脚に重さがないので、これは「胴体に aMag の重さがかかり、脚が押して支える」のと式の上で同じになる（足が床を押す力 ＝ 磁石の力 ＋ 脚が押す力）。そこで、そのあいだだけ G を aMag として計算する。
 //  足が離れていて、床が届く距離にあるあいだ：磁石が足（重さのある点）を床へ引く。反作用は床が受ける。
-let MAGN = false, MAGON = false;
+// 段階 3：この機体がこのステップで感じる重力 gM と磁石の状態（magN・magOn）は、step が求めて stepCore へ渡す。
+//  前は面の重力 G と MAGN・MAGON（全体の変数）を書きかえていたので、中で動く敵の機体の step が自機の値を消し、敵は自機の磁石の重さで落ちていた。
 function step(w, inp, dt) {
-  const P = w.m.P, g0 = G, aMag = w.aMag || 0; MAGN = false; MAGON = g0 === 0 && aMag > 0 && !w.ghost;
-  if (g0 === 0 && aMag > 0 && !w.ghost && !(w.m.getup > 0)) {
-    const m = w.m;
-    if (m.feet.some(f => f.st === 'ST' || f.st === 'RL')) G = aMag;
-    else if (Math.abs(wrap(m.th)) < 0.9) MAGN = m.feet.some(f => { const x = f.mass ? f.px : f.x, y = f.mass ? f.py : f.y, g = groundAt(x, y + 0.3); return g > -1e8 && y - g < P.dMag; });
+  const m = w.m, P = m.P, aMag = w.aMag || 0, magOn = G === 0 && aMag > 0 && !w.ghost; let gM = G, magN = false;
+  if (magOn && !(m.getup > 0)) {
+    if (m.feet.some(f => f.st === 'ST' || f.st === 'RL')) gM = aMag;
+    else if (Math.abs(wrap(m.th)) < 0.9) magN = m.feet.some(f => { const x = f.mass ? f.px : f.x, y = f.mass ? f.py : f.y, g = groundAt(x, y + 0.3, m.ign); return g > -1e8 && y - g < P.dMag; });
   }
-  try { stepCore(w, inp, dt); } finally { G = g0; }
+  stepCore(w, inp, dt, gM, magN, magOn);
 }
-function stepCore(w, inp, dt) {
-  const m = w.m, P = m.P; m.ev.length = 0; w.t += dt;
+function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じる重力、magN・magOn：磁石（上の step）
+  const m = w.m, P = m.P, gnd = (x, y) => groundAt(x, y, m.ign); m.ev.length = 0; w.t += dt;
   // シールド（原作：R ボタン）：構えているあいだは撃てない。弾の傷は受けないが、勢いは受ける。
   // 原作は構えているあいだ歩けず跳べないが、ここでは動きはそのまま（ユーザーの決定）
   m.shield = !!inp.shield && m.hp > 0;
@@ -435,10 +434,10 @@ function stepCore(w, inp, dt) {
   if (m.getup > 0) {
     m.getup -= dt;
     const u = clamp(1 - m.getup / P.tGetup, 0, 1), k = u * u * (3 - 2 * u), q = m.gu;
-    const gG = Math.max(groundAt(q.x, q.y + 2), -1e3);
+    const gG = Math.max(gnd(q.x, q.y + 2), -1e3);
     m.th = q.th * (1 - k); m.y = q.y + (gG + P.hStand - P.hip[1] - q.y) * k; m.x = q.x;
     m.vx = m.vy = m.om = 0; m.vcmd = 0; m.boost = false; m.dbg.sup = 2; m.dbg.Fy = 0; m.dbg.slip = false; m.dbg.cp = m.x;
-    m.feet.forEach((f, i) => { f.x = m.x + (i ? 1 : -1) * P.stance; f.y = Math.max(groundAt(f.x, m.y), gG); f.st = 'ST'; });
+    m.feet.forEach((f, i) => { f.x = m.x + (i ? 1 : -1) * P.stance; f.y = Math.max(gnd(f.x, m.y), gG); f.st = 'ST'; });
     stepShots(w, frame(m), dt);
     return;
   }
@@ -528,20 +527,19 @@ function stepCore(w, inp, dt) {
   }
 
   // ── 力の集計 ──
-  let fx = 0, fy = -P.M * G, tq = 0; const K = P.K, TG = P.TG;
+  let fx = 0, fy = -P.M * gM, tq = 0; const K = P.K, TG = P.TG;
   const feet = m.feet;
   const sup = feet.filter(f => f.st === 'ST' || f.st === 'RL');
   const rolling = sup.length > 0 && sup.every(f => f.st === 'RL');
   const D = m.dbg; D.sup = sup.length; D.slip = false; D.Fx = 0; D.Fy = 0;
-  D.cp = m.x + m.vx / Math.sqrt(G / Math.max(0.5, m.y - (m.dbg.ys || 0)));
+  D.cp = m.x + m.vx / Math.sqrt(gM / Math.max(0.5, m.y - (m.dbg.ys || 0)));
   let vdes = 0;
   m.boost = false;
 
-  IGN = m.ign;
-  if (m.ign !== null && (hip[1] < m.ign - 0.5 || w.t > m.ignT)) m.ign = IGN = null; // 足場の下へ抜けた
+  if (m.ign !== null && (hip[1] < m.ign - 0.5 || w.t > m.ignT)) m.ign = null; // 足場の下へ抜けた
   if (inp.jumpPressed && sup.length && !m.jump) {
     if (inp.crouch && sup.every(f => thinAt(f.x, f.y, 1))) { // 下＋ジャンプ：すり抜け足場から降りる
-      m.ign = IGN = sup[0].y; m.ignT = w.t + 1.5; for (const f of feet) f.st = 'AIR'; sup.length = 0; m.ev.push('drop');
+      m.ign = sup[0].y; m.ignT = w.t + 1.5; for (const f of feet) f.st = 'AIR'; sup.length = 0; m.ev.push('drop');
     } else { m.jump = true; m.jPrep = true; m.jumpT = 0; m.ev.push('jump'); }
   }
 
@@ -563,7 +561,7 @@ function stepCore(w, inp, dt) {
     } else {
       // 脚の送り速度 vcmd は入力へ向かう。滑りを検知したら機体速度へ戻す（トラクション制御）
       const want = inp.mx * P.vWalk * (inp.crouch ? 0.5 : 1);
-      m.vcmd += clamp(want - m.vcmd, -12 * G / G0 * dt, 12 * G / G0 * dt);
+      m.vcmd += clamp(want - m.vcmd, -12 * gM / G0 * dt, 12 * gM / G0 * dt);
       m.vcmd = clamp(m.vcmd, m.vx - 1.2 * K / TG, m.vx + 1.2 * K / TG);
       vdes = m.vcmd;
       a = clamp(P.kv * (vdes - m.vx), -P.aWalk, P.aWalk);
@@ -582,17 +580,17 @@ function stepCore(w, inp, dt) {
     let hr = m.hRef === undefined ? hT : m.hRef;
     hr = Math.min(hr + Math.min(2.5 * K, 6 * (hT - hr) + 0.3) / TG * dt, hT);
     if (m.vy < 0) hr = Math.min(hr, hipH + 0.15 * K); m.hRef = hr;
-    let Fy = clamp(P.M * (G + kz * (hr - hipH) - cz * m.vy), 0, fMax);
+    let Fy = clamp(P.M * (gM + kz * (hr - hipH) - cz * m.vy), 0, fMax);
     if (m.jump && !m.jPrep) Fy = Math.min(fMax, P.M * G0 * P.fJump);
     if (m.jump && m.jPrep) Fy = 0; // 溜め：脚の力を抜いて腰を落とす
     if (hipH < P.hMin) { // 底づき（構造の当たり）
-      const hs = P.M * (G + 900 / K * (P.hMin - hipH) - 60 / Math.sqrt(K) * m.vy);
+      const hs = P.M * (gM + 900 / K * (P.hMin - hipH) - 60 / Math.sqrt(K) * m.vy);
       if (hs > Fy) { Fy = hs; if (m.vy < -1.5) m.ev.push('bottom'); }
     }
     // 姿勢：加速に合わせて前傾、欲しいトルク
     // ローラー中は加速に合わせて大きく傾ける。傾きは「実際に出ている加速＋少し」までに抑える（滑る路面で前のめりに倒れないため）
     const aL = rolling ? sgn(a) * Math.min(Math.abs(a), Math.abs(m.aAct) + 1.5) : a;
-    const thDes = rolling ? clamp(-Math.atan(aL / G) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
+    const thDes = rolling ? clamp(-Math.atan(aL / gM) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
       : clamp(-P.leanK * a, -P.leanMax, P.leanMax);
     m.acmd = aL;
     const tqDes = P.I * (P.kp * wrap(thDes - m.th) - P.kd * m.om);
@@ -609,7 +607,7 @@ function stepCore(w, inp, dt) {
       D.pReq = p;
       if (p < lo || p > hi) { p = clamp(p, lo, hi); Fx = (tqDes - (p - m.x) * Fy) / cyS; } // 姿勢を優先し、水平力を譲る
       if (!rolling && P.noBack && a * Fx < 0 && Math.abs(a) > 1) Fx = 0; // 進みたい向きと逆へは蹴らない（前傾は、支えの端に乗って重力で倒れ込んで作る）
-      const mu = P.mu;   // 摩擦は全部の地面で同じ（滑る床は原作に無い。2026-12-16 案 G で取り除いた）
+      const mu = P.mu;   // 摩擦は全部の地面で同じ（滑る床は原作に無い。2026-12-16 案 gM で取り除いた）
       if (Math.abs(Fx) > mu[0] * Fy) { // 摩擦の限界を超えた → 滑る
         // 歩行中の足は「機体速度 − 脚の送り速度」で地面を滑り、動摩擦はその逆向きにかかる
         const vs = rolling ? 0 : m.vx - vdes;
@@ -626,7 +624,7 @@ function stepCore(w, inp, dt) {
       m.aAct += (Fx / P.M - m.aAct) * Math.min(1, dt * 8);
       D.p = p; D.Fx = Fx; D.Fy = Fy; D.lo = lo; D.hi = hi;
     }
-    if (Fy < 0.3 * P.M * G) // 脚に荷重が乗っていない間は、空中と同じくバーニアで姿勢を保つ
+    if (Fy < 0.3 * P.M * gM) // 脚に荷重が乗っていない間は、空中と同じくバーニアで姿勢を保つ
       tq += clamp(P.I * (30 * wrap(-m.th) - 8 * m.om), -P.I * P.rcs, P.I * P.rcs);
     m.fuel = Math.min(1, m.fuel + dt / P.fuelRe);
   } else {
@@ -634,7 +632,7 @@ function stepCore(w, inp, dt) {
     // ── 空中：脚は力を出せない ──
     const rl = P.noz, f = m.facing;
     const alpha = Math.atan2(rl[1], rl[0] * f), d0 = alpha + Math.PI / 2, R = Math.hypot(rl[0], rl[1]);
-    if (G === 0) {
+    if (gM === 0) {
       // ── 無重力：押したい向き（入力）か、止めにいく向き（入力なし）へ、3 基の噴射で押す。姿勢も噴射だけで戻す ──
       const rvx = w.refVx || 0, rvy = w.refVy || 0, A = P.zgA, my = inp.my || 0, br = inp.noBrake ? 0 : 1;
       const axW = inp.mx ? inp.mx * A : br * clamp(-P.zgKb * (m.vx - rvx), -A, A), ayW = my ? my * A : br * clamp(-P.zgKb * (m.vy - rvy), -A, A);
@@ -671,7 +669,7 @@ function stepCore(w, inp, dt) {
   const pts = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [0, P.head], [b[0], 0], [b[2], 0]].map(q => fr.loc(q));
   if (sup.length) { pts.push([hip[0] - 0.9, yS + 1.6], [hip[0] + 0.9, yS + 1.6], [hip[0] - 0.9, yS + 2.6], [hip[0] + 0.9, yS + 2.6]); } // 脚の高さでも壁に当たる
   for (const wp of pts) {
-    const r = (w.ghost && G === 0) ? null : solidAt(wp[0], wp[1]); if (!r) continue; // 無敵（試験用）：無重力では地形をすり抜ける
+    const r = (w.ghost && gM === 0) ? null : solidAt(wp[0], wp[1]); if (!r) continue; // 無敵（試験用）：無重力では地形をすり抜ける
     // 一番近い面へ押し出す
     // 隣の四角とくっついている面は、地形の中の継ぎ目で、本当の面ではない。浅くめりこんだ点は、継ぎ目でなく本当の面へ押し出す（坂の小さな四角の継ぎ目が壁になって、胴が坂に引っかかり動けなくなっていた。試作 169）。
     //  本当の面が遠い（0.5 K より深い）ときは、今までどおり一番近い面へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）
@@ -708,21 +706,21 @@ function stepCore(w, inp, dt) {
       if (len - f.L > 2 * P.K) { f.px = hipP[0] + ux * f.L; f.py = hipP[1] + uy * f.L; f.pvx = hvx; f.pvy = hvy; return; } // 胴体が急に移された（起き上がりなど）：足を付け直す
       // 脚は力を抜いているので、引っぱる向きにだけ効く（伸びきったら止まる）。縮む向きには膝が曲がるだけで、押し返さない
       let Fr = len > f.L ? -Math.min(mf * 600, Math.max(0, mf * 3600 * (len - f.L) + mf * 120 * (rvx * ux + rvy * uy))) : 0;
-      if (MAGON) Fr = -clamp(mf * 3600 * (len - f.L) + mf * 120 * (rvx * ux + rvy * uy), -mf * 600, mf * 600); // 磁石の靴で床を待つときは、脚を伸ばしたまま保つ（膝の力。反作用は胴体）
+      if (magOn) Fr = -clamp(mf * 3600 * (len - f.L) + mf * 120 * (rvx * ux + rvy * uy), -mf * 600, mf * 600); // 磁石の靴で床を待つときは、脚を伸ばしたまま保つ（膝の力。反作用は胴体）
       let th_ = -Il * (i ? 0.7 : 0.5) * wr;                                 // 股関節のまさつ（左右で少し変えてあり、ばらばらに揺れる）
       // 地面が近づいたら（あと 0.3 秒ほどで届く）脚を股関節の真下へ構える。脚を動かす力なので、胴体も逆に回される
-      const gap = hipP[1] - P.lAir - groundAt(hipP[0], hipP[1]);
+      const gap = hipP[1] - P.lAir - gnd(hipP[0], hipP[1]);
       // 試作 189：磁石の届く床があって、ほとんど止まっているとき（離れる速さ 0.5 m/s 未満）も構える。前は「下へ動いているとき」だけで、床に足先が触れたまま脚が斜めで止まると、いつまでも着地できなかった（ヴァルケン場面 5 の甲板）
-      const appr = m.vy < 0 || (MAGN && m.vy < 0.5);
-      const near = (appr && (G > 0 || MAGON)) ? clamp(1.6 - gap / (0.3 * Math.max(0, -m.vy) + 0.3 * P.K), 0, 1) : 0;
+      const appr = m.vy < 0 || (magN && m.vy < 0.5);
+      const near = (appr && (gM > 0 || magOn)) ? clamp(1.6 - gap / (0.3 * Math.max(0, -m.vy) + 0.3 * P.K), 0, 1) : 0;
       if (near > 0) th_ += Il * (-260 * near * a - 26 * near * wl);
       if (Math.abs(pr) > P.hipLim) th_ += Il * (-400 * (pr - Math.sign(pr) * P.hipLim) - 40 * wr); // 股関節の可動域（胴体に対して ±90°）の端
       const Ft = th_ / len, Fx = Fr * ux + Ft * tx_, Fy = Fr * uy + Ft * ty_;
       let gx = 0, gy = 0;                                                   // 足が地面に当たったとき（倒れているときなど）
       // 足が地面に当たったとき（倒れているときなど）。すり抜け足場には乗らない。股関節が足より下にあるとき（足場の縁から落ちたあとなど）も支えない：足だけ引っかかってぶら下がるのを防ぐ
-      if ((G > 0 || MAGON) && hipP[1] > f.py + 0.3 * f.L) { const g0 = groundAt(f.px, f.py + 0.5 * P.K); if (g0 > -1e8 && f.py < g0 && !thinAt(f.px, g0)) { gy = Math.max(0, mf * (2000 * (g0 - f.py) - 90 * f.pvy)); gx = tilt > 0.9 ? -clamp(f.pvx * mf * 20, -0.8 * gy, 0.8 * gy) : 0; } }
-      if (MAGN) { const g1 = groundAt(f.px, f.py + 0.3), dd = f.py - g1; if (g1 > -1e8 && dd < P.dMag) gy -= 0.5 * P.M * w.aMag * clamp(1 - dd / P.dMag, 0, 1); } // 磁石が足を床へ引く（反作用は床）
-      f.pvx += (Fx + gx) / mf * dt; f.pvy += (Fy + gy - mf * G) / mf * dt; f.px += f.pvx * dt; f.py += f.pvy * dt;
+      if ((gM > 0 || magOn) && hipP[1] > f.py + 0.3 * f.L) { const g0 = gnd(f.px, f.py + 0.5 * P.K); if (g0 > -1e8 && f.py < g0 && !thinAt(f.px, g0)) { gy = Math.max(0, mf * (2000 * (g0 - f.py) - 90 * f.pvy)); gx = tilt > 0.9 ? -clamp(f.pvx * mf * 20, -0.8 * gy, 0.8 * gy) : 0; } }
+      if (magN) { const g1 = gnd(f.px, f.py + 0.3), dd = f.py - g1; if (g1 > -1e8 && dd < P.dMag) gy -= 0.5 * P.M * w.aMag * clamp(1 - dd / P.dMag, 0, 1); } // 磁石が足を床へ引く（反作用は床）
+      f.pvx += (Fx + gx) / mf * dt; f.pvy += (Fy + gy - mf * gM) / mf * dt; f.px += f.pvx * dt; f.py += f.pvy * dt;
       fx -= Fx; fy -= Fy; tq += -((hipP[0] - m.x) * Fy - (hipP[1] - m.y) * Fx) - th_;  // 胴体への反作用：股関節の位置に逆向きの力、股関節の力は逆向きの回す力
       // 股関節の可動域の端は、固い当たりにする：超えたら端へ戻し、脚と胴体の回る速さをそろえる（脚が胴体を回し、胴体が脚を止める）
       { const dx2 = f.px - hipP[0], dy2 = f.py - hipP[1], len2 = Math.hypot(dx2, dy2) || 1e-6, a2 = Math.atan2(dx2, -dy2), pr2 = wrap(a2 - m.th);
@@ -734,13 +732,13 @@ function stepCore(w, inp, dt) {
         } }
       f.phi = clamp(a, -2.6, 2.6); f.om = wl;
     });
-    fy += nAir * mf * G; }                                                  // 空中の足のぶんの重さは、足の側で引いている
+    fy += nAir * mf * gM; }                                                  // 空中の足のぶんの重さは、足の側で引いている
   const Mb = P.M - nAir * P.mFoot;
   // ── 積分 ──
   m.vx += fx / Mb * dt; m.vy += fy / Mb * dt; m.om += tq / P.I * dt;
   m.x += m.vx * dt; m.y += m.vy * dt; m.th += m.om * dt;
 
-  if (G > 0 && tilt > 0.9 && touch && !sup.length && Math.abs(m.vx) < 0.6 && Math.abs(m.om) < 0.6) {
+  if (gM > 0 && tilt > 0.9 && touch && !sup.length && Math.abs(m.vx) < 0.6 && Math.abs(m.om) < 0.6) {
     m.downT += dt;
     if (m.downT > P.tDown) { m.downT = 0; m.getup = P.tGetup; m.gu = { th: wrap(m.th), y: m.y, x: m.x }; m.ev.push('getup'); }
   } else m.downT = 0;
@@ -765,13 +763,13 @@ function stepCore(w, inp, dt) {
   feet.forEach((f, i) => {
     if (f.st === 'ST') {
       if (!reach(f)) { release(f); } // 脚が届かない → 足が離れる
-      else if (groundAt(f.x, f.y + 0.5 * K) < f.y - 0.6 * K) f.st = 'AIR';   // 足の下の床が無くなった（壊れた足場など。車輪の「足場が切れた」と同じ決まり。試作 216）
+      else if (gnd(f.x, f.y + 0.5 * K) < f.y - 0.6 * K) f.st = 'AIR';   // 足の下の床が無くなった（壊れた足場など。車輪の「足場が切れた」と同じ決まり。試作 216）
     } else if (f.st === 'RL') {
       // 車輪の位置：必要な圧力中心（加速するほど重心の後ろ）を前後の車輪で挟む。脚の届く範囲に収める
       const hh_ = hp[1] - f.y - P.ankle, rH = 0.9 * Math.sqrt(Math.max(0.01, P.legMax * P.legMax - hh_ * hh_));
-      const xc = clamp(-P.rollShift * (m.acmd || 0) / G * m.y, -rH + P.rollHalf, rH - P.rollHalf);
+      const xc = clamp(-P.rollShift * (m.acmd || 0) / gM * m.y, -rH + P.rollHalf, rH - P.rollHalf);
       const tx = hp[0] + clamp(xc + (i ? 1 : -1) * P.rollHalf, -rH, rH);
-      const nx_ = f.x + m.vx * dt + clamp(tx - f.x, -6 * P.K * dt, 6 * P.K * dt), g = groundAt(nx_, f.y + 0.5 * K);
+      const nx_ = f.x + m.vx * dt + clamp(tx - f.x, -6 * P.K * dt, 6 * P.K * dt), g = gnd(nx_, f.y + 0.5 * K);
       if (g < f.y - 0.6 * K) { f.x = nx_; f.st = 'AIR'; }       // 足場が切れた
       else { f.x = nx_; f.y = g; }
       if (f.st === 'RL' && !reach(f)) f.st = 'AIR';
@@ -780,7 +778,7 @@ function stepCore(w, inp, dt) {
       f.t = rem <= dt ? 1 : f.t + (1 - f.t) * dt / rem;
       const xt = clamp(hp[0] + m.vx * rem + lead + off(i), hp[0] - 1.0 * P.K, hp[0] + 1.0 * P.K);
       const k = f.t * f.t * (3 - 2 * f.t);
-      let gT = groundAt(xt, hp[1] - 0.3 * K), xT = xt;
+      let gT = gnd(xt, hp[1] - 0.3 * K), xT = xt;
       if (gT > f.y0 + stepMax) { xT = f.x0; gT = f.y0; }         // 段差が高すぎる → その場に下ろす
       if (gT < -1e8) gT = hp[1] - P.lAir - 1;                   // 下に足場がない
       f.x = f.x0 + (xT - f.x0) * k; f.y = f.y0 + (gT - f.y0) * k + 0.3 * P.K * Math.sin(Math.PI * clamp(f.t, 0, 1));
@@ -790,9 +788,9 @@ function stepCore(w, inp, dt) {
       const tx = f.mass ? f.px : hp[0] + P.lAir * Math.sin(ph); // 接地していないときの足の位置：重さのある点として動かした結果
       const ty = f.mass ? f.py : hp[1] - P.lAir * Math.cos(ph);
       f.x += m.vx * dt + clamp(tx - f.x, -30 * P.K * dt, 30 * P.K * dt);
-      const gA = groundAt(f.x, hp[1] - 0.3 * K);
-      f.y = (G > 0 || MAGN) ? Math.max(gA, ty) : ty;
-      if ((G > 0 || MAGN) && ty <= gA && (m.vy <= 1.0 || !thinAt(f.x, gA)) && Math.abs(tx - f.x) < 0.2 * P.K && Math.abs(ph) < 0.25 && !m.jump && tilt < 0.9) {
+      const gA = gnd(f.x, hp[1] - 0.3 * K);
+      f.y = (gM > 0 || magN) ? Math.max(gA, ty) : ty;
+      if ((gM > 0 || magN) && ty <= gA && (m.vy <= 1.0 || !thinAt(f.x, gA)) && Math.abs(tx - f.x) < 0.2 * P.K && Math.abs(ph) < 0.25 && !m.jump && tilt < 0.9) {
         // 歩きより速い勢いで着地したら、入力がなくても車輪で受けて全力で止める（足では追いつけない）
         f.y = gA; f.st = (inp.dash || Math.abs(m.vx) > 1.15 * P.vWalk) ? 'RL' : 'ST'; m.ev.push('land');
       }
