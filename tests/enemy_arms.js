@@ -9,7 +9,7 @@ function run(kit, distPx, dyPx) { S.setWorld(S.G0); S.setEnemies([]); const w = 
   const seen = new Set(), t = []; let lost = 0, hits = 0;
   for (let i = 0; i < 240 * 10; i++) { const h0 = m.hp; S.step(w, { aimX: m.x + 30, aimY: m.y }, dt); if (dyPx) { m.vy = 0; }
     for (const s of w.shots) if (!s.own && !seen.has(s)) { seen.add(s); t.push(Math.round(i / 4)); }
-    if (m.hp < h0) { hits++; lost += h0 - m.hp; } m.hp = Math.max(m.hp, 10); }
+    if (m.hp < h0) { hits++; lost += (h0 - m.hp) / w.dmgJ; } m.hp = Math.max(m.hp, 10 * w.dmgJ); }   // 傷は作品の単位で数える
   const gaps = t.slice(1).map((v, k) => v - t[k]);
   return '弾 ' + t.length + '（最初 ' + (t[0] ?? '—') + ' f、間 ' + [...new Set(gaps)].join('・') + ' f）、当たり ' + hits + '、1 発の傷 ' + (hits ? (lost / hits).toFixed(1) : '—'); }
 console.log('原作：自機の前 60 px：' + run(false, 60, 0));

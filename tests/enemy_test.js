@@ -8,4 +8,4 @@ for(let t=0;t<60;t+=dt){ // 右へ歩き続け、いちばん近い砲台を狙�
   S.step(w,i,dt); for(const e of m.ev){ if(Array.isArray(e)&&e[0]==='hit')hits++; if(Array.isArray(e)&&e[0]==='dead'&&dead===null)dead=t; }
   mt=Math.max(mt,Math.abs(m.th));
 }
-console.log('60 s walking right & shooting: player hp',m.hp,'hits taken',hits,'died at',dead,'turrets destroyed',w.enemies.filter(e=>e.hp<=0).length,'x px',(m.x/PX+STAGE1.px0).toFixed(0),'maxTilt',mt.toFixed(2));
+console.log('60 s walking right & shooting: player hp',+S.hpN(w).toFixed(6),'hits taken',hits,'died at',dead,'turrets destroyed',w.enemies.filter(e=>e.hp<=0).length,'x px',(m.x/PX+STAGE1.px0).toFixed(0),'maxTilt',mt.toFixed(2));

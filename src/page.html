@@ -194,19 +194,18 @@ const ART = /*ART*/;
   // ── 機体の表（画面の「機体」の欄の値 → 機体）。ユーザーの決定 2026-12-04：機体を選んで、どの面にも出られる。武器は機体の作品の物。耐久力は面の単位に直して機体の比を保つ ──
   //  game：機体の作品（武器の一式）。pset：値の組。hpJ：耐久力 [J]（ユーザーの決定 2026-12-04：J でそろえる。weapon-scale-proposal 11 章）：
   //  ヴァルケン 256（威力 1 ＝ バルカンの 1 あたり）＝ 669 kJ、レイノス 16（1 ＝ バルカン 18）＝ 753 kJ、レイノス2 700（傷 1 ＝ L2K）＝ 1266 kJ（試作 192 から。前は 1317）。別の作品の面では、機体の J ÷ 面の作品の自機の J を倍率にする
-  const MECHS = { v: { game: 'v', pset: 'valken', hpJ: 256 * B.dmgJ }, l: { game: 'l', pset: 'leynos', hpJ: 16 * 18 * B.dmgJ }, l2: { game: 'l2', pset: 'l2', hpJ: 700 * L2K * B.dmgJ } };
-  for (const n in L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', pset: 'l2b' + n, hpJ: L2BODY[n][2] * L2K * B.dmgJ };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
-  // ── 作品の表：武器の一式と、面の単位（d はバルカンの威力 1 あたりの J ＝ P.dmgJ）──
-  //  hit：自機が受ける威力 1 の J（計画 E）。レイノスは 1 ＝ バルカン 18。レイノス2 は傷 1 ＝ L2K × d（MG-100 の中の段 26 ＝ バルカン 18。決定 2026-12-16）を、自機の耐久力 700 の単位から試作の 256 の単位に直した
-  //  en：敵の耐久力 1 の J。ヴァルケンとレイノスの敵はバルカンの単位（レイノスの敵は置くときに × 18 してある）、レイノス2 の敵は傷の単位（L2K）
+  const MECHS = { v: { game: 'v', pset: 'valken', hp: 256 }, l: { game: 'l', pset: 'leynos', hp: 16 }, l2: { game: 'l2', pset: 'l2', hp: 700 } };   // hp：耐久力（作品の単位。原作）
+  const mechJ = k => MECHS[k].hp * GAME_U[MECHS[k].game].hit * B.dmgJ;   // 機体の耐久力 [J]
+  for (const n in L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', pset: 'l2b' + n, hp: L2BODY[n][2] };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
+  // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
   //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越す（原作どおり）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）【案：装備の画面ができるまで】
-  const GAMES = { v: { hit: d => d, en: d => d, arms: () => (vArms = vArms || A_.valkenArms()) }, l: { hit: d => 18 * d, en: d => d, arms: () => A_.leynosArms() }, l2: { hit: d => L2K * d * 700 / 256, en: d => L2K * d, arms: () => A_.l2Arms() } };
+  const GAMES = { v: { arms: () => (vArms = vArms || A_.valkenArms()) }, l: { arms: () => A_.leynosArms() }, l2: { arms: () => A_.l2Arms() } };
   let mechNow = 'v';
   function applyMech() { const game = STAGES[stage].game, sel = $('selMech').value; mechNow = sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel;   /* 知らない値（試験の仮の画面の空の値など）は「面の作品の機体」として扱う。試作 185 で直した：前は耐久力が NaN になっていた */
     { const keep = { aMag: P.aMag, tBack: P.tBack, tSho: P.tSho }; PSETS.player = PSETS[MECHS[mechNow].pset]; useP(PSETS.player); Object.assign(P, keep); }   /* 試作 189 で直した：機体の値の組を入れると、面が先に決めた値（磁石の靴 aMag、噴射の強さの欄 tBack・tSho）が消えていた。試作 177 から、画面の版では無重力の面（ステージ3 の外・大気圏突入・レイノス2 任務 6）の磁石の靴が切れていた */
-    const G_ = GAMES[game || 'v']; w.m.wv = GAMES[MECHS[mechNow].game].arms(); w.dmgJ = G_.hit(P.dmgJ); w.enJ = G_.en(P.dmgJ);
+    w.m.wv = GAMES[MECHS[mechNow].game].arms(); const n = w.m.hpMax / w.dmgJ / (w.hpK || 1); setGame(w, game || 'v');   // 面の作品の単位（sim.js の GAME_U）
     w.enArms = $('selEnArms').value === 'kit';   /* 敵の武器：原作どおりの弾か、自機と同じ一式の武器か（計画 C の残り。試作 185。試作 191 から、ヴァルケンの敵メカ・レイノスの敵の機体と脚で歩く敵・レイノス2 の歩く機体と強い機体にも） */
-    if (game && mechNow !== game) { w.m.hpK = MECHS[mechNow].hpJ / MECHS[game].hpJ; w.m.hpMax = Math.round(w.m.hpMax * w.m.hpK); w.m.hp = w.m.hpMax; } }
+    w.hpK = game && mechNow !== game ? mechJ(mechNow) / mechJ(game) : 1; fullHp(w, n); }   // 別の作品の機体：耐久力は機体の J の比で（面の係があとで満たすときも w.hpK を使う）
   $('selMech').addEventListener('change', () => reset()); $('selEnArms').addEventListener('change', () => reset());
   function reset() { const ly = STAGES[stage].ly; VW = ly ? 320 : 256; PX = ly ? LY_PX : PXM; fit(); w = makeWorld(); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = w.s1 ? 'none' : ''; nextT = 0; bgOut = null; $('msg').textContent = ''; }
   w = makeWorld();
