@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, PSETS, useP, setSolids, groundAt, solidAt, clamp, LY_PX, setGame, fullHp };
+  const A = node ? require('./sim.js') : { P, PSETS, useP, setSolids, groundAt, solidAt, clamp, LY_PX, setGame, fullHp, getG: () => G };
   const D = node ? require('../assets/original/leynos1data.js').LEYNOS1 : (typeof LEYNOS1 !== 'undefined' ? LEYNOS1 : null);
   const PX = A.LY_PX, VW = 320, VH = 224;
   const HOME = [160, 144];            // 自機が留まる画面の位置（横、足元の縦）。原作は横 160・物体の中心の縦 128（足元はその 16 px 下）
@@ -85,6 +85,9 @@ const L1 = (function () {
     const x = s.X(s.camL + sx), g = A.groundAt(x, s.Y(s.gTop ? s.camT : 0)), o = { ly: 1, ext: true, ally: 1, x, hr: [11 * PX, 15 * PX], suitBox: [11 * PX, 1 * PX, 31 * PX], cy: 16 * PX, mirR: 1, t: 0, pt: 0, pd: 0, stuck: 0, pilot };
     const e = (drop ? Object.assign(o, { type: 'lyallyd', pset: 'lyallyd', air: 1, vy0: 0, y: s.Y(s.camT + sy + 16), hp: 13, hp0: 13, ptype: 9, artR: 1, col: '#b09050' })
       : Object.assign(o, { type: 'lyally', pset: 'lyally', hr: [12 * PX, 12 * PX], suitBox: [12 * PX, 1 * PX, 24 * PX], cy: 12 * PX, y: g, hp: 9, hp0: 9, ptype: 1, pto: [332, 5], nofire: 1, col: '#5080d0' })); if (opt) Object.assign(e, opt); w.enemies.push(e); return e; }
+  const G_ORIG = 0x1587 / 65536;      // 原作の重力（px／フレーム²）
+  // 重力で落ちる弾（原作 $6FE4・$6E80 など）：原作の速さ（px／フレーム、上が正）を、今の重力で同じ形の放物線になるように直して撃つ
+  function lob(w, x, y, vx, vy, dmg) { const k = Math.sqrt(Math.max(1e-6, A.getG() / (PX * 3600)) / G_ORIG); w.shots.push({ x, y, vx: vx * k * VPF, vy: vy * k * VPF, life: 12, big: 0, own: 0, dmg, grav: 1 }); }
   const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
   // 通信の文。id（原作の文の番地、または番地の並び。解析 16・18・19）を渡すと、原作の絵の版では原作の文（LYTEXT。tools/build.py が入れる）を出す。無い版と試験では、こちらで書いた短い文 t を出す
   //  【案】原作は文が出ている間ゲームが止まり、ボタンで送る。ここでは止めずに、1 ページ 3 秒で送る。文の中の制御の印（〔…〕）は取り除く
@@ -128,8 +131,8 @@ const L1 = (function () {
       if (e.type === 'lysuit') { // 敵の機体の射撃（原作 $D1B2）：操縦が「撃つ」を出したフレームに、横 2 px／フレーム、縦は 8 通りの小さな値から乱数で選ぶ。威力 1
         if (e.fire) { e.fire = 0; const f = e.face || -1; shot(w, e.x + f * 12 * PX, e.y + 17 * PX, f * 2, VYS[Math.floor(rnd(s) * 8)], 1); }
         if (s.mx(e.x) < s.camL - 80 || s.mx(e.x) > s.camL + 420) e.hp = 0; continue; }
-      if (e.type === 'lyfly') { // 飛ぶ敵（原作 $576A）：毎フレーム 2 px で左へ直進。64 フレームに 2 回、前へ砲弾（威力 3、毎フレーム 2 px）。地形に当たると爆発
-        e.x -= 2 * PX; if (s.f % 64 === 0 || s.f % 64 === 16) shot(w, e.x - 20 * PX, e.y, -2, 0, 3);
+      if (e.type === 'lyfly') { // 飛ぶ敵（原作 $576A）：毎フレーム 2 px で左へ直進。全体の時計 ＆$2F が 0 のとき（16 あけて 2 発、48 休む）、爆弾 $6FE4（横 −1 px／フレーム、重力で落ちる、威力 2）を落とす（解析 35 の L2。試作 219）。地形に当たると爆発
+        e.x -= 2 * PX; if ((s.f & 0x2F) === 0) lob(w, e.x, e.y, -1, 0, 2);
         if (A.solidAt(e.x, e.y)) { e.hp = 0; m.ev.push(['boom', e.x, e.y]); }
         if (s.mx(e.x) < s.camL - 48) e.hp = 0; }
     }
@@ -177,7 +180,7 @@ const L1 = (function () {
   }
   function step(w, dt) { const s = w.l1; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } cam(w); }
   const status = w => { const s = w.l1; return s.ship && s.ship.hp > 0 ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.max(0, Math.ceil(s.ship.hp) - 1) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : ''; };
-  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { pilot, ally, spawn, units, suitO, place, nEn, rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
+  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { G_ORIG, lob, pilot, ally, spawn, units, suitO, place, nEn, rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();
