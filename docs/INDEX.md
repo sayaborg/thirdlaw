@@ -209,6 +209,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-43.md` | レイノス2 解析 43：傷の式（自機の武器も敵の弾も）。「表の値 ÷ 40」は誤りだった（試作 190） |
 | `handoff/leynos2-analysis-44.md` | レイノス2 解析 44：機体 8 機を 1 面目で測った・ボタンの働き（試作 194） |
 | `handoff/leynos2-analysis-45.md` | レイノス2 解析 45：散弾 SG-V20 は Y で撃つ。粒・間・込め直し。武器の間の 1 ステップのずれ（試作 198） |
+| `handoff/leynos2-analysis-46.md` | レイノス2 解析 46：盾は前から来た弾を防ぐ（試作 199） |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、14 本）
 

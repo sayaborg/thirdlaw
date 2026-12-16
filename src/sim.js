@@ -862,7 +862,8 @@ function stepShots(w, fr, dt) {
         if (s.dA) { const a = s.age || 0; s.dmg = s.dA[a <= s.dB[0] ? 0 : a <= s.dB[1] ? 1 : 2]; }   // レイノス2 の敵の弾：出てからのフレーム数で近・中・遠（a ≤ 記録[0] で近、≤ 記録[1] で中。解析 43。プ：$06032D30）
         const uJ = w.dmgJ || P.dmgJ, E = (s.eJ || s.E) ? shotE(s) : (s.dmg || P.dmgHit) * uJ, dm = E / uJ, Jh = s.light ? 0 : 2 * E / L; impulse(m, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける：運動量 ＝ 2 × エネルギー ÷ 速さ。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
         dead = true;
-        if (m.shield) m.ev.push(['spark', s.x, s.y]); else { m.ev.push(['hit', s.x, s.y]); m.hp -= dm; if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
+        // 盾は前から来た弾だけを防ぐ（レイノス2 の実測：向きを変えると防げない。解析 46。試作 199）。防いだ弾の勢いは上で機体に伝わる
+        if (m.shield && (s.x - m.x) * m.facing > 0) m.ev.push(['spark', s.x, s.y]); else { m.ev.push(['hit', s.x, s.y]); m.hp -= dm; if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
       }
     }
     if (dead && s.dd && s.own) { s.dd = 0; const v = 60 * LY_PX; for (const [vx, vy] of [[2, 1], [2, 1.375], [-2, 1], [-2, 1.375]]) w.shots.push({ x: s.x, y: s.y, vx: vx * v, vy: -vy * v, life: 2, big: 0, own: 1, wd: 2 * P.dmgMG, pierce: 1 }); m.ev.push(['boom', s.x, s.y]); }   // D-D：止まって 24 フレームのあと、下の左右へ 4 つの子弾（横 ±2・縦 1.0／1.375 px／f、威力 2。原作 $7B6E → $E7C4 → $7364）
