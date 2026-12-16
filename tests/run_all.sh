@@ -16,6 +16,7 @@ echo "== 磁石の靴（無重力の床）"; node magnet.js
 if [ -f ../assets/original/stage3data.js ]; then echo "== ステージ3 の仕掛け"; node stage3_func.js; fi
 echo "== ステージ1 の最後の敵"; node stage1boss_func.js
 echo "== レイノス自機（平地）"; node leynos_walk.js
+echo "== レイノス2 自機（平地）"; TL_PSET=l2 node leynos_walk.js
 echo "== レイノス 1 面目の地形を渡る"; node leynos1_walk.js
 echo "== レイノス 1 面目の進行"; node leynos1_play.js
 echo "== ヴァルケンの残りの場面（地形だけ）"; node vscene_test.js
