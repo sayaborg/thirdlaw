@@ -161,6 +161,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-30.md` | レイノス 解析 30：品が増える得点の表、D-D の中身、自機の武器を試作へ（試作 172） |
 | `handoff/leynos-code-analysis-31.md` | レイノス 解析 31：爆発する弾が直に当たったとき（GL・MGL・BZ）（試作 190） |
 | `handoff/leynos-code-analysis-32.md` | レイノス 解析 32：BURST の中身（試作 192） |
+| `handoff/leynos-code-analysis-33.md` | レイノス解析 33：残りの【仮】8 か所（走る光、降ろす物、落とされる機体、味方の的、6b の印、案内役、地図の書きかえ）（試作 202） |
 
 ### レイノス2（SS）の解析（`docs/handoff/`、46 本）
 
@@ -212,6 +213,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-44.md` | レイノス2 解析 44：機体 8 機を 1 面目で測った・ボタンの働き（試作 194） |
 | `handoff/leynos2-analysis-45.md` | レイノス2 解析 45：散弾（SG-V20）は Y ボタンで撃つ。粒・間・込め直しを測った。武器の間の 1 フレームのずれ（試作 198） |
 | `handoff/leynos2-analysis-46.md` | レイノス2 解析 46：盾は前から来た弾を防ぐ（試作 199） |
+| `handoff/leynos2-analysis-47.md` | レイノス2 解析 47：盾の耐久力は 5000（$060FB6C8）、防ぐたびに 6〜8 減る（実） |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、15 本）
 
