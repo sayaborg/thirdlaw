@@ -247,6 +247,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-01.md` | 設計の見直し 1 回目（2026-12-16、コミット 0f30820 の時点。【案】） |
 | `handoff/design-review-02.md` | 設計の見直し 2 回目（2026-12-16、コミット 42fec95 の時点。【案】） |
 | `handoff/design-review-03.md` | 設計の見直し 3 回目（2026-12-16、コミット 433e348 の時点。【案】） |
+| `handoff/design-review-04.md` | 設計の見直し 4 回目（2026-12-16、241d649。機体の値は機体に・1 歩ごとの状態を引数に・無重力で敵が落ちていた嘘・値の組の 23 欄と 83 欄・試験の失敗を拾う。【案】） |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/hitbox-body-20261216.md` | 当たり判定を機体の胴体の形から作る（試作 218、2026-12-16） |
