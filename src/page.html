@@ -436,7 +436,7 @@ const ART = /*ART*/;
     };
     bones.length = 0;
     const order = f > 0 ? [1, 0] : [0, 1];
-    const LY = mechNow === 'l'; // レイノスの機体：下の drawSuit で描く（絵の大きさは MECH_ART の sc で面に合わせる）
+    const LY = MECHS[mechNow].art; // 機体の表の欄 art を持つ機体（レイノス）：下の drawSuit で描く（絵の大きさは MECH_ART の sc で面に合わせる）
     const VSC = PXM / PX, sprV = (im, x, y, a, px, py, mir) => spr(im, x, y, a, px, py, mir, VSC);   // ヴァルケンの絵（1 px ＝ 0.14 m）を、面の縮尺に合わせて描く
     if (!LY) legArt(m.feet[order[0]], true, 1);
     if (G === 0 && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of m.thr) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
@@ -476,7 +476,7 @@ const ART = /*ART*/;
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
       if (A.over) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };
-    if (LY) drawSuit({ type: 'leynos', w: { m } });
+    if (LY) drawSuit({ type: LY, w: { m } });
     const S2A = HAS2 ? STAGE2.art : {}, sp2 = (name, en, mir) => { if (AM[name]) return SP(name, en.x, en.y, 0, mir); const a = S2A[name]; if (a && IMG[name]) spr(IMG[name], en.x, en.y, 0, mir ? a[0] - a[2] : a[2], a[3], mir); };
     const dot = (x, y, r, col) => R(ax(x) - r, ay(y) - r, 2 * r + 1, 2 * r + 1, col);
     const ft = Math.floor(w.t * 60); // 原作のフレーム数（動きのコマ送り用）
