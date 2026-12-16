@@ -33,3 +33,8 @@ console.log('歩く機体の弾（原作 近 36・中 31・遠 6）：' + out.jo
   const fr = S.frame(m2), en = { type: 'tgt', x: fr.muz[0], y: fr.muz[1], hp: 1000, hr: [40, 40] }; w2.enemies = [en]; S.step(w2, { fire: true, aimX: m2.x + 30, aimY: m2.y + 30 }, dt); const t = [];
   for (let i = 0; i < 240; i++) { const h0 = en.hp; S.step(w2, { aimX: m2.x + 30, aimY: m2.y + 30 }, dt); if (en.hp < h0) t.push(i / 4); }
   console.log('レイノス BURST：とても大きい的（80 m 四方）に重ねて 1 秒：当たり ' + t.length + ' 回、1 回 ' + (t.length ? ((1000 - en.hp) / t.length / S.P.dmgMG).toFixed(1) : '—') + '、間 ' + [...new Set(t.slice(1).map((v, k) => v - t[k]))].join('・') + ' フレーム'); }
+// 最後に置く（vscene の面を作ると地形が変わるので、ほかの試験の後に）
+{ const VS = require('../src/vscene.js'), w = S.newWorld(); VS.init(w, 21); const m = w.m, res = {};   // 自機の動きの状態で受ける傷の倍率（解析の検証 10.2）：式の値 24 の弾が、止まる 36・歩く 24・ダッシュ 24・空中 30、会心で 36
+  for (const [st, f] of [['止まる', ['ST', 'ST']], ['歩く', ['SW', 'ST']], ['ダッシュ', ['RL', 'RL']], ['空中', ['AIR', 'AIR']]]) { m.feet.forEach((q, i) => { q.st = f[i]; }); const c = {}; for (let i = 0; i < 12800; i++) { const v = Math.round(w.hurtK(w, 24)); c[v] = (c[v] || 0) + 1; } res[st] = c; }
+  const per = (c, v) => ((c[v] || 0) / 100).toFixed(1);
+  console.log('受ける傷の倍率（式の値 24、12800 回。/128 の数）：' + Object.entries(res).map(([k, c]) => k + ' ' + JSON.stringify(c) + '（会心 ' + per(c, 36) + '）').join('、') + '（原作：止まる 36、歩く 24・会心 3、ダッシュ 24・会心 22、空中 30・会心 5）'); }
