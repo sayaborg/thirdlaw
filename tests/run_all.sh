@@ -2,6 +2,7 @@
 # 数値を変えたら必ず回す。転倒の回数（fuzz）は乱数入力 10 分 × 5 本。
 # 下の表の 1 行が 1 つの項目。項目は並行に動かし（同時に JOBS 個。既定は CPU の数）、
 # 出力は表の順に並べる。標準出力は一本ずつ動かしたときと同じになる。
+# どれかの項目が失敗（終わりの値が 0 でない）すると、最後に「== 失敗した項目」を出して 1 で終わる（段階 3。前は | tail で失敗が消えていた）。
 # 長い台本は場合ごとに分けて並べる（--case。tests/cases.js）。最後の行は N- にして、場合が増えても漏れないようにする。
 cd "$(dirname "$0")"
 out=$(mktemp -d) || exit 1
@@ -63,5 +64,7 @@ echo "== レイノス2 の宇宙の敵・戦車・任務 6 の最後（解析 55
 echo "== レイノス2 の武器（表の全部。間・込め直し・1 回の弾・40 px の傷・反動）"; node l2_weapons.js
 echo "== 動きの物差し（機体 10 × 重力 6 × 地形 3 の照合の値。変わったら node motion_matrix.js の表を docs/handoff/measure/ の前の表と比べる）"; node motion_matrix.js | tail -1
 ITEMS
-seq "$n" | xargs -P "${JOBS:-$(nproc)}" -I{} sh -c 'sh "$1/$2.sh" > "$1/$2.out" 2> "$1/$2.err"' sh "$out" {}
+# 項目は bash -o pipefail で動かす（| tail などを通しても、試験の失敗の値が消えないように）。失敗した項目は最後に並べ、終わりの値を 1 にする
+seq "$n" | xargs -P "${JOBS:-$(nproc)}" -I{} sh -c 'bash -o pipefail "$1/$2.sh" > "$1/$2.out" 2> "$1/$2.err" || echo "$2" >> "$1/fail"' sh "$out" {}
 for i in $(seq "$n"); do cat "$out/$i.out"; cat "$out/$i.err" >&2; done
+if [ -f "$out/fail" ]; then echo "== 失敗した項目"; for i in $(sort -n "$out/fail"); do echo "$i: $(cat "$out/$i.sh")"; done; exit 1; fi
