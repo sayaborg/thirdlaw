@@ -229,8 +229,12 @@ function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur:
 //  1 あたり 18 ÷ 26 × 2613 J ＝ 1809 J（試作 191 までは 18 ÷ 25 ＝ 1882 J。「MG-100 の 25」は誤りだった）
 const L2K = 18 / 26;
 const L2WPN = { 'MG-120': { k: 'mg', cd: 5, v: 16, life: 10, mag: 25, rel: 21, pw: [82, 33, 12], bd: [5, 8], kr: 1200 / 1000 },
-  'MSL.45-A': { k: 'ms', acc: 0.027, life: 4, pw: [348, 348, 348] } };   // ミサイル：当たった瞬間の傷 348（実）。そのあと 1 フレームに 33 が 5〜6 回続いた（実。爆発の残りと見る【推定】。試作には入れていない）
-function l2Arms() { return { kit: 'l2', slots: ['MG-120', 'MSL.45-A'], cur: 0, cd: 0, mag: L2WPN['MG-120'].mag, rel: 0, pf: false }; }
+  'MSL.45-A': { k: 'ms', acc: 0.027, life: 4, pw: [348, 348, 348] },   // ミサイル：当たった瞬間の傷 348（実）。そのあと 1 フレームに 33 が 5〜6 回続いた（実。爆発の残りと見る【推定】。試作には入れていない）
+  // 散弾（解析 45。実：任務 1 の始め。原作は Y ボタン（サターンの A）で撃つ。最初の 1 回は持ち替え）：押すたびに 1 発（押し続けても 1 発）、16 フレームに 1 回まで。1 発で 16 粒。
+  //  粒は向きに 16 px／f、向きと直角に −6.25〜＋6.25 px／f（原作は乱数。ここでは等しい間隔に並べる）。粒の出る所は向きに沿って 0〜15 px ばらける（同じく等間隔）。
+  //  12 発ごとに込め直し（12 発目から次まで 80 フレーム）。命と近・中・遠の境と威力は表（解析 43：命 16、境 10／15、近・中・遠 208・68・33）
+  'SG-V20': { k: 'sg', cd: 16, v: 16, n: 16, vp: 6.25, back: 15, life: 16, mag: 12, rel: 80, pw: [208, 68, 33], bd: [10, 15], kr: 3000 / 1000 } };
+function l2Arms() { const slots = ['MG-120', 'MSL.45-A', 'SG-V20'], ws = {}; for (const nm of slots) ws[nm] = { cd: 0, mag: L2WPN[nm].mag || 0, rel: 0 }; return { kit: 'l2', slots, cur: 0, ws, pf: false }; }   // 間・弾倉・込め直しは武器ごと（ws）
 function valkenArms() { return { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5], mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laOn: 0, ms2: -1, pf: false }; }
 function armsNext(a, dir) { for (let i = 1; i <= 5; i++) { const k = (a.cur + i * (dir || 1) + 10) % 5; if (a.lv[k]) { a.cur = k; return k; } } return a.cur; }
 //  アイテムを取ったとき（原作 $82:E18E〜）：P は今の武器の残りを 1 減らし、0 でレベルが上がる。武器の箱は、持っていなければ L1 で持つ
@@ -317,7 +321,8 @@ function stepCore(w, inp, dt) {
   let fr = frame(m);
   const hip = fr.hip;
   // ── 射撃：銃の付け根に、砲身の線に沿った力積 ──
-  m.cdMG -= dt; m.cdCN -= dt;
+  m.cdMG -= dt; m.cdCN -= dt; const HALF_F = 0.5 * dt;
+  // 間の数え（秒で持つ）は、残りが半ステップ（dt の半分）未満で「撃てる」とする。0 以下で比べると、1/60 を足し引きした丸めの誤差で 1 フレーム遅れ、どの武器も原作より 1 フレーム長い間になっていた（試作 198 で直した。解析 45。1 フレームを何ステップに分けても同じ間になる）
   const ax_ = Math.cos(m.aim), ay_ = Math.sin(m.aim);
   const fire = (J, spd, big, da) => {
     m.rcv += J / P.gunM; // 反動はまず砲を後ろへ動かす。胴体へは上腕のばね・減衰を通して伝わる
@@ -327,15 +332,20 @@ function stepCore(w, inp, dt) {
   };
   const mgDir = () => { m.mgN = ((m.mgN || 0) + 1) % 3; return [P.spMG, -P.spMG, 0][m.mgN === 1 ? 0 : m.mgN === 2 ? 1 : 2]; };
   m.beam = null; const n0 = w.shots.length;
-  if (!m.wv) { if (inp.fire && m.cdMG <= 0) { m.cdMG = P.cdMG; fire(P.jMG, P.vMG, 0, mgDir()); } }
-  else if (m.wv.kit === 'l2') { const a = m.wv, nm = a.slots[a.cur], q = L2WPN[nm], F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
+  if (!m.wv) { if (inp.fire && m.cdMG < HALF_F) { m.cdMG = P.cdMG; fire(P.jMG, P.vMG, 0, mgDir()); } }
+  else if (m.wv.kit === 'l2') { const A_ = m.wv, nm = A_.slots[A_.cur], q = L2WPN[nm], F = 1 / 60, press = inp.fire && !A_.pf; A_.pf = !!inp.fire; for (const k in A_.ws) { A_.ws[k].cd -= dt; A_.ws[k].rel -= dt; } const a = A_.ws[nm];
     const c = Math.cos(m.aim), s_ = Math.sin(m.aim);
-    if (q.k === 'mg' && inp.fire && a.cd <= 0 && a.rel <= 0) { a.cd = q.cd * F; fire(2 * q.kr * 0.5 * P.jMG * P.vMG / (q.v * 60 * PXM), q.v * 60 * PXM, 0);   /* 反動 ＝ 2 × 運動エネルギー ÷ 速さ。運動エネルギー ＝（近い威力 ÷ MG-100 の 25）× バルカン 1 発（試作 182） */ Object.assign(w.shots[w.shots.length - 1], { life: q.life * F, wdR: q.pw, wdB: q.bd, E: q.kr * 0.5 * P.jMG * P.vMG });   /* エネルギーは反動と同じ値（バルカン 1 発 × kr）。傷は原作の近・中・遠（試作 190 で分けた。前は傷 × J で、傷が変わると押す力も変わった） */   // 5 フレームに 1 発、16 px／f、10 フレームで消える（表の 32 バイト目。実測は 8〜9 フレームで画面から消えた）。25 発ごとに、次の 1 発まで 21 フレームあく（実）
+    if (q.k === 'mg' && inp.fire && a.cd < HALF_F && a.rel < HALF_F) { a.cd = q.cd * F; fire(2 * q.kr * 0.5 * P.jMG * P.vMG / (q.v * 60 * PXM), q.v * 60 * PXM, 0);   /* 反動 ＝ 2 × 運動エネルギー ÷ 速さ。運動エネルギー ＝（近い威力 ÷ MG-100 の 25）× バルカン 1 発（試作 182） */ Object.assign(w.shots[w.shots.length - 1], { life: q.life * F, wdR: q.pw, wdB: q.bd, E: q.kr * 0.5 * P.jMG * P.vMG });   /* エネルギーは反動と同じ値（バルカン 1 発 × kr）。傷は原作の近・中・遠（試作 190 で分けた。前は傷 × J で、傷が変わると押す力も変わった） */   // 5 フレームに 1 発、16 px／f、10 フレームで消える（表の 32 バイト目。実測は 8〜9 フレームで画面から消えた）。25 発ごとに、次の 1 発まで 21 フレームあく（実）
       if (--a.mag <= 0) { a.mag = q.mag; a.rel = q.rel * F; } }
-    if (q.k === 'ms' && press && a.cd <= 0) { a.cd = 30 * F;   // ミサイル：押すたびに 1 発。止まった所から向きのまま速くなる（実：毎フレーム 0.027 px）。反動はない【間の 30 フレームは仮】
+    if (q.k === 'sg' && press && a.cd < HALF_F && a.rel < HALF_F) { a.cd = q.cd * F; const v = q.v * 60 * PXM, E = q.kr * 0.5 * P.jMG * P.vMG;   // 散弾：粒ごとの運動エネルギーは MG と同じ決まり（近い威力 ÷ 1000 × バルカン 1 発）。反動は粒の数だけ足す
+      m.rcv += q.n * 2 * E / v / P.gunM;
+      for (let k = 0; k < q.n; k++) { const f = (k + 0.5) / q.n, p = (2 * f - 1) * q.vp * 60 * PXM, b = f * q.back * PXM;
+        w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: c * v - s_ * p + m.vx, vy: s_ * v + c * p + m.vy, life: q.life * F, big: 0, own: 1, wdR: q.pw, wdB: q.bd, E }); }
+      m.ev.push('mg'); if (--a.mag <= 0) { a.mag = q.mag; a.rel = q.rel * F; } }
+    if (q.k === 'ms' && press && a.cd < HALF_F) { a.cd = 30 * F;   // ミサイル：押すたびに 1 発。止まった所から向きのまま速くなる（実：毎フレーム 0.027 px）。反動はない【間の 30 フレームは仮】
       w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: m.vx + c * 0.1, vy: m.vy + s_ * 0.1, life: q.life, big: 0, own: 1, wdR: q.pw, pm: 1, acc: q.acc, ux: c, uy: s_, E: 125 * 18 / 25 * P.dmgJ });   /* エネルギー：試作 189 までの値のまま（表の近の威力 ÷ 40 × レイノス2 の J）【案：ミサイルの J は未定】 */ m.ev.push('mg'); } }
   else if (m.wv.kit === 'l') { const a = m.wv, id = a.slots[a.cur], K = LWPN.k[id], F = 1 / 60, LP = 60 * LY_PX, pw = LWPN.pw[id] * P.dmgMG; a.cd -= dt; a.rel -= dt;
-    if (inp.fire && a.cd <= 0 && a.rel <= 0) {   /* 試作 192 から BURST も撃つ（前は中身が分からないので撃たなかった） */ a.cd = LWPN.cd[id] * F;
+    if (inp.fire && a.cd < HALF_F && a.rel < HALF_F) {   /* 試作 192 から BURST も撃つ（前は中身が分からないので撃たなかった） */ a.cd = LWPN.cd[id] * F;
       const base = LWPN.flat[id] ? (m.facing > 0 ? 0 : Math.PI) : m.aim, v = LWPN.v[id] * LP;
       const one = (ang, extra) => { const c = Math.cos(ang), s_ = Math.sin(ang); const q = Object.assign({ x: fr.muz[0], y: fr.muz[1], vx: c * v + m.vx, vy: s_ * v + m.vy, life: 3, big: 0, own: 1, wd: pw }, extra); w.shots.push(q); };
       { const J = lwRecoil(id); if (J) m.rcv += J / P.gunM; }
@@ -350,7 +360,7 @@ function stepCore(w, inp, dt) {
       m.ev.push('mg'); } }
   else { const a = m.wv, k = a.cur, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
     if (k !== 1 || !inp.fire) { a.laOn = 0; a.laT = 0; a.la = Math.min(VWPN.laE, a.la + dt * 60); }   // レーザーの力は撃っていないと戻る（実：40 フレームほどで満ちる）
-    if (k === 0 && inp.fire && a.cd <= 0 && a.rel <= 0) {   // バルカン：20 発撃つと、次の 1 発まで間があく（実：48・36・21 フレーム）
+    if (k === 0 && inp.fire && a.cd < HALF_F && a.rel < HALF_F) {   // バルカン：20 発撃つと、次の 1 発まで間があく（実：48・36・21 フレーム）
       a.cd = VWPN.mgCd[L] * F; fire(P.jMG, P.vMG, 0, mgDir()); w.shots[w.shots.length - 1].wd = VWPN.mgDmg[L];
       if (--a.mag <= 0) { a.mag = VWPN.mgN; a.rel = VWPN.mgGap[L] * F; } }
     if (k === 1 && inp.fire && a.la > 0) {   // レーザー：押してから光るまで待つ（$83:84E6）。光っている間、力が 4 フレームに 1 減る
@@ -358,16 +368,16 @@ function stepCore(w, inp, dt) {
         const x0 = fr.muz[0], y0 = fr.muz[1], ux = Math.cos(m.aim), uy = Math.sin(m.aim), ds = 4 * PXM; let x = x0, y = y0, hitE = null;
         for (let d = 0; d < VWPN.laLen * PXM; d += ds) { x = x0 + ux * d; y = y0 + uy * d; if (solidAt(x, y)) break; for (const en of w.enemies) if (en.hp > 0 && !en.ally && hitEn(en, x, y)) { hitE = en; break; } if (hitE) break; }
         m.beam = [x0, y0, x, y];
-        if (hitE && a.cd <= 0) { a.cd = VWPN.laHit * F; if (!hitE.inv) hitE.hp -= VWPN.laDmg[L] * P.dmgJ / (w.enJ || P.dmgJ); m.ev.push(['spark', x, y]); if (hitE.hp <= 0) { if (hitE.type === 'box') { w.items.push({ x: hitE.x, y: hitE.y, kind: boxKind(hitE.sub || 2), t: 0 }); } else m.ev.push(['boom', hitE.x, hitE.y]); } } } }
+        if (hitE && a.cd < HALF_F) { a.cd = VWPN.laHit * F; if (!hitE.inv) hitE.hp -= VWPN.laDmg[L] * P.dmgJ / (w.enJ || P.dmgJ); m.ev.push(['spark', x, y]); if (hitE.hp <= 0) { if (hitE.type === 'box') { w.items.push({ x: hitE.x, y: hitE.y, kind: boxKind(hitE.sub || 2), t: 0 }); } else m.ev.push(['boom', hitE.x, hitE.y]); } } } }
     if (k === 2) {   // ミサイル：2 発（5 フレームおき）。L1 はまっすぐ速くなる、L2・L3 は近い敵へ向きを変える（実）。反動はない（自分で飛ぶ）
       const mis = () => { const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = (L ? VWPN.msHomeV : VWPN.msV) * 60 * PXM; w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: 3, big: 0, own: 1, wd: VWPN.msDmg, pm: L ? 2 : 1 }); m.ev.push('mg'); };
       if (a.ms2 >= 0) { a.ms2 -= dt; if (a.ms2 < 0) mis(); }
-      if (inp.fire && a.cd <= 0) { a.cd = VWPN.msCd[L] * F; mis(); a.ms2 = VWPN.msPair * F; } }
-    if (k === 3 && press && a.cd <= 0) {   // パンチ：押すたびに 1 回（30 フレームあける）。腕の先のすぐ前だけに当たる【案：腕は動かさず、短い当たりで表す】
+      if (inp.fire && a.cd < HALF_F) { a.cd = VWPN.msCd[L] * F; mis(); a.ms2 = VWPN.msPair * F; } }
+    if (k === 3 && press && a.cd < HALF_F) {   // パンチ：押すたびに 1 回（30 フレームあける）。腕の先のすぐ前だけに当たる【案：腕は動かさず、短い当たりで表す】
       a.cd = VWPN.puCd * F; const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = VWPN.puV * 60 * PXM;
       w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.puLife * F, big: 0, own: 1, wd: VWPN.puDmg[L], punch: 1 }); }
   }
-  if (inp.cannon && m.cdCN <= 0) { m.cdCN = P.cdCN; fire(P.jCN, 95, 1); w.shots[w.shots.length - 1].E = 0.5 * P.jCN * 95; }   // 主砲：運動エネルギー ＝ ½ × 反動 × 速さ（試作 186）
+  if (inp.cannon && m.cdCN < HALF_F) { m.cdCN = P.cdCN; fire(P.jCN, 95, 1); w.shots[w.shots.length - 1].E = 0.5 * P.jCN * 95; }   // 主砲：運動エネルギー ＝ ½ × 反動 × 速さ（試作 186）
   for (let i = n0; i < w.shots.length; i++) if (w.shots[i].eJ == null) w.shots[i].eJ = (m.wv && m.wv.kit === 'l2' ? L2K : 1) * P.dmgJ;   // 撃った弾に「威力 1 あたりの J」を付ける（一式ごと。計画 E、試作 186）
   { // 砲の後退：胴体が受ける力 F = 質量 ×（ω²×後退量 ＋ 2ω×後退の速さ）。行程の端に当たったら残りの勢いは一度に伝わる
     const F = P.gunM * (P.rcW * P.rcW * m.rc + 2 * P.rcW * m.rcv);
