@@ -59,7 +59,7 @@ if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 16
 echo "== ヴァルケン ステージ1 の時間で円盤を出す仕掛け（解析 84 の 11 章）"; node valken_saucer.js
 echo "== ヴァルケン 場面 12 の機体の考える処理（検証 13 章。試作 231）"; node valken_pilots.js
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン・レイノス2 の場面を動かす（例外なし）"; node vscene_smoke.js; fi
-echo "== レイノス2 の飛ぶ敵の動き R14・R3・R4（検証 15・20 章。試作 237）"; node l2_fly.js
+echo "== レイノス2 の飛ぶ敵の動き R14・R3・R4、試合の 2 人目の弾の出る所（検証 15・20・23 章。試作 237・238）"; node l2_fly.js
 echo "== レイノス2 の傷の式・レイノスの爆発する弾"; node l2_damage.js
 echo "== 敵の武器（ヴァルケンの敵メカ：原作／一式）"; node enemy_arms.js
 echo "== レイノス2 の任務 2・6（基地の中・落石・人型の機体）"; node l2_missions.js
