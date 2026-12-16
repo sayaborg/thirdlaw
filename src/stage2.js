@@ -135,7 +135,7 @@ const S2 = (function () {
     }
     for (let i = E.length - 1; i >= 0; i--) if (E[i].ext && E[i].hp <= 0) { const e = E[i]; if (e.type === 'boss') win(w); E.splice(i, 1); }
     // 画面の外：左端より後ろへ置いていかれたら脱落（原作：画面 x 8 未満で即死）。ほかの端は、大きく外れたら脱落（仮）
-    if (s.phase === 1 && m.hp > 0 && !w.ghost && (psx < 8 || psx > 300 || psy < -44 || psy > 268)) { m.hp = 0; s.lost = true; m.ev.push(['dead', m.x, m.y]); }
+    if (s.phase === 1 && m.hp > 0 && !w.ghost && (psx < 8 || psx > 300 || psy < -44 || psy > 268)) { m.hp = 0; s.lost = '画面から置いていかれた'; m.ev.push(['dead', m.x, m.y]); }
   }
   function boss(w, b, psx, psy) {
     const s = w.s2, m = w.m;

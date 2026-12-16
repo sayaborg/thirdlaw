@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 204）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 205）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 204 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 205 ― ヴァルケンの全 7 ステージとレイノスの全 8 面を選べます（ヴァルケンのステージ3 の途中から先は地形だけ）。原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bWeapon">武器：バルカン</button><div id="msg" style="position:absolute;left:0;right:0;top:12%;text-align:center;font:600 16px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#ffe9a6;text-shadow:0 0 4px #000,0 0 2px #000;pointer-events:none;letter-spacing:.08em"></div><button id="start">クリックで開始（キーボード＋マウス）</button></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
@@ -150,21 +150,22 @@ const ART = /*ART*/;
   //  game：作品（名前の「:」の前。v ヴァルケン・l レイノス・l2 レイノス2。試験場 t は ''）。sc：場面（名前の「:」の後）。ly：レイノスの画面（幅 320 px・1 px ＝ 19 cm）
   //  test：試験場の描き方と表示（'zerog' 無重力の箱、'flat' 平地と目盛り）。g：重力（'sel' は画面で選んだ値、1 は 1 G のまま、0 は無重力）。thr：噴射の強さの欄（背中・肩）を使う。zg：いつも無重力の操作。pset：面の自機の値の組
   //  solids・enemies：面が始めから持つ地形と敵（無ければ進行の係が置く）。init(nw)：世界を作ったあとに呼ぶ。mod：進行の係（step と、あれば input）
-  //  clear(w)：クリア（4 秒後に next(w) の面へ）。lost(w)：失敗（3 秒後にやり直し）。go(w)：すぐ進む面。end(w)：作品の最後（ミッションのクリア）。bgm(w)：曲の名前
+  //  clear(w)：クリア（4 秒後に next(w) の面へ）。lost(w)：失敗のわけの文（無ければ偽。自機がやられたのは「やられた」として同じ道へ。3.5 秒後に再開点からやり直し）。go(w)：すぐ進む面。end(w)：作品の最後（ミッションのクリア）
+  //  goal()：結末を分ける目標の場面なら、果たしたか（真偽）。ほかは null。bgm(w)：曲の名前。ミッションの決まり（mission-rules-proposal.md、決定 2026-12-16「全て案のとおり」）
   const STAGES = {};
   const no = () => false, none = () => null;
   const defStage = (n, o) => { const [gm, sc] = n.split(':'); STAGES[n] = Object.assign({ n, sc, game: gm === 't' ? '' : gm, ly: gm === 'l', bgm: BGM[gm] ? () => BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, pset: null, has: true, solids: null, enemies: null, init: null, mod: null,
-    clear: no, lost: no, go: none, next: none, end: no, test: '' }, o); };   // 曲は場面から（表 BGM）
+    clear: no, lost: no, go: none, next: none, end: no, goal: none, test: '' }, o); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
   defStage('v:0', { solids: SOL, enemies: S1EN, init: nw => S1B.init(nw), mod: S1B, clear: w => w.s1 && w.s1.clear, lost: w => w.s1 && w.s1.lost, next: () => HAS2 ? 'v:1' : 'v:0' });
-  defStage('v:1', { g: 0, thr: true, zg: true, has: HAS2, init: nw => S2.init(nw), mod: S2, clear: w => w.s2 && w.s2.clear, next: () => HAS3 ? 'v:2' : 'v:1' });
+  defStage('v:1', { g: 0, thr: true, zg: true, has: HAS2, init: nw => S2.init(nw), mod: S2, clear: w => w.s2 && w.s2.clear, lost: w => w.s2 && w.s2.lost, next: () => HAS3 ? 'v:2' : 'v:1' });
   defStage('v:2', { g: 1, thr: true, has: HAS3, init: nw => S3.init(nw, 'out'), mod: S3, go: w => w.s3 && w.s3.next === 'inn' ? 'v:3' : null });
   defStage('v:3', { g: 1, thr: true, has: HAS3, init: nw => S3.init(nw, 'inn'), mod: S3, clear: w => w.s3 && w.s3.clear, next: () => VS.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ（試作 58）。曲は場面 3 の曲（整理 2026-12-16 で直した：前は場面の番号の数え方が 3 で止まっていて、録ってある v_sc03 が鳴らなかった）
   defStage('t:zerog', { test: 'zerog', g: 0, thr: true, zg: true, solids: FIELD, init: nw => { nw.m.y = 20; nw.m.feet.forEach(f => { f.st = 'AIR'; }); nw.refVx = 0; nw.refVy = 0; } });   // 無重力の試験場
   defStage('t:flat', { test: 'flat', game: 'l', solids: LYGROUND, pset: 'leynos' });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
   defStage('l:1', { has: L1.has(), init: nw => L1.init(nw), mod: L1, clear: w => w.l1 && w.l1.clear, lost: w => w.l1 && w.l1.lost, next: () => LS.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
   const vsId = n => n >= 21 ? 'l2:' + (n - 20) : 'v:' + n;   // VS の場面の番号（ヴァルケン 4〜17、レイノス2 の任務は 21〜27）→ 面の名前
-  const vsDef = n => defStage(vsId(n), { thr: true, has: VS.has(), pset: n >= 21 ? 'l2' : null, init: nw => VS.init(nw, n), mod: VS, go: w => w.vs && w.vs.next ? vsId(w.vs.next) : null, end: w => !!(w.vs && w.vs.ending) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.vs.next を決める）
+  const vsDef = n => defStage(vsId(n), { thr: true, has: VS.has(), pset: n >= 21 ? 'l2' : null, init: nw => VS.init(nw, n), mod: VS, go: w => w.vs && w.vs.next ? vsId(w.vs.next) : null, lost: w => w.vs && w.vs.lost, end: w => !!(w.vs && w.vs.ending), goal: () => VS.goal(n) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.vs.next を決める）
   for (let n = 4; n <= 17; n++) vsDef(n);    // ヴァルケンの場面 4〜17
   for (let n = 21; n <= 27; n++) vsDef(n);  // レイノス2 の任務 1〜7
   LS.names.forEach(nm => defStage('l:' + nm, { has: LS.has(), init: nw => LS.init(nw, nm), mod: LS, clear: w => w.ls && w.ls.clear, lost: w => w.ls && w.ls.lost,
@@ -191,7 +192,7 @@ const ART = /*ART*/;
     $('hRes').textContent = cv.width + '×' + cv.height + '（' + Z + '倍）';
   }
   fit(); addEventListener('resize', fit);
-  let vArms = null, deadT = 0; const A_ = { valkenArms, armsNext, VW: VWPN, LW: LWPN, leynosArms, l2Arms };   // ヴァルケンの武器（面をまたいで持ち越す。原作どおり）
+  let vArms = null; const A_ = { valkenArms, armsNext, VW: VWPN, LW: LWPN, leynosArms, l2Arms };   // ヴァルケンの武器（面をまたいで持ち越す。原作どおり）
   // ── 機体の表（画面の「機体」の欄の値 → 機体）。ユーザーの決定 2026-12-04：機体を選んで、どの面にも出られる。武器は機体の作品の物。耐久力は面の単位に直して機体の比を保つ ──
   //  game：機体の作品（武器の一式）。pset：値の組。hpJ：耐久力 [J]（ユーザーの決定 2026-12-04：J でそろえる。weapon-scale-proposal 11 章）：
   //  ヴァルケン 256（威力 1 ＝ バルカンの 1 あたり）＝ 669 kJ、レイノス 16（1 ＝ バルカン 18）＝ 753 kJ、レイノス2 700（傷 1 ＝ L2K）＝ 1266 kJ（試作 192 から。前は 1317）。別の作品の面では、機体の J ÷ 面の作品の自機の J を倍率にする
@@ -200,7 +201,8 @@ const ART = /*ART*/;
   for (const n in L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', pset: 'l2b' + n, hp: L2BODY[n][2] };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
   // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
   //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越す（原作どおり）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）【案：装備の画面ができるまで】
-  const GAMES = { v: { arms: () => (vArms = vArms || A_.valkenArms()) }, l: { arms: () => A_.leynosArms() }, l2: { arms: () => A_.l2Arms(l2Slots()) } };
+  //  restart：失敗したときの再開点（原作の実測。ミッションの決まり 1.1・3.2）。'scene' は今の場面の始め、'mission' はミッションの始め
+  const GAMES = { v: { arms: () => (vArms = vArms || A_.valkenArms()), restart: 'scene' }, l: { arms: () => A_.leynosArms(), restart: 'mission' }, l2: { arms: () => A_.l2Arms(l2Slots()), restart: 'mission' } };
   // レイノス2 の装備：任務 1 の始めの 3 つ（MG-120・MSL.45-A・SG-V20。解析 42）の 1 つ目を、選んだ武器に替える（段階 4-1。表の全部の武器を試せるように）
   const L2W0 = ['MG-120', 'MSL.45-A', 'SG-V20'], l2Slots = () => { const a = $('selL2W').value; return L2WPN[a] && !L2W0.includes(a) ? [a].concat(L2W0.slice(1)) : L2W0; };
   for (const nm in L2WPN) { const o = document.createElement('option'); o.value = o.textContent = nm; $('selL2W').appendChild(o); } $('selL2W').value = 'MG-120';
@@ -224,17 +226,28 @@ const ART = /*ART*/;
     ['L5', 'レイノス 5　水の上の基地', ['l:5']], ['L6', 'レイノス 6　崖・丘・建物', ['l:6a', 'l:6b', 'l:6c']], ['L7', 'レイノス 7　居住区・宇宙の艦', ['l:7a', 'l:7b']], ['L8', 'レイノス 8　最後の戦い', ['l:8a', 'l:8b', 'l:8c']],
     ['R1', 'レイノス2 任務 1　森林地帯', ['l2:1']], ['R2', 'レイノス2 任務 2　山岳地帯と前線基地', ['l2:2']], ['R3', 'レイノス2 任務 3　トーナメント', ['l2:3']], ['R4', 'レイノス2 任務 4　補給部隊の護衛', ['l2:4']],
     ['R5', 'レイノス2 任務 5　攻略ポイント', ['l2:5']], ['R6', 'レイノス2 任務 6　宇宙要塞', ['l2:6']], ['R7', 'レイノス2 任務 7　機動兵器 QZ', ['l2:7']]].map(([id, name, st]) => ({ id, name, st }));
-  let mission = null, missionMsg = '';
-  const cleared = new Set();
+  let mission = null, missionMsg = '', failT = 0, failWhy = '';
+  // クリアの印はページを読み直しても残す（ブラウザの記録。ミッションの決まり 3.5）
+  const cleared = new Set((() => { try { return JSON.parse(localStorage.getItem('thirdlaw.cleared') || '[]'); } catch (e) { return []; } })());
+  const markCleared = () => { for (const q of MISSIONS) { try { const op = $('selMission').querySelector('option[value="' + q.id + '"]'); if (op) op.textContent = (cleared.has(q.id) ? (cleared.has(q.id + '+') ? '★ ' : '✓ ') : '') + q.name; } catch (e) {} } };
   function missionEnd() { return STAGES[stage].end(w); }   // 作品の最後（結末）も、そのミッションのクリア
-  function missionClear() { cleared.add(mission.id); try { const op = $('selMission').querySelector('option[value="' + mission.id + '"]'); if (op) op.textContent = '✓ ' + mission.name; } catch (e) {} missionMsg = 'MISSION CLEAR　' + mission.name + '　― 上の「ミッション」で次を選んでください'; mission = null; }
+  // クリア：目標の一部が未達（ヴァルケンのステージ3・5 の「進む失敗」）なら ✓、全部果たせば ★（ミッションの決まり 3.1）。次のミッションは N キー（3.5）
+  function missionClear() { const miss = mission.st.filter(n => STAGES[n].goal() === false), all = !miss.length;
+    cleared.add(mission.id); if (all) cleared.add(mission.id + '+'); try { localStorage.setItem('thirdlaw.cleared', JSON.stringify([...cleared])); } catch (e) {} markCleared();
+    const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + mission.name + (all ? '' : '（目標の一部が未達）') + '　― ' + (nx ? 'N キーで次（' + nx.name + '）、または' : '') + '上の「ミッション」で選んでください'; missionNext = nx || null; mission = null; }
+  let missionNext = null;
   function advance(n) { if (mission && !mission.st.includes(n)) { missionClear(); return; } goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
-  function startMission(id) { mission = MISSIONS.find(q => q.id === id) || null; missionMsg = ''; if (mission) goStage(mission.st[0]); }
-  function goStage(n) { stage = n; $('selStage').value = n; reset(); }
+  function startMission(id) { mission = MISSIONS.find(q => q.id === id) || null; missionMsg = ''; missionNext = null; for (const k in arrive) delete arrive[k]; if (mission) { $('selMission').value = id; goStage(mission.st[0]); } }
+  // 再開点：ミッションの作品の決まり（GAMES の restart。機体の作品ではない。ミッションの決まり 3.2）。ミッションの外（面を選んで遊ぶ）は今の面
+  const restartAt = () => !mission || GAMES[STAGES[mission.st[0]].game].restart === 'scene' ? stage : mission.st[0];
+  // 面に入った時のヴァルケンの武器を覚え、やり直すとそこへ戻す（ミッションの決まり 3.3）
+  const arrive = {}, copyArms = a => a && JSON.parse(JSON.stringify(a));
+  function goStage(n) { stage = n; $('selStage').value = n; arrive[n] = copyArms(vArms); reset(); }
+  function restart() { const n = restartAt(); if (n in arrive) vArms = copyArms(arrive[n]); stage = n; $('selStage').value = n; reset(); }
   { const sm = $('selMission');
-    sm.addEventListener('change', e => { if (e.target.value) startMission(e.target.value); else { mission = null; missionMsg = ''; } e.target.blur(); }); }
+    sm.addEventListener('change', e => { if (e.target.value) startMission(e.target.value); else { mission = null; missionMsg = ''; missionNext = null; } e.target.blur(); }); markCleared(); }
   globalThis.TL_TEST = { w: () => w, stage: () => stage, go: n => goStage(n), keys, fire: v => { mdown = !!v; }, god: v => { if (god !== !!v) $('bGod').click(); }, mech: v => { $('selMech').value = v; reset(); }, enArms: v => { $('selEnArms').value = v ? 'kit' : 'orig'; reset(); }, mission: id => { $('selMission').value = id; startMission(id); }, mstate: () => ({ mission: mission && mission.id, msg: missionMsg, cleared: [...cleared] }) }; // 試験（tests/page_smoke.js）が進行を確かめるための入口。遊びには使わない
-  $('selStage').addEventListener('change', e => { stage = e.target.value; reset(); e.target.blur(); });
+  $('selStage').addEventListener('change', e => { goStage(e.target.value); e.target.blur(); });
   $('bBrake').addEventListener('click', () => { brake = !brake; setP($('bBrake'), brake); });
   $('bGod').addEventListener('click', () => { god = !god; setP($('bGod'), god); });
   // 試験用：自機と、動いている敵メカをすべて倒す（転倒と起き上がりの動きを見る）
@@ -263,6 +276,7 @@ const ART = /*ART*/;
     if (e.code === 'KeyJ') $('bJoint').click();
     if (e.code === 'KeyT') $('bSlow').click();   // スロー：Q は武器の切り替えとぶつかるので T へ（試作 189）
     if (e.code === 'KeyR') reset();
+    if (e.code === 'KeyN' && missionNext) startMission(missionNext.id);   // クリアのあと、原作の順の次のミッションへ（ミッションの決まり 3.5）
     if (e.code === 'KeyB' && !w.s1) $('bBrake').click();
     if (e.code === 'KeyQ') $('bWeapon').click();
     if (e.code === 'KeyG') $('bGod').click();
@@ -616,6 +630,7 @@ const ART = /*ART*/;
     if (w.l1) { $('msg').textContent = w.l1.msgT > 0 ? w.l1.msg : ''; $('hPos').textContent += '　' + L1.status(w); }
     if (w.ls) { $('msg').textContent = w.ls.msgT > 0 ? w.ls.msg : ''; $('hPos').textContent += '　' + LS.status(w); }
     if (w.vs) { $('msg').textContent = w.vs.msgT > 0 ? w.vs.msg : ''; $('hPos').textContent += VS.status(w); }
+    if (failWhy && !missionMsg) $('msg').textContent = '失敗：' + failWhy + '　― ' + STAGES[restartAt()].n + ' の始めからやり直す';
     if (missionMsg) $('msg').textContent = missionMsg; else if (mission) $('hPos').textContent = '［' + mission.name + '］　' + $('hPos').textContent;
     if (w.s1) { $('msg').textContent = w.s1.msgT > 0 ? w.s1.msg : ''; if (w.s1.boss) $('hPos').textContent += '　最後の敵 ' + Math.max(0, w.s1.boss.hp) + '/1000（' + w.s1.boss.ph + ' 段目）'; }
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%';
@@ -659,14 +674,15 @@ const ART = /*ART*/;
       while (acc >= DT && n < 16) { w.ghost = god; const md = STAGES[stage].mod; step(w, md && md.input ? md.input(w, input()) : input(), DT); if (god) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); if (w.s2) { if (god) { const q = w.m, s2 = w.s2; if (s2.phase === 1 && (S2.sx(s2, q.x) < 12 || S2.sx(s2, q.x) > 250 || S2.sy(s2, q.y) < 0 || S2.sy(s2, q.y) > 224)) { q.x = (s2.camL + 60) * PX; q.y = S2.Y(112); q.vx = w.refVx; q.vy = 0; } } } edge.jump = edge.hit = edge.cannon = false; events(); acc -= DT; n++; }
       if (n === 16) acc = 0;
       // 面の進行：クリアの表示から 4 秒で次の面へ。ステージ3 は外の扉から中へ入ったらすぐ。失敗は 3 秒でやり直し
-      const SD = STAGES[stage], clr = SD.clear(w), lost = SD.lost(w);
-      // 自機がやられたら、3.5 秒で面の始めからやり直す（どの面も同じ。コンティニューの決まりは「後で決める」＝ユーザー 2026-12-04。それまでの仮）
-      if (w.m.hp <= 0 && !god) { deadT += dtR; if (deadT > 3.5) { deadT = 0; reset(); return; } } else deadT = 0;
+      const SD = STAGES[stage], clr = SD.clear(w), lost = SD.lost(w);   // lost：失敗のわけの文
+      // 失敗：自機がやられた（わけ「やられた」）か、面が失敗のわけを出したら、3.5 秒で再開点からやり直す（ミッションの決まり 3.1〜3.3。回数の制限は無い 3.4）
+      const why = w.m.hp <= 0 && !god ? 'やられた' : lost; failWhy = why || '';
+      if (why && !missionMsg) { failT += dtR; if (failT > 3.5) { failT = 0; restart(); return; } } else failT = 0;
       if (mission && missionEnd()) missionClear();
-      if (!missionMsg) {   // ミッションをクリアしたあとは、次の面へ進めない（次のミッションを選ぶのを待つ）
+      if (!missionMsg && !why) {   // ミッションをクリアしたあとは、次の面へ進めない（次のミッションを選ぶのを待つ）
       const go = SD.go(w);
       if (go != null) advance(go);   // すぐ次へ（ステージ3 の外の扉から中へ、ヴァルケン・レイノス2 の場面の終わり）
-      else if (clr || lost) { nextT += dtR; if (nextT > (lost ? 3 : 4)) { if (lost) reset(); else { const nx = SD.next(w); if (nx != null) advance(nx); } } }
+      else if (clr) { nextT += dtR; if (nextT > 4) { const nx = SD.next(w); if (nx != null) advance(nx); } }
       }
       const m = w.m; if (w.s3 && !god && m.hp > 0 && (m.x < -30 || m.x > w.s3.W * PX + 30 || m.y < -30 || m.y > w.s3.H * PX + 30)) reset(); // ステージ3：マップの外へ流れ出たらやり直し
       if ((w.s1 && (m.y < -75 || m.x < -70 || m.x > 800)) || !isFinite(m.x) || !isFinite(m.th)) reset();
