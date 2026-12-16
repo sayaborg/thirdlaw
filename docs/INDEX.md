@@ -255,6 +255,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/proto35-notes.md` | 試作 35 の記録（2026-11-29）：ステージ1〜3 を通しで |
 | `handoff/review-2026-12-16.md` | 成果物の再整理（2026-12-16、試作 202 の時点） |
 | `handoff/structure-proposal.md` | 作りをそろえる下調べ（PLAN 6 章の段階 3 と 6-2。種類の表・単位の表・【案】の一覧。2026-12-16） |
+| `handoff/stage4-5-design.md` | 段階 4（決まった動きを物理へ）と段階 5（調整の物差し・原作の重力と時間のくい違い）の下調べ（2026-12-16） |
 | `handoff/valken-scenes-proto58-notes.md` | ヴァルケン：場面 4〜6 に進行を入れた（試作 58、2026-12-01） |
 | `handoff/weapon-scale-proposal.md` | 武器の強さを 3 作で 1 つの物差しに（計画 E の案。2026-12-04、試作 181 の時点） |
 
