@@ -1,0 +1,33 @@
+// ヴァルケン ステージ3 の物（落ちる物 44・壊せる足場 42・歩く人 48・歩兵 4A）を、原作の値（解析 82 の 3 章）と比べる
+//   node tests/valken_s3_kinds.js
+const S = require('../src/sim.js'), S3 = require('../src/stage3.js');
+const DT = 1 / 240, PX = S.PXM;
+const I = o => Object.assign({ mx: 0, my: 0, walk: false, crouch: false, jump: false, jumpPressed: false, dash: false, fire: false, cannon: false, hit: false, aimX: null, aimY: null }, o);
+function mkw(sc) { S.setWorld(S.G0); S.setEnemies([]); S.P.tBack = 77000; S.P.tSho = 40000; const w = S.newWorld(); S3.init(w, sc); return w; }
+function put(w, x, y) { const s = w.s3, m = w.m; s.camL = Math.max(0, x - 80); s.camT = Math.max(0, y - 144); m.x = s.X(x); m.y = s.Y(y); m.vx = m.vy = 0; m.th = m.om = 0; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; f.x = m.x; f.y = m.y - S.P.lAir - 1; }); s.solT = 0; S3.step(w, DT); }
+function frame(w, i) { for (let k = 0; k < 4; k++) { S.step(w, I(i || {}), DT); S3.step(w, DT); } }
+const out = [];
+{ // 落ちる物：真下に立ち、かけらの出る間と傷（敵と弾のほかは消す）
+  const w = mkw('inn'), s = w.s3, m = w.m; put(w, 432, 2150); for (let f = 0; f < 120; f++) frame(w); w.enemies = w.enemies.filter(e => e.type === 'drop'); w.shots = [];
+  const d = w.enemies.find(e => e.type === 'drop'); S.fullHp(w, 9999); const seen = new Set(), t = [], hit = []; let last = S.hpN(w);
+  d.ph = 0; for (let f = 0; f < 120; f++) { frame(w); for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); t.push(f); } const h = S.hpN(w); if (h < last - 1e-6) hit.push(f + ':' + Math.round(last - h)); last = h; }
+  const g = t.slice(1).map((v, k) => v - t[k]);
+  out.push('落ちる物：真下で 2 秒、かけら ' + t.length + '（最初 ' + t[0] + ' f、間 ' + [...new Set(g)].join('・') + ' f）、傷 ' + hit.slice(0, 4).join('・') + '（原作：16 f 後から 4 f ごと、傷 16 が 25 f おき）'); }
+{ // 壊せる足場：上から乗る → 下＋跳ぶ → 撃って壊す
+  const w = mkw('inn'), s = w.s3, m = w.m; w.god = true; put(w, 120, 1140); for (let f = 0; f < 180; f++) { frame(w); m.hp = m.hpMax; }
+  const y1 = s.my(m.y); for (let f = 0; f < 4; f++) frame(w, { crouch: true }); for (let f = 0; f < 6; f++) frame(w, { crouch: true, jump: true, jumpPressed: f === 0 }); for (let f = 0; f < 150; f++) frame(w);
+  const y2 = s.my(m.y), p = w.enemies.find(e => e.type === 'plat' && Math.abs(s.my(e.y) - 1190) < 2); if (p) p.hp = -1; for (let f = 0; f < 180; f++) frame(w);
+  out.push('壊せる足場：上から乗った y ' + y1.toFixed(0) + '、下＋跳ぶのあと y ' + y2.toFixed(0) + '（降りられない）、壊すと y ' + s.my(m.y).toFixed(0) + '（下の足場 1222 へ）'); }
+{ // 歩く人：画面の x が 208 未満になると右へ歩き出し、画面から出ると消える（自機は壁まで右へ歩く）
+  const w = mkw('inn'), s = w.s3, m = w.m; w.god = true; put(w, 1700, 880); const seen = new Map();
+  for (let f = 0; f < 900; f++) { frame(w, { mx: f < 400 ? 1 : 0 }); m.hp = m.hpMax; for (const e of w.enemies) if (e.type === 'walker48') { const r = seen.get(e) || { x0: e.x, f0: null }; if (e.ph === 1 && r.f0 == null) { r.f0 = f; r.x0 = e.x; } if (e.ph === 1) { r.v = (e.x - r.x0) / PX / Math.max(1, f - r.f0); } seen.set(e, r); } }
+  for (const [e, r] of seen) r.gone = !w.enemies.includes(e);
+  const v = [...seen.values()], go = v.filter(r => r.f0 != null); out.push('歩く人：' + v.length + ' 人、歩き出した ' + go.length + ' 人、そのうち画面から出た ' + go.filter(r => r.gone).length + ' 人、速さ ' + [...new Set(go.map(r => r.v.toFixed(3)))].join('・') + ' px/f（原作：右へ 0.875〜1.125 px/f で歩き、画面から消える）'); }
+{ // 歩兵 4A：副番号ごとに、止まる長さと撃つ時（止まってから）
+  for (const sub of [0, 2]) { const e = { ph: 0, it: 0, spec: S3.INF[0x4A][sub] }, ev = []; let walk = 0;
+    for (let f = 0; f < 300; f++) { const q = S3.infStep(e, 1); if (q.dx) walk++; else ev.push(f); if (q.fire) ev.push('撃' + f); }
+    const stop = ev.filter(x => typeof x === 'number'), first = stop[0], shots = ev.filter(x => typeof x === 'string').map(x => +x.slice(1) - first).filter(x => x < 60);
+    out.push('歩兵 4A 副番号 ' + sub + '：歩く 96 f のあと止まる ' + stop.filter(f => f < first + 60).length + ' f、撃つ ' + shots.join('・') + ' f 目、傷 ' + e.spec.dmg); }
+  const e = { ph: 0, it: 0, spec: S3.INF[0x62] }, st = []; for (let f = 0; f < 200; f++) { const q = S3.infStep(e, 1); if (q.fire) st.push(f - 96); }
+  out.push('歩兵 62：撃つ ' + st.slice(0, 2).join('・') + ' f 目、止まる ' + e.spec.stop + ' f、傷 ' + e.spec.dmg + '（原作：4A 副番号 0 は 24 f 目・33 f、副番号 2 は 0・8 f 目・9 f、62 は 40・48 f 目・49 f と傷 18）'); }
+console.log(out.join('\n'));

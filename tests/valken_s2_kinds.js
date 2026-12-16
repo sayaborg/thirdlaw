@@ -13,10 +13,10 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   console.log('回る砲台：10 秒で弾 ' + t.length + '、間 ' + [...new Set(g)].join('・') + ' f、速さ ' + sp.toFixed(2) + ' px/f、当たった傷 ' + (hits ? (lost / hits).toFixed(0) : '—') + '（原作：128 f ごとに 16 f あけて 2 発、2.5 px/f、傷 12）'); }
 { // 近接機雷：横の差を変えて、動き出すか・傷
   const out = [];
-  for (const dx of [63, 65, 47, 49]) { const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x2A, S2.OFF + 2300 + dx, 120, 0]); const e = w.enemies[0]; let on = -1;
+  for (const dx of [57, 59, 41, 43]) { const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x2A, S2.OFF + 2300 + dx, 120, 0]); const e = w.enemies[0]; let on = -1;
     const h0 = m.hp; for (let f = 0; f < 80; f++) { fr(w); hold(w, m, X0, Y0); if (on < 0 && e.fuse >= 0) on = f; if (f === 20) { /* 動き出したあとは自機を動かさない */ } }
     out.push(dx + ' px：' + (on >= 0 ? '動いた' : '動かない') + '・傷 ' + Math.round((h0 - m.hp) / w.dmgJ)); }
-  console.log('近接機雷（試作の自機の箱 ±16・±22 との和：動き出す ≤ 64、傷 ≤ 48。原作の自機の箱 ±10 では 58・42）：' + out.join('、')); }
+  console.log('近接機雷（自機の箱 ±10・±20 との和：動き出す ≤ 58、傷 ≤ 42。原作の実測と同じ）：' + out.join('、')); }
 { // ボス：耐久力を −1 にするのを 4 回。段の入れ直しと終わり
   const { w, s, m } = mk(S2.OFF + 5520, 120); s.camL = S2.OFF + 5440; fr(w); for (let f = 0; f < 600 && !s.boss; f++) fr(w);
   const b = s.boss, got = []; for (let k = 0; k < 4 && b; k++) { b.hp = -1; fr(w); got.push(s.clear ? '終わり' : Math.round(b.hp)); }
