@@ -52,6 +52,7 @@ if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 5�
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン・レイノス2 の場面を動かす（例外なし）"; node vscene_smoke.js; fi
 echo "== レイノス2 の傷の式・レイノスの爆発する弾"; node l2_damage.js
 echo "== 敵の武器（ヴァルケンの敵メカ：原作／一式）"; node enemy_arms.js
+echo "== 動きの物差し（機体 10 × 重力 6 × 地形 3 の照合の値。変わったら node motion_matrix.js の表を docs/handoff/measure/ の前の表と比べる）"; node motion_matrix.js | tail -1
 ITEMS
 seq "$n" | xargs -P "${JOBS:-$(nproc)}" -I{} sh -c 'sh "$1/$2.sh" > "$1/$2.out" 2> "$1/$2.err"' sh "$out" {}
 for i in $(seq "$n"); do cat "$out/$i.out"; cat "$out/$i.err" >&2; done
