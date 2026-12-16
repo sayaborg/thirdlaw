@@ -27,7 +27,7 @@ const S2 = (function () {
     const s = w.s2 = { camL: 300, camT: 0, phase: 1, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, solT: 0, v: SCROLL };
     const m = w.m; m.feet.forEach(f => { f.st = 'AIR'; });
     m.x = X(s.camL + 67); m.y = Y(122); m.vx = SCROLL * PX; m.vy = 0; m.th = 0; m.om = 0; m.hp = m.hpMax = 256;
-    w.refVx = SCROLL * PX; w.refVy = 0; w.enemies = []; w.shots = []; w.items = []; w.turret.on = false; w.turret.dead = 1e9;
+    w.refVx = SCROLL * PX; w.refVy = 0; w.enemies = []; w.shots = []; w.items = [];
     solids(w); say(s, 'GOOD LUCK', 3);
     return s;
   }

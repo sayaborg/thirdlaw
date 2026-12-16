@@ -16,7 +16,7 @@ const L1 = (function () {
     s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0]);
     A.setSolids(s.stat);
     A.PSETS.player = A.PSETS.leynos; A.useP(A.PSETS.player);   // 自機の値の組をレイノスのものに入れ替える（setWorld で元に戻る）
-    const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.turret.on = false; w.turret.dead = 1e9;
+    const m = w.m; w.enemies = []; w.shots = []; w.items = [];
     const x0 = s.X(D.start[0]), g = A.groundAt(x0, s.Y(0)), dx = x0 - m.x, dy = g;   // 開始の位置：地面の上に立たせる
     m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; }
     cam(w); return s;

@@ -25,7 +25,7 @@ const S3 = (function () {
     { const W = d.W, E = 64; // マップの端は壁（原作はカメラと自機の位置が地図の中に限られる。押し流されたり飛んだりして地図の外へ出ないように）
       s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]); }
     s.secs = (d.secs || []).map(q => Object.assign({}, q, { live: q.cells.slice(), gone: false }));
-    const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.turret.on = false; w.turret.dead = 1e9; w.refVx = 0; w.refVy = 0;
+    const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.refVx = 0; w.refVy = 0;
     m.hp = m.hpMax = 256;
     if (sc === 'out') {
       A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; });

@@ -1,6 +1,6 @@
 const { P, newWorld, step, frame, setWorld } = require('../src/sim.js'); if (process.env.GV) setWorld(+process.env.GV);
 const dt=1/240; let seed=+process.argv[2]||7; const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff;
-const w=newWorld(); w.turret.on=false; const m=w.m; const st={mx:0,crouch:false,jump:false,dash:false,fire:false,cannon:false}; let prevJ=false;
+const w=newWorld(); const m=w.m; const st={mx:0,crouch:false,jump:false,dash:false,fire:false,cannon:false}; let prevJ=false;
 let hist=[], down=false, events=0, downT=0, total=0;
 const aim={x:20,y:2};
 for(let k=0;k<240*600;k++){

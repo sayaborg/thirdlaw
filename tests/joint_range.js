@@ -25,7 +25,7 @@ function legAngles(m, ft) {
 }
 const inp = o => Object.assign({ mx: 0, my: 0, walk: false, jump: false, jumpPressed: false, crouch: false, dash: false, fire: false, cannon: false, hit: false, aimX: null, aimY: null }, o);
 function run(label, script, T) {
-  S.setWorld(9.8); S.setSolids([[-1e6, 1e6, 0, -50]]); const w = S.newWorld(); w.turret.on = false; w.turret.dead = 1e9;
+  S.setWorld(9.8); S.setSolids([[-1e6, 1e6, 0, -50]]); const w = S.newWorld();
   const r = { hip: [1e9, -1e9], knee: [1e9, -1e9], ankle: [1e9, -1e9] }, over = { hip: 0, knee: 0, ankle: 0 }; let n = 0, ks = 0, str = 0, prevJ = false;
   for (let i = 0; i < T * 240; i++) {
     const t = i / 240, o = script(t, w, i); const j = !!o.jump; o.jumpPressed = j && !prevJ; prevJ = j;

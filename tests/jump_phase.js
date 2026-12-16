@@ -1,6 +1,6 @@
 // 前へ歩きながら跳ぶとき、跳ぶ時刻（歩きの拍子のどこか）で高さがどれだけ変わるかを見る。TL_PXM=0.15 で前の縮尺と比べられる
 const S = require('../src/sim.js'); const dt = 1 / 240;
-function run(tj) { const w = S.newWorld(); w.turret.on = false; const m = w.m; let ph = 0, tl = null, vl = 0, ymax = 0, y0;
+function run(tj) { const w = S.newWorld(); const m = w.m; let ph = 0, tl = null, vl = 0, ymax = 0, y0;
   for (let t = 0; t < tj + 5; t += dt) { const j = t > tj && t < tj + 0.05; S.step(w, { mx: 1, jump: j, jumpPressed: j && ph === 0, aimX: m.x + 30, aimY: m.y }, dt); if (j) ph = 1; if (t < tj) y0 = m.y;
     if (m.ev.includes('liftoff') && tl === null) { tl = t - tj; vl = m.vy; } if (t > tj) ymax = Math.max(ymax, m.y); }
   return [vl, ymax - y0, m.downT > 0 ? 1 : 0]; }

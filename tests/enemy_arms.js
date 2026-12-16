@@ -2,7 +2,7 @@
 //   原作（ヴァルケン解析 21・40・41。プ）：5 フレーム目に 1 発、そのあと 112・12・12 フレームの間合い（136 フレームに 3 発）。弾 2.5 px／f、威力 6。向いている側だけ、角度は横から約 45° まで
 //   一式（w.enArms）：同じ拍子で VULCAN を 1 発（威力 18、8 px／f）
 const S = require('../src/sim.js'); const dt = 1 / 240;
-function run(kit, distPx, dyPx) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; w.turret.on = false; w.turret.dead = 1e9; w.enArms = kit;
+function run(kit, distPx, dyPx) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; w.enArms = kit;
   for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
   const g = S.groundAt(m.x + distPx * S.PXM, m.y + 5); w.enemies = [{ type: 'suit', x: m.x + distPx * S.PXM, y: g, hp: 1e9, hp0: 1e9, vgun: 1, pilot: () => ({ mx: 0, jump: false }) }];   // 歩かせない（間合いだけを見るため）
   if (dyPx) { m.y += dyPx * S.PXM; m.feet.forEach(f => { f.y += dyPx * S.PXM; }); }
@@ -16,7 +16,7 @@ console.log('原作：自機の前 60 px：' + run(false, 60, 0));
 console.log('原作：自機の前 300 px（256 px より遠い）：' + run(false, 300, 0));
 console.log('一式：自機の前 60 px：' + run(true, 60, 0));
 // 押す力（ユーザーの決定 2026-12-16。試作 192）：パンチは 500 kg × 10 m/s ＝ 5000 N·s で相手を押し、殴った側も同じだけ押し返される。光（E-CN）は押さない
-function push(kind) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; w.turret.on = false; w.turret.dead = 1e9;
+function push(kind) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m;
   if (kind === 'punch') { m.wv = S.valkenArms(); m.wv.cur = 3; } else { m.wv = S.leynosArms(); m.wv.slots = [kind === 'ecn' ? 12 : 1]; m.wv.cur = 0; }
   for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
   const fr = S.frame(m), g = S.groundAt(fr.muz[0] + 4 * S.PXM, m.y + 5), en = { type: 'suit', x: fr.muz[0] + (kind === 'punch' ? 6 : 30) * S.PXM, y: g, hp: 1e9, hp0: 1e9, pilot: () => ({ mx: 0, jump: false }) }; w.enemies = [en];

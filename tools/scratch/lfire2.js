@@ -1,6 +1,6 @@
 const S = require('/home/claude/thirdlaw/src/sim.js'); const dt = 1/240;
 function run(id, old) { S.setWorld(S.G0); S.setSolids([[-4000, 4000, 0, -10, 0]]); S.setEnemies([]); S.PSETS.player = S.PSETS.leynos; S.useP(S.PSETS.player);
-  const w = S.newWorld(); w.turret.on = false; w.turret.dead = 1e9; const m = w.m; m.wv = S.leynosArms([id]);
+  const w = S.newWorld(); const m = w.m; m.wv = S.leynosArms([id]);
   if (old) { const f = S.lwRecoil; }
   let tilt = 0, down = 0, shots = 0;
   for (let t = 0; t < 20; t += dt) { const mx = Math.floor(t / 4) % 2 ? -1 : 1; S.step(w, { mx, walk: true, fire: true, aimX: m.x + 30 * m.facing, aimY: m.y }, dt);

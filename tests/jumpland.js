@@ -1,5 +1,5 @@
 const S=require('../src/sim.js');const dt=1/240;
-for (const mx of [0,1]) { const w=S.newWorld();w.turret.on=false;const m=w.m;let log=[],ph=0,prev='',ymin=9,air2=0,landed=0,tl=0,tup=null;
+for (const mx of [0,1]) { const w=S.newWorld();const m=w.m;let log=[],ph=0,prev='',ymin=9,air2=0,landed=0,tl=0,tup=null;
 for(let t=0;t<7;t+=dt){const j=t>2&&t<2.5;S.step(w,{mx,jump:j,jumpPressed:j&&ph===0,aimX:m.x+30,aimY:m.y},dt);if(j)ph=1;
  const st=m.feet.map(f=>f.st).join('/'); const air=st==='AIR/AIR';
  if(ph&&!landed&&t>2.6&&!air){landed=1;tl=t;log.push('land t'+t.toFixed(2)+' vy'+m.vy.toFixed(1));}
