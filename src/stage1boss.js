@@ -5,9 +5,9 @@
 // 座標はステージ1 の試作と同じ：X = (x − 968 − px0) × 0.15、Y = (py0 − y) × 0.15。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, clamp };
+  const A = node ? require('./sim.js') : { P, gameUnits, clamp };
   const ST = node ? require('./stage1.js').STAGE1 : STAGE1;
-  const PX = node ? A.PXM : PXM, FPS = 60, VPF = PX * FPS;
+  const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）
   const X = x => (x - 968 - ST.px0) * PX, Y = y => (ST.py0 - y) * PX;
   const TRIG = 5360, TOP = 77;                   // 自機がマップ x 5360 を超えたら出す（原作は配置表 x 5488 がカメラに入ったとき。仮）／昇りきる高さ
   // 時間で円盤を出す仕掛け（種類 02。ヴァルケン解析 82 の 4.1・84 の 11 章。プ＋実）：仕掛けが画面の枠（表 $83:9660：画面に対して x −48〜303、y −32〜271）の中にいる間だけ毎フレーム数え、

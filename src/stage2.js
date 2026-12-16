@@ -6,9 +6,9 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, impulse, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt };
+  const A = node ? require('./sim.js') : { P, gameUnits, impulse, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt };
   const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
-  const PX = node ? A.PXM : PXM, FPS = 60, VPF = PX * FPS;        // 1 px/フレーム ＝ 9 m/s
+  const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）        // 1 px/フレーム ＝ 9 m/s
   const SCROLL = 3 * FPS;                             // 強制スクロール 3 px/フレーム（px/秒）
   const OFF = 6144, GATE = OFF + 2130, SLOW0 = 7700;  // 4 周目の始まり、スクロールが止まる所、減速を始める所
   const BOSS_AT = OFF + 5260, BOSS_L = OFF + 5440, BOSS_R = OFF + 5631;
