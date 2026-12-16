@@ -514,9 +514,9 @@ const ART = /*ART*/;
       walker: { pre: 'e1a', hip: [8.5, 11.5], knee: [2.5, 20.5], ank: [12.5, 28], r1: -0.5880, r2: 0.9273, com: [17, 16], over: ['e1ashield', 25, 11] }, // 盾は胴体に固定、手前の脚より前
     };
     const drawSuit = en => {
-      const A = MECH_ART[en.type], keepP = Object.assign({}, P); useP(PSETS[en.type]); const em = en.w.m, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
+      const A = MECH_ART[en.type], em = en.w.m, EP = em.P, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
       const leg = (ft, far, side) => {
-        const L1 = P.thigh, L2 = P.shin, sc = A.sc || 1, dz = side * 2 * PX * sc * f2, hj = fr2.hip; let ax_ = ft.x, ay_ = ft.y + P.ankle, dx = ax_ - hj[0], dy = ay_ - hj[1], d = Math.hypot(dx, dy) || 1e-6;
+        const L1 = EP.thigh, L2 = EP.shin, sc = A.sc || 1, dz = side * 2 * PX * sc * f2, hj = fr2.hip; let ax_ = ft.x, ay_ = ft.y + EP.ankle, dx = ax_ - hj[0], dy = ay_ - hj[1], d = Math.hypot(dx, dy) || 1e-6;
         const dd = clamp(d, Math.abs(L2 - L1) + 0.03, L1 + L2 - 0.008); if (dd !== d) { ax_ = hj[0] + dx / d * dd; ay_ = hj[1] + dy / d * dd; }
         const beta = Math.atan2((ax_ - hj[0]) * f2, hj[1] - ay_), a1 = beta + (A.ks || -1) * Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1));
         const kx = hj[0] + L1 * Math.sin(a1) * f2, ky = hj[1] - L1 * Math.cos(a1), a2 = Math.atan2((ax_ - kx) * f2, ky - ay_), k = far ? 'f' : 'n';
@@ -526,7 +526,6 @@ const ART = /*ART*/;
       const ord = f2 > 0 ? [1, 0] : [0, 1];
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
       if (A.over) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
-      Object.assign(P, keepP);   // 描く前の値の組に戻す（場面が P に書いた値を消さない）
     };
     if (LY) drawSuit({ type: 'leynos', w: { m } });
     const S2A = HAS2 ? STAGE2.art : {}, sp2 = (name, en, mir) => { if (AM[name]) return SP(name, en.x, en.y, 0, mir); const a = S2A[name]; if (a && IMG[name]) spr(IMG[name], en.x, en.y, 0, mir ? a[0] - a[2] : a[2], a[3], mir); };
