@@ -594,7 +594,7 @@ const ART = /*ART*/;
     if (showJ) { // 開発用：原作の物体の配置（種類ごとに色分け）
       const KC = {"2": "#6a6a6a", "10": "#ff9d2e", "14": "#39d0ff", "16": "#ff3b3b", "20": "#c77dff", "22": "#ffffff", "24": "#ff5fd2", "26": "#ff2020"};
       for (const en of w.enemies) if (en.hp > 0 && en.ang !== undefined) PL(ax(en.x), ay(en.y), ax(en.x + Math.cos(en.ang) * 2.5), ay(en.y + Math.sin(en.ang) * 2.5), '#ff4d4d', 1);
-      for (const en of w.enemies) if (en.hp > 0 && en.hp0) { const x = ax(en.x), y = ay(en.y) - (en.type === 'walker' || en.type === 'suit' ? 56 : en.type === 'saucer' ? 10 : en.type === 'box' ? 12 : 0); if (x > -10 && x < VW + 10) R(x - 6, y - 10, Math.round(12 * en.hp / en.hp0), 1, '#ff4d4d'); }
+      for (const en of w.enemies) if (en.hp > 0 && en.hp0) { const x = ax(en.x), y = ay(en.y) - kindOf(en).barY; if (x > -10 && x < VW + 10) R(x - 6, y - 10, Math.round(12 * en.hp / en.hp0), 1, '#ff4d4d'); }
       if (w.s1) for (const o of STAGE1.objs) { const x = ax((o[1] - 968 - STAGE1.px0) * PX), y = ay((STAGE1.py0 - o[2]) * PX); if (x < -4 || x > VW + 4 || y < -4 || y > VH + 4) continue;
         const c = KC[o[0]] || '#ffff00'; R(x - 3, y, 7, 1, c); R(x, y - 3, 1, 7, c); }
     }

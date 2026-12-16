@@ -233,12 +233,24 @@ const hpN = w => w.m.hp / w.dmgJ;   // 耐久力を面の作品の単位で（�
 
 // 自機側の弾が敵の箱に入っているか（敵の種類ごとの箱）
 // ── 敵の当たりの箱（弾が当たる範囲）。[左, 下, 右, 上]：敵の位置からの m（2026-12-16 案 F：当たりは箱だけで決める）──
-// 敵が箱を持てばそれ：suitBox ＝ [半幅, 下, 上]（歩く機体）、hr ＝ [半幅, 半高]・ho ＝ 中心のずれ。持たない敵は種類の表 EN_BOX（無ければ '_'）
-const EN_BOX = { walker: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], suit: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], saucer: [-2.2, -1.8, 2.2, 1.8], box: [-1.2, 0, 1.2, 2.4], _: [-1.3, -1.3, 1.3, 1.3] };   // 【仮】ヴァルケンのステージ1 の頃の値。原作の箱の表（$83:B1E7 など）では未確認
+// 敵が箱を持てばそれ：suitBox ＝ [半幅, 下, 上]（歩く機体）、hr ＝ [半幅, 半高]・ho ＝ 中心のずれ。持たない敵は種類の表 KINDS の box
+// ── 物の種類の表 KINDS（段階 3。structure-proposal 2.2）。物理が自分で動かす種類の行。表に無い種類は '_'（固定砲台）──
+//  form：PLAN 6.2 の 3 形（mech＝脚のある機体・body＝剛体・terrain＝地形に付く物）。pilot：機体の操縦者（既定。物が en.pilot を持てばそちら）
+//  step：mech 以外を 1 歩動かす関数。box：当たりの箱 [左, 下, 右, 上]（m。前の EN_BOX）。shield：盾の箱 [前の近い端, 遠い端, 足元から下, 上]（m）
+//  item：アイテムの箱（壊すとアイテムを出す。誘導弾はねらわない）。barY：開発用の耐久力の表示を上げる量（絵の px）
+//  ext な物（面の係が自分で動かす物）は、操縦者が無ければ物理は動かさない
+const KINDS = {
+  suit: { form: 'mech', pilot: suitPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], barY: 56 },
+  walker: { form: 'mech', pilot: walkerPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], shield: [13 * PXM, 31 * PXM, 12 * PXM, 44 * PXM], barY: 56 },   // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える
+  saucer: { form: 'body', step: stepSaucer, box: [-2.2, -1.8, 2.2, 1.8], barY: 10 },
+  box: { form: 'terrain', step: stepItemBox, box: [-1.2, 0, 1.2, 2.4], item: true, barY: 12 },
+  _: { form: 'terrain', step: stepTurret, box: [-1.3, -1.3, 1.3, 1.3], barY: 0 },
+};   // 箱は【仮】ヴァルケンのステージ1 の頃の値。原作の箱の表（$83:B1E7 など）では未確認
+const kindOf = en => KINDS[en.type] || KINDS._;
 function enBox(en) {
   if (en.suitBox) return [-en.suitBox[0], en.suitBox[1], en.suitBox[0], en.suitBox[2]];
   if (en.hr) { const ox = en.ho ? en.ho[0] : 0, oy = en.ho ? en.ho[1] : 0; return [ox - en.hr[0], oy - en.hr[1], ox + en.hr[0], oy + en.hr[1]]; }
-  return EN_BOX[en.type] || EN_BOX._;
+  return kindOf(en).box;
 }
 function hitEn(en, x, y) { const PS = en.w && en.w.m && PSETS[en.pset || en.type]; if (PS) return bodyHit(en.w.m, PS, x, y);   // 物理の体を持つ機体は、自機と同じく胴体の形で当たる
   const b = enBox(en), dx = x - en.x, dy = y - en.y; return dx > b[0] && dx < b[2] && dy > b[1] && dy < b[3]; }
@@ -821,8 +833,33 @@ function vGun(w, en, em, pm, dt) { en.gAcc = (en.gAcc || 0) + dt * 60; if (en.di
     if (ax < 256 && ay < 256 && ay <= ax && Math.sign(dx) === (en.vFace || -1)) fire = true; }
   if (!fire) return null; const dx = pm.x - em.x, dy = pm.y - em.y, L = Math.hypot(dx, dy) || 1, v = pxf(2.5, PXM), gx = em.x + (en.vFace || -1) * 12 * PXM, gy = em.y;
   return { x: gx, y: gy, vx: dx / L * v, vy: dy / L * v, life: 6, big: 0, own: 0, dmg: 6 }; }
-function stepSuit(w, en, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
-  const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type], wk = en.type === 'walker';
+// 種類の表の既定の操縦者（段階 3。前は stepSuit の中の分かれ）。en.t・en.tAI は stepSuit が秒で数える
+function suitPilot(w, en, em) { const pm = w.m;   // 人型の敵メカ：64 フレームごとに自機（＋ずれ en.off）の側へ向きを決めて歩く。自機が 6 m より上にいれば跳ぶ
+  if (en.tAI >= 64 / 60) { en.tAI = 0; en.dir = (pm.x + en.off) > em.x ? 1 : -1; }
+  let mx = en.dir; if (Math.abs(pm.x + en.off - em.x) < 1.0) mx = 0;
+  const jump = pm.y - em.y > 6.0 && en.t > 1.0 && en.t < 1.25; if (en.t >= 1.25 && jump === false && pm.y - em.y > 6.0) en.t = 0;
+  return { mx, jump }; }
+suitPilot.sleeps = true;
+function walkerPilot(w, en, em) { const pm = w.m, P = pm.P;   // 盾持ち：盾を自機へ向けたまま、自機から離れる向きへ歩く。256 フレームごとに跳ぶ（原作の考える処理）
+  const jump = en.t >= P.wkJumpT; if (en.t >= P.wkJumpT + 0.25) en.t = 0;
+  return { mx: pm.x - em.x > 0 ? -1 : 1, jump }; }
+walkerPilot.sleeps = true;
+function stepItemBox(w, en) { if (!en.init) { en.init = 1; const g0 = groundAt(en.x, en.y + 1); if (g0 > -1e8) en.y = g0; } }   // アイテムの箱：地面に置かれて動かない
+function stepTurret(w, en, dt) { const m = w.m, P = m.P;   // 固定砲台：自機が画面内ほどの距離にいて、間に壁がなければ撃つ
+  const dx = m.x - en.x, dy = m.y - en.y;
+  if (Math.abs(dx) > P.enRangeX || Math.abs(dy) > P.enRangeY) return;
+  // 砲身は自機の方へ一定の速さで回る（原作：1フレームに 1/256 回転）。弾は砲身の向きへ出る
+  const want = Math.atan2(dy, dx); if (en.ang === undefined) en.ang = want;
+  let da = want - en.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); en.ang += clamp(da, -P.enTurn * dt, P.enTurn * dt);
+  en.cd -= dt; if (en.cd > 0) return;
+  const L = Math.hypot(dx, dy) || 1; let clear = L > 2;
+  for (let k = 1; k < 10 && clear; k++) if (solidAt(en.x + dx * k / 10, en.y + dy * k / 10)) clear = false;
+  if (!clear) { en.cd = 0.3; return; }
+  en.cd = P.enCd;
+  w.shots.push({ x: en.x + Math.cos(en.ang) * 1.2, y: en.y + Math.sin(en.ang) * 1.2, vx: Math.cos(en.ang) * P.enShot, vy: Math.sin(en.ang) * P.enShot, life: 6, big: 1, own: 0 });
+  m.ev.push(['spark', en.x + dx / L * 1.2, en.y + dy / L * 1.2]); }
+function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
+  const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
   if (!en.w) {
     const sw = newWorld(PS), EP = sw.m.P; sw.enemies = []; sw.items = [];
     const g0 = groundAt(en.x, en.y + 2), g = g0 > -1e8 ? g0 : en.y, em = sw.m;
@@ -831,17 +868,9 @@ function stepSuit(w, en, dt) {   // 敵の機体は自分の値の組 em.P を�
     en.w = sw; en.tAI = 1e9; en.t = 0; en.dir = 0; en.pj = false; en.off = ((en.x * 7.1) % 9.6 + 9.6) % 9.6 - 4.8;
   }
   const em = en.w.m, EP = em.P, dx = pm.x - em.x;
-  if (!en.pilot && (Math.abs(dx) > P.enRangeX || Math.abs(pm.y - em.y) > P.enRangeY * 1.5)) return;
+  if (pilot.sleeps && (Math.abs(dx) > P.enRangeX || Math.abs(pm.y - em.y) > P.enRangeY * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
   en.t += dt; en.tAI += dt;
-  let wantJump, kf = false, kax, kay;
-  if (en.pilot) { const o = en.pilot(w, en, em, dt); en.dir = o.mx; en.my = o.my || 0; wantJump = !!o.jump; kf = !!o.fire; kax = o.ax; kay = o.ay; }   // fire・ax・ay：撃つ指と、ねらう所（en.arms を持つ機体。試作 185。en.fire は レイノス 1 面目の操縦が別の意味で使う） // 操縦を外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶだけを返す
-  else if (wk) { // 盾持ち：盾を自機へ向けたまま、自機から離れる向きへ歩く。256 フレームごとに跳ぶ（原作の考える処理）
-    en.dir = dx > 0 ? -1 : 1; wantJump = en.t >= P.wkJumpT; if (en.t >= P.wkJumpT + 0.25) en.t = 0;
-  } else {
-    if (en.tAI >= 64 / 60) { en.tAI = 0; en.dir = (pm.x + en.off) > em.x ? 1 : -1; }
-    if (Math.abs(pm.x + en.off - em.x) < 1.0) en.dir = 0;
-    wantJump = pm.y - em.y > 6.0 && en.t > 1.0 && en.t < 1.25; if (en.t >= 1.25 && wantJump === false && pm.y - em.y > 6.0) en.t = 0;
-  }
+  let kf, kax, kay; const o = pilot(w, en, em, dt), wantJump = !!o.jump; en.dir = o.mx; en.my = o.my || 0; kf = !!o.fire; kax = o.ax; kay = o.ay;   // fire・ax・ay：撃つ指と、ねらう所（en.arms を持つ機体。試作 185。en.fire は レイノス 1 面目の操縦が別の意味で使う）。操縦は外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶを返す
   if (en.vgun) { if (w.enArms && !en.arms) en.arms = 'v'; const g = vGun(w, en, em, pm, dt); if (g) { if (en.arms) { kf = true; kax = pm.x; kay = pm.y; } else w.shots.push(g); } }   // ヴァルケンの敵メカ（種類 10）の武器（試作 191。解析 40・41 と下の vGun）
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms === 'l' ? leynosArms([1]) : en.arms === 'l2' ? l2Arms() : en.arms === 'v' ? valkenArms() : en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
@@ -866,25 +895,12 @@ function stepSaucer(w, en, dt) {
 const perDue = s => !s.per || s.hitAge == null || s.age - s.hitAge >= s.per - 1e-6;
 function stepShots(w, fr, dt) {
   const m = w.m, P = m.P, b = P.box;
-  // 敵（固定砲台）：自機が画面内ほどの距離にいて、間に壁がなければ撃つ
+  // 物を 1 歩動かす：操縦者のいる物は機体の物理（自機と同じ step）、ほかは種類の表の step。ext（面の係が動かす物）は動かさない
   for (const en of w.enemies) {
     if (en.hp <= 0) continue;
-    if (en.type === 'suit' || en.type === 'walker' || en.pilot) { stepSuit(w, en, dt); continue; }   // 脚のある機体は自機と同じ物理（pilot：操縦を外から渡された機体。レイノスの敵の機体・脚で歩く敵・味方など）
-    if (en.type === 'saucer') { stepSaucer(w, en, dt); continue; }
-    if (en.ext) continue;
-    if (en.type === 'box') { if (!en.init) { en.init = 1; const g0 = groundAt(en.x, en.y + 1); if (g0 > -1e8) en.y = g0; } continue; } // アイテムの箱：地面に置かれて動かない
-    const dx = m.x - en.x, dy = m.y - en.y;
-    if (Math.abs(dx) > P.enRangeX || Math.abs(dy) > P.enRangeY) continue;
-    // 砲身は自機の方へ一定の速さで回る（原作：1フレームに 1/256 回転）。弾は砲身の向きへ出る
-    const want = Math.atan2(dy, dx); if (en.ang === undefined) en.ang = want;
-    let da = want - en.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); en.ang += clamp(da, -P.enTurn * dt, P.enTurn * dt);
-    en.cd -= dt; if (en.cd > 0) continue;
-    const L = Math.hypot(dx, dy) || 1; let clear = L > 2;
-    for (let k = 1; k < 10 && clear; k++) if (solidAt(en.x + dx * k / 10, en.y + dy * k / 10)) clear = false;
-    if (!clear) { en.cd = 0.3; continue; }
-    en.cd = P.enCd;
-    w.shots.push({ x: en.x + Math.cos(en.ang) * 1.2, y: en.y + Math.sin(en.ang) * 1.2, vx: Math.cos(en.ang) * P.enShot, vy: Math.sin(en.ang) * P.enShot, life: 6, big: 1, own: 0 });
-    m.ev.push(['spark', en.x + dx / L * 1.2, en.y + dy / L * 1.2]);
+    const k = kindOf(en), pilot = en.pilot || k.pilot;
+    if (pilot) stepSuit(w, en, pilot, dt);   // 脚のある機体は自機と同じ物理（en.pilot：操縦を外から渡された機体。レイノスの敵の機体・脚で歩く敵・味方など）
+    else if (!en.ext) k.step(w, en, dt);
   }
   for (let i = w.shots.length - 1; i >= 0; i--) {
     const s = w.shots[i];
@@ -892,7 +908,7 @@ function stepShots(w, fr, dt) {
     if (s.ax) s.vx += s.ax * dt;
     if (s.dec) { const v = Math.hypot(s.vx, s.vy), nv = v - s.dec * 3600 * LY_PX * dt; if (nv <= 0) { s.vx = s.vy = 0; s.dec = 0; s.life = Math.min(s.life, 24 / 60); } else { s.vx *= nv / v; s.vy *= nv / v; } }   // D-D：2 フレームごとに 0.375 ずつ遅くなり、止まると爆発（原作 $72C8 → $77D4）
     if (s.pm === 1) { const v = Math.hypot(s.vx, s.vy) || 1, ac = (s.acc || VWPN.msAcc) * 3600 * PXM * dt, ux = s.ux != null ? s.ux : s.vx / v, uy = s.uy != null ? s.uy : s.vy / v; s.vx += ux * ac; s.vy += uy * ac; if (s.vmax) { const u = Math.hypot(s.vx, s.vy); if (u > s.vmax) { s.vx *= s.vmax / u; s.vy *= s.vmax / u; } } }   // vmax：RL-V4 は 31 px／f で止まる（実）   // ux,uy：推す向き（レイノス2 のミサイルは照準の向き）   // ミサイル L1：向きのまま速くなる（実：毎フレーム 0.111 px）
-    if (s.pm === 2) { let best = s.own ? null : m, bd = s.own ? 1e9 : -1; for (const en of w.enemies) { if (en.hp <= 0 || en.ally || en.inv || en.type === 'box') continue; const d = Math.hypot(en.x - s.x, en.y - s.y); if (d < bd) { bd = d; best = en; } }   // ミサイル L2・L3：いちばん近い敵へ向きを変える（実：32 方位を 2.7 フレームに 1 つ）
+    if (s.pm === 2) { let best = s.own ? null : m, bd = s.own ? 1e9 : -1; for (const en of w.enemies) { if (en.hp <= 0 || en.ally || en.inv || kindOf(en).item) continue; const d = Math.hypot(en.x - s.x, en.y - s.y); if (d < bd) { bd = d; best = en; } }   // ミサイル L2・L3：いちばん近い敵へ向きを変える（実：32 方位を 2.7 フレームに 1 つ）
       if (best) { const v = Math.hypot(s.vx, s.vy), h = Math.atan2(s.vy, s.vx), want = Math.atan2(best.y - s.y, best.x - s.x); let d = want - h; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = (s.turn || VWPN.msTurn) * 60 * dt, h2 = h + clamp(d, -tr, tr); s.vx = Math.cos(h2) * v; s.vy = Math.sin(h2) * v; } }   // 自分で加速する弾（レイノス 4a の撃つ敵の弾。原作 $2A6C）
     if (s.burst) { const f0 = Math.floor(s.bt); s.bt += dt * 60; const fr1 = Math.floor(s.bt) > f0, V = 60 * LY_PX;   // BURST の動き（レイノス 解析 32）。原作の数えは 1 フレームずつ
       if (fr1) { s.bn = (s.bn || 0) + 1;
@@ -911,9 +927,9 @@ function stepShots(w, fr, dt) {
         if (!en.inv) en.hp -= enDmg(w, s); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
     if (!dead && s.own && !s.nohit) for (const en of w.enemies) {
       if (en.hp <= 0 || en.ally) continue; // 味方には自機側の弾は当たらない
-      if (en.type === 'walker') { // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える
+      const sh = kindOf(en).shield; if (sh) { // 盾：前の箱に当たった弾は消える（種類の表の shield）
         const fx = (s.x - en.x) * (en.face || -1);
-        if (fx > 13 * PXM && fx < 31 * PXM && s.y > en.y + 12 * PXM && s.y < en.y + 44 * PXM) { dead = true; m.ev.push(['spark', s.x, s.y]); break; }
+        if (fx > sh[0] && fx < sh[1] && s.y > en.y + sh[2] && s.y < en.y + sh[3]) { dead = true; m.ev.push(['spark', s.x, s.y]); break; }
       }
       const hit = hitEn(en, s.x, s.y) && perDue(s), once = s.grp || (s.pierce && !s.per ? s : null);   // once：同じ相手に 1 回だけ当たる弾（散弾の 1 発の粒の組と、突き抜ける弾）
       if (hit && once && once.hitSet && once.hitSet.has(en)) continue;
@@ -922,7 +938,7 @@ function stepShots(w, fr, dt) {
         else if (en.w && !s.light) { const L = Math.hypot(s.vx, s.vy) || 1, J = shotP(s, shotE(s), L); impulse(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); } // 物理で立っている敵は、被弾で押される
         if (s.per) s.hitAge = s.age; else { if (once) (once.hitSet = once.hitSet || new Set()).add(en); if (!s.pierce) dead = true; }   // 突き抜ける光（E-AS）：相手ごとに 1 回【案：原作は 4 フレームごとに当たりを見る】
         if (!en.inv) en.hp -= enDmg(w, s); if (s.boom) s.hitEn = 1; m.ev.push(['spark', s.x, s.y]);   // 爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
-        if (en.hp <= 0) { if (en.type === 'box') { w.items.push({ x: en.x, y: en.y, kind: boxKind(en.sub == null ? 2 : en.sub), t: 0 }); m.ev.push(['spark', en.x, en.y + 1]); } else m.ev.push(['boom', en.x, en.y + (en.type === 'walker' || en.type === 'suit' ? 4 : 0)]); }
+        if (en.hp <= 0) { if (kindOf(en).item) { w.items.push({ x: en.x, y: en.y, kind: boxKind(en.sub == null ? 2 : en.sub), t: 0 }); m.ev.push(['spark', en.x, en.y + 1]); } else m.ev.push(['boom', en.x, en.y + (kindOf(en).form === 'mech' ? 4 : 0)]); }
         break;
       }
     }
