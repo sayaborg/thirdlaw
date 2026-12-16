@@ -216,6 +216,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-46.md` | レイノス2 解析 46：盾は前から来た弾を防ぐ（試作 199） |
 | `handoff/leynos2-analysis-47.md` | レイノス2 解析 47：盾の耐久力の減り方（実） |
 | `handoff/leynos2-analysis-48.md` | レイノス2 解析 48：重い歩く敵（l2hv）の跳ぶ割合とねらいの幅（試作 203。プ） |
+| `handoff/leynos2-analysis-49.md` | レイノス2 解析 49：自機の武器 70 行を撃って測った（間・込め直し・速さは表の値の式）。任務 2 の落石と飛ぶ敵、任務 6 の $060A37A4 |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、15 本）
 
