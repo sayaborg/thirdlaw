@@ -1,0 +1,1 @@
+module.exports = ({ T, frames, sel }) => { for (const st of [2, 3]) { sel(st); for (let i = 0; i < 8; i++) { frames(150); const w = T.w(), s = w.s2 || w.s3; console.log(st, i, s && Math.round(s.camL), s && Math.round(s.camT || 0), s && s.msgT > 0 ? s.msg.length : 0, s && s.dlgI ? s.dlgI.join(',') : '-'); } } };

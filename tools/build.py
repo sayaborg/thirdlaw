@@ -15,8 +15,40 @@ name = 'thirdlaw_dev.html' if use_local else 'thirdlaw.html'
 page = rd('src/page.html')
 for key in ('/*ART*/', '/*SIM*/', '/*STAGE*/'):
     assert page.count(key) == 1, key
-out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', rd('src/stage1.js'))
+s1data = os.path.join(root, 'assets', 'original', 'stage1data.js')   # ステージ1 の当たりと配置（原作から取り出したもの。なければ仮の地形 s1ph）
+s1ph = os.path.join(root, 'assets', 'placeholder', 'stage1data.js')
+s2data = os.path.join(root, 'assets', 'original', 'stage2data.js')   # ステージ2 の当たりと配置（原作から取り出したもの。なければステージ2 は選べない）
+s3data = os.path.join(root, 'assets', 'original', 'stage3data.js')   # ステージ3 の当たりと配置（同上）
+vsdata = os.path.join(root, 'assets', 'original', 'vscenes.js')    # ヴァルケンの残りの場面の当たり（同上）
+l1data = os.path.join(root, 'assets', 'original', 'leynos1data.js')  # レイノス 1 面目の当たり（同上）
+lydata = os.path.join(root, 'assets', 'original', 'leynosdata.js')   # レイノスの全部の場面の当たりと置く物（同上）
+meta = os.path.join(root, 'assets', 'original' if use_local else 'placeholder', 'artmeta.js')   # 絵の大きさ・基準点・コマ数
+opt = lambda p, alt: open(p, encoding='utf-8').read() if use_local and os.path.exists(p) else alt
+lytext = os.path.join(root, 'assets', 'original', 'text', 'leynos_dialog.json')   # レイノスの通信の文（原作の文。原作の絵の版だけに入れる）
+lytx = 'const LYTEXT = ' + (open(lytext, encoding='utf-8').read() if use_local and os.path.exists(lytext) else 'null') + ';'
+vktext = os.path.join(root, 'assets', 'original', 'text', 'valken_dialog_85.tsv')   # ヴァルケンの会話の文（原作の文。原作の絵の版だけに入れる。解析 20・46）
+def vk_pages():   # 1 行＝1 つの会話。［顔 nn］で話す人が替わるところを頁の区切りに、／を改行にする
+    import re as _re; out = {}
+    for ln in open(vktext, encoding='utf-8'):
+        if not ln.startswith('$85:'): continue
+        a, s = ln.rstrip('\n').split('\t', 1); pg = [q.replace('／', ' ').strip() for q in _re.split(r'［[^］]*］', s)]; out[a[4:]] = [q for q in pg if q]
+    return out
+import json as _json
+vktx = "const VKTEXT = " + (_json.dumps(vk_pages(), ensure_ascii=False) if use_local and os.path.exists(vktext) else 'null') + ';'
+vkdl = os.path.join(root, 'assets', 'original', 'romdata', 'valken', 'dlg_lists.json')   # ヴァルケンの場面ごとの会話の表（解析 47。ステージ1〜3 の別の作りで使う）
+vkdx = 'const VKDLG = ' + (open(vkdl, encoding='utf-8').read() if use_local and os.path.exists(vkdl) else 'null') + ';'
+sdirs = [os.path.join(root, 'assets', 'original', 'sound', g) for g in ('valken', 'leynos', 'leynos2', 'se')]; bsrc = {f[:-4]: os.path.join(d, f) for d in sdirs if use_local and os.path.isdir(d) for f in os.listdir(d) if f.endswith('.mp3')}; bgm = sorted(bsrc)
+bgmx = 'const BGMLIST = ' + (_json.dumps(bgm) if bgm else 'null') + ';'
+lpf = os.path.join(root, 'assets', 'original', 'sound', 'loops.json')
+bgmx += 'const BGMLOOP = ' + (open(lpf).read() if bgm and os.path.exists(lpf) else 'null') + ';'   # くり返しの切れ目（秒。始め・終わり）   # 音楽の名前の一覧（原作の音。dist/sound/ に写す。リポジトリの dist は入れない）
+stage = '\n'.join([bgmx, lytx, vktx, vkdx, open(s1data if use_local and os.path.exists(s1data) else s1ph, encoding='utf-8').read(), rd('src/stage1.js'), opt(s2data, 'const STAGE2 = null;'), rd('src/stage2.js'), opt(s3data, 'const STAGE3 = null;'), rd('src/stage3.js'), rd('src/stage1boss.js'), opt(l1data, 'const LEYNOS1 = null;'), rd('src/leynos1.js'), opt(vsdata, 'const VSCENES = null;'), rd('src/vscene.js'), opt(lydata, 'const LEYNOS = null;'), rd('src/leynos.js'),
+                   open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
+out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', stage)
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)
 dst = os.path.join(root, 'dist', name)
 open(dst, 'w', encoding='utf-8').write(out)
+if bgm:
+    import shutil; os.makedirs(os.path.join(root, 'dist', 'sound'), exist_ok=True)
+    for b in bgm: shutil.copyfile(bsrc[b], os.path.join(root, 'dist', 'sound', b + '.mp3'))
+    print('音楽', len(bgm), '曲を dist/sound/ に写した')
 print('wrote', dst, len(out), 'bytes')

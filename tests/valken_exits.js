@@ -1,0 +1,15 @@
+// ヴァルケン 場面 10 を抜ける所（終わりの物体 $84:A3E7：自機の横 − 右の限界 ≥ 200。原作の実測は地図の横 4551 で続き、4552 で終わる。解析 80）
+// 1) 5E（横 3896）が出る前は、出口の先へ行っても終わらない。2) 5E が画面に入ったあと、出口の通路（横 4380・縦 128 の床）から右へ歩くと、横 4552 を越えたフレームで場面 11 へ。
+const S = require('../src/sim.js'), VS = require('../src/vscene.js');
+function move(w, s, x, y) { const m = w.m, tx = s.X(x), g = S.groundAt(tx, s.Y(y)), dx = tx - m.x, dy = (g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } }
+function walk(see5e) {
+  S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m, s = VS.init(w, 10); w.ghost = 1;
+  if (see5e) { s.camL = 3896 - 128; for (let f = 0; f < 2; f++) VS.step(w, 1 / 60); }   // 画面を 5E の所へ（画面のまん中から 190 px 以内で出る：試作の出す決まり）
+  move(w, s, 4380, 150); s.camL = 4300; s.camT = 0; let at = null, maxX = 0;
+  for (let f = 0; f < 900 && !s.next && maxX < 4600; f++) { S.step(w, { mx: 1, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.step(w, 1 / 60); m.hp = 256; maxX = Math.max(maxX, s.mx(m.x)); if (s.next) at = s.mx(m.x); }
+  return { s, at, maxX }; }
+const a = walk(false), b = walk(true);
+const okA = !a.s.next && a.maxX >= 4552, okB = b.s.next === 11 && b.at >= 4552 && b.at < 4560;
+console.log('5E が出る前：いちばん右 ' + a.maxX.toFixed(0) + '、終わり ' + (a.s.next || 'なし') + (okA ? '' : '　NG'));
+console.log('5E が出たあと：場面 ' + b.s.next + ' へ（自機の横 ' + (b.at === null ? '-' : b.at.toFixed(1)) + '）' + (okB ? '' : '　NG'));
+console.log(okA && okB ? 'ok' : 'NG'); process.exit(okA && okB ? 0 : 1);

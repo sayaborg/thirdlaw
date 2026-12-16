@@ -1,0 +1,2 @@
+module.exports=({T,frames,sel,key,shot})=>{ for (const [st,mc] of [[1,'auto'],[1,'l'],[1,'l2'],[7,'auto'],[7,'v'],[121,'auto'],[121,'l']]) { sel(st); T.mech(mc); frames(60); const w=T.w(); const x0=w.m.x; key('ArrowRight',true); let vm=0; for (let i=0;i<240;i++){ frames(1); vm=Math.max(vm,Math.abs(T.w().m.vx)); } key('ArrowRight',false); frames(30);
+  const m=T.w().m; console.log(st, mc, 'hp', m.hpMax, 'kit', m.wv&&(m.wv.kit||'v'), 'vmax', vm.toFixed(1), 'tilt', m.th.toFixed(2), m.feet.map(f=>f.st).join('/')); shot('m_'+st+'_'+mc); } T.mech('auto'); };

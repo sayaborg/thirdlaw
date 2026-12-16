@@ -1,6 +1,6 @@
-const S = require('../src/sim.js'); const { stage1Solids, STAGE1 } = require('../src/stage1.js'); const PX=0.15;
+const S = require('../src/sim.js'); const { stage1Solids, STAGE1 } = require('../src/stage1.js'); const PX=S.PXM;
 S.setSolids(stage1Solids(PX)); const dt=1/240;
-function run(name,place,script,T){ const w=S.newWorld(); w.turret.on=false; w.turret.dead=1e9; const m=w.m; if(place){ m.x=(place[0]-STAGE1.px0)*PX; const g=(STAGE1.py0-place[1])*PX; m.y=g+S.P.hStand-S.P.hip[1]; m.feet.forEach(f=>{f.x=m.x;f.y=g;}); }
+function run(name,place,script,T){ const w=S.newWorld(); const m=w.m; if(place){ m.x=(place[0]-STAGE1.px0)*PX; const g=(STAGE1.py0-place[1])*PX; m.y=g+S.P.hStand-S.P.hip[1]; m.feet.forEach(f=>{f.x=m.x;f.y=g;}); }
   let pj=false, log=[];
   for(let t=0;t<T;t+=dt){ const i=Object.assign({mx:0,aimX:m.x+30,aimY:m.y},script(t)); i.jumpPressed=!!i.jump&&!pj; pj=!!i.jump; S.step(w,i,dt);
     if(Math.abs(t*5-Math.round(t*5))<dt*5/2+1e-9 && Math.abs(t*5-Math.round(t*5))<dt*5) log.push(`${t.toFixed(1)} x${(m.x/PX+STAGE1.px0).toFixed(0)} y${(STAGE1.py0-Math.min(...m.feet.map(f=>f.y))/PX).toFixed(0)} v${m.vx.toFixed(1)},${m.vy.toFixed(1)} ${m.feet.map(f=>f.st).join('/')}`); }

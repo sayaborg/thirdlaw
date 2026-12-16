@@ -1,10 +1,67 @@
 #!/bin/sh
 # 数値を変えたら必ず回す。転倒の回数（fuzz）は乱数入力 10 分 × 5 本。
+# 下の表の 1 行が 1 つの項目。項目は並行に動かし（同時に JOBS 個。既定は CPU の数）、
+# 出力は表の順に並べる。標準出力は一本ずつ動かしたときと同じになる。
+# 長い台本は場合ごとに分けて並べる（--case。tests/cases.js）。最後の行は N- にして、場合が増えても漏れないようにする。
 cd "$(dirname "$0")"
-echo "== 値の抜け（undefined / NaN）"; node -e "const S=require('../src/sim.js');let bad=0;for(const n of ['player','suit','walker']){const b=Object.entries(S.PSETS[n]).filter(([k,v])=>v===undefined||(typeof v==='number'&&isNaN(v)));if(b.length){console.log(n,b);bad++}}console.log(bad?'NG':'ok')"
+out=$(mktemp -d) || exit 1
+trap 'rm -rf "$out"' EXIT
+n=0
+while IFS= read -r line; do
+  n=$((n + 1)); printf '%s\n' "$line" > "$out/$n.sh"
+done <<'ITEMS'
+echo "== 値の抜け（undefined / NaN。全部の値の組）"; node psets_check.js
 echo "== ジャンプ"; node jumph.js
 echo "== 着地"; node jumpland.js
 echo "== 着地で止まる"; node landstop.js | head -4
 echo "== ステージ1"; node stage_test3.js | tail -2
 echo "== 敵"; node enemy_test.js | tail -1
-echo "== 転倒（乱数入力）"; for q in 7 8 9 10 11; do node fuzz.js $q | tail -1; done
+echo "== 転倒（乱数入力）"
+node fuzz.js 7 | tail -1
+node fuzz.js 8 | tail -1
+node fuzz.js 9 | tail -1
+node fuzz.js 10 | tail -1
+node fuzz.js 11 | tail -1
+echo "== 無重力（噴射口 3 基）"; node zerog.js
+if [ -f ../assets/original/stage2data.js ]; then echo "== ステージ2"; node stage2_test.js | tail -2; fi
+if [ -f ../assets/original/stage2data.js ]; then echo "== ステージ2 の物（射出機・回る砲台・近接機雷・ボス。解析 82）"; node valken_s2_kinds.js; fi
+if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 起動（ブラウザなし）"; node page_smoke.js | grep -v '^進行' | tail -4; fi
+echo "== 関節の動いた範囲（自機）"; node joint_range.js
+echo "== 磁石の靴（無重力の床）"; node magnet.js
+if [ -f ../assets/original/stage3data.js ]; then echo "== ステージ3 の仕掛け"; node stage3_func.js; fi
+if [ -f ../assets/original/stage3data.js ]; then echo "== ステージ3 の物（落ちる物・壊せる足場・歩く人・歩兵。解析 82）"; node valken_s3_kinds.js; fi
+echo "== ステージ1 の最後の敵"; node stage1boss_func.js
+echo "== レイノス自機（平地）"; node leynos_walk.js
+echo "== レイノス2 自機（平地）"; TL_PSET=l2 node leynos_walk.js
+echo "== レイノス 1 面目の地形を渡る"; node leynos1_walk.js
+echo "== レイノス 1 面目の進行"; node leynos1_play.js
+echo "== ヴァルケンの残りの場面（地形だけ）"; node vscene_test.js
+if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの全部の場面（地形だけ）"; node leynos_scenes.js; fi
+if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの面の進行（2 面目以降）"; node leynos_stages.js --case=0; fi
+if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=1; fi
+if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=2; fi
+if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=3; fi
+if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=4; fi
+if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=5; fi
+if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=6; fi
+if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=7; fi
+if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=8; fi
+if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=9; fi
+if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=10-; fi
+echo "== レイノスの砲の表（向きと拍子）"; node leynos_guns.js | tail -1
+if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 4（外壁）の進行"; node valken_scene4.js; fi
+if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 5・6（大気圏突入）の進行"; node valken_scene56.js; fi
+if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 10 を抜ける所（終わりの物体）"; node valken_exits.js; fi
+if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 16 の種類 70・72・76（解析 81）"; node valken_s16.js; fi
+if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 16 の 7A・78、場面 10 の 60、場面 17（解析 83）"; node valken_83.js; fi
+echo "== ヴァルケン ステージ1 の時間で円盤を出す仕掛け（解析 84 の 11 章）"; node valken_saucer.js
+if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン・レイノス2 の場面を動かす（例外なし）"; node vscene_smoke.js; fi
+echo "== レイノス2 の傷の式・レイノスの爆発する弾"; node l2_damage.js
+echo "== 敵の武器（ヴァルケンの敵メカ：原作／一式）"; node enemy_arms.js
+echo "== レイノス2 の任務 2・6（基地の中・落石・人型の機体）"; node l2_missions.js
+echo "== レイノス2 の宇宙の敵・戦車・任務 6 の最後（解析 55）"; node l2_space.js
+echo "== レイノス2 の武器（表の全部。間・込め直し・1 回の弾・40 px の傷・反動）"; node l2_weapons.js
+echo "== 動きの物差し（機体 10 × 重力 6 × 地形 3 の照合の値。変わったら node motion_matrix.js の表を docs/handoff/measure/ の前の表と比べる）"; node motion_matrix.js | tail -1
+ITEMS
+seq "$n" | xargs -P "${JOBS:-$(nproc)}" -I{} sh -c 'sh "$1/$2.sh" > "$1/$2.out" 2> "$1/$2.err"' sh "$out" {}
+for i in $(seq "$n"); do cat "$out/$i.out"; cat "$out/$i.err" >&2; done

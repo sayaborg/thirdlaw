@@ -1,0 +1,1 @@
+module.exports = ({ T, frames, sel }) => { sel(202); T.god(false); frames(600); const w = T.w(); console.log(T.stage(), w.m.hp, w.m.hpMax, w.enArms, w.dmgJ, w.ls && w.ls.name, w.enemies.filter(e=>e.hp>0).map(e=>e.type+(e.arms?'*':'')).join(','), w.shots.filter(s=>!s.own).map(s=>Math.hypot(s.vx,s.vy).toFixed(0)).slice(0,8).join(',')); };

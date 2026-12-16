@@ -1,0 +1,1 @@
+module.exports=({T,frames,sel,key})=>{ for (const st of [104,121,7,201]) { sel(st); frames(60); const w=T.w(); const x0=w.m.x; key('ArrowRight',true); let vm=0; for (let i=0;i<240;i++){ frames(1); vm=Math.max(vm,Math.abs(T.w().m.vx)); } key('ArrowRight',false); console.log(st, 'vmax', vm.toFixed(1), 'moved', (T.w().m.x-x0).toFixed(1)); } };

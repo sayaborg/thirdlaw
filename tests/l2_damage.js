@@ -1,0 +1,35 @@
+// レイノス2 の傷の決まり（レイノス2 解析 43）と、レイノスの爆発する弾（レイノス 解析 31）を、試作の中で確かめる。
+//   1. MG-120 で耐久力 200 の的を撃ち、1 発ごとの減りを距離ごとに見る（原作：近 82・中 33・遠 12。近は出てから 0〜4 フレーム、中は 5〜7、遠は 8 から）
+//   2. 敵の弾の記録（歩く機体 $06039114）の弾を、出てからのフレーム数を変えて自機に当て、減りを見る（原作：近 36・中 31・遠 6。耐久力 700 の単位）
+const S = require('../src/sim.js'); const dt = 1 / 240, F = 1 / 60;
+function mg(distPx) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; S.setGame(w, 'l2'); m.wv = S.l2Arms();   // 的の耐久力はレイノス2 の単位
+  for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);   // 立たせる
+  const fr = S.frame(m); const en = { type: 'tgt', x: fr.muz[0] + distPx * S.PXM, y: fr.muz[1], hp: 200, hr: [0.6, 3] }; w.enemies = [en]; const seen = [];
+  for (let i = 0; i < 240 * 3 && en.hp > 0; i++) { const h0 = en.hp; S.step(w, { fire: true, aimX: en.x, aimY: en.y }, dt); m.x = m.x; if (en.hp < h0) seen.push(Math.round(h0 - en.hp)); }
+  return seen; }
+for (const d of [40, 100, 140]) { const r = mg(d); console.log('MG-120 で的（耐久力 200）を銃口から ' + d + ' px：1 発の減り ' + [...new Set(r)].join('・') + '、倒すまで ' + r.length + ' 発'); }
+// 敵の弾：vscene の記録の表を通さずに、同じ形（dA・dB）の弾を当てる
+S.setWorld(S.G0); S.setEnemies([]);
+const out = [];
+for (const age of [0, 2, 10]) { const w = S.newWorld(), m = w.m; for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
+  S.setGame(w, 'l2'); S.fullHp(w, 700); const dA = [36, 31, 6]; w.shots.push({ x: m.x + 0.5, y: m.y, vx: -1, vy: 0, life: 1, big: 1, own: 0, dmg: 6, dA, dB: [1, 3], age: age - 1 });
+  const h0 = m.hp; for (let i = 0; i < 8; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt); out.push('出て ' + age + ' f：' + Math.round((h0 - m.hp) / w.dmgJ)); }
+console.log('歩く機体の弾（原作 近 36・中 31・遠 6）：' + out.join('、'));
+// 3. レイノスの爆発する弾（レイノス 解析 31）：GL は直撃で威力そのまま（5）＋爆発 2、150BZ は直撃で威力そのまま（5）、爆発の傷なし
+{ for (const nm of ['GL', '150BZ']) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; m.wv = S.leynosArms();
+    const id = S.LWPN.name.indexOf(nm); m.wv.slots = [id]; m.wv.cur = 0; for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
+    const fr = S.frame(m), en = { type: 'tgt', x: fr.muz[0] + 30 * S.PXM, y: fr.muz[1] - 0.5, hp: 1000, hr: [1.5, 3] }; w.enemies = [en]; let hit = null;
+    for (let i = 0; i < 240 * 2 && hit == null; i++) { const h0 = en.hp; S.step(w, { fire: i < 2, aimX: en.x, aimY: fr.muz[1] }, dt); if (en.hp < h0) hit = (h0 - en.hp) / S.P.dmgMG; }
+    console.log('レイノス ' + nm + '：1 発で的が減った量（威力の単位）' + (hit == null ? '当たらず' : hit.toFixed(1))); } }
+// 4. レイノスの BURST（レイノス 解析 32。プ）：撃った向きに 6 px／f → 下へ 0.5 px／f（48 f）と斜め上へ（±2, −2）px／f をくり返し、10 秒で消える。4 フレームごとに重なった敵 1 つへ威力 1
+{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; m.wv = S.leynosArms(); m.wv.slots = [14]; m.wv.cur = 0;
+  for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
+  for (let i = 0; i < 120; i++) S.step(w, { aimX: m.x + 30, aimY: m.y + 30 }, dt);   // 斜め上（45°）へ向けてから撃つ（水平に撃つと、下がって床に当たり 0.3 秒ほどで消える。原作も同じ）
+  S.step(w, { fire: true, aimX: m.x + 30, aimY: m.y + 30 }, dt); const b = w.shots.find(q => q.burst); const tr = []; let n = 0, alive = 0;
+  for (let i = 0; i < 240 * 11 && b; i++) { S.step(w, { aimX: m.x + 30, aimY: m.y + 30 }, dt); if (w.shots.includes(b)) alive = i; if (i % 60 === 0 && i < 240 * 2) tr.push(Math.round(b.vx / (60 * S.LY_PX) * 10) / 10 + ',' + Math.round(b.vy / (60 * S.LY_PX) * 10) / 10); }
+  console.log('レイノス BURST：斜め上へ撃って 1/4 秒ごとの速さ（px／f、上が＋。2 秒まで）' + tr.join(' ') + '、消えるまで ' + (alive / 240).toFixed(1) + ' 秒（地形に当たると早く消える）');
+  const w2 = S.newWorld(), m2 = w2.m; m2.wv = S.leynosArms(); m2.wv.slots = [14]; m2.wv.cur = 0; for (let i = 0; i < 240; i++) S.step(w2, { aimX: m2.x + 30, aimY: m2.y }, dt);
+  for (let i = 0; i < 120; i++) S.step(w2, { aimX: m2.x + 30, aimY: m2.y + 30 }, dt);
+  const fr = S.frame(m2), en = { type: 'tgt', x: fr.muz[0], y: fr.muz[1], hp: 1000, hr: [40, 40] }; w2.enemies = [en]; S.step(w2, { fire: true, aimX: m2.x + 30, aimY: m2.y + 30 }, dt); const t = [];
+  for (let i = 0; i < 240; i++) { const h0 = en.hp; S.step(w2, { aimX: m2.x + 30, aimY: m2.y + 30 }, dt); if (en.hp < h0) t.push(i / 4); }
+  console.log('レイノス BURST：とても大きい的（80 m 四方）に重ねて 1 秒：当たり ' + t.length + ' 回、1 回 ' + (t.length ? ((1000 - en.hp) / t.length / S.P.dmgMG).toFixed(1) : '—') + '、間 ' + [...new Set(t.slice(1).map((v, k) => v - t[k]))].join('・') + ' フレーム'); }

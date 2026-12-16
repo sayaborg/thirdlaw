@@ -1,0 +1,31 @@
+// ヴァルケン ステージ2 の物（射出機 24・回る砲台 26・近接機雷 2A・ボス 2C）を、原作の値（解析 82 の 2 章）と比べる
+//   node tests/valken_s2_kinds.js
+const S = require('../src/sim.js'), S2 = require('../src/stage2.js'); const DT = 1 / 240, F = 4;
+const inp = o => Object.assign({ mx: 0, my: 0, fire: false, aimX: null, aimY: null }, o);
+function mk(px, py) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = S2.init(w); s.phase = 2; s.camL = S2.OFF + 2200; s.camT = 0; s.next = 1e9; w.refVx = 0; w.enemies = []; w.shots = [];
+  const m = w.m; m.x = S2.X(px); m.y = S2.Y(py); m.vx = m.vy = 0; return { w, s, m }; }
+const fr = (w, fn) => { for (let k = 0; k < F; k++) { S.step(w, inp({}), DT); S2.step(w, DT); } if (fn) fn(); };
+const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 0; };
+{ // 回る砲台：自機を右下に置き、10 秒の弾の時刻・速さ・傷
+  const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x26, S2.OFF + 2360, 80, 0]); const e = w.enemies[0], seen = new Set(), t = []; let sp = 0, lost = 0, hits = 0;
+  for (let f = 0; f < 600; f++) { const h0 = m.hp; fr(w); hold(w, m, X0, Y0); for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); t.push(f); sp = Math.hypot(q.vx, q.vy) / (S.PXM * 60); } if (m.hp < h0) { hits++; lost += (h0 - m.hp) / w.dmgJ; } m.hp = m.hpMax; }
+  const g = t.slice(1).map((v, k) => v - t[k]);
+  console.log('回る砲台：10 秒で弾 ' + t.length + '、間 ' + [...new Set(g)].join('・') + ' f、速さ ' + sp.toFixed(2) + ' px/f、当たった傷 ' + (hits ? (lost / hits).toFixed(0) : '—') + '（原作：128 f ごとに 16 f あけて 2 発、2.5 px/f、傷 12）'); }
+{ // 近接機雷：横の差を変えて、動き出すか・傷
+  const out = [];
+  for (const dx of [57, 59, 41, 43]) { const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x2A, S2.OFF + 2300 + dx, 120, 0]); const e = w.enemies[0]; let on = -1;
+    const h0 = m.hp; for (let f = 0; f < 80; f++) { fr(w); hold(w, m, X0, Y0); if (on < 0 && e.fuse >= 0) on = f; if (f === 20) { /* 動き出したあとは自機を動かさない */ } }
+    out.push(dx + ' px：' + (on >= 0 ? '動いた' : '動かない') + '・傷 ' + Math.round((h0 - m.hp) / w.dmgJ)); }
+  console.log('近接機雷（自機の箱 ±10・±20 との和：動き出す ≤ 58、傷 ≤ 42。原作の実測と同じ）：' + out.join('、')); }
+{ // ボス：耐久力を −1 にするのを 4 回。段の入れ直しと終わり
+  const { w, s, m } = mk(S2.OFF + 5520, 120); s.camL = S2.OFF + 5440; fr(w); for (let f = 0; f < 600 && !s.boss; f++) fr(w);
+  const b = s.boss, got = []; for (let k = 0; k < 4 && b; k++) { b.hp = -1; fr(w); got.push(s.clear ? '終わり' : Math.round(b.hp)); }
+  console.log('ボス：耐久力を −1 にするたび ' + got.join(' → ') + '（原作：500 → 550 → 550 → 終わり。はじめは 500、計 2100）'); }
+{ // 岩：全部壊して、出直すまでのフレーム
+  const { w, s, m } = mk(S2.OFF + 5520, 120); s.camL = S2.OFF + 5440; for (let f = 0; f < 600 && !s.boss; f++) fr(w); const b = s.boss; w.ghost = true;
+  for (const r of b.rocks) r.hp = 0; const back = new Map(); for (let f = 1; f < 700; f++) { fr(w); for (const r of b.rocks) if (r.hp > 0 && !back.has(r)) back.set(r, [f, Math.round(S2.sx(s, r.x)), Math.round(S2.sy(s, r.y))]); }
+  const v = [...back.values()]; console.log('岩：8 個壊して、出直した ' + v.length + ' 個、待った ' + Math.min(...v.map(q => q[0])) + '〜' + Math.max(...v.map(q => q[0])) + ' f、出た画面の x ' + [...new Set(v.map(q => q[1]))].join('・') + '（原作：0〜511 f 待って x 272・縦 64〜191）'); }
+{ // 射出機：弾の傷
+  const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x24, S2.OFF + 2400, 120, 0]); const e = w.enemies[0]; e.t = 0; let first = -1, dmg = 0;
+  for (let f = 0; f < 120; f++) { const h0 = m.hp; fr(w); hold(w, m, X0, Y0); if (first < 0 && w.shots.some(q => !q.own)) first = f; if (m.hp < h0 && !dmg) dmg = Math.round((h0 - m.hp) / w.dmgJ); }
+  console.log('射出機：弾が出た ' + first + ' f、傷 ' + dmg + '（原作：64 f 目、傷 24。押す力は弾の運動量だけ）'); }

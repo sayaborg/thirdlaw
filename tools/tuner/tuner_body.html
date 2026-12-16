@@ -1,37 +1,60 @@
-<h1>機体の調整（絵と関節の位置）</h1>
-<p class="lead">丸い印をドラッグして動かします（0.5 px 刻み）。左は部品ごとの絵の中の位置、右は組み立てた姿。下の数値を貼り付けて返してもらえれば、試作に反映します。1 px = 15 cm。</p>
-<div class="row" style="margin:0 16px 10px"><span style="color:var(--mu)">機体：</span><span id="tabs"></span></div>
+<h1>機体の調整</h1>
+<p class="lead">絵の上に関節の印を置いて、機体の寸法を決める道具です。<b>左で印を置き、右で組み立てた姿を確かめ、下の数値を貼って返します。</b></p>
+<div class="row" style="margin:0 16px 10px"><span style="color:var(--mu)">機体：</span><span id="tabs"></span><span id="scaleTxt" style="color:var(--mu);font-size:13px"></span></div>
 <div class="wrap">
- <div class="pn"><h2>部品：胴体 <small>白＝重心の位置</small></h2><canvas id="c_torso" width="320" height="320"></canvas>
-  <div id="armBox"><h2 style="margin-top:10px">部品：腕 <small>黄＝肩・肘、橙＝銃口（高さ＝砲身の軸）</small></h2><canvas id="c_arm" width="320" height="220"></canvas></div></div>
- <div class="pn"><h2>部品：脚 <small>水色＝股関節・膝・足首、緑＝足裏・かかと・つま先</small></h2><canvas id="c_leg" width="320" height="330"></canvas>
-  <div class="row"><label><input type="checkbox" id="showBones" checked> 骨と印を表示</label><span id="kneeDir" style="color:var(--ac)"></span></div>
-  <div id="cutBox"><div class="row"><label>足の上端（高さ）</label><input type="range" id="s_ft" min="0" max="32" step="1" value="21"><output id="o_ft"></output></div>
-  <div class="row"><label style="width:auto"><input type="checkbox" id="showCut" checked> 切り分けを色で表示（赤＝大腿、青＝すね、緑＝足）</label></div></div>
-  <h2 style="margin-top:10px">寸法</h2><table id="tbl"></table></div>
- <div class="pn"><h2>組み立て <small>水色＝股関節、黄＝肩、橙＝主噴射口、桃＝背中の噴射口、紫＝肩の噴射口（薄い扇＝噴ける向き。背中 270°、肩は上腕の反対側の半分 180°。上を狙うと上腕と一緒に回る。赤＝噴けない向き）</small></h2><canvas id="c_asm" width="560" height="520"></canvas>
-  <div class="row"><label>腰の高さ</label><input type="range" id="s_hip" min="8" max="36" step="0.5" value="22"><output id="o_hip"></output></div>
-  <div class="row"><label>足の前後</label><input type="range" id="s_foot" min="-12" max="12" step="0.5" value="0"><output id="o_foot"></output></div>
+ <div class="pn" style="width:506px">
+  <h2><span class="st">1</span>脚の絵に関節を置く</h2>
+  <p class="hp">印を<b>ドラッグ</b>するか、印を<b>クリックして矢印キー</b>で 0.5 px ずつ動かします。<br><span style="color:#7fd6ff">●水色</span>＝股関節 → 膝 → 足首（骨のつながり）　<span style="color:#7ee08a">●緑</span>＝足裏の線の両端（かかと・つま先）<span id="ghostNote"><br>うすく見えているのは機体全体の絵です。<span style="color:#ffb347">橙の線</span>より下が、脚として動く絵になります。</span></p>
+  <canvas id="c_leg" width="480" height="420"></canvas>
+  <div class="row"><span id="sel" class="sel">印をクリックすると、ここに位置が出ます</span></div>
+  <div class="row"><label style="width:auto"><input type="checkbox" id="showBones" checked> 骨と印を表示</label><span id="kneeDir" style="color:var(--ac)"></span></div>
+  <div id="cutBox"><div class="row"><label style="width:auto"><input type="checkbox" id="showCut"> 絵の切り分けを色で見る（赤＝大腿、青＝すね、緑＝足）</label></div>
+  <div class="row" id="ltBox"><label>脚の絵の上端（橙の線。上げるほど脚の絵が上まで入る）</label><input type="range" id="s_lt" min="0" max="31" step="1" value="12"><output id="o_lt"></output></div>
+  <div class="row"><label>足の上端（これより下が足）</label><input type="range" id="s_ft" min="0" max="32" step="1" value="21"><output id="o_ft"></output></div></div>
+  <h2 style="margin-top:14px"><span class="st">2</span>胴体の重心を置く</h2>
+  <p class="hp">白い印＝胴体が回るときの中心（重心）。</p>
+  <canvas id="c_torso" width="320" height="320"></canvas>
+  <div id="armBox"><h2 style="margin-top:14px">腕 <small>黄＝肩・肘、橙＝銃口（高さ＝砲身の軸）</small></h2><canvas id="c_arm" width="320" height="220"></canvas></div>
+ </div>
+ <div class="pn" style="flex:1;min-width:580px">
+  <h2><span class="st">3</span>組み立てて確かめる</h2>
+  <p class="hp">水色の<b>「股関節」の印</b>を動かして、脚を胴に合わせます。<span id="ghostNote2">「見本を重ねる」を入れると、原作の立ち絵がうすく重なります。<b>脚と胴が見本にぴったり重なれば合っています。</b></span></p>
+  <div class="row" style="flex-wrap:wrap"><label style="width:auto" id="ghostBox"><input type="checkbox" id="showGhost" checked> 見本を重ねる</label><label style="width:auto"><input type="checkbox" id="hideFar"> 奥の脚を隠す</label>
+   <label style="width:auto;margin-left:10px">動かして見る</label><select id="s_anim"><option value="">止める</option><option value="walk">歩き</option><option value="squat">しゃがむ⇄伸ばす</option><option value="jump">跳ぶ</option></select><label style="width:auto">速さ</label><input type="range" id="s_spd" min="0.2" max="2" step="0.1" value="1" style="max-width:110px;flex:none"></div>
+  <canvas id="c_asm" width="560" height="520"></canvas>
+  <p class="hp">下のつまみで姿勢を変えられます（「動かして見る」は、このつまみを自動で動かすだけの見た目の確認です。物理ではありません）。</p>
+  <div class="row"><label>腰の高さ</label><input type="range" id="s_hip" min="4" max="36" step="0.1" value="22"><output id="o_hip"></output></div>
+  <div class="row"><label>足の前後</label><input type="range" id="s_foot" min="-12" max="12" step="0.1" value="0"><output id="o_foot"></output></div>
   <div class="row"><label>照準の角度</label><input type="range" id="s_aim" min="-90" max="90" step="1" value="0"><output id="o_aim"></output></div>
   <div class="row"><label>反動の後退</label><input type="range" id="s_rc" min="0" max="5" step="0.5" value="0"><output id="o_rc"></output></div>
-  <div class="row"><label>胴体の傾き</label><input type="range" id="s_th" min="-45" max="45" step="1" value="0"><output id="o_th"></output></div></div>
- <div class="pn" style="flex:1;min-width:300px"><h2>数値（これを貼り付けて返してください）</h2><textarea id="out" spellcheck="false"></textarea>
-  <div class="row"><button id="copy">コピー</button><button id="load">上の数値を読み込む</button><button id="reset">初期値に戻す</button><span id="msg" style="color:var(--mu);font-size:12px"></span></div>
-  <p style="color:var(--mu);font-size:12px">敵メカの脚は1枚の絵を、関節の位置から自動で3つ（大腿・すね・足）に切り分けます。「足の上端」より下が足、その上は近いほうの骨に付きます。膝が股関節と足首を結ぶ線より後ろにあれば、逆関節として曲げます。</p></div>
+  <div class="row"><label>胴体の傾き</label><input type="range" id="s_th" min="-45" max="45" step="1" value="0"><output id="o_th"></output></div>
+ </div>
+ <div class="pn" style="flex-basis:100%">
+  <h2><span class="st">4</span>数値を返す</h2>
+  <p class="hp">「コピー」を押して、そのまま貼り付けて返してください。前にもらった数値を貼って「読み込む」を押すと、続きから直せます。</p>
+  <textarea id="out" spellcheck="false" style="height:70px"></textarea>
+  <div class="row"><button id="copy">コピー</button><button id="load">貼った数値を読み込む</button><button id="reset">初期値に戻す</button><span id="msg" style="color:var(--mu);font-size:12px"></span></div>
+  <details style="margin-top:8px"><summary>寸法（m に直した値）</summary><table id="tbl"></table></details>
+  <details><summary>絵の切り分けの決まり</summary><p class="hp">脚が 1 枚の絵の機体は、関節の位置から自動で 3 つ（大腿・すね・足）に切り分けます。「足の上端」より下が足、その上は近いほうの骨に付きます。膝が股関節と足首を結ぶ線より後ろにあれば、逆関節として曲げます。</p></details>
+ </div>
 </div>
 <script>
 const ART=/*ART*/;
 const IMG={}; let loaded=0; for(const k in ART){IMG[k]=new Image(); IMG[k].onload=()=>{if(++loaded===Object.keys(ART).length)setMech('player');}; IMG[k].src=ART[k];}
-const PXM=0.15;
+let PXM=0.14;   /* 1 px の長さ（m）。ヴァルケンは 14 cm、レイノスは 19 cm（ユーザーの決定、2026-11-30）。機体ごとに MECHS の pxm で変える */
 const MECHS={
  player:{name:'自機', arm:true, torso:'torso', hipV:22, def:{mech:'player',torso:{com:[14,14]}, arm:{sho:[6,7],elb:[6,13],muz:[30,11]}, leg:{hip:[7.5,2],knee:[12,10],ank:[8.5,19.5],sole:24,heel:3,toe:18}, body:{hip:[0,-9],sho:[0,4],noz:[-2.75,-9.5],bp:[-9,3],st:[1,5]}, depth:2}},
  suit:{name:'敵メカ（盾なし）', torso:'e10torso', leg:'e10leg', legf:'e10legf', hipV:20, def:{mech:'suit',torso:{com:[14,13]}, leg:{hip:[13,5],knee:[5,12.5],ank:[12,20.5],sole:25,heel:1,toe:28,footTop:21}, body:{hip:[2,-13]}, depth:2}},
+ /* レイノス自機：脚は体の絵（1 枚）から切り出す。関節の位置は体の絵の中の座標。leg.top＝脚の絵の上端（これより上は脚に入れない）、torso.bottom＝胴の絵の下端 */
+ leynos:{name:'レイノス自機', pxm:0.19, whole:'lyBody', legY:0, torso:'lyBody', leg:'lyBody', legf:'lyBody', darkFar:true, hipV:13.5, def:{mech:'leynos',torso:{com:[15,10],bottom:19}, leg:{hip:[17,18.5],knee:[19,23.5],ank:[16,29],sole:32,heel:10,toe:25,footTop:28,top:12}, body:{hip:[-1,-9]}, depth:2}},
  walker:{name:'敵メカ（盾持ち）', torso:'e1abody', leg:'e1aleg', legf:'e1alegf', over:[['e1ashA',25,11],['e1ashB',25,27]], Z:7, hipV:27, def:{mech:'walker',torso:{com:[17,16]}, leg:{hip:[9,5],knee:[5,13],ank:[4,20.5],sole:32,heel:3,toe:31,footTop:22}, body:{hip:[-8,-12]}, depth:2}},
 };
+const LIFT=[0,0];   /* 動かして見るときの足の持ち上げ（手前、奥） */
+let sel=null;   /* 選んでいる印（矢印キーで動かす） */
 const SAVE={}; let cur='player', MC=MECHS.player, D=JSON.parse(JSON.stringify(MC.def));
 const $=id=>document.getElementById(id), snap=v=>Math.round(v*2)/2;
 const C={w:'#ffffff',c:'#7fd6ff',y:'#ffe066',o:'#ff9a4d',g:'#7ee08a'};
-const panes={torso:{cv:$('c_torso'),Z:10,ox:0,oy:0},arm:{cv:$('c_arm'),Z:10,ox:0,oy:0},leg:{cv:$('c_leg'),Z:10,ox:0,oy:0},asm:{cv:$('c_asm'),Z:9,ox:230,oy:480}};
+const panes={torso:{cv:$('c_torso'),Z:10,ox:0,oy:0},arm:{cv:$('c_arm'),Z:10,ox:0,oy:0},leg:{cv:$('c_leg'),Z:12,ox:48,oy:0},asm:{cv:$('c_asm'),Z:9,ox:230,oy:480}};
 const H=[
  {p:'torso',c:C.w,n:'重心',g:()=>D.torso.com,s:(x,y)=>D.torso.com=[x,y]},
  {p:'arm',c:C.y,n:'肩',g:()=>D.arm.sho,s:(x,y)=>D.arm.sho=[x,y]},
@@ -68,18 +91,21 @@ function segD(p,a,b){ const vx=b[0]-a[0], vy=b[1]-a[1], t=Math.max(0,Math.min(1,
 const cutCache={};
 function legParts(far){
   if(!MC.leg){ const s=far?'f':'n'; return {thigh:IMG['thigh'+s],shin:IMG['shin'+s],foot:IMG['foot'+s],tint:null}; }
-  const L=D.leg, key=cur+far+JSON.stringify([L.hip,L.knee,L.ank,L.footTop]); if(cutCache[key]) return cutCache[key];
+  const L=D.leg, key=cur+far+JSON.stringify([L.hip,L.knee,L.ank,L.footTop,L.top]); if(cutCache[key]) return cutCache[key];
   const im=IMG[far?MC.legf:MC.leg], w=im.width, h=im.height, mk=()=>{const c=document.createElement('canvas'); c.width=w; c.height=h; return c;};
   const s=mk(), sg=s.getContext('2d'); sg.drawImage(im,0,0); const px=sg.getImageData(0,0,w,h), out=[mk(),mk(),mk()], tint=mk(), od=out.map(c=>c.getContext('2d').createImageData(w,h)), td=tint.getContext('2d').createImageData(w,h), col=[[255,80,80],[90,140,255],[90,220,120]];
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=(y*w+x)*4; if(!px.data[i+3]) continue; const p=[x+.5,y+.5];
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=(y*w+x)*4; if(!px.data[i+3]||y<(L.top||0)) continue; const p=[x+.5,y+.5]; if(far&&MC.darkFar) for(let c=0;c<3;c++) px.data[i+c]*=0.6;
     const k=y>=L.footTop?2:(segD(p,L.hip,L.knee)<=segD(p,L.knee,L.ank)?0:1);
     for(let c=0;c<4;c++) od[k].data[i+c]=px.data[i+c]; td.data[i]=col[k][0]; td.data[i+1]=col[k][1]; td.data[i+2]=col[k][2]; td.data[i+3]=110; }
   out.forEach((c,k)=>c.getContext('2d').putImageData(od[k],0,0)); tint.getContext('2d').putImageData(td,0,0);
   return cutCache[key]={thigh:out[0],shin:out[1],foot:out[2],tint};
 }
+const torsoCache={};
+function torsoImg(){ const im=IMG[MC.torso], b=D.torso.bottom; if(b==null) return im; const key=cur+b; if(torsoCache[key]) return torsoCache[key];
+  const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; c.getContext('2d').drawImage(im,0,0,im.width,b+1,0,0,im.width,b+1); return torsoCache[key]=c; }
 function pose(){
   const L=D.leg, L1=dist(L.hip,L.knee), L2=dist(L.knee,L.ank), ankH=L.sole-L.ank[1], Hh=bodyPt(D.body.hip), e=rad(val('s_aim')), rc=val('s_rc'), ks=kneeSign();
-  const legs=[1,-1].map(far=>{ const dz=far*D.depth, Hp=[Hh[0]+dz,Hh[1]], A=[val('s_foot')*(far>0?-1:1)+dz, ankH];
+  const legs=[1,-1].map(far=>{ const dz=far*D.depth, Hp=[Hh[0]+dz,Hh[1]], A=[val('s_foot')*(far>0?-1:1)+dz, ankH+LIFT[far>0?1:0]];
     let d=dist(Hp,A); const dd=Math.min(Math.max(d,Math.abs(L1-L2)+1e-3),L1+L2-1e-3), ph=Math.atan2(A[1]-Hp[1],A[0]-Hp[0]), a=ks*Math.acos((L1*L1+dd*dd-L2*L2)/(2*L1*dd));
     const K=[Hp[0]+L1*Math.cos(ph+a),Hp[1]+L1*Math.sin(ph+a)], A2=[Hp[0]+dd*Math.cos(ph),Hp[1]+dd*Math.sin(ph)];
     return {far:far>0,H:Hp,K,A:A2,r1:Math.atan2(K[1]-Hp[1],K[0]-Hp[0])-ang(L.hip,L.knee),r2:Math.atan2(A2[1]-K[1],A2[0]-K[0])-ang(L.knee,L.ank)}; });
@@ -89,28 +115,31 @@ function pose(){
     Object.assign(q,{S,E,Lu,gl,gu,M:[E[0]+gl*Math.cos(e)-gu*Math.sin(e), E[1]+gl*Math.sin(e)+gu*Math.cos(e)],rA:Math.atan2(E[1]-S[1],E[0]-S[0])-ang(D.arm.sho,D.arm.elb)}); }
   return q;
 }
-function dot(g,P,q,c,n){ const x=P.ox+q[0]*P.Z, y=P.oy+q[1]*P.Z; g.strokeStyle='#000'; g.lineWidth=4; g.beginPath(); g.arc(x,y,6,0,7); g.stroke(); g.strokeStyle=c; g.lineWidth=2; g.beginPath(); g.arc(x,y,6,0,7); g.stroke(); g.fillStyle=c; g.font='12px system-ui'; g.fillText(n,x+9,y-7); }
+function dot(g,P,q,c,n,on){ const x=P.ox+q[0]*P.Z, y=P.oy+q[1]*P.Z, r=on?8:6; g.strokeStyle='#000'; g.lineWidth=on?6:4; g.beginPath(); g.arc(x,y,r,0,7); g.stroke(); g.strokeStyle=on?'#fff':c; g.lineWidth=on?3:2; g.beginPath(); g.arc(x,y,r,0,7); g.stroke(); if(on){ g.strokeStyle=c; g.lineWidth=2; g.beginPath(); g.arc(x,y,4,0,7); g.stroke(); } if(!n) return; g.font='12px system-ui'; const w=g.measureText(n).width; g.fillStyle='rgba(10,13,18,.82)'; g.fillRect(x+10,y-19,w+8,16); g.fillStyle=c; g.fillText(n,x+14,y-7); }
 function line(g,P,a,b,c,w){ g.strokeStyle=c; g.lineWidth=w||2; g.beginPath(); g.moveTo(P.ox+a[0]*P.Z,P.oy+a[1]*P.Z); g.lineTo(P.ox+b[0]*P.Z,P.oy+b[1]*P.Z); g.stroke(); }
 function grid(g,P,cv){ g.clearRect(0,0,cv.width,cv.height); g.strokeStyle='#1d2430'; g.lineWidth=1; for(let x=P.ox%P.Z;x<cv.width;x+=P.Z){g.beginPath();g.moveTo(x+.5,0);g.lineTo(x+.5,cv.height);g.stroke();} for(let y=P.oy%P.Z;y<cv.height;y+=P.Z){g.beginPath();g.moveTo(0,y+.5);g.lineTo(cv.width,y+.5);g.stroke();} }
 function draw(){
-  const bones=$('showBones').checked; if(MC.leg) D.leg.footTop=val('s_ft');
+  const bones=$('showBones').checked; if(MC.leg) D.leg.footTop=val('s_ft'); if(MC.whole) D.leg.top=val('s_lt');
   const near=legParts(false), farP=legParts(true);
   for(const k of ['torso','arm','leg']){ if(k==='arm'&&!MC.arm) continue; const P=panes[k], g=P.cv.getContext('2d'); g.imageSmoothingEnabled=false; grid(g,P,P.cv);
-    const ims=k==='torso'?[IMG[MC.torso]]:k==='arm'?[IMG.armB,IMG.armA]:MC.leg?[IMG[MC.leg]]:[near.thigh,near.shin,near.foot]; for(const im of ims) g.drawImage(im,0,0,im.width*P.Z,im.height*P.Z);
-    if(k==='torso'&&MC.over){ g.globalAlpha=.6; for(const [n,x,y] of MC.over) g.drawImage(IMG[n],x*P.Z,y*P.Z,IMG[n].width*P.Z,IMG[n].height*P.Z); g.globalAlpha=1; }
-    if(k==='leg'&&near.tint&&$('showCut').checked){ g.drawImage(near.tint,0,0,near.tint.width*P.Z,near.tint.height*P.Z); if(bones) line(g,P,[0,D.leg.footTop],[32,D.leg.footTop],C.g,1); }
+    const ims=k==='torso'?[torsoImg()]:k==='arm'?[IMG.armB,IMG.armA]:(MC.leg&&!MC.whole)?[IMG[MC.leg]]:[near.thigh,near.shin,near.foot]; if(k==='leg'&&MC.whole){ g.globalAlpha=.3; const w=IMG[MC.whole]; g.drawImage(w,P.ox,P.oy-MC.legY*P.Z,w.width*P.Z,w.height*P.Z); g.globalAlpha=1; } for(const im of ims) g.drawImage(im,P.ox,P.oy,im.width*P.Z,im.height*P.Z);
+    if(k==='torso'&&MC.over){ g.globalAlpha=.6; for(const [n,x,y] of MC.over) g.drawImage(IMG[n],P.ox+x*P.Z,P.oy+y*P.Z,IMG[n].width*P.Z,IMG[n].height*P.Z); g.globalAlpha=1; }
+    if(k==='leg'&&near.tint&&$('showCut').checked){ g.drawImage(near.tint,P.ox,P.oy,near.tint.width*P.Z,near.tint.height*P.Z); if(bones) line(g,P,[0,D.leg.footTop],[32,D.leg.footTop],C.g,1); }
+    if(k==='leg'&&MC.whole&&bones){ line(g,P,[0,D.leg.top],[32,D.leg.top],'#ffb347',1); g.fillStyle='#ffb347'; g.font='12px system-ui'; g.fillText('脚の絵の上端',P.ox+2,P.oy+D.leg.top*P.Z-4); }
     if(!bones) continue;
     if(k==='arm'){ line(g,P,D.arm.sho,D.arm.elb,C.y); line(g,P,[D.arm.elb[0],D.arm.muz[1]],D.arm.muz,C.o,1); }
     if(k==='leg'){ line(g,P,D.leg.hip,D.leg.knee,C.c); line(g,P,D.leg.knee,D.leg.ank,C.c); line(g,P,[D.leg.heel,D.leg.sole],[D.leg.toe,D.leg.sole],C.g); line(g,P,D.leg.ank,[D.leg.ank[0],D.leg.sole],C.c,1); }
-    for(const h of H) if(h.p===k&&on(h)) dot(g,P,h.g(),h.c,h.n); }
+    for(const h of H) if(h.p===k&&on(h)) dot(g,P,h.g(),h.c,h.n,h===sel); }
   const P=panes.asm, g=P.cv.getContext('2d'), q=pose(); g.imageSmoothingEnabled=false; grid(g,P,P.cv);
   g.strokeStyle='#e6ebf2'; g.lineWidth=2; g.beginPath(); g.moveTo(0,P.oy+1); g.lineTo(P.cv.width,P.oy+1); g.stroke();
   const th=rad(val('s_th'));
   const leg=(l,pt)=>{ spr(g,P,pt.thigh,l.H,l.r1,D.leg.hip); spr(g,P,pt.foot,l.A,0,D.leg.ank); spr(g,P,pt.shin,l.K,l.r2,D.leg.knee); };
-  leg(q.legs[0],farP); spr(g,P,IMG[MC.torso],q.com,th,D.torso.com); leg(q.legs[1],near);
+  const hideFar=$('hideFar').checked;
+  if(MC.whole&&$('showGhost').checked){ g.globalAlpha=.38; spr(g,P,IMG[MC.whole],[-D.depth,0],0,[D.leg.ank[0],MC.legY+D.leg.sole]); g.globalAlpha=1; }   /* 見本：原作の立ち絵。足首の横の位置と足裏の高さを、手前の脚に合わせて置く */
+  if(!hideFar) leg(q.legs[0],farP); spr(g,P,torsoImg(),q.com,th,D.torso.com); leg(q.legs[1],near);
   if(MC.over) for(const [n,x,y] of MC.over) spr(g,P,IMG[n],q.com,th,[D.torso.com[0]-x,D.torso.com[1]-y]);
   if(MC.arm){ spr(g,P,IMG.armB,q.E,q.e,D.arm.elb); spr(g,P,IMG.armA,q.S,q.rA,D.arm.sho); }
-  if(bones){ const s=w2s; for(const l of q.legs){ const c=l.far?'#3f7f99':C.c; line(g,P,s(l.H),s(l.K),c); line(g,P,s(l.K),s(l.A),c); line(g,P,s(l.A),s([l.A[0],0]),c,1); }
+  if(bones){ const s=w2s; for(const l of q.legs){ if(l.far&&hideFar) continue; const c=l.far?'#3f7f99':C.c; line(g,P,s(l.H),s(l.K),c); line(g,P,s(l.K),s(l.A),c); line(g,P,s(l.A),s([l.A[0],0]),c,1); }
     const n=q.legs[1], hx=n.A[0]-D.leg.ank[0]; line(g,P,s([hx+D.leg.heel,0]),s([hx+D.leg.toe,0]),C.g,4);
     if(MC.arm){ line(g,P,s(q.S),s(q.E),C.y); const gb=[q.E[0]-q.gu*Math.sin(q.e),q.E[1]+q.gu*Math.cos(q.e)]; line(g,P,s(gb),s(q.M),C.o,1); dot(g,P,s(q.E),C.y,''); dot(g,P,s(q.M),C.o,''); line(g,P,s(q.com),s(bodyPt(D.body.noz)),'rgba(255,154,77,.6)',1); }
     if(MC.arm&&D.body.bp){ const b=s(bodyPt(D.body.bp)), bx=P.ox+b[0]*P.Z, by=P.oy+b[1]*P.Z, R=46, a0=Math.PI-th; // 画面の角度（y は下向き）。真後ろ＝左
@@ -122,8 +151,8 @@ function draw(){
       g.fillStyle='rgba(255,60,60,.25)'; g.beginPath(); g.moveTo(bx,by); g.arc(bx,by,R*0.7,a0+rad(90),a0+rad(270)); g.closePath(); g.fill();
       g.strokeStyle='#b48cff'; g.lineWidth=1; g.beginPath(); g.moveTo(bx,by); g.lineTo(bx+R*Math.cos(a0),by+R*Math.sin(a0)); g.stroke(); line(g,P,s(q.com),b,'rgba(180,140,255,.6)',1); }
     const c=s(q.com), X=P.ox+c[0]*P.Z, Y=P.oy+c[1]*P.Z; g.strokeStyle=C.w; g.lineWidth=2; g.beginPath(); g.arc(X,Y,9,0,7); g.moveTo(X-14,Y); g.lineTo(X+14,Y); g.moveTo(X,Y-14); g.lineTo(X,Y+14); g.stroke();
-    for(const h of H) if(h.p==='asm'&&on(h)) dot(g,P,h.g(),h.c,h.n); }
-  for(const [id,u] of [['hip',' px'],['foot',' px'],['aim','°'],['rc',' px'],['th','°'],['ft',' px']]) $('o_'+id).textContent=val('s_'+id)+u;
+    for(const h of H) if(h.p==='asm'&&on(h)) dot(g,P,h.g(),h.c,h.n,h===sel); }
+  for(const [id,u] of [['hip',' px'],['foot',' px'],['aim','°'],['rc',' px'],['th','°'],['ft',' px'],['lt',' px']]) $('o_'+id).textContent=val('s_'+id)+u;
   $('kneeDir').textContent=q.ks>0?'膝の向き：前（順関節）':'膝の向き：後ろ（逆関節）';
   const m=v=>(v*PXM).toFixed(2)+' m', rows=[['大腿（股関節→膝）',m(q.L1)],['すね（膝→足首）',m(q.L2)],['脚を伸ばしきった長さ',m(q.L1+q.L2)],['足首の高さ',m(q.ankH)],['かかと／つま先（足首から）',m(D.leg.ank[0]-D.leg.heel)+' ／ '+m(D.leg.toe-D.leg.ank[0])]];
   if(MC.arm) rows.push(['上腕（肩→肘）',m(q.Lu)],['肘→銃口',m(q.gl)],['砲身の軸（肘より上）',m(q.gu)]);
@@ -145,22 +174,37 @@ function draw(){
       ['　回らずに下降：肩が下へ',Math.abs(sx)<0.08?'そのまま':'背中で少し補う']); }
   rows.push(['重心の高さ（この姿勢）',m(q.com[1])]);
   $('tbl').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+  if(sel){ let v=sel.g(), where='絵の中の位置'; if(sel.p==='asm'){ const b={'股関節':D.body.hip,'肩':D.body.sho,'噴射口':D.body.noz,'背中の噴射口':D.body.bp,'肩の噴射口':D.body.st}[sel.n]; if(b){ v=b; where='重心から（前が＋、上が＋）'; } } $('sel').innerHTML='選んでいる印：<b>'+sel.n+'</b>　'+where+' ('+(+v[0].toFixed(2))+', '+(+v[1].toFixed(2))+') px　<span style="color:var(--mu)">矢印キーで 0.5 px ずつ動きます</span>'; } else $('sel').textContent='印をクリックすると、ここに位置が出ます';
   if(document.activeElement!==$('out')) $('out').value=JSON.stringify(D);
 }
 function setMech(k,keep){
-  if(!keep&&D) SAVE[cur]=D; cur=k; MC=MECHS[k]; D=SAVE[k]||JSON.parse(JSON.stringify(MC.def));
+  if(!keep&&D) SAVE[cur]=D; cur=k; MC=MECHS[k]; PXM=MC.pxm||0.14; panes.leg.oy=(MC.legY||0)*panes.leg.Z; sel=null; $('scaleTxt').textContent='　1 px ＝ '+(PXM*100).toFixed(0)+' cm'; for(const id of ['ghostNote','ghostNote2','ghostBox']) $(id).style.display=MC.whole?'':'none'; D=SAVE[k]||JSON.parse(JSON.stringify(MC.def));
   $('armBox').style.display=MC.arm?'':'none'; $('cutBox').style.display=MC.leg?'':'none'; for(const id of ['s_aim','s_rc']) $(id).parentNode.style.display=MC.arm?'':'none';
-  panes.torso.Z=MC.Z||10; if(MC.leg) $('s_ft').value=D.leg.footTop; if(!keep) $('s_hip').value=MC.hipV;
+  panes.torso.Z=MC.Z||10; if(MC.leg) $('s_ft').value=D.leg.footTop; $('ltBox').style.display=MC.whole?'':'none'; if(MC.whole) $('s_lt').value=D.leg.top; if(!keep) $('s_hip').value=MC.hipV;
   $('tabs').innerHTML=''; for(const n in MECHS){ const b=document.createElement('button'); b.textContent=MECHS[n].name; b.style.marginRight='6px'; if(n===k) b.style.borderColor='var(--ac)'; b.onclick=()=>setMech(n); $('tabs').appendChild(b); }
   $('out').blur(); draw();
 }
 let drag=null;
 for(const k in panes){ const P=panes[k], cv=P.cv, pos=e=>{const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height];};
-  cv.addEventListener('pointerdown',e=>{ const [mx,my]=pos(e); let best=null,bd=14; for(const h of H) if(h.p===k&&on(h)){ const q=h.g(), d=Math.hypot(P.ox+q[0]*P.Z-mx,P.oy+q[1]*P.Z-my); if(d<bd){bd=d;best=h;} } if(best){drag=best;cv.setPointerCapture(e.pointerId);} });
+  cv.addEventListener('pointerdown',e=>{ const [mx,my]=pos(e); let best=null,bd=14; for(const h of H) if(h.p===k&&on(h)){ const q=h.g(), d=Math.hypot(P.ox+q[0]*P.Z-mx,P.oy+q[1]*P.Z-my); if(d<bd){bd=d;best=h;} } sel=best; if(best){drag=best;cv.setPointerCapture(e.pointerId);} draw(); });
   cv.addEventListener('pointermove',e=>{ if(!drag||drag.p!==k) return; const [mx,my]=pos(e); const x=(mx-P.ox)/P.Z, y=(my-P.oy)/P.Z; if(k==='asm') drag.s(x,y); else drag.s(snap(x),snap(y)); draw(); });
   cv.addEventListener('pointerup',()=>drag=null); }
-for(const id of ['s_hip','s_foot','s_aim','s_rc','s_th','s_ft','showBones','showCut']) $(id).addEventListener('input',draw);
+for(const id of ['s_hip','s_foot','s_aim','s_rc','s_th','s_ft','s_lt','showBones','showCut','showGhost','hideFar']) $(id).addEventListener('input',draw);
+addEventListener('keydown',e=>{ const d={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,-.5],ArrowDown:[0,.5]}[e.key]; if(!d||!sel) return; const t=e.target.tagName; if(t==='TEXTAREA'||t==='SELECT'||(t==='INPUT'&&e.target.type!=='checkbox')) return; e.preventDefault(); const q=sel.g(); sel.s(q[0]+d[0],q[1]+d[1]); draw(); });
+/* 動かして見る：腰の高さ・足の前後・足の持ち上げを時間で動かすだけ。関節の式は組み立て表示と同じ */
+let animT=0, animLast=0;
+function animStep(ts){
+  const mode=$('s_anim').value; if(!mode){ LIFT[0]=LIFT[1]=0; animLast=0; return; }
+  const dt=animLast?Math.min(0.05,(ts-animLast)/1000):0; animLast=ts; animT+=dt*parseFloat($('s_spd').value);
+  const L=D.leg, full=dist(L.hip,L.knee)+dist(L.knee,L.ank), ankH=L.sole-L.ank[1], stand=L.sole-L.hip[1], top=full+ankH-0.3, low=Math.max(ankH+full*0.45, stand-full*0.45);
+  let hip=stand, foot=0; LIFT[0]=LIFT[1]=0;
+  if(mode==='walk'){ const ph=animT*2*Math.PI/1.2, S=full*0.42; foot=S*Math.cos(ph); const sn=Math.sin(ph); LIFT[0]=full*0.22*Math.max(0,-sn); LIFT[1]=full*0.22*Math.max(0,sn); hip=Math.min(top-full*0.06, stand)-full*0.04*Math.abs(Math.cos(ph)); }
+  else if(mode==='squat'){ const k=(1-Math.cos(animT*2*Math.PI/2.4))/2; hip=low+(top-low)*k; }
+  else { const t=animT%2.6; if(t<0.7) hip=stand+(low-stand)*(t/0.7); else if(t<0.9) hip=low+(top-low)*((t-0.7)/0.2); else if(t<1.7){ const a=(t-0.9)/0.8, h=full*1.2*4*a*(1-a); hip=top+h; LIFT[0]=LIFT[1]=h; } else if(t<2.0) hip=top+(low-top)*((t-1.7)/0.3); else hip=low+(stand-low)*((t-2.0)/0.6); }
+  $('s_hip').value=hip; $('s_foot').value=foot; draw(); requestAnimationFrame(animStep);
+}
+$('s_anim').addEventListener('change',()=>{ animLast=0; if($('s_anim').value) requestAnimationFrame(animStep); else { LIFT[0]=LIFT[1]=0; $('s_hip').value=MC.hipV; $('s_foot').value=0; draw(); } });
 $('copy').onclick=()=>{ $('out').select(); try{navigator.clipboard.writeText($('out').value);}catch(e){document.execCommand('copy');} $('msg').textContent='コピーしました'; };
-$('load').onclick=()=>{ try{ const v=JSON.parse($('out').value); if(!v.leg||!v.body||!v.torso) throw 0; const k=MECHS[v.mech]?v.mech:(v.arm?'player':cur); if(MECHS[k].arm&&!v.arm) throw 0; if(k==='player'&&!v.body.bp) v.body.bp=[-9,3]; if(k==='player'&&!v.body.st) v.body.st=[1,5]; v.mech=k; SAVE[cur]=D; SAVE[k]=v; D=null; setMech(k,true); $('msg').textContent='読み込みました'; }catch(e){ $('msg').textContent='数値の形が正しくありません'; } };
+$('load').onclick=()=>{ try{ const v=JSON.parse($('out').value); if(!v.leg||!v.body||!v.torso) throw 0; if(v.mech==='leynos'&&v.leg.top==null){ for(const n of ['hip','knee','ank']) v.leg[n][1]+=18; v.leg.sole+=18; v.leg.footTop+=18; v.leg.top=12; v.torso.bottom=19; } const k=MECHS[v.mech]?v.mech:(v.arm?'player':cur); if(MECHS[k].arm&&!v.arm) throw 0; if(k==='player'&&!v.body.bp) v.body.bp=[-9,3]; if(k==='player'&&!v.body.st) v.body.st=[1,5]; v.mech=k; SAVE[cur]=D; SAVE[k]=v; D=null; setMech(k,true); $('msg').textContent='読み込みました'; }catch(e){ $('msg').textContent='数値の形が正しくありません'; } };
 $('reset').onclick=()=>{ delete SAVE[cur]; D=null; setMech(cur,true); $('msg').textContent='初期値に戻しました'; };
 </script></body></html>

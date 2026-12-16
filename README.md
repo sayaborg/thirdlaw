@@ -9,7 +9,15 @@
 
 ## 状態
 
-試作の段階。ヴァルケンのステージ1 が途中まで遊べます。
+試作の段階（試作 202、2026-12-16）。公開はしていません。
+
+- 3 作品の面 40（ヴァルケン 18、レイノス 15、レイノス2 7）を、22 のミッションとして選べます。
+- 機体は主人公機 3 機（ヴァルケン、レイノス、レイノス2）と、レイノス2 の機体 8 機から選べます。どの面にも、どの機体でも出られます。
+- 人型の敵の多くは、自機と同じ物理と脚で動きます。
+- 武器の強さは、弾のエネルギー（J）で 3 作をそろえる途中です。
+- 人の手で通して遊んだ確認は、まだありません。
+
+今の状態のまとめは `docs/STATUS.md`、これからの計画は `docs/PLAN.md`、文書の一覧は `docs/INDEX.md`。
 
 ## 動かし方
 
@@ -21,7 +29,7 @@ python3 tools/tuner/build_tuner.py     # dist/mech_tuner.html（関節と噴射�
 python3 tools/make_placeholder_art.py  # 仮の絵を作り直す（地形を変えたとき）
 ```
 
-できた HTML をブラウザで開きます。A/D 歩く、W ジャンプ（押し続けると噴射）、S しゃがむ、Shift ローラー、マウスで照準、左クリックでバルカン、右クリックで主砲、J で開発用の表示。
+できた HTML をブラウザで開きます。A/D 歩く、W ジャンプ（押し続けると噴射）、S しゃがむ、Shift ローラー、C 盾、マウスで照準、左クリックで撃つ、右クリックか E で主砲、Q で武器の切り替え、G で無敵、J で開発用の表示、T でスロー（1/4 の速さ）。タッチでも操作できます。画面の上の欄で、面・ミッション・機体・重力・敵の武器を選びます。
 
 ## 中身
 
@@ -29,7 +37,9 @@ python3 tools/make_placeholder_art.py  # 仮の絵を作り直す（地形を変
 |---|---|
 | `src/sim.js` | 物理（機体、脚、噴射、反動、敵）。Node.js でもブラウザでも動く |
 | `src/page.html` | 画面の雛形（描画、入力、HUD） |
-| `src/stage1.js` | ヴァルケン ステージ1 の地形と配置 |
+| `src/stage1.js`・`stage1boss.js`・`stage2.js`・`stage3.js` | ヴァルケン ステージ1〜3（ステージ1 の当たりと配置は `assets/original/stage1data.js`、仮の地形は `assets/placeholder/stage1data.js`） |
+| `src/vscene.js` | ヴァルケンの場面 4〜17 と、レイノス2 の任務 1〜7 |
+| `src/leynos1.js`・`src/leynos.js` | レイノスの 1 面目と共通の道具、残りの面 |
 | `assets/original/` | 原作から取り出した絵とデータ（`art.json`、マップ画像、部品の絵、エミュレータの状態ファイル）。**公開前に取り除く** |
 | `assets/placeholder/` | 仮の絵（`tools/make_placeholder_art.py` が作る） |
 | `tests/` | 測定とテスト |
@@ -37,4 +47,4 @@ python3 tools/make_placeholder_art.py  # 仮の絵を作り直す（地形を変
 | `romtools/` | 原作の解析に使った自作の道具（逆アセンブラ、RAM への書き込みなど）。ROM は含まない |
 | `docs/` | 設計と引き継ぎ |
 
-設計の全体は `docs/HANDOFF.md` から。
+作業を続けるときは、`CLAUDE.md`（決まり）→ `docs/NEXT_THREAD.md`（引き継ぎと環境の作り方）→ `docs/STATUS.md` → `docs/PLAN.md` の順に読みます。試作ごとの記録と数値は `docs/HANDOFF.md`。

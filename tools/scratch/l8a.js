@@ -1,0 +1,1 @@
+module.exports = ({ T, frames, shot, sel }) => { sel(201 + 11); frames(30); const w = T.w(); for (const [dx, al] of [[20, 0], [-20, 1]]) w.enemies.push({ type: al ? 'lycruA' : 'lycruE', art: 'lyu_cruiser', mirR: 1, artR: al, ls: 1, ly: 1, ext: true, x: w.m.x + dx, y: w.m.y + (al ? -6 : 6), hp: 99, hp0: 99, vx: 0, t: 0 }); frames(1); shot('l8a'); };

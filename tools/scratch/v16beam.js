@@ -1,0 +1,2 @@
+module.exports = ({ T, frames, shot, sel }) => { sel(116); frames(30); const w = T.w(), s = w.vs; const o = s.todo.find(o => o.k === 0x7E); o.x = s.camL + 250; o.y = s.my(w.m.y) + 30; frames(5);
+  for (let i = 0; i < 260; i++) { frames(1); if (w.beams && w.beams.length && !s.sh) { s.sh = 1; shot('beam'); console.log('beam segs', w.beams.length, 'hp', Math.round(w.m.hp), 'big', !!s.big); } } shot('after'); console.log('hp', Math.round(w.m.hp)); };

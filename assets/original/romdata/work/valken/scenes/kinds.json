@@ -1,0 +1,1108 @@
+{
+ "0": {
+  "kind": 0,
+  "spawn": 59783,
+  "templates": [
+   {
+    "tpl": 60850,
+    "handler": 62965,
+    "code_bank": 130,
+    "hp": 1,
+    "hit": 61030
+   }
+  ],
+  "types": []
+ },
+ "2": {
+  "kind": 2,
+  "spawn": 41544,
+  "templates": [
+   {
+    "tpl": 38572,
+    "handler": 41668,
+    "code_bank": 132,
+    "hp": 0,
+    "hit": 0
+   }
+  ],
+  "types": []
+ },
+ "4": {
+  "kind": 4,
+  "spawn": 38876,
+  "templates": [],
+  "types": []
+ },
+ "6": {
+  "kind": 6,
+  "spawn": 38876,
+  "templates": [],
+  "types": []
+ },
+ "8": {
+  "kind": 8,
+  "spawn": 38876,
+  "templates": [],
+  "types": []
+ },
+ "10": {
+  "kind": 10,
+  "spawn": 40582,
+  "templates": [
+   {
+    "tpl": 37615,
+    "handler": 40826,
+    "code_bank": 130,
+    "hp": 72,
+    "hit": 37633
+   }
+  ],
+  "types": []
+ },
+ "12": {
+  "kind": 12,
+  "spawn": 40652,
+  "templates": [
+   {
+    "tpl": 37615,
+    "handler": 40826,
+    "code_bank": 130,
+    "hp": 72,
+    "hit": 37633
+   }
+  ],
+  "types": []
+ },
+ "14": {
+  "kind": 14,
+  "spawn": 54639,
+  "templates": [
+   {
+    "tpl": 52670,
+    "handler": 57534,
+    "code_bank": 130,
+    "hp": 1,
+    "hit": 52688
+   }
+  ],
+  "types": [
+   {
+    "table": 52711,
+    "walk": 0.0,
+    "air": 0.04296875,
+    "jump": 0.0,
+    "ai": 7,
+    "weapon": 32767,
+    "states": [
+     57519,
+     57519,
+     57534,
+     57534
+    ]
+   }
+  ]
+ },
+ "16": {
+  "kind": 16,
+  "spawn": 40478,
+  "templates": [
+   {
+    "tpl": 37814,
+    "handler": 40673,
+    "code_bank": 130,
+    "hp": 160,
+    "hit": 37832
+   }
+  ],
+  "types": []
+ },
+ "18": {
+  "kind": 18,
+  "spawn": 49280,
+  "templates": [
+   {
+    "tpl": 41089,
+    "handler": 40673,
+    "code_bank": 130,
+    "hp": 280,
+    "hit": 41463
+   }
+  ],
+  "types": []
+ },
+ "20": {
+  "kind": 20,
+  "spawn": 42209,
+  "templates": [
+   {
+    "tpl": 39462,
+    "handler": 44044,
+    "code_bank": 130,
+    "hp": 0,
+    "hit": 32773
+   }
+  ],
+  "types": []
+ },
+ "22": {
+  "kind": 22,
+  "spawn": 42022,
+  "templates": [
+   {
+    "tpl": 39208,
+    "handler": 43472,
+    "code_bank": 130,
+    "hp": 1000,
+    "hit": 39244
+   },
+   {
+    "tpl": 39226,
+    "handler": 43911,
+    "code_bank": 130,
+    "hp": 0,
+    "hit": 39253
+   }
+  ],
+  "types": []
+ },
+ "24": {
+  "kind": 24,
+  "spawn": 41985,
+  "templates": [
+   {
+    "tpl": 39466,
+    "handler": 43307,
+    "code_bank": 130,
+    "hp": 1,
+    "hit": 32788
+   }
+  ],
+  "types": []
+ },
+ "26": {
+  "kind": 26,
+  "spawn": 40434,
+  "templates": [
+   {
+    "tpl": 38091,
+    "handler": 40673,
+    "code_bank": 130,
+    "hp": 80,
+    "hit": 37832
+   }
+  ],
+  "types": [
+   {
+    "table": 38130,
+    "walk": 0.375,
+    "air": 1.0,
+    "jump": -4.1015625,
+    "ai": 42016,
+    "weapon": 41212,
+    "states": [
+     40673,
+     40702,
+     40612,
+     40645
+    ]
+   }
+  ]
+ },
+ "28": {
+  "kind": 28,
+  "spawn": 42856,
+  "templates": [
+   {
+    "tpl": 39531,
+    "handler": 44055,
+    "code_bank": 130,
+    "hp": 12,
+    "hit": 32788
+   }
+  ],
+  "types": []
+ },
+ "30": {
+  "kind": 30,
+  "spawn": 43076,
+  "templates": [
+   {
+    "tpl": 39557,
+    "handler": 44111,
+    "code_bank": 130,
+    "hp": 80,
+    "hit": 32788
+   }
+  ],
+  "types": []
+ },
+ "32": {
+  "kind": 32,
+  "spawn": 43076,
+  "templates": [
+   {
+    "tpl": 39557,
+    "handler": 44111,
+    "code_bank": 130,
+    "hp": 80,
+    "hit": 32788
+   }
+  ],
+  "types": []
+ },
+ "34": {
+  "kind": 34,
+  "spawn": 43216,
+  "templates": [
+   {
+    "tpl": 39647,
+    "handler": 44217,
+    "code_bank": 130,
+    "hp": 120,
+    "hit": 39665
+   }
+  ],
+  "types": []
+ },
+ "36": {
+  "kind": 36,
+  "spawn": 43264,
+  "templates": [
+   {
+    "tpl": 39746,
+    "handler": 44322,
+    "code_bank": 130,
+    "hp": 8192,
+    "hit": 32806
+   }
+  ],
+  "types": []
+ },
+ "38": {
+  "kind": 38,
+  "spawn": 43292,
+  "templates": [
+   {
+    "tpl": 39833,
+    "handler": 44544,
+    "code_bank": 130,
+    "hp": 60,
+    "hit": 39851
+   }
+  ],
+  "types": []
+ },
+ "40": {
+  "kind": 40,
+  "spawn": 43540,
+  "templates": [
+   {
+    "tpl": 40009,
+    "handler": 44612,
+    "code_bank": 130,
+    "hp": 80,
+    "hit": 40045
+   }
+  ],
+  "types": [
+   {
+    "table": 40096,
+    "walk": -2.8125,
+    "air": 0.0,
+    "jump": -98.33203125,
+    "ai": 32773,
+    "weapon": 0,
+    "states": [
+     3,
+     1,
+     40363,
+     35649
+    ]
+   }
+  ]
+ },
+ "42": {
+  "kind": 42,
+  "spawn": 43648,
+  "templates": [
+   {
+    "tpl": 39924,
+    "handler": 45017,
+    "code_bank": 130,
+    "hp": 1,
+    "hit": 32797
+   }
+  ],
+  "types": []
+ },
+ "44": {
+  "kind": 44,
+  "spawn": 42243,
+  "templates": [
+   {
+    "tpl": 40540,
+    "handler": 45437,
+    "code_bank": 130,
+    "hp": 78,
+    "hit": 32788
+   },
+   {
+    "tpl": 40322,
+    "handler": 45152,
+    "code_bank": 130,
+    "hp": 500,
+    "hit": 32806
+   },
+   {
+    "tpl": 40027,
+    "handler": 44807,
+    "code_bank": 130,
+    "hp": 50,
+    "hit": 40045
+   }
+  ],
+  "types": []
+ },
+ "46": {
+  "kind": 46,
+  "spawn": 44612,
+  "templates": [
+   {
+    "tpl": 42020,
+    "handler": 47043,
+    "code_bank": 130,
+    "hp": 400,
+    "hit": 42038
+   }
+  ],
+  "types": []
+ },
+ "48": {
+  "kind": 48,
+  "spawn": 44849,
+  "templates": [
+   {
+    "tpl": 42200,
+    "handler": 45694,
+    "code_bank": 130,
+    "hp": 4450,
+    "hit": 32806
+   }
+  ],
+  "types": [
+   {
+    "table": 42256,
+    "walk": 0.625,
+    "air": 1.5,
+    "jump": -4.1015625,
+    "ai": 45890,
+    "weapon": 0,
+    "states": [
+     45820,
+     45846,
+     45729,
+     45729
+    ]
+   }
+  ]
+ },
+ "50": {
+  "kind": 50,
+  "spawn": 45739,
+  "templates": [
+   {
+    "tpl": 41627,
+    "handler": 40673,
+    "code_bank": 130,
+    "hp": 290,
+    "hit": 41985
+   }
+  ],
+  "types": [
+   {
+    "table": 41645,
+    "walk": 0.375,
+    "air": 1.0,
+    "jump": -4.1015625,
+    "ai": 41944,
+    "weapon": 40994,
+    "states": [
+     40673,
+     40702,
+     40612,
+     40645
+    ]
+   }
+  ]
+ },
+ "52": {
+  "kind": 52,
+  "spawn": 45226,
+  "templates": [
+   {
+    "tpl": 40964,
+    "handler": 47075,
+    "code_bank": 130,
+    "hp": 360,
+    "hit": 41062
+   }
+  ],
+  "types": []
+ },
+ "54": {
+  "kind": 54,
+  "spawn": 45786,
+  "templates": [
+   {
+    "tpl": 41071,
+    "handler": 40673,
+    "code_bank": 130,
+    "hp": 240,
+    "hit": 41463
+   }
+  ],
+  "types": []
+ },
+ "56": {
+  "kind": 56,
+  "spawn": 45370,
+  "templates": [
+   {
+    "tpl": 41472,
+    "handler": 47361,
+    "code_bank": 130,
+    "hp": 400,
+    "hit": 41490
+   }
+  ],
+  "types": [
+   {
+    "table": 41499,
+    "walk": 0.625,
+    "air": 1.0,
+    "jump": -4.1015625,
+    "ai": 42150,
+    "weapon": 45413,
+    "states": [
+     47375,
+     47375,
+     47361,
+     47361
+    ]
+   }
+  ]
+ },
+ "58": {
+  "kind": 58,
+  "spawn": 47338,
+  "templates": [
+   {
+    "tpl": 43323,
+    "handler": 48242,
+    "code_bank": 130,
+    "hp": 280,
+    "hit": 32806
+   }
+  ],
+  "types": []
+ },
+ "60": {
+  "kind": 60,
+  "spawn": 47526,
+  "templates": [
+   {
+    "tpl": 43386,
+    "handler": 48707,
+    "code_bank": 130,
+    "hp": 360,
+    "hit": 43404
+   }
+  ],
+  "types": []
+ },
+ "62": {
+  "kind": 62,
+  "spawn": 47303,
+  "templates": [
+   {
+    "tpl": 43204,
+    "handler": 48556,
+    "code_bank": 130,
+    "hp": 180,
+    "hit": 43222
+   }
+  ],
+  "types": []
+ },
+ "64": {
+  "kind": 64,
+  "spawn": 46634,
+  "templates": [
+   {
+    "tpl": 43567,
+    "handler": 48978,
+    "code_bank": 130,
+    "hp": 110,
+    "hit": 0
+   }
+  ],
+  "types": [
+   {
+    "table": 65524,
+    "walk": -15.00390625,
+    "air": -15.9921875,
+    "jump": 0.0,
+    "ai": 512,
+    "weapon": 0,
+    "states": [
+     65279,
+     65518,
+     65407,
+     64254
+    ]
+   }
+  ]
+ },
+ "66": {
+  "kind": 66,
+  "spawn": 46698,
+  "templates": [
+   {
+    "tpl": 43624,
+    "handler": 49128,
+    "code_bank": 130,
+    "hp": 200,
+    "hit": 43666
+   }
+  ],
+  "types": []
+ },
+ "68": {
+  "kind": 68,
+  "spawn": 46926,
+  "templates": [
+   {
+    "tpl": 43533,
+    "handler": 48824,
+    "code_bank": 130,
+    "hp": 2048,
+    "hit": 32788
+   }
+  ],
+  "types": []
+ },
+ "70": {
+  "kind": 70,
+  "spawn": 47025,
+  "templates": [
+   {
+    "tpl": 43773,
+    "handler": 49157,
+    "code_bank": 130,
+    "hp": 120,
+    "hit": 32797
+   }
+  ],
+  "types": []
+ },
+ "72": {
+  "kind": 72,
+  "spawn": 47108,
+  "templates": [
+   {
+    "tpl": 43807,
+    "handler": 49360,
+    "code_bank": 130,
+    "hp": 1,
+    "hit": 32806
+   }
+  ],
+  "types": []
+ },
+ "74": {
+  "kind": 74,
+  "spawn": 47156,
+  "templates": [
+   {
+    "tpl": 43993,
+    "handler": 49539,
+    "code_bank": 130,
+    "hp": 1,
+    "hit": 32797
+   }
+  ],
+  "types": []
+ },
+ "76": {
+  "kind": 76,
+  "spawn": 46059,
+  "templates": [
+   {
+    "tpl": 45058,
+    "handler": 50753,
+    "code_bank": 130,
+    "hp": 1000,
+    "hit": 32806
+   },
+   {
+    "tpl": 45040,
+    "handler": 50641,
+    "code_bank": 130,
+    "hp": 0,
+    "hit": 32806
+   }
+  ],
+  "types": []
+ },
+ "78": {
+  "kind": 78,
+  "spawn": 46334,
+  "templates": [
+   {
+    "tpl": 44698,
+    "handler": 49835,
+    "code_bank": 130,
+    "hp": 0,
+    "hit": 32806
+   },
+   {
+    "tpl": 44716,
+    "handler": 50333,
+    "code_bank": 130,
+    "hp": 2800,
+    "hit": 32788
+   },
+   {
+    "tpl": 44716,
+    "handler": 50333,
+    "code_bank": 130,
+    "hp": 2800,
+    "hit": 32788
+   },
+   {
+    "tpl": 44734,
+    "handler": 50487,
+    "code_bank": 130,
+    "hp": 0,
+    "hit": 45031
+   }
+  ],
+  "types": []
+ },
+ "80": {
+  "kind": 80,
+  "spawn": 46304,
+  "templates": [
+   {
+    "tpl": 45329,
+    "handler": 51275,
+    "code_bank": 130,
+    "hp": 65360,
+    "hit": 32806
+   }
+  ],
+  "types": []
+ },
+ "82": {
+  "kind": 82,
+  "spawn": 47070,
+  "templates": [
+   {
+    "tpl": 44159,
+    "handler": 49687,
+    "code_bank": 130,
+    "hp": 180,
+    "hit": 44177
+   }
+  ],
+  "types": [
+   {
+    "table": 44186,
+    "walk": 0.75,
+    "air": 1.0,
+    "jump": -3.1015625,
+    "ai": 41944,
+    "weapon": 0,
+    "states": [
+     49687,
+     49687,
+     49668,
+     49668
+    ]
+   }
+  ]
+ },
+ "84": {
+  "kind": 84,
+  "spawn": 45974,
+  "templates": [
+   {
+    "tpl": 45437,
+    "handler": 47722,
+    "code_bank": 132,
+    "hp": 256,
+    "hit": 511
+   }
+  ],
+  "types": []
+ },
+ "86": {
+  "kind": 86,
+  "spawn": 46792,
+  "templates": [
+   {
+    "tpl": 43675,
+    "handler": 51465,
+    "code_bank": 130,
+    "hp": 0,
+    "hit": 32806
+   }
+  ],
+  "types": []
+ },
+ "88": {
+  "kind": 88,
+  "spawn": 49327,
+  "templates": [
+   {
+    "tpl": 46516,
+    "handler": 51585,
+    "code_bank": 130,
+    "hp": 33411,
+    "hit": 51754
+   }
+  ],
+  "types": []
+ },
+ "90": {
+  "kind": 90,
+  "spawn": 48968,
+  "templates": [
+   {
+    "tpl": 47082,
+    "handler": 52668,
+    "code_bank": 130,
+    "hp": 256,
+    "hit": 32797
+   }
+  ],
+  "types": [
+   {
+    "table": 47100,
+    "walk": 0.75,
+    "air": 1.0,
+    "jump": -2.1015625,
+    "ai": 42016,
+    "weapon": 0,
+    "states": [
+     52668,
+     52668,
+     52644,
+     52644
+    ]
+   }
+  ]
+ },
+ "92": {
+  "kind": 92,
+  "spawn": 49042,
+  "templates": [
+   {
+    "tpl": 47150,
+    "handler": 52273,
+    "code_bank": 130,
+    "hp": 0,
+    "hit": 47168
+   }
+  ],
+  "types": []
+ },
+ "94": {
+  "kind": 94,
+  "spawn": 49204,
+  "templates": [
+   {
+    "tpl": 46416,
+    "handler": 51908,
+    "code_bank": 130,
+    "hp": 46480,
+    "hit": 46455
+   }
+  ],
+  "types": []
+ },
+ "96": {
+  "kind": 96,
+  "spawn": 49014,
+  "templates": [
+   {
+    "tpl": 47132,
+    "handler": 52221,
+    "code_bank": 130,
+    "hp": 160,
+    "hit": 32797
+   }
+  ],
+  "types": []
+ },
+ "98": {
+  "kind": 98,
+  "spawn": 50417,
+  "templates": [
+   {
+    "tpl": 49850,
+    "handler": 49539,
+    "code_bank": 130,
+    "hp": 1,
+    "hit": 32797
+   }
+  ],
+  "types": []
+ },
+ "100": {
+  "kind": 100,
+  "spawn": 50455,
+  "templates": [
+   {
+    "tpl": 49691,
+    "handler": 54915,
+    "code_bank": 130,
+    "hp": 500,
+    "hit": 49709
+   }
+  ],
+  "types": []
+ },
+ "102": {
+  "kind": 102,
+  "spawn": 50515,
+  "templates": [
+   {
+    "tpl": 49968,
+    "handler": 40673,
+    "code_bank": 130,
+    "hp": 280,
+    "hit": 50052
+   }
+  ],
+  "types": []
+ },
+ "104": {
+  "kind": 104,
+  "spawn": 50554,
+  "templates": [
+   {
+    "tpl": 50071,
+    "handler": 40673,
+    "code_bank": 130,
+    "hp": 600,
+    "hit": 50089
+   }
+  ],
+  "types": []
+ },
+ "106": {
+  "kind": 106,
+  "spawn": 50617,
+  "templates": [
+   {
+    "tpl": 49505,
+    "handler": 55069,
+    "code_bank": 130,
+    "hp": 500,
+    "hit": 32788
+   }
+  ],
+  "types": []
+ },
+ "108": {
+  "kind": 108,
+  "spawn": 50647,
+  "templates": [
+   {
+    "tpl": 49551,
+    "handler": 55197,
+    "code_bank": 130,
+    "hp": 300,
+    "hit": 49569
+   }
+  ],
+  "types": []
+ },
+ "110": {
+  "kind": 110,
+  "spawn": 50715,
+  "templates": [
+   {
+    "tpl": 50420,
+    "handler": 55480,
+    "code_bank": 130,
+    "hp": 0,
+    "hit": 0
+   }
+  ],
+  "types": []
+ },
+ "112": {
+  "kind": 112,
+  "spawn": 63284,
+  "templates": [
+   {
+    "tpl": 62240,
+    "handler": 63487,
+    "code_bank": 130,
+    "hp": 0,
+    "hit": 62306
+   }
+  ],
+  "types": []
+ },
+ "114": {
+  "kind": 114,
+  "spawn": 63299,
+  "templates": [
+   {
+    "tpl": 62324,
+    "handler": 63674,
+    "code_bank": 130,
+    "hp": 1,
+    "hit": 32797
+   }
+  ],
+  "types": [
+   {
+    "table": 31,
+    "walk": 1.9375,
+    "air": 0.0625,
+    "jump": -127.74609375,
+    "ai": 0,
+    "weapon": 0,
+    "states": [
+     16,
+     65528,
+     16,
+     1
+    ]
+   }
+  ]
+ },
+ "116": {
+  "kind": 116,
+  "spawn": 63382,
+  "templates": [],
+  "types": []
+ },
+ "118": {
+  "kind": 118,
+  "spawn": 63387,
+  "templates": [],
+  "types": []
+ },
+ "120": {
+  "kind": 120,
+  "spawn": 63402,
+  "templates": [
+   {
+    "tpl": 62535,
+    "handler": 63780,
+    "code_bank": 130,
+    "hp": 300,
+    "hit": 62553
+   }
+  ],
+  "types": [
+   {
+    "table": 62662,
+    "walk": 1.5,
+    "air": 3.0,
+    "jump": -4.1015625,
+    "ai": 63867,
+    "weapon": 0,
+    "states": [
+     63780,
+     63780,
+     63780,
+     63780
+    ]
+   }
+  ]
+ },
+ "122": {
+  "kind": 122,
+  "spawn": 63514,
+  "templates": [
+   {
+    "tpl": 62734,
+    "handler": 64001,
+    "code_bank": 130,
+    "hp": 1,
+    "hit": 0
+   }
+  ],
+  "types": [
+   {
+    "table": 65524,
+    "walk": -15.00390625,
+    "air": -15.9921875,
+    "jump": 0.0,
+    "ai": 512,
+    "weapon": 0,
+    "states": [
+     65279,
+     65518,
+     65407,
+     64254
+    ]
+   }
+  ]
+ },
+ "124": {
+  "kind": 124,
+  "spawn": 63565,
+  "templates": [],
+  "types": []
+ },
+ "126": {
+  "kind": 126,
+  "spawn": 64017,
+  "templates": [
+   {
+    "tpl": 63355,
+    "handler": 64484,
+    "code_bank": 130,
+    "hp": 6000,
+    "hit": 63373
+   }
+  ],
+  "types": [
+   {
+    "table": 63903,
+    "walk": 1.5,
+    "air": 1.5,
+    "jump": 0.0,
+    "ai": 65028,
+    "weapon": 0,
+    "states": [
+     64499,
+     64499,
+     64499,
+     64499
+    ]
+   }
+  ]
+ },
+ "128": {
+  "kind": 128,
+  "spawn": 63989,
+  "templates": [
+   {
+    "tpl": 63327,
+    "handler": 64470,
+    "code_bank": 130,
+    "hp": 0,
+    "hit": 0
+   }
+  ],
+  "types": []
+ }
+}

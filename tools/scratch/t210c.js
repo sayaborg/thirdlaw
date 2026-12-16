@@ -1,0 +1,3 @@
+module.exports=({T,frames,sel,key})=>{ sel(210); frames(30); const w=T.w(), s=w.ls; const mv=(x,y)=>{ const m=w.m, dx=s.X(x)-m.x, dy=s.Y(y)-m.y; m.x+=dx; m.y+=dy; for (const q of m.feet){q.x+=dx;q.y+=dy;} m.vx=m.vy=0; };
+ mv(1300,380); frames(120); for (const e of w.enemies.filter(e=>e.kind==='frag')) if (s.mx(e.x)<1600) e.hp=0; frames(30);
+ for (const yy of [376,384,392]) { mv(1405,yy); frames(20); key('ArrowRight',true); for (let i=0;i<6;i++){ frames(40); w.m.hp=w.m.hpMax; } key('ArrowRight',false); console.log('高さ', yy, '→', Math.round(s.mx(w.m.x)), Math.round(s.my(w.m.y)), 'in7', s.in7||0, 'zeroG', s.zeroG); } };

@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""レイノス2 の敵の絵（assets/original/sprites/leynos2/。romtools/leynos2_sprites.py が作る）を、assets/original/art.json に vx_l2_<任務>_<処理の番地> で入れる。
+原作の絵。assets/original の外へは出さない。試作の敵は、配置のデータの処理の番地（その種類の始めの処理）でこの絵を引く。
+
+結びつけ方【推定。処理を読んで確かめたものではない】：
+ 絵は「色の組」ごとに 1 枚。色の組ごとに、近くにいた物体の「動いている最中の処理の番地」の票がある（index.json の votes）。
+ 種類の始めの番地から 0x400 より近い先にある番地の票を数え、その票がいちばん多い色の組を、その種類の絵とする。
+ 票が 5 より少ないもの、その色の組の票の 2 割に満たないものは使わない（絵なし＝四角のまま）。
+ 1 つの色の組は 1 つの種類だけに使う。
+ 自機と計器の色の組（00〜3F、40、45、83、88。どの任務にも出る）は外す。"""
+import json, base64, re
+d = 'assets/original/sprites/leynos2/'; ix = json.load(open(d + 'index.json')); art = json.load(open('assets/original/art.json'))
+for k in [k for k in art if k.startswith('vx_l2_')]: del art[k]
+# 配置の表に無い敵（最後の敵、試合の相手）。src/vscene.js の L2ART と同じ番地
+EXTRA = {1: ['60A4924'], 2: ['60A5D58'], 3: ['60A013C', '60A457C', '60A1CA8', '60A5BBC', '60A7810'], 5: ['60A1CA8'], 7: ['60A05C4']}
+COMMON = {0x40, 0x45, 0x83, 0x88}
+# 別の名前の票で引きたい種類があれば、ここに書く（今は無い）
+ALIAS = {}
+# 票では決まらなかったので、実機で 1 回戦ずつ撃って進めた状態（l2_duelN_m3_r1〜5.st）から、その回の相手の色の組だけを描いた絵を使う（任務 3 の試合の相手）
+MANUAL = {(3, '60A013C'): 'm3_duel_r1', (3, '60A457C'): 'm3_duel_r2', (3, '60A1CA8'): 'm3_duel_r3', (3, '60A5BBC'): 'm3_duel_r4', (3, '60A7810'): 'm3_duel_r5',
+          # 最後の敵：romtools/leynos2_boss_art.py が、物体の表に直接出して撮った絵（解析 18 の 15 章。任務 2 は色が正しいか未確認）
+          (1, '60A4924'): 'm1_boss_60A4924', (2, '60A5D58'): 'm2_boss_60A5D58', (5, '60A1CA8'): 'm5_boss_60A1CA8',
+          (1, '60A05D4'): 'm1_shift_60A05D4', (4, '60A05D4'): 'm4_shift_60A05D4', (4, '60A05D0'): 'm4_shift_60A05D0', (1, '60A4190'): 'm1_boss_60A4190', (2, '60A4190'): 'm1_boss_60A4190', (6, '60A66C4'): 'm6_shift_60A66C4', (6, '60A37A4'): 'm6_shift_60A37A4', (6, '60A8764'): 'm6_boss_60A8764', (6, '60A8448'): 'm6_boss_arm', (6, '60A85C4'): 'm6_boss_arm', (6, '60A869A'): 'm6_boss_arm', (2, '60A1D50'): 'm2_boss_60A1D50', (2, '60A862C'): 'm2_boss_60A862C', (4, '60A4A84'): 'm4_boss_60A4A84'}
+vs = open('assets/original/vscenes.js', encoding='utf-8').read(); n = 0
+for m in range(1, 8):
+    i = vs.index('"%d":' % (20 + m)); seg = vs[i:vs.index('"%d":' % (21 + m)) if m < 7 else len(vs)]; used = {}
+    for init in sorted(set(re.findall(r'"(60A[0-9A-F]{4})"', seg)) | set(EXTRA.get(m, []))):
+        a0 = int(init, 16); best = None
+        if (m, init) in MANUAL:
+            nm = [k for k in ix if k == MANUAL[(m, init)]] or [k for k in ix if k.startswith(MANUAL[(m, init)])]   # 同じ名前を先に（_wrongcolor などを拾わない）
+            if nm: art['vx_l2_%d_%s' % (m, init)] = 'data:image/png;base64,' + base64.b64encode(open(d + nm[0] + '.png', 'rb').read()).decode(); n += 1; print('任務 %d 種類 %s ← %s %s（手で決めた）' % (m, init, nm[0], ix[nm[0]]['size'])); continue
+        for name, v in ix.items():
+            if '_duel_' in name or '_boss_' in name or '_shift_' in name: continue
+            mm, pal, h = name.split('_'); p = int(pal[1:], 16)
+            if mm != 'm%d' % m or p < 0x40 or p in COMMON or v['size'][0] > 420: continue
+            if v['votes'] and max(v['votes'], key=v['votes'].get) == '00000001': continue      # 自機の絵
+            al = ALIAS.get((m, init)); inr = v['votes'].get(al, 0) if al else sum(c for hh, c in v['votes'].items() if 0 <= int(hh, 16) - a0 < 0x400); tot = sum(v['votes'].values())
+            big = v['size'][0] * v['size'][1] >= 20000      # 大きい絵（本体）は部品が多く、位置の票が入りにくいので、1 票でも使う
+            if ((inr >= 5 and inr >= 0.2 * tot) or (big and inr >= 1)) and (best is None or inr > best[0]): best = (inr, name)
+        # 1 つの色の組は 1 つの種類だけに使う（番地が 0x10 より近い、同じ処理のちがう入り口は別）。票の少ないほうは絵なし
+        if best and best[1] in used and abs(used[best[1]][1] - a0) >= 0x10:
+            if used[best[1]][0] >= best[0]: best = None
+            else: del art['vx_l2_%d_%s' % (m, used[best[1]][2])]; print('  （%s は票が少ないので外した）' % used[best[1]][2])
+        if best: used[best[1]] = (best[0], a0, init)
+        if best: art['vx_l2_%d_%s' % (m, init)] = 'data:image/png;base64,' + base64.b64encode(open(d + best[1] + '.png', 'rb').read()).decode(); n += 1; print('任務 %d 種類 %s ← %s %s 票 %d' % (m, init, best[1], ix[best[1]]['size'], best[0]))
+        else: print('任務 %d 種類 %s：絵なし' % (m, init))
+json.dump(art, open('assets/original/art.json', 'w')); print('入れた絵', n)

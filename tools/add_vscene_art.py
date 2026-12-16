@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""ヴァルケンの場面 4〜17 の敵の絵を、assets/original/sprites/ から 1 コマずつ選んで assets/original/art.json に足す。
+原作の絵。assets/original の外へは出さない。名前は vx_<試作での物の名前>。ページは、この名前の絵があれば四角の代わりに描く。
+選び方：いちばん大きいコマの 6 割より大きいもののうち、いちばん多く見たコマ（欠けたコマをさける）。
+使い方: python3 tools/add_vscene_art.py [確かめ用の 1 枚の出力先.png]"""
+import json, io, base64, sys
+from PIL import Image
+M = {
+    'v5suit': 'scene5/enemy_D3A3', 'v7gun': 'scene7/enemy_B880',
+    'v9boss': 'scene9/enemy_CB84_mix', 'v10mine': 'scene10/k60', 'v10worm': 'scene10/enemy_CA2A',
+    'v11boss': 'scene11/enemy_CE58', 'v12hover': 'scene12/k64', 'v12fly': 'scene12/k6A', 
+    'v14ace': 'scene14/enemy_D9CF', 'v14bit': 'scene14/enemy_DAD7',
+    'v16k78': 'scene16/k78', 'v16mine': 'scene16/k72', 'v16fall': 'scene16/k7A', 'v16crate': 'scene16/enemy_F868',
+    'v17part': 'scene17/enemy_DD1D',
+    # 試作 109（ヴァルケン解析 53）：前に撮ってあった絵から当てた。v11gun は処理 $82:F71B（対空砲。解析 19 の 11.2）。種類 00（壊せる砲台）の k00 は、会話の顔と火花しか写っていなかったので使わない
+    'v11gun': 'scene11/enemy_F71B',
+}
+# 会話の顔が重なったコマをさけるための、高さの上限（px）
+HMAX = {}
+ix = json.load(open('assets/original/sprites/index.json')); art = json.load(open('assets/original/art.json')); picks = []
+for k in [k for k in art if k.startswith('vx_') and not k.startswith('vx_l2_')]: del art[k]   # vx_l2_ はレイノス2 の絵（tools/add_leynos2_art.py）。消さない（試作 122〜129 で消していた誤り。解析 64）
+# ひな形を物の表に書きこんで、その物の絵だけを集めた 1 枚（/home/claude/work/vcap/injcap.py。炎と水の色を除いた。ヴァルケン解析 54）
+FILES = {'v16big': 'scene16/inj_FBF3', 'v7fly': 'scene7/inj_B7E3', 'v10walk': 'scene10/inj_CDA4', 'v16haz': 'scene16/inj_F7FF', 'v7missile': 'scene7/inj_B8E3', 'v8gun': 'scene8/cap_BAC4', 'v8esc': 'scene8/cap_B981', 'v8body': 'scene8/stitch_shuttle', 'v10run': 'scene10/bg2_arm', 'v10drift': 'scene10/pin_CAEE', 'v10hole': 'scene10/collapse_after', 'v12inf': 'scene12/inf_from_scene3'}   # 試作 119（解析 58）：v7fly は種類 34（ひな形 $83:A004）、v10walk は種類 5A（$83:B7EA）
+for name, key in FILES.items():
+    im = Image.open('assets/original/sprites/%s.png' % key).convert('RGBA'); b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size)
+# 地図の絵の一部として描かれる物（種類 00：処理 $82:F5F5 は絵を出さず、壊れると地図を書きかえる。解析 58）。重ねて四角を描かないよう、透明な 1 px を当てる
+for name in ('v7barrel', 'v11bat', 'v8part'):   # v8part：シャトルの部品も BG の一部（解析 58 の 6 章）
+    b = io.BytesIO(); Image.new('RGBA', (1, 1), (0, 0, 0, 0)).save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+for name, key in M.items():
+    if key not in ix: print('無い', key); continue
+    fr = ix[key]['frames']; amax = max(f[2] * f[3] for f in fr); hm = HMAX.get(name); fr = [f for f in fr if not hm or f[3] < hm]; amax = max(f[2] * f[3] for f in fr); c = [f for f in fr if f[2] * f[3] >= 0.6 * amax]; f = max(c, key=lambda f: (f[6], f[2] * f[3]))
+    im = Image.open('assets/original/sprites/%s.png' % key).convert('RGBA').crop((f[0], f[1], f[0] + f[2], f[1] + f[3]))
+    b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size, '見た回数', f[6])
+json.dump(art, open('assets/original/art.json', 'w'))
+if len(sys.argv) > 1:
+    W = sum(i.width + 4 for _, i in picks); H = max(i.height for _, i in picks); S = Image.new('RGB', (W, H), (60, 40, 80)); x = 0
+    for _, i in picks: S.paste(i, (x, 0), i); x += i.width + 4
+    S = S.resize((S.width * 2, S.height * 2), Image.NEAREST); S.save(sys.argv[1])

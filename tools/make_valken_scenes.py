@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""ヴァルケンの残りの場面（4〜17。8 は地図がないので、空だけの場面として足す）の当たりと地図の絵を、試作が読める形に書き出す。地形だけ（敵・仕掛け・進行はない）。
+  python3 tools/make_valken_scenes.py -> assets/original/vscenes.js と assets/original/art.json（vs04 など）
+元は assets/original/romdata/scenes/ の scene_XX_attr.npy（当たり）、scene_XX.png（地図の絵）、info.json（記録したときの画面と自機の位置）。
+当たりの値の読み方は tools/make_stage3.py と同じ（その rects_of を使う）。原作から取り出したものなので assets/original の外へは出さない。"""
+import os, json, re, io, base64
+import numpy as np
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sc = os.path.join(root, 'assets', 'original', 'romdata', 'scenes')
+src = open(os.path.join(root, 'tools', 'make_stage3.py'), encoding='utf-8').read()
+exec(re.search(r'^def rects_of\(A\):.*?^    return sorted\(rects\) \+ slopes\n', src, re.S | re.M).group(0))
+info = json.load(open(os.path.join(sc, 'info.json')))
+# 場面 → ステージ（解析 15〜20）。重力：場面 4（艦の外壁）は無重力＋磁石の靴。5・6（大気圏突入）は原作では落ちていく場面で、ここでは選んだ重力のまま（仮）
+NAMES = {4: '3 アーク・ノバ（外壁・エンジン）', 5: '4 大気圏突入（前）', 6: '4 大気圏突入（後）', 7: '5 黄昏の追撃', 9: '6 銃火山脈（1）', 10: '6 銃火山脈（2）', 11: '6 銃火山脈（3）',
+         12: '7 兵士達の終幕（1）', 13: '7 兵士達の終幕（2）', 14: '7 兵士達の終幕（3）', 15: '7 兵士達の終幕（4）', 16: '7 兵士達の終幕（5）', 17: '7 兵士達の終幕（6）'}
+ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
+for n, name in NAMES.items():
+    A = np.load(os.path.join(sc, 'scene_%02x_attr.npy' % n)); H, W = A.shape; q = info[str(n)]
+    cy = q['cam'][1] - 65536 if q['cam'][1] > 32767 else q['cam'][1]
+    st = [q['cam'][0] + q['player'][0], cy + q['player'][1]]
+    extra = {}
+    if n == 4:   # 場面 4：主エンジン 4 基（配置表の種類 00・副番号 14）。エンジンと、その上の噴射の柱（地図の上の端まで）は、壊すと消える当たり。地形からは抜いて、別に持つ（解析 15・16）
+        objs = json.load(open(os.path.join(sc, 'objects.json')))['4']; eng = []
+        for k, x, y, sub in sorted((o for o in objs if o[0] == 0 and o[3] == 14), key=lambda o: -o[1]):   # 右下から順（壊して進む順）
+            cs = [c for c in range(W) if A[0][c] and abs(c - x // 16) < 8]; c0, c1 = min(cs), max(cs); r = 0
+            while r < H and not (A[r][c0 - 1] and (c1 + 1 >= W or A[r][c1 + 1])): r += 1
+            A[0:r, c0:c1 + 1] = 0; eng.append({'x': x, 'y': y, 'col': [c0 * 16, 0, (c1 + 1) * 16, r * 16], 'top': y - 24})
+        extra = {'engines': eng, 'bridges': [[o[1], o[2]] for o in objs if o[0] == 86]}
+    pic = open(os.path.join(sc, 'scene_%02x.png' % n), 'rb').read()
+    if n == 7:   # 場面 7：始めの地面は「横 512 px の地図をくり返す」作り（解析 21 の実測）。原作の座標（配置表・カメラ）は、地図の x に 512、1024、1536、2048 を順に足したもの
+        #  試作では、地図の左の 512 px を 3 回前に足して 1 本に伸ばす。伸ばした地図の x ＝ 原作の座標 − 512。配置表（敵・壊せる物・箱）もこの x にして持つ
+        from PIL import Image
+        A = np.concatenate([A[:, :32]] * 3 + [A], axis=1); W = A.shape[1]
+        im = Image.open(io.BytesIO(pic)); im2 = Image.new(im.mode, (W * 16, im.height))
+        for k in range(3): im2.paste(im.crop((0, 0, 512, im.height)), (512 * k, 0))
+        im2.paste(im, (1536, 0)); buf = io.BytesIO(); im2.save(buf, 'PNG'); pic = buf.getvalue()
+        st = [154, 492]   # 自動で飛んで降りたあとの位置（解析 17 の実測）
+        extra = {'objs': [[o[0], o[1] - 512, o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))['7']]}
+    if n in (9, 10, 11, 12, 13): extra = {'objs': [[o[0], o[1], o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))[str(n)]]}   # 配置表（場面 9：敵のアサルトスーツ 4 機。場面 11：壊せる砲台 9 個）
+    if n == 16:   # 場面 16：走り続ける通路。**地図の左の 2048 px を、右へ 2048・下へ 256 ずつずらして 9 回くり返す**作り（配置表の位置がこの決まりで地図に合う。解析 33）。
+        #  原作の座標（配置表）をそのまま使う。地図の絵は大きくなりすぎるので持たず、当たりを塗って見せる（fill）
+        base = rects_of(A[:, :128]); R = []
+        for k in range(9):
+            for r in base: R.append([r[0] + 2048 * k, r[1] + 256 * k, r[2] + 2048 * k, r[3] + 256 * k] + ([r[4], r[5] + 256 * k, r[6] + 256 * k] if len(r) > 5 else list(r[4:])))
+        out[n] = {'name': name, 'W': 2048 * 9, 'H': 736 + 256 * 8, 'start': [200, 380], 'zeroG': False, 'rects': R, 'sky': True, 'fill': True, 'objs': [[o[0], o[1], o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))['16']]}
+        art.pop('vs16', None)   # 地図の絵は 1 回りぶんしかなく、くり返した地形と合わないので使わない
+        print(n, name, 'px', out[n]['W'], out[n]['H'], 'rects', len(R), '（くり返し 9 回）'); continue
+    out[n] = dict({'name': name, 'W': W * 16, 'H': H * 16, 'start': st, 'zeroG': n in (4, 5), 'rects': rects_of(A)}, **extra)
+    art['vs%02d' % n] = 'data:image/png;base64,' + base64.b64encode(pic).decode()
+    print(n, name, 'px', W * 16, H * 16, 'rects', len(out[n]['rects']), 'start', st)
+# 場面 8（ステージ5 の後半：打ち上がったシャトルを追う）は地図を持たない。空だけの場面として足す（大きさと開始の位置はこちらで決めた仮のもの。縦に長い空で、下の端の床から始まる）
+out[8] = {'name': '5 黄昏の追撃（シャトルを追う）', 'W': 512, 'H': 512, 'start': [256, 440], 'zeroG': True, 'rects': [], 'sky': True}   # 上がっていくシャトルと一緒に動く枠として、無重力の場面にした【案】（解析 22）
+# レイノス2 の任務 1〜7（場面 21〜27）。解析 10〜12。
+#  原作から：任務の題（実機の画面）、**敵の配置（位置・種類・出る条件。配置の表 place.json。romtools/leynos2_place.py）**、種類ごとの耐久力（実機の主記憶。物体の +1C）、
+#   **地形の当たり（当たりの地図 col.json。romtools/leynos2_col.py。解析 13）**。実機で自機を落として測った高さ（terrain.json）と、任務 1・2・4 で 1 px 以内で合う。任務 5〜7 は重力 0（面の印）。
+#  【仮】任務 5 の艦と、任務 6 の始めの艦（どちらも「物体」で、当たりの地図にない）。種類ごとの細かい動き。天井の坂（上下の裏返しの形）は、中身のつまったますとして扱った。
+l2d = os.path.join(root, 'assets', 'original', 'romdata', 'leynos2')
+L2P = json.load(open(os.path.join(l2d, 'place.json'))); L2S = json.load(open(os.path.join(l2d, 'talk.json'), encoding='utf-8')); L2 = L2S['titles']   # 題と会話の文は原作の文なので、assets/original の中に置く
+# 種類（任務のプログラムの中の番地）→［試作での扱い、耐久力、速さ px／f］。耐久力と速さは実機の値（物体の +1C、+10・+12。解析 12 の 8 章）。None は見ていない（仮に 200）
+#  g 歩いて跳ぶ敵の機体、f 飛ぶ敵、t 動かない敵（砲台と思われる）、r 小さい物を次々に出す物（落石か。正体は未確認）、b 最後の敵の部品
+L2K = {'g': {'60A1D50': ('g', 200, 2.5), '60A4A84': ('g', 2000, 3), '60A05D4': ('f', 1000, 2), '60A05D0': ('f', 2000, 2), '60A4190': ('t', 2000, 0), '60A862C': ('f', None, 1), '60A9584': ('r', 200, 0)},
+       's': {'60A013C': ('f', 200, 2.5), '60A3108': ('f', 1000, 2), '60A1CA8': ('f', 4000, 2), '60A62B0': ('f', 300, 1.5), '60A66C4': ('f', None, 1), '60A37A4': ('f', None, 1),
+             '60A8764': ('b', None, 0), '60A8448': ('b', None, 0), '60A85C4': ('b', None, 0), '60A869A': ('b', None, 0)}}
+# 任務ごと：原作の座標（自機の位置と同じ系。配置の表の値から 1024 を引いたもの）から試作の地図への平行移動 X0・Y0、地図の大きさ、始めの位置（原作の座標）
+L2M = [dict(X0=0, Y0=2432, W=7680, H=640, st=(320, 2975)), dict(X0=0, Y0=0, W=6656, H=3072, st=(80, 2975)), dict(X0=0, Y0=0, W=512, H=400, st=(200, 95)),
+       dict(X0=0, Y0=0, W=15808, H=480, st=(72, 399)), dict(X0=3392, Y0=896, W=6976, H=720, st=(3765, 1280)), dict(X0=400, Y0=400, W=15872 - 400, H=2912, st=(693, 1280)), dict(X0=-300, Y0=-240, W=2400, H=960, st=(181, 265))]
+L2C = json.load(open(os.path.join(l2d, 'col.json')))
+L2Y = json.load(open(os.path.join(l2d, 'types.json')))   # 種類ごとの始めの耐久力（プログラムの値。romtools/leynos2_types.py）。実機で見た値（L2K）がないときに使う
+def l2grid(i):
+    import zlib
+    c = L2C[str(i + 1)]; b = zlib.decompress(base64.b64decode(c['z'])); return c['w'], c['h'], b
+def l2cell(code):
+    """当たりの 1 ますの形（解析 13）。返す値：None 空き／('full',)／('thin', 上面のずれ)／('slope', 左の上面のずれ, 右の上面のずれ)。ずれは、ますの上の辺から下へ px
+    下 5 ビットが形、0x20 は左右の裏返し、0x40 は上下の裏返し（天井。ここでは中身のつまったますとして扱う）。坂は「2 の何乗＋番号」：0x10〜17 は 8 ますで 16 px、0x0C〜0F は 4 ます、0x0A・0B は 2 ます、0x09 は 1 ます"""
+    if code == 0x80: return None
+    k = code & 0x1F; fl = code & 0x20
+    if code & 0x40: return ('thin', 0) if k == 3 else ('full',)       # 0x63 は、上の辺が上面のうすい足場（任務 3 で実測）
+    if k == 3: return ('thin', 8)                                      # うすい足場。上面はますの中ほど（任務 2・3 で実測）
+    for base, n in ((0x10, 8), (0x0C, 4), (0x0A, 2), (0x09, 1)):
+        if base <= k < base + n:
+            s = 16 // n; j = k - base; lo, hi = 16 - j * s, 16 - (j + 1) * s   # 右上がり：左の上面が低い
+            return ('slope', hi, lo) if fl else ('slope', lo, hi)
+    return ('full',)
+def l2rects(i, c):
+    X0, Y0, W, H = c['X0'], c['Y0'], c['W'], c['H']; r = []
+    if i == 6: return []
+    gw, gh, g = l2grid(i); c0 = X0 // 16; r0 = Y0 // 16; nc = W // 16 + 1; nr = H // 16 + 1          # 地図の座標＝（自機の座標＋1024）を地図の大きさで割った余り
+    def at(cx, cy): return l2cell(g[(((cy + 64) % gh) * gw + ((cx + 64) % gw)) * 2])
+    runs = {}
+    for ry in range(nr):
+        cy = (Y0 + ry * 16) // 16; y = cy * 16 - Y0; row = [at((X0 + k * 16) // 16, cy) for k in range(nc)]; k = 0; cur = []
+        while k < nc:
+            v = row[k]
+            if v is None: k += 1; continue
+            x = ((X0 + k * 16) // 16) * 16 - X0
+            if v[0] == 'slope': r.append([x, y + min(v[1], v[2]), x + 16, y + 16, 0, y + v[1], y + v[2]]); k += 1; continue
+            j = k
+            while j < nc and row[j] == v: j += 1
+            x1 = ((X0 + j * 16) // 16) * 16 - X0
+            if v[0] == 'thin': r.append([x, y + v[1], x1, y + v[1] + 8, 1])
+            else: cur.append((x, x1))
+            k = j
+        nxt = {}
+        for (x, x1) in cur:                                                          # 上の行と同じ幅の「つまった所」は、たてにつなぐ
+            if (x, x1) in runs: q = runs.pop((x, x1)); q[3] = y + 16; nxt[(x, x1)] = q
+            else: q = [x, y, x1, y + 16, 0]; r.append(q); nxt[(x, x1)] = q
+        runs = nxt
+    if i in (0, 1):   # 【案】原作はブースターで登る高い崖（70 px より上）に、試作の機体でも登れるよう、すり抜けの足場を 60 px おきに足す。ブースターを入れたら外す
+        tops = []
+        for k in range(nc):
+            cx = (X0 + k * 16) // 16; y = None
+            for ry in range(nr):
+                v = at(cx, (Y0 + ry * 16) // 16)
+                if v is not None and v[0] != 'thin': y = ((Y0 + ry * 16) // 16) * 16 - Y0 + (min(v[1], v[2]) if v[0] == 'slope' else 0); break
+            tops.append(H if y is None else y)
+        for k in range(1, nc):
+            a0, a1 = tops[k - 1], tops[k]; x = ((X0 + k * 16) // 16) * 16 - X0
+            if abs(a1 - a0) > 70:
+                lo, hi = max(a0, a1), min(a0, a1); yk = lo - 60
+                while yk > hi + 20: r.append([x - 56, yk, x, yk + 8, 1] if a1 < a0 else [x, yk, x + 56, yk + 8, 1]); yk -= 60
+    if i == 4: r.append([0, 1296 - Y0, W, 1340 - Y0, 0])                           # 【仮】任務 5：自機が立つ艦は「物体」で、当たりの地図にない。立つ高さ（1296）に厚さ 44 の板を置いた
+    if i == 5: r.append([0, 1296 - Y0, 2000, 1340 - Y0, 0])                        # 【仮】任務 6 の始めの艦も同じ
+    return r
+def l2spawns(i, c):
+    d = L2P[str(i + 1)]; fam = 's' if i >= 4 else 'g'; sp = []; gates = []; skip = False; route = 0
+    for g in d['groups']:
+        skip = False
+        for t, cnt, par, s0, s1, x, y in g['recs']:
+            if skip: skip = False; continue
+            if t == -9:   # 難しさ（$002FFC00。始めは 3）が範囲の中のときだけ、次の記録を使う
+                skip = not (par >> 8 <= 3 <= par & 255); continue
+            if t == -11:  # 印の番地の値で、次の記録を使うかを決める：(値 & マスク) == 比べる値 のとき使う。任務 6 の $002FFC35 の下 3 ビットは「要塞へ入る道」：始めは 7（3 つとも）、
+                #  要塞の入り口でカメラの高さから 1（上の道）・2（中の道）・4（下の道）のどれかになる（本体 $06037510。解析 16）。道ごとの敵は別々の通路にいるので、試作は 3 つとも置く
+                skip = False if (s0 << 16 | s1) == 0x2FFC35 and cnt == (par >> 8) and cnt in (1, 2, 4) else True; route = 0 if skip else cnt; continue
+            if t <= 0 or (s0, s1) != (81, 112): route = 0; continue                           # 味方（物体 9〜11）、輸送機・補給部隊など（12〜18）、飾り（160〜）は出さない
+            k = L2K[fam].get(d['handlers'][t])
+            if not k: route = 0; continue
+            if i == 1 and d['handlers'][t] == '60A4190': k = ('t', 5000, 0, 1)                # 任務 2 の $060A4190 は門の役：耐久力 5000（プログラムの値 0x1388）。壊すと、右の限界が 4320、上の限界が 0 に開く（プ。解析 14 の 5 章）
+            ty = L2Y[str(i + 1)].get(d['handlers'][t], {}); hp = (k[1] if d['handlers'][t] == '60A62B0' else ty.get('hp')) or k[1] or 200   # 任務ごとのプログラムの値を先に使う（L2K は別の任務で見た値。レイノス2 解析 20）。$060A62B0 だけは、プログラムの値 30000 が飛ぶ小さい敵に合わないので実機の 300 のまま【仮】
+            sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], k[0], hp, t, k[2], 1 if len(k) > 3 else 0, d['handlers'][t], par, route]); route = 0   # 終わりの 4 つ：門の役（任務 2）、原作の処理の番地（絵と動きを選ぶ鍵）、記録の添え値（種類の中の型を選ぶ。任務 6 の $060A66C4 で使う。解析 40）、道（任務 6 の要塞の道の印 $002FFC35 で出し分ける記録：1 上・2 中・4 下、0 はいつも。解析 50 の 6-1）。倒したときの点は種類ごとの表 kill（下）から、試作の側で引く（レイノス2 解析 54）
+    # 始めの限界（実機の $060202E0〜：自機が動ける範囲。解析 14）。任務 1 は右が 5120、任務 2 は上が 1408。任務 1 はそこの敵を倒すと開く（実機）。任務 2 は門の敵（$060A4190）を壊すと両方開く（プログラム）
+    if i == 0: gates.append([0, 5120 - c['X0'], 0, 130])                              # 任務 1：点が 130×難しさ になると開く（本体 $06038CA0）。壁までに置かれた敵の点の合計がちょうど 130
+    if i == 1: gates.append([0, 3072 - c['X0'], 1])                                   # 任務 2：右 3072。門の敵を壊すと開く
+    return sp, gates
+# 任務 5：終点の敵（解析 15）。右の端で敵がいなくなると、会話のあと種類 11（$060A1CA8、耐久力 10000）が出て、倒すと終わる。出る場所は別の区間（横 2240〜2560）だが、試作では右の端に出す【仮】
+for i, title in enumerate(L2):
+    c = L2M[i]; sp, gates = l2spawns(i, c)
+    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'sp': sp, 'gates': gates, 'gy': (1408 - c['Y0']) if i == 1 else None, 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
+        'kill': {h: v['kill'] for h, v in L2Y[str(i + 1)].items() if v.get('kill')}}}   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
+    print('レイノス2 任務 %d：当たり %d、敵 %d' % (i + 1, len(out[21 + i]['rects']), len(sp)), {k: sum(1 for q in sp if q[2] == k) for k in 'gftrb'})
+out = dict(sorted(out.items()))
+# 場面ごとの会話の表（romtools/valken_dlg_lists.py。解析 47）
+dlp = os.path.join(root, 'assets', 'original', 'romdata', 'valken', 'dlg_lists.json')
+if os.path.exists(dlp):
+    for L in json.load(open(dlp)):
+        if L['scene'] in out: out[L['scene']].setdefault('dlg', []).append([L['var'], L['pairs']])
+json.dump(art, open(ap, 'w'))
+txt = ('// ヴァルケンの残りの場面（地形だけ）のデータ。tools/make_valken_scenes.py が作る。手で直さない。\n'
+       '// rects：当たり [x0, y0, x1, y1, すり抜け, 左の上面, 右の上面]（地図の px、左上原点。坂だけ 7 個）。start：記録したときの自機の位置（地図の px）\n'
+       'const VSCENES = ' + json.dumps(out, separators=(',', ':'), ensure_ascii=False) + ';\nif (typeof module !== \'undefined\') module.exports = { VSCENES };\n')
+open(os.path.join(root, 'assets', 'original', 'vscenes.js'), 'w', encoding='utf-8').write(txt)

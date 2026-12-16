@@ -1,0 +1,3 @@
+module.exports=({T,frames,sel,key})=>{ sel(204); const w=T.w(), s=w.ls; frames(60); const mv=(x,y)=>{ const m=w.m, dx=s.X(x)-m.x, dy=s.Y(y)-m.y; m.x+=dx; m.y+=dy; for (const q of m.feet){q.x+=dx;q.y+=dy;} m.vx=m.vy=0; };
+ mv(2300,520); while (!s.open) { frames(30); w.m.hp=w.m.hpMax; } console.log('開いた。自機', Math.round(s.mx(w.m.x)), Math.round(s.my(w.m.y)), 'stat 数', s.stat.length, 'stat に 2400〜2432 の穴', s.cur.filter(r=>r[1]===624&&r[0]<2450&&r[2]>2380).map(r=>r.join(',')).join(' | '));
+ key('ArrowRight',true); for (let i=0;i<40;i++){ frames(15); w.m.hp=w.m.hpMax; console.log(i, Math.round(s.mx(w.m.x)), Math.round(s.my(w.m.y)), s.name); if (s.name!=="4b") break; } key('ArrowRight',false); };

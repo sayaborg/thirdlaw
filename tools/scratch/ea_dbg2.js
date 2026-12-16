@@ -1,0 +1,1 @@
+module.exports = ({ T, frames, sel }) => { sel(202); const w = T.w(); const out=[]; out.push(w.m.hp, w.m.hpMax, w.m.hpK); for (let i=0;i<300;i++){ frames(1); if (!isFinite(T.w().m.hp)) { out.push('NaN at', i); break; } } console.log(out.join(' ')); };

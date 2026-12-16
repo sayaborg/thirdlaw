@@ -1,0 +1,202 @@
+// ステージ2（軌道の巣窟）の進行と敵。データ（当たり・配置）は STAGE2（assets/original/stage2data.js）から読む。
+// 自機は本物の物理（sim.js の無重力）。敵・弾・岩の動きの規則と数値は、原作のプログラムと実測から（docs/project の解析 10〜13）。
+// 「仮」と書いた値は、原作で確かめていない。
+//
+// 座標：進んだ距離（原作の $7E19CC と同じ px）を x、マップの上からの px を y とし、m に直す：X = x × PXM、Y = (H − y) × PXM（H はマップの高さ。ほかの面と同じく高さ 0 はマップの下端。2026-12-16 案 E。前は 240 − y）。
+// 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
+const S2 = (function () {
+  const node = typeof module !== 'undefined';
+  const A = node ? require('./sim.js') : { P, impulse, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt };
+  const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
+  const PX = node ? A.PXM : PXM, FPS = 60, VPF = PX * FPS;        // 1 px/フレーム ＝ 9 m/s
+  const SCROLL = 3 * FPS;                             // 強制スクロール 3 px/フレーム（px/秒）
+  const OFF = 6144, GATE = OFF + 2130, SLOW0 = 7700;  // 4 周目の始まり、スクロールが止まる所、減速を始める所
+  const BOSS_AT = OFF + 5260, BOSS_L = OFF + 5440, BOSS_R = OFF + 5631;
+  const H = D ? D.H : 0, X = x => x * PX, Y = y => (H - y) * PX;
+  let ALL = [];
+  function build() {
+    ALL = [];
+    const add = (r, dx) => ALL.push([X(r[0] + dx), X(r[2] + dx), Y(r[1]), Y(r[3]), 0]);
+    for (let k = 0; k < D.loops; k++) for (const r of D.rects) if (r[0] < D.loopW && r[1] < 224) add([r[0], r[1], Math.min(r[2], D.loopW), Math.min(r[3], 224)], k * D.loopW);
+    for (const r of D.rects) add(r, OFF);
+    // 後半の外枠：マップの上・下・右の外は壁として扱う（原作は自機を画面の中に留める。壁にするのは仮の扱い）
+    add([2130 - 400, -400, D.W + 400, 0], OFF); add([2130 - 400, D.H, D.W + 400, D.H + 400], OFF); add([D.W, -400, D.W + 400, D.H + 400], OFF);
+  }
+  function init(w) {
+    if (!ALL.length) build();
+    const s = w.s2 = { H, camL: 300, camT: 0, phase: 1, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, solT: 0, v: SCROLL };
+    const m = w.m; m.feet.forEach(f => { f.st = 'AIR'; });
+    m.x = X(s.camL + 67); m.y = Y(122); m.vx = SCROLL * PX; m.vy = 0; m.th = 0; m.om = 0; A.setGame(w, 'v'); A.fullHp(w, 256);
+    w.refVx = SCROLL * PX; w.refVy = 0; w.enemies = []; w.shots = []; w.items = [];
+    solids(w); say(s, 'GOOD LUCK', 3);
+    return s;
+  }
+  const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
+  // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに 3 秒ずつ。最後の頁は残す
+  const say = (s, t, sec, id) => { const pg = id && typeof VKTEXT !== 'undefined' && VKTEXT && [].concat(id).reduce((a, k) => a.concat(VKTEXT[k] || []), []); if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = pg.length > 1 ? 3 : sec; } else { s.msg = t; s.msgT = sec; } };
+  // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに 3 秒ずつ出す。原作の文がある版だけ
+  const VKT = (typeof VKTEXT !== 'undefined' && VKTEXT) || null, VKD = (typeof VKDLG !== 'undefined' && VKDLG) || null;
+  const dlgTick = (s, SC, v) => { if (VKT && !s.brief) { s.brief = 1; const pg = [].concat(VKT['8419'] || [], VKT['8428'] || []); if (pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } }   /* ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）【案：説明の画面の代わりに文で出す】 */ if (!VKT || !VKD) return; const Ls = VKD.filter(L => L.scene === SC); s.dlgI = s.dlgI || Ls.map(() => 0);
+    Ls.forEach((L, k) => { const q = L.pairs[s.dlgI[k]]; if (q && v[L.var] >= q[0]) { s.dlgI[k]++; const pg = VKT[q[1]]; if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } } });
+    if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = Math.max(3, s.msg.length / 10); } };
+
+  function solids(w) { const s = w.s2, a = X(s.camL - 260), b = X(s.camL + 516); A.setSolids(ALL.filter(r => r[1] > a && r[0] < b)); }
+  // 画面の座標（px）と世界の座標（m）
+  const sx = (s, x) => x / PX - s.camL, sy = (s, y) => H - y / PX - s.camT;
+  const wx = (s, x) => (s.camL + x) * PX, wy = (s, y) => Y(s.camT + y);
+  const place = (s, e) => { e.x = wx(s, e.sx); e.y = wy(s, e.sy); };
+  function shot(w, e, vsx, vsy, dmg, extra) { // 敵の弾：速度は画面に対する px/フレーム
+    const o = Object.assign({ x: e.x, y: e.y, vx: vsx * VPF + (w.refVx || 0), vy: -vsy * VPF, life: 8, big: 1, own: 0, dmg }, extra || {});
+    w.shots.push(o); return o;
+  }
+  function aimed(w, e, spd, dmg) { // 自機を狙う弾。向きは 32 方向に丸める（原作）
+    const m = w.m; let a = Math.atan2(-(m.y - e.y), m.x - e.x); a = Math.round(a / (Math.PI / 16)) * (Math.PI / 16);
+    return shot(w, e, Math.cos(a) * spd, Math.sin(a) * spd, dmg);
+  }
+  function target(w, e) { // 目標の点（画面の座標）。地形の中は避ける
+    const s = w.s2;
+    for (let k = 0; k < 8; k++) { e.tx = 128 + rnd(s) * 63; e.ty = 44 + rnd(s) * 136; if (!A.solidAt(wx(s, e.tx), wy(s, e.ty))) break; }
+  }
+  const seek = e => { e.vx = (e.vx + (e.tx - e.sx) / 32) / 2; e.vy = (e.vy + (e.ty - e.sy) / 32) / 2; }; // 原作：速度 ←（速度 ＋ 差 ÷ 32）÷ 2
+  // 自機との接触：相手の質量 mo [kg] と、はね返りなしでぶつかる。力積は接触した相手の位置にかける（回す力も出る）
+  function bump(w, e, mo, evx, evy) {
+    const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L;
+    const vn = (m.vx - evx) * nx + (m.vy - evy) * ny; if (vn >= 0) return;
+    const J = -vn * A.P.M * mo / (A.P.M + mo); A.impulse(m, e.x, e.y, J * nx, J * ny);
+  }
+  // 自機の箱の半分（px）。触れる物と機雷が使う。原作の自機の箱 ±10・±20（解析 82 の 2.3。機雷の作動 58 px・傷 42 px はそれとの和）。ステージ3 の near と同じ値（試作 216 でそろえた。前は ±16・±22）
+  const MB = [10, 20];
+  const touch = (w, e, hx, hy) => Math.abs(w.m.x - e.x) < (MB[0] + hx) * PX && Math.abs(w.m.y - e.y) < (MB[1] + hy) * PX;
+  const mk = (s, type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, t: 0, x: 0, y: 0, cd: 0 }, o);
+
+  function spawn(w, o) {
+    const s = w.s2, k = o[0], E = w.enemies;
+    if (k === 0x1C) E.push(mk(s, 'rock', 12, [12, 12], { x: X(o[1]), y: Y(o[2]) }));
+    else if (k === 0x1E) { const e = mk(s, 'e1e', 80, [15, 14], { sx: 272, sy: 79 + rnd(s) * 41 }); target(w, e); place(s, e); E.push(e); }
+    else if (k === 0x22) { const e = mk(s, 'e22', 120, [22, 20], { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0 }); place(s, e); E.push(e); }
+    else if (k === 0x28) { const e = mk(s, 'e28', 80, [16, 14], { sx: -16, sy: 66 + rnd(s) * 56, ph: 0, vx: 3 }); place(s, e); E.push(e); }
+    else if (k === 0x26) E.push(mk(s, 'turret', 60, [12, 12], { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0 }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
+    else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
+    else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1, t: rnd(s) * 128 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
+    else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
+  }
+  function spawnBoss(w) {
+    const s = w.s2, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: 181, sy: 304, ph: 0, ti: 0, tf: 0, burst: 0, stages: BOSS_HP.slice(1) }); place(s, b);
+    s.boss = b; w.enemies.push(b); b.rocks = [];
+    for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [14, 14], { sx: 181, sy: 320, j, thrown: 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
+    say(s, '機動兵器だ！', 3, '8C9F');
+  }
+  // ボスの耐久力は段に分かれる：負になると（0 では倒れない）次の段の値を入れ直す。ひな形の 500 と表 $83:9E26（500・−1・550・550。−1 の段はすぐ次へ進むので数えない）で 4 段・計 2100（プ＋実。解析 82 の 2.4）
+  const BOSS_HP = [500, 500, 550, 550];
+  // 岩：耐久力 78。触れると傷 12 で、岩も壊れる（原作は自機の横の速さも −3 px/f にする。THIRD LAW は岩との衝突の物理で押す）。壊れると 0〜511 フレーム待って、画面の右の外（x 272）・縦 64〜191 から出直す（何度でも）
+  const ROCK = { hp: 78, dmg: 12, back: 512, sx: 272, sy0: 64, sy1: 128 };
+  const BT = [[181, 144], [275, 144], [286, 144], [200, 175], [281, 179], [314, 179], [300, 160]]; // ボスが向かう点（実測した目標の点）
+
+  function tick(w) { // 1/60 秒ごと。敵の規則は原作と同じくフレーム単位
+    const s = w.s2, m = w.m, E = w.enemies, psx = sx(s, m.x), psy = sy(s, m.y);
+    for (const o of D.objs.slice(s.next)) { if (o[1] - 297 > s.camL) break; s.next++; if (o[0] !== 0x2C) spawn(w, o); }
+    if (!s.boss && s.camL >= BOSS_AT - 1) spawnBoss(w);
+    for (const e of E) {
+      if (e.hp <= 0 || !e.ext) continue; e.t++;
+      if (e.type === 'rock') {
+        if (!w.ghost && touch(w, e, 12, 12)) { bump(w, e, 20000, 0, 0); A.hurt(w, 16); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } // 岩は世界に止まっている。重さ 20 t は仮
+        if (sx(s, e.x) < -60) e.hp = -1;
+      } else if (e.type === 'e1e') { // ミサイルを撃つ敵：240 フレーム居て、左へ去る。64 フレームごとにミサイル
+        if (e.t < 240) {
+          if (e.t % 64 === 1) { if (e.t > 1) target(w, e); const a = (e.t & 64) ? 0x60 : 0x20, r = a * Math.PI / 128;
+            shot(w, e, 0, 0, 8, { hom: 64, ang: a, big: 1, mis: 1 }); e.vy += 4; }
+          seek(e);
+        } else e.vx -= 0.0625;
+        e.sx += e.vx; e.sy += e.vy; place(s, e); if (e.sx < -40) e.hp = -1;
+      } else if (e.type === 'e22') { // 回り込んで撃つ敵
+        if (e.ph === 0) { if (e.vx > -2) e.vx -= 0.0703; if (e.sx < 80) { e.ph = 1; e.t = 0; e.tx = 192; e.ty = 128; } }
+        else if (e.ph === 1) {
+          if (e.t % 64 === 0) target(w, e);
+          e.vx += A.clamp((e.tx - e.sx) * 0.004, -0.09, 0.09) - e.vx * 0.03; e.vy += A.clamp((e.ty - e.sy) * 0.004, -0.09, 0.09) - e.vy * 0.03; // 目標のまわりを大きく動く（規則は近似）
+          const c = e.t % 128; if ((c === 88 || c === 104) && e.sx >= 128) { aimed(w, e, 2, 8); e.vx += 1; }                                // 16 フレーム空けて 2 発（実測）。反動で右へ
+          if (e.t >= 300) e.ph = 2;
+        } else e.vx += 0.1875;
+        e.sx += e.vx; e.sy += e.vy; place(s, e); if (e.sx > 330 || e.sx < -80) e.hp = -1;
+      } else if (e.type === 'e28') { // 後ろから体当たりする敵（待ち時間と追う速さは近似）
+        if (e.ph === 0) { e.vx = Math.max(0.2, e.vx - 0.045); if (e.sx >= 73 || e.t > 65) { e.ph = 1; e.t = 0; e.vx = 0; } }
+        else if (e.ph === 1) { e.vy = A.clamp((psy - e.sy) * 0.1, -1.5, 1.5); if (e.t >= 48) { e.ph = 2; e.t = 0; } }
+        else if (e.ph === 2) { e.vx += A.clamp((psx - e.sx) * 0.01, -0.08, 0.08); e.vy = A.clamp((psy - e.sy) * 0.1, -1.5, 1.5); e.vx = A.clamp(e.vx, -3, 3); if (e.t > 240) e.ph = 3; }
+        else e.vx -= 0.125;
+        e.sx += e.vx; e.sy += e.vy; place(s, e);
+        if (!w.ghost && touch(w, e, 14, 12)) { bump(w, e, 5000, e.vx * VPF + w.refVx, -e.vy * VPF); A.hurt(w, 10); e.hp = 0; m.ev.push(['boom', e.x, e.y]); }
+        if (e.sx < -60 || e.sx > 340) e.hp = -1;
+      } else if (e.type === 'mine') { // 近接機雷：正方形 ±48 px と自機の箱（横 ±10・縦 ±20）が重なると動き出し、48 フレーム目に ±32 px と重なっていれば傷 24。押す力は無い（プ＋実。解析 82 の 2.3）
+        const dx = Math.abs(m.x - e.x) / PX, dy = Math.abs(m.y - e.y) / PX, over = r => dx <= r + MB[0] && dy <= r + MB[1];
+        if (e.fuse < 0 && over(48)) e.fuse = 48;
+        if (e.fuse >= 0 && --e.fuse < 0) { e.hp = 0; m.ev.push(['boom', e.x, e.y]); if (over(32)) A.hurt(w, 24); }
+      } else if (e.type === 'gun') { // 射出機：256 フレームごとに、射出機の 16 px 左から左へ 6 px/f の弾。傷 24（プ＋実。解析 82 の 2.1）
+        //  原作は当たると自機の横の速さを −4 px/f にする。THIRD LAW は弾の運動量（エネルギーから。sim.js の shotP）で押すので、その押しは小さい（運動量で −4 px/f を出すには弾のエネルギーが 70 倍いる。物理で嘘をつかない）
+        const q = sx(s, e.x), r = sy(s, e.y);
+        if (e.t % 256 === 64 && q > -20 && q < 300 && r > -40 && r < 264) { shot(w, { x: e.x - 16 * PX, y: e.y }, -6, 0, 24, { art: 's2gunShot' }); e.fired = e.t; }
+      } else if (e.type === 'turret') { // 回る砲台：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。2.5 px/f、中心から 24 px 先、傷 12（プ＋実。解析 82 の 2.2）
+        const want = (Math.round(Math.atan2(m.y - e.y, m.x - e.x) * 16 / Math.PI) * 8 + 256) % 256, d = ((want - e.a8 + 128) % 256 + 256) % 256 - 128;
+        e.a8 = (e.a8 + A.clamp(d, -2, 2) + 256) % 256; e.ang = e.a8 * Math.PI / 128;
+        if ((e.c & 0x6F) === 0) { const c = Math.cos(e.ang), n = Math.sin(e.ang); shot(w, { x: e.x + c * 24 * PX, y: e.y + n * 24 * PX }, c * 2.5, -n * 2.5, 12); }
+        e.c++;
+      } else if (e.type === 'boss') boss(w, e, psx, psy);
+    }
+    // ミサイル：最初の 64 フレームは、自機のほうへ毎フレーム 2/256 周ずつ曲がる。速さは 2 px/フレームで一定
+    for (const o of w.shots) if (o.mis) {
+      if (o.hom > 0) { o.hom--; const want = Math.atan2(m.x - o.x, m.y - o.y) * 128 / Math.PI; let d = ((want - o.ang + 128) % 256 + 256) % 256 - 128; o.ang += A.clamp(d, -2, 2); }
+      const r = o.ang * Math.PI / 128; o.vx = Math.sin(r) * 2 * VPF + w.refVx; o.vy = Math.cos(r) * 2 * VPF;
+    }
+    const b = s.boss; if (b && b.hp < 0 && b.stages.length) { b.hp = b.hp0 = b.stages.shift(); m.ev.push(['boom', b.x, b.y]); }   // 次の段（上の BOSS_HP）
+    for (let i = E.length - 1; i >= 0; i--) if (E[i].ext && (E[i].type === 'boss' ? E[i].hp < 0 : E[i].hp <= 0)) { const e = E[i]; if (e.type === 'boss') win(w); E.splice(i, 1); }
+    // 画面の外：左端より後ろへ置いていかれたら脱落（原作：画面 x 8 未満で即死）。ほかの端は、大きく外れたら脱落（仮）
+    if (s.phase === 1 && m.hp > 0 && !w.ghost && (psx < 8 || psx > 300 || psy < -44 || psy > 268)) { m.hp = 0; s.lost = '画面から置いていかれた'; m.ev.push(['dead', m.x, m.y]); }
+  }
+  function boss(w, b, psx, psy) {
+    const s = w.s2, m = w.m;
+    if (b.ph === 0) { b.sy -= (b.sy - 144) * 0.02 + 0.2; if (b.sy <= 145) { b.ph = 1; b.t = 0; } }
+    else { if (b.t % 90 === 0) b.ti = (b.ti + 1 + Math.floor(rnd(s) * 3)) % BT.length; const T = BT[b.ti]; b.vx += (T[0] - b.sx) * 0.004 - b.vx * 0.12; b.vy += (T[1] - b.sy) * 0.004 - b.vy * 0.12; b.sx += b.vx; b.sy += b.vy; }
+    place(s, b); b.tf = (b.tf + 1) % 600;
+    for (const r of b.rocks) if (r.hp <= 0 && !s.clear) { if (r.back == null) r.back = Math.floor(rnd(s) * ROCK.back); else if (--r.back < 0) { Object.assign(r, { hp: ROCK.hp, hp0: ROCK.hp, thrown: 0, back: null, vx: 0, vy: 0, sx: ROCK.sx, sy: ROCK.sy0 + Math.floor(rnd(s) * ROCK.sy1) }); place(s, r); w.enemies.push(r); } }   // 出直す
+    const wall = b.tf < 170, live = b.rocks.filter(r => r.hp > 0);
+    for (const r of live) { // 岩 8 個：壁（左に縦一列）と輪（半径 95 px）を繰り返す。実測の並びから
+      if (!r.thrown) {
+        const a = (r.j * 45 + b.t * 0.6) * Math.PI / 180, tx = b.sx + (wall ? -56 - 3 * Math.abs(r.j - 3) : 95 * Math.cos(a)), ty = b.sy + (wall ? -205 + 43 * r.j : 95 * Math.sin(a));
+        const dx = tx - r.sx, dy = ty - r.sy, L = Math.hypot(dx, dy) || 1, v = Math.min(3, L * 0.08); r.vx = dx / L * v; r.vy = dy / L * v;
+      }
+      r.sx += r.vx; r.sy += r.vy; place(s, r);
+      if (!w.ghost && touch(w, r, 14, 14)) { bump(w, r, 20000, r.vx * VPF, -r.vy * VPF); A.hurt(w, ROCK.dmg); r.hp = 0; w.m.ev.push(['boom', r.x, r.y]); continue; }
+      // 〔訂正 試作 221〕触れると岩も壊れて、撃って壊したときと同じく出直す（原作 $82:B1E0 → $82:B1F0。解析 84 の 1 章。前は「壊れない【推定】」）。押す力は、ほかの触れて壊れる物（上の 102 行の物）と同じく岩との衝突の物理
+      if (r.thrown && (r.sx < -40 || r.sy < -40 || r.sy > 264)) r.hp = -1;
+    }
+    if (b.ph === 1 && b.tf === 300 && live.length) { // 岩を 1 個、自機へ投げる（速さ 1.5 px/フレーム、実測）
+      const r = live.filter(q => !q.thrown).sort((p, q) => Math.hypot(p.sx - psx, p.sy - psy) - Math.hypot(q.sx - psx, q.sy - psy))[0];
+      if (r) { const dx = psx - r.sx, dy = psy - r.sy, L = Math.hypot(dx, dy) || 1; r.thrown = 1; r.vx = dx / L * 1.5; r.vy = dy / L * 1.5; }
+    }
+    if (b.ph === 1 && b.t % 130 === 60) b.burst = 6;                                                     // 左へまっすぐ飛ぶ弾（2.5 px/フレーム、威力 12）を 8 フレームおきに 6 発
+    if (b.burst > 0 && b.t % 8 === 0) { b.burst--; const src = live.length ? live[Math.floor(rnd(s) * live.length)] : b; shot(w, src, -2.5, 0, 12, { art: 's2bolt' }); }
+    if (b.ph === 1 && b.t % 1000 === 700) { const e = mk(s, 'e28', 50, [16, 14], { sx: b.sx, sy: b.sy, ph: 2, vx: -1 }); place(s, e); w.enemies.push(e); }
+  }
+  function win(w) { const s = w.s2; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); } }
+
+  function step(w, dt) {
+    const s = w.s2, m = w.m; s.t += dt; if (s.msgT > 0) s.msgT -= dt; dlgTick(s, 1, { clock: s.t * 60, camX: s.camL, camY: s.camT || 0 });   // 原作の場面 1 の表（画面の横。試作の camL を原作の画面の横とみなす【推定】）
+    if (s.phase === 1) { // 強制スクロール。終わりは一定の減速で止める（原作は、いったん止まってからゆっくり進む）
+      s.v = s.camL < SLOW0 ? SCROLL : Math.max(6, Math.sqrt(Math.max(0, 2 * (SCROLL * SCROLL / (2 * (GATE - SLOW0))) * (GATE - s.camL))));
+      s.camL += s.v * dt; w.refVx = s.v * PX;
+      if (s.camL >= GATE) { s.camL = GATE; s.phase = 2; w.refVx = 0; say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
+    } else { // 後半：カメラは自機を追う（原作：右向きなら自機が画面 x 80、左向きなら 176。縦は画面 y 144）
+      const px = m.x / PX, py = H - m.y / PX, tL = A.clamp(px - (m.facing > 0 ? 80 : 176), s.boss ? BOSS_L : GATE, s.boss ? BOSS_R : OFF + D.W - 256);
+      s.camL += A.clamp(tL - s.camL, -(Math.abs(m.vx) / PX + 90) * dt, (Math.abs(m.vx) / PX + 90) * dt);
+      const tT = A.clamp(py - 144, 0, D.H - 224); s.camT += A.clamp(tT - s.camT, -(Math.abs(m.vy) / PX + 90) * dt, (Math.abs(m.vy) / PX + 90) * dt);
+    }
+    if (w.ghost && s.phase === 2) { // 無敵（試験用）は地形をすり抜けるので、マップの外へ出ないように位置で止める
+      const x0 = X(s.boss ? BOSS_L + 12 : GATE - 60), x1 = X((s.boss ? BOSS_R + 256 : OFF + D.W) - 16), y0 = Y(D.H - 16), y1 = Y(16);
+      if (m.x < x0) { m.x = x0; m.vx = Math.max(0, m.vx); } if (m.x > x1) { m.x = x1; m.vx = Math.min(0, m.vx); }
+      if (m.y < y0) { m.y = y0; m.vy = Math.max(0, m.vy); } if (m.y > y1) { m.y = y1; m.vy = Math.min(0, m.vy); }
+    }
+    s.solT -= dt; if (s.solT <= 0) { s.solT = 0.25; solids(w); }
+    s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); }
+  }
+  const api = { init, step, spawn, sx, sy, PX, X, Y, OFF, GATE, build, all: () => ALL };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く
+  if (node) module.exports = api;
+  return api;
+})();
