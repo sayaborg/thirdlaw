@@ -6,8 +6,8 @@
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
 const run = (w, n, f) => { const m = w.m, s = w.st; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
-const near = (n, h, dx, cam) => { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, n); w.ghost = 1; const o = s.d.l2.sp.find(q => q[7] === h), m = w.m;
-  const tx = s.X(o[0] + dx), ty = s.Y(o[1]), ddx = tx - m.x, ddy = ty - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; } m.vx = m.vy = 0;
+const near = (n, h, dx, cam) => { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, n); w.ghost = 1; VS.kit.l2t.l2free(s, 1); const o = s.d.l2.sp.find(q => q[7] === h), m = w.m;   /* 限界は開けて運ぶ（試験の操作。試作 249） */
+  const tx = s.X(o[0] + dx), g = s.d.zeroG ? -1e9 : S.groundAt(tx, s.Y(o[1])), ty = g > -1e8 ? g + (m.y - Math.min(m.feet[0].y, m.feet[1].y)) : s.Y(o[1]), ddx = tx - m.x, ddy = ty - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; } m.vx = m.vy = 0;   // 重力のある所は足を地面に置く（〔試作 249〕前は胴を敵の高さに置き、足が地面の下に入っていた。限界の外が壁になり、地図の下の壁に入った足が押し出されるため）
   VS.cam(w, true); s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); return { w, s, o }; };
 const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
 { const { w, s } = near(25, '60A3108', -120); let e = null, msl = [], phases = new Set(), vmax = 0;
@@ -31,7 +31,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
     run(w, 60 * 12, () => { for (const q of w.shots) if (!q.own && !q.r12) { q.r12 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } for (const q of s.act) if (q.h === '6036454' && !q.r12) { q.r12 = 1; sp.msl = (sp.msl || 0) + 1; } if (s.foe) s.foe.hp = s.foe.hp0; });
     res.push(sp); }
   say(!Object.keys(res[0]).length && res[1][16] >= 60 && res[2][10] >= 2 && res[3].msl >= 6 && res[4][16] >= 20, '試合の相手の銃（12 秒。px／f：数）：' + res.map((q, i) => (i + 1) + ' 人目 ' + JSON.stringify(q)).join('、')); }
-{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 21), m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); s.gates.forEach(g => { g.open = 1; });   // 7. 任務 1 の最後の敵（R11）。自機を止めているので本体は画面の中心から 480 px より遠くへ行くことがあり、そこで出た弾は消える（l2out。試作 240）。10 px／f は 1 組 60 発の半分以上を見る
+{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 21), m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); VS.kit.l2t.l2free(s);   // 7. 任務 1 の最後の敵（R11）。自機を止めているので本体は画面の中心から 480 px より遠くへ行くことがあり、そこで出た弾は消える（l2out。試作 240）。10 px／f は 1 組 60 発の半分以上を見る
   const tx = s.X(6650), g = S.groundAt(tx, s.Y(100)), ddx = tx - m.x, ddy = (g > -1e8 ? g + 2 : m.y) - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; } VS.cam(w, true);   // 門は開けておく（右の限界の手前に止められないように）
   const sp = {}, t6 = []; let msl = 0, xs = new Set();
   run(w, 60 * 60, i => { m.x = s.X(6650); for (const q of w.shots) if (!q.own && !q.r11) { q.r11 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; if (k === 6) t6.push(i); } if (s.boss5 && s.boss5.mn === 5 && s.boss5.mt === 1) msl++; if (s.boss5) { s.boss5.hp = s.boss5.hp0; xs.add(s.boss5.st && s.boss5.st.k); } });
