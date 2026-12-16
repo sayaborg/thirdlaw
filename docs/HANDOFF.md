@@ -845,6 +845,7 @@
 - **試作 216**（2026-12-16。解析 82 の 3 章）：ステージ3 の 44・42・48・4A と場面 12 の 62。地形の箱の 5 番目の値 2（降りられないすり抜け足場）、立った足の床が無くなると離れる決まり（sim.js の ST）、弾の `emerge`。歩兵は `S3.INF`・`S3.infStep` を共にする。
 - **試作 217**（2026-12-16。解析 83）：`vscene.js` の `K78`・`K7A`・`K17`、場面 17 の動く部品の動き `tow`（突きと 2 段目が共にする）。
 - **試作 218**（2026-12-16。K の問い「自機の当たり判定は胴体の大きさに合わせるか」→ 胴体の形から作る方針）：`bodyHit`・値の `head`。敵の機体は `EN_BOX` の決まった箱をやめ、自分の値の組の胴体で当たる。`handoff/hitbox-body-20261216.md`。
+- **試作 224**（2026-12-16。レイノス2 解析 57、ヴァルケン解析 85、解析の検証 7 章）：`vscene.js` の `MSLPW`・`l2blast`・`blastStep`・`hitMe`、`L2B`（全 45 行）・`L2COL`、`R14`・`R11`・`R12`・`r12Gun`・`R13`・`QZG`・`qzGun`・`BARREL`、L2H に 60A013C・60A4924・60A25A8・60A0464・60A0158、`flyMove`、試合の相手 `s.foe`（訂正）。`stage3.js` の `BLOW`、`leynos.js` の `LOB2_HP`（訂正）。試験 `l2_space.js` に 5 つ、`valken_s3_kinds.js` に吹き飛ぶ物。
 - **試作 223**（2026-12-16。ヴァルケン解析 84 の 11 章・82 の 5.1、レイノス2 解析 55）：`stage1boss.js` の `SAUCER`・`timers`（円盤の仕掛け）、`vscene.js` の `ITEM`・`itemBox`、`MSL`・`l2msl`（誘導弾）、`R4`・`R5`・`R15`・`R16`・`R18`・`R22`・`HOLD`、`GLT.bTurn`、L2H に 6036454・60A1CA8・60A62B0・60A4190・60A8764 ほか。任務 6 の終わりの条件 `drop`。試験 `tests/valken_saucer.js`・`tests/l2_space.js`。
 - **試作 222**（2026-12-16。K の決定：照準の固定と倒した量の上乗せ。解析 56 の 7〜11 章、レイノス解析 36 の 4 章）：`m.aimLock`・`lockPressed`（キー F・`#bLock`）、`l2Kill`、`turnTo`・`L2TURN`、`R9`・`r9Step`、種類 15 の周期（spawn の 7 つ目の欄）、落石の跳ね返り、`MECH.blow`。
 - **試作 221**（2026-12-16。解析 84 の 9 章・レイノス解析 36）：`grow`（隔壁と 7A）、弾の `solidAfter`・`skid`、`PEOPLE` の台本、場面 9 の止まりぎわ（`S9.dec`、autoScroll の速さの割合）、`K78.vy`、`K17` の飛ぶ弾の表と A の 2 段目、`LY_JUMP.lywalk2`。
