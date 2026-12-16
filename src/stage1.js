@@ -24,4 +24,12 @@ function stage1Solids(PX) {
   }
   return out;
 }
-if (typeof module !== 'undefined') module.exports = { STAGE1: S1DATA, stage1Solids };
+// 敵と物：原作の配置表（objs の [種類, x, y, 副番号]）のうち、下の表の種類を置く。dy：置く高さ（足もとからの px）。耐久力は原作。
+//  原作の種類 0A 固定砲台・1A 盾持ちの歩く敵・10 敵メカ（vgun：原作の武器。試作 191。sim.js の vGun）・18 円盤・0E 箱（sub：中身の副番号）
+function stage1Enemies(PX) {
+  const B_ = typeof module !== 'undefined' ? require('./sim.js').B : B;   // 基準の値（sim.js）
+  const K = { 0x0A: { type: 'turret', dy: 0, hp: B_.enHp }, 0x1A: { type: 'walker', dy: 24, hp: 80 }, 0x10: { type: 'suit', dy: 24, hp: 160, vgun: 1 }, 0x18: { type: 'saucer', dy: 0, hp: 1 }, 0x0E: { type: 'box', dy: 9, hp: 1, sub: 1 } };
+  return S1DATA.objs.filter(o => K[o[0]]).map(o => { const k = K[o[0]], e = { type: k.type, x: (o[1] - 968 - S1DATA.px0) * PX, y: (S1DATA.py0 - (o[2] + k.dy)) * PX, hp: k.hp };
+    if (k.vgun) e.vgun = k.vgun; if (k.sub) e.sub = o[3]; return e; });
+}
+if (typeof module !== 'undefined') module.exports = { STAGE1: S1DATA, stage1Solids, stage1Enemies };
