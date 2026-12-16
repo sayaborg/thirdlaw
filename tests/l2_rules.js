@@ -1,4 +1,4 @@
-// レイノス2 の決まりの小さな試験（試作 241・242）：傷の式と装甲、爆発の点、罰点 DP と逃げる本体、任務 6 の腕、試合の 2 人目の組の間、R1 の撃つ間、R1 の別種の動き、味方の部隊（試作 243）、宇宙の大きい敵（試作 244）
+// レイノス2 の決まりの小さな試験（試作 241・242）：傷の式と装甲、爆発の点、罰点 DP と逃げる本体、任務 6 の腕、試合の 2 人目の組の間、R1 の撃つ間、R1 の別種の動き、味方の部隊（試作 243）、宇宙の大きい敵（試作 244）、68 機の耐久力と DP・人型の会話（試作 245）
 const S = require('../src/sim.js'), VS = require('../src/vscene.js'); require('../src/l2scene.js');
 const T = VS.kit.l2t, P = S.PXM;
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
@@ -71,4 +71,9 @@ const mk = n => { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s 
   let e = null, ph = null; const shots = [];
   run(w, 60 * 20, () => { e = e || s.act.find(q => q.h === '60A3108'); if (!e) return; if (e.ph === 2 && ph !== 2) { const dx = (m.x - e.x) / S.PXM, ms = s.act.filter(q => q.h === '6036454' && q.age <= 1); shots.push([Math.round(dx), e.fc, ms.length, ms.every(q => Math.sign(q.x - e.x) === Math.sign(dx))]); } ph = e.ph; });
   say(shots.length >= 2 && shots.every(q => Math.sign(q[0]) === -q[1] && Math.abs(q[0]) > 32 && q[2] === 5 && q[3]), '宇宙の大きい敵：撃った時の自機との差・進む向き・誘導弾の数・自機の側か ' + shots.map(q => q.join('・')).join('、')); }
+// 12. 任務 6 の 68 機（検証 49 章）：耐久力は副種類の表（0〜3 は 1000、4 は 300）、逃げると DP ＋1000。人型 R21 は見つけた時に会話 7（添え値 $0107 の下 4 ビット）
+{ const { w, s } = mk(26); w.ghost = 1; const sp = s.d.l2.sp.filter(q => q[7] === '60A66C4'), hp = [0, 1, 2, 3, 4].map(k => [...new Set(sp.filter(q => q[8] === k).map(q => q[3]))].join('/'));
+  s.todo.forEach(t => { t.done = 1; }); run(w, 1); const c = [s.camL + s.vw / 2, s.camT + s.vh / 2], far = { h: '60A66C4', x: s.X(c[0] + 1001), y: s.Y(c[1]), hp: 1000, hp0: 1000, age: 0, k7: 100, par: 0 };
+  s.act.push(far); const dp0 = s.dp; run(w, 1); const said = []; const o = s.d.l2.sp.find(q => q[7] === '60A37A4');
+  say(hp.join(',') === '1000,1000,1000,1000,300' && far.gone && s.dp - dp0 === 1000 && o && (o[8] & 15) === 7, '68 機：副種類 0〜4 の耐久力 ' + hp.join('・') + '、逃げて DP ＋' + (s.dp - dp0) + '（原作 1000）。人型の見つけた時の会話 ' + (o ? o[8] & 15 : '無し') + '（原作 7）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
