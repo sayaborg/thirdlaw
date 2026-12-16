@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, rnd, perFrame, PSETS, useP, setSolids, groundAt, solidAt, clamp, gameUnits, setGame, fullHp, getG: () => G };
+  const A = node ? require('./sim.js') : { P, rnd, perFrame, PSETS, useP, setSolids, groundAt, solidAt, clamp, gameUnits, setGame, fullHp, leynosArms, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/leynos1data.js').LEYNOS1 : (typeof LEYNOS1 !== 'undefined' ? LEYNOS1 : null);
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -78,7 +78,7 @@ const L1 = (function () {
       // 【THIRD LAW で足した規則（案）】進みたいのに 32 フレーム進めていなければ跳ぶ。原作の機体は地形の段をそのまま越えるが（当たりが物体の中心 1 点）、脚の物理では 16 px（3 m）の段を歩いて越えられないため
       if (en.pd && Math.abs(em.vx) < 1 && !(em.downT > 0)) { if (++en.stuck >= 32) { en.stuck = 0; en.jnow = 6; } } else en.stuck = 0;
       if (en.jnow > 0) en.jnow--; }, 'pacc');   // 原作の 1 フレームに 1 回考える（sim.js の perFrame。端数は en.pacc）
-    if (en.arms === undefined) en.arms = w.enArms && !en.ally && (en.type === 'lysuit' || en.type === 'lywalk') ? (en.type === 'lywalk' ? A.leynosArms([2]) : 'l') : 0;   // 一式の武器（試作 191）：敵の機体は LG-GUN、脚で歩く敵は HG-GUN【案】
+    if (en.arms === undefined) en.arms = w.enArms && !en.ally && (en.type === 'lysuit' || en.type === 'lywalk') ? A.leynosArms(en.type === 'lywalk' ? [2] : [1]) : 0;   // 一式の武器（試作 191）：敵の機体は LG-GUN、脚で歩く敵は HG-GUN【案】
     if (en.arms && en.fire) { en.fire = 0; const f = pm.x >= em.x ? 1 : -1; return { mx: en.pd, jump: en.jnow > 0, fire: true, ax: em.x + f * 200 * PX, ay: em.y }; }   // 原作は前へまっすぐ撃つので、照準は前（横）へ
     return { mx: en.pd, jump: en.jnow > 0 }; }
   // 味方（原作 $AC04〜、$AD42〜）。耐久力は原作の値 ＋ 1（負になると撃破）。敵の弾が当たる。自機の弾は当たらない
