@@ -218,7 +218,7 @@ function newWorld() {
 //  hit：自機の耐久力・受ける傷の 1 あたり、en：敵の耐久力 1 あたり。どちらもバルカンの威力 1 あたりの J（P.dmgJ）の何倍か
 //  ヴァルケンはバルカンの単位。レイノスは 1 ＝ バルカン 18（敵の耐久力は原作の値 ＋ 1。解析 04 の 11 章）。レイノス2 は傷 1 ＝ L2K（MG-100 の中の段 26 ＝ バルカン 18。決定 2026-12-16）
 //  敵の耐久力は原作の数のまま持ち、弾のエネルギーを w.enJ で割って減らす（enDmg。換算はそこ 1 か所）
-function setGame(w, g) { w.game = g; w.dmgJ = GAME_U[g].hit * P.dmgJ; w.enJ = GAME_U[g].en * P.dmgJ; }
+function setGame(w, g) { w.game = g; w.dmgJ = GAME_U[g].hit * P.dmgJ; w.enJ = GAME_U[g].en * P.dmgJ; w.hurtK = null; }   // hurtK：受ける傷の倍率の決まり（作品の係が入れる。レイノス2 は自機の動きの状態で変わる：vscene.js の L2HURT）
 // 耐久力を満たす：n は面の作品の単位の数。hpK は別の作品の機体で出たときの倍率（機体の耐久力 J ÷ 面の作品の機体の耐久力 J。画面の applyMech が入れる）
 function fullHp(w, n) { const m = w.m; m.hp = m.hpMax = n * w.dmgJ * (w.hpK || 1); }
 // 自機が傷を受ける（n は面の作品の単位）。無敵（w.ghost）は受けない
@@ -226,7 +226,7 @@ function hurt(w, n) { const m = w.m; if (m.hp <= 0 || w.ghost) return; if (!lose
 // 耐久力を E [J] 減らす（自機の傷はすべてここを通る）。作品の単位の J は割り切れない数（例 2613.33 J）なので、ちょうど 0 になるはずの残りが計算の丸めで 1e-11 J ほど残ることがある。耐久力の 1e-9 未満の残りは 0 とみなす
 //  傷のあとの無敵：作品の iframe（GAME_U）フレームの間は傷を受けない。同じフレームの傷は足し合わせる（ヴァルケン 24 f：$82:93E9 の数え $7E196A。解析 82 の 1 章。プ＋実）。押す力はこの間も効く（呼ぶ側が別に入れる）
 //  受けたら true。フレームは 1/60 秒（w.t から）
-function loseJ(w, E) { const m = w.m, k = GAME_U[w.game].iframe, f = Math.floor(w.t * 60 + 1e-6);
+function loseJ(w, E) { const m = w.m, k = GAME_U[w.game].iframe, f = Math.floor(w.t * 60 + 1e-6); if (w.hurtK) E = w.hurtK(w, E);
   if (k && w.hurtF != null && f !== w.hurtF && f - w.hurtF <= k) return false;
   w.hurtF = f; m.hp -= E; if (m.hp < m.hpMax * 1e-9) m.hp = Math.min(m.hp, 0); return true; }
 const hpN = w => w.m.hp / w.dmgJ;   // 耐久力を面の作品の単位で（表示と試験の出力）
