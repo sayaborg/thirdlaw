@@ -99,7 +99,14 @@ const L1 = (function () {
   const nEn = E => E.filter(e => e.hp > 0 && e.ly && !e.ally && !e.fix).length;   // fix：地図に固定の物（枠の数に入れない）
   const suitO = o => Object.assign({ type: 'lysuit', pset: 'lysuit', ly: 1, ext: true, hr: [11 * PX, 15 * PX], suitBox: [11 * PX, 1 * PX, 31 * PX], cy: 16 * PX, mirR: 1, t: 0, pt: 0, pd: 0, stuck: 0, ptype: 1, pilot, col: '#4f9a3a' }, o);
   function place(s, e, sy) { if (!s.gTop) { e.y = A.groundAt(e.x, s.Y(0)); return e; }   // 1 面目：最初から地面に置く
-    let y = s.Y(s.camT + sy), k = 0; while (A.solidAt(e.x, y + 16 * PX) && k++ < 40) y += 16 * PX; e.y = y; e.air = 1; e.vy0 = e.vy0 || 0; return e; }
+    e.y = s.Y(s.camT + sy); e.air = 1; e.vy0 = e.vy0 || 0; return e; }   // 地形からの押し出しは、くじで出したあとの out（〔訂正 試作 220〕前はここで 16 px ずつ上げていた）
+  // 出したあとの押し出し（原作 $BD7E・$BD58。出す処理のほとんどが最後に呼ぶ。解析 35 の 3 章 #7。試作 220）
+  //  $BD7E：物の中心（e.y ＋ cy）が地形の中なら 32 px ずつ上へ。画面の上の端より上に出たら消す
+  //  $BD58（e.down）：先に、中心が地形に入るまで 32 px ずつ下げる（画面の縦 256 に届いたら消す）。それから $BD7E
+  function out(s, e) { if (!e || e.hp <= 0) return e; const c = () => e.y + (e.cy || 0), row = () => s.my(c()) - s.camT;
+    if (e.down) while (!A.solidAt(e.x, c())) { e.y -= 32 * PX; if (row() >= 256) { e.hp = 0; return e; } }
+    while (A.solidAt(e.x, c())) { e.y += 32 * PX; if (row() < 0) { e.hp = 0; return e; } }
+    return e; }
   function spawn(w, s, kind, o) { const E = w.enemies, xr = s.X(Math.min(s.W - 24, s.camL + 344)); let e;
     if (kind === 'fly') { if (E.filter(q => q.hp > 0 && q.type === 'lyfly').length >= 10) return null;   // 飛ぶ敵：画面の横 344、縦 64〜127（乱数）。耐久力 1
       e = { type: 'lyfly', ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 64 + Math.floor(rnd(s) * 64)), hp: 2, hp0: 2, hr: [25 * PX, 10 * PX], t: 0, col: '#a05ad0' }; }
@@ -157,12 +164,12 @@ const L1 = (function () {
     if (s.f % 128 === 0 && m.hp > 0 && m.hp < m.hpMax) m.hp = Math.min(m.hpMax, m.hp + w.dmgJ);   // 作品の単位で 1
     // 敵を出す（原作 $BEB6）：乱数が出やすさより小さければ 1 体。種類は乱数のビットで決まる。口はビットの並びで決まり、1 回のくじで出るのは 1 体
     if (s.rate && !s.clear && !s.lost && rnd(s) * 65536 < s.rate + s.bonus) { const r = Math.floor(rnd(s) * 65536);
-      if ((r & 1) === 0) spawn(w, s, 'suit');                        // 敵の機体（原作 $C1CA、1/2 の口）
-      if ((r & 1) === 1 && (r & 2) === 0) spawn(w, s, 'fly');        // 飛ぶ敵（原作 $C69A、1/4 の口）
-      if ((r & 7) === 3) ally(w, 336, 128, 0);                       // 味方（原作 $AC04、1/8 の口）：画面の横 336、縦 128
-      if ((r & 15) === 7 || (r & 127) === 63) ally(w, 160, -24, 1);   // 降りてくる味方（原作 $AD42、1/16 と 1/128 の口）：画面の横 160、画面の上の外（縦 −24）から落ちてくる
-      if ((r & 31) === 15) spawn(w, s, 'walk');                      // 脚で歩く敵（原作 $C646、1/32 の口）
-      if ((r & 63) === 31) spawn(w, s, 'carry'); }                   // 運ぶ機体（原作 $C4FC、1/64 の口）
+      if ((r & 1) === 0) out(s, spawn(w, s, 'suit'));                        // 敵の機体（原作 $C1CA、1/2 の口）
+      if ((r & 1) === 1 && (r & 2) === 0) out(s, spawn(w, s, 'fly'));        // 飛ぶ敵（原作 $C69A、1/4 の口）
+      if ((r & 7) === 3) out(s, ally(w, 336, 128, 0));                       // 味方（原作 $AC04、1/8 の口）：画面の横 336、縦 128
+      if ((r & 15) === 7 || (r & 127) === 63) out(s, ally(w, 160, -24, 1));   // 降りてくる味方（原作 $AD42、1/16 と 1/128 の口）：画面の横 160、画面の上の外（縦 −24）から落ちてくる
+      if ((r & 31) === 15) out(s, spawn(w, s, 'walk'));                      // 脚で歩く敵（原作 $C646、1/32 の口）
+      if ((r & 63) === 31) out(s, spawn(w, s, 'carry')); }                   // 運ぶ機体（原作 $C4FC、1/64 の口）
     units(w, s);
     // 艦の段階：数えは 4 から。尽きるたびに耐久力 8 に戻る（実機で確かめた）。＝ 36 ＋ 8 × 5 を削りきると落ちる
     if (sh) stage(w, sh, 9);
@@ -180,7 +187,7 @@ const L1 = (function () {
   }
   function step(w, dt) { const s = w.l1; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } cam(w); }
   const status = w => { const s = w.l1; return s.ship && s.ship.hp > 0 ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.max(0, Math.ceil(s.ship.hp) - 1) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : ''; };
-  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { G_ORIG, lob, pilot, ally, spawn, units, suitO, place, nEn, rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
+  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { G_ORIG, lob, out, pilot, ally, spawn, units, suitO, place, nEn, rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();
