@@ -203,9 +203,12 @@ function zgAlloc(P, D, tau, e, prev) {
   return best;
 }
 
+// 面をまたいで持ち越す物の入れ物：v＝ヴァルケンの武器（原作どおり持ち越す）、won＝結末を分ける目標を果たした場面（vscene.js が書く）
+const newCarry = () => ({ v: null, won: {} });
 function newWorld(ps) {   // ps：機体の値の組（敵の機体）。無ければ自機の値 P（画面と試験が書きかえる、自機の組そのもの）
   const mp = ps ? cloneP(ps) : P, w = {
     t: 0,
+    carry: newCarry(),   // 面をまたいで持ち越す物（newCarry）。画面の版では game.js が面をまたいで同じ物を入れる
     m: {
       P: mp,   // 機体の値の組（段階 3：機体の値は機体に持つ。物理の関数は m.P を読む）
       x: 0, y: mp.hStand - mp.hip[1], vx: 0, vy: 0, th: 0, om: 0, facing: 1, aim: 0,
@@ -977,4 +980,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { gameUnits, LY_JUMP, L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U };
+if (typeof module !== 'undefined') module.exports = { gameUnits, LY_JUMP, L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U };
