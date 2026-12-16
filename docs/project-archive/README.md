@@ -17,12 +17,16 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」にだけあった�
 
 写すときに変えた所：解析 06〜10・13・14 にあった**原作の会話と説明の文の引用は、内容の短い説明に置きかえた**（〔原作の文は写していない〕と書いた所）。原作の文を `assets/original/` の外に置かない決まりのため。番地と数値は変えていない。
 
-## まだプロジェクトにしか無い物（43 本）
+## 写し終えた物・2 回目（42 本。2026-12-16）
 
-リポジトリを作ったとき（2026-11-28）に、要る事実を `docs/HANDOFF.md` の 1〜9 章へまとめ直した元の文書と、同じ中身が HANDOFF にある文書。**中身は今回読み直していない**（題と日付だけを見た）。要るときは、プロジェクトの `claude/<名前>.md` を読む。
+プロジェクトを新しい形へ移した（2026-12-16）のに合わせて、残っていた 43 本を写した。プロジェクトのファイル `knowledge/claude/<同じ名前>.md` から、中身を変えずにそのまま写した（原作の会話や画面の文の引用が無いことを確かめた。試作の表示「STAGE 3 CLEAR」は試作の文で、原作の文ではない）。
 
-- 試作の記録（22 本）：`prototype-01-notes`、`prototype-02-changes`、`prototype-03-valken-art`、`prototype-04-knee`、`prototype-09-notes`、`stage1-proto02`・`05`・`06`・`07`・`11`・`15`・`16`・`17`・`18`・`21`・`22`・`23-notes`、`stage1-3-proto35-notes`（リポジトリの `docs/handoff/proto35-notes.md` と同じ題）、`leynos-stages-proto48-notes`、`leynos-stages-proto50-notes`、`handoff-proto53-next-thread`、`handoff-proto55-next-thread`
+- 試作の記録（21 本）：`prototype-01-notes`、`prototype-02-changes`、`prototype-03-valken-art`、`prototype-04-knee`、`prototype-09-notes`、`stage1-proto02`・`05`・`06`・`07`・`11`・`15`・`16`・`17`・`18`・`21`・`22`・`23-notes`、`leynos-stages-proto48-notes`、`leynos-stages-proto50-notes`、`handoff-proto53-next-thread`、`handoff-proto55-next-thread`
 - 原作の調べ（7 本）：`original-motion-survey-01`（歩きの速さなどに誤りがあると、あとの文書が訂正している）、`valken-scale-notes`、`valken-leg-joints`、`valken-map-format`、`valken-data-format-02`、`stage1-extraction-notes`、`art-extraction-stage1-3-part2`
-- 設計と決定（14 本）：`depth-drawing-rule`、`zero-g-thruster-plan`、`backpack-thruster`・`-2`・`-3`・`-4`、`stageA-zero-g-design`、`stageA-code-instructions`（リポジトリの `docs/handoff/CODE_INSTRUCTIONS.md` と同じ題）、`product-research-and-name`、`valken2-research`、`product-decisions-01`〜`04`
+- 設計と決定（14 本）：`depth-drawing-rule`、`zero-g-thruster-plan`、`backpack-thruster`・`-2`・`-3`・`-4`、`stageA-zero-g-design`、`stageA-code-instructions`（`docs/handoff/CODE_INSTRUCTIONS.md` の元の版。題と前書きが違う）、`product-research-and-name`、`valken2-research`、`product-decisions-01`〜`04`
+
+写さなかった物：`stage1-3-proto35-notes` は `docs/handoff/proto35-notes.md` と中身が同じ。`status-2026-12-12`・`plan-2026-12-12` は `docs/STATUS.md`・`docs/PLAN.md` の古い版。
+
+**これで、プロジェクトの文書（`knowledge/claude/`、201 本）は全部リポジトリにある。** リポジトリが正本。プロジェクトの写しのうち 11 本（`leynos2-analysis-01`・`02`・`18`、`valken-code-analysis-06`〜`10`・`13`・`14`、`weapon-scale-proposal`）は、リポジトリの方が新しい（訂正の追記、原作の文の引用を説明に置きかえた所、計画の段階 2 の追記）。
 
 ユーザーの決定は、これらの文書とは別に `docs/STATUS.md` の 6 章にまとめてある。

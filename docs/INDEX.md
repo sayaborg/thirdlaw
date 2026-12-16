@@ -43,10 +43,11 @@
 
 ## 4. プロジェクトの文書との対応
 
-claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 199 本ある（2026-12-12）。
+claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 199 本あった（2026-12-12。2026-12-16 にプロジェクトを新しい形へ移したあとは、プロジェクトのファイル `knowledge/claude/` に 201 本）。**今は全部がリポジトリにある。リポジトリが正本。**
 
-- そのうち 138 本は、同じ名前で `docs/handoff/` にある（解析の 3 つの組のうち 131 本、計画 3 本、通しの確認、武器の物差し、試作 58・61 の記録）。
-- 残りの 61 本は、リポジトリを作る前の文書（2026-11-27〜28）、ヴァルケンの解析 01〜14、同じ中身を HANDOFF にまとめ直した文書。このうち 18 本を `docs/project-archive/` に写した。43 本はまだプロジェクトにしか無い。**一覧は、そのフォルダの `README.md`。**
+- そのうち 138 本は、同じ名前で `docs/handoff/` にある（解析の 3 つの組、計画、通しの確認、武器の物差し、試作 58・61 の記録など）。いくつかはリポジトリの方が新しい（`docs/project-archive/README.md`）。
+- `status-2026-12-12.md`・`plan-2026-12-12.md` の 2 本は、`docs/STATUS.md`・`docs/PLAN.md` の 2026-12-12 の版（今はリポジトリの方が新しい）。
+- 残りの 61 本は、リポジトリを作る前の文書（2026-11-27〜28）、ヴァルケンの解析 01〜14、同じ中身を HANDOFF にまとめ直した文書。`docs/project-archive/` に写した（2026-12-12 に 18 本、2026-12-16 に 42 本。1 本は `docs/handoff/proto35-notes.md` と同じ）。**一覧は、そのフォルダの `README.md`。**
 - リポジトリにだけある文書：`docs/STATUS.md`、`docs/PLAN.md`、この索引、`docs/HANDOFF.md`、`docs/NEXT_THREAD.md`、`docs/handoff/NEXT_THREAD-2026-11-28.md`・`PREPARATION.md`・`CODE_INSTRUCTIONS.md`・`proto35-notes.md`、`docs/handoff/measure/`。
 
 ## 5. 一覧
@@ -118,9 +119,9 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-71.md` | ヴァルケン 解析 71：場面 10 の長い敵の頭が向きを決め直す時（試作 148） |
 | `handoff/valken-code-analysis-72.md` | ヴァルケン 解析 72：場面 12・13 の歩兵（試作 150） |
 | `handoff/valken-code-analysis-73.md` | ヴァルケン解析 73：自機の武器 5 種とレベル、アイテムの中身（試作 171） |
-| `handoff/valken-code-analysis-74.md` | ヴァルケン解析 74：場面 10 の崩れる岩（$82:C9E5）と、組 $83:BB87 を出す所（試作 193） |
+| `handoff/valken-code-analysis-74.md` | ヴァルケン解析 74：場面 10 の崩れる岩（$82:C9E5）と、組 $83:BB87 を出す所（試作 194） |
 
-### レイノス（MD）の解析（`docs/handoff/`、31 本）
+### レイノス（MD）の解析（`docs/handoff/`、32 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -155,6 +156,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-29.md` | レイノス 解析 29：無重力の機体の動き（試作 146） |
 | `handoff/leynos-code-analysis-30.md` | レイノス 解析 30：品が増える得点の表、D-D の中身、自機の武器を試作へ（試作 172） |
 | `handoff/leynos-code-analysis-31.md` | レイノス 解析 31：爆発する弾が直に当たったとき（GL・MGL・BZ）（試作 190） |
+| `handoff/leynos-code-analysis-32.md` | レイノス 解析 32：BURST の中身（試作 192） |
 
 ### レイノス2（SS）の解析（`docs/handoff/`、43 本）
 
@@ -203,7 +205,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-41.md` | レイノス2 解析 41：任務 6 の $060A66C4 は GL で撃つ長さが変わる（解析 40 の続き） |
 | `handoff/leynos2-analysis-42.md` | レイノス2 解析 42：任務 1 の始めの装備を撃って測った（試作 173） |
 | `handoff/leynos2-analysis-43.md` | レイノス2 解析 43：傷の式（自機の武器も敵の弾も）。「表の値 ÷ 40」は誤りだった（試作 190） |
-| `handoff/leynos2-analysis-44.md` | レイノス2 解析 44：機体 8 機を 1 面目で測った・ボタンの働き（試作 193） |
+| `handoff/leynos2-analysis-44.md` | レイノス2 解析 44：機体 8 機を 1 面目で測った・ボタンの働き（試作 194） |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、14 本）
 
@@ -212,8 +214,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/CODE_INSTRUCTIONS.md` | Claude Code に渡す指示文 |
 | `handoff/NEXT_THREAD-2026-11-28.md` | 次のスレッドに渡す文（2026-11-28 の版。古い。今の版は docs/NEXT_THREAD.md） |
 | `handoff/PREPARATION.md` | 準備（リポジトリで制作を続けるために） |
-| `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191・192） |
-| `handoff/leynos-code-analysis-32.md` | レイノス 解析 32：BURST の中身（試作 192） |
+| `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/leynos1-walk-drift.md` | レイノス 1 面目を渡る試しが、試作 186 から悪くなったわけ（計画 2026-12-12 の 1-1。試作 189） |
 | `handoff/plan-2026-12-03.md` | これからの計画（2026-12-03、試作 153 の時点）【案】 |
@@ -225,14 +226,50 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-scenes-proto58-notes.md` | ヴァルケン：場面 4〜6 に進行を入れた（試作 58、2026-12-01） |
 | `handoff/weapon-scale-proposal.md` | 武器の強さを 3 作で 1 つの物差しに（計画 E の案。2026-12-04、試作 181 の時点） |
 
-### プロジェクトから写した文書（`docs/project-archive/`、18 本）
+### プロジェクトから写した文書（`docs/project-archive/`、60 本）
 
 | 文書 | 見出し |
 |---|---|
 | `project-archive/art-extraction-stage1-3.md` | ステージ1〜3 の絵の取り出しと、決定の追加（2026-11-29。同日 2 回目の更新） |
+| `project-archive/art-extraction-stage1-3-part2.md` | ステージ1〜3 の絵の取り出し・続き（2026-11-29、3 回目）：部品ごとの取り出しと、残りの穴 |
+| `project-archive/backpack-thruster-2.md` | 噴射口の構成 2：左右は同じ向き／もう 1 機（2026-11-28） |
+| `project-archive/backpack-thruster-3.md` | 噴射口の構成 3：確定した 3 基（2026-11-28） |
+| `project-archive/backpack-thruster-4.md` | 噴射口の構成 4：肩の噴射口は上腕と一緒に回る（2026-11-28） |
+| `project-archive/backpack-thruster.md` | 背中の噴射口（2026-11-28） |
+| `project-archive/depth-drawing-rule.md` | 奥行きの描き方（ユーザー確定）とプロトタイプ 08 |
 | `project-archive/design-00-overview.md` | 重装機兵 THIRD LAW　設計書 0：全体 |
+| `project-archive/handoff-proto53-next-thread.md` | 次のスレッドへの引き継ぎ（試作 53、2026-11-30） |
+| `project-archive/handoff-proto55-next-thread.md` | 次のスレッドへの引き継ぎ（試作 57、2026-12-01） |
+| `project-archive/leynos-stages-proto48-notes.md` | レイノス：2〜8 面目の進行を入れた記録（試作 47・48、2026-11-30） |
+| `project-archive/leynos-stages-proto50-notes.md` | レイノス：仮の位置と出やすさを確かめて直した記録（試作 49・50、2026-11-30） |
+| `project-archive/original-motion-survey-01.md` | 原作の動きの調査 01（重装機兵レイノス／ヴァルケン／レイノス2） |
+| `project-archive/product-decisions-01.md` | 製品の決定 1（2026-11-28） |
+| `project-archive/product-decisions-02.md` | 製品の決定 2（2026-11-28） |
+| `project-archive/product-decisions-03.md` | 製品の決定 3：リポジトリへ移す（2026-11-28） |
+| `project-archive/product-decisions-04.md` | 決定の記録 4：段階 A（無重力の試験場）の前提（2026-11-28） |
+| `project-archive/product-research-and-name.md` | 製品化に向けた調査と名前の案（2026-11-28） |
+| `project-archive/prototype-01-notes.md` | ASSAULT SUITS 物理プロトタイプ 01 ― 構成メモ |
+| `project-archive/prototype-02-changes.md` | プロトタイプ 02 ― 01 からの変更 |
+| `project-archive/prototype-03-valken-art.md` | プロトタイプ 03 ― ヴァルケンの絵で物理を動かす（参照用） |
+| `project-archive/prototype-04-knee.md` | プロトタイプ 04 ― 脚を大腿部・膝から下・足に分ける（参照用） |
 | `project-archive/prototype-05-scale.md` | プロトタイプ 05 ― 1 px = 15 cm・実数値・重力切り替え・高解像度描画 |
+| `project-archive/prototype-09-notes.md` | プロトタイプ 09 ― 足を開いた立ち姿・走りの拍子・速いローラーダッシュ・関節の表示 |
+| `project-archive/stage1-extraction-notes.md` | ステージ1の取り出し（進行中） |
 | `project-archive/stage1-proto01-notes.md` | ステージ1 試作 01 ― 最初の区画を実物理で |
+| `project-archive/stage1-proto02-notes.md` | ステージ1 試作 02 ― ユーザーの指示の反映と ROM 解析の経過 |
+| `project-archive/stage1-proto05-notes.md` | ステージ1 試作05 のメモ（2026-11-28） |
+| `project-archive/stage1-proto06-notes.md` | ステージ1 試作06 のメモ（2026-11-28） |
+| `project-archive/stage1-proto07-notes.md` | ステージ1 試作07 のメモ（2026-11-28） |
+| `project-archive/stage1-proto11-notes.md` | ステージ1 試作10・11 のメモ（2026-11-28） |
+| `project-archive/stage1-proto15-notes.md` | ステージ1 試作15 のメモ（2026-11-28） |
+| `project-archive/stage1-proto16-notes.md` | 試作16・調整画面 第2版・解析メモ（2026-11-28） |
+| `project-archive/stage1-proto17-notes.md` | 試作17（2026-11-28）：敵メカ（盾なし、種類 10）を逆関節に |
+| `project-archive/stage1-proto18-notes.md` | 試作18（2026-11-28）：盾持ち（種類 1A）を逆関節・物理の歩きに |
+| `project-archive/stage1-proto21-notes.md` | 試作21（2026-11-28）：ジャンプの溜め／ステージ1の最後の結末 |
+| `project-archive/stage1-proto22-notes.md` | 試作22（2026-11-28）：脚の出力を上げる／歩き出しが鈍い原因 |
+| `project-archive/stage1-proto23-notes.md` | 試作23（2026-11-28）：歩き出しの蹴り出し |
+| `project-archive/stageA-code-instructions.md` | Claude Code に渡す指示文：段階 A（無重力の試験場） |
+| `project-archive/stageA-zero-g-design.md` | 段階 A：無重力の試験場　設計（2026-11-28 初版） |
 | `project-archive/valken-code-analysis-01.md` | ヴァルケン（SFC）のプログラム解析・その1（2026-11-28） |
 | `project-archive/valken-code-analysis-02.md` | ヴァルケン（SFC）のプログラム解析・その2（2026-11-28） |
 | `project-archive/valken-code-analysis-03.md` | ヴァルケン（SFC）のプログラム解析・その3 と 試作09（2026-11-28） |
@@ -247,3 +284,9 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `project-archive/valken-code-analysis-12.md` | ヴァルケン プログラム解析 12（2026-11-29）：ステージ2 前半の敵 3 種と弾 |
 | `project-archive/valken-code-analysis-13.md` | ヴァルケン プログラム解析 13 と 試作 24（2026-11-29）：ステージ2 の後半・ボス、遊べる版 |
 | `project-archive/valken-code-analysis-14.md` | ヴァルケン プログラム解析 14（2026-11-29）：ステージ3（アーク・ノバ） |
+| `project-archive/valken-data-format-02.md` | ヴァルケン（SFC）のデータ形式・その2（2026-11-28） |
+| `project-archive/valken-leg-joints.md` | ヴァルケン自機の脚の関節位置（確定）とプロトタイプ 06 |
+| `project-archive/valken-map-format.md` | ヴァルケンの面データの形式（解析結果） |
+| `project-archive/valken-scale-notes.md` | ヴァルケンの縮尺メモ（機体の全高と 1 px の長さ） |
+| `project-archive/valken2-research.md` | 重装機兵ヴァルケン2 の調査（2026-11-28） |
+| `project-archive/zero-g-thruster-plan.md` | 無重力の動き：噴射による慣性の計画（2026-11-28） |

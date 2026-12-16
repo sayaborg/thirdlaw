@@ -81,10 +81,16 @@ function setWorld(g) {
   PSETS.player = cloneP(P); PSETS.valken = PSETS.player; PSETS.suit = Object.assign(cloneP(P), suitOverrides()); PSETS.walker = Object.assign(cloneP(P), walkerOverrides()); PSETS.leynos = Object.assign(cloneP(P), leynosOverrides());
   PSETS.leynos.vWalk = 1.125 * 60 * LY_PX;   // レイノスの自機の歩きの最高速：原作の 1.125 px／フレーム（解析 01）。敵の機体と同じ直し方（ユーザーの決定 2026-12-04：作品ごとに原作の比で変える。試作 175）
   PSETS.l2 = Object.assign(cloneP(P), { vWalk: 1.75 * 60 * PXM });   // レイノス2 の自機（AS-7ES LEYNOS 2）：原作の歩き 1.75 px／フレーム（解析 04）。1 px を 0.14 m と見た【推定】
-  for (const n in L2BODY) PSETS['l2b' + n] = Object.assign(cloneP(P), { vWalk: L2BODY[n][1] * 60 * PXM });   // レイノス2 の機体 8 機（解析 04・44。歩きは原作の px／フレーム。跳ぶ力は段階 4-4 でそろえる）
   PSETS.lysuit = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.8125 * 60 * LY_PX }); // レイノスの敵の機体：最高速は原作の 0.8125 px/フレーム。寸法は絵が 1 枚で関節を決められないので、自機と同じ値（仮）
   for (const k in LY_VWALK) PSETS[k] = Object.assign(cloneP(PSETS.leynos), { vWalk: LY_VWALK[k] * 60 * LY_PX });
   PSETS.lyally = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.6875 * 60 * LY_PX }); PSETS.lyallyd = Object.assign(cloneP(PSETS.leynos), { vWalk: 0.9453 * 60 * LY_PX }); // レイノスの味方 2 種：最高速は原作の値（$B000、$F200）。寸法は自機と同じ値（仮）
+  // 跳ぶ力（試作 193。決定 2026-12-04 と 2026-12-16：作品ごとに原作の比で変える）。原作の自機の跳ぶ高さ（押し続け）を m に直した比：
+  // ヴァルケン 93 px × 0.14 ＝ 13.0 m、レイノス 70 px × 0.19 ＝ 13.3 m（1.02 倍）、レイノス2 183 px × 0.14 ＝ 25.6 m（1.97 倍。1 px ＝ 0.14 m は【推定】）。
+  // 試作の軽い跳び（脚だけ）の高さをこの比にする：ヴァルケン 3.71 m（変えない）、レイノス 3.79 m、レイノス2 7.31 m。脚の出力の上限（両脚）も同じだけ上げる（強い脚。上限に当たると跳ぶ力が効かない）。
+  // 敵と味方の値の組は、上で自機の組から写したあとなので変わらない。
+  PSETS.leynos.fJump = 12.1; PSETS.leynos.fLeg2 = 12.1;
+  PSETS.l2.fJump = 16.5; PSETS.l2.fLeg2 = 16.5;
+  for (const n in L2BODY) PSETS['l2b' + n] = Object.assign(cloneP(PSETS.l2), { vWalk: L2BODY[n][1] * 60 * PXM });   // レイノス2 の機体 8 機（解析 44。試作 194）。歩きは原作の px／フレーム。跳ぶ力は 8 機ともレイノス2 の自機と同じ【仮】（原作は機体ごとに違う：押し続けの高さ 118〜224 px。解析 44）
 }
 setWorld(9.8);
 function setGravity(g) { G = g; } // 無重力（0）などに使う。setWorld と違い、脚の調整値は変えない
