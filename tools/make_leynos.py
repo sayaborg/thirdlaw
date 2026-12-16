@@ -54,9 +54,12 @@ for name, title, zg, start in SCENES:
     else:
         M = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/stage%s_map.json' % name)))
         rc, water = rects_of(M); d = {'W': M['cols'] * T, 'H': M['rows'] * T, 'rects': rc, 'water': water}
-        if name in OPEN:   # 入口が開いたあとの当たり（romtools/leynos_map_open.py。味方が入口を爆破すると、原作は地図の列を書きかえる）
-            for r, c, v in OPEN[name]: M['attr'][r][c] = v
-            d['rects2'] = rects_of(M)[0]
+        for key, cells in OPEN.items():   # 地図の書きかえ（原作 $9A6。romtools/leynos_map_open.py）：4b・6b の入口が開く、7a の壁の栓が壊れる。書きかわるますの四角と、そのますの新しい当たり
+            if key != 'pic' and (key == name or key.startswith(name + '_')):
+                sub = {'attr': [[0] * M['cols'] for _ in range(M['rows'])], 'rows': M['rows'], 'cols': M['cols']}
+                for r, c, v in cells: sub['attr'][r][c] = v
+                d.setdefault('rewrite', {})[key] = {'cut': [[c * T, r * T + OFF, (c + 1) * T, (r + 1) * T + OFF] for r, c, v in cells], 'add': rects_of(sub)[0]}
+        if name in OPEN:
             op = os.path.join(root, 'assets/original/bg/leynos_s%s_open.png' % name)   # 開いた入口の絵（書きかわるますだけ。romtools/leynos_map_open.py）
             if os.path.exists(op): art['lyopen_' + name] = 'data:image/png;base64,' + base64.b64encode(open(op, 'rb').read()).decode(); d['openAt'] = OPEN['pic'][name]
         for key, at in OPEN.get('pic', {}).items():   # 面の途中で 1 列ずつ書きかわる所の絵（7a の壁の栓。解析 22）

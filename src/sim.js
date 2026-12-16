@@ -356,7 +356,7 @@ function stepCore(w, inp, dt) {
       else if (K === 'hm') one(base, { pm: 2, turn: LWPN.hmTurn, life: 5 });
       else if (K === 'pr') one(base, id === 11 ? { pierce: 1, thru: 1, light: 1 } : id === 12 ? { pierce: 1, light: 1 } : { pierce: 1 });   // light：光（E-AS・E-CN）は押す力 0（ユーザーの決定 2026-12-16。光の運動量はとても小さい）   // E-AS は壁も抜ける（原作 $7290。ユーザーの決定 2026-12-04）。BURST は地形で消える（$743C）
       else if (K === 'dd') one(base, { dec: LWPN.ddDec, dd: 1, life: 6, nohit: 1 });
-      else if (K === 'bu') one(base, { burst: 1, pierce: 1, bmode: 0, bt: 0, bh: 0, bf: Math.cos(base) >= 0 ? 1 : -1, life: 600 / 60 });   // BURST（レイノス 解析 32。プ：$E728・$743C・$755A）：威力 1（表は 0 だが、弾を作る処理が 1 を入れる）。動きは stepShots   // D-D 本体は当たりを見ない（$72C8 は当たりの処理を呼ばない）
+      else if (K === 'bu') one(base, { burst: 1, per: 4, hitAge: 0, bmode: 0, bt: 0, bf: Math.cos(base) >= 0 ? 1 : -1, life: 600 / 60 });   // BURST（レイノス 解析 32。プ：$E728・$743C・$755A）：威力 1（表は 0 だが、弾を作る処理が 1 を入れる）。動きは stepShots   // D-D 本体は当たりを見ない（$72C8 は当たりの処理を呼ばない）
       m.ev.push('mg'); } }
   else { const a = m.wv, k = a.cur, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
     if (k !== 1 || !inp.fire) { a.laOn = 0; a.laT = 0; a.la = Math.min(VWPN.laE, a.la + dt * 60); }   // レーザーの力は撃っていないと戻る（実：40 フレームほどで満ちる）
@@ -779,6 +779,8 @@ function stepSaucer(w, en, dt) {
   if (en.cd <= 0) { en.cd = P.saCd; const dx = m.x - en.x, dy = m.y - en.y, L = Math.hypot(dx, dy) || 1;
     if (dy < 0) w.shots.push({ x: en.x, y: en.y - 1.5, vx: dx / L * P.enShot, vy: dy / L * P.enShot, life: 6, big: 0, own: 0, dmg: P.dmgSmall }); }
 }
+// 突き抜けて、per フレームごとに当たりを見る弾（レイノスの BURST と走る光：全体の時計の下 2 ビットが 0 のフレームに $4D1C。当たっても消えない）。age は弾が出てからのフレーム数、hitAge は最後に当てたとき
+const perDue = s => !s.per || s.hitAge == null || s.age - s.hitAge >= s.per - 1e-6;
 function stepShots(w, fr, dt) {
   const m = w.m, b = P.box;
   const tu = w.turret;
@@ -823,7 +825,7 @@ function stepShots(w, fr, dt) {
     if (s.pm === 2) { let best = s.own ? null : m, bd = s.own ? 1e9 : -1; for (const en of w.enemies) { if (en.hp <= 0 || en.ally || en.inv || en.type === 'box') continue; const d = Math.hypot(en.x - s.x, en.y - s.y); if (d < bd) { bd = d; best = en; } }   // ミサイル L2・L3：いちばん近い敵へ向きを変える（実：32 方位を 2.7 フレームに 1 つ）
       if (best) { const v = Math.hypot(s.vx, s.vy), h = Math.atan2(s.vy, s.vx), want = Math.atan2(best.y - s.y, best.x - s.x); let d = want - h; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = (s.turn || VWPN.msTurn) * 60 * dt, h2 = h + clamp(d, -tr, tr); s.vx = Math.cos(h2) * v; s.vy = Math.sin(h2) * v; } }   // 自分で加速する弾（レイノス 4a の撃つ敵の弾。原作 $2A6C）
     if (s.burst) { const f0 = Math.floor(s.bt); s.bt += dt * 60; const fr1 = Math.floor(s.bt) > f0, V = 60 * LY_PX;   // BURST の動き（レイノス 解析 32）。原作の数えは 1 フレームずつ
-      if (fr1) { s.bh++; s.bn = (s.bn || 0) + 1;
+      if (fr1) { s.bn = (s.bn || 0) + 1;
         if (s.bmode === 0 && s.bt >= 8) { s.bmode = 1; s.bn = 0; }   // 撃った向きに 6 px／f。原作は全体の時計（$804C）の 16 の桁が 0 になったら次へなので 0〜15 フレーム。試作は 8 フレーム【推定：平均】
         else if (s.bmode === 1 && s.bn >= 48) { s.bmode = 2; s.bn = 0; }   // ゆっくり下がる：12 段 × 4 フレーム
         else if (s.bmode === 2 && s.bn >= 16) { s.bmode = 1; s.bn = 0; } }   // 斜め上へ：間合いは表 $7680 の 16〜20 の印で決まる【推定：16 フレーム】
@@ -844,11 +846,11 @@ function stepShots(w, fr, dt) {
         const fx = (s.x - en.x) * (en.face || -1);
         if (fx > 13 * PXM && fx < 31 * PXM && s.y > en.y + 12 * PXM && s.y < en.y + 44 * PXM) { dead = true; m.ev.push(['spark', s.x, s.y]); break; }
       }
-      const hit = hitEn(en, s.x, s.y) && !(s.burst && s.bh < 4);   // BURST は 4 フレームごとに、重なった敵 1 つにだけ（$804C & 3 ＝ 0 のとき $4D1C）
-      if (hit) { if (s.burst) { s.bh = 0; s.hitSet = null; }
+      const hit = hitEn(en, s.x, s.y) && perDue(s);
+      if (hit) {
         if (s.punch && en.w) { const L = Math.hypot(s.vx, s.vy) || 1, J = VWPN.puImp; impulse(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); if (s.own) impulse(m, s.x, s.y, -J * s.vx / L, -J * s.vy / L); }   // パンチ：腕の重さ × 振る速さで押し、殴った側も同じだけ押し返される（ユーザーの決定 2026-12-16）
         else if (en.w && !s.light) { const L = Math.hypot(s.vx, s.vy) || 1, J = 2 * shotE(s) / L; impulse(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); } // 物理で立っている敵は、被弾で押される
-        if (s.pierce) { if ((s.hitSet = s.hitSet || new Set()).has(en)) continue; s.hitSet.add(en); } else dead = true;   // 突き抜ける光（E-AS）：相手ごとに 1 回【案：原作は 4 フレームごとに当たりを見る】
+        if (s.per) s.hitAge = s.age; else if (s.pierce) { if ((s.hitSet = s.hitSet || new Set()).has(en)) continue; s.hitSet.add(en); } else dead = true;   // 突き抜ける光（E-AS）：相手ごとに 1 回【案：原作は 4 フレームごとに当たりを見る】
         if (!en.inv) en.hp -= enDmg(w, s); if (s.boom) s.hitEn = 1; m.ev.push(['spark', s.x, s.y]);   // 爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
         if (en.hp <= 0) { if (en.type === 'box') { w.items.push({ x: en.x, y: en.y, kind: boxKind(en.sub == null ? 2 : en.sub), t: 0 }); m.ev.push(['spark', en.x, en.y + 1]); } else m.ev.push(['boom', en.x, en.y + (en.type === 'walker' || en.type === 'suit' ? 4 : 0)]); }
         break;
@@ -857,11 +859,11 @@ function stepShots(w, fr, dt) {
     if (!dead && !s.own && !w.ghost) { // 被弾：着弾点に力積
       const rx = s.x - m.x, ry = s.y - m.y;
       const lx = (fr.c * rx + fr.s * ry), ly = (-fr.s * rx + fr.c * ry);
-      if (lx > b[0] && lx < b[2] && ly > b[1] && ly < b[3] + 0.5 * P.K) {
+      if (lx > b[0] && lx < b[2] && ly > b[1] && ly < b[3] + 0.5 * P.K && perDue(s)) {
         const L = Math.hypot(s.vx, s.vy) || 1;
         if (s.dA) { const a = s.age || 0; s.dmg = s.dA[a <= s.dB[0] ? 0 : a <= s.dB[1] ? 1 : 2]; }   // レイノス2 の敵の弾：出てからのフレーム数で近・中・遠（a ≤ 記録[0] で近、≤ 記録[1] で中。解析 43。プ：$06032D30）
         const uJ = w.dmgJ || P.dmgJ, E = (s.eJ || s.E) ? shotE(s) : (s.dmg || P.dmgHit) * uJ, dm = E / uJ, Jh = s.light ? 0 : 2 * E / L; impulse(m, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける：運動量 ＝ 2 × エネルギー ÷ 速さ。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
-        dead = true;
+        if (s.per) s.hitAge = s.age; else dead = true;
         // 盾は前から来た弾だけを防ぐ（レイノス2 の実測：向きを変えると防げない。解析 46。試作 199）。防いだ弾の勢いは上で機体に伝わる
         if (m.shield && (s.x - m.x) * m.facing > 0) m.ev.push(['spark', s.x, s.y]); else { m.ev.push(['hit', s.x, s.y]); m.hp -= dm; if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
       }
