@@ -1,4 +1,4 @@
-// レイノス2 の決まりの小さな試験（試作 241・242）：傷の式と装甲、爆発の点、罰点 DP と逃げる本体、任務 6 の腕、試合の 2 人目の組の間、R1 の撃つ間、R1 の別種の動き
+// レイノス2 の決まりの小さな試験（試作 241・242）：傷の式と装甲、爆発の点、罰点 DP と逃げる本体、任務 6 の腕、試合の 2 人目の組の間、R1 の撃つ間、R1 の別種の動き、味方の部隊（試作 243）
 const S = require('../src/sim.js'), VS = require('../src/vscene.js'); require('../src/l2scene.js');
 const T = VS.kit.l2t, P = S.PXM;
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
@@ -46,4 +46,24 @@ const mk = n => { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s 
   const full = seq.filter(q => (q[0] === 'walk' || q[0] === 'run') && (q[2] === 'walk' || q[2] === 'run')), moves = seq.filter(q => q[0] === 'walk' || q[0] === 'run').map(q => q[0]);
   const alt = moves.every((k, i) => i === 0 || k !== moves[i - 1] || seq.some(q => q[0] === 'jset' || q[0] === 'rset'));
   say(full.length >= 3 && full.every(q => q[0] === 'run' ? q[1] >= 53 && q[1] <= 180 : q[1] % 60 === 0 && q[1] >= 60 && q[1] <= 240) && alt, 'R1 の別種：' + seq.map(q => q[0] + ' ' + q[1]).join('・') + ' f'); }
+// 8. 地上の味方 R28（検証 41.1）：立つ・歩くの長さは 60・120・180・240 f（切りかえの 1 f を含めて 61〜241 も）、歩く速さは 0.625 px／f。R29（任務 2。始めの組）は立ったまま動かない（42.1）
+{ const at = (w, s, x) => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; };
+  const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const seq = new Map(), vs = new Set();
+  run(w, 60 * 30, () => { at(w, s, 700); for (const a of s.mine) { const q = seq.get(a) || seq.set(a, { ph: a.ph, n: 0, x: a.x, L: [] }).get(a); if (a.ph !== q.ph) { if (q.ph === 'stand' || q.ph === 'walk') q.L.push(q.ph + ' ' + q.n); q.ph = a.ph; q.n = 0; } q.n++; if (a.ph === 'walk' && q.ph === 'walk' && q.n > 1) vs.add(((a.x - q.x) / S.PXM).toFixed(3)); q.x = a.x; } });
+  const L = [...seq.values()].flatMap(q => q.L.slice(1)), lens = L.map(t => +t.split(' ')[1]);
+  const g2 = mk(22); g2.w.ghost = 1; run(g2.w, 300); const r29 = g2.s.mine[0], x0 = r29 && r29.x; run(g2.w, 600); const K = g2.s.d.l2.keys, c = g2.s.camT + g2.s.vh / 2, early = g2.s.act.filter(e => K[e.o10] < c).length;
+  say(seq.size === 4 && L.length >= 8 && lens.every(n => [60, 120, 180, 240].includes(n) || [61, 121, 181, 241].includes(n)) && [...vs].every(v => Math.abs(Math.abs(+v) - 0.625) < 1e-6) && r29 && r29.x === x0,
+    '地上の味方：任務 1 の ' + seq.size + ' 体、立つ・歩くの長さ ' + [...new Set(lens)].sort((a, b) => a - b).join('・') + ' f、歩く速さ ' + [...vs].join('・') + ' px／f。任務 2 の R29 ' + (r29 ? '動いた ' + ((r29.x - x0) / S.PXM).toFixed(2) + ' px' : '無し')); }
+// 9. 味方の傷と DP（検証 40.1・41）：敵の弾は味方の装甲で減る（記録 $06039114 の威力 457 は装甲 5 で 30）。倒されると任務 1 の地上の味方は DP ＋600、任務 6 の艇は 0
+{ const res = [];
+  for (const n of [21, 26]) { const { w, s } = mk(n); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const o = s.d.l2.sp.find(q => q[2] === 'a'), m = w.m, d = s.X(Math.max(o[0], s.d.l2.keys[o[10]]) + 10) - m.x;   /* 組の鍵の先へ */ m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); s.todo.forEach(t => { if (t.o[2] !== 'a') t.done = 1; });
+    run(w, 2); const a = s.mine[0]; if (!a) { res.push(n + ' 出ない'); continue; } const h0 = a.hp; w.shots.push({ x: a.x, y: a.y, vx: 0, vy: 0, life: 1, big: 1, own: 0, rec: '06039114', dB: [1, 3], age: 0 }); run(w, 1); const dmg = h0 - a.hp;
+    a.hp = 1; w.shots.push({ x: a.x, y: a.y, vx: 0, vy: 0, life: 1, big: 1, own: 0, rec: '06039114', dB: [1, 3], age: 0 }); const dp0 = s.dp; run(w, 1); res.push([n, dmg, s.dp - dp0, a.hp <= 0 ? 1 : 0]); }
+  const f = (pw, r) => T.l2f(pw, 0, T.L2ARM[r]);
+  say(res.every(Array.isArray) && res[0][1] === f(457, 5) && res[1][1] === f(457, 42) && res[0][2] === 600 && res[1][2] === 0 && res[0][3] && res[1][3], '味方の傷と DP（任務・傷・DP）：' + res.map(r => Array.isArray(r) ? r.slice(0, 3).join('・') : r).join('、') + '（原作 傷 ' + f(457, 5) + '・' + f(457, 42) + '、DP 600・0）'); }
+// 10. 任務 6 の艇 R31（検証 41.2）：120 f 待ってから 123 f ごとに記録 $06039330 を右へ（味方の弾。3 発の列）
+{ const { w, s } = mk(26); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const o = s.d.l2.sp.find(q => q[2] === 'a'), m = w.m, d = s.X(s.d.l2.keys[o[10]] + 10) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); const ts = [];
+  run(w, 600, i => { for (const q of w.shots) if (q.own && q.rec === '06039330' && !q.seen) { q.seen = 1; ts.push([i, q.cp || 0, q.vx > 0 ? 1 : 0]); } });
+  const first = ts.filter(q => !q[1]).map(q => q[0]), by = [...new Set(first)], col = ts.filter(q => q[1]).length / Math.max(1, first.length);
+  say(by.length >= 3 && by.slice(1).every((t, k) => t - by[k] === 123) && col === 2 && ts.every(q => q[2]), '任務 6 の艇：撃った f ' + by.join('・') + '（間 123）、1 回に列の写し ' + col + '、右向き ' + ts.every(q => q[2])); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

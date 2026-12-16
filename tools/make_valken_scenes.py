@@ -123,18 +123,26 @@ def l2rects(i, c):
     return r
 # 置き場の組の鍵の軸（0 横、1 縦）：任務 2 だけ縦（解析 12 の 3 章。鍵が落石などの記録の縦 ＋336 とそろう。検証 34 章の「どの状態でも横」は基地の中の状態で見た値【推定】）
 L2KAX = [0, 1, 0, 0, 0, 0, 0]
+# 味方の部隊（物体 12〜18）のうち試作に入れた種類（検証 40〜42 章：R28 任務 1・R29 任務 2・R31 任務 6）。動きは src/l2scene.js の L2MINE
+L2MINE = {'60AA878', '60AD394', '60AE7B8'}
+# 配置の表は任務が始まった瞬間の主記憶から取ったので、始めから出ている物の記録は −4（出しずみ）になり、種類の番号が消えている。任務ごとに、−4 の物体 12〜18 の種類（検証 40・42 章：任務 2 の物体 18 は R29 の 1 つだけ）
+L2SEEN = {1: '60AD394'}
 def l2spawns(i, c):
     d = L2P[str(i + 1)]; fam = 's' if i >= 4 else 'g'; sp = []; gates = []; skip = False; route = 0
     for gi, g in enumerate(d['groups']):
         skip = False
         for t, cnt, par, s0, s1, x, y in g['recs']:
-            if skip: skip = False; continue
+            if skip and t != -4: skip = False; continue                                       # −4（出しずみ）は始めに出た印なので、前の条件にかかわらず使う（任務 2 の R29 は −11 の条件の次にある）
+            skip = False
             if t == -9:   # 難しさ（$002FFC00。始めは 3）が範囲の中のときだけ、次の記録を使う
                 skip = not (par >> 8 <= 3 <= par & 255); continue
             if t == -11:  # 印の番地の値で、次の記録を使うかを決める：(値 & マスク) == 比べる値 のとき使う。任務 6 の $002FFC35 の下 3 ビットは「要塞へ入る道」：始めは 7（3 つとも）、
                 #  要塞の入り口でカメラの高さから 1（上の道）・2（中の道）・4（下の道）のどれかになる（本体 $06037510。解析 16）。道ごとの敵は別々の通路にいるので、試作は 3 つとも置く
                 skip = False if (s0 << 16 | s1) == 0x2FFC35 and cnt == (par >> 8) and cnt in (1, 2, 4) else True; route = 0 if skip else cnt; continue
-            if t <= 0 or (s0, s1) != (81, 112): route = 0; continue                           # 味方（物体 9〜11）、輸送機・補給部隊など（12〜18）、飾り（160〜）は出さない
+            h = d['handlers'][t] if t > 0 else L2SEEN.get(i) if t == -4 else None
+            if (s0, s1) == (12, 18) and h in L2MINE:                                          # 味方の部隊（物体 12〜18。検証 40〜42 章）：出す。耐久力と装甲の番号は種類の値（types.json の hp・v22）
+                ty = L2Y[str(i + 1)].get(h, {}); sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'a', ty['hp'], t, 0, 0, h, par, route, gi, ty['v22']]); route = 0; continue
+            if t <= 0 or (s0, s1) != (81, 112): route = 0; continue                           # 味方の機体（物体 9〜11）、上の L2MINE に無い輸送機・補給部隊など（12〜18）、飾り（160〜）は出さない
             k = L2K[fam].get(d['handlers'][t])
             if not k: route = 0; continue
             if i == 1 and d['handlers'][t] == '60A4190': k = ('t', 5000, 0, 1)                # 任務 2 の $060A4190 は門の役：耐久力 5000（プログラムの値 0x1388）。壊すと、右の限界が 4320、上の限界が 0 に開く（プ。解析 14 の 5 章）
@@ -149,7 +157,7 @@ for i, title in enumerate(L2):
     c = L2M[i]; sp, gates = l2spawns(i, c)
     out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'gates': gates, 'gy': (1408 - c['Y0']) if i == 1 else None, 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
         'kill': {h: v['kill'] for h, v in L2Y[str(i + 1)].items() if v.get('kill')}}}   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
-    print('レイノス2 任務 %d：当たり %d、敵 %d' % (i + 1, len(out[21 + i]['rects']), len(sp)), {k: sum(1 for q in sp if q[2] == k) for k in 'gftrb'})
+    print('レイノス2 任務 %d：当たり %d、敵 %d' % (i + 1, len(out[21 + i]['rects']), len(sp)), {k: sum(1 for q in sp if q[2] == k) for k in 'gftrba'})
 out = dict(sorted(out.items()))
 # 場面ごとの会話の表（romtools/valken_dlg_lists.py。解析 47）
 dlp = os.path.join(root, 'assets', 'original', 'romdata', 'valken', 'dlg_lists.json')
