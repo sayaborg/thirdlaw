@@ -43,7 +43,7 @@ const S1B = (function () {
     }
     w.enemies = w.enemies.filter(e => !(e.type === 'gun1' && e.hp <= 0));
     s.guns = s.guns.filter(g => g.hp > 0);
-    if (b.y > Y(TOP) && !s.lost) { s.lost = true; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
+    if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
   }
   function step(w, dt) { const s = w.s1; if (s.msgT > 0) s.msgT -= dt; dlgTick(s, w); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } }
   const api = { init, step, X, Y };

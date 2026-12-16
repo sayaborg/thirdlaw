@@ -168,7 +168,7 @@ const L1 = (function () {
       s.dist = Math.max(0, Math.floor(sx / 64) - 3);
       if (sh.ph === 0 && sx <= 3840 && !sh.said) { sh.said = 1; say(s, '敵の艦が近づいている', 4, '1E076'); }
       if (sx <= SHIP.stopX) { if (sh.ph < 2) { sh.ph = 2; say(s, '敵の艦が基地に着いた。爆撃が始まる', 4, '1E0FE'); } sh.vx = Math.min(0, sh.vx + 0x222 / 65536);   // 減速して止まる
-        if (s.f % 16 === 0) { const k = (s.f >> 4) & 3; shot(w, sh.x - 12 * PX, sh.y - 12 * PX, [-1.5, -0.5, 0.5, 1.5][k], 2, 3); s.base--; if (s.base < 0 && !s.lost) { s.lost = true; say(s, '基地が破壊された（失敗）', 6); m.hp = 0; m.ev.push(['dead', m.x, m.y]); } } }
+        if (s.f % 16 === 0) { const k = (s.f >> 4) & 3; shot(w, sh.x - 12 * PX, sh.y - 12 * PX, [-1.5, -0.5, 0.5, 1.5][k], 2, 3); s.base--; if (s.base < 0 && !s.lost) { s.lost = '基地が破壊された'; say(s, '基地が破壊された（失敗）', 6); } } }   // 原作は自機をやられた扱いにする（$FCAA）。試作は失敗のわけを出すだけ（ミッションの決まり 3.1。決定 2026-12-16）
       const on = sx > s.camL - 80 && sx < s.camL + VW + 80;   // 画面の近くにいるときだけ砲を撃つ
       // 艦の砲 2 門（砲の表 $5D6E・$5D80）：32 フレームごとに交互、自機を 8 方位でねらう、速さ 6。2 門目は段階の数えが 2 以上のあいだ（＝削っていくと 1 門になる。試作 55 で訂正：前は「基地に着いてから」と読み違えていた）
       if (on) { gun(w, s, sh.x, sh.y, GT.ship1a, m.x, m.y, 0, 1); if (sh.stg >= 2) gun(w, s, sh.x, sh.y, GT.ship1b, m.x, m.y, 0, 1); }

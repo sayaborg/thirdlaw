@@ -413,8 +413,8 @@ const VS = (function () {
       for (const q of s.bombs) { if (q.hp <= 0) continue; q.t++; q.bvy -= S7.g * PX; q.y += q.bvy; if (Math.abs(m.x - q.x) < 12 * PX && Math.abs(m.y - q.y) < 22 * PX) { A.hurt(w, q.dmg); q.hp = 0; } else if ((q.t > 4 && A.solidAt(q.x, q.y)) || q.t > 600) { q.hp = 0; m.ev.push(['boom', q.x, q.y]); } }
       s.bombs = s.bombs.filter(q => q.hp > 0); w.enemies = w.enemies.filter(q => q.hp > 0); const left = s.guns.filter(g => g.hp > 0).length;
       if (!s.result) { if (left === 0 && (!b || b.hp <= 0)) { s.result = 'win'; s.endT = 0; }
-        else if (s.clock >= S11.fail && left > 0) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　母艦が落とされた', 6, '9BE4'); } }
-      else { s.endT++; if (s.result === 'win' && s.endT === S11.msg) say(s, 'MISSION COMPLETE', 5, ['9C0C', '9C6F']); if (s.endT >= S11.end && !s.next) s.next = s.result === 'win' ? 12 : 11; } },
+        else if (s.clock >= S11.fail && left > 0) { s.result = 'fail'; s.endT = 0; s.lost = '母艦が落とされた'; say(s, 'MISSION FAILED　母艦が落とされた', 6, '9BE4'); } }   // 失敗はわけの文（s.lost）を出すだけ。やり直す所は画面の進行が決める（ミッションの決まり 3.1・3.2）
+      else { s.endT++; if (s.result === 'win' && s.endT === S11.msg) say(s, 'MISSION COMPLETE', 5, ['9C0C', '9C6F']); if (s.endT >= S11.end && !s.next && s.result === 'win') s.next = 12; } },
     status(s) { return '　対空砲 残り ' + s.guns.filter(g => g.hp > 0).length + '/8　残り ' + Math.max(0, Math.ceil((S11.fail - s.clock) / 60)) + ' 秒' + (s.boss && s.boss.hp > 0 ? '　飛ぶ敵 ' + Math.ceil(s.boss.hp) : ''); } };
   // ── 場面 12・13：不時着した先、首都の通り（原作の最後のステージの前半）。解析 18（実測）・26（プログラム。処理の頭） ──
   //  種類 64（耐久 500）：浮いて動く機体。画面の横 64 と 192 の間を行き来し、出た高さを保つ。まれに（毎フレーム 1/256）上へ跳ねる。種類 6A（耐久 500）：左へ飛ぶ機体（最高 1.125 px／f、加速 0.086）。画面の左半分に入ると物を 1 つ落として上へ逃げる
@@ -551,7 +551,7 @@ const VS = (function () {
       if (s.core.hp > 0) { const c = s.f17 % 148, g = s.parts.filter(e => e.gun && e.hp > 0); if (g.length && c < 48 && c % 12 === 0) { const e = g[Math.floor(s.f17 / 148) % g.length], sx = m.x > e.x ? 1 : -1, v = 3.5 * VPF * Math.SQRT1_2; w.shots.push({ x: e.x, y: e.y, vx: sx * v, vy: (m.y > e.y ? 1 : -1) * v, life: 8, big: 1, own: 0, dmg: 20, art: 'shotEn' }); } }
       else if (!s.result) { s.result = 'win'; s.endT = 0; for (const e of s.parts) e.hp = 0; say(s, '最終機動兵器を倒した', 5, 'A268'); }
       w.enemies = w.enemies.filter(q => q.hp > 0);
-      if (s.result && ++s.endT === 256) { s.ending = WON[4] && WON[8] ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（普通）：燃える街をひとりで見ている', 600, s.ending === 'both' ? 'A3A6' : 'A5BD'); } },   // 結末の語り（場面 19 は $85:A3A6、場面 18 は $85:A5BD。中身から決めた。解析 50）
+      if (s.result && ++s.endT === 256) { s.ending = GOALS.every(k => WON[k]) ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（普通）：燃える街をひとりで見ている', 600, s.ending === 'both' ? 'A3A6' : 'A5BD'); } },   // 結末の語り（場面 19 は $85:A3A6、場面 18 は $85:A5BD。中身から決めた。解析 50）
     status(s) { return s.core.hp > 0 ? '　芯の耐久 ' + Math.ceil(s.core.hp) + '/4800' : s.ending ? '　おわり' : ''; } };
   // ── レイノス2 の任務 1〜7（場面 21〜27）。解析 01〜12 ──
   //  原作から：任務の題、敵の配置（位置・種類・難しさによる出し分け。配置の表）、種類ごとの耐久力（実機の主記憶）、**地形の当たり（当たりの地図。解析 13）**、
@@ -643,16 +643,17 @@ const VS = (function () {
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
       if (!s.result) { const left = s.act.length + s.todo.filter(t => !t.done).length, parts = s.todo.filter(t => t.o[2] === 'b');
         const win = d.win === 'all' ? left === 0 : d.win === 'duel' ? s.round >= d.duel.length : d.win === 'reach' ? !!s.boss5 && s.boss5.hp <= 0 : d.win === 'parts' ? parts.every(t => t.done) && !s.act.some(e => e.type === 'l2part') : d.win === 'escort' ? c && s.mx(c.x) >= s.W - 80 : z && z.hp <= 0;
-        if (win) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 5); } else if (z && s.f >= 208 * 60) { s.result = 'fail'; s.endT = 0; say(s, 'GAME OVER　QZ の落下を止められなかった', 5); } else if (c && c.hp <= 0) { s.result = 'fail'; s.endT = 0; say(s, 'MISSION FAILED　補給部隊がやられた', 5); } }
-      else if (++s.endT >= 240) { if (s.result === 'fail') { if (!s.next) s.next = n; } else if (n < 27) { if (!s.next) s.next = n + 1; } else if (!s.ending) { s.ending = 1; say(s, 'レイノス2　全任務 終わり', 600); } } },
+        if (win) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 5); } else if (z && s.f >= 208 * 60) { s.result = 'fail'; s.endT = 0; s.lost = 'QZ の落下を止められなかった'; say(s, 'GAME OVER　' + s.lost, 5); } else if (c && c.hp <= 0) { s.result = 'fail'; s.endT = 0; s.lost = '補給部隊がやられた'; say(s, 'MISSION FAILED　' + s.lost, 5); } }
+      else if (s.result === 'win' && ++s.endT >= 240) { if (n < 27) { if (!s.next) s.next = n + 1; } else if (!s.ending) { s.ending = 1; say(s, 'レイノス2　全任務 終わり', 600); } } },
     status(s) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.done).length; return '　GL-' + (s.gl || 3) + (d.win === 'all' ? '　敵 残り ' + left : d.win === 'duel' ? '　試合' + (s.cur ? '　相手 ' + Math.max(0, Math.ceil(s.cur.hp)) + '/' + d.duel[Math.min(s.round, d.duel.length - 1)] : '') : d.win === 'escort' ? (s.conv ? '　補給部隊 ' + Math.max(0, Math.ceil(s.conv.hp)) + '/' + d.escort[2] : '　補給部隊と合流せよ') : d.win === 'parts' ? '　要塞の奥へ（敵 残り ' + left + '）' : d.win === 'boss' && s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/10000' : (s.boss5 ? '　大きい敵 ' + Math.max(0, Math.ceil(s.boss5.hp)) + '/' + d.late[1] : '　右の端へ（敵 残り ' + left + '）')); } });
   for (let n = 21; n <= 27; n++) SCN[n] = l2(n);
   const WON = {};
+  const GOALS = [4, 8];   // 結末を分ける目標（場面 4 のエンジン、場面 8 のシャトル。成功の印 $19DC・$19DE。解析 19 の 13.3）。失敗しても次へ進む（ミッションの決まり 3.1：目標の一部が未達のクリア）
   let acc = 0;
   function step(w, dt) { const s = w.vs; s.t += dt; if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = Math.max(3, s.msg.length / 10); } } acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); if (!s.warn64 && w.m.hp > 0 && A.hpN(w) < 64 && w.m.hpMax / w.dmgJ >= 256 && w.game === 'v') { s.warn64 = 1; say(s, '（通信）機体の損傷が大きい', 4, '8805'); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') WON[s.n] = 1; if (s.d.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); } }   // 無重力の場面は地図の端を壁にする（sim.js の keepInside）
   const status = w => { const s = w.vs; return SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : ''; };
   const input = (w, inp) => { const s = w.vs; return s && SCN[s.n] && SCN[s.n].input ? SCN[s.n].input(s, w, inp) : inp; };   // 場面が入力を書きかえる口（場面 16 の走りつづける状態）
-  const api = { init, step, cam, status, input, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
+  const api = { init, step, cam, status, input, goal: n => GOALS.includes(n) ? !!WON[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
   if (node) module.exports = api;
   return api;
 })();

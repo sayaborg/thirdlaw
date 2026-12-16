@@ -104,7 +104,7 @@ const LS = (function () {
         const dx = s.mx(ld.x) - s.mx(m.x), dy = (feetY(s, m) - 16) - s.my(ld.y);   // 自機の中心（足元の 16 px 上）と艦の中心の差
         if (ld.door === 2 && m.hp > 0 && dx >= S2.door[0] && dx <= S2.door[1] && Math.abs(dy - S2.door[2]) <= 4) { ld.ph = 3; ld.t = 0; s.aboard = 1; say(s, '乗りこんだ', 4); }   // 【案】高さは原作の「ちょうど 4 px 下」に ±4 px の幅を持たせる（連続の物理では、ちょうどの値を通らないことがあるため）
         for (const e of E) if (e.hp > 0 && e.ally && e.pilot && ld.door === 2 && s.mx(e.x) >= 4768 && s.mx(e.x) < 4784) { e.hp = 0; s.saved = (s.saved || 0) + 1; }   // 味方も同じ扉から乗りこむ（原作 $41B6）
-        if (s.f >= S2.leave) { ld.ph = 4; ld.t = 0; s.lost = true; say(s, '艦は飛び立った。置いていかれた（失敗）', 6); m.hp = 0; m.ev.push(['dead', m.x, m.y]); } }
+        if (s.f >= S2.leave) { ld.ph = 4; ld.t = 0; s.lost = '艦に置いていかれた'; say(s, '艦は飛び立った。置いていかれた（失敗）', 6); } }   // 原作は自機をやられた扱いにする（$225E）。試作は失敗のわけを出すだけで、機体は壊さない（ミッションの決まり 3.1。決定 2026-12-16）
       else if (ld.ph === 3) { if (ld.t >= 128) { ld.ph = 4; ld.t = 0; s.clear = true; say(s, '艦が飛び立つ（成功）', 6, '1E28C'); } }
       else if (ld.ph === 4) ld.y += Math.min(3, ld.t / 32) * PX; },
     status(s) { const ld = s.land, es = s.escort; return '出やすさ ' + s.rate + (es ? '　味方の艦 ' + Math.max(0, es.hp - 1) + '/65' : '') + (ld.ph < 2 ? '　着陸地点まで ' + Math.max(0, Math.round((4608 - s.camL) / 10) * 10) + ' px' : ld.ph === 2 ? (ld.door === 2 ? '　扉が開いている' : '　扉が開くのを待つ') + '　残り ' + Math.max(0, Math.ceil((S2.leave - s.f) / 60)) + ' 秒' : '') + (s.saved ? '　乗った味方 ' + s.saved : ''); },
@@ -399,7 +399,7 @@ const LS = (function () {
       for (const e of s.ships) if (e.hp > 0 && onScreen(s, e, 32)) { const q = firstEnemy(w, s); if (q) K.gun(w, s, e.x, e.y, K.GT.ship3, q.x, q.y + (q.cy || 0), 1, 1); }
       // 艦（シャトル 1〜3）は 3 隻とも同じ物で、「旗艦」は無い（解析 18。試作 55 で訂正）。やられた艦に自機が乗っていたときだけ、自機も失われる（原作 $4A28）。乗ったあとも艦は弾を受ける
       s.ships.forEach((e, i) => { if (e.hp <= 0) return; takeHits(w, e); K.stage(w, e, 9);
-        if (e.hp <= 0) { for (let k = -2; k <= 2; k++) m.ev.push(['boom', e.x + k * 30 * PX, e.y]); const on = s.aboard === e; say(s, 'シャトル ' + (i + 1) + ' がやられた' + (on ? '（失敗）' : ''), 5, ['1E340', '1E35C', '1E37C'][i]); if (on && !s.clear) { s.lost = true; m.hp = 0; m.ev.push(['dead', m.x, m.y]); } } });
+        if (e.hp <= 0) { for (let k = -2; k <= 2; k++) m.ev.push(['boom', e.x + k * 30 * PX, e.y]); const on = s.aboard === e; say(s, 'シャトル ' + (i + 1) + ' がやられた' + (on ? '（失敗）' : ''), 5, ['1E340', '1E35C', '1E37C'][i]); if (on && !s.clear) s.lost = '乗っていたシャトルがやられた'; } });
       if (s.bossDead && !s.bd) { s.bd = 1; s.rate = s.rate ? 480 : 0; say(s, '番人を倒した', 5); }
       const open = s.f >= S3.door[0] && s.f < S3.door[1];
       // どの艦にも戻れる（3 隻とも同じ処理）。【案】高さの幅 ±4 px は 2 面目と同じ
@@ -409,7 +409,7 @@ const LS = (function () {
       if (s.f % 32 === 0) { const burn = y => y >= s.lineY + 64 ? 5 : y >= s.lineY ? 1 : 0; if (!s.aboard) { const n = burn(p[1]); if (n) A.hurt(w, n); }
         for (const e of w.enemies) if (e.hp > 0 && (e.vmax || e.type === 'lydrift' || e.type === 'lyflyally')) { const n = burn(s.my(e.y)); if (n) { e.hp -= n; if (e.hp <= 0) m.ev.push(['boom', e.x, e.y]); } } }
       if (s.f >= S3.sink) for (const e of s.ships) if (e.hp > 0) { e.vyd = (e.vyd || 0) + S3.sinkA; e.y -= e.vyd * PX; if (s.aboard === e) { m.y -= e.vyd * PX; for (const f of m.feet) f.y -= e.vyd * PX; } }
-      if (s.f >= S3.win && !s.clear && !s.lost) { if (s.aboard) { s.clear = true; say(s, '艦は離れた（成功）', 6); } else if (!s.late) { s.late = 1; say(s, '艦に戻れなかった', 6); } } },
+      if (s.f >= S3.win && !s.clear && !s.lost) { if (s.aboard) { s.clear = true; say(s, '艦は離れた（成功）', 6); } else if (!s.late) { s.late = 1; s.lost = '艦に戻れなかった'; say(s, s.lost, 6); } } },   // 2026-12-16：前は文だけで止まっていた。失敗にする（ミッションの決まり 3.1）
     status(s) { const left = s.f >= 13922 ? '　大気圏突入まで ' + Math.max(0, 60 - Math.floor((s.f - 13922) / 60)) + ' 秒' : '';   // 残り時間の表示（原作 $F6F6：13922 フレームに 60 から始まり、60 フレームごとに 1 減る。0 になっても何も起きない）
       return left + '　' + (s.f < S3.door[0] ? '戦う　扉が開くまで ' + Math.ceil((S3.door[0] - s.f) / 60) + ' 秒　出やすさ ' + s.rate : s.aboard ? '艦の中　あと ' + Math.max(0, Math.ceil((S3.win - s.f) / 60)) + ' 秒' : s.f < S3.door[1] ? '艦の右の扉へ戻れ　閉まるまで ' + Math.ceil((S3.door[1] - s.f) / 60) + ' 秒' : '扉は閉まった'); } };
   // 時刻表から出る通信の文（原作の時刻表 $F432〜 を読んだ。解析 19）と、場面の始めの文。[フレーム, 番地, こちらで書いた文, 条件]
