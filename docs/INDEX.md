@@ -120,6 +120,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-72.md` | ヴァルケン 解析 72：場面 12・13 の歩兵（試作 150） |
 | `handoff/valken-code-analysis-73.md` | ヴァルケン解析 73：自機の武器 5 種とレベル、アイテムの中身（試作 171） |
 | `handoff/valken-code-analysis-74.md` | ヴァルケン解析 74：場面 10 の崩れる岩（$82:C9E5）と、組 $83:BB87 を出す所（試作 194） |
+| `handoff/valken-code-analysis-75.md` | ヴァルケン解析 75：場面 10・14・15・16 の【仮】を確かめた（種類 80・5A・5C・5E、箱、場面 14 の物、場面 15 の時間。試作 195） |
 
 ### レイノス（MD）の解析（`docs/handoff/`、32 本）
 
