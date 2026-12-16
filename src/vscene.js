@@ -194,7 +194,7 @@ const VS = (function () {
   //    低い所（y 249 以上）にいると跳ぶ。128 フレームのうち 64・96 に腕の砲（3 px／f、威力 8）、0・16 に山なりの弾（自機が同じ高さか下にいるとき。64 フレームで自機の x に届く横の速さ、上へ 3 px／f、威力 16）。
   //    落ちてきて足が自機に当たると傷 16 と横への押し（2 px／f）。倒すと 40 フレーム後から、カメラの右の限界が毎フレーム 4 px ずつ開く
   //   種類 00（壊せる区画、耐久 280）：撃つと壊れる
-  //  歩く機体は、ステージ1 の敵と同じ脚の物理（ユーザーの決定）。歩く速さ・跳ぶ速さは今の暫定値のまま（原作の値：種類 32 は 0.375、36 は 0.75、38 と中ボスは 0.625 px／f、跳び −4.10 px／f）
+  //  歩く機体は、ステージ1 の敵と同じ脚の物理（ユーザーの決定）。〔試作 226〕歩く速さは原作の値（種類ごとの値の組 'v' ＋種類。sim.js の VK_WALK：32 は 0.375、36 は 0.75、38 と中ボスは 0.625 px／f）。跳ぶ速さは今の暫定値のまま（原作 −4.10 px／f）
   //  敵が出る条件は解析 56 の 6 章の帯。絵は解析 53・58。飛ぶ敵の箱は 64×24（解析 68）。砲（種類 46）の箱は 38×38（解析 68 の 4 章）。樽（種類 0 の副番号 0）の箱は 56×72（解析 68 の 4 章）。
   //   種類 36 の撃てる向きの制限（表 $83:9610 を読み切っていない。ここでは向いている側ならねらう）、中ボスの踏みつけの当たりと間合い、壊せる区画の当たり（地形にしていない）と連なって壊れる動き、
   //   いちばん下に落ちたときの死（y 690 より下）、サイロに着いたと見なす位置（x 7136）と、そこからの台本（文を出して 300 フレーム後に場面 8 へ）。〔試作 223〕アイテムの箱（種類 0E）も入れた（ほかの場面と同じ itemBox）
@@ -272,10 +272,10 @@ const VS = (function () {
         else if (o.k === ITEM) { itemBox(s, w, o); continue; }
         else if (o.k === 0) e = mk('v7barrel', 280, [28, 36], { ho: [0, -24 * PX], x, y, ly: 1, col: '#2f7a46', inWall: 1, ox: o.x, oy: o.y });   // 樽は地図の区画（地形）でもある（BARREL）。地形に当たった弾も効く（inWall）
         else if (o.k === 48) { s.bossAt = o; continue; }
-        else if (HP7[o.k]) e = { type: 'suit', x, y, hp: HP7[o.k], hp0: HP7[o.k], k7: o.k, age: 0, home: x, pilot: P7[o.k], bn: 2, cd: o.k === 54 ? 5 : 16, sq: 0 };
+        else if (HP7[o.k]) e = { type: 'suit', pset: 'v' + o.k, x, y, hp: HP7[o.k], hp0: HP7[o.k], k7: o.k, age: 0, home: x, pilot: P7[o.k], bn: 2, cd: o.k === 54 ? 5 : 16, sq: 0 };
         if (e) { e.k7 = o.k; s.act.push(e); w.enemies.push(e); } }
       // 中ボス：自機が横を通りすぎると起きる
-      if (s.bossAt && !s.boss && px > s.bossAt.x) { const o = s.bossAt, e = s.boss = { type: 'suit', x: s.X(o.x), y: s.Y(o.y), hp: 4450, hp0: 4450, k7: 48, age: 0, pilot: P7[48], col: '#b05a3a' }; s.act.push(e); w.enemies.push(e); s.limL = s.camL; s.limR = S7.lockR; say(s, '大型のアサルトスーツが出た。倒さないと先へ進めない', 5, '97DE'); }
+      if (s.bossAt && !s.boss && px > s.bossAt.x) { const o = s.bossAt, e = s.boss = { type: 'suit', pset: 'v48', x: s.X(o.x), y: s.Y(o.y), hp: 4450, hp0: 4450, k7: 48, age: 0, pilot: P7[48], col: '#b05a3a' }; s.act.push(e); w.enemies.push(e); s.limL = s.camL; s.limR = S7.lockR; say(s, '大型のアサルトスーツが出た。倒さないと先へ進めない', 5, '97DE'); }
       for (const e of s.act) { if (e.hp <= 0) continue; e.age = (e.age || 0) + 1; const k = e.k7, ex = e.x, ey = e.y, on = Math.abs(s.mx(ex) - (s.camL + 128)) < 190, side = m.x > ex ? 1 : -1;
         if (k === 52) { e.x -= 1.5 * PX; if (e.n < 3 && e.x < m.x && --e.cd < 0) { bomb7(s, w, e.x + [22, 10, -2][e.n] * PX, e.y - 4 * PX, 0, 0, 16, 20).vart = 'v7missile'; e.n++; e.cd = 28; }
           if (e.n >= 3) { e.uv += 0.03125; e.y += e.uv * PX; } if (s.mx(e.x) < s.camL - 80 || s.my(e.y) < s.camT - 80) e.hp = 0; continue; }
@@ -385,7 +385,7 @@ const VS = (function () {
       autoScroll(s, (s.kills < 4 || s.k9 > 0) && m.hp > 0, m, s.k9);
       const sh = (s.reps - 1) * S9.loop;   // 残りの地図を置いた横のずれ
       // 3 機のあと：敵のアサルトスーツ 4 機（場面 7 の種類 36 と同じ）
-      if (s.kills >= 4) for (const o of s.todo) { if (o.done || !band(s, { x: o.x + sh, y: o.y })) continue; o.done = 1; const q = { type: 'suit', x: s.X(o.x + sh), y: s.Y(o.y), hp: 240, hp0: 240, k7: 54, age: 0, pilot: P7[54], cd: 5, sq: 0 }; s.act.push(q); w.enemies.push(q); }
+      if (s.kills >= 4) for (const o of s.todo) { if (o.done || !band(s, { x: o.x + sh, y: o.y })) continue; o.done = 1; const q = { type: 'suit', pset: 'v54', x: s.X(o.x + sh), y: s.Y(o.y), hp: 240, hp0: 240, k7: 54, age: 0, pilot: P7[54], cd: 5, sq: 0 }; s.act.push(q); w.enemies.push(q); }
       for (const q of s.act) { if (q.hp <= 0) continue; q.age++; if (q.seen === undefined) q.seen = q.hp; q.flee = q.hp < q.seen; if (q.flee) q.seen = Math.max(q.hp, q.seen - 1); const side = m.x > q.x ? 1 : -1; if (--q.cd <= 0) { q.cd = [112, 12, 12][q.sq++ % 3]; if ((q.face || -1) === side) aimed(w, { x: q.x, y: q.y + 20 * PX }, 2.5, 6); } }
       for (const b of s.bombs) { if (b.hp <= 0) continue; b.t++; b.bvy -= S7.g * PX; b.x += b.bvx; b.y += b.bvy;
         if (Math.abs(m.x - b.x) < 12 * PX && Math.abs(m.y - b.y) < 22 * PX) { A.hurt(w, b.dmg); b.hp = 0; m.ev.push(['boom', b.x, b.y]); } else if (b.t > 4 && A.solidAt(b.x, b.y)) { if (b.bn) { b.hp = 0; m.ev.push(['boom', b.x, b.y]); } else { b.bn = 1; b.bvy = Math.abs(b.bvy) * 0.5; b.y += 4 * PX; } } else if (b.t > 600) b.hp = 0; }
@@ -472,12 +472,12 @@ const VS = (function () {
         if (o.k === 100) e = mk('v12hover', 500, [32, 16], { x, y, ly: 1, col: '#6a7a9a', hy: y, dir: -1, uv: 0 });
         else if (o.k === 106) e = mk('v12fly', 500, [16, 16], { x, y, ly: 1, col: '#8a6a4a', hv: 0, uv: 0 });
         else if (o.k === 98) e = mk('v12inf', 1, [8, 8], { x, y: A.groundAt(x, y + 8 * PX) > -1e8 ? A.groundAt(x, y + 8 * PX) + 8 * PX : y, ly: 1, col: '#c0a070', ph: 0, it: 0, spec: ST3.INF[0x62] });   // 種類 62：歩兵（処理 $82:C183、耐久力 1、箱 16×16。解析 68 の 5 章）。動きはステージ3 の歩兵と同じ処理（解析 26）なので、試作のステージ3 と同じ動きにした（stage3.js の inf）
-        else if (HP12[o.k]) e = { type: 'suit', x, y, hp: HP12[o.k], hp0: HP12[o.k], age: 0, pilot: P7[50], cd: 16 };
+        else if (HP12[o.k]) e = { type: 'suit', pset: 'v' + o.k, x, y, hp: HP12[o.k], hp0: HP12[o.k], age: 0, pilot: P7[50], cd: 16 };
         if (e) { e.k7 = o.k; s.act.push(e); w.enemies.push(e); } }
       for (const e of s.act) { if (e.hp <= 0) continue; e.age = (e.age || 0) + 1; const k = e.k7, side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
         if (k === 98) { const q = ST3.infStep(e, side); if (q.dx) { e.x += q.dx * PX; const g = A.groundAt(e.x, e.y + 8 * PX); if (g > -1e8) e.y = g + 8 * PX; } if (q.fire) aimed(w, { x: e.x, y: e.y + 4 * PX }, ST3.INF.v, e.spec.dmg); }   // 歩兵 62：ステージ3 の歩兵と同じ処理（stage3.js の infStep。止まって 40・48 f 目に 2 発、傷 18。解析 82 の 3.4）
         else if (k === 100) { if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * 0.625 * PX; if (rnd(s) < 1 / 256) e.uv = 3; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; if (tlist(e, TLC38D)) aimed(w, { x: e.x + side * 32 * PX, y: e.y + 10 * PX }, 2.5, 18); }   // 種類 64：組 $83:C288、武器 $84:C544（$84:9FD5 と同じねらい撃ち）、間合いの表 $83:C38D（16 のあと 120・12。解析 41）。威力 18・銃口 (±32, −10)（組の ＋2C・＋26〜2A。解析 55 の 11 章）
-        else if (k === 106) { e.hv = Math.max(-1.125, e.hv - 0.086); e.x += e.hv * PX; if (!e.drop && (sx < 128 || e.hp <= 0)) { e.drop = 1; const d = { type: 'suit', x: e.x, y: e.y, hp: HP12[104], hp0: HP12[104], age: 0, pilot: P7[50], cd: 16, k7: 104, face: -1 }; s.act.push(d); w.enemies.push(d); }   /* 落とす物は種類 68 の敵のアサルトスーツ（$84:C5A3 → $84:C57A：ひな形 $83:C397、組 $83:C3B2、処理 $82:9EE1、耐久力 600、左向き。解析 64） */ if (e.ty === undefined) e.ty = s.my(e.y); if (e.drop === 1) { e.drop = 2; e.uv += 4; } e.uv += s.my(e.y) > e.ty ? 0.0625 : -0.0625; e.y += e.uv * PX;   /* 高さ：出たときの高さ（＋34）へ毎フレーム 0.0625 ずつ寄せる（$82:D6EE。減衰なし）。落としたとき縦の速さを上へ 4（DEC $1E ×4）。原作は目標を 0x60 上げる計算をしているが書き戻していない（$82:D760〜D766）ので、上へはねてから元の高さへ戻る。解析 70 */ if (sx < -80 || s.my(e.y) < s.camT - 80) e.hp = 0; }
+        else if (k === 106) { e.hv = Math.max(-1.125, e.hv - 0.086); e.x += e.hv * PX; if (!e.drop && (sx < 128 || e.hp <= 0)) { e.drop = 1; const d = { type: 'suit', pset: 'v104', x: e.x, y: e.y, hp: HP12[104], hp0: HP12[104], age: 0, pilot: P7[50], cd: 16, k7: 104, face: -1 }; s.act.push(d); w.enemies.push(d); }   /* 落とす物は種類 68 の敵のアサルトスーツ（$84:C5A3 → $84:C57A：ひな形 $83:C397、組 $83:C3B2、処理 $82:9EE1、耐久力 600、左向き。解析 64） */ if (e.ty === undefined) e.ty = s.my(e.y); if (e.drop === 1) { e.drop = 2; e.uv += 4; } e.uv += s.my(e.y) > e.ty ? 0.0625 : -0.0625; e.y += e.uv * PX;   /* 高さ：出たときの高さ（＋34）へ毎フレーム 0.0625 ずつ寄せる（$82:D6EE。減衰なし）。落としたとき縦の速さを上へ 4（DEC $1E ×4）。原作は目標を 0x60 上げる計算をしているが書き戻していない（$82:D760〜D766）ので、上へはねてから元の高さへ戻る。解析 70 */ if (sx < -80 || s.my(e.y) < s.camT - 80) e.hp = 0; }
         else if (tlist(e, k === 102 ? TLC38D : TL9293) && (e.face || -1) === side) aimed(w, { x: e.x + side * (k === 108 ? 8 : 12) * PX, y: e.y + 20 * PX }, 2.5, 18); }   /* 威力 18（組 $83:C342・C3B2・C1E9 の ＋2C。解析 55 の 11 章） */   // 種類 66・68・6C：武器 $84:9FD5（自機をねらう。向いている側だけ）。間合いの表は 66 が $83:C38D、68・6C が $83:9293（解析 41）
       for (const b of s.bombs) { if (b.hp <= 0) continue; b.t++; b.bvy -= S7.g * PX; b.y += b.bvy; if (Math.abs(m.x - b.x) < 12 * PX && Math.abs(m.y - b.y) < 22 * PX) { A.hurt(w, b.dmg); b.hp = 0; } else if ((b.t > 4 && A.solidAt(b.x, b.y)) || b.t > 600) { b.hp = 0; m.ev.push(['boom', b.x, b.y]); } }
       s.bombs = s.bombs.filter(b => b.hp > 0); s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
