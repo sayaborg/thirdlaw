@@ -168,6 +168,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-32.md` | レイノス 解析 32：BURST の中身（試作 192） |
 | `handoff/leynos-code-analysis-33.md` | レイノス 解析 33：残りの【仮】を確かめた（試作 202） |
 | `handoff/leynos-code-analysis-34.md` | レイノス 解析 34：地図の書きかえ表 $88E の残りと、敵の弾の当たりの大きさ |
+| `handoff/leynos-code-analysis-35.md` | レイノス 解析 35：「プだけ」の 46 行を実機で確かめた（道具 `romtools/leynos_watch.py`・`leynos_nav.py`・`leynos_verify.py`）。試作と違う所 16 件 |
 
 ### レイノス2（SS）の解析（`docs/handoff/`、54 本）
 
