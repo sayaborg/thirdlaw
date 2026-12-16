@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, G0, PSETS, useP, setSolids, setGravity, getG: () => G, groundAt, solidAt, clamp, LY_PX, keepInside };
+  const A = node ? require('./sim.js') : { P, G0, PSETS, useP, setSolids, setGravity, getG: () => G, groundAt, solidAt, clamp, LY_PX, keepInside, hitEn };
   const D = node ? require('../assets/original/leynosdata.js').LEYNOS : (typeof LEYNOS !== 'undefined' ? LEYNOS : null);
   const K = (node ? require('./leynos1.js') : L1).kit;
   const PX = A.LY_PX, VW = 320, VH = 224, FPS = 60, VPF = PX * FPS;
@@ -54,7 +54,7 @@ const LS = (function () {
   function lob(w, x, y, vx, vy, dmg) { const k = Math.sqrt(Math.max(1e-6, A.getG() / (PX * 3600)) / G_ORIG); w.shots.push({ x, y, vx: vx * k * VPF, vy: vy * k * VPF, life: 12, big: 0, own: 0, dmg, grav: 1 }); }
   const onScreen = (s, e, mg) => { const x = s.mx(e.x) - s.camL, y = s.my(e.y) - s.camT; return x > -mg && x < VW + mg && y > -mg && y < VH + mg; };
   // 敵の弾が、自機側の大きい物に当たる（原作 $4D7E：敵の弾は自機側の枠の物体ぜんぶと当たりを見る）
-  function takeHits(w, e) { for (let i = w.shots.length - 1; i >= 0; i--) { const q = w.shots[i]; if (q.own || Math.abs(q.x - e.x - (e.ho ? e.ho[0] : 0)) > e.hr[0] || Math.abs(q.y - e.y - (e.ho ? e.ho[1] : 0)) > e.hr[1]) continue; w.shots.splice(i, 1); e.hp -= q.dmg || 1; w.m.ev.push(['spark', q.x, q.y]); } }
+  function takeHits(w, e) { for (let i = w.shots.length - 1; i >= 0; i--) { const q = w.shots[i]; if (q.own || !A.hitEn(e, q.x, q.y)) continue; w.shots.splice(i, 1); e.hp -= q.dmg || 1; w.m.ev.push(['spark', q.x, q.y]); } }
   // 当たりの箱（原作の表 $BDA4：[横のずれ, 幅, 縦のずれ, 高さ]。物体の +$10 の番号で引く。番号は実機の物体と出す処理から読んだ。解析 18）。bx(番号) は { hr：半分の大きさ, ho：箱の中心のずれ } を返す
   const BOX = { 1: [-11, 22, -15, 30], 2: [-8, 16, -8, 16], 3: [-64, 127, -16, 34], 4: [-17, 34, -17, 34], 5: [-25, 50, -10, 20], 6: [-12, 24, -12, 24], 7: [-64, 127, -24, 48], 8: [-16, 32, -8, 16], 9: [-64, 127, -24, 48], 10: [-10, 20, -10, 20], 11: [127, -10, 127, -10],
     12: [-48, 127, -24, 38], 14: [-15, 30, -8, 22], 17: [-8, 16, -12, 24], 18: [-16, 32, -32, 32], 20: [-4, 30, -32, 64], 22: [-16, 32, -4, 8], 23: [-208, 272, -16, 88], 27: [-58, 120, -18, 44], 28: [-66, 120, -14, 28], 29: [-16, 32, -10, 20] };
@@ -84,7 +84,7 @@ const LS = (function () {
         if (e.type === 'lykami') {   // 体当たりの機体（原作 $4F08、操縦は種類 6）：32 フレームたつと味方の艦へ向かって加速する（加速 0.0547、最高速 1.625。原作の値の組 $D120）。艦に触れると自爆して、艦を撃破にする。撃たない
           if (e.t > 32) { const tx = es && es.hp > 0 ? es.x : e.x - 100, ty = es && es.hp > 0 ? es.y : e.y, dx = tx - e.x, dy = ty - e.y, L = Math.hypot(dx, dy) || 1; e.vx += 0.0547 * dx / L; e.vy += 0.0547 * dy / L; const v = Math.hypot(e.vx, e.vy); if (v > 1.625) { e.vx *= 1.625 / v; e.vy *= 1.625 / v; } }
           e.x += e.vx * PX; e.y += e.vy * PX; e.face = e.vx > 0 ? 1 : -1;
-          if (es && es.hp > 0 && Math.abs(e.x - es.x - es.ho[0]) < es.hr[0] && Math.abs(e.y - es.y - es.ho[1]) < es.hr[1]) { e.hp = 0; es.hp = 0; es.rammed = 1; m.ev.push(['boom', e.x, e.y]); }
+          if (es && es.hp > 0 && A.hitEn(es, e.x, e.y)) { e.hp = 0; es.hp = 0; es.rammed = 1; m.ev.push(['boom', e.x, e.y]); }
           else if (!onScreen(s, e, 200)) e.hp = 0; } }
       // 味方の艦（原作 $4AB6、耐久力 65）：画面の左上（横 128、縦 64）に、ゆるく位置を合わせて付いてくる
       //  段階（解析 18）：数えは 4 から。耐久力が尽きるたびに 8 に戻る。数えも尽きると通信の文が出て、そのあとは弾ではやられない（原作は耐久力を 127 に戻し続ける）。やられるのは体当たりの機体に触れたときだけ

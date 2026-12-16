@@ -201,9 +201,15 @@ function newWorld() {
 }
 
 // 自機側の弾が敵の箱に入っているか（敵の種類ごとの箱）
-function hitEn(en, x, y) { const s = { x, y };
-  return en.suitBox ? (Math.abs(s.x - en.x) < en.suitBox[0] && s.y > en.y + en.suitBox[1] && s.y < en.y + en.suitBox[2]) : (en.type === 'walker' || en.type === 'suit') ? (Math.abs(s.x - en.x) < 16 * PXM && s.y > en.y - 5 * PXM && s.y < en.y + 45 * PXM)
-        : en.hr ? (Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) : en.type === 'saucer' ? (Math.abs(s.x - en.x) < 2.2 && Math.abs(s.y - en.y) < 1.8) : en.type === 'box' ? (Math.abs(s.x - en.x) < 1.2 && s.y > en.y && s.y < en.y + 2.4) : (Math.abs(s.x - en.x) < 1.3 && Math.abs(s.y - en.y) < 1.3); }
+// ── 敵の当たりの箱（弾が当たる範囲）。[左, 下, 右, 上]：敵の位置からの m（2026-12-16 案 F：当たりは箱だけで決める）──
+// 敵が箱を持てばそれ：suitBox ＝ [半幅, 下, 上]（歩く機体）、hr ＝ [半幅, 半高]・ho ＝ 中心のずれ。持たない敵は種類の表 EN_BOX（無ければ '_'）
+const EN_BOX = { walker: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], suit: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], saucer: [-2.2, -1.8, 2.2, 1.8], box: [-1.2, 0, 1.2, 2.4], _: [-1.3, -1.3, 1.3, 1.3] };   // 【仮】ヴァルケンのステージ1 の頃の値。原作の箱の表（$83:B1E7 など）では未確認
+function enBox(en) {
+  if (en.suitBox) return [-en.suitBox[0], en.suitBox[1], en.suitBox[0], en.suitBox[2]];
+  if (en.hr) { const ox = en.ho ? en.ho[0] : 0, oy = en.ho ? en.ho[1] : 0; return [ox - en.hr[0], oy - en.hr[1], ox + en.hr[0], oy + en.hr[1]]; }
+  return EN_BOX[en.type] || EN_BOX._;
+}
+function hitEn(en, x, y) { const b = enBox(en), dx = x - en.x, dy = y - en.y; return dx > b[0] && dx < b[2] && dy > b[1] && dy < b[3]; }
 function shotE(s) { return s.E != null ? s.E : shotDmg(s) * (s.eJ || P.dmgJ); }   // 弾のエネルギー [J]（計画 E）。E があればそれ、無ければ 威力 × 威力 1 あたりの J
 // 敵に与える威力 ＝ 弾のエネルギー ÷ 面の作品の敵の耐久 1 あたりの J（w.enJ）。エネルギーの決め方は弾の種類で 1 つ：
 //  原作の近・中・遠の傷を持つ弾（レイノス2。wdR）は、その傷 × 一式の 1 あたりの J（eJ）。主砲などエネルギーそのもの（E）を持つ弾は E。ほかは威力 × eJ。enJ の無い世界（試験）は原作の威力のまま
@@ -789,7 +795,7 @@ function stepShots(w, fr, dt) {
     if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
     let dead = s.life <= 0;
     if (!s.thru && solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
-      if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && Math.abs(s.x - en.x - (en.ho ? en.ho[0] : 0)) < en.hr[0] && Math.abs(s.y - en.y - (en.ho ? en.ho[1] : 0)) < en.hr[1]) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
+      if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && hitEn(en, s.x, s.y)) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
         if (!en.inv) en.hp -= enDmg(w, s); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
     if (!dead && s.own && !s.nohit) for (const en of w.enemies) {
       if (en.hp <= 0 || en.ally) continue; // 味方には自機側の弾は当たらない
@@ -834,4 +840,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(m, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp };
+if (typeof module !== 'undefined') module.exports = { L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, hitEn, enBox };
