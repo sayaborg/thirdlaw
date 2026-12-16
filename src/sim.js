@@ -49,8 +49,8 @@ const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.69
 // レイノスの敵と味方の跳ぶ力（試作 203。PLAN 3 章の 1 の決定「跳ぶ力も原作の比で」を機体ごとに広げた【案】。解析 33 の 10 章）
 //  [原作の跳ぶ速さ（px／フレーム。値の組の表、解析 08）, 試作の跳ぶ力 fJump]。原作は初速だけで跳ぶので、高さは速さの 2 乗に比例する。
 //  自機（2.0625 px／フレーム）の軽い跳び 3.82 m に (速さ÷2.0625)² を掛けた高さに届く、いちばん小さい跳ぶ力（0.1 刻み）を tools/fit_ly_jump.js で求めた。
-//  lywalk2・lymech は値の組の表に無い（跳ぶ速さ未確認）ので入れていない（基準の値のまま【仮】）
-const LY_JUMP = { lysuit: [2.875, 23.7], lyally: [2.035, 11.6], lyallyd: [3.859, 41.2], lyally3: [2.035, 11.6], lydrop: [1.625, 7.6], lylob2: [2.883, 23.8], lyace5: [2.875, 23.7], lyace5b: [2.875, 23.7], lyzgace: [3.984, 42.3], lysuit2: [3.75, 40.2] };
+//  lywalk2 は値の組の表に無い（跳ぶ速さ未確認）ので入れていない（基準の値のまま【仮】）。lymech（6c の最後の番人 $3620）は跳ぶ速さ 2.875 をプログラムで読んだ（解析 35 の L25。試作 219）
+const LY_JUMP = { lysuit: [2.875, 23.7], lyally: [2.035, 11.6], lyallyd: [3.859, 41.2], lyally3: [2.035, 11.6], lydrop: [1.625, 7.6], lylob2: [2.883, 23.8], lyace5: [2.875, 23.7], lyace5b: [2.875, 23.7], lyzgace: [3.984, 42.3], lysuit2: [3.75, 40.2], lymech: [2.875, 23.7] };
 const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; };
 function useP(src) { for (const k in src) P[k] = Array.isArray(src[k]) ? src[k].slice() : src[k]; }
 // 人型の敵メカ（原作の種類 10）：脚の寸法は原作の絵から。股関節 → 膝 11.4 px、膝 → 足首 11.4 px、足首の高さ 11.5 px、股関節の高さ 19 px
@@ -242,6 +242,12 @@ function hitEn(en, x, y) { const PS = en.w && en.w.m && PSETS[en.pset || en.type
 // 弾の当たり：機体の胴体の形（値の組 PS の box と頭の点 head。胴体座標）に点 (x, y) が入っているか。自機も、物理の体を持つ敵も同じ決まり（ユーザーの方針 2026-12-16：決まった数値を置かず、機体の胴体の形から作る。試作 218）
 function bodyHit(mm, PS, x, y) { const c = Math.cos(mm.th), s = Math.sin(mm.th), rx = x - mm.x, ry = y - mm.y, lx = mm.facing * (c * rx + s * ry), ly = -s * rx + c * ry, b = PS.box;
   return lx > b[0] && lx < b[2] && ly > b[1] && ly < Math.max(b[3], PS.head); }
+// 胴体の箱（頭まで）の、世界での外接の箱 [x0, y0, x1, y1]。触れて傷を受ける物（柵など）の重なりに使う。
+function bodyBox(mm, PS) { const c = Math.cos(mm.th), s = Math.sin(mm.th), b = PS.box, top = Math.max(b[3], PS.head);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const lx of [b[0], b[2]]) for (const ly of [b[1], top]) { const u = mm.facing * lx, x = mm.x + c * u - s * ly, y = mm.y + s * u + c * ly;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return [x0, y0, x1, y1]; }
 // 弾が当たって相手を押す運動量 [N·s]（2026-12-16 案 A：作用・反作用）。砲から撃ち出す弾は、撃つときに撃った側が受けた反動と同じ運動量 p を持つ（fire・散弾・レイノスの武器が入れる）。
 // 撃つ側に反動を残さない弾（自分で飛ぶバズーカ・ミサイル、敵の砲台の弾など）は、弾のエネルギー E から 2E ÷ 速さ。光は押さない。傷（減る耐久力）は別に E で数える
 function shotP(s, E, L) { return s.light ? 0 : s.p != null ? s.p : 2 * E / L; }
@@ -935,4 +941,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { LY_JUMP, L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, hitEn, enBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U };
+if (typeof module !== 'undefined') module.exports = { LY_JUMP, L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, hitEn, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U };
