@@ -49,3 +49,12 @@
 
 - `MECHS` に絵の大きさの欄（今の `mechNow === 'l'`）。
 - 場面の自機の値の組は `MECHS[game].pset`。
+
+## 3. 入れた結果（2026-12-16）
+
+- 2.3 は PR #205 で入れた（`MECHS.art`・`MECHS[game].pset`）。
+- 2.1・2.2 を入れた。`sim.js` の表 `KITS`（`none`・`v`・`l`・`l2`）。1 行に `game`（威力の単位の作品）・`fire(c)`・`first(a)`・`next(a)`・`name(a)`・`hud(m, a)`・`pick(m, kind)`。引くのは `kitOf(m)`（武器を持たない機体は `none`）。`valkenArms` も `kit: 'v'` を持つ。
+  - 撃つ処理 3 つ（と武器なしのバルカン）は中身を変えずに `fire` へ移した。箱を取る決まり（`armsPick` のヴァルケンの部分と武器なしの P）は `pick` へ。`armsPick` は H（耐久力）だけを持ち、残りは一式へ渡す。
+  - 弾の威力 1 あたりの J は `kitJ(m)`＝`GAME_U[一式の作品].hit × dmgJ` の 1 つ（自機の弾・敵の機体の弾とも）。レイノスの弾の威力は `LWPN.pw` のまま（前は ×dmgMG）。D-D の子弾は威力 2 と親の `eJ`、GL・MGL の爆発の比は `n ÷ 弾の威力`（同じ単位）。
+  - `page.html` の武器の切りかえ・名前・表示は表を引くだけ（`kitOf(w.m)`）。違いが 1 つ：武器を持たない機体（試験場）の表示も、主砲を選んでいるときは「主砲」と出す（前は L と P のまま）。
+- 測定：`run_all.sh` の出力は直す前と全部同じ（動き c2389365、描画 7b1c1e9d27）。`measure/run_all_stage3_kits_20261216.txt`。
