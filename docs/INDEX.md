@@ -130,6 +130,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-82.md` | ヴァルケン プログラム解析 82（2026-12-16）：「片方だけ」の物を両方で確かめる（その 1） |
 | `handoff/valken-code-analysis-83.md` | ヴァルケン 解析 83：残りの 5 行を「両方」に（場面 10 の 60、場面 11 の 00、場面 16 の 70・72・7A・78、場面 17 の最後の敵） |
 | `handoff/valken-code-analysis-84.md` | ヴァルケン 解析 84：浅かった所を両方で深める（V16・V19・V24・V26・V28・V50・V69・V71） |
+| `handoff/valken-code-analysis-85.md` | ヴァルケン解析 85：V46 場面 7 の樽（地図の書きかえ）と V28 副番号 8（吹き飛ぶ物） |
 
 ### レイノス（MD）の解析（`docs/handoff/`、36 本）
 
