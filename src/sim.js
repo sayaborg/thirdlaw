@@ -124,7 +124,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // 遊びの乱数（面ごとの種 s.seed を進めて [0, 1) を返す）。全部の面がこの 1 つを使う（設計の見直し 5 回目の 2.1）。式は今までの写しと同じ線形合同。
 //  割る数は 2^31（0x80000000）にそろえた：前の写し 4 つは 0x7fffffff で割っていて、ちょうど 1 が出ることがあった。
 // 面の係の拍子：原作の 1 フレーム（1/fps 秒）ごとに fn を呼ぶ。端数は o.acc に残す（どの係もこれを使う。段階 3、設計の見直し 7 回目）
-function perFrame(o, dt, fps, fn) { o.acc = (o.acc || 0) + dt; while (o.acc >= 1 / fps) { o.acc -= 1 / fps; fn(); } }
+//  k：端数を持つ欄の名前（係は acc。敵の操縦者は pacc。敵の acc は加速の値なので別の名前）
+function perFrame(o, dt, fps, fn, k = 'acc') { o[k] = (o[k] || 0) + dt; while (o[k] >= 1 / fps) { o[k] -= 1 / fps; fn(); } }
 const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
 const sgn = v => v < 0 ? -1 : 1;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
