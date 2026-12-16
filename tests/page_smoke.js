@@ -28,20 +28,20 @@ key('KeyD', true); frames(240); key('KeyD', false); key('Space', true); frames(6
 console.log('ステージ1：360 フレーム 動いた。速度の表示「' + els.hSpd.textContent + '」');
 const has2 = vm.runInContext('typeof STAGE2 !== "undefined" && !!STAGE2', ctx);
 if (has2) {
-  els.selStage.value = '2'; els.selStage._l.change.forEach(f => f({ target: els.selStage }));
+  els.selStage.value = 'v:1'; els.selStage._l.change.forEach(f => f({ target: els.selStage }));
   frames(60); key('KeyW', true); frames(90); key('KeyW', false); key('KeyG', true); key('KeyG', false);
   els.cv._l.mousedown.forEach(f => f({ clientX: 700, clientY: 300, button: 0, preventDefault() {} }));
   frames(3200);
   console.log('ステージ2：' + (60 + 90 + 3200) + ' フレーム 動いた。状態「' + els.hMode.textContent + '」 ' + els.hZg.textContent + '　表示「' + els.msg.textContent + '」');
 } else console.log('ステージ2：この版には原作のデータがないので、選べない（確認のみ）');
 const has3 = vm.runInContext('typeof STAGE3 !== "undefined" && !!STAGE3', ctx);
-if (has3) for (const v of ['3', '4']) {
+if (has3) for (const v of ['v:2', 'v:3']) {
   els.selStage.value = v; els.selStage._l.change.forEach(f => f({ target: els.selStage }));
   key('KeyD', true); frames(600); key('KeyD', false); key('Space', true); frames(30); key('Space', false); frames(600);
-  console.log('ステージ3（' + (v === '3' ? '外' : '中') + '）：1230 フレーム 動いた。状態「' + els.hMode.textContent + '」 ' + els.hZg.textContent);
+  console.log('ステージ3（' + (v === 'v:2' ? '外' : '中') + '）：1230 フレーム 動いた。状態「' + els.hMode.textContent + '」 ' + els.hZg.textContent);
 } else console.log('ステージ3：この版には原作のデータがないので、選べない（確認のみ）');
 // タッチ：無重力の試験場で、左スティックを右上へ、右スティックを触れるだけ（シールド）→ ずらす（射撃）
-els.selStage.value = '5'; els.selStage._l.change.forEach(f => f({ target: els.selStage }));
+els.selStage.value = 't:zerog'; els.selStage._l.change.forEach(f => f({ target: els.selStage }));
 const ptr = (type, id, x, y) => { const e = { pointerType: 'touch', pointerId: id, clientX: x, clientY: y, preventDefault() {}, stopPropagation() {} }; if (type === 'pointerdown') els.wrap._l.pointerdown.forEach(f => f(e)); else (listeners[type] || []).forEach(f => f(e)); };
 ptr('pointerdown', 1, 100, 400); ptr('pointermove', 1, 140, 370); frames(120); const v1 = els.hSpd.textContent;
 ptr('pointerdown', 2, 600, 400); frames(30); ptr('pointermove', 2, 650, 400); frames(60); els.bWeapon.click(); frames(60);
@@ -53,18 +53,18 @@ console.log('試験場（タッチ）：左スティックを右上へ 2 秒で�
   console.log('キー：Q で スロー ' + q[0] + ' 回・武器 ' + q[1] + ' 回、続けて T で スロー ' + (nS - q[0]) + ' 回・武器 ' + (nW - q[1]) + ' 回' + (ok ? '' : '　NG')); if (!ok) process.exitCode = 1; key('KeyT', true); key('KeyT', false); }
 // 機体を選んだあとの値（試作 189）：面（3 作と試験場）× 機体 3 機で、耐久力・威力 1 あたりの J・値の組に抜けが無いこと
 { const T = vm.runInContext('TL_TEST', ctx), bad = []; let n = 0; const fin = v => typeof v === 'number' && isFinite(v);
-  const sts = ['1', '5']; if (vm.runInContext('typeof LEYNOS1 !== "undefined" && !!LEYNOS1', ctx)) sts.push('7'); if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx)) sts.push('104', '121');
+  const sts = ['v:0', 't:zerog']; if (vm.runInContext('typeof LEYNOS1 !== "undefined" && !!LEYNOS1', ctx)) sts.push('l:1'); if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx)) sts.push('v:4', 'l2:1');
   for (const st of sts) for (const mc of ['auto', 'v', 'l', 'l2']) { els.selStage.value = st; els.selStage._l.change.forEach(f => f({ target: els.selStage })); T.mech(mc); frames(3); n++;
     const q = T.w(), m = q.m, P_ = vm.runInContext('P', ctx), lost = Object.entries(P_).filter(([k, v]) => v === undefined || (typeof v === 'number' && !isFinite(v))).map(e => e[0]);
     if (!fin(m.hp) || !fin(m.hpMax) || !(m.hpMax > 0) || !fin(q.dmgJ) || !fin(q.enJ) || !fin(m.x) || lost.length) bad.push('面 ' + st + '・機体 ' + mc + '（hp ' + m.hp + '／' + m.hpMax + '、dmgJ ' + q.dmgJ + '、enJ ' + q.enJ + (lost.length ? '、P の抜け ' + lost : '') + '）'); }
   els.selMech.value = 'auto'; console.log('機体を選んだあとの値：面 ' + sts.length + ' × 機体 4 通り ＝ ' + n + ' 通り、' + (bad.length ? 'NG ' + bad.join('／') : 'ok')); if (bad.length) process.exitCode = 1; }
 // 磁石の靴（試作 189）：画面の版で、無重力の床のある面（ステージ3 の外・大気圏突入・レイノス2 任務 6）に入ったとき、機体を替えても磁石が入っていること。試作 177〜188 は、機体の値の組を入れるときに消えていた
 if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) && has3) { const T = vm.runInContext('TL_TEST', ctx), r = [];
-  for (const st of ['3', '105', '126']) for (const mc of ['auto', 'l']) { els.selStage.value = st; els.selStage._l.change.forEach(f => f({ target: els.selStage })); T.mech(mc); frames(5); r.push(st + '/' + mc + '=' + vm.runInContext('P.aMag', ctx)); }
+  for (const st of ['v:2', 'v:5', 'l2:6']) for (const mc of ['auto', 'l']) { els.selStage.value = st; els.selStage._l.change.forEach(f => f({ target: els.selStage })); T.mech(mc); frames(5); r.push(st + '/' + mc + '=' + vm.runInContext('P.aMag', ctx)); }
   T.mech('auto'); const ok = r.every(q => parseFloat(q.split('=')[1]) > 0); console.log('磁石の靴（面/機体＝引く強さ m/s²）：' + r.join('、') + (ok ? '　ok' : '　NG')); if (!ok) process.exitCode = 1; }
 // 進行：ステージを終えたら次へ移るか（終わった印を立てて、数秒回す）
 { const T = vm.runInContext('TL_TEST', ctx), seq = [];
-  els.selStage.value = '1'; els.selStage._l.change.forEach(f => f({ target: els.selStage })); frames(10); seq.push(T.stage());
+  els.selStage.value = 'v:0'; els.selStage._l.change.forEach(f => f({ target: els.selStage })); frames(10); seq.push(T.stage());
   T.w().s1.clear = true; frames(300); seq.push(T.stage());
   if (has2) { T.w().s2.clear = true; frames(300); seq.push(T.stage()); }
   if (has3) { T.w().s3.next = 'inn'; frames(30); seq.push(T.stage()); { const q = T.w(); q.s3.exit = true; q.m.x = q.s3.X(1995); } frames(300); seq.push(T.stage() + '（' + els.msg.textContent + '）'); }
