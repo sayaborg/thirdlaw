@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, rnd, perFrame, gameUnits, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
+  const A = node ? require('./sim.js') : { P, rnd, perFrame, heldPerFrame, gameUnits, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/stage3data.js').STAGE3 : (typeof STAGE3 !== 'undefined' ? STAGE3 : null);
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）           // 1 px/フレーム ＝ 9 m/s
@@ -70,11 +70,11 @@ const S3 = (function () {
   //  歩く 96 f → 止まって撃つ 80 f をくり返す。歩く間：向いている側へ歩く。数え（毎フレーム 1）が 64 の倍数で向きを選び直す（目標は自機の横 ＋ 物ごとのずれ）。256 の倍数で跳ぶ。
   //  撃つ間：入力 0、自機の側を向き、24・32・40・48 f 目に自機をねらって 1 発ずつ（2.5 px／f、傷 8）。跳び・向きを見るのは歩く段だけとした【推定】
   //  機体の物理は 1 フレームに何回か呼ぶので、数えは 1 フレームに 1 回だけ進める（レイノス2 の l2w と同じ）
-  function walkPilot(w, e, em, dt) { const m = w.m; e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.last) return e.last; e.pacc -= 1; e.c++; e.t7++;
+  function walkPilot(w, e, em, dt) { const m = w.m; return A.heldPerFrame(e, dt, FPS, () => { e.c++; e.t7++;
     let o;
     if (e.ph === 0) { const jump = (e.c & 255) === 0; if (!jump && (e.c & 63) === 0) e.dir = (m.x - em.x) / PX + e.off < 0 ? -1 : 1; if (e.t7 >= 96) { e.ph = 1; e.t7 = 0; } o = { mx: e.dir, jump }; }
     else { e.dir = m.x < em.x ? -1 : 1; if (e.t7 >= 24 && e.t7 <= 48 && e.t7 % 8 === 0) aimed(w, { x: em.x, y: e.y + e.cy }, 2.5, 8, 'shotEn'); if (e.t7 >= 80) { e.ph = 0; e.t7 = 0; } o = { mx: 0, jump: false }; }
-    e.fr = Math.floor(e.c / 5) % 20; e.mir = e.dir > 0; e.last = { mx: o.mx, jump: false }; return o; }
+    e.fr = Math.floor(e.c / 5) % 20; e.mir = e.dir > 0; return o; }); }
   // 歩兵（ヴァルケン 種類 4A・62。プ＋実。解析 82 の 3.4）：96 フレーム歩き（最高速 0.75 px/f）、止まって自機の側を向き、表を 8 フレームずつ進めて撃つ。弾は自機をねらって 2.5 px/f、傷は組の値
   //  stop：止まる長さ（f）、at：撃つフレーム（止まってから）、dmg：傷。4A は副番号 0・2 で違う（組 $83:ABEF・$83:AC1F）、62 は組 $83:C300
   //  原作は機体と同じ考える処理（256 f ごとに跳ぶ。解析 81）も使うが、跳びは入れていない【未】

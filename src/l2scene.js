@@ -50,7 +50,7 @@
     // 飛ぶ大きい敵（表 $06039C02）：待つ長さ・撃つ長さ。宇宙の大きい敵（表 $06039EB2）：速さの足し方・止まり方・最大の速さ・上下の速さ（どれも /16）
     // レイノス2 の歩く機体（種類 $060A1D50。解析 31）：歩く（60〜240 f、自機の方へ。毎フレーム 1/256 で跳ぶ）→ 撃つ（180 f）→ 止まる（53〜180 f）→ 撃つ → 歩く…をくり返す。
     //  撃つ間（解析 31・検証 36.1。プ＋実）：ねらう始めに、自機の足もとの 16 px 上への向きを、機体の前からの向き ±168/1024 周（±59°）に収めて目標にする。腕は 1 f に turn/1024 周ずつ目標へ寄り、数えが wAim（難しさの表）に届くと 1 発（記録 $06039114、4 px／f）。撃ったあと wCool/4 f おいて、またねらう始めへ。弾の出る所は、点 (6, 8) px（前・下）を腕の向きで回して足もとから 27 px 上（撃つ姿の絵の縦のずれ）に足した所。値は難しさ 3 のもの（表 $06039BAE）。〔訂正 試作 242〕前は腕をすぐ向け、的は自機の胴、出る所は (12, 20) px だった
-    l2w: (w, e, em, dt) => { const s = w.st, m = w.m; e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return { mx: e.ph === 'move' ? e.d7 : 0, jump: false }; e.pacc -= 1;   // 機体の物理は 1 フレームに何回か呼ばれるので、1 フレームに 1 回だけ進める
+    l2w: (w, e, em, dt) => { const s = w.st, m = w.m; return A.heldPerFrame(e, dt, FPS, () => {   // 機体の物理は 1 フレームに何回か呼ばれるので、1 フレームに 1 回だけ進める
       if (!e.ph) { e.ph = 'move'; e.pt = 60 * (1 + Math.floor(rnd(s) * 4)); e.d7 = m.x > em.x ? 1 : -1; e.walk = 1; }
       if (--e.pt <= 0) { if (e.ph === 'shoot') { e.walk ^= 1; if (e.walk) { e.ph = 'move'; e.pt = 60 * (1 + Math.floor(rnd(s) * 4)); e.d7 = m.x > em.x ? 1 : -1; } else { e.ph = 'idle'; e.pt = 53 + Math.floor(rnd(s) * 128); } } else { e.ph = 'shoot'; e.pt = GLT.wShoot[gl1(w)]; e.aim = 0; } }
       if (e.ph === 'move') return { mx: e.d7, jump: rnd(s) < 1 / 256 };
@@ -61,7 +61,7 @@
         if (--e.aim <= 0) { e.cool = GLT.wCool[g] / 4; const th = -e.arm * U1024, c = Math.cos(th), sn = Math.sin(th);
           if (e.arms) return { mx: 0, jump: false, fire: true, ax: em.x + side * c * 100 * PX, ay: em.y + sn * 100 * PX };   /* 一式の武器（試作 191）：同じ拍子とねらいで MG-120 を 1 発 */
           l2shot(w, '06039114', em.x + side * (Q.at[0] * c + Q.at[1] * sn) * PX, foot(em) + (Q.at[2] + Q.at[0] * sn - Q.at[1] * c) * PX, Math.atan2(sn, side * c)); } }   // 出る所：点 at[0..1]（前・下）を腕の向きで回し、足もとから上へ at[2] px。弾の向きは腕の向き。画面の外でも撃つ（実：560 px 離れていても弾が出た）
-      return { mx: 0, jump: false }; },
+      return { mx: 0, jump: false }; }); },
     // 〔試作 225〕歩く機体の別種（$060A2BB4。レイノス2 解析 58 の 2・5 章、検証 36.2・37 章。プ＋実）：R1 の始めの処理 $060A1D50 は、難しさ（$002FFC00）が 4 以上ならこの別種へ飛ぶ。だから GL 4・5 では R1 の置き場所と「種類 17」が出す物が全部これになる（L2E）。
     //  耐久力 300（R1 は 200）。点と倒した量は R1 と同じ。撃つのは誘導弾だけ（R1 の弾は撃たない。検証 36.2 でプ）。
     //  動き（検証 37.1。プ）：選ぶたびに自機の側を向き、印で 2 つを交互に選ぶ（始めは走る）。歩く ((乱数 & 3)＋1)×60 f、自機の側へ。走る (乱数 & 127)＋53 f、向いている側へ（ダッシュの入力）。どちらも毎 f 1/256 で跳ぶ（走る間は走りながら跳ぶ）。
@@ -69,7 +69,7 @@
     //   〔訂正 試作 242〕前は選び方を半々の乱数、長さを実測の幅（歩く 4〜241・走る 2〜155 f）、走ったあと半々で「止まる 41＋11 f」とした【推定】。止まる 41 f は走りの 2.5 px／f から 1/16 ずつ落ちる長さと読める（物理の減速が受け持つ）
     //  誘導弾（$060A2D94・$060A2DD8。検証 37.2）：待つ（表の待つ f）→ 自機が前にいれば、8 f おきに表の発数だけ撃つ → 待つ。出る所は前へ 8 px、縦は姿の絵の縦のずれ − 7 px（姿ごとに違い、実測 22〜36 px 上。試作は姿を持たないので 29 px 上【推定】）。威力は MSLPW.big（当たり 528・爆発 42、爆発の点 ±8）。
     //   表 $06039BDE（難しさ 0〜5）：発数・待つ f・曲がる間
-    l2w4: (w, e, em, dt) => { const s = w.st, m = w.m, B = R1B, g = s.gl || 3, R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1)), Bt = () => Math.floor(rnd(s) * 256); e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return e.in4; e.pacc -= 1;
+    l2w4: (w, e, em, dt) => { const s = w.st, m = w.m, B = R1B, g = s.gl || 3, R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1)), Bt = () => Math.floor(rnd(s) * 256); return A.heldPerFrame(e, dt, FPS, () => {
       const to = m.x > em.x ? 1 : -1, go = (ph, T) => { e.ph = ph; e.pt = T; };
       const pick = () => { e.d7 = to; e.alt = !e.alt; if (e.alt) go('run', (Bt() & B.run[0]) + B.run[1]); else go('walk', ((Bt() & B.walk[0]) + 1) * B.walk[1]); };
       if (!e.ph) pick();
@@ -78,15 +78,15 @@
       const air = e.ph === 'fall' || e.ph === 'rfall', ground = em.feet.some(f => f.st === 'ST' || f.st === 'RL'); if (air && e.pt <= 0 && ground) { if (e.ph === 'fall') go('land', B.land); else pick(); }
       if (e.mc == null) e.mc = B.tab[1][g]; if (e.mf) { if (--e.mf % B.every === 0) l2msl(s, w, em.x + (e.d7 || to) * B.at[0] * PX, em.y + B.at[1] * PX, e.d7 || to, B.tab[2][g], MSLPW.big); if (e.mf <= 0) e.mc = B.tab[1][g]; }
       else if (--e.mc <= 0 && (m.x - em.x) * (e.d7 || to) > 0) e.mf = B.tab[0][g] * B.every;
-      return (e.in4 = { mx: e.ph === 'land' || e.ph === 'jset' ? 0 : e.d7, dash: e.ph === 'run' || e.ph === 'rset' || e.ph === 'rup' || e.ph === 'rfall', jump: e.ph === 'jup' || e.ph === 'rup' }); },
+      return ({ mx: e.ph === 'land' || e.ph === 'jset' ? 0 : e.d7, dash: e.ph === 'run' || e.ph === 'rset' || e.ph === 'rup' || e.ph === 'rfall', jump: e.ph === 'jup' || e.ph === 'rup' }); }); },
     // 試合の 2 人目（上の R12[1]。検証 31 章）：撃つ（gn 発）→ 待つ（ダッシュで向いている方へ）か歩く（自機の側へ）を交互に → 撃つ…
-    duel2: (w, e, em, dt) => { const s = w.st, m = w.m, Q = R12[1], B = () => Math.floor(rnd(s) * 256); e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return e.in2; e.pacc -= 1;
+    duel2: (w, e, em, dt) => { const s = w.st, m = w.m, Q = R12[1], B = () => Math.floor(rnd(s) * 256); return A.heldPerFrame(e, dt, FPS, () => {
       if (!e.ph || (e.ph === 'shoot' && e.gn <= 0)) { e.alt = !e.alt; if (e.alt) { e.ph = 'wait'; e.pt = (B() & Q.wait[0]) + Q.wait[1]; e.d7 = em.facing || 1; } else { e.ph = 'walk'; e.pt = ((B() & Q.walk[0]) + 1) * Q.walk[1]; e.d7 = m.x > em.x ? 1 : -1; } }
       else if (e.ph !== 'shoot' && --e.pt <= 0) { e.ph = 'shoot'; e.gn = Q.len; }
-      return (e.in2 = e.ph === 'shoot' ? { mx: 0, jump: false } : { mx: e.d7, dash: e.ph === 'wait', jump: rnd(s) < Q.jump }); },
+      return (e.ph === 'shoot' ? { mx: 0, jump: false } : { mx: e.d7, dash: e.ph === 'wait', jump: rnd(s) < Q.jump }); }); },
     // 腕を回す量（1 フレームに 1/1024 周の何個分か。$060332A4 に渡す量。解析 56 の 1・4 章）：hv は強い機体（68 機の砲は R19）
     // レイノス2 任務 4 の強い機体（種類 $060A4A84。解析 36。実）：動く（70〜210 f）→ 約 68 f 撃ちつづける（ほぼ 1 フレームに 1 発。弾は 16 px／f、20 f で消える。記録 $06039218）をくり返す
-    l2hv: (w, e, em, dt) => { const s = w.st, m = w.m; e.pacc = (e.pacc || 0) + dt * FPS; if (e.pacc < 1 && e.ph) return { mx: e.ph === 'move' ? e.d7 : 0, jump: false }; e.pacc -= 1;
+    l2hv: (w, e, em, dt) => { const s = w.st, m = w.m; return A.heldPerFrame(e, dt, FPS, () => {
       if (!e.ph) { e.ph = 'move'; e.pt = 70 + Math.floor(rnd(s) * 140); e.d7 = m.x > em.x ? 1 : -1; }
       if (--e.pt <= 0) { if (e.ph === 'move') { e.ph = 'fire'; e.pt = 68; } else { e.ph = 'move'; e.pt = 70 + Math.floor(rnd(s) * 140); e.d7 = m.x > em.x ? 1 : -1; } }
       const hd = (e.hp1 == null ? e.hp : e.hp1) - e.hp; e.hp1 = e.hp; if (hd > 0) { const k = L2HIT.find(q => hd >= q[0]); if (k) e.r4 = k[1]; } if (e.r4 > 0) e.r4--;   // 撃たれた反応の数え（下の L2HIT）
@@ -95,7 +95,7 @@
       e.arm = turnTo(e.arm || 0, want, L2TURN.hv); const a = e.arm;   // 〔訂正 試作 222〕腕は今の向きから 1 フレームに 12/1024 周ずつ寄せる（$060332A4、r10＋10 ＝ 12。解析 56 の 1 章。前は「すぐ向ける」）
       if (e.arms) return { mx: 0, jump: false, fire: true, ax: em.x + side * Math.cos(a) * 100 * PX, ay: em.y + Math.sin(a) * 100 * PX };   /* 一式の武器（試作 191）：撃ちつづける間、MG-120 の引き金を引いたまま（5 フレームに 1 発になる） */
       l2shot(w, '06039218', em.x + side * 14 * PX, em.y + 20 * PX, Math.atan2(Math.sin(a), side * Math.cos(a)), { big: 0 });
-      return { mx: 0, jump: false }; },
+      return { mx: 0, jump: false }; }); },
   };
   const R1G = { up: 16, lim: [-168, 168], at: [6, 8, 27] };   // 上の l2w（R1 の撃つ間。検証 36.1）。腕の回る量は難しさの表 GLT.wTurn
   const R1B = { walk: [3, 60], run: [127, 53], rset: 5, rup: [22, 32], jset: 8, jup: [22, 38], land: 8, jump: 1 / 256, every: 8, at: [8, 29], hp: 300,
