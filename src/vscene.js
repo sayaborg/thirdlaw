@@ -11,8 +11,15 @@ const VS = (function () {
     const E = 64; // 地図の端は壁（ステージ3 と同じ）
     s.terrain = rects => { s.cur = rects; s.stat = rects.map(r => r.length > 5 ? [r[0] * PX, r[2] * PX, (H - Math.min(r[5], r[6])) * PX, (H - r[3]) * PX, 0, (H - r[5]) * PX, (H - r[6]) * PX]
       : [r[0] * PX, r[2] * PX, (H - r[1]) * PX, (H - r[3]) * PX, r[4] || 0]);
-      s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]); };
-    s.terrain(d.rects);
+      const W = s.W; s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]); };
+    // 地図の並べ方（解析 76）：区切り [元の横 a, 元の横 b, 置く横 o] の並び。地図の a〜b を横 o から置く。当たりも絵（page.html）も同じ並びを使う。
+    // 初めは地図 1 枚をそのまま（[[0, W, 0]]）。原作が地図をくり返して使う所（場面 9 の画面が進む区間）は、場面がこの並びを伸ばす
+    s.layout = segs => { s.segs = segs; s.W = Math.max(...segs.map(q => q[2] + q[1] - q[0])); const out = [];
+      for (const [a, b, o] of segs) for (const r of d.rects) { if (r[2] <= a || r[0] >= b) continue; const k = o - a;
+        if (r.length > 5) { if (r[0] >= a && r[2] <= b) out.push([r[0] + k, r[1], r[2] + k, r[3], r[4], r[5], r[6]]); continue; }   // 坂は区切りをまたがない物だけ
+        out.push([Math.max(r[0], a) + k, r[1], Math.min(r[2], b) + k, r[3], r[4]]); }
+      s.terrain(out); };
+    s.layout([[0, W, 0]]);
     // 地図の一部を空きにする（原作が地図のブロックを書きかえる所。地図の座標の四角 x0〜x1・y0〜y1。重なる坂は落とす。レイノスの s.carve と同じ作り）
     s.carve = (x0, y0, x1, y1) => { const out = []; for (const r of s.cur) { if (r[2] <= x0 || r[0] >= x1 || r[3] <= y0 || r[1] >= y1) { out.push(r); continue; } if (r.length > 5) continue;
         if (r[1] < y0) out.push([r[0], r[1], r[2], y0, r[4]]); if (r[3] > y1) out.push([r[0], y1, r[2], r[3], r[4]]); const ya = Math.max(r[1], y0), yb = Math.min(r[3], y1);
@@ -50,6 +57,16 @@ const VS = (function () {
   const hurt = (w, d) => { const m = w.m; if (m.hp <= 0 || w.ghost) return; m.hp -= d; m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); };
   const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
   // 配置の物が出る条件（$84:D631〜D706。解析 56 の 6 章）：画面のまわりの幅 32 px の帯（外の四角 横 −48〜303・縦 −48〜271 の中で、内の四角 横 −16〜271・縦 −16〜239 の外）に入ったとき。画面の中に最初からある物は出ない
+  // 勝手に進む画面（場面 9・16。原作はどちらも画面が毎フレーム 5 px 進み、自機はダッシュに書きかえられて走りつづける：$82:A7D9。解析 36・57・76）。
+  // 速さは、原作の 5 px／f（42 m/s）ではなく、自機の歩きの最高速（値の組の vWalk）にする。原作の速さは試作の脚の約 3 倍で、引きずると脚が地面に埋まって動けなくなった（解析 76 の 5 章）【案。ご判断待ち】
+  // 【案】力を足さないために、画面の左から 100 px の所に、画面といっしょに進む見えない壁を置き、自機はそれに押されて進む（ふれて押されるだけ）。on が偽になると壁を外す
+  // 進み始めるときは、自機が壁より前（壁の右 32 px 以上）に来るよう画面を置く（壁の中に自機を置かない）
+  const WALL = 100;
+  const autoScroll = (s, on, m) => { if (on) { if (!s.auto) s.camL = Math.min(s.camL, s.mx(m.x) - WALL - 32); const v = A.P.vWalk / PX / FPS; s.auto = 1; s.camL += v; if (s.push) s.dyn = s.dyn.filter(r => r !== s.push); s.push = null;
+      if (s.mx(m.x) >= s.camL + WALL - 2 * v) { s.push = [s.X(s.camL - 200), s.X(s.camL + WALL), s.Y(0), s.Y(s.H), 0]; s.dyn.push(s.push); } s.solids(); }   // 自機が壁より後ろに残ったら（引っかかって置いていかれたら）、壁は自機をすりぬけて先へ行く（ユーザーの決定 2026-12-02）
+    else if (s.auto) { s.auto = 0; s.dyn = s.dyn.filter(r => r !== s.push); s.push = null; s.solids(); } };
+  // 走りつづける（原作は立った状態をダッシュに書きかえる。$82:A7D9。解析 36）：画面が進む間は、右を押し続けているのと同じにする。跳ぶことはできる。物理は自機と同じ
+  const runOn = (s, w, inp) => s.auto && w.m.hp > 0 ? Object.assign({}, inp, { mx: 1 }) : inp;
   const band = (s, o) => { const x = o.x - s.camL, y = o.y - s.camT; return x >= -48 && x < 304 && y >= -48 && y < 272 && !(x >= -16 && x < 272 && y >= -16 && y < 240); };
   const mk = (type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, t: 0 }, o);
   const SCN = {};
@@ -301,29 +318,33 @@ const VS = (function () {
   // ── 場面 9：雪の森（原作のステージ6 の始め）。解析 18（実測）・23・24（プログラム） ──
   //  耐久力 2000 の敵（$82:CB84）が 1 機ずつ、3 回来る。動きは台本：4 本の台本（表 $83:B3AA）から乱数で 1 本を選び、時刻ごとに「目標の横の位置（画面の中の x）」と「跳ねる速さ（上へ 2 か 4 px／f）」を入れる。台本の終わりで次の 1 本を選び直す
   //  投げる物（$82:CBBA）：重力で落ちて跳ねる。当たると傷 20。3 機目を倒すと、敵のアサルトスーツ 4 機（種類 36、耐久 240。場面 7 と同じ決まり）。右の端で場面 10 へ
-  //  敵の当たりの箱は 64×32（$83:B1E7。解析 67）。【仮】自機が雪の上を滑り続ける動き（原作 $82:895B）は入れていない。場面を抜ける位置（x 1400）。敵の横の寄り方は $82:E6B2（解析 55）
+  //  敵の当たりの箱は 64×32（$83:B1E7。解析 67）。4 機と戦う間は、画面が進み、自機は走りつづける（場面 16 と同じ autoScroll。速さは autoScroll の注。解析 76、ユーザーの決定 2026-12-16）。地図の横 0〜512 は 512 px ごとに同じ形なので、その区切りを画面の先へ並べ足し、残りの地図（512〜）はいちばん先に置く。4 機のあとは並べ足すのをやめ、自機は残りの地図を歩く。【仮】場面を抜ける位置（x 1400）。敵の横の寄り方は $82:E6B2（解析 55）
   const S9 = { scr: [[[48, 'x', 192], [88, 'j', 4], [96, 'x', 208], [161, 'x', 64], [320, 'x', 128], [321, 'j', 2], [384, 'x', 192], [400, 'x', 224], [448, 'x', 112], [576, 'e']],
     [[32, 'j', 2], [96, 'x', 64], [160, 'x', 208], [320, 'x', 128], [384, 'x', 160], [400, 'j', 2], [544, 'x', 64], [552, 'j', 4], [640, 'x', 192], [672, 'e']],
     [[48, 'x', 32], [88, 'j', 2], [96, 'x', 160], [160, 'j', 4], [256, 'x', 64], [272, 'e']],
-    [[32, 'x', 128], [96, 'j', 2], [104, 'x', 208], [160, 'j', 4], [176, 'x', 32], [208, 'e']]], out: 1400, g: 0.1484 };
+    [[32, 'x', 128], [96, 'j', 2], [104, 'x', 208], [160, 'j', 4], [176, 'x', 32], [208, 'e']]], out: 1400, g: 0.1484, loop: 512 };
   SCN[9] = {
-    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.bombs = []; s.act = []; s.kills = 0; s.wait = 120; s.todo = s.d.objs ? s.d.objs.map(o => ({ k: o[0], x: o[1], y: o[2], sub: o[3] })) : []; say(s, '雪の森。浮いて来る敵を 4 機倒せ', 5); },
+    start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.bombs = []; s.act = []; s.kills = 0; s.wait = 120; s.todo = s.d.objs ? s.d.objs.map(o => ({ k: o[0], x: o[1], y: o[2], sub: o[3] })) : []; s.reps = 1; say(s, '雪の森。浮いて来る敵を 4 機倒せ', 5); },
     tick(s, w) { const m = w.m, px = s.mx(m.x);
       if (!s.boss && s.kills < 4 && --s.wait <= 0) { const k = s.kills, sx = [320, -64, 320, 128][k];   // 4 機が 1 機ずつ：右から、左から、右から、最後は下から跳び上がる（表 $83:B1FC〜B21C。解析 33）
         const e = s.boss = mk('v9boss', 2000, [32, 16], { x: s.X(s.camL + sx), y: k === 3 ? s.Y(s.camT + 250) : m.y + 40 * PX, ly: 1, col: '#9aa8c0', sc: S9.scr[Math.floor(rnd(s) * 4)], st: 0, ct: 0, gx: k === 1 ? 64 : 192, uv: k === 3 ? 8 : 0, op: 0 }); w.enemies.push(e); say(s, '敵が来る（' + (k + 1) + '/4）', 3); }
-      const e = s.boss; if (e) { if (e.hp <= 0) { s.boss = null; s.kills++; s.wait = [256, 128, 128, 256][Math.min(3, s.kills)]; if (s.kills >= 4) { s.limR = null; say(s, '4 機とも倒した。右へ進め', 5); } }
+      const e = s.boss; if (e) { if (e.hp <= 0) { s.boss = null; s.kills++; s.wait = [256, 128, 128, 256][Math.min(3, s.kills)]; if (s.kills >= 4) say(s, '4 機とも倒した。右へ進め', 5); }
         else { e.ct++; while (e.st < e.sc.length && e.ct >= e.sc[e.st][0]) { const q = e.sc[e.st++]; if (q[1] === 'x') e.gx = q[2]; else if (q[1] === 'j') e.uv = q[2]; else { e.sc = S9.scr[Math.floor(rnd(s) * 4)]; e.st = 0; e.ct = 0; } }
           e.vxp = ((e.vxp || 0) + (s.camL + e.gx - s.mx(e.x)) / 32) / 2; e.x += e.vxp * PX;   /* 横：速さ ＝（速さ ＋ 目標までの距離÷32）÷2（$82:E6B2。解析 55） */ e.uv -= S9.g; e.y += e.uv * PX; const g = A.groundAt(e.x, e.y + 40 * PX) + 20 * PX; if (e.y < g) { e.y = g; e.uv = Math.max(0, e.uv); }
           const esx = s.mx(e.x) - s.camL; if (esx < 64) e.op = Math.max(0, e.op - 1); else { e.op = (e.op + 1) % 182; if (e.op === 44 || e.op === 114) bomb7(s, w, e.x, e.y, -1.125, 1.75, 0, 20); }   // ふたの開け閉め（1 回り 182 フレーム）。開く途中で 2 回、傷 20 の物を左上へ投げる（横 −1.125、縦 −1.75 px／f。$84:BE5C〜）。画面の左の端（横 64 より左）では投げない
           if (tlist(e, TLB388) && m.x - e.x >= 64 * PX && e.y >= m.y - 64 * PX) shotH(w, e.x + 12 * PX, e.y, 1, 3.5, 12); } }   // 自機より 64 px 以上左にいて、自機より 64 px 以上下でないとき、右へ速い弾（3.5 px／f。$84:BE1B〜）。間合いの表は $83:B388（5 のあと 32・32・56・72・32・12・12 のくり返し。実：st_sc09_late の敵の ＋30・＋32）、傷 12（弾のひな形 $83:B354 の ＋0A）。解析 67
-      if (s.kills < 4) s.limR = Math.min(s.W - 256, 800);
+      // 画面が進む区間（解析 76）：地図の横 0〜512 の区切りを s.reps 回並べ、その先に残りの地図。画面の 3 区切り先まで並べておく。並べ足した分だけ、残りの地図の物と出口も先へ
+      if (s.kills < 4) { const n = Math.max(s.reps, Math.floor(s.camL / S9.loop) + 3); if (n > s.reps) { s.reps = n; const L = S9.loop, segs = [];
+          for (let k = 0; k < n; k++) segs.push([0, L, k * L]); segs.push([L, s.d.W, n * L]); s.layout(segs); s.solids(); } }
+      autoScroll(s, s.kills < 4 && m.hp > 0, m);
+      const sh = (s.reps - 1) * S9.loop;   // 残りの地図を置いた横のずれ
       // 3 機のあと：敵のアサルトスーツ 4 機（場面 7 の種類 36 と同じ）
-      if (s.kills >= 4) for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; const q = { type: 'suit', x: s.X(o.x), y: s.Y(o.y), hp: 240, hp0: 240, k7: 54, f7: 0, pilot: P7[54], cd: 5, sq: 0 }; s.act.push(q); w.enemies.push(q); }
+      if (s.kills >= 4) for (const o of s.todo) { if (o.done || !band(s, { x: o.x + sh, y: o.y })) continue; o.done = 1; const q = { type: 'suit', x: s.X(o.x + sh), y: s.Y(o.y), hp: 240, hp0: 240, k7: 54, f7: 0, pilot: P7[54], cd: 5, sq: 0 }; s.act.push(q); w.enemies.push(q); }
       for (const q of s.act) { if (q.hp <= 0) continue; q.f7++; if (q.seen === undefined) q.seen = q.hp; q.flee = q.hp < q.seen; if (q.flee) q.seen = Math.max(q.hp, q.seen - 1); const side = m.x > q.x ? 1 : -1; if (--q.cd <= 0) { q.cd = [112, 12, 12][q.sq++ % 3]; if ((q.face || -1) === side) aimed(w, { x: q.x, y: q.y + 20 * PX }, 2.5, 6); } }
       for (const b of s.bombs) { if (b.hp <= 0) continue; b.t++; b.bvy -= S7.g * PX; b.x += b.bvx; b.y += b.bvy;
         if (Math.abs(m.x - b.x) < 12 * PX && Math.abs(m.y - b.y) < 22 * PX) { hurt(w, b.dmg); b.hp = 0; m.ev.push(['boom', b.x, b.y]); } else if (b.t > 4 && A.solidAt(b.x, b.y)) { if (b.bn) { b.hp = 0; m.ev.push(['boom', b.x, b.y]); } else { b.bn = 1; b.bvy = Math.abs(b.bvy) * 0.5; b.y += 4 * PX; } } else if (b.t > 600) b.hp = 0; }
       s.bombs = s.bombs.filter(b => b.hp > 0); s.act = s.act.filter(q => q.hp > 0); w.enemies = w.enemies.filter(q => q.hp > 0);
-      if (s.kills >= 4 && px >= S9.out && !s.next) s.next = 10; },
+      if (s.kills >= 4 && px >= S9.out + sh && !s.next) s.next = 10; },
     status(s) { return '　敵 ' + Math.min(4, s.kills) + '/4' + (s.boss ? '　耐久 ' + Math.ceil(s.boss.hp) + '/2000' : ''); } };
   // ── 場面 10：洞くつと基地（原作のステージ6 の中ほど）。解析 18（実測）・25（プログラム。一部） ──
   //  種類 60（33 個、耐久 160）：動かない。触れると傷 20。種類 58（16 個、実測の耐久 1600）：隠れていて、自機が触れる範囲に入ると（乱数 0〜63 フレーム待って）現れて襲う
@@ -463,14 +484,12 @@ const VS = (function () {
       if (Math.abs(m.x - nx) < 10 * PX && Math.abs(m.y - ny) < 20 * PX) { hurt(w, 8); break; }
       if (sxp < 0 || sxp >= 256 || A.solidAt(nx, ny)) break; x = nx; y = ny; } };
   SCN[16] = {
-    input(s, w, inp) { if (s.auto && w.m.hp > 0) return Object.assign({}, inp, { mx: 1 }); return inp; },   // 走りつづける（原作は立った状態をダッシュに書きかえる。$82:A7D9。解析 36）：画面が進む間は、右を押し続けているのと同じにする。跳ぶことはできる。物理は自機と同じ
+    input: runOn,
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2], sub: o[3] })); s.big = null; s.bigDead = 0; say(s, '（最後の戦い）', 5); },
     tick(s, w) { const m = w.m;
       // 勝手に進む画面（解析 36・37。実機：カメラの横＝時計×5）。原作は自機の位置を画面に合わせて決めている。
-      // 【案】力を足さないために、画面の左から 100 px の所に、画面といっしょに 5 px/f で進む見えない壁を置き、自機はそれに押されて進む（ふれて押されるだけ）。
       // ユーザーの決定（2026-12-02）：「あくまで試作なので自機が進めなくてもよい」。斜めの通り道の段の天井に体が引っかかると、自機は置いていかれる（壁は自機をすりぬけて先へ行く）。
-      if (!s.bigDead && s.camL < s.W - 400) { s.auto = 1; s.camL += 5; if (s.push) s.dyn = s.dyn.filter(r => r !== s.push); s.push = [s.X(s.camL - 200), s.X(s.camL + 100), s.Y(0), s.Y(s.H), 0]; s.dyn.push(s.push); s.solids(); }
-      else if (s.auto) { s.auto = 0; s.dyn = s.dyn.filter(r => r !== s.push); s.push = null; s.solids(); }
+      autoScroll(s, !s.bigDead && s.camL < s.W - 400, m);
       const px = s.mx(m.x), py = s.my(m.y);
       if (py >= s.camT + 239 && m.hp > 0) hurt(w, 999);   // 画面の下（縦 239）に着くと耐久力が 0 になる（解析 36 の実測：何もしないと時計 1805 で足もとが無くなり、1837 に 0）
       if (s.auto && px < s.camL - 64 && !s.left) { s.left = 1; say(s, '置いていかれた（試作：この場面は通れないことがある）', 5); }
