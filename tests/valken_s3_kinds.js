@@ -18,6 +18,11 @@ const out = [];
   const y1 = s.my(m.y); for (let f = 0; f < 4; f++) frame(w, { crouch: true }); for (let f = 0; f < 6; f++) frame(w, { crouch: true, jump: true, jumpPressed: f === 0 }); for (let f = 0; f < 150; f++) frame(w);
   const y2 = s.my(m.y), p = w.enemies.find(e => e.type === 'plat' && Math.abs(s.my(e.y) - 1190) < 2); if (p) p.hp = -1; for (let f = 0; f < 180; f++) frame(w);
   out.push('壊せる足場：上から乗った y ' + y1.toFixed(0) + '、下＋跳ぶのあと y ' + y2.toFixed(0) + '（降りられない）、壊すと y ' + s.my(m.y).toFixed(0) + '（下の足場 1222 へ）'); }
+{ // 吹き飛ぶ物（副番号 8。解析 85 の 2 章）：大型機が自分の横をこえると、上へ 1 px／f で出て 0.148 px／f² で落ち、画面の下で消える。当たりは無い
+  const w = mkw('inn'), s = w.s3, m = w.m; w.god = true; put(w, 1640, 2880); let b = [], c = null, rise = 0, life = 0;
+  for (let f = 0; f < 600; f++) { frame(w); m.hp = m.hpMax; c = c || w.enemies.find(e => e.type === 'carrier'); if (c && c.ph === 0) c.ph = 1;
+    for (const e of w.enemies) if (e.type === 'blow48' && !b.includes(e)) b.push(e); const e = b[0]; if (e && e.ph === 1) { if (!e.y0) e.y0 = e.y; rise = Math.max(rise, (e.y - e.y0) / PX); if (e.hp > 0) life++; } }
+  out.push('吹き飛ぶ物：' + b.length + ' 個、飛び出したもの ' + b.filter(e => e.ph === 1).length + '、1 つ目は上へ最大 ' + rise.toFixed(1) + ' px、' + Math.round(life / 1) + ' f で消えた（原作：上へ 2〜3 px、画面の y 170 から 40 f。消えるまでの長さは出た高さしだい）'); }
 { // 歩く人：画面の x が 208 未満になると数えはじめ、副番号の台本（止まる → 歩く速さ。解析 84 の 5 章）で右へ歩き、画面から出ると消える（自機は壁まで右へ歩く）
   const w = mkw('inn'), s = w.s3, m = w.m; w.god = true; put(w, 1700, 880); const seen = new Map();
   for (let f = 0; f < 900; f++) { frame(w, { mx: f < 400 ? 1 : 0 }); m.hp = m.hpMax; for (const e of w.enemies) if (e.type === 'walker48') { const r = seen.get(e) || { sub: e.p, x: e.x, seq: [] }; seen.set(e, r); if (e.ph !== 1) { r.x = e.x; continue; }
