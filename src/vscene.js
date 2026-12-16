@@ -267,13 +267,17 @@ const VS = (function () {
       for (const k of [-1, 1]) add('v8gun', 1000, [16, 16], { ox: 4, oy: k < 0 ? 154 : -118, col: '#9a4a4a', gun: 1, k, gt: k * 32 });
       say(s, 'シャトルを壊せ。相手は 1 機だけだ', 5); },
     tick(s, w) { const m = w.m; if (!s.result) { s.clock--; if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
-      for (let k = 0; k < 2; k++) if (s.f === S8.esc[k]) s.add('v8esc', 400, [24, 16], { x: s.X(s.camL + 80 + 96 * k), y: s.Y(s.camT + 272), esc: 1, col: '#7a8a5a', k });
+      for (let k = 0; k < 2; k++) if (s.f === S8.esc[k]) s.add('v8esc', 400, [24, 16], { x: s.X(s.camL + 80 + 96 * k), y: s.Y(Math.min(s.camT + 272, s.H - 30)), esc: 1, col: '#7a8a5a', k, phys: 1, cen: 1, air: 1, vy0: 0, pset: 'suit', pilot: (w2, q) => ({ mx: q.pmx || 0, my: q.pmy || 0, jump: false }) });   // 試作 192：自機と同じ物理で動く（ユーザーの決定 2026-12-16）。原作は画面の下の外（縦 272）から出るが、そこは地図（高さ 512）の下の壁の中なので、壁のすぐ上から出す
       if (s.result === 'win') s.sy -= Math.min(6, s.endT * 0.1) * PX; if (s.result === 'fail') s.sy += Math.min(8, s.endT * 0.15) * PX;
       for (const e of s.en) { if (e.hp <= 0 && !e.stg) continue; e.t++;
         if (e.esc) { const ex = s.mx(e.x), ey = s.my(e.y), top = s.camT;   // 護衛（$82:B981〜BA4F。解析 55 の 12 章）：下から 2 px／f で上がり、画面の縦 112 より上に来たら、64 フレームごとに目標を選んで寄る
-          if (!e.up) { e.y = s.Y(ey - 2); if (ey - 2 - top < 112) { e.up = 1; e.vxp = 0; e.vyp = 0; e.tx = ex; e.ty = ey; } continue; }
-          if (e.t % 64 === 0) { e.tx = s.camL + Math.floor(rnd(s) * 256); const r = Math.floor(rnd(s) * 256) & 0x37; e.ty = r ? top + r + 32 : s.my(m.y) - 8; }   // 横は画面の 0〜255、縦はほとんど画面の上のほう（32〜87）、ときどき自機の少し上
-          e.ty++; e.vxp = (e.vxp + (e.tx - ex) / 32) / 2; e.vyp = (e.vyp + (e.ty - ey) / 32) / 2; e.x = s.X(ex + e.vxp); e.y = s.Y(ey + e.vyp);   // 速さ ＝（速さ ＋ 距離÷32）÷2（$82:E6AF）
+          // 試作 192：場面 5 の敵（試作 180）と同じ作り。原作の操縦（上がる → 目標の点へ寄せる）を仮のパッドにし、2 px／f をこえる向きには噴かない【案：原作の寄せ方は最高 8 px／f ほどになるが、噴射では追えない】
+          const pvx = e.w ? e.w.m.vx / VPF : 0, pvy = e.w ? -e.w.m.vy / VPF : 0;   // 画面の向き（下が＋）の速さ
+          if (!e.up) { e.pmx = 0; e.pmy = pvy > -2 ? 1 : 0; if (ey - top < 112) { e.up = 1; e.tx = ex; e.ty = ey; } continue; }   // 下から 2 px／f で上がる（原作）。画面の縦 112 より上に来たら寄せ始める
+          e.f8 = (e.f8 || 0) + 1;   // 護衛の数え（e.t は物理の処理も使うので、別に持つ）
+          if (e.f8 % 64 === 0) { e.tx = s.camL + Math.floor(rnd(s) * 256); const r = Math.floor(rnd(s) * 256) & 0x37; e.ty = r ? top + r + 32 : s.my(m.y) - 8; }   // 横は画面の 0〜255、縦はほとんど画面の上のほう（32〜87）、ときどき自機の少し上
+          e.ty++; { const gx = e.tx - ex, gy = e.ty - ey;   // 原作：速さ ＝（速さ ＋ 距離÷32）÷2（$82:E6AF）。ここでは目標の向きへパッドを倒す
+            e.pmx = Math.abs(gx) < 6 ? 0 : Math.sign(gx); if (e.pmx * pvx >= 2) e.pmx = 0; let py = Math.abs(gy) < 6 ? 0 : Math.sign(gy); if (py * pvy >= 2) py = 0; e.pmy = -py; }
           const c = s.f & 127; if (c < 64 && (c & 7) === 2) { const dx = s.mx(m.x) - ex, ad = Math.abs(dx), i = ad >= 64 ? 2 : ad >= 32 ? 1 : 0, sd = dx < 0 ? -1 : 1;   // 弾（$84:B204）：自機との横の差で 3 通り。近い（32 未満）は真下へ 2、中ほどは斜め (1, 1)、遠い（64 以上）は横へ 2 px／f。威力 14
             w.shots.push({ x: s.X(ex + sd * [0, 12, 28][i]), y: s.Y(ey + [29, 27, 8][i]), vx: sd * [0, 1, 2][i] * VPF, vy: -[2, 1, 0][i] * VPF, life: 8, big: 1, own: 0, dmg: 14, art: 'shotEn' }); }
           continue; }

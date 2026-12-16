@@ -210,7 +210,8 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/CODE_INSTRUCTIONS.md` | Claude Code に渡す指示文 |
 | `handoff/NEXT_THREAD-2026-11-28.md` | 次のスレッドに渡す文（2026-11-28 の版。古い。今の版は docs/NEXT_THREAD.md） |
 | `handoff/PREPARATION.md` | 準備（リポジトリで制作を続けるために） |
-| `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
+| `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191・192） |
+| `handoff/leynos-code-analysis-32.md` | レイノス 解析 32：BURST の中身（試作 192） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/leynos1-walk-drift.md` | レイノス 1 面目を渡る試しが、試作 186 から悪くなったわけ（計画 2026-12-12 の 1-1。試作 189） |
 | `handoff/plan-2026-12-03.md` | これからの計画（2026-12-03、試作 153 の時点）【案】 |
