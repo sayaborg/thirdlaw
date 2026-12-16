@@ -42,4 +42,14 @@ for (const n of [25, 26]) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newW
     S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y + 30 }, 1 / 60); const up = m.aim;
     const kg0 = s.kg || 0, e = { type: 'suit', x: m.x + 50, y: m.y, hp: 0, hp0: 1, pts: 0, glw: 8, age: 0 }; s.act.push(e); w.enemies.push(e); run(w, 1);   /* 倒れた敵を 1 機置く（倒した量 8） */ r.push({ lock: !!m.aimLock, up, dk: (s.kg || 0) - kg0 }); }
   say(r[0].lock === false && r[1].lock === true && r[0].dk === 10 && r[1].dk === 8 && Math.abs(r[1].up) < Math.abs(r[0].up), '照準の固定：固定なしで倒した量 8 → +' + r[0].dk + '、固定ありで +' + r[1].dk + '（原作：固定なしは 1/4 を足す）。上へ向けたときの照準の角度 固定なし ' + (r[0].up * 57.3).toFixed(0) + '°・固定あり ' + (r[1].up * 57.3).toFixed(0) + '°'); }
+// 5. 任務 2 の最後の敵の跳び（検証 17.4。試作 236）：しゃがむ 14 f（位置が変わらない）→ 跳ぶ → 下りる → 着く（重い 19 f・軽い 8 f）→ 歩くか止まる
+{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; s.gy = null; for (const g of s.gates) g.open = 1; s.limR = null;
+  move(w, s, 5450, 400); s.camL = 5320; s.camT = Math.max(0, s.my(w.m.y) - 144); run(w, 2); const e = s.boss5; let crouch = 0; const lands = [];
+  for (let n = 0; n < 5; n++) { e.r9 = [['jump']]; const x0 = e.x, y0 = e.y; let c = 0, landF = null;   // 跳ぶ分かれを入れて、段の並び e.r9 を毎 f 見る
+    run(w, 1200, () => { const q = e.r9[0] || [];
+      if (q[0] === 0 && e.r9.length === 4 && e.x === x0 && e.y === y0) c++;   // しゃがむ段（[0, 14], leap, up, down の 4 つが残っている間）
+      if (q[0] === 0 && (e.r9[1] || [])[0] === 'after' && landF === null) landF = q[1];   // 着く段の長さ
+      if (q[0] === 'after') { lands.push(landF); return true; } return false; });
+    crouch = Math.max(crouch, c); }
+  say(crouch === 14 && lands.length === 5 && lands.every(v => v === 19 || v === 8), '任務 2 の最後の敵の跳び：しゃがむ ' + crouch + ' f（原作 14）、着く ' + lands.join('・') + ' f（原作 重い 19・軽い 8）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
