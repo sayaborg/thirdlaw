@@ -133,18 +133,11 @@ const ART = /*ART*/;
   let OW = 256, OH = 224, VW = 256, VH = 224, PX = PXM; // OW・OH：画面の大きさ（原作の出力の px）と 1 px の長さ（m）。面の作品の単位の表から入れる（reset。sim.js の gameUnits）。VW・VH：見える世界の広さ（px）。進行の係が vw・vh を持つ面はそれ（レイノス2 の拡大。draw で毎回入れる）、ほかは OW・OH
   const GY = 190;
   const SOL = stage1Solids(PX); setSolids(SOL);
-  // 敵：原作の配置表のうち、種類 0A（絵に描かれた固定砲台）を置く
-  function ENEMIES_FOR_STAGE1() { const X = o => (o[1] - 968 - STAGE1.px0) * PX, Y = (o, d) => (STAGE1.py0 - (o[2] + (d || 0))) * PX; // 原作の配置表から。耐久力も原作
-    return (STAGE1.objs.map(o => o[0] === 0x0A ? { type: 'turret', x: X(o), y: Y(o), hp: B.enHp }
-      : o[0] === 0x1A ? { type: 'walker', x: X(o), y: Y(o, 24), hp: 80 }
-      : o[0] === 0x10 ? { type: 'suit', x: X(o), y: Y(o, 24), hp: 160, vgun: 1 }   /* vgun：原作の武器（試作 191。sim.js の vGun） */
-      : o[0] === 0x18 ? { type: 'saucer', x: X(o), y: Y(o), hp: 1 }
-      : o[0] === 0x0E ? { type: 'box', x: X(o), y: Y(o, 9), hp: 1, sub: o[3] } : null).filter(Boolean)); } // 画面は原作と同じ 256×224 px、1 px = 15 cm
   let Z = 3, stage = 'v:0', brake = true, god = false;
   const HAS2 = typeof STAGE2 !== 'undefined' && !!STAGE2, HAS3 = typeof STAGE3 !== 'undefined' && !!STAGE3;
   const AM = typeof ARTMETA !== 'undefined' ? ARTMETA : {};
   const IMG = {}; for (const [k, v] of Object.entries(ART)) { IMG[k] = new Image(); IMG[k].src = v; }
-  const S1EN = ENEMIES_FOR_STAGE1();
+  const S1EN = stage1Enemies(PX);   // ステージ1 の敵と物（原作の配置表から。stage1.js）
   const LYGROUND = [[-400, 400, 0, -10, 0]]; // [左, 右, 上面, 下面, 片面か]
   const FIELD = [[18, 24, 26, 20, 0], [34, 44, 16, 9, 0], [-30, -22, 30, 14, 0], [60, 64, 40, 2, 0], [-10, 6, 2, -2, 0], [-70, -66, 60, -20, 0], [90, 94, 60, -20, 0], [-70, 94, 64, 60, 0], [-70, 94, -20, -24, 0]]; // 試験場の箱 [x0, x1, 上, 下]（m）。外枠つき
   // ── 面の表（面の名前 → その面の決まり）。面の名前は「作品:場面」（v:0〜v:17 ヴァルケンの場面。ステージ1〜3 は場面 0〜3、l:1〜l:8c レイノスの面、l2:1〜l2:7 レイノス2 の任務、t:zerog・t:flat 試験場。2026-12-16 案 D）。面ごとの違いは、この表と、面の進行の係（S1B・S2・S3・L1・LS・VS）にだけ置く（整理 2026-12-16）──
