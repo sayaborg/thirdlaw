@@ -39,6 +39,9 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
 };
 const P = {};
 // 機種ごとの数値の組。物理の計算はどの機体も同じ step() を使い、その間だけ P の中身を入れ替える
+// レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT]）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
+const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600], 1: ['AS-7ES LEYNOS 2', 1.75, 700], 2: ['ASX-099 α LEYNOS', 2.00, 700], 3: ['VRS-19A GALLIVER', 2.00, 450],
+  4: ['ASS-117A VALKEN', 1.25, 450], 5: ['AS-633A ZYREC', 1.50, 500], 6: ['AS-625 PHANTOMA', 1.25, 900], 7: ['VRS-00X GARWIN', 2.00, 850] };
 const PSETS = { player: null, valken: null, suit: null, walker: null, leynos: null, l2: null, lysuit: null, lyally: null, lyallyd: null };
 // レイノスの機体の値の組のうち、歩きの最高速が敵の機体（0.8125）とちがうもの（px／フレーム。原作の表は解析 08）。加速と跳ぶ速さは、歩きと跳びの合わせ方が決まるまで自機と同じ暫定値のまま
 const LY_VWALK = { lywalk2: 1.0, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375 };
@@ -87,6 +90,7 @@ function setWorld(g) {
   // 敵と味方の値の組は、上で自機の組から写したあとなので変わらない。
   PSETS.leynos.fJump = 12.1; PSETS.leynos.fLeg2 = 12.1;
   PSETS.l2.fJump = 16.5; PSETS.l2.fLeg2 = 16.5;
+  for (const n in L2BODY) PSETS['l2b' + n] = Object.assign(cloneP(PSETS.l2), { vWalk: L2BODY[n][1] * 60 * PXM });   // レイノス2 の機体 8 機（解析 44。試作 194）。歩きは原作の px／フレーム。跳ぶ力は 8 機ともレイノス2 の自機と同じ【仮】（原作は機体ごとに違う：押し続けの高さ 118〜224 px。解析 44）
 }
 setWorld(9.8);
 function setGravity(g) { G = g; } // 無重力（0）などに使う。setWorld と違い、脚の調整値は変えない
@@ -866,4 +870,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(m, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { L2K, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, muAt, clamp };
+if (typeof module !== 'undefined') module.exports = { L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, muAt, clamp };
