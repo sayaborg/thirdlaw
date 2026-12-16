@@ -11,7 +11,7 @@ const LS = (function () {
   const PX = A.LY_PX, VW = 320, VH = 224, FPS = 60, VPF = PX * FPS;
   const G_ORIG = 0x1587 / 65536;      // 原作の重力（px／フレーム²）
   const HOME = [160, 144];            // 自機が留まる画面の位置（横、足元の縦）。原作は横 160・物体の中心の縦 128（重力のある面）
-  const COLONY = [1500, 5118, 0.84];  // 7 面目の居住区の中（画面の横の位置がこの範囲）は重力がある。強さは、ほかの面の 0.84 倍（原作 $1200 ÷ $1587）。【仮】向きは原作どおり下向きひとつ（ユーザーの決定待ち）
+  const COLONY = [1500, 5118, 0.84];  // 7 面目の居住区の中（画面の横の位置がこの範囲）は重力がある。強さは、ほかの面の 0.84 倍（原作 $1200 ÷ $1587）。向きは原作どおり下向きひとつ（ユーザーの決定 2026-12-16「推奨で」。回る筒なら外向きの遠心力が物理に合うが、機体の物理は下向きの重力を前に作ってあるので、原作どおりにした）
   function init(w, name, sw) {   // sw：場面の切り替え（自機の耐久力などは go が引き継ぐ）
     A.setGame(w, 'l');
     const d = D[name], H = d.H, W = d.W, s = w.ls = { name, d, H, W, camL: 0, camT: 0, t: 0, f: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, g0: A.getG(), zeroG: !!d.zeroG, seed: 20261130, rate: 0, bonus: 0, lastCam: 0, gTop: 1, done: {} };
@@ -137,8 +137,8 @@ const LS = (function () {
     e.vy = Math.max(e.vy, -2); e.x += e.vx * PX; e.y += e.vy * PX; e.face = dir;
     if (e.pt < 768 && e.pt % 64 === 0 && Math.abs(m.y - e.y) < 12 * PX) w.shots.push({ x: e.x, y: e.y, vx: dir * 2 * VPF, vy: 0, life: 8, big: 0, own: 1, dmg: 1 });   // 撃つのは拍子（64 フレームごと）で、自機との高さの差が 12 px 未満のとき（種類 1 の決まり。$2C4E で「撃つ」のビットを見て $E804 を呼ぶ）。弾は物の位置から、向きへ 2 px／f、威力 1（$2B3E〜・$E804。解析 28）
     if (!onScreen(s, e, 120)) e.hp = 0; }
-  // 機体・別の種類（原作 $C27A → $4E8E。値の組 $D072）：敵の機体と同じ撃ち方。耐久力 3。跳ぶ速さが大きい（−3.75。ここでは敵の機体の値のまま【仮】）
-  const suit2 = (w, s) => K.spawn(w, s, 'suit', { art: 'lyu_suit2', hp: 4, hp0: 4, col: '#3a9a7a' });
+  // 機体・別の種類（原作 $C27A → $4E8E。値の組 $D072）：敵の機体と同じ撃ち方。耐久力 3。跳ぶ速さが大きい（−3.75。値の組 lysuit2。試作 203）
+  const suit2 = (w, s) => K.spawn(w, s, 'suit', { art: 'lyu_suit2', pset: 'lysuit2', hp: 4, hp0: 4, col: '#3a9a7a' });
   // 面に共通の物の 1 フレーム
   function common(w, s) { for (const e of w.enemies) { if (!e.ls || (e.hp <= 0 && !e.keep)) continue;
     if (e.kind) placedStep(w, s, e); else if (e.type === 'lyboss') bossStep(w, s, e); else if (e.vmax) zgStep(w, s, e); else if (e.type === 'lycruA' || e.type === 'lycruE') cruStep(w, s, e);
