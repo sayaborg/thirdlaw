@@ -17,13 +17,14 @@ const out = [];
 { // 丸い部屋：入ると無重力、レーザー、発射機を壊すと重力が戻り床が開く
   const w = mkw('inn'), s = w.s3, m = w.m; w.god = true; put(w, 1560, 130); run(w, 0.5, () => ({ mx: 1 })); put(w, 1640, 130);
   for (let k = 0; k < 600 && !s.room; k++) run(w, 1 / 60, () => ({}));
-  run(w, 1, () => ({ mx: 0.3 })); const g1 = S.getG(), on = s.room && s.room.on;
-  let hp0 = m.hp; w.god = false; S.fullHp(w, 99999); run(w, 4, () => ({})); const laserDmg = +(99999 - S.hpN(w)).toFixed(6); S.fullHp(w, 256); w.god = true;
+  // 傷は部屋が動き出した時から数える（試作 214：傷のあとの無敵 24 f が入ったので、無敵のあいだの傷を数えないと、そのあと 24 f の傷が消えて見える）
+  w.god = false; S.fullHp(w, 99999); run(w, 1, () => ({ mx: 0.3 })); const g1 = S.getG(), on = s.room && s.room.on;
+  run(w, 4, () => ({})); const laserDmg = +(99999 - S.hpN(w)).toFixed(6); S.fullHp(w, 256); w.god = true;
   // 発射機を撃つ（主砲も使う）
   let t = 0; while (t < 90 && s.room.L.some(e => e.hp > 0)) { const tg = s.room.L.find(e => e.hp > 0); run(w, 0.5, () => ({ fire: true, cannon: true, aimX: tg.x, aimY: tg.y })); t += 0.5; }
   const killed = s.room.L.every(e => e.hp <= 0), tKill = t; run(w, 3, () => ({})); const g2 = S.getG(), open = !s.dyn.includes(s.room.hatch);
   run(w, 4, () => ({})); 
-  out.push('丸い部屋：入って ' + (on ? '動き出した' : '動かない') + '、重力 ' + g1 + '、4 秒立っているとレーザーで ' + laserDmg + ' の傷、発射機 ' + (killed ? tKill.toFixed(0) + ' 秒で 2 基とも壊した' : '壊せない') + '、重力 ' + g2 + '、床の扉 ' + (open ? '開いた' : '閉じたまま') + '、自機 y ' + s.my(m.y).toFixed(0));
+  out.push('丸い部屋：入って ' + (on ? '動き出した' : '動かない') + '、重力 ' + g1 + '、動き出してから 5 秒の傷 ' + laserDmg + '、発射機 ' + (killed ? tKill.toFixed(0) + ' 秒で 2 基とも壊した' : '壊せない') + '、重力 ' + g2 + '、床の扉 ' + (open ? '開いた' : '閉じたまま') + '、自機 y ' + s.my(m.y).toFixed(0));
 }
 { // 通路のミサイル：自機のいる段を走り、当たると押し流される。床のくぼみ（x 600）に入れば当たらない
   const r = [];

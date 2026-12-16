@@ -130,7 +130,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-82.md` | ヴァルケン プログラム解析 82（2026-12-16）：「片方だけ」の物を両方で確かめる（その 1） |
 | `handoff/valken-code-analysis-83.md` | ヴァルケン 解析 83：残りの 5 行を「両方」に（場面 10 の 60、場面 11 の 00、場面 16 の 70・72・7A・78、場面 17 の最後の敵） |
 
-### レイノス（MD）の解析（`docs/handoff/`、34 本）
+### レイノス（MD）の解析（`docs/handoff/`、35 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -168,7 +168,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos-code-analysis-32.md` | レイノス 解析 32：BURST の中身（試作 192） |
 | `handoff/leynos-code-analysis-33.md` | レイノス 解析 33：残りの【仮】を確かめた（試作 202） |
 | `handoff/leynos-code-analysis-34.md` | レイノス 解析 34：地図の書きかえ表 $88E の残りと、敵の弾の当たりの大きさ |
-| `handoff/leynos-code-analysis-35.md` | レイノス 解析 35：「プだけ」の 46 行を実機で確かめた（道具 `romtools/leynos_watch.py`・`leynos_nav.py`・`leynos_verify.py`）。試作と違う所 16 件 |
+| `handoff/leynos-code-analysis-35.md` | レイノス 解析 35：「プだけ」の物を実機で確かめ、46 行を「両方」に |
 
 ### レイノス2（SS）の解析（`docs/handoff/`、54 本）
 
