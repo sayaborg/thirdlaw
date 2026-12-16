@@ -4,11 +4,11 @@
 const GM = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : { P, B, G0, PSETS, GAME_U, L2BODY, L2WPN, gameUnits, setWorld, setGravity, useP, setEnemies, setSolids, newWorld, setGame, fullHp, valkenArms, leynosArms, l2Arms };
-  const ST1 = node ? require('./stage1.js') : { stage1Solids, stage1Enemies };
+  const ST1 = node ? require('./stage1.js') : { stage1Solids, stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const { S1B: s1b, S2: s2, S3: s3, L1: l1, LS: ls, VS: vs } = M;
   const PX = A.gameUnits('v').px;   // ステージ1 と試験場の 1 px の長さ（ヴァルケン）
-  const SOL = ST1.stage1Solids(PX), S1EN = ST1.stage1Enemies(PX);   // ステージ1 の地形と、敵と物（原作の配置表から。stage1.js）
+  const SOL = ST1.stage1Solids(PX), S1EN = ST1.stage1Enemies(PX), S1MARKS = ST1.stage1Marks(PX);   // ステージ1 の地形と、敵と物（原作の配置表から。stage1.js）
   const LYGROUND = [[-400, 400, 0, -10, 0]]; // [左, 右, 上面, 下面, 片面か]
   const FIELD = [[18, 24, 26, 20, 0], [34, 44, 16, 9, 0], [-30, -22, 30, 14, 0], [60, 64, 40, 2, 0], [-10, 6, 2, -2, 0], [-70, -66, 60, -20, 0], [90, 94, 60, -20, 0], [-70, 94, 64, 60, 0], [-70, 94, -20, -24, 0]]; // 試験場の箱 [x0, x1, 上, 下]（m）。外枠つき
   // ── 面の表（面の名前 → その面の決まり）。面の名前は「作品:場面」（v:0〜v:17 ヴァルケンの場面。ステージ1〜3 は場面 0〜3、l:1〜l:8c レイノスの面、l2:1〜l2:7 レイノス2 の任務、t:zerog・t:flat 試験場。2026-12-16 案 D）。面ごとの違いは、この表と、面の進行の係（S1B・S2・S3・L1・LS・VS）にだけ置く（整理 2026-12-16）──
@@ -19,21 +19,21 @@ const GM = (function () {
   //  goal()：結末を分ける目標の場面なら、果たしたか（真偽）。ほかは null。bgm(w)：曲の名前。ミッションの決まり（mission-rules-proposal.md、決定 2026-12-16「全て案のとおり」）
   const STAGES = {};
   const no = () => false, none = () => null;
-  const defStage = (n, o) => { const [gm, sc] = n.split(':'); STAGES[n] = Object.assign({ n, sc, game: gm === 't' ? '' : gm, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? () => BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, pset: null, has: true, solids: null, enemies: null, init: null, mod: null, out: no,
+  const defStage = (n, o) => { const [gm, sc] = n.split(':'); STAGES[n] = Object.assign({ n, sc, game: gm === 't' ? '' : gm, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? () => BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, pset: null, has: true, solids: null, enemies: null, init: null, mod: null, out: no, marks: null,
     clear: no, lost: no, go: none, next: none, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
-  defStage('v:0', { look: 's1', out: w => w.m.y < -75 || w.m.x < -70 || w.m.x > 800, solids: SOL, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.s1 && w.s1.clear, lost: w => w.s1 && w.s1.lost, next: () => s2.has() ? 'v:1' : 'v:0' });
-  defStage('v:1', { look: 's2', g: 0, thr: true, zg: true, has: s2.has(), init: nw => s2.init(nw), mod: s2, clear: w => w.s2 && w.s2.clear, lost: w => w.s2 && w.s2.lost, next: () => s3.has() ? 'v:2' : 'v:1' });
-  defStage('v:2', { look: 's3', out: w => !w.ghost && w.m.hp > 0 && (w.m.x < -30 || w.m.x > w.s3.W * PX + 30 || w.m.y < -30 || w.m.y > w.s3.H * PX + 30), g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'out'), mod: s3, go: w => w.s3 && w.s3.next === 'inn' ? 'v:3' : null });
-  defStage('v:3', { look: 's3', out: w => !w.ghost && w.m.hp > 0 && (w.m.x < -30 || w.m.x > w.s3.W * PX + 30 || w.m.y < -30 || w.m.y > w.s3.H * PX + 30),   g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'inn'), mod: s3, clear: w => w.s3 && w.s3.clear, next: () => vs.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ（試作 58）。曲は場面 3 の曲（整理 2026-12-16 で直した：前は場面の番号の数え方が 3 で止まっていて、録ってある v_sc03 が鳴らなかった）
+  defStage('v:0', { look: 's1', marks: S1MARKS, out: w => w.m.y < -75 || w.m.x < -70 || w.m.x > 800, solids: SOL, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => s2.has() ? 'v:1' : 'v:0' });
+  defStage('v:1', { look: 's2', g: 0, thr: true, zg: true, has: s2.has(), init: nw => s2.init(nw), mod: s2, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => s3.has() ? 'v:2' : 'v:1' });
+  defStage('v:2', { look: 's3', out: w => !w.ghost && w.m.hp > 0 && (w.m.x < -30 || w.m.x > w.st.W * PX + 30 || w.m.y < -30 || w.m.y > w.st.H * PX + 30), g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'out'), mod: s3, go: w => w.st && w.st.next === 'inn' ? 'v:3' : null });
+  defStage('v:3', { look: 's3', out: w => !w.ghost && w.m.hp > 0 && (w.m.x < -30 || w.m.x > w.st.W * PX + 30 || w.m.y < -30 || w.m.y > w.st.H * PX + 30),   g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'inn'), mod: s3, clear: w => w.st && w.st.clear, next: () => vs.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ（試作 58）。曲は場面 3 の曲（整理 2026-12-16 で直した：前は場面の番号の数え方が 3 で止まっていて、録ってある v_sc03 が鳴らなかった）
   defStage('t:zerog', { test: 'zerog', look: 'zerog', g: 0, thr: true, zg: true, solids: FIELD, init: nw => { nw.m.y = 20; nw.m.feet.forEach(f => { f.st = 'AIR'; }); nw.refVx = 0; nw.refVy = 0; } });   // 無重力の試験場
   defStage('t:flat', { test: 'flat', look: 'flat', game: 'l', solids: LYGROUND, pset: 'leynos' });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
-  defStage('l:1', { look: 'l1', has: l1.has(), init: nw => l1.init(nw), mod: l1, clear: w => w.l1 && w.l1.clear, lost: w => w.l1 && w.l1.lost, next: () => ls.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
+  defStage('l:1', { look: 'l1', has: l1.has(), init: nw => l1.init(nw), mod: l1, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => ls.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
   // VS の場面（場面の番号 → 面の名前 id と作品 game は場面の表が持つ。ヴァルケンの場面は vscene.js、レイノス2 の任務は l2scene.js）
-  const vsDef = (n, id, game) => defStage(id, { look: 'vs', thr: true, has: vs.has(), pset: game === 'l2' ? 'l2' : null, init: nw => vs.init(nw, n), mod: vs, go: w => w.vs && w.vs.next ? vs.id(w.vs.next) : null, lost: w => w.vs && w.vs.lost, end: w => !!(w.vs && w.vs.ending), goal: () => vs.goal(n) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.vs.next を決める）
+  const vsDef = (n, id, game) => defStage(id, { look: 'vs', thr: true, has: vs.has(), pset: game === 'l2' ? 'l2' : null, init: nw => vs.init(nw, n), mod: vs, go: w => w.st && w.st.next ? vs.id(w.st.next) : null, lost: w => w.st && w.st.lost, end: w => !!(w.st && w.st.ending), goal: () => vs.goal(n) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
   for (const [n, id, game] of vs.scenes()) vsDef(n, id, game);
-  ls.names.forEach(nm => defStage('l:' + nm, { look: 'ls', has: ls.has(), init: nw => ls.init(nw, nm), mod: ls, clear: w => w.ls && w.ls.clear, lost: w => w.ls && w.ls.lost,
-    next: w => ls.after[w.ls.name] ? 'l:' + ls.after[w.ls.name] : null, end: w => !!(w.ls && w.ls.clear && !ls.after[w.ls.name]) }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
+  ls.names.forEach(nm => defStage('l:' + nm, { look: 'ls', has: ls.has(), init: nw => ls.init(nw, nm), mod: ls, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost,
+    next: w => ls.after[w.st.name] ? 'l:' + ls.after[w.st.name] : null, end: w => !!(w.st && w.st.clear && !ls.after[w.st.name]) }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
   // 世界を作る（面の表から）。opt：画面で選んだ値 { g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき） }
   function makeWorld(stage, opt) {
     const S = STAGES[stage];

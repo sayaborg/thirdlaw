@@ -10,7 +10,7 @@ const VS = (function () {
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v'), MAG = 9.8;   // 換算は作品の単位の表から（sim.js の gameUnits）。レイノス2 の任務も同じ値（GAME_U.l2.px ＝ PXM）。作品ごとのファイルに分けたら、レイノス2 は gameUnits('l2')   // 磁石の靴：ステージ3 の外と同じ強さ（ユーザーの決定）
   function init(w, n) {
     const sc = SCN[n]; A.setGame(w, sc.game);   // 作品は場面の表の欄 game（ヴァルケンの場面はこのファイル、レイノス2 の任務は l2scene.js が入れる）
-    const d = D[n], H = d.H, W = d.W, { ow: vw, oh: vh } = A.gameUnits(sc.game), s = w.vs = { n, d, H, W, vw, vh, camL: 0, camT: 0, t: 0, f: 0, name: d.name, msg: '', msgT: 0, dyn: [], gone: [], seed: 4649, next: null, light: sc.light || null };   // light：画面の明るさの決まり（場面の表の欄。描くのは page.html の LIGHT）
+    const d = D[n], H = d.H, W = d.W, { ow: vw, oh: vh } = A.gameUnits(sc.game), s = w.st = { n, d, H, W, vw, vh, camL: 0, camT: 0, t: 0, f: 0, name: d.name, msg: '', msgT: 0, dyn: [], gone: [], seed: 4649, next: null, light: sc.light || null };   // light：画面の明るさの決まり（場面の表の欄。描くのは page.html の LIGHT）
     if (sc.hurt) w.hurtK = sc.hurt(s);   // 受ける傷の倍率を場面が決める物（レイノス2 の L2HURT）
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     const E = 64; // 地図の端は壁（ステージ3 と同じ）
@@ -42,9 +42,9 @@ const VS = (function () {
     sc.start(s, w); s.solids();
     cam(w, true); return s;
   }
-  function cam(w, snap) { (SCN[w.vs.n].cam || vcam)(w, snap); }   // カメラは場面の表の欄 cam（レイノス2 の任務は l2scene.js の l2cam）。無ければヴァルケンの送り方 vcam
+  function cam(w, snap) { (SCN[w.st.n].cam || vcam)(w, snap); }   // カメラは場面の表の欄 cam（レイノス2 の任務は l2scene.js の l2cam）。無ければヴァルケンの送り方 vcam
   function vcam(w, snap) { // ステージ3 と同じ送り方：右向きなら自機が画面の横 80、左向きなら 176。縦は 144（仮）
-    const s = w.vs, m = w.m, px = s.mx(m.x), py = s.my(m.y), k = snap ? 1e9 : 1;
+    const s = w.st, m = w.m, px = s.mx(m.x), py = s.my(m.y), k = snap ? 1e9 : 1;
     const lo = s.limL || 0, hi = Math.max(lo, s.limR != null ? s.limR : Math.max(0, s.W - s.vw)), tL = A.clamp(px - (m.facing > 0 ? 80 : 176), lo, hi), tT = A.clamp(py - 144, 0, Math.max(0, s.H - s.vh));
     const vx = (Math.abs(m.vx) / PX + 90) / FPS * k, vy = (Math.abs(m.vy) / PX + 90) / FPS * k;
     if (!s.auto) s.camL += A.clamp(tL - s.camL, -vx, vx); s.camT += A.clamp(tT - s.camT, -vy, vy);   // 勝手に進む画面（場面 16）では、横は場面が決める
@@ -214,13 +214,13 @@ const VS = (function () {
     102: (w, e, em) => { const m = w.m, t = m.x - m.facing * (VAI.back + ((e.sub * 2) & VAI.f5)) * PX; return { mx: t < em.x ? -1 : 1, jump: e.b14 === 1 }; },
     // 種類 68（$82:A46E。プ）：自機との縦の差が 32 px 以上なら跳ぶ。自分の画面の横が 80〜175 の間は、自機から離れる向きを押す（自分が自機より右か同じなら右）。その外では何も押さない（跳ぶの間は跳ぶだけ）。
     //  縦の差が 32 px 以上の間は、数え ＋12 の下 5 ビットが 0 の f だけ向きを押さずに跳ぶ（ほかの f は画面の中ほどなら向きで跳ぶを上書きする）。〔訂正〕検証 13.4 の「自機の方へ歩く」は向きの読み違い（0x0100 が右）
-    104: (w, e, em) => { const s = w.vs, m = w.m, sx = s.mx(em.x) - s.camL, hi = Math.abs(m.y - em.y) >= VAI.dy * PX, mid = sx >= VAI.mid[0] && sx < VAI.mid[1];
+    104: (w, e, em) => { const s = w.st, m = w.m, sx = s.mx(em.x) - s.camL, hi = Math.abs(m.y - em.y) >= VAI.dy * PX, mid = sx >= VAI.mid[0] && sx < VAI.mid[1];
       if (hi && (!mid || (e.age & VAI.f5) === 0)) return { mx: 0, jump: true }; return { mx: mid ? (em.x >= m.x ? 1 : -1) : 0, jump: false }; },
     // 種類 6C（$82:D7F6。検証 13.7。プ＋実）：出るとき（$84:C5F0）横の速さ −2 px／f（e.vx0）と、止まる所 ＋36＝画面の横 96＋乱数の下 7 ビット（e.stopX）を持つ。
     //  左へ動いている間だけ止まる所の方を押す。速さが 0 以上になったら押すのをやめ、そのあとはずっと立ったまま（e.halt）。原作はここで速さも 0 にするが、試作は機体が自分で止まる（押さないときのブレーキ）
-    108: (w, e, em) => { const s = w.vs; if (e.halt || em.vx >= 0) { e.halt = 1; return { mx: 0, jump: false }; } return { mx: s.X(s.camL + e.stopX) >= em.x ? 1 : -1, jump: false }; },
+    108: (w, e, em) => { const s = w.st; if (e.halt || em.vx >= 0) { e.halt = 1; return { mx: 0, jump: false }; } return { mx: s.X(s.camL + e.stopX) >= em.x ? 1 : -1, jump: false }; },
     56: (w, e, em) => { if (!e.d7) e.d7 = -1; if (em.x - e.home < -48 * PX) e.d7 = 1; else if (em.x - e.home >= 48 * PX) e.d7 = -1; return { mx: e.d7, jump: false }; },
-    48: (w, e, em) => { const s = w.vs, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - em.x) / PX; return { mx: e.age < 72 ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, jump: e.age >= 72 && s.my(em.y) >= 249 }; } };
+    48: (w, e, em) => { const s = w.st, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - em.x) / PX; return { mx: e.age < 72 ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, jump: e.age >= 72 && s.my(em.y) >= 249 }; } };
   const V12 = { low: 40, hold: 63, half: 1 / 2, dmg: 8 };
   const VAI = { b14: 10, f8: 255, f5: 31, back: 48, dy: 32, mid: [80, 176], stop: [96, 128], v6C: -2, lead64: 256, to64: -80, hy64: 184 };   // 上の P7[54]・[102]・[104]・[108] と種類 64 の値（検証 13 章。f8・f5：数え ＋12 の下 8・5 ビット、back：66 の背中の側の間、dy・mid：68 の跳ぶ縦の差と歩く画面の横、stop：6C の止まる所（96＋乱数 0〜127）、v6C：6C の出る速さ px／f、lead64・to64・hy64：64 の始めの f と、その間の目標の画面の横、寄せる高さ ＋34）   // 上の P7[18]（場面 10 の種類 12）。dmg：弾の傷（種類 10 は 10。検証 12.2）
   const HP7 = { 50: 290, 54: 240, 56: 400, 48: 4450 };
@@ -594,9 +594,9 @@ const VS = (function () {
   const WON = {};
   const GOALS = [4, 8];   // 結末を分ける目標（場面 4 のエンジン、場面 8 のシャトル。成功の印 $19DC・$19DE。解析 19 の 13.3）。失敗しても次へ進む（ミッションの決まり 3.1：目標の一部が未達のクリア）
   let acc = 0;
-  function step(w, dt) { const s = w.vs; s.t += dt; T.step(s, dt); acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); if (!s.warn64 && w.m.hp > 0 && A.hpN(w) < 64 && w.m.hpMax / w.dmgJ >= 256 && w.game === 'v') { s.warn64 = 1; say(s, '（通信）機体の損傷が大きい', 4, '8805'); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') WON[s.n] = 1; if (s.d.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); } }   // 無重力の場面は地図の端を壁にする（sim.js の keepInside）
-  const hud = w => { const s = w.vs; return { msg: s.msgT > 0 ? s.msg : '', pos: SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : '' }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文。場面ごとの文は場面の表の status）
-  const input = (w, inp) => { const s = w.vs; return s && SCN[s.n] && SCN[s.n].input ? SCN[s.n].input(s, w, inp) : inp; };   // 場面が入力を書きかえる口（場面 16 の走りつづける状態）
+  function step(w, dt) { const s = w.st; s.t += dt; T.step(s, dt); acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); if (!s.warn64 && w.m.hp > 0 && A.hpN(w) < 64 && w.m.hpMax / w.dmgJ >= 256 && w.game === 'v') { s.warn64 = 1; say(s, '（通信）機体の損傷が大きい', 4, '8805'); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') WON[s.n] = 1; if (s.d.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); } }   // 無重力の場面は地図の端を壁にする（sim.js の keepInside）
+  const hud = w => { const s = w.st; return { msg: s.msgT > 0 ? s.msg : '', pos: SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : '' }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文。場面ごとの文は場面の表の status）
+  const input = (w, inp) => { const s = w.st; return s && SCN[s.n] && SCN[s.n].input ? SCN[s.n].input(s, w, inp) : inp; };   // 場面が入力を書きかえる口（場面 16 の走りつづける状態）
   const kit = { A, T, D, PX, FPS, VPF, SCN, say, rnd: A.rnd, mk, aimed, shotH, P7 };   // 作品ごとの場面のファイル（l2scene.js）が使う道具
   const api = { init, step, cam, hud, input, kit, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: n => GOALS.includes(n) ? !!WON[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
   if (node) { module.exports = api; require('./l2scene.js'); }   // node：レイノス2 の任務を場面の表に入れる（画面の版は tools/build.py が並べる）

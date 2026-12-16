@@ -16,7 +16,7 @@ const LS = (function () {
   const ND = { '4c': 2, '8a': 2, '8b': 2, '8c': 2 };
   function init(w, name, sw) {   // sw：場面の切り替え（自機の耐久力などは go が引き継ぐ）
     A.setGame(w, 'l');
-    const d = D[name], H = d.H, W = d.W, s = w.ls = { name, d, H, W, beat: K.BEAT[parseInt(name, 10)], camL: 0, camT: 0, t: 0, f: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, g0: A.getG(), zeroG: !!d.zeroG, seed: 20261130, rate: 0, bonus: 0, lastCam: 0, gTop: 1, done: {}, nd: ND[name] || 1 };   // nd：ふつうの弾の威力（下の ND）
+    const d = D[name], H = d.H, W = d.W, s = w.st = { name, d, H, W, beat: K.BEAT[parseInt(name, 10)], camL: 0, camT: 0, t: 0, f: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, g0: A.getG(), zeroG: !!d.zeroG, seed: 20261130, rate: 0, bonus: 0, lastCam: 0, gTop: 1, done: {}, nd: ND[name] || 1 };   // nd：ふつうの弾の威力（下の ND）
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     // 当たりを物理へ渡す（s.terrain）。地図の一部を空きにする（s.carve）。坂の当たりは 1 ますずつなので、ますにそろえて切ると、そのますの坂はまるごと落ちる
     s.carve = (x0, y0, x1, y1) => { const out = []; for (const r of s.cur) { if (r[2] <= x0 || r[0] >= x1 || r[3] <= y0 || r[1] >= y1) { out.push(r); continue; } if (r.length > 5) continue;
@@ -44,7 +44,7 @@ const LS = (function () {
   }
   // 画面の送り（原作 $39DB0）：自機が画面の決まった位置に留まるように、遅れなしで付いていく。地図の端で止まる
   function cam(w) {
-    const s = w.ls, m = w.m, P_ = A.PSETS.leynos, feet = s.my(m.y - (P_.hStand - P_.hip[1]));
+    const s = w.st, m = w.m, P_ = A.PSETS.leynos, feet = s.my(m.y - (P_.hStand - P_.hip[1]));
     s.camL = A.clamp(s.mx(m.x) - HOME[0], Math.min(16, Math.max(0, s.W - 321)), Math.max(0, s.W - 321));
     s.camT = A.clamp(feet - HOME[1], Math.min(1, Math.max(0, s.H - VH - 1)), Math.max(0, s.H - VH - 1));
   }
@@ -170,7 +170,7 @@ const LS = (function () {
     status(s) { return s.met ? '持ちこたえる　残り ' + Math.max(0, Math.ceil((S5.win - s.f) / 60)) + ' 秒　出やすさ ' + s.rate : '右にいる味方の所へ'; },
   };
   // ── 場面の切り替え ──
-  function go(w, name) { const o = w.ls, m = w.m, hp = m.hp; A.setGravity(o.g0); m.vx = 0; m.vy = 0; m.om = 0; const s = init(w, name, 1); s.g0 = o.g0; s.seed = o.seed; m.hp = Math.min(m.hpMax, hp); return s; }
+  function go(w, name) { const o = w.st, m = w.m, hp = m.hp; A.setGravity(o.g0); m.vx = 0; m.vy = 0; m.om = 0; const s = init(w, name, 1); s.g0 = o.g0; s.seed = o.seed; m.hp = Math.min(m.hpMax, hp); return s; }
   const pc = (s, m) => [s.mx(m.x), feetY(s, m) - 16];   // 自機の中心（地図の px）
   // ── 位置で置く物（解析 12 の 1・2 章。出す処理の番地 → 種類）。どれも地図に固定で、画面の中にあるときだけ動く ──
   //  耐久力：砲台は 1（$F0E8）、光の柵 4、機雷 0、的 5、破片を出す物 5、8b の砲 7、4b の砲 12
@@ -452,7 +452,7 @@ const LS = (function () {
     '7a': [[16, ['1E9BE', '1EA28'], '（通信）敵は占領した居住区を使っている']], '7b': [[2, '1EA88', '（通信）敵の艦だ。逃がすな']], '8a': [[16, ['1EABC', '1EB2E'], '（通信）敵の艦隊を攻撃する']], '8b': [[2, '1EBBA', '（通信）敵の艦隊の中心へ']] };
   for (const k in TMSG) if (SC[k]) SC[k].time = (SC[k].time || []).concat(TMSG[k].map(q => [q[0], s => { if (!q[3] || q[3](s)) say(s, q[2], 5, q[1]); }]));
   function tick(w) {
-    const s = w.ls, m = w.m, sc = SC[s.name]; s.f++;
+    const s = w.st, m = w.m, sc = SC[s.name]; s.f++;
     if (s.name === '7a') { const inside = s.camL >= COLONY[0] && s.camL < COLONY[1]; A.setGravity(inside ? s.g0 * COLONY[2] : 0); s.zeroG = !inside; }   // 居住区の中だけ重力（原作：$2024C で入り、画面の横 5118 で 0 に戻る）
     if (!sc) return;
     for (const q of sc.time || []) if (s.f === q[0]) q[1](s, w);                                  // 時刻表
@@ -466,8 +466,8 @@ const LS = (function () {
     w.enemies = w.enemies.filter(e => e.hp > 0 || e.keep);
     if (s.next) go(w, s.next);
   }
-  function step(w, dt) { const s = w.ls; s.t += dt; K.sayStep(s, dt); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } if (s.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); }   // 無重力の面は地図の端を壁にする（sim.js の keepInside）
-  const hud = w => { const s = w.ls, sc = SC[s.name]; return { msg: s.msgT > 0 ? s.msg : '', pos: '　' + s.d.name + (s.zeroG ? '（無重力）' : '') + (sc ? '　' + sc.status(s) : '　地形だけ') }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
+  function step(w, dt) { const s = w.st; s.t += dt; K.sayStep(s, dt); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } if (s.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); }   // 無重力の面は地図の端を壁にする（sim.js の keepInside）
+  const hud = w => { const s = w.st, sc = SC[s.name]; return { msg: s.msgT > 0 ? s.msg : '', pos: '　' + s.d.name + (s.zeroG ? '（無重力）' : '') + (sc ? '　' + sc.status(s) : '　地形だけ') }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const art = () => { const o = {}; if (D) for (const k in D) Object.assign(o, D[k].pics || {}); return o; };
   const api = { init, step, cam, hud, art, go, scripted: n => !!SC[n], PX, VW, VH, has: () => !!D, list: () => (D ? Object.keys(D).map(k => [k, D[k].name]) : []), names: ['2', '3', '4a', '4b', '4c', '5', '6a', '6b', '6c', '7a', '7b', '8a', '8b', '8c'],
     after: { '2': '3', '3': '4a', '4c': '5', '5': '6a', '6c': '7a', '7b': '8a' } };   // 面の最後の場面 → 次の面の最初の場面

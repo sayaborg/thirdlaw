@@ -4,7 +4,7 @@
 //  3. 任務 6 の 11 機の敵（$060A62B0）：93 f に 1 発（16 px／f）
 //  4. 任務 6 の最後（R22）：戦わない演出。艦が落ちて消えると終わる
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
-const run = (w, n, f) => { const m = w.m, s = w.vs; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
+const run = (w, n, f) => { const m = w.m, s = w.st; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 const near = (n, h, dx, cam) => { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, n); w.ghost = 1; const o = s.d.l2.sp.find(q => q[7] === h), m = w.m;
   const tx = s.X(o[0] + dx), ty = s.Y(o[1]), ddx = tx - m.x, ddy = ty - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; } m.vx = m.vy = 0;
