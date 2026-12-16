@@ -187,8 +187,8 @@ const L1 = (function () {
     w.enemies = E.filter(e => e.hp > 0 || e === sh);
   }
   function step(w, dt) { const s = w.l1; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } cam(w); }
-  const status = w => { const s = w.l1; return s.ship && s.ship.hp > 0 ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.max(0, Math.ceil(s.ship.hp) - 1) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : ''; };
-  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { G_ORIG, BEAT, lob, out, pilot, ally, spawn, units, suitO, place, nEn, rnd: A.rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
+  const hud = w => { const s = w.l1; return { msg: s.msgT > 0 ? s.msg : '', pos: '　' + (s.ship && s.ship.hp > 0 ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.max(0, Math.ceil(s.ship.hp) - 1) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
+  const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { G_ORIG, BEAT, lob, out, pilot, ally, spawn, units, suitO, place, nEn, rnd: A.rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();

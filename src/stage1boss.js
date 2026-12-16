@@ -54,7 +54,9 @@ const S1B = (function () {
     if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
   }
   function step(w, dt) { const s = w.s1; T.step(s, dt); dlgTick(s, w); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } }
-  const api = { init, step, X, Y, SAUCER };
+  // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
+  const hud = w => { const s = w.s1; return { msg: s.msgT > 0 ? s.msg : '', pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
+  const api = { init, step, hud, X, Y, SAUCER };
   if (node) module.exports = api;
   return api;
 })();
