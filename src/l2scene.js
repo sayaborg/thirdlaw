@@ -180,7 +180,7 @@
   const L2OFF = { r: [480, 336] }, l2mid = s => [s.camL + s.vw / 2, s.camT + s.vh / 2], l2out = (s, e) => { const c = l2mid(s); return Math.abs(s.mx(e.x) - c[0]) > L2OFF.r[0] || Math.abs(s.my(e.y) - c[1]) > L2OFF.r[1]; };   // 画面の中心 l2mid ＝ カメラ＋画面の大きさの半分（作品の表 GAME_U の vw・vh。〔試作 240〕320×224 にして、前の決め打ち (160, 112) をやめた）
   // 画面の中（縁つき）の判定 l2see（$0602085E → $060208A8。検証 25・45 章。プ）：縁の値 r1（1/16 px。呼ぶ所が渡す）を倍率 z と r3＝65536/z（切り捨て）でかけ、
   //  画面の大きさ（出力の 320×224 px × r3/256。1/16 px）から引いて半分にした所までが「中」（両端を含む）。z＝320 で $FD80 は中心から 147.4×109.2 px、z＝256 で 180×132 px。
-  //  縁の値：drift＝$FD80（上下へ漂う R18・R31）、r15＝$FD00（宇宙の大きい敵の向き直り。まだ使っていない：下の R15 の【要確認】）、sel＝80 px（的を選ぶ R25。$06020B86。z＝256 で 200×152）
+  //  縁の値：drift＝$FD80（上下へ漂う R18・R31）、r15＝$FD00（宇宙の大きい敵の向き直り）、sel＝80 px（的を選ぶ R25。$06020B86。z＝256 で 200×152）
   //  〔試作 243〕R18・R31・R15 の入口を読み、$0602085E が「自機との横の差」ではなく画面の中の判定だと確かめた（検証 45 章も同じ読み）。〔訂正〕R25 の的の範囲は前の「中心から 200×152」が z＝256 の時だけの値だった（任務 6 は z＝320 で 167.3×129.1）
   const L2SEE = { drift: -0x280, r15: -0x300, sel: -0x500 }, l2see = (s, e, r1 = L2SEE.drift) => { const r3 = Math.floor(65536 / s.z), d = Math.floor(Math.floor(r1 * s.z / 256) * r3 / 256), c = l2mid(s),
     half = q => Math.floor((Math.floor(q * 16 * r3 / 256) - d) / 2) / 16; return Math.abs(s.mx(e.x) - c[0]) <= half(s.vw / s.k) && Math.abs(s.my(e.y) - c[1]) <= half(s.vh / s.k); };
@@ -578,19 +578,18 @@
       for (const e of s.act) { if (e.hp <= 0) continue; const dp = (L2DP.m[s.n] || {})[e.h]; if (dp != null) { const c = l2mid(s); if (Math.abs(s.mx(e.x) - c[0]) > L2DP.gone[0] || Math.abs(s.my(e.y) - c[1]) > L2DP.gone[1]) { e.hp = 0; e.gone = 1; e.fled = 1; l2dp(s, dp); continue; } }   // 上の L2DP
         e.age++; const side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
         if (L2H[e.h]) L2H[e.h](s, w, e);
-        else if (e.k7 === 100 && e.h === '60A3108') {   // 宇宙の大きい敵（$060A3108。解析 34。プ）：自機の横の位置へ 1/16 px／f² で寄る（最大 5 px／f）。上下は 0.375 px／f で自機の方へ。
-          //  横の差が 32 px 未満になったら 1/16 px／f² で止まる。止まったときに自機の方を向いていれば 1 発撃ち、また寄りなおす（値は難しさ 3。表 $06039EB2）
-          //  向きを変えるのは横の差が 48 px をこえたときだけ（$0602085E の $FD00）。だから寄って止まったあとは、向いている方へまた進み、通りすぎてからもどってくる
-          //  【要確認】試作 243 と検証 45 章で $060A3224〜 を読むと：寄る始めに横 0・1/2 で縦を自機の側へ、向き直るのは画面の外（縁 $FD00。l2see(s, e, L2SEE.r15)）の時だけ、縦はそのまま地形で返る。
-          //   ところがこの読みどおりにすると、5 px／f から 1/16 で止まるあいだに自機を 200 px ほど通りすぎ、止まった自機には一度も撃たない（tests/l2_space.js の 1。原作は撃つ：解析 55 の 8 章の実）。
-          //   止まる所の速さの単位か止まる条件の読みが違うはずなので、検証スレッドの実機の測り（止まるまでの f と距離）を待って入れかえる。それまで前の決まりのまま
-          const dx = (m.x - e.x) / PX; if (e.ph == null) { e.ph = 0; e.vx = 0; e.fc = Math.sign(dx) || -1; }
-          const g = gl1(w), vm = GLT.bMax[g] / 16;
-          if (e.ph === 0) { if (Math.abs(dx) > 48) e.fc = Math.sign(dx); e.vx = A.clamp(e.vx + e.fc * GLT.bAcc[g] / 16, -vm, vm); e.vy = Math.sign((m.y - e.y) / PX) * GLT.bVy[g] / 16; if (Math.abs(dx) < 32) e.ph = 1; }
-          else if (e.ph === 1) { e.vx -= Math.sign(e.vx) * GLT.bDec[g] / 16; e.vy = 0; if (Math.abs(e.vx) < 7 / 16) { e.vx = 0; if (Math.sign(dx) === e.fc) { R15.at.forEach(q => l2msl(s, w, e.x + e.fc * q[0] * PX, e.y - q[1] * PX, e.fc, GLT.bTurn[g], MSLPW.big)); e.ph = 2; e.pt = 50; } else e.ph = 0; } }
-          else if (--e.pt <= 0) e.ph = 0;   // 撃ったあと、次に動き出すまで約 50 f（実：$060A33BC から $060A3224 まで 26〜52 f）
-          //  〔訂正 試作 223〕撃つのは誘導弾 5 発（$060A33BC。解析 55 の 8 章。プ＋実）。前の「弾 1 発・6.4 px／f【推定】」は誤り。出る所は R15.at（向いている側へ横、縦は原作の向き）
-          //  【要確認】検証 45 章は「絵のこま 2 の f に 4 発（縦 −13・−7・＋9・＋15）」と読んだ。解析 55 の 8 章の 5 発（＋1 を含む）と合わないので、実機の確かめを待って R15.at を決める
+        else if (e.k7 === 100 && e.h === '60A3108') {   // 宇宙の大きい敵（$060A3108。解析 34・55 の 8 章、検証 45・47 章。プ＋実）。値は難しさの表 $06039EB2（GLT の b〜。1/16 px）。e.fc は進む向き（右 1・左 −1）
+          //  寄る始め（$060A3224）：横の速さを 0 にし、1/2 で縦を自機の側へ bVy、ほかは 0。寄る（$060A326C）：画面の外（縁 $FD00。l2see）にいる時だけ自機の方へ向き直り、前へ bAcc ずつ bMax まで速める。縦はその速さのまま、地形で返る。
+          //  自機との横の差が 32 px 未満になったら止まる段：bDec ずつ落とし、7/16 未満で横も縦も 0。そのとき自機が後ろ（通りこした）なら、自機の側へ誘導弾 5 発（R15.at）を撃ち、絵が終わると寄る始めへ。
+          //  前のままなら寄る始めへ戻り、また 32 px の中で止まるのをくり返して少しずつ寄る（実：止まるまで速さ 80 から 197 px、止まった時の差は −166 前後か ＋100 前後で撃つ）
+          //  原作の向きの印（物の ＋6 のビット 0）は進む向きの逆（自機から離れる側）で、誘導弾はその側へ出る（検証 47 章）。
+          //  〔訂正 試作 244〕前は「横の差が 48 px をこえたら向き直る」「上下は毎 f 自機の方へ」「止まった時に自機が前なら撃つ」と読んでいた（48 px は $0602085E の縁 $FD00 の読み違い、撃つ側は逆）
+          const dx = (m.x - e.x) / PX, g = gl1(w), vm = GLT.bMax[g] / 16; if (e.ph == null) { e.ph = 3; e.fc = Math.sign(dx) || -1; }
+          if (e.ph === 3) { e.vx = 0; e.vy = rnd(s) < 1 / 2 ? Math.sign((m.y - e.y) / PX) * GLT.bVy[g] / 16 : 0; e.ph = 0; }
+          if (e.ph === 0) { if (!l2see(s, e, L2SEE.r15)) e.fc = Math.sign(dx) || e.fc; e.vx = A.clamp(e.vx + e.fc * GLT.bAcc[g] / 16, -vm, vm); if (A.solidAt(e.x, e.y + e.vy * PX)) e.vy = -e.vy; if (Math.abs(dx) < 32) e.ph = 1; }
+          else if (e.ph === 1) { e.vx -= Math.sign(e.vx) * GLT.bDec[g] / 16; if (Math.abs(e.vx) < 7 / 16) { e.vx = 0; e.vy = 0; const b = -e.fc; if (Math.sign(dx) === b) { R15.at.forEach(q => l2msl(s, w, e.x + b * q[0] * PX, e.y - q[1] * PX, b, GLT.bTurn[g], MSLPW.big)); e.ph = 2; e.pt = 50; } else e.ph = 3; } }
+          else if (--e.pt <= 0) e.ph = 3;   // 撃ったあと、絵が終わるまで（約 50 f【推定】。実：$060A33BC から $060A3224 まで 26〜52 f）待って寄る始めへ
+          //  〔訂正 試作 223〕撃つのは誘導弾 5 発（$060A33BC。解析 55 の 8 章。プ＋実。検証 47 章でも 5 発。実機で 4 個までしか見えないのは物の空きが無い時に出すのをやめるため）。出る所は R15.at（向きの印の側へ横、縦は原作の向き）
           e.x += e.vx * PX; e.y += e.vy * PX; }
         else if (e.k7 === 100) { if (R4.bomb[e.h]) r3Move(s, w, e); else flyMove(s, e); if (R4.bomb[e.h]) { const g = gl1(w), B = R4.bomb[e.h]; e.nb = (e.nb || 0) + (e.h === '60A05D4' ? (Math.abs(m.x - e.x) <= R4.near * PX ? B[1] : 0) : (e.still ? 0 : B[1])); if (e.nb >= (e.bi ? R4.next[g] : R4.first[g])) { e.nb = 0; e.bi = ((e.bi || 0) + 1) % 3; const b = mk('l2fly', 1, [R4.hr, R4.hr], { x: e.x, y: e.y, ly: 1, inv: 1, col: '#5a5a4a', k7: 100, h: B[0], age: 0, pts: 0, glw: 0, vx: 0, vy: 0, cap: B[2], pw: [B[3], B[4]] }); s.act.push(b); w.enemies.push(b); } const want = l2lim(m.x - e.x, m.y - e.y, Math.sign(m.x - e.x) || 1, L2LIM.boat); if (e.age % R4.re === 1 || e.ga == null) e.want = want; e.ga = turnTo(e.ga ?? want, e.want, R4.turn); if (e.rest == null) e.rest = GLT.fWait[g]; if (--e.rest < 0) { const k = -e.rest; if (k > 0 && k < GLT.fLen[g] && k % 8 === 0) l2shot(w, '06039128', e.x, e.y, e.ga); if (k >= GLT.fLen[g]) e.rest = GLT.fWait[g]; } }   // 飛ぶ大きい敵（$060A05D4。解析 32）：180 f 待って、60 f の間 8 f おきに 7 発（6 px／f、自機へ）。これをくり返す。画面の外でも撃つ（実）。〔試作 223〕緑（$060A05D0）も同じ銃（解析 55 の 2 章：GL 5 で 150 f 待ち・120 f に 14 発、組の間 270 f。プ＋実）。撃つのは数えの 8・16・…（0 と終わりの時は撃たない。前は 1 発多かった）
           //  〔試作 223〕任務 5 の最後の敵・任務 6 の耐久力 10000 の機体（$060A1CA8）は L2H の表へ移した（前の「330〜470 f に 4 回に 1 回 15 発【仮】」は解析 55 の 9 章の決まりで置きかえた）
