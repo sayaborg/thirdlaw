@@ -359,7 +359,7 @@ const ART = /*ART*/;
         if (e[0] === 'spark') { if (AM.fxSpark) fxs.push({ art: 'fxSpark', x: e[1], y: e[2], t: 0, rate: 3 }); else puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1); }
         if (e[0] === 'hit') { puff(e[1], e[2], 6, '#ff9b5e', 14, .3, 1); if (AM.fxSpark) fxs.push({ art: 'fxSpark', x: e[1], y: e[2], t: 0, rate: 3 }); shake = Math.max(shake, 3); }
         if (e[0] === 'pickup') puff(e[1], e[2] + 1, 10, '#9ad7ff', 8, .4, 1);
-        if (e[0] === 'boom') { if (AM.fxBoom) { fxs.push({ art: 'fxBoom', x: e[1], y: e[2], t: 0, rate: 4 }); for (let k = 0; k < 2; k++) fxs.push({ art: 'fxBoom', x: e[1] + (Math.random() - .5) * 2.4, y: e[2] + (Math.random() - .5) * 2.4, t: -0.05 - k * 0.06, rate: 4 }); puff(e[1], e[2], 8, '#ff9b5e', 14, .5, 1); } else puff(e[1], e[2], 30, '#ff9b5e', 20, .8, 1); shake = Math.max(shake, 4); }
+        if (e[0] === 'boom') { const bx = e[1] + (e[3] ? (Math.random() - .5) * e[3] : 0), by = e[2] + (e[4] ? (Math.random() - .5) * e[4] : 0);   /* 散らばる幅（e[3]・e[4]、m）は飾りなので、描く側の乱数で置く */ if (AM.fxBoom) { fxs.push({ art: 'fxBoom', x: bx, y: by, t: 0, rate: 4 }); for (let k = 0; k < 2; k++) fxs.push({ art: 'fxBoom', x: bx + (Math.random() - .5) * 2.4, y: by + (Math.random() - .5) * 2.4, t: -0.05 - k * 0.06, rate: 4 }); puff(bx, by, 8, '#ff9b5e', 14, .5, 1); } else puff(bx, by, 30, '#ff9b5e', 20, .8, 1); shake = Math.max(shake, 4); }
         if (e[0] === 'dead' && !dying && !god) { dying = true; puff(e[1], e[2], 40, '#ff9b5e', 26, 1.2, 1); for (let k = 0; k < 5; k++) fxs.push({ art: 'fxBoom', x: e[1] + (Math.random() - .5) * 4, y: e[2] + (Math.random() - .5) * 5, t: -k * 0.08, rate: 4 }); shake = 6; setTimeout(() => { dying = false; reset(); }, 1500); }
       }
     }

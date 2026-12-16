@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, PSETS, useP, setSolids, groundAt, solidAt, clamp, gameUnits, setGame, fullHp, getG: () => G };
+  const A = node ? require('./sim.js') : { P, rnd, PSETS, useP, setSolids, groundAt, solidAt, clamp, gameUnits, setGame, fullHp, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/leynos1data.js').LEYNOS1 : (typeof LEYNOS1 !== 'undefined' ? LEYNOS1 : null);
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -92,7 +92,6 @@ const L1 = (function () {
   const G_ORIG = 0x1587 / 65536;      // 原作の重力（px／フレーム²）
   // 重力で落ちる弾（原作 $6FE4・$6E80 など）：原作の速さ（px／フレーム、上が正）を、今の重力で同じ形の放物線になるように直して撃つ
   function lob(w, x, y, vx, vy, dmg) { const k = Math.sqrt(Math.max(1e-6, A.getG() / (PX * 3600)) / G_ORIG); w.shots.push({ x, y, vx: vx * k * VPF, vy: vy * k * VPF, life: 12, big: 0, own: 0, dmg, grav: 1 }); }
-  const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
   // 通信の文。id（原作の文の番地、または番地の並び。解析 16・18・19）を渡すと、原作の絵の版では原作の文（LYTEXT。tools/build.py が入れる）を出す。無い版と試験では、こちらで書いた短い文 t を出す
   //  頁の送り方（【案】時間で送る）と制御の印（〔…〕）を取り除く決まりは、会話の係 src/talk.js にある
   const say = (s, t, sec, id) => T.say(s, 'l', t, sec, id), sayStep = T.step;   // 会話の係（src/talk.js）。頁の時間は 3 作品で同じ決まり
@@ -111,11 +110,11 @@ const L1 = (function () {
     return e; }
   function spawn(w, s, kind, o) { const E = w.enemies, xr = s.X(Math.min(s.W - 24, s.camL + 344)); let e;
     if (kind === 'fly') { if (E.filter(q => q.hp > 0 && q.type === 'lyfly').length >= 10) return null;   // 飛ぶ敵：画面の横 344、縦 64〜127（乱数）。耐久力 1
-      e = { type: 'lyfly', ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 64 + Math.floor(rnd(s) * 64)), hp: 2, hp0: 2, hr: [25 * PX, 10 * PX], t: 0, col: '#a05ad0' }; }
+      e = { type: 'lyfly', ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 64 + Math.floor(A.rnd(s) * 64)), hp: 2, hp0: 2, hr: [25 * PX, 10 * PX], t: 0, col: '#a05ad0' }; }
     else if (nEn(E) >= 10) return null;
     else if (kind === 'suit') e = place(s, suitO({ x: xr, hp: 3, hp0: 3 }), 128);   // 敵の機体：画面の右の外（横 344）。耐久力 2。物理で歩く（操縦は pilot）
     else if (kind === 'walk') e = place(s, suitO({ type: 'lywalk', x: xr, hp: 9, hp0: 9, hr: [17 * PX, 17 * PX], suitBox: [17 * PX, 1 * PX, 34 * PX], ptype: 3, col: '#3a8a5a' }), 128);   // 脚で歩く敵：耐久力 8。原作は画面の縦 112 に出て地面まで落ちる
-    else if (kind === 'carry') e = { type: 'lycarry', ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 48 + Math.floor(rnd(s) * 64)), hp: 12, hp0: 12, hr: [63.5 * PX, 17 * PX], t: 0, col: '#5a8a3a' };   // 運ぶ機体：画面の横 344、縦 48〜111（乱数）。耐久力 11
+    else if (kind === 'carry') e = { type: 'lycarry', ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 48 + Math.floor(A.rnd(s) * 64)), hp: 12, hp0: 12, hr: [63.5 * PX, 17 * PX], t: 0, col: '#5a8a3a' };   // 運ぶ機体：画面の横 344、縦 48〜111（乱数）。耐久力 11
     else return null;
     if (o) Object.assign(e, o); E.push(e); return e; }
   // 出ている物の 1 フレーム分（面に共通）
@@ -138,7 +137,7 @@ const L1 = (function () {
           E.push({ type: 'lysuit', pset: 'lysuit', ly: 1, ext: true, air: 1, vy0: VPF, x: e.x + 32 * PX, y: e.y - 16 * PX, hp: 1, hp0: 1, hr: [11 * PX, 15 * PX], suitBox: [11 * PX, 1 * PX, 31 * PX], cy: 16 * PX, mirR: 1, t: 0, pt: 0, pd: 0, stuck: 0, ptype: 2, pilot, col: '#4f9a3a' });
         if (s.mx(e.x) < s.camL - 96 || s.my(e.y) < s.camT - 64) e.hp = 0; continue; }
       if (e.type === 'lysuit') { // 敵の機体の射撃（原作 $D1B2）：操縦が「撃つ」を出したフレームに、横 2 px／フレーム、縦は 8 通りの小さな値から乱数で選ぶ。威力 1
-        if (e.fire) { e.fire = 0; const f = e.face || -1; shot(w, e.x + f * 12 * PX, e.y + 17 * PX, f * 2, VYS[Math.floor(rnd(s) * 8)], 1); }
+        if (e.fire) { e.fire = 0; const f = e.face || -1; shot(w, e.x + f * 12 * PX, e.y + 17 * PX, f * 2, VYS[Math.floor(A.rnd(s) * 8)], 1); }
         if (s.mx(e.x) < s.camL - 80 || s.mx(e.x) > s.camL + 420) e.hp = 0; continue; }
       if (e.type === 'lyfly') { // 飛ぶ敵（原作 $576A）：毎フレーム 2 px で左へ直進。全体の時計 ＆$2F が 0 のとき（16 あけて 2 発、48 休む）、爆弾 $6FE4（横 −1 px／フレーム、重力で落ちる、威力 2）を落とす（解析 35 の L2。試作 219）。地形に当たると爆発
         e.x -= 2 * PX; if ((s.f & 0x2F) === 0) lob(w, e.x, e.y, -1, 0, 2);
@@ -165,7 +164,7 @@ const L1 = (function () {
     // 自然回復：128 フレームごとに +1（原作 $10100）
     if (s.f % 128 === 0 && m.hp > 0 && m.hp < m.hpMax) m.hp = Math.min(m.hpMax, m.hp + w.dmgJ);   // 作品の単位で 1
     // 敵を出す（原作 $BEB6）：乱数が出やすさより小さければ 1 体。種類は乱数のビットで決まる。口はビットの並びで決まり、1 回のくじで出るのは 1 体
-    if (s.rate && !s.clear && !s.lost && rnd(s) * 65536 < s.rate + s.bonus) { const r = Math.floor(rnd(s) * 65536);
+    if (s.rate && !s.clear && !s.lost && A.rnd(s) * 65536 < s.rate + s.bonus) { const r = Math.floor(A.rnd(s) * 65536);
       if ((r & 1) === 0) out(s, spawn(w, s, 'suit'));                        // 敵の機体（原作 $C1CA、1/2 の口）
       if ((r & 1) === 1 && (r & 2) === 0) out(s, spawn(w, s, 'fly'));        // 飛ぶ敵（原作 $C69A、1/4 の口）
       if ((r & 7) === 3) out(s, ally(w, 336, 128, 0));                       // 味方（原作 $AC04、1/8 の口）：画面の横 336、縦 128
@@ -189,7 +188,7 @@ const L1 = (function () {
   }
   function step(w, dt) { const s = w.l1; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); s.acc += dt; while (s.acc >= 1 / FPS) { s.acc -= 1 / FPS; tick(w); } cam(w); }
   const status = w => { const s = w.l1; return s.ship && s.ship.hp > 0 ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.max(0, Math.ceil(s.ship.hp) - 1) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : ''; };
-  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { G_ORIG, BEAT, lob, out, pilot, ally, spawn, units, suitO, place, nEn, rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
+  const api = { init, step, cam, status, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { G_ORIG, BEAT, lob, out, pilot, ally, spawn, units, suitO, place, nEn, rnd: A.rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();
