@@ -2,6 +2,7 @@
 //  1. 任務 2 の基地の中：何もしないと、最後の敵が約 60 秒で逃げて任務は成功。敵を倒し続けると、出した数 24・残り 5 以下で成功（最後の敵は倒さない）
 //  2. 任務 2 の落石：左へ転がり、地面で跳ね、撃たれると割れて小さい岩になる
 //  3. 任務 6 の人型の機体：自機が近づくまで待ち、そのあと動いて、14 px／f の弾（組）と 12 px／f の大砲を撃つ
+//  4. 任務 5・6 の味方の機体 3 機：倒れず、4 px／f までで自機のまわりを動く
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
 function move(w, s, x, y) { const m = w.m, tx = s.X(x), g = S.groundAt(tx, s.Y(y)), dx = tx - m.x, dy = (g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } }
 const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
@@ -25,4 +26,9 @@ for (const kill of [0, 1]) {
   const waited = (run(w, 120), e.ph === 'wait'); move(w, s, o[0] - 100, o[1] + 40);
   const seen = new Set(); run(w, 60 * 40, () => { seen.add(e.ph); for (const q of w.shots) if (!q.own && !q.seen37) { q.seen37 = 1; const v = Math.round(Math.hypot(q.vx, q.vy) / (S.PXM * 60)); shots[v] = (shots[v] || 0) + 1; } });
   say(waited && seen.has('walk') && seen.has('dash') && shots[14] > 0 && shots[12] > 0, '任務 6 の人型の機体：遠いと待つ ' + waited + '、近づいたあとの動き ' + [...seen].join('・') + '、弾（px／f：数） ' + JSON.stringify(shots)); }
+for (const n of [25, 26]) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, n); w.ghost = 1; let far = 0, vmax = 0, path = 0;
+  const prev = s.allies.map(a => [a.x, a.y]);
+  run(w, 60 * 60, () => { s.allies.forEach((a, k) => { const d = Math.hypot(a.x - prev[k][0], a.y - prev[k][1]) / S.PXM; vmax = Math.max(vmax, Math.abs(a.vx), Math.abs(a.vy)); path += d; prev[k] = [a.x, a.y]; far = Math.max(far, Math.abs(a.x - w.m.x) / S.PXM); }); });
+  const alive = s.allies.every(a => a.hp === 30000);
+  say(s.allies.length === 3 && alive && vmax <= 4 && path > 600 && far < 900, '任務 ' + (n - 20) + ' の味方 ' + s.allies.length + ' 機：60 秒で動いた道のり（3 機の合計）' + path.toFixed(0) + ' px、速さの最大 ' + vmax.toFixed(2) + ' px／f、自機から横にいちばん遠く ' + far.toFixed(0) + ' px、耐久力 ' + (alive ? '30000 のまま' : '減った')); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
