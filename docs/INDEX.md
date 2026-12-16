@@ -122,6 +122,8 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-74.md` | ヴァルケン解析 74：場面 10 の崩れる岩（$82:C9E5）と、組 $83:BB87 を出す所（試作 194） |
 | `handoff/valken-code-analysis-75.md` | ヴァルケン解析 75：場面 10・14・15・16 の【仮】を確かめた（種類 80・5A・5C・5E、箱、場面 14 の物、場面 15 の時間。試作 195） |
 | `handoff/valken-code-analysis-76.md` | ヴァルケン解析 76：場面 9 の走りつづける区間は場面 16 と同じ作り。共通の画面送りと地図の並べ方（試作 196） |
+| `handoff/valken-code-analysis-77.md` | ヴァルケン解析 77：場面 8 の砲は同時に撃つ、護衛の出る位置、終わりのシャトルの動きと間 16 フレーム、本体に当たりは無い（試作 200） |
+| `handoff/valken-code-analysis-78.md` | ヴァルケン解析 78：場面 4 の噴射の傷と押し返し（右へ 2 px/f）、腕と本体が壁で止まる処理、崩れる橋げた（試作 201） |
 
 ### レイノス（MD）の解析（`docs/handoff/`、32 本）
 
