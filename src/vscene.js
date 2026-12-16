@@ -617,8 +617,21 @@ const VS = (function () {
       else if (e.ph === 'aim') { land(); if (--e.t <= 0) { w.shots.push(l2b({ x: e.x + e.face * 10 * PX, y: e.y + 24 * PX, vx: e.face * 12 * VPF, vy: 0, life: 60 / FPS, big: 1, own: 0, dmg: 0, art: 'shotEn' }, '06039358')); e.ph = 'pick'; } } } };   // 止まって構え 16〜20 f のあと、横へまっすぐ 12 px／f の大砲を 1 発（実）
   // 任務 2 の基地の中（解析 50 の 1〜3 章・52 の 4 章）：カメラの横が 5300 をこえると基地の段階（左の限界 4864）。敵を出す物 3 種と最後の敵がいる。
   //  敵を出す物：受け持ちの枠（15 は 3、17 は 9、18 は数えない）が空いて、待ちが 0 なら 1 機出す。出すたびに「出した数」を 1 増やす。18 は出した数が 24 未満の間だけ（プ）。待ちのはじめは 0〜255 f の乱数（出したあとも同じとした【推定】）
-  //  置く所は原作の配置の表に無い（基地の中は別の表）ので【仮】。[種類, 出す物の処理, 枠, 横, 縦, 出す物の耐久力, 点]
-  const BASE2 = { at: 5300, left: 4864, made: 24, left5: 5, boss: [5800, 300, 5000, 200], spawn: [[15, '60A05D4', 3, 6000, 160, 1000, 8], [17, '60A1D50', 9, 5700, 440, 200, 5], [18, '60A862C', 0, 6100, 300, 200, 2]] };
+  //  置く所は実機で測った（状態 l2_m2_base の物体の表。位置は自機からの相対で持たれているので、自機の位置を足した。600 f 進めても地図の上で動かない。レイノス2 解析 53）。
+  //  同じ種類が 2 つある（15 と 17）。枠の数（15 は 3、17 は 9）は種類ごとの合わせた数とした【推定：枠の範囲は物ごとの置いた時の値で決まるが、読んでいない】
+  //  spawn：[種類, 出す物の処理, 枠, 横, 縦, 出す物の耐久力, 点]。boss：最後の敵 [横, 縦, 耐久力, 点]（同じ状態の位置。出た所そのものではない）。lim：基地の中で自機が動ける左右（実：$060202E0〜）
+  const BASE2 = { at: 5300, lim: [4864, 6144], made: 24, left5: 5, boss: [5962, 190, 5000, 200],
+    spawn: [[15, '60A05D4', 3, 6370, 245, 1000, 8], [15, '60A05D4', 3, 6370, 117, 1000, 8], [17, '60A1D50', 9, 6420, 371, 200, 5], [17, '60A1D50', 9, 6212, 259, 200, 5], [18, '60A862C', 0, 6562, 373, 200, 2]] };
+  // 任務 5・6 の味方の機体（耐久力 30000。減っても 30000 に戻す＝倒れない。解析 50・81）。3 機。動きの処理は任務 5 が $060A6338、任務 6 が $060A9684（中は同じ形：選ぶ $060A696C ↔ 動く $060A6A38）。
+  //  選ぶ：待ち（乱数 0〜15 f）のあと、狙う敵がいればその敵へ（$060327E0）、いなければ自機との差で決める：横の差が 320 px 以上なら ±4、縦は 224 px 以上なら ±4、ほかは横 0・縦 −1〜＋2 の乱数（プ）。
+  //  動く：その速さへ 1 f に 1/8 px／f ずつ寄せる（実：速さの変わり方の最も多い値）。最大 4 px／f（実）。敵を狙うときの的のずれと、味方が撃つかは読んでいない【未】：試作は「いちばん近い敵へ、差が 48 px をこえる向きに ±4」【推定】
+  //  はじめの位置は自機からの相対（実：任務 5 は l2_run_m5_1500、任務 6 は l2_run_m6_1500。始めの演出のあいだの位置ではない）
+  const ALLY = { 25: [[-225, -62], [-209, 162], [-193, 150]], 26: [[-97, 31], [-97, 88], [-213, -130]] };
+  const allyStep = (s, w, a) => { const m = w.m; if (--a.t <= 0) { a.t = 1 + Math.floor(rnd(s) * 16); const px = s.mx(m.x), py = s.my(m.y), ax = s.mx(a.x), ay = s.my(a.y);
+      let tg = null, bd = 1e9; for (const e of s.act) { if (e.hp <= 0) continue; const d = Math.hypot(s.mx(e.x) - px, s.my(e.y) - py); if (d < 320 && d < bd) { bd = d; tg = e; } }
+      if (tg) { const dx = s.mx(tg.x) - ax, dy = s.my(tg.y) - ay; a.dvx = Math.abs(dx) > 48 ? Math.sign(dx) * 4 : 0; a.dvy = Math.abs(dy) > 48 ? Math.sign(dy) * 4 : 0; }
+      else { const dx = px - ax, dy = py - ay; a.dvx = dx >= 320 ? 4 : dx <= -320 ? -4 : 0; a.dvy = dy >= 224 ? 4 : dy <= -224 ? -4 : Math.floor(rnd(s) * 4) - 1; } }
+    a.vx += A.clamp(a.dvx - a.vx, -1 / 8, 1 / 8); a.vy += A.clamp(a.dvy - a.vy, -1 / 8, 1 / 8); a.x += a.vx * PX; a.y -= a.vy * PX; a.hp = a.hp0; };   // 縦は原作の向き（下が＋）
   const L2DEF = {
     21: { win: 'reach', late: [6600, 5000, 100] },   // 最後の敵：カメラの横が 6832 をこえると出て、倒れると終わる（本体 $06038CF8〜）。正体は種類 14（$060A4924、耐久力 5000、点 100）。倒れると「最後の敵が倒れた印」を立てるのがこの種類（プログラムで確かめた）
     22: { win: 'base', base: BASE2 },   // 基地の中で終わる：最後の敵が逃げた（$0602F9D0 が 2）か、出した数が 24 以上で残りの敵が 5 以下（$06038BDC〜。解析 50 の 3 章）。最後の敵を倒すことは条件に無い。試作 207 までの「最後の敵が倒れると終わる」は誤り（訂正）
@@ -632,12 +645,14 @@ const VS = (function () {
       if (d.boss) { s.qz = mk('l2qz', d.boss, [70, 60], { x: m.x + 260 * PX, y: m.y - 40 * PX, ly: 1, inv: 1, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-191, -113] }); w.enemies.push(s.qz); s.qzp = [];
         for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], q[2] >= 7000 ? [24, 18] : [14, 10], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, inv: q[3] ? 1 : 0, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]] }); s.qzp.push(e); w.enemies.push(e); } }
       if (n === 27) A.P.aMag = 0;
+      s.allies = (ALLY[n] || []).map(r => { const a = mk('l2ally', 30000, [14, 10], { x: m.x + r[0] * PX, y: m.y - r[1] * PX, ly: 1, ally: 1, col: '#5a7aa0', vx: 0, vy: 0, dvx: 0, dvy: 0, t: 1 }); w.enemies.push(a); return a; });
       say(s, 'MISSION ' + (n - 20) + '　' + s.d.title, 6); },
     tick(s, w) { const m = w.m, d = L2DEF[n], px = s.mx(m.x);
       { const lo = s.X(12), hi = s.X(s.W - 12), yl = s.Y(s.H - 12), yh = s.Y(12);   // 広い面：速さが大きいと端の壁を通り抜けるので、地図の中に止める（端は壁）
         if (m.x < lo || m.x > hi) { const dx = A.clamp(m.x, lo, hi) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; m.vx = 0; }
         if (m.y < yl || m.y > yh) { const dy = A.clamp(m.y, yl, yh) - m.y; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = 0; } }
       for (const q of s.talk) if (!q.done && px >= q.x) { q.done = 1; say(s, q.t, 6); }
+      for (const a of s.allies) allyStep(s, w, a);
       for (const t of s.todo) { const o = t.o; if (t.done) continue; if (n !== 22 && o[0] < s.camL - 600) { t.done = 1; continue; }   // 通りすぎた敵は出さない【案】
         if (o[0] > s.camL + 320 || o[0] < s.camL - 320 || o[1] < s.camT - 300 || o[1] > s.camT + 524) continue; if (o[10] && s.route && !(o[10] & s.route)) { t.done = 1; continue; } t.done = 1; const e = o[2] === 'g' ? L2E(s, w, o) : L2F(s, w, o); if (o[6]) e.gate = 1; e.pts = o[7] || 0; if (o[8]) e.vart = 'l2_' + (n - 20) + '_' + o[8]; }
       const gateDead = s.todo.some(t => t.o[6] && t.done) && !s.act.some(e => e.gate);   // 門の敵（任務 2）を出して、壊した
@@ -647,10 +662,10 @@ const VS = (function () {
           if (g.key ? gateDead : g.pts ? s.ep >= g.pts * (s.gl || 3) : !s.act.length && !s.todo.some(t => !t.done && t.o[0] < g.x)) { g.open = 1; s.limR = null; say(s, g.key ? '門を壊した。先へ進める' : '敵を一掃した。先へ進める', 4); } } }
       if (s.gy != null) { if (s.my(m.y) < s.gy + 24) { const dy = s.Y(s.gy + 24) - m.y; m.y += dy; for (const f of m.feet) f.y += dy; if (m.vy > 0) m.vy = 0; }   // 任務 2：上の限界（実機の始めの値 1408）。門の敵を壊すと開く（プログラム）
         if (gateDead) s.gy = null; }
-      const B = d.base; if (B && !s.base && s.camL >= B.at) { s.base = { t: s.f, made: 0, sp: B.spawn.map(q => ({ q, wait: Math.floor(rnd(s) * 256), kids: [] })) }; s.limL = B.left; say(s, '基地の中に入った', 4);   // 左の限界 4864（実）
-        const b = B.boss; s.boss5 = L2F(s, w, [b[0], b[1], 'f', b[2], 0, 2, 0, b[3], '60A5D58', 0]); s.boss5.pts = b[3]; s.boss5.vart = 'l2_2_' + L2ART[22]; }   // 最後の敵の置き場は【仮】（原作は基地の中の 2 か所。解析 50 の 4 章）
-      if (s.base && m.x < s.X(B.left + 12)) { const dx = s.X(B.left + 12) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; if (m.vx < 0) m.vx = 0; }   // 基地の段階の左の限界は、自機が動ける範囲（$060202E0〜。解析 14）
-      if (s.base) for (const p of s.base.sp) { const q = p.q; p.kids = p.kids.filter(e => e.hp > 0); if (--p.wait > 0 || (q[2] && p.kids.length >= q[2]) || (q[0] === 18 && s.base.made >= B.made)) continue;
+      const B = d.base; if (B && !s.base && s.camL >= B.at) { s.base = { t: s.f, made: 0, sp: B.spawn.map(q => ({ q, wait: Math.floor(rnd(s) * 256), kids: [] })) }; s.limL = B.lim[0]; say(s, '基地の中に入った', 4);   // 左の限界 4864（実）
+        const b = B.boss; s.boss5 = L2F(s, w, [b[0], b[1], 'f', b[2], 0, 2, 0, b[3], '60A5D58', 0]); s.boss5.pts = b[3]; s.boss5.vart = 'l2_2_' + L2ART[22]; }   // 最後の敵の置き場は、状態 l2_m2_base の位置（実。出た所そのものではない。レイノス2 解析 53）
+      if (s.base) { const lo = s.X(B.lim[0] + 12), hi = s.X(B.lim[1] - 12); if (m.x < lo || m.x > hi) { const dx = A.clamp(m.x, lo, hi) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; m.vx = 0; } }   // 基地の段階で自機が動ける左右（$060202E0〜。実：4864〜6144）
+      if (s.base) for (const p of s.base.sp) { const q = p.q; p.kids = p.kids.filter(e => e.hp > 0); const live = s.base.sp.filter(r => r.q[0] === q[0]).reduce((n, r) => n + r.kids.length, 0); if (--p.wait > 0 || (q[2] && live >= q[2]) || (q[0] === 18 && s.base.made >= B.made)) continue;
         const y = q[0] === 15 ? q[4] + (8 + Math.floor(rnd(s) * 4)) * 16 : q[0] === 17 ? q[4] + 8 : q[4], o = [q[3], y, q[0] === 17 ? 'g' : 'f', q[5], 0, q[0] === 15 ? 2 : 1, 0, q[6], q[1], 0], e = o[2] === 'g' ? L2E(s, w, o) : L2F(s, w, o);   // 15 は自分の下 8〜11×16 px、17 は 8 px 下、18 は自分の位置（プ）
         e.pts = q[6]; e.vart = 'l2_2_' + q[1]; p.kids.push(e); s.base.made++; p.wait = Math.floor(rnd(s) * 256); }
       if (n === 26 && !s.route && s.camL >= 8512 - 400) { const cy = s.camT + 400; s.route = cy <= 2048 ? 1 : cy >= 2560 ? 4 : 2; say(s, '要塞へ入る道：' + ['', '上', '中', '', '下'][s.route], 4); }   // 要塞の入り口（カメラの横 8512）で、カメラの縦が 2048 以下なら上、2560 以上なら下、間は中の道（$06037510。解析 50 の 6-1。プ＋実）。道の敵だけを出す（配置の記録の道の印）。カメラの縦の基準（上の端か中か）は確かめていない【推定】
