@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, gameUnits, impulse, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt };
+  const A = node ? require('./sim.js') : { P, rnd, gameUnits, impulse, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）        // 1 px/フレーム ＝ 9 m/s
@@ -32,7 +32,6 @@ const S2 = (function () {
     solids(w); say(s, 'GOOD LUCK', 3);
     return s;
   }
-  const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);   // id：原作の会話の番地
   // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに出す（頁の時間は会話の係 src/talk.js）。原作の文がある版だけ
@@ -54,7 +53,7 @@ const S2 = (function () {
   }
   function target(w, e) { // 目標の点（画面の座標）。地形の中は避ける
     const s = w.s2;
-    for (let k = 0; k < 8; k++) { e.tx = 128 + rnd(s) * 63; e.ty = 44 + rnd(s) * 136; if (!A.solidAt(wx(s, e.tx), wy(s, e.ty))) break; }
+    for (let k = 0; k < 8; k++) { e.tx = 128 + A.rnd(s) * 63; e.ty = 44 + A.rnd(s) * 136; if (!A.solidAt(wx(s, e.tx), wy(s, e.ty))) break; }
   }
   const seek = e => { e.vx = (e.vx + (e.tx - e.sx) / 32) / 2; e.vy = (e.vy + (e.ty - e.sy) / 32) / 2; }; // 原作：速度 ←（速度 ＋ 差 ÷ 32）÷ 2
   // 自機との接触：相手の質量 mo [kg] と、はね返りなしでぶつかる。力積は接触した相手の位置にかける（回す力も出る）
@@ -71,12 +70,12 @@ const S2 = (function () {
   function spawn(w, o) {
     const s = w.s2, k = o[0], E = w.enemies;
     if (k === 0x1C) E.push(mk(s, 'rock', 12, [12, 12], { x: X(o[1]), y: Y(o[2]) }));
-    else if (k === 0x1E) { const e = mk(s, 'e1e', 80, [15, 14], { sx: 272, sy: 79 + rnd(s) * 41 }); target(w, e); place(s, e); E.push(e); }
+    else if (k === 0x1E) { const e = mk(s, 'e1e', 80, [15, 14], { sx: 272, sy: 79 + A.rnd(s) * 41 }); target(w, e); place(s, e); E.push(e); }
     else if (k === 0x22) { const e = mk(s, 'e22', 120, [22, 20], { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0 }); place(s, e); E.push(e); }
-    else if (k === 0x28) { const e = mk(s, 'e28', 80, [16, 14], { sx: -16, sy: 66 + rnd(s) * 56, ph: 0, vx: 3 }); place(s, e); E.push(e); }
+    else if (k === 0x28) { const e = mk(s, 'e28', 80, [16, 14], { sx: -16, sy: 66 + A.rnd(s) * 56, ph: 0, vx: 3 }); place(s, e); E.push(e); }
     else if (k === 0x26) E.push(mk(s, 'turret', 60, [12, 12], { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0 }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
     else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
-    else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1, t: rnd(s) * 128 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
+    else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1, t: A.rnd(s) * 128 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
   }
   function spawnBoss(w) {
@@ -152,9 +151,9 @@ const S2 = (function () {
   function boss(w, b, psx, psy) {
     const s = w.s2, m = w.m;
     if (b.ph === 0) { b.sy -= (b.sy - 144) * 0.02 + 0.2; if (b.sy <= 145) { b.ph = 1; b.t = 0; } }
-    else { if (b.t % 90 === 0) b.ti = (b.ti + 1 + Math.floor(rnd(s) * 3)) % BT.length; const T = BT[b.ti]; b.vx += (T[0] - b.sx) * 0.004 - b.vx * 0.12; b.vy += (T[1] - b.sy) * 0.004 - b.vy * 0.12; b.sx += b.vx; b.sy += b.vy; }
+    else { if (b.t % 90 === 0) b.ti = (b.ti + 1 + Math.floor(A.rnd(s) * 3)) % BT.length; const T = BT[b.ti]; b.vx += (T[0] - b.sx) * 0.004 - b.vx * 0.12; b.vy += (T[1] - b.sy) * 0.004 - b.vy * 0.12; b.sx += b.vx; b.sy += b.vy; }
     place(s, b); b.tf = (b.tf + 1) % 600;
-    for (const r of b.rocks) if (r.hp <= 0 && !s.clear) { if (r.back == null) r.back = Math.floor(rnd(s) * ROCK.back); else if (--r.back < 0) { Object.assign(r, { hp: ROCK.hp, hp0: ROCK.hp, thrown: 0, back: null, vx: 0, vy: 0, sx: ROCK.sx, sy: ROCK.sy0 + Math.floor(rnd(s) * ROCK.sy1) }); place(s, r); w.enemies.push(r); } }   // 出直す
+    for (const r of b.rocks) if (r.hp <= 0 && !s.clear) { if (r.back == null) r.back = Math.floor(A.rnd(s) * ROCK.back); else if (--r.back < 0) { Object.assign(r, { hp: ROCK.hp, hp0: ROCK.hp, thrown: 0, back: null, vx: 0, vy: 0, sx: ROCK.sx, sy: ROCK.sy0 + Math.floor(A.rnd(s) * ROCK.sy1) }); place(s, r); w.enemies.push(r); } }   // 出直す
     const wall = b.tf < 170, live = b.rocks.filter(r => r.hp > 0);
     for (const r of live) { // 岩 8 個：壁（左に縦一列）と輪（半径 95 px）を繰り返す。実測の並びから
       if (!r.thrown) {
@@ -171,7 +170,7 @@ const S2 = (function () {
       if (r) { const dx = psx - r.sx, dy = psy - r.sy, L = Math.hypot(dx, dy) || 1; r.thrown = 1; r.vx = dx / L * 1.5; r.vy = dy / L * 1.5; }
     }
     if (b.ph === 1 && b.t % 130 === 60) b.burst = 6;                                                     // 左へまっすぐ飛ぶ弾（2.5 px/フレーム、威力 12）を 8 フレームおきに 6 発
-    if (b.burst > 0 && b.t % 8 === 0) { b.burst--; const src = live.length ? live[Math.floor(rnd(s) * live.length)] : b; shot(w, src, -2.5, 0, 12, { art: 's2bolt' }); }
+    if (b.burst > 0 && b.t % 8 === 0) { b.burst--; const src = live.length ? live[Math.floor(A.rnd(s) * live.length)] : b; shot(w, src, -2.5, 0, 12, { art: 's2bolt' }); }
     if (b.ph === 1 && b.t % 1000 === 700) { const e = mk(s, 'e28', 50, [16, 14], { sx: b.sx, sy: b.sy, ph: 2, vx: -1 }); place(s, e); w.enemies.push(e); }
   }
   function win(w) { const s = w.s2; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); } }

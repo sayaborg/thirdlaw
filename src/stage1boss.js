@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：X = (x − 968 − px0) × 0.15、Y = (py0 − y) × 0.15。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, gameUnits, clamp };
+  const A = node ? require('./sim.js') : { P, rnd, gameUnits, clamp };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const ST = node ? require('./stage1.js').STAGE1 : STAGE1;
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）
@@ -15,11 +15,10 @@ const S1B = (function () {
   //  32768 フレーム目（台本 $83:97DC の時刻 32767 を数えがこえた時）に円盤（種類 18）を画面の左の外 x −16、画面の上から 64＋(乱数 & 127) px に出して、数えを 0 に戻す（くり返す）。枠から出ると仕掛けは消え、地図から出直すと数えは 0 から。
   //  画面の位置は、試作には画面が無いので会話の表と同じく自機の原作の位置から取る（横 − 128・縦 − 112：画面のまん中【推定】）
   const SAUCER = { kind: 0x02, at: 32767, win: [-48, 304, -32, 272], pos: [-16, 64, 127] };
-  const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
   const scr = w => [w.m.x / PX + 968 + ST.px0 - 128, ST.py0 - w.m.y / PX - 112];   // 画面の左上（原作の地図の px）
   function timers(w) { const s = w.s1, [L, T] = scr(w), q = SAUCER.win;
     for (const c of s.tm) { const x = c.o[1] - L, y = c.o[2] - T; if (x < q[0] || x >= q[1] || y < q[2] || y >= q[3]) { c.n = 0; continue; }
-      if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', x: X(L + p[0]), y: Y(T + p[1] + Math.floor(rnd(s) * (p[2] + 1))), hp: 1 }); } } }
+      if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', x: X(L + p[0]), y: Y(T + p[1] + Math.floor(A.rnd(s) * (p[2] + 1))), hp: 1 }); } } }
   function init(w) { w.s1 = { on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }; }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);
@@ -41,7 +40,7 @@ const S1B = (function () {
     b.t++;
     if (b.hp <= 0) {
       if (b.ph === 1) { b.ph = 2; b.hp = b.hp0 = 1000; b.fr = 1; m.ev.push(['boom', b.x, b.y - 30 * PX]); m.ev.push(['boom', b.x - 2, b.y - 40 * PX]); m.ev.push(['boom', b.x + 2, b.y - 40 * PX]); }
-      else { s.clear = true; say(s, 'MISSION COMPLETE', 1e9, ['8A90', '8A9F']); for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x + (Math.random() - .5) * 10, b.y + (Math.random() - .5) * 12]); w.enemies = w.enemies.filter(e => e !== b && !s.guns.includes(e)); s.boss = null; return; }
+      else { s.clear = true; say(s, 'MISSION COMPLETE', 1e9, ['8A90', '8A9F']); for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x, b.y, 10, 12]); w.enemies = w.enemies.filter(e => e !== b && !s.guns.includes(e)); s.boss = null; return; }
     }
     b.y += (b.ph === 1 ? 0.109 : 0.156) * VPF / FPS;
     for (const g of s.guns) {
