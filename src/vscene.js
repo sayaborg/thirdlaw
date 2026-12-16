@@ -8,10 +8,15 @@ const VS = (function () {
   function init(w, n) {
     const d = D[n], H = d.H, W = d.W, s = w.vs = { n, d, H, W, camL: 0, camT: 0, t: 0, f: 0, name: d.name, msg: '', msgT: 0, dyn: [], gone: [], seed: 4649, next: null };
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
-    s.stat = d.rects.map(r => r.length > 5 ? [r[0] * PX, r[2] * PX, (H - Math.min(r[5], r[6])) * PX, (H - r[3]) * PX, 0, (H - r[5]) * PX, (H - r[6]) * PX]
-      : [r[0] * PX, r[2] * PX, (H - r[1]) * PX, (H - r[3]) * PX, r[4] || 0]);
     const E = 64; // 地図の端は壁（ステージ3 と同じ）
-    s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]);
+    s.terrain = rects => { s.cur = rects; s.stat = rects.map(r => r.length > 5 ? [r[0] * PX, r[2] * PX, (H - Math.min(r[5], r[6])) * PX, (H - r[3]) * PX, 0, (H - r[5]) * PX, (H - r[6]) * PX]
+      : [r[0] * PX, r[2] * PX, (H - r[1]) * PX, (H - r[3]) * PX, r[4] || 0]);
+      s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]); };
+    s.terrain(d.rects);
+    // 地図の一部を空きにする（原作が地図のブロックを書きかえる所。地図の座標の四角 x0〜x1・y0〜y1。重なる坂は落とす。レイノスの s.carve と同じ作り）
+    s.carve = (x0, y0, x1, y1) => { const out = []; for (const r of s.cur) { if (r[2] <= x0 || r[0] >= x1 || r[3] <= y0 || r[1] >= y1) { out.push(r); continue; } if (r.length > 5) continue;
+        if (r[1] < y0) out.push([r[0], r[1], r[2], y0, r[4]]); if (r[3] > y1) out.push([r[0], y1, r[2], r[3], r[4]]); const ya = Math.max(r[1], y0), yb = Math.min(r[3], y1);
+        if (r[0] < x0) out.push([r[0], ya, x0, yb, r[4]]); if (r[2] > x1) out.push([x1, ya, r[2], yb, r[4]]); } s.terrain(out); s.solids(); };
     A.setSolids(s.stat);
     s.solids = () => A.setSolids(s.stat.concat(s.dyn));   // 動く当たり（壊すと消える物）を足して渡し直す
     const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.turret.on = false; w.turret.dead = 1e9; w.refVx = 0; w.refVy = 0;
@@ -142,12 +147,12 @@ const VS = (function () {
   // ── 場面 6：母艦の上（原作のステージ4 の後半）。解析 16 ──
   //  重力あり。自機は母艦の上を歩く。通信のあと、敵 1 機（耐久力 1600）との一騎打ち。弾は場面 5 と同じ（2.5 px／フレーム、威力 8、2 発ずつ）。倒すと MISSION COMPLETE → 場面 7 へ。倒さなければ終わらない
   //  敵は、ステージ1 の敵のアサルトスーツと同じ脚の物理で歩かせる（歩く敵は同じ脚の物理：ユーザーの決定）。
-  //  敵が出る時（時計 1748）と撃つ間合いは実測（解析 55 の 7 章）。会話は時計の表 $83:9734 のとおり（要約の文は原作の文が無いときだけ）。【仮】敵の出る位置（原作は空から落ちてくる。試作は画面の横 224 の地面に置く）。飛ぶ動きは「166 フレーム跳ぶを押し続ける」で近づけた（原作の飛ぶ間の目標の選び方は未読）。味方機と輸送艇は入れていない
+  //  敵が出る時（時計 1748）と撃つ間合いは実測（解析 55 の 7 章）。会話は時計の表 $83:9734 のとおり（要約の文は原作の文が無いときだけ）。敵の出る位置：原作は場面の始めの処理（$80:9FE9 → $84:C2F3、表 $83:BB6D）が画面 (384, 64) に待たせておき、時計 1748 で落ちてきて 84 フレームで画面の横 223 に降りる（解析 55・74）。試作は画面の横 224・縦 64 の空中に出して、重力で落とす（落ちる時間は物理しだい）。飛ぶ動きは「166 フレーム跳ぶを押し続ける」で近づけた（原作の飛ぶ間の目標の選び方は未読）。味方機と輸送艇は入れていない
   const S6 = { talk: [[120, '（通信）突入の角度が深すぎる。機体の速さが落ちない'], [400, '（通信）敵の輸送艇が近づく']], enemy: 1748, fire0: 165, end: 176 };
   SCN[6] = {
     start(s, w) { const m = w.m; m.hp = m.hpMax = 256; s.clock = 0; say(s, '母艦の上', 3); },
     tick(s, w) { const m = w.m; s.clock++; if (!VKT) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
-      if (s.clock === S6.enemy) { const x = A.clamp(s.X(s.camL + 224), s.X(40), s.X(s.W - 40)); s.duel = { type: 'suit', x, y: A.groundAt(x, s.Y(300)), hp: 1600, hp0: 1600, t: 0, ph6: 0, pt6: 53, pilot: (w2, e, em) => { if (--e.pt6 <= 0) { e.ph6 = 1 - e.ph6; e.pt6 = e.ph6 ? 166 : 48 + Math.floor(rnd(s) * 352); } const dx = w2.m.x - em.x; return { mx: Math.abs(dx) < 40 * PX ? 0 : dx > 0 ? 1 : -1, jump: e.ph6 === 1 }; } }; /* 歩く（地上 53〜389 フレーム。長さの決まりは未読【推定】）と、跳んで飛ぶ（166 フレーム。実測）をくり返す。飛ぶ間は跳ぶを押し続ける（同じ脚と噴射の物理） */ w.enemies.push(s.duel); say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5, '954F'); }   // 原作は画面の右の外 (384, 64) から落ちてきて、84 フレーム後に横 223 に降りる（実測）
+      if (s.clock === S6.enemy) { const x = A.clamp(s.X(s.camL + 224), s.X(40), s.X(s.W - 40)); s.duel = { type: 'suit', x, y: Math.max(s.Y(s.camT + 64), A.groundAt(x, s.Y(300))), hp: 1600, hp0: 1600, t: 0, ph6: 0, pt6: 53, pilot: (w2, e, em) => { if (--e.pt6 <= 0) { e.ph6 = 1 - e.ph6; e.pt6 = e.ph6 ? 166 : 48 + Math.floor(rnd(s) * 352); } const dx = w2.m.x - em.x; return { mx: Math.abs(dx) < 40 * PX ? 0 : dx > 0 ? 1 : -1, jump: e.ph6 === 1 }; } }; /* 歩く（地上 53〜389 フレーム。長さの決まりは未読【推定】）と、跳んで飛ぶ（166 フレーム。実測）をくり返す。飛ぶ間は跳ぶを押し続ける（同じ脚と噴射の物理） */ w.enemies.push(s.duel); say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5, '954F'); }   // 原作は画面の右の外 (384, 64) から落ちてきて、84 フレーム後に横 223 に降りる（実測）
       const e = s.duel; if (e && e.hp > 0) { e.t6 = (e.t6 || 0) + 1; const c = e.t6 - S6.fire0; if (c >= 0 && (c % 172 === 0 || c % 172 === 12)) { const sd = m.x > e.x ? 1 : -1; aimed(w, { x: e.x + sd * 28 * PX, y: e.y + 20 * PX }, 2.5, 8); } }   // 出て 165 フレーム後から 172 フレームごとに 2 発（場面 5 と同じ間合い。実測）
       if (e && e.hp <= 0 && !s.result) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 6, '9558'); }
       if (s.result && ++s.endT >= S6.end && !s.next) s.next = 7; },
@@ -356,7 +361,7 @@ const VS = (function () {
         else if (e.k === 92) { if (!e.go && py >= 472 && py <= 524) { e.go = 1; say(s, '何かが走ってくる', 3); } if (e.go) { e.x += 2 * PX; const ax0 = s.mx(e.x), ay0 = s.my(e.y), arm = px + 10 > ax0 + 208 && px - 10 < ax0 + 304 && py + 20 > ay0 && py - 20 < ay0 + 112;   /* 当たりの箱 $83:B840（横 208〜304、縦 0〜112）と自機の箱 20×40（解析 66） */ if (arm && !(e.cd > 0)) { hurt(w, 24); if (!w.ghost) m.vx = 4 * VPF; e.cd = 30; } if (e.cd > 0) e.cd--; if (s.mx(e.x) > s.W) e.hp = 0; } } }
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
       if (s.worm && s.worm.hp <= 0) { if (!s.worm.back) { s.wormDead = 1; say(s, '長い敵を倒した', 3, '9A87'); } s.worm = null; s.wormWait = Math.floor(rnd(s) * 64); } if (s.wormWait > 0) s.wormWait--;
-      if (s.wormDead && !s.ev392 && 392 - s.camL >= 48 && 392 - s.camL < 208) { s.ev392 = 1; s.flag12 = 1; m.ev.push(['boom', s.X(392), s.Y(280)]); say(s, '奥で何かが崩れた', 3); }   // 長い敵がいなくなると、穴の物は「横 392・縦 280 が画面のまん中（横 48〜207）に来るのを待つ」状態（$82:C9E5）になり、来たら物を出し（$85:81CE）、揺れ 48 f（$19A6）、印 $7E19D4 と $19F6 を 1 増やし、音を出し、$81:8AE7 の表で何かを書き換える（推定：画面の一部）。解析 42。言葉と見た目は【仮】   // 戻ったあとは 0〜63 フレームの乱数の待ち（$82:C9D0）。頭を倒すと、もう出ない（$7E007C）
+      if (s.wormDead && !s.ev392 && 392 - s.camL >= 48 && 392 - s.camL < 208) { s.ev392 = 1; s.flag12 = 1; m.ev.push(['boom', s.X(392), s.Y(280)]); s.carve(368, 256, 416, 304); s.gone.push([368, 256, 416, 304]); say(s, '奥で岩が崩れて、下への穴が開いた', 3); }   // 長い敵がいなくなると、穴の物は「横 392・縦 280 が画面のまん中（横 48〜207）に来るのを待つ」状態（$82:C9E5）になり、来たら物を出し（$85:81CE）、揺れ 48 f（$19A6）、印 $7E19D4 と $19F6 を 1 増やし、音を出し、$81:8AE7 で色の組 12 を替える。物（$82:F6BB）が地図のブロック 5×4（横 22〜26・縦 16〜19 ＝ 地図の横 352〜432・縦 256〜320）を 1 フレームに 1 つずつ書きかえ、横 368〜416・縦 256〜304 の岩が抜けて、上の洞くつと下の通路がつながる（解析 74。プ＋実）。言葉と崩れた所の絵は【仮】   // 戻ったあとは 0〜63 フレームの乱数の待ち（$82:C9D0）。頭を倒すと、もう出ない（$7E007C）
       if (px >= 4400 && py <= 260 && !s.next) s.next = 11; },
     status(s) { return ''; } };
   // ── 場面 11：対空砲の列（原作のステージ6 の終わり）。解析 18（実測）・19（プログラム） ──
