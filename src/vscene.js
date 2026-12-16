@@ -10,7 +10,7 @@ const VS = (function () {
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v'), MAG = 9.8;   // 換算は作品の単位の表から（sim.js の gameUnits）。レイノス2 の任務も同じ値（GAME_U.l2.px ＝ PXM）。作品ごとのファイルに分けたら、レイノス2 は gameUnits('l2')   // 磁石の靴：ステージ3 の外と同じ強さ（ユーザーの決定）
   function init(w, n) {
     const sc = SCN[n]; A.setGame(w, sc.game);   // 作品は場面の表の欄 game（ヴァルケンの場面はこのファイル、レイノス2 の任務は l2scene.js が入れる）
-    const d = D[n], H = d.H, W = d.W, { vw, vh } = A.gameUnits(sc.game), s = w.vs = { n, d, H, W, vw, vh, camL: 0, camT: 0, t: 0, f: 0, name: d.name, msg: '', msgT: 0, dyn: [], gone: [], seed: 4649, next: null };
+    const d = D[n], H = d.H, W = d.W, { ow: vw, oh: vh } = A.gameUnits(sc.game), s = w.vs = { n, d, H, W, vw, vh, camL: 0, camT: 0, t: 0, f: 0, name: d.name, msg: '', msgT: 0, dyn: [], gone: [], seed: 4649, next: null };
     if (sc.hurt) w.hurtK = sc.hurt(s);   // 受ける傷の倍率を場面が決める物（レイノス2 の L2HURT）
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     const E = 64; // 地図の端は壁（ステージ3 と同じ）
