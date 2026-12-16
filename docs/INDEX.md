@@ -234,6 +234,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-55.md` | レイノス2 解析 55：残りの敵を読んで実機で確かめた（coverage の R4〜R26） |
 | `handoff/leynos2-analysis-56.md` | レイノス2 解析 56：残っていた浅い所（R2・R8・R9・R19・R21）を両方で深めた |
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
+| `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜16（QZ の部品、R11 の部品 109 と誘導弾の出どころ、R19 の添え値ごとの撃ち方、R25 の味方は撃つ） |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、23 本）
 
