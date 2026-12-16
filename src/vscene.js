@@ -4,6 +4,7 @@
 const VS = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : { P, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, fullHp, hurt, hpN, impulse };
+  const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const ST3 = node ? require('./stage3.js') : S3;   // ステージ3 と歩兵の動き（infStep）を共にする
   const D = node ? require('../assets/original/vscenes.js').VSCENES : (typeof VSCENES !== 'undefined' ? VSCENES : null);
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v'), MAG = 9.8;   // 換算は作品の単位の表から（sim.js の gameUnits）。レイノス2 の任務も同じ値（GAME_U.l2.px ＝ PXM）。作品ごとのファイルに分けたら、レイノス2 は gameUnits('l2')   // 磁石の靴：ステージ3 の外と同じ強さ（ユーザーの決定）
@@ -46,16 +47,14 @@ const VS = (function () {
     const vx = (Math.abs(m.vx) / PX + 90) / FPS * k, vy = (Math.abs(m.vy) / PX + 90) / FPS * k;
     if (!s.auto) s.camL += A.clamp(tL - s.camL, -vx, vx); s.camT += A.clamp(tT - s.camT, -vy, vy);   // 勝手に進む画面（場面 16）では、横は場面が決める
   }
-  // 会話の文：id（バンク $85 の会話の番地）を渡すと、原作の絵の版では原作の文（VKTEXT。tools/build.py が入れる）を、話す人ごとの頁で 3 秒ずつ出す。無い版と試験では、こちらで書いた短い文 t。
+  // 会話の文：id（バンク $85 の会話の番地）を渡すと、原作の絵の版では原作の文（VKTEXT。tools/build.py が入れる）を、話す人ごとの頁で出す（頁の時間は会話の係 src/talk.js）。無い版と試験では、こちらで書いた短い文 t。
   //  【案】原作は文が出ている間ゲームが止まり、ボタンで送る。ここでは止めない（レイノスと同じ）
-  const VKT = (typeof VKTEXT !== 'undefined' && VKTEXT) || null;
   // 場面ごとの会話の表（原作 $83:96C8〜。$84:A29F が受けとり、比べる値が次の組の値に届くたびに 1 つ出す。解析 47）。原作の文がある版だけで出す（こちらで書いた文は無いので）
   //  比べる値：clock＝場面の時計（$19C2。試作は場面の始めからのフレーム数【推定】）、camX・camY＝画面の位置（$19CC・$19CE。地図の px）
   // ステージの始めの説明（題と説明の 2 つの会話。表 $81:C1E2 の順。解析 48）。原作は説明の画面で止まる。【案】ここでは最初の場面の始めに文として出す
   const BRIEF = { 5: ['856C', '8579'], 7: ['85F1', '8600'], 9: ['86A3', '86B4'], 12: ['8746', '8754'] };
-  const dlgTick = s => { if (VKT && BRIEF[s.n] && !s.brief && s.f >= 2) { s.brief = 1; say(s, '', 5, BRIEF[s.n]); } if (!VKT || !s.d.dlg) return; s.dlgI = s.dlgI || s.d.dlg.map(() => 0);
-    s.d.dlg.forEach((L, k) => { const q = L[1][s.dlgI[k]]; if (!q) return; const v = L[0] === 'clock' ? s.f : L[0] === 'camX' ? s.camL : s.camT; if (v >= q[0]) { s.dlgI[k]++; if (VKT[q[1]]) say(s, '', 5, q[1]); } }); };
-  const say = (s, t, sec, id) => { const pg = id && VKT && [].concat(id).reduce((a, k) => a.concat(VKT[k] || []), []); if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } else { s.pages = null; s.msg = t; s.msgT = sec || 4; } };
+  const dlgTick = s => { if (BRIEF[s.n] && s.f >= 2) T.brief(s, 'v', BRIEF[s.n]); T.lists(s, 'v', s.d.dlg, { clock: s.f, camX: s.camL, camY: s.camT }); };
+  const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);
   const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
   // 配置の物が出る条件（$84:D631〜D706。解析 56 の 6 章）：画面のまわりの幅 32 px の帯（外の四角 横 −48〜303・縦 −48〜271 の中で、内の四角 横 −16〜271・縦 −16〜239 の外）に入ったとき。画面の中に最初からある物は出ない
   // 勝手に進む画面（場面 9・16。原作はどちらも画面が毎フレーム 5 px 進み、自機はダッシュに書きかえられて走りつづける：$82:A7D9。解析 36・57・76）。
@@ -144,7 +143,7 @@ const VS = (function () {
   const S5 = { enemy: 1, wait: [96, 128, 168], ph: [112, 80, 96], fire0: 165, talk: [[2040, '（通信）敵が引き上げる'], [2310, '（通信）敵が 1 機残った']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400, heat: 2664, heatN: 6 };
   SCN[5] = {
     start(s, w) { const m = w.m; A.fullHp(w, 256); A.setGravity(0); A.P.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
-    tick(s, w) { const m = w.m; s.clock++; if (!VKT) for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 原作の文があるときは、時計の表 $83:9718 の会話が出るので、要約は出さない */
+    tick(s, w) { const m = w.m; s.clock++; if (!T.has('v')) for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 原作の文があるときは、時計の表 $83:9718 の会話が出るので、要約は出さない */
       if (s.clock === S5.enemy) for (let k = 0; k < 3; k++) { const e = mk('v5suit', 500, [14, 18], { x: s.X(s.camL + 384), y: s.Y(s.camT + 64), ly: 1, col: '#7a8a5a', k, wait: S5.wait[k], ph: S5.ph[k], tx: s.camL + 384, ty: s.camT + 64, vxp: 0, vyp: 0 }); s.en.push(e); w.enemies.push(e); }   // 画面の右の外 (384, 64) で待つ（$82:D39E。ひな形 $83:BB4F〜）
       const live = s.en.filter(e => e.hp > 0 && !e.away);
       if (s.clock === S5.leave) live.slice(1).forEach(e => { e.away = 1; });
@@ -175,7 +174,7 @@ const VS = (function () {
   const S6 = { talk: [[120, '（通信）突入の角度が深すぎる。機体の速さが落ちない'], [400, '（通信）敵の輸送艇が近づく']], enemy: 1748, fire0: 165, end: 176 };
   SCN[6] = {
     start(s, w) { const m = w.m; A.fullHp(w, 256); s.clock = 0; say(s, '母艦の上', 3); },
-    tick(s, w) { const m = w.m; s.clock++; if (!VKT) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
+    tick(s, w) { const m = w.m; s.clock++; if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
       if (s.clock === S6.enemy) { const x = A.clamp(s.X(s.camL + 224), s.X(40), s.X(s.W - 40)); s.duel = { type: 'suit', x, y: Math.max(s.Y(s.camT + 64), A.groundAt(x, s.Y(300))), hp: 1600, hp0: 1600, t: 0, ph6: 0, pt6: 53, pilot: (w2, e, em) => { if (--e.pt6 <= 0) { e.ph6 = 1 - e.ph6; e.pt6 = e.ph6 ? 166 : 48 + Math.floor(rnd(s) * 352); } const dx = w2.m.x - em.x; return { mx: Math.abs(dx) < 40 * PX ? 0 : dx > 0 ? 1 : -1, jump: e.ph6 === 1 }; } }; /* 歩く（地上 53〜389 フレーム。長さの決まりは未読【推定】）と、跳んで飛ぶ（166 フレーム。実測）をくり返す。飛ぶ間は跳ぶを押し続ける（同じ脚と噴射の物理） */ w.enemies.push(s.duel); say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5, '954F'); }   // 原作は画面の右の外 (384, 64) から落ちてきて、84 フレーム後に横 223 に降りる（実測）
       const e = s.duel; if (e && e.hp > 0) { e.t6 = (e.t6 || 0) + 1; const c = e.t6 - S6.fire0; if (c >= 0 && (c % 172 === 0 || c % 172 === 12)) { const sd = m.x > e.x ? 1 : -1; aimed(w, { x: e.x + sd * 28 * PX, y: e.y + 20 * PX }, 2.5, 8); } }   // 出て 165 フレーム後から 172 フレームごとに 2 発（場面 5 と同じ間合い。実測）
       if (e && e.hp <= 0 && !s.result) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 6, '9558'); }
@@ -523,8 +522,8 @@ const VS = (function () {
       w.enemies = w.enemies.filter(q => q.hp > 0); if (s.result && ++s.endT >= 240 && !s.next) s.next = 15; },
     status(s) { return s.ace.hp > 0 ? '　敵の耐久 ' + Math.ceil(s.ace.hp) + '/5500' : ''; } };
   // ── 場面 15：大統領の部屋（操作なしの会話、約 30 秒）→ 場面 16 ──  会話は時計の表 $83:97C4。次の場面へ移る時：原作の会話はボタンを押すまで止まり、B を 20 フレームごとに押すと 1914 フレームで場面 16 になった（会話の間は時計 $19C2 も止まり、移ったときは 584。実。解析 75）。試作は会話を押して送る作りが無いので 1914 フレームで移る。要約の文（原作の文が無いときだけ）は【案】
-  SCN[15] = { start(s) { s.clock = 0; if (!VKT) say(s, '（最後の相手と向き合う）', 8); },
-    tick(s) { s.clock++; if (!VKT && s.clock === 600) say(s, '（会話）こんなことで……', 8); if (!VKT && s.clock === 1200) say(s, '（会話）第32AS隊の……中尉だ', 8);   /* 原作の文があるときは、時計の表 $83:97C4（260・516）の会話が出るので、要約は出さない */ if (s.clock >= 1914 && !s.next) s.next = 16; }, status() { return ''; } };
+  SCN[15] = { start(s) { s.clock = 0; if (!T.has('v')) say(s, '（最後の相手と向き合う）', 8); },
+    tick(s) { s.clock++; if (!T.has('v') && s.clock === 600) say(s, '（会話）こんなことで……', 8); if (!T.has('v') && s.clock === 1200) say(s, '（会話）第32AS隊の……中尉だ', 8);   /* 原作の文があるときは、時計の表 $83:97C4（260・516）の会話が出るので、要約は出さない */ if (s.clock >= 1914 && !s.next) s.next = 16; }, status() { return ''; } };
   // ── 場面 16：走り続ける通路（解析 27・33）。地図の 2048 px を右下へずらして 9 回くり返す。配置表：落ちる物 31、敵の機体 10、動かない物 8、相手（耐久力 6000）1 ──
   //  原作から：地形のくり返し、物の位置と数、耐久力（機体 300、相手 6000、落ちる物・動かない物 1）、機体は 64 フレームごと（横に 40 px 以上離れていれば）、動かない物は 32 フレームごとに撃つ。
   //  自機が走りつづける動きは SCN[16].input で入れた（右を押しつづける形。原作はダッシュへの書きかえ）。相手（7E）の動きと光線は ROM から（解析 43・57。試作 88・118 で入れた。前のこの注の仮の印は古かった）。種類 70（触れると 8）と 76（壊せる物）は解析 35 で足し、70・72・76 は解析 81 で原作に合わせた（試作 211：70 は乗れる塊、72・76 は触れると砕けて傷なし）。80 は飾りの爆発（解析 75。試作 195）、0E は箱（配置の副番号どおりの中身）。走りつづける動きは、原作では「立った状態をダッシュに書きかえる」作り（$82:A7D9。跳ぶことはできる：解析 36 で訂正）で、画面は勝手に 5 px／f で進む。試作にはダッシュが無いので、右を押しつづける形で代えている（ブースターの扱いが未決定）。
@@ -1034,7 +1033,7 @@ const VS = (function () {
   const WON = {};
   const GOALS = [4, 8];   // 結末を分ける目標（場面 4 のエンジン、場面 8 のシャトル。成功の印 $19DC・$19DE。解析 19 の 13.3）。失敗しても次へ進む（ミッションの決まり 3.1：目標の一部が未達のクリア）
   let acc = 0;
-  function step(w, dt) { const s = w.vs; s.t += dt; if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = Math.max(3, s.msg.length / 10); } } acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); if (!s.warn64 && w.m.hp > 0 && A.hpN(w) < 64 && w.m.hpMax / w.dmgJ >= 256 && w.game === 'v') { s.warn64 = 1; say(s, '（通信）機体の損傷が大きい', 4, '8805'); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') WON[s.n] = 1; if (s.d.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); } }   // 無重力の場面は地図の端を壁にする（sim.js の keepInside）
+  function step(w, dt) { const s = w.vs; s.t += dt; T.step(s, dt); acc += dt; while (acc >= 1 / FPS) { acc -= 1 / FPS; s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); dlgTick(s); if (!s.warn64 && w.m.hp > 0 && A.hpN(w) < 64 && w.m.hpMax / w.dmgJ >= 256 && w.game === 'v') { s.warn64 = 1; say(s, '（通信）機体の損傷が大きい', 4, '8805'); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') WON[s.n] = 1; if (s.d.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); } }   // 無重力の場面は地図の端を壁にする（sim.js の keepInside）
   const status = w => { const s = w.vs; return SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s) : ''; };
   const input = (w, inp) => { const s = w.vs; return s && SCN[s.n] && SCN[s.n].input ? SCN[s.n].input(s, w, inp) : inp; };   // 場面が入力を書きかえる口（場面 16 の走りつづける状態）
   const api = { init, step, cam, status, input, goal: n => GOALS.includes(n) ? !!WON[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };

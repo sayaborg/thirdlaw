@@ -4,6 +4,7 @@
 const L1 = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : { P, PSETS, useP, setSolids, groundAt, solidAt, clamp, gameUnits, setGame, fullHp, getG: () => G };
+  const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/leynos1data.js').LEYNOS1 : (typeof LEYNOS1 !== 'undefined' ? LEYNOS1 : null);
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('l'), VW = 320, VH = 224;   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
   const HOME = [160, 144];            // 自機が留まる画面の位置（横、足元の縦）。原作は横 160・物体の中心の縦 128（足元はその 16 px 下）
@@ -89,10 +90,8 @@ const L1 = (function () {
   function lob(w, x, y, vx, vy, dmg) { const k = Math.sqrt(Math.max(1e-6, A.getG() / (PX * 3600)) / G_ORIG); w.shots.push({ x, y, vx: vx * k * VPF, vy: vy * k * VPF, life: 12, big: 0, own: 0, dmg, grav: 1 }); }
   const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
   // 通信の文。id（原作の文の番地、または番地の並び。解析 16・18・19）を渡すと、原作の絵の版では原作の文（LYTEXT。tools/build.py が入れる）を出す。無い版と試験では、こちらで書いた短い文 t を出す
-  //  【案】原作は文が出ている間ゲームが止まり、ボタンで送る。ここでは止めずに、1 ページ 3 秒で送る。文の中の制御の印（〔…〕）は取り除く
-  const TX = (typeof LYTEXT !== 'undefined' && LYTEXT) || null;
-  const say = (s, t, sec, id) => { const pg = id && TX && [].concat(id).reduce((a, k) => a.concat(TX[k] || []), []); if (pg && pg.length) { s.pages = pg.map(q => q.text.replace(/〔[^〕]*〕/g, '')); s.msg = s.pages.shift(); s.msgT = 3; } else { s.pages = null; s.msg = t; s.msgT = sec || 4; } };
-  const sayStep = (s, dt) => { if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = 3; } } };
+  //  頁の送り方（【案】時間で送る）と制御の印（〔…〕）を取り除く決まりは、会話の係 src/talk.js にある
+  const say = (s, t, sec, id) => T.say(s, 'l', t, sec, id), sayStep = T.step;   // 会話の係（src/talk.js）。頁の時間は 3 作品で同じ決まり
   function shot(w, x, y, vsx, vsy, dmg) { w.shots.push({ x, y, vx: vsx * VPF, vy: -vsy * VPF, life: 8, big: 0, own: 0, dmg }); }
   // 敵を出す（面に共通。src/leynos.js からも使う）。原作の敵の枠は 10 個。o は上書きする値。s.gTop が立っている場面では、機体は画面の中の高さから落として出す（原作と同じ。地形が何段もある地図のため）
   const nEn = E => E.filter(e => e.hp > 0 && e.ly && !e.ally && !e.fix).length;   // fix：地図に固定の物（枠の数に入れない）

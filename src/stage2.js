@@ -7,6 +7,7 @@
 const S2 = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : { P, gameUnits, impulse, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt };
+  const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）        // 1 px/フレーム ＝ 9 m/s
   const SCROLL = 3 * FPS;                             // 強制スクロール 3 px/フレーム（px/秒）
@@ -32,13 +33,11 @@ const S2 = (function () {
     return s;
   }
   const rnd = s => { s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff; return s.seed / 0x7fffffff; };
-  // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに 3 秒ずつ。最後の頁は残す
-  const say = (s, t, sec, id) => { const pg = id && typeof VKTEXT !== 'undefined' && VKTEXT && [].concat(id).reduce((a, k) => a.concat(VKTEXT[k] || []), []); if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = pg.length > 1 ? 3 : sec; } else { s.msg = t; s.msgT = sec; } };
-  // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに 3 秒ずつ出す。原作の文がある版だけ
-  const VKT = (typeof VKTEXT !== 'undefined' && VKTEXT) || null, VKD = (typeof VKDLG !== 'undefined' && VKDLG) || null;
-  const dlgTick = (s, SC, v) => { if (VKT && !s.brief) { s.brief = 1; const pg = [].concat(VKT['8419'] || [], VKT['8428'] || []); if (pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } }   /* ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）【案：説明の画面の代わりに文で出す】 */ if (!VKT || !VKD) return; const Ls = VKD.filter(L => L.scene === SC); s.dlgI = s.dlgI || Ls.map(() => 0);
-    Ls.forEach((L, k) => { const q = L.pairs[s.dlgI[k]]; if (q && v[L.var] >= q[0]) { s.dlgI[k]++; const pg = VKT[q[1]]; if (pg && pg.length) { s.pages = pg.slice(1); s.msg = pg[0]; s.msgT = Math.max(3, s.msg.length / 10); } } });
-    if (s.msgT <= 0 && s.pages && s.pages.length) { s.msg = s.pages.shift(); s.msgT = Math.max(3, s.msg.length / 10); } };
+  // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
+  const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);   // id：原作の会話の番地
+  // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに出す（頁の時間は会話の係 src/talk.js）。原作の文がある版だけ
+  //  ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）と、場面 SC の会話の表（比べる値 v は {clock, camX, camY}）
+  const dlgTick = (s, SC, v) => { T.brief(s, 'v', ['8419', '8428']); T.lists(s, 'v', T.listsOf('v', SC), v); };
 
   function solids(w) { const s = w.s2, a = X(s.camL - 260), b = X(s.camL + 516); A.setSolids(ALL.filter(r => r[1] > a && r[0] < b)); }
   // 画面の座標（px）と世界の座標（m）
@@ -178,7 +177,7 @@ const S2 = (function () {
   function win(w) { const s = w.s2; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); } }
 
   function step(w, dt) {
-    const s = w.s2, m = w.m; s.t += dt; if (s.msgT > 0) s.msgT -= dt; dlgTick(s, 1, { clock: s.t * 60, camX: s.camL, camY: s.camT || 0 });   // 原作の場面 1 の表（画面の横。試作の camL を原作の画面の横とみなす【推定】）
+    const s = w.s2, m = w.m; s.t += dt; T.step(s, dt); dlgTick(s, 1, { clock: s.t * 60, camX: s.camL, camY: s.camT || 0 });   // 原作の場面 1 の表（画面の横。試作の camL を原作の画面の横とみなす【推定】）
     if (s.phase === 1) { // 強制スクロール。終わりは一定の減速で止める（原作は、いったん止まってからゆっくり進む）
       s.v = s.camL < SLOW0 ? SCROLL : Math.max(6, Math.sqrt(Math.max(0, 2 * (SCROLL * SCROLL / (2 * (GATE - SLOW0))) * (GATE - s.camL))));
       s.camL += s.v * dt; w.refVx = s.v * PX;
