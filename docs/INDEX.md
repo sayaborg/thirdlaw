@@ -228,6 +228,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-52.md` | レイノス2 解析 52：敵の弾を撃った物に結びつけた（任務 2 の最後の敵、任務 6 の `$060A37A4`）。最後の敵が逃げると任務が終わる所を実機で見た |
 | `handoff/leynos2-analysis-53.md` | レイノス2 解析 53：任務 2 の基地の中の置き場所、任務 5・6 の味方の機体（試作 209） |
 | `handoff/leynos2-analysis-54.md` | レイノス2 解析 54：倒したときの点と「倒した量」（全種類） |
+| `handoff/leynos2-analysis-55.md` | レイノス2 解析 55：残りの敵を読んで実機で確かめた（coverage の R4〜R26。誘導弾・補給部隊・耐久力 10000 の機体・QZ の部品・倒した量） |
 
 ### 計画・引き継ぎ・そのほか（`docs/handoff/`、18 本）
 
