@@ -1,4 +1,4 @@
-// レイノス2 の決まりの小さな試験（試作 241・242）：傷の式と装甲、爆発の点、罰点 DP と逃げる本体、任務 6 の腕、試合の 2 人目の組の間、R1 の撃つ間、R1 の別種の動き、味方の部隊（試作 243）、宇宙の大きい敵（試作 244）、68 機の耐久力と DP・人型の会話（試作 245）
+// レイノス2 の決まりの小さな試験（試作 241・242）：傷の式と装甲、爆発の点、罰点 DP と逃げる本体、任務 6 の腕、試合の 2 人目の組の間、R1 の撃つ間、R1 の別種の動き、味方の部隊（試作 243）、宇宙の大きい敵（試作 244）、68 機の耐久力と DP・人型の会話（試作 245）、R15 の拍・任務 2 の区域の入れかわり（試作 247）
 const S = require('../src/sim.js'), VS = require('../src/vscene.js'); require('../src/l2scene.js');
 const T = VS.kit.l2t, P = S.PXM;
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
@@ -66,14 +66,20 @@ const mk = n => { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s 
   run(w, 600, i => { for (const q of w.shots) if (q.own && q.rec === '06039330' && !q.seen) { q.seen = 1; const b = s.mine.filter(a => Math.abs(a.y - q.y) < 1e-9).sort((u, v) => Math.abs(q.x - u.x - 16 * S.PXM) - Math.abs(q.x - v.x - 16 * S.PXM))[0]; ts.push([i, q.cp || 0, q.vx > 0 ? 1 : 0, b ? Math.round((q.x - b.x) / S.PXM) : null]); } });
   const first = ts.filter(q => !q[1]).map(q => q[0]), by = [...new Set(first)], col = ts.filter(q => q[1]).length / Math.max(1, first.length);
   say(by.length >= 3 && by.slice(1).every((t, k) => t - by[k] === 123) && col === 2 && ts.every(q => q[2]) && ts.filter(q => !q[1]).every(q => q[3] === 16), '任務 6 の艇：撃った f ' + by.join('・') + '（間 123）、1 回に列の写し ' + col + '、右向き ' + ts.every(q => q[2]) + '、出る所 前 ' + [...new Set(ts.filter(q => !q[1]).map(q => q[3]))].join('/') + ' px（原作 16）'); }
-// 11. 宇宙の大きい敵 R15（検証 47 章）：撃つのは自機を通りこして止まった時で、誘導弾は自機の側へ出る。止まった時の差は 32 px より遠い（減速で通りこす）
+// 11. 宇宙の大きい敵 R15（検証 47 章）：撃つのは自機を通りこして止まった時で、誘導弾は自機の側へ出る。寄ってきて止まった始めの 2 回は差が 32 px より遠い（減速で通りこす）。そのあと自機の近くで少しずつ寄り、わずかに通りこすたびに撃つ（検証 54 章の 30 拍の 1 回り）。撃つ構えは 3 拍、撃ったあとは 23 拍（検証 54 章。試作 247）
 { const { w, s } = mk(25); w.ghost = 1; const o = s.d.l2.sp.find(q => q[7] === '60A3108'), m = w.m, d = s.X(o[0] - 120) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); s.todo.forEach(t => { if (t.o !== o) t.done = 1; });
-  let e = null, ph = null; const shots = [];
-  run(w, 60 * 20, () => { e = e || s.act.find(q => q.h === '60A3108'); if (!e) return; if (e.ph === 2 && ph !== 2) { const dx = (m.x - e.x) / S.PXM, ms = s.act.filter(q => q.h === '6036454' && q.age <= 1); shots.push([Math.round(dx), e.fc, ms.length, ms.every(q => Math.sign(q.x - e.x) === Math.sign(dx))]); } ph = e.ph; });
-  say(shots.length >= 2 && shots.every(q => Math.sign(q[0]) === -q[1] && Math.abs(q[0]) > 32 && q[2] === 5 && q[3]), '宇宙の大きい敵：撃った時の自機との差・進む向き・誘導弾の数・自機の側か ' + shots.map(q => q.join('・')).join('、')); }
+  let e = null, ph = null, len = 0; const shots = [], lens = { 4: new Set(), 2: new Set() };
+  run(w, 60 * 20, () => { e = e || s.act.find(q => q.h === '60A3108'); if (!e) return; if (e.ph === ph) len++; else { if (lens[ph]) lens[ph].add(len); len = 1; } if (e.ph === 2 && ph !== 2) { const dx = (m.x - e.x) / S.PXM, ms = s.act.filter(q => q.h === '6036454' && q.age <= 1); shots.push([dx, e.fc, ms.length, ms.every(q => Math.sign(q.x - e.x) === Math.sign(dx))]); } ph = e.ph; });
+  say(shots.length >= 2 && shots.every((q, i) => Math.sign(q[0]) === -q[1] && (i >= 2 || Math.abs(q[0]) > 32) && q[2] === 5 && q[3]), '宇宙の大きい敵：撃った時の自機との差・進む向き・誘導弾の数・自機の側か ' + shots.map(q => [q[0].toFixed(2), ...q.slice(1)].join('・')).join('、'));
+  const L = k => [...lens[k]].join('/'); say(L(4) === '3' && L(2) === '23', '宇宙の大きい敵：撃つ構え ' + L(4) + ' 拍・撃ったあと ' + L(2) + ' 拍（原作 3・23）'); }
 // 12. 任務 6 の 68 機（検証 49 章）：耐久力は副種類の表（0〜3 は 1000、4 は 300）、逃げると DP ＋1000。人型 R21 は見つけた時に会話 7（添え値 $0107 の下 4 ビット）
 { const { w, s } = mk(26); w.ghost = 1; const sp = s.d.l2.sp.filter(q => q[7] === '60A66C4'), hp = [0, 1, 2, 3, 4].map(k => [...new Set(sp.filter(q => q[8] === k).map(q => q[3]))].join('/'));
   s.todo.forEach(t => { t.done = 1; }); run(w, 1); const c = [s.camL + s.vw / 2, s.camT + s.vh / 2], far = { h: '60A66C4', x: s.X(c[0] + 1001), y: s.Y(c[1]), hp: 1000, hp0: 1000, age: 0, k7: 100, par: 0 };
   s.act.push(far); const dp0 = s.dp; run(w, 1); const said = []; const o = s.d.l2.sp.find(q => q[7] === '60A37A4');
   say(hp.join(',') === '1000,1000,1000,1000,300' && far.gone && s.dp - dp0 === 1000 && o && (o[8] & 15) === 7, '68 機：副種類 0〜4 の耐久力 ' + hp.join('・') + '、逃げて DP ＋' + (s.dp - dp0) + '（原作 1000）。人型の見つけた時の会話 ' + (o ? o[8] & 15 : '無し') + '（原作 7）'); }
+// 13. 任務 2 の区域の入れかわり（検証 53 章。試作 247）：門を壊す前は中心の横が $13A00 をこえても縦のまま。壊したあと、こえた拍に会話 1 を出し、軸が横（0）の区域へ
+{ const { w, s } = mk(22); w.ghost = 1; const m = w.m, at = 0x13A00 / 16 - s.d.l2.o[0], go = x => { const d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); };
+  run(w, 1); const ax0 = s.zn.kax; s.gates.forEach(g => { g.open = 1; }); s.limR = null; s.gy = null; go(at + 40); run(w, 2); const before = [s.zn.kax, !!s.swap];
+  s.todo.forEach(t => { t.done = 1; }); s.act.forEach(e => { if (e.gate) e.hp = 0; }); s.act = s.act.filter(e => e.hp > 0); go(at - 200); run(w, 2); const mid0 = !!s.swap; go(at + 40); run(w, 2);
+  say(ax0 === 1 && before.join() === '1,false' && !mid0 && s.swap && s.zn.kax === 0 && /会話 1/.test(s.msg || ''), '任務 2 の区域：始めの軸 ' + ax0 + '、門の前 ' + before.join('・') + '、門のあと手前で ' + mid0 + '、こえて ' + (s.swap ? '入れかわり・軸 ' + s.zn.kax + '・' + s.msg : '入れかわらない') + '（原作 1 → 0、会話 1）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
