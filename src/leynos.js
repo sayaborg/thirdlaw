@@ -30,7 +30,6 @@ const LS = (function () {
       s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]);
       A.setSolids(s.stat); };
     s.terrain(d.rects);
-    A.PSETS.player = A.PSETS.leynos; A.useP(A.PSETS.player);   // 自機の値の組をレイノスのものに（setWorld で元に戻る）
     const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.refVx = 0; w.refVy = 0; w.aMag = 0;
     if (s.zeroG) A.setGravity(0);
     if (SC[name]) A.fullHp(w, 16);   // 自機の耐久力 16（原作）
