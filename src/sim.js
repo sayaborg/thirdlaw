@@ -30,11 +30,9 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   bp: [-9 / 11, 3 / 11], st: [1 / 11, 5 / 11], tBack: 77000, tSho: 40000, bpHalf: 2.356, zgKb: 4, zgA: 27, zgKp: 30, zgKd: 9, // 無重力用。背中 bp と肩 st の位置は仮（重心から px、11 px = 1 m の頃の単位で書く）。推力 [N] も仮
   jMG: 1400, jCN: 24000, // 力積 [N·s]
   gunM: 600, rcMax: 0.75, rcW: 20,     // 反動の受け：砲と前腕 600 kg が上腕の振りで後ろへ下がり、ばねと減衰（臨界減衰、固有角振動数 20 rad/s）で胴体へ力を伝える。行程の上限 0.75 m
-  saV: pxf(1.5, PXM), saTurn: 3.0, saCd: 140 / 60, // 円盤（種類 18）：1.5 px/フレーム、140 フレームごとに撃つ（旋回の速さ 3 rad/秒は原作の軌道の半径 約30 px から逆算）
-  wkJumpT: 256 / 60, // 盾持ち（種類 1A）：256 フレームごとに跳ぶ（歩きの最高速は値の組 PDEF.walker。跳ぶ高さ 57 px は脚の出力 fJump で合わせてある）
   dmgJ: 0.5 * 1400 * 8 * 60 * 0.14 / 18,   // 威力 1 あたりのエネルギー [J]（ヴァルケンの単位：バルカン 1 発 47.0 kJ ＝ 威力 18）。面の作品ごとに w.dmgJ で変える
   dmgHit: 14,            // 被弾1回で減る耐久力（原作の実測）
-  enCd: 208 / 60, enShot: pxf(2.5, PXM), enTurn: 2 * Math.PI / 256 * 60, enRangeX: 38 * SC, enRangeY: 26 * SC, enHp: 72, dmgMG: 18, dmgCN: 40, dmgSmall: 6, // バルカンの威力 18、敵メカと円盤の弾の威力 6 は原作 // 砲台：撃つ間隔 208 フレーム、弾 2.5 px/フレーム、旋回 1/256 回転/フレーム、耐久力 72 は原作のプログラムから。自機の武器の威力と射程は仮
+  dmgMG: 18, dmgCN: 40, // バルカンの威力 18 は原作。砲台・円盤・盾持ちの決まり（前はこの行の enCd・enShot・enTurn・enRangeX/Y・enHp・dmgSmall と saV・saTurn・saCd・wkJumpT）は種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ移した（設計の見直し 12）。主砲の威力 40 は仮
   cdMG: 7 / 60, vMG: pxf(8, PXM), spMG: Math.atan2(0.78, 7.96), cdCN: 1.3, aimRate: 14, leanK: 0.035, leanMax: 0.4, leadMax: 1.4, airKp: 60, airKd: 13, boostLean: 0.45, // バルカンは原作：7 フレームに1発、8 px/フレーム、上・下・まっすぐの順に ±5.6° 散る
   mu: [1.5, 1.2], // 摩擦 [静止, 動]
 };
@@ -253,11 +251,12 @@ const hpN = w => w.m.hp / w.dmgJ;   // 耐久力を面の作品の単位で（�
 const KINDS = {
   suit: { form: 'mech', pilot: suitPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], barY: 56 },
   walker: { form: 'mech', pilot: walkerPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], shield: [13 * PXM, 31 * PXM, 12 * PXM, 44 * PXM], barY: 56 },   // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える
-  saucer: { form: 'body', step: stepSaucer, box: [-2.2, -1.8, 2.2, 1.8], barY: 10 },
+  saucer: { form: 'body', step: stepSaucer, box: [-2.2, -1.8, 2.2, 1.8], barY: 10, v: pxf(1.5, PXM), turn: 3.0, cd: 140 / 60, shot: pxf(2.5, PXM), dmg: 6 },   // 円盤（種類 18）：1.5 px/フレーム、140 フレームごとに撃つ（旋回の速さ 3 rad/秒は原作の軌道の半径 約30 px から逆算）。弾 2.5 px/フレーム・威力 6 は原作
   box: { form: 'terrain', step: stepItemBox, box: [-1.2, 0, 1.2, 2.4], item: true, barY: 12 },
-  _: { form: 'terrain', step: stepTurret, box: [-1.3, -1.3, 1.3, 1.3], barY: 0 },
+  _: { form: 'terrain', step: stepTurret, box: [-1.3, -1.3, 1.3, 1.3], barY: 0, cd: 208 / 60, shot: pxf(2.5, PXM), turn: 2 * Math.PI / 256 * 60, hp: 72 },   // 固定砲台：撃つ間隔 208 フレーム、弾 2.5 px/フレーム、旋回 1/256 回転/フレーム、耐久力 72 は原作のプログラムから
 };   // 箱は【仮】ヴァルケンのステージ1 の頃の値。原作の箱の表（$83:B1E7 など）では未確認
 const kindOf = en => KINDS[en.type] || KINDS._;
+const NEAR = { x: 38 * SC, y: 26 * SC };   // 自機が近いとみる範囲（ヴァルケンの画面ほど。砲台は撃つ、眠る操縦者は起きる、円盤はこの 1.3・1.6 倍で動く。前は値の組の enRangeX・enRangeY）
 function enBox(en) {
   if (en.suitBox) return [-en.suitBox[0], en.suitBox[1], en.suitBox[0], en.suitBox[2]];
   if (en.hr) { const ox = en.ho ? en.ho[0] : 0, oy = en.ho ? en.ho[1] : 0; return [ox - en.hr[0], oy - en.hr[1], ox + en.hr[0], oy + en.hr[1]]; }
@@ -876,22 +875,22 @@ function suitPilot(w, en, em) { const pm = w.m;   // 人型の敵メカ：64 フ
   return { mx, jump }; }
 suitPilot.sleeps = true;
 function walkerPilot(w, en, em) { const pm = w.m, P = pm.P;   // 盾持ち：盾を自機へ向けたまま、自機から離れる向きへ歩く。256 フレームごとに跳ぶ（原作の考える処理）
-  const jump = en.t >= P.wkJumpT; if (en.t >= P.wkJumpT + 0.25) en.t = 0;
+  const T = walkerPilot.jumpT, jump = en.t >= T; if (en.t >= T + 0.25) en.t = 0;
   return { mx: pm.x - em.x > 0 ? -1 : 1, jump }; }
-walkerPilot.sleeps = true;
+walkerPilot.sleeps = true; walkerPilot.jumpT = 256 / 60;   // 盾持ち（種類 1A）：256 フレームごとに跳ぶ（歩きの最高速は値の組 PDEF.walker。跳ぶ高さ 57 px は脚の出力 fJump で合わせてある）
 function stepItemBox(w, en) { if (!en.init) { en.init = 1; const g0 = groundAt(en.x, en.y + 1); if (g0 > -1e8) en.y = g0; } }   // アイテムの箱：地面に置かれて動かない
-function stepTurret(w, en, dt) { const m = w.m, P = m.P;   // 固定砲台：自機が画面内ほどの距離にいて、間に壁がなければ撃つ
+function stepTurret(w, en, dt) { const m = w.m, K = kindOf(en);   // 固定砲台：自機が画面内ほどの距離にいて、間に壁がなければ撃つ
   const dx = m.x - en.x, dy = m.y - en.y;
-  if (Math.abs(dx) > P.enRangeX || Math.abs(dy) > P.enRangeY) return;
+  if (Math.abs(dx) > NEAR.x || Math.abs(dy) > NEAR.y) return;
   // 砲身は自機の方へ一定の速さで回る（原作：1フレームに 1/256 回転）。弾は砲身の向きへ出る
   const want = Math.atan2(dy, dx); if (en.ang === undefined) en.ang = want;
-  let da = want - en.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); en.ang += clamp(da, -P.enTurn * dt, P.enTurn * dt);
+  let da = want - en.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); en.ang += clamp(da, -K.turn * dt, K.turn * dt);
   en.cd -= dt; if (en.cd > 0) return;
   const L = Math.hypot(dx, dy) || 1; let clear = L > 2;
   for (let k = 1; k < 10 && clear; k++) if (solidAt(en.x + dx * k / 10, en.y + dy * k / 10)) clear = false;
   if (!clear) { en.cd = 0.3; return; }
-  en.cd = P.enCd;
-  w.shots.push({ x: en.x + Math.cos(en.ang) * 1.2, y: en.y + Math.sin(en.ang) * 1.2, vx: Math.cos(en.ang) * P.enShot, vy: Math.sin(en.ang) * P.enShot, life: 6, big: 1, own: 0 });
+  en.cd = K.cd;
+  w.shots.push({ x: en.x + Math.cos(en.ang) * 1.2, y: en.y + Math.sin(en.ang) * 1.2, vx: Math.cos(en.ang) * K.shot, vy: Math.sin(en.ang) * K.shot, life: 6, big: 1, own: 0 });
   m.ev.push(['spark', en.x + dx / L * 1.2, en.y + dy / L * 1.2]); }
 function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
@@ -904,7 +903,7 @@ function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     en.w = sw; en.tAI = 1e9; en.t = 0; en.dir = 0; en.pj = false; en.off = ((en.x * 7.1) % 9.6 + 9.6) % 9.6 - 4.8;
   }
   const em = en.w.m, EP = em.P, dx = pm.x - em.x;
-  if (pilot.sleeps && (Math.abs(dx) > P.enRangeX || Math.abs(pm.y - em.y) > P.enRangeY * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
+  if (pilot.sleeps && (Math.abs(dx) > NEAR.x || Math.abs(pm.y - em.y) > NEAR.y * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
   en.t += dt; en.tAI += dt;
   let kf, kax, kay; const o = pilot(w, en, em, dt), wantJump = !!o.jump; en.dir = o.mx; en.my = o.my || 0; kf = !!o.fire; kax = o.ax; kay = o.ay;   // fire・ax・ay：撃つ指と、ねらう所（en.arms を持つ機体。試作 185。en.fire は レイノス 1 面目の操縦が別の意味で使う）。操縦は外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶを返す
   if (en.vgun) { if (w.enArms && !en.arms) en.arms = valkenArms(); const g = vGun(w, en, em, pm, dt); if (g) { if (en.arms) { kf = true; kax = pm.x; kay = pm.y; } else w.shots.push(g); } }   // ヴァルケンの敵メカ（種類 10）の武器（試作 191。解析 40・41 と下の vGun）
@@ -917,15 +916,15 @@ function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
 }
 // 円盤（種類 18）：自機の 48 px 上をめざして 1.5 px/フレームで飛び、向きを少しずつ変えるので周りを回る。140 フレームごとに自機へ撃つ
 function stepSaucer(w, en, dt) {
-  const m = w.m, P = m.P;
-  if (en.hd === undefined) { en.hd = Math.PI; en.cd = P.saCd * (0.3 + ((en.x * 3.3) % 1 + 1) % 1 * 0.7); }
-  if (Math.abs(m.x - en.x) > P.enRangeX * 1.3 || Math.abs(m.y - en.y) > P.enRangeY * 1.6) return;
+  const m = w.m, K = kindOf(en);
+  if (en.hd === undefined) { en.hd = Math.PI; en.cd = K.cd * (0.3 + ((en.x * 3.3) % 1 + 1) % 1 * 0.7); }
+  if (Math.abs(m.x - en.x) > NEAR.x * 1.3 || Math.abs(m.y - en.y) > NEAR.y * 1.6) return;
   const tx = m.x, ty = m.y + 48 * PXM, want = Math.atan2(ty - en.y, tx - en.x);
-  let d = want - en.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); en.hd += clamp(d, -P.saTurn * dt, P.saTurn * dt);
-  en.x += Math.cos(en.hd) * P.saV * dt; en.y += Math.sin(en.hd) * P.saV * dt;
+  let d = want - en.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); en.hd += clamp(d, -K.turn * dt, K.turn * dt);
+  en.x += Math.cos(en.hd) * K.v * dt; en.y += Math.sin(en.hd) * K.v * dt;
   en.cd -= dt;
-  if (en.cd <= 0) { en.cd = P.saCd; const dx = m.x - en.x, dy = m.y - en.y, L = Math.hypot(dx, dy) || 1;
-    if (dy < 0) w.shots.push({ x: en.x, y: en.y - 1.5, vx: dx / L * P.enShot, vy: dy / L * P.enShot, life: 6, big: 0, own: 0, dmg: P.dmgSmall }); }
+  if (en.cd <= 0) { en.cd = K.cd; const dx = m.x - en.x, dy = m.y - en.y, L = Math.hypot(dx, dy) || 1;
+    if (dy < 0) w.shots.push({ x: en.x, y: en.y - 1.5, vx: dx / L * K.shot, vy: dy / L * K.shot, life: 6, big: 0, own: 0, dmg: K.dmg }); }
 }
 // 突き抜けて、per フレームごとに当たりを見る弾（レイノスの BURST と走る光：全体の時計の下 2 ビットが 0 のフレームに $4D1C。当たっても消えない）。age は弾が出てからのフレーム数、hitAge は最後に当てたとき
 const perDue = s => !s.per || s.hitAge == null || s.age - s.hitAge >= s.per - 1e-6;
@@ -1003,4 +1002,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { gameUnits, LY_JUMP, L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U };
+if (typeof module !== 'undefined') module.exports = { gameUnits, LY_JUMP, L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS };
