@@ -501,7 +501,7 @@ const ART = /*ART*/;
       box: en => { spr(IMG.itembox, en.x, en.y, 0, 8, 16, false); },
       saucer: en => { spr(IMG.saucer, en.x, en.y, 0, 16, 17, false); },
     };
-    for (const en of w.enemies) {
+    for (const en of w.deco ? w.enemies.concat(w.deco) : w.enemies) {   // w.deco：描くだけの飾り（弾も当たりも無い。ヴァルケン場面 10 の兵）
       if (en.hp <= 0) { if (en.mapArt) R(ax(en.x) - 9, ay(en.y) - 9, 18, 16, '#151515'); continue; } // 壊した砲台（ステージ1 は面の絵に描かれている）
       if (en.hide) continue;   // 地図の絵に描かれている物（場面 4 のエンジン）
       { const dr = DRAW[en.type]; if (dr) { dr(en); continue; } }
