@@ -922,7 +922,7 @@
     tick(s, w) { const m = w.m, d = L2DEF[n], px = s.mx(m.x); airStep(s, w); zoomStep(s); for (const e of w.enemies) l2react(e);
       for (const q of s.talk) if (!q.done && px >= q.x) { q.done = 1; say(s, q.t, 6); }
       if (d.win === 'drop' && !s.cut22 && l2mid(s)[0] >= l2ox(s, R22.cut, 0)) s.cut22 = s.f;   // 任務 6 の最後の演出の始め（上の R22。原作の px から地図へは l2ox）。〔訂正 試作 252〕前は 16544（$00040A00/16。−1024 しない値）から o を引いていた。値は検証 65 章で 15520（限界と同じ物差し）。地図の上の所は同じ
-      for (const a of s.allies) { if (a.rel && l2far(s, a)) { a.hp = 0; a.gone = 1; continue; } l2gnd(s, a); if (a.hum) humStep(s, w, a); else allyStep(s, w, a); allyGun(s, w, a); a.hp = a.hp0; }   // 放す印 rel の味方は遠くで消える（上の l2mark）   // 足の形（場の印が地面。L2GND）は人型の決まり、飛ぶ形は allyStep。銃は形によらず同じ【推定】
+      for (const a of s.allies) { if (a.rel && l2far(s, a)) { a.hp = 0; a.gone = 1; continue; } if (!a.rel) l2tether(s, a, L2TETHER); l2gnd(s, a); if (a.hum) humStep(s, w, a); else allyStep(s, w, a); allyGun(s, w, a); a.hp = a.hp0; }   // 放す印 rel の味方は遠くで消える（上の l2mark）。放す前はひも（R9 と同じ 640・448 px。$06032A2C／$060329E4。検証 264.3。〔設計の見直し 49〕）   // 足の形（場の印が地面。L2GND）は人型の決まり、飛ぶ形は allyStep。銃は形によらず同じ【推定】
       for (const a of s.mine) if (a.hp > 0) { if (a.rel && l2far(s, a)) { a.hp = 0; a.gone = 1; } else mineStep(s, w, a); }   // 上の L2MINE。放す印 rel の味方は遠くで消える（上の l2mark）
       // 出る（検証 32・34 章。プ＋実）：画面の中心（横か縦。kax）が置き場の組の鍵を越えた f に、その組の記録のうち中心から横・縦 L2SPAWN px 以内（両端を含む）の物を出す。範囲の外の記録は残り、同じ組をまた越えた時に出る
       //  始めの指す所：横の任務は表の頭（中心より小さい鍵の組を出す）、縦の任務 2 は表の終わりから戻る（中心より大きい鍵の組を出す）。任務 2 の始めの主記憶で、出しずみ（−4）は中心の縦 2960 より大きい鍵 2976 の組だけで、
