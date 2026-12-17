@@ -16,7 +16,7 @@
 
 ## 3. 測定
 
-`run_all.sh`（`docs/handoff/measure/run_all_stage3_lymove_20261217.txt`）は直す前（7981176）と全部同じ（動き c2389365、描画 b02deb1065）。
+`run_all.sh`（`docs/handoff/measure/run_all_stage3_lymove_20261217.txt`）は直す前（7981176）と全部同じ（動き c2389365、描画 b02deb1065）。試作の変更（e57e645）と合流したあとも合流先と全部同じ（描画 9088684885）。
 
 ## 4. 残り
 
