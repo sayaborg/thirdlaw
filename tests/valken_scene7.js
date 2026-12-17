@@ -25,9 +25,10 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
     r.push([hp, Math.round((h0 - m.hp) / w.dmgJ), q.hp <= 0]); }
   const ok = r[0][1] === 12 && r[1][1] === 5 && r.every(q => q[2]);
   console.log((ok ? 'ok  ' : 'NG  ') + '当たり：耐久 12 のミサイル → 傷 ' + r[0][1] + '、撃たれて 5 残り → 傷 ' + r[1][1] + '（どちらも爆発して消える）'); }
-// 3. 種類 52（歩く機体。検証 112。試作 279）：96 f 歩いて 80 f 止まり、止まって 16 f 目から 8 f おきに 4 発（32 方向、2.5 px／f、傷 8）
-{ const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const o = s.todo.find(o => o.k === 52); m.x = s.X(o.x - 150); m.y = s.Y(o.y - 10); let e = null; const fr = [], dirs = new Set(), sp = [];
-  for (let f = 0; f < 400; f++) { frame(w); if (!e) e = s.act.find(q => q.k7 === 52);
-    for (const q of w.shots) if (!q.seen52 && q.dmg === 8 && !q.own && q.vy !== -q.vx) { q.seen52 = 1; if (e) { fr.push(e.st52); const a = Math.atan2(q.vy, q.vx) / (Math.PI / 16); dirs.add(Math.abs(a - Math.round(a)) < 1e-9); sp.push(Math.hypot(q.vx, q.vy)); } } }
-  const ok = !!e && fr.length >= 4 && fr.slice(0, 4).join() === '112,120,128,136' && [...dirs].every(Boolean);
-  console.log((ok ? 'ok  ' : 'NG  ') + '種類 52：撃った時の数え ' + fr.join('・') + '（歩く 96 のあと 16・24・32・40 f 目）、32 方向 ' + [...dirs].every(Boolean) + '、耐久 ' + (e && e.hp0)); }
+// 3. 配置の 52（0x34）の飛ぶ機体（$82:B7E3。検証 113.2。試作 280）：横 −1.5 一定、自機より左にいる間 29 f おきに爆弾 3 発（横 ＋14・＋2・−10）、爆弾は出た f から落ちる、傷 20
+{ const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const o = s.todo.find(o => o.k === 52 && o.x > 600); s.todo = [o]; m.x = s.X(o.x + 100); let e = null, x0 = 0; const fr = [], dx = [], vx = [], fall = [];
+  for (let f = 0; f < 600 && fr.length < 3; f++) { frame(w); if (!e) { e = s.act.find(q => q.k7 === 52); if (!e) continue; x0 = e.x; } else if (e.hp > 0) vx.push(+(s.mx(e.x) - s.mx(x0)).toFixed(4)); x0 = e.x;
+    for (const b of s.bombs.filter(b => !b.seen)) { b.seen = 1; fr.push(s.f); dx.push(Math.round(s.mx(b.x) - s.mx(e.x))); b.y0 = b.y; fall.push(b); } }
+  for (let k = 0; k < 2; k++) frame(w); const drop = fall.length && fall[0].y < fall[0].y0, gap = fr.slice(1).map((f, i) => f - fr[i]), b = fall[0];
+  const ok = !!e && gap.join() === '29,29' && dx.join() === '14,2,-10' && vx.every(v => Math.abs(v + 1.5) < 0.01) && drop && b.dmg === 20;
+  console.log((ok ? 'ok  ' : 'NG  ') + '配置の 52：爆弾の間 ' + gap.join('・') + ' f、出る所 ' + dx.join('・') + ' px、横の速さ ' + [...new Set(vx)].join('・') + '、爆弾はすぐ落ちる ' + drop + '、傷 ' + (b && b.dmg) + '、耐久 ' + (e && e.hp0)); }
