@@ -13,7 +13,7 @@ let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : 
 for (const kill of [0, 1]) {
   const w = play('l2:2'), s = w.st; w.ghost = 1; VS.kit.l2t.l2free(s); for (const t of s.todo) if (t.o[6]) t.done = 1;   // 限界は開けて運び、門は壊したことにする（壊した印も立て、基地の中の区域へ入れかわるように。試作 248）
   inBase(w, s); move(w, s, 5700, 400); VS.cam(w, true); let fleeAt = -1;   // 敵を出す物（横 6212〜6420）が画面の中心から 1000 px の中にある所（5450 だと出た機体がすぐ逃げた扱いで消える。L2PEN。試作 242）
-  const f = run(w, 60 * (kill ? 150 : 400), i => { if (kill) for (const e of s.act) if (e !== s.boss5) e.hp = 0; if (s.boss5 && s.boss5.flee && fleeAt < 0) { fleeAt = s.f - s.base.t; move(w, s, 4990, 400); }   /* 逃げ始めたら自機を左の限界の近くへ（検証 249 の 2 つ目の走らせ方。R9 はひもが外れ、ふだんの段で中心から 1000 px の外へ出ると消える） */   /* 基地の段階の始め（時計の始め）から */ return s.result; });
+  const f = run(w, 60 * 150, i => { if (kill) for (const e of s.act) if (e !== s.boss5) e.hp = 0; if (s.boss5 && s.boss5.flee && fleeAt < 0) { fleeAt = s.f - s.base.t; move(w, s, 4990, 400); }   /* 逃げ始めたら自機を左の限界の近くへ（検証 249 の 2 つ目の走らせ方。R9 はひもが外れ向きが裏返り、中心から 1000 px の外へ出ると消える。原作は 1219 f） */   /* 基地の段階の始め（時計の始め）から */ return s.result; });
   if (!kill) say(s.result === 'win' && s.boss5.fled && fleeAt > 61 * 61 - 60 && fleeAt < 61 * 61 + 60, '任務 2 の基地（何もしない）：基地の段階から ' + (fleeAt / 60).toFixed(1) + ' 秒で逃げ始め（原作 時計 61＝62.0 秒）、' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（逃げた ' + !!s.boss5.fled + '）');
   else say(s.result === 'win' && !s.boss5.fled && s.made >= 24 && s.boss5.hp > 0, '任務 2 の基地（出た敵を倒し続ける）：' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（出した数 ' + s.made + '、最後の敵は残る）');
 }

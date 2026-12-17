@@ -228,7 +228,7 @@
   const l2box = s => [Math.max(0, s.lim[0]), Math.min(s.W, s.lim[1]), Math.max(0, s.lim[2]), Math.min(s.H, s.lim[3])];
   //  壁の厚さ L2WALL px（1 拍に動く物の速さより十分厚く。限界を寄せる物の一度の飛び 512 px と同じにした【案】。とても厚い四角は物理の押し出しが壊れた）
   const L2WALL = 512, l2edge = s => { const g = l2box(s), T = L2WALL, X = s.X, Y = s.Y;   // 当たりの四角は [左, 右, 上面, 下面]（世界の座標。上が ＋）
-    const e = [[X(g[0] - T), X(g[0]), Y(g[2] - T), Y(g[3] + T)], [X(g[1]), X(g[1] + T), Y(g[2] - T), Y(g[3] + T)], [X(g[0] - T), X(g[1] + T), Y(g[2] - T), Y(g[2])], [X(g[0] - T), X(g[1] + T), Y(g[3]), Y(g[3] + T)]]; for (const r of e) r.edge = 1; s.dyn = s.dyn.filter(r => !r.edge).concat(e); s.solids(); };
+    const e = [[X(g[0] - T), X(g[0]), Y(g[2] - T), Y(g[3] + T)], [X(g[1]), X(g[1] + T), Y(g[2] - T), Y(g[3] + T)], [X(g[0] - T), X(g[1] + T), Y(g[2] - T), Y(g[2])], [X(g[0] - T), X(g[1] + T), Y(g[3]), Y(g[3] + T)]]; for (const r of e) { r.edge = 1; r.me = 1; } s.dyn = s.dyn.filter(r => !r.edge).concat(e); s.solids(); };
   // 限界を寄せる物（$06035018。検証 58.1。プ＋実）：k＝限界の番号（0 左・1 右・2 上・3 下）、to＝目標（地図の px）。毎拍：
   //  1. 限界と自機の差が near 以内で、目標が自機の向こう側（限界と目標が自機をはさむ）なら動かさない。2. 限界が目標と等しければ消える（done）。
   //  3. 中心と限界の差か、目標と限界の差が slow 以内なら step[0]（8 px）、どちらも外なら step[1]（512 px）目標の側へ。512 px の時は同じ拍のうちにくり返す（画面の外では一度に飛ぶ）。目標をこえる時は目標で止める【推定】
@@ -682,6 +682,7 @@
   //   (乱数 & len) 拍、縦は 1 f に ay ずつ −vy まで、横は顔の向きへ ax ずつ vx まで。そのあと落ちる。落ちるは縦 L2GR ずつ cap まで、着くと着地 land 拍（cap で着いたら強い着地）。
   //  空の時間（決定 A から。sim.js の airK）：重さ L2GR と、上がる・噴射で上がる・落ちる段の動きと数えは、原作の時間を κ 倍の速さで進める（同じ高さ・同じ形で、1 G の世界の時間に延びる）。歩き・速くは原作の速さ
   //  向き：的がいる間、数え（age）の下 6 ビットが 0 の拍に的の側を向く（$06032AF4）。
+  //   逃げる物（e.flee。R9 の会話 4 のあと）は向きの決め直しを裏返し、的と逆の側を向く（$06032AC0 の r9＋6 ビット 0。検証 253。〔設計の見直し 40〕）。浮く・歩くは向いた側へ、遅い歩きは向きの逆へ動くので、浮く・歩くで離れ、遅い歩きだけ寄る
   //  銃（138.3・44.2）：足と別に毎 f。的は l2near（R25 と同じ）、消えたら探し直す。砲の向き gun（前から、下が＋。1024 で 1 周）を、胴の中心の aim.up px 上から的への向き（±aim.lim に収める）へ 1 f に turn ずつ寄せる。
   //   的がいる間の数え gk で、first 拍目から cycle 拍ごとに、gap 拍おきに n 発。弾は記録 rec を砲の向きに at px の所から（出る所の縦は胴の中心とした【推定】）。
   //  指図（139 章）：配置の添え値の上のバイト。7・9 は止まって待ち、自機が横 near px の中に来たら会話の番号に添え値の下のバイトを書く。そのあと 7 は選ぶへ、9（order の値 1）はその場に残り、自機が右へ通りこして画面の外になると消える。
@@ -746,21 +747,22 @@
     HUMHOLD = { mx: 0, my: 0, jump: false }, humPilot = (w2, q) => q.pad || HUMHOLD;
   const humMk = (e, H) => Object.assign(e, { hum: H, y: e.y + humH(H), cen: 1, pset: H.pset, pilot: humPilot });   // 物理の機体で出す（位置は胴の中心。配置は足もと）。味方の部隊 L2MK と試合の相手が使う
   const humH = H => A.PSETS[H.pset].hStand - A.PSETS[H.pset].hip[1];   // 立った機体の胴の中心の、足もとからの高さ（m）。計画の足もと＝計画の位置 − これ（配置の位置は足もと。検証 167 章）
-  const humStep = (s, w, e) => { const H = e.hum, m = w.m, B = () => Math.floor(rnd(s) * 256), h0 = humH(H), k = A.airK(L2GR, PX);   // k：空の時間の速さ κ（sim.js の airK。重さと空の段の速さ・数えは κ 倍で進める。歩き・速くは原作の速さ）
+  const humStep = (s, w, e) => A.solidAs(false, () => humPlan(s, w, e));   // 計画は敵の側の地形で見る（自機だけの壁＝場の限界に当たらない。sim.js の solidAs。〔設計の見直し 39〕検証 250）
+  const humPlan = (s, w, e) => { const H = e.hum, m = w.m, B = () => Math.floor(rnd(s) * 256), h0 = humH(H), tw = e.flee ? -1 : 1, k = A.airK(L2GR, PX);   // k：空の時間の速さ κ（sim.js の airK。重さと空の段の速さ・数えは κ 倍で進める。歩き・速くは原作の速さ）
     const q = e.plan || (e.plan = { x: e.x, y: e.y, vx: 0, vy: 0, face: 1, wd: 1, ph: H.order[e.par >> 8] != null ? 'order' : H.wake ? 'wait' : H.fly && l2zg(s) ? 'hover' : 'pick', t: 0, ax: 0, ay: 0, gun: 0, gk: 0, tg: null });
     const at = (dx, up) => A.solidAt(q.x + dx * PX, q.y - h0 + up * PX), move = (r, keep) => { if (at(q.vx * r, H.wall)) { if (!keep) q.vx = 0; } else q.x += q.vx * r * PX; },   // 横に動く（r：時間の速さ。前 wall px 上が壁なら動かず横 0。keep：速さは残す＝上がる段 $06032E50。検証 226）
       up = r => { q.y -= q.vy * r * PX; const hit = q.vy < 0 && !q.flee && at(0, H.head); if (hit) q.y += q.vy * r * PX; return hit; };   // 上がる（頭 head px が地形なら位置を戻す。速さは呼ぶ段が決める。原作 $06032E50・$06032D5C。検証 226。〔段階 5〕前は頭を胴の中心の 2 倍とし速さも 0【案】）
     const drop = () => { q.vy = Math.min(H.cap, q.vy + L2GR * k); q.y -= q.vy * k * PX; const g = A.groundAt(q.x, q.y - h0 + 4 * PX); if (q.vy > 0 && g > -1e8 && q.y - h0 <= g) { const hard = q.vy >= H.cap; q.y = g + h0; q.vy = 0; return hard ? 2 : 1; } return 0; };   // 落ちる（地面に着いたら 1、上限の速さで着いたら 2）
     const lenOf = L => ((B() & L[0]) + L[1]) * L[2], len = () => lenOf(H.stand), walk = () => { q.ph = 'walk'; q.t = lenOf(H.walkLen || H.stand); q.wd = q.face; };   // 長さ [乱数のマスク, 足す, 掛ける]
     const jump = () => { const J = H.jump; q.vx = ((B() & J.vx[0]) * J.vx[1] - J.vx[2]) / 16; q.vy = (B() & J.vy[0]) - J.vy[1]; q.ph = 'crouch'; q.t = J.crouch; };
-    const nearTo = b => q.tg && Math.abs(s.mx(q.tg.x) - s.mx(q.x)) < b[0] && Math.abs(s.my(q.tg.y) - s.my(q.y)) < b[1], side = () => { if (q.tg) q.face = q.tg.x >= q.x ? 1 : -1; };
+    const nearTo = b => q.tg && Math.abs(s.mx(q.tg.x) - s.mx(q.x)) < b[0] && Math.abs(s.my(q.tg.y) - s.my(q.y)) < b[1], side = () => { if (q.tg) q.face = (q.tg.x >= q.x ? 1 : -1) * tw; };
     const nearGo = () => { const N = H.nearPh; q.ph = 'near'; q.t = N.len; q.vx = 0; q.nk = 0; },   // 近くで止まる段（打撃は下の nearHit）
       nearHit = () => { const N = H.nearPh; if (N.hit && ++q.nk === N.hit.f) l2shot(w, N.hit.rec, e.x, e.y - h0 + N.hit.up * PX, q.face > 0 ? 0 : Math.PI, { per: L2B[N.hit.rec][4] / FPS }); },   // 打撃は段に入った拍から f 拍目（per：当たっても消えず、命の間に 1 回）
       nearOk = b => H.nearPh && !(q.cool > 0) && nearTo(b);   // 近さを見るのは銃の数え cool が 0 の時だけ（撃ってから 123 拍は見ない。検証 222.3）
     if (q.cool > 0) q.cool--;
     const foot = () => { drop(); if (q.vy >= H.fall) q.ph = 'fall'; };   // 地上の段：足もとへ落とし、縦が fall 以上なら落ちる段
     if (H.foe === 'me') q.tg = m.hp > 0 ? m : null; else { if (q.tg && q.tg.hp <= 0) q.tg = null; if (!q.tg) { q.tg = l2near(s, e); q.gk = 0; } }   // 的：試合の相手は自機、味方は近い敵
-    if (q.tg && !(e.age & H.faceN)) q.face = q.tg.x >= q.x ? 1 : -1;
+    if (q.tg && !(e.age & H.faceN)) q.face = (q.tg.x >= q.x ? 1 : -1) * tw;
     if (H.leftAt && l2mid(s)[0] >= H.leftAt) q.face = -1;
     const DN = e.down && H.down; if (DN && !q.down) { q.down = 1; if (DN.ph === 'wreck') { q.ph = 'wreck'; q.t = DN.next; q.vy = 0; } }   // 倒された（上の down）
     if (DN && DN.ph === 'flee' && (q.ph === 'pick' || q.ph === 'rise')) { q.ph = 'thrust'; q.t = DN.len; q.flee = 1; }
