@@ -7,4 +7,8 @@ const S = require('../src/sim.js'), GM = require('../src/game.js');
 function play(stage, opt) { const o = Object.assign({ g: 1, mech: 'auto', enArms: false, l2w: '', tBack: S.B.tBack / 1000, tSho: S.B.tSho / 1000 }, opt);
   if (!o.keep) Object.assign(GM.carry, S.newCarry());
   const w = GM.makeWorld(stage, o); GM.applyMech(w, stage, o); return w; }
-module.exports = { play, GM };
+// 画面の 1 フレーム（1/60 秒）を進める：画面と同じ GM.tick（物理と面の係）を 1/240 秒ずつ 4 回〔設計の見直し 43〕。前は試験ごとに 1/60 秒の 1 回だった試験があり、
+//  地形の当たりのばねが強すぎて体が空中で回るなど、画面に無い動きが出ていた（見直し 37 の残り）
+const PER = Math.round(1 / 60 / GM.DT);
+function frame(w, inp) { for (let k = 0; k < PER; k++) GM.tick(w, inp); }
+module.exports = { play, frame, GM };

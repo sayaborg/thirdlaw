@@ -610,7 +610,7 @@ const ART = /*ART*/;
     if (seBuf[key] && seBuf[key] !== 1) go(seBuf[key]); else if (!seBuf[key]) { seBuf[key] = 1; fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { seBuf[key] = buf; }).catch(() => {}); } }
   let seShots = new WeakSet();
   function sfxShots() { if (!bgmCtx) return; let en = 0; for (const q of w.shots) if (!seShots.has(q)) { seShots.add(q); if (!q.own) en++; } if (en) sfx('enShot', 0.5); }
-  const DT = 1 / 240;
+  const DT = GM.DT;   // 物理の 1 拍（src/game.js の tick）
   function tick(t) {
     requestAnimationFrame(tick);
     if (!last) last = t;
@@ -619,7 +619,7 @@ const ART = /*ART*/;
       bgmTick(); sfxShots();
       acc += dtR * (slow ? 0.25 : 1); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
-      while (acc >= DT && n < 16) { w.ghost = god; const md = STAGES[stage].mod; step(w, md && md.input ? md.input(w, input()) : input(), DT); if (god) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); if (god && md && md.ghost) md.ghost(w); edge.jump = edge.hit = edge.cannon = edge.lock = false; events(); acc -= DT; n++; }
+      while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = false; events(); acc -= DT; n++; }
       if (n === 16) acc = 0;
       // 面の進行：クリアの表示から 4 秒で次の面へ。ステージ3 は外の扉から中へ入ったらすぐ。失敗は 3 秒でやり直し
       const SD = STAGES[stage], clr = SD.clear(w), lost = SD.lost(w);   // lost：失敗のわけの文

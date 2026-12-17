@@ -182,7 +182,9 @@ function chasePad(m, tv, dp, foot) { const v = [0, 1].map(i => tv[i] + (m && dp 
 //  〔設計の見直し 38〕地上の段では縦の速さを 0 にする（地上の段は地面の上にいる段。前は体の縦の速さを写していて、上向きの速さが残ると着く決まり（下向きの時だけ）が働かず、坂を上る間に計画の足が地形に入って体を出せないまま止まった。R9。
 //   体の下向きの速さだけを写す形も試したが、試合 3 人目の体が計画から大きく離れた。落ちる時は計画の重さで 0 から落ちる）
 function pullPlan(q, e, m, vpf, sy, foot) { if (!m) return false; const y = Math.max(Math.min(m.feet[0].y, m.feet[1].y), groundAt(e.x, e.y)) + m.P.hStand - m.P.hip[1];
-  if (Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= m.P.hStand) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = 0; } return true; }
+  if (Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= m.P.hStand) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = 0; }
+  const hf = m.P.hStand - m.P.hip[1]; for (let r; (r = solidAt(q.x, q.y - hf + 1e-3)) && r[2] > q.y - hf;) q.y = r[2] + hf;   // 置いた計画の足もとが地形の中なら、その地形の上面へ（計画は地形の外にいる。〔設計の見直し 43〕横だけ置き直した時に、坂の段の中へ入って出られなくなっていた）
+  return true; }
 const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
 const sgn = v => v < 0 ? -1 : 1;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
