@@ -10,7 +10,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   say(got.join() === '14,7,276,184', '車の装甲：威力 233 → 小さい車 ' + got[0] + '・先頭 ' + got[1] + '、威力 3966 → ' + got[2] + '・' + got[3] + '（原作 14・7・276・184）'); }
 // 2. 爆発の点（検証 27.1）：点の間 16 なら横 0・23.5 で当たり、24.5 で外れ。点の間 8 なら 15.5 で当たり、16.5 で外れ（ちょうど 8・24 の線だけ外れる所は、小数の位置では測らない）
 { const { w, s } = mk(21); w.ghost = 0; const c = T.meAt(s, w), res = [];
-  for (const [br, dx] of [[16, 0], [16, 23.5], [16, 24.5], [8, 15.5], [8, 16.5]]) { const hp = w.m.hp = w.m.hpMax, e = { x: c[0] + dx * P, y: c[1], hp: 1 }; T.l2blast(e, 5, 2, br); T.blastStep(s, w, e); res.push(w.m.hp < hp ? 1 : 0); }
+  for (const [br, dx] of [[16, 0], [16, 23.5], [16, 24.5], [8, 15.5], [8, 16.5]]) { const hp = w.m.hp = w.m.hpMax, e = { x: c[0] + dx * P, y: c[1], hp: 1 }; T.l2blast(e, 5, { len: 2, br }); T.blastStep(s, w, e); res.push(w.m.hp < hp ? 1 : 0); }
   say(res.join('') === '11010', '爆発の点：間 16 で横 0・23.5・24.5 px ＝ ' + res.slice(0, 3).join('') + '、間 8 で 15.5・16.5 px ＝ ' + res.slice(3).join('') + '（原作 110・10）'); }
 // 3. 逃げる本体と罰点（検証 30・32・38 章）：画面の中心から横 1000 px より遠い $060A0060 の物は消えて罰点 ＋1000。任務 4 の大きい車は罰点が 6500 をこえると毎 f 1 減る
 { const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); const c = [s.camL + s.vw / 2, s.camT + s.vh / 2];
