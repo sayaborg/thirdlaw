@@ -193,4 +193,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const b = r && r.hang.to; let dx = 0, dy = 0; if (b) { b.x += 30 * P; run(w, 2, null, 4); dx = Math.round((r.x - b.x) / P * (b.face || 1)); dy = Math.round((b.y - r.y) / P); }
   let y0 = r ? r.y : 0, fell = 0, h1 = ''; if (b) { b.hp = 0; run(w, 30, null, 4); fell = Math.round((y0 - r.y) / P); h1 = r.h; }
   say(hung.length === 1 && who === '0010' && dx === -16 && dy === 48 && fell > 5 && h1 === '60A1D50' && !r.hang, '艇が下げる機体：艇 4 つで吊ったのは ' + who + '（3 つ目）、艇からのずれ 前へ ' + dx + '・下へ ' + dy + ' px、艇が倒れて 30 f で ' + fell + ' px 落ち、種類 ' + h1 + '（原作 3 つに 1 つ、∓16・48 px）'); }
+// 28. QZ の部品の装甲（検証 221。試作 306）：芯 9、部品 56・56・56・50・50・51・52・53・53・54・54・55。威力 200 の種類 0 の弾は 行 56 で 0、行 50 で 7
+{ const { w, s } = mk(27); w.ghost = 1; let n = 0; while (!(s.qzp && s.qzp.length) && n++ < 600) run(w, 1); const ar = (s.qzp || []).map(e => e.ar).join(','), d = k => S.armDmg(200, 0, S.armOf(w, s.qzp[k]));
+  say(ar === '9,56,56,56,50,50,51,52,53,53,54,54,55' && d(1) === 0 && d(4) === 7, 'QZ の部品の装甲：' + ar + '、威力 200・種類 0 の傷 部品 1 で ' + (s.qzp ? d(1) : '-') + '・部品 4 で ' + (s.qzp ? d(4) : '-') + '（原作の表 行 56：(200×100−60000)÷10000 → 0、行 50：(200×520−32000)÷10000 ＝ 7.2 → 7）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
