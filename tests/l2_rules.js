@@ -226,4 +226,9 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 36. 人型の滑りの速め方は行ごと（検証 242。試作 314）：R26 1/16、R32 2/16、試合 1 人目 1/16、5 人目 3/16（1/16 px／f² の何個分）
 { const H = T.HUM, got = ['r26', 'r32', 'd1', 'd3', 'd4', 'd5'].map(k => H[k].dash.a * 16).join('・');
   say(got === '1・2・1・1・1・3', '人型の滑りの速め方：R26・R32・試合 1・3・4・5 人目 ' + got + '/16（原作 R26 1・R32 2・試合 1／4 人目 1・5 人目 3）'); }
+// 37. 大きい車が着く所（検証 252。試作 315）：原作の世界の横 18432 px、画面の中心から 640 px 以上離れている時だけ。地図の右の端 −80 では着かない
+{ const { w, s } = mk(24); w.ghost = 1; const m = w.m, dx = s.X(3211 - 100) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; VS.cam(w, true); let n = 0; while (!s.cars && n++ < 120) run(w, 1);
+  const big = s.cars && s.cars.find(c => c.role === 'big'), at = x => { big.x = s.X(x); big.hp = big.hp0 || 600; big.gone = 0; s.arrived = 0; run(w, 1); return s.arrived ? 1 : 0; };
+  const got = big ? [at(s.W - 80), at(18432 - 2), at(18432 + 2)].join('・') : '-';
+  say(got === '0・0・1', '大きい車が着く所：地図の右の端 −80・18430・18434 px で ' + got + '（原作 18432 px 以上で着く。画面の中心から ' + (big ? Math.round(Math.abs(s.mx(big.x) - (s.camL + s.vw / 2))) : '-') + ' px）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
