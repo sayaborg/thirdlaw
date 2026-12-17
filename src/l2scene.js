@@ -81,7 +81,7 @@
     //  誘導弾（$060A2D94・$060A2DD8。検証 37.2）：待つ（表の待つ f）→ 自機が前にいれば、8 f おきに表の発数だけ撃つ → 待つ。出る所は前へ 8 px、縦は姿の絵の縦のずれ − 7 px（姿ごとに違う）。〔試作 262〕検証 81 章（実、21 発）：歩く姿 $060A2F18 は 34 px 上、速い移動 $060A2FDC と跳ぶ姿 $060A3230 は 25 px 上。試作は操縦者の段 ph から表 R1B.mslY で引く（構え jset は跳ぶ姿、着地 land は歩く姿とした【推定】。速い移動の始めの 1 こまだけ 22 px 上なのは入れていない）。前は 29 px 上【推定】。威力は MSLPW.big（当たり 528・爆発 42、爆発の点 ±8）。
     //   表 $06039BDE（難しさ 0〜5）：発数・待つ f・曲がる間
     l2w4: (w, e, em, dt) => { const s = w.st, m = w.m, B = R1B, g = s.gl || 3; return A.heldPerFrame(e, dt, FPS, () => {
-      const to = m.x > em.x ? 1 : -1, o = legs(s, e, em, m, 'run', () => legPick(s, e, em, m));
+      const to = m.x > em.x ? 1 : -1, o = legs(s, e, em, m, 'run', () => legPick(s, e, em, m), L2LEG.w4);
       if (e.mc == null) e.mc = B.tab[1][g]; if (e.mf) { if (--e.mf % B.every === 0) l2msl(s, w, em.x + (e.d7 || to) * B.fwd * PX, em.y + B.mslY[e.ph] * PX, e.d7 || to, B.tab[2][g], MSLPW.big); if (e.mf <= 0) e.mc = B.tab[1][g]; }
       else if (--e.mc <= 0 && (m.x - em.x) * (e.d7 || to) > 0) e.mf = B.tab[0][g] * B.every;
       return o; }); },
@@ -115,7 +115,9 @@
   //  〔訂正 試作 311〕検証 233（プ＋実）：跳んだあとの行き先は歩く・走るを終えたのと同じ（上の【推定】は合っていた）。着地は 2 つの長さ land [ふつう, 強い]＝[8, 18] f で、着いた時の縦の速さが hard（6 px／f）以上なら強い（$060A2698）。
   //   走りながら跳んだ落ち（rfall）も同じ着地を通る（前は着地なしで終えていた）。走り終えたあとは減速 slide（原作は 1 f に 1/16 ずつ 0 へ。試作は機体の物理のブレーキで、横の速さが slow 以下になるまで）→ 止まりぎわ stop f（$060A2258、絵のこま 8 まで）を経て終える（前はすぐ撃つ段へ入っていた。前の land は 8 の 1 つ）。別種 l2w4 の誘導弾の高さ R1B.mslY の slide・stop は、run・land と同じとした【推定】
   const LEG1 = { walk: [3, 60], run: [127, 53], rset: 5, rup: [22, 32], jset: 8, jup: [22, 38], land: [8, 18], hard: 6, slow: 1 / 16, stop: 11, jump: 1 / 256 };
-  const L2LEG = { r1: LEG1, hv: Object.assign({}, LEG1, { jump: 1 / 128, runJump: 0 }) };   // hv：任務 4 の強い機体（$060A4C1C。歩く間に (乱数 & 127) が 0 か撃たれた反応で跳ぶ $060A5284。走る間に跳ぶ所は無い。検証 144.1）
+  //  〔試作 312〕検証 234（実）：強い機体 hv の跳ぶ構えは 19 f（$060A52FC、絵のこま 15 まで。前は LEG1 の 8 を受けついでいた）。別種 w4 の止まりぎわは 11 f ＋ 5 f（$060A3174・$060A3190）で 16。
+  //   着地 [8, 18]・減速 slide は 3 種類とも同じ（強い機体の減速 48〜50 f は走りの上限 3 px／f から。試作は機体の物理の止まりで決まる）
+  const L2LEG = { r1: LEG1, w4: Object.assign({}, LEG1, { stop: 16 }), hv: Object.assign({}, LEG1, { jump: 1 / 128, runJump: 0, jset: 19 }) };   // hv：任務 4 の強い機体（$060A4C1C。歩く間に (乱数 & 127) が 0 か撃たれた反応で跳ぶ $060A5284。走る間に跳ぶ所は無い。検証 144.1）
   const LEG_NEXT = { jset: 'jup', jup: 'fall', rset: 'rup', rup: 'rfall', run: 'slide' };   // slide の次の stop は、止まった拍に legs が入れる
   //  legPick：次の歩く・走るを選ぶ。legs：1 拍進めて入力を返す。first は始めの段（'walk'・'run'）、done は歩く・走る・跳ぶを終えたとき（無ければ legPick）、L は種類の行、kick はこの拍に跳ぶ（撃たれた反応）
   const legPick = (s, e, em, m) => { const L = LEG1, Bt = () => Math.floor(rnd(s) * 256); e.d7 = m.x > em.x ? 1 : -1; e.alt = !e.alt; if (e.alt) { e.ph = 'run'; e.pt = (Bt() & L.run[0]) + L.run[1]; } else { e.ph = 'walk'; e.pt = ((Bt() & L.walk[0]) + 1) * L.walk[1]; } };
@@ -993,6 +995,6 @@
     status(s, w) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.done).length; return '　GL-' + (s.gl || 3) + '　EP' + s.ep + '　DP' + Math.round(w.hurtSum / w.dmgJ) + (d.win === 'base' ? (s.base ? '　基地の中（出した ' + s.made + '/' + d.base.made + '、残り ' + s.act.length + '）' + (s.boss5 && s.boss5.hp > 0 ? '　最後の敵 ' + Math.ceil(s.boss5.hp) + '/' + s.boss5.hp0 : '') : '　前線基地へ') : d.win === 'all' ? '　敵 残り ' + left : d.win === 'duel' ? '　試合' + (s.foe ? '　相手 ' + Math.max(0, Math.ceil(s.foe.hp)) + '/' + d.duel[Math.min(s.round, d.duel.length - 1)] : '') : d.win === 'escort' ? (s.cars ? '　補給部隊 ' + s.cars.filter(c => c.hp > 0).length + ' 台（' + s.cars.map(c => Math.max(0, Math.ceil(c.hp))).join('・') + '）' : '　補給部隊と合流せよ') : d.win === 'drop' ? (s.cut22 ? '　艦が離れていく' : '　要塞の奥へ（敵 残り ' + left + '）') : d.win === 'boss' && s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/10000' : (s.boss5 ? '　大きい敵 ' + Math.max(0, Math.ceil(s.boss5.hp)) + '/' + d.late[1] : '　右の端へ（敵 残り ' + left + '）')); } });
   // 試験の操作：限界を地図の端まで開け、置き場の命令 −5〜−8 も済んだことにする（自機を先の所へ運ぶ試験は、そこまでの組を一度に越えるので、原作では先に済んでいる限界の変化が運んだ所で起きるため）。遊びの決まりには使わない
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
-  V.kit.l2t = { l2need, l2free, l2edge, meAt, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, GLT, l2react, l2harm, R9, r9seg, l2zoom, R21J, l2jump, legs, LEG1 };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
+  V.kit.l2t = { l2need, l2free, l2edge, meAt, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, GLT, l2react, l2harm, R9, r9seg, l2zoom, R21J, l2jump, legs, LEG1, L2LEG };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
   for (let n = 21; n <= 27; n++) SCN[n] = Object.assign(l2(n), { game: 'l2', id: 'l2:' + (n - 20), hurt: l2hurt, harm: l2harm, arm: l2armOf, cam: l2cam });   // 面の名前は「l2:任務」。受ける傷の倍率は L2HURT、的の装甲は l2armOf、カメラは l2cam
 })();
