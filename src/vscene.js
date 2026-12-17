@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { rnd, perFrame, heldPerFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, fullHp, hurt, hpN, impulse, vAim, hitEn, l2Arms, inAir };
+  const A = node ? require('./sim.js') : { rnd, perFrame, heldPerFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, fullHp, hurt, hpN, impulse, vAim, hitEn, l2Arms, inAir, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const ST3 = node ? require('./stage3.js') : S3;   // ステージ3 と歩兵の動き（infStep）を共にする
   const D = node ? require('../assets/original/vscenes.js').VSCENES : (typeof VSCENES !== 'undefined' ? VSCENES : null);
@@ -152,10 +152,10 @@ const VS = (function () {
         e.ty++;   // 目標は毎フレーム 1 px ずつ下へずれる（$82:D37C）
         const ex = s.mx(e.x), ey = s.my(e.y);
         if (!e.phys) Object.assign(e, { phys: 1, cen: 1, air: 1, vy0: 0, pset: 'suit', pilot: (w2, q) => ({ mx: q.pmx || 0, my: q.pmy || 0, jump: false }) });   // 試作 180：自機と同じ物理（噴射口）で動く。待つ間は画面の外に置いたまま（計画 C）
-        { const vx = e.w ? e.w.m.vx / VPF : 0, vy = e.w ? -e.w.m.vy / VPF : 0, o = e.ov || (e.ov = [vx, vy]);   // 地図の縦は下が＋
+        { const em = e.w && e.w.m, o = e.ov || (e.ov = em ? [em.vx / VPF, -em.vy / VPF] : [0, 0]);   // 地図の縦は下が＋
           // 原作の速さ ov（$82:D348：寄せる $82:E6AF → 縦に下向き S5.g（$82:D381）→ 速さが S5.vmax をこえた分を戻す $82:A142。検証 100 章で横・縦とも 334/334 一致）を、物理の機体が噴いて追う（レイノスの護衛の味方 GUARD と同じ操縦の決まり）
           o[0] = ST3.flyCap(ST3.seekAxis(o[0], e.tx - ex), S5.vmax); o[1] = ST3.flyCap(ST3.seekAxis(o[1], e.ty - ey) + S5.g, S5.vmax);
-          e.pmx = Math.sign(o[0] - vx); e.pmy = -Math.sign(o[1] - vy); }   // 〔訂正 試作 274〕前は「目標へ押す、2 px／f をこえない（硬い上限）、差 6 px 未満で押さない」で、縦の下向きが無かった（検証 100 章）
+          const p = A.chasePad(em, [o[0] * VPF, -o[1] * VPF]); e.pmx = p.mx; e.pmy = p.my; }   // 速さを追う共通の操縦（sim.js の chasePad。段階 4）   // 〔訂正 試作 274〕前は「目標へ押す、2 px／f をこえない（硬い上限）、差 6 px 未満で押さない」で、縦の下向きが無かった（検証 100 章）
         e.mir = m.x > e.x;
         const c = e.age - e.wait - S5.fire0; if (c >= 0 && (c % 172 === 0 || c % 172 === 12)) { const sd = m.x > e.x ? 1 : -1, q = { x: e.x + sd * 28 * PX, y: e.y }; aimed(w, q, 2.5, 8); } }   // 間合いの表 $83:BC0F（5、160、12 のくり返し。解析 55 の 10 章）。最初の 5 の 1 発は画面の外なので出ない（推定）。実測では動き出して 165 フレーム後から 172 フレームごとに、12 フレームあけて 2 発。弾は向いている側 28 px から
       w.enemies = w.enemies.filter(e => e.hp > 0 || e === s.deck);
