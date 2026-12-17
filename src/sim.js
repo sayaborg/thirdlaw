@@ -111,6 +111,10 @@ PDEF.v40 = { from: 'suit', acc: [0x1800 / 65536, 0x2800 / 65536, PXM] };
 // レイノス2 の人型の味方（段階 4-1。検証 138〜140）：体は自機の組 l2【案】。歩き・速く（車輪で走る【案】）は原作の px／f、噴射は「噴射で上がる」段の加速（横 3/16、上へ R26 系 1/16・R32 2/16。空の段は airK の時間で進むので κ² 倍。原作の重さは共通の落ちる処理の 3/16）。燃料は無限（原作の噴射に限りが無い）
 PDEF.l2hum = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16] };
 PDEF.l2hum32 = { from: 'l2', walk: [10 / 16, PXM], dash: [64 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 2 / 16, PXM, 3 / 16] };
+// 任務 3 の試合の相手（段階 4-2。検証 208〜210 章）：1 人目（R14 の地面の段）・3 人目・5 人目の機体。4 人目は l2hum と同じ値（歩き 22/16、滑り 126/16、噴射の縦 1/16）
+PDEF.l2duel1 = { from: 'l2', walk: [12 / 16, PXM], dash: [46 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16] };
+PDEF.l2duel3 = { from: 'l2', walk: [10 / 16, PXM], dash: [44 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16] };
+PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 3 / 16, PXM, 3 / 16] };
 for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM], jump: L2BODY[n][4] };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 // 噴射の強さを原作の加速から決める（段階 4。決定 2026-12-16：機体ごとに原作の加速から。換算は a [m/s²] ＝ a [px／f²] × 1 px の長さ × 60²）。
 //  acc：[横のいちばん大きい加速, 上へのいちばん大きい加速（px／f²）, 1 px の長さ m]。主噴射は真下へしか噴けないので、
