@@ -2,7 +2,8 @@
 //   node tests/valken_s2_kinds.js
 const S = require('../src/sim.js'), S2 = require('../src/stage2.js'); const DT = 1 / 240, F = 4;
 const inp = o => Object.assign({ mx: 0, my: 0, fire: false, aimX: null, aimY: null }, o);
-function mk(px, py) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = S2.init(w); s.phase = 2; s.camL = S2.OFF + 2200; s.camT = 0; s.next = 1e9; w.refVx = 0; w.enemies = []; w.shots = [];
+function mk(px, py) { S.setWorld(S.G0); S.setGravity(0); S.setEnemies([]);   // ステージ2 は無重力（面の表 v:1 の g: 0）。段階 4 で敵の機体が物理になったので、重力のままだと落ちる
+  const w = S.newWorld(), s = S2.init(w); s.phase = 2; s.camL = S2.OFF + 2200; s.camT = 0; s.next = 1e9; w.refVx = 0; w.enemies = []; w.shots = [];
   const m = w.m; m.x = S2.X(px); m.y = S2.Y(py); m.vx = m.vy = 0; return { w, s, m }; }
 const fr = (w, fn) => { for (let k = 0; k < F; k++) { S.step(w, inp({}), DT); S2.step(w, DT); } if (fn) fn(); };
 const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 0; };
@@ -26,7 +27,7 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   for (const r of b.rocks) r.hp = 0; const back = new Map(); for (let f = 1; f < 700; f++) { fr(w); for (const r of b.rocks) if (r.hp > 0 && !back.has(r)) back.set(r, [f, Math.round(S2.sx(s, r.x)), Math.round(S2.sy(s, r.y))]); }
   const v = [...back.values()]; console.log('岩：8 個壊して、出直した ' + v.length + ' 個、待った ' + Math.min(...v.map(q => q[0])) + '〜' + Math.max(...v.map(q => q[0])) + ' f、出た画面の x ' + [...new Set(v.map(q => q[1]))].join('・') + '（原作：0〜511 f 待って x 272・縦 64〜191）'); }
 { // 射出機：弾の傷
-  const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x24, S2.OFF + 2400, 120, 0]); const e = w.enemies[0]; e.t = 0; let first = -1, dmg = 0;
+  const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x24, S2.OFF + 2400, 120, 0]); const e = w.enemies[0]; e.age = 0; let first = -1, dmg = 0;
   for (let f = 0; f < 120; f++) { const h0 = m.hp; fr(w); hold(w, m, X0, Y0); if (first < 0 && w.shots.some(q => !q.own)) first = f; if (m.hp < h0 && !dmg) dmg = Math.round((h0 - m.hp) / w.dmgJ); }
   console.log('射出機：弾が出た ' + first + ' f、傷 ' + dmg + '（原作：64 f 目、傷 24。押す力は弾の運動量だけ）'); }
 { // 種類 $1E の目標の点（検証 88 章。試作 268）：表 D.aim の範囲（区切りと組で y が変わる）に入るか
@@ -61,6 +62,6 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   console.log((ok ? 'ok  ' : 'NG  ') + '種類 $28 の段：' + ph.join('・')); if (!ok) process.exitCode = 1; }
 { // 種類 $22（検証 105.2。試作 277）：横 80 より左で段 1、300 f のあいだ目標は $1E と同じ表、E70F（表 $83:9B3A）。そのあと右へ去る
   const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x22, S2.OFF + 2500, 120, 0]); const e = w.enemies[0], ph = []; const T = new Set(); w.ghost = true;
-  for (let f = 0; f < 700 && e.hp > 0; f++) { const p0 = e.ph; fr(w); hold(w, m, X0, Y0); if (e.ph !== p0) ph.push(e.ph + '@' + f); if (e.ph === 1 && e.t > 0) T.add(Math.round(e.tx) + ',' + Math.round(e.ty)); }
+  for (let f = 0; f < 700 && e.hp > 0; f++) { const p0 = e.ph; fr(w); hold(w, m, X0, Y0); if (e.ph !== p0) ph.push(e.ph + '@' + f); if (e.ph === 1 && e.age > 0) T.add(Math.round(e.tx) + ',' + Math.round(e.ty)); }
   const ok = ph[0] && ph[0].startsWith('1@') && ph[1] && ph[1].startsWith('2@') && [...T].every(k => { const [x] = k.split(',').map(Number); return x >= 128 && x <= 192; });
   console.log((ok ? 'ok  ' : 'NG  ') + '種類 $22 の段：' + ph.join('・') + '、目標 ' + [...T].slice(0, 6).join('・') + '（横は入りの 192 か、表の 128〜191）'); if (!ok) process.exitCode = 1; }
