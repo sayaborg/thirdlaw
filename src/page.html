@@ -497,7 +497,7 @@ const ART = /*ART*/;
       boss: en => { SP('s2boss', en.x, en.y, 0) || sp2('s2boss', en); },
       brock: en => { sp2('s2bossrock', en); },
       mine: en => { const blink = en.fuse >= 0 && Math.floor(en.fuse / 4) % 2; if (!(AM.s2mine && SP('s2mine', en.x, en.y, blink ? 1 : 0))) { dot(en.x, en.y, 3, blink ? '#ffffff' : '#ff5a3c'); dot(en.x, en.y, 1, '#ffd27a'); } },
-      gun: en => { SP('s2gun', en.x, en.y, 0); if (en.fired !== undefined && en.t - en.fired < 192) SP('s2gunSmoke', en.x - 10 * PX, en.y + ((en.t - en.fired) / 192) * 12 * PX, Math.floor((en.t - en.fired) / 28)); },   // 射出機と、撃ったあとの煙
+      gun: en => { SP('s2gun', en.x, en.y, 0); if (en.fired !== undefined && en.age - en.fired < 192) SP('s2gunSmoke', en.x - 10 * PX, en.y + ((en.age - en.fired) / 192) * 12 * PX, Math.floor((en.age - en.fired) / 28)); },   // 射出機と、撃ったあとの煙
       box: en => { spr(IMG.itembox, en.x, en.y, 0, 8, 16, false); },
       saucer: en => { spr(IMG.saucer, en.x, en.y, 0, 16, 17, false); },
     };
