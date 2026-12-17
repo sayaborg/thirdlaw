@@ -104,4 +104,10 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 { const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { if (t.o[2] !== 'T') t.done = 1; }); const got = [], go = x => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); };
   for (const x of [1000, 2200, 3400]) { go(x); run(w, 2); got.push(s.tk); }
   say(got.join() === '1,3,4', '置き場の命令 −10：任務 1 の会話の番号 ' + got.join('・') + '（原作 1・3・4）'); }
+// 19. 任務 5 の通し（検証 60.2・65・66。試作 253）：右へ進み、敵を倒しながら左の限界について左へ戻る。会話の番号は 3・4・5・6・1（人型を見つけた）・11（倒した）・12・9・7・8・13（種類 13 の時間切れ）・14・17（最後の敵を倒した）で、任務の成功
+{ const { w, s } = mk(25); w.ghost = 1; const m = w.m, o = s.d.l2.o, tk = []; let x = Math.round(s.mx(m.x) + o[0] - 1024);
+  const go = x => { const dx = s.X(x - o[0] + 1024) - m.x; m.x += dx; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; if (f.pvx != null) f.pvx = f.pvy = 0; } VS.cam(w, true); };
+  for (let k = 0; k < 400 && !s.result; k++) { const L = s.lim[0] + o[0] - 1024, R = s.lim[1] + o[0] - 1024, to = s.seq[0].i === 0 ? R - 100 : L + 60; x += Math.sign(to - x) * Math.min(64, Math.abs(to - x)); go(x);
+    run(w, 30, () => { for (const e of s.act) if ((s.tk === 14 || e !== s.boss5) && !(e.h === '60A37A4' && e.ph === 'wait')) e.hp = 0; if (tk[tk.length - 1] !== s.tk) tk.push(s.tk); return s.result; }); }   // 人型は見つけるまで（会話 1）、最後の敵は会話 14 まで倒さない
+  say(s.result === 'win' && tk.join() === '0,3,4,5,6,1,11,12,9,7,8,13,14,17', '任務 5 の通し：会話 ' + tk.join('・') + '、' + s.result + '（原作 1・11・12・7・13・14 の順。3・4・5・6・9・8・17 は段と時計）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

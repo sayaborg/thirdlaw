@@ -62,8 +62,9 @@ L2K = {'g': {'60A1D50': ('g', 200, 2.5), '60A4A84': ('g', 2000, 3), '60A05D4': (
        's': {'60A013C': ('f', 200, 2.5), '60A3108': ('f', 1000, 2), '60A1CA8': ('f', 4000, 2), '60A62B0': ('f', 300, 1.5), '60A66C4': ('f', None, 1), '60A37A4': ('f', None, 1),
              '60A8764': ('b', None, 0), '60A8448': ('b', None, 0), '60A85C4': ('b', None, 0), '60A869A': ('b', None, 0)}}
 # 任務ごと：原作の座標（自機の位置と同じ系。配置の表の値から 1024 を引いたもの）から試作の地図への平行移動 X0・Y0、地図の大きさ、始めの位置（原作の座標）
+#  〔試作 253〕任務 5 は左の限界が 1024 まで動く（段階の処理。検証 60.2）ので、地図を左へ広げた（前は X0＝3392、W＝6976）。地形は同じ表 l2grid をたどる
 L2M = [dict(X0=0, Y0=2432, W=7680, H=640, st=(320, 2975)), dict(X0=0, Y0=0, W=6656, H=3072, st=(80, 2975)), dict(X0=0, Y0=0, W=512, H=400, st=(200, 95)),
-       dict(X0=0, Y0=0, W=15808, H=480, st=(72, 399)), dict(X0=3392, Y0=896, W=6976, H=720, st=(3765, 1280)), dict(X0=400, Y0=400, W=15872 - 400, H=2912, st=(693, 1280)), dict(X0=-300, Y0=-240, W=2400, H=960, st=(181, 265))]
+       dict(X0=0, Y0=0, W=15808, H=480, st=(72, 399)), dict(X0=512, Y0=896, W=10368 - 512, H=720, st=(3765, 1280)), dict(X0=400, Y0=400, W=15872 - 400, H=2912, st=(693, 1280)), dict(X0=-300, Y0=-240, W=2400, H=960, st=(181, 265))]
 L2C = json.load(open(os.path.join(l2d, 'col.json')))
 L2SUB = json.load(open(os.path.join(l2d, 'subtypes.json')))   # 副種類（添え値）で引く種類の表：[逃げた時の DP, 耐久力, 装甲]（romtools/leynos2_subtab.py。検証 49 章）
 L2Z = json.load(open(os.path.join(l2d, 'place_zones.json')))   # 任務の途中で読みこむ区域の置き場の表（任務 2 の基地の中。romtools/leynos2_m2_zone.py。検証 53・56 章）
@@ -129,8 +130,8 @@ L2KAX = [0, 1, 0, 0, 0, 0, 0]
 L2MINE = {'60AA878', '60AD394', '60AE7B8'}
 # 配置の表は任務が始まった瞬間の主記憶から取ったので、始めから出ている物の記録は −4（出しずみ）になり、種類の番号が消えている。任務ごとに、−4 の物体 12〜18 の種類（検証 40・42 章：任務 2 の物体 18 は R29 の 1 つだけ）
 L2SEEN = {1: '60AD394'}
-# 敵を出す物（種類 15・17・18。解析 50 の 2 章、検証 56.6）→ 出す子の処理。出し方は src/l2scene.js の L2GEN
-L2GENK = {'60A8F20': '60A05D4', '60A90B0': '60A1D50', '60A920C': '60A862C'}
+# 敵を出す物（任務 2 の種類 15・17・18。解析 50 の 2 章、検証 56.6。任務 5 の種類 13。検証 66.3）→ 出す子の処理。出し方は src/l2scene.js の L2GEN
+L2GENK = {'g': {'60A8F20': '60A05D4', '60A90B0': '60A1D50', '60A920C': '60A862C'}, 's': {'60A0060': '60A013C'}}   # 番地は任務の組（L2K と同じ g・s）ごと。s の $060A0060（任務 5 の種類 13）は種類 8 $060A013C を出す（検証 65・66.3）
 def l2spawns(i, c, d=None):
     main = d is None; d = d or L2P[str(i + 1)]; fam = 's' if i >= 4 else 'g'; sp = []; skip = False; route = 0
     for gi, g in enumerate(d['groups']):
@@ -152,8 +153,8 @@ def l2spawns(i, c, d=None):
             if (s0, s1) == (12, 18) and h in L2MINE:                                          # 味方の部隊（物体 12〜18。検証 40〜42 章）：出す。耐久力と装甲の番号は種類の値（types.json の hp・v22）
                 ty = L2Y[str(i + 1)].get(h, {}); sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'a', ty['hp'], t, 0, 0, h, par, route, gi, ty['v22']]); route = 0; continue
             if t <= 0 or (s0, s1) != (81, 112): route = 0; continue                           # 味方の機体（物体 9〜11）、上の L2MINE に無い輸送機・補給部隊など（12〜18）、飾り（160〜）は出さない
-            if d['handlers'][t] in L2GENK:                                                  # 敵を出す物：行の 4 つ目と 6 つ目は子の耐久力と値、12 個目は子 [形, 処理]
-                kid = L2GENK[d['handlers'][t]]; kk = L2K[fam][kid]; khp = L2Y[str(i + 1)].get(kid, {}).get('hp') or kk[1]
+            if d['handlers'][t] in L2GENK[fam]:                                                  # 敵を出す物：行の 4 つ目と 6 つ目は子の耐久力と値、12 個目は子 [形, 処理]
+                kid = L2GENK[fam][d['handlers'][t]]; kk = L2K[fam][kid]; khp = L2Y[str(i + 1)].get(kid, {}).get('hp') or kk[1]
                 sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'p', khp, t, kk[2], 0, d['handlers'][t], par, route, gi, [kk[0], kid]]); route = 0; continue
             k = L2K[fam].get(d['handlers'][t])
             if not k: route = 0; continue
