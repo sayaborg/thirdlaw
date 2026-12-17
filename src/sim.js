@@ -173,6 +173,14 @@ function chasePad(m, tv, dp, foot) { const v = [0, 1].map(i => tv[i] + (m && dp 
   if (G === 0) return { mx, my: Math.sign(ey), jump: false };
   if (foot) return { mx, my: 0, jump: false };
   const L = m ? m.P.boostLean : 0; return { mx, my: 0, jump: !!m && Math.sin(L) * Math.abs(ex) + Math.cos(L) * ey > 0 }; }
+// 計画を体の近くに留める（段階 5。K の決定待ちのカードのおすすめ A【案】、設計の見直し 33）：原作の横の速め方（滑りは重さの 3〜10 倍）は 1 G の世界の車輪では出せず、計画だけが先へ行く。
+//  計画と体の離れが体の腰の高さ hStand をこえたら、計画の位置と速さを体のものに置き直す（計画の段と数えはそのまま。原作の決まりは置き直した所から続く）。力は足さない
+//  縦は計画が地上の段（foot。chasePad と同じ）のときだけ置き直す：空の段の縦は決定 A で原作の高さに合っていて、離れるのは跳び始めの一時だけ（置き直すと上がる段が体の遅れで切れる）
+//  計画の位置は立った体の胴の中心（足もと＋hStand − hip[1]。l2scene の humH と同じ）なので、体の側も足もとから同じ高さで比べて置く（しゃがんだ体の胴の中心に置くと計画の足が地形に入る）。
+//   足もとは体の低い方の足と、体の下の地面の上面の高い方（足は地面に少しめりこむことがある）
+//  vpf：計画の速さの単位 1 あたりの m/s、sy：計画の縦の向き（原作の向き＝下が＋なら −1）。置き直したら true
+function pullPlan(q, e, m, vpf, sy, foot) { if (!m) return false; const y = Math.max(Math.min(m.feet[0].y, m.feet[1].y), groundAt(e.x, e.y)) + m.P.hStand - m.P.hip[1];
+  if (Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= m.P.hStand) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = sy * m.vy / vpf; } return true; }
 const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
 const sgn = v => v < 0 ? -1 : 1;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -1107,4 +1115,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

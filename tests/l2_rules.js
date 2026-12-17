@@ -39,11 +39,12 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const good = alt.length >= 4 && alt.every((q, i) => q[0] === alt[0][0] ? i % 2 === 0 : i % 2 === 1) && alt.every(q => q[0] === 'wait' ? q[1] >= 53 && q[1] <= 180 : q[1] >= 60 && q[1] <= 240 && q[1] % 60 === 0) && shoots.every(q => q[1] === 60);
   say(good, '試合の 2 人目の組の間：' + mid.map(q => q[0] + ' ' + q[1]).join('・') + ' f'); }
 // 6. R1 の撃つ間（検証 36.1）：腕は 1 f に 12/1024 周まで回り、前から ±168/1024 周に収まる。1 発ごとの間は GL 3 で 48＋3 f
-{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === '60A1D50'), dx = s.X(o[0] - 120) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, true);
+//  〔段階 5〕R1 だけを出す（置き場の組 s.zn も済みに）。R1 は自機を通りこして左へ走り、画面の外では撃たないので 20 秒の数は 4。前の 6 発以上は、出ていた味方 R27・R28 の動きと乱数による偶然だった。数は 3 以上（組の間を 2 つ見る）にした
+{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === '60A1D50'), dx = s.X(o[0] - 120) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, true); for (const L of Object.values(s.zn.byG)) for (const t of L) if (t.o !== o) t.done = 1;   // R1 だけを出す（置き場の組 s.zn の行も済みに。前は s.todo だけで、任務 1 の味方 R27・R28 が出て R1 を撃ち、乱数も使っていた。段階 5 で味方の動きが変わり R1 が倒された）
   let e = null, prev = null, dmax = 0, amax = 0; const ts = [];
   run(w, 60 * 20, i => { e = e || s.act.find(q => q.k7 === 51); if (!e || e.arm == null) return; if (prev != null) dmax = Math.max(dmax, Math.abs(e.arm - prev)); prev = e.arm; amax = Math.max(amax, Math.abs(e.arm)); for (const q of w.shots) if (!q.own && !q.r1) { q.r1 = 1; ts.push(i); } });
   const gaps = ts.slice(1).map((t, k) => t - ts[k]), burst = gaps.filter(g => g < 100);
-  say(ts.length >= 6 && dmax <= 12 + 1e-9 && amax <= 168 + 1e-9 && burst.length > 0 && burst.every(g => g === 51), 'R1 の撃つ間：20 秒で ' + ts.length + ' 発、腕の 1 f の回りの最大 ' + dmax.toFixed(1) + '/1024（12 まで）、前からの最大 ' + amax.toFixed(0) + '/1024（168 まで）、組の中の間 ' + burst.join('・') + ' f（GL 3：48＋3）'); }
+  say(ts.length >= 3 && dmax <= 12 + 1e-9 && amax <= 168 + 1e-9 && burst.length > 0 && burst.every(g => g === 51), 'R1 の撃つ間：20 秒で ' + ts.length + ' 発、腕の 1 f の回りの最大 ' + dmax.toFixed(1) + '/1024（12 まで）、前からの最大 ' + amax.toFixed(0) + '/1024（168 まで）、組の中の間 ' + burst.join('・') + ' f（GL 3：48＋3）'); }
 // 7. R1 の別種（検証 37.1）：走る (乱数&127)＋53 f と歩く ((乱数&3)＋1)×60 f を交互に（跳んで切れた所は数えない）
 { const { w, s } = mk(21); w.ghost = 1; s.gl = 4; const m = w.m, o = s.d.l2.sp.find(q => q[7] === '60A1D50'), dx = s.X(o[0] - 150) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, true);
   let e = null, cur = null, len = 0; const seq = [];
