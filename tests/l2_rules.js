@@ -186,4 +186,11 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 { const VM = require('../src/vmove.js'), U = 2 * Math.PI / 1024, d = (x, y) => Math.round(VM.aimDir(x, y, 256, true) / U);
   const got = [d(100, 1), d(100, -1), d(-100, 1), d(-100, -1), d(1, 100), d(100, 100), d(100, 99), d(0, -5)].join(',');
   say(got === '0,0,512,-512,252,128,124,-256', 'ねらう向き（1 周 1024）：' + got + '（横の軸の側へ 4 きざみ。真下 −256・斜め 128）'); }
+// 27. 艇が下げる機体（検証 216。試作 305）：艇 3 つに 1 つが R1 を吊る（後ろ 16・下 48 px）。艇が倒れると離れて落ち、ふつうの R1 になる
+{ const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; w.enemies.length = 0; const m = w.m, B = [];
+  for (let k = 0; k < 4; k++) { const b = { type: 'l2fly', ext: 1, h: '60A05D4', par: 0, hp: 5000, hp0: 5000, hr: [22 * P, 14 * P], x: m.x + (100 + 60 * k) * P, y: m.y + 120 * P, hy: m.y + 120 * P, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, still: 1 }; B.push(b); s.act.push(b); w.enemies.push(b); }
+  run(w, 2, null, 4); const hung = w.enemies.filter(e => e.hang), r = hung[0], who = B.map(b => b.hung).join('');
+  const b = r && r.hang.to; let dx = 0, dy = 0; if (b) { b.x += 30 * P; run(w, 2, null, 4); dx = Math.round((r.x - b.x) / P * (b.face || 1)); dy = Math.round((b.y - r.y) / P); }
+  let y0 = r ? r.y : 0, fell = 0, h1 = ''; if (b) { b.hp = 0; run(w, 30, null, 4); fell = Math.round((y0 - r.y) / P); h1 = r.h; }
+  say(hung.length === 1 && who === '0010' && dx === -16 && dy === 48 && fell > 5 && h1 === '60A1D50' && !r.hang, '艇が下げる機体：艇 4 つで吊ったのは ' + who + '（3 つ目）、艇からのずれ 前へ ' + dx + '・下へ ' + dy + ' px、艇が倒れて 30 f で ' + fell + ' px 落ち、種類 ' + h1 + '（原作 3 つに 1 つ、∓16・48 px）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

@@ -1004,6 +1004,15 @@ function stepTurret(w, en, dt) { const m = w.m, K = kindOf(en);   // 固定砲�
 // 物を (x, y) へ置き直す。原作が画面の外で物を置き直す決まり（レイノス2 のひも $06032A2C）の道 1 つ：画面の外の置き直しで、力ではない。
 //  計画 en.plan を持つ物（段階 4）は計画も同じ所へ。物理の体は地形の中へ置けないので、体は捨てて、次に動かす時にその所で出し直す（stepSuit の出る時と同じ）
 function placeEn(en, x, y) { en.x = x; en.y = y; if (en.plan) { en.plan.x = x; en.plan.y = y; } en.w = null; }
+// 親に付く機体（en.hang ＝ { to: 親, at: [後ろへ, 下へ] m }。レイノス2 の艇が下げる機体。検証 182.2・216）：親が生きている間は親の位置からずれ at の所に吊られ、親の動きと向きを写す
+//  （脚も操縦者も使わない。吊る力は親が出す拘束で、機体の体は親と一緒に運ばれるだけ）。親が倒れたら外れて、その時の速さのまま自分の物理で動く。親が消えたら一緒に消える。返す値：吊られていれば true
+function hangOn(en, em, EP, dt) { const H = en.hang, p = H.to;
+  if (p.gone) { en.hp = 0; en.gone = 1; return true; }
+  if (p.hp <= 0) { en.hang = null; if (H.off) H.off(en); return false; }
+  const f = p.face || 1, x = p.x - f * H.at[0], fy = p.y - H.at[1], nx = x - EP.hip[0], ny = fy + EP.hStand - EP.hip[1];
+  if (H.on) { em.vx = (nx - em.x) / dt; em.vy = (ny - em.y) / dt; } else { H.on = 1; em.vx = em.vy = 0; }
+  em.x = nx; em.y = ny; em.th = 0; em.om = 0; em.facing = f; em.feet.forEach(q => { q.x = x; q.y = fy; q.st = 'AIR'; });
+  en.x = x; en.y = fy; en.face = f; return true; }
 function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
   if (!en.w) {
@@ -1015,6 +1024,7 @@ function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     en.w = sw; en.tAI = 1e9; en.t = 0; en.dir = 0; en.pj = false; en.off = ((en.x * 7.1) % 9.6 + 9.6) % 9.6 - 4.8;
   }
   const em = en.w.m, EP = em.P, dx = pm.x - em.x;
+  if (en.hang && hangOn(en, em, EP, dt)) return;
   if (pilot.sleeps && (Math.abs(dx) > NEAR.x || Math.abs(pm.y - em.y) > NEAR.y * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
   en.t += dt; en.tAI += dt;
   let kf, kax, kay; const o = pilot(w, en, em, dt), wantJump = !!o.jump; en.dir = o.mx; en.my = o.my || 0; kf = !!o.fire; kax = o.ax; kay = o.ay;   // fire・ax・ay：撃つ指と、ねらう所（en.arms を持つ機体。試作 185。en.fire は レイノス 1 面目の操縦が別の意味で使う）。操縦は外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶを返す
