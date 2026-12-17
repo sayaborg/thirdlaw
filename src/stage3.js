@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { rnd, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
+  const A = node ? require('./sim.js') : { rnd, airK, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const D = node ? require('../assets/original/stage3data.js').STAGE3 : (typeof STAGE3 !== 'undefined' ? STAGE3 : null);
@@ -78,13 +78,16 @@ const S3 = (function () {
     e.fr = Math.floor(e.c / 5) % 20; e.mir = e.dir > 0; return o; }); }
   // 歩兵（ヴァルケン 種類 4A・62。プ＋実。解析 82 の 3.4）：96 フレーム歩き（最高速 0.75 px/f）、止まって自機の側を向き、表を 8 フレームずつ進めて撃つ。弾は自機をねらって 2.5 px/f、傷は組の値
   //  stop：止まる長さ（f）、at：撃つフレーム（止まってから）、dmg：傷。4A は副番号 0・2 で違う（組 $83:ABEF・$83:AC1F）、62 は組 $83:C300
-  //  原作は機体と同じ考える処理（256 f ごとに跳ぶ。解析 81）も使うが、跳びは入れていない【未】
-  const INF = { walk: 96, vmax: 0.75, v: 2.5, 0x4A: { 0: { stop: 33, at: [24], dmg: 2 }, 2: { stop: 9, at: [0, 8], dmg: 2 } }, 0x62: { stop: 49, at: [40, 48], dmg: 18 } };
+  //  jump：跳ぶ縦の速さ（px／f、上向き）。歩く間、地面にいる f だけ数え jc を 1 進め、leap（257）になった f に跳んで数えを 0 に戻す（検証 193。実：2 人とも 0・300・598・887・1185 f に跳び、その f の数え ＋12 はいつも 257。
+  //  間が 256 より長いので、止まって撃つ間と空中の間は数えが進まないと見た【推定：数えを進める所は読んでいない】。数えを 0 に戻すのも【推定】）。
+  //  空の動きは原作の重さ W3 の跳びを、今の重さで同じ高さにする（sim.js の airK。決定 2026-12-16 A「跳ぶ高さを原作に合わせる」）。〔訂正 試作 302〕前は跳ばなかった【未】
+  const W3 = 9728 / 65536;   // ステージ3 の重さ（px／f²。$1958）
+  const INF = { walk: 96, vmax: 0.75, v: 2.5, leap: 257, 0x4A: { 0: { stop: 33, at: [24], dmg: 2, jump: 1.5 }, 2: { stop: 9, at: [0, 8], dmg: 2, jump: 1.1 } }, 0x62: { stop: 49, at: [40, 48], dmg: 18, jump: 1.5 } };
   // 歩く人（種類 48 の副番号 0・2・4）の速さ。実測は 8 人で 0.875〜1.125 px/f。副番号との対応は【推定】
   //  〔訂正 試作 221〕副番号ごとの台本（$83:AB45・$83:AB7B・$83:AB97。解析 84 の 5 章。プ＋実）：[フレーム数, 速さ px／f] の並び。loop から後ろは終わるとくり返す
   //   0：61 止まる → 1.125 を 24 → 0.1875 を 30（足を止めて見回す）→ 1.0 を 47 → 0.1875 と 1.0 をくり返す（くり返しの長さは最初と同じとした【推定】）。2：130 止まる → 1.0。4：88 止まる → 0.875
   // 吹き飛ぶ物（種類 48 副番号 8。ヴァルケン解析 85 の 2 章。プ・実）：上へ 1 px／f で出て、ステージ3 の重さ 0.148 px／f²（$1958 ＝ 9728/65536）で落ちる。横は動かない。当たりは無い
-  const BLOW = { up: 1, g: 9728 / 65536 };
+  const BLOW = { up: 1, g: W3 };
   const PEOPLE = { 0: { seq: [[61, 0], [24, 1.125], [30, 0.1875], [47, 1]], loop: 2 }, 2: { seq: [[130, 0], [1, 1]], loop: 1 }, 4: { seq: [[88, 0], [1, 0.875]], loop: 1 } };
   function peopleV(p, c) { const q = p.seq; let i = 0; while (c >= q[i][0]) { c -= q[i][0]; i = i + 1 < q.length ? i + 1 : p.loop; } return q[i][1]; }
   // 下へ伸びる物（隔壁 40、場面 16 の種類 7A。解析 83 の 1 章・84 の 3 章。同じ作りで加速だけ違う）：下の端の速さ v は 0 から毎フレーム a ずつ増え、長さ len に足す。下の端が地形に着くと止まる。top は上の端（世界の縦）
@@ -93,10 +96,12 @@ const S3 = (function () {
   // 天井から落ちる物のかけら（$84:B779 → $82:BF04。解析 84 の 4 章）：出る所 横 (乱数＆15)−8・縦 (乱数＆31)−16 px（下が正）、速さ 横 ((乱数＆0x1FF)−0x100)/256・縦 ((乱数＆0x3FF)＋0x500)/256 px／f（下へ）
   //  6 フレーム目から地形を見て、当たると横 4 倍・縦 0 で重力で落ちる。32 フレームで消える
   const FRAG = { dx: [15, 8], dy: [31, 16], vx: [0x1FF, 0x100], vy: [0x3FF, 0x500], solid: 6, skid: 4, life: 32 };
-  // 1 フレーム進める。side は自機のいる側。返す値：dx（この フレームに歩く px）、fire（撃つ）
+  // 1 フレーム進める。side は自機のいる側。返す値：dx（この フレームに歩く px）、fire（撃つ）、jump（跳ぶ縦の速さ px／f。跳ばない f は 0）
   function infStep(e, side) {
-    if (e.ph === 0) { if (++e.it >= INF.walk) { e.ph = 1; e.it = 0; e.face = side; } return { dx: side * INF.vmax, fire: false }; }
-    const fire = e.spec.at.includes(e.it); if (++e.it >= e.spec.stop) { e.ph = 0; e.it = 0; } return { dx: 0, fire }; }
+    if (e.ph === 0) { const jump = e.grounded && ++e.jc >= INF.leap ? e.spec.jump : 0; if (jump) e.jc = 0; if (++e.it >= INF.walk) { e.ph = 1; e.it = 0; e.face = side; } return { dx: side * INF.vmax, fire: false, jump }; }
+    const fire = e.spec.at.includes(e.it); if (++e.it >= e.spec.stop) { e.ph = 0; e.it = 0; } return { dx: 0, fire, jump: 0 }; }
+  // 歩兵の 1 フレーム（ステージ3 と場面 12 で共通）：跳び、地面に乗せ（重力は 1 G）、歩く。返す値は infStep のもの
+  function infGo(e, side) { const q = infStep(e, side); if (q.jump) e.vy = A.airK(W3, PX) * q.jump * VPF; ground(e, 8); if (q.dx) stepX(e, q.dx * PX, 8); return q; }
   function aimed(w, e, spd, dmg, art, n) { // 自機を狙う。向きは n 方向に丸める（原作は 32 方向）
     const m = w.m, a = VM.aimDir(m.x - e.x, -(m.y - e.y), n);
     return shot(w, e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, dmg, art);
@@ -117,7 +122,7 @@ const S3 = (function () {
     else if (k === 0x48 && o[3] === 8) E.push(mk('blow48', 1, [0, 0], { x, y, ph: 0, inv: 1, col: '#9a8a6a' }));   // 吹き飛ぶ物（副番号 8、$82:C10F。BLOW）。当たりの処理を呼ばない飾り。絵は原作の絵 $2B28 を取り出していない（色の四角）
     else if (k === 0x48) E.push(mk('walker48', 1, [0, 0], { x, y, ph: 0, c: 0, p: PEOPLE[o[3]], art: 's3inf' }));                    // 歩く人（副番号 0・2・4。当たりの箱は無い。解析 82 の 3.3）。絵は歩兵の絵を借りる（見た目）。副番号 8（大型機が通ると吹き飛ぶ飾り）は絵が無いので置かない【未】
     else if (k === 0x46) E.push(mk('mine', 120, [8, 8], { x, y, ph: 0, wait: Math.floor(A.rnd(s) * 256) & 127, art: 's3mine' }));           // 追う機雷。最初の待ちは 乱数 & 127＝0〜127（$84:B7B1。検証 89.3。プ＋実。〔訂正 試作 268〕前は 20〜40）
-    else if (k === 0x4A) E.push(mk('inf', 1, [6, 8], { x, y, ph: 0, it: 0, spec: INF[0x4A][o[3]] || INF[0x4A][0], art: 's3inf' }));          // 歩兵（副番号で撃ち方が違う。下の INF）
+    else if (k === 0x4A) E.push(mk('inf', 1, [6, 8], { x, y, ph: 0, it: 0, jc: 0, spec: INF[0x4A][o[3]] || INF[0x4A][0], art: 's3inf' }));          // 歩兵（副番号で撃ち方が違う。下の INF）
     else if (k === 0x52) E.push({ type: 'suit', pset: 's3walk', pilot: walkPilot, x, y, hp: 180, hp0: 180, art: 's3walk', cy: 14 * PX, suitBox: [24 * PX, 0, 28 * PX], c: 0, t7: 0, ph: 0, dir: -1, off: Math.floor(A.rnd(s) * 64) - 32 });   // 脚の多い敵（ひな形 $83:AC7F）：ほかの機体と同じ物理で動く（ユーザーの決定 2026-12-16）。off は物ごとの目標のずれ $28（−32〜＋31）。当たりの箱と絵の位置は前の決まった動きのときと同じ
     else if (k === 0x4E) room(w);
     else if (k === 0x50) s.lane.on = true;                                                                                                 // 通路のミサイルの進行役
@@ -171,8 +176,8 @@ const S3 = (function () {
       if (near(w, e, 8, 8)) { const L = Math.hypot(m.x - e.x, m.y - e.y) || 1, J = m.P.M * VM.EA28[7] * VPF; A.pushMe(w, e.x, e.y, J * (m.x - e.x) / L, J * (m.y - e.y) / L); A.hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }   // 触れると離れる向きに 3.5 px／f（$82:C0AE → $82:EA28 の段 7。検証 118。プ＋実）。〔訂正 試作 283〕前は 9000 N·s（約 0.2 px/f、原作の 17 分の 1）
     },
     inf(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩兵（下の infStep。ヴァルケンの場面 12 の歩兵 62 も同じ）
-      ground(e, 8); const q = infStep(e, Math.sign(dxp || 1));
-      if (q.dx) { stepX(e, q.dx * PX, 8); e.mir = q.dx < 0; e.fr = 1 + Math.floor(e.it / 5) % 6; } else e.fr = 7;
+      const q = infGo(e, Math.sign(dxp || 1));
+      if (q.dx) { e.mir = q.dx < 0; e.fr = 1 + Math.floor(e.it / 5) % 6; } else e.fr = 7;
       if (q.fire) aimed(w, { x: e.x, y: e.y + 4 * PX }, INF.v, e.spec.dmg, 'shotEn', 16);
     },
     walker48(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩く人：画面の x が 208 未満になるまで待ち、右へ歩いて画面から出ると消える
@@ -304,7 +309,7 @@ const S3 = (function () {
   const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = m.feet.some(q => q.st === 'ST' || q.st === 'RL'), o = { msg: s.msgT > 0 ? s.msg : '',
     zg: 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.room && s.room.on && !s.room.done ? '　発射機 ' + s.room.L.map(e => Math.max(0, e.hp)).join(' / ') : '') };
     if (zg) { o.mode = att ? 'MAGNET' : 'ZERO-G'; o.spd = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; } return o; };
-  const api = { init, step, hud, PX, ROOM, LANES, INF, infStep, grow, has: () => !!D };   // INF・infStep はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う
+  const api = { init, step, hud, PX, ROOM, LANES, INF, infStep, infGo, grow, has: () => !!D };   // INF・infGo はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う
   if (node) module.exports = api;
   return api;
 })();
