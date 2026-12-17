@@ -1,7 +1,8 @@
 // ヴァルケン 場面 16 の種類 70・72・76（解析 81。試作 211）
 // 70：通路の塊。横からは壁、上に乗れる。画面に押されて塊と画面の左の端に挟まれる（自機が画面の左 32 px）と、傷 8 で砕ける。72・76：触れると砕ける。傷は無い
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
-function mkw() { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 16); s.todo = []; return { w, s }; }
+const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
+function mkw() { const w = play('v:16'), s = w.st; s.todo = []; return { w, s }; }
 const go = (w, n) => { for (let f = 0; f < n; f++) { S.step(w, VS.input ? VS.input(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }) : { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }, 1 / 60); VS.step(w, 1 / 60); } };
 const out = []; let ok = true;
 { const { w, s } = mkw(), m = w.m; go(w, 60); const px = s.mx(m.x), gy = s.my(S.groundAt(m.x, m.y));

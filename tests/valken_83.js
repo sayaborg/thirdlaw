@@ -1,7 +1,8 @@
 // ヴァルケン 場面 16 の 7A・78、場面 10 の 60、場面 17 の最後の敵を、原作の値（解析 83）と比べる。試作 217
 //   node tests/valken_83.js
 const S = require('../src/sim.js'), VS = require('../src/vscene.js'), PX = S.PXM;
-function mkw(n) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, n); if (s.todo) s.todo = []; return { w, s }; }
+const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
+function mkw(n) { const w = play(VS.id(n)), s = w.st; if (s.todo) s.todo = []; return { w, s }; }
 const go = (w, n, fn) => { for (let f = 0; f < n; f++) { S.step(w, VS.input ? VS.input(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }) : { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }, 1 / 60); VS.step(w, 1 / 60); if (fn) fn(f); } };
 const out = [];
 { // 7A：下へ伸びる柱（自機から離して置く）

@@ -4,9 +4,10 @@
 //  3. 任務 6 の 11 機の敵（$060A62B0）：93 f に 1 発（16 px／f）
 //  4. 任務 6 の最後（R22）：戦わない演出。艦が落ちて消えると終わる
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
+const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 const run = (w, n, f) => { const m = w.m, s = w.st; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
-const near = (n, h, dx, cam) => { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, n); w.ghost = 1; VS.kit.l2t.l2free(s, 1); const o = s.d.l2.sp.find(q => q[7] === h), m = w.m;   /* 限界は開けて運ぶ（試験の操作。試作 249） */
+const near = (n, h, dx, cam) => { const w = play(VS.id(n)), s = w.st; w.ghost = 1; VS.kit.l2t.l2free(s, 1); const o = s.d.l2.sp.find(q => q[7] === h), m = w.m;   /* 限界は開けて運ぶ（試験の操作。試作 249） */
   const tx = s.X(o[0] + dx), g = s.d.zeroG ? -1e9 : S.groundAt(tx, s.Y(o[1])), ty = g > -1e8 ? g + (m.y - Math.min(m.feet[0].y, m.feet[1].y)) : s.Y(o[1]), ddx = tx - m.x, ddy = ty - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; } m.vx = m.vy = 0;   // 重力のある所は足を地面に置く（〔試作 249〕前は胴を敵の高さに置き、足が地面の下に入っていた。限界の外が壁になり、地図の下の壁に入った足が押し出されるため）
   VS.cam(w, true); s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); return { w, s, o }; };
 const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
@@ -27,23 +28,23 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
   run(w, 60 * 12, i => { e = e || s.act.find(q => q.h === '60A4190'); if (e && x0 == null) x0 = s.mx(e.x); for (const q of w.shots) if (!q.own && !q.s5 && Math.round(v(q)) === 3) { q.s5 = 1; n++; t.push(i); } });
   say(n >= 13 && t[12] - t[0] === 96, '任務 1 の戦車：12 秒で ' + n + ' 発、13 発目までの間 ' + (t[12] - t[0]) + ' f（原作 8 f × 12）、動いた ' + (e ? Math.round(s.mx(e.x) - x0) : 0) + ' px'); }
 { const res = [];   // 6. 試合の相手 5 人の銃（R12）：1 人目は撃たない、2 人目は 16 px／f の組、3 人目 10 px／f、4 人目はまっすぐの誘導弾 6 px／f、5 人目 16 px／f を 32 f おき
-  for (let r = 0; r < 5; r++) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 23); w.ghost = 1; s.round = r; s.wait = 1; const sp = {};
+  for (let r = 0; r < 5; r++) { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; s.wait = 1; const sp = {};
     run(w, 60 * 12, () => { for (const q of w.shots) if (!q.own && !q.r12) { q.r12 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } for (const q of s.act) if (q.h === '6036454' && !q.r12) { q.r12 = 1; sp.msl = (sp.msl || 0) + 1; } if (s.foe) s.foe.hp = s.foe.hp0; });
     res.push(sp); }
   say(!Object.keys(res[0]).length && res[1][16] >= 60 && res[2][10] >= 2 && res[3].msl >= 6 && res[4][16] >= 20, '試合の相手の銃（12 秒。px／f：数）：' + res.map((q, i) => (i + 1) + ' 人目 ' + JSON.stringify(q)).join('、')); }
-{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 21), m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); VS.kit.l2t.l2free(s);   // 7. 任務 1 の最後の敵（R11）。自機を止めているので本体は画面の中心から 480 px より遠くへ行くことがあり、そこで出た弾は消える（l2out。試作 240）。10 px／f は 1 組 60 発の半分以上を見る
+{ const w = play('l2:1'), s = w.st, m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); VS.kit.l2t.l2free(s);   // 7. 任務 1 の最後の敵（R11）。自機を止めているので本体は画面の中心から 480 px より遠くへ行くことがあり、そこで出た弾は消える（l2out。試作 240）。10 px／f は 1 組 60 発の半分以上を見る
   const tx = s.X(6650), g = S.groundAt(tx, s.Y(100)), ddx = tx - m.x, ddy = (g > -1e8 ? g + 2 : m.y) - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; } VS.cam(w, true);   // 門は開けておく（右の限界の手前に止められないように）
   const sp = {}, t6 = []; let msl = 0, xs = new Set();
   run(w, 60 * 60, i => { m.x = s.X(6650); for (const q of w.shots) if (!q.own && !q.r11) { q.r11 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; if (k === 6) t6.push(i); } if (s.boss5 && s.boss5.mn === 5 && s.boss5.mt === 1) msl++; if (s.boss5) { s.boss5.hp = s.boss5.hp0; xs.add(s.boss5.st && s.boss5.st.k); } });
   const e = s.boss5; say(e && e.parts.length === 4 && sp[16] > 100 && sp[10] >= 30 && msl >= 3 && xs.has('A') && xs.has('match') && t6.length >= 2 && t6.slice(1).every((t, k) => t - t6[k] >= 656), '任務 1 の最後の敵：部品 ' + (e && e.parts.length) + '、60 秒の弾（px／f：数） ' + JSON.stringify(sp) + '、部品 109 の 6 px／f の間 ' + t6.slice(1).map((t, k) => t - t6[k]).join('・') + ' f（原作 600 待ち・実測 656）' + '、誘導弾の組 ' + msl + '（5 発ずつ）、動きの段 ' + [...xs].filter(Boolean).join('・')); }
-{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 24), m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; });   // 8. 任務 4 の補給部隊 6 台（R13）：並び・1.5 px／f・先頭の車が前の敵を撃つ
+{ const w = play('l2:4'), s = w.st, m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; });   // 8. 任務 4 の補給部隊 6 台（R13）：並び・1.5 px／f・先頭の車が前の敵を撃つ
   const tx = s.X(3300), g = S.groundAt(tx, s.Y(100)), ddx = tx - m.x, ddy = (g > -1e8 ? g + 2 : m.y) - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; }
   run(w, 2); const cs = s.cars || [], x0 = cs.map(c => s.mx(c.x)); let own = 0;
   const P1 = s.X(1) - s.X(0), foe = { type: 'l2fly', ext: 1, hr: [10 * P1, 10 * P1], x: cs[5].x + 100 * P1, y: cs[5].y, hp: 9999, hp0: 9999, age: 0, k7: 99, h: '', still: 1 }; s.act.push(foe); w.enemies.push(foe);
   run(w, 300, () => { for (const q of w.shots) if (q.own && !q.c13) { q.c13 = 1; own++; } foe.x = cs[5].x + 100 * P1; foe.y = cs[5].y + 23 * P1; });
   const gaps = x0.slice(1).map((x, i) => Math.round(x - x0[i])), v13 = (s.mx(cs[0].x) - x0[0]) / 302;
   say(cs.length === 6 && gaps.join() === '63,58,48,172,212' && Math.abs(v13 - 1.5) < 0.01 && own >= 12, '補給部隊：' + cs.length + ' 台、間 ' + gaps.join('・') + ' px、速さ ' + v13.toFixed(2) + ' px／f、先頭の車が 5 秒で撃った ' + own + ' 発（原作 120 f に 10 f おき）、前の敵の減り ' + (9999 - foe.hp)); }
-{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 27); w.ghost = 1; const sp = {};   // 9. 任務 7 の QZ の部品の銃（R23）：7・13・16 px／f
+{ const w = play('l2:7'), s = w.st; w.ghost = 1; const sp = {};   // 9. 任務 7 の QZ の部品の銃（R23）：7・13・16 px／f
   run(w, 60 * 20, () => { for (const q of w.shots) if (!q.own && !q.qz) { q.qz = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } if (s.qz) s.qz.hp = s.qz.hp0; });
   const msl = s.act.filter(q => q.h === '6036454').length;
   say(sp[7] > 0 && sp[13] > 0 && sp[16] > 0 && msl > 0, 'QZ の部品：20 秒の弾（px／f：数） ' + JSON.stringify(sp) + '、部品 101〜103 の誘導弾 ' + msl);
@@ -54,7 +55,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
     run(w, 60 * 12, () => { for (const q of w.shots) if (!q.own && !q.r19) { q.r19 = 1; q.a0 = Math.atan2(q.vy, q.vx); const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } else if (q.r19 && q.spin) turn = Math.max(turn, Math.abs(Math.atan2(q.vy, q.vx) - q.a0)); for (const q of s.act) if (q.h === '6036454' && !q.r19) { q.r19 = 1; sp.msl = (sp.msl || 0) + 1; } for (const e of s.act) if (e.h === '60A66C4') e.hp = e.hp0; });
     res.push([sp, turn]); }
   say(res[0][0].msl > 0 && res[1][0][3] > 0 && res[1][1] > 0 && res[2][0][8] % 8 === 0 && res[2][0][8] > 0 && res[3][0][16] > 0 && res[4][0][7] % 2 === 0 && res[4][0][7] > 0, '任務 6 の 68 機（12 秒。px／f：数）：' + res.map((q, i) => '添え値 ' + i + ' ' + JSON.stringify(q[0])).join('、') + '、添え値 1 の弾の曲がり ' + (res[1][1] * 180 / Math.PI).toFixed(1) + '°'); }
-{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 25); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const m = w.m;   // 11. 任務 5 の味方（R25）：近い敵へ 30 f ごとに 13 px／f
+{ const w = play('l2:5'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const m = w.m;   // 11. 任務 5 の味方（R25）：近い敵へ 30 f ごとに 13 px／f
   const P1 = s.X(1) - s.X(0), foe = { type: 'l2fly', ext: 1, hr: [10 * P1, 10 * P1], x: m.x + 120 * P1, y: m.y, hp: 9999, hp0: 9999, age: 0, k7: 99, h: '', still: 1 }; s.act.push(foe); w.enemies.push(foe); const ts = [];
   run(w, 60 * 10, i => { for (const q of w.shots) if (q.own && !q.a25 && Math.round(v(q)) === 13) { q.a25 = 1; ts.push(i); } foe.hp = foe.hp0; });
   say(ts.length >= 50, '任務 5 の味方：10 秒で 13 px／f を ' + ts.length + ' 発（3 機 × 30 f ごと）'); }

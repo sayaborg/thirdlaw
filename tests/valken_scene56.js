@@ -1,7 +1,8 @@
 // ヴァルケン 場面 5（大気圏突入）と場面 6（母艦の上）の進行が、書いたとおりに起きるか
 //   node tests/valken_scene56.js
 const S = require('../src/sim.js'); const VS = require('../src/vscene.js'); const dt = 1 / 240;
-function run(n, name, plan, T, ghost) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; const s = VS.init(w, n); w.ghost = !!ghost; const log = []; let st = {}, hp0 = m.hp, last = '', shots = 0, seen = new Set();
+const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
+function run(n, name, plan, T, ghost) { const w = play(VS.id(n)), m = w.m; const s = w.st; w.ghost = !!ghost; const log = []; let st = {}, hp0 = m.hp, last = '', shots = 0, seen = new Set();
   for (let t = 0; t < T && !s.next; t += dt) { plan(t, w, s, st); S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); shots++; } if (s.msg && s.msg !== last) { last = s.msg; log.push(s.f + ' ' + s.msg); } }
   console.log('場面 ' + n + '　' + name + '：次の場面 ' + s.next + '、' + s.f + ' フレーム、敵の弾 ' + shots + ' 発、自機の耐久 ' + Math.round(hp0 / w.dmgJ) + ' → ' + Math.round(S.hpN(w)) + '\n  ' + log.join('／')); return { w, s }; }
 const put = (w, s, x, y) => { const m = w.m, dx = s.X(x) - m.x, dy = s.Y(y) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
@@ -14,11 +15,11 @@ run(5, '母艦が上がってくる通り道（止まる所の中）で待つ（
 run(5, '参考：同じ通り道で、敵を出したまま待つ（耐久力を戻し続ける。物差しにしない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.deck.x0 + 200, 405); } }, 70, false);
 run(5, '置いたまま 30 秒（被弾あり）', () => {}, 30, false);
 // 熱の傷（解析 82 の 5.2。試作 214）：敵と敵の弾を消して待ち、耐久力が減った時計と量を 5 回分
-{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m, s = VS.init(w, 5), hits = []; let last = S.hpN(w);
+{ const w = play('v:5'), m = w.m, s = w.st, hits = []; let last = S.hpN(w);
   for (let t = 0; t < 50 && hits.length < 5; t += dt) { S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); calm(w, s); const h = S.hpN(w); if (h < last - 1e-6) hits.push(s.clock + ':' + Math.round(last - h)); last = h; }
   console.log('場面 5 の熱の傷（敵と弾を消して待つ。原作：時計 2664 から 25 フレームおきに 6）：' + hits.join('・')); }
 // 決定（2026-12-01）：艦に接地したらひっつく。降りる速さを変えて、足が着いたあと離れないことを確かめる
-for (const v of [0.3, 1, 3, 6, 10]) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m, s = VS.init(w, 5); s.clock = 2399; let on = 0, tot = 0, placed = 0, gap = 0, maxGap = 0, first = null;
+for (const v of [0.3, 1, 3, 6, 10]) { const w = play('v:5'), m = w.m, s = w.st; s.clock = 2399; let on = 0, tot = 0, placed = 0, gap = 0, maxGap = 0, first = null;
   for (let t = 0; t < 12; t += dt) { m.hp = m.hpMax; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); s.next = null; s.en.forEach(e => { e.hp = 0; });
     if (s.deck && s.deck.solid && !placed) { placed = 1; put(w, s, s.deck.x0 + 200, 400 - (S.P.hStand - S.P.hip[1]) / S.PXM - 6); m.vy = -v; }
     if (placed) { tot++; const st = m.feet.some(f => f.st === 'ST' || f.st === 'RL'); if (st && first === null) first = tot; on += st; gap = st ? 0 : gap + 1; if (first !== null) maxGap = Math.max(maxGap, gap); } }
