@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { rnd, bumpMe, pushMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
+  const A = node ? require('./sim.js') : { rnd, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const D = node ? require('../assets/original/stage3data.js').STAGE3 : (typeof STAGE3 !== 'undefined' ? STAGE3 : null);
@@ -101,7 +101,7 @@ const S3 = (function () {
     const m = w.m, a = VM.aimDir(m.x - e.x, -(m.y - e.y), n);
     return shot(w, e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, dmg, art);
   }
-  const near = (w, e, hx, hy) => Math.abs(w.m.x - e.x) < (10 + hx) * PX && Math.abs(w.m.y - e.y) < (20 + hy) * PX;
+  const near = (w, e, hx, hy) => A.touchMe(w, [e.x - hx * PX, e.y - hy * PX, e.x + hx * PX, e.y + hy * PX]);   // 相手の箱 ±hx・±hy px と自機の胴体の形（sim.js の touchMe。設計の見直し 24。前は原作の自機の箱 ±10・±20 を足した数）
   const boom = (w, x, y, dx, dy) => w.m.ev.push(['boom', x, y, dx || 0, dy || 0]);   // 爆発の飾り。dx・dy は散らばる幅（m）で、どこに出すかは描く側が決める（遊びの乱数を飾りに使わない）
 
   function spawn(w, o, i) {

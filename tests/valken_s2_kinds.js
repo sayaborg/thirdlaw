@@ -12,12 +12,15 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   for (let f = 0; f < 600; f++) { const h0 = m.hp; fr(w); hold(w, m, X0, Y0); for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); t.push(f); sp = Math.hypot(q.vx, q.vy) / (S.PXM * 60); } if (m.hp < h0) { hits++; lost += (h0 - m.hp) / w.dmgJ; } m.hp = m.hpMax; }
   const g = t.slice(1).map((v, k) => v - t[k]);
   console.log('回る砲台：10 秒で弾 ' + t.length + '、間 ' + [...new Set(g)].join('・') + ' f、速さ ' + sp.toFixed(2) + ' px/f、当たった傷 ' + (hits ? (lost / hits).toFixed(0) : '—') + '（原作：128 f ごとに 16 f あけて 2 発、2.5 px/f、傷 12）'); }
-{ // 近接機雷：横の差を変えて、動き出すか・傷
-  const out = [];
-  for (const dx of [57, 59, 41, 43]) { const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x2A, S2.OFF + 2300 + dx, 120, 0]); const e = w.enemies[0]; let on = -1;
-    const h0 = m.hp; for (let f = 0; f < 80; f++) { fr(w); hold(w, m, X0, Y0); if (on < 0 && e.fuse >= 0) on = f; if (f === 20) { /* 動き出したあとは自機を動かさない */ } }
-    out.push(dx + ' px：' + (on >= 0 ? '動いた' : '動かない') + '・傷 ' + Math.round((h0 - m.hp) / w.dmgJ)); }
-  console.log('近接機雷（自機の箱 ±10・±20 との和：動き出す ≤ 58、傷 ≤ 42。原作の実測と同じ）：' + out.join('、')); }
+{ // 近接機雷：横の差を変えて、動き出すか・傷。原作は正方形 ±48（動き出す）・±32（傷）と自機の箱の重なり。試作の自機の箱は胴体の形（sim.js の touchMe。設計の見直し 24）なので、境目は 48・32 ＋ 胴体の右の端（px）
+  const out = []; let ok = true, edge = 0;
+  for (const k of [[48, -0.5], [48, 0.5], [32, -0.5], [32, 0.5]]) { const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; hold(w, m, X0, Y0); edge = (S.bodyBox(m, m.P)[2] - m.x) / S2.PX; const dx = k[0] + edge + k[1];
+    S2.spawn(w, [0x2A, S2.OFF + 2300 + dx, 120, 0]); const e = w.enemies[0]; let on = -1;
+    const h0 = m.hp; for (let f = 0; f < 80; f++) { fr(w); hold(w, m, X0, Y0); if (on < 0 && e.fuse >= 0) on = f; }
+    const dmg = Math.round((h0 - m.hp) / w.dmgJ), want = k[0] === 48 ? [k[1] < 0, null] : [true, k[1] < 0 ? 24 : 0];
+    if ((on >= 0) !== want[0] || (want[1] !== null && dmg !== want[1])) ok = false;
+    out.push(dx.toFixed(1) + ' px：' + (on >= 0 ? '動いた' : '動かない') + '・傷 ' + dmg); }
+  console.log((ok ? 'ok  ' : 'NG  ') + '近接機雷（胴体の右の端 ' + edge.toFixed(1) + ' px との和：動き出す < ' + (48 + edge).toFixed(1) + '、傷 < ' + (32 + edge).toFixed(1) + '。原作は自機の箱 ±10 で 58・42）：' + out.join('、')); if (!ok) process.exitCode = 1; }
 { // ボス：耐久力を −1 にするのを 4 回。段の入れ直しと終わり
   const { w, s, m } = mk(S2.OFF + 5520, 120); s.camL = S2.OFF + 5440; fr(w); for (let f = 0; f < 600 && !s.boss; f++) fr(w);
   const b = s.boss, got = []; for (let k = 0; k < 4 && b; k++) { b.hp = -1; fr(w); got.push(s.clear ? '終わり' : Math.round(b.hp)); }
