@@ -135,10 +135,10 @@ const VS = (function () {
   //  決定（ユーザー、2026-12-01）：大気圏突入は自由落下なので無重力。艦に接地したらひっつく（磁石の靴）。
   //   磁石の力は決定どおり 51 kN（質量あたり 9.8 m/s²）。届く距離は 5 m（どの場面も同じ。src/sim.js の dMag。ユーザーの決定 2026-12-01）
   //  敵の出方・動き・撃つ時は ROM と実測（解析 55）。敵が出る時：原作は場面の始めの処理（$80:9F6B → $84:C2EE、表 $83:BB47）で 3 機を出し、待つフレームは表の値（解析 74。プ）。試作は時計 1 で出す。敵は自機と同じ物理の機体（絵は v5suit）、
-  //   母艦の現れ方（時計 2400 から 300 フレームかけて、地図の縦 400 まで上がってくる幅 400 px の甲板。上がっている間は当たりが無く、止まってから当たりになる：動く当たりを物理が扱えないため。止まった時に自機が重なっていたら甲板の上へ出す）、降りたと見なす条件（足が甲板に着いて 60 フレーム）
+  //   母艦の現れ方（時計 2400 から 300 フレームかけて、地図の縦 400 まで上がってくる幅 400 px の甲板。上がっている間は当たりが無く、止まってから当たりになる：動く当たりを物理が扱えないため。止まった時に自機が重なっていたら甲板の上へ出す）〔訂正 段階 4-3〕物理に動く地形（箱の速さ r[7]）を足したので、甲板は出た時から当たり。重なった自機を上へ出す特別な処理は消した。甲板の位置（原作は画面の座標 $007A・$007C）は、出た時の画面の左上 cam からの位置にした【案】：試作の画面は自機を追うので、画面に付けると「甲板が自機を運ぶ → 画面が追う → 甲板が動く」の輪になる、降りたと見なす条件（足が甲板に着いて 60 フレーム）
   const aimed = (w, e, sp, dmg, life = 8, n = 32) => { const m = w.m, a = VM.aimDir(m.x - e.x, m.y - e.y, n), q = { x: e.x, y: e.y, vx: Math.cos(a) * sp * VPF, vy: Math.sin(a) * sp * VPF, life, big: 1, own: 0, dmg, art: 'shotEn' }; w.shots.push(q); return q; };   // 自機をねらう弾（返す値は出した弾。レイノス2 は記録の傷を足す：l2scene.js）。向きはヴァルケンの共通の処理 $82:E8A6 と同じく n＝32 方向に丸める（VM.aimDir。ステージ2・3 と同じ。設計の見直し 26：前は丸めていなかった）。n が 0 なら丸めない
   // 数え ＋12 ＝ age ＋ ph − S5.zero（ph は目標を選び直す拍子と同じ。age ＋ ph が 128 の倍数で選び直す）。＋12 が 0 をこえたら、stay 番目（2 機目、ひな形の ＋28＝$FFFE）は残って $82:D290 へ、ほかは shoot f 撃ってから $82:D330 で上へ up px／f で去る（検証 103 章）。
-  //  $82:D290：画面の home へ寄せる（E6AF）。母艦の印 $007E が立ち $007C ≧ $90 になったら（原作は母艦が左から横に来て止まり、印が立つ。実で時計 2709。試作の母艦は下から上がるので、上がりきって当たりになったとき〔2700〕に置きかえた。検証 103.5）、目標を（甲板の左＋deck、甲板の上）にして先に towAxis（表 VM.TOW.BF51）を足す。その f で速さの整数部が縦横とも 0 なら母艦に乗って止まる（$82:D328）。
+  //  $82:D290：画面の home へ寄せる（E6AF）。母艦の印 $007E が立ち $007C ≧ $90 になったら（原作は母艦が左から横に来て止まり、印が立つ。実で時計 2709。試作の母艦は下から上がるので、上がりきって当たりになったとき〔2700〕に置きかえた。検証 103.5）〔段階 4-3〕甲板は出た時から当たりなので、条件は原作の止まった印 d.stop そのもの、目標を（甲板の左＋deck、甲板の上）にして先に towAxis（表 VM.TOW.BF51）を足す。その f で速さの整数部が縦横とも 0 なら母艦に乗って止まる（$82:D328）。
   //  〔訂正 試作 276〕前は「時計 2310 で 1 機目を残し、ほかは右へ 3 px／f で去る。残る機体はふつうの動きを続ける」。残る機体が撃たないのは【推定】
   // S5.g：敵の縦に足す下向きの加速 px／f²（$82:D381 の $0800）。S5.vmax：組 $83:BB87 の ＋0C（2 px／f。こえた分を flyCap が戻すだけで、止める壁ではない）
   const S5 = { g: 0x800 / 65536, vmax: 0x200 / 256, zero: 2176, stay: 1, shoot: 48, up: 6, home: [192, 112], deck: 0x128, box: [-512, 767], enemy: 1, wait: [96, 128, 168], ph: [112, 80, 96], fire0: 165, talk: [[2040, '（通信）敵が引き上げる'], [2310, '（通信）敵が 1 機残った']], ship: 2371, from: [-424, -32], to: [-96, 160], vx: 0x130 / 256, stopY: 0x90, deckW: 400, heat: 2664, heatN: 6 };
@@ -162,7 +162,7 @@ const VS = (function () {
           if (mode === 'fly') { o[0] = VM.flyCap(VM.seekAxis(o[0], e.tx - ex), S5.vmax); o[1] = VM.flyCap(VM.seekAxis(o[1], e.ty - ey) + S5.g, S5.vmax); }
           else if (mode === 'up') { o[0] = VM.flyCap(o[0], S5.vmax); o[1] = VM.flyCap(-S5.up + (o[1] - Math.floor(o[1])) + S5.g, S5.vmax); }   // $82:D330：縦の速さの整数部を −6 に書いて $82:D381 を通る
           else if (e.ride) { o[0] = 0; o[1] = 0; }   // 母艦に乗って止まる（$82:D328）
-          else { const dk = !!(s.deck && s.deck.solid), tx = dk ? s.deck.x0 + S5.deck : s.camL + S5.home[0], ty = dk ? s.my(s.deck.box[2]) : s.camT + S5.home[1];
+          else { const dk = !!(s.deck && s.deck.stop), tx = dk ? s.deck.x0 + S5.deck : s.camL + S5.home[0], ty = dk ? s.my(s.deck.box[2]) : s.camT + S5.home[1];
             if (dk) { o[0] = VM.towAxis(o[0], ex, tx, VM.TOW.BF51.x); o[1] = VM.towAxis(o[1], ey, ty, VM.TOW.BF51.y); if (Math.trunc(o[0]) === 0 && Math.trunc(o[1]) === 0 && o[0] >= 0 && o[1] >= 0) e.ride = 1; }
             o[0] = VM.seekAxis(o[0], tx - ex); o[1] = VM.seekAxis(o[1], ty - ey); }
           pl.x += o[0] * PX; pl.y -= o[1] * PX; const p = A.chasePad(em, [o[0] * VPF, -o[1] * VPF], [pl.x - e.x, pl.y - e.y]); e.pmx = p.mx; e.pmy = p.my; }   // 計画の速さと位置を追う共通の操縦（sim.js の chasePad。段階 4）   // 〔訂正 試作 274〕前は「目標へ押す、2 px／f をこえない（硬い上限）、差 6 px 未満で押さない」で、縦の下向きが無かった（検証 100 章）
@@ -170,15 +170,14 @@ const VS = (function () {
         const c = e.age - e.wait - S5.fire0; if (c >= 0 && mode === 'fly' && (c % 172 === 0 || c % 172 === 12)) { const sd = m.x > e.x ? 1 : -1, q = { x: e.x + sd * 28 * PX, y: e.y }; aimed(w, q, 2.5, 8); } }   // 間合いの表 $83:BC0F（5、160、12 のくり返し。解析 55 の 10 章）。最初の 5 の 1 発は画面の外なので出ない（推定）。実測では動き出して 165 フレーム後から 172 フレームごとに、12 フレームあけて 2 発。弾は向いている側 28 px から
       w.enemies = w.enemies.filter(e => e.hp > 0 || e === s.deck);
       // 母艦（$82:D0AE → D0B7。検証 106.2、実 451/451 f）：時計 ship に画面 from に出て、甲板の位置（画面。原作の $007A・$007C）を to へ。毎 f：横の速さが vx をこえたら vx にし、towAxis（表 $83:C09D）で寄る。
-      //  速さの整数部が縦横とも 0 で印 $007E。印があって甲板の縦が stopY 以上（残る 1 機が母艦へ向かう条件 $82:D290 と同じ。実で初めて立つのは 2709）なら止まった（試作はここで甲板を当たりにして、そのあとは動かさない【案】：原作は 150〜162 で揺れ続ける）。
+      //  速さの整数部が縦横とも 0 で印 $007E。印があって甲板の縦が stopY 以上（残る 1 機が母艦へ向かう条件 $82:D290 と同じ。実で初めて立つのは 2709）なら止まった（〔段階 4-3〕前の試作はここで甲板を当たりにして、そのあとは動かさなかった【案】。今は出た時から動く当たりで、止まったあとも原作どおり動き続ける（150〜162 で揺れる））。
       //  〔訂正 試作 278〕前は「時計 2400 に画面の下から 300 f で地図の縦 400 まで真っすぐ上がる」。甲板の左の端が原作の $007A（残る 1 機の目標は ＋$128）、甲板の上が $007C とした【推定】
-      if (s.clock === S5.ship) { s.deck = { type: 'vdeck', ext: 1, ly: 1, inv: 1, hp: 1, col: '#4a5568', x: 0, y: 0, hr: [S5.deckW / 2 * PX, 8 * PX], px: S5.from[0], py: S5.from[1], vxp: 0, vyp: 0, x0: 0 }; s.deck.box = [0, 0, 0, 0, 0]; w.enemies.push(s.deck); say(s, '母艦が来る。甲板に降りろ', 6); }
-      if (s.deck) { const d = s.deck;
-        if (!d.solid) { if (d.vxp > S5.vx) d.vxp = S5.vx; VM.tow2(d, d.px, d.py, S5.to[0], S5.to[1], VM.TOW.C09D); d.px += d.vxp; d.py += d.vyp; d.stop = Math.trunc(d.vxp) === 0 && Math.trunc(d.vyp) === 0 && d.vxp >= 0 && d.vyp >= 0 && d.py >= S5.stopY;
-          d.x0 = s.camL + d.px; const top = s.camT + d.py; d.box[0] = s.X(d.x0); d.box[1] = s.X(d.x0 + S5.deckW); d.box[2] = s.Y(top); d.box[3] = s.Y(top + 16); d.x = s.X(d.x0 + S5.deckW / 2); d.y = s.Y(top + 8); }
+      if (s.clock === S5.ship) { s.deck = { type: 'vdeck', ext: 1, ly: 1, inv: 1, hp: 1, col: '#4a5568', x: 0, y: 0, hr: [S5.deckW / 2 * PX, 8 * PX], px: S5.from[0], py: S5.from[1], vxp: 0, vyp: 0, x0: 0, cam: [s.camL, s.camT] }; s.deck.box = [0, 0, 0, 0, 0]; w.enemies.push(s.deck); say(s, '母艦が来る。甲板に降りろ', 6); }
+      if (s.deck) { const d = s.deck, b = d.box, x0 = b[0], y0 = b[2];
+        if (d.vxp > S5.vx) d.vxp = S5.vx; VM.tow2(d, d.px, d.py, S5.to[0], S5.to[1], VM.TOW.C09D); d.px += d.vxp; d.py += d.vyp; d.stop = d.stop || (Math.trunc(d.vxp) === 0 && Math.trunc(d.vyp) === 0 && d.vxp >= 0 && d.vyp >= 0 && d.py >= S5.stopY);   // 止まった印は一度立てば残す（原作の $007E。甲板はそのあとも 150〜162 で揺れ続ける）
+        d.x0 = d.cam[0] + d.px; const top = d.cam[1] + d.py; b[0] = s.X(d.x0); b[1] = s.X(d.x0 + S5.deckW); b[2] = s.Y(top); b[3] = s.Y(top + 16); d.x = s.X(d.x0 + S5.deckW / 2); d.y = s.Y(top + 8);
+        if (!d.solid) { d.solid = 1; s.dyn.push(b); s.solids(); } else b[7] = [(b[0] - x0) * FPS, (b[2] - y0) * FPS];   // 甲板は出た時から動く当たり（sim.js の動く地形 r[7]：この拍に動いた分 ÷ 拍の長さ。段階 4-3）
         const k = d.stop ? 1 : 0;
-        if (k >= 1 && !s.deck.solid) { s.deck.solid = 1; s.dyn.push(s.deck.box); s.solids();   // 止まったので当たりにする。自機が重なっていたら甲板の上へ出す
-          const lo = Math.min(m.y, m.feet[0].y, m.feet[1].y); if (m.x > s.deck.box[0] && m.x < s.deck.box[1] && lo < s.deck.box[2] && m.y > s.deck.box[3] - 2) { const dy = s.deck.box[2] + 0.05 - lo; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = Math.max(0, m.vy); } }
         if (k >= 1 && m.hp > 0 && m.feet.some(f => f.st === 'ST' || f.st === 'RL') && !s.next) { s.landT = (s.landT || 0) + 1; if (s.landT === 1) say(s, '母艦に降りた', 3, '9338'); if (s.landT >= 60) s.next = 6; } } },
     status(s) { return '　敵 ' + s.en.filter(e => e.hp > 0 && !e.away).length + ' 機' + (s.deck ? '　母艦の甲板に降りろ' : '　母艦が来るまで ' + Math.max(0, Math.ceil((S5.ship - s.clock) / 60)) + ' 秒'); } };
   // ── 場面 6：母艦の上（原作のステージ4 の後半）。解析 16 ──
