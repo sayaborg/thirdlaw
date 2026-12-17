@@ -6,7 +6,7 @@
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
 const { play } = require('./world.js');
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
-const U = 1 / S.PXM, N = 1800;
+const U = 1 / S.PXM, N = 1800, { R12 } = VS.kit.l2t;
 const want = { 0: ['walk', 'dash', 'rise', 'thrust', 'land'], 2: ['dash', 'rise'], 3: ['walk', 'dash', 'slide'], 4: ['walk', 'dash', 'thrust'] };
 for (const r of [0, 2, 3, 4]) {
   const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; let e = null, body = 0, vmax = 0, bad = 0, px = 0, msl = [], seen = new Set(); const ph = {}, gaps = [], runs = { crouch: new Set(), land: new Set() }; let cur = null, run = 0;
@@ -33,17 +33,19 @@ for (const r of [0, 2, 3, 4]) {
 //  はじめの 1200 拍は自機を相手の横 40 px に置く：打撃を 27 拍おき（近くの段 26 拍＋選ぶ 1 拍）にくり返し、その間は銃も 2 つ目の銃も数えが止まって撃たない（実：3000 f で 108 回）
 //  そのあと 2400 拍は横 200 px に離す：銃は 284 拍ごと、誘導弾は 6 発いっしょに 603 拍ごと、打撃は無い
 { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 2; let e = null; const hit = [], gun = [], msl = [], seen = new Set(), N1 = 1200, hk = new Set(); let n0 = -1;
-  for (let i = 0; i < N1 + 2400; i++) { const m = w.m;
-    if (e) { const d = e.x + (i < N1 ? 40 : 200) * S.PXM - m.x; m.x += d; for (const f of m.feet) f.x += d; m.vx = 0; }
+  let g3 = -1, n3 = -1;   // 3 つ目の区間：離れて撃った拍から近くに寄せ、近くの段に入るまでの拍（検証 222.3・254：銃の数えが 0 になるまで近さを見ない）
+  for (let i = 0; i < N1 + 3000 && n3 < 0; i++) { const m = w.m;
+    if (e) { const d = e.x + (i < N1 || g3 >= 0 ? 40 : 200) * S.PXM - m.x; m.x += d; for (const f of m.feet) f.x += d; m.vx = 0; if (g3 >= 0) { const dy = e.y - m.y; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = 0; } }
     for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x - 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
     m.hp = m.hpMax; if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (e && e.plan) { if (e.plan.ph === 'near' && n0 < 0) n0 = i; if (e.plan.ph !== 'near') n0 = -1; }
-    for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (q.rec === '06039204') { hit.push(i); if (n0 >= 0) hk.add(i - n0); } if (q.rec === '060391F0') gun.push(i); }
+    for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (q.rec === '06039204') { hit.push(i); if (n0 >= 0) hk.add(i - n0); } if (q.rec === '060391F0') { gun.push(i); if (i >= N1 + 2400 && g3 < 0) g3 = i; } }
+    if (g3 >= 0 && n3 < 0 && e.plan.ph === 'near') n3 = i - g3;
     for (const o of w.enemies) if (o.type === 'l2fly' && !seen.has(o)) { seen.add(o); msl.push(i); }
     w.shots = w.shots.filter(o => o.own); }
-  const h1 = hit.filter(t => t < N1), g1 = gun.filter(t => t < N1), h2 = hit.filter(t => t >= N1 + 60), g2 = gun.filter(t => t >= N1), at = [...new Set(msl)], per = at.map(t => msl.filter(u => u === t).length);
+  const h1 = hit.filter(t => t < N1), g1 = gun.filter(t => t < N1), h2 = hit.filter(t => t >= N1 + 60 && t < N1 + 2400), g2 = gun.filter(t => t >= N1 && t <= g3), at = [...new Set(msl)], per = at.map(t => msl.filter(u => u === t).length);
   const dh = [...new Set(h1.slice(1).map((t, k) => t - h1[k]))], dg = [...new Set(g2.slice(1).map((t, k) => t - g2[k]))], dm = [...new Set(at.slice(1).map((t, k) => t - at[k]))];
-  say([...hk].join() === '10' && h1.length >= 30 && dh.join() === '27' && !g1.length && !msl.filter(t => t < N1).length && !h2.length && dg.join() === '284' && per.length >= 2 && per.every(n => n === 6) && dm.join() === '603',
-    '3 人目：近くで打撃 ' + h1.length + ' 回・間 ' + dh.join('・') + ' 拍・段に入って ' + [...hk].join('・') + ' 拍目（原作 10。検証 251）、その間の銃 ' + g1.length + '／離れて 銃の間 ' + dg.join('・') + ' 拍、誘導弾 ' + per.join('・') + ' 発ずつ・間 ' + dm.join('・') + ' 拍、打撃 ' + h2.length + '（原作 27・0／284、6 発・603、0）'); }
+  say([...hk].join() === '10' && h1.length >= 30 && dh.join() === '27' && !g1.length && !msl.filter(t => t < N1).length && !h2.length && dg.join() === '284' && per.length >= 2 && per.every(n => n === 6) && dm.join() === '603' && n3 >= R12[2].cool,
+    '3 人目：近くで打撃 ' + h1.length + ' 回・間 ' + dh.join('・') + ' 拍・段に入って ' + [...hk].join('・') + ' 拍目（原作 10。検証 251）、その間の銃 ' + g1.length + '／離れて 銃の間 ' + dg.join('・') + ' 拍、誘導弾 ' + per.join('・') + ' 発ずつ・間 ' + dm.join('・') + ' 拍、打撃 ' + h2.length + '、撃ってから寄せて近くの段まで ' + n3 + ' 拍（原作 27・0／284、6 発・603、0、銃の数え ' + R12[2].cool + ' が 0 になってからの選ぶ拍。検証 254）'); }
 // 倒された時（検証 223・224）：4 人目は今の段を終えてから噴いて上へ逃げ、画面の外で消えてから次の試合へ（実：逃げ始めから 194 f）。5 人目はその場で落ちて倒れ、残骸が残る（実：倒してから 262 f で次へ）。倒れたあとは撃たない
 for (const r of [3, 4]) { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; let e = null, t0 = -1, t1 = -1, y0 = 0, shot = 0, flee = -1;
   for (let i = 0; i < 2400 && t1 < 0; i++) { const m = w.m;
