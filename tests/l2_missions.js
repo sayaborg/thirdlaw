@@ -55,4 +55,11 @@ for (const n of [25, 26]) { const w = play(VS.id(n)), s = w.st; w.ghost = 1; let
       if (q[0] === 'after') { lands.push(landF); return true; } return false; });
     crouch = Math.max(crouch, c); }
   say(crouch === 14 && lands.length === 5 && lands.every(v => v === 19 || v === 8), '任務 2 の最後の敵の跳び：しゃがむ ' + crouch + ' f（原作 14）、着く ' + lands.join('・') + ' f（原作 重い 19・軽い 8）'); }
+// 任務 2 の段と敵を出す物の枠（検証 74 章。試作 257）：左を 2064 へ寄せ終えると上を 256 へ。基地の中の 17 は枠 2 つずつなので同時に 2 機まで、18 は印 $002FFC19 のビット 7 が無いので出さない、15 の子は自分の下 (8〜11)×16 px から 127/16 px 上
+{ const w = play('l2:2'), s = w.st; w.ghost = 1; move(w, s, 2300, 400); VS.cam(w, true); run(w, 900, () => s.lim[2] === 256 - s.d.l2.o[1] + 1024 && !s.movers.length); const top = s.lim[2] + s.d.l2.o[1] - 1024;
+  const w2 = play('l2:2'), s2 = w2.st; w2.ghost = 1; VS.kit.l2t.l2free(s2); for (const t of s2.todo) if (t.o[6]) t.done = 1; inBase(w2, s2); move(w2, s2, 5700, 400); VS.cam(w2, true);
+  const most = {}, made = {}; let dy15 = []; run(w2, 3000, () => { for (const p of s2.gens) { const k = p.o[7] + '@' + p.o[0]; most[k] = Math.max(most[k] || 0, p.kids.length); made[k] = p.n; if (p.o[7] === '60A8F20') for (const e of p.kids) if (!e.dy15) { e.dy15 = 1; dy15.push(Math.round((s2.my(e.y) - p.o[1]) * 16)); } } });
+  const g17 = Object.keys(most).filter(k => k.startsWith('60A90B0')), g18 = Object.keys(made).filter(k => k.startsWith('60A920C'));
+  say(top === 256 && g17.length === 2 && g17.every(k => most[k] <= 2) && g18.every(k => made[k] === 0) && dy15.length > 0 && dy15.every(v => [8, 9, 10, 11].some(j => Math.abs(v - (j * 256 - 127)) <= 16)),
+    '任務 2：上の限界 ' + top + '（原作 256）、17 の同時の最多 ' + g17.map(k => most[k]).join('・') + '（原作 2 まで）、18 の出した数 ' + g18.map(k => made[k]).join('・') + '（原作 0）、15 の子の縦のずれ（1/16 px）' + dy15.join('・') + '（原作 (8〜11)×256−127）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
