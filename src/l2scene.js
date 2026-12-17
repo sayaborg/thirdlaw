@@ -707,6 +707,7 @@
   //  3 人目（209 章）：1 人目と同じ値に、歩き 10/16・遅い歩き creep 5/16（前が壁なら跳ぶ）・滑り 44/16。近くで撃つ段 nearPh（自機が横 56・縦 24 px の中で選ぶ時、滑る数えが 12 の拍に横 80・縦 24 px の中の時）は 26 拍止まる（解析 55 の 17 章の実）。
   //   その段で近くの打撃（記録 $06039204：足もとの 28 px 上から前へ 16 px／f・命 3 拍、当たっても消えず 1 回）。入る条件 r11＋2 は銃の数え（撃ってから 123 拍は近さを見ない）、段の間は銃が止まる（検証 222。上の R12）。
   //   打撃を出す拍は段の始めとした【推定】（原作は絵のこま 31・38。こまと拍の対応は読んでいない）。〔訂正 段階 5〕前は止まるだけ【未】
+  //   〔訂正 設計の見直し 39〕検証 251（実）：打撃は 26 拍の段の 10 拍目の処理で出る（絵のこま 31・数え 0。段に入った拍を 0 として。hit.f）。前は段の始め【推定】
   //  4 人目（210 章）：R26 系と同じ値（立つ 30×(1〜4)、歩き 22/16・後ずさり半分、滑り 1/16 ずつ 126/16、前を見て跳ぶ）。選ぶ表は 8 枠で立つ 1・歩く 3・滑る 2・跳ぶ 2（枠の並びは重みだけ合わせた）。
   //   歩くは数えを持たず、足が着いたこまで止まる（walkEnd：物理の体の足が着いた拍＝ev の 'step'）。跳ぶはこま 7 から 1/8 で浮く。浮くは縦 1/16 ずつ 3 まで、横 8 まで。倒された時に上へ逃げる分かれ（3600 拍）は試作に無い【未】
   //   〔段階 5〕跳ぶ構えは 1 人目 19・3 人目 14・4／5 人目 10 拍、着地は 1 人目 8／18・3 人目 8／19・4／5 人目は止まらない（実。検証 225・228）。上がる段は最初の拍から 1/8 で浮くへ
@@ -718,7 +719,7 @@
   const DUEL0 = { ...HUM0, foe: 'me', facePick: 1, lift: 0, order: {}, gun: null };
   HUM.d1 = { ...DUEL0, pset: 'l2duel1', pick: ['stand', 'walk', 'dash', 'jump'], probe: null, stand: [127, 0, 1], walkLen: [127, 0, 1], v: 12 / 16, back: 1, vmax: 46 / 16, dash: { len: [127, 53], a: 1 / 16, dec: 1 / 16, stop: 8 },
     jump: { ...HUM0.jump, crouch: 19 }, toAir: [1 / 8, 1 / 8, 0], thrust: { len: 255, ay: 1 / 16, vy: 2, ax: 3 / 16, vx: 4 }, land: [8, 18], landTo: 'stand' };   // 構え 19 拍・着地 8／18 拍（実。検証 225・226。〔段階 5〕前は構え 0・上がる 15・着地 8／8【推定】）
-  HUM.d3 = { ...HUM.d1, pset: 'l2duel3', jump: { ...HUM.d1.jump, crouch: 14 }, land: [8, 19], pick: ['walk', 'jump', 'creep', 'dash'], v: 10 / 16, creep: 5 / 16, vmax: 44 / 16, nearPh: { box: [56, 24], len: 26, at: 12, box2: [80, 24], hit: { rec: '06039204', up: 28 } } };   // hit：近くの打撃（記録 14。足もとから up px 上から前へ、当たっても消えず 1 回だけ。検証 222.2）
+  HUM.d3 = { ...HUM.d1, pset: 'l2duel3', jump: { ...HUM.d1.jump, crouch: 14 }, land: [8, 19], pick: ['walk', 'jump', 'creep', 'dash'], v: 10 / 16, creep: 5 / 16, vmax: 44 / 16, nearPh: { box: [56, 24], len: 26, at: 12, box2: [80, 24], hit: { rec: '06039204', up: 28, f: 10 } } };   // hit：近くの打撃（記録 14。足もとから up px 上から前へ、当たっても消えず 1 回だけ。検証 222.2）
   HUM.d4 = { ...DUEL0, pset: 'l2hum', pick: ['stand', 'walk', 'walk', 'walk', 'dash', 'dash', 'jump', 'jump'], v: 22 / 16, vmax: 126 / 16, dash: { len: [127, 53], a: 1 / 16, dec: 1 / 16, stop: 8 }, walkEnd: 'step',
     jump: HUM0.jump, toAir: [1 / 8, 1 / 8, 0], thrust: { len: 240, ay: 1 / 16, vy: 3, ax: 3 / 16, vx: 8 }, land: [0, 0], down: { ph: 'flee', len: 3600 } };   // 構え 10 拍、着地で止まらない（land 0。実。検証 228）。down：倒された時（下の注）
   HUM.d5 = { ...HUM.d4, pset: 'l2duel5', down: { ph: 'wreck', dec: 1 / 16, next: 258 }, dash: { ...HUM.d4.dash, a: 3 / 16 }, thrust: { len: 240, ay: 3 / 16, vy: 5, ax: 3 / 16, vx: 8 } };   // R32 の銃の出る所は表 $060AC898 の (12, 0) px
@@ -753,7 +754,8 @@
     const lenOf = L => ((B() & L[0]) + L[1]) * L[2], len = () => lenOf(H.stand), walk = () => { q.ph = 'walk'; q.t = lenOf(H.walkLen || H.stand); q.wd = q.face; };   // 長さ [乱数のマスク, 足す, 掛ける]
     const jump = () => { const J = H.jump; q.vx = ((B() & J.vx[0]) * J.vx[1] - J.vx[2]) / 16; q.vy = (B() & J.vy[0]) - J.vy[1]; q.ph = 'crouch'; q.t = J.crouch; };
     const nearTo = b => q.tg && Math.abs(s.mx(q.tg.x) - s.mx(q.x)) < b[0] && Math.abs(s.my(q.tg.y) - s.my(q.y)) < b[1], side = () => { if (q.tg) q.face = q.tg.x >= q.x ? 1 : -1; };
-    const nearGo = () => { const N = H.nearPh; q.ph = 'near'; q.t = N.len; q.vx = 0; if (N.hit) l2shot(w, N.hit.rec, e.x, e.y - h0 + N.hit.up * PX, q.face > 0 ? 0 : Math.PI, { per: L2B[N.hit.rec][4] / FPS }); },   // 近くで止まる段と打撃（打撃は段の始めの拍【推定】。per：当たっても消えず、命の間に 1 回）
+    const nearGo = () => { const N = H.nearPh; q.ph = 'near'; q.t = N.len; q.vx = 0; q.nk = 0; },   // 近くで止まる段（打撃は下の nearHit）
+      nearHit = () => { const N = H.nearPh; if (N.hit && ++q.nk === N.hit.f) l2shot(w, N.hit.rec, e.x, e.y - h0 + N.hit.up * PX, q.face > 0 ? 0 : Math.PI, { per: L2B[N.hit.rec][4] / FPS }); },   // 打撃は段に入った拍から f 拍目（per：当たっても消えず、命の間に 1 回）
       nearOk = b => H.nearPh && !(q.cool > 0) && nearTo(b);   // 近さを見るのは銃の数え cool が 0 の時だけ（撃ってから 123 拍は見ない。検証 222.3）
     if (q.cool > 0) q.cool--;
     const foot = () => { drop(); if (q.vy >= H.fall) q.ph = 'fall'; };   // 地上の段：足もとへ落とし、縦が fall 以上なら落ちる段
@@ -773,7 +775,7 @@
       if (q.ph === 'stand') q.t = len(); else if (q.ph === 'walk') walk(); else if (q.ph === 'creep') { walk(); q.ph = 'creep'; q.wd = -q.face; }   /* 遅い歩きは自機と逆の側へ（後ずさり。検証 165：R9 の 66AC は cmp/pz の向きが歩くと逆。245 で 3 人目の 25FC と同じ処理。〔設計の見直し 38〕前は前へ） */ else if (q.ph === 'turn') { q.face = -q.face; walk(); }
       else if (q.ph === 'dash') { q.t = (B() & H.dash.len[0]) + H.dash.len[1]; q.wd = q.face; } else if (q.ph === 'near') nearGo();
       else if (q.ph === 'jump') jump(); else if (q.ph === 'shoot') { q.t = H.shoot.pre; q.shot = 0; } }
-    else if (q.ph === 'stand' || q.ph === 'stop' || q.ph === 'land' || q.ph === 'near') { q.vx = 0; foot(); if (q.ph !== 'fall' && --q.t <= 0) { if (q.ph === 'land' && H.landTo) { q.ph = H.landTo; q.t = len(); } else q.ph = 'pick'; } }
+    else if (q.ph === 'stand' || q.ph === 'stop' || q.ph === 'land' || q.ph === 'near') { q.vx = 0; if (q.ph === 'near') nearHit(); foot(); if (q.ph !== 'fall' && --q.t <= 0) { if (q.ph === 'land' && H.landTo) { q.ph = H.landTo; q.t = len(); } else q.ph = 'pick'; } }
     else if (q.ph === 'walk' || q.ph === 'creep') { const v = q.ph === 'walk' ? H.v : H.creep, see = H.walkSee || [v, H.wall]; if (at(q.wd * see[0], see[1])) { if (q.ph === 'creep') jump(); else { q.wd = -q.wd; q.face = -q.face; } }   // 前が壁：歩きは向きを返し、遅い歩きは跳ぶ
       if (q.ph !== 'crouch') { q.vx = q.wd * v * (q.wd === q.face ? 1 : H.back); q.x += q.vx * PX; foot(); if (q.ph !== 'fall' && (H.walkEnd === 'step' ? !e.w || e.w.m.ev.includes('step') : --q.t <= 0)) q.ph = 'pick'; } }   // walkEnd 'step'：足が着いた拍で止まる
     else if (q.ph === 'dash' || q.ph === 'slide') { const D = H.dash; if (q.ph === 'dash') q.vx = A.clamp(q.vx + q.wd * D.a, -H.vmax, H.vmax); else q.vx -= Math.sign(q.vx) * Math.min(Math.abs(q.vx), D.dec); move(1); foot();
