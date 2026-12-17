@@ -67,6 +67,10 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
   const P1 = s.X(1) - s.X(0), foe = { type: 'l2fly', ext: 1, hr: [10 * P1, 10 * P1], x: m.x + 120 * P1, y: m.y, hp: 9999, hp0: 9999, age: 0, k7: 99, h: '', still: 1 }; s.act.push(foe); w.enemies.push(foe); const ts = [];
   run(w, 60 * 10, i => { for (const q of w.shots) if (q.own && !q.a25 && Math.round(v(q)) === 13) { q.a25 = 1; ts.push(i); } foe.hp = foe.hp0; });
   say(ts.length >= 50, '任務 5 の味方：10 秒で 13 px／f を ' + ts.length + ' 発（3 機 × 30 f ごと）'); }
+{ const w = play('l2:5'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); s.act = []; const a = s.allies[0], P1 = s.X(1) - s.X(0), dv = new Set(); let vmax = 0, held = 0; a.x = w.m.x - 500 * P1;   // 11b. 任務 5 の味方の動き（検証 239。試作 314）：選んだ値は加速（1/16 px／f²）。速さは毎 f それだけ変わり、±4 px／f で切る。加速 0 なら速さは残る
+  let pv = a.vx; run(w, 600, () => { const d = Math.round((a.vx - pv) * 16); if (d) dv.add(Math.abs(d)); vmax = Math.max(vmax, Math.abs(a.vx)); pv = a.vx; });
+  a.x = w.m.x; a.vx = 2.1; a.t = 1; run(w, 20, () => { if (a.dvx === 0 && Math.abs(a.vx - 2.1) < 1e-9) held++; });
+  say([...dv].every(d => d <= 4) && vmax <= 4 && held > 0, '任務 5 の味方の動き：横の速さの 1 f の変わり ' + [...dv].sort().join('・') + '/16、いちばん速い ' + vmax.toFixed(2) + ' px／f、加速 0 で途中の速さのまま ' + held + ' f（原作 1〜4/16、4 px／f で切る、加速 0 なら残る）'); }
 { S.setWorld(S.G0); S.setEnemies([]); const out = [];   // 12. 歩く機体の別種（$060A2BB4）：GL 4 以上では R1 の置き場所から出る。耐久力 300、誘導弾を 8 f おきに組で撃つ
   for (const gl of [3, 4]) { const { w, s } = near(21, '60A1D50', -150); s.gl = gl; const o = s.d.l2.sp.find(q => q[7] === '60A1D50'); for (const L of Object.values(s.zn.byG)) for (const t of L) if (t.o !== o) t.done = 1; let e = null; const tm = [];   // 歩く機体だけを出す（任務 1 の味方 R27・R28 を除く。l2_rules 6 の注）。組の中の間が 8 f か（〔段階 5〕前は頭の 2 つの間が 8・8。味方を除くと始めの組が画面の外で切れることがある）
     run(w, 60 * 20, i => { e = e || s.act.find(q => q.k7 === 51); for (const q of s.act) if (q.h === '6036454' && !q.b4) { q.b4 = 1; tm.push(i); } if (e) e.hp = e.hp0; });

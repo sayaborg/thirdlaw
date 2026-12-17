@@ -229,4 +229,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   let rj = 0; for (let i = 0; i < 3000; i++) { const e = { ph: 'run', pt: 99, d7: 1 }; T.legs(s, e, em, m, 'run', () => {}, G.hv); if (e.ph === 'rset') rj++; }
   const got = [span(G.r1, 'jset'), span(G.r1, 'rset'), span(G.hv, 'jset'), span(G.hv, 'rset')].join('・');
   say(got === '22〜38・22〜38・0〜38・0〜27' && rj > 5 && rj < 60, '跳ぶ上がる長さ：R1 立って・走りながら、強い機体 立って・走りながら ' + got + ' f、強い機体が 3000 拍の走りで跳んだ ' + rj + ' 回（原作 22〜38・22〜38・0〜38・0〜27、1/128）'); }
+// 36. 人型の滑りの速め方は行ごと（検証 242。試作 314）：R26 1/16、R32 2/16、試合 1 人目 1/16、5 人目 3/16（1/16 px／f² の何個分）
+{ const H = T.HUM, got = ['r26', 'r32', 'd1', 'd3', 'd4', 'd5'].map(k => H[k].dash.a * 16).join('・');
+  say(got === '1・2・1・1・1・3', '人型の滑りの速め方：R26・R32・試合 1・3・4・5 人目 ' + got + '/16（原作 R26 1・R32 2・試合 1／4 人目 1・5 人目 3）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
