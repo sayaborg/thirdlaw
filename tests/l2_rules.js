@@ -196,4 +196,10 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 28. QZ の部品の装甲（検証 221。試作 306）：芯 9、部品 56・56・56・50・50・51・52・53・53・54・54・55。威力 200 の種類 0 の弾は 行 56 で 0、行 50 で 7
 { const { w, s } = mk(27); w.ghost = 1; let n = 0; while (!(s.qzp && s.qzp.length) && n++ < 600) run(w, 1); const ar = (s.qzp || []).map(e => e.ar).join(','), d = k => S.armDmg(200, 0, S.armOf(w, s.qzp[k]));
   say(ar === '9,56,56,56,50,50,51,52,53,53,54,54,55' && d(1) === 0 && d(4) === 7, 'QZ の部品の装甲：' + ar + '、威力 200・種類 0 の傷 部品 1 で ' + (s.qzp ? d(1) : '-') + '・部品 4 で ' + (s.qzp ? d(4) : '-') + '（原作の表 行 56：(200×100−60000)÷10000 → 0、行 50：(200×520−32000)÷10000 ＝ 7.2 → 7）'); }
+// 29. R11 の止まる段（検証 227。試作 307）：1/16 ずつ 0 まで（3 px／f から 48 f）、そのあと止まったまま 20 f（速さ 0 を見た f と絵の終わり 19 f。数えは 0 になった f を含めて 21）、行を選ぶ f は何もしない
+{ const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; w.enemies.length = 0; const m = w.m;
+  const b = { type: 'l2fly', ext: 1, h: '60A4924', par: 0, hp: 5000, hp0: 5000, hr: [22 * P, 14 * P], x: m.x + 300 * P, y: m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, big: 1 }; s.act.push(b); w.enemies.push(b);
+  run(w, 1); b.si = 0; b.st = null; b.vx = 3; let act = 0, still = 0, pick = 0;
+  for (let i = 0; i < 200; i++) { run(w, 1); const S = b.st; if (!S || S.k !== 'stop') { if (act) break; continue; } if (S.t === 0) pick++; else { act++; if (b.vx === 0) still++; } }
+  say(pick === 1 && act === 68 && still === 21, 'R11 の止まる段：選ぶ f ' + pick + '、動きの f ' + act + '（うち止まったまま ' + still + '）（原作 速さ×16＋1 ＝ 49 f のあと待つ 19 f、行のあいだ 1 f）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
