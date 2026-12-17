@@ -30,7 +30,7 @@ const VMOVE = (function () {
   const BOX9678 = [-16, 272, -16, 256];   // 画面の箱（表 $83:9678。$82:A8E2 が引く。場面 7 のミサイルなど。検証 109・125 章）
   const BOXA016 = [-32, 480, -128, 384];   // 場面 7 の 0x34 の飛ぶ機体の箱（表 $83:A016。$82:B7F4。検証 125 章）
   const outBox = (q, x, y) => x < q[0] || x >= q[1] || y < q[2] || y >= q[3];   // 画面の座標 (x, y) が箱 q の外か（$82:A8E5：横 < 左、横 ≥ 右、縦 < 上、縦 ≥ 下。〔訂正 試作 286〕前は右と下を含む数 303・271 で持っていた）
-  const aimDir = (dx, dy, n = 32) => { const st = 2 * Math.PI / n; return Math.round(Math.atan2(dy, dx) / st) * st; };   // 自機をねらう向き（角度）を n 方向に丸める（原作の弾は 32 方向）。dx・dy は同じ座標の差
+  const aimDir = (dx, dy, n = 32) => { if (!n) return Math.atan2(dy, dx); const st = 2 * Math.PI / n; return Math.round(Math.atan2(dy, dx) / st) * st; };   // 自機をねらう向き（角度）を n 方向に丸める（原作の弾は 32 方向）。dx・dy は同じ座標の差
   const EA28 = { 3: 1.5, 5: 2.5, 7: 3.5 };   // $82:EA28 の段 → 自機を相手から離れる向きに動かす速さ px／f（表 $83:E7D7。原作は速さを書く。試作はその速さぶんの力積 M×v。検証 118）
   const api = { towAxis, TOW, tow2, seekAxis, flyCap, tlist, BOX9660, BOX9678, BOXA016, outBox, aimDir, EA28 };
   if (typeof module !== 'undefined') module.exports = api;
