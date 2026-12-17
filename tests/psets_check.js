@@ -1,6 +1,6 @@
 // 値の抜けの検査（CLAUDE.md の 5 番）：全部の値の組（PSETS）を、重力を替えて見る。undefined・NaN・無限大・基準の値（B）にある名前の抜け。
 //   node tests/psets_check.js        → 1 行ずつ「名前 ok」、最後に ok／NG
-// 機体を選んだあとの値（useP で P に入れた物）も見る。画面の側（耐久力・威力 1 あたりの J）は tests/page_smoke.js が見る。
+// 機体を選んだあとの値（newWorld(組) で機体が持つ複製）も見る。画面の側（耐久力・威力 1 あたりの J）は tests/page_smoke.js が見る。
 const S = require('../src/sim.js');
 const badVal = v => v === undefined || v === null || (typeof v === 'number' && !isFinite(v)) || (Array.isArray(v) && v.some(badVal));
 function check(o) { const bad = Object.entries(o).filter(([k, v]) => badVal(v)).map(([k, v]) => k + '=' + (Array.isArray(v) ? '[' + v + ']' : v)); for (const k in S.B) if (!(k in o)) bad.push(k + ' が無い'); return bad; }
@@ -9,7 +9,7 @@ for (const g of GS) { S.setWorld(S.G0 * g); const ns = Object.keys(S.PSETS); nam
   for (const n of ns) { const bad = check(S.PSETS[n]); if (bad.length) { console.log(n + '（' + g + ' G）NG：' + bad.join('、')); ng++; } } }
 console.log('値の組 ' + names.length + ' 個（' + names.join('・') + '）× 重力 ' + GS.length + ' 通り：' + (ng ? 'NG ' + ng + ' 件' : 'ok'));
 let ng2 = 0; S.setWorld(S.G0);
-for (const n of ['valken', 'leynos', 'l2'].concat(Object.keys(S.L2BODY).map(k => 'l2b' + k))) { S.PSETS.player = S.PSETS[n]; S.useP(S.PSETS.player); const bad = check(S.P); if (bad.length) { console.log('機体 ' + n + ' を選んだあとの P NG：' + bad.join('、')); ng2++; }
+for (const n of ['valken', 'leynos', 'l2'].concat(Object.keys(S.L2BODY).map(k => 'l2b' + k))) { const bad = check(S.newWorld(S.PSETS[n]).m.P); if (bad.length) { console.log('機体 ' + n + ' を選んだあとの P NG：' + bad.join('、')); ng2++; }
   const w = S.newWorld(); for (let i = 0; i < 240; i++) S.step(w, { mx: 1, walk: true, aimX: w.m.x + 30, aimY: w.m.y }, 1 / 240); const m = w.m;
   if (![m.x, m.y, m.vx, m.vy, m.th, m.om].every(isFinite)) { console.log('機体 ' + n + '：1 秒歩かせたら位置か速さが数でなくなった'); ng2++; } }
 S.setWorld(S.G0);

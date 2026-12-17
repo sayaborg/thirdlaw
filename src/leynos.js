@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { perFrame, G0, PSETS, useP, setSolids, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, keepInside, hitEn, enBox, bodyBox, impulse, setGame, fullHp, hurt, leynosArms };
+  const A = node ? require('./sim.js') : { perFrame, G0, setSolids, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, keepInside, hitEn, enBox, bodyBox, impulse, setGame, fullHp, hurt, leynosArms };
   const D = node ? require('../assets/original/leynosdata.js').LEYNOS : (typeof LEYNOS !== 'undefined' ? LEYNOS : null);
   const K = (node ? require('./leynos1.js') : L1).kit;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）
@@ -36,21 +36,21 @@ const LS = (function () {
     // 開始の位置：そこが壁の中なら上へずらす。重力のある場面は、その下の地面に立たせる
     let x = s.X(A.clamp(d.start[0], 32, W - 32)), y = s.Y(A.clamp(d.start[1], 32, H - 32)), k = 0;
     while (A.solidAt(x, y) && k++ < 200) y += 16 * PX;
-    const P_ = A.PSETS.leynos, stand = sw ? P_.hStand - P_.hip[1] + 0.3 : m.y, g = A.groundAt(x, y), air = s.zeroG || g < -1e8 || !!sw, ny = (s.zeroG || g < -1e8) ? y : g + stand, dx = x - m.x, dy = ny - m.y;
+    const P_ = m.P, stand = sw ? P_.hStand - P_.hip[1] + 0.3 : m.y, g = A.groundAt(x, y), air = s.zeroG || g < -1e8 || !!sw, ny = (s.zeroG || g < -1e8) ? y : g + stand, dx = x - m.x, dy = ny - m.y;
     m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; if (air) { f.st = 'AIR'; f.mass = false; } }
     cam(w); placeAll(w, s); if (SC[name] && SC[name].start) SC[name].start(s, w);   // 位置で置く物と、最初から置く物
     return s;
   }
   // 画面の送り（原作 $39DB0）：自機が画面の決まった位置に留まるように、遅れなしで付いていく。地図の端で止まる
   function cam(w) {
-    const s = w.st, m = w.m, P_ = A.PSETS.leynos, feet = s.my(m.y - (P_.hStand - P_.hip[1]));
+    const s = w.st, m = w.m, P_ = m.P, feet = s.my(m.y - (P_.hStand - P_.hip[1]));
     s.camL = A.clamp(s.mx(m.x) - HOME[0], Math.min(16, Math.max(0, s.W - 321)), Math.max(0, s.W - 321));
     s.camT = A.clamp(feet - HOME[1], Math.min(1, Math.max(0, s.H - VH - 1)), Math.max(0, s.H - VH - 1));
   }
   // ── 面ごとの進行 ──
   // 通信の文（src/leynos1.js の say と同じもの。番地は解析 16・18・19）
   const say = K.say;
-  const feetY = (s, m) => s.my(m.y - (A.PSETS.leynos.hStand - A.PSETS.leynos.hip[1]));   // 自機の足元（地図の px）
+  const feetY = (s, m) => s.my(m.y - (m.P.hStand - m.P.hip[1]));   // 自機の足元（地図の px。自機の値の組から）
   // 山なりの弾（原作 $D0E2 → 弾 $E300）。【案】弾は本物の重力で落とす。原作の重力は本物より強いので、原作と同じ角度・同じ届く距離になるように、出す速さを重力の比の平方根で直す
   const onScreen = (s, e, mg) => { const x = s.mx(e.x) - s.camL, y = s.my(e.y) - s.camT; return x > -mg && x < VW + mg && y > -mg && y < VH + mg; };
   // 敵の弾が、自機側の大きい物に当たる（原作 $4D7E：敵の弾は自機側の枠の物体ぜんぶと当たりを見る）

@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, rnd, perFrame, PSETS, useP, setSolids, groundAt, solidAt, clamp, gameUnits, setGame, fullHp, leynosArms, getG: () => G };
+  const A = node ? require('./sim.js') : { rnd, perFrame, setSolids, groundAt, solidAt, clamp, gameUnits, setGame, fullHp, leynosArms, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/leynos1data.js').LEYNOS1 : (typeof LEYNOS1 !== 'undefined' ? LEYNOS1 : null);
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -24,7 +24,7 @@ const L1 = (function () {
   }
   // 画面の送り（原作 $39DB0）：自機が画面の決まった位置に留まるように、遅れなしで付いていく。地図の端で止まる
   function cam(w) {
-    const s = w.st, m = w.m, P_ = A.PSETS.leynos, feet = s.my(m.y - (P_.hStand - P_.hip[1]));   // 立ち姿の重心の高さを引いて、足元の高さ（地図の px）にする
+    const s = w.st, m = w.m, P_ = m.P, feet = s.my(m.y - (P_.hStand - P_.hip[1]));   // 立ち姿の重心の高さを引いて、足元の高さ（地図の px）にする
     s.camL = A.clamp(s.mx(m.x) - HOME[0], 16, s.W - 321);
     s.camT = A.clamp(feet - HOME[1], 1, s.H - VH - 1);
   }

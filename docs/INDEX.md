@@ -258,6 +258,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-12.md` | 設計の見直し 12 回目（2026-12-17、コミット 7287d36 の時点） |
 | `handoff/design-review-13.md` | 設計の見直し 13 回目（2026-12-17）：値の組の `dmgHit` は砲台の弾の傷の言い換えだった（砲台の行の `dmg` へ）。画面の描画も自機の値を `m.P` から。`K`・`TG` は B を m で書くときに |
 | `handoff/design-review-14.md` | 設計の見直し 14 回目（2026-12-17）：自機の値の組は面の表 `pset` から（既定は作品の機体）。レイノスの係の入れかえは newWorld の後で、自機がヴァルケンの寸法で置かれていた（直した。レイノスの面の始めの沈みが消えた） |
+| `handoff/design-review-15.md` | 設計の見直し 15 回目（2026-12-17）：全体の `P` を廃止（基準の値 `BASE` と機体の組の複製に分けた）。使う機体は `mechOf` 1 つ、`makeWorld` がその組で作る。a_lists.js に一覧の古い名前の確かめ |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/hitbox-body-20261216.md` | 当たり判定を機体の胴体の形から作る（試作 218、2026-12-16） |

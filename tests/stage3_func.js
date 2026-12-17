@@ -3,8 +3,8 @@
 const S = require('../src/sim.js'), S3 = require('../src/stage3.js');
 const DT = 1 / 240, PX = S.PXM;
 const I = o => Object.assign({ mx: 0, my: 0, walk: false, crouch: false, jump: false, jumpPressed: false, dash: false, fire: false, cannon: false, hit: false, aimX: null, aimY: null }, o);
-function mkw(sc) { S.setWorld(S.G0); S.setEnemies([]); S.P.tBack = 77000; S.P.tSho = 40000; const w = S.newWorld(); S3.init(w, sc); return w; }
-function put(w, x, y, stand) { const s = w.st, m = w.m; s.camL = Math.max(0, x - 80); s.camT = Math.max(0, y - 144); m.x = s.X(x); m.y = s.Y(y); m.vx = m.vy = 0; m.th = m.om = 0; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; f.x = m.x; f.y = m.y - S.P.lAir - 1; }); s.solT = 0; S3.step(w, DT); }
+function mkw(sc) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(); w.m.P.tBack = 77000; w.m.P.tSho = 40000; S3.init(w, sc); return w; }
+function put(w, x, y, stand) { const s = w.st, m = w.m; s.camL = Math.max(0, x - 80); s.camT = Math.max(0, y - 144); m.x = s.X(x); m.y = s.Y(y); m.vx = m.vy = 0; m.th = m.om = 0; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; f.x = m.x; f.y = m.y - m.P.lAir - 1; }); s.solT = 0; S3.step(w, DT); }
 function run(w, sec, fn) { const m = w.m; for (let t = 0; t < sec; t += DT) { const inp = I(fn ? fn(t) : {}); S.step(w, inp, DT); S3.step(w, DT); if (w.god) m.hp = m.hpMax; } }
 const out = [];
 { // 隔壁：近づくと下りて道をふさぐ。撃つと壊れて通れる
