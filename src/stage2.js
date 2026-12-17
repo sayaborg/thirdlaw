@@ -152,8 +152,8 @@ const S2 = (function () {
       if (e.age % 256 === 64 && q > -20 && q < 300 && r > -40 && r < 264) { shot(w, { x: e.x - 16 * PX, y: e.y }, -6, 0, 24, { art: 's2gunShot' }); e.fired = e.age; }
     },
     turret(w, e, s, m, psx, psy) { // 回る砲台：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。2.5 px/f、中心から 24 px 先、傷 12（プ＋実。解析 82 の 2.2）
-      const want = (Math.round(Math.atan2(m.y - e.y, m.x - e.x) * 16 / Math.PI) * 8 + 256) % 256, d = ((want - e.a8 + 128) % 256 + 256) % 256 - 128;
-      e.a8 = (e.a8 + A.clamp(d, -2, 2) + 256) % 256; e.ang = e.a8 * Math.PI / 128;
+      const want = (Math.round(Math.atan2(m.y - e.y, m.x - e.x) * 16 / Math.PI) * 8 + 256) % 256;
+      e.a8 = VM.turn8(e.a8, want); e.ang = e.a8 * Math.PI / 128;
       if ((e.c & 0x6F) === 0) { const c = Math.cos(e.ang), n = Math.sin(e.ang); shot(w, { x: e.x + c * 24 * PX, y: e.y + n * 24 * PX }, c * 2.5, -n * 2.5, 12); }
       e.c++;
     },

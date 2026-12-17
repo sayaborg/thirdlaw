@@ -126,7 +126,7 @@ const S3 = (function () {
   function room(w) { // 丸い部屋：発射機 2 基（耐久力 各 2800）、床の扉
     const s = w.st; if (s.room) return;
     const R = s.room = { a: 0, va: 0, ph: 'laser', t: 0, dir: 8, start: 0, lock: false, on: false, done: false, open: -1 };
-    R.L = [0, 1].map(j => mk('laun', 2800, [8, 8], { x: 0, y: 0, j, art: 's3laun' }));
+    R.L = [0, 1].map(j => mk('laun', 2800, [8, 8], { x: 0, y: 0, j, a8: j ? 0 : 128, c: LAUN.every, art: 's3laun' }));   // a8：初めは部屋の中心を向く（R.a ＝ 0 で 0 番が上、1 番が下）
     for (const e of R.L) w.enemies.push(e);
     R.hatch = [s.X(HATCH[0]), s.X(HATCH[2]), s.Y(HATCH[1]), s.Y(HATCH[3]), 0]; s.dyn.push(R.hatch);
     placeL(s);
@@ -201,13 +201,7 @@ const S3 = (function () {
     }
     if (s.room) roomTick(w);
     if (s.lane.on) laneTick(w);
-    // 追うミサイル（レールの発射機）：横へ出て 28 フレーム止まり、そのあと 2.1 px/f。112 フレームまで自機のほうへ 1 フレームに 2/256 周ずつ曲がる。向きは 16 方向
-    for (const o of w.shots) if (o.m3) {
-      o.k++; if (o.k <= 28) { o.vx = 0; o.vy = 0; continue; }
-      if (o.k <= 28 + 112) { const want = Math.atan2(m.x - o.x, m.y - o.y) * 128 / Math.PI; let d = ((want - o.a + 128) % 256 + 256) % 256 - 128; o.a += A.clamp(d, -2, 2); }
-      const q = Math.round(o.a / 16) * 16 * Math.PI / 128; o.vx = Math.sin(q) * 2.1 * VPF; o.vy = Math.cos(q) * 2.1 * VPF; o.dir = q;
-      if (o.k % 8 === 0) s.fx.push({ art: 's3trail', x: o.x, y: o.y, t: 0, life: 0.3, ang: Math.atan2(-o.vy, o.vx) });
-    }
+    VM.shotMv(s, w, SHOT3);   // 弾の動き（下の SHOT3）
     // 壊れた区画：当たりのマスを 2 フレームに 1 つずつ消す（原作は約 90 フレーム）
     for (const q of s.secs) if (q.gone && q.live.length && s.t * FPS % 2 < 1) { const c = q.live.shift(); s.erase.push(c); if (q.live.length % 4 === 0) boom(w, s.X(c[0] + 8), s.Y(c[1] + 8)); s.solT = 0; }
     for (let i = E.length - 1; i >= 0; i--) if (E[i].ext && E[i].hp <= 0) { const e = E[i];
@@ -225,7 +219,30 @@ const S3 = (function () {
     else { e.y = g + hh * PX; e.vy = 0; e.grounded = true; }
   }
   function stepX(e, dx, hh) { const nx = e.x + dx; if (!A.solidAt(nx + Math.sign(dx) * 8 * PX, e.y - hh * PX + 6 * PX)) e.x = nx; }
-  function missile(w, e, side) { const o = shot(w, e.x + side * 12 * PX, e.y + 4 * PX, 0, 0, 16, 's3mis', { m3: 1, k: 0, a: side > 0 ? 64 : 192, life: 6 }); o.big = 1; }
+  function missile(w, e, side) { const o = shot(w, e.x + side * 12 * PX, e.y + 4 * PX, 0, 0, 16, 's3mis', { mv: 'mis3', k: 0, a: side > 0 ? 64 : 192, life: 6 }); o.big = 1; }
+  // 弾の動き（VM.shotMv が欄 mv で引く。box：この画面の箱の外で消える）。向き a は 256 で 1 周、0 が上・64 が右（原作の $2A）
+  const SHOT3 = {
+    // 追うミサイル（レールの発射機）：横へ出て 28 フレーム止まり、そのあと 2.1 px/f。112 フレームまで自機のほうへ 1 フレームに 2/256 周ずつ曲がる（VM.turn8）。向きは 16 方向
+    mis3: { box: null, step(o, s, w) { const m = w.m;
+      o.k++; if (o.k <= 28) { o.vx = 0; o.vy = 0; return; }
+      if (o.k <= 28 + 112) o.a = VM.turn8(o.a, Math.atan2(m.x - o.x, m.y - o.y) * 128 / Math.PI);
+      const q = Math.round(o.a / 16) * 16 * Math.PI / 128; o.vx = Math.sin(q) * 2.1 * VPF; o.vy = Math.cos(q) * 2.1 * VPF; o.dir = q;
+      if (o.k % 8 === 0) s.fx.push({ art: 's3trail', x: o.x, y: o.y, t: 0, life: 0.3, ang: Math.atan2(-o.vy, o.vx) }); } },
+    // 丸い部屋の発射機の弾（ひな形 $83:AED0、傷 10。検証 131.1。プ）：LAUN.hold フレーム止まり、そのあと出たときの向きへまっすぐ。箱 $83:9668 の外で消える。盾の表に無いので盾を通る（guard 'pass'）
+    laun: { box: VM.BOX9668, step(o) { if (o.k > 0) { o.k--; o.vx = 0; o.vy = 0; return; } o.vx = o.v0[0]; o.vy = o.v0[1]; } },
+  };
+  // 丸い部屋の発射機（$84:B59C。検証 131.1。プ）：毎 f、数え c を 1 減らし、負になったら every に戻して撃つ（113 フレームごと）。向き a8 は毎 f 2/256 周ずつ自機の向き（32 方向）へ回す（$82:E965 → E8AA。ステージ2 の回る砲台と同じ決まり）。
+  //  レーザーの段（$84:C460 → C493）は部屋の中心へ回り、数えない。弾の向きは (a8 ＋ 8) & 0xF0（16 方向）、出る位置は向きへ off px（$82:E7D3 の X＝18、実測 約 12 px）、速さ v px/f（E7D3 の X＝4）。
+  //  初めの向き（部屋の中心）と数え（every）は読んでいない【推定】
+  const LAUN = { every: 0x70, off: 12, v: 2, dmg: 10, hold: 16 };
+  const dir32 = (dx, dy) => Math.round(Math.atan2(dx, dy) * 16 / Math.PI) * 8;   // 向き（0 が上・64 が右、256 で 1 周）を 32 方向に丸める。dx・dy は地図の差（y は上が正）
+  function launTick(w, e, laser) {
+    const s = w.st, m = w.m, cx = s.X(ROOM.cx), cy = s.Y(ROOM.cy);
+    e.a8 = VM.turn8(e.a8, laser ? dir32(cx - e.x, cy - e.y) : dir32(m.x - e.x, m.y - e.y));
+    if (laser || --e.c >= 0) return;
+    e.c = LAUN.every; const q = ((e.a8 + 8) & 0xF0) * Math.PI / 128, ux = Math.sin(q), uy = Math.cos(q);
+    shot(w, e.x + ux * LAUN.off * PX, e.y + uy * LAUN.off * PX, 0, 0, LAUN.dmg, 's3bolt', { mv: 'laun', k: LAUN.hold, v0: [ux * LAUN.v * VPF, uy * LAUN.v * VPF], life: Infinity, guard: 'pass' });
+  }
   function roomTick(w) { // 丸い部屋（解析 14 の 2.4）
     const s = w.st, R = s.room, m = w.m;
     if (!R.on) { if (s.camL >= ROOM.trig - 4 && s.mx(m.x) > ROOM.trig + 20) { R.on = true; R.lock = true; A.setGravity(0); say(s, '無重力の部屋', 2, '8F1E'); } else return; }
@@ -244,9 +261,9 @@ const S3 = (function () {
     } else if (R.ph === 'turn') { // 32 フレーム加速、32 フレーム減速して 1/8 周
       R.va += R.t <= 32 ? R.dir : -R.dir; R.a = (R.a + R.va) & 0xffff;
       if (R.t >= 64) { R.a = (R.start + R.dir * 512) & 0xffff; R.a = Math.round(R.a / 0x2000) * 0x2000 & 0xffff; R.ph = 'pick'; R.t = 0; }
-      if (R.t % 32 === 16) for (const e of live) aimed(w, e, 2, 10, 's3bolt'); // 回っているあいだ、緑の棒を撃つ（間隔は仮）
     }
     placeL(s);
+    for (const e of live) launTick(w, e, R.ph === 'laser');   // 〔訂正 試作 290〕前は回る段だけ 32 フレームごとに自機をねらって撃っていた（間隔は仮）
   }
   // 通路のミサイル（原作の進行役 $82:C879、段の判定 $84:BA10、出す $84:B9C2。プログラムで確かめた）
   //  段：自機の y が 1088〜1375 → 1264、1376〜1599 → 1488、1600〜1791 → 1712（表 $83:B175）。

@@ -84,3 +84,9 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
   let up = 0; for (let i = 0; i < 30 && !d.aim; i++) { frame(w6); up++; } const sp6 = Math.hypot(d.vx, d.vy) / VPF;
   const ok = okG && vx64 === 0 && Math.abs(vmin + 2) < 1e-9 && still === 24 && v30 > 2.8 && v30 < 2.95 && up === 21 && Math.abs(sp6 - 2) < 1e-6;
   console.log((ok ? 'ok  ' : 'NG  ') + '盾（傷）：' + res.join('・') + '／山なりの物：64 f の横 ' + vx64 + '・下向きの最大 ' + vmin.toFixed(3) + '／種類 32 の弾：止まった ' + still + ' f・30 f 目の速さ ' + v30.toFixed(3) + '／場面 6 の落とす物：' + up + ' f で向きを決め、速さ ' + sp6.toFixed(3) + '（原作：前の stop だけ 0、64 f で 0・2、24 f・2.5＋0.0625×6、21 f・2）'); if (!ok) process.exitCode = 1; }
+// 8. 時間の表（$83:A486。検証 135。試作 290）：場面の始めから数えて 161・257・289・385・513・641・897・961 f に、表の縦（画面）と縦の速さで出る。横は画面 286
+{ const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const got = [], seen = new Set();
+  for (let f = 0; f < 1000; f++) { frame(w); for (const e of s.fly) if (!seen.has(e)) { seen.add(e); got.push([s.f7, Math.round(s.my(e.y) - s.camT), e.vyp, Math.round(s.mx(e.x) - s.camL)]); } }
+  const T = [[161, 128, 0.25], [257, 192, -0.875], [289, null, 0], [385, 64, 0.25], [513, 160, -0.25], [641, 64, 0.125], [897, 128, 0.1875], [961, 176, -0.875]];
+  const ok = got.length === 8 && T.every((r, i) => got[i][0] === r[0] && (r[1] === null || Math.abs(got[i][1] - r[1]) <= 1) && got[i][2] === r[2] && Math.abs(got[i][3] - 286) <= 4);
+  console.log((ok ? 'ok  ' : 'NG  ') + '時間の表：' + got.map(g => g[0] + ' f（縦 ' + g[1] + '・' + g[2] + '）').join('、')); }
