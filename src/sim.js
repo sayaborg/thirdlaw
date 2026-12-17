@@ -824,6 +824,8 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     });
     fy += nAir * mf * gM; }                                                  // 空中の足のぶんの重さは、足の側で引いている
   const Mb = P.M - nAir * P.mFoot;
+  // 気流（面の係が w.air ＝ { vx, vy：空気の速さ m/s, k：引く強さ 1/s } を置く）：空気との速さの差に比例して、胴体を空気の速さへ引く（線形の抗力。力 ＝ 質量 × k × 差）。無敵は押されない（pushMe と同じ）。レイノス2 任務 7 の下向きの気流（l2scene.js の L2PULL）
+  if (w.air && !w.ghost) { fx += Mb * w.air.k * (w.air.vx - m.vx); fy += Mb * w.air.k * (w.air.vy - m.vy); }
   // ── 積分 ──
   m.vx += fx / Mb * dt; m.vy += fy / Mb * dt; m.om += tq / P.I * dt;
   m.x += m.vx * dt; m.y += m.vy * dt; m.th += m.om * dt;
