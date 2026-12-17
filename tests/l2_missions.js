@@ -7,7 +7,7 @@ const S = require('../src/sim.js'), VS = require('../src/vscene.js');
 const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 function move(w, s, x, y) { const m = w.m, tx = s.X(x), g = S.groundAt(tx, s.Y(y)), dx = tx - m.x, dy = (g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } }
 const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
-const inBase = (w, s) => { move(w, s, 3800, 400); VS.cam(w, true); run(w, 600, () => !s.movers.length); move(w, s, 4100, 400); VS.cam(w, true); run(w, 300, () => s.zk === 1); };   // 門のあとの限界を寄せ終えてから、区域の入れかわる所（中心 4000）の先で区域を読みこませて運ぶ（読みこんだ区域は今の中心までの組を処理しない。試作 253）
+const inBase = (w, s) => { move(w, s, 3800, 400); VS.cam(w, true); run(w, 600, () => !s.movers.length); move(w, s, 4100, 400); VS.cam(w, true); run(w, 600, () => s.zk === 1 && !s.movers.length); };   // 門のあとの限界を寄せ終えてから、区域の入れかわる所（中心 4000）の先で区域を読みこませ、区域の組が置く右の限界（6144）を寄せ終えてから運ぶ（読みこんだ区域は今の中心までの組を処理しない。試作 253）
 const free = VS.kit.l2t.l2free;   // 限界を開けて運ぶ（試験の操作。試作 249。l2scene.js の l2free。2 つ目を 1 にすると任務の段階も止める）
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 for (const kill of [0, 1]) {

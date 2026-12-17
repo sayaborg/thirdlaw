@@ -236,7 +236,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、33 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、35 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -253,8 +253,8 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-07.md` | 設計の見直し 7 回目（2026-12-16、コミット ccfd3bd の時点。【案】） |
 | `handoff/design-review-08.md` | 設計の見直し 8 回目（2026-12-16、コミット 620c6aa の時点。【案】） |
 | `handoff/design-review-09.md` | 設計の見直し 9 回目（2026-12-16、コミット 02b4751 の時点） |
-| `handoff/design-review-10.md` | 設計の見直し 10 回目（2026-12-17）：試験 17 本が画面と違う道で世界を作っていた（自機の値の組・武器）。`tests/world.js` の `play(面の名前)` へ 15 本を移し、変わった 2 行のわけ |
-| `handoff/design-review-11.md` | 設計の見直し 11 回目（2026-12-17）：自機の値を共有の `A.P` から読む 11 か所を `m.P` に、噴射の強さの入力も `w.m.P` へ。残り（全体の `P` の読み）の分け方 |
+| `handoff/design-review-10.md` | 設計の見直し 10 回目（2026-12-17、コミット bfcd24a の時点） |
+| `handoff/design-review-11.md` | 設計の見直し 11 回目（2026-12-17、コミット 8c10d45 の時点） |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/hitbox-body-20261216.md` | 当たり判定を機体の胴体の形から作る（試作 218、2026-12-16） |

@@ -69,9 +69,9 @@ L2C = json.load(open(os.path.join(l2d, 'col.json')))
 L2SUB = json.load(open(os.path.join(l2d, 'subtypes.json')))   # 副種類（添え値）で引く種類の表：[逃げた時の DP, 耐久力, 装甲]（romtools/leynos2_subtab.py。検証 49 章）
 L2Z = json.load(open(os.path.join(l2d, 'place_zones.json')))   # 任務の途中で読みこむ区域の置き場の表（任務 2 の基地の中。romtools/leynos2_m2_zone.py。検証 53・56 章）
 L2Y = json.load(open(os.path.join(l2d, 'types.json')))   # 種類ごとの始めの耐久力（プログラムの値。romtools/leynos2_types.py）。実機で見た値（L2K）がないときに使う
-def l2grid(i):
+def l2grid(i, col=None):   # col：区域の地形（place_zones.json の区域の欄 col。col.json と同じ形）。無ければ任務の始めの地形
     import zlib
-    c = L2C[str(i + 1)]; b = zlib.decompress(base64.b64decode(c['z'])); return c['w'], c['h'], b
+    c = col or L2C[str(i + 1)]; b = zlib.decompress(base64.b64decode(c['z'])); return c['w'], c['h'], b
 def l2cell(code):
     """当たりの 1 ますの形（解析 13）。返す値：None 空き／('full',)／('thin', 上面のずれ)／('slope', 左の上面のずれ, 右の上面のずれ)。ずれは、ますの上の辺から下へ px
     下 5 ビットが形、0x20 は左右の裏返し、0x40 は上下の裏返し（天井。ここでは中身のつまったますとして扱う）。坂は「2 の何乗＋番号」：0x10〜17 は 8 ますで 16 px、0x0C〜0F は 4 ます、0x0A・0B は 2 ます、0x09 は 1 ます"""
@@ -84,10 +84,10 @@ def l2cell(code):
             s = 16 // n; j = k - base; lo, hi = 16 - j * s, 16 - (j + 1) * s   # 右上がり：左の上面が低い
             return ('slope', hi, lo) if fl else ('slope', lo, hi)
     return ('full',)
-def l2rects(i, c):
+def l2rects(i, c, col=None):
     X0, Y0, W, H = c['X0'], c['Y0'], c['W'], c['H']; r = []
     if i == 6: return []
-    gw, gh, g = l2grid(i); c0 = X0 // 16; r0 = Y0 // 16; nc = W // 16 + 1; nr = H // 16 + 1          # 地図の座標＝（自機の座標＋1024）を地図の大きさで割った余り
+    gw, gh, g = l2grid(i, col); c0 = X0 // 16; r0 = Y0 // 16; nc = W // 16 + 1; nr = H // 16 + 1          # 地図の座標＝（自機の座標＋1024）を地図の大きさで割った余り
     def at(cx, cy): return l2cell(g[(((cy + 64) % gh) * gw + ((cx + 64) % gw)) * 2])
     runs = {}
     for ry in range(nr):
@@ -162,13 +162,15 @@ def l2spawns(i, c, d=None):
             ty = L2Y[str(i + 1)].get(d['handlers'][t], {}); sub = L2SUB.get(d['handlers'][t]); hp = sub['rows'][min(par & 255, len(sub['rows']) - 1)][1] if sub else (k[1] if d['handlers'][t] == '60A62B0' else ty.get('hp')) or k[1] or 200   # 任務ごとのプログラムの値を先に使う（L2K は別の任務で見た値。レイノス2 解析 20）。$060A62B0 だけは、プログラムの値 30000 が飛ぶ小さい敵に合わないので実機の 300 のまま【仮】。副種類の表のある種類（$060A66C4）はその行の耐久力（〔試作 245〕前は既定の 200）
             sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], k[0], hp, t, k[2], 1 if len(k) > 3 else 0, d['handlers'][t], par, route, gi]); route = 0   # 終わりの 5 つ：門の役（任務 2）、原作の処理の番地（絵と動きを選ぶ鍵）、記録の添え値（種類の中の型を選ぶ。任務 6 の $060A66C4 で使う。解析 40）、道（任務 6 の要塞の道の印 $002FFC35 で出し分ける記録：1 上・2 中・4 下、0 はいつも。解析 50 の 6-1）。倒したときの点は種類ごとの表 kill（下）から、試作の側で引く（レイノス2 解析 54）。gi＝組の番号（l2.keys の並び。検証 34 章）
     return sp
+# 置き場の組をたどり始める所 k0（原作の px。表の頭の ＋4。任務の始めも区域の読みこみも、old＝k0 から今の中心までの組を処理する。検証 69 章。プ＋実）。任務 7 は表では 15360 だが横を $4000 で上書きする
+L2K0 = [0, 2992, 0, 0, 3072, 256, 0]
 # 限界の表 $060202E0 の始めの値 [左, 右, 上, 下]（原作の座標の px。任務の始めに区域のデータ $002A0028〜を $06030168 が写す。検証 59.1。実：l2_begin_m1〜m7 の 2 拍目）。
 #  〔訂正 試作 249〕前は任務 1 の右 5120・任務 2 の右 3072 を「門」（gates）、任務 2 の上 1408 を gy として別々に持っていた。限界が変わるのは限界を寄せる物を置いた時だけ（検証 59.2）で、置くのは src/l2scene.js
 L2LIM0 = [[0, 5120, 2560, 3072], [0, 3072, 1408, 3072], [0, 512, 0, 512], [0, 15616, 0, 512], [3584, 10240, 1024, 1536], [512, 5632, 1024, 1536], [0, 522752, 0, 1536]]
 # 任務 5：終点の敵（解析 15）。右の端で敵がいなくなると、会話のあと種類 11（$060A1CA8、耐久力 10000）が出て、倒すと終わる。出る場所は別の区間（横 2240〜2560）だが、試作では右の端に出す【仮】
 for i, title in enumerate(L2):
     c = L2M[i]; sp = l2spawns(i, c)
-    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for z in L2Z.get(str(i + 1), [])], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])], 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
+    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'k0': L2K0[i] - c['Y0' if L2KAX[i] else 'X0'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'k0': z['k0'] - c['Y0' if z['kax'] else 'X0'], 'rects': l2rects(i, c, z['col']), 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for z in L2Z.get(str(i + 1), [])], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])], 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
         'kill': {h: v['kill'] for h, v in L2Y[str(i + 1)].items() if v.get('kill')}}}   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
     print('レイノス2 任務 %d：当たり %d、敵 %d' % (i + 1, len(out[21 + i]['rects']), len(sp)), {k: sum(1 for q in sp if q[2] == k) for k in 'gftrba'})
 out = dict(sorted(out.items()))
