@@ -44,7 +44,7 @@ const S1B = (function () {
       if (g.fall) { g.ty = Q.scr[1] + Q.fall; g.vxp = VM.seekAxis(g.vxp, g.tx - x); g.vyp = VM.seekAxis(g.vyp, g.ty - y); }
       else { if (gone) g.ty -= Q.up; else if (Q.at.includes(g.c)) g.ty = Q.scr[1] + Q.y[0] + (Math.floor(A.rnd(s) * 256) & Q.y[1]); g.c = (g.c + 1) % Q.cyc; VM.tow2(g, x, y, g.tx, g.ty, VM.TOW['932A']); }
       g.x = X(x + g.vxp); g.y = Y(y + g.vyp);
-      const bx = x - Q.scr[0], by = y - Q.scr[1], q = VM.BOX9660; if (bx < q[0] || bx > q[1] || by < q[2] || by > q[3]) g.out = 1; }
+      const bx = x - Q.scr[0], by = y - Q.scr[1]; if (VM.outBox(VM.BOX9660, bx, by)) g.out = 1; }
     if (s.guns.some(g => g.out)) { w.enemies = w.enemies.filter(e => !(e.type === 'gun1' && e.out)); s.guns = s.guns.filter(g => !g.out); } }
   function tick(w) {
     const s = w.st, m = w.m;

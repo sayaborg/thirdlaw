@@ -13,6 +13,7 @@ const VMOVE = (function () {
     '9B3A': { x: [0x0C00, 0x1800], y: [0x1800, 0x3000] },   // ステージ2 の種類 $22
     '9CC4': { x: [0x0C00, 0x1800], y: [0x0F00, 0x2800] },   // ステージ2 の種類 $28
     BF51: { x: [0x0500, 0x1200], y: [0x0500, 0x1800] },   // 場面 5 の残る 1 機
+    C09D: { x: [0x0900, 0x2800], y: [0x0900, 0x2800] },   // 場面 5 の母艦
     BB05: { x: [0x0800, 0x2000], y: [0, 0] },   // 場面 11 の飛ぶボス（横だけ使う）
     C9AC: { x: [0x0900, 0x2800], y: [0x1400, 0x2C00] },   // 場面 17 の動く部品（突き以外）
     C9B4: { x: [0x2800, 0x4800], y: [0x1400, 0x2C00] },   // 場面 17 の動く部品の突き
@@ -26,7 +27,9 @@ const VMOVE = (function () {
   //  tlist（$84:A163・$84:A173）：撃つ間の表 L ＝ { t: 待つ f の並び, loop: 終わりのあと戻る番号 }。最初の値だけ待ち、そのあとは表の値を順に待つたびに true（撃つ）（検証 98 章）
   const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L.t[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.t.length ? e.tlI + 1 : L.loop; e.tlC = L.t[e.tlI]; return true; };
   const BOX9660 = [-48, 303, -32, 271];   // 世界の外の箱（画面の座標 [左, 右, 上, 下]。$82:A296〜$A2D9 が組の ＋18 で引く。表 $83:9660。検証 97 章）
-  const api = { towAxis, TOW, tow2, seekAxis, flyCap, tlist, BOX9660 };
+  const BOX9678 = [-16, 271, -16, 255];   // 画面の箱（表 $83:9678。$82:A8E2 が引く。外に出た物は消える。場面 7 のミサイルなど。検証 109 章）。$82:A8DD は表 $83:9670（BOX9660 と同じ値）
+  const outBox = (q, x, y) => x < q[0] || x > q[1] || y < q[2] || y > q[3];   // 画面の座標 (x, y) が箱 q の外か（$82:A8E5・$82:A296 の比べ）
+  const api = { towAxis, TOW, tow2, seekAxis, flyCap, tlist, BOX9660, BOX9678, outBox };
   if (typeof module !== 'undefined') module.exports = api;
   return api;
 })();
