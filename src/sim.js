@@ -270,6 +270,7 @@ function hurt(w, n) { const m = w.m; if (m.hp <= 0) return; if (!loseJ(w, n * w.
 // 耐久力を E [J] 減らす（自機の傷はすべてここを通る）。作品の単位の J は割り切れない数（例 2613.33 J）なので、ちょうど 0 になるはずの残りが計算の丸めで 1e-11 J ほど残ることがある。耐久力の 1e-9 未満の残りは 0 とみなす
 //  傷のあとの無敵：作品の iframe（GAME_U）フレームの間は傷を受けない。同じフレームの傷は足し合わせる（ヴァルケン 24 f：$82:93E9 の数え $7E196A。解析 82 の 1 章。プ＋実）。押す力はこの間も効く（呼ぶ側が別に入れる）
 //  受けたら true。フレームは 1/60 秒（w.t から）
+// 無敵（w.ghost。画面の無敵と試験）の意味は 1 か所にまとめてここに書く（設計の見直し 27）：負けない＝傷を受けない（loseJ）・押されない（pushMe）・世界の外や画面に置いていかれても失敗にならない（game.js の out、stage2.js）。体はそこにある（弾も触れる物も当たる）。ただし無重力の地形だけはすり抜け、磁石の靴も切れる（試験で運ぶため。下の step。地図の外へ出ないよう stage2・stage3 が位置で止める）
 // 耐久力を J で失う。無敵（w.ghost）は失わず、押されもしないが、体はそこにある（弾は体に当たって止まる。設計の見直し 22：前は弾が体をすり抜け、後ろの味方の艦に当たっていた）
 function loseJ(w, E) { if (w.ghost) return false; const m = w.m, k = GAME_U[w.game].iframe, f = Math.floor(w.t * 60 + 1e-6); if (w.hurtK) E = w.hurtK(w, E);
   if (k && w.hurtF != null && f !== w.hurtF && f - w.hurtF <= k) return false;
