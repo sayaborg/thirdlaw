@@ -54,6 +54,7 @@ echo "== レイノスの砲の表（向きと拍子）"; node leynos_guns.js | t
 echo "== レイノスの操縦の拍子（\$F0CE。検証 14 章。試作 235）"; node leynos_beat.js
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 4（外壁）の進行"; node valken_scene4.js; fi
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 5・6（大気圏突入）の進行"; node valken_scene56.js; fi
+if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 7（地上の基地）の飛ぶ機体とミサイル"; node valken_scene7.js; fi
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 10 を抜ける所（終わりの物体）"; node valken_exits.js; fi
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 16 の種類 70・72・76（解析 81）"; node valken_s16.js; fi
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 16 の 7A・78、場面 10 の 60、場面 17（解析 83）"; node valken_83.js; fi
