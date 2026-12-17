@@ -7,6 +7,7 @@ const S3 = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : { rnd, perFrame, heldPerFrame, gameUnits, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
+  const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const D = node ? require('../assets/original/stage3data.js').STAGE3 : (typeof STAGE3 !== 'undefined' ? STAGE3 : null);
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）           // 1 px/フレーム ＝ 9 m/s
   const MAG = 9.8;                                      // 磁石の靴の力（機体の質量あたり、m/s²）。地上の重さと同じ 51 kN（ユーザーの決定 2026-11-29）
@@ -137,21 +138,11 @@ const S3 = (function () {
   }
   function placeL(s) { const R = s.room; for (const e of R.L) { const a = (R.a / 65536 + e.j * 0.5) * 2 * Math.PI; e.x = s.X(ROOM.cx + ROOM.r * Math.sin(a)); e.y = s.Y(ROOM.cy - ROOM.r * Math.cos(a)); e.ang = a; } }
 
-  // 原作の飛ぶ物の共通の処理（ヴァルケン）。軸 1 つずつ、速さは画面の px／f（縦は下が正）。
-  //  towAxis（$82:E70F）：位置 p（px）から目標 tp の方へ加速度 T[0]／65536 px／f² を足す。今の速度が目標と逆向きなら T[1]。速さの上限は無い。
-  //   位置は整数で比べ、同じなら 0 ≦ v ＜ 1 のときだけ止める（$82:E717）。ほかは「目標より先」として負の向きへ（−1 ＜ v ＜ 0 は止めずに進める。検証 101 章）。〔訂正 試作 275〕前は差 d を受けて、d が 0 なら足さなかった
-  //  flyCap（$82:A142）：速さが vmax（組の ＋0C）を超えている間、0.059 px／f² ずつ戻す（固い上限ではない。検証 96 章）
-  const towAxis = (v, p, tp, T) => { const d = Math.floor(tp) - Math.floor(p); if (!d && v >= 0 && v < 1) return 0; const g = d > 0 ? 1 : -1; return v + g * (v && Math.sign(v) !== g ? T[1] : T[0]) / 65536; };
-  const BOX9660 = [-48, 303, -32, 271];   // 世界の外の箱（画面の座標 [左, 右, 上, 下]。$82:A296〜$A2D9 が組の ＋18 で引く。表 $83:9660。検証 97 章）
-  const B0B4 = { x: [0x1800, 0x3800], y: [0x1800, 0x6000] };   // towAxis の表 $83:B0B4（横・縦の [近づく, 逆向き]）。ステージ3 の種類 $3E と場面 4 の大型機・腕
-  //  tlist（$84:A163・$84:A173）：撃つ間の表 L ＝ { t: 待つ f の並び, loop: 終わりのあと戻る番号 }。最初の値だけ待ち、そのあとは表の値を順に待つたびに true（撃つ）。ヴァルケンの場面の表も使う（検証 98 章）
-  const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L.t[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.t.length ? e.tlI + 1 : L.loop; e.tlC = L.t[e.tlI]; return true; };
-  //  seekAxis（$82:E6AF）：速度 ←（速度 ＋ 差 ÷ 32）÷ 2。上限は無い（ステージ2 の物の seek と同じ式。場面 5 の敵も使う。検証 94・100 章）
-  const seekAxis = (v, d) => (v + d / 32) / 2;
-  const FLYBACK = 0.059, flyCap = (v, vmax) => Math.abs(v) > vmax ? v - Math.sign(v) * FLYBACK : v;
+  // 原作の共通の処理（towAxis・flyCap・tlist ほか）は src/vmove.js（VM）。〔試作 277〕前はここにあった
+  const { towAxis, flyCap, tlist, TOW, BOX9660 } = VM;
   // 種類 $3E の値（$82:BDAC・表 $83:B0B4・組の ＋0C・$82:A115・表 $83:A931。検証 95・96 章）：目標は every f ごとに x（自機が右向きなら 208、左向きなら 48）・y 64＋(r & 127)。away：去る時（f）と行き先の x。
   //  acc：towAxis の [近づく, 逆向き]。vmax：＋0C ＝ $0130 ＝ 1.1875 px／f。vy：縦の速度の切り（$82:A115）。box：画面の座標でこの外に出たら消える箱 [左, 右, 上, 下]（$83:9660。種類 12 なども同じ箱）。fire：撃つ間の表 $83:A931（tlist）。shot：弾の速さ px／f と威力。x・y にほかに足される小さな力（−0.1875・±0.0347）は読んでいない【未】
-  const E3E = { every: 128, x: [208, 48], y: [64, 127], away: [512, 320], acc: B0B4, vmax: 0x130 / 256, vy: 7.5, box: BOX9660, fire: { t: [5, 112, 12], loop: 1 }, shot: [2.5, 8] };
+  const E3E = { every: 128, x: [208, 48], y: [64, 127], away: [512, 320], acc: TOW.B0B4, vmax: 0x130 / 256, vy: 7.5, box: BOX9660, fire: { t: [5, 112, 12], loop: 1 }, shot: [2.5, 8] };
   // 種類ごとの 1 フレームの動き（tick が e.type で引く。sx・sy は物の画面の位置、dxp・dyp は自機との差 px。設計の見直し 17：前は tick の中の e.type の if の連なり）
   const MOVE = {
     rail(w, e, s, m, E, sx, sy, dxp, dyp) { // 自機が自分より上にいるときだけ動く。15 フレームでせり上がり、追うミサイルを 1 発。112 フレーム待って引っ込む（1 周 178 フレーム）
@@ -296,7 +287,7 @@ const S3 = (function () {
   const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = m.feet.some(q => q.st === 'ST' || q.st === 'RL'), o = { msg: s.msgT > 0 ? s.msg : '',
     zg: 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.room && s.room.on && !s.room.done ? '　発射機 ' + s.room.L.map(e => Math.max(0, e.hp)).join(' / ') : '') };
     if (zg) { o.mode = att ? 'MAGNET' : 'ZERO-G'; o.spd = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; } return o; };
-  const api = { init, step, hud, PX, ROOM, LANES, INF, infStep, grow, towAxis, B0B4, BOX9660, flyCap, seekAxis, tlist, has: () => !!D };   // INF・infStep はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う。towAxis・flyCap は原作の飛ぶ物の共通の処理（場面でも使える）、tlist は撃つ間の表の数え方（場面も使う）
+  const api = { init, step, hud, PX, ROOM, LANES, INF, infStep, grow, has: () => !!D };   // INF・infStep はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う
   if (node) module.exports = api;
   return api;
 })();
