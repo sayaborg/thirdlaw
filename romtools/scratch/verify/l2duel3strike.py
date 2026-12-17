@@ -25,7 +25,7 @@ seen = set(); prevst = None; cd = []; hp0 = e.peek16(OT + 120 * 3 + 0x1C); drops
 for f in range(N):
     b = OT + 120 * k3
     st = L(b); c = e.peek8(b + 10)
-    if st != prevst: t0 = f; print(f, '段', hex(st), 'r11+2', c)
+    if st != prevst: t0 = f; print(f, '段', hex(st), 'r11+2', c, 'r10+3', e.peek8(b - 33))
     if st & 0xFFFF == 0x21C4: print('   21C4 の', f - t0, '拍目 こま', e.peek8(b + 8), '数え', e.peek8(b + 15))
     prevst = st; cd.append(c)
     for j in range(100, 300):
@@ -40,7 +40,14 @@ for f in range(N):
     e.poke8(OT + 120 * 3 + 0x1C, 700 >> 8); e.poke8(OT + 120 * 3 + 0x1D, 700 & 255); hp0 = 700
     if near:
         fx = e.peek16(b + 0x20); e.poke8(OT + 120 * 3 + 0x20, ((fx + 24 * 16) >> 8) & 255); e.poke8(OT + 120 * 3 + 0x21, (fx + 24 * 16) & 255)
-    e.step([])
+    k = []
+    if 'DASH' in sys.argv[3:] and st & 0xFFFF == 0x2308:   # 検証 256：滑る段の間は自機を相手の進む側 50 px へ運ぶ
+        vx = s16(e.peek16(b + 16)); fx = e.peek16(b + 0x20) + (50 * 16 if vx >= 0 else -50 * 16)
+        e.poke8(OT + 120 * 3 + 0x20, (fx >> 8) & 255); e.poke8(OT + 120 * 3 + 0x21, fx & 255)
+    if 'APPROACH' in sys.argv[3:]:   # 検証 256：相手が 100 px より遠ければ相手の方へ歩く（滑る段から近くの打撃へ入る分かれ r10+3＝2 を出すため）
+        dx = s16(e.peek16(b + 0x20)) - s16(e.peek16(OT + 120 * 3 + 0x20))
+        k = ['RIGHT'] if dx > 100 * 16 else ['LEFT'] if dx < -100 * 16 else []
+    e.step(k)
 import collections
 print('r11+2 の値', sorted(collections.Counter(cd).items())[:12], '…')
 print('自機の減り', drops[:30], len(drops))
