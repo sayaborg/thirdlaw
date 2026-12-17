@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { B, G0, newCarry, PSETS, GAME_U, L2BODY, L2WPN, gameUnits, setWorld, setGravity, useP, setEnemies, setSolids, newWorld, setGame, fullHp, valkenArms, leynosArms, l2Arms };
+  const A = node ? require('./sim.js') : { DMGJ, G0, newCarry, PSETS, GAME_U, L2BODY, L2WPN, gameUnits, setWorld, setGravity, useP, setEnemies, setSolids, newWorld, setGame, fullHp, valkenArms, leynosArms, l2Arms };
   const ST1 = node ? require('./stage1.js') : { stage1Solids, stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const { S1B: s1b, S2: s2, S3: s3, L1: l1, LS: ls, VS: vs } = M;
@@ -15,7 +15,7 @@ const GM = (function () {
   //  game：機体の作品（武器の一式）。pset：値の組。hpJ：耐久力 [J]（ユーザーの決定 2026-12-04：J でそろえる。weapon-scale-proposal 11 章）：
   //  ヴァルケン 256（威力 1 ＝ バルカンの 1 あたり）＝ 669 kJ、レイノス 16（1 ＝ バルカン 18）＝ 753 kJ、レイノス2 700（傷 1 ＝ L2K）＝ 1266 kJ（試作 192 から。前は 1317）。別の作品の面では、機体の J ÷ 面の作品の自機の J を倍率にする
   const MECHS = { v: { game: 'v', pset: 'valken', hp: 256 }, l: { game: 'l', pset: 'leynos', hp: 16, art: 'leynos' }, l2: { game: 'l2', pset: 'l2', hp: 700 } };   // hp：耐久力（作品の単位。原作）。art：機体の絵を描く種類（page.html の drawSuit の MECH_ART の行。無い機体はヴァルケンの部品の絵）
-  const mechJ = k => MECHS[k].hp * A.GAME_U[MECHS[k].game].hit * A.B.dmgJ;   // 機体の耐久力 [J]
+  const mechJ = k => MECHS[k].hp * A.GAME_U[MECHS[k].game].hit * A.DMGJ;   // 機体の耐久力 [J]
   for (const n in A.L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', pset: 'l2b' + n, hp: A.L2BODY[n][2] };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
   // ── 面の表（面の名前 → その面の決まり）。面の名前は「作品:場面」（v:0〜v:17 ヴァルケンの場面。ステージ1〜3 は場面 0〜3、l:1〜l:8c レイノスの面、l2:1〜l2:7 レイノス2 の任務、t:zerog・t:flat 試験場。2026-12-16 案 D）。面ごとの違いは、この表と、面の進行の係（S1B・S2・S3・L1・LS・VS）にだけ置く（整理 2026-12-16）──
   //  game：作品（名前の「:」の前。v ヴァルケン・l レイノス・l2 レイノス2。試験場 t は ''）。sc：場面（名前の「:」の後）。ly：レイノスの画面（幅 320 px・1 px ＝ 19 cm）
