@@ -13,7 +13,8 @@ while e.peek16(0x06018A58) & 0x200:
     for _ in range(10): e.step(['START'])
     for _ in range(10): e.step([])
 want = {int(x, 16) for x in sys.argv[3:]} or None   # 段を書かなければ全部（検証 230）
-b = OT + 120 * 112; ps = None; t = 0; res = collections.defaultdict(collections.Counter); pvy = 0; info = None
+b = OT + 120 * int(os.environ.get('OBJ', '112'));   # 検証 231：環境変数 OBJ で物の番号を選ぶ
+ps = None; t = 0; res = collections.defaultdict(collections.Counter); pvy = 0; info = None
 for f in range(int(sys.argv[1])):
     e.poke8(OT + 120 * 3 + 0x1C, 700 >> 8); e.poke8(OT + 120 * 3 + 0x1D, 700 & 255)
     e.step(['LEFT'] if (f // 90) % 2 else ['RIGHT'])
