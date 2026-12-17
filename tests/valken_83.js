@@ -1,9 +1,9 @@
 // ヴァルケン 場面 16 の 7A・78、場面 10 の 60、場面 17 の最後の敵を、原作の値（解析 83）と比べる。試作 217
 //   node tests/valken_83.js
 const S = require('../src/sim.js'), VS = require('../src/vscene.js'), PX = S.PXM;
-const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
+const { play, frame } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 function mkw(n) { const w = play(VS.id(n)), s = w.st; if (s.todo) s.todo = []; return { w, s }; }
-const go = (w, n, fn) => { for (let f = 0; f < n; f++) { S.step(w, VS.input ? VS.input(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }) : { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }, 1 / 60); VS.step(w, 1 / 60); if (fn) fn(f); } };
+const go = (w, n, fn) => { for (let f = 0; f < n; f++) { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); if (fn) fn(f); } };   // 1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 46）
 const out = [];
 { // 7A：下へ伸びる柱（自機から離して置く）
   const { w, s } = mkw(16), m = w.m; w.ghost = true; go(w, 60); const gy = s.my(S.groundAt(m.x, m.y)); s.todo.push({ k: 0x7A, x: s.camL + 290, y: gy - 130 }); go(w, 1);
