@@ -7,21 +7,21 @@ function run(n, name, plan, T, ghost) { const w = play(VS.id(n)), m = w.m; const
   console.log('場面 ' + n + '　' + name + '：次の場面 ' + s.next + '、' + s.f + ' フレーム、敵の弾 ' + shots + ' 発、自機の耐久 ' + Math.round(hp0 / w.dmgJ) + ' → ' + Math.round(S.hpN(w)) + '\n  ' + log.join('／')); return { w, s }; }
 const put = (w, s, x, y) => { const m = w.m, dx = s.X(x) - m.x, dy = s.Y(y) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
 run(5, '何もしない（無敵）。母艦が来ても降りない', () => {}, 60, true);
-run(5, '母艦が上がりきったら、甲板のすぐ上に置く（耐久力を戻し続ける。無敵は無重力で地形をすり抜けるので使わない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2400 + 320 && !st.p) { st.p = 1; put(w, s, s.deck.x0 + 200, 400 - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 2); w.m.vy = -1; } }, 70, false);   // 足が甲板の 2 px 上に来る高さに置き、ゆっくり下へ
+run(5, '母艦が止まったら、甲板のすぐ上に置く（耐久力を戻し続ける。無敵は無重力で地形をすり抜けるので使わない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.deck.solid && !st.p) { st.p = 1; put(w, s, s.deck.x0 + 200, s.my(s.deck.box[2]) - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 2); w.m.vy = -1; } }, 70, false);   // 足が甲板の 2 px 上に来る高さに置き、ゆっくり下へ
 // 試作 189 で作り直した：前は敵を出したままで、敵の弾に押されるかどうかで結果が変わった（試作 178・184 以降は次へ進まなかった）。物差しにするため、敵を出るたびに消して（弾も消して）待つ。
 // 敵ありの形は、参考として下に残す（結果は弾の当たり方しだい。物差しにはしない）
 const calm = (w, s) => { s.en.forEach(e => { e.hp = 0; }); for (let i = w.shots.length - 1; i >= 0; i--) if (!w.shots[i].own) w.shots.splice(i, 1); };
-run(5, '母艦が上がってくる通り道（止まる所の中）で待つ（敵と敵の弾を消す）', (t, w, s, st) => { calm(w, s); if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.deck.x0 + 200, 405); } }, 70, false);
-run(5, '参考：同じ通り道で、敵を出したまま待つ（耐久力を戻し続ける。物差しにしない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.deck.x0 + 200, 405); } }, 70, false);
+run(5, '母艦が止まる所（甲板の中）で待つ（敵と敵の弾を消す）', (t, w, s, st) => { calm(w, s); if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 165); } }, 70, false);
+run(5, '参考：同じ所で、敵を出したまま待つ（耐久力を戻し続ける。物差しにしない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 165); } }, 70, false);
 run(5, '置いたまま 30 秒（被弾あり）', () => {}, 30, false);
 // 熱の傷（解析 82 の 5.2。試作 214）：敵と敵の弾を消して待ち、耐久力が減った時計と量を 5 回分
 { const w = play('v:5'), m = w.m, s = w.st, hits = []; let last = S.hpN(w);
   for (let t = 0; t < 50 && hits.length < 5; t += dt) { S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); calm(w, s); const h = S.hpN(w); if (h < last - 1e-6) hits.push(s.clock + ':' + Math.round(last - h)); last = h; }
   console.log('場面 5 の熱の傷（敵と弾を消して待つ。原作：時計 2664 から 25 フレームおきに 6）：' + hits.join('・')); }
 // 決定（2026-12-01）：艦に接地したらひっつく。降りる速さを変えて、足が着いたあと離れないことを確かめる
-for (const v of [0.3, 1, 3, 6, 10]) { const w = play('v:5'), m = w.m, s = w.st; s.clock = 2399; let on = 0, tot = 0, placed = 0, gap = 0, maxGap = 0, first = null;
+for (const v of [0.3, 1, 3, 6, 10]) { const w = play('v:5'), m = w.m, s = w.st; s.clock = 2370; let on = 0, tot = 0, placed = 0, gap = 0, maxGap = 0, first = null;
   for (let t = 0; t < 12; t += dt) { m.hp = m.hpMax; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); s.next = null; s.en.forEach(e => { e.hp = 0; });
-    if (s.deck && s.deck.solid && !placed) { placed = 1; put(w, s, s.deck.x0 + 200, 400 - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 6); m.vy = -v; }
+    if (s.deck && s.deck.solid && !placed) { placed = 1; put(w, s, s.deck.x0 + 200, s.my(s.deck.box[2]) - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 6); m.vy = -v; }
     if (placed) { tot++; const st = m.feet.some(f => f.st === 'ST' || f.st === 'RL'); if (st && first === null) first = tot; on += st; gap = st ? 0 : gap + 1; if (first !== null) maxGap = Math.max(maxGap, gap); } }
   console.log('  甲板へ ' + v + ' m/s で降りる：' + (first === null ? '足が着かなかった' : '着くまで ' + (first / 240).toFixed(2) + ' 秒、着いたあといちばん長く離れた時間 ' + (maxGap / 240).toFixed(2) + ' 秒、最後の傾き ' + Math.abs(Math.round(m.th * 57.3)) + '°')); }
 run(6, '何もしない（無敵）', () => {}, 40, true);
