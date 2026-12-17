@@ -3,8 +3,8 @@
 //  目標：種類 10 の機体（PSETS.suit、原作の跳ぶ速さ 4.1 px／f。解析 17）の軽い跳びの高さ × (3.10 ÷ 4.1)²（同じ重力なら高さは初速の 2 乗に比例）
 //  跳び方は fit_l2_jump.js と同じ（跳ぶを 0.1 秒押す）。求める値は、目標に届くいちばん小さい跳ぶ力（0.1 刻み）
 const S = require('../src/sim.js'), dt = 1 / 240, HOLD = 0.1, V10 = 4.1, V52 = 3.10;
-function height(set, fj) { S.setWorld(S.G0); const p = Object.assign({}, S.PSETS[set]); if (fj) { p.fJump = fj; p.fLeg2 = fj; } S.useP(p);
-  const w = S.newWorld(), m = w.m; let ph = 0, top = 0, y0 = 0;
+function height(set, fj) { S.setWorld(S.G0); const p = Object.assign({}, S.PSETS[set]); if (fj) { p.fJump = fj; p.fLeg2 = fj; }
+  const w = S.newWorld(p), m = w.m; let ph = 0, top = 0, y0 = 0;
   for (let t = 0; t < 5; t += dt) { const j = t > 2 && t < 2 + HOLD; S.step(w, { mx: 0, jump: j, jumpPressed: j && ph === 0, aimX: m.x + 30, aimY: m.y }, dt); if (j) ph = 1; if (t < 2) y0 = m.y; else top = Math.max(top, m.y); }
   return top - y0; }
 const h10 = height('suit'), goal = h10 * (V52 / V10) ** 2; let fit = null;

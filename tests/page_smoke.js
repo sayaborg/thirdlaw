@@ -55,7 +55,7 @@ console.log('試験場（タッチ）：左スティックを右上へ 2 秒で�
 { const T = vm.runInContext('TL_TEST', ctx), bad = []; let n = 0; const fin = v => typeof v === 'number' && isFinite(v);
   const sts = ['v:0', 't:zerog']; if (vm.runInContext('typeof LEYNOS1 !== "undefined" && !!LEYNOS1', ctx)) sts.push('l:1'); if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx)) sts.push('v:4', 'l2:1');
   for (const st of sts) for (const mc of ['auto', 'v', 'l', 'l2']) { els.selStage.value = st; els.selStage._l.change.forEach(f => f({ target: els.selStage })); T.mech(mc); frames(3); n++;
-    const q = T.w(), m = q.m, P_ = vm.runInContext('P', ctx), lost = Object.entries(P_).filter(([k, v]) => v === undefined || (typeof v === 'number' && !isFinite(v))).map(e => e[0]);
+    const q = T.w(), m = q.m, P_ = m.P, lost = Object.entries(P_).filter(([k, v]) => v === undefined || (typeof v === 'number' && !isFinite(v))).map(e => e[0]);
     if (!fin(m.hp) || !fin(m.hpMax) || !(m.hpMax > 0) || !fin(q.dmgJ) || !fin(q.enJ) || !fin(m.x) || lost.length) bad.push('面 ' + st + '・機体 ' + mc + '（hp ' + m.hp + '／' + m.hpMax + '、dmgJ ' + q.dmgJ + '、enJ ' + q.enJ + (lost.length ? '、P の抜け ' + lost : '') + '）'); }
   els.selMech.value = 'auto'; console.log('機体を選んだあとの値：面 ' + sts.length + ' × 機体 4 通り ＝ ' + n + ' 通り、' + (bad.length ? 'NG ' + bad.join('／') : 'ok')); if (bad.length) process.exitCode = 1; }
 // 磁石の靴（試作 189）：画面の版で、無重力の床のある面（ステージ3 の外・大気圏突入・レイノス2 任務 6）に入ったとき、機体を替えても磁石が入っていること。試作 177〜188 は、機体の値の組を入れるときに消えていた
