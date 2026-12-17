@@ -95,7 +95,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   say(got[0][2] === 27 && got[1][2] === 72, 'R28 の着地：' + got.map(q => q[0] + ' px 上から（着く前の速さ ' + q[1] + '）' + q[2] + ' 拍').join('、') + '（原作 27・72）'); }
 // 15. 任務 3 の印（$002FFC02 のビット 4。検証 56.8・60.1。試作 249）：試合の時計（1＝61 拍。相手が出た時から）が 120 に着いても相手が残っていれば立ち、面をまたいで（w.carry.flag.late3）任務 6 の R21 の見つけた時の会話を 13 にする。先に倒せば立たない
 { const res = []; for (const left of [1, 0]) { const { w, s } = mk(23); w.ghost = 1; run(w, 400, () => s.foe, 4); let at = -1; run(w, 120 * 61 + 5, () => { if (!left && s.foe) s.foe.hp = 0; if (w.carry.flag.late3 && at < 0) at = s.f - s.clk0; }, 4); res.push([!!w.carry.flag.late3, at]); }   // 4：画面と同じ 1/240 秒の刻み（相手は物理の体。l2_duel.js の注）
-  const { w, s } = mk(26); w.ghost = 1; w.carry.flag.late3 = 1; VS.kit.l2t.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); run(w, 1); const o = s.d.l2.sp.find(q => q[7] === '60A37A4'), e = { h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8], ph: 'wait' }; s.act.push(e); run(w, 2);
+  const { w, s } = mk(26); w.ghost = 1; w.carry.flag.late3 = 1; VS.kit.l2t.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); run(w, 1); const o = s.d.l2.sp.find(q => q[7] === '60A37A4'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e); run(w, 2);   // 出る時と同じく人型の行で（設計の見直し 36）
   say(res[0][0] && res[0][1] === 120 * 61 && !res[1][0] && s.tk === 13, '任務 3 の印：相手が残る時 ' + res[0].join('・') + ' 拍、先に倒した時 ' + res[1][0] + '、印のあと任務 6 の R21 を見つけた会話 ' + s.tk + '（原作 立つ・120×61 拍、立たない、13）'); }
 // 16. 任務の段階（検証 60.3・60.4・61.1。試作 249）：任務 6 は中心の横 5120 以上で敵が 0 なら右の限界を 8192 へ（敵が残る間は開けない）。任務 7 は時計 20 で会話 1、60 で下の限界を開ける（下へ寄せ始める）
 { const ox = (s, v) => v - s.d.l2.o[0] + 1024, go = (w, s, x) => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); }, res = [];
@@ -113,7 +113,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 { const { w, s } = mk(25); w.ghost = 1; const m = w.m, o = s.d.l2.o, tk = []; let x = Math.round(s.mx(m.x) + o[0] - 1024);
   const go = x => { const dx = s.X(x - o[0] + 1024) - m.x; m.x += dx; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; if (f.pvx != null) f.pvx = f.pvy = 0; } VS.cam(w, true); };
   for (let k = 0; k < 400 && !s.result; k++) { const L = s.lim[0] + o[0] - 1024, R = s.lim[1] + o[0] - 1024, to = s.seq[0].i === 0 ? R - 100 : L + 60; x += Math.sign(to - x) * Math.min(64, Math.abs(to - x)); go(x);
-    run(w, 30, () => { for (const e of s.act) if ((s.tk === 14 || e !== s.boss5) && !(e.h === '60A37A4' && e.ph === 'wait')) e.hp = 0; if (tk[tk.length - 1] !== s.tk) tk.push(s.tk); return s.result; }); }   // 人型は見つけるまで（会話 1）、最後の敵は会話 14 まで倒さない
+    run(w, 30, () => { for (const e of s.act) if ((s.tk === 14 || e !== s.boss5) && !(e.h === '60A37A4' && e.plan && e.plan.ph === 'wait')) e.hp = 0; if (tk[tk.length - 1] !== s.tk) tk.push(s.tk); return s.result; }); }   // 人型は見つけるまで（会話 1）、最後の敵は会話 14 まで倒さない
   say(s.result === 'win' && tk.join() === '0,3,4,5,6,1,11,12,9,7,8,13,14,17', '任務 5 の通し：会話 ' + tk.join('・') + '、' + s.result + '（原作 1・11・12・7・13・14 の順。3・4・5・6・9・8・17 は段と時計）'); }
 // 20. 任務 4 の終わり（検証 70 章。試作 255）：中心が 15104 以上で敵が 0 なら会話 4、左の限界を 14592 へ寄せ、区域を読み直す（k0＝14592）。組 15104 の戦車 $060A4190 が 6 つ出る
 { const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; const m = w.m, d = s.X(15104 - s.d.l2.o[0] + 1024 + 200) - m.x; s.lim[1] = s.W; T.l2edge(s); m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true);
@@ -211,11 +211,11 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 31. カメラの倍率の演出（検証 28・197。試作 309）：任務の成功で目標 576 へ、1 f に差の 1/16（少なくとも 1）ずつ寄る
 { const { w, s } = mk(21); w.ghost = 1; run(w, 1); const z0 = s.z, k0 = s.k; T.l2zoom(s, 0); run(w, 1); const z1 = s.z; let n = 1; while (s.z !== 576 && n < 400) { run(w, 1); n++; }
   say(z0 === 320 && z1 === 336 && s.z === 576 && s.k < k0, 'カメラの倍率の演出：' + z0 + ' → 1 f 目 ' + z1 + '、見える広さ ×' + k0.toFixed(3) + ' → ×' + s.k.toFixed(3) + '、' + n + ' f で ' + s.z + '（原作 差/16 ずつ、少なくとも 1。320 → 576）'); }
-// 32. R21 の跳ぶ構えと着地（検証 232。試作 310）：構え 10 f、着地 重い 26／軽い 9 f（R9 は 14・19／8）
+// 32. R9 の跳ぶ構えと着地（検証 17.4）：構え 14 f、着地 重い 19／軽い 8 f。〔設計の見直し 36〕R21（構え 10・着地 9／26。検証 232）は人型の決まり humStep の行 HUM.r21 になったので、tests/l2_missions.js の R21 の項目で測る
 { const { w, s } = mk(26); w.ghost = 1; run(w, 1); const m = w.m, g = S.groundAt(m.x, m.y), len = J => { const e = { x: m.x, y: g + 24 * P, vx: 0, vy: 0, r9: [['jump']] }, n = []; let k = 0, f = 0;
     while (e.r9.length && f++ < 2000) { const st = e.r9[0][0] === 'stay'; T.l2jump(s, w, e, 24, [], J); if (st) k++; else if (k) { n.push(k); k = 0; } } if (k) n.push(k); return n; };
-  const a = len(T.R21J), b = len(T.R9.jump), J = T.R21J;
-  say(a[0] === 10 && b[0] === 14 && J.land.join() === '26,9' && J.land.includes(a[1]) && a[1] !== 8 && a[1] !== 19, 'R21 の跳ぶ構えと着地：R21 構え ' + a[0] + '・着地 ' + a[1] + ' f、R9 構え ' + b[0] + '・着地 ' + b[1] + ' f（原作 R21 10・26／9、R9 14・19／8）'); }
+  const b = len(T.R9.jump), H = T.HUM.r21;
+  say(b[0] === 14 && [19, 8].includes(b[1]) && H.jump.crouch === 10 && H.land.join() === '9,26', 'R9 の跳ぶ構えと着地：構え ' + b[0] + '・着地 ' + b[1] + ' f（原作 14・19／8）。R21 の行 構え ' + H.jump.crouch + '・着地 ' + H.land.join('／') + '（原作 10・9／26）'); }
 // 33. R1 の着地の 2 つの長さ（検証 233。試作 311）：落ちる間のいちばん速い下向きが 6 px／f 以上なら強い 18 f、未満はふつう 8 f。走りながら跳んだ落ち（rfall）は 6 をこえた時だけ着地、ほかは走りの残りへ戻る（検証 236。試作 313）
 { const { w, s } = mk(21), VPF = S.gameUnits('l2').vpf, m = w.m, land = (ph, v) => { const e = { ph, pt: 0, d7: 1, rr: 40 }, em = { feet: [{ st: 'ST' }], vy: -v * VPF, vx: 0 }; T.legs(s, e, em, m, 'walk', () => {}); return e.ph + ' ' + e.pt; };
   const got = [land('fall', 5.9), land('fall', 6), land('rfall', 3), land('rfall', 7)].join('・');
