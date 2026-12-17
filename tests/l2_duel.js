@@ -46,6 +46,20 @@ for (const r of [0, 2, 3, 4]) {
   const dh = [...new Set(h1.slice(1).map((t, k) => t - h1[k]))], dg = [...new Set(g2.slice(1).map((t, k) => t - g2[k]))], dm = [...new Set(at.slice(1).map((t, k) => t - at[k]))];
   say([...hk].join() === '10' && h1.length >= 30 && dh.join() === '27' && !g1.length && !msl.filter(t => t < N1).length && !h2.length && dg.join() === '284' && per.length >= 2 && per.every(n => n === 6) && dm.join() === '603' && n3 >= R12[2].cool,
     '3 人目：近くで打撃 ' + h1.length + ' 回・間 ' + dh.join('・') + ' 拍・段に入って ' + [...hk].join('・') + ' 拍目（原作 10。検証 251）、その間の銃 ' + g1.length + '／離れて 銃の間 ' + dg.join('・') + ' 拍、誘導弾 ' + per.join('・') + ' 発ずつ・間 ' + dm.join('・') + ' 拍、打撃 ' + h2.length + '、撃ってから寄せて近くの段まで ' + n3 + ' 拍（原作 27・0／284、6 発・603、0、銃の数え ' + R12[2].cool + ' が 0 になってからの選ぶ拍。検証 254）'); }
+// 3 人目の近くの打撃のもう 1 つの入口（検証 256）：滑る途中（数え 12 の拍）に自機が近ければ、滑りの速さのまま打撃の段を続け、終わると滑りの続き（減る段）へ。
+//  原作の道具 l2duel3strike.py と同じく、滑る間は自機を相手の進む側 50 px へ運び、ほかは 200 px 離す
+{ const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 2; let e = null, cur = null; const ent = [];
+  for (let i = 0; i < 6000; i++) { const m = w.m;
+    if (e && e.plan) { const q = e.plan, d = e.x + (q.ph === 'dash' ? q.wd * 50 : 200) * S.PXM - m.x, dy = e.y - m.y; m.x += d; m.y += dy; for (const f of m.feet) { f.x += d; f.y += dy; } m.vx = 0; m.vy = 0; }
+    for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x - 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
+    m.hp = m.hpMax; if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } w.shots = w.shots.filter(o => o.own);
+    const q = e && e.plan; if (!q) continue;
+    if (q.ph === 'near' && !cur) { cur = { to: q.nto, v0: q.vx, vin: q.vx, keep: 1 }; ent.push(cur); }
+    else if (q.ph === 'near') { if (q.pull) { cur.v0 = q.vx; cur.pull = (cur.pull || 0) + 1; } else if (q.vx !== cur.v0 && q.vx !== 0) cur.keep = 0; }   // 体から離れて置き直した拍（q.pull）は体の速さになる
+    else if (cur) { cur.next = q.ph; cur = null; } }
+  const sl = ent.filter(c => c.to === 'slide'), pk = ent.filter(c => c.to === 'pick');
+  say(sl.some(c => c.vin !== 0) && sl.every(c => c.keep && c.next === 'slide') && pk.every(c => c.vin === 0),   // 速さ 0 で入るのは前が壁の時（原作も壁で横 0）
+    '3 人目：滑る途中から近くの段 ' + sl.length + ' 回（入った横の速さ ' + [...new Set(sl.map(c => Math.abs(c.vin).toFixed(3)))].join('・') + ' px／f のまま（置き直し ' + sl.reduce((n, c) => n + (c.pull || 0), 0) + ' 拍）、次の段 ' + [...new Set(sl.map(c => c.next))].join('・') + '）、選ぶから ' + pk.length + ' 回（横 0）（原作：滑りの速さのまま、終わると止まりぎわ 23F4。検証 256）'); }
 // 倒された時（検証 223・224）：4 人目は今の段を終えてから噴いて上へ逃げ、画面の外で消えてから次の試合へ（実：逃げ始めから 194 f）。5 人目はその場で落ちて倒れ、残骸が残る（実：倒してから 262 f で次へ）。倒れたあとは撃たない
 for (const r of [3, 4]) { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; let e = null, t0 = -1, t1 = -1, y0 = 0, shot = 0, flee = -1;
   for (let i = 0; i < 2400 && t1 < 0; i++) { const m = w.m;
