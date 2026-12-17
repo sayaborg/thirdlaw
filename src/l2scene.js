@@ -176,7 +176,7 @@
 //   そのあと 1/2 で歩きの分かれ（6598）、ほかは止まる（69A0。乱数 & 127 f）。〔試作 236〕前はしゃがみ 0 f【未】、着いたら 37〜73 f 止まる（実測の幅）だった。原作の乱数は x ← 5x＋1 で bit0 が交互になるので、実機では止まる側に片寄って見える（検証 17.4・18 章。乱数の作りは段階 6 で）
   //  ひも（毎フレーム）：画面の中心から縦に 448 px 以上離れたら、縦を中心へ、横を中心から 640 px の同じ側へ置き直す。横はいつも中心 ±640 に収める。画面の中心は l2mid（カメラ＋画面の大きさの半分。画面の外の判定と同じ。検証 17.4。〔試作 236〕前は横 ＋128【推定】）
   // ひも（画面の中心 l2mid から縦に T[0] px 以上離れたら縦を中心へ・横を中心から T[1] px の同じ側へ置き直し、横はいつも中心 ±T[1] に収める）。R9 と味方の部隊（検証 80.1：$06032D00）が使う
-  const L2TETHER = [448, 640], l2tether = (s, e, T) => { const c = l2mid(s), cx = s.X(c[0]), cy = s.Y(c[1]); if (Math.abs(e.y - cy) >= T[0] * PX) { e.y = cy; e.x = cx + Math.sign(e.x - cx || 1) * T[1] * PX; } e.x = A.clamp(e.x, cx - T[1] * PX, cx + T[1] * PX); };
+  const L2TETHER = [448, 640], l2tether = (s, e, T) => { const c = l2mid(s), cx = s.X(c[0]), cy = s.Y(c[1]), o = e.plan || e; let x = o.x, y = o.y; if (Math.abs(y - cy) >= T[0] * PX) { y = cy; x = cx + Math.sign(x - cx || 1) * T[1] * PX; } x = A.clamp(x, cx - T[1] * PX, cx + T[1] * PX); if (x !== o.x || y !== o.y) A.placeEn(e, x, y); };   // 原作の位置（計画があれば計画）で見て、置き直しは sim.js の placeEn（物理の機体は体をそこで出し直す。段階 4-1）
   //  〔訂正 試作 294〕選ぶ処理（$060A6164。検証 165。プ＋実）：乱数 & 3 で表 $060A61C4（pick）：0 は自機との横の差が far（384 px）以上ならゆっくり、未満なら歩く、1 跳ぶ、2 ゆっくり、3 走る。
   //   歩く・ゆっくりは [速さ px／f, 向き（1 自機の側・−1 離れる）, 長さ 乱数 & m ＋ k]。走るは向いている側へ 1 f に a ずつ vmax まで、長さ (乱数 & 127)＋53、そのあと a ずつ 0 へ。向きはどれも選んだ時の自機の側。
   //   前は 4 つを一様に選び、長さは実測の幅、ゆっくりも自機の側へ（実はいつも離れる側）、走るは [0 で 44〜156 f, 2.75 で 45 f, 0 で 18 f] だった。走る終わりに近ければ打つ段へ入る所（絵が 12・横 80・縦 24 px）は入れていない【未】
@@ -576,8 +576,9 @@
   //  はじめの位置は自機からの相対（実：任務 5 は l2_run_m5_1500、任務 6 は l2_run_m6_1500。始めの演出のあいだの位置ではない）
   const R25 = { off: [112, 48, 16], up: 16, v: 4, every: 30, gunUp: 20, lim: [-240, 204], at: [12, 0], rec: '060392E0', sv: 13, life: 49 };
   const ALLY = { 25: [[-225, -62], [-209, 162], [-193, 150]], 26: [[-97, 31], [-97, 88], [-213, -130]] };
-  const allyStep = (s, w, a) => { const m = w.m, Q = R25, B = () => Math.floor(rnd(s) * 256), ax = s.mx(a.x), ay = s.my(a.y);
-    let tg = null, bd = 1e9; const mid = l2mid(s); for (const e of s.act) { if (e.hp <= 0 || !l2see(s, e, L2SEE.sel)) continue; const d = Math.hypot(s.mx(e.x) - ax, s.my(e.y) - ay); if (d < bd) { bd = d; tg = e; } }
+  // 味方の的（$06020B86。R25・人型の味方 HUM が使う）：画面の中心から L2SEE.sel の中にいる敵のうち、いちばん近い物
+  const l2near = (s, a) => { const ax = s.mx(a.x), ay = s.my(a.y); let tg = null, bd = 1e9; for (const e of s.act) { if (e.hp <= 0 || !l2see(s, e, L2SEE.sel)) continue; const d = Math.hypot(s.mx(e.x) - ax, s.my(e.y) - ay); if (d < bd) { bd = d; tg = e; } } return tg; };
+  const allyStep = (s, w, a) => { const m = w.m, Q = R25, B = () => Math.floor(rnd(s) * 256), ax = s.mx(a.x), ay = s.my(a.y), tg = l2near(s, a);
     if (--a.t <= 0) { a.t = 1 + Math.floor(rnd(s) * 16); const px = s.mx(m.x), py = s.my(m.y);
       if (tg) { const ox = ((B() & Q.off[0]) - Q.off[1]) * Q.off[2], oy = ((B() & Q.off[0]) - Q.off[1]) * Q.off[2], dx = s.mx(tg.x) - (ax + ox), dy = s.my(tg.y) - (ay - Q.up + oy), L = Math.hypot(dx, dy) || 1; a.dvx = dx / L * Q.v; a.dvy = dy / L * Q.v; }
       else { const dx = px - ax, dy = py - ay; a.dvx = dx >= 320 ? 4 : dx <= -320 ? -4 : 0; a.dvy = dy >= 224 ? 4 : dy <= -224 ? -4 : Math.floor(rnd(s) * 4) - 1; } }
@@ -617,11 +618,67 @@
     e.x += e.vx * PX; e.y -= e.vy * PX;   // 縦は原作の向き（下が＋）
     if (e.gs == null || e.gs === 'set') { e.gc = R.wait; e.gs = 'cnt'; } else if (e.gs === 'cnt') { if (--e.gc < 0) e.gs = 'fire'; } else { e.gs = 'set'; l2shot(w, R.rec, e.x + R.at[0] * PX, e.y + R.at[1] * PX, 0, { big: 0, own: 1, ...l2wd(R.rec), eJ: w.enJ }); } };
   // 味方の部隊が画面から離れて消えるか（検証 80.1。プ）：置き場の添え値の上のバイトのビット L2MINEGO が立っている物だけ、中心から L2PEN.gone（横 1000・縦 500 px）を超えると消える。立っていない物は消えず、ひも l2tether で中心の近くへ置き直す（任務 1 の 4 台は 0、任務 2 の R29 は 256）。〔試作 261〕前は全部が消えた
+  // 人型の味方の機体（段階 4-1。検証 138〜140 章。プ＋実）：任務 1 の R27（$060A73E4）・任務 2 の R26（$060A9F00）・任務 4 の R30（$060A60C4）は同じ処理（46 章）、任務 6 の R32 はそれに値を差しかえた物（140.1）。
+  //  1 つの決まり humStep と、種類ごとの行 HUM（140.2 の違いの欄）で書く。共通の値は HUM0。
+  //  原作の決まりは計画 e.plan（原作の位置と速さ。速さの縦は原作の向き、下が＋）にだけかけ、物理の機体（組 pset）が計画を追う（sim.js の chasePad。地上の段では脚だけ、空の段では噴射も）。
+  //  足の段 ph（138.2）：選ぶ pick → 立つ stand・歩く walk・速く dash（→ 滑る slide → 止まる stop）・向きを返す turn（→ 歩く）・跳ぶ（構え crouch → 上がる rise）。
+  //   選ぶ：前 probe[0] px・上 probe[1] px が地形で乱数 & 16 なら跳ぶ。ほかは表 pick の頭の 4 行（的がいない）か 8 行（的がいる）から乱数で。立つ・歩くは stand×(1〜4) 拍。
+  //   歩くは向き wd へ v px／f、顔の向きと逆なら back 倍（後ずさり。140.3）。前 wall px 上が壁なら向きを返す。縦が fall px／f 以上で落ちる段へ。
+  //   速くは (乱数 & len[0])＋len[1] 拍、1 f に a ずつ vmax まで → dec ずつ 0 まで → stop 拍止まる（R32 の 50.1。R26 の速くの始めは R32 と命令が同じ。R26 の上限は実の 126/16、加速と減速は R32 の値【推定】）。前が壁なら横 0。
+  //   跳ぶ：横 ((乱数 & 3)×16 − 24)/16、縦 (乱数 & 3) − 6 px／f。構え crouch 拍のあと上がる（重さは共通の L2GR）。上がる間、毎 f toAir[0]（自機が toAir[2] px 以上上なら toAir[1]）で噴射で上がる段 thrust へ：
+  //   (乱数 & len) 拍、縦は 1 f に ay ずつ −vy まで、横は顔の向きへ ax ずつ vx まで。そのあと落ちる。落ちるは縦 L2GR ずつ cap まで、着くと着地 land 拍（cap で着いたら強い着地）。
+  //  空の時間（決定 A から。sim.js の airK）：重さ L2GR と、上がる・噴射で上がる・落ちる段の動きと数えは、原作の時間を κ 倍の速さで進める（同じ高さ・同じ形で、1 G の世界の時間に延びる）。歩き・速くは原作の速さ
+  //  向き：的がいる間、数え（age）の下 6 ビットが 0 の拍に的の側を向く（$06032AF4）。
+  //  銃（138.3・44.2）：足と別に毎 f。的は l2near（R25 と同じ）、消えたら探し直す。砲の向き gun（前から、下が＋。1024 で 1 周）を、胴の中心の aim.up px 上から的への向き（±aim.lim に収める）へ 1 f に turn ずつ寄せる。
+  //   的がいる間の数え gk で、first 拍目から cycle 拍ごとに、gap 拍おきに n 発。弾は記録 rec を砲の向きに at px の所から（出る所の縦は胴の中心とした【推定】）。
+  //  指図（139 章）：配置の添え値の上のバイト。7・9 は止まって待ち、自機が横 near px の中に来たら会話の番号に添え値の下のバイトを書く。そのあと 7 は選ぶへ、9（order の値 1）はその場に残り、自機が右へ通りこして画面の外になると消える。
+  //  ほかの欄：lift（選ぶ時に足が地形の中なら up0・2 倍… px 上へ出す。0 は立つ）。銃の段と足の段の割りこみのうち「立って待つ段で r11＋5 の下 2 ビットで跳ぶ」は r11＋5 を読んでいない【未】
+  const HUM0 = { pick: ['stand', 'walk', 'dash', 'turn', 'walk', 'dash', 'walk', 'jump'], stand: 30, back: 1 / 2, probe: [24, 7], wall: 7, fall: 4, cap: 6, land: [9, 26], up0: 16, near: 64,
+    dash: { len: [127, 53], a: 2 / 16, dec: 1 / 16, stop: 8 }, jump: { vx: [3, 16, 24], vy: [3, 6], crouch: 10 }, toAir: [1 / 16, 1 / 8, 384], faceN: 63, aim: { up: 20, lim: 168 } };
+  const HUM = {
+    r26: { ...HUM0, pset: 'l2hum', lift: 1, order: { 7: 0, 9: 1 }, v: 22 / 16, vmax: 126 / 16, gun: { rec: '060390EC', first: 1, n: 4, gap: 6, cycle: 85, turn: 2, at: 12 }, thrust: { len: 240, ay: 1 / 16, vy: 3, ax: 3 / 16, vx: 8 } } };
+  const HUMAIR = { rise: 1, thrust: 1, fall: 1 }, HUMHOLD = { mx: 0, my: 0, jump: false }, humPilot = (w2, q) => q.pad || HUMHOLD;
+  const humH = H => A.PSETS[H.pset].hStand - A.PSETS[H.pset].hip[1];   // 立った機体の胴の中心の、足もとからの高さ（m）。計画の足もと＝計画の位置 − これ（配置の位置は足もと。検証 167 章）
+  const humStep = (s, w, e) => { const H = L2MINE[e.h].hum, m = w.m, B = () => Math.floor(rnd(s) * 256), h0 = humH(H), k = A.airK(L2GR, PX);   // k：空の時間の速さ κ（sim.js の airK。重さと空の段の速さ・数えは κ 倍で進める。歩き・速くは原作の速さ）
+    const q = e.plan || (e.plan = { x: e.x, y: e.y, vx: 0, vy: 0, face: 1, wd: 1, ph: (e.par >> 8) ? 'order' : 'pick', t: 0, gun: 0, gk: 0, tg: null });
+    const at = (dx, up) => A.solidAt(q.x + dx * PX, q.y - h0 + up * PX), move = r => { if (at(q.vx * r, H.wall)) q.vx = 0; else q.x += q.vx * r * PX; };   // 横に動く（r：時間の速さ。前 wall px 上が壁なら横 0）
+    const drop = () => { q.vy = Math.min(H.cap, q.vy + L2GR * k); q.y -= q.vy * k * PX; const g = A.groundAt(q.x, q.y - h0 + 4 * PX); if (q.vy > 0 && g > -1e8 && q.y - h0 <= g) { const hard = q.vy >= H.cap; q.y = g + h0; q.vy = 0; return hard ? 2 : 1; } return 0; };   // 落ちる（地面に着いたら 1、上限の速さで着いたら 2）
+    const len = () => H.stand * ((B() & 3) + 1), walk = () => { q.ph = 'walk'; q.t = len(); q.wd = q.face; };
+    const foot = () => { drop(); if (q.vy >= H.fall) q.ph = 'fall'; };   // 地上の段：足もとへ落とし、縦が fall 以上なら落ちる段
+    if (q.tg && q.tg.hp <= 0) q.tg = null; if (!q.tg) { q.tg = l2near(s, e); q.gk = 0; }
+    if (q.tg && !(e.age & H.faceN)) q.face = q.tg.x >= q.x ? 1 : -1;
+    if (q.ph === 'pick') { q.vx = 0; q.vy = 0; drop();
+      if (at(0, 0)) { if (H.lift) for (let d = H.up0; at(0, 0); d *= 2) q.y += d * PX; else q.ph = 'stand'; }
+      if (q.ph === 'pick') q.ph = at(q.face * H.probe[0], H.probe[1]) && B() & 16 ? 'jump' : H.pick[B() & (q.tg ? 7 : 3)];
+      if (q.ph === 'stand') q.t = len(); else if (q.ph === 'walk') walk(); else if (q.ph === 'turn') { q.face = -q.face; walk(); }
+      else if (q.ph === 'dash') { q.t = (B() & H.dash.len[0]) + H.dash.len[1]; q.wd = q.face; }
+      else if (q.ph === 'jump') { const J = H.jump; q.vx = ((B() & J.vx[0]) * J.vx[1] - J.vx[2]) / 16; q.vy = (B() & J.vy[0]) - J.vy[1]; q.ph = 'crouch'; q.t = J.crouch; } }
+    else if (q.ph === 'stand' || q.ph === 'stop' || q.ph === 'land') { q.vx = 0; foot(); if (q.ph !== 'fall' && --q.t <= 0) q.ph = 'pick'; }
+    else if (q.ph === 'walk') { if (at(q.wd * H.v, H.wall)) { q.wd = -q.wd; q.face = -q.face; } q.vx = q.wd * H.v * (q.wd === q.face ? 1 : H.back); q.x += q.vx * PX; foot(); if (q.ph !== 'fall' && --q.t <= 0) q.ph = 'pick'; }
+    else if (q.ph === 'dash' || q.ph === 'slide') { const D = H.dash; if (q.ph === 'dash') q.vx = A.clamp(q.vx + q.wd * D.a, -H.vmax, H.vmax); else q.vx -= Math.sign(q.vx) * Math.min(Math.abs(q.vx), D.dec); move(1); foot();
+      if (q.ph === 'dash' && --q.t <= 0) q.ph = 'slide'; else if (q.ph === 'slide' && q.vx === 0) { q.ph = 'stop'; q.t = D.stop; } }
+    else if (q.ph === 'crouch') { const v = [q.vx, q.vy]; q.vx = 0; q.vy = 0; drop(); [q.vx, q.vy] = v; if (--q.t <= 0) q.ph = 'rise'; }
+    else if (q.ph === 'rise') { move(k); q.vy += L2GR * k; q.y -= q.vy * k * PX; const T = H.toAir;
+      if (q.vy >= 0) q.ph = 'fall'; else if (rnd(s) < k * (s.my(m.y) <= s.my(q.y) - T[2] ? T[1] : T[0])) { q.ph = 'thrust'; q.t = B() & H.thrust.len; } }
+    else if (q.ph === 'thrust') { const T = H.thrust; q.vy = Math.max(-T.vy, q.vy - T.ay * k); q.vx = A.clamp(q.vx + q.face * T.ax * k, -T.vx, T.vx); move(k); q.y -= q.vy * k * PX; if ((q.t -= k) <= 0) q.ph = 'fall'; }
+    else if (q.ph === 'fall') { move(k); const r = drop(); if (r) { q.ph = 'land'; q.t = H.land[r - 1]; q.vx = 0; } }
+    else if (q.ph === 'order') { q.vx = 0; drop(); if (Math.abs(s.mx(m.x) - s.mx(q.x)) < H.near) { l2talk(s, e.par & 255, '味方の機体'); q.ph = H.order[e.par >> 8] ? 'stay' : 'pick'; } }
+    else if (q.ph === 'stay') { drop(); if (m.x > q.x && l2out(s, e)) { e.hp = 0; e.gone = 1; return; } }
+    if (q.tg) { const G = H.gun, f = q.face, an = A.clamp(Math.atan2(s.my(q.tg.y) - (s.my(e.y) - H.aim.up), (s.mx(q.tg.x) - s.mx(e.x)) * f) / (2 * Math.PI) * 1024, -H.aim.lim, H.aim.lim);
+      q.gun += A.clamp(an - q.gun, -G.turn, G.turn); const n = q.gk++ - G.first, c = n % G.cycle;
+      if (n >= 0 && c < G.n * G.gap && c % G.gap === 0) { const g = q.gun / 1024 * 2 * Math.PI, a = f > 0 ? -g : Math.PI + g; l2shot(w, G.rec, e.x + Math.cos(a) * G.at * PX, e.y + Math.sin(a) * G.at * PX, a, { big: 0, own: 1, ...l2wd(G.rec), eJ: w.enJ }); } }
+    e.pilot = [1 / h0 * PX, 1, 2].some(u => A.solidAt(q.x, q.y - h0 + u * h0)) ? null : humPilot; if (!e.w) { e.x = q.x; e.y = q.y; } if (!e.pilot) e.w = null;   // 物理の体は、計画の体（足もとの 1 px 上・胴・頭）が地形の外にいる間だけ持つ（地形の中へは置けない。画面の外へ置き直された時など）。体の無い間、物は計画の所にいて、出られたらその所で出し直す
+    const ga = q.gun / 1024 * 2 * Math.PI, r = HUMAIR[q.ph] ? k : 1;
+    e.pad = Object.assign(A.chasePad(e.w && e.w.m, [q.vx * r * VPF, -q.vy * r * VPF], [q.x - e.x, q.y - e.y], !HUMAIR[q.ph]), { dash: q.ph === 'dash', ax: e.x + q.face * Math.cos(ga), ay: e.y - Math.sin(ga) }); };   // 照準は砲の向き
   const L2MINEGO = 1;
+  //  欄：dp（倒れた時の罰点）、box（当たりの箱。物理の機体は胴体の形で当たる）、go（動き）、hum（人型の味方の行。物理の機体で出す）、full（毎 f 耐久力を満たす＝倒れない。R26 系 $060A9F88）、tie（いつもひも $06032A2C で収める。R26 系）
   const L2MINE = { '60AA878': { dp: 600, box: [8, 12], go: r28Step }, '60AD394': { dp: 600, box: [8, 12], go: r28Step }, '60AE7B8': { dp: 0, box: [14, 8], go: r31Step } };
+  for (const h of ['60A73E4', '60A9F00', '60A60C4']) L2MINE[h] = { dp: 0, box: [12, 20], go: humStep, hum: HUM.r26, full: 1, tie: 1 };   // 任務 1 の R27・任務 2 の R26・任務 4 の R30（同じ処理。番地のずれだけ。46 章）
   const mineHit = (w, a) => { for (const q of w.shots) if (!q.own && q.life > 0 && A.hitEn(a, q.x, q.y)) { const b = L2B[q.rec], g = q.age || 0; a.hp -= b ? l2f(b[2][g <= q.dB[0] ? 0 : g <= q.dB[1] ? 1 : 2], b[6], L2ARM[a.arm]) : q.dmg || 0; q.life = 0; } };   // 敵の弾が味方に当たる：記録の威力を味方の装甲で（近・中・遠は出てからのフレーム数）
-  const L2MK = (s, w, o) => { const K = L2MINE[o[7]], e = mk('l2mine', o[3], K.box, { x: s.X(o[0]), y: s.Y(o[1]), ly: 1, ally: 1, col: '#5a8aa0', h: o[7], par: o[8], arm: o[11], dp: K.dp, go: K.go, age: 0 }); s.mine.push(e); s.mineN++; w.enemies.push(e); return e; };
-  const mineStep = (s, w, a) => { const c = l2mid(s); if (!((a.par >> 8) & L2MINEGO)) l2tether(s, a, L2TETHER); else if (Math.abs(s.mx(a.x) - c[0]) > L2PEN.gone[0] || Math.abs(s.my(a.y) - c[1]) > L2PEN.gone[1]) { a.hp = 0; a.gone = 1; return; }
+  const L2MK = (s, w, o) => { const K = L2MINE[o[7]], e = mk('l2mine', o[3], K.box, { x: s.X(o[0]), y: s.Y(o[1]), ly: 1, ally: 1, col: '#5a8aa0', h: o[7], par: o[8], arm: o[11], dp: K.dp, go: K.go, age: 0 });
+    if (K.hum) Object.assign(e, { y: e.y + humH(K.hum), cen: 1, pset: K.hum.pset, pilot: humPilot });   // 人型の味方は物理の機体（位置は胴の中心。配置は足もと）
+    s.mine.push(e); s.mineN++; w.enemies.push(e); return e; };
+  const mineStep = (s, w, a) => { const c = l2mid(s), K = L2MINE[a.h]; if (K.full) a.hp = a.hp0; if (K.tie || !((a.par >> 8) & L2MINEGO)) l2tether(s, a, L2TETHER); else if (Math.abs(s.mx(a.x) - c[0]) > L2PEN.gone[0] || Math.abs(s.my(a.y) - c[1]) > L2PEN.gone[1]) { a.hp = 0; a.gone = 1; return; }
     mineHit(w, a); if (a.hp <= 0) { w.m.ev.push(['boom', a.x, a.y]); l2pen(s, a.dp); return; } a.go(s, w, a); a.age++; };
   // 任務 6 の人型 R21 の会話と時計（検証 49 章。プ＋実）：分かれは置き場の添え値（任務 6 は $0107）で決まる。見つけた時の会話は添え値の下 4 ビット（7）。
   //  添え値の上のバイトのビット 0（late）が 0 の時だけ、出てから時計（61 f ごとに 1）が 60 で会話 10 と罰点 ＋1000、倒されると会話 11 と $2FFC4A に ＋7500（〔訂正 試作 248〕前は「EP ＋7500」。$2FFC4A は画面に出ない数で意味は不明。検証 56.1）。立っていれば倒されて会話 8 だけ。
