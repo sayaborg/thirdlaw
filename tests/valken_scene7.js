@@ -52,3 +52,15 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
   const e = s.act.find(q => q.k7 === 0x6A), y0 = e ? Math.round(s.my(e.y)) : NaN, ty = e && e.ty; let f = 0; while (e && e.hp > 0 && f < 2000) { frame(w); f++; }
   const sx = e ? s.mx(e.x) - s.camL : NaN, sy = e ? s.my(e.y) - s.camT : NaN, ok = !!e && ty === o.y + 8 && e.hp === -1 && (sx < -48 || sy < -32) && sx > -52 && sy > -36;
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 12 の 6A：出た地図の縦 ' + o.y + '、目標 ' + ty + '（＋8）、' + f + ' f で画面の (' + sx.toFixed(1) + ', ' + sy.toFixed(1) + ') に出て消えた（箱 BOX9660 の左 −48・上 −32）'); if (!ok) process.exitCode = 1; }
+// 中ボス 0x30 の踏みつけ（$82:B2A1。検証 133.4。設計の見直し 25）：落ちている間、足もとの箱（横 ±24、下 48〜64 px）が自機の胴体と重なると傷 16。1 回の落ちるうちに 1 回、当たったら中ボスの落ちる速さは 0
+{ const w = play('v:7'), s = w.st, m = w.m, PX = S.gameUnits('v').px; w.ghost = true;
+  const mv = (x, y) => { const dx = x - m.x, dy = y - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; m.om = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
+  const put = x => { const tx = s.X(x), g = S.groundAt(tx, s.Y(0)); mv(tx, g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))); };
+  for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o;   // 中ボスの所まで運ぶ（出る輪の決まりはここでは見ない）
+  for (let k = 0; k < 40 && !s.boss; k++) { put(o.x - 100 + k * 10); for (let f = 0; f < 10; f++) frame(w); }
+  w.ghost = false; const hits = []; let falls = 0, wasF = false;
+  for (let f = 0; f < 3000 && s.boss && s.boss.hp > 0; f++) { const em = s.boss.w && s.boss.w.m; m.hp = m.hpMax; const h0 = m.hp;
+    if (em) { const F = em.vy < 0; if (F && !wasF) falls++; wasF = F; if (F) mv(em.x, em.y - 56 * PX); }   // 落ちている間、自機を足もとの箱の真ん中（下 56 px）に置く
+    frame(w); if (m.hp < h0) hits.push({ f: s.f, fall: falls, dmg: Math.round((h0 - m.hp) / w.dmgJ), vy: em ? em.vy / VPF : NaN }); }
+  const once = new Set(hits.map(h => h.fall)).size === hits.length, ok = hits.length > 0 && once && hits.every(h => h.dmg === 16 && Math.abs(h.vy) < 0.01);
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 7 の中ボスの踏みつけ：落ちた ' + falls + ' 回、当たった ' + hits.length + ' 回（1 回の落ちるうちに 1 回 ' + once + '）、傷 ' + [...new Set(hits.map(h => h.dmg))].join('・') + '、当たったあとの中ボスの縦の速さ ' + hits.map(h => h.vy.toFixed(2)).join('・') + ' px／f'); if (!ok) process.exitCode = 1; }
