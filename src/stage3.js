@@ -258,7 +258,11 @@ const S3 = (function () {
   //  出す位置：中心が画面 x 464。毎フレーム 4 px 左へ。中心が画面 x −224 より左へ出たら終わり（$83:B12D の範囲）。
   //  待ち：終わってから 168 フレーム。ただし数えるのは、自機が前と同じ段にいるあいだだけ。段が変わると、すぐ新しい段に出す。カメラ x 1280 以上では出さない。
   //  当たり：先端（中心から左へ 176 px、幅 8 px、縦は段の ±32 px）だけ（$83:B124）。当たると自機の横の速度を −4 px/f、16 px 左へずらす（毎フレーム）。
-  //  試作の当たり：先端の帯に自機の胴体が入ったら、重さ 60 t（仮）の物とぶつかる。傷 16 は 1 本につき 1 回。縦は胴体の中心が段の ±36 px（床のくぼみに入れば当たらない）。
+  //  試作の当たり：先端の帯に自機の胴体が入ったら、重さ 60 t（仮）の物とぶつかる。縦は胴体の中心が段の ±36 px（床のくぼみに入れば当たらない）。
+  //  〔訂正 試作 287〕傷は先の箱に入っている f ごとに 16（$82:C898。検証 127・128）。続けて受けないのは自機の傷のあとの無敵（GAME_U.v.iframe 24 f、loseJ）が決める。前は 1 本につき 1 回（o.hit）で、無敵と別の決まりだった。
+  //  体の箱（$83:B11B：中心から横 −176〜＋176、縦 ±32）だけが自機に触れている f は、自機の縦の速さを ±1 px/f（ミサイルの縦から離れる向き）にする（傷なし。$82:84F4。検証 127）。試作は縦に ±1 px/f で動く重い物とぶつかる（横の速さは変えない）
+  //  箱はどれも [横の始め, 横の幅, 縦の始め, 縦の幅]（ROM の値）。自機の側の幅は先の帯と同じ（横 ±9・縦 ±4 を足す）
+  const LANE = { nose: [-176, 8, -32, 64], body: [-176, 352, -32, 64], me: [9, 4], dmg: 16, push: [-4, 1], M: 60000 };
   const LANE_WAIT = 300; // 待ち（フレーム）。原作は 168。ユーザーの決定（2026-11-29、案A）：試作のローラーは原作より加速が遅いので長くする。300 は仮
   const band = py => py >= 1088 && py < 1376 ? 1264 : py >= 1376 && py < 1600 ? 1488 : py >= 1600 && py < 1792 ? 1712 : 0;
   function laneTick(w) {
@@ -268,10 +272,12 @@ const S3 = (function () {
       if (b === L.band) { L.t--; if (L.t >= 0) return; }
       if (s.camL >= 1280) return;
       L.band = b; L.t = LANE_WAIT; if (!b) return;
-      L.ms = { x: s.X(s.camL + 464), y: s.Y(b), hit: false }; return;
+      L.ms = { x: s.X(s.camL + 464), y: s.Y(b) }; return;
     }
-    const o = L.ms; o.x -= 4 * PX; const nose = o.x - 176 * PX;
-    if (!w.ghost && m.x > nose - 9 * PX && m.x < nose + 17 * PX && Math.abs(m.y - o.y) < 36 * PX) { if (!o.hit) { o.hit = true; A.hurt(w, 16); } bump(w, m.x + 9 * PX, m.y, 60000, -4 * VPF, 0); }
+    const o = L.ms; o.x -= 4 * PX;
+    const inBox = q => { const dx = (m.x - o.x) / PX, dy = (o.y - m.y) / PX, e = LANE.me; return dx > q[0] - e[0] && dx < q[0] + q[1] + e[0] && dy > q[2] - e[1] && dy < q[2] + q[3] + e[1]; };   // dy：画面の縦（下が正）
+    if (!w.ghost && inBox(LANE.nose)) { A.hurt(w, LANE.dmg); bump(w, m.x + LANE.me[0] * PX, m.y, LANE.M, LANE.push[0] * VPF, 0); }
+    else if (!w.ghost && inBox(LANE.body)) { const up = m.y > o.y ? 1 : -1; bump(w, m.x, o.y, LANE.M, m.vx, up * LANE.push[1] * VPF); }
     if (s.mx(o.x) < s.camL - 224) { L.ms = null; L.t = LANE_WAIT; }
   }
   function step(w, dt) {
