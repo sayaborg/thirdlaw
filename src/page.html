@@ -195,7 +195,7 @@ const ART = /*ART*/;
   // 試験用：自機と、動いている敵メカをすべて倒す（転倒と起き上がりの動きを見る）
   function fall(dir) { topple(w.m, dir); for (const en of w.enemies) if (en.w && en.hp > 0) topple(en.w.m, dir); }
   $('bFallF').addEventListener('click', () => fall(1)); $('bFallB').addEventListener('click', () => fall(-1));
-  for (const id of ['inBack', 'inSho']) $(id).addEventListener('change', () => { P.tBack = (parseFloat($('inBack').value) || 0) * 1000; P.tSho = (parseFloat($('inSho').value) || 0) * 1000; });
+  for (const id of ['inBack', 'inSho']) $(id).addEventListener('change', () => { if (w) { w.m.P.tBack = (parseFloat($('inBack').value) || 0) * 1000; w.m.P.tSho = (parseFloat($('inSho').value) || 0) * 1000; } });
   $('start').addEventListener('click', () => { try { const AC = window.AudioContext || window.webkitAudioContext; if (AC && typeof BGMLIST !== 'undefined' && BGMLIST && !bgmCtx) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = 0.6; bgmGain.connect(bgmCtx.destination); } } catch (e) {}   /* 音は押したときに始める（スマホの決まり） */ started = true; $('start').style.display = 'none'; cv.focus(); last = 0; });
   $('bForce').addEventListener('click', () => { showF = !showF; setP($('bForce'), showF); });
   $('bJoint').addEventListener('click', () => { showJ = !showJ; setP($('bJoint'), showJ); });
