@@ -13,6 +13,7 @@ while IFS= read -r line; do
 done <<'ITEMS'
 echo "== 値の抜け（undefined / NaN。全部の値の組）"; node psets_check.js
 echo "== ブラウザ用の A の一覧の抜け"; node a_lists.js
+echo "== 注の中に入った文"; node comment_code.js
 echo "== ジャンプ"; node jumph.js
 echo "== 着地"; node jumpland.js
 echo "== 着地で止まる"; node landstop.js | head -4
