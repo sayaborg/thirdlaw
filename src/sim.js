@@ -99,11 +99,13 @@ const PDEF = {
 const VK_WALK = { 18: 1.125, 48: 0.625, 50: 0.375, 54: 0.75, 56: 0.625, 102: 1.1875, 104: 1.5, 108: 1.0625 };
 for (const k in VK_WALK) PDEF['v' + k] = { from: 'suit', walk: [VK_WALK[k], PXM] };   // 〔試作 226〕前はどれも種類 10 の組 suit（0.5 px／フレーム）のままだった。〔訂正 試作 229〕場面 10 の種類 12 は横に歩かない（考える処理 $84:9A7A が横を押さない。検証 12 章）ので、試作 227 で足した 18（1.125）は外した。〔訂正 試作 230〕検証 12.2：耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実）なので、18 を戻した
 for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1] };   // レイノスの敵と味方
+// 浮く機体（段階 4。原作は燃料の限り無く、地形の上に浮きつづける）：燃料の欄 fuelT を無限にした組。体と脚と噴射は、もとの組のまま【案】
+PDEF.lyfloat = { from: 'lysuit', fuelT: Infinity };   // 浮いて撃つ敵（原作 $A93C。値の組は原作の表に無いので、敵の機体 lysuit の体）
 for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM], jump: L2BODY[n][4] };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直す。機体は newWorld(組) で複製を持つ）
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; }
+    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; } if (d.fuelT) r.fuelT = d.fuelT;
     PSETS[k] = r; }
 }
 const LEN = ['dMag', 'rollHalf', 'stance', 'hMove', 'hip', 'sho', 'noz', 'box', 'head', 'ankle', 'seg', 'thigh', 'shin', 'legMax', 'toe', 'heel', 'hStand', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'leadMax', 'uArm', 'fArm', 'gunUp', 'jPrep', 'kAcc', 'hDip', 'bp', 'st', 'jMargin', 'hRise', 'hDrop', 'gProbe', 'floorGone', 'footReset', 'nearPad', 'stepMax', 'stepReach', 'footUp', 'swingLift', 'landTol', 'rollFootV', 'airFootV'];
@@ -132,6 +134,10 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function perFrame(o, dt, fps, fn, k = 'acc') { o[k] = (o[k] || 0) + dt * fps; while (o[k] >= 1) { o[k] -= 1; fn(); } }
 // 操縦者の拍子（考えた入力を持ち続ける物）：原作の 1 フレームに 1 回だけ think() で入力を考え、間の呼び出しには考えた入力をそのまま返す（原作も入力は次の拍まで持ち続ける。stepSuit は跳ぶの押した瞬間を自分で作るので、同じ入力を返しても二度は跳ばない）。端数は o.pacc（フレーム）、覚えた入力は o.held
 function heldPerFrame(o, dt, fps, think) { o.pacc = (o.pacc || 0) + dt * fps; if (o.pacc < 1 && o.held) return o.held; o.pacc -= 1; return (o.held = think()); }
+// 速さを追う操縦（段階 4）：機体 m の今の速さから目標の速さ tv（m/s）へ、差の向きにパッドを倒す。無重力では上下も噴射口で（my）、重力の中では上へ足りないときだけ噴射（跳ぶ）。
+//  原作の決まった動きは「次のフレームの速さ」を決めているので、それを目標にすれば、出せる力は機体の物理だけになる（物理の力は足さない）
+//  m が無い（機体がまだ作られていない最初の 1 歩）ときは止まっていると見る
+function chasePad(m, tv) { const mx = Math.sign(tv[0] - (m ? m.vx : 0)), my = Math.sign(tv[1] - (m ? m.vy : 0)); return G === 0 ? { mx, my, jump: false } : { mx, my: 0, jump: my > 0 }; }
 const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
 const sgn = v => v < 0 ? -1 : 1;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -1009,4 +1015,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

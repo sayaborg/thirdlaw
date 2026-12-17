@@ -2,6 +2,7 @@
 //   node tests/draw_hash.js [dist/thirdlaw_dev.html] [--stages]
 // 動きを変えない作りの直し（描き分けを表にする など）で、描く物が 1 つも変わっていないことを確かめる。乱数は固定の列にする。
 // 変わったら、直す前の HTML でも回して、--stages の面ごとの数を比べる。
+// 乱数の列は面ごとに初めからにする（2026-12-17。前は列が面をまたいで続き、1 つの面で乱数を引く回数が変わると、後の面の数も全部変わって見えた）。
 const fs = require('fs'), vm = require('vm'), crypto = require('crypto'), path = require('path');
 const file = process.argv.slice(2).find(a => !a.startsWith('--')) || path.join(__dirname, '..', 'dist', 'thirdlaw_dev.html');
 const html = fs.readFileSync(file, 'utf8');
@@ -23,5 +24,5 @@ let t = 0; const frames = k => { for (let i = 0; i < k; i++) { t += 1000 / 60; r
 const key = (code, down) => (listeners[down ? 'keydown' : 'keyup'] || []).forEach(f => f({ code, repeat: false, preventDefault() {} }));
 frames(5); els.start.click(); key('KeyJ', true);
 const sts = [...html.matchAll(/<option value="([a-z0-9]+:[a-z0-9]+)"/g)].map(m => m[1]); const out = [];
-for (const st of sts) { els.selStage.value = st; els.selStage._l.change.forEach(f => f({ target: els.selStage })); const n0 = n; key('KeyD', true); frames(400); key('KeyD', false); frames(200); out.push(st + ':' + (n - n0)); }
+for (const st of sts) { seed = 1; els.selStage.value = st; els.selStage._l.change.forEach(f => f({ target: els.selStage })); const n0 = n; key('KeyD', true); frames(400); key('KeyD', false); frames(200); out.push(st + ':' + (n - n0)); }
 console.log('面 ' + sts.length + '・描く命令 ' + n + ' 回、照合の値 ' + H.digest('hex').slice(0, 10)); if (process.argv.includes('--stages')) console.log(out.join(' '));
