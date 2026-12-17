@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, B, G0, newCarry, PSETS, GAME_U, L2BODY, L2WPN, gameUnits, setWorld, setGravity, useP, setEnemies, setSolids, newWorld, setGame, fullHp, valkenArms, leynosArms, l2Arms };
+  const A = node ? require('./sim.js') : { B, G0, newCarry, PSETS, GAME_U, L2BODY, L2WPN, gameUnits, setWorld, setGravity, useP, setEnemies, setSolids, newWorld, setGame, fullHp, valkenArms, leynosArms, l2Arms };
   const ST1 = node ? require('./stage1.js') : { stage1Solids, stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const { S1B: s1b, S2: s2, S3: s3, L1: l1, LS: ls, VS: vs } = M;
@@ -47,8 +47,8 @@ const GM = (function () {
     A.setWorld(S.g === 'sel' ? A.G0 * opt.g : A.G0); if (S.g === 0) A.setGravity(0);
     if (S.pset) { A.PSETS.player = A.PSETS[S.pset]; A.useP(A.PSETS.player); }   // 面の作品の自機の値の組（setWorld で元に戻る）。機体を選んだときは applyMech が入れ直す
     A.setEnemies(S.enemies || []); if (S.solids) A.setSolids(S.solids);
-    if (S.thr) { A.P.tBack = (opt.tBack || 0) * 1000; A.P.tSho = (opt.tSho || 0) * 1000; }
-    const nw = A.newWorld(); nw.carry = carry; if (S.init) S.init(nw); return nw;
+    const nw = A.newWorld(); nw.carry = carry; if (S.thr) { nw.m.P.tBack = (opt.tBack || 0) * 1000; nw.m.P.tSho = (opt.tSho || 0) * 1000; }   // 噴射の強さ（画面の入力）は自機の値の組へ
+    if (S.init) S.init(nw); return nw;
   }
   // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
   //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越す（原作どおり）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）【案：装備の画面ができるまで】
@@ -67,7 +67,7 @@ const GM = (function () {
     ['R5', 'レイノス2 任務 5　攻略ポイント', ['l2:5']], ['R6', 'レイノス2 任務 6　宇宙要塞', ['l2:6']], ['R7', 'レイノス2 任務 7　機動兵器 QZ', ['l2:7']]].map(([id, name, st]) => ({ id, name, st }));
   // 機体を入れる（面の作品と、画面で選んだ機体から）。opt：{ mech：機体の欄の値（'auto' は面の作品の機体）、enArms：敵も一式の武器を使うか、l2w：レイノス2 の 1 つ目の武器 }。返す値は使う機体の名前
   function applyMech(w, stage, opt) { const game = STAGES[stage].game, sel = opt.mech, mech = sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel;   /* 知らない値（試験の仮の画面の空の値など）は「面の作品の機体」として扱う。試作 185 で直した：前は耐久力が NaN になっていた */
-    { const keep = { tBack: A.P.tBack, tSho: A.P.tSho }; A.PSETS.player = A.PSETS[MECHS[mech].pset]; A.useP(A.PSETS.player); Object.assign(A.P, keep); }   /* 試作 189 で直した：機体の値の組を入れると、面が先に決めた値（磁石の靴 aMag、噴射の強さの欄 tBack・tSho）が消えていた。試作 177 から、画面の版では無重力の面（ステージ3 の外・大気圏突入・レイノス2 任務 6）の磁石の靴が切れていた。段階 3 で aMag は世界 w の値に移したので、ここで守る必要はなくなった */
+    { const keep = { tBack: w.m.P.tBack, tSho: w.m.P.tSho }; A.PSETS.player = A.PSETS[MECHS[mech].pset]; A.useP(A.PSETS.player); Object.assign(w.m.P, keep); }   /* 試作 189 で直した：機体の値の組を入れると、面が先に決めた値（磁石の靴 aMag、噴射の強さの欄 tBack・tSho）が消えていた。試作 177 から、画面の版では無重力の面（ステージ3 の外・大気圏突入・レイノス2 任務 6）の磁石の靴が切れていた。段階 3 で aMag は世界 w の値に移したので、ここで守る必要はなくなった */
     w.m.wv = GAMES[MECHS[mech].game].arms(opt); const n = w.m.hpMax / w.dmgJ / (w.hpK || 1); A.setGame(w, game || 'v');   // 面の作品の単位（sim.js の GAME_U）
     w.enArms = !!opt.enArms;   /* 敵の武器：原作どおりの弾か、自機と同じ一式の武器か（計画 C の残り。試作 185。試作 191 から、ヴァルケンの敵メカ・レイノスの敵の機体と脚で歩く敵・レイノス2 の歩く機体と強い機体にも） */
     w.hpK = game && mech !== game ? mechJ(mech) / mechJ(game) : 1; A.fullHp(w, n); return mech; }   // 別の作品の機体：耐久力は機体の J の比で（面の係があとで満たすときも w.hpK を使う）
