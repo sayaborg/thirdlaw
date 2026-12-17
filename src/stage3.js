@@ -173,7 +173,7 @@ const S3 = (function () {
       else { const a = (e.t <= 32 ? 1 : -1) * 0.053 * VPF * FPS; e.vx += e.ux * a / FPS; e.vy += e.uy * a / FPS; if (e.t >= 64) { e.ph = 0; e.t = 0; e.wait = Math.max(0, e.wait - 2); } }
       e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = Math.floor(e.t / 6) % 4;
       if (A.solidAt(e.x, e.y)) { e.x -= e.vx / FPS; e.y -= e.vy / FPS; e.vx = e.vy = 0; }
-      if (near(w, e, 8, 8)) { const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; if (!w.ghost) A.impulse(m, e.x, e.y, 9000 * (m.x - e.x) / L, 9000 * (m.y - e.y) / L); A.hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }
+      if (near(w, e, 8, 8)) { const L = Math.hypot(m.x - e.x, m.y - e.y) || 1, J = m.P.M * VM.EA28[7] * VPF; if (!w.ghost) A.impulse(m, e.x, e.y, J * (m.x - e.x) / L, J * (m.y - e.y) / L); A.hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }   // 触れると離れる向きに 3.5 px／f（$82:C0AE → $82:EA28 の段 7。検証 118。プ＋実）。〔訂正 試作 283〕前は 9000 N·s（約 0.2 px/f、原作の 17 分の 1）
     },
     inf(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩兵（下の infStep。ヴァルケンの場面 12 の歩兵 62 も同じ）
       ground(e, 8); const q = infStep(e, Math.sign(dxp || 1));

@@ -29,6 +29,12 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
 { const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const o = s.todo.find(o => o.k === 52 && o.x > 600); s.todo = [o]; m.x = s.X(o.x + 100); let e = null, x0 = 0; const fr = [], dx = [], vx = [], fall = [];
   for (let f = 0; f < 600 && fr.length < 3; f++) { frame(w); if (!e) { e = s.act.find(q => q.k7 === 52); if (!e) continue; x0 = e.x; } else if (e.hp > 0) vx.push(+(s.mx(e.x) - s.mx(x0)).toFixed(4)); x0 = e.x;
     for (const b of w.shots.filter(b => b.mv === 'fall' && !b.seen)) { b.seen = 1; fr.push(s.f); dx.push(Math.round(s.mx(b.x) - s.mx(e.x))); b.y0 = b.y; fall.push(b); } }
-  for (let k = 0; k < 2; k++) frame(w); const drop = fall.length && fall[0].y < fall[0].y0, gap = fr.slice(1).map((f, i) => f - fr[i]), b = fall[0];
+  for (let k = 0; k < 2; k++) frame(w); const last = fall[fall.length - 1], drop = !!last && last.y < last.y0, gap = fr.slice(1).map((f, i) => f - fr[i]), b = fall[0];
   const ok = !!e && gap.join() === '29,29' && dx.join() === '14,2,-10' && vx.every(v => Math.abs(v + 1.5) < 0.01) && drop && b.dmg === 20 && !w.enemies.includes(b);
-  console.log((ok ? 'ok  ' : 'NG  ') + '配置の 52：爆弾の間 ' + gap.join('・') + ' f、出る所 ' + dx.join('・') + ' px、横の速さ ' + [...new Set(vx)].join('・') + '、爆弾はすぐ落ちる ' + drop + '、傷 ' + (b && b.dmg) + '、耐久 ' + (e && e.hp0)); }
+  console.log((ok ? 'ok  ' : 'NG  ') + '配置の 52：爆弾の間 ' + gap.join('・') + ' f、出る所 ' + dx.join('・') + ' px、横の速さ ' + [...new Set(vx)].join('・') + '、3 発目（画面の中）はすぐ落ちる ' + drop + '、傷 ' + (b && b.dmg) + '、耐久 ' + (e && e.hp0)); }
+// 4. 場面 9 の投げる物（$82:CBBA。検証 119。試作 283）：床で縦の速さの符号を反対にして 2 px 上へ、何度でも跳ねる。時間では消えず、画面の箱の外で消える
+{ const w = play('v:9'), s = w.st, m = w.m; w.ghost = true; frame(w); const x = s.X(s.camL + 200), g = S.groundAt(x, s.Y(s.camT)), q = { x, y: g + 40 * S.gameUnits('v').px, vx: -1.125 * VPF, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, art: 'shotEn', mv: 'bounce', boom: 1, thru: 1, t: 0 };
+  w.shots.push(q); const bn = []; let pv = 0, f = 0;
+  for (; f < 900 && w.shots.includes(q); f++) { frame(w); const v = -q.vy / VPF; if (pv > 0 && v < 0) bn.push(pv.toFixed(3) + '→' + v.toFixed(3)); pv = v; }
+  const flip = bn.length > 0 && bn.every(t => { const [a, b] = t.split('→').map(Number); return Math.abs(b + a + 0.148) < 0.002; }), ok = flip;
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 9 の投げる物：跳ねた ' + bn.length + ' 回（縦の速さ 下が正 ' + bn.slice(0, 3).join('・') + '。跳ねたあと ＝ −（前 ＋ 重さ 0.148））、' + f + ' f で消えた（画面の外か壁）'); }
