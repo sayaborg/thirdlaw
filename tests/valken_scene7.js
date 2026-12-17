@@ -47,3 +47,8 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
   const stop = xs.every((v, i) => i === 0 || Math.abs(v) <= Math.abs(xs[i - 1])) && xs[xs.length - 1] === 0, end = tr.length ? tr[tr.length - 1][2] : 0;
   const ok = same && g && stop && q.dmg === 2 && end >= 448 - 8 && Math.abs(d0 + 10) <= 1;
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 11 の落とす物：' + got.length + ' つ同じ所 ' + same + '、ボスとの横の差 ' + d0 + '（傾き 0 は −10。そのフレームのボスの動きぶんずれる）、初めの速さ ' + (tr[0] ? tr[0][0].toFixed(2) + '・' + tr[0][1].toFixed(2) : '-') + '、縦の増え 1/32 ' + g + '、横は 0 へ ' + stop + '、消えた地図の縦 ' + Math.round(end) + '（448 で爆発）、傷 ' + (q && q.dmg)); }
+// 6. 場面 12 の種類 6A：目標の高さは出た高さ ＋ 8（$84:C5CE。検証 124）。箱 BOX9660（横 −48〜303）の外で消える（検証 125。試作 286）
+{ const w = play('v:12'), s = w.st; w.ghost = true; frame(w); const o = { k: 0x6A, x: Math.round(s.camL) + 290, y: Math.round(s.camT) + 40 }; s.todo = [o]; frame(w);
+  const e = s.act.find(q => q.k7 === 0x6A), y0 = e ? Math.round(s.my(e.y)) : NaN, ty = e && e.ty; let f = 0; while (e && e.hp > 0 && f < 2000) { frame(w); f++; }
+  const sx = e ? s.mx(e.x) - s.camL : NaN, sy = e ? s.my(e.y) - s.camT : NaN, ok = !!e && ty === o.y + 8 && e.hp === -1 && (sx < -48 || sy < -32) && sx > -52 && sy > -36;
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 12 の 6A：出た地図の縦 ' + o.y + '、目標 ' + ty + '（＋8）、' + f + ' f で画面の (' + sx.toFixed(1) + ', ' + sy.toFixed(1) + ') に出て消えた（箱 BOX9660 の左 −48・上 −32）'); if (!ok) process.exitCode = 1; }
