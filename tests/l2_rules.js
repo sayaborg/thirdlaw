@@ -3,7 +3,7 @@ const S = require('../src/sim.js'), VS = require('../src/vscene.js'); require('.
 const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 const T = VS.kit.l2t, P = S.PXM;
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
-const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
+const run = (w, n, f, k = 1) => { const m = w.m; for (let i = 0; i < n; i++) { for (let j = 0; j < k; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60 / k); VS.cam(w); VS.step(w, 1 / 60 / k); } m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
 const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 1. 車の装甲（検証 29.2 の例）：威力 233 の種類 0 は ほかの車 14・先頭 7、威力 3966 は 276・184
 { const f = (pw, a) => S.armDmg(pw, 0, T.L2AR.en[a]); const got = [f(233, 29), f(233, 28), f(3966, 29), f(3966, 28)];
@@ -93,7 +93,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   for (const up of [20, 400]) { a.y = y0 + up * S.PXM; a.ph = 'fall'; a.vy = 0; a.vx = 0; let n = 0, v = 0; run(w, 600, () => { at(w, s, 700); if (a.ph === 'fall') v = a.vy; if (a.ph === 'land') n++; else if (n) return 1; }); got.push([up, v.toFixed(2), n]); }
   say(got[0][2] === 27 && got[1][2] === 72, 'R28 の着地：' + got.map(q => q[0] + ' px 上から（着く前の速さ ' + q[1] + '）' + q[2] + ' 拍').join('、') + '（原作 27・72）'); }
 // 15. 任務 3 の印（$002FFC02 のビット 4。検証 56.8・60.1。試作 249）：試合の時計（1＝61 拍。相手が出た時から）が 120 に着いても相手が残っていれば立ち、面をまたいで（w.carry.flag.late3）任務 6 の R21 の見つけた時の会話を 13 にする。先に倒せば立たない
-{ const res = []; for (const left of [1, 0]) { const { w, s } = mk(23); w.ghost = 1; run(w, 400, () => s.foe); let at = -1; run(w, 120 * 61 + 5, () => { if (!left && s.foe) s.foe.hp = 0; if (w.carry.flag.late3 && at < 0) at = s.f - s.clk0; }); res.push([!!w.carry.flag.late3, at]); }
+{ const res = []; for (const left of [1, 0]) { const { w, s } = mk(23); w.ghost = 1; run(w, 400, () => s.foe, 4); let at = -1; run(w, 120 * 61 + 5, () => { if (!left && s.foe) s.foe.hp = 0; if (w.carry.flag.late3 && at < 0) at = s.f - s.clk0; }, 4); res.push([!!w.carry.flag.late3, at]); }   // 4：画面と同じ 1/240 秒の刻み（相手は物理の体。l2_duel.js の注）
   const { w, s } = mk(26); w.ghost = 1; w.carry.flag.late3 = 1; VS.kit.l2t.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); run(w, 1); const o = s.d.l2.sp.find(q => q[7] === '60A37A4'), e = { h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8], ph: 'wait' }; s.act.push(e); run(w, 2);
   say(res[0][0] && res[0][1] === 120 * 61 && !res[1][0] && s.tk === 13, '任務 3 の印：相手が残る時 ' + res[0].join('・') + ' 拍、先に倒した時 ' + res[1][0] + '、印のあと任務 6 の R21 を見つけた会話 ' + s.tk + '（原作 立つ・120×61 拍、立たない、13）'); }
 // 16. 任務の段階（検証 60.3・60.4・61.1。試作 249）：任務 6 は中心の横 5120 以上で敵が 0 なら右の限界を 8192 へ（敵が残る間は開けない）。任務 7 は時計 20 で会話 1、60 で下の限界を開ける（下へ寄せ始める）
