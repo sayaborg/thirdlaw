@@ -231,4 +231,16 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const big = s.cars && s.cars.find(c => c.role === 'big'), at = x => { big.x = s.X(x); big.hp = big.hp0 || 600; big.gone = 0; s.arrived = 0; run(w, 1); return s.arrived ? 1 : 0; };
   const got = big ? [at(s.W - 80), at(18432 - 2), at(18432 + 2)].join('・') : '-';
   say(got === '0・0・1', '大きい車が着く所：地図の右の端 −80・18430・18434 px で ' + got + '（原作 18432 px 以上で着く。画面の中心から ' + (big ? Math.round(Math.abs(s.mx(big.x) - (s.camL + s.vw / 2))) : '-') + ' px）'); }
+// 38. 向きと出る所（検証 258・259・261。試作 316）：艇の向きは自機の側（動く向きでない）、R11 の部品 112 の誘導弾は表の行 4 から 0 へ、戦車の前は広げた画面の外でだけ自機の側へ
+{ const { w, s } = mk(22); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.act = []; w.enemies.length = 0; const m = w.m, inp = { mx: 0, aimX: m.x + 10, aimY: m.y };
+  const b = { type: 'l2fly', ext: 1, h: '60A05D4', par: 0, hp: 5000, hp0: 5000, hr: [22 * P, 14 * P], x: m.x - 200 * P, y: m.y + 120 * P, hy: m.y + 120 * P, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, hung: 0, hv: -3, mv: 'go', life3: 999 };
+  s.act.push(b); w.enemies.push(b); frame(w, inp); const boatF = b.face + '/' + Math.sign(b.hv);
+  const R = T.R11.msl, seq = []; for (let mn = R.n; mn > 0; mn--) seq.push(R.at[mn - 1].join(','));
+  say(boatF === '1/-1' && seq.join(' ') === '32,-68 56,-60 8,-76 32,-68 56,-60', '向きと出る所：艇の向き／動く向き ' + boatF + '（原作 自機の側）、R11 の誘導弾の出る所 ' + seq.join(' ') + '（原作 (32,−68) (56,−60) (8,−76) (32,−68) (56,−60)）'); }
+// 39. 戦車の前（検証 261。試作 316）：見える画面を 127 px 広げた枠の中では前を変えない（自機が後ろへ回っても）、外へ出た f に自機の側へ
+{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === '60A4190'), mv = x => { const d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); };
+  s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); mv(o[0] - 150); let e = null, n = 0; while (!e && n++ < 120) { frame(w, {}); e = s.act.find(q => q.h === '60A4190'); }
+  const f0 = e && e.face; if (e) { e.x = s.X(o[0]); mv(o[0] + 100); for (let i = 0; i < 5; i++) { frame(w, {}); e.hp = e.hp0; } } const f1 = e && e.face;
+  if (e) { mv(o[0] + 700); for (let i = 0; i < 5; i++) { frame(w, {}); e.hp = e.hp0; } } const f2 = e && e.face;
+  say(f0 === -1 && f1 === -1 && f2 === 1, '戦車の前：自機が左 ' + f0 + '、後ろ（右 100 px、画面の中）へ回って ' + f1 + '、右 700 px（画面の外）で ' + f2 + '（原作 −1・−1・1）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
