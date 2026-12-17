@@ -332,6 +332,8 @@
   // 宇宙の小さい敵の動き（$060A0234 の 0A44・0AB4。検証 15.1・20 章。プ＋実。単位は px／f）：0A44 で残り時間を 16＋（乱数 & 48）f に、的を自機の位置から各軸 ((乱数 & 7) − 3)×16 px ずらした所に決め、
   //  的への向きに大きさ acc の加速を持つ。0AB4 は毎 f その加速を速さに足し、各軸 ±max で止める。残り時間が尽きたら 0A44 へ。〔試作 237〕前は画面の横 64〜192 の往復（flyMove）を借りていた。
   //  縦で地形に当たって縦の速さが下向きなら着く段 09AC へ移る（重力のある所の道）が、試作の配置は無重力の所だけなので入れていない【未】
+  //   〔訂正 設計の見直し 35〕任務 6 の要塞の中（重力のある所）の R14 は地面の段で歩き跳ぶ（検証 206・208：場の印 $002A0026 のビット 0 で飛ぶ／地面が分かれる。試合の 1 人目と同じ処理）。
+  //   試作は、無重力でない拍に飛ぶ R14 を地面の段の物理の機体へ切りかえる（行 HUM.d1、位置は胴の中心のまま。そのあと落ちて着く）。重力のある所から無重力へ戻る道は原作の配置に無いので持たない
   const R14M = { t: [16, 48], off: [7, 3, 16], acc: 2 / 16, max: 3 };
   const r14Move = (s, w, e) => { const m = w.m; if (e.vx == null) { e.vx = 0; e.vy = 0; }
     if (!(e.t14 > 0)) { const B = () => Math.floor(rnd(s) * 256), O = R14M.off, tx = m.x + ((B() & O[0]) - O[1]) * O[2] * PX, ty = m.y + ((B() & O[0]) - O[1]) * O[2] * PX, L = Math.hypot(tx - e.x, ty - e.y) || 1;
@@ -533,8 +535,8 @@
     '60A0158'(s, w, e) { r4bomb(s, w, e); },
     '6036A84'(s, w, e) { blastStep(s, w, e); },
     '6036D70'(s, w, e) { r4spread(s, w, e); },
-    '60A013C'(s, w, e) { const g = gl1(w);   // 上の R14
-      r14Move(s, w, e); r14Gun(s, w, e, (e.par & 255) || (g + 1 >= 4 ? 1 : 0)); },
+    '60A013C'(s, w, e) { const g = gl1(w);   // 上の R14。重力のある所では地面の段（試合の 1 人目と同じ行 HUM.d1。物理の機体）
+      if (!e.hum && !l2zg(s)) { e.y -= humH(HUM.d1); humMk(e, HUM.d1); } if (!e.hum) r14Move(s, w, e); r14Gun(s, w, e, (e.par & 255) || (g + 1 >= 4 ? 1 : 0)); },
     '60A4190'(s, w, e) { const m = w.m, dx = m.x - e.x, side = dx > 0 ? 1 : -1, R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1)), want = l2lim(dx, m.y - e.y, side, L2LIM.tank);   // 上の R5
       if (e.gate) { const G = R5.gate, k = e.age % G.cyc; if (k < 2 * G.n && k % 2 === 0) { const o = { x: e.x + G.at[0] * PX, y: e.y - G.at[1] * PX }, a = l2lim(m.x - o.x, m.y - o.y, Math.sign(m.x - o.x) || 1, L2LIM.gate), sd = R(G.side[0], G.side[1]), c = Math.cos(a), sn = Math.sin(a);
         l2shot(w, '060391C8', o.x + (c * G.fwd - sn * sd) * PX, o.y + (sn * G.fwd + c * sd) * PX, Math.atan2(sn, c)); } return; }

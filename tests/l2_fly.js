@@ -15,6 +15,11 @@ for (const [n, h, name] of [[26, '60A013C', 'R14'], [24, '60A05D4', 'R3']]) {
   if (name === 'R14') say(vmax <= 3 + 1e-9 && vmax > 2.5 && dmax <= 2 / 16 + 1e-9, name + '：20 秒で横の速さの最大 ' + vmax.toFixed(2) + ' px／f（原作 3）、1 f の変化の最大 ' + dmax.toFixed(3) + '（原作 2/16）、自機からの横 ' + near.toFixed(0) + '〜' + far.toFixed(0) + ' px');
   else say(vmax <= 8 + 1e-9 && stops.length > 0 && stops.every(v => v >= 60 && v <= 240), name + '：20 秒で横の速さの最大 ' + vmax.toFixed(2) + ' px／f（原作 8 まで）、止まった長さ ' + stops.join('・') + ' f（原作 60〜240）、自機からの横 ' + near.toFixed(0) + '〜' + far.toFixed(0) + ' px');
 }
+// 任務 6 の R14（検証 206・208）：無重力の所では飛ぶ。要塞の中（重力のある所）では地面の段（試合の 1 人目と同じ行 HUM.d1）で歩き跳ぶ。物理の機体なので 1/240 秒ずつ進める
+{ const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; const ph = new Set(); let air = 0, gnd = 0, all = 0;
+  for (let i = 0; i < 5000; i++) { for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 60); m.hp = m.hpMax; w.shots = w.shots.filter(o => o.own);
+    for (const e of s.act) if (e.h === '60A013C' && e.hp > 0) { if (!s.gOn) { if (e.hum) air++; continue; } all++; if (e.plan) { gnd++; ph.add(e.plan.ph); } } }
+  say(air === 0 && all > 0 && gnd >= all * 0.99 && ['walk', 'crouch', 'rise', 'land'].every(p => ph.has(p)), '任務 6 の R14：無重力の所で地面の段 ' + air + ' 拍、要塞の中で地面の段 ' + gnd + '／' + all + ' 拍（切りかえた拍だけ段が無い）、段 ' + [...ph].join('・')); }
 // 試合の 2 人目（R12[1]。検証 23 章）：弾の出る所は機体から腕に沿って (−12〜＋19, ＋7〜＋14) px を腕の向きで回した所、弾の向きは腕の向き（自機の方）のまま
 { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 1; run(w, 400, () => {}); const e = s.foe;
   if (!e || e.duel !== 1) say(false, '試合の 2 人目が出なかった');
