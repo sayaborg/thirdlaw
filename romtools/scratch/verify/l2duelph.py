@@ -17,7 +17,7 @@ b = OT + 120 * int(os.environ.get('OBJ', '112'));   # 検証 231：環境変数 
 ps = None; t = 0; res = collections.defaultdict(collections.Counter); pvy = 0; info = None
 for f in range(int(sys.argv[1])):
     e.poke8(OT + 120 * 3 + 0x1C, 700 >> 8); e.poke8(OT + 120 * 3 + 0x1D, 700 & 255)
-    e.step(['LEFT'] if (f // 90) % 2 else ['RIGHT'])
+    e.step(['RIGHT'] if os.environ.get('RIGHT') and f < int(os.environ['RIGHT']) else (['A'] if f % 20 < 3 else []) if os.environ.get('RIGHT') else ['LEFT'] if (f // 90) % 2 else ['RIGHT'])   # 検証 232：RIGHT＝n なら n f 右へ歩いてから立ち、20 f ごとに A（会話を送る）
     s = L(b) & 0xFFFF
     if s != ps:
         if (want is None or ps in want) and info: res[('%04X' % ps, '%08X' % info[0], '重い' if info[1] >= 96 else '')][t] += 1

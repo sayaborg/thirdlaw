@@ -202,4 +202,10 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   run(w, 1); b.si = 0; b.st = null; b.vx = 3; let act = 0, still = 0, pick = 0;
   for (let i = 0; i < 200; i++) { run(w, 1); const S = b.st; if (!S || S.k !== 'stop') { if (act) break; continue; } if (S.t === 0) pick++; else { act++; if (b.vx === 0) still++; } }
   say(pick === 1 && act === 68 && still === 21, 'R11 の止まる段：選ぶ f ' + pick + '、動きの f ' + act + '（うち止まったまま ' + still + '）（原作 速さ×16＋1 ＝ 49 f のあと待つ 19 f、行のあいだ 1 f）'); }
+// 30. 吊っている間の艇の速さ（検証 229。試作 308）：機体を吊っている間は横の上限が半分（4 px／f）、離すと 8 px／f に戻る
+{ const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; w.enemies.length = 0; const m = w.m;
+  const b = { type: 'l2fly', ext: 1, h: '60A05D4', par: 0, hp: 5000, hp0: 5000, hr: [22 * P, 14 * P], x: m.x + 600 * P, y: m.y + 120 * P, hy: m.y + 120 * P, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, hung: 0 };
+  s.act.push(b); w.enemies.push(b); b.kid = { hp: 1, hang: { to: b } }; const top = n => { let v = 0; for (let i = 0; i < n; i++) { m.x = b.x - 600 * P; run(w, 1, null, 4); v = Math.max(v, Math.abs(b.hv || 0)); } return v; };
+  const v1 = top(120); delete b.kid.hang; const v2 = top(120);
+  say(v1 === 4 && v2 === 8, '吊っている間の艇の速さ：吊っている間 ' + v1 + '・離したあと ' + v2 + ' px／f（原作 4・8）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
