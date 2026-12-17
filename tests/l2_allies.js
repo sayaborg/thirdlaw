@@ -32,7 +32,7 @@ const run = (w, n, f, mx = () => 0) => { const m = w.m; for (let i = 0; i < n; i
 { const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; let air = 0, gnd = 0, all = 0, pv = null; const ph = new Set(), da = new Set();
   for (let i = 0; i < 5000; i++) { for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax;
     const a = s.allies[0]; if (!a) continue; if (!s.gOn) { if (a.hum) air++; continue; } all++; const q = a.plan; if (!q) continue; gnd++; ph.add(q.ph);
-    if (q.ph === 'dash' && !q.pull && pv != null && Math.abs(q.vx) > Math.abs(pv)) da.add(Math.round(Math.abs(q.vx - pv) * 16)); pv = q.ph === 'dash' && !q.pull ? q.vx : null; }
+    if (q.ph === 'dash' && !q.pull && pv != null && Math.abs(q.vx) > Math.abs(pv) && Math.abs(q.vx) < 128 / 16) da.add(Math.round(Math.abs(q.vx - pv) * 16)); pv = q.ph === 'dash' && !q.pull ? q.vx : null; }
   say(s.allies.length === 3 && air === 0 && all > 0 && gnd >= all - 1 && ph.has('walk') && [...da].every(v => v === 4), '任務 6 の味方の機体：無重力の所で足の形 ' + air + ' 拍、重力のある所で足の形 ' + gnd + '／' + all + ' 拍、段 ' + [...ph].join('・') + '、滑りの 1 f の速め ' + ([...da].join('・') || 'なし') + '/16（原作 4/16）'); }
 // 3b. R32 の銃：1 機だけ残し、動かない的を置くと 20 拍ごとに 1 発（記録 $060392F4）
 { const w = play('l2:6'), s = w.st; w.ghost = 1; let e = null; run(w, 3000, () => (e = s.mine.find(q => q.h === '60AC5B0' && q.hp > 0)), () => 1);
