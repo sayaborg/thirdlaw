@@ -50,9 +50,9 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 8. 地上の味方 R28（検証 41.1）：立つ・歩くの長さは 60・120・180・240 f（切りかえの 1 f を含めて 61〜241 も）、歩く速さは 0.625 px／f。R29（任務 2。始めの組）は立ったまま動かない（42.1）
 { const at = (w, s, x) => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; };
   const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const seq = new Map(), vs = new Set();
-  run(w, 60 * 30, () => { at(w, s, 700); for (const a of s.mine) { const q = seq.get(a) || seq.set(a, { ph: a.ph, n: 0, x: a.x, L: [] }).get(a); if (a.ph !== q.ph) { if (q.ph === 'stand' || q.ph === 'walk') q.L.push(q.ph + ' ' + q.n); q.ph = a.ph; q.n = 0; } q.n++; if (a.ph === 'walk' && q.ph === 'walk' && q.n > 1) vs.add(((a.x - q.x) / S.PXM).toFixed(3)); q.x = a.x; } });
+  run(w, 60 * 30, () => { at(w, s, 700); for (const a of s.mine.filter(a => a.h === '60AA878')) { const q = seq.get(a) || seq.set(a, { ph: a.ph, n: 0, x: a.x, L: [] }).get(a); if (a.ph !== q.ph) { if (q.ph === 'stand' || q.ph === 'walk') q.L.push(q.ph + ' ' + q.n); q.ph = a.ph; q.n = 0; } q.n++; if (a.ph === 'walk' && q.ph === 'walk' && q.n > 1) vs.add(((a.x - q.x) / S.PXM).toFixed(3)); q.x = a.x; } });
   const L = [...seq.values()].flatMap(q => q.L.slice(1)), lens = L.map(t => +t.split(' ')[1]);
-  const g2 = mk(22); g2.w.ghost = 1; run(g2.w, 300); const r29 = g2.s.mine[0], x0 = r29 && r29.x; run(g2.w, 600); const K = g2.s.d.l2.keys, c = g2.s.camT + g2.s.vh / 2, early = g2.s.act.filter(e => K[e.o10] < c).length;
+  const g2 = mk(22); g2.w.ghost = 1; run(g2.w, 300); const r29 = g2.s.mine.find(a => a.h === '60AD394'), x0 = r29 && r29.x; run(g2.w, 600); const K = g2.s.d.l2.keys, c = g2.s.camT + g2.s.vh / 2, early = g2.s.act.filter(e => K[e.o10] < c).length;
   say(seq.size === 4 && L.length >= 8 && lens.every(n => [60, 120, 180, 240].includes(n) || [61, 121, 181, 241].includes(n)) && [...vs].every(v => Math.abs(Math.abs(+v) - 0.625) < 1e-6) && r29 && r29.x === x0,
     '地上の味方：任務 1 の ' + seq.size + ' 体、立つ・歩くの長さ ' + [...new Set(lens)].sort((a, b) => a - b).join('・') + ' f、歩く速さ ' + [...vs].join('・') + ' px／f。任務 2 の R29 ' + (r29 ? '動いた ' + ((r29.x - x0) / S.PXM).toFixed(2) + ' px' : '無し')); }
 // 9. 味方の傷と罰点（検証 40.1・41）：敵の弾は味方の装甲で減る（記録 $06039114 の威力 457 は装甲 5 で 30）。倒されると任務 1 の地上の味方は罰点 ＋600、任務 6 の艇は 0

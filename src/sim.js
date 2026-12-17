@@ -116,7 +116,7 @@ for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM
 //  acc：[横のいちばん大きい加速, 上へのいちばん大きい加速（px／f²）, 1 px の長さ m]。主噴射は真下へしか噴けないので、
 //  横へ a で押しながら浮くには、傾き θ ＝ atan(a ÷ g) と推力 √(g² ＋ a²)。上へ a で昇るには推力 g ＋ a。その大きい方（g は 1 G。機体の値なので面の重力によらない）
 //  無重力では、押す加速 zgA（どの向きも同じ）を横と上の大きい方にし、背中と肩の噴射口の推力を同じ割合で変える（3 基の割り振り zgAlloc が出せるように）
-function thrustFromAcc(r, acc) { const a2 = acc[3] ? G0 / (acc[3] * acc[2] * 3600) : 1, ax = acc[0] * a2 * acc[2] * 3600 / G0, ay = acc[1] * a2 * acc[2] * 3600 / G0;   // acc[3]：原作の重さ（px／f²）。空の段を airK の時間で進める物は、加速も κ² 倍（1 G の世界での値） r.thrust = Math.max(Math.hypot(1, ax), 1 + ay); r.boostLean = Math.atan(ax);
+function thrustFromAcc(r, acc) { const a2 = acc[3] ? G0 / (acc[3] * acc[2] * 3600) : 1, ax = acc[0] * a2 * acc[2] * 3600 / G0, ay = acc[1] * a2 * acc[2] * 3600 / G0; r.thrust = Math.max(Math.hypot(1, ax), 1 + ay); r.boostLean = Math.atan(ax);   // acc[3]：原作の重さ（px／f²）。空の段を airK の時間で進める物は、加速も κ² 倍（1 G の世界での値）
   const k = Math.max(ax, ay) * G0 / r.zgA; r.zgA *= k; r.tBack *= k; r.tSho *= k; }
 const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直す。機体は newWorld(組) で複製を持つ）
 function buildPsets() {
