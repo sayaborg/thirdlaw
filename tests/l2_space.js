@@ -52,9 +52,10 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
   const gaps = x0.slice(1).map((x, i) => Math.round(x - x0[i])), v13 = (s.mx(cs[0].x) - x0[0]) / 302;
   say(cs.length === 6 && gaps.join() === '63,58,48,172,212' && Math.abs(v13 - 1.5) < 0.01 && own >= 12, '補給部隊：' + cs.length + ' 台、間 ' + gaps.join('・') + ' px、速さ ' + v13.toFixed(2) + ' px／f、先頭の車が 5 秒で撃った ' + own + ' 発（原作 120 f に 10 f おき）、前の敵の減り ' + (9999 - foe.hp)); }
 { const w = play('l2:7'), s = w.st; w.ghost = 1; const sp = {};   // 9. 任務 7 の QZ の部品の銃（R23）：7・13・16 px／f
-  run(w, 60 * 20, () => { for (const q of w.shots) if (!q.own && !q.qz) { q.qz = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } if (s.qz) s.qz.hp = s.qz.hp0; });
+  let pairs = 0, par = 0, gap = []; run(w, 60 * 20, () => { const nw = []; for (const q of w.shots) if (!q.own && !q.qz) { q.qz = 1; nw.push(q); const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; }
+    for (const rec of ['060393E4', '06039420']) { const g = nw.filter(q => q.rec === rec); if (g.length === 2) { pairs++; if (g[0].vx === g[1].vx && g[0].vy === g[1].vy) par++; gap.push(Math.hypot(g[0].x - g[1].x, g[0].y - g[1].y) / S.PXM); } } if (s.qz) s.qz.hp = s.qz.hp0; });
   const msl = s.act.filter(q => q.h === '6036454').length;
-  say(sp[7] > 0 && sp[13] > 0 && sp[16] > 0 && msl > 0, 'QZ の部品：20 秒の弾（px／f：数） ' + JSON.stringify(sp) + '、部品 101〜103 の誘導弾 ' + msl);
+  say(sp[7] > 0 && sp[13] > 0 && sp[16] > 0 && msl > 0 && pairs > 0 && par === pairs, 'QZ の部品：20 秒の弾（px／f：数） ' + JSON.stringify(sp) + '、部品 101〜103 の誘導弾 ' + msl + '、2 発の組 ' + pairs + '（平行 ' + par + '、銃口の間 ' + [...new Set(gap.map(g => g.toFixed(0)))].join('・') + ' px。原作は平行で約 5〜6 px）');
   s.qz.hp = 0; const n0 = s.qzp.filter(e => e.hp > 0).length; let half = -1; const f = run(w, 400, i => { if (half < 0 && s.qzp.filter(e => e.hp > 0).length < n0) half = i; return s.result; });
   say(s.result === 'win' && f >= 238 && f <= 242 && s.qzp.every(e => e.hp <= 0), 'QZ の本体が倒れたあと：' + (f + 1) + ' f で ' + s.result + '（原作 240）、最初の部品がこわれた ' + half + ' f、残った部品 ' + s.qzp.filter(e => e.hp > 0 && !e.gone).length); }
 { const res = [];   // 10. 任務 6 の 68 機（R19）：添え値 0＝誘導弾、1＝3 px／f（曲がる）、2＝8 px／f の 8 発の列、3＝16 px／f、4＝7 px／f の 2 発
