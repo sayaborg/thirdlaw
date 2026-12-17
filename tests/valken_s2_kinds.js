@@ -48,3 +48,9 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   const want = '96:aim=grab・128:aim=0・144:lay=tbl・400:lay=ring・560:aim=null・608:aim=1・768:lay=end・784:lay=tbl・1056:lay=null・1184:aim=0・1200:lay=tbl・1456:lay=ring';
   const got = ch.slice(0, 12).join('・'), ok = got === want && rr.length && rr.every(v => Math.abs(v - 127) < 1e-6);
   console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの段：' + got + '（原作の時刻表 $83:9ECE、数えを 0 に戻して 128 から）、輪の半径 ' + (rr.length ? Math.round(rr[0]) : '-') + '・輪の段にいた長さ ' + aN + ' f（1 回 368 f）'); if (!ok) process.exitCode = 1; }
+{ // ボスの岩（検証 94 章。試作 272）：投げない・半分が撃つ（左へ 2.5 px/f、威力 12、岩の数えで 128 f に 1 回か 4 回）
+  const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; s.camL = S2.OFF + 5440; fr(w); for (let f = 0; f < 600 && !s.boss; f++) fr(w);
+  const b = s.boss; w.ghost = true; const seen = new Set(), vs = new Set(); let n = 0;
+  for (let f = 0; f < 1280; f++) { fr(w); hold(w, m, X0, Y0); for (const q of w.shots) if (!q.own && !seen.has(q) && q.art === 's2bolt') { seen.add(q); n++; vs.add(((q.vx - (w.refVx || 0)) / S.gameUnits("v").vpf).toFixed(2) + '/' + q.dmg); } }
+  const guns = b.rocks.filter(r => r.gun).length, ok = guns === 4 && n >= guns * 10 && vs.size === 1 && vs.has('-2.50/12');
+  console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの岩：撃つ岩 ' + guns + '/8、1280 f で ' + n + ' 発、弾 ' + [...vs].join('・') + '（原作：左へ 2.5 px/f・威力 12、岩 1 個が 128 f に 1〜4 回）'); if (!ok) process.exitCode = 1; }
