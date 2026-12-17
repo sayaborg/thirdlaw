@@ -110,4 +110,8 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   for (let k = 0; k < 400 && !s.result; k++) { const L = s.lim[0] + o[0] - 1024, R = s.lim[1] + o[0] - 1024, to = s.seq[0].i === 0 ? R - 100 : L + 60; x += Math.sign(to - x) * Math.min(64, Math.abs(to - x)); go(x);
     run(w, 30, () => { for (const e of s.act) if ((s.tk === 14 || e !== s.boss5) && !(e.h === '60A37A4' && e.ph === 'wait')) e.hp = 0; if (tk[tk.length - 1] !== s.tk) tk.push(s.tk); return s.result; }); }   // 人型は見つけるまで（会話 1）、最後の敵は会話 14 まで倒さない
   say(s.result === 'win' && tk.join() === '0,3,4,5,6,1,11,12,9,7,8,13,14,17', '任務 5 の通し：会話 ' + tk.join('・') + '、' + s.result + '（原作 1・11・12・7・13・14 の順。3・4・5・6・9・8・17 は段と時計）'); }
+// 20. 任務 4 の終わり（検証 70 章。試作 255）：中心が 15104 以上で敵が 0 なら会話 4、左の限界を 14592 へ寄せ、区域を読み直す（k0＝14592）。組 15104 の戦車 $060A4190 が 6 つ出る
+{ const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; const m = w.m, d = s.X(15104 - s.d.l2.o[0] + 1024 + 200) - m.x; s.lim[1] = s.W; T.l2edge(s); m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true);
+  run(w, 3); const tanks = s.act.filter(e => e.h === '60A4190').length;
+  say(s.tk === 4 && s.zk === 1 && tanks === 6, '任務 4 の終わり：会話 ' + s.tk + '、読み直した区域 ' + s.zk + '、戦車 ' + tanks + '（原作 4・1・6）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
