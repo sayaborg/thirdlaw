@@ -522,6 +522,13 @@ function impulse(m, px, py, jx, jy) {
   m.vx += jx / m.P.M; m.vy += jy / m.P.M;
   m.om += ((px - m.x) * jy - (py - m.y) * jx) / m.P.I;
 }
+// 自機を押す道は pushMe 1 つ（設計の見直し 23）。無敵（w.ghost）は押されない（傷を受けないのは loseJ）。力積 (jx, jy) N·s を点 (px, py) にかける
+function pushMe(w, px, py, jx, jy) { if (!w.ghost) impulse(w.m, px, py, jx, jy); }
+// 重い物と、はね返りなしでぶつかる：相手の位置 (x, y)、質量 mo kg、速さ (evx, evy) m/s。近づく向きの速さだけを、相手との運動量の釣り合いで消す。力積は相手の位置にかける（回す力も出る）
+function bumpMe(w, x, y, mo, evx, evy) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L;
+  const vn = (m.vx - evx) * nx + (m.vy - evy) * ny; if (vn >= 0) return; const J = -vn * m.P.M * mo / (m.P.M + mo); pushMe(w, x, y, J * nx, J * ny); }
+// 原作の押し（自機の速さを決まった値にする）：胴の重心に力積 M·Δv をかける。null の軸は変えない
+function knockMe(w, vx, vy) { const m = w.m; pushMe(w, m.x, m.y, vx == null ? 0 : m.P.M * (vx - m.vx), vy == null ? 0 : m.P.M * (vy - m.vy)); }
 
 // 磁石の靴（無重力のときだけ働く）：足の裏が床を引く。
 //  足が床に着いているあいだ：足は床に吸いついていて、脚は胴体を床へ引き寄せることも押すこともできる（引ける力は磁石の力まで）。
@@ -1018,7 +1025,7 @@ function stepShots(w, fr, dt) {
       if (bodyHit(m, P, s.x, s.y) && perDue(s) && !(s.grp && s.grp.hitMe)) { if (s.grp) s.grp.hitMe = 1;   // 散弾の 1 発は、自機にも 1 回だけ
         const L = Math.hypot(s.vx, s.vy) || 1;
         if (s.dA) { const a = s.age || 0; s.dmg = s.dA[a <= s.dB[0] ? 0 : a <= s.dB[1] ? 1 : 2]; }   // レイノス2 の敵の弾：出てからのフレーム数で近・中・遠（a ≤ 記録[0] で近、≤ 記録[1] で中。解析 43。プ：$06032D30）
-        const E = (s.eJ || s.E) ? shotE(s) : s.dmg * w.dmgJ, Jh = shotP(s, E, L); if (!w.ghost) impulse(m, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける（shotP：反動と同じ。案 A）。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
+        const E = (s.eJ || s.E) ? shotE(s) : s.dmg * w.dmgJ, Jh = shotP(s, E, L); pushMe(w, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける（shotP：反動と同じ。案 A）。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
         if (s.per) s.hitAge = s.age; else dead = true;
         // 盾は前から来た弾だけを防ぐ（レイノス2 の実測：向きを変えると防げない。解析 46。試作 199）。防いだ弾の勢いは上で機体に伝わる
         if (m.shield && (s.x - m.x) * m.facing > 0) m.ev.push(['spark', s.x, s.y]); else { m.ev.push(['hit', s.x, s.y]); if (loseJ(w, E) && m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
@@ -1039,4 +1046,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

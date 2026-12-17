@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { perFrame, G0, setSolids, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, keepInside, hitEn, enBox, bodyBox, impulse, setGame, fullHp, hurt, leynosArms, chasePad };
+  const A = node ? require('./sim.js') : { perFrame, knockMe, pushMe, G0, setSolids, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, keepInside, hitEn, enBox, bodyBox, setGame, fullHp, hurt, leynosArms, chasePad };
   const D = node ? require('../assets/original/leynosdata.js').LEYNOS : (typeof LEYNOS !== 'undefined' ? LEYNOS : null);
   const K = (node ? require('./leynos1.js') : L1).kit;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）
@@ -214,7 +214,7 @@ const LS = (function () {
     else if (k === 'beam' || k === 'beam2') { if ((s.f & 0x2F) === 0) w.shots.push({ x: e.x, y: e.y, vx: (k === 'beam' ? 8 : -8) * VPF, vy: 0, life: 3, big: 0, own: 0, dmg: s.nd }); }   // 光の砲（$69DA・$69C6。解析 24）：全体の時計（$804C）を 0x2F で切って 0 の時（64 フレームに 2 回）、横に 8 px／フレームの光を 1 つ。$69DA は右へ（$A80A）、$69C6 は向き（置いたとき 0 ＝ 左）へ（$A83E）
     else if (k === 'pop') { if (!e.ph) { if (dx < 120 * PX) { e.ph = 1; e.c = 32; } } else if (--e.c <= 0) { e.ph = e.ph === 1 ? 2 : e.ph === 2 ? 3 : e.ph === 3 ? 4 : 3; e.c = { 2: 30, 3: 200, 4: 250 }[e.ph]; }   // 出てくる砲（$A616 → $2C64。解析 24）：自機が右 120 px より手前に来ると 32 フレームでせり出し、30 待って、200 フレーム撃ち、250 休む、をくり返す
       if (e.ph === 3 && (s.f & 7) === 0) w.shots.push({ x: e.x + 16 * PX, y: e.y, vx: 6 * VPF, vy: 0, life: 3, big: 0, own: 0, dmg: s.nd }); }   // 撃つ間は 8 フレームごとに、前（右）16 px から横へ 6 px／f の弾（$A79E。$A71C は煙の飾り）
-    else if (k === 'barrier') { if (touch(w, e)) {   /* 箱は表 $BDA4 の 30（横 −2〜＋14・縦 ±24。解析 35） */ A.hurt(w, 1); if (!w.ghost) m.vx = -2 * VPF; } }   // 障壁（$3D7E。解析 24）：当たり（大きさ 0x1E）の中の自機は、毎フレーム耐久力 −1、横の速さを左へ 2 px／フレームにする
+    else if (k === 'barrier') { if (touch(w, e)) {   /* 箱は表 $BDA4 の 30（横 −2〜＋14・縦 ±24。解析 35） */ A.hurt(w, 1); A.knockMe(w, -2 * VPF); } }   // 障壁（$3D7E。解析 24）：当たり（大きさ 0x1E）の中の自機は、毎フレーム耐久力 −1、横の速さを左へ 2 px／フレームにする
     else if (k === 'final') { if (s.barrier) e.inv = 0; } }
   // ── 無重力の機体（推進器で動く。速さを直に動かす）。原作の「操縦のとおりに加速、上下の入力は 8 フレームのうち半分だけ通す」（$599C）を、無重力の敵・味方に共通で使う ──
   //  gun：'fwd' 前へ 2 px／フレーム（敵の機体と同じ）／'two' 前へ 2 発並べる（$D2A8）／'aim' ねらう弾（$D218。速さ 2.5）
@@ -384,7 +384,7 @@ const LS = (function () {
     tick(s, w) { const e = s.mech; if (!e) return; if (e.hp > 0) { const m = w.m, f = e.face || -1;
         if (e.awake && (s.f & MECH.gun) === 0) lob(w, e.x, e.y + e.cy + MECH.up * PX, f * MECH.v[0], MECH.v[1], MECH.dmg);
         if (e.blow == null && e.awake && Math.abs(m.x - e.x) / PX < MECH.near) e.blow = 0;
-        if (e.blow != null) { e.blow++; if (MECH.blow.includes(e.blow) && touch(w, e)) { A.hurt(w, MECH.hit); if (!w.ghost) { const sx = m.x > e.x ? 1 : -1; A.impulse(m, e.x, e.y + e.cy, m.P.M * MECH.push * VPF * sx, m.P.M * MECH.push * VPF); } } if (e.blow >= 126) e.blow = null; } if (e.awake && !s.rate0) { s.rate0 = 1; s.rate = 0; say(s, '大きい機体が動き出した', 5, '1E7F4'); } }
+        if (e.blow != null) { e.blow++; if (MECH.blow.includes(e.blow) && touch(w, e)) { A.hurt(w, MECH.hit); const sx = m.x > e.x ? 1 : -1; A.pushMe(w, e.x, e.y + e.cy, m.P.M * MECH.push * VPF * sx, m.P.M * MECH.push * VPF); } if (e.blow >= 126) e.blow = null; } if (e.awake && !s.rate0) { s.rate0 = 1; s.rate = 0; say(s, '大きい機体が動き出した', 5, '1E7F4'); } }
       else { s.endT = (s.endT || 0) + 1; if (s.endT === 1) say(s, '大きい機体を倒した', 6, ['1E978', '1E990']); if (s.endT >= 128 && !s.clear) s.clear = true; } },
     status(s) { const e = s.mech; return e && e.awake && e.hp > 0 ? '大きい機体の耐久 ' + Math.max(0, Math.ceil(e.hp) - 1) + '/96' : '建物の奥へ'; } };
   // ── 4 面目（解析 10 の 3 章、解析 11 の 3 章、解析 13 の 2 章）──
