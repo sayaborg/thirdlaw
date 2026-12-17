@@ -9,14 +9,14 @@ let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : 
 const U = 1 / S.PXM, N = 1800;
 const want = { 0: ['walk', 'dash', 'rise', 'thrust', 'land'], 2: ['dash', 'rise'], 3: ['walk', 'dash', 'slide'], 4: ['walk', 'dash', 'thrust'] };
 for (const r of [0, 2, 3, 4]) {
-  const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; let e = null, body = 0, vmax = 0, bad = 0, px = 0, msl = [], seen = new Set(); const ph = {}, gaps = [];
+  const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; let e = null, body = 0, vmax = 0, bad = 0, px = 0, msl = [], seen = new Set(); const ph = {}, gaps = [], runs = { crouch: new Set(), land: new Set() }; let cur = null, run = 0;
   for (let i = 0; i < N; i++) { const m = w.m;
     for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
     m.hp = m.hpMax; w.shots = w.shots.filter(o => o.own);
     if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; px = e.x; }
     if (!e) continue;
     for (const o of w.enemies) if (o.type === 'l2fly' && !seen.has(o)) { seen.add(o); msl.push(i); }
-    const q = e.plan; if (q) ph[q.ph] = (ph[q.ph] || 0) + 1;
+    const q = e.plan; if (q) { ph[q.ph] = (ph[q.ph] || 0) + 1; if (q.ph === cur) run++; else { if (runs[cur]) runs[cur].add(run); cur = q.ph; run = 1; } }
     if (e.w) { body++; gaps.push(Math.hypot(q.x - e.x, q.y - e.y) * U); }
     if (!isFinite(e.x) || !isFinite(e.y)) bad++;
     vmax = Math.max(vmax, Math.abs(e.x - px) * U); px = e.x; }
@@ -24,6 +24,8 @@ for (const r of [0, 2, 3, 4]) {
   gaps.sort((a, b) => a - b); const H = e.hum, miss = want[r].filter(p => !ph[p]);
   say(!bad && body > N / 2 && vmax <= 2 * H.vmax && !miss.length && gaps[gaps.length >> 1] <= 40,   // 離れの中央値 40 px（約 5.6 m）以下：計画を体の近くに留める（sim.js の pullPlan。設計の見直し 33）
     (r + 1) + ' 人目（' + H.pset + '）：体のある拍 ' + body + '/' + N + '、段 ' + Object.keys(ph).join('・') + (miss.length ? '（無い：' + miss.join('・') + '）' : '') + '、体の横の速さの最大 ' + vmax.toFixed(2) + ' px／f（計画の上限 ' + H.vmax.toFixed(3) + '）、計画と体の離れ 中央値 ' + (gaps[gaps.length >> 1] || 0).toFixed(0) + ' px・90% ' + (gaps[Math.floor(gaps.length * 0.9)] || 0).toFixed(0) + ' px');
+  const L = H.land.filter(v => v), rc = [...runs.crouch], rl = [...runs.land].sort((a, b) => a - b);
+  say(rc.length && rc.every(v => v === H.jump.crouch) && rl.every(v => L.includes(v)), (r + 1) + ' 人目の構え ' + rc.join('・') + ' 拍・着地 ' + (rl.join('・') || 'なし') + ' 拍（原作 構え ' + H.jump.crouch + '・着地 ' + (L.join('／') || '止まらない') + '。検証 225・226・228）');
   if (r === 0) { const d = msl.slice(1).map((t, k) => t - msl[k]), sets = d.filter(v => v > 10).length;
     say(msl.length >= 13 && d.every(v => v === 10 || v > 100), '1 人目の誘導弾（R14 の型 2）：' + msl.length + ' 発、間 ' + [...new Set(d)].join('・') + ' f、組の切れ目 ' + sets + '（原作 1 組 13 発・10 f おき、組は 244 f おき）'); }
 }
