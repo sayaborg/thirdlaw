@@ -5,8 +5,8 @@ from emu import Emu
 D='/home/user/thirdlaw/assets/original/romdata/states/'
 rd=lambda r,a: struct.unpack_from('<H',r,a)[0]
 e=Emu('v')
-def run(target):
-    e.load(open(D+'st_sc07_23.bin','rb').read()); log=collections.Counter(); hp=[]
+def run(target,st='st_sc07_23.bin'):
+    e.load(open(D+st,'rb').read()); log=collections.Counter(); hp=[]
     for f in range(1400):
         e.data.memory.assign(0x7E14D4,'|u1',0); e.data.memory.assign(0x7E14D5,'|u1',1)
         r=e.ram()[0x7e0000]
@@ -22,6 +22,8 @@ def run(target):
             if rd(r,bul[0])!=0x9660: log['自機の弾が消えた']+=1
             if rd(r,tg[0]) not in target: log['相手が消えた']+=1
     return dict(log), sorted(set(hp))[:6]
+if len(sys.argv)>2:
+    print(sys.argv[1], run(tuple(int(x,16) for x in sys.argv[2].split(',')), sys.argv[1])); sys.exit()
 print('爆弾', run((0xB8E3,0xB8F0)))
 print('ミサイル', run((0xB8B4,0xB8C6)))
 print('飛ぶ敵', run((0xB7E3,)))
