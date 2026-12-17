@@ -18,7 +18,7 @@
 
 ## 3. 測定
 
-`run_all.sh`（`docs/handoff/measure/run_all_stage3_legnames_20261217.txt`）は直す前（0cd0afb）と全部同じ（動き c2389365、描画 7813f1ac48）。
+`run_all.sh`（`docs/handoff/measure/run_all_stage3_legnames_20261217.txt`）は直す前（0cd0afb）と全部同じ（動き c2389365、描画 7813f1ac48）。検証 79・試作の変更（4deebca）と合流したあとも合流先と全部同じ（描画 d8260c174a）。
 
 ## 4. 段階 5 へ回すこと
 
