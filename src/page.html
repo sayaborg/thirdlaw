@@ -407,7 +407,7 @@ const ART = /*ART*/;
     // ── 機体：部品ごとに位置と回転を高解像度で置く（補間なし）──
     const spr = (img, wx, wy, ang, px, py, mirror, sc = 1) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, -px, -py); g.restore(); };
     const ik = (hj, ft) => {
-      const L1 = P.thigh, L2 = P.shin; let ax_ = ft.x, ay_ = ft.y + P.ankle, dx = ax_ - hj[0], dy = ay_ - hj[1], d = Math.hypot(dx, dy) || 1e-6;
+      const L1 = m.P.thigh, L2 = m.P.shin; let ax_ = ft.x, ay_ = ft.y + m.P.ankle, dx = ax_ - hj[0], dy = ay_ - hj[1], d = Math.hypot(dx, dy) || 1e-6;
       const dd = clamp(d, L2 - L1 + 0.03, L1 + L2 - 0.008); if (dd !== d) { ax_ = hj[0] + dx / d * dd; ay_ = hj[1] + dy / d * dd; }
       const beta = Math.atan2((ax_ - hj[0]) * f, hj[1] - ay_), a1 = beta + Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1)); // 自機は正関節：膝は前へ出る（敵メカ 2 種は逆関節で、下の leg は「−」）
       const kx = hj[0] + L1 * Math.sin(a1) * f, ky = hj[1] - L1 * Math.cos(a1), a2 = Math.atan2((ax_ - kx) * f, ky - ay_);
@@ -423,13 +423,13 @@ const ART = /*ART*/;
       const dz = side * 2 * PXM * f; // 擬似3Dの描画規則：手前のものは 2 px 後ろ（右向きなら左）、奥のものは 2 px 前へ
       hj = [hj[0] + dz, hj[1]]; q.kx += dz; q.ax += dz;
       // 関節位置（脚の絵の中）：股関節 (7.5,2)、膝 (12,10)、足首 (8.5,19.5)。原作の立ち姿での傾きを差し引いて回す
-      bones.push({ far, pts: [hj, [q.kx, q.ky], [q.ax, q.ay]], foot: [[q.ax - (f > 0 ? P.heel : P.toe), q.ay - P.ankle], [q.ax + (f > 0 ? P.toe : P.heel), q.ay - P.ankle]] });
+      bones.push({ far, pts: [hj, [q.kx, q.ky], [q.ax, q.ay]], foot: [[q.ax - (f > 0 ? m.P.heel : m.P.toe), q.ay - m.P.ankle], [q.ax + (f > 0 ? m.P.toe : m.P.heel), q.ay - m.P.ankle]] });
       sprV(IMG['thigh' + k], hj[0], hj[1], q.a1 - 0.5124, 7.5, 2, mir); // 空中では足首も力を抜き、つま先が下がる。地面が近づくと水平に戻す
       // 空中では足首も力を抜き、つま先がすねの延長近くまで下がる。地面が近づくと水平に戻す
       let droop = 0;
-      if (!D.sup || ft.st === 'AIR') { const gap = (q.ay - P.ankle) - groundAt(q.ax, q.ay + 0.1); droop = clamp((gap - 0.15) / 0.9, 0, 1); }
+      if (!D.sup || ft.st === 'AIR') { const gap = (q.ay - m.P.ankle) - groundAt(q.ax, q.ay + 0.1); droop = clamp((gap - 0.15) / 0.9, 0, 1); }
       sprV(IMG['foot' + k], q.ax, q.ay, droop * (q.a2 + 0.3529 - 1.25), 8.5, 19.5, mir); sprV(IMG['shin' + k], q.kx, q.ky, q.a2 + 0.3529, 12, 10, mir);
-      if (ft.st === 'RL') { R(ax(q.ax - 0.6) - 1, ay(q.ay - P.ankle) - 1, 2, 2, '#15181c'); R(ax(q.ax + 0.6) - 1, ay(q.ay - P.ankle) - 1, 2, 2, '#15181c'); }
+      if (ft.st === 'RL') { R(ax(q.ax - 0.6) - 1, ay(q.ay - m.P.ankle) - 1, 2, 2, '#15181c'); R(ax(q.ax + 0.6) - 1, ay(q.ay - m.P.ankle) - 1, 2, 2, '#15181c'); }
     };
     bones.length = 0;
     const order = f > 0 ? [1, 0] : [0, 1];
@@ -560,7 +560,7 @@ const ART = /*ART*/;
       if (D.sup && D.Fy > 1) {
         R(ax(D.lo), gy + 2, (D.hi - D.lo) / PX, 1, '#6fd08c');
         if (Math.abs(D.pReq - D.p) > 0.05) R(ax(D.pReq) - 1, gy + 4, 2, 2, '#ef6a5b');
-        const k = 3.5 / (P.M * G0), col = D.slip ? '#ef6a5b' : '#f2b84b';
+        const k = 3.5 / (m.P.M * G0), col = D.slip ? '#ef6a5b' : '#f2b84b';
         PL(ax(D.p), gy, ax(D.p + D.Fx * k), gy - D.Fy * k / PX, col, 1); R(ax(D.p) - 1, gy - 1, 3, 2, col);
       }
       R(ax(D.cp) - 1, gy + 7, 3, 1, '#62c8e8'); R(ax(D.cp), gy + 6, 1, 1, '#62c8e8');
@@ -580,7 +580,7 @@ const ART = /*ART*/;
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
     $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv);
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%';
-    $('mLoad').style.width = (clamp(D.Fy / (P.M * G0 * P.fLeg2), 0, 1) * 100) + '%'; $('hSlip').textContent = D.slip ? 'SLIP' : '';
+    $('mLoad').style.width = (clamp(D.Fy / (m.P.M * G0 * m.P.fLeg2), 0, 1) * 100) + '%'; $('hSlip').textContent = D.slip ? 'SLIP' : '';
   }
   // 音楽（原作の音を録った物。tools/build.py が dist/sound/ に置き、BGMLIST に名前を入れる。仮の絵の版では鳴らない）。ヴァルケンの場面ごと（romtools/valken_bgm.py）
   let bgmEl = null, bgmKey = null, bgmCtx = null, bgmSrc = null, bgmGain = null; const bgmBuf = {};
