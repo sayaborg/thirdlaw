@@ -35,11 +35,16 @@ const VMOVE = (function () {
   const BOX9668 = [-128, 384, -128, 384];   // 丸い部屋の発射機の弾の箱（表 $83:9668。ひな形 $83:AED0 の弾。検証 131.1）
   //  turn8（$82:E8AA）：向き a（256 で 1 周）を目標 want へ、近い側へ 1 フレームに st（既定 2/256 周）ずつ回す。〔試作 290〕前はステージ2 の砲台とステージ3 の追うミサイルが同じ式を別々に書いていた
   const turn8 = (a, want, st = 2) => { const d = ((want - a + 128) % 256 + 256) % 256 - 128; return ((a + Math.max(-st, Math.min(st, d))) % 256 + 256) % 256; };
+  //  dir32（$82:E8AA が返す向き）：差 (dx, dy) の向きを 256 で 1 周（0 が上・64 が右・128 が下）にし、32 方向に丸める。dx・dy は地図の差（y は上が正）
+  const dir32 = (dx, dy) => (Math.round(Math.atan2(dx, dy) * 16 / Math.PI) * 8 + 256) % 256;
+  //  e7d3（$82:E7D3）：向き a（256 で 1 周、0 が上・64 が右）と長さ r から、画面の差 [dx, dy]（y は下が正）。原作は正弦の表 $82:8FDD × r。出る向きは a − 64（右 0・下が正。検証 150.1・153.3）
+  //   〔試作 291〕ステージ1 の砲台の弾・ステージ2 のボスの岩の輪・ステージ3 の弾がこの 1 つを使う（前はそれぞれ sin・cos を書き、ステージ2 の輪は 1/4 周ずれていた）
+  const e7d3 = (a, r) => { const q = a * Math.PI / 128; return [r * Math.sin(q), -r * Math.cos(q)]; };
   //  shotMv：弾の欄 mv で表 T の行 { box, step(q, s, w) } を引く。毎 f、位置が画面の箱 box の外なら消え（$82:A8E5）、そうでなければ step で動く。時間では消えない。
   //   〔試作 290〕前は vscene.js の中だけにあった（ステージ3 の弾も同じ形にした）
   const shotMv = (s, w, T) => { for (const q of w.shots) if (q.mv) { const K = T[q.mv]; if (K.box && outBox(K.box, s.mx(q.x) - s.camL, s.my(q.y) - s.camT)) { q.life = 0; continue; } K.step(q, s, w); } };
   const EA28 = { 3: 1.5, 5: 2.5, 7: 3.5 };   // $82:EA28 の段 → 自機を相手から離れる向きに動かす速さ px／f（表 $83:E7D7。原作は速さを書く。試作はその速さぶんの力積 M×v。検証 118）
-  const api = { towAxis, TOW, tow2, seekAxis, flyCap, tlist, BOX9660, BOX9668, BOX9678, BOXA016, BOXA6C4, outBox, aimDir, EA28, turn8, shotMv };
+  const api = { towAxis, TOW, tow2, seekAxis, flyCap, tlist, BOX9660, BOX9668, BOX9678, BOXA016, BOXA6C4, outBox, aimDir, EA28, turn8, dir32, e7d3, shotMv };
   if (typeof module !== 'undefined') module.exports = api;
   return api;
 })();

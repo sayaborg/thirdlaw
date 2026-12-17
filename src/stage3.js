@@ -226,7 +226,7 @@ const S3 = (function () {
     mis3: { box: null, step(o, s, w) { const m = w.m;
       o.k++; if (o.k <= 28) { o.vx = 0; o.vy = 0; return; }
       if (o.k <= 28 + 112) o.a = VM.turn8(o.a, Math.atan2(m.x - o.x, m.y - o.y) * 128 / Math.PI);
-      const q = Math.round(o.a / 16) * 16 * Math.PI / 128; o.vx = Math.sin(q) * 2.1 * VPF; o.vy = Math.cos(q) * 2.1 * VPF; o.dir = q;
+      const q = Math.round(o.a / 16) * 16, [vx, vy] = VM.e7d3(q, 2.1); o.vx = vx * VPF; o.vy = -vy * VPF; o.dir = q * Math.PI / 128;
       if (o.k % 8 === 0) s.fx.push({ art: 's3trail', x: o.x, y: o.y, t: 0, life: 0.3, ang: Math.atan2(-o.vy, o.vx) }); } },
     // 丸い部屋の発射機の弾（ひな形 $83:AED0、傷 10。検証 131.1。プ）：LAUN.hold フレーム止まり、そのあと出たときの向きへまっすぐ。箱 $83:9668 の外で消える。盾の表に無いので盾を通る（guard 'pass'）
     laun: { box: VM.BOX9668, step(o) { if (o.k > 0) { o.k--; o.vx = 0; o.vy = 0; return; } o.vx = o.v0[0]; o.vy = o.v0[1]; } },
@@ -235,13 +235,12 @@ const S3 = (function () {
   //  レーザーの段（$84:C460 → C493）は部屋の中心へ回り、数えない。弾の向きは (a8 ＋ 8) & 0xF0（16 方向）、出る位置は向きへ off px（$82:E7D3 の X＝18、実測 約 12 px）、速さ v px/f（E7D3 の X＝4）。
   //  初めの向き（部屋の中心）と数え（every）は読んでいない【推定】
   const LAUN = { every: 0x70, off: 12, v: 2, dmg: 10, hold: 16 };
-  const dir32 = (dx, dy) => Math.round(Math.atan2(dx, dy) * 16 / Math.PI) * 8;   // 向き（0 が上・64 が右、256 で 1 周）を 32 方向に丸める。dx・dy は地図の差（y は上が正）
   function launTick(w, e, laser) {
     const s = w.st, m = w.m, cx = s.X(ROOM.cx), cy = s.Y(ROOM.cy);
-    e.a8 = VM.turn8(e.a8, laser ? dir32(cx - e.x, cy - e.y) : dir32(m.x - e.x, m.y - e.y));
+    e.a8 = VM.turn8(e.a8, laser ? VM.dir32(cx - e.x, cy - e.y) : VM.dir32(m.x - e.x, m.y - e.y));
     if (laser || --e.c >= 0) return;
-    e.c = LAUN.every; const q = ((e.a8 + 8) & 0xF0) * Math.PI / 128, ux = Math.sin(q), uy = Math.cos(q);
-    shot(w, e.x + ux * LAUN.off * PX, e.y + uy * LAUN.off * PX, 0, 0, LAUN.dmg, 's3bolt', { mv: 'laun', k: LAUN.hold, v0: [ux * LAUN.v * VPF, uy * LAUN.v * VPF], life: Infinity, guard: 'pass' });
+    e.c = LAUN.every; const a = (e.a8 + 8) & 0xF0, [ox, oy] = VM.e7d3(a, LAUN.off), [vx, vy] = VM.e7d3(a, LAUN.v);   // 画面の差（y は下が正）
+    shot(w, e.x + ox * PX, e.y - oy * PX, 0, 0, LAUN.dmg, 's3bolt', { mv: 'laun', k: LAUN.hold, v0: [vx * VPF, -vy * VPF], life: Infinity, guard: 'pass' });
   }
   function roomTick(w) { // 丸い部屋（解析 14 の 2.4）
     const s = w.st, R = s.room, m = w.m;
