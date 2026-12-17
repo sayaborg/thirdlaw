@@ -65,3 +65,18 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   for (let f = 0; f < 700 && e.hp > 0; f++) { const p0 = e.ph; fr(w); hold(w, m, X0, Y0); if (e.ph !== p0) ph.push(e.ph + '@' + f); if (e.ph === 1 && e.age > 0) T.add(Math.round(e.tx) + ',' + Math.round(e.ty)); }
   const ok = ph[0] && ph[0].startsWith('1@') && ph[1] && ph[1].startsWith('2@') && [...T].every(k => { const [x] = k.split(',').map(Number); return x >= 128 && x <= 192; });
   console.log((ok ? 'ok  ' : 'NG  ') + '種類 $22 の段：' + ph.join('・') + '、目標 ' + [...T].slice(0, 6).join('・') + '（横は入りの 192 か、表の 128〜191）'); if (!ok) process.exitCode = 1; }
+{ // ボスの場の物（検証 120 章。試作 286）：291 f 待つ。ボスが自機より 368 px 以上右なら画面の右 272 から横 −2 で飛び、毎 f 0.0625 速まる。横 −24 未満で待ちへ。触れると傷 12
+  const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; s.camL = S2.OFF + 5440; fr(w); for (let f = 0; f < 600 && !s.boss; f++) fr(w);
+  const b = s.boss, p = b.pod; w.ghost = true; let f0 = -1, how = '';
+  for (let f = 0; f < 2000 && f0 < 0; f++) { fr(w); hold(w, m, X0, Y0); if (p.ph !== 0) { f0 = f + 1; how = p.ph === 1 ? '降りる（飾り ' + w.deco.includes(p) + '）' : '飛ぶ'; } }
+  const P = S2.POD; Object.assign(p, { ph: 0, c: 0 }); w.enemies = w.enemies.filter(e => e !== p); w.deco = []; b.sx = S2.sx(s, m.x) + 400; fr(w); hold(w, m, X0, Y0);
+  const fly0 = [p.ph, Math.round(p.sx), p.vx, w.enemies.includes(p)].join('・'); let n = 0; for (; n < 300 && p.ph === 2; n++) { fr(w); hold(w, m, X0, Y0); }
+  const gone = !w.enemies.includes(p);
+  Object.assign(p, { ph: 0, c: 0 }); b.sx = S2.sx(s, m.x) + 400; fr(w); hold(w, m, X0, Y0); w.ghost = false; p.sx = S2.sx(s, m.x) + 2; p.vx = 0; const h0 = m.hp; fr(w); hold(w, m, X0, Y0); const dmg = Math.round((h0 - m.hp) / w.dmgJ);
+  const ok = f0 >= P.wait && fly0 === '2・272・-2・true' && gone && dmg === P.dmg && p.ph === 0;
+  console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの場の物：待ち明け ' + f0 + ' f（' + how + '）、遠いとき 段・横・速さ・敵 ' + fly0 + '、' + n + ' f で画面の左へ出て敵から外れた ' + gone + '、触れた傷 ' + dmg + '（原作：291 f、272・−2、傷 12）'); if (!ok) process.exitCode = 1; }
+{ // 消える箱（検証 125 章。試作 286）：岩は箱 9660（横 −48〜303）の外で消える。$28 は段 3 のときだけ見る
+  const { w, s, m } = mk(S2.OFF + 2300, 120); w.ghost = true; for (let f = 0; f < 120; f++) fr(w); S2.spawn(w, [0x1C, 0, 120, 0]); const r = w.enemies[0]; r.x = (s.camL - 47) * S2.PX; fr(w); const in47 = r.hp > 0; r.x -= 2 * S2.PX; fr(w); const out49 = !w.enemies.includes(r);
+  S2.spawn(w, [0x28, 0, 0, 0]); const e = w.enemies[w.enemies.length - 1]; fr(w); const keep0 = w.enemies.includes(e);   // 段 0 は横 −16 から出るが箱を見ない
+  const ok = in47 && out49 && keep0;
+  console.log((ok ? 'ok  ' : 'NG  ') + '消える箱：岩 横 −47 で残る ' + in47 + '・−49 で消える ' + out49 + '、$28 の段 0（横 −16）は残る ' + keep0); if (!ok) process.exitCode = 1; }

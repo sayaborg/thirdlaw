@@ -29,7 +29,7 @@ const S2 = (function () {
     const s = w.st = { H, camL: 300, camT: 0, phase: 1, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, solT: 0, v: SCROLL };
     const m = w.m; m.feet.forEach(f => { f.st = 'AIR'; });
     m.x = X(s.camL + 67); m.y = Y(122); m.vx = SCROLL * PX; m.vy = 0; m.th = 0; m.om = 0; A.setGame(w, 'v'); A.fullHp(w, 256);
-    w.refVx = SCROLL * PX; w.refVy = 0; w.enemies = []; w.shots = []; w.items = [];
+    w.refVx = SCROLL * PX; w.refVy = 0; w.enemies = []; w.deco = []; w.shots = []; w.items = [];
     solids(w); say(s, 'GOOD LUCK', 3);
     return s;
   }
@@ -99,7 +99,7 @@ const S2 = (function () {
     const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: 181, sy: 304, ph: 0, tx: B2T.start[0], ty: B2T.start[1], aim: null, lay: null, sel: 0, ang: 0, cnt: 0, row: 0, gun: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = [];
     for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [14, 14], { sx: 181, sy: 320, j, c: 0, gun: b.gun ^= 1 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
-    say(s, '機動兵器だ！', 3, '8C9F');
+    b.pod = mk(s, 'bpod', POD.hp, POD.hr, { ph: 0, c: POD.wait }); say(s, '機動兵器だ！', 3, '8C9F');
   }
   // ボスの耐久力は段に分かれる：負になると（0 では倒れない）次の段の値を入れ直す。ひな形の 500 と表 $83:9E26（500・−1・550・550。−1 の段はすぐ次へ進むので数えない）で 4 段・計 2100（プ＋実。解析 82 の 2.4）
   const BOSS_HP = [500, 500, 550, 550];
@@ -118,7 +118,6 @@ const S2 = (function () {
   const MOVE = {
     rock(w, e, s, m, psx, psy) {
       if (!w.ghost && touch(w, e, 12, 12)) { bump(w, e, 20000, 0, 0); A.hurt(w, 16); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } // 岩は世界に止まっている。重さ 20 t は仮
-      if (sx(s, e.x) < -60) e.hp = -1;
     },
     e1e(w, e, s, m, psx, psy) { // ミサイルを撃つ敵：240 フレーム居て、左へ去る。64 フレームごとにミサイル
       if (e.age < 240) {
@@ -127,7 +126,7 @@ const S2 = (function () {
           shot(w, e, 0, 0, 8, { hom: 64, ang: a, big: 1, mis: 1 }); e.vy += 4; }
         seek(e);
       } else e.vx -= 0.0625;
-      drive(s, e); if (e.sx < -40) e.hp = -1;
+      drive(s, e);
     },
     e22(w, e, s, m, psx, psy) { // 回り込んで撃つ敵
       if (e.ph === 0) { if (e.vx > -2) e.vx -= 0.0703; if (e.sx < 80) { e.ph = 1; e.age = 0; e.tx = 192; e.ty = 128; e.seg = aimSeg(s, e); } }   // 横 80 より左で目標 (192, 128)（$82:ACC9）
@@ -136,7 +135,7 @@ const S2 = (function () {
         const c = e.age % 128; if ((c === 88 || c === 104) && e.sx >= 128) { aimed(w, e, 2, 8); e.vx += 1; }                                // 16 フレーム空けて 2 発（実測）。反動で右へ
         if (e.age >= 300) e.ph = 2;
       } else e.vx += 0.1875;
-      drive(s, e); if (e.sx > 330 || e.sx < -80) e.hp = -1;
+      drive(s, e);
     },
     e28(w, e, s, m, psx, psy) { // 後ろから体当たりする敵（$82:AE44→AE65→AE77→AE84。検証 105.3）：4 段とも E70F（表 $83:9CC4、上限なし）。縦の目標はいつも自機の縦
       //  段 0：待つ（目標は今の位置）。終わると横の速さを 3 px／f、目標の横を E28.x に。段 1：横の速さが負になるまで。段 2：E28.stop f、目標の横＝今の位置。段 3：目標＝自機
@@ -147,7 +146,6 @@ const S2 = (function () {
       else e.tx = psx;
       e.ty = psy; tow(e, VM.TOW['9CC4']); drive(s, e);
       if (!w.ghost && e.w && touch(w, e, 14, 12)) { const em = e.w.m; bump(w, e, em.P.M, em.vx, em.vy);   /* 体当たり：機体どうしの衝突（相手は機体の質量と速さ。前は 5000 kg と決まりの速さ） */ A.hurt(w, 10); e.hp = 0; m.ev.push(['boom', e.x, e.y]); }
-      if (e.sx < -60 || e.sx > 340) e.hp = -1;
     },
     mine(w, e, s, m, psx, psy) { // 近接機雷：正方形 ±48 px と自機の箱（横 ±10・縦 ±20）が重なると動き出し、48 フレーム目に ±32 px と重なっていれば傷 24。押す力は無い（プ＋実。解析 82 の 2.3）
       const dx = Math.abs(m.x - e.x) / PX, dy = Math.abs(m.y - e.y) / PX, over = r => dx <= r + MB[0] && dy <= r + MB[1];
@@ -167,6 +165,10 @@ const S2 = (function () {
     },
     boss: (w, e, s, m, psx, psy) => boss(w, e, psx, psy),
   };
+  // 消える箱（検証 125 章。プ）：種類ごとに、原作が見る箱（VM の BOX9660 など。画面の px）と、見る段 when。位置は原作の物の位置＝計画があれば計画（e.plan）、無ければ物の位置。箱の外で消える（hp −1）。
+  //  種類 $1E は去る段（240 f のあと）、$22 は段 0 と段 2（$82:ACB9・AD17 → A2BE）、$28 は段 3 だけ。〔訂正 試作 286〕前は種類ごとに別の数（岩 x < −60、$1E x < −40、$22 x > 330 か < −80、$28 x < −60 か > 340）だった
+  const OUT2 = { rock: { box: VM.BOX9660 }, e1e: { box: VM.BOX9660, when: e => e.age >= 240 }, e22: { box: VM.BOX9660, when: e => e.ph !== 1 }, e28: { box: VM.BOX9660, when: e => e.ph === 3 } };
+  const outOf = (s, e) => { const O = OUT2[e.type], at = e.plan || e; return !!O && (!O.when || O.when(e)) && VM.outBox(O.box, sx(s, at.x), sy(s, at.y)); };
   function tick(w) { // 1/60 秒ごと。敵の規則は原作と同じくフレーム単位
     const s = w.st, m = w.m, E = w.enemies, psx = sx(s, m.x), psy = sy(s, m.y);
     const pc = s.pcam || [s.camL, s.camT]; s.cv = [(s.camL - pc[0]) * VPF, -(s.camT - pc[1]) * VPF]; s.pcam = [s.camL, s.camT];   // 画面の動く速さ（m/s、上が正）：物理の機体の目標の速さに足す
@@ -175,6 +177,7 @@ const S2 = (function () {
     for (const e of E) {
       if (e.hp <= 0 || !e.ext) continue; e.age++;   // age：出てからのフレーム数（弾と場面 5 と同じ名前。e.t は物理の機体 stepSuit が秒で数える）
       const mv = MOVE[e.type]; if (mv) mv(w, e, s, m, psx, psy);
+      if (e.hp > 0 && outOf(s, e)) e.hp = -1;
     }
     // ミサイル：最初の 64 フレームは、自機のほうへ毎フレーム 2/256 周ずつ曲がる。速さは 2 px/フレームで一定
     for (const o of w.shots) if (o.mis) {
@@ -216,9 +219,29 @@ const S2 = (function () {
       const G = ROCK.gun; r.c++; if (r.gun && !(r.c & G.mask[Math.abs(r.sy - psy) < G.near ? 0 : 1])) shot(w, { x: r.x + G.dx * PX, y: r.y }, -G.v, 0, G.dmg, { art: 's2bolt' });
     }
     // 〔訂正 試作 272〕前は 600 f ごとに自機にいちばん近い岩を 1.5 px/f で投げ（「実測」）、130 f ごとにボスが 8 f おきに 6 発撃っていた。原作に投げる処理は無く、弾は撃つ岩が出す（検証 94 章）
-    if (b.ph === 1 && b.age % 1000 === 700) w.enemies.push(suit(s, 'e28', 50, [16, 14], { sx: b.sx, sy: b.sy, ph: 2, vx: -1 }));
+    pod(w, b, psx, psy);
   }
-  function win(w) { const s = w.st; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); } }
+  // ボスの場の物（$82:AF07。検証 120 章。プ）：ボスと一緒に作られ、数え wait（291）f 待つ。待ちが明けたら毎 f、
+  //  ボスが自機より far（368）px 以上右なら、画面の右（横 x・縦は自機）から横 vx px／f で飛ぶ。そうでなく岩の並びが表 0（b.lay 'tbl'・b.sel 0）なら、
+  //  ボスの down（48）px 上から 1 px／f で down f 降り（横はボスに付く。降りる間は当たりの無い飾り w.deco）、そこから横 0 で飛ぶ。
+  //  飛ぶ間は耐久力 hp・箱 hr で敵の並びにいて、横の速さを毎 f acc 減らす（縦は動かない）。画面の横 out 未満へ出る・自機に触れる（傷 dmg。押す力は無い）・壊れる、で待ちへ戻る（数え 0）。
+  //  〔訂正 試作 286〕前はボスの段 1 で 1000 f ごとに種類 $28 の機体（耐久 50）をボスの位置から出していた。原作にその処理は無い
+  const POD = { wait: 291, far: 368, x: 272, vx: -2, down: 48, acc: 0.0625, hp: 50, hr: [16, 8], out: -24, dmg: 12 };
+  const podFly = (w, p, x, y, vx) => { Object.assign(p, { ph: 2, sx: x, sy: y, vx, hp: POD.hp, hp0: POD.hp }); place(w.st, p); w.enemies.push(p); };
+  const podWait = p => { if (p.hp > 0) p.hp = -1; p.ph = 0; p.c = 0; };   // 敵の並びからは hp ≦ 0 で外れる（tick の最後）
+  function pod(w, b, psx, psy) { const s = w.st, p = b.pod, P = POD;
+    if (p.ph === 0) { if (p.c > 0) { p.c--; return; }
+      if (b.sx - psx >= P.far) podFly(w, p, P.x, psy, P.vx);
+      else if (b.lay === 'tbl' && b.sel === 0) { Object.assign(p, { ph: 1, c: P.down, sx: b.sx, sy: b.sy - P.down }); place(s, p); w.deco.push(p); }
+      return; }
+    if (p.ph === 1) { p.sx = b.sx; p.sy++; place(s, p); if (--p.c <= 0) { w.deco.splice(w.deco.indexOf(p), 1); podFly(w, p, p.sx, p.sy, 0); } return; }
+    if (p.hp <= 0) return podWait(p);   // 自機の弾で壊れた（爆発は当たりの係が出す）
+    p.vx -= P.acc; p.sx += p.vx; place(s, p);
+    if (!w.ghost && touch(w, p, P.hr[0], P.hr[1])) { A.hurt(w, P.dmg); p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); return podWait(p); }
+    if (p.sx < P.out) podWait(p);
+  }
+  function win(w) { const s = w.st; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock' || e.type === 'bpod') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); }
+    const p = s.boss.pod; if (p.ph === 1) w.deco.splice(w.deco.indexOf(p), 1); }   // ボスが倒れたら、ボスの物（岩と場の物）も壊れる（場の物はボスの係が動かすので、ボスと一緒に止まる）。場の物を壊すのは【推定】（原作の $82:AF07 がボスの最期を見るかは読んでいない）
 
   function step(w, dt) {
     const s = w.st, m = w.m; s.t += dt; T.step(s, dt); dlgTick(s, 1, { clock: s.t * 60, camX: s.camL, camY: s.camT || 0 });   // 原作の場面 1 の表（画面の横。試作の camL を原作の画面の横とみなす【推定】）
@@ -244,7 +267,7 @@ const S2 = (function () {
   // 画面の表示（page.html が出す。msg：言葉、mode・spd・zg：動きの欄。速さは画面に対して）
   const hud = w => { const s = w.st, m = w.m; return { msg: s.msgT > 0 ? s.msg : '', mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
     zg: '進んだ距離 ' + s.camL.toFixed(0) + ' px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.boss && s.boss.hp > 0 ? '　機動兵器 ' + Math.max(0, s.boss.hp).toFixed(0) + '/500' : '') }; };
-  const api = { init, step, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, build, all: () => ALL, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
+  const api = { init, step, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, POD, build, all: () => ALL, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
   if (node) module.exports = api;
   return api;
 })();
