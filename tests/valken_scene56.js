@@ -40,3 +40,9 @@ run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.due
     for (const e of s.en) if (e.ov && e.w && e.hp > 0 && !e.away) { ov = Math.max(ov, Math.abs(e.ov[0])); const v = e.w.m.vx / S.gameUnits('v').vpf; rv = Math.max(rv, Math.abs(v)); d += Math.abs(v - e.ov[0]); n++; } }
   const ok = ov > 2 && n > 0;
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 5 の敵：原作の速さ ov の横の最大 ' + ov.toFixed(2) + ' px/f（原作の実 7.14）、物理の機体の横の最大 ' + rv.toFixed(2) + '、横の差の平均 ' + (d / Math.max(1, n)).toFixed(2) + ' px/f（合わせるのは段階 4）'); if (!ok) process.exitCode = 1; }
+// 場面 5 の残る 1 機と去る 2 機（検証 103 章。試作 276）：数え ＋12（age ＋ ph − 2176）が 0 をこえると 2 機目は残り、ほかは 48 f 後に上へ去って消える（実：時計 2097 残る・2113／2129 去る）
+{ const w = play('v:5'), m = w.m, s = w.st; w.ghost = 1; const ev = []; const seen = {};
+  for (let t = 0; t < 60 && !s.next; t += dt) { m.hp = m.hpMax; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt);
+    for (const e of s.en) { const k = e.k + (e.hp <= 0 ? ':消' : e.away ? ':上' : e.ride ? ':乗' : e.k === 1 && e.age + e.ph > 2176 ? ':残' : ''); if (!seen[k] && k.includes(':')) { seen[k] = 1; ev.push(k + '@' + s.clock); } } }
+  const has = x => ev.some(q => q.startsWith(x)), ok = has('1:残@2097') && has('0:上@2113') && has('2:上@2129') && has('0:消') && has('2:消') && !has('1:上');
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 5 の退場：' + ev.join('・') + '（原作 2 機目が 2097 で残り、1・3 機目は 2113・2129 で上へ）'); if (!ok) process.exitCode = 1; }
