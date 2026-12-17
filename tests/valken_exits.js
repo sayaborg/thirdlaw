@@ -1,13 +1,13 @@
 // ヴァルケン 場面 10 を抜ける所（終わりの物体 $84:A3E7：自機の横 − 右の限界 ≥ 200。原作の実測は地図の横 4551 で続き、4552 で終わる。解析 80）
 // 1) 5E（横 3896）が出る前は、出口の先へ行っても終わらない。2) 5E が画面に入ったあと、出口の通路（横 4380・縦 128 の床）から右へ歩くと、横 4552 を越えたフレームで場面 11 へ。
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
-const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
+const { play, frame } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 function move(w, s, x, y) { const m = w.m, tx = s.X(x), g = S.groundAt(tx, s.Y(y)), dx = tx - m.x, dy = (g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } }
 function walk(see5e) {
   const w = play('v:10'), m = w.m, s = w.st; w.ghost = 1;
   if (see5e) { s.camL = 3896 - 128; for (let f = 0; f < 2; f++) VS.step(w, 1 / 60); }   // 画面を 5E の所へ（画面のまん中から 190 px 以内で出る：試作の出す決まり）
-  move(w, s, 4380, 150); s.camL = 4300; s.camT = 0; let at = null, maxX = 0;
-  for (let f = 0; f < 900 && !s.next && maxX < 4600; f++) { S.step(w, { mx: 1, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.step(w, 1 / 60); m.hp = 256; maxX = Math.max(maxX, s.mx(m.x)); if (s.next) at = s.mx(m.x); }
+  move(w, s, 4380, 460);   /* 坂の床（横 4380 で縦 470、右へ上る）の上。〔見直し 47〕前の縦 150 は岩の塊の中で、1/60 秒では世界の下へ落ちながら出口の横を越えていた */ s.camL = 4300; s.camT = 0; let at = null, maxX = 0;
+  for (let f = 0; f < 900 && !s.next && maxX < 4600; f++) { frame(w, { mx: 1, jump: f % 60 < 20, jumpPressed: f % 60 === 0, aimX: m.x + 10, aimY: m.y }); m.hp = 256;   /* 1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame）。坂は段なので 60 フレームごとに跳んで上る */ maxX = Math.max(maxX, s.mx(m.x)); if (s.next) at = s.mx(m.x); }
   return { s, at, maxX }; }
 const a = walk(false), b = walk(true);
 const okA = !a.s.next && a.maxX >= 4552, okB = b.s.next === 11 && b.at >= 4552 && b.at < 4560;
