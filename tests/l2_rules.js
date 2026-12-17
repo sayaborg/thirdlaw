@@ -19,7 +19,11 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   say(far.gone && !near.gone && dp1 === 1000, '逃げる本体：中心から 1001 px は消えた ' + !!far.gone + '、999 px は残った ' + !near.gone + '、罰点 ' + dp1 + '（原作 1000）');
   const P0 = w.m.x; w.m.x = s.X(3300); for (const f of w.m.feet) f.x += w.m.x - P0; run(w, 2); const big = s.cars && s.cars.find(q => q.role === 'big');
   if (!big) say(false, '補給部隊が出なかった'); else { s.pen = 6501; const h0 = big.hp; run(w, 10); const h1 = big.hp; s.pen = 6500; run(w, 10);
-    say(h0 - h1 === 10 && big.hp === h1, '大きい車：罰点 6501 で 10 f に ' + (h0 - h1) + ' 減った、6500 では ' + (h1 - big.hp) + '（原作 1 ずつ・0）'); } }
+    say(h0 - h1 === 10 && big.hp === h1, '大きい車：罰点 6501 で 10 f に ' + (h0 - h1) + ' 減った、6500 では ' + (h1 - big.hp) + '（原作 1 ずつ・0）');
+    // 〔試作 298〕負けは大きい車だけ（検証 176・177）：小さい車が壊れても罰点 ＋1700 だけ。大きい車の耐久 400 未満で会話 1・罰点 ＋300、200 未満で会話 2・＋1、壊れると会話 3 のあと負け
+    s.pen = 0; const small = s.cars.find(q => q.role === '' && q.dp === 1700); small.hp = 0; run(w, 2); const r1 = [s.result || '', s.pen];
+    big.hp = 399; run(w, 1); const r2 = [s.tk, s.pen]; big.hp = 199; run(w, 1); const r3 = [s.tk, s.pen]; big.hp = 0; run(w, 1); const r4 = [s.tk, s.result];
+    say(r1[0] === '' && r1[1] === 1700 && r2.join() === '1,2000' && r3.join() === '2,2001' && r4.join() === '3,fail', '任務 4 の負け：小さい車が壊れて 結果「' + r1[0] + '」・罰点 ' + r1[1] + '、大きい車 399 で会話 ' + r2[0] + '・罰点 ' + r2[1] + '、199 で ' + r3.join('・') + '、0 で会話 ' + r4[0] + '・' + r4[1] + '（原作 負けない・1700、1・2000、2・2001、3・負け）'); } }
 // 4. 任務 6 の腕 3 本（検証 29.1）：出た所のずれ、待ち、段 1・段 2 の動きの合計
 { const { w, s } = mk(26); w.ghost = 1; const sp = s.d.l2.sp, res = [];
   for (const h of Object.keys(T.R22.arm)) { const o = sp.find(q => q[7] === h); if (!o) { res.push(h + ' 無し'); continue; } }
