@@ -845,6 +845,7 @@
 - **試作 216**（2026-12-16。解析 82 の 3 章）：ステージ3 の 44・42・48・4A と場面 12 の 62。地形の箱の 5 番目の値 2（降りられないすり抜け足場）、立った足の床が無くなると離れる決まり（sim.js の ST）、弾の `emerge`。歩兵は `S3.INF`・`S3.infStep` を共にする。
 - **試作 217**（2026-12-16。解析 83）：`vscene.js` の `K78`・`K7A`・`K17`、場面 17 の動く部品の動き `tow`（突きと 2 段目が共にする）。
 - **試作 218**（2026-12-16。K の問い「自機の当たり判定は胴体の大きさに合わせるか」→ 胴体の形から作る方針）：`bodyHit`・値の `head`。敵の機体は `EN_BOX` の決まった箱をやめ、自分の値の組の胴体で当たる。`handoff/hitbox-body-20261216.md`。
+- **試作 285**（2026-12-17。検証 123 章）：vscene.js の TILT11・tilt11（場面 11 の飛ぶボスの傾き）。
 - **試作 284**（2026-12-17。検証 121 章）：vscene.js の DROP11・SHOTMV.drop11（SHOTMV の行は { box, step }）。試験 tests/valken_scene7.js の 5。
 - **試作 283**（2026-12-17。検証 118・119 章）：vmove.js に EA28。vscene.js の shotMv が画面の箱で消す（life は Infinity）、SHOTMV.bounce、S11.push。stage3.js の追う機雷の押し。試験 tests/valken_scene7.js の 4。
 - **試作 282**（2026-12-17。検証 115・116 章）：vscene.js の bomb7 は w.shots に入れる（SHOTMV・shotMv、場面の s.bombs・s.mis は廃止）。page.html の弾の描き方に vart、敵の描き方に w.deco（場面 10 の 5A）。試験 tests/valken_scene7.js の 2 を差しかえ。
