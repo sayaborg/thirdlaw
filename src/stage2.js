@@ -49,7 +49,7 @@ const S2 = (function () {
     w.shots.push(o); return o;
   }
   function aimed(w, e, spd, dmg) { // 自機を狙う弾。向きは 32 方向に丸める（原作）
-    const m = w.m; let a = Math.atan2(-(m.y - e.y), m.x - e.x); a = Math.round(a / (Math.PI / 16)) * (Math.PI / 16);
+    const m = w.m, a = VM.aimDir(m.x - e.x, -(m.y - e.y));
     return shot(w, e, Math.cos(a) * spd, Math.sin(a) * spd, dmg);
   }
   // 種類 $1E の目標の点（画面の座標。$84:A87D。検証 88 章。プ＋実）：表 D.aim。x ＝ 128 ＋ (r & 63)、y ＝ base ＋ (r & mask)。[base, mask] は地図の x の区切り（min(地図の x, $800) ÷ 256）と組 e.grp（＋28 のビット 2）で引く。

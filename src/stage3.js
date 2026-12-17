@@ -98,7 +98,7 @@ const S3 = (function () {
     if (e.ph === 0) { if (++e.it >= INF.walk) { e.ph = 1; e.it = 0; e.face = side; } return { dx: side * INF.vmax, fire: false }; }
     const fire = e.spec.at.includes(e.it); if (++e.it >= e.spec.stop) { e.ph = 0; e.it = 0; } return { dx: 0, fire }; }
   function aimed(w, e, spd, dmg, art, n) { // 自機を狙う。向きは n 方向に丸める（原作は 32 方向）
-    const m = w.m; let a = Math.atan2(-(m.y - e.y), m.x - e.x); const st = 2 * Math.PI / (n || 32); a = Math.round(a / st) * st;
+    const m = w.m, a = VM.aimDir(m.x - e.x, -(m.y - e.y), n);
     return shot(w, e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, dmg, art);
   }
   function bump(w, x, y, mo, evx, evy) { // 重い物とはね返りなしでぶつかる（ステージ2 と同じ扱い）
