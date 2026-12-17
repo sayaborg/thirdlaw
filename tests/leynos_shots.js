@@ -18,4 +18,14 @@ let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? 'ok  ' :
   for (let f = 0; f < 400 && !got.length; f++) { e.x = m.x + 60 * PX; e.y = m.y; e.vx = -0.1; frame(w, LS); const nw = w.shots.filter(q => !seen.has(q) && !q.own); nw.forEach(q => seen.add(q)); if (nw.length >= 2) got = nw; }
   const dy = got.map(q => Math.round((q.y - got[0].y) / PX)).sort((a, b) => a - b), vy = got.map(q => Math.round(q.vy / S.gameUnits('l').vpf)).sort();
   say(got.length === 4 && got.every(q => q.dmg === 1) && LS.edmg(s) === 2 && LS.edmg(s, 'A7D4') === 1 && dy.join() === '-18,-16,-2,0', '8a の L35：' + got.length + ' 発、縦の差 ' + dy.join('・') + '、縦の速さ ' + vy.join('・') + '、威力 ' + got.map(q => q.dmg).join('・') + '（ふつうの弾 ' + LS.edmg(s) + '）'); }
+// 4. BURST の段は全体の時計に合わせて変わる（検証 186）：0→1 は時計の 16 の桁が 0 の拍、1 は時計 & 3 が 0 の拍を 12 回、2→1 も 16 の桁が 0 の拍
+{ const w = play('l:1'); w.ghost = true; w.enemies = []; w.shots = []; const q = { burst: 1, per: 4, hitAge: 0, bmode: 0, bf: 1, x: w.m.x, y: w.m.y + 60 * PX, vx: 6 * 60 * S.LY_PX, vy: 0, life: 600 / 60, hitE: 0 };
+  w.shots.push(q); const log = [[0, 0]]; let last = 0;
+  for (let i = 0; i < 4 * 200 && w.shots.includes(q); i++) { S.step(w, { mx: 0 }, dt); const c = S.clockOf(w); if (q.bmode !== last) { log.push([q.bmode, c]); last = q.bmode; } }
+  const ok01 = log.length >= 3 && log[1][0] === 1 && !(log[1][1] & S.BURST.mark), ok12 = log[2] && log[2][0] === 2 && !(log[2][1] & 3) && log[2][1] - log[1][1] >= 4 * (S.BURST.down - 1), ok21 = !log[3] || (log[3][0] === 1 && !(log[3][1] & S.BURST.mark));
+  say(ok01 && ok12 && ok21, 'BURST の段：' + log.map(r => r[0] + '@' + r[1]).join(' → ')); }
+// 5. 8c の 2 回目の一騎打ち：倒した時に文 $1ED18、171 f 後に文 $1ED56（検証 189）
+{ const w = play('l:8c'), s = w.st; w.ghost = true; s.rival = { hp: 0 }; const seen = []; let f0 = null, gap = null;
+  for (let f = 0; f < 300 && gap === null; f++) { frame(w, LS); const m = s.msg || ''; if (seen[seen.length - 1] !== m && /相手/.test(m)) { seen.push(m); if (/倒した/.test(m)) f0 = f; if (/消えた/.test(m)) gap = f - f0; } }
+  say(seen.length === 2 && gap === 171, '8c の 2 回目の相手を倒した後の文：' + seen.join('・') + '（間 ' + gap + ' f、原作 171）'); }
 process.exit(bad ? 1 : 0);
