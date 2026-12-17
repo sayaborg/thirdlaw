@@ -18,3 +18,16 @@ for st in sorted(x for x in os.listdir(D) if x.startswith('st_s3')):
                 prev[b]=(vx,vy)
         prev={b:v for b,v in prev.items() if rd(e.ram()[0x7e0000],b)==0xBDAC}
 print('frames',n,'vmax',vmax); print('dvx',dvx.most_common(8)); print('dvy',dvy.most_common(8))
+# 2 回目：撃つ間の数え ＋30 が 0 になって次の値を読んだフレームの ＋12（128 f の中の時刻）と、読んだ値・表の番地 ＋32
+ev=[]
+for st in sorted(x for x in os.listdir(D) if x.startswith('st_s3')):
+    e.load(open(D+st,'rb').read()); p={}
+    for f in range(int(sys.argv[1])):
+        e.data.memory.assign(0x7E14D4,'|u1',0); e.data.memory.assign(0x7E14D5,'|u1',1)
+        e.step([]); r=e.ram()[0x7e0000]
+        for b in range(0x0600,0x1A00,2):
+            if rd(r,b)==0xBDAC and rd(r,b+2) in (0x8283,0x8483):
+                c30=rd(r,b+0x30)
+                if b in p and c30>p[b]: ev.append((st,hex(b),'t12',(rd(r,b+0x12)-1)%128,'next',c30,'list',hex(rd(r,b+0x32))))
+                p[b]=c30
+for x in ev: print(*x)
