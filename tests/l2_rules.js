@@ -45,13 +45,13 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   run(w, 60 * 20, i => { e = e || s.act.find(q => q.k7 === 51); if (!e || e.arm == null) return; if (prev != null) dmax = Math.max(dmax, Math.abs(e.arm - prev)); prev = e.arm; amax = Math.max(amax, Math.abs(e.arm)); for (const q of w.shots) if (!q.own && !q.r1) { q.r1 = 1; ts.push(i); } });
   const gaps = ts.slice(1).map((t, k) => t - ts[k]), burst = gaps.filter(g => g < 100);
   say(ts.length >= 3 && dmax <= 12 + 1e-9 && amax <= 168 + 1e-9 && burst.length > 0 && burst.every(g => g === 51), 'R1 の撃つ間：20 秒で ' + ts.length + ' 発、腕の 1 f の回りの最大 ' + dmax.toFixed(1) + '/1024（12 まで）、前からの最大 ' + amax.toFixed(0) + '/1024（168 まで）、組の中の間 ' + burst.join('・') + ' f（GL 3：48＋3）'); }
-// 7. R1 の別種（検証 37.1）：走る (乱数&127)＋53 f と歩く ((乱数&3)＋1)×60 f を交互に（跳んで切れた所は数えない）
+// 7. R1 の別種（検証 37.1）：走る (乱数&127)＋53 f と歩く ((乱数&3)＋1)×60 f を交互に（跳んで切れた所は数えない）。走ったあとは減速 slide（機体の物理のブレーキ）→ 止まりぎわ stop 11 f（検証 233。試作 311）
 { const { w, s } = mk(21); w.ghost = 1; s.gl = 4; const m = w.m, o = s.d.l2.sp.find(q => q[7] === '60A1D50'), dx = s.X(o[0] - 150) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, true);
   let e = null, cur = null, len = 0; const seq = [];
   run(w, 60 * 40, () => { e = e || s.act.find(q => q.k7 === 51); if (!e) return; e.hp = e.hp0; if (e.ph !== cur) { if (cur) seq.push([cur, len, e.ph]); cur = e.ph; len = 0; } len++; });
-  const full = seq.filter(q => (q[0] === 'walk' || q[0] === 'run') && (q[2] === 'walk' || q[2] === 'run')), moves = seq.filter(q => q[0] === 'walk' || q[0] === 'run').map(q => q[0]);
+  const full = seq.filter(q => (q[0] === 'walk' && (q[2] === 'walk' || q[2] === 'run')) || (q[0] === 'run' && q[2] === 'slide')), stops = seq.filter(q => q[0] === 'stop'), moves = seq.filter(q => q[0] === 'walk' || q[0] === 'run').map(q => q[0]);
   const alt = moves.every((k, i) => i === 0 || k !== moves[i - 1] || seq.some(q => q[0] === 'jset' || q[0] === 'rset'));
-  say(full.length >= 3 && full.every(q => q[0] === 'run' ? q[1] >= 53 && q[1] <= 180 : q[1] % 60 === 0 && q[1] >= 60 && q[1] <= 240) && alt, 'R1 の別種：' + seq.map(q => q[0] + ' ' + q[1]).join('・') + ' f'); }
+  say(full.length >= 3 && full.every(q => q[0] === 'run' ? q[1] >= 53 && q[1] <= 180 : q[1] % 60 === 0 && q[1] >= 60 && q[1] <= 240) && alt && stops.length > 0 && stops.every(q => q[1] === 11), 'R1 の別種：' + seq.map(q => q[0] + ' ' + q[1]).join('・') + ' f'); }
 // 8. 地上の味方 R28（検証 41.1）：立つ・歩くの長さは 60・120・180・240 f（切りかえの 1 f を含めて 61〜241 も）、歩く速さは 0.625 px／f。R29（任務 2。始めの組）は立ったまま動かない（42.1）
 { const at = (w, s, x) => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; };
   const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const seq = new Map(), vs = new Set();
@@ -145,7 +145,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 { const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === '60A1D50'), dx = s.X(o[0] - 120) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, true);
   let e = null; const seq = [];
   run(w, 60 * 30, () => { e = e || s.act.find(q => q.k7 === 51); if (!e || !e.ph) return; if (seq[seq.length - 1] !== e.ph) seq.push(e.ph); });
-  const legs = seq.filter(p => p !== 'shoot'), alt = seq.every((p, k) => k === 0 || (p === 'shoot') !== (seq[k - 1] === 'shoot') || /^(jset|jup|fall|land|rset|rup|rfall)$/.test(p));
+  const legs = seq.filter(p => p !== 'shoot'), alt = seq.every((p, k) => k === 0 || (p === 'shoot') !== (seq[k - 1] === 'shoot') || /^(jset|jup|fall|land|rset|rup|rfall|slide|stop)$/.test(p));
   say(seq[0] === 'walk' && seq.includes('run') && !seq.includes('idle') && alt, 'R1 の段：' + seq.join('・') + '（原作：歩く→撃つ→走る→撃つ…）'); }
 { const L = T.R28.leap, pairs = L.map(q => q.join('/')).join('・');
   say(L.length === 4 && L.every(q => q[0] >= 0) && pairs === '0/-5・0.5/-4・1/-3・1.5/-6', 'R28 の跳ぶ組（横／縦 px／f）：' + pairs + '（原作の 4 組、横はいつも右）'); }
@@ -216,4 +216,8 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
     while (e.r9.length && f++ < 2000) { const st = e.r9[0][0] === 'stay'; T.l2jump(s, w, e, 24, [], J); if (st) k++; else if (k) { n.push(k); k = 0; } } if (k) n.push(k); return n; };
   const a = len(T.R21J), b = len(T.R9.jump), J = T.R21J;
   say(a[0] === 10 && b[0] === 14 && J.land.join() === '26,9' && J.land.includes(a[1]) && a[1] !== 8 && a[1] !== 19, 'R21 の跳ぶ構えと着地：R21 構え ' + a[0] + '・着地 ' + a[1] + ' f、R9 構え ' + b[0] + '・着地 ' + b[1] + ' f（原作 R21 10・26／9、R9 14・19／8）'); }
+// 33. R1 の着地の 2 つの長さ（検証 233。試作 311）：落ちる間のいちばん速い下向きが 6 px／f 以上なら強い 18 f、未満はふつう 8 f。走りながら跳んだ落ち（rfall）も同じ着地を通る
+{ const { w, s } = mk(21), VPF = S.gameUnits('l2').vpf, m = w.m, land = (ph, v) => { const e = { ph, pt: 0, d7: 1 }, em = { feet: [{ st: 'ST' }], vy: -v * VPF, vx: 0 }; T.legs(s, e, em, m, 'walk', () => {}); return e.ph + ' ' + e.pt; };
+  const got = [land('fall', 5.9), land('fall', 6), land('rfall', 3), land('rfall', 7)].join('・');
+  say(got === 'land 8・land 18・land 8・land 18', 'R1 の着地：縦 5.9・6 px／f で落ちて ' + got.split('・').slice(0, 2).join('・') + '、走りながら跳んで 3・7 px／f で ' + got.split('・').slice(2).join('・') + '（原作 6 未満 8 f・以上 18 f、rfall も同じ）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
