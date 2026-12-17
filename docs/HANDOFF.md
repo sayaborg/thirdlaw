@@ -845,6 +845,7 @@
 - **試作 216**（2026-12-16。解析 82 の 3 章）：ステージ3 の 44・42・48・4A と場面 12 の 62。地形の箱の 5 番目の値 2（降りられないすり抜け足場）、立った足の床が無くなると離れる決まり（sim.js の ST）、弾の `emerge`。歩兵は `S3.INF`・`S3.infStep` を共にする。
 - **試作 217**（2026-12-16。解析 83）：`vscene.js` の `K78`・`K7A`・`K17`、場面 17 の動く部品の動き `tow`（突きと 2 段目が共にする）。
 - **試作 218**（2026-12-16。K の問い「自機の当たり判定は胴体の大きさに合わせるか」→ 胴体の形から作る方針）：`bodyHit`・値の `head`。敵の機体は `EN_BOX` の決まった箱をやめ、自分の値の組の胴体で当たる。`handoff/hitbox-body-20261216.md`。
+- **試作 276**（2026-12-17。検証 103 章）：vscene.js の S5（zero・stay・shoot・up・home・deck・tow）と敵の欄 ride、退場の modes（fly・stay・up）。S5.leave を廃止。stage3.js に `BOX9660`（E3E.box も使う）。試験 valken_scene56.js の最後。
 - **試作 275**（2026-12-17。検証 101 章）：stage3.js の `towAxis(v, 位置, 目標, 表)` と表 `B0B4`（api）。vscene.js の場面 4 の seek(e, tx, ty, half)。試験 valken_scene4.js の最後。場面 17 の tow と 434 行の本体はまだ自前の書き方（段階 3 の残り）。
 - **試作 274**（2026-12-17。検証 100 章）：stage3.js に `seekAxis`（api）。vscene.js の S5.g・S5.vmax と敵の欄 ov。試験 valken_scene56.js の最後。
 - **試作 273**（2026-12-17。検証 95・96 章）：stage3.js の `towAxis`・`flyCap`（api にも出した。場面の E70F の写し 3 か所＝vscene.js の場面 4 の seek・434 行・場面 17 の tow は、まだそれぞれの書き方）、表 `E3E`（box は消える箱）、`tlist`（vscene.js の TL 表も { t, loop } にして使う。sim.js の vGun の手書きと場面 5 の 172 の余りは残り＝段階 3）、敵の欄 vxp・vyp・gone。試験 stage3_func.js の最後。
