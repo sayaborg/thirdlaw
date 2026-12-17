@@ -155,9 +155,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 { const H = T.l2harm(), r = (ds, r4) => { const e = { r4, r5: 0, hp: 1000 }; for (const d of ds) H(e, d); T.l2react(e); return e.r4 + (1000 - e.hp === ds.reduce((a, b) => a + b, 0) ? '' : '（受けた傷 ' + (1000 - e.hp) + '）'); };
   const got = [r([30], 0), r([30], 3), r([30, 30], 0), r([60], 3), r([250], 0), r([60, 250], 0), r([10, 250], 0)];   // 〔試作 304〕傷 50 以上のあとは数えが尽きるまで傷を受けない（検証 211）
   say(got.join('・') === '4・2・4・8・16・8（受けた傷 60）・16', '撃たれた反応（書いた f に 1 減る）：傷 30 →' + got[0] + '、数え 3 で傷 30 → ' + got[1] + '、30＋30 → ' + got[2] + '、数え 3 で 60 → ' + got[3] + '、250 → ' + got[4] + '、60 のあと 250 → ' + got[5] + '、10 のあと 250 → ' + got[6] + '（原作 4・2・4・8・16、60 のあとは受けない、1〜49 のあとは受けて 250 の数えを書く）'); }
-{ const { w, s } = mk(22); const sl = [], wk = [], rn = []; for (let i = 0; i < 200; i++) { sl.push(T.r9seg(s, 'slow', 1)); wk.push(T.r9seg(s, 'walk', -1)); rn.push(T.r9seg(s, 'run', 1)); }
-  const okS = sl.every(q => q[0] === -5 / 16 && q[1] >= 0 && q[1] <= 127), okW = wk.every(q => q[0] === -10 / 16 && q[1] <= 127), okR = rn.every(q => q[0] === 'run' && q[1] >= 53 && q[1] <= 180);
-  say(okS && okW && okR, 'R9 の段：ゆっくり ' + sl[0][0] + ' px／f（自機が右なら左へ）、歩く ' + wk[0][0] + '（自機が左なら左へ）、長さ ' + Math.min(...sl.map(q => q[1])) + '〜' + Math.max(...sl.map(q => q[1])) + '、走る ' + Math.min(...rn.map(q => q[1])) + '〜' + Math.max(...rn.map(q => q[1])) + ' f（原作 0〜127・53〜180）'); }
+// 〔設計の見直し 38〕R9 の選ぶ段（r9seg）の試験は、R9 を人型の行 HUM.r9 にしたので tests/l2_missions.js の R9 の項目へ移した
 // 23. 敵ごとの装甲（検証 162・172 章。試作 297）：自機の弾は当たった時に的の装甲の行で数える。任務 6 の MG-120 の近（威力 1200・種類 0）は、行 35（60A013C）78・行 39（60A1CA8）12・行 40（60A3108）49・行 9（60A37A4）0。
 //  緑の爆弾（行 8：[1000, 0]）は MG-100 の遠（威力 100）でも 10 減る。自機は自機の表（敵の弾の記録 $06039114 の近 457 → 24。倍率の前）。番号の無い物は行 4
 { const { w, s } = mk(26); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; w.enemies.length = 0; const m = w.m, got = {};
@@ -211,11 +209,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 31. カメラの倍率の演出（検証 28・197。試作 309）：任務の成功で目標 576 へ、1 f に差の 1/16（少なくとも 1）ずつ寄る
 { const { w, s } = mk(21); w.ghost = 1; run(w, 1); const z0 = s.z, k0 = s.k; T.l2zoom(s, 0); run(w, 1); const z1 = s.z; let n = 1; while (s.z !== 576 && n < 400) { run(w, 1); n++; }
   say(z0 === 320 && z1 === 336 && s.z === 576 && s.k < k0, 'カメラの倍率の演出：' + z0 + ' → 1 f 目 ' + z1 + '、見える広さ ×' + k0.toFixed(3) + ' → ×' + s.k.toFixed(3) + '、' + n + ' f で ' + s.z + '（原作 差/16 ずつ、少なくとも 1。320 → 576）'); }
-// 32. R9 の跳ぶ構えと着地（検証 17.4）：構え 14 f、着地 重い 19／軽い 8 f。〔設計の見直し 36〕R21（構え 10・着地 9／26。検証 232）は人型の決まり humStep の行 HUM.r21 になったので、tests/l2_missions.js の R21 の項目で測る
-{ const { w, s } = mk(26); w.ghost = 1; run(w, 1); const m = w.m, g = S.groundAt(m.x, m.y), len = J => { const e = { x: m.x, y: g + 24 * P, vx: 0, vy: 0, r9: [['jump']] }, n = []; let k = 0, f = 0;
-    while (e.r9.length && f++ < 2000) { const st = e.r9[0][0] === 'stay'; T.l2jump(s, w, e, 24, [], J); if (st) k++; else if (k) { n.push(k); k = 0; } } if (k) n.push(k); return n; };
-  const b = len(T.R9.jump), H = T.HUM.r21;
-  say(b[0] === 14 && [19, 8].includes(b[1]) && H.jump.crouch === 10 && H.land.join() === '9,26', 'R9 の跳ぶ構えと着地：構え ' + b[0] + '・着地 ' + b[1] + ' f（原作 14・19／8）。R21 の行 構え ' + H.jump.crouch + '・着地 ' + H.land.join('／') + '（原作 10・9／26）'); }
+// 32. 〔設計の見直し 38〕R9 の跳ぶ構えと着地（l2jump）の試験は、R9 を人型の行 HUM.r9 にしたので tests/l2_missions.js の R9 の項目へ移した（R21 は見直し 36 で同じ所へ）
 // 33. R1 の着地の 2 つの長さ（検証 233。試作 311）：落ちる間のいちばん速い下向きが 6 px／f 以上なら強い 18 f、未満はふつう 8 f。走りながら跳んだ落ち（rfall）は 6 をこえた時だけ着地、ほかは走りの残りへ戻る（検証 236。試作 313）
 { const { w, s } = mk(21), VPF = S.gameUnits('l2').vpf, m = w.m, land = (ph, v) => { const e = { ph, pt: 0, d7: 1, rr: 40 }, em = { feet: [{ st: 'ST' }], vy: -v * VPF, vx: 0 }; T.legs(s, e, em, m, 'walk', () => {}); return e.ph + ' ' + e.pt; };
   const got = [land('fall', 5.9), land('fall', 6), land('rfall', 3), land('rfall', 7)].join('・');
