@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { rnd, perFrame, gameUnits, impulse, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt, chasePad };
+  const A = node ? require('./sim.js') : { rnd, bumpMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
@@ -63,12 +63,6 @@ const S2 = (function () {
   // 〔訂正 試作 277〕種類 $22 の目標の選び方 target22（128＋rnd×63・44＋rnd×136、地形を避ける【推定】）は消した。原作は種類 $1E と同じ $84:A87D（target・aimStep。検証 105.2）
   const seek = e => { e.vx = VM.seekAxis(e.vx, e.tx - e.sx); e.vy = VM.seekAxis(e.vy, e.ty - e.sy); }; // 原作 $82:E6AF：速度 ←（速度 ＋ 差 ÷ 32）÷ 2
   const tow = (e, T) => { e.vx = VM.towAxis(e.vx, e.sx, e.tx, T.x); e.vy = VM.towAxis(e.vy, e.sy, e.ty, T.y); };   // 原作 $82:E70F（表は VM.TOW）
-  // 自機との接触：相手の質量 mo [kg] と、はね返りなしでぶつかる。力積は接触した相手の位置にかける（回す力も出る）
-  function bump(w, e, mo, evx, evy) {
-    const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L;
-    const vn = (m.vx - evx) * nx + (m.vy - evy) * ny; if (vn >= 0) return;
-    const J = -vn * m.P.M * mo / (m.P.M + mo); A.impulse(m, e.x, e.y, J * nx, J * ny);
-  }
   // 自機の箱の半分（px）。触れる物と機雷が使う。原作の自機の箱 ±10・±20（解析 82 の 2.3。機雷の作動 58 px・傷 42 px はそれとの和）。ステージ3 の near と同じ値（試作 216 でそろえた。前は ±16・±22）
   const MB = [10, 20];
   const touch = (w, e, hx, hy) => Math.abs(w.m.x - e.x) < (MB[0] + hx) * PX && Math.abs(w.m.y - e.y) < (MB[1] + hy) * PX;
@@ -117,7 +111,7 @@ const S2 = (function () {
   // 種類ごとの 1 フレームの動き（tick が e.type で引く。設計の見直し 17：前は tick の中の e.type の if の連なり）
   const MOVE = {
     rock(w, e, s, m, psx, psy) {
-      if (!w.ghost && touch(w, e, 12, 12)) { bump(w, e, 20000, 0, 0); A.hurt(w, 16); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } // 岩は世界に止まっている。重さ 20 t は仮
+      if (touch(w, e, 12, 12)) { A.bumpMe(w, e.x, e.y, 20000, 0, 0); A.hurt(w, 16); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } // 岩は世界に止まっている。重さ 20 t は仮
     },
     e1e(w, e, s, m, psx, psy) { // ミサイルを撃つ敵：240 フレーム居て、左へ去る。64 フレームごとにミサイル
       if (e.age < 240) {
@@ -145,7 +139,7 @@ const S2 = (function () {
       else if (e.ph === 2) { e.tx = e.sx; if (e.age >= E28.stop) { e.ph = 3; e.age = 0; } }
       else e.tx = psx;
       e.ty = psy; tow(e, VM.TOW['9CC4']); drive(s, e);
-      if (!w.ghost && e.w && touch(w, e, 14, 12)) { const em = e.w.m; bump(w, e, em.P.M, em.vx, em.vy);   /* 体当たり：機体どうしの衝突（相手は機体の質量と速さ。前は 5000 kg と決まりの速さ） */ A.hurt(w, 10); e.hp = 0; m.ev.push(['boom', e.x, e.y]); }
+      if (e.w && touch(w, e, 14, 12)) { const em = e.w.m; A.bumpMe(w, e.x, e.y, em.P.M, em.vx, em.vy);   /* 体当たり：機体どうしの衝突（相手は機体の質量と速さ。前は 5000 kg と決まりの速さ） */ A.hurt(w, 10); e.hp = 0; m.ev.push(['boom', e.x, e.y]); }
     },
     mine(w, e, s, m, psx, psy) { // 近接機雷：正方形 ±48 px と自機の箱（横 ±10・縦 ±20）が重なると動き出し、48 フレーム目に ±32 px と重なっていれば傷 24。押す力は無い（プ＋実。解析 82 の 2.3）
       const dx = Math.abs(m.x - e.x) / PX, dy = Math.abs(m.y - e.y) / PX, over = r => dx <= r + MB[0] && dy <= r + MB[1];
@@ -214,7 +208,7 @@ const S2 = (function () {
     for (const r of live) { // 岩 8 個：ボスの段の並び（rockAt）へ向かう。〔訂正 試作 271〕前は「壁（左に縦一列）と輪（半径 95 px・0.6°/f）を繰り返す。実測の並びから」。原作は表 2 つと半径 127・1/256 周/f の輪（検証 92 章）。向かう速さの決まり（下の 3 と 0.08）は原作を読んでいない【仮】
       [r.tx, r.ty] = rockAt(b, r.j); seek(r);   // 〔訂正 試作 272〕向かう速さは seek（$82:E6AF。上限なし。検証 94 章）。前は min(3, 距離 × 0.08)【仮】
       r.sx += r.vx; r.sy += r.vy; place(s, r);
-      if (!w.ghost && touch(w, r, 14, 14)) { bump(w, r, 20000, r.vx * VPF, -r.vy * VPF); A.hurt(w, ROCK.dmg); r.hp = 0; w.m.ev.push(['boom', r.x, r.y]); continue; }
+      if (touch(w, r, 14, 14)) { A.bumpMe(w, r.x, r.y, 20000, r.vx * VPF, -r.vy * VPF); A.hurt(w, ROCK.dmg); r.hp = 0; w.m.ev.push(['boom', r.x, r.y]); continue; }
       // 〔訂正 試作 221〕触れると岩も壊れて、撃って壊したときと同じく出直す（原作 $82:B1E0 → $82:B1F0。解析 84 の 1 章。前は「壊れない【推定】」）。押す力は、ほかの触れて壊れる物（上の 102 行の物）と同じく岩との衝突の物理
       const G = ROCK.gun; r.c++; if (r.gun && !(r.c & G.mask[Math.abs(r.sy - psy) < G.near ? 0 : 1])) shot(w, { x: r.x + G.dx * PX, y: r.y }, -G.v, 0, G.dmg, { art: 's2bolt' });
     }
@@ -237,7 +231,7 @@ const S2 = (function () {
     if (p.ph === 1) { p.sx = b.sx; p.sy++; place(s, p); if (--p.c <= 0) { w.deco.splice(w.deco.indexOf(p), 1); podFly(w, p, p.sx, p.sy, 0); } return; }
     if (p.hp <= 0) return podWait(p);   // 自機の弾で壊れた（爆発は当たりの係が出す）
     p.vx -= P.acc; p.sx += p.vx; place(s, p);
-    if (!w.ghost && touch(w, p, P.hr[0], P.hr[1])) { A.hurt(w, P.dmg); p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); return podWait(p); }
+    if (touch(w, p, P.hr[0], P.hr[1])) { A.hurt(w, P.dmg); p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); return podWait(p); }
     if (p.sx < P.out) podWait(p);
   }
   function win(w) { const s = w.st; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock' || e.type === 'bpod') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); }
