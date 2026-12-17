@@ -17,6 +17,6 @@ run('3 基だけ壊す（無敵）', (t, w, s, st) => { if (t > 5) for (let k = 
 { const r = run('腕を壊してから 40 秒（被弾あり。本体の体当たり）', (t, w, s) => { if (s.arm && s.arm.hp > 0) s.arm.hp = 0; }, 40, false); }
 { const r = run('大型機を倒す（無敵）', (t, w, s) => { if (s.boss && s.boss.hp > 0 && t > 10) s.boss.hp = 0; }, 20, true); console.log('  倒したあと：場面は' + (r.s.next ? '終わった' : '続く') + '、敵の数 ' + r.w.enemies.filter(e => e.hp > 0).length + '（エンジン 4 基のはず）'); }
 // 原作の寄せ方（検証 101 章。試作 275）：E70F は同じ位置で 0 ≦ v ＜ 1 だけ止め、−1 ＜ v ＜ 0 は負の向きへ進める。寄るは E6AF（半分ずつ）
-{ const ST3 = require('../src/stage3.js'), T = ST3.B0B4.x, r = [ST3.towAxis(-0.611, 100.2, 100.7, T), ST3.towAxis(0.5, 100.2, 100.7, T), ST3.towAxis(0, 100, 140, T), ST3.towAxis(-1, 100, 140, T), ST3.seekAxis(1, 64)];
-  const ok = Math.abs(r[0] + 0.705) < 0.001 && r[1] === 0 && Math.abs(r[2] - 0x1800 / 65536) < 1e-9 && Math.abs(r[3] + 1 - 0x3800 / 65536) < 1e-9 && r[4] === 1.5;
-  console.log((ok ? 'ok  ' : 'NG  ') + '寄せ方：同じ位置 v −0.611 → ' + r[0].toFixed(3) + '（実 −0.705）、v 0.5 → ' + r[1] + '、近づく ' + r[2].toFixed(4) + '、逆向き −1 → ' + r[3].toFixed(4) + '、寄る（差 64、v 1）→ ' + r[4]); if (!ok) process.exitCode = 1; }
+{ const VM = require('../src/vmove.js'), T = VM.TOW.B0B4.x, r = [VM.towAxis(-0.611, 100.2, 100.7, T), VM.towAxis(0.5, 100.2, 100.7, T), VM.towAxis(0, 100, 140, T), VM.towAxis(-1, 100, 140, T), VM.seekAxis(1, 64), VM.towAxis(0, 140, 100, T), VM.towAxis(0, 100, 100, T)];
+  const ok = Math.abs(r[0] + 0.705) < 0.001 && r[1] === 0 && Math.abs(r[2] - 0x1800 / 65536) < 1e-9 && Math.abs(r[3] + 1 - 0x3800 / 65536) < 1e-9 && r[4] === 1.5 && Math.abs(r[5] + 0x3800 / 65536) < 1e-9 && r[6] === 0;
+  console.log((ok ? 'ok  ' : 'NG  ') + '寄せ方：同じ位置 v −0.611 → ' + r[0].toFixed(3) + '（実 −0.705）、v 0.5 → ' + r[1] + '、近づく ' + r[2].toFixed(4) + '、逆向き −1 → ' + r[3].toFixed(4) + '、寄る（差 64、v 1）→ ' + r[4] + '、速さ 0 で目標より右 → ' + r[5].toFixed(4) + '（戻す。検証 105.4）'); if (!ok) process.exitCode = 1; }
