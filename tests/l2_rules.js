@@ -180,4 +180,8 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   run(w, 3); const ps = b.parts || []; b.hp = 0; const at = {}; let win = -1;
   for (let i = 1; i <= 260; i++) { run(w, 1); ps.forEach((p, k) => { if (p.hp <= 0 && at[k] == null) at[k] = i; }); if (s.result === 'win' && win < 0) win = i; if (win > 0) break; }
   say(ps.length === 4 && at[1] === at[2] && at[2] === at[3] && at[0] - at[1] === 179 && win - at[1] === 239, 'R11 が倒れた時：部品 109・110・111・112 がこわれた拍 ' + [0, 1, 2, 3].map(k => at[k]).join('・') + '、勝ち ' + win + ' 拍（原作 110〜112 が 1 f 後、109 が 180 f 後、240 f で終わり）'); }
+// 26. ねらう向き（検証 195）：256 方向、象限の中で横の軸の側へ切り捨て（$060045C8）
+{ const VM = require('../src/vmove.js'), U = 2 * Math.PI / 1024, d = (x, y) => Math.round(VM.aimDir(x, y, 256, true) / U);
+  const got = [d(100, 1), d(100, -1), d(-100, 1), d(-100, -1), d(1, 100), d(100, 100), d(100, 99), d(0, -5)].join(',');
+  say(got === '0,0,512,-512,252,128,124,-256', 'ねらう向き（1 周 1024）：' + got + '（横の軸の側へ 4 きざみ。真下 −256・斜め 128）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
