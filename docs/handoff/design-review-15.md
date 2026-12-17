@@ -24,7 +24,7 @@
 
 ## 3. 測定
 
-`run_all.sh`（`docs/handoff/measure/run_all_stage3_ownP_20261217.txt`）は見直し 14 のあと（`run_all_stage3_stagepset_20261217.txt`）と、値の組の一覧から `player` が消えた 1 行のほかは全部同じ（動き c2389365、描画 f25b6df2d1）。
+`run_all.sh`（`docs/handoff/measure/run_all_stage3_ownP_20261217.txt`。試作 256 と合流したあと）は、合流先（dedb76b）と、値の組の一覧から `player` が消えた 1 行のほかは全部同じ（動き c2389365、描画 f25b6df2d1）。
 
 ブラウザ（Playwright）：面と機体の 6 通り（v:0/auto、l:1/ヴァルケン、l:2/auto、l2:1/レイノス、v:4/レイノス2、t:flat）で、自機の組（立つ腰の高さ・歩きの速さ）が選んだ機体のものになり、例外なし。
 
