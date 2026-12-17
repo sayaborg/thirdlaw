@@ -521,6 +521,27 @@ const VS = (function () {
       if (sxp < 0 || sxp >= 256 || A.solidAt(nx, ny)) break; x = nx; y = ny; } };
   // 場面 16 の種類 78・7A の値（解析 83 の 1・4 章。px／f、フレーム）
   const K78 = { life: 640, cd0: 63, y: 128, ax: 0x2500 / 65536, back: 0x0F20 / 65536, vmax: 3, ay: 0x1000 / 65536, vy: [-3.125, 2.125] }, K7A = { len0: 8, a: 0.375 };   // 78 の値は解析 84 の 7 章（プ＋実）。vy：縦の速さの上限（上へ、下へ）
+  // 場面 16 の種類ごとの 1 フレームの動き（原作の種類の番号 e.k で引く。dx・dy は自機との差 px、near は触れている。設計の見直し 19：前は場面の係の中の e.k の if の連なり）
+  const M16 = {
+    0x78(w, s, e, m, dx, dy, near) { const ex = s.mx(e.x) - s.camL, ey = s.my(e.y) - s.camT, r = Math.floor(A.rnd(s) * 256), tx = --e.life > 0 ? r : -128;   // 考える処理 $82:F97B：横は毎フレーム乱数の目標（640 f のあとは −128 ＝ 左へ去る）へ入力
+        if (Math.abs(e.vxp) >= K78.vmax) e.vxp -= Math.sign(e.vxp) * K78.back; else e.vxp += (tx < ex ? -1 : 1) * K78.ax;   // 機体の共通の処理 $82:A11B（組 $83:F4C6）：3.0 px／f 以上なら毎フレーム 0.0591 ずつ戻し、そうでなければ入力の向きへ 0.1445 px／f²（〔訂正 試作 221〕前は寄せてから戻す【推定】）
+        e.vyp += (ey > K78.y ? -1 : 1) * K78.ay; if (Math.floor(A.rnd(s) * 256) === 0) e.vyp = A.rnd(s) < 0.5 ? -2 : 2; e.vyp = A.clamp(e.vyp, K78.vy[0], K78.vy[1]);   // 縦の速さは組の ＋08・＋0A（上へ 3.125、下へ 2.125）で切る。縦は 128 へ 0.0625 px／f² ずつ（重力の代わり。$82:EA69・EA5B）、256 回に 1 回、縦の速さを ±2
+        e.x = s.X(s.mx(e.x) + e.vxp); e.y = s.Y(s.my(e.y) + e.vyp); if (e.life < 0 && ex < -64) { e.hp = 0; e.gone = 1; return; }
+        if (--e.cd <= 0) { e.cd = 64; if (Math.abs(dx) >= 40) { const a = Math.round(Math.atan2(m.y - e.y, m.x - e.x) / (Math.PI / 8)) * (Math.PI / 8); w.shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * 2.5 * VPF, vy: Math.sin(a) * 2.5 * VPF, life: 8, big: 1, own: 0, dmg: 6, art: 'shotEn' }); } }
+    },
+    0x72(w, s, e, m, dx, dy, near) { if (e.t % 31 === 0) { const sd = m.x >= e.x ? 1 : -1; w.shots.push({ x: e.x, y: e.y, vx: sd * 8 * VPF, vy: 0, life: 1, big: 1, own: 0, dmg: 4, art: 'shotEn' }); }   /* 種類 72（ひな形 $83:F374、処理 $82:F8BA。解析 44）：31 f ごとに、自機の側へ横 8 px/f の弾（ひな形 $83:F386、60 f で消える、傷 4。ひな形の ＋0A。解析 81）。撃てない向きなら出さない（$84:A190。試作では見ていない） */ if (near) { e.hp = 0; m.ev.push(['boom', e.x, e.y]); } },
+    0x7A(w, s, e, m, dx, dy, near) { if (e.run) { ST3.grow(e, s.Y(e.top), K7A.a); e.hr[1] = e.len / 2 * PX; e.y = s.Y(e.top + e.len / 2); }   // 下の端の速さは 0 から毎フレーム 0.375 ずつ速くなり、地形に着くと止まる（ステージ3 の隔壁と同じ grow。加速だけ違う）
+        if (Math.abs(dx) < 12 + 10 && Math.abs(dy) < e.len / 2 + 20) { A.hurt(w, 4); e.hp = 0; m.ev.push(['boom', e.x, e.y]); }
+    },
+    0x76(w, s, e, m, dx, dy, near) { if (near) { e.hp = 0; m.ev.push(['boom', e.x, e.y]); } },
+    0x70(w, s, e, m, dx, dy, near) { if (dx < 0 && dx >= -27 && Math.abs(dy) < 28 && s.mx(m.x) - s.camL < WALL + 32) { A.hurt(w, 8); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } },
+    0x7E(w, s, e, m, dx, dy, near) { const ex = s.mx(e.x) - s.camL, ey = s.my(e.y) - s.camT; e.c36 = (e.c36 || 0) + 1; if (e.vxp == null) { e.vxp = -2; e.vyp = 0; }   // 種類 7E（考える処理 $82:FE04、組 $83:F99F。解析 57）
+        if ((e.c36 & 127) < 0x5F) { const r = Math.floor(A.rnd(s) * 128), tx = r + (ex >= s.mx(m.x) - s.camL && ex >= 0 ? 128 : 0); e.vxp += (tx < ex ? -1 : 1) * 0x2500 / 65536; }   // 128 フレームのうち 95：毎フレーム乱数の目標（自機より右にいれば画面の右半分、左なら左半分）へ横に押す（0x2500）
+        if (Math.abs(e.vxp) > 1.5) e.vxp -= Math.sign(e.vxp) * 0x0F20 / 65536;   // 横は 1.5 px／f を超えると戻す（$82:A1A1）
+        e.vyp = A.clamp(e.vyp + (ey < 128 ? 1 : -1) * 0x1000 / 65536, -1.125, 1.125);   // 縦は画面の 128 へ 0x1000 ずつ（$82:FE3E）、±1.125 px／f まで（$82:A11B）
+        e.x = s.X(s.mx(e.x) + e.vxp); e.y = s.Y(s.my(e.y) + e.vyp); e.mir = m.x > e.x; beam7e(s, w, e);
+    },
+  };
   SCN[16] = {
     input: runOn,
     start(s, w) { const m = w.m; A.fullHp(w, 256); s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2], sub: o[3] })); s.big = null; s.bigDead = 0; say(s, '（最後の戦い）', 5); },
@@ -544,21 +565,7 @@ const VS = (function () {
         e.k = o.k; e.t = e.t || 0; s.act.push(e); w.enemies.push(e); }
       if (s.boom80) s.boom80 = s.boom80.filter(b => { if (s.f < b[0]) return true; m.ev.push(['boom', s.X(b[1]), s.Y(b[2])]); return false; });
       for (const e of s.act) { if (e.hp <= 0) continue; e.t++; const dx = (m.x - e.x) / PX, dy = (e.y - m.y) / PX, near = Math.abs(dx) < 20 && Math.abs(dy) < 28;
-        if (e.k === 0x78) { const ex = s.mx(e.x) - s.camL, ey = s.my(e.y) - s.camT, r = Math.floor(A.rnd(s) * 256), tx = --e.life > 0 ? r : -128;   // 考える処理 $82:F97B：横は毎フレーム乱数の目標（640 f のあとは −128 ＝ 左へ去る）へ入力
-          if (Math.abs(e.vxp) >= K78.vmax) e.vxp -= Math.sign(e.vxp) * K78.back; else e.vxp += (tx < ex ? -1 : 1) * K78.ax;   // 機体の共通の処理 $82:A11B（組 $83:F4C6）：3.0 px／f 以上なら毎フレーム 0.0591 ずつ戻し、そうでなければ入力の向きへ 0.1445 px／f²（〔訂正 試作 221〕前は寄せてから戻す【推定】）
-          e.vyp += (ey > K78.y ? -1 : 1) * K78.ay; if (Math.floor(A.rnd(s) * 256) === 0) e.vyp = A.rnd(s) < 0.5 ? -2 : 2; e.vyp = A.clamp(e.vyp, K78.vy[0], K78.vy[1]);   // 縦の速さは組の ＋08・＋0A（上へ 3.125、下へ 2.125）で切る。縦は 128 へ 0.0625 px／f² ずつ（重力の代わり。$82:EA69・EA5B）、256 回に 1 回、縦の速さを ±2
-          e.x = s.X(s.mx(e.x) + e.vxp); e.y = s.Y(s.my(e.y) + e.vyp); if (e.life < 0 && ex < -64) { e.hp = 0; e.gone = 1; continue; }
-          if (--e.cd <= 0) { e.cd = 64; if (Math.abs(dx) >= 40) { const a = Math.round(Math.atan2(m.y - e.y, m.x - e.x) / (Math.PI / 8)) * (Math.PI / 8); w.shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * 2.5 * VPF, vy: Math.sin(a) * 2.5 * VPF, life: 8, big: 1, own: 0, dmg: 6, art: 'shotEn' }); } } }   // 横の差 40 px 以上のとき、64 f ごとに自機へ 2.5 px／f（16 方位）、傷 6
-        else if (e.k === 0x72) { if (e.t % 31 === 0) { const sd = m.x >= e.x ? 1 : -1; w.shots.push({ x: e.x, y: e.y, vx: sd * 8 * VPF, vy: 0, life: 1, big: 1, own: 0, dmg: 4, art: 'shotEn' }); }   /* 種類 72（ひな形 $83:F374、処理 $82:F8BA。解析 44）：31 f ごとに、自機の側へ横 8 px/f の弾（ひな形 $83:F386、60 f で消える、傷 4。ひな形の ＋0A。解析 81）。撃てない向きなら出さない（$84:A190。試作では見ていない） */ if (near) { e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }
-        else if (e.k === 0x7A) { if (e.run) { ST3.grow(e, s.Y(e.top), K7A.a); e.hr[1] = e.len / 2 * PX; e.y = s.Y(e.top + e.len / 2); }   // 下の端の速さは 0 から毎フレーム 0.375 ずつ速くなり、地形に着くと止まる（ステージ3 の隔壁と同じ grow。加速だけ違う）
-          if (Math.abs(dx) < 12 + 10 && Math.abs(dy) < e.len / 2 + 20) { A.hurt(w, 4); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }   // 当たりは柱の全体（横 ±12、上の端〜下の端）と自機の箱（±10・±20）。触れると傷 4 で砕ける。撃つと砕ける（耐久力 1）
-        else if (e.k === 0x76) { if (near) { e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }   // 種類 76（$82:F868。解析 81）：自機に触れると、まわりに飾りを出して砕ける。傷は無い（プ＋実）
-        else if (e.k === 0x70) { if (dx < 0 && dx >= -27 && Math.abs(dy) < 28 && s.mx(m.x) - s.camL < WALL + 32) { A.hurt(w, 8); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }   // 種類 70（$82:F7FF。解析 44・81）：原作は横から重なると自機を塊の中心 ±26 px に置きなおす（試作は当たりの壁）。塊の左の面に押しつけられ（塊が自機の右）、自機が画面の左 32 px より左なら、8 の傷で塊が砕ける（プ）。試作で自機を押すのは画面の左の端ではなく画面の左 WALL px の見えない壁なので、32 px はその壁から数える
-        else if (e.k === 0x7E) { const ex = s.mx(e.x) - s.camL, ey = s.my(e.y) - s.camT; e.c36 = (e.c36 || 0) + 1; if (e.vxp == null) { e.vxp = -2; e.vyp = 0; }   // 種類 7E（考える処理 $82:FE04、組 $83:F99F。解析 57）
-          if ((e.c36 & 127) < 0x5F) { const r = Math.floor(A.rnd(s) * 128), tx = r + (ex >= s.mx(m.x) - s.camL && ex >= 0 ? 128 : 0); e.vxp += (tx < ex ? -1 : 1) * 0x2500 / 65536; }   // 128 フレームのうち 95：毎フレーム乱数の目標（自機より右にいれば画面の右半分、左なら左半分）へ横に押す（0x2500）
-          if (Math.abs(e.vxp) > 1.5) e.vxp -= Math.sign(e.vxp) * 0x0F20 / 65536;   // 横は 1.5 px／f を超えると戻す（$82:A1A1）
-          e.vyp = A.clamp(e.vyp + (ey < 128 ? 1 : -1) * 0x1000 / 65536, -1.125, 1.125);   // 縦は画面の 128 へ 0x1000 ずつ（$82:FE3E）、±1.125 px／f まで（$82:A11B）
-          e.x = s.X(s.mx(e.x) + e.vxp); e.y = s.Y(s.my(e.y) + e.vyp); e.mir = m.x > e.x; beam7e(s, w, e); } }
+        const mv = M16[e.k]; if (mv) mv(w, s, e, m, dx, dy, near); }
       for (const e of s.act) if (e.hp <= 0 && e.box) { s.dyn = s.dyn.filter(r => r !== e.box); e.box = null; s.solids(); }
       if (s.big && s.big.hp <= 0 && !s.bigDead) { s.bigDead = 1; say(s, '相手を倒した。先へ', 4, '9DAC'); }
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
