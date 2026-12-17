@@ -4,7 +4,7 @@ const S = require('../src/sim.js'), { stage1Solids } = require('../src/stage1.js
 const DT = 1 / 240;
 const I = o => Object.assign({ mx: 0, my: 0, walk: false, crouch: false, jump: false, jumpPressed: false, dash: false, fire: false, cannon: false, hit: false, aimX: null, aimY: null }, o);
 function mk() { S.setWorld(S.G0); S.setSolids(stage1Solids(S.PXM)); S.setEnemies([]); const w = S.newWorld(); S1B.init(w); return w; }
-function put(w, x) { const m = w.m, g = S.groundAt(x, S1B.Y(400)); m.x = x; m.y = g + S.P.hStand; m.vx = m.vy = 0; m.feet.forEach(f => { f.x = x; f.y = g; f.st = 'ST'; f.mass = false; }); }
+function put(w, x) { const m = w.m, g = S.groundAt(x, S1B.Y(400)); m.x = x; m.y = g + m.P.hStand; m.vx = m.vy = 0; m.feet.forEach(f => { f.x = x; f.y = g; f.st = 'ST'; f.mass = false; }); }
 function run(w, sec, fn) { for (let t = 0; t < sec; t += DT) { S.step(w, I(fn ? fn(t) : {}), DT); S1B.step(w, DT); if (w.god) w.m.hp = w.m.hpMax; } }
 const out = [];
 { // 撃ち続けて倒す

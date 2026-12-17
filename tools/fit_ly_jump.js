@@ -3,8 +3,8 @@
 //  目標：自機（PSETS.leynos、原作の跳ぶ速さ 2.0625 px／フレーム）の軽い跳びの高さ × (原作の跳ぶ速さ ÷ 2.0625)²
 //  跳び方は 1 面目の操縦と同じ（跳ぶを 6 フレーム＝0.1 秒押す）。求め直す値は、目標に届くいちばん小さい跳ぶ力（0.1 刻み）
 const S = require('../src/sim.js'), dt = 1 / 240, VP = 2.0625, HOLD = 0.1;
-function height(set, fj) { S.setWorld(S.G0); const p = Object.assign({}, S.PSETS[set]); if (fj) { p.fJump = fj; p.fLeg2 = fj; } S.useP(p);
-  const w = S.newWorld(), m = w.m; let ph = 0, top = 0, y0 = 0;
+function height(set, fj) { S.setWorld(S.G0); const p = Object.assign({}, S.PSETS[set]); if (fj) { p.fJump = fj; p.fLeg2 = fj; }
+  const w = S.newWorld(p), m = w.m; let ph = 0, top = 0, y0 = 0;
   for (let t = 0; t < 5; t += dt) { const j = t > 2 && t < 2 + HOLD; S.step(w, { mx: 0, jump: j, jumpPressed: j && ph === 0, aimX: m.x + 30, aimY: m.y }, dt); if (j) ph = 1; if (t < 2) y0 = m.y; else top = Math.max(top, m.y); }
   return top - y0; }
 const hp = height('leynos'); console.log('自機の軽い跳び', hp.toFixed(2), 'm');

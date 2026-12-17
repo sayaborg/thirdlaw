@@ -5,10 +5,10 @@
 //   足首：足裏がすねに直角のとき 0°。つま先を上げる＝屈曲（＋）、下げる＝伸展（−）
 // 脚の形は、画面の絵と同じ計算（src/page.html の ik）で出す。
 const S = require('../src/sim.js');
-const DT = 1 / 240, P = S.P, deg = r => r * 180 / Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const DT = 1 / 240, deg = r => r * 180 / Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const LIM = { hip: [-90, 90], knee: [0, 150], ankle: [-60, 60] };
 function legAngles(m, ft) {
-  const c = Math.cos(m.th), s = Math.sin(m.th), f = m.facing;
+  const P = m.P, c = Math.cos(m.th), s = Math.sin(m.th), f = m.facing;
   const hj = [m.x + c * P.hip[0] * f - s * P.hip[1], m.y + s * P.hip[0] * f + c * P.hip[1]];
   const L1 = P.thigh, L2 = P.shin; let ax = ft.x, ay = ft.y + P.ankle; const dx = ax - hj[0], dy = ay - hj[1], d = Math.hypot(dx, dy) || 1e-6;
   const dd = clamp(d, L2 - L1 + 0.03, L1 + L2 - 0.008); if (dd !== d) { ax = hj[0] + dx / d * dd; ay = hj[1] + dy / d * dd; }

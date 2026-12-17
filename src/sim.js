@@ -40,7 +40,7 @@ const CANNON = { j: 24000, v: 95, cd: 1.3, dmg: 40 };
 // 威力 1 あたりのエネルギー [J]（ヴァルケンの単位：バルカン 1 発 47.0 kJ ＝ 威力 18。½ × 力積 × 速さ ÷ 威力）。3 作の傷と耐久力の物差し。作品ごとの単位は GAME_U の hit・en を掛ける（setGame の w.dmgJ・w.enJ）。
 //  前は値の組の dmgJ（どの組でも同じ。設計の見直し 12）。式の掛ける順は前の 0.5 × 1400 × 8 × 60 × 0.14 ÷ 18 と同じ（順を変えると最後の桁が変わる）
 const DMGJ = 0.5 * MG.j * 8 * 60 * PXM / MG.dmg;
-const P = {};
+const BASE = {};   // 基準の値：setWorld が B から今の縮尺・重力で作る。値の組 PSETS のもと（機体はこれを持たない。設計の見直し 15。前は全体の P で、自機の組そのものも兼ねていた）
 // レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT, 短く押して跳ぶ高さ px, 跳ぶ力]）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
 //  跳ぶ力は、自機の組（l2）の軽い跳びの高さを、原作の短く押す高さの比にする値（tools/fit_l2_jump.js。段階 4-1 の後半。前は 8 機とも自機と同じ【仮】だった）
 const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, 82.1, 14.4], 1: ['AS-7ES LEYNOS 2', 1.75, 700, 94.4, 16.5], 2: ['ASX-099 α LEYNOS', 2.00, 700, 100.7, 17.8], 3: ['VRS-19A GALLIVER', 2.00, 450, 71.3, 12.7],
@@ -54,13 +54,12 @@ const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.69
 //  lywalk2（脚で歩く敵・別の種類 $33F0）は跳ぶ速さ 2.875 をプログラムで読んだ（解析 36。試作 221。前は基準の値のまま【仮】）。lymech（6c の最後の番人 $3620）は跳ぶ速さ 2.875 をプログラムで読んだ（解析 35 の L25。試作 219）
 const LY_JUMP = { lysuit: [2.875, 23.7], lyally: [2.035, 11.6], lyallyd: [3.859, 41.2], lyally3: [2.035, 11.6], lydrop: [1.625, 7.6], lylob2: [2.883, 23.8], lyace5: [2.875, 23.7], lyace5b: [2.875, 23.7], lyzgace: [3.984, 42.3], lysuit2: [3.75, 40.2], lymech: [2.875, 23.7], lywalk2: [2.875, 23.7] };
 const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; };
-function useP(src) { for (const k in src) P[k] = Array.isArray(src[k]) ? src[k].slice() : src[k]; }
 // 人型の敵メカ（原作の種類 10）：脚の寸法は原作の絵から。股関節 → 膝 11.4 px、膝 → 足首 11.4 px、足首の高さ 11.5 px、股関節の高さ 19 px
 const OVLEN = ['thigh', 'shin', 'ankle', 'legMax', 'lAir', 'hip', 'hStand', 'hMove', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'toe', 'heel', 'box'];
 // 機体ごとの値のうち、m で書いてある寸法を今の縮尺へ直す
 function scLen(o) { for (const k of OVLEN) if (k in o) o[k] = Array.isArray(o[k]) ? o[k].map(v => v * SC) : o[k] * SC; return o; }
 function suitOverrides() { const o = scLen({ thigh: 2.132, shin: 1.5, ankle: 0.6, legMax: 3.55, lAir: 4.11, hip: [SUIT_HIPX, -1.95], hStand: 2.85, hMove: 2.65, hCrouch: 2.25, hRoll: 2.15, hMin: 1.85,
-  toe: 2.175, heel: 1.875, box: [-1.9, -2.1, 1.9, 1.9] }); o.hLift = P.hLift * 0.864; return o; }
+  toe: 2.175, heel: 1.875, box: [-1.9, -2.1, 1.9, 1.9] }); o.hLift = BASE.hLift * 0.864; return o; }
 // 盾持ち（種類 1A）：逆関節。寸法は調整画面で決めた関節から：股関節 (8.5,11.5)、膝 (2.5,20.5)、足首 (12.5,28)、足裏 31.5、かかと 4.5、つま先 31。重心→股関節 (-8.5,-18.5) px（原作の絵の配置）。跳ぶ高さを原作の 57 px（8.5 m）に合わせるため、脚の出力は機体重量の 9.5 倍
 function walkerOverrides() { return scLen({ thigh: 1.622, shin: 1.875, ankle: 0.525, legMax: 3.45, lAir: 3.935, hip: [-1.275, -2.775], hStand: 3.0, hMove: 2.8, hCrouch: 2.4, hRoll: 2.3, hMin: 2.0, hLift: 3.6, fJump: 8.2, fLeg2: 9.5, fLeg1: 9.5,
   toe: 2.775, heel: 1.2, box: [-2.4, -2.4, 2.4, 2.4] }); }
@@ -69,15 +68,15 @@ function walkerOverrides() { return scLen({ thigh: 1.622, shin: 1.875, ankle: 0.
 // 腕・噴射口・質量はまだ決めていないので、ヴァルケンの自機の値のまま（仮）。腰の高さの類は、脚の長さの比でヴァルケンの値から直す
 const LY_PX = 0.19;
 function leynosOverrides() {
-  const px = LY_PX, th = Math.hypot(2, 5) * px, sh = Math.hypot(3, 5.5) * px, r = (th + sh) / (P.thigh + P.shin), o = {};
-  for (const k of ['hMove', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'jPrep', 'hDip', 'rollHalf']) o[k] = P[k] * r;
+  const px = LY_PX, th = Math.hypot(2, 5) * px, sh = Math.hypot(3, 5.5) * px, r = (th + sh) / (BASE.thigh + BASE.shin), o = {};
+  for (const k of ['hMove', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'jPrep', 'hDip', 'rollHalf']) o[k] = BASE[k] * r;
   return Object.assign(o, { thigh: th, shin: sh, ankle: 3 * px, legMax: (th + sh) * 0.992, toe: 9 * px, heel: 6 * px, hip: [-1 * px, -9 * px], hStand: 13.5 * px, artPx: px });
 }
 let SUIT_HIPX = 0.3; // 逆関節。寸法は調整画面で決めた関節から：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)、足裏 25、かかと 1、つま先 28
 // ── 機体の値の組（PSETS）──
-// 物理の計算はどの機体も同じ step() を使い、機体ごとの値の組は機体が m.P に持つ（段階 3。前は step の間だけ P の中身を入れ替えていた）。自機の m.P は P そのもの（自機の機体を替えるときは useP で P に写す）。値の組は、この表 PDEF の 1 行ずつから作る（setWorld のたびに作り直す）：
-//   from：もとにする組（その組の値を全部写す）。無ければ基準の値（setWorld が B から作った P）
-//   o：寸法などの上書き（関数。基準の値が P に入った状態で呼ぶ）
+// 物理の計算はどの機体も同じ step() を使い、機体ごとの値の組は機体が m.P に持つ（段階 3。前は step の間だけ P の中身を入れ替えていた）。自機も敵も newWorld(組) で組の複製を持つ（設計の見直し 15。前は自機の m.P が全体の P そのもので、機体を替えると useP で P に写していた）。値の組は、この表 PDEF の 1 行ずつから作る（setWorld のたびに作り直す）：
+//   from：もとにする組（その組の値を全部写す）。無ければ基準の値（setWorld が B から作った BASE）
+//   o：寸法などの上書き（関数。基準の値が BASE に入った状態で呼ぶ）
 //   walk：歩きの最高速 [原作の px／フレーム, 絵の 1 px の長さ m]（ユーザーの決定 2026-12-04：作品ごとに原作の比で変える。試作 175）
 //   jump：跳ぶ力 ＝ 脚の出力の上限（fJump と両脚の fLeg2。機体の地球上の重さの倍数）
 // 跳ぶ力（試作 193。決定 2026-12-04 と 2026-12-16：作品ごとに原作の比で変える）。原作の自機の跳ぶ高さ（押し続け）を m に直した比：
@@ -99,26 +98,26 @@ const VK_WALK = { 18: 1.125, 48: 0.625, 50: 0.375, 54: 0.75, 56: 0.625, 102: 1.1
 for (const k in VK_WALK) PDEF['v' + k] = { from: 'suit', walk: [VK_WALK[k], PXM] };   // 〔試作 226〕前はどれも種類 10 の組 suit（0.5 px／フレーム）のままだった。〔訂正 試作 229〕場面 10 の種類 12 は横に歩かない（考える処理 $84:9A7A が横を押さない。検証 12 章）ので、試作 227 で足した 18（1.125）は外した。〔訂正 試作 230〕検証 12.2：耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実）なので、18 を戻した
 for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1] };   // レイノスの敵と味方
 for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM], jump: L2BODY[n][4] };                    // レイノス2 の機体 8 機（解析 44。試作 194）
-const PSETS = { player: null };   // player：今の自機の組（画面で選んだ機体。初めは valken）
+const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直す。機体は newWorld(組) で複製を持つ）
 function buildPsets() {
-  for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : P);
+  for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
     if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; }
     PSETS[k] = r; }
-  PSETS.player = PSETS.valken;
 }
 const LEN = ['dMag', 'rollHalf', 'stance', 'hMove', 'hip', 'sho', 'noz', 'box', 'head', 'ankle', 'seg', 'thigh', 'shin', 'legMax', 'toe', 'heel', 'hStand', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'leadMax', 'uArm', 'fArm', 'gunUp', 'jPrep', 'kAcc', 'hDip', 'bp', 'st'];
 function setWorld(g) {
   G = g;
   const k = B.K, t = Math.sqrt(k), tg = Math.sqrt(k * G0 / g); // 長さ k 倍・重力 g での時間の倍率
-  for (const key in B) P[key] = Array.isArray(B[key]) ? B[key].slice() : B[key];
-  for (const key of LEN) P[key] = Array.isArray(B[key]) ? B[key].map(v => v * k) : B[key] * k;
-  P.I = B.M * 0.64 * k * k;
-  P.kz = B.kz / (tg * tg); P.cz = B.cz / tg; P.kzRoll = B.kzRoll / (tg * tg); P.czRoll = B.czRoll / tg;
-  P.kp = B.kp / (tg * tg); P.kd = B.kd / tg; P.kv = B.kv / tg; P.kCap = B.kCap * tg; P.tSwing = B.tSwing * tg;
-  P.aWalk = B.aWalk * g / G0; P.leanK = B.leanK * G0 / g;
-  P.airKp = B.airKp / k; P.airKd = B.airKd / t; P.rcs = B.rcs / k; P.aimRate = B.aimRate / t;
-  P.drag = B.drag / k; P.TG = tg; P.K = k;
-  buildPsets(); useP(PSETS.valken);   // 今の値 P は自機（ヴァルケン）の組から始まる（歩きの速さ vWalk も組の値。案 C）
+  for (const key in BASE) delete BASE[key];   // 前の値を残さない（機体の組だけにある欄が基準へ混ざらないように）
+  for (const key in B) BASE[key] = Array.isArray(B[key]) ? B[key].slice() : B[key];
+  for (const key of LEN) BASE[key] = Array.isArray(B[key]) ? B[key].map(v => v * k) : B[key] * k;
+  BASE.I = B.M * 0.64 * k * k;
+  BASE.kz = B.kz / (tg * tg); BASE.cz = B.cz / tg; BASE.kzRoll = B.kzRoll / (tg * tg); BASE.czRoll = B.czRoll / tg;
+  BASE.kp = B.kp / (tg * tg); BASE.kd = B.kd / tg; BASE.kv = B.kv / tg; BASE.kCap = B.kCap * tg; BASE.tSwing = B.tSwing * tg;
+  BASE.aWalk = B.aWalk * g / G0; BASE.leanK = B.leanK * G0 / g;
+  BASE.airKp = B.airKp / k; BASE.airKd = B.airKd / t; BASE.rcs = B.rcs / k; BASE.aimRate = B.aimRate / t;
+  BASE.drag = B.drag / k; BASE.TG = tg; BASE.K = k;
+  buildPsets();   // 機体ごとの組（歩きの速さ vWalk も組の値。案 C）
 }
 setWorld(9.8);
 function setGravity(g) { G = g; } // 無重力（0）などに使う。setWorld と違い、脚の調整値は変えない
@@ -209,8 +208,8 @@ function zgAlloc(P, D, tau, e, prev) {
 
 // 面をまたいで持ち越す物の入れ物：v＝ヴァルケンの武器（原作どおり持ち越す）、won＝結末を分ける目標を果たした場面（vscene.js が書く）
 const newCarry = () => ({ v: null, won: {}, flag: {} });   // flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）
-function newWorld(ps) {   // ps：機体の値の組（敵の機体）。無ければ自機の値 P（画面と試験が書きかえる、自機の組そのもの）
-  const mp = ps ? cloneP(ps) : P, w = {
+function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 1 つ）。機体は組の複製を持つ（自機の値を画面や試験が書きかえても組は変わらない）。無ければ基準の機体ヴァルケン
+  const mp = cloneP(ps), w = {
     t: 0,
     carry: newCarry(),   // 面をまたいで持ち越す物（newCarry）。画面の版では game.js が面をまたいで同じ物を入れる
     m: {
@@ -391,7 +390,7 @@ const L2WPN = {
 //  ミサイル（ms）は反動なし（噴射で進む弾）。傷はいつも近（実）。ばらつき sp は原作の乱数の代わりに等しい間隔
 function l2Volley(w, m, fr, q) { const F = 1 / 60, E = q.kr * keMG(), n = q.n, c = Math.cos(m.aim), s_ = Math.sin(m.aim);
   if (q.k === 'ms') { const v = pxf(q.v, PXM); for (let k = 0; k < n; k++) w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: m.vx + c * v, vy: m.vy + s_ * v, life: q.life * F, big: 0, own: 1, wdR: q.pw, pm: 1, acc: q.acc, vmax: q.vmax && pxf(q.vmax, PXM), ux: c, uy: s_, E }); return; }
-  const v = pxf(q.v, PXM), J = 2 * E / v * (q.grp ? 1 : n), grp = q.grp ? {} : undefined; m.rcv += J / P.gunM;
+  const v = pxf(q.v, PXM), J = 2 * E / v * (q.grp ? 1 : n), grp = q.grp ? {} : undefined; m.rcv += J / m.P.gunM;
   for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, u = 2 * f - 1, b = q.back ? f * q.back * PXM : 0;
     const da = q.sp && q.sp[0] === 'r' ? u * q.sp[1] * Math.PI / 180 : 0, p = q.sp && q.sp[0] === 'p' ? u * pxf(q.sp[1], PXM) : 0, ca = Math.cos(m.aim + da), sa = Math.sin(m.aim + da);
     w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, big: 0, own: 1, wdR: q.pw, wdB: q.bd, E, p: J / n, grp }); } }
@@ -1006,4 +1005,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { gameUnits, LY_JUMP, L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { gameUnits, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

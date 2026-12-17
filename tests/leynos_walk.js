@@ -2,7 +2,7 @@
 const S = require('../src/sim.js');
 // 値の組は環境変数 TL_PSET で選ぶ（初めは leynos。試作 193 で l2 にも使えるようにした）
 const KEY = process.env.TL_PSET || 'leynos'; const dt = 1 / 240;
-function mk() { S.setWorld(S.G0); S.setSolids([[-4000, 4000, 0, -10, 0]]); S.setEnemies([]); S.PSETS.player = S.PSETS[KEY]; S.useP(S.PSETS.player); const w = S.newWorld(); return w; }
+function mk() { S.setWorld(S.G0); S.setSolids([[-4000, 4000, 0, -10, 0]]); S.setEnemies([]); const w = S.newWorld(S.PSETS[KEY]); return w; }
 function run(name, inp, T) { const w = mk(), m = w.m; let tilt = 0, down = 0, vmax = 0, ymax = 0, y0 = 0, bad = 0;
   for (let t = 0; t < T; t += dt) { const i = inp(t, m); S.step(w, Object.assign({ mx: 0, aimX: m.x + 30 * m.facing, aimY: m.y }, i), dt); if (t < 1.9) y0 = m.y;
     if (!isFinite(m.x) || !isFinite(m.th)) { bad++; break; } tilt = Math.max(tilt, Math.abs(S.wrap(m.th))); if (m.downT > 0) down += dt; vmax = Math.max(vmax, Math.abs(m.vx)); ymax = Math.max(ymax, m.y); }
