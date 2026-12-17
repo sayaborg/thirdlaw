@@ -29,7 +29,6 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   mFoot: 200, hipLim: 1.5708,         // 足（足首から先）1 本の質量 [kg]（仮）。400 だと前へ倒れる回数が約 3 倍になった（乱れた入力 60 分で 19 → 64 回）ので 200 にした（22 回）。空中でだけ別の物として動かす。股関節の可動域 ±90°
   bp: [-9 / 11, 3 / 11], st: [1 / 11, 5 / 11], tBack: 77000, tSho: 40000, bpHalf: 2.356, zgKb: 4, zgA: 27, zgKp: 30, zgKd: 9, // 無重力用。背中 bp と肩 st の位置は仮（重心から px、11 px = 1 m の頃の単位で書く）。推力 [N] も仮
   gunM: 600, rcMax: 0.75, rcW: 20,     // 反動の受け：砲と前腕 600 kg が上腕の振りで後ろへ下がり、ばねと減衰（臨界減衰、固有角振動数 20 rad/s）で胴体へ力を伝える。行程の上限 0.75 m
-  dmgHit: 14,            // 被弾1回で減る耐久力（原作の実測）
   aimRate: 14, leanK: 0.035, leanMax: 0.4, leadMax: 1.4, airKp: 60, airKd: 13, boostLean: 0.45, // 砲台・円盤・盾持ちの決まりは種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ、バルカンと主砲の値は表 MG・CANNON へ移した（設計の見直し 12）
   mu: [1.5, 1.2], // 摩擦 [静止, 動]
 };
@@ -258,7 +257,7 @@ const KINDS = {
   walker: { form: 'mech', pilot: walkerPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], shield: [13 * PXM, 31 * PXM, 12 * PXM, 44 * PXM], barY: 56 },   // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える
   saucer: { form: 'body', step: stepSaucer, box: [-2.2, -1.8, 2.2, 1.8], barY: 10, v: pxf(1.5, PXM), turn: 3.0, cd: 140 / 60, shot: pxf(2.5, PXM), dmg: 6 },   // 円盤（種類 18）：1.5 px/フレーム、140 フレームごとに撃つ（旋回の速さ 3 rad/秒は原作の軌道の半径 約30 px から逆算）。弾 2.5 px/フレーム・威力 6 は原作
   box: { form: 'terrain', step: stepItemBox, box: [-1.2, 0, 1.2, 2.4], item: true, barY: 12 },
-  _: { form: 'terrain', step: stepTurret, box: [-1.3, -1.3, 1.3, 1.3], barY: 0, cd: 208 / 60, shot: pxf(2.5, PXM), turn: 2 * Math.PI / 256 * 60, hp: 72 },   // 固定砲台：撃つ間隔 208 フレーム、弾 2.5 px/フレーム、旋回 1/256 回転/フレーム、耐久力 72 は原作のプログラムから
+  _: { form: 'terrain', step: stepTurret, box: [-1.3, -1.3, 1.3, 1.3], barY: 0, cd: 208 / 60, shot: pxf(2.5, PXM), dmg: 14, turn: 2 * Math.PI / 256 * 60, hp: 72 },   // 固定砲台：撃つ間隔 208 フレーム、弾 2.5 px/フレーム、旋回 1/256 回転/フレーム、耐久力 72 は原作のプログラムから。弾の傷 14 は原作の実測（前は値の組の dmgHit で、威力を持たない弾の既定だった。設計の見直し 13）
 };   // 箱は【仮】ヴァルケンのステージ1 の頃の値。原作の箱の表（$83:B1E7 など）では未確認
 const kindOf = en => KINDS[en.type] || KINDS._;
 const NEAR = { x: 38 * SC, y: 26 * SC };   // 自機が近いとみる範囲（ヴァルケンの画面ほど。砲台は撃つ、眠る操縦者は起きる、円盤はこの 1.3・1.6 倍で動く。前は値の組の enRangeX・enRangeY）
@@ -571,7 +570,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     m.dbg.rcF = F;
   }
   if (inp.hit) { // 試験用の被弾：正面から胸へ
-    w.shots.push({ x: m.x + m.facing * 14, y: m.y + 0.6, vx: -m.facing * 40, vy: 0, life: 2, big: 1, own: 0 });
+    w.shots.push({ x: m.x + m.facing * 14, y: m.y + 0.6, vx: -m.facing * 40, vy: 0, life: 2, big: 1, own: 0, dmg: KINDS._.dmg });   // 傷は砲台の弾と同じ 14
   }
 
   // ── 力の集計 ──
@@ -895,7 +894,7 @@ function stepTurret(w, en, dt) { const m = w.m, K = kindOf(en);   // 固定砲�
   for (let k = 1; k < 10 && clear; k++) if (solidAt(en.x + dx * k / 10, en.y + dy * k / 10)) clear = false;
   if (!clear) { en.cd = 0.3; return; }
   en.cd = K.cd;
-  w.shots.push({ x: en.x + Math.cos(en.ang) * 1.2, y: en.y + Math.sin(en.ang) * 1.2, vx: Math.cos(en.ang) * K.shot, vy: Math.sin(en.ang) * K.shot, life: 6, big: 1, own: 0 });
+  w.shots.push({ x: en.x + Math.cos(en.ang) * 1.2, y: en.y + Math.sin(en.ang) * 1.2, vx: Math.cos(en.ang) * K.shot, vy: Math.sin(en.ang) * K.shot, life: 6, big: 1, own: 0, dmg: K.dmg });
   m.ev.push(['spark', en.x + dx / L * 1.2, en.y + dy / L * 1.2]); }
 function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
@@ -986,7 +985,7 @@ function stepShots(w, fr, dt) {
       if (bodyHit(m, P, s.x, s.y) && perDue(s) && !(s.grp && s.grp.hitMe)) { if (s.grp) s.grp.hitMe = 1;   // 散弾の 1 発は、自機にも 1 回だけ
         const L = Math.hypot(s.vx, s.vy) || 1;
         if (s.dA) { const a = s.age || 0; s.dmg = s.dA[a <= s.dB[0] ? 0 : a <= s.dB[1] ? 1 : 2]; }   // レイノス2 の敵の弾：出てからのフレーム数で近・中・遠（a ≤ 記録[0] で近、≤ 記録[1] で中。解析 43。プ：$06032D30）
-        const E = (s.eJ || s.E) ? shotE(s) : (s.dmg || P.dmgHit) * w.dmgJ, Jh = shotP(s, E, L); impulse(m, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける（shotP：反動と同じ。案 A）。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
+        const E = (s.eJ || s.E) ? shotE(s) : s.dmg * w.dmgJ, Jh = shotP(s, E, L); impulse(m, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける（shotP：反動と同じ。案 A）。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
         if (s.per) s.hitAge = s.age; else dead = true;
         // 盾は前から来た弾だけを防ぐ（レイノス2 の実測：向きを変えると防げない。解析 46。試作 199）。防いだ弾の勢いは上で機体に伝わる
         if (m.shield && (s.x - m.x) * m.facing > 0) m.ev.push(['spark', s.x, s.y]); else { m.ev.push(['hit', s.x, s.y]); if (loseJ(w, E) && m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
