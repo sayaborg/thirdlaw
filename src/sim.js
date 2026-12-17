@@ -534,6 +534,11 @@ function impulse(m, px, py, jx, jy) {
   m.om += ((px - m.x) * jy - (py - m.y) * jx) / m.P.I;
 }
 // 自機を押す道は pushMe 1 つ（設計の見直し 23）。無敵（w.ghost）は押されない（傷を受けないのは loseJ）。力積 (jx, jy) N·s を点 (px, py) にかける
+// 盾（ユーザーの決定 2026-12-17：前から来た弾だけを防ぎ、防げる弾の種類は作品ごとに原作どおり）。自機の傷にかける倍率を返す。
+//  前から（点 x が自機の向きの側）で盾を構えているときだけ、決まり g の倍率：stop 0（止まる）・half 0.5（半分。ヴァルケン場面 16 の 7E の光線）・pass 1（止まらない。体当たり・落とす物・投げる物など）。既定は stop。
+//  ヴァルケンの盾が見る物は 11 か所（検証 132・133.6。プ＋実）で、そこに無い物は pass。レイノス2 は前からの弾を止める（解析 46）。〔訂正 試作 289〕前はどの弾も前からなら止めていた
+const GUARD = { stop: 0, half: 0.5, pass: 1 };
+function guardMul(w, x, g) { const m = w.m; return m.shield && (x - m.x) * m.facing > 0 ? GUARD[g || 'stop'] : 1; }
 function pushMe(w, px, py, jx, jy) { if (!w.ghost) impulse(w.m, px, py, jx, jy); }
 // 重い物と、はね返りなしでぶつかる：相手の位置 (x, y)、質量 mo kg、速さ (evx, evy) m/s。近づく向きの速さだけを、相手との運動量の釣り合いで消す。力積は相手の位置にかける（回す力も出る）
 function bumpMe(w, x, y, mo, evx, evy) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L;
@@ -1043,8 +1048,8 @@ function stepShots(w, fr, dt) {
         if (s.dA) { const a = s.age || 0; s.dmg = s.dA[a <= s.dB[0] ? 0 : a <= s.dB[1] ? 1 : 2]; }   // レイノス2 の敵の弾：出てからのフレーム数で近・中・遠（a ≤ 記録[0] で近、≤ 記録[1] で中。解析 43。プ：$06032D30）
         const E = (s.eJ || s.E) ? shotE(s) : s.dmg * w.dmgJ, Jh = shotP(s, E, L); pushMe(w, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける（shotP：反動と同じ。案 A）。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
         if (s.per) s.hitAge = s.age; else dead = true;
-        // 盾は前から来た弾だけを防ぐ（レイノス2 の実測：向きを変えると防げない。解析 46。試作 199）。防いだ弾の勢いは上で機体に伝わる
-        if (m.shield && (s.x - m.x) * m.facing > 0) m.ev.push(['spark', s.x, s.y]); else { m.ev.push(['hit', s.x, s.y]); if (loseJ(w, E) && m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
+        // 盾（guardMul）：前から来た弾だけを、弾の欄 guard の決まりで防ぐ。防いだ弾の勢いは上で機体に伝わる
+        const k = guardMul(w, s.x, s.guard); if (k === 0) m.ev.push(['spark', s.x, s.y]); else { m.ev.push(['hit', s.x, s.y]); if (loseJ(w, E * k) && m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
       }
     }
     if (dead && s.dd && s.own) { s.dd = 0; const v = 60 * LY_PX; for (const [vx, vy] of [[2, 1], [2, 1.375], [-2, 1], [-2, 1.375]]) w.shots.push({ x: s.x, y: s.y, vx: vx * v, vy: -vy * v, life: 2, big: 0, own: 1, wd: 2, eJ: s.eJ, pierce: 1 }); m.ev.push(['boom', s.x, s.y]); }   // D-D：止まって 24 フレームのあと、下の左右へ 4 つの子弾（横 ±2・縦 1.0／1.375 px／f、威力 2。原作 $7B6E → $E7C4 → $7364）
@@ -1062,4 +1067,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

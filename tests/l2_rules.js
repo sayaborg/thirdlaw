@@ -136,4 +136,14 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
     res.push([n, my, Math.round((m.y - y0) / P), +(m.vy / VPF).toFixed(2)]); }
   const { w, s } = mk(27); s.todo.forEach(t => { t.done = 1; }); s.pull = 4; s.airV = 0; run(w, 60); const ramp = s.airV;
   say(res[0][2] > 0 && res[1][2] < 0 && res[2][3] < 0 && res[2][3] > -8 / 4 && Math.abs(ramp - 60 / 256) < 2 / 256, '任務 7 の気流：' + res.map(r => '段 ' + r[0] + (r[1] ? '・上へ噴かす' : '・何もしない') + ' 600 拍で ' + r[2] + ' px（縦の速さ ' + r[3] + ' px／拍）').join('、') + '、空気の速さ 60 拍で ' + ramp.toFixed(3) + '（1/256 ずつ）'); }
+// 試作 293（検証 141〜145）：R1 の段は歩く→撃つ→走る→撃つ…（「止まる」は無い）、R28 の跳ぶ組は 4 通りで右向き、強い機体の撃つ長さと腕の回る量は難しさの表、石の速さは 1/16 刻み
+{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === '60A1D50'), dx = s.X(o[0] - 120) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, true);
+  let e = null; const seq = [];
+  run(w, 60 * 30, () => { e = e || s.act.find(q => q.k7 === 51); if (!e || !e.ph) return; if (seq[seq.length - 1] !== e.ph) seq.push(e.ph); });
+  const legs = seq.filter(p => p !== 'shoot'), alt = seq.every((p, k) => k === 0 || (p === 'shoot') !== (seq[k - 1] === 'shoot') || /^(jset|jup|fall|land|rset|rup|rfall)$/.test(p));
+  say(seq[0] === 'walk' && seq.includes('run') && !seq.includes('idle') && alt, 'R1 の段：' + seq.join('・') + '（原作：歩く→撃つ→走る→撃つ…）'); }
+{ const L = T.R28.leap, pairs = L.map(q => q.join('/')).join('・');
+  say(L.length === 4 && L.every(q => q[0] >= 0) && pairs === '0/-5・0.5/-4・1/-3・1.5/-6', 'R28 の跳ぶ組（横／縦 px／f）：' + pairs + '（原作の 4 組、横はいつも右）'); }
+{ const { w, s } = mk(24); const got = []; for (const gl of [1, 3, 5]) { s.gl = gl; got.push(T.GLT.hvShoot[gl - 1] + '/' + T.GLT.hvTurn[gl - 1]); }
+  say(got.join('・') === '50/1・70/4・110/12', '任務 4 の強い機体（難しさ 1・3・5 の撃つ長さ／腕の回る量）：' + got.join('・') + '（原作 50/1・70/4・110/12）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
