@@ -138,9 +138,11 @@ const S3 = (function () {
   function placeL(s) { const R = s.room; for (const e of R.L) { const a = (R.a / 65536 + e.j * 0.5) * 2 * Math.PI; e.x = s.X(ROOM.cx + ROOM.r * Math.sin(a)); e.y = s.Y(ROOM.cy - ROOM.r * Math.cos(a)); e.ang = a; } }
 
   // 原作の飛ぶ物の共通の処理（ヴァルケン）。軸 1 つずつ、速さは画面の px／f（縦は下が正）。
-  //  towAxis（$82:E70F）：目標との差 d の方へ加速度 T[0]／65536 px／f² を足す。今の速度が目標と逆向きなら T[1]。d が 0 なら足さない（速さの上限は無い）
+  //  towAxis（$82:E70F）：位置 p（px）から目標 tp の方へ加速度 T[0]／65536 px／f² を足す。今の速度が目標と逆向きなら T[1]。速さの上限は無い。
+  //   位置は整数で比べ、同じなら 0 ≦ v ＜ 1 のときだけ止める（$82:E717）。ほかは「目標より先」として負の向きへ（−1 ＜ v ＜ 0 は止めずに進める。検証 101 章）。〔訂正 試作 275〕前は差 d を受けて、d が 0 なら足さなかった
   //  flyCap（$82:A142）：速さが vmax（組の ＋0C）を超えている間、0.059 px／f² ずつ戻す（固い上限ではない。検証 96 章）
-  const towAxis = (v, d, T) => d ? v + Math.sign(d) * (v && Math.sign(v) !== Math.sign(d) ? T[1] : T[0]) / 65536 : v;
+  const towAxis = (v, p, tp, T) => { const d = Math.floor(tp) - Math.floor(p); if (!d && v >= 0 && v < 1) return 0; const g = d > 0 ? 1 : -1; return v + g * (v && Math.sign(v) !== g ? T[1] : T[0]) / 65536; };
+  const B0B4 = { x: [0x1800, 0x3800], y: [0x1800, 0x6000] };   // towAxis の表 $83:B0B4（横・縦の [近づく, 逆向き]）。ステージ3 の種類 $3E と場面 4 の大型機・腕
   //  tlist（$84:A163・$84:A173）：撃つ間の表 L ＝ { t: 待つ f の並び, loop: 終わりのあと戻る番号 }。最初の値だけ待ち、そのあとは表の値を順に待つたびに true（撃つ）。ヴァルケンの場面の表も使う（検証 98 章）
   const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L.t[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.t.length ? e.tlI + 1 : L.loop; e.tlC = L.t[e.tlI]; return true; };
   //  seekAxis（$82:E6AF）：速度 ←（速度 ＋ 差 ÷ 32）÷ 2。上限は無い（ステージ2 の物の seek と同じ式。場面 5 の敵も使う。検証 94・100 章）
@@ -148,7 +150,7 @@ const S3 = (function () {
   const FLYBACK = 0.059, flyCap = (v, vmax) => Math.abs(v) > vmax ? v - Math.sign(v) * FLYBACK : v;
   // 種類 $3E の値（$82:BDAC・表 $83:B0B4・組の ＋0C・$82:A115・表 $83:A931。検証 95・96 章）：目標は every f ごとに x（自機が右向きなら 208、左向きなら 48）・y 64＋(r & 127)。away：去る時（f）と行き先の x。
   //  acc：towAxis の [近づく, 逆向き]。vmax：＋0C ＝ $0130 ＝ 1.1875 px／f。vy：縦の速度の切り（$82:A115）。box：画面の座標でこの外に出たら消える箱 [左, 右, 上, 下]（$83:9660。種類 12 なども同じ箱）。fire：撃つ間の表 $83:A931（tlist）。shot：弾の速さ px／f と威力。x・y にほかに足される小さな力（−0.1875・±0.0347）は読んでいない【未】
-  const E3E = { every: 128, x: [208, 48], y: [64, 127], away: [512, 320], acc: { x: [0x1800, 0x3800], y: [0x1800, 0x6000] }, vmax: 0x130 / 256, vy: 7.5, box: [-48, 303, -32, 271], fire: { t: [5, 112, 12], loop: 1 }, shot: [2.5, 8] };
+  const E3E = { every: 128, x: [208, 48], y: [64, 127], away: [512, 320], acc: B0B4, vmax: 0x130 / 256, vy: 7.5, box: [-48, 303, -32, 271], fire: { t: [5, 112, 12], loop: 1 }, shot: [2.5, 8] };
   // 種類ごとの 1 フレームの動き（tick が e.type で引く。sx・sy は物の画面の位置、dxp・dyp は自機との差 px。設計の見直し 17：前は tick の中の e.type の if の連なり）
   const MOVE = {
     rail(w, e, s, m, E, sx, sy, dxp, dyp) { // 自機が自分より上にいるときだけ動く。15 フレームでせり上がり、追うミサイルを 1 発。112 フレーム待って引っ込む（1 周 178 フレーム）
@@ -159,8 +161,8 @@ const S3 = (function () {
       const Q = E3E;
       if (e.t < Q.away[0]) { if (e.t % Q.every === 1) { e.tx = s.X(s.camL + Q.x[m.facing > 0 ? 0 : 1]); e.ty = s.Y(s.camT + Q.y[0] + A.rnd(s) * Q.y[1]); e.mir = m.x < e.x; } }   // 自機より右にいれば左を向く（＋0E。目標を選ぶときだけ）
       else if (!e.gone) { e.gone = 1; e.tx = s.X(s.camL + Q.away[1]); e.ty = e.y; }   // 去る（$82:BE2B）：目標を x 320・今の高さに。〔訂正 試作 273〕前は「横の速さを ＋0.0625 ずつ 4 まで」
-      e.vxp = flyCap(flyCap(towAxis(e.vxp || 0, s.mx(e.tx) - s.mx(e.x), Q.acc.x), Q.vmax), Q.vmax);   // x は flyCap が 1 f に 2 回（$82:A142 のあと、$82:A115 の終わりが A142 の x の部分へ入る。検証 97 章。だから x は 1.1875 で止まり、y は 2.4 まで出る）
-      e.vyp = A.clamp(flyCap(towAxis(e.vyp || 0, s.my(e.ty) - s.my(e.y), Q.acc.y), Q.vmax), -Q.vy, Q.vy);
+      e.vxp = flyCap(flyCap(towAxis(e.vxp || 0, s.mx(e.x), s.mx(e.tx), Q.acc.x), Q.vmax), Q.vmax);   // x は flyCap が 1 f に 2 回（$82:A142 のあと、$82:A115 の終わりが A142 の x の部分へ入る。検証 97 章。だから x は 1.1875 で止まり、y は 2.4 まで出る）
+      e.vyp = A.clamp(flyCap(towAxis(e.vyp || 0, s.my(e.y), s.my(e.ty), Q.acc.y), Q.vmax), -Q.vy, Q.vy);
       e.vx = e.vxp * VPF; e.vy = -e.vyp * VPF;   // 〔訂正 試作 273〕前は「目標へ v ＝ min(1.15, 距離 × 4) で x・y を同じ向きにそろえる」【仮】。原作は x・y 別々の加速度で、行き過ぎて戻る
       if (tlist(e, Q.fire) && e.mir === m.x < e.x) aimed(w, e, Q.shot[0], Q.shot[1], 'shotEn');   // 〔訂正 試作 273〕前は「128 f の中の 72・84 f、画面の中のとき」。原作は出て 5 f 後、そのあと 112 f・12 f を交互（1 周 124 f）。撃つのは自機が前にいるとき（向きの表 $83:9610 の許す向きは読んでいない【未】）
       e.x += e.vx / FPS; e.y += e.vy / FPS; const bx = s.mx(e.x) - s.camL, by = s.my(e.y) - s.camT; if (bx < Q.box[0] || bx > Q.box[1] || by < Q.box[2] || by > Q.box[3]) e.hp = -1;   // 進めた直後、画面の箱の外なら消す（$82:A296〜$A2D9、箱は組の ＋18＝$83:9660。検証 97 章）。〔訂正 試作 273〕前は去ったあと 340 より右【仮】
@@ -293,7 +295,7 @@ const S3 = (function () {
   const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = m.feet.some(q => q.st === 'ST' || q.st === 'RL'), o = { msg: s.msgT > 0 ? s.msg : '',
     zg: 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.room && s.room.on && !s.room.done ? '　発射機 ' + s.room.L.map(e => Math.max(0, e.hp)).join(' / ') : '') };
     if (zg) { o.mode = att ? 'MAGNET' : 'ZERO-G'; o.spd = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; } return o; };
-  const api = { init, step, hud, PX, ROOM, LANES, INF, infStep, grow, towAxis, flyCap, seekAxis, tlist, has: () => !!D };   // INF・infStep はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う。towAxis・flyCap は原作の飛ぶ物の共通の処理（場面でも使える）、tlist は撃つ間の表の数え方（場面も使う）
+  const api = { init, step, hud, PX, ROOM, LANES, INF, infStep, grow, towAxis, B0B4, flyCap, seekAxis, tlist, has: () => !!D };   // INF・infStep はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う。towAxis・flyCap は原作の飛ぶ物の共通の処理（場面でも使える）、tlist は撃つ間の表の数え方（場面も使う）
   if (node) module.exports = api;
   return api;
 })();

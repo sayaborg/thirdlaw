@@ -93,13 +93,14 @@ const VS = (function () {
       w.enemies = w.enemies.filter(e => e.hp > 0 || (e.type === 'vboss' && !e.done));
       // 大型機（種類 4C。場面の始めに $80:9EB9 → $84:B462 が出す。解析 55）
       //  本体：地図 (1312, 1920)、腕：(1248, 1928)。本体は 48 フレーム止まってから名乗り、「離れる」128 と「寄る」384 を交互
-      //  動き（$82:E70F）：目標へ向かうときは 0x1800/65536 px／f² ずつ速め、目標から離れる向きに動いているときは 横 0x3800・縦 0x6000 で戻す。速さの頭打ちは無い
+      //  動き（下の seek。前の書き方：$82:E70F：目標へ向かうときは 0x1800/65536 px／f² ずつ速め、目標から離れる向きに動いているときは 横 0x3800・縦 0x6000 で戻す。速さの頭打ちは無い
       if (!s.boss) { s.boss = mk('vboss', 4000, [48, 36], { x: s.X(1312), y: s.Y(1920), art: 's3carrier', ph: -1, pt: 48, tx: 1312, ty: 1920, vxp: 0, vyp: 0 });
         s.arm = mk('varm', 1000, [14, 14], { x: s.X(1248), y: s.Y(1928), ly: 1, col: '#c06a3a', st: 2, at: 48, tx: 1248, ty: 1928, vxp: 0, vyp: 0 }); w.enemies.push(s.boss, s.arm); }
       const b = s.boss, a = s.arm;
-      const seek = (e, tx, ty) => { let x = s.mx(e.x), y = s.my(e.y);
-        if (Math.abs(x - tx) < 0.5 && Math.abs(e.vxp) < 1) e.vxp = 0; else if (x < tx) e.vxp += (e.vxp < 0 ? 0x3800 : 0x1800) / 65536; else e.vxp -= (e.vxp > 0 ? 0x3800 : 0x1800) / 65536;
-        if (Math.abs(y - ty) < 0.5 && Math.abs(e.vyp) < 1) e.vyp = 0; else if (y < ty) e.vyp += (e.vyp < 0 ? 0x6000 : 0x1800) / 65536; else e.vyp -= (e.vyp > 0 ? 0x6000 : 0x1800) / 65536;
+      // 動き：「離れる」$82:C6EA・体当たり・腕は towAxis（$82:E70F、表 $83:B0B4）、「寄る」$82:C709 は seekAxis（$82:E6AF：v ←（v ＋ 差/32）/2）。検証 101 章（実で離れる 744/744・寄る 2245/2245）。
+      //  〔訂正 試作 275〕前は寄るも E70F の形で、止まる決まりは |差| ＜ 0.5 かつ |v| ＜ 1 だった。体当たり（$82:C732）が E70F かは読んでいない【推定】
+      const seek = (e, tx, ty, half) => { const x = s.mx(e.x), y = s.my(e.y);
+        if (half) { e.vxp = ST3.seekAxis(e.vxp, tx - x); e.vyp = ST3.seekAxis(e.vyp, ty - y); } else { e.vxp = ST3.towAxis(e.vxp, x, tx, ST3.B0B4.x); e.vyp = ST3.towAxis(e.vyp, y, ty, ST3.B0B4.y); }
         e.x = s.X(x + e.vxp); e.y = s.Y(y + e.vyp); };
       const wallStop = e => { const x = s.mx(e.x) + S4.wall[0]; if (x < S4.wall[1] && A.solidAt(s.X(x), e.y)) { e.vxp = 0; e.vyp = 0; e.x += PX; } };   // 腕と体当たりの本体：動いたあと、中心の左 40 px が地形なら止まって 1 px 右へ戻る（$82:C809。地図の横 1328 より右では見ない）
       const touch = (e, L, R, T, B) => { const x = s.mx(e.x), y = s.my(e.y); return px + 10 > x + L && px - 10 < x + R && py + 20 > y + T && py - 20 < y + B; };   // 当たりの箱（$82:84E9。向きは見ない）。自機の箱は 20×40 px（自機の ＋08 が指す表 $83:8059 ＝ 横 −10・幅 20・縦 −20・高さ 40。実：4 つの場面で 960 フレームとも同じ。解析 66）
@@ -114,7 +115,7 @@ const VS = (function () {
             if (b.ph !== 2) { const nr = b.ph === 1;   // 目標（$82:C7BF）：横は 16 フレームごとに 自機＋256（離れる）／＋136（寄る）＋乱数 0〜63、縦は 64 フレームごとに 自機 ±64 の乱数
               if ((b.pt & 15) === 0) b.tx = px + (nr ? 136 : 256) + Math.floor(A.rnd(s) * 64); if ((b.pt & 63) === 0) b.ty = py + Math.floor(A.rnd(s) * 128) - 64;
               if (nr) b.tx = Math.min(b.tx, 1472);   // 寄る間は地図の横 1472 より右へ行かない（$82:C7FB）
-              seek(b, b.tx, b.ty); } } }
+              seek(b, b.tx, b.ty, nr); } } }
         b.mir = m.x > b.x;
         if (a && a.hp > 0) {   // 腕：本体へ戻りながら 48 フレーム待つ → 本体が「寄る」ならその時の自機の位置へ（$82:C641）→ 速さの向きが変わったら戻る（$82:C623）
           if (a.st === 1) { seek(a, a.tx, a.ty); wallStop(a); if (touch(a, -32, -16, -16, 16)) { knock(); a.vxp = 4; } if (a.vxp >= 0) { a.st = 2; a.at = 48; } }
