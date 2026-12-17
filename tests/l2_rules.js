@@ -208,4 +208,12 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   s.act.push(b); w.enemies.push(b); b.kid = { hp: 1, hang: { to: b } }; const top = n => { let v = 0; for (let i = 0; i < n; i++) { m.x = b.x - 600 * P; run(w, 1, null, 4); v = Math.max(v, Math.abs(b.hv || 0)); } return v; };
   const v1 = top(120); delete b.kid.hang; const v2 = top(120);
   say(v1 === 4 && v2 === 8, '吊っている間の艇の速さ：吊っている間 ' + v1 + '・離したあと ' + v2 + ' px／f（原作 4・8）'); }
+// 31. カメラの倍率の演出（検証 28・197。試作 309）：任務の成功で目標 576 へ、1 f に差の 1/16（少なくとも 1）ずつ寄る
+{ const { w, s } = mk(21); w.ghost = 1; run(w, 1); const z0 = s.z, k0 = s.k; T.l2zoom(s, 0); run(w, 1); const z1 = s.z; let n = 1; while (s.z !== 576 && n < 400) { run(w, 1); n++; }
+  say(z0 === 320 && z1 === 336 && s.z === 576 && s.k < k0, 'カメラの倍率の演出：' + z0 + ' → 1 f 目 ' + z1 + '、見える広さ ×' + k0.toFixed(3) + ' → ×' + s.k.toFixed(3) + '、' + n + ' f で ' + s.z + '（原作 差/16 ずつ、少なくとも 1。320 → 576）'); }
+// 32. R21 の跳ぶ構えと着地（検証 232。試作 310）：構え 10 f、着地 重い 26／軽い 9 f（R9 は 14・19／8）
+{ const { w, s } = mk(26); w.ghost = 1; run(w, 1); const m = w.m, g = S.groundAt(m.x, m.y), len = J => { const e = { x: m.x, y: g + 24 * P, vx: 0, vy: 0, r9: [['jump']] }, n = []; let k = 0, f = 0;
+    while (e.r9.length && f++ < 2000) { const st = e.r9[0][0] === 'stay'; T.l2jump(s, w, e, 24, [], J); if (st) k++; else if (k) { n.push(k); k = 0; } } if (k) n.push(k); return n; };
+  const a = len(T.R21J), b = len(T.R9.jump), J = T.R21J;
+  say(a[0] === 10 && b[0] === 14 && J.land.join() === '26,9' && J.land.includes(a[1]) && a[1] !== 8 && a[1] !== 19, 'R21 の跳ぶ構えと着地：R21 構え ' + a[0] + '・着地 ' + a[1] + ' f、R9 構え ' + b[0] + '・着地 ' + b[1] + ' f（原作 R21 10・26／9、R9 14・19／8）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
