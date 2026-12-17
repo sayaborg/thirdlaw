@@ -329,11 +329,12 @@
   //  居る時間（欄 ＋24）：出た時に life f。尽きると縦の目標が地図のいちばん上になり、横の加速の向きが逆になる（自機から離れて上へ去る）。
   //  〔試作 237〕前は画面の横 64〜192 の往復と上下のゆれ（flyMove）を借りていた。原作の ＋12 は位置でなく傾き（絵の回す量）なので、上下のゆれは無い。
   //  部品（$06034FB8）を下げている間の上限 4 px／f は、試作が部品を出していないので入れていない【未】
+  //  〔訂正 試作 308〕検証 229（プ＋実）：上限は、次の枠が空き（$06034FB8）でなければ、つまり機体を吊っている間（上の HANG）だけ半分（右へ 1 ずらす）。上の読みは向きが逆だった。吊った機体が離れるか壊れると max に戻る
   const R3M = { far: 80, acc: 4 / 16, dec: 1 / 16, max: 8, stop: 2 / 16, wait: [60, 60], vy: 0.5, life: 1800, probe: [56, 8] };
   const r3Move = (s, w, e) => { if (e.still) return; const m = w.m, U = 1 / PX;
     if (e.mv == null) { e.mv = 'go'; e.hv = 0; e.life3 = R3M.life; e.hy += e.par / 16 * PX; }   // 目標の高さ（上が＋）
     const away = --e.life3 < 0, ty = away ? s.Y(0) : e.hy, hit = d => A.solidAt(e.x + d * R3M.probe[0] * PX, e.y + R3M.probe[1] * PX) || A.solidAt(e.x + d * R3M.probe[0] * PX, e.y - R3M.probe[1] * PX);
-    if (e.mv === 'go') { const dx = (m.x - e.x) * U, d = (Math.sign(dx) || 1) * (away ? -1 : 1); e.hv += Math.abs(dx) > R3M.far ? d * R3M.acc : -d * R3M.dec; e.hv = A.clamp(e.hv, -R3M.max, R3M.max);
+    if (e.mv === 'go') { const dx = (m.x - e.x) * U, d = (Math.sign(dx) || 1) * (away ? -1 : 1); e.hv += Math.abs(dx) > R3M.far ? d * R3M.acc : -d * R3M.dec; const cap = R3M.max / (e.kid && e.kid.hp > 0 && e.kid.hang ? 2 : 1); e.hv = A.clamp(e.hv, -cap, cap);
       e.y += A.clamp((ty - e.y) * U, -R3M.vy, R3M.vy) * PX;
       if (Math.abs(e.hv) <= R3M.stop || hit(Math.sign(e.hv))) { e.mv = 'stop'; e.wt = R3M.wait[0] + R3M.wait[1] * Math.floor(rnd(s) * 4); } }
     else { e.hv -= Math.sign(e.hv) * Math.min(Math.abs(e.hv), R3M.dec); if (--e.wt <= 0) e.mv = 'go'; }
@@ -351,7 +352,7 @@
   const HANG = { every: 3, at: [16, 48], h: '60A1EB0', r1: '60A1D50' };
   const hangR1 = (s, w, b) => { if (b.hung != null) return; b.hung = 0; if (++s.boatN < HANG.every) return; s.boatN = 0; b.hung = 1;
     const q = HANG, d = s.d.l2, e = L2E(s, w, [s.mx(b.x), s.my(b.y) + q.at[1], 'g', d.hp[q.r1], 0, 0, 0, q.r1, 0]);
-    const h0 = e.h; Object.assign(e, { h: q.h, ar: d.ar[h0], hang: { to: b, at: [q.at[0] * PX, q.at[1] * PX], off: r => { r.h = h0; } } }); };   // h0：R1 の始めの処理が決めた種類（難しさ 4 以上は別種 $060A2BB4）
+    b.kid = e; const h0 = e.h; Object.assign(e, { h: q.h, ar: d.ar[h0], hang: { to: b, at: [q.at[0] * PX, q.at[1] * PX], off: r => { r.h = h0; } } }); };   // h0：R1 の始めの処理が決めた種類（難しさ 4 以上は別種 $060A2BB4）
   const R4 = { re: 90, turn: 20, near: 80, first: [280, 240, 200, 180, 120], next: [200, 180, 150, 120, 90], bomb: { '60A05D4': { kid: '60A0464', step: 1, cap: 3, dmg: 2, boom: 's16', land: null, box: 8, ar: 7 }, '60A05D0': { kid: '60A0158', step: 2, cap: 6, dmg: 5, boom: 's16', land: 'mine', box: 7, ar: 8 } }, acc: 1 / 16, hr: 0,
     mine: { burn: 32, sink: 1 / 16, fire: 'crawl', dmg: 7, n: 8, every: 8, step: 16, seek: 16 } };   // n：広がる物の数え（$87 の上 4 ビット 8。1 減らして 0 でない間に火を出すので 7 つ）。〔試作 261〕爆弾は撃ち落とせる（box：撃たれる箱の半分の幅 px、耐久力 1。検証 80.3。プ。前は撃っても落ちなかった）。落ちた時の爆発 $060368D0 は当たらないので描くだけ
   // 任務 6 の最後（R22。解析 55 の 14 章。プ＋実）：戦う敵ではなく、腕 3 本が艦を離し、艦が下へ落ちて消える演出。4 つとも撃っても減らない。演出の間、自機は動かない（実）。
