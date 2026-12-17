@@ -1,12 +1,15 @@
-# run_all の前後（段階 4-1 の R32・任務 6 の重力の直し）。前＝0a98911、後＝この枝
-326c326
+# run_all の前後（段階 4-1 の R32・任務 6 の重力の直し。試作 295 を取りこんだ後）。前＝1a8b1d6、後＝この枝
+6a7,8
+> == 注の中に入った文
+> ok（注の中の文なし）
+326c328
 < R1 の別種：run 146・walk 60・run 54・rset 5・rup 27・rfall 118・walk 180・run 116・walk 180・run 7・rset 5・rup 28・rfall 445・walk 180・run 72・rset 5・rup 29・rfall 175・walk 3・jset 8・jup 37・fall 222・land 8・run 66・rset 5・rup 23・rfall 1・walk 60 f
 ---
 > R1 の別種：run 146・walk 60・run 54・rset 5・rup 27・rfall 118・walk 180・run 116・walk 180・run 7・rset 5・rup 28・rfall 444・walk 180・run 76・rset 5・rup 29・rfall 412・walk 2・jset 8・jup 34・fall 142・land 8・run 56・walk 12・jset 8・jup 24 f
-351c351
+351c353
 < 任務 2 の人型の味方：3 機、耐久力のいちばん少ない時 30000（倒れない）、撃った機体 3、段 stand・dash・pick・walk・slide・fall・land・stop・crouch・rise・thrust、計画と体の離れ（体のある間）中央値 38.0 px・90% 366.9 px
 ---
 > 任務 2 の人型の味方：3 機、耐久力のいちばん少ない時 30000（倒れない）、撃った機体 3、段 stand・dash・pick・walk・slide・fall・land・stop・crouch・rise・hover・thrust、計画と体の離れ（体のある間）中央値 38.0 px・90% 317.7 px
-353a354,355
-> 任務 6 の R32：3 機、重力が入った拍 820、段 無重力:fly・無重力:hover・無重力:fall・重力:fall・重力:land・重力:pick・重力:crouch・重力:rise・重力:hover・重力:thrust・重力:walk・重力:dash・重力:stand・重力:slide・重力:stop、飛ぶ加速 1/16・速さの最大 5.50 px／f、歩きの速さ 0・5・10/16、倒した時の罰点 ＋1000
+353a356,357
+> 任務 6 の R32：3 機、重力が入った拍 845、段 無重力:fly・無重力:hover・無重力:fall・重力:fall・重力:land・重力:pick・重力:dash・重力:walk・重力:crouch・重力:rise・重力:hover・重力:thrust・重力:slide・重力:stop・重力:stand、飛ぶ加速 1/16・速さの最大 5.50 px／f、歩きの速さ 0・5・10/16、倒した時の罰点 ＋1000
 > R32 の銃（的が居続ける）：弾の間 20・20・20・20・20・20 f（原作 20 拍ごと）
