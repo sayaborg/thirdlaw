@@ -29,7 +29,8 @@ const VMOVE = (function () {
   const BOX9660 = [-48, 303, -32, 271];   // 世界の外の箱（画面の座標 [左, 右, 上, 下]。$82:A296〜$A2D9 が組の ＋18 で引く。表 $83:9660。検証 97 章）
   const BOX9678 = [-16, 271, -16, 255];   // 画面の箱（表 $83:9678。$82:A8E2 が引く。外に出た物は消える。場面 7 のミサイルなど。検証 109 章）。$82:A8DD は表 $83:9670（BOX9660 と同じ値）
   const outBox = (q, x, y) => x < q[0] || x > q[1] || y < q[2] || y > q[3];   // 画面の座標 (x, y) が箱 q の外か（$82:A8E5・$82:A296 の比べ）
-  const api = { towAxis, TOW, tow2, seekAxis, flyCap, tlist, BOX9660, BOX9678, outBox };
+  const aimDir = (dx, dy, n = 32) => { const st = 2 * Math.PI / n; return Math.round(Math.atan2(dy, dx) / st) * st; };   // 自機をねらう向き（角度）を n 方向に丸める（原作の弾は 32 方向）。dx・dy は同じ座標の差
+  const api = { towAxis, TOW, tow2, seekAxis, flyCap, tlist, BOX9660, BOX9678, outBox, aimDir };
   if (typeof module !== 'undefined') module.exports = api;
   return api;
 })();
