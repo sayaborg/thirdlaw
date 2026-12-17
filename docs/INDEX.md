@@ -236,7 +236,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、36 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、38 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -256,8 +256,8 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-10.md` | 設計の見直し 10 回目（2026-12-17、コミット bfcd24a の時点） |
 | `handoff/design-review-11.md` | 設計の見直し 11 回目（2026-12-17、コミット 8c10d45 の時点） |
 | `handoff/design-review-12.md` | 設計の見直し 12 回目（2026-12-17、コミット 7287d36 の時点） |
-| `handoff/design-review-13.md` | 設計の見直し 13 回目（2026-12-17）：値の組の `dmgHit` は砲台の弾の傷の言い換えだった（砲台の行の `dmg` へ）。画面の描画も自機の値を `m.P` から。`K`・`TG` は B を m で書くときに |
-| `handoff/design-review-14.md` | 設計の見直し 14 回目（2026-12-17）：自機の値の組は面の表 `pset` から（既定は作品の機体）。レイノスの係の入れかえは newWorld の後で、自機がヴァルケンの寸法で置かれていた（直した。レイノスの面の始めの沈みが消えた） |
+| `handoff/design-review-13.md` | 設計の見直し 13 回目（2026-12-17、コミット 2b2d6d5 の時点） |
+| `handoff/design-review-14.md` | 設計の見直し 14 回目（2026-12-17、コミット bd06ed7 の時点） |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/hitbox-body-20261216.md` | 当たり判定を機体の胴体の形から作る（試作 218、2026-12-16） |

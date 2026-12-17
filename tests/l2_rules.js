@@ -100,8 +100,8 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 17. 任務 7 の時間切れ（検証 62.2・63・64.3。試作 250）：時計 60 のあと段を進め、段 16 で会話 4、時計 60 から 9161 拍で勝っていなければ負け（前は任務の時間 208 秒の決め打ち）
 { const { w, s } = mk(27); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); let t4 = -1, p16 = -1; run(w, 61 * 60 + 9300, () => { if (s.tk === 4 && t4 < 0) t4 = s.f; if (s.pull === 16 && p16 < 0) p16 = s.f; return s.result; });
   const c = 60 * 61; say(s.result === 'fail' && s.f - c === 9161 && t4 - c === 9001 && p16 === t4 && s.pull === 31, '任務 7 の時間切れ：時計 60 から段 16・会話 4 ' + (t4 - c) + ' 拍、負け ' + (s.f - c) + ' 拍（段 ' + s.pull + '）、わけ「' + s.lost + '」（原作 9001・9160 拍）'); }
-// 18. 置き場の命令 −10（会話の番号に書く。検証 57.2。試作 251）：任務 1 は組を越えるごとに会話の番号が 1・3・4 になる（行 'T'）
-{ const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { if (t.o[2] !== 'T') t.done = 1; }); const got = [], go = x => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); };
+// 18. 置き場の命令 −10（会話の番号に書く。検証 57.2。試作 251）：任務 1 は組を越えるごとに会話の番号が 1・3・4 になる（行 'M'。〔試作 256〕前は 'T'）
+{ const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { if (t.o[2] !== 'M') t.done = 1; }); const got = [], go = x => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); };
   for (const x of [1000, 2200, 3400]) { go(x); run(w, 2); got.push(s.tk); }
   say(got.join() === '1,3,4', '置き場の命令 −10：任務 1 の会話の番号 ' + got.join('・') + '（原作 1・3・4）'); }
 // 19. 任務 5 の通し（検証 60.2・65・66。試作 253）：右へ進み、敵を倒しながら左の限界について左へ戻る。会話の番号は 3・4・5・6・1（人型を見つけた）・11（倒した）・12・9・7・8・13（種類 13 の時間切れ）・14・17（最後の敵を倒した）で、任務の成功
@@ -114,4 +114,12 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 { const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; const m = w.m, d = s.X(15104 - s.d.l2.o[0] + 1024 + 200) - m.x; s.lim[1] = s.W; T.l2edge(s); m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true);
   run(w, 3); const tanks = s.act.filter(e => e.h === '60A4190').length;
   say(s.tk === 4 && s.zk === 1 && tanks === 6, '任務 4 の終わり：会話 ' + s.tk + '、読み直した区域 ' + s.zk + '、戦車 ' + tanks + '（原作 4・1・6）'); }
+// 21. 面をまたぐ印 $002FFC02 のビット 0（検証 73 章。試作 256）：任務 1 で味方の部隊が全部やられると会話 2 と印 lost1。印があると任務 2 の味方 R29 は出ず、任務 6 の組 5954 の会話は 6 でなく 12。任務 4 の −11（$C00000B9）はいつも 0 なので会話 9 の行は使う
+{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, d = s.X(600) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); const n = run(w, 600, () => s.mineN === 4); for (const a of s.mine) a.hp = 0; run(w, 2); const m1 = [n >= 0, s.tk, !!w.carry.flag.lost1];
+  const r29 = f => { const { GM } = require('./world.js'); Object.assign(GM.carry, S.newCarry()); GM.carry.flag.lost1 = f; const w2 = play(VS.id(22), { keep: true }); run(w2, 5); return w2.st.mine.some(a => a.h === '60AD394'); };
+  const m2 = [r29(0), r29(1)];
+  const t6 = f => { const { w, s } = mk(26); w.carry.flag.lost1 = f; return s.d.l2.sp.filter(o => o[2] === 'M' && o[0] === 5954 && T.l2need(s, w, o[9])).map(o => o[3]); };
+  const t4 = (() => { const { w, s } = mk(24); return s.d.l2.sp.filter(o => o[2] === 'M' && o[9] && T.l2need(s, w, o[9])).map(o => o[3]); })();
+  say(m1[0] && m1[1] === 2 && m1[2] && m2[0] && !m2[1] && t6(0).every(v => v === 6) && t6(1).every(v => v === 12) && t4.join() === '9',
+    '印 lost1：任務 1 で部隊が全部やられて会話 ' + m1[1] + '・印 ' + m1[2] + '、任務 2 の R29 印なし ' + m2[0] + '・印あり ' + m2[1] + '、任務 6 の会話 印なし ' + t6(0) + '・印あり ' + t6(1) + '、任務 4 の会話 ' + t4 + '（原作 2・立つ、出る・出ない、6・12、9）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
