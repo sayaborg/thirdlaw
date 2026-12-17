@@ -28,14 +28,19 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   dMag: 5 / (PXM * 11),     // 磁石の靴（ユーザーの決定）。引く強さ aMag は場所の値なので世界 w に持つ（newWorld。段階 3）。dMag：届く距離。どの場面でも 5 m（ユーザーの決定 2026-12-01：大気圏突入の場面で決めた値に、ほかの場面もそろえる。前は 0.93 m）。ここは K 倍される前の値
   mFoot: 200, hipLim: 1.5708,         // 足（足首から先）1 本の質量 [kg]（仮）。400 だと前へ倒れる回数が約 3 倍になった（乱れた入力 60 分で 19 → 64 回）ので 200 にした（22 回）。空中でだけ別の物として動かす。股関節の可動域 ±90°
   bp: [-9 / 11, 3 / 11], st: [1 / 11, 5 / 11], tBack: 77000, tSho: 40000, bpHalf: 2.356, zgKb: 4, zgA: 27, zgKp: 30, zgKd: 9, // 無重力用。背中 bp と肩 st の位置は仮（重心から px、11 px = 1 m の頃の単位で書く）。推力 [N] も仮
-  jMG: 1400, jCN: 24000, // 力積 [N·s]
   gunM: 600, rcMax: 0.75, rcW: 20,     // 反動の受け：砲と前腕 600 kg が上腕の振りで後ろへ下がり、ばねと減衰（臨界減衰、固有角振動数 20 rad/s）で胴体へ力を伝える。行程の上限 0.75 m
-  dmgJ: 0.5 * 1400 * 8 * 60 * 0.14 / 18,   // 威力 1 あたりのエネルギー [J]（ヴァルケンの単位：バルカン 1 発 47.0 kJ ＝ 威力 18）。面の作品ごとに w.dmgJ で変える
   dmgHit: 14,            // 被弾1回で減る耐久力（原作の実測）
-  dmgMG: 18, dmgCN: 40, // バルカンの威力 18 は原作。砲台・円盤・盾持ちの決まり（前はこの行の enCd・enShot・enTurn・enRangeX/Y・enHp・dmgSmall と saV・saTurn・saCd・wkJumpT）は種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ移した（設計の見直し 12）。主砲の威力 40 は仮
-  cdMG: 7 / 60, vMG: pxf(8, PXM), spMG: Math.atan2(0.78, 7.96), cdCN: 1.3, aimRate: 14, leanK: 0.035, leanMax: 0.4, leadMax: 1.4, airKp: 60, airKd: 13, boostLean: 0.45, // バルカンは原作：7 フレームに1発、8 px/フレーム、上・下・まっすぐの順に ±5.6° 散る
+  aimRate: 14, leanK: 0.035, leanMax: 0.4, leadMax: 1.4, airKp: 60, airKd: 13, boostLean: 0.45, // 砲台・円盤・盾持ちの決まりは種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ、バルカンと主砲の値は表 MG・CANNON へ移した（設計の見直し 12）
   mu: [1.5, 1.2], // 摩擦 [静止, 動]
 };
+// ── 武器なしのバルカンと主砲（どの機体も同じ武器。前は値の組の jMG・vMG・cdMG・spMG・dmgMG と jCN・cdCN・dmgCN。設計の見直し 12）──
+//  バルカンは原作：7 フレームに 1 発、8 px/フレーム、上・下・まっすぐの順に ±5.6° 散る、威力 18。j：力積 [N·s]（反動）
+//  主砲は試作で足した武器（120mm 滑腔砲のような物。ユーザーの決定 2026-12-04）：力積 24000 N·s、95 m/s、1.3 秒おき。威力 40 は仮（傷はエネルギー E で数える）
+const MG = { j: 1400, v: pxf(8, PXM), cd: 7 / 60, sp: Math.atan2(0.78, 7.96), dmg: 18 };
+const CANNON = { j: 24000, v: 95, cd: 1.3, dmg: 40 };
+// 威力 1 あたりのエネルギー [J]（ヴァルケンの単位：バルカン 1 発 47.0 kJ ＝ 威力 18。½ × 力積 × 速さ ÷ 威力）。3 作の傷と耐久力の物差し。作品ごとの単位は GAME_U の hit・en を掛ける（setGame の w.dmgJ・w.enJ）。
+//  前は値の組の dmgJ（どの組でも同じ。設計の見直し 12）。式の掛ける順は前の 0.5 × 1400 × 8 × 60 × 0.14 ÷ 18 と同じ（順を変えると最後の桁が変わる）
+const DMGJ = 0.5 * MG.j * 8 * 60 * PXM / MG.dmg;
 const P = {};
 // レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT, 短く押して跳ぶ高さ px, 跳ぶ力]）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
 //  跳ぶ力は、自機の組（l2）の軽い跳びの高さを、原作の短く押す高さの比にする値（tools/fit_l2_jump.js。段階 4-1 の後半。前は 8 機とも自機と同じ【仮】だった）
@@ -224,10 +229,10 @@ function newWorld(ps) {   // ps：機体の値の組（敵の機体）。無け�
   return w;
 }
 // ── 作品の単位（2026-12-16 案 H）：自機の耐久力と受ける傷は J で持つ。原作の数（耐久力 256・傷 28 など）は「作品の単位 × J」──
-//  hit：自機の耐久力・受ける傷の 1 あたり、en：敵の耐久力 1 あたり。どちらもバルカンの威力 1 あたりの J（P.dmgJ）の何倍か
+//  hit：自機の耐久力・受ける傷の 1 あたり、en：敵の耐久力 1 あたり。どちらもバルカンの威力 1 あたりの J（DMGJ）の何倍か
 //  ヴァルケンはバルカンの単位。レイノスは 1 ＝ バルカン 18（敵の耐久力は原作の値 ＋ 1。解析 04 の 11 章）。レイノス2 は傷 1 ＝ L2K（MG-100 の中の段 26 ＝ バルカン 18。決定 2026-12-16）
 //  敵の耐久力は原作の数のまま持ち、弾のエネルギーを w.enJ で割って減らす（enDmg。換算はそこ 1 か所）
-function setGame(w, g) { w.game = g; w.dmgJ = GAME_U[g].hit * P.dmgJ; w.enJ = GAME_U[g].en * P.dmgJ; w.hurtK = null; w.hurtSum = 0; }   // hurtSum：受けた傷の合計 J（loseJ が足す。レイノス2 の画面の DP＝$2FFC40＋$2FFC42。検証 56.1）。hurtK：受ける傷の倍率の決まり（作品の係が入れる。レイノス2 は自機の動きの状態で変わる：vscene.js の L2HURT）
+function setGame(w, g) { w.game = g; w.dmgJ = GAME_U[g].hit * DMGJ; w.enJ = GAME_U[g].en * DMGJ; w.hurtK = null; w.hurtSum = 0; }   // hurtSum：受けた傷の合計 J（loseJ が足す。レイノス2 の画面の DP＝$2FFC40＋$2FFC42。検証 56.1）。hurtK：受ける傷の倍率の決まり（作品の係が入れる。レイノス2 は自機の動きの状態で変わる：vscene.js の L2HURT）
 // 耐久力を満たす：n は面の作品の単位の数。hpK は別の作品の機体で出たときの倍率（機体の耐久力 J ÷ 面の作品の機体の耐久力 J。画面の applyMech が入れる）
 function fullHp(w, n) { const m = w.m; m.hp = m.hpMax = n * w.dmgJ * (w.hpK || 1); }
 // 自機が傷を受ける（n は面の作品の単位）。無敵（w.ghost）は受けない
@@ -276,14 +281,14 @@ function bodyBox(mm, PS) { const c = Math.cos(mm.th), s = Math.sin(mm.th), b = P
 // 弾が当たって相手を押す運動量 [N·s]（2026-12-16 案 A：作用・反作用）。砲から撃ち出す弾は、撃つときに撃った側が受けた反動と同じ運動量 p を持つ（fire・散弾・レイノスの武器が入れる）。
 // 撃つ側に反動を残さない弾（自分で飛ぶバズーカ・ミサイル、敵の砲台の弾など）は、弾のエネルギー E から 2E ÷ 速さ。光は押さない。傷（減る耐久力）は別に E で数える
 function shotP(s, E, L) { return s.light ? 0 : s.p != null ? s.p : 2 * E / L; }
-function shotE(s) { return s.E != null ? s.E : shotDmg(s) * (s.eJ || P.dmgJ); }   // 弾のエネルギー [J]（計画 E）。E があればそれ、無ければ 威力 × 威力 1 あたりの J
+function shotE(s) { return s.E != null ? s.E : shotDmg(s) * (s.eJ || DMGJ); }   // 弾のエネルギー [J]（計画 E）。E があればそれ、無ければ 威力 × 威力 1 あたりの J
 // 敵に与える威力 ＝ 弾のエネルギー ÷ 面の作品の敵の耐久 1 あたりの J（w.enJ）。エネルギーの決め方は弾の種類で 1 つ：
 //  原作の近・中・遠の傷を持つ弾（レイノス2。wdR）は、その傷 × 一式の 1 あたりの J（eJ）。主砲などエネルギーそのもの（E）を持つ弾は E。ほかは威力 × eJ。enJ の無い世界（試験）は原作の威力のまま
 // 2026-12-16 訂正：案 H のとき、E も eJ も持たない弾（ヴァルケン・レイノスの自機の弾）の威力を J に直さずに返していて、レイノスの敵（耐久力を原作の数で持つ）が 1 発で倒れていた。今は全部の弾が「エネルギー ÷ w.enJ」
 //  作品の単位の J は割り切れない数なので、割った結果を 1e-9 に丸める（3 × 18 × 2613.33… ÷（18 × 2613.33…）が 2.9999999999999996 になり、耐久力 3 の敵に 1e-16 が残るのを防ぐ。自機の loseJ と同じ考え）
 function enDmg(w, s) { return Math.round((s.wdR && s.eJ ? shotDmg(s) * s.eJ : shotE(s)) / w.enJ * 1e9) / 1e9; }   // 敵に与える威力（レイノス2 の弾は、原作の近・中・遠の傷を面の作品の単位に直す。試作 190）：エネルギー ÷ 面の作品の敵の耐久 1 あたりの J（ユーザーの決定 2026-12-04：J でそろえる）。主砲も E（1140 kJ。ヴァルケンの単位で 436）で（ユーザーの決定 2026-12-04：原作に無い武器だが、120mm 滑腔砲のような物として残す）
 function shotDmg(s) { if (s.wdR) { const a = s.age || 0, b = s.wdB || [Infinity, Infinity]; return s.wdR[a < b[0] ? 0 : a < b[1] ? 1 : 2]; }   // レイノス2：弾が出てからのフレーム数で、近・中・遠の威力を選ぶ（解析 43。プ：$06021DBA、武器の行の 44・45 バイト目。試作 173〜189 は撃った所からの距離で、境目は【仮】だった）
-  return s.wd != null ? s.wd : s.big ? P.dmgCN : P.dmgMG; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
+  return s.wd != null ? s.wd : s.big ? CANNON.dmg : MG.dmg; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
 // ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
 //  0 VULCAN 1 LASER 2 MISSILE 3 PUNCH 4 NAPALM。レベルは 1〜3。need：次のレベルまでの P（L1→L2、L2→L3。表 $83:8458）
 const VWPN = { name: ['VULCAN', 'LASER', 'MISSILE', 'PUNCH', 'NAPALM'], need: [[4, 8], [3, 6], [4, 6], [5, 6], [5, 8]],
@@ -292,7 +297,7 @@ const VWPN = { name: ['VULCAN', 'LASER', 'MISSILE', 'PUNCH', 'NAPALM'], need: [[
   msCd: [31, 25, 19], msPair: 5, msDmg: 140, msV: 3, msAcc: 0.111, msHomeV: 4, msTurn: 2 * Math.PI / 32 / 2.7,
   puCd: 30, puDmg: [80, 240, 400], puV: 10, puLife: 3 };
 VWPN.puImp = 500 * 10;   // パンチの押す力 [N·s] ＝ 腕の重さ 500 kg【案の値：質量は胴体と足だけの決定なので、腕の重さは押す力の計算にだけ使う】× 振る速さ 10 m/s【案の値】（weapon-scale-proposal 14.4、ユーザーの決定 2026-12-16）
-// ── レイノスの武器（解析 02・08。原作の表 $E05E。速さは px／f、間隔はフレーム、威力は原作の値（レイノスの単位。J へは一式の作品の GAME_U.l.hit × dmgJ：kitJ。見直し 08 の 2.2。前は弾の威力に ×dmgMG）──
+// ── レイノスの武器（解析 02・08。原作の表 $E05E。速さは px／f、間隔はフレーム、威力は原作の値（レイノスの単位。J へは一式の作品の GAME_U.l.hit × DMGJ：kitJ。見直し 08 の 2.2。前は弾の威力に ×dmgMG）──
 //  k：mg 機関砲、sc 3 方向、gl 落ちる擲弾（爆発）、bz まっすぐ（小さい爆発）、hm 追う、pr 突き抜ける光、dd 減速して止まり爆発
 //  照準は 9〜12 番が水平に固定（原作 $A294）。反動は弾の運動量から（下の lwRecoil）。前にあった欄 jk（反動をバルカンの何発ぶんかで書いた【案】）と jr は、試作 182 で運動量に替えてから使っていなかったので消した（段階 3、設計の見直し 6 回目）
 const LWPN = { name: [, 'LG-GUN', 'HG-GUN', '25-SC', '40-SC', 'GL', 'MGL', '150BZ', '203BZ', 'MISSILE', 'M.POD', 'E-AS', 'E-CN', 'D-D', 'BURST'],
@@ -300,7 +305,7 @@ const LWPN = { name: [, 'LG-GUN', 'HG-GUN', '25-SC', '40-SC', 'GL', 'MGL', '150B
   k: [, 'mg', 'mg', 'sc', 'sc', 'gl', 'gl', 'bz', 'bz', 'hm', 'hm', 'pr', 'mg', 'dd', 'bu'], flat: [, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0],
   light: [, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0], thru: [, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],   // light：光（E-AS・E-CN）。押す力と反動は 0（ユーザーの決定 2026-12-16。光の運動量はとても小さい）。thru：壁も抜ける（E-AS。原作 $7290。ユーザーの決定 2026-12-04）
   mag: 32, rel: 48, scStep: Math.PI / 16, hmTurn: Math.PI / 8 / 4, boomR: { gl: 16, bz: 8, dd: 24 }, ddDec: 0.375 / 2, glMass: 40.4 };
-const keMG = () => 0.5 * P.jMG * P.vMG;   // バルカン 1 発の運動エネルギー [J]（47.0 kJ）。3 作の武器のエネルギーの物差し（試作 182）
+const keMG = () => 0.5 * MG.j * MG.v;   // バルカン 1 発の運動エネルギー [J]（47.0 kJ）。3 作の武器のエネルギーの物差し（試作 182）
 //  反動（試作 182。ユーザーの決定 2026-12-04：威力は弾の運動エネルギーで決める。J で比べ、ゲームの数への換算は最後）
 //   弾の運動エネルギー ＝ 原作の威力 × バルカン 1 発の運動エネルギー（威力 1 ＝ バルカンの威力 18 として）。反動の力積 ＝ 2 × 運動エネルギー ÷ 弾の速さ（運動量の保存）。散弾は 3 発ぶん
 //   擲弾・バズーカ・ミサイル・光・D-D は炸薬などで別に決める（まだ。前の仮の値のまま）
@@ -315,7 +320,7 @@ function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur:
 // ── レイノス2 の武器（解析 42。任務 1 の始めの装備を原作で撃って測った）。威力は距離（近い・中・遠い）ごと、表の威力から式で出す（解析 43）──
 // レイノス2 の自機の武器（解析 42・43）。pw：敵（装甲 0、種類 0 の弾）への傷 近・中・遠。傷 ＝ 四捨五入((表の威力 × 700 − 20000) ÷ 10000)（プ：$06033088、実：MG-120 で 82・33・12、MSL.45-A で 348）。
 // bd：近・中の境（弾が出てからのフレーム数。a < bd[0] で近、a < bd[1] で中）。kr：反動の倍率 ＝ 表の近の威力 ÷ MG-100 の 1000（運動エネルギーの比。試作 182）
-// レイノス2 の傷 1 あたりのエネルギー ＝ L2K × バルカンの威力 1 あたり（P.dmgJ）。ユーザーの決定 2026-12-16（weapon-scale-proposal 14.3 の案 3）：MG-100 の中の段 26 ＝ バルカン 18 にそろえる。
+// レイノス2 の傷 1 あたりのエネルギー ＝ L2K × バルカンの威力 1 あたり（DMGJ）。ユーザーの決定 2026-12-16（weapon-scale-proposal 14.3 の案 3）：MG-100 の中の段 26 ＝ バルカン 18 にそろえる。
 //  1 あたり 18 ÷ 26 × 2613 J ＝ 1809 J（試作 191 までは 18 ÷ 25 ＝ 1882 J。「MG-100 の 25」は誤りだった）
 const L2K = 18 / 26;
 const GAME_U = { v: { px: PXM, fps: 60, ow: 256, oh: 224, hit: 1, en: 1, iframe: 24 }, l: { px: LY_PX, fps: 60, ow: 320, oh: 224, hit: 18, en: 18, iframe: 0 }, l2: { px: PXM, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0 } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
@@ -399,12 +404,12 @@ function armsPick(w, kind) { const m = w.m; if (kind === 'H') { m.hp = Math.min(
   kitOf(m).pick(m, kind); }
 // ── 武器の一式（KITS）：作品ごとに、撃つ（fire）・切りかえ（first・next）・名前（name）・表示（hud）・箱を取る（pick）を 1 行の表で持つ（設計の見直し 08 の 2.1）。
 //  一式は機体の m.wv.kit（'v'・'l'・'l2'）で引く。武器を持たない機体（m.wv が無い。試験の世界と試験場）は 'none'：P のバルカンだけ。
-//  game：弾の威力の単位を引く作品（GAME_U[game].hit × dmgJ が威力 1 あたりの J。見直し 08 の 2.2）。fire の c は stepCore の中の物（機体・入力・砲の形・撃つ道具）
+//  game：弾の威力の単位を引く作品（GAME_U[game].hit × DMGJ が威力 1 あたりの J。見直し 08 の 2.2）。fire の c は stepCore の中の物（機体・入力・砲の形・撃つ道具）
 //  next は次の武器へ進め、最後を越えたら true を返す（画面はそこで主砲に切りかえる）。first は最初の武器へ戻す
 const slotNext = a => { if (a.cur + 1 < a.slots.length) { a.cur++; return false; } return true; }, slotHud = (K, a) => K.name(a) + '（枠 ' + (a.cur + 1) + '/' + a.slots.length + '）';   // レイノス・レイノス2：枠を順に
 const KITS = {
   none: { game: 'v',
-    fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; if (inp.fire && m.cdMG < HALF_F) { m.cdMG = P.cdMG; fire(P.jMG, P.vMG, 0, mgDir()); } },
+    fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; if (inp.fire && m.cdMG < HALF_F) { m.cdMG = MG.cd; fire(MG.j, MG.v, 0, mgDir()); } },
     first: () => {}, next: () => true, name: () => 'バルカン', hud: m => 'L' + m.lv + ' P' + m.chips + '/4',
     pick: (m, kind) => { m.chips++; if (m.chips >= 4) { m.chips = 0; m.lv++; } } },   // 武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる
   l2: { game: 'l2',
@@ -435,14 +440,14 @@ const KITS = {
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, k = a.cur, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
     if (k !== 1 || !inp.fire) { a.laOn = 0; a.laT = 0; a.la = Math.min(VWPN.laE, a.la + dt * 60); }   // レーザーの力は撃っていないと戻る（実：40 フレームほどで満ちる）
     if (k === 0 && inp.fire && a.cd < HALF_F && a.rel < HALF_F) {   // バルカン：20 発撃つと、次の 1 発まで間があく（実：48・36・21 フレーム）
-      a.cd = VWPN.mgCd[L] * F; fire(P.jMG, P.vMG, 0, mgDir()); w.shots[w.shots.length - 1].wd = VWPN.mgDmg[L];
+      a.cd = VWPN.mgCd[L] * F; fire(MG.j, MG.v, 0, mgDir()); w.shots[w.shots.length - 1].wd = VWPN.mgDmg[L];
       if (--a.mag <= 0) { a.mag = VWPN.mgN; a.rel = VWPN.mgGap[L] * F; } }
     if (k === 1 && inp.fire && a.la > 0) {   // レーザー：押してから光るまで待つ（$83:84E6）。光っている間、力が 4 フレームに 1 減る
       a.laT += dt; if (a.laT >= VWPN.laCharge[L] * F) { a.laOn += dt; a.la -= dt * 60 / VWPN.laHit;
         const x0 = fr.muz[0], y0 = fr.muz[1], ux = Math.cos(m.aim), uy = Math.sin(m.aim), ds = 4 * PXM; let x = x0, y = y0, hitE = null;
         for (let d = 0; d < VWPN.laLen * PXM; d += ds) { x = x0 + ux * d; y = y0 + uy * d; if (solidAt(x, y)) break; for (const en of w.enemies) if (en.hp > 0 && !en.ally && hitEn(en, x, y)) { hitE = en; break; } if (hitE) break; }
         m.beam = [x0, y0, x, y];
-        if (hitE && a.cd < HALF_F) { a.cd = VWPN.laHit * F; if (!hitE.inv) hitE.hp -= VWPN.laDmg[L] * P.dmgJ / w.enJ; m.ev.push(['spark', x, y]); if (hitE.hp <= 0) { if (hitE.type === 'box') { w.items.push({ x: hitE.x, y: hitE.y, kind: boxKind(hitE.sub || 2), t: 0 }); } else m.ev.push(['boom', hitE.x, hitE.y]); } } } }
+        if (hitE && a.cd < HALF_F) { a.cd = VWPN.laHit * F; if (!hitE.inv) hitE.hp -= VWPN.laDmg[L] * DMGJ / w.enJ; m.ev.push(['spark', x, y]); if (hitE.hp <= 0) { if (hitE.type === 'box') { w.items.push({ x: hitE.x, y: hitE.y, kind: boxKind(hitE.sub || 2), t: 0 }); } else m.ev.push(['boom', hitE.x, hitE.y]); } } } }
     if (k === 2) {   // ミサイル：2 発（5 フレームおき）。L1 はまっすぐ速くなる、L2・L3 は近い敵へ向きを変える（実）。反動はない（自分で飛ぶ）
       const mis = () => { const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = (L ? VWPN.msHomeV : VWPN.msV) * 60 * PXM; w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: 3, big: 0, own: 1, wd: VWPN.msDmg, pm: L ? 2 : 1 }); m.ev.push('mg'); };
       if (a.ms2 >= 0) { a.ms2 -= dt; if (a.ms2 < 0) mis(); }
@@ -457,7 +462,7 @@ const KITS = {
     pick: (m, kind) => { const a = m.wv; if (kind === 'P') { const k = a.cur; if (a.lv[k] >= 3 || a.p[k] <= 0) return; if (--a.p[k] <= 0) { a.lv[k]++; a.p[k] = a.lv[k] >= 3 ? 0 : VWPN.need[k][a.lv[k] - 1]; } return; }
       if (typeof kind === 'number' && !a.lv[kind]) a.lv[kind] = 1; } } };
 function kitOf(m) { return KITS[m.wv ? m.wv.kit : 'none']; }
-function kitJ(m) { return GAME_U[kitOf(m).game].hit * m.P.dmgJ; }   // 一式の弾の威力 1 あたりの J
+function kitJ(m) { return GAME_U[kitOf(m).game].hit * DMGJ; }   // 一式の弾の威力 1 あたりの J
 function boxKind(sub) { return sub & 0x8000 ? (sub & 0x7fff) >> 1 : sub === 0 ? 'H' : 'P'; }   // 箱の副番号：0 は H、2 は P、0x8000 ＋ 2×番号 は武器（解析 73）
 function frame(m) {
   const P = m.P;
@@ -551,10 +556,10 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: cx * spd + m.vx, vy: cy * spd + m.vy, life: 1.3, big, own: 1, p: J });   // p：反動と同じ運動量（案 A）
     m.ev.push(big ? 'cannon' : 'mg');
   };
-  const mgDir = () => { m.mgN = ((m.mgN || 0) + 1) % 3; return [P.spMG, -P.spMG, 0][m.mgN === 1 ? 0 : m.mgN === 2 ? 1 : 2]; };
+  const mgDir = () => { m.mgN = ((m.mgN || 0) + 1) % 3; return [MG.sp, -MG.sp, 0][m.mgN === 1 ? 0 : m.mgN === 2 ? 1 : 2]; };
   m.beam = null; const n0 = w.shots.length;
   kitOf(m).fire({ w, m, inp, dt, fr, P, fire, mgDir, HALF_F });   // 一式の撃つ決まり（KITS）
-  if (inp.cannon && m.cdCN < HALF_F) { m.cdCN = P.cdCN; fire(P.jCN, 95, 1); w.shots[w.shots.length - 1].E = 0.5 * P.jCN * 95; }   // 主砲：運動エネルギー ＝ ½ × 反動 × 速さ（試作 186）
+  if (inp.cannon && m.cdCN < HALF_F) { m.cdCN = CANNON.cd; fire(CANNON.j, CANNON.v, 1); w.shots[w.shots.length - 1].E = 0.5 * CANNON.j * CANNON.v; }   // 主砲：運動エネルギー ＝ ½ × 反動 × 速さ（試作 186）
   for (let i = n0; i < w.shots.length; i++) if (w.shots[i].eJ == null) w.shots[i].eJ = kitJ(m);   // 撃った弾に「威力 1 あたりの J」を付ける（一式の作品の単位。計画 E、試作 186。見直し 08 の 2.2）
   { // 砲の後退：胴体が受ける力 F = 質量 ×（ω²×後退量 ＋ 2ω×後退の速さ）。行程の端に当たったら残りの勢いは一度に伝わる
     const F = P.gunM * (P.rcW * P.rcW * m.rc + 2 * P.rcW * m.rcv);
@@ -1002,4 +1007,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { gameUnits, LY_JUMP, L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS };
+if (typeof module !== 'undefined') module.exports = { gameUnits, LY_JUMP, L2K, L2BODY, P, B, G0, PXM, LY_PX, PSETS, useP, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
