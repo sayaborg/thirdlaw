@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, rnd, perFrame, gameUnits, impulse, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt };
+  const A = node ? require('./sim.js') : { rnd, perFrame, gameUnits, impulse, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）        // 1 px/フレーム ＝ 9 m/s
@@ -60,7 +60,7 @@ const S2 = (function () {
   function bump(w, e, mo, evx, evy) {
     const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L;
     const vn = (m.vx - evx) * nx + (m.vy - evy) * ny; if (vn >= 0) return;
-    const J = -vn * A.P.M * mo / (A.P.M + mo); A.impulse(m, e.x, e.y, J * nx, J * ny);
+    const J = -vn * m.P.M * mo / (m.P.M + mo); A.impulse(m, e.x, e.y, J * nx, J * ny);
   }
   // 自機の箱の半分（px）。触れる物と機雷が使う。原作の自機の箱 ±10・±20（解析 82 の 2.3。機雷の作動 58 px・傷 42 px はそれとの和）。ステージ3 の near と同じ値（試作 216 でそろえた。前は ±16・±22）
   const MB = [10, 20];

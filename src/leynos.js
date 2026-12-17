@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, perFrame, G0, PSETS, useP, setSolids, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, keepInside, hitEn, enBox, bodyBox, impulse, setGame, fullHp, hurt, leynosArms };
+  const A = node ? require('./sim.js') : { perFrame, G0, PSETS, useP, setSolids, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, keepInside, hitEn, enBox, bodyBox, impulse, setGame, fullHp, hurt, leynosArms };
   const D = node ? require('../assets/original/leynosdata.js').LEYNOS : (typeof LEYNOS !== 'undefined' ? LEYNOS : null);
   const K = (node ? require('./leynos1.js') : L1).kit;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）
@@ -114,7 +114,7 @@ const LS = (function () {
   // 8 方位でねらう（$64C6 の砲台）
   const aim8 = (w, x, y, sp, dmg, tx, ty) => { const st = Math.PI / 4, a = Math.round(Math.atan2(ty - y, tx - x) / st) * st; w.shots.push({ x, y, vx: Math.cos(a) * sp * VPF, vy: Math.sin(a) * sp * VPF, life: 6, big: 0, own: 0, dmg }); };
   // 物の箱（hr・ho）と自機の胴体（sim.js の bodyBox：胴体の形を囲む箱）が重なっているか（光の柵・障壁）
-  const touch = (w, e) => { const b = A.enBox(e), q = A.bodyBox(w.m, A.P); return q[0] < e.x + b[2] && q[2] > e.x + b[0] && q[1] < e.y + b[3] && q[3] > e.y + b[1]; };
+  const touch = (w, e) => { const b = A.enBox(e), q = A.bodyBox(w.m, w.m.P); return q[0] < e.x + b[2] && q[2] > e.x + b[0] && q[1] < e.y + b[3] && q[3] > e.y + b[1]; };
   const aim16 = (w, x, y, sp, dmg, tx, ty, own) => { const st = Math.PI / 8, a = Math.round(Math.atan2(ty - y, tx - x) / st) * st; w.shots.push({ x, y, vx: Math.cos(a) * sp * VPF, vy: Math.sin(a) * sp * VPF, life: 6, big: 0, own: own ? 1 : 0, dmg }); };   // 16 方位でねらう弾
   // 味方の砲の的（原作：敵の枠の先頭から 10 個のうち、最初に生きている物）。原作の敵の枠にいるのは画面の近くの物だけで、弾も画面の外で消えるので、ここでは画面の近く（外 32 px まで）の物に限る
   const firstEnemy = (w, s) => w.enemies.find(q => q.hp > 0 && q.ly && !q.ally && !q.inv && onScreen(s, q, 32));
@@ -370,7 +370,7 @@ const LS = (function () {
     tick(s, w) { const e = s.mech; if (!e) return; if (e.hp > 0) { const m = w.m, f = e.face || -1;
         if (e.awake && (s.f & MECH.gun) === 0) lob(w, e.x, e.y + e.cy + MECH.up * PX, f * MECH.v[0], MECH.v[1], MECH.dmg);
         if (e.blow == null && e.awake && touch(w, e)) e.blow = 0;
-        if (e.blow != null) { e.blow++; if (MECH.blow.includes(e.blow) && touch(w, e)) { A.hurt(w, MECH.hit); if (!w.ghost) { const sx = m.x > e.x ? 1 : -1; A.impulse(m, e.x, e.y + e.cy, A.P.M * MECH.push * VPF * sx, A.P.M * MECH.push * VPF); } } if (e.blow >= 126) e.blow = null; } if (e.awake && !s.rate0) { s.rate0 = 1; s.rate = 0; say(s, '大きい機体が動き出した', 5, '1E7F4'); } }
+        if (e.blow != null) { e.blow++; if (MECH.blow.includes(e.blow) && touch(w, e)) { A.hurt(w, MECH.hit); if (!w.ghost) { const sx = m.x > e.x ? 1 : -1; A.impulse(m, e.x, e.y + e.cy, m.P.M * MECH.push * VPF * sx, m.P.M * MECH.push * VPF); } } if (e.blow >= 126) e.blow = null; } if (e.awake && !s.rate0) { s.rate0 = 1; s.rate = 0; say(s, '大きい機体が動き出した', 5, '1E7F4'); } }
       else { s.endT = (s.endT || 0) + 1; if (s.endT === 1) say(s, '大きい機体を倒した', 6, ['1E978', '1E990']); if (s.endT >= 128 && !s.clear) s.clear = true; } },
     status(s) { const e = s.mech; return e && e.awake && e.hp > 0 ? '大きい機体の耐久 ' + Math.max(0, Math.ceil(e.hp) - 1) + '/96' : '建物の奥へ'; } };
   // ── 4 面目（解析 10 の 3 章、解析 11 の 3 章、解析 13 の 2 章）──

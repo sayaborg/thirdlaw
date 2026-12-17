@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, rnd, perFrame, heldPerFrame, gameUnits, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
+  const A = node ? require('./sim.js') : { rnd, perFrame, heldPerFrame, gameUnits, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/stage3data.js').STAGE3 : (typeof STAGE3 !== 'undefined' ? STAGE3 : null);
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）           // 1 px/フレーム ＝ 9 m/s
@@ -37,8 +37,8 @@ const S3 = (function () {
     } else {
       A.setGravity(A.G0); w.aMag = 0;
       s.camL = 0; s.camT = 0; solids(w);
-      const gx = s.X(88), g = A.groundAt(gx, s.Y(70)); m.x = gx; m.y = (g > -1e8 ? g : s.Y(97)) + A.P.hStand - A.P.hip[1]; m.vx = m.vy = 0; m.th = 0; m.om = 0;
-      m.feet.forEach((f, i) => { f.x = gx + (i ? 1 : -1) * A.P.stance; f.y = g; f.st = 'ST'; f.mass = false; });
+      const gx = s.X(88), g = A.groundAt(gx, s.Y(70)); m.x = gx; m.y = (g > -1e8 ? g : s.Y(97)) + m.P.hStand - m.P.hip[1]; m.vx = m.vy = 0; m.th = 0; m.om = 0;
+      m.feet.forEach((f, i) => { f.x = gx + (i ? 1 : -1) * m.P.stance; f.y = g; f.st = 'ST'; f.mass = false; });
       say(s, 'アーク・ノバの艦内', 3, '8E09');
     }
     cam(w, true); solids(w);
@@ -103,7 +103,7 @@ const S3 = (function () {
   function bump(w, x, y, mo, evx, evy) { // 重い物とはね返りなしでぶつかる（ステージ2 と同じ扱い）
     const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L;
     const vn = (m.vx - evx) * nx + (m.vy - evy) * ny; if (vn >= 0) return;
-    const J = -vn * A.P.M * mo / (A.P.M + mo); A.impulse(m, x, y, J * nx, J * ny);
+    const J = -vn * m.P.M * mo / (m.P.M + mo); A.impulse(m, x, y, J * nx, J * ny);
   }
   const near = (w, e, hx, hy) => Math.abs(w.m.x - e.x) < (10 + hx) * PX && Math.abs(w.m.y - e.y) < (20 + hy) * PX;
   const boom = (w, x, y, dx, dy) => w.m.ev.push(['boom', x, y, dx || 0, dy || 0]);   // 爆発の飾り。dx・dy は散らばる幅（m）で、どこに出すかは描く側が決める（遊びの乱数を飾りに使わない）
