@@ -1,0 +1,21 @@
+// レイノスの敵の弾と失敗の文（検証 146・147・160。試作 292）
+//   node tests/leynos_shots.js
+const S = require('../src/sim.js'), LS = require('../src/leynos.js'), L1 = require('../src/leynos1.js'); const dt = 1 / 240;
+const { play } = require('./world.js'); const PX = LS.PX;
+const frame = (w, mod) => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0, aimX: w.m.x + 30, aimY: w.m.y }, dt); mod.step(w, dt); } };
+let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? 'ok  ' : 'NG  ') + t); };
+// 1. 1 面：基地の残りが負になった時に失敗。わけは文 $1E136（検証 146）
+{ const w = play('l:1'), s = w.st; w.ghost = true; for (let f = 0; f < 20000 && !(s.ship && s.ship.ph === 2); f++) { if (s.ship) s.ship.x -= 4 * PX; frame(w, L1); }
+  const at = s.base; s.base = 0; const msgs = new Set(); for (let f = 0; f < 64 && !s.lost; f++) { frame(w, L1); if (s.msg) msgs.add(s.msg); }
+  say(s.lost === '（通信）基地の守りがもたない' && ![...msgs].some(m => /破壊/.test(m)), '1 面の基地：艦が着いた時の残り ' + at + '、残りが負で失敗のわけ「' + s.lost + '」'); }
+// 2. 6c の番人の弾：足もとから 59 px 上（検証 147）
+{ const w = play('l:6c'), s = w.st, e = s.mech; w.ghost = true; for (let f = 0; f < 60; f++) frame(w, LS); e.awake = 1; const seen = new Set(w.shots); let h = null;
+  for (let f = 0; f < 200 && h === null; f++) { frame(w, LS); for (const q of w.shots) if (!seen.has(q)) { seen.add(q); if (q.dmg === LS.MECH.dmg) h = (q.y - q.vy * dt * 0 - e.y) / PX; } }
+  say(h !== null && Math.abs(h - 59) < 4, '6c の番人の弾：足もとから ' + (h === null ? '-' : h.toFixed(1)) + ' px 上（原作 59）'); }
+// 3. 8a の前へ撃つ機体 L35：4 発、上下に対称、威力はいつも 1（面の値は 2）。ふつうの弾は面の値（検証 160）
+{ const w = play('l:8a'), s = w.st, m = w.m; w.ghost = true; frame(w, LS); const n0 = w.enemies.length; const r = LS.zgTwo(w, s), e = r && r.gun === 'two' ? r : w.enemies.find(q => q.gun === 'two'); w.enemies = w.enemies.filter(q => q === e || q.ally); w.shots = [];
+  const seen = new Set(w.shots); let got = [];
+  for (let f = 0; f < 400 && !got.length; f++) { e.x = m.x + 60 * PX; e.y = m.y; e.vx = -0.1; frame(w, LS); const nw = w.shots.filter(q => !seen.has(q) && !q.own); nw.forEach(q => seen.add(q)); if (nw.length >= 2) got = nw; }
+  const dy = got.map(q => Math.round((q.y - got[0].y) / PX)).sort((a, b) => a - b), vy = got.map(q => Math.round(q.vy / S.gameUnits('l').vpf)).sort();
+  say(got.length === 4 && got.every(q => q.dmg === 1) && LS.edmg(s) === 2 && LS.edmg(s, 'A7D4') === 1 && dy.join() === '-18,-16,-2,0', '8a の L35：' + got.length + ' 発、縦の差 ' + dy.join('・') + '、縦の速さ ' + vy.join('・') + '、威力 ' + got.map(q => q.dmg).join('・') + '（ふつうの弾 ' + LS.edmg(s) + '）'); }
+process.exit(bad ? 1 : 0);
