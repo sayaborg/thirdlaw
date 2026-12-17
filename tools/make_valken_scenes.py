@@ -68,6 +68,7 @@ L2M = [dict(X0=0, Y0=2432, W=7680, H=640, st=(320, 2975)), dict(X0=0, Y0=0, W=66
 L2C = json.load(open(os.path.join(l2d, 'col.json')))
 L2SUB = json.load(open(os.path.join(l2d, 'subtypes.json')))   # 副種類（添え値）で引く種類の表：[逃げた時の DP, 耐久力, 装甲]（romtools/leynos2_subtab.py。検証 49 章）
 L2Z = json.load(open(os.path.join(l2d, 'place_zones.json')))   # 任務の途中で読みこむ区域の置き場の表（任務 2 の基地の中。romtools/leynos2_m2_zone.py。検証 53・56 章）
+L2DT = json.load(open(os.path.join(l2d, 'damage_tables.json')))   # 傷の式の表（romtools/leynos2_damage.py。解析 43）
 L2Y = json.load(open(os.path.join(l2d, 'types.json')))   # 種類ごとの始めの耐久力（プログラムの値。romtools/leynos2_types.py）。実機で見た値（L2K）がないときに使う
 def l2grid(i, col=None):   # col：区域の地形（place_zones.json の区域の欄 col。col.json と同じ形）。無ければ任務の始めの地形
     import zlib
@@ -173,7 +174,8 @@ L2LIM0 = [[0, 5120, 2560, 3072], [0, 3072, 1408, 3072], [0, 512, 0, 512], [0, 15
 for i, title in enumerate(L2):
     c = L2M[i]; sp = l2spawns(i, c)
     out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'k0': L2P[str(i + 1)]['k0'] - c['Y0' if L2KAX[i] else 'X0'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'k0': z['k0'] - c['Y0' if z['kax'] else 'X0'], 'rects': l2rects(i, c, z['col']), 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for z in L2Z.get(str(i + 1), [])], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])], 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
-        'kill': {h: v['kill'] for h, v in L2Y[str(i + 1)].items() if v.get('kill')}}}   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
+        'kill': {h: v['kill'] for h, v in L2Y[str(i + 1)].items() if v.get('kill')},   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
+        'ar': dict({h: v['v22'] for h, v in L2Y[str(i + 1)].items() if v.get('v22') is not None}, **{h: [r[2] for r in q['rows']] for h, q in L2SUB.items() if h in L2Y[str(i + 1)]})}}   # 装甲の番号（物体 ＋1E。types.json の v22、副種類のある物は添え値で選ぶ列。検証 162 章。〔試作 297〕）
     print('レイノス2 任務 %d：当たり %d、敵 %d' % (i + 1, len(out[21 + i]['rects']), len(sp)), {k: sum(1 for q in sp if q[2] == k) for k in 'gftrba'})
 out = dict(sorted(out.items()))
 # 場面ごとの会話の表（romtools/valken_dlg_lists.py。解析 47）
@@ -184,5 +186,8 @@ if os.path.exists(dlp):
 json.dump(art, open(ap, 'w'))
 txt = ('// ヴァルケンの残りの場面（地形だけ）のデータ。tools/make_valken_scenes.py が作る。手で直さない。\n'
        '// rects：当たり [x0, y0, x1, y1, すり抜け, 左の上面, 右の上面]（地図の px、左上原点。坂だけ 7 個）。start：記録したときの自機の位置（地図の px）\n'
-       'const VSCENES = ' + json.dumps(out, separators=(',', ':'), ensure_ascii=False) + ';\nif (typeof module !== \'undefined\') module.exports = { VSCENES };\n')
+       'const VSCENES = ' + json.dumps(out, separators=(',', ':'), ensure_ascii=False) + ';\n'
+       '// レイノス2 の装甲の表（damage_tables.json。検証 162 章。〔試作 297〕）：en＝敵の表 $06039470（装甲の番号ごと、弾の種類 0・1・2 の [係数, 引く値]）、me＝自機の表 $0602527C\n'
+       'const L2ARMOR = ' + json.dumps({'en': L2DT['enemy_armor'], 'me': L2DT['player_armor']}, separators=(',', ':')) + ';\n'
+       'if (typeof module !== \'undefined\') module.exports = { VSCENES, L2ARMOR };\n')
 open(os.path.join(root, 'assets', 'original', 'vscenes.js'), 'w', encoding='utf-8').write(txt)
