@@ -845,6 +845,7 @@
 - **試作 216**（2026-12-16。解析 82 の 3 章）：ステージ3 の 44・42・48・4A と場面 12 の 62。地形の箱の 5 番目の値 2（降りられないすり抜け足場）、立った足の床が無くなると離れる決まり（sim.js の ST）、弾の `emerge`。歩兵は `S3.INF`・`S3.infStep` を共にする。
 - **試作 217**（2026-12-16。解析 83）：`vscene.js` の `K78`・`K7A`・`K17`、場面 17 の動く部品の動き `tow`（突きと 2 段目が共にする）。
 - **試作 218**（2026-12-16。K の問い「自機の当たり判定は胴体の大きさに合わせるか」→ 胴体の形から作る方針）：`bodyHit`・値の `head`。敵の機体は `EN_BOX` の決まった箱をやめ、自分の値の組の胴体で当たる。`handoff/hitbox-body-20261216.md`。
+- **試作 273**（2026-12-17。検証 95・96 章）：stage3.js の `towAxis`・`flyCap`（api にも出した。場面の E70F の写し 3 か所＝vscene.js の場面 4 の seek・434 行・場面 17 の tow は、まだそれぞれの書き方）、表 `E3E`（box は消える箱）、`tlist`（vscene.js の TL 表も { t, loop } にして使う。sim.js の vGun の手書きと場面 5 の 172 の余りは残り＝段階 3）、敵の欄 vxp・vyp・gone。試験 stage3_func.js の最後。
 - **試作 272**（2026-12-17。検証 94 章）：stage2.js の ROCK.gun、岩の欄 c（数え）・gun、ボスの欄 gun（入れかえ）。thrown・b.tf・b.burst は廃止。試験 valken_s2_kinds.js の最後（撃つ岩 4/8、弾の速さと威力）。
 - **試作 271**（2026-12-17。検証 92・93 章）：stage2.js の `bossTT`（時刻表 D.boss.tt を数え b.cnt で引く）・`rockAt`（並び D.boss.rocks）。B2T.mode の len・b.mode・b.mt・wall は廃止。b.tf は岩を投げる拍子だけ。vscene.js の S6P から fly を外した。試験 valken_s2_kinds.js の最後（段の変わり目 12 か所が時刻表どおり・輪の半径 127）。
 - **試作 270**（2026-12-17。検証 91 章）：vscene.js の `S6P`・`s6pilot`（heldPerFrame で 1 f に 1 回考える）。sim.js に `inAir(m)`。試験 valken_scene56.js の最後（跳び始めの差 < 40 px・状態 3 種・弾の時計が 64 の倍数）。
