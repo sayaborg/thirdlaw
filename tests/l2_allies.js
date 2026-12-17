@@ -28,6 +28,12 @@ const run = (w, n, f, mx = () => 0) => { const m = w.m; for (let i = 0; i < n; i
   const e = [...R].find(q => q.hp > 0); s.pen = 0; const pen = s.pen; if (e) { e.hp = 1; w.shots.push({ x: e.x, y: e.y, vx: 0, vy: 0, life: 1, dmg: 99, thru: 1 }); run(w, 2); }   // thru：地形で消えない（体の無い時は位置が地形の中のことがある）
   say(R.size >= 3 && phs.has('無重力:fly') && phs.has('重力:walk') && [...acc].every(v => [-1, 0, 1].includes(v)) && vmax <= 5.5 && [...walk].every(v => [0, 5, 10].includes(v)) && s.pen - pen === 1000,
     '任務 6 の R32：' + R.size + ' 機、重力が入った拍 ' + gOn + '、段 ' + [...phs].join('・') + '、飛ぶ加速 ' + [...acc].sort().join('・') + '/16・速さの最大 ' + vmax.toFixed(2) + ' px／f、歩きの速さ ' + [...walk].sort((a, b) => a - b).join('・') + '/16、倒した時の罰点 ＋' + (s.pen - pen)); }
+// 3c. 任務 6 の味方の機体 R25（検証 240・241。設計の見直し 37）：無重力の間は飛ぶ形（allyStep）、重力が入ると人型の足の形（行 HUM.r25g：r26 と同じ値で、滑りの加速だけ 4/16）。物理の機体なので 1/240 秒ずつ
+{ const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; let air = 0, gnd = 0, all = 0, pv = null; const ph = new Set(), da = new Set();
+  for (let i = 0; i < 5000; i++) { for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax;
+    const a = s.allies[0]; if (!a) continue; if (!s.gOn) { if (a.hum) air++; continue; } all++; const q = a.plan; if (!q) continue; gnd++; ph.add(q.ph);
+    if (q.ph === 'dash' && !q.pull && pv != null && Math.abs(q.vx) > Math.abs(pv)) da.add(Math.round(Math.abs(q.vx - pv) * 16)); pv = q.ph === 'dash' && !q.pull ? q.vx : null; }
+  say(s.allies.length === 3 && air === 0 && all > 0 && gnd >= all - 1 && ph.has('walk') && [...da].every(v => v === 4), '任務 6 の味方の機体：無重力の所で足の形 ' + air + ' 拍、重力のある所で足の形 ' + gnd + '／' + all + ' 拍、段 ' + [...ph].join('・') + '、滑りの 1 f の速め ' + ([...da].join('・') || 'なし') + '/16（原作 4/16）'); }
 // 3b. R32 の銃：1 機だけ残し、動かない的を置くと 20 拍ごとに 1 発（記録 $060392F4）
 { const w = play('l2:6'), s = w.st; w.ghost = 1; let e = null; run(w, 3000, () => (e = s.mine.find(q => q.h === '60AC5B0' && q.hp > 0)), () => 1);
   for (const q of s.mine) if (q !== e) { q.hp = 0; q.gone = 1; } const L = [];
