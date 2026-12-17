@@ -67,7 +67,7 @@
     //  動き（検証 37.1。プ）：選ぶたびに自機の側を向き、印で 2 つを交互に選ぶ（始めは走る）。歩く ((乱数 & 3)＋1)×60 f、自機の側へ。走る (乱数 & 127)＋53 f、向いている側へ（ダッシュの入力）。どちらも毎 f 1/256 で跳ぶ（走る間は走りながら跳ぶ）。
     //   跳ぶ：構え 8 f → 上がる 22〜38 f → 落ちて着地 8 f。走りながら跳ぶ：構え 5 f → 上がる 22〜32 f → 落ちる（長さは実測の幅【推定】）。跳んだあとは選ぶへ【推定】。原作の速さ（歩く 0.625・走る 2.5 px／f）は機体の物理で出す（速さを合わせるのは段階 4・5）。
     //   〔訂正 試作 242〕前は選び方を半々の乱数、長さを実測の幅（歩く 4〜241・走る 2〜155 f）、走ったあと半々で「止まる 41＋11 f」とした【推定】。止まる 41 f は走りの 2.5 px／f から 1/16 ずつ落ちる長さと読める（物理の減速が受け持つ）
-    //  誘導弾（$060A2D94・$060A2DD8。検証 37.2）：待つ（表の待つ f）→ 自機が前にいれば、8 f おきに表の発数だけ撃つ → 待つ。出る所は前へ 8 px、縦は姿の絵の縦のずれ − 7 px（姿ごとに違い、実測 22〜36 px 上。試作は姿を持たないので 29 px 上【推定】）。威力は MSLPW.big（当たり 528・爆発 42、爆発の点 ±8）。
+    //  誘導弾（$060A2D94・$060A2DD8。検証 37.2）：待つ（表の待つ f）→ 自機が前にいれば、8 f おきに表の発数だけ撃つ → 待つ。出る所は前へ 8 px、縦は姿の絵の縦のずれ − 7 px（姿ごとに違う）。〔試作 262〕検証 81 章（実、21 発）：歩く姿 $060A2F18 は 34 px 上、速い移動 $060A2FDC と跳ぶ姿 $060A3230 は 25 px 上。試作は操縦者の段 ph から表 R1B.mslY で引く（構え jset は跳ぶ姿、着地 land は歩く姿とした【推定】。速い移動の始めの 1 こまだけ 22 px 上なのは入れていない）。前は 29 px 上【推定】。威力は MSLPW.big（当たり 528・爆発 42、爆発の点 ±8）。
     //   表 $06039BDE（難しさ 0〜5）：発数・待つ f・曲がる間
     l2w4: (w, e, em, dt) => { const s = w.st, m = w.m, B = R1B, g = s.gl || 3, R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1)), Bt = () => Math.floor(rnd(s) * 256); return A.heldPerFrame(e, dt, FPS, () => {
       const to = m.x > em.x ? 1 : -1, go = (ph, T) => { e.ph = ph; e.pt = T; };
@@ -76,7 +76,7 @@
       else if (--e.pt <= 0 && e.ph !== 'fall' && e.ph !== 'rfall') { const n = { jset: 'jup', jup: 'fall', rset: 'rup', rup: 'rfall' }[e.ph]; if (n) go(n, n === 'jup' ? R(...B.jup) : n === 'rup' ? R(...B.rup) : 1); else pick(); }
       if (e.ph === 'walk' && rnd(s) < B.jump) go('jset', B.jset); else if (e.ph === 'run' && rnd(s) < B.jump) go('rset', B.rset);
       const air = e.ph === 'fall' || e.ph === 'rfall', ground = em.feet.some(f => f.st === 'ST' || f.st === 'RL'); if (air && e.pt <= 0 && ground) { if (e.ph === 'fall') go('land', B.land); else pick(); }
-      if (e.mc == null) e.mc = B.tab[1][g]; if (e.mf) { if (--e.mf % B.every === 0) l2msl(s, w, em.x + (e.d7 || to) * B.at[0] * PX, em.y + B.at[1] * PX, e.d7 || to, B.tab[2][g], MSLPW.big); if (e.mf <= 0) e.mc = B.tab[1][g]; }
+      if (e.mc == null) e.mc = B.tab[1][g]; if (e.mf) { if (--e.mf % B.every === 0) l2msl(s, w, em.x + (e.d7 || to) * B.fwd * PX, em.y + B.mslY[e.ph] * PX, e.d7 || to, B.tab[2][g], MSLPW.big); if (e.mf <= 0) e.mc = B.tab[1][g]; }
       else if (--e.mc <= 0 && (m.x - em.x) * (e.d7 || to) > 0) e.mf = B.tab[0][g] * B.every;
       return ({ mx: e.ph === 'land' || e.ph === 'jset' ? 0 : e.d7, dash: e.ph === 'run' || e.ph === 'rset' || e.ph === 'rup' || e.ph === 'rfall', jump: e.ph === 'jup' || e.ph === 'rup' }); }); },
     // 試合の 2 人目（上の R12[1]。検証 31 章）：撃つ（gn 発）→ 待つ（ダッシュで向いている方へ）か歩く（自機の側へ）を交互に → 撃つ…
@@ -98,7 +98,7 @@
       return { mx: 0, jump: false }; }); },
   };
   const R1G = { up: 16, lim: [-168, 168], at: [6, 8, 27] };   // 上の l2w（R1 の撃つ間。検証 36.1）。腕の回る量は難しさの表 GLT.wTurn
-  const R1B = { walk: [3, 60], run: [127, 53], rset: 5, rup: [22, 32], jset: 8, jup: [22, 38], land: 8, jump: 1 / 256, every: 8, at: [8, 29], hp: 300,
+  const R1B = { walk: [3, 60], run: [127, 53], rset: 5, rup: [22, 32], jset: 8, jup: [22, 38], land: 8, jump: 1 / 256, every: 8, fwd: 8, mslY: { walk: 34, land: 34, jset: 25, jup: 25, fall: 25, run: 25, rset: 25, rup: 25, rfall: 25 }, hp: 300,
     tab: [[24, 2, 2, 3, 3, 4], [6, 900, 600, 450, 330, 240], [120, 40, 30, 24, 18, 12]] };   // 上の l2w4（tab の 1 行目の難しさ 0 の 24 は使わない難しさの値【推定】）
 
   // ── レイノス2 の任務 1〜7（場面 21〜27）。解析 01〜12 ──
