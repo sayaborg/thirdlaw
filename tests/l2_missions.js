@@ -50,8 +50,8 @@ for (const n of [25, 26]) { const w = play(VS.id(n)), s = w.st; w.ghost = 1; let
   inBase(w, s); move(w, s, 5500, 400); VS.cam(w, true); run(w, 120); const e = s.boss5; let crouch = 0; const lands = [];   // 最後の敵は区域の表の鍵 5456 を中心が越えた時に、表の所（上の端の外）から下りてくるので、着くまで回す（試作 248）
   for (let n = 0; n < 5; n++) { e.r9 = [['jump']]; const x0 = e.x, y0 = e.y; let c = 0, landF = null;   // 跳ぶ分かれを入れて、段の並び e.r9 を毎 f 見る
     run(w, 1200, () => { const q = e.r9[0] || [];
-      if (q[0] === 0 && e.r9.length === 4 && e.x === x0 && e.y === y0) c++;   // しゃがむ段（[0, 14], leap, up, down の 4 つが残っている間）
-      if (q[0] === 0 && (e.r9[1] || [])[0] === 'after' && landF === null) landF = q[1];   // 着く段の長さ
+      if (q[0] === 'stay' && e.r9.length === 4 && e.x === x0 && e.y === y0) c++;   // しゃがむ段（['stay', 14], leap, up, down の 4 つが残っている間。〔試作 263〕前は [0, 14]）
+      if (q[0] === 'stay' && (e.r9[1] || [])[0] === 'after' && landF === null) landF = q[1];   // 着く段の長さ
       if (q[0] === 'after') { lands.push(landF); return true; } return false; });
     crouch = Math.max(crouch, c); }
   say(crouch === 14 && lands.length === 5 && lands.every(v => v === 19 || v === 8), '任務 2 の最後の敵の跳び：しゃがむ ' + crouch + ' f（原作 14）、着く ' + lands.join('・') + ' f（原作 重い 19・軽い 8）'); }
