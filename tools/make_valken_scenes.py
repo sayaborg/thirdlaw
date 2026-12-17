@@ -129,12 +129,14 @@ L2KAX = [0, 1, 0, 0, 0, 0, 0]
 # 味方の部隊（物体 12〜18）のうち試作に入れた種類（検証 40〜42 章：R28 任務 1・R29 任務 2・R31 任務 6）。動きは src/l2scene.js の L2MINE
 L2MINE = {'60AA878', '60AD394', '60AE7B8'}
 # 〔試作 255〕配置の表は組の処理の前の拍から取り直した（検証 71 章）ので、始めに出た物の記録も元の種類のまま。前の「−4（出しずみ）の種類を任務ごとに足す表 L2SEEN」はやめた
-# 印の番地の始めの値（命令 −11 が見る。任務 2 の $002FFC02 のビット 0 で味方 R29 を出す。$002FFC02 は任務の始めに 0【推定：ビット 4 は任務 3 の印（試作の w.carry.flag.late3）で、任務 2 より後】）
-L2FLAG0 = {0x2FFC02: 0}
+# 〔試作 256〕命令 −11（印の番地の値で次の記録を使うか決める）は、記録の欄 need＝[番地, マスク, 比べる値] にして試作の側で見る（src/l2scene.js の L2MEM）。−11 は −4 にならず、組を通るたびに見直す（検証 73 章）。
+#  前の L2FLAG0（$002FFC02 の値を 0 と決めて、ここで飛ばす）はやめた。$002FFC02 は面をまたぐ印（w.carry.flag）なので、任務 1 の結果で変わる
+# 命令 −10 が書く番地のうち試作に入れるもの：会話の番号 $06018A58、面をまたぐ印 $002FFC02（任務 1 の鍵 512 で 0 にする）。ほかは任務 6 の鍵 6354 の物 238〜243 の ＋4（飾りを消す。試作に飾りは無い。検証 73 章）
+L2MEMW = {0x06018A58, 0x2FFC02}
 # 敵を出す物（任務 2 の種類 15・17・18。解析 50 の 2 章、検証 56.6。任務 5 の種類 13。検証 66.3）→ 出す子の処理。出し方は src/l2scene.js の L2GEN
 L2GENK = {'g': {'60A8F20': '60A05D4', '60A90B0': '60A1D50', '60A920C': '60A862C'}, 's': {'60A0060': '60A013C'}}   # 番地は任務の組（L2K と同じ g・s）ごと。s の $060A0060（任務 5 の種類 13）は種類 8 $060A013C を出す（検証 65・66.3）
 def l2spawns(i, c, d=None):
-    main = d is None; d = d or L2P[str(i + 1)]; fam = 's' if i >= 4 else 'g'; sp = []; skip = False; route = 0
+    main = d is None; d = d or L2P[str(i + 1)]; fam = 's' if i >= 4 else 'g'; sp = []; skip = False; need = 0
     for gi, g in enumerate(d['groups']):
         skip = False
         for t, cnt, par, s0, s1, x, y in g['recs']:
@@ -143,27 +145,24 @@ def l2spawns(i, c, d=None):
                 skip = not (par >> 8 <= 3 <= par & 255); continue
             if t == -11:  # 印の番地の値で、次の記録を使うかを決める：(値 & マスク) == 比べる値 のとき使う。任務 6 の $002FFC35 の下 3 ビットは「要塞へ入る道」：始めは 7（3 つとも）、
                 #  要塞の入り口でカメラの高さから 1（上の道）・2（中の道）・4（下の道）のどれかになる（本体 $06037510。解析 16）。道ごとの敵は別々の通路にいるので、試作は 3 つとも置く
-                a = s0 << 16 | s1
-                if a == 0x2FFC35: skip = not (cnt == (par >> 8) and cnt in (1, 2, 4)); route = 0 if skip else cnt
-                else: skip = a not in L2FLAG0 or (L2FLAG0[a] & (par >> 8)) != cnt   # 始めの値の分かる番地だけ（ほかの番地は【未】で使わない）
-                continue
+                need = ['%X' % (s0 << 16 | s1), par >> 8, cnt]; continue   # 次の記録の欄 need（試作の L2MEM が値を返す番地：$002FFC35・$002FFC02・$C00000B9）
             if -8 <= t <= -5:  # 限界を寄せる物を置く命令（−5 左・−6 右・−7 上・−8 下。目標は ＋4 の 4 バイト、1/16 px。検証 58 章）。行の 4 つ目＝目標（地図の px）、5 つ目＝限界の番号 0〜3。動きは src/l2scene.js の L2MOVE
-                k = -5 - t; sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'L', (s0 << 16 | s1) // 16 - 1024 - c['X0' if k < 2 else 'Y0'], k, 0, 0, '', par, route, gi]); route = 0; continue
-            if t == -10:  # ＋4 の 4 バイトの番地に ＋1 のバイト（cnt）を書く命令（検証 57.2）。会話の番号 $06018A58 に書くものだけを行 'T'（4 つ目＝会話の番号）にする。ほかの番地（任務 6 の物の枠 $0601FAxx など）は試作に無い【未】
-                if (s0 << 16 | s1) == 0x06018A58: sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'T', cnt, t, 0, 0, '', par, route, gi])
-                route = 0; continue
+                k = -5 - t; sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'L', (s0 << 16 | s1) // 16 - 1024 - c['X0' if k < 2 else 'Y0'], k, 0, 0, '', par, need, gi]); need = 0; continue
+            if t == -10:  # ＋4 の 4 バイトの番地に ＋1 のバイト（cnt）を書く命令（検証 57.2・73 章）。上の L2MEMW の番地だけを行 'M'（4 つ目＝書く値、8 つ目＝番地）にする。〔試作 256〕前は会話の番号だけを行 'T' にしていた
+                if (s0 << 16 | s1) in L2MEMW: sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'M', cnt, t, 0, 0, '%X' % (s0 << 16 | s1), par, need, gi])
+                need = 0; continue
             h = d['handlers'][t] if t > 0 else None
             if (s0, s1) == (12, 18) and h in L2MINE:                                          # 味方の部隊（物体 12〜18。検証 40〜42 章）：出す。耐久力と装甲の番号は種類の値（types.json の hp・v22）
-                ty = L2Y[str(i + 1)].get(h, {}); sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'a', ty['hp'], t, 0, 0, h, par, route, gi, ty['v22']]); route = 0; continue
-            if t <= 0 or (s0, s1) != (81, 112): route = 0; continue                           # 味方の機体（物体 9〜11）、上の L2MINE に無い輸送機・補給部隊など（12〜18）、飾り（160〜）は出さない
+                ty = L2Y[str(i + 1)].get(h, {}); sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'a', ty['hp'], t, 0, 0, h, par, need, gi, ty['v22']]); need = 0; continue
+            if t <= 0 or (s0, s1) != (81, 112): need = 0; continue                           # 味方の機体（物体 9〜11）、上の L2MINE に無い輸送機・補給部隊など（12〜18）、飾り（160〜）は出さない
             if d['handlers'][t] in L2GENK[fam]:                                                  # 敵を出す物：行の 4 つ目と 6 つ目は子の耐久力と値、12 個目は子 [形, 処理]
                 kid = L2GENK[fam][d['handlers'][t]]; kk = L2K[fam][kid]; khp = L2Y[str(i + 1)].get(kid, {}).get('hp') or kk[1]
-                sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'p', khp, t, kk[2], 0, d['handlers'][t], par, route, gi, [kk[0], kid]]); route = 0; continue
+                sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'p', khp, t, kk[2], 0, d['handlers'][t], par, need, gi, [kk[0], kid]]); need = 0; continue
             k = L2K[fam].get(d['handlers'][t])
-            if not k: route = 0; continue
+            if not k: need = 0; continue
             if i == 1 and d['handlers'][t] == '60A4190': k = ('t', 5000, 0, 1)                # 任務 2 の $060A4190 は門の役：耐久力 5000（プログラムの値 0x1388）。壊すと、右の限界が 4320、上の限界が 0 に開く（プ。解析 14 の 5 章）
             ty = L2Y[str(i + 1)].get(d['handlers'][t], {}); sub = L2SUB.get(d['handlers'][t]); hp = sub['rows'][min(par & 255, len(sub['rows']) - 1)][1] if sub else (k[1] if d['handlers'][t] == '60A62B0' else ty.get('hp')) or k[1] or 200   # 任務ごとのプログラムの値を先に使う（L2K は別の任務で見た値。レイノス2 解析 20）。$060A62B0 だけは、プログラムの値 30000 が飛ぶ小さい敵に合わないので実機の 300 のまま【仮】。副種類の表のある種類（$060A66C4）はその行の耐久力（〔試作 245〕前は既定の 200）
-            sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], k[0], hp, t, k[2], 1 if len(k) > 3 else 0, d['handlers'][t], par, route, gi]); route = 0   # 終わりの 5 つ：門の役（任務 2）、原作の処理の番地（絵と動きを選ぶ鍵）、記録の添え値（種類の中の型を選ぶ。任務 6 の $060A66C4 で使う。解析 40）、道（任務 6 の要塞の道の印 $002FFC35 で出し分ける記録：1 上・2 中・4 下、0 はいつも。解析 50 の 6-1）。倒したときの点は種類ごとの表 kill（下）から、試作の側で引く（レイノス2 解析 54）。gi＝組の番号（l2.keys の並び。検証 34 章）
+            sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], k[0], hp, t, k[2], 1 if len(k) > 3 else 0, d['handlers'][t], par, need, gi]); need = 0   # 終わりの 5 つ：門の役（任務 2）、原作の処理の番地（絵と動きを選ぶ鍵）、記録の添え値（種類の中の型を選ぶ。任務 6 の $060A66C4 で使う。解析 40）、need（命令 −11 の条件 [番地, マスク, 比べる値]、0 はいつも。任務 6 の要塞の道の印 $002FFC35：1 上・2 中・4 下。解析 50 の 6-1。〔試作 256〕前は道の印だけを持つ欄だった）。倒したときの点は種類ごとの表 kill（下）から、試作の側で引く（レイノス2 解析 54）。gi＝組の番号（l2.keys の並び。検証 34 章）
     return sp
 # 置き場の組をたどり始める所 k0 は任務の欄 k0（place.json。表の頭の ＋4。検証 69・71 章。〔試作 255〕前は L2K0 として手で写していた）
 # 限界の表 $060202E0 の始めの値 [左, 右, 上, 下]（原作の座標の px。任務の始めに区域のデータ $002A0028〜を $06030168 が写す。検証 59.1。実：l2_begin_m1〜m7 の 2 拍目）。
