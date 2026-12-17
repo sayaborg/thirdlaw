@@ -12,14 +12,14 @@ e.load(open(SAVE + sys.argv[2], 'rb').read()); e.run(1)
 while e.peek16(0x06018A58) & 0x200:
     for _ in range(10): e.step(['START'])
     for _ in range(10): e.step([])
-want = {int(x, 16) for x in sys.argv[3:]}
+want = {int(x, 16) for x in sys.argv[3:]} or None   # 段を書かなければ全部（検証 230）
 b = OT + 120 * 112; ps = None; t = 0; res = collections.defaultdict(collections.Counter); pvy = 0; info = None
 for f in range(int(sys.argv[1])):
     e.poke8(OT + 120 * 3 + 0x1C, 700 >> 8); e.poke8(OT + 120 * 3 + 0x1D, 700 & 255)
     e.step(['LEFT'] if (f // 90) % 2 else ['RIGHT'])
     s = L(b) & 0xFFFF
     if s != ps:
-        if ps in want and info: res[('%04X' % ps, '%08X' % info[0], '重い' if info[1] >= 96 else '')][t] += 1
+        if (want is None or ps in want) and info: res[('%04X' % ps, '%08X' % info[0], '重い' if info[1] >= 96 else '')][t] += 1
         t = 0; info = (L(b + 40), pvy)
     t += 1; ps = s; pvy = s16(e.peek16(b + 18))
 for k, v in sorted(res.items()): print(k, sorted(v.items()))
