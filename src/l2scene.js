@@ -613,8 +613,13 @@
   // 倒された時の種類ごとの処理（倒した時の点の処理のあと。番地 → 処理）
   const L2DIE = { '60A37A4'(s, w, e) { l2talk(s, R21T.die[e.par & R21T.late ? 0 : 1], '人型の機体を倒した'); } };
   // 任務 7 の下へ引く段（$06037218・$060372CC。検証 62.2・63・64.3。プ＋実）：時計 60 の次の拍に段 1、そのあと 600 拍ごとに段 16 まで（そこで会話 4）、10 拍ごとに段 31 まで。段 32 に着く拍（時計 60 から 1＋15×600＋16×10＝9161 拍）に勝っていなければ負け（$060FB7FE＝8、やられたのと同じ道。検証 64.3 の 9160 拍と 1 拍の差は数えの始めの読み方【推定】）
-  //  段 n で、自機の縦の速さに足す下向きの速さの目標は n/4 px／拍、そこへ 1/256 px／拍² で上がる（v：目標の割合、a：上がり方）。試作の物理での表し方はご判断待ち（s.pull に段を持つだけで、まだ力にしていない【未】）
+  //  段 n で、自機の縦の速さに足す下向きの速さの目標は n/4 px／拍、そこへ 1/256 px／拍² で上がる（v：目標の割合、a：上がり方）。試作の物理では下向きの気流（ユーザーの決定 2026-12-17、カードで「下向きの気流」）：
+  //  空気が下へ s.airV px／拍で流れ（原作の足す速さをそのまま。段 n の目標 n/4 へ 1/256 ずつ上がる）、機体を空気の速さへ引く（sim.js の w.air。線形の抗力）。
+  //  引く強さ k は、段 talk（16。原作の会話 4「落下が止められなくなる」）の流れ 4 px／拍に、自機の噴射のいちばん大きい加速 zgA でちょうど釣り合う値【案】：段 16 までは噴射で止まっていられ、そのあとは流される。
+  //  空気は自機の止まる基準（w.refVx・refVy）に対して下へ流れる。〔訂正 試作 288〕前は段 s.pull を持つだけで力にしていなかった
   const L2PULL = { steps: [1, ...Array(15).fill(600), ...Array(15).fill(10)], talk: 16, last: 10, v: 1 / 4, a: 1 / 256 };
+  const airStep = (s, w) => { if (!s.pull) return; const P = L2PULL; s.airV = Math.min(s.airV + P.a, s.pull * P.v);
+    w.air = { vx: w.refVx || 0, vy: (w.refVy || 0) - s.airV * VPF, k: w.m.P.zgA / (P.talk * P.v * VPF) }; };
   // 任務の段階（原作の段階の処理 $06036F88。表 $06036FD4 の 任務−1 番。検証 59.3・60・61・62 章。プ＋一部実）：
   //  原作は任務ごとの処理が並んだ道（r10＋16〜28 の 4 本）を持ち、道ごとに段を 1 つずつ進める。試作は任務の欄 seq（道の並び。道は段の並び）に持ち、一つの決まりで回す（l2if・l2do）。
   //  段の if（すべてそろうと働く。座標は原作の px＝値/16−1024）：cx（画面の中心の横がその値以上）・cxLt（未満）・cy（中心の縦がその値以上）・none（生きている敵が 0。$06032900）・idle（その番号の寄せる物が空）・
@@ -671,13 +676,13 @@
     if (q.boss) { const c = l2mid(s), B = q.boss; s.boss5 = L2F(s, w, [c[0] + B.dx, c[1], 'f', B.hp, 11, 2, 0, L2ART[s.n], B.par]); s.boss5.vart = 'l2_' + (s.n - 20) + '_' + L2ART[s.n]; say(s, '大きい敵が来る', 4); }   // 最後の敵を中心から横 dx に出す（任務 5：$060A0000 の表の 11 番、添え値の型 1＝耐久力 10000。解析 55 の 9 章） if (q.grav) { s.gOn = 1; A.setGravity(A.G0); w.aMag = 0; say(s, '要塞の中に入った。ここからは重力がある', 5); }
     if (q.route) { const y = l2mid(s)[1]; s.route = y <= l2ox(s, q.route[0], 1) ? 1 : y >= l2ox(s, q.route[1], 1) ? 4 : 2; say(s, '要塞へ入る道：' + ['', '上', '中', '', '下'][s.route], 4); } };   // 道の印 $002FFC35：1 上・2 中・4 下（置き場の記録の道の印と合わせて、その道の敵だけを出す）
   const l2 = n => ({
-    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], talk: [] }; s.z = d.z || L2CAM.z; l2view(s); A.fullHp(w, 700); s.act = []; s.bombs = []; const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.slot = {}; s.mine = []; s.mineN = 0; s.gens = []; s.made = 0; l2load(s, q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0; s.pull = 0; s.lose = null; s.won = 0;   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120;
+    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], talk: [] }; s.z = d.z || L2CAM.z; l2view(s); A.fullHp(w, 700); s.act = []; s.bombs = []; const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.slot = {}; s.mine = []; s.mineN = 0; s.gens = []; s.made = 0; l2load(s, q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0; s.pull = 0; s.airV = 0; w.air = null; s.lose = null; s.won = 0;   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120;
       if (d.boss) { s.qz = mk('l2qz', d.boss, [70, 60], { x: m.x + 260 * PX, y: m.y - 40 * PX, ly: 1, inv: 1, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-191, -113] }); w.enemies.push(s.qz); s.qzp = [];
         for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], q[2] >= 7000 ? [24, 18] : [14, 10], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, inv: q[3] ? 1 : 0, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]], qg: QZG[s.qzp.length] }); s.qzp.push(e); w.enemies.push(e); } }
       if (d.noMag) w.aMag = 0;
       s.allies = (ALLY[n] || []).map(r => { const a = mk('l2ally', 30000, [14, 10], { x: m.x + r[0] * PX, y: m.y - r[1] * PX, ly: 1, ally: 1, col: '#5a7aa0', vx: 0, vy: 0, dvx: 0, dvy: 0, t: 1, gt: R25.every }); w.enemies.push(a); return a; });
       say(s, 'MISSION ' + (n - 20) + '　' + s.d.title, 6); },
-    tick(s, w) { const m = w.m, d = L2DEF[n], px = s.mx(m.x);
+    tick(s, w) { const m = w.m, d = L2DEF[n], px = s.mx(m.x); airStep(s, w);
       for (const q of s.talk) if (!q.done && px >= q.x) { q.done = 1; say(s, q.t, 6); }
       if (d.win === 'drop' && !s.cut22 && l2mid(s)[0] >= l2ox(s, R22.cut, 0)) s.cut22 = s.f;   // 任務 6 の最後の演出の始め（上の R22。原作の px から地図へは l2ox）。〔訂正 試作 252〕前は 16544（$00040A00/16。−1024 しない値）から o を引いていた。値は検証 65 章で 15520（限界と同じ物差し）。地図の上の所は同じ
       for (const a of s.allies) allyStep(s, w, a);
