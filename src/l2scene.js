@@ -114,19 +114,23 @@
   //  〔試作 293〕前は別種 l2w4 の中にだけあった（R1 は「止まる」を持っていた）
   //  〔訂正 試作 311〕検証 233（プ＋実）：跳んだあとの行き先は歩く・走るを終えたのと同じ（上の【推定】は合っていた）。着地は 2 つの長さ land [ふつう, 強い]＝[8, 18] f で、着いた時の縦の速さが hard（6 px／f）以上なら強い（$060A2698）。
   //   走りながら跳んだ落ち（rfall）も同じ着地を通る（前は着地なしで終えていた）。走り終えたあとは減速 slide（原作は 1 f に 1/16 ずつ 0 へ。試作は機体の物理のブレーキで、横の速さが slow 以下になるまで）→ 止まりぎわ stop f（$060A2258、絵のこま 8 まで）を経て終える（前はすぐ撃つ段へ入っていた。前の land は 8 の 1 つ）。別種 l2w4 の誘導弾の高さ R1B.mslY の slide・stop は、run・land と同じとした【推定】
-  const LEG1 = { walk: [3, 60], run: [127, 53], rset: 5, rup: [22, 32], jset: 8, jup: [22, 38], land: [8, 18], hard: 6, slow: 1 / 16, stop: 11, jump: 1 / 256 };
+  //  〔訂正 試作 313〕検証 235・236（プ＋実）：上の「走りながら跳んだ落ちも同じ着地を通る」は検証 233.2 の読み違いを写したもの。原作は 3 種類とも、走りながら跳んで落ちる間に縦が hard をこえた時だけ着地を通り、
+  //   こえずに着けば着地なしで走りの残りの長さのまま走るへ戻る（e.rr。前の試作 293〜310 は着地なしで次を選んでいた）。上がる長さは縦の初速 ((乱数 & jv[0]) ＋ jv[1]) px／f（走りながらは rv）から、毎 f rise ずつ縦が ＋1 px／f になるまで
+  //   （R1・別種は立って・走りながらとも −6〜−3 で 22〜38 f。前の rup [22, 32] は誤り。走りながらは【プだけ】）。強い機体 hv も走る間に 1/128 で跳ぶ（前の「走る間に跳ぶ所は無い」は検証 144.1 の書き落とし）。
+  //   別種の止まりぎわは 11 f（試作 312 の ＋5 f は走りながら跳ぶ構え $060A3190 だった。検証 236.1）。構えの間に段から落ちた時の分かれ（縦 4 px／f 以上でふつうの落ちる段へ）は、試作は機体の物理が落とすので持たない
+  const LEG1 = { walk: [3, 60], run: [127, 53], rset: 5, rv: [3, -6], jset: 8, jv: [3, -6], rise: 3 / 16, land: [8, 18], hard: 6, slow: 1 / 16, stop: 11, jump: 1 / 256 };
   //  〔試作 312〕検証 234（実）：強い機体 hv の跳ぶ構えは 19 f（$060A52FC、絵のこま 15 まで。前は LEG1 の 8 を受けついでいた）。別種 w4 の止まりぎわは 11 f ＋ 5 f（$060A3174・$060A3190）で 16。
   //   着地 [8, 18]・減速 slide は 3 種類とも同じ（強い機体の減速 48〜50 f は走りの上限 3 px／f から。試作は機体の物理の止まりで決まる）
-  const L2LEG = { r1: LEG1, w4: Object.assign({}, LEG1, { stop: 16 }), hv: Object.assign({}, LEG1, { jump: 1 / 128, runJump: 0, jset: 19 }) };   // hv：任務 4 の強い機体（$060A4C1C。歩く間に (乱数 & 127) が 0 か撃たれた反応で跳ぶ $060A5284。走る間に跳ぶ所は無い。検証 144.1）
+  const L2LEG = { r1: LEG1, w4: LEG1, hv: Object.assign({}, LEG1, { jump: 1 / 128, jset: 19, jv: [7, -6], rv: [7, -4] }) };   // hv：任務 4 の強い機体（$060A4C1C。歩く・走る間に (乱数 & 127) が 0 か、歩く間に撃たれた反応で跳ぶ $060A5284・$060A4F70。〔訂正 試作 313〕前の「走る間に跳ぶ所は無い。検証 144.1」は誤り（検証 235）。初速は検証 236.2）
   const LEG_NEXT = { jset: 'jup', jup: 'fall', rset: 'rup', rup: 'rfall', run: 'slide' };   // slide の次の stop は、止まった拍に legs が入れる
   //  legPick：次の歩く・走るを選ぶ。legs：1 拍進めて入力を返す。first は始めの段（'walk'・'run'）、done は歩く・走る・跳ぶを終えたとき（無ければ legPick）、L は種類の行、kick はこの拍に跳ぶ（撃たれた反応）
   const legPick = (s, e, em, m) => { const L = LEG1, Bt = () => Math.floor(rnd(s) * 256); e.d7 = m.x > em.x ? 1 : -1; e.alt = !e.alt; if (e.alt) { e.ph = 'run'; e.pt = (Bt() & L.run[0]) + L.run[1]; } else { e.ph = 'walk'; e.pt = ((Bt() & L.walk[0]) + 1) * L.walk[1]; } };
-  function legs(s, e, em, m, first, done, L = L2LEG.r1, kick = false) { const R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1)), go = (ph, T) => { e.ph = ph; e.pt = T; }, end = done || (() => legPick(s, e, em, m));
+  function legs(s, e, em, m, first, done, L = L2LEG.r1, kick = false) { const up = q => Math.max(0, Math.ceil((1 - ((Math.floor(rnd(s) * 256) & q[0]) + q[1])) / L.rise)), go = (ph, T) => { e.ph = ph; e.pt = T; }, end = done || (() => legPick(s, e, em, m));
     if (!e.ph) { e.alt = first === 'walk'; legPick(s, e, em, m); }
-    else if (--e.pt <= 0 && e.ph !== 'fall' && e.ph !== 'rfall' && e.ph !== 'slide') { const n = LEG_NEXT[e.ph]; if (n) go(n, n === 'jup' ? R(...L.jup) : n === 'rup' ? R(...L.rup) : 1); else end(); }
-    if (e.ph === 'walk' && (rnd(s) < L.jump || kick)) go('jset', L.jset); else if (e.ph === 'run' && L.runJump !== 0 && rnd(s) < L.jump) go('rset', L.rset);
+    else if (--e.pt <= 0 && e.ph !== 'fall' && e.ph !== 'rfall' && e.ph !== 'slide') { const n = LEG_NEXT[e.ph]; if (n) go(n, n === 'jup' ? up(L.jv) : n === 'rup' ? up(L.rv) : 1); else end(); }
+    if (e.ph === 'walk' && (rnd(s) < L.jump || kick)) go('jset', L.jset); else if (e.ph === 'run' && rnd(s) < L.jump) { e.rr = e.pt; go('rset', L.rset); }   // rr：走りの残り（跳んだあとに戻る）
     const air = e.ph === 'fall' || e.ph === 'rfall', ground = em.feet.some(f => f.st === 'ST' || f.st === 'RL'); if (air) e.fv = Math.max(e.fv || 0, -em.vy);
-    if (air && e.pt <= 0 && ground) { go('land', L.land[e.fv >= L.hard * VPF ? 1 : 0]); e.fv = 0; }   // 着いた時の縦の速さ（落ちる間のいちばん速い下向き）で強い着地
+    if (air && e.pt <= 0 && ground) { const hard = e.fv >= L.hard * VPF; if (e.ph === 'rfall' && !hard) go('run', e.rr); else go('land', L.land[hard ? 1 : 0]); e.fv = 0; }   // 着いた時の縦の速さ（落ちる間のいちばん速い下向き）で強い着地。走りながら跳んで hard をこえなければ走りへ戻る
     if (e.ph === 'slide' && Math.abs(em.vx) <= L.slow * VPF) go('stop', L.stop);
     return { mx: e.ph === 'land' || e.ph === 'jset' || e.ph === 'shoot' || e.ph === 'slide' || e.ph === 'stop' ? 0 : e.d7, dash: e.ph === 'run' || e.ph === 'rset' || e.ph === 'rup' || e.ph === 'rfall', jump: e.ph === 'jup' || e.ph === 'rup' }; }
   const R1B = { every: 8, fwd: 8, mslY: { walk: 34, land: 34, stop: 34, jset: 25, jup: 25, fall: 25, run: 25, rset: 25, rup: 25, rfall: 25, slide: 25 }, hp: 300,
