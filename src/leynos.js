@@ -134,12 +134,18 @@ const LS = (function () {
     if (A.solidAt(e.x + e.vx * PX, e.y)) e.vx = -e.vx; e.x += e.vx * PX; e.y += e.vy * PX; e.face = dir;
     if (onScreen(s, e, 0)) K.gun(w, s, e.x, e.y, K.GT.hop, m.x, m.y, 0, s.nd);
     if (!onScreen(s, e, 160)) e.hp = 0; }
-  // 飛ぶ味方（原作 $A65C → $2B1C。5 面目）：画面の左の外から速さ（＋1.5, −0.03）で出る。耐久力 2。左右へ加速 0.043（最高速 1.5）。地面の上に浮く（真下 16 px に地形が無ければ沈み、あれば上へ 0.25 ずつ、上向きは 0.875 まで）。前へ撃つ
-  const flyAlly = (w, s) => { if (w.enemies.filter(e => e.hp > 0 && e.ally).length >= 9) return null; const e = { type: 'lyflyally', move: flyAllyMove, art: 'lyu_flyally', mirR: 1, ls: 1, ly: 1, ext: true, ally: 1, down: 1, x: s.X(Math.max(24, s.camL - 24)), y: s.Y(s.camT + 16), hp: 3, hp0: 3, ...bx(10), vx: 1.5, vy: -0.03, t: 0, col: '#4a90d8' }; w.enemies.push(e); return e; };
-  function flyAllyStep(w, s, e) { const m = w.m; e.pt = (e.pt || 0) + 1; if (e.pt >= 768) e.pdir = 1; else if (e.pt % 128 === 1 || !e.pdir) e.pdir = m.x > e.x ? 1 : -1; const dir = e.pdir; takeHits(w, e);   /* 操縦は種類 1（出す処理 $A666 が ＋$15 に 1。$D4CC）：128 フレームごとに自機のいる側へ。768 フレームで種類 4（右へ退く）。レイノス解析 28 */ if (e.hp <= 0) { w.m.ev.push(['boom', e.x, e.y]); return; }
-    e.vx = A.clamp(e.vx + 0.043 * dir, -1.5, 1.5); if (A.solidAt(e.x, e.y - 16 * PX) || A.solidAt(e.x + dir * 16 * PX, e.y - 16 * PX)) e.vy = Math.min(0.875, e.vy + 0.25); else e.vy -= G_ORIG / 2;
-    e.vy = Math.max(e.vy, -2); e.x += e.vx * PX; e.y += e.vy * PX; e.face = dir;
-    if (e.pt < 768 && e.pt % 64 === 0 && Math.abs(m.y - e.y) < 12 * PX) w.shots.push({ x: e.x, y: e.y, vx: dir * 2 * VPF, vy: 0, life: 8, big: 0, own: 1, dmg: 1 });   // 撃つのは拍子（64 フレームごと）で、自機との高さの差が 12 px 未満のとき（種類 1 の決まり。$2C4E で「撃つ」のビットを見て $E804 を呼ぶ）。弾は物の位置から、向きへ 2 px／f、威力 1（$2B3E〜・$E804。解析 28）
+  // 飛ぶ味方（原作 $A65C → $2B1C。5 面目）：画面の左の外から速さ（＋1.5, −0.03）で出る。耐久力 2
+  //  原作の決まり（flyAllyRule）：操縦は種類 1（出す処理 $A666 が ＋$15 に 1。$D4CC）：128 フレームごとに自機のいる側へ、768 フレームで種類 4（右へ退く）。レイノス解析 28。
+  //  左右へ加速 0.043（最高速 1.5）。地面の上に浮く（真下か前の下 16 px に地形が無ければ原作の重力の半分で沈み、あれば上へ 0.25 ずつ、上向きは 0.875 まで。下向きは 2 まで）
+  //  物理の機体（段階 4）：原作の決まりが出す次のフレームの速さを、自機と同じ脚と噴射で追う（chasePad。組 lyflyally：燃料は無限、噴射は原作の加速から）
+  //  撃つのは拍子（64 フレームごと）で、自機との高さの差が 12 px 未満のとき（種類 1 の決まり。$2C4E で「撃つ」のビットを見て $E804 を呼ぶ）。弾は物の位置から、向きへ 2 px／f、威力 1（$2B3E〜・$E804。解析 28）
+  const flyAlly = (w, s) => { if (w.enemies.filter(e => e.hp > 0 && e.ally).length >= 9) return null; const e = { type: 'lyflyally', move: flyAllyMove, art: 'lyu_flyally', mirR: 1, ls: 1, ly: 1, ext: true, ally: 1, down: 1, x: s.X(Math.max(24, s.camL - 24)), y: s.Y(s.camT + 16), hp: 3, hp0: 3, ...bx(10), vx: 1.5, vy: -0.03, t: 0, col: '#4a90d8', phys: 1, cen: 1, air: 1, vx0: 1.5 * VPF, vy0: -0.03 * VPF, pset: 'lyflyally', pad: { mx: 0, my: 0, jump: false }, pilot: (w2, q) => q.pad }; w.enemies.push(e); return e; };
+  const flyAllyRule = (e, m, vx, vy) => { e.pt = (e.pt || 0) + 1; if (e.pt >= 768) e.pdir = 1; else if (e.pt % 128 === 1 || !e.pdir) e.pdir = m.x > e.x ? 1 : -1; const dir = e.pdir;
+    const nx = A.clamp(vx + 0.043 * dir, -1.5, 1.5), ny = Math.max(-2, A.solidAt(e.x, e.y - 16 * PX) || A.solidAt(e.x + dir * 16 * PX, e.y - 16 * PX) ? Math.min(0.875, vy + 0.25) : vy - G_ORIG / 2); return [nx, ny, dir]; };
+  function flyAllyStep(w, s, e) { const m = w.m; takeHits(w, e); if (e.hp <= 0) { w.m.ev.push(['boom', e.x, e.y]); return; }
+    if (e.w) { e.vx = e.w.m.vx / VPF; e.vy = e.w.m.vy / VPF; }
+    const r = flyAllyRule(e, m, e.vx, e.vy), dir = r[2]; e.pad = A.chasePad(e.w && e.w.m, [r[0] * VPF, r[1] * VPF]);
+    if (e.pt < 768 && e.pt % 64 === 0 && Math.abs(m.y - e.y) < 12 * PX) w.shots.push({ x: e.x, y: e.y, vx: dir * 2 * VPF, vy: 0, life: 8, big: 0, own: 1, dmg: 1 });
     if (!onScreen(s, e, 120)) e.hp = 0; }
   // 機体・別の種類（原作 $C27A → $4E8E。値の組 $D072）：敵の機体と同じ撃ち方。耐久力 3。跳ぶ速さが大きい（−3.75。値の組 lysuit2。試作 203）
   const suit2 = (w, s) => K.spawn(w, s, 'suit', { art: 'lyu_suit2', pset: 'lysuit2', hp: 4, hp0: 4, col: '#3a9a7a' });
@@ -474,7 +480,7 @@ const LS = (function () {
   function step(w, dt) { const s = w.st; s.t += dt; K.sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); if (s.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); }   // 無重力の面は地図の端を壁にする（sim.js の keepInside）
   const hud = w => { const s = w.st, sc = SC[s.name]; return { msg: s.msgT > 0 ? s.msg : '', pos: '　' + s.d.name + (s.zeroG ? '（無重力）' : '') + (sc ? '　' + sc.status(s) : '　地形だけ') }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const art = () => { const o = {}; if (D) for (const k in D) Object.assign(o, D[k].pics || {}); return o; };
-  const RULES = { lyfloat: floatRule };   // 物理にした物の原作の決まり（次のフレームの速さ px／f を返す）。tools/shadow_ly.js が「影」を動かして、物理の機体との離れ方を測る（段階 4）
+  const RULES = { lyfloat: floatRule, lyflyally: flyAllyRule };   // 物理にした物の原作の決まり（次のフレームの速さ px／f を返す）。tools/shadow_ly.js が「影」を動かして、物理の機体との離れ方を測る（段階 4）
   const api = { init, step, cam, hud, art, go, RULES, scripted: n => !!SC[n], PX, VW, VH, has: () => !!D, list: () => (D ? Object.keys(D).map(k => [k, D[k].name]) : []), names: ['2', '3', '4a', '4b', '4c', '5', '6a', '6b', '6c', '7a', '7b', '8a', '8b', '8c'],
     after: { '2': '3', '3': '4a', '4c': '5', '5': '6a', '6c': '7a', '7b': '8a' } };   // 面の最後の場面 → 次の面の最初の場面
   if (node) module.exports = api;
