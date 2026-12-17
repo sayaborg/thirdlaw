@@ -4,30 +4,31 @@
 //  3. 任務 6 の人型の機体：自機が近づくまで待ち、そのあと動いて、14 px／f の弾（組）と 12 px／f の大砲を撃つ
 //  4. 任務 5・6 の味方の機体 3 機：倒れず、4 px／f までで自機のまわりを動く
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
+const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 function move(w, s, x, y) { const m = w.m, tx = s.X(x), g = S.groundAt(tx, s.Y(y)), dx = tx - m.x, dy = (g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } }
 const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
 const free = VS.kit.l2t.l2free;   // 限界を開けて運ぶ（試験の操作。試作 249。l2scene.js の l2free。2 つ目を 1 にすると任務の段階も止める）
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 for (const kill of [0, 1]) {
-  S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; VS.kit.l2t.l2free(s); for (const t of s.todo) if (t.o[6]) t.done = 1;   // 限界は開けて運び、門は壊したことにする（壊した印も立て、基地の中の区域へ入れかわるように。試作 248）
+  const w = play('l2:2'), s = w.st; w.ghost = 1; VS.kit.l2t.l2free(s); for (const t of s.todo) if (t.o[6]) t.done = 1;   // 限界は開けて運び、門は壊したことにする（壊した印も立て、基地の中の区域へ入れかわるように。試作 248）
   move(w, s, 5700, 400); VS.cam(w, true); let fleeAt = -1;   // 敵を出す物（横 6212〜6420）が画面の中心から 1000 px の中にある所（5450 だと出た機体がすぐ逃げた扱いで消える。L2PEN。試作 242）
   const f = run(w, 60 * 150, i => { if (kill) for (const e of s.act) if (e !== s.boss5) e.hp = 0; if (s.boss5 && s.boss5.flee && fleeAt < 0) fleeAt = s.f - s.base.t;   /* 基地の段階の始め（時計の始め）から */ return s.result; });
   if (!kill) say(s.result === 'win' && s.boss5.fled && fleeAt > 60 * 61 - 60 && fleeAt < 60 * 61 + 60, '任務 2 の基地（何もしない）：基地の段階から ' + (fleeAt / 60).toFixed(1) + ' 秒で逃げ始め、' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（逃げた ' + !!s.boss5.fled + '）');
   else say(s.result === 'win' && !s.boss5.fled && s.made >= 24 && s.boss5.hp > 0, '任務 2 の基地（出た敵を倒し続ける）：' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（出した数 ' + s.made + '、最後の敵は残る）');
 }
-{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; const sp = s.d.l2.sp.find(o => o[7] === '60A9584');
+{ const w = play('l2:2'), s = w.st; w.ghost = 1; const sp = s.d.l2.sp.find(o => o[7] === '60A9584');
   run(w, 1); move(w, s, sp[0] - 200, sp[1]); VS.cam(w, true); let rock = null, x0 = 0, minUp = Infinity;   // 始めの所で 1 f 回してから運ぶ（任務 2 の置き場の組は縦の鍵。下から登って越えた時に出る）
   run(w, 30, () => { rock = rock || s.act.find(e => e.h === '60A9584'); return !!rock; }); x0 = s.mx(rock.x);
   run(w, 120, () => { const g = S.groundAt(rock.x, rock.y + 40 * S.PXM); if (g > -1e8) minUp = Math.min(minUp, (rock.y - g) / S.PXM); });
   const moved = s.mx(rock.x) - x0; rock.hp = 0; const before = new Set(s.act); run(w, 1); const kids = s.act.filter(e => e.h === '60A9584' && !before.has(e)).length;
   say(moved < -20 && kids === [4, 2, 2, 2, 2, 0, 0, 0][rock.sz], '任務 2 の落石（大きさ ' + rock.sz + '）：2 秒で横 ' + moved.toFixed(0) + ' px、地面からいちばん低く ' + minUp.toFixed(1) + ' px、撃つと ' + kids + ' 個に割れた'); }
-{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 26); w.ghost = 1; free(s, 1); const o = s.d.l2.sp.find(q => q[7] === '60A37A4');
+{ const w = play('l2:6'), s = w.st; w.ghost = 1; free(s, 1); const o = s.d.l2.sp.find(q => q[7] === '60A37A4');
   move(w, s, o[0] - 170, o[1]); VS.cam(w, true); let e = null; const shots = {};   // 横 150 px より遠く、出る範囲（カメラの横 ＋320 まで。カメラの横は自機 −128）の中
   run(w, 10, () => (e = s.act.find(q => q.h === '60A37A4')));
   const waited = (run(w, 120), e.ph === 'wait'); move(w, s, o[0] - 140, o[1]);   /* 横 150 px の中。本体と同じ段（置き場の縦 o[1] の床。〔試作 249〕前は ＋40 px で、下の段へ落ちていた） */
   const seen = new Set(); run(w, 60 * 40, () => { seen.add(e.ph); for (const q of w.shots) if (!q.own && !q.seen37) { q.seen37 = 1; const v = Math.round(Math.hypot(q.vx, q.vy) / (S.PXM * 60)); shots[v] = (shots[v] || 0) + 1; } });
   say(waited && seen.has('walk') && seen.has('dash') && shots[14] > 0 && shots[12] > 0, '任務 6 の人型の機体：遠いと待つ ' + waited + '、近づいたあとの動き ' + [...seen].join('・') + '、弾（px／f：数） ' + JSON.stringify(shots)); }
-for (const n of [25, 26]) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, n); w.ghost = 1; let far = 0, vmax = 0, path = 0;
+for (const n of [25, 26]) { const w = play(VS.id(n)), s = w.st; w.ghost = 1; let far = 0, vmax = 0, path = 0;
   const prev = s.allies.map(a => [a.x, a.y]);
   run(w, 60 * 60, () => { s.allies.forEach((a, k) => { const d = Math.hypot(a.x - prev[k][0], a.y - prev[k][1]) / S.PXM; vmax = Math.max(vmax, Math.abs(a.vx), Math.abs(a.vy)); path += d; prev[k] = [a.x, a.y]; far = Math.max(far, Math.abs(a.x - w.m.x) / S.PXM); }); });
   const alive = s.allies.every(a => a.hp === 30000);
@@ -38,13 +39,13 @@ for (const n of [25, 26]) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newW
   say(got === '8/2 8/2 40/4 200/10 2/2 0/0 20/4', '点/倒した量：任務 6 の $060A013C・$060A66C4 型 4・型 1、任務 2 の最後の敵・飛ぶ敵・落石、任務 4 の $060A4A84 ＝ ' + got); }
 // 5. 照準を前に固定する切りかえ（解析 56 の 10 章。試作 222。K の決定）：押すたびに印が反転し、固定の間は照準が前（上下の入力を無視）。固定していないときに倒すと倒した量に 1/4 を足す
 { const r = [];
-  for (const lock of [0, 1]) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 21), m = w.m; w.ghost = 1; run(w, 2);
+  for (const lock of [0, 1]) { const w = play('l2:1'), s = w.st, m = w.m; w.ghost = 1; run(w, 2);
     if (lock) S.step(w, { mx: 0, lockPressed: true, aimX: m.x + 10, aimY: m.y }, 1 / 60);
     S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y + 30 }, 1 / 60); const up = m.aim;
     const kg0 = s.kg || 0, e = { type: 'suit', x: m.x + 50, y: m.y, hp: 0, hp0: 1, pts: 0, glw: 8, age: 0 }; s.act.push(e); w.enemies.push(e); run(w, 1);   /* 倒れた敵を 1 機置く（倒した量 8） */ r.push({ lock: !!m.aimLock, up, dk: (s.kg || 0) - kg0 }); }
   say(r[0].lock === false && r[1].lock === true && r[0].dk === 10 && r[1].dk === 8 && Math.abs(r[1].up) < Math.abs(r[0].up), '照準の固定：固定なしで倒した量 8 → +' + r[0].dk + '、固定ありで +' + r[1].dk + '（原作：固定なしは 1/4 を足す）。上へ向けたときの照準の角度 固定なし ' + (r[0].up * 57.3).toFixed(0) + '°・固定あり ' + (r[1].up * 57.3).toFixed(0) + '°'); }
 // 5. 任務 2 の最後の敵の跳び（検証 17.4。試作 236）：しゃがむ 14 f（位置が変わらない）→ 跳ぶ → 下りる → 着く（重い 19 f・軽い 8 f）→ 歩くか止まる
-{ S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; VS.kit.l2t.l2free(s); for (const t of s.todo) if (t.o[6]) t.done = 1;
+{ const w = play('l2:2'), s = w.st; w.ghost = 1; VS.kit.l2t.l2free(s); for (const t of s.todo) if (t.o[6]) t.done = 1;
   move(w, s, 5500, 400); VS.cam(w, true); run(w, 120); const e = s.boss5; let crouch = 0; const lands = [];   // 最後の敵は区域の表の鍵 5456 を中心が越えた時に、表の所（上の端の外）から下りてくるので、着くまで回す（試作 248）
   for (let n = 0; n < 5; n++) { e.r9 = [['jump']]; const x0 = e.x, y0 = e.y; let c = 0, landF = null;   // 跳ぶ分かれを入れて、段の並び e.r9 を毎 f 見る
     run(w, 1200, () => { const q = e.r9[0] || [];

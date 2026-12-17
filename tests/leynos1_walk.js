@@ -3,7 +3,8 @@
 //   前は敵を出したまま 1 回だけ動かしていた。噴射で跳ぶと機体が回り、弾が 1 発当たる時刻が 1/240 秒ずれるだけで行き先が変わるので、物差しにならなかった。
 //   今は (1) 地形だけ（敵を出さない）で、歩き出しを 1/240 秒ずつずらした 8 通り。(2) 参考として、敵ありの 8 通り（着いた数と、撃破された数）。
 const S = require('../src/sim.js'); const L1 = require('../src/leynos1.js'); const dt = 1 / 240, N = 8;
-function one(jw, en, k) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = L1.init(w), m = w.m; let down = 0, tilt = 0, lastx = m.x, maxpx = 0, jumps = 0, pj = false, jt = 0, n = 0, tMax = 0;
+const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
+function one(jw, en, k) { const w = play('l:1'), s = w.st, m = w.m; let down = 0, tilt = 0, lastx = m.x, maxpx = 0, jumps = 0, pj = false, jt = 0, n = 0, tMax = 0;
   for (let t = 0; t < 150; t += dt, n++) { let jump = false; if (jw && jt > 0) { jump = true; jt -= dt; }
     S.step(w, { mx: n > 240 + k ? 1 : 0, walk: true, jump, jumpPressed: jump && !pj, aimX: m.x + 30, aimY: m.y }, dt); if (en) L1.step(w, dt); else L1.cam(w); pj = jump;
     if (!isFinite(m.x) || !isFinite(m.th)) return { bad: 1, px: maxpx }; if (m.downT > 0) down += dt; tilt = Math.max(tilt, Math.abs(S.wrap(m.th)));
