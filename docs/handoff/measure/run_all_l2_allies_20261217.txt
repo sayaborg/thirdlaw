@@ -1,0 +1,37 @@
+# run_all の前後（段階 4-1、試作 294 を取りこんだ後）。前＝5317c93、後＝この枝
+2c2
+< 値の組 39 個（valken・suit・walker・s3walk・leynos・l2・v18・v48・v50・v54・v56・v102・v104・v108・lysuit・lyally・lyallyd・lyally3・lywalk2・lydrop・lylob2・lyace5・lyace5b・lyzgace・lymech・lysuit2・lyfloat・lyflyally・v30・v34・v40・l2b0・l2b1・l2b2・l2b3・l2b4・l2b5・l2b6・l2b7）× 重力 5 通り：ok
+---
+> 値の組 41 個（valken・suit・walker・s3walk・leynos・l2・v18・v48・v50・v54・v56・v102・v104・v108・lysuit・lyally・lyallyd・lyally3・lywalk2・lydrop・lylob2・lyace5・lyace5b・lyzgace・lymech・lysuit2・lyfloat・lyflyally・v30・v34・v40・l2hum・l2hum32・l2b0・l2b1・l2b2・l2b3・l2b4・l2b5・l2b6・l2b7）× 重力 5 通り：ok
+325,326c325,326
+< R1 の撃つ間：で 12 発、腕の 1 f の回りの最大 12.0/1024（12 まで）、前からの最大 168/1024（168 まで）、組の中の間 51・51・51・51・51・51・51・51 f（GL 3：48＋3）
+< R1 の別種：run 146・walk 120・jset 8・jup 30・fall 130・land 8・run 64・walk 240・run 129・walk 94・jset 8・jup 32・fall 116・land 8・run 8・rset 5・rup 29・rfall 156・walk 240・run 9・rset 5・rup 29・rfall 148・walk 21・jset 8・jup 34・fall 165・land 8・run 69・rset 5・rup 23・rfall 123・walk 180 f
+---
+> R1 の撃つ間：で 12 発、腕の 1 f の回りの最大 12.0/1024（12 まで）、前からの最大 67/1024（168 まで）、組の中の間 51・51・51・51・51・51・51・51 f（GL 3：48＋3）
+> R1 の別種：run 146・walk 60・run 54・rset 5・rup 27・rfall 118・walk 180・run 116・walk 180・run 7・rset 5・rup 28・rfall 445・walk 180・run 72・rset 5・rup 29・rfall 175・walk 3・jset 8・jup 37・fall 222・land 8・run 66・rset 5・rup 23・rfall 1・walk 60 f
+344c344
+< R1 の段：walk・shoot・run・shoot・walk・shoot・run・rset・rup・rfall・shoot・walk・shoot・run・shoot・walk・shoot（原作：歩く→撃つ→走る→撃つ…）
+---
+> R1 の段：walk・shoot・run・shoot・walk・jset・jup・fall・land・shoot・run・shoot・walk・shoot・run・shoot（原作：歩く→撃つ→走る→撃つ…）
+349a350,354
+> == レイノス2 の人型の味方 R26・R27・R30：倒れない・銃の間・指図 9（段階 4-1。検証 138〜140 章）
+> 任務 2 の人型の味方：3 機、耐久力のいちばん少ない時 30000（倒れない）、撃った機体 3、段 stand・dash・pick・walk・slide・fall・land・stop・crouch・rise・thrust、計画と体の離れ（体のある間）中央値 38.0 px・90% 366.9 px
+> 人型の味方の銃（的が居続ける）：弾の間 6・6・6・67・6・6・6・67・6・6・6・67・6・6・6・67・6・6・6 f（原作 6・6・6・67 のくり返し。1 回り 85 拍）
+> 任務 4 の指図 9：会話 5（原作 5）、その時の横の差 63 px（64 未満）、そのあと 313 f で消えた
+> ok
+373c378
+< 任務 2 の落石（大きさ 1）：で横 -399 px、地面からいちばん低く 10.0 px、撃つと 2 個に割れた
+---
+> 任務 2 の落石（大きさ 1）：で横 -275 px、地面からいちばん低く 10.0 px、撃つと 2 個に割れた
+387c392
+< 任務 1 の戦車：で 13 発、13 発目までの間 96 f（原作 8 f × 12）、動いた -158 px
+---
+> 任務 1 の戦車：で 13 発、13 発目までの間 96 f（原作 8 f × 12）、動いた -96 px
+395c400
+< 歩く機体：GL 3 は 60A1D50（誘導弾 0）、GL 4 は 60A2BB4・耐久力 300・誘導弾 9 発、間 8・8・338・8・8・338・8・8 f
+---
+> 歩く機体：GL 3 は 60A1D50（誘導弾 0）、GL 4 は 60A2BB4・耐久力 300・誘導弾 3 発、間 8・8 f
+453c458
+< 面 42・描く命令 4760558 回、照合の値 ad89fdcdd8
+---
+> 面 42・描く命令 4764158 回、照合の値 05d409394a
