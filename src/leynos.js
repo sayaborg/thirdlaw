@@ -247,10 +247,13 @@ const LS = (function () {
   // 護衛の味方（原作 $A30E → $2916。解析 35 の L31・3 章 #14。試作 220）：画面の左 16 px、縦は出たときに敵の枠で最初に生きている物と同じ（いなければ画面の縦 80）。耐久力 2
   //  横は 1.5 px／f のまま。縦は 16 フレームごとに、その相手（出たときに決める。いなければ 16 フレームごとに探す）の縦 ±16 px の外なら、相手の側へ 0.3125 px／f 変えて 1 未満の部分だけ残す
   //  （下へは 0〜0.9375、上へは −0.9375〜0 で回り込む）。±16 px の内では変えない。撃つのは ±16 px の内で 32 フレームごと（zgStep の味方の決まり）
-  //  物理で動かすので、原作の速さ ov で動く計画 e.plan を追う（follow → chasePad。段階 4。縦の決まり guardV も計画の位置で見る）。相手がやられたら次の相手を探す【推定：原作は枠を指したまま】
+  //  物理で動かすので、原作の速さ ov で動く計画 e.plan を追う（follow → chasePad。段階 4。縦の決まり guardV も計画の位置で見る）。相手は出た時に決めたまま（〔訂正 試作 300〕原作は相手の枠 ＋$26 を 0 に戻さないので、相手が消えてもその縦へ寄り続ける。試作は枠を持たないので最後の縦を目標に残す。検証 188.2。前は次の相手を探した）。出た時に相手がいなければ 16 フレームごとに探す
+  // 8c の 2 回目の一騎打ち（検証 159.1・189。プ＋実）：倒した時に文 $1ED18、＋2A＝$AA から 1 f に 1 減らして 171 f 後に相手が消えて文 $1ED56。原作は文の間ゲームが止まるので 171 f は文の出ていない間の f（試作は文の間も止めないので、倒してから 171 f）。
+  //  〔訂正 試作 300〕前は倒した時に $1ED56 だけ【推定】
+  const RIVAL2 = { wait: 171 };
   const GUARD = { x: 16, y: 80, vx: 1.5, dv: 0x5000 / 65536, band: 16, beat: 16 };
   const guard = (w, s) => { const q = firstEnemy(w, s); return zg(w, s, { ally: 1, type: 'lyflyally', art: 'lyu_guard', x: s.X(s.camL + GUARD.x), y: q ? q.y : s.Y(s.camT + GUARD.y), hp: 3, hr: [14 * PX, 10 * PX], tgt: q, ov: [GUARD.vx, 0], beat: 32, col: '#4a90d8' }); };
-  function guardV(w, s, e) { if (e.fz % GUARD.beat) return; if (!e.tgt || e.tgt.hp <= 0 || !w.enemies.includes(e.tgt)) e.tgt = firstEnemy(w, s); const q = e.tgt; if (!q) return;
+  function guardV(w, s, e) { if (e.fz % GUARD.beat) return; if (!e.tgt) e.tgt = firstEnemy(w, s); const q = e.tgt; if (!q) return;
     const d = (planOf(e).y - q.y) / PX, fr = v => v - Math.floor(v);   // d：上が正（原作の縦は下が正）。fr：1 未満の部分（0 以上）
     if (d > GUARD.band) e.ov[1] = -fr(-e.ov[1] + GUARD.dv);   // 相手より上：原作は縦 ＋0.3125 して 0〜1 に回す ＝ こちらの向きでは下へ
     else if (d < -GUARD.band) { const v = e.ov[1] + GUARD.dv; e.ov[1] = v <= 0 ? v : fr(v); } }   // 相手より下：原作は縦 −0.3125、負になったら −1〜0 に回す
@@ -291,7 +294,8 @@ const LS = (function () {
   //  8c：建物の中（砲台と光の柵）→ 一騎打ちの相手・2 回目（位置で置かれる。画面に入ると動き出す。耐久力 96（物の ＋14。＋18 の $40 は点数 40）、加速 0.032。試作 203 までは 64 と取り違えていた。解析 33 の 11 章）→ 障壁（耐久力 64）→ 最後の相手（耐久力 16。障壁が壊れるまで弾が効かない）→ 成功
   SC['8c'] = { tick(s, w) { const mk = s.mark && s.mark.rival2;
       if (mk && !s.rival && s.mx(w.m.x) > mk[0] - 272) { s.rival = zg(w, s, { type: 'lyrival', art: 'lyu_rival', x: s.X(mk[0]), y: s.Y(mk[1] - 40), hp: 97, gun: 'aim', beat: 32, acc: 0.032, vmax: 1.5, col: '#e04040' }); if (s.rival) say(s, '相手がもう一度来た', 5, '1ECCE'); }
-      if (s.rival && s.rival.hp <= 0 && !s.said56) { s.said56 = 1; say(s, '（通信）相手の機体を倒した', 5, '1ED56'); }   // 原作 $5320（2 回目の相手 $5240 の続き）が、相手が消えるときに出す文【推定。解析 21】
+      if (s.rivalT != null && s.rivalT > 0 && --s.rivalT === 0) say(s, '（通信）相手が消えた', 5, '1ED56');   // 171 f 後、相手が消える時（$5320）の文
+      if (s.rival && s.rival.hp <= 0 && s.rivalT == null) { s.rivalT = RIVAL2.wait; say(s, '（通信）相手の機体を倒した', 5, '1ED18'); }   // 2 回目の相手 $5240 を倒した時（$52DC）の文
       if (!s.said8c) { const f = w.enemies.find(q => q.kind === 'final'); if (f && onScreen(s, f, 0)) { s.said8c = 1; say(s, '（通信）最後の相手が話しかけてくる', 6, '1ED8C'); } }   // 原作 $3E4E（最後の相手の処理の中、初めて状態 2 になったとき）。試作では画面に入ったとき【推定。解析 21】
       if (s.endT) { s.endT++; if (s.endT < 120 && s.endT % 8 === 0) { const e = w.enemies.find(q => q.kind === 'final'); if (e) w.m.ev.push(['boom', e.x + (K.rnd(s) - 0.5) * 6, e.y + (K.rnd(s) - 0.5) * 6]); } if (s.endT >= 120 && !s.clear) { s.clear = true; say(s, '終わり（成功）', 8); } } },
     status(s) { return s.barrier ? '最後の相手を撃て' : '建物の奥の障壁へ'; } };
