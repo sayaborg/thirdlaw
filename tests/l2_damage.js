@@ -8,13 +8,13 @@ function mg(distPx) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld()
   for (let i = 0; i < 240 * 3 && en.hp > 0; i++) { const h0 = en.hp; S.step(w, { fire: true, aimX: en.x, aimY: en.y }, dt); m.x = m.x; if (en.hp < h0) seen.push(Math.round(h0 - en.hp)); }
   return seen; }
 for (const d of [40, 100, 140]) { const r = mg(d); console.log('MG-120 で的（耐久力 200）を銃口から ' + d + ' px：1 発の減り ' + [...new Set(r)].join('・') + '、倒すまで ' + r.length + ' 発'); }
-// 敵の弾：vscene の記録の表を通さずに、同じ形（dA・dB）の弾を当てる
+// 敵の弾：vscene の記録の表を通さずに、同じ形（威力 pw・種類 pt・境 wdB）の弾を当て、自機の装甲の表（L2ARMOR.me）で数える（〔試作 297〕前は撃つ時に数えた傷 dA を持たせた）。倍率（hurtK）はかけない
 S.setWorld(S.G0); S.setEnemies([]);
 const out = [];
-for (const age of [0, 2, 10]) { const w = S.newWorld(), m = w.m; for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
-  S.setGame(w, 'l2'); S.fullHp(w, 700); const dA = [36, 31, 6]; w.shots.push({ x: m.x + 0.5, y: m.y, vx: -1, vy: 0, life: 1, big: 1, own: 0, dmg: 6, dA, dB: [1, 3], age: age - 1 });
+for (const age of [0, 3, 10]) { const w = S.newWorld(), m = w.m; for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
+  S.setGame(w, 'l2'); S.fullHp(w, 700); const me = require('../assets/original/vscenes.js').L2ARMOR.me; w.armOf = t => t === m ? me : null; w.shots.push({ x: m.x + 0.5, y: m.y, vx: -1, vy: 0, life: 1, big: 1, own: 0, pw: [457, 400, 114], pt: 0, wdB: [2, 4], age: age - 1 });
   const h0 = m.hp; for (let i = 0; i < 8; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt); out.push('出て ' + age + ' f：' + Math.round((h0 - m.hp) / w.dmgJ)); }
-console.log('歩く機体の弾（原作 近 36・中 31・遠 6）：' + out.join('、'));
+console.log('歩く機体の弾（式の値 近 24・中 21・遠 4。原作は止まった自機で ×24/16 の 36・31・6）：' + out.join('、'));
 // 3. レイノスの爆発する弾（レイノス 解析 31）：GL は直撃で威力そのまま（5）＋爆発 2、150BZ は直撃で威力そのまま（5）、爆発の傷なし
 { for (const nm of ['GL', '150BZ']) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; m.wv = S.leynosArms();
     const id = S.LWPN.name.indexOf(nm); m.wv.slots = [id]; m.wv.cur = 0; for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);

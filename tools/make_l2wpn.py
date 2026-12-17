@@ -9,7 +9,9 @@
   mag   弾倉 ＝ 語 4、res 予備の弾倉 ＝ 語 9（プ。1 回撃つと 1 減る。弾が何個出ても 1：実）
   v     弾の速さ（px/f）＝ 語 12 ÷ 16（プ）。ミサイルは測った出たときの速さ v と、毎フレームの速さの増え acc（測った最後の 10 フレームの傾き）
   life  命（f）＝ 32 バイト目（プ。実の命と合う）
-  pw    傷 近・中・遠 ＝ 四捨五入((語 19〜21 × 700 − 20000) ÷ 10000)、0 より下は 0（プ：$06033088）。ミサイルは当たったときいつも近（実：MSL.45-A で 348）
+  pw    威力 近・中・遠 ＝ 語 19〜21（符号つき。プ）。傷は当たった時に的の装甲で数える：四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0（プ：$06033088。sim.js の armDmg。検証 162 章）。
+        ミサイルは当たったときいつも近（実：MSL.45-A で 348）。〔試作 297〕前は装甲の行 4（700・20000）で数えた傷を持っていた
+  pt    弾の種類（装甲の表の列）＝ 4 バイト目の下 2 ビット（プ：解析 43、romtools/leynos2_damage.py）
   bd    近・中の境（弾が出てからのフレーム数）＝ 44・45 バイト目（プ）
   kr    運動エネルギーの比 ＝ 語 19（近の威力）÷ MG-100 の 1000
   hold  押し続けて撃てるか（実。表のどの値かは読んでいない）
@@ -27,16 +29,14 @@ R = json.load(open(os.path.join(D, 'weapon_rows.json'))); F = json.load(open(os.
 SKIP = {2, 3, 4, 5, 6, 7, 8, 9, 10, 62, 63, 70, 71, 72, 73, 51, 52, 53, 54, 59}
 MISSILE = {41, 42, 43, 44, 45, 46, 60}   # 止まった所から速くなる弾（実：出たときの速さが 1 px/f 未満）
 def mode(xs): return Counter(xs).most_common(1)[0][0] if xs else None
-def dmg(p):
-    if p >= 32768: p -= 65536
-    return max(0, round((p * 700 - 20000) / 10000))
+def sgn(p): return p - 65536 if p >= 32768 else p
 def fmt(x): return ("'%s'" % x) if isinstance(x, str) else ('%.4f' % x).rstrip('0').rstrip('.') if isinstance(x, float) else str(x)
 def row(k):
     w = R[str(k)]; b = b''.join(struct.pack('>H', v) for v in w); m = F[str(k)]['modes']
     hold = m['hold']['shots'] >= 3; src = m['hold'] if hold else m['(4, 2)']
     n = mode([p for p in src['per_shot'] if p]) or 1
     cd = b[22] + 1; mag = w[4]; res = w[9]; rel = cd + b[21] + 1 if res else 0
-    pw = [dmg(w[19]), dmg(w[20]), dmg(w[21])]; o = {'hold': int(hold), 'cd': cd, 'n': n, 'mag': mag, 'res': res, 'rel': rel}
+    pw = [sgn(w[19]), sgn(w[20]), sgn(w[21])]; o = {'hold': int(hold), 'cd': cd, 'n': n, 'mag': mag, 'res': res, 'rel': rel}
     fs = [x for mm in m.values() for x in mm['first_shot'] if 'v0' in x]
     if k in MISSILE:
         sh = [x for x in fs if 'vs' in x][0]; sp = [math.hypot(*v) for v in sh['vs']]; t = sp[-10:]
@@ -51,8 +51,8 @@ def row(k):
                 if max(vx) - min(vx) < 0.01: o['sp'] = ['p', vy]
                 else: o['sp'] = ['r', round(max(abs(x['deg0']) for x in fs), 1)]
         if F[str(k)]['name'].startswith('SG-'): o.update({'grp': 1, 'back': 15})
-    o['kr'] = round((w[19] - 65536 if w[19] >= 32768 else w[19]) / 1000, 4)
-    keys = ['k', 'hold', 'cd', 'n', 'mag', 'res', 'rel', 'v', 'acc', 'vmax', 'life', 'pw', 'bd', 'kr', 'sp', 'grp', 'back']
+    o['pt'] = b[4] & 3; o['kr'] = round(sgn(w[19]) / 1000, 4)
+    keys = ['k', 'hold', 'cd', 'n', 'mag', 'res', 'rel', 'v', 'acc', 'vmax', 'life', 'pw', 'pt', 'bd', 'kr', 'sp', 'grp', 'back']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (F[str(k)]['name'], body)
 def lines(): return [row(k) for k in sorted(map(int, F)) if k not in SKIP]
