@@ -32,18 +32,18 @@ for (const r of [0, 2, 3, 4]) {
 // 3 人目の近くの打撃と 2 つ目の銃（検証 222）。打撃は記録 06039204、銃は記録 060391F0
 //  はじめの 1200 拍は自機を相手の横 40 px に置く：打撃を 27 拍おき（近くの段 26 拍＋選ぶ 1 拍）にくり返し、その間は銃も 2 つ目の銃も数えが止まって撃たない（実：3000 f で 108 回）
 //  そのあと 2400 拍は横 200 px に離す：銃は 284 拍ごと、誘導弾は 6 発いっしょに 603 拍ごと、打撃は無い
-{ const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 2; let e = null; const hit = [], gun = [], msl = [], seen = new Set(), N1 = 1200;
+{ const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 2; let e = null; const hit = [], gun = [], msl = [], seen = new Set(), N1 = 1200, hk = new Set(); let n0 = -1;
   for (let i = 0; i < N1 + 2400; i++) { const m = w.m;
     if (e) { const d = e.x + (i < N1 ? 40 : 200) * S.PXM - m.x; m.x += d; for (const f of m.feet) f.x += d; m.vx = 0; }
     for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x - 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
-    m.hp = m.hpMax; if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; }
-    for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (q.rec === '06039204') hit.push(i); if (q.rec === '060391F0') gun.push(i); }
+    m.hp = m.hpMax; if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (e && e.plan) { if (e.plan.ph === 'near' && n0 < 0) n0 = i; if (e.plan.ph !== 'near') n0 = -1; }
+    for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (q.rec === '06039204') { hit.push(i); if (n0 >= 0) hk.add(i - n0); } if (q.rec === '060391F0') gun.push(i); }
     for (const o of w.enemies) if (o.type === 'l2fly' && !seen.has(o)) { seen.add(o); msl.push(i); }
     w.shots = w.shots.filter(o => o.own); }
   const h1 = hit.filter(t => t < N1), g1 = gun.filter(t => t < N1), h2 = hit.filter(t => t >= N1 + 60), g2 = gun.filter(t => t >= N1), at = [...new Set(msl)], per = at.map(t => msl.filter(u => u === t).length);
   const dh = [...new Set(h1.slice(1).map((t, k) => t - h1[k]))], dg = [...new Set(g2.slice(1).map((t, k) => t - g2[k]))], dm = [...new Set(at.slice(1).map((t, k) => t - at[k]))];
-  say(h1.length >= 30 && dh.join() === '27' && !g1.length && !msl.filter(t => t < N1).length && !h2.length && dg.join() === '284' && per.length >= 2 && per.every(n => n === 6) && dm.join() === '603',
-    '3 人目：近くで打撃 ' + h1.length + ' 回・間 ' + dh.join('・') + ' 拍、その間の銃 ' + g1.length + '／離れて 銃の間 ' + dg.join('・') + ' 拍、誘導弾 ' + per.join('・') + ' 発ずつ・間 ' + dm.join('・') + ' 拍、打撃 ' + h2.length + '（原作 27・0／284、6 発・603、0）'); }
+  say([...hk].join() === '10' && h1.length >= 30 && dh.join() === '27' && !g1.length && !msl.filter(t => t < N1).length && !h2.length && dg.join() === '284' && per.length >= 2 && per.every(n => n === 6) && dm.join() === '603',
+    '3 人目：近くで打撃 ' + h1.length + ' 回・間 ' + dh.join('・') + ' 拍・段に入って ' + [...hk].join('・') + ' 拍目（原作 10。検証 251）、その間の銃 ' + g1.length + '／離れて 銃の間 ' + dg.join('・') + ' 拍、誘導弾 ' + per.join('・') + ' 発ずつ・間 ' + dm.join('・') + ' 拍、打撃 ' + h2.length + '（原作 27・0／284、6 発・603、0）'); }
 // 倒された時（検証 223・224）：4 人目は今の段を終えてから噴いて上へ逃げ、画面の外で消えてから次の試合へ（実：逃げ始めから 194 f）。5 人目はその場で落ちて倒れ、残骸が残る（実：倒してから 262 f で次へ）。倒れたあとは撃たない
 for (const r of [3, 4]) { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; let e = null, t0 = -1, t1 = -1, y0 = 0, shot = 0, flee = -1;
   for (let i = 0; i < 2400 && t1 < 0; i++) { const m = w.m;
