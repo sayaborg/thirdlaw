@@ -177,7 +177,8 @@ L2LIM0 = [[0, 5120, 2560, 3072], [0, 3072, 1408, 3072], [0, 512, 0, 512], [0, 15
 for i, title in enumerate(L2):
     c = L2M[i]; sp = l2spawns(i, c)
     out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'k0': L2P[str(i + 1)]['k0'] - c['Y0' if L2KAX[i] else 'X0'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'k0': z['k0'] - c['Y0' if z['kax'] else 'X0'], 'rects': l2rects(i, c, z['col']), 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for z in L2Z.get(str(i + 1), [])], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])], 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
-        'kill': {h: v['kill'] for h, v in L2Y[str(i + 1)].items() if v.get('kill')},   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
+        'kill': {h: v['kill'] for h, v in L2Y[str(i + 1)].items() if v.get('kill')},
+        'hp': {h: v['hp'] for h, v in L2Y[str(i + 1)].items() if v.get('hp') is not None},   # 耐久力（物体 ＋1C。types.json。置き場に無く後から作る物が使う：艇が下げる R1。検証 216）   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
         'ar': dict({h: v['v22'] for h, v in L2Y[str(i + 1)].items() if v.get('v22') is not None}, **{h: [r[2] for r in q['rows']] for h, q in L2SUB.items() if h in L2Y[str(i + 1)]})}}   # 装甲の番号（物体 ＋1E。types.json の v22、副種類のある物は添え値で選ぶ列。検証 162 章。〔試作 297〕）
     print('レイノス2 任務 %d：当たり %d、敵 %d' % (i + 1, len(out[21 + i]['rects']), len(sp)), {k: sum(1 for q in sp if q[2] == k) for k in 'gftrba'})
 out = dict(sorted(out.items()))
