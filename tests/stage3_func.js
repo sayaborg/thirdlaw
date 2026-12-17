@@ -64,4 +64,11 @@ const out = [];
   let t = 0; while (t < 30 && sec.hp > 0) { run(w, 0.5, () => ({ fire: true, aimX: sec.x, aimY: sec.y })); t += 0.5; }
   run(w, 3, () => ({})); out.push('外の区画（x 1240）：' + (sec.hp <= 0 ? t.toFixed(1) + ' 秒で壊れた' : '壊れない') + '、当たりのマス ' + n0 + ' → ' + sec.sec.live.length);
 }
+{ // 種類 $3E（敵機。検証 95・96 章。試作 273）：撃つのは出て 5 f 後、そのあと 112 f・12 f の交互。512 f で去り、行き先 x 320 で消える
+  const w = mkw('out'), s = w.st, m = w.m; w.ghost = true; const x = 136, y = 952; let e = null, vmx = 0; const at = [], seen = new Set();
+  for (let f = 0; f < 4 * 700; f++) { m.hp = m.hpMax; s.camL = x - 120; s.camT = y - 144; m.x = s.X(x - 60); m.y = s.Y(y); m.vx = m.vy = 0; S.step(w, I({}), DT); S3.step(w, DT);
+    if (!e) e = w.enemies.find(q => q.type === 'e3e'); if (e) { if (e.hp > 0) vmx = Math.max(vmx, Math.abs(e.vxp || 0)); for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); at.push(e.t); } } }
+  const gaps = at.slice(1).map((v, k) => v - at[k]), ok = e && at[0] === 5 && gaps.every((g, k) => g === (k % 2 ? 12 : 112)) && e.hp < 0 && vmx < 1.1875 + 0.1;
+  out.push((ok ? 'ok  ' : 'NG  ') + '種類 $3E：撃った時 ' + at.join('・') + '（原作 5、そのあと 112・12 の交互）、x の速さの最大 ' + vmx.toFixed(3) + '（原作 1.1875）、' + (e && e.hp < 0 ? '去って消えた（' + e.t + ' f）' : '消えない')); if (!ok) process.exitCode = 1;
+}
 console.log(out.join('\n'));

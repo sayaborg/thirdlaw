@@ -233,9 +233,10 @@ const VS = (function () {
   const V12 = { low: 40, hold: 63, half: 1 / 2, dmg: 8 };
   const VAI = { b14: 10, f8: 255, f5: 31, back: 48, dy: 32, mid: [80, 176], stop: [96, 128], v6C: -2, lead64: 256, to64: -80, hy64: 184 };   // 上の P7[54]・[102]・[104]・[108] と種類 64 の値（検証 13 章。f8・f5：数え ＋12 の下 8・5 ビット、back：66 の背中の側の間、dy・mid：68 の跳ぶ縦の差と歩く画面の横、stop：6C の止まる所（96＋乱数 0〜127）、v6C：6C の出る速さ px／f、lead64・to64・hy64：64 の始めの f と、その間の目標の画面の横、寄せる高さ ＋34）   // 上の P7[18]（場面 10 の種類 12）。dmg：弾の傷（種類 10 は 10。検証 12.2）
   const HP7 = { 50: 290, 54: 240, 56: 400, 48: 4450 };
-  // 間合いの表（$84:A163・$84:A173）：最初の値だけ待ち、そのあとは表の値を順に待つたびに撃つ。0 で表の 2 つ目へもどる。
-  const TLB388 = [5, 32, 32, 56, 72, 32, 12, 12], TL9293 = [5, 112, 12, 12], TLC78A = [80, 12, 12, 12, 12, 32], TLC38D = [16, 120, 12];
-  const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.length ? e.tlI + 1 : (L === TLC78A ? 0 : 1); e.tlC = L[e.tlI]; return true; };
+  // 間合いの表（$84:A163・$84:A173。検証 98 章）：{ t: 待つ f の並び, loop: 終わりのあと戻る番号 }。共通の数え方は stage3.js の tlist。
+  //  〔試作 273〕前は配列で、戻る所を「C78A だけ 0、ほかは 1」と tlist の中で見分けていた。戻る番号を表に持たせた
+  const TLB388 = { t: [5, 32, 32, 56, 72, 32, 12, 12], loop: 1 }, TL9293 = { t: [5, 112, 12, 12], loop: 1 }, TLC78A = { t: [80, 12, 12, 12, 12, 32], loop: 0 }, TLC38D = { t: [16, 120, 12], loop: 1 };
+  const tlist = ST3.tlist;
   const shotH = (w, x, y, dir, sp, dmg) => w.shots.push({ x, y, vx: dir * sp * VPF, vy: 0, life: 8, big: 1, own: 0, dmg, art: 'shotEn' });
   const bomb7 = (s, w, x, y, vx, vy, hang, dmg) => { const b = mk('v7bomb', 1, [3, 3], { x, y, ly: 1, inv: 1, col: '#e0c040', bvx: vx * PX, bvy: vy * PX, hang, dmg }); s.bombs.push(b); w.enemies.push(b); return b; };
   SCN[7] = {
