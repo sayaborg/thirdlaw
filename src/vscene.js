@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { rnd, perFrame, heldPerFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, fullHp, hurt, hpN, impulse, vAim, hitEn, l2Arms };
+  const A = node ? require('./sim.js') : { rnd, perFrame, heldPerFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, fullHp, hurt, hpN, impulse, vAim, hitEn, l2Arms, inAir };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const ST3 = node ? require('./stage3.js') : S3;   // ステージ3 と歩兵の動き（infStep）を共にする
   const D = node ? require('../assets/original/vscenes.js').VSCENES : (typeof VSCENES !== 'undefined' ? VSCENES : null);
@@ -165,12 +165,22 @@ const VS = (function () {
   //  重力あり。自機は母艦の上を歩く。通信のあと、敵 1 機（耐久力 1600）との一騎打ち。弾は場面 5 と同じ（2.5 px／フレーム、威力 8、2 発ずつ）。倒すと MISSION COMPLETE → 場面 7 へ。倒さなければ終わらない
   //  敵は、ステージ1 の敵のアサルトスーツと同じ脚の物理で歩かせる（歩く敵は同じ脚の物理：ユーザーの決定）。
   //  敵が出る時（時計 1748）と撃つ間合いは実測（解析 55 の 7 章）。会話は時計の表 $83:9734 のとおり（要約の文は原作の文が無いときだけ）。敵の出る位置：原作は場面の始めの処理（$80:9FE9 → $84:C2F3、表 $83:BB6D）が画面 (384, 64) に待たせておき、時計 1748 で落ちてきて 84 フレームで画面の横 223 に降りる（解析 55・74）。試作は画面の横 224・縦 64 の空中に出して、重力で落とす（落ちる時間は物理しだい）。飛ぶ動きは「166 フレーム跳ぶを押し続ける」で近づけた（原作の飛ぶ間の目標の選び方は未読）。味方機と輸送艇は入れていない
-  const S6 = { talk: [[120, '（通信）突入の角度が深すぎる。機体の速さが落ちない'], [400, '（通信）敵の輸送艇が近づく']], enemy: 1748, fire0: 165, end: 176 };
+  const S6 = { talk: [[120, '（通信）突入の角度が深すぎる。機体の速さが落ちない'], [400, '（通信）敵の輸送艇が近づく']], enemy: 1748, end: 176 };
+  // 一騎打ちの敵の操縦者（$84:C370。検証 91）。＋38 が負になったら r & 12 で表 $83:BF59 の 4 組 [すること, 続く f] から次を選ぶ（表の値＋1 f）。
+  //  自機の横 near px 未満か、空中なら跳ぶを押す（$84:C3E5）。弾は時計の下 6 ビットが 0（shot f ごと）で、縦 top より上にいるときだけ（$84:C342）。
+  //  side：画面の横 64・192（自機の向き $14D8 で決まる。どちらの向きがどちらかは読んでいない【推定】：自機の前）。stop：画面の横へ歩くときに止まる幅（物理の機体が行き過ぎて振れないため【案】）。
+  //  fly：飛ぶ長さ（実 165〜166 f。終わるわけは $82:D381 の中で未読【未】。試作はこの長さで跳ぶを離す）
+  const S6P = { pick: [['me', 33], ['side', 81], ['stand', 9], ['stand', 7]], near: 32, side: [64, 192], stop: 8, fly: 166, shot: 64, top: 136 };
+  const s6pilot = (w2, e, em, dt) => A.heldPerFrame(e, dt, FPS, () => { const s = w2.st, ex = s.mx(em.x), air = A.inAir(em);
+    if (--e.pt < 0) { [e.ph, e.pt] = S6P.pick[(Math.floor(A.rnd(s) * 256) & 12) >> 2]; }
+    const tx = e.ph === 'me' ? s.mx(w2.m.x) : e.ph === 'side' ? s.camL + S6P.side[w2.m.facing > 0 ? 1 : 0] : ex, d = tx - ex;
+    e.fly = air ? (e.fly || 0) + 1 : 0;
+    return { mx: e.ph === 'me' ? Math.sign(d) : Math.abs(d) < S6P.stop ? 0 : Math.sign(d), jump: (Math.abs(s.mx(w2.m.x) - ex) < S6P.near || air) && e.fly < S6P.fly }; });
   SCN[6] = {
     start(s, w) { const m = w.m; A.fullHp(w, 256); s.clock = 0; say(s, '母艦の上', 3); },
     tick(s, w) { const m = w.m; s.clock++; if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
-      if (s.clock === S6.enemy) { const x = A.clamp(s.X(s.camL + 224), s.X(40), s.X(s.W - 40)); s.duel = { type: 'suit', x, y: Math.max(s.Y(s.camT + 64), A.groundAt(x, s.Y(300))), hp: 1600, hp0: 1600, t: 0, ph6: 0, pt6: 53, pilot: (w2, e, em) => { if (--e.pt6 <= 0) { e.ph6 = 1 - e.ph6; e.pt6 = e.ph6 ? 166 : 48 + Math.floor(A.rnd(s) * 352); } const dx = w2.m.x - em.x; return { mx: Math.abs(dx) < 40 * PX ? 0 : dx > 0 ? 1 : -1, jump: e.ph6 === 1 }; } }; /* 歩く（地上 53〜389 フレーム。長さの決まりは未読【推定】）と、跳んで飛ぶ（166 フレーム。実測）をくり返す。飛ぶ間は跳ぶを押し続ける（同じ脚と噴射の物理） */ w.enemies.push(s.duel); say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5, '954F'); }   // 原作は画面の右の外 (384, 64) から落ちてきて、84 フレーム後に横 223 に降りる（実測）
-      const e = s.duel; if (e && e.hp > 0) { e.t6 = (e.t6 || 0) + 1; const c = e.t6 - S6.fire0; if (c >= 0 && (c % 172 === 0 || c % 172 === 12)) { const sd = m.x > e.x ? 1 : -1; aimed(w, { x: e.x + sd * 28 * PX, y: e.y + 20 * PX }, 2.5, 8); } }   // 出て 165 フレーム後から 172 フレームごとに 2 発（場面 5 と同じ間合い。実測）
+      if (s.clock === S6.enemy) { const x = A.clamp(s.X(s.camL + 224), s.X(40), s.X(s.W - 40)); s.duel = { type: 'suit', x, y: Math.max(s.Y(s.camT + 64), A.groundAt(x, s.Y(300))), hp: 1600, hp0: 1600, t: 0, ph: 'stand', pt: 0, pilot: s6pilot }; /* 〔訂正 試作 270〕前は「歩く 48〜399 f と跳んで飛ぶ 166 f を交互、自機の横 40 px 以内で止まる」【推定】だった。原作は S6P の 4 組を選び続け、32 px 以内で跳ぶ（検証 91）。飛ぶ間は跳ぶを押し続ける（同じ脚と噴射の物理） */ w.enemies.push(s.duel); say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5, '954F'); }   // 原作は画面の右の外 (384, 64) から落ちてきて、84 フレーム後に横 223 に降りる（実測）
+      const e = s.duel; if (e && e.hp > 0 && !(s.clock & (S6P.shot - 1)) && s.my(e.y) - s.camT < S6P.top) { const sd = m.x > e.x ? 1 : -1; aimed(w, { x: e.x + sd * 28 * PX, y: e.y + 20 * PX }, 2.5, 8); }   // 〔訂正 試作 270〕前は「出て 165 f 後から 172 f ごとに 2 発」（場面 5 からの写し）。原作は時計の 64 f ごとに 1 発、縦 136 より上のとき（検証 91）。弾のひな形 $83:BF69 は縦の速さ −3 まで読んだ。横の速さとねらい方は未読【未】で、前のまま自機をねらう
       if (e && e.hp <= 0 && !s.result) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 6, '9558'); }
       if (s.result && ++s.endT >= S6.end && !s.next) s.next = 7; },
     status(s) { const e = s.duel; return e && e.hp > 0 ? '　敵の耐久 ' + Math.ceil(e.hp) + '/1600' : ''; } };
