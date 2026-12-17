@@ -2,8 +2,8 @@
 //  R14 宇宙の小さい敵：各軸 3 px／f で止まり、1 f の速さの変化は各軸 2/16 以下、自機のまわりを回りこむ
 //  R3・R4 大きな飛ぶ艇：自機の方へ 0.25 px／f² で寄り、8 px／f で止まり、通りこしてから止まって 60〜240 f 待つ
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
-const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
-const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f) f(i); w.shots = w.shots.filter(o => o.own); } };   // 敵の弾は見たあとで消す
+const { play, frame } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
+const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: m.x + 10, aimY: m.y }); m.hp = m.hpMax; if (f) f(i); w.shots = w.shots.filter(o => o.own); } };   // 敵の弾は見たあとで消す。1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 43）
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 for (const [n, h, name] of [[26, '60A013C', 'R14'], [24, '60A05D4', 'R3']]) {
   const w = play(VS.id(n)), s = w.st; w.ghost = 1; let e = null, t = 0;
