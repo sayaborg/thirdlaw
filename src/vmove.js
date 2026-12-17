@@ -28,6 +28,7 @@ const VMOVE = (function () {
   const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L.t[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.t.length ? e.tlI + 1 : L.loop; e.tlC = L.t[e.tlI]; return true; };
   const BOX9660 = [-48, 304, -32, 272];   // 世界の外の箱（画面の座標 [左, 右, 上, 下]。右と下の端は含まない。$82:A296〜$A2D9 が組の ＋18 で引く。表 $83:9660。$82:A8DD の表 $83:9670 も同じ値。検証 97・125 章）
   const BOX9678 = [-16, 272, -16, 256];   // 画面の箱（表 $83:9678。$82:A8E2 が引く。場面 7 のミサイルなど。検証 109・125 章）
+  const BOXA6C4 = [-256, 512, -256, 288];   // 場面 7 の中ボス 0x30 の山なりの物の箱（表 $83:A6C4。検証 130.2）
   const BOXA016 = [-32, 480, -128, 384];   // 場面 7 の 0x34 の飛ぶ機体の箱（表 $83:A016。$82:B7F4。検証 125 章）
   const outBox = (q, x, y) => x < q[0] || x >= q[1] || y < q[2] || y >= q[3];   // 画面の座標 (x, y) が箱 q の外か（$82:A8E5：横 < 左、横 ≥ 右、縦 < 上、縦 ≥ 下。〔訂正 試作 286〕前は右と下を含む数 303・271 で持っていた）
   const aimDir = (dx, dy, n = 32) => { if (!n) return Math.atan2(dy, dx); const st = 2 * Math.PI / n; return Math.round(Math.atan2(dy, dx) / st) * st; };   // 自機をねらう向き（角度）を n 方向に丸める（原作の弾は 32 方向）。dx・dy は同じ座標の差
@@ -38,7 +39,7 @@ const VMOVE = (function () {
   //   〔試作 290〕前は vscene.js の中だけにあった（ステージ3 の弾も同じ形にした）
   const shotMv = (s, w, T) => { for (const q of w.shots) if (q.mv) { const K = T[q.mv]; if (K.box && outBox(K.box, s.mx(q.x) - s.camL, s.my(q.y) - s.camT)) { q.life = 0; continue; } K.step(q, s, w); } };
   const EA28 = { 3: 1.5, 5: 2.5, 7: 3.5 };   // $82:EA28 の段 → 自機を相手から離れる向きに動かす速さ px／f（表 $83:E7D7。原作は速さを書く。試作はその速さぶんの力積 M×v。検証 118）
-  const api = { towAxis, TOW, tow2, seekAxis, flyCap, tlist, BOX9660, BOX9668, BOX9678, BOXA016, outBox, aimDir, EA28, turn8, shotMv };
+  const api = { towAxis, TOW, tow2, seekAxis, flyCap, tlist, BOX9660, BOX9668, BOX9678, BOXA016, BOXA6C4, outBox, aimDir, EA28, turn8, shotMv };
   if (typeof module !== 'undefined') module.exports = api;
   return api;
 })();

@@ -64,6 +64,26 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
     frame(w); if (m.hp < h0) hits.push({ f: s.f, fall: falls, dmg: Math.round((h0 - m.hp) / w.dmgJ), vy: em ? em.vy / VPF : NaN }); }
   const once = new Set(hits.map(h => h.fall)).size === hits.length, ok = hits.length > 0 && once && hits.every(h => h.dmg === 16 && Math.abs(h.vy) < 0.01);
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 7 の中ボスの踏みつけ：落ちた ' + falls + ' 回、当たった ' + hits.length + ' 回（1 回の落ちるうちに 1 回 ' + once + '）、傷 ' + [...new Set(hits.map(h => h.dmg))].join('・') + '、当たったあとの中ボスの縦の速さ ' + hits.map(h => h.vy.toFixed(2)).join('・') + ' px／f'); if (!ok) process.exitCode = 1; }
+// 7. 盾（ユーザーの決定 2026-12-17）・山なりの物・種類 32 の弾・場面 6 の落とす物（検証 130.2・132・133。試作 289）
+{ const VS2 = VS, P = S.PXM, res = [];
+  // 盾：前から来た弾だけ、欄 guard の決まりで防ぐ
+  for (const [g, front] of [['stop', 1], ['pass', 1], ['stop', 0]]) { const w = play('v:7'), m = w.m; frame(w); const h0 = m.hp, f = m.facing || 1;
+    const q = { x: 0, y: m.y + 3 * P, vx: 0, vy: 0, life: 10, big: 1, own: 0, dmg: 12, art: 'shotEn', guard: g };
+    q.x = front ? m.x + f * 3 * P : m.x - f * 3 * P; w.shots.push(q);
+    const fs = w2 => { const ff = w2.st.f; while (w2.st.f === ff) { S.step(w2, { mx: 0, shield: true, aimX: m.x + f * 30, aimY: m.y }, dt); VS2.step(w2, dt); } }; fs(w);
+    res.push(g + (front ? '・前' : '・後ろ') + ' ' + Math.round((h0 - m.hp) / w.dmgJ)); }
+  const okG = res.join('|') === 'stop・前 0|pass・前 12|stop・後ろ 12';
+  // 山なりの物 lob30：64 f で横 0、下向きは 2 px／f まで
+  const w = play('v:7'), s = w.st; w.ghost = true; frame(w); const q = { x: w.m.x - 200 * P, y: w.m.y + 100 * P, vx: -1.5 * VPF, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'lob30', guard: 'stop', t: 0, thru: 1 }; w.shots.push(q);
+  let vx64 = null, vmin = 0; for (let i = 0; i < 100 && w.shots.includes(q); i++) { frame(w); if (q.t === 64) vx64 = q.vx; vmin = Math.min(vmin, q.vy / VPF); }
+  // 種類 32 の弾 beam32：24 f は動かない、そのあと速める
+  const w3 = play('v:7'), s3 = w3.st; w3.ghost = true; frame(w3); const b = { x: w3.m.x + 60 * P, y: w3.m.y + 60 * P, vx: 0, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, mv: 'beam32', guard: 'stop', dir: 1, sp: 2.5, tx: s3.mx(w3.m.x + 48 * P), tv: 1, t: 0, thru: 1 }; w3.shots.push(b);
+  const x0 = b.x; let still = 0, v30 = 0; for (let i = 0; i < 30; i++) { frame(w3); if (b.t <= 24 && b.x === x0) still++; if (b.t === 30) v30 = b.vx / VPF; }
+  // 場面 6 の落とす物 drop6：上がって、縦の速さが 0 になった f に自機へ速さ 2
+  const w6 = play('v:6'); w6.ghost = true; frame(w6); const d = { x: w6.m.x + 80 * P, y: w6.m.y + 40 * P, vx: 0, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'drop6', guard: 'stop', t: 0, thru: 1 }; w6.shots.push(d);
+  let up = 0; for (let i = 0; i < 30 && !d.aim; i++) { frame(w6); up++; } const sp6 = Math.hypot(d.vx, d.vy) / VPF;
+  const ok = okG && vx64 === 0 && Math.abs(vmin + 2) < 1e-9 && still === 24 && v30 > 2.8 && v30 < 2.95 && up === 21 && Math.abs(sp6 - 2) < 1e-6;
+  console.log((ok ? 'ok  ' : 'NG  ') + '盾（傷）：' + res.join('・') + '／山なりの物：64 f の横 ' + vx64 + '・下向きの最大 ' + vmin.toFixed(3) + '／種類 32 の弾：止まった ' + still + ' f・30 f 目の速さ ' + v30.toFixed(3) + '／場面 6 の落とす物：' + up + ' f で向きを決め、速さ ' + sp6.toFixed(3) + '（原作：前の stop だけ 0、64 f で 0・2、24 f・2.5＋0.0625×6、21 f・2）'); if (!ok) process.exitCode = 1; }
 // 8. 時間の表（$83:A486。検証 135。試作 290）：場面の始めから数えて 161・257・289・385・513・641・897・961 f に、表の縦（画面）と縦の速さで出る。横は画面 286
 { const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const got = [], seen = new Set();
   for (let f = 0; f < 1000; f++) { frame(w); for (const e of s.fly) if (!seen.has(e)) { seen.add(e); got.push([s.f7, Math.round(s.my(e.y) - s.camT), e.vyp, Math.round(s.mx(e.x) - s.camL)]); } }
