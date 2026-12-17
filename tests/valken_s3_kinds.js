@@ -37,4 +37,10 @@ const out = [];
     out.push('歩兵 4A 副番号 ' + sub + '：歩く 96 f のあと止まる ' + stop.filter(f => f < first + 60).length + ' f、撃つ ' + shots.join('・') + ' f 目、傷 ' + e.spec.dmg); }
   const e = { ph: 0, it: 0, spec: S3.INF[0x62] }, st = []; for (let f = 0; f < 200; f++) { const q = S3.infStep(e, 1); if (q.fire) st.push(f - 96); }
   out.push('歩兵 62：撃つ ' + st.slice(0, 2).join('・') + ' f 目、止まる ' + e.spec.stop + ' f、傷 ' + e.spec.dmg + '（原作：4A 副番号 0 は 24 f 目・33 f、副番号 2 は 0・8 f 目・9 f、62 は 40・48 f 目・49 f と傷 18）'); }
+{ // 歩兵の跳び（検証 193。試作 302）：歩く間、地面にいる f を数えて 257 で跳ぶ（4A 副番号 2 は 1.1、0 と 62 は 1.5 px／f）。高さは原作の重さでの高さ（v²÷2÷重さ）
+  for (const [nm, spec] of [['4A 副番号 2', S3.INF[0x4A][2]], ['62', S3.INF[0x62]]]) { const w = mkw('inn'); put(w, 432, 2150);   // 床 2160 の上（横 392〜。地形は put が置く）
+    const e = { ext: 1, type: 'inf', hp: 1, hp0: 1, x: w.m.x, y: w.m.y, vx: 0, vy: 0, ph: 0, it: 0, jc: 0, spec }, jf = []; let y0 = null, top = 0, side = -1;
+    for (let f = 0; f < 1200; f++) { if (f % 200 === 0) side = -side; const q = S3.infGo(e, side); if (q.jump) jf.push(f); if (e.grounded && !jf.length) y0 = e.y; if (y0 !== null) top = Math.max(top, (e.y - y0) / S3.PX); }
+    const want = spec.jump * spec.jump / 2 / (9728 / 65536), gaps = jf.slice(1).map((v, k) => v - jf[k]), ok = jf.length >= 2 && gaps.every(g => g > 257) && Math.abs(top - want) < 1.5;
+    out.push((ok ? 'ok  ' : 'NG  ') + '歩兵 ' + nm + ' の跳び：' + jf.join('・') + ' f（間 ' + gaps.join('・') + '。原作 0・300・598・887・1185）、高さ ' + top.toFixed(1) + ' px（原作の重さで ' + want.toFixed(1) + '）'); if (!ok) process.exitCode = 1; } }
 console.log(out.join('\n'));
