@@ -44,4 +44,16 @@ for (const r of [0, 2, 3, 4]) {
   const dh = [...new Set(h1.slice(1).map((t, k) => t - h1[k]))], dg = [...new Set(g2.slice(1).map((t, k) => t - g2[k]))], dm = [...new Set(at.slice(1).map((t, k) => t - at[k]))];
   say(h1.length >= 30 && dh.join() === '27' && !g1.length && !msl.filter(t => t < N1).length && !h2.length && dg.join() === '284' && per.length >= 2 && per.every(n => n === 6) && dm.join() === '603',
     '3 人目：近くで打撃 ' + h1.length + ' 回・間 ' + dh.join('・') + ' 拍、その間の銃 ' + g1.length + '／離れて 銃の間 ' + dg.join('・') + ' 拍、誘導弾 ' + per.join('・') + ' 発ずつ・間 ' + dm.join('・') + ' 拍、打撃 ' + h2.length + '（原作 27・0／284、6 発・603、0）'); }
+// 倒された時（検証 223・224）：4 人目は今の段を終えてから噴いて上へ逃げ、画面の外で消えてから次の試合へ（実：逃げ始めから 194 f）。5 人目はその場で落ちて倒れ、残骸が残る（実：倒してから 262 f で次へ）。倒れたあとは撃たない
+for (const r of [3, 4]) { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; let e = null, t0 = -1, t1 = -1, y0 = 0, shot = 0, flee = -1;
+  for (let i = 0; i < 2400 && t1 < 0; i++) { const m = w.m;
+    for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
+    m.hp = m.hpMax; if (!e && s.foe) e = s.foe;
+    if (e && i === 400) { e.hp = 0; t0 = i; y0 = e.plan.y; }
+    if (t0 >= 0 && e.plan.flee && flee < 0) flee = i;
+    if (t0 >= 0 && w.shots.some(q => !q.own && !q.dn)) shot++; for (const q of w.shots) q.dn = 1;
+    if (t0 >= 0 && s.round > r) t1 = i; }
+  const up = e ? (e.plan.y - y0) / S.PXM : 0, left = e && s.act.includes(e);
+  say(t1 > 0 && !shot && (r === 3 ? flee >= t0 && up > 400 && !left : left && t1 - t0 >= 258 && t1 - t0 < 400),
+    (r + 1) + ' 人目を倒した：次の試合まで ' + (t1 - t0) + ' 拍' + (r === 3 ? '（逃げ始め ' + (flee - t0) + ' 拍後、上へ ' + up.toFixed(0) + ' px、消えた ' + !left + '。原作 逃げ始めから 194 f で消える）' : '（残骸が残る ' + left + '。原作 262 f）') + '、倒れたあとの弾 ' + shot); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
