@@ -42,8 +42,8 @@
   // 撃たれた反応の数え（物の ＋04。傷の処理 $06033088 が書き、毎 f 1 減る。検証 38.4。プ）：傷 200 以上で 17、50 以上で 9（傷 0 で 5 を書く所は、試作は傷 0 の当たりを見分けないので入れていない【未】。1〜49 は書かない【推定】）
   //  〔訂正 試作 294〕検証 161（プ＋実）：1〜49 は数えが 0 の時だけ 5 を書く（上の「1〜49 は書かない」は誤り。弱い弾でも撃たれると跳ぶ）。表は [下限, 書く値, 0 の時だけ]。
   //   数えるのは 1 発ごと（sim.js の harmEn が物の欄 hq に 1 発の傷を積む）。前は f ごとの耐久の減りの合計で数えていた（1 f に 30＋30 が当たると原作は 5、前の試作は 9）
-  const L2HIT = [[200, 17, 0], [50, 9, 0], [1, 5, 1]];
-  const l2react = e => { if (!e.hq) e.hq = []; for (const d of e.hq) { const k = L2HIT.find(q => d >= q[0]); if (k && !(k[2] && e.r4 > 0)) e.r4 = k[1]; } e.hq.length = 0; if (e.r4 > 0) e.r4--; };   // 撃たれた反応の数え（物の ＋04）を 1 f 進める
+  const L2HIT = [[200, 17, 0, 0x83], [50, 9, 0, 0x82], [1, 5, 1, 1]];   // 4 つ目：同じ時に書く物の ＋0D（r11＋5。〔試作 299〕任務 2 の飛ぶ敵が「撃たれた」を見る。検証 161.1・180.1）
+  const l2react = e => { if (!e.hq) e.hq = []; for (const d of e.hq) { const k = L2HIT.find(q => d >= q[0]); if (k && !(k[2] && e.r4 > 0)) { e.r4 = k[1]; e.r5 = k[3]; } } e.hq.length = 0; if (e.r4 > 0) e.r4--; };   // 撃たれた反応の数え（物の ＋04）を 1 f 進める
 
   // 機体の操縦者（前は vscene.js の P7 の中。ヴァルケンの機体の操縦者 P7 とは別の表）
   const P2 = {
@@ -196,7 +196,9 @@
   //  立つ 30×(1〜4) f、歩く walk.v px／f で walk.len f（壁で向きを返す）、速い移動 (乱数 & 127)＋53 f（1 f に dash.a ずつ dash.v まで速める）、跳ぶ R9.jump（l2jump）、撃つ aim[0] f 構えて 1 発、aim[1] f 待つ。
   //  〔訂正 試作 295〕表 pick の並びは原作の表 $060A3D2C の順（立つ・歩く・速い移動・跳ぶ・歩く・速い移動・撃つ・跳ぶ。検証 167.1）。上の「並び順は【推定】」を外した。原点の高さ：原作の物の位置は足もと（検証 167.2）。R21P.foot の 24 px は試作の機体の胴の位置から足もとへ直す試作の決め
   //  原点の高さ：probe の上は足もとから（試作の R21 の位置は足もとの 24 px 上【推定】）。〔訂正 試作 263〕前は実機で選ばれた回数 H37（3000 f で 24 回）を割合にし、速い移動を 8.125 px／f で 800 px、跳ぶを上へ 3〜5 の乱数、構えを 16〜20 f としていた
-  const R21P = { probe: [24, 7], jump: 16, pick: ['stand', 'walk', 'dash', 'jump', 'walk', 'dash', 'aim', 'jump'], stand: 30, walk: { v: 22 / 16, len: [30, 120] }, dash: { len: [127, 53], a: 5 / 16, v: 126 / 16 }, aim: [16, 20], foot: 24, ar: 4 };   // ar：見つけたあとの装甲の番号（〔試作 297〕出る時の装甲 9（types.json の v22）は傷 0 で、待つ間はこれ。原作は倒せるので見つけた時に ＋1E を書きかえるはずだが、その所は読んでいない【未】。多くの敵の行 4 とした）
+  // 地形を見る点（原作の $06030064 で見る所）：物の位置 (x, y) の、向き f の側へ p[0] px・足もと（中心から foot px 下）から p[1] px 上。R21 の選ぶ（前 24・上 7）・速い移動の壁（0・7）、R28 の前（0・7）が同じ道具（検証 167.2・181・183）
+  const l2probe = (x, y, f, p, foot) => A.solidAt(x + f * p[0] * PX, y - (foot - p[1]) * PX);
+  const R21P = { probe: [24, 7], jump: 16, pick: ['stand', 'walk', 'dash', 'jump', 'walk', 'dash', 'aim', 'jump'], stand: 30, walk: { v: 22 / 16, len: [30, 120] }, dash: { len: [127, 53], a: 5 / 16, v: 126 / 16, fall: 4, stop: 1 / 16 }, wall: [0, 7], aim: [16, 20], foot: 24, ar: 4 };   // ar：見つけたあとの装甲の番号（〔試作 297〕出る時の装甲 9（types.json の v22）は傷 0 で、待つ間はこれ。原作は倒せるので見つけた時に ＋1E を書きかえるはずだが、その所は読んでいない【未】。多くの敵の行 4 とした）
   // 誘導弾（物体 $06036454 → 動き $06036528。レイノス2 解析 55 の 8 章。プ＋実）。宇宙の大きい敵（R15）・耐久力 10000 の機体（R16・R20）・宇宙の小さい敵の型 1（R14）・試合の 4 人目・QZ の部品が出す。
   //  耐久力 1（撃って落とせる）、寿命 480 f。始め：横 1〜4.5 px／f（出した物の向き）、縦は無重力で −31〜＋32/16、重力のある所で 0〜−31/16（原作の向き。下が正）。
   //  押し出し：横を 1 f に 1/16 ずつ 0 まで減らす → 誘導：（曲がる間＋1）f ごとに、横と縦を自機の方へ 4/16 ずつ（重力のある所の縦は下へ 2/16・上へ 6/16）、上限 ±4 px／f。寿命が尽きると曲がらない（重力のある所では落ちる）。
@@ -373,18 +375,20 @@
   //   〔訂正 試作 296〕検証 173（プ＋実）：砲の向き g9 は毎 f（待つ間も）狙う向き（4/1024 周の刻み）へ turn（1/1024 周）ずつ回る。待つ 601 f → 構える ready 37 f → 砲が狙う向きに着いて条件がそろった f に撃つ → 後 after 18 f → 待つ（砲が着いていれば 1 回り 656 f）。
   //    上の「撃つ絵 56 f【推定】」「すぐ向く【推定】」は外れ。検証 174：動く向きは動きの始めに自機の側で決めて変えない（寄る・合わせるも）。顔は自機が後ろ back（約 432 px）以上離れた時だけ振り向く（閾値の処理は読んでいない【未】）。上の「向きは自機の方【推定】」は外れ
   //   〔訂正 試作 225〕前の「109 の 4 発（$06039128）と本体の誘導弾 3 発」は誤り（解析 58）：109 は 1 発だけ。誘導弾 3 発は近くの歩く機体の別種 $060A2BB4 の物（試作には出し方を問い合わせ中【未】）
-  const R11 = { seq: ['A', 'stop', 'wait', 'near', 'B', 'stop', 'wait', 'match', 'stop', 'wait', 'wait', 'B', 'near', 'A', 'stop', 'wait', 'wait', 'match'], close: 176, far: 480, slow: [1 / 16, 3], fast: [2 / 16, 7.875], tol: 16, wait: 60, nearT: 360, nearHp: 100,
+  // R11 が倒れた時（$060A5054。検証 184。プ＋実）：本体はこわれる段に入り、部品 110・111・112 を 1 f 後、109 を 180 f 後にこわし、240 f で全部消えて任務の終わりの印（$0602F9D0）。
+  //  〔訂正 試作 299〕前は本体が倒れた f に部品を全部消し、任務もその f に終わった【推定】。QZ の QZDIE（部品をこわす時刻が乱数）と同じ「こわれる段」の形【案：1 つの決まりにそろえる】
+  const R11 = { die: { len: 240, parts: [[1, [1, 2, 3]], [180, [0]]] }, seq: ['A', 'stop', 'wait', 'near', 'B', 'stop', 'wait', 'match', 'stop', 'wait', 'wait', 'B', 'near', 'A', 'stop', 'wait', 'wait', 'match'], close: 176, far: 480, slow: [1 / 16, 3], fast: [2 / 16, 7.875], tol: 16, wait: 60, nearT: 360, nearHp: 100,
     parts: [[71, -77, 5000], [140, -157, 1300], [-182, -166, 800], [-103, -166, 1800]],
     beam: { x: [90, 500], up: 50, len: 150, cyc: 414, rec: '06039164' }, gun: { len: 240, every: 4, cyc: 1176, rec: '06039178' },
     msl: { wait: [900, 720], hi: 64, k: 3 / 4, n: 5, every: 32, at: [[56, -60], [32, -68], [8, -76]], turn: 10 },
     gun9: { wait: 600, ready: 37, after: 18, turn: 1, q: 4, aim: [-12, 56], up: 8, x: 200, at: [194, 16], rec: '0603913C', hp: 5000 }, back: 432 };
   // 任務 4 の補給部隊 6 台（R13。解析 55 の 7 章・57 の 6 章。プ＋実）：左から 13 最後（500）→ +63 14 小（100）→ +58 15 小 → +48 16 小 → +172 17 大きい車（600）→ +212 18 先頭（200）。同じ高さ、1.5 px／f で自機を待たずに進む。
   //  先頭の車の銃：60 f 待つ → 120 f のあいだ、前にいて縦の差 32 px 以内の敵がいれば 10 f おきに (+14, −23) px から横へ撃つ（記録 $060392CC、約 14 px／f、敵への傷 近 20・中 6・遠 1、近は 1 f・中は 3 f まで）→ 60 f 待つ。
-  //  終わり：大きい車が着くと消えて任務は成功（原作は横 19456 px。試作の地図は 15808 px なので地図の右の端 −80 とした【推定】）。先頭・最後・小さい車が壊れると失敗の印（$002FFC35 のビット 2。失敗と読んだ【推定】）。大きい車が壊れたときは別の処理（読んでいない。失敗とした【推定】）。
+  //  終わり：大きい車が着くと消えて任務は成功（原作は横 19456 px。試作の地図は 15808 px なので地図の右の端 −80 とした【推定】）。〔訂正 試作 298〕先頭・最後・小さい車が壊れても任務は失敗しない：罰点（4 つ目の欄）が増えるだけ。$002FFC35 は失った車の記録（先頭 ビット 2・最後 ビット 3・小さい車 下 2 ビットの数）で、任務 4 の中では誰も読まない（検証 176）。負けは大きい車が壊れた時だけ：会話 3 のあと、敵と車を止めて負け（$060A962E・$060A9700、$060FB7FE＝16。検証 177。前は先頭・最後・小さい車でも負けで、ビット 2 を「失敗の印」と読んだ【推定】）。大きい車の耐久が warn の境の下になると会話と罰点（400 未満で会話 1・＋300、次は 200 未満で会話 2・＋1。$06037EDC。〔試作 298〕前は【未：会話の番号を持っていない】）。罰点が増えた時に遠くの車を削る道（$06037E88）は続きを読んでいない【未】
   //  車が受ける傷：敵の弾が当たると、記録の威力を車の装甲（下の 5 つ目の欄）で式に通した傷を受ける（自機の状態の倍率はかけない）。〔訂正 試作 241〕前は「記録の式の値（自機の表）【推定：車の装甲は読んでいない】」、罰点 $002FFC48 で大きい車が減る処理は【未】だった
   //  車の 5 つ目の欄：装甲の番号（e.ar。実：l2_m4_r4c。検証 29.2）。〔訂正 試作 241〕前の「車の装甲は読んでいない【推定】」を置きかえた。先頭の車は種類 0・2 の弾に強い
   //  車の 4 つ目の欄：壊れた時に足す罰点（検証 30 章。最後・先頭 1000、小さい車 1700）。大きい車は罰点が big.dp をこえている間、毎 f 耐久力が 1 減る（$060A95D4。プ）。会話 1・2 番の間は装甲 9（傷 0）になる所は入れていない【未：会話の番号を持っていない】
-  const R13 = { cars: [[0, 500, '', 1000, 30], [63, 100, '', 1700, 29], [121, 100, '', 1700, 29], [169, 100, '', 1700, 29], [341, 600, 'big', 0, 27], [553, 200, 'lead', 1000, 28]], big: { dp: 6500 }, v: 1.5, gun: { wait: 60, len: 120, every: 10, dy: 32, at: [14, -23], rec: '060392CC' } };
+  const R13 = { cars: [[0, 500, '', 1000, 30], [63, 100, '', 1700, 29], [121, 100, '', 1700, 29], [169, 100, '', 1700, 29], [341, 600, 'big', 0, 27], [553, 200, 'lead', 1000, 28]], big: { dp: 6500, warn: [[400, 1, 300], [200, 2, 1]], die: 3 }, v: 1.5, gun: { wait: 60, len: 120, every: 10, dy: 32, at: [14, -23], rec: '060392CC' } };
   // QZ の部品ごとの銃（R23。レイノス2 解析 55 の 11・15・16 章。プ＋実）。部品の考える処理は「待つ（4,r10）f → 撃つ長さ（2,r10）f だけ撃つ処理を動かす → 切りかえ」を回る（1 回りは 待つ＋長さ＋4 f。実測の 424・126 f と合う）。
   //  撃つ処理の中の間は絵の数えで決まるので、1 回りの中の撃つ時（始め first・間 every・数 n）は実測から。right：自機が部品よりこの px 以上右にいるときだけ撃つ（QZ の後ろを守る砲。プ）。
   //  弾の速さと命は記録のもの（〔試作 234〕前は命を 60 f【推定】としていた。検証 17.3）。dirs：狙いからずらす向き（／1024 周。番号 41 の 2 方向のずらしは読んでいない：番号 38 と同じとした【推定】）。spread：(乱数 & 112) − 48 で散らす。
@@ -421,9 +425,9 @@
     if (hitMe(s, w, e.x, e.y, R4.hr)) l2blast(e, e.pw[0], L2BOOM[e.pw[1]]); else if (A.solidAt(e.x, e.y)) { if (B.land) { while (A.solidAt(e.x, e.y)) e.y += PX; e.ph = 'burn'; e.t = 0; e.vy = 0; } else l2blast(e, e.pw[0], L2BOOM[e.pw[1]]); } else if (l2out(s, e)) { e.hp = 0; e.gone = 1; } };   /* 〔試作 234〕画面の外の決まりは l2out（前は画面の下 320 px 外） */   // 上の R4 の爆弾
   const r4spread = (s, w, e) => { const M = R4.mine; if (++e.t % M.every) return; if (--e.n <= 0) { e.hp = 0; e.gone = 1; return; } e.x += e.d * M.step * PX; for (let k = 0; k <= M.seek; k++) if (A.solidAt(e.x, e.y - k * PX)) { e.y -= k * PX; r4fire(s, w, e.x, e.y, 0); break; } };   // 広がる物 $06036D70
   // 任務 6 の 68 機の敵（$060A66C4。レイノス2 解析 40・41・56 の 4 章・58 の 3 章。プ＋実）：待つ（表 $06039FA2 の 3 段目）→ 撃つ（2 段目）をくり返す。撃つ状態は添え値で選ぶ（表 $060A734C）。
-  //  砲は毎 f、自機への向きを範囲に収めて、1 段目の量（1/1024 周）ずつ寄せる（$060A688E〜。撃つ間も回る）。範囲は撃つ状態ごと（実：解析 56 の 4 章）。添え値 0・3 の範囲は読んでいない（ほぼ 1 周とした【推定】）
+  //  砲は毎 f、自機への向きを範囲に収めて、1 段目の量（1/1024 周）ずつ寄せる（$060A688E〜。撃つ間も回る）。範囲は撃つ状態ごとで、副種類の表 $0603A2D0 の語 4・5（耐久力・DP・装甲と同じ行。検証 178.1。添え値 1・2・4 は実と合う。〔訂正 試作 298〕前は添え値 0・3 を読んでおらず、ほぼ 1 周とした【推定】）
   //  撃つ状態に入った回に 1 発目、そのあと「間」ごと。出る所は砲の向きにそって（at、原作の向き：前が横、下が＋）。表の 4 段目は添え値 0 の誘導弾の曲がる間（負はまっすぐ）
-  //  表の 4 段のうち 1・4 段目は実装スレッドが主記憶から読んだ（l2_begin_m6。2・3 段目は解析 41 の表と同じ）。添え値 1 の弾は毎 f、向きを −1/1024 周ずつ変える（$06032878。spin。回る向きは原作の向きの値を減らす向き【推定】）
+  //  表の 4 段のうち 1・4 段目は実装スレッドが主記憶から読んだ（l2_begin_m6。2・3 段目は解析 41 の表と同じ）。添え値 1 の弾は毎 f、向きを −1/1024 周ずつ変える（$06032878。spin。回る向きは原作の向きの値を減らす向き。弾の向き r11＋12 から 1 を引くだけ（プ：検証 178.2。〔試作 298〕【推定】を外した）
   //  添え値 5〜9 の撃つ状態を使う物は任務 6 で見ていない（解析 58 の残り）
   const R19 = { tab: [ // 添え値 0〜4 × [1 段目 回る量, 2 段目 撃つ長さ, 3 段目 待つ長さ, 4 段目]（列は難しさ 0〜5）
       [[30, 2, 4, 8, 10, 20], [40, 30, 60, 90, 120, 180], [420, 300, 240, 180, 180, 120], [120, -4, -5, -6, -8, -10]],
@@ -431,8 +435,14 @@
       [[1, 1, 2, 3, 4, 8], [30, 15, 15, 15, 15, 15], [120, 300, 240, 180, 120, 60], [60, 30, 20, 18, 12, 8]],
       [[1, 6, 7, 8, 9, 10], [20, 20, 40, 60, 90, 120], [600, 180, 120, 120, 120, 120], [120, 30, 20, 18, 12, 8]],
       [[1, 2, 6, 8, 9, 10], [50, 10, 20, 30, 60, 60], [300, 180, 120, 120, 120, 120], [120, 30, 20, 18, 12, 8]]],
-    fire: [{ every: 35, at: [[42, 0]], msl: 1, lim: [-508, 508] }, { every: 7, at: [[77, 0]], rec: '06039394', spin: 1, lim: [128, 384] }, { every: 105, at: [[72, -1]], rec: '060393A8', lim: [28, 424] },
-      { every: 10, at: [[48, 0]], rec: '060393BC', lim: [-508, 508] }, { every: 10, at: [[16, -3], [16, 3]], rec: '060393D0', lim: [-508, 508] }] };
+    fire: [{ every: 35, at: [[42, 0]], msl: 1, lim: [140, 452] }, { every: 7, at: [[77, 0]], rec: '06039394', spin: 1, lim: [128, 384] }, { every: 105, at: [[72, -1]], rec: '060393A8', lim: [28, 424] },
+      { every: 10, at: [[48, 0]], rec: '060393BC', lim: [28, 480] }, { every: 10, at: [[16, -3], [16, 3]], rec: '060393D0', lim: [-508, 508] }] };   // lim：副種類の表 $0603A2D0 の語 4・5（検証 178.1。〔試作 298〕前は添え値 0・3 を [−508, 508]【推定】）
+  // 任務 2 の飛ぶ敵 $060A862C（検証 179・180。プ＋実。〔訂正 試作 299〕前は「自機の左右 105・上 120〜200 px の点へ 1 px／f で寄せて揺れる【推定】→ 54〜599 f の乱数で寄る 65 f → 離れる 30 f」）。段は A→B→C→D→E→F をくり返す：
+  //   A 寄る始め：自機の側を向き、横・縦の加速を自機の側の符号で ±a0 に決める（1 回だけ。a0 は難しさの表。解析 37 の GLT.bAcc×3/16）。B 寄る：加速ずつ ±cap（3 px／f）まで、揺れ、地形に入るか自機との横の差が near（16 px）未満で C。
+  //   C・D 上がる：縦を上向き、縦の加速 2×a0、rise.n（30）f、上限 横 4・縦 127/16。C の「縦の速さを上向きに」の値は読み切っていない：寄る間の縦の速さ（最大 3）の向きを返すだけだと、上がる量が縦 200 px をこえて浮く段がすぐ終わる（実の「浮く間は止まる」と合わない）ので、0 から上げるとした【推定】。E 銃を入れる。F 浮く：位置は動かさず縦に揺れるだけ（自機を追わない）。自機が横 far[0]（400）・縦 far[1]（200）px の外か地形の中で A へ。
+  //   撃たれた枝（180 章）：F の間に ＋0D（L2HIT の 4 つ目。傷を受けると立つ）が立つと G：顔の向きへ横の加速、自機の縦の側へ縦の加速、H 120 f（上限 横 3・縦 2 px／f）→ E → F。
+  //   揺れ（$06032CD4）：位相を毎 f wob[段][0]（B・F は ＋8、H は −1。1024 で 1 周）進め、正弦の表を wob[段][1] 回右へずらした量を縦に足す。振れは F（6 回）の実測 ±amp px／f から、ずらす回数で割り戻した【推定：表の大きさは読んでいない】。「地形に入る」は $06030064（地形を見る道具）と読んだ【推定】
+  const R2F = { cap: [3, 3], near: 16, far: [400, 200], rise: { n: 30, cap: [4, 127 / 16] }, flee: { n: 120, cap: [3, 2] }, wob: { seek: [8, 3], hover: [8, 6], flee: [-1, 3] }, amp: 0.25, gun: 15 };
   const L2H = {
     '60A66C4'(s, w, e) { const m = w.m, g = s.gl || 3, T = R19.tab[e.par] || R19.tab[4], F = R19.fire[e.par] || R19.fire[4], U = 2 * Math.PI / 1024;   // 上の R19
       flyMove(s, e); if (e.ph == null) { e.ph = 0; e.pt = Math.floor(rnd(s) * T[2][g]); e.ga = Math.atan2(e.y - m.y, m.x - e.x) / U; }
@@ -442,7 +452,7 @@
       for (const o of F.at) { const x = e.x + (o[0] * c - o[1] * sn) * PX, y = e.y - (o[0] * sn + o[1] * c) * PX;
         if (F.msl) l2msl(s, w, x, y, Math.sign(c) || 1, T[3][g], MSLPW.r19); else l2shot(w, F.rec, x, y, Math.atan2(-sn, c), { spin: F.spin || 0 }); } },
     '60A4924'(s, w, e) { const m = w.m, Q = R11, dx = (m.x - e.x) / PX, d = Math.abs(dx), to = Math.sign(dx) || 1;   // 上の R11
-      if (e.si == null) { e.si = -1; e.st = null; e.vx = 0; e.parts = Q.parts.map(q => { const p = mk('l2part', q[2], [14, 10], { x: e.x, y: e.y, ly: 1, col: '#7a7a6a', qo: q }); w.enemies.push(p); return p; }); e.cb = 0; e.cg = 0; e.cm = Q.msl.wait[0]; e.mi = 0; e.mn = 0; e.c9 = Q.gun9.wait; e.s9 = 'wait'; e.g9 = 0; e.face = 1; }   // 顔は始めに右
+      if (e.si == null) { e.si = -1; e.st = null; e.vx = 0; e.die = Q.die; e.parts = Q.parts.map(q => { const p = mk('l2part', q[2], [14, 10], { x: e.x, y: e.y, ly: 1, col: '#7a7a6a', qo: q }); w.enemies.push(p); return p; }); e.cb = 0; e.cg = 0; e.cm = Q.msl.wait[0]; e.mi = 0; e.mn = 0; e.c9 = Q.gun9.wait; e.s9 = 'wait'; e.g9 = 0; e.face = 1; }   // 顔は始めに右
       const mv = (dir, sp) => { e.vx = A.clamp(e.vx + dir * sp[0], -sp[1], sp[1]); };
       if (!e.st) { e.si = (e.si + 1) % Q.seq.length; const k = Q.seq[e.si]; e.st = { k, t: 0, hp: e.hp };
         if (k === 'A') Object.assign(e.st, d <= Q.close ? { dir: -to, sp: Q.fast, end: x => x >= Q.far - Q.tol } : d <= Q.far ? { dir: -to, sp: Q.slow, T: 180 } : { dir: to, sp: Q.fast, end: x => x <= Q.close + Q.tol });
@@ -535,13 +545,20 @@
       const g = e.vy > 0 && onGround(e, q[0]); if (g != null && g !== false) { e.y = g + q[0] * PX; const d = 4 * PX, th = Math.atan2(-(A.groundAt(e.x + d, e.y) - A.groundAt(e.x - d, e.y)), 2 * d), c = Math.cos(th), sn = Math.sin(th), a = e.vx, b = -e.vy; e.vx = Math.min(a * c - b * sn, -15 / 16); e.vy = -Math.abs(a * sn + b * c); }   // 地面で跳ねる（$060A9838。解析 56 の 8 章。プ＋実）：速さ (横, −縦) を地形の傾き（画面の向き、下が正）で回す。大きさは変わらない。横はいつも左へ 15/16 px／f 以上、縦は上向き
       if (s.mx(e.x) < 20) { e.hp = 0; e.gone = 1; return; }   // 地図の左の端で消える（実）
       if (hitMe(s, w, e.x, e.y, q[1])) { A.hurt(w, q[2]); e.hp = 0; } },   // 自機に当たると割れる（自機の箱 L2ME を当たりの点の広がりだけ広げて見る）
-    '60A862C'(s, w, e) { const m = w.m, side = m.x > e.x ? 1 : -1, g = gl1(w);   // 任務 2 の飛ぶ敵（解析 49 の 5 章・52 の 3 章。実）：浮く → 寄る（約 65 f）→ 離れる（30 f）をくり返す
-      if (e.ph == null) { e.ph = 0; e.t = 54 + Math.floor(rnd(s) * 546); e.up = 120 + rnd(s) * 80; e.cd = 15; }
-      if (e.ph === 0) { const tx = m.x - side * 105 * PX, ty = m.y + e.up * PX; e.x += A.clamp(tx - e.x, -PX, PX); e.y += A.clamp(ty - e.y, -PX, PX) + Math.sin(e.age / 20) * 0.25 * PX;   // 自機の左右 約 105 px・上 120〜200 px に浮いて、縦にゆっくり揺れる（寄せる速さ 1 px／f と揺れは【推定】）
-        if (--e.cd <= 0) { e.cd = 15; l2aim(w, e, '060391DC'); }   // 浮いている間、15 f おきに自機へ 16 px／f（基地の中の実測。解析 52）
-        if (--e.t <= 0) { e.ph = 1; e.t = 65; e.vx = e.vy = 0; } }
-      else if (e.ph === 1) { const a = GLT.bAcc[g] * 3 / 16, vm = 3; e.vx = A.clamp(e.vx + side * a, -vm, vm); e.vy = A.clamp(e.vy + Math.sign(m.y - e.y) * a, -vm, vm); e.x += e.vx * PX; e.y += e.vy * PX; if (--e.t <= 0) { e.ph = 2; e.t = 30; } }   // 寄る：1 f に 3/16、最大 3 px／f（GL 3。解析 37）
-      else { e.x -= side * 4 * PX; e.y += 7.9 * PX; if (--e.t <= 0) { e.ph = 0; e.t = 54 + Math.floor(rnd(s) * 546); } } },   // 離れる：横 4、上へ 7.9 px／f
+    '60A862C'(s, w, e) { const m = w.m, Q = R2F, a0 = GLT.bAcc[gl1(w)] * 3 / 16, side = m.x > e.x ? 1 : -1, dx = (m.x - e.x) / PX, dy = (m.y - e.y) / PX;   // 上の R2F
+      l2react(e);
+      const wob = k => { const [dp, sh] = Q.wob[k]; e.wp = (e.wp || 0) + dp; return Q.amp * 2 ** (6 - sh) * Math.sin(e.wp * 2 * Math.PI / 1024) * PX; };
+      const acc = c => { e.vx = A.clamp(e.vx + e.ax, -c[0], c[0]); e.vy = A.clamp(e.vy + e.ay, -c[1], c[1]); e.x += e.vx * PX; e.y += e.vy * PX; };
+      if (e.ph == null) { e.ph = 'go'; e.vx = e.vy = 0; }
+      if (e.ph === 'go') { e.face = side; e.ax = side * a0; e.ay = Math.sign(dy) * a0; e.wp = 0; e.ph = 'seek'; return; }   // A：自機の側を向き、加速の符号を 1 回だけ決める（1 f）
+      if (e.ph === 'seek') { acc(Q.cap); e.y += wob('seek'); if (A.solidAt(e.x, e.y) || Math.abs(dx) < Q.near) { e.vy = 0; e.ay = 2 * a0; e.t = Q.rise.n; e.ph = 'rise'; } return; }   // B 寄る → C：縦の速さを上向きにする（0 から上げるとした【推定】）
+      if (e.ph === 'rise') { acc(Q.rise.cap); if (--e.t <= 0) e.ph = 'gun'; return; }   // D 上がる 30 f → E
+      if (e.ph === 'gun') { e.cd = Q.gun; e.ph = 'hover'; return; }   // E：銃を入れる（1 f）→ F
+      if (e.ph === 'hit') { e.r5 = 0; e.ax = e.face * a0; e.ay = Math.sign(dy) * a0; e.t = Q.flee.n; e.ph = 'flee'; return; }   // G：顔の向きへ横の加速、自機の縦の側へ縦の加速（1 f）→ H
+      if (e.ph === 'hover') { e.y += wob('hover'); if (--e.cd <= 0) { e.cd = Q.gun; l2aim(w, e, '060391DC'); }   // F 浮く：位置は動かさず揺れるだけ。15 f おきに自機へ 16 px／f（基地の中の実測。解析 52）
+        if (e.r5 & 3) { e.ph = 'hit'; return; }   // 撃たれた（＋0D が立つ）→ G
+        if (Math.abs(dx) >= Q.far[0] || Math.abs(dy) >= Q.far[1] || A.solidAt(e.x, e.y)) e.ph = 'go'; return; }   // 自機が横 400・縦 200 px の外 → A
+      if (e.ph === 'flee') { acc(Q.flee.cap); if (!A.solidAt(e.x, e.y)) e.y += wob('flee'); if (--e.t <= 0) e.ph = 'gun'; } },   // H 120 f 逃げる → E → F
     '60A5D58'(s, w, e) { const m = w.m, sx = s.mx(e.x) - s.camL;   // 任務 2 の最後の敵（解析 50 の 4 章・52。耐久力 5000）
       if (!e.flee && s.base && l2clk(s) >= R9.flee) { e.flee = 1; say(s, '（会話 4）最後の敵が退いていく', 4); }   // 時計 $002FFC4C が R9.flee（60）に着いた時（〔訂正 試作 265〕数えの始めは R9 が出た時。L2CLKR。前は基地に入った時【推定】）。〔訂正 試作 248〕前は 60×60 f。時計の 1 は 61 拍（検証 56.8。L2CLK）
       if (e.flee) { e.x -= 0.47 * PX; return; }   // 左へ離れ（実：1190 f で 561 px）、画面の中心から 1000 px で消える（逃げる本体の決まり L2PEN。〔試作 242〕前はここで別に見ていた）
@@ -552,7 +569,7 @@
       if (e.ph == null) { e.ph = 'wait'; e.vx = 0; e.vy = 0; e.gt = 509 + Math.floor(rnd(s) * 402); }
       const land = () => { e.vy = Math.min(6, e.vy + L2GR); e.y -= e.vy * PX; const g = e.vy > 0 && onGround(e, 24); if (g != null && g !== false) { e.y = g + 24 * PX; e.vy = 0; return true; } return false; };
       if (e.ph === 'wait') { land(); if (Math.abs(dx) < 150 && Math.abs(dy) < 110) { l2talk(s, e.par & R21T.late && w.carry.flag.late3 ? R21T.late3 : e.par & R21T.talk, '人型の機体が動き出した'); e.ph = 'pick'; e.ar = R21P.ar; } return; }   // 横 150・縦 110 px の中に自機が来るまで待つ（プ＋実）。見つけた時の会話は上の R21T
-      if (e.ph === 'pick') { const P = R21P, B = () => Math.floor(rnd(s) * 256), wallAhead = A.solidAt(e.x + e.face * P.probe[0] * PX, e.y - (P.foot - P.probe[1]) * PX);
+      if (e.ph === 'pick') { const P = R21P, B = () => Math.floor(rnd(s) * 256), wallAhead = l2probe(e.x, e.y, e.face, P.probe, P.foot);
         e.ph = wallAhead && B() & P.jump ? 'jump' : P.pick[B() & 7]; e.wd = e.face; e.vx = 0;
         if (e.ph === 'stand') e.t = P.stand * (1 + (B() & 3)); else if (e.ph === 'walk') e.t = P.walk.len[0] + Math.floor(rnd(s) * (P.walk.len[1] - P.walk.len[0] + 1)); else if (e.ph === 'dash') e.t = (B() & P.dash.len[0]) + P.dash.len[1];
         else if (e.ph === 'jump') e.r9 = [['jump']]; else if (e.ph === 'aim') { e.t = P.aim[0]; e.shot = 0; } }
@@ -562,7 +579,10 @@
       if (e.ph === 'stand') { land(); if (--e.t <= 0) e.ph = 'pick'; }   // 立ち止まる 30×(1〜4) f
       else if (e.ph === 'walk') { const nx = e.x + e.wd * R21P.walk.v * PX; if (A.solidAt(nx, e.y)) e.wd = -e.wd; else e.x = nx; land(); if (--e.t <= 0) e.ph = 'pick'; }   // 歩く：選んだ時の向き（自機の側）へ、壁で向きを返す
       else if (e.ph === 'jump') { l2jump(s, w, e, R21P.foot, []); if (!e.r9.length) e.ph = 'pick'; }   // 跳ぶ：R9 と同じ段と値（l2jump）
-      else if (e.ph === 'dash') { const D = R21P.dash; e.vx = A.clamp(e.vx + e.wd * D.a, -D.v, D.v); const nx = e.x + e.vx * PX; if (A.solidAt(nx, e.y)) e.vx = 0; else e.x = nx; land(); if (--e.t <= 0) e.ph = 'pick'; }   // 速い移動：選んだ時の向きへ速める（壁では止まる【推定】）
+      else if (e.ph === 'dash' || e.ph === 'brake') { const D = R21P.dash, run = () => { const nx = e.x + e.vx * PX; if (l2probe(nx, e.y, 1, R21P.wall, R21P.foot)) e.vx = 0; else e.x = nx; };
+        if (e.vy >= D.fall) { e.ph = 'jump'; e.r9 = [['down']]; return; }   // 縦の速さ 4 px／f 以上（崖から落ちた）なら落ちる段 $060A4110（R9 の下りと同じ段とした【推定】）
+        if (e.ph === 'dash') { if (Math.abs(e.vx) < D.v) e.vx += e.wd * D.a; run(); land(); if (--e.t <= 0) e.ph = 'brake'; }   // 速い移動（$060A4358）：速さが v 未満の時だけ足す（足したあと 130/16 まで）。足もと 7 px 上が壁なら戻して 0
+        else { e.vx -= Math.sign(e.vx) * Math.min(Math.abs(e.vx), D.stop); run(); land(); if (e.vx === 0) e.ph = 'pick'; } }   // 止まりぎわ（$060A4424）：1/16 ずつ 0 へ（同じ壁の見方）、0 で選ぶ（検証 181。〔訂正 試作 298〕前は数えが尽きるとすぐ選ぶ、上限 126/16、壁は【推定】、落ちる段なし）
       else if (e.ph === 'aim') { land(); if (--e.t <= 0) { if (e.shot) e.ph = 'pick'; else { l2shot(w, '06039358', e.x + e.face * 10 * PX, e.y + 24 * PX, e.face > 0 ? 0 : Math.PI); e.shot = 1; e.t = R21P.aim[1]; } } } } };   // 撃つ：構えて横へまっすぐ 12 px／f の大砲を 1 発（実）、そのあと待つ
   // 任務 2 の基地の中（解析 50 の 1〜3 章・52 の 4 章、検証 53・56・59 章）：画面の中心の横が 5184 をこえると基地の段階（左の限界を 4864 へ寄せる。L2DEF の欄 seq）。〔訂正 試作 249〕前は「カメラの横が 5300」（検証 59.3 の $06038BB2）
   //  区域の入れかわり（検証 53 章。プ＋実。〔試作 249〕前は BASE2.swap、今は任務の段階 L2DEF[22].seq の段）：門を壊したあと、画面の中心の横が $13A00（原作の座標。1/16 px）以上になった拍に会話 1 を出し、置き場の表をたどるのを止め（$06038B4C が $0602F9CE＝1）、下の限界を 512 へ寄せる物 7（$06035006）を置く。
@@ -576,11 +596,11 @@
   //  どれも待ちのバイトが 0 になる拍だけ出してみて、次は every 拍あと（始めは 1〜256 拍後の乱数。任務 5 の 13 は first）。出せなくても待ちは戻る。
   //  n：1 つの物が出す数の合わせた上限（15 は 3、17 は 9。同時の数ではない）。
   //  span：受け持ちの枠（物 81〜112）の使い方。添え値の上のバイト hi・下のバイト lo で、枠 81＋span×hi 〜 81＋span×lo を span 個ずつ使い、span 個とも空いている時だけ出す（15 は 2 個：1 つ目に子、2 つ目に部品 $06034FB8、17 は 1 個）。
-  //   枠は任務の表 s.slot（番号 → 入っている物）。部品は試作に無いので、子が生きている間 2 つとも埋まるとした【推定】。ふつうの敵も原作は同じ枠を使うが、試作の枠の表には入れていない【未】
+  //   枠は任務の表 s.slot（番号 → 入っている物）。2 つ目の枠は艇の下に下げられた機体 $060A1EB0（撃てば壊せ、艇が倒れると降りて動く。検証 182.2）で、試作に無い【未】。枠の数え方（艇が消えると 2 つ目も空く）は合う。ふつうの敵も原作は同じ枠を使うが、試作の枠の表には入れていない【未】
   //  need・made（18 $060A920C）：印 $002FFC19 のビット 7 が立っていて（L2MEM）、任務で出した数 $0602F9CF（s.made）が made 未満の時だけ。任務 2 では出さない（実：3000 f 出ない）
   //  dy：子の出る縦のずれ [基, 乱数の幅, 単位, 足す px]（15 は自分の下 (8〜11)×16 px から 127/16 px 上、17 は 8 px 下、18 は自分の位置。プ）。出すたびに s.made を 1 増やす
   //  任務 5 の種類 13（$060A0060。検証 65・66.3。プ＋実）：添え値の上のバイト×life 拍の間、every 拍ごとに、空いた枠（添え値の下 7 ビットの数。slots）があれば子を出す。出す所は画面の中心から横 ±mid[0]・縦 ±mid[1] px（符号はそれぞれ乱数）。
-  //   数えきると自分を消して会話の番号を end（13）にする。始めの待ちは every とした【推定】
+  //   数えきると自分を消して会話の番号を end（13）にする。始めの待ちは every（始め $060A0060 が待ちのバイトを 0 にし、回す所が呼ぶ前に 1 足すので 1 回目は 128 拍目。プ：検証 182.1。〔試作 298〕【推定】を外した）
   //  〔訂正 試作 257〕前は 17 を「同じ種類の出す物の子の合わせた数 live 9」、18 を「出した数 24 まで出す」、17・18 の次の待ちを乱数としていた。15 の枠の空きは見ず、子の縦も 127/16 px 低かった
   const L2GEN = { '60A8F20': { every: 256, n: 3, span: 2, dy: [8, 4, 16, -127 / 16] }, '60A90B0': { every: 256, n: 9, span: 1, dy: [8, 1, 1, 0] }, '60A920C': { every: 256, need: ['2FFC19', 0x80, 0x80], made: BASE2.made, dy: [0, 1, 1, 0] },
     '60A0060': { every: 128, first: 128, life: 60, slots: 127, mid: [480, 224], end: 13 } };
@@ -615,17 +635,17 @@
   //   立つ：((乱数 & 3)＋1)×60 f。終わりに向きを印にし、足もとの probe px 上の前に地面か壁があれば向きを返す。歩く：0.625 px／f を同じ式の長さ。前に地面があれば跳ぶ（横 (乱数 & 3)×0.5、縦 3〜6 px／f 上へ）。
   //   縦の速さが fall 以上になると落ちる段（$060AABC4 → 共通の落ちる処理 $06032DFC。検証 52 章。プ＋実）：横は壁でなければ速さのまま、縦は毎拍 3/16（L2GR）を足して上限 6 px／f、地面に着くと着地の段（$060AAC08）。
   //   着地は絵が終わるまで（実：27 拍）止まってから立つ。跳んだあとも同じ落ちる処理を使う。上限の速さ（cap）で着いた時は強い着地の絵（$060AAE8C）で 72 拍（〔試作 248〕検証 56.3。前は【未】で同じ 27 拍）。
-  //   〔訂正 試作 246〕前は落ちる段の中を読んでおらず、横を 0 にし、着いたらすぐ立っていた。前を見る横の所は箱の端とした【推定】。箱の大きさ【仮】
+  //   〔訂正 試作 246〕前は落ちる段の中を読んでおらず、横を 0 にし、着いたらすぐ立っていた。〔訂正 試作 298〕前を見る横の所は箱の端とした【推定】のは外れ：原作は自分の位置（横のずれ 0。検証 183）。箱の大きさ【仮】
   //  艇 R31（任務 6 の $060AE7B8。41.2）：始めは縦 −2 px／f（上へ）。120 f 待ってから 123 f ごとに記録 $06039330（3 発の列）を右へ。出る所は表 $060AE988 の 1 行 (16, 0) px を銃の向きで回した所（右向きなので前へ 16 px。検証 52 章。〔試作 246〕前は【未】で中心から）。
   //   上下は R18 と同じ形の drift（$060AE98C → E9EC → EA30。試作 243 で読んだ。プ）：画面の外の段では縦 0 で、物の数え（r10＋15）の下 7 ビットが 0 の f に横を min(乱数 & 127, 48)/16 px／f に決め直す。
-  //   画面の中で待ったあとの縦の加速は ((乱数 & 3) − 1)/16 px／f²（−1〜＋2）、上限 ±2 px／f。数えは試作の age とした【推定】。〔試作 243〕検証 41.2 の「自機に近い間」「縦を −1・0・＋1 から」は、画面の中の判定と加速の読みに置きかえた
+  //   画面の中で待ったあとの縦の加速は ((乱数 & 3) − 1)/16 px／f²（−1〜＋2）、上限 ±2 px／f。数えは試作の age（〔試作 298〕原作は枠の数え r10＋15 で、出る時に 0 にしないので位相が 0〜127 拍ずれる。間 128 拍と、同じ時に出た物がそろうことは同じ。検証 185）。〔試作 243〕検証 41.2 の「自機に近い間」「縦を −1・0・＋1 から」は、画面の中の判定と加速の読みに置きかえた
   //  跳ぶ（$060AAB30。検証 141.3・141.4。プ＋実）：横は向きによらず右（(乱数 & 3)×8/16）、縦は ((乱数 & 3) − 6)。原作の乱数 x←5x＋1 の下 2 ビットは 1 回ごとに 1 ずつ進むので、縦の (& 3) は横の (& 3)＋1 になり、組は 4 通りだけ（表 leap：[横, 縦] px／f、縦は上が−）。
   //   〔訂正 試作 293〕前は向いている側へ、横と縦を別々に引いて 16 通り。試作の乱数は別の式なので、組の表で原作の 4 通りを写す（乱数をそろえるのは段階 3 のあとの件。design-review-02）
-  const R28 = { stand: 60, v: 0.625, probe: 7, leap: [[0, -5], [0.5, -4], [1, -3], [1.5, -6]], fall: 4, cap: 6, land: [27, 72] };   // land：着地の拍 [ふつう, 上限の速さで着いた強い着地]（検証 52.2・56.3）
+  const R28 = { stand: 60, v: 0.625, probe: [0, 7], leap: [[0, -5], [0.5, -4], [1, -3], [1.5, -6]], fall: 4, cap: 6, land: [27, 72] };   // land：着地の拍 [ふつう, 上限の速さで着いた強い着地]（検証 52.2・56.3）
   //   〔訂正 試作 293〕撃つ拍子は 3 段（検証 142）：数えを wait（120）で置く 1 拍 → 毎拍 1 減らして 0 未満まで（121 拍）→ 撃つ 1 拍、をくり返す（1 回り 123 拍。最初の弾は出てから 122 拍目）。前は 120 拍目から 123 拍ごと（2 拍早い）
   const R31 = { at: [16, 0], vy0: -2, wait: 120, rec: '06039330', re: 127, vx: [127, 48, 16], acc: [3, 1, 16], vmax: 2 };
   const r28Step = (s, w, e) => { const R = R28, h = e.hr[1] / PX, B = () => Math.floor(rnd(s) * 256), len = () => ((B() & 3) + 1) * R.stand, idle = (e.par >> 8) === 1;
-    const ahead = () => A.solidAt(e.x + e.f * (e.hr[0] + PX), e.y - (h - R.probe) * PX);   // 足もとの probe px 上の前
+    const ahead = () => l2probe(e.x, e.y, e.f, R.probe, h);   // 自分の位置の足もと 7 px 上（$060AA9CA・$060AAA86。検証 183。〔訂正 試作 298〕前は箱の端の 1 px 先【推定】）
     e.vy = Math.min(R.cap, e.vy + L2GR); e.y -= e.vy * PX; const g = e.vy > 0 && onGround(e, h), gnd = g != null && g !== false, hard = e.vy >= R.cap; if (gnd) { e.y = g + h * PX; e.vy = 0; }
     if (e.ph == null) { e.ph = 'stand'; e.t = len(); e.f = e.par & 1 ? -1 : 1; }
     if (idle) return;
@@ -854,11 +874,11 @@
       s.colq = s.colq || []; for (const q of w.shots) if (q.col) { for (let i = 1; i < q.col; i++) s.colq.push([s.f + i, Object.assign({}, q, { col: 0, cp: i })]); q.col = 0; }   // 上の列（cp：列の何発目か）。〔訂正 試作 242〕写しは 1 f ずつ遅れて同じ所から出る（検証 39 章。実）。前は 2 f ずつ（解析 57 の 10 章の「1 回おき」の読み）
       for (const c of s.colq.filter(c => c[0] <= s.f)) w.shots.push(c[1]); s.colq = s.colq.filter(c => c[0] > s.f);
       if (s.cars) for (const c of s.cars) { if (c.hp <= 0) { if (!c.lost) { c.lost = 1; l2pen(s, c.dp); } continue; } c.x += R13.v * PX;   // 上の R13
-        if (c.role === 'big' && s.pen > R13.big.dp) c.hp -= 1;
+        if (c.role === 'big') { const B = R13.big, q = B.warn[c.wi || 0]; if (s.pen > B.dp) c.hp -= 1; if (q && c.hp > 0 && c.hp < q[0]) { c.wi = (c.wi || 0) + 1; l2talk(s, q[1], '大きい車が傷ついた'); l2pen(s, q[2]); } }
         mineHit(w, c);   // 車の装甲で（自機の倍率はかからない。検証 29.2。〔試作 243〕味方の部隊と同じ mineHit にした）
         if (c.role === 'lead') { const G = R13.gun, k = c.gt++ % (G.wait * 2 + G.len) - G.wait; if (k >= 0 && k < G.len && k % G.every === 0 && s.act.some(e => e.hp > 0 && e.x > c.x && Math.abs(e.y - c.y) < G.dy * PX)) w.shots.push({ x: c.x + G.at[0] * PX, y: c.y - G.at[1] * PX, vx: L2B[G.rec][3] * VPF, vy: 0, life: L2B[G.rec][4] / FPS, big: 0, own: 1, ...l2wd(G.rec), eJ: w.enJ, art: 'shotEn' }); }
         if (c.role === 'big' && s.mx(c.x) >= s.W - 80) { c.hp = 0; c.gone = 1; s.arrived = 1; } }
-      const c = s.cars && s.cars.find(q => q.hp <= 0 && !q.gone);
+      const c = s.cars && s.cars.find(q => q.role === 'big' && q.hp <= 0 && !q.gone);   // 負けは大きい車だけ（上の R13）
       const z = s.qz; if (z && z.hp > 0) { z.x += (s.mx(z.x) - px < 200 ? 1.2 : 0.3) * PX; z.x = Math.min(z.x, s.X(s.W - 80)); if (s.d.zeroG) z.y += A.clamp(m.y - z.y, -0.4 * PX, 0.4 * PX);
         const live = s.qzp.filter(e => e.hp > 0); for (const e of live) { e.x = z.x + e.qo[0] * PX; e.y = z.y - e.qo[1] * PX; }
         for (const e of live) if (e.qg) qzGun(s, w, e);   // 〔試作 224〕部品ごとの銃（QZG）。前の「110 f ごとに生きている部品から 1 発【仮】」を置きかえた
@@ -870,7 +890,9 @@
         if (!(B() & D.boom)) w.m.ev.push(['boom', core.x + ((B() & D.bx[0]) + D.bx[1]) * PX, core.y - ((B() & D.by[0]) + D.by[1]) * PX]);
         if (s.qzDie <= 0) { s.qzDone = 1; l2talk(s, D.end); for (const e of [...s.qzp, ...s.act]) if (e.hp > 0) { e.hp = 0; e.gone = 1; w.m.ev.push(['boom', e.x, e.y]); } } }
       for (const e of s.act.filter(e => e.hp <= 0 && e.h === '60A9584' && !e.gone)) rockSplit(s, w, e);   // 落石は割れて小さい岩になる（撃たれても、自機に当たっても）
-      for (const e of s.act) if (e.hp <= 0 && e.parts) for (const p of e.parts) p.hp = 0;   // 本体が倒れると部品も消える（R11【推定】）
+      for (const e of s.act) if (e.hp <= 0 && e.die && e.dieT == null) { e.dieT = 0; (s.dying = s.dying || []).push(e); }   // 本体が倒れるとこわれる段（上の R11.die）
+      for (const e of s.dying || []) { const D = e.die; e.dieT++; for (const [t, ks] of D.parts) if (e.dieT === t) for (const k of ks) e.parts[k].hp = 0; if (e.dieT >= D.len) { for (const p of e.parts) p.hp = 0; e.dieDone = 1; } }
+      if (s.dying) s.dying = s.dying.filter(e => !e.dieDone);
       for (const e of s.act) if (e.hp <= 0 && !e.gone) { s.ep = Math.min(9999, s.ep + (e.pts || 0) * (s.gl || 3)); s.kg = ((s.kg || 0) + l2Kill(w, e.glw || 0)) % L2KG; if (L2DIE[e.h]) L2DIE[e.h](s, w, e); if (L2CLKR[e.h]) s.clk0 = s.f; }   // 倒したとき（$06032764。プ）：点×GL を EP（上限 9999）へ、倒した量を $002FFC01（1 バイト。上限は無く 256 で回る。〔訂正 試作 264〕前は 255 で止めていた。検証 76.2）へ。消えただけの敵（e.gone）は数えない
       //  〔訂正 試作 222〕自機の印（$06018994 の +0 の 4）は「照準を前に固定する」切りかえ（解析 56 の 10 章）。固定していない（上下に撃ち分ける）ときに倒すと 1/4 を足す（l2Kill。K の決定 2026-12-16：原作と同じ切りかえを入れ、固定していないときだけ足す）
       if (s.gl == null) { s.gl = 3; s.kg = 0; s.hurtSum = 0; s.hp0 = m.hp; }   // GL は 3 で始まる（実）
@@ -883,8 +905,8 @@
       s.act = s.act.filter(e => e.hp > 0); s.mine = s.mine.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
       w.shots = w.shots.filter(b => b.own || !l2out(s, b));   // 〔試作 240〕敵の弾も画面の外の判定 l2out で消す（原作は敵の弾・誘導弾・火花・かけら・倒された体がみな $060208A4。検証 22 章）。火花と爆発は試作では絵だけなので当てはめない
       if (!s.result) { const left = s.act.length + s.todo.filter(t => !t.done).length;
-        const win = d.win === 'base' ? !!s.base && (!!(s.boss5 && s.boss5.fled) || (s.made >= d.base.made && s.act.length <= d.base.left5)) : d.win === 'all' ? left === 0 : d.win === 'duel' ? s.round >= d.duel.length : d.win === 'reach' ? !!s.boss5 && s.boss5.hp <= 0 : d.win === 'drop' ? !!s.dropped : d.win === 'escort' ? !!s.arrived : d.win === 'seq' ? !!s.won : !!s.qzDone;
-        if (win) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 5); } else if (s.lose) { s.result = 'fail'; s.endT = 0; s.lost = s.lose; say(s, 'GAME OVER　' + s.lost, 5); }   /* 任務の段階が置いた負け（任務 7 の時間切れ） */ else if (c) { s.result = 'fail'; s.endT = 0; s.lost = '補給部隊がやられた'; say(s, 'MISSION FAILED　' + s.lost, 5); } }
+        const win = d.win === 'base' ? !!s.base && (!!(s.boss5 && s.boss5.fled) || (s.made >= d.base.made && s.act.length <= d.base.left5)) : d.win === 'all' ? left === 0 : d.win === 'duel' ? s.round >= d.duel.length : d.win === 'reach' ? !!s.boss5 && s.boss5.hp <= 0 && (!s.boss5.die || !!s.boss5.dieDone) : d.win === 'drop' ? !!s.dropped : d.win === 'escort' ? !!s.arrived : d.win === 'seq' ? !!s.won : !!s.qzDone;
+        if (win) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 5); } else if (s.lose) { s.result = 'fail'; s.endT = 0; s.lost = s.lose; say(s, 'GAME OVER　' + s.lost, 5); }   /* 任務の段階が置いた負け（任務 7 の時間切れ） */ else if (c) { l2talk(s, R13.big.die); s.result = 'fail'; s.endT = 0; s.lost = '補給部隊の大きい車がやられた'; say(s, 'MISSION FAILED　' + s.lost, 5); } }
       else if (s.result === 'win' && ++s.endT >= 240) { if (!d.last) { if (!s.next) s.next = n + 1; } else if (!s.ending) { s.ending = 1; say(s, 'レイノス2　全任務 終わり', 600); } } },
     input(s, w, inp) { return s.cut22 ? Object.assign({}, inp, HOLD) : inp; },   // 任務 6 の最後の演出の間は自機を動かさない（R22。実）
     status(s, w) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.done).length; return '　GL-' + (s.gl || 3) + '　EP' + s.ep + '　DP' + Math.round(w.hurtSum / w.dmgJ) + (d.win === 'base' ? (s.base ? '　基地の中（出した ' + s.made + '/' + d.base.made + '、残り ' + s.act.length + '）' + (s.boss5 && s.boss5.hp > 0 ? '　最後の敵 ' + Math.ceil(s.boss5.hp) + '/' + s.boss5.hp0 : '') : '　前線基地へ') : d.win === 'all' ? '　敵 残り ' + left : d.win === 'duel' ? '　試合' + (s.foe ? '　相手 ' + Math.max(0, Math.ceil(s.foe.hp)) + '/' + d.duel[Math.min(s.round, d.duel.length - 1)] : '') : d.win === 'escort' ? (s.cars ? '　補給部隊 ' + s.cars.filter(c => c.hp > 0).length + ' 台（' + s.cars.map(c => Math.max(0, Math.ceil(c.hp))).join('・') + '）' : '　補給部隊と合流せよ') : d.win === 'drop' ? (s.cut22 ? '　艦が離れていく' : '　要塞の奥へ（敵 残り ' + left + '）') : d.win === 'boss' && s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/10000' : (s.boss5 ? '　大きい敵 ' + Math.max(0, Math.ceil(s.boss5.hp)) + '/' + d.late[1] : '　右の端へ（敵 残り ' + left + '）')); } });

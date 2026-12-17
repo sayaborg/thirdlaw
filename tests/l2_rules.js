@@ -19,7 +19,11 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   say(far.gone && !near.gone && dp1 === 1000, '逃げる本体：中心から 1001 px は消えた ' + !!far.gone + '、999 px は残った ' + !near.gone + '、罰点 ' + dp1 + '（原作 1000）');
   const P0 = w.m.x; w.m.x = s.X(3300); for (const f of w.m.feet) f.x += w.m.x - P0; run(w, 2); const big = s.cars && s.cars.find(q => q.role === 'big');
   if (!big) say(false, '補給部隊が出なかった'); else { s.pen = 6501; const h0 = big.hp; run(w, 10); const h1 = big.hp; s.pen = 6500; run(w, 10);
-    say(h0 - h1 === 10 && big.hp === h1, '大きい車：罰点 6501 で 10 f に ' + (h0 - h1) + ' 減った、6500 では ' + (h1 - big.hp) + '（原作 1 ずつ・0）'); } }
+    say(h0 - h1 === 10 && big.hp === h1, '大きい車：罰点 6501 で 10 f に ' + (h0 - h1) + ' 減った、6500 では ' + (h1 - big.hp) + '（原作 1 ずつ・0）');
+    // 〔試作 298〕負けは大きい車だけ（検証 176・177）：小さい車が壊れても罰点 ＋1700 だけ。大きい車の耐久 400 未満で会話 1・罰点 ＋300、200 未満で会話 2・＋1、壊れると会話 3 のあと負け
+    s.pen = 0; const small = s.cars.find(q => q.role === '' && q.dp === 1700); small.hp = 0; run(w, 2); const r1 = [s.result || '', s.pen];
+    big.hp = 399; run(w, 1); const r2 = [s.tk, s.pen]; big.hp = 199; run(w, 1); const r3 = [s.tk, s.pen]; big.hp = 0; run(w, 1); const r4 = [s.tk, s.result];
+    say(r1[0] === '' && r1[1] === 1700 && r2.join() === '1,2000' && r3.join() === '2,2001' && r4.join() === '3,fail', '任務 4 の負け：小さい車が壊れて 結果「' + r1[0] + '」・罰点 ' + r1[1] + '、大きい車 399 で会話 ' + r2[0] + '・罰点 ' + r2[1] + '、199 で ' + r3.join('・') + '、0 で会話 ' + r4[0] + '・' + r4[1] + '（原作 負けない・1700、1・2000、2・2001、3・負け）'); } }
 // 4. 任務 6 の腕 3 本（検証 29.1）：出た所のずれ、待ち、段 1・段 2 の動きの合計
 { const { w, s } = mk(26); w.ghost = 1; const sp = s.d.l2.sp, res = [];
   for (const h of Object.keys(T.R22.arm)) { const o = sp.find(q => q[7] === h); if (!o) { res.push(h + ' 無し'); continue; } }
@@ -161,4 +165,19 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   s.d.l2.ar['60A0158'] = 8; const green = hit('60A0158', 'MG-100', 99); delete s.d.l2.ar['60A0158'];
   const me = S.shotDmg({ pw: [457, 400, 114], pt: 0, wdB: [2, 4], age: 0 }, S.armOf(w, m)), want = { '60A013C': 78, '60A1CA8': 12, '60A3108': 49, '60A37A4': 0, none: 82 };
   say(Object.keys(want).every(h => Math.abs(got[h] - want[h]) < 1e-6) && Math.abs(green - 10) < 1e-6 && me === 24, '敵ごとの装甲（MG-120 の近）：' + Object.keys(want).map(h => h + ' ' + got[h]).join('・') + '、緑の爆弾（行 8）に MG-100 の遠 ' + green + '、自機に記録 $06039114 の近 ' + me + '（原作の式 78・12・49・0・行 4 の 82、10、24）'); }
+// 24. 任務 2 の飛ぶ敵 $060A862C（検証 179・180。試作 299）：寄る → 上がる 30 f → 浮く（自機が止まっていれば横は動かない）。撃たれると 120 f 逃げてまた浮く。自機が横 400 px の外へ出ると寄るへ
+{ const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; w.enemies.length = 0; const m = w.m;   // 動きは場所によらないので、開けた任務 1 の始めで見る（任務 2 の始めは地図の左の端が近く、通りこすと地形に入る）
+  const e = { type: 'l2fly', ext: 1, h: '60A862C', par: 0, hp: 1000, hp0: 1000, hr: [14 * P, 10 * P], x: m.x + 150 * P, y: m.y + 60 * P, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0 }; s.act.push(e); w.enemies.push(e);   // 自機とほぼ同じ高さ（上がった後が縦 200 px の中に入る）
+  const ph = [], step = () => { const p0 = e.ph; run(w, 1, () => { s.act = s.act.filter(q => q === e); w.shots.length = 0; }); if (ph[ph.length - 1] !== e.ph) ph.push(e.ph); return p0; };
+  let n = 0; while (e.ph !== 'hover' && n++ < 900) step(); const riseOk = ph.join() === 'seek,rise,gun,hover';
+  const x0 = e.x; for (let i = 0; i < 120; i++) step(); const still = Math.abs(e.x - x0) / P;
+  e.hq.push(10); let f = 0; while (e.ph !== 'hover' || f === 0) { step(); f++; if (f > 400) break; } const ph2 = ph.slice(4).join();
+  const dx = e.x - 420 * P - m.x; m.x += dx; for (const q of m.feet) q.x += dx; step(); const back = e.ph;
+  say(riseOk && still < 1e-9 && f === 123 && ph2 === 'hit,flee,gun,hover' && back === 'go', '任務 2 の飛ぶ敵：段 ' + ph.slice(0, 4).join('→') + '、撃たれて ' + ph2.replace(/,/g, '→') + '、浮く 120 f の横の動き ' + still.toFixed(2) + ' px、撃たれて浮くへ戻るまで ' + f + ' f、自機が 420 px 離れて ' + back + '（原作 寄る→上がる→E→浮く、0、G→H→E→浮く・見つけた f から浮くまで 123 f（G 1・H 120・E 1）、寄る始め A）'); }
+// 25. R11 が倒れた時（検証 184。試作 299）：部品 110〜112 は 1 f 後、109 は 180 f 後、240 f で任務の勝ち
+{ const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; w.enemies.length = 0; const m = w.m;
+  const b = { type: 'l2fly', ext: 1, h: '60A4924', par: 0, hp: 5000, hp0: 5000, hr: [22 * P, 14 * P], x: m.x + 200 * P, y: m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, big: 1 }; s.act.push(b); w.enemies.push(b); s.boss5 = b;
+  run(w, 3); const ps = b.parts || []; b.hp = 0; const at = {}; let win = -1;
+  for (let i = 1; i <= 260; i++) { run(w, 1); ps.forEach((p, k) => { if (p.hp <= 0 && at[k] == null) at[k] = i; }); if (s.result === 'win' && win < 0) win = i; if (win > 0) break; }
+  say(ps.length === 4 && at[1] === at[2] && at[2] === at[3] && at[0] - at[1] === 179 && win - at[1] === 239, 'R11 が倒れた時：部品 109・110・111・112 がこわれた拍 ' + [0, 1, 2, 3].map(k => at[k]).join('・') + '、勝ち ' + win + ' 拍（原作 110〜112 が 1 f 後、109 が 180 f 後、240 f で終わり）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
