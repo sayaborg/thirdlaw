@@ -137,7 +137,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 //  段を置いて 600 拍（気流だけを測るので敵と弾は毎拍消す。〔試作 296〕前は敵の弾に押された分も混じっていた）：上へ噴かし続けると、段 12 は上がる・段 20 は下がる。何もしないと止めにいく噴射が流れを弱めて、流れよりゆっくり下がる。空気の速さは 1/256 px／拍² で上がる
 { const VPF = S.gameUnits('l2').vpf, res = [];
   for (const [n, my] of [[12, 1], [20, 1], [8, 0]]) { const { w, s } = mk(27); s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.pull = n; s.airV = n / 4; const m = w.m, y0 = m.y;
-    for (let i = 0; i < 600; i++) { S.step(w, { mx: 0, my, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; s.pull = n; s.act = []; w.enemies.length = 0; if (w.shots) w.shots.length = 0; }
+    for (let i = 0; i < 600; i++) { frame(w, { mx: 0, my, aimX: m.x + 10, aimY: m.y }); m.hp = m.hpMax; s.pull = n; s.act = []; w.enemies.length = 0; if (w.shots) w.shots.length = 0; }
     res.push([n, my, Math.round((m.y - y0) / P), +(m.vy / VPF).toFixed(2)]); }
   const { w, s } = mk(27); s.todo.forEach(t => { t.done = 1; }); s.pull = 4; s.airV = 0; run(w, 60); const ramp = s.airV;
   say(res[0][2] > 0 && res[1][2] < 0 && res[2][3] < 0 && res[2][3] > -8 / 4 && Math.abs(ramp - 60 / 256) < 2 / 256, '任務 7 の気流：' + res.map(r => '段 ' + r[0] + (r[1] ? '・上へ噴かす' : '・何もしない') + ' 600 拍で ' + r[2] + ' px（縦の速さ ' + r[3] + ' px／拍）').join('、') + '、空気の速さ 60 拍で ' + ramp.toFixed(3) + '（1/256 ずつ）'); }
