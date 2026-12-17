@@ -64,3 +64,9 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
     frame(w); if (m.hp < h0) hits.push({ f: s.f, fall: falls, dmg: Math.round((h0 - m.hp) / w.dmgJ), vy: em ? em.vy / VPF : NaN }); }
   const once = new Set(hits.map(h => h.fall)).size === hits.length, ok = hits.length > 0 && once && hits.every(h => h.dmg === 16 && Math.abs(h.vy) < 0.01);
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 7 の中ボスの踏みつけ：落ちた ' + falls + ' 回、当たった ' + hits.length + ' 回（1 回の落ちるうちに 1 回 ' + once + '）、傷 ' + [...new Set(hits.map(h => h.dmg))].join('・') + '、当たったあとの中ボスの縦の速さ ' + hits.map(h => h.vy.toFixed(2)).join('・') + ' px／f'); if (!ok) process.exitCode = 1; }
+// 8. 時間の表（$83:A486。検証 135。試作 290）：場面の始めから数えて 161・257・289・385・513・641・897・961 f に、表の縦（画面）と縦の速さで出る。横は画面 286
+{ const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const got = [], seen = new Set();
+  for (let f = 0; f < 1000; f++) { frame(w); for (const e of s.fly) if (!seen.has(e)) { seen.add(e); got.push([s.f7, Math.round(s.my(e.y) - s.camT), e.vyp, Math.round(s.mx(e.x) - s.camL)]); } }
+  const T = [[161, 128, 0.25], [257, 192, -0.875], [289, null, 0], [385, 64, 0.25], [513, 160, -0.25], [641, 64, 0.125], [897, 128, 0.1875], [961, 176, -0.875]];
+  const ok = got.length === 8 && T.every((r, i) => got[i][0] === r[0] && (r[1] === null || Math.abs(got[i][1] - r[1]) <= 1) && got[i][2] === r[2] && Math.abs(got[i][3] - 286) <= 4);
+  console.log((ok ? 'ok  ' : 'NG  ') + '時間の表：' + got.map(g => g[0] + ' f（縦 ' + g[1] + '・' + g[2] + '）').join('、')); }

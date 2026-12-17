@@ -26,6 +26,19 @@ const out = [];
   run(w, 4, () => ({})); 
   out.push('丸い部屋：入って ' + (on ? '動き出した' : '動かない') + '、重力 ' + g1 + '、動き出してから 5 秒の傷 ' + laserDmg + '、発射機 ' + (killed ? tKill.toFixed(0) + ' 秒で 2 基とも壊した' : '壊せない') + '、重力 ' + g2 + '、床の扉 ' + (open ? '開いた' : '閉じたまま') + '、自機 y ' + s.my(m.y).toFixed(0));
 }
+{ // 丸い部屋の発射機の弾（$84:B59C。検証 131.1。試作 290）：113 f ごと、16 方向、発射機から 12 px、16 f 止まって 2 px/f、傷 10、盾を通る。レーザーの段は撃たない
+  const w = mkw('inn'), s = w.st, m = w.m; w.god = true; put(w, 1560, 130); run(w, 0.5, () => ({ mx: 1 })); put(w, 1640, 130);
+  for (let k = 0; k < 600 && !(s.room && s.room.on); k++) run(w, 1 / 60, () => ({}));
+  const R = s.room, seen = new Map(), log = []; let f = 0;
+  for (; f < 60 * 12; f++) { run(w, 1 / 60, () => ({})); for (const q of w.shots) if (q.mv === 'laun' && !seen.has(q)) { const e = R.L.reduce((a, b) => Math.hypot(b.x - q.x, b.y - q.y) < Math.hypot(a.x - q.x, a.y - q.y) ? b : a);
+      seen.set(q, { f, j: e.j, d: Math.hypot(e.x - q.x, e.y - q.y) / PX, ph: R.ph, mv: [] }); }
+    for (const [q, r] of seen) if (w.shots.includes(q) && r.mv.length < 20) r.mv.push(Math.hypot(q.vx, q.vy) / S.gameUnits('v').vpf); }
+  const L = [...seen.values()], byJ = j => L.filter(r => r.j === j).map(r => r.f), gaps = [0, 1].map(j => byJ(j).slice(1).map((v, k) => v - byJ(j)[k]));
+  const q0 = [...seen.keys()][0], dir = q0 ? Math.atan2(q0.v0[0], q0.v0[1]) * 128 / Math.PI : NaN;
+  const ok = L.length >= 4 && gaps.every(g => g.every(v => v % 113 === 0 && v > 0)) && L.every(r => Math.abs(r.d - 12) < 1 && r.ph !== 'laser' && (r.mv.length < 18 || r.mv.slice(0, 16).every(v => v === 0) && Math.abs(r.mv[17] - 2) < 1e-6)) && Math.abs(dir / 16 - Math.round(dir / 16)) < 1e-6 && q0.dmg === 10 && q0.guard === 'pass';
+  if (process.env.DBG) console.log(L.map(r => [r.f, r.j, r.ph, r.d.toFixed(2), r.mv.join(',')].join(' ')), q0.dmg, q0.guard);
+  out.push((ok ? 'ok  ' : 'NG  ') + '丸い部屋の発射機の弾：' + L.length + ' 発、間 ' + gaps.map(g => g.join('・')).join(' / ') + ' f（113 の倍数。レーザーの段は数えない）、発射機から ' + (L[0] ? L[0].d.toFixed(1) : '-') + ' px、16 f 止まって ' + (L[0] ? L[0].mv[17].toFixed(2) : '-') + ' px/f、向き ' + (dir || 0).toFixed(0) + '（16 方向）');
+}
 { // 通路のミサイル：自機のいる段を走り、当たると押し流される。床のくぼみ（x 600）に入れば当たらない
   const r = [];
   for (const X of [300, 600]) {

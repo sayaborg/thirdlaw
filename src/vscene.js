@@ -229,6 +229,9 @@ const VS = (function () {
   //  出る所は画面の横 x、縦は自機の縦。横の速さ vx ＋ 乱数の端数（0〜1）から、vmax より遅い間 acc ずつ左へ速める。毎 f 1/p の確率でミサイルを 1 発、1 機で n 発（$84:ACA8）。BOX9660（$83:9670 は同じ値）の外で消える。始めの印 $2A は 0【推定】
   //  org：原作の横の座標 − 試作の地図の横（始めの 512 px のくり返しを 1 本に伸ばしたため。tools/make_valken_scenes.py）
   const FLY7 = { arm: 0xF0, go: 0xC0, stop: 0x980, org: 512, x: 286, vx: -3, vmax: -3.5, acc: 0x1000 / 65536, hp: 180, hr: [32, 12], n: 2, p: 32 };
+  // 場面 7 の時間の表（$83:A486。$84:ABE4 が場面の始めに登録し、$84:A34F が毎 f 数えを 1 進め、行の時刻を超えたら $84:AC73 で上の飛ぶ機体を出す。検証 135。プ＋実）
+  //  行：[時刻, 出る縦（画面の px。null は自機の縦）, 縦の速さ px/f（下が正）]。横・横の速さ・ほかは画面の上下で出る物と同じ（FLY7）。原作は場面の始めの文のあいだ数えない。試作は場面の始めから数える【推定】
+  const FLY7T = [[160, 128, 0.25], [256, 192, -0.875], [288, null, 0], [384, 64, 0.25], [512, 160, -0.25], [640, 64, 0.125], [896, 128, 0.1875], [960, 176, -0.875]];
   // ミサイル（ひな形 $83:A462、処理 $82:B8B4 → $82:B8C6、耐久 12。検証 107.3・108・109。プ＋実）：飛ぶ機体の位置に、横 vx で出る。wait f はそのまま漂い、そのあと横は毎 f acc ずつ左へ速め、縦は自機の縦へ seekAxis で寄せる。重力は無い。
   //  点が自機の箱（bodyHit）に入ったら、自機の耐久からミサイル自身の耐久を引いて爆発（$82:A866）。地形に当たると傷なしで爆発。BOX9678 の外で消える。
   //  〔訂正 試作 282〕自機の弾は当たらない（敵の弾の枠に居る。検証 116。109 章の「箱は自機の弾に当たる側」は誤り）。ほかの敵の弾と同じ w.shots に入れる（上の bomb7・SHOTMV）
@@ -285,19 +288,21 @@ const VS = (function () {
     drop11: { box: null, step: (q, s, w) => { const D = DROP11, v = q.vx / VPF; q.vx = (Math.abs(v) <= D.dec ? 0 : v - Math.sign(v) * D.dec) * VPF; q.vy -= D.g * VPF; if (s.my(q.y) >= D.ground) { q.life = 0; w.m.ev.push(['boom', q.x, q.y]); } } } };
   const BNC9 = 2;   // 跳ねたとき上へずらす px（$82:E9AA）
   // 毎 f：動いた位置が画面の箱 BOX9678 の外なら消える（$82:A8E2）。そうでなければ欄 mv の動き。時間では消えない（検証 119。〔訂正 試作 283〕前は 10 秒で消した）
-  const shotMv = (s, w) => { for (const q of w.shots) if (q.mv) { const K = SHOTMV[q.mv]; if (K.box && VM.outBox(K.box, s.mx(q.x) - s.camL, s.my(q.y) - s.camT)) { q.life = 0; continue; } K.step(q, s, w); } };
+  const shotMv = (s, w) => VM.shotMv(s, w, SHOTMV);
   const bomb7 = (s, w, x, y, vx, vy, dmg, vart, mv = 'fall') => { const q = { x, y, vx: vx * VPF, vy: vy * VPF, life: Infinity, big: 1, own: 0, dmg, art: 'shotEn', vart, mv, boom: 1, solidAfter: 4, t: 0 }; if (mv === 'bounce' || mv === 'drop11') q.thru = 1; w.shots.push(q); return q; };   // x・y は世界の m、vx・vy は画面の px／f（上が正）。消えるのは画面の箱の外・地形・自機
   // 飛ぶ機体とミサイルを出して動かす（上の FLY7・MIS7）。速さは画面の px／f（縦は下が正）
-  const fly7 = (s, w) => { const m = w.m, F = FLY7, M = MIS7, sx = e => s.mx(e.x) - s.camL, sy = e => s.my(e.y) - s.camT, move = e => { e.x += e.vxp * PX; e.y -= e.vyp * PX; };
+  const fly7 = (s, w) => { const m = w.m, F = FLY7, M = MIS7, sx = e => s.mx(e.x) - s.camL, sy = e => s.my(e.y) - s.camT, move = e => { e.x += e.vxp * PX; e.y -= e.vyp * PX; },
+      out = (y, vy) => { const e = mk('v7fly', F.hp, F.hr, { x: s.X(s.camL + F.x), y, ly: 1, col: '#8a6a4a', vxp: F.vx + A.rnd(s), vyp: vy, n: F.n }); s.fly.push(e); w.enemies.push(e); };   // 出す：縦 y（地図）、縦の速さ vy
     if (!s.flyEnd) { if (s.camL + F.org >= F.stop) s.flyEnd = 1; else if (!s.flyArm) { if (s.camT >= F.arm) s.flyArm = 1; }
-      else if (s.camT < F.go) { s.flyArm = 0; const e = mk('v7fly', F.hp, F.hr, { x: s.X(s.camL + F.x), y: m.y, ly: 1, col: '#8a6a4a', vxp: F.vx + A.rnd(s), vyp: 0, n: F.n }); s.fly.push(e); w.enemies.push(e); } }
+      else if (s.camT < F.go) { s.flyArm = 0; out(m.y, 0); } }
+    s.f7++; while (s.f7i < FLY7T.length && s.f7 > FLY7T[s.f7i][0]) { const r = FLY7T[s.f7i++]; out(r[1] === null ? m.y : s.Y(s.camT + r[1]), r[2]); }   // 〔試作 290〕時間の表の 8 機
     for (const e of s.fly) { if (e.hp <= 0) continue;
       if (e.vxp > F.vmax) e.vxp -= F.acc;
       if (e.n > 0 && Math.floor(A.rnd(s) * F.p) === 0) { e.n--; bomb7(s, w, e.x, e.y, M.vx, 0, M.dmg, 'v7missile', 'mis7'); }
       move(e); if (VM.outBox(VM.BOX9660, sx(e), sy(e))) e.hp = -1; }
     s.fly = s.fly.filter(e => e.hp > 0); };
   SCN[7] = {
-    start(s, w) { const m = w.m; A.fullHp(w, 256); s.limL = 0; s.limR = null; s.todo = s.d.objs.map(o => ({ k: o[0], x: o[1], y: o[2], sub: o[3] })); s.act = []; s.fly = []; s.flyArm = 0; s.flyEnd = 0; s.tq = []; s.bq = []; say(s, '地上の基地。右の端のサイロへ進め', 5); },
+    start(s, w) { const m = w.m; A.fullHp(w, 256); s.limL = 0; s.limR = null; s.todo = s.d.objs.map(o => ({ k: o[0], x: o[1], y: o[2], sub: o[3] })); s.act = []; s.fly = []; s.flyArm = 0; s.flyEnd = 0; s.f7 = 0; s.f7i = 0; s.tq = []; s.bq = []; say(s, '地上の基地。右の端のサイロへ進め', 5); },
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
       // くり返す地面：512 px 進むごとに、カメラの左の限界が進む（3 回まで）
       if (!s.boss) s.limL = Math.max(s.limL, Math.min(1536, Math.floor(s.camL / 512) * 512));
