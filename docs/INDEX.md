@@ -236,7 +236,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、61 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、62 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -281,6 +281,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-36.md` | 設計の見直し 36 回目（2026-12-17）：任務 6 の人型 R21 を人型の決まりの 1 行に |
 | `handoff/design-review-37.md` | 設計の見直し 37 回目（2026-12-17）：場の印で飛ぶ形と地面の形を切りかえる決まりを 1 つに（R14・R25） |
 | `handoff/design-review-38.md` | 設計の見直し 38 回目（2026-12-17）：任務 2 の最後の敵 R9 を人型の決まりの行に |
+| `handoff/design-review-39.md` | 設計の見直し 39 回目（2026-12-17）：試合 3 人目（と R9）の近くの打撃の拍。場の限界の壁は保留 |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/hitbox-body-20261216.md` | 当たり判定を機体の胴体の形から作る（試作 218、2026-12-16） |
