@@ -13,6 +13,7 @@ const VS = (function () {
     const sc = SCN[n]; A.setGame(w, sc.game);   // 作品は場面の表の欄 game（ヴァルケンの場面はこのファイル、レイノス2 の任務は l2scene.js が入れる）
     const d = D[n], H = d.H, W = d.W, { ow: vw, oh: vh } = A.gameUnits(sc.game), s = w.st = { n, d, H, W, vw, vh, camL: 0, camT: 0, t: 0, f: 0, name: d.name, msg: '', msgT: 0, dyn: [], gone: [], seed: 4649, next: null, light: sc.light || null };   // light：画面の明るさの決まり（場面の表の欄。描くのは page.html の LIGHT）
     if (sc.hurt) w.hurtK = sc.hurt(s);   // 受ける傷の倍率を場面が決める物（レイノス2 の L2HURT）
+    if (sc.harm) w.harm = sc.harm(s, w);   // 敵の傷の受け方を場面が決める物（レイノス2 の l2harm。sim.js の harmEn）
     if (sc.arm) w.armOf = sc.arm(s, w);   // 的の装甲を場面が決める物（レイノス2 の l2armOf。sim.js の armOf）
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     const E = 64; // 地図の端は壁（ステージ3 と同じ）

@@ -352,8 +352,8 @@ function shotE(s, row) { return s.E != null ? s.E : shotDmg(s, row) * (s.eJ || D
 //  原作の近・中・遠の威力を持つ弾（レイノス2。pw）は、的の装甲で数えた傷 × 一式の 1 あたりの J（eJ）。主砲などエネルギーそのもの（E）を持つ弾は E。ほかは威力 × eJ。enJ の無い世界（試験）は原作の威力のまま
 // 2026-12-16 訂正：案 H のとき、E も eJ も持たない弾（ヴァルケン・レイノスの自機の弾）の威力を J に直さずに返していて、レイノスの敵（耐久力を原作の数で持つ）が 1 発で倒れていた。今は全部の弾が「エネルギー ÷ w.enJ」
 //  作品の単位の J は割り切れない数なので、割った結果を 1e-9 に丸める（3 × 18 × 2613.33… ÷（18 × 2613.33…）が 2.9999999999999996 になり、耐久力 3 の敵に 1e-16 が残るのを防ぐ。自機の loseJ と同じ考え）
-// 敵に傷 d を与える（耐久を減らす）。物が欄 hq に配列を持つときは 1 発ごとの傷を積む（レイノス2 の撃たれた反応は 1 発ごとに数える。検証 161。試作 294）
-function harmEn(en, d) { en.hp -= d; if (en.hq) en.hq.push(d); }
+// 敵に傷 d を与える（耐久を減らす）。傷の受け方を場面が決める物（レイノス2 の l2harm：撃たれた反応と傷を受けない間。検証 211）は w.harm が受ける。〔訂正 試作 304〕前は物の欄 hq に 1 発ごとの傷を積み、場面が f ごとに数えた
+function harmEn(w, en, d) { if (w.harm) w.harm(en, d); else en.hp -= d; }
 // レイノス2 の傷の式（解析 43、検証 161・162 章。プ：$06033088）：傷 ＝ 四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0。係数と引く値は的の装甲の行 row（弾の種類 ty の列）。
 //  威力 pw を持つ弾（レイノス2 の自機の武器・敵の弾の記録）は、当たった時に的の装甲で数える（〔試作 297〕前は撃つ時に決めた傷を弾が持ち、敵はどれも行 4 で数えていた）。
 //  的の装甲の行は世界の係 w.armOf（レイノス2 の任務が入れる。自機は自機の表、敵は種類の装甲の番号）。係の無い世界・番号の無い物は L2ARM_STD
@@ -524,7 +524,7 @@ const KITS = {
         const x0 = fr.muz[0], y0 = fr.muz[1], ux = Math.cos(m.aim), uy = Math.sin(m.aim), ds = 4 * PXM; let x = x0, y = y0, hitE = null;
         for (let d = 0; d < VWPN.laLen * PXM; d += ds) { x = x0 + ux * d; y = y0 + uy * d; if (solidAt(x, y)) break; for (const en of w.enemies) if (en.hp > 0 && !en.ally && hitEn(en, x, y)) { hitE = en; break; } if (hitE) break; }
         m.beam = [x0, y0, x, y];
-        if (hitE && a.cd < HALF_F) { a.cd = VWPN.laHit * F; if (!hitE.inv) harmEn(hitE, VWPN.laDmg[L] * DMGJ / w.enJ); m.ev.push(['spark', x, y]); if (hitE.hp <= 0) { if (hitE.type === 'box') { w.items.push({ x: hitE.x, y: hitE.y, kind: boxKind(hitE.sub || 2), t: 0 }); } else m.ev.push(['boom', hitE.x, hitE.y]); } } } }
+        if (hitE && a.cd < HALF_F) { a.cd = VWPN.laHit * F; if (!hitE.inv) harmEn(w, hitE, VWPN.laDmg[L] * DMGJ / w.enJ); m.ev.push(['spark', x, y]); if (hitE.hp <= 0) { if (hitE.type === 'box') { w.items.push({ x: hitE.x, y: hitE.y, kind: boxKind(hitE.sub || 2), t: 0 }); } else m.ev.push(['boom', hitE.x, hitE.y]); } } } }
     if (k === 2) {   // ミサイル：2 発（5 フレームおき）。L1 はまっすぐ速くなる、L2・L3 は近い敵へ向きを変える（実）。反動はない（自分で飛ぶ）
       const mis = () => { const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = (L ? VWPN.msHomeV : VWPN.msV) * 60 * PXM; w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: 3, big: 0, own: 1, wd: VWPN.msDmg, pm: L ? 2 : 1 }); m.ev.push('mg'); };
       if (a.ms2 >= 0) { a.ms2 -= dt; if (a.ms2 < 0) mis(); }
@@ -1063,7 +1063,7 @@ function stepShots(w, fr, dt) {
     if (!s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y) && s.skid) { s.vx *= s.skid; s.vy = 0; s.grav = 1; s.thru = 1; s.skid = 0; }
     if (!s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
       if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && hitEn(en, s.x, s.y)) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
-        if (!en.inv) harmEn(en, enDmg(w, s, en)); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
+        if (!en.inv) harmEn(w, en, enDmg(w, s, en)); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
     if (!dead && s.own && !s.nohit) for (const en of w.enemies) {
       if (en.hp <= 0 || en.ally) continue; // 味方には自機側の弾は当たらない
       const sh = kindOf(en).shield; if (sh) { // 盾：前の箱に当たった弾は消える（種類の表の shield）
@@ -1076,7 +1076,7 @@ function stepShots(w, fr, dt) {
         if (s.punch && en.w) { const L = Math.hypot(s.vx, s.vy) || 1, J = VWPN.puImp; impulse(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); if (s.own) impulse(m, s.x, s.y, -J * s.vx / L, -J * s.vy / L); }   // パンチ：腕の重さ × 振る速さで押し、殴った側も同じだけ押し返される（ユーザーの決定 2026-12-16）
         else if (en.w && !s.light) { const L = Math.hypot(s.vx, s.vy) || 1, J = shotP(s, shotE(s, armOf(w, en)), L); impulse(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); } // 物理で立っている敵は、被弾で押される
         if (s.per) s.hitAge = s.age; else { if (once) (once.hitSet = once.hitSet || new Set()).add(en); if (!s.pierce) dead = true; }   // 突き抜ける光（E-AS）：相手ごとに 1 回【案：原作は 4 フレームごとに当たりを見る】
-        if (!en.inv) harmEn(en, enDmg(w, s, en)); if (s.boom) s.hitEn = 1; m.ev.push(['spark', s.x, s.y]);   // 爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
+        if (!en.inv) harmEn(w, en, enDmg(w, s, en)); if (s.boom) s.hitEn = 1; m.ev.push(['spark', s.x, s.y]);   // 爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
         if (en.hp <= 0) { if (kindOf(en).item) { w.items.push({ x: en.x, y: en.y, kind: boxKind(en.sub == null ? 2 : en.sub), t: 0 }); m.ev.push(['spark', en.x, en.y + 1]); } else m.ev.push(['boom', en.x, en.y + (kindOf(en).form === 'mech' ? 4 : 0)]); }
         break;
       }
@@ -1096,7 +1096,7 @@ function stepShots(w, fr, dt) {
       //  爆発は時計 & 7 が 0 の拍ごとに数え、4 回で消える（25〜32 f）。消える拍にも当たりを見るので、敵に当たったとき 2 回、地形のとき 4 回（出た拍がちょうど 16・8 の倍数の時だけ 1 回多い。検証 187。〔訂正 試作 300〕解析 31 の「1〜2 回・3〜4 回」は誤り）。
       //  試作は 2 回・4 回分を爆発の点で一度に入れる。原作は約 30 f に分けて入れ、その間に爆発の点が上へ約 13 px 上がって戻る【未：試作は分けない】。150BZ・203BZ の爆発は見た目だけ（$795A は当たりを見ない）
       const n = s.boomN ? (s.hitEn ? 2 : 4) : 0, k = shotDmg(s) > 0 ? n / shotDmg(s) : 0;
-      if (k > 0) for (const en of w.enemies) if (en.hp > 0 && !en.ally && !en.inv && hitEn(en, s.x, s.y)) { harmEn(en, enDmg(w, s, en) * k); break; }
+      if (k > 0) for (const en of w.enemies) if (en.hp > 0 && !en.ally && !en.inv && hitEn(en, s.x, s.y)) { harmEn(w, en, enDmg(w, s, en) * k); break; }
       s.boom = 0; }
     if (dead && s.boom && !s.own) { m.ev.push(['boom', s.x, s.y]); s.boom = 0; }   // 敵の弾の爆発：見た目だけ（試作 190。直に当たったときは威力そのまま。原作の爆発の物は自機にも 1 ずつ入りうるが、今は撃つ敵がいないので入れていない）
     if (dead) w.shots.splice(i, 1);
