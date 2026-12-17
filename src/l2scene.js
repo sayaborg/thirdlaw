@@ -390,7 +390,7 @@
   // 任務 1 の最後の敵（$060A4924。本体 物体 108・動き $060A4A6C。レイノス2 解析 55 の 5 章・57 の 5 章。プ＋実）
   //  本体：18 段の決まった並び（表 $060A4C24）をくり返す。dx ＝ 自機 − 本体の横。A：|dx| ≤ 176 なら速く離れる（480 まで）、≤ 480 ならゆっくり離れる 180 f、それより遠いと速く寄る（176 まで）。
   //   B：≤ 176 なら速く寄る 120 f、≤ 480 なら速く寄る 180 f、遠いとゆっくり寄って 176 で速く寄る 120 f。寄る：ゆっくり寄る（傷 100 か 360 f で終わる）。合わせる：ゆっくり ±16 px まで。止まる：1/16 ずつ 0 へ。待つ：60 f。
-  //   ゆっくり＝1/16 ずつ 3 px／f まで、速く＝2/16 ずつ 7.875 px／f まで。向きは自機の方【推定】。止まった後の絵の終わりを待つ分は入れていない【未】
+  //   ゆっくり＝1/16 ずつ 3 px／f まで、速く＝2/16 ずつ 7.875 px／f まで。向きは自機の方【推定】。止まった後の絵の終わりを待つ分は入れていない【未】→ 〔訂正 試作 307〕検証 227（プ＋実）：止まる段は速さが 0 になった f のあと rest（19）f 止まったまま（段 $060A4ED0：絵のこまが尽きるまで）。行のあいだには何もしない 1 f（$060A4C00：次の行へ進む）がある。前はどちらも無かった
   //  部品（本体からのずれ。右向きのとき、左向きは横が逆。縦は原作の向き）：109（5000）・110 光線（1300）・111（800）・112 誘導弾の砲（1800）。部品は毎 f 本体に付いて動く。
   //   110：自機が前・横 90〜500 px・自機が本体の 50 px 上より下のとき、150 f のあいだ毎 f 前へ（記録 $06039164、16 px／f）。間は実測 414 f。
   //   111：自機が前のとき 240 f に 4 f おき 60 発（$06039178、10 px／f、自機へ）。間は実測 1176 f。
@@ -403,7 +403,7 @@
   //   〔訂正 試作 225〕前の「109 の 4 発（$06039128）と本体の誘導弾 3 発」は誤り（解析 58）：109 は 1 発だけ。誘導弾 3 発は近くの歩く機体の別種 $060A2BB4 の物（試作には出し方を問い合わせ中【未】→ 試作 225 で入れた。検証 212.3）
   // R11 が倒れた時（$060A5054。検証 184。プ＋実）：本体はこわれる段に入り、部品 110・111・112 を 1 f 後、109 を 180 f 後にこわし、240 f で全部消えて任務の終わりの印（$0602F9D0）。
   //  〔訂正 試作 299〕前は本体が倒れた f に部品を全部消し、任務もその f に終わった【推定】。QZ の QZDIE（部品をこわす時刻が乱数）と同じ「こわれる段」の形【案：1 つの決まりにそろえる】
-  const R11 = { die: { len: 240, parts: [[1, [1, 2, 3]], [180, [0]]] }, seq: ['A', 'stop', 'wait', 'near', 'B', 'stop', 'wait', 'match', 'stop', 'wait', 'wait', 'B', 'near', 'A', 'stop', 'wait', 'wait', 'match'], close: 176, far: 480, slow: [1 / 16, 3], fast: [2 / 16, 7.875], tol: 16, wait: 60, nearT: 360, nearHp: 100,
+  const R11 = { die: { len: 240, parts: [[1, [1, 2, 3]], [180, [0]]] }, seq: ['A', 'stop', 'wait', 'near', 'B', 'stop', 'wait', 'match', 'stop', 'wait', 'wait', 'B', 'near', 'A', 'stop', 'wait', 'wait', 'match'], close: 176, far: 480, slow: [1 / 16, 3], fast: [2 / 16, 7.875], tol: 16, wait: 60, rest: 19, nearT: 360, nearHp: 100,
     parts: [[71, -77, 5000], [140, -157, 1300], [-182, -166, 800], [-103, -166, 1800]],
     beam: { x: [90, 500], up: 50, len: 150, cyc: 414, rec: '06039164' }, gun: { len: 240, every: 4, cyc: 1176, rec: '06039178' },
     msl: { wait: [900, 720], hi: 64, k: 3 / 4, n: 5, every: 32, at: [[56, -60], [32, -68], [8, -76]], turn: 10 },
@@ -480,16 +480,17 @@
     '60A4924'(s, w, e) { const m = w.m, Q = R11, dx = (m.x - e.x) / PX, d = Math.abs(dx), to = Math.sign(dx) || 1;   // 上の R11
       if (e.si == null) { e.si = -1; e.st = null; e.vx = 0; e.die = Q.die; e.parts = Q.parts.map(q => { const p = mk('l2part', q[2], [14, 10], { x: e.x, y: e.y, ly: 1, col: '#7a7a6a', qo: q }); w.enemies.push(p); return p; }); e.cb = 0; e.cg = 0; e.cm = Q.msl.wait[0]; e.mi = 0; e.mn = 0; e.c9 = Q.gun9.wait; e.s9 = 'wait'; e.g9 = 0; e.face = 1; }   // 顔は始めに右
       const mv = (dir, sp) => { e.vx = A.clamp(e.vx + dir * sp[0], -sp[1], sp[1]); };
-      if (!e.st) { e.si = (e.si + 1) % Q.seq.length; const k = Q.seq[e.si]; e.st = { k, t: 0, hp: e.hp };
+      if (!e.st) { e.si = (e.si + 1) % Q.seq.length; const k = Q.seq[e.si]; e.st = { k, t: -1, hp: e.hp };   // t −1：行を選ぶ f（$060A4C00）は何もしない
         if (k === 'A') Object.assign(e.st, d <= Q.close ? { dir: -to, sp: Q.fast, end: x => x >= Q.far - Q.tol } : d <= Q.far ? { dir: -to, sp: Q.slow, T: 180 } : { dir: to, sp: Q.fast, end: x => x <= Q.close + Q.tol });
         else if (k === 'near' || k === 'match') e.st.dir = to;   // 寄る・合わせるも始めに向きを決める
         else if (k === 'B') Object.assign(e.st, d <= Q.close ? { dir: to, sp: Q.fast, T: 120 } : d <= Q.far ? { dir: to, sp: Q.fast, T: 180 } : { dir: to, sp: Q.slow, end: x => x <= Q.close + Q.tol, then: { sp: Q.fast, T: 120 } }); }
       const S = e.st; S.t++;
+      if (S.t > 0) {   // 行を選んだ f（t 0）は何もしない
       if (S.k === 'A' || S.k === 'B') { mv(S.dir, S.sp); if ((S.T && S.t >= S.T) || (S.end && S.end(d))) { if (S.then) Object.assign(S, S.then, { t: 0, end: null, then: null }); else e.st = null; } }
       else if (S.k === 'near') { mv(S.dir, Q.slow); if (S.t >= Q.nearT || S.hp - e.hp >= Q.nearHp) e.st = null; }
       else if (S.k === 'match') { mv(S.dir, Q.slow); if (d <= Q.tol) e.st = null; }
-      else if (S.k === 'stop') { e.vx -= Math.sign(e.vx) * Math.min(Math.abs(e.vx), Q.slow[0]); if (e.vx === 0) e.st = null; }
-      else if (S.t >= Q.wait) e.st = null;
+      else if (S.k === 'stop') { if (e.vx !== 0) { e.vx -= Math.sign(e.vx) * Math.min(Math.abs(e.vx), Q.slow[0]); S.z = 0; } else if (++S.z > 1 + Q.rest) e.st = null; }   // 速さ 0 を見た f（絵を替える。$060A4E7C の終わり）と、絵の終わりを待つ rest f（$060A4ED0）
+      else if (S.t >= Q.wait) e.st = null; }
       e.x += e.vx * PX; if (!l2see(s, e, L2SEE.r11)) e.face = Math.sign(m.x - e.x) || e.face;   // 顔は本体が見える画面を 300 px ずつ広げた枠の外へ出た f に自機の方へ（検証 213。$0602085E（r1＝$DA80）→ $060332EC）
       for (const p of e.parts) { p.x = e.x + e.face * p.qo[0] * PX; p.y = e.y - p.qo[1] * PX; }
       const [p109, p110, p111, p112] = e.parts, front = (p, lo, hi) => { const q = (m.x - p.x) / PX * e.face; return q > lo && q < hi; };
