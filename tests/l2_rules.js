@@ -6,7 +6,7 @@ let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : 
 const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
 const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 1. 車の装甲（検証 29.2 の例）：威力 233 の種類 0 は ほかの車 14・先頭 7、威力 3966 は 276・184
-{ const f = (pw, a) => T.l2f(pw, 0, T.L2ARM[a]); const got = [f(233, 29), f(233, 28), f(3966, 29), f(3966, 28)];
+{ const f = (pw, a) => S.armDmg(pw, 0, T.L2AR.en[a]); const got = [f(233, 29), f(233, 28), f(3966, 29), f(3966, 28)];
   say(got.join() === '14,7,276,184', '車の装甲：威力 233 → 小さい車 ' + got[0] + '・先頭 ' + got[1] + '、威力 3966 → ' + got[2] + '・' + got[3] + '（原作 14・7・276・184）'); }
 // 2. 爆発の点（検証 27.1）：点の間 16 なら横 0・23.5 で当たり、24.5 で外れ。点の間 8 なら 15.5 で当たり、16.5 で外れ（ちょうど 8・24 の線だけ外れる所は、小数の位置では測らない）
 { const { w, s } = mk(21); w.ghost = 0; const c = T.meAt(s, w), res = [];
@@ -58,9 +58,9 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 9. 味方の傷と罰点（検証 40.1・41）：敵の弾は味方の装甲で減る（記録 $06039114 の威力 457 は装甲 5 で 30）。倒されると任務 1 の地上の味方は罰点 ＋600、任務 6 の艇は 0
 { const res = [];
   for (const n of [21, 26]) { const { w, s } = mk(n); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const o = s.d.l2.sp.find(q => q[2] === 'a'), m = w.m, d = s.X(Math.max(o[0], s.d.l2.keys[o[10]]) + 10) - m.x;   /* 組の鍵の先へ */ m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); s.todo.forEach(t => { if (t.o[2] !== 'a') t.done = 1; });
-    run(w, 2); const a = s.mine[0]; if (!a) { res.push(n + ' 出ない'); continue; } const h0 = a.hp; w.shots.push({ x: a.x, y: a.y, vx: 0, vy: 0, life: 1, big: 1, own: 0, rec: '06039114', dB: [1, 3], age: 0 }); run(w, 1); const dmg = h0 - a.hp;
-    a.hp = 1; w.shots.push({ x: a.x, y: a.y, vx: 0, vy: 0, life: 1, big: 1, own: 0, rec: '06039114', dB: [1, 3], age: 0 }); const dp0 = s.pen; run(w, 1); res.push([n, dmg, s.pen - dp0, a.hp <= 0 ? 1 : 0]); }
-  const f = (pw, r) => T.l2f(pw, 0, T.L2ARM[r]);
+    run(w, 2); const a = s.mine[0]; if (!a) { res.push(n + ' 出ない'); continue; } const h0 = a.hp; w.shots.push({ x: a.x, y: a.y, vx: 0, vy: 0, life: 1, big: 1, own: 0, rec: '06039114', ...T.l2wd('06039114'), age: 0 }); run(w, 1); const dmg = h0 - a.hp;
+    a.hp = 1; w.shots.push({ x: a.x, y: a.y, vx: 0, vy: 0, life: 1, big: 1, own: 0, rec: '06039114', ...T.l2wd('06039114'), age: 0 }); const dp0 = s.pen; run(w, 1); res.push([n, dmg, s.pen - dp0, a.hp <= 0 ? 1 : 0]); }
+  const f = (pw, r) => S.armDmg(pw, 0, T.L2AR.en[r]);
   say(res.every(Array.isArray) && res[0][1] === f(457, 5) && res[1][1] === f(457, 42) && res[0][2] === 600 && res[1][2] === 0 && res[0][3] && res[1][3], '味方の傷と罰点（任務・傷・罰点）：' + res.map(r => Array.isArray(r) ? r.slice(0, 3).join('・') : r).join('、') + '（原作 傷 ' + f(457, 5) + '・' + f(457, 42) + '、DP 600・0）'); }
 // 10. 任務 6 の艇 R31（検証 41.2）：120 f 待ってから 123 f ごとに記録 $06039330 を右へ（味方の弾。3 発の列）
 { const { w, s } = mk(26); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const o = s.d.l2.sp.find(q => q[2] === 'a'), m = w.m, d = s.X(s.d.l2.keys[o[10]] + 10) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); const ts = [];
@@ -152,4 +152,13 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 { const { w, s } = mk(22); const sl = [], wk = [], rn = []; for (let i = 0; i < 200; i++) { sl.push(T.r9seg(s, 'slow', 1)); wk.push(T.r9seg(s, 'walk', -1)); rn.push(T.r9seg(s, 'run', 1)); }
   const okS = sl.every(q => q[0] === -5 / 16 && q[1] >= 0 && q[1] <= 127), okW = wk.every(q => q[0] === -10 / 16 && q[1] <= 127), okR = rn.every(q => q[0] === 'run' && q[1] >= 53 && q[1] <= 180);
   say(okS && okW && okR, 'R9 の段：ゆっくり ' + sl[0][0] + ' px／f（自機が右なら左へ）、歩く ' + wk[0][0] + '（自機が左なら左へ）、長さ ' + Math.min(...sl.map(q => q[1])) + '〜' + Math.max(...sl.map(q => q[1])) + '、走る ' + Math.min(...rn.map(q => q[1])) + '〜' + Math.max(...rn.map(q => q[1])) + ' f（原作 0〜127・53〜180）'); }
+// 23. 敵ごとの装甲（検証 162・172 章。試作 297）：自機の弾は当たった時に的の装甲の行で数える。任務 6 の MG-120 の近（威力 1200・種類 0）は、行 35（60A013C）78・行 39（60A1CA8）12・行 40（60A3108）49・行 9（60A37A4）0。
+//  緑の爆弾（行 8：[1000, 0]）は MG-100 の遠（威力 100）でも 10 減る。自機は自機の表（敵の弾の記録 $06039114 の近 457 → 24。倍率の前）。番号の無い物は行 4
+{ const { w, s } = mk(26); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; w.enemies.length = 0; const m = w.m, got = {};
+  const hit = (h, wp, st) => { const e = { type: 'l2fly', ext: 1, h, par: 0, hp: 9999, hp0: 9999, hr: [20 * P, 20 * P], x: m.x + 60 * P, y: m.y, vx: 0, vy: 0, ly: 1, age: 0 }; w.enemies.push(e); const q = S.L2WPN[wp];
+    w.shots.push({ x: e.x, y: e.y, vx: 0, vy: 0, life: 1, big: 0, own: 1, pw: q.pw, pt: q.pt, wdB: q.bd, age: st, eJ: w.dmgJ }); S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); w.enemies.length = 0; return 9999 - e.hp; };
+  for (const h of ['60A013C', '60A1CA8', '60A3108', '60A37A4', '60A0158', 'none']) got[h] = hit(h, 'MG-120', 0);
+  s.d.l2.ar['60A0158'] = 8; const green = hit('60A0158', 'MG-100', 99); delete s.d.l2.ar['60A0158'];
+  const me = S.shotDmg({ pw: [457, 400, 114], pt: 0, wdB: [2, 4], age: 0 }, S.armOf(w, m)), want = { '60A013C': 78, '60A1CA8': 12, '60A3108': 49, '60A37A4': 0, none: 82 };
+  say(Object.keys(want).every(h => Math.abs(got[h] - want[h]) < 1e-6) && Math.abs(green - 10) < 1e-6 && me === 24, '敵ごとの装甲（MG-120 の近）：' + Object.keys(want).map(h => h + ' ' + got[h]).join('・') + '、緑の爆弾（行 8）に MG-100 の遠 ' + green + '、自機に記録 $06039114 の近 ' + me + '（原作の式 78・12・49・0・行 4 の 82、10、24）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

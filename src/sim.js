@@ -270,7 +270,7 @@ function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 
 //  hit：自機の耐久力・受ける傷の 1 あたり、en：敵の耐久力 1 あたり。どちらもバルカンの威力 1 あたりの J（DMGJ）の何倍か
 //  ヴァルケンはバルカンの単位。レイノスは 1 ＝ バルカン 18（敵の耐久力は原作の値 ＋ 1。解析 04 の 11 章）。レイノス2 は傷 1 ＝ L2K（MG-100 の中の段 26 ＝ バルカン 18。決定 2026-12-16）
 //  敵の耐久力は原作の数のまま持ち、弾のエネルギーを w.enJ で割って減らす（enDmg。換算はそこ 1 か所）
-function setGame(w, g) { w.game = g; w.dmgJ = GAME_U[g].hit * DMGJ; w.enJ = GAME_U[g].en * DMGJ; w.hurtK = null; w.hurtSum = 0; }   // hurtSum：受けた傷の合計 J（loseJ が足す。レイノス2 の画面の DP＝$2FFC40＋$2FFC42。検証 56.1）。hurtK：受ける傷の倍率の決まり（作品の係が入れる。レイノス2 は自機の動きの状態で変わる：vscene.js の L2HURT）
+function setGame(w, g) { w.game = g; w.dmgJ = GAME_U[g].hit * DMGJ; w.enJ = GAME_U[g].en * DMGJ; w.hurtSum = 0; }   // hurtSum：受けた傷の合計 J（loseJ が足す。レイノス2 の画面の DP＝$2FFC40＋$2FFC42。検証 56.1）。hurtK：受ける傷の倍率の決まり（作品の係が入れる。レイノス2 は自機の動きの状態で変わる：vscene.js の L2HURT）
 // 耐久力を満たす：n は面の作品の単位の数。hpK は別の作品の機体で出たときの倍率（機体の耐久力 J ÷ 面の作品の機体の耐久力 J。画面の applyMech が入れる）
 function fullHp(w, n) { const m = w.m; m.hp = m.hpMax = n * w.dmgJ * (w.hpK || 1); }
 // 自機が傷を受ける（n は面の作品の単位）。無敵（w.ghost）は loseJ が受けない
@@ -324,15 +324,24 @@ function touchMe(w, b) { const q = bodyBox(w.m, w.m.P); return q[0] < b[2] && q[
 // 弾が当たって相手を押す運動量 [N·s]（2026-12-16 案 A：作用・反作用）。砲から撃ち出す弾は、撃つときに撃った側が受けた反動と同じ運動量 p を持つ（fire・散弾・レイノスの武器が入れる）。
 // 撃つ側に反動を残さない弾（自分で飛ぶバズーカ・ミサイル、敵の砲台の弾など）は、弾のエネルギー E から 2E ÷ 速さ。光は押さない。傷（減る耐久力）は別に E で数える
 function shotP(s, E, L) { return s.light ? 0 : s.p != null ? s.p : 2 * E / L; }
-function shotE(s) { return s.E != null ? s.E : shotDmg(s) * (s.eJ || DMGJ); }   // 弾のエネルギー [J]（計画 E）。E があればそれ、無ければ 威力 × 威力 1 あたりの J
+function shotE(s, row) { return s.E != null ? s.E : shotDmg(s, row) * (s.eJ || DMGJ); }   // 弾のエネルギー [J]（計画 E）。E があればそれ、無ければ 威力 × 威力 1 あたりの J（row：的の装甲。威力 pw を持つ弾だけが使う）
 // 敵に与える威力 ＝ 弾のエネルギー ÷ 面の作品の敵の耐久 1 あたりの J（w.enJ）。エネルギーの決め方は弾の種類で 1 つ：
-//  原作の近・中・遠の傷を持つ弾（レイノス2。wdR）は、その傷 × 一式の 1 あたりの J（eJ）。主砲などエネルギーそのもの（E）を持つ弾は E。ほかは威力 × eJ。enJ の無い世界（試験）は原作の威力のまま
+//  原作の近・中・遠の威力を持つ弾（レイノス2。pw）は、的の装甲で数えた傷 × 一式の 1 あたりの J（eJ）。主砲などエネルギーそのもの（E）を持つ弾は E。ほかは威力 × eJ。enJ の無い世界（試験）は原作の威力のまま
 // 2026-12-16 訂正：案 H のとき、E も eJ も持たない弾（ヴァルケン・レイノスの自機の弾）の威力を J に直さずに返していて、レイノスの敵（耐久力を原作の数で持つ）が 1 発で倒れていた。今は全部の弾が「エネルギー ÷ w.enJ」
 //  作品の単位の J は割り切れない数なので、割った結果を 1e-9 に丸める（3 × 18 × 2613.33… ÷（18 × 2613.33…）が 2.9999999999999996 になり、耐久力 3 の敵に 1e-16 が残るのを防ぐ。自機の loseJ と同じ考え）
 // 敵に傷 d を与える（耐久を減らす）。物が欄 hq に配列を持つときは 1 発ごとの傷を積む（レイノス2 の撃たれた反応は 1 発ごとに数える。検証 161。試作 294）
 function harmEn(en, d) { en.hp -= d; if (en.hq) en.hq.push(d); }
-function enDmg(w, s) { return Math.round((s.wdR && s.eJ ? shotDmg(s) * s.eJ : shotE(s)) / w.enJ * 1e9) / 1e9; }   // 敵に与える威力（レイノス2 の弾は、原作の近・中・遠の傷を面の作品の単位に直す。試作 190）：エネルギー ÷ 面の作品の敵の耐久 1 あたりの J（ユーザーの決定 2026-12-04：J でそろえる）。主砲も E（1140 kJ。ヴァルケンの単位で 436）で（ユーザーの決定 2026-12-04：原作に無い武器だが、120mm 滑腔砲のような物として残す）
-function shotDmg(s) { if (s.wdR) { const a = s.age || 0, b = s.wdB || [Infinity, Infinity]; return s.wdR[a < b[0] ? 0 : a < b[1] ? 1 : 2]; }   // レイノス2：弾が出てからのフレーム数で、近・中・遠の威力を選ぶ（解析 43。プ：$06021DBA、武器の行の 44・45 バイト目。試作 173〜189 は撃った所からの距離で、境目は【仮】だった）
+// レイノス2 の傷の式（解析 43、検証 161・162 章。プ：$06033088）：傷 ＝ 四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0。係数と引く値は的の装甲の行 row（弾の種類 ty の列）。
+//  威力 pw を持つ弾（レイノス2 の自機の武器・敵の弾の記録）は、当たった時に的の装甲で数える（〔試作 297〕前は撃つ時に決めた傷を弾が持ち、敵はどれも行 4 で数えていた）。
+//  的の装甲の行は世界の係 w.armOf（レイノス2 の任務が入れる。自機は自機の表、敵は種類の装甲の番号）。係の無い世界・番号の無い物は L2ARM_STD
+//  L2ARM_STD：レイノス2 の多くの敵の行 4（damage_tables.json の enemy_armor[4]。どの種類の弾にも [700, 20000]）
+const L2ARM_STD = [[700, 20000], [700, 20000], [700, 20000]];
+function armDmg(pw, ty, row) { return Math.max(0, Math.round((pw * row[ty][0] - row[ty][1]) / 10000)); }
+function armOf(w, t) { return (w.armOf && w.armOf(t)) || L2ARM_STD; }
+// 近・中・遠（0・1・2）：弾が出てからのフレーム数 age が境 wdB[0] より小さければ近、wdB[1] より小さければ中（自機の武器：行の 44・45 バイト目。敵の弾の記録は ≤ なので記録の値 ＋1）
+function shotStage(s) { const a = s.age || 0, b = s.wdB || [Infinity, Infinity]; return a < b[0] ? 0 : a < b[1] ? 1 : 2; }
+function enDmg(w, s, en) { return Math.round((s.pw ? shotDmg(s, armOf(w, en)) * (s.eJ || w.dmgJ) : shotE(s)) / w.enJ * 1e9) / 1e9; }   // 敵に与える威力（レイノス2 の弾は、原作の近・中・遠の傷を面の作品の単位に直す。試作 190）：エネルギー ÷ 面の作品の敵の耐久 1 あたりの J（ユーザーの決定 2026-12-04：J でそろえる）。主砲も E（1140 kJ。ヴァルケンの単位で 436）で（ユーザーの決定 2026-12-04：原作に無い武器だが、120mm 滑腔砲のような物として残す）
+function shotDmg(s, row) { if (s.pw) return armDmg(s.pw[shotStage(s)], s.pt || 0, row || L2ARM_STD);   // レイノス2：弾が出てからのフレーム数で、近・中・遠の威力を選ぶ（解析 43。プ：$06021DBA、武器の行の 44・45 バイト目。試作 173〜189 は撃った所からの距離で、境目は【仮】だった）
   return s.wd != null ? s.wd : s.big ? CANNON.dmg : MG.dmg; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
 // ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
 //  0 VULCAN 1 LASER 2 MISSILE 3 PUNCH 4 NAPALM。レベルは 1〜3。need：次のレベルまでの P（L1→L2、L2→L3。表 $83:8458）
@@ -375,72 +384,72 @@ const GAME_U = { v: { px: PXM, fps: 60, ow: 256, oh: 224, hit: 1, en: 1, iframe:
 function gameUnits(g) { const u = GAME_U[g]; return { px: u.px, fps: u.fps, vpf: u.px * u.fps, ow: u.ow, oh: u.oh }; }
 // 表の行（解析 07）と撃って測った結果（解析 49）から tools/make_l2wpn.py が作る（決まりはその頭の説明）。手で書きかえず、作り直す（--check で同じかを確かめられる）
 //  k：'gun'（まっすぐ飛ぶ弾）・'ms'（止まった所から照準の向きへ速くなる弾）。hold：押し続けて撃てる。cd・rel・life はフレーム、v は px／f（ms は出たときの速さ）、acc は ms の毎フレームの速さの増え（px／f²）
-//  mag・res：弾倉と予備の弾倉（1 回撃つと 1 減る。予備が尽きると撃てない）。pw・bd・kr：傷 近・中・遠、境（f）、運動エネルギーの比。sp・grp・back は散る弾（make_l2wpn.py の説明）
+//  mag・res：弾倉と予備の弾倉（1 回撃つと 1 減る。予備が尽きると撃てない）。pw・pt・bd・kr：威力 近・中・遠（傷は当たった時に的の装甲で数える：armDmg）、弾の種類（装甲の表の列）、境（f）、運動エネルギーの比。sp・grp・back は散る弾（make_l2wpn.py の説明）
 //  入れていない武器：レーザー 4 つ（光の線）と MSL.100-S（斉射）【未】
 const L2WPN = {
 // L2WPN の行（tools/make_l2wpn.py が作る）
-  'MG-100': { k: 'gun', hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 8, pw: [68, 26, 5], bd: [4, 6], kr: 1 },
-  'MG-101': { k: 'gun', hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 10, pw: [68, 26, 5], bd: [5, 8], kr: 1 },
-  'MG-120': { k: 'gun', hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 10, pw: [82, 33, 12], bd: [5, 8], kr: 1.2 },
-  'MG-247A': { k: 'gun', hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 10, pw: [103, 68, 26], bd: [5, 8], kr: 1.5 },
-  'MG-248': { k: 'gun', hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 13, pw: [103, 68, 26], bd: [6, 10], kr: 1.5 },
-  'MG-250S': { k: 'gun', hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 13, pw: [124, 82, 33], bd: [5, 10], kr: 1.8 },
-  'MG-501': { k: 'gun', hold: 1, cd: 5, n: 2, mag: 50, res: 24, rel: 36, v: 16, life: 13, pw: [138, 103, 68], bd: [5, 10], kr: 2 },
-  'MG-551': { k: 'gun', hold: 1, cd: 5, n: 2, mag: 50, res: 24, rel: 36, v: 16, life: 16, pw: [152, 124, 84], bd: [6, 12], kr: 2.2 },
-  'MG-800': { k: 'gun', hold: 1, cd: 5, n: 2, mag: 50, res: 48, rel: 36, v: 16, life: 13, pw: [173, 138, 103], bd: [5, 10], kr: 2.5 },
-  'MGX-1000': { k: 'gun', hold: 1, cd: 5, n: 3, mag: 50, res: 48, rel: 36, v: 20, life: 18, pw: [208, 173, 138], bd: [10, 16], kr: 3 },
-  'GG-5714': { k: 'gun', hold: 1, cd: 5, n: 3, mag: 1000, res: 0, rel: 0, v: 16, life: 22, pw: [103, 68, 33], bd: [8, 16], kr: 1.5 },
-  'GG-7714': { k: 'gun', hold: 1, cd: 5, n: 3, mag: 1500, res: 0, rel: 0, v: 16, life: 22, pw: [138, 84, 54], bd: [8, 16], kr: 2 },
-  'GG-8014': { k: 'gun', hold: 1, cd: 4, n: 3, mag: 2000, res: 0, rel: 0, v: 16, life: 24, pw: [173, 103, 68], bd: [8, 16], kr: 2.5 },
-  'GG-8015': { k: 'gun', hold: 1, cd: 4, n: 3, mag: 2000, res: 0, rel: 0, v: 16, life: 22, pw: [173, 103, 68], bd: [8, 16], kr: 2.5, sp: ['p', 2.125] },
-  'GG-9044': { k: 'gun', hold: 1, cd: 4, n: 3, mag: 2500, res: 0, rel: 0, v: 16, life: 26, pw: [208, 124, 82], bd: [10, 20], kr: 3 },
-  'GG-9144F': { k: 'gun', hold: 1, cd: 4, n: 3, mag: 1000, res: 0, rel: 0, v: 16, life: 26, pw: [208, 139, 103], bd: [10, 20], kr: 3 },
-  'GG-XR1': { k: 'gun', hold: 1, cd: 3, n: 3, mag: 3000, res: 0, rel: 0, v: 16, life: 24, pw: [278, 152, 124], bd: [8, 16], kr: 4 },
-  'SG-V20': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 12, res: 12, rel: 77, v: 16, life: 16, pw: [208, 68, 33], bd: [10, 15], kr: 3, sp: ['p', 5.625], grp: 1, back: 15 },
-  'SG-V21': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 47, v: 16, life: 18, pw: [208, 68, 33], bd: [10, 15], kr: 3, sp: ['p', 5.625], grp: 1, back: 15 },
-  'SG-V30': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 62, v: 16, life: 16, pw: [243, 103, 54], bd: [8, 16], kr: 3.5, sp: ['p', 2.75], grp: 1, back: 15 },
-  'SG-V35': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 62, v: 16, life: 16, pw: [278, 138, 68], bd: [10, 14], kr: 4, sp: ['p', 5.625], grp: 1, back: 15 },
-  'SG-V4L': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 8, res: 12, rel: 47, v: 16, life: 26, pw: [313, 152, 82], bd: [10, 15], kr: 4.5, sp: ['p', 2.75], grp: 1, back: 15 },
-  'SG-V57': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 15, res: 10, rel: 77, v: 16, life: 13, pw: [348, 173, 103], bd: [10, 14], kr: 5, sp: ['p', 5.625], grp: 1, back: 15 },
-  'SG-V6S': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 12, res: 12, rel: 62, v: 16, life: 10, pw: [698, 348, 138], bd: [8, 16], kr: 10, sp: ['p', 6.25], grp: 1, back: 15 },
-  'ASR-15': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 24, res: 2, rel: 152, v: 64, life: 7, pw: [278, 208, 103], bd: [4, 6], kr: 4 },
-  'ASR-16': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 24, res: 2, rel: 92, v: 64, life: 6, pw: [278, 243, 138], bd: [4, 5], kr: 4 },
-  'ASR-16B': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 28, res: 2, rel: 122, v: 64, life: 6, pw: [348, 278, 173], bd: [4, 5], kr: 5 },
-  'ASR-17': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, pw: [418, 313, 208], bd: [3, 4], kr: 6 },
-  'ASR-18': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, pw: [558, 418, 278], bd: [3, 4], kr: 8 },
-  'ASR-19C': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 16, res: 4, rel: 212, v: 64, life: 8, pw: [698, 558, 348], bd: [5, 7], kr: 10 },
-  'MSL.45-A': { k: 'ms', hold: 1, cd: 31, n: 1, mag: 12, res: 0, rel: 0, v: 0.062, acc: 0.0281, life: 255, pw: [348, 348, 348], kr: 5 },
-  'MSL.47-A': { k: 'ms', hold: 1, cd: 31, n: 2, mag: 48, res: 0, rel: 0, v: 0.062, acc: 0.0278, life: 255, pw: [418, 418, 418], kr: 6 },
-  'MSL.48-VP': { k: 'ms', hold: 1, cd: 31, n: 1, mag: 12, res: 0, rel: 0, v: 0.0877, acc: 0.062, life: 255, pw: [558, 558, 558], kr: 8 },
-  'MSL.55-XP': { k: 'ms', hold: 1, cd: 61, n: 2, mag: 20, res: 0, rel: 0, v: 0.25, acc: 0.125, life: 255, pw: [698, 698, 698], kr: 10 },
-  'MSL.89-C': { k: 'ms', hold: 1, cd: 61, n: 1, mag: 20, res: 0, rel: 0, v: 0.1768, acc: 0.0967, life: 255, pw: [1048, 1048, 1048], kr: 15 },
-  'MSL.89-C2': { k: 'ms', hold: 1, cd: 61, n: 1, mag: 24, res: 0, rel: 0, v: 0.2258, acc: 0.1277, life: 255, pw: [1398, 1398, 1398], kr: 20 },
-  'PR-AT2': { k: 'gun', hold: 0, cd: 16, n: 1, mag: 24, res: 4, rel: 62, v: 24, life: 16, pw: [348, 208, 33], bd: [10, 13], kr: 5 },
-  'PR-FS1': { k: 'gun', hold: 0, cd: 16, n: 1, mag: 24, res: 6, rel: 62, v: 24, life: 16, pw: [558, 278, 68], bd: [10, 13], kr: 8 },
-  'PR-5T': { k: 'gun', hold: 0, cd: 16, n: 1, mag: 24, res: 6, rel: 77, v: 24, life: 18, pw: [698, 348, 138], bd: [12, 15], kr: 10 },
-  'PR-EX70': { k: 'gun', hold: 0, cd: 16, n: 1, mag: 24, res: 6, rel: 77, v: 24, life: 18, pw: [838, 418, 208], bd: [12, 15], kr: 12 },
-  'NPM-310': { k: 'gun', hold: 1, cd: 3, n: 1, mag: 800, res: 0, rel: 0, v: 10, life: 25, pw: [5, 103, 33], bd: [10, 20], kr: 0.1 },
-  'NPM-320': { k: 'gun', hold: 1, cd: 3, n: 1, mag: 1000, res: 0, rel: 0, v: 10, life: 25, pw: [5, 103, 86], bd: [10, 20], kr: 0.1 },
-  'NPM-380': { k: 'gun', hold: 1, cd: 3, n: 1, mag: 1200, res: 0, rel: 0, v: 10, life: 25, pw: [5, 173, 86], bd: [10, 20], kr: 0.1 },
-  'NPM-400': { k: 'gun', hold: 1, cd: 3, n: 1, mag: 1600, res: 0, rel: 0, v: 10, life: 25, pw: [5, 278, 138], bd: [10, 20], kr: 0.1 },
-  'RL-V4': { k: 'ms', hold: 0, cd: 61, n: 4, mag: 200, res: 0, rel: 0, v: 0, acc: 1, vmax: 31, life: 255, pw: [348, 348, 348], kr: 5 },
-  'GL-3B': { k: 'gun', hold: 1, cd: 9, n: 1, mag: 300, res: 0, rel: 0, v: 16, life: 60, pw: [348, 302, 106], bd: [21, 64], kr: 5 },
-  'G-VIPER': { k: 'gun', hold: 1, cd: 3, n: 1, mag: 1000, res: 0, rel: 0, v: 4, life: 30, pw: [5, 208, 103], bd: [10, 20], kr: 0.1 },
-  'A101-EZ': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 20, res: 0, rel: 0, v: 24, life: 10, pw: [348, 348, 19], bd: [2, 29], kr: 5 },
-  'A112-EZ': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 24, res: 0, rel: 0, v: 24, life: 10, pw: [418, 418, 19], bd: [2, 29], kr: 6 },
-  'C108-EZ': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 24, res: 0, rel: 0, v: 24, life: 10, pw: [558, 558, 33], bd: [2, 29], kr: 8 },
-  'C208-EZ': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 32, res: 0, rel: 0, v: 24, life: 10, pw: [698, 698, 33], bd: [2, 29], kr: 10 },
-  'D440-EZ': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 28, res: 0, rel: 0, v: 24, life: 10, pw: [1048, 1048, 68], bd: [2, 29], kr: 15 },
+  'MG-100': { k: 'gun', hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 8, pw: [1000, 400, 100], pt: 0, bd: [4, 6], kr: 1 },
+  'MG-101': { k: 'gun', hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 10, pw: [1000, 400, 100], pt: 0, bd: [5, 8], kr: 1 },
+  'MG-120': { k: 'gun', hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 10, pw: [1200, 500, 200], pt: 0, bd: [5, 8], kr: 1.2 },
+  'MG-247A': { k: 'gun', hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 10, pw: [1500, 1000, 400], pt: 0, bd: [5, 8], kr: 1.5 },
+  'MG-248': { k: 'gun', hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 13, pw: [1500, 1000, 400], pt: 0, bd: [6, 10], kr: 1.5 },
+  'MG-250S': { k: 'gun', hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 13, pw: [1800, 1200, 500], pt: 0, bd: [5, 10], kr: 1.8 },
+  'MG-501': { k: 'gun', hold: 1, cd: 5, n: 2, mag: 50, res: 24, rel: 36, v: 16, life: 13, pw: [2000, 1500, 1000], pt: 0, bd: [5, 10], kr: 2 },
+  'MG-551': { k: 'gun', hold: 1, cd: 5, n: 2, mag: 50, res: 24, rel: 36, v: 16, life: 16, pw: [2200, 1800, 1232], pt: 0, bd: [6, 12], kr: 2.2 },
+  'MG-800': { k: 'gun', hold: 1, cd: 5, n: 2, mag: 50, res: 48, rel: 36, v: 16, life: 13, pw: [2500, 2000, 1500], pt: 0, bd: [5, 10], kr: 2.5 },
+  'MGX-1000': { k: 'gun', hold: 1, cd: 5, n: 3, mag: 50, res: 48, rel: 36, v: 20, life: 18, pw: [3000, 2500, 2000], pt: 0, bd: [10, 16], kr: 3 },
+  'GG-5714': { k: 'gun', hold: 1, cd: 5, n: 3, mag: 1000, res: 0, rel: 0, v: 16, life: 22, pw: [1500, 1000, 500], pt: 0, bd: [8, 16], kr: 1.5 },
+  'GG-7714': { k: 'gun', hold: 1, cd: 5, n: 3, mag: 1500, res: 0, rel: 0, v: 16, life: 22, pw: [2000, 1232, 800], pt: 0, bd: [8, 16], kr: 2 },
+  'GG-8014': { k: 'gun', hold: 1, cd: 4, n: 3, mag: 2000, res: 0, rel: 0, v: 16, life: 24, pw: [2500, 1500, 1000], pt: 0, bd: [8, 16], kr: 2.5 },
+  'GG-8015': { k: 'gun', hold: 1, cd: 4, n: 3, mag: 2000, res: 0, rel: 0, v: 16, life: 22, pw: [2500, 1500, 1000], pt: 0, bd: [8, 16], kr: 2.5, sp: ['p', 2.125] },
+  'GG-9044': { k: 'gun', hold: 1, cd: 4, n: 3, mag: 2500, res: 0, rel: 0, v: 16, life: 26, pw: [3000, 1800, 1200], pt: 0, bd: [10, 20], kr: 3 },
+  'GG-9144F': { k: 'gun', hold: 1, cd: 4, n: 3, mag: 1000, res: 0, rel: 0, v: 16, life: 26, pw: [3000, 2008, 1500], pt: 0, bd: [10, 20], kr: 3 },
+  'GG-XR1': { k: 'gun', hold: 1, cd: 3, n: 3, mag: 3000, res: 0, rel: 0, v: 16, life: 24, pw: [4000, 2200, 1800], pt: 0, bd: [8, 16], kr: 4 },
+  'SG-V20': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 12, res: 12, rel: 77, v: 16, life: 16, pw: [3000, 1000, 500], pt: 0, bd: [10, 15], kr: 3, sp: ['p', 5.625], grp: 1, back: 15 },
+  'SG-V21': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 47, v: 16, life: 18, pw: [3000, 1000, 500], pt: 0, bd: [10, 15], kr: 3, sp: ['p', 5.625], grp: 1, back: 15 },
+  'SG-V30': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 62, v: 16, life: 16, pw: [3500, 1500, 800], pt: 0, bd: [8, 16], kr: 3.5, sp: ['p', 2.75], grp: 1, back: 15 },
+  'SG-V35': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 62, v: 16, life: 16, pw: [4000, 2000, 1000], pt: 0, bd: [10, 14], kr: 4, sp: ['p', 5.625], grp: 1, back: 15 },
+  'SG-V4L': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 8, res: 12, rel: 47, v: 16, life: 26, pw: [4500, 2200, 1200], pt: 0, bd: [10, 15], kr: 4.5, sp: ['p', 2.75], grp: 1, back: 15 },
+  'SG-V57': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 15, res: 10, rel: 77, v: 16, life: 13, pw: [5000, 2500, 1500], pt: 0, bd: [10, 14], kr: 5, sp: ['p', 5.625], grp: 1, back: 15 },
+  'SG-V6S': { k: 'gun', hold: 0, cd: 16, n: 16, mag: 12, res: 12, rel: 62, v: 16, life: 10, pw: [10000, 5000, 2000], pt: 0, bd: [8, 16], kr: 10, sp: ['p', 6.25], grp: 1, back: 15 },
+  'ASR-15': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 24, res: 2, rel: 152, v: 64, life: 7, pw: [4000, 3000, 1500], pt: 0, bd: [4, 6], kr: 4 },
+  'ASR-16': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 24, res: 2, rel: 92, v: 64, life: 6, pw: [4000, 3500, 2000], pt: 0, bd: [4, 5], kr: 4 },
+  'ASR-16B': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 28, res: 2, rel: 122, v: 64, life: 6, pw: [5000, 4000, 2500], pt: 0, bd: [4, 5], kr: 5 },
+  'ASR-17': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, pw: [6000, 4500, 3000], pt: 0, bd: [3, 4], kr: 6 },
+  'ASR-18': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, pw: [8000, 6000, 4000], pt: 0, bd: [3, 4], kr: 8 },
+  'ASR-19C': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 16, res: 4, rel: 212, v: 64, life: 8, pw: [10000, 8000, 5000], pt: 0, bd: [5, 7], kr: 10 },
+  'MSL.45-A': { k: 'ms', hold: 1, cd: 31, n: 1, mag: 12, res: 0, rel: 0, v: 0.062, acc: 0.0281, life: 255, pw: [5000, 5000, 5000], pt: 2, kr: 5 },
+  'MSL.47-A': { k: 'ms', hold: 1, cd: 31, n: 2, mag: 48, res: 0, rel: 0, v: 0.062, acc: 0.0278, life: 255, pw: [6000, 6000, 6000], pt: 2, kr: 6 },
+  'MSL.48-VP': { k: 'ms', hold: 1, cd: 31, n: 1, mag: 12, res: 0, rel: 0, v: 0.0877, acc: 0.062, life: 255, pw: [8000, 8000, 8000], pt: 2, kr: 8 },
+  'MSL.55-XP': { k: 'ms', hold: 1, cd: 61, n: 2, mag: 20, res: 0, rel: 0, v: 0.25, acc: 0.125, life: 255, pw: [10000, 10000, 10000], pt: 2, kr: 10 },
+  'MSL.89-C': { k: 'ms', hold: 1, cd: 61, n: 1, mag: 20, res: 0, rel: 0, v: 0.1768, acc: 0.0967, life: 255, pw: [15000, 15000, 15000], pt: 2, kr: 15 },
+  'MSL.89-C2': { k: 'ms', hold: 1, cd: 61, n: 1, mag: 24, res: 0, rel: 0, v: 0.2258, acc: 0.1277, life: 255, pw: [20000, 20000, 20000], pt: 2, kr: 20 },
+  'PR-AT2': { k: 'gun', hold: 0, cd: 16, n: 1, mag: 24, res: 4, rel: 62, v: 24, life: 16, pw: [5000, 3000, 500], pt: 1, bd: [10, 13], kr: 5 },
+  'PR-FS1': { k: 'gun', hold: 0, cd: 16, n: 1, mag: 24, res: 6, rel: 62, v: 24, life: 16, pw: [8000, 4000, 1000], pt: 1, bd: [10, 13], kr: 8 },
+  'PR-5T': { k: 'gun', hold: 0, cd: 16, n: 1, mag: 24, res: 6, rel: 77, v: 24, life: 18, pw: [10000, 5000, 2000], pt: 1, bd: [12, 15], kr: 10 },
+  'PR-EX70': { k: 'gun', hold: 0, cd: 16, n: 1, mag: 24, res: 6, rel: 77, v: 24, life: 18, pw: [12000, 6000, 3000], pt: 1, bd: [12, 15], kr: 12 },
+  'NPM-310': { k: 'gun', hold: 1, cd: 3, n: 1, mag: 800, res: 0, rel: 0, v: 10, life: 25, pw: [100, 1500, 500], pt: 2, bd: [10, 20], kr: 0.1 },
+  'NPM-320': { k: 'gun', hold: 1, cd: 3, n: 1, mag: 1000, res: 0, rel: 0, v: 10, life: 25, pw: [100, 1500, 1250], pt: 2, bd: [10, 20], kr: 0.1 },
+  'NPM-380': { k: 'gun', hold: 1, cd: 3, n: 1, mag: 1200, res: 0, rel: 0, v: 10, life: 25, pw: [100, 2500, 1250], pt: 2, bd: [10, 20], kr: 0.1 },
+  'NPM-400': { k: 'gun', hold: 1, cd: 3, n: 1, mag: 1600, res: 0, rel: 0, v: 10, life: 25, pw: [100, 4000, 2000], pt: 2, bd: [10, 20], kr: 0.1 },
+  'RL-V4': { k: 'ms', hold: 0, cd: 61, n: 4, mag: 200, res: 0, rel: 0, v: 0, acc: 1, vmax: 31, life: 255, pw: [5000, 5000, 5000], pt: 2, kr: 5 },
+  'GL-3B': { k: 'gun', hold: 1, cd: 9, n: 1, mag: 300, res: 0, rel: 0, v: 16, life: 60, pw: [5000, 4344, 1536], pt: 2, bd: [21, 64], kr: 5 },
+  'G-VIPER': { k: 'gun', hold: 1, cd: 3, n: 1, mag: 1000, res: 0, rel: 0, v: 4, life: 30, pw: [100, 3000, 1500], pt: 2, bd: [10, 20], kr: 0.1 },
+  'A101-EZ': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 20, res: 0, rel: 0, v: 24, life: 10, pw: [5000, 5000, 300], pt: 2, bd: [2, 29], kr: 5 },
+  'A112-EZ': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 24, res: 0, rel: 0, v: 24, life: 10, pw: [6000, 6000, 300], pt: 2, bd: [2, 29], kr: 6 },
+  'C108-EZ': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 24, res: 0, rel: 0, v: 24, life: 10, pw: [8000, 8000, 500], pt: 2, bd: [2, 29], kr: 8 },
+  'C208-EZ': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 32, res: 0, rel: 0, v: 24, life: 10, pw: [10000, 10000, 500], pt: 2, bd: [2, 29], kr: 10 },
+  'D440-EZ': { k: 'gun', hold: 0, cd: 31, n: 1, mag: 28, res: 0, rel: 0, v: 24, life: 10, pw: [15000, 15000, 1000], pt: 2, bd: [2, 29], kr: 15 },
 // L2WPN の行ここまで
 };
 // レイノス2 の武器を 1 回撃つ（弾 q.n 個）。運動エネルギー E ＝ kr × バルカン 1 発（試作 182）。反動 ＝ 2E／v を、同じ相手に 1 回だけ当たる組（grp）は 1 回ぶん、そうでなければ弾の数ぶん。弾はそれを等しく分けた運動量 p を持つ（案 A・B）
 //  ミサイル（ms）は反動なし（噴射で進む弾）。傷はいつも近（実）。ばらつき sp は原作の乱数の代わりに等しい間隔
 function l2Volley(w, m, fr, q) { const F = 1 / 60, E = q.kr * keMG(), n = q.n, c = Math.cos(m.aim), s_ = Math.sin(m.aim);
-  if (q.k === 'ms') { const v = pxf(q.v, PXM); for (let k = 0; k < n; k++) w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: m.vx + c * v, vy: m.vy + s_ * v, life: q.life * F, big: 0, own: 1, wdR: q.pw, pm: 1, acc: q.acc, vmax: q.vmax && pxf(q.vmax, PXM), ux: c, uy: s_, E }); return; }
+  if (q.k === 'ms') { const v = pxf(q.v, PXM); for (let k = 0; k < n; k++) w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: m.vx + c * v, vy: m.vy + s_ * v, life: q.life * F, big: 0, own: 1, pw: q.pw, pt: q.pt, pm: 1, acc: q.acc, vmax: q.vmax && pxf(q.vmax, PXM), ux: c, uy: s_, E }); return; }
   const v = pxf(q.v, PXM), J = 2 * E / v * (q.grp ? 1 : n), grp = q.grp ? {} : undefined; m.rcv += J / m.P.gunM;
   for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, u = 2 * f - 1, b = q.back ? f * q.back * PXM : 0;
     const da = q.sp && q.sp[0] === 'r' ? u * q.sp[1] * Math.PI / 180 : 0, p = q.sp && q.sp[0] === 'p' ? u * pxf(q.sp[1], PXM) : 0, ca = Math.cos(m.aim + da), sa = Math.sin(m.aim + da);
-    w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, big: 0, own: 1, wdR: q.pw, wdB: q.bd, E, p: J / n, grp }); } }
+    w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, big: 0, own: 1, pw: q.pw, pt: q.pt, wdB: q.bd, E, p: J / n, grp }); } }
 // slots：装備の名前（L2WPN）。無ければ任務 1 の始めの 3 つ（解析 42）
 function l2Arms(slots) { slots = slots || ['MG-120', 'MSL.45-A', 'SG-V20']; const ws = {}; for (const nm of slots) ws[nm] = { cd: 0, mag: L2WPN[nm].mag, res: L2WPN[nm].res, rel: 0 }; return { kit: 'l2', slots, cur: 0, ws, pf: false }; }   // 間・弾倉・込め直しは武器ごと（ws）
 function valkenArms() { return { kit: 'v', cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5], mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laOn: 0, ms2: -1, pf: false }; }
@@ -1026,7 +1035,7 @@ function stepShots(w, fr, dt) {
     if (!s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y) && s.skid) { s.vx *= s.skid; s.vy = 0; s.grav = 1; s.thru = 1; s.skid = 0; }
     if (!s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
       if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && hitEn(en, s.x, s.y)) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
-        if (!en.inv) harmEn(en, enDmg(w, s)); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
+        if (!en.inv) harmEn(en, enDmg(w, s, en)); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
     if (!dead && s.own && !s.nohit) for (const en of w.enemies) {
       if (en.hp <= 0 || en.ally) continue; // 味方には自機側の弾は当たらない
       const sh = kindOf(en).shield; if (sh) { // 盾：前の箱に当たった弾は消える（種類の表の shield）
@@ -1037,9 +1046,9 @@ function stepShots(w, fr, dt) {
       if (hit && once && once.hitSet && once.hitSet.has(en)) continue;
       if (hit) {
         if (s.punch && en.w) { const L = Math.hypot(s.vx, s.vy) || 1, J = VWPN.puImp; impulse(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); if (s.own) impulse(m, s.x, s.y, -J * s.vx / L, -J * s.vy / L); }   // パンチ：腕の重さ × 振る速さで押し、殴った側も同じだけ押し返される（ユーザーの決定 2026-12-16）
-        else if (en.w && !s.light) { const L = Math.hypot(s.vx, s.vy) || 1, J = shotP(s, shotE(s), L); impulse(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); } // 物理で立っている敵は、被弾で押される
+        else if (en.w && !s.light) { const L = Math.hypot(s.vx, s.vy) || 1, J = shotP(s, shotE(s, armOf(w, en)), L); impulse(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); } // 物理で立っている敵は、被弾で押される
         if (s.per) s.hitAge = s.age; else { if (once) (once.hitSet = once.hitSet || new Set()).add(en); if (!s.pierce) dead = true; }   // 突き抜ける光（E-AS）：相手ごとに 1 回【案：原作は 4 フレームごとに当たりを見る】
-        if (!en.inv) harmEn(en, enDmg(w, s)); if (s.boom) s.hitEn = 1; m.ev.push(['spark', s.x, s.y]);   // 爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
+        if (!en.inv) harmEn(en, enDmg(w, s, en)); if (s.boom) s.hitEn = 1; m.ev.push(['spark', s.x, s.y]);   // 爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
         if (en.hp <= 0) { if (kindOf(en).item) { w.items.push({ x: en.x, y: en.y, kind: boxKind(en.sub == null ? 2 : en.sub), t: 0 }); m.ev.push(['spark', en.x, en.y + 1]); } else m.ev.push(['boom', en.x, en.y + (kindOf(en).form === 'mech' ? 4 : 0)]); }
         break;
       }
@@ -1047,8 +1056,8 @@ function stepShots(w, fr, dt) {
     if (!dead && !s.own) { // 被弾：着弾点に力積。無敵でも弾は体に当たって止まる（押されず、傷は loseJ が受けない）
       if (bodyHit(m, P, s.x, s.y) && perDue(s) && !(s.grp && s.grp.hitMe)) { if (s.grp) s.grp.hitMe = 1;   // 散弾の 1 発は、自機にも 1 回だけ
         const L = Math.hypot(s.vx, s.vy) || 1;
-        if (s.dA) { const a = s.age || 0; s.dmg = s.dA[a <= s.dB[0] ? 0 : a <= s.dB[1] ? 1 : 2]; }   // レイノス2 の敵の弾：出てからのフレーム数で近・中・遠（a ≤ 記録[0] で近、≤ 記録[1] で中。解析 43。プ：$06032D30）
-        const E = (s.eJ || s.E) ? shotE(s) : s.dmg * w.dmgJ, Jh = shotP(s, E, L); pushMe(w, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける（shotP：反動と同じ。案 A）。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
+        //  威力 pw を持つ弾（レイノス2）は自機の装甲で数える（〔試作 297〕前は撃つ時に自機の表で数えた傷 dA を持っていた）。E を持つ弾（一式の武器）は E のまま
+        const row = armOf(w, m), E = s.E != null || s.eJ ? shotE(s, row) : (s.pw ? shotDmg(s, row) : s.dmg) * w.dmgJ, Jh = shotP(s, E, L); pushMe(w, s.x, s.y, Jh * s.vx / L, Jh * s.vy / L);   // 当たった弾の運動量を受ける（shotP：反動と同じ。案 A）。エネルギー ＝ 威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）
         if (s.per) s.hitAge = s.age; else dead = true;
         // 盾（guardMul）：前から来た弾だけを、弾の欄 guard の決まりで防ぐ。防いだ弾の勢いは上で機体に伝わる
         const k = guardMul(w, s.x, s.guard); if (k === 0) m.ev.push(['spark', s.x, s.y]); else { m.ev.push(['hit', s.x, s.y]); if (loseJ(w, E * k) && m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
@@ -1058,7 +1067,7 @@ function stepShots(w, fr, dt) {
     if (dead && s.boom && s.own) { m.ev.push(['boom', s.x, s.y]);   // 爆発（レイノス 解析 31。プ）：GL・MGL は爆発の物が残り、その点を当たりの箱に含む物 1 つに、威力 1 を 16 フレームごと（地形に当たったときは 8 フレームごと）に入れる。
       //  爆発は 24〜32 フレームで消えるので、敵に当たったとき 1〜2 回、地形のとき 3〜4 回。試作は 2 回・4 回分を一度に入れる【推定：回数は時刻の合わせ方で 1 つ変わる】。150BZ・203BZ の爆発は見た目だけ（$795A は当たりを見ない）
       const n = s.boomN ? (s.hitEn ? 2 : 4) : 0, k = shotDmg(s) > 0 ? n / shotDmg(s) : 0;
-      if (k > 0) for (const en of w.enemies) if (en.hp > 0 && !en.ally && !en.inv && hitEn(en, s.x, s.y)) { harmEn(en, enDmg(w, s) * k); break; }
+      if (k > 0) for (const en of w.enemies) if (en.hp > 0 && !en.ally && !en.inv && hitEn(en, s.x, s.y)) { harmEn(en, enDmg(w, s, en) * k); break; }
       s.boom = 0; }
     if (dead && s.boom && !s.own) { m.ev.push(['boom', s.x, s.y]); s.boom = 0; }   // 敵の弾の爆発：見た目だけ（試作 190。直に当たったときは威力そのまま。原作の爆発の物は自機にも 1 ずつ入りうるが、今は撃つ敵がいないので入れていない）
     if (dead) w.shots.splice(i, 1);
@@ -1069,4 +1078,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
