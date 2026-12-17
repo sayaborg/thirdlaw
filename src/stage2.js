@@ -89,7 +89,7 @@ const S2 = (function () {
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
   }
   function spawnBoss(w) {
-    const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: 181, sy: 304, ph: 0, tx: B2T.start[0], ty: B2T.start[1], mode: 0, mt: 0, tf: 0, burst: 0, stages: BOSS_HP.slice(1) }); place(s, b);
+    const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: 181, sy: 304, ph: 0, tx: B2T.start[0], ty: B2T.start[1], aim: null, lay: null, sel: 0, ang: 0, cnt: 0, row: 0, tf: 0, burst: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = [];
     for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [14, 14], { sx: 181, sy: 320, j, thrown: 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
     say(s, '機動兵器だ！', 3, '8C9F');
@@ -102,7 +102,7 @@ const S2 = (function () {
   //  y はどちらも 自機 ＋ (r & 127) − 64。地図の座標が box（x $2D90〜$2E7F・y $90〜$15F）の外なら前の点のまま。出てくる段の点は start（181, 144）。桁上がり C は 0 とした【推定】。
   //  状態が入れかわるのは ＋10 の段（撃ち方の切りかえ）を終えた時だが、段の中身は読んでいないので、実の長さ len（約 420 f・580 f）で入れかえる【推定】。点へ寄せる動き（$82:E6AB）は読んでいない近似のまま。
   //  〔訂正 試作 269〕前は表 BT（自機が画面の左にいた時に実測した 7 つの点）を 90 f ごとに 1〜3 先へ選んでいた。原作の決まりではなかった
-  const B2T = { start: [181, 144], mode: [{ every: 64, x: [152, 0], len: 420 }, { every: 32, x: [232, 63], len: 580 }], y: [-64, 127], box: [[0x2D90, 0x2E7F], [0x90, 0x15F]] };
+  const B2T = { start: [181, 144], mode: [{ every: 64, x: [152, 0] }, { every: 32, x: [232, 63] }], y: [-64, 127], box: [[0x2D90, 0x2E7F], [0x90, 0x15F]] };
 
   // 種類ごとの 1 フレームの動き（tick が e.type で引く。設計の見直し 17：前は tick の中の e.type の if の連なり）
   const MOVE = {
@@ -174,20 +174,31 @@ const S2 = (function () {
     // 画面の外：左端より後ろへ置いていかれたら脱落（原作：画面 x 8 未満で即死）。ほかの端は、大きく外れたら脱落（仮）
     if (s.phase === 1 && m.hp > 0 && !w.ghost && (psx < 8 || psx > 300 || psy < -44 || psy > 268)) { m.hp = 0; s.lost = '画面から置いていかれた'; m.ev.push(['dead', m.x, m.y]); }
   }
-  function bossAim(s, b, psx, psy) { const T = B2T, M = T.mode[b.mode], B = () => Math.floor(A.rnd(s) * 256), clk = Math.round(s.t * 60);
-    if (++b.mt >= M.len) { b.mode ^= 1; b.mt = 0; }
+  // ボスの段（検証 93 章。プ＋実）：時刻表 D.boss.tt の行 [時刻, 欄, 値] を、数え b.cnt（原作の ＋12）がその時刻になったら書く。終わりの行のあとは数えを 0 にして loop 番目の行へ。
+  //  欄 aim（＋28）は向かう点の選び方（B2T.mode の番号。'grab'・null は選ばない）、欄 lay（＋10）は岩の並び（'tbl'・'ring'。'end'・null は並びを変えない）。
+  //  〔訂正 試作 271〕前は向かう点の 2 つの選び方を 420 f・580 f（実測の長さ）で入れかえ、岩は 600 f の輪（壁 170 f）だった。
+  //  数えを始めるのは、原作は自機に近づいたとき（$84:A603：横の差 160 未満）。試作は出てくる動き（b.ph 0）が原作と違う【未】ので、それを終えたとき
+  function bossTT(b) { const T = D.boss;
+    for (let q = T.tt[b.row]; b.cnt >= q[0]; q = T.tt[b.row]) { b[q[1]] = q[2]; if (++b.row === T.tt.length) { b.row = T.loop; b.cnt = 0; break; } }
+    b.cnt++;
+    if (b.lay === 'tbl') b.sel = (b.cnt >> 8) & 1;   // 表 $9E6E／$9E8E を数えのビット 8 で（$84:A6C3）
+    else if (b.lay === 'ring') { b.sel = 'ring'; b.ang = (b.ang + 1) & 255; } }   // 輪：ボスの ＋2A が毎 f ＋1（1/256 周。$84:A70A・$A716）
+  // 岩の向かう点（$82:B239）：ボス ＋ 並び［岩の番号］。輪は表の角度 ＋ b.ang を半径で x・y に（x を cos、y を sin とする向きは読んでいない【推定】）
+  function rockAt(b, j) { const R = D.boss.rocks; if (b.sel !== 'ring') { const d = R.tbl[b.sel][j]; return [b.sx + d[0], b.sy + d[1]]; }
+    const q = R.ring[j], a = (q[0] + b.ang) * Math.PI / 128; return [b.sx + q[1] * Math.cos(a), b.sy + q[1] * Math.sin(a)]; }
+  function bossAim(s, b, psx, psy) { if (typeof b.aim !== 'number') return; const T = B2T, M = T.mode[b.aim], B = () => Math.floor(A.rnd(s) * 256), clk = Math.round(s.t * 60);
     if (clk % M.every) return; const x = psx + M.x[0] + (B() & M.x[1]), y = psy + (B() & T.y[1]) + T.y[0], mx = s.camL + x, my = s.camT + y;
     if (mx >= T.box[0][0] && mx <= T.box[0][1] && my >= T.box[1][0] && my <= T.box[1][1]) { b.tx = x; b.ty = y; } }
   function boss(w, b, psx, psy) {
     const s = w.st, m = w.m;
     if (b.ph === 0) { b.sy -= (b.sy - 144) * 0.02 + 0.2; if (b.sy <= 145) { b.ph = 1; b.t = 0; } }
-    else { bossAim(s, b, psx, psy); b.vx += (b.tx - b.sx) * 0.004 - b.vx * 0.12; b.vy += (b.ty - b.sy) * 0.004 - b.vy * 0.12; b.sx += b.vx; b.sy += b.vy; }
-    place(s, b); b.tf = (b.tf + 1) % 600;
+    else { bossTT(b); bossAim(s, b, psx, psy); b.vx += (b.tx - b.sx) * 0.004 - b.vx * 0.12; b.vy += (b.ty - b.sy) * 0.004 - b.vy * 0.12; b.sx += b.vx; b.sy += b.vy; }
+    place(s, b); b.tf = (b.tf + 1) % 600;   // b.tf は岩を投げる拍子だけに使う（投げる所は原作を読んでいない【未】。検証 93.1）
     for (const r of b.rocks) if (r.hp <= 0 && !s.clear) { if (r.back == null) r.back = Math.floor(A.rnd(s) * ROCK.back); else if (--r.back < 0) { Object.assign(r, { hp: ROCK.hp, hp0: ROCK.hp, thrown: 0, back: null, vx: 0, vy: 0, sx: ROCK.sx, sy: ROCK.sy0 + Math.floor(A.rnd(s) * ROCK.sy1) }); place(s, r); w.enemies.push(r); } }   // 出直す
-    const wall = b.tf < 170, live = b.rocks.filter(r => r.hp > 0);
-    for (const r of live) { // 岩 8 個：壁（左に縦一列）と輪（半径 95 px）を繰り返す。実測の並びから
+    const live = b.rocks.filter(r => r.hp > 0);
+    for (const r of live) { // 岩 8 個：ボスの段の並び（rockAt）へ向かう。〔訂正 試作 271〕前は「壁（左に縦一列）と輪（半径 95 px・0.6°/f）を繰り返す。実測の並びから」。原作は表 2 つと半径 127・1/256 周/f の輪（検証 92 章）。向かう速さの決まり（下の 3 と 0.08）は原作を読んでいない【仮】
       if (!r.thrown) {
-        const a = (r.j * 45 + b.t * 0.6) * Math.PI / 180, tx = b.sx + (wall ? -56 - 3 * Math.abs(r.j - 3) : 95 * Math.cos(a)), ty = b.sy + (wall ? -205 + 43 * r.j : 95 * Math.sin(a));
+        const [tx, ty] = rockAt(b, r.j);
         const dx = tx - r.sx, dy = ty - r.sy, L = Math.hypot(dx, dy) || 1, v = Math.min(3, L * 0.08); r.vx = dx / L * v; r.vy = dy / L * v;
       }
       r.sx += r.vx; r.sy += r.vy; place(s, r);
@@ -229,7 +240,7 @@ const S2 = (function () {
   // 画面の表示（page.html が出す。msg：言葉、mode・spd・zg：動きの欄。速さは画面に対して）
   const hud = w => { const s = w.st, m = w.m; return { msg: s.msgT > 0 ? s.msg : '', mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
     zg: '進んだ距離 ' + s.camL.toFixed(0) + ' px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.boss && s.boss.hp > 0 ? '　機動兵器 ' + Math.max(0, s.boss.hp).toFixed(0) + '/500' : '') }; };
-  const api = { init, step, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, build, all: () => ALL, has: () => !!D, aim: () => D.aim };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く
+  const api = { init, step, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, build, all: () => ALL, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
   if (node) module.exports = api;
   return api;
 })();

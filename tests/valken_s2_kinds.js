@@ -39,3 +39,12 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   const b = s.boss, dx = new Set(); let bad = 0, n = 0, last = '181,144';   // 出てくる段の点（181, 144）は数えない
   for (let f = 0; f < 600; f++) { fr(w); hold(w, m, X0, Y0); const k = b.tx + ',' + b.ty; if (b.ph === 1 && k !== last) { last = k; n++; const d = Math.round(b.tx - S2.sx(s, m.x)), e = Math.round(b.ty - S2.sy(s, m.y)); dx.add(d >= 232 ? '232〜' : d); if (!(d === 152 || (d >= 232 && d <= 295)) || e < -64 || e > 63) bad++; } }
   console.log('ボスの向かう点：選んだ ' + n + ' 回、自機との横の差 ' + [...dx].join('・') + '、外れ ' + bad + '（原作 152 か 232〜295、縦 −64〜＋63）'); if (bad || !n) process.exitCode = 1; }
+{ // ボスの段の時刻表と岩の並び（検証 92・93 章。試作 271）：段の変わり目（数えが 0 からのフレーム）、輪の半径と回る速さ
+  const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; s.camL = S2.OFF + 5440; fr(w); for (let f = 0; f < 600 && !s.boss; f++) fr(w);
+  const b = s.boss; w.ghost = true; let f1 = -1, pa = b.aim, pl = b.lay; const ch = [], rr = []; let a0 = null, aN = 0;
+  for (let f = 0; f < 2600; f++) { fr(w); hold(w, m, X0, Y0); if (b.ph !== 1) continue; if (f1 < 0) f1 = f + 1;   // ph が 1 になったフレームの次から数える
+    if (b.aim !== pa) { ch.push((f - f1) + ':aim=' + b.aim); pa = b.aim; } if (b.lay !== pl) { ch.push((f - f1) + ':lay=' + b.lay); pl = b.lay; }
+    if (b.sel === 'ring') { const [x, y] = S2.rockAt(b, 3); rr.push(Math.hypot(x - b.sx, y - b.sy)); if (a0 === null) a0 = b.ang; aN++; } }
+  const want = '96:aim=grab・128:aim=0・144:lay=tbl・400:lay=ring・560:aim=null・608:aim=1・768:lay=end・784:lay=tbl・1056:lay=null・1184:aim=0・1200:lay=tbl・1456:lay=ring';
+  const got = ch.slice(0, 12).join('・'), ok = got === want && rr.length && rr.every(v => Math.abs(v - 127) < 1e-6);
+  console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの段：' + got + '（原作の時刻表 $83:9ECE、数えを 0 に戻して 128 から）、輪の半径 ' + (rr.length ? Math.round(rr[0]) : '-') + '・輪の段にいた長さ ' + aN + ' f（1 回 368 f）'); if (!ok) process.exitCode = 1; }
