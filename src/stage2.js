@@ -89,15 +89,17 @@ const S2 = (function () {
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
   }
   function spawnBoss(w) {
-    const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: 181, sy: 304, ph: 0, tx: B2T.start[0], ty: B2T.start[1], aim: null, lay: null, sel: 0, ang: 0, cnt: 0, row: 0, tf: 0, burst: 0, stages: BOSS_HP.slice(1) }); place(s, b);
+    const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: 181, sy: 304, ph: 0, tx: B2T.start[0], ty: B2T.start[1], aim: null, lay: null, sel: 0, ang: 0, cnt: 0, row: 0, gun: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = [];
-    for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [14, 14], { sx: 181, sy: 320, j, thrown: 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
+    for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [14, 14], { sx: 181, sy: 320, j, c: 0, gun: b.gun ^= 1 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
     say(s, '機動兵器だ！', 3, '8C9F');
   }
   // ボスの耐久力は段に分かれる：負になると（0 では倒れない）次の段の値を入れ直す。ひな形の 500 と表 $83:9E26（500・−1・550・550。−1 の段はすぐ次へ進むので数えない）で 4 段・計 2100（プ＋実。解析 82 の 2.4）
   const BOSS_HP = [500, 500, 550, 550];
   // 岩：耐久力 78。触れると傷 12 で、岩も壊れる（原作は自機の横の速さも −3 px/f にする。THIRD LAW は岩との衝突の物理で押す）。壊れると 0〜511 フレーム待って、画面の右の外（x 272）・縦 64〜191 から出直す（何度でも）
-  const ROCK = { hp: 78, dmg: 12, back: 512, sx: 272, sy0: 64, sy1: 128 };
+  // 撃つ岩（検証 94 章。プ＋実）：岩が出てくるたびに ＋16 を 0 と $82:B256 で入れかえる（$82:B22C〜）ので、ほぼ半分が撃つ。入れかえを岩ごとでなく 1 つの値 b.gun で行う（出てくる順に交互）のは【推定】。
+  //  撃つのは岩の数え（＋12）が、自機と縦の差が near px 未満なら & 0x37 ＝ 0（128 f に 4 回）、ほかは & 0x7F ＝ 0（128 f に 1 回）のとき。弾は 20 px 左から、左へ 2.5 px/f・威力 12（$84:AAD9・$82:AE37）
+  const ROCK = { hp: 78, dmg: 12, back: 512, sx: 272, sy0: 64, sy1: 128, gun: { near: 16, mask: [0x37, 0x7F], dx: -20, v: 2.5, dmg: 12 } };
   // ボスが向かう点（$84:A5A2。検証 90 章。プ＋実）：自機（画面の座標）からの相対で、2 つの状態を交互に。状態 0（$84:A65A）は時計の every（64）f ごとに x ＝ 自機 ＋ 152、状態 1（$84:A66B）は 32 f ごとに x ＝ 自機 ＋ 232 ＋ (r & 63)。
   //  y はどちらも 自機 ＋ (r & 127) − 64。地図の座標が box（x $2D90〜$2E7F・y $90〜$15F）の外なら前の点のまま。出てくる段の点は start（181, 144）。桁上がり C は 0 とした【推定】。
   //  状態が入れかわるのは ＋10 の段（撃ち方の切りかえ）を終えた時だが、段の中身は読んでいないので、実の長さ len（約 420 f・580 f）で入れかえる【推定】。点へ寄せる動き（$82:E6AB）は読んでいない近似のまま。
@@ -193,25 +195,17 @@ const S2 = (function () {
     const s = w.st, m = w.m;
     if (b.ph === 0) { b.sy -= (b.sy - 144) * 0.02 + 0.2; if (b.sy <= 145) { b.ph = 1; b.t = 0; } }
     else { bossTT(b); bossAim(s, b, psx, psy); b.vx += (b.tx - b.sx) * 0.004 - b.vx * 0.12; b.vy += (b.ty - b.sy) * 0.004 - b.vy * 0.12; b.sx += b.vx; b.sy += b.vy; }
-    place(s, b); b.tf = (b.tf + 1) % 600;   // b.tf は岩を投げる拍子だけに使う（投げる所は原作を読んでいない【未】。検証 93.1）
-    for (const r of b.rocks) if (r.hp <= 0 && !s.clear) { if (r.back == null) r.back = Math.floor(A.rnd(s) * ROCK.back); else if (--r.back < 0) { Object.assign(r, { hp: ROCK.hp, hp0: ROCK.hp, thrown: 0, back: null, vx: 0, vy: 0, sx: ROCK.sx, sy: ROCK.sy0 + Math.floor(A.rnd(s) * ROCK.sy1) }); place(s, r); w.enemies.push(r); } }   // 出直す
+    place(s, b);
+    for (const r of b.rocks) if (r.hp <= 0 && !s.clear) { if (r.back == null) r.back = Math.floor(A.rnd(s) * ROCK.back); else if (--r.back < 0) { Object.assign(r, { hp: ROCK.hp, hp0: ROCK.hp, c: 0, gun: b.gun ^= 1, back: null, vx: 0, vy: 0, sx: ROCK.sx, sy: ROCK.sy0 + Math.floor(A.rnd(s) * ROCK.sy1) }); place(s, r); w.enemies.push(r); } }   // 出直す
     const live = b.rocks.filter(r => r.hp > 0);
     for (const r of live) { // 岩 8 個：ボスの段の並び（rockAt）へ向かう。〔訂正 試作 271〕前は「壁（左に縦一列）と輪（半径 95 px・0.6°/f）を繰り返す。実測の並びから」。原作は表 2 つと半径 127・1/256 周/f の輪（検証 92 章）。向かう速さの決まり（下の 3 と 0.08）は原作を読んでいない【仮】
-      if (!r.thrown) {
-        const [tx, ty] = rockAt(b, r.j);
-        const dx = tx - r.sx, dy = ty - r.sy, L = Math.hypot(dx, dy) || 1, v = Math.min(3, L * 0.08); r.vx = dx / L * v; r.vy = dy / L * v;
-      }
+      [r.tx, r.ty] = rockAt(b, r.j); seek(r);   // 〔訂正 試作 272〕向かう速さは seek（$82:E6AF。上限なし。検証 94 章）。前は min(3, 距離 × 0.08)【仮】
       r.sx += r.vx; r.sy += r.vy; place(s, r);
       if (!w.ghost && touch(w, r, 14, 14)) { bump(w, r, 20000, r.vx * VPF, -r.vy * VPF); A.hurt(w, ROCK.dmg); r.hp = 0; w.m.ev.push(['boom', r.x, r.y]); continue; }
       // 〔訂正 試作 221〕触れると岩も壊れて、撃って壊したときと同じく出直す（原作 $82:B1E0 → $82:B1F0。解析 84 の 1 章。前は「壊れない【推定】」）。押す力は、ほかの触れて壊れる物（上の 102 行の物）と同じく岩との衝突の物理
-      if (r.thrown && (r.sx < -40 || r.sy < -40 || r.sy > 264)) r.hp = -1;
+      const G = ROCK.gun; r.c++; if (r.gun && !(r.c & G.mask[Math.abs(r.sy - psy) < G.near ? 0 : 1])) shot(w, { x: r.x + G.dx * PX, y: r.y }, -G.v, 0, G.dmg, { art: 's2bolt' });
     }
-    if (b.ph === 1 && b.tf === 300 && live.length) { // 岩を 1 個、自機へ投げる（速さ 1.5 px/フレーム、実測）
-      const r = live.filter(q => !q.thrown).sort((p, q) => Math.hypot(p.sx - psx, p.sy - psy) - Math.hypot(q.sx - psx, q.sy - psy))[0];
-      if (r) { const dx = psx - r.sx, dy = psy - r.sy, L = Math.hypot(dx, dy) || 1; r.thrown = 1; r.vx = dx / L * 1.5; r.vy = dy / L * 1.5; }
-    }
-    if (b.ph === 1 && b.t % 130 === 60) b.burst = 6;                                                     // 左へまっすぐ飛ぶ弾（2.5 px/フレーム、威力 12）を 8 フレームおきに 6 発
-    if (b.burst > 0 && b.t % 8 === 0) { b.burst--; const src = live.length ? live[Math.floor(A.rnd(s) * live.length)] : b; shot(w, src, -2.5, 0, 12, { art: 's2bolt' }); }
+    // 〔訂正 試作 272〕前は 600 f ごとに自機にいちばん近い岩を 1.5 px/f で投げ（「実測」）、130 f ごとにボスが 8 f おきに 6 発撃っていた。原作に投げる処理は無く、弾は撃つ岩が出す（検証 94 章）
     if (b.ph === 1 && b.t % 1000 === 700) { const e = mk(s, 'e28', 50, [16, 14], { sx: b.sx, sy: b.sy, ph: 2, vx: -1 }); place(s, e); w.enemies.push(e); }
   }
   function win(w) { const s = w.st; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); } }
