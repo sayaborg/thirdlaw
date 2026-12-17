@@ -6,11 +6,12 @@
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
 function move(w, s, x, y) { const m = w.m, tx = s.X(x), g = S.groundAt(tx, s.Y(y)), dx = tx - m.x, dy = (g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } }
 const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
+const inBase = (w, s) => { move(w, s, 3800, 400); VS.cam(w, true); run(w, 600, () => !s.movers.length); move(w, s, 4100, 400); VS.cam(w, true); run(w, 300, () => s.zk === 1); };   // 門のあとの限界を寄せ終えてから、区域の入れかわる所（中心 4000）の先で区域を読みこませて運ぶ（読みこんだ区域は今の中心までの組を処理しない。試作 253）
 const free = VS.kit.l2t.l2free;   // 限界を開けて運ぶ（試験の操作。試作 249。l2scene.js の l2free。2 つ目を 1 にすると任務の段階も止める）
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 for (const kill of [0, 1]) {
   S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; VS.kit.l2t.l2free(s); for (const t of s.todo) if (t.o[6]) t.done = 1;   // 限界は開けて運び、門は壊したことにする（壊した印も立て、基地の中の区域へ入れかわるように。試作 248）
-  move(w, s, 5700, 400); VS.cam(w, true); let fleeAt = -1;   // 敵を出す物（横 6212〜6420）が画面の中心から 1000 px の中にある所（5450 だと出た機体がすぐ逃げた扱いで消える。L2PEN。試作 242）
+  inBase(w, s); move(w, s, 5700, 400); VS.cam(w, true); let fleeAt = -1;   // 敵を出す物（横 6212〜6420）が画面の中心から 1000 px の中にある所（5450 だと出た機体がすぐ逃げた扱いで消える。L2PEN。試作 242）
   const f = run(w, 60 * 150, i => { if (kill) for (const e of s.act) if (e !== s.boss5) e.hp = 0; if (s.boss5 && s.boss5.flee && fleeAt < 0) fleeAt = s.f - s.base.t;   /* 基地の段階の始め（時計の始め）から */ return s.result; });
   if (!kill) say(s.result === 'win' && s.boss5.fled && fleeAt > 60 * 61 - 60 && fleeAt < 60 * 61 + 60, '任務 2 の基地（何もしない）：基地の段階から ' + (fleeAt / 60).toFixed(1) + ' 秒で逃げ始め、' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（逃げた ' + !!s.boss5.fled + '）');
   else say(s.result === 'win' && !s.boss5.fled && s.made >= 24 && s.boss5.hp > 0, '任務 2 の基地（出た敵を倒し続ける）：' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（出した数 ' + s.made + '、最後の敵は残る）');
@@ -45,7 +46,7 @@ for (const n of [25, 26]) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newW
   say(r[0].lock === false && r[1].lock === true && r[0].dk === 10 && r[1].dk === 8 && Math.abs(r[1].up) < Math.abs(r[0].up), '照準の固定：固定なしで倒した量 8 → +' + r[0].dk + '、固定ありで +' + r[1].dk + '（原作：固定なしは 1/4 を足す）。上へ向けたときの照準の角度 固定なし ' + (r[0].up * 57.3).toFixed(0) + '°・固定あり ' + (r[1].up * 57.3).toFixed(0) + '°'); }
 // 5. 任務 2 の最後の敵の跳び（検証 17.4。試作 236）：しゃがむ 14 f（位置が変わらない）→ 跳ぶ → 下りる → 着く（重い 19 f・軽い 8 f）→ 歩くか止まる
 { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s = VS.init(w, 22); w.ghost = 1; VS.kit.l2t.l2free(s); for (const t of s.todo) if (t.o[6]) t.done = 1;
-  move(w, s, 5500, 400); VS.cam(w, true); run(w, 120); const e = s.boss5; let crouch = 0; const lands = [];   // 最後の敵は区域の表の鍵 5456 を中心が越えた時に、表の所（上の端の外）から下りてくるので、着くまで回す（試作 248）
+  inBase(w, s); move(w, s, 5500, 400); VS.cam(w, true); run(w, 120); const e = s.boss5; let crouch = 0; const lands = [];   // 最後の敵は区域の表の鍵 5456 を中心が越えた時に、表の所（上の端の外）から下りてくるので、着くまで回す（試作 248）
   for (let n = 0; n < 5; n++) { e.r9 = [['jump']]; const x0 = e.x, y0 = e.y; let c = 0, landF = null;   // 跳ぶ分かれを入れて、段の並び e.r9 を毎 f 見る
     run(w, 1200, () => { const q = e.r9[0] || [];
       if (q[0] === 0 && e.r9.length === 4 && e.x === x0 && e.y === y0) c++;   // しゃがむ段（[0, 14], leap, up, down の 4 つが残っている間）
