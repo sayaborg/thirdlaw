@@ -845,6 +845,8 @@
 - **試作 216**（2026-12-16。解析 82 の 3 章）：ステージ3 の 44・42・48・4A と場面 12 の 62。地形の箱の 5 番目の値 2（降りられないすり抜け足場）、立った足の床が無くなると離れる決まり（sim.js の ST）、弾の `emerge`。歩兵は `S3.INF`・`S3.infStep` を共にする。
 - **試作 217**（2026-12-16。解析 83）：`vscene.js` の `K78`・`K7A`・`K17`、場面 17 の動く部品の動き `tow`（突きと 2 段目が共にする）。
 - **試作 218**（2026-12-16。K の問い「自機の当たり判定は胴体の大きさに合わせるか」→ 胴体の形から作る方針）：`bodyHit`・値の `head`。敵の機体は `EN_BOX` の決まった箱をやめ、自分の値の組の胴体で当たる。`handoff/hitbox-body-20261216.md`。
+- **試作 281**（2026-12-17。検証 114 章）：stage1.js の砲台の耐久を KINDS._.hp に（前は消えた B.enHp で undefined）。vscene.js・sim.js VK_WALK の種類の番号を 16 進の書き方に（値は同じ）。
+- **試作 280**（2026-12-17。検証 113 章）：vscene.js の V7FLY（配置の 52＝0x34 の飛ぶ機体。試作 279 の K52 は取り消し）、S9.g と跳ねるときの縦の速さ。試験 tests/valken_scene7.js の 3 を差しかえ。
 - **試作 279**（2026-12-17。検証 112 章）：vscene.js の K52・P7[52]（場面 7 の種類 52）、sim.js の VK_WALK に 52、vmove.js に aimDir（stage2・stage3 の aimed も使う）。
 - **試作 278**（2026-12-17。検証 106.2・107〜110 章）：vscene.js の場面 5 の母艦（S5 の ship・from・to・vx・stopY、TOW.C09D）、場面 7 の FLY7・MIS7・fly7()（種類 34 の配置は出さない【未】）、場面 11 の突進の縦。vmove.js に BOX9678・outBox。試験 tests/valken_scene7.js、valken_scene56.js の母艦の行。
 - **試作 277**（2026-12-17。検証 104〜106 章）：src/vmove.js（VMOVE。build.py で talk.js の次に読む）。stage3.js の towAxis などはここへ移した（stage3 の api から外した）。stage1boss.js の GUN・guns()、stage2.js の tow・E28、target22 は廃止。試験：stage1boss_func.js・valken_s2_kinds.js・valken_scene4.js の最後。
