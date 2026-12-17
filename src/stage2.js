@@ -51,7 +51,15 @@ const S2 = (function () {
     const m = w.m; let a = Math.atan2(-(m.y - e.y), m.x - e.x); a = Math.round(a / (Math.PI / 16)) * (Math.PI / 16);
     return shot(w, e, Math.cos(a) * spd, Math.sin(a) * spd, dmg);
   }
-  function target(w, e) { // 目標の点（画面の座標）。地形の中は避ける
+  // 種類 $1E の目標の点（画面の座標。$84:A87D。検証 88 章。プ＋実）：表 D.aim。x ＝ 128 ＋ (r & 63)、y ＝ base ＋ (r & mask)。[base, mask] は地図の x の区切り（min(地図の x, $800) ÷ 256）と組 e.grp（＋28 のビット 2）で引く。
+  //  選び直すのは区切りが変わった時と every（64）f ごと。地形は見ない。乱数の足し算の桁上がり C（0 か 1）は 0 とした【推定：原作は前の計算の残り】。組は配置の副番号 o[3] のビット 1（検証 89。プ）
+  //  〔訂正 試作 268〕前は x ＝ 128 ＋ rnd×63、y ＝ 44 ＋ rnd×136 で、地形の中を避けて 8 回試していた
+  //  地図の x は試作の地図の並べ方から：OFF より前はくり返しの地図（loopW ごと）、OFF からは本当の地図（OFF からの距離）【推定：原作の $01BC が地図の x か進んだ距離かは未確認】
+  const mapX = x => x < OFF ? x % D.loopW : x - OFF, aimSeg = (s, e) => Math.floor(Math.min(mapX(s.camL + e.sx), 0x800) / 256);
+  function target(w, e) { const s = w.st, T = D.aim, B = () => Math.floor(A.rnd(s) * 256), g = T.y[e.seg = aimSeg(s, e)][e.grp];
+    e.tx = T.x[0] + (B() & T.x[1]); e.ty = g[0] + (B() & g[1]); }
+  const aimStep = (w, e) => { if (aimSeg(w.st, e) !== e.seg || e.t % D.aim.every === 0) target(w, e); };
+  function target22(w, e) { // 種類 $22 の目標の点（画面の座標）。地形の中は避ける【推定：$22 の選び方は読んでいない。$1E の表 D.aim と同じかは未確認】
     const s = w.st;
     for (let k = 0; k < 8; k++) { e.tx = 128 + A.rnd(s) * 63; e.ty = 44 + A.rnd(s) * 136; if (!A.solidAt(wx(s, e.tx), wy(s, e.ty))) break; }
   }
@@ -67,12 +75,14 @@ const S2 = (function () {
   const touch = (w, e, hx, hy) => Math.abs(w.m.x - e.x) < (MB[0] + hx) * PX && Math.abs(w.m.y - e.y) < (MB[1] + hy) * PX;
   const mk = (s, type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, t: 0, x: 0, y: 0, cd: 0 }, o);
 
+  // 出る高さ（種類 $1E・$20 は $84:A844、$28 は $84:AA14。検証 89.1・89.2。プ）：画面の y ＝ 64 ＋ (乱数 & 63)。$1E の最初の目標は y ＝ 出た高さ、x ＝ (高さ & 15) ＋ 184。〔訂正 試作 268〕前は $1E が 79〜120、$28 が 66〜122。桁上がり C は 0 とした【推定】。$28 の ＋1A＝2・数え 64 は試作に無い【未】
+  const S2IN = { y: [64, 63], tx: 184 };
   function spawn(w, o) {
     const s = w.st, k = o[0], E = w.enemies;
     if (k === 0x1C) E.push(mk(s, 'rock', 12, [12, 12], { x: X(o[1]), y: Y(o[2]) }));
-    else if (k === 0x1E) { const e = mk(s, 'e1e', 80, [15, 14], { sx: 272, sy: 79 + A.rnd(s) * 41 }); target(w, e); place(s, e); E.push(e); }
+    else if (k === 0x1E) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), e = mk(s, 'e1e', 80, [15, 14], { sx: 272, sy: y, grp: (o[3] >> 1) & 1, tx: (y & 15) + S2IN.tx, ty: y }); e.seg = aimSeg(s, e); place(s, e); E.push(e); }
     else if (k === 0x22) { const e = mk(s, 'e22', 120, [22, 20], { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0 }); place(s, e); E.push(e); }
-    else if (k === 0x28) { const e = mk(s, 'e28', 80, [16, 14], { sx: -16, sy: 66 + A.rnd(s) * 56, ph: 0, vx: 3 }); place(s, e); E.push(e); }
+    else if (k === 0x28) { const e = mk(s, 'e28', 80, [16, 14], { sx: -16, sy: S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), ph: 0, vx: 3 }); place(s, e); E.push(e); }
     else if (k === 0x26) E.push(mk(s, 'turret', 60, [12, 12], { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0, art: 's2turret' }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
     else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
     else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1, t: A.rnd(s) * 128 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
@@ -98,7 +108,8 @@ const S2 = (function () {
     },
     e1e(w, e, s, m, psx, psy) { // ミサイルを撃つ敵：240 フレーム居て、左へ去る。64 フレームごとにミサイル
       if (e.t < 240) {
-        if (e.t % 64 === 1) { if (e.t > 1) target(w, e); const a = (e.t & 64) ? 0x60 : 0x20, r = a * Math.PI / 128;
+        aimStep(w, e);
+        if (e.t % 64 === 1) { const a = (e.t & 64) ? 0x60 : 0x20, r = a * Math.PI / 128;
           shot(w, e, 0, 0, 8, { hom: 64, ang: a, big: 1, mis: 1 }); e.vy += 4; }
         seek(e);
       } else e.vx -= 0.0625;
@@ -107,7 +118,7 @@ const S2 = (function () {
     e22(w, e, s, m, psx, psy) { // 回り込んで撃つ敵
       if (e.ph === 0) { if (e.vx > -2) e.vx -= 0.0703; if (e.sx < 80) { e.ph = 1; e.t = 0; e.tx = 192; e.ty = 128; } }
       else if (e.ph === 1) {
-        if (e.t % 64 === 0) target(w, e);
+        if (e.t % 64 === 0) target22(w, e);
         e.vx += A.clamp((e.tx - e.sx) * 0.004, -0.09, 0.09) - e.vx * 0.03; e.vy += A.clamp((e.ty - e.sy) * 0.004, -0.09, 0.09) - e.vy * 0.03; // 目標のまわりを大きく動く（規則は近似）
         const c = e.t % 128; if ((c === 88 || c === 104) && e.sx >= 128) { aimed(w, e, 2, 8); e.vx += 1; }                                // 16 フレーム空けて 2 発（実測）。反動で右へ
         if (e.t >= 300) e.ph = 2;
@@ -210,7 +221,7 @@ const S2 = (function () {
   // 画面の表示（page.html が出す。msg：言葉、mode・spd・zg：動きの欄。速さは画面に対して）
   const hud = w => { const s = w.st, m = w.m; return { msg: s.msgT > 0 ? s.msg : '', mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
     zg: '進んだ距離 ' + s.camL.toFixed(0) + ' px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.boss && s.boss.hp > 0 ? '　機動兵器 ' + Math.max(0, s.boss.hp).toFixed(0) + '/500' : '') }; };
-  const api = { init, step, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, build, all: () => ALL, has: () => !!D };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く
+  const api = { init, step, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, build, all: () => ALL, has: () => !!D, aim: () => D.aim };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く
   if (node) module.exports = api;
   return api;
 })();
