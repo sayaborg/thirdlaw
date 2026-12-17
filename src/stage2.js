@@ -21,8 +21,7 @@ const S2 = (function () {
     const add = (r, dx) => ALL.push([X(r[0] + dx), X(r[2] + dx), Y(r[1]), Y(r[3]), 0]);
     for (let k = 0; k < D.loops; k++) for (const r of D.rects) if (r[0] < D.loopW && r[1] < 224) add([r[0], r[1], Math.min(r[2], D.loopW), Math.min(r[3], 224)], k * D.loopW);
     for (const r of D.rects) add(r, OFF);
-    // 後半の外枠：マップの上・下・右の外は壁として扱う（原作は自機を画面の中に留める。壁にするのは仮の扱い）
-    add([2130 - 400, -400, D.W + 400, 0], OFF); add([2130 - 400, D.H, D.W + 400, D.H + 400], OFF); add([D.W, -400, D.W + 400, D.H + 400], OFF);
+    // 〔訂正 試作 301〕前はここで後半のマップの上・下・右の外を壁にしていた（仮）。原作は自機を画面の中に留める（下の EDGE の壁）ので、それに置きかえた
   }
   function init(w) {
     if (!ALL.length) build();
@@ -39,7 +38,19 @@ const S2 = (function () {
   //  ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）と、場面 SC の会話の表（比べる値 v は {clock, camX, camY}）
   const dlgTick = (s, SC, v) => { T.brief(s, 'v', ['8419', '8428']); T.lists(s, 'v', T.listsOf('v', SC), v); };
 
-  function solids(w) { const s = w.st, a = X(s.camL - 260), b = X(s.camL + 516); A.setSolids(ALL.filter(r => r[1] > a && r[0] < b)); }
+  function solids(w) { const s = w.st, a = X(s.camL - 260), b = X(s.camL + 516); A.setSolids(ALL.filter(r => r[1] > a && r[0] < b).concat((s.walls || []).filter(r => r.on))); }
+  // 画面の端（検証 192。プ＋実：自機の処理 $82:8D81 が毎 f）：自機は画面の横 16〜240・縦 40〜192（下の限り $198A。画面送りの間の実測 192、後半も同じ値とした【推定】）で止まり、
+  //  横 8 未満（地形に押されて置いていかれた時）か縦 243 以上でやられる（move：[左, 右, 上, 下]、die：[横の限り, 縦の限り]。画面の px）。
+  //  止める所は、画面といっしょに動く見えない壁（動く地形。r[7] は画面の速さ）。壁は自機がその内側にいる時だけあり、外へ押し出されたら自機をすりぬける（場面 9・16 の壁 vscene.js WALL と同じ決まり）。
+  //  【案】原作は自機の基準の点を止める。試作は体の端が壁に当たって止まる。
+  //  〔訂正 試作 301〕前は横 8 未満のほか、横 300 より右・縦 −44 より上・268 より下でやられた【仮】（止めなかった）
+  const EDGE = { move: [16, 240, 40, 192], die: [8, 243] }, FAR = 400;
+  function edges(w, dt) { const s = w.st, m = w.m, [l, r, u, d] = EDGE.move, psx = sx(s, m.x), psy = sy(s, m.y), x = q => X(s.camL + q), y = q => Y(s.camT + q);
+    const pc = s.ecam || [s.camL, s.camT], v = [(s.camL - pc[0]) * PX / dt, -(s.camT - pc[1]) * PX / dt]; s.ecam = [s.camL, s.camT];
+    const box = [[x(l - FAR), x(l), y(-FAR), y(224 + FAR), psx >= l], [x(r), x(r + FAR), y(-FAR), y(224 + FAR), psx <= r], [x(-FAR), x(256 + FAR), y(u - FAR), y(u), psy >= u], [x(-FAR), x(256 + FAR), y(d), y(d + FAR), psy <= d]];
+    if (!s.walls) s.walls = box.map(() => []); let re = !!w.ghost !== !!s.wghost; s.wghost = !!w.ghost;
+    box.forEach((q, i) => { const o = s.walls[i], on = q[4] && !w.ghost; if (o.on !== on) re = true; o.length = 0; o.push(q[0], q[1], q[2], q[3], 0, undefined, undefined, v); o.on = on; });
+    if (re) solids(w); }
   // 画面の座標（px）と世界の座標（m）
   const sx = (s, x) => x / PX - s.camL, sy = (s, y) => H - y / PX - s.camT;
   const wx = (s, x) => (s.camL + x) * PX, wy = (s, y) => Y(s.camT + y);
@@ -90,11 +101,15 @@ const S2 = (function () {
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
   }
   function spawnBoss(w) {
-    const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: 181, sy: 304, ph: 0, tx: B2T.start[0], ty: B2T.start[1], aim: null, lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
+    const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: BOSS_IN.x, sy: BOSS_IN.y, y0: BOSS_IN.y, tx: B2T.start[0], ty: B2T.start[1], aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = [];
     for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [14, 14], { sx: 181, sy: 320, j, c: 0, gun: (j & 1) ^ 1 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
-    b.pod = mk(s, 'bpod', POD.hp, POD.hr, { ph: 0, c: POD.wait }); say(s, '機動兵器だ！', 3, '8C9F');
+    b.pod = mk(s, 'bpod', POD.hp, POD.hr, { ph: 0, c: POD.wait });
   }
+  // ボスの出てくる段（検証 191。プ＋実：$84:A603〜$A646）。段はボスの欄 aim（原作の ＋28）が持つ：'wait'（$A603）は動かず、ボスと自機の横の差が near 未満になった f に、
+  //  数え（＋12）を 0 にして時刻表を始め、会話 $8C9F を出して 'in'（$A62B）へ。'in' は毎 f 左へ 1 px、縦は置いた高さ ＋（乱数 & 7）。時刻表の 96 f の行が 'grab'（$A646）にして止まる。
+  //  出た位置は横 181・縦 297（＋38。実測）。〔訂正 試作 301〕前は縦を 304 から 144 へ寄せて終えてから数えを始め、会話は出た時だった【未】
+  const BOSS_IN = { x: 181, y: 297, near: 160, vx: -1, wob: 7 };
   // ボスの耐久力は段に分かれる：負になると（0 では倒れない）次の段の値を入れ直す。ひな形の 500 と表 $83:9E26（500・−1・550・550。−1 の段はすぐ次へ進むので数えない）で 4 段・計 2100（プ＋実。解析 82 の 2.4）
   const BOSS_HP = [500, 500, 550, 550];
   // 岩：耐久力 78。触れると傷 12 で、岩も壊れる（原作は自機の横の速さも −3 px/f にする。THIRD LAW は岩との衝突の物理で押す）。壊れると 0〜511 フレーム待って、画面の右の外（x 272）・縦 64〜191 から出直す（何度でも）
@@ -183,13 +198,13 @@ const S2 = (function () {
     }
     const b = s.boss; if (b && b.hp < 0 && b.stages.length) { b.hp = b.hp0 = b.stages.shift(); m.ev.push(['boom', b.x, b.y]); }   // 次の段（上の BOSS_HP）
     for (let i = E.length - 1; i >= 0; i--) if (E[i].ext && (E[i].type === 'boss' ? E[i].hp < 0 : E[i].hp <= 0)) { const e = E[i]; if (e.type === 'boss') win(w); E.splice(i, 1); }
-    // 画面の外：左端より後ろへ置いていかれたら脱落（原作：画面 x 8 未満で即死）。ほかの端は、大きく外れたら脱落（仮）
-    if (s.phase === 1 && m.hp > 0 && !w.ghost && (psx < 8 || psx > 300 || psy < -44 || psy > 268)) { m.hp = 0; s.lost = '画面から置いていかれた'; m.ev.push(['dead', m.x, m.y]); }
+    // 画面の外でやられる（上の EDGE.die。原作は画面送りの間も後半も同じ処理 $82:8D81）
+    if (m.hp > 0 && !w.ghost && (psx < EDGE.die[0] || psy >= EDGE.die[1])) { m.hp = 0; s.lost = '画面から置いていかれた'; m.ev.push(['dead', m.x, m.y]); }
   }
   // ボスの段（検証 93 章。プ＋実）：時刻表 D.boss.tt の行 [時刻, 欄, 値] を、数え b.cnt（原作の ＋12）がその時刻になったら書く。終わりの行のあとは数えを 0 にして loop 番目の行へ。
   //  欄 aim（＋28）は向かう点の選び方（B2T.mode の番号。'grab'・null は選ばない）、欄 lay（＋10）は岩の並び（'tbl'・'ring'。'end'・null は並びを変えない）。
   //  〔訂正 試作 271〕前は向かう点の 2 つの選び方を 420 f・580 f（実測の長さ）で入れかえ、岩は 600 f の輪（壁 170 f）だった。
-  //  数えを始めるのは、原作は自機に近づいたとき（$84:A603：横の差 160 未満）。試作は出てくる動き（b.ph 0）が原作と違う【未】ので、それを終えたとき
+  //  数えを始めるのは、自機に近づいたとき（$84:A603：横の差 160 未満。上の BOSS_IN。検証 191）
   function bossTT(b) { const T = D.boss;
     for (let q = T.tt[b.row]; b.cnt >= q[0]; q = T.tt[b.row]) { b[q[1]] = q[2]; if (++b.row === T.tt.length) { b.row = T.loop; b.cnt = 0; break; } }
     b.cnt++;
@@ -205,8 +220,10 @@ const S2 = (function () {
     if (mx >= T.box[0][0] && mx <= T.box[0][1] && my >= T.box[1][0] && my <= T.box[1][1]) { b.tx = x; b.ty = y; } }
   function boss(w, b, psx, psy) {
     const s = w.st, m = w.m;
-    if (b.ph === 0) { b.sy -= (b.sy - 144) * 0.02 + 0.2; if (b.sy <= 145) { b.ph = 1; b.age = 0; } }
-    else { bossTT(b); bossAim(s, b, psx, psy); seek(b); b.sx += b.vx; b.sy += b.vy; }
+    if (b.aim === 'wait') { if (b.sx - psx < BOSS_IN.near) { b.aim = 'in'; b.cnt = 0; b.row = 0; say(s, '機動兵器だ！', 3, '8C9F'); } }
+    else { bossTT(b); bossAim(s, b, psx, psy);
+      if (b.aim === 'in') { b.sx += BOSS_IN.vx; b.sy = b.y0 + (Math.floor(A.rnd(s) * 256) & BOSS_IN.wob); }
+      else if (b.aim !== 'grab') { seek(b); b.sx += b.vx; b.sy += b.vy; } }   // 'grab'（96〜128 f）は止まる
     place(s, b);
     for (const r of b.rocks) if (r.hp <= 0 && !s.clear) { if (!r.dn) { r.dn = 1; r.c = Math.floor(A.rnd(s) * ROCK.back); } else if (--r.c < 0 && rockOn(b)) { Object.assign(r, { hp: ROCK.hp, hp0: ROCK.hp, gun: r.gun ^ 1, dn: 0, vx: 0, vy: 0, sx: ROCK.sx, sy: ROCK.sy0 + Math.floor(A.rnd(s) * ROCK.sy1) }); place(s, r); w.enemies.push(r); } }   // 出直す（r.c は負のまま撃つ数えになる）
     const live = b.rocks.filter(r => r.hp > 0);
@@ -258,7 +275,7 @@ const S2 = (function () {
       if (m.x < x0) { m.x = x0; m.vx = Math.max(0, m.vx); } if (m.x > x1) { m.x = x1; m.vx = Math.min(0, m.vx); }
       if (m.y < y0) { m.y = y0; m.vy = Math.max(0, m.vy); } if (m.y > y1) { m.y = y1; m.vy = Math.min(0, m.vy); }
     }
-    s.solT -= dt; if (s.solT <= 0) { s.solT = 0.25; solids(w); }
+    edges(w, dt); s.solT -= dt; if (s.solT <= 0) { s.solT = 0.25; solids(w); }
     A.perFrame(s, dt, FPS, () => tick(w));
   }
   // 無敵（試験用）のとき：前半（phase 1）で自機が画面の外へ出たら、画面の中（左から 60 px、高さ 112 px）へ戻す。地形と岩もすり抜けるので、外へ流れ出ても進めるように
@@ -266,7 +283,7 @@ const S2 = (function () {
   // 画面の表示（page.html が出す。msg：言葉、mode・spd・zg：動きの欄。速さは画面に対して）
   const hud = w => { const s = w.st, m = w.m; return { msg: s.msgT > 0 ? s.msg : '', mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
     zg: '進んだ距離 ' + s.camL.toFixed(0) + ' px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.boss && s.boss.hp > 0 ? '　機動兵器 ' + Math.max(0, s.boss.hp).toFixed(0) + '/500' : '') }; };
-  const api = { init, step, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, POD, build, all: () => ALL, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
+  const api = { init, step, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, POD, EDGE, build, all: () => ALL, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
   if (node) module.exports = api;
   return api;
 })();

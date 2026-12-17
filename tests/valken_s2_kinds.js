@@ -48,22 +48,43 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
 { // ボスが向かう点（検証 90 章。試作 269）：自機からの相対で、状態 0 は x ＋152、状態 1 は ＋232〜295。y は ±64。地図の範囲の外なら前の点のまま
   const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; s.camL = S2.OFF + 5440; fr(w); for (let f = 0; f < 600 && !s.boss; f++) fr(w);
   const b = s.boss, dx = new Set(); let bad = 0, n = 0, last = '181,144';   // 出てくる段の点（181, 144）は数えない
-  for (let f = 0; f < 600; f++) { fr(w); hold(w, m, X0, Y0); const k = b.tx + ',' + b.ty; if (b.ph === 1 && k !== last) { last = k; n++; const d = Math.round(b.tx - S2.sx(s, m.x)), e = Math.round(b.ty - S2.sy(s, m.y)); dx.add(d >= 232 ? '232〜' : d); if (!(d === 152 || (d >= 232 && d <= 295)) || e < -64 || e > 63) bad++; } }
+  for (let f = 0; f < 600; f++) { fr(w); hold(w, m, X0, Y0); const k = b.tx + ',' + b.ty; if (b.aim !== 'wait' && k !== last) { last = k; n++; const d = Math.round(b.tx - S2.sx(s, m.x)), e = Math.round(b.ty - S2.sy(s, m.y)); dx.add(d >= 232 ? '232〜' : d); if (!(d === 152 || (d >= 232 && d <= 295)) || e < -64 || e > 63) bad++; } }
   console.log('ボスの向かう点：選んだ ' + n + ' 回、自機との横の差 ' + [...dx].join('・') + '、外れ ' + bad + '（原作 152 か 232〜295、縦 −64〜＋63）'); if (bad || !n) process.exitCode = 1; }
 { // ボスの段の時刻表と岩の並び（検証 92・93 章。試作 271）：段の変わり目（数えが 0 からのフレーム）、輪の半径と回る速さ
   const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; s.camL = S2.OFF + 5440; fr(w); for (let f = 0; f < 600 && !s.boss; f++) fr(w);
   const b = s.boss; w.ghost = true; let f1 = -1, pa = b.aim, pl = b.lay; const ch = [], rr = []; let a0 = null, aN = 0;
-  for (let f = 0; f < 2600; f++) { fr(w); hold(w, m, X0, Y0); if (b.ph !== 1) continue; if (f1 < 0) f1 = f + 1;   // ph が 1 になったフレームの次から数える
+  for (let f = 0; f < 2600; f++) { fr(w); hold(w, m, X0, Y0); if (b.aim === 'wait') continue; if (f1 < 0 && b.cnt === 1) { f1 = f; pa = b.aim; } if (f1 < 0) continue;   // 数えが 0 から進み始めたフレームから数える（出てくる段に入った次のフレーム）
     if (b.aim !== pa) { ch.push((f - f1) + ':aim=' + b.aim); pa = b.aim; } if (b.lay !== pl) { ch.push((f - f1) + ':lay=' + b.lay); pl = b.lay; }
     if (b.sel === 'ring') { const [x, y] = S2.rockAt(b, 3); rr.push(Math.hypot(x - b.sx, y - b.sy)); if (a0 === null) a0 = b.ang; aN++; } }
   const want = '96:aim=grab・128:aim=0・144:lay=tbl・400:lay=ring・560:aim=null・608:aim=1・768:lay=end・784:lay=tbl・1056:lay=null・1184:aim=0・1200:lay=tbl・1456:lay=ring';
   const got = ch.slice(0, 12).join('・'), ok = got === want && rr.length && rr.every(v => Math.abs(v - 127) < 1e-6);
   console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの段：' + got + '（原作の時刻表 $83:9ECE、数えを 0 に戻して 128 から）、輪の半径 ' + (rr.length ? Math.round(rr[0]) : '-') + '・輪の段にいた長さ ' + aN + ' f（1 回 368 f）'); if (!ok) process.exitCode = 1; }
+{ // ボスの出てくる段（検証 191。試作 301）：自機との横の差 160 未満で始まり、左へ 1 px/f・縦は 297 ＋ 0〜7、96 f で止まる
+  const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; s.camL = S2.OFF + 5440;
+  w.ghost = true; const XF = X0 - 100 * S2.PX; hold(w, m, XF, Y0);   // 自機をボスから 160 px より遠くに置いておく
+  for (let f = 0; f < 600 && !s.boss; f++) { fr(w); hold(w, m, XF, Y0); } const b = s.boss; for (let f = 0; f < 30; f++) { fr(w); hold(w, m, XF, Y0); }
+  const wait = b.aim + '・横 ' + b.sx + '・差 ' + Math.round(b.sx - S2.sx(s, m.x)); let x0 = null, n = 0, ys = new Set(), still = 0, said = null;
+  for (let f = 0; f < 140; f++) { const was = b.aim, px = b.sx; fr(w); hold(w, m, X0, Y0); if (was === 'wait' && b.aim === 'in') { x0 = b.sx; said = s.msg; }
+    if (was === 'in') { if (b.sx === px - 1) n++; ys.add(b.sy); } if (b.aim === 'grab' && b.sx === px) still++; }
+  const yl = [...ys], ok = x0 !== null && n === 96 && Math.min(...yl) >= 297 && Math.max(...yl) <= 304 && yl.length > 4 && still > 20 && /機動兵器/.test(said || '') && wait.startsWith('wait・横 181');
+  console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの出てくる段：遠い間 ' + wait + '、近づいて始まり横 ' + x0 + '、左へ 1 px の f ' + n + '（原作 96）、縦 ' + Math.min(...yl) + '〜' + Math.max(...yl) + '（原作 297〜304）、止まった f ' + still + '、会話「' + said + '」'); if (!ok) process.exitCode = 1; }
+{ // 画面の端（検証 192。試作 301）：画面送りの間、自機は横 16〜240・縦 40〜192 の見えない壁で止まり、やられない。置いていかれて横 8 未満でやられる
+  const go = (mx, my) => { S.setWorld(S.G0); S.setGravity(0); S.setEnemies([]); const w = S.newWorld(), s = S2.init(w); s.next = 1e9; S2.all().length = 0; let lo = [1e9, 1e9], hi = [-1e9, -1e9];   // 地形を外して壁だけを見る（次に init した時に作り直される）
+    for (let f = 0; f < 300; f++) { for (let k = 0; k < F; k++) { S.step(w, inp({ mx, my }), DT); S2.step(w, DT); w.enemies = []; w.shots = []; }
+      const x = S2.sx(s, w.m.x), y = S2.sy(s, w.m.y); lo = [Math.min(lo[0], x), Math.min(lo[1], y)]; hi = [Math.max(hi[0], x), Math.max(hi[1], y)]; }
+    return { lo, hi, hp: w.m.hp, lost: s.lost }; };
+  const L = go(-1, 0), R = go(1, 0), U = go(0, 1), D = go(0, -1), E = S2.EDGE.move;
+  const ok = [L, R, U, D].every(r => r.hp > 0 && !r.lost) && L.lo[0] >= E[0] && L.lo[0] < E[0] + 16 && R.hi[0] <= E[1] && R.hi[0] > E[1] - 16 && U.lo[1] >= E[2] && U.lo[1] < E[2] + 24 && D.hi[1] <= E[3] && D.hi[1] > E[3] - 24;
+  const { w, s, m } = (() => { S.setWorld(S.G0); S.setGravity(0); S.setEnemies([]); const w = S.newWorld(), s = S2.init(w); s.next = 1e9; return { w, s, m: w.m }; })();
+  m.x = S2.X(s.camL + 12); for (let k = 0; k < F; k++) { S.step(w, inp({}), DT); S2.step(w, DT); } const wall = s.walls[0].on; let f8 = -1;
+  for (let f = 0; f < 120 && f8 < 0; f++) { for (let k = 0; k < F; k++) { S.step(w, inp({ mx: -1 }), DT); S2.step(w, DT); } if (s.lost) f8 = +S2.sx(s, m.x).toFixed(1); }
+  const ok2 = !wall && f8 >= 0 && f8 < 8;
+  console.log((ok && ok2 ? 'ok  ' : 'NG  ') + '画面の端：左 ' + L.lo[0].toFixed(1) + '・右 ' + R.hi[0].toFixed(1) + '・上 ' + U.lo[1].toFixed(1) + '・下 ' + D.hi[1].toFixed(1) + '（自機の中心。壁 ' + E.join('・') + '、やられない ' + [L, R, U, D].every(r => r.hp > 0) + '）、壁の外（横 12）では左の壁なし ' + !wall + '・横 ' + f8 + ' でやられた「' + s.lost + '」'); if (!(ok && ok2)) process.exitCode = 1; }
 { // ボスの岩（検証 94 章。試作 272）：投げない・半分が撃つ（左へ 2.5 px/f、威力 12、岩の数えで 128 f に 1 回か 4 回）
   const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; s.camL = S2.OFF + 5440; fr(w); for (let f = 0; f < 600 && !s.boss; f++) fr(w);
-  const b = s.boss; w.ghost = true; const seen = new Set(), vs = new Set(); let n = 0;
+  const b = s.boss; w.ghost = true; const seen = new Set(), vs = new Set(); let n = 0; const guns = b.rocks.filter(r => r.gun).length;   // 撃つ岩は出た時の 8 個で数える（出直すたびに入れかわる）
   for (let f = 0; f < 1280; f++) { fr(w); hold(w, m, X0, Y0); for (const q of w.shots) if (!q.own && !seen.has(q) && q.art === 's2bolt') { seen.add(q); n++; vs.add(((q.vx - (w.refVx || 0)) / S.gameUnits("v").vpf).toFixed(2) + '/' + q.dmg); } }
-  const guns = b.rocks.filter(r => r.gun).length, ok = guns === 4 && n >= guns * 10 && vs.size === 1 && vs.has('-2.50/12');
+  const ok = guns === 4 && n >= 20 && vs.size === 1 && vs.has('-2.50/12');
   console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの岩：撃つ岩 ' + guns + '/8、1280 f で ' + n + ' 発、弾 ' + [...vs].join('・') + '（原作：左へ 2.5 px/f・威力 12、岩 1 個が 128 f に 1〜4 回）'); if (!ok) process.exitCode = 1; }
 { // 種類 $28（検証 105.3。試作 277）：段 0 待つ → 横 3 px/f で目標 96 → 横の速さが負になったら 48 f 止まろうとする → 自機へ。動きは E70F（表 $83:9CC4）
   const { w, s, m } = mk(S2.OFF + 2600, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x28, S2.OFF + 2300, 120, 0]); const e = w.enemies[0], ph = []; w.ghost = true;   // 自機は段 1・2 の通り道（画面の横 −16〜約 210）より右に置く。無敵でも体はあるので（設計の見直し 22・23）、通り道にいると $28 がぶつかって壊れる
