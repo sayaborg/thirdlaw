@@ -11,8 +11,8 @@ run(5, '母艦が止まったら、甲板のすぐ上に置く（耐久力を戻
 // 試作 189 で作り直した：前は敵を出したままで、敵の弾に押されるかどうかで結果が変わった（試作 178・184 以降は次へ進まなかった）。物差しにするため、敵を出るたびに消して（弾も消して）待つ。
 // 敵ありの形は、参考として下に残す（結果は弾の当たり方しだい。物差しにはしない）
 const calm = (w, s) => { s.en.forEach(e => { e.hp = 0; }); for (let i = w.shots.length - 1; i >= 0; i--) if (!w.shots[i].own) w.shots.splice(i, 1); };
-run(5, '母艦が止まる所（甲板の中）で待つ（敵と敵の弾を消す）', (t, w, s, st) => { calm(w, s); if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 165); } }, 70, false);
-run(5, '参考：同じ所で、敵を出したまま待つ（耐久力を戻し続ける。物差しにしない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 165); } }, 70, false);
+run(5, '母艦が止まる所の上で待つ（敵と敵の弾を消す。〔段階 4-3〕甲板は動く当たりなので、止まる所の上面の 4 px 上に浮いて待ち、下から来る甲板に乗る。前は甲板の中に置き、止まった時に上へ出していた）', (t, w, s, st) => { calm(w, s); if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 160 - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 4); } }, 70, false);
+run(5, '参考：同じ所で、敵を出したまま待つ（耐久力を戻し続ける。物差しにしない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 160 - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 4); } }, 70, false);
 run(5, '置いたまま 30 秒（被弾あり）', () => {}, 30, false);
 // 熱の傷（解析 82 の 5.2。試作 214）：敵と敵の弾を消して待ち、耐久力が減った時計と量を 5 回分
 { const w = play('v:5'), m = w.m, s = w.st, hits = []; let last = S.hpN(w);
@@ -21,9 +21,17 @@ run(5, '置いたまま 30 秒（被弾あり）', () => {}, 30, false);
 // 決定（2026-12-01）：艦に接地したらひっつく。降りる速さを変えて、足が着いたあと離れないことを確かめる
 for (const v of [0.3, 1, 3, 6, 10]) { const w = play('v:5'), m = w.m, s = w.st; s.clock = 2370; let on = 0, tot = 0, placed = 0, gap = 0, maxGap = 0, first = null;
   for (let t = 0; t < 12; t += dt) { m.hp = m.hpMax; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); s.next = null; s.en.forEach(e => { e.hp = 0; });
-    if (s.deck && s.deck.solid && !placed) { placed = 1; put(w, s, s.deck.x0 + 200, s.my(s.deck.box[2]) - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 6); m.vy = -v; }
+    if (s.deck && s.deck.stop && !placed) { placed = 1; put(w, s, s.deck.x0 + 200, s.my(s.deck.box[2]) - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 6); m.vy = -v; }
     if (placed) { tot++; const st = m.feet.some(f => f.st === 'ST' || f.st === 'RL'); if (st && first === null) first = tot; on += st; gap = st ? 0 : gap + 1; if (first !== null) maxGap = Math.max(maxGap, gap); } }
   console.log('  甲板へ ' + v + ' m/s で降りる：' + (first === null ? '足が着かなかった' : '着くまで ' + (first / 240).toFixed(2) + ' 秒、着いたあといちばん長く離れた時間 ' + (maxGap / 240).toFixed(2) + ' 秒、最後の傾き ' + Math.abs(Math.round(m.th * 57.3)) + '°')); }
+// 段階 4-3（V38）：甲板は出た時から動く当たり。動いている甲板の上に置き、足が離れずに運ばれるか（甲板の横・縦の動きと、自機の動きの差）
+{ const w = play('v:5'), m = w.m, s = w.st; s.clock = 2370; let placed = 0, tot = 0, on = 0, maxGap = 0, gap = 0, dd = 0, n = 0, prev = null, moved = 0;
+  for (let t = 0; t < 8; t += dt) { m.hp = m.hpMax; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); s.next = null; s.en.forEach(e => { e.hp = 0; });
+    const d = s.deck; if (d && !placed && s.clock >= 2560) { placed = 1; put(w, s, d.x0 + 200, s.my(d.box[2])); const dy = d.box[2] + 0.02 - Math.min(...m.feet.map(f => f.y)); m.y += dy; for (const f of m.feet) f.y += dy; }   // 足の裏を甲板の上面に合わせて置く（時計 2560：甲板はまだ縦に揺れ、2610〜2655 に横へ 10 m/s で動く）
+    if (placed) { tot++; const st = m.feet.some(f => f.st === 'ST' || f.st === 'RL'); on += st; gap = st ? 0 : gap + 1; if (on) maxGap = Math.max(maxGap, gap);
+      const now = [d.box[0], d.box[2], m.x, m.y]; if (prev && on && tot > 240) { dd = Math.max(dd, Math.abs((now[2] - prev[2]) - (now[0] - prev[0])), Math.abs((now[3] - prev[3]) - (now[1] - prev[1]))); moved += Math.hypot(now[0] - prev[0], now[1] - prev[1]); n++; } prev = now; } }
+  const ok = placed && on > 0 && maxGap / 240 < 0.2 && moved > 1;
+  console.log((ok ? 'ok' : 'NG') + '  場面 5 の動く甲板（段階 4-3）：時計 2560 に動いている甲板の上へ置いた。立っていた割合 ' + (on / Math.max(1, tot) * 100).toFixed(0) + '%、着いたあといちばん長く離れた時間 ' + (maxGap / 240).toFixed(2) + ' 秒、甲板が動いた道のり ' + moved.toFixed(1) + ' m、甲板との 1 拍の動きの差の最大 ' + dd.toFixed(3) + ' m'); if (!ok) process.exitCode = 1; }
 run(6, '何もしない（無敵）', () => {}, 40, true);
 run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.duel && s.duel.hp > 0 && s.clock > 480 + 300) s.duel.hp = 0; }, 40, true);
 { const r = run(6, '置いたまま 30 秒（被弾あり）', () => {}, 30, false); const e = r.s.duel; console.log('  敵の位置（地図の px）' + (e ? Math.round(r.s.mx(e.x)) + ',' + Math.round(r.s.my(e.y)) : 'なし') + '、自機 ' + Math.round(r.s.mx(r.w.m.x))); }
