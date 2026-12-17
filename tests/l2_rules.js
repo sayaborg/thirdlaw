@@ -152,8 +152,9 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 { const { w, s } = mk(24); const got = []; for (const gl of [1, 3, 5]) { s.gl = gl; got.push(T.GLT.hvShoot[gl - 1] + '/' + T.GLT.hvTurn[gl - 1]); }
   say(got.join('・') === '50/1・70/4・110/12', '任務 4 の強い機体（難しさ 1・3・5 の撃つ長さ／腕の回る量）：' + got.join('・') + '（原作 50/1・70/4・110/12）'); }
 // 試作 294（検証 161・165）：撃たれた反応は 1 発ごと（1〜49 は数えが 0 の時だけ 5）、R9 の選ぶ段（ゆっくりは離れる側、長さは乱数 & 127、走るは ＋53）
-{ const r = (hq, r4) => { const e = { hq, r4 }; T.l2react(e); return e.r4; }, got = [r([30], 0), r([30], 3), r([30, 30], 0), r([60], 3), r([250], 0)];
-  say(got.join('・') === '4・2・4・8・16', '撃たれた反応（書いた f に 1 減る）：傷 30 →' + got[0] + '、数え 3 で傷 30 → ' + got[1] + '、30＋30 → ' + got[2] + '、数え 3 で 60 → ' + got[3] + '、250 → ' + got[4] + '（原作 4・2・4・8・16）'); }
+{ const H = T.l2harm(), r = (ds, r4) => { const e = { r4, r5: 0, hp: 1000 }; for (const d of ds) H(e, d); T.l2react(e); return e.r4 + (1000 - e.hp === ds.reduce((a, b) => a + b, 0) ? '' : '（受けた傷 ' + (1000 - e.hp) + '）'); };
+  const got = [r([30], 0), r([30], 3), r([30, 30], 0), r([60], 3), r([250], 0), r([60, 250], 0), r([10, 250], 0)];   // 〔試作 304〕傷 50 以上のあとは数えが尽きるまで傷を受けない（検証 211）
+  say(got.join('・') === '4・2・4・8・16・8（受けた傷 60）・16', '撃たれた反応（書いた f に 1 減る）：傷 30 →' + got[0] + '、数え 3 で傷 30 → ' + got[1] + '、30＋30 → ' + got[2] + '、数え 3 で 60 → ' + got[3] + '、250 → ' + got[4] + '、60 のあと 250 → ' + got[5] + '、10 のあと 250 → ' + got[6] + '（原作 4・2・4・8・16、60 のあとは受けない、1〜49 のあとは受けて 250 の数えを書く）'); }
 { const { w, s } = mk(22); const sl = [], wk = [], rn = []; for (let i = 0; i < 200; i++) { sl.push(T.r9seg(s, 'slow', 1)); wk.push(T.r9seg(s, 'walk', -1)); rn.push(T.r9seg(s, 'run', 1)); }
   const okS = sl.every(q => q[0] === -5 / 16 && q[1] >= 0 && q[1] <= 127), okW = wk.every(q => q[0] === -10 / 16 && q[1] <= 127), okR = rn.every(q => q[0] === 'run' && q[1] >= 53 && q[1] <= 180);
   say(okS && okW && okR, 'R9 の段：ゆっくり ' + sl[0][0] + ' px／f（自機が右なら左へ）、歩く ' + wk[0][0] + '（自機が左なら左へ）、長さ ' + Math.min(...sl.map(q => q[1])) + '〜' + Math.max(...sl.map(q => q[1])) + '、走る ' + Math.min(...rn.map(q => q[1])) + '〜' + Math.max(...rn.map(q => q[1])) + ' f（原作 0〜127・53〜180）'); }
@@ -172,7 +173,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const ph = [], step = () => { const p0 = e.ph; run(w, 1, () => { s.act = s.act.filter(q => q === e); w.shots.length = 0; }); if (ph[ph.length - 1] !== e.ph) ph.push(e.ph); return p0; };
   let n = 0; while (e.ph !== 'hover' && n++ < 900) step(); const riseOk = ph.join() === 'seek,rise,gun,hover';
   const x0 = e.x; for (let i = 0; i < 120; i++) step(); const still = Math.abs(e.x - x0) / P;
-  e.hq.push(10); let f = 0; while (e.ph !== 'hover' || f === 0) { step(); f++; if (f > 400) break; } const ph2 = ph.slice(4).join();
+  T.l2harm()(e, 10); let f = 0; while (e.ph !== 'hover' || f === 0) { step(); f++; if (f > 400) break; } const ph2 = ph.slice(4).join();
   const dx = e.x - 420 * P - m.x; m.x += dx; for (const q of m.feet) q.x += dx; step(); const back = e.ph;
   say(riseOk && still < 1e-9 && f === 123 && ph2 === 'hit,flee,gun,hover' && back === 'go', '任務 2 の飛ぶ敵：段 ' + ph.slice(0, 4).join('→') + '、撃たれて ' + ph2.replace(/,/g, '→') + '、浮く 120 f の横の動き ' + still.toFixed(2) + ' px、撃たれて浮くへ戻るまで ' + f + ' f、自機が 420 px 離れて ' + back + '（原作 寄る→上がる→E→浮く、0、G→H→E→浮く・見つけた f から浮くまで 123 f（G 1・H 120・E 1）、寄る始め A）'); }
 // 25. R11 が倒れた時（検証 184。試作 299）：部品 110〜112 は 1 f 後、109 は 180 f 後、240 f で任務の勝ち
@@ -181,4 +182,8 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   run(w, 3); const ps = b.parts || []; b.hp = 0; const at = {}; let win = -1;
   for (let i = 1; i <= 260; i++) { run(w, 1); ps.forEach((p, k) => { if (p.hp <= 0 && at[k] == null) at[k] = i; }); if (s.result === 'win' && win < 0) win = i; if (win > 0) break; }
   say(ps.length === 4 && at[1] === at[2] && at[2] === at[3] && at[0] - at[1] === 179 && win - at[1] === 239, 'R11 が倒れた時：部品 109・110・111・112 がこわれた拍 ' + [0, 1, 2, 3].map(k => at[k]).join('・') + '、勝ち ' + win + ' 拍（原作 110〜112 が 1 f 後、109 が 180 f 後、240 f で終わり）'); }
+// 26. ねらう向き（検証 195）：256 方向、象限の中で横の軸の側へ切り捨て（$060045C8）
+{ const VM = require('../src/vmove.js'), U = 2 * Math.PI / 1024, d = (x, y) => Math.round(VM.aimDir(x, y, 256, true) / U);
+  const got = [d(100, 1), d(100, -1), d(-100, 1), d(-100, -1), d(1, 100), d(100, 100), d(100, 99), d(0, -5)].join(',');
+  say(got === '0,0,512,-512,252,128,124,-256', 'ねらう向き（1 周 1024）：' + got + '（横の軸の側へ 4 きざみ。真下 −256・斜め 128）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

@@ -13,6 +13,7 @@ const VS = (function () {
     const sc = SCN[n]; A.setGame(w, sc.game);   // 作品は場面の表の欄 game（ヴァルケンの場面はこのファイル、レイノス2 の任務は l2scene.js が入れる）
     const d = D[n], H = d.H, W = d.W, { ow: vw, oh: vh } = A.gameUnits(sc.game), s = w.st = { n, d, H, W, vw, vh, camL: 0, camT: 0, t: 0, f: 0, name: d.name, msg: '', msgT: 0, dyn: [], gone: [], seed: 4649, next: null, light: sc.light || null };   // light：画面の明るさの決まり（場面の表の欄。描くのは page.html の LIGHT）
     if (sc.hurt) w.hurtK = sc.hurt(s);   // 受ける傷の倍率を場面が決める物（レイノス2 の L2HURT）
+    if (sc.harm) w.harm = sc.harm(s, w);   // 敵の傷の受け方を場面が決める物（レイノス2 の l2harm。sim.js の harmEn）
     if (sc.arm) w.armOf = sc.arm(s, w);   // 的の装甲を場面が決める物（レイノス2 の l2armOf。sim.js の armOf）
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     const E = 64; // 地図の端は壁（ステージ3 と同じ）
@@ -136,7 +137,7 @@ const VS = (function () {
   //   磁石の力は決定どおり 51 kN（質量あたり 9.8 m/s²）。届く距離は 5 m（どの場面も同じ。src/sim.js の dMag。ユーザーの決定 2026-12-01）
   //  敵の出方・動き・撃つ時は ROM と実測（解析 55）。敵が出る時：原作は場面の始めの処理（$80:9F6B → $84:C2EE、表 $83:BB47）で 3 機を出し、待つフレームは表の値（解析 74。プ）。試作は時計 1 で出す。敵は自機と同じ物理の機体（絵は v5suit）、
   //   母艦の現れ方（時計 2400 から 300 フレームかけて、地図の縦 400 まで上がってくる幅 400 px の甲板。上がっている間は当たりが無く、止まってから当たりになる：動く当たりを物理が扱えないため。止まった時に自機が重なっていたら甲板の上へ出す）〔訂正 段階 4-3〕物理に動く地形（箱の速さ r[7]）を足したので、甲板は出た時から当たり。重なった自機を上へ出す特別な処理は消した。甲板の位置（原作は画面の座標 $007A・$007C）は、出た時の画面の左上 cam からの位置にした【案】：試作の画面は自機を追うので、画面に付けると「甲板が自機を運ぶ → 画面が追う → 甲板が動く」の輪になる、降りたと見なす条件（足が甲板に着いて 60 フレーム）
-  const aimed = (w, e, sp, dmg, life = 8, n = 32) => { const m = w.m, a = VM.aimDir(m.x - e.x, m.y - e.y, n), q = { x: e.x, y: e.y, vx: Math.cos(a) * sp * VPF, vy: Math.sin(a) * sp * VPF, life, big: 1, own: 0, dmg, art: 'shotEn' }; w.shots.push(q); return q; };   // 自機をねらう弾（返す値は出した弾。レイノス2 は記録の傷を足す：l2scene.js）。向きはヴァルケンの共通の処理 $82:E8A6 と同じく n＝32 方向に丸める（VM.aimDir。ステージ2・3 と同じ。設計の見直し 26：前は丸めていなかった）。n が 0 なら丸めない
+  const aimed = (w, e, sp, dmg, life = 8, n = 32, cut = false) => { const m = w.m, a = VM.aimDir(m.x - e.x, m.y - e.y, n, cut), q = { x: e.x, y: e.y, vx: Math.cos(a) * sp * VPF, vy: Math.sin(a) * sp * VPF, life, big: 1, own: 0, dmg, art: 'shotEn' }; w.shots.push(q); return q; };   // 自機をねらう弾（返す値は出した弾。レイノス2 は記録の傷を足す：l2scene.js）。向きはヴァルケンの共通の処理 $82:E8A6 と同じく n＝32 方向に丸める（VM.aimDir。ステージ2・3 と同じ。設計の見直し 26：前は丸めていなかった）。n が 0 なら丸めない
   // 数え ＋12 ＝ age ＋ ph − S5.zero（ph は目標を選び直す拍子と同じ。age ＋ ph が 128 の倍数で選び直す）。＋12 が 0 をこえたら、stay 番目（2 機目、ひな形の ＋28＝$FFFE）は残って $82:D290 へ、ほかは shoot f 撃ってから $82:D330 で上へ up px／f で去る（検証 103 章）。
   //  $82:D290：画面の home へ寄せる（E6AF）。母艦の印 $007E が立ち $007C ≧ $90 になったら（原作は母艦が左から横に来て止まり、印が立つ。実で時計 2709。試作の母艦は下から上がるので、上がりきって当たりになったとき〔2700〕に置きかえた。検証 103.5）〔段階 4-3〕甲板は出た時から当たりなので、条件は原作の止まった印 d.stop そのもの、目標を（甲板の左＋deck、甲板の上）にして先に towAxis（表 VM.TOW.BF51）を足す。その f で速さの整数部が縦横とも 0 なら母艦に乗って止まる（$82:D328）。
   //  〔訂正 試作 276〕前は「時計 2310 で 1 機目を残し、ほかは右へ 3 px／f で去る。残る機体はふつうの動きを続ける」。残る機体が撃たないのは【推定】
@@ -526,7 +527,7 @@ const VS = (function () {
   const F6A = { ty: 8 };   // 種類 6A の目標の高さ：出た高さから下へ 8 px（$84:C5CE。検証 124。プ＋実）
   // 場面 12・13 の種類ごとの 1 フレームの動き（原作の種類の番号で引く。番号の無い機体 66・68・6C は行 suit。設計の見直し 20：前は係の中の k の if の連なり）
   const M12 = {
-    0x62(w, s, e, m, k, side, sx) { const q = ST3.infStep(e, side); if (q.dx) { e.x += q.dx * PX; const g = A.groundAt(e.x, e.y + 8 * PX); if (g > -1e8) e.y = g + 8 * PX; } if (q.fire) aimed(w, { x: e.x, y: e.y + 4 * PX }, ST3.INF.v, e.spec.dmg); },
+    0x62(w, s, e, m, k, side, sx) { const q = ST3.infGo(e, side); if (q.fire) aimed(w, { x: e.x, y: e.y + 4 * PX }, ST3.INF.v, e.spec.dmg); },
     0x64(w, s, e, m, k, side, sx) { if (--e.lead >= 0) e.dir = sx > VAI.to64 ? -1 : 1; else if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * 0.625 * PX; if (A.rnd(s) < 1 / 256) e.uv = 3; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; if (tlist(e, TLC38D)) aimed(w, { x: e.x + side * 32 * PX, y: e.y + 10 * PX }, 2.5, 18); },
     0x6A(w, s, e, m, k, side, sx) { e.hv = Math.max(-1.125, e.hv - 0.086); e.x += e.hv * PX; if (!e.drop && (sx < 128 || e.hp <= 0)) { e.drop = 1; const d = { type: 'suit', pset: 'v104', x: e.x, y: e.y, hp: HP12[0x68], hp0: HP12[0x68], age: 0, pilot: P7[0x68], cd: 16, k7: 0x68, face: -1 }; s.act.push(d); w.enemies.push(d); }   /* 落とす物は種類 68 の敵のアサルトスーツ（$84:C5A3 → $84:C57A：ひな形 $83:C397、組 $83:C3B2、処理 $82:9EE1、耐久力 600、左向き。解析 64） */ if (e.ty === undefined) e.ty = s.my(e.y) + F6A.ty; if (e.drop === 1) { e.drop = 2; e.uv += 4; } e.uv += s.my(e.y) > e.ty ? 0.0625 : -0.0625; e.y += e.uv * PX;   /* 高さ：出たときの高さ ＋ F6A.ty（8。＋34。$84:C5CE、実で 64→72・80→88。検証 124。〔訂正 試作 286〕前は出た高さのまま）へ毎フレーム 0.0625 ずつ寄せる（$82:D6EE。減衰なし）。落としたとき縦の速さを上へ 4（DEC $1E ×4）。原作は目標を 0x60 上げる計算をしているが書き戻していない（$82:D760〜D766）ので、上へはねてから元の高さへ戻る。解析 70 */ if (VM.outBox(VM.BOX9660, sx, s.my(e.y) - s.camT)) e.hp = -1; },   /* 箱 BOX9660 の外で消える（検証 125。〔訂正 試作 286〕前は左 80・上 80） */
     0x12(w, s, e, m, k, side, sx) { if (tlist(e, TL9293)) gun9FD5(w, e, [12, 20], V12.dmg); },   // 種類 12：撃つ前に自機の方を向く（武器 $84:9FD5 → $84:A104 → $84:9FD8）ので、向きを問わず撃つ。間合いの表と弾は種類 10 と同じ（検証 12.2）
@@ -538,7 +539,7 @@ const VS = (function () {
       for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; const x = s.X(o.x), y = s.Y(o.y); let e = null;
         if (o.k === 0x64) e = mk('v12hover', 500, [32, 16], { x, y, ly: 1, col: '#6a7a9a', hy: s.Y(VAI.hy64), dir: -1, uv: 0, lead: VAI.lead64 });   // 〔試作 231〕出す処理 $84:C520：＋34（寄せる高さ）＝184、＋36（始めに左へ進む f）＝256（検証 13.8。前は出た高さへ寄せ、始めの左向きが無かった）
         else if (o.k === 0x6A) e = mk('v12fly', 500, [16, 16], { x, y, ly: 1, col: '#8a6a4a', hv: 0, uv: 0 });
-        else if (o.k === 0x62) e = mk('v12inf', 1, [8, 8], { x, y: A.groundAt(x, y + 8 * PX) > -1e8 ? A.groundAt(x, y + 8 * PX) + 8 * PX : y, ly: 1, col: '#c0a070', ph: 0, it: 0, spec: ST3.INF[0x62] });   // 種類 62：歩兵（処理 $82:C183、耐久力 1、箱 16×16。解析 68 の 5 章）。動きはステージ3 の歩兵と同じ処理（解析 26）なので、試作のステージ3 と同じ動きにした（stage3.js の inf）
+        else if (o.k === 0x62) e = mk('v12inf', 1, [8, 8], { x, y: A.groundAt(x, y + 8 * PX) > -1e8 ? A.groundAt(x, y + 8 * PX) + 8 * PX : y, ly: 1, col: '#c0a070', ph: 0, it: 0, jc: 0, spec: ST3.INF[0x62] });   // 種類 62：歩兵（処理 $82:C183、耐久力 1、箱 16×16。解析 68 の 5 章）。動きはステージ3 の歩兵と同じ処理（解析 26）なので、試作のステージ3 と同じ動きにした（stage3.js の inf）
         else if (HP12[o.k]) e = Object.assign({ type: 'suit', pset: 'v' + o.k, x, y, hp: HP12[o.k], hp0: HP12[o.k], age: 0, pilot: P7[o.k], cd: 16, sub: o.sub }, o.k === 0x6C ? { vx0: VAI.v6C * VPF, stopX: VAI.stop[0] + Math.floor(A.rnd(s) * VAI.stop[1]) } : null);   // 〔試作 231〕操縦は種類ごと（前は 3 種類とも P7[0x32] を借りていた。検証 13 章）
         if (e) { e.k7 = o.k; s.act.push(e); w.enemies.push(e); } }
       for (const e of s.act) { if (e.hp <= 0) continue; e.age = (e.age || 0) + 1; blink14(e); const k = e.k7, side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
@@ -698,7 +699,7 @@ const VS = (function () {
   function step(w, dt) { const s = w.st; s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => { s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); shotMv(s, w); dlgTick(s); const wn = WARN[w.game]; if (wn && !s.warn64 && w.m.hp > 0 && A.hpN(w) < wn.below && w.m.hpMax / w.dmgJ >= wn.full) { s.warn64 = 1; say(s, ...wn.say); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') w.carry.won[s.n] = 1; if (s.d.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); }); }   // 無重力の場面は地図の端を壁にする（sim.js の keepInside）
   const hud = w => { const s = w.st; return { msg: s.msgT > 0 ? s.msg : '', pos: SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s, w) : '' }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文。場面ごとの文は場面の表の status）
   const input = (w, inp) => { const s = w.st; return s && SCN[s.n] && SCN[s.n].input ? SCN[s.n].input(s, w, inp) : inp; };   // 場面が入力を書きかえる口（場面 16 の走りつづける状態）
-  const kit = { A, T, D, PX, FPS, VPF, SCN, say, rnd: A.rnd, mk, aimed, shotH, P7 };   // 作品ごとの場面のファイル（l2scene.js）が使う道具
+  const kit = { A, T, D, VM, PX, FPS, VPF, SCN, say, rnd: A.rnd, mk, aimed, shotH, P7 };   // 作品ごとの場面のファイル（l2scene.js）が使う道具
   const api = { init, step, cam, hud, input, kit, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
   if (node) { module.exports = api; require('./l2scene.js'); }   // node：レイノス2 の任務を場面の表に入れる（画面の版は tools/build.py が並べる）
   return api;
