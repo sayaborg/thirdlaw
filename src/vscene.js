@@ -134,7 +134,8 @@ const VS = (function () {
   //  敵の出方・動き・撃つ時は ROM と実測（解析 55）。敵が出る時：原作は場面の始めの処理（$80:9F6B → $84:C2EE、表 $83:BB47）で 3 機を出し、待つフレームは表の値（解析 74。プ）。試作は時計 1 で出す。敵は自機と同じ物理の機体（絵は v5suit）、
   //   母艦の現れ方（時計 2400 から 300 フレームかけて、地図の縦 400 まで上がってくる幅 400 px の甲板。上がっている間は当たりが無く、止まってから当たりになる：動く当たりを物理が扱えないため。止まった時に自機が重なっていたら甲板の上へ出す）、降りたと見なす条件（足が甲板に着いて 60 フレーム）
   const aimed = (w, e, sp, dmg, life = 8) => { const m = w.m, dx = m.x - e.x, dy = m.y - e.y, L = Math.hypot(dx, dy) || 1, q = { x: e.x, y: e.y, vx: dx / L * sp * VPF, vy: dy / L * sp * VPF, life, big: 1, own: 0, dmg, art: 'shotEn' }; w.shots.push(q); return q; };   // 自機をねらう弾（返す値は出した弾。レイノス2 は記録の傷を足す：l2scene.js）
-  const S5 = { enemy: 1, wait: [96, 128, 168], ph: [112, 80, 96], fire0: 165, talk: [[2040, '（通信）敵が引き上げる'], [2310, '（通信）敵が 1 機残った']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400, heat: 2664, heatN: 6 };
+  // S5.g：敵の縦に足す下向きの加速 px／f²（$82:D381 の $0800）。S5.vmax：組 $83:BB87 の ＋0C（2 px／f。こえた分を flyCap が戻すだけで、止める壁ではない）
+  const S5 = { g: 0x800 / 65536, vmax: 0x200 / 256, enemy: 1, wait: [96, 128, 168], ph: [112, 80, 96], fire0: 165, talk: [[2040, '（通信）敵が引き上げる'], [2310, '（通信）敵が 1 機残った']], leave: 2310, ship: 2400, rise: 300, deckY: 400, deckW: 400, heat: 2664, heatN: 6 };
   SCN[5] = {
     start(s, w) { const m = w.m; A.fullHp(w, 256); A.setGravity(0); w.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
     tick(s, w) { const m = w.m; s.clock++; if (!T.has('v')) for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 原作の文があるときは、時計の表 $83:9718 の会話が出るので、要約は出さない */
@@ -150,8 +151,10 @@ const VS = (function () {
         e.ty++;   // 目標は毎フレーム 1 px ずつ下へずれる（$82:D37C）
         const ex = s.mx(e.x), ey = s.my(e.y);
         if (!e.phys) Object.assign(e, { phys: 1, cen: 1, air: 1, vy0: 0, pset: 'suit', pilot: (w2, q) => ({ mx: q.pmx || 0, my: q.pmy || 0, jump: false }) });   // 試作 180：自機と同じ物理（噴射口）で動く。待つ間は画面の外に置いたまま（計画 C）
-        { const vx = e.w ? e.w.m.vx / VPF : 0, vy = e.w ? -e.w.m.vy / VPF : 0, gx = e.tx - ex, gy = e.ty - ey;   // 原作の操縦（$82:E6AF：目標の点へ寄せる、2 px／f をこえない）を仮のパッドにした。地図の縦は下が＋
-          e.pmx = Math.abs(gx) < 6 ? 0 : Math.sign(gx); if (e.pmx * vx >= 2) e.pmx = 0; let py = Math.abs(gy) < 6 ? 0 : Math.sign(gy); if (py * vy >= 2) py = 0; e.pmy = -py; }
+        { const vx = e.w ? e.w.m.vx / VPF : 0, vy = e.w ? -e.w.m.vy / VPF : 0, o = e.ov || (e.ov = [vx, vy]);   // 地図の縦は下が＋
+          // 原作の速さ ov（$82:D348：寄せる $82:E6AF → 縦に下向き S5.g（$82:D381）→ 速さが S5.vmax をこえた分を戻す $82:A142。検証 100 章で横・縦とも 334/334 一致）を、物理の機体が噴いて追う（レイノスの護衛の味方 GUARD と同じ操縦の決まり）
+          o[0] = ST3.flyCap(ST3.seekAxis(o[0], e.tx - ex), S5.vmax); o[1] = ST3.flyCap(ST3.seekAxis(o[1], e.ty - ey) + S5.g, S5.vmax);
+          e.pmx = Math.sign(o[0] - vx); e.pmy = -Math.sign(o[1] - vy); }   // 〔訂正 試作 274〕前は「目標へ押す、2 px／f をこえない（硬い上限）、差 6 px 未満で押さない」で、縦の下向きが無かった（検証 100 章）
         e.mir = m.x > e.x;
         const c = e.age - e.wait - S5.fire0; if (c >= 0 && (c % 172 === 0 || c % 172 === 12)) { const sd = m.x > e.x ? 1 : -1, q = { x: e.x + sd * 28 * PX, y: e.y }; aimed(w, q, 2.5, 8); } }   // 間合いの表 $83:BC0F（5、160、12 のくり返し。解析 55 の 10 章）。最初の 5 の 1 発は画面の外なので出ない（推定）。実測では動き出して 165 フレーム後から 172 フレームごとに、12 フレームあけて 2 発。弾は向いている側 28 px から
       w.enemies = w.enemies.filter(e => e.hp > 0 || e === s.deck);

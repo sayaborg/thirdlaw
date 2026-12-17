@@ -143,6 +143,8 @@ const S3 = (function () {
   const towAxis = (v, d, T) => d ? v + Math.sign(d) * (v && Math.sign(v) !== Math.sign(d) ? T[1] : T[0]) / 65536 : v;
   //  tlist（$84:A163・$84:A173）：撃つ間の表 L ＝ { t: 待つ f の並び, loop: 終わりのあと戻る番号 }。最初の値だけ待ち、そのあとは表の値を順に待つたびに true（撃つ）。ヴァルケンの場面の表も使う（検証 98 章）
   const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L.t[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.t.length ? e.tlI + 1 : L.loop; e.tlC = L.t[e.tlI]; return true; };
+  //  seekAxis（$82:E6AF）：速度 ←（速度 ＋ 差 ÷ 32）÷ 2。上限は無い（ステージ2 の物の seek と同じ式。場面 5 の敵も使う。検証 94・100 章）
+  const seekAxis = (v, d) => (v + d / 32) / 2;
   const FLYBACK = 0.059, flyCap = (v, vmax) => Math.abs(v) > vmax ? v - Math.sign(v) * FLYBACK : v;
   // 種類 $3E の値（$82:BDAC・表 $83:B0B4・組の ＋0C・$82:A115・表 $83:A931。検証 95・96 章）：目標は every f ごとに x（自機が右向きなら 208、左向きなら 48）・y 64＋(r & 127)。away：去る時（f）と行き先の x。
   //  acc：towAxis の [近づく, 逆向き]。vmax：＋0C ＝ $0130 ＝ 1.1875 px／f。vy：縦の速度の切り（$82:A115）。box：画面の座標でこの外に出たら消える箱 [左, 右, 上, 下]（$83:9660。種類 12 なども同じ箱）。fire：撃つ間の表 $83:A931（tlist）。shot：弾の速さ px／f と威力。x・y にほかに足される小さな力（−0.1875・±0.0347）は読んでいない【未】
@@ -291,7 +293,7 @@ const S3 = (function () {
   const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = m.feet.some(q => q.st === 'ST' || q.st === 'RL'), o = { msg: s.msgT > 0 ? s.msg : '',
     zg: 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.room && s.room.on && !s.room.done ? '　発射機 ' + s.room.L.map(e => Math.max(0, e.hp)).join(' / ') : '') };
     if (zg) { o.mode = att ? 'MAGNET' : 'ZERO-G'; o.spd = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; } return o; };
-  const api = { init, step, hud, PX, ROOM, LANES, INF, infStep, grow, towAxis, flyCap, tlist, has: () => !!D };   // INF・infStep はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う。towAxis・flyCap は原作の飛ぶ物の共通の処理（場面でも使える）、tlist は撃つ間の表の数え方（場面も使う）
+  const api = { init, step, hud, PX, ROOM, LANES, INF, infStep, grow, towAxis, flyCap, seekAxis, tlist, has: () => !!D };   // INF・infStep はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う。towAxis・flyCap は原作の飛ぶ物の共通の処理（場面でも使える）、tlist は撃つ間の表の数え方（場面も使う）
   if (node) module.exports = api;
   return api;
 })();
