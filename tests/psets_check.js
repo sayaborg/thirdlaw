@@ -1,8 +1,9 @@
-// 値の抜けの検査（CLAUDE.md の 5 番）：全部の値の組（PSETS）を、重力を替えて見る。undefined・NaN・無限大・基準の値（B）にある名前の抜け。
+// 値の抜けの検査（CLAUDE.md の 5 番）：全部の値の組（PSETS）を、重力を替えて見る。undefined・NaN・基準の値（B）にある名前の抜け。
+//  無限大は値として認める（2026-12-17、段階 4：浮く機体の組 lyfloat の燃料 fuelT は限り無し＝Infinity。コメントで値が消える事故は undefined か NaN になり、無限大にはならない）
 //   node tests/psets_check.js        → 1 行ずつ「名前 ok」、最後に ok／NG
 // 機体を選んだあとの値（newWorld(組) で機体が持つ複製）も見る。画面の側（耐久力・威力 1 あたりの J）は tests/page_smoke.js が見る。
 const S = require('../src/sim.js');
-const badVal = v => v === undefined || v === null || (typeof v === 'number' && !isFinite(v)) || (Array.isArray(v) && v.some(badVal));
+const badVal = v => v === undefined || v === null || (typeof v === 'number' && Number.isNaN(v)) || (Array.isArray(v) && v.some(badVal));
 function check(o) { const bad = Object.entries(o).filter(([k, v]) => badVal(v)).map(([k, v]) => k + '=' + (Array.isArray(v) ? '[' + v + ']' : v)); for (const k in S.B) if (!(k in o)) bad.push(k + ' が無い'); return bad; }
 const GS = [1, 0.7, 0.5, 0.38, 0.17]; let ng = 0, names = null;
 for (const g of GS) { S.setWorld(S.G0 * g); const ns = Object.keys(S.PSETS); names = names || ns; if (ns.join() !== names.join()) { console.log(g + ' G：値の組の並びが変わった', ns.join()); ng++; }
