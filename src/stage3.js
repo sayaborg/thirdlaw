@@ -137,6 +137,56 @@ const S3 = (function () {
   }
   function placeL(s) { const R = s.room; for (const e of R.L) { const a = (R.a / 65536 + e.j * 0.5) * 2 * Math.PI; e.x = s.X(ROOM.cx + ROOM.r * Math.sin(a)); e.y = s.Y(ROOM.cy - ROOM.r * Math.cos(a)); e.ang = a; } }
 
+  // 種類ごとの 1 フレームの動き（tick が e.type で引く。sx・sy は物の画面の位置、dxp・dyp は自機との差 px。設計の見直し 17：前は tick の中の e.type の if の連なり）
+  const MOVE = {
+    rail(w, e, s, m, E, sx, sy, dxp, dyp) { // 自機が自分より上にいるときだけ動く。15 フレームでせり上がり、追うミサイルを 1 発。112 フレーム待って引っ込む（1 周 178 フレーム）
+      if (e.ph === 0) { e.fr = 0; if (dyp < -8 && Math.abs(dxp) < 260) { e.ph = 1; e.t = 0; } }
+      else { e.fr = 1; if (e.t === 15) missile(w, e, dxp >= 0 ? 1 : -1); if (e.t >= 178) { e.ph = 0; e.t = 0; } }
+    },
+    e3e(w, e, s, m, E, sx, sy, dxp, dyp) { // 敵機：128 フレームごとに画面の中の目標の点へ。12 フレームあけて 2 発。512 フレームで右へ去る
+      if (e.t < 512) {
+        if (e.t % 128 === 1) { e.tx = s.X(s.camL + (m.facing > 0 ? 208 : 48)); e.ty = s.Y(s.camT + 64 + A.rnd(s) * 127); }
+        const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy), v = Math.min(1.15 * VPF, L * 4);
+        e.vx = L > 1e-3 ? dx / L * v : 0; e.vy = L > 1e-3 ? dy / L * v : 0;
+        const c = e.t % 128; if ((c === 72 || c === 84) && Math.abs(sx - s.camL - 128) < 140) aimed(w, e, 2.5, 8, 'shotEn');
+      } else { e.vx = Math.min(e.vx + 0.0625 * VPF, 4 * VPF); e.vy = 0; }
+      e.x += e.vx / FPS; e.y += e.vy / FPS; e.mir = m.x < e.x; if (sx - s.camL > 340 && e.t > 512) e.hp = -1;
+    },
+    door(w, e, s, m, E, sx, sy, dxp, dyp) { if (e.open > 0) { e.open = Math.min(32, e.open + 1); e.x += PX; } },
+    wall(w, e, s, m, E, sx, sy, dxp, dyp) { // 隔壁（$82:BF52）：出たらすぐ天井から下りはじめ、床に当たって止まる（解析 84 の 3 章。〔訂正 試作 221〕前は「自機が近づくと 2 px／f、最大 64 px」）
+      grow(e, e.y, WALL.a);
+      e.box[3] = e.y - (e.len + 2) * PX; e.hr[1] = (e.len + 4) * PX; e.cy = e.y - e.len / 2 * PX;
+    },
+    drop(w, e, s, m, E, sx, sy, dxp, dyp) { // 自機との横の差が 24 px 未満になると、16 フレーム待ち、そのあと 4 フレームごとにかけらを出し続ける。かけら（〔訂正 試作 221〕前の注の「下へ 6〜8 px/f」は 5〜9、値は下の FRAG）は、自機の箱に入っているフレームごとに傷 16（プ＋実。解析 82 の 3.1）
+      if (e.ph === 0 && Math.abs(dxp) < 24 && dyp > 0) { e.ph = 1; e.t = 0; }
+      else if (e.ph === 1 && e.t >= 16 && (e.t - 16) % 4 === 0) { const F = FRAG, r = () => Math.floor(A.rnd(s) * 65536); shot(w, e.x + ((r() & F.dx[0]) - F.dx[1]) * PX, e.y - ((r() & F.dy[0]) - F.dy[1]) * PX, ((r() & F.vx[0]) - F.vx[1]) / 256, ((r() & F.vy[0]) + F.vy[1]) / 256, 16, 'shotEn', { big: 0, per: 1, life: F.life / FPS, solidAfter: F.solid, skid: F.skid }); }   // かけら（解析 84 の 4 章）。per 1：抜けるまで毎フレーム当たる（無敵で 25 フレームに 1 回）
+    },
+    mine(w, e, s, m, E, sx, sy, dxp, dyp) { // 追う機雷：待って、自機へ 64 フレーム突っ込む（加速して減速、最高 約 1.7 px/f）。待ちは毎回 2 フレームずつ短くなる。当たると 20
+      if (e.ph === 0) { e.vx *= 0.9; e.vy *= 0.9; if (e.t >= e.wait) { e.ph = 1; e.t = 0; const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; e.ux = (m.x - e.x) / L; e.uy = (m.y - e.y) / L; } }
+      else { const a = (e.t <= 32 ? 1 : -1) * 0.053 * VPF * FPS; e.vx += e.ux * a / FPS; e.vy += e.uy * a / FPS; if (e.t >= 64) { e.ph = 0; e.t = 0; e.wait = Math.max(0, e.wait - 2); } }
+      e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = Math.floor(e.t / 6) % 4;
+      if (A.solidAt(e.x, e.y)) { e.x -= e.vx / FPS; e.y -= e.vy / FPS; e.vx = e.vy = 0; }
+      if (near(w, e, 8, 8)) { const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; if (!w.ghost) A.impulse(m, e.x, e.y, 9000 * (m.x - e.x) / L, 9000 * (m.y - e.y) / L); A.hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }
+    },
+    inf(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩兵（下の infStep。ヴァルケンの場面 12 の歩兵 62 も同じ）
+      ground(e, 8); const q = infStep(e, Math.sign(dxp || 1));
+      if (q.dx) { stepX(e, q.dx * PX, 8); e.mir = q.dx < 0; e.fr = 1 + Math.floor(e.it / 5) % 6; } else e.fr = 7;
+      if (q.fire) aimed(w, { x: e.x, y: e.y + 4 * PX }, INF.v, e.spec.dmg, 'shotEn', 16);
+    },
+    walker48(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩く人：画面の x が 208 未満になるまで待ち、右へ歩いて画面から出ると消える
+      ground(e, 8); if (e.ph === 0 && sx - s.camL < 208) e.ph = 1;
+      if (e.ph === 1) { const v = peopleV(e.p, e.c++); e.x += v * PX; e.fr = v ? 1 + Math.floor(e.t / 5) % 6 : 0; if (sx - s.camL > 280) e.hp = -1; }   // 数え c は画面の x が 208 未満になってから進める（$82:C0D0）
+    },
+    blow48(w, e, s, m, E, sx, sy, dxp, dyp) { // 上の BLOW：大型機の横が自分の横以上になると、上へ 1 px／f で飛び出し、重さで落ちて、画面の下で消える
+      const c = E.find(q => q.type === 'carrier'); if (e.ph === 0 && c && c.x >= e.x) { e.ph = 1; e.v = BLOW.up; }
+      if (e.ph === 1) { e.y += e.v * PX; e.v -= BLOW.g; if (sy - s.camT > 224) e.hp = -1; }
+    },
+    laun(w, e, s, m, E, sx, sy, dxp, dyp) { /* 丸い部屋の発射機は room() が動かす */ },
+    carrier(w, e, s, m, E, sx, sy, dxp, dyp) { // 大型機：カメラが近づくと右へ飛び去る
+      if (e.ph === 0 && s.camL >= CARRIER_GO) { e.ph = 1; say(s, '（通信）大型機の反応', 2); }
+      if (e.ph === 1) { e.vx = Math.min(e.vx + 0.06 * VPF, 6 * VPF); e.vy = Math.min(e.vy + 0.01 * VPF, 1 * VPF); e.x += e.vx / FPS; e.y += e.vy / FPS; if (sx - s.camL > 400) { e.hp = -1; s.exit = true; } }
+    },
+  };
   function tick(w) { // 1/60 秒ごと
     const s = w.st, m = w.m, E = w.enemies, px = s.mx(m.x), py = s.my(m.y);
     // 配置表：画面の少し外（右 300、下 270、左 −48、上 −48 px）に入ったら出す（原作の実測）
@@ -145,45 +195,7 @@ const S3 = (function () {
     for (const e of E) {
       if (e.hp <= 0 || !e.ext) continue; e.t++;
       const sx = s.mx(e.x), sy = s.my(e.y), dxp = px - sx, dyp = py - sy;
-      if (e.type === 'rail') { // 自機が自分より上にいるときだけ動く。15 フレームでせり上がり、追うミサイルを 1 発。112 フレーム待って引っ込む（1 周 178 フレーム）
-        if (e.ph === 0) { e.fr = 0; if (dyp < -8 && Math.abs(dxp) < 260) { e.ph = 1; e.t = 0; } }
-        else { e.fr = 1; if (e.t === 15) missile(w, e, dxp >= 0 ? 1 : -1); if (e.t >= 178) { e.ph = 0; e.t = 0; } }
-      } else if (e.type === 'e3e') { // 敵機：128 フレームごとに画面の中の目標の点へ。12 フレームあけて 2 発。512 フレームで右へ去る
-        if (e.t < 512) {
-          if (e.t % 128 === 1) { e.tx = s.X(s.camL + (m.facing > 0 ? 208 : 48)); e.ty = s.Y(s.camT + 64 + A.rnd(s) * 127); }
-          const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.hypot(dx, dy), v = Math.min(1.15 * VPF, L * 4);
-          e.vx = L > 1e-3 ? dx / L * v : 0; e.vy = L > 1e-3 ? dy / L * v : 0;
-          const c = e.t % 128; if ((c === 72 || c === 84) && Math.abs(sx - s.camL - 128) < 140) aimed(w, e, 2.5, 8, 'shotEn');
-        } else { e.vx = Math.min(e.vx + 0.0625 * VPF, 4 * VPF); e.vy = 0; }
-        e.x += e.vx / FPS; e.y += e.vy / FPS; e.mir = m.x < e.x; if (sx - s.camL > 340 && e.t > 512) e.hp = -1;
-      } else if (e.type === 'door') { if (e.open > 0) { e.open = Math.min(32, e.open + 1); e.x += PX; } }
-      else if (e.type === 'wall') { // 隔壁（$82:BF52）：出たらすぐ天井から下りはじめ、床に当たって止まる（解析 84 の 3 章。〔訂正 試作 221〕前は「自機が近づくと 2 px／f、最大 64 px」）
-        grow(e, e.y, WALL.a);
-        e.box[3] = e.y - (e.len + 2) * PX; e.hr[1] = (e.len + 4) * PX; e.cy = e.y - e.len / 2 * PX;
-      } else if (e.type === 'drop') { // 自機との横の差が 24 px 未満になると、16 フレーム待ち、そのあと 4 フレームごとにかけらを出し続ける。かけら（〔訂正 試作 221〕前の注の「下へ 6〜8 px/f」は 5〜9、値は下の FRAG）は、自機の箱に入っているフレームごとに傷 16（プ＋実。解析 82 の 3.1）
-        if (e.ph === 0 && Math.abs(dxp) < 24 && dyp > 0) { e.ph = 1; e.t = 0; }
-        else if (e.ph === 1 && e.t >= 16 && (e.t - 16) % 4 === 0) { const F = FRAG, r = () => Math.floor(A.rnd(s) * 65536); shot(w, e.x + ((r() & F.dx[0]) - F.dx[1]) * PX, e.y - ((r() & F.dy[0]) - F.dy[1]) * PX, ((r() & F.vx[0]) - F.vx[1]) / 256, ((r() & F.vy[0]) + F.vy[1]) / 256, 16, 'shotEn', { big: 0, per: 1, life: F.life / FPS, solidAfter: F.solid, skid: F.skid }); }   // かけら（解析 84 の 4 章）。per 1：抜けるまで毎フレーム当たる（無敵で 25 フレームに 1 回）
-      } else if (e.type === 'mine') { // 追う機雷：待って、自機へ 64 フレーム突っ込む（加速して減速、最高 約 1.7 px/f）。待ちは毎回 2 フレームずつ短くなる。当たると 20
-        if (e.ph === 0) { e.vx *= 0.9; e.vy *= 0.9; if (e.t >= e.wait) { e.ph = 1; e.t = 0; const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; e.ux = (m.x - e.x) / L; e.uy = (m.y - e.y) / L; } }
-        else { const a = (e.t <= 32 ? 1 : -1) * 0.053 * VPF * FPS; e.vx += e.ux * a / FPS; e.vy += e.uy * a / FPS; if (e.t >= 64) { e.ph = 0; e.t = 0; e.wait = Math.max(0, e.wait - 2); } }
-        e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = Math.floor(e.t / 6) % 4;
-        if (A.solidAt(e.x, e.y)) { e.x -= e.vx / FPS; e.y -= e.vy / FPS; e.vx = e.vy = 0; }
-        if (near(w, e, 8, 8)) { const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; if (!w.ghost) A.impulse(m, e.x, e.y, 9000 * (m.x - e.x) / L, 9000 * (m.y - e.y) / L); A.hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }
-      } else if (e.type === 'inf') { // 歩兵（下の infStep。ヴァルケンの場面 12 の歩兵 62 も同じ）
-        ground(e, 8); const q = infStep(e, Math.sign(dxp || 1));
-        if (q.dx) { stepX(e, q.dx * PX, 8); e.mir = q.dx < 0; e.fr = 1 + Math.floor(e.it / 5) % 6; } else e.fr = 7;
-        if (q.fire) aimed(w, { x: e.x, y: e.y + 4 * PX }, INF.v, e.spec.dmg, 'shotEn', 16);
-      } else if (e.type === 'walker48') { // 歩く人：画面の x が 208 未満になるまで待ち、右へ歩いて画面から出ると消える
-        ground(e, 8); if (e.ph === 0 && sx - s.camL < 208) e.ph = 1;
-        if (e.ph === 1) { const v = peopleV(e.p, e.c++); e.x += v * PX; e.fr = v ? 1 + Math.floor(e.t / 5) % 6 : 0; if (sx - s.camL > 280) e.hp = -1; }   // 数え c は画面の x が 208 未満になってから進める（$82:C0D0）
-      } else if (e.type === 'blow48') { // 上の BLOW：大型機の横が自分の横以上になると、上へ 1 px／f で飛び出し、重さで落ちて、画面の下で消える
-        const c = E.find(q => q.type === 'carrier'); if (e.ph === 0 && c && c.x >= e.x) { e.ph = 1; e.v = BLOW.up; }
-        if (e.ph === 1) { e.y += e.v * PX; e.v -= BLOW.g; if (sy - s.camT > 224) e.hp = -1; }
-      } else if (e.type === 'laun') { /* 丸い部屋の発射機は room() が動かす */ }
-      else if (e.type === 'carrier') { // 大型機：カメラが近づくと右へ飛び去る
-        if (e.ph === 0 && s.camL >= CARRIER_GO) { e.ph = 1; say(s, '（通信）大型機の反応', 2); }
-        if (e.ph === 1) { e.vx = Math.min(e.vx + 0.06 * VPF, 6 * VPF); e.vy = Math.min(e.vy + 0.01 * VPF, 1 * VPF); e.x += e.vx / FPS; e.y += e.vy / FPS; if (sx - s.camL > 400) { e.hp = -1; s.exit = true; } }
-      }
+      const mv = MOVE[e.type]; if (mv) mv(w, e, s, m, E, sx, sy, dxp, dyp);
     }
     if (s.room) roomTick(w);
     if (s.lane.on) laneTick(w);
