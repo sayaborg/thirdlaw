@@ -145,6 +145,9 @@ def l2spawns(i, c, d=None):
                 skip = False if (s0 << 16 | s1) == 0x2FFC35 and cnt == (par >> 8) and cnt in (1, 2, 4) else True; route = 0 if skip else cnt; continue
             if -8 <= t <= -5:  # 限界を寄せる物を置く命令（−5 左・−6 右・−7 上・−8 下。目標は ＋4 の 4 バイト、1/16 px。検証 58 章）。行の 4 つ目＝目標（地図の px）、5 つ目＝限界の番号 0〜3。動きは src/l2scene.js の L2MOVE
                 k = -5 - t; sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'L', (s0 << 16 | s1) // 16 - 1024 - c['X0' if k < 2 else 'Y0'], k, 0, 0, '', par, route, gi]); route = 0; continue
+            if t == -10:  # ＋4 の 4 バイトの番地に ＋1 のバイト（cnt）を書く命令（検証 57.2）。会話の番号 $06018A58 に書くものだけを行 'T'（4 つ目＝会話の番号）にする。ほかの番地（任務 6 の物の枠 $0601FAxx など）は試作に無い【未】
+                if (s0 << 16 | s1) == 0x06018A58: sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'T', cnt, t, 0, 0, '', par, route, gi])
+                route = 0; continue
             h = d['handlers'][t] if t > 0 else L2SEEN.get(i) if t == -4 else None
             if (s0, s1) == (12, 18) and h in L2MINE:                                          # 味方の部隊（物体 12〜18。検証 40〜42 章）：出す。耐久力と装甲の番号は種類の値（types.json の hp・v22）
                 ty = L2Y[str(i + 1)].get(h, {}); sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'a', ty['hp'], t, 0, 0, h, par, route, gi, ty['v22']]); route = 0; continue

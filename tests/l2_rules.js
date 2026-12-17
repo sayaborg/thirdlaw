@@ -99,4 +99,8 @@ const mk = n => { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), s 
 // 17. 任務 7 の時間切れ（検証 62.2・63・64.3。試作 250）：時計 60 のあと段を進め、段 16 で会話 4、時計 60 から 9161 拍で勝っていなければ負け（前は任務の時間 208 秒の決め打ち）
 { const { w, s } = mk(27); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); let t4 = -1, p16 = -1; run(w, 61 * 60 + 9300, () => { if (s.tk === 4 && t4 < 0) t4 = s.f; if (s.pull === 16 && p16 < 0) p16 = s.f; return s.result; });
   const c = 60 * 61; say(s.result === 'fail' && s.f - c === 9161 && t4 - c === 9001 && p16 === t4 && s.pull === 31, '任務 7 の時間切れ：時計 60 から段 16・会話 4 ' + (t4 - c) + ' 拍、負け ' + (s.f - c) + ' 拍（段 ' + s.pull + '）、わけ「' + s.lost + '」（原作 9001・9160 拍）'); }
+// 18. 置き場の命令 −10（会話の番号に書く。検証 57.2。試作 251）：任務 1 は組を越えるごとに会話の番号が 1・3・4 になる（行 'T'）
+{ const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { if (t.o[2] !== 'T') t.done = 1; }); const got = [], go = x => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); };
+  for (const x of [1000, 2200, 3400]) { go(x); run(w, 2); got.push(s.tk); }
+  say(got.join() === '1,3,4', '置き場の命令 −10：任務 1 の会話の番号 ' + got.join('・') + '（原作 1・3・4）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

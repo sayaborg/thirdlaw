@@ -618,7 +618,7 @@
       //   小さい鍵の組はまだだった（place.json。任務 1 は中心の横 479 より小さい鍵 256 の組だけが出しずみ）。登ると中心の縦が減るので、縦の任務は表の後ろが始まりの側【推定：始めに指す所を決める処理は読んでいない】。
       //   〔訂正 試作 243〕前はどの任務も表の頭から始め、任務 2 では中心より小さい鍵の組（登った先の敵）を始めに出していた。中心より大きい鍵の組の味方 R29 は出ていなかった
       //  〔訂正 試作 241〕前は「カメラの横 ±320・縦 −300〜＋524【仮】」で出し、カメラより 600 px 左の記録は出さなかった（【案】。欄 keep はそれを止める物で、外した）
-      const mid = l2mid(s); l2walk(s, mid[s.zn.kax], g => { for (const t of s.zn.byG[g] || []) { const o = t.o; if (t.done) continue; if (o[2] === 'L') { if (!(o[9] && s.route && !(o[9] & s.route))) s.movers.push({ k: o[4], to: o[3] }); t.done = 1; continue; }   /* 限界を寄せる物（命令 −5〜−8。L2MOVE）：命令なので中心からの範囲は見ない */
+      const mid = l2mid(s); l2walk(s, mid[s.zn.kax], g => { for (const t of s.zn.byG[g] || []) { const o = t.o; if (t.done) continue; if (o[2] === 'L' || o[2] === 'T') { if (!(o[9] && s.route && !(o[9] & s.route))) { if (o[2] === 'L') s.movers.push({ k: o[4], to: o[3] }); else l2talk(s, o[3]); } t.done = 1; continue; }   /* 命令の行（中心からの範囲は見ない）：'L' 限界を寄せる物（命令 −5〜−8。L2MOVE）、'T' 会話の番号を書く（命令 −10。〔試作 251〕） */
           if (Math.abs(o[0] - mid[0]) > L2SPAWN[0] || Math.abs(o[1] - mid[1]) > L2SPAWN[1]) continue;
         if (o[9] && s.route && !(o[9] & s.route)) { t.done = 1; continue; } t.done = 1; if (o[2] === 'p') { s.gens.push({ o, h: o[7], wait: Math.floor(rnd(s) * 256) + (L2GEN[o[7]].every ? 1 : 0), kids: [], n: 0 }); continue; }   /* 敵を出す物（L2GEN） */
           const e = o[2] === 'a' ? L2MK(s, w, o) : o[2] === 'g' ? L2E(s, w, o) : L2F(s, w, o); if (o[6]) e.gate = 1; if (o[7]) e.vart = 'l2_' + (n - 20) + '_' + o[7]; if (d.base && o[7] === d.base.boss) s.boss5 = e; } });
