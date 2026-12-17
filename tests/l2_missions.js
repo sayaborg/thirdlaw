@@ -27,7 +27,7 @@ for (const kill of [0, 1]) {
   move(w, s, o[0] - 170, o[1]); VS.cam(w, true); let e = null; const shots = {};   // 横 150 px より遠く、出る範囲（カメラの横 ＋320 まで。カメラの横は自機 −128）の中
   run(w, 10, () => (e = s.act.find(q => q.h === '60A37A4')));
   const waited = (run(w, 120), e.ph === 'wait'); move(w, s, o[0] - 140, o[1]);   /* 横 150 px の中。本体と同じ段（置き場の縦 o[1] の床。〔試作 249〕前は ＋40 px で、下の段へ落ちていた） */
-  const seen = new Set(); run(w, 60 * 40, () => { seen.add(e.ph); for (const q of w.shots) if (!q.own && !q.seen37) { q.seen37 = 1; const v = Math.round(Math.hypot(q.vx, q.vy) / (S.PXM * 60)); shots[v] = (shots[v] || 0) + 1; } });
+  const seen = new Set(); run(w, 60 * 120, () => { seen.add(e.ph); for (const q of w.shots) if (!q.own && !q.seen37) { q.seen37 = 1; const v = Math.round(Math.hypot(q.vx, q.vy) / (S.PXM * 60)); shots[v] = (shots[v] || 0) + 1; } return seen.has('walk') && seen.has('dash') && shots[14] > 0 && shots[12] > 0; });   // 〔試作 295〕撃つのは選ぶ 8 つのうち 1 つなので、そろうまで（120 秒まで）見る（前は 40 秒で、乱数の並びによっては撃たなかった）
   say(waited && seen.has('walk') && seen.has('dash') && shots[14] > 0 && shots[12] > 0, '任務 6 の人型の機体：遠いと待つ ' + waited + '、近づいたあとの動き ' + [...seen].join('・') + '、弾（px／f：数） ' + JSON.stringify(shots)); }
 for (const n of [25, 26]) { const w = play(VS.id(n)), s = w.st; w.ghost = 1; let far = 0, vmax = 0, path = 0;
   const prev = s.allies.map(a => [a.x, a.y]);
