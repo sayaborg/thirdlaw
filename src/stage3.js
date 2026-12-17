@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { rnd, perFrame, heldPerFrame, gameUnits, G0, impulse, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
+  const A = node ? require('./sim.js') : { rnd, bumpMe, pushMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const D = node ? require('../assets/original/stage3data.js').STAGE3 : (typeof STAGE3 !== 'undefined' ? STAGE3 : null);
@@ -101,11 +101,6 @@ const S3 = (function () {
     const m = w.m, a = VM.aimDir(m.x - e.x, -(m.y - e.y), n);
     return shot(w, e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, dmg, art);
   }
-  function bump(w, x, y, mo, evx, evy) { // 重い物とはね返りなしでぶつかる（ステージ2 と同じ扱い）
-    const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L;
-    const vn = (m.vx - evx) * nx + (m.vy - evy) * ny; if (vn >= 0) return;
-    const J = -vn * m.P.M * mo / (m.P.M + mo); A.impulse(m, x, y, J * nx, J * ny);
-  }
   const near = (w, e, hx, hy) => Math.abs(w.m.x - e.x) < (10 + hx) * PX && Math.abs(w.m.y - e.y) < (20 + hy) * PX;
   const boom = (w, x, y, dx, dy) => w.m.ev.push(['boom', x, y, dx || 0, dy || 0]);   // 爆発の飾り。dx・dy は散らばる幅（m）で、どこに出すかは描く側が決める（遊びの乱数を飾りに使わない）
 
@@ -173,7 +168,7 @@ const S3 = (function () {
       else { const a = (e.t <= 32 ? 1 : -1) * 0.053 * VPF * FPS; e.vx += e.ux * a / FPS; e.vy += e.uy * a / FPS; if (e.t >= 64) { e.ph = 0; e.t = 0; e.wait = Math.max(0, e.wait - 2); } }
       e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = Math.floor(e.t / 6) % 4;
       if (A.solidAt(e.x, e.y)) { e.x -= e.vx / FPS; e.y -= e.vy / FPS; e.vx = e.vy = 0; }
-      if (near(w, e, 8, 8)) { const L = Math.hypot(m.x - e.x, m.y - e.y) || 1, J = m.P.M * VM.EA28[7] * VPF; if (!w.ghost) A.impulse(m, e.x, e.y, J * (m.x - e.x) / L, J * (m.y - e.y) / L); A.hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }   // 触れると離れる向きに 3.5 px／f（$82:C0AE → $82:EA28 の段 7。検証 118。プ＋実）。〔訂正 試作 283〕前は 9000 N·s（約 0.2 px/f、原作の 17 分の 1）
+      if (near(w, e, 8, 8)) { const L = Math.hypot(m.x - e.x, m.y - e.y) || 1, J = m.P.M * VM.EA28[7] * VPF; A.pushMe(w, e.x, e.y, J * (m.x - e.x) / L, J * (m.y - e.y) / L); A.hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }   // 触れると離れる向きに 3.5 px／f（$82:C0AE → $82:EA28 の段 7。検証 118。プ＋実）。〔訂正 試作 283〕前は 9000 N·s（約 0.2 px/f、原作の 17 分の 1）
     },
     inf(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩兵（下の infStep。ヴァルケンの場面 12 の歩兵 62 も同じ）
       ground(e, 8); const q = infStep(e, Math.sign(dxp || 1));
@@ -276,8 +271,8 @@ const S3 = (function () {
     }
     const o = L.ms; o.x -= 4 * PX;
     const inBox = q => { const dx = (m.x - o.x) / PX, dy = (o.y - m.y) / PX, e = LANE.me; return dx > q[0] - e[0] && dx < q[0] + q[1] + e[0] && dy > q[2] - e[1] && dy < q[2] + q[3] + e[1]; };   // dy：画面の縦（下が正）
-    if (!w.ghost && inBox(LANE.nose)) { A.hurt(w, LANE.dmg); bump(w, m.x + LANE.me[0] * PX, m.y, LANE.M, LANE.push[0] * VPF, 0); }
-    else if (!w.ghost && inBox(LANE.body)) { const up = m.y > o.y ? 1 : -1; bump(w, m.x, o.y, LANE.M, m.vx, up * LANE.push[1] * VPF); }
+    if (inBox(LANE.nose)) { A.hurt(w, LANE.dmg); A.bumpMe(w, m.x + LANE.me[0] * PX, m.y, LANE.M, LANE.push[0] * VPF, 0); }
+    else if (inBox(LANE.body)) { const up = m.y > o.y ? 1 : -1; A.bumpMe(w, m.x, o.y, LANE.M, m.vx, up * LANE.push[1] * VPF); }
     if (s.mx(o.x) < s.camL - 224) { L.ms = null; L.t = LANE_WAIT; }
   }
   function step(w, dt) {

@@ -56,7 +56,7 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   const guns = b.rocks.filter(r => r.gun).length, ok = guns === 4 && n >= guns * 10 && vs.size === 1 && vs.has('-2.50/12');
   console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの岩：撃つ岩 ' + guns + '/8、1280 f で ' + n + ' 発、弾 ' + [...vs].join('・') + '（原作：左へ 2.5 px/f・威力 12、岩 1 個が 128 f に 1〜4 回）'); if (!ok) process.exitCode = 1; }
 { // 種類 $28（検証 105.3。試作 277）：段 0 待つ → 横 3 px/f で目標 96 → 横の速さが負になったら 48 f 止まろうとする → 自機へ。動きは E70F（表 $83:9CC4）
-  const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x28, S2.OFF + 2300, 120, 0]); const e = w.enemies[0], ph = []; w.ghost = true;
+  const { w, s, m } = mk(S2.OFF + 2600, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x28, S2.OFF + 2300, 120, 0]); const e = w.enemies[0], ph = []; w.ghost = true;   // 自機は段 1・2 の通り道（画面の横 −16〜約 210）より右に置く。無敵でも体はあるので（設計の見直し 22・23）、通り道にいると $28 がぶつかって壊れる
   for (let f = 0; f < 400 && e.hp > 0; f++) { const p0 = e.ph; fr(w); hold(w, m, X0, Y0); if (e.ph !== p0) ph.push(e.ph + '@' + f + '(x' + Math.round(e.sx) + ')'); }
   const ok = ph.length >= 3 && ph[0].startsWith('1@') && ph[1].startsWith('2@') && ph[2].startsWith('3@');
   console.log((ok ? 'ok  ' : 'NG  ') + '種類 $28 の段：' + ph.join('・')); if (!ok) process.exitCode = 1; }
@@ -70,9 +70,9 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   const b = s.boss, p = b.pod; w.ghost = true; let f0 = -1, how = '';
   for (let f = 0; f < 2000 && f0 < 0; f++) { fr(w); hold(w, m, X0, Y0); if (p.ph !== 0) { f0 = f + 1; how = p.ph === 1 ? '降りる（飾り ' + w.deco.includes(p) + '）' : '飛ぶ'; } }
   const P = S2.POD; Object.assign(p, { ph: 0, c: 0 }); w.enemies = w.enemies.filter(e => e !== p); w.deco = []; b.sx = S2.sx(s, m.x) + 400; fr(w); hold(w, m, X0, Y0);
-  const fly0 = [p.ph, Math.round(p.sx), p.vx, w.enemies.includes(p)].join('・'); let n = 0; for (; n < 300 && p.ph === 2; n++) { fr(w); hold(w, m, X0, Y0); }
+  const fly0 = [p.ph, Math.round(p.sx), p.vx, w.enemies.includes(p)].join('・'); let n = 0; for (; n < 300 && p.ph === 2; n++) { fr(w); hold(w, m, X0, Y0 + 60 * S2.PX); }   // 飛んだあとは自機を通り道から 60 px 外す（無敵でも体はあるので、通り道にいると当たって消える。設計の見直し 22・23）
   const gone = !w.enemies.includes(p);
-  Object.assign(p, { ph: 0, c: 0 }); b.sx = S2.sx(s, m.x) + 400; fr(w); hold(w, m, X0, Y0); w.ghost = false; p.sx = S2.sx(s, m.x) + 2; p.vx = 0; const h0 = m.hp; fr(w); hold(w, m, X0, Y0); const dmg = Math.round((h0 - m.hp) / w.dmgJ);
+  hold(w, m, X0, Y0); Object.assign(p, { ph: 0, c: 0 }); b.sx = S2.sx(s, m.x) + 400; fr(w); hold(w, m, X0, Y0); w.ghost = false; p.sx = S2.sx(s, m.x) + 2; p.vx = 0; const h0 = m.hp; fr(w); hold(w, m, X0, Y0); const dmg = Math.round((h0 - m.hp) / w.dmgJ);
   const ok = f0 >= P.wait && fly0 === '2・272・-2・true' && gone && dmg === P.dmg && p.ph === 0;
   console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの場の物：待ち明け ' + f0 + ' f（' + how + '）、遠いとき 段・横・速さ・敵 ' + fly0 + '、' + n + ' f で画面の左へ出て敵から外れた ' + gone + '、触れた傷 ' + dmg + '（原作：291 f、272・−2、傷 12）'); if (!ok) process.exitCode = 1; }
 { // 消える箱（検証 125 章。試作 286）：岩は箱 9660（横 −48〜303）の外で消える。$28 は段 3 のときだけ見る
