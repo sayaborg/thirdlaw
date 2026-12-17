@@ -25,3 +25,9 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
     r.push([hp, Math.round((h0 - m.hp) / w.dmgJ), q.hp <= 0]); }
   const ok = r[0][1] === 12 && r[1][1] === 5 && r.every(q => q[2]);
   console.log((ok ? 'ok  ' : 'NG  ') + '当たり：耐久 12 のミサイル → 傷 ' + r[0][1] + '、撃たれて 5 残り → 傷 ' + r[1][1] + '（どちらも爆発して消える）'); }
+// 3. 種類 52（歩く機体。検証 112。試作 279）：96 f 歩いて 80 f 止まり、止まって 16 f 目から 8 f おきに 4 発（32 方向、2.5 px／f、傷 8）
+{ const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const o = s.todo.find(o => o.k === 52); m.x = s.X(o.x - 150); m.y = s.Y(o.y - 10); let e = null; const fr = [], dirs = new Set(), sp = [];
+  for (let f = 0; f < 400; f++) { frame(w); if (!e) e = s.act.find(q => q.k7 === 52);
+    for (const q of w.shots) if (!q.seen52 && q.dmg === 8 && !q.own && q.vy !== -q.vx) { q.seen52 = 1; if (e) { fr.push(e.st52); const a = Math.atan2(q.vy, q.vx) / (Math.PI / 16); dirs.add(Math.abs(a - Math.round(a)) < 1e-9); sp.push(Math.hypot(q.vx, q.vy)); } } }
+  const ok = !!e && fr.length >= 4 && fr.slice(0, 4).join() === '112,120,128,136' && [...dirs].every(Boolean);
+  console.log((ok ? 'ok  ' : 'NG  ') + '種類 52：撃った時の数え ' + fr.join('・') + '（歩く 96 のあと 16・24・32・40 f 目）、32 方向 ' + [...dirs].every(Boolean) + '、耐久 ' + (e && e.hp0)); }
