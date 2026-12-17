@@ -255,6 +255,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-09.md` | 設計の見直し 9 回目（2026-12-16、コミット 02b4751 の時点） |
 | `handoff/design-review-10.md` | 設計の見直し 10 回目（2026-12-17）：試験 17 本が画面と違う道で世界を作っていた（自機の値の組・武器）。`tests/world.js` の `play(面の名前)` へ 15 本を移し、変わった 2 行のわけ |
 | `handoff/design-review-11.md` | 設計の見直し 11 回目（2026-12-17）：自機の値を共有の `A.P` から読む 11 か所を `m.P` に、噴射の強さの入力も `w.m.P` へ。残り（全体の `P` の読み）の分け方 |
+| `handoff/design-review-12.md` | 設計の見直し 12 回目（2026-12-17）：値の組の 83 欄はどの組でも同じ。4 つに分け、砲台・円盤・盾持ちの決まり（自機の組から読んでいた）を種類の表 `KINDS`・`NEAR`・`walkerPilot.jumpT` へ |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/hitbox-body-20261216.md` | 当たり判定を機体の胴体の形から作る（試作 218、2026-12-16） |
