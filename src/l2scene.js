@@ -245,7 +245,7 @@
   //  物の点がこの箱に入れば当たり（|差| < 半幅）。大きさ r px の物は箱を各辺 r 広げて見る（誘導弾と爆弾は点 1 つで r ＝ 0。R16 の子の物 kid.hr は ±16 の 9 点で 16。〔訂正 試作 260〕前は 8【推定】。検証 77.3。r は物の当たりの点の表の広がりで、物の表（ROCK・R4・R16.kid）がそれぞれ持つ。誘導弾は点 1 つ）
   const L2ME = { at: [2, 16], half: [8, 16] };
   const meAt = (s, w) => { const m = w.m, a = L2DEF[s.n].me || L2ME.at, foot = Math.min(...m.feet.map(f => f.y)); return [m.x + m.facing * a[0] * PX, foot + a[1] * PX]; };
-  const hitMe = (s, w, x, y, r) => { if (w.ghost) return false; const c = meAt(s, w), H = L2ME.half; return Math.abs(x - c[0]) < (H[0] + r) * PX && Math.abs(y - c[1]) < (H[1] + r) * PX; };
+  const hitMe = (s, w, x, y, r) => { const c = meAt(s, w), H = L2ME.half; return Math.abs(x - c[0]) < (H[0] + r) * PX && Math.abs(y - c[1]) < (H[1] + r) * PX; };
   // 爆発（誘導弾と大きな飛ぶ艇の爆弾が変わる物。検証 27.1。プ）：その場に止まり、len f のあいだ、3×3 の点（中心から横・縦 −br・0・＋br px）のどれかが自機の箱に入れば毎 f dmg。
   //  点の間 br は出した物が決める（誘導弾の r11＋2 が 2 なら 16、ほかは 8。MSLPW の 4 つ目。QZ の $060A1BAC の 16 は部品の種類 0 の銃で任務 7 のどの部品も使わず、部品 101〜103 は 8（検証 78.2。プ。〔試作 260〕【推定】を外した）。大きな飛ぶ艇の爆弾は R4.br＝8【推定：爆弾の点の表は読んでいない】）。〔訂正 試作 241〕前は「自機の箱と半径 16 px【推定】」
   //  〔訂正 試作 259〕点の間と長さは爆発の種類（L2BOOM）で決まる。誘導弾は MSLPW の 3 つ目、爆弾は R4.bomb の 5 つ目（茶 s16・緑 crawl。検証 76・77 章）。上の「R4.br＝8【推定】」は誤り
