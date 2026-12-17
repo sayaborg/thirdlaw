@@ -7,7 +7,7 @@ function run(n, name, plan, T, ghost) { const w = play(VS.id(n)), m = w.m; const
   console.log('場面 ' + n + '　' + name + '：次の場面 ' + s.next + '、' + s.f + ' フレーム、敵の弾 ' + shots + ' 発、自機の耐久 ' + Math.round(hp0 / w.dmgJ) + ' → ' + Math.round(S.hpN(w)) + '\n  ' + log.join('／')); return { w, s }; }
 const put = (w, s, x, y) => { const m = w.m, dx = s.X(x) - m.x, dy = s.Y(y) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
 run(5, '何もしない（無敵）。母艦が来ても降りない', () => {}, 60, true);
-run(5, '母艦が上がりきったら、甲板のすぐ上に置く（耐久力を戻し続ける。無敵は無重力で地形をすり抜けるので使わない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2400 + 320 && !st.p) { st.p = 1; put(w, s, s.deck.x0 + 200, 400 - (S.P.hStand - S.P.hip[1]) / S.PXM - 2); w.m.vy = -1; } }, 70, false);   // 足が甲板の 2 px 上に来る高さに置き、ゆっくり下へ
+run(5, '母艦が上がりきったら、甲板のすぐ上に置く（耐久力を戻し続ける。無敵は無重力で地形をすり抜けるので使わない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2400 + 320 && !st.p) { st.p = 1; put(w, s, s.deck.x0 + 200, 400 - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 2); w.m.vy = -1; } }, 70, false);   // 足が甲板の 2 px 上に来る高さに置き、ゆっくり下へ
 // 試作 189 で作り直した：前は敵を出したままで、敵の弾に押されるかどうかで結果が変わった（試作 178・184 以降は次へ進まなかった）。物差しにするため、敵を出るたびに消して（弾も消して）待つ。
 // 敵ありの形は、参考として下に残す（結果は弾の当たり方しだい。物差しにはしない）
 const calm = (w, s) => { s.en.forEach(e => { e.hp = 0; }); for (let i = w.shots.length - 1; i >= 0; i--) if (!w.shots[i].own) w.shots.splice(i, 1); };
@@ -21,7 +21,7 @@ run(5, '置いたまま 30 秒（被弾あり）', () => {}, 30, false);
 // 決定（2026-12-01）：艦に接地したらひっつく。降りる速さを変えて、足が着いたあと離れないことを確かめる
 for (const v of [0.3, 1, 3, 6, 10]) { const w = play('v:5'), m = w.m, s = w.st; s.clock = 2399; let on = 0, tot = 0, placed = 0, gap = 0, maxGap = 0, first = null;
   for (let t = 0; t < 12; t += dt) { m.hp = m.hpMax; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); s.next = null; s.en.forEach(e => { e.hp = 0; });
-    if (s.deck && s.deck.solid && !placed) { placed = 1; put(w, s, s.deck.x0 + 200, 400 - (S.P.hStand - S.P.hip[1]) / S.PXM - 6); m.vy = -v; }
+    if (s.deck && s.deck.solid && !placed) { placed = 1; put(w, s, s.deck.x0 + 200, 400 - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 6); m.vy = -v; }
     if (placed) { tot++; const st = m.feet.some(f => f.st === 'ST' || f.st === 'RL'); if (st && first === null) first = tot; on += st; gap = st ? 0 : gap + 1; if (first !== null) maxGap = Math.max(maxGap, gap); } }
   console.log('  甲板へ ' + v + ' m/s で降りる：' + (first === null ? '足が着かなかった' : '着くまで ' + (first / 240).toFixed(2) + ' 秒、着いたあといちばん長く離れた時間 ' + (maxGap / 240).toFixed(2) + ' 秒、最後の傾き ' + Math.abs(Math.round(m.th * 57.3)) + '°')); }
 run(6, '何もしない（無敵）', () => {}, 40, true);

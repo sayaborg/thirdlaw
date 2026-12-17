@@ -42,7 +42,7 @@ const TERRAIN = {
 // ── 関節の角度（tests/joint_range.js の legAngles と同じ式。自機 3 作とも順関節）──
 const LIM = { hip: [-90, 90], knee: [0, 150], ankle: [-60, 60] };
 function legAngles(m, ft) {
-  const P = S.P, c = Math.cos(m.th), s = Math.sin(m.th), f = m.facing;
+  const P = m.P, c = Math.cos(m.th), s = Math.sin(m.th), f = m.facing;
   const hj = [m.x + c * P.hip[0] * f - s * P.hip[1], m.y + s * P.hip[0] * f + c * P.hip[1]];
   const L1 = P.thigh, L2 = P.shin; let ax = ft.x, ay = ft.y + P.ankle; const dx = ax - hj[0], dy = ay - hj[1], d = Math.hypot(dx, dy) || 1e-6;
   const dd = clamp(d, L2 - L1 + 0.03, L1 + L2 - 0.008); if (dd !== d) { ax = hj[0] + dx / d * dd; ay = hj[1] + dy / d * dd; }
@@ -59,9 +59,8 @@ function legAngles(m, ft) {
 const IN0 = { mx: 0, my: 0, walk: false, jump: false, jumpPressed: false, crouch: false, dash: false, fire: false, cannon: false, hit: false, aimX: null, aimY: null };
 function world(mech, g, terr) {
   S.setWorld(S.G0 * (g || 1)); S.setSolids(TERRAIN[terr]()); S.setEnemies([]);
-  S.PSETS.player = S.PSETS[mech]; S.useP(S.PSETS.player);
   if (g === 0) S.setGravity(0);
-  const w = S.newWorld(); if (g === 0) w.aMag = MAG; return w;
+  const w = S.newWorld(S.PSETS[mech]); if (g === 0) w.aMag = MAG; return w;
 }
 // script(t, m) → 入力。each(t, m) を毎ステップ呼ぶ。数えた物（転倒・関節）は acc に足す
 function run(mech, g, terr, T, script, each, acc) {

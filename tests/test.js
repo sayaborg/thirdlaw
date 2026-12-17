@@ -1,4 +1,4 @@
-const { P, newWorld, step, frame, setWorld } = require('../src/sim.js'); if (process.env.GV) setWorld(+process.env.GV);
+const { newWorld, step, frame, setWorld } = require('../src/sim.js'); if (process.env.GV) setWorld(+process.env.GV);
 const dt = 1 / 240;
 function run(name, script, T, every = 0.5) {
   const w = newWorld(); const m = w.m;
@@ -41,8 +41,8 @@ function metric(){ // 0→3m/s の時間、停止距離、反転時間
   const w=newWorld(); const m=w.m; let t3=-1,tstop=-1,xs=0,trev=-1,maxTh=0;
   for(let t=0;t<9;t+=dt){ const mx=t<3?1:t<6?0:t<6.01?1:(t<7.5?1:-1); const mm=(t<3)?1:(t<5)?0:(t<7)?1:-1;
     step(w,{mx:mm,walk:true,aimX:m.x+20,aimY:m.y},dt); maxTh=Math.max(maxTh,Math.abs(m.th));
-    if(t3<0&&m.vx>=0.8*P.vWalk)t3=t; if(t>=3&&t<3+dt)xs=m.x; if(t>3&&tstop<0&&Math.abs(m.vx)<0.2){tstop=t-3;xs=m.x-xs;}
-    if(t>7&&trev<0&&m.vx<=-0.8*P.vWalk)trev=t-7; }
+    if(t3<0&&m.vx>=0.8*m.P.vWalk)t3=t; if(t>=3&&t<3+dt)xs=m.x; if(t>3&&tstop<0&&Math.abs(m.vx)<0.2){tstop=t-3;xs=m.x-xs;}
+    if(t>7&&trev<0&&m.vx<=-0.8*m.P.vWalk)trev=t-7; }
   console.log(`METRIC 0→80%: ${t3.toFixed(2)}s  stop: ${tstop.toFixed(2)}s/${xs.toFixed(2)}m  reverse: ${trev.toFixed(2)}s  maxTh ${maxTh.toFixed(2)}`);
 }
 if (only==='metric') { metric(); process.exit(); }

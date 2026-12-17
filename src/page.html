@@ -142,7 +142,7 @@ const ART = /*ART*/;
   const STAGES = GM.STAGES;
   const BG = { s1: () => bgS1(), s2: () => drawBg2(), s3: () => drawBg3(), vs: () => bgVS(), l1: () => bgL1(), ls: () => bgLS(), zerog: () => bgZeroG(), flat: () => bgFlat() };
   for (const n in STAGES) if (!BG[STAGES[n].look]) throw new Error(n + '：背景の描き方が無い（' + STAGES[n].look + '）');
-  function makeWorld() { return GM.makeWorld(stage, { g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) }); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
+  function makeWorld() { return GM.makeWorld(stage, { mech: $('selMech').value, g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) }); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
   let w = null;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false };
   let showJ = true; const bones = [];

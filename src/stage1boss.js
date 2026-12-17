@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：X = (x − 968 − px0) × 0.15、Y = (py0 − y) × 0.15。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { P, rnd, perFrame, gameUnits, clamp };
+  const A = node ? require('./sim.js') : { rnd, perFrame, gameUnits, clamp };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const ST = node ? require('./stage1.js').STAGE1 : STAGE1;
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）
