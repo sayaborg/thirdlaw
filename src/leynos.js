@@ -225,7 +225,7 @@ const LS = (function () {
     if (e.ov) guardV(w, s, e);
     if (e.flee) { if (e.phys) { e.pmx = 1; e.pmy = 0; return; } e.vx = Math.min(2, e.vx + 0.05); e.x += e.vx * PX; return; }
     const out = !e.ally && !e.ram && e.fz >= 1024, dx = out ? 1 : tx - e.x, dy = out ? 0 : ty - e.y;
-    if (e.phys) { e.vx = e.w ? e.w.m.vx / VPF : 0; e.vy = e.w ? e.w.m.vy / VPF : 0; if (e.ov) { const p = A.chasePad(e.w && e.w.m, [e.ov[0] * VPF, e.ov[1] * VPF]); e.pmx = p.mx; e.pmy = p.my; } else { e.pmx = Math.sign(dx); e.pmy = (e.fz & 7) < 4 ? Math.sign(dy) : 0; if (e.pmx * e.vx >= e.vmax) e.pmx = 0; if (e.pmy * e.vy >= e.vmax) e.pmy = 0; } }   /* ov：原作の速さを目標にして噴く（護衛の味方） */   /* 原作の最高 1.8125 px／f をこえる向きには噴かない（操縦の決まり。物理の力は足さない） */   /* 物理で動く：仮のパッド（左右・上下。上下は 8 フレームのうち半分だけ通す＝原作 $599C）を出すだけ */
+    if (e.phys) { e.vx = e.w ? e.w.m.vx / VPF : 0; e.vy = e.w ? e.w.m.vy / VPF : 0; if (e.ov) { planOf(e); follow(e, e.ov); e.pmx = e.pad.mx; e.pmy = e.pad.my; } else { e.pmx = Math.sign(dx); e.pmy = (e.fz & 7) < 4 ? Math.sign(dy) : 0; if (e.pmx * e.vx >= e.vmax) e.pmx = 0; if (e.pmy * e.vy >= e.vmax) e.pmy = 0; } }   /* ov：原作の速さで動く計画を追う（護衛の味方。follow） */   /* 原作の最高 1.8125 px／f をこえる向きには噴かない（操縦の決まり。物理の力は足さない） */   /* 物理で動く：仮のパッド（左右・上下。上下は 8 フレームのうち半分だけ通す＝原作 $599C）を出すだけ */
     else { e.vx = A.clamp(e.vx + e.acc * Math.sign(dx), -e.vmax, e.vmax); e.vy = A.clamp(e.vy + e.acc * Math.sign(dy), -e.vmax, e.vmax);   /* 無重力の機体（$CFE4 → $D3F6）：仮のパッドの上下左右で、毎フレーム縦横とも 加速（値の組の ＋$20）、最高 0x1D000（1.8125 px／f）。操縦は値の組の ＋$1F（敵の機体は種類 3：毎フレーム自機の側へ。1024 フレームで右へ退く）。レイノス解析 29 */
     if (!e.ram) { if (A.solidAt(e.x + e.vx * PX * 4, e.y)) e.vx = 0; if (A.solidAt(e.x, e.y + e.vy * PX * 4)) e.vy = 0; }
     e.x += e.vx * PX; e.y += e.vy * PX; }
@@ -241,11 +241,11 @@ const LS = (function () {
   // 護衛の味方（原作 $A30E → $2916。解析 35 の L31・3 章 #14。試作 220）：画面の左 16 px、縦は出たときに敵の枠で最初に生きている物と同じ（いなければ画面の縦 80）。耐久力 2
   //  横は 1.5 px／f のまま。縦は 16 フレームごとに、その相手（出たときに決める。いなければ 16 フレームごとに探す）の縦 ±16 px の外なら、相手の側へ 0.3125 px／f 変えて 1 未満の部分だけ残す
   //  （下へは 0〜0.9375、上へは −0.9375〜0 で回り込む）。±16 px の内では変えない。撃つのは ±16 px の内で 32 フレームごと（zgStep の味方の決まり）
-  //  物理で動かすので、原作の速さ ov を目標の速さとして噴く（操縦の決まり。物理の力は足さない）。相手がやられたら次の相手を探す【推定：原作は枠を指したまま】
+  //  物理で動かすので、原作の速さ ov で動く計画 e.plan を追う（follow → chasePad。段階 4。縦の決まり guardV も計画の位置で見る）。相手がやられたら次の相手を探す【推定：原作は枠を指したまま】
   const GUARD = { x: 16, y: 80, vx: 1.5, dv: 0x5000 / 65536, band: 16, beat: 16 };
   const guard = (w, s) => { const q = firstEnemy(w, s); return zg(w, s, { ally: 1, type: 'lyflyally', art: 'lyu_guard', x: s.X(s.camL + GUARD.x), y: q ? q.y : s.Y(s.camT + GUARD.y), hp: 3, hr: [14 * PX, 10 * PX], tgt: q, ov: [GUARD.vx, 0], beat: 32, col: '#4a90d8' }); };
   function guardV(w, s, e) { if (e.fz % GUARD.beat) return; if (!e.tgt || e.tgt.hp <= 0 || !w.enemies.includes(e.tgt)) e.tgt = firstEnemy(w, s); const q = e.tgt; if (!q) return;
-    const d = (e.y - q.y) / PX, fr = v => v - Math.floor(v);   // d：上が正（原作の縦は下が正）。fr：1 未満の部分（0 以上）
+    const d = (planOf(e).y - q.y) / PX, fr = v => v - Math.floor(v);   // d：上が正（原作の縦は下が正）。fr：1 未満の部分（0 以上）
     if (d > GUARD.band) e.ov[1] = -fr(-e.ov[1] + GUARD.dv);   // 相手より上：原作は縦 ＋0.3125 して 0〜1 に回す ＝ こちらの向きでは下へ
     else if (d < -GUARD.band) { const v = e.ov[1] + GUARD.dv; e.ov[1] = v <= 0 ? v : fr(v); } }   // 相手より下：原作は縦 −0.3125、負になったら −1〜0 に回す
   const zgSuit = (w, s) => zg(w, s, {});                                                                    // 敵の機体・無重力（原作 $C1B6。高さは乱数）。耐久力 2
