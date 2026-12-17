@@ -100,12 +100,16 @@ const VK_WALK = { 18: 1.125, 48: 0.625, 50: 0.375, 54: 0.75, 56: 0.625, 102: 1.1
 for (const k in VK_WALK) PDEF['v' + k] = { from: 'suit', walk: [VK_WALK[k], PXM] };   // 〔試作 226〕前はどれも種類 10 の組 suit（0.5 px／フレーム）のままだった。〔訂正 試作 229〕場面 10 の種類 12 は横に歩かない（考える処理 $84:9A7A が横を押さない。検証 12 章）ので、試作 227 で足した 18（1.125）は外した。〔訂正 試作 230〕検証 12.2：耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実）なので、18 を戻した
 for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1] };   // レイノスの敵と味方
 // 浮く機体（段階 4。原作は燃料の限り無く、地形の上に浮きつづける）：燃料の欄 fuelT を無限にした組。体と脚と噴射は、もとの組のまま【案】
-PDEF.lyfloat = { from: 'lysuit', fuelT: Infinity };   // 浮いて撃つ敵（原作 $A93C。値の組は原作の表に無いので、敵の機体 lysuit の体）
+PDEF.lyfloat = { from: 'lysuit', fuelT: Infinity, acc: [0.025, 0, LY_PX] };   // 浮いて撃つ敵（原作 $A93C。値の組は原作の表に無いので、敵の機体 lysuit の体）
 for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM], jump: L2BODY[n][4] };                    // レイノス2 の機体 8 機（解析 44。試作 194）
+// 噴射の強さを原作の加速から決める（段階 4。決定 2026-12-16：機体ごとに原作の加速から。換算は a [m/s²] ＝ a [px／f²] × 1 px の長さ × 60²）。
+//  acc：[横のいちばん大きい加速, 上へのいちばん大きい加速（px／f²）, 1 px の長さ m]。主噴射は真下へしか噴けないので、
+//  横へ a で押しながら浮くには、傾き θ ＝ atan(a ÷ g) と推力 √(g² ＋ a²)。上へ a で昇るには推力 g ＋ a。その大きい方（g は 1 G。機体の値なので面の重力によらない）
+function thrustFromAcc(r, acc) { const ax = acc[0] * acc[2] * 3600 / G0, ay = acc[1] * acc[2] * 3600 / G0; r.thrust = Math.max(Math.hypot(1, ax), 1 + ay); r.boostLean = Math.atan(ax); }
 const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直す。機体は newWorld(組) で複製を持つ）
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; } if (d.fuelT) r.fuelT = d.fuelT;
+    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; } if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc);
     PSETS[k] = r; }
 }
 const LEN = ['dMag', 'rollHalf', 'stance', 'hMove', 'hip', 'sho', 'noz', 'box', 'head', 'ankle', 'seg', 'thigh', 'shin', 'legMax', 'toe', 'heel', 'hStand', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'leadMax', 'uArm', 'fArm', 'gunUp', 'jPrep', 'kAcc', 'hDip', 'bp', 'st', 'jMargin', 'hRise', 'hDrop', 'gProbe', 'floorGone', 'footReset', 'nearPad', 'stepMax', 'stepReach', 'footUp', 'swingLift', 'landTol', 'rollFootV', 'airFootV'];
@@ -134,10 +138,14 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function perFrame(o, dt, fps, fn, k = 'acc') { o[k] = (o[k] || 0) + dt * fps; while (o[k] >= 1) { o[k] -= 1; fn(); } }
 // 操縦者の拍子（考えた入力を持ち続ける物）：原作の 1 フレームに 1 回だけ think() で入力を考え、間の呼び出しには考えた入力をそのまま返す（原作も入力は次の拍まで持ち続ける。stepSuit は跳ぶの押した瞬間を自分で作るので、同じ入力を返しても二度は跳ばない）。端数は o.pacc（フレーム）、覚えた入力は o.held
 function heldPerFrame(o, dt, fps, think) { o.pacc = (o.pacc || 0) + dt * fps; if (o.pacc < 1 && o.held) return o.held; o.pacc -= 1; return (o.held = think()); }
-// 速さを追う操縦（段階 4）：機体 m の今の速さから目標の速さ tv（m/s）へ、差の向きにパッドを倒す。無重力では上下も噴射口で（my）、重力の中では上へ足りないときだけ噴射（跳ぶ）。
-//  原作の決まった動きは「次のフレームの速さ」を決めているので、それを目標にすれば、出せる力は機体の物理だけになる（物理の力は足さない）
-//  m が無い（機体がまだ作られていない最初の 1 歩）ときは止まっていると見る
-function chasePad(m, tv) { const mx = Math.sign(tv[0] - (m ? m.vx : 0)), my = Math.sign(tv[1] - (m ? m.vy : 0)); return G === 0 ? { mx, my, jump: false } : { mx, my: 0, jump: my > 0 }; }
+// 速さを追う操縦（段階 4）：機体 m の今の速さから目標の速さ tv（m/s）へ、パッドを倒す。物理の力は足さない（出せる力は機体の噴射と脚だけ）。
+//  原作の決まった動きは「次のフレームの速さ」を決めているので、それを目標にする。横は差の向きへ倒す。
+//  無重力：上下も噴射口で（my）。重力の中：主噴射は機体の下へ噴くだけで、横へ倒すと傾き boostLean で噴く。噴いたときの加速の向き
+//  （sin θ, cos θ）が速さの差 e に正の成分を持つとき（噴かないときより差が早く縮むとき）だけ噴く（跳ぶ）：sin(傾き)・|e横| ＋ cos(傾き)・e縦 ＞ 0。
+//  m が無い（機体がまだ作られていない最初の 1 歩）ときは止まっていると見て、噴かない
+function chasePad(m, tv) { const ex = tv[0] - (m ? m.vx : 0), ey = tv[1] - (m ? m.vy : 0), mx = Math.sign(ex);
+  if (G === 0) return { mx, my: Math.sign(ey), jump: false };
+  const L = m ? m.P.boostLean : 0; return { mx, my: 0, jump: !!m && Math.sin(L) * Math.abs(ex) + Math.cos(L) * ey > 0 }; }
 const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
 const sgn = v => v < 0 ? -1 : 1;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
