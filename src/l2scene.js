@@ -564,6 +564,9 @@
   const L2CLK = 61, l2clk = s => Math.floor((s.f - s.clk0) / L2CLK);
   // 倒された時の種類ごとの処理（倒した時の点の処理のあと。番地 → 処理）
   const L2DIE = { '60A37A4'(s, w, e) { l2talk(s, R21T.die[e.par & R21T.late ? 0 : 1], '人型の機体を倒した'); } };
+  // 任務 7 の下へ引く段（$06037218・$060372CC。検証 62.2・63・64.3。プ＋実）：時計 60 の次の拍に段 1、そのあと 600 拍ごとに段 16 まで（そこで会話 4）、10 拍ごとに段 31 まで。段 32 に着く拍（時計 60 から 1＋15×600＋16×10＝9161 拍）に勝っていなければ負け（$060FB7FE＝8、やられたのと同じ道。検証 64.3 の 9160 拍と 1 拍の差は数えの始めの読み方【推定】）
+  //  段 n で、自機の縦の速さに足す下向きの速さの目標は n/4 px／拍、そこへ 1/256 px／拍² で上がる（v：目標の割合、a：上がり方）。試作の物理での表し方はご判断待ち（s.pull に段を持つだけで、まだ力にしていない【未】）
+  const L2PULL = { steps: [1, ...Array(15).fill(600), ...Array(15).fill(10)], talk: 16, last: 10, v: 1 / 4, a: 1 / 256 };
   // 任務の段階（原作の段階の処理 $06036F88。表 $06036FD4 の 任務−1 番。検証 59.3・60・61・62 章。プ＋一部実）：
   //  原作は任務ごとの処理が並んだ道（r10＋16〜28 の 4 本）を持ち、道ごとに段を 1 つずつ進める。試作は任務の欄 seq（道の並び。道は段の並び）に持ち、一つの決まりで回す（l2if・l2do）。
   //  段の if（すべてそろうと働く。座標は原作の px＝値/16−1024）：cx（画面の中心の横がその値以上）・cy（中心の縦がその値以上）・none（生きている敵が 0。$06032900）・idle（その番号の寄せる物が空）・
@@ -584,7 +587,8 @@
       ...[[7872, 9216, 7680], [8896, 10240, 8704], [9920, 11264, 9728], [10944, 11776, 10752]].map(q => ({ if: { idle: [8, 9], beats: 600, cx: q[0] }, to: [[1, q[1], 8], [0, q[2], 9]] })),   // 区画ごとに右と左を組で（10 秒たってから次を開ける。物の番号 8 右・9 左は【推定】）
       { if: { cx: 11456, cy: 1760, idle: [7] }, to: [[2, 1536, 7], [3, 3072, 8]] }, { if: { idle: [7] }, to: [[1, 14336, 7]] }, { if: { talk: [7, 13] }, to: [[0, 12032, 8]] },   // 会話 7・13＝人型 R21 を見つけた
       { if: { talk: [8] } }, { if: { quiet: 480 }, to: [[1, 15872, 7]], talk: 3 }]] },   // R21 を倒した会話 8 のあと 480 拍で右を開け会話 3。〔訂正 試作 223〕最後は艦が落ちて画面から消えると終わる（R22 の演出。解析 55 の 14 章）。前の「最後の 4 つ（部品）を壊すと終わる」は誤り
-    27: { boss: 10000, win: 'boss', noMag: 1, last: 1, seq: [[{ if: { clk: 20 }, talk: 1 }, { if: { clk: 60 }, to: [[3, 31712, 7]], say: 'QZ が地球へ向かう。大気圏に入る' }]] } };   // 任務 7（$060370CC〜。検証 60.4・61.1）：時計 20 で会話 1、60 で下を開ける。〔訂正 試作 249〕前は 3600 f（時計の 1 は 61 拍なので 3660 拍）に文だけ出していた。そのあと下へ引く力が段ごとに増す（検証 62。重力を時間で変える形は段階 3 の面の重力の表と合わせて入れる【未】）
+    27: { boss: 10000, win: 'boss', noMag: 1, last: 1, seq: [[{ if: { clk: 20 }, talk: 1 }, { if: { clk: 60 }, to: [[3, 31712, 7]], say: 'QZ が地球へ向かう。大気圏に入る' }],
+      [{ if: { clk: 60 } }, ...L2PULL.steps.map((b, k) => Object.assign({ if: { beats: b }, pull: k + 1 }, k + 1 === L2PULL.talk ? { talk: 4, say: 'QZ の落下が止められなくなる' } : null)), { if: { beats: L2PULL.last }, lose: 'QZ の落下を止められなかった' }]] } };   // 任務 7（$060370CC〜。検証 60.4・61.1・62.2・63・64.3）：時計 20 で会話 1、60 で下を開ける。2 本目の道は下へ引く段（L2PULL）と時間切れ。〔訂正 試作 249〕前は 3600 f（時計の 1 は 61 拍なので 3660 拍）に文だけ出していた。〔訂正 試作 250〕前は任務の時間 208 秒で負け（決め打ち）、204 秒で話 4
   // 任務ごとの欄（段階 3。前は任務の番号を比べる分かれ）：lateUp＝最後の敵を自機より上に出す量（px）、lateClear＝敵がいなくなってから最後の敵を出す、
   //  noMag＝無重力の床が吸いつかない、last＝最後の任務（勝つと全任務の終わり）、seq＝任務の段階（上）
   const l2ox = (s, v, a) => v - s.d.l2.o[a] + 1024;   // 原作の px（値/16−1024）を地図の px へ（a：0 横・1 縦）
@@ -593,11 +597,12 @@
   const l2if = (s, c, st) => { const mid = l2mid(s); return (c.cx == null || mid[0] >= l2ox(s, c.cx, 0)) && (c.cy == null || mid[1] >= l2ox(s, c.cy, 1)) && (!c.none || !s.act.length) && (!c.idle || !s.movers.some(v => c.idle.includes(v.slot)))
     && (!c.talk || c.talk.includes(s.tk)) && (c.quiet == null || s.f - s.tkF >= c.quiet) && (c.beats == null || s.f - st.f >= c.beats) && (c.clk == null || l2clk(s) >= c.clk) && (!c.gate || l2gate(s)) && (c.pts == null || s.ep >= c.pts * (s.gl || 3)); };
   const l2do = (s, w, q) => { for (const [k, to, slot] of q.to || []) { if (slot) s.movers = s.movers.filter(v => v.slot !== slot); s.movers.push({ k, to: l2ox(s, to, k < 2 ? 0 : 1), slot }); }   /* 番号の物は 1 つの枠（原作の物 7・8・9）：置くと前の物に替わる */ if (q.talk != null) l2talk(s, q.talk); if (q.say) say(s, q.say, 4); if (q.stop != null) s.zn.stop = q.stop;
+    if (q.pull != null) s.pull = q.pull; if (q.lose) s.lose = q.lose;   // 下へ引く段（L2PULL）、負けのわけ（任務の決まりの負け。下の結果で見る）
     if (q.zone != null) { s.zn = l2zone(s.d.l2.zones[s.zk++]); s.lim[1] = l2ox(s, q.zone, 0); l2edge(s); }   // 区域の表の次を読みこむ（任務の欄 l2.zones。romtools/leynos2_m2_zone.py）
     if (q.base) { s.base = { t: s.f }; s.clk0 = s.f; } if (q.grav) { s.gOn = 1; A.setGravity(A.G0); w.aMag = 0; say(s, '要塞の中に入った。ここからは重力がある', 5); }
     if (q.route) { const y = l2mid(s)[1]; s.route = y <= l2ox(s, q.route[0], 1) ? 1 : y >= l2ox(s, q.route[1], 1) ? 4 : 2; say(s, '要塞へ入る道：' + ['', '上', '中', '', '下'][s.route], 4); } };   // 道の印 $002FFC35：1 上・2 中・4 下（置き場の記録の道の印と合わせて、その道の敵だけを出す）
   const l2 = n => ({
-    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], talk: [] }; s.z = d.z || L2CAM.z; l2view(s); A.fullHp(w, 700); s.act = []; s.bombs = []; const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.mine = []; s.gens = []; s.made = 0; s.zn = l2zone(q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0;   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120;
+    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], talk: [] }; s.z = d.z || L2CAM.z; l2view(s); A.fullHp(w, 700); s.act = []; s.bombs = []; const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.mine = []; s.gens = []; s.made = 0; s.zn = l2zone(q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0; s.pull = 0; s.lose = null;   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120;
       if (d.boss) { s.qz = mk('l2qz', d.boss, [70, 60], { x: m.x + 260 * PX, y: m.y - 40 * PX, ly: 1, inv: 1, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-191, -113] }); w.enemies.push(s.qz); s.qzp = [];
         for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], q[2] >= 7000 ? [24, 18] : [14, 10], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, inv: q[3] ? 1 : 0, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]], qg: QZG[s.qzp.length] }); s.qzp.push(e); w.enemies.push(e); } }
       if (d.noMag) w.aMag = 0;
@@ -664,7 +669,7 @@
         const live = s.qzp.filter(e => e.hp > 0); for (const e of live) { e.x = z.x + e.qo[0] * PX; e.y = z.y - e.qo[1] * PX; }
         for (const e of live) if (e.qg) qzGun(s, w, e);   // 〔試作 224〕部品ごとの銃（QZG）。前の「110 f ごとに生きている部品から 1 発【仮】」を置きかえた
         if (s.f === 30 * 60) z.inv = 0;   // 本体 2 つ目は任務の時間 30 秒から撃てる（推定。$060A051C が 30 秒で +1E を 9 から 57 に変える。+1E が 9 の物体 99 には、すぐ横から撃っても当たらなかった。実）
-        if (s.f === 204 * 60) say(s, 'QZ の落下が止められなくなる（原作の話 4）', 6); }   // 任務の時間 3:28 にこの話（話 4）が出て GAME OVER（実：l2_play_m7_9000 から進めた）。話は 240 こま待ってから出す（$060371AC）ので、決まるのは 204 秒ごろ（推定）
+        }   // 〔試作 250〕任務の時間 204 秒の話 4 は、任務 7 の段階の段 16（L2PULL.talk）へ移した
       if (z && z.hp <= 0 && !s.qzDone) { const D = QZDIE, core = s.qzp[0], B = () => Math.floor(rnd(s) * 256); s.qzDie = (s.qzDie ?? D.len) - 1;   // 上の QZDIE（〔訂正 試作 225〕前の「本体と一緒に部品もすぐ消す【仮】」を置きかえた）
         for (const e of s.qzp.slice(1)) if (e.hp > 0 && e.qg) qzGun(s, w, e);
         if (!(B() & D.part)) { const p = s.qzp[B() & D.pick]; if (p && p !== core && p.hp > 0) { p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); } }
@@ -685,7 +690,7 @@
       w.shots = w.shots.filter(b => b.own || !l2out(s, b));   // 〔試作 240〕敵の弾も画面の外の判定 l2out で消す（原作は敵の弾・誘導弾・火花・かけら・倒された体がみな $060208A4。検証 22 章）。火花と爆発は試作では絵だけなので当てはめない
       if (!s.result) { const left = s.act.length + s.todo.filter(t => !t.done).length;
         const win = d.win === 'base' ? !!s.base && (!!(s.boss5 && s.boss5.fled) || (s.made >= d.base.made && s.act.length <= d.base.left5)) : d.win === 'all' ? left === 0 : d.win === 'duel' ? s.round >= d.duel.length : d.win === 'reach' ? !!s.boss5 && s.boss5.hp <= 0 : d.win === 'drop' ? !!s.dropped : d.win === 'escort' ? !!s.arrived : !!s.qzDone;
-        if (win) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 5); } else if (z && s.f >= 208 * 60) { s.result = 'fail'; s.endT = 0; s.lost = 'QZ の落下を止められなかった'; say(s, 'GAME OVER　' + s.lost, 5); } else if (c) { s.result = 'fail'; s.endT = 0; s.lost = '補給部隊がやられた'; say(s, 'MISSION FAILED　' + s.lost, 5); } }
+        if (win) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 5); } else if (s.lose) { s.result = 'fail'; s.endT = 0; s.lost = s.lose; say(s, 'GAME OVER　' + s.lost, 5); }   /* 任務の段階が置いた負け（任務 7 の時間切れ） */ else if (c) { s.result = 'fail'; s.endT = 0; s.lost = '補給部隊がやられた'; say(s, 'MISSION FAILED　' + s.lost, 5); } }
       else if (s.result === 'win' && ++s.endT >= 240) { if (!d.last) { if (!s.next) s.next = n + 1; } else if (!s.ending) { s.ending = 1; say(s, 'レイノス2　全任務 終わり', 600); } } },
     input(s, w, inp) { return s.cut22 ? Object.assign({}, inp, HOLD) : inp; },   // 任務 6 の最後の演出の間は自機を動かさない（R22。実）
     status(s, w) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.done).length; return '　GL-' + (s.gl || 3) + '　EP' + s.ep + '　DP' + Math.round(w.hurtSum / w.dmgJ) + (d.win === 'base' ? (s.base ? '　基地の中（出した ' + s.made + '/' + d.base.made + '、残り ' + s.act.length + '）' + (s.boss5 && s.boss5.hp > 0 ? '　最後の敵 ' + Math.ceil(s.boss5.hp) + '/' + s.boss5.hp0 : '') : '　前線基地へ') : d.win === 'all' ? '　敵 残り ' + left : d.win === 'duel' ? '　試合' + (s.foe ? '　相手 ' + Math.max(0, Math.ceil(s.foe.hp)) + '/' + d.duel[Math.min(s.round, d.duel.length - 1)] : '') : d.win === 'escort' ? (s.cars ? '　補給部隊 ' + s.cars.filter(c => c.hp > 0).length + ' 台（' + s.cars.map(c => Math.max(0, Math.ceil(c.hp))).join('・') + '）' : '　補給部隊と合流せよ') : d.win === 'drop' ? (s.cut22 ? '　艦が離れていく' : '　要塞の奥へ（敵 残り ' + left + '）') : d.win === 'boss' && s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/10000' : (s.boss5 ? '　大きい敵 ' + Math.max(0, Math.ceil(s.boss5.hp)) + '/' + d.late[1] : '　右の端へ（敵 残り ' + left + '）')); } });
