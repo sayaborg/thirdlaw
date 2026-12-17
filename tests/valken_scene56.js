@@ -33,4 +33,4 @@ run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.due
     const a = S.inAir(e.w.m); if (a && !air) jd.push(Math.round(Math.abs(s.mx(m.x) - s.mx(e.x)))); if (a) fl++; else if (air) { flies.push(Math.round(fl / 4)); fl = 0; } air = a;
     for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); clk.push(s.clock); } }
   const ok = jd.length >= 1 && jd.every(d => d < 40) && clk.length >= 2 && clk.every(c => c % 64 === 0) && picks.me && picks.side && picks.stand;
-  console.log((ok ? 'ok  ' : 'NG  ') + '場面 6 の一騎打ちの敵（120 秒。空中の長さは物理で決まる。原作は 165〜166 f で、ここは跳ぶを 166 f で離す）：跳び始めの横の差 ' + jd.join('・') + ' px、空中 ' + flies.join('・') + ' f、選んだ状態 ' + Object.keys(picks).join('・') + '、弾の時計 ' + clk.slice(0, 6).join('・') + (ok ? '' : '（違う）')); if (!ok) process.exitCode = 1; }
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 6 の一騎打ちの敵（120 秒。空中の長さは物理で決まる。原作は跳んで地面に戻るまで 165〜166 f）：跳び始めの横の差 ' + jd.join('・') + ' px、空中 ' + flies.join('・') + ' f、選んだ状態 ' + Object.keys(picks).join('・') + '、弾の時計 ' + clk.slice(0, 6).join('・') + (ok ? '' : '（違う）')); if (!ok) process.exitCode = 1; }
