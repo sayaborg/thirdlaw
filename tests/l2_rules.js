@@ -146,4 +146,10 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   say(L.length === 4 && L.every(q => q[0] >= 0) && pairs === '0/-5・0.5/-4・1/-3・1.5/-6', 'R28 の跳ぶ組（横／縦 px／f）：' + pairs + '（原作の 4 組、横はいつも右）'); }
 { const { w, s } = mk(24); const got = []; for (const gl of [1, 3, 5]) { s.gl = gl; got.push(T.GLT.hvShoot[gl - 1] + '/' + T.GLT.hvTurn[gl - 1]); }
   say(got.join('・') === '50/1・70/4・110/12', '任務 4 の強い機体（難しさ 1・3・5 の撃つ長さ／腕の回る量）：' + got.join('・') + '（原作 50/1・70/4・110/12）'); }
+// 試作 294（検証 161・165）：撃たれた反応は 1 発ごと（1〜49 は数えが 0 の時だけ 5）、R9 の選ぶ段（ゆっくりは離れる側、長さは乱数 & 127、走るは ＋53）
+{ const r = (hq, r4) => { const e = { hq, r4 }; T.l2react(e); return e.r4; }, got = [r([30], 0), r([30], 3), r([30, 30], 0), r([60], 3), r([250], 0)];
+  say(got.join('・') === '4・2・4・8・16', '撃たれた反応（書いた f に 1 減る）：傷 30 →' + got[0] + '、数え 3 で傷 30 → ' + got[1] + '、30＋30 → ' + got[2] + '、数え 3 で 60 → ' + got[3] + '、250 → ' + got[4] + '（原作 4・2・4・8・16）'); }
+{ const { w, s } = mk(22); const sl = [], wk = [], rn = []; for (let i = 0; i < 200; i++) { sl.push(T.r9seg(s, 'slow', 1)); wk.push(T.r9seg(s, 'walk', -1)); rn.push(T.r9seg(s, 'run', 1)); }
+  const okS = sl.every(q => q[0] === -5 / 16 && q[1] >= 0 && q[1] <= 127), okW = wk.every(q => q[0] === -10 / 16 && q[1] <= 127), okR = rn.every(q => q[0] === 'run' && q[1] >= 53 && q[1] <= 180);
+  say(okS && okW && okR, 'R9 の段：ゆっくり ' + sl[0][0] + ' px／f（自機が右なら左へ）、歩く ' + wk[0][0] + '（自機が左なら左へ）、長さ ' + Math.min(...sl.map(q => q[1])) + '〜' + Math.max(...sl.map(q => q[1])) + '、走る ' + Math.min(...rn.map(q => q[1])) + '〜' + Math.max(...rn.map(q => q[1])) + ' f（原作 0〜127・53〜180）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
