@@ -493,20 +493,24 @@
   //   それは出したあと・動いたあとの位置で、出す物の置き場とは別物だった（検証 56.6：15・18 は横 ＋802 ずれていた）。出す物は基地の段階を待たず、区域の組を越えた時に出る（原作の物の動きどおり）
   //  made・left5：終わる条件（出した数 24 以上で残りの敵が 5 以下。$06038BDC〜。解析 50 の 3 章）
   const BASE2 = { made: 24, left5: 5, boss: '60A5D58' };
-  // 敵を出す物（解析 50 の 2 章・56 の 2 章。プ）：置き場の行の 3 つ目 'p'。行の 4 つ目は子の耐久力、12 個目は子の [形, 処理]（make_valken_scenes.py が子の種類の値から作る）。
-  //  every のある物（種類 15 $060A8F20）：待ちのバイトが毎 f 1 ずつ増えて 0 に戻る時（始めは 1〜256 f 後、そのあと every f ごと）に 1 回だけ出してみて、1 つの物が出せるのは合わせて n 機まで（同時に n 機ではない）。
-  //   原作は受け持ちの範囲の続いた 2 枠が空いているときだけ出し、片方に部品（$06034FB8）を置く。試作は枠の表を持たないので、空きは見ず、部品も置かない【未】
-  //  ほか（17 $060A90B0・18 $060A920C）：待ち（0〜255 f の乱数。出したあとも同じとした【推定】）が 0 で、受け持ちの枠（live：同じ種類の出す物が出した子の数の合計。17 は 9）が空いていれば 1 機出す。
-  //   made のある物（18）は、任務で出した数（s.made）がその数未満の間だけ。枠の数を種類ごとの合わせた数とした【推定：枠の範囲は物ごとの置いた時の値で決まるが、読んでいない】
-  //  dy：子の出る縦のずれ [基, 乱数の幅, 単位]（15 は自分の下 8〜11×16 px、17 は 8 px 下、18 は自分の位置。プ）。出すたびに s.made を 1 増やす
+  // 敵を出す物（解析 50 の 2 章・56 の 2 章、検証 74 章。プ＋基地の中は実）：置き場の行の 3 つ目 'p'。行の 4 つ目は子の耐久力、12 個目は子の [形, 処理]（make_valken_scenes.py が子の種類の値から作る）。
+  //  どれも待ちのバイトが 0 になる拍だけ出してみて、次は every 拍あと（始めは 1〜256 拍後の乱数。任務 5 の 13 は first）。出せなくても待ちは戻る。
+  //  n：1 つの物が出す数の合わせた上限（15 は 3、17 は 9。同時の数ではない）。
+  //  span：受け持ちの枠（物 81〜112）の使い方。添え値の上のバイト hi・下のバイト lo で、枠 81＋span×hi 〜 81＋span×lo を span 個ずつ使い、span 個とも空いている時だけ出す（15 は 2 個：1 つ目に子、2 つ目に部品 $06034FB8、17 は 1 個）。
+  //   枠は任務の表 s.slot（番号 → 入っている物）。部品は試作に無いので、子が生きている間 2 つとも埋まるとした【推定】。ふつうの敵も原作は同じ枠を使うが、試作の枠の表には入れていない【未】
+  //  need・made（18 $060A920C）：印 $002FFC19 のビット 7 が立っていて（L2MEM）、任務で出した数 $0602F9CF（s.made）が made 未満の時だけ。任務 2 では出さない（実：3000 f 出ない）
+  //  dy：子の出る縦のずれ [基, 乱数の幅, 単位, 足す px]（15 は自分の下 (8〜11)×16 px から 127/16 px 上、17 は 8 px 下、18 は自分の位置。プ）。出すたびに s.made を 1 増やす
   //  任務 5 の種類 13（$060A0060。検証 65・66.3。プ＋実）：添え値の上のバイト×life 拍の間、every 拍ごとに、空いた枠（添え値の下 7 ビットの数。slots）があれば子を出す。出す所は画面の中心から横 ±mid[0]・縦 ±mid[1] px（符号はそれぞれ乱数）。
   //   数えきると自分を消して会話の番号を end（13）にする。始めの待ちは every とした【推定】
-  const L2GEN = { '60A8F20': { every: 256, n: 3, dy: [8, 4, 16] }, '60A90B0': { live: 9, dy: [8, 1, 1] }, '60A920C': { made: BASE2.made, dy: [0, 1, 1] },
+  //  〔訂正 試作 257〕前は 17 を「同じ種類の出す物の子の合わせた数 live 9」、18 を「出した数 24 まで出す」、17・18 の次の待ちを乱数としていた。15 の枠の空きは見ず、子の縦も 127/16 px 低かった
+  const L2GEN = { '60A8F20': { every: 256, n: 3, span: 2, dy: [8, 4, 16, -127 / 16] }, '60A90B0': { every: 256, n: 9, span: 1, dy: [8, 1, 1, 0] }, '60A920C': { every: 256, need: ['2FFC19', 0x80, 0x80], made: BASE2.made, dy: [0, 1, 1, 0] },
     '60A0060': { every: 128, first: 128, life: 60, slots: 127, mid: [480, 224], end: 13 } };
-  const genStep = (s, w, p) => { const G = L2GEN[p.h]; p.kids = p.kids.filter(e => e.hp > 0); if (p.done) return; if (G.life && ++p.age >= (p.o[8] >> 8) * G.life) { p.done = 1; l2talk(s, G.end); return; } if (--p.wait > 0) return;
-    if (G.every) { p.wait = G.every; if (p.n >= G.n || (G.slots && p.kids.length >= (p.o[8] & G.slots))) return; } else if ((G.live && s.gens.filter(r => r.h === p.h).reduce((k, r) => k + r.kids.length, 0) >= G.live) || (G.made && s.made >= G.made)) return;
-    const o = p.o, k = o[11], c = G.mid && l2mid(s), sg = () => (rnd(s) < 0.5 ? -1 : 1), at = G.mid ? [c[0] + sg() * G.mid[0], c[1] + sg() * G.mid[1]] : [o[0], o[1] + (G.dy[0] + (G.dy[1] > 1 ? Math.floor(rnd(s) * G.dy[1]) : 0)) * G.dy[2]], r = [at[0], at[1], k[0], o[3], 0, o[5], 0, k[1], 0], e = k[0] === 'g' ? L2E(s, w, r) : L2F(s, w, r);
-    e.vart = 'l2_' + (s.n - 20) + '_' + k[1]; p.kids.push(e); p.n++; s.made++; if (!G.every) p.wait = Math.floor(rnd(s) * 256); };
+  const L2SLOT0 = 81;   // 受け持ちの枠の番号の始め（物 81〜112）
+  const l2slot = (s, p, n) => { const live = i => s.slot[i] && s.slot[i].hp > 0; for (let i = L2SLOT0 + n * (p.o[8] >> 8); i <= L2SLOT0 + n * (p.o[8] & 255); i += n) { let k = 0; while (k < n && !live(i + k)) k++; if (k === n) return i; } return -1; };
+  const genStep = (s, w, p) => { const G = L2GEN[p.h]; p.kids = p.kids.filter(e => e.hp > 0); if (p.done) return; if (G.life && ++p.age >= (p.o[8] >> 8) * G.life) { p.done = 1; l2talk(s, G.end); return; } if (--p.wait > 0) return; p.wait = G.every;
+    if ((G.n && p.n >= G.n) || (G.slots && p.kids.length >= (p.o[8] & G.slots)) || !l2need(s, w, G.need) || (G.made && s.made >= G.made)) return; const at0 = G.span ? l2slot(s, p, G.span) : 0; if (at0 < 0) return;
+    const o = p.o, k = o[11], c = G.mid && l2mid(s), sg = () => (rnd(s) < 0.5 ? -1 : 1), at = G.mid ? [c[0] + sg() * G.mid[0], c[1] + sg() * G.mid[1]] : [o[0], o[1] + (G.dy[0] + (G.dy[1] > 1 ? Math.floor(rnd(s) * G.dy[1]) : 0)) * G.dy[2] + G.dy[3]], r = [at[0], at[1], k[0], o[3], 0, o[5], 0, k[1], 0], e = k[0] === 'g' ? L2E(s, w, r) : L2F(s, w, r);
+    e.vart = 'l2_' + (s.n - 20) + '_' + k[1]; p.kids.push(e); p.n++; s.made++; for (let i = 0; i < (G.span || 0); i++) s.slot[at0 + i] = e; };
   // 任務 5・6 の味方の機体（耐久力 30000。減っても 30000 に戻す＝倒れない。解析 50・81）。3 機。動きの処理は任務 5 が $060A6338、任務 6 が $060A9684（中は同じ形：選ぶ $060A696C ↔ 動く $060A6A38）。
   //  選ぶ：待ち（乱数 0〜15 f）のあと、狙う敵がいればその敵へ（$060327E0）、いなければ自機との差で決める：横の差が 320 px 以上なら ±4、縦は 224 px 以上なら ±4、ほかは横 0・縦 −1〜＋2 の乱数（プ）。
   //  動く：その速さへ 1 f に 1/8 px／f ずつ寄せる（実：速さの変わり方の最も多い値）。最大 4 px／f（実）。
@@ -580,15 +584,15 @@
   //  段の動き：to [[限界の番号, 目標（原作の px）, 寄せる物の番号（7・8・9）], …]（L2MOVE）・talk（会話の番号にする）・say（出す文）・stop（置き場の表をたどるのを止める 1／再開 0。$0602F9CE）・
   //   zone（任務の欄 l2.zones の次の区域の置き場の表と地形を読みこむ。〔試作 254〕前の set（任務 2 の右 6144）は区域の組 3584 の命令 −6 だった）・clk0（任務の時計を 0 から）・boss（最後の敵を中心から横 dx に出す）・win（任務の成功。任務の欄 win: 'seq'）・pull・lose（任務 7）・base（任務 2 の基地の段階の始め。時計も 0 から）・flag（面をまたぐ印 w.carry.flag のその名を立てる。L2FLAGB）・grav（ここから重力がある。任務 6 の要塞。$060374D2）・route（要塞の道を中心の縦で決める [上の境, 下の境]。$06037510）・fill（下）
   //  〔試作 249〕前は欄 mv（条件 mid・gate・pts を別々に見る）と、任務 2 の区域の入れかわり（BASE2.swap）、任務 6 の要塞（欄 fort：カメラの横 8512 で道、自機の横 7330 で重力）、任務 7 の文（欄 timed：3600 f）を別々に持っていた
-  //  任務 5（$0603793C〜。検証 60.2）は段の条件に会話 1・7・13（置き場の命令 −10 が進める会話の番号）が要り、試作はその番号を持たないので、まだ入れていない【未】。任務 2 の上 → 256（$06038AD8）は置く条件を読んでいない【未】
+  //  任務 5（$0603793C〜。検証 60.2）は段の条件に会話 1・7・13（置き場の命令 −10 が進める会話の番号）が要り、試作はその番号を持たないので、まだ入れていない【未】。任務 2 の上 → 256（$06038AD8）は置く条件を読んでいない【未】（〔訂正 試作 257〕検証 74.1：物 7 が左を 2064 へ寄せ終えたらすぐ。L2DEF[22] に入れた）
   //  〔訂正 試作 256〕任務 5 の段は試作 251〜253 で会話の番号を持って入れた（下の L2DEF[25]）。上の「まだ入れていない」は古い
   // 置き場の組 g を処理する（l2walk が越えた組）：命令の行はすぐ、物の行は中心から L2SPAWN の中なら出す
   // 置き場の表が読み書きする原作の番地（命令 −10 の行 'M' が書き、命令 −11 の欄 need が読む。検証 57.2・73 章）→ 試作の持ち物。〔試作 256〕前は会話の番号だけを行 'T' で書き、−11 は作る道具の側で $002FFC02＝0 と決めて飛ばしていた
   //  $002FFC02：面をまたぐ印（w.carry.flag）。ビット 0＝任務 1 の味方の部隊（物 12〜18）が全部やられた（lost1。任務 1 の段 $06038E28）、ビット 4＝任務 3 の試合の時計（late3）。任務 1 の鍵 512 で 0 に戻る
-  //  $002FFC35：任務 6 の要塞の道（s.route。決まる前は 7＝3 つとも）。$C00000B9：書く処理が見つからない（gbr＋185。いつも 0【推定】。検証 73.1）
+  //  $002FFC35：任務 6 の要塞の道（s.route。決まる前は 7＝3 つとも）。$C00000B9：書く処理が見つからない（gbr＋185。いつも 0【推定】。検証 73.1）。$002FFC19（gbr＋183）：ビット 7 で種類 18 が出す。立てる所は読んでいない（0 とした【未】。検証 74）
   const L2FLAGB = { '2FFC02': { lost1: 1, late3: 16 } };
   const L2MEM = { '6018A58': { set: (s, w, v) => l2talk(s, v) }, '2FFC02': { get: (s, w) => Object.entries(L2FLAGB['2FFC02']).reduce((v, [k, b]) => v | (w.carry.flag[k] ? b : 0), 0), set: (s, w, v) => { for (const [k, b] of Object.entries(L2FLAGB['2FFC02'])) w.carry.flag[k] = v & b ? 1 : 0; } },
-    '2FFC35': { get: s => s.route || 7 }, 'C00000B9': { get: () => 0 } };
+    '2FFC35': { get: s => s.route || 7 }, '2FFC19': { get: () => 0 }, 'C00000B9': { get: () => 0 } };
   const l2need = (s, w, q) => !q || (L2MEM[q[0]].get(s, w) & q[1]) === q[2];   // 命令 −11：(値 & マスク) ＝ 比べる値 のとき使う。合わない行は済みにせず、組を通るたびに見直す（−4 にならない。検証 73.2）
   const l2group = (s, w, g) => { const mid = l2mid(s), d = L2DEF[s.n]; for (const t of s.zn.byG[g] || []) { const o = t.o; if (t.done || !l2need(s, w, o[9])) continue; if (o[2] === 'L' || o[2] === 'M') { if (o[2] === 'L') s.movers.push({ k: o[4], to: o[3] }); else L2MEM[o[7]].set(s, w, o[3]); t.done = 1; continue; }   /* 命令の行（中心からの範囲は見ない）：'L' 限界を寄せる物（命令 −5〜−8。L2MOVE）、'M' 番地に書く（命令 −10。L2MEM） */
           if (Math.abs(o[0] - mid[0]) > L2SPAWN[0] || Math.abs(o[1] - mid[1]) > L2SPAWN[1]) continue;
@@ -596,7 +600,7 @@
           const e = o[2] === 'a' ? L2MK(s, w, o) : o[2] === 'g' ? L2E(s, w, o) : L2F(s, w, o); if (o[6]) e.gate = 1; if (o[7]) e.vart = 'l2_' + (s.n - 20) + '_' + o[7]; if (d.base && o[7] === d.base.boss) s.boss5 = e; } };
   const L2DEF = {
     21: { win: 'reach', late: [6600, 5000], lateUp: 90, seq: [[{ if: { pts: 130 }, to: [[1, 7680, 7]], say: '敵を一掃した。先へ進める', fill: { near: 700, every: 180 } }], [{ if: { lost: 1 }, talk: 2, flag: 'lost1' }]] },   // 2 本目の道：味方の部隊（物 12〜18）が全部やられると会話 2 と印 lost1（$002FFC02 のビット 0。段 $06038E28。検証 73.3。任務 2 の会話 2・R29、任務 6 の会話 6／12 を分ける）【推定：部隊が出る前は見ない】   // 最後の敵：カメラの横が 6832 をこえると出て、倒れると終わる（本体 $06038CF8〜）。正体は種類 14（$060A4924、耐久力 5000、点 100）。倒れると「最後の敵が倒れた印」を立てるのがこの種類（プログラムで確かめた）
-    22: { win: 'base', base: BASE2, seq: [[{ if: { cx: 1888 }, to: [[0, 1536, 7]] }, { if: { cx: 2264 }, to: [[0, 2064, 7]] }, { if: { cx: 3904 }, to: [[0, 3584, 7]] },
+    22: { win: 'base', base: BASE2, seq: [[{ if: { cx: 1888 }, to: [[0, 1536, 7]] }, { if: { cx: 2264 }, to: [[0, 2064, 7]] }, { if: { idle: [7] }, to: [[2, 256, 7]] }, { if: { cx: 3904 }, to: [[0, 3584, 7]] },
       { if: { cx: 0x13A00 / 16 - 1024, gate: 1 }, talk: 1, stop: 1, to: [[3, 512, 7]] }, { if: { idle: [7] }, zone: 1 }, { if: { cx: 5184 }, to: [[0, 4864, 7]], say: '基地の中に入った', base: 1 }],   // 区域の入れかわり（検証 53・56.7・58.1・59.3）：門を壊したあと中心が $13A00 をこえると会話 1、表をたどるのを止め、下を 512 へ寄せ、寄せ終えたら区域を読みこむ（原作の 148 拍はディスクを読む時間なので待たない。右 6144 は区域の組の命令 −6。検証 69 章）
       [{ if: { gate: 1 }, to: [[1, 4320], [2, 0]], say: '門を壊した。先へ進める' }]] },   // 基地の中で終わる：最後の敵が逃げた（$0602F9D0 が 2）か、出した数が 24 以上で残りの敵が 5 以下（$06038BDC〜。解析 50 の 3 章）。最後の敵を倒すことは条件に無い。試作 207 までの「最後の敵が倒れると終わる」は誤り（訂正）
     23: { duel: [10000, 10000, 8000, 4000, 5000], win: 'duel', late3: 120 },   // 5 試合。出る順と耐久力は実機で見た値（解析 18 の 12 章。解析 15 の「種類 11・14・12・13・15、2000〜20000」は誤り）。1 試合ごとに 120 秒の区切りがある（こえても負けではない）   // late3：試合の時計がこの値で相手が残っていると印（検証 56.8・60.1）。3 つの所 $06038164・$060382E4・$06038464 がどの試合かは分けていない【推定：どの試合でも】
@@ -629,7 +633,7 @@
     if (q.boss) { const c = l2mid(s), B = q.boss; s.boss5 = L2F(s, w, [c[0] + B.dx, c[1], 'f', B.hp, 11, 2, 0, L2ART[s.n], B.par]); s.boss5.vart = 'l2_' + (s.n - 20) + '_' + L2ART[s.n]; say(s, '大きい敵が来る', 4); }   // 最後の敵を中心から横 dx に出す（任務 5：$060A0000 の表の 11 番、添え値の型 1＝耐久力 10000。解析 55 の 9 章） if (q.grav) { s.gOn = 1; A.setGravity(A.G0); w.aMag = 0; say(s, '要塞の中に入った。ここからは重力がある', 5); }
     if (q.route) { const y = l2mid(s)[1]; s.route = y <= l2ox(s, q.route[0], 1) ? 1 : y >= l2ox(s, q.route[1], 1) ? 4 : 2; say(s, '要塞へ入る道：' + ['', '上', '中', '', '下'][s.route], 4); } };   // 道の印 $002FFC35：1 上・2 中・4 下（置き場の記録の道の印と合わせて、その道の敵だけを出す）
   const l2 = n => ({
-    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], talk: [] }; s.z = d.z || L2CAM.z; l2view(s); A.fullHp(w, 700); s.act = []; s.bombs = []; const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.mine = []; s.mineN = 0; s.mineDead = 0; s.gens = []; s.made = 0; l2load(s, q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0; s.pull = 0; s.lose = null; s.won = 0;   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120;
+    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], talk: [] }; s.z = d.z || L2CAM.z; l2view(s); A.fullHp(w, 700); s.act = []; s.bombs = []; const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.slot = {}; s.mine = []; s.mineN = 0; s.mineDead = 0; s.gens = []; s.made = 0; l2load(s, q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0; s.pull = 0; s.lose = null; s.won = 0;   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120;
       if (d.boss) { s.qz = mk('l2qz', d.boss, [70, 60], { x: m.x + 260 * PX, y: m.y - 40 * PX, ly: 1, inv: 1, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-191, -113] }); w.enemies.push(s.qz); s.qzp = [];
         for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], q[2] >= 7000 ? [24, 18] : [14, 10], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, inv: q[3] ? 1 : 0, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]], qg: QZG[s.qzp.length] }); s.qzp.push(e); w.enemies.push(e); } }
       if (d.noMag) w.aMag = 0;
