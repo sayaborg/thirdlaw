@@ -54,3 +54,13 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   for (let f = 0; f < 1280; f++) { fr(w); hold(w, m, X0, Y0); for (const q of w.shots) if (!q.own && !seen.has(q) && q.art === 's2bolt') { seen.add(q); n++; vs.add(((q.vx - (w.refVx || 0)) / S.gameUnits("v").vpf).toFixed(2) + '/' + q.dmg); } }
   const guns = b.rocks.filter(r => r.gun).length, ok = guns === 4 && n >= guns * 10 && vs.size === 1 && vs.has('-2.50/12');
   console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの岩：撃つ岩 ' + guns + '/8、1280 f で ' + n + ' 発、弾 ' + [...vs].join('・') + '（原作：左へ 2.5 px/f・威力 12、岩 1 個が 128 f に 1〜4 回）'); if (!ok) process.exitCode = 1; }
+{ // 種類 $28（検証 105.3。試作 277）：段 0 待つ → 横 3 px/f で目標 96 → 横の速さが負になったら 48 f 止まろうとする → 自機へ。動きは E70F（表 $83:9CC4）
+  const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x28, S2.OFF + 2300, 120, 0]); const e = w.enemies[0], ph = []; w.ghost = true;
+  for (let f = 0; f < 400 && e.hp > 0; f++) { const p0 = e.ph; fr(w); hold(w, m, X0, Y0); if (e.ph !== p0) ph.push(e.ph + '@' + f + '(x' + Math.round(e.sx) + ')'); }
+  const ok = ph.length >= 3 && ph[0].startsWith('1@') && ph[1].startsWith('2@') && ph[2].startsWith('3@');
+  console.log((ok ? 'ok  ' : 'NG  ') + '種類 $28 の段：' + ph.join('・')); if (!ok) process.exitCode = 1; }
+{ // 種類 $22（検証 105.2。試作 277）：横 80 より左で段 1、300 f のあいだ目標は $1E と同じ表、E70F（表 $83:9B3A）。そのあと右へ去る
+  const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x22, S2.OFF + 2500, 120, 0]); const e = w.enemies[0], ph = []; const T = new Set(); w.ghost = true;
+  for (let f = 0; f < 700 && e.hp > 0; f++) { const p0 = e.ph; fr(w); hold(w, m, X0, Y0); if (e.ph !== p0) ph.push(e.ph + '@' + f); if (e.ph === 1 && e.t > 0) T.add(Math.round(e.tx) + ',' + Math.round(e.ty)); }
+  const ok = ph[0] && ph[0].startsWith('1@') && ph[1] && ph[1].startsWith('2@') && [...T].every(k => { const [x] = k.split(',').map(Number); return x >= 128 && x <= 192; });
+  console.log((ok ? 'ok  ' : 'NG  ') + '種類 $22 の段：' + ph.join('・') + '、目標 ' + [...T].slice(0, 6).join('・') + '（横は入りの 192 か、表の 128〜191）'); if (!ok) process.exitCode = 1; }
