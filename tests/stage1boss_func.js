@@ -32,3 +32,6 @@ const out = [];
   out.push((ok ? 'ok  ' : 'NG  ') + '砲台：目標の縦 ' + ys.length + ' 通り（' + Math.min(...ys.slice(1)) + '〜' + Math.max(...ys.slice(1)) + '。原作 460〜587）、横 ' + [...tx].join('・') + '、縦の速さの最大 ' + vmax.toFixed(2) + ' px/f（原作の実 4.22）、本体を倒したあと ' + (gone >= 0 ? gone.toFixed(1) + ' 秒で消えた' : '消えない')); if (!ok) process.exitCode = 1;
 }
 console.log(out.join('\n'));
+// ステージ1 の砲台（種類 0x0A）の耐久力：画面と同じ道（play）で作った世界で、原作の 72（KINDS._.hp）が入っているか（検証 114。試作 281。前は undefined で壊せなかった）
+{ const { play } = require('./world.js'), w = play('v:0'), t = w.enemies.filter(e => e.type === 'turret'), ok = t.length > 0 && t.every(e => e.hp === 72 && e.hp0 === 72);
+  console.log((ok ? 'ok  ' : 'NG  ') + 'ステージ1 の砲台：' + t.length + ' 個、耐久 ' + [...new Set(t.map(e => e.hp))].join('・') + '（原作 72）'); }
