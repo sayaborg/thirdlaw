@@ -179,8 +179,10 @@ function chasePad(m, tv, dp, foot) { const v = [0, 1].map(i => tv[i] + (m && dp 
 //  計画の位置は立った体の胴の中心（足もと＋hStand − hip[1]。l2scene の humH と同じ）なので、体の側も足もとから同じ高さで比べて置く（しゃがんだ体の胴の中心に置くと計画の足が地形に入る）。
 //   足もとは体の低い方の足と、体の下の地面の上面の高い方（足は地面に少しめりこむことがある）
 //  vpf：計画の速さの単位 1 あたりの m/s、sy：計画の縦の向き（原作の向き＝下が＋なら −1）。置き直したら true
+//  〔設計の見直し 38〕地上の段では縦の速さを 0 にする（地上の段は地面の上にいる段。前は体の縦の速さを写していて、上向きの速さが残ると着く決まり（下向きの時だけ）が働かず、坂を上る間に計画の足が地形に入って体を出せないまま止まった。R9。
+//   体の下向きの速さだけを写す形も試したが、試合 3 人目の体が計画から大きく離れた。落ちる時は計画の重さで 0 から落ちる）
 function pullPlan(q, e, m, vpf, sy, foot) { if (!m) return false; const y = Math.max(Math.min(m.feet[0].y, m.feet[1].y), groundAt(e.x, e.y)) + m.P.hStand - m.P.hip[1];
-  if (Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= m.P.hStand) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = sy * m.vy / vpf; } return true; }
+  if (Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= m.P.hStand) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = 0; } return true; }
 const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
 const sgn = v => v < 0 ? -1 : 1;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
