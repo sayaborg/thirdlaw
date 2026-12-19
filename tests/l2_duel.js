@@ -1,4 +1,4 @@
-// レイノス2 任務 3 の試合の相手 1・3・4・5 人目（段階 4-2。検証 203・204・207〜210 章）
+// レイノス2 任務 3 の試合の相手 1〜5 人目（段階 4-2。検証 203・204・207〜210 章。〔試作 340〕2 人目も足の段 HUM.d2。検証 230）
 //  足の段は人型の味方と同じ決まり humStep に相手ごとの行（HUM.d1〜d5）。物理の機体（組 l2duel1・l2duel3・l2hum・l2duel5）が計画を追う
 //  1 人目の銃は R14 の銃そのもの（型 2：1 組 13 発・10 f おき、組は 244 f おき。検証 204）
 //  計画と体の離れ：中央値 40 px 以下（設計の見直し 33。前は 1・4・5 人目が 130〜250 px）
@@ -7,8 +7,8 @@ const S = require('../src/sim.js'), VS = require('../src/vscene.js');
 const { play } = require('./world.js');
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 const U = 1 / S.PXM, N = 1800, { R12 } = VS.kit.l2t;
-const want = { 0: ['walk', 'dash', 'rise', 'thrust', 'land'], 2: ['dash', 'rise'], 3: ['walk', 'dash', 'slide'], 4: ['walk', 'dash', 'thrust'] };
-for (const r of [0, 2, 3, 4]) {
+const want = { 0: ['walk', 'dash', 'rise', 'thrust', 'land'], 1: ['walk', 'dash', 'stop', 'burst', 'crouch', 'rise', 'land'], 2: ['dash', 'rise'], 3: ['walk', 'dash', 'slide'], 4: ['walk', 'dash', 'thrust'] };
+for (const r of [0, 1, 2, 3, 4]) {
   const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; let e = null, body = 0, vmax = 0, bad = 0, px = 0, msl = [], seen = new Set(); const ph = {}, gaps = [], runs = { crouch: new Set(), land: new Set() }; let cur = null, run = 0;
   for (let i = 0; i < N; i++) { const m = w.m;
     for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }

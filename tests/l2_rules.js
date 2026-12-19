@@ -32,12 +32,17 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const cut = s.cut22; run(w, 700, () => { w.m.x = s.X(o0[0] - 150); });
   for (const e of arms) { const q = T.R22.arm[e.h], ex = q.v1[0] * q.n1 + q.v2[0] * q.n2, ey = -(q.v1[1] * q.n1 + q.v2[1] * q.n2), a = at0.get(e); res.push([e.h, ((e.x - a[0]) / P).toFixed(2), ((e.y - a[1]) / P).toFixed(2), ex.toFixed(2), ey.toFixed(2)]); }
   say(cut > 0 && arms.length === 3 && res.every(r => Array.isArray(r) && Math.abs(r[1] - r[3]) < 0.02 && Math.abs(r[2] - r[4]) < 0.02), '任務 6 の腕（動いた横・縦 px／原作）：' + res.map(r => Array.isArray(r) ? r[0] + ' ' + r[1] + '・' + r[2] + '／' + r[3] + '・' + r[4] : r).join('、') + '、演出の始め ' + (cut > 0)); }
-// 5. 試合の 2 人目の組の間（検証 31 章）：撃つ 60 f → 待つ 53〜180 f と歩く 60〜240 f を交互に
+// 5. 試合の 2 人目の組の間（検証 31・230 章。〔試作 340〕足の段 HUM.d2）：撃つ 60 → 待つ（速く 53〜180＋止まる 11）と歩く（60〜240）を交互に。跳ぶと、歩きからは着地のあとすぐ撃つ、速くからは速くに戻る
 { const { w, s } = mk(23); w.ghost = 1; s.round = 1; s.wait = 1; const seq = []; let cur = null, len = 0;
-  run(w, 60 * 40, () => { const e = s.foe; if (!e) return; e.hp = e.hp0; if (e.ph !== cur) { if (cur) seq.push([cur, len]); cur = e.ph; len = 0; } len++; });
-  const mid = seq.slice(1), alt = mid.filter(q => q[0] !== 'shoot'), shoots = mid.filter(q => q[0] === 'shoot');
-  const good = alt.length >= 4 && alt.every((q, i) => q[0] === alt[0][0] ? i % 2 === 0 : i % 2 === 1) && alt.every(q => q[0] === 'wait' ? q[1] >= 53 && q[1] <= 180 : q[1] >= 60 && q[1] <= 240 && q[1] % 60 === 0) && shoots.every(q => q[1] === 60);
-  say(good, '試合の 2 人目の組の間：' + mid.map(q => q[0] + ' ' + q[1]).join('・') + ' f'); }
+  run(w, 60 * 80, () => { const e = s.foe, q = e && e.plan; if (!q) return; e.hp = e.hp0; if (q.ph !== cur) { if (cur) seq.push([cur, len]); cur = q.ph; len = 0; } len++; });
+  const segs = []; let g = null; for (const [p, n] of seq) { if (p === 'burst') { if (g) segs.push(g); g = []; segs.push([[p, n]]); } else if (g && p !== 'pick') g.push([p, n]); }   // 選ぶ 1 拍（原作 $060A4714 も 1 f）は数えない
+  const body = segs.filter(x => x[0][0] !== 'burst' && x.length), bursts = segs.filter(x => x[0][0] === 'burst').slice(0, -1);
+  const plain = body.filter(x => !x.some(p => p[0] === 'crouch')), hopped = body.filter(x => x.some(p => p[0] === 'crouch'));
+  const firstOf = body.map(x => x[0][0]), altOk = firstOf.every((p, i) => p === firstOf[0] ? i % 2 === 0 : i % 2 === 1);
+  const plainOk = plain.every(x => x[0][0] === 'dash' ? x.length === 2 && x[0][1] >= 53 && x[0][1] <= 180 && x[1][0] === 'stop' && x[1][1] === 11 : x.length === 1 && x[0][1] % 60 === 0 && x[0][1] <= 240);
+  const hopOk = hopped.every(x => { const l = x.findIndex(p => p[0] === 'land'); return l > 0 && (x[0][0] === 'walk' ? l === x.length - 1 : x[l + 1] && x[l + 1][0] === 'dash'); });
+  say(altOk && plainOk && hopOk && bursts.every(x => x[0][1] === 60) && body.length >= 6 && hopped.length >= 1,
+    '試合の 2 人目の組の間：' + body.slice(0, 8).map(x => x.map(p => p[0] + ' ' + p[1]).join('→')).join('｜') + '（跳んだ組 ' + hopped.length + '／' + body.length + '）'); }
 // 6. R1 の撃つ間（検証 36.1）：腕は 1 f に 12/1024 周まで回り、前から ±168/1024 周に収まる。1 発ごとの間は GL 3 で 48＋3 f
 //  〔段階 5〕R1 だけを出す（置き場の組 s.zn も済みに）。R1 は自機を通りこして左へ走り、画面の外では撃たないので 20 秒の数は 4。前の 6 発以上は、出ていた味方 R27・R28 の動きと乱数による偶然だった。数は 3 以上（組の間を 2 つ見る）にした
 { const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === '60A1D50'), dx = s.X(o[0] - 120) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, true); for (const L of Object.values(s.zn.byG)) for (const t of L) if (t.o !== o) t.done = 1;   // R1 だけを出す（置き場の組 s.zn の行も済みに。前は s.todo だけで、任務 1 の味方 R27・R28 が出て R1 を撃ち、乱数も使っていた。段階 5 で味方の動きが変わり R1 が倒された）
