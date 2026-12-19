@@ -72,4 +72,10 @@ for (const r of [3, 4]) { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round
   const up = e ? (e.plan.y - y0) / S.PXM : 0, left = e && s.act.includes(e);
   say(t1 > 0 && !shot && (r === 3 ? flee >= t0 && up > 400 && !left : left && t1 - t0 >= 258 && t1 - t0 < 400),
     (r + 1) + ' 人目を倒した：次の試合まで ' + (t1 - t0) + ' 拍' + (r === 3 ? '（逃げ始め ' + (flee - t0) + ' 拍後、上へ ' + up.toFixed(0) + ' px、消えた ' + !left + '。原作 逃げ始めから 194 f で消える）' : '（残骸が残る ' + left + '。原作 262 f）') + '、倒れたあとの弾 ' + shot); }
+// 立つ段で撃たれると跳ぶ（検証 211・210。〔試作 339〕）：1・4・5 人目は立つ段の間に撃たれた反応の数え（e.r4）が残っていれば構え（跳ぶ）へ。3 人目の行は持たない
+for (const r of [0, 3, 4]) { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; let e = null, got = '';
+  for (let i = 0; i < 6000 && !got; i++) { const m = w.m; for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); } m.hp = m.hpMax; w.shots = w.shots.filter(o => o.own);
+    if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } const q = e && e.plan; if (!q || q.ph !== 'stand' || q.t < 4) continue;
+    e.r4 = 5; for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); } got = q.ph; }
+  say(got === 'crouch', (r + 1) + ' 人目：立つ段で撃たれた次の拍の段 ' + (got || '（立つ段が無かった）') + '（原作 跳ぶ）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
