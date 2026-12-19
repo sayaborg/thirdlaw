@@ -115,10 +115,11 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   for (let k = 0; k < 400 && !s.result; k++) { const L = s.lim[0] + o[0] - 1024, R = s.lim[1] + o[0] - 1024, to = s.seq[0].i === 0 ? R - 100 : L + 60; x += Math.sign(to - x) * Math.min(64, Math.abs(to - x)); go(x);
     run(w, 30, () => { for (const e of s.act) if ((s.tk === 14 || e !== s.boss5) && !(e.h === '60A37A4' && e.plan && e.plan.ph === 'wait')) e.hp = 0; if (tk[tk.length - 1] !== s.tk) tk.push(s.tk); return s.result; }); }   // 人型は見つけるまで（会話 1）、最後の敵は会話 14 まで倒さない
   say(s.result === 'win' && tk.join() === '0,3,4,5,6,1,11,12,9,7,8,13,14,17', '任務 5 の通し：会話 ' + tk.join('・') + '、' + s.result + '（原作 1・11・12・7・13・14 の順。3・4・5・6・9・8・17 は段と時計）'); }
-// 20. 任務 4 の終わり（検証 70 章。試作 255）：中心が 15104 以上で敵が 0 なら会話 4、左の限界を 14592 へ寄せ、区域を読み直す（k0＝14592）。組 15104 の戦車 $060A4190 が 6 つ出る
+// 20. 任務 4 の終わり（検証 70 章。試作 255）：中心が 15104 以上で敵が 0 なら会話 4、会話が閉じたら左の限界を 14592 へ寄せ、区域を読み直す（k0＝14592）。組 15104 の戦車 $060A4190 が 6 つ出る
 { const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; const m = w.m, d = s.X(15104 - s.d.l2.o[0] + 1024 + 200) - m.x; s.lim[1] = s.W; T.l2edge(s); m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true);
-  run(w, 3); const tanks = s.act.filter(e => e.h === '60A4190').length;
-  say(s.tk === 4 && s.zk === 1 && tanks === 6, '任務 4 の終わり：会話 ' + s.tk + '、読み直した区域 ' + s.zk + '、戦車 ' + tanks + '（原作 4・1・6）'); }
+  run(w, 3); const zk0 = s.zk; let f1 = -1; run(w, 600, () => { if (s.zk === 1) { f1 = s.f; return 1; } });   // 〔設計の見直し 50〕区域を読み直すのは会話 4 が閉じたあと（検証 70.2：会話 4 の 367 f あとに会話が閉じ、次の f に組 15104 を処理）
+  const tanks = s.act.filter(e => e.h === '60A4190').length, t = f1 - s.tkF;
+  say(s.tk === 4 && zk0 === 0 && s.zk === 1 && t >= 240 && tanks === 6, '任務 4 の終わり：会話 ' + s.tk + '、会話の間の区域 ' + zk0 + '、会話から ' + t + ' 拍で読み直した区域 ' + s.zk + '、戦車 ' + tanks + '（原作 4・0・会話が閉じたあと・1・6。会話の長さは試作の文の 240 拍【案】）'); }
 // 21. 面をまたぐ印 $002FFC02 のビット 0（検証 73 章。試作 256）：任務 1 で味方の部隊が全部やられると会話 2 と印 lost1。印があると任務 2 の味方 R29 は出ず、任務 6 の組 5954 の会話は 6 でなく 12。任務 4 の −11（$C00000B9）はいつも 0 なので会話 9 の行は使う
 { const { w, s } = mk(21); w.ghost = 1; const m = w.m, d = s.X(600) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); const n = run(w, 600, () => s.mineN === 4); for (const a of s.mine) a.hp = 0; run(w, 2); const m1 = [n >= 0, s.tk, !!w.carry.flag.lost1];
   const r29 = f => { const { GM } = require('./world.js'); Object.assign(GM.carry, S.newCarry()); GM.carry.flag.lost1 = f; const w2 = play(VS.id(22), { keep: true }); run(w2, 5); return w2.st.mine.some(a => a.h === '60AD394') && w2.st.tk === 2; };
@@ -245,7 +246,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   say(f0 === -1 && f1 === -1 && f2 === 1, '戦車の前：自機が左 ' + f0 + '、後ろ（右 100 px、画面の中）へ回って ' + f1 + '、右 700 px（画面の外）で ' + f2 + '（原作 −1・−1・1）'); }
 // 40. 任務 4 の勝ち負け（検証 271。試作 321）：大きい車が着くのは負け（壊れた時と同じ道）。勝ちは台本の 2 段目：左の限界を寄せ終え、敵が 0、大きい車が生きている → 会話 5
 { const end = (live, arrive) => { const { w, s } = mk(24); w.ghost = 1; const m = w.m, dx = s.X(3211 - 100) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; VS.cam(w, true); let n = 0; while (!s.cars && n++ < 120) run(w, 1);
-    const big = s.cars.find(c => c.role === 'big'); s.seq[0].i = 1; s.movers = []; s.todo.forEach(t => { t.done = 1; }); s.act = []; if (!live) big.hp = 0; if (arrive) { big.x = s.X(18432 + 2); s.seq[0].i = 9; }
+    const big = s.cars.find(c => c.role === 'big'); s.seq[0].i = 2;   /* 勝ちの段（〔設計の見直し 50〕会話 4 の終わりを待つ段が 2 段目に入ったので 3 段目） */ s.movers = []; s.todo.forEach(t => { t.done = 1; }); s.act = []; if (!live) big.hp = 0; if (arrive) { big.x = s.X(18432 + 2); s.seq[0].i = 9; }
     run(w, 2); return (s.result || '-') + (s.tk === 5 ? '・会話 5' : '') + (s.lost ? '（' + s.lost + '）' : ''); };
   const a = end(1, 0), b = end(0, 0), c = end(1, 1);
   say(a === 'win・会話 5' && b.startsWith('fail（補給部隊の大きい車がやられた') && c.startsWith('fail（補給部隊の大きい車が先へ行ってしまった'), '任務 4 の終わり：敵 0・車が生きている ' + a + '、車が壊れた ' + b + '、車が着いた ' + c + '（原作：勝ちは会話 5、着くのは壊れたのと同じ負けの道。検証 271）'); }
