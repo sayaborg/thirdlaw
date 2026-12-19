@@ -32,7 +32,7 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
 { // 岩の撃つ／撃たない（検証 152。試作 291）：岩ごとに出直すたび自分の前の値の逆。輪の段のあいだは出直さない。輪の向き（検証 153.3）：表の角度 0 の岩はボスの真上
   const { w, s, m } = mk(S2.OFF + 5520, 120); s.camL = S2.OFF + 5440; for (let f = 0; f < 600 && !s.boss; f++) fr(w); const b = s.boss; w.ghost = true;
   const r0 = b.rocks[0], g0 = r0.gun; r0.hp = 0; let f = 0; for (; f < 800 && r0.hp <= 0; f++) fr(w); const g1 = r0.gun, others = b.rocks.slice(1).map(r => r.gun).join('');
-  r0.hp = 0; b.lay = 'ring'; b.sel = 'ring'; fr(w); r0.c = 0; let ringBack = false; for (let k = 0; k < 30; k++) { b.lay = 'ring'; fr(w); if (r0.hp > 0) ringBack = true; }
+  r0.hp = 0; b.lay = 'ring'; b.sel = 'ring'; fr(w); r0.c = 0; let ringBack = false; for (let k = 0; k < 30; k++) { b.lay = 'ring'; b.cnt = -1e6; fr(w); if (r0.hp > 0) ringBack = true; }   // 数え b.cnt を時刻表の外へ（時刻表の行が並びを書きかえないように。前は乱数の並びしだいで行が来ずに通っていた）
   const sv = [b.sel, b.ang]; b.sel = 'ring'; b.ang = 0; const ring = S2.rockAt(b, 0), q0 = [Math.round(ring[0] - b.sx), Math.round(ring[1] - b.sy)]; b.sel = sv[0]; b.ang = sv[1];
   const ok = g1 === (g0 ^ 1) && !ringBack && q0[0] === 0 && q0[1] < 0;
   console.log((ok ? 'ok  ' : 'NG  ') + '岩の撃つ値：岩 0 が ' + g0 + ' → 出直して ' + g1 + '（ほかの岩 ' + others + ' はそのまま）、輪の段で待ちが終わっても' + (ringBack ? '出直した' : '出直さない') + '、輪の角度 0 の点 ' + q0.join(', ') + '（ボスの真上）'); if (!ok) process.exitCode = 1; }
@@ -84,8 +84,8 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; s.camL = S2.OFF + 5440; fr(w); for (let f = 0; f < 600 && !s.boss; f++) fr(w);
   const b = s.boss; w.ghost = true; const seen = new Set(), vs = new Set(); let n = 0; const guns = b.rocks.filter(r => r.gun).length;   // 撃つ岩は出た時の 8 個で数える（出直すたびに入れかわる）
   for (let f = 0; f < 1280; f++) { fr(w); hold(w, m, X0, Y0); for (const q of w.shots) if (!q.own && !seen.has(q) && q.art === 's2bolt') { seen.add(q); n++; vs.add(((q.vx - (w.refVx || 0)) / S.gameUnits("v").vpf).toFixed(2) + '/' + q.dmg); } }
-  const ok = guns === 4 && n >= 20 && vs.size === 1 && vs.has('-2.50/12');
-  console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの岩：撃つ岩 ' + guns + '/8、1280 f で ' + n + ' 発、弾 ' + [...vs].join('・') + '（原作：左へ 2.5 px/f・威力 12、岩 1 個が 128 f に 1〜4 回）'); if (!ok) process.exitCode = 1; }
+  const ok = guns > 0 && guns < 8 && n >= 20 && vs.size === 1 && vs.has('-2.50/12');   // 〔試作 332〕出た時の撃つ岩は岩ごとに乱数で半々（検証 282）。前は交互で 4/8
+  console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの岩：撃つ岩 ' + guns + '/8、1280 f で ' + n + ' 発、弾 ' + [...vs].join('・') + '（原作：撃つ岩は岩ごとに乱数、左へ 2.5 px/f・威力 12、岩 1 個が 128 f に 1〜4 回）'); if (!ok) process.exitCode = 1; }
 { // 種類 $28（検証 105.3。試作 277）：段 0 待つ → 横 3 px/f で目標 96 → 横の速さが負になったら 48 f 止まろうとする → 自機へ。動きは E70F（表 $83:9CC4）
   const { w, s, m } = mk(S2.OFF + 2600, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x28, S2.OFF + 2300, 120, 0]); const e = w.enemies[0], ph = []; w.ghost = true;   // 自機は段 1・2 の通り道（画面の横 −16〜約 210）より右に置く。無敵でも体はあるので（設計の見直し 22・23）、通り道にいると $28 がぶつかって壊れる
   for (let f = 0; f < 400 && e.hp > 0; f++) { const p0 = e.ph; fr(w); hold(w, m, X0, Y0); if (e.ph !== p0) ph.push(e.ph + '@' + f + '(x' + Math.round(e.sx) + ')'); }

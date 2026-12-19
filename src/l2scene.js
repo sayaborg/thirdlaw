@@ -224,6 +224,10 @@
   const L2CAM = { one: 256, z: 320, at: [160, 160], ease: 16, to: [576, 128, 256] };   // one：等倍の倍率の値。ease：寄せる割合の逆数。to：演出の引数 → 倍率の目標
   const l2view = s => { const U = A.gameUnits('l2'); s.k = L2CAM.one / s.z; s.vw = U.ow * s.k; s.vh = U.oh * s.k; };   // k：出力の 1 px が世界の何 px か
   const l2zoom = (s, n) => { s.zt = L2CAM.to[n]; };   // 演出 $06032918(n) の倍率の目標
+  // 演出 $06032918(n)（検証 276。プ）：n 0 寄る（576）・1 引く（128）・2 等倍に戻す（256）・3 と 4 は印だけ（試作は印 $060FB7FE を持たないので何もしない）。自機がやられている時は任務 3 のほかでは働かない。
+  //  どの任務も勝ちは「0 → 会話 → 1」で終わる（試作は勝った拍に 0、会話が閉じたら 1。下の結果の所）。任務 3 の試合は 1 組ごとに 0（勝った拍）→ 2（次の試合が始まる時【推定：段の中の拍は読んでいない】）→ 3。
+  //  〔試作 329〕前は勝った時の 0 だけだった
+  const l2fx = (s, w, n) => { if (w.m.hp <= 0 && s.n !== 23) return; if (n <= 2) l2zoom(s, n); };
   const zoomStep = s => { const d = s.zt - s.z; if (!d) return; s.z += Math.sign(d) * Math.min(Math.abs(d), Math.max(1, Math.floor(Math.abs(d) / L2CAM.ease))); l2view(s); };
   const l2cam = w => { const s = w.st, m = w.m, k = s.k, foot = Math.max(...m.feet.map(f => s.my(f.y))), g = l2box(s);
     s.camL = A.clamp(s.mx(m.x) - L2CAM.at[0] * k, g[0], Math.max(g[0], g[1] - s.vw)); s.camT = A.clamp(foot - L2CAM.at[1] * k, g[2], Math.max(g[2], g[3] - s.vh)); };
@@ -235,7 +239,8 @@
   const l2box = s => [Math.max(0, s.lim[0]), Math.min(s.W, s.lim[1]), Math.max(0, s.lim[2]), Math.min(s.H, s.lim[3])];
   //  壁の厚さ L2WALL px（1 拍に動く物の速さより十分厚く。限界を寄せる物の一度の飛び 512 px と同じにした【案】。とても厚い四角は物理の押し出しが壊れた）
   //  〔訂正 設計の見直し 40・43〕限界の壁は自機とカメラだけに当たる（印 me。検証 250：R9 は限界の外へ歩いて出る）。地図の端（0〜W・0〜H）は別に、だれにも当たる壁として置く
-  //   （地図の外には地形が無く、見直し 40 のあと任務 2 の味方が地図の左の外へ出て落ち続けた。原作が地図の外をどう返すかは読んでいない【未】）
+  //   （地図の外には地形が無く、見直し 40 のあと任務 2 の味方が地図の左の外へ出て落ち続けた）。〔試作 331〕原作は地形を見る道具が、カメラについて動く 2048×1024 px の窓の外（地図の外を含む）を「地形なし」と返す（検証 280。プ）。
+  //   原作では物がそこへ行かない：放す前はひも（中心 ±640・±448 px）、放したあとは中心から 1000／500 px の外で消える。地図の端の壁は原作に無い物で、ひもの置き先を地図の中に挟んだ今は要らないかもしれない【案：設計の見直しで決める】
   const L2WALL = 512, l2walls = (g, me) => { const T = L2WALL, e = [[g[0] - T, g[0], g[2] - T, g[3] + T], [g[1], g[1] + T, g[2] - T, g[3] + T], [g[0] - T, g[1] + T, g[2] - T, g[2]], [g[0] - T, g[1] + T, g[3], g[3] + T]]; return e.map(r => Object.assign(r, { edge: 1, me })); },   // 箱 g（地図の px）の外の 4 つの厚い四角
     l2edge = s => { const W = r => Object.assign([s.X(r[0]), s.X(r[1]), s.Y(r[2]), s.Y(r[3])], { edge: 1, me: r.me });   // 当たりの四角は [左, 右, 上面, 下面]（世界の座標。上が ＋）
       s.dyn = s.dyn.filter(r => !r.edge).concat(l2walls(l2box(s), 1).map(W), l2walls([0, s.W, 0, s.H], 0).map(W)); s.solids(); };
@@ -429,13 +434,16 @@
     gun9: { wait: 600, ready: 37, after: 18, turn: 1, aim: [-12, 56], up: 8, x: 200, at: [194, 16], rec: '0603913C', hp: 5000 } };
   // 任務 4 の補給部隊 6 台（R13。解析 55 の 7 章・57 の 6 章。プ＋実）：左から 13 最後（500）→ +63 14 小（100）→ +58 15 小 → +48 16 小 → +172 17 大きい車（600）→ +212 18 先頭（200）。同じ高さ、1.5 px／f で自機を待たずに進む。
   //  先頭の車の銃：60 f 待つ → 120 f のあいだ、前にいて縦の差 32 px 以内の敵がいれば 10 f おきに (+14, −23) px から横へ撃つ（記録 $060392CC、約 14 px／f、敵への傷 近 20・中 6・遠 1、近は 1 f・中は 3 f まで）→ 60 f 待つ。
-  //  終わり：〔訂正 試作 321〕大きい車が着くのは負けの道（壊れた時と同じ会話 3・段 $060A9700。検証 271）。勝ちは台本の 2 段目（L2DEF[24]）。前の「着くと成功（地図の右の端 −80【推定】）」は誤り。〔訂正 試作 298〕先頭・最後・小さい車が壊れても任務は失敗しない：罰点（4 つ目の欄）が増えるだけ。$002FFC35 は失った車の記録（先頭 ビット 2・最後 ビット 3・小さい車 下 2 ビットの数）で、任務 4 の中では誰も読まない（検証 176）。負けは大きい車が壊れた時だけ：会話 3 のあと、敵と車を止めて負け（$060A962E・$060A9700、$060FB7FE＝16。検証 177。前は先頭・最後・小さい車でも負けで、ビット 2 を「失敗の印」と読んだ【推定】）。大きい車の耐久が warn の境の下になると会話と罰点（400 未満で会話 1・＋300、次は 200 未満で会話 2・＋1。$06037EDC。〔試作 298〕前は【未：会話の番号を持っていない】）。罰点が増えた時に遠くの車を削る道（$06037E88）は検証 273 で読めた：会話 1・2 の間だけ、大きい車が中心から 640 px 以上後ろなら罰点が増えた拍に、640 px 以上先なら 128 拍ごとに、車の並び（物 18〜11）を乱数で選んで耐久から (乱数 & 112)＋100 を直に引く（10 回まで）。試作は会話の長さ（会話の間）を持たないので、装甲 9 と同じわけで入れていない【未】
+  //  終わり：〔訂正 試作 321〕大きい車が着くのは負けの道（壊れた時と同じ会話 3・段 $060A9700。検証 271）。勝ちは台本の 2 段目（L2DEF[24]）。前の「着くと成功（地図の右の端 −80【推定】）」は誤り。〔訂正 試作 298〕先頭・最後・小さい車が壊れても任務は失敗しない：罰点（4 つ目の欄）が増えるだけ。$002FFC35 は失った車の記録（先頭 ビット 2・最後 ビット 3・小さい車 下 2 ビットの数）で、任務 4 の中では誰も読まない（検証 176）。負けは大きい車が壊れた時だけ：会話 3 のあと、敵と車を止めて負け（$060A962E・$060A9700、$060FB7FE＝16。検証 177。前は先頭・最後・小さい車でも負けで、ビット 2 を「失敗の印」と読んだ【推定】）。大きい車の耐久が warn の境の下になると会話と罰点（400 未満で会話 1・＋300、次は 200 未満で会話 2・＋1。$06037EDC。〔試作 298〕前は【未：会話の番号を持っていない】）。罰点が増えた時に遠くの車を削る道（$06037E88）は検証 273 で読めた：会話 1・2 の間だけ、大きい車が中心から 640 px 以上後ろなら罰点が増えた拍に、640 px 以上先なら 128 拍ごとに、車の並び（物 18〜11）を乱数で選んで耐久から (乱数 & 112)＋100 を直に引く（10 回まで）。〔試作 330〕会話の長さ（設計の見直し 50 の L2TALK）ができたので入れた（R13.big.chip）
   //  車が受ける傷：敵の弾が当たると、記録の威力を車の装甲（下の 5 つ目の欄）で式に通した傷を受ける（自機の状態の倍率はかけない）。〔訂正 試作 241〕前は「記録の式の値（自機の表）【推定：車の装甲は読んでいない】」、罰点 $002FFC48 で大きい車が減る処理は【未】だった
   //  車の 5 つ目の欄：装甲の番号（e.ar。実：l2_m4_r4c。検証 29.2）。〔訂正 試作 241〕前の「車の装甲は読んでいない【推定】」を置きかえた。先頭の車は種類 0・2 の弾に強い
-  //  車の 4 つ目の欄：壊れた時に足す罰点（検証 30 章。最後・先頭 1000、小さい車 1700）。大きい車は罰点が big.dp をこえている間、毎 f 耐久力が 1 減る（$060A95D4。プ）。会話 1・2 番の間は装甲 9（傷 0）になる所は入れていない【未：会話の番号を持っていない】
+  //  車の 4 つ目の欄：壊れた時に足す罰点（検証 30 章。最後・先頭 1000、小さい車 1700）。大きい車は罰点が big.dp をこえている間、毎 f 耐久力が 1 減る（$060A95D4。プ）。会話 1・2 番の間は装甲 9（傷 0）になる（〔試作 330〕上の R13.big.mute。前は会話の長さが無く【未】）
   //  〔訂正 試作 315〕検証 252（プ＋実）：着く所は原作の世界の横 big.goal＝18432 px（物差し r10＋20 の 19456 は世界の横＋1024）。そのうえ、画面の中心から横 big.hide（640 px）以上離れている時だけ着く（$060A9640：近い間は絵を出して進み続ける）。
   //   上の「地図の右の端 −80【推定】」は原作の値でない置きかえだったので外した。試作の地図（15808 px）は着く所より短いが、車は地形に乗らずに進むので、着く所は地図によらず表の値のまま（地図が短いことは地図の側の不足）
-  const R13 = { cars: [[0, 500, '', 1000, 30], [63, 100, '', 1700, 29], [121, 100, '', 1700, 29], [169, 100, '', 1700, 29], [341, 600, 'big', 0, 27], [553, 200, 'lead', 1000, 28]], big: { dp: 6500, warn: [[400, 1, 300], [200, 2, 1]], die: 3, goal: 18432, hide: 640 }, v: 1.5, gun: { wait: 60, len: 120, every: 10, dy: 32, at: [14, -23], rec: '060392CC' } };
+  //  〔試作 330〕会話 1・2（大きい車の傷の知らせ）が出ている間（検証 273・30 章。プ）：大きい車は装甲 mute（行 9＝傷 0）。そのうえ台本の 3 つ目の係（$06037E28）が、大きい車が中心より chip.far px 以上先なら every 拍ごと、
+  //   far px 以上後ろなら罰点が覚えた値より増えた拍に、乱数 & 7 で物 18〜11（先頭・大きい・小 3・最後・物 12・味方 11）を選び、耐久が正なら (乱数 & dmg[0])＋dmg[1] を耐久から直に引く（装甲を通さない。選んだ物が無ければ選び直し、tries 回まで）。そのあと罰点を覚え直す。
+  //   物 12 は任務 4 では空き、味方 11 は試作の車の並びに無いので、選び直しにした【推定：味方 11 はこのころにはもういない】。128 拍ごとの道で 1 拍おきに係を行き来する細かい所（偶奇で削らないことがある）は入れていない【未】
+  const R13 = { cars: [[0, 500, '', 1000, 30], [63, 100, '', 1700, 29], [121, 100, '', 1700, 29], [169, 100, '', 1700, 29], [341, 600, 'big', 0, 27], [553, 200, 'lead', 1000, 28]], big: { dp: 6500, warn: [[400, 1, 300], [200, 2, 1]], die: 3, goal: 18432, hide: 640, mute: 9, chip: { talk: [1, 2], far: 640, every: 128, dmg: [112, 100], tries: 10 } }, v: 1.5, gun: { wait: 60, len: 120, every: 10, dy: 32, at: [14, -23], rec: '060392CC' } };
   // QZ の部品ごとの銃（R23。レイノス2 解析 55 の 11・15・16 章。プ＋実）。部品の考える処理は「待つ（4,r10）f → 撃つ長さ（2,r10）f だけ撃つ処理を動かす → 切りかえ」を回る（1 回りは 待つ＋長さ＋4 f。実測の 424・126 f と合う）。
   //  撃つ処理の中の間は絵の数えで決まるので、1 回りの中の撃つ時（始め first・間 every・数 n）は実測から。right：自機が部品よりこの px 以上右にいるときだけ撃つ（QZ の後ろを守る砲。プ）。
   //  弾の速さと命は記録のもの（〔試作 234〕前は命を 60 f【推定】としていた。検証 17.3）。dirs：狙いからずらす向き（／1024 周。番号 41 の 2 方向のずらしは読んでいない：番号 38 と同じとした【推定】）。spread：(乱数 & 112) − 48 で散らす。
@@ -928,6 +936,12 @@
   const L2TALK = 4;   // 会話の文を出す秒（＝会話中の長さ）【案】
   const l2talk = (s, n, t) => { s.tk = n; s.tkF = s.f; s.tkEnd = s.f + L2TALK * FPS; say(s, '（会話 ' + n + '）' + (t || ''), L2TALK); };   // 会話の番号 $06018A58 を n にする（段の条件 talk・quiet が見る）
   const l2talking = s => s.f < (s.tkEnd || 0);
+  // 任務 4 の会話 1・2 の間（上の R13.big.chip。〔試作 330〕）と、車を削る係（$06037E04〜$06037E88。検証 273）
+  const l2chipT = s => R13.big.chip.talk.includes(s.tk) && l2talking(s);
+  const l2chip = s => { const C = R13.big.chip, big = s.cars.find(c => c.role === 'big' && c.hp > 0); if (!big) return; if (s.chipPen == null) s.chipPen = s.pen; if (!l2chipT(s)) return;
+    const d = s.mx(big.x) - l2mid(s)[0]; if (!(d >= C.far ? (s.f & (C.every - 1)) === 0 : d <= -C.far && s.pen > s.chipPen)) return;
+    for (let k = 0; k < C.tries; k++) { const c = s.cars[18 - (Math.floor(rnd(s) * 256) & 7) - 13]; if (c && c.hp > 0) { c.hp -= (Math.floor(rnd(s) * 256) & C.dmg[0]) + C.dmg[1]; break; } }   // 物 18−k を車の並び（物 13〜18 ＝ R13.cars の 0〜5）へ
+    s.chipPen = s.pen; };
   const l2gate = s => s.todo.some(t => t.o[6] && t.done) && !s.act.some(e => e.gate);   // 門の敵（任務 2）を出して、壊した
   const l2if = (s, w, c, st) => { const mid = l2mid(s); return (c.cx == null || mid[0] >= l2ox(s, c.cx, 0)) && (c.cxLt == null || mid[0] < l2ox(s, c.cxLt, 0)) && (!c.unflag || !w.carry.flag[c.unflag]) && (c.cy == null || mid[1] >= l2ox(s, c.cy, 1)) && (!c.none || !s.act.length) && (!c.big || !!s.cars && s.cars.some(q => q.role === 'big' && q.hp > 0)) && (!c.idle || !s.movers.some(v => c.idle.includes(v.slot)))
     && (!c.talk || c.talk.includes(s.tk)) && (c.quiet == null || s.f - (s.tkEnd || 0) >= c.quiet) && (!c.calm || !l2talking(s)) && (c.beats == null || s.f - st.f >= c.beats) && (c.clk == null || l2clk(s) >= c.clk) && (!c.gate || l2gate(s)) && (!c.lost || s.mineN && !s.mine.length) && (c.pts == null || s.ep >= c.pts * (s.gl || 3)); };
@@ -961,9 +975,9 @@
       for (const p of s.gens) genStep(s, w, p);   // 上の L2GEN
       if (d.escort && !s.cars && px >= d.escort[0] - 200) { const x0 = (d.escort[0] + d.escort[1]) / 2 - R13.cars[R13.cars.length - 1][0] / 2, y = A.groundAt(s.X(d.escort[0]), s.Y(300)) + 14 * PX;   // 並びのまん中を前の 1 台の置き場（合流の所）にした【推定】
         s.cars = R13.cars.map(q => { const c = mk('l2conv', q[1], q[2] === 'big' ? [30, 14] : [20, 12], { x: s.X(x0 + q[0]), y, ly: 1, ally: 1, col: q[2] ? '#5a8a6a' : '#6a9a7a', role: q[2] || '', dp: q[3], ar: q[4], gt: 0 }); w.enemies.push(c); return c; }); say(s, '補給部隊と合流した。シャトル基地まで守れ', 5); }
-      if (d.duel && !s.foe && s.round < d.duel.length && --s.wait <= 0) { s.foe = L2E(s, w, [312, 96, 'g', d.duel[s.round]], Object.assign({ cd: 40, duel: s.round }, R12[s.round].pilot ? { pilot: P2[R12[s.round].pilot] } : null)); if (R12[s.round].hum) humMk(s.foe, HUM[R12[s.round].hum]); s.foe.vart = 'l2_3_' + L2ART[23][s.round]; s.clk0 = s.f; say(s, '第 ' + (s.round + 1) + ' 回戦', 3); }   /* 〔訂正 試作 224〕今の試合の相手は s.foe（前は s.cur で、地形の表 s.cur と名前が重なり、相手が出なかった） */
+      if (d.duel && !s.foe && s.round < d.duel.length && --s.wait <= 0) { s.foe = L2E(s, w, [312, 96, 'g', d.duel[s.round]], Object.assign({ cd: 40, duel: s.round }, R12[s.round].pilot ? { pilot: P2[R12[s.round].pilot] } : null)); if (R12[s.round].hum) humMk(s.foe, HUM[R12[s.round].hum]); s.foe.vart = 'l2_3_' + L2ART[23][s.round]; s.clk0 = s.f; say(s, '第 ' + (s.round + 1) + ' 回戦', 3); if (s.round) l2fx(s, w, 2); }   /* 〔訂正 試作 224〕今の試合の相手は s.foe（前は s.cur で、地形の表 s.cur と名前が重なり、相手が出なかった） */
       if (s.foe && s.foe.hp <= 0 && s.foe.hum && s.foe.hum.down && !s.foe.down) Object.assign(s.foe, { down: 1, hp: 1, inv: 1 });   // 倒された時に段のある相手は残す（上の HUM の down）
-      if (s.foe && (s.foe.hp <= 0 || s.foe.done)) { s.foe = null; s.round++; s.wait = 150; }
+      if (s.foe && (s.foe.hp <= 0 || s.foe.done)) { s.foe = null; s.round++; s.wait = 150; l2fx(s, w, 0); }   // 試合に勝った：演出 0（上の l2fx）
       if (d.cut && s.foe && !s.foe.down && !s.cut3 && l2clk(s) >= d.cut[s.round][0]) { s.cut3 = 1; w.carry.flag.cut3 = 1; if (d.cut[s.round][1]) w.carry.flag.late3 = 1; l2talk(s, 1, '時間切れ。試合は打ち切り'); }   // 任務 3：試合の時計（1＝61 拍。相手が出た時から）が限りに着いても相手が残っていれば時間切れ（上の L2DEF[23].cut。$06038974）
       for (const e of s.act) { if (e.hp <= 0) continue; const dp = (L2PEN.m[s.n] || {})[e.h]; if (dp != null && l2far(s, e)) { e.hp = 0; e.gone = 1; e.fled = 1; l2pen(s, dp); continue; }   // 上の L2DP
         e.age++; const side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
@@ -994,9 +1008,10 @@
       for (const q of w.shots) if (q.spin) { const a = q.spin * 2 * Math.PI / 1024, c = Math.cos(a), sn = Math.sin(a), vx = q.vx; q.vx = vx * c - q.vy * sn; q.vy = vx * sn + q.vy * c; }   // 向きを毎 f 変える弾（R19 添え値 1）
       s.colq = s.colq || []; for (const q of w.shots) if (q.col) { for (let i = 1; i < q.col; i++) s.colq.push([s.f + i, Object.assign({}, q, { col: 0, cp: i })]); q.col = 0; }   // 上の列（cp：列の何発目か）。〔訂正 試作 242〕写しは 1 f ずつ遅れて同じ所から出る（検証 39 章。実）。前は 2 f ずつ（解析 57 の 10 章の「1 回おき」の読み）
       for (const c of s.colq.filter(c => c[0] <= s.f)) w.shots.push(c[1]); s.colq = s.colq.filter(c => c[0] > s.f);
+      if (s.cars) l2chip(s);   // 会話 1・2 の間に車を削る（上の R13.big.chip）
       if (s.cars) for (const c of s.cars) { if (c.hp <= 0) { if (!c.lost) { c.lost = 1; l2pen(s, c.dp); } continue; } c.x += R13.v * PX;   // 上の R13
         if (c.role === 'big') { const B = R13.big, q = B.warn[c.wi || 0]; if (s.pen > B.dp) c.hp -= 1; if (q && c.hp > 0 && c.hp < q[0]) { c.wi = (c.wi || 0) + 1; l2talk(s, q[1], '大きい車が傷ついた'); l2pen(s, q[2]); } }
-        mineHit(w, c);   // 車の装甲で（自機の倍率はかからない。検証 29.2。〔試作 243〕味方の部隊と同じ mineHit にした）
+        { const ar0 = c.ar; if (c.role === 'big' && l2chipT(s)) c.ar = R13.big.mute; mineHit(w, c); c.ar = ar0; }   // 大きい車は会話 1・2 の間 装甲 mute（上の R13.big。〔試作 330〕）。車の装甲で（自機の倍率はかからない。検証 29.2。〔試作 243〕味方の部隊と同じ mineHit にした）
         if (c.role === 'lead') { const G = R13.gun, k = c.gt++ % (G.wait * 2 + G.len) - G.wait; if (k >= 0 && k < G.len && k % G.every === 0 && s.act.some(e => e.hp > 0 && e.x > c.x && Math.abs(e.y - c.y) < G.dy * PX)) w.shots.push({ x: c.x + G.at[0] * PX, y: c.y - G.at[1] * PX, vx: L2B[G.rec][3] * VPF, vy: 0, life: L2B[G.rec][4] / FPS, big: 0, own: 1, ...l2wd(G.rec), eJ: w.enJ, art: 'shotEn' }); }
         if (c.role === 'big' && s.mx(c.x) >= l2ox(s, R13.big.goal, 0) && Math.abs(s.mx(c.x) - l2mid(s)[0]) >= R13.big.hide) { c.hp = 0; c.gone = 1; c.arrived = 1; s.arrived = 1; } }   // 着く（上の R13.big）。〔訂正 試作 321〕着くのは負けの道：壊れた時と同じ会話 3・同じ終わりの段（$060A96A0 → $060A9700。検証 271）。前は勝ちにしていた
       const c = s.cars && s.cars.find(q => q.role === 'big' && q.hp <= 0 && (!q.gone || q.arrived));   // 負けは大きい車だけ（上の R13）：壊れたか、先へ行ってしまった（着いた）
@@ -1025,10 +1040,11 @@
       if (d.late && !s.boss5 && px >= (d.late[0] || s.W - 300)) { s.boss5 = L2F(s, w, [Math.min(s.W - 120, px + 220), s.my(m.y) - (d.lateUp || 0), 'f', d.late[1], 11, 2, 0, L2ART[n], d.late[2] || 0]); if (L2ART[n]) s.boss5.vart = 'l2_' + (n - 20) + '_' + L2ART[n]; say(s, '大きい敵が来る', 4); }
       s.act = s.act.filter(e => e.hp > 0); s.mine = s.mine.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
       w.shots = w.shots.filter(b => b.own || !l2out(s, b));   // 〔試作 240〕敵の弾も画面の外の判定 l2out で消す（原作は敵の弾・誘導弾・火花・かけら・倒された体がみな $060208A4。検証 22 章）。火花と爆発は試作では絵だけなので当てはめない
+      if (s.fx1 && s.f >= s.fx1 && !l2talking(s)) { s.fx1 = 0; l2fx(s, w, 1); }   // 勝ちの会話が閉じたら演出 1（引く。上の l2fx。試作の勝ちに会話が無い時は、会話 1 つ分 L2TALK を待つ【推定】）
       if (!s.result) { const left = s.act.length + s.todo.filter(t => !t.done).length;
-        if (s.cut3) { s.result = 'cut'; s.endT = 0; say(s, 'MISSION END　試合打ち切り', 5); }   // 任務 3 の時間切れ（上の cut）：負けではなく任務を終える
+        if (s.cut3) { l2fx(s, w, 0); s.fx1 = s.f + L2TALK * FPS; s.result = 'cut'; s.endT = 0; say(s, 'MISSION END　試合打ち切り', 5); }   // 任務 3 の時間切れ（上の cut）：負けではなく任務を終える
         const win = !s.result && (d.win === 'base' ? !!s.base && (!!(s.boss5 && s.boss5.fled) || (s.made >= d.base.made && s.act.length <= d.base.left5)) : d.win === 'all' ? left === 0 : d.win === 'duel' ? s.round >= d.duel.length : d.win === 'reach' ? !!s.boss5 && s.boss5.hp <= 0 && (!s.boss5.die || !!s.boss5.dieDone) : d.win === 'drop' ? !!s.dropped : d.win === 'seq' ? !!s.won : !!s.qzDone);
-        if (s.result) { } else if (win) { l2zoom(s, 0); s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 5); } else if (s.lose) { s.result = 'fail'; s.endT = 0; s.lost = s.lose; say(s, 'GAME OVER　' + s.lost, 5); }   /* 任務の段階が置いた負け（任務 7 の時間切れ） */ else if (c) { l2talk(s, R13.big.die); s.result = 'fail'; s.endT = 0; s.lost = c.arrived ? '補給部隊の大きい車が先へ行ってしまった' : '補給部隊の大きい車がやられた'; say(s, 'MISSION FAILED　' + s.lost, 5); } }
+        if (s.result) { } else if (win) { l2fx(s, w, 0); s.fx1 = s.f + L2TALK * FPS; s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE', 5); } else if (s.lose) { s.result = 'fail'; s.endT = 0; s.lost = s.lose; say(s, 'GAME OVER　' + s.lost, 5); }   /* 任務の段階が置いた負け（任務 7 の時間切れ） */ else if (c) { l2talk(s, R13.big.die); s.result = 'fail'; s.endT = 0; s.lost = c.arrived ? '補給部隊の大きい車が先へ行ってしまった' : '補給部隊の大きい車がやられた'; say(s, 'MISSION FAILED　' + s.lost, 5); } }
       else if ((s.result === 'win' || s.result === 'cut') && ++s.endT >= 240) { if (!d.last) { if (!s.next) s.next = n + 1; } else if (!s.ending) { s.ending = 1; say(s, 'レイノス2　全任務 終わり', 600); } } },
     input(s, w, inp) { return s.cut22 ? Object.assign({}, inp, HOLD) : inp; },   // 任務 6 の最後の演出の間は自機を動かさない（R22。実）
     status(s, w) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.done).length; return '　GL-' + (s.gl || 3) + '　EP' + s.ep + '　DP' + Math.round(w.hurtSum / w.dmgJ) + (d.win === 'base' ? (s.base ? '　基地の中（出した ' + s.made + '/' + d.base.made + '、残り ' + s.act.length + '）' + (s.boss5 && s.boss5.hp > 0 ? '　最後の敵 ' + Math.ceil(s.boss5.hp) + '/' + s.boss5.hp0 : '') : '　前線基地へ') : d.win === 'all' ? '　敵 残り ' + left : d.win === 'duel' ? '　試合' + (s.foe ? '　相手 ' + Math.max(0, Math.ceil(s.foe.hp)) + '/' + d.duel[Math.min(s.round, d.duel.length - 1)] : '') : d.escort ? (s.cars ? '　補給部隊 ' + s.cars.filter(c => c.hp > 0).length + ' 台（' + s.cars.map(c => Math.max(0, Math.ceil(c.hp))).join('・') + '）' : '　補給部隊と合流せよ') : d.win === 'drop' ? (s.cut22 ? '　艦が離れていく' : '　要塞の奥へ（敵 残り ' + left + '）') : d.win === 'boss' && s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/10000' : (s.boss5 ? '　大きい敵 ' + Math.max(0, Math.ceil(s.boss5.hp)) + '/' + d.late[1] : '　右の端へ（敵 残り ' + left + '）')); } });
