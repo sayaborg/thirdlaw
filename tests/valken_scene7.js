@@ -84,6 +84,14 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
   let up = 0; for (let i = 0; i < 30 && !d.aim; i++) { frame(w6); up++; } const sp6 = Math.hypot(d.vx, d.vy) / VPF;
   const ok = okG && vx64 === 0 && Math.abs(vmin + 2) < 1e-9 && still === 24 && v30 > 2.8 && v30 < 2.95 && up === 21 && Math.abs(sp6 - 2) < 1e-6;
   console.log((ok ? 'ok  ' : 'NG  ') + '盾（傷）：' + res.join('・') + '／山なりの物：64 f の横 ' + vx64 + '・下向きの最大 ' + vmin.toFixed(3) + '／種類 32 の弾：止まった ' + still + ' f・30 f 目の速さ ' + v30.toFixed(3) + '／場面 6 の落とす物：' + up + ' f で向きを決め、速さ ' + sp6.toFixed(3) + '（原作：前の stop だけ 0、64 f で 0・2、24 f・2.5＋0.0625×6、21 f・2）'); if (!ok) process.exitCode = 1; }
+// 7b. 盾は前から来た物だけ（K の決定 2026-12-17）：場面 14 の飛ぶ物（$82:DBDD。検証 132.2・133.6）も盾を見る。前なら傷なし、後ろや盾なしは 8。どれも当たると消える（〔試作 320〕前は盾を見ずにいつも 8）
+{ const P = S.PXM, res = []; let gone = 1;
+  for (const [sh, front] of [[0, 1], [1, 1], [1, 0]]) { const w = play('v:14'), s = w.st, m = w.m; w.ghost = true; frame(w); const f = m.facing || 1; m.hp = m.hpMax; const h0 = m.hp;
+    const d = { x: m.x + (front ? f : -f) * 2 * P, y: m.y, hp: 72, t: 40, ph: 0, fvx: 0, fvy: 0 }; (s.drones = s.drones || []).push(d);
+    w.ghost = false; const ff = s.f; while (s.f === ff) { S.step(w, { mx: 0, shield: !!sh, aimX: m.x + f * 30, aimY: m.y }, dt); VS.step(w, dt); }
+    res.push((sh ? '盾' : 'なし') + (front ? '・前 ' : '・後ろ ') + Math.round((h0 - m.hp) / w.dmgJ)); if (d.hp > 0) gone = 0; }
+  const ok = res.join('|') === 'なし・前 8|盾・前 0|盾・後ろ 8' && gone;
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 14 の飛ぶ物と盾（傷）：' + res.join('・') + '、当たった物は' + (gone ? '消える' : '残る') + '（原作：盾なら傷なし・どれも消える。盾は前だけ：K の決定）'); if (!ok) process.exitCode = 1; }
 // 8. 時間の表（$83:A486。検証 135。試作 290）：場面の始めから数えて 161・257・289・385・513・641・897・961 f に、表の縦（画面）と縦の速さで出る。横は画面 286
 { const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const got = [], seen = new Set();
   for (let f = 0; f < 1000; f++) { frame(w); for (const e of s.fly) if (!seen.has(e)) { seen.add(e); got.push([s.f7, Math.round(s.my(e.y) - s.camT), e.vyp, Math.round(s.mx(e.x) - s.camL)]); } }
