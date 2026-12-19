@@ -259,4 +259,14 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 { const { w, s } = mk(24); w.ghost = 1; run(w, 1); const P = S.PXM, far = s.X(s.camL + s.vw / 2 + 1100), got = [];
   for (const h of ['60A0158', '60A0060']) { const e = { h, x: far, y: w.m.y, hp: 1, hp0: 1, age: 0, k7: 100, still: 1 }, p0 = s.pen; s.act.push(e); run(w, 1); got.push(h + ' ' + (s.act.includes(e) ? '残る' : '消える +' + (s.pen - p0))); if (s.act.includes(e)) e.hp = 0; }
   say(got.join('・') === '60A0158 消える +1000・60A0060 残る', '遠くで消えて罰点：' + got.join('・') + '（原作 落とす物 $060A0158 は 1000、種類 15 は罰点なし）'); }
+// 43・44. 任務 4（検証 273・276。試作 329・330）：勝つと演出 0（寄る 576）、勝ちの会話が閉じると演出 1（引く 128）。会話 1・2 の間、大きい車は装甲 9（傷 0）で、車が先なら 128 拍ごと・後ろなら罰点が増えた拍に、車の並びを 100〜212 削る
+{ const conv = () => { const { w, s } = mk(24); w.ghost = 1; const m = w.m, dx = s.X(3211 - 100) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; VS.cam(w, true); let n = 0; while (!s.cars && n++ < 120) run(w, 1); return { w, s }; };
+  { const { w, s } = conv(); s.seq[0].i = 2; s.movers = []; s.todo.forEach(t => { t.done = 1; }); s.act = []; run(w, 2); const z0 = s.zt; let n = 0; while (s.zt === z0 && n < 600) { run(w, 1); n++; }
+    say(z0 === 576 && s.zt === 128 && n >= 230 && n <= 250, '任務 4 の勝ちの演出：勝った拍の目標 ' + z0 + '、' + n + ' 拍あとに ' + s.zt + '（原作 0 で 576、会話のあと 1 で 128）'); }
+  const chip = (ahead, talk) => { const { w, s } = conv(); s.todo.forEach(t => { t.done = 1; }); s.act = []; const big = s.cars.find(c => c.role === 'big'), mid = s.camL + s.vw / 2; let cuts = 0, sum = 0;
+    for (let i = 0; i < 400; i++) { big.x = s.X(mid + (ahead ? 700 : -700)); if (talk) { s.tk = 1; s.tkEnd = s.f + 100; } if (!ahead && i % 100 === 50) s.pen += 1; const before = s.cars.map(c => c.hp); for (const c of s.cars) c.hp = c.hp0 = Math.max(c.hp, 5000); const hp0 = s.cars.map(c => c.hp); run(w, 1); const d = hp0.map((h, k) => h - s.cars[k].hp).filter(v => v > 0); if (d.length) { cuts++; sum += d[0]; } }
+    return cuts; };
+  const A1 = chip(1, 1), A0 = chip(1, 0), B1 = chip(0, 1), { w, s } = conv(), big = s.cars.find(c => c.role === 'big'), q = { x: 0, y: 0, pw: [2000, 2000, 2000], pt: 0, t: 0 };
+  s.tk = 1; s.tkEnd = s.f + 100; const row9 = S.armOf(w, Object.assign({}, big, { ar: 9 })), d9 = S.shotDmg(q, row9), d27 = S.shotDmg(q, S.armOf(w, big));
+  say(A1 === 3 && A0 === 0 && B1 === 4 && d9 === 0 && d27 > 0, '任務 4 の会話 1・2 の間：車が先で 400 拍に削った回 ' + A1 + '（会話なし ' + A0 + '）、後ろで罰点が 4 回増えて ' + B1 + '、大きい車の傷 装甲 9 で ' + d9 + '・ふだん ' + d27 + '（原作 128 拍ごと・0・増えた拍ごと、装甲 9 は傷 0）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
