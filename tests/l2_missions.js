@@ -73,4 +73,9 @@ for (const n of [25, 26]) { const w = play(VS.id(n)), s = w.st; w.ghost = 1; let
 { const w = play('l2:1'), s = w.st; w.ghost = 1; free(s); s.seq = s.seq.map((q, k) => k === 2 ? q : null); move(w, s, 6700, 300); VS.cam(w, true); run(w, 60);
   const r11 = s.act.find(e => e.h === '60A4924'); if (r11) { r11.rel = 1; run(w, 1); }
   say(!!r11 && !r11.rel, 'R11 本体に放す印を立てた次の f：' + (r11 ? (r11.rel ? '残る' : '消える') : '本体がいない') + '（原作：本体の処理が毎 f 0 を書く。検証 266）'); }
+// 任務 1 の種類 15（$060A0060。検証 279。〔試作 328〕）：中心が置き場の横 4608 ±512 px の中の間、256 拍ごとに画面の中心＋480 px へ灰の艇を出す。枠は 4 組（艇 4 つまで）
+{ const w = play('l2:1'), s = w.st, m = w.m; w.ghost = 1; free(s); move(w, s, 4850, 400); VS.cam(w, true); const seen = new Set(), at = [];
+  run(w, 1400, () => { for (const e of s.act) if (e.h === '60A05D4' && !seen.has(e)) { seen.add(e); at.push(s.f + '@' + Math.round(s.mx(e.x) - (s.camL + s.vw / 2))); } });
+  const g = s.gens.find(q => q.h === '60A0060'); move(w, s, 3900, 400); VS.cam(w, true); run(w, 2);
+  say(seen.size === 4 && at.every(a => a.endsWith('@480')) && g && g.done, '任務 1 の種類 15：出した艇 ' + seen.size + '（' + at.join('・') + '）、窓の外へ出たら止む ' + !!(g && g.done) + '（原作 4 つまで、中心＋480 px、窓の外で消える）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
