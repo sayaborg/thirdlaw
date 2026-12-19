@@ -81,4 +81,11 @@ for (const n of [25, 26]) { const w = play(VS.id(n)), s = w.st; w.ghost = 1; let
 // 任務 4 の地図の右の端（検証 60・252。〔試作 338〕）：右の限界 15616 は動かず、地図の幅 15808 の中。置き場の物もみな限界より左。着く所 18432 は画面の外
 { const { VSCENES } = require('../assets/original/vscenes.js'), d = VSCENES[24], lim = d.l2.lim, xs = d.l2.sp.map(q => q[0] + d.l2.o[0] - 1024);
   say(lim[1] <= d.W && Math.max(...xs) < lim[1] && VS.kit.l2t.R13.big.goal - VS.kit.l2t.R13.big.hide > lim[1], '任務 4 の地図：右の限界 ' + lim[1] + '・地図の幅 ' + d.W + '・置き場のいちばん右 ' + Math.max(...xs) + '・着く所 ' + VS.kit.l2t.R13.big.goal); }
+// 置き場の敵の枠（検証 295。〔試作 342〕）：81〜112 を上から、記録の数だけ続けて空いた所に入る（灰の艇は 2 つ）。枠が埋まっていれば置かず、空いたあと組を通り直すと置く
+{ const go = (full) => { const w = play('l2:1'), s = w.st, P = S.PXM; w.ghost = 1; const dummy = { hp: 1 }; if (full) for (let i = 81; i <= 112; i++) s.slot[i] = dummy;
+    for (let i = 0; i < 1200; i++) { w.m.x += 3 * P; for (const f of w.m.feet) f.x += 3 * P; frame(w, { mx: 1 }); w.m.hp = w.m.hpMax; }
+    const n0 = s.act.filter(e => e.hp > 0 && e.h).length; if (full) { dummy.hp = 0; for (const d of [-3, 3]) for (let i = 0; i < 300; i++) { w.m.x += d * P; for (const f of w.m.feet) f.x += d * P; frame(w, { mx: d > 0 ? 1 : -1 }); w.m.hp = w.m.hpMax; } }   /* 空けて組を通り直す */ return { s, n0, n1: s.act.filter(e => e.hp > 0 && e.h).length }; };
+  const A1 = go(0), B1 = go(1), live = Object.entries(A1.s.slot).filter(([k, v]) => v.hp > 0 && !v.done), ks = live.map(([k]) => +k), boat = live.filter(([k, v]) => v.h === '60A05D4');
+  const pairs = boat.every(([k, v]) => A1.s.slot[+k + (boat.some(([j]) => +j === +k + 1 && A1.s.slot[j] === v) ? 1 : -1)] === v);
+  say(Math.max(...ks) === 112 && Math.min(...ks) >= 81 && pairs && B1.n0 === 0 && B1.n1 > 0, '置き場の敵の枠：' + live.map(([k, v]) => k + ' ' + v.h).join('・') + '、全部埋まっていると置かれた敵 ' + B1.n0 + '・空けて通り直したあと ' + B1.n1 + '（原作 上から、灰の艇は 2 つ。任務 1 の実は 98〜108）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
