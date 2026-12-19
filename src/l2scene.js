@@ -174,7 +174,7 @@
 //   そのあと 1/2 で歩きの分かれ（6598）、ほかは止まる（69A0。乱数 & 127 f）。〔試作 236〕前はしゃがみ 0 f【未】、着いたら 37〜73 f 止まる（実測の幅）だった。原作の乱数は x ← 5x＋1 で bit0 が交互になるので、実機では止まる側に片寄って見える（検証 17.4・18 章。乱数の作りは段階 6 で）
   //  ひも（毎フレーム）：画面の中心から縦に 448 px 以上離れたら、縦を中心へ、横を中心から 640 px の同じ側へ置き直す。横はいつも中心 ±640 に収める。画面の中心は l2mid（カメラ＋画面の大きさの半分。画面の外の判定と同じ。検証 17.4。〔試作 236〕前は横 ＋128【推定】）
   // ひも（画面の中心 l2mid から縦に T[0] px 以上離れたら縦を中心へ・横を中心から T[1] px の同じ側へ置き直し、横はいつも中心 ±T[1] に収める）。R9 と味方の部隊（検証 80.1：$06032D00）が使う
-  // 回りこむひも（$060329E4。検証 80.1・272.3）：画面の中心から横 T[1]・縦 T[0] px の外へ出たら、反対の端へ置き直す（左の外へ出ると右の端から出る）。置き直す所は端そのもの【推定：はみ出た分を足すかは読んでいない】
+  // 回りこむひも（$060329E4。検証 80.1・272.3）：画面の中心から横 T[1]・縦 T[0] px の外へ出たら、反対の端へ置き直す（左の外へ出ると右の端から出る）。置き直す所は端そのもの（〔試作 335〕実で 1279 px のとびを見た。検証 286.2）
   const l2wrap = (s, e, T) => { const c = l2mid(s), cx = s.X(c[0]), cy = s.Y(c[1]), lx = T[1] * PX, ly = T[0] * PX; if (Math.abs(e.x - cx) > lx) e.x = cx - Math.sign(e.x - cx) * lx; if (Math.abs(e.y - cy) > ly) e.y = cy - Math.sign(e.y - cy) * ly; };
   const L2TETHER = [448, 640], l2tether = (s, e, T) => { const c = l2mid(s), cx = s.X(c[0]), cy = s.Y(c[1]), o = e.plan || e; let x = o.x, y = o.y; if (Math.abs(y - cy) >= T[0] * PX) { y = cy; x = cx + Math.sign(x - cx || 1) * T[1] * PX; } x = A.clamp(A.clamp(x, cx - T[1] * PX, cx + T[1] * PX), s.X(0), s.X(s.W)); if (x !== o.x || y !== o.y) A.placeEn(e, x, y); };   // 原作の位置（計画があれば計画）で見て、置き直しは sim.js の placeEn（物理の機体は体をそこで出し直す。段階 4-1）。置く先は地図の中（0〜W）に挟む〔設計の見直し 45【案】：見直し 44 の案 C。地図の外に置かれた味方が落ち続けた。原作は読んでいない【未】〕
   //  〔訂正 試作 294〕選ぶ処理（$060A6164。検証 165。プ＋実）：乱数 & 3 で表 $060A61C4（pick）：0 は自機との横の差が far（384 px）以上ならゆっくり、未満なら歩く、1 跳ぶ、2 ゆっくり、3 走る。
@@ -325,7 +325,7 @@
   //  銃：待ち（r10+4）＋3 回ごとに横へ 1 発（記録 $06039330、16 px／f、31 f で消える）。GL 3 で 93 f（実測と合う）。表の値は GL 1〜5
   //  〔試作 322〕検証 272.3（プ）：始めに数え life（1200 拍）を置き、生きている間 毎 f 1 減らして、0 になった f に放す印（物＋50 ← 1。e.rel）を立てる。印の無い間は回りこむひも（l2wrap。$060329E4）で画面のまわりにいて、
   //   左へ流れて画面の左の端の外へ出ると右の端から出てくる（1200 拍のあいだ何度も）。印が立つと、画面の中心から遠く（L2PEN.gone）へ出た f に消えて罰点 pen（$06032748、300）。
-  //   前は L2PEN.m の「印を見ずに遠くで消える種類」に入れていて、画面の外へ出るとすぐ消えていた。実の確かめ（回りこむこと、1200 拍で消えること）は【未】
+  //   前は L2PEN.m の「印を見ずに遠くで消える種類」に入れていて、画面の外へ出るとすぐ消えていた。〔試作 335〕実で確かめた：数えが尽きた f に印、それまで ±640 px をはみ出ると反対の端へ、放したあと 1000 px の外で消えて 1 機ごとに罰点 ＋300（検証 286.2）
   const R18 = { vx: [0.5, 1, 1.5, 2, 3], acc: [1, 1, 2, 2, 3].map(a => a / 16), vmax: [8, 16, 24, 32, 40].map(a => a / 16), gun: [120, 100, 90, 60, 45], sw: 3, at: 12, life: 1200, pen: 300 };
   // 大きな飛ぶ艇（灰 $060A05D4・緑 $060A05D0）の銃の向き（解析 55 の 2 章。プ）：90 f ごとに自機への向きを決め直し、砲は 1 f に 20/1024 周ずつそちらへ回る。弾 6 px／f。向きの範囲 FF58〜01F0（L2LIM.boat。〔試作 239〕前は入れていなかった【未】）
   //  爆弾（解析 57 の 3 章。プ＋実）：灰は自機との横の差が 80 px 以内の f に数えへ 1、緑は動いている f に 2 を足し、組の 1 発目は first・2・3 発目は next（GL 1〜5）に届くと落とす。
@@ -546,7 +546,7 @@
     '60A013C'(s, w, e) { const g = gl1(w);   // 上の R14。重力のある所では地面の段（下の L2GND。試合の 1 人目と同じ行 HUM.d1。物理の機体）
       if (!e.hum) r14Move(s, w, e); r14Gun(s, w, e, (e.par & 255) || (g + 1 >= 4 ? 1 : 0)); },
     '60A4190'(s, w, e) { const m = w.m, dx = m.x - e.x, side = dx > 0 ? 1 : -1, R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1));   // 上の R5
-      l2face(s, w, e, L2SEE.tank);   // 前（砲の範囲の基準）は、見える画面を 127 px ずつ広げた枠の外にいる f だけ自機の側へ（検証 261。プ＋一部実。$0602085E（r1＝$F810）→ $060332EC。上の l2face）。〔訂正 試作 316〕前は撃つたびに自機の側【推定】
+      l2face(s, w, e, L2SEE.tank);   // 前（砲の範囲の基準）は、見える画面を 127 px ずつ広げた枠の外にいる f だけ自機の側へ（検証 261。プ＋一部実。$0602085E（r1＝$F810）→ $060332EC。上の l2face）。〔訂正 試作 316〕前は撃つたびに自機の側【推定】。〔試作 335〕実：戦車を自機の後ろ 100〜190 px に置くと前は自機に背を向けたまま、200 px より外で向き直った（検証 287）
       const want = l2lim(dx, m.y - e.y, e.face, L2LIM.tank);
       if (e.gate) { const G = R5.gate, k = e.age % G.cyc; if (k < 2 * G.n && k % 2 === 0) { const o = { x: e.x + G.at[0] * PX, y: e.y - G.at[1] * PX }, a = l2lim(m.x - o.x, m.y - o.y, Math.sign(m.x - o.x) || 1, L2LIM.gate), sd = R(G.side[0], G.side[1]), c = Math.cos(a), sn = Math.sin(a);
         l2shot(w, '060391C8', o.x + (c * G.fwd - sn * sd) * PX, o.y + (sn * G.fwd + c * sd) * PX, Math.atan2(sn, c)); } return; }
@@ -1013,7 +1013,7 @@
         if (c.role === 'big') { const B = R13.big, q = B.warn[c.wi || 0]; if (s.pen > B.dp) c.hp -= 1; if (q && c.hp > 0 && c.hp < q[0]) { c.wi = (c.wi || 0) + 1; l2talk(s, q[1], '大きい車が傷ついた'); l2pen(s, q[2]); } }
         { const ar0 = c.ar; if (c.role === 'big' && l2chipT(s)) c.ar = R13.big.mute; mineHit(w, c); c.ar = ar0; }   // 大きい車は会話 1・2 の間 装甲 mute（上の R13.big。〔試作 330〕）。車の装甲で（自機の倍率はかからない。検証 29.2。〔試作 243〕味方の部隊と同じ mineHit にした）
         if (c.role === 'lead') { const G = R13.gun, k = c.gt++ % (G.wait * 2 + G.len) - G.wait; if (k >= 0 && k < G.len && k % G.every === 0 && s.act.some(e => e.hp > 0 && e.x > c.x && Math.abs(e.y - c.y) < G.dy * PX)) w.shots.push({ x: c.x + G.at[0] * PX, y: c.y - G.at[1] * PX, vx: L2B[G.rec][3] * VPF, vy: 0, life: L2B[G.rec][4] / FPS, big: 0, own: 1, ...l2wd(G.rec), eJ: w.enJ, art: 'shotEn' }); }
-        if (c.role === 'big' && s.mx(c.x) >= l2ox(s, R13.big.goal, 0) && Math.abs(s.mx(c.x) - l2mid(s)[0]) >= R13.big.hide) { c.hp = 0; c.gone = 1; c.arrived = 1; s.arrived = 1; } }   // 着く（上の R13.big）。〔訂正 試作 321〕着くのは負けの道：壊れた時と同じ会話 3・同じ終わりの段（$060A96A0 → $060A9700。検証 271）。前は勝ちにしていた
+        if (c.role === 'big' && s.mx(c.x) >= l2ox(s, R13.big.goal, 0) && Math.abs(s.mx(c.x) - l2mid(s)[0]) >= R13.big.hide) { c.hp = 0; c.gone = 1; c.arrived = 1; s.arrived = 1; } }   // 着く（上の R13.big）。〔訂正 試作 321〕着くのは負けの道：壊れた時と同じ会話 3・同じ終わりの段（$060A96A0 → $060A9700。検証 271。〔試作 335〕実でも、着いたあと任務 4 の始めへ戻った：検証 286.1）。前は勝ちにしていた
       const c = s.cars && s.cars.find(q => q.role === 'big' && q.hp <= 0 && (!q.gone || q.arrived));   // 負けは大きい車だけ（上の R13）：壊れたか、先へ行ってしまった（着いた）
       const z = s.qz; if (z && z.hp > 0) { z.x += (s.mx(z.x) - px < 200 ? 1.2 : 0.3) * PX; z.x = Math.min(z.x, s.X(s.W - 80)); if (s.d.zeroG) z.y += A.clamp(m.y - z.y, -0.4 * PX, 0.4 * PX);
         const live = s.qzp.filter(e => e.hp > 0); for (const e of live) { e.x = z.x + e.qo[0] * PX; e.y = z.y - e.qo[1] * PX; }
