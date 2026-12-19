@@ -12,11 +12,11 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 { const { w, s } = mk(21); w.ghost = 0; const c = T.meAt(s, w), res = [];
   for (const [br, dx] of [[16, 0], [16, 23.5], [16, 24.5], [8, 15.5], [8, 16.5]]) { const hp = w.m.hp = w.m.hpMax, e = { x: c[0] + dx * P, y: c[1], hp: 1 }; T.l2blast(e, 5, { len: 2, br }); T.blastStep(s, w, e); res.push(w.m.hp < hp ? 1 : 0); }
   say(res.join('') === '11010', '爆発の点：間 16 で横 0・23.5・24.5 px ＝ ' + res.slice(0, 3).join('') + '、間 8 で 15.5・16.5 px ＝ ' + res.slice(3).join('') + '（原作 110・10）'); }
-// 3. 逃げる本体と罰点（検証 30・32・38 章）：画面の中心から横 1000 px より遠い $060A0060 の物は消えて罰点 ＋1000。任務 4 の大きい車は罰点が 6500 をこえると毎 f 1 減る
+// 3. 逃げる本体と罰点（検証 30・32・38 章）：画面の中心から横 1000 px より遠い $060A0158 の物（緑の艇が落とす物。〔試作 327〕前は $060A0060。検証 279.2）は消えて罰点 ＋1000。任務 4 の大きい車は罰点が 6500 をこえると毎 f 1 減る
 { const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); const c = [s.camL + s.vw / 2, s.camT + s.vh / 2];
-  const far = { h: '60A0060', x: s.X(c[0] + 1001), y: s.Y(c[1]), hp: 10, hp0: 10, age: 0, k7: 100 }, near = { h: '60A0060', x: s.X(c[0] + 999), y: s.Y(c[1]), hp: 10, hp0: 10, age: 0, k7: 100, still: 1 };
+  const far = { h: '60A0158', x: s.X(c[0] + 1001), y: s.Y(c[1]), hp: 10, hp0: 10, age: 0, k7: 100, still: 1 }, near = { h: '60A0158', x: s.X(c[0] + 999), y: s.Y(c[1]), hp: 10, hp0: 10, age: 0, k7: 100, still: 1 };
   s.act.push(far, near); run(w, 1); const dp1 = s.pen;
-  say(far.gone && !near.gone && dp1 === 1000, '逃げる本体：中心から 1001 px は消えた ' + !!far.gone + '、999 px は残った ' + !near.gone + '、罰点 ' + dp1 + '（原作 1000）');
+  say(far.fled && !near.fled && dp1 === 1000, '逃げる本体：中心から 1001 px は消えた ' + !!far.fled + '、999 px は残った ' + !near.fled + '、罰点 ' + dp1 + '（原作 1000）');
   const P0 = w.m.x; w.m.x = s.X(3300); for (const f of w.m.feet) f.x += w.m.x - P0; run(w, 2); const big = s.cars && s.cars.find(q => q.role === 'big');
   if (!big) say(false, '補給部隊が出なかった'); else { s.pen = 6501; const h0 = big.hp; run(w, 10); const h1 = big.hp; s.pen = 6500; run(w, 10);
     say(h0 - h1 === 10 && big.hp === h1, '大きい車：罰点 6501 で 10 f に ' + (h0 - h1) + ' 減った、6500 では ' + (h1 - big.hp) + '（原作 1 ずつ・0）');
@@ -250,4 +250,13 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
     run(w, 2); return (s.result || '-') + (s.tk === 5 ? '・会話 5' : '') + (s.lost ? '（' + s.lost + '）' : ''); };
   const a = end(1, 0), b = end(0, 0), c = end(1, 1);
   say(a === 'win・会話 5' && b.startsWith('fail（補給部隊の大きい車がやられた') && c.startsWith('fail（補給部隊の大きい車が先へ行ってしまった'), '任務 4 の終わり：敵 0・車が生きている ' + a + '、車が壊れた ' + b + '、車が着いた ' + c + '（原作：勝ちは会話 5、着くのは壊れたのと同じ負けの道。検証 271）'); }
+// 41. 任務 3 の時間切れ（検証 277。試作 326）：試合 1〜3 は時計 120、4・5 は 180 で相手が残っていると、印 cut3（ビット 2）と（1〜3 だけ）late3（ビット 4）を立てて任務を終える（負けではない）。限りの前は続く
+{ const got = []; for (const r of [0, 3]) { const { w, s } = mk(23); w.ghost = 1; s.round = r; run(w, 400, () => s.foe, 4); const lim = [120, 180][r ? 1 : 0];
+    s.clk0 = s.f - (lim * 61 - 3); run(w, 1, null, 4); const before = s.result || '-'; s.clk0 = s.f - lim * 61; run(w, 2, null, 4);
+    got.push('試合 ' + (r + 1) + '：' + before + '→' + (s.result || '-') + '・cut3 ' + (w.carry.flag.cut3 ? 1 : 0) + '・late3 ' + (w.carry.flag.late3 ? 1 : 0)); }
+  say(got.join('、') === '試合 1：-→cut・cut3 1・late3 1、試合 4：-→cut・cut3 1・late3 0', '任務 3 の時間切れ：' + got.join('、') + '（原作 試合 1 は 120・両方の印、試合 4 は 180・ビット 2 だけ。どちらも任務を終える）'); }
+// 42. 遠くで消えて罰点 1000 は緑の艇が落とす物 $060A0158（検証 279.2。試作 327）。種類 15（$060A0060）は表に無い
+{ const { w, s } = mk(24); w.ghost = 1; run(w, 1); const P = S.PXM, far = s.X(s.camL + s.vw / 2 + 1100), got = [];
+  for (const h of ['60A0158', '60A0060']) { const e = { h, x: far, y: w.m.y, hp: 1, hp0: 1, age: 0, k7: 100, still: 1 }, p0 = s.pen; s.act.push(e); run(w, 1); got.push(h + ' ' + (s.act.includes(e) ? '残る' : '消える +' + (s.pen - p0))); if (s.act.includes(e)) e.hp = 0; }
+  say(got.join('・') === '60A0158 消える +1000・60A0060 残る', '遠くで消えて罰点：' + got.join('・') + '（原作 落とす物 $060A0158 は 1000、種類 15 は罰点なし）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
