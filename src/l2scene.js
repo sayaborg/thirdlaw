@@ -970,7 +970,7 @@
       //   〔訂正 試作 243〕前はどの任務も表の頭から始め、任務 2 では中心より小さい鍵の組（登った先の敵）を始めに出していた。中心より大きい鍵の組の味方 R29 は出ていなかった
       //  〔訂正 試作 241〕前は「カメラの横 ±320・縦 −300〜＋524【仮】」で出し、カメラより 600 px 左の記録は出さなかった（【案】。欄 keep はそれを止める物で、外した）
       l2walk(s, l2mid(s)[s.zn.kax], g => l2group(s, w, g));   // 置き場の組をたどる（上の l2walk・下の l2group）
-      for (const [k, A0] of (d.seq || []).entries()) for (const st = s.seq[k]; st && st.i < A0.length && l2if(s, w, A0[st.i].if, st); ) { l2do(s, w, A0[st.i]); st.i++; st.f = s.f; }   // 任務の段階（下の L2DEF の欄 seq）。条件のそろった段は同じ拍に続けて働く【推定】
+      for (const [k, A0] of (d.seq || []).entries()) { const st = s.seq[k]; if (st && st.i < A0.length && l2if(s, w, A0[st.i].if, st)) { l2do(s, w, A0[st.i]); st.i++; st.f = s.f; } }   // 任務の段階（下の L2DEF の欄 seq）。1 拍に 1 段ずつ（〔訂正 試作 336〕原作の台本の係は毎 f 3 つの段を 1 回ずつ呼び、次の段は次の拍に働く。検証 278.1。前は「条件のそろった段は同じ拍に続けて働く【推定】」）
       for (const v of s.movers) moverStep(s, w, v); s.movers = s.movers.filter(v => !v.done);   // 上の L2MOVE
       for (const p of s.gens) genStep(s, w, p);   // 上の L2GEN
       if (d.escort && !s.cars && px >= d.escort[0] - 200) { const x0 = (d.escort[0] + d.escort[1]) / 2 - R13.cars[R13.cars.length - 1][0] / 2, y = A.groundAt(s.X(d.escort[0]), s.Y(300)) + 14 * PX;   // 並びのまん中を前の 1 台の置き場（合流の所）にした【推定】
