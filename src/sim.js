@@ -114,8 +114,9 @@ PDEF.v40 = { from: 'suit', acc: [0x1800 / 65536, 0x2800 / 65536, PXM] };
 //  人型の味方は推力 1.7〜2.2 G で、首振りで回す力が小さく（目標の傾きが跳ぶと空中で回った）、幅 0.6 で離れが 90% 319 → 78 px。レイノスの浮く物（推力 2〜18 G）は幅を付けると離れが増えたので付けない（見直し 50 の 2 章）
 PDEF.l2hum = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1, gate: 0.6 };
 PDEF.l2hum32 = { from: 'l2', walk: [10 / 16, PXM], dash: [64 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 2 / 16, PXM, 3 / 16], accBoth: 1, gate: 0.6 };
-// 任務 3 の試合の相手（段階 4-2。検証 208〜210 章）：1 人目（R14 の地面の段）・3 人目・5 人目の機体。4 人目は l2hum と同じ値（歩き 22/16、滑り 126/16、噴射の縦 1/16）
+// 任務 3 の試合の相手（段階 4-2。検証 208〜210 章）：1 人目（R14 の地面の段）・2 人目（〔試作 340〕）・3 人目・5 人目の機体。4 人目は l2hum と同じ値（歩き 22/16、滑り 126/16、噴射の縦 1/16）
 PDEF.l2duel1 = { from: 'l2', walk: [12 / 16, PXM], dash: [46 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1, gate: 0.6 };
+PDEF.l2duel2 = { from: 'l2', walk: [12 / 16, PXM], dash: [48 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1, gate: 0.6 };   // 〔試作 340〕2 人目（検証 31・230：歩き 12/16、速く 3 px／f。噴射は使わない）
 PDEF.l2duel3 = { from: 'l2', walk: [10 / 16, PXM], dash: [44 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1, gate: 0.6 };
 PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 3 / 16, PXM, 3 / 16], accBoth: 1, gate: 0.6 };
 for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM], jump: L2BODY[n][4] };                    // レイノス2 の機体 8 機（解析 44。試作 194）

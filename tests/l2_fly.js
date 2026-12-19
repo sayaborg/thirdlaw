@@ -23,7 +23,7 @@ for (const [n, h, name] of [[26, '60A013C', 'R14'], [24, '60A05D4', 'R3']]) {
 // 試合の 2 人目（R12[1]。検証 23 章）：弾の出る所は機体から腕に沿って (−12〜＋19, ＋7〜＋14) px を腕の向きで回した所、弾の向きは腕の向き（自機の方）のまま
 { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 1; run(w, 400, () => {}); const e = s.foe;
   if (!e || e.duel !== 1) say(false, '試合の 2 人目が出なかった');
-  else { e.hp = e.hp0 = 1e9; e.ph = 'shoot'; e.gn = 60; const pts = [];   // 撃つ組を始めさせる（組の長さ 60 f）
+  else { e.hp = e.hp0 = 1e9; Object.assign(e.plan, { ph: 'burst', t: 60 }); const pts = [];   // 撃つ組を始めさせる（足の段 burst 60 拍。〔試作 340〕前は操縦者の e.ph）
     const m = w.m; let bad = 0;
     run(w, 70, () => { for (const b of w.shots) if (!b.own && !b.seen) { b.seen = 1; const dx = m.x - e.x, th = Math.atan2(m.y - e.y, Math.abs(dx)), f = Math.sign(dx) || 1, c = Math.cos(th), sn = Math.sin(th), ox = (b.x - e.x) / S.PXM * f, oy = (b.y - e.y) / S.PXM;
       const u = ox * c + oy * sn, v = ox * sn - oy * c; pts.push([u, v]); const da = Math.abs(Math.atan2(b.vy, b.vx * f) - th); if (da > 0.05) bad++; } });
