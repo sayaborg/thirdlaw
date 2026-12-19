@@ -273,7 +273,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
     return cuts; };
   const A1 = chip(1, 1), A0 = chip(1, 0), B1 = chip(0, 1), { w, s } = conv(), big = s.cars.find(c => c.role === 'big'), q = { x: 0, y: 0, pw: [2000, 2000, 2000], pt: 0, t: 0 };
   s.tk = 1; s.tkEnd = s.f + 100; const row9 = S.armOf(w, Object.assign({}, big, { ar: 9 })), d9 = S.shotDmg(q, row9), d27 = S.shotDmg(q, S.armOf(w, big));
-  say(A1 === 3 && A0 === 0 && B1 === 4 && d9 === 0 && d27 > 0, '任務 4 の会話 1・2 の間：車が先で 400 拍に削った回 ' + A1 + '（会話なし ' + A0 + '）、後ろで罰点が 4 回増えて ' + B1 + '、大きい車の傷 装甲 9 で ' + d9 + '・ふだん ' + d27 + '（原作 128 拍ごと・0・増えた拍ごと、装甲 9 は傷 0）'); }
+  say(A1 === 0 && A0 === 0 && B1 === 4 && d9 === 0 && d27 > 0, '任務 4 の会話 1・2 の間：車が先で 400 拍に削った回 ' + A1 + '（会話なし ' + A0 + '）、後ろで罰点が 4 回増えて ' + B1 + '、大きい車の傷 装甲 9 で ' + d9 + '・ふだん ' + d27 + '（原作 先にいる間は削らない＝検証 294・0・増えた拍ごと、装甲 9 は傷 0。〔試作 342〕前は先で 128 拍ごと）'); }
 // 45. 任務 6 の R21 の銃の係（検証 288.2。試作 337・338）：待つ 180 → 誘導弾 4 発（14 拍おき、まっすぐ、爆発 s16）→ 待つ 240 → 弾 5 発（12 拍おき）→ はじめへ。
 //  組の間は実（l2_m6_37a4_go）の 誘導弾の終わり→弾の始め 264・弾の終わり→誘導弾の始め 203・1 回り 557 と同じ
 { const { w, s } = mk(26); w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); const o = s.d.l2.sp.find(q => q[7] === '60A37A4'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
@@ -284,4 +284,17 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const d = a => a.slice(1).map((v, k) => v - a[k]).join();
   say(ms[0] === 196 && d(ms.slice(0, 4)) === '14,14,14' && d(bs.slice(0, 5)) === '12,12,12,12' && bs[0] - ms[3] === 264 && ms[4] - bs[4] === 203 && ms[4] - ms[0] === 557 && kind.has('s16') && [...turn].join() === '-2',
     '任務 6 の R21 の銃の係：誘導弾 ' + ms.join('・') + ' 拍（爆発 ' + [...kind].join('・') + '、曲がる間 ' + [...turn].join('・') + '）、弾 ' + bs.join('・') + ' 拍'); }
+// 46. 任務 3 の試合の相手が遠くで消えた時（検証 292。試作 342）：倒した時と同じく次の試合へ。罰点 ＋1000、演出 0（寄る）は無い。次の相手まで 413 拍（倒すと 593）
+{ const got = []; for (const how of ['far', 'down']) { const { w, s } = mk(23); w.ghost = 1; s.round = 0; run(w, 400, () => s.foe, 4); const e = s.foe, p0 = s.pen, z0 = s.zt;
+    if (how === 'far') { const d = s.X(s.camL + s.vw / 2 + 1200) - e.x; e.x += d; if (e.plan) e.plan.x += d; if (e.w) { e.w.m.x += d; for (const f of e.w.m.feet) f.x += d; } } else e.hp = 0;
+    run(w, 3, () => s.round > 0, 1); const r1 = s.round, zt = s.zt; let n = 0; run(w, 800, () => (n++, s.foe), 1);   /* 試合が進んだ拍から数える */ got.push(how + '：試合 ' + r1 + '・罰点 +' + (s.pen - p0) + '・演出 ' + (zt !== z0 ? 0 : '-') + '・次まで ' + n); }
+  say(got.join('、') === 'far：試合 1・罰点 +1000・演出 -・次まで 413、down：試合 1・罰点 +0・演出 0・次まで 593', '試合の相手が消えた・倒れた：' + got.join('、') + '（原作 遠くで消えると 413 f・＋1000、倒すと 593 f）'); }
+// 47. 任務 6 の R21 の銃の係は大砲の構えの間は止まり、終わると始めから（検証 291。試作 342）
+{ const { w, s } = mk(26); w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); const o = s.d.l2.sp.find(q => q[7] === '60A37A4'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
+  let woke = -1, cut = -1, back = -1; const ms = [];
+  for (let i = 0; i < 900; i++) { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; const q = e.plan; if (woke < 0 && q && q.ph !== 'wait') woke = i;
+    if (woke >= 0 && i - woke === 300 && cut < 0) { cut = i; q.ph = 'shoot'; q.t = 16; q.shot = 0; } if (cut >= 0 && back < 0 && q.ph !== 'shoot') back = i;
+    for (const z of s.act) if (z.h === '6036454' && !z.seen) { z.seen = 1; ms.push(i); } }
+  const after = ms.filter(t => t > back);
+  say(back - cut === 36 && after[0] - back === 196, '任務 6 の R21：構えが ' + (back - cut) + ' 拍、終わってから誘導弾まで ' + (after[0] - back) + ' 拍（原作 構え 36 拍の間は止まり、始めからやり直す：実は構えの終わり f 1018 から誘導弾 f 1214 まで 196）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
