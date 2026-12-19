@@ -66,4 +66,8 @@ for (const n of [25, 26]) { const w = play(VS.id(n)), s = w.st; w.ghost = 1; let
   move(w, s, 5700, 300); VS.cam(w, true); run(w, 60); const before = s.act.filter(e => e.rel).length, n0 = s.act.length;
   move(w, s, 5900, 300); VS.cam(w, true); run(w, 2); const after = s.act.filter(e => e.rel).length, n1 = s.act.length;
   say(before === 0 && n1 > 0 && after === n1, '任務 1 の総退却：中心 5808 px より前は放す印 ' + before + '/' + n0 + '、越えると ' + after + '/' + n1 + '（原作：越えた拍にいる敵すべて。検証 265）'); }
+// R11 本体の処理は毎 f 物＋50 に 0 を書く（$060A4948。検証 266）：放す印を立てても次の f に消える（総退却の印は本体に残らない。〔試作 317〕）
+{ const w = play('l2:1'), s = w.st; w.ghost = 1; free(s); s.seq = s.seq.map((q, k) => k === 2 ? q : null); move(w, s, 6700, 300); VS.cam(w, true); run(w, 60);
+  const r11 = s.act.find(e => e.h === '60A4924'); if (r11) { r11.rel = 1; run(w, 1); }
+  say(!!r11 && !r11.rel, 'R11 本体に放す印を立てた次の f：' + (r11 ? (r11.rel ? '残る' : '消える') : '本体がいない') + '（原作：本体の処理が毎 f 0 を書く。検証 266）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
