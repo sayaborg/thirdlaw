@@ -88,4 +88,13 @@ const out = [];
   const gaps = at.slice(1).map((v, k) => v - at[k]), ok = e && at[0] === 5 && gaps.every((g, k) => g === (k % 2 ? 12 : 112)) && e.hp < 0 && vmx < 1.1875 + 0.1;
   out.push((ok ? 'ok  ' : 'NG  ') + '種類 $3E：撃った時 ' + at.join('・') + '（原作 5、そのあと 112・12 の交互）、x の速さの最大 ' + vmx.toFixed(3) + '（原作 1.1875）、' + (e && e.hp < 0 ? '去って消えた（' + e.t + ' f）' : '消えない')); if (!ok) process.exitCode = 1;
 }
+{ // 種類 $3E の床（検証 283。試作 333）：目標が床より下でも、体の下（＋28 px）が床の上 −1 px で止まり、縦の速度が 0 に戻される（原作 $82:A2E6）
+  const w = mkw('out'), s = w.st, m = w.m; w.ghost = true; const x = 136, y = 952; let e = null, g = -1e9, deep = 0, zero = 0, n = 0;
+  for (let f = 0; f < 4 * 400; f++) { m.hp = m.hpMax; s.camL = x - 120; s.camT = y - 144; m.x = s.X(x - 60); m.y = s.Y(y); m.vx = m.vy = 0;
+    if (!e) { e = w.enemies.find(q => q.type === 'e3e'); if (e) { g = S.groundAt(e.x, e.y); e.t = 2; } }
+    if (e && g > -1e8) { e.ty = g - 60 * PX; if (e.t % 128 === 1) e.t++; }   // 目標を床の 60 px 下に置き続ける（選び直しの拍を飛ばす）
+    S.step(w, I({}), DT); S3.step(w, DT); if (e && g > -1e8 && f % 4 === 3) { n++; if (e.y - 28 * PX < g - 1e-6) deep++; if (Math.abs(s.my(e.y) - s.my(g + 29 * PX)) < 0.5 && e.vyp === 0) zero++; } }
+  const ok = g > -1e8 && deep === 0 && zero > 0;
+  out.push((ok ? 'ok  ' : 'NG  ') + '種類 $3E の床：' + n + ' f のうち床へ沈んだ f ' + deep + '、床の上で縦の速度 0 の f ' + zero + '（原作：沈まず、床の上 −1 px で 0 に戻る）'); if (!ok) process.exitCode = 1;
+}
 console.log(out.join('\n'));
