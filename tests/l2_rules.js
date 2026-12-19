@@ -269,4 +269,11 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const A1 = chip(1, 1), A0 = chip(1, 0), B1 = chip(0, 1), { w, s } = conv(), big = s.cars.find(c => c.role === 'big'), q = { x: 0, y: 0, pw: [2000, 2000, 2000], pt: 0, t: 0 };
   s.tk = 1; s.tkEnd = s.f + 100; const row9 = S.armOf(w, Object.assign({}, big, { ar: 9 })), d9 = S.shotDmg(q, row9), d27 = S.shotDmg(q, S.armOf(w, big));
   say(A1 === 3 && A0 === 0 && B1 === 4 && d9 === 0 && d27 > 0, '任務 4 の会話 1・2 の間：車が先で 400 拍に削った回 ' + A1 + '（会話なし ' + A0 + '）、後ろで罰点が 4 回増えて ' + B1 + '、大きい車の傷 装甲 9 で ' + d9 + '・ふだん ' + d27 + '（原作 128 拍ごと・0・増えた拍ごと、装甲 9 は傷 0）'); }
+// 45. 任務 6 の R21 の誘導弾の組（検証 288.2。試作 337）：見つけてから 180 拍で 14 拍おきに 4 発（爆発 s16）、組の間は 258〜589 拍
+{ const { w, s } = mk(26); w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); const o = s.d.l2.sp.find(q => q[7] === '60A37A4'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
+  const seen = new Set(), at = [], vol = []; let woke = -1, last = 0, kind = new Set();
+  for (let i = 0; i < 1400; i++) { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; if (woke < 0 && e.plan && e.plan.ph !== 'wait') woke = i;
+    if (e.mn > 0 && !last) vol.push(i - woke); last = e.mn || 0; for (const q of s.act) if (q.h === '6036454' && !seen.has(q)) { seen.add(q); at.push(i - woke); kind.add(q.pw && q.pw[2]); } }
+  const gaps = at.slice(1, 4).map((v, k) => v - at[k]), vg = vol.slice(1).map((v, k) => v - vol[k] - 3 * 14);
+  say(at[0] === 180 && gaps.join() === '14,14,14' && kind.has('s16') && vol.length >= 2 && vg.every(g => g >= 258 && g <= 589 + 1), '任務 6 の R21 の誘導弾：見つけてから ' + at.slice(0, 4).join('・') + ' 拍（爆発 ' + [...kind].join('・') + '）、組の始め ' + vol.join('・') + '（組の間 ' + vg.join('・') + '）（原作 180 拍から 14 拍おき 4 発・s16、組の間 258〜589）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
