@@ -347,11 +347,11 @@ const VS = (function () {
             if (Math.cos(e.gang) * fc < 0) e.gang = Math.sin(e.gang) >= 0 ? Math.PI / 2 : -Math.PI / 2;
             if (c === 64 || c === 96) w.shots.push({ x: ex, y: by, vx: Math.cos(e.gang) * 3 * VPF, vy: Math.sin(e.gang) * 3 * VPF, life: 8, big: 1, own: 0, dmg: 8, art: 'shotEn' }); }
           if ((c === 0 || c === 16) && m.y <= by) bomb7(s, w, ex, by, (m.x - ex) / PX / 64, 3, 16, undefined, 'lob30');
-          // 踏みつけ（$82:B2A1。検証 133.4）：落ちている間、足もとの箱（表 $83:A507：横 ±24、下 48〜64 px）が自機に重なると、1 回の落ちるうちに 1 回だけ。盾なら傷も押しも無い。
+          // 踏みつけ（$82:B2A1。検証 133.4）：落ちている間、足もとの箱（表 $83:A507：横 ±24、下 48〜64 px）が自機に重なると、1 回の落ちるうちに 1 回だけ。盾なら傷も押しも無い（盾は前から来た物だけ：K の決定 2026-12-17。sim.js の guardMul。〔試作 320〕前は向きを見ずに盾で止めていた）。
           //  盾でなければ傷 16、自機を離れる向きへ横 2 px／f（力積）、中ボスは落ちるのが止まる：原作は縦の速さを 0 に書く。試作は止まる分の運動量を中ボスと自機がやりとりする（作用・反作用）。〔訂正〕前は「横 24 px 未満・縦 20〜70 px・30 f に 1 回」【仮】（設計の見直し 25）
           if (em && em.vy >= 0) e.stomped = 0;
           else if (em && !e.stomped && A.touchMe(w, [ex - S7.foot[0] * PX, by - S7.foot[2] * PX, ex + S7.foot[0] * PX, by - S7.foot[1] * PX])) { e.stomped = 1;
-            if (!m.shield) { const J = -em.vy * em.P.M; A.impulse(em, em.x, em.y, 0, J); A.pushMe(w, m.x, m.y, m.P.M * side * 2 * VPF, -J); A.hurt(w, 16); } }
+            if (A.guardMul(w, ex, 'stop')) { const J = -em.vy * em.P.M; A.impulse(em, em.x, em.y, 0, J); A.pushMe(w, m.x, m.y, m.P.M * side * 2 * VPF, -J); A.hurt(w, 16); } }
           if (e.hp < S7.low && !e.said) { e.said = 1; say(s, '（通信）敵の動きが鈍ってきた', 4); } } }
       for (const e of s.act) if (e.hp > 0 && e !== s.boss && s.mx(e.x) < s.limL - 160) e.hp = 0;
       // 中ボスを倒したあと：カメラの右の限界が開く
@@ -583,7 +583,7 @@ const VS = (function () {
       for (const d of s.drones || []) { if (d.hp <= 0) continue; d.t++;
         if (d.ph > 0) { d.ph--; d.svx = ((d.svx || 0) + (d.tx - d.x) / 32) / 2; d.svy = ((d.svy || 0) + (d.ty - d.y) / 32) / 2; d.x += d.svx; d.y += d.svy; if (d.ph === 0) { const dx = m.x - d.x, dy = m.y - d.y, L = Math.hypot(dx, dy) || 1; d.fvx = dx / L * PX; d.fvy = dy / L * PX; } }
         else { d.x += d.fvx; d.y += d.fvy; }
-        if (A.touchMe(w, [d.x - 4 * PX, d.y - 2 * PX, d.x + 4 * PX, d.y + 2 * PX])) { A.hurt(w, 8); d.hp = 0; m.ev.push(['boom', d.x, d.y]); }
+        if (A.touchMe(w, [d.x - 4 * PX, d.y - 2 * PX, d.x + 4 * PX, d.y + 2 * PX])) { A.hurt(w, 8 * A.guardMul(w, d.x, 'stop')); d.hp = 0; m.ev.push(['boom', d.x, d.y]); }   // 盾（前から）なら傷なしで、どちらも消える（$82:DBDD。検証 132.2・133.6。〔試作 320〕前は盾を見ていなかった）
         if (d.t > 900 || Math.abs(s.mx(d.x) - s.camL - 128) > 400) d.hp = 0; }
       if (s.drones) s.drones = s.drones.filter(d => d.hp > 0);
       if (e.hp <= 0) { for (const b of s.bits) b.hp = 0; if (!s.result) { s.result = 'win'; s.endT = 0; say(s, '敵のエースを倒した', 5, '9F2A'); } }   // 試作 195〜202 は、ここが上の行の else になっていて、相手を倒す前（約 4 秒）に勝ちになっていた（試作 203 で直した。解析 79）
