@@ -27,6 +27,13 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
 { const { w, s } = near(26, '60A62B0', -100); let e = null, n = 0, t0 = -1, t1 = -1;
   run(w, 60 * 8, i => { e = e || s.act.find(q => q.h === '60A62B0'); for (const q of w.shots) if (!q.own && !q.s18 && !q.cp && Math.round(v(q)) === 16) { q.s18 = 1; n++; if (n === 1) t0 = i; if (n === 2) t1 = i; } });
   say(n >= 3 && t1 - t0 === 93, '任務 6 の 11 機の敵：8 秒で ' + n + ' 組（1 組 3 発の列。検証 39 章）、組の間 ' + (t1 - t0) + ' f（原作 93）'); }
+{ const { w, s } = near(26, '60A62B0', -100); let e = null, wraps = 0, lastDx = null, relAt = -1, goneAt = -1, pen0 = 0, pen1 = 0;   // 3b. 試作 322（検証 272.3）：R18 は 1200 拍のあいだ回りこむひもで画面のまわりにいて、尽きると放す印。放したあと遠くで消えて罰点 300
+  run(w, 60 * 60, i => { if (!e) { e = s.act.find(q => q.h === '60A62B0'); if (e) { for (const q of s.act) if (q !== e) q.hp = 0; pen0 = s.pen; } return; } const dx = s.mx(e.x) - (s.camL + s.vw / 2);
+    if (lastDx !== null && lastDx < -600 && dx > 600) wraps++; lastDx = dx; if (relAt < 0 && e.rel) relAt = e.age; if (e.hp <= 0 || !s.act.includes(e)) { goneAt = i; pen1 = s.pen; return true; } });
+  say(wraps >= 1 && relAt >= 1199 && relAt <= 1201 && goneAt > 0 && pen1 - pen0 === 300, '任務 6 の 11 機の敵：左の端から右の端へ回りこんだ ' + wraps + ' 回、放す印が立った拍 ' + relAt + '（原作 1200）、そのあと遠くで消えて罰点 +' + (pen1 - pen0) + '（原作 300）'); }
+{ const got = [];   // 3c. 試作 324（検証 274）：任務 5 の R14・R15 も遠く（画面の中心から横 1000 px の外）で消えて罰点 1000
+  for (const h of ['60A013C', '60A3108']) { const { w, s } = near(25, h, -100); let e = null; run(w, 120, () => !!(e = s.act.find(q => q.h === h))); if (!e) { got.push(h + ' -'); continue; } const p0 = s.pen; e.x = s.X(s.camL + s.vw / 2 + 1100); run(w, 1); got.push(h + ' ' + (s.act.includes(e) ? '残る' : '消える') + ' +' + (s.pen - p0)); }
+  say(got.join('・') === '60A013C 消える +1000・60A3108 消える +1000', '任務 5 の遠くで消える敵：' + got.join('・') + '（原作 どちらも消えて罰点 1000）'); }
 { const { w, s } = near(26, '60A8764', -150); let t0 = -1, hit = 0;   // 4. 任務 6 の最後（R22）：撃っても減らず、艦が下へ落ちて消えると任務が終わる
   s.todo.forEach(t => { if (['60A8448', '60A85C4', '60A869A'].includes(t.o[7])) t.done = 0; });
   const f = run(w, 60 * 40, i => { const z = s.act.find(q => q.h === '60A8764'); if (z && t0 < 0) t0 = i; for (const q of s.act) if (q.inv) hit++; return s.result; });

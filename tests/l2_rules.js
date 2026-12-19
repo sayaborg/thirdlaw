@@ -244,4 +244,10 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const f0 = e && e.face; if (e) { e.x = s.X(o[0]); mv(o[0] + 100); for (let i = 0; i < 5; i++) { frame(w, {}); e.hp = e.hp0; } } const f1 = e && e.face;
   if (e) { mv(o[0] + 700); for (let i = 0; i < 5; i++) { frame(w, {}); e.hp = e.hp0; } } const f2 = e && e.face;
   say(f0 === -1 && f1 === -1 && f2 === 1, '戦車の前：自機が左 ' + f0 + '、後ろ（右 100 px、画面の中）へ回って ' + f1 + '、右 700 px（画面の外）で ' + f2 + '（原作 −1・−1・1）'); }
+// 40. 任務 4 の勝ち負け（検証 271。試作 321）：大きい車が着くのは負け（壊れた時と同じ道）。勝ちは台本の 2 段目：左の限界を寄せ終え、敵が 0、大きい車が生きている → 会話 5
+{ const end = (live, arrive) => { const { w, s } = mk(24); w.ghost = 1; const m = w.m, dx = s.X(3211 - 100) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; VS.cam(w, true); let n = 0; while (!s.cars && n++ < 120) run(w, 1);
+    const big = s.cars.find(c => c.role === 'big'); s.seq[0].i = 1; s.movers = []; s.todo.forEach(t => { t.done = 1; }); s.act = []; if (!live) big.hp = 0; if (arrive) { big.x = s.X(18432 + 2); s.seq[0].i = 9; }
+    run(w, 2); return (s.result || '-') + (s.tk === 5 ? '・会話 5' : '') + (s.lost ? '（' + s.lost + '）' : ''); };
+  const a = end(1, 0), b = end(0, 0), c = end(1, 1);
+  say(a === 'win・会話 5' && b.startsWith('fail（補給部隊の大きい車がやられた') && c.startsWith('fail（補給部隊の大きい車が先へ行ってしまった'), '任務 4 の終わり：敵 0・車が生きている ' + a + '、車が壊れた ' + b + '、車が着いた ' + c + '（原作：勝ちは会話 5、着くのは壊れたのと同じ負けの道。検証 271）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
