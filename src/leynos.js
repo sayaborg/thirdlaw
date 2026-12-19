@@ -142,7 +142,9 @@ const LS = (function () {
   //  機体はその速さと位置を噴射で追う（sim.js の chasePad）。決まりは計画の状態にだけかける。
   //  計画は物が最初に動く時に、その時の位置と速さから作る（くじの口などが、作ったあとで出る位置を直すため）
   const planOf = e => e.plan || (e.plan = { x: e.x, y: e.y, vx: e.vx, vy: e.vy });
-  const follow = (e, r) => { const q = e.plan; q.vx = r[0]; q.vy = r[1]; q.x += q.vx * PX; q.y += q.vy * PX; e.pad = A.chasePad(e.w && e.w.m, [q.vx * VPF, q.vy * VPF], [q.x - e.x, q.y - e.y]); };
+  //  〔段階 5、設計の見直し 51〕追う高さは、立った体の胴の高さより下にしない：原作の浮く物は地形の 10〜16 px 上に浮くが、物理の機体の胴は立っても足もとから 22.5 px（hStand − hip[1]）上にあり、
+  //   計画の高さを追うと脚で地面を押し続け、脚の跳びで跳ね上がっていた。体が届かない低さの代わりに立った高さを追う（操縦者が追う所を選ぶだけで、力は足さない。計画そのものは原作のまま）
+  const follow = (e, r) => { const q = e.plan, m = e.w && e.w.m; q.vx = r[0]; q.vy = r[1]; q.x += q.vx * PX; q.y += q.vy * PX; const ty = m ? Math.max(q.y, A.groundAt(q.x, q.y) + m.P.hStand - m.P.hip[1]) : q.y; e.pad = A.chasePad(m, [q.vx * VPF, q.vy * VPF], [q.x - e.x, ty - e.y]); };
   // 飛ぶ味方（原作 $A65C → $2B1C。5 面目）：画面の左の外から速さ（＋1.5, −0.03）で出る。耐久力 2
   //  原作の決まり（flyAllyRule）：操縦は種類 1（出す処理 $A666 が ＋$15 に 1。$D4CC）：128 フレームごとに自機のいる側へ、768 フレームで種類 4（右へ退く）。レイノス解析 28。
   //  左右へ加速 0.043（最高速 1.5）。地面の上に浮く（真下か前の下 16 px に地形が無ければ原作の重力の半分で沈み、あれば上へ 0.25 ずつ、上向きは 0.875 まで。下向きは 2 まで）
