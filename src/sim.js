@@ -30,6 +30,7 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   bp: [-9 / 11, 3 / 11], st: [1 / 11, 5 / 11], tBack: 77000, tSho: 40000, bpHalf: 2.356, zgKb: 4, zgA: 27, zgKp: 30, zgKd: 9, // 無重力用。背中 bp と肩 st の位置は仮（重心から px、11 px = 1 m の頃の単位で書く）。推力 [N] も仮
   gunM: 600, rcMax: 0.75, rcW: 20,     // 反動の受け：砲と前腕 600 kg が上腕の振りで後ろへ下がり、ばねと減衰（臨界減衰、固有角振動数 20 rad/s）で胴体へ力を伝える。行程の上限 0.75 m
   aimRate: 14, leanK: 0.035, leanMax: 0.4, leadMax: 1.4, airKp: 60, airKd: 13, boostLean: 0.45, // 砲台・円盤・盾持ちの決まりは種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ、バルカンと主砲の値は表 MG・CANNON へ移した（設計の見直し 12）
+  chaseGate: 0.6, // 計画を追う操縦（chasePad）が主噴射を噴く姿勢の幅 [rad]（設計の見直し 50【案】）。ここは角度なので縮尺で変わらない
   mu: [1.5, 1.2], // 摩擦 [静止, 動]
   jMargin: 0.1, hRise: 2.5, hDrop: 0.15, gProbe: 0.5, floorGone: 0.6, footReset: 2, nearPad: 0.3, stepMax: 0.8, stepReach: 1, footUp: 0.3, swingLift: 0.3, landTol: 0.2, rollFootV: 6, airFootV: 30, // 脚の決まりの長さ（11 px ＝ 1 m の頃の単位。前は step の中に 0.3 * K などと直に書いていた。設計の見直し 16）
   vWin: 1.2, vSpread: 1.5, kBot: 900, cBot: 60, kWall: 1500, cWall: 60, // 速さ（長さ÷時間）と、底づき・地形の当たりのばね・減衰（換算は setWorld）
@@ -109,23 +110,27 @@ PDEF.v30 = { from: 'suit', acc: [0.0625, 0.0625, PXM] };
 PDEF.v34 = { from: 'suit', acc: [0.1875, 0.1875, PXM] };
 PDEF.v40 = { from: 'suit', acc: [0x1800 / 65536, 0x2800 / 65536, PXM] };
 // レイノス2 の人型の味方（段階 4-1。検証 138〜140）：体は自機の組 l2【案】。歩き・速く（車輪で走る【案】）は原作の px／f、噴射は「噴射で上がる」段の加速（横 3/16、上へ R26 系 1/16・R32 2/16。空の段は airK の時間で進むので κ² 倍。原作の重さは共通の落ちる処理の 3/16）。燃料は無限（原作の噴射に限りが無い）
-PDEF.l2hum = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16] };
-PDEF.l2hum32 = { from: 'l2', walk: [10 / 16, PXM], dash: [64 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 2 / 16, PXM, 3 / 16] };
+// accBoth：噴射で上がる段が横と上を同じ拍に速める（thrustFromAcc の both。設計の見直し 50）
+PDEF.l2hum = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1 };
+PDEF.l2hum32 = { from: 'l2', walk: [10 / 16, PXM], dash: [64 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 2 / 16, PXM, 3 / 16], accBoth: 1 };
 // 任務 3 の試合の相手（段階 4-2。検証 208〜210 章）：1 人目（R14 の地面の段）・3 人目・5 人目の機体。4 人目は l2hum と同じ値（歩き 22/16、滑り 126/16、噴射の縦 1/16）
-PDEF.l2duel1 = { from: 'l2', walk: [12 / 16, PXM], dash: [46 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16] };
-PDEF.l2duel3 = { from: 'l2', walk: [10 / 16, PXM], dash: [44 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16] };
-PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 3 / 16, PXM, 3 / 16] };
+PDEF.l2duel1 = { from: 'l2', walk: [12 / 16, PXM], dash: [46 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1 };
+PDEF.l2duel3 = { from: 'l2', walk: [10 / 16, PXM], dash: [44 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1 };
+PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 3 / 16, PXM, 3 / 16], accBoth: 1 };
 for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM], jump: L2BODY[n][4] };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 // 噴射の強さを原作の加速から決める（段階 4。決定 2026-12-16：機体ごとに原作の加速から。換算は a [m/s²] ＝ a [px／f²] × 1 px の長さ × 60²）。
 //  acc：[横のいちばん大きい加速, 上へのいちばん大きい加速（px／f²）, 1 px の長さ m]。主噴射は真下へしか噴けないので、
 //  横へ a で押しながら浮くには、傾き θ ＝ atan(a ÷ g) と推力 √(g² ＋ a²)。上へ a で昇るには推力 g ＋ a。その大きい方（g は 1 G。機体の値なので面の重力によらない）
 //  無重力では、押す加速 zgA（どの向きも同じ）を横と上の大きい方にし、背中と肩の噴射口の推力を同じ割合で変える（3 基の割り振り zgAlloc が出せるように）
-function thrustFromAcc(r, acc) { const a2 = acc[3] ? G0 / (acc[3] * acc[2] * 3600) : 1, ax = acc[0] * a2 * acc[2] * 3600 / G0, ay = acc[1] * a2 * acc[2] * 3600 / G0; r.thrust = Math.max(Math.hypot(1, ax), 1 + ay); r.boostLean = Math.atan(ax);   // acc[3]：原作の重さ（px／f²）。空の段を airK の時間で進める物は、加速も κ² 倍（1 G の世界での値）
+//  〔段階 5、設計の見直し 50〕both：原作の空の段が横と上を同じ拍に速める機体（レイノス2 の人型の噴射で上がる段 thrust。l2scene の humStep が q.vx と q.vy を同じ行で速める）。
+//   横 a と上 b を同時に出すには、推力 √(a² ＋ (g ＋ b)²)、傾き atan(a ÷ (g ＋ b))。前は「横の大きい方」と「上の大きい方」の大きい方だけで、両方を同時に出せず、空の段で体が計画から縦に離れた
+function thrustFromAcc(r, acc, both) { const a2 = acc[3] ? G0 / (acc[3] * acc[2] * 3600) : 1, ax = acc[0] * a2 * acc[2] * 3600 / G0, ay = acc[1] * a2 * acc[2] * 3600 / G0;
+  if (both) { r.thrust = Math.hypot(ax, 1 + ay); r.boostLean = Math.atan2(ax, 1 + ay); } else { r.thrust = Math.max(Math.hypot(1, ax), 1 + ay); r.boostLean = Math.atan(ax); }   // acc[3]：原作の重さ（px／f²）。空の段を airK の時間で進める物は、加速も κ² 倍（1 G の世界での値）
   const k = Math.max(ax, ay) * G0 / r.zgA; r.zgA *= k; r.tBack *= k; r.tSho *= k; }
 const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直す。機体は newWorld(組) で複製を持つ）
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; } if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc);
+    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; } if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth);
     PSETS[k] = r; }
 }
 const LEN = ['dMag', 'rollHalf', 'stance', 'hMove', 'hip', 'sho', 'noz', 'box', 'head', 'ankle', 'seg', 'thigh', 'shin', 'legMax', 'toe', 'heel', 'hStand', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'leadMax', 'uArm', 'fArm', 'gunUp', 'jPrep', 'kAcc', 'hDip', 'bp', 'st', 'jMargin', 'hRise', 'hDrop', 'gProbe', 'floorGone', 'footReset', 'nearPad', 'stepMax', 'stepReach', 'footUp', 'swingLift', 'landTol', 'rollFootV', 'airFootV'];
@@ -172,7 +177,16 @@ function chasePad(m, tv, dp, foot) { const v = [0, 1].map(i => tv[i] + (m && dp 
   const ex = v[0] - (m ? m.vx : 0), ey = v[1] - (m ? m.vy : 0), mx = Math.sign(ex);
   if (G === 0) return { mx, my: Math.sign(ey), jump: false };
   if (foot) return { mx, my: 0, jump: false };
-  const L = m ? m.P.boostLean : 0; return { mx, my: 0, jump: !!m && Math.sin(L) * Math.abs(ex) + Math.cos(L) * ey > 0 }; }
+  const L = m ? m.P.boostLean : 0; let jump = !!m && Math.sin(L) * Math.abs(ex) + Math.cos(L) * ey > 0, x = mx;
+  //  〔段階 5、設計の見直し 50〕噴く前に姿勢を見る（操縦者がすること・しないことだけで、力は足さない）：
+  //   1. 胴が横から壁に当たっている時は、その壁の側へは傾けない（壁へ傾けて噴くと、推力の横の成分が胴を壁へ押しつけ、摩擦で上がれない。見直し 44）。
+  //   2. 傾けたい姿勢（stepSuit の噴く時の目標：噴射口が重心の真下に来る傾き −d0 から、さらに横の入力で boostLean）が今の姿勢から chaseGate より離れていれば、横を 0 にする。
+  //      まっすぐの姿勢からも離れていれば噴かない（空中のバーニアで姿勢を戻す。stepSuit の噴かない空の枝）。
+  //   前は横の入力が ±1 で毎拍入れ替わり、目標の傾きが 90° 跳んで首振りが端に張りつき、体が空中で回って下へ噴いた（任務 2 の味方：計画と体の離れ 90% 319 px）
+  if (jump && !foot) { const f = m.facing, d0 = Math.atan2(m.P.noz[1], m.P.noz[0] * f) + Math.PI / 2, off = k => Math.abs(wrap(-d0 - k * L - m.th));
+    if (m.wallN && x === -Math.sign(m.wallN)) x = 0;
+    if (x && off(x) > m.P.chaseGate) x = 0; if (off(x) > m.P.chaseGate) jump = false; }
+  return { mx: x, my: 0, jump }; }
 // 計画を体の近くに留める（段階 5。K の決定待ちのカードのおすすめ A【案】、設計の見直し 33）：原作の横の速め方（滑りは重さの 3〜10 倍）は 1 G の世界の車輪では出せず、計画だけが先へ行く。
 //  計画と体の離れが体の腰の高さ hStand をこえたら、計画の位置と速さを体のものに置き直す（計画の段と数えはそのまま。原作の決まりは置き直した所から続く）。力は足さない
 //  縦は計画が地上の段（foot。chasePad と同じ）のときだけ置き直す：空の段の縦は決定 A で原作の高さに合っていて、離れるのは跳び始めの一時だけ（置き直すと上がる段が体の遅れで切れる）
@@ -685,7 +699,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   }
 
   // ── 力の集計 ──
-  let fx = 0, fy = -P.M * gM, tq = 0; const TG = P.TG;
+  let fx = 0, fy = -P.M * gM, tq = 0; const TG = P.TG; m.wallN = 0;   // m.wallN：この拍に胴が横から当たった壁の向き（押し返す向き ±1。操縦者が見る。力ではない。設計の見直し 50）
   const feet = m.feet;
   const sup = feet.filter(f => f.st === 'ST' || f.st === 'RL');
   const rolling = sup.length > 0 && sup.every(f => f.st === 'RL');
@@ -841,7 +855,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     const vn = vpx * nx + vpy * ny, fn = Math.max(0, P.M * (P.kWall * dm - P.cWall * vn));
     const vt = vpx * ny - vpy * nx, ft = -clamp(vt * P.M * 20, -0.6 * fn, 0.6 * fn);
     const Fxp = fn * nx + ft * ny, Fyp = fn * ny - ft * nx;
-    fx += Fxp; fy += Fyp; tq += rx * Fyp - ry * Fxp; touch = true;
+    fx += Fxp; fy += Fyp; tq += rx * Fyp - ry * Fxp; touch = true; if (nx) m.wallN = nx;
   }
   // 空中の足は、重さのある点として動かす（質量 P.mFoot。胴体はそのぶん軽くなり、合計は P.M のまま）。
   // 足は、股関節から伸びた重さのない棒（伸ばしきった脚）の先に付いている。棒が足を引く力・股関節の力は、同じ大きさで逆向きに胴体にもかける。

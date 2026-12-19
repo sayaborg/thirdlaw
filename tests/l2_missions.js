@@ -65,7 +65,10 @@ for (const n of [25, 26]) { const w = play(VS.id(n)), s = w.st; w.ghost = 1; let
 { const w = play('l2:1'), s = w.st; w.ghost = 1; free(s); s.seq = s.seq.map((q, k) => k === 2 ? q : null);   // 3 本目（総退却）の段だけ残す
   move(w, s, 5700, 300); VS.cam(w, true); run(w, 60); const before = s.act.filter(e => e.rel).length, n0 = s.act.length;
   move(w, s, 5900, 300); VS.cam(w, true); run(w, 2); const after = s.act.filter(e => e.rel).length, n1 = s.act.length;
-  say(before === 0 && n1 > 0 && after === n1, '任務 1 の総退却：中心 5808 px より前は放す印 ' + before + '/' + n0 + '、越えると ' + after + '/' + n1 + '（原作：越えた拍にいる敵すべて。検証 265）'); }
+  say(before === 0 && n1 > 0 && after === n1, '任務 1 の総退却：中心 5808 px より前は放す印 ' + before + '/' + n0 + '、越えると ' + after + '/' + n1 + '（原作：越えた拍にいる敵すべて。検証 265）');
+  // 次の段（$06038D2C）：中心 6528 px で、会話が出ていない時に会話 8（検証 265：会話 7 が出ている間は進まず、6669 px で出た。〔設計の見直し 50〕段の条件 calm）
+  { s.tk = 7; s.tkF = s.f; s.tkEnd = s.f + 100; const end7 = s.tkEnd; move(w, s, 6800, 300); VS.cam(w, true); run(w, 50); const during = s.tk; let t8 = -1; const seen = [during]; run(w, 400, () => { if (seen[seen.length - 1] !== s.tk) seen.push(s.tk); if (s.tk === 8) { t8 = s.f; return 1; } });
+    say(during === 7 && t8 >= end7 && t8 >= s.tkEnd - 240, '任務 1 の会話 8：6528 px を越えても会話 7 の間は ' + during + '、会話の番号 ' + seen.join('→') + '、試験で出した会話の終わりから ' + (t8 - end7) + ' 拍で会話 8（原作：会話 7 の終わりを待つ。検証 265）'); } }
 // R11 本体の処理は毎 f 物＋50 に 0 を書く（$060A4948。検証 266）：放す印を立てても次の f に消える（総退却の印は本体に残らない。〔試作 317〕）
 { const w = play('l2:1'), s = w.st; w.ghost = 1; free(s); s.seq = s.seq.map((q, k) => k === 2 ? q : null); move(w, s, 6700, 300); VS.cam(w, true); run(w, 60);
   const r11 = s.act.find(e => e.h === '60A4924'); if (r11) { r11.rel = 1; run(w, 1); }
