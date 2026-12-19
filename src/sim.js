@@ -30,7 +30,7 @@ const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld 
   bp: [-9 / 11, 3 / 11], st: [1 / 11, 5 / 11], tBack: 77000, tSho: 40000, bpHalf: 2.356, zgKb: 4, zgA: 27, zgKp: 30, zgKd: 9, // 無重力用。背中 bp と肩 st の位置は仮（重心から px、11 px = 1 m の頃の単位で書く）。推力 [N] も仮
   gunM: 600, rcMax: 0.75, rcW: 20,     // 反動の受け：砲と前腕 600 kg が上腕の振りで後ろへ下がり、ばねと減衰（臨界減衰、固有角振動数 20 rad/s）で胴体へ力を伝える。行程の上限 0.75 m
   aimRate: 14, leanK: 0.035, leanMax: 0.4, leadMax: 1.4, airKp: 60, airKd: 13, boostLean: 0.45, // 砲台・円盤・盾持ちの決まりは種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ、バルカンと主砲の値は表 MG・CANNON へ移した（設計の見直し 12）
-  chaseGate: 0.6, // 計画を追う操縦（chasePad）が主噴射を噴く姿勢の幅 [rad]（設計の見直し 50【案】）。ここは角度なので縮尺で変わらない
+  chaseGate: Math.PI, // 計画を追う操縦（chasePad）が主噴射を噴く姿勢の幅 [rad]（設計の見直し 50【案】）。既定の π は幅なし（姿勢の差は π をこえない）。首振りで回す力の小さい機体だけ、機体の表 PDEF の欄 gate で狭める。角度なので縮尺で変わらない
   mu: [1.5, 1.2], // 摩擦 [静止, 動]
   jMargin: 0.1, hRise: 2.5, hDrop: 0.15, gProbe: 0.5, floorGone: 0.6, footReset: 2, nearPad: 0.3, stepMax: 0.8, stepReach: 1, footUp: 0.3, swingLift: 0.3, landTol: 0.2, rollFootV: 6, airFootV: 30, // 脚の決まりの長さ（11 px ＝ 1 m の頃の単位。前は step の中に 0.3 * K などと直に書いていた。設計の見直し 16）
   vWin: 1.2, vSpread: 1.5, kBot: 900, cBot: 60, kWall: 1500, cWall: 60, // 速さ（長さ÷時間）と、底づき・地形の当たりのばね・減衰（換算は setWorld）
@@ -110,13 +110,14 @@ PDEF.v30 = { from: 'suit', acc: [0.0625, 0.0625, PXM] };
 PDEF.v34 = { from: 'suit', acc: [0.1875, 0.1875, PXM] };
 PDEF.v40 = { from: 'suit', acc: [0x1800 / 65536, 0x2800 / 65536, PXM] };
 // レイノス2 の人型の味方（段階 4-1。検証 138〜140）：体は自機の組 l2【案】。歩き・速く（車輪で走る【案】）は原作の px／f、噴射は「噴射で上がる」段の加速（横 3/16、上へ R26 系 1/16・R32 2/16。空の段は airK の時間で進むので κ² 倍。原作の重さは共通の落ちる処理の 3/16）。燃料は無限（原作の噴射に限りが無い）
-// accBoth：噴射で上がる段が横と上を同じ拍に速める（thrustFromAcc の both。設計の見直し 50）
-PDEF.l2hum = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1 };
-PDEF.l2hum32 = { from: 'l2', walk: [10 / 16, PXM], dash: [64 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 2 / 16, PXM, 3 / 16], accBoth: 1 };
+// accBoth：噴射で上がる段が横と上を同じ拍に速める（thrustFromAcc の both。設計の見直し 50）。gate：計画を追う操縦が噴く姿勢の幅 B.chaseGate（rad）。
+//  人型の味方は推力 1.7〜2.2 G で、首振りで回す力が小さく（目標の傾きが跳ぶと空中で回った）、幅 0.6 で離れが 90% 319 → 78 px。レイノスの浮く物（推力 2〜18 G）は幅を付けると離れが増えたので付けない（見直し 50 の 2 章）
+PDEF.l2hum = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1, gate: 0.6 };
+PDEF.l2hum32 = { from: 'l2', walk: [10 / 16, PXM], dash: [64 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 2 / 16, PXM, 3 / 16], accBoth: 1, gate: 0.6 };
 // 任務 3 の試合の相手（段階 4-2。検証 208〜210 章）：1 人目（R14 の地面の段）・3 人目・5 人目の機体。4 人目は l2hum と同じ値（歩き 22/16、滑り 126/16、噴射の縦 1/16）
-PDEF.l2duel1 = { from: 'l2', walk: [12 / 16, PXM], dash: [46 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1 };
-PDEF.l2duel3 = { from: 'l2', walk: [10 / 16, PXM], dash: [44 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1 };
-PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 3 / 16, PXM, 3 / 16], accBoth: 1 };
+PDEF.l2duel1 = { from: 'l2', walk: [12 / 16, PXM], dash: [46 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1, gate: 0.6 };
+PDEF.l2duel3 = { from: 'l2', walk: [10 / 16, PXM], dash: [44 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1, gate: 0.6 };
+PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 3 / 16, PXM, 3 / 16], accBoth: 1, gate: 0.6 };
 for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM], jump: L2BODY[n][4] };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 // 噴射の強さを原作の加速から決める（段階 4。決定 2026-12-16：機体ごとに原作の加速から。換算は a [m/s²] ＝ a [px／f²] × 1 px の長さ × 60²）。
 //  acc：[横のいちばん大きい加速, 上へのいちばん大きい加速（px／f²）, 1 px の長さ m]。主噴射は真下へしか噴けないので、
@@ -130,7 +131,7 @@ function thrustFromAcc(r, acc, both) { const a2 = acc[3] ? G0 / (acc[3] * acc[2]
 const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直す。機体は newWorld(組) で複製を持つ）
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; } if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth);
+    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; } if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (d.gate) r.chaseGate = d.gate;
     PSETS[k] = r; }
 }
 const LEN = ['dMag', 'rollHalf', 'stance', 'hMove', 'hip', 'sho', 'noz', 'box', 'head', 'ankle', 'seg', 'thigh', 'shin', 'legMax', 'toe', 'heel', 'hStand', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'leadMax', 'uArm', 'fArm', 'gunUp', 'jPrep', 'kAcc', 'hDip', 'bp', 'st', 'jMargin', 'hRise', 'hDrop', 'gProbe', 'floorGone', 'footReset', 'nearPad', 'stepMax', 'stepReach', 'footUp', 'swingLift', 'landTol', 'rollFootV', 'airFootV'];
