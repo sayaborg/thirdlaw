@@ -1229,6 +1229,6 @@
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
   V.kit.l2t = { L2H, L2TIE, l2tie, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, L2MK, AGUN, l2see, l2near, l2pt, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2talking };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
   // 人が選んで乗れる機体（段階 6-3。行の形は vscene.js の mechs）：任務 3 の試合の相手 5 機。値の組は足の段の行 HUM、耐久力は試合の表、絵は L2ART
-  R12.forEach((q, i) => { V.kit.mechs['l2d' + (i + 1)] = { game: 'l2', name: '任務 3 の相手 ' + (i + 1) + ' 人目', pset: HUM[q.hum].pset, hp: L2DEF[23].duel[i], pic: 'l2_3_' + L2ART[23][i] }; });
+  R12.forEach((q, i) => { V.kit.mechs['l2d' + (i + 1)] = { game: 'l2', name: '任務 3 の相手 ' + (i + 1) + ' 人目', pset: HUM[q.hum].pset, hp: L2DEF[23].duel[i], pic: 'vx_l2_3_' + L2ART[23][i] }; });
   for (let n = 21; n <= 27; n++) SCN[n] = Object.assign(l2(n), { game: 'l2', id: 'l2:' + (n - 20), hurt: l2hurt, harm: l2harm, sight: s => e => !l2out(s, e), arm: l2armOf, cam: l2cam });   // 面の名前は「l2:任務」。受ける傷の倍率は L2HURT、的の装甲は l2armOf、カメラは l2cam
 })();

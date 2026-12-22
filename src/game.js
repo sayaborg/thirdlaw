@@ -19,7 +19,7 @@ const GM = (function () {
   const mechJ = k => MECHS[k].hp * A.GAME_U[MECHS[k].game].hit * A.DMGJ;   // 機体の耐久力 [J]
   for (const n in A.L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', name: A.L2BODY[n][0], pset: 'l2b' + n, hp: A.L2BODY[n][2] };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
   // 人型の敵の機体（段階 6-3。決定 2026-12-16「人型の敵の機体も選べる」）。値の組と耐久力は敵として出る時と同じ、武器は機体の作品の一式。行は、その敵を出す所が持つ表から
-  Object.assign(MECHS, { suit: { game: 'v', name: '敵メカ 種類 10（ステージ1）', pset: 'suit', hp: A.KINDS.suit.hp, art: 'suit' }, walker: { game: 'v', name: '敵メカ 盾持ち 種類 1A（ステージ1）', pset: 'walker', hp: A.KINDS.walker.hp, art: 'walker' } }, vs.mechs);
+  Object.assign(MECHS, { suit: { game: 'v', name: '敵メカ 種類 10（ステージ1）', pset: 'suit', hp: A.KINDS.suit.hp, art: 'suit' }, walker: { game: 'v', name: '敵メカ 盾持ち 種類 1A（ステージ1）', pset: 'walker', hp: A.KINDS.walker.hp, art: 'walker' } }, vs.mechs, l1.kit.mechs());
   // ── 面の表（面の名前 → その面の決まり）。面の名前は「作品:場面」（v:0〜v:17 ヴァルケンの場面。ステージ1〜3 は場面 0〜3、l:1〜l:8c レイノスの面、l2:1〜l2:7 レイノス2 の任務、t:zerog・t:flat 試験場。2026-12-16 案 D）。面ごとの違いは、この表と、面の進行の係（S1B・S2・S3・L1・LS・VS）にだけ置く（整理 2026-12-16）──
   //  game：作品（名前の「:」の前。v ヴァルケン・l レイノス・l2 レイノス2。試験場 t は ''）。sc：場面（名前の「:」の後）。ly：レイノスの画面（幅 320 px・1 px ＝ 19 cm）
   //  look：見た目（背景の描き方の名前。どの面も持つ。描き方は page.html の表 BG：s1・s2・s3・vs・l1・ls・試験場の zerog・flat）。test：試験場の表示（'zerog' 無重力の箱、'flat' 平地と目盛り）。g：重力（'sel' は画面で選んだ値、1 は 1 G のまま、0 は無重力）。thr：噴射の強さの欄（背中・肩）を使う。zg：いつも無重力の操作
