@@ -25,4 +25,9 @@ for (const k of [0x72, 0x76]) { const { w, s } = mkw(), m = w.m; go(w, 60); cons
   const stop = s.camL, L0 = s.limL; s.big.hp = 100; go(w, 2); const cut = s.big.hp; s.big.hp = 0; go(w, 1); const dead = s.bigDead; let f = 0; for (; f < 80 && s.limR < 18176; f++) go(w, 1); const open = f, early = s.next; at(18380); go(w, 2);
   const r = low === 4000 && Math.abs(stop - 17913) < 3 && cut <= 100 && dead === 1 && open === 63 && !early && s.next === 17; ok = ok && r;
   out.push('7E：画面が進む間の耐久の最小 ' + low + '（原作 4000）、止まった画面の横 ' + stop.toFixed(1) + '（原作 17913）、止まったあと ' + cut + '、倒したあと右の限りが開き切るまで ' + (open + 1) + ' f（原作 64）、右の端で次の場面 ' + s.next + (r ? '' : '　NG')); }
+{ // 場面の始めから、配置を足さずに流す（検証 383.2。試作 409）：床の切れ目を越えると、画面の縦 1259・横 10041〜10060 で大型の敵が出て、倒すと右の端から場面 17 へ
+  const w = play('v:16'), s = w.st, m = w.m; let big = null, stop = null, f = 0; for (; f < 24000 && !s.next && !s.lost && m.hp > 0; f++) { m.hp = m.hpMax; frame(w, { mx: 1, jump: s.camL > 8900 && s.camL < 10400 });
+    if (s.big && !big) big = [Math.round(s.camL), s.camT]; if (!s.k16 && s.big && s.big.hp > 0) { stop = stop || [Math.round(s.camL), s.camT]; s.big.hp = 0; S.felled(w, s.big); } }
+  const r = !!big && Math.abs(big[0] - 10050) <= 12 && big[1] === 1259 && s.next === 17; ok = ok && r;
+  out.push('始めから：大型が出た画面 ' + (big ? big.join('・') : 'なし') + '（原作 10055・1259）、止まった画面 ' + (stop ? stop.join('・') : 'なし') + '、次の場面 ' + s.next + '（' + f + ' f）' + (r ? '' : '　NG')); }
 console.log(out.join('\n')); console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

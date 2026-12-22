@@ -1,7 +1,7 @@
 // 弾の居られる範囲と、敵の弾が同時に居られる数（sim.js の GAME_U の keep・slots。試作 347。検証 117・160・299）
 const S = require('../src/sim.js'), { play, frame } = require('./world.js');
 const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) process.exitCode = 1; };
-const put = (w, x, y, o) => { const q = Object.assign({ x, y, vx: 0, vy: 0, life: 9, big: 0, own: 0, dmg: 0, thru: 1 }, o); w.shots.push(q); return q; };
+const put = (w, x, y, o) => { const q = Object.assign({ x, y, vx: 0, vy: 0, life: 9, big: 0, own: 0, dmg: 0, solidFrom: Infinity }, o); w.shots.push(q); return q; };
 // 1. 範囲：画面の px（左上から）で、端のすぐ内は残り、すぐ外は消える
 for (const [st, l, r, t, b] of [['v:7', -16, 272, -16, 256], ['l:2', -32, 352, -32, 208], ['l2:1', null]]) {
   const w = play(st), s = w.st; w.ghost = 1; frame(w, { mx: 0, my: 0 }); const px = S.GAME_U[w.game].px, v = S.viewOf(w), cx = (v[0] + v[1]) / 2 / px, cy = (v[2] + v[3]) / 2 / px;

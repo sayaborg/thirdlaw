@@ -868,7 +868,7 @@
     if (!t) return;
     if (G.turn) { const b = A.enBox(t), L = G.lims ? G.lims[e.par >> 8 & 1] : G.lim; q.gun = armTo(q.gun || 0, sight([t.x, t.y + (b[1] + b[3]) / 2], e.x, l2pt(e) + G.up * PX, f, L), G.turn); }
     if (!ready) return; const u = q.gun || 0; q.gi = q.gi || 0; q.gc = G.gaps[q.gi] - 1; q.gi = (q.gi + 1) % G.gaps.length;
-    for (const p of G.at) { const [x, y] = l2muz(e.x, e.y, u, f, p); ownShot(s, w, G.rec, x, y, l2abs(u, f), G.edge && { solidAfter: G.edge }); } };
+    for (const p of G.at) { const [x, y] = l2muz(e.x, e.y, u, f, p); ownShot(s, w, G.rec, x, y, l2abs(u, f), { solidFrom: G.edge }); } };
   // 味方の部隊（検証 40〜42 章。プ＋実）：配置の記録の物体 12〜18 で、敵と同じ置き場の組の歩きで出る（配置の行の 3 つ目が 'a'。耐久力は種類の値、12 個目は装甲の番号 v22）。
   //  ふだんの決まりは種類によらず 1 つ（mineStep）：遠く（L2PEN.gone の外）に離れたら消える（罰点は足さない）。敵の弾は味方の装甲（armOf）で減らす（自機の状態の倍率はかけない。補給部隊の車 R13 と同じ mineHit）。
   //  耐久力が 0 以下になると爆発し、種類の dp を罰点に足す（40.1。任務 1・2 の地上の部隊 600、任務 6 の艇 0）。そのあと種類ごとの動き go
