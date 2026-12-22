@@ -2,9 +2,9 @@
 //  1. 任務 2 の 3 機：倒れない（耐久力 30000 のまま）、物理の体で計画を追う、撃つのは記録 $060390EC を 4 発・6 拍おき、組は 85 拍ごと
 //  2. 任務 4 の指図 9：止まって待ち、自機が横 64 px の中に来ると会話 5、そのまま残り、自機が右へ通りこして画面の外になると消える
 const S = require('../src/sim.js'), VS = require('../src/vscene.js'); require('../src/l2scene.js');
-const { play, frame } = require('./world.js');
+const { play, frame, fell } = require('./world.js');
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
-const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: m.x + 10, aimY: m.y, ...pad(i) }); m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };   // 1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 43）
+const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: m.x + 10, aimY: m.y, ...pad(i) }); m.hp = m.hpMax; fell(w, '60A1CA8'); if (f && f(i)) return i; } return -1; };   // 1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 43）
 { const w = play('l2:2'), s = w.st; w.ghost = 1; const hum = new Set(), at = new Map(), gaps = [], phs = new Set(); let minHp = Infinity;
   run(w, 3000, i => { for (const e of s.mine) if (e.plan) { hum.add(e); minHp = Math.min(minHp, e.hp); phs.add(e.plan.ph); if (e.w) gaps.push(Math.hypot(e.plan.x - e.x, e.plan.y - e.y) / S.PXM); }
     for (const q of w.shots) if (q.own && q.rec === '060390EC' && !q.seen) { q.seen = 1; let b = null, bd = Infinity; for (const e of hum) { const d = Math.abs(Math.hypot(e.x - q.x, e.y - q.y) - 12 * S.PXM); if (d < bd) { bd = d; b = e; } }   /* 弾は撃った機体の胴から 12 px の所に出る */ if (b) (at.get(b) || at.set(b, []).get(b)).push(i); } },
@@ -30,7 +30,7 @@ const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < 
     '任務 6 の R32：' + R.size + ' 機、重力が入った拍 ' + gOn + '、段 ' + [...phs].join('・') + '、飛ぶ加速 ' + [...acc].sort().join('・') + '/16・速さの最大 ' + vmax.toFixed(2) + ' px／f、歩きの速さ ' + [...walk].sort((a, b) => a - b).join('・') + '/16、倒した時の罰点 ＋' + (s.pen - pen)); }
 // 3c. 任務 6 の味方の機体 R25（検証 240・241。設計の見直し 37）：無重力の間は飛ぶ形（allyStep）、重力が入ると人型の足の形（行 HUM.r25g：r26 と同じ値で、滑りの加速だけ 4/16）。物理の機体なので 1/240 秒ずつ
 { const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; let air = 0, gnd = 0, all = 0, pv = null; const ph = new Set(), da = new Set();
-  for (let i = 0; i < 5000; i++) { for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax;
+  for (let i = 0; i < 5000; i++) { for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; fell(w, '60A1CA8');
     const a = s.allies[0]; if (!a) continue; if (!s.gOn) { if (a.hum) air++; continue; } all++; const q = a.plan; if (!q) continue; gnd++; ph.add(q.ph);
     if (q.ph === 'dash' && !q.pull && pv != null && Math.abs(q.vx) > Math.abs(pv) && Math.abs(q.vx) < 128 / 16) da.add(Math.round(Math.abs(q.vx - pv) * 16)); pv = q.ph === 'dash' && !q.pull ? q.vx : null; }
   say(s.allies.length === 3 && air === 0 && all > 0 && gnd >= all - 1 && ph.has('walk') && [...da].every(v => v === 4), '任務 6 の味方の機体：無重力の所で足の形 ' + air + ' 拍、重力のある所で足の形 ' + gnd + '／' + all + ' 拍、段 ' + [...ph].join('・') + '、滑りの 1 f の速め ' + ([...da].join('・') || 'なし') + '/16（原作 4/16）'); }

@@ -2,8 +2,8 @@
 //  R14 宇宙の小さい敵：各軸 3 px／f で止まり、1 f の速さの変化は各軸 2/16 以下、自機のまわりを回りこむ
 //  R3・R4 大きな飛ぶ艇：自機の方へ 0.25 px／f² で寄り、8 px／f で止まり、通りこしてから止まって 60〜240 f 待つ
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
-const { play, frame } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
-const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: m.x + 10, aimY: m.y }); m.hp = m.hpMax; if (f) f(i); w.shots = w.shots.filter(o => o.own); } };   // 敵の弾は見たあとで消す。1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 43）
+const { play, frame, fell } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
+const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: m.x + 10, aimY: m.y }); m.hp = m.hpMax; fell(w, '60A1CA8'); if (f) f(i); w.shots = w.shots.filter(o => o.own); } };   // 敵の弾は見たあとで消す。1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 43）
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 for (const [n, h, name] of [[26, '60A013C', 'R14'], [24, '60A05D4', 'R3']]) {
   const w = play(VS.id(n)), s = w.st; w.ghost = 1; let e = null, t = 0;
@@ -17,7 +17,7 @@ for (const [n, h, name] of [[26, '60A013C', 'R14'], [24, '60A05D4', 'R3']]) {
 }
 // 任務 6 の R14（検証 206・208）：無重力の所では飛ぶ。要塞の中（重力のある所）では地面の段（試合の 1 人目と同じ行 HUM.d1）で歩き跳ぶ。物理の機体なので 1/240 秒ずつ進める
 { const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; const ph = new Set(); let air = 0, gnd = 0, all = 0;
-  for (let i = 0; i < 5000; i++) { for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 60); m.hp = m.hpMax; w.shots = w.shots.filter(o => o.own);
+  for (let i = 0; i < 5000; i++) { for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 60); m.hp = m.hpMax; fell(w, '60A1CA8'); w.shots = w.shots.filter(o => o.own);
     for (const e of s.act) if (e.h === '60A013C' && e.hp > 0) { if (!s.gOn) { if (e.hum) air++; continue; } all++; if (e.plan) { gnd++; ph.add(e.plan.ph); } } }
   say(air === 0 && all > 0 && gnd >= all * 0.99 && ['walk', 'crouch', 'rise', 'land'].every(p => ph.has(p)), '任務 6 の R14：無重力の所で地面の段 ' + air + ' 拍、要塞の中で地面の段 ' + gnd + '／' + all + ' 拍（切りかえた拍だけ段が無い）、段 ' + [...ph].join('・')); }
 // 試合の 2 人目（R12[1]。検証 23 章）：弾の出る所は機体から腕に沿って (−12〜＋19, ＋7〜＋14) px を腕の向きで回した所、弾の向きは腕の向き（自機の方）のまま
