@@ -14,7 +14,8 @@
     ang [1 発目, 次の弾ごとに足す角] ＝ 34・35 バイト目（符号つき）× 4。機体の向きの水平から、負が上。gap 弾ごとに下へずらす px ＝ 31 バイト目
     v 出たときの速さ・acc 1 f の増え ＝ 語 12 ÷ 16 ×（41 バイト目 × 16、44 バイト目）÷ 256。accAt 加速が始まる f ＝ 256 − 40 バイト目
     homeAt 追い始める f ＝ 256 − 36 バイト目（0 なら追わない）、turn 1 f に回る量 ＝ 45 バイト目
-    種類 35（MSL.100-S）だけ：turn は弾ごとに 1〜64 の乱数、その量で回るのは 4 f に 1 f の割合（turnP）、同時に 48 発まで（cap）
+    種類 35（MSL.100-S）だけ：turn は弾ごとに 1〜64 の乱数、その量で回るのは 4 f に 1 f の割合（turnP）
+    bank 弾の置き場：種類 3・24・25・26・28・29 は 'g'（物 20〜32 番）、ほかは欄なし（33〜80 番）。同時に出ていられる数は sim.js の L2BANK（プ。検証 295・298.1）〔訂正 試作 386〕前は MSL.100-S の行だけが数の限り cap を持っていた
     vmax 速さの上限（RL-V4 だけ。実：31 で止まる）
     〔訂正 試作 344〕前は「選んでいる枠」に行を書いて測った値（解析 49。原作の遊びでは通らない道）で、照準の向きへまっすぐ飛び、押し続けて撃てた
   run   1 回押すと続けて出る長さ（f）＝ 36 バイト目（間 cd より長い時だけ。プ＋実。検証 298.2）
@@ -48,6 +49,7 @@ TURN = {0: 64, 8: 46, 16: 24, 20: 16, 24: 8, 28: 4, 31: 1}   # 照準の速さ�
 STAY = {21: [[6, 10], [12, 12], [999, 16]], 34: None}   # 消えない弾：種類 → 当たりの広がり（検証 298.4）
 LASER = {51: 22, 52: 27, 53: 27, 54: 27}   # レーザー：番号 → 押してから線が出るまでの f（実。検証 296.4。表のどの値かは読んでいない）
 BLAST = {24: 's', 25: 's', 28: 's', 35: 's', 3: 'b', 26: 'b', 29: 'b'}   # 当たった後の爆発の大きさ（検証 297.3）
+BANK = {3, 24, 25, 26, 28, 29}   # 弾の置き場が 20〜32 番の種類（検証 295・298.1）
 def s8(v): return v - 256 if v >= 128 else v
 def mode(xs): return Counter(xs).most_common(1)[0][0] if xs else None
 def sgn(p): return p - 65536 if p >= 32768 else p
@@ -66,7 +68,7 @@ def row(k):
         o.update({'k': 'ms', 'hold': 0, 'cd': max(0, s8(b[22])), 'n': n, 'ang': [s8(b[34]) * 4, s8(b[35]) * 4], 'v': S * b[41] * 16 / 256, 'acc': S * b[44] / 256, 'accAt': 256 - b[40], 'life': b[32], 'pw': pw})
         if b[31]: o['gap'] = b[31]
         if b[36]: o.update({'homeAt': 256 - b[36], 'turn': 64 if salvo else b[45]})
-        if salvo: o.update({'turnP': 0.25, 'cap': 48})
+        if salvo: o['turnP'] = 0.25
         if F[str(k)]['name'] == 'RL-V4': o['vmax'] = round(max(x['speed_max'] for x in fs), 4)   # 実：31 で止まる
     else:
         if b[36] > cd: o['run'] = b[36]
@@ -82,11 +84,12 @@ def row(k):
                 else: o['sp'] = ['r', round(max(abs(x['deg0']) for x in fs), 1)]
         if F[str(k)]['name'].startswith('SG-'): o.update({'grp': 1, 'back': 15})
     if b[1] in BLAST: o['bl'] = BLAST[b[1]]
+    if b[1] in BANK: o['bank'] = 'g'
     if b[37] != 255: o['z'] = b[37] * 16
     if TURN[b[6] & 31] < TURN[0]: o['iA'] = round(TURN[0] / TURN[b[6] & 31], 3)
     o['pt'] = b[4] & 3
     if o['k'] != 'la': o['kr'] = round(sgn(w[19]) / 1000, 4)
-    keys = ['k', 'z', 'iA', 'hold', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'cap', 'life', 'pw', 'pt', 'bl', 'stay', 'wide', 'bd', 'kr', 'sp', 'grp', 'back']
+    keys = ['k', 'z', 'iA', 'hold', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'pw', 'pt', 'bl', 'stay', 'wide', 'bd', 'kr', 'sp', 'grp', 'back']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (F[str(k)]['name'], body)
 def lines(): return [row(k) for k in sorted(map(int, F)) if k not in SKIP]
