@@ -34,7 +34,7 @@
   //  試作の状態：両足が宙なら空中、ローラーの足があればダッシュ、踏み出している足があれば歩く、ほかは止まる。傷が式の値の物は、試作の J（L2K 倍）にこの倍率をかける（sim.js の loseJ が w.hurtK を呼ぶ）
   const L2HURT = { k: { stop: 24, walk: 16, dash: 16, air: 20 }, crit: { stop: 0, walk: 3, dash: 22, air: 5 }, critK: 24, die: 128 };
   const l2state = m => A.inAir(m) ? 'air' : m.feet.some(f => f.st === 'RL') ? 'dash' : m.feet.some(f => f.st === 'SW') ? 'walk' : 'stop';
-  const l2hurt = s => (w, E) => { const st = l2state(w.m), H = L2HURT; return E * (Math.floor(rnd(s) * H.die) < H.crit[st] ? H.critK : H.k[st]) / 16; };
+  const l2hurt = s => (w, E) => { const st = l2state(w.m), H = L2HURT; w.hurtCrit = Math.floor(rnd(s) * H.die) < H.crit[st]; return E * (w.hurtCrit ? H.critK : H.k[st]) / 16; };   // hurtCrit：会心だったか（耐久が戻り始めるまでの待ちが変わる。sim.js の REGEN）
   const L2U = d => d * 16 / L2HURT.k.stop;   // 止まった自機で取った前からの値（記録の無い弾）を、式の値に直す
   const l2b = (q, rec) => { const b = L2B[rec]; if (b) { q.rec = rec; Object.assign(q, l2wd(rec)); } if (b && b[5]) q.col = b[5]; return q; };   // 傷はレイノス2 の単位（耐久力 700）のまま。試作 207 までは 256 の単位に直していて、案 H（耐久力を作品の単位に）のあと 256/700 倍に弱くなっていた（訂正。STATUS 12 章）
 

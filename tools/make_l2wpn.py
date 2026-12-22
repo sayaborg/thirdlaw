@@ -17,6 +17,9 @@
     種類 35（MSL.100-S）だけ：turn は弾ごとに 1〜64 の乱数、その量で回るのは 4 f に 1 f の割合（turnP）、同時に 48 発まで（cap）
     vmax 速さの上限（RL-V4 だけ。実：31 で止まる）
     〔訂正 試作 344〕前は「選んでいる枠」に行を書いて測った値（解析 49。原作の遊びでは通らない道）で、照準の向きへまっすぐ飛び、押し続けて撃てた
+  run   1 回押すと続けて出る長さ（f）＝ 36 バイト目（間 cd より長い時だけ。プ＋実。検証 298.2）
+  pow   1 回撃つごとに使う機体の力 ＝ 語 13（0 でない武器だけ。プ＋実。検証 298.5）
+  stay  当たっても地形に入っても消えず、重なっている間は毎 f 傷を入れる（種類 21・34。プ＋実。検証 298.4）。wide：当たりの四角の半分の幅 [出てからの f まで, px] の並び（種類 21。プ）
   レーザー（k: 'la'。プ＋実：検証 296.4）：mag 力の満タン ＝ 語 4、use 線が出ている 1 f に減る量 ＝ 22 バイト目、fill 離している 1 f に戻る量 ＝ 16（プ＋実。表の値ではない）、
     pow 戻る 1 f に使う機体の力（計器の量）＝ 語 13 ÷ 256、chg 押してから線が出るまでの f（LASER）、pw 近の威力 1 つ
   bl    敵か地形に当たった後の爆発（sim.js の BLAST）。種類（1 バイト目）24・25・28・35 は 's'、3・26・29 は 'b'（検証 297.3。プ。長さの実測は 24〜26・35 だけ）。続く間は毎 f 遠の威力
@@ -40,6 +43,7 @@ D = os.path.join(ROOT, 'assets', 'original', 'romdata', 'leynos2')
 R = json.load(open(os.path.join(D, 'weapon_rows.json'))); F = json.load(open(os.path.join(D, 'weapon_fire.json')))
 SKIP = {2, 3, 4, 5, 6, 7, 8, 9, 10, 62, 63, 70, 71, 72, 73}
 MISSILE = {24, 25, 26, 35}   # 誘導弾の種類（行の 1 バイト目。撃つ処理 $0602E790 が選びかえずに出す種類。検証 296.2）
+STAY = {21: [[6, 10], [12, 12], [999, 16]], 34: None}   # 消えない弾：種類 → 当たりの広がり（検証 298.4）
 LASER = {51: 22, 52: 27, 53: 27, 54: 27}   # レーザー：番号 → 押してから線が出るまでの f（実。検証 296.4。表のどの値かは読んでいない）
 BLAST = {24: 's', 25: 's', 28: 's', 35: 's', 3: 'b', 26: 'b', 29: 'b'}   # 当たった後の爆発の大きさ（検証 297.3）
 def s8(v): return v - 256 if v >= 128 else v
@@ -63,6 +67,11 @@ def row(k):
         if salvo: o.update({'turnP': 0.25, 'cap': 48})
         if F[str(k)]['name'] == 'RL-V4': o['vmax'] = round(max(x['speed_max'] for x in fs), 4)   # 実：31 で止まる
     else:
+        if b[36] > cd: o['run'] = b[36]
+        if w[13]: o['pow'] = w[13]
+        if b[1] in STAY:
+            o['stay'] = 1
+            if STAY[b[1]]: o['wide'] = STAY[b[1]]
         v = w[12] / 16; o.update({'k': 'gun', 'v': v, 'life': b[32], 'pw': pw, 'bd': [b[44], b[45]]})
         if n > 1 and fs:
             vy = max(abs(x['v0'][1]) for x in fs); vx = [x['v0'][0] for x in fs]
@@ -74,7 +83,7 @@ def row(k):
     if b[37] != 255: o['z'] = b[37] * 16
     o['pt'] = b[4] & 3
     if o['k'] != 'la': o['kr'] = round(sgn(w[19]) / 1000, 4)
-    keys = ['k', 'z', 'hold', 'cd', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'cap', 'life', 'pw', 'pt', 'bl', 'bd', 'kr', 'sp', 'grp', 'back']
+    keys = ['k', 'z', 'hold', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'cap', 'life', 'pw', 'pt', 'bl', 'stay', 'wide', 'bd', 'kr', 'sp', 'grp', 'back']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (F[str(k)]['name'], body)
 def lines(): return [row(k) for k in sorted(map(int, F)) if k not in SKIP]
