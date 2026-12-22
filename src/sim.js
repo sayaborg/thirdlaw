@@ -1402,10 +1402,10 @@ function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
   if (!en.w) {
     const sw = newWorld(PS), EP = sw.m.P; sw.enemies = []; sw.items = [];
-    // 出し方の決まり 1 つ〔試作 379〕：出す側は位置と速さ（vx0・vy0 m/s、上が＋）だけを渡す。足もとが地面より上にあれば宙に、地面に着いているか埋まっていれば地面に立って出る（検証 352.6）。
+    // 出し方の決まり 1 つ〔試作 379〕：出す側は位置と速さ（vx0・vy0 m/s、上が＋）だけを渡す。足もとが地面より上にあれば宙に、地面に着いているか埋まっていれば地面の高さに出て、床へ引く力（重力）があれば立つ（検証 352.6・381.2。〔訂正 試作 405〕前は無重力でも立って出て、噴射の働かない「立った足」のまま床から離れられない機体があった）。
     //  前は印 air を付けた物だけを宙に出していて、付け忘れた物が次の拍に真下の地面へ移っていた。cen の物の en.y は胴の中心、ほかは足もと
-    const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, g = groundAt(en.x, f0 + up), em = sw.m, on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：胴の中心から見下ろした地面。〔訂正 試作 353〕前は自機だけの壁（場の限界）の底に立って出ることがあった
-    em.x = en.x - EP.hip[0]; em.y = fy + up; em.feet.forEach(f => { f.x = en.x; f.y = fy; f.st = on ? 'ST' : 'AIR'; if (!on) { f.phi = 0; f.om = 0; } });
+    const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, g = groundAt(en.x, f0 + up), em = sw.m, on = g >= f0 - 1e-6, fy = on ? g : f0, st = on && G > 0;   // f0：足元の高さ。g：胴の中心から見下ろした地面。〔訂正 試作 353〕前は自機だけの壁（場の限界）の底に立って出ることがあった
+    em.x = en.x - EP.hip[0]; em.y = fy + up; em.feet.forEach(f => { f.x = en.x; f.y = fy; f.st = st ? 'ST' : 'AIR'; if (!st) { f.phi = 0; f.om = 0; } });
     em.vx = en.vx0 || 0; em.vy = en.vy0 || 0;
     en.w = sw; en.tLand = 0; en.dir = 0; en.pj = false;
   }
