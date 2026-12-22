@@ -2,13 +2,13 @@
 """ヴァルケンの残りの場面（4〜17。8 は地図がないので、空だけの場面として足す）の当たりと地図の絵を、試作が読める形に書き出す。地形だけ（敵・仕掛け・進行はない）。
   python3 tools/make_valken_scenes.py -> assets/original/vscenes.js と assets/original/art.json（vs04 など）
 元は assets/original/romdata/scenes/ の scene_XX_attr.npy（当たり）、scene_XX.png（地図の絵）、info.json（記録したときの画面と自機の位置）。
-当たりの値の読み方は tools/make_stage3.py と同じ（その rects_of を使う）。原作から取り出したものなので assets/original の外へは出さない。"""
+ますの値の読み方と、四角へのまとめ方は tools/tiles.py（3 作品で共通）。原作から取り出したものなので assets/original の外へは出さない。"""
 import os, json, re, io, base64
 import numpy as np
+import tiles
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sc = os.path.join(root, 'assets', 'original', 'romdata', 'scenes')
-src = open(os.path.join(root, 'tools', 'make_stage3.py'), encoding='utf-8').read()
-exec(re.search(r'^def rects_of\(A\):.*?^    return sorted\(rects\) \+ slopes\n', src, re.S | re.M).group(0))
+rects_of = lambda A: tiles.rects(*A.shape, lambda c, r: tiles.valken(int(A[r, c])))
 info = json.load(open(os.path.join(sc, 'info.json')))
 # 場面 → ステージ（解析 15〜20）。重力：場面 4（艦の外壁）は無重力＋磁石の靴。5・6（大気圏突入）は原作では落ちていく場面で、ここでは選んだ重力のまま（仮）
 NAMES = {4: '3 アーク・ノバ（外壁・エンジン）', 5: '4 大気圏突入（前）', 6: '4 大気圏突入（後）', 7: '5 黄昏の追撃', 9: '6 銃火山脈（1）', 10: '6 銃火山脈（2）', 11: '6 銃火山脈（3）',
@@ -41,7 +41,7 @@ for n, name in NAMES.items():
         #  原作の座標（配置表）をそのまま使う。地図の絵は大きくなりすぎるので持たず、当たりを塗って見せる（fill）
         base = rects_of(A[:, :128]); R = []
         for k in range(9):
-            for r in base: R.append([r[0] + 2048 * k, r[1] + 256 * k, r[2] + 2048 * k, r[3] + 256 * k] + ([r[4], r[5] + 256 * k, r[6] + 256 * k] if len(r) > 5 else list(r[4:])))
+            for r in base: R.append([r[0] + 2048 * k, r[1] + 256 * k, r[2] + 2048 * k, r[3] + 256 * k] + [r[4]] + [y + 256 * k for y in r[5:]])
         out[n] = {'name': name, 'W': 2048 * 9, 'H': 736 + 256 * 8, 'start': [200, 380], 'zeroG': False, 'rects': R, 'sky': True, 'fill': True, 'objs': [[o[0], o[1], o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))['16']]}
         art.pop('vs16', None)   # 地図の絵は 1 回りぶんしかなく、くり返した地形と合わないので使わない
         print(n, name, 'px', out[n]['W'], out[n]['H'], 'rects', len(R), '（くり返し 9 回）'); continue
@@ -74,68 +74,22 @@ def l2grid(i, col=None):   # col：区域の地形（place_zones.json の区域�
     import zlib
     c = col or L2C[str(i + 1)]; b = zlib.decompress(base64.b64decode(c['z'])); return c['w'], c['h'], b
 L2SHAPE = json.load(open(os.path.join(l2d, 'tile_shapes.json')))   # 地形のますの形の表（romtools/leynos2_shapes.py。解析 13・検証 316.2）
-L2THRU = 5   # 下から抜けられるますの材質（検証 316.3。プ＋実）。抜けられるかは材質だけで決まり、形は関わらない。下を押しても降りられない（実）
-def l2edge(v):
-    """列ごとの縦の値（px、長さ n）を、まっすぐな区間 [列の始め, 列の終わり, 左の辺の値, 右の辺の値] に分ける。段の長さがそろって 1〜2 px ずつ上がる列は 1 本の坂"""
-    runs = []
-    for x, y in enumerate(v):
-        if runs and runs[-1][1] == y: runs[-1][2] += 1
-        else: runs.append([x, y, 1])
-    out = []; k = 0
-    while k < len(runs):
-        x, y, n = runs[k]; d = y - runs[k + 1][1] if k + 1 < len(runs) else 0; j = k
-        if 1 <= d <= 2:
-            while j + 1 < len(runs) and runs[j][2] == n and runs[j + 1][2] >= n and runs[j][1] - runs[j + 1][1] == d: j += 1
-        if j == k: out.append([x, x + n, y, y]); k += 1; continue
-        xe, ye, ne = runs[j]; out.append([x, xe + n, y + d, ye])
-        if ne > n: runs[j] = [xe + n, ye, ne - n]; k = j
-        else: k = j + 1
-    return out
-def l2shape(code):
-    """当たりの 1 ますの形。返す値：区間 (x0, x1, 左の上, 右の上, 左の下, 右の下) の並び（ますの左上から px。y は下が正）。下 5 ビットが形、0x20 は左右、0x40 は上下の裏返し、0x80 は空き
-    〔訂正 試作 351〕前（l2cell）は形 3 だけを抜けられる足場にし、上下の裏返し（天井の坂）と半分の柱を、全部つまったますにしていた"""
-    if code & 0x80: return ()
-    c = L2SHAPE[code & 0x1F]; xs = [x for x in range(16) if c[x]]
-    if not xs: return ()
-    x0 = xs[0]; assert len(xs) == xs[-1] - x0 + 1 and all(c[x][1] == 16 for x in xs)   # 表の形は、どれも下の辺まで続く
-    out = [(x0 + a, x0 + b, l, r, 16, 16) for a, b, l, r in l2edge([c[x][0] for x in xs])]
-    if code & 0x20: out = [(16 - b, 16 - a, r, l, q, p) for a, b, l, r, p, q in out][::-1]
-    if code & 0x40: out = [(a, b, 16 - p, 16 - q, 16 - l, 16 - r) for a, b, l, r, p, q in out]
-    return tuple(out)
 def l2rects(i, c, col=None):   # 当たりの四角 [x0, y0, x1, y1, 種類, 左の上, 右の上, 左の下, 右の下]。種類 0 つまった所、2 下から抜けられて、降りられない床。後ろの 4 つは傾いた物だけ
     X0, Y0, W, H = c['X0'], c['Y0'], c['W'], c['H']; r = []
     if i == 6: return []
-    gw, gh, g = l2grid(i, col); nc = W // 16 + 1; nr = H // 16 + 1          # 地図の座標＝（自機の座標＋1024）を地図の大きさで割った余り
-    def at(cx, cy): q = (((cy + 64) % gh) * gw + ((cx + 64) % gw)) * 2; return l2shape(g[q]), 2 if g[q + 1] == L2THRU else 0
-    runs = {}
-    for ry in range(nr):
-        cy = (Y0 + ry * 16) // 16; y = cy * 16 - Y0; flat = []
-        for k in range(nc):
-            cx = (X0 + k * 16) // 16; x = cx * 16 - X0; sh, f = at(cx, cy)
-            for a, b, tl, tr, bl, br in sh:
-                if tl != tr or bl != br:
-                    assert not f
-                    r.append([x + a, y + min(tl, tr), x + b, y + max(bl, br), 0, y + tl, y + tr] + ([y + bl, y + br] if bl != br else [])); continue
-                v = (y + tl, y + bl, f)
-                if flat and flat[-1][1] == x + a and flat[-1][2] == v: flat[-1][1] = x + b
-                else: flat.append([x + a, x + b, v])
-        nxt = {}
-        for x, x1, (y0, y1, f) in flat:                                              # 上の行と同じ幅でくっつく物は、たてにつなぐ（抜けられる床が重なった所は、いちばん上の面だけが床になる）
-            q = runs.pop((x, x1, y0, f), None)
-            if q: q[3] = y1
-            else: q = [x, y0, x1, y1, f]; r.append(q)
-            nxt[(x, x1, y1, f)] = q
-        runs = nxt
+    gw, gh, g = l2grid(i, col); nc = W // 16 + 1; nr = H // 16 + 1; assert X0 % 16 == Y0 % 16 == 0
+    def at(k, ry): q = (((Y0 // 16 + ry + 64) % gh) * gw + ((X0 // 16 + k + 64) % gw)) * 2; return tiles.leynos2(L2SHAPE, g[q], g[q + 1])   # 地図の座標＝（自機の座標＋1024）を地図の大きさで割った余り
+    r = tiles.rects(nr, nc, at)
     if i in (0, 1):   # 【案】原作はブースターで登る高い崖（70 px より上）に、試作の機体でも登れるよう、すり抜けの足場を 60 px おきに足す。ブースターを入れたら外す
         tops = []
         for k in range(nc):
-            cx = (X0 + k * 16) // 16; y = None
+            y = None
             for ry in range(nr):
-                v, f = at(cx, (Y0 + ry * 16) // 16)
-                if v and not f: y = ((Y0 + ry * 16) // 16) * 16 - Y0 + min(min(q[2], q[3]) for q in v); break
+                v, f = at(k, ry)
+                if v and not f: y = ry * 16 + min(min(q[2], q[3]) for q in v); break
             tops.append(H if y is None else y)
         for k in range(1, nc):
-            a0, a1 = tops[k - 1], tops[k]; x = ((X0 + k * 16) // 16) * 16 - X0
+            a0, a1 = tops[k - 1], tops[k]; x = k * 16
             if abs(a1 - a0) > 70:
                 lo, hi = max(a0, a1), min(a0, a1); yk = lo - 60
                 while yk > hi + 20: r.append([x - 56, yk, x, yk + 8, 1] if a1 < a0 else [x, yk, x + 56, yk + 8, 1]); yk -= 60

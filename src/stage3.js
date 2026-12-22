@@ -53,7 +53,7 @@ const S3 = (function () {
   function solids(w) { // カメラのまわりだけ（地面を探す計算を軽くする）。動く当たり（隔壁・扉・足場）と、壊れずに残っている区画のマスを足す
     const s = w.st, x0 = s.X(s.camL - 300), x1 = s.X(s.camL + 556), y0 = s.Y(s.camT + 524), y1 = s.Y(s.camT - 300);
     const a = s.stat.filter(r => r[1] > x0 && r[0] < x1 && r[2] > y0 && r[3] < y1);
-    for (const q of s.secs) for (const c of q.live) a.push([s.X(c[0]), s.X(c[0] + 16), s.Y(c[1]), s.Y(c[1] + 16), 0]);
+    for (const q of s.secs) for (const c of q.live) for (const r of c[2]) a.push(A.mapRect(r, s.H, PX));
     for (const r of s.dyn) a.push(r);
     A.setSolids(a);
   }
