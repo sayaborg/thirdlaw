@@ -1,0 +1,5 @@
+// 試作：ステージ3 の外のレールの発射機のミサイルが、出てから何 f 生きるか（検証 383 章）。自機を上空を左から右へ運ぶ。使い方：node romtools/scratch/verify/railmis_proto.js [版の根]
+const R = process.argv[2] ? require('path').resolve(process.argv[2]) : '../../..', A = require(R + '/src/sim.js'), { play, frame } = require(R + '/tests/world.js'), PX = 0.14, w = play('v:2', { enter: false }), s = w.st, m = w.m, y0 = m.y, y1 = s.Y(881), M = new Map();
+const put = (x, y) => { const dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; } w.sides = w.sideS = null; m.vx = m.vy = 0; };
+for (let f = 0; f < 4000; f++) { m.hp = 1e9; s.lost = null; put(m.x + 1 * PX, y0 + (y1 - y0) * Math.min(1, f / 400)); frame(w, {}); for (const q of w.shots) if (q.art === 's3mis') { if (!M.has(q)) M.set(q, [f, f, A.solidAt(q.x, q.y) ? '壁の中' : '空', s.mx(q.x)]); M.get(q)[1] = f; } }
+const L = [...M.values()]; console.log('ミサイル', L.length, '発。生きた f（出た横 px・出た所）', L.map(q => q[1] - q[0] + '（' + q[3].toFixed(0) + '・' + q[2] + '）').join(' '));
