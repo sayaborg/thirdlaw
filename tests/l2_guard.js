@@ -12,6 +12,8 @@ const A = m => ({ aimX: m.x + 100 * m.facing, aimY: m.y + 60 });
 { // 弾を受けた時：SCREEN を張ると傷が無く、弾の勢いは同じだけ伝わる
   const hit = on => { const { w, m } = mk('SCREEN'), h = m.hp, v = m.vx; frame(w, { fire: on, ...A(m) }); w.shots.push({ x: m.x, y: m.y, vx: -200, vy: 0, life: 1, big: 0, own: 0, box: null, solidFrom: Infinity, pw: [886, 286, 86], pt: 0, age: 0 }); frame(w, { fire: on, ...A(m) }); return [(h - m.hp) / w.dmgJ, m.vx - v]; }, a = hit(false), b = hit(true);
   say(a[0] > 0 && b[0] === 0 && a[1] < -1e-4 && Math.abs(a[1] - b[1]) < 1e-3, '威力 886 の弾の傷：ふだん ' + a[0].toFixed(1) + '、SCREEN ' + b[0].toFixed(1) + '。受けた勢い ' + a[1].toFixed(4) + '・' + b[1].toFixed(4) + ' m/s'); }
+{ // 触れた傷・爆発（hurt）も減る
+  const { w, m } = mk('SCREEN'), h0 = m.hp; S.hurt(w, 100); const a = h0 - m.hp; frame(w, { fire: true, ...A(m) }); const h1 = m.hp; w.hurtF = null; S.hurt(w, 100); say(a > 0 && h1 - m.hp === 0, '触れた傷 100：ふだん ' + (a / w.dmgJ).toFixed(0) + '、SCREEN ' + ((h1 - m.hp) / w.dmgJ).toFixed(0)); }
 { // PUNCH：1 回押すと 1 回。目の前の敵に 1 度だけ当たり、敵と自機が押し合う。回数は 44 f に 1 回戻る
   const { w, m } = mk('PUNCH_4'), a = m.wv.ws.PUNCH_4, f = m.facing, F = S.frame(m), e = { type: 'l2fly', ext: 1, h: 'x', par: 0, hp: 9999, hp0: 9999, hb: S.pxBoxes([20 * PX, 30 * PX], 1), x: F.sho[0] + f * 40 * PX, y: F.sho[1], vx: 0, vy: 0, ly: 1, age: 0, pts: 0 }; w.enemies.push(e);
   let hits = 0, n = 0, h = e.hp; frame(w, { fire: true, ...A(m) }); const c1 = a.mag; for (let i = 0; i < 34; i++) { frame(w, { fire: true, ...A(m) }); if (e.hp < h) { hits++; h = e.hp; } }
