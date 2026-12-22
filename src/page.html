@@ -522,6 +522,12 @@ const ART = /*ART*/;
       if (a && im && im.width && (t <= 48 ? ft % 4 < 2 : t <= 144 || ft % 4 < 2)) { const x0 = Math.round(ax(room.L[0].x)) - a[2], y0 = Math.round(ay(top)), hgt = Math.round(ay(bot)) - y0; if (hgt > 0) g.drawImage(im, 0, 0, a[0], a[1], x0 * Z, y0 * Z, a[0] * Z, hgt * Z); } }
     if (room && room.hatch && s3.dyn.includes(room.hatch)) SP('s3hatch', s3.X(1664), s3.Y(256), 0);
     // 種類ごとの描き方（段階 3。前は種類の名前の長い if の並び）。表にある種類は表で描く。無い物は、物が持つ絵（ly・vart・art）→ 機体の体、の順
+    // 動く部品を持つ物（レイノス）：物の絵の上に重ねる部品 [絵の名前, 物の中心からの横, 縦（下が＋）] の一覧（絵の px）
+    const PANEL = [0, 0, 1, 1, 2, 2, 3, 3, 4, 3, 3, 2, 2, 1, 1, 0];   // 板の向き（手前の半周を 16 に分ける）→ 絵（表 $D81E）
+    const PARTS = {
+      lyu_drum: en => en.drum.flatMap((a, i) => [...Array(16)].map((_, k) => (a + 16 * k) % 256).filter(q => q < 128).map(q => ['lyu_panel' + PANEL[q >> 3], 128 * Math.cos(q / 128 * Math.PI), 12 + 32 * i])),   // 1 段 16 枚、半径 128 px。手前の半周だけ描く
+      lyu_popBase: en => [['lyu_popGun', 0, 16 - (en.rise || 0)]],
+    };
     const DRAW = {
       turret: en => { if (en.rock) sp2('s2rock', en); const d = (en.out || 0) / 2 * PXM; if (en.ang !== undefined) SPD(en.art || 'barrel', en.x + Math.cos(en.ang) * d, en.y + Math.sin(en.ang) * d, en.ang); else if (en.art === 's2turret') SP('s2turret', en.x, en.y, 0); },   // 砲身は自機へ向く。絵は砲台の art（ステージ2 の回る砲台は s2turret、ほかは砲身 barrel）
       sec: () => {},   // 壊せる区画は手前の面の絵
@@ -549,7 +555,8 @@ const ART = /*ART*/;
       if (en.ring) en.ring.forEach(([x, y, k], i, all) => { const q = all[i + 1]; if (q ? !turnPic('lyu_ring', k, 16, (x + q[0]) / 2, (y + q[1]) / 2) : i && !turnPic('lyu_ring', all[i - 1][2], 16, x, y, 'E')) R(ax(x) - 6, ay(y) - 6, 12, 12, '#e0a050'); });   // 一騎打ちの相手の、つながって回る節（leynos.js の ringAt）。節の絵は次の節との真ん中、先の飾りは最後の節の向き
       if (en.heading && !en.dead && turnPic(en.art, ...en.heading, en.x, en.y + (en.cy || 0))) continue;
       const at = en.art || en.type; if (en.ly && !en.dead && IMG[at] && IMG[at].width && (L1.art()[at] || LS.art()[at])) { const q = L1.art()[at] || LS.art()[at], im = IMG[at], cy = ay(en.y + (en.cy || 0)), mir = en.mirR && (en.face || -1) * (en.artR ? -1 : 1) > 0; // mirR：絵は左向き（artR があれば右向き）。逆を向いたら左右を返す
-        if (mir) { g.save(); g.translate(Math.round(ax(en.x)) * Z, 0); g.scale(-1, 1); g.drawImage(im, -q[0] * Z, Math.round(cy - q[1]) * Z, im.width * Z, im.height * Z); g.restore(); } else g.drawImage(im, Math.round(ax(en.x) - q[0]) * Z, Math.round(cy - q[1]) * Z, im.width * Z, im.height * Z); continue; } // レイノスの敵：取り出した絵があればそれを描く
+        if (mir) { g.save(); g.translate(Math.round(ax(en.x)) * Z, 0); g.scale(-1, 1); g.drawImage(im, -q[0] * Z, Math.round(cy - q[1]) * Z, im.width * Z, im.height * Z); g.restore(); } else g.drawImage(im, Math.round(ax(en.x) - q[0]) * Z, Math.round(cy - q[1]) * Z, im.width * Z, im.height * Z);
+        if (PARTS[at]) for (const [name, dx, dy] of PARTS[at](en)) { const p = IMG[name], o = LS.art()[name]; if (p && p.width && o) g.drawImage(p, Math.round(ax(en.x) + dx - o[0]) * Z, Math.round(cy + dy - o[1]) * Z, p.width * Z, p.height * Z); } continue; } // レイノスの敵：取り出した絵があればそれを描く
       // ヴァルケンの場面 4〜17 の敵：取り出した絵（vx_名前）があれば描く。絵は左向きなので、自機が右にいるときは左右を返す。絵の名前 vart を持つ物は足もと合わせ、ほかは中心合わせ（レイノス2 の物は、箱が足もとより上だけにある物を足もと、ほかを箱の真ん中に合わせる）。無ければ下の四角
       { const vi = (en.ly || en.vart) && !en.dead && IMG['vx_' + (en.vart || en.type)]; if (vi && vi.width && en.artOff) { g.drawImage(vi, (Math.round(ax(en.x)) + en.artOff[0]) * Z, (Math.round(ay(en.y)) + en.artOff[1]) * Z, vi.width * Z, vi.height * Z); continue; }   /* 絵の左上を物の位置からずらして、向きを返さずに描く（場面 10 の腕） */
         if (vi && vi.width && en.artAng !== undefined) { spr(vi, en.x, en.y, en.artAng, vi.width / 2, vi.height / 2); continue; }   // 右向きの絵を、物の角 artAng（反時計回りが＋）に回して描く（レイノス2 の艦の砲台）
