@@ -10,7 +10,7 @@ import emu
 from bg import bgmap, regs, blocks
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', 'assets', 'original')
-# 面の絵が動かない場面 → [状態ファイル, 進める f, 絵の幅, 手前の岩の始めの行（あれば。奥の景色から抜く。岩は地図の絵に入れる：下の ship）]。06b は空を落ちる物が光ったあと（噴煙が立つ）
+# 面の絵が動かない場面 → [状態ファイル, 進める f, 絵の幅, 手前の岩の始めの行（あれば。奥の景色から抜く。岩は手前の面 06r：下の ship）]。06b は空を落ちる物が光ったあと（噴煙が立つ）
 FROM = {'04': ('st_s4_at_1112_1656', 5, 256), '06': ('st_s6_start', 700, 256, 167), '06b': ('st_s6_late', 5, 256, 167), '07': ('st_s7_x', 60, 512), '08': ('st_sc07_after', 5, 512), '09': ('st_sc09_late', 5, 512), '11': ('st_sc11_play', 5, 512),
         '13': ('st_sc0d_11', 30, 512), '16': ('st_sc10_11', 5, 512)}
 
@@ -56,7 +56,7 @@ def play(e, n, keys=[]):
     for t in range(n): r = ram(e); W(e, 0x14D4, 256); e.step(['B'] if r[0x3CE] == 1 and t % 8 < 4 else keys)
 
 def ship(e):
-    """場面 5・6 の母艦（手前の面 BG1）と、場面 6 の地図の絵（着地した母艦と、その手前の岩）。
+    """場面 5・6 の母艦（手前の面 BG1）と、場面 6 の地図の絵（着地した母艦）・手前の岩（奥の面 BG2 の下の帯。機体より前に見える）。
     母艦の絵の (0, 0) は、母艦の位置 $7A・$7C（面の送りは 1−$7A・−1−$7C。実）。絵は左の端 −16・上の端 −16 から 432×136。傷の無い絵（場面 5）は左の塔と下の腹を読みこまないので、その分は場面 6 の絵で足す"""
     at = lambda m: m[(np.arange(136) - 16)[:, None] % 256, (np.arange(432) - 16)[None] % 512].copy(); out = lambda n, a: Image.fromarray(a).save(os.path.join(ROOT, 'bg', n), optimize=True)
     load(e, 'st_s6_start'); play(e, 850); play(e, 150, ['LEFT']); st = e.save(); r = ram(e); hit = at(bgmap(st, 0)[0]); rock = bgmap(st, 1)[0]
@@ -64,7 +64,7 @@ def ship(e):
     load(e, 'st_s5_end'); e.run(5); new = at(bgmap(e.save(), 0)[0]); full = hit.copy(); full[:88, 104:] = new[:88, 104:]; out('../sprites/scene5/ship.png', full)
     M = np.zeros((480, 1024, 4), np.uint8); x, y = 2268 - 2048 - 16, 256 + 125 - 16               # 試作の地図の x ＝ 原作の通しの横 − 2048、y ＝ 画面の縦 ＋ 256
     M[y:y + 136, x:x + 432] = hit[:480 - y]
-    for q in range(167, 224): a = rock[(q + 1) % 256, np.arange(1024) % rock.shape[1]]; m = a[:, 3] > 0; M[256 + q][m] = a[m]   # 手前の岩（帯 167〜。横はカメラと同じ割合＝地面）
+    F = np.roll(rock, -1, 0)[:224].copy(); F[:167] = 0; out('valken_far_06r.png', F)               # 手前の岩（帯 167〜。横はカメラと同じ割合＝地面）
     out('valken_s06.png', M); print('母艦', full.shape)
 
 def still(e):

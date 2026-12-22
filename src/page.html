@@ -374,16 +374,16 @@ const ART = /*ART*/;
       for (const c of w.st.gone) { const im = c[4] && IMG[c[4]]; if (im && im.width) g.drawImage(im, Math.round((c[0] - L) * Z), Math.round((c[1] - T) * Z), im.width * Z, im.height * Z); }   // 書きかえ後の地図の絵がある所は重ねて描く（場面 10 の崩れる岩。解析 79）
       for (const e of w.st.eng || []) if (!e.gone) { const c = e.q.col, fl = Math.floor(w.t * 30) % 2; R(c[0] + 8 - L, c[1] - T, c[2] - c[0] - 16, e.q.top - c[1], fl ? 'rgba(255,236,200,0.55)' : 'rgba(255,214,160,0.45)'); R(c[0] + 28 - L, c[1] - T, c[2] - c[0] - 56, e.q.top - c[1], 'rgba(255,255,255,0.6)'); } }   // エンジンの噴射の柱（仮の絵。原作は白い噴射）
   // 地図とは別の割合で動く景色の面：場面の表の欄 far（地形の奥）と front（物より手前。レイノス2 の任務 3 の柱）。居る所 → { pic 絵, bands 帯, run 自動の送り, eye 軸の点 }。居る所は面の状態の欄 far、無ければ main。絵は上下左右に繰り返す。
-  //  帯 ＝ [画面の始めの行, 横の割合, 足す px, 縦の割合（か折れ線）, 足す px, 横をくり返す長さ]：原作の、行ごとの送りの表と同じ形（tools/make_valken_scenes.py の VFAR）。時計で動く場面は、係が今の帯を面の状態の欄 farAt に書く。水の面も空もこの絵の中
+  //  帯 ＝ [画面の始めの行, 横の割合, 足す px, 縦の割合（か折れ線）, 足す px, 横をくり返す長さ]：原作の、行ごとの送りの表と同じ形（tools/make_valken_scenes.py の VFAR）。時計で動く場面は、係が今の帯を面の状態の欄 farAt・frontAt に書く。水の面も空もこの絵の中
   //  軸の点は画面の幅・高さに対する割合（無ければ左上）：その点の地図の px に割合をかけた所が、絵の同じ点に来る。レイノスは tools/make_leynos.py の FAR、レイノス2・ヴァルケンは tools/make_valken_scenes.py の L2FAR・VFAR。絵が無ければ false
-  function plane(tab, L, T) { if (!tab) return false; const s = w.st, { pic, bands, run, eye: [px, py] = [0, 0] } = tab[s.far || 'main'], im = IMG['far_' + pic], B = s.farAt || bands; if (!im || !im.width) return false;
+  function plane(kind, L, T) { const s = w.st, tab = s.d[kind]; if (!tab) return false; const { pic, bands, run, eye: [px, py] = [0, 0] } = tab[s.far] || tab.main, im = IMG['far_' + pic], B = s[kind + 'At'] || bands; if (!im || !im.width) return false;
       const n = s.f, up = run ? run[1] / run[0] : 0, auto = !run ? 0 : n < up ? run[0] * n * n / 2 : run[1] * (n - up / 2), at = (v, d) => -(((Math.floor(v) % d) + d) % d), a = VW * px, b = VH * py;   // 自動の送り：速さが 0 から増え、限りで一定になる
       const go = (v, k, c) => { if (!Array.isArray(k)) return (v + c) * k - c; const i = Math.max(1, k.findIndex((q, j) => j && (v < q[0] || j === k.length - 1))), [p, q] = [k[i - 1], k[i]]; return p[1] + (v - p[0]) * (q[1] - p[1]) / (q[0] - p[0]); };   // 割合、または折れ線
       B.forEach(([y1, kx, x0, ky, y0, rep], i) => { const y2 = i + 1 < B.length ? B[i + 1][0] : VH, wide = rep || im.width; if (y2 <= y1) return; g.save(); g.beginPath(); g.rect(0, y1 * Z, VW * Z, (y2 - y1) * Z); g.clip();
         for (let y = at(go(T, ky, b) + y0, im.height); y < y2; y += im.height) for (let x = at(go(L, kx, a) + x0 + auto, wide); x < VW; x += wide) if (y + im.height > y1) g.drawImage(im, 0, 0, wide, im.height, x * Z, y * Z, wide * Z, im.height * Z);
         g.restore(); });
       return true; }
-  const backdrop = (L, T) => { const d = w.st.d; if (plane(d.far, L, T)) return; if (d.sky) SKY[d.sky](L, T); else R(0, 0, VW, VH, '#000'); };   // 地形の奥：景色の絵、無ければ仮の空、それも無ければ黒（ヴァルケンの場面 10・17）
+  const backdrop = (L, T) => { const d = w.st.d; if (plane('far', L, T)) return; if (d.sky) SKY[d.sky](L, T); else R(0, 0, VW, VH, '#000'); };   // 地形の奥：景色の絵、無ければ仮の空、それも無ければ黒（ヴァルケンの場面 10・17）
   function bgLS() { const im = IMG['lyfg_' + w.st.name], L = w.st.camL, T = w.st.camT; backdrop(L, T);
       if (im && im.width) { const sx = Math.floor(L), sy = Math.floor(T); g.drawImage(im, sx, sy, VW + 1, VH + 1, Math.round((sx - L) * Z), Math.round((sy - T) * Z), (VW + 1) * Z, (VH + 1) * Z); }
       if (w.st.anim && w.st.d.anims) for (const k in w.st.anim) { const io = w.st.anim[k] && IMG['lyanim_' + k], at = w.st.d.anims[k]; if (io && io.width && at) g.drawImage(io, Math.round((at[0] - L) * Z), Math.round((at[1] - T) * Z), io.width * Z, io.height * Z); }   // 絵だけが変わる地図の書きかえ（6a の滝・番人の壊れた絵、7b の噴射の炎。場面が w.st.anim に今出す絵を書く。解析 34）
@@ -584,7 +584,7 @@ const ART = /*ART*/;
     for (const o of w.loose) loose(o);   // 自機から離れた部品
     for (const it of w.items) if (it.t < 128 / 60 || Math.floor(it.t * 15) % 2) { if (it.kind === 'P' || it.kind == null) spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); else { const qx = ax(it.x) * Z, qy = ay(it.y + 1.2) * Z, h = 7 * Z; g.fillStyle = it.kind === 'H' ? '#7fd07f' : '#ffd060'; g.fillRect(qx - h, qy - h, 2 * h, 2 * h); g.fillStyle = '#102010'; g.font = 'bold ' + Math.round(10 * Z) + 'px monospace'; g.textAlign = 'center'; g.fillText(it.kind === 'H' ? 'H' : 'W', qx, qy + 4 * Z); g.textAlign = 'left'; } } // 消える前は点滅。H（耐久力）と武器の箱の中身は仮の絵（文字）
     if (w.m.beam) { const b = w.m.beam; g.strokeStyle = 'rgba(120,220,255,0.9)'; g.lineWidth = 2 * Z; g.beginPath(); g.moveTo(ax(b[0]) * Z, ay(b[1]) * Z); g.lineTo(ax(b[2]) * Z, ay(b[3]) * Z); g.stroke(); g.lineWidth = 1; }   // レーザー（仮の絵：線）
-    if (w.st && w.st.d) plane(w.st.d.front, w.st.camL, w.st.camT);   // 物より手前の景色（弾はその前）
+    if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);   // 物より手前の景色（弾はその前）
     if (w.st && w.st.light) { LIGHT[w.st.light](); drawOwn(); }   // 画面の明るさ（場面の表の欄 light）
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
     for (const s of w.shots) { // 弾：原作の絵。自機の主砲は線のまま（原作に同じ武器がない）

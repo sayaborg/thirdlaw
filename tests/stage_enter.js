@@ -1,7 +1,8 @@
 // 面の始まりの動き（検証 335 章。試作 370。面の表の欄 enter）。敵は消して、着いて 150 f（止まるまで）の動きだけを見る（場面 11 は、そのあとボスが突進してくる）。横は、ひとりでに進む画面（場面 9・16）では、左の壁が体を押しうる分（画面が進んだ長さ）だけ先でもよい。node tests/stage_enter.js
 const { play, frame, GM } = require('./world.js'), S = require('../src/sim.js');
 const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) process.exitCode = 1; };
-for (const n in GM.STAGES) { const E = GM.STAGES[n].enter; if (!E) continue; const { px: PX, vpf: VPF } = S.gameUnits(GM.STAGES[n].game); const w = play(n), s = w.st, m = w.m, x0 = s.mx(m.x), v0 = [m.vx / VPF, m.vy / VPF]; let bad = 0;
+for (const n in GM.STAGES) { const E = GM.STAGES[n].enter; if (!E || E.hold && !E.push && !E.at && !E.to) continue;   // 立ったまま運ばれて始まる面（場面 6）は valken_scene56.js が見る
+   const { px: PX, vpf: VPF } = S.gameUnits(GM.STAGES[n].game); const w = play(n), s = w.st, m = w.m, x0 = s.mx(m.x), v0 = [m.vx / VPF, m.vy / VPF]; let bad = 0;
   if (E.at && !E.fly) { const y0 = s.my(m.y); for (let f = 0; f < 200; f++) frame(w, { mx: 0 }); say(Math.abs(v0[0] - E.v[0]) < 1e-9 && x0 >= E.at[0] - 0.01 && x0 < E.at[0] + 32, n + '：横 ' + x0.toFixed(0) + ' から ' + v0[0].toFixed(2) + ' px/f で流れて入る（原作 ' + E.at[0] + '・' + E.v[0] + '）。縦 ' + v0[1].toFixed(2) + '。200 f 後は横 ' + s.mx(m.x).toFixed(0) + '、縦 ' + y0.toFixed(0) + ' → ' + s.my(m.y).toFixed(0)); continue; }
   if (E.push && !E.to) { if (n === 'v:1') continue;   // ステージ2 の打ち出しは valken_s2_kinds.js が見る
     let f = 0; for (; f < 400 && w.enter; f++) { w.enemies = []; w.shots = []; frame(w, { mx: 0 }); } const x = s.mx(m.x) - x0, v = m.vx / VPF;

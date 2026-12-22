@@ -35,6 +35,7 @@ const GM = (function () {
   //  無重力の場面 { at: [横, 縦], v: [横, 縦] }：そこから、その速さで流れて入る
   //  打ち出し { push: { at: [横, 縦], up, len, v }, hold }：受け台が体の全体を押して（sim.js の shiftV。どの部分にも同じ速さの増えなので回らない）、at から up f で速さ v px/f まで速くなり、len px 進むと放す。放してから hold f は操作が効かない。
   //  自動で飛んで入る { at, fly, up, to, pack }：at から、着く所より up 高い所へ寄りながら横 fly まで飛び、そこで操作が戻って to に落ちる。pack は背負って入り、放す時に切り離す物（表 PACK）
+  //  乗って入る { hold }：係が置いた所に立ったまま、hold f は操作が効かない
   //   打ち出しに fly と to があれば（重力のある場面）、放した高さのまま横 fly まで自動で飛び、そこで操作が戻る。打ち出す速さ v は書かず、fly から落ちて to に着く速さにする（上と同じ決め方。原作の速さ × κ に近い）。打ち出しの時間 up は 1/κ 倍
   const ENTER = {
     // ステージ2（段階 0。検証 154.3 と、試作 343 で測った実）：原作は 7.33 px／f で打ち出し、放されたあと画面の横 67 から 198 まで前へ出て止まる。原作の止まり方（0.5 px／f²）は本物の噴射の 20 倍なので、同じ速さで打ち出すと止まりきれず画面の右の端に当たる。
@@ -51,8 +52,8 @@ const GM = (function () {
     //  空の下の端から入り、噴射で止まる所が前の始まりの縦 440 になる速さにした【案】（原作の速さで入ると約 420 px 上がり、シャトルを通りこす）
     // 場面 9：背中に付けた噴射器で左上の外から飛んで入り、画面の (173, 90) で噴射器を切り離して落ちる（$8D3C → $84:99FB。実：128 f 飛ぶ。放してから 37 f で 97 px 下・地図で 150 px 先に着く。噴射器は自機と同じ速さで出て、重さで落ちる）。
     //  〔訂正 試作 388〕「飛ぶ機体に吊られて運ばれる」（検証 335.1）は誤り：機体は居らず、自機の絵の一部の噴射器（pack）だった。飛ぶ間は噴射器の力で押す（強さは原作に無いので【案】。表 PACK）。会話で止まる間は無い（K の決定 2026-12-22）
-    //  場面 5 は画面の中央に止まって始まるだけで、試作も止まって始まる（画面のどこに見えるかは共通の送り CAM の決まり）。場面 6 は、甲板の上の自機が画面の左上の外から約 650 f かけて運ばれて入る（$8C1E。操作は効かない）。試作は甲板に着いた所から【未】
-    'v:8': { at: [256, 504], v: [0, 2.75] }, 'v:9': { at: [12, 20], fly: 475, up: 97, to: [625, 187], pack: 'v9pack' },
+    //  場面 5 は画面の中央に止まって始まるだけで、試作も止まって始まる（画面のどこに見えるかは共通の送り CAM の決まり）。場面 6 は、甲板の上に立ったまま、母艦が降りて止まるまで操作が効かない（$8C1E → $8907。検証 350.5。実：444 f）。母艦の動きは src/vscene.js の RIDE6
+    'v:6': { hold: 444 }, 'v:8': { at: [256, 504], v: [0, 2.75] }, 'v:9': { at: [12, 20], fly: 475, up: 97, to: [625, 187], pack: 'v9pack' },
     'v:2': { at: [110, 150], v: [1.459, 0] }, 'v:3': { x: 9, up: 16, vy: 0, to: [69, 75] }, 'v:4': { at: [992, 1904], v: [2, 0] }, 'v:10': { x: 128, up: 115, vy: 0, to: [128, 235] }, 'v:11': { x: 16, up: 48, vy: 0, to: [62, 443] },
     'v:13': { x: 16, up: 48, vy: 0, to: [62, 187] }, 'v:14': { x: 16, up: 149, vy: 2, to: [177, 907] }, 'v:15': { x: 16, up: 0, vy: 2, to: [104, 139] }, 'v:16': { x: 128, up: 19, vy: 0, to: [128, 395] }, 'v:17': { x: 16, up: 32, vy: 2, to: [133, 1451] } };
   const G0V = 0x2600 / 65536;   // ヴァルケンの空の重さ px/f²（原作 $82:EA5B に渡す値）
@@ -67,7 +68,8 @@ const GM = (function () {
     if (m.pack) { const { acc } = PACK[m.pack], c = [q.v - m.vx, clamp((q.y - m.y) * PACKK, -q.v, q.v) - m.vy].map(d => d / DT), n = Math.hypot(...c), k = Math.min(1, acc / (n || 1)); A.shiftV(w, c[0] * k * DT, (c[1] * k + A.getG()) * DT); }
     else if (q.off && q.E.fly) return A.chasePad(m, [q.v, 0], [0, q.y - m.y]);
     return { mx: 0, my: 0, jump: false, noBrake: !q.off || inp.noBrake }; }   // 押されている間は、止まろうとする噴射をしない（無重力で体が傾いた）
-  function enterStage(w, E) { const s = w.st, m = w.m, P = m.P, { px: PX, vpf } = A.gameUnits(STAGES[w.stage].game), at = E.push ? E.push.at : E.at, to = at || E.to, h = (E.up || 0) * PX;
+  function enterStage(w, E) { if (!E.push && !E.at && !E.to) { w.enter = { E, off: 1, hold: E.hold }; return; }   // 乗って入る
+    const s = w.st, m = w.m, P = m.P, { px: PX, vpf } = A.gameUnits(STAGES[w.stage].game), at = E.push ? E.push.at : E.at, to = at || E.to, h = (E.up || 0) * PX;
     let x = s.X(at ? at[0] : E.x), vx, vy; const y0 = () => A.groundAt(s.X(E.to[0]), s.Y(E.to[1])) + P.hStand - P.hip[1], y = at ? s.Y(at[1]) : y0() + h;   // y0：着く所に立った時の胴の高さ
     for (let k = 0; k < 32 && A.solidAt(x + P.box[0], y); k++) x += PX;   // 壁ぎわ（場面 4 の艦の壁、場面 14 の戸口）から入る所は、体の左の端が壁から出る所まで寄せる
     // 打ち出し（push）と自動で飛ぶ区間（fly）：飛ぶ高さ q.y は、打ち出しなら出た高さ、無ければ着く所から up。飛ぶ速さは、fly で放して着く所 to に落ちる速さ。pack は放す時に切り離す物
@@ -161,7 +163,7 @@ const GM = (function () {
     const B = range(w); if (B) { const [l, r, u, d] = B; wall(L, (l - X0) * px - hw); wall(R, (r - X0) * px + hw); wall(UP, (s.H - u) * px); if (d != null) wall(DN, (s.H - d) * px + P.hStand - P.hip[1] + P.box[1]); }
     W.on = walls.map((q, i) => q.deep == null || q.inn >= (W.on[i] ? -q.deep : 0));   // 内側に入った時にでき、deep より深く押しこまれたら消える
     w.sides = walls.filter((q, i) => W.on[i]); }
-  function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || !(m.hp > 0)) return;
+  function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || w.enter || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
     const x = m.x / PX + (s.X0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
   function tick(w, inp) { const md = STAGES[w.stage].mod, go = enterTick(w, inp); A.step(w, md && md.input ? md.input(w, go) : go, DT); if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); sides(w); offScreen(w); if (w.ghost && md && md.ghost) md.ghost(w); }
   return { STAGES, MECHS, GAMES, MISSIONS, packAt, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, offScreen, range, gearOf, SOL, FIELD, LYGROUND };

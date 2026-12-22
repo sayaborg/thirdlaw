@@ -1,7 +1,7 @@
 // ヴァルケン 場面 5（大気圏突入）と場面 6（母艦の上）の進行が、書いたとおりに起きるか
 //   node tests/valken_scene56.js
 const S = require('../src/sim.js'); const VS = require('../src/vscene.js'); const dt = 1 / 240;
-const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
+const { play, frame } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 function run(n, name, plan, T, ghost) { const w = play(VS.id(n)), m = w.m; const s = w.st; w.ghost = !!ghost; const log = []; let st = {}, hp0 = m.hp, last = '', shots = 0, seen = new Set();
   for (let t = 0; t < T && !s.next; t += dt) { plan(t, w, s, st); S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); shots++; } if (s.msg && s.msg !== last) { last = s.msg; log.push(s.f + ' ' + s.msg); } }
   console.log('場面 ' + n + '　' + name + '：次の場面 ' + s.next + '、' + s.f + ' フレーム、敵の弾 ' + shots + ' 発、自機の耐久 ' + Math.round(hp0 / w.dmgJ) + ' → ' + Math.round(S.hpN(w)) + '\n  ' + log.join('／')); return { w, s }; }
@@ -79,3 +79,9 @@ run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.due
   while (s.clock < 3060 && w.st === s) { w.m.hp = w.m.hpMax; w.m.y = s.Y(100); w.m.vy = 0; S.step(w, { mx: 0, aimX: w.m.x + 30, aimY: w.m.y }, dt); w.m.ev.length = 0; VS.step(w, dt); if (at[got.length] && s.clock === at[got.length][0]) got.push(s.farAt[0][4] - 1 - (s.far ? 0 : 256)); }
   const w8 = play('v:8'), s8 = w8.st; w8.ghost = 1; for (let t = 0; t < 40 && s8.f < 46 * 32; t += dt) { w8.m.hp = w8.m.hpMax; S.step(w8, { mx: 0, aimX: w8.m.x + 30, aimY: w8.m.y }, dt); w8.m.ev.length = 0; VS.step(w8, dt); }
   const row = s8.farAt.map(b => b[0]).join(), ok = got.join() === at.map(q => q[1]).join() && row === '0,13,145,177'; console.log((ok ? 'ok  ' : 'NG  ') + '奥の景色の送り：場面 5 ' + got.join('・') + '、場面 8 の帯の始め ' + row + '（実機 ' + at.map(q => q[1]).join('・') + '、0,13,145,177）'); if (!ok) process.exitCode = 1; }
+// 場面 6 の始めの、母艦に乗って降りてくる動き（試作 421）：時計ごとの [地面の送り, 母艦の横, 縦] が実機と同じ（st_s6_start を進めて $19CC・$7A・$7C を記録）。自機は甲板に立ったままで、着くまで操作が効かない
+{ const at = { 1: [6, -421, -31], 24: [144, -354, 2], 72: [432, -241, 111], 84: [504, -218, 118], 144: [864, -138, 79], 204: [1224, -114, 125], 240: [1440, -114, 114], 300: [1800, -114, 124], 348: [2088, -114, 127], 384: [2273, -114, 125], 432: [2380, -114, 125] }, w = play('v:6'), s = w.st, m = w.m, bad = [];   // 無敵にしない：画面の外から入っても、やられない
+  let last = 0, done = 0, free = 0, x0 = m.x, top = 0, move = 0; const [X, Y] = s.d.ship.at;
+  for (let f = 0; f < 600; f++) { frame(w, { mx: 1, aimX: m.x + 30, aimY: m.y }); const c = s.clock; if (w.enter) { move = Math.max(move, Math.abs(m.x - x0) / S.PXM); top = Math.max(top, s.my(m.y)); } else free = free || c; if (!s.ride) { done = done || c; continue; }
+    if (at[c] && c !== last) { last = c; const g = [s.frontAt[0][2], X - s.camL, Y - s.camT]; if (g.some((v, i) => Math.abs(v - at[c][i]) > 1)) bad.push(c + ':' + g + '≠' + at[c]); at[c] = null; } }
+  const left = Object.keys(at).filter(k => at[k]), ok = !bad.length && !left.length && move < 4 && top < Y + 24 && Math.abs(done - 440) < 6 && free >= done && m.hp > 0; console.log((ok ? 'ok  ' : 'NG  ') + '場面 6 の降りてくる母艦：11 点のくい違い ' + (bad.join('、') || '無し') + (left.length ? '、見なかった時計 ' + left : '') + '、止まったのは時計 ' + done + '（原作 440 ごろ）、操作が戻るのは ' + free + '（原作 444 まで）、それまで自機が動いた幅 ' + move.toFixed(1) + ' px'); if (!ok) process.exitCode = 1; }

@@ -82,7 +82,7 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   const w3 = play('v:7'), s3 = w3.st; w3.ghost = true; frame(w3); const b = { x: w3.m.x + 60 * P, y: w3.m.y + 60 * P, vx: 0, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, mv: 'beam32', guard: 'stop', dir: 1, sp: 2.5, tx: s3.mx(w3.m.x + 48 * P), tv: 1, t: 0, solidFrom: Infinity }; w3.shots.push(b);
   const x0 = b.x; let still = 0, v30 = 0; for (let i = 0; i < 30; i++) { frame(w3); if (b.t <= 24 && b.x === x0) still++; if (b.t === 30) v30 = b.vx / VPF; }
   // 場面 6 の落とす物 drop6：上がって、縦の速さが 0 になった f に自機へ速さ 2
-  const w6 = play('v:6'); w6.ghost = true; frame(w6); const d = { x: w6.m.x + 80 * P, y: w6.m.y + 40 * P, vx: 0, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'drop6', guard: 'stop', t: 0, solidFrom: Infinity }; w6.shots.push(d);
+  const w6 = play('v:6', { enter: false }); w6.ghost = true; frame(w6); const d = { x: w6.m.x + 80 * P, y: w6.m.y + 40 * P, vx: 0, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'drop6', guard: 'stop', t: 0, solidFrom: Infinity }; w6.shots.push(d);
   let up = 0; for (let i = 0; i < 30 && !d.aim; i++) { frame(w6); up++; } const sp6 = Math.hypot(d.vx, d.vy) / VPF;
   const ok = okG && vx64 === 0 && Math.abs(vmin + 2) < 1e-9 && still === 24 && v30 > 2.8 && v30 < 2.95 && up === 21 && Math.abs(sp6 - 2) < 1e-6;
   console.log((ok ? 'ok  ' : 'NG  ') + '盾（傷）：' + res.join('・') + '／山なりの物：64 f の横 ' + vx64 + '・下向きの最大 ' + vmin.toFixed(3) + '／種類 32 の弾：止まった ' + still + ' f・30 f 目の速さ ' + v30.toFixed(3) + '／場面 6 の落とす物：' + up + ' f で向きを決め、速さ ' + sp6.toFixed(3) + '（原作：前の stop だけ 0、64 f で 0・2、24 f・2.5＋0.0625×6、21 f・2）'); if (!ok) process.exitCode = 1; }
