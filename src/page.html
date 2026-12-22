@@ -479,6 +479,7 @@ const ART = /*ART*/;
       e1e: en => { SP('s2e1e', en.x, en.y, Math.floor(ft / 4)) || sp2('s2e1e', en); },
       e22: en => { sp2('s2e22', en); },
       e28: en => { sp2('s2e22', en, true); },
+      e28p: en => { const b = enBox(en); R(ax(b[0]), ay(b[3]), (b[2] - b[0]) / PX, (b[3] - b[1]) / PX, '#8a8f98'); },   // 切り離した部品。原作の絵は取っていない【仮】
       bpod: en => { sp2('s2e22', en, true); },   // ボスの場の物（$82:AF07）。原作の絵は取っていない【仮】。前にこの役をしていた $28 と同じ描き方
       boss: en => { SP('s2boss', en.x, en.y, 0) || sp2('s2boss', en); },
       brock: en => { sp2('s2bossrock', en); },
