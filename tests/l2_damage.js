@@ -19,7 +19,7 @@ console.log('歩く機体の弾（式の値 近 24・中 21・遠 4。原作は�
 { for (const nm of ['GL', '150BZ']) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; m.wv = S.leynosArms();
     const id = S.LWPN.name.indexOf(nm); m.wv.slots = [id]; m.wv.cur = 0; for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
     const fr = S.frame(m), en = { type: 'tgt', x: fr.muz[0] + 30 * S.PXM, y: fr.muz[1] - 0.5, hp: 1000, hr: [1.5, 3] }; w.enemies = [en]; let hit = null;
-    for (let i = 0; i < 240 * 2 && hit == null; i++) { const h0 = en.hp; S.step(w, { fire: i < 2, aimX: en.x, aimY: fr.muz[1] }, dt); if (en.hp < h0) hit = (h0 - en.hp) / S.MG.dmg; }
+    for (let i = 0; i < 240 * 2; i++) { S.step(w, { fire: i < 2, aimX: en.x, aimY: fr.muz[1] }, dt); } hit = (1000 - en.hp) / S.MG.dmg || null;   // 爆発は続く（〔試作 344〕前は一度に入れていたので、当たった拍だけを見ていた）
     console.log('レイノス ' + nm + '：1 発で的が減った量（威力の単位）' + (hit == null ? '当たらず' : hit.toFixed(1))); } }
 // 4. レイノスの BURST（レイノス 解析 32。プ）：撃った向きに 6 px／f → 下へ 0.5 px／f（48 f）と斜め上へ（±2, −2）px／f をくり返し、10 秒で消える。4 フレームごとに重なった敵 1 つへ威力 1
 { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; m.wv = S.leynosArms(); m.wv.slots = [14]; m.wv.cur = 0;

@@ -7,10 +7,20 @@
   cd    間（f）＝ 行の 22 バイト目 ＋ 1（プ。70 行で実と合う）
   rel   込め直し（f。最後の 1 発から次の 1 発まで）＝ 間 ＋ 21 バイト目 ＋ 1（プ）
   mag   弾倉 ＝ 語 4、res 予備の弾倉 ＝ 語 9（プ。1 回撃つと 1 減る。弾が何個出ても 1：実）
-  v     弾の速さ（px/f）＝ 語 12 ÷ 16（プ）。ミサイルは測った出たときの速さ v と、毎フレームの速さの増え acc（測った最後の 10 フレームの傾き）
+  z     画面の倍率の値 ＝ 37 バイト目 × 16（プ＋実。検証 296.1）。255 は「変えない」なので欄を持たない
+  v     弾の速さ（px/f）＝ 語 12 ÷ 16（プ）
+  誘導弾（k: 'ms'。プ＋実：検証 296.2・296.3、道具 l2pmsl.py）：押すたびに 1 回（hold 0）。角の単位は 1024 分の 1 周
+    n 1 回の弾の数 ＝ 20 バイト目 ÷ 4（弾もこの数だけ減る）、cd ＝ 22 バイト目（符号つきの 1 バイト。負なら待ちなし）
+    ang [1 発目, 次の弾ごとに足す角] ＝ 34・35 バイト目（符号つき）× 4。機体の向きの水平から、負が上。gap 弾ごとに下へずらす px ＝ 31 バイト目
+    v 出たときの速さ・acc 1 f の増え ＝ 語 12 ÷ 16 ×（41 バイト目 × 16、44 バイト目）÷ 256。accAt 加速が始まる f ＝ 256 − 40 バイト目
+    homeAt 追い始める f ＝ 256 − 36 バイト目（0 なら追わない）、turn 1 f に回る量 ＝ 45 バイト目
+    種類 35（MSL.100-S）だけ：turn は弾ごとに 1〜64 の乱数、その量で回るのは 4 f に 1 f の割合（turnP）、同時に 48 発まで（cap）
+    vmax 速さの上限（RL-V4 だけ。実：31 で止まる）
+    〔訂正 試作 344〕前は「選んでいる枠」に行を書いて測った値（解析 49。原作の遊びでは通らない道）で、照準の向きへまっすぐ飛び、押し続けて撃てた
+  bl    敵か地形に当たった後の爆発（sim.js の BLAST）。種類（1 バイト目）24・25・28・35 は 's'、3・26・29 は 'b'（検証 297.3。プ。長さの実測は 24〜26・35 だけ）。続く間は毎 f 遠の威力
   life  命（f）＝ 32 バイト目（プ。実の命と合う）
   pw    威力 近・中・遠 ＝ 語 19〜21（符号つき。プ）。傷は当たった時に的の装甲で数える：四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0（プ：$06033088。sim.js の armDmg。検証 162 章）。
-        ミサイルは当たったときいつも近（実：MSL.45-A で 348）。〔試作 297〕前は装甲の行 4（700・20000）で数えた傷を持っていた
+        誘導弾は境 bd を持たないので、じかに当たった時はいつも近（実：MSL.45-A で 348）。〔試作 297〕前は装甲の行 4（700・20000）で数えた傷を持っていた
   pt    弾の種類（装甲の表の列）＝ 4 バイト目の下 2 ビット（プ：解析 43、romtools/leynos2_damage.py）
   bd    近・中の境（弾が出てからのフレーム数）＝ 44・45 バイト目（プ）
   kr    運動エネルギーの比 ＝ 語 19（近の威力）÷ MG-100 の 1000
@@ -19,18 +29,20 @@
   sp    弾のばらつき：['p', 幅] は向きと直角の速さ ±幅 px/f（向きの速さが変わらない武器）、['r', 幅] は向きを ±幅 度（実。測った最大。原作は乱数、試作は等しい間隔）
   grp   1 回の弾は同じ相手に 1 回だけ（散弾。実：SG-V20 の傷は 1 発で 1 回。解析 51）。同じ形の散弾（SG-V*）にも同じ決まりを使う【推定】
   back  粒の出る所が向きに沿ってばらける幅（px。実：SG-V20、解析 45）。同じ形の散弾にも同じ値【推定】
-入れない行：番号 2〜10・62・63・70〜73（武器の選ぶ一覧の外の行。解析 07 の 1 章の注。拳・盾・スクリーンと、名前が（?）の 3 つ。8〜10 は間が表の式と合わない）、51〜54（レーザー。光の線は別の作り）、59 MSL.100-S（斉射の決まりが表の値と合わない。解析 49 の 2 章）。
+入れない行：番号 2〜10・62・63・70〜73（武器の選ぶ一覧の外の行。解析 07 の 1 章の注。拳・盾・スクリーンと、名前が（?）の 3 つ。8〜10 は間が表の式と合わない）、51〜54（レーザー。光の線は別の作り）。〔訂正 試作 344〕59 MSL.100-S は「斉射の決まりが表の値と合わない」として入れていなかったが、検証 296.3 で合うと分かったので入れた。
 """
 import os, sys, json, struct, math, re
 from collections import Counter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, 'assets', 'original', 'romdata', 'leynos2')
 R = json.load(open(os.path.join(D, 'weapon_rows.json'))); F = json.load(open(os.path.join(D, 'weapon_fire.json')))
-SKIP = {2, 3, 4, 5, 6, 7, 8, 9, 10, 62, 63, 70, 71, 72, 73, 51, 52, 53, 54, 59}
-MISSILE = {41, 42, 43, 44, 45, 46, 60}   # 止まった所から速くなる弾（実：出たときの速さが 1 px/f 未満）
+SKIP = {2, 3, 4, 5, 6, 7, 8, 9, 10, 62, 63, 70, 71, 72, 73, 51, 52, 53, 54}
+MISSILE = {24, 25, 26, 35}   # 誘導弾の種類（行の 1 バイト目。撃つ処理 $0602E790 が選びかえずに出す種類。検証 296.2）
+BLAST = {24: 's', 25: 's', 28: 's', 35: 's', 3: 'b', 26: 'b', 29: 'b'}   # 当たった後の爆発の大きさ（検証 297.3）
+def s8(v): return v - 256 if v >= 128 else v
 def mode(xs): return Counter(xs).most_common(1)[0][0] if xs else None
 def sgn(p): return p - 65536 if p >= 32768 else p
-def fmt(x): return ("'%s'" % x) if isinstance(x, str) else ('%.4f' % x).rstrip('0').rstrip('.') if isinstance(x, float) else str(x)
+def fmt(x): return ("'%s'" % x) if isinstance(x, str) else ('%.5f' % x).rstrip('0').rstrip('.') if isinstance(x, float) else str(x)
 def row(k):
     w = R[str(k)]; b = b''.join(struct.pack('>H', v) for v in w); m = F[str(k)]['modes']
     hold = m['hold']['shots'] >= 3; src = m['hold'] if hold else m['(4, 2)']
@@ -38,10 +50,12 @@ def row(k):
     cd = b[22] + 1; mag = w[4]; res = w[9]; rel = cd + b[21] + 1 if res else 0
     pw = [sgn(w[19]), sgn(w[20]), sgn(w[21])]; o = {'hold': int(hold), 'cd': cd, 'n': n, 'mag': mag, 'res': res, 'rel': rel}
     fs = [x for mm in m.values() for x in mm['first_shot'] if 'v0' in x]
-    if k in MISSILE:
-        sh = [x for x in fs if 'vs' in x][0]; sp = [math.hypot(*v) for v in sh['vs']]; t = sp[-10:]
-        acc = sum((t[i + 1] - t[i]) for i in range(len(t) - 1)) / (len(t) - 1)
-        o.update({'k': 'ms', 'v': round(sp[0], 4), 'acc': round(acc, 4), 'life': b[32], 'pw': [pw[0]] * 3})
+    if b[1] in MISSILE:
+        n = b[20] // 4; S = w[12] / 16; salvo = b[1] == 35
+        o.update({'k': 'ms', 'hold': 0, 'cd': max(0, s8(b[22])), 'n': n, 'ang': [s8(b[34]) * 4, s8(b[35]) * 4], 'v': S * b[41] * 16 / 256, 'acc': S * b[44] / 256, 'accAt': 256 - b[40], 'life': b[32], 'pw': pw})
+        if b[31]: o['gap'] = b[31]
+        if b[36]: o.update({'homeAt': 256 - b[36], 'turn': 64 if salvo else b[45]})
+        if salvo: o.update({'turnP': 0.25, 'cap': 48})
         if F[str(k)]['name'] == 'RL-V4': o['vmax'] = round(max(x['speed_max'] for x in fs), 4)   # 実：31 で止まる
     else:
         v = w[12] / 16; o.update({'k': 'gun', 'v': v, 'life': b[32], 'pw': pw, 'bd': [b[44], b[45]]})
@@ -51,8 +65,10 @@ def row(k):
                 if max(vx) - min(vx) < 0.01: o['sp'] = ['p', vy]
                 else: o['sp'] = ['r', round(max(abs(x['deg0']) for x in fs), 1)]
         if F[str(k)]['name'].startswith('SG-'): o.update({'grp': 1, 'back': 15})
+    if b[1] in BLAST: o['bl'] = BLAST[b[1]]
+    if b[37] != 255: o['z'] = b[37] * 16
     o['pt'] = b[4] & 3; o['kr'] = round(sgn(w[19]) / 1000, 4)
-    keys = ['k', 'hold', 'cd', 'n', 'mag', 'res', 'rel', 'v', 'acc', 'vmax', 'life', 'pw', 'pt', 'bd', 'kr', 'sp', 'grp', 'back']
+    keys = ['k', 'z', 'hold', 'cd', 'n', 'mag', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'cap', 'life', 'pw', 'pt', 'bl', 'bd', 'kr', 'sp', 'grp', 'back']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (F[str(k)]['name'], body)
 def lines(): return [row(k) for k in sorted(map(int, F)) if k not in SKIP]
