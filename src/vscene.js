@@ -46,11 +46,10 @@ const VS = (function () {
     cam(w, true); return s;
   }
   function cam(w, snap) { (SCN[w.st.n].cam || vcam)(w, snap); }   // カメラは場面の表の欄 cam（レイノス2 の任務は l2scene.js の l2cam）。無ければヴァルケンの送り方 vcam
-  function vcam(w, snap) { // ステージ3 と同じ送り方：右向きなら自機が画面の横 80、左向きなら 176。縦は 144（仮）
-    const s = w.st, m = w.m, px = s.mx(m.x), py = s.my(m.y), k = snap ? 1e9 : 1;
-    const lo = s.limL || 0, hi = Math.max(lo, s.limR != null ? s.limR : Math.max(0, s.W - s.vw)), tL = A.clamp(px - (m.facing > 0 ? 80 : 176), lo, hi), tT = A.clamp(py - 144, 0, Math.max(0, s.H - s.vh));
-    const vx = (Math.abs(m.vx) / PX + 90) / FPS * k, vy = (Math.abs(m.vy) / PX + 90) / FPS * k;
-    if (!s.auto) s.camL += A.clamp(tL - s.camL, -vx, vx); s.camT += A.clamp(tT - s.camT, -vy, vy);   // 勝手に進む画面（場面 16）では、横は場面が決める
+  function vcam(w, snap) { // ステージ1〜3 と同じ送り方（VM.view・VM.follow）
+    const s = w.st, m = w.m, lo = s.limL || 0, hi = Math.max(lo, s.limR != null ? s.limR : Math.max(0, s.W - s.vw)), T = VM.view(s.mx(m.x), s.my(m.y), m.facing, [lo, hi, 0, Math.max(0, s.H - s.vh)]);
+    if (s.auto) T[0] = s.camL;   // 勝手に進む画面（場面 16）では、横は場面が決める
+    VM.follow(s, T, m.vx / PX, m.vy / PX, snap ? Infinity : 1 / FPS);
   }
   // 会話の文：id（バンク $85 の会話の番地）を渡すと、原作の絵の版では原作の文（VKTEXT。tools/build.py が入れる）を、話す人ごとの頁で出す（頁の時間は会話の係 src/talk.js）。無い版と試験では、こちらで書いた短い文 t。
   //  【案】原作は文が出ている間ゲームが止まり、ボタンで送る。ここでは止めない（レイノスと同じ）
@@ -243,7 +242,7 @@ const VS = (function () {
   // 撃たれたあとの点滅 ＋14（検証 16.1。プ）：耐久が減った f に 10 を入れ、毎 f 1 ずつ下げる（$82:8000）。試作は耐久の減りで撃たれたと見る（flee36 と同じ見方）。種類 66・12 の考える処理が読む
   const blink14 = e => { if (e.hpL !== undefined && e.hp < e.hpL) e.b14 = VAI.b14; else if (e.b14 > 0) e.b14--; e.hpL = e.hp; };
   // 武器 $84:9FD5 の機体（種類 36・12・66・68・6C）：毎 f 自機の方へ向き直し（$84:A104）、撃てる向き（sim.js の vAim）の中なら銃口 mz から自機をねらう
-  const gun9FD5 = (w, e, mz, dmg) => { const m = w.m, side = m.x > e.x ? 1 : -1, o = { x: e.x + side * mz[0] * PX, y: e.y + mz[1] * PX }; if (A.vAim(m.x - o.x, m.y - o.y)) aimed(w, o, 2.5, dmg); };   // 向きは銃口から自機の胴へ（弾の向きと同じ）で見る。原作は物の位置どうしの差【推定】
+  const gun9FD5 = (w, e, mz, dmg) => { const m = w.m, side = m.x > e.x ? 1 : -1, o = { x: e.x + side * mz[0] * PX, y: e.y + mz[1] * PX }; if (A.vAim(m.x - e.x, m.y - e.y)) Object.assign(aimed(w, e, 2.5, dmg), o); };   // 撃てるかも弾の向きも、機体の位置から自機の位置への向き。弾は銃口からその向きに平行に出る（$84:A190・$84:A120。検証 157.3。プ）。〔訂正 試作 343〕前は銃口から自機へねらった【推定】
   const flee36 = e => { if (e.seen === undefined) e.seen = e.hp; e.flee = e.hp < e.seen; if (e.flee) e.seen = Math.max(e.hp, e.seen - 1); };   // 種類 36 の ＋36（e.seen）：出た時の耐久。耐久と違う間 1 f に 1 下げ、その間は逃げる（$82:A418）
   const P7 = {
     0x32: (w, e, em) => { const m = w.m; if (!e.d7 || e.age % 64 === 0) e.d7 = m.x - 32 * PX > em.x ? 1 : -1; return { mx: e.d7, jump: e.age > 0 && e.age % 256 === 0 }; },
@@ -563,6 +562,16 @@ const VS = (function () {
     const to = pw < S14.mid[0] || pw >= S14.mid[1] ? S14.to[2] : m.facing < 0 ? S14.to[0] : S14.to[1];
     const em = e.w && e.w.m, up = dy + S14.up < 0;   // up：原作が上を押す（自機が上）
     return { mx: to < es ? -1 : 1, jump: em && A.inAir(em) ? up : dy >= S14.drop || Math.abs(ps - es) < S14.near || (s.f & 255) === 0 }; }
+  // 場面 14 の部品 2 個の砲（処理 $82:DAD7・$82:E955・$84:9F35。検証 134.2・試作 343。プ＋実）：数え b.n は毎 f 進み、印 $7A（突進を 1 回終えたあと）が立っていて every に届いたら 1 発撃って 0 に戻す。
+  //  部品の耐久が low 未満になると every は半分。撃つ向きは砲の向き b.a8（始め 0 ＝ 上）で、自機の向き（32 方向）へ毎 f 2/256 周回る。時計の away のビットが 0 の間（128 f のうち 32 f）は、目標が自機と反対の向きになる
+  //  （〔訂正〕検証 134.2 の「＋22.5°」は 32 方向の番号に ＋16 なので 180°。実 1335/1398 f）。自機が横か縦に far px 以上離れている間は回らない。弾は部品から r px 先に、速さ v・傷 dmg。
+  //  〔訂正 試作 343〕前は突進が終わった f にだけ、自機をねらって 1 発ずつ撃った
+  const BIT14 = { every: 60, low: 333, away: 0x60, far: 256, r: 32, v: 2.5, dmg: 12 };
+  function gun14(w, s, b) { const m = w.m, Q = BIT14, dx = m.x - b.x, dy = m.y - b.y; b.n = b.n || 0; b.a8 = b.a8 || 0;
+    if (Math.abs(dx) < Q.far * PX && Math.abs(dy) < Q.far * PX) b.a8 = VM.turn8(b.a8, (VM.dir32(dx, dy) + (s.f & Q.away ? 0 : 128)) % 256);
+    if (s.flag7a && b.n >= (b.hp < Q.low ? Q.every / 2 : Q.every)) { b.n = 0; const [ox, oy] = VM.e7d3(b.a8, Q.r), [vx, vy] = VM.e7d3(b.a8, Q.v);   // 画面の差（y は下が正）
+      w.shots.push({ x: b.x + ox * PX, y: b.y - oy * PX, vx: vx * VPF, vy: -vy * VPF, life: 8, big: 1, own: 0, dmg: Q.dmg, art: 'shotEn' }); }
+    b.n++; }
   SCN[14] = {
     start(s, w) { const m = w.m; A.fullHp(w, 256); const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', vart: 'v14ace', x, y: m.y, hp: 5500, hp0: 5500, age: 0, pilot: (w2, e) => acePilot(s, w2.m, e) };
       s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5); },
@@ -570,7 +579,7 @@ const VS = (function () {
       if (e.hp > 0) { e.age++; const c = e.age & 127, side = m.x > e.x ? 1 : -1, y = e.y + 20 * PX;
         if (tlist(e, TLC78A) && s.flag7a && Math.abs(m.y - y) < 32 * PX) shotH(w, e.x + side * 48 * PX, y - 13 * PX, side, 3, 6);
         // 武器（解析 40）：$84:C86A。印 $7A が立っていて（突進を 1 回終えたあと）、自機との縦の差が 32 px より小さいとき、間合いの表 $83:C78A（80・12・12・12・12・32 のくり返し）で、前へ横 3 px／f の弾。出る所は前 48 px・上 13 px。
-        // 突進（$82:DA2D、$84:C9C3〜CA27。解析 34）：自機の横へ寄りつづける（原作は 0.125 px／f² の加速）。長くて 128 フレーム。当たると 32 の傷と、はじき飛ばし（自機 4 px／f）。突進が終わると印（$7E007A）が立ち、部品 2 個が 1 発ずつ撃つ。突進に入る条件（$84:C933。解析 38）：ふつうの状態で 104 フレーム（0x68）たつと突進。耐久力が 1833（0x729）より少ないと、120 フレームごとに前に 5 つ縦に並べて物を出す（$84:C8C1、ひな形 $83:C806。中身は下の解析 75 のとおり）
+        // 突進（$82:DA2D、$84:C9C3〜CA27。解析 34）：自機の横へ寄りつづける（原作は 0.125 px／f² の加速）。長くて 128 フレーム。当たると 32 の傷と、はじき飛ばし（自機 4 px／f）。突進が終わると印（$7E007A）が立ち、部品 2 個が撃ちはじめる（gun14）。突進に入る条件（$84:C933。解析 38）：ふつうの状態で 104 フレーム（0x68）たつと突進。耐久力が 1833（0x729）より少ないと、120 フレームごとに前に 5 つ縦に並べて物を出す（$84:C8C1、ひな形 $83:C806。中身は下の解析 75 のとおり）
         if (!(e.dashT > 0)) { e.calm = (e.calm || 0) + 1; if (e.calm >= 104) { e.dashT = 128; e.calm = 0; } }
         // 耐久 1833 未満：120 フレームごとに 5 つの物（ひな形 $83:C806：耐久力 72）を出す（$84:C8C1）。出る所は相手の位置で、前 64 px・上 40 px から 18 px おきに縦に並ぶ目標へ寄る（$82:E6AF）。
         //  32 フレームたつと、そのとき自機のいる向きへ 1 px／f でまっすぐ飛ぶ（$82:DB8A：$82:E8AA で向き、$82:E7D7 で速さ 1）。自機に触れると傷 8 で消える（$82:DBDD。自機が $82:89CD の状態なら傷なし）。撃たれて耐久力が尽きても消える。解析 75（プ）。試作 194 までは横へ飛ぶ弾にしていた
@@ -578,8 +587,7 @@ const VS = (function () {
         let endDash = 0; if (e.dashT > 0 && --e.dashT === 0) endDash = 1;
         if (e.dashT > 0 && A.touchMe(w, [e.x - 16 * PX, y - 16 * PX, e.x + 16 * PX, y + 16 * PX])) { A.hurt(w, 32); A.knockMe(w, side * 4 * VPF); e.dashT = 0; endDash = 1; }   /* 体当たりは突進の間だけ（$84:C9E6〜：当たると傷 32、自機を 4 px／f はじき、相手は 2 px／f で戻り、突進を終える）。箱は相手 32×32（$82:D9CF・D9EA の ＋08）と自機（原作 20×40。試作は胴体の形）の重なり。解析 69 */
         if (endDash) s.flag7a = 1;
-        if (endDash) for (const b of s.bits) if (b.hp > 0) aimed(w, b, 2.5, 12);
-        for (const b of s.bits) if (b.hp > 0) { const q = [[24, -40], [48, -64], [56, -24], [64, 8]][b.k * 2 + ((s.f >> 9) & 1)], tx = e.x + (b.k ? 1 : -1) * q[0] * PX, ty = y - q[1] * PX; b.svx = ((b.svx || 0) + (tx - b.x) / 32) / 2; b.svy = ((b.svy || 0) + (ty - b.y) / 32) / 2; b.x += b.svx; b.y += b.svy; } }   /* 寄り方は $82:E6AF（速さ ＝（速さ ＋ 目標までの距離÷32）÷2。縦横とも。$82:DB1E。解析 69） */
+        for (const b of s.bits) if (b.hp > 0) { const q = [[24, -40], [48, -64], [56, -24], [64, 8]][b.k * 2 + ((s.f >> 9) & 1)], tx = e.x + (b.k ? 1 : -1) * q[0] * PX, ty = y - q[1] * PX; b.svx = ((b.svx || 0) + (tx - b.x) / 32) / 2; b.svy = ((b.svy || 0) + (ty - b.y) / 32) / 2; b.x += b.svx; b.y += b.svy; gun14(w, s, b); } }   /* 寄り方は $82:E6AF（速さ ＝（速さ ＋ 目標までの距離÷32）÷2。縦横とも。$82:DB1E。解析 69） */
       for (const d of s.drones || []) { if (d.hp <= 0) continue; d.t++;
         if (d.ph > 0) { d.ph--; d.svx = ((d.svx || 0) + (d.tx - d.x) / 32) / 2; d.svy = ((d.svy || 0) + (d.ty - d.y) / 32) / 2; d.x += d.svx; d.y += d.svy; if (d.ph === 0) { const dx = m.x - d.x, dy = m.y - d.y, L = Math.hypot(dx, dy) || 1; d.fvx = dx / L * PX; d.fvy = dy / L * PX; } }
         else { d.x += d.fvx; d.y += d.fvy; }

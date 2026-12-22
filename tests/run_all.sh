@@ -58,6 +58,7 @@ if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 4�
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 5・6（大気圏突入）の進行"; node valken_scene56.js; fi
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 7（地上の基地）の飛ぶ機体とミサイル"; node valken_scene7.js; fi
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 10 を抜ける所（終わりの物体）"; node valken_exits.js; fi
+if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 14 の部品の砲・画面の送り（検証 134・148）"; node valken_sc14.js; fi
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 16 の種類 70・72・76（解析 81）"; node valken_s16.js; fi
 if [ -f ../assets/original/vscenes.js ]; then echo "== ヴァルケン 場面 16 の 7A・78、場面 10 の 60、場面 17（解析 83）"; node valken_83.js; fi
 echo "== ヴァルケン ステージ1 の時間で円盤を出す仕掛け（解析 84 の 11 章）"; node valken_saucer.js
