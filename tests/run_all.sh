@@ -36,6 +36,7 @@ echo "== 転倒と跳びの速さ（倒れて滑る間に速くならない・�
 echo "== 弾の当たりの形（脚まで。設計の見直し 62）"; node leg_hit.js
 echo "== 照準の回る速さと武器の重さ（設計の見直し 63）"; node aim_weight.js
 echo "== 走りながら跳ぶ（設計の見直し 64）"; node jump_go.js
+echo "== 崖から歩いて出る・壁ぎわを噴いて上がる（設計の見直し 72）"; node ledge.js
 echo "== 跳ぶ高さ（原作と比べる。設計の見直し 65）"; node jump_height.js
 echo "== 磁石の靴（無重力の床）"; node magnet.js
 if [ -f ../assets/original/stage3data.js ]; then echo "== ステージ3 の仕掛け"; node stage3_func.js; fi
