@@ -277,12 +277,13 @@ function topOf(r, x) { return r[5] === undefined ? r[2] : r[5] + (r[6] - r[5]) *
 function botOf(r, x) { return r[8] === undefined ? r[3] : r[8] + (r[9] - r[8]) * clamp((x - r[0]) / (r[1] - r[0]), 0, 1); }   // 下の面（r[8], r[9] = 左端・右端の高さ。天井の坂。なければ水平 r[3]）
 // 地図の四角（px、y は下が正。[x0, y0, x1, y1, 種類, 左の上, 右の上, 左の下, 右の下]。傾きの欄は傾いた物だけ）を、世界の四角（m）に直す。H：地図の高さ px、px：1 px の長さ。どの面の係もこれを使う
 const mapRect = (r, H, px) => { const y = v => (H - v) * px, o = [r[0] * px, r[2] * px, y(r.length > 5 ? Math.min(r[5], r[6]) : r[1]), y(r[3]), r[4] || 0]; if (r.length > 5) o.push(y(r[5]), y(r[6])); if (r.length > 7) { o[8] = y(r[7]); o[9] = y(r[8]); } return o; };
-// 地図の左右の外の地形（W × H px の地図。rects：地図の四角 px）〔試作 380〕：
-//  自機が地図の中から出られない壁は、ここでは作らない：面の状態の欄 bound から game.js の sides が置く（物と弾は原作と同じく通りこして、画面の外で消える。検証 353.2）
-//  地形は端の高さのまま横 F px 外へ続ける（端に触れる四角ごとに平らな四角を足す）：歩く物が地図の外で底なしに落ちないように【案】。F は、128 f ごとにしか向きを決めない機体が行き過ぎる長さ（最高速 1.44 px/f で 184 px）より長く
-const mapSides = (rects, W, H, px, F = 320) => { const on = [];
-  for (const r of rects) { const s = r.length > 5, b = r.length > 7; if (r[0] <= 0) on.push([-F, s ? r[5] : r[1], 0, b ? r[7] : r[3], r[4]]); if (r[2] >= W) on.push([W, s ? r[6] : r[1], W + F, b ? r[8] : r[3], r[4]]); }
-  return on.map(r => mapRect(r, H, px)); };
+// 地図の四角の一覧（px。W × H px の地図）を、世界の四角にする。3 作品のどの面の係もこれを使う（設計の見直し 86）：
+//  地図の端に触れる地形は、四方とも外へ F px 続く：歩く物が地図の外で底なしに落ちたり、天井や壁の外へ抜けたりしないように【案】。端に触れる地形が無い所は、外も空いている。
+//  F は、128 f ごとにしか向きを決めない機体が行き過ぎる長さ（最高速 1.44 px/f で 184 px）より長く。坂は、端の高さの平らな四角を横に足す。下から抜けられる床は横にだけ続く
+//  自機が地図の中から出られない壁は、ここでは作らない：game.js の sides が置く（物と弾は原作と同じく通りこして、画面の外で消える。検証 353.2）
+const mapRects = (rects, W, H, px, F = 320) => rects.flatMap(r => { const [a, b, c, d, k] = r, up = b <= 0 && !k ? -F : b, dn = d >= H && !k ? H + F : d;
+  if (r.length <= 5) return [[a <= 0 ? -F : a, up, c >= W ? W + F : c, dn, k]];
+  const w = r.length > 7, q = r.slice(); if (!w) q[3] = dn; const o = [q]; if (a <= 0) o.push([-F, r[5], 0, w ? r[7] : dn, k]); if (c >= W) o.push([W, r[6], W + F, w ? r[8] : dn, k]); return o; }).map(r => mapRect(r, H, px));
 function thinAt(x, y, k) { for (const r of SOLIDS) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
 function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
 
@@ -897,12 +898,6 @@ function legPose(m, ft) { const P = m.P, f = m.facing, hj = frame(m).hip, L1 = P
   q.sole = u => [q.ax + f * (u * Math.cos(q.foot) + P.ankle * Math.sin(q.foot)), q.ay + u * Math.sin(q.foot) - P.ankle * Math.cos(q.foot)]; return q; }   // sole(u)：足裏の、足首の真下から前へ u m の点
 
 // 試験用：機体を倒す。向いている側へ（dir = +1）か、背中側へ（dir = -1）、回る速さと横の速さを足す
-// 無重力の場面で、自機を地図の中にとどめる（地図の端を壁とみなす。壁に当たったら、その向きの速さを 0 にする。押し返す力は足さない）
-// 原作は自機が画面・地図の外へ出られない。試作は地図の端だけを壁にした【案】（通しの確認 2026-12-04 で、右を押しつづけると地図の外へ何百万 px も飛んでいったため）
-function keepInside(m, x0, x1, y0, y1) { let dx = 0, dy = 0;
-  if (m.x < x0) { dx = x0 - m.x; if (m.vx < 0) m.vx = 0; } else if (m.x > x1) { dx = x1 - m.x; if (m.vx > 0) m.vx = 0; }
-  if (m.y < y0) { dy = y0 - m.y; if (m.vy < 0) m.vy = 0; } else if (m.y > y1) { dy = y1 - m.y; if (m.vy > 0) m.vy = 0; }
-  if (dx || dy) { m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; } } }
 function topple(m, dir) { const d = dir * m.facing; m.om -= d * 3.6; m.vx += d * 1.5; }
 function impulse(m, px, py, jx, jy) {
   m.vx += jx / m.P.M; m.vy += jy / m.P.M;
@@ -1182,9 +1177,9 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     m.over = on ? y0 : low; }
   const nBody = pts.length;
   if (sup.length) { pts.push([hip[0] - 0.9, yS + 1.6], [hip[0] + 0.9, yS + 1.6], [hip[0] - 0.9, yS + 2.6], [hip[0] + 0.9, yS + 2.6]); } // 脚の高さでも壁に当たる
-  // 自機だけに当たる見えない壁（w.sides。game.js の sides が置く：画面の端・自機を押す壁・動ける範囲）：当たるのは自機の体だけ（弾・足・敵の機体は素通り）。無敵（試験用）の無重力では、地形と同じくすり抜ける。
+  // 自機だけに当たる見えない壁（w.sides。game.js の sides が置く：画面の端・自機を押す壁・動ける範囲）：当たるのは自機の体だけ（弾・足・敵の機体は素通り）。無敵（試験用）でも止まる（無重力の無敵は地形をすり抜けるので、これが無いと地図の外へ飛び続ける。設計の見直し 86）
   //  壁は厚みの無い片側の面：n＝内側を向いた向き [nx, ny]（どちらかが 0）、at＝面の位置（その軸の m）、v＝面の速さ。押し返す深さは gProbe までで頭打ち（遠く外に置かれた体を、はじき飛ばさずに戻す）
-  if (w.sides && !(w.ghost && gM === 0)) for (const { n: [nx, ny], at, v } of w.sides) for (const wp of pts) { const d = nx * (at - wp[0]) + ny * (at - wp[1]); if (d > 0) press(wp, [0, 0, 0, 0, 0, undefined, undefined, v], nx, ny, Math.min(d, P.gProbe)); }
+  if (w.sides) for (const { n: [nx, ny], at, v } of w.sides) for (const wp of pts) { const d = nx * (at - wp[0]) + ny * (at - wp[1]); if (d > 0) press(wp, [0, 0, 0, 0, 0, undefined, undefined, v], nx, ny, Math.min(d, P.gProbe)); }
   for (const [i, wp] of pts.entries()) {
     const r = (w.ghost && gM === 0) ? null : solidAt(wp[0], wp[1]); if (!r) continue; // 無敵（試験用）：無重力では地形をすり抜ける
     // 一番近い面へ押し出す
@@ -1407,10 +1402,10 @@ function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
   if (!en.w) {
     const sw = newWorld(PS), EP = sw.m.P; sw.enemies = []; sw.items = [];
-    // 出し方の決まり 1 つ〔試作 379〕：出す側は位置と速さ（vx0・vy0 m/s、上が＋）だけを渡す。足もとが地面より上にあれば宙に、地面に着いているか埋まっていれば地面に立って出る（検証 352.6）。
+    // 出し方の決まり 1 つ〔試作 379〕：出す側は位置と速さ（vx0・vy0 m/s、上が＋）だけを渡す。足もとが地面より上にあれば宙に、地面に着いているか埋まっていれば地面の高さに出て、床へ引く力（重力）があれば立つ（検証 352.6・381.2。〔訂正 試作 405〕前は無重力でも立って出て、噴射の働かない「立った足」のまま床から離れられない機体があった）。
     //  前は印 air を付けた物だけを宙に出していて、付け忘れた物が次の拍に真下の地面へ移っていた。cen の物の en.y は胴の中心、ほかは足もと
-    const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, g = groundAt(en.x, f0 + up), em = sw.m, on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：胴の中心から見下ろした地面。〔訂正 試作 353〕前は自機だけの壁（場の限界）の底に立って出ることがあった
-    em.x = en.x - EP.hip[0]; em.y = fy + up; em.feet.forEach(f => { f.x = en.x; f.y = fy; f.st = on ? 'ST' : 'AIR'; if (!on) { f.phi = 0; f.om = 0; } });
+    const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, g = groundAt(en.x, f0 + up), em = sw.m, on = g >= f0 - 1e-6, fy = on ? g : f0, st = on && G > 0;   // f0：足元の高さ。g：胴の中心から見下ろした地面。〔訂正 試作 353〕前は自機だけの壁（場の限界）の底に立って出ることがあった
+    em.x = en.x - EP.hip[0]; em.y = fy + up; em.feet.forEach(f => { f.x = en.x; f.y = fy; f.st = st ? 'ST' : 'AIR'; if (!st) { f.phi = 0; f.om = 0; } });
     em.vx = en.vx0 || 0; em.vy = en.vy0 || 0;
     en.w = sw; en.tLand = 0; en.dir = 0; en.pj = false;
   }
@@ -1516,4 +1511,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapSides, regen, bodyAt, wayTo, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

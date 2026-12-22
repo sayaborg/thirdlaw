@@ -73,6 +73,9 @@ need vscenes; echo "== レイノス2 任務 6 の人型の敵 R21 と砲 R19（�
 need vscenes; echo "== レイノス2 の砲 R19 と小さい敵 R14 の撃つ回り（検証 378。試作 401）"; node l2_verify378.js
 need vscenes; echo "== レイノス2 任務 7 の QZ の砲の回り（検証 379。試作 402）"; node l2_verify379.js
 need leynosdata; echo "== ステージ2 の射出機・レイノスの浮いて撃つ敵・物の数え（検証 380。試作 403）"; node verify380.js
+need vscenes; echo "== 撃つはずの物が撃つか（全部の面。検証 380・381。試作 405）"; node shooters.js v:
+need leynosdata; node shooters.js l:
+need vscenes; node shooters.js l2:
 need vscenes; echo "== レイノス2 任務 2 の落石の進む速さ（実機の 77 個と比べる。検証 376.2。見直し 84）"; node l2_rocks.js
 need leynosdata; echo "== レイノスの面の進行（2 面目以降）"; node leynos_stages.js --case=0
 need leynosdata; node leynos_stages.js --case=1

@@ -1,5 +1,5 @@
 // 面の終わり方と、終わりを待たせる物・見せる物（検証 327.2・329.2・330 章。試作 362）。node tests/scene_ends.js
-const { play, frame } = require('./world.js'), I = { mx: 0 };
+const { put, play, frame } = require('./world.js'), I = { mx: 0 };
 let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) bad++; };
 { // ヴァルケン場面 11：母艦の傷は、残っている対空砲の数だけ毎 f たまる
   const r = [0, 1, 2].map(kill => { const w = play('v:11'), s = w.st; w.ghost = true; for (let f = 0; f < 6000 && !s.lost; f++) { frame(w, I); if (s.clock === 1193) for (let k = 0; k < kill; k++) s.guns[k].hp = 0; } return s.clock; });
@@ -17,7 +17,7 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
   const r = [0, 1].map(won => { const w = play('v:6'), s = w.st; w.ghost = true; if (won) w.carry.won[4] = 1; let n = 0, end = 0, at300; for (let f = 1; f <= 1050; f++) { frame(w, I); n = Math.max(n, w.deco.length); if (s.clock === 300 && s.arc) at300 = [s.arc.sx, s.arc.sy]; if (s.arcEnd && !end) end = s.clock; } return { n, end, at300, left: w.deco.length }; });
   say(r[0].n > 1 && Math.abs(r[0].end - 948) <= 2 && Math.abs(r[0].at300[0] - 80.7) < 1 && !r[0].left && !r[1].n, '場面 6 の落ちる物：エンジンが残ると時計 300 で画面 (' + r[0].at300.map(v => v.toFixed(0)) + ')、終わり ' + r[0].end + '（原作 948）、壊していれば出る物 ' + r[1].n); }
 { // 場面 12・13：出口は自機の横 − 右の限界 ≥ 200（原作 5064・1992）
-  const S = require('../src/sim.js'), r = ['v:12', 'v:13'].map(n => { const w = play(n), m = w.m, s = w.st; w.ghost = true; s.todo = []; const to = s.W - 100 - s.mx(m.x), dx = to * (s.X(1) - s.X(0)); m.x += dx; for (const q of m.feet) q.x += dx; const g = S.groundAt(m.x, m.y + 60), dy = g - Math.min(m.feet[0].y, m.feet[1].y); if (g > -1e8) { m.y += dy; for (const q of m.feet) q.y += dy; } let at = 0; for (let f = 0; f < 600 && !at; f++) { frame(w, { mx: 1 }); if (s.next) at = s.mx(m.x); } return at; });
+  const S = require('../src/sim.js'), r = ['v:12', 'v:13'].map(n => { const w = play(n), m = w.m, s = w.st; w.ghost = true; s.todo = []; put(w, s.X(s.W - 100), m.y); const g = S.groundAt(m.x, m.y); if (g > -1e8) put(w, m.x, m.y + g - Math.min(m.feet[0].y, m.feet[1].y)); let at = 0; for (let f = 0; f < 600 && !at; f++) { frame(w, { mx: 1 }); if (s.next) at = s.mx(m.x); } return at; });
   say(r[0] >= 5064 && r[0] < 5068 && r[1] >= 1992 && r[1] < 1996, '場面 12・13 の出口：横 ' + r.map(v => v.toFixed(1)).join('・') + '（原作 5064・1992）'); }
 { // 場面 10：置く物は画面のまわりの帯に入った時だけ出る。縦に離れた物も、画面の中の物も、いきなり出ない
   const w = play('v:10'), s = w.st; w.ghost = true; frame(w, I); s.flag12 = 1; s.todo = [[140, 100], [140, -120], [140, 340], [290, 100]].map(q => ({ k: 0x12, x: Math.round(s.camL) + q[0], y: Math.round(s.camT) + q[1], sub: 0 })); frame(w, I);
@@ -25,4 +25,10 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
 { // レイノス 5 面目：強い機体が倒されるか 3584 f で去り、画面の外へ出ると成功
   const r = [0, 1].map(kill => { const w = play('l:5'), s = w.st; w.ghost = true; w.m.x = s.X(790); w.m.y = require('../src/sim.js').groundAt(w.m.x, s.Y(600)) + w.m.P.hStand - w.m.P.hip[1]; /* 味方の居た所（〔訂正 試作 390〕前は面の始めの左の端で、相手が地図の外へ出てしまうことがあった） */ s.met = 1; s.wait.hp = 0; s.f = 7100; let t0 = 0, lv = 0, back = false; for (let f = 0; f < 5000 && !s.clear; f++) { frame(w, I); s.rate = 0; const e = s.ace; if (e && !t0) { t0 = s.f; if (kill) e.hp = 0; } if (e && e.leave) { if (!lv) lv = s.f; if (s.clear && !lv) back = true; } } return { t0, lv: lv - t0, end: s.f - lv, ok: s.clear && !back }; });
   say(r.every(q => q.ok && q.end > 0 && q.end < 600) && r[0].lv === 3584 && r[1].lv <= 1, 'レイノス 5 面目：倒さないと出てから ' + r[0].lv + ' f で去り ' + r[0].end + ' f 後に成功、倒すとすぐ去り ' + r[1].end + ' f 後に成功（原作 105・45。飛び方は物理しだい）'); }
+{ // レイノスの成功の旗が立つ時（検証 330.4。試作 404）：1 面目・8c は倒した時すぐ、6c は倒れる間 120 f が終わった時、4c は落ちて画面の縦 256 をこえた時。次の面までの待ちは共通の 1 か所だけ
+  const S = require('../src/sim.js'), { put } = require('./world.js'), foe = { '1': s => s.ship, '4c': s => s.boss, '6c': s => s.mech, '8c': (s, w) => w.enemies.find(e => e.kind === 'final') }, got = {};
+  for (const k in foe) { const w = play('l:' + k), s = w.st; w.ghost = true; let e; for (let f = 0; f < 6000 && !(e = foe[k](s, w)); f++) frame(w, I); if (k !== '1') { put(w, e.x - 60 * S.gameUnits('l').px, e.y + 40 * S.gameUnits('l').px); } for (let f = 0; f < 90; f++) { frame(w, I); if (k !== '1') put(w, e.x - 60 * S.gameUnits('l').px, e.y + 40 * S.gameUnits('l').px); }
+    const y0 = s.my(e.y); e.inv = 0; e.stg = 0; e.hp = 0; frame(w, I); if (e.hp > 0) { e.hp = 0; frame(w, I); } let t = 1; for (; t < 600 && !s.clear; t++) frame(w, I); got[k] = [t, s.my(e.y) - s.camT, s.my(e.y) - y0]; }   // e.stg：段の残り（1 面目の艦は、尽きるまで耐久が戻る）
+  const [t4, y4, d4] = got['4c'];
+  say(got['1'][0] <= 2 && got['8c'][0] <= 2 && Math.abs(got['6c'][0] - 121) <= 1 && y4 >= 256 && y4 < 261 && Math.abs(d4 - t4 * (t4 + 1) / 32) < 0.1, 'レイノスの成功の旗：倒してから 1 面目 ' + got['1'][0] + '・8c ' + got['8c'][0] + '・6c ' + got['6c'][0] + '・4c ' + t4 + ' f（原作 1・1・121・画面の縦が 256 をこえた時）、4c は加速 1/16 で ' + d4.toFixed(1) + ' px 落ちて画面の縦 ' + y4.toFixed(0)); }
 process.exit(bad ? 1 : 0);

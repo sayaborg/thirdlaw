@@ -93,7 +93,8 @@ const out = [];
   out.push((ok ? 'ok  ' : 'NG  ') + '種類 $3E：撃った時 ' + at.join('・') + '（原作 5、そのあと 112・12 の交互）、x の速さの最大 ' + vmx.toFixed(3) + '（原作 1.1875）、' + (e && e.hp < 0 ? '去って消えた（' + e.t + ' f）' : '消えない')); if (!ok) process.exitCode = 1;
 }
 { // 種類 $3E の床（検証 283。試作 333）：目標が床より下でも、体の下（＋28 px）が床の上 −1 px で止まり、縦の速度が 0 に戻される（原作 $82:A2E6）
-  const w = mkw('out'), s = w.st, m = w.m; w.ghost = true; const x = 136, y = 952; let e = null, g = -1e9, deep = 0, zero = 0, n = 0;
+  const w = mkw('out'), s = w.st, m = w.m; w.ghost = true; const x = 136, y = 952; s.stat.push([s.X(0), s.X(s.W), s.Y(s.H), s.Y(s.H + 64), 0]);   /* 確かめる床を地図の下の端に置く */
+    let e = null, g = -1e9, deep = 0, zero = 0, n = 0;
   for (let f = 0; f < 4 * 400; f++) { m.hp = m.hpMax; s.camL = x - 120; s.camT = y - 144; m.x = s.X(x - 60); m.y = s.Y(y); m.vx = m.vy = 0;
     if (!e) { e = w.enemies.find(q => q.type === 'e3e'); if (e) { g = S.groundAt(e.x, e.y); e.t = 2; } }
     if (e && g > -1e8) { e.ty = g - 60 * PX; if (e.t % 128 === 1) e.t++; }   // 目標を床の 60 px 下に置き続ける（選び直しの拍を飛ばす）
