@@ -458,7 +458,11 @@ const LS = (function () {
   //   どれも画面の下か横から出て、斜め上へ動く（自機のほうが速く落ちているので、下から追いこされて見える）。出る位置は 8 個の表から、フレームの数の下 3 桁で選ぶ（画面の中の 横・縦）
   //   落ちる物：速さ（左へ 2.5、上へ 2.5）。撃つ敵：速さ（左右へ 2、上へ 2）。25 フレームごとに、進む横の向きへ撃つ（弾は 1 px／f で出て、毎フレーム 0.094 px／f ずつ速くなる。解析 24）
   const P4A = { R: [[200, 255], [240, 255], [280, 255], [320, 255], [320, 224], [320, 192], [320, 160], [320, 128]], L: [[0, 160], [0, 192], [0, 224], [0, 255], [40, 255], [80, 255], [120, 255], [160, 255]] };
-  SC['4a'] = { lot(s, w, r) { if (!K.foeRoom(w)) return null; const at = tb => { const q = tb[s.f & 7]; return { x: s.X(s.camL + q[0]), y: s.Y(s.camT + q[1]) }; };
+  // シャトルから出てくる味方 2 機（$A198 → $21E2。検証 335.2。プ＋実。試作 386）：始まりから at f に、シャトルの口の前 pos（地図の px）から横 v px/f で出て、くじの味方と同じ機体（$40EC）になる。
+  //  原作は味方 2 機のあとに自機が出る（384 f）。試作の自機は始めに出る【案】（始めとやり直しのたびに 6 秒動けないのを避ける。2026-12-22）。3 面目の味方 2 機は、自機が動ける前に画面から消える絵だけの物なので入れない（飾り。K の決定）
+  const CREW4 = { at: [128, 240], pos: [208, 91], v: 1 };
+  SC['4a'] = { time: CREW4.at.map(f => [f, (s, w) => zgAlly(w, s, { x: s.X(CREW4.pos[0]), y: s.Y(CREW4.pos[1]), vx: CREW4.v })]),
+    lot(s, w, r) { if (!K.foeRoom(w)) return null; const at = tb => { const q = tb[s.f & 7]; return { x: s.X(s.camL + q[0]), y: s.Y(s.camT + q[1]) }; };
       const shooter = (tb, vx) => zg(w, s, Object.assign({ type: 'lyfall', art: 'lyu_fall', vx, vy: 2, acc: 0, vmax: 3, hp: 2, gun: 'dir', beat: 25, col: '#a05ad0' }, at(tb)));
       if (!(r & 1)) return zg(w, s, Object.assign({ type: 'lyrock', art: 'lyu_rock', vx: -2.5, vy: 2.5, acc: 0, vmax: 3, hp: 1, ...bx(10), gun: 'none', beat: 1e9, ram: 7, bl: ['lyrock', null], col: '#c0a080' }, at(P4A.R))); r >>= 1;
       if (!(r & 1)) return shooter(P4A.R, -2); r >>= 1; if (!(r & 1)) { const e = zgAlly(w, s, { lot: 'ally4a' }); if (e) e.vy0 = -4.125 * VPF; return e; } return shooter(P4A.L, 2); },
