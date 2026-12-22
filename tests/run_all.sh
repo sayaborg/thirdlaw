@@ -35,6 +35,7 @@ echo "== 転倒と跳びの速さ（倒れて滑る間に速くならない・�
 echo "== 弾の当たりの形（脚まで。設計の見直し 62）"; node leg_hit.js
 echo "== 照準の回る速さと武器の重さ（設計の見直し 63）"; node aim_weight.js
 echo "== 走りながら跳ぶ（設計の見直し 64）"; node jump_go.js
+echo "== 跳ぶ高さ（原作と比べる。設計の見直し 65）"; node jump_height.js
 echo "== 磁石の靴（無重力の床）"; node magnet.js
 if [ -f ../assets/original/stage3data.js ]; then echo "== ステージ3 の仕掛け"; node stage3_func.js; fi
 if [ -f ../assets/original/stage3data.js ]; then echo "== ステージ3 の物（落ちる物・壊せる足場・歩く人・歩兵。解析 82）"; node valken_s3_kinds.js; fi
@@ -74,6 +75,7 @@ if [ -f ../assets/original/vscenes.js ]; then echo "== 全部の面を動かす�
 echo "== レイノス2 の飛ぶ敵の動き R14・R3・R4、試合の 2 人目の弾の出る所（検証 15・20・23 章。試作 237・238）"; node l2_fly.js
 echo "== レイノス2 の決まり：車の装甲・爆発の点・逃げる本体と罰点 DP・任務 6 の腕・試合の 2 人目の組の間（検証 27〜31 章。試作 241）"; node l2_rules.js
 echo "== レイノス2 の人型の味方 R26・R27・R30：倒れない・銃の間・指図 9（段階 4-1。検証 138〜140 章）"; node l2_allies.js
+echo "== レイノス2 の味方の銃：始めの艦の砲台・部隊の味方 R28（試作 366。検証 334 章）"; node l2_guns.js
 echo "== レイノス2 任務 3 の試合の相手 1・3・4・5 人目：足の段・体・1 人目の誘導弾（段階 4-2。検証 203〜210 章）"; node l2_duel.js
 echo "== レイノス2 の傷の式・レイノスの爆発する弾"; node l2_damage.js
 echo "== 敵の武器（ヴァルケンの敵メカ：原作／一式）"; node enemy_arms.js
