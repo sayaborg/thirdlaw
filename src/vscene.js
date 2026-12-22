@@ -717,10 +717,8 @@ const VS = (function () {
       if (s.camL >= S16.at - stopLen(m)) s.k16 = brake(m, s.k16);
       autoScroll(s, s.k16 > 0, m, s.k16);
       if (s.k16 > 0 && s.big && s.big.hp > 0) s.big.hp = Math.max(s.big.hp, S16.floor);
-      if (!s.k16 && !s.left) s.limL = Math.max(s.limL || 0, s.camL);   // 置いていかれた自機（試作だけにある。下）は、自分で歩いて追いつけるように左の限りを付けない
+      if (!s.k16) s.limL = Math.max(s.limL || 0, s.camL);   // 〔設計の見直し 82〕置いていかれた自機は、共通の決まり（game.js の offScreen）でやられる。前は印 s.left で残し、下の端も縦 239 で別に見ていた
       const px = s.mx(m.x), py = s.my(m.y);
-      if (py >= s.camT + 239 && m.hp > 0) A.hurt(w, 999);   // 画面の下（縦 239）に着くと耐久力が 0 になる（解析 36 の実測：何もしないと時計 1805 で足もとが無くなり、1837 に 0）
-      if (s.auto && px < s.camL - 64 && !s.left) { s.left = 1; say(s, '置いていかれた（試作：この場面は通れないことがある）', 5); }
       for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; let e = null;
         if (o.k === 0x78) e = mk('v16k78', 300, [16, 8], { vart: 'v16k78', x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a7a6a', vxp: -2, vyp: 0, life: K78.life, cd: K78.cd0 });   // 種類 78（出す処理 $84:F7AA。耐久力 300、箱 32×16。解析 83 の 4 章）：浮いて漂う敵の機体（前は地面を歩く機体にしていた。訂正）
         else if (o.k === 0x72) e = mk('v16mine', 1, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#a05050' });

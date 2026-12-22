@@ -669,7 +669,7 @@ const ART = /*ART*/;
       if (go != null) advance(go);   // すぐ次へ（ステージ3 の外の扉から中へ、ヴァルケン・レイノス2 の場面の終わり）
       else if (clr) { nextT += dtR; if (nextT > 4) { const nx = SD.next(w); if (nx != null) advance(nx); } }
       }
-      const m = w.m; if (STAGES[stage].out(w) || !isFinite(m.x) || !isFinite(m.th)) reset();   // 世界の外へ出た（面の表の欄 out）か、数が壊れたら、やり直し
+      const m = w.m; if (!isFinite(m.x) || !isFinite(m.th)) reset();   // 数が壊れたら、やり直し
     }
     draw(dtR);
   }
