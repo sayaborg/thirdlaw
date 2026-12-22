@@ -49,4 +49,4 @@
 
 - `tests/jump_height.js` に、ダッシュから跳ぶ高さを足した（原作の 15% 以内）。`tests/tumble_jump.js` の速さの比の行は、これに置きかえた。
 - 新しい試験 `tests/thin_floor.js`：2 章の 3 つの動きを 3 機体で。
-- 動きの物差しは 0b128942 → ae398098（跳ぶ高さと転倒の欄だけ。表は `measure/motion_matrix_dash_20261222.txt`）。描画の照合は fbd138549f。
+- 動きの物差しは 0b128942 → ae398098（跳ぶ高さと転倒の欄だけ。表は `measure/motion_matrix_dash_20261222.txt`）。描画の照合は 09c8303b61。
