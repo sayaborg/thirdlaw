@@ -1008,7 +1008,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   }
 
   // ── 力の集計 ──
-  let fx = 0, fy = -P.M * gM, tq = 0; m.wallN = 0;   // m.wallN：この拍に胴が横から当たった壁の向き（押し返す向き ±1。操縦者が見る。力ではない。設計の見直し 50）
+  let fx = 0, fy = -P.M * gM, tq = 0; m.wallN = 0;   // m.wallN：この拍に胴か脚が横から当たった壁の向き（押し返す向き ±1。足が上がれない段も。操縦者が見る。力ではない。設計の見直し 50）
   const feet = m.feet;
   const sup = feet.filter(f => f.st === 'ST' || f.st === 'RL');
   const rolling = sup.length > 0 && sup.every(f => f.st === 'RL');
@@ -1166,8 +1166,9 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   if (gM > 0) { const low = Math.min(...pts.map(q => q[1]), feet[0].y, feet[1].y), y0 = Math.max(m.over == null ? low : m.over, low); let on = false;
     for (const wp of pts) { const t = groundRect(wp[0], y0, m.ign); if (!t || !t[4]) continue; const d = topOf(t, wp[0]) - wp[1]; if (d > 0 && d <= P.gProbe) { press(wp, t, 0, 1, d); on = true; } }
     m.over = on ? y0 : low; }
+  const nBody = pts.length;
   if (sup.length) { pts.push([hip[0] - 0.9, yS + 1.6], [hip[0] + 0.9, yS + 1.6], [hip[0] - 0.9, yS + 2.6], [hip[0] + 0.9, yS + 2.6]); } // 脚の高さでも壁に当たる
-  for (const wp of pts) {
+  for (const [i, wp] of pts.entries()) {
     const r = (w.ghost && gM === 0) ? null : solidAt(wp[0], wp[1]); if (!r) continue; // 無敵（試験用）：無重力では地形をすり抜ける
     // 一番近い面へ押し出す
     // 隣の四角とくっついている面は、地形の中の継ぎ目で、本当の面ではない。浅くめりこんだ点は、継ぎ目でなく本当の面へ押し出す（坂の小さな四角の継ぎ目が壁になって、胴が坂に引っかかり動けなくなっていた。試作 169）。
@@ -1179,6 +1180,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     const dm = Math.min(dT, dB, dL, dR);
     let nx = 0, ny = 0; if (dm === dT) ny = 1; else if (dm === dB) ny = -1; else if (dm === dL) nx = -1; else nx = 1;
     press(wp, r, nx, ny, dm);
+    if (i >= nBody) m.wallN = hip[0] > wp[0] ? 1 : -1;   // 脚の高さの点は、上がれない段（stepMax）より上にある。段の上の面へ押し出された時も、進む向きにとっては壁（試作 390）
   }
   // 空中の足は、重さのある点として動かす（質量 P.mFoot。胴体はそのぶん軽くなり、合計は P.M のまま）。
   // 足は、股関節から伸びた重さのない棒（伸ばしきった脚）の先に付いている。棒が足を引く力・股関節の力は、同じ大きさで逆向きに胴体にもかける。
@@ -1278,7 +1280,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       const xt = clamp(hp[0] + m.vx * rem + lead + off(i), hp[0] - P.stepReach, hp[0] + P.stepReach);
       const k = f.t * f.t * (3 - 2 * f.t);
       let gT = Math.max(gnd(xt, hp[1] - P.footUp), hp[1] - P.lAir - 1), xT = xt;   // 足場が無いか、脚の届かない下にある時は、届かない深さで止める（着けずに宙へ離れる）。〔訂正 設計の見直し 72〕前は崖の下の床まで足を運び、脚が何十 m も伸びていた
-      if (gT > f.y0 + stepMax) { xT = f.x0; gT = f.y0; }         // 段差が高すぎる → その場に下ろす
+      if (gT > f.y0 + stepMax) { m.wallN = -Math.sign(xt - f.x0); xT = f.x0; gT = f.y0; }         // 段差が高すぎる → その場に下ろす。足だけが当たる段も、進めない壁として同じ印に出す（試作 390）
       f.x = f.x0 + (xT - f.x0) * k; f.y = f.y0 + (gT - f.y0) * k + P.swingLift * Math.sin(Math.PI * clamp(f.t, 0, 1));
       if (f.t >= 1) { f.x = xT; f.y = gT; if (reach(f)) { f.st = 'ST'; m.steps++; m.ev.push('step'); } else f.st = 'AIR'; }
     } else { // AIR：股関節の下に足を構え、地面に届いたら接地
@@ -1326,6 +1328,8 @@ function vShot(w, en, em, pm) { const dx = pm.x - em.x, dy = pm.y - em.y, L = Ma
 // 種類の表の既定の操縦者（段階 3。前は stepSuit の中の分かれ）
 const VLAND = { drop: 2 * PXM, hold: 32 };   // ヴァルケンの敵の機体（$82:9EFE。速さのしきい値は無い）。2 px は、歩きで両足が一瞬浮くのを着地と数えないため【案】
 // 数え：着地してからの f（着地で 0 に戻り、宙でも進む。出た時は 0 から。原作の機体の ＋12、着地の処理 $82:A326。検証 366.1・367。プ＋実）。跳ぶ・向きを選ぶ・突進の拍子は、どの機体もこの 1 つを見る
+// 地上で、進む向き d（±1）の壁か、上がれない段に止められているか。レイノスの機体はこれで跳ぶ（検証 368。原作 $CF98）
+const walled = (m, d) => !!d && m.wallN === -Math.sign(d) && !inAir(m);
 const landF = en => Math.floor(en.tLand * 60 + 1e-6);
 const VJUMP = { every: 256, press: 15, turn: 64 };   // 跳ぶ拍子と、跳ぶを押す長さ（原作は 1 f。試作の脚は踏みこんで蹴るので、足が床に着いている f に届くよう 1/4 秒押す【案】）、向きを選び直す拍子（f）
 const jumpBeat = en => { const n = landF(en); return n >= VJUMP.every && n % VJUMP.every < VJUMP.press; };
@@ -1490,4 +1494,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapSides, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapSides, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
