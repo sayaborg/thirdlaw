@@ -15,3 +15,4 @@
 - 作り方：`romtools/capture.py` を `romtools/vcap_go.py`・`romtools/vcap_drv.py` から動かす。状態ファイル（`assets/original/romdata/states/`）ごとに「何もしない・右へ進みながら撃つ・跳びながら撃つ」を 700〜800 フレームずつ。まとめは `capsheet.py` の `merge`・`pack` を使い、見た回数が 2 回以上のコマだけ（無ければ全部）。
 - **取れていない物がある**：通しで出会わなかった敵、ほかの物と重なったコマしか無い物（`_mix` だけの物）。場面 15（会話）と 18・19（結末）はほぼ顔だけ。
 - 試作で使うコマは `tools/add_vscene_art.py` が 1 種類 1 コマずつ選んで `assets/original/art.json` に `vx_名前` で入れる。
+- `scene14/run_D961_*.png`（場面 14 の逃げる人の走る 6 コマ）、`scene6/fall_*.png`（場面 6 の空を落ちる物、破片、終わりの光）：画面の記憶（VRAM）の部品から直に作った（試作 362。処理 `$82:D961`・`$82:D591`・`$82:D602`・`$82:D5DA`）。
