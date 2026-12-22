@@ -351,8 +351,8 @@ const VS = (function () {
           if ((c === 0 || c === 16) && m.y <= by) bomb7(s, w, ex, by, (m.x - ex) / PX / 64, 3, 16, undefined, 'lob30');
           // 踏みつけ（$82:B2A1。検証 133.4）：落ちている間、足もとの箱（表 $83:A507：横 ±24、下 48〜64 px）が自機に重なると、1 回の落ちるうちに 1 回だけ。盾なら傷も押しも無い（盾は前から来た物だけ：K の決定 2026-12-17。sim.js の guardMul。〔試作 320〕前は向きを見ずに盾で止めていた）。
           //  盾でなければ傷 16、自機を離れる向きへ横 2 px／f（力積）、中ボスは落ちるのが止まる：原作は縦の速さを 0 に書く。試作は止まる分の運動量を中ボスと自機がやりとりする（作用・反作用）。〔訂正〕前は「横 24 px 未満・縦 20〜70 px・30 f に 1 回」【仮】（設計の見直し 25）
-          if (em && em.vy >= 0) e.stomped = 0;
-          else if (em && !e.stomped && A.touchMe(w, [ex - S7.foot[0] * PX, by - S7.foot[2] * PX, ex + S7.foot[0] * PX, by - S7.foot[1] * PX])) { e.stomped = 1;
+          if (em && em.dbg.sup) e.stomped = 0;   // 落ちる状態は、足が着くまで（〔訂正 設計の見直し 60〕前は縦の速さの符号だけで見て、立っている間の細かな揺れも落ちると数えていた）
+          else if (em && em.vy < 0 && !e.stomped && A.touchMe(w, [ex - S7.foot[0] * PX, by - S7.foot[2] * PX, ex + S7.foot[0] * PX, by - S7.foot[1] * PX])) { e.stomped = 1;
             if (A.guardMul(w, ex, 'stop')) { const J = -em.vy * em.P.M; A.impulse(em, em.x, em.y, 0, J); A.pushMe(w, m.x, m.y, m.P.M * side * 2 * VPF, -J); A.hurt(w, 16); } }
           if (e.hp < S7.low && !e.said) { e.said = 1; say(s, '（通信）敵の動きが鈍ってきた', 4); } } }
       for (const e of s.act) if (e.hp > 0 && e !== s.boss && s.mx(e.x) < s.limL - 160) e.hp = 0;
