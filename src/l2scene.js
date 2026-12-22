@@ -232,6 +232,9 @@
   //  5 つ目：撃たれる箱の半分の幅 px（自機に当たる点の広がりとは別。検証 80.3。プ。〔試作 261〕前は 2 つ目を両方に使っていた）
   const ROCK = [[24, 20, 43, [[1, -6, -6], [2, 9, 0], [3, -10, 2], [4, 0, 15], [5, 18, 17]], 24], [10, 8, 21, [[5, 0, -1], [2, 7, 6]], 14], [10, 8, 15, [[5, 1, -7], [7, -4, 4]], 12], [10, 8, 15, [[6, 0, -4], [7, 0, -4]], 12], [10, 8, 27, [[2, -7, 1], [3, 5, 3]], 14], [8, 0, 10, [], 8], [6, 0, 10, [], 8], [6, 0, 10, [], 8]];
   const ROCKV = { x: 63, y: [127, 56], d: 16 };   // 石の出たときの速さ（$060A95E0〜。検証 145.1。プ）：横 −(乱数 & 63)/16、縦 ((乱数 & 127) − 56)/16 px／f（縦は下が＋）。〔訂正 試作 293〕前は同じ範囲の連続の乱数
+  // 落石が地面で跳ねる（見直し 84）：坂の面で返る。面に垂直な速さはそのまま返り（原作も、はねる高さは変わらない）、面に沿う速さは 2/3 になる：回っていない円板が滑らずに当たると、床の摩擦の力積で沿う速さの 1/3 が回転に移る（慣性 ½mr²）。角ばった岩なので、回転は次の当たりまで持ち越さないとした【案】。横はいつも左へ min px／f 以上（原作の決まり $060A9838）
+  //  原作は、めりこんだ点の角（ほとんどが 0 か 90 度）で速さを回す（検証 376.2）。点の表の作りの癖なので写さない。同じ始めから転がした 77 個の平均の速さは、実機 1.94、この式 2.02、前の式（坂の角で回し、失わない）2.51 px／f
+  const HOP = { along: 2 / 3, min: 15 / 16 }, rockHop = (e, th) => { const c = Math.cos(th), sn = Math.sin(th), vt = (e.vx * c + e.vy * sn) * HOP.along, vn = Math.abs(e.vx * sn - e.vy * c); e.vx = Math.min(vt * c + vn * sn, -HOP.min); e.vy = vt * sn - vn * c; };
   const rockGo = (s, e) => { const B = () => Math.floor(rnd(s) * 256), V = ROCKV; e.vx = -(B() & V.x) / V.d; e.vy = ((B() & V.y[0]) - V.y[1]) / V.d; const q = ROCK[e.sz]; e.hb = A.pxBoxes([q[4], q[4]], PX); e.still = 0; };
   const rockSplit = (s, w, e) => { for (const [k, dx, dy] of ROCK[e.sz][3]) { const c = mk('l2fly', 1, [8, 8], { x: e.x + dx * PX, y: e.y - dy * PX, ly: 1, col: '#8a8a7a', k7: 100, h: 'r7', sz: k, age: 0 }); rockGo(s, c); s.act.push(c); w.enemies.push(c); } };   // 割れて出る岩は、割れた所から同じ乱数の速さで出す（出る所は ROCK の 4 つ目のずれ）
   // 任務 6 の人型 R21 が次の動きを選ぶ（$060A3C80。検証 82 章。プ＋実）：向いている側 probe[0] px 先・probe[1] px 上が地形なら、乱数 & jump が立てば跳ぶ。それ以外は乱数 & 7 で表 pick（立つ 1・歩く 2・速い移動 2・跳ぶ 2・撃つ 1）から選ぶ（表の並び順は【推定】）。
@@ -748,7 +751,7 @@
       if (hitMe(s, w, e.x, e.y, 0)) { A.hurt(w, e.pw[0]); l2blast(e, e.pw[1], L2BOOM[e.pw[2]]); } else if (A.solidAt(e.x, e.y)) l2blast(e, e.pw[1], L2BOOM[e.pw[2]]); },   // 飛ぶ間の当たりは点 1 つ（中心。$06036878）   // 自機か地形に当たると爆発に変わる
     r7(s, w, e) { const m = w.m, q = ROCK[e.sz = e.sz ?? (e.par & 7)]; if (e.vy == null || e.still) rockGo(s, e);
       e.vy = Math.min(6, e.vy + L2GR); e.x += e.vx * PX; e.y -= e.vy * PX;
-      const g = e.vy > 0 && onGround(e, q[0]); if (g != null && g !== false) { e.y = g + q[0] * PX; const d = 4 * PX, th = Math.atan2(-(A.groundAt(e.x + d, e.y) - A.groundAt(e.x - d, e.y)), 2 * d), c = Math.cos(th), sn = Math.sin(th), a = e.vx, b = -e.vy; e.vx = Math.min(a * c - b * sn, -15 / 16); e.vy = -Math.abs(a * sn + b * c); }   // 地面で跳ねる（$060A9838。解析 56 の 8 章。プ＋実）：速さ (横, −縦) を地形の傾き（画面の向き、下が正）で回す。大きさは変わらない。横はいつも左へ 15/16 px／f 以上、縦は上向き
+      const g = e.vy > 0 && onGround(e, q[0]); if (g != null && g !== false) { const d = 4 * PX; e.y = g + q[0] * PX; rockHop(e, Math.atan2(A.groundAt(e.x - d, e.y) - A.groundAt(e.x + d, e.y), 2 * d)); }   // 地面で跳ねる（坂の角は画面の向き、下が正）
       if (s.mx(e.x) < 20) { e.hp = 0; e.gone = 1; return; }   // 地図の左の端で消える（実）
       if (hitMe(s, w, e.x, e.y, q[1])) { A.hurt(w, q[2]); e.hp = 0; } },   // 自機に当たると割れる（当たりの点の広がりだけ広げて見る）
     r6(s, w, e) { const m = w.m, Q = R2F, a0 = GLT.r6.acc[glOf(w, e)] / 16, side = m.x > e.x ? 1 : -1, dx = (m.x - e.x) / PX, dy = (m.y - e.y) / PX;   // 上の R2F
