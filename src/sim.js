@@ -235,8 +235,6 @@ function pullPlan(q, e, m, vpf, sy, foot) { if (!m) return false; const y = Math
   if (Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= m.P.hStand) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = 0; }
   const hf = m.P.hStand - m.P.hip[1]; for (let r; (r = solidAt(q.x, q.y - hf + 1e-3)) && r[2] > q.y - hf;) q.y = r[2] + hf;   // 置いた計画の足もとが地形の中なら、その地形の上面へ（計画は地形の外にいる。〔設計の見直し 43〕横だけ置き直した時に、坂の段の中へ入って出られなくなっていた）
   return true; }
-// 地図の左右の外の壁（W × H px の地図の横 E px 外まで）。自機だけに当たる（印 me）：自機は地図の中から出られないが、物は原作と同じく通りこして、画面の外で消える〔試作 380〕前は物にも当たり、飛ぶ敵が見えない壁で爆発していた（検証 353.2）
-const mapSides = (W, H, E, px) => [[-E * px, 0], [W * px, (W + E) * px]].map(q => Object.assign([q[0], q[1], (H + E) * px, -E * px, 0], { me: 1 }));
 const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
 const sgn = v => v < 0 ? -1 : 1;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -272,6 +270,12 @@ function topOf(r, x) { return r[5] === undefined ? r[2] : r[5] + (r[6] - r[5]) *
 function botOf(r, x) { return r[8] === undefined ? r[3] : r[8] + (r[9] - r[8]) * clamp((x - r[0]) / (r[1] - r[0]), 0, 1); }   // 下の面（r[8], r[9] = 左端・右端の高さ。天井の坂。なければ水平 r[3]）
 // 地図の四角（px、y は下が正。[x0, y0, x1, y1, 種類, 左の上, 右の上, 左の下, 右の下]。傾きの欄は傾いた物だけ）を、世界の四角（m）に直す。H：地図の高さ px、px：1 px の長さ。どの面の係もこれを使う
 const mapRect = (r, H, px) => { const y = v => (H - v) * px, o = [r[0] * px, r[2] * px, y(r.length > 5 ? Math.min(r[5], r[6]) : r[1]), y(r[3]), r[4] || 0]; if (r.length > 5) o.push(y(r[5]), y(r[6])); if (r.length > 7) { o[8] = y(r[7]); o[9] = y(r[8]); } return o; };
+// 地図の左右の外（W × H px の地図の横 E px 外まで。rects：地図の四角 px）〔試作 380〕：
+//  壁は自機だけに当たる（印 me）：自機は地図の中から出られないが、物は原作と同じく通りこして、画面の外で消える。前は物にも当たり、飛ぶ敵が見えない壁で爆発していた（検証 353.2）
+//  地形は端の高さのまま外へ続ける（端に触れる四角ごとに平らな四角を足す）：歩く物が地図の外で底なしに落ちないように【案】
+const mapSides = (rects, W, H, E, px) => { const on = [];
+  for (const r of rects) { const s = r.length > 5, b = r.length > 7; if (r[0] <= 0) on.push([-E, s ? r[5] : r[1], 0, b ? r[7] : r[3], r[4]]); if (r[2] >= W) on.push([W, s ? r[6] : r[1], W + E, b ? r[8] : r[3], r[4]]); }
+  return [...on.map(r => mapRect(r, H, px)), ...[[-E * px, 0], [W * px, (W + E) * px]].map(q => Object.assign([q[0], q[1], (H + E) * px, -E * px, 0], { me: 1 }))]; };
 function thinAt(x, y, k) { for (const r of SOLIDS) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
 function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && (ME || !r.me) && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
 
