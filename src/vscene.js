@@ -69,6 +69,9 @@ const VS = (function () {
   const autoScroll = (s, on, m, k) => { if (on) { if (!s.auto) s.camL = Math.min(s.camL, s.mx(m.x) - WALL - 32); const v = (k == null ? 1 : k) * m.P.vWalk / PX / FPS; /* k：速さの割合（場面 9 の止まりぎわ） */ s.auto = 1; s.camL += v; if (s.push) s.dyn = s.dyn.filter(r => r !== s.push); s.push = null;
       if (s.mx(m.x) >= s.camL + WALL - 2 * v) { s.push = [s.X(s.camL - 200), s.X(s.camL + WALL), s.Y(0), s.Y(s.H), 0]; s.dyn.push(s.push); } s.solids(); }   // 自機が壁より後ろに残ったら（引っかかって置いていかれたら）、壁は自機をすりぬけて先へ行く（ユーザーの決定 2026-12-02）
     else if (s.auto) { s.auto = 0; s.dyn = s.dyn.filter(r => r !== s.push); s.push = null; s.solids(); } };
+  // 勝手に進む画面の止まりぎわ（場面 9 $84:8FBB・場面 16 $84:9127。プ）：速さから毎 f SLOW（px／f²）を引き、0 で止まる。画面の速さは脚の最高速なので、止まるまでの長さは原作（160 f・397 px）より短い
+  //  brake：次の速さの割合。stopLen：止まるまでに進む長さ（px）
+  const SLOW = 0x800 / 65536, topV = m => m.P.vWalk / PX / FPS, brake = (m, k) => Math.max(0, k - SLOW / topV(m)), stopLen = m => topV(m) ** 2 / (2 * SLOW);
   // 走りつづける（原作は立った状態をダッシュに書きかえる。$82:A7D9。解析 36）：画面が進む間は、右を押し続けているのと同じにする。跳ぶことはできる。物理は自機と同じ
   const runOn = (s, w, inp) => s.auto && w.m.hp > 0 ? Object.assign({}, inp, { mx: 1 }) : inp;
   const band = (s, o) => { const x = o.x - s.camL, y = o.y - s.camT; return x >= -48 && x < 304 && y >= -48 && y < 272 && !(x >= -16 && x < 272 && y >= -16 && y < 240); };
@@ -418,7 +421,7 @@ const VS = (function () {
   const S9 = { scr: [[[48, 'x', 192], [88, 'j', 4], [96, 'x', 208], [161, 'x', 64], [320, 'x', 128], [321, 'j', 2], [384, 'x', 192], [400, 'x', 224], [448, 'x', 112], [576, 'e']],
     [[32, 'j', 2], [96, 'x', 64], [160, 'x', 208], [320, 'x', 128], [384, 'x', 160], [400, 'j', 2], [544, 'x', 64], [552, 'j', 4], [640, 'x', 192], [672, 'e']],
     [[48, 'x', 32], [88, 'j', 2], [96, 'x', 160], [160, 'j', 4], [256, 'x', 64], [272, 'e']],
-    [[32, 'x', 128], [96, 'j', 2], [104, 'x', 208], [160, 'j', 4], [176, 'x', 32], [208, 'e']]], g: 0x0E00 / 65536, loop: 512, dec: 0x800 / 65536 };   // g：敵 $82:CB84 の重力 px／f²（検証 113。実 1120/1120 f。〔訂正 試作 280〕前は自機の 0.1484 で 2.7 倍強かった）   // dec：4 機目のあと画面が遅くなる割合（px／f²。解析 84 の 6 章）
+    [[32, 'x', 128], [96, 'j', 2], [104, 'x', 208], [160, 'j', 4], [176, 'x', 32], [208, 'e']]], g: 0x0E00 / 65536, loop: 512 };   // g：敵 $82:CB84 の重力 px／f²（検証 113。実 1120/1120 f。〔訂正 試作 280〕前は自機の 0.1484 で 2.7 倍強かった）   // 4 機目のあと画面が遅くなる割合は SLOW（解析 84 の 6 章）
   SCN[9] = {
     start(s, w) { const m = w.m; A.fullHp(w, 256); s.act = []; s.kills = 0; s.wait = 120; s.todo = s.d.objs ? s.d.objs.map(o => ({ k: o[0], x: o[1], y: o[2], sub: o[3] })) : []; s.reps = 1; say(s, '雪の森。浮いて来る敵を 4 機倒せ', 5); },
     tick(s, w) { const m = w.m, px = s.mx(m.x);
@@ -436,7 +439,7 @@ const VS = (function () {
       // 4 機目のあと（$84:8FAD。解析 84 の 6 章。試作 221）：画面は区切り（S9.loop の倍数）まで同じ速さで進み、そこから毎フレーム dec ずつ遅くなって止まる。止まってから出口の見張り（$84:A3E7）が始まる
       //  原作は 4 機目から 99 フレームで画面の横 512 に着いて遅くなりはじめ、160 フレームで止まった（計 259 フレーム）。区切りで遅くなりはじめるとしたのは【推定】。遅くなる割合は原作の値（画面の速さは脚の最高速なので、止まるまでのフレーム数は原作より短い）
       if (s.kills >= 4 && s.k9 == null) { s.k9 = 1; s.b9 = (Math.floor(s.camL / S9.loop) + 1) * S9.loop; }
-      if (s.k9 > 0 && s.camL >= s.b9) s.k9 = Math.max(0, s.k9 - S9.dec / (m.P.vWalk / PX / FPS));
+      if (s.k9 > 0 && s.camL >= s.b9) s.k9 = brake(m, s.k9);
       autoScroll(s, (s.kills < 4 || s.k9 > 0) && m.hp > 0, m, s.k9);
       const sh = (s.reps - 1) * S9.loop;   // 残りの地図を置いた横のずれ
       // 3 機のあと：敵のアサルトスーツ 4 機（場面 7 の種類 36 と同じ）
@@ -637,13 +640,20 @@ const VS = (function () {
         e.x = s.X(s.mx(e.x) + e.vxp); e.y = s.Y(s.my(e.y) + e.vyp); e.mir = m.x > e.x; beam7e(s, w, e);
     },
   };
+  // 進み方（検証 315.2。台本と止まり方はプ：romtools/scratch/verify/v16script.py）：画面が進む間（$199C が 0 でない間）、相手の耐久は floor より下がらない（$82:FDCA）。道の終わり（場面の台本 $83:8721〜 の最後の行 $84:9127。地図の横 5228 ＝ 画面の横 17516）で遅くなって at で止まり、
+  //  そこで残りの耐久を削る。画面の左の限りは今の画面、右の限りは hold。倒すと右の限りが毎 f open ずつ end まで開き（$84:FAD9〜$84:FB2A）、開き切ると出口の見張り（$84:A3E7 ＝ pastExit）が始まる
+  //  〔訂正 試作 350〕前は進む間にも倒せて、倒すと画面が止まった（原因と結果が逆）。右の端の出口は地図の幅 − 160 だった
+  const S16 = { floor: 4000, at: 17913, hold: 17920, open: 4, end: 18176 };
   SCN[16] = {
     input: runOn,
-    start(s, w) { const m = w.m; A.fullHp(w, 256); s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2], sub: o[3] })); s.big = null; s.bigDead = 0; say(s, '（最後の戦い）', 5); },
+    start(s, w) { const m = w.m; A.fullHp(w, 256); s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2], sub: o[3] })); s.big = null; s.bigDead = 0; s.k16 = 1; s.limR = S16.hold; say(s, '（最後の戦い）', 5); },
     tick(s, w) { const m = w.m;
       // 勝手に進む画面（解析 36・37。実機：カメラの横＝時計×5）。原作は自機の位置を画面に合わせて決めている。
       // ユーザーの決定（2026-12-02）：「あくまで試作なので自機が進めなくてもよい」。斜めの通り道の段の天井に体が引っかかると、自機は置いていかれる（壁は自機をすりぬけて先へ行く）。
-      autoScroll(s, !s.bigDead && s.camL < s.W - 400, m);
+      if (s.camL >= S16.at - stopLen(m)) s.k16 = brake(m, s.k16);
+      autoScroll(s, s.k16 > 0, m, s.k16);
+      if (s.k16 > 0 && s.big && s.big.hp > 0) s.big.hp = Math.max(s.big.hp, S16.floor);
+      if (!s.k16 && !s.left) s.limL = Math.max(s.limL || 0, s.camL);   // 置いていかれた自機（試作だけにある。下）は、自分で歩いて追いつけるように左の限りを付けない
       const px = s.mx(m.x), py = s.my(m.y);
       if (py >= s.camT + 239 && m.hp > 0) A.hurt(w, 999);   // 画面の下（縦 239）に着くと耐久力が 0 になる（解析 36 の実測：何もしないと時計 1805 で足もとが無くなり、1837 に 0）
       if (s.auto && px < s.camL - 64 && !s.left) { s.left = 1; say(s, '置いていかれた（試作：この場面は通れないことがある）', 5); }
@@ -664,8 +674,8 @@ const VS = (function () {
       for (const e of s.act) if (e.hp <= 0 && e.box) { s.dyn = s.dyn.filter(r => r !== e.box); e.box = null; s.solids(); }
       if (s.big && s.big.hp <= 0 && !s.bigDead) { s.bigDead = 1; say(s, '相手を倒した。先へ', 4, '9DAC'); }
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
-      if (s.bigDead && px >= s.W - 160 && !s.next) s.next = 17; },
-    status(s) { return s.big && s.big.hp > 0 ? '　相手の耐久 ' + Math.ceil(s.big.hp) + '/6000' : s.bigDead ? '　右の端へ' : '　右へ進め'; } };
+      if (s.bigDead) { s.limR = Math.min(S16.end, s.limR + S16.open); if (s.limR === S16.end && pastExit(px, s.limR) && !s.next) s.next = 17; } },
+    status(s) { return s.big && s.big.hp > 0 ? '　相手の耐久 ' + Math.ceil(s.big.hp) + '/6000' + (s.k16 > 0 && s.big.hp <= S16.floor ? '（画面が止まるまで、これより減らない）' : '') : s.bigDead ? '　右の端へ' : '　右へ進め'; } };
   // 場面 17 の値（解析 83 の 7 章）。gun0：砲の初めの待ち、fly：飛ぶ弾の間、slow・fast：飛ぶ弾の遅い段と速い段の速さ【推定】、fwd：A の 2 段目が前へ出る画面の横【推定】、lock：壊せない耐久力 0x3FFF
   // 〔訂正 試作 221〕飛ぶ弾と A の 2 段目の前へ出る動きは解析 84 の 8 章（プ＋実）：fly の出る所と初めの向き（[横, 縦, 向き]。向きは 256 で 1 回り、画面の角度 ＝ 向き × 360/256 − 90°）は B（$83:CC92）と A（$83:CC7E）の表。
   //  32 フレームその場、次の 64 フレームは自機の方（32 方位）へ毎フレーム 2/256 回りながら 0.5 px／f、そのあとまっすぐ 5.5 px／f。A の 2 段目は目標（自機の横 ＋64、192 まで・自機の縦、画面の縦 24〜224）へ寄せ（表 $83:C9AC）、弾 1 発ごとに 6 px 下がる
