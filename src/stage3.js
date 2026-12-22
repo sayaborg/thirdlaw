@@ -92,7 +92,7 @@ const S3 = (function () {
   function grow(e, top, a) { if (!e.run) return; e.v += a; const g = A.groundAt(e.x, top - e.len * PX); if (g > -1e8 && (top - g) / PX <= e.len + e.v) { e.len = (top - g) / PX; e.run = 0; e.v = 0; } else e.len += e.v; }
   const WALL = { len0: 8, a: 0x30 / 256 };
   // 天井から落ちる物のかけら（$84:B779 → $82:BF04。解析 84 の 4 章）：出る所 横 (乱数＆15)−8・縦 (乱数＆31)−16 px（下が正）、速さ 横 ((乱数＆0x1FF)−0x100)/256・縦 ((乱数＆0x3FF)＋0x500)/256 px／f（下へ）
-  //  6 フレーム目から地形を見て、当たると横 4 倍・縦 0 で重力で落ちる。32 フレームで消える
+  //  6 フレーム目から地形を見て、当たると横 4 倍・縦 0 で重力で落ちる。32 フレームで消える。居るのは飾りの枠（free）
   const FRAG = { dx: [15, 8], dy: [31, 16], vx: [0x1FF, 0x100], vy: [0x3FF, 0x500], solid: 6, skid: 4, life: 32 };
   // 1 フレーム進める。side は自機のいる側。返す値：dx（この フレームに歩く px）、fire（撃つ）、jump（跳ぶ縦の速さ px／f。跳ばない f は 0）
   function infStep(e, side) {
@@ -168,7 +168,7 @@ const S3 = (function () {
     },
     drop(w, e, s, m, E, sx, sy, dxp, dyp) { // 自機との横の差が 24 px 未満になると、16 フレーム待ち、そのあと 4 フレームごとにかけらを出し続ける。かけら（〔訂正 試作 221〕前の注の「下へ 6〜8 px/f」は 5〜9、値は下の FRAG）は、自機の箱に入っているフレームごとに傷 16（プ＋実。解析 82 の 3.1）
       if (e.ph === 0 && Math.abs(dxp) < 24 && dyp > 0) { e.ph = 1; e.t = 0; }
-      else if (e.ph === 1 && e.t >= 16 && (e.t - 16) % 4 === 0) { const F = FRAG, r = () => Math.floor(A.rnd(s) * 65536); shot(w, e.x + ((r() & F.dx[0]) - F.dx[1]) * PX, e.y - ((r() & F.dy[0]) - F.dy[1]) * PX, ((r() & F.vx[0]) - F.vx[1]) / 256, ((r() & F.vy[0]) + F.vy[1]) / 256, 16, 'shotEn', { big: 0, per: 1, life: F.life / FPS, solidAfter: F.solid, skid: F.skid }); }   // かけら（解析 84 の 4 章）。per 1：抜けるまで毎フレーム当たる（無敵で 25 フレームに 1 回）
+      else if (e.ph === 1 && e.t >= 16 && (e.t - 16) % 4 === 0) { const F = FRAG, r = () => Math.floor(A.rnd(s) * 65536); shot(w, e.x + ((r() & F.dx[0]) - F.dx[1]) * PX, e.y - ((r() & F.dy[0]) - F.dy[1]) * PX, ((r() & F.vx[0]) - F.vx[1]) / 256, ((r() & F.vy[0]) + F.vy[1]) / 256, 16, 'shotEn', { big: 0, free: 1, per: 1, life: F.life / FPS, solidAfter: F.solid, skid: F.skid }); }   // かけら（解析 84 の 4 章）。per 1：抜けるまで毎フレーム当たる（無敵で 25 フレームに 1 回）
     },
     mine(w, e, s, m, E, sx, sy, dxp, dyp) { // 追う機雷：待って、自機へ 64 フレーム突っ込む（加速して減速、最高 約 1.7 px/f）。待ちは毎回 2 フレームずつ短くなる。当たると 20
       if (e.ph === 0) { e.vx *= 0.9; e.vy *= 0.9; if (e.t >= e.wait) { e.ph = 1; e.t = 0; const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; e.ux = (m.x - e.x) / L; e.uy = (m.y - e.y) / L; } }
@@ -226,17 +226,17 @@ const S3 = (function () {
     else { e.y = g + hh * PX; e.vy = 0; e.grounded = true; }
   }
   function stepX(e, dx, hh) { const nx = e.x + dx; if (!A.solidAt(nx + Math.sign(dx) * 8 * PX, e.y - hh * PX + 6 * PX)) e.x = nx; }
-  function missile(w, e, side) { const o = shot(w, e.x + side * 12 * PX, e.y + 4 * PX, 0, 0, 16, 's3mis', { mv: 'mis3', k: 0, a: side > 0 ? 64 : 192, life: 6 }); o.big = 1; }
-  // 弾の動き（VM.shotMv が欄 mv で引く。box：この画面の箱の外で消える）。向き a は 256 で 1 周、0 が上・64 が右（原作の $2A）
+  function missile(w, e, side) { const o = shot(w, e.x + side * 12 * PX, e.y + 4 * PX, 0, 0, 16, 's3mis', { mv: 'mis3', box: null, k: 0, a: side > 0 ? 64 : 192, life: 6 }); o.big = 1; }
+  // 弾の動き（VM.shotMv が欄 mv で引く。画面の外で消えるのは弾の欄 box）。向き a は 256 で 1 周、0 が上・64 が右（原作の $2A）
   const SHOT3 = {
     // 追うミサイル（レールの発射機）：横へ出て 28 フレーム止まり、そのあと 2.1 px/f。112 フレームまで自機のほうへ 1 フレームに 2/256 周ずつ曲がる（VM.turn8）。向きは 16 方向
-    mis3: { box: null, step(o, s, w) { const m = w.m;
+    mis3: { step(o, s, w) { const m = w.m;
       o.k++; if (o.k <= 28) { o.vx = 0; o.vy = 0; return; }
       if (o.k <= 28 + 112) o.a = VM.turn8(o.a, Math.atan2(m.x - o.x, m.y - o.y) * 128 / Math.PI);
       const q = Math.round(o.a / 16) * 16, [vx, vy] = VM.e7d3(q, 2.1); o.vx = vx * VPF; o.vy = -vy * VPF; o.dir = q * Math.PI / 128;
       if (o.k % 8 === 0) s.fx.push({ art: 's3trail', x: o.x, y: o.y, t: 0, life: 0.3, ang: Math.atan2(-o.vy, o.vx) }); } },
     // 丸い部屋の発射機の弾（ひな形 $83:AED0、傷 10。検証 131.1。プ）：LAUN.hold フレーム止まり、そのあと出たときの向きへまっすぐ。箱 $83:9668 の外で消える。盾の表に無いので盾を通る（guard 'pass'）
-    laun: { box: VM.BOX9668, step(o) { if (o.k > 0) { o.k--; o.vx = 0; o.vy = 0; return; } o.vx = o.v0[0]; o.vy = o.v0[1]; } },
+    laun: { step(o) { if (o.k > 0) { o.k--; o.vx = 0; o.vy = 0; return; } o.vx = o.v0[0]; o.vy = o.v0[1]; } },
   };
   // 丸い部屋の発射機（$84:B59C。検証 131.1。プ）：毎 f、数え c を 1 減らし、負になったら every に戻して撃つ（113 フレームごと）。向き a8 は毎 f 2/256 周ずつ自機の向き（32 方向）へ回す（$82:E965 → E8AA。ステージ2 の回る砲台と同じ決まり）。
   //  レーザーの段（$84:C460 → C493）は部屋の中心へ回り、数えない。弾の向きは (a8 ＋ 8) & 0xF0（16 方向）、出る位置は向きへ off px（$82:E7D3 の X＝18、実測 約 12 px）、速さ v px/f（E7D3 の X＝4）。
@@ -247,7 +247,7 @@ const S3 = (function () {
     e.a8 = VM.turn8(e.a8, laser ? VM.dir32(cx - e.x, cy - e.y) : VM.dir32(m.x - e.x, m.y - e.y));
     if (laser || --e.c >= 0) return;
     e.c = LAUN.every; const a = (e.a8 + 8) & 0xF0, [ox, oy] = VM.e7d3(a, LAUN.off), [vx, vy] = VM.e7d3(a, LAUN.v);   // 画面の差（y は下が正）
-    shot(w, e.x + ox * PX, e.y - oy * PX, 0, 0, LAUN.dmg, 's3bolt', { mv: 'laun', k: LAUN.hold, v0: [vx * VPF, -vy * VPF], life: Infinity, guard: 'pass' });
+    shot(w, e.x + ox * PX, e.y - oy * PX, 0, 0, LAUN.dmg, 's3bolt', { mv: 'laun', box: VM.BOX9668, k: LAUN.hold, v0: [vx * VPF, -vy * VPF], life: Infinity, guard: 'pass' });
   }
   function roomTick(w) { // 丸い部屋（解析 14 の 2.4）
     const s = w.st, R = s.room, m = w.m;
