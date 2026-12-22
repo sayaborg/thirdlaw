@@ -52,14 +52,13 @@ const S1B = (function () {
   function spawn(w) {
     const s = w.st, b = { ext: 1, type: 'boss1', pts: A.VPTS[0x16], hp: 1000, hp0: 1000, hb: A.pxBoxes(BODY, PX), x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
     s.boss = b; s.pod = { ext: 1, type: 'boss1pod', pass: b, hp: 1, hp0: 1, hb: A.pxBoxes(POD.box, PX), x: b.x, y: b.y - POD.mid * PX, fr: 1, art: 's1boss', vx: 0, vy: 0 }; w.enemies.push(s.pod, b);   // 本体が手前
-    for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', pts: A.VPTS[0x0A], hp: Q.hp, hp0: Q.hp, hb: A.pxBoxes([8, 16], PX), x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, r: Q.r[0], tx: Q.scr[0] + gx, ty: Q.scr[1] + Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
+    for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', pts: A.VPTS[0x0A], hp: Q.hp, hp0: Q.hp, after: { go: (w2, e) => { e.fall = 1; e.inv = 1; } } /* 壊れたあとは上へ去り（撃たない）、待って戻る */, hb: A.pxBoxes([8, 16], PX), x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, r: Q.r[0], tx: Q.scr[0] + gx, ty: Q.scr[1] + Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
     s.on = true; say(s, '（通信）敵艦の艦首に大きな反応', 3);
   }
   function guns(w) { const s = w.st, Q = GUN, gone = !s.boss, m = w.m;
     for (const g of s.guns) { const x = mxOf(g.x), y = myOf(g.y);
-      if (g.hp <= 0 && !g.fall) { g.fall = 1; g.inv = 1; g.hp = 1; }   // 壊れたあとは上へ去る（撃たない）
       if (g.fall) {
-        if (g.fall === 2) { if (gone) g.out = 1; else if (--g.c < 0) { g.fall = 0; g.inv = 0; g.hp = Q.hp; g.ty = Q.scr[1] + Q.y0; } continue; }   // 画面の上の外で待ち、戻ってくる（$82:A00F）
+        if (g.fall === 2) { if (gone) g.out = 1; else if (--g.c < 0) { g.fall = 0; g.inv = 0; g.ty = Q.scr[1] + Q.y0; } continue; }   // 画面の上の外で待ち、戻ってくる（$82:A00F）
         g.ty = Q.scr[1] + Q.fall; g.vxp = VM.seekAxis(g.vxp, g.tx - x); g.vyp = VM.seekAxis(g.vyp, g.ty - y);
         if (!gone && y - Q.scr[1] < Q.back) { g.fall = 2; g.c = Q.wait[0] + (Math.floor(A.rnd(s) * 256) & Q.wait[1]); g.vxp = g.vyp = 0; }   // $82:A0E2
       } else {

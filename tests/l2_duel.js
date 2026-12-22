@@ -90,4 +90,18 @@ for (const [gl, T, want] of [[1, 120, 3], [3, 240, 6], [5, 480, 11]]) { const w 
     const q = w.enemies.find(o => o.h === 'd4t'); if (q && !b) { b = q; n = i; x0 = q.x; v0 = q.vx; dx = Math.abs(m.x - e.x) / P; h0 = m.hp; } if (b && land < 0 && !w.enemies.includes(b)) { land = i; wide = 0; }
     if (land >= 0) { const c = w.enemies.filter(o => o.h === 'blast' && o.br === 16); if (c.length) fire++; for (const o of c) wide = Math.max(wide, Math.abs(o.x - b.x) / P); } }
   say(!!b && land > 0 && Math.abs(Math.abs(v0) - (dx / 64 + 0.5)) < 0.2 && fire > 40 && wide >= 90, '4 人目の投げる物：腕 ' + amax + '/1024 まで回して投げ、横 ' + Math.abs(v0 || 0).toFixed(2) + ' px／f（横の差 ' + (dx || 0).toFixed(0) + ' px）、' + (land - n) + ' f で地面へ（原作の実 93〜95）、地面の火は ' + fire + ' f（原作 約 65）・左右 ' + wide.toFixed(0) + ' px まで'); }
+// 撃たれると構える 3 人目・撃つ間だけ装甲が弱い 5 人目・型 1 の跳び（検証 355.1・355.2・356.1。試作 382）
+const tick = w => { const m = w.m; for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); } m.hp = m.hpMax; w.shots = w.shots.filter(o => o.own); };
+{ const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 2; let e = null, t = -1, r = [], base = null; const row = () => w.armOf(e);
+  for (let i = 0; i < 6000 && t < 60; i++) { tick(w); if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; base = row(); } const q = e && e.plan; if (!q) continue;
+    if (t < 0) { if (q.ph === 'walk' && q.t > 8) { e.r4 = 5; e.r5 = 1; t = 0; } } else { t++; r.push([q.ph, row() !== base]); } }
+  const g = r.findIndex(q => q[1]), n = r.filter(q => q[1]).length, j = r.findIndex(q => q[0] === 'crouch');
+  say(g >= 6 && g <= 8 && n >= 23 && n <= 27 && j === g + n, '3 人目：歩く間に撃たれると ' + g + ' f で装甲が替わり、' + n + ' f 続き（原作 7・24〜27）、すぐ跳ぶ段へ（' + j + ' f）'); }
+{ const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 4; let e = null, base = null, n = [0, 0]; for (let i = 0; i < 3000; i++) { tick(w); if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; base = w.armOf(e); } if (e && e.gc) n[w.armOf(e) === base ? 0 : 1]++; }
+  say(n[1] > 0 && Math.abs(n[1] / (n[0] + n[1]) - 92 / 274) < 0.06, '5 人目：撃つ間だけ装甲が替わる。その割合 ' + (n[1] / (n[0] + n[1]) * 100).toFixed(0) + '%（原作 92/274 f＝34%）'); }
+{ const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 1; let e = null, was = '', ph0 = '', vx0 = 0; const J = { walk: [], dash: [] }, keep = [];
+  for (let i = 0; i < 60 * 240; i++) { const q0 = e && e.plan, a = q0 && q0.ph, v = q0 && q0.vx; tick(w); if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } const q = e && e.plan; if (!q || !a) continue;
+    if (q.ph === 'crouch' && a !== 'crouch' && J[a]) { J[a].push(q.vy); if (a === 'dash') keep.push(q.vx === v); } }
+  const rg = v => v.length ? Math.min(...v) + '〜' + Math.max(...v) : 'なし';
+  say(J.walk.length > 2 && J.walk.every(v => v >= -12 && v <= -5) && J.dash.every(v => v >= -8 && v <= -1) && keep.every(Boolean), '2 人目の跳び：歩きから ' + J.walk.length + ' 回・縦 ' + rg(J.walk) + '（原作 −12〜−5）、速くから ' + J.dash.length + ' 回・縦 ' + rg(J.dash) + '（原作 −8〜−1）、横は速さのまま'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

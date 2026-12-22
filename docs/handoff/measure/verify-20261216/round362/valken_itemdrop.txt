@@ -1,0 +1,16 @@
+$CDEF 12 機ごと P 12 機ごと H 12 機ごと H 12 機ごと H もう出ない ｜ boss_real bot_4800 s3_at_46 v2
+$CE07 36 機ごと H 12 機ごと P 12 機ごと H 12 機ごと P もう出ない ｜ s2_bossarea s2_end s2_gate s2_inside s2_k28 s2_right_bot s2_right_top stage2 stage2_fly
+$CE19 10 機ごと P 10 機ごと H 10 機ごと P もう出ない ｜ s3_after_hatch s3_dome s3_dome2 s3_landed s3_rail sc02_11 sc02_15 sc02_19 sc02_23
+$CE27 12 機ごと H 12 機ごと P 12 機ごと H もう出ない ｜ s3_4E s3_at_40 s3_at_4A s3_boss s3_boss2 s3_corr s3_end s3_in s3_k0E
+$CE37 1 機ごと P →$CE37 ｜ s4_late s5_end s5_play s6_late s6_start sc07_start
+$CE3F 10 機ごと P 10 機ごと H 10 機ごと P 10 機ごと P もう出ない ｜ s7_x sc07_11 sc07_15 sc07_19 sc07_23 sc07_7 sc07_boss sc07_play sc07_postboss
+$CE51 2 機ごと P →$CE51 ｜ sc07_after sc08_play sc09_idle
+$CE59 もう出ない ｜ sc09_ground sc09_late sc10_c sc10_start
+$CE5B 16 機ごと P もう出ない ｜ sc10_k5C sc10_mid sc10_play sc10_play2 sc10_tour_end sc11_s10x
+$CE61 もう出ない ｜ after11b next_after11 sc11_guns_shot sc11_play
+$CE63 6 機ごと P →$CE63 ｜ sc0c_11 sc0c_15 sc0c_7 sc12_play
+$CE6B 6 機ごと P →$CE6B ｜ sc0d_11 sc0d_15 sc0d_7 sc12_tour_end sc13_play sc13_tour_end sc14_s14
+$CE73 もう出ない ｜ after13 after14 sc14_play sc15_s15
+$CE75 4 機ごと H 4 機ごと H 4 機ごと P もう出ない ｜ after14b sc10_11 sc10_15 sc10_7 sc16_end sc16_play
+$CE83 1 機ごと H もう出ない ｜ sc11_11 sc11_15 sc11_7 sc16_fin0 sc17_play
+$CE87 もう出ない ｜ sc18_end0 sc18_end1
