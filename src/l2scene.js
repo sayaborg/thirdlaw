@@ -409,11 +409,12 @@
   //  縦で地形に当たって縦の速さが下向きなら着く段 09AC へ移る（重力のある所の道）が、試作の配置は無重力の所だけなので入れていない【未】
   //   〔訂正 設計の見直し 35〕任務 6 の要塞の中（重力のある所）の R14 は地面の段で歩き跳ぶ（検証 206・208：場の印 $002A0026 のビット 0 で飛ぶ／地面が分かれる。試合の 1 人目と同じ処理）。
   //   試作は、無重力でない拍に飛ぶ R14 を地面の段の物理の機体へ切りかえる（行 HUM.d1、位置は胴の中心のまま。そのあと落ちて着く）。重力のある所から無重力へ戻る道は原作の配置に無いので持たない
-  const R14M = { t: [16, 48], off: [7, 3, 16], acc: 2 / 16, max: 3, look: 63, lookPick: 3 };   // look・lookPick：顔を自機の側へ向ける拍の印（飛ぶ間 64 f ごと、行き先を選ぶ f は 4 の倍数の時だけ。検証 378.2。プ＋実。〔訂正 試作 401〕前は毎 f）
+  const R14M = { t: [16, 48], off: [7, 3, 16], acc: 2 / 16, max: 3, look: 63, lookPick: 3, wall: [24, 20] };   // wall：前・上のこの点（px）が地形に入る動きは、その軸だけ止める（検証 378.2。プ。試作 407。前は地形を見なかった）。look・lookPick：顔を自機の側へ向ける拍の印（飛ぶ間 64 f ごと、行き先を選ぶ f は 4 の倍数の時だけ。検証 378.2。プ＋実。〔訂正 試作 401〕前は毎 f）
   const r14Move = (s, w, e) => { const m = w.m, side = () => { e.face = m.x > e.x ? 1 : -1; }; if (e.vx == null) { e.vx = 0; e.vy = 0; side(); } if (!(e.age & R14M.look)) side();
     if (!(e.t14 > 0)) { if (!(e.age & R14M.lookPick)) side(); const B = () => Math.floor(rnd(s) * 256), O = R14M.off, tx = m.x + ((B() & O[0]) - O[1]) * O[2] * PX, ty = m.y + ((B() & O[0]) - O[1]) * O[2] * PX, L = Math.hypot(tx - e.x, ty - e.y) || 1;
       e.t14 = R14M.t[0] + (B() & R14M.t[1]); e.ax = (tx - e.x) / L * R14M.acc; e.ay = (ty - e.y) / L * R14M.acc; }
-    e.t14--; e.vx = A.clamp(e.vx + e.ax, -R14M.max, R14M.max); e.vy = A.clamp(e.vy + e.ay, -R14M.max, R14M.max); e.x += e.vx * PX; e.y += e.vy * PX; };
+    e.t14--; e.vx = A.clamp(e.vx + e.ax, -R14M.max, R14M.max); e.vy = A.clamp(e.vy + e.ay, -R14M.max, R14M.max);
+    const [fx, up] = R14M.wall, hit = (x, y) => A.solidAt(x + e.face * fx * PX, y + up * PX), nx = e.x + e.vx * PX, ny = e.y + e.vy * PX; if (!hit(nx, e.y)) e.x = nx; if (!hit(e.x, ny)) e.y = ny; };
   // 大きな飛ぶ艇の動き（物の ＋80 の状態。動く $060A08D8・止まる $060A0A10。検証 15.4・21 章。プ。単位は px／f）：動く間は、自機との横の差が far px より大きければ自機の方へ acc、
   //  far 以内なら逆向きに dec を足す（速いまま通りこし、向こう側でゆっくり止まる）。速さは max まで。速さが stop 以内になるか、前後 probe[0] px・縦 ±probe[1] px の 2 点が地形に当たったら止まる状態へ。
   //  縦は動く間だけ、目標の高さ（始めは出た高さ。置き場の縦 e.hy0 は下の限りで、艇は置き場の値 r10＋16＝配置の記録の 3 つ目の数 e.par、1/16 px だけ上に出る。検証 374.3。実。〔訂正 試作 396〕前は置き場の縦に出て上がった。検証 27.3。〔試作 241〕前は 0 とした【未】）へ vy ずつ寄せる。
@@ -1248,7 +1249,7 @@
     status(s, w) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.done).length; return '　GL-' + (s.gl || 3) + '　EP' + s.ep + '　DP' + Math.round(w.hurtSum / w.dmgJ) + (d.win === 'base' ? (s.base ? '　基地の中（出した ' + s.made + '/' + d.base.made + '、残り ' + s.act.length + '）' + (s.boss5 && s.boss5.hp > 0 ? '　最後の敵 ' + Math.ceil(s.boss5.hp) + '/' + s.boss5.hp0 : '') : '　前線基地へ') : d.win === 'all' ? '　敵 残り ' + left : d.win === 'duel' ? '　試合' + (s.foe ? '　相手 ' + Math.max(0, Math.ceil(s.foe.hp)) + '/' + d.duel[Math.min(s.round, d.duel.length - 1)] : '') : d.escort ? (s.cars ? '　補給部隊 ' + s.cars.filter(c => c.hp > 0).length + ' 台（' + s.cars.map(c => Math.max(0, Math.ceil(c.hp))).join('・') + '）' : '　補給部隊と合流せよ') : d.win === 'drop' ? (s.cut22 ? '　艦が離れていく' : '　要塞の奥へ（敵 残り ' + left + '）') : d.win === 'boss' && s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/10000' : (s.boss5 ? '　大きい敵 ' + Math.max(0, Math.ceil(s.boss5.hp)) + '/' + d.late[1] : '　右の端へ（敵 残り ' + left + '）')); } });
   // 試験の操作：限界を地図の端まで開け、置き場の命令 −5〜−8 も済んだことにする（自機を先の所へ運ぶ試験は、そこまでの組を一度に越えるので、原作では先に済んでいる限界の変化が運んだ所で起きるため）。遊びの決まりには使わない
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
-  V.kit.l2t = { L2H, L2TIE, l2tie, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, L2MK, AGUN, l2see, l2near, l2pt, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2talking };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
+  V.kit.l2t = { r14Move, L2H, L2TIE, l2tie, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, L2MK, AGUN, l2see, l2near, l2pt, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2talking };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
   // 人が選んで乗れる機体（段階 6-3。行の形は vscene.js の mechs）：任務 3 の試合の相手 5 機。値の組は足の段の行 HUM、耐久力は試合の表、絵は L2ART
   R12.forEach((q, i) => { V.kit.mechs['l2d' + (i + 1)] = { game: 'l2', name: '任務 3 の相手 ' + (i + 1) + ' 人目', pset: HUM[q.hum].pset, hp: L2DEF[23].duel[i], pic: 'vx_l2_3_' + L2ART[23][i] }; });
   // 床の材質（検証 364・365）：L2STOP は、原作で足を離した時の減速が、ふつうの床の何倍か [床（材質 6 など）, 足場（材質 5）]。
