@@ -12,7 +12,7 @@ const BODY = {   // 胴体座標（重心が原点、x は向きで反転）。�
   box: [-8.8, -9.9, 8.8, 11],
   head: 16.5,   // 頭の上の端（胴体座標の縦）。胴体の形は box と頭の点で、地形との当たり（下の pts）と弾の当たり（bodyHit）が同じ形を使う（試作 218）
   ankle: 4.5, thigh: 9.18, shin: 10.12, legMax: 19.14, toe: 9.5, heel: 5.5, // legMax：股関節〜足首の最大長
-  hStand: 22, hMove: 19.8, hCrouch: 14.3, hRoll: 12.65, hMin: 10.45, hLift: 23.43, lAir: 23.408, // 股関節の高さ（足の裏から）：立つ・歩く・しゃがむ・ローラー・いちばん低い・蹴って伸びきる、空中の脚の長さ
+  hStand: 22, hMove: 19.8, hCrouch: 14.3, hRoll: 15, hMin: 10.45, hLift: 23.43, lAir: 23.408, // 股関節の高さ（足の裏から）：立つ・歩く・しゃがむ・ローラー・いちばん低い・蹴って伸びきる、空中の脚の長さ
   bp: [-9, 3], st: [1, 5], // 無重力の噴射口：背中・肩の位置は仮（重心から）
 };
 const B = {
@@ -194,7 +194,7 @@ function bodyAt(m, x, y) { const P = m.P, r = P.box[2], R = solidAt(x + r, y), Q
 //  列ごとに、今までの区間と重なるすき間のうち、体の今の縦にいちばん近い物を選んで区間を狭める。重なる物が無くなったらそこまで。
 function wayTo(m, x1) { const P = m.P, r = P.box[2], up = P.head, dn = P.hStand - P.hip[1], d = Math.sign(x1 - m.x) || 1, n = Math.ceil(Math.abs(x1 - m.x) / r);
   const off = g => Math.max(g[0] - m.y, m.y - g[1], 0); let lo = -Infinity, hi = Infinity, xr = m.x;
-  for (let i = 0; i <= n; i++) { const x = m.x + d * i * r, occ = [], gaps = []; for (const q of SOLIDS) if (!q[4] && (ME || !q.me) && x + r > q[0] && x - r < q[1]) occ.push([q[3] - up, topOf(q, x) + dn]);
+  for (let i = 0; i <= n; i++) { const x = m.x + d * i * r, occ = [], gaps = []; for (const q of SOLIDS) if (!q[4] && (ME || !q.me) && x + r > q[0] && x - r < q[1]) occ.push([botOf(q, x) - up, topOf(q, x) + dn]);
     occ.sort((a, b) => a[0] - b[0]); let b = -Infinity; for (const o of occ) { if (o[0] > b) gaps.push([b, o[0]]); b = Math.max(b, o[1]); } gaps.push([b, Infinity]);
     const g = gaps.map(g => [Math.max(lo, g[0]), Math.min(hi, g[1])]).filter(g => g[0] < g[1]).sort((a, b) => off(a) - off(b))[0];
     if (!g) break; [lo, hi] = g; xr = x; }
@@ -255,8 +255,11 @@ function carry(m, dx, dy) { m.x += dx; m.y += dy; for (const f of m.feet) { f.x 
 function shiftV(w, vx, vy, n0, dt) { const m = w.m; m.vx += vx; m.vy += vy; for (const f of m.feet) if (f.mass) { f.pvx += vx; f.pvy += vy; } if (n0 != null) for (let i = n0; i < w.shots.length; i++) { const s = w.shots[i]; s.vx += vx; s.vy += vy; s.x += vx * dt; s.y += vy * dt; } }   // n0 から後ろ＝この拍に出た弾（床の座標で動いた 1 拍の分も戻す）
 // 上面は傾いていてもよい（r[5], r[6] = 左端・右端の高さ。なければ水平）
 function topOf(r, x) { return r[5] === undefined ? r[2] : r[5] + (r[6] - r[5]) * clamp((x - r[0]) / (r[1] - r[0]), 0, 1); }
+function botOf(r, x) { return r[8] === undefined ? r[3] : r[8] + (r[9] - r[8]) * clamp((x - r[0]) / (r[1] - r[0]), 0, 1); }   // 下の面（r[8], r[9] = 左端・右端の高さ。天井の坂。なければ水平 r[3]）
+// 地図の四角（px、y は下が正。[x0, y0, x1, y1, 種類, 左の上, 右の上, 左の下, 右の下]。傾きの欄は傾いた物だけ）を、世界の四角（m）に直す。H：地図の高さ px、px：1 px の長さ。どの面の係もこれを使う
+const mapRect = (r, H, px) => { const y = v => (H - v) * px, o = [r[0] * px, r[2] * px, y(r.length > 5 ? Math.min(r[5], r[6]) : r[1]), y(r[3]), r[4] || 0]; if (r.length > 5) o.push(y(r[5]), y(r[6])); if (r.length > 7) { o[8] = y(r[7]); o[9] = y(r[8]); } return o; };
 function thinAt(x, y, k) { for (const r of SOLIDS) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
-function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && (ME || !r.me) && x > r[0] && x < r[1] && y < topOf(r, x) && y > r[3]) return r; return null; }
+function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && (ME || !r.me) && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
 
 
 // ── 無重力：噴射口 3 基への割り振り ──
@@ -688,7 +691,7 @@ function frame(m) {
   return { c, s, loc, hip: loc(P.hip), sho, elb, gun: elb, muz: [elb[0] + ca * P.fArm - sa * f * P.gunUp, elb[1] + sa * P.fArm + ca * f * P.gunUp], noz: loc(P.noz) };
 }
 // 脚の形（関節の角度。画面の絵と試験が同じこれを使う。設計の見直し 56）：足 ft の位置から、大腿の向き a1・すねの向き a2・足裏の向き foot（どれも機体の向きを ＋ にした角。真下・水平が 0）と、膝 (kx, ky)・足首 (ax, ay)、関節の角 hip・knee・ankle を返す。
-//  足裏は、支えている脚・運ぶ脚では水平、支えの無い空中では力を抜いて下がる（地面が近いと水平へ戻す）。水平だと足首の範囲を超える時、支えている脚はつま先を支点にかかとが上がり（つま先立ち。後ろへ超える時はかかとを支点に）、運ぶ脚は足首で足裏が傾く。車輪で走る足は水平のまま。
+//  足裏は、支えている脚・運ぶ脚では水平、支えの無い空中では力を抜いて下がる（地面が近いと水平へ戻す）。水平だと足首の範囲を超える時、支えている脚と車輪で走る脚は、つま先を支点にかかとが上がり（後ろへ超える時はかかとを支点に）、運ぶ脚は足首で足裏が傾く。
 //  足が離れている・倒れている・起き上がりの時は、足の位置より関節の範囲を優先する。それでも範囲に入らない角は、超えたまま返す（守らせるのは物理の側）
 function legPose(m, ft) { const P = m.P, f = m.facing, hj = frame(m).hip, L1 = P.thigh, L2 = P.shin, tb = m.th * f, down = m.getup > 0 || Math.abs(wrap(m.th)) >= 0.9, free = ft.st === 'AIR' || down, hung = !m.feet.some(q => q.st === 'ST' || q.st === 'RL');
   const solve = (x, y) => { const dx = x - hj[0], dy = y - hj[1], d = Math.hypot(dx, dy) || 1e-6, dd = clamp(d, Math.abs(L2 - L1) + 0.03, L1 + L2 - 0.008), ax = hj[0] + dx / d * dd, ay = hj[1] + dy / d * dd;
@@ -698,11 +701,12 @@ function legPose(m, ft) { const P = m.P, f = m.facing, hj = frame(m).hip, L1 = P
     return { a1, a2, kx, ky, ax: kx + L2 * Math.sin(a2) * f, ay: ky - L2 * Math.cos(a2), far: d > L1 + L2 - 0.008 }; };
   let q = solve(ft.x, ft.y + P.ankle), foot = 0; if (ft.st === 'AIR' || hung) foot = clamp((q.ay - P.ankle - groundAt(q.ax, q.ay + 0.1) - 0.15) / 0.9, 0, 1) * (q.a2 + P.ankleRest);
   const fit = a2 => a2 + clamp(wrap(foot - a2), P.jAnkle[0], P.jAnkle[1]);
-  const st = !free && ft.st === 'ST' && !hung, over = q => { const e = wrap(foot - q.a2); return e > P.jAnkle[1] ? 1 : e < P.jAnkle[0] ? -1 : 0; }, side = st ? over(q) : 0;
+  const st = !free && ft.st !== 'SW' && !hung, over = q => { const e = wrap(foot - q.a2); return e > P.jAnkle[1] ? 1 : e < P.jAnkle[0] ? -1 : 0; }, side = st ? over(q) : 0;
   if (side) { const e = side > 0 ? P.toe : -P.heel, at = t => solve(ft.x + f * (e - e * Math.cos(t) + side * P.ankle * Math.sin(t)), ft.y + Math.abs(e) * Math.sin(t) + P.ankle * Math.cos(t));   // t：足の浮いた角。支点（つま先かかかと）のまわりに足を回した時の、足首の位置
     for (let t = 0.05; t < 1.3; t += 0.05) { const z = at(t); if (P.knee * wrap(z.a1 - z.a2) > P.jKnee[1]) break; if (side * wrap(-side * t - z.a2) <= side * P.jAnkle[side > 0 ? 1 : 0]) { q = z; foot = -side * t; break; } }
   }
-  q.foot = st || (!free && ft.st === 'RL') ? foot : fit(q.a2); q.hip = wrap(q.a1 - tb); q.knee = P.knee * wrap(q.a1 - q.a2); q.ankle = wrap(q.foot - q.a2); return q; }
+  q.foot = st ? foot : fit(q.a2); q.hip = wrap(q.a1 - tb); q.knee = P.knee * wrap(q.a1 - q.a2); q.ankle = wrap(q.foot - q.a2);
+  q.sole = u => [q.ax + f * (u * Math.cos(q.foot) + P.ankle * Math.sin(q.foot)), q.ay + u * Math.sin(q.foot) - P.ankle * Math.cos(q.foot)]; return q; }   // sole(u)：足裏の、足首の真下から前へ u m の点
 
 // 試験用：機体を倒す。向いている側へ（dir = +1）か、背中側へ（dir = -1）、回る速さと横の速さを足す
 // 無重力の場面で、自機を地図の中にとどめる（地図の端を壁とみなす。壁に当たったら、その向きの速さを 0 にする。押し返す力は足さない）
@@ -889,8 +893,9 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     // 姿勢：加速に合わせて前傾、欲しいトルク
     // ローラー中は加速に合わせて大きく傾ける。傾きは「実際に出ている加速＋少し」までに抑える（滑る路面で前のめりに倒れないため）
     const aL = rolling ? sgn(a) * Math.min(Math.abs(a), Math.abs(m.aAct) + 1.5) : a;
-    const thDes = rolling ? clamp(-Math.atan(aL / gM) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
+    let thDes = rolling ? clamp(-Math.atan(aL / gM) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
       : clamp(-P.leanK * a, -P.leanMax, P.leanMax);
+    if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.facing * clamp(m.facing * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
     m.acmd = aL;
     const tqDes = P.I * (P.kp * wrap(thDes - m.th) - P.kd * m.om);
     // 支持範囲（接地している足のかかと〜つま先）
@@ -974,9 +979,9 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     // 隣の四角とくっついている面は、地形の中の継ぎ目で、本当の面ではない。浅くめりこんだ点は、継ぎ目でなく本当の面へ押し出す（坂の小さな四角の継ぎ目が壁になって、胴が坂に引っかかり動けなくなっていた。試作 169）。
     //  本当の面が遠い（gProbe より深い）ときは、今までどおり一番近い面へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）
     const E = 0.02, t0 = topOf(r, wp[0]); let tp = t0; for (let i = 0, q; i < 8 && (q = solidAt(wp[0], tp + E)); i++) tp = topOf(q, wp[0]);
-    let dT = tp - wp[1], dB = solidAt(wp[0], r[3] - E) ? Infinity : wp[1] - r[3];
+    let dT = tp - wp[1], b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
     let dL = solidAt(r[0] - E, wp[1]) ? Infinity : wp[0] - r[0], dR = solidAt(r[1] + E, wp[1]) ? Infinity : r[1] - wp[0];
-    if (Math.min(dT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - r[3]; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
+    if (Math.min(dT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
     const dm = Math.min(dT, dB, dL, dR);
     const rx = wp[0] - m.x, ry = wp[1] - m.y, rv = rectV(r), vpx = m.vx - m.om * ry - rv[0], vpy = m.vy + m.om * rx - rv[1];   // 当たった箱に対する速さ（動く地形。上の rectV）
     let nx = 0, ny = 0; if (dm === dT) ny = 1; else if (dm === dB) ny = -1; else if (dm === dL) nx = -1; else nx = 1;
@@ -1270,4 +1275,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { mapRect, perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

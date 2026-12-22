@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { regen, kitOf, solidAs, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, knockMe, pushMe, touchMe, guardMul, perFrame, heldPerFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, fullHp, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, bodyHit, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { mapRect, regen, kitOf, solidAs, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, knockMe, pushMe, touchMe, guardMul, perFrame, heldPerFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, fullHp, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, bodyHit, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap・tlist）
   const ST3 = node ? require('./stage3.js') : S3;   // ステージ3 と歩兵の動き（infStep）を共にする
@@ -18,14 +18,13 @@ const VS = (function () {
     if (sc.arm) w.armOf = sc.arm(s, w);   // 的の装甲を場面が決める物（レイノス2 の l2armOf。sim.js の armOf）
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     const E = 64; // 地図の端は壁（ステージ3 と同じ）
-    s.terrain = rects => { s.cur = rects; s.stat = rects.map(r => r.length > 5 ? [r[0] * PX, r[2] * PX, (H - Math.min(r[5], r[6])) * PX, (H - r[3]) * PX, 0, (H - r[5]) * PX, (H - r[6]) * PX]
-      : [r[0] * PX, r[2] * PX, (H - r[1]) * PX, (H - r[3]) * PX, r[4] || 0]);
+    s.terrain = rects => { s.cur = rects; s.stat = rects.map(r => A.mapRect(r, H, PX));
       const W = s.W; s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]); };
     // 地図の並べ方（解析 76）：区切り [元の横 a, 元の横 b, 置く横 o] の並び。地図の a〜b を横 o から置く。当たりも絵（page.html）も同じ並びを使う。
     // 初めは地図 1 枚をそのまま（[[0, W, 0]]）。原作が地図をくり返して使う所（場面 9 の画面が進む区間）は、場面がこの並びを伸ばす
     s.layout = segs => { s.segs = segs; s.W = Math.max(...segs.map(q => q[2] + q[1] - q[0])); const out = [];
       for (const [a, b, o] of segs) for (const r of d.rects) { if (r[2] <= a || r[0] >= b) continue; const k = o - a;
-        if (r.length > 5) { if (r[0] >= a && r[2] <= b) out.push([r[0] + k, r[1], r[2] + k, r[3], r[4], r[5], r[6]]); continue; }   // 坂は区切りをまたがない物だけ
+        if (r.length > 5) { if (r[0] >= a && r[2] <= b) out.push([r[0] + k, r[1], r[2] + k, ...r.slice(3)]); continue; }   // 坂は区切りをまたがない物だけ
         out.push([Math.max(r[0], a) + k, r[1], Math.min(r[2], b) + k, r[3], r[4]]); }
       s.terrain(out); };
     s.layout([[0, W, 0]]);
