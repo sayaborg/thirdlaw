@@ -16,11 +16,16 @@ const TALK = (function () {
   const pageSec = t => Math.max(3, t.length / 10);
   // 番地（1 つか並び）から頁の並び。文の表が無い版では空
   function pagesOf(game, ids) { const b = BOOKS[game], T = b && b.table(); if (!T || !ids) return []; return [].concat(ids).reduce((a, id) => a.concat(b.pages(T, id)), []); }
-  function show(s, pages) { s.pages = pages.slice(1); s.msg = pages[0]; s.msgT = pageSec(s.msg); }
+  function put(s, t, sec) { s.msg = t; s.msgT = s.msgL = sec; }   // msgL：この文を出す長さ（下の shown が使う）
+  function show(s, pages) { s.pages = pages.slice(1); put(s, pages[0], pageSec(pages[0])); }
   // 文を出す。ids（原作の文の番地）があり文の表がある版なら原作の文を頁ごとに。無ければ、こちらで書いた文 t を sec 秒
-  function say(s, game, t, sec, ids) { const pg = pagesOf(game, ids); if (pg.length) show(s, pg); else { s.pages = null; s.msg = t; s.msgT = sec || 4; } }
+  function say(s, game, t, sec, ids) { const pg = pagesOf(game, ids); if (pg.length) show(s, pg); else { s.pages = null; put(s, t, sec || 4); } }
   // 毎フレーム（物理の 1 歩ごと）：残りの秒を減らし、尽きたら次の頁
   function step(s, dt) { if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) show(s, s.pages); } }
+  // 画面に今出す分。遊びは止まらない（ユーザーの決定 2026-12-22）ので、長い頁は文の切れ目で PART 字までの小分けにし、頁の長さの中で字の数に比例して順に出す（頁の時間は変わらない）。
+  //  原作の文の字送りの空き（2 つ以上の空白）も切れ目とみなす
+  const PART = 64, partsOf = t => t.split(/(?<=[。！？!?」])|[ \u3000]{2,}|\n/).map(q => q.trim()).filter(q => q).reduce((a, q) => { const e = a[a.length - 1]; if (e != null && e.length + q.length <= PART) a[a.length - 1] = e + q; else a.push(q); return a; }, []);
+  function shown(s) { if (!(s.msgT > 0)) return ''; const P = partsOf(s.msg), n = P.reduce((a, q) => a + q.length, 0); let k = (1 - s.msgT / s.msgL) * n; for (const q of P) { if (k < q.length) return q; k -= q.length; } return P[P.length - 1] || ''; }
   // 原作の会話の表（ヴァルケン 解析 47）：表ごとに [比べる値の名前, [[値, 番地], …]]。比べる値 v[名前] が次の組の値に届くたびに 1 つ出す。
   //  L を渡さないときは、作品の表の lists(場面) を使う（ヴァルケン ステージ1〜3）
   const listsOf = (game, sc) => (BOOKS[game] && BOOKS[game].lists ? BOOKS[game].lists(sc) : []);
@@ -29,7 +34,7 @@ const TALK = (function () {
   // 面の始めの説明（原作は説明の画面で止まる。【案】最初に文として出す）。1 回だけ
   function brief(s, game, ids) { if (s.brief) return; const pg = pagesOf(game, ids); if (!pg.length) return; s.brief = 1; show(s, pg); }
   const has = game => !!(BOOKS[game] && BOOKS[game].table());
-  const api = { say, step, lists, listsOf, brief, has, pagesOf };
+  const api = { say, step, shown, lists, listsOf, brief, has, pagesOf };
   if (node) module.exports = api;
   return api;
 })();
