@@ -151,7 +151,8 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 { const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === '60A1D50'), dx = s.X(o[0] - 120) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, true);
   let e = null; const seq = [];
   run(w, 60 * 30, () => { e = e || s.act.find(q => q.k7 === 51); if (!e || !e.ph) return; if (seq[seq.length - 1] !== e.ph) seq.push(e.ph); });
-  const legs = seq.filter(p => p !== 'shoot'), alt = seq.every((p, k) => k === 0 || (p === 'shoot') !== (seq[k - 1] === 'shoot') || /^(jset|jup|fall|land|rset|rup|rfall|slide|stop)$/.test(p));
+  // 走りながら跳んで軽く着くと、撃たずに走りの残りへ戻る（rfall → run。検証 235）
+  const legs = seq.filter(p => p !== 'shoot'), alt = seq.every((p, k) => k === 0 || (p === 'shoot') !== (seq[k - 1] === 'shoot') || (seq[k - 1] === 'rfall' && p === 'run') || /^(jset|jup|fall|land|rset|rup|rfall|slide|stop)$/.test(p));
   say(seq[0] === 'walk' && seq.includes('run') && !seq.includes('idle') && alt, 'R1 の段：' + seq.join('・') + '（原作：歩く→撃つ→走る→撃つ…）'); }
 { const L = T.R28.leap, pairs = L.map(q => q.join('/')).join('・');
   say(L.length === 4 && L.every(q => q[0] >= 0) && pairs === '0/-5・0.5/-4・1/-3・1.5/-6', 'R28 の跳ぶ組（横／縦 px／f）：' + pairs + '（原作の 4 組、横はいつも右）'); }
