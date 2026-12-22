@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, hurt, chasePad, wayTo };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, mapRect, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, hurt, chasePad, wayTo };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -87,7 +87,7 @@ const S2 = (function () {
     if (k === 0x1C) E.push(mk(s, 'rock', 12, [16, 16], { x: X(o[1]), y: Y(o[2]) }));
     else if (k === 0x1E) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), e = suit(s, 'e1e', 80, [15, 14], { sx: 272, sy: y, grp: (o[3] >> 1) & 1, tx: (y & 15) + S2IN.tx, ty: y }); e.seg = aimSeg(s, e); E.push(e); }
     else if (k === 0x22) E.push(suit(s, 'e22', 120, [22, 20], { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0, grp: 0 }));
-    else if (k === 0x28) E.push(suit(s, 'e28', 80, [16, 14], { sx: E28.in.x, sy: S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), ph: 0, vx: E28.in.v, tx: E28.in.tx }));
+    else if (k === 0x28) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]); E.push(suit(s, 'e28', 80, MIS.box, { sx: E28.in.x, sy: y, ph: 0, vx: E28.in.v, tx: E28.in.tx, ty: y })); }
     else if (k === 0x26) E.push(mk(s, 'turret', 60, GUN26[o[3]].box, { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0, art: 's2turret', rock: GUN26[o[3]].rock }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
     else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
     else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
@@ -98,7 +98,7 @@ const S2 = (function () {
     const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [[-64, 144, -64, 48], [16, 64, -16, 32]], { sx: BOSS_IN.x, sy: BOSS_IN.y, y0: BOSS_IN.y, tx: B2T.start[0], ty: B2T.start[1], pts: 280 /* 直の値（$82:B0E1） */, aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = [];
     for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [16, 16], { kc: 1, sx: 181, sy: 320, j, c: 0, gun: A.rnd(s) < 0.5 ? 1 : 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
-    b.pod = mk(s, 'bpod', POD.hp, POD.box, { ph: 0, c: POD.wait });
+    b.pod = mk(s, 'bpod', POD.hp, MIS.box, { ph: 0, c: POD.wait });
   }
   // ボスの出てくる段（検証 191。プ＋実：$84:A603〜$A646）。段はボスの欄 aim（原作の ＋28）が持つ：'wait'（$A603）は動かず、ボスと自機の横の差が near 未満になった f に、
   //  数え（＋12）を 0 にして時刻表を始め、会話 $8C9F を出して 'in'（$A62B）へ。'in' は毎 f 左へ 1 px、縦は置いた高さ ＋（乱数 & 7）。時刻表の 96 f の行が 'grab'（$A646）にして止まる。
@@ -112,10 +112,15 @@ const S2 = (function () {
   //   原作は撃つ岩の色の組も違う（＋06。出直しでは変えないので「最初に撃つ岩だった」印）が、試作は描き分けていない（見た目だけ）
   //  待ちと撃つ数えは同じ値 r.c（＋12）：壊れると 0〜511、毎 f 1 減らし、負になって岩が付いていく段（rockOn）なら出直す。出直したあとは負から数え、毎 f 1 足す（$82:B17D・$82:B1DD。検証 152.1）
   //  撃つのは岩の数え（＋12）が、自機と縦の差が near px 未満なら & 0x37 ＝ 0（128 f に 4 回）、ほかは & 0x7F ＝ 0（128 f に 1 回）のとき。弾は 20 px 左から、左へ 2.5 px/f・威力 12（$84:AAD9・$82:AE37）
-  // 種類 $28 が段 0 の終わりに切り離す部品（$84:AA4E → $82:AEEE、ひな形 $83:9CCC。検証 338.2。プ＋実）：位置と速さは親から写し、左へ毎 f a px/f² ずつ速くなって、画面の横 out で消える。縦は動かない。触れても傷は無く、撃たない（撃つと得点の的）
+  // ミサイル（絵 $83:9C76。種類 $28 が放す物と、ボスの場の物 POD）：撃たれる箱も触れる箱も box（$83:9C6D ＝ 横 ±16・縦 ±8）。自機に触れると傷を渡して爆発する。押す力は無い（原作も無い）
+  const MIS = { box: [16, 8] };
+  const ram = (w, e, dmg) => { if (!touch(w, e, MIS.box[0], MIS.box[1])) return false; A.hurt(w, dmg); e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); return true; };
   const CAT = { first: 65, per: 257 };   // 射出機（種類 $24）が撃つ f：出てから first、そのあと per ごと（検証 380.2。プ＋実）
-  const PART28 = { hp: 80, box: [16, 8], pts: 400, a: 0.125, out: -48 };
-  const E28 = { in: { x: -16, v: 2, tx: 32 }, wait: 65, v: 3, x: 96, stop: 48 };   // 種類 $28 の段（検証 105.3）。in：出る所（画面の横）・始めの横の速さ px／f・段 0 の目標の横（$84:AA14。検証 154.1。プ）
+  // 種類 $28（検証 105.3・338.2。プ＋実）：ミサイルを抱えた機体。段 0 の終わりにミサイルを放し、機体は左へ去る。
+  //  原作は枠の使い方が逆で、もとの枠がミサイルになり（絵を 9C76 に替える）、去る機体が子（$84:AA4E、ひな形 $83:9CCC、処理 $82:AEEE）。試作は、機体の体（物理）を持つ物 e28 がそのまま去り、ミサイル e28m を新しく作る（耐久・得点はもとの枠の値を渡す）。
+  //  〔訂正 試作 408〕前は、機体の絵と体のまま自機へ体当たりし、去る機体のほうを灰色の「部品」にしていた（検証 338.2 の「後ろへ部品を切り離す」の読み違い）
+  //  in：出る所（画面の横）・始めの横の速さ px／f・段 0 の目標の横（$84:AA14。検証 154.1。プ）。away：去る機体の耐久・得点・横の加速 px／f²（縦の速さは 0。原作は写さない）。dmg：ミサイルの傷
+  const E28 = { in: { x: -16, v: 2, tx: 32 }, wait: 65, v: 3, x: 96, stop: 48, dmg: 10, away: { hp: 80, pts: 400, a: 0.125 } };
   const ROCK = { hp: 78, dmg: 12, back: 512, sx: 272, sy0: 64, sy1: 128, gun: { near: 16, mask: [0x37, 0x7F], dx: -20, v: 2.5, dmg: 12 } };
   // ボスが向かう点（$84:A5A2。検証 90 章。プ＋実）：自機（画面の座標）からの相対で、2 つの状態を交互に。状態 0（$84:A65A）は時計の every（64）f ごとに x ＝ 自機 ＋ 152、状態 1（$84:A66B）は 32 f ごとに x ＝ 自機 ＋ 232 ＋ (r & 63)。
   //  y はどちらも 自機 ＋ (r & 127) − 64。地図の座標が box（x $2D90〜$2E7F・y $90〜$15F）の外なら前の点のまま。出てくる段の点は start（181, 144）。桁上がり C は 0 とした【推定】。
@@ -147,22 +152,30 @@ const S2 = (function () {
       } else e.vx += 0.1875;
       drive(s, e);
     },
-    e28(w, e, s, m, psx, psy) { // 後ろから体当たりする敵（$82:AE44→AE65→AE77→AE84。検証 105.3）：4 段とも E70F（表 $83:9CC4、上限なし）。縦の目標はいつも自機の縦
-      //  段 0：画面の左の外から右へ 2 px／f で入り、目標の横 32 へ寄る（E28.in。〔訂正 試作 343〕前は速さ 0・目標は今の位置だった）。終わると横の速さを 3 px／f、目標の横を E28.x に。段 1：横の速さが負になるまで。段 2：E28.stop f、目標の横＝今の位置。段 3：目標＝自機
-      //  〔訂正 試作 277〕前は「待ち時間と追う速さは近似」（e.vx − 0.045、縦は差 × 0.1 を ±1.5、横 ±0.08・±3 の切り、240 f で左へ去る）。段 0 の長さは ＋12 の数え 64 → 65 f（検証 154.1。プ）。〔訂正 試作 348〕「段 2 で撃つ（組 $2A）」は誤り：$84:9D33 は飾りの枠（$84:8169）に絵を出す共通の処理で、弾は出さない（プ）
-      if (e.ph === 0) { if (e.age > E28.wait) { const p = mk(s, 'e28p', PART28.hp, PART28.box, { sx: e.sx, sy: e.sy, vx: e.vx, pts: PART28.pts }); place(s, p); w.enemies.push(p); e.ph = 1; e.age = 0; e.vx = E28.v; e.tx = E28.x; } }
-      else if (e.ph === 1) { if (e.vx < 0) { e.ph = 2; e.age = 0; } }
+    e28(w, e, s) { // 後ろから来て、抱えたミサイルを放す機体（$82:AE44。放したあとは $82:AEEE）
+      //  段 0：画面の左の外から右へ 2 px／f で入り、目標（横 32、縦は出た高さのまま）へ E70F（表 $83:9CC4、上限なし）で寄る。長さは ＋12 の数え 64 → 65 f（検証 154.1。プ）。終わりにミサイルを放す
+      //  段 1：左へ毎 f away.a px／f² ずつ速くなって去る（消えるのは下の OUT2）。撃たず、ぶつける決まりも無い（撃つと得点の的）
+      //  〔訂正 試作 408〕縦の目標は、段 0 では出た高さ（＋38 の始めの値。$AE46 は自機の縦を写す $AEBB をとばす）。前は段 0 から自機の縦を追っていた。〔訂正 試作 343〕前は速さ 0・目標は今の位置だった
+      if (e.ph === 0 && e.age > E28.wait) { const K = E28.away;
+        const r = mk(s, 'e28m', e.hp, MIS.box, { sx: e.sx, sy: e.sy, vx: E28.v, vy: e.vy, tx: E28.x, ph: 1, pts: e.pts, kc: e.kc }); place(s, r); w.enemies.push(r);
+        Object.assign(e, { ph: 1, hp: K.hp, hp0: K.hp, pts: K.pts, kc: 0 }); }
+      if (e.ph === 0) tow(e, VM.TOW['9CC4']); else e.vx -= E28.away.a;
+      drive(s, e);
+    },
+    e28m(w, e, s, m, psx, psy) { // $28 が放したミサイル（$82:AE65→AE77→AE84。検証 105.3）：3 段とも E70F（表 $83:9CC4）で、縦の目標はいつも自機の縦。触れて爆発するのと、地形で爆発するのは段 3 だけ（プ）
+      //  段 1：横の速さが負になるまで。段 2：E28.stop f、目標の横＝今の位置。段 3：目標＝自機
+      //  〔訂正 試作 277〕前は「待ち時間と追う速さは近似」（e.vx − 0.045、縦は差 × 0.1 を ±1.5、横 ±0.08・±3 の切り、240 f で左へ去る）。〔訂正 試作 348〕「段 2 で撃つ（組 $2A）」は誤り：$84:9D33 は飾りの枠（$84:8169）に絵を出す共通の処理で、弾は出さない（プ）
+      if (e.ph === 1) { if (e.vx < 0) { e.ph = 2; e.age = 0; } }
       else if (e.ph === 2) { e.tx = e.sx; if (e.age >= E28.stop) { e.ph = 3; e.age = 0; } }
       else e.tx = psx;
-      e.ty = psy; tow(e, VM.TOW['9CC4']); drive(s, e);
-      if (e.w && touch(w, e, 14, 12)) { const em = e.w.m; A.bumpMe(w, e.x, e.y, em.P.M, em.vx, em.vy);   /* 体当たり：機体どうしの衝突（相手は機体の質量と速さ。前は 5000 kg と決まりの速さ） */ A.hurt(w, 10); e.hp = 0; m.ev.push(['boom', e.x, e.y]); }
+      e.ty = psy; tow(e, VM.TOW['9CC4']); e.sx += e.vx; e.sy += e.vy; place(s, e);
+      if (e.ph === 3 && !ram(w, e, E28.dmg) && A.solidAt(e.x, e.y)) { e.hp = 0; A.felled(w, e); }   // 地形で爆発した時は、撃って壊した時と同じ道（$82:AED4）
     },
     mine(w, e, s, m, psx, psy) { // 近接機雷：正方形 ±48 px と自機の箱（原作は横 ±10・縦 ±20。試作は胴体の形）が重なると動き出し、48 フレーム目に ±32 px と重なっていれば傷 24。押す力は無い（プ＋実。解析 82 の 2.3）
       const over = r => A.touchMe(w, box(e, r, r));
       if (e.fuse < 0 && over(48)) e.fuse = 48;
       if (e.fuse >= 0 && --e.fuse < 0) { e.hp = 0; m.ev.push(['boom', e.x, e.y]); if (over(32)) A.hurt(w, 24); }
     },
-    e28p(w, e, s) { e.vx -= PART28.a; e.sx += e.vx; place(s, e); if (e.sx < PART28.out) e.hp = -1; },
     gun(w, e, s, m, psx, psy) { // 射出機：出て 65 f で最初、そのあと 257 f（待つ段 64 と煙の段 193）ごとに、射出機の 16 px 左から左へ 6 px/f の弾。傷 24（プ＋実。解析 82 の 2.1、検証 380.2）。〔訂正 試作 403〕前は始めの数えが小数の乱数で、1 発も撃たなかった
       //  原作は当たると自機の横の速さを −4 px/f にする。THIRD LAW は弾の運動量（エネルギーから。sim.js の shotP）で押すので、その押しは小さい（運動量で −4 px/f を出すには弾のエネルギーが 70 倍いる。物理で嘘をつかない）
       const q = sx(s, e.x), r = sy(s, e.y);
@@ -177,8 +190,8 @@ const S2 = (function () {
     boss: (w, e, s, m, psx, psy) => boss(w, e, psx, psy),
   };
   // 消える箱（検証 125 章。プ）：種類ごとに、原作が見る箱（VM の BOX9660 など。画面の px）と、見る段 when。位置は原作の物の位置＝計画があれば計画（e.plan）、無ければ物の位置。箱の外で消える（hp −1）。
-  //  種類 $1E は去る段（240 f のあと）、$22 は段 0 と段 2（$82:ACB9・AD17 → A2BE）、$28 は段 3 だけ。〔訂正 試作 286〕前は種類ごとに別の数（岩 x < −60、$1E x < −40、$22 x > 330 か < −80、$28 x < −60 か > 340）だった
-  const OUT2 = { rock: { box: VM.BOX9660 }, e1e: { box: VM.BOX9660, when: e => e.age >= 240 }, e22: { box: VM.BOX9660, when: e => e.ph !== 1 }, e28: { box: VM.BOX9660, when: e => e.ph === 3 } };
+  //  種類 $1E は去る段（240 f のあと）、$22 は段 0 と段 2（$82:ACB9・AD17 → A2BE）、$28 は放したあとの機体（$82:AEF7）と、ミサイルの段 3。〔訂正 試作 286〕前は種類ごとに別の数（岩 x < −60、$1E x < −40、$22 x > 330 か < −80、$28 x < −60 か > 340）だった
+  const OUT2 = { rock: { box: VM.BOX9660 }, e1e: { box: VM.BOX9660, when: e => e.age >= 240 }, e22: { box: VM.BOX9660, when: e => e.ph !== 1 }, e28: { box: VM.BOX9660, when: e => e.ph === 1 }, e28m: { box: VM.BOX9660, when: e => e.ph === 3 } };
   const outOf = (s, e) => { const O = OUT2[e.type], at = e.plan || e; return !!O && (!O.when || O.when(e)) && VM.outBox(O.box, sx(s, at.x), sy(s, at.y)); };
   function tick(w) { // 1/60 秒ごと。敵の規則は原作と同じくフレーム単位
     const s = w.st, m = w.m, E = w.enemies, psx = sx(s, m.x), psy = sy(s, m.y);
@@ -234,12 +247,12 @@ const S2 = (function () {
     // 〔訂正 試作 272〕前は 600 f ごとに自機にいちばん近い岩を 1.5 px/f で投げ（「実測」）、130 f ごとにボスが 8 f おきに 6 発撃っていた。原作に投げる処理は無く、弾は撃つ岩が出す（検証 94 章）
     pod(w, b, psx, psy);
   }
-  // ボスの場の物（$82:AF07。検証 120 章。プ）：ボスと一緒に作られ、数え wait（291）f 待つ。待ちが明けたら毎 f、
+  // ボスの場の物（$82:AF07。検証 120 章。プ）。絵は種類 $28 のミサイルと同じタイルの色違い（試作 408）：ボスと一緒に作られ、数え wait（291）f 待つ。待ちが明けたら毎 f、
   //  ボスが自機より far（368）px 以上右なら、画面の右（横 x・縦は自機）から横 vx px／f で飛ぶ。そうでなく岩の並びが表 0（b.lay 'tbl'・b.sel 0）なら、
   //  ボスの down（48）px 上から 1 px／f で down f 降り（横はボスに付く。降りる間は当たりの無い飾り w.deco）、そこから横 0 で飛ぶ。
-  //  飛ぶ間は耐久力 hp・箱 box で敵の並びにいて、横の速さを毎 f acc 減らす（縦は動かない）。画面の横 out 未満へ出る・自機に触れる（傷 dmg。押す力は無い）・壊れる、で待ちへ戻る（数え 0）。
+  //  飛ぶ間は耐久力 hp・箱 MIS.box で敵の並びにいて、横の速さを毎 f acc 減らす（縦は動かない）。画面の横 out 未満へ出る・自機に触れる（傷 dmg。押す力は無い）・壊れる、で待ちへ戻る（数え 0）。
   //  〔訂正 試作 286〕前はボスの段 1 で 1000 f ごとに種類 $28 の機体（耐久 50）をボスの位置から出していた。原作にその処理は無い
-  const POD = { wait: 291, far: 368, x: 272, vx: -2, down: 48, acc: 0.0625, hp: 50, box: [16, 8], out: -24, dmg: 12 };
+  const POD = { wait: 291, far: 368, x: 272, vx: -2, down: 48, acc: 0.0625, hp: 50, out: -24, dmg: 12 };
   const podFly = (w, p, x, y, vx) => { Object.assign(p, { ph: 2, sx: x, sy: y, vx, hp: POD.hp, hp0: POD.hp }); place(w.st, p); w.enemies.push(p); };
   const podWait = p => { if (p.hp > 0) p.hp = -1; p.ph = 0; p.c = 0; };   // 敵の並びからは hp ≦ 0 で外れる（tick の最後）
   function pod(w, b, psx, psy) { const s = w.st, p = b.pod, P = POD;
@@ -250,8 +263,7 @@ const S2 = (function () {
     if (p.ph === 1) { p.sx = b.sx; p.sy++; place(s, p); if (--p.c <= 0) { w.deco.splice(w.deco.indexOf(p), 1); podFly(w, p, p.sx, p.sy, 0); } return; }
     if (p.hp <= 0) return podWait(p);   // 自機の弾で壊れた（爆発は当たりの係が出す）
     p.vx -= P.acc; p.sx += p.vx; place(s, p);
-    if (touch(w, p, P.box[0], P.box[1])) { A.hurt(w, P.dmg); p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); return podWait(p); }
-    if (p.sx < P.out) podWait(p);
+    if (ram(w, p, P.dmg) || p.sx < P.out) podWait(p);
   }
   function win(w) { const s = w.st; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock' || e.type === 'bpod') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); }
     const p = s.boss.pod; if (p.ph === 1) { w.deco.splice(w.deco.indexOf(p), 1); w.m.ev.push(['boom', p.x, p.y]); } }   // ボスが倒れたら、ボスの物（岩と場の物）も爆発して消える（$82:B0F1 → $84:9BE7 が枠の物を全部。検証 154.2。プ＋実）。〔訂正 試作 343〕前は、ボスから降りる途中の場の物だけ爆発を出さなかった
