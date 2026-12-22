@@ -1,9 +1,9 @@
 // ヴァルケンの画面の端でやられる決まり（検証 371.2。設計の見直し 82）：横 8 px 未満・縦 243 px 以上で耐久が 0、わけの文が出る。どの面も同じ。レイノス・レイノス2 には無い。横 16・240 で止まる決まりも見る。node tests/off_screen.js [面 …]
-const { play, frame, GM } = require('./world.js'), S = require('../src/sim.js'), PX = S.PXM;
+const { play, frame, put, GM } = require('./world.js'), S = require('../src/sim.js'), PX = S.PXM;
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
-const put = (w, x, y) => { const s = w.st, m = w.m, dx = (s.camL + x - (s.X0 || 0)) * PX - m.x, dy = (s.H - s.camT - y) * PX - m.y; m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; } };
+const place = (w, x, y) => put(w, (w.st.camL + x - (w.st.X0 || 0)) * PX, (w.st.H - w.st.camT - y) * PX);
 const sts = Object.keys(GM.STAGES).filter(n => n[0] === 'v' && GM.STAGES[n].has);
-const go = (n, x, y, ghost) => { const w = play(n); w.ghost = 0; frame(w, {}); put(w, x, y); w.ghost = ghost; GM.offScreen(w); return [w.m.hp > 0, GM.STAGES[n].lost(w) || '']; };
+const go = (n, x, y, ghost) => { const w = play(n); w.ghost = 0; frame(w, {}); place(w, x, y); w.ghost = ghost; GM.offScreen(w); return [w.m.hp > 0, GM.STAGES[n].lost(w) || '']; };
 for (const n of sts) { const a = go(n, 5, 100), b = go(n, 120, 250), c = go(n, 5, 100, 1), d = play(n); for (let i = 0; i < 60; i++) frame(d, {});
   say(!a[0] && !b[0] && a[1] === '画面の外に出た' && b[1] === a[1] && c[0] && d.m.hp > 0, n + '：左の外 ' + a[0] + '、下の外 ' + b[0] + '、無敵 ' + c[0] + '、始まって 1 秒は無事 ' + (d.m.hp > 0)); }
 say(!S.GAME_U.l.die && !S.GAME_U.l2.die, 'レイノス・レイノス2 には無い（原作の決まりはヴァルケンの処理 $82:8D81）');
