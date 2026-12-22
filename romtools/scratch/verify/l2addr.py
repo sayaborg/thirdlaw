@@ -2,7 +2,9 @@
 # 使い方：python3 romtools/scratch/verify/l2addr.py
 #  比べ方：番地から 0x300 バイトの命令を、PC 相対の読みこみの飛び先の値（番地のずれを除くため、$060Axxxx は「帯の中」とだけ見る）に直して比べる
 import json,struct,collections,re,subprocess
-D=json.loads(subprocess.run(['node','-e','console.log(JSON.stringify(require("./assets/original/vscenes.js").VSCENES))'],capture_output=True,text=True).stdout)
+#  〔試作 364〕置き場の表は種類の名前を持つようになったので、番地は tools/l2kinds.py の表から取る（この道具の答えを写した表。表を直した時の照らしに使う）
+import sys; sys.path.insert(0,'tools')
+from l2kinds import NAME
 M={m:open(f'/tmp/l2m{m}.bin','rb').read() for m in range(1,8)}
 def sig(m,a,n=0x300):
     d=M[m]; o=a-0x06000000; r=[]; lit=set()
@@ -15,9 +17,7 @@ def sig(m,a,n=0x300):
     return r
 def same(x,y): return sum(p==q for p,q in zip(x,y))/len(x)
 use=collections.defaultdict(lambda:collections.Counter())
-for n in range(21,28):
-    s=json.dumps(D[str(n)].get('l2') or D[str(n)])
-    for h in re.findall(r'"(60A[0-9A-F]{4})"',s): use[h][n-20]+=1
+for m,h in NAME: use[h][m]+=1
 for h in sorted(use):
     a=int('0'+h,16); ms=sorted(use[h]); g=[]
     for m in ms:
