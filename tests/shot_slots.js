@@ -25,3 +25,8 @@ for (const [st, r, t] of [['v:7', 16, 16], ['l:7b', 32, 32], ['l2:1', 16, 16]]) 
   say(far[0][0] <= r + 1 && far[1][0] <= t + 1 && far.every(a => a[1] > 10), '自機の弾 ' + st + '：画面の端から外へ、右 ' + far[0][0].toFixed(0) + '・上 ' + far[1][0].toFixed(0) + ' px まで（原作 ' + r + '・' + t + '）'); }
 { const w = play('v:7', { enter: false }), v = S.viewOf(w), px = S.GAME_U.v.px, m = w.m; w.ghost = 1; m.wv.lv[2] = 1; m.wv.cur = 2; w.enemies = []; frame(w, { mx: 0, my: 0, fire: true }); const q = w.shots.find(o => o.own), at = (x, y) => S.shotGone(w, { ...q, x: v[0] + x * px, y: v[3] - y * px });
   say(!at(-95, 100) && at(-97, 100) && !at(351, 100) && at(353, 100) && !at(100, -63) && at(100, -65) && !at(100, 319) && at(100, 321), 'ヴァルケンのミサイル：横 −96〜352・縦 −64〜320 px の外で消える（原作の箱 $83:867B）'); }
+// 5. 自機の弾の枠（検証 321.1・試作 375）：埋まっている間は撃てず、弾も力も減らない。空くと撃つ
+for (const [st, n, id] of [['v:7', 6, 'mag'], ['l:2', 10, 'n']]) { const w = play(st, { enter: false }), m = w.m, a = m.wv, left = () => id === 'mag' ? a.mag : a.n[a.slots[a.cur]]; w.ghost = 1; frame(w, {}); w.enemies = []; w.shots = [];
+  for (let i = 0; i < 20; i++) put(w, m.x, m.y + 3, { own: 1, nohit: 1, fill: 1 }); const n0 = left(); let most = 0; for (let f = 0; f < 60; f++) { w.enemies = []; frame(w, { aimX: m.x + 50, aimY: m.y, fire: true }); most = Math.max(most, w.shots.filter(q => q.own).length); }
+  const held = left() === n0; w.shots = []; for (let f = 0; f < 30; f++) { w.enemies = []; frame(w, { aimX: m.x + 50, aimY: m.y, fire: true }); }
+  say(most === n && held && left() < n0, '自機の弾の枠 ' + st + '：20 発のうち残った ' + most + '（原作 ' + n + '）、埋まっている 1 秒は撃たず弾も減らない ' + held + '、空くと撃つ ' + (left() < n0)); }
