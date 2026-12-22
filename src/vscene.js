@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { awayGone, touchEn, touchPt, pxBoxes, VPTS, felled, mapRect, regen, kitOf, solidAs, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, touchMe, guardMul, perFrame, heldPerFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, bodyHit, enBox, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { VLAND, awayGone, touchEn, touchPt, pxBoxes, VPTS, felled, mapRect, regen, kitOf, solidAs, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, touchMe, guardMul, perFrame, heldPerFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, bodyHit, enBox, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap・tlist）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -284,6 +284,7 @@ const VS = (function () {
     0x38: (w, e, em) => { if (!e.d7) e.d7 = -1; if (em.x - e.home < -48 * PX) e.d7 = 1; else if (em.x - e.home >= 48 * PX) e.d7 = -1; return { mx: e.d7, jump: false }; },
     0x30: (w, e, em) => { const s = w.st, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - em.x) / PX; return { mx: e.age < 72 ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, jump: e.age >= 72 && s.my(em.y) >= 249 }; } };
   const V12 = { low: 40, hold: 63, half: 1 / 2, dmg: 8 };
+  for (const k of [0x32, 0x36, 0x12, 0x66, 0x68]) P7[k].land = A.VLAND;   // 着くたびに 32 f 止まる（検証 359.1。プ＋実。試作 384）。64・6C・30 の組は持たない。場面 5・6 の敵の段 $D3C1 は長さが分からない【未】
   const VAI = { b14: 10, f8: 255, f5: 31, back: 48, dy: 32, mid: [80, 176], stop: [96, 128], v6C: -2, lead64: 256, to64: -80, hy64: 184 };   // 上の P7[0x36]・[102]・[104]・[108] と種類 64 の値（検証 13 章。f8・f5：数え ＋12 の下 8・5 ビット、back：66 の背中の側の間、dy・mid：68 の跳ぶ縦の差と歩く画面の横、stop：6C の止まる所（96＋乱数 0〜127）、v6C：6C の出る速さ px／f、lead64・to64・hy64：64 の始めの f と、その間の目標の画面の横、寄せる高さ ＋34）   // 上の P7[0x12]（場面 10 の種類 12）。dmg：弾の傷（種類 10 は 10。検証 12.2）
   // 配置の 52（0x34）の飛ぶ機体（ひな形 $83:A004、処理 $82:B7E3。検証 113.2。プ＋実）：横 vx px／f 一定、重力なし。自機より左にいる間、every f おきに爆弾を n 発（出る所は横 at、縦 down px 下）。落とし終えると上へ up px／f² で去る。
   //  爆弾：耐久 hp＝傷、出た f から重力 S7.g で落ちる。〔訂正〕前の「16 f 止まってから落ちる」（＋12 は絵を替える数え）・間 28 f・出る所 ＋22・＋10・−2。爆弾は撃ち落とせない：自機の弾は通りぬける（検証 116・194。試作も自機にだけ当たる物 w.shots なので自機の弾は当たらない）
@@ -616,7 +617,7 @@ const VS = (function () {
     for (let k = 0; k < 4; k++) m.ev.push(['boom', s.X(x0 + 8 + 16 * k), s.Y(q[0])]); }
   SCN[14] = {
     input(s, w, inp) { const m = w.m; if (!rising(s, m)) return inp; m.fuel = 1; const p = risePad(s, m); return Object.assign(p, { jumpPressed: p.jump && !m.jump }); },
-    start(s, w) { const m = w.m; const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, vart: 'v14ace', x, y: A.groundAt(x, m.y), hp: 5500, hp0: 5500, age: 0, pilot: (w2, e) => acePilot(s, w2.m, e) };
+    start(s, w) { const m = w.m; const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, vart: 'v14ace', land: { ...A.VLAND, hold: 12 } /* 検証 359.1（実） */, x, y: A.groundAt(x, m.y), hp: 5500, hp0: 5500, age: 0, pilot: (w2, e) => acePilot(s, w2.m, e) };
       s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { pts: 400 /* $83:C79A */, x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5);
       w.deco = MEN14.at.map(q => mk('v14man', 1, [4, 8], { vart: 'v14man0', x: s.X(q[0]), y: s.Y(q[1]), late: q[2] || 0, ly: 1, col: '#5a7a7a' })); },
     tick(s, w) { const m = w.m, e = s.ace; men14(w, s);

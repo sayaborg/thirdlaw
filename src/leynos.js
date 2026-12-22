@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { boxAt, inAir, touchEn, touchPt, pxBoxes, mapRect, perDue, blastAdd, shotBurst, regen, perFrame, knockMe, pushMe, touchMe, G0, setSolids, solidAs, awayGone, mapSides, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, keepInside, hitEn, enBox, bodyBox, setGame, hurt, leynosArms, chasePad, pullPlan, bodyAt };
+  const A = node ? require('./sim.js') : { boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, mapRect, perDue, blastAdd, shotBurst, regen, perFrame, knockMe, pushMe, touchMe, G0, setSolids, solidAs, awayGone, mapSides, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, keepInside, hitEn, enBox, bodyBox, setGame, hurt, leynosArms, chasePad, pullPlan, bodyAt };
   const D = node ? require('../assets/original/leynosdata.js').LEYNOS : (typeof LEYNOS !== 'undefined' ? LEYNOS : null);
   const K = (node ? require('./leynos1.js') : L1).kit, cam = K.cam;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）
@@ -439,7 +439,7 @@ const LS = (function () {
   //   〔訂正 試作 292〕上の行は誤り（検証 147。プ＋実）。原作の物の位置は床から org（47）px 上の点で、弾はそこから up（12）px 上＝足もと（e.y。sim.js の stepSuit が足の位置にする）から 59 px 上。前は足もとから約 25 px で 34 px 低かった
   const MECH = { gun: 0x3F, org: 47, up: 12, v: [3, 2.871], dmg: 3, hit: 4, push: 2, blow: [56, 119], near: 56, jump: [112, 128] };   // 着いて止まる間（種類の欄 land）と跳ぶ間は、撃たず・打たず・歩かず・跳ばない（$38FE。検証 356.2。プ＋実。〔訂正 試作 382〕前は着いてすぐ歩き、跳ぶ間も撃った）   // blow：打撃の当たりを見るフレーム（構え 48 ＋ 9 目、そのあと 15 ＋ 48 ＋ 9 目）。打撃の長さは 48 ＋ 15 ＋ 48 ＋ 15
   function mechPilot(w, en, em, dt) { const pm = w.m; A.perFrame(en, dt, FPS, () => { const d = Math.abs(pm.x - em.x) / PX;
-      if (!en.awake) { if (d < 200 && Math.abs(pm.y - em.y) < 120 * PX) en.awake = 1; en.pd = 0; return; } if (en.blow != null) { en.pd = 0; en.jnow = 0; return; } if (K.landStop(en, em)) return; en.pt++; en.pd = pm.x > em.x ? 1 : -1; if (d >= MECH.jump[0] && d <= MECH.jump[1]) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }, 'pacc');
+      if (!en.awake) { if (d < 200 && Math.abs(pm.y - em.y) < 120 * PX) en.awake = 1; en.pd = 0; return; } if (en.blow != null) { en.pd = 0; en.jnow = 0; return; } en.pt++; en.pd = pm.x > em.x ? 1 : -1; if (d >= MECH.jump[0] && d <= MECH.jump[1]) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }, 'pacc');
     return { mx: en.pd, jump: en.jnow > 0 }; }
   //  大きい機体の位置は実機の値（地図の横 2192・縦 1153。場面の始めから置かれている）［実測］
   K.UNIT.mech = { name: '建物の番人', type: 'lymech', art: 'lymech', pset: 'lymech', ls: 1, fix: 1, shoot: null, land: K.WALK.land, hp: 96, hb: A.pxBoxes([-20, 40, -48, 47], PX), pilot: mechPilot, col: '#b04a2a' };   // 6c の最後の番人（$3620）
@@ -447,8 +447,8 @@ const LS = (function () {
     start(s, w) { const mk = [2192, 1153], x = s.X(mk[0]); s.mech = K.spawn(w, s, 'mech', { x, y: A.groundAt(x, s.Y(mk[1] - 48)) }); },
     lot(s, w, r) { if (!(r & 1)) return K.spawn(w, s, 'drop'); r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'suit'); r >>= 1; if (!(r & 1)) return null; r >>= 1; if (!(r & 1)) return null; r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'walk2'); r >>= 1; if (!(r & 1)) return K.ally(w, 'lyallyd', K.lotPx(s, 'ally'), s); return null; },
     tick(s, w) { const e = s.mech; if (!e) return; if (e.hp > 0) { const m = w.m, f = e.face || -1;
-        if (e.awake && !K.stopped(e) && (s.f & MECH.gun) === 0) lob(w, e.x, e.y + (MECH.org + MECH.up) * PX, f * MECH.v[0], MECH.v[1], MECH.dmg, ['ly1', null]);
-        if (e.blow == null && e.awake && !K.stopped(e) && Math.abs(m.x - e.x) / PX < MECH.near) e.blow = 0;
+        if (e.awake && !A.landStop(e) && (s.f & MECH.gun) === 0) lob(w, e.x, e.y + (MECH.org + MECH.up) * PX, f * MECH.v[0], MECH.v[1], MECH.dmg, ['ly1', null]);
+        if (e.blow == null && e.awake && !A.landStop(e) && Math.abs(m.x - e.x) / PX < MECH.near) e.blow = 0;
         if (e.blow != null) { e.blow++; if (MECH.blow.includes(e.blow) && A.touchEn(w, e)) { A.hurt(w, MECH.hit); const sx = m.x > e.x ? 1 : -1; A.pushMe(w, e.x, e.y + e.cy, m.P.M * MECH.push * VPF * sx, m.P.M * MECH.push * VPF); } if (e.blow >= 126) e.blow = null; } if (e.awake && !s.rate0) { s.rate0 = 1; s.rate = 0; say(s, '大きい機体が動き出した', 5, '1E7F4'); } }
       else { s.endT = (s.endT || 0) + 1; dying(w, s, e, s.endT); if (s.endT === 1) say(s, '大きい機体を倒した', 6, ['1E978', '1E990']); if (s.endT >= 128 && !s.clear) s.clear = true; } },
     status(s) { const e = s.mech; return e && e.awake && e.hp > 0 ? '大きい機体の耐久 ' + Math.max(0, Math.ceil(e.hp) - 1) + '/96' : '建物の奥へ'; } };

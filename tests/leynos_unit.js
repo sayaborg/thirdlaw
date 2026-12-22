@@ -22,9 +22,9 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
   say(j > 0 && Math.abs(S.PSETS.lyaim.vWalk / S.PSETS.lysuit.vWalk - 1) < 1e-9, '山なりの弾の機体（別の型）が跳んだ回数 ' + j + '、ねらう機体の歩きは敵の機体と同じ 0.8125 px／f'); }
 // 5. 6c の番人：跳ぶ間は撃たず、着くと 32 f 止まる（検証 356.2。試作 382）
 { const w = play('l:6c', { enter: false }), s = w.st, e = s.mech; w.ghost = 1; let was = false, n = 0, x0 = 0, bad = 0, R = [], shots = 0, mv = 0; w.m.x = e.x - 120 * PX; w.m.y = S.groundAt(w.m.x, e.y + 60 * PX) + 24 * PX; e.awake = 1;
-  for (let f = 0; f < 60 * 60; f++) { calm(w, s); e.hp = e.hp0; if (f % 200 === 0) { w.m.x = e.x - 120 * PX; w.m.vx = 0; } const k0 = w.shots.length; frame(w, {}); const a = S.inAir(e.w.m), fired = w.shots.some(q => !q.own && !q.dn && q.dmg === 3); for (const q of w.shots) q.dn = 1;
-    if (a && fired) shots++; if (was && !a) { n = 1; x0 = e.x; } else if (n && !a && e.stun > 0) n++; else if (n) { if (n > 5) { R.push(n); mv = Math.max(mv, Math.abs(e.x - x0) / PX); } n = 0; } was = a; }
-  say(R.length > 2 && R.every(v => v >= 30 && v <= 34) && !shots, '6c の番人：跳んで着いた ' + R.length + ' 回、止まった ' + Math.min(...R) + '〜' + Math.max(...R) + ' f（原作 32）、その間に動いた横 ' + mv.toFixed(1) + ' px まで、宙で撃った弾 ' + shots); }
+  for (let f = 0; f < 40 * 60; f++) { calm(w, s); e.hp = e.hp0; if (!e.w || !S.inAir(e.w.m)) { w.m.x = e.x - 120 * PX; w.m.vx = 0; } const k0 = w.shots.length; frame(w, {}); const a = S.inAir(e.w.m), fired = w.shots.some(q => !q.own && !q.dn && q.dmg === 3); for (const q of w.shots) q.dn = 1;
+    if (a && fired) shots++; if (was && !a) { n = 1; x0 = e.x; } else if (n && !a && e.hold > 0) n++; else if (n) { if (n > 5) { R.push(n); mv = Math.max(mv, Math.abs(e.x - x0) / PX); } n = 0; } was = a; }
+  say(R.length > 5 && R.every(v => v >= 30 && v <= 34) && !shots, '6c の番人：跳んで着いた ' + R.length + ' 回、止まった ' + Math.min(...R) + '〜' + Math.max(...R) + ' f（原作 32）、その間に動いた横 ' + mv.toFixed(1) + ' px まで、宙で撃った弾 ' + shots); }
 // 6. 機体を降ろす物：降ろす前に倒すと、時計の下 2 ビットが 0 の f だけ機体を放す（検証 355.3。試作 382）
 { const out = []; for (let k = 0; k < 4; k++) { const w = play('l:4b', { enter: false }), s = w.st; w.ghost = 1; s.rate = 0; w.enemies = w.enemies.filter(e => e.fix); const e = LS.lowerer(w, s, true); while (s.f < 40 + k) { calm(w, s); frame(w, {}); } e.hp = 1; S.harmEn(w, e, 5); out.push(w.enemies.filter(q => q.pset === 'lysuit2').length); }
   say(out.join() === '1,0,0,0', '機体を降ろす物を倒した時に出た機体（時計の下 2 ビット 0〜3）：' + out.join('・') + '（原作 1・0・0・0）'); }
@@ -33,6 +33,6 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
   const count = (kind, up) => { const [w, s, e] = drop(kind, up); for (let f = 0; f < 4; f++) { calm(w, s); frame(w, {}); } w.shots = []; e.fire = 1; const a = S.inAir(e.w.m); A0.solidAs(false, () => K.units(w, s)); return [a, w.shots.filter(q => !q.own).length]; };
   const A0 = S, r = ['suit', 'suit2', 'drop', 'lob', 'lob2'].map(k => [count(k, 120), count(k, 0)]);
   say(r.every(([a, b]) => a[0] && a[1] === 2 && b[1] === 1), '撃つ拍子の弾：宙 ' + r.map(q => q[0][1]).join('・') + ' 発、地上 ' + r.map(q => q[1][1]).join('・') + ' 発（原作 2・1）');
-  const stop = (kind, up) => { const [w, s, e] = drop(kind, up); let n = 0, air = 0, bad = 0; for (let f = 0; f < 240; f++) { calm(w, s); e.hp = e.hp0; w.shots = []; frame(w, {}); const a = S.inAir(e.w.m); if (a) air++; if (e.stun > 0) n++; if ((a || e.stun > 0) && w.shots.some(q => !q.own)) bad++; } return [n, air, bad]; };
+  const stop = (kind, up) => { const [w, s, e] = drop(kind, up); let n = 0, air = 0, bad = 0; for (let f = 0; f < 240; f++) { calm(w, s); e.hp = e.hp0; w.shots = []; frame(w, {}); const a = S.inAir(e.w.m); if (a) air++; if (e.hold > 0) n++; if ((a || e.hold > 0) && w.shots.some(q => !q.own)) bad++; } return [n, air, bad]; };
   const q = ['walk', 'walk2'].map(k => [stop(k, 60), stop(k, 20)]);
   say(q.every(([a, b]) => a[0] >= 31 && a[0] <= 33 && !b[0] && !a[2]), '脚で歩く敵：60 px から落ちると止まる ' + q.map(z => z[0][0]).join('・') + ' f（原作 32）、20 px からは ' + q.map(z => z[1][0]).join('・') + ' f（原作 0）、その間の弾 ' + q.map(z => z[0][2]).join('・')); }
