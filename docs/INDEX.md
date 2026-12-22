@@ -236,7 +236,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、75 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、76 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -294,6 +294,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-49.md` | 設計の見直し 49 回目（2026-12-17）：味方にもひもをかける（検証 264.3。見直し 48 の残り） |
 | `handoff/design-review-50.md` | 設計の見直し 50 回目（2026-12-19）：空中で体が計画についていけない件（段階 5 のいちばん大きい残り）、会話の終わりを待つ段、任務 6 の 11456 px |
 | `handoff/design-review-51.md` | 設計の見直し 51 回目（2026-12-19）：レイノスの浮く物が計画から離れる件 |
+| `handoff/design-review-52.md` | 設計の見直し 52 回目（2026-12-22）：計画を追う機体は主噴射をしぼる（K の決定「案 A」） |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/handoff-stage5-20261219.md` | 段階 5 の引き継ぎ（2026-12-19。別のプロジェクトで進めた分を、もとの THIRD LAW プロジェクトへ戻す） |
