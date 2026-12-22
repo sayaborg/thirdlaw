@@ -12,7 +12,7 @@ const BODY = {   // 胴体座標（重心が原点、x は向きで反転）。�
   box: [-8.8, -9.9, 8.8, 11],
   head: 16.5,   // 頭の上の端（胴体座標の縦）。胴体の形は box と頭の点で、地形との当たり（下の pts）と弾の当たり（bodyHit）が同じ形を使う（試作 218）
   ankle: 4.5, thigh: 9.18, shin: 10.12, legMax: 19.14, toe: 9.5, heel: 5.5, // legMax：股関節〜足首の最大長
-  hStand: 22, hMove: 19.8, hCrouch: 14.3, hRoll: 15, hMin: 10.45, hLift: 23.43, lAir: 23.408, // 股関節の高さ（足の裏から）：立つ・歩く・しゃがむ・ローラー・いちばん低い・蹴って伸びきる、空中の脚の長さ
+  hStand: 22, hMove: 20.8, hCrouch: 14.3, hRoll: 15, hMin: 10.45, hLift: 23.43, lAir: 23.408, // 股関節の高さ（足の裏から）：立つ・歩く・しゃがむ・ローラー・いちばん低い・蹴って伸びきる、空中の脚の長さ
   bp: [-9, 3], st: [1, 5], // 無重力の噴射口：背中・肩の位置は仮（重心から）
 };
 const B = {
@@ -22,7 +22,7 @@ const B = {
   kp: 58.44, kd: 12.89,   // 立っている時の姿勢の戻し [1/s²]・[1/s]
   aWalk: 13, kv: 7.252,
   vDash: 32, aDrive: 14.5, pw: 2600, aBrake: 13, drag: 0.001818,
-  tSwing: 0.2482, stepThr: 0.462, kCap: 0.8687, jPrep: 0.2333, hDip: 0.616, // jPrep：跳ぶ溜めで腰を落とす深さ [m]
+  tSwing: 0.18, stepThr: 0.8, kCap: 0.8687, jPrep: 0.2333, hDip: 0.3, hDipB: 0.45, // jPrep：跳ぶ溜めで腰を落とす深さ [m]。hDip・hDipB：速さを足す時・減らす時に腰を落とす深さ [m]（設計の見直し 58）
   fLeg1: 6.0, fLeg2: 10.0, fJump: 8.5,  // 脚の出力上限（機体重量の倍数）
   thrust: 1.5, gimbal: 0.35, fuelT: 2.5, fuelRe: 1.5, fuelAir: Infinity, fuelHot: 0,
   rcs: 3.247,                         // 空中の姿勢用バーニア（角加速度の上限 [rad/s²]）
@@ -33,7 +33,7 @@ const B = {
   knee: 1, ankleRest: -0.8971,        // 膝の出る向き（1：前＝正関節、−1：後ろ＝逆関節）、力を抜いた足首の角（つま先が下がる）
   tBack: 77000, tSho: 40000, bpHalf: 2.356, zgKb: 4, zgA: 27, zgKp: 30, zgKd: 9, // 無重力用。推力 [N] は仮
   gunM: 600, rcMax: 0.75, rcW: 20,     // 反動の受け：砲と前腕 600 kg が上腕の振りで後ろへ下がり、ばねと減衰（臨界減衰、固有角振動数 20 rad/s）で胴体へ力を伝える。行程の上限 0.75 m
-  aimRate: 11.28, leanK: 0.035, leanMax: 0.4, leadMax: 2.156, airKp: 38.96, airKd: 10.48, boostLean: 0.45, // 砲台・円盤・盾持ちの決まりは種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ、バルカンと主砲の値は表 MG・CANNON へ移した（設計の見直し 12）
+  aimRate: 11.28, leanK: 0.035, leanMax: 0.3, leadMax: 2.156, airKp: 38.96, airKd: 10.48, boostLean: 0.45, // 砲台・円盤・盾持ちの決まりは種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ、バルカンと主砲の値は表 MG・CANNON へ移した（設計の見直し 12）
   chaseLeanU: 0.5, // 計画を追う操縦（chasePad）が傾きを決める時の、上への力の下限（G の倍。設計の見直し 52【案】）
   mu: [1.5, 1.2], // 摩擦 [静止, 動]
   hRiseV: [3.102, 0.2417], hRiseK: 4.835, // 沈んだ腰を立ち姿へ戻す速さ [m/s]：上限、下限（目標に着く時）、残りの高さに比例する分 [1/s]
@@ -77,7 +77,7 @@ function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5
 const LY_PX = 0.19;
 function leynosOverrides() {
   const px = LY_PX, th = Math.hypot(2, 5) * px, sh = Math.hypot(3, 5.5) * px, r = (th + sh) / (BASE.thigh + BASE.shin), o = {};
-  for (const k of ['hMove', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'jPrep', 'hDip', 'rollHalf']) o[k] = BASE[k] * r;
+  for (const k of ['hMove', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'jPrep', 'hDip', 'hDipB', 'rollHalf']) o[k] = BASE[k] * r;
   return Object.assign(o, pxLen({ ankle: 3, toe: 9, heel: 6, hip: [-1, -9], hStand: 13.5 }, px), { thigh: th, shin: sh, legMax: (th + sh) * 0.992, artPx: px });
 }
 let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面で決めた関節から：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)、足裏 25、かかと 1、つま先 28
@@ -719,7 +719,7 @@ function frame(m) {
   return { c, s, loc, hip: loc(P.hip), sho, elb, gun: elb, muz: [elb[0] + ca * P.fArm - sa * f * P.gunUp, elb[1] + sa * P.fArm + ca * f * P.gunUp], noz: loc(P.noz) };
 }
 // 脚の形（関節の角度。画面の絵と試験が同じこれを使う。設計の見直し 56）：足 ft の位置から、大腿の向き a1・すねの向き a2・足裏の向き foot（どれも機体の向きを ＋ にした角。真下・水平が 0）と、膝 (kx, ky)・足首 (ax, ay)、関節の角 hip・knee・ankle を返す。
-//  足裏は、支えている脚・運ぶ脚では水平、支えの無い空中では力を抜いて下がる（地面が近いと水平へ戻す）。水平だと足首の範囲を超える時、支えている脚と車輪で走る脚は、つま先を支点にかかとが上がり（後ろへ超える時はかかとを支点に）、運ぶ脚は足首で足裏が傾く。
+//  足裏は、支えている脚・運ぶ脚では水平、支えの無い空中では力を抜いて下がる（地面が近いと水平へ戻す）。水平だと足首の範囲を超える時と脚が届かない時、支えている脚と車輪で走る脚は、つま先を支点にかかとが上がり（後ろへ超える時はかかとを支点に）、運ぶ脚は足首で足裏が傾く。
 //  足が離れている・倒れている・起き上がりの時は、足の位置より関節の範囲を優先する。それでも範囲に入らない角は、超えたまま返す（守らせるのは物理の側）
 function legPose(m, ft) { const P = m.P, f = m.facing, hj = frame(m).hip, L1 = P.thigh, L2 = P.shin, tb = m.th * f, down = m.getup > 0 || Math.abs(wrap(m.th)) >= 0.9, free = ft.st === 'AIR' || down, hung = !m.feet.some(q => q.st === 'ST' || q.st === 'RL');
   const solve = (x, y) => { const dx = x - hj[0], dy = y - hj[1], d = Math.hypot(dx, dy) || 1e-6, dd = clamp(d, Math.abs(L2 - L1) + 0.03, L1 + L2 - 0.008), ax = hj[0] + dx / d * dd, ay = hj[1] + dy / d * dd;
@@ -729,9 +729,9 @@ function legPose(m, ft) { const P = m.P, f = m.facing, hj = frame(m).hip, L1 = P
     return { a1, a2, kx, ky, ax: kx + L2 * Math.sin(a2) * f, ay: ky - L2 * Math.cos(a2), far: d > L1 + L2 - 0.008 }; };
   let q = solve(ft.x, ft.y + P.ankle), foot = 0; if (ft.st === 'AIR' || hung) foot = clamp((q.ay - P.ankle - groundAt(q.ax, q.ay + 0.1) - 0.15) / 0.9, 0, 1) * (q.a2 + P.ankleRest);
   const fit = a2 => a2 + clamp(wrap(foot - a2), P.jAnkle[0], P.jAnkle[1]);
-  const st = !free && ft.st !== 'SW' && !hung, over = q => { const e = wrap(foot - q.a2); return e > P.jAnkle[1] ? 1 : e < P.jAnkle[0] ? -1 : 0; }, side = st ? over(q) : 0;
+  const st = !free && ft.st !== 'SW' && !hung, over = q => { const e = wrap(foot - q.a2); return e > P.jAnkle[1] ? 1 : e < P.jAnkle[0] ? -1 : q.far ? ((hj[0] - ft.x) * f > 0 ? 1 : -1) : 0; }, side = st ? over(q) : 0;
   if (side) { const e = side > 0 ? P.toe : -P.heel, at = t => solve(ft.x + f * (e - e * Math.cos(t) + side * P.ankle * Math.sin(t)), ft.y + Math.abs(e) * Math.sin(t) + P.ankle * Math.cos(t));   // t：足の浮いた角。支点（つま先かかかと）のまわりに足を回した時の、足首の位置
-    for (let t = 0.05; t < 1.3; t += 0.05) { const z = at(t); if (P.knee * wrap(z.a1 - z.a2) > P.jKnee[1]) break; if (side * wrap(-side * t - z.a2) <= side * P.jAnkle[side > 0 ? 1 : 0]) { q = z; foot = -side * t; break; } }
+    for (let t = 0.05; t < 1.3; t += 0.05) { const z = at(t); if (P.knee * wrap(z.a1 - z.a2) > P.jKnee[1]) break; if (!z.far && side * wrap(-side * t - z.a2) <= side * P.jAnkle[side > 0 ? 1 : 0]) { q = z; foot = -side * t; break; } }
   }
   q.foot = st ? foot : fit(q.a2); q.hip = wrap(q.a1 - tb); q.knee = P.knee * wrap(q.a1 - q.a2); q.ankle = wrap(q.foot - q.a2);
   q.sole = u => [q.ax + f * (u * Math.cos(q.foot) + P.ankle * Math.sin(q.foot)), q.ay + u * Math.sin(q.foot) - P.ankle * Math.cos(q.foot)]; return q; }   // sole(u)：足裏の、足首の真下から前へ u m の点
@@ -900,7 +900,11 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     // 脚の伸縮（ばね・減衰）→ 欲しい垂直力。脚の出力で頭打ち
     let hT = inp.crouch ? P.hCrouch : rolling ? P.hRoll : P.hStand - (P.hStand - P.hMove) * clamp(Math.abs(m.vcmd) / (0.5 * P.vWalk), 0, 1); // 動くときは腰を落とす
     // 加速・減速のあいだは腰を落とす：重心が下がり、足を遠くへ置けるので、倒れずに強く蹴れる（踏ん張れる）
-    if (!rolling && !inp.crouch) hT -= P.hDip * clamp(Math.abs(inp.mx * P.vWalk - m.vx) / (0.5 * P.vWalk), 0, 1);
+    //  速さの差を、今の速さを減らす分 cut と、足す分 add に分ける。減らす時は前の足を遠くへ置くので深く、足す時は後ろの足のかかとが浮かないように浅く落とす（設計の見直し 58）
+    if (!rolling && !inp.crouch) {
+      const vw = inp.mx * P.vWalk, cut = Math.max(0, Math.abs(m.vx) - Math.max(0, vw * sgn(m.vx))), add = Math.abs(vw - m.vx) - cut, dip = (h, dv) => h * clamp(dv / (0.5 * P.vWalk), 0, 1);
+      hT -= Math.max(dip(P.hDip, add), dip(P.hDipB, cut));
+    }
     const kz = rolling ? P.kzRoll : P.kz, cz = rolling ? P.czRoll : P.cz;
     const fMax = P.M * G0 * (sup.length > 1 ? P.fLeg2 : P.fLeg1);
     const hipH = hip[1] - yS, cyS = Math.max(0.5, m.y - yS);
@@ -926,11 +930,11 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.facing * clamp(m.facing * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
     m.acmd = aL;
     const tqDes = P.I * (P.kp * wrap(thDes - m.th) - P.kd * m.om);
-    // 支持範囲（接地している足のかかと〜つま先）
+    // 支持範囲（接地している足のかかと〜つま先）。歩きで足首の範囲の端に来て足が傾いた脚（legPose）は、床に残っているつま先（かかと）の 1 点だけで支える（設計の見直し 58）。車輪の脚はまだかかとも支えるとみなしている【未】
     let lo = 1e9, hi = -1e9;
     for (const f of sup) {
-      lo = Math.min(lo, f.x - (m.facing > 0 ? P.heel : P.toe));
-      hi = Math.max(hi, f.x + (m.facing > 0 ? P.toe : P.heel));
+      const tip = rolling ? 0 : legPose(m, f).foot, back = f.x + m.facing * (tip < 0 ? P.toe : -P.heel), front = f.x + m.facing * (tip > 0 ? -P.heel : P.toe);
+      lo = Math.min(lo, back, front); hi = Math.max(hi, back, front);
     }
     if (Fy > 1) {
       // 地面反力は「支持範囲内の1点（圧力中心）に、摩擦円錐内の力」しか出せない
@@ -1094,7 +1098,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   const release = f => { f.st = 'SW'; f.t = 0; f.x0 = f.x; f.y0 = f.y; };
   feet.forEach((f, i) => {
     if (f.st === 'ST') {
-      if (!reach(f)) { release(f); } // 脚が届かない → 足が離れる
+      if (!reach(f) && legPose(m, f).far) { release(f); } // かかとを上げても脚が届かない → 足が離れる
       else if (gnd(f.x, f.y + P.gProbe) < f.y - P.floorGone) f.st = 'AIR';   // 足の下の床が無くなった（壊れた足場など。車輪の「足場が切れた」と同じ決まり。試作 216）
     } else if (f.st === 'RL') {
       // 車輪の位置：必要な圧力中心（加速するほど重心の後ろ）を前後の車輪で挟む。脚の届く範囲に収める
