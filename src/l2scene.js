@@ -295,12 +295,11 @@
   //  〔訂正 試作 249〕前は任務 1 の右 5120・任務 2 の右 3072 を「門」（gates）、任務 2 の上 1408 を gy、基地の左右を BASE2.lim と別々に持ち、開くと限界を消していた（原作は 7680・4320 などの目標へ寄せる。限界は残る）
   const l2box = s => [Math.max(0, s.lim[0]), Math.min(s.W, s.lim[1]), Math.max(0, s.lim[2]), Math.min(s.H, s.lim[3])];
   //  壁の厚さ L2WALL px（1 拍に動く物の速さより十分厚く。限界を寄せる物の一度の飛び 512 px と同じにした【案】。とても厚い四角は物理の押し出しが壊れた）
-  //  〔訂正 設計の見直し 40・43〕限界の壁は自機とカメラだけに当たる（印 me。検証 250：R9 は限界の外へ歩いて出る）。地図の端（0〜W・0〜H）は別に、だれにも当たる壁として置く
+  //  〔訂正 設計の見直し 40・43〕限界の壁は自機とカメラだけに当たる（面の状態の欄 bound。壁は game.js の sides が置く。〔見直し 85〕前は弾も止まった。検証 250：R9 は限界の外へ歩いて出る）。地図の端（0〜W・0〜H）は別に、だれにも当たる壁として置く
   //   （地図の外には地形が無く、見直し 40 のあと任務 2 の味方が地図の左の外へ出て落ち続けた）。〔試作 331〕原作は地形を見る道具が、カメラについて動く 2048×1024 px の窓の外（地図の外を含む）を「地形なし」と返す（検証 280。プ）。
   //   原作では物がそこへ行かない：放す前はひも（中心 ±640・±448 px）、放したあとは中心から 1000／500 px の外で消える。地図の端の壁は原作に無い物で、ひもの置き先を地図の中に挟んだ今は要らないかもしれない【案：設計の見直しで決める】
-  const L2WALL = 512, l2walls = (g, me) => { const T = L2WALL, e = [[g[0] - T, g[0], g[2] - T, g[3] + T], [g[1], g[1] + T, g[2] - T, g[3] + T], [g[0] - T, g[1] + T, g[2] - T, g[2]], [g[0] - T, g[1] + T, g[3], g[3] + T]]; return e.map(r => Object.assign(r, { edge: 1, me })); },   // 箱 g（地図の px）の外の 4 つの厚い四角
-    l2edge = s => { const W = r => Object.assign([s.X(r[0]), s.X(r[1]), s.Y(r[2]), s.Y(r[3])], { edge: 1, me: r.me });   // 当たりの四角は [左, 右, 上面, 下面]（世界の座標。上が ＋）
-      s.dyn = s.dyn.filter(r => !r.edge).concat(l2walls(l2box(s), 1).map(W), l2walls([0, s.W, 0, s.H], 0).map(W)); s.solids(); };
+  const L2WALL = 512, l2edge = s => { const T = L2WALL, W = s.W, H = s.H, box = (l, r, u, d) => Object.assign([s.X(l), s.X(r), s.Y(u), s.Y(d)], { edge: 1 });   // 当たりの四角は [左, 右, 上面, 下面]（世界の座標。上が ＋）
+      s.bound = l2box(s); s.dyn = s.dyn.filter(r => !r.edge).concat([box(-T, 0, -T, H + T), box(W, W + T, -T, H + T), box(-T, W + T, -T, 0), box(-T, W + T, H, H + T)]); s.solids(); };
   // 限界を寄せる物（$06035018。検証 58.1。プ＋実）：k＝限界の番号（0 左・1 右・2 上・3 下）、to＝目標（地図の px）。毎拍：
   //  1. 限界と自機の差が near 以内で、目標が自機の向こう側（限界と目標が自機をはさむ）なら動かさない。2. 限界が目標と等しければ消える（done）。
   //  3. 中心と限界の差か、目標と限界の差が slow 以内なら step[0]（8 px）、どちらも外なら step[1]（512 px）目標の側へ。512 px の時は同じ拍のうちにくり返す（画面の外では一度に飛ぶ）。目標をこえる時は目標で止める（〔試作 318〕前の【推定】は答え済み：原作に止める所は無いが、値が 8 px の倍数なので差は出ない。検証 168・269）
@@ -992,8 +991,7 @@
     HUMHOLD = { mx: 0, my: 0, jump: false }, humPilot = (w2, q) => q.pad || HUMHOLD;
   const humMk = (e, H) => Object.assign(e, { hum: H, y: e.y + humH(H), hb: A.pxBoxes(L2MAN, PX, -humH(H) / PX), mirB: 1, cen: 1, pset: H.pset, pilot: humPilot });   // 物理の機体で出す（位置は胴の中心。配置は足もと）。味方の部隊 L2MK と試合の相手が使う
   const humH = H => A.PSETS[H.pset].hStand - A.PSETS[H.pset].hip[1];   // 立った機体の胴の中心の、足もとからの高さ（m）。計画の足もと＝計画の位置 − これ（配置の位置は足もと。検証 167 章）
-  const humStep = (s, w, e) => A.solidAs(false, () => humPlan(s, w, e));   // 計画は敵の側の地形で見る（自機だけの壁＝場の限界に当たらない。sim.js の solidAs。〔設計の見直し 39〕検証 250）
-  const humPlan = (s, w, e) => { const H = e.hum, m = w.m, B = () => Math.floor(rnd(s) * 256), h0 = humH(H), tw = e.rel ? -1 : 1, k = A.airK(L2GR, PX);   // k：空の時間の速さ κ（sim.js の airK。重さと空の段の速さ・数えは κ 倍で進める。歩き・速くは原作の速さ）
+  const humStep = (s, w, e) => { const H = e.hum, m = w.m, B = () => Math.floor(rnd(s) * 256), h0 = humH(H), tw = e.rel ? -1 : 1, k = A.airK(L2GR, PX);   // k：空の時間の速さ κ（sim.js の airK。重さと空の段の速さ・数えは κ 倍で進める。歩き・速くは原作の速さ）
     const q = e.plan || (e.plan = { x: e.x, y: e.y, vx: 0, vy: 0, face: 1, wd: 1, ph: H.order[e.par >> 8] != null ? 'order' : H.wake ? 'wait' : H.fly && l2zg(s) ? 'hover' : 'pick', t: 0, ax: 0, ay: 0, gun: 0, tg: null });
     const at = (dx, up) => A.solidAt(q.x + dx * PX, q.y - h0 + up * PX), move = (r, keep) => { if (at(q.vx * r, H.wall)) { if (!keep) q.vx = 0; } else q.x += q.vx * r * PX; },   // 横に動く（r：時間の速さ。前 wall px 上が壁なら動かず横 0。keep：速さは残す＝上がる段 $06032E50。検証 226）
       up = r => { q.y -= q.vy * r * PX; const hit = q.vy < 0 && !q.flee && at(0, H.head); if (hit) q.y += q.vy * r * PX; return hit; };   // 上がる（頭 head px が地形なら位置を戻す。速さは呼ぶ段が決める。原作 $06032E50・$06032D5C。検証 226。〔段階 5〕前は頭を胴の中心の 2 倍とし速さも 0【案】）
