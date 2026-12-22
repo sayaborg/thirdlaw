@@ -581,7 +581,7 @@ const ART = /*ART*/;
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%';
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
     $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv);
-    $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%';
+    $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mBoost').style.background = m.hot ? 'var(--rd)' : 'var(--cy)';   /* 赤：過熱（満タンに戻るまで噴けない。レイノス2） */ $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%';
     $('mLoad').style.width = (clamp(D.Fy / (m.P.M * G0 * m.P.fLeg2), 0, 1) * 100) + '%'; $('hSlip').textContent = D.slip ? 'SLIP' : '';
   }
   // 音楽（原作の音を録った物。tools/build.py が dist/sound/ に置き、BGMLIST に名前を入れる。仮の絵の版では鳴らない）。ヴァルケンの場面ごと（romtools/valken_bgm.py）

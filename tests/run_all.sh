@@ -76,6 +76,7 @@ echo "== レイノス2 の武器（表の全部。間・込め直し・1 回の�
 echo "== レイノス2 の誘導弾・続く爆発・武器ごとの画面の倍率（検証 296・297.3）"; node l2_missiles.js
 echo "== レイノス2 のレーザー・機体の力・耐久の自然な戻り（検証 296.4・297.1・297.2）"; node l2_laser.js
 echo "== 押し出す物に当たる（近づく分だけ、重なった面に。設計の見直し 54）"; node knock.js
+echo "== レイノス2 の特別な武器・噴射の熱（検証 298・301・302）"; node l2_special.js
 echo "== 動きの物差し（機体 10 × 重力 6 × 地形 3 の照合の値。変わったら node motion_matrix.js の表を docs/handoff/measure/ の前の表と比べる）"; node motion_matrix.js | tail -1
 if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 描画の照合（全部の面 × 600 フレームの描く命令。変わったら node draw_hash.js --stages を直す前の HTML と比べる）"; node draw_hash.js; fi
 ITEMS
