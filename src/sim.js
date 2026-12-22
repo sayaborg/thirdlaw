@@ -649,7 +649,7 @@ function foeShot(w, x, y, vx, vy, dmg, o) { const V = gameUnits(w.game).vpf; ret
 //   ヴァルケン 箱 $83:9660・$83:9670（横 −48〜303・縦 −32〜271）、レイノス $BBBC（横 −48〜367・縦 −288〜463。32 の処理が呼ぶ）、レイノス2 $06032D00（中心から 1000・500）
 // 見えている範囲 [左, 右, 下, 上]（世界の m）。面の進行の係の画面（w.st の camL・camT：地図の px で縦は上から、H：世界の高さ 0 の地図の縦、X0：世界の横 0 の地図の横、vw・vh：倍率で広さが変わる時の広さ）から。画面を持たない世界は null
 function viewOf(w) { const s = w.st, u = GAME_U[w.game]; if (!s || !u || s.camL == null) return null;
-  const L = (s.camL - (s.X0 || 0)) * u.px, T = (s.H - s.camT) * u.px; return [L, L + (s.vw || u.ow) * u.px, T - (s.vh || u.oh) * u.px, T]; }
+  const L = (s.camL - s.X0) * u.px, T = (s.H - s.camT) * u.px; return [L, L + (s.vw || u.ow) * u.px, T - (s.vh || u.oh) * u.px, T]; }
 // 弾の枠。敵の側（own 偽）は slots、自機の側（own 真。レイノスの味方の弾と光も同じ枠）は mine：ヴァルケン 6（$112A〜$1285。$84:8197）、レイノス 10（$ACC0〜$AE77。検証 321.1）。埋まっている間は撃てず、弾も力も減らない（プ）。
 //  レイノス2 の自機の弾は、武器の行の置き場 bank ごと（下の L2BANK）。free：原作で別の枠に居る物（数えない）。画面の無い試験場は、弾が画面の外で消えない（shotGone）ので枠も無い。shotRoom：空きがあるか（敵の機体は、空きが無い間は引き金を引かない。反動だけが残らないように）
 const inSlot = own => q => !!q.own === own && !q.free, shotSlots = (w, own) => viewOf(w) && GAME_U[w.game][own ? 'mine' : 'slots'] || Infinity, shotRoom = (w, own) => w.shots.filter(inSlot(own)).length < shotSlots(w, own);
