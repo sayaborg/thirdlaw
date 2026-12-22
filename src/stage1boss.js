@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：X = (x − 968 − px0) × 0.15、Y = (py0 − y) × 0.15。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { rnd, perFrame, gameUnits, clamp };
+  const A = node ? require('./sim.js') : { VPTS, rnd, perFrame, gameUnits, clamp };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const ST = node ? require('./stage1.js').STAGE1 : STAGE1;
@@ -36,7 +36,7 @@ const S1B = (function () {
   const cam = (w, dt) => { const s = w.st, m = w.m; VM.follow(s, m, [mxOf(m.x), myOf(m.y)], VM.EYE.turn, LIM, dt * FPS); };
   function timers(w) { const s = w.st, L = s.camL, T = s.camT, q = SAUCER.win;
     for (const c of s.tm) { const x = c.o[1] - L, y = c.o[2] - T; if (x < q[0] || x >= q[1] || y < q[2] || y >= q[3]) { c.n = 0; continue; }
-      if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', x: X(L + p[0]), y: Y(T + p[1] + Math.floor(A.rnd(s) * (p[2] + 1))), hp: 1 }); } } }
+      if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', pts: A.VPTS[0x18], x: X(L + p[0]), y: Y(T + p[1] + Math.floor(A.rnd(s) * (p[2] + 1))), hp: 1 }); } } }
   function init(w) { w.st = { on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, X0: 968 + ST.px0, H: ST.py0, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }; cam(w, Infinity); }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);
@@ -45,9 +45,9 @@ const S1B = (function () {
   const dlgTick = (s, w) => { T.brief(s, 'v', ['820F', '838F', '839E', '8835', '8824']); T.lists(s, 'v', T.listsOf('v', 0), { camX: s.camL }); };
 
   function spawn(w) {
-    const s = w.st, b = { ext: 1, type: 'boss1', hp: 1000, hp0: 1000, hr: [40 * PX, 50 * PX], x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
+    const s = w.st, b = { ext: 1, type: 'boss1', pts: A.VPTS[0x16], hp: 1000, hp0: 1000, hr: [40 * PX, 50 * PX], x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
     s.boss = b; w.enemies.push(b);
-    for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', hp: Q.hp, hp0: Q.hp, hr: [8 * PX, 16 * PX], x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, r: Q.r[0], tx: Q.scr[0] + gx, ty: Q.scr[1] + Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
+    for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', pts: A.VPTS[0x0A], hp: Q.hp, hp0: Q.hp, hr: [8 * PX, 16 * PX], x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, r: Q.r[0], tx: Q.scr[0] + gx, ty: Q.scr[1] + Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
     s.on = true; say(s, '（通信）敵艦の艦首に大きな反応', 3);
   }
   function guns(w) { const s = w.st, Q = GUN, gone = !s.boss, m = w.m;

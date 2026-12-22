@@ -319,7 +319,7 @@ function zgAlloc(P, D, tau, e, prev) {
 }
 
 // 面をまたいで持ち越す物の入れ物：v＝ヴァルケンの武器（原作どおり持ち越す）、won＝結末を分ける目標を果たした場面（vscene.js が書く）
-const newCarry = () => ({ v: null, won: {}, flag: {} });   // flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）
+const newCarry = () => ({ v: null, score: 0, won: {}, flag: {} });   // score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）
 function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 1 つ）。機体は組の複製を持つ（自機の値を画面や試験が書きかえても組は変わらない）。無ければ基準の機体ヴァルケン
   const mp = cloneP(ps), w = {
     t: 0,
@@ -420,7 +420,12 @@ function shotE(s, row) { return s.E != null ? s.E : shotDmg(s, row) * (s.eJ || D
 //  作品の単位の J は割り切れない数なので、割った結果を 1e-9 に丸める（3 × 18 × 2613.33… ÷（18 × 2613.33…）が 2.9999999999999996 になり、耐久力 3 の敵に 1e-16 が残るのを防ぐ。自機の loseJ と同じ考え）
 // 敵に傷 d を与える（耐久を減らす）。傷の受け方を場面が決める物（レイノス2 の l2harm：撃たれた反応と傷を受けない間。検証 211）は w.harm が受ける。〔訂正 試作 304〕前は物の欄 hq に 1 発ごとの傷を積み、場面が f ごとに数えた
 // 倒した（耐久が尽きた）物の後始末。弾・爆発・光の線で同じ：箱はアイテムを出し、ほかは爆発の絵
-function felled(w, en) { if (en.hp > 0) return; const k = kindOf(en), ev = w.m.ev; if (k.item) { w.items.push({ x: en.x, y: en.y, kind: boxKind(en.sub == null ? 2 : en.sub), t: 0 }); ev.push(['spark', en.x, en.y + 1]); } else ev.push(['boom', en.x, en.y + (k.form === 'mech' ? 4 : 0)]); }
+// ヴァルケンの得点（原作 $01F2:$01F4。画面にはこの 10 倍が出る）：物が倒れた時に、その物の点 en.pts を足す（原作 $82:A916 が物の枠の ＋0C を足す。＋0C はひな形の ＋0C。プ。道具 romtools/valken_score.py）。
+//  段のある物（en.stages：次の段の耐久力）は最後の段で足す。表 VPTS は配置表の種類 → 点。表に無い種類は 0。箱の点は KITS の pick、得点で決まる武器は面の表の start（game.js）。検証 315.1
+const VPTS = { 0x00: 100, 0x0A: 100, 0x0E: 1, 0x10: 100, 0x12: 100, 0x16: 140, 0x18: 40, 0x1A: 80, 0x1C: 40, 0x1E: 60, 0x20: 60, 0x22: 80, 0x24: 1, 0x26: 60, 0x28: 50, 0x2A: 60, 0x2E: 120, 0x30: 2000, 0x32: 200, 0x34: 100, 0x36: 80, 0x38: 120, 0x3A: 150, 0x3C: 500, 0x3E: 80, 0x40: 100, 0x42: 100, 0x44: 20, 0x46: 100,
+  0x4C: 1000, 0x4E: 800, 0x52: 80, 0x58: 4000, 0x60: 40, 0x64: 400, 0x66: 200, 0x68: 500, 0x6A: 400, 0x6C: 100, 0x76: 40, 0x78: 100, 0x7A: 100, 0x7E: 2000 };
+function gain(w, n) { if (GAME_U[w.game].score) w.carry.score += n; }   // 作品の欄 score：点を carry に貯める作品（レイノス2 の点は任務ごとの EP で、係が倒れた物をまとめて数える）
+function felled(w, en) { if (en.hp > 0) return; if (en.pts && !(en.stages && en.stages.length)) gain(w, en.pts); const k = kindOf(en), ev = w.m.ev; if (k.item) { w.items.push({ x: en.x, y: en.y, kind: boxKind(en.sub == null ? 2 : en.sub), t: 0 }); ev.push(['spark', en.x, en.y + 1]); } else ev.push(['boom', en.x, en.y + (k.form === 'mech' ? 4 : 0)]); }
 function harmEn(w, en, d) { if (w.harm) w.harm(en, d); else en.hp -= d; }
 // レイノス2 の傷の式（解析 43、検証 161・162 章。プ：$06033088）：傷 ＝ 四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0。係数と引く値は的の装甲の行 row（弾の種類 ty の列）。
 //  威力 pw を持つ弾（レイノス2 の自機の武器・敵の弾の記録）は、当たった時に的の装甲で数える（〔試作 297〕前は撃つ時に決めた傷を弾が持ち、敵はどれも行 4 で数えていた）。
@@ -515,7 +520,7 @@ function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur:
 // レイノス2 の傷 1 あたりのエネルギー ＝ L2K × バルカンの威力 1 あたり（DMGJ）。ユーザーの決定 2026-12-16（weapon-scale-proposal 14.3 の案 3）：MG-100 の中の段 26 ＝ バルカン 18 にそろえる。
 //  1 あたり 18 ÷ 26 × 2613 J ＝ 1809 J（試作 191 までは 18 ÷ 25 ＝ 1882 J。「MG-100 の 25」は誤りだった）
 const L2K = 18 / 26;
-const GAME_U = { v: { px: PXM, fps: 60, ow: 256, oh: 224, hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], slots: 10 }, l: { px: LY_PX, fps: 60, ow: 320, oh: 224, hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], slots: 10 }, l2: { px: PXM, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], slots: 32 } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+const GAME_U = { v: { px: PXM, fps: 60, ow: 256, oh: 224, hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], slots: 10, score: 1 }, l: { px: LY_PX, fps: 60, ow: 320, oh: 224, hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], slots: 10 }, l2: { px: PXM, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], slots: 32 } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 作品の単位の表から、原作の値（px・フレーム）を物理の値へ直す数を作る（段階 3-3。換算の元はこの表だけ）。px：1 px の長さ [m]、fps：原作の 1 秒のフレーム数、vpf：1 px／フレーム ＝ 何 m/s。
 //  レイノス2 の 1 px ＝ PXM は【推定】（PDEF の l2 の注）
 //  ow・oh：原作の出力の画面の大きさ（px）。page.html の画面（OW・OH）はここから引く。見える世界の広さ（各作品の進行の係の vw・vh。page.html の VW・VH）は、ヴァルケン・レイノスは出力と同じ、レイノス2 は任務ごとの倍率で決まる（l2scene.js の L2CAM。検証 17.2・22・28 章。試作 240）
@@ -632,10 +637,11 @@ function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q)
     w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, big: 0, own: 1, pw: q.pw, pt: q.pt, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay ? { thru: 1, pierce: 1, per: 1, wide: q.wide } : {}) }); } }
 // slots：装備の名前（L2WPN）。無ければ任務 1 の始めの 3 つ（解析 42）
 function l2Arms(slots) { slots = slots || ['MG-120', 'MSL.45-A', 'SG-V20']; const ws = {}; for (const nm of slots) ws[nm] = Object.assign({ cd: 0, mag: L2WPN[nm].mag, res: L2WPN[nm].res, rel: 0 }, L2WPN[nm].k === 'la' ? { t: 0, on: false, hit: new Map() } : {}); return { kit: 'l2', slots, cur: 0, ws, pf: false, pow: L2POW }; }   // 間・弾倉・込め直しは武器ごと（ws）
-function valkenArms() { return { kit: 'v', cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5], mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laOn: false, laIn: new WeakMap(), ms2: -1, msN: 0, pu: Infinity, np: VWPN.npE, npN: 0, c: null, pf: false }; }
+// held：持ち越す分（今の武器・レベル・残り P）。無ければゲームの始め
+function valkenArms(held) { const h = held || { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }; return { kit: 'v', cur: h.cur, lv: h.lv.slice(), p: h.p.slice(), mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laOn: false, laIn: new WeakMap(), ms2: -1, msN: 0, pu: Infinity, np: VWPN.npE, npN: 0, c: null, pf: false }; }
 function armsNext(a, dir) { for (let i = 1; i <= 5; i++) { const k = (a.cur + i * (dir || 1) + 10) % 5; if (a.lv[k]) { a.cur = k; return k; } } return a.cur; }
-function armsPick(w, kind) { const m = w.m; if (kind === 'H') { m.hp = Math.min(m.hpMax, m.hp + 64 * w.dmgJ); return; }   // H：耐久力 ＋64、上限 256（原作 $82:E167。あふれた分は点）。ほかは一式の決まり（KITS の pick）
-  kitOf(m).pick(m, kind); }
+function armsPick(w, kind) { const m = w.m; if (kind === 'H') { const over = Math.floor(hpN(w) + 64) - 256; m.hp = Math.min(m.hpMax, m.hp + 64 * w.dmgJ); if (over > 0) gain(w, 10 * (over >> 4)); return; }   // H：耐久力 ＋64、上限 256。あふれた分は 16 ごとに 10 点（原作 $82:E167）。ほかは一式の決まり（KITS の pick。返す値は点）
+  gain(w, kitOf(m).pick(m, kind) || 0); }
 // ── 武器の一式（KITS）：作品ごとに、撃つ（fire）・切りかえ（first・next）・名前（name）・表示（hud）・箱を取る（pick）を 1 行の表で持つ（設計の見直し 08 の 2.1）。
 //  一式は機体の m.wv.kit（'v'・'l'・'l2'）で引く。武器を持たない機体（m.wv が無い。試験の世界と試験場）は 'none'：P のバルカンだけ。
 //  game：弾の威力の単位を引く作品（GAME_U[game].hit × DMGJ が威力 1 あたりの J。見直し 08 の 2.2）。fire の c は stepCore の中の物（機体・入力・砲の形・撃つ道具）
@@ -699,9 +705,9 @@ const KITS = {
     },
     first: a => { a.cur = 4; armsNext(a, 1); }, next: a => { const k0 = a.cur; armsNext(a, 1); if (a.cur <= k0) { a.cur = k0; return true; } return false; }, name: a => VWPN.name[a.cur],
     hud: (m, a) => VWPN.name[a.cur] + ' L' + a.lv[a.cur] + (a.lv[a.cur] >= 3 ? ' MAX' : ' あと P' + a.p[a.cur]) + (a.cur === 1 ? ' 力' + a.la : a.cur === 4 ? ' 力' + a.np : ''),
-    //  アイテムを取ったとき（原作 $82:E18E〜）：P は今の武器の残りを 1 減らし、0 でレベルが上がる。武器の箱は、持っていなければ L1 で持つ
-    pick: (m, kind) => { const a = m.wv; if (kind === 'P') { const k = a.cur; if (a.lv[k] >= 3 || a.p[k] <= 0) return; if (--a.p[k] <= 0) { a.lv[k]++; a.p[k] = a.lv[k] >= 3 ? 0 : VWPN.need[k][a.lv[k] - 1]; } return; }
-      if (typeof kind === 'number' && !a.lv[kind]) a.lv[kind] = 1; } } };
+    //  アイテムを取ったとき（原作 $82:E18E〜）：P は今の武器の残りを 1 減らし、0 でレベルが上がる。残りが 0 の武器（育ち切った武器など）では 50 点。武器の箱は、持っていなければ L1 で持ち、持っていれば 100 点（返す値が点）
+    pick: (m, kind) => { const a = m.wv; if (kind === 'P') { const k = a.cur; if (a.p[k] <= 0) return 50; if (--a.p[k] <= 0) { a.lv[k]++; a.p[k] = a.lv[k] >= 3 ? 0 : VWPN.need[k][a.lv[k] - 1]; } return; }
+      if (typeof kind === 'number') { if (a.lv[kind]) return 100; a.lv[kind] = 1; } } } };
 function kitOf(m) { return KITS[m.wv ? m.wv.kit : 'none']; }
 function kitJ(m) { return GAME_U[kitOf(m).game].hit * DMGJ; }   // 一式の弾の威力 1 あたりの J
 function boxKind(sub) { return sub & 0x8000 ? (sub & 0x7fff) >> 1 : sub === 0 ? 'H' : 'P'; }   // 箱の副番号：0 は H、2 は P、0x8000 ＋ 2×番号 は武器（解析 73）
@@ -1314,4 +1320,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { mapRect, perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { VPTS, felled, mapRect, perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

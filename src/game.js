@@ -22,16 +22,17 @@ const GM = (function () {
   //  look：見た目（背景の描き方の名前。どの面も持つ。描き方は page.html の表 BG：s1・s2・s3・vs・l1・ls・試験場の zerog・flat）。test：試験場の表示（'zerog' 無重力の箱、'flat' 平地と目盛り）。g：重力（'sel' は画面で選んだ値、1 は 1 G のまま、0 は無重力）。thr：噴射の強さの欄（背中・肩）を使う。zg：いつも無重力の操作
   //  solids・enemies：面が始めから持つ地形と敵（無ければ進行の係が置く）。init(nw)：世界を作ったあとに呼ぶ。mod：進行の係（step と、あれば input・ghost＝無敵のときの決まり）。box(w)：世界の広さ [左, 右, 下, 上]（m。外へ出たらやり直し＝out(w)。無敵のときと、やられたあとは除く。どの面も同じ決まり。前はステージ1 だけ除かなかった）
   //  clear(w)：クリア（4 秒後に next(w) の面へ）。lost(w)：失敗のわけの文（無ければ偽。自機がやられたのは「やられた」として同じ道へ。3.5 秒後に再開点からやり直し）。go(w)：すぐ進む面。end(w)：作品の最後（ミッションのクリア）
+  //  start(c)：面に入った時の決まり（c は持ち越す物 carry。世界を作る前に 1 回）。ヴァルケンの得点で決まる武器（検証 315.1。プ＋実）はここ
   //  goal()：結末を分ける目標の場面なら、果たしたか（真偽）。ほかは null。bgm(w)：曲の名前。ミッションの決まり（mission-rules-proposal.md、決定 2026-12-16「全て案のとおり」）
   const STAGES = {};
   const no = () => false, none = () => null;
   const outBox = (m, [x0, x1, y0, y1]) => m.x < x0 || m.x > x1 || m.y < y0 || m.y > y1;   // 世界の外（欄 box：[左, 右, 下, 上] m）
   const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? () => BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, box: null, marks: null,
-    clear: no, lost: no, go: none, next: none, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); const S = STAGES[n]; S.out = w => !!S.box && !w.ghost && w.m.hp > 0 && outBox(w.m, S.box(w)); };   // 曲は場面から（表 BGM）
+    clear: no, lost: no, go: none, next: none, start: none, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); const S = STAGES[n]; S.out = w => !!S.box && !w.ghost && w.m.hp > 0 && outBox(w.m, S.box(w)); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
-  defStage('v:0', { look: 's1', marks: S1MARKS, box: () => [-70, 800, -75, Infinity], solids: SOL, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => s2.has() ? 'v:1' : 'v:0' });
-  defStage('v:1', { look: 's2', g: 0, thr: true, zg: true, has: s2.has(), init: nw => s2.init(nw), mod: s2, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => s3.has() ? 'v:2' : 'v:1' });
-  defStage('v:2', { look: 's3', box: w => [-30, w.st.W * PX + 30, -30, w.st.H * PX + 30], g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'out'), mod: s3, go: w => w.st && w.st.next === 'inn' ? 'v:3' : null });
+  defStage('v:0', { look: 's1', marks: S1MARKS, start: c => { c.score = 0; } /* ゲームの始め */, box: () => [-70, 800, -75, Infinity], solids: SOL, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => s2.has() ? 'v:1' : 'v:0' });
+  defStage('v:1', { look: 's2', start: c => { if (c.score === 280) { const a = GAMES.v.arms(); a.lv[4] = 1; a.p[4] = 0; } } /* 得点がちょうど 280（最後の敵のほかで 1 点も取らない）なら NAPALM を L1 で持つ。残り P は 0 で、まだ育たない（原作 $80:9DC5） */, g: 0, thr: true, zg: true, has: s2.has(), init: nw => s2.init(nw), mod: s2, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => s3.has() ? 'v:2' : 'v:1' });
+  defStage('v:2', { look: 's3', start: c => { if (c.score === 560) GAMES.v.arms().p[4] = 5; } /* ちょうど 560 なら NAPALM の残り P が 5（ここから育つ。原作 $80:9E7D） */, box: w => [-30, w.st.W * PX + 30, -30, w.st.H * PX + 30], g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'out'), mod: s3, go: w => w.st && w.st.next === 'inn' ? 'v:3' : null });
   defStage('v:3', { look: 's3', box: w => [-30, w.st.W * PX + 30, -30, w.st.H * PX + 30],   g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'inn'), mod: s3, clear: w => w.st && w.st.clear, next: () => vs.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ（試作 58）。曲は場面 3 の曲（整理 2026-12-16 で直した：前は場面の番号の数え方が 3 で止まっていて、録ってある v_sc03 が鳴らなかった）
   defStage('t:zerog', { test: 'zerog', look: 'zerog', g: 0, thr: true, zg: true, solids: FIELD, init: nw => { nw.m.y = 20; nw.m.feet.forEach(f => { f.st = 'AIR'; }); nw.refVx = 0; nw.refVy = 0; } });   // 無重力の試験場
   defStage('t:flat', { test: 'flat', look: 'flat', game: 'l', solids: LYGROUND });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
@@ -45,7 +46,7 @@ const GM = (function () {
   const mechOf = (stage, sel) => { const game = STAGES[stage].game; return sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel; };
   // 世界を作る（面の表から）。opt：画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき） }。自機は機体の値の組の複製を持つ（newWorld。設計の見直し 15：前は全体の P を書きかえ、組の入れかえが newWorld の後になる面があった）
   function makeWorld(stage, opt) {
-    const S = STAGES[stage];
+    const S = STAGES[stage]; S.start(carry);
     A.setWorld(S.g === 'sel' ? A.G0 * opt.g : A.G0); if (S.g === 0) A.setGravity(0);
     A.setEnemies(S.enemies || []); if (S.solids) A.setSolids(S.solids);
     const nw = A.newWorld(A.PSETS[MECHS[mechOf(stage, opt.mech)].pset]); nw.carry = carry; if (S.thr) { nw.m.P.tBack = (opt.tBack || 0) * 1000; nw.m.P.tSho = (opt.tSho || 0) * 1000; }   // 噴射の強さ（画面の入力）は自機の値の組へ
@@ -55,6 +56,9 @@ const GM = (function () {
   //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越す（原作どおり）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）【案：装備の画面ができるまで】
   //  restart：失敗したときの再開点（原作の実測。ミッションの決まり 1.1・3.2）。'scene' は今の場面の始め、'mission' はミッションの始め
   const carry = A.newCarry();   // 面をまたいで持ち越す物（sim.js の newCarry：ヴァルケンの武器 v・結末を分ける目標 won）。世界には makeWorld が入れる（w.carry）
+  // 面に着いた時の持ち越す物を写しておき（keep）、やり直しで戻す（back）。ヴァルケンの武器は持ち越す分だけ（ミッションの決まり 3.3）
+  const keep = () => JSON.parse(JSON.stringify({ v: carry.v && { cur: carry.v.cur, lv: carry.v.lv, p: carry.v.p }, score: carry.score, won: carry.won, flag: carry.flag }));
+  const back = q => { const c = JSON.parse(JSON.stringify(q)); Object.assign(carry, c, { v: c.v && A.valkenArms(c.v) }); };
   const GAMES = { v: { arms: () => (carry.v = carry.v || A.valkenArms()), restart: 'scene' }, l: { arms: () => A.leynosArms(), restart: 'mission' }, l2: { arms: o => A.l2Arms(l2Slots(o.l2w)), restart: 'mission' } };
   // レイノス2 の装備：任務 1 の始めの 3 つ（MG-120・MSL.45-A・SG-V20。解析 42）の 1 つ目を、選んだ武器に替える（段階 4-1。表の全部の武器を試せるように）
   const L2W0 = ['MG-120', 'MSL.45-A', 'SG-V20'], l2Slots = a => { return A.L2WPN[a] && !L2W0.includes(a) ? [a].concat(L2W0.slice(1)) : L2W0; };
@@ -75,6 +79,6 @@ const GM = (function () {
   //  画面の毎フレームのくり返しと試験（tests/world.js の frame）が同じこれを呼ぶ〔設計の見直し 43〕。w.ghost：無敵（傷を受けない、係の ghost を呼ぶ）
   const DT = 1 / 240;   // 物理の刻み（地形の当たりのばねは 1/60 秒の刻みでは強すぎる。見直し 33・43）
   function tick(w, inp) { const md = STAGES[w.stage].mod; A.step(w, md && md.input ? md.input(w, inp) : inp, DT); if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); if (w.ghost && md && md.ghost) md.ghost(w); }
-  return { STAGES, MECHS, GAMES, MISSIONS, carry, mechJ, makeWorld, applyMech, DT, tick, L2W0, SOL, FIELD, LYGROUND };
+  return { STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, mechJ, makeWorld, applyMech, DT, tick, L2W0, SOL, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;

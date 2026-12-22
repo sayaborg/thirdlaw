@@ -182,10 +182,10 @@ const ART = /*ART*/;
   function startMission(id) { mission = MISSIONS.find(q => q.id === id) || null; missionMsg = ''; missionNext = null; for (const k in arrive) delete arrive[k]; if (mission) { $('selMission').value = id; goStage(mission.st[0]); } }
   // 再開点：ミッションの作品の決まり（GAMES の restart。機体の作品ではない。ミッションの決まり 3.2）。ミッションの外（面を選んで遊ぶ）は今の面
   const restartAt = () => !mission || GAMES[STAGES[mission.st[0]].game].restart === 'scene' ? stage : mission.st[0];
-  // 面に入った時のヴァルケンの武器を覚え、やり直すとそこへ戻す（ミッションの決まり 3.3）
-  const arrive = {}, copyArms = a => a && JSON.parse(JSON.stringify(a));
-  function goStage(n) { stage = n; $('selStage').value = n; arrive[n] = copyArms(GM.carry.v); reset(); }
-  function restart() { const n = restartAt(); if (n in arrive) GM.carry.v = copyArms(arrive[n]); stage = n; $('selStage').value = n; reset(); }
+  // 面に入った時に持っていた物（武器・得点・目標）を覚え、やり直すとそこへ戻す（ミッションの決まり 3.3。〔訂正 試作 355〕前は武器だけ）
+  const arrive = {};
+  function goStage(n) { stage = n; $('selStage').value = n; arrive[n] = GM.keep(); reset(); }
+  function restart() { const n = restartAt(); if (n in arrive) GM.back(arrive[n]); stage = n; $('selStage').value = n; reset(); }
   { const sm = $('selMission');
     sm.addEventListener('change', e => { if (e.target.value) startMission(e.target.value); else { mission = null; missionMsg = ''; missionNext = null; } e.target.blur(); }); markCleared(); }
   globalThis.TL_TEST = { w: () => w, stage: () => stage, go: n => goStage(n), keys, fire: v => { mdown = !!v; }, god: v => { if (god !== !!v) $('bGod').click(); }, mech: v => { $('selMech').value = v; reset(); }, enArms: v => { $('selEnArms').value = v ? 'kit' : 'orig'; reset(); }, mission: id => { $('selMission').value = id; startMission(id); }, mstate: () => ({ mission: mission && mission.id, msg: missionMsg, cleared: [...cleared] }) }; // 試験（tests/page_smoke.js）が進行を確かめるための入口。遊びには使わない
@@ -564,7 +564,7 @@ const ART = /*ART*/;
     if (missionMsg) $('msg').textContent = missionMsg; else if (mission) $('hPos').textContent = '［' + mission.name + '］　' + $('hPos').textContent;
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%';
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
-    $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv);
+    $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv) + (STAGES[stage].game === 'v' ? '　得点 ' + 10 * GM.carry.score : '');
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mBoost').style.background = m.hot ? 'var(--rd)' : 'var(--cy)';   /* 赤：過熱（満タンに戻るまで噴けない。レイノス2） */ $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%';
     $('mLoad').style.width = (clamp(D.Fy / (m.P.M * G0 * m.P.fLeg2), 0, 1) * 100) + '%'; $('hSlip').textContent = D.slip ? 'SLIP' : '';
   }
