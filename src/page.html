@@ -162,7 +162,7 @@ const ART = /*ART*/;
   const { FIELD, LYGROUND } = GM;   // 試験場の箱と平地（src/game.js）
   // 面の表 STAGES（面の名前 → その面の決まり）は src/game.js。ここは見た目の名前（欄 look）→ 背景の描き方の表 BG だけを持つ
   const STAGES = GM.STAGES;
-  const BG = { s1: () => bgS1(), s2: () => drawBg2(), s3: () => drawBg3(), vs: () => bgVS(), l1: () => bgL1(), ls: () => bgLS(), zerog: () => bgZeroG(), flat: () => bgFlat() };
+  const BG = { s1: () => bgS1(), s2: () => drawBg2(), s3: () => drawBg3(), vs: () => bgVS(), ls: () => bgLS(), zerog: () => bgZeroG(), flat: () => bgFlat() };
   for (const n in STAGES) if (!BG[STAGES[n].look]) throw new Error(n + '：背景の描き方が無い（' + STAGES[n].look + '）');
   function makeWorld() { return GM.makeWorld(stage, { mech: pick.mech, g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) }); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
   let w = null;
@@ -372,8 +372,12 @@ const ART = /*ART*/;
         if (im && im.width) { g.drawImage(im, Math.round((c[0] - L) * Z), Math.round((c[1] - T) * Z), im.width * Z, im.height * Z); } else R(c[0] - L, c[1] - T, c[2] - c[0], c[3] - c[1], '#281838'); }
       for (const e of w.st.eng || []) if (!e.gone) { const c = e.q.col, fl = Math.floor(w.t * 30) % 2; R(c[0] + 8 - L, c[1] - T, c[2] - c[0] - 16, e.q.top - c[1], fl ? 'rgba(255,236,200,0.55)' : 'rgba(255,214,160,0.45)'); R(c[0] + 28 - L, c[1] - T, c[2] - c[0] - 56, e.q.top - c[1], 'rgba(255,255,255,0.6)'); } }   // エンジンの噴射の柱（仮の絵。原作は白い噴射）
    // 壊したエンジンと噴射の柱は、空の色で塗って消す（仮）
-  function bgLS() { const im = IMG['lyfg_' + w.st.name], L = w.st.camL, T = w.st.camT; SKY.space(L, T);   // 奥は星（仮。原作の奥の背景はまだ取り出していない）
-      for (const q of w.st.d.water) R(q[0] - L, q[1] - T, q[2] - q[0], q[3] - q[1], '#16306a');   // 水（仮の色）
+  // レイノスの奥の背景：場面の表の欄 far（居る所 → [絵, 横の割合, 足す px, 縦の割合, 足す px, 自動の送り]。tools/make_leynos.py の FAR）。居る所は面の状態の欄 far、無ければ場面の名前。絵は上下左右に繰り返す。水の面も空もこの絵の中
+  function farLS(L, T) { const s = w.st, [k, kx, x0, ky, y0, run] = s.d.far[s.far || s.name], im = IMG['lyfar_' + k]; if (!im || !im.width) return SKY.space(L, T);
+      const n = s.f, up = run ? run[1] / run[0] : 0, auto = !run ? 0 : n < up ? run[0] * n * n / 2 : run[1] * (n - up / 2), at = (v, d) => -(((Math.floor(v) % d) + d) % d);   // 自動の送り：速さが 0 から増え、限りで一定になる
+      g.fillStyle = '#000'; g.fillRect(0, 0, VW * Z, VH * Z);
+      for (let y = at((T + y0) * ky, im.height); y < VH; y += im.height) for (let x = at((L + x0) * kx + auto, im.width); x < VW; x += im.width) g.drawImage(im, x * Z, y * Z, im.width * Z, im.height * Z); }
+  function bgLS() { const im = IMG['lyfg_' + w.st.name], L = w.st.camL, T = w.st.camT; farLS(L, T);
       if (im && im.width) { const sx = Math.floor(L), sy = Math.floor(T); g.drawImage(im, sx, sy, VW + 1, VH + 1, Math.round((sx - L) * Z), Math.round((sy - T) * Z), (VW + 1) * Z, (VH + 1) * Z); }
       if (w.st.anim && w.st.d.anims) for (const k in w.st.anim) { const io = w.st.anim[k] && IMG['lyanim_' + k], at = w.st.d.anims[k]; if (io && io.width && at) g.drawImage(io, Math.round((at[0] - L) * Z), Math.round((at[1] - T) * Z), io.width * Z, io.height * Z); }   // 絵だけが変わる地図の書きかえ（6a の滝・番人の壊れた絵、7b の噴射の炎。場面が w.st.anim に今出す絵を書く。解析 34）
       if (w.st.plugOpen && w.st.d.plugs) for (const k in w.st.plugOpen) { const io = IMG['lyopen_' + k], at = w.st.d.plugs[k]; if (io && io.width && at) g.drawImage(io, Math.round((at[0] - L) * Z), Math.round((at[1] - T) * Z), io.width * Z, io.height * Z); }   // 7a の壁の栓が壊れたあとの絵（解析 22）
@@ -382,8 +386,6 @@ const ART = /*ART*/;
       if (im && im.width) {}
       else for (const r of w.st.d.rects) { const y0 = r.length > 5 ? Math.min(r[5], r[6]) : r[1]; if (r[2] > L && r[0] < L + VW && r[3] > T && y0 < T + VH) R(r[0] - L, y0 - T, r[2] - r[0], r[3] - y0, '#3d4650'); }
       if (w.st.lineY !== undefined) { R(0, w.st.lineY - T, VW, 2, '#ff4040'); R(0, w.st.lineY - T + 2, VW, VH, 'rgba(255,64,64,0.18)'); } }   // 3 面目の危険な線。絵が無い場面は当たりの形を塗る
-  function bgL1() { g.fillStyle = '#080a14'; g.fillRect(0, 0, VW * Z, VH * Z); const L = w.st.camL, T = w.st.camT; for (let k = 0; k < 80; k++) { const x = (((k * 7919 % 997) / 997 * 640 - L / 4) % 640 + 640) % 640 - 160, y = (k * 104729 % 991) / 991 * 150; R(x, y, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); }
-      if (IMG.ly1fg && IMG.ly1fg.width) { const sx = Math.floor(L), sy = Math.floor(T); g.drawImage(IMG.ly1fg, sx, sy, VW + 1, VH + 1, Math.round((sx - L) * Z), Math.round((sy - T) * Z), (VW + 1) * Z, (VH + 1) * Z); } } // 見えている所だけ描く（全体を毎回描くと重い）
   function bgS1() { // ステージ1：遠景（1 周する絵と、取り出した遠景）と手前の面
     if (IMG.s1bg2wrap && IMG.s1bg2wrap.width) { // 遠景の面の全体（1 周する）を先に敷く。取り出した遠景の絵が届かない所も黒くならない
       const CL0 = 968 + DATA.STAGE1.px0 + camX / PX - VW / 2, CT0 = DATA.STAGE1.py0 - camY / PX - GY, h2 = 18 + (CL0 - 1267) / 64, v2 = 29 + (CT0 - 60) * 0.5;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""レイノス 1 面目の当たりを assets/original/leynos1data.js に、地図の絵を assets/original/art.json（ly1fg）に書き出す。
+"""レイノス 1 面目の当たりを assets/original/leynos1data.js に、敵の絵を assets/original/art.json に書き出す（地図の絵は、ほかの面と同じ tools/make_leynos.py が lyfg_1 に入れる）。
 もとは assets/original/romdata/leynos/stage1_map.json（romtools/leynos_map.py が ROM から取り出した地形の種類）と assets/original/bg/leynos_s1_fg.png。
 どれも原作から取り出したものなので assets/original の外へは出さない。
 地形の種類の読み方と、四角（rects）の形は tools/tiles.py（3 作品で共通）。"""
@@ -35,6 +35,5 @@ txt = ('// レイノス 1 面目のデータ。tools/make_leynos1.py が作る�
 open(os.path.join(root, 'assets/original/leynos1data.js'), 'w', encoding='utf-8').write(txt)
 ap = os.path.join(root, 'assets/original/art.json'); art = json.load(open(ap))
 art.update(ARTP)
-art['ly1fg'] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/leynos_s1_fg.png'), 'rb').read()).decode()
 json.dump(art, open(ap, 'w'))
 print('rects', len(out), 'slopes', sum(1 for q in out if len(q) > 5), 'W', D['W'], 'H', D['H'], 'start', D['start'])
