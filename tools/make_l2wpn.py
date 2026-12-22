@@ -28,6 +28,7 @@
         誘導弾は境 bd を持たないので、じかに当たった時はいつも近（実：MSL.45-A で 348）。〔試作 297〕前は装甲の行 4（700・20000）で数えた傷を持っていた
   pt    弾の種類（装甲の表の列）＝ 4 バイト目の下 2 ビット（プ：解析 43、romtools/leynos2_damage.py）
   bd    近・中の境（弾が出てからのフレーム数）＝ 44・45 バイト目（プ）
+  iA    銃の回しにくさ（いちばん軽い組を 1 とした慣性の比）＝ 自動の照準の速さの比の逆数（検証 310.2。1 の武器は欄を持たない）
   kr    運動エネルギーの比 ＝ 語 19（近の威力）÷ MG-100 の 1000
   hold  押し続けて撃てるか（実。表のどの値かは読んでいない）
   n     1 回に出る弾の数（実）
@@ -43,6 +44,7 @@ D = os.path.join(ROOT, 'assets', 'original', 'romdata', 'leynos2')
 R = json.load(open(os.path.join(D, 'weapon_rows.json'))); F = json.load(open(os.path.join(D, 'weapon_fire.json')))
 SKIP = {2, 3, 4, 5, 6, 7, 8, 9, 10, 62, 63, 70, 71, 72, 73}
 MISSILE = {24, 25, 26, 35}   # 誘導弾の種類（行の 1 バイト目。撃つ処理 $0602E790 が選びかえずに出す種類。検証 296.2）
+TURN = {0: 64, 8: 46, 16: 24, 20: 16, 24: 8, 28: 4, 31: 1}   # 照準の速さの組（行の 6 バイト目の下 5 ビット）→ 自動の速さ（1024 分の 1 周／f。表 $06025563 の各組の 1 つ目。検証 310.2）
 STAY = {21: [[6, 10], [12, 12], [999, 16]], 34: None}   # 消えない弾：種類 → 当たりの広がり（検証 298.4）
 LASER = {51: 22, 52: 27, 53: 27, 54: 27}   # レーザー：番号 → 押してから線が出るまでの f（実。検証 296.4。表のどの値かは読んでいない）
 BLAST = {24: 's', 25: 's', 28: 's', 35: 's', 3: 'b', 26: 'b', 29: 'b'}   # 当たった後の爆発の大きさ（検証 297.3）
@@ -81,9 +83,10 @@ def row(k):
         if F[str(k)]['name'].startswith('SG-'): o.update({'grp': 1, 'back': 15})
     if b[1] in BLAST: o['bl'] = BLAST[b[1]]
     if b[37] != 255: o['z'] = b[37] * 16
+    if TURN[b[6] & 31] < TURN[0]: o['iA'] = round(TURN[0] / TURN[b[6] & 31], 3)
     o['pt'] = b[4] & 3
     if o['k'] != 'la': o['kr'] = round(sgn(w[19]) / 1000, 4)
-    keys = ['k', 'z', 'hold', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'cap', 'life', 'pw', 'pt', 'bl', 'stay', 'wide', 'bd', 'kr', 'sp', 'grp', 'back']
+    keys = ['k', 'z', 'iA', 'hold', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'cap', 'life', 'pw', 'pt', 'bl', 'stay', 'wide', 'bd', 'kr', 'sp', 'grp', 'back']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (F[str(k)]['name'], body)
 def lines(): return [row(k) for k in sorted(map(int, F)) if k not in SKIP]
