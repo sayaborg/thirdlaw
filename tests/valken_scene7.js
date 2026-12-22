@@ -74,7 +74,7 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
     res.push(g + (front ? '・前' : '・後ろ') + ' ' + Math.round((h0 - m.hp) / w.dmgJ)); }
   const okG = res.join('|') === 'stop・前 0|pass・前 12|stop・後ろ 12';
   // 山なりの物 lob30：64 f で横 0、下向きは 2 px／f まで
-  const w = play('v:7'), s = w.st; w.ghost = true; frame(w); const q = { x: w.m.x - 200 * P, y: w.m.y + 100 * P, vx: -1.5 * VPF, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'lob30', guard: 'stop', t: 0, thru: 1 }; w.shots.push(q);
+  const w = play('v:7'), s = w.st; w.ghost = true; frame(w); const q = { x: w.m.x - 200 * P, y: w.m.y + 100 * P, vx: -1.5 * VPF, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'lob30', box: null, guard: 'stop', t: 0, thru: 1 }; w.shots.push(q);
   let vx64 = null, vmin = 0; for (let i = 0; i < 100 && w.shots.includes(q); i++) { frame(w); if (q.t === 64) vx64 = q.vx; vmin = Math.min(vmin, q.vy / VPF); }
   // 種類 32 の弾 beam32：24 f は動かない、そのあと速める
   const w3 = play('v:7'), s3 = w3.st; w3.ghost = true; frame(w3); const b = { x: w3.m.x + 60 * P, y: w3.m.y + 60 * P, vx: 0, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, mv: 'beam32', guard: 'stop', dir: 1, sp: 2.5, tx: s3.mx(w3.m.x + 48 * P), tv: 1, t: 0, thru: 1 }; w3.shots.push(b);

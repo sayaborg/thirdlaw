@@ -25,7 +25,7 @@ const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < 
 { const w = play('l2:6'), s = w.st; w.ghost = 1; const R = new Set(), phs = new Set(), acc = new Set(), walk = new Set(); let vmax = 0, gOn = -1;
   run(w, 5000, i => { if (s.gOn && gOn < 0) gOn = i; for (const e of s.mine) if (e.h === '60AC5B0' && e.plan) { const q = e.plan; R.add(e); e.hp = e.hp0; phs.add((s.gOn ? '重力:' : '無重力:') + q.ph);
       if (q.ph === 'fly') { acc.add(q.ax * 16); acc.add(q.ay * 16); vmax = Math.max(vmax, Math.abs(q.vx), Math.abs(q.vy)); } if (q.ph === 'walk' && !q.pull) walk.add(Math.abs(q.vx) * 16); } }, i => ({ mx: (i % 900) < 700 ? 1 : 0 }));   // 置き直した拍は体の速さなので除く（設計の見直し 33）
-  const e = [...R].find(q => q.hp > 0); s.pen = 0; const pen = s.pen; if (e) { e.hp = 1; w.shots.push({ x: e.x, y: e.y, vx: 0, vy: 0, life: 1, dmg: 99, thru: 1 }); run(w, 2); }   // thru：地形で消えない（体の無い時は位置が地形の中のことがある）
+  const e = [...R].find(q => q.hp > 0); s.pen = 0; const pen = s.pen; if (e) { e.hp = 1; w.shots.push({ x: e.x, y: e.y, vx: 0, vy: 0, life: 1, dmg: 99, thru: 1, box: null }); run(w, 2); }   // thru：地形で消えない（体の無い時は位置が地形の中のことがある）
   say(R.size >= 3 && phs.has('無重力:fly') && phs.has('重力:walk') && [...acc].every(v => [-1, 0, 1].includes(v)) && vmax <= 5.5 && [...walk].every(v => [0, 5, 10].includes(v)) && s.pen - pen === 1000,
     '任務 6 の R32：' + R.size + ' 機、重力が入った拍 ' + gOn + '、段 ' + [...phs].join('・') + '、飛ぶ加速 ' + [...acc].sort().join('・') + '/16・速さの最大 ' + vmax.toFixed(2) + ' px／f、歩きの速さ ' + [...walk].sort((a, b) => a - b).join('・') + '/16、倒した時の罰点 ＋' + (s.pen - pen)); }
 // 3c. 任務 6 の味方の機体 R25（検証 240・241。設計の見直し 37）：無重力の間は飛ぶ形（allyStep）、重力が入ると人型の足の形（行 HUM.r25g：r26 と同じ値で、滑りの加速だけ 4/16）。物理の機体なので 1/240 秒ずつ
