@@ -36,14 +36,18 @@
   sp    弾のばらつき：['p', 幅] は向きと直角の速さ ±幅 px/f（向きの速さが変わらない武器）、['r', 幅] は向きを ±幅 度（実。測った最大。原作は乱数、試作は等しい間隔）
   grp   1 回の弾は同じ相手に 1 回だけ（散弾。実：SG-V20 の傷は 1 発で 1 回。解析 51）。同じ形の散弾（SG-V*）にも同じ決まりを使う【推定】
   back  粒の出る所が向きに沿ってばらける幅（px。実：SG-V20、解析 45）。同じ形の散弾にも同じ値【推定】
-入れない行：番号 2〜10・62・63・70〜73（武器の選ぶ一覧の外の行。解析 07 の 1 章の注。拳・盾・スクリーンと、名前が（?）の 3 つ。8〜10 は間が表の式と合わない）。〔訂正 試作 344〕59 MSL.100-S は「斉射の決まりが表の値と合わない」として入れていなかったが、検証 296.3 で合うと分かったので入れた。〔訂正 試作 345〕51〜54 のレーザーも入れた。
+  PUNCH（k: 'pu'。プ＋実：検証 299.3・道具 l2punch2.py）：1 回押すと 1 回殴る。mag 回数の満タン ＝ 語 4、cd 腕を振る f、v 拳の進む速さ・life 拳の当たりの f・wide 当たりの広がり、fill 振っていない 1 f に戻る回数 ＝ 語 9 ÷ 2816（実：64 で 44 f に 1 回）、
+    pow 戻る 1 f に使う機体の力 ＝ 語 13 × fill（1 回戻るのに語 13）、flat 水平にだけ出る
+  SCREEN（k: 'sc'。プ＋実：検証 299.2）：押している間だけ装甲を上げる。mag 満タン ＝ 語 4、use 1 f に減る量、fill 使っていない 1 f に戻る量 ＝ 語 9、pow その f に使う機体の力 ＝ 語 13、arm 上げる装甲の番号 ＝ 語 19、rest 使い切ったあと選べない f（$0602E78C）
+入れない行：番号 2・4・5・7〜10・62・73（盾は sim.js の L2SHIELD。ほかは武器の選ぶ一覧の外で、名前が（?）の物。8〜10 は間が表の式と合わない）。〔訂正 試作 410〕PUNCH（3・70〜72）と SCREEN（6・63）も入れた。PUNCH の 4 行は名前が同じなので、70〜72 に番号を付けた（PUNCH_2〜4。回数と同じ数）【案】。〔訂正 試作 344〕59 MSL.100-S は「斉射の決まりが表の値と合わない」として入れていなかったが、検証 296.3 で合うと分かったので入れた。〔訂正 試作 345〕51〜54 のレーザーも入れた。
 """
 import os, sys, json, struct, math, re
 from collections import Counter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, 'assets', 'original', 'romdata', 'leynos2')
 R = json.load(open(os.path.join(D, 'weapon_rows.json'))); F = json.load(open(os.path.join(D, 'weapon_fire.json')))
-SKIP = {2, 3, 4, 5, 6, 7, 8, 9, 10, 62, 63, 70, 71, 72, 73}
+SKIP = {2, 4, 5, 7, 8, 9, 10, 62, 73}
+NAME = {70: 'PUNCH_2', 71: 'PUNCH_3', 72: 'PUNCH_4'}
 MISSILE = {24, 25, 26, 35}   # 誘導弾の種類（行の 1 バイト目。撃つ処理 $0602E790 が選びかえずに出す種類。検証 296.2）
 TURN = {0: 64, 8: 46, 16: 24, 20: 16, 24: 8, 28: 4, 31: 1}   # 照準の速さの組（行の 6 バイト目の下 5 ビット）→ 自動の速さ（1024 分の 1 周／f。表 $06025563 の各組の 1 つ目。検証 310.2）
 STAY = {21: [[6, 10], [12, 12], [999, 16]], 34: None}   # 消えない弾：種類 → 当たりの広がり（検証 298.4）
@@ -54,8 +58,15 @@ def s8(v): return v - 256 if v >= 128 else v
 def mode(xs): return Counter(xs).most_common(1)[0][0] if xs else None
 def sgn(p): return p - 65536 if p >= 32768 else p
 def fmt(x): return ("'%s'" % x) if isinstance(x, str) else ('%.5f' % x).rstrip('0').rstrip('.') if isinstance(x, float) else str(x)
+def line(k, o):
+    keys = ['k', 'z', 'iA', 'hold', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'pw', 'pt', 'bl', 'stay', 'wide', 'bd', 'kr', 'sp', 'grp', 'back']
+    body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
+    return "  '%s': { %s }," % (NAME.get(k, F[str(k)]['name']), body)
 def row(k):
-    w = R[str(k)]; b = b''.join(struct.pack('>H', v) for v in w); m = F[str(k)]['modes']
+    w = R[str(k)]; b = b''.join(struct.pack('>H', v) for v in w)
+    if b[1] == 5: return line(k, {'k': 'pu', 'cd': 36, 'mag': w[4], 'fill': w[9] / 2816, 'pow': w[13] * w[9] / 2816, 'res': 0, 'rel': 0, 'v': 3.2, 'life': 18, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 8]]})
+    if b[1] == 12: return line(k, {'k': 'sc', 'mag': w[4], 'use': 1, 'fill': w[9], 'pow': w[13], 'arm': w[19], 'rest': 40, 'res': 0, 'rel': 0})
+    m = F[str(k)]['modes']
     hold = m['hold']['shots'] >= 3; src = m['hold'] if hold else m['(4, 2)']
     n = mode([p for p in src['per_shot'] if p]) or 1
     cd = b[22] + 1; mag = w[4]; res = w[9]; rel = cd + b[21] + 1 if res else 0
@@ -89,9 +100,7 @@ def row(k):
     if TURN[b[6] & 31] < TURN[0]: o['iA'] = round(TURN[0] / TURN[b[6] & 31], 3)
     o['pt'] = b[4] & 3
     if o['k'] != 'la': o['kr'] = round(sgn(w[19]) / 1000, 4)
-    keys = ['k', 'z', 'iA', 'hold', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'pw', 'pt', 'bl', 'stay', 'wide', 'bd', 'kr', 'sp', 'grp', 'back']
-    body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
-    return "  '%s': { %s }," % (F[str(k)]['name'], body)
+    return line(k, o)
 def lines(): return [row(k) for k in sorted(map(int, F)) if k not in SKIP]
 if __name__ == '__main__':
     L = lines()

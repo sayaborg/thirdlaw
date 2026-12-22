@@ -124,6 +124,7 @@ echo "== レイノスの爆発の傷（検証 322・323。試作 359）"; node l
 echo "== 触れる判定：物の箱・点と、自機の体の形（設計の見直し 70）"; node touch.js
 need stage2data; echo "== ヴァルケンの得点と NAPALM の手に入れ方（検証 315。試作 355）"; node valken_score.js
 need leynos1data vscenes; echo "== レイノス2 のレーザー・機体の力・耐久の自然な戻り（検証 296.4・297.1・297.2）"; node l2_laser.js
+need vscenes; echo "== レイノス2 の PUNCH と SCREEN（検証 299.2・299.3）"; node l2_guard.js
 echo "== 押し出す物に当たる（近づく分だけ、重なった面に。設計の見直し 54）"; node knock.js
 need vscenes; echo "== レイノス2 の特別な武器・噴射の熱（検証 298・301・302）"; node l2_special.js
 need leynosdata vscenes; echo "== 敵の弾の居られる範囲と、同時に居られる数（3 作品。試作 347）"; node shot_slots.js
