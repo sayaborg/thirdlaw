@@ -95,6 +95,7 @@ const L1 = (function () {
   function shot(w, x, y, vsx, vsy, dmg) { w.shots.push({ x, y, vx: vsx * VPF, vy: -vsy * VPF, life: 8, big: 0, own: 0, dmg }); }
   // 敵を出す（面に共通。src/leynos.js からも使う）。原作の敵の枠は 10 個。o は上書きする値。s.gTop が立っている場面では、機体は画面の中の高さから落として出す（原作と同じ。地形が何段もある地図のため）
   const nEn = E => E.filter(e => e.hp > 0 && e.ly && !e.ally && !e.fix).length;   // fix：地図に固定の物（枠の数に入れない）
+  const foeRoom = w => nEn(w.enemies) < 10;   // 敵の枠 10 個（原作 $BB66）に空きがあるか。敵を出す所は全部これを見る（〔試作 377〕前は同じ式を 9 か所に書いていた）
   const suitO = o => Object.assign({ type: 'lysuit', pset: 'lysuit', ly: 1, ext: true, hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, mirR: 1, t: 0, pt: 0, pd: 0, stuck: 0, ptype: 1, pilot, col: '#4f9a3a' }, o);
   function place(s, e, sy) { if (!s.gTop) { e.y = A.groundAt(e.x, s.Y(0)); return e; }   // 1 面目：最初から地面に置く
     e.y = s.Y(s.camT + sy); e.air = 1; e.vy0 = e.vy0 || 0; return e; }   // 地形からの押し出しは、くじで出したあとの out（〔訂正 試作 220〕前はここで 16 px ずつ上げていた）
@@ -108,7 +109,7 @@ const L1 = (function () {
   function spawn(w, s, kind, o) { const E = w.enemies, xr = s.X(Math.min(s.W - 24, s.camL + 344)); let e;
     if (kind === 'fly') { if (E.filter(q => q.hp > 0 && q.type === 'lyfly').length >= 10) return null;   // 飛ぶ敵：画面の横 344、縦 64〜127（乱数）。耐久力 1
       e = { type: 'lyfly', ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 64 + Math.floor(A.rnd(s) * 64)), hp: 2, hp0: 2, hb: A.pxBoxes([25, 10], PX), t: 0, col: '#a05ad0' }; }
-    else if (nEn(E) >= 10) return null;
+    else if (!foeRoom(w)) return null;
     else if (kind === 'suit') e = place(s, suitO({ x: xr, hp: 3, hp0: 3 }), 128);   // 敵の機体：画面の右の外（横 344）。耐久力 2。物理で歩く（操縦は pilot）
     else if (kind === 'walk') e = place(s, suitO({ type: 'lywalk', x: xr, hp: 9, hp0: 9, hb: A.pxBoxes([-17, 34, -34, 33], PX), ptype: 3, col: '#3a8a5a' }), 128);   // 脚で歩く敵：耐久力 8。原作は画面の縦 112 に出て地面まで落ちる
     else if (kind === 'carry') e = { type: 'lycarry', ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 48 + Math.floor(A.rnd(s) * 64)), hp: 12, hp0: 12, hb: A.pxBoxes([63.5, 17], PX), t: 0, col: '#5a8a3a' };   // 運ぶ機体：画面の横 344、縦 48〜111（乱数）。耐久力 11
@@ -193,7 +194,7 @@ const L1 = (function () {
   }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
   const hud = w => { const s = w.st; return { msg: s.msgT > 0 ? s.msg : '', pos: '　' + (s.ship && s.ship.hp > 0 ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.max(0, Math.ceil(s.ship.hp) - 1) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
-  const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { cam, G_ORIG, BEAT, lob, out, pilot, ally, spawn, units, suitO, place, nEn, rnd: A.rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
+  const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { cam, G_ORIG, BEAT, lob, out, pilot, ally, spawn, units, suitO, place, foeRoom, rnd: A.rnd, shot, say, VYS, VPF, gun, GT, dir8, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();
