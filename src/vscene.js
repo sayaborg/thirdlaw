@@ -638,11 +638,7 @@ const VS = (function () {
   const ACE14 = { pset: 'suit', vart: 'v14ace', hp: 5500 };   // エースの機体（値の組・絵・耐久力）
   SCN[14] = {
     input(s, w, inp) { const m = w.m; if (!rising(s, m)) return inp; m.fuel = 1; const p = risePad(s, m); return Object.assign(p, { jumpPressed: p.jump && !m.jump }); },
-<<<<<<< HEAD
-    start(s, w) { const m = w.m; const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, vart: 'v14ace', land: { ...A.VLAND, hold: 12 } /* 検証 359.1（実） */, x, y: A.groundAt(x, m.y), hp: 5500, hp0: 5500, age: 0, pilot: (w2, e) => acePilot(s, w2.m, e) };
-=======
-    start(s, w) { const m = w.m; const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', pset: ACE14.pset, pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, vart: ACE14.vart, x, y: m.y, hp: ACE14.hp, hp0: ACE14.hp, age: 0, pilot: (w2, e) => acePilot(s, w2.m, e) };
->>>>>>> origin/stage2-zero-g
+    start(s, w) { const m = w.m; const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, pset: ACE14.pset, vart: ACE14.vart, land: { ...A.VLAND, hold: 12 } /* 検証 359.1（実） */, x, y: A.groundAt(x, m.y), hp: ACE14.hp, hp0: ACE14.hp, age: 0, pilot: (w2, e) => acePilot(s, w2.m, e) };
       s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { pts: 400 /* $83:C79A */, x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5);
       w.deco = MEN14.at.map(q => mk('v14man', 1, [4, 8], { vart: 'v14man0', x: s.X(q[0]), y: s.Y(q[1]), late: q[2] || 0, ly: 1, col: '#5a7a7a' })); },
     tick(s, w) { const m = w.m, e = s.ace; men14(w, s);
