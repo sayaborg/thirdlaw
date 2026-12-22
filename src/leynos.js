@@ -7,10 +7,9 @@ const LS = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : { mapRect, perDue, blastAdd, shotBurst, regen, perFrame, knockMe, pushMe, touchMe, G0, setSolids, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, keepInside, hitEn, enBox, bodyBox, setGame, fullHp, hurt, leynosArms, chasePad, pullPlan, bodyAt };
   const D = node ? require('../assets/original/leynosdata.js').LEYNOS : (typeof LEYNOS !== 'undefined' ? LEYNOS : null);
-  const K = (node ? require('./leynos1.js') : L1).kit;
+  const K = (node ? require('./leynos1.js') : L1).kit, cam = K.cam;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）
   const G_ORIG = K.G_ORIG, lob = K.lob;   // 原作の重力と、重力で落ちる弾（共通の道具 kit）
-  const HOME = [160, 144];            // 自機が留まる画面の位置（横、足元の縦）。原作は横 160・物体の中心の縦 128（重力のある面）
   const COLONY = [1500, 5118, 0.84];  // 7 面目の居住区の中（画面の横の位置がこの範囲）は重力がある。強さは、ほかの面の 0.84 倍（原作 $1200 ÷ $1587）。向きは原作どおり下向きひとつ（ユーザーの決定 2026-12-16「推奨で」。回る筒なら外向きの遠心力が物理に合うが、機体の物理は下向きの重力を前に作ってあるので、原作どおりにした）
   // ふつうの弾（$E7F8）の威力：面の設定の最後の値 $B76A。4c と 8a〜8c は 2、ほかは 1（プ＋実。解析 04 の訂正・解析 35。面の記録の ＋34 が 2 なのは 8 面目だけで、4c は場面の用意 $EE98 の中の $EED2 が書く。検証 86.1）。威力 1 の敵の弾は、みなこの弾として扱う【推定】
   const ND = { '4c': 2, '8a': 2, '8b': 2, '8c': 2 };
@@ -43,12 +42,6 @@ const LS = (function () {
     m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; if (air) { f.st = 'AIR'; f.mass = false; } }
     cam(w); placeAll(w, s); if (SC[name] && SC[name].start) SC[name].start(s, w);   // 位置で置く物と、最初から置く物
     return s;
-  }
-  // 画面の送り（原作 $39DB0）：自機が画面の決まった位置に留まるように、遅れなしで付いていく。地図の端で止まる
-  function cam(w) {
-    const s = w.st, m = w.m, P_ = m.P, feet = s.my(m.y - (P_.hStand - P_.hip[1]));
-    s.camL = A.clamp(s.mx(m.x) - HOME[0], Math.min(16, Math.max(0, s.W - 321)), Math.max(0, s.W - 321));
-    s.camT = A.clamp(feet - HOME[1], Math.min(1, Math.max(0, s.H - VH - 1)), Math.max(0, s.H - VH - 1));
   }
   // ── 面ごとの進行 ──
   // 通信の文（src/leynos1.js の say と同じもの。番地は解析 16・18・19）

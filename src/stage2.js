@@ -9,6 +9,7 @@ const S2 = (function () {
   const A = node ? require('./sim.js') : { VPTS, mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt, chasePad, wayTo, shiftV };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
+  const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）        // 1 px/フレーム ＝ 9 m/s
   const SCROLL = 3 * FPS;                             // 強制スクロール 3 px/フレーム（px/秒）
@@ -279,8 +280,8 @@ const S2 = (function () {
       s.v = s.camL < SLOW0 ? SCROLL : Math.max(6, Math.sqrt(Math.max(0, 2 * (SCROLL * SCROLL / (2 * (GATE - SLOW0))) * (GATE - s.camL))));
       s.camL += s.v * dt; w.refVx = s.v * PX;
       if (s.camL >= GATE) { s.camL = GATE; s.phase = 2; w.refVx = 0; say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
-    } else { // 後半：カメラは自機を追う（VM.follow。ほかの面と同じ）。ボスが出てからは、向きによらず自機を横 48 に（型 A。$84:A59A）
-      VM.follow(s, m, [m.x / PX, H - m.y / PX], s.boss ? { x: 48, y: 144 } : VM.EYE.turn, [s.boss ? BOSS_L : GATE, s.boss ? BOSS_R : OFF + D.W - 256, 0, D.H - 224], dt * FPS);
+    } else { // 後半：カメラは自機を追う（CAM.follow。ほかの面と同じ）。ボスが出てからは、向きによらず自機を横 48 に（型 A。$84:A59A）
+      CV.follow(s, m, [m.x / PX, H - m.y / PX], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, [s.boss ? BOSS_L : GATE, s.boss ? BOSS_R : OFF + D.W - 256, 0, D.H - 224], dt * FPS);
     }
     if (w.ghost && s.phase === 2) { // 無敵（試験用）は地形をすり抜けるので、マップの外へ出ないように位置で止める
       const x0 = X(s.boss ? BOSS_L + 12 : GATE - 60), x1 = X((s.boss ? BOSS_R + 256 : OFF + D.W) - 16), y0 = Y(D.H - 16), y1 = Y(16);
