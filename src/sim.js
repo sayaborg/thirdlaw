@@ -357,7 +357,7 @@ function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 
       dbg: { p: 0, pReq: 0, Fx: 0, Fy: 0, lo: 0, hi: 0, slip: false, cp: 0, sup: 2 },
       ev: [], // このステップで起きた出来事（描画・効果用。物理の 1 刻みごとに消える。原作のフレームの拍子で考える操縦者は見ないで、数え steps を見る）
     },
-    shots: [], blasts: [], items: [], seed: 1,   // blasts：傷の続く爆発（blastAdd）。seed：弾の動きの乱数（rnd）の種
+    shots: [], blasts: [], items: [], loose: [], seed: 1,   // blasts：傷の続く爆発（blastAdd）。seed：弾の動きの乱数（rnd）の種
     aMag: 0,   // aMag：磁石の靴が床を引く強さ [m/s²]（場所の値。無重力の床のある場面が入れる。0 で切れている）
     enemies: ENEMIES.map(e => Object.assign({ cd: 1 + (e.x * 7.3 % 2.6), hp0: e.hp }, e)),
   };
@@ -653,6 +653,10 @@ const inSlot = own => q => !!q.own === own && !q.free, shotSlots = (w, own) => v
 //  rim：見えている範囲の外へこの px だけ出ると消える弾（範囲は倍率で変わる）。レイノス2 の自機の弾（L2RIM）
 const offBox = (v, px, K, x, y) => Math.abs(x - (v[0] + v[1]) / 2) > K[0] * px || Math.abs((v[2] + v[3]) / 2 - y - K[2] * px) > K[1] * px;   // 画面の中心からの範囲 K（keep・away の形）の外か
 // 物が、居られる範囲 away の外か〔試作 380〕。計画を持つ物は計画の位置で見る（体は計画に遅れ、地図の端で止まることもある。試作 349）
+// 噴射の無い物体の 1 拍（機体から離れた部品、倒れた機体の残骸）：重さで落ち、床に着いたら床の摩擦で止まる。lo：位置から下の端まで [m]。摩擦は機体の足と同じ値【案】
+function looseStep(o, lo, dt) { o.vy -= G * dt; o.x += o.vx * dt; o.y += o.vy * dt; const g = groundAt(o.x, o.y - o.vy * dt) + lo; if (o.y > g) return; o.y = g; o.vy = 0; const d = B.mu[1] * G * dt; o.vx = Math.abs(o.vx) < d ? 0 : o.vx - Math.sign(o.vx) * d; }
+// 自機から離れた部品 w.loose（{ art：絵の名前, x, y, vx, vy, lo, face }）：当たりは無い。消えるのは、物が居られる範囲（GAME_U の away）を出た時
+function stepLoose(w, dt) { for (const o of w.loose) looseStep(o, o.lo, dt); w.loose = w.loose.filter(o => !awayGone(w, o)); }
 function awayGone(w, e) { const v = viewOf(w), q = e.plan || e, u = GAME_U[w.game]; return !!v && offBox(v, u.px, u.away, q.x, q.y); }
 function shotGone(w, q) { if (q.box === null) return false; const v = viewOf(w); if (!v) return false; const { px, keep: K } = GAME_U[w.game];
   if (q.rim != null) { const d = q.rim * px; return q.x < v[0] - d || q.x > v[1] + d || q.y < v[2] - d || q.y > v[3] + d; }
@@ -1360,9 +1364,10 @@ function hangOn(en, em, EP, dt) { const H = en.hang, p = H.to;
 // 着地で止まる決まり（3 作品で 1 つの形。検証 356.2・357.1・359.1。試作 384）：操縦者の欄 land か、物の欄 land ＝ { drop：これより高い所から落ちた速さで着いた時（m）, hold：止まる f, ground：操縦と武器は地上の段でだけ動く }。
 //  止まる間は、操縦者を呼ばずに「何も押さない」を渡す（脚の物理はそのまま。力は足さない）。drop は速さを高さに直した値（宙にいた間のいちばん速い落ちる速さ²÷2g（倒れて胴から着いても、落ちた分を数える） に、立った高さまでまだ残っている高さ up を足す：宙では脚が伸びて垂れるので、足は立った高さより早く着く）：決定 A（高さを原作に合わせる）で、重さが違っても同じ値で比べられる
 //  自機には無い【案】（ユーザーの決定「着地後は脚をゆっくり伸ばす」は、動けない時間を減らすため）。レイノス2 の人型の着地は、原作の決まりを計画で動かす行の欄 land（l2scene の HUM）
+//  en.tLand：着地してからの秒（着地で 0 に戻り、宙でも進む。原作の機体の数え ＋12 と同じ形。検証 366.1）。場面 14 の相手の突進が見る
 const IDLE = { mx: 0, jump: false };
-function landHold(en, em, L, dt) { if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
-  if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) en.hold = L.hold / 60; en.vDown = null; }
+function landHold(en, em, L, dt) { en.tLand = (en.tLand || 0) + dt; if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
+  if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) { en.hold = L.hold / 60; en.tLand = 0; } en.vDown = null; }
   if (en.hold > 0) { en.hold -= dt; return true; } return false; }
 const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
 function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
@@ -1473,11 +1478,11 @@ function stepShots(w, fr, dt) {
     if (dead && (s.hit || wall)) shotBurst(w, s);   // 命が尽きた弾と画面の外で消えた弾は爆発しない
     if (dead) w.shots.splice(i, 1);
   }
-  stepBlasts(w);
+  stepBlasts(w); stepLoose(w, dt);
   // アイテム：320 フレームで消える。機体が触れると取る。中身は armsPick（ヴァルケンの武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる）
   const footY = Math.min(m.feet[0].y, m.feet[1].y);
   for (let i = w.items.length - 1; i >= 0; i--) { const it = w.items[i]; stepItem(it, dt);
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapSides, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapSides, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
