@@ -6,9 +6,10 @@ const { play, frame, fell } = require('./world.js');
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: m.x + 10, aimY: m.y, ...pad(i) }); m.hp = m.hpMax; fell(w, 'r16'); if (f && f(i)) return i; } return -1; };   // 1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 43）
 { const w = play('l2:2'), s = w.st; w.ghost = 1; const hum = new Set(), at = new Map(), gaps = [], phs = new Set(); let minHp = Infinity;
-  run(w, 3000, i => { for (const e of s.mine) if (e.plan) { hum.add(e); minHp = Math.min(minHp, e.hp); phs.add(e.plan.ph); if (e.w) gaps.push(Math.hypot(e.plan.x - e.x, e.plan.y - e.y) / S.PXM); }
+  const cen = () => [s.X(s.camL + s.vw / 2 + 60), s.Y(s.camT + s.vh / 2 - 40)], [tx, ty] = cen(), tgt = { h: 'gen3b', x: tx, y: ty, hp: 1e9, hp0: 1e9, age: 0, k7: 100, still: 1 }; s.act.push(tgt);   // 的（1b と同じ物）を画面の中に置き続ける。見直し 66：前は自機が進んだ先の敵まかせで、跳ぶ高さが変わると敵に会えず、撃つかどうかを見られなかった
+  run(w, 3000, i => { [tgt.x, tgt.y] = cen(); for (const e of s.mine) if (e.plan) { hum.add(e); minHp = Math.min(minHp, e.hp); phs.add(e.plan.ph); if (e.w) gaps.push(Math.hypot(e.plan.x - e.x, e.plan.y - e.y) / S.PXM); }
     for (const q of w.shots) if (q.own && q.rec === '060390EC' && !q.seen) { q.seen = 1; let b = null, bd = Infinity; for (const e of hum) { const d = Math.abs(Math.hypot(e.x - q.x, e.y - q.y) - 12 * S.PXM); if (d < bd) { bd = d; b = e; } }   /* 弾は撃った機体の胴から 12 px の所に出る */ if (b) (at.get(b) || at.set(b, []).get(b)).push(i); } },
-    i => ({ mx: 1, jump: i % 120 < 30, jumpPressed: i % 120 === 0 }));   // 右へ歩き、120 フレームごとに跳ぶ（段を上って敵の所まで進む。見直し 45：前は歩くだけで、1/60 秒の刻みでだけ敵に出会えていた）
+    i => ({ mx: 1, jump: i % 120 < 30, jumpPressed: i % 120 === 0 }));   // 右へ歩き、120 フレームごとに跳ぶ（段を上る）
   gaps.sort((a, b) => a - b);
   // 撃った機体の数は見るだけ（この道で敵に出会うかは跳ぶ高さしだいで、〔設計の見直し 65〕のあとは出会わない）。銃は次の項で、的を置いて確かめる
   say(hum.size === 3 && minHp === 30000 && ['walk', 'dash', 'stand'].every(p => phs.has(p)),

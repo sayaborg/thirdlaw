@@ -69,8 +69,8 @@
     <button id="bFallF">前へ倒す <kbd>K</kbd></button>
     <button id="bFallB">後ろへ倒す <kbd>L</kbd></button>
     <span id="zgBar" style="display:none">
-      <label>背中 <input id="inBack" type="number" value="77" min="0" max="2000" step="1" style="width:5em"> kN</label>
-      <label>肩 <input id="inSho" type="number" value="40" min="0" max="2000" step="1" style="width:5em"> kN</label>
+      <label>背中 <input id="inBack" type="number" value="200.1" min="0" max="2000" step="1" style="width:5em"> kN</label>
+      <label>肩 <input id="inSho" type="number" value="141.5" min="0" max="2000" step="1" style="width:5em"> kN</label>
       <button id="bBrake" aria-pressed="true">離すと止めにいく <kbd>B</kbd></button>
       <span id="hZg" style="font:13px ui-monospace,Menlo,Consolas,monospace;color:var(--dim)"></span>
     </span>
@@ -422,7 +422,7 @@ const ART = /*ART*/;
     const VSC = PXM / PX, sprV = (im, x, y, a, px, py, mir) => spr(im, x, y, a, px, py, mir, VSC);   // ヴァルケンの絵（1 px ＝ 0.14 m）を、面の縮尺に合わせて描く
     if (!LY) legArt(m.feet[order[0]], true, 1);
     if (G === 0 && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of m.thr) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
-      const F = Math.hypot(q[2], q[3]); if (F < 1500) continue; const L = (0.5 + 2.6 * F / 77000) * (0.85 + Math.random() * 0.3), ux = -q[2] / F, uy = -q[3] / F;
+      const F = Math.hypot(q[2], q[3]); if (F < 1500) continue; const L = (0.5 + 2.6 * F / m.P.tBack) * (0.85 + Math.random() * 0.3), ux = -q[2] / F, uy = -q[3] / F;
       PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L), ay(q[1] + uy * L), '#ffb14a', 3); PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L * .55), ay(q[1] + uy * L * .55), '#fff3c4', 1);
     }
     if (m.boost) {

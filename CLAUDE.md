@@ -26,6 +26,7 @@
 - `src/game.js`（`GM`）：遊びの決まり。面ごとの違いは面の表 `STAGES`（面の名前は「作品:場面」：`v:0`〜`v:17`・`l:1`〜`l:8c`・`l2:1`〜`l2:7`・`t:zerog`・`t:flat`。作品・画面・重力・進行の係・クリアと次の面・曲）に、機体は `MECHS`、作品ごとの武器の一式の作り方と失敗の再開点（`restart`）は `GAMES` に置く（作品は面の名前から決まる）。進行の係の状態は `w.st` 1 つ、表示は係の `hud(w)`、世界の外は面の欄 `box` から 1 つの式。失敗は面の `lost(w)` が返すわけの文 1 つの道（自機がやられたのも「やられた」として同じ道）。面の番号を直接比べる分かれは書かない。世界の作り方 `makeWorld`・機体の入れ方 `applyMech`（画面で選んだ値は引数 `opt`）、ミッションの表 `MISSIONS` もここ。
 - `src/page.html`：描き方・入力・表示。背景は面の表の欄 `look` → 表 `BG`、暗さは `LIGHT`、効果音は `SND[作品][出来事]`、敵の描き分けは `DRAW`。`/*ART*/` `/*SIM*/` `/*STAGE*/` の 3 か所を `tools/build.py` が埋める。絵は `assets/original/art.json`（原作の絵）。`--placeholder` を付けると `assets/placeholder/art.json`（仮の絵）。出来上がりは `dist/thirdlaw_dev.html`。
 - 絵を足すとき：`src/page.html` が使う名前を、仮の絵（`tools/make_placeholder_art.py` の `SPEC`）にも必ず足す。仮の絵は単純な図形だけにする。原作の絵をなぞった形・色にしない。
+- `src/cam.js`（`CAM`）：画面の送り。自機を画面のどこに置くかの表 `EYE` と、送る係 `follow` 1 つ（3 作品で共通）。
 - ヴァルケン：`src/stage1.js`・`src/stage1boss.js`（ステージ1。当たりと配置は `assets/original/stage1data.js`、仮は `assets/placeholder/stage1data.js`）、`src/stage2.js`、`src/stage3.js`、`src/vscene.js`（`VS`：場面 4〜17）。
 - レイノス：`src/leynos1.js`（1 面目と、敵・味方の共通の道具 `kit`）、`src/leynos.js`（`LS`：残りの場面。面ごとの進行は `SC['場面']`）。
 - レイノス2：`src/l2scene.js`（任務 1〜7。場面の表の 21〜27、面の名前 `l2:1`〜`l2:7`。歩く機体の操縦者は表 `P2`）。敵は種類の名前（`r1`・`gate` など。原作の番地から直す表は `tools/l2kinds.py` 1 つ）で見分け、番地では見分けない。場面の係（init・cam・step と道具 `VS.kit`）は `src/vscene.js` を使う。場面の作品と面の名前は場面の表の欄 `game`・`id`（段階 3 で分けた。前は `vscene.js` の中で、番号 21 以上で見分けていた）。

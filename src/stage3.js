@@ -8,6 +8,7 @@ const S3 = (function () {
   const A = node ? require('./sim.js') : { pxBoxes, VPTS, mapRect, vAim, rnd, airK, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
+  const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const D = node ? require('../assets/original/stage3data.js').STAGE3 : (typeof STAGE3 !== 'undefined' ? STAGE3 : null);
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）           // 1 px/フレーム ＝ 9 m/s
   const MAG = 9.8;                                      // 磁石の靴の力（機体の質量あたり、m/s²）。地上の重さと同じ 51 kN（ユーザーの決定 2026-11-29）
@@ -57,11 +58,11 @@ const S3 = (function () {
     for (const r of s.dyn) a.push(r);
     A.setSolids(a);
   }
-  // 画面の送り（VM.follow。場面 2・3 の型と点は状態ファイルの $19A0〜$19A4）：外は横 80／176・縦 122、中は真ん中（128, 112）、格納庫の大型機が出てからは横 48（型 A。$84:B450）。
+  // 画面の送り（CAM.follow。場面 2・3 の型と点は状態ファイルの $19A0〜$19A4）：外は横 80／176・縦 122、中は真ん中（128, 112）、格納庫の大型機が出てからは横 48（型 A。$84:B450）。
   //  中の上の段は、丸い部屋の床が開くまで、右の限りが部屋（$19CA ＝ 1543）
   const EYE3 = { out: { x: 'turn', y: 122 }, inn: { x: 128, y: 112 }, hangar: { x: 48, y: 112 } };
   function cam(w, n) { const s = w.st, m = w.m, shut = s.room && s.room.shut;
-    VM.follow(s, m, [s.mx(m.x), s.my(m.y)], EYE3[s.hangar ? 'hangar' : s.sc], [0, shut ? ROOM.lockX : s.W - 256, 0, s.H - 224], n); }
+    CV.follow(s, m, [s.mx(m.x), s.my(m.y)], EYE3[s.hangar ? 'hangar' : s.sc], [0, shut ? ROOM.lockX : s.W - 256, 0, s.H - 224], n); }
   // 弾（速度は px/フレーム、画面の向き：y は下）
   function shot(w, x, y, vsx, vsy, dmg, art, extra) { const o = Object.assign({ x, y, vx: vsx * VPF, vy: -vsy * VPF, life: 8, big: 1, own: 0, dmg, art }, extra || {}); w.shots.push(o); return o; }
   // 脚の多い敵の操縦（種類 52。考える処理 $82:A3D8・段取り $82:C25A。解析 81。プ＋実）：入力を作って渡し、動きは機体の物理（値の組 s3walk：歩きの最高 0.75 px／f）
