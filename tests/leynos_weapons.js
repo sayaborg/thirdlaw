@@ -2,7 +2,7 @@
 const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.LY_PX, V = 60 * PX, BIG = 1e9; let bad = 0;
 const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) { bad++; process.exitCode = 1; } };
 const mk = id => { const w = play('t:flat'), m = w.m; w.ghost = 1; w.enemies.length = 0; m.wv = S.leynosArms([id]); S.setGame(w, 'l'); for (let f = 0; f < 60; f++) frame(w, { mx: 0, aimX: m.x + 50, aimY: m.y }); return { w, m, u: S.kitJ(m) / w.enJ }; };   // u：威力 1 が敵の耐久いくつ分か
-const put = (w, x, y, hw = 12, hh = 12) => { const e = { type: 'fly', ext: 1, hp: BIG, hp0: BIG, hr: [hw * PX, hh * PX], x, y, ly: 1 }; w.enemies.push(e); return e; };
+const put = (w, x, y, hw = 12, hh = 12) => { const e = { type: 'fly', ext: 1, hp: BIG, hp0: BIG, hb: S.pxBoxes([hw * PX, hh * PX], 1), x, y, ly: 1 }; w.enemies.push(e); return e; };
 const go = (w, inp) => { const m = w.m, fr = S.frame(m); frame(w, Object.assign({ mx: 0, aimX: m.x + 50, aimY: fr.sho[1] }, inp)); };
 const lost = (e, u) => Math.round((BIG - e.hp) / u * 10) / 10;
 for (const [id, nm, last, next] of [[1, 'LG-GUN', 152, 202], [2, 'HG-GUN', 209, 259]]) {   // 弾倉 20 発、最後の 1 発から 50 f
