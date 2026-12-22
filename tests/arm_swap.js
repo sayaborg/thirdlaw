@@ -12,4 +12,7 @@ for (let k = 0; k < 5; k++) { const to = k === 0 ? 4 : 0, w = mk(k, to), a = w.m
 { // 連射の途中で替えて戻す・待つ間に選び直す：働く武器は、選んだ最後の物になる
   const w = mk(0, 4), a = w.m.wv; a.lv[3] = 1; for (let f = 0; f < 30; f++) frame(w, inp(w, true)); S.nextArm(w.m); frame(w, inp(w, true)); const mid = a.use; S.nextArm(w.m); let f = 0; while (a.use !== a.cur && f < 200) { frame(w, inp(w, true)); f++; }
   say(mid === 0 && a.cur === 4 && a.use === 4, 'VULCAN を撃ちながら 2 回押す：' + N[a.cur] + ' に ' + f + ' f で替わる'); }
+{ // PUNCH は、照準を上へ向けていても水平に殴る（検証 374.4。プ＋実。試作 396）
+  const w = mk(3, 0), m = w.m; for (let f = 0; f < 60; f++) frame(w, { mx: 0, my: 0, aimX: m.x + 5, aimY: m.y + 30, fire: false }); let q = null; for (let f = 0; f < 10 && !q; f++) { const vy = m.vy; frame(w, { mx: 0, my: 0, aimX: m.x + 5, aimY: m.y + 30, fire: true }); q = w.shots.find(o => o.punch); if (q) q.dv = q.vy - vy; }
+  say(q && Math.abs(q.dv) < 0.2 && Math.sin(m.aim) > 0.8, 'PUNCH：照準 ' + (m.aim * 180 / Math.PI).toFixed(0) + '° で殴った弾の縦の速さ ' + (q ? q.dv.toFixed(2) : '-') + ' m／s（原作 0）'); }
 console.log(bad ? 'NG' : 'ok'); process.exit(bad ? 1 : 0);
