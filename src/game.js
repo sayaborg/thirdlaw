@@ -23,7 +23,7 @@ const GM = (function () {
   // ── 面の表（面の名前 → その面の決まり）。面の名前は「作品:場面」（v:0〜v:17 ヴァルケンの場面。ステージ1〜3 は場面 0〜3、l:1〜l:8c レイノスの面、l2:1〜l2:7 レイノス2 の任務、t:zerog・t:flat 試験場。2026-12-16 案 D）。面ごとの違いは、この表と、面の進行の係（S1B・S2・S3・L1・LS・VS）にだけ置く（整理 2026-12-16）──
   //  game：作品（名前の「:」の前。v ヴァルケン・l レイノス・l2 レイノス2。試験場 t は ''）。sc：場面（名前の「:」の後）。ly：レイノスの画面（幅 320 px・1 px ＝ 19 cm）
   //  look：見た目（背景の描き方の名前。どの面も持つ。描き方は page.html の表 BG：s1・s2・s3・vs・l1・ls・試験場の zerog・flat）。test：試験場の表示（'zerog' 無重力の箱、'flat' 平地と目盛り）。g：重力（'sel' は画面で選んだ値、1 は 1 G のまま、0 は無重力）。thr：噴射の強さの欄（背中・肩）を使う。zg：いつも無重力の操作
-  //  solids・enemies：面が始めから持つ地形と敵（無ければ進行の係が置く）。init(nw)：世界を作ったあとに呼ぶ。mod：進行の係（step と、あれば input・ghost＝無敵のときの決まり）。box(w)：世界の広さ [左, 右, 下, 上]（m。外へ出たらやり直し＝out(w)。無敵のときと、やられたあとは除く。どの面も同じ決まり。前はステージ1 だけ除かなかった）
+  //  solids・enemies：面が始めから持つ地形と敵（無ければ進行の係が置く）。init(nw)：世界を作ったあとに呼ぶ。mod：進行の係（step と、あれば input・ghost＝無敵のときの決まり）。画面の端でやられる決まりは面でなく作品の物（下の offScreen。設計の見直し 82。前は世界の外の箱 box を面ごとに持っていた）
   //  clear(w)：クリア（4 秒後に next(w) の面へ）。lost(w)：失敗のわけの文（無ければ偽。自機がやられたのは「やられた」として同じ道へ。3.5 秒後に再開点からやり直し）。go(w)：すぐ進む面。end(w)：作品の最後（ミッションのクリア）
   //  start(c)：面に入った時の決まり（c は持ち越す物 carry。世界を作る前に 1 回）。ヴァルケンの得点で決まる武器（検証 315.1。プ＋実）はここ
   //  goal()：結末を分ける目標の場面なら、果たしたか（真偽）。ほかは null。bgm(w)：曲の名前。ミッションの決まり（mission-rules-proposal.md、決定 2026-12-16「全て案のとおり」）
@@ -80,21 +80,20 @@ const GM = (function () {
     'v:5': { rows: each(1, 'P'), loop: 1 }, 'v:6': { rows: each(1, 'P'), loop: 1 }, 'v:7': { rows: each(10, 'PHPP') }, 'v:8': { rows: each(2, 'P'), loop: 1 }, 'v:10': { rows: each(16, 'P') }, 'v:12': { rows: each(6, 'P'), loop: 1 }, 'v:13': { rows: each(6, 'P'), loop: 1 },
     'v:15': { rows: each(1, 'H') }, 'v:16': { rows: each(4, 'HHP') }, 'v:17': { rows: each(1, 'H') } };
   const no = () => false, none = () => null;
-  const outBox = (m, [x0, x1, y0, y1]) => m.x < x0 || m.x > x1 || m.y < y0 || m.y > y1;   // 世界の外（欄 box：[左, 右, 下, 上] m）
-  const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? () => BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, box: null, marks: null,
-    clear: no, lost: no, go: none, next: none, start: none, enter: ENTER[n] || null, drops: DROPS[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); const S = STAGES[n]; S.out = w => !!S.box && !w.ghost && w.m.hp > 0 && outBox(w.m, S.box(w)); };   // 曲は場面から（表 BGM）
+  const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? () => BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, marks: null,
+    clear: no, lost: w => w.st && w.st.lost, go: none, next: none, start: none, enter: ENTER[n] || null, drops: DROPS[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
-  defStage('v:0', { look: 's1', marks: S1MARKS, start: c => { c.score = 0; } /* ゲームの始め */, box: () => [-70, 800, -75, Infinity], solids: SOL, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => s2.has() ? 'v:1' : 'v:0' });
-  defStage('v:1', { look: 's2', start: c => { if (c.score === 280) { const a = GAMES.v.arms(); a.lv[4] = 1; a.p[4] = 0; } } /* 得点がちょうど 280（最後の敵のほかで 1 点も取らない）なら NAPALM を L1 で持つ。残り P は 0 で、まだ育たない（原作 $80:9DC5） */, g: 0, thr: true, zg: true, has: s2.has(), init: nw => s2.init(nw), mod: s2, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => s3.has() ? 'v:2' : 'v:1' });
-  defStage('v:2', { look: 's3', start: c => { if (c.score === 560) GAMES.v.arms().p[4] = 5; } /* ちょうど 560 なら NAPALM の残り P が 5（ここから育つ。原作 $80:9E7D） */, box: w => [-30, w.st.W * PX + 30, -30, w.st.H * PX + 30], g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'out'), mod: s3, go: w => w.st && w.st.next === 'inn' ? 'v:3' : null });
-  defStage('v:3', { look: 's3', box: w => [-30, w.st.W * PX + 30, -30, w.st.H * PX + 30],   g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'inn'), mod: s3, clear: w => w.st && w.st.clear, next: () => vs.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ（試作 58）。曲は場面 3 の曲（整理 2026-12-16 で直した：前は場面の番号の数え方が 3 で止まっていて、録ってある v_sc03 が鳴らなかった）
+  defStage('v:0', { look: 's1', marks: S1MARKS, start: c => { c.score = 0; } /* ゲームの始め */, solids: SOL, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, next: () => s2.has() ? 'v:1' : 'v:0' });
+  defStage('v:1', { look: 's2', start: c => { if (c.score === 280) { const a = GAMES.v.arms(); a.lv[4] = 1; a.p[4] = 0; } } /* 得点がちょうど 280（最後の敵のほかで 1 点も取らない）なら NAPALM を L1 で持つ。残り P は 0 で、まだ育たない（原作 $80:9DC5） */, g: 0, thr: true, zg: true, has: s2.has(), init: nw => s2.init(nw), mod: s2, stopY: [40, 192], clear: w => w.st && w.st.clear, next: () => s3.has() ? 'v:2' : 'v:1' });
+  defStage('v:2', { look: 's3', start: c => { if (c.score === 560) GAMES.v.arms().p[4] = 5; } /* ちょうど 560 なら NAPALM の残り P が 5（ここから育つ。原作 $80:9E7D） */, g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'out'), mod: s3, go: w => w.st && w.st.next === 'inn' ? 'v:3' : null });
+  defStage('v:3', { look: 's3',   g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'inn'), mod: s3, clear: w => w.st && w.st.clear, next: () => vs.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ（試作 58）。曲は場面 3 の曲（整理 2026-12-16 で直した：前は場面の番号の数え方が 3 で止まっていて、録ってある v_sc03 が鳴らなかった）
   defStage('t:zerog', { name: '無重力の試験場', test: 'zerog', look: 'zerog', g: 0, thr: true, zg: true, solids: FIELD, init: nw => { nw.m.y = 20; nw.m.feet.forEach(f => { f.st = 'AIR'; }); nw.refVx = 0; nw.refVy = 0; } });   // 無重力の試験場
   defStage('t:flat', { name: '平地の試験場', test: 'flat', look: 'flat', game: 'l', solids: LYGROUND });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
-  defStage('l:1', { look: 'l1', has: l1.has(), init: nw => l1.init(nw), mod: l1, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => ls.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
+  defStage('l:1', { look: 'l1', has: l1.has(), init: nw => l1.init(nw), mod: l1, clear: w => w.st && w.st.clear, next: () => ls.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
   // VS の場面（場面の番号 → 面の名前 id と作品 game は場面の表が持つ。ヴァルケンの場面は vscene.js、レイノス2 の任務は l2scene.js）
-  const vsDef = (n, id) => defStage(id, { look: 'vs', thr: true, has: vs.has(), init: nw => vs.init(nw, n), mod: vs, go: w => w.st && w.st.next ? vs.id(w.st.next) : null, lost: w => w.st && w.st.lost, end: w => !!(w.st && w.st.ending), goal: () => vs.goal(n, carry) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
+  const vsDef = (n, id) => defStage(id, { look: 'vs', thr: true, has: vs.has(), init: nw => vs.init(nw, n), mod: vs, go: w => w.st && w.st.next ? vs.id(w.st.next) : null, end: w => !!(w.st && w.st.ending), goal: () => vs.goal(n, carry) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
   for (const [n, id] of vs.scenes()) vsDef(n, id);
-  ls.names.forEach(nm => defStage('l:' + nm, { look: 'ls', has: ls.has(), init: nw => ls.init(nw, nm), mod: ls, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost,
+  ls.names.forEach(nm => defStage('l:' + nm, { look: 'ls', has: ls.has(), init: nw => ls.init(nw, nm), mod: ls, clear: w => w.st && w.st.clear,
     next: w => ls.after[w.st.name] ? 'l:' + ls.after[w.st.name] : null, end: w => !!(w.st && w.st.clear && !ls.after[w.st.name]) }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
   // 使う機体（機体の表 MECHS の名前）：sel は画面の機体の欄の値。'auto' と知らない値（試験の仮の画面の空の値など。試作 185 で直した：前は耐久力が NaN になっていた）は面の作品の機体。試験場（作品なし）はいつもヴァルケン
   const mechOf = (stage, sel) => { const game = STAGES[stage].game; return sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel; };
@@ -139,7 +138,23 @@ const GM = (function () {
   // 1 拍（DT 秒）進める：物理（sim.js の step）と、面の進行の係（面の欄 mod：入力の手直し input・進める step・すり抜けの ghost）。
   //  画面の毎フレームのくり返しと試験（tests/world.js の frame）が同じこれを呼ぶ〔設計の見直し 43〕。w.ghost：無敵（傷を受けない、係の ghost を呼ぶ）
   const DT = 1 / 240;   // 物理の刻み（地形の当たりのばねは 1/60 秒の刻みでは強すぎる。見直し 33・43）
-  function tick(w, inp) { const md = STAGES[w.stage].mod, go = enterTick(w, inp); A.step(w, md && md.input ? md.input(w, go) : go, DT); if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); if (w.ghost && md && md.ghost) md.ghost(w); }
-  return { STAGES, MECHS, GAMES, MISSIONS, packAt, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, gearOf, SOL, FIELD, LYGROUND };
+  // 画面の端でやられる（設計の見直し 82。検証 371.2・解析 19 の 13.1。プ＋実）：自機の胴の中心が、画面の横 die[0] px より左か、縦 die[1] px 以下（下の外）に出たら、耐久が 0 になる。作品の決まり GAME_U の欄 die（ヴァルケンだけ。無い作品は見ない）で、どの面も同じ。
+  //  底なしの穴に落ちる・勝手に進む画面に置いていかれる、はどちらもこれ。無敵のときは除く
+  //  画面の端で止まる：横 stop（作品の決まり）と、縦 stopY（面の表の欄。ステージ2 だけ：縦 40〜192。検証 192。下の限り $198A の実測 192、後半も同じ値とした【推定】）。止めるのは、画面といっしょに動く見えない壁（w.sides。r[7] は画面の速さ）で、自機の体だけに当たる（弾は素通り。sim.js の step）。
+  //   壁の面は、胴の中心が原作の値で止まるように、胴の箱の分だけ外に置く。壁は自機がその内側に入った時にでき、やられる端（die）の所まで押し出されたら消える（ばねの当たりなので、止まる間は少しめりこむ）。
+  //   原作の縦 40（上の限り）はほかの面にもあるが、入れない【案】：跳ぶ高さを原作に合わせた（ご決定）ので、本物の重さでも画面の送りが追いつき、天井は要らない
+  const FAR = 400, PER = Math.round(1 / 60 / DT);
+  function sides(w) { const s = w.st, m = w.m, U = w.game && A.GAME_U[w.game], S = STAGES[w.stage], b = m.P.box; if (!U || !U.stop || !s) return;
+    const [l, r] = U.stop, [u, d] = S.stopY || [], X0 = s.X0 || 0, x = q => (s.camL + q - X0) * PX, y = q => (s.H - s.camT - q) * PX, px = m.x / PX + X0 - s.camL, py = s.H - m.y / PX - s.camT, hw = Math.max(-b[0], b[2]), off = w.ghost && S.mod && S.mod.ghost;   // off：無敵で地形をすりぬける面
+    const W = w.sideS || (w.sideS = { cam: [], on: [] }); W.cam.push([s.camL, s.camT]); if (W.cam.length > PER + 1) W.cam.shift();
+    const pc = W.cam[0], T = Math.max(1, W.cam.length - 1) * DT, v = [(s.camL - pc[0]) * PX / T, -(s.camT - pc[1]) * PX / T];   // 画面の速さは、原作の 1 フレーム（PER 拍）の平均（画面を 1 f ごとに送る面と、拍ごとに送る面がある）
+    const at = [[x(l) - hw - FAR * PX, x(l) - hw, y(-FAR), y(U.oh + FAR), px - l], [x(r) + hw, x(r) + hw + FAR * PX, y(-FAR), y(U.oh + FAR), r - px]];
+    if (S.stopY) at.push([x(-FAR), x(U.ow + FAR), y(u - FAR) + m.P.head, y(u) + m.P.head, py - u], [x(-FAR), x(U.ow + FAR), y(d) + b[1], y(d + FAR) + b[1], d - py]);
+    W.on = at.map((q, i) => !off && q[4] >= (W.on[i] ? U.die[0] - l : 0));   // 内側に入った時にでき、やられる端まで出たら消える
+    w.sides = at.filter((q, i) => W.on[i]).map(q => [q[0], q[1], q[2], q[3], 0, undefined, undefined, v]); }
+  function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || !(m.hp > 0)) return;
+    const x = m.x / PX + (s.X0 || 0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
+  function tick(w, inp) { const md = STAGES[w.stage].mod, go = enterTick(w, inp); A.step(w, md && md.input ? md.input(w, go) : go, DT); if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); sides(w); offScreen(w); if (w.ghost && md && md.ghost) md.ghost(w); }
+  return { STAGES, MECHS, GAMES, MISSIONS, packAt, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, offScreen, gearOf, SOL, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;

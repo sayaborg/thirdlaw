@@ -13,4 +13,6 @@ const PER = Math.round(1 / 60 / GM.DT);
 function frame(w, inp) { for (let k = 0; k < PER; k++) GM.tick(w, inp); }
 // 撃たない試験で、倒さないと先が開かない敵（任務 6 の R16：画面の中心の近くに居続ける。検証 326.2）を倒したことにする。h：処理の番地
 const fell = (w, h) => { for (const e of w.st.act) if (e.h === h) e.hp = 0; };
-module.exports = { play, frame, fell, GM };
+// 自機を置き直す（世界の座標 m。足も一緒に）。画面の端の壁（w.sides）は前の位置のものなので消し、次の拍に作り直させる（残すと、壁の中に置かれた体がはじき飛ばされる）
+function put(w, x, y) { const m = w.m, dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; } w.sides = w.sideS = null; }
+module.exports = { play, frame, fell, put, GM };

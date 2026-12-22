@@ -1,7 +1,7 @@
 // ヴァルケン 場面 16 の種類 70・72・76（解析 81。試作 211）
 // 70：通路の塊。横からは壁、上に乗れる。画面に押されて塊と画面の左の端に挟まれる（自機が画面の左 32 px）と、傷 8 で砕ける。72・76：触れると砕ける。傷は無い
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
-const { play, frame } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
+const { play, frame, put } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 function mkw() { const w = play('v:16'), s = w.st; s.todo = []; return { w, s }; }
 const go = (w, n) => { for (let f = 0; f < n; f++) frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); };   // 1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 46）
 const out = []; let ok = true;
@@ -20,7 +20,7 @@ for (const k of [0x72, 0x76]) { const { w, s } = mkw(), m = w.m; go(w, 60); cons
   const dmg = +(hp0 - S.hpN(w)).toFixed(3), r = gone !== null && dmg === 0; ok = ok && r;
   out.push(k.toString(16) + '：触れて ' + (gone === null ? '砕けない' : gone + ' f で砕けた') + '、傷 ' + dmg + (r ? '' : '　NG')); }
 { // 相手（7E）：画面が進む間は耐久 4000 より下がらない。道の終わりで画面が止まると削れて、倒すと右の限りが開き、右の端で場面 17 へ（検証 315.2。試作 350）
-  const { w, s } = mkw(), m = w.m; w.ghost = true; go(w, 60); const at = x => { const y = S.groundAt(s.X(x), 1e9) + m.y - Math.min(m.feet[0].y, m.feet[1].y), dx = s.X(x) - m.x, dy = y - m.y; m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; } };
+  const { w, s } = mkw(), m = w.m; w.ghost = true; go(w, 60); const at = x => { const y = S.groundAt(s.X(x), 1e9) + m.y - Math.min(m.feet[0].y, m.feet[1].y); put(w, s.X(x), y); };
   s.camL = 17700; at(17840); s.todo.push({ k: 0x7E, x: s.camL + 290, y: s.camT + 100 }); go(w, 1); let low = 1e9, n = 0; for (; s.k16 > 0 && n < 1500; n++) { if (s.big) s.big.hp = 100; go(w, 1); if (s.k16 > 0) low = Math.min(low, s.big.hp); }
   const stop = s.camL, L0 = s.limL; s.big.hp = 100; go(w, 2); const cut = s.big.hp; s.big.hp = 0; go(w, 1); const dead = s.bigDead; let f = 0; for (; f < 80 && s.limR < 18176; f++) go(w, 1); const open = f, early = s.next; at(18380); go(w, 2);
   const r = low === 4000 && Math.abs(stop - 17913) < 3 && cut <= 100 && dead === 1 && open === 63 && !early && s.next === 17; ok = ok && r;
