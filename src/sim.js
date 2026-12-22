@@ -12,7 +12,7 @@ const BODY = {   // 胴体座標（重心が原点、x は向きで反転）。�
   box: [-8.8, -9.9, 8.8, 11],
   head: 16.5,   // 頭の上の端（胴体座標の縦）。胴体の形は box と頭の点で、地形との当たり（下の pts）と弾の当たり（bodyHit）が同じ形を使う（試作 218）
   ankle: 4.5, thigh: 9.18, shin: 10.12, legMax: 19.14, toe: 9.5, heel: 5.5, // legMax：股関節〜足首の最大長
-  hStand: 22, hMove: 19.8, hCrouch: 14.3, hRoll: 12.65, hMin: 10.45, hLift: 23.43, lAir: 23.408, // 股関節の高さ（足の裏から）：立つ・歩く・しゃがむ・ローラー・いちばん低い・蹴って伸びきる、空中の脚の長さ
+  hStand: 22, hMove: 19.8, hCrouch: 14.3, hRoll: 15, hMin: 10.45, hLift: 23.43, lAir: 23.408, // 股関節の高さ（足の裏から）：立つ・歩く・しゃがむ・ローラー・いちばん低い・蹴って伸びきる、空中の脚の長さ
   bp: [-9, 3], st: [1, 5], // 無重力の噴射口：背中・肩の位置は仮（重心から）
 };
 const B = {
@@ -686,7 +686,7 @@ function frame(m) {
   return { c, s, loc, hip: loc(P.hip), sho, elb, gun: elb, muz: [elb[0] + ca * P.fArm - sa * f * P.gunUp, elb[1] + sa * P.fArm + ca * f * P.gunUp], noz: loc(P.noz) };
 }
 // 脚の形（関節の角度。画面の絵と試験が同じこれを使う。設計の見直し 56）：足 ft の位置から、大腿の向き a1・すねの向き a2・足裏の向き foot（どれも機体の向きを ＋ にした角。真下・水平が 0）と、膝 (kx, ky)・足首 (ax, ay)、関節の角 hip・knee・ankle を返す。
-//  足裏は、支えている脚・運ぶ脚では水平、支えの無い空中では力を抜いて下がる（地面が近いと水平へ戻す）。水平だと足首の範囲を超える時、支えている脚はつま先を支点にかかとが上がり（つま先立ち。後ろへ超える時はかかとを支点に）、運ぶ脚は足首で足裏が傾く。車輪で走る足は水平のまま。
+//  足裏は、支えている脚・運ぶ脚では水平、支えの無い空中では力を抜いて下がる（地面が近いと水平へ戻す）。水平だと足首の範囲を超える時、支えている脚と車輪で走る脚は、つま先を支点にかかとが上がり（後ろへ超える時はかかとを支点に）、運ぶ脚は足首で足裏が傾く。
 //  足が離れている・倒れている・起き上がりの時は、足の位置より関節の範囲を優先する。それでも範囲に入らない角は、超えたまま返す（守らせるのは物理の側）
 function legPose(m, ft) { const P = m.P, f = m.facing, hj = frame(m).hip, L1 = P.thigh, L2 = P.shin, tb = m.th * f, down = m.getup > 0 || Math.abs(wrap(m.th)) >= 0.9, free = ft.st === 'AIR' || down, hung = !m.feet.some(q => q.st === 'ST' || q.st === 'RL');
   const solve = (x, y) => { const dx = x - hj[0], dy = y - hj[1], d = Math.hypot(dx, dy) || 1e-6, dd = clamp(d, Math.abs(L2 - L1) + 0.03, L1 + L2 - 0.008), ax = hj[0] + dx / d * dd, ay = hj[1] + dy / d * dd;
@@ -696,11 +696,12 @@ function legPose(m, ft) { const P = m.P, f = m.facing, hj = frame(m).hip, L1 = P
     return { a1, a2, kx, ky, ax: kx + L2 * Math.sin(a2) * f, ay: ky - L2 * Math.cos(a2), far: d > L1 + L2 - 0.008 }; };
   let q = solve(ft.x, ft.y + P.ankle), foot = 0; if (ft.st === 'AIR' || hung) foot = clamp((q.ay - P.ankle - groundAt(q.ax, q.ay + 0.1) - 0.15) / 0.9, 0, 1) * (q.a2 + P.ankleRest);
   const fit = a2 => a2 + clamp(wrap(foot - a2), P.jAnkle[0], P.jAnkle[1]);
-  const st = !free && ft.st === 'ST' && !hung, over = q => { const e = wrap(foot - q.a2); return e > P.jAnkle[1] ? 1 : e < P.jAnkle[0] ? -1 : 0; }, side = st ? over(q) : 0;
+  const st = !free && ft.st !== 'SW' && !hung, over = q => { const e = wrap(foot - q.a2); return e > P.jAnkle[1] ? 1 : e < P.jAnkle[0] ? -1 : 0; }, side = st ? over(q) : 0;
   if (side) { const e = side > 0 ? P.toe : -P.heel, at = t => solve(ft.x + f * (e - e * Math.cos(t) + side * P.ankle * Math.sin(t)), ft.y + Math.abs(e) * Math.sin(t) + P.ankle * Math.cos(t));   // t：足の浮いた角。支点（つま先かかかと）のまわりに足を回した時の、足首の位置
     for (let t = 0.05; t < 1.3; t += 0.05) { const z = at(t); if (P.knee * wrap(z.a1 - z.a2) > P.jKnee[1]) break; if (side * wrap(-side * t - z.a2) <= side * P.jAnkle[side > 0 ? 1 : 0]) { q = z; foot = -side * t; break; } }
   }
-  q.foot = st || (!free && ft.st === 'RL') ? foot : fit(q.a2); q.hip = wrap(q.a1 - tb); q.knee = P.knee * wrap(q.a1 - q.a2); q.ankle = wrap(q.foot - q.a2); return q; }
+  q.foot = st ? foot : fit(q.a2); q.hip = wrap(q.a1 - tb); q.knee = P.knee * wrap(q.a1 - q.a2); q.ankle = wrap(q.foot - q.a2);
+  q.sole = u => [q.ax + f * (u * Math.cos(q.foot) + P.ankle * Math.sin(q.foot)), q.ay + u * Math.sin(q.foot) - P.ankle * Math.cos(q.foot)]; return q; }   // sole(u)：足裏の、足首の真下から前へ u m の点
 
 // 試験用：機体を倒す。向いている側へ（dir = +1）か、背中側へ（dir = -1）、回る速さと横の速さを足す
 // 無重力の場面で、自機を地図の中にとどめる（地図の端を壁とみなす。壁に当たったら、その向きの速さを 0 にする。押し返す力は足さない）
@@ -887,8 +888,9 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     // 姿勢：加速に合わせて前傾、欲しいトルク
     // ローラー中は加速に合わせて大きく傾ける。傾きは「実際に出ている加速＋少し」までに抑える（滑る路面で前のめりに倒れないため）
     const aL = rolling ? sgn(a) * Math.min(Math.abs(a), Math.abs(m.aAct) + 1.5) : a;
-    const thDes = rolling ? clamp(-Math.atan(aL / gM) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
+    let thDes = rolling ? clamp(-Math.atan(aL / gM) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
       : clamp(-P.leanK * a, -P.leanMax, P.leanMax);
+    if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.facing * clamp(m.facing * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
     m.acmd = aL;
     const tqDes = P.I * (P.kp * wrap(thDes - m.th) - P.kd * m.om);
     // 支持範囲（接地している足のかかと〜つま先）
