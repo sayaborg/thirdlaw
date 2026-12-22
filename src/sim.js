@@ -212,18 +212,18 @@ function airK(g0, px) { return Math.sqrt(G / (g0 * px * 3600)); }
 // 計画の位置 (x, y)（胴の中心）のうち、立った体が入れる所：横は壁から胴の幅の半分、縦は地面から立った胴の高さより近くへは行けない。計画は点で動く（原作の当たりの点）ので、壁や地面のすぐ近くは体では届かない。
 //  操縦者が追う所を選ぶだけで、計画そのものは変えない。返す 3 つ目は縦を地面から上げたか（計画の縦の速さが体の追う所の速さではない）
 function bodyAt(m, x, y) { const P = m.P, r = P.box[2], R = solidAt(x + r, y), Q = solidAt(x - r, y), y0 = groundAt(x, y) + P.hStand - P.hip[1];
-  if (R && !Q) x = R[0] - r; else if (Q && !R) x = Q[1] + r; return [x, Math.max(y, y0), y < y0]; }
+  if (R && !Q) x = Math.max(R[0] - r, Math.min(m.x, R[0])); else if (Q && !R) x = Math.min(Q[1] + r, Math.max(m.x, Q[1])); return [x, Math.max(y, y0), y < y0]; }
 // 飛ぶ体の通り道（無重力）：体の今の所から横 x1 まで、体の高さ（足もとから頭まで）が入る地形のすき間を、胴の幅の半分ずつの列でたどり、[胴の中心が入れる縦の下, 上, 届く横の位置] を返す。
 //  列ごとに、今までの区間と重なるすき間のうち、体の今の縦にいちばん近い物を選んで区間を狭める。重なる物が無くなったらそこまで。
 //  lim：縦に行ってよい範囲 [下, 上]（世界の m。地図の下の端と上の端 fieldY）。体の丈ごとこの中に入る。地図の上の外は空なので、渡さないと天井の上へ抜ける道も選ぶ（設計の見直し 88）
 const fieldY = s => s && s.Y && s.H ? [s.Y(s.H), s.Y(0)] : [-Infinity, Infinity];
 //  can(横の長さ, 縦の差, すき間)：その列へ体が入って行けるか（渡さなければいつも入れる）。入れない列は、重なるすき間が無いのと同じに、その手前までとする（設計の見直し 90）
 function wayTo(m, x1, lim = [-Infinity, Infinity], can = () => true) { const P = m.P, r = P.box[2], up = P.head, dn = P.hStand - P.hip[1], d = Math.sign(x1 - m.x) || 1, n = Math.ceil(Math.abs(x1 - m.x) / r);
-  const off = g => Math.max(g[0] - m.y, m.y - g[1], 0); let lo = lim[0] + dn, hi = lim[1] - up, xr = m.x;
+  let y = m.y; const off = g => Math.max(g[0] - y, y - g[1], 0); let lo = lim[0] + dn, hi = lim[1] - up, xr = m.x;
   for (let i = 0; i <= n; i++) { const x = m.x + d * i * r, occ = [], gaps = []; for (const q of SOLIDS) if (!q[4] && x + r > q[0] && x - r < q[1]) occ.push([botOf(q, x) - up, topOf(q, x) + dn]);
     occ.sort((a, b) => a[0] - b[0]); let b = -Infinity; for (const o of occ) { if (o[0] > b) gaps.push([b, o[0]]); b = Math.max(b, o[1]); } gaps.push([b, Infinity]);
     const g = gaps.map(g => [Math.max(lo, g[0]), Math.min(hi, g[1])]).filter(g => g[0] < g[1]).sort((a, b) => off(a) - off(b))[0];
-    if (!g || !can(i * r, off(g) * (g[0] > m.y ? 1 : -1), g)) break; [lo, hi] = g; xr = x; }
+    if (!g || i && !can(i * r, off(g) * (g[0] > y ? 1 : -1), g)) break; [lo, hi] = g; xr = x; if (!i) y = clamp(y, lo, hi); }   // y：今いる列のすき間に収めた今の縦（腰が沈んだ分を、段と数えない）
   return [lo, hi, xr]; }
 const legV = (P, d = P.jPrep) => Math.sqrt(2 * Math.max(0, P.fJump * G0 - G) * (P.hLift - P.hStand + d) + 2 * G * d);   // 立ち姿から脚で跳んだ時に足が離れる速さ：重さを引いた脚の力 × 蹴る長さ（しゃがみ jPrep から伸びきり hLift まで）＋溜めで沈んだ速さの分。歩き・車輪から跳ぶ時も、この速さに達したら蹴り終える（原作の跳ぶ速さは機体ごとに 1 つ。設計の見直し 59）
 // 跳ぶ勢い（重さ 1 kg あたりのエネルギー × 2。1 G では、立った高さからの跳ぶ高さ × 2G）：立ち姿から溜めの深さ d で跳んだ時に、脚が伸びきった所で持つ量。蹴りは、今の速さと高さがこの量に達したら終える（歩き・車輪から跳んでも同じ高さになる。設計の見直し 73。前は速さだけを見ていて、腰の低い所で蹴り終えると低く、深く蹴ると高くなった）
@@ -243,7 +243,8 @@ function chasePad(m, tv, dp, foot, win) {
   const tau = chaseTau(P), e = err((d, b, i) => closeV(d, b, tau[i]));
   if (m.dbg.sup) return { mx: Math.sign(e[0]), my: 0, jump: e[1] + m.vy > legV(P) / 2 };
   const T = G0 * P.thrust, Hn = Math.min(Math.abs(e[0] / tau[0]), brakeAcc(P, 0, 1) / 2), U = clamp(G + e[1] / tau[1], 0, Math.sqrt(T * T - Hn * Hn)), hm = Math.min(U * Math.tan(P.boostLean), Math.sqrt(T * T - U * U));
-  let H = clamp(e[0] / tau[0], -hm, hm); if (m.wallN && Math.sign(H) === -Math.sign(m.wallN)) H = 0;
+  let H = clamp(e[0] / tau[0], -hm, hm); if (m.wallN && (e[0] + m.vx) * m.wallN <= 0) H = 0;   // 壁に触れていて、目標の速さが壁から離れる向きでない（今の速さとの差で見ると、触れている間のごく小さな速さで決まりが転ぶ。設計の見直し 90）
+ 
   const a = m.th + Math.atan2(P.noz[1], P.noz[0] * m.facing) + Math.PI / 2, throttle = clamp((U * Math.cos(a) - H * Math.sin(a)) / T, 0, 1);   // a：噴射の向きの傾き（噴射口が重心の真下に来る時が 0）
   const up = (m.th - a) / P.boostLean, mx = H === 0 && m.wallN && up * m.wallN < 0 ? up : Math.atan2(H, Math.max(U, P.chaseLeanU * G)) / P.boostLean;   // up：機体が壁に沿ってまっすぐ立つ入力。胴が壁に触れ、横に行く気が無い時に使う。入力 0 だと、噴射の向きに合わせて傾こうとする首振りが、壁で傾けない胴を壁へ押しつけ、摩擦で止まった（設計の見直し 72）
   return { mx: clamp(mx, -1, 1), my: 0, jump: throttle > 0, throttle }; }
