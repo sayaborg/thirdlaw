@@ -213,8 +213,8 @@ const S3 = (function () {
     if (s.room) roomTick(w);
     if (s.lane.on) laneTick(w);
     VM.shotMv(s, w, SHOT3);   // 弾の動き（下の SHOT3）
-    // 壊れた区画：当たりのマスを 2 フレームに 1 つずつ消す（原作は約 90 フレーム）
-    for (const q of s.secs) if (q.gone && q.live.length && s.t * FPS % 2 < 1) { const c = q.live.shift(); s.erase.push(c); if (q.live.length % 4 === 0) boom(w, s.X(c[0] + 8), s.Y(c[1] + 8)); s.solT = 0; }
+    // 壊れた区画：ますを 1 フレームに 1 つずつ、原作の表の順に書きかえる（$82:F690。検証 371.1。〔訂正 試作 393〕前は 2 フレームに 1 つ）
+    for (const q of s.secs) if (q.gone && q.live.length) { const c = q.live.shift(); s.erase.push(c); if (q.live.length % 4 === 0) boom(w, s.X(c[0] + 8), s.Y(c[1] + 8)); s.solT = 0; }
     for (let i = E.length - 1; i >= 0; i--) if (E[i].ext && E[i].hp <= 0) { const e = E[i];
       if (e.type === 'sec') { e.sec.gone = true; boom(w, e.x, e.y); }
       if (e.type === 'door' && !e.open) { e.open = 1; e.hp = 1; e.inv = 1; s.dyn = s.dyn.filter(r => r !== e.box); s.solT = 0; say(s, '扉が開いた', 2); continue; }
