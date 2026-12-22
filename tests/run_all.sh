@@ -89,6 +89,7 @@ echo "== レイノス2 の誘導弾・続く爆発・武器ごとの画面の倍
 echo "== ヴァルケンの武器（検証 316・319・320。試作 354）"; node valken_weapons.js
 echo "== レイノスの武器（検証 321。試作 357）"; node leynos_weapons.js
 echo "== レイノスの爆発の傷（検証 322・323。試作 359）"; node leynos_blast.js
+echo "== 触れる判定：物の箱・点と、自機の体の形（設計の見直し 70）"; node touch.js
 echo "== ヴァルケンの得点と NAPALM の手に入れ方（検証 315。試作 355）"; node valken_score.js
 echo "== レイノス2 のレーザー・機体の力・耐久の自然な戻り（検証 296.4・297.1・297.2）"; node l2_laser.js
 echo "== 押し出す物に当たる（近づく分だけ、重なった面に。設計の見直し 54）"; node knock.js
