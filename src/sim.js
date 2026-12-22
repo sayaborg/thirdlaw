@@ -12,12 +12,12 @@ const BODY = {   // 胴体座標（重心が原点、x は向きで反転）。�
   box: [-8.8, -9.9, 8.8, 11],
   head: 16.5,   // 頭の上の端（胴体座標の縦）。胴体の形は box と頭の点で、地形との当たり（下の pts）と弾の当たり（bodyHit）が同じ形を使う（試作 218）
   ankle: 4.5, thigh: 9.18, shin: 10.12, legMax: 19.14, toe: 9.5, heel: 5.5, // legMax：股関節〜足首の最大長
-  hStand: 22, hMove: 20.8, hCrouch: 14.3, hRoll: 15, hMin: 10.45, hLift: 23.43, lAir: 23.408, // 股関節の高さ（足の裏から）：立つ・歩く・しゃがむ・ローラー・いちばん低い・蹴って伸びきる、空中の脚の長さ
+  hStand: 22, hMove: 20.8, hCrouch: 14.3, hRollB: 15, hMin: 10.45, hLift: 23.43, lAir: 23.408, // 股関節の高さ（足の裏から）：立つ・歩く・しゃがむ・ローラーで止まる時（走る時の高さは rollH が関節から決める）・いちばん低い・蹴って伸びきる、空中の脚の長さ
   bp: [-9, 3], st: [1, 5], // 無重力の噴射口：背中・肩の位置は仮（重心から）
 };
 const B = {
   M: 5240, gyr: 1.232,    // 胴体の質量 [kg]（脚は質量なし）と、回りの半径 [m]（慣性 I ＝ M × gyr²）
-  stance: 0, rollLean: 0.9, rollLeanMax: 0.85, rollHalf: 0.9548, rollShift: 0.55,
+  stance: 0, rollLean: 0.9, rollLeanMax: 0.85, rollHalf: 0.8, rollShift: 0.9, rollReach: 0.9,   // ローラー：傾き（釣り合う傾きの倍）と上限 [rad]、両足の間の半分 [m]、加速の時に足を後ろへ置く割合、脚の届く範囲のうち使う割合
   kz: 116.9, cz: 19.34, kzRoll: 38.96, czRoll: 8.058,   // 脚のばね [1/s²] と減衰 [1/s]（質量 1 kg あたり）
   kp: 58.44, kd: 12.89,   // 立っている時の姿勢の戻し [1/s²]・[1/s]
   aWalk: 13, kv: 7.252,
@@ -66,10 +66,10 @@ const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]
 // 人型の敵メカ（原作の種類 10）：脚の寸法は原作の絵から。股関節 → 膝 11.4 px、膝 → 足首 11.4 px、足首の高さ 11.5 px、股関節の高さ 19 px
 // 絵の px で書いた寸法を m へ（px：1 px の長さ）
 function pxLen(o, px) { const r = {}; for (const k in o) r[k] = !BODY[k] ? o[k] : Array.isArray(o[k]) ? o[k].map(v => v * px) : o[k] * px; return r; }
-function suitOverrides() { return Object.assign(pxLen({ thigh: 14.21, shin: 10, ankle: 4, legMax: 23.67, lAir: 27.4, hip: [SUIT_HIPX, -13], hStand: 19, hMove: 17.67, hCrouch: 15, hRoll: 14.33, hMin: 12.33,
+function suitOverrides() { return Object.assign(pxLen({ thigh: 14.21, shin: 10, ankle: 4, legMax: 23.67, lAir: 27.4, hip: [SUIT_HIPX, -13], hStand: 19, hMove: 17.67, hCrouch: 15, hRollB: 14.33, hMin: 12.33,
   toe: 14.5, heel: 12.5, box: [-12.67, -14, 12.67, 12.67] }, PXM), { knee: -1, hLift: BASE.hLift * 0.864 }); }
 // 盾持ち（種類 1A）：逆関節。寸法は調整画面で決めた関節から：股関節 (8.5,11.5)、膝 (2.5,20.5)、足首 (12.5,28)、足裏 31.5、かかと 4.5、つま先 31。重心→股関節 (-8.5,-18.5) px（原作の絵の配置）。跳ぶ高さを原作の 57 px（8.5 m）に合わせるため、脚の出力は機体重量の 9.5 倍
-function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5, legMax: 23, lAir: 26.23, hip: [-8.5, -18.5], hStand: 20, hMove: 18.67, hCrouch: 16, hRoll: 15.33, hMin: 13.33, hLift: 24, fJump: 8.2, fLeg2: 9.5, fLeg1: 9.5, knee: -1,
+function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5, legMax: 23, lAir: 26.23, hip: [-8.5, -18.5], hStand: 20, hMove: 18.67, hCrouch: 16, hRollB: 15.33, hMin: 13.33, hLift: 24, fJump: 8.2, fLeg2: 9.5, fLeg1: 9.5, knee: -1,
   toe: 18.5, heel: 8, box: [-16, -16, 16, 16] }, PXM); }
 // レイノス自機（AS-5E3）：絵の 1 px ＝ 19 cm（ヴァルケンの絵とは別の縮尺。ユーザーの決定 2026-11-30）。値は m で書く（PXM では動かさない）。
 // 関節は調整画面の値（体の絵の中の座標）：股関節 (17,18.5)、膝 (19,23.5)、足首 (16,29)、足裏 32、かかと 10、つま先 25、重心 (15,10)、重心→股関節 (−1,−9)。「一応これで」＝歩かせてから見直す前提
@@ -77,7 +77,7 @@ function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5
 const LY_PX = 0.19;
 function leynosOverrides() {
   const px = LY_PX, th = Math.hypot(2, 5) * px, sh = Math.hypot(3, 5.5) * px, r = (th + sh) / (BASE.thigh + BASE.shin), o = {};
-  for (const k of ['hMove', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'jPrep', 'hDip', 'hDipB', 'rollHalf']) o[k] = BASE[k] * r;
+  for (const k of ['hMove', 'hCrouch', 'hRollB', 'hMin', 'hLift', 'lAir', 'stepThr', 'jPrep', 'hDip', 'hDipB', 'rollHalf']) o[k] = BASE[k] * r;
   return Object.assign(o, pxLen({ ankle: 3, toe: 9, heel: 6, hip: [-1, -9], hStand: 13.5 }, px), { thigh: th, shin: sh, legMax: (th + sh) * 0.992, artPx: px });
 }
 let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面で決めた関節から：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)、足裏 25、かかと 1、つま先 28
@@ -145,8 +145,11 @@ const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
     if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; r.fLeg1 = d.jump * BASE.fLeg1 / BASE.fLeg2; } r.dashJump = d.dashJump ? d.dashJump[0] / d.dashJump[1] : 1; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth);
-    PSETS[k] = r; }
+    r.hRoll = rollH(r); PSETS[k] = r; }
 }
+// ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
+//  これより低いと、後ろへ伸ばす途中で足首の範囲を超え、かかとが浮いて支えが前へ狭まる（加速が落ちる）。立つ高さより高くはしない（設計の見直し 61。前は絵の 15 px で、浮いたかかとでも支えていた）
+function rollH(P) { return Math.min(P.hStand, P.ankle + P.shin * Math.cos(P.jAnkle[1]) + P.thigh); }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
 const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'vSpread', 'hRiseV', 'hRiseK'], '-0.5': ['kCap', 'tSwing'], '-1': ['leanK'] };
 function setWorld(g) {
@@ -948,9 +951,10 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     let hT = inp.crouch ? P.hCrouch : rolling ? P.hRoll : P.hStand - (P.hStand - P.hMove) * clamp(Math.abs(m.vcmd) / (0.5 * P.vWalk), 0, 1); // 動くときは腰を落とす
     // 加速・減速のあいだは腰を落とす：重心が下がり、足を遠くへ置けるので、倒れずに強く蹴れる（踏ん張れる）
     //  速さの差を、今の速さを減らす分 cut と、足す分 add に分ける。減らす時は前の足を遠くへ置くので深く、足す時は後ろの足のかかとが浮かないように浅く落とす（設計の見直し 58）
-    if (!rolling && !inp.crouch) {
-      const vw = inp.mx * P.vWalk, cut = Math.max(0, Math.abs(m.vx) - Math.max(0, vw * sgn(m.vx))), add = Math.abs(vw - m.vx) - cut, dip = (h, dv) => h * clamp(dv / (0.5 * P.vWalk), 0, 1);
-      hT -= Math.max(dip(P.hDip, add), dip(P.hDipB, cut));
+    //  ローラーも同じ式：減らす時だけ、走る高さ hRoll から止まる高さ hRollB へ落とす（設計の見直し 61）
+    if (!inp.crouch) {
+      const vw = rolling ? vdes : inp.mx * P.vWalk, cut = Math.max(0, Math.abs(m.vx) - Math.max(0, vw * sgn(m.vx))), add = Math.abs(vw - m.vx) - cut, dip = (h, dv) => h * clamp(dv / (0.5 * P.vWalk), 0, 1);
+      hT -= Math.max(dip(rolling ? 0 : P.hDip, add), dip(rolling ? P.hRoll - P.hRollB : P.hDipB, cut));
     }
     const kz = rolling ? P.kzRoll : P.kz, cz = rolling ? P.czRoll : P.cz;
     const fMax = P.M * G0 * (sup.length > 1 ? P.fLeg2 : P.fLeg1);
@@ -977,10 +981,10 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.facing * clamp(m.facing * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
     m.acmd = aL;
     const tqDes = P.I * (P.kp * wrap(thDes - m.th) - P.kd * m.om);
-    // 支持範囲（接地している足のかかと〜つま先）。歩きで足首の範囲の端に来て足が傾いた脚（legPose）は、床に残っているつま先（かかと）の 1 点だけで支える（設計の見直し 58）。車輪の脚はまだかかとも支えるとみなしている【未】
+    // 支持範囲（接地している足のかかと〜つま先）。歩きで足首の範囲の端に来て足が傾いた脚（legPose）は、床に残っているつま先（かかと）の 1 点だけで支える（設計の見直し 58）。車輪の脚も同じ（設計の見直し 61）
     let lo = 1e9, hi = -1e9;
     for (const f of sup) {
-      const tip = rolling ? 0 : legPose(m, f).foot, back = f.x + m.facing * (tip < 0 ? P.toe : -P.heel), front = f.x + m.facing * (tip > 0 ? -P.heel : P.toe);
+      const tip = legPose(m, f).foot, back = f.x + m.facing * (tip < 0 ? P.toe : -P.heel), front = f.x + m.facing * (tip > 0 ? -P.heel : P.toe);
       lo = Math.min(lo, back, front); hi = Math.max(hi, back, front);
     }
     if (Fy > 1) {
@@ -1150,7 +1154,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       else if (gnd(f.x, f.y + P.gProbe) < f.y - P.floorGone) f.st = 'AIR';   // 足の下の床が無くなった（壊れた足場など。車輪の「足場が切れた」と同じ決まり。試作 216）
     } else if (f.st === 'RL') {
       // 車輪の位置：必要な圧力中心（加速するほど重心の後ろ）を前後の車輪で挟む。脚の届く範囲に収める
-      const hh_ = hp[1] - f.y - P.ankle, rH = 0.9 * Math.sqrt(Math.max(0.01, P.legMax * P.legMax - hh_ * hh_));
+      const hh_ = hp[1] - f.y - P.ankle, rH = P.rollReach * Math.sqrt(Math.max(0.01, P.legMax * P.legMax - hh_ * hh_));
       const xc = clamp(-P.rollShift * (m.acmd || 0) / gM * m.y, -rH + P.rollHalf, rH - P.rollHalf);
       const tx = hp[0] + clamp(xc + (i ? 1 : -1) * P.rollHalf, -rH, rH);
       const nx_ = f.x + m.vx * dt + clamp(tx - f.x, -P.rollFootV * dt, P.rollFootV * dt), g = gnd(nx_, f.y + P.gProbe);
