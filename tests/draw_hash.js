@@ -7,7 +7,7 @@ const fs = require('fs'), vm = require('vm'), crypto = require('crypto'), path =
 const file = process.argv.slice(2).find(a => !a.startsWith('--')) || path.join(__dirname, '..', 'dist', 'thirdlaw_dev.html');
 const html = fs.readFileSync(file, 'utf8');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-const H = crypto.createHash('md5'); let n = 0;
+let H = crypto.createHash('md5'), n = 0;
 const rec = name => (...a) => { n++; H.update(name + a.map(v => typeof v === 'number' ? v.toFixed(3) : typeof v === 'string' ? v : typeof v).join(',')); };
 const mkEl = id => ({ id, style: {}, value: id === 'selG' ? '1' : id === 'inBack' ? '77' : id === 'inSho' ? '40' : '', textContent: '', clientWidth: 1024, width: 0, height: 0, tabIndex: 0, _l: {},
   firstChild: { style: {} }, addEventListener(t, f) { (this._l[t] = this._l[t] || []).push(f); }, setAttribute() {}, appendChild() {}, focus() {}, blur() {}, click() { (this._l.click || []).forEach(f => f({})); },
@@ -22,7 +22,8 @@ ctx.window.addEventListener = ctx.addEventListener; vm.createContext(ctx);
 for (const s of scripts) vm.runInContext(s, ctx);
 let t = 0; const frames = k => { for (let i = 0; i < k; i++) { t += 1000 / 60; raf(t); } };
 const key = (code, down) => (listeners[down ? 'keydown' : 'keyup'] || []).forEach(f => f({ code, repeat: false, preventDefault() {} }));
-frames(5); els.start.click(); key('KeyJ', true);
-const sts = [...html.matchAll(/<option value="([a-z0-9]+:[a-z0-9]+)"/g)].map(m => m[1]); const out = [];
+frames(5); els.mClose.click(); vm.runInContext('TL_TEST', ctx).show(false, true);
+const ORD = ['v', 'l', 't', 'l2'], gi = n => ORD.indexOf(n.split(':')[0]), sts = vm.runInContext('Object.keys(GM.STAGES)', ctx).sort((a, b) => gi(a) - gi(b) || (gi(a) === 2 ? 0 : parseInt(a.split(':')[1]) - parseInt(b.split(':')[1]))); const out = [];   // 面の表から（作品ごと、場面の順）
+H = crypto.createHash('md5'); n = 0;   // 数えるのは面を動かす分だけ（始めの画面の分は入れない）
 for (const st of sts) { seed = 1; els.selStage.value = st; els.selStage._l.change.forEach(f => f({ target: els.selStage })); const n0 = n; key('KeyD', true); frames(400); key('KeyD', false); frames(200); out.push(st + ':' + (n - n0)); }
 console.log('面 ' + sts.length + '・描く命令 ' + n + ' 回、照合の値 ' + H.digest('hex').slice(0, 10)); if (process.argv.includes('--stages')) console.log(out.join(' '));

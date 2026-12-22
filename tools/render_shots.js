@@ -23,7 +23,7 @@ ctx.window.addEventListener = ctx.addEventListener; vm.createContext(ctx);
 for (const s of scripts) vm.runInContext(s, ctx, { filename: path.basename(file) });
 let t = 0; const frames = n => { for (let i = 0; i < n; i++) { t += 1000 / 60; raf(t); } };
 const key = (code, down) => (listeners[down ? 'keydown' : 'keyup'] || []).forEach(f => f({ code, repeat: false, preventDefault() {} }));
-frames(5); els.start.click(); frames(2);
+frames(5); els.mClose.click(); vm.runInContext('TL_TEST', ctx).show(true, true); frames(2);
 const T = vm.runInContext('TL_TEST', ctx);
 const shot = name => { const c = els.cv._c; fs.writeFileSync(path.join(outDir, name + '.png'), c.toBuffer('image/png')); console.log('wrote', name, c.width + 'x' + c.height, '|', ctx.document.getElementById('hMode').textContent, '|', ctx.document.getElementById('hZg').textContent, '|', ctx.document.getElementById('msg').textContent); };
 const sel = v => { els.selStage.value = String(v); els.selStage._l.change.forEach(f => f({ target: els.selStage })); frames(2); };
