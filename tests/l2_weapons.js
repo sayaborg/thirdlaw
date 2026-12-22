@@ -4,7 +4,7 @@
 const S = require('../src/sim.js'), dt = 1 / 240;   // 画面と同じ 1 フレーム 4 歩
 const stepF = (w, inp) => { for (let i = 0; i < 4; i++) S.step(w, inp, dt); };
 const mode = xs => { const c = {}; let b = null; for (const x of xs) { c[x] = (c[x] || 0) + 1; if (b === null || c[x] > c[b]) b = x; } return b; };
-for (const nm in S.L2WPN) { const q = S.L2WPN[nm];
+for (const nm in S.L2WPN) { const q = S.L2WPN[nm]; if (q.k === 'la') continue;   // レーザーは弾を出さない（tests/l2_laser.js）
   S.setWorld(S.G0); S.setEnemies([]); let w = S.newWorld(), m = w.m; S.setGame(w, 'l2'); m.wv = S.l2Arms([nm]);
   for (let i = 0; i < 60; i++) stepF(w, { aimX: m.x + 30, aimY: m.y });
   const fr = [], per = []; let n0 = 0;
