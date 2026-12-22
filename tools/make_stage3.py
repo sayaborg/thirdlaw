@@ -13,7 +13,7 @@ sc = os.path.join(root, 'assets', 'original', 'romdata', 'scenes')
 objs_all = json.load(open(os.path.join(sc, 'objects.json')))
 
 
-rects_of = lambda A: tiles.rects(*A.shape, lambda c, r: tiles.valken(int(A[r, c])))
+rects_of = lambda A: tiles.rects(*A.shape, tiles.valken_map(A))
 
 
 # 艦の外の「壊せる区画」（種類 00）：副番号ごとの耐久力と当たりの箱 [x, 幅, y, 高さ]（原作の表 $83:EDD6・$83:EDE8）。
