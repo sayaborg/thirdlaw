@@ -5,14 +5,14 @@
 // 座標はステージ1 の試作と同じ：X = (x − 968 − px0) × 0.15、Y = (py0 − y) × 0.15。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, clamp, airK, solidAt };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
+  const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const ST = (node ? require('./data.js') : DATA).STAGE1;
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）
-  const X = x => (x - 968 - ST.px0) * PX, Y = y => (ST.py0 - y) * PX;
-  const mxOf = x => x / PX + 968 + ST.px0, myOf = y => ST.py0 - y / PX;   // m → 原作の地図の px（X・Y の逆）
+  const MAP = { W: 5632, H: 976 }, { X, Y, mx: mxOf, my: myOf } = FL.frame({}, MAP.W, ST.py0, PX, 968 + ST.px0);   // 原作の地図の px ⇔ m
   // 砲台（検証 104・106 章。プ＋実 2260/2267 f）：目標は画面の横 x[0]／x[1]、縦は数え c（＋12）& pick が 0 の f に y[0]＋(乱数 & y[1])（240 f に 3 回。検証 107 章）。動きは E70F（表 $83:932A、上限なし）。
   //  画面は戦いの間ほぼ動かず、左上が地図の scr（実 st_boss_real。本体に合わせて送らない）。本体が尽きたら目標の縦を毎 f up ずつ上げて上へ去り、世界の外の箱（$83:9660）で消える。
   //  砲台が壊れたら（耐久が負）$82:A0AB：目標の縦 fall へ寄せる式（E6AF）で上へ去る。横の目標は前のまま（検証 149.1 で確かめた）。
@@ -37,12 +37,12 @@ const S1B = (function () {
   const SAUCER = { kind: 0x02, at: 32767, win: [-48, 304, -32, 272], pos: [-16, 64, 127] };
   // 画面の左上 s.camL・s.camT（原作の地図の px。$19CC・$19CE）：送り方はほかの面と同じ（CAM.follow。検証 148）。page.html もこれに従う（X0：世界の横 0 の地図の横、H：世界の高さ 0 の地図の縦）。
   //  〔訂正 試作 343〕前は枠と会話だけのために「自機 −(128, 112)」を画面の左上とし【推定】、描く画面は page.html の別の追い方だった
-  const MAP = { W: 5632, H: 976 }, LIM = [0, MAP.W - 256, 0, MAP.H - 224];
+  const LIM = [0, MAP.W - 256, 0, MAP.H - 224];
   const cam = (w, dt) => { const s = w.st, m = w.m; CV.follow(s, m, [mxOf(m.x), myOf(m.y)], CV.EYE.turn, LIM, dt * FPS); };
   function timers(w) { const s = w.st, L = s.camL, T = s.camT, q = SAUCER.win;
     for (const c of s.tm) { const x = c.o[1] - L, y = c.o[2] - T; if (x < q[0] || x >= q[1] || y < q[2] || y >= q[3]) { c.n = 0; continue; }
       if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', ...A.vKind(0x18), x: X(L + p[0]), y: Y(T + p[1] + Math.floor(A.rnd(s) * (p[2] + 1))), hp: 1 }); } } }
-  function init(w) { w.st = { on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, X0: 968 + ST.px0, H: ST.py0, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }; cam(w, Infinity); }
+  function init(w) { w.st = FL.frame({ on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }, MAP.W, ST.py0, PX, 968 + ST.px0); cam(w, Infinity); }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);
   // 原作の会話の表（解析 47）：場面 0 の表 $96C8 は画面の横（$19CC ＝ s.camL）で比べる。原作の文がある版だけ

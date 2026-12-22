@@ -71,7 +71,7 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの出てくる段：遠い間 ' + wait + '、近づいて始まり横 ' + x0 + '、左へ 1 px の f ' + n + '（原作 96）、縦 ' + Math.min(...yl) + '〜' + Math.max(...yl) + '（原作 297〜304）、止まった f ' + still + '、会話「' + said + '」'); if (!ok) process.exitCode = 1; }
 const { play, frame, GM } = require('./world.js'), flow = w => { w.enter = null; S2.release(w); w.m.vx = w.refVx; };   // 打ち出しを終えて画面と同じ速さで流れている所から始める（試作 343）
 { // 画面の端（検証 192。試作 301）：画面送りの間、自機は横 16〜240・縦 40〜192 の見えない壁で止まり、やられない。置いていかれて横 8 未満でやられる
-  const go = (mx, my) => { const w = play('v:1'), s = w.st; s.next = 1e9; w.enemies = []; flow(w); S2.all().length = 0; let lo = [1e9, 1e9], hi = [-1e9, -1e9];   // 地形を外して壁だけを見る（次に init した時に作り直される）
+  const go = (mx, my) => { const w = play('v:1'), s = w.st; s.next = 1e9; w.enemies = []; flow(w); S.setSolids([]); let lo = [1e9, 1e9], hi = [-1e9, -1e9];   // 地形を外して壁だけを見る（次に init した時に作り直される）
     for (let f = 0; f < 300; f++) { for (let k = 0; k < F; k++) { GM.tick(w, inp({ mx, my })); w.enemies = []; w.shots = []; }
       const x = S2.sx(s, w.m.x), y = S2.sy(s, w.m.y); lo = [Math.min(lo[0], x), Math.min(lo[1], y)]; hi = [Math.max(hi[0], x), Math.max(hi[1], y)]; }
     return { lo, hi, hp: w.m.hp, lost: s.lost }; };

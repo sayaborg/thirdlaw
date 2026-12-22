@@ -6,32 +6,25 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, hurt, chasePad, wayTo };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, perFrame, gameUnits, clamp, setGame, hurt, chasePad, wayTo };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
+  const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   const D = (node ? require('./data.js') : DATA).STAGE2;
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）        // 1 px/フレーム ＝ 9 m/s
   const SCROLL = 3 * FPS;                             // 強制スクロール 3 px/フレーム（px/秒）
   const OFF = 6144, GATE = OFF + 2130, SLOW0 = 7700;  // 4 周目の始まり、スクロールが止まる所、減速を始める所
   const BOSS_AT = OFF + 5260, BOSS_L = OFF + 5440, BOSS_R = OFF + 5631;
-  const H = D ? D.H : 0, X = x => x * PX, Y = y => (H - y) * PX;
-  let ALL = [];
-  function build() {
-    ALL = [];
-    const add = (r, dx) => ALL.push(A.mapRect([r[0] + dx, r[1], r[2] + dx, ...r.slice(3)], H, PX));
-    for (let k = 0; k < D.loops; k++) for (const r of D.rects) if (r[0] < D.loopW && r[1] < 224) add(r.length > 5 ? r : [r[0], r[1], Math.min(r[2], D.loopW), Math.min(r[3], 224), r[4]], k * D.loopW);   // 坂は 1 ますより大きくないので、切る所（ますの境目）をまたがない
-    for (const r of D.rects) add(r, OFF);
-    // 〔訂正 試作 301〕前はここで後半のマップの上・下・右の外を壁にしていた（仮）。原作は自機を画面の中に留める（game.js の sides）ので、それに置きかえた
-  }
+  const W = D ? OFF + D.W : 0, { X, Y } = FL.frame({}, W, D ? D.H : 0, PX);
+  // 地図の並べ方：前半は地図の上の 1 画面分を loops 回くり返し、OFF から後半の地図
+  const SEGS = D ? [...Array.from({ length: D.loops }, (_, k) => [0, D.loopW, k * D.loopW, 224]), [0, D.W, OFF]] : [];
   // 始めの打ち出し（段階 0）は面の表の欄 enter（game.js の ENTER の 'v:1'。値のわけもそこ）。押している間、画面は機体を打ち出し機の横（push.at）に置いて付いていき、放されると強制スクロール 3 px／f に変わる
   function init(w) {
-    if (!ALL.length) build();
-    const s = w.st = { H, camL: 0, camT: 0, phase: 0, X, Y, mx: x => x / PX, my: y => H - y / PX, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, solT: 0, v: SCROLL };
-    const m = w.m; m.feet.forEach(f => { f.st = 'AIR'; });
-    m.th = 0; m.om = 0; A.setGame(w, 'v');
-    w.refVx = 0; w.refVy = 0; w.enemies = []; w.deco = []; w.shots = []; w.items = [];
-    solids(w); say(s, 'GOOD LUCK', 3);
+    const s = w.st = { camL: 0, camT: 0, phase: 0, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, v: SCROLL };
+    A.setGame(w, 'v'); w.deco = [];
+    FL.ground(s, D, PX, { segs: SEGS }); FL.start(w, [128, 112]);   // 画面のまん中に浮かせる
+    say(s, 'GOOD LUCK', 3);
     return s;
   }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
@@ -40,9 +33,8 @@ const S2 = (function () {
   //  ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）と、場面 SC の会話の表（比べる値 v は {clock, camX, camY}）
   const dlgTick = (s, SC, v) => { T.brief(s, 'v', ['8419', '8428']); T.lists(s, 'v', T.listsOf('v', SC), v); };
 
-  function solids(w) { const s = w.st, a = X(s.camL - 260), b = X(s.camL + 516); A.setSolids(ALL.filter(r => r[1] > a && r[0] < b)); }
   // 画面の座標（px）と世界の座標（m）
-  const sx = (s, x) => x / PX - s.camL, sy = (s, y) => H - y / PX - s.camT;
+  const sx = (s, x) => s.mx(x) - s.camL, sy = (s, y) => s.my(y) - s.camT;
   const wx = (s, x) => (s.camL + x) * PX, wy = (s, y) => Y(s.camT + y);
   const place = (s, e) => { e.x = wx(s, e.sx); e.y = wy(s, e.sy); };
   function shot(w, e, vsx, vsy, dmg, extra) { // 敵の弾：速度は画面に対する px/フレーム
@@ -266,14 +258,8 @@ const S2 = (function () {
       s.camL += s.v * dt; w.refVx = s.v * PX;
       if (s.camL >= GATE) { s.camL = GATE; s.phase = 2; w.refVx = 0; say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
     } else { // 後半：カメラは自機を追う（CAM.follow。ほかの面と同じ）。ボスが出てからは、向きによらず自機を横 48 に（型 A。$84:A59A）
-      CV.follow(s, m, [m.x / PX, H - m.y / PX], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, [s.boss ? BOSS_L : GATE, s.boss ? BOSS_R : OFF + D.W - 256, 0, D.H - 224], dt * FPS);
+      CV.follow(s, m, [s.mx(m.x), s.my(m.y)], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, [s.boss ? BOSS_L : GATE, s.boss ? BOSS_R : OFF + D.W - 256, 0, D.H - 224], dt * FPS);
     }
-    if (w.ghost && s.phase === 2) { // 無敵（試験用）は地形をすり抜けるので、マップの外へ出ないように位置で止める
-      const x0 = X(s.boss ? BOSS_L + 12 : GATE - 60), x1 = X((s.boss ? BOSS_R + 256 : OFF + D.W) - 16), y0 = Y(D.H - 16), y1 = Y(16);
-      if (m.x < x0) { m.x = x0; m.vx = Math.max(0, m.vx); } if (m.x > x1) { m.x = x1; m.vx = Math.min(0, m.vx); }
-      if (m.y < y0) { m.y = y0; m.vy = Math.max(0, m.vy); } if (m.y > y1) { m.y = y1; m.vy = Math.min(0, m.vy); }
-    }
-    s.solT -= dt; if (s.solT <= 0) { s.solT = 0.25; solids(w); }
     A.perFrame(s, dt, FPS, () => tick(w));
   }
   // 無敵（試験用）のとき：前半（phase 1）で自機が画面の外へ出たら、画面の中（左から 60 px、高さ 112 px）へ戻す。地形と岩もすり抜けるので、外へ流れ出ても進めるように
@@ -281,7 +267,7 @@ const S2 = (function () {
   // 画面の表示（page.html が出す。msg：言葉、mode・spd・zg：動きの欄。速さは画面に対して）
   const hud = w => { const s = w.st, m = w.m; return { msg: T.shown(s), mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
     zg: '進んだ距離 ' + s.camL.toFixed(0) + ' px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.boss && s.boss.hp > 0 ? '　機動兵器 ' + Math.max(0, s.boss.hp).toFixed(0) + '/500' : '') }; };
-  const api = { init, step, release, ghost, hud, spawn, spawnBoss, sx, sy, PX, X, Y, OFF, GATE, POD, build, all: () => ALL, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
+  const api = { init, step, release, ghost, hud, spawn, spawnBoss, sx, sy, PX, X, Y, OFF, GATE, POD, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
   if (node) module.exports = api;
   return api;
 })();

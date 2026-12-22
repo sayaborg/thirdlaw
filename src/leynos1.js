@@ -3,20 +3,16 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, pxBoxes, inAir, walled, landStop, enBox, hitEn, felled, blastAdd, shotBurst, regen, rnd, perFrame, setSolids, groundAt, solidAt, clamp, airK, awayGone, mapRects, gameUnits, setGame, leynosArms, getG: () => G };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, inAir, walled, landStop, enBox, hitEn, felled, blastAdd, shotBurst, regen, rnd, perFrame, solidAt, clamp, airK, awayGone, gameUnits, setGame, leynosArms, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = (node ? require('./data.js') : DATA).LEYNOS1;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
+  const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   function init(w) {
     A.setGame(w, 'l');
-    const H = D.H, W = D.W, s = w.st = { H, W, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, beat: BEAT[1] };
-    s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
-    s.stat = A.mapRects(D.rects, W, H, PX);
-    A.setSolids(s.stat);
-    const m = w.m; w.enemies = []; w.shots = []; w.items = [];
-    const x0 = s.X(D.start[0]), g = A.groundAt(x0, s.Y(0)), dx = x0 - m.x, dy = g;   // 開始の位置：地面の上に立たせる
-    m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; }
+    const s = w.st = { camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, beat: BEAT[1] };
+    FL.ground(s, D, PX); FL.start(w, [D.start[0], 0]);   // 開始の位置：地面の上に立たせる
     cam(w); return s;
   }
   // 画面の送り（全部の面で共通）：足もと（立ち姿の重心の高さから）を CV.EYE.l に置く。地図の端の 1〜16 px 内側で止まる（地図が画面より小さい面は 0）
