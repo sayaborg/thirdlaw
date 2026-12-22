@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad, wayTo, fieldY };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chaseWay, fieldY };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -60,15 +60,13 @@ const S2 = (function () {
   const touch = (w, e, hx, hy) => A.touchMe(w, box(e, hx, hy));
   const mk = (s, type, hp, box, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hb: A.pxBoxes(box, PX), vx: 0, vy: 0, age: 0, x: 0, y: 0, cd: 0 }, o);
   // 物理の機体（段階 4）：種類 $1E・$22・$28 は、原作の決まり（MOVE の行）で動く画面の位置と速さ（e.sx・e.sy・e.vx・e.vy。px と px／f、縦は下が正）をそのまま計画として進め、
-  //  機体はその計画の位置と速さ（画面の動く速さ s.cv を足した世界の値）を、共通の操縦 chasePad で追う（自機と同じ無重力の噴射口。値の組 v30・v34・v40 は噴射が原作の加速から）。
+  //  機体はその計画の位置と速さ（画面の動く速さ s.cv を足した世界の値）を、共通の操縦 chaseWay で追う（自機と同じ無重力の噴射口。値の組 v30・v34・v40 は噴射が原作の加速から）。
   //  機体の位置 e.x・e.y は物理が決める（place で計画の位置へ置かない）。弾は機体の位置から出る。計画の世界の位置は e.plan（tools/plan_gap.js が離れ方を測る）
   const SUIT = { e1e: 'v30', e22: 'v34', e28: 'v40' };
   const suit = (s, type, hp, box, o) => { const e = mk(s, type, hp, box, o); place(s, e); const cv = s.cv || [0, 0];
     return Object.assign(e, { pset: SUIT[type], cen: 1, vx0: e.vx * VPF + cv[0], vy0: -e.vy * VPF + cv[1], plan: { x: e.x, y: e.y }, pad: { mx: 0, my: 0, jump: false }, pilot: (w2, q) => q.pad }); };
   const drive = (s, e) => { e.sx += e.vx; e.sy += e.vy; const q = e.plan; q.x = wx(s, e.sx); q.y = wy(s, e.sy);   // 計画を 1 フレーム進め、機体はそれを追う
-    const m = e.w && e.w.m, v = [e.vx * VPF + s.cv[0], -e.vy * VPF + s.cv[1]]; let x = q.x, y = q.y;
-    if (m) { const W = A.wayTo(m, Math.max(x, m.x) + Math.max(0, v[0]), A.fieldY(s)); y = A.clamp(y, W[0], W[1]); x = Math.min(x, Math.max(W[2], m.x)); if (y !== q.y) v[1] = 0; }   // 地形のすき間の中を追う。先は 1 秒ぶん見る【案】
-    e.pad = A.chasePad(m, v, [x - e.x, y - e.y]); };
+    e.pad = A.chaseWay(e.w && e.w.m, [e.vx * VPF + s.cv[0], -e.vy * VPF + s.cv[1]], [q.x, q.y], A.fieldY(s)); };   // 地形のすき間の中を追う（sim.js の chaseWay。3 作品で共通）
 
   // 出る高さ（種類 $1E・$20 は $84:A844、$28 は $84:AA14。検証 89.1・89.2。プ）：画面の y ＝ 64 ＋ (乱数 & 63)。$1E の最初の目標は y ＝ 出た高さ、x ＝ (高さ & 15) ＋ 184。〔訂正 試作 268〕前は $1E が 79〜120、$28 が 66〜122。桁上がり C は 0 とした【推定】。$28 の ＋1A＝2（横の速さ）・数え 64 は E28 の in・wait〔試作 343〕
   const S2IN = { y: [64, 63], tx: 184 };
