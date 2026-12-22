@@ -59,7 +59,7 @@ const VMOVE = (function () {
   //  follow：n f ぶん進める（Infinity ならすぐ置く）。at：自機の地図の点 [横, 縦]
   const follow = (s, m, at, E, lim, n) => { const T = eyeAt(E, m), e = s.eye = s.eye && n < Infinity ? s.eye : [T[0], T[1]];
     const go = k => { if (typeof T[k] !== 'number') return; if (typeof e[k] !== 'number') e[k] = T[k]; e[k] += lim1(T[k] - e[k], -n, n); }; go(0); go(1);
-    if (E.x !== null) s.camL = lim1(at[0] - e[0], lim[0], lim[1]);
+    if (E.x !== null) s.camL = lim1(at[0] - e[0], lim[0], lim[1]); else e[0] = at[0] - s.camL;   // 勝手に進む間は、点は自機の今の所（止まると、そこから 1 f に 1 px で送り方の点へ移る。$84:913B）
     s.camT = lim1(Array.isArray(E.y) ? lim1(s.camT, at[1] - E.y[1], at[1] - E.y[0]) : at[1] - e[1], lim[2], lim[3]); };
   const api = { EYE, follow, towAxis, TOW, tow2, seekAxis, flyCap, tlist, BOX9660, BOX9668, BOX9678, BOXA016, BOXA6C4, outBox, aimDir, EA28, turn8, dir32, e7d3, shotMv };
   if (typeof module !== 'undefined') module.exports = api;
