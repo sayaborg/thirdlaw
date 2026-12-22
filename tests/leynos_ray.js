@@ -4,7 +4,7 @@ const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) proce
 const pin = (w, x, y) => { const m = w.m, dx = x - m.x, dy = y - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } m.hp = m.hpMax; };
 { // 8a の光の砲は味方。光は敵に 4 f ごとに 2、当たっても消えない。自機と味方には当たらない
   const w = play('l:8a'), s = w.st; w.ghost = true; const c = w.enemies.filter(e => e.kind === 'beam'), q = c[0], X = q.x - 100 * PX, Y = q.y; pin(w, X, Y); frame(w); pin(w, X, Y);
-  const T = { type: 'lyzg', ly: 1, ext: true, x: q.x + 100 * PX, y: q.y, hp: 1000, hr: [11 * PX, 15 * PX], keep: 1, t: 0, move: () => {} }; w.enemies = [q, T]; w.shots = []; s.rate = 0;
+  const T = { type: 'lyzg', ly: 1, ext: true, x: q.x + 100 * PX, y: q.y, hp: 1000, hb: S.pxBoxes([11 * PX, 15 * PX], 1), keep: 1, t: 0, move: () => {} }; w.enemies = [q, T]; w.shots = []; s.rate = 0;
   const h = []; let ray = null, kept = false, own = true; for (let f = 0; f < 80; f++) { const h0 = T.hp; frame(w); pin(w, X, Y); if (T.hp < h0) { h.push([f, h0 - T.hp]); if (ray && w.shots.includes(ray)) kept = true; } if (!ray) ray = w.shots.find(p => p.per === 4); own = own && w.shots.every(p => p.own); }
   const g = h.slice(1).map((v, i) => v[0] - h[i][0]);
   say(c.length === 28 && c.every(e => e.ally) && own && h.length >= 2 && h.every(v => v[1] === 2) && g.every(v => v >= 4) && kept, '8a の光の砲：味方 ' + c.filter(e => e.ally).length + '/' + c.length + '、敵の減り ' + h.map(v => v.join(':')).join(' ') + '（f:威力。原作 威力 2）、当たったあとも残る ' + kept); }

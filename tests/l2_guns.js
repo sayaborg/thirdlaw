@@ -3,7 +3,7 @@ const S = require('../src/sim.js'), VS = require('../src/vscene.js'); require('.
 const { play, frame, fell } = require('./world.js'), T = VS.kit.l2t, PX = S.PXM;
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: m.x + 10, aimY: m.y }); m.hp = m.hpMax; fell(w, 'r16'); if (f) f(i); } };
-const foeAt = (s, x, y) => { const e = { type: 'l2fly', ext: 1, hr: [8 * PX, 8 * PX], x, y, hp: 1e9, hp0: 1e9, age: 0, k7: 100, h: 'gen3b', still: 1 }; s.act.push(e); return e; };
+const foeAt = (s, x, y) => { const e = { type: 'l2fly', ext: 1, hb: S.pxBoxes([8 * PX, 8 * PX], 1), x, y, hp: 1e9, hp0: 1e9, age: 0, k7: 100, h: 'gen3b', still: 1 }; s.act.push(e); return e; };
 // 1. 艦の砲台：始めから 7 つ（耐久力 200・装甲 44）。敵がいない間は撃たず、向きも変えない。敵を置くと 20 f おきに 2 発ずつ、角は上の 5 つが −424〜−168、下の 2 つが −256〜256
 for (const n of [5, 6]) for (const side of [-1, 1]) { const w = play('l2:' + n), s = w.st; w.ghost = 1; const o = s.d.l2.sp.filter(q => q[7] === 'r33'); run(w, 3); s.todo.forEach(t => { t.done = 1; }); s.act = []; for (const a of s.allies) a.hp = 0; s.allies = [];
   const G = s.mine.filter(a => a.h === 'r33'), c = [s.camL + s.vw / 2, s.camT + s.vh / 2]; let idle = 0; run(w, 60, () => { idle += w.shots.filter(q => q.own && q.rec === '0603936C').length; }); const rest = G.every(a => !a.gun);

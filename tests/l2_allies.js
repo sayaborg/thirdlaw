@@ -10,7 +10,8 @@ const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < 
     for (const q of w.shots) if (q.own && q.rec === '060390EC' && !q.seen) { q.seen = 1; let b = null, bd = Infinity; for (const e of hum) { const d = Math.abs(Math.hypot(e.x - q.x, e.y - q.y) - 12 * S.PXM); if (d < bd) { bd = d; b = e; } }   /* 弾は撃った機体の胴から 12 px の所に出る */ if (b) (at.get(b) || at.set(b, []).get(b)).push(i); } },
     i => ({ mx: 1, jump: i % 120 < 30, jumpPressed: i % 120 === 0 }));   // 右へ歩き、120 フレームごとに跳ぶ（段を上って敵の所まで進む。見直し 45：前は歩くだけで、1/60 秒の刻みでだけ敵に出会えていた）
   gaps.sort((a, b) => a - b);
-  say(hum.size === 3 && minHp === 30000 && at.size > 0 && ['walk', 'dash', 'stand'].every(p => phs.has(p)),
+  // 撃った機体の数は見るだけ（この道で敵に出会うかは跳ぶ高さしだいで、〔設計の見直し 65〕のあとは出会わない）。銃は次の項で、的を置いて確かめる
+  say(hum.size === 3 && minHp === 30000 && ['walk', 'dash', 'stand'].every(p => phs.has(p)),
     '任務 2 の人型の味方：' + hum.size + ' 機、耐久力のいちばん少ない時 ' + minHp + '（倒れない）、撃った機体 ' + at.size + '、段 ' + [...phs].join('・') + '、計画と体の離れ（体のある間）中央値 ' + (gaps[gaps.length >> 1] || 0).toFixed(1) + ' px・90% ' + (gaps[Math.floor(gaps.length * 0.9)] || 0).toFixed(1) + ' px'); }
 // 1b. 銃：的が居続ければ、4 発・6 拍おき、組は 85 拍ごと（間 6・6・6・67 のくり返し）。的は動かない物を置く（l2_rules の 3 と同じ形）
 { const w = play('l2:2'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 2); const c = [s.camL + s.vw / 2, s.camT + s.vh / 2];

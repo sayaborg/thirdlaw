@@ -2,7 +2,7 @@
 const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.PXM, VPF = PX * 60; let bad = 0;
 const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) { bad++; process.exitCode = 1; } };
 const mk = (k, lv) => { const w = play('t:flat'), m = w.m; w.ghost = 1; w.enemies.length = 0; m.wv = S.valkenArms(); m.wv.cur = k; m.wv.lv[k] = lv; S.setGame(w, 'v'); for (let f = 0; f < 60; f++) frame(w, { mx: 0, aimX: m.x + 50, aimY: m.y }); return { w, m, a: m.wv }; };
-const put = (w, x, y, hw = 16, hh = 40, hp = 1e6) => { const e = { type: 'fly', ext: 1, hp, hp0: hp, hr: [hw * PX, hh * PX], x, y, ly: 1 }; w.enemies.push(e); return e; };
+const put = (w, x, y, hw = 16, hh = 40, hp = 1e6) => { const e = { type: 'fly', ext: 1, hp, hp0: hp, hb: S.pxBoxes([hw * PX, hh * PX], 1), x, y, ly: 1 }; w.enemies.push(e); return e; };
 const go = (w, inp) => { const m = w.m, fr = S.frame(m); frame(w, Object.assign({ mx: 0, aimX: m.x + 50, aimY: fr.sho[1] }, inp)); };
 { // LASER L1：押した拍から光る。160 f 光って 36 f 消える。2 機とも減る。横 32 px の敵は光っている 160 f で 20 回分
   const { w, m } = mk(1, 1), a = put(w, m.x + 60 * PX, m.y), b = put(w, m.x + 100 * PX, m.y), on = []; for (let f = 0; f < 400; f++) { go(w, { fire: true }); on.push(m.beam ? 1 : 0); }
