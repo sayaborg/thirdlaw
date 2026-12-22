@@ -29,7 +29,10 @@ PICK = {
     's1bossGun': ('frames', 'scene0/fx_A2C4', [0], 'anim'),     # 最後の敵の砲台（推定）
     # ステージ2
     's2e1e': ('frames', 'scene1/k1E', [0, 1, 2], 'anim'),
-    's2e22': ('frames', 'scene1/k28', [0], 'anim'),             # 22 と 28 は同じ絵
+    's2e22': ('frames', 'scene1/obj_AEEE', [0], 'anim'),        # 種類 22 と、ミサイルを放したあとの 28（表 $83:9B02・9B2A。22 は左右反転の表 9B12）
+    's2e28': ('frames', 'scene1/k28', [0], 'anim'),             # ミサイルを抱えた 28
+    's2e28m': ('frames', 'scene1/k28', [1], 'anim'),            # 28 が放したミサイル（表 $83:9C76・9C7E）
+    's2pod': ('frames', 'scene1/pod', [0], 'anim'),             # ボスの場のミサイル（同じタイルの色違い。romtools/valken_pod.py）
     's2gun': ('frames', 'scene1/k24', [0], 'anim'),
     's2gunShot': ('frames', 'scene1/shot_AD4D', [0], 'anim'),
     's2gunSmoke': ('frames', 'scene1/fx_AD9D', [1, 2, 3, 4, 5, 6, 7], 'anim'),
@@ -159,7 +162,10 @@ for name, spec in PICK.items():
     elif kind == 'bgfull':
         S = Image.open(os.path.join(O, 'bg', spec[1] + '.png')).convert('RGBA'); m = [S.size[0], S.size[1], 0, 0, 1]
     b = io.BytesIO(); S.save(b, 'PNG', optimize=True)
-    art[name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); meta[name] = m
+    old = name in art and Image.open(io.BytesIO(base64.b64decode(art[name].split(',')[1]))).convert('RGBA')
+    if not (old and old.size == S.size and old.tobytes() == S.convert('RGBA').tobytes()):   # 絵が同じなら、前の書き方のまま残す（圧縮の違いだけで中身を変えない）
+        art[name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+    meta[name] = m
     S.save('/tmp/pick_%s.png' % name)
 json.dump(art, open(os.path.join(O, 'art.json'), 'w'))
 open(os.path.join(O, 'artmeta.js'), 'w', encoding='utf-8').write(

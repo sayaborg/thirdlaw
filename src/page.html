@@ -520,10 +520,10 @@ const ART = /*ART*/;
       rail: en => { SP('s3rail', en.x, en.y, en.fr || 0, en.x > w.m.x); },
       rock: en => { sp2('s2rock', en); },
       e1e: en => { SP('s2e1e', en.x, en.y, Math.floor(ft / 4)) || sp2('s2e1e', en); },
-      e22: en => { sp2('s2e22', en); },
-      e28: en => { sp2('s2e22', en, true); },
-      e28p: en => { const b = enBox(en); R(ax(b[0]), ay(b[3]), (b[2] - b[0]) / PX, (b[3] - b[1]) / PX, '#8a8f98'); },   // 切り離した部品。原作の絵は取っていない【仮】
-      bpod: en => { sp2('s2e22', en, true); },   // ボスの場の物（$82:AF07）。原作の絵は取っていない【仮】。前にこの役をしていた $28 と同じ描き方
+      e22: en => { sp2('s2e22', en, true); },   // いつも左を向く（$84:A8D0 が左右反転の絵にする）。〔訂正 試作 408〕前は右向きで、ミサイルを抱えた $28 の絵だった
+      e28: en => { sp2(en.ph ? 's2e22' : 's2e28', en); },   // 右を向く。ミサイルを放したあとは種類 $22 と同じ絵（表 $83:9B02）。〔訂正 試作 408〕前は左向き
+      e28m: en => { SP('s2e28m', en.x, en.y, 0); },   // $28 が放したミサイル。向きはいつも右（原作も回さない）
+      bpod: en => { SP('s2pod', en.x, en.y, 0); },   // ボスの場のミサイル（$82:AF07）。左向き
       boss: en => { SP('s2boss', en.x, en.y, 0) || sp2('s2boss', en); },
       brock: en => { sp2('s2bossrock', en); },
       mine: en => { const blink = en.fuse >= 0 && Math.floor(en.fuse / 4) % 2; if (!(AM.s2mine && SP('s2mine', en.x, en.y, blink ? 1 : 0))) { dot(en.x, en.y, 3, blink ? '#ffffff' : '#ff5a3c'); dot(en.x, en.y, 1, '#ffd27a'); } },
