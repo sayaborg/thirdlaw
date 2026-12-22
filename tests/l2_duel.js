@@ -30,12 +30,12 @@ for (const r of [0, 1, 2, 3, 4]) {
     say(msl.length >= 13 && d.every(v => v === 10 || v > 100), '1 人目の誘導弾（R14 の型 2）：' + msl.length + ' 発、間 ' + [...new Set(d)].join('・') + ' f、組の切れ目 ' + sets + '（原作 1 組 13 発・10 f おき、組は 244 f おき）'); }
 }
 // 3 人目の近くの打撃と 2 つ目の銃（検証 222）。打撃は記録 06039204、銃は記録 060391F0
-//  はじめの 1200 拍は自機を相手の横 40 px に置く：打撃を 27 拍おき（近くの段 26 拍＋選ぶ 1 拍）にくり返し、その間は銃も 2 つ目の銃も数えが止まって撃たない（実：3000 f で 108 回）
+//  自機は相手の計画の位置（段を選ぶ決まりが見る所。体は計画のまわりで揺れる）から置く。はじめの 1200 拍は横 40 px・同じ高さ：打撃を 27 拍おき（近くの段 26 拍＋選ぶ 1 拍）にくり返し、その間は銃も 2 つ目の銃も数えが止まって撃たない（実：3000 f で 108 回）
 //  そのあと 2400 拍は横 200 px に離す：銃は 284 拍ごと、誘導弾は 6 発いっしょに 603 拍ごと、打撃は無い
 { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 2; let e = null; const hit = [], gun = [], msl = [], seen = new Set(), N1 = 1200, hk = new Set(); let n0 = -1;
   let g3 = -1, n3 = -1;   // 3 つ目の区間：離れて撃った拍から近くに寄せ、近くの段に入るまでの拍（検証 222.3・254：銃の数えが 0 になるまで近さを見ない）
   for (let i = 0; i < (g3 < 0 ? N1 + 3000 : g3 + 1500) && n3 < 0; i++) { const m = w.m;   // 撃ってから近くの段までは、選ぶ段の巡り合わせ（着地・立つ段の長さ）で変わるので長めに待つ
-    if (e) { const d = e.x + (i < N1 || g3 >= 0 ? 40 : 200) * S.PXM - m.x; m.x += d; for (const f of m.feet) f.x += d; m.vx = 0; if (g3 >= 0) { const dy = e.y - m.y; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = 0; } }
+    if (e && e.plan) { const p = e.plan, d = p.x + (i < N1 || g3 >= 0 ? 40 : 200) * S.PXM - m.x; m.x += d; for (const f of m.feet) f.x += d; m.vx = 0; if (i < N1 || g3 >= 0) { const dy = p.y - m.y; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = 0; } }
     for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x - 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
     m.hp = m.hpMax; if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (e && e.plan) { if (e.plan.ph === 'near' && n0 < 0) n0 = i; if (e.plan.ph !== 'near') n0 = -1; }
     for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (q.rec === '06039204') { hit.push(i); if (n0 >= 0) hk.add(i - n0); } if (q.rec === '060391F0') { gun.push(i); if (i >= N1 + 2400 && g3 < 0) g3 = i; } }
@@ -60,12 +60,12 @@ for (const r of [0, 1, 2, 3, 4]) {
   const sl = ent.filter(c => c.to === 'slide'), pk = ent.filter(c => c.to === 'pick');
   say(sl.some(c => c.vin !== 0) && sl.every(c => c.keep && c.next === 'slide') && pk.every(c => c.vin === 0),   // 速さ 0 で入るのは前が壁の時（原作も壁で横 0）
     '3 人目：滑る途中から近くの段 ' + sl.length + ' 回（入った横の速さ ' + [...new Set(sl.map(c => Math.abs(c.vin).toFixed(3)))].join('・') + ' px／f のまま（置き直し ' + sl.reduce((n, c) => n + (c.pull || 0), 0) + ' 拍）、次の段 ' + [...new Set(sl.map(c => c.next))].join('・') + '）、選ぶから ' + pk.length + ' 回（横 0）（原作：滑りの速さのまま、終わると止まりぎわ 23F4。検証 256）'); }
-// 倒された時（検証 223・224）：4 人目は今の段を終えてから噴いて上へ逃げ、画面の外で消えてから次の試合へ（実：逃げ始めから 194 f）。5 人目はその場で落ちて倒れ、残骸が残る（実：倒してから 262 f で次へ）。倒れたあとは撃たない
+// 倒された時（検証 223・224）：4 人目は今の段を終えてから噴いて上へ逃げ、画面の外で消えてから次の試合へ（実：逃げ始めから 194 f）。5 人目はその場で落ちて倒れ、残骸が残る（実：倒してから 262 f で次へ）。倒すのは足が着いている時（空中だと落ちるまでの時間が足される）。倒れたあとは撃たない
 for (const r of [3, 4]) { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; let e = null, t0 = -1, t1 = -1, y0 = 0, shot = 0, flee = -1;
   for (let i = 0; i < 2400 && t1 < 0; i++) { const m = w.m;
     for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
     m.hp = m.hpMax; if (!e && s.foe) e = s.foe;
-    if (e && i === 400) { e.hp = 0; t0 = i; y0 = e.plan.y; }
+    if (e && e.w && t0 < 0 && i >= 400 && e.w.m.dbg.sup) { e.hp = 0; t0 = i; y0 = e.plan.y; }
     if (t0 >= 0 && e.plan.flee && flee < 0) flee = i;
     if (t0 >= 0 && w.shots.some(q => !q.own && !q.dn)) shot++; for (const q of w.shots) q.dn = 1;
     if (t0 >= 0 && s.round > r) t1 = i; }
