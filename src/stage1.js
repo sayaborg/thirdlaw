@@ -27,9 +27,9 @@ function stage1Solids(PX) {
 // 敵と物：原作の配置表（objs の [種類, x, y, 副番号]）のうち、下の表の種類を置く。dy：置く高さ（足もとからの px）。耐久力は原作。
 //  mapArt：絵は地図に描かれている（壊れたら黒く塗る）。原作の種類 0A 固定砲台・1A 盾持ちの歩く敵・10 敵メカ（vgun：原作の武器。試作 191。sim.js の vGun）・18 円盤・0E 箱（sub：中身の副番号）
 function stage1Enemies(PX) {
-  const KS = typeof module !== 'undefined' ? require('./sim.js').KINDS : KINDS;   // 物の種類の表（sim.js）。砲台の耐久力は KINDS._.hp（原作 72）。〔訂正 試作 281〕前は B.enHp を読んでいたが、段階 3 の整理で無くなり undefined だった（検証 114）
+  const KS = typeof module !== 'undefined' ? require('./sim.js').KINDS : KINDS, PT = typeof module !== 'undefined' ? require('./sim.js').VPTS : VPTS;   // 物の種類の表（sim.js）。砲台の耐久力は KINDS._.hp（原作 72）。〔訂正 試作 281〕前は B.enHp を読んでいたが、段階 3 の整理で無くなり undefined だった（検証 114）
   const K = { 0x0A: { type: 'turret', dy: 0, hp: KS._.hp, mapArt: 1 }, 0x1A: { type: 'walker', dy: 24, hp: 80 }, 0x10: { type: 'suit', dy: 24, hp: 160, vgun: 1 }, 0x18: { type: 'saucer', dy: 0, hp: 1 }, 0x0E: { type: 'box', dy: 9, hp: 1, sub: 1 } };
-  return S1DATA.objs.filter(o => K[o[0]]).map(o => { const k = K[o[0]], e = { type: k.type, x: (o[1] - 968 - S1DATA.px0) * PX, y: (S1DATA.py0 - (o[2] + k.dy)) * PX, hp: k.hp };
+  return S1DATA.objs.filter(o => K[o[0]]).map(o => { const k = K[o[0]], e = { type: k.type, x: (o[1] - 968 - S1DATA.px0) * PX, y: (S1DATA.py0 - (o[2] + k.dy)) * PX, hp: k.hp, pts: PT[o[0]] };
     if (k.vgun) e.vgun = k.vgun; if (k.sub) e.sub = o[3]; if (k.mapArt) e.mapArt = 1; return e; });
 }
 // 開発用の印：原作の配置表の全部の物 [x, y, 種類]（m）。画面は種類ごとに色を分けて十字を描く
