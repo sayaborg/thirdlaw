@@ -1,0 +1,53 @@
+"""レイノス2：小さい物と補給部隊の車の絵を、スプライトの命令からそのまま取り出す（拡大も回しもしていない元の絵）。
+  python3 romtools/leynos2_tex_cut.py -> assets/original/sprites/leynos2/obj/*.png と pos.json
+物とスプライトの命令の結びつけ：物の表の相対位置 (x, y) と画面の位置は 157 ＋ 1.25 × (x, y)（任務 4 の状態で、同じ絵の命令がいつもこの位置にあることを確かめた。
+  誘導弾 $06036454〜 は 0x73380、緑の艇の爆弾 $060A0158〜 は落ちる間 0x25620・地雷 0x257A0、灰の艇の爆弾 $060A0464〜 は 0x255E0（飛んでいる爆弾の処理を書きかえて確かめた））。
+補給部隊の車は、色の組 0x49 が車だけなので、その命令を近いものどうしで分ける（左から：しんがり・小さい車 3 台・大きい車・先頭）。pos.json は物の位置からの絵の左上 [横, 縦]（px）。"""
+import sys, os, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from PIL import Image
+from saturn_emu import Sat
+from leynos2_vdp1 import parse, tex
+from leynos2_sprites import quads, clusters, draw
+OT = 0x06018824; P = OT + 360; S, K = 1.1875, 1.25; OUT = os.path.join(HERE, '../assets/original/sprites/leynos2/obj/'); os.makedirs(OUT, exist_ok=True)
+SRC = {0x73380: 'msl', 0x25620: 'r4b', 0x257A0: 'mine'}
+s16 = lambda v: v - 65536 if v & 32768 else v; pos = {}
+e = Sat(); e.run(2)
+obj = lambda n: (e.peek16(OT + 120 * n + 4) << 16 | e.peek16(OT + 120 * n + 6), *((s16(e.peek16(OT + 120 * n + k)) - s16(e.peek16(P + k))) / 16 for k in (0x20, 0x22)))
+def frames(st, n):
+    e.load(open('/home/claude/rom/saturn_save/' + st + '.st', 'rb').read())
+    for f in range(n):
+        e.poke8(0x060189A8, 2); e.poke8(0x060189A9, 0xBC)   # 自機の耐久力を保つ
+        e.step(['START'] if e.peek16(0x06018A58) & 0x200 and f % 20 < 10 else []); yield f
+def save(name, c, v1, cr):
+    im = Image.fromarray(tex(v1, cr, dict(c, flip=0))); im.save(OUT + name + '.png'); pos[name] = [-im.width // 2, -im.height // 2]; print(name, im.size)
+for f in frames('l2_m4_escort', 400):
+    if f % 5: continue
+    v1, v2, cr = parse(e.save()); q = quads(v1)
+    for c, _, _ in q:
+        if c['colr'] >> 7 == 0x4B and SRC.get(c['src']) not in pos and c['src'] in SRC: save(SRC[c['src']], c, v1, cr)
+    if f == 100:
+        g = sorted(clusters([t for t in q if t[0]['colr'] >> 7 == 0x49], 6), key=lambda g: min(t[2][0] for t in g)); assert len(g) == 6
+        for name, n, t in (('carRear', 13, g[0]), ('car', 14, g[1]), ('carBig', 17, g[4]), ('carLead', 18, g[5])):
+            im = draw(t, v1, cr, S); b = im.getbbox(); im = im.crop(b); im.save(OUT + name + '.png'); x0 = min(u[2][0] for u in t)
+            pos[name] = [round((x0 - 157 - K * obj(n)[1]) / S) - 1 + b[0], -im.height]; print(name, im.size, pos[name])   # 足もと（地面）に下の端を合わせる
+new = None
+for f in frames('l2_m4_r4b', 60):
+    if new is None:
+        for n in range(113, 254):
+            if obj(n)[0] == 0x060A01B4 and abs(obj(n)[1]) < 100:
+                new = n
+                for i, b in enumerate((6, 0x0A, 4, 0x64)): e.poke8(OT + 120 * n + 4 + i, b)
+                break
+v1, v2, cr = parse(e.save()); x, y = obj(new)[1:]
+c = next(c for c, _, b in quads(v1) if c['src'] == 0x255E0 and abs((b[0] + b[2]) / 2 - 157 - K * x) < 8); save('r3b', c, v1, cr)
+# 任務 1 の最後の敵（$060A4924。4 本脚の巨大な機体。物 108＝本体、109〜112＝部品）：色の組 0x4A だけで描かれる 17 枚。奥から a（奥の脚）→ 頭の砲・尾の砲 → b → 背の砲 → 誘導弾の箱 → c（手前の脚と胴）の順。
+#  砲は回していない元の絵で、pos は回す軸（部品の物の位置）からの左上。ほかは本体の位置から。歩く間も絵の並びは変わらない（600 f 見た。胴が 5〜8 px 沈むだけ）
+for f in frames('l2_boss_m1_go', 681): pass
+v1, v2, cr = parse(e.save()); q = [t for t in quads(v1) if t[0]['colr'] >> 7 == 0x4A]
+for name, srcs in dict(r11a=[0x2C2A0, 0x2ECA0], r11b=[0x2A5A0, 0x29220, 0x2A6A0, 0x38560, 0x31320, 0x31C20], r11rack=[0x4A6E0], r11c=[0x326A0, 0x34D20, 0x3D7E0, 0x42460, 0x45D60]).items():
+    t = [u for u in q if u[0]['src'] in srcs]; assert len(t) == len(srcs); im = draw(t, v1, cr, K); im.save(OUT + name + '.png')
+    pos[name] = [round((min(u[2][k] for u in t) - 157 - K * obj(108)[k + 1]) / K) - 1 for k in (0, 1)]; print(name, im.size, pos[name])
+for name, src, n in (('r11head', 0x47960, 109), ('r11gat', 0x50CA0, 110), ('r11tail', 0x504A0, 111)):
+    c, p, _ = next(u for u in q if u[0]['src'] == src); x, y = (157 + K * v for v in obj(n)[1:]); ux, uy, vx, vy = p[1][0] - p[0][0], p[1][1] - p[0][1], p[3][0] - p[0][0], p[3][1] - p[0][1]; D = ux * vy - uy * vx; X, Y = x - p[0][0], y - p[0][1]
+    save(name, c, v1, cr); pos[name] = [-round((X * vy - Y * vx) / D * c['w']), -round((ux * Y - uy * X) / D * c['h'])]; print('  軸から', pos[name])
+json.dump(pos, open(OUT + 'pos.json', 'w'))
