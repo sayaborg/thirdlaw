@@ -17,7 +17,7 @@ console.log('5E が出たあと：場面 ' + b.s.next + ' へ（自機の横 ' +
 { const w = play('v:10', { enter: false }), s = w.st, o = s.todo.find(o => o.k === 0x5A);
   w.m.x = s.X(o.x); w.m.y = s.Y(o.y - 20); w.ghost = true; let e = null;
   for (let i = 0; i < 4 * 30 && !e; i++) { S.step(w, { mx: 0 }, 1 / 240); VS.step(w, 1 / 240); e = w.deco.find(q => q.type === 'v10walk'); }
-  let pass = false; if (e) { const b = { x: e.x, y: e.y, vx: 0, vy: 0, life: 0.05, big: 0, own: 1, wd: 50 }; w.shots.push(b); S.step(w, { mx: 0 }, 1 / 240); pass = w.shots.includes(b) || b.life <= 0; }
+  let pass = false; if (e) { const b = { x: e.x, y: e.y, vx: 0, vy: 0, life: 0.05, box: null, big: 0, own: 1, wd: 50 }; w.shots.push(b); S.step(w, { mx: 0 }, 1 / 240); pass = w.shots.includes(b) || b.life <= 0; }
   const ok = !!e && !w.enemies.includes(e) && e.hp === 256 && pass;
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 10 の 5A：飾り ' + !!e + '、敵に居ない ' + (e && !w.enemies.includes(e)) + '、弾を重ねて耐久 ' + (e && e.hp) + '（256 のまま）'); if (!ok) process.exitCode = 1; }
 console.log(okA && okB ? 'ok' : 'NG'); if (!(okA && okB)) process.exitCode = 1;
