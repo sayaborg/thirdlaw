@@ -47,10 +47,10 @@ const VS = (function () {
     cam(w, true); return s;
   }
   function cam(w, snap) { (SCN[w.st.n].cam || vcam)(w, snap); }   // カメラは場面の表の欄 cam（レイノス2 の任務は l2scene.js の l2cam）。無ければヴァルケンの送り方 vcam
-  function vcam(w, snap) { // ステージ1〜3 と同じ送り方（VM.view・VM.follow）
-    const s = w.st, m = w.m, lo = s.limL || 0, hi = Math.max(lo, s.limR != null ? s.limR : Math.max(0, s.W - s.vw)), T = VM.view(s.mx(m.x), s.my(m.y), m.facing, [lo, hi, 0, Math.max(0, s.H - s.vh)]);
-    if (s.auto) T[0] = s.camL;   // 勝手に進む画面（場面 16）では、横は場面が決める
-    VM.follow(s, T, m.vx / PX, m.vy / PX, snap ? Infinity : 1 / FPS);
+  // ヴァルケンの送り方（VM.follow）。場面ごとの欄は下の EYES：eye（型と点）・limY（縦の限り。無ければ地図の高さ）。勝手に進む画面（s.auto）では、横は場面が決める
+  function vcam(w, snap) {
+    const s = w.st, m = w.m, sc = SCN[s.n], lo = s.limL || 0, hi = Math.max(lo, s.limR != null ? s.limR : Math.max(0, s.W - s.vw));
+    VM.follow(s, m, [s.mx(m.x), s.my(m.y)], s.auto ? { x: null, y: sc.eye.y } : sc.eye, [lo, hi, ...(sc.limY || [0, Math.max(0, s.H - s.vh)])], snap ? Infinity : 1);
   }
   // 会話の文：id（バンク $85 の会話の番地）を渡すと、原作の絵の版では原作の文（VKTEXT。tools/build.py が入れる）を、話す人ごとの頁で出す（頁の時間は会話の係 src/talk.js）。無い版と試験では、こちらで書いた短い文 t。
   //  【案】原作は文が出ている間ゲームが止まり、ボタンで送る。ここでは止めない（レイノスと同じ）
@@ -702,7 +702,10 @@ const VS = (function () {
       w.enemies = w.enemies.filter(q => q.hp > 0);
       if (s.result && ++s.endT === 256) { s.ending = GOALS.every(k => w.carry.won[k]) ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（普通）：燃える街をひとりで見ている', 600, s.ending === 'both' ? 'A3A6' : 'A5BD'); } },   // 結末の語り（場面 19 は $85:A3A6、場面 18 は $85:A5BD。中身から決めた。解析 50）
     status(s) { return s.core.hp > 0 ? '　芯の耐久 ' + Math.ceil(s.core.hp) + '/4800' : s.ending ? '　おわり' : ''; } };
-  for (const n in SCN) Object.assign(SCN[n], { game: 'v', id: 'v:' + n });   // ここまでの場面はヴァルケン。面の名前は「v:場面」
+  // 画面の送り方（VM.follow。状態ファイルの型 $19A0・点 $19A2・$19A4・限り。プ＋実）。ここに無い場面は 'turn'（横 80／176・縦 144：場面 9・12〜15）。場面 9 は K の決定（2026-12-16）で共通の送り方
+  //  場面 5（原作は画面が止まったまま、自機だけが画面の中を動く）と 17（右へ 1 px／f で 48 px 進んで止まる。縦は 96〜160 の帯）は、試作の地図の置き方が原作と違うので 'turn' のまま【未】
+  const EYES = { 4: { eye: { x: 64, y: 112 } }, 6: { eye: { x: 'turn', y: 122 } }, 7: { eye: VM.EYE.aim }, 8: { eye: { x: 128, y: 144 } }, 10: { eye: VM.EYE.aim }, 11: { eye: { x: 'turn', y: 64 }, limY: [256, 256] }, 16: { eye: { x: 'turn', y: [64, 160] } } };
+  for (const n in SCN) Object.assign(SCN[n], { game: 'v', id: 'v:' + n, eye: VM.EYE.turn }, EYES[n]);   // ここまでの場面はヴァルケン。面の名前は「v:場面」
   const GOALS = [4, 8];   // 結末を分ける目標（場面 4 のエンジン、場面 8 のシャトル。成功の印 $19DC・$19DE。解析 19 の 13.3）。失敗しても次へ進む（ミッションの決まり 3.1：目標の一部が未達のクリア）
   // 作品ごとの「機体の損傷が大きい」の警告（ヴァルケンだけ。$82:93E2）：耐久力が below 未満になると 1 回だけ。full は満たんの耐久力がそれ以上の機体だけ（作品の単位）
   const WARN = { v: { below: 64, full: 256, say: ['（通信）機体の損傷が大きい', 4, '8805'] } };

@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { rnd, airK, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
+  const A = node ? require('./sim.js') : { vAim, rnd, airK, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const D = node ? require('../assets/original/stage3data.js').STAGE3 : (typeof STAGE3 !== 'undefined' ? STAGE3 : null);
@@ -42,7 +42,7 @@ const S3 = (function () {
       m.feet.forEach((f, i) => { f.x = gx + (i ? 1 : -1) * m.P.stance; f.y = g; f.st = 'ST'; f.mass = false; });
       say(s, 'アーク・ノバの艦内', 3, '8E09');
     }
-    cam(w, true); solids(w);
+    cam(w, Infinity); solids(w);
     return s;
   }
   const mk = (type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, t: 0, cd: 0 }, o);
@@ -58,11 +58,11 @@ const S3 = (function () {
     for (const r of s.dyn) a.push(r);
     A.setSolids(a);
   }
-  function cam(w, snap) { // 画面の送り（VM.view・VM.follow）。縦は 122（外）／144（中、仮）。丸い部屋の間は横を止める
-    const s = w.st, m = w.m, T = VM.view(s.mx(m.x), s.my(m.y), m.facing, [0, s.W - 256, 0, s.H - 224], s.sc === 'out' ? 122 : VM.VIEW.y);
-    if (s.room && s.room.lock) T[0] = ROOM.lockX;
-    VM.follow(s, T, m.vx / PX, m.vy / PX, snap ? Infinity : 1 / FPS);
-  }
+  // 画面の送り（VM.follow。場面 2・3 の型と点は状態ファイルの $19A0〜$19A4）：外は横 80／176・縦 122、中は真ん中（128, 112）、格納庫の大型機が出てからは横 48（型 A。$84:B450）。
+  //  中の上の段は、丸い部屋の床が開くまで、右の限りが部屋（$19CA ＝ 1543）
+  const EYE3 = { out: { x: 'turn', y: 122 }, inn: { x: 128, y: 112 }, hangar: { x: 48, y: 112 } };
+  function cam(w, n) { const s = w.st, m = w.m, shut = s.room && s.room.shut;
+    VM.follow(s, m, [s.mx(m.x), s.my(m.y)], EYE3[s.hangar ? 'hangar' : s.sc], [0, shut ? ROOM.lockX : s.W - 256, 0, s.H - 224], n); }
   // 弾（速度は px/フレーム、画面の向き：y は下）
   function shot(w, x, y, vsx, vsy, dmg, art, extra) { const o = Object.assign({ x, y, vx: vsx * VPF, vy: -vsy * VPF, life: 8, big: 1, own: 0, dmg, art }, extra || {}); w.shots.push(o); return o; }
   // 脚の多い敵の操縦（種類 52。考える処理 $82:A3D8・段取り $82:C25A。解析 81。プ＋実）：入力を作って渡し、動きは機体の物理（値の組 s3walk：歩きの最高 0.75 px／f）
@@ -124,11 +124,11 @@ const S3 = (function () {
     else if (k === 0x52) E.push({ type: 'suit', pset: 's3walk', pilot: walkPilot, x, y, hp: 180, hp0: 180, art: 's3walk', cy: 14 * PX, suitBox: [24 * PX, 0, 28 * PX], c: 0, t7: 0, ph: 0, dir: -1, off: Math.floor(A.rnd(s) * 64) - 32 });   // 脚の多い敵（ひな形 $83:AC7F）：ほかの機体と同じ物理で動く（ユーザーの決定 2026-12-16）。off は物ごとの目標のずれ $28（−32〜＋31）。当たりの箱と絵の位置は前の決まった動きのときと同じ
     else if (k === 0x4E) room(w);
     else if (k === 0x50) s.lane.on = true;                                                                                                 // 通路のミサイルの進行役
-    else if (k === 0x4C) E.push(mk('carrier', 1000, [56, 40], { x, y, ph: 0, inv: 1, art: 's3carrier' }));                               // 格納庫の大型機（ここでは戦わない）
+    else if (k === 0x4C) { E.push(mk('carrier', 1000, [56, 40], { x, y, ph: 0, inv: 1, art: 's3carrier' })); s.hangar = 1; say(s, '敵の格納庫だ', 3, '8F1E'); }                               // 格納庫の大型機（ここでは戦わない）
   }
   function room(w) { // 丸い部屋：発射機 2 基（耐久力 各 2800）、床の扉
     const s = w.st; if (s.room) return;
-    const R = s.room = { a: 0, va: 0, ph: 'laser', t: 0, dir: 8, start: 0, lock: false, on: false, done: false, open: -1 };
+    const R = s.room = { a: 0, va: 0, ph: 'laser', t: 0, dir: 8, start: 0, shut: true, on: false, done: false, open: -1 };
     R.L = [0, 1].map(j => mk('laun', 2800, [8, 8], { x: 0, y: 0, j, a8: j ? 0 : 128, c: LAUN.every, art: 's3laun' }));   // a8：初めは部屋の中心を向く（R.a ＝ 0 で 0 番が上、1 番が下）
     for (const e of R.L) w.enemies.push(e);
     R.hatch = [s.X(HATCH[0]), s.X(HATCH[2]), s.Y(HATCH[1]), s.Y(HATCH[3]), 0]; s.dyn.push(R.hatch);
@@ -157,7 +157,7 @@ const S3 = (function () {
       e.vxp = flyCap(flyCap(towAxis(e.vxp || 0, s.mx(e.x), s.mx(e.tx), Q.acc.x), Q.vmax), Q.vmax);   // x は flyCap が 1 f に 2 回（$82:A142 のあと、$82:A115 の終わりが A142 の x の部分へ入る。検証 97 章。だから x は 1.1875 で止まり、y は 2.4 まで出る）
       e.vyp = A.clamp(flyCap(towAxis(e.vyp || 0, s.my(e.y), s.my(e.ty), Q.acc.y), Q.vmax), -Q.vy, Q.vy);
       e.vx = e.vxp * VPF; e.vy = -e.vyp * VPF;   // 〔訂正 試作 273〕前は「目標へ v ＝ min(1.15, 距離 × 4) で x・y を同じ向きにそろえる」【仮】。原作は x・y 別々の加速度で、行き過ぎて戻る
-      if (tlist(e, Q.fire) && e.mir === m.x < e.x) aimed(w, e, Q.shot[0], Q.shot[1], 'shotEn');   // 〔訂正 試作 273〕前は「128 f の中の 72・84 f、画面の中のとき」。原作は出て 5 f 後、そのあと 112 f・12 f を交互（1 周 124 f）。撃つのは自機が前にいるとき（向きの表 $83:9610 の許す向きは読んでいない【未】）
+      if (tlist(e, Q.fire) && e.mir === m.x < e.x && A.vAim(m.x - e.x, m.y - e.y)) aimed(w, e, Q.shot[0], Q.shot[1], 'shotEn');   // 〔訂正 試作 273〕前は「128 f の中の 72・84 f、画面の中のとき」。原作は出て 5 f 後、そのあと 112 f・12 f を交互（1 周 124 f）。撃つのは自機が前にいて、撃てる向き（sim.js の vAim。表 $83:9610、検証 17 章）のとき（〔試作 348〕前は向きを見ていなかった【未】）
       e.x += e.vx / FPS; e.y += e.vy / FPS; const bx = s.mx(e.x) - s.camL, by = s.my(e.y) - s.camT; if (outBox(Q.box, bx, by)) e.hp = -1;
       { const g = A.groundAt(e.x, e.y); if (g > -1e8 && e.y - Q.half * PX < g) { e.y = g + (Q.half + 1) * PX; e.vyp = 0; e.vy = 0; } }   // 床（上の E3E.half。$82:A2E6・$82:874B。検証 283）：体の下が床に入ったら床の上 −1 px へ戻し、縦の速度を 0   // 進めた直後、画面の箱の外なら消す（$82:A296〜$A2D9、箱は組の ＋18＝$83:9660。検証 97 章）。〔訂正 試作 273〕前は去ったあと 340 より右【仮】
     },
@@ -251,11 +251,11 @@ const S3 = (function () {
   }
   function roomTick(w) { // 丸い部屋（解析 14 の 2.4）
     const s = w.st, R = s.room, m = w.m;
-    if (!R.on) { if (s.camL >= ROOM.trig - 4 && s.mx(m.x) > ROOM.trig + 20) { R.on = true; R.lock = true; A.setGravity(0); say(s, '無重力の部屋', 2, '8F1E'); } else return; }
+    if (!R.on) { if (s.camL >= ROOM.trig - 4 && s.mx(m.x) > ROOM.trig + 20) { R.on = true; A.setGravity(0); say(s, '無重力の部屋', 2); } else return; }
     const live = R.L.filter(e => e.hp > 0);
     if (!live.length) { // 2 基とも壊した：重力が戻り、床の扉が 96 フレームかけて爆発して開く
       if (!R.done) { R.done = true; A.setGravity(A.G0); R.open = 96; R.ph = 'off'; }
-      if (R.open > 0) { R.open--; if (R.open % 8 === 0) boom(w, s.X(HATCH[0] + 32), s.Y(HATCH[1]), 48 * PX); if (R.open === 0) { s.dyn = s.dyn.filter(r => r !== R.hatch); s.solT = 0; R.lock = false; } }
+      if (R.open > 0) { R.open--; if (R.open % 8 === 0) boom(w, s.X(HATCH[0] + 32), s.Y(HATCH[1]), 48 * PX); if (R.open === 0) { s.dyn = s.dyn.filter(r => r !== R.hatch); s.solT = 0; R.shut = false; } }
       return;
     }
     R.t++;
@@ -300,7 +300,7 @@ const S3 = (function () {
   }
   function step(w, dt) {
     const s = w.st; s.t += dt; T.step(s, dt); if (s.sc === 'out') dlgTick(s, 2, { clock: s.t * 60, camX: s.camL, camY: s.camT });   // 原作の場面 2 の表（時計と画面の縦。時計は試作の場面の始めからの時間【推定】）
-    cam(w, false);
+    cam(w, dt * FPS);
     if (w.ghost) { const m = w.m, x0 = s.X(8), x1 = s.X(s.W - 8), y0 = s.Y(s.H - 8), y1 = s.Y(8); // 無敵（試験用）は無重力で地形をすり抜けるので、マップの外へ出ないように止める
       if (m.x < x0) { m.x = x0; m.vx = Math.max(0, m.vx); } if (m.x > x1) { m.x = x1; m.vx = Math.min(0, m.vx); } if (m.y < y0) { m.y = y0; m.vy = Math.max(0, m.vy); } if (m.y > y1) { m.y = y1; m.vy = Math.min(0, m.vy); } }
     s.solT -= dt; if (s.solT <= 0) { s.solT = 0.2; solids(w); }

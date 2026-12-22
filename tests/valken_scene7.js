@@ -26,7 +26,7 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
   const ok = hit === 12 && gone && keep;
   console.log((ok ? 'ok  ' : 'NG  ') + '当たり：自機に当たって傷 ' + hit + '・消えた ' + gone + '、自機の弾を重ねても残る ' + keep + '（ミサイルは敵の物でなく敵の弾）'); }
 // 3. 配置の 52（0x34）の飛ぶ機体（$82:B7E3。検証 113.2。試作 280）：横 −1.5 一定、自機より左にいる間 29 f おきに爆弾 3 発（横 ＋14・＋2・−10）、爆弾は出た f から落ちる、傷 20
-{ const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const o = s.todo.find(o => o.k === 52 && o.x > 600); s.todo = [o]; m.x = s.X(o.x + 100); let e = null, x0 = 0; const fr = [], dx = [], vx = [], fall = [];
+{ const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const o = s.todo.find(o => o.k === 52 && o.x > 600); s.todo = [o]; m.x = s.X(o.x - 200); let e = null, x0 = 0; const fr = [], dx = [], vx = [], fall = [];
   for (let f = 0; f < 600 && fr.length < 3; f++) { frame(w); if (!e) { e = s.act.find(q => q.k7 === 52); if (!e) continue; x0 = e.x; } else if (e.hp > 0) vx.push(+(s.mx(e.x) - s.mx(x0)).toFixed(4)); x0 = e.x;
     for (const b of w.shots.filter(b => b.mv === 'fall' && !b.seen)) { b.seen = 1; fr.push(s.f); dx.push(Math.round(s.mx(b.x) - s.mx(e.x))); b.y0 = b.y; fall.push(b); } }
   for (let k = 0; k < 2; k++) frame(w); const last = fall[fall.length - 1], drop = !!last && last.y < last.y0, gap = fr.slice(1).map((f, i) => f - fr[i]), b = fall[0];
@@ -58,10 +58,10 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
   const put = x => { const tx = s.X(x), g = S.groundAt(tx, s.Y(0)); mv(tx, g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))); };
   for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o;   // 中ボスの所まで運ぶ（出る輪の決まりはここでは見ない）
   for (let k = 0; k < 40 && !s.boss; k++) { put(o.x - 100 + k * 10); for (let f = 0; f < 10; f++) frame(w); }
-  w.ghost = false; const hits = []; let falls = 0, wasF = false;
-  for (let f = 0; f < 3000 && s.boss && s.boss.hp > 0; f++) { const em = s.boss.w && s.boss.w.m; m.hp = m.hpMax; const h0 = m.hp;
+  w.ghost = false; const hits = []; let falls = 0, wasF = false;   // 踏んだかは中ボスの欄 stomped で見る（自機の耐久だけだと、中ボスの弾の傷も数えてしまう。〔訂正 試作 348〕）
+  for (let f = 0; f < 3000 && s.boss && s.boss.hp > 0; f++) { const em = s.boss.w && s.boss.w.m, st0 = s.boss.stomped; m.hp = m.hpMax; const h0 = m.hp;
     if (em) { const F = em.vy < 0; if (F && !wasF) falls++; wasF = F; if (F) mv(em.x, em.y - 56 * PX); }   // 落ちている間、自機を足もとの箱の真ん中（下 56 px）に置く
-    frame(w); if (m.hp < h0) hits.push({ f: s.f, fall: falls, dmg: Math.round((h0 - m.hp) / w.dmgJ), vy: em ? em.vy / VPF : NaN }); }
+    frame(w); if (!st0 && s.boss.stomped && m.hp < h0) hits.push({ f: s.f, fall: falls, dmg: Math.round((h0 - m.hp) / w.dmgJ), vy: em ? em.vy / VPF : NaN }); }
   const once = new Set(hits.map(h => h.fall)).size === hits.length, ok = hits.length > 0 && once && hits.every(h => h.dmg === 16 && Math.abs(h.vy) < 0.01);
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 7 の中ボスの踏みつけ：落ちた ' + falls + ' 回、当たった ' + hits.length + ' 回（1 回の落ちるうちに 1 回 ' + once + '）、傷 ' + [...new Set(hits.map(h => h.dmg))].join('・') + '、当たったあとの中ボスの縦の速さ ' + hits.map(h => h.vy.toFixed(2)).join('・') + ' px／f'); if (!ok) process.exitCode = 1; }
 // 7. 盾（ユーザーの決定 2026-12-17）・山なりの物・種類 32 の弾・場面 6 の落とす物（検証 130.2・132・133。試作 289）
