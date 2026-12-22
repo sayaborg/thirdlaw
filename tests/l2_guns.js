@@ -18,4 +18,21 @@ for (const n of [5, 6]) for (const side of [-1, 1]) { const w = play('l2:' + n),
     run(w, 2); const a = s.mine.find(q => q.h === 'r28'); if (!a) { res.push(null); continue; } s.act = []; run(w, 160); const e = foeAt(s, a.x + dx * PX, 0), ts = [], ys = new Set(), vs = new Set(); a.ph = 'stand'; a.t = 1e9; e.y = T.l2pt(a) + dy * PX;
     run(w, 140, i => { for (const q of w.shots) if (q.own && q.rec === '06039100' && !q.seen) { q.seen = 1; ts.push(i); ys.add(Math.round((q.y - T.l2pt(a)) / PX)); vs.add([Math.round(q.vx / PX / 60), Math.round(q.vy / PX / 60)].join('/')); } }); res.push([ts.length, ts.slice(1).map((t, k) => t - ts[k]).join('・'), [...ys].join(), [...vs].join()]); }
   say(res.every(Boolean) && res[0][0] >= 4 && res[0][1].split('・').every(v => v === '33') && res[0][2] === '19' && res[0][3] === '10/0' && res[1][0] >= 4 && !res[2][0] && !res[3][0], 'R28 の銃：前 60 px の敵へ間 ' + (res[0] || [])[1] + ' f・足もとの ' + (res[0] || [])[2] + ' px 上・速さ ' + (res[0] || [])[3] + ' px／f、縦の差 31 px ' + (res[1] || [])[0] + ' 発・33 px ' + (res[2] || [])[0] + ' 発、後ろ ' + (res[3] || [])[0] + ' 発'); }
+// 3. 敵の砲（設計の見直し 69。検証 342〜344。プ＋実）：砲は 1 f に決まった量ずつ、範囲の中だけを回る。前の向きは画面の枠の外でだけ自機の側へ
+const far = n => { const w = play('l2:' + n), s = w.st; w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); return { w, s, m: w.m }; };
+const put = (w, x, y) => { const m = w.m, dx = x - m.x, dy = y - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
+const shotsOf = (w, rec, f) => { for (const q of w.shots) if (!q.own && q.rec === rec && !q.t3) { q.t3 = 1; f(q); } };
+{ const { w, s, m } = far(7), over = []; let n = 0; run(w, 400);   // QZ：芯のまわりを自機が回る。回る量は難しさ 3 の列
+  for (let i = 0; i < 1800; i++) { const c = s.qzp[0], a = i / 300 * 2 * Math.PI, was = s.qzp.map(e => e.arm); c.vx = c.vy = 0; put(w, c.x + Math.cos(a) * 110 * PX, c.y + Math.sin(a) * 80 * PX); frame(w, {}); m.hp = m.hpMax;
+    s.qzp.forEach((e, k) => { const q = e.qg; if (!q) return; n++; if (e.arm < q.lim[0] || e.arm > q.lim[1] || Math.abs(e.arm - was[k]) > q.turn[2] + 1e-9) over.push(k); }); }
+  say(n > 20000 && !over.length, 'QZ の部品の砲：自機が 6 周する間、範囲と回る量を外れた拍 ' + over.length + '／' + n); }
+{ const R = [-1, 1].map(d => { const { w, s, m } = far(1); s.todo.forEach(t => { t.done = 1; }); const b = { type: 'l2fly', ext: 1, h: 'r11', par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([22 * PX, 14 * PX], 1), x: m.x, y: m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, big: 1 }; s.act.push(b); w.enemies.push(b); let n = 0, back = 0;   // R11 の部品 111
+    run(w, 700, () => { b.x = m.x - d * 300 * PX; b.y = m.y + 60 * PX; b.vx = 0; b.face = 1; b.st = { k: 'wait', t: -5 }; b.hp = 5000; shotsOf(w, '06039178', q => { n++; if (q.vx < 0) back++; }); }); return [n, back]; });
+  say(R[0][0] >= 60 && R[0][1] === R[0][0] && R[1][0] === 0, '任務 1 の最後の敵の後ろ向きの砲：自機が後ろで ' + R[0][0] + ' 発（後ろへ ' + R[0][1] + '）、前で ' + R[1][0] + ' 発'); }
+for (const [n, h, near, out, name] of [[6, 'r16', 120, 280, '大きい敵 R16'], [1, 'r3', 100, 300, '飛ぶ艇 R3']]) { const got = [near, out].map(d => { const { w, s, m } = far(n), o = s.d.l2.sp.find(q => q[7] === h); put(w, s.X(o[0] - 60), s.Y(o[1])); VS.cam(w, true); s.todo.forEach(t => { t.done = t.o !== o; }); let e = null; run(w, 60, () => { e = e || s.act.find(q => q.h === h); return false; }); if (!e) return null;
+    m.vx = m.vy = 0; e.face = 1; e.ph = 'pause'; e.t = 1e9; e.nA = 0; const c = s.camL + s.vw / 2; e.x = s.X(c + d); e.y = s.Y(s.camT + s.vh / 2); e.vx = 0; const h0 = m.x < e.x; T.L2H[h](s, w, e); return h0 ? e.face : null; });
+  say(got[0] === 1 && got[1] === -1, name + '：自機が後ろにいる時の前の向き、画面の中心から ' + near + ' px で ' + got[0] + '（そのまま）、' + out + ' px で ' + got[1] + '（向き直る）'); }
+{ let L = 0, R = 0; const { w, s, m } = far(6), o = s.d.l2.sp.find(q => q[7] === 'r18'); put(w, s.X(o[0]), s.Y(o[1])); VS.cam(w, true); s.todo.forEach(t => { t.done = t.o !== o; });   // R18
+  run(w, 900, () => { const e = s.act.find(q => q.h === 'r18'); if (e) put(w, e.x + 60 * PX, e.y); shotsOf(w, '06039330', q => { if (q.vx < 0) L++; else R++; }); });
+  say(L >= 5 && R === 0, '任務 6 の 11 機：自機が右にいても左へ ' + L + ' 発、右へ ' + R + ' 発'); }
 console.log(ok ? 'OK' : 'NG'); process.exit(ok ? 0 : 1);
