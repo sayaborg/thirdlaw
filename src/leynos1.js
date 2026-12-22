@@ -61,7 +61,7 @@ const L1 = (function () {
   const roam = (q, d) => { q.pt = (q.pt || 0) + 1; if (q.pt >= LIMIT[1]) { q.pd = 1; return true; } turnTo(q, d); return false; };
   // 横の壁か上がれない段に止められたら、操縦の種類にも拍子にもよらず跳ぶ（原作の地上の共通の処理 $CF5E の $CF98。検証 368。プ＋実）。跳ぶ種類かどうかは、機体の行の欄 wallJ
   //  〔訂正 試作 390〕前は「進みたいのに 32 フレーム進めていなければ跳ぶ」という、こちらで足した決まり【案】だった（遅く、壁の無い所でも跳び、跳ばないはずの脚で歩く敵も跳んだ）
-  const wallJump = (en, em) => { if (en.wallJ && A.walled(em, en.pd)) { en.jnow = 6; en.pj = false; } };   // pj を戻す：押し続けている間（5 面目の去る機体）でも、壁では改めて押したことにする
+  const wallJump = (en, em) => { if (en.wallJ && A.walled(em, en.pd)) { en.jnow = 6; en.legOn = false; } };   // legOn（前のフレームに脚で跳ぶを押していたか。sim.js の stepSuit）を戻す：押し続けている間（5 面目の去る機体）でも、壁では改めて押したことにする
   function pilot(w, en, em, dt) { const pm = w.m; const dy = () => Math.abs(pm.y - em.y);
     A.perFrame(en, dt, FPS, () => { en.pt++; const k = en.ptype, beat = (en.pt & w.st.beat) === 0;
       if (en.pto && en.pt >= en.pto[0] && k !== en.pto[1]) { en.ptype = en.pto[1]; return; }   // 物体の処理の側で操縦を切り替えるもの（味方：332 フレームで種類 5）
