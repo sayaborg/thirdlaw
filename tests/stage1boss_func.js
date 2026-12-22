@@ -7,12 +7,12 @@ function mk() { S.setWorld(S.G0); S.setSolids(stage1Solids(S.PXM)); S.setEnemies
 function put(w, x) { const m = w.m, g = S.groundAt(x, S1B.Y(400)); m.x = x; m.y = g + m.P.hStand; m.vx = m.vy = 0; m.feet.forEach(f => { f.x = x; f.y = g; f.st = 'ST'; f.mass = false; }); }
 function run(w, sec, fn) { for (let t = 0; t < sec; t += DT) { S.step(w, I(fn ? fn(t) : {}), DT); S1B.step(w, DT); if (w.god) w.m.hp = w.m.hpMax; } }
 const out = [];
-{ // 撃ち続けて倒す
+{ // 撃ち続けて倒す（本体だけを撃つ。試作 373 から弾は画面の外で消えるので、本体が画面の上へ出る前に倒す。砲台は壊れても戻ってくる）
   const w = mk(), m = w.m, s = w.st; w.god = true; put(w, S1B.X(5380)); run(w, 0.5, () => ({}));
   const appeared = s.on; let hurt = 0, t = 0, ph2 = null; const hp0 = m.hp;
   w.god = false; S.fullHp(w, 99999);
   for (; t < 120 && !s.clear && !s.lost; t += 0.25) {
-    const g = s.guns[0], b = s.boss, tg = g || b; if (b && b.ph === 2 && ph2 === null) ph2 = t;
+    const b = s.boss, tg = b; if (b && b.ph === 2 && ph2 === null) ph2 = t;
     run(w, 0.25, () => tg ? { fire: true, cannon: true, aimX: tg.x, aimY: tg.y } : {});
   }
   hurt = +(99999 - S.hpN(w)).toFixed(6);
