@@ -471,15 +471,26 @@ function shotE(s, row) { return s.E != null ? s.E : shotDmg(s, row) * (s.eJ || D
 // 倒した（耐久が尽きた）物の後始末。弾・爆発・光の線で同じ：箱はアイテムを出し、ほかは爆発の絵
 // ヴァルケンの得点（原作 $01F2:$01F4。画面にはこの 10 倍が出る）：物が倒れた時に、その物の点 en.pts を足す（原作 $82:A916 が物の枠の ＋0C を足す。＋0C はひな形の ＋0C。プ。道具 romtools/valken_score.py）。
 //  段のある物（en.stages：次の段の耐久力）は最後の段で足す。表 VPTS は配置表の種類 → 点。表に無い種類は 0。箱の点は KITS の pick、得点で決まる武器は面の表の start（game.js）。検証 315.1
-const VPTS = { 0x00: 100, 0x0A: 100, 0x0E: 1, 0x10: 100, 0x12: 100, 0x16: 140, 0x18: 40, 0x1A: 80, 0x1C: 40, 0x1E: 60, 0x20: 60, 0x22: 80, 0x24: 1, 0x26: 60, 0x28: 50, 0x2A: 60, 0x2E: 120, 0x30: 2000, 0x32: 200, 0x34: 100, 0x36: 80, 0x38: 120, 0x3A: 150, 0x3C: 500, 0x3E: 80, 0x40: 100, 0x42: 100, 0x44: 20, 0x46: 100,
+const VPTS = { 0x00: 100, 0x0A: 100, 0x0E: 1, 0x10: 100, 0x12: 100, 0x16: 140, 0x18: 40, 0x1A: 80, 0x1C: 40, 0x1E: 60, 0x20: 60, 0x22: 80, 0x26: 60, 0x2A: 60, 0x2E: 120, 0x30: 2000, 0x32: 200, 0x34: 100, 0x36: 80, 0x38: 120, 0x3A: 150, 0x3C: 500, 0x3E: 80, 0x40: 100, 0x42: 100,
   0x4C: 1000, 0x4E: 800, 0x52: 80, 0x58: 4000, 0x60: 40, 0x64: 400, 0x66: 200, 0x68: 500, 0x6A: 400, 0x6C: 100, 0x76: 40, 0x78: 100, 0x7A: 100, 0x7E: 2000 };
+//  〔訂正 検証 362.3〕24・28・44・46 はひな形に点の値があるが、倒しても入らない（前は 28 が 50、46 が 100 入った）
+// 倒した数に入る種類（検証 362.2。プ＋実）：数が貯まると、倒した所に箱が落ちる（下の dropCount）。vKind(k)：配置表の種類 k の物が持つ欄（点 pts と、数に入る印 kc）
+const VCOUNT = new Set([0x0A, 0x0C, 0x10, 0x12, 0x18, 0x1A, 0x1C, 0x1E, 0x20, 0x22, 0x26, 0x2E, 0x32, 0x34, 0x36, 0x38, 0x3A, 0x3C, 0x3E, 0x52, 0x58, 0x64, 0x66, 0x68, 0x6A, 0x6C, 0x78]);
+const vKind = k => ({ pts: VPTS[k] || 0, kc: VCOUNT.has(k) ? 1 : 0 });
+// 倒した数で落ちる箱（検証 362.1。プ $84:D53E ＋実）。w.drops：{ rows: 面の表の欄 drops の行 [何機ごと, 中身], loop：終わりまで行くと始めの行へ戻る }。i は今の行、n はこの行で倒した数。やり直しと次の場面では世界ごと新しくなる（原作も場面の始めに入れ直す）
+function dropCount(w, en) { const D = w.drops; if (!D || D.i >= D.rows.length || ++D.n < D.rows[D.i][0]) return; putItem(w, en.x, en.y - ITEM.foot, D.rows[D.i][1]); D.n = 0; if (++D.i >= D.rows.length && D.loop) D.i = 0; }
+// 箱の中身（$84:D5A2 → $82:E0FC。プ＋実）：重さのある所では上へ v px／f で跳ね、床に落ちて止まる（着くと時間を数え直す）。無重力では出た所にいる。空の動きは原作と同じ高さになる速さ（airK）。置いた箱を壊した時も同じ
+//  y は箱の足もと。foot：中心から足もとまで（箱は ±10 px）。life：消えるまでの f
+const ITEM = { v: 3, g: 0x2600 / 65536, foot: 10 * PXM, life: 320 };
+function putItem(w, x, y, kind) { w.items.push({ x, y, kind, t: 0, vy: G > 0 ? pxf(ITEM.v, PXM) * airK(ITEM.g, PXM) : null }); }
+function stepItem(it, dt) { it.t += dt; if (it.vy == null) return; const y0 = it.y; it.vy -= G * dt; it.y += it.vy * dt; const g = groundAt(it.x, y0 + 0.01); if (it.vy < 0 && it.y <= g) { it.y = g; it.vy = null; it.t = 0; } }
 function gain(w, n) { if (GAME_U[w.game].score) w.carry.score += n; }   // 作品の欄 score：点を carry に貯める作品（レイノス2 の点は任務ごとの EP で、係が倒れた物をまとめて数える）
 //  onFell：倒れた時に物がすること（部品や中の物を放す。物の欄。試作 382）
 //  倒した物の爆発：物の欄 fell → 作品の欄 GAME_U の fell（爆発の組の名前。どちらも無ければ絵だけ。null は、係が自分で出す物）
 // after（検証 360.2・361・149.1。プ＋実。試作 385）：耐久が尽きても、その場で消えない物の欄 { quiet, go }。耐久を満タンに戻し、爆発と得点のあと go(w, 物) で次の段へ移す。quiet：爆発も得点も無い。go が無ければそのまま動き続ける
 //  段の中身はその物の動きが持つ：戻る（ヴァルケン場面 5 の敵・ステージ1 の砲台）、去る（場面 6 の一騎打ち）、残骸として落ちる（種類 64）
 function felled(w, en) { if (en.hp > 0) return; const R = en.after; if (R) en.hp = en.hp0; if (!R || !R.quiet) fellShow(w, en); if (R && R.go) R.go(w, en); }
-function fellShow(w, en) { if (en.pts && !(en.stages && en.stages.length)) gain(w, en.pts); if (en.onFell) en.onFell(w, en); const k = kindOf(en), ev = w.m.ev; if (k.item) { w.items.push({ x: en.x, y: en.y, kind: boxKind(en.sub == null ? 2 : en.sub), t: 0 }); ev.push(['spark', en.x, en.y + 1]); } else { const y = en.y + (k.form === 'mech' ? 4 : 0), f = en.fell !== undefined ? en.fell : (GAME_U[w.game] || {}).fell; if (f) blastAdd(w, f, en.x, y, { vx0: en.w ? en.w.m.vx / (60 * GAME_U[w.game].px) : en.vx || 0 }); else if (f === undefined) ev.push(['boom', en.x, y]); } }
+function fellShow(w, en) { if (!(en.stages && en.stages.length)) { if (en.pts) gain(w, en.pts); if (en.kc) dropCount(w, en); } if (en.onFell) en.onFell(w, en); const k = kindOf(en), ev = w.m.ev; if (k.item) { putItem(w, en.x, en.y, boxKind(en.sub == null ? 2 : en.sub)); ev.push(['spark', en.x, en.y + 1]); } else { const y = en.y + (k.form === 'mech' ? 4 : 0), f = en.fell !== undefined ? en.fell : (GAME_U[w.game] || {}).fell; if (f) blastAdd(w, f, en.x, y, { vx0: en.w ? en.w.m.vx / (60 * GAME_U[w.game].px) : en.vx || 0 }); else if (f === undefined) ev.push(['boom', en.x, y]); } }
 //  pass（設計の見直し 71。検証 346.6・347。プ＋実）：傷を渡す相手。自分では倒れず、受けた傷をそのまま親へ渡す物（レイノス2 の R11 の残骸、ヴァルケンのステージ1 の最後の敵の付属物）が持つ。傷の量は、当たった物の装甲で決まったあと（enDmg）なので、親の装甲は通らない
 function harmEn(w, en, d) { const t = en.pass || en; if (t.hp <= 0) return; if (w.harm) w.harm(t, d); else t.hp -= d; felled(w, t); }
 // レイノス2 の傷の式（解析 43、検証 161・162 章。プ：$06033088）：傷 ＝ 四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0。係数と引く値は的の装甲の行 row（弾の種類 ty の列）。
@@ -1462,8 +1473,8 @@ function stepShots(w, fr, dt) {
   stepBlasts(w);
   // アイテム：320 フレームで消える。機体が触れると取る。中身は armsPick（ヴァルケンの武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる）
   const footY = Math.min(m.feet[0].y, m.feet[1].y);
-  for (let i = w.items.length - 1; i >= 0; i--) { const it = w.items[i]; it.t += dt;
+  for (let i = w.items.length - 1; i >= 0; i--) { const it = w.items[i]; stepItem(it, dt);
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
-    else if (it.t > 320 / 60) w.items.splice(i, 1); }
+    else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, VPTS, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapSides, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapSides, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, pxBoxes, VPTS, mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, hurt, chasePad, wayTo };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, hurt, chasePad, wayTo };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -102,12 +102,12 @@ const S2 = (function () {
     else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
     else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1, age: A.rnd(s) * 128 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
-    if (E.length > n) E[n].pts = A.VPTS[k];
+    if (E.length > n) Object.assign(E[n], A.vKind(k));
   }
   function spawnBoss(w) {
     const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [[-64, 144, -64, 48], [16, 64, -16, 32]], { sx: BOSS_IN.x, sy: BOSS_IN.y, y0: BOSS_IN.y, tx: B2T.start[0], ty: B2T.start[1], pts: 280 /* 直の値（$82:B0E1） */, aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = [];
-    for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [16, 16], { sx: 181, sy: 320, j, c: 0, gun: A.rnd(s) < 0.5 ? 1 : 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
+    for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [16, 16], { kc: 1, sx: 181, sy: 320, j, c: 0, gun: A.rnd(s) < 0.5 ? 1 : 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
     b.pod = mk(s, 'bpod', POD.hp, POD.box, { ph: 0, c: POD.wait });
   }
   // ボスの出てくる段（検証 191。プ＋実：$84:A603〜$A646）。段はボスの欄 aim（原作の ＋28）が持つ：'wait'（$A603）は動かず、ボスと自機の横の差が near 未満になった f に、
