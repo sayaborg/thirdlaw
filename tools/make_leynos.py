@@ -62,8 +62,8 @@ for name, title, zg, start in SCENES:
     d.update(name=title, zeroG=zg, start=start, placed=placed.get(name, []))
     fg = os.path.join(root, 'assets/original/bg/leynos_s%s_fg.png' % name); d['art'] = os.path.exists(fg)
     if d['art']: art['lyfg_' + name] = 'data:image/png;base64,' + base64.b64encode(open(fg, 'rb').read()).decode()
-    d['far'] = {'main' if k == name else k: v for k, v in FAR[name].items()}; d['sky'] = 'space'   # sky は絵が無い時の空
-    for k, *_ in d['far'].values(): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/leynos_s%s_far.png' % k), 'rb').read()).decode()
+    d['far'] = {'main' if k == name else k: dict({'pic': v[0], 'bands': [[0, v[1], v[1] * v[2], v[3], v[3] * v[4]]]}, **({'run': v[5]} if len(v) > 5 else {})) for k, v in FAR[name].items()}; d['sky'] = 'space'   # sky は絵が無い時の空
+    for k in {q['pic'] for q in d['far'].values()}: art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/leynos_s%s_far.png' % k), 'rb').read()).decode()
     d['pics'] = {}
     for key, (sc, f, ax, ay, box) in PICS.items():   # 大きい物の絵。pics は絵の中の「物体の中心」の位置
         if sc == name:
