@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt, chasePad, wayTo, shiftV };
+  const A = node ? require('./sim.js') : { mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt, chasePad, wayTo, shiftV };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
@@ -18,8 +18,8 @@ const S2 = (function () {
   let ALL = [];
   function build() {
     ALL = [];
-    const add = (r, dx) => ALL.push([X(r[0] + dx), X(r[2] + dx), Y(r[1]), Y(r[3]), 0]);
-    for (let k = 0; k < D.loops; k++) for (const r of D.rects) if (r[0] < D.loopW && r[1] < 224) add([r[0], r[1], Math.min(r[2], D.loopW), Math.min(r[3], 224)], k * D.loopW);
+    const add = (r, dx) => ALL.push(A.mapRect([r[0] + dx, r[1], r[2] + dx, ...r.slice(3)], H, PX));
+    for (let k = 0; k < D.loops; k++) for (const r of D.rects) if (r[0] < D.loopW && r[1] < 224) add(r.length > 5 ? r : [r[0], r[1], Math.min(r[2], D.loopW), Math.min(r[3], 224), r[4]], k * D.loopW);   // 坂は 1 ますより大きくないので、切る所（ますの境目）をまたがない
     for (const r of D.rects) add(r, OFF);
     // 〔訂正 試作 301〕前はここで後半のマップの上・下・右の外を壁にしていた（仮）。原作は自機を画面の中に留める（下の EDGE の壁）ので、それに置きかえた
   }

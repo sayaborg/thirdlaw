@@ -20,7 +20,7 @@ def stage_map(h, has_start):
             else: n2, b = 1, W(a) // 8; a += 2
             for _ in range(n2):
                 if j >= m: break
-                r, c = (rows - 1 - j, i) if mode == 1 else (i, j)
+                r, c = (rows - 1 - j, i) if mode == 1 else (rows - 1 - i, j)   # どちらの持ち方も、記録は下の行から（$1A1E。検証 317.2）。〔訂正 試作 352〕前は持ち方 0 を上の行からと読み、4c の地図が上下逆だった
                 blk[r][c] = b; grid[r][c] = ROM[attrs + b]; j += 1
         if j != m: bad += 1   # 数が合わない列
     return dict(planes=planes, rows=rows, cols=cols, mode=mode, start=start, attr=grid, block=blk, bad=bad, addr=dict(tab=tab, data=data, blocks=blocks, attrs=attrs))
