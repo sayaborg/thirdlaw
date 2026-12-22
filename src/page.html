@@ -448,6 +448,7 @@ const ART = /*ART*/;
     // 向きの数だけ形がある物の絵。k：上から時計回りの向き（1 周 n）。絵は上〜右の 1/4 周ぶん（名前 + 番号）だけを持ち、残りは左右・上下を返して描く（原作の持ち方と同じ）。絵が無ければ false。only：番号の代わりの 1 枚
     const turnPic = (name, k, n, wx, wy, only) => { const r = k > n / 2 ? n - k : k, im = IMG[name + (only || (r > n / 4 ? n / 2 - r : r))]; if (!im || !im.width) return false;
       g.save(); g.translate(Math.round(ax(wx)) * Z, Math.round(ay(wy)) * Z); g.scale(k > n / 2 ? -Z : Z, k > n / 4 && k < n * 3 / 4 ? -Z : Z); g.drawImage(im, -im.width / 2, -im.height / 2); g.restore(); return true; };
+    const loose = o => { const im = IMG[o.art]; spr(im, o.x, o.y, o.th * o.face, im.width / 2, im.height / 2, o.face < 0, PXM / PX); };   // 離れた部品 1 つ（絵のまん中を位置に。ヴァルケンの絵の 1 px ＝ PXM）
     const spr = (img, wx, wy, ang, px, py, mirror, sc = 1) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, -px, -py); g.restore(); };
     const legArt = (ft, far, side) => {
       let hj = fr.hip; const q = legPose(m, ft), k = far ? 'f' : 'n', mir = f < 0;
@@ -461,7 +462,7 @@ const ART = /*ART*/;
     };
     bones.length = 0;
     const order = f > 0 ? [1, 0] : [0, 1];
-    const own = MECHS[mechNow], pic = own.pic && IMG['vx_' + own.pic], LY = own.art || (pic ? 'pic' : ''); // 機体の表の欄 art を持つ機体（レイノス）：下の drawSuit で描く（絵の大きさは MECH_ART の sc で面に合わせる）
+    const own = MECHS[mechNow], pic = own.pic && IMG[own.pic], upx = GAME_U[own.game].px, LY = own.art || (pic ? 'pic' : ''); // 機体の表の欄 art を持つ機体（レイノス）：下の drawSuit で描く（絵の大きさは MECH_ART の sc で面に合わせる）
     const VSC = PXM / PX, sprV = (im, x, y, a, px, py, mir) => spr(im, x, y, a, px, py, mir, VSC);   // ヴァルケンの絵（1 px ＝ 0.14 m）を、面の縮尺に合わせて描く
     if (!LY) legArt(m.feet[order[0]], true, 1);
     if (G === 0 && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of m.thr) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
@@ -475,6 +476,7 @@ const ART = /*ART*/;
     }
     if (LY) { /* 下で描く */ } else if (m.shield && IMG.torsoShield) sprV(IMG.torsoShield, m.x, m.y, m.th * f, 12, 14, f < 0); else sprV(IMG.torso, m.x, m.y, m.th * f, 14, 14, f < 0); // シールドを構えた上半身（原作の絵は上半身ごと差し替わる）
     if (!LY) legArt(m.feet[order[1]], false, -1);
+    if (m.pack) loose(GM.packAt(m));   // 背負って入る噴射器（場面 9。面の始まりの間だけ）
     const shd = fr.sho, aArm = f > 0 ? m.aim : Math.PI - m.aim, angA = Math.atan2((fr.elb[0] - shd[0]) * f, -(fr.elb[1] - shd[1])); // 上腕の向き：肩から肘へ
     if (!m.shield && !LY) sprV(IMG.armB, fr.elb[0] - 2 * PXM * f, fr.elb[1], aArm, 6, 13, f < 0);   // 前腕と砲：肘の位置に、照準の向きで
     if (!m.shield && !LY) sprV(IMG.armA, shd[0] - 2 * PXM * f, shd[1], angA, 6, 7, f < 0);           // 肩と上腕：下を狙うときは真下のまま。反動で後ろへ振れる
@@ -498,7 +500,7 @@ const ART = /*ART*/;
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
       if (A.over && (em !== w.m || em.shield)) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };
-    if (pic) sprV(pic, m.x, m.y, -m.th * f, pic.width / 2, pic.height - (m.P.hStand - m.P.hip[1]) / PXM, f > 0);   // 1 枚の絵（左向き）：胴の中心を、立った時に足もとが絵の下の端になる所に合わせ、胴の向きに回す
+    if (pic) spr(pic, m.x, m.y, -m.th * f, (LS.art()[own.pic] || L1.art()[own.pic] || [pic.width / 2])[0], pic.height - (m.P.hStand - m.P.hip[1]) / upx, f > 0, upx / PX);   // 1 枚の絵（左向き）：胴の中心を、立った時に足もとが絵の下の端になる所に合わせ、胴の向きに回す
     else if (LY) drawSuit({ type: LY, w: { m } });
     const S2A = HAS2 ? DATA.STAGE2.art : {}, sp2 = (name, en, mir) => { if (AM[name]) return SP(name, en.x, en.y, 0, mir); const a = S2A[name]; if (a && IMG[name]) spr(IMG[name], en.x, en.y, 0, mir ? a[0] - a[2] : a[2], a[3], mir); };
     const dot = (x, y, r, col) => R(ax(x) - r, ay(y) - r, 2 * r + 1, 2 * r + 1, col);
@@ -546,6 +548,7 @@ const ART = /*ART*/;
       if (kindOf(en).form === 'mech' && en.w) drawSuit(en);   // 機体は物理の体から描く（種類の表の形 mech。絵を持つ機体は上の決まりで描いた）
     }
     if (s3 && s3.fx) for (const q of s3.fx) SPD(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
+    for (const o of w.loose) loose(o);   // 自機から離れた部品
     for (const it of w.items) if (it.t < 128 / 60 || Math.floor(it.t * 15) % 2) { if (it.kind === 'P' || it.kind == null) spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); else { const qx = ax(it.x) * Z, qy = ay(it.y + 1.2) * Z, h = 7 * Z; g.fillStyle = it.kind === 'H' ? '#7fd07f' : '#ffd060'; g.fillRect(qx - h, qy - h, 2 * h, 2 * h); g.fillStyle = '#102010'; g.font = 'bold ' + Math.round(10 * Z) + 'px monospace'; g.textAlign = 'center'; g.fillText(it.kind === 'H' ? 'H' : 'W', qx, qy + 4 * Z); g.textAlign = 'left'; } } // 消える前は点滅。H（耐久力）と武器の箱の中身は仮の絵（文字）
     if (w.m.beam) { const b = w.m.beam; g.strokeStyle = 'rgba(120,220,255,0.9)'; g.lineWidth = 2 * Z; g.beginPath(); g.moveTo(ax(b[0]) * Z, ay(b[1]) * Z); g.lineTo(ax(b[2]) * Z, ay(b[3]) * Z); g.stroke(); g.lineWidth = 1; }   // レーザー（仮の絵：線）
     if (w.st && w.st.light) LIGHT[w.st.light]();   // 画面の明るさ（場面の表の欄 light）

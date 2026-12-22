@@ -16,4 +16,8 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
   const w = play('v:0'), s = w.st, m = w.m, at = () => [Math.round(m.x / PX + s.X0 - s.camL), Math.round(s.H - m.y / PX - s.camT)]; frame(w, I); const r = at(); m.facing = -1;
   const go = (x, n) => CV.follow(s, m, [x, s.H - m.y / PX], CV.EYE.turn, [0, 5376, 0, 752], n), X = m.x / PX + s.X0; go(X, 1); const one = at()[0]; for (let i = 0; i < 95; i++) go(X, 1); const l = at(); go(16, 1); const e = s.camL;
   say(Math.abs(r[0] - 80) <= 1 && Math.abs(r[1] - 144) <= 1 && one === 81 && l[0] === 176 && e === 0, 'ステージ1 の画面：右向きで自機は ' + r.join('・') + '（原作 80・144）、左を向いて 1 f 目 ' + one + '・96 f 目 ' + l[0] + '（原作 81・176）、地図の左の端では画面の横 ' + e); }
+{ // 突進（検証 366.1。試作 388）：着地してから 104 f たった地上の段でだけ始まる。自機を止めて 60 秒
+  const { play, frame } = require('./world.js'), A = require('../src/sim.js'), w = play('v:14', { enter: false }), s = w.st, e = s.ace; w.ghost = true; let p = 0, end = -1e9, n = 0, bad = 0, min = 1e9;
+  for (let f = 0; f < 3600; f++) { frame(w, { mx: 0 }); if (!e.w) continue; const air = A.inAir(e.w.m), d = e.dashT > 0; if (d && !p) { n++; if (air) bad++; min = Math.min(min, f - Math.max(end, 0)); } if (!d && p) end = f; p = d; }
+  const ok = n >= 3 && !bad && min >= 104; console.log((ok ? 'ok  ' : 'NG  ') + '場面 14 の突進：60 秒で ' + n + ' 回、宙から始まった ' + bad + ' 回、終わりから次まで短くて ' + min + ' f（原作 164〜187 f、地上だけ）'); if (!ok) bad++; }
 process.exit(bad ? 1 : 0);
