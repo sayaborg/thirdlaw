@@ -92,6 +92,11 @@ const flow = w => { S2.release(w); w.m.vx = w.refVx; };   // 打ち出しを終�
   for (let f = 0; f < 400 && e.hp > 0; f++) { const p0 = e.ph; fr(w); hold(w, m, X0, Y0); if (x1 === null) x1 = Math.round(e.sx); if (e.ph !== p0) ph.push(e.ph + '@' + f + '(x' + Math.round(e.sx) + ')'); }
   const ok = x1 === -14 && ph.length >= 3 && ph[0].startsWith('1@') && ph[1].startsWith('2@') && ph[2].startsWith('3@');
   console.log((ok ? 'ok  ' : 'NG  ') + '種類 $28 の段：1 f 目 x' + x1 + '（原作 −16 から 2 px/f）・' + ph.join('・')); if (!ok) process.exitCode = 1; }
+{ // 種類 $28 が切り離す部品（検証 338.2。試作 369）：段 0 の終わりに 1 つ、位置と速さは親から写し、左へ 0.125 px/f² で速くなり横 −48 で消える
+  const { w, s, m } = mk(S2.OFF + 2600, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x28, 0, 0, 0]); w.ghost = true; const e = w.enemies[w.enemies.length - 1]; let p = null, x0, v0, y0, vp, vs = [], life = 0;
+  for (let f = 0; f < 300; f++) { const ev = e.vx; fr(w); hold(w, m, X0, Y0); const q = w.enemies.find(o => o.type === 'e28p'); if (q && !p) { p = q; x0 = q.sx; y0 = q.sy; v0 = ev; vp = q.vx; } if (q) { life++; vs.push(q.vx); } else if (p) break; }
+  const a = vs.slice(1).map((v, i) => v - vs[i]), ok = p && Math.abs(vp + 0.125 - v0) < 0.3 && a.every(d => Math.abs(d + 0.125) < 1e-9) && p.sy === y0 && p.sx < -48 && p.pts === 400 && p.hp0 === 80 && w.enemies.filter(o => o.type === 'e28p').length === 0;
+  console.log((ok ? 'ok  ' : 'NG  ') + '種類 $28 の部品：横 ' + (p ? x0.toFixed(0) : 'なし') + ' から出て ' + life + ' f で消えた（原作 横 73 から 39 f）、毎 f 0.125 ずつ左へ、耐久 ' + (p && p.hp0) + '・' + (p && p.pts) + ' 点'); if (!ok) process.exitCode = 1; }
 { // 種類 $22（検証 105.2。試作 277）：横 80 より左で段 1、300 f のあいだ目標は $1E と同じ表、E70F（表 $83:9B3A）。そのあと右へ去る
   const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x22, S2.OFF + 2500, 120, 0]); const e = w.enemies[0], ph = []; const T = new Set(); w.ghost = true;
   for (let f = 0; f < 700 && e.hp > 0; f++) { const p0 = e.ph; fr(w); hold(w, m, X0, Y0); if (e.ph !== p0) ph.push(e.ph + '@' + f); if (e.ph === 1 && e.age > 0) T.add(Math.round(e.tx) + ',' + Math.round(e.ty)); }
