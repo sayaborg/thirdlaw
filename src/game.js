@@ -145,7 +145,10 @@ const GM = (function () {
   //   原作の縦 40（上の限り）はほかの面にもあるが、入れない【案】：跳ぶ高さを原作に合わせた（ご決定）ので、本物の重さでも画面の送りが追いつき、天井は要らない
   // 自機が動ける範囲（レイノスとレイノス2。面の状態の欄 s.bound ＝ [左, 右, 上, 下] 地図の px。無い側は書かない）も、同じ壁で止める。横は胴の中心、上は頭、下は足で止まる（検証 60.5）。動ける範囲の壁は消えない
   const PER = Math.round(1 / 60 / DT);
-  function sides(w) { const s = w.st, m = w.m, P = m.P, U = w.game && A.GAME_U[w.game]; if (!U || !s || !(U.stop || s.bound)) return;
+  // 自機が動ける範囲 [左, 右, 上, 下]（地図の px）：面の係が狭める時は面の状態の欄 bound（レイノス2 の限界）、無ければ地図の四角。どの面も、地図の外で止まるのは自機だけ（地形の一覧に、地図の外の壁は入れない。設計の見直し 86）
+  //  下へ落ちるとやられる作品（GAME_U の die）で重力のある面は、下を開けておく（底なしの穴。offScreen が見る）。地図の大きさ W を持たない面（ステージ1）は無し
+  const range = w => { const s = w.st, die = A.GAME_U[w.game].die; return s.bound || (s.W ? [0, s.W, 0, die && A.getG() ? null : s.H] : null); };
+  function sides(w) { const s = w.st, m = w.m, P = m.P, U = w.game && A.GAME_U[w.game]; if (!U || !s) return;
     const px = U.px, X0 = s.X0 || 0, hw = Math.max(-P.box[0], P.box[2]), W = w.sideS || (w.sideS = { cam: [], on: [] }), walls = [];
     const L = [1, 0], R = [-1, 0], UP = [0, -1], DN = [0, 1];   // 壁の面の向き（内側を向く）
     const wall = (n, at, v, inn, deep) => walls.push({ n, at, v, inn, deep });   // at：面の位置（世界の m）、v：速さ、inn：自機の中心が内側にいる深さ（m）、deep：これより深く押しこまれたら消える（m。無ければ消えない）
@@ -155,12 +158,12 @@ const GM = (function () {
       const left = q => wall(L, cx + q * px - hw, v, m.x - cx - q * px, deep); left(U.stop[0]); wall(R, cx + U.stop[1] * px + hw, v, cx + U.stop[1] * px - m.x, deep);
       if (S.stopY) { const u = cy - S.stopY[0] * px, d = cy - S.stopY[1] * px; wall(UP, u + P.head, v, u - m.y, deep); wall(DN, d + P.box[1], v, m.y - d, deep); }
       if (s.pushX != null) left(s.pushX); }   // 自機を押す壁（勝手に進む画面。vscene.js の autoScroll）
-    if (s.bound) { const [l, r, u, d] = s.bound; wall(L, l * px - hw); wall(R, r * px + hw); if (u != null) { wall(UP, (s.H - u) * px); wall(DN, (s.H - d) * px + P.hStand - P.hip[1] + P.box[1]); } }
+    const B = range(w); if (B) { const [l, r, u, d] = B; wall(L, (l - X0) * px - hw); wall(R, (r - X0) * px + hw); wall(UP, (s.H - u) * px); if (d != null) wall(DN, (s.H - d) * px + P.hStand - P.hip[1] + P.box[1]); }
     W.on = walls.map((q, i) => q.deep == null || q.inn >= (W.on[i] ? -q.deep : 0));   // 内側に入った時にでき、deep より深く押しこまれたら消える
     w.sides = walls.filter((q, i) => W.on[i]); }
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || !(m.hp > 0)) return;
     const x = m.x / PX + (s.X0 || 0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
   function tick(w, inp) { const md = STAGES[w.stage].mod, go = enterTick(w, inp); A.step(w, md && md.input ? md.input(w, go) : go, DT); if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); sides(w); offScreen(w); if (w.ghost && md && md.ghost) md.ghost(w); }
-  return { STAGES, MECHS, GAMES, MISSIONS, packAt, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, offScreen, gearOf, SOL, FIELD, LYGROUND };
+  return { STAGES, MECHS, GAMES, MISSIONS, packAt, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, offScreen, range, gearOf, SOL, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;
