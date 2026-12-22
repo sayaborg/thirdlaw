@@ -1,0 +1,239 @@
+# l2:1 f 4000  
+l2:1 l2mine:r28(味方) 数 4 近く 4974 撃 39 撃った物 3 動 2699 段 undefined/stand/fall/land/walk/air
+l2:1 suit:33:r1 数 5 近く 1346 撃 22 撃った物 5 動 771 段 undefined/walk/shoot/run/slide/stop/jset/jup/fall/rset/rup/rfall/land
+l2:1 l2mine:r26(味方) 数 1 近く 698 撃 39 撃った物 1 動 1831 段 undefined
+l2:1 l2fly:64:r5 数 1 近く 342 撃 25 撃った物 1 動 170 段 stop/run/brake
+# l2:2 f 4000  
+l2:2 l2mine:r26(味方) 数 3 近く 1852 撃 36 撃った物 3 動 6327 段 undefined
+l2:2 l2mine:r28(味方) 数 1 近く 516 撃 0 撃った物 0 動 0 段 undefined/stand
+l2:2 l2fly:64:r7 数 40 近く 880 撃 0 撃った物 0 動 1749 段 undefined
+# l2:3 f 4000  
+l2:3 suit:32 数 4 近く 1608 撃 78 撃った物 3 動 847 段 undefined
+l2:3 l2fly:64:msl 数 31 近く 1526 撃 1 撃った物 1 動 439 段 push/home/blast/line
+# l2:4 f 4000  
+l2:4 l2fly:64:r3 数 3 近く 1130 撃 21 撃った物 3 動 1105 段 undefined
+l2:4 l2mine:r26(味方) 数 1 近く 358 撃 0 撃った物 0 動 0 段 undefined
+l2:4 l2fly:64:r3b 数 2 近く 127 撃 0 撃った物 0 動 157 段 undefined/blast
+l2:4 l2conv(味方) 数 6 近く 316 撃 0 撃った物 0 動 2592 段 undefined
+l2:4 suit:33:r1u 数 1 近く 832 撃 10 撃った物 1 動 1366 段 undefined/walk/shoot/run
+# l2:5 f 4000  
+l2:5 l2ally:r25(味方) 数 3 近く 2930 撃 0 撃った物 0 動 17668 段 undefined
+l2:5 l2mine:r33(味方) 数 7 近く 13667 撃 0 撃った物 0 動 0 段 undefined
+# l2:6 f 4000  
+l2:6 l2ally:r25(味方) 数 3 近く 2318 撃 0 撃った物 0 動 14552 段 undefined
+l2:6 l2mine:r33(味方) 数 7 近く 14697 撃 0 撃った物 0 動 0 段 undefined
+# l2:7 f 4000  
+l2:7 l2qz 数 1 近く 260 撃 517 撃った物 1 動 5512 段 undefined
+l2:7 l2qzc:r23c 数 1 近く 36 撃 0 撃った物 0 動 5512 段 undefined/run/slow/adrift
+l2:7 l2part 数 12 近く 3611 撃 1077 撃った物 6 動 5512 段 undefined
+l2:7 l2fly:64:msl 数 495 近く 9959 撃 6 撃った物 3 動 2652 段 push/home/blast/free
+# l:1 f 4000  
+l:1 lyship 数 1 近く 0 撃 0 撃った物 0 動 2266 段 0
+l:1 lyally(味方) 数 5 近く 3893 撃 3 撃った物 2 動 974 段 undefined
+l:1 lyfly 数 8 近く 615 撃 51 撃った物 8 動 608 段 undefined
+l:1 lysuit 数 14 近く 5645 撃 19 撃った物 6 動 1134 段 undefined
+l:1 lyallyd(味方) 数 4 近く 864 撃 5 撃った物 1 動 878 段 undefined
+l:1 lywalk 数 1 近く 323 撃 4 撃った物 1 動 129 段 undefined
+# l:2 f 4000  
+l:2 lyland(味方) 数 1 近く 0 撃 0 撃った物 0 動 0 段 0
+l:2 lyfly 数 6 近く 839 撃 40 撃った物 5 動 842 段 undefined
+l:2 lylob 数 6 近く 1429 撃 32 撃った物 4 動 572 段 undefined
+l:2 lyallyd(味方) 数 4 近く 1525 撃 9 撃った物 2 動 515 段 undefined
+l:2 lysuit 数 9 近く 1621 撃 3 撃った物 2 動 558 段 undefined
+l:2 lyally(味方) 数 2 近く 1040 撃 2 撃った物 1 動 626 段 undefined
+l:2 lywalk 数 1 近く 0 撃 0 撃った物 0 動 41 段 undefined
+# l:3 f 4000  
+l:3 lyland(味方) 数 3 近く 1109 撃 15 撃った物 1 動 0 段 undefined
+l:3 lyboss 数 1 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:3 lyzg 数 40 近く 13404 撃 374 撃った物 24 動 2265 段 undefined
+l:3 lydrift 数 3 近く 570 撃 6 撃った物 2 動 495 段 undefined
+l:3 lyflyally(味方) 数 8 近く 2141 撃 70 撃った物 7 動 1012 段 undefined
+l:3 lyallyd(味方) 数 2 近く 79 撃 0 撃った物 0 動 118 段 undefined
+# l:4a f 4000  
+l:4a lyallyd(味方) 数 4 近く 1762 撃 20 撃った物 3 動 1328 段 undefined
+l:4a lyfall 数 4 近く 451 撃 18 撃った物 3 動 559 段 undefined
+l:4a lyrock 数 4 近く 191 撃 0 撃った物 0 動 502 段 undefined
+l:4a lyp_turC:turC 数 3 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:4a lyp_turD:turD 数 1 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:4a lyfloat 数 6 近く 1541 撃 26 撃った物 5 動 513 段 undefined
+l:4a lysuit 数 23 近く 7424 撃 29 撃った物 8 動 1252 段 undefined
+l:4a lylower:95 数 5 近く 1273 撃 23 撃った物 4 動 518 段 0/1/2
+l:4a lylob 数 1 近く 0 撃 0 撃った物 0 動 8 段 undefined
+# l:4b f 4000  
+l:4b lyp_turC:turC 数 3 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:4b lyp_turD:turD 数 1 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:4b lyfloat 数 10 近く 2375 撃 23 撃った物 5 動 817 段 undefined
+l:4b lylower:95 数 8 近く 1426 撃 36 撃った物 6 動 702 段 0/1/2
+l:4b lysuit 数 26 近く 6095 撃 21 撃った物 6 動 1099 段 undefined
+l:4b lyallyd(味方) 数 2 近く 0 撃 1 撃った物 1 動 36 段 undefined
+l:4b lylob 数 1 近く 259 撃 0 撃った物 0 動 248 段 undefined
+# l:4c f 4000  
+l:4c lyp_turB:turB 数 33 近く 3471 撃 146 撃った物 12 動 0 段 undefined
+l:4c lyp_fence:fence 数 13 近く 1993 撃 0 撃った物 0 動 0 段 undefined
+l:4c lyp_turA:turA 数 13 近く 307 撃 10 撃った物 2 動 0 段 undefined
+l:4c lyboss 数 1 近く 0 撃 0 撃った物 0 動 0 段 undefined
+# l:5 f 4000  
+l:5 lyallyd(味方) 数 7 近く 1453 撃 15 撃った物 4 動 373 段 undefined
+l:5 lyhop 数 5 近く 2032 撃 78 撃った物 4 動 556 段 0/1
+l:5 lysuit 数 38 近く 5177 撃 61 撃った物 15 動 631 段 undefined
+l:5 lycarry 数 3 近く 590 撃 0 撃った物 0 動 517 段 undefined
+# l:6a f 4000  
+l:6a lyboss 数 1 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:6a lyallyd(味方) 数 7 近く 1439 撃 0 撃った物 0 動 909 段 undefined
+l:6a lyfly 数 8 近く 585 撃 61 撃った物 8 動 608 段 undefined
+l:6a lysuit 数 16 近く 5009 撃 44 撃った物 10 動 931 段 undefined
+l:6a lyhop 数 2 近く 466 撃 17 撃った物 2 動 289 段 0/1
+l:6a lyfloat 数 2 近く 1384 撃 16 撃った物 2 動 560 段 undefined
+# l:6b f 4000  
+l:6b lyp_turD:turD 数 10 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:6b lyp_turR:turR 数 3 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:6b lyfly 数 9 近く 489 撃 49 撃った物 9 動 532 段 undefined
+l:6b lyhop 数 3 近く 1047 撃 31 撃った物 2 動 451 段 0/1
+l:6b lysuit 数 20 近く 6177 撃 123 撃った物 17 動 834 段 undefined
+l:6b lyallyd(味方) 数 1 近く 689 撃 5 撃った物 1 動 585 段 undefined
+l:6b lywalk 数 2 近く 167 撃 20 撃った物 1 動 447 段 undefined
+# l:6c f 4000  
+l:6c lyp_turB:turB 数 26 近く 4290 撃 143 撃った物 6 動 0 段 undefined
+l:6c lyp_fence:fence 数 7 近く 773 撃 8 撃った物 2 動 0 段 undefined
+l:6c lyp_turA:turA 数 8 近く 3036 撃 58 撃った物 3 動 0 段 undefined
+l:6c lyp_pop:pop 数 3 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:6c lymech 数 1 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:6c lysuit 数 17 近く 6521 撃 134 撃った物 13 動 1430 段 undefined
+l:6c lywalk 数 2 近く 618 撃 26 撃った物 1 動 282 段 undefined
+# l:7a f 4000  
+l:7a lyp_mine:mine 数 27 近く 8886 撃 0 撃った物 0 動 0 段 undefined
+l:7a lyp_turR:turR 数 2 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:7a lyp_frag:frag 数 3 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:7a lyp_target:target 数 19 近く 0 撃 0 撃った物 0 動 0 段 undefined
+# l:7b f 804 クリア 
+l:7b lyboss 数 1 近く 273 撃 1 撃った物 1 動 0 段 undefined
+l:7b lydrift 数 3 近く 842 撃 16 撃った物 3 動 572 段 undefined
+# l:8a f 4000  
+l:8a lyp_beam:beam(味方) 数 28 近く 11591 撃 429 撃った物 8 動 0 段 undefined
+l:8a lyallyd(味方) 数 3 近く 1689 撃 17 撃った物 3 動 753 段 undefined
+l:8a lyzg 数 15 近く 2924 撃 97 撃った物 10 動 1420 段 undefined
+l:8a lycruE 数 1 近く 0 撃 6 撃った物 1 動 244 段 undefined
+# l:8b f 4000  
+l:8b lyp_beam2:beam2 数 17 近く 266 撃 10 撃った物 2 動 0 段 undefined
+l:8b lyzg 数 23 近く 6627 撃 282 撃った物 15 動 1642 段 undefined
+l:8b lycruE 数 2 近く 191 撃 10 撃った物 2 動 181 段 undefined
+# l:8c f 4000  
+l:8c lyp_turB:turB 数 103 近く 10325 撃 207 撃った物 10 動 0 段 undefined
+l:8c lyp_turA:turA 数 17 近く 2943 撃 72 撃った物 4 動 0 段 undefined
+l:8c lyp_fence:fence 数 12 近く 938 撃 0 撃った物 0 動 0 段 undefined
+l:8c lyp_barrier:barrier 数 1 近く 0 撃 0 撃った物 0 動 0 段 undefined
+l:8c lyp_final:final 数 1 近く 0 撃 0 撃った物 0 動 0 段 undefined
+# v:0 f 4000  
+v:0 saucer 数 7 近く 1778 撃 5 撃った物 3 動 1263 段 undefined
+v:0 turret 数 37 近く 2103 撃 11 撃った物 4 動 0 段 undefined
+v:0 walker 数 7 近く 1026 撃 0 撃った物 0 動 630 段 undefined
+v:0 box 数 4 近く 58 撃 0 撃った物 0 動 0 段 undefined
+v:0 suit 数 3 近く 0 撃 0 撃った物 0 動 0 段 undefined
+# v:1 f 4000  
+# v:10 f 4000  
+# v:11 f 4000  
+# v:12 f 4000  
+# v:13 f 4000  
+# v:14 f 4000  
+# v:15 f 4000  
+# v:16 f 4000  
+# v:17 f 4000  
+v:1 rock 数 25 近く 919 撃 0 撃った物 0 動 0 段 undefined
+v:1 e1e 数 10 近く 1698 撃 30 撃った物 10 動 1070 段 undefined
+v:1 e22 数 9 近く 1942 撃 30 撃った物 9 動 1598 段 0/1/2
+v:1 e28 数 9 近く 106 撃 0 撃った物 0 動 840 段 0/1/2/3
+v:1 e28p 数 1 近く 38 撃 0 撃った物 0 動 43 段 undefined
+v:1 turret 数 3 近く 938 撃 23 撃った物 3 動 0 段 undefined
+v:1 mine 数 2 近く 144 撃 0 撃った物 0 動 0 段 undefined
+v:1 box 数 2 近く 89 撃 0 撃った物 0 動 0 段 undefined
+v:10 box 数 5 近く 1948 撃 0 撃った物 0 動 0 段 undefined
+v:10 v10mine:60 数 18 近く 2060 撃 0 撃った物 0 動 0 段 undefined
+v:10 v10run:5c 数 1 近く 372 撃 0 撃った物 0 動 766 段 undefined
+v:11 v11bat 数 9 近く 6181 撃 0 撃った物 0 動 0 段 undefined
+v:11 v11gun 数 8 近く 4541 撃 0 撃った物 0 動 0 段 undefined
+v:11 v11boss 数 1 近く 657 撃 0 撃った物 0 動 1011 段 undefined/0/1/2
+v:12 suit:6c 数 2 近く 1476 撃 42 撃った物 2 動 253 段 undefined
+v:12 v12fly:6a 数 1 近く 0 撃 0 撃った物 0 動 559 段 undefined
+v:12 v12hover:64 数 2 近く 1220 撃 22 撃った物 2 動 2940 段 undefined
+v:12 suit:66 数 3 近く 1931 撃 37 撃った物 3 動 1448 段 undefined
+v:12 suit:68 数 1 近く 166 撃 4 撃った物 1 動 99 段 undefined
+v:12 v12inf:62 数 4 近く 2921 撃 90 撃った物 4 動 888 段 0/1
+v:13 suit:66 数 5 近く 5265 撃 80 撃った物 5 動 1856 段 undefined
+v:13 suit:68 数 1 近く 1160 撃 37 撃った物 1 動 2573 段 undefined
+v:13 v12inf:62 数 2 近く 2532 撃 71 撃った物 2 動 1492 段 0/1
+v:13 v12hover:64 数 2 近く 662 撃 17 撃った物 2 動 2536 段 undefined
+v:14 suit 数 1 近く 415 撃 5 撃った物 1 動 302 段 undefined
+v:14 v14bit:0 数 1 近く 416 撃 8 撃った物 1 動 257 段 undefined
+v:14 v14bit:1 数 1 近く 294 撃 5 撃った物 1 動 266 段 undefined
+v:16 v16fall:7a 数 2 近く 150 撃 0 撃った物 0 動 56 段 undefined
+v:16 v16k78:78 数 2 近く 808 撃 15 撃った物 2 動 1275 段 undefined
+v:16 v16crate:76 数 1 近く 35 撃 0 撃った物 0 動 0 段 undefined
+v:17 v17part 数 5 近く 4282 撃 40 撃った物 3 動 1036 段 undefined/0/1/4/3
+# v:10 f 4000  
+v:10 box 数 5 近く 1948 撃 0 撃った物 0 動 0 段 undefined
+v:10 v10mine:60 数 18 近く 2060 撃 0 撃った物 0 動 0 段 undefined
+v:10 v10run:5c 数 1 近く 372 撃 0 撃った物 0 動 766 段 undefined
+# v:11 f 4000  
+v:11 v11bat 数 9 近く 6181 撃 0 撃った物 0 動 0 段 undefined
+v:11 v11gun 数 8 近く 4541 撃 0 撃った物 0 動 0 段 undefined
+v:11 v11boss 数 1 近く 657 撃 0 撃った物 0 動 1011 段 undefined/0/1/2
+# v:12 f 4000  
+v:12 suit:6c 数 2 近く 1476 撃 42 撃った物 2 動 253 段 undefined
+v:12 v12fly:6a 数 1 近く 0 撃 0 撃った物 0 動 559 段 undefined
+v:12 v12hover:64 数 2 近く 1220 撃 22 撃った物 2 動 2940 段 undefined
+v:12 suit:66 数 3 近く 1931 撃 37 撃った物 3 動 1448 段 undefined
+v:12 suit:68 数 1 近く 166 撃 4 撃った物 1 動 99 段 undefined
+v:12 v12inf:62 数 4 近く 2921 撃 90 撃った物 4 動 888 段 0/1
+# v:13 f 4000  
+v:13 suit:66 数 5 近く 5265 撃 80 撃った物 5 動 1856 段 undefined
+v:13 suit:68 数 1 近く 1160 撃 37 撃った物 1 動 2573 段 undefined
+v:13 v12inf:62 数 2 近く 2532 撃 71 撃った物 2 動 1492 段 0/1
+v:13 v12hover:64 数 2 近く 662 撃 17 撃った物 2 動 2536 段 undefined
+# v:14 f 4000  
+v:14 suit 数 1 近く 415 撃 5 撃った物 1 動 302 段 undefined
+v:14 v14bit:0 数 1 近く 416 撃 8 撃った物 1 動 257 段 undefined
+v:14 v14bit:1 数 1 近く 294 撃 5 撃った物 1 動 266 段 undefined
+# v:15 f 4000  
+# v:16 f 4000  
+v:16 v16fall:7a 数 2 近く 150 撃 0 撃った物 0 動 56 段 undefined
+v:16 v16k78:78 数 2 近く 808 撃 15 撃った物 2 動 1275 段 undefined
+v:16 v16crate:76 数 1 近く 35 撃 0 撃った物 0 動 0 段 undefined
+# v:17 f 4000  
+v:17 v17part 数 5 近く 4282 撃 40 撃った物 3 動 1036 段 undefined/0/1/4/3
+# v:2 f 4000  
+v:2 sec 数 19 近く 3145 撃 0 撃った物 0 動 0 段 undefined
+v:2 e3e 数 4 近く 1856 撃 18 撃った物 4 動 666 段 undefined
+v:2 turret 数 9 近く 2550 撃 66 撃った物 8 動 0 段 undefined
+v:2 rail 数 5 近く 934 撃 32 撃った物 5 動 0 段 0/1
+v:2 box 数 1 近く 13 撃 0 撃った物 0 動 0 段 undefined
+# v:3 f 4000  
+v:3 suit 数 1 近く 397 撃 8 撃った物 1 動 162 段 0/1
+v:3 wall 数 4 近く 2735 撃 0 撃った物 0 動 0 段 undefined
+v:3 inf 数 6 近く 8766 撃 205 撃った物 6 動 997 段 0/1
+v:3 box 数 1 近く 1250 撃 0 撃った物 0 動 0 段 undefined
+# v:4 f 4000  
+v:4 vengine 数 4 近く 327 撃 0 撃った物 0 動 0 段 undefined
+v:4 vboss 数 1 近く 313 撃 0 撃った物 0 動 3871 段 -1/0/1
+v:4 varm 数 1 近く 45 撃 0 撃った物 0 動 3545 段 undefined2/undefined1
+# v:5 f 4000  
+v:5 v5suit:0 数 1 近く 282 撃 2 撃った物 1 動 505 段 112
+v:5 v5suit:1 数 1 近く 691 撃 8 撃った物 1 動 658 段 80
+v:5 v5suit:2 数 1 近く 945 撃 12 撃った物 1 動 991 段 96
+v:5 vdeck 数 1 近く 351 撃 0 撃った物 0 動 507 段 undefined
+# v:6 f 4000  
+v:6 suit 数 1 近く 418 撃 5 撃った物 1 動 264 段 enter/stand/side/me
+# v:7 f 4000  
+v:7 v7fly:34 数 8 近く 991 撃 18 撃った物 7 動 817 段 undefined
+v:7 suit:36 数 6 近く 3083 撃 82 撃った物 6 動 117 段 undefined
+v:7 suit:38 数 2 近く 723 撃 33 撃った物 2 動 505 段 undefined
+v:7 v7fly 数 11 近く 404 撃 19 撃った物 10 動 488 段 undefined
+# v:8 f 4000  
+v:8 v8body 数 1 近く 898 撃 0 撃った物 0 動 0 段 undefined
+v:8 v8part 数 2 近く 2198 撃 0 撃った物 0 動 0 段 undefined
+v:8 v8gun:-1 数 1 近く 422 撃 6 撃った物 1 動 0 段 undefined
+v:8 v8gun:1 数 1 近く 857 撃 39 撃った物 1 動 0 段 undefined
+v:8 v8esc:0 数 1 近く 341 撃 0 撃った物 0 動 2 段 undefined
+v:8 v8esc:1 数 1 近く 524 撃 0 撃った物 0 動 2 段 undefined
+# v:9 f 4000  
+v:9 v9boss 数 4 近く 1306 撃 31 撃った物 4 動 1395 段 0/1/2/3/4/5/6
+v:9 suit:36 数 4 近く 767 撃 27 撃った物 4 動 50 段 undefined
