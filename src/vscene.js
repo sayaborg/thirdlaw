@@ -63,12 +63,12 @@ const VS = (function () {
   // 配置の物が出る条件（$84:D631〜D706。解析 56 の 6 章）：画面のまわりの幅 32 px の帯（外の四角 横 −48〜303・縦 −48〜271 の中で、内の四角 横 −16〜271・縦 −16〜239 の外）に入ったとき。画面の中に最初からある物は出ない
   // 勝手に進む画面（場面 9・16。原作はどちらも画面が毎フレーム 5 px 進み、自機はダッシュに書きかえられて走りつづける：$82:A7D9。解析 36・57・76）。
   // 速さは、原作の 5 px／f（42 m/s）ではなく、自機の歩きの最高速（値の組の vWalk）にする。原作の速さは試作の脚の約 3 倍で、引きずると脚が地面に埋まって動けなくなった（解析 76 の 5 章）。ユーザーの決定（2026-12-16）
-  // 【案】力を足さないために、画面の左から 100 px の所に、画面といっしょに進む見えない壁を置き、自機はそれに押されて進む（ふれて押されるだけ）。on が偽になると壁を外す
-  // 進み始めるときは、自機が壁より前（壁の右 32 px 以上）に来るよう画面を置く（壁の中に自機を置かない）
-  const WALL = 100;
-  const autoScroll = (s, on, m, k) => { if (on) { if (!s.auto) s.camL = Math.min(s.camL, s.mx(m.x) - WALL - 32); const v = (k == null ? 1 : k) * m.P.vWalk / PX / FPS; /* k：速さの割合（場面 9 の止まりぎわ） */ s.auto = 1; s.camL += v; if (s.push) s.dyn = s.dyn.filter(r => r !== s.push); s.push = null;
-      if (s.mx(m.x) >= s.camL + WALL - 2 * v) { s.push = [s.X(s.camL - 200), s.X(s.camL + WALL), s.Y(0), s.Y(s.H), 0]; s.dyn.push(s.push); } s.solids(); }   // 自機が壁より後ろに残ったら（引っかかって置いていかれたら）、壁は自機をすりぬけて先へ行く（ユーザーの決定 2026-12-02）
-    else if (s.auto) { s.auto = 0; s.dyn = s.dyn.filter(r => r !== s.push); s.push = null; s.solids(); } };
+  // 【案】力を足さないために、画面といっしょに進む見えない壁を置き、自機はそれに押されて進む（ふれて押されるだけ）。壁は面の状態の欄 pushX（自機の中心が止まる画面の横 px。null なら無い）で、画面の端で止まる壁と同じ係（game.js の sides）が置く。
+  //  自機が壁より後ろに残ったら（引っかかって置いていかれたら）、壁は自機をすりぬけて先へ行く（ユーザーの決定 2026-12-02）
+  //  〔訂正 見直し 83〕前は地形の一覧に入れていたので、弾と敵の機体もこの壁に当たった（左へ撃った弾が画面の横 100 で消えた）
+  // 進み始めるときは、自機が壁より前（24 px）に来るよう画面を置く（壁の中に自機を置かない）
+  const WALL = 108, AHEAD = WALL + 24;
+  const autoScroll = (s, on, m, k) => { if (on) { if (!s.auto) s.camL = Math.min(s.camL, s.mx(m.x) - AHEAD); s.camL += (k == null ? 1 : k) * m.P.vWalk / PX / FPS; /* k：速さの割合（場面 9 の止まりぎわ） */ s.auto = 1; s.pushX = WALL; } else { s.auto = 0; s.pushX = null; } };
   // 勝手に進む画面の止まりぎわ（場面 9 $84:8FBB・場面 16 $84:9127。プ）：速さから毎 f SLOW（px／f²）を引き、0 で止まる。画面の速さは脚の最高速なので、止まるまでの長さは原作（160 f・397 px）より短い
   //  brake：次の速さの割合。stopLen：止まるまでに進む長さ（px）
   const SLOW = 0x800 / 65536, topV = m => m.P.vWalk / PX / FPS, brake = (m, k) => Math.max(0, k - SLOW / topV(m)), stopLen = m => topV(m) ** 2 / (2 * SLOW);
@@ -704,7 +704,7 @@ const VS = (function () {
         if (A.touchEn(w, e)) { A.hurt(w, 4); e.hp = 0; m.ev.push(['boom', e.x, e.y]); }
     },
     0x76(w, s, e, m) { if (A.touchEn(w, e)) { e.hp = 0; m.ev.push(['boom', e.x, e.y]); } },
-    0x70(w, s, e, m, dx, dy) { if (dx < 0 && dx >= -27 && Math.abs(dy) < 28 && s.mx(m.x) - s.camL < WALL + 32) { A.hurt(w, 8); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } },
+    0x70(w, s, e, m, dx, dy) { if (dx < 0 && dx >= -27 && Math.abs(dy) < 28 && s.mx(m.x) - s.camL < AHEAD) { A.hurt(w, 8); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } },
     0x7E(w, s, e, m) { const ex = s.mx(e.x) - s.camL, ey = s.my(e.y) - s.camT; e.c36 = (e.c36 || 0) + 1; if (e.vxp == null) { e.vxp = -2; e.vyp = 0; }   // 種類 7E（考える処理 $82:FE04、組 $83:F99F。解析 57）
         if ((e.c36 & 127) < 0x5F) { const r = Math.floor(A.rnd(s) * 128), tx = r + (ex >= s.mx(m.x) - s.camL && ex >= 0 ? 128 : 0); e.vxp += (tx < ex ? -1 : 1) * 0x2500 / 65536; }   // 128 フレームのうち 95：毎フレーム乱数の目標（自機より右にいれば画面の右半分、左なら左半分）へ横に押す（0x2500）
         if (Math.abs(e.vxp) > 1.5) e.vxp -= Math.sign(e.vxp) * 0x0F20 / 65536;   // 横は 1.5 px／f を超えると戻す（$82:A1A1）
@@ -786,8 +786,8 @@ const VS = (function () {
     status(s) { return s.core.hp > 0 ? '　芯の耐久 ' + Math.ceil(s.core.hp) + '/4800' : s.ending ? '　おわり' : ''; } };
   // 画面の送り方（CAM.follow。状態ファイルの型 $19A0・点 $19A2・$19A4・限り。プ＋実）。ここに無い場面は 'turn'（横 80／176・縦 144：場面 9・12〜15）。場面 9 は K の決定（2026-12-16）で共通の送り方
   //  場面 5（原作は画面が止まったまま、自機だけが画面の中を動く）と 17（右へ 1 px／f で 48 px 進んで止まる。縦は 96〜160 の帯）は、試作の地図の置き方が原作と違うので 'turn' のまま【未】
-  //  eye0：面の始まりの動き（w.enter）の間の送り方。場面 9 は、放したあとすぐ勝手に進む画面（autoScroll）が始まるので、その始まりの点（壁の右 32 px）に置いておく（原作も放す時は画面の横 173 で、ふだんの点 80 より前）
-  const EYES = { 9: { eye0: { x: WALL + 32, y: CV.EYE.turn.y } }, 4: { eye: { x: 64, y: 112 } }, 6: { eye: { x: 'turn', y: 122 } }, 7: { eye: CV.EYE.aim }, 8: { eye: { x: 128, y: 144 } }, 10: { eye: CV.EYE.aim }, 11: { eye: { x: 'turn', y: 64 }, limY: [256, 256] }, 16: { eye: { x: 'turn', y: [64, 160] } } };
+  //  eye0：面の始まりの動き（w.enter）の間の送り方。場面 9 は、放したあとすぐ勝手に進む画面（autoScroll）が始まるので、その始まりの点（壁の右 24 px）に置いておく（原作も放す時は画面の横 173 で、ふだんの点 80 より前）
+  const EYES = { 9: { eye0: { x: AHEAD, y: CV.EYE.turn.y } }, 4: { eye: { x: 64, y: 112 } }, 6: { eye: { x: 'turn', y: 122 } }, 7: { eye: CV.EYE.aim }, 8: { eye: { x: 128, y: 144 } }, 10: { eye: CV.EYE.aim }, 11: { eye: { x: 'turn', y: 64 }, limY: [256, 256] }, 16: { eye: { x: 'turn', y: [64, 160] } } };
   for (const n in SCN) Object.assign(SCN[n], { game: 'v', id: 'v:' + n, eye: CV.EYE.turn }, EYES[n]);   // ここまでの場面はヴァルケン。面の名前は「v:場面」
   const GOALS = [4, 8];   // 結末を分ける目標（場面 4 のエンジン、場面 8 のシャトル。成功の印 $19DC・$19DE。解析 19 の 13.3）。失敗しても次へ進む（ミッションの決まり 3.1：目標の一部が未達のクリア）
   // 作品ごとの「機体の損傷が大きい」の警告（ヴァルケンだけ。$82:93E2）：耐久力が below 未満になると 1 回だけ。full は満たんの耐久力がそれ以上の機体だけ（作品の単位）
