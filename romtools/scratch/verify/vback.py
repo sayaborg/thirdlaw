@@ -1,25 +1,16 @@
-# ヴァルケン：片面だけのます 8A（右へ）・8E（左へ）・8C（下へ）を、裏から入って抜けられるかを見る（検証 326 章）
-# 使い方：python3 romtools/scratch/verify/vback.py 状態 場面(16進2桁)    カメラの中の、裏が空いているますを自動で探し、自機を裏から 2 px/f で押す
-import sys, struct; sys.path[:0] = ['romtools']
+"""検証 353：ヴァルケンの敵の枠の物を、配置の件の番号（＋28。負なら書き戻さず二度と出ない。検証 315.3）の正負に分けて、出た時の処理ごとに数え、画面の外で消えた数も出す。 python3 vback.py 状態 f [キー]"""
+import sys, collections; sys.path[:0] = ['romtools']
 from emu import Emu
-import numpy as np
-e = Emu('v'); st = open(sys.argv[1], 'rb').read(); A = np.load('assets/original/romdata/scenes/scene_%s_attr.npy' % sys.argv[2]).astype(int)
-r = lambda a: struct.unpack_from('<h', e.ram()[0x7E0000], a)[0]
-def W(a, v):
-    for i in (0, 1): e.data.memory.assign(0x7E0000 + a + i, '|u1', v >> 8 * i & 255)
-e.load(st); e.step([]); cx, cy = r(0x1C0), r(0x1C2); print('カメラ', cx, cy)
-D = {0x8A: (0, -1), 0x8E: (0, 1), 0x8C: (-1, 0)}
-for t in range(max(3, cy // 16), min(A.shape[0] - 3, cy // 16 + 13)):
-    for c in range(cx // 16 + 1, cx // 16 + 15):
-        v = A[t, c] & 0x9F
-        if v not in D: continue
-        dr, dc = D[v]
-        if any(A[t + dr * i, c + dc * i] >= 0x80 for i in (1, 2, 3)): continue
-        e.load(st); e.step([]); x, y = c * 16 + 8 + dc * 40, t * 16 + 8 + dr * 40; tr = []
-        for f in range(60):
-            W(0x14D4, 256)
-            if f == 0: W(0x14EC, x - r(0x1C0)); W(0x14F0, y - r(0x1C2)); [W(0x14E2 + i, 0) for i in (0, 2, 4, 6)]
-            if f < 50: W(0x14E4, -2 * dc & 0xFFFF) if dc else W(0x14E8, 2)
-            if dc: W(0x14E8, 0)
-            e.step([]); tr.append((r(0x14EC) + r(0x1C0), r(0x14F0) + r(0x1C2)))
-        print('%02X' % A[t, c], (c, t), 'ます', (c * 16, t * 16), '裏から', (x, y), tr[::6], tr[-1])
+S, F, K = sys.argv[1], int(sys.argv[2]), sys.argv[3].split(',') if len(sys.argv) > 3 else []
+e = Emu('v'); e.load(open(f'assets/original/romdata/states/{S}.bin', 'rb').read()); T = {}; R = collections.Counter()
+for f in range(F):
+    e.data.memory.assign(0x7E14D4, '|u1', 0); e.data.memory.assign(0x7E14D5, '|u1', 1)
+    e.step(K); m = e.ram()[0x7E0000]; W = lambda a: int(m[a]) | int(m[a + 1]) << 8; s = lambda a: W(a) - 65536 if W(a) & 32768 else W(a)
+    for a in range(0x1578, 0x17BD, 0x3A):
+        live = W(a) >= 0x8000 and W(a + 2) in (0x8283, 0x8483); t = T.get(a)
+        if not live:
+            if t: R[(t[0], t[1], '外で消えた' if not (0 <= t[3] < 256 and 0 <= t[4] < 224) else '画面の中で終わった')] += 1; T.pop(a)
+            continue
+        if not t: t = T[a] = ['%04X' % W(a), '一度きり' if W(a + 0x28) & 32768 else '書き戻す', f, 0, 0]; R[(t[0], t[1], '出た')] += 1
+        t[3:] = [s(a + 0x22), s(a + 0x26)]
+for k, n in sorted(R.items()): print(S, *k, n)
