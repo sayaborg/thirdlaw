@@ -19,7 +19,7 @@ const VS = (function () {
     if (sc.arm) w.armOf = sc.arm(s, w);   // 的の装甲を場面が決める物（レイノス2 の l2armOf。sim.js の armOf）
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     const E = 64; // 地図の端は壁（ステージ3 と同じ）
-    s.terrain = rects => { s.cur = rects; s.stat = rects.map(r => A.mapRect(r, H, PX));
+    s.terrain = rects => { s.cur = rects; s.stat = rects.map(r => { const b = A.mapRect(r, H, PX); if (sc.grip) b.grip = sc.grip[b[4] ? 1 : 0]; return b; });   // grip：場面の床の滑りやすさ [床, 下から抜けられる足場]（sim.js の gripOf）
       const W = s.W; s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]); };
     // 地図の並べ方（解析 76）：区切り [元の横 a, 元の横 b, 置く横 o] の並び。地図の a〜b を横 o から置く。当たりも絵（page.html）も同じ並びを使う。
     // 初めは地図 1 枚をそのまま（[[0, W, 0]]）。原作が地図をくり返して使う所（場面 9 の画面が進む区間）は、場面がこの並びを伸ばす

@@ -32,19 +32,19 @@ for (const r of [0, 1, 2, 3, 4]) {
 // 3 人目の近くの打撃と 2 つ目の銃（検証 222）。打撃は記録 06039204、銃は記録 060391F0
 //  自機は相手の計画の位置（段を選ぶ決まりが見る所。体は計画のまわりで揺れる）から置く。はじめの 1200 拍は横 40 px・同じ高さ：打撃を 27 拍おき（近くの段 26 拍＋選ぶ 1 拍）にくり返し、その間は銃も 2 つ目の銃も数えが止まって撃たない（実：3000 f で 108 回）
 //  そのあと 2400 拍は横 200 px に離す：銃は 284 拍ごと、誘導弾は 6 発いっしょに 603 拍ごと（どちらも難しさ 2 の値。原作を測った時の難しさ。検証 332.3）、打撃は無い
-{ const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 2; s.gl = 2; let e = null; const hit = [], gun = [], msl = [], seen = new Set(), N1 = 1200, hk = new Set(); let n0 = -1;
+{ const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 2; s.gl = 2; let e = null; const hit = [], gun = [], msl = [], seen = new Set(), N1 = 1200, hk = new Set(); let n0 = -1, nf = -1;   // nf：初めて近くの段に入った拍（それまでは立つ・跳ぶの巡り合わせで、銃を撃つこともある）
   let g3 = -1, n3 = -1;   // 3 つ目の区間：離れて撃った拍から近くに寄せ、近くの段に入るまでの拍（検証 222.3・254：銃の数えが 0 になるまで近さを見ない）
   for (let i = 0; i < (g3 < 0 ? N1 + 3000 : g3 + 1500) && n3 < 0; i++) { const m = w.m;   // 撃ってから近くの段までは、選ぶ段の巡り合わせ（着地・立つ段の長さ）で変わるので長めに待つ
     if (e && e.plan) { const p = e.plan, d = p.x + (i < N1 || g3 >= 0 ? 40 : 200) * S.PXM - m.x; m.x += d; for (const f of m.feet) f.x += d; m.vx = 0; if (i < N1 || g3 >= 0) { const dy = p.y - m.y; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = 0; } }
     for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x - 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
-    m.hp = m.hpMax; if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (e && e.plan) { if (e.plan.ph === 'near' && n0 < 0) n0 = i; if (e.plan.ph !== 'near') n0 = -1; }
+    m.hp = m.hpMax; if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (e && e.plan) { if (e.plan.ph === 'near' && n0 < 0) { n0 = i; if (nf < 0) nf = i; } if (e.plan.ph !== 'near') n0 = -1; }
     for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (q.rec === '06039204') { hit.push(i); if (n0 >= 0) hk.add(i - n0); } if (q.rec === '060391F0') { gun.push(i); if (i >= N1 + 2400 && g3 < 0) g3 = i; } }
     if (g3 >= 0 && n3 < 0 && e.plan.ph === 'near') n3 = i - g3;
     for (const o of w.enemies) if (o.type === 'l2fly' && !seen.has(o)) { seen.add(o); msl.push(i); }
     w.shots = w.shots.filter(o => o.own); }
-  const h1 = hit.filter(t => t < N1), g1 = gun.filter(t => t < N1), h2 = hit.filter(t => t >= N1 + 60 && t < N1 + 2400), g2 = gun.filter(t => t >= N1 && t <= g3), at = [...new Set(msl)], per = at.map(t => msl.filter(u => u === t).length);
+  const h1 = hit.filter(t => t < N1), g1 = gun.filter(t => t >= nf && t < N1), h2 = hit.filter(t => t >= N1 + 60 && t < N1 + 2400), g2 = gun.filter(t => t >= N1 && t <= g3), at = [...new Set(msl)], per = at.map(t => msl.filter(u => u === t).length);
   const dh = [...new Set(h1.slice(1).map((t, k) => t - h1[k]))], dg = [...new Set(g2.slice(1).map((t, k) => t - g2[k]))], dm = [...new Set(at.slice(1).map((t, k) => t - at[k]))];
-  say([...hk].join() === '10' && h1.length >= 30 && dh.join() === '27' && !g1.length && !msl.filter(t => t < N1).length && !h2.length && dg.join() === '284' && per.length >= 2 && per.every(n => n === 6) && dm.join() === '603' && n3 >= R12[2].cool,
+  say([...hk].join() === '10' && nf >= 0 && nf < N1 / 2 && h1.length >= Math.floor((N1 - nf) / 27) - 1 && dh.join() === '27' && !g1.length && !msl.filter(t => t >= nf && t < N1).length && !h2.length && dg.join() === '284' && per.length >= 2 && per.every(n => n === 6) && dm.join() === '603' && n3 >= R12[2].cool,
     '3 人目：近くで打撃 ' + h1.length + ' 回・間 ' + dh.join('・') + ' 拍・段に入って ' + [...hk].join('・') + ' 拍目（原作 10。検証 251）、その間の銃 ' + g1.length + '／離れて 銃の間 ' + dg.join('・') + ' 拍、誘導弾 ' + per.join('・') + ' 発ずつ・間 ' + dm.join('・') + ' 拍、打撃 ' + h2.length + '、撃ってから寄せて近くの段まで ' + n3 + ' 拍（原作 27・0／284、6 発・603、0、銃の数え ' + R12[2].cool + ' が 0 になってからの選ぶ拍。検証 254）'); }
 // 3 人目の近くの打撃のもう 1 つの入口（検証 256）：滑る途中（数え 12 の拍）に自機が近ければ、滑りの速さのまま打撃の段を続け、終わると滑りの続き（減る段）へ。
 //  原作の道具 l2duel3strike.py と同じく、滑る間は自機を相手の進む側 50 px へ運び、ほかは 200 px 離す
@@ -101,7 +101,8 @@ const tick = w => { const m = w.m; for (let j = 0; j < 4; j++) { S.step(w, { mx:
   say(n[1] > 0 && Math.abs(n[1] / (n[0] + n[1]) - 92 / 274) < 0.06, '5 人目：撃つ間だけ装甲が替わる。その割合 ' + (n[1] / (n[0] + n[1]) * 100).toFixed(0) + '%（原作 92/274 f＝34%）'); }
 { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 1; let e = null, was = '', ph0 = '', vx0 = 0; const J = { walk: [], dash: [] }, keep = [];
   for (let i = 0; i < 60 * 240; i++) { const q0 = e && e.plan, a = q0 && q0.ph, v = q0 && q0.vx; tick(w); if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } const q = e && e.plan; if (!q || !a) continue;
-    if (q.ph === 'crouch' && a !== 'crouch' && J[a]) { J[a].push(q.vy); if (a === 'dash') keep.push(q.vx === v); } }
+    if (q.ph === 'crouch' && a !== 'crouch' && J[a] && !q.pull) {   // 計画を体の所へ置き直した拍（q.pull）は、跳ぶ速さを読めないので数えない
+      J[a].push(q.vy); if (a === 'dash') keep.push(q.vx === v); } }
   const rg = v => v.length ? Math.min(...v) + '〜' + Math.max(...v) : 'なし';
   say(J.walk.length > 2 && J.walk.every(v => v >= -12 && v <= -5) && J.dash.every(v => v >= -8 && v <= -1) && keep.every(Boolean), '2 人目の跳び：歩きから ' + J.walk.length + ' 回・縦 ' + rg(J.walk) + '（原作 −12〜−5）、速くから ' + J.dash.length + ' 回・縦 ' + rg(J.dash) + '（原作 −8〜−1）、横は速さのまま'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

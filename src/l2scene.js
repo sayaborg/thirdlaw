@@ -1230,5 +1230,9 @@
   V.kit.l2t = { L2H, L2TIE, l2tie, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, L2MK, AGUN, l2see, l2near, l2pt, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2talking };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
   // 人が選んで乗れる機体（段階 6-3。行の形は vscene.js の mechs）：任務 3 の試合の相手 5 機。値の組は足の段の行 HUM、耐久力は試合の表、絵は L2ART
   R12.forEach((q, i) => { V.kit.mechs['l2d' + (i + 1)] = { game: 'l2', name: '任務 3 の相手 ' + (i + 1) + ' 人目', pset: HUM[q.hum].pset, hp: L2DEF[23].duel[i], pic: 'vx_l2_3_' + L2ART[23][i] }; });
-  for (let n = 21; n <= 27; n++) SCN[n] = Object.assign(l2(n), { game: 'l2', id: 'l2:' + (n - 20), hurt: l2hurt, harm: l2harm, sight: s => e => !l2out(s, e), arm: l2armOf, cam: l2cam });   // 面の名前は「l2:任務」。受ける傷の倍率は L2HURT、的の装甲は l2armOf、カメラは l2cam
+  // 床の材質（検証 364・365）：L2STOP は、原作で足を離した時の減速が、ふつうの床の何倍か [床（材質 6 など）, 足場（材質 5）]。
+  //  ふつうの床で止まる時、機体は摩擦の限界の半分ほどしか使わない（0.57 G ／ 1.2 G）。だから減速を q 倍にする床の滑りやすさは q/2（等倍の床は 1 のまま）。
+  //  原作の歩きの最高速とダッシュの速まり方の倍率は、別の数としては持たない（滑る床で足が押せる力が減る分だけ、物理で遅くなる）
+  const L2STOP = { 3: [1 / 2, 1 / 4] }, l2grip = n => (L2STOP[n - 20] || [1, 1 / 2]).map(q => q < 1 ? q / 2 : 1);
+  for (let n = 21; n <= 27; n++) SCN[n] = Object.assign(l2(n), { game: 'l2', id: 'l2:' + (n - 20), hurt: l2hurt, harm: l2harm, sight: s => e => !l2out(s, e), arm: l2armOf, cam: l2cam, grip: l2grip(n) });   // 面の名前は「l2:任務」。受ける傷の倍率は L2HURT、的の装甲は l2armOf、カメラは l2cam
 })();
