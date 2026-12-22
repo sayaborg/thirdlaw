@@ -30,27 +30,32 @@ const GM = (function () {
   //  重力のある場面 { x, up, vy, to: [横, 縦] }：横 x、着いた時より up 高い所から、縦の速さ vy で跳びこみ、to に着く（to の縦は胴の中心で、その下の床に着く）。
   //   縦の速さは空の時間の速さ κ（sim.js の airK。決定 A）を掛け、横の速さは「to に着く」から物理で決める（原作の重さは本物の 7.6 倍なので、原作の px/f のままだと行き過ぎる）
   //  無重力の場面 { at: [横, 縦], v: [横, 縦] }：そこから、その速さで流れて入る
-  //  打ち出し { push: { at: [横, 縦], up, len, v }, hold }：受け台が体の全体を押して（sim.js の shiftV。どの部分にも同じ速さの増えなので回らない）、at から up f で速さ v px/f まで速くなり、len px 進むと放す。放してから hold f は操作が効かない。fly があれば、放した高さと速さを保って横 fly まで自動で飛び、そこで操作が戻る。
-  //   v を書かなければ、操作が戻る所から to に着く速さ（上と同じ決め方）
+  //  打ち出し { push: { at: [横, 縦], up, len, v }, hold }：受け台が体の全体を押して（sim.js の shiftV。どの部分にも同じ速さの増えなので回らない）、at から up f で速さ v px/f まで速くなり、len px 進むと放す。放してから hold f は操作が効かない。
+  //   fly と to があれば（重力のある場面）、放した高さのまま横 fly まで自動で飛び、そこで操作が戻る。打ち出す速さ v は書かず、fly から落ちて to に着く速さにする（上と同じ決め方。原作の速さ × κ に近い）。打ち出しの時間 up は 1/κ 倍
   const ENTER = {
     // ステージ2（段階 0。検証 154.3 と、試作 343 で測った実）：原作は 7.33 px／f で打ち出し、放されたあと画面の横 67 から 198 まで前へ出て止まる。原作の止まり方（0.5 px／f²）は本物の噴射の 20 倍なので、同じ速さで打ち出すと止まりきれず画面の右の端に当たる。
     //  v【案】：前へ出る距離（stop。画面の横）を原作に合わせ、速さは自機の噴射で止まれる値にした（〔設計の見直し 66〕後ろへの噴射が強くなったので 5.4 → 6.7）。hold は実（左・右・上を押しつづけても 12 f 同じ動き）
     'v:1': { push: { at: [67, 122], up: 22, len: 266, v: 6.7 }, hold: 12, stop: 198 },
-    // 場面 12：艦の打ち出し機。原作は 286 から 507 まで押し、7.9 px/f で放して、縦 130 のまま 682 まで飛んで操作が戻り、落ちて 864 に着く（検証 335.1。実）。放してから 682（fly）までは、敵の機体と同じ操縦 chasePad が噴射で高さと速さを保つ。速さは 682 から落ちて 864 に着く値で、原作の 7.9 × κ とほぼ同じになる
+    // 場面 12：艦の打ち出し機。原作は 286 から 507 まで押し、7.9 px/f で放して、縦 130 のまま 682 まで飛んで操作が戻り、落ちて 864 に着く（検証 335.1。実）。放してから 682（fly）までは、敵の機体と同じ操縦 chasePad が噴射で高さと速さを保つ
     'v:12': { push: { at: [286, 130], up: 26, len: 221 }, fly: 682, to: [864, 188] },
+    // レイノス 3 面目・4a（どちらも無重力）：シャトルから出る（$2154・$21E2。検証 335.2。試作 372 で場所も測った）。原作は 3 面目が 64 f で 160 px、横 3 px/f から 2 px/f へ遅くなりながら、4a は 48 f で 48 px、横 1 px/f。
+    //  押し出される物が押す間に遅くなるのは変なので、放す時の速さまで速くして押す【案】。先に出る味方 2 機と、その間の待ち（3 面目 288 f・4a 336 f）は入れていない【未】
+    'l:3': { push: { at: [320, 488], up: 8, len: 160, v: 2 }, hold: 0 }, 'l:4a': { push: { at: [160, 91], up: 8, len: 48, v: 1 }, hold: 0 },
+    // 場面 7：原作は 67 から 250 まで押し、7.6 px/f で放して、縦 122 のまま 461 まで飛んで止まり、文が終わると操作が戻って (660, 492) に落ちる（検証 335.1 と試作 372 で測った実）。試作は文で止めない（K の決定 2026-12-22）ので、461 で止まらずに操作が戻る
+    'v:7': { push: { at: [67, 122], up: 25, len: 183 }, fly: 461, to: [660, 492] },
     'v:2': { at: [110, 150], v: [1.459, 0] }, 'v:3': { x: 9, up: 16, vy: 0, to: [69, 75] }, 'v:4': { at: [992, 1904], v: [2, 0] }, 'v:10': { x: 128, up: 115, vy: 0, to: [128, 235] }, 'v:11': { x: 16, up: 48, vy: 0, to: [62, 443] },
     'v:13': { x: 16, up: 48, vy: 0, to: [62, 187] }, 'v:14': { x: 16, up: 149, vy: 2, to: [177, 907] }, 'v:15': { x: 16, up: 0, vy: 2, to: [104, 139] }, 'v:16': { x: 128, up: 19, vy: 0, to: [128, 395] }, 'v:17': { x: 16, up: 32, vy: 2, to: [133, 1451] } };
   const G0V = 0x2600 / 65536;   // ヴァルケンの空の重さ px/f²（原作 $82:EA5B に渡す値）
   const throwV = (dx, vy, h) => { const G = G0V * PX * 3600 * A.airK(G0V, PX) ** 2; return dx * G / (vy + Math.sqrt(vy * vy + 2 * G * h)) || 0; };   // 縦の速さ vy で h m 高い所から放して、dx m 先に着く横の速さ。G：この面の重さ（κ² × 原作の重さ）
   // 打ち出しの 1 拍（w.enter：off は放した印、hold は操作が戻るまでの f）。操作の効かない間は、押していない入力か、自動で飛ぶ操縦（fly）を返す
-  function enterTick(w, inp) { const q = w.enter, m = w.m, F = A.gameUnits('v').fps; if (!q) return inp; const P = q.E.push;
-    if (!q.off) { q.t += DT * F; A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) q.off = 1; } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; return inp; }
+  function enterTick(w, inp) { const q = w.enter, m = w.m; if (!q) return inp; const P = q.E.push;
+    const { px: PX, fps: F } = A.gameUnits(STAGES[w.stage].game); if (!q.off) { q.t += DT * F * q.k; A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) q.off = 1; } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; return inp; }
     if (q.off && q.E.fly) return A.chasePad(m, [q.v, 0], [0, q.y - m.y]);
-    return { mx: 0, my: 0, jump: false, noBrake: inp.noBrake }; }
-  function enterStage(w, E) { const s = w.st, m = w.m, P = m.P, vpf = A.gameUnits('v').vpf, at = E.push ? E.push.at : E.at, to = at || E.to, h = (E.up || 0) * PX;
+    return { mx: 0, my: 0, jump: false, noBrake: !q.off || inp.noBrake }; }   // 押されている間は、止まろうとする噴射をしない（無重力で体が傾いた）
+  function enterStage(w, E) { const s = w.st, m = w.m, P = m.P, { px: PX, vpf } = A.gameUnits(STAGES[w.stage].game), at = E.push ? E.push.at : E.at, to = at || E.to, h = (E.up || 0) * PX;
     let x = s.X(at ? at[0] : E.x), vx, vy; const y = at ? s.Y(at[1]) : A.groundAt(s.X(to[0]), s.Y(to[1])) + P.hStand - P.hip[1] + h;
     for (let k = 0; k < 32 && A.solidAt(x + P.box[0], y); k++) x += PX;   // 壁ぎわ（場面 4 の艦の壁、場面 14 の戸口）から入る所は、体の左の端が壁から出る所まで寄せる
-    if (E.push) { w.enter = { E, t: 0, x0: x, y, v: E.push.v ? E.push.v * vpf : throwV((E.to[0] - E.fly) * PX, 0, y - A.groundAt(s.X(E.to[0]), s.Y(E.to[1])) - P.hStand + P.hip[1]), hold: E.hold }; vx = vy = 0; }
+    if (E.push) { const k = E.fly ? A.airK(G0V, PX) : 1; w.enter = { E, t: 0, k, x0: x, y, v: E.fly ? throwV((E.to[0] - E.fly) * PX, 0, y - A.groundAt(s.X(E.to[0]), s.Y(E.to[1])) - P.hStand + P.hip[1]) : E.push.v * vpf, hold: E.hold }; vx = vy = 0; }
     else if (E.at) { vx = E.v[0] * vpf; vy = E.v[1] * vpf; }
     else { vy = E.vy * vpf * A.airK(G0V, PX); vx = throwV(s.X(to[0]) - x, vy, h); }
     const dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; f.st = 'AIR'; } A.shiftV(w, vx - m.vx, vy - m.vy); }

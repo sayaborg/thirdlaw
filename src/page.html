@@ -471,7 +471,7 @@ const ART = /*ART*/;
     const DRAW = {
       turret: en => { if (en.ang !== undefined) SPD(en.art || 'barrel', en.x, en.y, en.ang); else if (en.art === 's2turret') SP('s2turret', en.x, en.y, 0); },   // 砲身は自機へ向く。絵は砲台の art（ステージ2 の回る砲台は s2turret、ほかは砲身 barrel）
       sec: () => {},   // 壊せる区画は手前の面の絵
-      wall: en => { const n = Math.ceil(en.len / 16); for (let k = 0; k < n; k++) SP('s3wall', en.x, en.y - (8 + Math.min(16 * k, en.len - 8)) * PX, 0); },
+      wall: en => { for (let k = Math.ceil(en.len / 16) - 1; k >= 0; k--) SP(k ? 's3wall' : 's3wallTip', en.x, en.y - Math.max(8, en.len - 8 - 16 * k) * PX, k && en.hp < 36 ? 1 : 0); },   // 隔壁（$82:BF52）：下の端の 1 段から上へ 16 px ずつ積む。残り 36 より少ないと、下の端のほかの段が壊れかけの絵（検証 346.5。〔訂正 試作 371〕前は上から同じ絵を並べ、耐久を見なかった）
       laun: en => { SP('s3laun', en.x, en.y, 0, false, -en.ang + Math.PI); },   // 部屋の中心へ向けて回す（向きは仮）
       door: en => { SP('s3door', en.x, en.y + 5 * PX, 0); },
       rail: en => { SP('s3rail', en.x, en.y, en.fr || 0, en.x > w.m.x); },
@@ -532,7 +532,7 @@ const ART = /*ART*/;
     if (showJ) { // 開発用：原作の物体の配置（種類ごとに色分け）
       const KC = {"2": "#6a6a6a", "10": "#ff9d2e", "14": "#39d0ff", "16": "#ff3b3b", "20": "#c77dff", "22": "#ffffff", "24": "#ff5fd2", "26": "#ff2020"};
       for (const en of w.enemies) if (en.hp > 0 && en.ang !== undefined) PL(ax(en.x), ay(en.y), ax(en.x + Math.cos(en.ang) * 2.5), ay(en.y + Math.sin(en.ang) * 2.5), '#ff4d4d', 1);
-      for (const en of w.enemies) if (en.hp > 0 && en.hp0) { const x = ax(en.x), y = ay(en.y) - kindOf(en).barY; if (x > -10 && x < VW + 10) R(x - 6, y - 10, Math.round(12 * en.hp / en.hp0), 1, '#ff4d4d'); }
+      for (const en of w.enemies) if (en.hp > 0 && en.hp0 && !en.pass) { const x = ax(en.x), y = ay(en.y) - kindOf(en).barY; if (x > -10 && x < VW + 10) R(x - 6, y - 10, Math.round(12 * en.hp / en.hp0), 1, '#ff4d4d'); }
       for (const [mx, my, k] of STAGES[stage].marks || []) { const x = ax(mx), y = ay(my); if (x < -4 || x > VW + 4 || y < -4 || y > VH + 4) continue;   // 面の表の欄 marks：原作の配置の印 [x, y, 種類]（m）
         const c = KC[k] || '#ffff00'; R(x - 3, y, 7, 1, c); R(x, y - 3, 1, 7, c); }
     }

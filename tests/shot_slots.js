@@ -1,4 +1,4 @@
-// 敵の弾の居られる範囲と、同時に居られる数（sim.js の GAME_U の keep・slots。試作 347。検証 117・160・299）
+// 弾の居られる範囲と、敵の弾が同時に居られる数（sim.js の GAME_U の keep・slots。試作 347。検証 117・160・299）
 const S = require('../src/sim.js'), { play, frame } = require('./world.js');
 const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) process.exitCode = 1; };
 const put = (w, x, y, o) => { const q = Object.assign({ x, y, vx: 0, vy: 0, life: 9, big: 0, own: 0, dmg: 0, thru: 1 }, o); w.shots.push(q); return q; };
@@ -19,3 +19,9 @@ for (const [st, n] of [['v:7', 10], ['l:2', 10], ['l2:1', 32]]) {
     const e = { type: 'suit', x: w.m.x + 20, y: 0, hp: 1e9, hp0: 1e9, face: -1, arms: S.valkenArms(), pilot: (a, q) => ({ mx: 0, jump: false, fire: true, ax: w.m.x, ay: w.m.y }) }; w.enemies = [e]; let shot = 0, jmax = 0; const seen = new Set();
     for (let f = 0; f < 240; f++) { if (full) { w.shots = w.shots.filter(q => q.fill); while (w.shots.length < 10) put(w, w.m.x, w.m.y + 40, { fill: 1 }); } frame(w, { mx: 0, my: 0 }); for (const q of w.shots) if (!q.fill && !seen.has(q)) { seen.add(q); shot++; } if (e.w) jmax = Math.max(jmax, e.w.m.rcv || 0); } return [shot, jmax]; };
   const a = run(true), b = run(false); say(a[0] === 0 && a[1] === 0 && b[0] > 5 && b[1] > 0, '敵の機体の武器：枠が埋まっている 4 秒に ' + a[0] + ' 発・反動 ' + a[1] + '、空いている 4 秒に ' + b[0] + ' 発・反動の最大 ' + b[1].toFixed(2)); }
+// 4. 自機の弾も画面の外で消える（検証 348.3。試作 373）：敵のいない面で右と上へ撃ち続け、端から外へ出たいちばん遠い所（1 f に進む分だけは越える）
+for (const [st, r, t] of [['v:7', 16, 16], ['l:7b', 32, 32], ['l2:1', 16, 16]]) { const far = [0, Math.PI / 2].map(aim => { const w = play(st, { enter: false }), px = S.GAME_U[w.game].px; let d = 0, n = 0; w.ghost = 1;
+    for (let f = 0; f < 240; f++) { w.enemies = []; frame(w, { mx: 0, my: 0, aim, fire: f % 6 < 3 || f > 60 }); w.m.aim = aim; const v = S.viewOf(w); for (const q of w.shots) if (q.own) { n++; d = Math.max(d, (aim ? q.y - v[3] : q.x - v[1]) / px); } } return [d, n]; });
+  say(far[0][0] <= r + 1 && far[1][0] <= t + 1 && far.every(a => a[1] > 10), '自機の弾 ' + st + '：画面の端から外へ、右 ' + far[0][0].toFixed(0) + '・上 ' + far[1][0].toFixed(0) + ' px まで（原作 ' + r + '・' + t + '）'); }
+{ const w = play('v:7', { enter: false }), v = S.viewOf(w), px = S.GAME_U.v.px, m = w.m; w.ghost = 1; m.wv.lv[2] = 1; m.wv.cur = 2; w.enemies = []; frame(w, { mx: 0, my: 0, fire: true }); const q = w.shots.find(o => o.own), at = (x, y) => S.shotGone(w, { ...q, x: v[0] + x * px, y: v[3] - y * px });
+  say(!at(-95, 100) && at(-97, 100) && !at(351, 100) && at(353, 100) && !at(100, -63) && at(100, -65) && !at(100, 319) && at(100, 321), 'ヴァルケンのミサイル：横 −96〜352・縦 −64〜320 px の外で消える（原作の箱 $83:867B）'); }

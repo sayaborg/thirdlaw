@@ -95,7 +95,7 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   const ok = res.join('|') === 'なし・前 8|盾・前 0|盾・後ろ 8' && gone;
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 14 の飛ぶ物と盾（傷）：' + res.join('・') + '、当たった物は' + (gone ? '消える' : '残る') + '（原作：盾なら傷なし・どれも消える。盾は前だけ：K の決定）'); if (!ok) process.exitCode = 1; }
 // 8. 時間の表（$83:A486。検証 135。試作 290）：場面の始めから数えて 161・257・289・385・513・641・897・961 f に、表の縦（画面）と縦の速さで出る。横は画面 286
-{ const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const got = [], seen = new Set();
+{ const w = play('v:7', { enter: false }), s = w.st, m = w.m; w.ghost = true; const got = [], seen = new Set();   // enter：打ち出しの間は画面が動き、画面の縦が 1 f 分ずれて読めるので、立って始める
   for (let f = 0; f < 1000; f++) { frame(w); for (const e of s.fly) if (!seen.has(e)) { seen.add(e); got.push([s.f7, Math.round(s.my(e.y) - s.camT), e.vyp, Math.round(s.mx(e.x) - s.camL)]); } }
   const T = [[161, 128, 0.25], [257, 192, -0.875], [289, null, 0], [385, 64, 0.25], [513, 160, -0.25], [641, 64, 0.125], [897, 128, 0.1875], [961, 176, -0.875]];
   const ok = got.length === 8 && T.every((r, i) => got[i][0] === r[0] && (r[1] === null || Math.abs(got[i][1] - r[1]) <= 1) && got[i][2] === r[2] && Math.abs(got[i][3] - 286) <= 4);
