@@ -20,7 +20,7 @@ const A = m => ({ aimX: m.x + 100, aimY: m.y });
     ok = ok && Math.abs(on - T[n][0]) <= 1 && Math.abs(back - T[n][1]) <= 2; out.push(n + '：' + on + '・' + back); }
   say(ok, '機体ごとの過熱まで・戻るまで（f）：' + out.join('、') + '（原作 ' + Object.entries(T).map(q => q[0] + '：' + q[1].join('・')).join('、') + '）'); }
 { const { w, m } = mk('MG-120'); m.fuel = 0.5; m.hot = false; const f0 = m.fuel; for (let f = 0; f < 60; f++) frame(w, {}); const g = (m.fuel - f0) * 12544 / 60; say(Math.abs(g - 64) < 0.5, 'LEYNOS 2 の地上の冷め方：1 f に ' + g.toFixed(1) + '（原作 64）'); }
-{ const v = S.newWorld().m, l = S.newWorld(S.PSETS.leynos).m; say(v.P.fuelHot === 0 && l.P.fuelHot === 0 && v.P.fuelT === 2.5 && v.P.fuelRe === 1.5, 'ヴァルケン・レイノスの噴射は前のまま（2.5 秒・1.5 秒、過熱なし）'); }
+{ const v = S.newWorld().m, l = S.newWorld(S.PSETS.leynos).m; say(v.P.fuelHot === 0 && l.P.fuelHot === 0 && l.P.fuelT === v.P.fuelT && v.P.fuelT === 101 / 60 && v.P.fuelRe === 0, 'ヴァルケン・レイノスの噴射は原作の値（101 フレーム、着地で満タン、過熱なし。検証 304）'); }
 // 5. 会心のあとは 112 f 待つ
 { const { w, m } = mk('MG-120'); w.ghost = 0; const t = c => { m.hp = 400 * w.dmgJ; w.hurtF = S.clockOf(w); w.hurtCrit = c; const h = m.hp; let n = 0; while (m.hp <= h && n < 200) { frame(w, {}); n++; } return n; }, a = t(false), b = t(true); say(a >= 63 && a <= 69 && b >= 111 && b <= 117, '耐久が戻り始めるまで：ふつう ' + a + ' f・会心 ' + b + ' f（原作 67・115）'); }
 process.exit(bad ? 1 : 0);

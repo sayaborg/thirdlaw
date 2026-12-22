@@ -319,11 +319,9 @@
   const L2BOOM = { s8: { len: 22, br: 8 }, s16: { len: 34, br: 16 }, crawl: { len: 15, br: 16 } };
   const MSLPW = { r14: [11, 8, 's8'], duel4: [11, 17, 's8'], big: [28, 1, 's8'], r11: [48, 12, 's16'], r19: [9, 6, 's16'] };   // [当たりの傷, 爆発の 1 f の傷, 爆発の種類 L2BOOM]（〔訂正 試作 259〕前は 3 つ目・4 つ目に長さと点の間を別々に持ち、r11・r19 の長さを 22 としていた（正しくは 34）。big の長さ 24 も種類 s8 の 22 にそろえた）   // 〔訂正 試作 228〕傷は式の値（前は ×1.5 の値）   // r19：R19 添え値 0（当たり 200・爆発 116 → 式の傷 9・6。解析 58 の 3 章。爆発の長さは 22 f【推定】）
   //  off：〔訂正 試作 259〕この注の「画面の外 320 px【推定】」は古い。画面の外の決まりは L2OFF（画面の中心から横 480・縦 336 px。検証 76 章）
-  // 自機の当たりの箱（物 $06018968 の r11＋32 の表。検証 27.1。プ）：中心は自機の足もとから前へ at[0]・上へ at[1] px、半幅 half px の 1 つ。任務 6 は上へ 20（L2DEF の欄 me）。
-  //  物の点がこの箱に入れば当たり（|差| < 半幅）。大きさ r px の物は箱を各辺 r 広げて見る（誘導弾と爆弾は点 1 つで r ＝ 0。R16 の子の物 kid.hr は ±16 の 9 点で 16。〔訂正 試作 260〕前は 8【推定】。検証 77.3。r は物の当たりの点の表の広がりで、物の表（ROCK・R4・R16.kid）がそれぞれ持つ。誘導弾は点 1 つ）
-  const L2ME = { at: [2, 16], half: [8, 16] };
-  const meAt = (s, w) => { const m = w.m, a = L2DEF[s.n].me || L2ME.at, foot = Math.min(...m.feet.map(f => f.y)); return [m.x + m.facing * a[0] * PX, foot + a[1] * PX]; };
-  const hitMe = (s, w, x, y, r) => { const c = meAt(s, w), H = L2ME.half; return Math.abs(x - c[0]) < (H[0] + r) * PX && Math.abs(y - c[1]) < (H[1] + r) * PX; };
+  // 物の点（大きさ r px なら各辺 r 広げた箱）が自機の形に触れたか：ほかの当たりと同じ機体の形（sim.js の touchMe）で見る。r は物の当たりの点の表の広がりで、物の表（ROCK・R4・R16.kid）がそれぞれ持つ（誘導弾と爆弾は点 1 つで 0、R16 の子の物は 16。検証 77.3）
+  //  〔訂正 設計の見直し 62〕前は原作の自機の箱（足もとから前へ 2・上へ 16 px、半幅 8×16。検証 27.1・309）をここだけに持っていた
+  const hitMe = (s, w, x, y, r) => A.touchMe(w, [x - r * PX, y - r * PX, x + r * PX, y + r * PX]);
   // 爆発（誘導弾と大きな飛ぶ艇の爆弾が変わる物。検証 27.1。プ）：その場に止まり、len f のあいだ、3×3 の点（中心から横・縦 −br・0・＋br px）のどれかが自機の箱に入れば毎 f dmg。
   //  点の間 br は出した物が決める（誘導弾の r11＋2 が 2 なら 16、ほかは 8。MSLPW の 4 つ目。QZ の $060A1BAC の 16 は部品の種類 0 の銃で任務 7 のどの部品も使わず、部品 101〜103 は 8（検証 78.2。プ。〔試作 260〕【推定】を外した）。大きな飛ぶ艇の爆弾は R4.br＝8【推定：爆弾の点の表は読んでいない】）。〔訂正 試作 241〕前は「自機の箱と半径 16 px【推定】」
   //  〔訂正 試作 259〕点の間と長さは爆発の種類（L2BOOM）で決まる。誘導弾は MSLPW の 3 つ目、爆弾は R4.bomb の 5 つ目（茶 s16・緑 crawl。検証 76・77 章）。上の「R4.br＝8【推定】」は誤り
@@ -649,7 +647,7 @@
       e.vy = Math.min(6, e.vy + L2GR); e.x += e.vx * PX; e.y -= e.vy * PX;
       const g = e.vy > 0 && onGround(e, q[0]); if (g != null && g !== false) { e.y = g + q[0] * PX; const d = 4 * PX, th = Math.atan2(-(A.groundAt(e.x + d, e.y) - A.groundAt(e.x - d, e.y)), 2 * d), c = Math.cos(th), sn = Math.sin(th), a = e.vx, b = -e.vy; e.vx = Math.min(a * c - b * sn, -15 / 16); e.vy = -Math.abs(a * sn + b * c); }   // 地面で跳ねる（$060A9838。解析 56 の 8 章。プ＋実）：速さ (横, −縦) を地形の傾き（画面の向き、下が正）で回す。大きさは変わらない。横はいつも左へ 15/16 px／f 以上、縦は上向き
       if (s.mx(e.x) < 20) { e.hp = 0; e.gone = 1; return; }   // 地図の左の端で消える（実）
-      if (hitMe(s, w, e.x, e.y, q[1])) { A.hurt(w, q[2]); e.hp = 0; } },   // 自機に当たると割れる（自機の箱 L2ME を当たりの点の広がりだけ広げて見る）
+      if (hitMe(s, w, e.x, e.y, q[1])) { A.hurt(w, q[2]); e.hp = 0; } },   // 自機に当たると割れる（当たりの点の広がりだけ広げて見る）
     r6(s, w, e) { const m = w.m, Q = R2F, a0 = GLT.bAcc[gl1(w)] * 3 / 16, side = m.x > e.x ? 1 : -1, dx = (m.x - e.x) / PX, dy = (m.y - e.y) / PX;   // 上の R2F
       const wob = k => { const [dp, sh] = Q.wob[k]; e.wp = (e.wp || 0) + dp; return Q.amp * 2 ** (6 - sh) * Math.sin(e.wp * 2 * Math.PI / 1024) * PX; };
       const acc = c => { e.vx = A.clamp(e.vx + e.ax, -c[0], c[0]); e.vy = A.clamp(e.vy + e.ay, -c[1], c[1]); e.x += e.vx * PX; e.y += e.vy * PX; };
@@ -994,7 +992,7 @@
     //   会話 1＝区域 2 の人型（鍵 6128、添え値 1）を見つけた時、7＝置き場の命令 −10、13＝種類 13（L2GEN）の時間切れ。最後の敵（耐久力 10000）は中心の横 −480 に出て、敵が 0 で会話 17、任務の終わり。
     //   2 本目の道は時計の処理 $06037C34（会話 1 から数え、任務 3 の印が無ければ時計 15 で会話 9、時計 30 で会話 8）。時計を 0 にする所は最後の敵の段と同じ数えにした【推定】
     //  〔訂正 試作 253〕前は「右の端まで進み、敵がいなくなると最後の敵（耐久力 10000）が出る。倒すと終わり」（欄 late・lateClear。解析 15）。原作は右から左へ戻る面で、段階の処理が進める
-    26: { me: [2, 20], win: 'drop', seq: [[{ if: { cx: 5120 }, mark: [['a12', { rel: 1 }]] }, { if: { cx: 5120, none: 1 }, to: [[1, 8192, 8]] }, { if: { cx: 7488 }, to: [[0, 7168, 7]], grav: 1 }, { if: { idle: [7] }, route: [1024, 1536] },
+    26: { win: 'drop', seq: [[{ if: { cx: 5120 }, mark: [['a12', { rel: 1 }]] }, { if: { cx: 5120, none: 1 }, to: [[1, 8192, 8]] }, { if: { cx: 7488 }, to: [[0, 7168, 7]], grav: 1 }, { if: { idle: [7] }, route: [1024, 1536] },
       ...[[7872, 9216, 7680], [8896, 10240, 8704], [9920, 11264, 9728], [10944, 11776, 10752]].map(q => ({ if: { idle: [8, 9], beats: 600, cx: q[0] }, to: [[1, q[1], 8], [0, q[2], 9]] })),   // 区画ごとに右と左を組で（10 秒たってから次を開ける。物の番号 8 右・9 左は【推定】）
       { if: { cx: 11456, cy: 1760, idle: [7] }, to: [[2, 1536, 7], [3, 3072, 8]], mark: [['a9', { rel: 1 }], ['a12', { rel: 1 }]] }, { if: { idle: [7] }, to: [[1, 14336, 7]] }, { if: { talk: [7, 13] }, to: [[0, 12032, 8]] },   // 11456 px の段（$060376C0）：上下の限界と、味方 9〜18 を放す（物＋50 に 1。検証 264.2。〔設計の見直し 50〕前は限界だけ）。「物 7 が空」は原作の手伝いの枠（r7 の ＋40）の空き   // 会話 7・13＝人型 R21 を見つけた
       { if: { talk: [8] } }, { if: { quiet: 480 }, to: [[1, 15872, 7]], talk: 3 }]] },   // R21 を倒した会話 8 のあと 480 拍で右を開け会話 3。〔訂正 試作 223〕最後は艦が落ちて画面から消えると終わる（R22 の演出。解析 55 の 14 章）。前の「最後の 4 つ（部品）を壊すと終わる」は誤り
@@ -1123,6 +1121,6 @@
     status(s, w) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.done).length; return '　GL-' + (s.gl || 3) + '　EP' + s.ep + '　DP' + Math.round(w.hurtSum / w.dmgJ) + (d.win === 'base' ? (s.base ? '　基地の中（出した ' + s.made + '/' + d.base.made + '、残り ' + s.act.length + '）' + (s.boss5 && s.boss5.hp > 0 ? '　最後の敵 ' + Math.ceil(s.boss5.hp) + '/' + s.boss5.hp0 : '') : '　前線基地へ') : d.win === 'all' ? '　敵 残り ' + left : d.win === 'duel' ? '　試合' + (s.foe ? '　相手 ' + Math.max(0, Math.ceil(s.foe.hp)) + '/' + d.duel[Math.min(s.round, d.duel.length - 1)] : '') : d.escort ? (s.cars ? '　補給部隊 ' + s.cars.filter(c => c.hp > 0).length + ' 台（' + s.cars.map(c => Math.max(0, Math.ceil(c.hp))).join('・') + '）' : '　補給部隊と合流せよ') : d.win === 'drop' ? (s.cut22 ? '　艦が離れていく' : '　要塞の奥へ（敵 残り ' + left + '）') : d.win === 'boss' && s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/10000' : (s.boss5 ? '　大きい敵 ' + Math.max(0, Math.ceil(s.boss5.hp)) + '/' + d.late[1] : '　右の端へ（敵 残り ' + left + '）')); } });
   // 試験の操作：限界を地図の端まで開け、置き場の命令 −5〜−8 も済んだことにする（自機を先の所へ運ぶ試験は、そこまでの組を一度に越えるので、原作では先に済んでいる限界の変化が運んだ所で起きるため）。遊びの決まりには使わない
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
-  V.kit.l2t = { L2TIE, l2tie, l2fx, l2need, l2free, l2edge, meAt, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2talking };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
+  V.kit.l2t = { L2TIE, l2tie, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2talking };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
   for (let n = 21; n <= 27; n++) SCN[n] = Object.assign(l2(n), { game: 'l2', id: 'l2:' + (n - 20), hurt: l2hurt, harm: l2harm, sight: s => e => !l2out(s, e), arm: l2armOf, cam: l2cam });   // 面の名前は「l2:任務」。受ける傷の倍率は L2HURT、的の装甲は l2armOf、カメラは l2cam
 })();
