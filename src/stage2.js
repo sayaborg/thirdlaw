@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { VPTS, mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt, chasePad, wayTo, shiftV };
+  const A = node ? require('./sim.js') : { pxBoxes, VPTS, mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt, chasePad, wayTo, shiftV };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -84,12 +84,12 @@ const S2 = (function () {
   // 触れる物：相手の箱（中心から横 ±hx・縦 ±hy px）と自機の胴体の形が重なるか（sim.js の touchMe。設計の見直し 24）。〔訂正〕前は原作の自機の箱 ±10・±20 を足した決まった数（試作 216）
   const box = (e, hx, hy) => [e.x - hx * PX, e.y - hy * PX, e.x + hx * PX, e.y + hy * PX];
   const touch = (w, e, hx, hy) => A.touchMe(w, box(e, hx, hy));
-  const mk = (s, type, hp, hr, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hr: [hr[0] * PX, hr[1] * PX], vx: 0, vy: 0, age: 0, x: 0, y: 0, cd: 0 }, o);
+  const mk = (s, type, hp, box, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hb: A.pxBoxes(box, PX), vx: 0, vy: 0, age: 0, x: 0, y: 0, cd: 0 }, o);
   // 物理の機体（段階 4）：種類 $1E・$22・$28 は、原作の決まり（MOVE の行）で動く画面の位置と速さ（e.sx・e.sy・e.vx・e.vy。px と px／f、縦は下が正）をそのまま計画として進め、
   //  機体はその計画の位置と速さ（画面の動く速さ s.cv を足した世界の値）を、共通の操縦 chasePad で追う（自機と同じ無重力の噴射口。値の組 v30・v34・v40 は噴射が原作の加速から）。
   //  機体の位置 e.x・e.y は物理が決める（place で計画の位置へ置かない）。弾は機体の位置から出る。計画の世界の位置は e.plan（tools/plan_gap.js が離れ方を測る）
   const SUIT = { e1e: 'v30', e22: 'v34', e28: 'v40' };
-  const suit = (s, type, hp, hr, o) => { const e = mk(s, type, hp, hr, o); place(s, e); const cv = s.cv || [0, 0];
+  const suit = (s, type, hp, box, o) => { const e = mk(s, type, hp, box, o); place(s, e); const cv = s.cv || [0, 0];
     return Object.assign(e, { pset: SUIT[type], cen: 1, air: 1, vx0: e.vx * VPF + cv[0], vy0: -e.vy * VPF + cv[1], plan: { x: e.x, y: e.y }, pad: { mx: 0, my: 0, jump: false }, pilot: (w2, q) => q.pad }); };
   const drive = (s, e) => { e.sx += e.vx; e.sy += e.vy; const q = e.plan; q.x = wx(s, e.sx); q.y = wy(s, e.sy);   // 計画を 1 フレーム進め、機体はそれを追う
     const m = e.w && e.w.m, v = [e.vx * VPF + s.cv[0], -e.vy * VPF + s.cv[1]]; let x = q.x, y = q.y;
@@ -100,7 +100,7 @@ const S2 = (function () {
   const S2IN = { y: [64, 63], tx: 184 };
   function spawn(w, o) {
     const s = w.st, k = o[0], E = w.enemies, n = E.length;
-    if (k === 0x1C) E.push(mk(s, 'rock', 12, [12, 12], { x: X(o[1]), y: Y(o[2]) }));
+    if (k === 0x1C) E.push(mk(s, 'rock', 12, [16, 16], { x: X(o[1]), y: Y(o[2]) }));
     else if (k === 0x1E) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), e = suit(s, 'e1e', 80, [15, 14], { sx: 272, sy: y, grp: (o[3] >> 1) & 1, tx: (y & 15) + S2IN.tx, ty: y }); e.seg = aimSeg(s, e); E.push(e); }
     else if (k === 0x22) E.push(suit(s, 'e22', 120, [22, 20], { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0, grp: 0 }));
     else if (k === 0x28) E.push(suit(s, 'e28', 80, [16, 14], { sx: E28.in.x, sy: S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), ph: 0, vx: E28.in.v, tx: E28.in.tx }));
@@ -111,10 +111,10 @@ const S2 = (function () {
     if (E.length > n) E[n].pts = A.VPTS[k];
   }
   function spawnBoss(w) {
-    const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: BOSS_IN.x, sy: BOSS_IN.y, y0: BOSS_IN.y, tx: B2T.start[0], ty: B2T.start[1], pts: 280 /* 直の値（$82:B0E1） */, aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
+    const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [[-64, 144, -64, 48], [16, 64, -16, 32]], { sx: BOSS_IN.x, sy: BOSS_IN.y, y0: BOSS_IN.y, tx: B2T.start[0], ty: B2T.start[1], pts: 280 /* 直の値（$82:B0E1） */, aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = [];
-    for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [14, 14], { sx: 181, sy: 320, j, c: 0, gun: A.rnd(s) < 0.5 ? 1 : 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
-    b.pod = mk(s, 'bpod', POD.hp, POD.hr, { ph: 0, c: POD.wait });
+    for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [16, 16], { sx: 181, sy: 320, j, c: 0, gun: A.rnd(s) < 0.5 ? 1 : 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
+    b.pod = mk(s, 'bpod', POD.hp, POD.box, { ph: 0, c: POD.wait });
   }
   // ボスの出てくる段（検証 191。プ＋実：$84:A603〜$A646）。段はボスの欄 aim（原作の ＋28）が持つ：'wait'（$A603）は動かず、ボスと自機の横の差が near 未満になった f に、
   //  数え（＋12）を 0 にして時刻表を始め、会話 $8C9F を出して 'in'（$A62B）へ。'in' は毎 f 左へ 1 px、縦は置いた高さ ＋（乱数 & 7）。時刻表の 96 f の行が 'grab'（$A646）にして止まる。
@@ -251,9 +251,9 @@ const S2 = (function () {
   // ボスの場の物（$82:AF07。検証 120 章。プ）：ボスと一緒に作られ、数え wait（291）f 待つ。待ちが明けたら毎 f、
   //  ボスが自機より far（368）px 以上右なら、画面の右（横 x・縦は自機）から横 vx px／f で飛ぶ。そうでなく岩の並びが表 0（b.lay 'tbl'・b.sel 0）なら、
   //  ボスの down（48）px 上から 1 px／f で down f 降り（横はボスに付く。降りる間は当たりの無い飾り w.deco）、そこから横 0 で飛ぶ。
-  //  飛ぶ間は耐久力 hp・箱 hr で敵の並びにいて、横の速さを毎 f acc 減らす（縦は動かない）。画面の横 out 未満へ出る・自機に触れる（傷 dmg。押す力は無い）・壊れる、で待ちへ戻る（数え 0）。
+  //  飛ぶ間は耐久力 hp・箱 box で敵の並びにいて、横の速さを毎 f acc 減らす（縦は動かない）。画面の横 out 未満へ出る・自機に触れる（傷 dmg。押す力は無い）・壊れる、で待ちへ戻る（数え 0）。
   //  〔訂正 試作 286〕前はボスの段 1 で 1000 f ごとに種類 $28 の機体（耐久 50）をボスの位置から出していた。原作にその処理は無い
-  const POD = { wait: 291, far: 368, x: 272, vx: -2, down: 48, acc: 0.0625, hp: 50, hr: [16, 8], out: -24, dmg: 12 };
+  const POD = { wait: 291, far: 368, x: 272, vx: -2, down: 48, acc: 0.0625, hp: 50, box: [16, 8], out: -24, dmg: 12 };
   const podFly = (w, p, x, y, vx) => { Object.assign(p, { ph: 2, sx: x, sy: y, vx, hp: POD.hp, hp0: POD.hp }); place(w.st, p); w.enemies.push(p); };
   const podWait = p => { if (p.hp > 0) p.hp = -1; p.ph = 0; p.c = 0; };   // 敵の並びからは hp ≦ 0 で外れる（tick の最後）
   function pod(w, b, psx, psy) { const s = w.st, p = b.pod, P = POD;
@@ -264,7 +264,7 @@ const S2 = (function () {
     if (p.ph === 1) { p.sx = b.sx; p.sy++; place(s, p); if (--p.c <= 0) { w.deco.splice(w.deco.indexOf(p), 1); podFly(w, p, p.sx, p.sy, 0); } return; }
     if (p.hp <= 0) return podWait(p);   // 自機の弾で壊れた（爆発は当たりの係が出す）
     p.vx -= P.acc; p.sx += p.vx; place(s, p);
-    if (touch(w, p, P.hr[0], P.hr[1])) { A.hurt(w, P.dmg); p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); return podWait(p); }
+    if (touch(w, p, P.box[0], P.box[1])) { A.hurt(w, P.dmg); p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); return podWait(p); }
     if (p.sx < P.out) podWait(p);
   }
   function win(w) { const s = w.st; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock' || e.type === 'bpod') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); }

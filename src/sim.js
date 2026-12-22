@@ -382,7 +382,8 @@ const hpN = w => w.m.hp / w.dmgJ;   // 耐久力を面の作品の単位で（�
 
 // 自機側の弾が敵の箱に入っているか（敵の種類ごとの箱）
 // ── 敵の当たりの箱（弾が当たる範囲）。[左, 下, 右, 上]：敵の位置からの m（2026-12-16 案 F：当たりは箱だけで決める）──
-// 敵が箱を持てばそれ：suitBox ＝ [半幅, 下, 上]（歩く機体）、hr ＝ [半幅, 半高]・ho ＝ 中心のずれ。持たない敵は種類の表 KINDS の box
+// 〔試作 367〕物が箱を持てばそれ：hb ＝ 箱の並び（原作の箱の行から pxBoxes で作る。どれかに入れば当たり）。mirB：向き face が左なら横を返す（レイノス2。$060209A2。ヴァルケンは向きを見ない）。持たない物は種類の表 KINDS の box。
+//  物理の体を持つ機体は、箱でなく体の形で当たる（hitEn）。前は suitBox・hr・ho の 3 つの書き方があり、箱を 1 つしか持てなかった（検証 339〜341 章）
 // ── 物の種類の表 KINDS（段階 3。structure-proposal 2.2）。物理が自分で動かす種類の行。表に無い種類は '_'（固定砲台）──
 //  form：PLAN 6.2 の 3 形（mech＝脚のある機体・body＝剛体・terrain＝地形に付く物）。pilot：機体の操縦者（既定。物が en.pilot を持てばそちら）
 //  step：mech 以外を 1 歩動かす関数。box：当たりの箱 [左, 下, 右, 上]（m。前の EN_BOX）。円盤・箱・砲台は原作の表の箱（pxBox。検証 190：砲台 $83:9301 は 48×48、箱 $83:CDD0 は 20×20、円盤 $83:8014 は 32×32、どれも位置が中心。〔訂正 試作 300〕前は 18.6×18.6・17×17・31×26 px【仮】）。suit・walker の box は物理の体を持つ機体では使わない（hitEn は胴体の形）。shield：盾の箱 [前の近い端, 遠い端, 足元から下, 上]（m）
@@ -391,6 +392,8 @@ const hpN = w => w.m.hp / w.dmgJ;   // 耐久力を面の作品の単位で（�
 // 原作の当たりの箱（横の始め, 幅, 縦の始め, 高さ。物の位置からの px、縦は下が＋。ヴァルケン $82:84F4 の表の 1 行。検証 190）を、試作の箱 [左, 下, 右, 上]（m、上が＋）へ。
 //  px：1 px の長さ。dy：試作の置き場を原作の位置から下げた px（箱は原作の位置に付くので、その分上へ）
 function pxBox(b, px, dy = 0) { return [b[0] * px, -(b[2] + b[3] - dy) * px, (b[0] + b[1]) * px, -(b[2] - dy) * px]; }
+//  boxes：箱の並び（どれかに入れば当たり）。書き方は 原作の 1 行 [横の始め, 幅, 縦の始め, 高さ]・その行の並び・真ん中の箱 [横の半分, 縦の半分]（＝[−a, 2a, −b, 2b]）
+function pxBoxes(q, px, dy) { return !q.length ? [] : (Array.isArray(q[0]) ? q : [q.length === 2 ? [-q[0], 2 * q[0], -q[1], 2 * q[1]] : q]).map(b => pxBox(b, px, dy)); }
 const KINDS = {
   suit: { form: 'mech', pilot: suitPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], barY: 56 },
   walker: { form: 'mech', pilot: walkerPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], shield: [13 * PXM, 31 * PXM, 12 * PXM, 44 * PXM], barY: 56 },   // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える
@@ -400,15 +403,12 @@ const KINDS = {
 };   // 〔試作 300〕前の注「箱は【仮】ステージ1 の頃の値、原作の表では未確認」は、検証 190 で円盤・箱・砲台を原作の表にした
 const kindOf = en => KINDS[en.type] || KINDS._;
 const NEAR = { x: 35.5, y: 24.3 };   // 自機が近いとみる範囲（ヴァルケンの画面ほど。砲台は撃つ、眠る操縦者は起きる、円盤はこの 1.3・1.6 倍で動く。前は値の組の enRangeX・enRangeY）
-function enBox(en) {
-  if (en.suitBox) return [-en.suitBox[0], en.suitBox[1], en.suitBox[0], en.suitBox[2]];
-  if (en.hr) { const ox = en.ho ? en.ho[0] : 0, oy = en.ho ? en.ho[1] : 0; return [ox - en.hr[0], oy - en.hr[1], ox + en.hr[0], oy + en.hr[1]]; }
-  return kindOf(en).box;
-}
+function enBoxes(en) { const L = en.hb || [kindOf(en).box]; return en.mirB && en.face < 0 ? L.map(b => [-b[2], b[1], -b[0], b[3]]) : L; }
+const enBox = en => { const L = enBoxes(en); return L.length ? L.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) : [0, 0, 0, 0]; };   // 箱の並びを全部囲む 1 つ
 function hitEn(en, x, y) { const PS = en.w && en.w.m && PSETS[en.pset || en.type]; if (PS) return bodyHit(en.w.m, PS, x, y);   // 物理の体を持つ機体は、自機と同じく機体の形（胴体と脚）で当たる
-  const b = enBox(en), dx = x - en.x, dy = y - en.y; return dx > b[0] && dx < b[2] && dy > b[1] && dy < b[3]; }
+  const dx = x - en.x, dy = y - en.y; return enBoxes(en).some(b => dx > b[0] && dx < b[2] && dy > b[1] && dy < b[3]); }
 // 敵の当たりが世界の箱 [左, 下, 右, 上]（m）と重なるか（自機の touchMe と同じ見方）
-function boxOver(en, b) { const PS = en.w && en.w.m && PSETS[en.pset || en.type], e = enBox(en); return PS ? !!shapeBox(en.w.m, PS, b) : boxMeet([en.x + e[0], en.y + e[1], en.x + e[2], en.y + e[3]], b); }
+function boxOver(en, b) { const PS = en.w && en.w.m && PSETS[en.pset || en.type]; return PS ? !!shapeBox(en.w.m, PS, b) : enBoxes(en).some(e => boxMeet([en.x + e[0], en.y + e[1], en.x + e[2], en.y + e[3]], b)); }
 // 機体の当たりの形は 1 つ：胴体（値の組 PS の box と頭の点 head。胴体座標）と、脚（legPose の関節の線に太さ legR を付けた物）。自機も、物理の体を持つ敵も、弾にも触れる物にも同じ形を使う。
 //  胴体の形から：ユーザーの方針 2026-12-16（試作 218）。脚まで：ユーザーの決定 2026-12-22（検証 309 章：原作は 3 作品とも足もとまで当たる。設計の見直し 62）。しゃがむ・跳ぶの姿勢は、関節からそのまま出る
 const inAir = m => m.feet.every(f => f.st === 'AIR');   // 足が全部浮いている（原作の「空中」の印。操縦者が見る）
@@ -1414,4 +1414,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { VPTS, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { pxBoxes, enBoxes, VPTS, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

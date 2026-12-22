@@ -2,7 +2,7 @@
 const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.PXM;
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + s); };
 const mk = (nm, stage = 'l2:1') => { const w = play(stage), m = w.m, s = w.st; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.act = []; w.enemies.length = 0; m.wv = S.l2Arms([].concat(nm)); for (let i = 0; i < 90; i++) frame(w, {}); return { w, m, s }; };
-const put = (w, x, y) => { const e = { type: 'l2fly', ext: 1, h: 'x', par: 0, hp: 9999, hp0: 9999, hr: [10 * PX, 10 * PX], x, y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0 }; w.enemies.push(e); return e; };
+const put = (w, x, y) => { const e = { type: 'l2fly', ext: 1, h: 'x', par: 0, hp: 9999, hp0: 9999, hb: S.pxBoxes([10 * PX, 10 * PX], 1), x, y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0 }; w.enemies.push(e); return e; };
 const A = m => ({ aimX: m.x + 100, aimY: m.y });
 // 1. 溜め・使い切るまで・押し続けると戻らない・離すと戻る・そのとき使う機体の力（原作 L-90000：線は 28 f 目、148 f 目で 0。L-10000 を空から満タンで力 86）
 for (const [nm, on0, off0, use] of [['L-90000', 28, 148, 43.1], ['L-10000', 23, 263, 86.2]]) { const { w, m } = mk(nm), a = m.wv.ws[nm], q = S.L2WPN[nm]; let on = 0, off = 0; for (let f = 1; f <= 300; f++) { frame(w, Object.assign({ fire: true }, A(m))); if (a.on && !on) on = f; if (on && !a.on && !off) off = f; }
