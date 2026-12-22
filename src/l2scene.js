@@ -13,7 +13,7 @@
   //  装甲の表（〔試作 297〕前はここに手で写した 10 行の L2ARM を持ち、敵はどれも行 4 で数えていた）：assets/original/vscenes.js の L2ARMOR（damage_tables.json。en＝敵の表 $06039470 の 58 行、me＝自機の表 $0602527C）。
   //   的の装甲の行は armOf（場面の表の欄 arm が世界の係 w.armOf に入れる。sim.js の armOf・armDmg・shotDmg）：自機は me。ほかの物は装甲の番号 e.ar（味方・補給の車は配置・表の値）、
   //   無ければ種類の値（任務ごとの表 s.d.l2.ar：types.json の v22、副種類のある物は添え値で選ぶ列。検証 162 章）。番号の無い物は sim.js の L2ARM_STD（行 4）。〔試作 325〕QZ の部品は番号を持ち、部品自身が副種類の表 $0603A2D0 の行 5〜16 の語 7 から装甲 50〜56 を写す（検証 275。プ。試作は QZP の 5 つ目の欄。前の「親が書く【未】」は誤り）
-  const L2AR = node ? require('../assets/original/vscenes.js').L2ARMOR : (typeof L2ARMOR !== 'undefined' ? L2ARMOR : null);
+  const L2AR = (node ? require('./data.js') : DATA).L2ARMOR;
   const l2arN = (s, h, par) => { const v = s.d.l2.ar[h]; return Array.isArray(v) ? v[Math.min((par || 0) & 255, v.length - 1)] : v; };
   const l2armOf = (s, w) => e => e === w.m ? L2AR.me : L2AR.en[e.arNow ?? e.ar ?? l2arN(s, e.h, e.par)];   // arNow：今の段の装甲（段が装甲を書きかえる物。その段を動かす係が毎 f 入れ、段の外では null。〔試作 382〕検証 355.6）
   //  〔訂正 試作 228〕表の傷は式の値（倍率をかける前）。前は止まった自機の 24/16 倍の値で持っていた。倍率は自機の動きの状態でかける（L2HURT。解析の検証 10.2）

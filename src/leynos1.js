@@ -5,7 +5,7 @@ const L1 = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : { foeShot, pxBoxes, inAir, landStop, enBox, hitEn, mapRect, felled, blastAdd, shotBurst, regen, rnd, perFrame, setSolids, groundAt, solidAt, clamp, airK, solidAs, awayGone, mapSides, gameUnits, setGame, leynosArms, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
-  const D = node ? require('../assets/original/leynos1data.js').LEYNOS1 : (typeof LEYNOS1 !== 'undefined' ? LEYNOS1 : null);
+  const D = (node ? require('./data.js') : DATA).LEYNOS1;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   function init(w) {

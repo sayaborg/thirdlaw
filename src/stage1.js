@@ -1,12 +1,5 @@
-// ステージ1・最初の場面の当たりの作り方。当たりと配置の中身（STAGE1）は別のファイルにある：
-//   assets/original/stage1data.js     原作から取り出したもの（公開前に取り除く）
-//   assets/placeholder/stage1data.js  仮の地形（このリポジトリのために作った単純な床と足場）
-// ブラウザでは tools/build.py がどちらかをこのファイルの前に並べる。Node.js（tests/）では原作のものがあればそれを、なければ仮のものを読む。
-var S1DATA = (function () {
-  if (typeof module === 'undefined') return STAGE1;
-  const fs = require('fs'), path = require('path'), o = path.join(__dirname, '..', 'assets', 'original', 'stage1data.js');
-  return require(fs.existsSync(o) && process.env.THIRDLAW_STAGE !== 'placeholder' ? o : path.join(__dirname, '..', 'assets', 'placeholder', 'stage1data.js')).STAGE1;
-})();
+// ステージ1・最初の場面の当たりの作り方。当たりと配置の中身は DATA.STAGE1（src/data.js）
+const S1DATA = (typeof module !== 'undefined' ? require('./data.js') : DATA).STAGE1;
 // 当たりの四角は、ほかの面と同じ道具（tools/tiles.py）で原作の表から作った物（tools/make_stage1.py。坂の形も表から）。〔訂正 試作 356〕前は「原作の坂の当たりは階段」とみて、幅 16 px の列の段を坂とみなしてつないでいた。
 //  原作の表には坂の値があり（検証 317.3）、階段ではない
 const stage1Solids = PX => S1DATA.rects.map(r => (typeof module !== 'undefined' ? require('./sim.js').mapRect : mapRect)([r[0] - S1DATA.px0, r[1], r[2] - S1DATA.px0, ...r.slice(3)], S1DATA.py0, PX));
