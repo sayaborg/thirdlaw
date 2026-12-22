@@ -13,7 +13,7 @@ const L1 = (function () {
     const H = D.H, W = D.W, s = w.st = { H, W, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, beat: BEAT[1] };
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     s.stat = D.rects.map(r => A.mapRect(r, H, PX));
-    s.stat.push(...A.mapSides(D.rects, W, H, PX)); s.bound = [0, W];   // 自機は地図の左右の外へ出られない（原作は画面が地図の中で止まり、自機は画面の中から出られない）
+    s.stat.push(...A.mapSides(D.rects, W, H, PX)); s.bound = [0, W, 0, H];   // 自機は地図の外へ出られない（原作は画面が地図の中で止まり、自機は画面の中から出られない）
     A.setSolids(s.stat);
     const m = w.m; w.enemies = []; w.shots = []; w.items = [];
     const x0 = s.X(D.start[0]), g = A.groundAt(x0, s.Y(0)), dx = x0 - m.x, dy = g;   // 開始の位置：地面の上に立たせる

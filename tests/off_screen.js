@@ -18,4 +18,9 @@ for (const n of ['v:9', 'v:16']) { const w = play(n), s = w.st, m = w.m; let lo 
 for (const [n, x0, y0] of [['l:5', 200, 684], ['l2:1', 5060, 540]]) if (GM.STAGES[n].has) { const w = play(n, { enter: false }), s = w.st, m = w.m, P = S.gameUnits(n.split(':')[0]).px, d = x0 < 1000 ? -1 : 1, edge = () => s.bound[d < 0 ? 0 : 1]; put(w, x0 * P, (s.H - y0) * P + 2); let far = 0; for (let f = 0; f < 500; f++) { m.hp = m.hpMax; w.enemies = []; frame(w, { mx: d, fire: f % 30 < 15, aimX: m.x + d * 30, aimY: m.y }); for (const b of w.shots) if (b.own) far = Math.max(far, d * (b.x / P - edge())); }
   const g = d * (m.x / P - edge()); say(Math.abs(g) < 4 && far > 8, n + '：端まで歩くと、端から ' + g.toFixed(1) + ' px で止まる。弾は端の ' + far.toFixed(0) + ' px 先まで飛ぶ'); }
 if (GM.STAGES['l2:1'].has) { const w = play('l2:1', { enter: false }), s = w.st, m = w.m, r = s.bound[1]; put(w, (r + 600) * PX, (s.H - 300) * PX); let v = 0; for (let f = 0; f < 900; f++) { m.hp = m.hpMax; w.enemies = []; frame(w, {}); v = Math.max(v, Math.hypot(m.vx, m.vy)); } say(m.x / PX < r + 4 && m.x / PX > r - 600 && v < 100, 'l2:1：範囲の外 600 px 右に置いても戻る（端から ' + (m.x / PX - r).toFixed(0) + ' px、いちばん速い時 ' + v.toFixed(0) + ' m/s）'); }
+// 地図の外には、だれにも当たる壁を置かない（設計の見直し 86）：無重力の面の上下で、自機は地図の中で止まり、地図の外は空いている
+for (const n of ['l:3', 'l:7b', 'l:8a', 'l2:5', 'l2:7']) if (GM.STAGES[n].has) for (const d of [-1, 1]) { const w = play(n, { enter: false }), s = w.st, m = w.m, lim = s.bound[d < 0 ? 2 : 3]; put(w, m.x, s.Y(lim - d * 60)); let o = -1e9;
+  for (let f = 0; f < 400; f++) { m.hp = m.hpMax; w.enemies = []; if (s.act) s.act = []; frame(w, { my: -d }); o = Math.max(o, d * (s.my(m.y) - lim)); }
+  let solid = 0; for (let x = 8; x < s.W; x += 64) for (const y of [-30, s.H + 30]) if (S.solidAt(s.X(x), s.Y(y))) solid++;
+  say(o < 0 && o > -40 && !solid, n + (d < 0 ? '：上' : '：下') + 'の端の ' + (-o).toFixed(0) + ' px 手前で止まる。地図の外の四角 ' + solid); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
