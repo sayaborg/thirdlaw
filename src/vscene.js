@@ -749,7 +749,7 @@ const VS = (function () {
   // 場面 17 の値（解析 83 の 7 章）。gun0：砲の初めの待ち、fly：飛ぶ弾の間、slow・fast：飛ぶ弾の遅い段と速い段の速さ【推定】、fwd：A の 2 段目が前へ出る画面の横【推定】、lock：壊せない耐久力 0x3FFF
   // 〔訂正 試作 221〕飛ぶ弾と A の 2 段目の前へ出る動きは解析 84 の 8 章（プ＋実）：fly の出る所と初めの向き（[横, 縦, 向き]。向きは 256 で 1 回り、画面の角度 ＝ 向き × 360/256 − 90°）は B（$83:CC92）と A（$83:CC7E）の表。
   //  32 フレームその場、次の 64 フレームは自機の方（32 方位）へ毎フレーム 2/256 回りながら 0.5 px／f、そのあとまっすぐ 5.5 px／f。A の 2 段目は目標（自機の横 ＋64、192 まで・自機の縦、画面の縦 24〜224）へ寄せ（表 $83:C9AC）、弾 1 発ごとに 6 px 下がる
-  const K17 = { gun0: 272, fly: 200, wait: 32, turn: 64, slow: 0.5, fast: 5.5, rot: 2, fwd: 64, fwdMax: 192, fwdY: [24, 224], back: 6, lock: 0x3FFF,
+  const K17 = { first: 128, again: [113, 256], gun0: 272, fly: 200, wait: 32, turn: 64, slow: 0.5, fast: 5.5, rot: 2, fwd: 64, fwdMax: 192, fwdY: [24, 224], back: 6, lock: 0x3FFF,
     flyB: [[-7, 3, 0xB4], [-18, -6, 0xAC], [-29, -22, 0xA0]], flyA: [[-5, -16, 0xF2], [-16, -16, 0xEA], [-27, -10, 0xE0]] };
   // 部品の箱（〔試作 367〕検証 339・341。プ＋実。$83:C950 の表 $C956・C965 → $C977・C988 → $C99A・C9DD → $8014・C9EF → $CA01）：前は全部 ±22×±22
   const B17 = { core: [-32, 64, -16, 32], ram: [[-32, 24, -32, 24], [-16, 32, -16, 32]], lock: [8, 128, -16, 32], low: [-16, 32, -16, 32], gun: [-24, 48, -80, 148] };
@@ -762,11 +762,11 @@ const VS = (function () {
       const tow = (e, tx, ty, out) => { const x = s.mx(e.x), y = s.my(e.y); VM.tow2(e, x, y, tx, ty, VM.TOW[out ? 'C9B4' : 'C9AC']);
         if (x - s.camL < 16 && e.vxp < 0) { e.vxp = 1; e.vyp = 0; } e.x = s.X(x + e.vxp); e.y = s.Y(y + e.vyp); };
       const lowDead = s.parts.some(e => e.low && e.hp <= 0);
-      for (const e of s.parts) if (e.ram && e.hp <= 0 && !e.second) { e.second = 1; e.inv = 1; e.hp = e.hp0 = K17.lock; e.col = '#b05a3a'; e.ph = 4; e.t = 0; m.ev.push(['boom', e.x, e.y]); }   // 動く部品 A の 2 段目は壊せない（状態 4・3 の処理が毎フレーム耐久力を 0x3FFF に書く。解析 83 の 7.4。前の「もう一度 3200」は誤り）
+      for (const e of s.parts) if (e.ram && e.hp <= 0 && !e.second) { e.second = 1; e.inv = 1; e.hp = e.hp0 = K17.lock; e.col = '#b05a3a'; e.ph = 4; e.t = 0; e.w4 = K17.first; m.ev.push(['boom', e.x, e.y]); }   // 動く部品 A の 2 段目は壊せない（状態 4・3 の処理が毎フレーム耐久力を 0x3FFF に書く。解析 83 の 7.4。前の「もう一度 3200」は誤り）
       for (const e of s.parts) { if (e.ram && e.second) e.hp = K17.lock; if (e.hp <= 0) continue; if (e.lock && !lowDead) e.hp = e.hp0;   // 動く部品の片方は、下の部品をどれか壊すまで耐久力が戻る（原作 $82:DED7）
-        if (e.ram && e.second) {   // 2 段目：状態 4 は画面 (192, 165) で待ち、下の部品が壊れたら 112〜367 f 待って状態 3 へ。状態 3 は 176 f 前へ出て、終わりの 48 f に 4 f ごとに弾（横 −4.5、縦 −2〜＋2 px／f、傷 12）
-          if (e.ph === 4) { tow(e, s.camL + 192, s.camT + 165, 1); if (lowDead) { if (e.w4 == null) e.w4 = 112 + Math.floor(A.rnd(s) * 256); if (--e.w4 < 0) { e.ph = 3; e.t = 176; e.w4 = null; } } }
-          else { if (e.tx == null) { e.tx = Math.min(K17.fwdMax, s.mx(m.x) - s.camL + K17.fwd); e.ty = A.clamp(s.my(m.y) - s.camT, K17.fwdY[0], K17.fwdY[1]); } tow(e, s.camL + e.tx, s.camT + e.ty, 0); if (e.t <= 48 && e.t % 4 === 0) { A.foeShot(w, e.x, e.y, -4.5, A.rnd(s) * 4 - 2, 12); e.x += K17.back * PX; } if (--e.t <= 0) { e.ph = 4; e.tx = null; } }   // 状態 3（$84:D30C → $84:D293）：入るときに目標を決める
+        if (e.ram && e.second) {   // 2 段目：状態 4 は画面 (192, 165) で待ち、下の部品が壊れたら e.w4 の f だけ待って状態 3 へ（最初は K17.first、2 回目からは前へ出る段の終わりに引く乱数 K17.again＝[最小, 幅]。検証 381.4。プ＋実。〔訂正 試作 405〕前は最初も乱数）。状態 3 は 176 f 前へ出て、終わりの 48 f に 4 f ごとに弾（横 −4.5、縦 −2〜＋2 px／f、傷 12）
+          if (e.ph === 4) { tow(e, s.camL + 192, s.camT + 165, 1); if (lowDead && --e.w4 <= 0) { e.ph = 3; e.t = 176; } }
+          else { if (e.tx == null) { e.tx = Math.min(K17.fwdMax, s.mx(m.x) - s.camL + K17.fwd); e.ty = A.clamp(s.my(m.y) - s.camT, K17.fwdY[0], K17.fwdY[1]); } tow(e, s.camL + e.tx, s.camT + e.ty, 0); if (e.t <= 48 && e.t % 4 === 0) { A.foeShot(w, e.x, e.y, -4.5, A.rnd(s) * 4 - 2, 12); e.x += K17.back * PX; } if (--e.t <= 0) { e.ph = 4; e.tx = null; e.w4 = K17.again[0] + Math.floor(A.rnd(s) * K17.again[1]); } }   // 状態 3（$84:D30C → $84:D293）：入るときに目標を決める
           continue; }
         const box = h => [e.x - 14 * PX, e.y - h * PX, e.x + 14 * PX, e.y + h * PX];
         if (e.ram) {   // 動く部品 A（$82:DD1D、$84:D1CE。解析 31）：待つ（112〜367 f の乱数）→ 構え 96 f → 突き 176 f（そのときの自機の高さで、画面の左の端へ）。当たると傷 16・左へ 4 px／f、そのあと 288 f 待つ
