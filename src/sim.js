@@ -1350,9 +1350,10 @@ function hangOn(en, em, EP, dt) { const H = en.hang, p = H.to;
 // 着地で止まる決まり（3 作品で 1 つの形。検証 356.2・357.1・359.1。試作 384）：操縦者の欄 land か、物の欄 land ＝ { drop：これより高い所から落ちた速さで着いた時（m）, hold：止まる f, ground：操縦と武器は地上の段でだけ動く }。
 //  止まる間は、操縦者を呼ばずに「何も押さない」を渡す（脚の物理はそのまま。力は足さない）。drop は速さを高さに直した値（宙にいた間のいちばん速い落ちる速さ²÷2g（倒れて胴から着いても、落ちた分を数える） に、立った高さまでまだ残っている高さ up を足す：宙では脚が伸びて垂れるので、足は立った高さより早く着く）：決定 A（高さを原作に合わせる）で、重さが違っても同じ値で比べられる
 //  自機には無い【案】（ユーザーの決定「着地後は脚をゆっくり伸ばす」は、動けない時間を減らすため）。レイノス2 の人型の着地は、原作の決まりを計画で動かす行の欄 land（l2scene の HUM）
+//  en.tLand：着地してからの秒（着地で 0 に戻り、宙でも進む。原作の機体の数え ＋12 と同じ形。検証 366.1）。場面 14 の相手の突進が見る
 const IDLE = { mx: 0, jump: false };
-function landHold(en, em, L, dt) { if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
-  if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) en.hold = L.hold / 60; en.vDown = null; }
+function landHold(en, em, L, dt) { en.tLand = (en.tLand || 0) + dt; if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
+  if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) { en.hold = L.hold / 60; en.tLand = 0; } en.vDown = null; }
   if (en.hold > 0) { en.hold -= dt; return true; } return false; }
 const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
 function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
