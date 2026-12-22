@@ -6,6 +6,7 @@
 import os, json, re, io, base64
 import numpy as np
 import tiles
+from l2kinds import NAME   # レイノス2 の番地 → 種類の名前
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sc = os.path.join(root, 'assets', 'original', 'romdata', 'scenes')
 rects_of = lambda A: tiles.rects(*A.shape, tiles.valken_map(A))
@@ -58,9 +59,10 @@ l2d = os.path.join(root, 'assets', 'original', 'romdata', 'leynos2')
 L2P = json.load(open(os.path.join(l2d, 'place.json'))); L2S = json.load(open(os.path.join(l2d, 'talk.json'), encoding='utf-8')); L2 = L2S['titles']   # 題と会話の文は原作の文なので、assets/original の中に置く
 # 種類（任務のプログラムの中の番地）→［試作での扱い、耐久力、速さ px／f］。耐久力と速さは実機の値（物体の +1C、+10・+12。解析 12 の 8 章）。None は見ていない（仮に 200）
 #  g 歩いて跳ぶ敵の機体、f 飛ぶ敵、t 動かない敵（砲台と思われる）、r 小さい物を次々に出す物（落石か。正体は未確認）、b 最後の敵の部品
-L2K = {'g': {'60A1D50': ('g', 200, 2.5), '60A4A84': ('g', 2000, 3), '60A05D4': ('f', 1000, 2), '60A05D0': ('f', 2000, 2), '60A4190': ('t', 2000, 0), '60A862C': ('f', None, 1), '60A5D58': ('f', 5000, 2), '60A9584': ('r', 200, 0)},
-       's': {'60A013C': ('f', 200, 2.5), '60A3108': ('f', 1000, 2), '60A1CA8': ('f', 4000, 2), '60A62B0': ('f', 300, 1.5), '60A66C4': ('f', None, 1), '60A37A4': ('f', None, 1),
-             '60A8764': ('b', None, 0), '60A8448': ('b', None, 0), '60A85C4': ('b', None, 0), '60A869A': ('b', None, 0)}}
+#  〔試作 364〕鍵は種類の名前（tools/l2kinds.py）。前は番地と任務の組 g・s で引いていて、任務 4 の飛ぶ敵を戦車と取りちがえた（検証 332.2・333）。gate（任務 2 の門）も 1 つの種類
+L2K = {'r1': ('g', 200, 2.5), 'r2': ('g', 2000, 3), 'r3': ('f', 1000, 2), 'r4': ('f', 2000, 2), 'r5': ('t', 2000, 0), 'gate': ('t', 5000, 0), 'r6': ('f', None, 1), 'r9': ('f', 5000, 2), 'r7': ('r', 200, 0),
+       'r14': ('f', 200, 2.5), 'r15': ('f', 1000, 2), 'r16': ('f', 4000, 2), 'r18': ('f', 300, 1.5), 'r19': ('f', None, 1), 'r21': ('f', None, 1),
+       'r22': ('b', None, 0), 'r22a': ('b', None, 0), 'r22b': ('b', None, 0), 'r22c': ('b', None, 0)}
 # 任務ごと：原作の座標（自機の位置と同じ系。配置の表の値から 1024 を引いたもの）から試作の地図への平行移動 X0・Y0、地図の大きさ、始めの位置（原作の座標）
 #  〔試作 253〕任務 5 は左の限界が 1024 まで動く（段階の処理。検証 60.2）ので、地図を左へ広げた（前は X0＝3392、W＝6976）。地形は同じ表 l2grid をたどる
 L2M = [dict(X0=0, Y0=2432, W=7680, H=640, st=(320, 2975)), dict(X0=0, Y0=0, W=6656, H=3072, st=(80, 2975)), dict(X0=0, Y0=0, W=512, H=400, st=(200, 95)),
@@ -98,7 +100,8 @@ def l2rects(i, c, zone=0):   # 当たりの四角 [x0, y0, x1, y1, 種類, 左�
 # 置き場の組の鍵の軸（0 横、1 縦）：任務 2 だけ縦（解析 12 の 3 章。鍵が落石などの記録の縦 ＋336 とそろう。検証 34 章の「どの状態でも横」は基地の中の状態で見た値【推定】）
 L2KAX = [0, 1, 0, 0, 0, 0, 0]
 # 味方の部隊（物体 12〜18）のうち試作に入れた種類（検証 40〜42 章：R28 任務 1・R29 任務 2・R31 任務 6）と、人型の味方の機体（物体 9〜11：R27 任務 1・R26 任務 2・R30 任務 4。検証 138〜140。段階 4-1）。動きは src/l2scene.js の L2MINE
-L2MINE = {'60AA878', '60AD394', '60AE7B8', '60A73E4', '60A9F00', '60A60C4', '60AC5B0'}   # 60AC5B0：任務 6 の人型の味方 R32（物体 12〜18。検証 43・44・50・140 章）
+L2MINE = {'r28', 'r31', 'r26', 'r32'}   # r32：任務 6 の人型の味方（物体 12〜18。検証 43・44・50・140 章）
+L2SCRIPT = {3, 7}   # 敵を場面の係が出す任務（3 は試合の相手 d.duel、7 は QZ の部品 QZP）：置き場の表の敵の行は使わない
 L2MINES = {(12, 18), (9, 11)}   # 味方の物の枠（物体 12〜18 と 9〜11）
 # 〔試作 255〕配置の表は組の処理の前の拍から取り直した（検証 71 章）ので、始めに出た物の記録も元の種類のまま。前の「−4（出しずみ）の種類を任務ごとに足す表 L2SEEN」はやめた
 # 〔試作 256〕命令 −11（印の番地の値で次の記録を使うか決める）は、記録の欄 need＝[番地, マスク, 比べる値] にして試作の側で見る（src/l2scene.js の L2MEM）。−11 は −4 にならず、組を通るたびに見直す（検証 73 章）。
@@ -106,9 +109,12 @@ L2MINES = {(12, 18), (9, 11)}   # 味方の物の枠（物体 12〜18 と 9〜11
 # 命令 −10 が書く番地のうち試作に入れるもの：会話の番号 $06018A58、面をまたぐ印 $002FFC02（任務 1 の鍵 512 で 0 にする）。ほかは任務 6 の鍵 6354 の物 238〜243 の ＋4（飾りを消す。試作に飾りは無い。検証 73 章）
 L2MEMW = {0x06018A58, 0x2FFC02}
 # 敵を出す物（任務 2 の種類 15・17・18。解析 50 の 2 章、検証 56.6。任務 5 の種類 13。検証 66.3）→ 出す子の処理。出し方は src/l2scene.js の L2GEN
-L2GENK = {'g': {'60A8F20': '60A05D4', '60A90B0': '60A1D50', '60A920C': '60A862C', '60A0060': '60A05D4'}, 's': {'60A0060': '60A013C'}}   # 番地は任務の組（L2K と同じ g・s）ごと。g の $060A0060（任務 1 の種類 15）は灰の艇 $060A05D4 を出す（検証 279。試作 328）。s の $060A0060（任務 5 の種類 13）は種類 8 $060A013C を出す（検証 65・66.3）
+L2GENK = {'gen3': 'r3', 'gen1': 'r1', 'gen6': 'r6', 'gen3b': 'r3', 'gen14': 'r14'}   # gen3b（任務 1 の種類 15）は灰の艇を出す（検証 279。試作 328）。gen14（任務 5 の種類 13）は種類 8 を出す（検証 65・66.3）
+def l2types(i):   # 任務の種類の値と副種類の行（鍵は種類の名前）。番地が表 KINDS に無い物は捨てる
+    q = {NAME[i + 1, a]: v for a, v in L2Y[str(i + 1)].items() if (i + 1, a) in NAME}
+    return q, {NAME[i + 1, a]: v['rows'] for a, v in L2SUB.items() if (i + 1, a) in NAME}
 def l2spawns(i, c, d=None):
-    main = d is None; d = d or L2P[str(i + 1)]; fam = 's' if i >= 4 else 'g'; sp = []; skip = False; need = 0
+    main = d is None; d = d or L2P[str(i + 1)]; Y, SUB = l2types(i); sp = []; skip = False; need = 0
     for gi, g in enumerate(d['groups']):
         skip = False
         for t, cnt, par, s0, s1, x, y in g['recs']:
@@ -126,18 +132,17 @@ def l2spawns(i, c, d=None):
             if t == -10:  # ＋4 の 4 バイトの番地に ＋1 のバイト（cnt）を書く命令（検証 57.2・73 章）。上の L2MEMW の番地だけを行 'M'（4 つ目＝書く値、8 つ目＝番地）にする。〔試作 256〕前は会話の番号だけを行 'T' にしていた
                 if (s0 << 16 | s1) in L2MEMW: sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'M', cnt, t, 0, 0, '%X' % (s0 << 16 | s1), par, need, gi])
                 need = 0; continue
-            h = d['handlers'][t] if t > 0 else None
+            h = NAME.get((i + 1, d['handlers'][t])) if t > 0 else None   # 種類の名前（表に無い番地は None）
             if (s0, s1) in L2MINES and h in L2MINE:                                          # 味方（物体 12〜18 の部隊・9〜11 の人型の機体。検証 40〜42・138 章）：出す。耐久力と装甲の番号は種類の値（types.json の hp・v22）
-                ty = L2Y[str(i + 1)].get(h, {}); sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'a', ty['hp'], t, 0, 0, h, par, need, gi, ty['v22']]); need = 0; continue
+                ty = Y[h]; sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'a', ty['hp'], t, 0, 0, h, par, need, gi, ty['v22']]); need = 0; continue
             if t <= 0 or (s0, s1) != (81, 112): need = 0; continue                           # 味方の機体（物体 9〜11）、上の L2MINE に無い輸送機・補給部隊など（12〜18）、飾り（160〜）は出さない
-            if d['handlers'][t] in L2GENK[fam]:                                                  # 敵を出す物：行の 4 つ目と 6 つ目は子の耐久力と値、12 個目は子 [形, 処理]
-                kid = L2GENK[fam][d['handlers'][t]]; kk = L2K[fam][kid]; khp = L2Y[str(i + 1)].get(kid, {}).get('hp') or kk[1]
-                sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'p', khp, t, kk[2], 0, d['handlers'][t], par, need, gi, [kk[0], kid], cnt + 1]); need = 0; continue
-            k = L2K[fam].get(d['handlers'][t])
-            if not k: need = 0; continue
-            if i == 1 and d['handlers'][t] == '60A4190': k = ('t', 5000, 0, 1)                # 任務 2 の $060A4190 は門の役：耐久力 5000（プログラムの値 0x1388）。壊すと、右の限界が 4320、上の限界が 0 に開く（プ。解析 14 の 5 章）
-            ty = L2Y[str(i + 1)].get(d['handlers'][t], {}); sub = L2SUB.get(d['handlers'][t]); hp = sub['rows'][min(par & 255, len(sub['rows']) - 1)][1] if sub else (k[1] if d['handlers'][t] == '60A62B0' else ty.get('hp')) or k[1] or 200   # 任務ごとのプログラムの値を先に使う（L2K は別の任務で見た値。レイノス2 解析 20）。$060A62B0 だけは、プログラムの値 30000 が飛ぶ小さい敵に合わないので実機の 300 のまま【仮】。副種類の表のある種類（$060A66C4）はその行の耐久力（〔試作 245〕前は既定の 200）
-            sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], k[0], hp, t, k[2], 1 if len(k) > 3 else 0, d['handlers'][t], par, need, gi, 0, cnt + 1]); need = 0   # 〔試作 342〕終わりの 2 つ：12 個目は空き（出す物の子の欄と同じ所）、13 個目は入る枠の数（記録の ＋1 のバイト＋1。続けて空いた枠が要る数。検証 295）。その前の 5 つ：門の役（任務 2）、原作の処理の番地（絵と動きを選ぶ鍵）、記録の添え値（種類の中の型を選ぶ。任務 6 の $060A66C4 で使う。解析 40）、need（命令 −11 の条件 [番地, マスク, 比べる値]、0 はいつも。任務 6 の要塞の道の印 $002FFC35：1 上・2 中・4 下。解析 50 の 6-1。〔試作 256〕前は道の印だけを持つ欄だった）。倒したときの点は種類ごとの表 kill（下）から、試作の側で引く（レイノス2 解析 54）。gi＝組の番号（l2.keys の並び。検証 34 章）
+            if h in L2GENK:                                                  # 敵を出す物：行の 4 つ目と 6 つ目は子の耐久力と値、12 個目は子 [形, 処理]
+                kid = L2GENK[h]; kk = L2K[kid]; khp = Y.get(kid, {}).get('hp') or kk[1]
+                sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], 'p', khp, t, kk[2], 0, h, par, need, gi, [kk[0], kid], cnt + 1]); need = 0; continue
+            k = L2K.get(h)
+            if not k or i + 1 in L2SCRIPT: need = 0; continue
+            ty = Y.get(h, {}); sub = SUB.get(h); hp = sub[min(par & 255, len(sub) - 1)][1] if sub else ty.get('hp') or k[1] or 200   # 任務ごとのプログラムの値を先に使う（L2K は別の任務で見た値。レイノス2 解析 20）。副種類の表のある種類（r19）はその行の耐久力（〔試作 245〕前は既定の 200）。〔訂正 試作 364〕前は「$060A62B0 だけは、プログラムの値 30000 が合わないので 300 のまま【仮】」としたが、30000 は任務 5 の別の物（味方 r25）の値で、任務 6 の r18 のプログラムの値は 300（検証 333.3）
+            sp.append([x // 16 - 1024 - c['X0'], y // 16 - 1024 - c['Y0'], k[0], hp, t, k[2], 0, h, par, need, gi, 0, cnt + 1]); need = 0   # 〔試作 342〕終わりの 2 つ：12 個目は空き（出す物の子の欄と同じ所）、13 個目は入る枠の数（記録の ＋1 のバイト＋1。続けて空いた枠が要る数。検証 295）。その前の 5 つ：空き（〔試作 364〕前は門の役の印。今は種類 gate）、種類の名前（絵と動きを選ぶ鍵。tools/l2kinds.py）、記録の添え値（種類の中の型を選ぶ。任務 6 の r19 で使う。解析 40）、need（命令 −11 の条件 [番地, マスク, 比べる値]、0 はいつも。任務 6 の要塞の道の印 $002FFC35：1 上・2 中・4 下。解析 50 の 6-1。〔試作 256〕前は道の印だけを持つ欄だった）。倒したときの点は種類ごとの表 kill（下）から、試作の側で引く（レイノス2 解析 54）。gi＝組の番号（l2.keys の並び。検証 34 章）
     return sp
 # 置き場の組をたどり始める所 k0 は任務の欄 k0（place.json。表の頭の ＋4。検証 69・71 章。〔試作 255〕前は L2K0 として手で写していた）
 # 限界の表 $060202E0 の始めの値 [左, 右, 上, 下]（原作の座標の px。任務の始めに区域のデータ $002A0028〜を $06030168 が写す。検証 59.1。実：l2_begin_m1〜m7 の 2 拍目）。
@@ -145,11 +150,11 @@ def l2spawns(i, c, d=None):
 L2LIM0 = [[0, 5120, 2560, 3072], [0, 3072, 1408, 3072], [0, 512, 0, 512], [0, 15616, 0, 512], [3584, 10240, 1024, 1536], [512, 5632, 1024, 1536], [0, 522752, 0, 1536]]
 # 任務 5：終点の敵（解析 15）。右の端で敵がいなくなると、会話のあと種類 11（$060A1CA8、耐久力 10000）が出て、倒すと終わる。出る場所は別の区間（横 2240〜2560）だが、試作では右の端に出す【仮】
 for i, title in enumerate(L2):
-    c = L2M[i]; sp = l2spawns(i, c)
+    c = L2M[i]; sp = l2spawns(i, c); Y, SUB = l2types(i)
     out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'k0': L2P[str(i + 1)]['k0'] - c['Y0' if L2KAX[i] else 'X0'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'k0': z['k0'] - c['Y0' if z['kax'] else 'X0'], 'rects': l2rects(i, c, k + 1), 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for k, z in enumerate(L2Z.get(str(i + 1), []))], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])], 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
-        'kill': {h: v['kill'] for h, v in L2Y[str(i + 1)].items() if v.get('kill')},
-        'hp': {h: v['hp'] for h, v in L2Y[str(i + 1)].items() if v.get('hp') is not None},   # 耐久力（物体 ＋1C。types.json。置き場に無く後から作る物が使う：艇が下げる R1。検証 216）   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
-        'ar': dict({h: v['v22'] for h, v in L2Y[str(i + 1)].items() if v.get('v22') is not None}, **{h: [r[2] for r in q['rows']] for h, q in L2SUB.items() if h in L2Y[str(i + 1)]})}}   # 装甲の番号（物体 ＋1E。types.json の v22、副種類のある物は添え値で選ぶ列。検証 162 章。〔試作 297〕）
+        'kill': {h: v['kill'] for h, v in Y.items() if v.get('kill')},
+        'hp': {h: v['hp'] for h, v in Y.items() if v.get('hp') is not None},   # 耐久力（物体 ＋1C。types.json。置き場に無く後から作る物が使う：艇が下げる R1。検証 216）   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
+        'ar': dict({h: v['v22'] for h, v in Y.items() if v.get('v22') is not None}, **{h: [r[2] for r in q] for h, q in SUB.items()})}}   # 装甲の番号（物体 ＋1E。types.json の v22、副種類のある物は添え値で選ぶ列。検証 162 章。〔試作 297〕）
     print('レイノス2 任務 %d：当たり %d、敵 %d' % (i + 1, len(out[21 + i]['rects']), len(sp)), {k: sum(1 for q in sp if q[2] == k) for k in 'gftrba'})
 out = dict(sorted(out.items()))
 # 場面ごとの会話の表（romtools/valken_dlg_lists.py。解析 47）
