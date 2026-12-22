@@ -38,7 +38,7 @@ const B = {
   chaseLeanU: 0.5, // 計画を追う操縦（chasePad）が傾きを決める時の、上への力の下限（G の倍。設計の見直し 52【案】）
   mu: [1.5, 1.2], // 摩擦 [静止, 動]
   hRiseV: [3.102, 0.2417], hRiseK: 4.835, // 沈んだ腰を立ち姿へ戻す速さ [m/s]：上限、下限（目標に着く時）、残りの高さに比例する分 [1/s]
-  jMargin: 0.154, hDrop: 0.231, gProbe: 0.77, floorGone: 0.924, footReset: 3.08, nearPad: 0.462, stepMax: 1.232, stepReach: 1.54, footUp: 0.462, swingLift: 0.462, landTol: 0.308, // 脚の決まりの長さ [m]
+  jMargin: 0.154, hDrop: 0.231, gProbe: 0.77, floorGone: 0.924, footReset: 3.08, nearPad: 0.462, stepMax: 1.232, stepReach: 1.54, footUp: 0.462, swingLift: 0.462, landTol: 0.308, landV: 1, // 脚の決まりの長さ [m]
   rollFootV: 9.24, airFootV: 46.2, vWin: 1.489, vSpread: 1.861, // 速さ [m/s]
   kBot: 584.4, cBot: 48.35, kWall: 974, cWall: 48.35, // 底づき・地形の当たりのばね [1/s²]・減衰 [1/s]
 };
@@ -958,10 +958,10 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   m.boost = false;
 
   if (m.ign !== null && (hip[1] < m.ign - 0.5 || w.t > m.ignT)) m.ign = null; // 足場の下へ抜けた
-  if (inp.jumpPressed && sup.length && !m.jump) {
-    if (inp.crouch && sup.every(f => thinAt(f.x, f.y, 1))) { // 下＋ジャンプ：すり抜け足場から降りる
+  if (inp.jumpPressed && feet.some(f => f.st !== 'AIR') && !m.jump) {   // 走りの歩と歩の間（両足とも運んでいる途中）に押しても、溜めに入り、次の足が着いてから蹴る（設計の見直し 64。前は押したのが無かったことになった）
+    if (inp.crouch && sup.length && sup.every(f => thinAt(f.x, f.y, 1))) { // 下＋ジャンプ：すり抜け足場から降りる
       m.ign = sup[0].y; m.ignT = w.t + 1.5; for (const f of feet) f.st = 'AIR'; sup.length = 0; m.ev.push('drop');
-    } else { m.jump = true; m.jPrep = true; m.jumpT = 0; m.jV = legV(P) * (sup.every(f => f.st === 'RL') ? P.dashJump : 1); m.ev.push('jump'); }
+    } else { m.jump = true; m.jPrep = true; m.jumpT = 0; m.jV = legV(P) * (sup.length && sup.every(f => f.st === 'RL') ? P.dashJump : 1); m.ev.push('jump'); }
   }
 
   const yS = sup.length ? sup.reduce((a, f) => a + f.y, 0) / sup.length : 0; D.ys = yS; // 支持している足の高さ
@@ -1180,13 +1180,16 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   const stepMax = P.stepMax; // 一歩で上がれる段差
   if (m.jump) {
     m.jumpT += dt;
-    if ((!m.jPrep && (hp[1] - (D.ys || 0) >= P.hLift || m.vy >= m.jV)) || m.jumpT > 0.7) { m.jump = false; for (const f of feet) if (f.st !== 'SW') { f.st = 'AIR'; f.phi = 0; f.om = -m.vx * 0.12; } m.ev.push('liftoff'); }
+    if ((!m.jPrep && (!sup.length || hp[1] - (D.ys || 0) >= P.hLift || m.vy >= m.jV)) || m.jumpT > 0.7) { m.jump = false; for (const f of feet) { f.st = 'AIR'; f.phi = 0; f.om = -m.vx * 0.12; } m.ev.push('liftoff'); }   // 蹴り終えたら、運んでいる途中の足も一緒に宙へ離れる（床に置く先がもう無い。設計の見直し 64）
   }
   // 蹴り出し：加速したいときは足を後ろへ引いて置き、止まりたいときは前へ出して置く。
   // 地面を押せるのは足裏の中だけなので、重心より後ろに支えがないと強く蹴れない（前へ出せば強く踏ん張れる）
   const lead = clamp(m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes), -P.leadMax, P.leadMax);
   const spread = 1 - clamp(Math.abs(m.vx) / P.vSpread, 0, 1);
   const off = i => (i ? 1 : -1) * P.stance * spread; // 止まっているときは片足を後ろ、片足を前に置いて立つ
+  // 機体が、足もとの床の面から離れていく速さ（床の面に直角でなく縦で測る。坂は床の傾き、動く床は床の速さを引く）。これが landV より速い間は、足が床に触れても着地にしない：
+  //  力を抜いて伸びた脚が床をかすめるだけで、体を支えない（設計の見直し 64。前は、すり抜け足場でだけ見ていた）
+  const leaving = (f, y) => { const r = groundRect(f.x, y + 0.05, m.ign), v = rectV(r); return m.vy - v[1] - (m.vx - v[0]) * (r && r[5] !== undefined ? (r[6] - r[5]) / (r[1] - r[0]) : 0); };
   const release = f => { f.st = 'SW'; f.t = 0; f.x0 = f.x; f.y0 = f.y; };
   feet.forEach((f, i) => {
     if (f.st === 'ST') {
@@ -1218,7 +1221,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       f.x += m.vx * dt + clamp(tx - f.x, -P.airFootV * dt, P.airFootV * dt);
       const gA = gnd(f.x, hp[1] - P.footUp);
       f.y = (gM > 0 || magN) ? Math.max(gA, ty) : ty;
-      if ((gM > 0 || magN) && ty <= gA && (m.vy <= 1.0 || !thinAt(f.x, gA)) && Math.abs(tx - f.x) < P.landTol && Math.abs(ph) < 0.25 && !m.jump && tilt < 0.9) {
+      if ((gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(tx - f.x) < P.landTol && Math.abs(ph) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。前は溜めの間ずっと着けず、0.7 秒宙に浮いたまま終わった。設計の見直し 64）
         // 歩きより速い勢いで着地したら、入力がなくても車輪で受けて全力で止める（足では追いつけない）
         f.y = gA; f.st = (inp.dash || Math.abs(m.vx) > 1.15 * P.vWalk) ? 'RL' : 'ST'; m.ev.push('land');
       }
