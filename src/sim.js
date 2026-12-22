@@ -1412,12 +1412,12 @@ function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, g = groundAt(en.x, f0 + up), em = sw.m, on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：胴の中心から見下ろした地面。〔訂正 試作 353〕前は自機だけの壁（場の限界）の底に立って出ることがあった
     em.x = en.x - EP.hip[0]; em.y = fy + up; em.feet.forEach(f => { f.x = en.x; f.y = fy; f.st = on ? 'ST' : 'AIR'; if (!on) { f.phi = 0; f.om = 0; } });
     em.vx = en.vx0 || 0; em.vy = en.vy0 || 0;
-    en.w = sw; en.tLand = 0; en.t = 0; en.dir = 0; en.pj = false;
+    en.w = sw; en.tLand = 0; en.dir = 0; en.pj = false;
   }
   const em = en.w.m, EP = em.P, dx = pm.x - em.x;
   if (en.hang && hangOn(en, em, EP, dt)) return;
   if (pilot.sleeps && (Math.abs(dx) > NEAR.x || Math.abs(pm.y - em.y) > NEAR.y * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
-  en.t += dt; en.tLand += dt;
+  en.tLand += dt;   // 物の数え t は面の係だけが足す（出てからのフレーム）。〔訂正 試作 403〕前はここでも秒を足していて、1 f に 1.0167 進む物があった（検証 380.4）
   let kf, kax, kay; const L = en.land || pilot.land, o = L && landHold(en, em, L, dt) ? IDLE : pilot(w, en, em, dt), wantJump = !!o.jump, leg = wantJump && o.throttle == null; en.dir = o.mx; en.my = o.my || 0; kf = !!o.fire; kax = o.ax; kay = o.ay;   // fire・ax・ay：撃つ指と、ねらう所（en.arms を持つ機体。試作 185。en.fire は レイノス 1 面目の操縦が別の意味で使う）。操縦は外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶを返す
   if (en.vgun) { if (w.enArms && !en.arms) en.arms = valkenArms(); if (vGun(w, en, em, pm, dt)) { if (en.arms) { kf = true; kax = pm.x; kay = pm.y; } else vShot(w, en, em, pm); } }   // ヴァルケンの敵メカ（種類 10）の武器（試作 191。解析 40・41 と下の vGun）
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）

@@ -90,7 +90,7 @@ const S2 = (function () {
     else if (k === 0x28) E.push(suit(s, 'e28', 80, [16, 14], { sx: E28.in.x, sy: S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), ph: 0, vx: E28.in.v, tx: E28.in.tx }));
     else if (k === 0x26) E.push(mk(s, 'turret', 60, GUN26[o[3]].box, { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0, art: 's2turret', rock: GUN26[o[3]].rock }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
     else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
-    else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1, age: A.rnd(s) * 128 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
+    else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
     if (E.length > n) Object.assign(E[n], A.vKind(k));
   }
@@ -113,6 +113,7 @@ const S2 = (function () {
   //  待ちと撃つ数えは同じ値 r.c（＋12）：壊れると 0〜511、毎 f 1 減らし、負になって岩が付いていく段（rockOn）なら出直す。出直したあとは負から数え、毎 f 1 足す（$82:B17D・$82:B1DD。検証 152.1）
   //  撃つのは岩の数え（＋12）が、自機と縦の差が near px 未満なら & 0x37 ＝ 0（128 f に 4 回）、ほかは & 0x7F ＝ 0（128 f に 1 回）のとき。弾は 20 px 左から、左へ 2.5 px/f・威力 12（$84:AAD9・$82:AE37）
   // 種類 $28 が段 0 の終わりに切り離す部品（$84:AA4E → $82:AEEE、ひな形 $83:9CCC。検証 338.2。プ＋実）：位置と速さは親から写し、左へ毎 f a px/f² ずつ速くなって、画面の横 out で消える。縦は動かない。触れても傷は無く、撃たない（撃つと得点の的）
+  const CAT = { first: 65, per: 257 };   // 射出機（種類 $24）が撃つ f：出てから first、そのあと per ごと（検証 380.2。プ＋実）
   const PART28 = { hp: 80, box: [16, 8], pts: 400, a: 0.125, out: -48 };
   const E28 = { in: { x: -16, v: 2, tx: 32 }, wait: 65, v: 3, x: 96, stop: 48 };   // 種類 $28 の段（検証 105.3）。in：出る所（画面の横）・始めの横の速さ px／f・段 0 の目標の横（$84:AA14。検証 154.1。プ）
   const ROCK = { hp: 78, dmg: 12, back: 512, sx: 272, sy0: 64, sy1: 128, gun: { near: 16, mask: [0x37, 0x7F], dx: -20, v: 2.5, dmg: 12 } };
@@ -162,10 +163,10 @@ const S2 = (function () {
       if (e.fuse >= 0 && --e.fuse < 0) { e.hp = 0; m.ev.push(['boom', e.x, e.y]); if (over(32)) A.hurt(w, 24); }
     },
     e28p(w, e, s) { e.vx -= PART28.a; e.sx += e.vx; place(s, e); if (e.sx < PART28.out) e.hp = -1; },
-    gun(w, e, s, m, psx, psy) { // 射出機：256 フレームごとに、射出機の 16 px 左から左へ 6 px/f の弾。傷 24（プ＋実。解析 82 の 2.1）
+    gun(w, e, s, m, psx, psy) { // 射出機：出て 65 f で最初、そのあと 257 f（待つ段 64 と煙の段 193）ごとに、射出機の 16 px 左から左へ 6 px/f の弾。傷 24（プ＋実。解析 82 の 2.1、検証 380.2）。〔訂正 試作 403〕前は始めの数えが小数の乱数で、1 発も撃たなかった
       //  原作は当たると自機の横の速さを −4 px/f にする。THIRD LAW は弾の運動量（エネルギーから。sim.js の shotP）で押すので、その押しは小さい（運動量で −4 px/f を出すには弾のエネルギーが 70 倍いる。物理で嘘をつかない）
       const q = sx(s, e.x), r = sy(s, e.y);
-      if (e.age % 256 === 64 && q > -20 && q < 300 && r > -40 && r < 264) { shot(w, { x: e.x - 16 * PX, y: e.y }, -6, 0, 24, { art: 's2gunShot' }); e.fired = e.age; }
+      if (e.age % CAT.per === CAT.first && q > -20 && q < 300 && r > -40 && r < 264) { shot(w, { x: e.x - 16 * PX, y: e.y }, -6, 0, 24, { art: 's2gunShot' }); e.fired = e.age; }
     },
     turret(w, e, s, m, psx, psy) { // 回る砲台（副番号 2 は岩に載っている）：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。2.5 px/f、中心から 24 px 先、傷 12（プ＋実。解析 82 の 2.2）
       const want = (Math.round(Math.atan2(m.y - e.y, m.x - e.x) * 16 / Math.PI) * 8 + 256) % 256;
@@ -185,7 +186,7 @@ const S2 = (function () {
     for (const o of D.objs.slice(s.next)) { if (o[1] - 297 > s.camL) break; s.next++; if (o[0] !== 0x2C) spawn(w, o); }
     if (!s.boss && s.camL >= BOSS_AT - 1) spawnBoss(w);
     for (const e of E) {
-      if (e.hp <= 0 || !e.ext) continue; e.age++;   // age：出てからのフレーム数（弾と場面 5 と同じ名前。e.t は物理の機体 stepSuit が秒で数える）
+      if (e.hp <= 0 || !e.ext) continue; e.age++;   // age：出てからのフレーム数（弾と場面 5 と同じ名前）
       const mv = MOVE[e.type]; if (mv) mv(w, e, s, m, psx, psy);
       if (e.hp > 0 && outOf(s, e)) e.hp = -1;
     }
