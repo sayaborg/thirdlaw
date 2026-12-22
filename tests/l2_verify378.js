@@ -1,0 +1,16 @@
+// レイノス2 の砲 R19 と小さい敵 R14 の撃つ回り（検証 378。試作 401）
+const S = require('../src/sim.js'), VS = require('../src/vscene.js'), { play, frame, put } = require('./world.js'); let ng = 0; const say = (ok, t) => { console.log(t + (ok ? '' : '　NG')); if (!ok) ng++; };
+const T = VS.kit.l2t, P = S.PXM;
+const near = (stage, h, par, gl, dx) => { const w = play(stage, { enter: false }), s = w.st; w.ghost = 1; T.l2free(s, 1); s.gl = gl; const o = s.d.l2.sp.find(q => q[7] === h), t = s.todo.find(q => q.o === o); s.todo.forEach(q => { if (q !== t) q.done = 1; }); t.o = o.slice(); t.o[8] = par; put(w, s.X(o[0] + dx), s.Y(o[1])); VS.cam(w, true);
+  const mx = w.m.x, my = w.m.y; let e = null, i = 0; const step = () => { frame(w, {}); w.m.hp = w.m.hpMax; w.m.x = mx; w.m.y = my; w.m.vx = w.m.vy = 0; i++; e = e || s.act.find(q => q.h === h); if (e) e.hp = e.hp0; return e; }; return { w, s, step }; };
+{ const got = []; for (const [par, len, every, want] of [[1, 60, 7, 9], [3, 40, 10, 5], [4, 20, 10, 3]]) { const gl = par === 1 ? 1 : 2, { w, step } = near('l2:6', 'r19', par, gl, -150); let t0 = null, hits = [], i = 0; for (; i < 900; i++) { const old = new Set(w.shots), e = step(); if (!e) continue; if (t0 === null) t0 = i; if (w.shots.some(b => !b.own && !old.has(b) && !b.cp)) hits.push(i - t0); }
+    const first = hits[0], n = hits.filter(h => h - first <= len).length; got.push([par, first, n, want]); }
+  say(got.every(g => g[2] === g[3]), 'R19 が 1 回の撃つ段に撃つ数（添え値：始め f・回数）' + got.map(g => g[0] + '：' + g[1] + '・' + g[2]).join('、') + '（原作 ' + got.map(g => g[3]).join('・') + ' 回）'); }
+{ const a = []; for (const [gl, ty] of [[3, 0], [4, 1]]) { const { w, s, step } = near('l2:5', 'r14', 0, gl, -150); let t0 = null, r = null, face = 0, back = 0; for (let i = 0; i < 700; i++) { const old = new Set(w.shots), ob = new Set(s.act), e = step(); if (!e) continue; if (t0 === null) t0 = i; const f = w.m.x > e.x ? 1 : -1; if (i - t0 > 5) { face++; if (e.face !== f) back++; }
+      const b = ty ? s.act.find(q => q.h === 'msl' && !ob.has(q)) : w.shots.find(q => !q.own && !old.has(q)); if (b && !r) r = { t: i - t0, ang: Math.round(Math.atan2(ty ? b.vy : b.vy, Math.abs(b.vx)) * 1024 / (2 * Math.PI)), arm: e.arm, dy: (b.y - e.y) / P, pw: b.pw }; }
+    a.push(Object.assign(r || {}, { gl, back: back / face })); }
+  say(a[0].t >= 120 && a[0].t <= 126 && a[1].t >= 90 && a[1].t <= 96, 'R14 の 1 発目：難しさ 3・4 で ' + a.map(q => q.t).join('・') + ' f（原作 表の待ち 120・90 をまるごと）');
+  say(a.every(q => Math.abs(Math.abs(q.ang) - Math.abs(q.arm)) <= 1), 'R14 の弾と誘導弾の向き ' + a.map(q => q.ang + '（腕 ' + q.arm + '）').join('・') + '／1024 周（原作 腕の向き）、出た所は足もとの上 ' + a.map(q => q.dy.toFixed(1)).join('・') + ' px（原作 14〜22）');
+  say(a[1].pw && a[1].pw[0] === 11 && a[1].pw[1] === 8, 'R14 の型 1 の誘導弾の傷 ' + (a[1].pw || []).join('・') + '（原作 威力 233・150 → 11・8）');
+  say(a.every(q => q.back < 0.5), 'R14 が後ろを向いて飛ぶ f の割合 ' + a.map(q => (q.back * 100).toFixed(0)).join('・') + ' %（原作 実で 18〜21。64 f ごとにだけ向く）'); }
+process.exitCode = ng ? 1 : 0;
