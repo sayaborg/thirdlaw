@@ -1,0 +1,58 @@
+{
+ "1": {
+  "pic": "m1",
+  "rate": [
+   0.5,
+   0.5
+  ],
+  "front": false
+ },
+ "2": {
+  "pic": "m2",
+  "rate": [
+   0.5,
+   0.015625
+  ],
+  "front": false
+ },
+ "3": {
+  "pic": "m3",
+  "rate": [
+   2,
+   1
+  ],
+  "front": true
+ },
+ "4": {
+  "pic": "m4",
+  "rate": [
+   0.5,
+   0.5
+  ],
+  "front": false
+ },
+ "5": {
+  "pic": "m5",
+  "rate": [
+   0.5,
+   0.5
+  ],
+  "front": false
+ },
+ "6": {
+  "pic": "m5",
+  "rate": [
+   0.5,
+   0.5
+  ],
+  "front": false
+ },
+ "7": {
+  "pic": "m5",
+  "rate": [
+   0.5,
+   0.5
+  ],
+  "front": false
+ }
+}
