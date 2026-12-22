@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { DMGJ, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { DMGJ, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Solids, stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const { S1B: s1b, S2: s2, S3: s3, L1: l1, LS: ls, VS: vs } = M;
@@ -76,8 +76,8 @@ const GM = (function () {
   defStage('v:1', { look: 's2', start: c => { if (c.score === 280) { const a = GAMES.v.arms(); a.lv[4] = 1; a.p[4] = 0; } } /* 得点がちょうど 280（最後の敵のほかで 1 点も取らない）なら NAPALM を L1 で持つ。残り P は 0 で、まだ育たない（原作 $80:9DC5） */, g: 0, thr: true, zg: true, has: s2.has(), init: nw => s2.init(nw), mod: s2, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => s3.has() ? 'v:2' : 'v:1' });
   defStage('v:2', { look: 's3', start: c => { if (c.score === 560) GAMES.v.arms().p[4] = 5; } /* ちょうど 560 なら NAPALM の残り P が 5（ここから育つ。原作 $80:9E7D） */, box: w => [-30, w.st.W * PX + 30, -30, w.st.H * PX + 30], g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'out'), mod: s3, go: w => w.st && w.st.next === 'inn' ? 'v:3' : null });
   defStage('v:3', { look: 's3', box: w => [-30, w.st.W * PX + 30, -30, w.st.H * PX + 30],   g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'inn'), mod: s3, clear: w => w.st && w.st.clear, next: () => vs.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ（試作 58）。曲は場面 3 の曲（整理 2026-12-16 で直した：前は場面の番号の数え方が 3 で止まっていて、録ってある v_sc03 が鳴らなかった）
-  defStage('t:zerog', { test: 'zerog', look: 'zerog', g: 0, thr: true, zg: true, solids: FIELD, init: nw => { nw.m.y = 20; nw.m.feet.forEach(f => { f.st = 'AIR'; }); nw.refVx = 0; nw.refVy = 0; } });   // 無重力の試験場
-  defStage('t:flat', { test: 'flat', look: 'flat', game: 'l', solids: LYGROUND });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
+  defStage('t:zerog', { name: '無重力の試験場', test: 'zerog', look: 'zerog', g: 0, thr: true, zg: true, solids: FIELD, init: nw => { nw.m.y = 20; nw.m.feet.forEach(f => { f.st = 'AIR'; }); nw.refVx = 0; nw.refVy = 0; } });   // 無重力の試験場
+  defStage('t:flat', { name: '平地の試験場', test: 'flat', look: 'flat', game: 'l', solids: LYGROUND });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
   defStage('l:1', { look: 'l1', has: l1.has(), init: nw => l1.init(nw), mod: l1, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => ls.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
   // VS の場面（場面の番号 → 面の名前 id と作品 game は場面の表が持つ。ヴァルケンの場面は vscene.js、レイノス2 の任務は l2scene.js）
   const vsDef = (n, id) => defStage(id, { look: 'vs', thr: true, has: vs.has(), init: nw => vs.init(nw, n), mod: vs, go: w => w.st && w.st.next ? vs.id(w.st.next) : null, lost: w => w.st && w.st.lost, end: w => !!(w.st && w.st.ending), goal: () => vs.goal(n, carry) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
@@ -95,32 +95,36 @@ const GM = (function () {
     nw.stage = stage; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) { enterStage(nw, S.enter); if (S.mod.view) S.mod.view(nw); } return nw;
   }
   // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
-  //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越す（原作どおり）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）【案：装備の画面ができるまで】で、弾の数はミッションの始めの場面で満タンになり、中の場面へは残りを持ち越す（原作は面の始めの 8 か所だけで満たす。$1346A。プ。試作 361）
+  //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越す（原作どおり）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）（始めの組。装備の枠で替えられる）で、弾の数はミッションの始めの場面で満タンになり、中の場面へは残りを持ち越す（原作は面の始めの 8 か所だけで満たす。$1346A。プ。試作 361）
   //  restart：失敗したときの再開点（原作の実測。ミッションの決まり 1.1・3.2）。'scene' は今の場面の始め、'mission' はミッションの始め
   const carry = A.newCarry();   // 面をまたいで持ち越す物（sim.js の newCarry：ヴァルケンの武器 v・結末を分ける目標 won）。世界には makeWorld が入れる（w.carry）
   // 面に着いた時の持ち越す物を写しておき（keep）、やり直しで戻す（back）。ヴァルケンの武器は持ち越す分だけ（ミッションの決まり 3.3）
   const keep = () => JSON.parse(JSON.stringify({ v: carry.v && { cur: carry.v.cur, lv: carry.v.lv, p: carry.v.p }, l: carry.l, score: carry.score, won: carry.won, flag: carry.flag }));
   const back = q => { const c = JSON.parse(JSON.stringify(q)); Object.assign(carry, c, { v: c.v && A.valkenArms(c.v) }); };
-  const GAMES = { v: { arms: () => (carry.v = carry.v || A.valkenArms()), restart: 'scene' }, l: { arms: (o, stage) => (carry.l = !carry.l || MISSIONS.some(q => q.st[0] === stage) ? A.leynosArms() : carry.l), restart: 'mission' }, l2: { arms: o => A.l2Arms(l2Slots(o.l2w)), restart: 'mission' } };
-  // レイノス2 の装備：任務 1 の始めの 3 つ（MG-120・MSL.45-A・SG-V20。解析 42）の 1 つ目を、選んだ武器に替える（段階 4-1。表の全部の武器を試せるように）
-  const L2W0 = ['MG-120', 'MSL.45-A', 'SG-V20'], l2Slots = a => { return A.L2WPN[a] && !L2W0.includes(a) ? [a].concat(L2W0.slice(1)) : L2W0; };
+  //  name：作品の名前。gear：装備の枠（無ければ選ばない。ヴァルケンの武器は面で拾って育つ）。list：選べる武器 [値, 名前]、init：始めの組。選んだ組は opt.gear[作品]（同じ武器は 2 つ持たない。画面が入れかえる）
+  //  レイノスの始めの組は得点 0 で持てる品（表 $14188）、レイノス2 は任務 1 の始めの 3 つ（解析 42）。原作は得点や任務で増えるが、ミッションを選んで遊ぶので全部を始めから選べる【案】
+  const LGEAR = { list: A.LWPN.name.map((n, id) => [id, n]).filter(q => q[1]), init: [1, 3, 13] }, L2GEAR = { list: Object.keys(A.L2WPN).map(n => [n, n]), init: ['MG-120', 'MSL.45-A', 'SG-V20'] };
+  const GAMES = { v: { name: 'ヴァルケン', arms: () => (carry.v = carry.v || A.valkenArms()), restart: 'scene' },
+    l: { name: 'レイノス', gear: LGEAR, arms: (g, stage) => (carry.l = !carry.l || MISSIONS.some(q => q.st[0] === stage) ? A.leynosArms(g.slice()) : carry.l), restart: 'mission' },
+    l2: { name: 'レイノス2', gear: L2GEAR, arms: g => A.l2Arms(g.slice()), restart: 'mission' } };
+  const gearOf = (game, gear) => { const G = GAMES[game].gear; return G && ((gear || {})[game] || G.init); };   // 作品の装備の組（選んでいなければ始めの組）
   // ── ミッション（ユーザーの目標 2026-12-04：ミッションを選んでクリアする）。原作の面・任務 1 つ ＝ 1 ミッション。中の場面は続けて進む ──
   const MISSIONS = [
-    ['V1', 'ヴァルケン 1　コロニー強襲', ['v:0']], ['V2', 'ヴァルケン 2　軌道の巣窟', ['v:1']], ['V3', 'ヴァルケン 3　アーク・ノバ', ['v:2', 'v:3', 'v:4']], ['V4', 'ヴァルケン 4　大気圏突入', ['v:5', 'v:6']],
-    ['V5', 'ヴァルケン 5　黄昏の追撃', ['v:7', 'v:8']], ['V6', 'ヴァルケン 6　銃火山脈', ['v:9', 'v:10', 'v:11']], ['V7', 'ヴァルケン 7　兵士達の終幕', ['v:12', 'v:13', 'v:14', 'v:15', 'v:16', 'v:17']],
-    ['L1', 'レイノス 1　ガニメデ基地', ['l:1']], ['L2', 'レイノス 2　丘を下って着陸地点へ', ['l:2']], ['L3', 'レイノス 3　宇宙', ['l:3']], ['L4', 'レイノス 4　落ちる・森・縦の通路', ['l:4a', 'l:4b', 'l:4c']],
-    ['L5', 'レイノス 5　水の上の基地', ['l:5']], ['L6', 'レイノス 6　崖・丘・建物', ['l:6a', 'l:6b', 'l:6c']], ['L7', 'レイノス 7　居住区・宇宙の艦', ['l:7a', 'l:7b']], ['L8', 'レイノス 8　最後の戦い', ['l:8a', 'l:8b', 'l:8c']],
-    ['R1', 'レイノス2 任務 1　森林地帯', ['l2:1']], ['R2', 'レイノス2 任務 2　山岳地帯と前線基地', ['l2:2']], ['R3', 'レイノス2 任務 3　トーナメント', ['l2:3']], ['R4', 'レイノス2 任務 4　補給部隊の護衛', ['l2:4']],
-    ['R5', 'レイノス2 任務 5　攻略ポイント', ['l2:5']], ['R6', 'レイノス2 任務 6　宇宙要塞', ['l2:6']], ['R7', 'レイノス2 任務 7　機動兵器 QZ', ['l2:7']]].map(([id, name, st]) => ({ id, name, st }));
-  // 機体を入れる（面の作品と、画面で選んだ機体から）。opt：{ mech：機体の欄の値（'auto' は面の作品の機体）、enArms：敵も一式の武器を使うか、l2w：レイノス2 の 1 つ目の武器 }。返す値は使う機体の名前
+    ['V1', '1　コロニー強襲', ['v:0']], ['V2', '2　軌道の巣窟', ['v:1']], ['V3', '3　アーク・ノバ', ['v:2', 'v:3', 'v:4'], ['外（無重力）', '中', '外壁・エンジン']], ['V4', '4　大気圏突入', ['v:5', 'v:6'], ['前', '後']],
+    ['V5', '5　黄昏の追撃', ['v:7', 'v:8'], ['基地', 'シャトルを追う']], ['V6', '6　銃火山脈', ['v:9', 'v:10', 'v:11']], ['V7', '7　兵士達の終幕', ['v:12', 'v:13', 'v:14', 'v:15', 'v:16', 'v:17']],
+    ['L1', '1　ガニメデ基地', ['l:1']], ['L2', '2　丘を下って着陸地点へ', ['l:2']], ['L3', '3　宇宙', ['l:3']], ['L4', '4　落ちる・森・縦の通路', ['l:4a', 'l:4b', 'l:4c'], ['落ちる', '森と水辺', '縦の通路']],
+    ['L5', '5　水の上の基地', ['l:5']], ['L6', '6　崖・丘・建物', ['l:6a', 'l:6b', 'l:6c'], ['崖を下る', '丘を登る', '建物の中']], ['L7', '7　居住区・宇宙の艦', ['l:7a', 'l:7b'], ['居住区', '宇宙の艦']], ['L8', '8　最後の戦い', ['l:8a', 'l:8b', 'l:8c'], ['宇宙', '一騎打ち', '建物の中']],
+    ['R1', '任務 1　森林地帯', ['l2:1']], ['R2', '任務 2　山岳地帯と前線基地', ['l2:2']], ['R3', '任務 3　トーナメント', ['l2:3']], ['R4', '任務 4　補給部隊の護衛', ['l2:4']],
+    ['R5', '任務 5　攻略ポイント', ['l2:5']], ['R6', '任務 6　宇宙要塞', ['l2:6']], ['R7', '任務 7　機動兵器 QZ', ['l2:7']]].map(([id, name, st, sub]) => ({ id, name, st, sub, game: STAGES[st[0]].game }));
+  // 機体を入れる（面の作品と、画面で選んだ機体から）。opt：{ mech：機体の欄の値（'auto' は面の作品の機体）、enArms：敵も一式の武器を使うか、gear：作品ごとの装備の組 { l、l2 } }。返す値は使う機体の名前
   function applyMech(w, stage, opt) { const game = STAGES[stage].game, mech = mechOf(stage, opt.mech);   // 機体の値の組は makeWorld が入れた（同じ mechOf）
-    w.m.wv = GAMES[MECHS[mech].game].arms(opt, stage); A.setGame(w, game || 'v');   // 面の作品の単位（sim.js の GAME_U）
+    w.m.wv = GAMES[MECHS[mech].game].arms(gearOf(MECHS[mech].game, opt.gear), stage); A.setGame(w, game || 'v');   // 面の作品の単位（sim.js の GAME_U）
     w.enArms = !!opt.enArms;   /* 敵の武器：原作どおりの弾か、自機と同じ一式の武器か（計画 C の残り。試作 185。試作 191 から、ヴァルケンの敵メカ・レイノスの敵の機体と脚で歩く敵・レイノス2 の歩く機体と強い機体にも） */
     w.hpK = game && mech !== game ? mechJ(mech) / mechJ(game) : 1; A.fullHp(w, STAGES[stage].hp || MECHS[game || 'v'].hp); return mech; }   // 耐久力を入れる所はここ 1 つ：面の作品の自機の値（面の欄 hp があればそれ）× 選んだ機体の J の比 hpK
   // 1 拍（DT 秒）進める：物理（sim.js の step）と、面の進行の係（面の欄 mod：入力の手直し input・進める step・すり抜けの ghost）。
   //  画面の毎フレームのくり返しと試験（tests/world.js の frame）が同じこれを呼ぶ〔設計の見直し 43〕。w.ghost：無敵（傷を受けない、係の ghost を呼ぶ）
   const DT = 1 / 240;   // 物理の刻み（地形の当たりのばねは 1/60 秒の刻みでは強すぎる。見直し 33・43）
   function tick(w, inp) { const md = STAGES[w.stage].mod, go = enterTick(w, inp); A.step(w, md && md.input ? md.input(w, go) : go, DT); if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); if (w.ghost && md && md.ghost) md.ghost(w); }
-  return { STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, mechJ, makeWorld, applyMech, DT, tick, L2W0, SOL, FIELD, LYGROUND };
+  return { STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, mechJ, makeWorld, applyMech, DT, tick, gearOf, SOL, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;
