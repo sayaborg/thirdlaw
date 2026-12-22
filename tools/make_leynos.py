@@ -78,6 +78,9 @@ for key, u in UP.UNITS.items():
     r = UP.cut(*u)
     if not r: print('絵が切れなかった', key); continue
     buf = io.BytesIO(); r[0].save(buf, 'PNG'); art[key] = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode(); out['2']['pics'][key] = r[1]
+# 何枚もの部品で描かれる物（romtools/leynos_tile_cut.py がタイルの番号で切る）
+PD = os.path.join(root, 'assets/original/sprites/leynos/parts')
+for key, at in json.load(open(os.path.join(PD, 'pos.json'))).items(): art[key] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(PD, key + '.png'), 'rb').read()).decode(); out['2']['pics'][key] = at
 # 向きの数だけ形がある物（上〜右の 1/4 周ぶん。romtools/scratch/verify/lyring_pics.py が撮る。描くのは page.html の turnPic）
 for f in sorted(os.listdir(os.path.join(root, 'assets/original/sprites/leynos/turn'))): art[f[:-4]] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/sprites/leynos/turn', f), 'rb').read()).decode()
 print('切った絵', len([k for k in out['2']['pics'] if k.startswith('lyu_')]))
