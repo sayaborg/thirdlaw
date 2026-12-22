@@ -41,6 +41,7 @@ echo "== レイノス 1 面目の進行"; node leynos1_play.js
 echo "== ヴァルケンの残りの場面（地形だけ）"; node vscene_test.js
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの全部の場面（地形だけ）"; node leynos_scenes.js; fi
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの敵の弾と失敗の文（検証 146・147・160）"; node leynos_shots.js; fi
+if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの光・横切る艦・浮く砲台（検証 313・314）"; node leynos_ray.js; fi
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの面の進行（2 面目以降）"; node leynos_stages.js --case=0; fi
 if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=1; fi
 if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=2; fi
