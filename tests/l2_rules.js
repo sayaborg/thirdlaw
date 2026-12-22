@@ -65,11 +65,11 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const g2 = mk(22); g2.w.ghost = 1; run(g2.w, 300); const r29 = g2.s.mine.find(a => a.h === '60AD394'), x0 = r29 && r29.x; run(g2.w, 600); const K = g2.s.d.l2.keys, c = g2.s.camT + g2.s.vh / 2, early = g2.s.act.filter(e => K[e.o10] < c).length;
   say(seq.size === 4 && L.length >= 8 && lens.every(n => [60, 120, 180, 240].includes(n) || [61, 121, 181, 241].includes(n)) && [...vs].every(v => Math.abs(Math.abs(+v) - 0.625) < 1e-6) && r29 && r29.x === x0,
     '地上の味方：任務 1 の ' + seq.size + ' 体、立つ・歩くの長さ ' + [...new Set(lens)].sort((a, b) => a - b).join('・') + ' f、歩く速さ ' + [...vs].join('・') + ' px／f。任務 2 の R29 ' + (r29 ? '動いた ' + ((r29.x - x0) / S.PXM).toFixed(2) + ' px' : '無し')); }
-// 9. 味方の傷と罰点（検証 40.1・41）：敵の弾は味方の装甲で減る（記録 $06039114 の威力 457 は装甲 5 で 30）。倒されると任務 1 の地上の味方は罰点 ＋600、任務 6 の艇は 0
+// 9. 味方の傷と罰点（弾の box: null は、画面の外の味方に当てるため）（検証 40.1・41）：敵の弾は味方の装甲で減る（記録 $06039114 の威力 457 は装甲 5 で 30）。倒されると任務 1 の地上の味方は罰点 ＋600、任務 6 の艇は 0
 { const res = [];
   for (const n of [21, 26]) { const { w, s } = mk(n); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const o = s.d.l2.sp.find(q => q[2] === 'a'), m = w.m, d = s.X(Math.max(o[0], s.d.l2.keys[o[10]]) + 10) - m.x;   /* 組の鍵の先へ */ m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); s.todo.forEach(t => { if (t.o[2] !== 'a') t.done = 1; });
-    run(w, 2); const a = s.mine[0]; if (!a) { res.push(n + ' 出ない'); continue; } const h0 = a.hp; w.shots.push({ x: a.x, y: a.y, vx: 0, vy: 0, life: 1, big: 1, own: 0, rec: '06039114', ...T.l2wd('06039114'), age: 0 }); run(w, 1); const dmg = h0 - a.hp;
-    a.hp = 1; w.shots.push({ x: a.x, y: a.y, vx: 0, vy: 0, life: 1, big: 1, own: 0, rec: '06039114', ...T.l2wd('06039114'), age: 0 }); const dp0 = s.pen; run(w, 1); res.push([n, dmg, s.pen - dp0, a.hp <= 0 ? 1 : 0]); }
+    run(w, 2); const a = s.mine[0]; if (!a) { res.push(n + ' 出ない'); continue; } const h0 = a.hp; w.shots.push({ x: a.x, y: a.y, vx: 0, vy: 0, life: 1, big: 1, own: 0, box: null, rec: '06039114', ...T.l2wd('06039114'), age: 0 }); run(w, 1); const dmg = h0 - a.hp;
+    a.hp = 1; w.shots.push({ x: a.x, y: a.y, vx: 0, vy: 0, life: 1, big: 1, own: 0, box: null, rec: '06039114', ...T.l2wd('06039114'), age: 0 }); const dp0 = s.pen; run(w, 1); res.push([n, dmg, s.pen - dp0, a.hp <= 0 ? 1 : 0]); }
   const f = (pw, r) => S.armDmg(pw, 0, T.L2AR.en[r]);
   say(res.every(Array.isArray) && res[0][1] === f(457, 5) && res[1][1] === f(457, 42) && res[0][2] === 600 && res[1][2] === 0 && res[0][3] && res[1][3], '味方の傷と罰点（任務・傷・罰点）：' + res.map(r => Array.isArray(r) ? r.slice(0, 3).join('・') : r).join('、') + '（原作 傷 ' + f(457, 5) + '・' + f(457, 42) + '、DP 600・0）'); }
 // 10. 任務 6 の艇 R31（検証 41.2）：120 f 待ってから 123 f ごとに記録 $06039330 を右へ（味方の弾。3 発の列）
