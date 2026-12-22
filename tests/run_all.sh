@@ -68,6 +68,8 @@ need vscenes; echo "== 固定砲台の行と円盤の撃ち方（検証 369。�
 need vscenes; echo "== 場面 10 の穴ごとの出方と、ステージ2 の岩に載った砲台（検証 370。試作 392）"; node valken_holes.js
 need vscenes; echo "== 武器の持ちかえ（検証 373.3。試作 395）"; node arm_swap.js
 need vscenes; echo "== レイノス2 の飛ぶ敵 R6 と戦車 R5 の砲（検証 374。試作 396）"; node l2_verify374.js
+need vscenes; echo "== レイノス2 の大きい敵 R16 の攻撃の段（検証 376。試作 398）"; node l2_verify376.js
+need vscenes; echo "== レイノス2 任務 6 の人型の敵 R21 と砲 R19（検証 377。試作 399）"; node l2_verify377.js
 need leynosdata; echo "== レイノスの面の進行（2 面目以降）"; node leynos_stages.js --case=0
 need leynosdata; node leynos_stages.js --case=1
 need leynosdata; node leynos_stages.js --case=2
