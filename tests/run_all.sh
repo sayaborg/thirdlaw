@@ -91,6 +91,7 @@ need vscenes; echo "== レイノス2 の決まり：車の装甲・爆発の点�
 need vscenes; echo "== レイノス2 の人型の味方 R26・R27・R30：倒れない・銃の間・指図 9（段階 4-1。検証 138〜140 章）"; node l2_allies.js
 need vscenes; echo "== レイノス2 の味方の銃：始めの艦の砲台・部隊の味方 R28（試作 366。検証 334 章）"; node l2_guns.js
 need leynosdata vscenes; echo "== 撃たれる箱：原作の箱の行から作る 1 つの仕組み（試作 367。検証 339〜341 章）"; node boxes.js
+need vscenes; echo "== レイノス2 の滑る床：止まり方の倍率と、滑り止めの足（検証 364・365。設計の見直し 80）"; node l2_floor.js
 need vscenes; echo "== レイノス2 任務 3 の試合の相手 1・3・4・5 人目：足の段・体・1 人目の誘導弾（段階 4-2。検証 203〜210 章）"; node l2_duel.js
 need vscenes; echo "== レイノス2 の傷の式・レイノスの爆発する弾"; node l2_damage.js
 echo "== 敵の武器（ヴァルケンの敵メカ：原作／一式）"; node enemy_arms.js
