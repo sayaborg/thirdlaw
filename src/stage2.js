@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt, chasePad, wayTo, shiftV };
+  const A = node ? require('./sim.js') : { VPTS, mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt, chasePad, wayTo, shiftV };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
@@ -98,7 +98,7 @@ const S2 = (function () {
   // 出る高さ（種類 $1E・$20 は $84:A844、$28 は $84:AA14。検証 89.1・89.2。プ）：画面の y ＝ 64 ＋ (乱数 & 63)。$1E の最初の目標は y ＝ 出た高さ、x ＝ (高さ & 15) ＋ 184。〔訂正 試作 268〕前は $1E が 79〜120、$28 が 66〜122。桁上がり C は 0 とした【推定】。$28 の ＋1A＝2（横の速さ）・数え 64 は E28 の in・wait〔試作 343〕
   const S2IN = { y: [64, 63], tx: 184 };
   function spawn(w, o) {
-    const s = w.st, k = o[0], E = w.enemies;
+    const s = w.st, k = o[0], E = w.enemies, n = E.length;
     if (k === 0x1C) E.push(mk(s, 'rock', 12, [12, 12], { x: X(o[1]), y: Y(o[2]) }));
     else if (k === 0x1E) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), e = suit(s, 'e1e', 80, [15, 14], { sx: 272, sy: y, grp: (o[3] >> 1) & 1, tx: (y & 15) + S2IN.tx, ty: y }); e.seg = aimSeg(s, e); E.push(e); }
     else if (k === 0x22) E.push(suit(s, 'e22', 120, [22, 20], { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0, grp: 0 }));
@@ -107,9 +107,10 @@ const S2 = (function () {
     else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
     else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1, age: A.rnd(s) * 128 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
+    if (E.length > n) E[n].pts = A.VPTS[k];
   }
   function spawnBoss(w) {
-    const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: BOSS_IN.x, sy: BOSS_IN.y, y0: BOSS_IN.y, tx: B2T.start[0], ty: B2T.start[1], aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
+    const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [44, 30], { sx: BOSS_IN.x, sy: BOSS_IN.y, y0: BOSS_IN.y, tx: B2T.start[0], ty: B2T.start[1], pts: 280 /* 直の値（$82:B0E1） */, aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = [];
     for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [14, 14], { sx: 181, sy: 320, j, c: 0, gun: A.rnd(s) < 0.5 ? 1 : 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
     b.pod = mk(s, 'bpod', POD.hp, POD.hr, { ph: 0, c: POD.wait });
@@ -118,7 +119,7 @@ const S2 = (function () {
   //  数え（＋12）を 0 にして時刻表を始め、会話 $8C9F を出して 'in'（$A62B）へ。'in' は毎 f 左へ 1 px、縦は置いた高さ ＋（乱数 & 7）。時刻表の 96 f の行が 'grab'（$A646）にして止まる。
   //  出た位置は横 181・縦 297（＋38。実測）。〔訂正 試作 301〕前は縦を 304 から 144 へ寄せて終えてから数えを始め、会話は出た時だった【未】
   const BOSS_IN = { x: 181, y: 297, near: 160, vx: -1, wob: 7 };
-  // ボスの耐久力は段に分かれる：負になると（0 では倒れない）次の段の値を入れ直す。ひな形の 500 と表 $83:9E26（500・−1・550・550。−1 の段はすぐ次へ進むので数えない）で 4 段・計 2100（プ＋実。解析 82 の 2.4）
+  // ボスの耐久力は段に分かれる：負になると（0 では倒れない）次の段の値を入れ直す。試作はどの物も 0 で倒れるので、段も 0 で進む（〔訂正 試作 355〕前はこの敵だけ負を待ち、ちょうど 0 になると弾が当たらず倒せなくなった）。ひな形の 500 と表 $83:9E26（500・−1・550・550。−1 の段はすぐ次へ進むので数えない）で 4 段・計 2100（プ＋実。解析 82 の 2.4）
   const BOSS_HP = [500, 500, 550, 550];
   // 岩：耐久力 78。触れると傷 12 で、岩も壊れる（原作は自機の横の速さも −3 px/f にする。THIRD LAW は岩との衝突の物理で押す）。壊れると 0〜511 フレーム待って、画面の右の外（x 272）・縦 64〜191 から出直す（何度でも）
   // 撃つ岩（検証 94 章。プ＋実）：岩が出てくるたびに ＋16 を 0 と $82:B256 で入れかえる（$82:B22C〜）ので、ほぼ半分が撃つ。
@@ -205,8 +206,8 @@ const S2 = (function () {
       if (o.hom > 0) { o.hom--; const want = Math.atan2(m.x - o.x, m.y - o.y) * 128 / Math.PI; let d = ((want - o.ang + 128) % 256 + 256) % 256 - 128; o.ang += A.clamp(d, -2, 2); }
       const r = o.ang * Math.PI / 128; o.vx = Math.sin(r) * 2 * VPF + w.refVx; o.vy = Math.cos(r) * 2 * VPF;
     }
-    const b = s.boss; if (b && b.hp < 0 && b.stages.length) { b.hp = b.hp0 = b.stages.shift(); m.ev.push(['boom', b.x, b.y]); }   // 次の段（上の BOSS_HP）
-    for (let i = E.length - 1; i >= 0; i--) if (E[i].ext && (E[i].type === 'boss' ? E[i].hp < 0 : E[i].hp <= 0)) { const e = E[i]; if (e.type === 'boss') win(w); E.splice(i, 1); }
+    const b = s.boss; if (b && b.hp <= 0 && b.stages.length) { b.hp = b.hp0 = b.stages.shift(); m.ev.push(['boom', b.x, b.y]); }   // 次の段（上の BOSS_HP）
+    for (let i = E.length - 1; i >= 0; i--) if (E[i].ext && E[i].hp <= 0) { const e = E[i]; if (e.type === 'boss') win(w); E.splice(i, 1); }
     // 画面の外でやられる（上の EDGE.die。原作は画面送りの間も後半も同じ処理 $82:8D81）
     if (m.hp > 0 && !w.ghost && (psx < EDGE.die[0] || psy >= EDGE.die[1])) { m.hp = 0; s.lost = '画面から置いていかれた'; m.ev.push(['dead', m.x, m.y]); }
   }
@@ -295,7 +296,7 @@ const S2 = (function () {
   const hud = w => { const s = w.st, m = w.m; return { msg: s.msgT > 0 ? s.msg : '', mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
     zg: '進んだ距離 ' + s.camL.toFixed(0) + ' px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.boss && s.boss.hp > 0 ? '　機動兵器 ' + Math.max(0, s.boss.hp).toFixed(0) + '/500' : '') }; };
   const input = (w, inp) => (w.st.hold > 0 ? { mx: 0, my: 0, jump: false, noBrake: inp.noBrake } : inp);   // 打ち出しの間と、放されて LAUNCH.hold f は操作が効かない（s.hold は放されてから減る）
-  const api = { init, step, input, LAUNCH, release, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, POD, EDGE, build, all: () => ALL, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
+  const api = { init, step, input, LAUNCH, release, ghost, hud, spawn, spawnBoss, sx, sy, PX, X, Y, OFF, GATE, POD, EDGE, build, all: () => ALL, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
   if (node) module.exports = api;
   return api;
 })();
