@@ -29,6 +29,7 @@ node fuzz.js 11 | tail -1
 echo "== 無重力（噴射口 3 基）"; node zerog.js
 if [ -f ../assets/original/stage2data.js ]; then echo "== ステージ2"; node stage2_test.js | tail -2; fi
 if [ -f ../assets/original/stage2data.js ]; then echo "== ステージ2 の物（射出機・回る砲台・近接機雷・ボス。解析 82）"; node valken_s2_kinds.js; fi
+if [ -f ../assets/original/stage2data.js ]; then echo "== 面の始まりの動き（跳びこむ・流れて入る・打ち出し。検証 335）"; node stage_enter.js; fi
 if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 起動（ブラウザなし）"; node page_smoke.js | grep -v '^進行' | tail -4; fi
 echo "== 関節の動いた範囲（自機）"; node joint_range.js
 echo "== 転倒と跳びの速さ（倒れて滑る間に速くならない・ダッシュから跳ぶ速さの比。設計の見直し 60）"; node tumble_jump.js

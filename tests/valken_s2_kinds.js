@@ -68,15 +68,15 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
     if (was === 'in') { if (b.sx === px - 1) n++; ys.add(b.sy); } if (b.aim === 'grab' && b.sx === px) still++; }
   const yl = [...ys], ok = x0 !== null && n === 96 && Math.min(...yl) >= 297 && Math.max(...yl) <= 304 && yl.length > 4 && still > 20 && /機動兵器/.test(said || '') && wait.startsWith('wait・横 181');
   console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの出てくる段：遠い間 ' + wait + '、近づいて始まり横 ' + x0 + '、左へ 1 px の f ' + n + '（原作 96）、縦 ' + Math.min(...yl) + '〜' + Math.max(...yl) + '（原作 297〜304）、止まった f ' + still + '、会話「' + said + '」'); if (!ok) process.exitCode = 1; }
-const flow = w => { S2.release(w); w.m.vx = w.refVx; };   // 打ち出しを終えて画面と同じ速さで流れている所から始める（試作 343）
+const { play, frame } = require('./world.js'), flow = w => { w.enter = null; S2.release(w); w.m.vx = w.refVx; };   // 打ち出しを終えて画面と同じ速さで流れている所から始める（試作 343）
 { // 画面の端（検証 192。試作 301）：画面送りの間、自機は横 16〜240・縦 40〜192 の見えない壁で止まり、やられない。置いていかれて横 8 未満でやられる
-  const go = (mx, my) => { S.setWorld(S.G0); S.setGravity(0); S.setEnemies([]); const w = S.newWorld(), s = S2.init(w); s.next = 1e9; flow(w); S2.all().length = 0; let lo = [1e9, 1e9], hi = [-1e9, -1e9];   // 地形を外して壁だけを見る（次に init した時に作り直される）
+  const go = (mx, my) => { const w = play('v:1'), s = w.st; s.next = 1e9; w.enemies = []; flow(w); S2.all().length = 0; let lo = [1e9, 1e9], hi = [-1e9, -1e9];   // 地形を外して壁だけを見る（次に init した時に作り直される）
     for (let f = 0; f < 300; f++) { for (let k = 0; k < F; k++) { S.step(w, inp({ mx, my }), DT); S2.step(w, DT); w.enemies = []; w.shots = []; }
       const x = S2.sx(s, w.m.x), y = S2.sy(s, w.m.y); lo = [Math.min(lo[0], x), Math.min(lo[1], y)]; hi = [Math.max(hi[0], x), Math.max(hi[1], y)]; }
     return { lo, hi, hp: w.m.hp, lost: s.lost }; };
   const L = go(-1, 0), R = go(1, 0), U = go(0, 1), D = go(0, -1), E = S2.EDGE.move;
   const ok = [L, R, U, D].every(r => r.hp > 0 && !r.lost) && L.lo[0] >= E[0] && L.lo[0] < E[0] + 16 && R.hi[0] <= E[1] && R.hi[0] > E[1] - 16 && U.lo[1] >= E[2] && U.lo[1] < E[2] + 24 && D.hi[1] <= E[3] && D.hi[1] > E[3] - 24;
-  const { w, s, m } = (() => { S.setWorld(S.G0); S.setGravity(0); S.setEnemies([]); const w = S.newWorld(), s = S2.init(w); s.next = 1e9; flow(w); return { w, s, m: w.m }; })();
+  const { w, s, m } = (() => { const w = play('v:1'), s = w.st; s.next = 1e9; w.enemies = []; flow(w); return { w, s, m: w.m }; })();
   m.x = S2.X(s.camL + 12); for (let k = 0; k < F; k++) { S.step(w, inp({}), DT); S2.step(w, DT); } const wall = s.walls[0].on; let f8 = -1;
   for (let f = 0; f < 120 && f8 < 0; f++) { for (let k = 0; k < F; k++) { S.step(w, inp({ mx: -1 }), DT); S2.step(w, DT); } if (s.lost) f8 = +S2.sx(s, m.x).toFixed(1); }
   const ok2 = !wall && f8 >= 0 && f8 < 8;
@@ -118,9 +118,9 @@ const flow = w => { S2.release(w); w.m.vx = w.refVx; };   // 打ち出しを終�
   const ok = in47 && out49 && keep0;
   console.log((ok ? 'ok  ' : 'NG  ') + '消える箱：岩 横 −47 で残る ' + in47 + '・−49 で消える ' + out49 + '、$28 の段 0（横 −16）は残る ' + keep0); if (!ok) process.exitCode = 1; }
 { // 始めの打ち出し（検証 154.3。試作 343）：画面 0 から機体を横 67 に置いて速まり、266 で放して 3 px/f。画面の中で前へ出て 198 の近くで止まる（右の端 240 に当たらない）。放されて 12 f は操作が効かない。機体は回らない
-  const { play, frame } = require('./world.js'); const go = mx => { const w = play('v:1'), s = w.st, m = w.m, r = { x: [], cam0: s.camL }; let rel = -1, th = 0, top = 0;
+  const go = mx => { const w = play('v:1'), s = w.st, m = w.m, r = { x: [], cam0: s.camL }; let rel = -1, th = 0, top = 0;
     for (let f = 0; f < 200; f++) { frame(w, inp({ mx })); if (s.phase === 0) { r.at = S2.sx(s, m.x); th = Math.max(th, Math.abs(m.th)); } else { if (rel < 0) { rel = f; r.rel = s.camL; } r.x[f - rel] = S2.sx(s, m.x); } if (f < 200 && s.phase === 1) top = Math.max(top, S2.sx(s, m.x)); }
     return Object.assign(r, { relF: rel, th, top }); };
-  const a = go(0), b = go(1), d = a.x.findIndex((x, k) => Math.abs(x - b.x[k]) > 0.05), L = S2.LAUNCH;
+  const a = go(0), b = go(1), d = a.x.findIndex((x, k) => Math.abs(x - b.x[k]) > 0.05), E = require('../src/game.js').STAGES['v:1'].enter, L = { at: E.push.at[0], end: E.push.len, hold: E.hold, stop: E.stop };
   const ok = a.cam0 === 0 && Math.abs(a.at - L.at) < 0.5 && a.rel >= L.end && a.rel < L.end + 8 && a.th < 0.05 && Math.abs(a.top - L.stop) < 8 && d >= L.hold - 1 && d <= L.hold + 3;
   console.log((ok ? 'ok  ' : 'NG  ') + '始めの打ち出し：画面 ' + a.cam0 + ' から、機体は画面の横 ' + a.at.toFixed(0) + '、放す所 ' + a.rel.toFixed(0) + '（' + a.relF + ' f）、傾き ' + (a.th * 57.3).toFixed(1) + '°、前へ出て止まる所 ' + a.top.toFixed(0) + '（原作 198）、操作が効くまで ' + d + ' f（原作 12）'); if (!ok) process.exitCode = 1; }
