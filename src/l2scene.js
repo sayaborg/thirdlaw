@@ -805,7 +805,7 @@
   //   打撃を出す拍は段の始めとした【推定】（原作は絵のこま 31・38。こまと拍の対応は読んでいない）。〔訂正 段階 5〕前は止まるだけ【未】
   //   〔訂正 設計の見直し 39〕検証 251（実）：打撃は 26 拍の段の 10 拍目の処理で出る（絵のこま 31・数え 0。段に入った拍を 0 として。hit.f）。前は段の始め【推定】
   //  4 人目（210 章）：R26 系と同じ値（立つ 30×(1〜4)、歩き 22/16・後ずさり半分、滑り 1/16 ずつ 126/16、前を見て跳ぶ）。選ぶ表は 8 枠で立つ 1・歩く 3・滑る 2・跳ぶ 2（枠の並びは重みだけ合わせた）。
-  //   歩くは数えを持たず、足が着いたこまで止まる（walkEnd：物理の体の足が着いた拍＝ev の 'step'）。跳ぶはこま 7 から 1/8 で浮く。浮くは縦 1/16 ずつ 3 まで、横 8 まで。倒された時に上へ逃げる分かれ（3600 拍）は試作に無い（前は未確認。〔訂正 試作 339〕検証 223：入っている。HUM.d4.down の flee・len 3600）
+  //   歩くは数えを持たず、足が着いたこまで止まる（walkEnd：物理の体の歩数 m.steps が変わった拍）。跳ぶはこま 7 から 1/8 で浮く。浮くは縦 1/16 ずつ 3 まで、横 8 まで。倒された時に上へ逃げる分かれ（3600 拍）は試作に無い（前は未確認。〔訂正 試作 339〕検証 223：入っている。HUM.d4.down の flee・len 3600）
   //   〔段階 5〕跳ぶ構えは 1 人目 19・3 人目 14・4／5 人目 10 拍、着地は 1 人目 8／18・3 人目 8／19・4／5 人目は止まらない（実。検証 225・228）。上がる段は最初の拍から 1/8 で浮くへ
   //  5 人目：4 人目と同じに、滑りの速め方 3/16、浮くは縦 3/16 ずつ 5 まで。倒された時の段 $060A7ADC は読んでいない（前は未確認。〔訂正 試作 339〕検証 224：入っている。HUM.d5.down の wreck）
   //  倒された時 down（検証 223・224。プ＋実）：耐久が 0 になっても物は残り（試合の決まりが耐久 1・傷を受けない inv にする）、行の down の段へ。試合は e.done の拍に次へ進む。
@@ -853,7 +853,7 @@
     const at = (dx, up) => A.solidAt(q.x + dx * PX, q.y - h0 + up * PX), move = (r, keep) => { if (at(q.vx * r, H.wall)) { if (!keep) q.vx = 0; } else q.x += q.vx * r * PX; },   // 横に動く（r：時間の速さ。前 wall px 上が壁なら動かず横 0。keep：速さは残す＝上がる段 $06032E50。検証 226）
       up = r => { q.y -= q.vy * r * PX; const hit = q.vy < 0 && !q.flee && at(0, H.head); if (hit) q.y += q.vy * r * PX; return hit; };   // 上がる（頭 head px が地形なら位置を戻す。速さは呼ぶ段が決める。原作 $06032E50・$06032D5C。検証 226。〔段階 5〕前は頭を胴の中心の 2 倍とし速さも 0【案】）
     const drop = () => { q.vy = Math.min(H.cap, q.vy + L2GR * k); q.y -= q.vy * k * PX; const g = A.groundAt(q.x, q.y - h0 + 4 * PX); if (q.vy > 0 && g > -1e8 && q.y - h0 <= g) { const hard = q.vy >= H.cap; q.y = g + h0; q.vy = 0; return hard ? 2 : 1; } return 0; };   // 落ちる（地面に着いたら 1、上限の速さで着いたら 2）
-    const lenOf = L => ((B() & L[0]) + L[1]) * L[2], len = () => lenOf(H.stand), walk = () => { q.ph = 'walk'; q.t = lenOf(H.walkLen || H.stand); q.wd = q.face; };   // 長さ [乱数のマスク, 足す, 掛ける]
+    const lenOf = L => ((B() & L[0]) + L[1]) * L[2], len = () => lenOf(H.stand), stepsOf = () => e.w ? e.w.m.steps : -1, walk = () => { q.ph = 'walk'; q.t = H.walkEnd === 'step' ? stepsOf() : lenOf(H.walkLen || H.stand); q.wd = q.face; };   // 長さ [乱数のマスク, 足す, 掛ける]
     const after = () => { q.ph = H.after; q.t = H[H.after]; q.back = null; };   // 歩き・止まり・着地のあとの段（2 人目の撃つ。上の after）
     const jump = () => { const J = H.jump; q.vx = ((B() & J.vx[0]) * J.vx[1] - J.vx[2]) / 16; q.vy = (B() & J.vy[0]) - J.vy[1]; q.ph = 'crouch'; q.t = J.crouch; };
     const nearTo = b => q.tg && Math.abs(s.mx(q.tg.x) - s.mx(q.x)) < b[0] && Math.abs(s.my(q.tg.y) - s.my(q.y)) < b[1], side = () => { if (q.tg) q.face = (q.tg.x >= q.x ? 1 : -1) * tw; };
@@ -882,7 +882,7 @@
     else if (q.ph === 'stand' || q.ph === 'stop' || q.ph === 'land' || q.ph === 'near') { if (q.ph === 'near') { nearHit(); move(1); } else q.vx = 0; foot(); if (q.ph !== 'fall' && --q.t <= 0) { if (q.ph === 'land' && q.back) { Object.assign(q, q.back); q.back = null; } else if ((q.ph === 'land' || q.ph === 'stop') && H.after) after(); else if (q.ph === 'land' && H.landTo) { q.ph = H.landTo; q.t = len(); } else q.ph = q.ph === 'near' ? q.nto : 'pick'; } }   // back：速くから跳んだ時は残りの数えで速くへ戻る（上の HUM.d2）   // 近くの段は入った時の横の速さで動く（前が壁なら横 0。選ぶから入れば 0）
     else if ((q.ph === 'walk' || q.ph === 'dash') && H.hop && rnd(s) < H.hop) { q.back = q.ph === 'dash' ? { ph: 'dash', t: q.t, wd: q.wd } : null; jump(); }   // 毎 f hop の率で跳ぶ（2 人目。上の HUM.d2）
     else if (q.ph === 'walk' || q.ph === 'creep') { const v = q.ph === 'walk' ? H.v : H.creep, see = H.walkSee || [v, H.wall]; if (at(q.wd * see[0], see[1])) { if (q.ph === 'creep') jump(); else { q.wd = -q.wd; q.face = -q.face; } }   // 前が壁：歩きは向きを返し、遅い歩きは跳ぶ
-      if (q.ph !== 'crouch') { q.vx = q.wd * v * (q.wd === q.face ? 1 : H.back); q.x += q.vx * PX; foot(); if (q.ph !== 'fall' && (H.walkEnd === 'step' ? !e.w || e.w.m.ev.includes('step') : --q.t <= 0)) { if (H.after) after(); else q.ph = 'pick'; } } }   // walkEnd 'step'：足が着いた拍で止まる
+      if (q.ph !== 'crouch') { q.vx = q.wd * v * (q.wd === q.face ? 1 : H.back); q.x += q.vx * PX; foot(); if (q.ph !== 'fall' && (H.walkEnd === 'step' ? stepsOf() !== q.t : --q.t <= 0)) { if (H.after) after(); else q.ph = 'pick'; } } }   // walkEnd 'step'：体の歩数（m.steps）が歩き始めから変わったら止まる。〔訂正 設計の見直し 60〕前は出来事 m.ev を見ていて、1/240 秒の刻み 4 つのうち 3 つの足の着きを取りこぼし、歩きが終わらなかった（67 回のうち 8 回だけ）
     else if (q.ph === 'dash' || q.ph === 'slide') { const D = H.dash; if (q.ph === 'dash') q.vx = A.clamp(q.vx + q.wd * D.a, -H.vmax, H.vmax); else q.vx -= Math.sign(q.vx) * Math.min(Math.abs(q.vx), D.dec); move(1); foot();
       if (q.ph === 'dash' && --q.t <= 0) { if (D.to === 'stop') { q.ph = 'stop'; q.t = D.stop; q.vx = 0; } else q.ph = 'slide'; } else if (q.ph === 'slide' && q.vx === 0) { q.ph = 'stop'; q.t = D.stop; } else if (q.ph === 'dash' && H.nearPh && q.t === H.nearPh.at && nearOk(H.nearPh.box2)) nearGo('slide'); }
     else if (q.ph === 'crouch') { const v = [q.vx, q.vy]; q.vx = 0; q.vy = 0; drop(); [q.vx, q.vy] = v; if (--q.t <= 0) { q.ph = 'rise'; q.t = H.jump.rise; } }
