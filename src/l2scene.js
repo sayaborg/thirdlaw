@@ -1058,10 +1058,10 @@
     e.pad = Object.assign(A.chasePad(e.w && e.w.m, [q.vx * r * VPF, -q.vy * r * VPF], [at0[0] - e.x, q.y - e.y], !HUMAIR[q.ph]), { dash: q.ph === 'dash', ax: e.x + q.face * Math.cos(ga), ay: e.y - Math.sin(ga) }); };   // 照準は砲の向き
   const L2MINEGO = 1;
   //  欄：dp（倒れた時の罰点）、box（当たりの箱。物理の機体は胴体の形で当たる）、go（動き）、hum（人型の味方の行。物理の機体で出す）、full（毎 f 耐久力を満たす＝倒れない。R26 系 $060A9F88）。画面から離れた時の収め方は L2TIE
-  //  up（位置＝足もとから箱の真ん中まで）、gun（足と別の銃の行 AGUN）、idle（考える処理を呼ばない印）、far（遠くで消える印のビット。無ければ L2MINEGO×256）
+  //  up（位置＝足もとから箱の真ん中まで）、gun（足と別の銃の行 AGUN）、spin（絵を砲の向き q.gun に回す。絵の角は物の欄 artAng）、idle（考える処理を呼ばない印）、far（遠くで消える印のビット。無ければ L2MINEGO×256）
   //  箱：〔試作 366〕R28 は横 ±8・足もとから 1〜39 px 上（表 $060ABA94）、R31 は ±16・±8（$060AEAA0）、R33 は ±16・±16（$060A84CC）。プ。前は【仮】で R28 ±8・±12、R31 ±14・±8
   //  R33 は始めの艦の砲台（任務 5 $060A822C・任務 6 $060AEBF8。検証 334.1。プ＋実）：動かず、撃つだけ。遠くで消える印は添え値の下のバイトのビット 0（$060A830E。7 つとも立っている）
-  const L2MINE = { r28: { dp: 600, box: L2MAN, go: r28Step, gun: AGUN.r28, idle: e => e.par >> 8 === 1 }, r31: { dp: 0, box: [16, 8], go: r31Step }, r33: { dp: 0, box: [16, 16], far: 1, gun: AGUN.r33 } };
+  const L2MINE = { r28: { dp: 600, box: L2MAN, go: r28Step, gun: AGUN.r28, idle: e => e.par >> 8 === 1 }, r31: { dp: 0, box: [16, 8], go: r31Step }, r33: { dp: 0, box: [16, 16], far: 1, gun: AGUN.r33, spin: 1 } };
   L2MINE.r26 = { dp: 0, box: L2MAN, go: humStep, hum: HUM.r26, full: 1 };   // 任務 1 の R27・任務 2 の R26・任務 4 の R30（同じ処理。番地のずれだけ。46 章）
   L2MINE.r32 = { dp: 1000, box: L2MAN, go: humStep, hum: HUM.r32 };   // 任務 6 の R32（耐久力 300、倒れると罰点 ＋1000。収め方は R28 と同じ置き場の印。140.2）
   const mineHit = (w, a) => { for (const q of w.shots) if (!q.own && q.life > 0 && A.hitEn(a, q.x, q.y)) { a.hp -= q.pw ? A.shotDmg(q, A.armOf(w, a)) : q.dmg || 0; q.life = 0; } };   // 敵の弾が味方に当たる：記録の威力を味方の装甲で（近・中・遠は出てからのフレーム数）
@@ -1069,7 +1069,7 @@
     if (K.hum) humMk(e, K.hum);   // 人型の味方は物理の機体（位置は胴の中心。配置は足もと）
     s.mine.push(e); s.mineN++; w.enemies.push(e); return e; };
   const mineStep = (s, w, a) => { const K = L2MINE[a.h], T = L2TIE.by[a.h]; if (K.full) a.hp = a.hp0; if ((T && T.all) || !(a.par & (K.far || L2MINEGO << 8))) l2tie(s, a); else if (l2far(s, a)) { a.hp = 0; a.gone = 1; return; }
-    mineHit(w, a); if (a.hp <= 0) { w.m.ev.push(['boom', a.x, a.y]); l2pen(s, a.dp); return; } if (a.go) a.go(s, w, a); if (K.gun && !(K.idle && K.idle(a))) { if (!K.gun.level) allyPick(s, a, a, K.gun); allyGun(s, w, a, a, K.gun, a.f || 1); } a.age++; };
+    mineHit(w, a); if (a.hp <= 0) { w.m.ev.push(['boom', a.x, a.y]); l2pen(s, a.dp); return; } if (a.go) a.go(s, w, a); if (K.gun && !(K.idle && K.idle(a))) { if (!K.gun.level) allyPick(s, a, a, K.gun); allyGun(s, w, a, a, K.gun, a.f || 1); } if (K.spin) a.artAng = -(a.gun || 0) / 512 * Math.PI; a.age++; };
   // 任務 6 の人型 R21 の会話と時計（検証 49 章。プ＋実）：分かれは置き場の添え値（任務 6 は $0107）で決まる。見つけた時の会話は添え値の下 4 ビット（7）。
   //  添え値の上のバイトのビット 0（late）が 0 の時だけ、出てから時計（61 f ごとに 1）が 60 で会話 10 と罰点 ＋1000、倒されると会話 11 と $2FFC4A に ＋7500（〔訂正 試作 248〕前は「EP ＋7500」。$2FFC4A は画面に出ない数で意味は不明。検証 56.1）。立っていれば倒されて会話 8 だけ。
   //  任務 6 の R21 は立っているので、試作は会話 7・8 だけを出す（時計の分かれは原作でも働かない）。上のバイトのビット 0 と $002FFC02 のビット 4 がともに立つと見つけた時の会話は 13（その印は試作に無い【未】→ w.carry.flag.late3 と R21T.late で入っている。検証 217.1）。

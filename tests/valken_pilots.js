@@ -13,8 +13,9 @@ const put = (s, w, k, sx) => { const y = s.my(S.groundAt(w.m.x, w.m.y)) - 24;   
   const av = sum / 300, r = av < -20 && av > -90; ok = ok && r; out.push('66：自機の向き ' + face + '、600 f のあと 300 f の自機からの前後の差 平均 ' + av.toFixed(0) + '（' + lo.toFixed(0) + '〜' + hi.toFixed(0) + '）px（負＝背中の側。原作 58〜79 px 後ろ。目標 48 のまわりを行き来する幅は機体の止まり方で決まる）' + (r ? '' : '　NG')); }
 { const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x68, 200); const x0 = e.x; go(w, 300);
   const d = Math.abs(e.x - x0) / S.PXM, r = d < 4; ok = ok && r; out.push('68：画面の横 200 に出て 300 f で ' + d.toFixed(1) + ' px 動いた（立ったまま）' + (r ? '' : '　NG')); }
-{ const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x68, 140), x0 = e.x, side = Math.sign(e.x - m.x); go(w, 120);
-  const d = (e.x - x0) / S.PXM * side, sx = s.mx(e.x) - s.camL, r = d > 8 && sx >= 170; ok = ok && r; out.push('68：画面の横 140 に出て 120 f で自機から ' + d.toFixed(0) + ' px 離れ、画面の横 ' + sx.toFixed(0) + ' で止まった' + (r ? '' : '　NG')); }
+{ const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x68, 140), x0 = e.x, side = Math.sign(e.x - m.x); go(w, 240);   // 後ろ向きに歩き出すのは、足裏を平らに置ける所までしか足を前へ出せない分おそい（設計の見直し 89。前は 120 f）
+
+  const d = (e.x - x0) / S.PXM * side, sx = s.mx(e.x) - s.camL, r = d > 8 && sx >= 170; ok = ok && r; out.push('68：画面の横 140 に出て 240 f で自機から ' + d.toFixed(0) + ' px 離れ、画面の横 ' + sx.toFixed(0) + ' で止まった' + (r ? '' : '　NG')); }
 { const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x6C, 280); go(w, 400); const x1 = e.x; go(w, 300);
   const sx = s.mx(e.x) - s.camL, d = Math.abs(e.x - x1) / S.PXM, r = e.halt && d < 2 && sx > 60 && sx < 250; ok = ok && r; out.push('6C：画面の横 280 から入り、止まる所 ' + e.stopX + '、止まった所 ' + sx.toFixed(0) + '、そのあと 300 f で ' + d.toFixed(1) + ' px' + (r ? '' : '　NG')); }
 { const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x64, 250), x0 = e.x; go(w, 200);

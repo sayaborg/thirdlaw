@@ -53,7 +53,7 @@ const VS = (function () {
   const SLOW = 0x800 / 65536, topV = m => m.P.vWalk / PX / FPS, brake = (m, k) => Math.max(0, k - SLOW / topV(m)), stopLen = m => topV(m) ** 2 / (2 * SLOW);
   // 走りつづける（原作は立った状態をダッシュに書きかえる。$82:A7D9。解析 36）：画面が進む間は、右を押し続けているのと同じにする。跳ぶことはできる。物理は自機と同じ
   const runOn = (s, w, inp) => s.auto && w.m.hp > 0 ? Object.assign({}, inp, { mx: 1 }) : inp;
-  const band = (s, o) => { const x = o.x - s.camL, y = o.y - s.camT; return x >= -48 && x < 304 && y >= -48 && y < 272 && !(x >= -16 && x < 272 && y >= -16 && y < 240); };
+  const band = FL.band;   // 配置表の物を出す決まり（src/field.js）
   // 種類 0E：アイテムの箱（ひな形 $83:CDBE、処理 $82:E0BE。ステージ1 と同じ。解析 43）。壊すと中身が出る（中身は配置の副番号のとおり。$82:E15F の表。解析 73：0 は H、2 は P）。場面 7・10・16 が使う（場面 7 は試作 223。解析 82 の 5.1）
   const ITEM = 0x0E, itemBox = (s, w, o) => { w.enemies.push({ type: 'box', ...A.vKind(ITEM), x: s.X(o.x), y: s.Y(o.y + 9), hp: 1, hp0: 1, init: 1, sub: o.sub }); o.done = 1; };
   const mk = (type, hp, box, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hb: A.pxBoxes(box, PX), vx: 0, vy: 0, t: 0 }, o);

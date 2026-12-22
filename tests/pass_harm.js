@@ -13,7 +13,7 @@ const shoot = (w, x, y, o) => { w.shots.push(Object.assign({ x, y, vx: 0.01, vy:
   S.harmEn(w, b.parts[1], 1e6); let back = 0; for (let f = 0; f < 240; f++) { m.hp = m.hpMax; frame(w, {}); if (f > 2 && [1, 3].some(k => b.parts[k].hp > 0 || w.enemies.includes(b.parts[k]))) back++; }
   say(b.hp <= 0 && !back && !b.parts.some(p => p.hp > 0), '残骸を撃って本体を倒す：本体 ' + (b.hp > 0 ? '生' : '倒れた') + '、そのあと 240 f で残骸が残った f ' + back); }
 { // ヴァルケン ステージ1 の最後の敵：付属物は本体の 32〜64 px 下を往復し、傷を本体へ渡す。本体の耐久が 1 回尽きると外れる
-  const w = play('v:0'), B1 = require('../src/stage1boss.js'), s0 = w.st; B1.init(w); const s = w.st, m = w.m, P = S.PXM; w.ghost = 1; m.x = B1.X(5400); m.y = B1.Y(500); const go = () => { B1.step(w, 1 / 60); }; go(); go(); const b = s.boss, p = s.pod; let lo = 1e9, hi = -1e9; for (let i = 0; i < 300; i++) { go(); const d = (b.y - p.y) / P; lo = Math.min(lo, d); hi = Math.max(hi, d); }
+  const w = play('v:0'), B1 = require('../src/stage1boss.js'), s0 = w.st; B1.init(w); const s = w.st, m = w.m, P = S.PXM; w.ghost = 1; m.x = B1.X(5270); m.y = B1.Y(244); const go = () => { B1.step(w, 1 / 60); }; go(); m.x = B1.X(5400); m.y = B1.Y(500); go(); const b = s.boss, p = s.pod; let lo = 1e9, hi = -1e9; for (let i = 0; i < 300; i++) { go(); const d = (b.y - p.y) / P; lo = Math.min(lo, d); hi = Math.max(hi, d); }
   const h = b.hp; S.harmEn(w, p, 100); const down = [h - b.hp, p.hp]; b.hp = 0; go(); go();
   say(Math.abs(lo - 32) < 0.5 && Math.abs(hi - 64) < 0.5 && down.join() === '100,1' && !p.pass && b.ph === 2, 'ステージ1 の最後の敵の付属物：本体の下 ' + lo.toFixed(0) + '〜' + hi.toFixed(0) + ' px、傷 100 で本体の減り ' + down[0] + '、2 段目で外れる ' + !p.pass); }
 console.log(bad ? 'NG' : 'ok');

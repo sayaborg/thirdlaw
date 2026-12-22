@@ -253,7 +253,7 @@ const S3 = (function () {
     }
     R.t++;
     if (R.ph === 'laser') { // 予告 48 フレーム → 光 96 フレーム → 消える 47 フレーム。光の中にいると毎フレーム 28（傷のあとの無敵 sim.js の loseJ で、効くのは 25 フレームに 1 回）
-      if (R.t > 48 && R.t <= 48 + 96 + 47 && live.length === 2 && A.touchMe(w, [R.L[0].x - 8 * PX, Math.min(R.L[0].y, R.L[1].y), R.L[0].x + 8 * PX, Math.max(R.L[0].y, R.L[1].y)])) { if (A.loseJ(w, 28 * w.dmgJ)) m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0 && !R.killed) { R.killed = true; m.ev.push(['dead', m.x, m.y]); } }
+      if (R.t > 48 && R.t <= 48 + 96 + 47 && live.length === 2 && A.touchMe(w, [R.L[0].x - 8 * PX, Math.min(R.L[0].y, R.L[1].y), R.L[0].x + 8 * PX, Math.max(R.L[0].y, R.L[1].y)])) A.hurt(w, 28);
       if (R.t >= 48 + 96 + 47) { R.ph = 'pick'; R.t = 0; }
     } else if (R.ph === 'pick') { // 次：上下に並んでいれば半分の確率でレーザー、ほかは 1/8 周まわる（1/8 の確率で逆向き）
       R.dir = A.rnd(s) < 0.125 ? -8 : 8; if ((R.a & 0x7fff) === 0 && A.rnd(s) < 0.5) { R.ph = 'laser'; R.t = 0; } else { R.ph = 'turn'; R.t = 0; R.start = R.a; R.va = 0; }
