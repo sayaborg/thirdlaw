@@ -53,7 +53,7 @@ for n, name in NAMES.items():
     art['vs%02d' % n] = 'data:image/png;base64,' + base64.b64encode(pic).decode()
     print(n, name, 'px', W * 16, H * 16, 'rects', len(out[n]['rects']), 'start', st)
 # 場面 8（ステージ5 の後半：打ち上がったシャトルを追う）は地図を持たない。空だけの場面として足す（大きさと開始の位置はこちらで決めた仮のもの。縦に長い空で、下の端の床から始まる）
-out[8] = {'name': '5 黄昏の追撃（シャトルを追う）', 'W': 512, 'H': 512, 'start': [256, 440], 'zeroG': True, 'rects': [], 'sky': True}   # 上がっていくシャトルと一緒に動く枠として、無重力の場面にした【案】（解析 22）
+out[8] = {'name': '5 黄昏の追撃（シャトルを追う）', 'W': 512, 'H': 512, 'start': [256, 440], 'zeroG': True, 'rects': [], 'sky': 'dusk'}   # 上がっていくシャトルと一緒に動く枠として、無重力の場面にした【案】（解析 22）
 # レイノス2 の任務 1〜7（場面 21〜27）。解析 10〜12。
 #  原作から：任務の題（実機の画面）、**敵の配置（位置・種類・出る条件。配置の表 place.json。romtools/leynos2_place.py）**、種類ごとの耐久力（実機の主記憶。物体の +1C）、
 #   **地形の当たり（当たりの地図 col.json。romtools/leynos2_col.py。解析 13）**。実機で自機を落として測った高さ（terrain.json）と、任務 1・2・4 で 1 px 以内で合う。任務 5〜7 は重力 0（面の印）。
@@ -154,7 +154,7 @@ L2LIM0 = [[0, 5120, 2560, 3072], [0, 3072, 1408, 3072], [0, 512, 0, 512], [0, 15
 # 任務 5：終点の敵（解析 15）。右の端で敵がいなくなると、会話のあと種類 11（$060A1CA8、耐久力 10000）が出て、倒すと終わる。出る場所は別の区間（横 2240〜2560）だが、試作では右の端に出す【仮】
 for i, title in enumerate(L2):
     c = L2M[i]; sp = l2spawns(i, c); Y, SUB = l2types(i)
-    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': True, 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'k0': L2P[str(i + 1)]['k0'] - c['Y0' if L2KAX[i] else 'X0'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'k0': z['k0'] - c['Y0' if z['kax'] else 'X0'], 'rects': l2rects(i, c, k + 1), 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for k, z in enumerate(L2Z.get(str(i + 1), []))], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])], 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
+    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': 'space' if i >= 4 else 'dusk', 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'k0': L2P[str(i + 1)]['k0'] - c['Y0' if L2KAX[i] else 'X0'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'k0': z['k0'] - c['Y0' if z['kax'] else 'X0'], 'rects': l2rects(i, c, k + 1), 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for k, z in enumerate(L2Z.get(str(i + 1), []))], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])], 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
         'kill': {h: v['kill'] for h, v in Y.items() if v.get('kill')},
         'hp': {h: v['hp'] for h, v in Y.items() if v.get('hp') is not None},   # 耐久力（物体 ＋1C。types.json。置き場に無く後から作る物が使う：艇が下げる R1。検証 216）   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
         'ar': dict({h: v['v22'] for h, v in Y.items() if v.get('v22') is not None}, **{h: [r[2] for r in q] for h, q in SUB.items()})}}   # 装甲の番号（物体 ＋1E。types.json の v22、副種類のある物は添え値で選ぶ列。検証 162 章。〔試作 297〕）

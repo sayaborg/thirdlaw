@@ -346,7 +346,13 @@ const ART = /*ART*/;
   }
   function bgFlat() { g.fillStyle = '#1b2330'; g.fillRect(0, 0, VW * Z, VH * Z); for (const r of LYGROUND) R(ax(r[0]), ay(r[2]), (r[1] - r[0]) / PX, (r[2] - r[3]) / PX, '#3d4650');
       for (let k = Math.floor((camX - 30) / 5); k <= Math.ceil((camX + 30) / 5); k++) R(ax(k * 5), ay(0), 1, k % 2 ? 3 : 6, '#8a94a3'); } // 平地と 5 m ごとの目盛り
-  function bgZeroG() { for (let k = 0; k < 90; k++) { const x = (((k * 7919 % 997) / 997 * 600 - camX / PX * 0.15) % 600 + 600) % 600 - 170, y = (((k * 104729 % 991) / 991 * 400 + camY / PX * 0.15) % 400 + 400) % 400 - 80; R(x, y, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); }
+  // 奥の星（仮の絵）：点 80 個。奥ほど遅く流れるように、画面の送り（地図の px）の 1/4 だけ動かす。空の無い面（試験の無重力・レイノス）と、宇宙の場面（SKY.space）で共通
+  const stars = (L, T) => { for (let k = 0; k < 80; k++) { const wrap = (v, n) => (v % n + n) % n; R(wrap((k * 7919 % 997) / 997 * 640 - L / 4, 640) - 160, wrap((k * 104729 % 991) / 991 * 400 - T / 4, 400) - 80, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); } };
+  const SKY = {   // 地図の絵の奥の空（場面の表の欄 sky の名前 → 描き方。仮の色）
+    dusk(L, T) { const k = Math.max(0, Math.min(1, T / (w.st.H - VH))); g.fillStyle = 'rgb(' + Math.round(20 + 150 * k) + ',' + Math.round(24 + 90 * k) + ',' + Math.round(48 + 60 * k) + ')'; g.fillRect(0, 0, VW * Z, VH * Z); R(0, w.st.H - T, VW, 8, '#3d4650'); },   // 夕暮れ。上へ行くほど暗い
+    space(L, T) { g.fillStyle = '#080a14'; g.fillRect(0, 0, VW * Z, VH * Z); stars(L, T); }   // 宇宙（レイノス2 の任務 5〜7。〔訂正 試作 413〕前は夕暮れの空だった。原作は黒に星）
+  };
+  function bgZeroG() { stars(camX / PX, -camY / PX);
       for (const r of FIELD) R(ax(r[0]), ay(r[2]), (r[1] - r[0]) / PX, (r[2] - r[3]) / PX, '#4a5246'); }
   const LIGHT = {   // 画面の明るさの決まり（場面の表の欄 light の名前 → 描き方）
     aim() { // ヴァルケン場面 10 の暗い画面（解析 45）：窓の表（$7E:6808、行ごとの左右。HDMA で $2126・$2127）の内だけ明るい。自機の銃の向きの扇形：先は自機の 14 px うしろ、軸から 8 px 離れるごとに 19 px 先まで（横向きのときの実機の表）。上下を向くと扇形も上下を向く（実機）。外側は、各色から 128 を引いた色（0 で止まる）。実機の画面で同じ岩の縁が 224 → 96（〔訂正 試作 411〕前は黒を 62% 重ねた【仮】）。canvas に引き算は無いので、128 と明るい方を取ってから差を取る
@@ -355,7 +361,7 @@ const ART = /*ART*/;
       P.push([cx + ux * 3000 - uy * H, cy + uy * 3000 + ux * H], [cx + ux * 3000 + uy * H, cy + uy * 3000 - ux * H]);
       g.save(); g.beginPath(); g.rect(0, 0, g.canvas.width, g.canvas.height); g.moveTo(P[0][0] * Z, P[0][1] * Z); for (const q of P) g.lineTo(q[0] * Z, q[1] * Z); g.closePath(); g.fillStyle = '#808080'; for (const op of ['lighten', 'difference']) { g.globalCompositeOperation = op; g.fill('evenodd'); } g.restore(); }
   };
-  function bgVS() { const k0 = 'vs' + String(w.st.n).padStart(2, '0'), kz = k0 + 'z' + w.st.zk, key = w.st.zk && (IMG[kz] || IMG[kz + 't']) ? kz : k0, im = IMG[key], L = w.st.camL, T = w.st.camT; if (w.st.d.sky) { const k = Math.max(0, Math.min(1, T / (w.st.H - VH))); g.fillStyle = 'rgb(' + Math.round(20 + 150 * k) + ',' + Math.round(24 + 90 * k) + ',' + Math.round(48 + 60 * k) + ')'; g.fillRect(0, 0, VW * Z, VH * Z); R(0, w.st.H - T, VW, 8, '#3d4650'); }   // 空だけの場面（仮の色。上へ行くほど暗い）   // 絵の名前：レイノス2 の区域を読みこんだあと（s.zk）はその区域の絵 vs<場面>z<区域>（無ければ地形が同じなので前の絵。検証 75 章。試作 258）
+  function bgVS() { const k0 = 'vs' + String(w.st.n).padStart(2, '0'), kz = k0 + 'z' + w.st.zk, key = w.st.zk && (IMG[kz] || IMG[kz + 't']) ? kz : k0, im = IMG[key], L = w.st.camL, T = w.st.camT; if (w.st.d.sky) SKY[w.st.d.sky](L, T);   // 絵の名前：レイノス2 の区域を読みこんだあと（s.zk）はその区域の絵 vs<場面>z<区域>（無ければ地形が同じなので前の絵。検証 75 章。試作 258）
       if (im && im.width) { const sy = Math.floor(T); for (const [a, b, o, , d = 0] of w.st.segs) { const x0 = Math.max(o, Math.floor(L)), x1 = Math.min(o + b - a, Math.floor(L) + VW + 1); if (x1 > x0) g.drawImage(im, x0 - o + a, sy - d, x1 - x0, VH + 1, Math.round((x0 - L) * Z), Math.round((sy - T) * Z), (x1 - x0) * Z, (VH + 1) * Z); } }   // 地図の並べ方（vscene.js の s.layout）の区切りごとに描く
       // 大きい地図（レイノス2 の任務 6 など）：1024 px 四方に分けた絵（名前の後ろに t横_縦）。絵の無い所（空）は入っていない
       else if (IMG[key + 't']) { const k = key + 't'; for (let ty = Math.floor(T / 1024); ty * 1024 < T + VH; ty++) for (let tx = Math.floor(L / 1024); tx * 1024 < L + VW; tx++) { const ti = IMG[k + tx + '_' + ty]; if (ti && ti.width) g.drawImage(ti, Math.round((tx * 1024 - L) * Z), Math.round((ty * 1024 - T) * Z), ti.width * Z, ti.height * Z); } }
@@ -366,8 +372,7 @@ const ART = /*ART*/;
         if (im && im.width) { g.drawImage(im, Math.round((c[0] - L) * Z), Math.round((c[1] - T) * Z), im.width * Z, im.height * Z); } else R(c[0] - L, c[1] - T, c[2] - c[0], c[3] - c[1], '#281838'); }
       for (const e of w.st.eng || []) if (!e.gone) { const c = e.q.col, fl = Math.floor(w.t * 30) % 2; R(c[0] + 8 - L, c[1] - T, c[2] - c[0] - 16, e.q.top - c[1], fl ? 'rgba(255,236,200,0.55)' : 'rgba(255,214,160,0.45)'); R(c[0] + 28 - L, c[1] - T, c[2] - c[0] - 56, e.q.top - c[1], 'rgba(255,255,255,0.6)'); } }   // エンジンの噴射の柱（仮の絵。原作は白い噴射）
    // 壊したエンジンと噴射の柱は、空の色で塗って消す（仮）
-  function bgLS() { g.fillStyle = '#080a14'; g.fillRect(0, 0, VW * Z, VH * Z); const im = IMG['lyfg_' + w.st.name], L = w.st.camL, T = w.st.camT;
-      for (let k = 0; k < 80; k++) { const x = (((k * 7919 % 997) / 997 * 640 - L / 4) % 640 + 640) % 640 - 160, y = (k * 104729 % 991) / 991 * VH; R(x, y, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); }   // 奥の星（仮。原作の奥の背景はまだ取り出していない）
+  function bgLS() { const im = IMG['lyfg_' + w.st.name], L = w.st.camL, T = w.st.camT; SKY.space(L, T);   // 奥は星（仮。原作の奥の背景はまだ取り出していない）
       for (const q of w.st.d.water) R(q[0] - L, q[1] - T, q[2] - q[0], q[3] - q[1], '#16306a');   // 水（仮の色）
       if (im && im.width) { const sx = Math.floor(L), sy = Math.floor(T); g.drawImage(im, sx, sy, VW + 1, VH + 1, Math.round((sx - L) * Z), Math.round((sy - T) * Z), (VW + 1) * Z, (VH + 1) * Z); }
       if (w.st.anim && w.st.d.anims) for (const k in w.st.anim) { const io = w.st.anim[k] && IMG['lyanim_' + k], at = w.st.d.anims[k]; if (io && io.width && at) g.drawImage(io, Math.round((at[0] - L) * Z), Math.round((at[1] - T) * Z), io.width * Z, io.height * Z); }   // 絵だけが変わる地図の書きかえ（6a の滝・番人の壊れた絵、7b の噴射の炎。場面が w.st.anim に今出す絵を書く。解析 34）
@@ -545,6 +550,7 @@ const ART = /*ART*/;
         if (mir) { g.save(); g.translate(Math.round(ax(en.x)) * Z, 0); g.scale(-1, 1); g.drawImage(im, -q[0] * Z, Math.round(cy - q[1]) * Z, im.width * Z, im.height * Z); g.restore(); } else g.drawImage(im, Math.round(ax(en.x) - q[0]) * Z, Math.round(cy - q[1]) * Z, im.width * Z, im.height * Z); continue; } // レイノスの敵：取り出した絵があればそれを描く
       // ヴァルケンの場面 4〜17 の敵：取り出した絵（vx_名前）があれば描く。絵は左向きなので、自機が右にいるときは左右を返す。絵の名前 vart を持つ物は足もと合わせ、ほかは中心合わせ（レイノス2 の物は、箱が足もとより上だけにある物を足もと、ほかを箱の真ん中に合わせる）。無ければ下の四角
       { const vi = (en.ly || en.vart) && !en.dead && IMG['vx_' + (en.vart || en.type)]; if (vi && vi.width && en.artOff) { g.drawImage(vi, (Math.round(ax(en.x)) + en.artOff[0]) * Z, (Math.round(ay(en.y)) + en.artOff[1]) * Z, vi.width * Z, vi.height * Z); continue; }   /* 絵の左上を物の位置からずらして、向きを返さずに描く（場面 10 の腕） */
+        if (vi && vi.width && en.artAng !== undefined) { spr(vi, en.x, en.y, en.artAng, vi.width / 2, vi.height / 2); continue; }   // 右向きの絵を、物の角 artAng（反時計回りが＋）に回して描く（レイノス2 の艦の砲台）
         if (vi && vi.width) { const cx = Math.round(ax(en.x)), cs = en.cen && PSETS[en.pset], fy = cs ? en.y - (cs.hStand - cs.hip[1]) : en.y, b = enBox(en), mid = en.mirB ? (b[1] + b[3]) / 2 : 0, top = Math.round(en.vart && (kindOf(en).form === 'mech' || !en.mirB || b[1] >= 0) ? ay(fy) - vi.height : ay(en.y + mid) - vi.height / 2);   /* cen の機体（位置は胴の中心）は立った時の足もとに合わせる（設計の見直し 36。前は胴の中心を足もととして、絵が浮いていた） */ g.save(); g.translate(cx * Z, 0); if (en.mirB && en.face ? en.face > 0 : w.m.x > en.x) g.scale(-1, 1);   /* 向きで横を返す物（mirB。レイノス2）は、当たりの箱と同じ向き face で返す */
           g.drawImage(vi, -Math.round(vi.width / 2) * Z, top * Z, vi.width * Z, vi.height * Z); g.restore(); continue; } }
       if (en.ly && en.dead) continue;
