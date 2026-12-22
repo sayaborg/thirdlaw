@@ -126,13 +126,14 @@ PDEF.v34 = { from: 'suit', acc: [0.1875, 0.1875, PXM] };
 PDEF.v40 = { from: 'suit', acc: [0x1800 / 65536, 0x2800 / 65536, PXM] };
 // レイノス2 の人型の味方（段階 4-1。検証 138〜140）：体は自機の組 l2【案】。歩き・速く（車輪で走る【案】）は原作の px／f、噴射は「噴射で上がる」段の加速（横 3/16、上へ R26 系 1/16・R32 2/16。空の段は airK の時間で進むので κ² 倍。原作の重さは共通の落ちる処理の 3/16）。燃料は無限（原作の噴射に限りが無い）
 // accBoth：噴射で上がる段が横と上を同じ拍に速める（thrustFromAcc の both。設計の見直し 50）。
-PDEF.l2hum = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1 };
-PDEF.l2hum32 = { from: 'l2', walk: [10 / 16, PXM], dash: [64 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 2 / 16, PXM, 3 / 16], accBoth: 1 };
+// spike：滑り止めの足。滑る床でも滑らない。原作の床の材質の倍率は自機だけが読む（検証 364.2）ので、レイノス2 の人型の敵と味方に付ける【案】（設計の見直し 80）
+PDEF.l2hum = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1, spike: 1 };
+PDEF.l2hum32 = { from: 'l2', walk: [10 / 16, PXM], dash: [64 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 2 / 16, PXM, 3 / 16], accBoth: 1, spike: 1 };
 // 任務 3 の試合の相手（段階 4-2。検証 208〜210 章）：1 人目（R14 の地面の段）・2 人目（〔試作 340〕）・3 人目・5 人目の機体。4 人目は l2hum と同じ値（歩き 22/16、滑り 126/16、噴射の縦 1/16）
-PDEF.l2duel1 = { from: 'l2', walk: [12 / 16, PXM], dash: [46 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1 };
-PDEF.l2duel2 = { from: 'l2', walk: [12 / 16, PXM], dash: [48 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1 };   // 〔試作 340〕2 人目（検証 31・230：歩き 12/16、速く 3 px／f。噴射は使わない）
-PDEF.l2duel3 = { from: 'l2', walk: [10 / 16, PXM], dash: [44 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1 };
-PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 3 / 16, PXM, 3 / 16], accBoth: 1 };
+PDEF.l2duel1 = { from: 'l2', walk: [12 / 16, PXM], dash: [46 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1, spike: 1 };
+PDEF.l2duel2 = { from: 'l2', walk: [12 / 16, PXM], dash: [48 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1, spike: 1 };   // 〔試作 340〕2 人目（検証 31・230：歩き 12/16、速く 3 px／f。噴射は使わない）
+PDEF.l2duel3 = { from: 'l2', walk: [10 / 16, PXM], dash: [44 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1, spike: 1 };
+PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 3 / 16, PXM, 3 / 16], accBoth: 1, spike: 1 };
 // 噴射の燃料（1 で満タン）。使い切るまで fuelT 秒・地上で戻る fuelRe 秒・空中で離している間に戻る fuelAir 秒（無限なら戻らない）・fuelHot：使い切ると満タンに戻るまで噴けず、その間に戻る秒（0 ならこの決まり無し）。
 //  ヴァルケン・レイノスは原作の値（検証 304。プ＋実）：力を出すフレームで 101 続き、着地するとすぐ満タン（fuelRe 0）、空中では戻らない（ユーザーの決定 2026-12-22「原作に合わせる」。前は 2.5 秒・1.5 秒。敵と味方の機体は EN_FUEL）。レイノス2 の自機は原作の「熱」（検証 301・302.1。プ＋実）：熱 0〜12544 を 1 − 燃料 と読む。heat：1 f の [増える, 冷める 地上, 空中, 過熱中]（機体の表の欄 [22]・[21]・[20]・[24]）。
 //  速く落ちている間の「力 2 倍・熱 3 倍」は、主噴射の強さに触れるので入れていない（ユーザーの決定待ち）
@@ -154,7 +155,7 @@ const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
     if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = r.hStand - r.hCrouch; r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) [r.fuelT, r.fuelRe] = d.fuel; if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
-    r.hRoll = rollH(r); PSETS[k] = r; }
+    r.spike = d.spike || r.spike || 0; r.hRoll = rollH(r); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
 //  これより低いと、後ろへ伸ばす途中で足首の範囲を超え、かかとが浮いて支えが前へ狭まる（加速が落ちる）。立つ高さより高くはしない（設計の見直し 61。前は絵の 15 px で、浮いたかかとでも支えていた）
@@ -264,6 +265,8 @@ function groundAt(x, yMax, ign = null) { const r = groundRect(x, yMax, ign); ret
 //  FRAME：今の拍の座標の速さ（床の上なら床の速さ、ほかは 0）。rectV：箱の、今の座標での速さ（止まった地形も、床の座標では −FRAME で動いて見える）
 let FRAME = [0, 0];
 const rectV = r => [(r && r[7] ? r[7][0] : 0) - FRAME[0], (r && r[7] ? r[7][1] : 0) - FRAME[1]];
+// 床の滑りやすさ：箱の欄 grip（無ければ 1）を摩擦に掛ける。値は面の表の欄 grip から（設計の見直し 80。レイノス2 の床の材質：検証 364・365）
+const gripOf = r => r && r.grip || 1;
 function floorOf(m) {   // 立っている足（ST・RL）の下の動く床。踏みかえ（SW）だけの拍は前の床のまま（step）（r[7] のある箱）と、その時の箱の位置。次の拍に、箱が動いた分だけ機体を運ぶ（拍の刻みが面の拍より細かくても、運ぶのは箱が本当に動いた分）
   for (const f of m.feet) if (f.st === 'ST' || f.st === 'RL') { const r = groundRect(f.x, f.y + 0.05, m.ign); if (r && r[7]) return { r, x: r[0], y: r[2] }; }
   return null; }
@@ -1093,7 +1096,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       let p = m.x + (tqDes - cyS * Fx) / Fy;
       D.pReq = p;
       if (p < lo || p > hi) { p = clamp(p, lo, hi); Fx = (tqDes - (p - m.x) * Fy) / cyS; } // 姿勢を優先し、水平力を譲る
-      const mu = P.mu;   // 摩擦は全部の地面で同じ（2026-12-16 案 G で滑る床を取り除いた）。〔訂正 検証 364〕「滑る床は原作に無い」は誤り：レイノス2 は床の材質で速さと止まり方が変わる。まだ入れていない【未】
+      const mk = sup.reduce((q, f) => q + (P.spike ? 1 : gripOf(groundRect(f.x, f.y + 0.05, m.ign))), 0) / sup.length, mu = [P.mu[0] * mk, P.mu[1] * mk];   // 摩擦は機体の足の値 × 立っている床の滑りやすさ（両足の床が違えば平均）。滑り止めの足（P.spike）は床によらない
       if (Math.abs(Fx) > mu[0] * Fy) { // 摩擦の限界を超えた → 滑る
         // 歩行中の足は「機体速度 − 脚の送り速度」で地面を滑り、動摩擦はその逆向きにかかる
         const vs = rolling ? 0 : m.vx - vdes;
@@ -1157,7 +1160,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   const pts = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [0, P.head], [b[0], 0], [b[2], 0]].map(q => fr.loc(q));
   // 押し返す力：点 wp が、地形 r の面（向き nx・ny）へ dm だけめりこんだ時
   const press = (wp, r, nx, ny, dm) => { const rx = wp[0] - m.x, ry = wp[1] - m.y, rv = rectV(r), vpx = m.vx - m.om * ry - rv[0], vpy = m.vy + m.om * rx - rv[1], vn = vpx * nx + vpy * ny, fn = Math.max(0, P.M * (P.kWall * dm - P.cWall * vn));   // 当たった箱に対する速さ（動く地形。上の rectV）
-    const vt = vpx * ny - vpy * nx, ft = -clamp(vt * P.M * 20, -0.6 * fn, 0.6 * fn), Fxp = fn * nx + ft * ny, Fyp = fn * ny - ft * nx;
+    const vt = vpx * ny - vpy * nx, ft = -clamp(vt * P.M * 20, -0.6 * gripOf(r) * fn, 0.6 * gripOf(r) * fn), Fxp = fn * nx + ft * ny, Fyp = fn * ny - ft * nx;
     fx += Fxp; fy += Fyp; tq += rx * Fyp - ry * Fxp; touch = true; if (nx) m.wallN = nx; };
   // すり抜け足場は、足までまるごと上にいた機体の胴だけを支える（上からだけ。設計の見直し 73）。m.over：足場にめりこむ前の、機体のいちばん低い点の高さ（すり抜け足場に坂は無いので、高さ 1 つで足りる）。前は胴が当たらず、足場の上で倒れた機体が下へ落ちていた
   if (gM > 0) { const low = Math.min(...pts.map(q => q[1]), feet[0].y, feet[1].y), y0 = Math.max(m.over == null ? low : m.over, low); let on = false;
