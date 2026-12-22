@@ -33,6 +33,7 @@ if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 起動（ブラウザなし�
 echo "== 関節の動いた範囲（自機）"; node joint_range.js
 echo "== 転倒と跳びの速さ（倒れて滑る間に速くならない・ダッシュから跳ぶ速さの比。設計の見直し 60）"; node tumble_jump.js
 echo "== 弾の当たりの形（脚まで。設計の見直し 62）"; node leg_hit.js
+echo "== 照準の回る速さと武器の重さ（設計の見直し 63）"; node aim_weight.js
 echo "== 磁石の靴（無重力の床）"; node magnet.js
 if [ -f ../assets/original/stage3data.js ]; then echo "== ステージ3 の仕掛け"; node stage3_func.js; fi
 if [ -f ../assets/original/stage3data.js ]; then echo "== ステージ3 の物（落ちる物・壊せる足場・歩く人・歩兵。解析 82）"; node valken_s3_kinds.js; fi
