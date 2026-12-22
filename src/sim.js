@@ -375,7 +375,7 @@ function setGame(w, g) { w.game = g; w.dmgJ = GAME_U[g].hit * DMGJ; w.enJ = GAME
 // 耐久力を満たす：n は面の作品の単位の数。hpK は別の作品の機体で出たときの倍率（機体の耐久力 J ÷ 面の作品の機体の耐久力 J。画面の applyMech が入れる）
 function fullHp(w, n) { const m = w.m; m.hp = m.hpMax = n * w.dmgJ * (w.hpK || 1); }
 // 自機が傷を受ける（n は面の作品の単位）。無敵（w.ghost）は loseJ が受けない
-function hurt(w, n) { const m = w.m; if (m.hp <= 0) return; if (!loseJ(w, n * w.dmgJ)) return; m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
+function hurt(w, n) { const m = w.m; if (m.hp <= 0) return; if (!loseJ(w, thruScreen(w, {}, m, n * w.dmgJ))) return; m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
 // 耐久力を E [J] 減らす（自機の傷はすべてここを通る）。作品の単位の J は割り切れない数（例 2613.33 J）なので、ちょうど 0 になるはずの残りが計算の丸めで 1e-11 J ほど残ることがある。耐久力の 1e-9 未満の残りは 0 とみなす
 //  傷のあとの無敵：作品の iframe（GAME_U）フレームの間は傷を受けない。同じフレームの傷は足し合わせる（ヴァルケン 24 f：$82:93E9 の数え $7E196A。解析 82 の 1 章。プ＋実）。押す力はこの間も効く（呼ぶ側が別に入れる）
 //  受けたら true。フレームは 1/60 秒（w.t から）
@@ -508,9 +508,9 @@ function armDmg(pw, ty, row) { return Math.max(0, Math.round((pw * row[ty][0] - 
 function armOf(w, t) { return (w.armOf && w.armOf(t)) || L2ARM_STD; }
 // レイノス2 の SCREEN（検証 299.2。プ＋実）：押している間、体の装甲の番号を上げる。装甲の番号 a の行は 係数 1000 − 6a・引く値 400a（$06025254）なので、n 上げるとその差だけ動く。
 //  上げる量 ＝ 欄 arm ×（7 ＋ 残り ÷ 50。上限 16）÷ 16（表 $0602EE80）。係数が 0 より下になれば傷は無い。弾の勢いはそのまま機体に伝わる（減るのは傷だけ）。盾の板には効かない（盾は自分の装甲を持つ）
-//  威力 pw を持たない弾（ヴァルケン・レイノスの弾）は、ふつうの行 L2ARM_STD の係数の比で減らす【案】。触れた傷・爆発には掛けていない【未】
+//  威力 pw を持たない傷（ヴァルケン・レイノスの弾、触れた傷と爆発の hurt）は、係数の比で減らす【案】。原作の自機の傷は、弾も触れた傷も爆発も同じ式 $06033088 と自機の装甲の表 $06025294 を通る（プ。〔訂正 試作 411〕410 は弾だけだった）
 function screenUp(t) { const a = t.wv || t.arms; if (!a || a.kit !== 'l2') return 0; const nm = a.slots[a.use], q = L2WPN[nm]; return q.k === 'sc' && a.ws[nm].on ? Math.floor(q.arm * (7 + Math.min(9, Math.floor(a.ws[nm].mag / 50))) / 16) : 0; }
-function thruScreen(w, s, t, E, row) { const n = screenUp(t); return !n ? E : s.pw && s.E == null ? shotDmg(s, row.map(q => [q[0] - 6 * n, q[1] + 400 * n])) * (s.eJ || w.dmgJ) : E * Math.max(0, 1 - 6 * n / L2ARM_STD[0][0]); }   // 弾 s が的 t に入れる傷 [J]：E は SCREEN が無い時の傷、row は的の装甲
+function thruScreen(w, s, t, E, row) { const n = screenUp(t); return !n ? E : s.pw && s.E == null ? shotDmg(s, row.map(q => [q[0] - 6 * n, q[1] + 400 * n])) * (s.eJ || w.dmgJ) : E * Math.max(0, 1 - 6 * n / (row || armOf(w, t))[0][0]); }   // 弾 s が的 t に入れる傷 [J]：E は SCREEN が無い時の傷、row は的の装甲
 // 近・中・遠（0・1・2）：弾が出てからのフレーム数 age が境 wdB[0] より小さければ近、wdB[1] より小さければ中（自機の武器：行の 44・45 バイト目。敵の弾の記録は ≤ なので記録の値 ＋1）
 function shotStage(s) { const a = s.age || 0, b = s.wdB || [Infinity, Infinity]; return a < b[0] ? 0 : a < b[1] ? 1 : 2; }
 function enDmg(w, s, en) { const row = armOf(w, en); return Math.round(thruScreen(w, s, en, s.pw ? shotDmg(s, row) * (s.eJ || w.dmgJ) : shotE(s), row) / w.enJ * 1e9) / 1e9; }   // 敵に与える威力（レイノス2 の弾は、原作の近・中・遠の傷を面の作品の単位に直す。試作 190）：エネルギー ÷ 面の作品の敵の耐久 1 あたりの J（ユーザーの決定 2026-12-04：J でそろえる）。主砲も E（1140 kJ。ヴァルケンの単位で 436）で（ユーザーの決定 2026-12-04：原作に無い武器だが、120mm 滑腔砲のような物として残す）
