@@ -187,6 +187,12 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   run(w, 3); const ps = b.parts || []; b.hp = 0; const at = {}; let win = -1;
   for (let i = 1; i <= 260; i++) { run(w, 1); ps.forEach((p, k) => { if (p.hp <= 0 && at[k] == null) at[k] = i; }); if (s.result === 'win' && win < 0) win = i; if (win > 0) break; }
   say(ps.length === 4 && at[1] === at[2] && at[2] === at[3] && at[0] - at[1] === 179 && win - at[1] === 239, 'R11 が倒れた時：部品 109・110・111・112 がこわれた拍 ' + [0, 1, 2, 3].map(k => at[k]).join('・') + '、勝ち ' + win + ' 拍（原作 110〜112 が 1 f 後、109 が 180 f 後、240 f で終わり）'); }
+// 25b. R11 のこわれた部品（検証 346.6。試作 371）：110・112 は残骸（耐久 5000・装甲 13）で残り、受けた傷を本体へ渡す。111 は消える。109 は毎 f 5000 に戻るだけ
+{ const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; w.enemies.length = 0; const m = w.m;
+  const b = { type: 'l2fly', ext: 1, h: 'r11', par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([22 * P, 14 * P], 1), x: m.x + 200 * P, y: m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, big: 1 }; s.act.push(b); w.enemies.push(b);
+  run(w, 3); const ps = b.parts, lose = p => { const h = b.hp; S.harmEn(w, p, 100); run(w, 1); return h - b.hp; }, was = ps.map(lose); for (const p of ps.slice(1)) p.hp = 0; run(w, 20);   // 20：撃たれた反応（傷を受けない間）が終わるまで
+  const left = ps.map(p => w.enemies.includes(p)), now = [0, 1, 3].map(k => lose(ps[k])), box = [1, 3].map(k => ps[k].hb.length);
+  say(was.join() === '0,0,0,0' && left.join() === 'true,true,false,true' && now.join() === '0,100,100' && ps.map(p => p.ar).join() === '9,13,11,13' && ps[3].hp === 5000 && box.join() === '2,1', 'R11 のこわれた部品：こわれる前に本体が減る量 ' + was.join('・') + '、残るか ' + left.join('・') + '、残骸の傷 100 で本体が減る量（109・110・112） ' + now.join('・') + '（原作 0・100・100）、残骸の箱 ' + box.join('・')); }
 // 26. ねらう向き（検証 195）：256 方向、象限の中で横の軸の側へ切り捨て（$060045C8）
 { const VM = require('../src/vmove.js'), U = 2 * Math.PI / 1024, d = (x, y) => Math.round(VM.aimDir(x, y, 256, true) / U);
   const got = [d(100, 1), d(100, -1), d(-100, 1), d(-100, -1), d(1, 100), d(100, 100), d(100, 99), d(0, -5)].join(',');

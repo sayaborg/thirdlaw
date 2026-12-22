@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：X = (x − 968 − px0) × 0.15、Y = (py0 − y) × 0.15。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { pxBoxes, VPTS, rnd, perFrame, gameUnits, clamp };
+  const A = node ? require('./sim.js') : { pxBoxes, VPTS, rnd, perFrame, gameUnits, clamp, airK, solidAt };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
@@ -27,6 +27,10 @@ const S1B = (function () {
   //    原作は本体が尽きても数えが立つまで（実で 540 f あまり）砲台の待ちが続き、戻ってから上へ去る（画面の外に残る）。試作は本体が無くなるとすぐ消す。見た目に出ない差なので今のまま【案】
   const GUN = { scr: [5376, 396], x: [64, 192], y: [64, 127], y0: 128, pick: 0x5F, cyc: 240, up: 3, fall: -128, back: -32, wait: [160, 63], hp: 72,
     a0: 0x80, turn: 1, r: [56, 23, 16], v: 2.5, dmg: 14 };
+  // 付属物（処理 $82:AB87、ひな形 $83:993A。検証 347.3。プ＋実。試作 371）：本体の下に重なる部分。縦は本体の 32〜64 px 下を 256 f で往復する（全体の時計の 4 f ごとに 1 px）。受けた傷は本体へ渡す（sim.js の harmEn の欄 to）。
+  //  本体の耐久が 1 回尽きると外れる：上へ v px/f で出て重さ g px/f² で落ち、下がりながら箱の下の端（low）が地形に触れたら爆発して消える。速さと重さは空の時間の速さ κ（sim.js の airK。決定 A）を掛ける
+  //  〔訂正 試作 371〕前は絵のこま 1（この付属物）を「2 段目の本体の絵」として描き、本体の箱は ±40×±50 だった
+  const BODY = [-48, 96, -64, 96], ARM = { box: [-32, 64, -32, 80], mid: 64, v: 2, g: 0x0CAA / 65536, low: 48 };
   const TRIG = 5360, TOP = 77;                   // 自機がマップ x 5360 を超えたら出す（原作は配置表 x 5488 がカメラに入ったとき。仮）／昇りきる高さ
   // 時間で円盤を出す仕掛け（種類 02。ヴァルケン解析 82 の 4.1・84 の 11 章。プ＋実）：仕掛けが画面の枠（表 $83:9660：画面に対して x −48〜303、y −32〜271）の中にいる間だけ毎フレーム数え、
   //  32768 フレーム目（台本 $83:97DC の時刻 32767 を数えがこえた時）に円盤（種類 18）を画面の左の外 x −16、画面の上から 64＋(乱数 & 127) px に出して、数えを 0 に戻す（くり返す）。枠から出ると仕掛けは消え、地図から出直すと数えは 0 から。
@@ -46,8 +50,8 @@ const S1B = (function () {
   const dlgTick = (s, w) => { T.brief(s, 'v', ['820F', '838F', '839E', '8835', '8824']); T.lists(s, 'v', T.listsOf('v', 0), { camX: s.camL }); };
 
   function spawn(w) {
-    const s = w.st, b = { ext: 1, type: 'boss1', pts: A.VPTS[0x16], hp: 1000, hp0: 1000, hb: A.pxBoxes([40, 50], PX), x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
-    s.boss = b; w.enemies.push(b);
+    const s = w.st, b = { ext: 1, type: 'boss1', pts: A.VPTS[0x16], hp: 1000, hp0: 1000, hb: A.pxBoxes(BODY, PX), x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
+    s.boss = b; s.arm = { ext: 1, type: 'boss1arm', to: b, hp: 1, hp0: 1, hb: A.pxBoxes(ARM.box, PX), x: b.x, y: b.y - ARM.mid * PX, fr: 1, art: 's1boss', vx: 0, vy: 0 }; w.enemies.push(s.arm, b);   // 本体が手前
     for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', pts: A.VPTS[0x0A], hp: Q.hp, hp0: Q.hp, hb: A.pxBoxes([8, 16], PX), x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, r: Q.r[0], tx: Q.scr[0] + gx, ty: Q.scr[1] + Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
     s.on = true; say(s, '（通信）敵艦の艦首に大きな反応', 3);
   }
@@ -72,15 +76,20 @@ const S1B = (function () {
       g.x = X(x + g.vxp); g.y = Y(y + g.vyp);
       const bx = x - Q.scr[0], by = y - Q.scr[1]; if (gone && VM.outBox(VM.BOX9660, bx, by)) g.out = 1; }
     if (s.guns.some(g => g.out)) { w.enemies = w.enemies.filter(e => !(e.type === 'gun1' && e.out)); s.guns = s.guns.filter(g => !g.out); } }
+  function arm(w) { const s = w.st, a = s.arm, b = s.boss; if (!a) return;
+    if (a.to && (!b || b.ph === 2)) { a.to = null; a.inv = 1; a.vy = ARM.v * A.airK(ARM.g, PX); }
+    if (a.to) { const k = (b.t >> 2 & 63) - 32; a.x = b.x; a.y = b.y - (ARM.mid - Math.abs(k)) * PX; return; }
+    a.vy -= ARM.g * A.airK(ARM.g, PX) ** 2; a.y += a.vy * PX;
+    if (a.vy < 0 && A.solidAt(a.x, a.y - ARM.low * PX)) { w.m.ev.push(['boom', a.x, a.y]); w.enemies = w.enemies.filter(e => e !== a); s.arm = null; } }
   function tick(w) {
     const s = w.st, m = w.m;
     timers(w);
     if (!s.on) { if (m.x > X(TRIG) && !s.clear) spawn(w); return; }
-    guns(w);
+    guns(w); arm(w);
     const b = s.boss; if (!b || s.clear || s.lost) return;
     b.t++;
     if (b.hp <= 0) {
-      if (b.ph === 1) { b.ph = 2; b.hp = b.hp0 = 1000; b.fr = 1; m.ev.push(['boom', b.x, b.y - 30 * PX]); m.ev.push(['boom', b.x - 2, b.y - 40 * PX]); m.ev.push(['boom', b.x + 2, b.y - 40 * PX]); }
+      if (b.ph === 1) { b.ph = 2; b.hp = b.hp0 = 1000; m.ev.push(['boom', b.x, b.y - 30 * PX]); m.ev.push(['boom', b.x - 2, b.y - 40 * PX]); m.ev.push(['boom', b.x + 2, b.y - 40 * PX]); }
       else { s.clear = true; say(s, 'MISSION COMPLETE', 1e9, ['8A90', '8A9F']); for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x, b.y, 10, 12]); w.enemies = w.enemies.filter(e => e !== b); s.boss = null; return; }   // 砲台は残って上へ去る（guns）
     }
     b.y += (b.ph === 1 ? 0.109 : 0.156) * VPF / FPS;
