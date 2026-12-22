@@ -69,6 +69,8 @@ for key, u in UP.UNITS.items():
     r = UP.cut(*u)
     if not r: print('絵が切れなかった', key); continue
     buf = io.BytesIO(); r[0].save(buf, 'PNG'); art[key] = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode(); out['2']['pics'][key] = r[1]
+# 向きの数だけ形がある物（上〜右の 1/4 周ぶん。romtools/scratch/verify/lyring_pics.py が撮る。描くのは page.html の turnPic）
+for f in sorted(os.listdir(os.path.join(root, 'assets/original/sprites/leynos/turn'))): art[f[:-4]] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/sprites/leynos/turn', f), 'rb').read()).decode()
 print('切った絵', len([k for k in out['2']['pics'] if k.startswith('lyu_')]))
 json.dump(art, open(ap, 'w'))
 txt = ('// レイノスの全部の場面のデータ。tools/make_leynos.py が作る。手で直さない。\n'

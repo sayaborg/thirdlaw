@@ -1358,6 +1358,7 @@ function stepShots(w, fr, dt) {
   for (let i = w.shots.length - 1; i >= 0; i--) {
     const s = w.shots[i];
     if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾（レイノスの山なりの弾）。本物の放物線
+    if (s.axAt && (s.age || 0) >= s.axAt[0]) { s.ax = s.axAt[1]; s.axAt = null; }   // axAt [f, 加速]：出てから f 目に横の加速を替える
     if (s.ax) s.vx += s.ax * dt;
     if (s.pm) flyShot(w, s, dt);   // 自分で飛ぶ弾（ミサイル・誘導弾）
     const clk = clockOf(w), tick = clk !== s.clk, first = s.clk == null; s.clk = clk; s.due = tick && !(clk % s.per);   // due：per を持つ弾が当たりを見る f
