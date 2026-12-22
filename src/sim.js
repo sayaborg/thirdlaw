@@ -95,10 +95,12 @@ let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面�
 //  レイノスの敵と味方は機体ごとに原作の比（LY_JUMP。試作 203）。ヴァルケンの敵は基準の値のまま。レイノス2 の 8 機も機体ごとに原作の比（L2BODY の跳ぶ力。tools/fit_l2_jump.js）
 // 歩きの最高速は、どの組も原作の px／フレーム × 1 px の長さ（walk）。ヴァルケンの自機は 1.125 px／フレーム（表 $83:83C4）＝ 9.45 m/s（2026-12-16 案 C。前は基準の値 B.vWalk ＝ 重力で変わる 9.18 m/s）
 const S3WALK_JUMP = 5.1;   // ステージ3 の脚の多い敵の跳ぶ力（tools/fit_v_jump.js：種類 10 の軽い跳び 3.15 m × (3.10 ÷ 4.1)² ＝ 1.80 m に届く値。設計の見直し 59 で求め直した。前は 4.8）
+// 敵と味方の機体の噴射の残り [使い切る秒, 地上で戻る秒]：原作の敵は自機の残りの数えを使わない（検証 324.4。プ）。長さの限りは読めていないので、試作の値のまま【仮】
+const EN_FUEL = [2.5, 1.5];
 const PDEF = {
   valken: { walk: [1.125, PXM] },                                           // ASS-117A ヴァルケン（自機）：基準の値。歩きは原作の 1.125 px／フレーム
-  suit: { from: 'valken', o: suitOverrides, walk: [0.5, PXM] },             // 人型の敵メカ（原作の種類 10）
-  walker: { from: 'valken', o: walkerOverrides, walk: [0.375, PXM] },       // 盾持ち（種類 1A）
+  suit: { from: 'valken', o: suitOverrides, walk: [0.5, PXM], fuel: EN_FUEL },             // 人型の敵メカ（原作の種類 10）
+  walker: { from: 'valken', o: walkerOverrides, walk: [0.375, PXM], fuel: EN_FUEL },       // 盾持ち（種類 1A）
   s3walk: { from: 'suit', walk: [0.75, PXM], jump: S3WALK_JUMP },          // ステージ3 の脚の多い敵（種類 52。解析 81）：歩きは原作の 0.75 px／フレーム。体は種類 10 の機体と同じ【案】。跳ぶ力は tools/fit_v_jump.js
   leynos: { from: 'valken', o: leynosOverrides, walk: [1.125, LY_PX], jump: 12.1 },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
   l2: { from: 'valken', walk: [1.75, PXM], jump: 16.5 },                   // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。1 px を 0.14 m と見た【推定】
@@ -106,7 +108,7 @@ const PDEF = {
 // ヴァルケンの人型の敵の歩き（原作の種類の番号。px／フレーム。ROM の型の表の ＋14 の語 ÷256。解析の検証 9 章）：12（場面 10。組 $83:A0C5。耐久力が半分より下で歩くときだけ使う。検証 12.2）・30 中ボス・32・36・38（場面 7。表 $83:A093）、66・68・6C（場面 12・13。表 $83:C342・$83:C3B2・$83:C1E9）
 const VK_WALK = { 0x12: 1.125, 0x30: 0.625, 0x32: 0.375, 0x36: 0.75, 0x38: 0.625, 0x66: 1.1875, 0x68: 1.5, 0x6C: 1.0625 };   // 〔試作 281〕鍵は原作の種類の番号を 16 進で書く（文書と同じ見た目。値の組の名前は 10 進のまま：v50 ＝ 0x32。検証 114 の案）
 for (const k in VK_WALK) PDEF['v' + k] = { from: 'suit', walk: [VK_WALK[k], PXM] };   // 〔試作 226〕前はどれも種類 10 の組 suit（0.5 px／フレーム）のままだった。〔訂正 試作 229〕場面 10 の種類 12 は横に歩かない（考える処理 $84:9A7A が横を押さない。検証 12 章）ので、試作 227 で足した 18（1.125）は外した。〔訂正 試作 230〕検証 12.2：耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実）なので、18 を戻した
-for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1] };   // レイノスの敵と味方
+for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1], fuel: EN_FUEL };   // レイノスの敵と味方
 // 浮く機体（段階 4。原作は燃料の限り無く、地形の上に浮きつづける）：燃料の欄 fuelT を無限にした組。体と脚と噴射は、もとの組のまま【案】
 PDEF.lyfloat = { from: 'lysuit', fuelT: Infinity, acc: [0.025, 0, LY_PX] };
 const TURN16 = 2 * Math.sin(Math.PI / 16) / 16;   // 1 px／f で飛びながら 16 f に 1 段（16 方位）向きを変えるのに要る加速（px／f²）：速さの変わり 2 sin(11.25°) を 16 f で
@@ -128,7 +130,7 @@ PDEF.l2duel2 = { from: 'l2', walk: [12 / 16, PXM], dash: [48 / 16, PXM], fuelT: 
 PDEF.l2duel3 = { from: 'l2', walk: [10 / 16, PXM], dash: [44 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1 };
 PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 3 / 16, PXM, 3 / 16], accBoth: 1 };
 // 噴射の燃料（1 で満タン）。使い切るまで fuelT 秒・地上で戻る fuelRe 秒・空中で離している間に戻る fuelAir 秒（無限なら戻らない）・fuelHot：使い切ると満タンに戻るまで噴けず、その間に戻る秒（0 ならこの決まり無し）。
-//  ヴァルケン・レイノスは原作の値（検証 304。プ＋実）：力を出すフレームで 101 続き、着地するとすぐ満タン（fuelRe 0）、空中では戻らない（ユーザーの決定 2026-12-22「原作に合わせる」。前は 2.5 秒・1.5 秒）。レイノス2 の自機は原作の「熱」（検証 301・302.1。プ＋実）：熱 0〜12544 を 1 − 燃料 と読む。heat：1 f の [増える, 冷める 地上, 空中, 過熱中]（機体の表の欄 [22]・[21]・[20]・[24]）。
+//  ヴァルケン・レイノスは原作の値（検証 304。プ＋実）：力を出すフレームで 101 続き、着地するとすぐ満タン（fuelRe 0）、空中では戻らない（ユーザーの決定 2026-12-22「原作に合わせる」。前は 2.5 秒・1.5 秒。敵と味方の機体は EN_FUEL）。レイノス2 の自機は原作の「熱」（検証 301・302.1。プ＋実）：熱 0〜12544 を 1 − 燃料 と読む。heat：1 f の [増える, 冷める 地上, 空中, 過熱中]（機体の表の欄 [22]・[21]・[20]・[24]）。
 //  速く落ちている間の「力 2 倍・熱 3 倍」は、主噴射の強さに触れるので入れていない（ユーザーの決定待ち）
 const L2HEAT = { max: 12544, 0: [88, 56, 8, 16], 1: [80, 64, 12, 24], 2: [64, 96, 16, 96], 3: [16, 8, 4, 2], 4: [64, 80, 24, 32], 5: [76, 80, 12, 40], 6: [88, 72, 8, 32], 7: [64, 96, 24, 128] };
 PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = L2BODY[1][5];
@@ -145,7 +147,7 @@ function thrustFromAcc(r, acc, both) { const a2 = acc[3] ? G0 / (acc[3] * acc[2]
 const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直す。機体は newWorld(組) で複製を持つ）
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; r.fLeg1 = d.jump * BASE.fLeg1 / BASE.fLeg2; } r.dashJump = d.dashJump ? d.dashJump[0] / d.dashJump[1] : 1; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth);
+    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; r.fLeg1 = d.jump * BASE.fLeg1 / BASE.fLeg2; } r.dashJump = d.dashJump ? d.dashJump[0] / d.dashJump[1] : 1; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) [r.fuelT, r.fuelRe] = d.fuel; if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth);
     r.hRoll = rollH(r); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
