@@ -153,11 +153,11 @@ const S2 = (function () {
       drive(s, e);
     },
     e28(w, e, s) { // 後ろから来て、抱えたミサイルを放す機体（$82:AE44。放したあとは $82:AEEE）
-      //  段 0：画面の左の外から右へ 2 px／f で入り、目標（横 32、縦は出た高さのまま）へ E70F（表 $83:9CC4、上限なし）で寄る。長さは ＋12 の数え 64 → 65 f（検証 154.1。プ）。終わりにミサイルを放す
+      //  段 0：画面の左の外から右へ 2 px／f で入り、目標（横 32、縦は出た高さのまま）へ E70F（表 $83:9CC4、上限なし）で寄る。長さは ＋12 の数え 64 → 65 f（検証 154.1。プ）。終わりにミサイルを放す（放す所は機体のいる所。機体は計画を追うので、計画の位置とは少しずれる）
       //  段 1：左へ毎 f away.a px／f² ずつ速くなって去る（消えるのは下の OUT2）。撃たず、ぶつける決まりも無い（撃つと得点の的）
       //  〔訂正 試作 408〕縦の目標は、段 0 では出た高さ（＋38 の始めの値。$AE46 は自機の縦を写す $AEBB をとばす）。前は段 0 から自機の縦を追っていた。〔訂正 試作 343〕前は速さ 0・目標は今の位置だった
       if (e.ph === 0 && e.age > E28.wait) { const K = E28.away;
-        const r = mk(s, 'e28m', e.hp, MIS.box, { sx: e.sx, sy: e.sy, vx: E28.v, vy: e.vy, tx: E28.x, ph: 1, pts: e.pts, kc: e.kc }); place(s, r); w.enemies.push(r);
+        const r = mk(s, 'e28m', e.hp, MIS.box, { sx: sx(s, e.x), sy: sy(s, e.y), vx: E28.v, vy: e.vy, tx: E28.x, ph: 1, pts: e.pts, kc: e.kc }); place(s, r); w.enemies.push(r);
         Object.assign(e, { ph: 1, hp: K.hp, hp0: K.hp, pts: K.pts, kc: 0 }); }
       if (e.ph === 0) tow(e, VM.TOW['9CC4']); else e.vx -= E28.away.a;
       drive(s, e);
