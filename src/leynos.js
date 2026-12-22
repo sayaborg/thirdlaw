@@ -168,7 +168,7 @@ const LS = (function () {
     drop: { name: '落とされる機体', art: 'lysuit', down: 1, hp: 0, ptype: 2, pset: 'lydrop', hb: A.pxBoxes([-8, 16, -24, 16], PX) },   // 落とされる機体の形（$C5EC）。画面の右の外（横 344・縦 128）から、上へ 1 px／f の速さで出る（解析 33。プ）
     lob: { name: '山なりの弾の機体', type: 'lylob', shoot: lobShot, art: 'lyu_lob', hp: 2, ptype: 2, hb: A.pxBoxes([-12, 24, -28, 24], PX), col: '#8a9a3a' },   // 山なりの弾の機体・2 面目の型（$C700 → $4ED8）。操縦は種類 2
     lob2: { name: '山なりの弾の機体（別の型）', lot: 'lob', type: 'lylob', shoot: lobShot, art: 'lyu_lob2', pset: 'lylob2', hp: 5, hb: A.pxBoxes([-16, 32, -26, 20], PX), col: '#8a9a3a' },   // ほかの面の型（$C758 → $4EF0）。操縦は種類 1（〔訂正 試作 381〕前は種類 2 で、跳ばず、拍子ごとに必ず撃った。検証 354.1）
-    walk2: { ...K.WALK, name: '脚で歩く敵（別の型）', art: 'lyu_walk2', w2: 1, pset: 'lywalk2', hp: 3 } });   // 脚で歩く敵・別の種類（$AA90 → $33F0）
+    walk2: { ...K.WALK, name: '脚で歩く敵（別の型）', art: 'lyu_walk2', w2: 1, wallJ: 1, pset: 'lywalk2', hp: 3 } });   // 脚で歩く敵・別の種類（$AA90 → $33F0）
   const hopMove = (w, s, e) => { e.t++; hopStep(w, s, e); }, flyAllyMove = (w, s, e) => { e.t++; flyAllyStep(w, s, e); };
   function common(w, s) { for (const e of w.enemies) { if (!e.ls || (e.hp <= 0 && !e.keep)) continue;
     if (e.move) e.move(w, s, e); } }
@@ -439,7 +439,7 @@ const LS = (function () {
   //   〔訂正 試作 292〕上の行は誤り（検証 147。プ＋実）。原作の物の位置は床から org（47）px 上の点で、弾はそこから up（12）px 上＝足もと（e.y。sim.js の stepSuit が足の位置にする）から 59 px 上。前は足もとから約 25 px で 34 px 低かった
   const MECH = { gun: 0x3F, org: 47, up: 12, v: [3, 2.871], dmg: 3, hit: 4, push: 2, blow: [56, 119], near: 56, jump: [112, 128] };   // 着いて止まる間（種類の欄 land）と跳ぶ間は、撃たず・打たず・歩かず・跳ばない（$38FE。検証 356.2。プ＋実。〔訂正 試作 382〕前は着いてすぐ歩き、跳ぶ間も撃った）   // blow：打撃の当たりを見るフレーム（構え 48 ＋ 9 目、そのあと 15 ＋ 48 ＋ 9 目）。打撃の長さは 48 ＋ 15 ＋ 48 ＋ 15
   function mechPilot(w, en, em, dt) { const pm = w.m; A.perFrame(en, dt, FPS, () => { const d = Math.abs(pm.x - em.x) / PX;
-      if (!en.awake) { if (d < 200 && Math.abs(pm.y - em.y) < 120 * PX) en.awake = 1; en.pd = 0; return; } if (en.blow != null) { en.pd = 0; en.jnow = 0; return; } en.pt++; en.pd = pm.x > em.x ? 1 : -1; if (d >= MECH.jump[0] && d <= MECH.jump[1]) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }, 'pacc');
+      if (!en.awake) { if (d < 200 && Math.abs(pm.y - em.y) < 120 * PX) en.awake = 1; en.pd = 0; return; } if (en.blow != null) { en.pd = 0; en.jnow = 0; return; } en.pt++; en.pd = pm.x > em.x ? 1 : -1; if (d >= MECH.jump[0] && d <= MECH.jump[1]) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }, 'pacc'); K.wallJump(en, em);
     return { mx: en.pd, jump: en.jnow > 0 }; }
   //  大きい機体の位置は実機の値（地図の横 2192・縦 1153。場面の始めから置かれている）［実測］
   K.UNIT.mech = { name: '建物の番人', type: 'lymech', art: 'lymech', pset: 'lymech', ls: 1, fix: 1, shoot: null, land: K.WALK.land, hp: 96, hb: A.pxBoxes([-20, 40, -48, 47], PX), pilot: mechPilot, col: '#b04a2a' };   // 6c の最後の番人（$3620）

@@ -512,7 +512,7 @@ const ART = /*ART*/;
     if (room && room.hatch && s3.dyn.includes(room.hatch)) SP('s3hatch', s3.X(1664), s3.Y(256), 0);
     // 種類ごとの描き方（段階 3。前は種類の名前の長い if の並び）。表にある種類は表で描く。無い物は、物が持つ絵（ly・vart・art）→ 機体の体、の順
     const DRAW = {
-      turret: en => { if (en.ang !== undefined) SPD(en.art || 'barrel', en.x, en.y, en.ang); else if (en.art === 's2turret') SP('s2turret', en.x, en.y, 0); },   // 砲身は自機へ向く。絵は砲台の art（ステージ2 の回る砲台は s2turret、ほかは砲身 barrel）
+      turret: en => { const d = (en.out || 0) / 2 * PXM; if (en.ang !== undefined) SPD(en.art || 'barrel', en.x + Math.cos(en.ang) * d, en.y + Math.sin(en.ang) * d, en.ang); else if (en.art === 's2turret') SP('s2turret', en.x, en.y, 0); },   // 砲身は自機へ向く。絵は砲台の art（ステージ2 の回る砲台は s2turret、ほかは砲身 barrel）
       sec: () => {},   // 壊せる区画は手前の面の絵
       wall: en => { for (let k = Math.ceil(en.len / 16) - 1; k >= 0; k--) SP(k ? 's3wall' : 's3wallTip', en.x, en.y - Math.max(8, en.len - 8 - 16 * k) * PX, k && en.hp < 36 ? 1 : 0); },   // 隔壁（$82:BF52）：下の端の 1 段から上へ 16 px ずつ積む。残り 36 より少ないと、下の端のほかの段が壊れかけの絵（検証 346.5。〔訂正 試作 371〕前は上から同じ絵を並べ、耐久を見なかった）
       laun: en => { SP('s3laun', en.x, en.y, 0, false, -en.ang + Math.PI); },   // 部屋の中心へ向けて回す（向きは仮）
