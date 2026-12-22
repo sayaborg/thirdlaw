@@ -947,10 +947,11 @@
     const lenOf = L => ((B() & L[0]) + L[1]) * L[2], len = () => lenOf(H.stand), stepsOf = () => e.w ? e.w.m.steps : -1, walk = () => { q.ph = 'walk'; q.t = H.walkEnd === 'step' ? stepsOf() : lenOf(H.walkLen || H.stand); q.wd = q.face; };   // 長さ [乱数のマスク, 足す, 掛ける]
     const after = () => { q.ph = H.after; q.t = H[H.after][glOf(w, e)]; q.back = null; };   // 歩き・止まり・着地のあとの段（2 人目の撃つ。上の after）
     const jump = () => { const J = H.jump; q.vx = ((B() & J.vx[0]) * J.vx[1] - J.vx[2]) / 16; q.vy = (B() & J.vy[0]) - J.vy[1]; q.ph = 'crouch'; q.t = J.crouch; };
-    const nearTo = b => q.tg && Math.abs(s.mx(q.tg.x) - s.mx(q.x)) < b[0] && Math.abs(s.my(q.tg.y) - s.my(q.y)) < b[1], side = () => { if (q.tg) q.face = (q.tg.x >= q.x ? 1 : -1) * tw; };
+    const nearTo = b => q.tg && Math.abs(s.mx(q.tg.x) - s.mx(q.x)) < b[0] && Math.abs(s.my(q.tg.y) - s.my(q.y)) < b[1],
+      front = () => (q.tg.x - q.x) * q.face * tw >= 0, side = () => { if (q.tg) q.face = (q.tg.x >= q.x ? 1 : -1) * tw; };
     const nearGo = to => { q.ph = 'near'; q.t = H.nearPh.len; q.nk = 0; q.nto = to; if (to === 'pick') q.vx = 0; },   // 近くの打撃の段（打撃は下の nearHit）。to＝終わって戻る段：選ぶから入れば止まって選ぶへ、滑る途中から入れば滑りの速さのまま続け、終わると滑りの続き（減る段）へ（原作 21C4 の r10＋3＝1・2。検証 256）
       nearHit = () => { const N = H.nearPh; if (N.hit && ++q.nk === N.hit.f) l2shot(w, N.hit.rec, e.x, e.y - h0 + N.hit.up * PX, q.face > 0 ? 0 : Math.PI, { per: L2B[N.hit.rec][4] / FPS }); },   // 打撃は段に入った拍から f 拍目（per：当たっても消えず、命の間に 1 回）
-      nearOk = b => H.nearPh && !(q.cool > 0) && nearTo(b) && (q.tg.x >= q.x ? 1 : -1) === q.face;   // 近くの打撃は自機が前にいる時だけ（$06032A74。検証 345.2。プ＋実。〔訂正 設計の見直し 69〕前は後ろでも打った）。近さを見るのは銃の数え cool が 0 の時だけ（撃ってから 123 拍は見ない。検証 222.3）
+      nearOk = b => H.nearPh && !(q.cool > 0) && nearTo(b) && front();   // 前にいる時だけ（原作 $06032A74。検証 345.2。〔訂正 試作 369・設計の見直し 69〕前は後ろでも打った）。近さを見るのは銃の数え cool が 0 の時だけ（撃ってから 123 拍は見ない。検証 222.3）
     if (q.cool > 0) q.cool--;
     const foot = () => { drop(); if (q.vy >= H.fall) q.ph = 'fall'; };   // 地上の段：足もとへ落とし、縦が fall 以上なら落ちる段
     if (H.foe === 'me') q.tg = m.hp > 0 ? m : null; else allyPick(s, e, q, H.gun);   // 的：試合の相手は自機、味方は近い敵

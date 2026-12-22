@@ -8,6 +8,11 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
   const w = play('v:14'), s = w.st; w.ghost = true; const n0 = w.deco.length, hit = w.enemies.some(e => e.type === 'v14man'); let away = true, early = false, at = 0;
   for (let f = 1; f < 900 && !at; f++) { const p = w.deco.map(e => [e, e.x]); s.ace.calm = 0; frame(w, I); for (const [e, x] of p) if (e.x !== x && (e.x - x) * (x - w.m.x) < 0) away = false; if (s.flag7a && w.deco.length) early = true; if (!w.deco.length) at = f; }
   say(n0 === 7 && !hit && away && !early && at > 0 && s.flag7a === 1, '場面 14：飾りの人 ' + n0 + '、離れる向き ' + away + '、全員いなくなった f ' + at + ' に印 ' + s.flag7a); }
+{ // 場面 14：倒したあと、5 枚の天井を突き抜けて上の階へ出て、右へ歩くと場面 15（検証 334.7。試作 369）。どこで倒しても上がれる
+  for (const x of [40, 256, 470]) { const w = play('v:14'), s = w.st, m = w.m; w.enemies = w.enemies.filter(e => e === s.ace); const mv = (x - s.mx(m.x)) * (s.X(1) - s.X(0)); m.x += mv; for (const q of m.feet) q.x += mv; m.hp = m.hpMax; s.ace.hp = 0; const lost = []; let b = 0, up = 0, f = 0;
+    for (; f < 2400 && !s.next; f++) { const v = m.vy; frame(w, I); m.hp = m.hpMax; if ((s.broke || 0) > b) { b = s.broke; lost.push(m.vy / v); } if (b === 5 && !up && s.my(m.y) < 112) up = f; if (up) break; }
+    let g = 0; for (; g < 900 && !s.next; g++) frame(w, { mx: 1 });
+    say(b === 5 && up > 279 && s.next === 15 && lost.every(r => Math.abs(r - 2 / 3) < 0.08), '場面 14 の突き抜け（横 ' + x + ' から）：天井 ' + b + ' 枚、1 枚ごとの縦の速さ ×' + lost.map(r => r.toFixed(2)).join('・') + '（原作 6 → 4）、倒して ' + up + ' f で上の階（原作 279 ＋ 232）、右へ歩いて場面 ' + s.next); } }
 { // 場面 6：エンジンを壊していない時だけ、空を落ちる物が出る。948 f で終わる
   const r = [0, 1].map(won => { const w = play('v:6'), s = w.st; w.ghost = true; if (won) w.carry.won[4] = 1; let n = 0, end = 0, at300; for (let f = 1; f <= 1050; f++) { frame(w, I); n = Math.max(n, w.deco.length); if (s.clock === 300 && s.arc) at300 = [s.arc.sx, s.arc.sy]; if (s.arcEnd && !end) end = s.clock; } return { n, end, at300, left: w.deco.length }; });
   say(r[0].n > 1 && Math.abs(r[0].end - 948) <= 2 && Math.abs(r[0].at300[0] - 80.7) < 1 && !r[0].left && !r[1].n, '場面 6 の落ちる物：エンジンが残ると時計 300 で画面 (' + r[0].at300.map(v => v.toFixed(0)) + ')、終わり ' + r[0].end + '（原作 948）、壊していれば出る物 ' + r[1].n); }
