@@ -1,0 +1,11 @@
+// レイノスのくじで出る物の、出る所（検証 351。試作 378）。遊びの世界で面を流し（くじの引く割合 rate を上げて）、出た拍の画面の px を見る。node tests/leynos_lot.js
+const S = require('../src/sim.js'), L1 = require('../src/leynos1.js'), { play, frame } = require('./world.js'), { px: PX } = S.gameUnits('l'), K = L1.kit;
+const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) process.exitCode = 1; };
+// 1. 表の引き方：帯の決まり 0xAF は 4 つの帯だけ、4a の味方は横 2 つの帯。地図の左の端では中に収める
+{ const w = play('l:8a'), at = k => { const out = new Set(); for (let i = 0; i < 4000; i++) { const st = w.st; st.camL = 2000; const [x, y] = K.lotPx(st, k); out.add(k === 'ally4a' ? x : y); } return [...out].sort((a, b) => a - b); };
+  const bands = v => v.reduce((q, n) => { if (q.length && n - q[q.length - 1][1] <= 2) q[q.length - 1][1] = n; else q.push([n, n]); return q; }, []).map(q => q.join('〜')).join('・'), r = ['rayE', 'cruE', 'ally4a', 'zg', 'zgAim', 'fly'].map(k => bands(at(k)));
+  say(r[0] === '0〜15・32〜47・128〜143・160〜175' && r[1] === r[0] && r[2] === '0〜63・256〜319' && r[3] === '0〜127' && r[4] === '112〜112' && r[5] === '0〜63', '出る所：光と艦の縦 ' + r[0] + '、4a の味方の横 ' + r[2] + '、無重力の敵の縦 ' + r[3] + '、ねらう敵 ' + r[4] + '、飛ぶ敵 ' + r[5]); }
+// 2. 遊びの中で出た味方と飛ぶ敵：味方は画面の左の外から出て、右へ歩いて入る（原作は出て 60 f で横 7 px）
+for (const [n, sec, rate] of [['l:1', 60, 2000], ['l:5', 60, 2000], ['l:6a', 60, 2000], ['l:8a', 60, 30000]]) { const w = play(n), s = w.st; w.ghost = 1; const seen = new Set(w.enemies), al = [], fl = [];
+  for (let f = 0; f < sec * 60; f++) { w.m.hp = w.m.hpMax; if (s.rate != null) s.rate = rate; w.enemies = w.enemies.filter(e => !e.ally || al.length < 1 || al[al.length - 1][1] > f - 200); const L0 = s.camL, T0 = s.camT; frame(w, { mx: 1, jump: f % 200 < 30 }); for (const e of w.enemies) { if (!seen.has(e)) { seen.add(e); const x = s.mx(e.x) - L0; if (e.type === 'lyallyd') al.push([e, f, x]); if (e.type === 'lyfly') fl.push(s.my(e.y) - T0); } } }
+  const X = al.map(q => q[2]); say(al.length > 0 && X.every(x => x > -40 && x < 30) && fl.every(y => y > -8 && y < 72), n + '：味方 ' + al.length + ' 機の出た横 ' + (X.length ? Math.min(...X).toFixed(0) + '〜' + Math.max(...X).toFixed(0) : 'なし') + ' px（原作 -24）、飛ぶ敵 ' + fl.length + ' 機の縦 ' + (fl.length ? Math.min(...fl).toFixed(0) + '〜' + Math.max(...fl).toFixed(0) : 'なし') + '（原作 0〜63）'); }
