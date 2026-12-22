@@ -11,4 +11,6 @@ function play(stage, opt) { const o = Object.assign({ g: 1, mech: 'auto', enArms
 //  地形の当たりのばねが強すぎて体が空中で回るなど、画面に無い動きが出ていた（見直し 37 の残り）
 const PER = Math.round(1 / 60 / GM.DT);
 function frame(w, inp) { for (let k = 0; k < PER; k++) GM.tick(w, inp); }
-module.exports = { play, frame, GM };
+// 撃たない試験で、倒さないと先が開かない敵（任務 6 の R16：画面の中心の近くに居続ける。検証 326.2）を倒したことにする。h：処理の番地
+const fell = (w, h) => { for (const e of w.st.act) if (e.h === h) e.hp = 0; };
+module.exports = { play, frame, fell, GM };

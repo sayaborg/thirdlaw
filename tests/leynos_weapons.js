@@ -11,7 +11,7 @@ for (const [id, nm, last, next] of [[1, 'LG-GUN', 152, 202], [2, 'HG-GUN', 209, 
 for (const [id, nm, pw] of [[11, 'E-AS', 1], [12, 'E-CN', 2]]) {   // 並んだ的の両方に入り、消えない。24 px ごとに威力 1 回分。続けて撃てる
   const { w, m, u } = mk(id), y = S.frame(m).muz[1], a = put(w, m.x + 60 * PX, y), b = put(w, m.x + 110 * PX, y), c = put(w, m.x + 220 * PX, y, 48); go(w, { fire: true }); const s = w.shots[0]; for (let f = 0; f < 60; f++) go(w, {});
   const [p, q, r] = [a, b, c].map(e => lost(e, u) / pw), k = mk(id), seen = new Set(); for (let f = 0; f < 240; f++) { go(k.w, { fire: true }); k.w.shots.forEach(x => seen.add(x)); }
-  say(p >= 1 && p <= 2 && q >= 1 && q <= 2 && Math.abs(r - 4) <= 1 && w.shots.includes(s) && seen.size === 30 && k.m.wv.mag === 20, nm + '：幅 24 px の的 2 つに ' + p + '・' + q + ' 回、幅 96 px に ' + r + ' 回（原作 1・1・4）、240 f で ' + seen.size + ' 発（弾倉なし）'); }
+  say(p >= 1 && p <= 2 && q >= 1 && q <= 2 && Math.abs(r - 4) <= 1 && w.shots.includes(s) && seen.size === 30 && k.m.wv.n[k.m.wv.slots[0]] === S.LWPN.n[k.m.wv.slots[0]] - 30, nm + '：幅 24 px の的 2 つに ' + p + '・' + q + ' 回、幅 96 px に ' + r + ' 回（原作 1・1・4）、240 f で ' + seen.size + ' 発（込め直しの間なし）'); }
 for (const id of [3, 4]) {   // 散弾：真下では 2 発
   const n = [[50, 0], [0, -50]].map(d => { const { w, m } = mk(id); for (let f = 0; f < 90; f++) go(w, { aimX: S.frame(m).sho[0] + d[0], aimY: S.frame(m).sho[1] + d[1] }); w.shots.length = 0; const a0 = m.aim; S.step(w, { fire: true, aimX: S.frame(m).sho[0] + d[0], aimY: S.frame(m).sho[1] + d[1] }, 1 / 240); return [w.shots.length, Math.round(a0 * 1800 / Math.PI) / 10]; });
   say(n[0][0] === 3 && n[1][0] === 2, S.LWPN.name[id] + '：前へ ' + n[0][0] + ' 発、真下へ ' + n[1][0] + ' 発（原作 3・2。角 ' + n[1][1] + '）'); }
@@ -31,4 +31,10 @@ for (const id of [3, 4]) {   // 散弾：真下では 2 発
   const a = run(0), b = run(1), hs = [-24, -12, 0, 12, 24].map(x => run(0, x, 15).hit), lf = run(0, 0, 15).fall, show = q => '止まる ' + q.st + ' f（横 ' + q.dx.toFixed(0) + '・縦 ' + q.dy.toFixed(0) + ' px）、' + q.gap + ' f あとに子 ' + q.n + ' つ、地形まで ' + q.fall + ' f、横の揺れ ' + q.sway.toFixed(0) + ' px';
   say(Math.abs(a.st - 33) <= 2 && Math.abs(a.dx - 101) <= 4 && a.gap >= 8 && a.gap <= 15 && a.n === 4 && Math.max(...hs) === 8 && hs.filter(h => h >= 4).length >= 3 && lf <= 56 && a.fall < 700, 'D-D 水平：' + show(a) + '、24 px の的へ（床まで 15 px・' + lf + ' f で消える。的を横に −24〜＋24 px）' + hs.join('・') + '（原作 33 f・101 px・9〜15 f・4 つ・置いた所で 4〜8）');
   say(Math.abs(b.st - 25) <= 2 && Math.abs(b.dx - 52) <= 4 && Math.abs(b.dy - 52) <= 4 && b.n === 4, 'D-D 45 度：' + show(b) + '（原作 25 f・52・52 px）'); }
+// 弾の数（検証 321.1。K の決定 2026-12-22。試作 361）：3 番から先は撃ち切り。1・2 番は 20 発ごとに込め直す。ミッションの始めで満タン、中の場面へは残りを持ち越す
+{ const fired = id => { const { w, m } = mk(id); let n = 0, last = 0; w.shots.length = 0; for (let f = 0; f < 60 * 45; f++) { const c = m.wv.n[id]; frame(w, { fire: true, aimX: m.x + 100, aimY: m.y + 20 }); if (m.wv.n[id] !== c) { n++; last = f; } w.shots.length = 0; } return [n, m.wv.n[id]]; };
+  const a = fired(3), b = fired(6), c = fired(1);
+  say(a.join() === '60,0' && b.join() === '45,0' && c[0] > 100, '弾の数：25-SC ' + a[0] + ' 回（原作 60）、MGL ' + b[0] + ' 回（原作 45）で撃ち切り、LG-GUN は 45 秒で ' + c[0] + ' 発（込め直して撃ち続ける）'); }
+{ const { play: P2, GM } = require('./world.js'); const w1 = P2('l:4a'); w1.m.wv.n[3] = 7; const w2 = P2('l:4b', { keep: true }), n2 = w2.m.wv.n[3], w3 = P2('l:5', { keep: true });
+  say(n2 === 7 && w3.m.wv.n[3] === 60, '弾の持ち越し：4 面目の次の場面で ' + n2 + '（残り 7 のまま）、5 面目の始めで ' + w3.m.wv.n[3] + '（満タン 60）'); }
 console.log(bad ? 'NG' : 'ok');
