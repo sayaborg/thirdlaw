@@ -39,7 +39,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
   const f = run(w, 60 * 40, i => { const z = s.act.find(q => q.h === 'r22'); if (z && t0 < 0) t0 = i; for (const q of s.act) if (q.inv) hit++; return s.result; });
   say(s.result === 'win' && f - t0 > 180, '任務 6 の最後：艦が出てから ' + ((f - t0) / 60).toFixed(1) + ' 秒で ' + s.result + '（撃てない物として数えた延べ ' + hit + '）'); }
 { const { w, s } = near(21, 'r5', -150); let e = null, n = 0, t = [], x0 = null;   // 5. 任務 1 の戦車（R5）：13 発を 8 f おき（3 px／f）、走る・止まる
-  run(w, 60 * 12, i => { e = e || s.act.find(q => q.h === 'r5'); if (e && x0 == null) x0 = s.mx(e.x); for (const q of w.shots) if (!q.own && !q.s5 && Math.round(v(q)) === 3) { q.s5 = 1; n++; t.push(i); } });
+  run(w, 60 * 12, i => { e = e || s.act.find(q => q.h === 'r5'); if (e) { const d = e.x + (e.face || -1) * 150 * S.PXM - w.m.x; w.m.x += d; for (const q of w.m.feet) q.x += d; }   /* 自機を前 150 px に置き続ける（〔試作 396〕後ろへ回ると撃つのをやめる） */ if (e && x0 == null) x0 = s.mx(e.x); for (const q of w.shots) if (!q.own && !q.s5 && Math.round(v(q)) === 3) { q.s5 = 1; n++; t.push(i); } });
   say(n >= 13 && t[12] - t[0] === 96, '任務 1 の戦車：12 秒で ' + n + ' 発、13 発目までの間 ' + (t[12] - t[0]) + ' f（原作 8 f × 12）、動いた ' + (e ? Math.round(s.mx(e.x) - x0) : 0) + ' px'); }
 { const res = [];   // 6. 試合の相手 5 人の銃（R12）：1 人目は R14 の型 2 の誘導弾（13 発ずつ。検証 203・204・207。〔段階 4-2〕前は「撃たない」）、2 人目は 16 px／f の組、3 人目 10 px／f、4 人目はまっすぐの誘導弾 6 px／f、5 人目 16 px／f を 32 f おき
   for (let r = 0; r < 5; r++) { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; s.wait = 1; const sp = {};

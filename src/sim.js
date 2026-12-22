@@ -572,7 +572,7 @@ function stepBlasts(w) { const c = clockOf(w), gk = G / G0;
   w.blasts = w.blasts.filter(b => b.n < b.B.n); }
 // ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
 //  0 VULCAN 1 LASER 2 MISSILE 3 PUNCH 4 NAPALM。レベルは 1〜3。need：次のレベルまでの P（L1→L2、L2→L3。表 $83:8458）
-const VWPN = { name: ['VULCAN', 'LASER', 'MISSILE', 'PUNCH', 'NAPALM'], need: [[4, 8], [3, 6], [4, 6], [5, 6], [5, 8]], off: ['wait', 'keep', 'gone', 'wait', 'keep'], take: [16, 0, 0, 0, 0],
+const VWPN = { name: ['VULCAN', 'LASER', 'MISSILE', 'PUNCH', 'NAPALM'], need: [[4, 8], [3, 6], [4, 6], [5, 6], [5, 8]], off: ['wait', 'keep', 'gone', 'wait', 'keep'], take: [16, 0, 0, 0, 0], flat: [0, 0, 0, 1, 0],
   mgCd: [7, 6, 5], mgDmg: [18, 24, 30], mgN: 20, mgGap: [48, 36, 21],
   ric: [0, 2, 3],
   laDmg: [42, 52, 62], laE: 40, laUse: 4, laBack: [35, 25, 15], laPer: 256,
@@ -589,6 +589,7 @@ const VWPN = { name: ['VULCAN', 'LASER', 'MISSILE', 'PUNCH', 'NAPALM'], need: [[
 //  kg【案】：ミサイルと NAPALM の弾の重さ。傷は炸薬で、押す力と反動は 重さ×速さ（レイノスの擲弾 40.4 kg と同じくらい）
 //  〔訂正 試作 354〕前は LASER に光る前の溜めがあり 1 つ目の敵で止まり 4 f に 1 回、PUNCH は 30 f おきに満額、ミサイル L2・L3 は一定の 4 px／f で少しずつ回る、VULCAN は跳ねない、NAPALM は無い、だった
 //  off（検証 373.3。プ＋実。LASER はプだけ）：持ちかえる時、出ている弾をどうするか（下の SWAP）。take（$84:860C〜。プ＋実：romtools/scratch/verify/vswap_first.py。VULCAN 17〜19 f、MISSILE・NAPALM 1〜3 f）：替わってから最初に撃てるまでの f。前の武器の間は引きつがない。PUNCH のたまりは 0 から
+//  flat：水平にだけ撃つ武器（レイノスの LWPN と同じ欄。下の gunDir）。PUNCH は水平にだけ殴る（検証 374.4。プ＋実。〔試作 396〕入れるのは【案】。0 にすれば前の「照準の向きへ殴る」に戻る）
 VWPN.puImp = 500 * 10;   // パンチの押す力 [N·s] ＝ 腕の重さ 500 kg【案の値：質量は胴体と足だけの決定なので、腕の重さは押す力の計算にだけ使う】× 振る速さ 10 m/s【案の値】（weapon-scale-proposal 14.4、ユーザーの決定 2026-12-16）
 // ── レイノスの武器（解析 02・08。原作の表 $E05E。速さは px／f、間隔はフレーム、威力は原作の値（レイノスの単位。J へは一式の作品の GAME_U.l.hit × DMGJ：kitJ。見直し 08 の 2.2。前は弾の威力に ×dmgMG）──
 //  k：mg 機関砲、sc 3 方向、gl 落ちる擲弾（爆発）、bz まっすぐ（小さい爆発）、hm 追う、pr 突き抜ける光、dd 減速して止まり爆発
@@ -792,6 +793,7 @@ const slotNext = a => { if (a.cur + 1 < a.slots.length) { a.cur++; return false;
 //  持ちかえ（検証 373.3。試作 395。入れるのは【案】）：選んだ武器 a.cur と、撃つ武器 a.use は別に持つ。違う間は撃てず、前の武器の決まり（一式の欄 off が返す名前）が済んだ拍に替わる。
 //   keep：弾はそのままですぐ。wait：自機の弾が 1 つも無くなるまで待つ。gone：出ている弾を消してすぐ。hold：線を出している間は選ぶこともできない（レイノス2 のレーザー。検証 296.4。プ）
 //   待つ間は引き金を引いていないのと同じなので、引いたままなら替わった拍に撃ちはじめる
+const gunDir = (m, flat) => flat ? (m.facing > 0 ? 0 : Math.PI) : m.aim;   // 弾を出す向き：水平にだけ撃つ武器は前、ほかは照準
 const SWAP = { keep: {}, wait: { done: w => !w.shots.some(inSlot(true)) }, gone: { done: w => { w.shots = w.shots.filter(q => !inSlot(true)(q)); return true; } }, hold: { may: (K, a) => !K.lit(a) } };
 function nextArm(m) { const K = kitOf(m), a = m.wv, q = a && SWAP[K.off(a)]; return q && q.may && !q.may(K, a) ? false : K.next(a); }   // 次の武器を選ぶ（画面のボタン）。返す値は一式の next と同じ
 function armReady(w, m) { const a = m.wv; if (!a || a.use === a.cur) return true; const q = SWAP[kitOf(m).off(a)]; if (q.done && !q.done(w)) return false; a.use = a.cur; if (kitOf(m).take) kitOf(m).take(a); return true; }   // 一式の欄 take：替わった拍に、新しい武器の数えを始めの値にする
@@ -815,7 +817,7 @@ const KITS = {
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, id = a.slots[a.use], K = LWPN.k[id], F = 1 / 60, LP = 60 * LY_PX, pw = LWPN.pw[id]; a.cd -= dt; a.rel -= dt;
     if (inp.fire && a.n[id] > 0 && a.cd < HALF_F && a.rel < HALF_F && shotRoom(w, true)) {   /* 試作 192 から BURST も撃つ（前は中身が分からないので撃たなかった） */ a.cd = LWPN.cd[id] * F;
       if (--a.n[id] <= 0 && LWPN.rel[id]) { a.n[id] = LWPN.n[id]; a.rel = LWPN.rel[id] * F; }   // LWPN の n・rel
-      const base = LWPN.flat[id] ? (m.facing > 0 ? 0 : Math.PI) : m.aim, v = LWPN.v[id] * LP;
+      const base = gunDir(m, LWPN.flat[id]), v = LWPN.v[id] * LP;
       const one = (ang, extra) => { const c = Math.cos(ang), s_ = Math.sin(ang); const q = Object.assign({ x: fr.muz[0], y: fr.muz[1], vx: c * v + m.vx, vy: s_ * v + m.vy, life: 3, big: 0, own: 1, wd: pw }, J ? { p: J / nShot } : {}, extra); w.shots.push(q); };
       // dirs：弾の向き。散弾の、真下より後ろへ（間の角の半分をこえて）向く 1 発は出ない（真下で 2 発。検証 321.3。実）
       const J = lwRecoil(id), nShot = K === 'sc' ? 3 : 1, dirs = (K === 'sc' ? [-1, 0, 1] : [0]).map(d => base + d * LWPN.scStep).filter(g => K !== 'sc' || Math.sin(g) > 0 || Math.cos(g) * m.facing > -Math.sin(LWPN.scStep / 2));
@@ -850,7 +852,7 @@ const KITS = {
       if (a.ms2 >= 0) { a.ms2 -= dt; if (a.ms2 < 0) mis(); }
       if (inp.fire && a.cd < HALF_F && shotRoom(w, true)) { a.cd = VWPN.msCd[L] * F; mis(); a.ms2 = VWPN.msPair * F; } }
     if (k === 3 && press && a.cd < HALF_F) {   // パンチ：押すたびに 1 回。【案：腕は動かさず、短い当たりで表す】
-      a.cd = VWPN.puSwing * F; const at = VWPN.puAt * PXM, ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = pxf(VWPN.puV, PXM);
+      a.cd = VWPN.puSwing * F; const at = VWPN.puAt * PXM, g = gunDir(m, VWPN.flat[k]), ca = Math.cos(g), sa = Math.sin(g), v = pxf(VWPN.puV, PXM);
       w.shots.push({ x: fr.sho[0] + ca * at, y: fr.sho[1] + sa * at, vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.puLife[L] * F, big: 0, own: 1, wd: VWPN.puTab[a.pu >> 1], punch: 1 }); a.pu = 0; }
     if (k === 4 && inp.fire && a.cd < HALF_F && a.np > VWPN.npUse && shotRoom(w, true)) { a.np -= VWPN.npUse; a.cd = VWPN.npCd * F; const v = pxf(VWPN.npV, PXM), p = VWPN.kg * v; m.rcv += p / P.gunM; m.ev.push('mg');
       w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(m.aim) * v + m.vx, vy: Math.sin(m.aim) * v - pxf(VWPN.npSp[a.npN++ % 3], PXM) + m.vy, life: 3, big: 0, own: 1, wd: VWPN.npDmg, p, nap: 1, ric: VWPN.ric[L] }); }
