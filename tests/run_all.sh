@@ -53,6 +53,7 @@ if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの全部�
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの敵の弾と失敗の文（検証 146・147・160）"; node leynos_shots.js; fi
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの光・横切る艦・浮く砲台（検証 313・314）"; node leynos_ray.js; fi
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノス 8c の 2 回目の相手と最後の相手、7b の噴射（検証 340〜342）"; node leynos_8c.js; fi
+if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスのくじで出る物の、出る所（検証 351。試作 378）"; node leynos_lot.js; fi
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの面の進行（2 面目以降）"; node leynos_stages.js --case=0; fi
 if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=1; fi
 if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=2; fi
