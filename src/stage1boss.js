@@ -45,9 +45,13 @@ const S1B = (function () {
   //  ゲームの始めの語り $85:820F（解析 20 の並びの先頭。解析 50）を、ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）の前に
   const dlgTick = (s, w) => { T.brief(s, 'v', ['820F', '838F', '839E', '8835', '8824']); T.lists(s, 'v', T.listsOf('v', 0), { camX: s.camL }); };
 
+  // 付属物（処理 $82:AB87。検証 347.3。プ＋実）：本体の y[0]〜y[1] px 下を cyc f で 1 回往復し、受けた傷を本体へ渡す（sim.js の pass）。本体の耐久が 1 回尽きると外れて落ちる。往復の形は正弦とした【推定：両端と周期だけが実】。絵は本体の絵に入っている（描かない）
+  const POD = { y: [32, 64], cyc: 256 };
+  const podAt = s => { const [a, z] = POD.y, b = s.boss; s.pod.x = b.x; s.pod.y = b.y - ((a + z) / 2 - (z - a) / 2 * Math.cos(b.t / POD.cyc * 2 * Math.PI)) * PX; };
   function spawn(w) {
-    const s = w.st, b = { ext: 1, type: 'boss1', pts: A.VPTS[0x16], hp: 1000, hp0: 1000, hb: A.pxBoxes([40, 50], PX), x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
+    const s = w.st, b = { ext: 1, type: 'boss1', pts: A.VPTS[0x16], hp: 1000, hp0: 1000, hb: A.pxBoxes([-48, 96, -64, 96], PX), x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
     s.boss = b; w.enemies.push(b);
+    s.pod = { ext: 1, type: 'boss1pod', hp: 1, hp0: 1, pass: b, hide: 1, hb: A.pxBoxes([-32, 64, -32, 80], PX), x: b.x, y: b.y, vx: 0, vy: 0 }; podAt(s); w.enemies.push(s.pod);
     for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', pts: A.VPTS[0x0A], hp: Q.hp, hp0: Q.hp, hb: A.pxBoxes([8, 16], PX), x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, r: Q.r[0], tx: Q.scr[0] + gx, ty: Q.scr[1] + Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
     s.on = true; say(s, '（通信）敵艦の艦首に大きな反応', 3);
   }
@@ -80,10 +84,11 @@ const S1B = (function () {
     const b = s.boss; if (!b || s.clear || s.lost) return;
     b.t++;
     if (b.hp <= 0) {
-      if (b.ph === 1) { b.ph = 2; b.hp = b.hp0 = 1000; b.fr = 1; m.ev.push(['boom', b.x, b.y - 30 * PX]); m.ev.push(['boom', b.x - 2, b.y - 40 * PX]); m.ev.push(['boom', b.x + 2, b.y - 40 * PX]); }
+      if (b.ph === 1) { b.ph = 2; s.pod.hp = 0; w.enemies = w.enemies.filter(e => e !== s.pod); s.pod = null; b.hp = b.hp0 = 1000; b.fr = 1; m.ev.push(['boom', b.x, b.y - 30 * PX]); m.ev.push(['boom', b.x - 2, b.y - 40 * PX]); m.ev.push(['boom', b.x + 2, b.y - 40 * PX]); }
       else { s.clear = true; say(s, 'MISSION COMPLETE', 1e9, ['8A90', '8A9F']); for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x, b.y, 10, 12]); w.enemies = w.enemies.filter(e => e !== b); s.boss = null; return; }   // 砲台は残って上へ去る（guns）
     }
     b.y += (b.ph === 1 ? 0.109 : 0.156) * VPF / FPS;
+    if (s.pod) podAt(s);
     if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
   }
   function step(w, dt) { const s = w.st; T.step(s, dt); cam(w, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => tick(w)); }
