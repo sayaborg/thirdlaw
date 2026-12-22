@@ -59,4 +59,6 @@ for k, q in KINDS.items():
     have = [m for m in q if 'vx_l2_%d_%s' % (m, k) in art]
     for m in q:
         if have and m not in have: art['vx_l2_%d_%s' % (m, k)] = art['vx_l2_%d_%s' % (have[0], k)]; n += 1; print('任務 %d 種類 %s ← 任務 %d の絵' % (m, k, have[0]))
+# 小さい物と補給部隊の車（romtools/leynos2_tex_cut.py。右向き。どの任務でも同じ絵）
+for k in json.load(open(d + 'obj/pos.json')): art['vx_l2_' + k] = png('obj/' + k); n += 1
 json.dump(art, open('assets/original/art.json', 'w')); print('入れた絵', n)

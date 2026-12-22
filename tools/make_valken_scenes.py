@@ -5,6 +5,7 @@
 ますの値の読み方と、四角へのまとめ方は tools/tiles.py（3 作品で共通）。原作から取り出したものなので assets/original の外へは出さない。"""
 import os, json, re, io, base64
 import numpy as np
+from PIL import Image
 import tiles
 from l2kinds import NAME   # レイノス2 の番地 → 種類の名前
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -14,7 +15,28 @@ info = json.load(open(os.path.join(sc, 'info.json')))
 # 場面 → ステージ（解析 15〜20）。重力：場面 4（艦の外壁）は無重力＋磁石の靴。5・6（大気圏突入）は原作では落ちていく場面で、ここでは選んだ重力のまま（仮）
 NAMES = {4: '3 アーク・ノバ（外壁・エンジン）', 5: '4 大気圏突入（前）', 6: '4 大気圏突入（後）', 7: '5 黄昏の追撃', 9: '6 銃火山脈（1）', 10: '6 銃火山脈（2）', 11: '6 銃火山脈（3）',
          12: '7 兵士達の終幕（1）', 13: '7 兵士達の終幕（2）', 14: '7 兵士達の終幕（3）', 15: '7 兵士達の終幕（4）', 16: '7 兵士達の終幕（5）', 17: '7 兵士達の終幕（6）'}
+# 奥の景色（BG2。絵は romtools/valken_far.py）：場面 → 居る所（ふつうは main）→ {pic 絵の名前, bands 帯の一覧, run 自動の送り [速さの増え, 限り]}。
+#  帯 ＝ [画面の始めの行, 横の割合, 横に足す px, 縦の割合, 縦に足す px, 横をくり返す長さ]：その行から次の帯までを、画面の左上 × 割合 ＋ 足す px だけ送って描く（絵の px）。縦の割合が一覧の時は [画面の縦, 絵の縦] の折れ線。
+#  原作の係（$86:E8B5〜$86:EC7A）が毎 f 書く、行ごとの送りの表（$7E:1ECA〜）と同じ形。割合はプログラムの値で、実機の表の値とも合う（romtools/valken_far.py が出す）。
+#   9・11 は 1/64 と 1/4（$86:EAF4。9 は本当は画面の動いた量の合計 ÷ 64）、12・13 は 1/64 と 1/2（$86:EC2B）、14・15 は横 1/4・縦は途中だけ 1/2（$86:EC3D）、16 は 1/2・1/3（48 px ごとにくり返す）・1/4・1/6・1/8（$86:EA9F）、
+#   7 は止まった空と 1/8（$86:E9F3。足す量 $1EC2 は読んでいない【仮】0）、4 は止まっている（$84:EC40）、6 は止まった山（帯 167〜 の手前の岩は横がカメラと同じ $19CC＝地面なので、地図の絵に入れた。$86:E9E3）。blast は噴煙が立ったあと。
+#   5・8 は時計で動くので、送りは場面の係（vscene.js）が s.farAt に書く。10（洞窟）はほぼ黒なので持たない。17 の BG2 はボスの体
+HALL = [[0, -449], [448, -1], [704, 127], [960, 383]]
+VFAR = {4: {'main': {'pic': 'v04', 'bands': [[0, 0, 0, 0, 0]]}}, 5: {'main': {'pic': 'v05a', 'bands': []}, 'low': {'pic': 'v05b', 'bands': []}},
+        6: {'main': {'pic': 'v06', 'bands': [[0, 0, 0, 0, 0]]}, 'blast': {'pic': 'v06b', 'bands': [[0, 0, 0, 0, 0]]}}, 7: {'main': {'pic': 'v07', 'bands': [[0, 0, 0, 0, 0], [100, 1 / 8, 0, 1 / 16, 0], [186, 1 / 8, 0, 0, 0]]}},
+        8: {'main': {'pic': 'v08', 'bands': []}}, 9: {'main': {'pic': 'v09', 'bands': [[0, 1 / 64, 0, 0, 0], [100, 1 / 4, 0, 0, 0]]}}, 11: {'main': {'pic': 'v11', 'bands': [[0, 1 / 64, 0, 0, 0], [100, 1 / 4, 0, 0, 0]]}},
+        12: {'main': {'pic': 'v13', 'bands': [[0, 1 / 64, 0, 0, 0], [108, 1 / 2, 0, 0, 0]]}}, 13: {'main': {'pic': 'v13', 'bands': [[0, 1 / 64, 0, 0, 0], [108, 1 / 2, 0, 0, 0]]}},
+        14: {'main': {'pic': 'v14', 'bands': [[0, 1 / 4, 0, HALL, 0]]}}, 15: {'main': {'pic': 'v14', 'bands': [[0, 1 / 4, 64, HALL, 0]]}},
+        16: {'main': {'pic': 'v16', 'bands': [[0, 1 / 2, 0, 0, 0], [43, 1 / 3, 0, 0, 0, 48], [59, 1 / 4, 0, 0, 0], [69, 1 / 6, 0, 0, 0], [76, 1 / 8, 0, 0, 0]]}}}
+# 母艦の足場 [左, 幅, 上, 厚さ]（場面 5・6。母艦の位置 $7A・$7C からの px）：表 $83:CEA1＝[168, 240, 16, 16] を $82:E1FF が見る。下からは抜けて、上から落ちた時だけ乗る（種類 2）。
+#  E1FF は自機の中心から 19 px 下（自機の ＋10）で測るが、地面に立つ自機の足もとは中心の 27 px 下（実：中心 181・地面 208）。同じ足もとで測ると、足場の上は 16 ＋ 8 ＝ 24（絵の甲板の上の面とも合う）
+DECK = [168, 240, 24, 16]
+def clear(png):
+    """地図の絵の「何も無い所」の色（romtools/extract_all.py が塗った 40,24,56。原作のどの色の表にも無い）を透明にする"""
+    a = np.array(Image.open(io.BytesIO(png)).convert('RGBA')); a[(a[..., :3] == (40, 24, 56)).all(-1)] = 0; b = io.BytesIO(); Image.fromarray(a).save(b, 'PNG', optimize=True); return b.getvalue()
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
+for k in [k for k in art if k.startswith('far_v')]: del art[k]
+for k in sorted({q['pic'] for t in VFAR.values() for q in t.values()}): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/valken_far_%s.png' % k[1:]), 'rb').read()).decode()
 for n, name in NAMES.items():
     A = np.load(os.path.join(sc, 'scene_%02x_attr.npy' % n)); H, W = A.shape; q = info[str(n)]
     cy = q['cam'][1] - 65536 if q['cam'][1] > 32767 else q['cam'][1]
@@ -27,10 +49,11 @@ for n, name in NAMES.items():
             while r < H and not (A[r][c0 - 1] and (c1 + 1 >= W or A[r][c1 + 1])): r += 1
             A[0:r, c0:c1 + 1] = 0; eng.append({'x': x, 'y': y, 'col': [c0 * 16, 0, (c1 + 1) * 16, r * 16], 'top': y - 24})
         extra = {'engines': eng, 'bridges': [[o[1], o[2]] for o in objs if o[0] == 86]}
-    pic = open(os.path.join(sc, 'scene_%02x.png' % n), 'rb').read()
+    pic = clear(open(os.path.join(sc, 'scene_%02x.png' % n), 'rb').read())
+    if n == 6:   # 場面 6：地図は地面だけで、絵の面には母艦が出る（手前の岩は奥の面）。絵は romtools/valken_far.py の ship が、着地して止まった形で組む。母艦の位置（原作の $7A・$7C）は地図の (220, 381)。始めの位置は、母艦が止まった時の自機（母艦の右 205・上 3 px）
+        pic = open(os.path.join(root, 'assets/original/bg/valken_s06.png'), 'rb').read(); x, y = 2268 - 2048, 256 + 125; st = [x + 205, y - 3]
     if n == 7:   # 場面 7：始めの地面は「横 512 px の地図をくり返す」作り（解析 21 の実測）。原作の座標（配置表・カメラ）は、地図の x に 512、1024、1536、2048 を順に足したもの
         #  試作では、地図の左の 512 px を 3 回前に足して 1 本に伸ばす。伸ばした地図の x ＝ 原作の座標 − 512。配置表（敵・壊せる物・箱）もこの x にして持つ
-        from PIL import Image
         A = np.concatenate([A[:, :32]] * 3 + [A], axis=1); W = A.shape[1]
         im = Image.open(io.BytesIO(pic)); im2 = Image.new(im.mode, (W * 16, im.height))
         for k in range(3): im2.paste(im.crop((0, 0, 512, im.height)), (512 * k, 0))
@@ -49,7 +72,9 @@ for n, name in NAMES.items():
         art['vs16'] = 'data:image/png;base64,' + base64.b64encode(pic).decode()
         out[n] = dict({'name': name, 'W': o + W * 16 - a, 'H': H * 16 + d, 'start': [200, 380], 'zeroG': False, 'rects': rects_of(A)}, **extra)
         print(n, name, 'px', out[n]['W'], out[n]['H'], segs); continue
+    if n == 5: extra = {'ship': {'deck': DECK}}
     out[n] = dict({'name': name, 'W': W * 16, 'H': H * 16, 'start': st, 'zeroG': n in (4, 5), 'rects': rects_of(A)}, **extra)
+    if n == 6: out[n]['rects'].append([x + DECK[0], y + DECK[2], x + DECK[0] + DECK[1], y + DECK[2] + DECK[3], 2])
     art['vs%02d' % n] = 'data:image/png;base64,' + base64.b64encode(pic).decode()
     print(n, name, 'px', W * 16, H * 16, 'rects', len(out[n]['rects']), 'start', st)
 # 場面 8（ステージ5 の後半：打ち上がったシャトルを追う）は地図を持たない。空だけの場面として足す（大きさと開始の位置はこちらで決めた仮のもの。縦に長い空で、下の端の床から始まる）
@@ -152,9 +177,15 @@ def l2spawns(i, c, d=None):
 #  〔訂正 試作 249〕前は任務 1 の右 5120・任務 2 の右 3072 を「門」（gates）、任務 2 の上 1408 を gy として別々に持っていた。限界が変わるのは限界を寄せる物を置いた時だけ（検証 59.2）で、置くのは src/l2scene.js
 L2LIM0 = [[0, 5120, 2560, 3072], [0, 3072, 1408, 3072], [0, 512, 0, 512], [0, 15616, 0, 512], [3584, 10240, 1024, 1536], [512, 5632, 1024, 1536], [0, 522752, 0, 1536]]
 # 任務 5：終点の敵（解析 15）。右の端で敵がいなくなると、会話のあと種類 11（$060A1CA8、耐久力 10000）が出て、倒すと終わる。出る場所は別の区間（横 2240〜2560）だが、試作では右の端に出す【仮】
+# 遠くの景色（romtools/leynos2_far.py。絵は tools/add_leynos2_maps.py が far_l2_m<N> として入れる）：far＝地形の奥、front＝物より手前（任務 3 の柱）。
+#  中身は上の VFAR と同じ形。eye は軸の点（画面の幅・高さに対する割合）。足す px は地図の左上の原作の座標 × 割合、軸は原作の画面 320×224 の横 160・縦 160
+L2FARS = json.load(open(os.path.join(root, 'assets/original/romdata/leynos2/far.json')))
+def L2FAR(i, c):
+    q = L2FARS[str(i + 1)]; row = {'main': {'pic': 'l2_' + q['pic'], 'bands': [[0, q['rate'][0], q['rate'][0] * (c['X0'] + 1024), q['rate'][1], q['rate'][1] * (c['Y0'] + 1024)]], 'eye': [160 / 320, 160 / 224]}}
+    return {'front': row} if q['front'] else {'far': row, 'sky': 'space' if i >= 4 else 'dusk'}   # sky は絵が無い時（仮の絵）の空
 for i, title in enumerate(L2):
     c = L2M[i]; sp = l2spawns(i, c); Y, SUB = l2types(i)
-    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, 'sky': 'space' if i >= 4 else 'dusk', 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'k0': L2P[str(i + 1)]['k0'] - c['Y0' if L2KAX[i] else 'X0'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'k0': z['k0'] - c['Y0' if z['kax'] else 'X0'], 'rects': l2rects(i, c, k + 1), 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for k, z in enumerate(L2Z.get(str(i + 1), []))], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])], 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
+    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, **L2FAR(i, c), 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'k0': L2P[str(i + 1)]['k0'] - c['Y0' if L2KAX[i] else 'X0'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'k0': z['k0'] - c['Y0' if z['kax'] else 'X0'], 'rects': l2rects(i, c, k + 1), 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for k, z in enumerate(L2Z.get(str(i + 1), []))], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])], 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
         'kill': {h: v['kill'] for h, v in Y.items() if v.get('kill')},
         'hp': {h: v['hp'] for h, v in Y.items() if v.get('hp') is not None},   # 耐久力（物体 ＋1C。types.json。置き場に無く後から作る物が使う：艇が下げる R1。検証 216）   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
         'ar': dict({h: v['v22'] for h, v in Y.items() if v.get('v22') is not None}, **{h: [r[2] for r in q] for h, q in SUB.items()})}}   # 装甲の番号（物体 ＋1E。types.json の v22、副種類のある物は添え値で選ぶ列。検証 162 章。〔試作 297〕）
@@ -165,6 +196,7 @@ dlp = os.path.join(root, 'assets', 'original', 'romdata', 'valken', 'dlg_lists.j
 if os.path.exists(dlp):
     for L in json.load(open(dlp)):
         if L['scene'] in out: out[L['scene']].setdefault('dlg', []).append([L['var'], L['pairs']])
+for n, f in VFAR.items(): out[n]['far'] = f
 json.dump(art, open(ap, 'w'))
 txt = ('// ヴァルケンの残りの場面（地形だけ）のデータ。tools/make_valken_scenes.py が作る。手で直さない。\n'
        '// rects：当たり [x0, y0, x1, y1, すり抜け, 左の上面, 右の上面]（地図の px、左上原点。坂だけ 7 個）。start：記録したときの自機の位置（地図の px）\n'

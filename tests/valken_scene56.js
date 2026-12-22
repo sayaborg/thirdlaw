@@ -11,8 +11,8 @@ run(5, '母艦が止まったら、甲板のすぐ上に置く（耐久力を戻
 // 試作 189 で作り直した：前は敵を出したままで、敵の弾に押されるかどうかで結果が変わった（試作 178・184 以降は次へ進まなかった）。物差しにするため、敵を出るたびに消して（弾も消して）待つ。
 // 敵ありの形は、参考として下に残す（結果は弾の当たり方しだい。物差しにはしない）
 const calm = (w, s) => { s.en.forEach(e => { e.hp = 0; }); for (let i = w.shots.length - 1; i >= 0; i--) if (!w.shots[i].own) w.shots.splice(i, 1); };
-run(5, '母艦が止まる所の上で待つ（敵と敵の弾を消す。〔段階 4-3〕甲板は動く当たりなので、止まる所の上面の 4 px 上に浮いて待ち、下から来る甲板に乗る。前は甲板の中に置き、止まった時に上へ出していた）', (t, w, s, st) => { calm(w, s); if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 160 - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 4); } }, 70, false);
-run(5, '参考：同じ所で、敵を出したまま待つ（耐久力を戻し続ける。物差しにしない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 160 - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 4); } }, 70, false);
+run(5, '母艦が止まる所の上で待つ（敵と敵の弾を消す。〔段階 4-3〕甲板は動く当たりなので、止まる所の上面の 4 px 上に浮いて待ち、下から来る甲板に乗る。前は甲板の中に置き、止まった時に上へ出していた）', (t, w, s, st) => { calm(w, s); if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 160 + s.d.ship.deck[2] - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 4); } }, 70, false);
+run(5, '参考：同じ所で、敵を出したまま待つ（耐久力を戻し続ける。物差しにしない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 160 + s.d.ship.deck[2] - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 4); } }, 70, false);
 run(5, '置いたまま 30 秒（被弾あり）', () => {}, 30, false);
 // 熱の傷（解析 82 の 5.2。試作 214）：敵と敵の弾を消して待ち、耐久力が減った時計と量を 5 回分
 { const w = play('v:5'), m = w.m, s = w.st, hits = []; let last = S.hpN(w);
@@ -74,3 +74,8 @@ run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.due
     if (!e && (e = s.act.find(q => q.k7 === 0x64 && q.hp > 0 && (q.age || 0) >= 0 && s.mx(q.x) - s.camL < 220))) { e.hp = 0; S.felled(w, e); boom += m.ev.filter(q => q[0] === 'boom').length; y0 = e.y; x0 = e.x; continue; }
     if (e) { if (s.f !== lf) n++; lf = s.f; dx = e.x - x0; if (land == null && e.vy === 0) land = n; boom += m.ev.filter(q => q[0] === 'boom' && q[1] === e.x).length; } }
   const px = S.gameUnits('v').px, k64 = S.airK(0x2600 / 65536, px), ok = e && e.hp <= 0 && boom === 2 && Math.abs(n * k64 - 64) <= 2 && land != null && e.y < y0; console.log((ok ? 'ok  ' : 'NG  ') + '種類 64 の残骸：' + (e ? n + ' f で消えた、爆発 ' + boom + ' 回、落ちた高さ ' + ((y0 - e.y) / px).toFixed(0) + ' px、床に着くまで ' + land + ' f、横へ ' + (dx / px).toFixed(0) + ' px' : '出ない') + '（原作 66 f ＝ 今の重さで ' + (64 / k64).toFixed(0) + ' f・爆発 2 回）'); if (!ok) process.exitCode = 1; }
+// 奥の景色の送り（試作 418）：時計で動く場面 5・8 の帯が、実機の表の値と同じ。5 は [時計, 送り $01C6]（＋1 行が絵の行。前半の絵は上の端が −256 行）、8 は雲と山が下がりきる途中（山 46 px）の表の始めの行
+{ const w = play('v:5'), s = w.st, got = []; w.ghost = 1; const at = [[400, -157], [1200, 43], [1900, 218], [2060, 1], [2300, 31], [3060, 126]];
+  while (s.clock < 3060 && w.st === s) { w.m.hp = w.m.hpMax; w.m.y = s.Y(100); w.m.vy = 0; S.step(w, { mx: 0, aimX: w.m.x + 30, aimY: w.m.y }, dt); w.m.ev.length = 0; VS.step(w, dt); if (at[got.length] && s.clock === at[got.length][0]) got.push(s.farAt[0][4] - 1 - (s.far ? 0 : 256)); }
+  const w8 = play('v:8'), s8 = w8.st; w8.ghost = 1; for (let t = 0; t < 40 && s8.f < 46 * 32; t += dt) { w8.m.hp = w8.m.hpMax; S.step(w8, { mx: 0, aimX: w8.m.x + 30, aimY: w8.m.y }, dt); w8.m.ev.length = 0; VS.step(w8, dt); }
+  const row = s8.farAt.map(b => b[0]).join(), ok = got.join() === at.map(q => q[1]).join() && row === '0,13,145,177'; console.log((ok ? 'ok  ' : 'NG  ') + '奥の景色の送り：場面 5 ' + got.join('・') + '、場面 8 の帯の始め ' + row + '（実機 ' + at.map(q => q[1]).join('・') + '、0,13,145,177）'); if (!ok) process.exitCode = 1; }

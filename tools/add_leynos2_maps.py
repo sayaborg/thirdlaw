@@ -26,4 +26,7 @@ for m, z in [(m, z) for m in (1, 2, 3, 4, 5, 6) for z in range(9) if os.path.exi
                 b = io.BytesIO(); ti.save(b, 'PNG', optimize=True); art[name + 't%d_%d' % (tx, ty)] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); n += 1; tot += len(b.getvalue())
         print(name, out.size, '分けた絵', n, '枚', tot // 1024, 'KB'); continue
     b = io.BytesIO(); out.save(b, 'PNG', optimize=True); art[name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); print(name, out.size, len(b.getvalue()) // 1024, 'KB')
+# 遠くの景色（romtools/leynos2_far.py）
+for k in [k for k in art if k.startswith('far_l2_')]: del art[k]
+for k in sorted({q['pic'] for q in json.load(open('assets/original/romdata/leynos2/far.json')).values()}): art['far_l2_' + k] = 'data:image/png;base64,' + base64.b64encode(open('assets/original/bg/leynos2/far_%s.png' % k, 'rb').read()).decode()
 json.dump(art, open('assets/original/art.json', 'w'))
