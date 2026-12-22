@@ -86,13 +86,13 @@ let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面�
 //   from：もとにする組（その組の値を全部写す）。無ければ基準の値（setWorld が B から作った BASE）
 //   o：寸法などの上書き（関数。基準の値が BASE に入った状態で呼ぶ）
 //   walk：歩きの最高速 [原作の px／フレーム, 絵の 1 px の長さ m]（ユーザーの決定 2026-12-04：作品ごとに原作の比で変える。試作 175）
-//   jump：跳ぶ力 ＝ 脚の出力の上限（fJump と両脚の fLeg2。機体の地球上の重さの倍数）
+//   jump：跳ぶ力 ＝ 脚の出力の上限（fJump と両脚の fLeg2。機体の地球上の重さの倍数）。片脚の fLeg1 は基準の機体と同じ割合
 // 跳ぶ力（試作 193。決定 2026-12-04 と 2026-12-16：作品ごとに原作の比で変える）。原作の自機の跳ぶ高さ（押し続け）を m に直した比：
 //  ヴァルケン 93 px × 0.14 ＝ 13.0 m、レイノス 70 px × 0.19 ＝ 13.3 m（1.02 倍）、レイノス2 183 px × 0.14 ＝ 25.6 m（1.97 倍。1 px ＝ 0.14 m は【推定】）。
 //  試作の軽い跳び（脚だけ）の高さをこの比にする：ヴァルケン 3.71 m（基準の値のまま）、レイノス 3.79 m、レイノス2 7.31 m。両脚の上限も同じだけ上げる（上限に当たると跳ぶ力が効かない）。
 //  レイノスの敵と味方は機体ごとに原作の比（LY_JUMP。試作 203）。ヴァルケンの敵は基準の値のまま。レイノス2 の 8 機も機体ごとに原作の比（L2BODY の跳ぶ力。tools/fit_l2_jump.js）
 // 歩きの最高速は、どの組も原作の px／フレーム × 1 px の長さ（walk）。ヴァルケンの自機は 1.125 px／フレーム（表 $83:83C4）＝ 9.45 m/s（2026-12-16 案 C。前は基準の値 B.vWalk ＝ 重力で変わる 9.18 m/s）
-const S3WALK_JUMP = 4.8;   // ステージ3 の脚の多い敵の跳ぶ力（tools/fit_v_jump.js：種類 10 の軽い跳び 3.42 m × (3.10 ÷ 4.1)² ＝ 1.96 m に届く値）
+const S3WALK_JUMP = 5.1;   // ステージ3 の脚の多い敵の跳ぶ力（tools/fit_v_jump.js：種類 10 の軽い跳び 3.15 m × (3.10 ÷ 4.1)² ＝ 1.80 m に届く値。設計の見直し 59 で求め直した。前は 4.8）
 const PDEF = {
   valken: { walk: [1.125, PXM] },                                           // ASS-117A ヴァルケン（自機）：基準の値。歩きは原作の 1.125 px／フレーム
   suit: { from: 'valken', o: suitOverrides, walk: [0.5, PXM] },             // 人型の敵メカ（原作の種類 10）
@@ -143,7 +143,7 @@ function thrustFromAcc(r, acc, both) { const a2 = acc[3] ? G0 / (acc[3] * acc[2]
 const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直す。機体は newWorld(組) で複製を持つ）
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; } if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth);
+    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; r.fLeg1 = d.jump * BASE.fLeg1 / BASE.fLeg2; } if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth);
     PSETS[k] = r; }
 }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
@@ -199,7 +199,7 @@ function wayTo(m, x1) { const P = m.P, r = P.box[2], up = P.head, dn = P.hStand 
     const g = gaps.map(g => [Math.max(lo, g[0]), Math.min(hi, g[1])]).filter(g => g[0] < g[1]).sort((a, b) => off(a) - off(b))[0];
     if (!g) break; [lo, hi] = g; xr = x; }
   return [lo, hi, xr]; }
-const legV = P => Math.sqrt(2 * Math.max(0, P.fJump * G0 - G) * (P.hLift - P.hStand + P.jPrep));   // 脚で跳んだ時に足が離れる速さ：重さを引いた脚の力 × 蹴る長さ（しゃがみ jPrep から伸びきり hLift まで）
+const legV = P => Math.sqrt(2 * Math.max(0, P.fJump * G0 - G) * (P.hLift - P.hStand + P.jPrep) + 2 * G * P.jPrep);   // 立ち姿から脚で跳んだ時に足が離れる速さ：重さを引いた脚の力 × 蹴る長さ（しゃがみ jPrep から伸びきり hLift まで）＋溜めで沈んだ速さの分。歩き・車輪から跳ぶ時も、この速さに達したら蹴り終える（原作の跳ぶ速さは機体ごとに 1 つ。設計の見直し 59）
 function chasePad(m, tv, dp, foot) {
   if (!m) return { mx: Math.sign(tv[0]), my: G === 0 ? Math.sign(tv[1]) : 0, jump: false };
   const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(P, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => tv[i] + (dp ? k(dp[i], brake(i)) : 0) - vel[i]);
@@ -935,14 +935,14 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     const hipH = hip[1] - yS, cyS = Math.max(0.5, m.y - yS);
     // 脚を伸ばす目標の高さ hRef：沈み込んだら、その少し上（0.25 m）までしか目標にしない（着地の衝撃は主に減衰で受け、ばねに溜めない）。そこからゆっくり立ち姿へ戻す。
     // 着地のあと全力で押し返すと、立ち姿を通り過ぎて足が浮き、次の動作ができない時間が増えるため
-    // ジャンプの溜め：キーを押したら、まず腰を jPrep だけ落とし（脚の力を抜いて沈む）、沈みきってから蹴る
-    if (m.jump && m.jPrep) { hT = Math.max(P.hMin + P.jMargin, hT - P.jPrep); if (hipH <= hT || m.jumpT > 0.35) { m.jPrep = false; m.jumpT = 0; m.ev.push('kick'); } }
+    // ジャンプの溜め：キーを押したら、まず腰を jPrep だけ落とし（脚の力を抜いて沈む）、沈みきって（jLow）両足が着いてから蹴る。足を運んでいる途中なら、沈んだ高さを保って待つ（溜めの間も歩は続ける。下の足の運び）
+    if (m.jump && m.jPrep) { hT = Math.max(P.hMin + P.jMargin, hT - P.jPrep); m.jLow = hipH <= hT; if ((m.jLow && m.feet.every(f => f.st !== 'SW')) || m.jumpT > 0.35) { m.jPrep = false; m.jumpT = 0; m.ev.push('kick'); } }
     let hr = m.hRef === undefined ? hT : m.hRef;
     hr = Math.min(hr + Math.min(P.hRiseV[0], P.hRiseK * (hT - hr) + P.hRiseV[1]) * dt, hT);
     if (m.vy < 0) hr = Math.min(hr, hipH + P.hDrop); m.hRef = hr;
     let Fy = clamp(P.M * (gM + kz * (hr - hipH) - cz * m.vy), 0, fMax);
     if (m.jump && !m.jPrep) Fy = Math.min(fMax, P.M * G0 * P.fJump);
-    if (m.jump && m.jPrep) Fy = 0; // 溜め：脚の力を抜いて腰を落とす
+    if (m.jump && m.jPrep && !m.jLow) Fy = 0; // 溜め：脚の力を抜いて腰を落とす
     if (hipH < P.hMin) { // 底づき（構造の当たり）
       const hs = P.M * (gM + P.kBot * (P.hMin - hipH) - P.cBot * m.vy);
       if (hs > Fy) { Fy = hs; if (m.vy < -1.5) m.ev.push('bottom'); }
@@ -1113,7 +1113,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   const stepMax = P.stepMax; // 一歩で上がれる段差
   if (m.jump) {
     m.jumpT += dt;
-    if ((!m.jPrep && hp[1] - (D.ys || 0) >= P.hLift) || m.jumpT > 0.7) { m.jump = false; for (const f of feet) if (f.st !== 'SW') { f.st = 'AIR'; f.phi = 0; f.om = -m.vx * 0.12; } m.ev.push('liftoff'); }
+    if ((!m.jPrep && (hp[1] - (D.ys || 0) >= P.hLift || m.vy >= legV(P))) || m.jumpT > 0.7) { m.jump = false; for (const f of feet) if (f.st !== 'SW') { f.st = 'AIR'; f.phi = 0; f.om = -m.vx * 0.12; } m.ev.push('liftoff'); }
   }
   // 蹴り出し：加速したいときは足を後ろへ引いて置き、止まりたいときは前へ出して置く。
   // 地面を押せるのは足裏の中だけなので、重心より後ろに支えがないと強く蹴れない（前へ出せば強く踏ん張れる）
@@ -1160,7 +1160,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   const allST = feet.every(f => f.st === 'ST'), allRL = feet.every(f => f.st === 'RL');
   if (allST && inp.dash) { for (const f of feet) f.st = 'RL'; }
   else if (allRL && !inp.dash && Math.abs(wrap(m.th)) < 0.3 && Math.abs(m.vx) < (inp.mx * m.vx > 0 ? 1.08 : 0.95) * P.vWalk) { for (const f of feet) f.st = 'ST'; }
-  else if (allST && !m.jump) {
+  else if (allST && (!m.jump || (m.jPrep && !m.jLow))) {
     let worst = -1, we = P.stepThr;
     feet.forEach((f, i) => { const e = Math.abs(f.x - (hp[0] + lead + off(i))); if (e > we) { we = e; worst = i; } });
     if (worst >= 0) release(feet[worst], worst);
