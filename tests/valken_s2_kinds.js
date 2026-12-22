@@ -88,16 +88,17 @@ const { play, frame, GM } = require('./world.js'), flow = w => { w.enter = null;
   for (let f = 0; f < 1280; f++) { fr(w); hold(w, m, X0, Y0); for (const q of w.shots) if (!q.own && !seen.has(q) && q.art === 's2bolt') { seen.add(q); n++; vs.add(((q.vx - (w.refVx || 0)) / S.gameUnits("v").vpf).toFixed(2) + '/' + q.dmg); } }
   const ok = guns > 0 && guns < 8 && n >= 20 && vs.size === 1 && vs.has('-2.50/12');   // 〔試作 332〕出た時の撃つ岩は岩ごとに乱数で半々（検証 282）。前は交互で 4/8
   console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの岩：撃つ岩 ' + guns + '/8、1280 f で ' + n + ' 発、弾 ' + [...vs].join('・') + '（原作：撃つ岩は岩ごとに乱数、左へ 2.5 px/f・威力 12、岩 1 個が 128 f に 1〜4 回）'); if (!ok) process.exitCode = 1; }
-{ // 種類 $28（検証 105.3。試作 277）：段 0 待つ → 横 3 px/f で目標 96 → 横の速さが負になったら 48 f 止まろうとする → 自機へ。動きは E70F（表 $83:9CC4）
-  const { w, s, m } = mk(S2.OFF + 2600, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x28, S2.OFF + 2300, 120, 0]); const e = w.enemies[0], ph = []; let x1 = null; w.ghost = true;   // 自機は段 1・2 の通り道（画面の横 −16〜約 210）より右に置く。無敵でも体はあるので（設計の見直し 22・23）、通り道にいると $28 がぶつかって壊れる
-  for (let f = 0; f < 400 && e.hp > 0; f++) { const p0 = e.ph; fr(w); hold(w, m, X0, Y0); if (x1 === null) x1 = Math.round(e.sx); if (e.ph !== p0) ph.push(e.ph + '@' + f + '(x' + Math.round(e.sx) + ')'); }
-  const ok = x1 === -14 && ph.length >= 3 && ph[0].startsWith('1@') && ph[1].startsWith('2@') && ph[2].startsWith('3@');
-  console.log((ok ? 'ok  ' : 'NG  ') + '種類 $28 の段：1 f 目 x' + x1 + '（原作 −16 から 2 px/f）・' + ph.join('・')); if (!ok) process.exitCode = 1; }
-{ // 種類 $28 が切り離す部品（検証 338.2。試作 369）：段 0 の終わりに 1 つ、位置と速さは親から写し、左へ 0.125 px/f² で速くなり横 −48 で消える
-  const { w, s, m } = mk(S2.OFF + 2600, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x28, 0, 0, 0]); w.ghost = true; const e = w.enemies[w.enemies.length - 1]; let p = null, x0, v0, y0, vp, vs = [], life = 0;
-  for (let f = 0; f < 300; f++) { const ev = e.vx; fr(w); hold(w, m, X0, Y0); const q = w.enemies.find(o => o.type === 'e28p'); if (q && !p) { p = q; x0 = q.sx; y0 = q.sy; v0 = ev; vp = q.vx; } if (q) { life++; vs.push(q.vx); } else if (p) break; }
-  const a = vs.slice(1).map((v, i) => v - vs[i]), ok = p && Math.abs(vp + 0.125 - v0) < 0.3 && a.every(d => Math.abs(d + 0.125) < 1e-9) && p.sy === y0 && p.sx < -48 && p.pts === 400 && p.hp0 === 80 && w.enemies.filter(o => o.type === 'e28p').length === 0;
-  console.log((ok ? 'ok  ' : 'NG  ') + '種類 $28 の部品：横 ' + (p ? x0.toFixed(0) : 'なし') + ' から出て ' + life + ' f で消えた（原作 横 73 から 39 f）、毎 f 0.125 ずつ左へ、耐久 ' + (p && p.hp0) + '・' + (p && p.pts) + ' 点'); if (!ok) process.exitCode = 1; }
+{ // 種類 $28（検証 105.3・338.2。試作 277・408）：ミサイルを抱えて右へ入り（縦は出た高さのまま）、65 f のあとミサイルを放して、機体は左へ 0.125 px/f² で速くなり横 −48 で消える（耐久 80・400 点）。
+  //  放したミサイルは横 3 px/f で目標 96 → 横の速さが負になったら 48 f 止まろうとする → 自機へ。動きは E70F（表 $83:9CC4）
+  const { w, s, m } = mk(S2.OFF + 2600, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x28, S2.OFF + 2300, 120, 0]); const e = w.enemies[0], pts = e.pts, ph = []; let x1 = null, q = null, life = 0, dy = 0, r = null; w.ghost = true;
+  const y0 = e.sy, vs = [];
+  for (let f = 0; f < 400 && (!q || q.hp > 0); f++) { const p0 = q ? q.ph : 0; fr(w); hold(w, m, X0, Y0); if (x1 === null) x1 = Math.round(e.sx); const at = o => o.ph + '@' + f + '(x' + Math.round(o.sx) + ')';
+    if (!q) { q = w.enemies.find(o => o.type === 'e28m'); if (q) { ph.push(at(q)); r = [q.hp, q.pts, e.hp, e.pts, !!e.w && !q.w]; } } else if (q.ph !== p0) ph.push(at(q));
+    if (w.enemies.includes(e)) { dy = Math.max(dy, Math.abs(e.sy - y0)); if (q) { life++; vs.push(e.vx); } } }
+  const ok = x1 === -14 && ph.length === 3 && ph[0].startsWith('1@') && ph[1].startsWith('2@') && ph[2].startsWith('3@') && q.hp <= 0;
+  console.log((ok ? 'ok  ' : 'NG  ') + '種類 $28 のミサイル：1 f 目 x' + x1 + '（原作 −16 から 2 px/f）・' + ph.join('・') + '・終わり ' + (q && q.hp <= 0 ? '爆発' : '残る')); if (!ok) process.exitCode = 1;
+  const a = vs.slice(1).map((v, i) => v - vs[i]), ok2 = r && r[0] === 80 && r[1] === pts && r[2] === 80 && r[3] === 400 && r[4] && dy === 0 && a.every(d => Math.abs(d + 0.125) < 1e-9) && !w.enemies.includes(e) && Math.abs(life - 39) <= 4;
+  console.log((ok2 ? 'ok  ' : 'NG  ') + '種類 $28 の機体：放してから ' + life + ' f で消えた（原作 39 f）、毎 f 0.125 ずつ左へ、縦の動き ' + dy + '、耐久・得点 ミサイル ' + (r && r.slice(0, 2)) + '・機体 ' + (r && r.slice(2, 4)) + '、体を持つのは機体だけ ' + (r && r[4])); if (!ok2) process.exitCode = 1; }
 { // 種類 $22（検証 105.2。試作 277）：横 80 より左で段 1、300 f のあいだ目標は $1E と同じ表、E70F（表 $83:9B3A）。そのあと右へ去る
   const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x22, S2.OFF + 2500, 120, 0]); const e = w.enemies[0], ph = []; const T = new Set(); w.ghost = true;
   for (let f = 0; f < 700 && e.hp > 0; f++) { const p0 = e.ph; fr(w); hold(w, m, X0, Y0); if (e.ph !== p0) ph.push(e.ph + '@' + f); if (e.ph === 1 && e.age > 0) T.add(Math.round(e.tx) + ',' + Math.round(e.ty)); }

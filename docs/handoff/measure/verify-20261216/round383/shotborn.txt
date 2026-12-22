@@ -1,0 +1,176 @@
+## l2:1
+l2:1 suit:r1｜shotEn 弾 44 2 f 以内に消えた 2 出た所が地形 0 
+l2:1 l2mine:r26｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l2:1 l2fly:r3｜shotEn 弾 35 2 f 以内に消えた 0 出た所が地形 0 
+## l2:2
+## l2:3
+l2:3 suit:32｜shotEn 弾 105 2 f 以内に消えた 62 （地形 62・画面の外 0・枠が無い 0）出た所が地形 26 （敵から 10,51 px、上が＋）
+l2:3 l2fly:msl｜shotEn 弾 4 2 f 以内に消えた 4 （地形 4・画面の外 0・枠が無い 0）出た所が地形 4 （敵から 33,7 px、上が＋）
+## l2:4
+l2:4 l2fly:r3｜shotEn 弾 31 2 f 以内に消えた 1 出た所が地形 0 
+l2:4 suit:r1u｜shotEn 弾 38 2 f 以内に消えた 0 出た所が地形 0 
+l2:4 l2fly:r3b｜shotEn 弾 2 2 f 以内に消えた 0 出た所が地形 0 
+l2:4 suit:r1｜shotEn 弾 36 2 f 以内に消えた 5 出た所が地形 0 
+l2:4 l2conv｜shotEn 弾 2 2 f 以内に消えた 2 出た所が地形 0 
+l2:4 l2mine:r26｜shotEn 弾 2 2 f 以内に消えた 1 出た所が地形 0 
+l2:4 suit:r2｜shotEn 弾 43 2 f 以内に消えた 8 出た所が地形 0 
+## l2:5
+l2:5 l2fly:r14｜shotEn 弾 73 2 f 以内に消えた 0 出た所が地形 0 
+l2:5 l2ally:r25｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+## l2:6
+l2:6 l2fly:r18｜shotEn 弾 93 2 f 以内に消えた 24 （地形 0・画面の外 24・枠が無い 0）出た所が地形 0 
+l2:6 l2fly:r14｜shotEn 弾 26 2 f 以内に消えた 2 （地形 0・画面の外 2・枠が無い 0）出た所が地形 0 
+## l2:7
+l2:7 l2part｜shotEn 弾 1344 2 f 以内に消えた 696 （地形 0・画面の外 654・枠が無い 31）出た所が地形 0 
+l2:7 l2qz｜shotEn 弾 615 2 f 以内に消えた 333 （地形 0・画面の外 322・枠が無い 10）出た所が地形 0 
+l2:7 l2fly:msl｜shotEn 弾 29 2 f 以内に消えた 0 （地形 0・画面の外 0・枠が無い 0）出た所が地形 0 
+## l:1
+l:1 lyfly｜shotEn 弾 44 2 f 以内に消えた 4 出た所が地形 0 
+l:1 lysuit｜shotEn 弾 52 2 f 以内に消えた 3 出た所が地形 2 （敵から -12,17 px、上が＋）
+l:1 lywalk｜shotEn 弾 15 2 f 以内に消えた 0 出た所が地形 0 
+## l:2
+l:2 lyfly｜shotEn 弾 49 2 f 以内に消えた 17 出た所が地形 0 
+l:2 lylob｜shotEn 弾 66 2 f 以内に消えた 8 出た所が地形 0 
+l:2 lysuit｜shotEn 弾 11 2 f 以内に消えた 1 出た所が地形 0 
+l:2 lyallyd｜shotEn 弾 2 2 f 以内に消えた 0 出た所が地形 0 
+l:2 lywalk｜shotEn 弾 9 2 f 以内に消えた 0 出た所が地形 0 
+l:2 lyally｜shotEn 弾 4 2 f 以内に消えた 2 出た所が地形 2 （敵から -37,-28 px、上が＋）
+## l:3
+l:3 lyzg｜shotEn 弾 181 2 f 以内に消えた 10 出た所が地形 0 
+l:3 lydrift｜shotEn 弾 8 2 f 以内に消えた 0 出た所が地形 0 
+l:3 lyflyally｜shotEn 弾 2 2 f 以内に消えた 0 出た所が地形 0 
+l:3 lyland｜shotEn 弾 2 2 f 以内に消えた 0 出た所が地形 0 
+## l:4a
+l:4a lyfall｜shotEn 弾 23 2 f 以内に消えた 1 出た所が地形 0 
+l:4a lyfloat｜shotEn 弾 39 2 f 以内に消えた 0 出た所が地形 0 
+l:4a lysuit｜shotEn 弾 19 2 f 以内に消えた 4 出た所が地形 2 （敵から -12,17 px、上が＋）
+l:4a lylower:95｜shotEn 弾 10 2 f 以内に消えた 0 出た所が地形 0 
+l:4a lylower:82｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4a lylower:89｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4a lylower:41｜shotEn 弾 1 2 f 以内に消えた 1 出た所が地形 0 
+l:4a lylower:53｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4a lyp_turC｜shotEn 弾 79 2 f 以内に消えた 5 出た所が地形 0 
+l:4a lyp_turD｜shotEn 弾 38 2 f 以内に消えた 9 出た所が地形 0 
+l:4a lylower:85｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4a lylower:88｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4a lylower:57｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4a lylower:73｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+## l:4b
+l:4b lyfloat｜shotEn 弾 6 2 f 以内に消えた 0 出た所が地形 0 
+l:4b lysuit｜shotEn 弾 19 2 f 以内に消えた 0 出た所が地形 0 
+l:4b lylower:57｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4b lylower:73｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4b lylower:85｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4b lylower:69｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4b lylower:95｜shotEn 弾 20 2 f 以内に消えた 0 出た所が地形 0 
+l:4b lylower:70｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4b lylower:77｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4b lylower:89｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4b lylower:60｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:4b lylower:87｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+## l:4c
+l:4c lyp_turB｜shotEn 弾 117 2 f 以内に消えた 17 出た所が地形 0 
+l:4c lyp_turA｜shotEn 弾 11 2 f 以内に消えた 3 出た所が地形 0 
+## l:5
+l:5 lyhop｜shotEn 弾 76 2 f 以内に消えた 1 出た所が地形 0 
+l:5 lysuit｜shotEn 弾 71 2 f 以内に消えた 1 出た所が地形 0 
+l:5 lyallyd｜shotEn 弾 2 2 f 以内に消えた 0 出た所が地形 0 
+## l:6a
+l:6a lyfly｜shotEn 弾 57 2 f 以内に消えた 16 出た所が地形 0 
+l:6a lysuit｜shotEn 弾 60 2 f 以内に消えた 0 出た所が地形 0 
+l:6a lyfloat｜shotEn 弾 4 2 f 以内に消えた 0 出た所が地形 0 
+l:6a lyhop｜shotEn 弾 16 2 f 以内に消えた 0 出た所が地形 0 
+## l:6b
+l:6b lyfly｜shotEn 弾 64 2 f 以内に消えた 15 出た所が地形 0 
+l:6b lyhop｜shotEn 弾 19 2 f 以内に消えた 1 出た所が地形 0 
+l:6b lysuit｜shotEn 弾 152 2 f 以内に消えた 14 出た所が地形 0 
+l:6b lyallyd｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+l:6b lywalk｜shotEn 弾 20 2 f 以内に消えた 2 出た所が地形 0 
+## l:6c
+l:6c lyp_turA｜shotEn 弾 75 2 f 以内に消えた 7 出た所が地形 0 
+l:6c lyp_turB｜shotEn 弾 189 2 f 以内に消えた 40 出た所が地形 0 
+l:6c lysuit｜shotEn 弾 111 2 f 以内に消えた 17 出た所が地形 0 
+l:6c lyp_fence｜shotEn 弾 13 2 f 以内に消えた 2 出た所が地形 0 
+## l:7a
+l:7a lyp_turR｜shotEn 弾 25 2 f 以内に消えた 9 出た所が地形 1 （敵から 28,4 px、上が＋）
+l:7a lyp_frag｜shotEn 弾 7 2 f 以内に消えた 3 出た所が地形 3 （敵から 0,-28 px、上が＋）
+l:7a lyace｜shotEn 弾 8 2 f 以内に消えた 0 出た所が地形 0 
+## l:7b
+l:7b ？｜shotEn 弾 21 2 f 以内に消えた 9 （地形 0・画面の外 9・枠が無い 0）出た所が地形 0 
+l:7b lyboss｜shotEn 弾 6 2 f 以内に消えた 5 （地形 0・画面の外 5・枠が無い 0）出た所が地形 0 
+l:7b lydrift｜shotEn 弾 23 2 f 以内に消えた 11 （地形 0・画面の外 11・枠が無い 0）出た所が地形 0 
+## l:8a
+l:8a lyzg｜shotEn 弾 155 2 f 以内に消えた 3 出た所が地形 0 
+l:8a lyp_beam｜shotEn 弾 3 2 f 以内に消えた 0 出た所が地形 0 
+l:8a ？｜shotEn 弾 22 2 f 以内に消えた 0 出た所が地形 0 
+l:8a lycruE｜shotEn 弾 14 2 f 以内に消えた 0 出た所が地形 0 
+## l:8b
+l:8b lyzg｜shotEn 弾 208 2 f 以内に消えた 2 出た所が地形 0 
+l:8b lyp_beam2｜shotEn 弾 65 2 f 以内に消えた 0 出た所が地形 0 
+l:8b ？｜shotEn 弾 22 2 f 以内に消えた 0 出た所が地形 0 
+l:8b lycruE｜shotEn 弾 18 2 f 以内に消えた 0 出た所が地形 0 
+## l:8c
+l:8c lyp_turB｜shotEn 弾 497 2 f 以内に消えた 67 （地形 0・画面の外 55・枠が無い 9）出た所が地形 0 
+l:8c lyp_turA｜shotEn 弾 136 2 f 以内に消えた 83 （地形 0・画面の外 81・枠が無い 2）出た所が地形 0 
+## v:0
+v:0 saucer｜shotEn 弾 17 2 f 以内に消えた 9 出た所が地形 3 （敵から 16,0 px、上が＋）
+v:0 turret｜shotShell 弾 36 2 f 以内に消えた 10 出た所が地形 0 
+v:0 walker｜shotShell 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+## v:1
+v:1 e1e｜shotShell 弾 40 2 f 以内に消えた 10 出た所が地形 1 （敵から 0,0 px、上が＋）
+v:1 e22｜shotShell 弾 36 2 f 以内に消えた 1 出た所が地形 0 
+v:1 turret｜shotShell 弾 78 2 f 以内に消えた 36 出た所が地形 0 
+v:1 gun｜s2gunShot 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+## v:10
+## v:11
+v:11 v11boss｜shotEn 弾 9 2 f 以内に消えた 0 出た所が地形 0 
+## v:12
+v:12 suit:6c｜shotEn 弾 22 2 f 以内に消えた 4 出た所が地形 0 
+v:12 suit:66｜shotEn 弾 55 2 f 以内に消えた 18 出た所が地形 0 
+v:12 v12hover:64｜shotEn 弾 12 2 f 以内に消えた 4 出た所が地形 1 （敵から 0,0 px、上が＋）
+v:12 v12inf:62｜shotEn 弾 98 2 f 以内に消えた 21 出た所が地形 0 
+v:12 suit:68｜shotEn 弾 14 2 f 以内に消えた 0 出た所が地形 0 
+## v:13
+v:13 suit:68｜shotEn 弾 15 2 f 以内に消えた 4 出た所が地形 0 
+v:13 suit:66｜shotEn 弾 67 2 f 以内に消えた 24 出た所が地形 0 
+v:13 v12inf:62｜shotEn 弾 64 2 f 以内に消えた 15 出た所が地形 0 
+v:13 v12hover:64｜shotEn 弾 22 2 f 以内に消えた 3 出た所が地形 0 
+## v:14
+## v:15
+## v:16
+v:16 v16k78:78｜shotEn 弾 14 2 f 以内に消えた 5 出た所が地形 5 （敵から 0,0 px、上が＋）
+## v:17
+v:17 v17part｜shotEn 弾 16 2 f 以内に消えた 5 （地形 0・画面の外 5・枠が無い 0）出た所が地形 0 
+v:17 ？｜shotEn 弾 144 2 f 以内に消えた 144 （地形 144・画面の外 0・枠が無い 0）出た所が地形 144 （敵から 0,0 px、上が＋）
+## v:2
+v:2 e3e｜shotEn 弾 8 2 f 以内に消えた 4 （地形 0・画面の外 4・枠が無い 0）出た所が地形 0 
+v:2 turret｜shotShell 弾 175 2 f 以内に消えた 114 （地形 20・画面の外 94・枠が無い 0）出た所が地形 15 （敵から -40,1 px、上が＋）
+v:2 rail｜s3mis 弾 53 2 f 以内に消えた 49 （地形 49・画面の外 0・枠が無い 0）出た所が地形 49 （敵から 12,4 px、上が＋）
+v:2 e3e｜shotShell 弾 2 2 f 以内に消えた 0 （地形 0・画面の外 0・枠が無い 0）出た所が地形 0 
+## v:3
+v:3 suit｜shotEn 弾 8 2 f 以内に消えた 0 出た所が地形 0 
+v:3 inf｜shotEn 弾 137 2 f 以内に消えた 3 出た所が地形 0 
+v:3 laun｜s3bolt 弾 2 2 f 以内に消えた 0 出た所が地形 0 
+## v:4
+## v:5
+v:5 v5suit:0｜shotEn 弾 2 2 f 以内に消えた 0 出た所が地形 0 
+v:5 v5suit:1｜shotEn 弾 7 2 f 以内に消えた 0 出た所が地形 0 
+v:5 v5suit:2｜shotEn 弾 8 2 f 以内に消えた 0 出た所が地形 0 
+## v:6
+v:6 suit｜shotEn 弾 1 2 f 以内に消えた 0 出た所が地形 0 
+## v:7
+v:7 v7fly:34｜shotEn 弾 16 2 f 以内に消えた 4 出た所が地形 0 
+v:7 suit:36｜shotEn 弾 83 2 f 以内に消えた 7 出た所が地形 0 
+v:7 suit:38｜shotEn 弾 41 2 f 以内に消えた 12 出た所が地形 0 
+v:7 v7fly｜shotEn 弾 17 2 f 以内に消えた 5 出た所が地形 0 
+v:7 suit:32｜shotEn 弾 21 2 f 以内に消えた 0 出た所が地形 0 
+## v:8
+v:8 v8gun:1｜shotEn 弾 40 2 f 以内に消えた 10 （地形 0・画面の外 6・枠が無い 4）出た所が地形 0 
+v:8 v8gun:-1｜shotEn 弾 6 2 f 以内に消えた 0 （地形 0・画面の外 0・枠が無い 0）出た所が地形 0 
+v:8 v8esc:0｜shotEn 弾 104 2 f 以内に消えた 22 （地形 0・画面の外 20・枠が無い 2）出た所が地形 0 
+v:8 v8esc:1｜shotEn 弾 32 2 f 以内に消えた 16 （地形 0・画面の外 9・枠が無い 7）出た所が地形 0 
+v:8 v8part｜shotEn 弾 18 2 f 以内に消えた 0 （地形 0・画面の外 0・枠が無い 0）出た所が地形 0 
+v:8 v8body｜shotEn 弾 19 2 f 以内に消えた 0 （地形 0・画面の外 0・枠が無い 0）出た所が地形 0 
+## v:9
+v:9 v9boss｜shotEn 弾 27 2 f 以内に消えた 9 出た所が地形 0 
+v:9 suit:36｜shotEn 弾 45 2 f 以内に消えた 8 出た所が地形 2 （敵から 0,0 px、上が＋）
