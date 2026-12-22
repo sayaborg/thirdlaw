@@ -107,6 +107,8 @@ for (const k in VK_WALK) PDEF['v' + k] = { from: 'suit', walk: [VK_WALK[k], PXM]
 for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1] };   // レイノスの敵と味方
 // 浮く機体（段階 4。原作は燃料の限り無く、地形の上に浮きつづける）：燃料の欄 fuelT を無限にした組。体と脚と噴射は、もとの組のまま【案】
 PDEF.lyfloat = { from: 'lysuit', fuelT: Infinity, acc: [0.025, 0, LY_PX] };
+const TURN16 = 2 * Math.sin(Math.PI / 16) / 16;   // 1 px／f で飛びながら 16 f に 1 段（16 方位）向きを変えるのに要る加速（px／f²）：速さの変わり 2 sin(11.25°) を 16 f で
+PDEF.lydrift = { from: 'lysuit', fuelT: Infinity, acc: [TURN16, TURN16, LY_PX] };   // 浮く砲台（原作 $5A6C・$5A34。検証 314.3。leynos.js の DRIFT）
 PDEF.lyflyally = { from: 'lyally', fuelT: Infinity, acc: [0.043, 0.25, LY_PX] };   // 飛ぶ味方（原作 $A65C。体は味方の機体 lyally）：横 0.043、地形の近くで上へ 0.25 px／f²   // 浮いて撃つ敵（原作 $A93C。値の組は原作の表に無いので、敵の機体 lysuit の体）
 // ヴァルケンのステージ2 の決まった動きの機体（段階 4。種類の番号を 10 進で。体は人型の敵 suit）。噴射は原作の加速から（いちばん大きい横・縦。px／f²）：
 //  30（$1E ミサイルを撃つ敵）：去る時 0.0625（寄せる $E6AF と撃つときの縦 ＋4 は速さを直に置く）。34（$22 回り込んで撃つ敵）：去る時 0.1875、寄る表 $83:9B3A の縦の戻す 0x3000（0.1875）。
@@ -1229,7 +1231,7 @@ function stepShots(w, fr, dt) {
     // skid：地形に当たったら消えずに、横の速さをこの倍にし、縦を 0 にして、重力で落ちる（そのあとは地形を見ない。原作 $82:BF19 → $82:E661）
     if (!s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y) && s.skid) { s.vx *= s.skid; s.vy = 0; s.grav = 1; s.thru = 1; s.skid = 0; }
     if (!s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y)) { dead = true; m.ev.push(['spark', s.x, s.y]);
-      if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && hitEn(en, s.x, s.y)) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
+      if (s.own) for (const en of w.enemies) if (en.hp > 0 && en.inWall && !en.ally && hitEn(en, s.x, s.y)) { // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
         if (!en.inv) harmEn(w, en, enDmg(w, s, en)); if (en.hp <= 0) m.ev.push(['boom', en.x, en.y]); break; } }
     if (!dead && s.own && !s.nohit) for (const en of w.enemies) {
       if (en.hp <= 0 || en.ally) continue; // 味方には自機側の弾は当たらない
@@ -1270,4 +1272,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
