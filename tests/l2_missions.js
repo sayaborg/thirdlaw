@@ -18,7 +18,7 @@ for (const kill of [0, 1]) {
   else say(s.result === 'win' && !s.boss5.fled && s.made >= 24 && s.boss5.hp > 0, '任務 2 の基地（出た敵を倒し続ける）：' + (f / 60).toFixed(1) + ' 秒で ' + s.result + '（出した数 ' + s.made + '、最後の敵は残る）');
 }
 { const w = play('l2:2'), s = w.st; w.ghost = 1; const sp = s.d.l2.sp.find(o => o[7] === '60A9584');
-  run(w, 1); move(w, s, sp[0] - 200, sp[1]); VS.cam(w, true); let rock = null, x0 = 0, minUp = Infinity;   // 始めの所で 1 f 回してから運ぶ（任務 2 の置き場の組は縦の鍵。下から登って越えた時に出る）
+  run(w, 1); move(w, s, sp[0] + 200, sp[1]);   VS.cam(w, true);   /* 自機は岩の右に置く（転がる先の左にいると、当たって先に割れることがある） */ let rock = null, x0 = 0, minUp = Infinity;   // 始めの所で 1 f 回してから運ぶ（任務 2 の置き場の組は縦の鍵。下から登って越えた時に出る）
   run(w, 30, () => { rock = rock || s.act.find(e => e.h === '60A9584'); return !!rock; }); x0 = s.mx(rock.x);
   run(w, 120, () => { const g = S.groundAt(rock.x, rock.y + 40 * S.PXM); if (g > -1e8) minUp = Math.min(minUp, (rock.y - g) / S.PXM); });
   const moved = s.mx(rock.x) - x0; rock.hp = 0; const before = new Set(s.act); run(w, 1); const kids = s.act.filter(e => e.h === '60A9584' && !before.has(e)).length;
