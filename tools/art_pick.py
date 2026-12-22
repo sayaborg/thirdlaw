@@ -14,7 +14,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 O = os.path.join(root, 'assets', 'original')
 IX = json.load(open(os.path.join(O, 'frames', 'index.json')))
 
-# 名前: (元, ラベル, コマ, 扱い)。扱い：'anim' 動き、'dir' 向き（基準点から伸びる物）、'axis' 向き（軸だけ）
+# 名前: (元, ラベル, コマ, 扱い)。扱い：'anim' 動き、'dir' 向き（基準点から伸びる物）、'axis' 向き（軸だけ）、'deg' 向き（index.json に書いてある）
 PICK = {
     # 共通の効果（ステージ1 の色。ほかの場面も同じ絵）
     'fxSpark': ('frames', 'scene0/fx_9DF0', [2, 3, 4, 5], 'anim'),
@@ -23,7 +23,7 @@ PICK = {
     'shotEn': ('frames', 'scene0/shot_A550', [0], 'anim'),      # 敵の小さい弾
     'shotShell': ('frames', 'scene0/shot_A531', [0], 'anim'),   # 砲台の弾
     'shotMG': ('frames', 'scene0/fx_9E2B', [0], 'axis'),        # 自機のバルカンの弾（推定）
-    'barrel': ('frames', 'scene0/k0A', [1, 2, 3, 4, 5], 'dir'),  # 砲台の砲身（ステージ1・3）
+    'barrel': ('frames', 'scene0/barrel', [0, 1, 2, 3, 4], 'deg'),  # 砲台の砲身（ステージ1・3）。romtools/valken_barrel.py が取った絵〔訂正 試作 391〕前の scene0/k0A は、隠れて欠けた切れはしだった
     # ステージ1
     's1boss': ('frames', 'scene0/k16', [0, 1], 'anim'),
     's1bossGun': ('frames', 'scene0/fx_A2C4', [0], 'anim'),     # 最後の敵の砲台（推定）
@@ -120,6 +120,8 @@ for name, spec in PICK.items():
         lab, idx, mode = spec[1], spec[2], spec[3]
         fs = [frame(lab, i) for i in idx]
         S, m = strip(fs)
+        if mode == 'deg':   # 向きが分かっている絵（index.json の deg）
+            m.append([IX[lab]['frames'][i]['deg'] for i in idx])
         if mode in ('dir', 'axis'):
             m.append([round(direction(im, a, b, mode == 'axis'), 1) for im, a, b in fs])
     elif kind == 'big':

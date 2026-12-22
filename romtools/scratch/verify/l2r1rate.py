@@ -1,4 +1,4 @@
-# レイノス2：歩く機体 R1（動きの処理 $060A1E1C）が何 f に 1 発撃つか、宙にいる割合、縦に動き始めた（跳んだ・落ちた）回数（検証 368 章）
+# レイノス2：歩く機体 R1（動きの処理 $060A1E1C）が何 f に 1 発撃つか、宙にいる割合、縦に動き始めた（跳んだ・落ちた）回数（検証 368 章）〔訂正 検証 372：弾は出たあと処理が $06035374 → $06035380 と替わる。前はその替わり目も 1 発と数え、弾が 2 倍近く出ていた〕
 # 使い方：python3 romtools/scratch/verify/l2r1rate.py 状態 f
 import sys, collections; sys.path[:0] = ['romtools']
 from saturn_emu import Sat
@@ -14,6 +14,6 @@ for f in range(F):
         P[n] = vy
     for n in range(113, 230):
         h = L(OT + 120 * n + 4)
-        if h in (0x06035374, 0x06035380) and prev.get(n) != h and L(OT + 120 * n) == 0x06039114: C['弾'] += 1
+        if h in (0x06035374, 0x06035380) and prev.get(n) not in (0x06035374, 0x06035380) and L(OT + 120 * n) == 0x06039114: C['弾'] += 1
         prev[n] = h
 print(st, '難しさ', e.peekL8(0x002FFC00), dict(C), '1 発あたり %s f' % (C['機体の f'] // C['弾'] if C['弾'] else 'なし'))
