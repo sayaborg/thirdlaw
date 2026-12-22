@@ -7,6 +7,8 @@ const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) proce
 { const e = { type: 'x', x: 0, y: 0, mirB: 1, face: 1, hb: S.pxBoxes([4, 32, -16, 32], 1) }, h = x => (S.hitEn(e, x, 0) ? 1 : 0), a = [h(20), h(-20)].join(''); e.face = -1; const b = [h(20), h(-20)].join(''); e.mirB = 0; const c = [h(20), h(-20)].join('');
   say(a === '10' && b === '01' && c === '10', '向きで返す箱（レイノス2）：右向き ' + a + '・左向き ' + b + '、返さない物（ヴァルケン） ' + c); }
 { const e = { type: 'x', x: 0, y: 0, hb: S.pxBoxes([], 1) }; say(!S.hitEn(e, 0, 0) && S.enBox(e).every(v => v === 0), '箱の無い物（出る前の部品）には当たらない'); }
+{ const T = VS.kit.l2t, w = play('l2:3'), e = { x: 0, y: 0 }, H = T.HUM.r26; T.humMk(e, H); const b = S.enBox(e), P = w.st.X(1) - w.st.X(0);
+  say(Math.abs(e.y + b[1] - P) < 1e-6 && Math.abs(e.y + b[3] - 39 * P) < 1e-6, '人型の箱：位置（胴の中心）が足もとの ' + (e.y / P).toFixed(1) + ' px 上にあっても、箱は足もとの ' + ((e.y + b[1]) / P).toFixed(0) + '〜' + ((e.y + b[3]) / P).toFixed(0) + ' px 上（原作 1〜39）'); }
 // 面を進めて出た物の箱が、どれも数（抜けや NaN が無い）か
 for (const st of ['v:1', 'v:2', 'v:5', 'v:7', 'v:9', 'v:10', 'v:11', 'v:16', 'v:17', 'l:3', 'l:4b', 'l:8c', 'l2:1', 'l2:4', 'l2:5', 'l2:6', 'l2:7']) {
   const w = play(st), seen = {}; w.ghost = 1; let bad = 0; for (let i = 0; i < 400; i++) { frame(w, { mx: 1, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; for (const e of w.enemies) { seen[e.type + (e.h ? ':' + e.h : '')] = 1; if (!S.enBoxes(e).every(b => b.length === 4 && b.every(Number.isFinite) && b[0] <= b[2] && b[1] <= b[3])) bad++; } }
