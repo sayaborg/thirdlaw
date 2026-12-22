@@ -60,6 +60,7 @@ PICK = {
     's3laserW': ('big', 's3_laser_warn', 'beam'),
     's3rocket': ('bg', 's3_missile_bg2', 'alpha'),              # 通路の大きなミサイル（遠景の面から）
     # ステージ3 の背景
+    's3brk': ('strip16', 's3brk'),   # 壊せる区画の、壊れたあとのます（romtools/valken_breaks.py。並びは breaks.json の pics）
     's3outBg1': ('bgfull', 'scene2_bg1'), 's3outBg2': ('bgfull', 's3_out_bg2'),
     's3inBg1': ('bgfull', 'scene3_bg1'), 's3inBg2': ('bgfull', 's3_in_bg2'),
     # ステージ1 の遠景（全体が 1 周する面。先へ進んでも黒くならない）
@@ -153,6 +154,8 @@ for name, spec in PICK.items():
             else: k += 1
         im = Image.fromarray(np.roll(a, -(best[0] + best[1]) % W_, axis=1)); bb = im.getchannel('A').getbbox(); im = im.crop(bb)
         S, m = im, [im.size[0], im.size[1], im.size[0] // 2, im.size[1] // 2, 1]
+    elif kind == 'strip16':   # 16×16 のますを横に並べた絵
+        S = Image.open(os.path.join(O, 'frames', 'big', spec[1] + '.png')).convert('RGBA'); m = [16, 16, 0, 0, S.size[0] // 16]
     elif kind == 'bgfull':
         S = Image.open(os.path.join(O, 'bg', spec[1] + '.png')).convert('RGBA'); m = [S.size[0], S.size[1], 0, 0, 1]
     b = io.BytesIO(); S.save(b, 'PNG', optimize=True)

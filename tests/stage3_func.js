@@ -81,6 +81,10 @@ const out = [];
   let t = 0; while (t < 30 && sec.hp > 0) { run(w, 0.5, () => ({ fire: true, aimX: sec.x, aimY: sec.y })); t += 0.5; }
   run(w, 3, () => ({})); out.push('外の区画（x 1240）：' + (sec.hp <= 0 ? t.toFixed(1) + ' 秒で壊れた' : '壊れない') + '、当たりのマス ' + n0 + ' → ' + sec.sec.live.length);
 }
+{ // 壊れて消える当たりのます（検証 371.1。原作の表と実機。試作 393）
+  const s = mkw('out').st, N = {}; for (const q of s.secs) (N[q.sub] = N[q.sub] || new Set()).add(q.live.filter(c => c[2].length).length); const got = Object.entries(N).map(([k, v]) => (+k).toString(16) + ':' + Math.max(...v)).join(' '), all = s.secs.reduce((a, q) => a + q.live.filter(c => c[2].length).length, 0), ok = got === '2:48 4:36 6:15 8:26 a:19 c:0' && all === 476;
+  out.push((ok ? 'ok  ' : 'NG  ') + '壊せる区画で消える当たり：副番号ごとに ' + got + '、計 ' + all + '（原作 48・36・15・26・19・0、計 476）'); if (!ok) process.exitCode = 1;
+}
 { // 種類 $3E（敵機。検証 95・96 章。試作 273）：撃つのは出て 5 f 後、そのあと 112 f・12 f の交互。512 f で去り、行き先 x 320 で消える
   const w = mkw('out'), s = w.st, m = w.m; w.ghost = true; const x = 136, y = 952; let e = null, vmx = 0; const at = [], seen = new Set();
   for (let f = 0; f < 4 * 700; f++) { m.hp = m.hpMax; s.camL = x - 120; s.camT = y - 144; m.x = s.X(x - 60); m.y = s.Y(y); m.vx = m.vy = 0; S.step(w, I({}), DT); S3.step(w, DT);
