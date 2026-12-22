@@ -13,7 +13,7 @@ const go = (o, n, f) => { for (let i = 0; i < n; i++) { frame(o.w, { mx: 0, aimX
   const r = []; for (const side of [-1, 1]) { const q = mk(22, 'r6', 60, side * 100, 3); go(q, 1); q.e.ph = 'hover'; q.e.cd = 99; q.e.wp = 0; q.e.r5 = 1; go(q, 2); r.push(Math.sign(q.e.ay)); }
   say(r.join() === '-1,1', 'R6 が撃たれて逃げる縦の加速：自機が上 ' + r[0] + '・下 ' + r[1] + '（原作 −1・1。離れる向き）'); }
 { // 戦車：待つ段では砲が動かず、撃つ段では的が ±40 を交互に、範囲の外では段が止まる
-  const o = mk(21, 'r5', 100, 0, 3), { e, m, w } = o; const pin = d => { const x = e.x + e.face * d * P - m.x; m.x += x; for (const f of m.feet) f.x += x; }; let wait = 0, arm = e.arm, k = null; const sw = []; let aw = null;
+  const o = mk(21, 'r5', 400, 0, 3), { e, m, w } = o; /* 自機を戦車の前 400 px へ置いても地図の中に収まる所 */ const pin = d => { const x = e.x + e.face * d * P - m.x; m.x += x; for (const f of m.feet) f.x += x; }; let wait = 0, arm = e.arm, k = null; const sw = []; let aw = null;
   go(o, 520, () => { pin(150); if (e.gc && e.gc.k < 0 && k < 0 && e.arm !== arm) wait++; arm = e.arm; k = e.gc ? e.gc.k : null; if (e.aw !== aw) { aw = e.aw; if (k > 0) sw.push(e.sway); } });
   say(wait === 0 && sw.length > 2 && sw.every((v, i) => Math.abs(v) === 40 && (i === 0 || v === -sw[i - 1])), '戦車の砲：待つ段で動いた f ' + wait + '、的のずれ ' + sw.slice(0, 6).join('・') + '（原作 −40・40 の交互）');
   let n = 0; while (!(e.gc.k > 20) && n++ < 900) go(o, 1, () => pin(150)); const k0 = e.gc.k; let sh = 0; go(o, 60, () => { pin(400); sh += w.shots.filter(q => !q.own).length; }); const k1 = e.gc.k; go(o, 20, () => pin(150));

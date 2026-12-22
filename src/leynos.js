@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, mapRect, perDue, blastAdd, shotBurst, regen, perFrame, knockMe, pushMe, touchMe, G0, setSolids, solidAs, awayGone, mapSides, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, keepInside, hitEn, enBox, bodyBox, setGame, hurt, leynosArms, chasePad, pullPlan, bodyAt };
+  const A = node ? require('./sim.js') : { foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, mapRect, perDue, blastAdd, shotBurst, regen, perFrame, knockMe, pushMe, touchMe, G0, setSolids, awayGone, mapSides, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, keepInside, hitEn, enBox, bodyBox, setGame, hurt, leynosArms, chasePad, pullPlan, bodyAt };
   const D = (node ? require('./data.js') : DATA).LEYNOS;
   const K = (node ? require('./leynos1.js') : L1).kit, cam = K.cam;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）
@@ -28,8 +28,8 @@ const LS = (function () {
     // 地図の書きかえ（原作 $9A6。表 $88E の番号ごとに、書きかわるますを切って、そのますの新しい当たりを足す。4b・6b の入口、7a の壁の栓。解析 22・79）
     s.rewrite = key => { const q = d.rewrite && d.rewrite[key]; if (!q) return; for (const c of q.cut) s.carve(c[0], c[1], c[2], c[3]); s.terrain(s.cur.concat(q.add)); };
     s.terrain = rects => { s.cur = rects; s.stat = rects.map(r => A.mapRect(r, H, PX));
-      const E = 64; // 地図の端は壁（原作は画面が地図の中で止まり、自機は画面の中から出られない）
-      s.stat.push(...A.mapSides(rects, W, H, E, PX), [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]);
+      const E = 64; s.bound = [0, W];   // 自機は地図の左右の外へ出られない（原作は画面が地図の中で止まり、自機は画面の中から出られない）。上下の外は、だれにも当たる地形
+      s.stat.push(...A.mapSides(rects, W, H, PX), [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]);
       A.setSolids(s.stat); };
     s.terrain(d.rects);
     const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.refVx = 0; w.refVy = 0; w.aMag = 0;
@@ -544,7 +544,7 @@ const LS = (function () {
     if (s.f % 256 === 0) { const d = Math.abs(s.camL - s.lastCam); s.lastCam = s.camL; s.bonus = (d > 112 ? d : 0) + (s.bonus0 || 0); }   // 前進のおまけ（原作 $10134）
     A.regen(w);   // 自然回復（原作 $10100：128 f に 1。作品の表 REGEN）
     if (s.rate && sc.lot && !s.clear && !s.lost && K.rnd(s) * 65536 < s.rate + s.bonus) K.out(s, sc.lot(s, w, Math.floor(K.rnd(s) * 65536)));   // 敵を出す（面ごとのくじ）。出したあと地形から押し出す（原作 $BD7E・$BD58。kit の out）
-    A.solidAs(false, () => { K.units(w, s); common(w, s); });   // 物は敵の側の地形で動く（自機だけの壁に当たらない）
+    K.units(w, s); common(w, s);
     if (sc.tick) sc.tick(s, w);
     for (const q of w.shots) if (q.acc) { q.vx += q.acc[0] * VPF; q.vy += q.acc[1] * VPF; }   // 自分で速くなる弾：acc は [横, 縦]（px／f²。縦は上が正）
     w.enemies = w.enemies.filter(e => e.hp > 0 || e.keep);
