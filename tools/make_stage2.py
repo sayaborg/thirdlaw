@@ -12,7 +12,7 @@ sc = os.path.join(root, 'assets', 'original', 'romdata', 'scenes')
 A = np.load(os.path.join(sc, 'scene_01_attr.npy'))
 H, W = A.shape
 A[14:, :134] = 0
-rects = tiles.rects(H, W, lambda c, r: tiles.valken(int(A[r, c])))   # ますの読み方は tools/tiles.py（3 作品で共通）。〔訂正 試作 352〕前は坂も天井の坂もつまった箱にしていた（検証 317.3）
+rects = tiles.rects(H, W, tiles.valken_map(A))   # ますの読み方は tools/tiles.py（3 作品で共通）。〔訂正 試作 352〕前は坂も天井の坂もつまった箱にしていた（検証 317.3）
 objs = json.load(open(os.path.join(sc, 'objects.json')))['1']
 # 絵の大きさと基準点 [幅, 高さ, 基準 x, 基準 y]
 art = {"s2rock": [27, 25, 12, 13], "s2e1e": [32, 31, 16, 14], "s2e22": [59, 49, 26, 23], "s2boss": [128, 96, 40, 71], "s2bossrock": [32, 32, 16, 14], "s2turret": [16, 16, 8, 8], "s2mine": [32, 16, 16, 8], "s2mineB": [32, 13, 16, 5], "s2e28": [59, 49, 27, 24]}

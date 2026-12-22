@@ -8,7 +8,7 @@ import tiles
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = np.load(os.path.join(root, 'assets', 'original', 'romdata', 'scenes', 'scene_00_attr.npy'))
 LEFT, T = 968, tiles.T; c0 = -(-LEFT // T); dx = c0 * T - LEFT; A = np.roll(A, -c0, axis=1); H, W = A.shape
-rects = [[r[0] + dx, r[1], r[2] + dx, *r[3:]] for r in tiles.rects(H, W, lambda c, r: tiles.valken(int(A[r, c])))]
+rects = [[r[0] + dx, r[1], r[2] + dx, *r[3:]] for r in tiles.rects(H, W, tiles.valken_map(A))]
 p = os.path.join(root, 'assets', 'original', 'stage1data.js'); t = open(p, encoding='utf-8').read()
 t, n = re.subn(r'rects: \[\[.*?\]\]', lambda m: 'rects: ' + json.dumps(rects, separators=(',', ':')), t, flags=re.S); assert n == 1
 open(p, 'w', encoding='utf-8').write(t); print('rects', len(rects))

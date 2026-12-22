@@ -298,6 +298,11 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
     for (const z of s.act) if (z.h === '6036454' && !z.seen) { z.seen = 1; ms.push(i); } }
   const after = ms.filter(t => t > back);
   say(back - cut === 36 && after[0] - back === 196, '任務 6 の R21：構えが ' + (back - cut) + ' 拍、終わってから誘導弾まで ' + (after[0] - back) + ' 拍（原作 構え 36 拍の間は止まり、始めからやり直す：実は構えの終わり f 1018 から誘導弾 f 1214 まで 196）'); }
+// 49. 噴いて浮く段の値（検証 325.1。試作 358）：任務 6 の R21 と、任務 5・6 の味方 R25 の地面の形。1 拍の縦の増え方と、縦・横の上限
+{ const got = [['r21', 3 / 16, 5, 10], ['r25g', 2 / 16, 3, 8], ['r9', 1 / 16, 2, 4]].map(([k, ay, vy, vx]) => { const T0 = T.HUM[k].thrust; return [k, T0.ay === ay && T0.vy === vy && T0.vx === vx && T0.ax === 3 / 16]; });
+  const { w, s } = mk(26); w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); const o = s.d.l2.sp.find(q => q[7] === '60A37A4'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.gOn = 1; S.setGravity(S.G0); s.act.push(e); frame(w, {}); const q = e.plan; q.ph = 'thrust'; q.t = 240; q.vx = q.vy = 0; let up = 0, sd = 0, y0 = e.y, y1 = e.y;
+  for (let f = 0; f < 90 && q.ph === 'thrust'; f++) { frame(w, {}); if (q.ph === 'thrust') { up = Math.max(up, -q.vy); sd = Math.max(sd, Math.abs(q.vx)); y1 = Math.max(y1, e.y); } }
+  say(got.every(r => r[1]) && up <= 5 && up > 2 && sd <= 10 && sd > 4, '噴いて浮く値：' + got.map(r => r[0] + (r[1] ? ' 合う' : ' 違う')).join('、') + '。R21 は上へ ' + up.toFixed(1) + '・横へ ' + sd.toFixed(1) + ' px／f まで（上限 5・10。前は 2・4）、機体は ' + ((y1 - y0) / P).toFixed(0) + ' px 上がった'); }
 // 48. 同じ係の、難しさごとの長さ（検証 320.4。試作 356）：1 組の誘導弾と弾の数、曲がる間
 { const got = [1, 2, 3, 4, 5].map(gl => { const { w, s } = mk(26); w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = gl; const o = s.d.l2.sp.find(q => q[7] === '60A37A4'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
     e.hum = Object.assign({}, e.hum, { pick: e.hum.pick.map(p => (p === 'shoot' ? 'stand' : p)) }); const seen = new Set(), old = new Set(); let n = 0, b = 0, turn = 0;
