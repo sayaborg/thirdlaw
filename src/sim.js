@@ -3,37 +3,41 @@
 // 単位: m, kg, s, rad。y は上向き、地面は y=0。角度は反時計回りが正。
 const G0 = 9.8; // 地球の重力。脚の出力や推力はこれを基準にした絶対値
 let G = 9.8;    // その面の重力
-const PXM = (typeof process !== 'undefined' && process.env && +process.env.TL_PXM) || 0.14;     // （測定のとき環境変数 TL_PXM で差し替えられる）絵の 1 px の長さ [m]。縮尺はここだけで決める（ヴァルケンの絵。ユーザーの決定 2026-11-30：15 cm → 14 cm）
-const SC = PXM / 0.15; // m で書いてある寸法（15 cm の頃に px から直した値）を、今の縮尺へ直す倍率
+const PXM = 0.14;     // 絵の 1 px の長さ [m]。縮尺はここだけで決める（ヴァルケンの絵。ユーザーの決定 2026-11-30：15 cm → 14 cm）
 const pxf = (v, px) => v * 60 * px;   // 原作の速さ（px／フレーム）を m/s に。px は絵の 1 px の長さ [m]
-const B = { // 基準値（11 px = 1 m、1G で調整したもの）。setWorld で実寸と重力に合わせて換算する
-  K: PXM * 11, // 長さの倍率（11 px = 1 m の頃の単位 → 今の縮尺の m）
-
-  M: 5240, I: 0,          // 胴体の質量と慣性（脚は質量なし）
-  hip: [0, -9 / 11], sho: [0, 0.36], uArm: 0.9 / 1.65, gunUp: 0.3 / 1.65, fArm: 2.2, noz: [-0.25, -0.85], // 胴体座標（重心が原点、x は向きで反転）。上腕は原作の絵で肩から肘まで 6 px（0.90 m）、砲身の軸は肘より 2 px（0.30 m）上
-  box: [-0.8, -0.9, 0.8, 1.0],
-  head: 1.5,   // 頭の上の端（胴体座標の縦）。胴体の形は box と頭の点で、地形との当たり（下の pts）と弾の当たり（bodyHit）が同じ形を使う（試作 218）
-  ankle: 4.5 / 11, seg: 1.2, thigh: 9.18 / 11, shin: 10.12 / 11, legMax: 1.74, // 股関節〜足首の最大長
-  toe: 9.5 / 11, heel: 5.5 / 11, stance: 0, rollLean: 0.9, rollLeanMax: 0.85, rollHalf: 0.62, rollShift: 0.55, hMove: 1.8,
-  hStand: 2.0, hCrouch: 1.3, hRoll: 1.15, hMin: 0.95, hLift: 2.13, lAir: 2.128,
-  kz: 180, cz: 24, kzRoll: 60, czRoll: 10,
-  kp: 90, kd: 16,
-  aWalk: 13, kv: 9,
-  vDash: 32, aDrive: 14.5, pw: 2600, aBrake: 13, drag: 0.0028,
-  tSwing: 0.2, stepThr: 0.3, kCap: 0.7, jPrep: 0.25 / 1.65, kAcc: 0.0, noBack: 0, hDip: 0.4, // ジャンプの溜めで腰を落とす深さ 0.25 m
+// ── 機体の値（設計の見直し 55）──  絵から決めた寸法は BODY（絵の px）、ほかの値は B（m・s・kg。1 G で調整した値）。BASE ＝ B ＋ BODY × 1 px の長さ（setWorld）。
+//  前は 11 px ＝ 1 m の頃の単位で書き、setWorld が長さを 1.54 倍、時間を √1.54 倍などして実の値に直していた。B の値はその積を 4 桁で書いたもの
+const BODY = {   // 胴体座標（重心が原点、x は向きで反転）。ヴァルケンの自機
+  hip: [0, -9], sho: [0, 3.96], uArm: 6, gunUp: 2, fArm: 24.2, noz: [-2.75, -9.35], // 上腕は原作の絵で肩から肘まで 6 px、砲身の軸は肘より 2 px 上
+  box: [-8.8, -9.9, 8.8, 11],
+  head: 16.5,   // 頭の上の端（胴体座標の縦）。胴体の形は box と頭の点で、地形との当たり（下の pts）と弾の当たり（bodyHit）が同じ形を使う（試作 218）
+  ankle: 4.5, thigh: 9.18, shin: 10.12, legMax: 19.14, toe: 9.5, heel: 5.5, // legMax：股関節〜足首の最大長
+  hStand: 22, hMove: 19.8, hCrouch: 14.3, hRoll: 12.65, hMin: 10.45, hLift: 23.43, lAir: 23.408, // 股関節の高さ（足の裏から）：立つ・歩く・しゃがむ・ローラー・いちばん低い・蹴って伸びきる、空中の脚の長さ
+  bp: [-9, 3], st: [1, 5], // 無重力の噴射口：背中・肩の位置は仮（重心から）
+};
+const B = {
+  M: 5240, gyr: 1.232,    // 胴体の質量 [kg]（脚は質量なし）と、回りの半径 [m]（慣性 I ＝ M × gyr²）
+  stance: 0, rollLean: 0.9, rollLeanMax: 0.85, rollHalf: 0.9548, rollShift: 0.55,
+  kz: 116.9, cz: 19.34, kzRoll: 38.96, czRoll: 8.058,   // 脚のばね [1/s²] と減衰 [1/s]（質量 1 kg あたり）
+  kp: 58.44, kd: 12.89,   // 立っている時の姿勢の戻し [1/s²]・[1/s]
+  aWalk: 13, kv: 7.252,
+  vDash: 32, aDrive: 14.5, pw: 2600, aBrake: 13, drag: 0.001818,
+  tSwing: 0.2482, stepThr: 0.462, kCap: 0.8687, jPrep: 0.2333, hDip: 0.616, // jPrep：跳ぶ溜めで腰を落とす深さ [m]
   fLeg1: 6.0, fLeg2: 10.0, fJump: 8.5,  // 脚の出力上限（機体重量の倍数）
   thrust: 1.5, gimbal: 0.35, fuelT: 2.5, fuelRe: 1.5, fuelAir: Infinity, fuelHot: 0,
-  rcs: 5,                             // 空中の姿勢用バーニア（角加速度の上限）
+  rcs: 3.247,                         // 空中の姿勢用バーニア（角加速度の上限 [rad/s²]）
   tDown: 0.25, tGetup: 0.8,           // 倒れてから起き上がり始めるまで [s]（前は 0.7）、起き上がりにかける時間 [s]（前は 1.4）
-  dMag: 5 / (PXM * 11),     // 磁石の靴（ユーザーの決定）。引く強さ aMag は場所の値なので世界 w に持つ（newWorld。段階 3）。dMag：届く距離。どの場面でも 5 m（ユーザーの決定 2026-12-01：大気圏突入の場面で決めた値に、ほかの場面もそろえる。前は 0.93 m）。ここは K 倍される前の値
+  dMag: 5,                            // 磁石の靴（ユーザーの決定）の届く距離 [m]。どの場面でも 5 m（ユーザーの決定 2026-12-01：大気圏突入の場面で決めた値に、ほかの場面もそろえる。前は 0.93 m）。引く強さ aMag は場所の値なので世界 w に持つ（newWorld。段階 3）
   mFoot: 200, hipLim: 1.5708,         // 足（足首から先）1 本の質量 [kg]（仮）。400 だと前へ倒れる回数が約 3 倍になった（乱れた入力 60 分で 19 → 64 回）ので 200 にした（22 回）。空中でだけ別の物として動かす。股関節の可動域 ±90°
-  bp: [-9 / 11, 3 / 11], st: [1 / 11, 5 / 11], tBack: 77000, tSho: 40000, bpHalf: 2.356, zgKb: 4, zgA: 27, zgKp: 30, zgKd: 9, // 無重力用。背中 bp と肩 st の位置は仮（重心から px、11 px = 1 m の頃の単位で書く）。推力 [N] も仮
+  tBack: 77000, tSho: 40000, bpHalf: 2.356, zgKb: 4, zgA: 27, zgKp: 30, zgKd: 9, // 無重力用。推力 [N] は仮
   gunM: 600, rcMax: 0.75, rcW: 20,     // 反動の受け：砲と前腕 600 kg が上腕の振りで後ろへ下がり、ばねと減衰（臨界減衰、固有角振動数 20 rad/s）で胴体へ力を伝える。行程の上限 0.75 m
-  aimRate: 14, leanK: 0.035, leanMax: 0.4, leadMax: 1.4, airKp: 60, airKd: 13, boostLean: 0.45, // 砲台・円盤・盾持ちの決まりは種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ、バルカンと主砲の値は表 MG・CANNON へ移した（設計の見直し 12）
+  aimRate: 11.28, leanK: 0.035, leanMax: 0.4, leadMax: 2.156, airKp: 38.96, airKd: 10.48, boostLean: 0.45, // 砲台・円盤・盾持ちの決まりは種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ、バルカンと主砲の値は表 MG・CANNON へ移した（設計の見直し 12）
   chaseLeanU: 0.5, // 計画を追う操縦（chasePad）が傾きを決める時の、上への力の下限（G の倍。設計の見直し 52【案】）
   mu: [1.5, 1.2], // 摩擦 [静止, 動]
-  jMargin: 0.1, hRise: 2.5, hDrop: 0.15, gProbe: 0.5, floorGone: 0.6, footReset: 2, nearPad: 0.3, stepMax: 0.8, stepReach: 1, footUp: 0.3, swingLift: 0.3, landTol: 0.2, rollFootV: 6, airFootV: 30, // 脚の決まりの長さ（11 px ＝ 1 m の頃の単位。前は step の中に 0.3 * K などと直に書いていた。設計の見直し 16）
-  vWin: 1.2, vSpread: 1.5, kBot: 900, cBot: 60, kWall: 1500, cWall: 60, // 速さ（長さ÷時間）と、底づき・地形の当たりのばね・減衰（換算は setWorld）
+  hRiseV: [3.102, 0.2417], hRiseK: 4.835, // 沈んだ腰を立ち姿へ戻す速さ [m/s]：上限、下限（目標に着く時）、残りの高さに比例する分 [1/s]
+  jMargin: 0.154, hDrop: 0.231, gProbe: 0.77, floorGone: 0.924, footReset: 3.08, nearPad: 0.462, stepMax: 1.232, stepReach: 1.54, footUp: 0.462, swingLift: 0.462, landTol: 0.308, // 脚の決まりの長さ [m]
+  rollFootV: 9.24, airFootV: 46.2, vWin: 1.489, vSpread: 1.861, // 速さ [m/s]
+  kBot: 584.4, cBot: 48.35, kWall: 974, cWall: 48.35, // 底づき・地形の当たりのばね [1/s²]・減衰 [1/s]
 };
 // ── 武器なしのバルカンと主砲（どの機体も同じ武器。前は値の組の jMG・vMG・cdMG・spMG・dmgMG と jCN・cdCN・dmgCN。設計の見直し 12）──
 //  バルカンは原作：7 フレームに 1 発、8 px/フレーム、上・下・まっすぐの順に ±5.6° 散る、威力 18。j：力積 [N·s]（反動）
@@ -58,14 +62,13 @@ const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.69
 const LY_JUMP = { lysuit: [2.875, 23.7], lyally: [2.035, 11.6], lyallyd: [3.859, 41.2], lyally3: [2.035, 11.6], lydrop: [1.625, 7.6], lylob2: [2.883, 23.8], lyace5: [2.875, 23.7], lyace5b: [2.875, 23.7], lyzgace: [3.984, 42.3], lysuit2: [3.75, 40.2], lymech: [2.875, 23.7], lywalk2: [2.875, 23.7] };
 const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; };
 // 人型の敵メカ（原作の種類 10）：脚の寸法は原作の絵から。股関節 → 膝 11.4 px、膝 → 足首 11.4 px、足首の高さ 11.5 px、股関節の高さ 19 px
-const OVLEN = ['thigh', 'shin', 'ankle', 'legMax', 'lAir', 'hip', 'hStand', 'hMove', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'toe', 'heel', 'box'];
-// 機体ごとの値のうち、m で書いてある寸法を今の縮尺へ直す
-function scLen(o) { for (const k of OVLEN) if (k in o) o[k] = Array.isArray(o[k]) ? o[k].map(v => v * SC) : o[k] * SC; return o; }
-function suitOverrides() { const o = scLen({ thigh: 2.132, shin: 1.5, ankle: 0.6, legMax: 3.55, lAir: 4.11, hip: [SUIT_HIPX, -1.95], hStand: 2.85, hMove: 2.65, hCrouch: 2.25, hRoll: 2.15, hMin: 1.85,
-  toe: 2.175, heel: 1.875, box: [-1.9, -2.1, 1.9, 1.9] }); o.hLift = BASE.hLift * 0.864; return o; }
+// 絵の px で書いた寸法を m へ（px：1 px の長さ）
+function pxLen(o, px) { const r = {}; for (const k in o) r[k] = !BODY[k] ? o[k] : Array.isArray(o[k]) ? o[k].map(v => v * px) : o[k] * px; return r; }
+function suitOverrides() { return Object.assign(pxLen({ thigh: 14.21, shin: 10, ankle: 4, legMax: 23.67, lAir: 27.4, hip: [SUIT_HIPX, -13], hStand: 19, hMove: 17.67, hCrouch: 15, hRoll: 14.33, hMin: 12.33,
+  toe: 14.5, heel: 12.5, box: [-12.67, -14, 12.67, 12.67] }, PXM), { hLift: BASE.hLift * 0.864 }); }
 // 盾持ち（種類 1A）：逆関節。寸法は調整画面で決めた関節から：股関節 (8.5,11.5)、膝 (2.5,20.5)、足首 (12.5,28)、足裏 31.5、かかと 4.5、つま先 31。重心→股関節 (-8.5,-18.5) px（原作の絵の配置）。跳ぶ高さを原作の 57 px（8.5 m）に合わせるため、脚の出力は機体重量の 9.5 倍
-function walkerOverrides() { return scLen({ thigh: 1.622, shin: 1.875, ankle: 0.525, legMax: 3.45, lAir: 3.935, hip: [-1.275, -2.775], hStand: 3.0, hMove: 2.8, hCrouch: 2.4, hRoll: 2.3, hMin: 2.0, hLift: 3.6, fJump: 8.2, fLeg2: 9.5, fLeg1: 9.5,
-  toe: 2.775, heel: 1.2, box: [-2.4, -2.4, 2.4, 2.4] }); }
+function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5, legMax: 23, lAir: 26.23, hip: [-8.5, -18.5], hStand: 20, hMove: 18.67, hCrouch: 16, hRoll: 15.33, hMin: 13.33, hLift: 24, fJump: 8.2, fLeg2: 9.5, fLeg1: 9.5,
+  toe: 18.5, heel: 8, box: [-16, -16, 16, 16] }, PXM); }
 // レイノス自機（AS-5E3）：絵の 1 px ＝ 19 cm（ヴァルケンの絵とは別の縮尺。ユーザーの決定 2026-11-30）。値は m で書く（PXM では動かさない）。
 // 関節は調整画面の値（体の絵の中の座標）：股関節 (17,18.5)、膝 (19,23.5)、足首 (16,29)、足裏 32、かかと 10、つま先 25、重心 (15,10)、重心→股関節 (−1,−9)。「一応これで」＝歩かせてから見直す前提
 // 腕・噴射口・質量はまだ決めていないので、ヴァルケンの自機の値のまま（仮）。腰の高さの類は、脚の長さの比でヴァルケンの値から直す
@@ -73,9 +76,9 @@ const LY_PX = 0.19;
 function leynosOverrides() {
   const px = LY_PX, th = Math.hypot(2, 5) * px, sh = Math.hypot(3, 5.5) * px, r = (th + sh) / (BASE.thigh + BASE.shin), o = {};
   for (const k of ['hMove', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'jPrep', 'hDip', 'rollHalf']) o[k] = BASE[k] * r;
-  return Object.assign(o, { thigh: th, shin: sh, ankle: 3 * px, legMax: (th + sh) * 0.992, toe: 9 * px, heel: 6 * px, hip: [-1 * px, -9 * px], hStand: 13.5 * px, artPx: px });
+  return Object.assign(o, pxLen({ ankle: 3, toe: 9, heel: 6, hip: [-1, -9], hStand: 13.5 }, px), { thigh: th, shin: sh, legMax: (th + sh) * 0.992, artPx: px });
 }
-let SUIT_HIPX = 0.3; // 逆関節。寸法は調整画面で決めた関節から：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)、足裏 25、かかと 1、つま先 28
+let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面で決めた関節から：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)、足裏 25、かかと 1、つま先 28
 // ── 機体の値の組（PSETS）──
 // 物理の計算はどの機体も同じ step() を使い、機体ごとの値の組は機体が m.P に持つ（段階 3。前は step の間だけ P の中身を入れ替えていた）。自機も敵も newWorld(組) で組の複製を持つ（設計の見直し 15。前は自機の m.P が全体の P そのもので、機体を替えると useP で P に写していた）。値の組は、この表 PDEF の 1 行ずつから作る（setWorld のたびに作り直す）：
 //   from：もとにする組（その組の値を全部写す）。無ければ基準の値（setWorld が B から作った BASE）
@@ -139,20 +142,13 @@ function buildPsets() {
     if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; } if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth);
     PSETS[k] = r; }
 }
-const LEN = ['dMag', 'rollHalf', 'stance', 'hMove', 'hip', 'sho', 'noz', 'box', 'head', 'ankle', 'seg', 'thigh', 'shin', 'legMax', 'toe', 'heel', 'hStand', 'hCrouch', 'hRoll', 'hMin', 'hLift', 'lAir', 'stepThr', 'leadMax', 'uArm', 'fArm', 'gunUp', 'jPrep', 'kAcc', 'hDip', 'bp', 'st', 'jMargin', 'hRise', 'hDrop', 'gProbe', 'floorGone', 'footReset', 'nearPad', 'stepMax', 'stepReach', 'footUp', 'swingLift', 'landTol', 'rollFootV', 'airFootV'];
+// 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
+const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'vSpread', 'hRiseV', 'hRiseK'], '-0.5': ['kCap', 'tSwing'], '-1': ['leanK'] };
 function setWorld(g) {
   G = g;
-  const k = B.K, t = Math.sqrt(k), tg = Math.sqrt(k * G0 / g); // 長さ k 倍・重力 g での時間の倍率
   for (const key in BASE) delete BASE[key];   // 前の値を残さない（機体の組だけにある欄が基準へ混ざらないように）
-  for (const key in B) BASE[key] = Array.isArray(B[key]) ? B[key].slice() : B[key];
-  for (const key of LEN) BASE[key] = Array.isArray(B[key]) ? B[key].map(v => v * k) : B[key] * k;
-  BASE.I = B.M * 0.64 * k * k;
-  BASE.kz = B.kz / (tg * tg); BASE.cz = B.cz / tg; BASE.kzRoll = B.kzRoll / (tg * tg); BASE.czRoll = B.czRoll / tg;
-  BASE.kp = B.kp / (tg * tg); BASE.kd = B.kd / tg; BASE.kv = B.kv / tg; BASE.kCap = B.kCap * tg; BASE.tSwing = B.tSwing * tg;
-  BASE.aWalk = B.aWalk * g / G0; BASE.leanK = B.leanK * G0 / g;
-  BASE.airKp = B.airKp / k; BASE.airKd = B.airKd / t; BASE.rcs = B.rcs / k; BASE.aimRate = B.aimRate / t;
-  BASE.drag = B.drag / k; BASE.TG = tg; BASE.K = k;
-  BASE.vWin = B.vWin * k / tg; BASE.vSpread = B.vSpread * k / tg; BASE.kBot = B.kBot / k; BASE.cBot = B.cBot / Math.sqrt(k); BASE.kWall = B.kWall / k; BASE.cWall = B.cWall / Math.sqrt(k);   // 式の順は前の step の中と同じ（最後の桁を変えない）
+  Object.assign(BASE, cloneP(B), pxLen(BODY, PXM), { I: B.M * B.gyr * B.gyr });
+  for (const e in BY_G) for (const k of BY_G[e]) BASE[k] = Array.isArray(B[k]) ? B[k].map(v => v * Math.pow(g / G0, +e)) : B[k] * Math.pow(g / G0, +e);
   buildPsets();   // 機体ごとの組（歩きの速さ vWalk も組の値。案 C）
 }
 setWorld(9.8);
@@ -385,7 +381,7 @@ const KINDS = {
   _: { form: 'terrain', step: stepTurret, box: pxBox([-24, 48, -24, 48], PXM), barY: 0, cd: 208 / 60, shot: pxf(2.5, PXM), dmg: 14, turn: 2 * Math.PI / 256 * 60, hp: 72 },   // 固定砲台：撃つ間隔 208 フレーム、弾 2.5 px/フレーム、旋回 1/256 回転/フレーム、耐久力 72 は原作のプログラムから。弾の傷 14 は原作の実測（前は値の組の dmgHit で、威力を持たない弾の既定だった。設計の見直し 13）
 };   // 〔試作 300〕前の注「箱は【仮】ステージ1 の頃の値、原作の表では未確認」は、検証 190 で円盤・箱・砲台を原作の表にした
 const kindOf = en => KINDS[en.type] || KINDS._;
-const NEAR = { x: 38 * SC, y: 26 * SC };   // 自機が近いとみる範囲（ヴァルケンの画面ほど。砲台は撃つ、眠る操縦者は起きる、円盤はこの 1.3・1.6 倍で動く。前は値の組の enRangeX・enRangeY）
+const NEAR = { x: 35.5, y: 24.3 };   // 自機が近いとみる範囲（ヴァルケンの画面ほど。砲台は撃つ、眠る操縦者は起きる、円盤はこの 1.3・1.6 倍で動く。前は値の組の enRangeX・enRangeY）
 function enBox(en) {
   if (en.suitBox) return [-en.suitBox[0], en.suitBox[1], en.suitBox[0], en.suitBox[2]];
   if (en.hr) { const ox = en.ho ? en.ho[0] : 0, oy = en.ho ? en.ho[1] : 0; return [ox - en.hr[0], oy - en.hr[1], ox + en.hr[0], oy + en.hr[1]]; }
@@ -707,11 +703,14 @@ function impulse(m, px, py, jx, jy) {
 const GUARD = { stop: 0, half: 0.5, pass: 1 };
 function guardMul(w, x, g) { const m = w.m; return m.shield && (x - m.x) * m.facing > 0 ? GUARD[g || 'stop'] : 1; }
 function pushMe(w, px, py, jx, jy) { if (!w.ghost) impulse(w.m, px, py, jx, jy); }
-// 重い物と、はね返りなしでぶつかる：相手の位置 (x, y)、質量 mo kg、速さ (evx, evy) m/s。近づく向きの速さだけを、相手との運動量の釣り合いで消す。力積は相手の位置にかける（回す力も出る）
-function bumpMe(w, x, y, mo, evx, evy) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L;
-  const vn = (m.vx - evx) * nx + (m.vy - evy) * ny; if (vn >= 0) return; const J = -vn * m.P.M * mo / (m.P.M + mo); pushMe(w, x, y, J * nx, J * ny); }
-// 原作の押し（自機の速さを決まった値にする）：胴の重心に力積 M·Δv をかける。null の軸は変えない
-function knockMe(w, vx, vy) { const m = w.m; pushMe(w, m.x, m.y, vx == null ? 0 : m.P.M * (vx - m.vx), vy == null ? 0 : m.P.M * (vy - m.vy)); }
+// 物とのはね返りなしの当たり：点 (px, py) で、押し出す向き (nx, ny)、質量 mo kg・その向きの速さ v m/s の物に当たる。自機の当たった点が近づく速さだけを、運動量の釣り合いで消す。
+//  当たった点の速さには体の回りも入る（v ＋ ω × r）。効く質量は 1 ÷（1/M ＋ (r × n)²/I ＋ 1/mo）。もう v より速く離れていれば何も起きない（引きもどす力は無い）。mo が Infinity なら動かされない物
+function contactMe(w, px, py, nx, ny, mo, v) { const m = w.m, a = (px - m.x) * ny - (py - m.y) * nx, d = v - (m.vx * nx + m.vy * ny + m.om * a); if (d <= 0) return;
+  const J = d / (1 / m.P.M + a * a / m.P.I + 1 / mo); pushMe(w, px, py, J * nx, J * ny); }
+// 重い物と、中心どうしを結ぶ向きでぶつかる：相手の位置 (x, y)、質量 mo kg、速さ (evx, evy) m/s（力の線が重心を通るので、回す力は出ない）
+function bumpMe(w, x, y, mo, evx, evy) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L; contactMe(w, x, y, nx, ny, mo, evx * nx + evy * ny); }
+// 押し出す物に当たる：物の箱 b と自機の胴の箱が重なった面で、向き (nx, ny) へ速さ v m/s で押す。面と面の当たりは、回ると端がめりこむので、力の中心は重なりの中で重心にいちばん近い所になる（重心の高さが重なりの中なら回らず、外れて当たれば払われて回る）。原作の値は当たったあとの速さなので、相手の質量は v に含まれている（mo は Infinity）。原作の自機の速さの書きかえはここへ移した（設計の見直し 54）
+function knockMe(w, b, nx, ny, v) { const q = bodyBox(w.m, w.m.P), c = (i, u) => clamp(u, Math.max(b[i], q[i]), Math.min(b[i + 2], q[i + 2])); contactMe(w, c(0, w.m.x), c(1, w.m.y), nx, ny, Infinity, v); }
 
 // 磁石の靴（無重力のときだけ働く）：足の裏が床を引く。
 //  足が床に着いているあいだ：足は床に吸いついていて、脚は胴体を床へ引き寄せることも押すこともできる（引ける力は磁石の力まで）。
@@ -807,7 +806,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   }
 
   // ── 力の集計 ──
-  let fx = 0, fy = -P.M * gM, tq = 0; const TG = P.TG; m.wallN = 0;   // m.wallN：この拍に胴が横から当たった壁の向き（押し返す向き ±1。操縦者が見る。力ではない。設計の見直し 50）
+  let fx = 0, fy = -P.M * gM, tq = 0; m.wallN = 0;   // m.wallN：この拍に胴が横から当たった壁の向き（押し返す向き ±1。操縦者が見る。力ではない。設計の見直し 50）
   const feet = m.feet;
   const sup = feet.filter(f => f.st === 'ST' || f.st === 'RL');
   const rolling = sup.length > 0 && sup.every(f => f.st === 'RL');
@@ -858,7 +857,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     // ジャンプの溜め：キーを押したら、まず腰を jPrep だけ落とし（脚の力を抜いて沈む）、沈みきってから蹴る
     if (m.jump && m.jPrep) { hT = Math.max(P.hMin + P.jMargin, hT - P.jPrep); if (hipH <= hT || m.jumpT > 0.35) { m.jPrep = false; m.jumpT = 0; m.ev.push('kick'); } }
     let hr = m.hRef === undefined ? hT : m.hRef;
-    hr = Math.min(hr + Math.min(P.hRise, 6 * (hT - hr) + 0.3) / TG * dt, hT);
+    hr = Math.min(hr + Math.min(P.hRiseV[0], P.hRiseK * (hT - hr) + P.hRiseV[1]) * dt, hT);
     if (m.vy < 0) hr = Math.min(hr, hipH + P.hDrop); m.hRef = hr;
     let Fy = clamp(P.M * (gM + kz * (hr - hipH) - cz * m.vy), 0, fMax);
     if (m.jump && !m.jPrep) Fy = Math.min(fMax, P.M * G0 * P.fJump);
@@ -886,7 +885,6 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       let p = m.x + (tqDes - cyS * Fx) / Fy;
       D.pReq = p;
       if (p < lo || p > hi) { p = clamp(p, lo, hi); Fx = (tqDes - (p - m.x) * Fy) / cyS; } // 姿勢を優先し、水平力を譲る
-      if (!rolling && P.noBack && a * Fx < 0 && Math.abs(a) > 1) Fx = 0; // 進みたい向きと逆へは蹴らない（前傾は、支えの端に乗って重力で倒れ込んで作る）
       const mu = P.mu;   // 摩擦は全部の地面で同じ（滑る床は原作に無い。2026-12-16 案 gM で取り除いた）
       if (Math.abs(Fx) > mu[0] * Fy) { // 摩擦の限界を超えた → 滑る
         // 歩行中の足は「機体速度 − 脚の送り速度」で地面を滑り、動摩擦はその逆向きにかかる
@@ -1037,10 +1035,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   }
   // 蹴り出し：加速したいときは足を後ろへ引いて置き、止まりたいときは前へ出して置く。
   // 地面を押せるのは足裏の中だけなので、重心より後ろに支えがないと強く蹴れない（前へ出せば強く踏ん張れる）
-  const rollNow = feet.some(f => f.st === 'RL');
-  const wantV = rollNow ? m.vx : inp.mx * P.vWalk * (inp.crouch ? 0.5 : 1);
-  const kick = -P.kAcc * clamp((wantV - m.vx) / (0.5 * P.vWalk), -1, 1);
-  const lead = clamp(m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes) + kick, -P.leadMax, P.leadMax);
+  const lead = clamp(m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes), -P.leadMax, P.leadMax);
   const spread = 1 - clamp(Math.abs(m.vx) / P.vSpread, 0, 1);
   const off = i => (i ? 1 : -1) * P.stance * spread; // 止まっているときは片足を後ろ、片足を前に置いて立つ
   const release = f => { f.st = 'SW'; f.t = 0; f.x0 = f.x; f.y0 = f.y; };
