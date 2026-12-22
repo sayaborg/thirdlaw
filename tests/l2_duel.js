@@ -78,4 +78,16 @@ for (const r of [0, 3, 4]) { const w = play('l2:3'), s = w.st; w.ghost = 1; s.ro
     if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } const q = e && e.plan; if (!q || q.ph !== 'stand' || q.t < 4) continue;
     e.r4 = 5; for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); } got = q.ph; }
   say(got === 'crouch', (r + 1) + ' 人目：立つ段で撃たれた次の拍の段 ' + (got || '（立つ段が無かった）') + '（原作 跳ぶ）'); }
+// 4 人目の浮く砲（検証 333.4）と投げる物（検証 325.2）。難しさ 1・3・5：T f しまい、T f 出す。出て 12 f で上がりきり、次の f と 43 f おきに 2 発ずつ
+for (const [gl, T, want] of [[1, 120, 3], [3, 240, 6], [5, 480, 11]]) { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 3; s.gl = gl; let e = null, t = -1; const shots = [], seen = new Set(), up = [];
+  for (let i = 0; i < 2000 && t < 2 * T + 1; i++) { const m = w.m; for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x - 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); } m.hp = m.hpMax;
+    if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (!e || !e.hov) continue; t = e.hov.n + (e.hov.out ? T : 0) + (up.length > T && !e.hov.out ? 2 * T : 0); up.push(e.hov.up);
+    const n = w.shots.filter(q => q.rec === '06039268' && !seen.has(q)); n.forEach(q => seen.add(q)); if (n.length) shots.push([up.length - T, n.length]); }
+  const f = shots.map(q => q[0]); say(f.length === want && shots.every(q => q[1] === 2) && f.slice(1).every((v, k) => v - f[k] === 43) && Math.min(...up) === 30 && Math.max(...up) === 52, '4 人目の浮く砲（難しさ ' + gl + '）：' + T + ' f 出ている間に 2 発 × ' + f.length + ' 回（原作 ' + want + '）、出てから ' + f[0] + ' f 目に始まり 43 f おき、高さ ' + Math.min(...up) + '〜' + Math.max(...up) + ' px'); }
+{ const w = play('l2:3'), s = w.st, P = S.PXM; w.ghost = 1; s.round = 3; let e = null, b = null, x0, v0, dx, n = -1, land = -1, fire = 0, wide = 0, amax = 0, h0 = 0, lost = 0;
+  for (let i = 0; i < 6000 && !(land >= 0 && i > land + 120); i++) { const m = w.m; for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x - 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); } m.hp = m.hpMax; w.shots = [];
+    if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (!e || !e.plan) continue; if (n < 0 && !e.toss) { e.plan.vx = 0; if (e.gc) e.gc[0].k = -1000; e.arm = 0; e.toss = 'up'; } amax = Math.max(amax, e.arm);
+    const q = w.enemies.find(o => o.h === 'd4t'); if (q && !b) { b = q; n = i; x0 = q.x; v0 = q.vx; dx = Math.abs(m.x - e.x) / P; h0 = m.hp; } if (b && land < 0 && !w.enemies.includes(b)) { land = i; wide = 0; }
+    if (land >= 0) { const c = w.enemies.filter(o => o.h === 'blast' && o.br === 16); if (c.length) fire++; for (const o of c) wide = Math.max(wide, Math.abs(o.x - b.x) / P); } }
+  say(!!b && land > 0 && Math.abs(Math.abs(v0) - (dx / 64 + 0.5)) < 0.2 && fire > 40 && wide >= 90, '4 人目の投げる物：腕 ' + amax + '/1024 まで回して投げ、横 ' + Math.abs(v0 || 0).toFixed(2) + ' px／f（横の差 ' + (dx || 0).toFixed(0) + ' px）、' + (land - n) + ' f で地面へ（原作の実 93〜95）、地面の火は ' + fire + ' f（原作 約 65）・左右 ' + wide.toFixed(0) + ' px まで'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

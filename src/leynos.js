@@ -260,13 +260,15 @@ const LS = (function () {
   //   寄る（始めだけ first f、あとは len f）：終わりの punch f の間、横も縦も near px 未満なら殴る。箱 32（±20 px）に触れている f ごとに傷 hit、自機の横の速さを向いている側へ push px／f
   //   輪：下の ringRow の形の節を 2 f に 1 こまずつ出す。毎 f、節の点が自機に触れると傷 ring.hit（節ごとに見る）
   //   弾：全体の時計が every の倍数の f に 1 発ずつ、縦の速さ vy（上が＋）の並び。横は向きの逆へ vx で出て、16 f は a[0]、そのあと a[1] px／f² ずつ向いている側へ速くなる（$6C78。出る向きが逆なのはプだけ）
-  const RIVAL2 = { wait: 171, hp: 65, near: 64, first: 128, len: 64, punch: 8, hit: 7, push: 3.5, ring: { hit: 2, rows: 48, per: 2 },
+  //   smoke：[耐久力, 間]。残りがこの数より小さいと、間 f ごとに左右 8 px の所から煙（$76C2。検証 347.4。プ。絵だけ。原作の 24 ＋1 は耐久力の数え方の差）
+  const RIVAL2 = { smoke: [25, 4], wait: 171, hp: 65, near: 64, first: 128, len: 64, punch: 8, hit: 7, push: 3.5, ring: { hit: 2, rows: 48, per: 2 },
     shot: { every: 8, dmg: 4, vx: 0.5, slow: 16, a: [0x200 / 65536, 0x2800 / 65536], vy: [1.903, 1.414, 0.871, 0.295, -0.295, -0.871, -1.414, -1.903] } };
   // 輪の節（$B7AC の 16 方位・$B82C の 48 こま）：節は 24 px ずつつながる。向き k は真上から時計回りに 1/16 周ずつ。こまは 伸びる 8（0〜7 節、まっすぐ上へ）→ 反時計回りに 1 周 32（1 こまごとに、偶数の節と奇数の節がかわるがわる 1 つ進む）→ 縮む 7（形は表のまま）
   const RING_DIR = [[1, -24], [11, -22], [17, -17], [22, -11], [24, -1], [22, 11], [17, 17], [11, 22], [1, 24], [-11, 22], [-17, 17], [-22, 11], [-24, 1], [-22, -11], [-17, -17], [-11, -22]], RING_END = [[0, 0, 15, 0, 1, 0], [0, 0, 0, 0, 0], [0, 0, 15, 0, 1, 0, 0], [0, 0, 0, 0], [0, 0, 15], [1], [0]];
   const ringRow = i => i <= 8 ? Array(Math.min(i, 7)).fill(0) : i <= 40 ? [0, 1, 2, 3, 4, 5, 6].map(n => (16 - Math.floor((i - 8 + (n % 2 ? 0 : 1)) / 2)) % 16) : RING_END[i - 41];
   const ringAt = (e, i) => { let x = e.x, y = e.y; return ringRow(i).map(k => { const p = [x, y, k]; x += RING_DIR[k][0] * PX; y -= RING_DIR[k][1] * PX; return p; }).concat([[x, y, -1]]); };   // [横, 縦, 向き]。向き −1 は先の飾り（当たりは無い）
   function rival2Step(w, s, e) { zgStep(w, s, e); const R = RIVAL2, m = w.m, q = e.duel || (e.duel = { ph: 'near', n: R.first }), f = e.face; e.ring = null; if (e.hp <= 0) return;
+    if (e.hp < R.smoke[0] && s.f % R.smoke[1] === 0) w.m.ev.push(['spark', e.x + ((s.f & 16) - 8) * PX, e.y]);
     if (q.ph === 'near') { if (--q.n < 0) { q.ph = 'ring'; q.n = 0; return; }
       if (q.n < R.punch && Math.abs(e.x - m.x) < R.near * PX && Math.abs(e.y - m.y) < R.near * PX) { const B = A.boxAt(e, bx(32).hb[0]); if (A.touchMe(w, B)) { A.hurt(w, R.hit); A.knockMe(w, B, f, 0, R.push * VPF); } } }
     else if (q.ph === 'ring') { e.ring = ringAt(e, Math.floor(q.n / R.ring.per)); for (const p of e.ring) if (p[2] >= 0 && A.touchPt(w, p[0], p[1])) { A.hurt(w, R.ring.hit); m.ev.push(['spark', p[0], p[1]]); } if (++q.n >= R.ring.rows * R.ring.per) { q.ph = 'shot'; q.n = 0; } }
