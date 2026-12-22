@@ -34,7 +34,7 @@ for (const r of [0, 1, 2, 3, 4]) {
 //  そのあと 2400 拍は横 200 px に離す：銃は 284 拍ごと、誘導弾は 6 発いっしょに 603 拍ごと、打撃は無い
 { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 2; let e = null; const hit = [], gun = [], msl = [], seen = new Set(), N1 = 1200, hk = new Set(); let n0 = -1;
   let g3 = -1, n3 = -1;   // 3 つ目の区間：離れて撃った拍から近くに寄せ、近くの段に入るまでの拍（検証 222.3・254：銃の数えが 0 になるまで近さを見ない）
-  for (let i = 0; i < N1 + 3000 && n3 < 0; i++) { const m = w.m;
+  for (let i = 0; i < (g3 < 0 ? N1 + 3000 : g3 + 1500) && n3 < 0; i++) { const m = w.m;   // 撃ってから近くの段までは、選ぶ段の巡り合わせ（着地・立つ段の長さ）で変わるので長めに待つ
     if (e) { const d = e.x + (i < N1 || g3 >= 0 ? 40 : 200) * S.PXM - m.x; m.x += d; for (const f of m.feet) f.x += d; m.vx = 0; if (g3 >= 0) { const dy = e.y - m.y; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = 0; } }
     for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x - 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
     m.hp = m.hpMax; if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (e && e.plan) { if (e.plan.ph === 'near' && n0 < 0) n0 = i; if (e.plan.ph !== 'near') n0 = -1; }
