@@ -31,4 +31,7 @@ for (const [nm, want] of [['MSL.45-A', [0.5, 1.13, 1.75]], ['RL-V4', [4, 24, 31]
   go('MG-100'); m.wv.cur = 1; go('MSL.45-A'); m.wv.cur = 2; go('ASR-15'); T.l2fx(s, w, 0); go('演出 0'); T.l2fx(s, w, 3); go('演出 3');
   say(out.join('、') === 'MG-100 384、MSL.45-A 384、ASR-15 128、演出 0 576、演出 3 128', '画面の倍率：' + out.join('、')); }
 { const { w, s } = mk('SG-V20', 'l2:5'); for (let i = 0; i < 250; i++) frame(w, {}); say(s.z === 208, '宇宙の任務 5 も武器の値：SG-V20 で ' + s.z + '（原作 208。前の試作は 256）'); }
+// 弾の置き場は武器をまたいで分けあう（検証 295・298.1。試作 386）：誘導弾 13、ほか 48
+{ const { w } = mk('MSL.47-A'); let n = 0; for (let f = 0; f < 254; f++) { frame(w, { fire: f % 30 < 2 }); n = Math.max(n, mine(w).length); }
+  say(n === 12, 'MSL.47-A を 30 f おきに押し続ける：同時に ' + n + ' 発（2 発ずつなので、限り 13 の下の 12 で止まる）'); }
 process.exit(bad ? 1 : 0);
