@@ -236,7 +236,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、102 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、103 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -338,6 +338,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/review-2026-12-16.md` | 成果物の再整理（2026-12-16、試作 202 の時点） |
 | `handoff/stage4-5-design.md` | 段階 4・5 の下調べと設計（PLAN 6 章。2026-12-16、コミット cc4119d の時点。【案】） |
 | `handoff/stage6-prep.md` | 段階 6 の下調べ（横断の仕上げ。PLAN 6 章。2026-12-16、コミット 267d7c4 の時点。【案】） |
+| `handoff/stage7-prep.md` | 段階 7 の下調べ：公開版に要る物（2026-12-22） |
 | `handoff/structure-proposal.md` | 作りをそろえる下調べ（PLAN 6 章の段階 3 と 6-2。2026-12-16、コミット 883dd77 の時点。【案】） |
 | `handoff/valken-scenes-proto58-notes.md` | ヴァルケン：場面 4〜6 に進行を入れた（試作 58、2026-12-01） |
 | `handoff/verify-20261216.md` | 解析の検証（2026-12-16 の 2 回目） |
