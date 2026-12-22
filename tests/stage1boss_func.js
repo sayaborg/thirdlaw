@@ -44,9 +44,9 @@ console.log(out.join('\n'));
   const ok = okN && vbad === 0 && turn <= 1 && s.guns.includes(g) && g.hp === 72 && back >= 160 && back <= 224;
   console.log((ok ? 'ok  ' : 'NG  ') + '砲台の数え：撃った f ' + at.map(a => a.join('・')).join(' / ') + '（1 基 240 f に 1 発、2 基のずれ 32）、速さの違う弾 ' + vbad + '、1 f の回り ' + turn + '/256、壊れて上へ出てから ' + back + ' f で耐久 ' + g.hp + ' で戻った（原作 160〜223）'); if (!ok) process.exitCode = 1; }
 // 付属物（検証 347.3。試作 371）：本体の 32〜64 px 下を 256 f で往復し、受けた傷を本体へ渡す。本体の耐久が 1 回尽きると外れて落ち、地形に触れて消える
-{ const w = mk(), s = w.st, PX = S.PXM; w.god = true; put(w, S1B.X(5380)); run(w, 0.5, () => ({})); const b = s.boss, a = s.arm, d = [];
+{ const w = mk(), s = w.st, PX = S.PXM; w.god = true; put(w, S1B.X(5380)); run(w, 0.5, () => ({})); const b = s.boss, a = s.pod, d = [];
   for (let f = 0; f < 600; f++) { run(w, 1 / 60, () => ({})); d.push(Math.round((b.y - a.y) / PX)); }
   const lo = Math.min(...d), hi = Math.max(...d), at = d.map((v, i) => v === lo && d[i - 1] !== lo ? i : -1).filter(i => i > 0), h = b.hp; S.harmEn(w, a, 100); const pass = h - b.hp;
-  S.harmEn(w, a, b.hp + 1); let f = 0, up = 0; const y0 = a.y; for (; f < 600 && s.arm; f++) { run(w, 1 / 60, () => ({})); up = Math.max(up, (a.y - y0) / PX); }
-  const ok = lo === 32 && hi === 64 && at[1] - at[0] === 256 && pass === 100 && b.ph === 2 && b.hp === 1000 && !s.arm && !w.enemies.includes(a);
+  S.harmEn(w, a, b.hp + 1); let f = 0, up = 0; const y0 = a.y; for (; f < 600 && s.pod; f++) { run(w, 1 / 60, () => ({})); up = Math.max(up, (a.y - y0) / PX); }
+  const ok = lo === 32 && hi === 64 && at[1] - at[0] === 256 && pass === 100 && b.ph === 2 && b.hp === 1000 && !s.pod && !w.enemies.includes(a);
   console.log((ok ? 'ok  ' : 'NG  ') + '付属物：本体の ' + lo + '〜' + hi + ' px 下を ' + (at[1] - at[0]) + ' f で往復（原作 32〜64・256）、傷 100 で本体が減る量 ' + pass + '、尽きて ' + b.ph + ' 段目（耐久 ' + b.hp + '）、外れて ' + up.toFixed(0) + ' px 上がり ' + f + ' f で消えた（原作 63 f）'); if (!ok) process.exitCode = 1; }
