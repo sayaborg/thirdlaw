@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { a256, landF, jumpBeat, suitPilot, vOff, looseStep, foeShot, B, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, mapRect, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, touchMe, guardMul, perFrame, heldPerFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, getG: () => G, bodyHit, enBox, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { a256, landF, jumpBeat, suitPilot, vOff, looseStep, foeShot, B, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, touchMe, guardMul, perFrame, heldPerFrame, G0, setSolids, mapRects, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, getG: () => G, bodyHit, enBox, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap・tlist）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -18,9 +18,7 @@ const VS = (function () {
     if (sc.sight) w.sight = sc.sight(s, w);   // 自機の誘導弾がねらえる敵を場面が決める物（レイノス2 の画面の中。sim.js の seekOf）
     if (sc.arm) w.armOf = sc.arm(s, w);   // 的の装甲を場面が決める物（レイノス2 の l2armOf。sim.js の armOf）
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
-    const E = 64; // 地図の端は壁（ステージ3 と同じ）
-    s.terrain = rects => { s.cur = rects; s.stat = rects.map(r => { const b = A.mapRect(r, H, PX); if (sc.grip) b.grip = sc.grip[b[4] ? 1 : 0]; return b; });   // grip：場面の床の滑りやすさ [床, 下から抜けられる足場]（sim.js の gripOf）
-      const W = s.W; s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]); };
+    s.terrain = rects => { s.cur = rects; s.stat = A.mapRects(rects, s.W, H, PX); if (sc.grip) for (const b of s.stat) b.grip = sc.grip[b[4] ? 1 : 0]; };   // grip：場面の床の滑りやすさ [床, 下から抜けられる足場]（sim.js の gripOf）
     // 地図の並べ方（解析 76）：区切り [元の横 a, 元の横 b, 置く横 o] の並び。地図の a〜b を横 o から置く。当たりも絵（page.html）も同じ並びを使う。
     // 初めは地図 1 枚をそのまま（[[0, W, 0]]）。原作が地図をくり返して使う所（場面 9 の画面が進む区間）は、場面がこの並びを伸ばす
     s.layout = segs => { s.segs = segs; s.W = Math.max(...segs.map(q => q[2] + q[1] - q[0])); const out = [];
@@ -754,7 +752,9 @@ const VS = (function () {
   // 部品の箱（〔試作 367〕検証 339・341。プ＋実。$83:C950 の表 $C956・C965 → $C977・C988 → $C99A・C9DD → $8014・C9EF → $CA01）：前は全部 ±22×±22
   const B17 = { core: [-32, 64, -16, 32], ram: [[-32, 24, -32, 24], [-16, 32, -16, 32]], lock: [8, 128, -16, 32], low: [-16, 32, -16, 32], gun: [-24, 48, -80, 148] };
   SCN[17] = {
-    start(s, w) { const m = w.m; const cx = s.X(256), cy = m.y + 80 * PX, P = (hp, box, ox, oy, o) => { const e = mk('v17part', hp, box, Object.assign({ pts: 1000, x: cx + ox * PX, y: cy + oy * PX, ly: 1, col: '#8a4a4a' }, o)); w.enemies.push(e); return e; };
+    // 穴の床【案】：地図の下の端の、横 224〜416 には床が無い。原作のこの場面の自機は、ステージ2 と同じ「画面の中を飛ぶ」状態（$82:8C86）で、画面の縦 192 より下へは行かない（実。設計の見直し 86）。
+    //  試作は重力のある場面にしてあるので、代わりに地図の下の端に床を置く
+    start(s, w) { const m = w.m; s.dyn.push([s.X(0), s.X(s.W), s.Y(s.H), s.Y(s.H + 64), 0]); const cx = s.X(256), cy = m.y + 80 * PX, P = (hp, box, ox, oy, o) => { const e = mk('v17part', hp, box, Object.assign({ pts: 1000, x: cx + ox * PX, y: cy + oy * PX, ly: 1, col: '#8a4a4a' }, o)); w.enemies.push(e); return e; };
       s.core = P(4800, B17.core, 0, 0, { pts: 5000 /* $83:C94A。ほかの部品は 1000（$83:C965〜C9EF） */, col: '#d0a040' }); s.parts = [P(3200, B17.ram, -70, 30, { ram: 1, hx: cx - 70 * PX, hy: cy + 30 * PX }), P(3200, B17.lock, 70, 30, { lock: 1 }), P(3000, B17.low, -60, -50, { low: 1 }), P(3000, B17.gun, 60, -50, { gun: 1, low: 1 })]; say(s, '最終機動兵器。芯を壊せ', 5); },
     tick(s, w) { const m = w.m;
       // 動く部品の動き（$82:E70F）：画面の (tx, ty) へ。突き（out）は表 $83:C9B4、ほかは $83:C9AC（解析 56 の 3 章）。目標へ向かうときは前の値、逆向きに動いているときは後の値で速さを変える。画面の左 16 px まで来たら、縦の速さを 0、横を右へ 1 px／f にする（$82:DD64〜DD77）
@@ -792,7 +792,7 @@ const VS = (function () {
   const GOALS = [4, 8];   // 結末を分ける目標（場面 4 のエンジン、場面 8 のシャトル。成功の印 $19DC・$19DE。解析 19 の 13.3）。失敗しても次へ進む（ミッションの決まり 3.1：目標の一部が未達のクリア）
   // 作品ごとの「機体の損傷が大きい」の警告（ヴァルケンだけ。$82:93E2）：耐久力が below 未満になると 1 回だけ。full は満たんの耐久力がそれ以上の機体だけ（作品の単位）
   const WARN = { v: { below: 64, full: 256, say: ['（通信）機体の損傷が大きい', 4, '8805'] } };
-  function step(w, dt) { const s = w.st; s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => { s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); shotMv(s, w); dlgTick(s); const wn = WARN[w.game]; if (wn && !s.warn64 && w.m.hp > 0 && A.hpN(w) < wn.below && w.m.hpMax / w.dmgJ >= wn.full) { s.warn64 = 1; say(s, ...wn.say); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') w.carry.won[s.n] = 1; if (s.d.zeroG) A.keepInside(w.m, s.X(12), s.X(s.W - 12), s.Y(s.H - 12), s.Y(12)); cam(w); }); }   // 無重力の場面は地図の端を壁にする（sim.js の keepInside）
+  function step(w, dt) { const s = w.st; s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => { s.f++; if (SCN[s.n]) SCN[s.n].tick(s, w); shotMv(s, w); dlgTick(s); const wn = WARN[w.game]; if (wn && !s.warn64 && w.m.hp > 0 && A.hpN(w) < wn.below && w.m.hpMax / w.dmgJ >= wn.full) { s.warn64 = 1; say(s, ...wn.say); }   /* 耐久力が 64 未満になると 1 回だけ警告の会話（$82:93E2。解析 19 の 12.2・解析 51） */ if (s.result === 'win') w.carry.won[s.n] = 1; cam(w); }); }
   const hud = w => { const s = w.st; return { msg: T.shown(s), pos: SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s, w) : '' }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文。場面ごとの文は場面の表の status）
   const input = (w, inp) => { const s = w.st; return s && SCN[s.n] && SCN[s.n].input ? SCN[s.n].input(s, w, inp) : inp; };   // 場面が入力を書きかえる口（場面 16 の走りつづける状態）
   // 人が選んで乗れる敵の機体（段階 6-3。決定 2026-12-16）：機体の表 MECHS（game.js）の行。名前 → { game：作品、name：画面の名前、pset：値の組、hp：耐久力（出る時の値と同じ表から）、art：関節で描く部品の絵、pic：1 枚の絵 }

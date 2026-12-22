@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { VLAND, inAir, suitPilot, vOff, foeShot, boxAt, touchEn, knockMe, pxBoxes, vKind, mapRect, vAim, rnd, airK, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { VLAND, inAir, suitPilot, vOff, foeShot, boxAt, touchEn, knockMe, pxBoxes, vKind, mapRect, mapRects, vAim, rnd, airK, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -23,9 +23,7 @@ const S3 = (function () {
       erase: [], dyn: [], room: null, lane: { t: 0, ms: null, band: -1 }, fx: [] };
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     // 当たり（px → m）。坂は左右の上面の高さを持つ
-    s.stat = d.rects.map(r => A.mapRect(r, H, PX));
-    { const W = d.W, E = 64; // マップの端は壁（原作はカメラと自機の位置が地図の中に限られる。押し流されたり飛んだりして地図の外へ出ないように）
-      s.stat.push([-E * PX, 0, (H + E) * PX, -E * PX, 0], [W * PX, (W + E) * PX, (H + E) * PX, -E * PX, 0], [-E * PX, (W + E) * PX, (H + E) * PX, H * PX, 0], [-E * PX, (W + E) * PX, 0, -E * PX, 0]); }
+    s.stat = A.mapRects(d.rects, d.W, H, PX);
     s.secs = (d.secs || []).map(q => Object.assign({}, q, { live: q.cells.slice(), gone: false }));
     const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.refVx = 0; w.refVy = 0;
     A.setGame(w, 'v');
