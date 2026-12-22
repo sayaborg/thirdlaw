@@ -236,7 +236,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、101 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、102 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -319,6 +319,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-74.md` | 設計の見直し 74 回目（2026-12-22）：人型の敵の機体も選べるように（段階 6-3） |
 | `handoff/design-review-75.md` | 設計の見直し 75 回目（2026-12-22）：ミッション選択の画面（段階 6-4） |
 | `handoff/design-review-76.md` | 設計の見直し 76 回目（2026-12-22）：敵の弾を出す道を 1 つに |
+| `handoff/design-review-77.md` | 設計の見直し 77 回目（2026-12-22）：会話の出し方と、ヴァルケンの残りの機体 |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/handoff-stage5-20261219.md` | 段階 5 の引き継ぎ（2026-12-19。別のプロジェクトで進めた分を、もとの THIRD LAW プロジェクトへ戻す） |
