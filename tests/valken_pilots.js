@@ -2,7 +2,7 @@
 // 66：自機の背中の側へ回りこみ、撃たれて点滅 ＋14 が 1 の f に跳ぶ。撃てる向き（vAim、検証 17 章）。68：画面の横 80〜175 の間だけ自機から離れ、外では立つ。6C：右から入って画面の横 96〜223 あたりで止まり、そのあと立ったまま。64：始めの 256 f は左へ進む
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
 const { play, frame } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
-function mkw() { const w = play('v:12'), s = w.st; s.todo = []; return { w, s }; }
+function mkw() { const w = play('v:12', { enter: false }), s = w.st; s.todo = []; return { w, s }; }
 const go = (w, n) => { for (let f = 0; f < n; f++) { S.fullHp(w, 256); w.shots = w.shots.filter(o => o.own); frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); } };   // 1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 46）
 const out = []; let ok = true;
 // 置き場は画面の外の帯でだけ出る（band）ので、画面の右の外 280 で出し、物理が始まる前に横を sx（画面の横）へ移す

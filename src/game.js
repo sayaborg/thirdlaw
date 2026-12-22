@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { DMGJ, G0, newCarry, PSETS, GAME_U, L2BODY, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { DMGJ, G0, newCarry, PSETS, GAME_U, L2BODY, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Solids, stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const { S1B: s1b, S2: s2, S3: s3, L1: l1, LS: ls, VS: vs } = M;
@@ -30,26 +30,27 @@ const GM = (function () {
   //  重力のある場面 { x, up, vy, to: [横, 縦] }：横 x、着いた時より up 高い所から、縦の速さ vy で跳びこみ、to に着く（to の縦は胴の中心で、その下の床に着く）。
   //   縦の速さは空の時間の速さ κ（sim.js の airK。決定 A）を掛け、横の速さは「to に着く」から物理で決める（原作の重さは本物の 7.6 倍なので、原作の px/f のままだと行き過ぎる）
   //  無重力の場面 { at: [横, 縦], v: [横, 縦] }：そこから、その速さで流れて入る
-  //  打ち出し { push: { at: [横, 縦], up, len, v }, hold }：受け台が体の全体を押して（sim.js の shiftV。どの部分にも同じ速さの増えなので回らない）、at から up f で速さ v px/f まで速くなり、len px 進むと放す。放してから hold f は操作が効かない。
-  //   v を書かなければ、放した所から to に着く速さ（上と同じ決め方）
+  //  打ち出し { push: { at: [横, 縦], up, len, v }, hold }：受け台が体の全体を押して（sim.js の shiftV。どの部分にも同じ速さの増えなので回らない）、at から up f で速さ v px/f まで速くなり、len px 進むと放す。放してから hold f は操作が効かない。fly があれば、放した高さと速さを保って横 fly まで自動で飛び、そこで操作が戻る。
+  //   v を書かなければ、操作が戻る所から to に着く速さ（上と同じ決め方）
   const ENTER = {
     // ステージ2（段階 0。検証 154.3 と、試作 343 で測った実）：原作は 7.33 px／f で打ち出し、放されたあと画面の横 67 から 198 まで前へ出て止まる。原作の止まり方（0.5 px／f²）は本物の噴射の 20 倍なので、同じ速さで打ち出すと止まりきれず画面の右の端に当たる。
     //  v【案】：前へ出る距離（stop。画面の横）を原作に合わせ、速さは自機の噴射で止まれる値にした（〔設計の見直し 66〕後ろへの噴射が強くなったので 5.4 → 6.7）。hold は実（左・右・上を押しつづけても 12 f 同じ動き）
     'v:1': { push: { at: [67, 122], up: 22, len: 266, v: 6.7 }, hold: 12, stop: 198 },
-    // 場面 12：艦の打ち出し機。原作は 286 から 507 まで押し、7.9 px/f で放して、縦 130 のまま 682 まで滑ってから落ち、864 に着く（検証 335.1。実）。滑る間に支える物が無いので、放した所から落ちて同じ所に着く速さにした。hold：原作で操作が戻る横 682 までの長さ
-    'v:12': { push: { at: [286, 130], up: 26, len: 221 }, hold: 34, to: [864, 188] },
+    // 場面 12：艦の打ち出し機。原作は 286 から 507 まで押し、7.9 px/f で放して、縦 130 のまま 682 まで飛んで操作が戻り、落ちて 864 に着く（検証 335.1。実）。放してから 682（fly）までは、敵の機体と同じ操縦 chasePad が噴射で高さと速さを保つ。速さは 682 から落ちて 864 に着く値で、原作の 7.9 × κ とほぼ同じになる
+    'v:12': { push: { at: [286, 130], up: 26, len: 221 }, fly: 682, to: [864, 188] },
     'v:2': { at: [110, 150], v: [1.459, 0] }, 'v:3': { x: 9, up: 16, vy: 0, to: [69, 75] }, 'v:4': { at: [992, 1904], v: [2, 0] }, 'v:10': { x: 128, up: 115, vy: 0, to: [128, 235] }, 'v:11': { x: 16, up: 48, vy: 0, to: [62, 443] },
     'v:13': { x: 16, up: 48, vy: 0, to: [62, 187] }, 'v:14': { x: 16, up: 149, vy: 2, to: [177, 907] }, 'v:15': { x: 16, up: 0, vy: 2, to: [104, 139] }, 'v:16': { x: 128, up: 19, vy: 0, to: [128, 395] }, 'v:17': { x: 16, up: 32, vy: 2, to: [133, 1451] } };
   const G0V = 0x2600 / 65536;   // ヴァルケンの空の重さ px/f²（原作 $82:EA5B に渡す値）
   const throwV = (dx, vy, h) => { const G = G0V * PX * 3600 * A.airK(G0V, PX) ** 2; return dx * G / (vy + Math.sqrt(vy * vy + 2 * G * h)) || 0; };   // 縦の速さ vy で h m 高い所から放して、dx m 先に着く横の速さ。G：この面の重さ（κ² × 原作の重さ）
-  // 打ち出しの 1 拍（w.enter：off は放した印、hold は操作が戻るまでの f）。操作の効かない間は、押していない入力を返す
+  // 打ち出しの 1 拍（w.enter：off は放した印、hold は操作が戻るまでの f）。操作の効かない間は、押していない入力か、自動で飛ぶ操縦（fly）を返す
   function enterTick(w, inp) { const q = w.enter, m = w.m, F = A.gameUnits('v').fps; if (!q) return inp; const P = q.E.push;
-    if (!q.off) { q.t += DT * F; A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) q.off = 1; } else if ((q.hold -= DT * F) <= 0) w.enter = null;
+    if (!q.off) { q.t += DT * F; A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) q.off = 1; } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; return inp; }
+    if (q.off && q.E.fly) return A.chasePad(m, [q.v, 0], [0, q.y - m.y]);
     return { mx: 0, my: 0, jump: false, noBrake: inp.noBrake }; }
   function enterStage(w, E) { const s = w.st, m = w.m, P = m.P, vpf = A.gameUnits('v').vpf, at = E.push ? E.push.at : E.at, to = at || E.to, h = (E.up || 0) * PX;
     let x = s.X(at ? at[0] : E.x), vx, vy; const y = at ? s.Y(at[1]) : A.groundAt(s.X(to[0]), s.Y(to[1])) + P.hStand - P.hip[1] + h;
     for (let k = 0; k < 32 && A.solidAt(x + P.box[0], y); k++) x += PX;   // 壁ぎわ（場面 4 の艦の壁、場面 14 の戸口）から入る所は、体の左の端が壁から出る所まで寄せる
-    if (E.push) { w.enter = { E, t: 0, x0: x, v: E.push.v ? E.push.v * vpf : throwV(s.X(E.to[0]) - x - E.push.len * PX, 0, y - A.groundAt(s.X(E.to[0]), s.Y(E.to[1])) - P.hStand + P.hip[1]), hold: E.hold }; vx = vy = 0; }
+    if (E.push) { w.enter = { E, t: 0, x0: x, y, v: E.push.v ? E.push.v * vpf : throwV((E.to[0] - E.fly) * PX, 0, y - A.groundAt(s.X(E.to[0]), s.Y(E.to[1])) - P.hStand + P.hip[1]), hold: E.hold }; vx = vy = 0; }
     else if (E.at) { vx = E.v[0] * vpf; vy = E.v[1] * vpf; }
     else { vy = E.vy * vpf * A.airK(G0V, PX); vx = throwV(s.X(to[0]) - x, vy, h); }
     const dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; f.st = 'AIR'; } A.shiftV(w, vx - m.vx, vy - m.vy); }
@@ -72,13 +73,13 @@ const GM = (function () {
     next: w => ls.after[w.st.name] ? 'l:' + ls.after[w.st.name] : null, end: w => !!(w.st && w.st.clear && !ls.after[w.st.name]) }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
   // 使う機体（機体の表 MECHS の名前）：sel は画面の機体の欄の値。'auto' と知らない値（試験の仮の画面の空の値など。試作 185 で直した：前は耐久力が NaN になっていた）は面の作品の機体。試験場（作品なし）はいつもヴァルケン
   const mechOf = (stage, sel) => { const game = STAGES[stage].game; return sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel; };
-  // 世界を作る（面の表から）。opt：画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき） }。自機は機体の値の組の複製を持つ（newWorld。設計の見直し 15：前は全体の P を書きかえ、組の入れかえが newWorld の後になる面があった）
+  // 世界を作る（面の表から）。opt：画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき）、enter：false なら始まりの動き（欄 enter）をせず、着いた所から始める（試験で使う） }。自機は機体の値の組の複製を持つ（newWorld。設計の見直し 15：前は全体の P を書きかえ、組の入れかえが newWorld の後になる面があった）
   function makeWorld(stage, opt) {
     const S = STAGES[stage]; S.start(carry);
     A.setWorld(S.g === 'sel' ? A.G0 * opt.g : A.G0); if (S.g === 0) A.setGravity(0);
     A.setEnemies(S.enemies || []); if (S.solids) A.setSolids(S.solids);
     const nw = A.newWorld(A.PSETS[MECHS[mechOf(stage, opt.mech)].pset]); nw.carry = carry; if (S.thr) { nw.m.P.tBack = (opt.tBack || 0) * 1000; nw.m.P.tSho = (opt.tSho || 0) * 1000; }   // 噴射の強さ（画面の入力）は自機の値の組へ
-    nw.stage = stage; if (S.init) S.init(nw); if (S.enter) { enterStage(nw, S.enter); if (S.mod.view) S.mod.view(nw); } return nw;
+    nw.stage = stage; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) { enterStage(nw, S.enter); if (S.mod.view) S.mod.view(nw); } return nw;
   }
   // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
   //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越す（原作どおり）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）【案：装備の画面ができるまで】で、弾の数はミッションの始めの場面で満タンになり、中の場面へは残りを持ち越す（原作は面の始めの 8 か所だけで満たす。$1346A。プ。試作 361）
