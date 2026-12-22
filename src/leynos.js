@@ -360,12 +360,12 @@ const LS = (function () {
   //  〔訂正 試作 349〕前は速さを決めずに自機へ噴いて行きすぎ、2.5 px／f を 32 f ごとに撃っていた。7b の物は無かった
   //  〔試作 368〕種類ごとの行。turret＝浮く砲台、drone＝8c の最後の相手が出す小さい敵（$CE76 → $4C58 → $B9AC。検証 341.2。プ＋実）：
   //   8 方位で、25 f ごとに向き、向きが合っていれば毎回撃つ（2.5 px／f・威力 3）。耐久力 2。出るのは全体の時計 every f ごと・敵の枠の空きがある間（最後の相手と障壁で 2 つ使うので 8 機、障壁が壊れたあとは 9 機まで。検証 350.5）、画面の左上から横 0〜255・縦 0〜511 px の乱数の所。
-  //   appear f はその場でぶれた絵だけで（当たらない）、そのあと上を向いて動く。【案】出る所が地形の中なら、その回は出さない（体を地形の中に置けない。原作は壁を抜ける）
+  //   appear f はその場でぶれた絵だけで（当たらない）、そのあと上を向いて動く。【案】出る所が地形の中なら、場所を tries 回まで引き直す（体を地形の中に置けない。原作は壁を抜けるので、数は減らない。〔設計の見直し 86〕前はその回を出さず、地図の下の外の空いた所にも出ていた）
   const DRIFT = { v: 1, turret: { dirs: 16, beat: 16, out: 49, shot: 4, at: 0x20, hp: 1, art: 'lyu_drift', col: '#c8a040' },
-    drone: { dirs: 8, beat: 25, shot: 2.5, at: 0, dmg: 3, hp: 3, art: 'lyu_drone', turn: 1, col: '#c06060', every: 32, appear: 46, shake: 4 } };
+    drone: { dirs: 8, beat: 25, shot: 2.5, at: 0, dmg: 3, hp: 3, art: 'lyu_drone', turn: 1, col: '#c06060', every: 32, tries: 16, appear: 46, shake: 4 } };
   const turnOf = (D, dir) => D.turn && { heading: [(D.dirs / 4 - dir + D.dirs) % D.dirs, D.dirs] };   // 行の欄 turn：向きの数だけ絵がある（page.html の turnPic。上から時計回りの向きと、1 周の数）
   const drift = (w, s, o, k = 'turret') => { const D = DRIFT[k]; if (!K.foeRoom(w)) return null; const a = o.dir * 2 * Math.PI / D.dirs, e = Object.assign({ type: 'lydrift', dk: k, move: driftStep, art: D.art, mirR: 1, ls: 1, ly: 1, ext: true, hp: D.hp, hp0: D.hp, ...bx(2), vx: Math.cos(a) * DRIFT.v, vy: Math.sin(a) * DRIFT.v, t: 0, col: D.col, phys: 1, cen: 1, vx0: Math.cos(a) * VPF, vy0: Math.sin(a) * VPF, pset: 'lydrift', pad: { mx: 0, my: 0, jump: false }, pilot: (w2, q) => q.pad }, turnOf(D, o.dir), o); w.enemies.push(e); return e; };   // dir：向き（0 右から反時計回り。1 周は行の dirs）
-  const droneOut = (w, s) => { const D = DRIFT.drone, { x, y } = K.lotAt(s, 'drone'); return A.solidAt(x, y) ? null : drift(w, s, { x, y, dir: D.dirs / 4, vx: 0, vy: 0, vx0: 0, vy0: 0, appear: D.appear, inv: 1 }, 'drone'); };
+  const droneOut = (w, s) => { const D = DRIFT.drone; let x, y, n = 0; do ({ x, y } = K.lotAt(s, 'drone')); while (A.solidAt(x, y) && ++n < D.tries); return n === D.tries ? null : drift(w, s, { x, y, dir: D.dirs / 4, vx: 0, vy: 0, vx0: 0, vy0: 0, appear: D.appear, inv: 1 }, 'drone'); };
   const driftRule = (q, m, D = DRIFT.turret) => { const N = D.dirs; q.lock = false; if (q.out > 0) q.out--; else if (++q.n % D.beat === 0) { const d = ((Math.round(Math.atan2(m.y - q.y, m.x - q.x) * N / 2 / Math.PI) - q.dir) % N + 1.5 * N) % N - N / 2; q.lock = d === 0; q.dir = (q.dir + Math.sign(d) + N) % N; }
     const a = q.dir * 2 * Math.PI / N; return [Math.cos(a) * DRIFT.v, Math.sin(a) * DRIFT.v]; };
   function driftStep(w, s, e) { const D = DRIFT[e.dk]; if (!e.plan) Object.assign(planOf(e), { dir: e.dir, out: e.out || 0, n: 0 }); const q = e.plan;
