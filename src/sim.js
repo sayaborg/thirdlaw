@@ -32,7 +32,7 @@ const B = {
   mFoot: 200,         // 足（足首から先）1 本の質量 [kg]（仮）。400 だと前へ倒れる回数が約 3 倍になった（乱れた入力 60 分で 19 → 64 回）ので 200 にした（22 回）。空中でだけ別の物として動かす
   jHip: [-Math.PI / 2, Math.PI / 2], jKnee: [0, 5 * Math.PI / 6], jAnkle: [-Math.PI / 3, Math.PI / 3], // 関節の範囲 [rad]（ユーザーの決定 2026-11-29。敵の機体も同じ）：股関節 −90〜90°（前へ上げる ＋）、膝 0〜150°、足首 −60〜60°（つま先を上げる ＋）
   knee: 1, ankleRest: -0.8971,        // 膝の出る向き（1：前＝正関節、−1：後ろ＝逆関節）、力を抜いた足首の角（つま先が下がる）
-  tBack: 77000, tSho: 40000, bpHalf: 2.356, zgKb: 4, zgA: 27, zgKp: 30, zgKd: 9, // 無重力用。推力 [N] は仮
+  tBack: 200100, tSho: 141500, bpHalf: 2.356, zgKb: 4, zgA: 27, zgKp: 30, zgKd: 9, // 無重力用。zgA：押す加速 [m/s²]（どの向きも同じ）。tBack・tSho [N]：それをどの向きにも出せる強さ（zgThrust の式と同じ。前の 77・40 kN は仮の値で、後ろと下が前の 4 割しか出なかった。設計の見直し 66）
   gunM: 600, rcMax: 0.75, rcW: 20,     // 反動の受け：砲と前腕 600 kg が上腕の振りで後ろへ下がり、ばねと減衰（臨界減衰、固有角振動数 20 rad/s）で胴体へ力を伝える。行程の上限 0.75 m
   aimRate: 11.28, leanK: 0.035, leanMax: 0.3, leadMax: 2.156, airKp: 38.96, airKd: 10.48, boostLean: 0.45, // 砲台・円盤・盾持ちの決まりは種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ、バルカンと主砲の値は表 MG・CANNON へ移した（設計の見直し 12）
   chaseLeanU: 0.5, // 計画を追う操縦（chasePad）が傾きを決める時の、上への力の下限（G の倍。設計の見直し 52【案】）
@@ -74,11 +74,12 @@ function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5
 // レイノス自機（AS-5E3）：絵の 1 px ＝ 19 cm（ヴァルケンの絵とは別の縮尺。ユーザーの決定 2026-11-30）。値は m で書く（PXM では動かさない）。
 // 関節は調整画面の値（体の絵の中の座標）：股関節 (17,18.5)、膝 (19,23.5)、足首 (16,29)、足裏 32、かかと 10、つま先 25、重心 (15,10)、重心→股関節 (−1,−9)。「一応これで」＝歩かせてから見直す前提
 // 腕・噴射口・質量はまだ決めていないので、ヴァルケンの自機の値のまま（仮）。腰の高さの類は、脚の長さの比でヴァルケンの値から直す
+//  胴体（設計の見直し 66。前はヴァルケンの寸法で、頭が 0.7 m 高かった）：頭は絵の上の端（重心の 10 px 上）、箱はヴァルケンの箱と絵の比から。銃口は原作より 0.9 m 高いまま：下げると反動の線が重心の下を通り、撃つたびに回って倒れる（転倒が 9 倍になった）
 const LY_PX = 0.19;
 function leynosOverrides() {
   const px = LY_PX, th = Math.hypot(2, 5) * px, sh = Math.hypot(3, 5.5) * px, r = (th + sh) / (BASE.thigh + BASE.shin), o = {};
   for (const k of ['hMove', 'hCrouch', 'hRollB', 'hMin', 'hLift', 'lAir', 'stepThr', 'jPrep', 'hDip', 'hDipB', 'rollHalf', 'legR']) o[k] = BASE[k] * r;
-  return Object.assign(o, pxLen({ ankle: 3, toe: 9, heel: 6, hip: [-1, -9], hStand: 13.5 }, px), { thigh: th, shin: sh, legMax: (th + sh) * 0.992, artPx: px });
+  return Object.assign(o, pxLen({ ankle: 3, toe: 9, heel: 6, hip: [-1, -9], hStand: 13.5, box: [-7.2, -9.9, 7.2, 6.7], head: 10 }, px), { thigh: th, shin: sh, legMax: (th + sh) * 0.992, artPx: px });
 }
 let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面で決めた関節から：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)、足裏 25、かかと 1、つま先 28
 // ── 機体の値の組（PSETS）──
@@ -88,6 +89,7 @@ let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面�
 //   walk：歩きの最高速 [原作の px／フレーム, 絵の 1 px の長さ m]（ユーザーの決定 2026-12-04：作品ごとに原作の比で変える。試作 175）
 //   jump：[脚の力 fJump（機体の地球上の重さの倍数）, 短く押した時の溜めの深さ m]。押し続けた時の深さ jDeep は、しゃがんだ姿勢まで（hStand − hCrouch）。数 1 つなら、いつも jDeep まで溜める機体（原作で跳ぶ速さが 1 つの敵と味方）。
 //     両脚で支える力の上限 fLeg2 は、基準の値と fJump の大きい方。片脚の fLeg1 は基準の機体と同じ割合
+//   zg：無重力で押す加速 [原作の px／フレーム², 1 px の長さ]。主噴射は変えない。省けば基準の 27 m/s²（ヴァルケンとレイノス2。原作は 33 G・19 G の即応型で、決定「無重力は噴射による慣性で作る」に合わないので使わない。レイノスは原作も慣性で動く。検証 308、設計の見直し 66）
 //   dashJump：[ダッシュから, 立ち・歩きから] の原作の跳ぶ速さ（px／フレーム）。比にして、車輪から跳ぶ時の離れる速さに掛ける。省けば同じ速さ（ヴァルケン・レイノスは実機でも同じ。検証 327.4）
 // 跳ぶ高さ（ユーザーの決定 2026-12-16：本物の重力のもとで、原作の高さに合わせる。設計の見直し 65）：短く押す・押し続ける。ヴァルケン 34.0・96.2 px ＝ 4.8・13.5 m、レイノス 26.3・71.3 px ＝ 5.0・13.5 m（検証 327.4）、
 //  レイノス2 94.4・183.1 px ＝ 13.2・25.6 m（1 px ＝ 0.14 m は【推定】。検証 328.2）。敵と味方は原作の跳ぶ速さから（VK_JUMP・LY_JUMP）。どれも tools/fit_jump.js で求める
@@ -102,7 +104,7 @@ const PDEF = {
   suit: { from: 'valken', o: suitOverrides, walk: [0.5, PXM], jump: VK_JUMP.suit[1], fuel: EN_FUEL },             // 人型の敵メカ（原作の種類 10）
   walker: { from: 'valken', o: walkerOverrides, walk: [0.375, PXM], jump: VK_JUMP.walker[1], fuel: EN_FUEL },       // 盾持ち（種類 1A）
   s3walk: { from: 'suit', walk: [0.75, PXM], jump: VK_JUMP.s3walk[1] },          // ステージ3 の脚の多い敵（種類 52。解析 81）：歩きは原作の 0.75 px／フレーム。体は種類 10 の機体と同じ【案】
-  leynos: { from: 'valken', o: leynosOverrides, walk: [1.125, LY_PX], jump: [13.0, 0.263] },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
+  leynos: { from: 'valken', o: leynosOverrides, walk: [1.125, LY_PX], jump: [13.0, 0.263], zg: [0xD55 / 65536, LY_PX] },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
   l2: { from: 'valken', walk: [1.75, PXM], jump: L2BODY[1][4] },                   // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。1 px を 0.14 m と見た【推定】
 };
 // ヴァルケンの人型の敵の歩き（原作の種類の番号。px／フレーム。ROM の型の表の ＋14 の語 ÷256。解析の検証 9 章）：12（場面 10。組 $83:A0C5。耐久力が半分より下で歩くときだけ使う。検証 12.2）・30 中ボス・32・36・38（場面 7。表 $83:A093）、66・68・6C（場面 12・13。表 $83:C342・$83:C3B2・$83:C1E9）
@@ -143,11 +145,13 @@ for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM
 //   横 a と上 b を同時に出すには、推力 √(a² ＋ (g ＋ b)²)、傾き atan(a ÷ (g ＋ b))。前は「横の大きい方」と「上の大きい方」の大きい方だけで、両方を同時に出せず、空の段で体が計画から縦に離れた
 function thrustFromAcc(r, acc, both) { const a2 = acc[3] ? G0 / (acc[3] * acc[2] * 3600) : 1, ax = acc[0] * a2 * acc[2] * 3600 / G0, ay = acc[1] * a2 * acc[2] * 3600 / G0;
   if (both) { r.thrust = Math.hypot(ax, 1 + ay); r.boostLean = Math.atan2(ax, 1 + ay); } else { r.thrust = Math.max(Math.hypot(1, ax), 1 + ay); r.boostLean = Math.atan(ax); }   // acc[3]：原作の重さ（px／f²）。空の段を airK の時間で進める物は、加速も κ² 倍（1 G の世界での値）
-  const k = Math.max(ax, ay) * G0 / r.zgA; r.zgA *= k; const F = r.M * r.zgA; r.tBack = F / Math.cos(Math.PI - r.bpHalf); r.tSho = F; }
+  zgThrust(r, Math.max(ax, ay) * G0); }
+// 無重力で押す加速 a [m/s²] と、それを出せる背中と肩の噴射口の推力
+function zgThrust(r, a) { r.zgA = a; const F = r.M * a; r.tBack = F / Math.cos(Math.PI - r.bpHalf); r.tSho = F; }
 const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直す。機体は newWorld(組) で複製を持つ）
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = r.hStand - r.hCrouch; r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0] / d.dashJump[1] : 1; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) [r.fuelT, r.fuelRe] = d.fuel; if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth);
+    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = r.hStand - r.hCrouch; r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0] / d.dashJump[1] : 1; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) [r.fuelT, r.fuelRe] = d.fuel; if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
     r.hRoll = rollH(r); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
