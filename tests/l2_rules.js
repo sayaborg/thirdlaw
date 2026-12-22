@@ -8,10 +8,10 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 1. 車の装甲（検証 29.2 の例）：威力 233 の種類 0 は ほかの車 14・先頭 7、威力 3966 は 276・184
 { const f = (pw, a) => S.armDmg(pw, 0, T.L2AR.en[a]); const got = [f(233, 29), f(233, 28), f(3966, 29), f(3966, 28)];
   say(got.join() === '14,7,276,184', '車の装甲：威力 233 → 小さい車 ' + got[0] + '・先頭 ' + got[1] + '、威力 3966 → ' + got[2] + '・' + got[3] + '（原作 14・7・276・184）'); }
-// 2. 爆発の点（検証 27.1）：点の間 16 なら横 0・23.5 で当たり、24.5 で外れ。点の間 8 なら 15.5 で当たり、16.5 で外れ（ちょうど 8・24 の線だけ外れる所は、小数の位置では測らない）
-{ const { w, s } = mk(21); w.ghost = 0; const c = T.meAt(s, w), res = [];
-  for (const [br, dx] of [[16, 0], [16, 23.5], [16, 24.5], [8, 15.5], [8, 16.5]]) { const hp = w.m.hp = w.m.hpMax, e = { x: c[0] + dx * P, y: c[1], hp: 1 }; T.l2blast(e, 5, { len: 2, br }); T.blastStep(s, w, e); res.push(w.m.hp < hp ? 1 : 0); }
-  say(res.join('') === '11010', '爆発の点：間 16 で横 0・23.5・24.5 px ＝ ' + res.slice(0, 3).join('') + '、間 8 で 15.5・16.5 px ＝ ' + res.slice(3).join('') + '（原作 110・10）'); }
+// 2. 爆発の点（検証 27.1）：自機の形の右の端から、点の間 br の手前 0.5 px なら当たり、0.5 px 外なら外れ（〔訂正 設計の見直し 62〕前は原作の箱の半幅 8 px からの距離で見ていた）
+{ const { w, s } = mk(21); w.ghost = 0; const m = w.m, res = []; let edge = 0; while (S.touchMe(w, [m.x + edge, m.y, m.x + edge, m.y])) edge += 0.01;
+  for (const [br, dx] of [[16, 0], [16, 15.5], [16, 16.5], [8, 7.5], [8, 8.5]]) { const hp = m.hp = m.hpMax, e = { x: m.x + (dx ? edge : 0) + dx * P, y: m.y - br * P, hp: 1 }; T.l2blast(e, 5, { len: 2, br }); T.blastStep(s, w, e); res.push(m.hp < hp ? 1 : 0); }
+  say(res.join('') === '11010', '爆発の点：間 16 で体の端から −・15.5・16.5 px ＝ ' + res.slice(0, 3).join('') + '、間 8 で 7.5・8.5 px ＝ ' + res.slice(3).join('') + '（決まり 110・10）'); }
 // 3. 逃げる本体と罰点（検証 30・32・38 章）：画面の中心から横 1000 px より遠い $060A0158 の物（緑の艇が落とす物。〔試作 327〕前は $060A0060。検証 279.2）は消えて罰点 ＋1000。任務 4 の大きい車は罰点が 6500 をこえると毎 f 1 減る
 { const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); const c = [s.camL + s.vw / 2, s.camT + s.vh / 2];
   const far = { h: '60A0158', x: s.X(c[0] + 1001), y: s.Y(c[1]), hp: 10, hp0: 10, age: 0, k7: 100, still: 1 }, near = { h: '60A0158', x: s.X(c[0] + 999), y: s.Y(c[1]), hp: 10, hp0: 10, age: 0, k7: 100, still: 1 };
@@ -136,7 +136,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 22. 緑の爆弾の地面の段（検証 78.1。試作 260）：地面に着くと 32 拍燃え、地雷になって残る。自機が触れると火 1 つと、左右へ 8 拍おき・16 px おきに 7 つずつ広がる火（合わせて 15、幅 ±112 px）
 { const { w, s } = mk(24); w.ghost = 1; run(w, 2); const m = w.m, foot = Math.min(...m.feet.map(f => f.y)), b = { h: '60A0158', k7: 100, x: m.x + 300 * P, y: foot + 30 * P, vx: 0, vy: 0, cap: 6, pw: [5, 's16'], hp: 1, hp0: 1, hr: [0, 0], ly: 1, inv: 1, age: 0, pts: 0, glw: 0 };
   s.act.push(b); w.enemies.push(b); let land = -1, mine = -1; run(w, 300, i => { if (land < 0 && b.ph === 'burn') land = i; if (b.ph === 'mine') { mine = i; return 1; } });
-  const c = T.meAt(s, w), d = c[0] - b.x, e = c[1] - b.y; m.x -= d; m.y -= e; for (const f of m.feet) { f.x -= d; f.y -= e; } w.ghost = 0; const x0 = b.x, xs = new Set();
+  const d = m.x - b.x, e = m.y - b.y; m.x -= d; m.y -= e; for (const f of m.feet) { f.x -= d; f.y -= e; } w.ghost = 0; const x0 = b.x, xs = new Set();
   const hurt = []; run(w, 70, () => { for (const q of s.act) if (q.h === '6036A84') { xs.add(Math.round((q.x - x0) / P)); if (q.bd) hurt.push(Math.round((q.x - x0) / P)); } }); const v = [...xs].sort((a, c) => a - c), hv = [...new Set(hurt)];
   say(mine - land === 32 && v.length === 15 && v[0] === -112 && v[14] === 112 && hv.join() === '0', '緑の爆弾：燃える ' + (mine - land) + ' 拍、地雷のあと火 ' + v.length + ' つ（横 ' + v[0] + '〜' + v[v.length - 1] + ' px）、傷のある火の横 ' + hv + '（原作 32・15・±112、中心だけ。検証 80.2）'); }
 // 任務 7 の下向きの気流（ユーザーの決定 2026-12-17。試作 288）：空気は段 n で n/4 px／拍で下へ流れ、機体を空気の速さへ引く。段 16 の流れに噴射のいちばん大きい加速が釣り合う。
@@ -310,11 +310,14 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
     for (let i = 0; i < 1100 && !(b && e.cs === 0); i++) { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; s.gl = 6 - gl;   /* 途中で難しさが変わっても、作った時の値のまま */ for (const q of s.act) if (q.h === '6036454' && !seen.has(q)) { seen.add(q); n++; turn = q.turn; } for (const q of w.shots) if (q.rec === '06039344' && !old.has(q)) { old.add(q); b++; } }
     return n + '/' + b + '/' + turn; });
   const C = T.GLT.mCyc, want = C.map((c, k) => Math.floor(c[1] / 13) + '/' + (Math.floor((c[3] - 11) / 11) + 1) + '/' + T.GLT.mTurn[k]); say(got.join() === want.join(), '任務 6 の R21：難しさ 1〜5 の 1 組の誘導弾／弾／曲がる間 ' + got.join('・') + '（原作の長さから数えた値 ' + want.join('・') + '）'); }
-// 50. 任務 7 の QZ の芯（検証 326.4。試作 360）：突進は右 600 px から 110 f、ゆるむ 56 f、切りつけは縦の差 −34〜+35 で当たり −54・+55 で外れ（原作の実測。試作の当たりは胴だけなので、脚の高さの +35 は外れる）、当たるのは 1 回で傷 1722（止まった自機）
-{ const S0 = d => { const { w, s } = mk(27); run(w, 60); const c = s.qzp[0], m = w.m; s.pull = 0; m.vx = m.vy = 0; c.ph = 'charge'; c.vx = c.vy = 0; c.x = m.x - 194 * S.PXM; c.y = Math.min(...m.feet.map(f => f.y)) - d * S.PXM; for (const q of s.qzp.slice(1)) q.qg = null; w.shots = [];
+// 50. 任務 7 の QZ の芯（検証 326.4。試作 360）：突進は右 600 px から 110 f、ゆるむ 56 f、切りつけは縦に芯の −4〜+52 px で当たり、当たるのは 1 回で傷 1722（止まった自機）。
+//  原作の実測は、足もとと芯の縦の差 −34〜+35 で当たり −54・+55 で外れ（自機の箱 31 px の上端・下端が切りつけの範囲から 6〜20 px 外れた時に外れる）。試作の機体は背が違うので、形の上端・下端を範囲の端から ±6 px ずらして見る（〔訂正 設計の見直し 62〕前は足もとの差で見ていた）
+{ const S0 = at => { const { w, s } = mk(27); run(w, 60); const c = s.qzp[0], m = w.m; s.pull = 0; m.vx = m.vy = 0; c.ph = 'charge'; c.vx = c.vy = 0; c.x = m.x - 194 * S.PXM;
+    const X = [...Array(61).keys()].map(i => m.x + (i - 30) * 0.1), ys = []; for (let y = m.y - 6; y < m.y + 6; y += 0.05) if (X.some(x => S.bodyHit(m, m.P, x, y))) ys.push(y);
+    c.y = at(ys[0], ys[ys.length - 1], S.PXM); for (const q of s.qzp.slice(1)) q.qg = null; w.shots = [];
     m.hp = m.hpMax = 1e9; let n = 0; const h0 = m.hp; for (let f = 0; f < 60; f++) { const h = m.hp; frame(w, {}); if (m.hp < h) n++; } return [n, Math.round((h0 - m.hp) / w.dmgJ)]; };
-  const R = [-54, -34, 0, 20, 55].map(S0);
-  say(R.map(r => r[0]).join() === '0,1,1,1,0', 'QZ の切りつけ：芯と自機の足もとの縦の差 −54・−34・0・20・55 px で当たる回数 ' + R.map(r => r[0]).join('・') + '（原作 0・1・1・1・0）、傷 ' + R.map(r => r[1]).join('・') + '（原作 1722）'); }
+  const R = [(lo, hi, u) => hi + (4 + 6) * u, (lo, hi, u) => hi + (4 - 6) * u, (lo, hi) => (lo + hi) / 2, (lo, hi, u) => lo - (52 - 6) * u, (lo, hi, u) => lo - (52 + 6) * u].map(S0);
+  say(R.map(r => r[0]).join() === '0,1,1,1,0' && R.every(r => !r[0] || r[1] === 1722), 'QZ の切りつけ：機体の上端が範囲の下 6 px・範囲に 6 px 入る・真ん中・下端が 6 px 入る・上 6 px で当たる回数 ' + R.map(r => r[0]).join('・') + '（原作 0・1・1・1・0）、傷 ' + R.map(r => r[1]).join('・') + '（原作 1722）'); }
 { const { w, s } = mk(27); w.ghost = 1; let ph, t = 0; const L = {}; run(w, 60 * 75, () => { const c = s.qzp && s.qzp[0]; s.pull = 0; if (!c) return; if (c.ph !== ph) { if (ph) (L[ph] = L[ph] || []).push(t); ph = c.ph; t = 0; } t++; });
   say(L.slow && L.slow.every(n => n === 56) && L.charge && L.charge.some(n => Math.abs(n - 110) <= 1) && s.qz.ar === 57, 'QZ の段の長さ：' + JSON.stringify(L) + '（原作 slow 56・charge 110・rest 120・run 240〜496・adrift 300〜556。はじめの run は任務の時計 30 まで進まない）、本体の装甲の行 ' + s.qz.ar); }
 // 51. 画面の中心から離れられる範囲（表 L2TIE。検証 326.2。試作 360）：回す種類は反対の端へ、止める種類は同じ側の端で止まり縦は中心へ。広さは R16 630×440・R21 600×400・ほか 640×448、R16 は画面の左の端 7680 px から放す
