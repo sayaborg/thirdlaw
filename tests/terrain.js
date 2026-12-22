@@ -23,3 +23,8 @@ for (const [id, x0] of [['l2:5', 3765], ['l2:6', 693]]) { // 任務 5・6 の始
 { // ステージ1 の坂（tools/make_stage1.py。試作 356）：坂の四角の真ん中で、面の高さが両端の真ん中になる（前は階段の段を坂とみなしてつないでいた）
   const D = require('../src/stage1.js').STAGE1, q = D.rects.filter(r => r.length > 5 && r[5] !== r[6] && r.length < 8); S.setSolids(require('../src/stage1.js').stage1Solids(PX));
   const gap = q.map(r => { const x = (r[0] + r[2]) / 2, y = (r[5] + r[6]) / 2, at = v => S.solidAt((x - D.px0) * PX, (D.py0 - v) * PX); return at(y + 1) && !at(y - 1); }); say(!q.length || gap.every(Boolean), 'ステージ1 の坂 ' + q.length + ' ます：面の高さが原作の表のとおり ' + gap.filter(Boolean).length); }
+{ // ヴァルケンの場面 10 の、下が空いている 88 の床（検証 325.4。横 2700・床 688、下の地面 736）：下から噴いて昇ると抜けて上に立ち、下とジャンプでも降りない
+  const s = play('v:10').st; s.solids(); const w = S.newWorld(), m = w.m, X = s.X(2700), Y = s.Y(688), foot = () => Math.min(m.feet[0].y, m.feet[1].y), dx = X - m.x, dy = Y - 47 * PX - foot(); m.x += dx; m.y += dy; for (const q of m.feet) { q.x += dx; q.y += dy; }
+  let hi = -99; const go = (n, inp) => { for (let k = 0; k < n * 4; k++) { S.step(w, Object.assign({ mx: 0, aimX: m.x + 20, aimY: m.y }, inp && inp(k)), 1 / 240); hi = Math.max(hi, (foot() - Y) / PX); } return (foot() - Y) / PX; };
+  const low = go(60), on = (go(60, k => ({ jump: true, jumpPressed: k === 0 })), go(200)), dn = Math.min(go(30, () => ({ crouch: true })), go(20, k => ({ crouch: true, jump: true, jumpPressed: k === 0 })), go(120));
+  say(low < -40 && hi > 1 && Math.abs(on) < 1 && Math.abs(dn) < 1, '場面 10 の 88 の床：床の下 ' + low.toFixed(0) + ' px から噴いて、足は床の ' + hi.toFixed(0) + ' px 上まで抜け、立った高さの差 ' + on.toFixed(1) + ' px、下とジャンプのあと ' + dn.toFixed(1) + ' px（原作：抜けて上に立つ）'); }

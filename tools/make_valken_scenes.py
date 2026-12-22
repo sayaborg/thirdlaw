@@ -8,7 +8,7 @@ import numpy as np
 import tiles
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sc = os.path.join(root, 'assets', 'original', 'romdata', 'scenes')
-rects_of = lambda A: tiles.rects(*A.shape, lambda c, r: tiles.valken(int(A[r, c])))
+rects_of = lambda A: tiles.rects(*A.shape, tiles.valken_map(A))
 info = json.load(open(os.path.join(sc, 'info.json')))
 # 場面 → ステージ（解析 15〜20）。重力：場面 4（艦の外壁）は無重力＋磁石の靴。5・6（大気圏突入）は原作では落ちていく場面で、ここでは選んだ重力のまま（仮）
 NAMES = {4: '3 アーク・ノバ（外壁・エンジン）', 5: '4 大気圏突入（前）', 6: '4 大気圏突入（後）', 7: '5 黄昏の追撃', 9: '6 銃火山脈（1）', 10: '6 銃火山脈（2）', 11: '6 銃火山脈（3）',
