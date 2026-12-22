@@ -31,3 +31,20 @@ for fn in sys.argv[1:]:
 un = [g for g in G.values() if not any('%07X' % v in full or '%04X' % (v & 65535) in tail for _, v, _ in g)]
 print('組', len(G), '文書に無い組', len(un))
 for g in sorted(un): print('  ', ' '.join('m%s:%04X←%04X' % (n, v & 65535, a & 65535) for n, v, a in g))
+# 番地の表（検証 328）：$060Axxxx を指す語が 3 つ以上続く所を表と見て、指す先のコードのうち、文書に無く、上の「段」でも拾っていない組を出す
+seen = {m2 for m2 in G}; H = {}
+for fn in sys.argv[1:]:
+    m = open(fn, 'rb').read(); n = re.search(r'm(\d)', os.path.basename(fn)).group(1); W = lambda a: struct.unpack_from('>I', m, a - B)[0]
+    a = 0x060A0000
+    while a < 0x060AFFF0:
+        k = 0
+        while a + 4 * k < 0x060B0000 and 0x060A0000 <= W(a + 4 * k) < 0x060B0000 and W(a + 4 * k) % 2 == 0: k += 1
+        if k >= 3:
+            for i in range(k):
+                v = W(a + 4 * i); c = m[v - B:v - B + 24]; h = struct.unpack_from('>H', c)[0]
+                if c not in seen and h not in (0, 0xFFFF): H.setdefault(c, []).append((n, v, a))
+        a += 4 * max(k, 1)
+OPS = lambda c: any(c[i:i + 2] in (b'\x4f\x22', b'\x00\x0b', b'\x4e\x0b', b'\x4c\x2b') for i in range(0, 24, 2)) or c[0] in (0x4F, 0xD0, 0xD1, 0xDE, 0xE0, 0x85, 0x84)   # コードらしい頭（sts.l pr・rts・jsr・定数や欄を読む）
+un = [g for c, g in H.items() if OPS(c) and not any('%07X' % v in full or '%04X' % (v & 65535) in tail for _, v, _ in g)]
+print('表から引く先の組', len(H), 'コードらしく文書に無い', len(un))
+for g in sorted(un): print('  ', ' '.join('m%s:%04X(表%04X)' % (n, v & 65535, a & 65535) for n, v, a in g[:4]))
