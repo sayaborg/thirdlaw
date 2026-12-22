@@ -13,6 +13,9 @@ use_local = os.path.exists(local_art) and '--placeholder' not in sys.argv
 art_path = local_art if use_local else placeholder
 name = 'thirdlaw_dev.html' if use_local else 'thirdlaw.html'
 page = rd('src/page.html')
+import re as _re0
+VER = max(int(n) for n in _re0.findall(r'^- \*\*試作 (\d+)', rd('docs/STATUS.md'), _re0.M))   # 試作の番号の出どころは docs/STATUS.md の記録だけ（いちばん新しい項）。〔試作 343〕前は page.html に手で書いていて、316 のまま 342 まで進んだ
+assert page.count('/*VER*/') == 2; page = page.replace('/*VER*/', str(VER))
 for key in ('/*ART*/', '/*SIM*/', '/*STAGE*/'):
     assert page.count(key) == 1, key
 s1data = os.path.join(root, 'assets', 'original', 'stage1data.js')   # ステージ1 の当たりと配置（原作から取り出したもの。なければ仮の地形 s1ph）

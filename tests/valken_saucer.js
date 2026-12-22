@@ -3,11 +3,11 @@
 const A = require('../src/sim.js'), S = require('../src/stage1boss.js'), ST = require('../src/stage1.js').STAGE1;
 const t0 = ST.objs.find(o => o[0] === S.SAUCER.kind);
 if (!t0) { console.log('仕掛けが無い（仮の地形）。とばす'); process.exit(0); }
-const w = { m: { x: S.X(t0[1] + 128), y: S.Y(t0[2] + 112), ev: [] }, enemies: [], shots: [] }; S.init(w);
+const w = { m: { x: S.X(t0[1] + 128), y: S.Y(t0[2] + 112), vx: 0, vy: 0, facing: 1, ev: [] }, enemies: [], shots: [] }; S.init(w);
 let first = 0;
 for (let f = 1; f <= 2 * 32768 + 2; f++) { S.step(w, 1 / 60); if (!first && w.enemies.some(e => e.type === 'saucer')) first = f; }
 // 1 回の呼び出しで原作の 1 フレーム（前は拍子の端数 acc を秒で書きこんでいた。段階 3 で拍子はフレームで数える）
-const L = w.m.x / A.PXM + 968 + ST.px0 - 128, T = ST.py0 - w.m.y / A.PXM - 112;
+const L = w.st.camL, T = w.st.camT;   // 画面の左上（検証 148。試作 343）
 const at = w.enemies.filter(e => e.type === 'saucer').map(e => [Math.round(e.x / A.PXM + 968 + ST.px0 - L), Math.round(ST.py0 - e.y / A.PXM - T)]);
 const ok = first === 32768 && at.length >= 2 && at.every(p => p[0] === -16 && p[1] >= 64 && p[1] <= 191);
 console.log('最初に出たフレーム ' + first + '（原作 32768）、出た数 ' + at.length + '、画面に対する位置 ' + JSON.stringify(at.slice(0, 4)) + '　' + (ok ? 'OK' : 'NG'));
