@@ -15,10 +15,10 @@ const out = [];
   out.push('隔壁：歩いて止まった x ' + x1.toFixed(0) + '（隔壁 344）、撃って ' + (alive ? '壊れない' : '壊れた') + '、そのあと x ' + s.mx(m.x).toFixed(0));
 }
 { // 丸い部屋：入ると無重力、レーザー、発射機を壊すと重力が戻り床が開く
-  const w = mkw('inn'), s = w.st, m = w.m; w.god = true; put(w, 1560, 130); run(w, 0.5, () => ({ mx: 1 })); put(w, 1640, 130);
+  const w = mkw('inn'), s = w.st, m = w.m; w.god = true; put(w, 1560, 130); run(w, 0.5, () => ({ mx: 1 })); put(w, 1670, 130);
   for (let k = 0; k < 600 && !s.room; k++) run(w, 1 / 60, () => ({}));
   // 傷は部屋が動き出した時から数える（試作 214：傷のあとの無敵 24 f が入ったので、無敵のあいだの傷を数えないと、そのあと 24 f の傷が消えて見える）
-  w.god = false; S.fullHp(w, 99999); run(w, 1, () => ({ mx: 0.3 })); const g1 = S.getG(), on = s.room && s.room.on;
+  w.god = false; S.fullHp(w, 99999); run(w, 1, () => ({})); const g1 = S.getG(), on = s.room && s.room.on;
   run(w, 4, () => ({})); const laserDmg = +(99999 - S.hpN(w)).toFixed(6); S.fullHp(w, 256); w.god = true;
   // 発射機を撃つ（主砲も使う）
   let t = 0; while (t < 90 && s.room.L.some(e => e.hp > 0)) { const tg = s.room.L.find(e => e.hp > 0); run(w, 0.5, () => ({ fire: true, cannon: true, aimX: tg.x, aimY: tg.y })); t += 0.5; }
@@ -27,7 +27,7 @@ const out = [];
   out.push('丸い部屋：入って ' + (on ? '動き出した' : '動かない') + '、重力 ' + g1 + '、動き出してから 5 秒の傷 ' + laserDmg + '、発射機 ' + (killed ? tKill.toFixed(0) + ' 秒で 2 基とも壊した' : '壊せない') + '、重力 ' + g2 + '、床の扉 ' + (open ? '開いた' : '閉じたまま') + '、自機 y ' + s.my(m.y).toFixed(0));
 }
 { // 丸い部屋の発射機の弾（$84:B59C。検証 131.1。試作 290）：113 f ごと、16 方向、発射機から 12 px、16 f 止まって 2 px/f、傷 10、盾を通る。レーザーの段は撃たない
-  const w = mkw('inn'), s = w.st, m = w.m; w.god = true; put(w, 1560, 130); run(w, 0.5, () => ({ mx: 1 })); put(w, 1640, 130);
+  const w = mkw('inn'), s = w.st, m = w.m; w.god = true; put(w, 1560, 130); run(w, 0.5, () => ({ mx: 1 })); put(w, 1670, 130);
   for (let k = 0; k < 600 && !(s.room && s.room.on); k++) run(w, 1 / 60, () => ({}));
   const R = s.room, seen = new Map(), log = []; let f = 0;
   for (; f < 60 * 12; f++) { run(w, 1 / 60, () => ({})); for (const q of w.shots) if (q.mv === 'laun' && !seen.has(q)) { const e = R.L.reduce((a, b) => Math.hypot(b.x - q.x, b.y - q.y) < Math.hypot(a.x - q.x, a.y - q.y) ? b : a);
@@ -54,9 +54,9 @@ const out = [];
   out.push('通路のミサイル：' + r.join('／'));
 }
 { // 脚の多い敵（種類 52。解析 81）：歩く 96 f・撃つ 80 f（24・32・40・48 f 目に 4 発）、64 f ごとに向き、256 f ごとに跳ぶ
-  const w = mkw('inn'), s = w.st, m = w.m; w.god = true; put(w, 1060, 1016); run(w, 0.5, () => ({}));
+  const w = mkw('inn'), s = w.st, m = w.m; w.god = true; put(w, 1010, 1016); run(w, 0.5, () => ({})); const X0 = m.x, Y0 = m.y;   // 自機はその場に置いておく（〔訂正 試作 348〕前は撃たれて流れ、敵が画面の外に出ていた。画面の外の弾は消える）
   const e = w.enemies.find(q => q.art === 's3walk' && Math.abs(s.mx(q.x) - 936) < 200); let shots = 0, jumps = 0, vmax = 0, ph = e ? e.ph : -1, chg = [], air = false;
-  if (e) for (let f = 0; f < 60 * 12; f++) { const seen = new Set(w.shots); run(w, 1 / 60, () => ({})); if (e.hp <= 0) break; shots += w.shots.filter(o => !seen.has(o) && !o.own && Math.hypot(o.x - e.x, o.y - e.y) < 16 * PX).length; const gr = e.wv !== undefined ? e.grounded : e.w && e.w.m.feet.some(q => q.st !== 'AIR'), v = e.wv !== undefined ? Math.abs(e.wv) : e.w ? Math.abs(e.w.m.vx) / (S.PXM * 60) : 0; vmax = Math.max(vmax, v); if (e.ph !== ph) { chg.push(f); ph = e.ph; } if (!gr && !air) jumps++; air = !gr; }
+  if (e) for (let f = 0; f < 60 * 12; f++) { const seen = new Set(w.shots); run(w, 1 / 60, () => ({})); m.x = X0; m.y = Y0; m.vx = m.vy = 0; if (e.hp <= 0) break; shots += w.shots.filter(o => !seen.has(o) && !o.own && Math.hypot(o.x - e.x, o.y - e.y) < 16 * PX).length; const gr = e.wv !== undefined ? e.grounded : e.w && e.w.m.feet.some(q => q.st !== 'AIR'), v = e.wv !== undefined ? Math.abs(e.wv) : e.w ? Math.abs(e.w.m.vx) / (S.PXM * 60) : 0; vmax = Math.max(vmax, v); if (e.ph !== ph) { chg.push(f); ph = e.ph; } if (!gr && !air) jumps++; air = !gr; }
   const per = chg.slice(1).map((f, i) => f - chg[i]);
   out.push('脚の多い敵：' + (e ? '12 秒で段の長さ ' + per.slice(0, 4).join('・') + ' f、この敵の弾 ' + shots + ' 発、跳んだ ' + jumps + ' 回、歩きの最高 ' + vmax.toFixed(3) + ' px／f' : '見つからない'));
 }

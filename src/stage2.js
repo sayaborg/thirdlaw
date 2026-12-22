@@ -160,7 +160,7 @@ const S2 = (function () {
     },
     e28(w, e, s, m, psx, psy) { // 後ろから体当たりする敵（$82:AE44→AE65→AE77→AE84。検証 105.3）：4 段とも E70F（表 $83:9CC4、上限なし）。縦の目標はいつも自機の縦
       //  段 0：画面の左の外から右へ 2 px／f で入り、目標の横 32 へ寄る（E28.in。〔訂正 試作 343〕前は速さ 0・目標は今の位置だった）。終わると横の速さを 3 px／f、目標の横を E28.x に。段 1：横の速さが負になるまで。段 2：E28.stop f、目標の横＝今の位置。段 3：目標＝自機
-      //  〔訂正 試作 277〕前は「待ち時間と追う速さは近似」（e.vx − 0.045、縦は差 × 0.1 を ±1.5、横 ±0.08・±3 の切り、240 f で左へ去る）。段 0 の長さは ＋12 の数え 64 → 65 f（検証 154.1。プ）。段 2 で撃つ（組 $2A）のは入れていない【未】
+      //  〔訂正 試作 277〕前は「待ち時間と追う速さは近似」（e.vx − 0.045、縦は差 × 0.1 を ±1.5、横 ±0.08・±3 の切り、240 f で左へ去る）。段 0 の長さは ＋12 の数え 64 → 65 f（検証 154.1。プ）。〔訂正 試作 348〕「段 2 で撃つ（組 $2A）」は誤り：$84:9D33 は飾りの枠（$84:8169）に絵を出す共通の処理で、弾は出さない（プ）
       if (e.ph === 0) { if (e.age > E28.wait) { e.ph = 1; e.age = 0; e.vx = E28.v; e.tx = E28.x; } }
       else if (e.ph === 1) { if (e.vx < 0) { e.ph = 2; e.age = 0; } }
       else if (e.ph === 2) { e.tx = e.sx; if (e.age >= E28.stop) { e.ph = 3; e.age = 0; } }
@@ -278,8 +278,8 @@ const S2 = (function () {
       s.v = s.camL < SLOW0 ? SCROLL : Math.max(6, Math.sqrt(Math.max(0, 2 * (SCROLL * SCROLL / (2 * (GATE - SLOW0))) * (GATE - s.camL))));
       s.camL += s.v * dt; w.refVx = s.v * PX;
       if (s.camL >= GATE) { s.camL = GATE; s.phase = 2; w.refVx = 0; say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
-    } else { // 後半：カメラは自機を追う（VM.view・VM.follow。ほかの面と同じ）
-      VM.follow(s, VM.view(m.x / PX, H - m.y / PX, m.facing, [s.boss ? BOSS_L : GATE, s.boss ? BOSS_R : OFF + D.W - 256, 0, D.H - 224]), m.vx / PX, m.vy / PX, dt);
+    } else { // 後半：カメラは自機を追う（VM.follow。ほかの面と同じ）。ボスが出てからは、向きによらず自機を横 48 に（型 A。$84:A59A）
+      VM.follow(s, m, [m.x / PX, H - m.y / PX], s.boss ? { x: 48, y: 144 } : VM.EYE.turn, [s.boss ? BOSS_L : GATE, s.boss ? BOSS_R : OFF + D.W - 256, 0, D.H - 224], dt * FPS);
     }
     if (w.ghost && s.phase === 2) { // 無敵（試験用）は地形をすり抜けるので、マップの外へ出ないように位置で止める
       const x0 = X(s.boss ? BOSS_L + 12 : GATE - 60), x1 = X((s.boss ? BOSS_R + 256 : OFF + D.W) - 16), y0 = Y(D.H - 16), y1 = Y(16);
