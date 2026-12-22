@@ -73,6 +73,7 @@ echo "== 敵の武器（ヴァルケンの敵メカ：原作／一式）"; node 
 echo "== レイノス2 の任務 2・6（基地の中・落石・人型の機体）"; node l2_missions.js
 echo "== レイノス2 の宇宙の敵・戦車・任務 6 の最後（解析 55）"; node l2_space.js
 echo "== レイノス2 の武器（表の全部。間・込め直し・1 回の弾・40 px の傷・反動）"; node l2_weapons.js
+echo "== レイノス2 の誘導弾・続く爆発・武器ごとの画面の倍率（検証 296・297.3）"; node l2_missiles.js
 echo "== 動きの物差し（機体 10 × 重力 6 × 地形 3 の照合の値。変わったら node motion_matrix.js の表を docs/handoff/measure/ の前の表と比べる）"; node motion_matrix.js | tail -1
 if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 描画の照合（全部の面 × 600 フレームの描く命令。変わったら node draw_hash.js --stages を直す前の HTML と比べる）"; node draw_hash.js; fi
 ITEMS
