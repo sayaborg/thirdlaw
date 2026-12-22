@@ -406,29 +406,14 @@ const ART = /*ART*/;
     const gy = Math.round(ay(D.sup ? D.ys : Math.min(...m.feet.map(f => f.y))));   // 力の表示の基準の高さ：支えている足の高さ。空中では低いほうの足（前は 0 にしていて、地面の高さが 0 でない面で印が離れた所に出た）
     // ── 機体：部品ごとに位置と回転を高解像度で置く（補間なし）──
     const spr = (img, wx, wy, ang, px, py, mirror, sc = 1) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, -px, -py); g.restore(); };
-    const ik = (hj, ft) => {
-      const L1 = m.P.thigh, L2 = m.P.shin; let ax_ = ft.x, ay_ = ft.y + m.P.ankle, dx = ax_ - hj[0], dy = ay_ - hj[1], d = Math.hypot(dx, dy) || 1e-6;
-      const dd = clamp(d, L2 - L1 + 0.03, L1 + L2 - 0.008); if (dd !== d) { ax_ = hj[0] + dx / d * dd; ay_ = hj[1] + dy / d * dd; }
-      const beta = Math.atan2((ax_ - hj[0]) * f, hj[1] - ay_), a1 = beta + Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1)); // 自機は正関節：膝は前へ出る（敵メカ 2 種は逆関節で、下の leg は「−」）
-      const kx = hj[0] + L1 * Math.sin(a1) * f, ky = hj[1] - L1 * Math.cos(a1), a2 = Math.atan2((ax_ - kx) * f, ky - ay_);
-      if (ft.st !== 'AIR' && !(m.getup > 0) && Math.abs(wrap(m.th)) < 0.9) return { a1, a2, kx, ky, ax: ax_, ay: ay_ };
-      // 足が地面を離れているとき、倒れているとき、起き上がりの途中は、関節の可動域の中で描く：股関節は胴体に対して ±90°、膝は 0〜150°（すねは大腿より前へは折れない）。
-      // 接地中（歩き・ローラー）は足の位置を優先して、今までどおり描く（歩きを作り直すときに可動域を入れる）
-      const tb = m.th * f, c1 = tb + clamp(wrap(a1 - tb), -Math.PI / 2, Math.PI / 2), c2 = c1 - clamp(wrap(c1 - a2), 0, 150 * Math.PI / 180);
-      const k2x = hj[0] + L1 * Math.sin(c1) * f, k2y = hj[1] - L1 * Math.cos(c1);
-      return { a1: c1, a2: c2, kx: k2x, ky: k2y, ax: k2x + L2 * Math.sin(c2) * f, ay: k2y - L2 * Math.cos(c2) };
-    };
     const legArt = (ft, far, side) => {
-      let hj = fr.hip; const q = ik(hj, ft), k = far ? 'f' : 'n', mir = f < 0;
+      let hj = fr.hip; const q = legPose(m, ft), k = far ? 'f' : 'n', mir = f < 0;
       const dz = side * 2 * PXM * f; // 擬似3Dの描画規則：手前のものは 2 px 後ろ（右向きなら左）、奥のものは 2 px 前へ
       hj = [hj[0] + dz, hj[1]]; q.kx += dz; q.ax += dz;
       // 関節位置（脚の絵の中）：股関節 (7.5,2)、膝 (12,10)、足首 (8.5,19.5)。原作の立ち姿での傾きを差し引いて回す
       bones.push({ far, pts: [hj, [q.kx, q.ky], [q.ax, q.ay]], foot: [[q.ax - (f > 0 ? m.P.heel : m.P.toe), q.ay - m.P.ankle], [q.ax + (f > 0 ? m.P.toe : m.P.heel), q.ay - m.P.ankle]] });
-      sprV(IMG['thigh' + k], hj[0], hj[1], q.a1 - 0.5124, 7.5, 2, mir); // 空中では足首も力を抜き、つま先が下がる。地面が近づくと水平に戻す
-      // 空中では足首も力を抜き、つま先がすねの延長近くまで下がる。地面が近づくと水平に戻す
-      let droop = 0;
-      if (!D.sup || ft.st === 'AIR') { const gap = (q.ay - m.P.ankle) - groundAt(q.ax, q.ay + 0.1); droop = clamp((gap - 0.15) / 0.9, 0, 1); }
-      sprV(IMG['foot' + k], q.ax, q.ay, droop * (q.a2 + 0.3529 - 1.25), 8.5, 19.5, mir); sprV(IMG['shin' + k], q.kx, q.ky, q.a2 + 0.3529, 12, 10, mir);
+      sprV(IMG['thigh' + k], hj[0], hj[1], q.a1 - 0.5124, 7.5, 2, mir);
+      sprV(IMG['foot' + k], q.ax, q.ay, q.foot, 8.5, 19.5, mir); sprV(IMG['shin' + k], q.kx, q.ky, q.a2 + 0.3529, 12, 10, mir);
       if (ft.st === 'RL') { R(ax(q.ax - 0.6) - 1, ay(q.ay - m.P.ankle) - 1, 2, 2, '#15181c'); R(ax(q.ax + 0.6) - 1, ay(q.ay - m.P.ankle) - 1, 2, 2, '#15181c'); }
     };
     bones.length = 0;
@@ -456,17 +441,14 @@ const ART = /*ART*/;
     // 敵メカ（2種とも逆関節）：自機と同じく、物理で動く脚を逆運動学で描く。関節の位置は調整画面で決めた値
     const MECH_ART = {
       suit: { pre: 'e10', hip: [16.5, 6], knee: [5.5, 15], ank: [13.5, 21], r1: -0.8851, r2: 0.9273, com: [14, 13] },
-      leynos: { pre: 'ly', hip: [17, 18.5], knee: [19, 23.5], ank: [16, 29], r1: 0.3805, r2: -0.4993, com: [15, 10], ks: 1, sc: 0.19 / PX }, // レイノス自機：順関節。絵の 1 px ＝ 19 cm なので、画面では 19÷14 倍で描く
+      leynos: { pre: 'ly', hip: [17, 18.5], knee: [19, 23.5], ank: [16, 29], r1: 0.3805, r2: -0.4993, com: [15, 10], sc: 0.19 / PX }, // レイノス自機：順関節。絵の 1 px ＝ 19 cm なので、画面では 19÷14 倍で描く
       walker: { pre: 'e1a', hip: [8.5, 11.5], knee: [2.5, 20.5], ank: [12.5, 28], r1: -0.5880, r2: 0.9273, com: [17, 16], over: ['e1ashield', 25, 11] }, // 盾は胴体に固定、手前の脚より前
     };
     const drawSuit = en => {
       const A = MECH_ART[en.type], em = en.w.m, EP = em.P, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
       const leg = (ft, far, side) => {
-        const L1 = EP.thigh, L2 = EP.shin, sc = A.sc || 1, dz = side * 2 * PX * sc * f2, hj = fr2.hip; let ax_ = ft.x, ay_ = ft.y + EP.ankle, dx = ax_ - hj[0], dy = ay_ - hj[1], d = Math.hypot(dx, dy) || 1e-6;
-        const dd = clamp(d, Math.abs(L2 - L1) + 0.03, L1 + L2 - 0.008); if (dd !== d) { ax_ = hj[0] + dx / d * dd; ay_ = hj[1] + dy / d * dd; }
-        const beta = Math.atan2((ax_ - hj[0]) * f2, hj[1] - ay_), a1 = beta + (A.ks || -1) * Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1));
-        const kx = hj[0] + L1 * Math.sin(a1) * f2, ky = hj[1] - L1 * Math.cos(a1), a2 = Math.atan2((ax_ - kx) * f2, ky - ay_), k = far ? 'f' : 'n';
-        spr(IMG[A.pre + 'foot' + k], ax_ + dz, ay_, 0, A.ank[0], A.ank[1], mir, sc); spr(IMG[A.pre + 'shin' + k], kx + dz, ky, a2 - A.r2, A.knee[0], A.knee[1], mir, sc); spr(IMG[A.pre + 'thigh' + k], hj[0] + dz, hj[1], a1 - A.r1, A.hip[0], A.hip[1], mir, sc);
+        const sc = A.sc || 1, dz = side * 2 * PX * sc * f2, hj = fr2.hip, k = far ? 'f' : 'n', { a1, a2, foot, kx, ky, ax: ax_, ay: ay_ } = legPose(em, ft);
+        spr(IMG[A.pre + 'foot' + k], ax_ + dz, ay_, foot, A.ank[0], A.ank[1], mir, sc); spr(IMG[A.pre + 'shin' + k], kx + dz, ky, a2 - A.r2, A.knee[0], A.knee[1], mir, sc); spr(IMG[A.pre + 'thigh' + k], hj[0] + dz, hj[1], a1 - A.r1, A.hip[0], A.hip[1], mir, sc);
         if (showJ) { PL(ax(hj[0] + dz), ay(hj[1]), ax(kx + dz), ay(ky), far ? '#7a5fa8' : '#d7a8ff', 1); PL(ax(kx + dz), ay(ky), ax(ax_ + dz), ay(ay_), far ? '#7a5fa8' : '#d7a8ff', 1); }
       };
       const ord = f2 > 0 ? [1, 0] : [0, 1];

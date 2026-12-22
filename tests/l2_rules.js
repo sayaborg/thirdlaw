@@ -35,8 +35,8 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 5. 試合の 2 人目の組の間（検証 31・230 章。〔試作 340〕足の段 HUM.d2）：撃つ 60 → 待つ（速く 53〜180＋止まる 11）と歩く（60〜240）を交互に。跳ぶと、歩きからは着地のあとすぐ撃つ、速くからは速くに戻る
 { const { w, s } = mk(23); w.ghost = 1; s.round = 1; s.wait = 1; const seq = []; let cur = null, len = 0;
   run(w, 60 * 80, () => { const e = s.foe, q = e && e.plan; if (!q) return; e.hp = e.hp0; if (q.ph !== cur) { if (cur) seq.push([cur, len]); cur = q.ph; len = 0; } len++; });
-  const segs = []; let g = null; for (const [p, n] of seq) { if (p === 'burst') { if (g) segs.push(g); g = []; segs.push([[p, n]]); } else if (g && p !== 'pick') g.push([p, n]); }   // 選ぶ 1 拍（原作 $060A4714 も 1 f）は数えない
-  const body = segs.filter(x => x[0][0] !== 'burst' && x.length), bursts = segs.filter(x => x[0][0] === 'burst').slice(0, -1);
+  const segs = []; let g = null; for (const [p, n] of seq) { if (p === 'burst') { if (g) segs.push(g); g = []; segs.push([[p, n]]); } else if (g && p !== 'pick') g.push([p, n]); }   // 選ぶ 1 拍（原作 $060A4714 も 1 f）は数えない。撃っている間に足場から外れて落ちた組（fall で始まる）は、間の選び方ではないので見ない（設計の見直し 56）
+  const body = segs.filter(x => x[0][0] !== 'burst' && x[0][0] !== 'fall'), bursts = segs.filter((x, i) => x[0][0] === 'burst' && !(segs[i + 1] && segs[i + 1][0][0] === 'fall')).slice(0, -1);
   const plain = body.filter(x => !x.some(p => p[0] === 'crouch')), hopped = body.filter(x => x.some(p => p[0] === 'crouch'));
   const firstOf = body.map(x => x[0][0]), altOk = firstOf.every((p, i) => p === firstOf[0] ? i % 2 === 0 : i % 2 === 1);
   const plainOk = plain.every(x => x[0][0] === 'dash' ? x.length === 2 && x[0][1] >= 53 && x[0][1] <= 180 && x[1][0] === 'stop' && x[1][1] === 11 : x.length === 1 && x[0][1] % 60 === 0 && x[0][1] <= 240);
