@@ -28,7 +28,7 @@ const key = (code, down) => (listeners[down ? 'keydown' : 'keyup'] || []).forEac
 els.cv._l.mousemove.forEach(f => f({ clientX: 600, clientY: 300 }));
 key('KeyD', true); frames(240); key('KeyD', false); key('Space', true); frames(60); key('Space', false); frames(60);
 console.log('ステージ1：360 フレーム 動いた。速度の表示「' + els.hSpd.textContent + '」');
-const has2 = vm.runInContext('typeof STAGE2 !== "undefined" && !!STAGE2', ctx);
+const has2 = vm.runInContext('!!DATA.STAGE2', ctx);
 if (has2) {
   els.selStage.value = 'v:1'; els.selStage._l.change.forEach(f => f({ target: els.selStage }));
   frames(60); key('KeyW', true); frames(90); key('KeyW', false); key('KeyG', true); key('KeyG', false);
@@ -36,7 +36,7 @@ if (has2) {
   frames(3200);
   console.log('ステージ2：' + (60 + 90 + 3200) + ' フレーム 動いた。状態「' + els.hMode.textContent + '」 ' + els.hZg.textContent + '　表示「' + els.msg.textContent + '」');
 } else console.log('ステージ2：この版には原作のデータがないので、選べない（確認のみ）');
-const has3 = vm.runInContext('typeof STAGE3 !== "undefined" && !!STAGE3', ctx);
+const has3 = vm.runInContext('!!DATA.STAGE3', ctx);
 if (has3) for (const v of ['v:2', 'v:3']) {
   els.selStage.value = v; els.selStage._l.change.forEach(f => f({ target: els.selStage }));
   key('KeyD', true); frames(600); key('KeyD', false); key('Space', true); frames(30); key('Space', false); frames(600);

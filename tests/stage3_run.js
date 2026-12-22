@@ -2,7 +2,7 @@
 //   node tests/stage3_run.js [out|inn|both] [秒]
 // 無敵（傷を受けない）で回す。無重力では無敵は地形をすり抜けるので、無重力の区間は当たりを有効にしたまま傷だけ消す。
 // 確かめること：外は扉まで行けて中へ入れるか、中は最後（格納庫の先）まで行けるか、途中で止まった場所。
-const S = require('../src/sim.js'), S3 = require('../src/stage3.js'), { STAGE3 } = require('../assets/original/stage3data.js');
+const S = require('../src/sim.js'), S3 = require('../src/stage3.js'), { STAGE3 } = require('../src/data.js');
 const which = process.argv[2] || 'both', LIM = parseFloat(process.argv[3] || '600'), PX = S.PXM, DT = 1 / 240;
 function pathFor(sc, from, to) { // 8 px の格子で、機体（幅 ±9 px、足元から上 40 px）が入る所をつなぐ
   const d = STAGE3[sc], H = d.H, W = d.W, cw = Math.ceil(W / 8), ch = Math.ceil(H / 8);

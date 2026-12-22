@@ -8,7 +8,7 @@ const VS = (function () {
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap・tlist）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const ST3 = node ? require('./stage3.js') : S3;   // ステージ3 と歩兵の動き（infStep）を共にする
-  const D = node ? require('../assets/original/vscenes.js').VSCENES : (typeof VSCENES !== 'undefined' ? VSCENES : null);
+  const D = (node ? require('./data.js') : DATA).VSCENES;
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v'), MAG = 9.8;   // 換算は作品の単位の表から（sim.js の gameUnits）。レイノス2 の任務も同じ値（GAME_U.l2.px ＝ PXM）。作品ごとのファイルに分けたら、レイノス2 は gameUnits('l2')   // 磁石の靴：ステージ3 の外と同じ強さ（ユーザーの決定）
   function init(w, n) {
     const sc = SCN[n]; A.setGame(w, sc.game);   // 作品は場面の表の欄 game（ヴァルケンの場面はこのファイル、レイノス2 の任務は l2scene.js が入れる）

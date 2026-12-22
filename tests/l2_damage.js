@@ -12,7 +12,7 @@ for (const d of [40, 100, 140]) { const r = mg(d); console.log('MG-120 で的（
 S.setWorld(S.G0); S.setEnemies([]);
 const out = [];
 for (const age of [0, 3, 10]) { const w = S.newWorld(), m = w.m; for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
-  S.setGame(w, 'l2'); S.fullHp(w, 700); const me = require('../assets/original/vscenes.js').L2ARMOR.me; w.armOf = t => t === m ? me : null; w.shots.push({ x: m.x + 0.5, y: m.y, vx: -1, vy: 0, life: 1, big: 1, own: 0, pw: [457, 400, 114], pt: 0, wdB: [2, 4], age: age - 1 });
+  S.setGame(w, 'l2'); S.fullHp(w, 700); const me = require('../src/data.js').L2ARMOR.me; w.armOf = t => t === m ? me : null; w.shots.push({ x: m.x + 0.5, y: m.y, vx: -1, vy: 0, life: 1, big: 1, own: 0, pw: [457, 400, 114], pt: 0, wdB: [2, 4], age: age - 1 });
   const h0 = m.hp; for (let i = 0; i < 8; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt); out.push('出て ' + age + ' f：' + Math.round((h0 - m.hp) / w.dmgJ)); }
 console.log('歩く機体の弾（式の値 近 24・中 21・遠 4。原作は止まった自機で ×24/16 の 36・31・6）：' + out.join('、'));
 // 3. レイノスの爆発する弾（レイノス 解析 31）：GL は直撃で威力そのまま（5）＋爆発 2、150BZ は直撃で威力そのまま（5）、爆発の傷なし

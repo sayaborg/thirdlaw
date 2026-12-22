@@ -9,7 +9,7 @@ const S1B = (function () {
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
-  const ST = node ? require('./stage1.js').STAGE1 : STAGE1;
+  const ST = (node ? require('./data.js') : DATA).STAGE1;
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）
   const X = x => (x - 968 - ST.px0) * PX, Y = y => (ST.py0 - y) * PX;
   const mxOf = x => x / PX + 968 + ST.px0, myOf = y => ST.py0 - y / PX;   // m → 原作の地図の px（X・Y の逆）
