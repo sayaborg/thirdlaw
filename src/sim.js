@@ -194,7 +194,7 @@ function bodyAt(m, x, y) { const P = m.P, r = P.box[2], R = solidAt(x + r, y), Q
 //  列ごとに、今までの区間と重なるすき間のうち、体の今の縦にいちばん近い物を選んで区間を狭める。重なる物が無くなったらそこまで。
 function wayTo(m, x1) { const P = m.P, r = P.box[2], up = P.head, dn = P.hStand - P.hip[1], d = Math.sign(x1 - m.x) || 1, n = Math.ceil(Math.abs(x1 - m.x) / r);
   const off = g => Math.max(g[0] - m.y, m.y - g[1], 0); let lo = -Infinity, hi = Infinity, xr = m.x;
-  for (let i = 0; i <= n; i++) { const x = m.x + d * i * r, occ = [], gaps = []; for (const q of SOLIDS) if (!q[4] && (ME || !q.me) && x + r > q[0] && x - r < q[1]) occ.push([q[3] - up, topOf(q, x) + dn]);
+  for (let i = 0; i <= n; i++) { const x = m.x + d * i * r, occ = [], gaps = []; for (const q of SOLIDS) if (!q[4] && (ME || !q.me) && x + r > q[0] && x - r < q[1]) occ.push([botOf(q, x) - up, topOf(q, x) + dn]);
     occ.sort((a, b) => a[0] - b[0]); let b = -Infinity; for (const o of occ) { if (o[0] > b) gaps.push([b, o[0]]); b = Math.max(b, o[1]); } gaps.push([b, Infinity]);
     const g = gaps.map(g => [Math.max(lo, g[0]), Math.min(hi, g[1])]).filter(g => g[0] < g[1]).sort((a, b) => off(a) - off(b))[0];
     if (!g) break; [lo, hi] = g; xr = x; }
@@ -255,8 +255,11 @@ function carry(m, dx, dy) { m.x += dx; m.y += dy; for (const f of m.feet) { f.x 
 function shiftV(w, vx, vy, n0, dt) { const m = w.m; m.vx += vx; m.vy += vy; for (const f of m.feet) if (f.mass) { f.pvx += vx; f.pvy += vy; } if (n0 != null) for (let i = n0; i < w.shots.length; i++) { const s = w.shots[i]; s.vx += vx; s.vy += vy; s.x += vx * dt; s.y += vy * dt; } }   // n0 から後ろ＝この拍に出た弾（床の座標で動いた 1 拍の分も戻す）
 // 上面は傾いていてもよい（r[5], r[6] = 左端・右端の高さ。なければ水平）
 function topOf(r, x) { return r[5] === undefined ? r[2] : r[5] + (r[6] - r[5]) * clamp((x - r[0]) / (r[1] - r[0]), 0, 1); }
+function botOf(r, x) { return r[8] === undefined ? r[3] : r[8] + (r[9] - r[8]) * clamp((x - r[0]) / (r[1] - r[0]), 0, 1); }   // 下の面（r[8], r[9] = 左端・右端の高さ。天井の坂。なければ水平 r[3]）
+// 地図の四角（px、y は下が正。[x0, y0, x1, y1, 種類, 左の上, 右の上, 左の下, 右の下]。傾きの欄は傾いた物だけ）を、世界の四角（m）に直す。H：地図の高さ px、px：1 px の長さ。どの面の係もこれを使う
+const mapRect = (r, H, px) => { const y = v => (H - v) * px, o = [r[0] * px, r[2] * px, y(r.length > 5 ? Math.min(r[5], r[6]) : r[1]), y(r[3]), r[4] || 0]; if (r.length > 5) o.push(y(r[5]), y(r[6])); if (r.length > 7) { o[8] = y(r[7]); o[9] = y(r[8]); } return o; };
 function thinAt(x, y, k) { for (const r of SOLIDS) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
-function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && (ME || !r.me) && x > r[0] && x < r[1] && y < topOf(r, x) && y > r[3]) return r; return null; }
+function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && (ME || !r.me) && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
 
 
 // ── 無重力：噴射口 3 基への割り振り ──
@@ -976,9 +979,9 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     // 隣の四角とくっついている面は、地形の中の継ぎ目で、本当の面ではない。浅くめりこんだ点は、継ぎ目でなく本当の面へ押し出す（坂の小さな四角の継ぎ目が壁になって、胴が坂に引っかかり動けなくなっていた。試作 169）。
     //  本当の面が遠い（gProbe より深い）ときは、今までどおり一番近い面へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）
     const E = 0.02, t0 = topOf(r, wp[0]); let tp = t0; for (let i = 0, q; i < 8 && (q = solidAt(wp[0], tp + E)); i++) tp = topOf(q, wp[0]);
-    let dT = tp - wp[1], dB = solidAt(wp[0], r[3] - E) ? Infinity : wp[1] - r[3];
+    let dT = tp - wp[1], b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
     let dL = solidAt(r[0] - E, wp[1]) ? Infinity : wp[0] - r[0], dR = solidAt(r[1] + E, wp[1]) ? Infinity : r[1] - wp[0];
-    if (Math.min(dT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - r[3]; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
+    if (Math.min(dT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
     const dm = Math.min(dT, dB, dL, dR);
     const rx = wp[0] - m.x, ry = wp[1] - m.y, rv = rectV(r), vpx = m.vx - m.om * ry - rv[0], vpy = m.vy + m.om * rx - rv[1];   // 当たった箱に対する速さ（動く地形。上の rectV）
     let nx = 0, ny = 0; if (dm === dT) ny = 1; else if (dm === dB) ny = -1; else if (dm === dL) nx = -1; else nx = 1;
@@ -1272,4 +1275,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { mapRect, perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
