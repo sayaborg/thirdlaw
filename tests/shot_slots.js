@@ -15,9 +15,9 @@ for (const [st, n] of [['v:7', 10], ['l:2', 10], ['l2:1', 32]]) {
   const f = put(w, w.m.x + 2, y, { free: 1 }), o = put(w, w.m.x + 2, y, { own: 1, nohit: 1 }); S.step(w, { mx: 0, my: 0 }, 1 / 240);
   const k = all.filter(q => w.shots.includes(q)); say(k.length === n && k.every((q, i) => q === all[i]) && w.shots.includes(f) && w.shots.includes(o), '数 ' + st + '：60 発のうち残った ' + k.length + '（原作の枠 ' + n + '）、別の枠の弾と自機の弾は残った'); }
 // 3. 敵の機体：枠が埋まっている間は引き金を引かない（反動も無い）。空くと撃つ
-{ const run = full => { const w = play('t:flat', { mech: 'v' }); S.setGame(w, 'v'); w.ghost = 1; w.enArms = true;
-    const e = { type: 'suit', x: w.m.x + 20, y: 0, hp: 1e9, hp0: 1e9, face: -1, arms: S.valkenArms(), pilot: (a, q) => ({ mx: 0, jump: false, fire: true, ax: w.m.x, ay: w.m.y }) }; w.enemies = [e]; let shot = 0, jmax = 0; const seen = new Set();
-    for (let f = 0; f < 240; f++) { if (full) { w.shots = w.shots.filter(q => q.fill); while (w.shots.length < 10) put(w, w.m.x, w.m.y + 40, { fill: 1 }); } frame(w, { mx: 0, my: 0 }); for (const q of w.shots) if (!q.fill && !seen.has(q)) { seen.add(q); shot++; } if (e.w) jmax = Math.max(jmax, e.w.m.rcv || 0); } return [shot, jmax]; };
+{ const run = full => { const w = play('v:7', { enter: false }); w.ghost = 1; w.enArms = true;
+    const e = { type: 'suit', x: w.m.x + 12, y: w.m.y, hp: 1e9, hp0: 1e9, face: -1, arms: S.valkenArms(), pilot: (a, q) => ({ mx: 0, jump: false, fire: true, ax: w.m.x, ay: w.m.y }) }; w.enemies = [e]; let shot = 0, jmax = 0; const seen = new Set();
+    for (let f = 0; f < 240; f++) { w.enemies = [e]; if (full) { w.shots = w.shots.filter(q => q.fill); while (w.shots.length < 10) put(w, w.m.x, w.m.y + 40, { fill: 1 }); } frame(w, { mx: 0, my: 0 }); for (const q of w.shots) if (!q.fill && !seen.has(q)) { seen.add(q); shot++; } if (e.w) jmax = Math.max(jmax, e.w.m.rcv || 0); } return [shot, jmax]; };
   const a = run(true), b = run(false); say(a[0] === 0 && a[1] === 0 && b[0] > 5 && b[1] > 0, '敵の機体の武器：枠が埋まっている 4 秒に ' + a[0] + ' 発・反動 ' + a[1] + '、空いている 4 秒に ' + b[0] + ' 発・反動の最大 ' + b[1].toFixed(2)); }
 // 4. 自機の弾も画面の外で消える（検証 348.3。試作 373）：敵のいない面で右と上へ撃ち続け、端から外へ出たいちばん遠い所（1 f に進む分だけは越える）
 for (const [st, r, t] of [['v:7', 16, 16], ['l:7b', 32, 32], ['l2:1', 16, 16]]) { const far = [0, Math.PI / 2].map(aim => { const w = play(st, { enter: false }), px = S.GAME_U[w.game].px; let d = 0, n = 0; w.ghost = 1;

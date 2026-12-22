@@ -21,10 +21,10 @@ for (const [nm, want] of [['MSL.45-A', [0.5, 1.13, 1.75]], ['RL-V4', [4, 24, 31]
 // 4. MSL.100-S：同時に 48 発まで。4 f おきに押すと 6 回で止まる（原作：f 1・5・9・13・17・21 の 6 回）
 { const { w } = mk('MSL.100-S'), fr = []; let n0 = 0; for (let f = 0; f < 60; f++) { const a = new Set(w.shots); frame(w, { fire: f % 4 < 2 }); if (w.shots.some(b => b.own && !a.has(b))) fr.push(f); n0 = Math.max(n0, mine(w).length); }
   say(fr.join() === '0,4,8,12,16,20' && n0 === 48, 'MSL.100-S の斉射：撃った f ' + fr.join('・') + '、同時に ' + n0 + ' 発'); }
-// 5. 続く爆発：直撃した敵（傷 200 以上で 17 f 受けない）は残りの 5〜6 f だけ、直撃しなかった隣の敵は 23 f 全部、爆発の傷を受ける
+// 5. 続く爆発（任務 7 の QZ の部品が弾をさえぎらないように、的の 2 つだけを置く）：直撃した敵（傷 200 以上で 17 f 受けない）は残りの 5〜6 f だけ、直撃しなかった隣の敵は 23 f 全部、爆発の傷を受ける
 { const { w, m } = mk('MSL.45-A', 'l2:7'), q = S.L2WPN['MSL.45-A'], a = put(w, m.x + 200 * PX, m.y + 60 * PX), b = put(w, a.x, a.y + 24 * PX), hitA = [], hitB = [];
   w.shots.push({ x: a.x - 14 * PX, y: a.y + 2 * PX, vx: 4 * VPF, vy: 0, life: 2, big: 0, own: 1, pw: q.pw, pt: q.pt, bl: q.bl, eJ: S.kitJ(m), E: 1 });
-  for (let f = 0; f < 60; f++) { const h = [a.hp, b.hp]; frame(w, {}); if (a.hp < h[0]) hitA.push(Math.round(h[0] - a.hp)); if (b.hp < h[1]) hitB.push(Math.round(h[1] - b.hp)); }
+  for (let f = 0; f < 60; f++) { const h = [a.hp, b.hp]; w.enemies = [a, b]; frame(w, {}); if (a.hp < h[0]) hitA.push(Math.round(h[0] - a.hp)); if (b.hp < h[1]) hitB.push(Math.round(h[1] - b.hp)); }
   say(hitA[0] > 200 && hitA.length >= 5 && hitA.length <= 8 && hitB.length === 23, 'MSL.45-A の爆発：直撃した敵 ' + hitA.join('・') + '、隣の敵 ' + hitB[0] + ' が ' + hitB.length + ' 回（原作 直撃のあと 5〜6 回、隣は 23 回。試作は拍の順のちがいで 1 回多い）'); }
 // 6. 画面の倍率は、選んでいる武器の値へ寄る。誘導弾は前のまま。演出 0 の間は変わらず、3 で武器の値へ戻る。装備の無い機体は 320
 { const T = require('../src/vscene.js').kit.l2t, { w, m, s } = mk(['MG-100', 'MSL.45-A', 'ASR-15']), out = [], go = n => { for (let i = 0; i < 250; i++) frame(w, {}); out.push(n + ' ' + s.z); };
