@@ -1,0 +1,18 @@
+v:3 歩き 離す所 -14 px 越えず 横 1658
+v:3 歩き 離す所 -12 px 越えず 横 1664
+v:3 歩き 離す所 -10 px 越えず 横 1667
+v:3 歩き 離す所 -8 px SW,ST → AIR,AIR 180 f で 横 10.5 縦 19.8 m 
+v:3 歩き 離す所 -6 px SW,ST → AIR,ST 180 f で 横 9.6 縦 19.9 m 
+v:3 歩き 離す所 -4 px ST,SW → AIR,ST 180 f で 横 9.6 縦 19.9 m 
+v:3 歩き 離す所 -2 px ST,SW → AIR,ST 180 f で 横 9.6 縦 19.8 m 
+v:3 歩き 離す所 0 px ST,SW → AIR,SW 180 f で 横 9.7 縦 19.7 m 
+v:3 歩き 離す所 2 px ST,SW → AIR,SW 180 f で 横 9.7 縦 19.7 m 
+v:3 ローラー 離す所 -14 px 越えず 横 1658
+v:3 ローラー 離す所 -12 px 越えず 横 1664
+v:3 ローラー 離す所 -10 px ST,SW → AIR,AIR 180 f で 横 10.7 縦 19.7 m 
+v:3 ローラー 離す所 -8 px ST,SW → AIR,AIR 180 f で 横 9.5 縦 19.8 m 
+v:3 ローラー 離す所 -6 px SW,ST → AIR,AIR 180 f で 横 8.9 縦 19.8 m 
+v:3 ローラー 離す所 -4 px SW,ST → AIR,ST 180 f で 横 7.7 縦 19.8 m 
+v:3 ローラー 離す所 -2 px RL,RL → AIR,ST 180 f で 横 7.2 縦 20.0 m 
+v:3 ローラー 離す所 0 px RL,RL → RL,RL 180 f で 横 7.4 縦 20.6 m 
+v:3 ローラー 離す所 2 px RL,RL → AIR,AIR 180 f で 横 7.4 縦 20.4 m 
