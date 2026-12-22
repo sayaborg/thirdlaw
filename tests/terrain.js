@@ -20,3 +20,6 @@ for (const [id, x0] of [['l2:5', 3765], ['l2:6', 693]]) { // 任務 5・6 の始
   const at = (inp, n) => { const w = play(id), s = w.st, m = w.m, o = s.d.l2.o; for (let k = 0; k < n; k++) frame(w, Object.assign({ mx: 0, aimX: m.x + 9, aimY: m.y }, inp)); return [s.mx(m.x) + o[0] - 1024, Math.max(...m.feet.map(f => s.my(f.y))) + o[1] - 1024]; };
   const a = at({ crouch: true }, 500), b = at({ mx: -1 }, 900);
   say(Math.abs(a[0] - x0) < 2 && Math.abs(a[1] - 1296) < 1.5 && b[0] < x0 - 4 && b[0] > x0 - 60, id + ' の始めの艦：しゃがんで立つ所 ' + a.map(v => v.toFixed(0)) + '（原作 ' + x0 + ',1296）、左へ押して止まる所 ' + b.map(v => v.toFixed(0)) + '（原作は横 ' + (x0 - 37) + '）'); }
+{ // ステージ1 の坂（tools/make_stage1.py。試作 356）：坂の四角の真ん中で、面の高さが両端の真ん中になる（前は階段の段を坂とみなしてつないでいた）
+  const D = require('../src/stage1.js').STAGE1, q = D.rects.filter(r => r.length > 5 && r[5] !== r[6] && r.length < 8); S.setSolids(require('../src/stage1.js').stage1Solids(PX));
+  const gap = q.map(r => { const x = (r[0] + r[2]) / 2, y = (r[5] + r[6]) / 2, at = v => S.solidAt((x - D.px0) * PX, (D.py0 - v) * PX); return at(y + 1) && !at(y - 1); }); say(!q.length || gap.every(Boolean), 'ステージ1 の坂 ' + q.length + ' ます：面の高さが原作の表のとおり ' + gap.filter(Boolean).length); }
