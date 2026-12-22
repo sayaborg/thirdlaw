@@ -45,3 +45,13 @@ print('空中で右を 24 f、そのあと左：', r(fly(lambda f, a: ([J] if f 
 FUEL = 1
 B = lambda f, a: ([J] if f < 8 else []) + ([J] if a is not None and 45 < a < 75 else []) + (['RIGHT'] if a is not None and 45 < a < 75 else [])
 print('噴射と右を 30 f、そのあと全部離す（空中 44 f から）：', [(round(v[0], 2), round(v[1], 2)) for v in fly(B)[44::4]])
+# 助走からの跳び（検証 327.4）：歩き・ダッシュを n f 続けてから跳ぶ。踏み切りの横の速さ、離れた時の縦の速さ、高さ、進んだ横
+FUEL = 0
+RUN = {'v': [('歩き', ['RIGHT']), ('ダッシュ', ['RIGHT', 'A'])], 'l': [('歩き', ['RIGHT'])], 'l2': [('歩き', ['RIGHT']), ('ダッシュ', ['RIGHT', 'R2'])]}[g]
+for h in (1, 8, 40):
+    o = fly(lambda f, a: [J] if 20 <= f < 20 + h else []); base = top(o); print('跳ぶを %d f 押す　立って：離れた時の縦 %.2f、高さ %.1f px、空中 %d f' % (h, o[0][1], base, len(o)))
+    for nm, k in RUN:
+        for n in (12, 20):
+            for keep in (1, 0):   # 空中でも同じキーを押し続けるか、離すか
+                o = fly(lambda f, a: (k if f < n or keep else []) + ([J] if n <= f < n + h else []))
+                print('   %s %d f のあと%s：横 %.2f 縦 %.2f、高さ %.1f px（差 %+.1f）、空中 %d f、横に %.0f px' % (nm, n, '（押し続け）' if keep else '（離す）', o[0][0], o[0][1], top(o), top(o) - base, len(o), sum(v[0] for v in o)))
