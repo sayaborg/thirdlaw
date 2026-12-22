@@ -1,10 +1,10 @@
 // 試験の世界の作り方（設計の見直し 10）：画面（page.html の reset）と同じ道で作る。面の表 STAGES の重力・値の組・地形・敵と、
 //  機体の表 MECHS の機体・武器の一式・耐久力（GM.makeWorld → GM.applyMech）。試験だけの手直し（w.ghost など）は、作ったあとで書く。
-//  stage：面の名前（'v:4'・'l:1'・'l2:2'・'t:flat' など）。opt：画面で選ぶ値（g：重力の倍率、mech：機体、enArms、l2w、tBack・tSho：噴射の強さ kN、enter: false：始まりの動きをせず、着いた所に立って始める）。
+//  stage：面の名前（'v:4'・'l:1'・'l2:2'・'t:flat' など）。opt：画面で選ぶ値（g：重力の倍率、mech：機体、enArms、gear、tBack・tSho：噴射の強さ kN、enter: false：始まりの動きをせず、着いた所に立って始める）。
 //  既定は画面の初めの値と同じ（重力 1、機体は面の作品の物、噴射は sim.js の B の値）。
 //  持ち越す物（GM.carry：ヴァルケンの武器・目標）は、試験どうしが混ざらないよう毎回新しくする（画面は遊んでいる間ずっと持ち越す）。keep: true で持ち越す
 const S = require('../src/sim.js'), GM = require('../src/game.js');
-function play(stage, opt) { const o = Object.assign({ g: 1, mech: 'auto', enArms: false, l2w: '', tBack: S.B.tBack / 1000, tSho: S.B.tSho / 1000 }, opt);
+function play(stage, opt) { const o = Object.assign({ g: 1, mech: 'auto', enArms: false, tBack: S.B.tBack / 1000, tSho: S.B.tSho / 1000 }, opt);
   if (!o.keep) Object.assign(GM.carry, S.newCarry());
   const w = GM.makeWorld(stage, o); GM.applyMech(w, stage, o); return w; }
 // 画面の 1 フレーム（1/60 秒）を進める：画面と同じ GM.tick（物理と面の係）を 1/240 秒ずつ 4 回〔設計の見直し 43〕。前は試験ごとに 1/60 秒の 1 回だった試験があり、

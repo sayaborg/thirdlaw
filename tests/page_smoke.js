@@ -22,7 +22,9 @@ ctx.window.addEventListener = ctx.addEventListener; vm.createContext(ctx);
 for (const s of scripts) vm.runInContext(s, ctx, { filename: path.basename(file) });
 let t = 0; const frames = n => { for (let i = 0; i < n; i++) { t += 1000 / 60; const f = raf; f(t); calls++; } };
 const key = (code, down) => (listeners[down ? 'keydown' : 'keyup'] || []).forEach(f => f({ code, repeat: false, preventDefault() {} }));
-frames(5); els.start.click();
+// ミッション選択の画面（段階 6-4）：始めは開いていて進まない。出撃で、選んであるミッション（始めは V1）が始まり、M で開くと止まる
+{ const T = vm.runInContext('TL_TEST', ctx); frames(5); const t0 = T.w().t, a = T.menu(); els.start.click(); frames(5); const b = [T.menu(), T.mstate().mission], t1 = T.w().t; key('KeyM', true); key('KeyM', false); frames(5); const t2 = T.w().t, c = T.menu(); key('KeyM', true); key('KeyM', false); T.mission('');
+  const ok = a && !b[0] && b[1] === 'V1' && !(t0 > 0) && t1 > 0 && t2 === t1 && c && !T.menu(); console.log('ミッション選択の画面：始めは開いている・出撃で V1・M で止まる' + (ok ? '　ok' : '　NG ' + JSON.stringify([a, b, t0, t1, t2, c]))); if (!ok) process.exitCode = 1; }
 els.cv._l.mousemove.forEach(f => f({ clientX: 600, clientY: 300 }));
 key('KeyD', true); frames(240); key('KeyD', false); key('Space', true); frames(60); key('Space', false); frames(60);
 console.log('ステージ1：360 フレーム 動いた。速度の表示「' + els.hSpd.textContent + '」');
@@ -75,6 +77,6 @@ if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) && has3 
   r.push('V3 の v:3 でやられた → ' + T.stage() + '（武器のレベル ' + (JSON.stringify(T.w().m.wv.lv) === a0 ? '入った時に戻った' : '戻らない NG') + '。表示「' + msg + '」）');
   T.mission('L4'); frames(5); T.go('l:4b'); frames(5); T.w().st.lost = '試しの失敗'; frames(300); r.push('L4 の l:4b で失敗 → ' + T.stage());
   T.mission('V3'); frames(5); T.go('v:4'); frames(5); T.w().st.next = 5; frames(5); r.push('V3 を終えた：' + T.mstate().msg.slice(0, 40));
-  const ok = r[0].includes('→ v:3') && !r[0].includes('NG') && r[1].endsWith('l:4a') && r[2].includes('未達');
-  console.log('ミッションの決まり：' + r.join('／') + (ok ? '　ok' : '　NG')); if (!ok) process.exitCode = 1; T.mission(''); }
+  const ok = r[0].includes('→ v:3') && !r[0].includes('NG') && r[1].endsWith('l:4a') && r[2].includes('未達') && T.menu();
+  console.log('ミッションの決まり：' + r.join('／') + (ok ? '　ok' : '　NG')); if (!ok) process.exitCode = 1; T.mission(''); els.mClose.click(); }
 console.log('ok（描画の呼び出し ' + calls + ' 回、例外なし）');
