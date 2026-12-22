@@ -274,9 +274,9 @@ function botOf(r, x) { return r[8] === undefined ? r[3] : r[8] + (r[9] - r[8]) *
 const mapRect = (r, H, px) => { const y = v => (H - v) * px, o = [r[0] * px, r[2] * px, y(r.length > 5 ? Math.min(r[5], r[6]) : r[1]), y(r[3]), r[4] || 0]; if (r.length > 5) o.push(y(r[5]), y(r[6])); if (r.length > 7) { o[8] = y(r[7]); o[9] = y(r[8]); } return o; };
 // 地図の左右の外（W × H px の地図の横 E px 外まで。rects：地図の四角 px）〔試作 380〕：
 //  壁は自機だけに当たる（印 me）：自機は地図の中から出られないが、物は原作と同じく通りこして、画面の外で消える。前は物にも当たり、飛ぶ敵が見えない壁で爆発していた（検証 353.2）
-//  地形は端の高さのまま外へ続ける（端に触れる四角ごとに平らな四角を足す）：歩く物が地図の外で底なしに落ちないように【案】
-const mapSides = (rects, W, H, E, px) => { const on = [];
-  for (const r of rects) { const s = r.length > 5, b = r.length > 7; if (r[0] <= 0) on.push([-E, s ? r[5] : r[1], 0, b ? r[7] : r[3], r[4]]); if (r[2] >= W) on.push([W, s ? r[6] : r[1], W + E, b ? r[8] : r[3], r[4]]); }
+//  地形は端の高さのまま横 F px 外へ続ける（端に触れる四角ごとに平らな四角を足す）：歩く物が地図の外で底なしに落ちないように【案】。F は、128 f ごとにしか向きを決めない機体が行き過ぎる長さ（最高速 1.44 px/f で 184 px）より長く
+const mapSides = (rects, W, H, E, px, F = 320) => { const on = [];
+  for (const r of rects) { const s = r.length > 5, b = r.length > 7; if (r[0] <= 0) on.push([-F, s ? r[5] : r[1], 0, b ? r[7] : r[3], r[4]]); if (r[2] >= W) on.push([W, s ? r[6] : r[1], W + F, b ? r[8] : r[3], r[4]]); }
   return [...on.map(r => mapRect(r, H, px)), ...[[-E * px, 0], [W * px, (W + E) * px]].map(q => Object.assign([q[0], q[1], (H + E) * px, -E * px, 0], { me: 1 }))]; };
 function thinAt(x, y, k) { for (const r of SOLIDS) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
 function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && (ME || !r.me) && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
