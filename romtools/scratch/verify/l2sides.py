@@ -21,6 +21,6 @@ for sd in (1, -1):   # sd：物が自機の右 1・左 -1
                 x, y = s(e.peek16(OT + 120 * k + 0x20)) / 16 - 1024 - sd * D, (s(e.peek16(OT + 120 * k + 0x22)) - dy) / 16; vx = s(e.peek16(OT + 120 * k + 0x10))
                 if abs(x) < 110 and abs(y) < 110 and vx: to, aw = to + (vx * sd < 0), aw + (vx * sd > 0)
             prev[k] = h
-    R.append('%s：向き %3d%%（%d f・返り %d 回）弾 %d／%d' % ('右' if sd > 0 else '左', 100 * tow // max(1, n), n, sum(a != b for a, b in zip(tr, tr[1:])), to, aw))
+    R.append('%s %d px：向き %3d%%（%d f・返り %d 回）弾 %d／%d' % ('右' if sd > 0 else '左', D, 100 * tow // max(1, n), n, sum(a != b for a, b in zip(tr, tr[1:])), to, aw))
 c = sorted((int(q[mi], 16), k) for k, q in KINDS.items() if mi in q); nm = [k for a, k in c if a <= (h0 & 0xFFFFFFF)]
 print(st, P, '%X' % h0, nm[-1] if nm else '?', ' | '.join(R), flush=True)
