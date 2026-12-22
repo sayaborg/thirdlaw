@@ -80,13 +80,15 @@ const S2 = (function () {
 
   // 出る高さ（種類 $1E・$20 は $84:A844、$28 は $84:AA14。検証 89.1・89.2。プ）：画面の y ＝ 64 ＋ (乱数 & 63)。$1E の最初の目標は y ＝ 出た高さ、x ＝ (高さ & 15) ＋ 184。〔訂正 試作 268〕前は $1E が 79〜120、$28 が 66〜122。桁上がり C は 0 とした【推定】。$28 の ＋1A＝2（横の速さ）・数え 64 は E28 の in・wait〔試作 343〕
   const S2IN = { y: [64, 63], tx: 184 };
+  // 回る砲台（種類 26）の副番号（$84:A938。検証 370.2。プ＋実）：0 は砲台だけ、2 は岩（種類 1C）に載っていて、撃たれる箱が岩の大きさになり、触れると岩と同じに砲台ごと壊れる
+  const GUN26 = { 0: { box: [12, 12] }, 2: { box: [16, 16], rock: 1 } };
   function spawn(w, o) {
     const s = w.st, k = o[0], E = w.enemies, n = E.length;
     if (k === 0x1C) E.push(mk(s, 'rock', 12, [16, 16], { x: X(o[1]), y: Y(o[2]) }));
     else if (k === 0x1E) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), e = suit(s, 'e1e', 80, [15, 14], { sx: 272, sy: y, grp: (o[3] >> 1) & 1, tx: (y & 15) + S2IN.tx, ty: y }); e.seg = aimSeg(s, e); E.push(e); }
     else if (k === 0x22) E.push(suit(s, 'e22', 120, [22, 20], { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0, grp: 0 }));
     else if (k === 0x28) E.push(suit(s, 'e28', 80, [16, 14], { sx: E28.in.x, sy: S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), ph: 0, vx: E28.in.v, tx: E28.in.tx }));
-    else if (k === 0x26) E.push(mk(s, 'turret', 60, [12, 12], { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0, art: 's2turret' }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
+    else if (k === 0x26) E.push(mk(s, 'turret', 60, GUN26[o[3]].box, { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0, art: 's2turret', rock: GUN26[o[3]].rock }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
     else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
     else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1, age: A.rnd(s) * 128 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
@@ -121,11 +123,11 @@ const S2 = (function () {
   //  〔訂正 試作 269〕前は表 BT（自機が画面の左にいた時に実測した 7 つの点）を 90 f ごとに 1〜3 先へ選んでいた。原作の決まりではなかった
   const B2T = { start: [181, 144], mode: [{ every: 64, x: [152, 0] }, { every: 32, x: [232, 63] }], y: [-64, 127], box: [[0x2D90, 0x2E7F], [0x90, 0x15F]] };
 
+  // 岩に触れた（$82:AC20。岩と、岩に載った砲台）：傷 16、岩は砲台ごと壊れる。原作は自機の横の速さを −3 px／f にする。THIRD LAW は岩との衝突の物理で押す（岩は世界に止まっている。重さ 20 t は仮）
+  function hitRock(w, e, s, m) { if (touch(w, e, 12, 12)) { A.bumpMe(w, e.x, e.y, 20000, 0, 0); A.hurt(w, 16); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }
   // 種類ごとの 1 フレームの動き（tick が e.type で引く。設計の見直し 17：前は tick の中の e.type の if の連なり）
   const MOVE = {
-    rock(w, e, s, m, psx, psy) {
-      if (touch(w, e, 12, 12)) { A.bumpMe(w, e.x, e.y, 20000, 0, 0); A.hurt(w, 16); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } // 岩は世界に止まっている。重さ 20 t は仮
-    },
+    rock: hitRock,
     e1e(w, e, s, m, psx, psy) { // ミサイルを撃つ敵：240 フレーム居て、左へ去る。64 フレームごとにミサイル
       if (e.age < 240) {
         aimStep(w, e);
@@ -165,11 +167,11 @@ const S2 = (function () {
       const q = sx(s, e.x), r = sy(s, e.y);
       if (e.age % 256 === 64 && q > -20 && q < 300 && r > -40 && r < 264) { shot(w, { x: e.x - 16 * PX, y: e.y }, -6, 0, 24, { art: 's2gunShot' }); e.fired = e.age; }
     },
-    turret(w, e, s, m, psx, psy) { // 回る砲台：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。2.5 px/f、中心から 24 px 先、傷 12（プ＋実。解析 82 の 2.2）
+    turret(w, e, s, m, psx, psy) { // 回る砲台（副番号 2 は岩に載っている）：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。2.5 px/f、中心から 24 px 先、傷 12（プ＋実。解析 82 の 2.2）
       const want = (Math.round(Math.atan2(m.y - e.y, m.x - e.x) * 16 / Math.PI) * 8 + 256) % 256;
       e.a8 = VM.turn8(e.a8, want); e.ang = e.a8 * Math.PI / 128;
       if ((e.c & 0x6F) === 0) { const c = Math.cos(e.ang), n = Math.sin(e.ang); shot(w, { x: e.x + c * 24 * PX, y: e.y + n * 24 * PX }, c * 2.5, -n * 2.5, 12); }
-      e.c++;
+      e.c++; if (e.rock) hitRock(w, e, s, m);
     },
     boss: (w, e, s, m, psx, psy) => boss(w, e, psx, psy),
   };

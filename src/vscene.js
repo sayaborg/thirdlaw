@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { landF, jumpBeat, suitPilot, vOff, looseStep, foeShot, B, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, mapRect, regen, kitOf, solidAs, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, touchMe, guardMul, perFrame, heldPerFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, getG: () => G, bodyHit, enBox, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { a256, landF, jumpBeat, suitPilot, vOff, looseStep, foeShot, B, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, mapRect, regen, kitOf, solidAs, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, touchMe, guardMul, perFrame, heldPerFrame, G0, setSolids, setGravity, groundAt, solidAt, clamp, gameUnits, keepInside, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, getG: () => G, bodyHit, enBox, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap・tlist）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -464,7 +464,7 @@ const VS = (function () {
       if (s.kills < 4) { const n = Math.max(s.reps, Math.floor(s.camL / S9.loop) + 3); if (n > s.reps) { s.reps = n; const L = S9.loop, segs = [];
           for (let k = 0; k < n; k++) segs.push([0, L, k * L]); segs.push([L, s.d.W, n * L]); s.layout(segs); s.solids(); } }
       // 4 機目のあと（$84:8FAD。解析 84 の 6 章。試作 221）：画面は区切り（S9.loop の倍数）まで同じ速さで進み、そこから毎フレーム dec ずつ遅くなって止まる。止まってから出口の見張り（$84:A3E7）が始まる
-      //  原作は 4 機目から 99 フレームで画面の横 512 に着いて遅くなりはじめ、160 フレームで止まった（計 259 フレーム）。区切りで遅くなりはじめるとしたのは【推定】。遅くなる割合は原作の値（画面の速さは脚の最高速なので、止まるまでのフレーム数は原作より短い）
+      //  原作は 4 機目から 99 フレームで画面の横 512 に着いて遅くなりはじめ、160 フレームで止まった（計 259 フレーム）。区切りで遅くなりはじめるのは原作と同じ（$84:8F8B。検証 372.3。プ）。遅くなる割合は原作の値（画面の速さは脚の最高速なので、止まるまでのフレーム数は原作より短い）
       if (s.kills >= 4 && s.k9 == null) { s.k9 = 1; s.b9 = (Math.floor(s.camL / S9.loop) + 1) * S9.loop; }
       if (s.k9 > 0 && s.camL >= s.b9) s.k9 = brake(m, s.k9);
       autoScroll(s, !w.enter && (s.kills < 4 || s.k9 > 0) && m.hp > 0, m, s.k9);   // 飛んで入る間（面の始まり）は、画面は自機に付いていくだけ
@@ -480,6 +480,12 @@ const VS = (function () {
   //  種類 5C（1 個）：自機が地図の縦 472〜524 の高さに来ると動き出し、右へ走る。カメラの右の限界を押し広げる。触れると傷 24 と右への押し（4 px／f）
   //  （試作 137 で直した古い注：種類 58・5C・5A・5E はその後入れた。解析 56・62・63）種類 12 の出る条件は崩れる岩の出来事（解析 74）、5E が出す物は乗れない（解析 75）。種類 5C の傷と押し出しは $82:CC84（解析 75）。
   //   暗い画面（自機の前だけ明るい）は page.html で描く（解析 45）。場面を抜ける所は種類 5E が持つ終わりの物体（pastExit。解析 80）。試作 205 までの「x 4400 以上・y 260 以下」（解析 18 の実測の範囲）は取りやめ
+  // 場面 10 の長い敵（種類 58）の穴の行（表 $83:984E を副番号で引く。検証 370.3。プ＋実）。穴は壁の向きに合わせて置かれ、敵は壁から真っすぐ飛び出す。
+  //  box：自機が入ると出る箱（穴から px：左・右・上・下）、a：始めの向き（0＝上、時計回り、256 で 1 周）、wait：入ってから出るまでの f、turn：回る速さ（1/65536 周／f）、v：速さ px／f、gap：体の間 f。〔訂正 試作 392〕前はどの穴も横 40・縦 48 px 以内で、すぐに自機の方を向いて出て、144・2・17 だった
+  const WORM = { 0: { box: [-48, 48, -128, 0], a: 0x00, wait: 32, turn: 400, v: 2, gap: 17 }, 2: { box: [16, 128, -128, -16], a: 0x20, wait: 8, turn: 144, v: 2, gap: 17 },
+    4: { box: [0, 128, -48, 48], a: 0x40, wait: 64, turn: 144, v: 2, gap: 17 }, 6: { box: [16, 128, 16, 128], a: 0x60, wait: 8, turn: 144, v: 2, gap: 17 },
+    8: { box: [-48, 48, 0, 128], a: 0x80, wait: 8, turn: 144, v: 2, gap: 17 }, 10: { box: [-128, -16, 16, 128], a: 0xA0, wait: 7, turn: 144, v: 2, gap: 17 },
+    12: { box: [-128, 0, -48, 48], a: 0xC0, wait: 6, turn: 144, v: 2, gap: 17 }, 14: { box: [-128, -16, -128, -16], a: 0xE0, wait: 16, turn: 160, v: 0.875, gap: 21 } };
   const HP10 = { 0x12: 280 };   // 人型の機体の耐久力（ひな形 $83:A081）
   SCN[10] = {
     light: 'aim',   // 暗い画面で、自機の銃の向きの扇形だけ明るい（解析 45。描き方は page.html の LIGHT.aim）
@@ -487,8 +493,10 @@ const VS = (function () {
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
       for (const o of s.todo) { if (o.done || (o.k !== 0x58 && !band(s, o))) continue; let e = null;   // 出す決まりはどの場面も共通の帯 band（検証 329.2。プ＋実）。種類 58 だけは、自機が穴に触れる所を自分で見る。〔訂正 試作 362〕前は「画面のまん中から横 190 px 以内」で、縦を見ず、種類 12 が画面の外の上下や画面の中にいきなり出た
         if (o.k === 0x60) e = mk('v10mine', 160, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#8a4a6a' });
-        else if (o.k === 0x58) { if (s.wormDead || s.worm || s.wormWait > 0 || Math.abs(o.x - px) > 40 || Math.abs(o.y - py) > 48) continue;   // 種類 58：16 個の穴にひそむ「1 匹」の長い敵（解析 32）。自機が穴に触れると、その穴から出る。同時に出るのは 1 匹だけ
-          const hd = mk('v10worm', s.wormHp || 1600, [16, 16], { ...A.vKind(0x58), x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a7a4a', ang: Math.atan2(m.y - s.Y(o.y), m.x - s.X(o.x)), trail: [], life: 0 }); hd.k = 88; s.worm = hd; s.act.push(hd); w.enemies.push(hd); if (!s.wormSaid) { s.wormSaid = 1; say(s, '穴から何かが出てくる', 3, '9A77'); } continue; }
+        else if (o.k === 0x58) { const R = WORM[o.sub]; if (s.wormDead || s.worm || s.wormWait > 0) continue;   // 種類 58：16 個の穴にひそむ「1 匹」の長い敵（解析 32）。自機が穴の箱に入ると、数えのあと、その穴から出る（$82:C981）。同時に出るのは 1 匹だけ
+          if (!s.wormHole) { if (A.touchMe(w, [s.X(o.x + R.box[0]), s.Y(o.y + R.box[3]), s.X(o.x + R.box[1]), s.Y(o.y + R.box[2])])) s.wormHole = { o, n: R.wait }; continue; }
+          if (s.wormHole.o !== o || s.wormHole.n-- > 0) continue; s.wormHole = null;
+          const hd = mk('v10worm', s.wormHp || 1600, [16, 16], { ...A.vKind(0x58), x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a7a4a', ang: A.a256(R.a), hole: o.sub, trail: [], life: 0 }); hd.k = 88; s.worm = hd; s.act.push(hd); w.enemies.push(hd); if (!s.wormSaid) { s.wormSaid = 1; say(s, '穴から何かが出てくる', 3, '9A77'); } continue; }
         else if (o.k === 0x5C) { e = mk('v10run', 1, [24, 16], { x: s.X(2264), y: s.Y(432), ly: 1, inv: 1, col: '#a07030', artOff: [195, 0], noflip: 1 }); s.flag12 = 0; }   // 出る位置は地図の (2264, 432) に決め打ち（$84:BF9B〜BFB1。表の位置 2760 は出す合図の所）。腕は BG の 2 枚目の面に描かれ、物の位置から右へ 195〜319 px・下へ 0〜108 px（実。解析 62）   // 5C を出すとき印 $7E19D4 を 0 にする（$84:BFD1。解析 39）
         // 種類 12（耐久力は下の HP10。解析 39）：敵のアサルトスーツ（ステージ1 と同じ処理 $82:9EE1、ひな形 $83:A081、耐久力 280）。印 $7E19D4 が 0 でないときだけ出る（$84:C080）。
         // 印は場面の中の出来事で立つ（$82:CA10 など）。試作も始めは 0 で、長い敵のあとの崩れる岩の出来事で立ち（解析 42・74）、5C が出ると消える
@@ -506,9 +514,9 @@ const VS = (function () {
         // 種類 5A（$82:CDBC。解析 34・75）：下の通路を歩く敵。32 フレームごとに乱数で左か右を選ぶ。耐久力 256（ひな形 $83:B7EA）。速さは毎フレーム 0.145 px／f ずつ変わり 1.0 px／f まで（組 $83:B7FC ＋0C、実も同じ）。跳ねる。撃つ入力は入るが、注入して 600 フレーム見た間、弾も触れた傷も無かった（実。解析 75）。試作 195 から撃たない。跳ねる動きは入れていない
         if (e.k === 0x5A) { if (e.t % 32 === 0) e.dir = A.rnd(s) < 0.5 ? 1 : -1; e.v5a = A.clamp((e.v5a || 0) + e.dir * 0x2500 / 65536, -1, 1); const nx = e.x + e.v5a * PX, mxn = s.mx(nx); if (mxn > 232 && mxn < 1600) e.x = nx; else e.v5a = 0; }
         else if (e.k === 0x60) { if (A.touchEn(w, e)) { A.hurt(w, 20); const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; A.pushMe(w, e.x, e.y, m.P.M * VM.EA28[3] * VPF * (m.x - e.x) / L, m.P.M * VM.EA28[3] * VPF * (m.y - e.y) / L); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }   // 種類 60（$82:CBFD。解析 83 の 5 章）：触れると 1 回だけ傷 20、物は爆発して消える。原作は自機を物から離れる向きへ 1.5 px／f にする：THIRD LAW は爆発の力積（質量 × 1.5 px／f）で押す
-        else if (e.k === 0x58) { e.life++; const ph = (e.life - 1) % 96 + 1; if (e.tgt === undefined) e.tgt = e.ang; if (ph >= 32 && ph < 48) e.tgt = Math.round(Math.atan2(m.y - e.y, m.x - e.x) / (Math.PI / 16)) * (Math.PI / 16);   /* 向きを決め直すのは 96 フレームの周期のうち 32〜47 フレーム目の 16 フレームだけ（台本 $83:9916：時 32 で ＋32 に −16、時 96 で 0、そのあと始めへ。$84:C1A3 は ＋32 が負の間だけ自機への向きを 32 方位で目標にする。目標へは毎フレーム回りつづける）。解析 71 */ let da = e.tgt - e.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); e.ang += A.clamp(da, -0.0138, 0.0138); e.x += Math.cos(e.ang) * 2 * PX; e.y += Math.sin(e.ang) * 2 * PX;   // 頭（$82:CA2A。解析 56 の 4 章）：自機のほうへ向きを少しずつ変えながら 2 px／f で進む（速さの段 16 を 4 で割る）。回る速さは 1 フレームに 144／65536 回転（穴の値の組 $83:986C など。1 つだけ 400）。向きを決め直す時は 96 フレームごとの 16 フレーム（解析 71）
-          e.trail.push([e.x, e.y]); if (e.trail.length > 8 * 17 + 1) e.trail.shift(); e.seg = []; for (let k = 1; k <= 8; k++) { const q = e.trail[e.trail.length - 1 - k * 17]; if (q) e.seg.push(q); }
-          [[e.x, e.y], ...e.seg].forEach(([x, y], k) => { if ((e.life - 17 * k) % 8 || !A.touchMe(w, [x - 16 * PX, y - 16 * PX, x + 16 * PX, y + 16 * PX])) return; const L = Math.hypot(m.x - x, m.y - y) || 1, v = VM.EA28[3] * VPF; A.hurt(w, 16); A.bumpMe(w, x, y, Infinity, (m.x - x) / L * v, (m.y - y) / L * v); });   // 体は 17 フレームおきに出て頭の道をたどる。節（頭と体）ごとに、出てから 8 f に 1 回、箱 ±16（$83:8014）に触れていれば傷 16、自機を節から離れる向きの 1.5 px／f にする（$82:CA2A・$82:CA85。検証 342.2。プ＋実）。〔訂正 見直し 68〕前は全部で 8 f に 1 回、範囲は手書き、押さなかった
+        else if (e.k === 0x58) { const R = WORM[e.hole], turn = R.turn * Math.PI / 32768; e.life++; const ph = (e.life - 1) % 96 + 1; if (e.tgt === undefined) e.tgt = e.ang; if (ph >= 32 && ph < 48) e.tgt = Math.round(Math.atan2(m.y - e.y, m.x - e.x) / (Math.PI / 16)) * (Math.PI / 16);   /* 向きを決め直すのは 96 フレームの周期のうち 32〜47 フレーム目の 16 フレームだけ（台本 $83:9916：時 32 で ＋32 に −16、時 96 で 0、そのあと始めへ。$84:C1A3 は ＋32 が負の間だけ自機への向きを 32 方位で目標にする。目標へは毎フレーム回りつづける）。解析 71 */ let da = e.tgt - e.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); e.ang += A.clamp(da, -turn, turn); e.x += Math.cos(e.ang) * R.v * PX; e.y += Math.sin(e.ang) * R.v * PX;   // 頭（$82:CA2A。解析 56 の 4 章）：自機のほうへ向きを少しずつ変えながら 2 px／f で進む（速さの段 16 を 4 で割る）。回る速さと進む速さは穴の行 WORM。向きを決め直す時は 96 フレームごとの 16 フレーム（解析 71）
+          e.trail.push([e.x, e.y]); if (e.trail.length > 8 * R.gap + 1) e.trail.shift(); e.seg = []; for (let k = 1; k <= 8; k++) { const q = e.trail[e.trail.length - 1 - k * R.gap]; if (q) e.seg.push(q); }
+          [[e.x, e.y], ...e.seg].forEach(([x, y], k) => { if ((e.life - R.gap * k) % 8 || !A.touchMe(w, [x - 16 * PX, y - 16 * PX, x + 16 * PX, y + 16 * PX])) return; const L = Math.hypot(m.x - x, m.y - y) || 1, v = VM.EA28[3] * VPF; A.hurt(w, 16); A.bumpMe(w, x, y, Infinity, (m.x - x) / L * v, (m.y - y) / L * v); });   // 体は R.gap フレームおきに出て頭の道をたどる。節（頭と体）ごとに、出てから 8 f に 1 回、箱 ±16（$83:8014）に触れていれば傷 16、自機を節から離れる向きの 1.5 px／f にする（$82:CA2A・$82:CA85。検証 342.2。プ＋実）。〔訂正 見直し 68〕前は全部で 8 f に 1 回、範囲は手書き、押さなかった
           if (A.solidAt(e.x, e.y)) { if (e.air) e.inT = (e.inT || 0) + 1; } else { e.air = 1; e.inT = 0; } if (e.inT >= 16 || e.life > 1800) { s.wormHp = e.hp; e.hp = 0; e.back = 1; } }   // 一度空中に出たあと、地形の中に 16 フレームいると穴へ戻る（$84:C286）。耐久力は持ちこす。1800 フレームは試作の安全弁
         else if (e.k === 0x5C) { if (!e.go && py >= 472 && py <= 524) { e.go = 1; say(s, '何かが走ってくる', 3); } if (e.go) { e.x += 2 * PX; const arm = [e.x + 208 * PX, e.y - 112 * PX, e.x + 304 * PX, e.y]; if (A.touchMe(w, arm)) { A.hurt(w, 24); A.knockMe(w, arm, 1, 0, 4 * VPF); }   /* 腕の箱 $83:B840（横 208〜304、縦 0〜112。解析 66）。触れているフレームごとに傷 24、自機の横の速さを ＋4 px／f にする（$82:CC84〜CC99。解析 75。プ）。〔訂正 見直し 68〕見直し 54 から、押す所に箱と向きを渡しておらず、触れると自機の位置が NaN になっていた */ if (s.mx(e.x) > s.W) e.hp = 0; } } }
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
