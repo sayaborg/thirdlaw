@@ -29,7 +29,7 @@ const out = [];
       const v = +((e.x - r.x) / PX).toFixed(4); r.x = e.x; const q = r.seq[r.seq.length - 1]; if (q && q[1] === v) q[0]++; else r.seq.push([1, v]); } }
   for (const [e, r] of seen) r.gone = !w.enemies.includes(e);
   const v = [...seen.values()], go = v.filter(r => r.seq.length), txt = r => r.seq.slice(0, 5).map(q => q[0] + 'f×' + q[1]).join('→');
-  out.push('歩く人：' + v.length + ' 人、歩き出した ' + go.length + ' 人、そのうち画面から出た ' + go.filter(r => r.gone).length + ' 人。動き（フレーム×px/f）' + [...new Set(go.map(txt))].join('／') + '（原作：0 は 61f 止まる→1.125×24→0.1875×30→1.0×47→…、2 は 130f 止まる→1.0、4 は 88f 止まる→0.875）'); }
+  out.push('歩く人：' + v.length + ' 人、歩き出した ' + go.length + ' 人、そのうち画面から出た ' + go.filter(r => r.gone).length + ' 人。動き（フレーム×px/f）' + [...new Set(go.map(txt))].join('／') + '（原作：0 は 61f 止まる→1.125×24→0.1875×30→1.0×47→…、2 は 130f 止まる→1.0、4 は 87f 止まる→0.875）'); }
 { // 歩兵 4A：副番号ごとに、止まる長さと撃つ時（止まってから）
   for (const sub of [0, 2]) { const e = { ph: 0, it: 0, spec: S3.INF[0x4A][sub] }, ev = []; let walk = 0;
     for (let f = 0; f < 300; f++) { const q = S3.infStep(e, 1); if (q.dx) walk++; else ev.push(f); if (q.fire) ev.push('撃' + f); }

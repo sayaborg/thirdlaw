@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt, chasePad };
+  const A = node ? require('./sim.js') : { rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt, chasePad, shiftV };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
@@ -23,12 +23,18 @@ const S2 = (function () {
     for (const r of D.rects) add(r, OFF);
     // 〔訂正 試作 301〕前はここで後半のマップの上・下・右の外を壁にしていた（仮）。原作は自機を画面の中に留める（下の EDGE の壁）ので、それに置きかえた
   }
+  // 始めの打ち出し（段階 0。検証 154.3 と、試作 343 で測った実：st_stage2 で START のあと 1 f ごと）：機体は打ち出し機に押されて up f で v px／f まで速くなり、画面は機体を横 at に置いて付いていく。
+  //  画面の横が end に着くと放され、画面は強制スクロール 3 px／f に変わる（機体はその速さのまま画面の中を前へ出る）。放されてから hold f たつまで操作は効かない（実：左・右・上を押しつづけても 12 f 同じ動き）。
+  //  打ち出し機は受け台で機体の全体（胴と足）を押す（sim.js の shiftV：どの部分にも 質量 × 速さの増え の力積。だから機体は回らない）。〔試作 343〕前は画面の横 300 から、強制スクロールの速さで始めた
+  //  v【案】：原作は 7.33 px／f で打ち出し、放されたあと画面の横 67 から stop（198）まで前へ出て止まる。原作の止まり方（0.5 px／f²）は本物の噴射の 20 倍なので、同じ速さで打ち出すと止まりきれず画面の右の端に当たる。
+  //   跳ぶ高さの決定（A：原作の高さに合わせ、速さは物理から）と同じ考えで、前へ出る距離を原作に合わせ、速さは自機の噴射で止まれる値にした（測った止まる所 200）
+  const LAUNCH = { at: 67, up: 22, v: 5.4, end: 266, hold: 12, stop: 198 };
   function init(w) {
     if (!ALL.length) build();
-    const s = w.st = { H, camL: 300, camT: 0, phase: 1, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, solT: 0, v: SCROLL };
+    const s = w.st = { H, camL: 0, camT: 0, phase: 0, lt: 0, hold: LAUNCH.hold, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, solT: 0, v: SCROLL };
     const m = w.m; m.feet.forEach(f => { f.st = 'AIR'; });
-    m.x = X(s.camL + 67); m.y = Y(122); m.vx = SCROLL * PX; m.vy = 0; m.th = 0; m.om = 0; A.setGame(w, 'v'); A.fullHp(w, 256);
-    w.refVx = SCROLL * PX; w.refVy = 0; w.enemies = []; w.deco = []; w.shots = []; w.items = [];
+    m.x = X(s.camL + LAUNCH.at); m.y = Y(122); m.vx = 0; m.vy = 0; m.th = 0; m.om = 0; A.setGame(w, 'v'); A.fullHp(w, 256);
+    w.refVx = 0; w.refVy = 0; w.enemies = []; w.deco = []; w.shots = []; w.items = [];
     solids(w); say(s, 'GOOD LUCK', 3);
     return s;
   }
@@ -87,14 +93,14 @@ const S2 = (function () {
   const drive = (s, e) => { e.sx += e.vx; e.sy += e.vy; const q = e.plan; q.x = wx(s, e.sx); q.y = wy(s, e.sy);   // 計画を 1 フレーム進め、機体はそれを追う
     e.pad = A.chasePad(e.w && e.w.m, [e.vx * VPF + s.cv[0], -e.vy * VPF + s.cv[1]], [q.x - e.x, q.y - e.y]); };
 
-  // 出る高さ（種類 $1E・$20 は $84:A844、$28 は $84:AA14。検証 89.1・89.2。プ）：画面の y ＝ 64 ＋ (乱数 & 63)。$1E の最初の目標は y ＝ 出た高さ、x ＝ (高さ & 15) ＋ 184。〔訂正 試作 268〕前は $1E が 79〜120、$28 が 66〜122。桁上がり C は 0 とした【推定】。$28 の ＋1A＝2・数え 64 は試作に無い【未】
+  // 出る高さ（種類 $1E・$20 は $84:A844、$28 は $84:AA14。検証 89.1・89.2。プ）：画面の y ＝ 64 ＋ (乱数 & 63)。$1E の最初の目標は y ＝ 出た高さ、x ＝ (高さ & 15) ＋ 184。〔訂正 試作 268〕前は $1E が 79〜120、$28 が 66〜122。桁上がり C は 0 とした【推定】。$28 の ＋1A＝2（横の速さ）・数え 64 は E28 の in・wait〔試作 343〕
   const S2IN = { y: [64, 63], tx: 184 };
   function spawn(w, o) {
     const s = w.st, k = o[0], E = w.enemies;
     if (k === 0x1C) E.push(mk(s, 'rock', 12, [12, 12], { x: X(o[1]), y: Y(o[2]) }));
     else if (k === 0x1E) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), e = suit(s, 'e1e', 80, [15, 14], { sx: 272, sy: y, grp: (o[3] >> 1) & 1, tx: (y & 15) + S2IN.tx, ty: y }); e.seg = aimSeg(s, e); E.push(e); }
     else if (k === 0x22) E.push(suit(s, 'e22', 120, [22, 20], { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0, grp: 0 }));
-    else if (k === 0x28) E.push(suit(s, 'e28', 80, [16, 14], { sx: -16, sy: S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), ph: 0, vx: 0 }));
+    else if (k === 0x28) E.push(suit(s, 'e28', 80, [16, 14], { sx: E28.in.x, sy: S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), ph: 0, vx: E28.in.v, tx: E28.in.tx }));
     else if (k === 0x26) E.push(mk(s, 'turret', 60, [12, 12], { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0, art: 's2turret' }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
     else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
     else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1, age: A.rnd(s) * 128 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
@@ -118,7 +124,7 @@ const S2 = (function () {
   //   原作は撃つ岩の色の組も違う（＋06。出直しでは変えないので「最初に撃つ岩だった」印）が、試作は描き分けていない（見た目だけ）
   //  待ちと撃つ数えは同じ値 r.c（＋12）：壊れると 0〜511、毎 f 1 減らし、負になって岩が付いていく段（rockOn）なら出直す。出直したあとは負から数え、毎 f 1 足す（$82:B17D・$82:B1DD。検証 152.1）
   //  撃つのは岩の数え（＋12）が、自機と縦の差が near px 未満なら & 0x37 ＝ 0（128 f に 4 回）、ほかは & 0x7F ＝ 0（128 f に 1 回）のとき。弾は 20 px 左から、左へ 2.5 px/f・威力 12（$84:AAD9・$82:AE37）
-  const E28 = { wait: 65, v: 3, x: 96, stop: 48 };   // 種類 $28 の段（検証 105.3）
+  const E28 = { in: { x: -16, v: 2, tx: 32 }, wait: 65, v: 3, x: 96, stop: 48 };   // 種類 $28 の段（検証 105.3）。in：出る所（画面の横）・始めの横の速さ px／f・段 0 の目標の横（$84:AA14。検証 154.1。プ）
   const ROCK = { hp: 78, dmg: 12, back: 512, sx: 272, sy0: 64, sy1: 128, gun: { near: 16, mask: [0x37, 0x7F], dx: -20, v: 2.5, dmg: 12 } };
   // ボスが向かう点（$84:A5A2。検証 90 章。プ＋実）：自機（画面の座標）からの相対で、2 つの状態を交互に。状態 0（$84:A65A）は時計の every（64）f ごとに x ＝ 自機 ＋ 152、状態 1（$84:A66B）は 32 f ごとに x ＝ 自機 ＋ 232 ＋ (r & 63)。
   //  y はどちらも 自機 ＋ (r & 127) − 64。地図の座標が box（x $2D90〜$2E7F・y $90〜$15F）の外なら前の点のまま。出てくる段の点は start（181, 144）。桁上がり C は 0 とした【推定】。
@@ -151,9 +157,9 @@ const S2 = (function () {
       drive(s, e);
     },
     e28(w, e, s, m, psx, psy) { // 後ろから体当たりする敵（$82:AE44→AE65→AE77→AE84。検証 105.3）：4 段とも E70F（表 $83:9CC4、上限なし）。縦の目標はいつも自機の縦
-      //  段 0：待つ（目標は今の位置）。終わると横の速さを 3 px／f、目標の横を E28.x に。段 1：横の速さが負になるまで。段 2：E28.stop f、目標の横＝今の位置。段 3：目標＝自機
-      //  〔訂正 試作 277〕前は「待ち時間と追う速さは近似」（e.vx − 0.045、縦は差 × 0.1 を ±1.5、横 ±0.08・±3 の切り、240 f で左へ去る）。段 0 の長さ（原作は ＋12 の数え）は読んでいない【推定】で前の 65 f のまま。段 2 で撃つ（組 $2A）のは入れていない【未】
-      if (e.ph === 0) { e.tx = e.sx; if (e.age > E28.wait) { e.ph = 1; e.age = 0; e.vx = E28.v; e.tx = E28.x; } }
+      //  段 0：画面の左の外から右へ 2 px／f で入り、目標の横 32 へ寄る（E28.in。〔訂正 試作 343〕前は速さ 0・目標は今の位置だった）。終わると横の速さを 3 px／f、目標の横を E28.x に。段 1：横の速さが負になるまで。段 2：E28.stop f、目標の横＝今の位置。段 3：目標＝自機
+      //  〔訂正 試作 277〕前は「待ち時間と追う速さは近似」（e.vx − 0.045、縦は差 × 0.1 を ±1.5、横 ±0.08・±3 の切り、240 f で左へ去る）。段 0 の長さは ＋12 の数え 64 → 65 f（検証 154.1。プ）。段 2 で撃つ（組 $2A）のは入れていない【未】
+      if (e.ph === 0) { if (e.age > E28.wait) { e.ph = 1; e.age = 0; e.vx = E28.v; e.tx = E28.x; } }
       else if (e.ph === 1) { if (e.vx < 0) { e.ph = 2; e.age = 0; } }
       else if (e.ph === 2) { e.tx = e.sx; if (e.age >= E28.stop) { e.ph = 3; e.age = 0; } }
       else e.tx = psx;
@@ -258,18 +264,20 @@ const S2 = (function () {
     if (p.sx < P.out) podWait(p);
   }
   function win(w) { const s = w.st; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock' || e.type === 'bpod') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); }
-    const p = s.boss.pod; if (p.ph === 1) w.deco.splice(w.deco.indexOf(p), 1); }   // ボスが倒れたら、ボスの物（岩と場の物）も壊れる（場の物はボスの係が動かすので、ボスと一緒に止まる）。場の物を壊すのは【推定】（原作の $82:AF07 がボスの最期を見るかは読んでいない）
+    const p = s.boss.pod; if (p.ph === 1) { w.deco.splice(w.deco.indexOf(p), 1); w.m.ev.push(['boom', p.x, p.y]); } }   // ボスが倒れたら、ボスの物（岩と場の物）も爆発して消える（$82:B0F1 → $84:9BE7 が枠の物を全部。検証 154.2。プ＋実）。〔訂正 試作 343〕前は、ボスから降りる途中の場の物だけ爆発を出さなかった
 
+  const release = w => { w.st.phase = 1; w.refVx = SCROLL * PX; };   // 打ち出し機から放され、強制スクロールへ
   function step(w, dt) {
     const s = w.st, m = w.m; s.t += dt; T.step(s, dt); dlgTick(s, 1, { clock: s.t * 60, camX: s.camL, camY: s.camT || 0 });   // 原作の場面 1 の表（画面の横。試作の camL を原作の画面の横とみなす【推定】）
-    if (s.phase === 1) { // 強制スクロール。終わりは一定の減速で止める（原作は、いったん止まってからゆっくり進む）
+    if (s.phase === 0) { // 打ち出し
+      s.lt += dt * FPS; const v = LAUNCH.v * Math.min(s.lt / LAUNCH.up, 1) * VPF; A.shiftV(w, v - m.vx, 0); w.refVx = v; s.camL = m.x / PX - LAUNCH.at;
+      if (s.camL >= LAUNCH.end) release(w);
+    } else if (s.phase === 1) { if (s.hold > 0) s.hold -= dt * FPS; // 強制スクロール。終わりは一定の減速で止める（原作は、いったん止まってからゆっくり進む）
       s.v = s.camL < SLOW0 ? SCROLL : Math.max(6, Math.sqrt(Math.max(0, 2 * (SCROLL * SCROLL / (2 * (GATE - SLOW0))) * (GATE - s.camL))));
       s.camL += s.v * dt; w.refVx = s.v * PX;
       if (s.camL >= GATE) { s.camL = GATE; s.phase = 2; w.refVx = 0; say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
-    } else { // 後半：カメラは自機を追う（原作：右向きなら自機が画面 x 80、左向きなら 176。縦は画面 y 144）
-      const px = m.x / PX, py = H - m.y / PX, tL = A.clamp(px - (m.facing > 0 ? 80 : 176), s.boss ? BOSS_L : GATE, s.boss ? BOSS_R : OFF + D.W - 256);
-      s.camL += A.clamp(tL - s.camL, -(Math.abs(m.vx) / PX + 90) * dt, (Math.abs(m.vx) / PX + 90) * dt);
-      const tT = A.clamp(py - 144, 0, D.H - 224); s.camT += A.clamp(tT - s.camT, -(Math.abs(m.vy) / PX + 90) * dt, (Math.abs(m.vy) / PX + 90) * dt);
+    } else { // 後半：カメラは自機を追う（VM.view・VM.follow。ほかの面と同じ）
+      VM.follow(s, VM.view(m.x / PX, H - m.y / PX, m.facing, [s.boss ? BOSS_L : GATE, s.boss ? BOSS_R : OFF + D.W - 256, 0, D.H - 224]), m.vx / PX, m.vy / PX, dt);
     }
     if (w.ghost && s.phase === 2) { // 無敵（試験用）は地形をすり抜けるので、マップの外へ出ないように位置で止める
       const x0 = X(s.boss ? BOSS_L + 12 : GATE - 60), x1 = X((s.boss ? BOSS_R + 256 : OFF + D.W) - 16), y0 = Y(D.H - 16), y1 = Y(16);
@@ -284,7 +292,8 @@ const S2 = (function () {
   // 画面の表示（page.html が出す。msg：言葉、mode・spd・zg：動きの欄。速さは画面に対して）
   const hud = w => { const s = w.st, m = w.m; return { msg: s.msgT > 0 ? s.msg : '', mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
     zg: '進んだ距離 ' + s.camL.toFixed(0) + ' px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.boss && s.boss.hp > 0 ? '　機動兵器 ' + Math.max(0, s.boss.hp).toFixed(0) + '/500' : '') }; };
-  const api = { init, step, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, POD, EDGE, build, all: () => ALL, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
+  const input = (w, inp) => (w.st.hold > 0 ? { mx: 0, my: 0, jump: false, noBrake: inp.noBrake } : inp);   // 打ち出しの間と、放されて LAUNCH.hold f は操作が効かない（s.hold は放されてから減る）
+  const api = { init, step, input, LAUNCH, release, ghost, hud, spawn, sx, sy, PX, X, Y, OFF, GATE, POD, EDGE, build, all: () => ALL, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
   if (node) module.exports = api;
   return api;
 })();

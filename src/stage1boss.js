@@ -29,18 +29,20 @@ const S1B = (function () {
   const TRIG = 5360, TOP = 77;                   // 自機がマップ x 5360 を超えたら出す（原作は配置表 x 5488 がカメラに入ったとき。仮）／昇りきる高さ
   // 時間で円盤を出す仕掛け（種類 02。ヴァルケン解析 82 の 4.1・84 の 11 章。プ＋実）：仕掛けが画面の枠（表 $83:9660：画面に対して x −48〜303、y −32〜271）の中にいる間だけ毎フレーム数え、
   //  32768 フレーム目（台本 $83:97DC の時刻 32767 を数えがこえた時）に円盤（種類 18）を画面の左の外 x −16、画面の上から 64＋(乱数 & 127) px に出して、数えを 0 に戻す（くり返す）。枠から出ると仕掛けは消え、地図から出直すと数えは 0 から。
-  //  画面の位置は、試作には画面が無いので会話の表と同じく自機の原作の位置から取る（横 − 128・縦 − 112：画面のまん中【推定】）
   const SAUCER = { kind: 0x02, at: 32767, win: [-48, 304, -32, 272], pos: [-16, 64, 127] };
-  const scr = w => [w.m.x / PX + 968 + ST.px0 - 128, ST.py0 - w.m.y / PX - 112];   // 画面の左上（原作の地図の px）
-  function timers(w) { const s = w.st, [L, T] = scr(w), q = SAUCER.win;
+  // 画面の左上 s.camL・s.camT（原作の地図の px。$19CC・$19CE）：送り方はほかの面と同じ（VM.view・VM.follow。検証 148）。page.html もこれに従う（X0：世界の横 0 の地図の横、H：世界の高さ 0 の地図の縦）。
+  //  〔訂正 試作 343〕前は枠と会話だけのために「自機 −(128, 112)」を画面の左上とし【推定】、描く画面は page.html の別の追い方だった
+  const MAP = { W: 5632, H: 976 }, LIM = [0, MAP.W - 256, 0, MAP.H - 224];
+  const cam = (w, dt) => { const s = w.st, m = w.m; VM.follow(s, VM.view(mxOf(m.x), myOf(m.y), m.facing, LIM), m.vx / PX, m.vy / PX, dt); };
+  function timers(w) { const s = w.st, L = s.camL, T = s.camT, q = SAUCER.win;
     for (const c of s.tm) { const x = c.o[1] - L, y = c.o[2] - T; if (x < q[0] || x >= q[1] || y < q[2] || y >= q[3]) { c.n = 0; continue; }
       if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', x: X(L + p[0]), y: Y(T + p[1] + Math.floor(A.rnd(s) * (p[2] + 1))), hp: 1 }); } } }
-  function init(w) { w.st = { on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }; }
+  function init(w) { w.st = { on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, X0: 968 + ST.px0, H: ST.py0, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }; cam(w, Infinity); }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);
-  // 原作の会話の表（解析 47）：場面 0 の表 $96C8 は画面の横（$19CC）で比べる。試作には画面の位置が無いので、自機の原作の横 − 128（画面のまん中）を使う【推定】。原作の文がある版だけ
+  // 原作の会話の表（解析 47）：場面 0 の表 $96C8 は画面の横（$19CC ＝ s.camL）で比べる。原作の文がある版だけ
   //  ゲームの始めの語り $85:820F（解析 20 の並びの先頭。解析 50）を、ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）の前に
-  const dlgTick = (s, w) => { T.brief(s, 'v', ['820F', '838F', '839E', '8835', '8824']); T.lists(s, 'v', T.listsOf('v', 0), { camX: w.m.x / PX + 968 + ST.px0 - 128 }); };
+  const dlgTick = (s, w) => { T.brief(s, 'v', ['820F', '838F', '839E', '8835', '8824']); T.lists(s, 'v', T.listsOf('v', 0), { camX: s.camL }); };
 
   function spawn(w) {
     const s = w.st, b = { ext: 1, type: 'boss1', hp: 1000, hp0: 1000, hr: [40 * PX, 50 * PX], x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
@@ -83,7 +85,7 @@ const S1B = (function () {
     b.y += (b.ph === 1 ? 0.109 : 0.156) * VPF / FPS;
     if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
   }
-  function step(w, dt) { const s = w.st; T.step(s, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => tick(w)); }
+  function step(w, dt) { const s = w.st; T.step(s, dt); cam(w, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => tick(w)); }
   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const hud = w => { const s = w.st; return { msg: s.msgT > 0 ? s.msg : '', pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
   const api = { init, step, hud, X, Y, SAUCER };

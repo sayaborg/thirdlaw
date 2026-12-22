@@ -58,12 +58,10 @@ const S3 = (function () {
     for (const r of s.dyn) a.push(r);
     A.setSolids(a);
   }
-  function cam(w, snap) { // 原作：右向きなら自機が画面 x 80、左向きなら 176。縦は 122（外）／144（中、仮）
-    const s = w.st, m = w.m, px = s.mx(m.x), py = s.my(m.y), k = snap ? 1e9 : 1;
-    let tL = A.clamp(px - (m.facing > 0 ? 80 : 176), 0, s.W - 256), tT = A.clamp(py - (s.sc === 'out' ? 122 : 144), 0, s.H - 224);
-    if (s.room && s.room.lock) tL = ROOM.lockX;
-    const vx = (Math.abs(m.vx) / PX + 90) / FPS * k, vy = (Math.abs(m.vy) / PX + 90) / FPS * k;
-    s.camL += A.clamp(tL - s.camL, -vx, vx); s.camT += A.clamp(tT - s.camT, -vy, vy);
+  function cam(w, snap) { // 画面の送り（VM.view・VM.follow）。縦は 122（外）／144（中、仮）。丸い部屋の間は横を止める
+    const s = w.st, m = w.m, T = VM.view(s.mx(m.x), s.my(m.y), m.facing, [0, s.W - 256, 0, s.H - 224], s.sc === 'out' ? 122 : VM.VIEW.y);
+    if (s.room && s.room.lock) T[0] = ROOM.lockX;
+    VM.follow(s, T, m.vx / PX, m.vy / PX, snap ? Infinity : 1 / FPS);
   }
   // 弾（速度は px/フレーム、画面の向き：y は下）
   function shot(w, x, y, vsx, vsy, dmg, art, extra) { const o = Object.assign({ x, y, vx: vsx * VPF, vy: -vsy * VPF, life: 8, big: 1, own: 0, dmg, art }, extra || {}); w.shots.push(o); return o; }
@@ -85,10 +83,10 @@ const S3 = (function () {
   const INF = { walk: 96, vmax: 0.75, v: 2.5, leap: 257, 0x4A: { 0: { stop: 33, at: [24], dmg: 2, jump: 1.5 }, 2: { stop: 9, at: [0, 8], dmg: 2, jump: 1.1 } }, 0x62: { stop: 49, at: [40, 48], dmg: 18, jump: 1.5 } };
   // 歩く人（種類 48 の副番号 0・2・4）の速さ。実測は 8 人で 0.875〜1.125 px/f。副番号との対応は【推定】
   //  〔訂正 試作 221〕副番号ごとの台本（$83:AB45・$83:AB7B・$83:AB97。解析 84 の 5 章。プ＋実）：[フレーム数, 速さ px／f] の並び。loop から後ろは終わるとくり返す
-  //   0：61 止まる → 1.125 を 24 → 0.1875 を 30（足を止めて見回す）→ 1.0 を 47 → 0.1875 と 1.0 をくり返す（くり返しの長さは最初と同じとした【推定】）。2：130 止まる → 1.0。4：88 止まる → 0.875
+  //   0：61 止まる → 1.125 を 24 → 0.1875 を 30（足を止めて見回す）→ 1.0 を 47 → 0.1875 と 1.0 をくり返す（くり返しの長さは最初と同じ。検証 155.2 の実）。2：130 止まる → 1.0。4：87 止まる → 0.875（〔訂正 試作 343〕前は 88。検証 155.2 の実）
   // 吹き飛ぶ物（種類 48 副番号 8。ヴァルケン解析 85 の 2 章。プ・実）：上へ 1 px／f で出て、ステージ3 の重さ 0.148 px／f²（$1958 ＝ 9728/65536）で落ちる。横は動かない。当たりは無い
   const BLOW = { up: 1, g: W3 };
-  const PEOPLE = { 0: { seq: [[61, 0], [24, 1.125], [30, 0.1875], [47, 1]], loop: 2 }, 2: { seq: [[130, 0], [1, 1]], loop: 1 }, 4: { seq: [[88, 0], [1, 0.875]], loop: 1 } };
+  const PEOPLE = { 0: { seq: [[61, 0], [24, 1.125], [30, 0.1875], [47, 1]], loop: 2 }, 2: { seq: [[130, 0], [1, 1]], loop: 1 }, 4: { seq: [[87, 0], [1, 0.875]], loop: 1 } };
   function peopleV(p, c) { const q = p.seq; let i = 0; while (c >= q[i][0]) { c -= q[i][0]; i = i + 1 < q.length ? i + 1 : p.loop; } return q[i][1]; }
   // 下へ伸びる物（隔壁 40、場面 16 の種類 7A。解析 83 の 1 章・84 の 3 章。同じ作りで加速だけ違う）：下の端の速さ v は 0 から毎フレーム a ずつ増え、長さ len に足す。下の端が地形に着くと止まる。top は上の端（世界の縦）
   function grow(e, top, a) { if (!e.run) return; e.v += a; const g = A.groundAt(e.x, top - e.len * PX); if (g > -1e8 && (top - g) / PX <= e.len + e.v) { e.len = (top - g) / PX; e.run = 0; e.v = 0; } else e.len += e.v; }
