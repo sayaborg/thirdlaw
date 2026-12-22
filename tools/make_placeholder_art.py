@@ -67,13 +67,13 @@ META = {
   's2gun': [15, 14, 7, 6, 1], 's2gunShot': [48, 16, 24, 8, 1], 's2gunSmoke': [8, 8, 4, 4, 7],
   's2bolt': [16, 16, 8, 8, 5, [0, 90, 119.5, 138.1, 160.3]], 's2mis': [8, 8, 4, 4, 1],
   's3e3e': [59, 49, 27, 24, 1], 's3rail': [32, 32, 8, 8, 2], 's3door': [32, 106, 16, 48, 1], 's3mis': [8, 8, 4, 4, 1],
-  's3trail': [16, 16, 8, 8, 5, [90, 113.5, 135, 157.4, 0]], 's3wall': [16, 16, 8, 8, 1], 's3plat': [48, 16, 24, 8, 1], 's3drop': [14, 16, 6, 8, 1],
+  's3trail': [16, 16, 8, 8, 5, [90, 113.5, 135, 157.4, 0]], 's3wall': [16, 16, 8, 8, 2], 's3wallTip': [16, 16, 8, 8, 1], 's3plat': [48, 16, 24, 8, 1], 's3drop': [14, 16, 6, 8, 1],
   's3mine': [16, 16, 8, 8, 4], 's3inf': [16, 16, 8, 8, 11], 's3walk': [52, 28, 26, 12, 20], 's3laun': [16, 16, 8, 8, 1], 's3hatch': [64, 16, 32, 0, 1],
   's3bolt': [36, 35, 32, 3, 5, [90, 116.5, 135, 153.5, 180]], 's3carrier': [126, 96, 63, 48, 1], 's3laser': [16, 224, 8, 112, 1], 's3laserW': [6, 224, 3, 112, 1],
   's3rocket': [351, 56, 175, 28, 1],
 }
 YEL, GRY, CYA = (240, 220, 120), (160, 166, 176), (120, 220, 220)
-COL = {'fx': YEL, 'shot': YEL, 's1boss': RED, 's1bossGun': ORG, 'barrel': ORG, 's3wall': GRY, 's3plat': GRY, 's3door': GRY, 's3hatch': GRY, 's3rail': GRY, 's3laser': CYA, 's3laserW': (255, 255, 255), 's3rocket': GRY, 's3carrier': (190, 170, 130)}
+COL = {'fx': YEL, 'shot': YEL, 's1boss': RED, 's1bossGun': ORG, 'barrel': ORG, 's3wall': GRY, 's3wallTip': GRY, 's3plat': GRY, 's3door': GRY, 's3hatch': GRY, 's3rail': GRY, 's3laser': CYA, 's3laserW': (255, 255, 255), 's3rocket': GRY, 's3carrier': (190, 170, 130)}
 import math
 def strip(k, cw, ch, ax, ay, n, ang=None):
     c = next((v for p, v in COL.items() if k.startswith(p)), ORG)

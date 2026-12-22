@@ -45,7 +45,8 @@ PICK = {
     's3mis': ('frames', 'scene2/shot_BD42', [0], 'anim'),
     's3trail': ('frames', 'scene2/fx_BD9C', [0, 1, 2, 3, 4], 'axis'),
     # ステージ3 の中
-    's3wall': ('frames', 'scene3/k40', [1], 'anim'),            # 隔壁の 1 段（16 px）。下ろした長さだけ重ねて描く
+    's3wall': ('frames', 'scene3/k40', [1, 2], 'anim'),         # 隔壁の 1 段（16 px）。0：ふつう、1：壊れかけ（検証 346.5）。下ろした長さだけ重ねて描く
+    's3wallTip': ('frames', 'scene3/k40tip', [0], 'anim'),      # 隔壁の下の端の 1 段（壊れかけでも替わらない。romtools/scratch/verify/vwalltip.py）
     's3plat': ('frames', 'scene3/k42', [0], 'anim'),
     's3drop': ('frames', 'scene3/k44', [0], 'anim'),
     's3mine': ('frames', 'scene3/k46', [0, 1, 2, 3], 'anim'),
