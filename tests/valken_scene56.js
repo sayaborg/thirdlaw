@@ -11,8 +11,8 @@ run(5, '母艦が止まったら、甲板のすぐ上に置く（耐久力を戻
 // 試作 189 で作り直した：前は敵を出したままで、敵の弾に押されるかどうかで結果が変わった（試作 178・184 以降は次へ進まなかった）。物差しにするため、敵を出るたびに消して（弾も消して）待つ。
 // 敵ありの形は、参考として下に残す（結果は弾の当たり方しだい。物差しにはしない）
 const calm = (w, s) => { s.en.forEach(e => { e.hp = 0; }); for (let i = w.shots.length - 1; i >= 0; i--) if (!w.shots[i].own) w.shots.splice(i, 1); };
-run(5, '母艦が止まる所の上で待つ（敵と敵の弾を消す。〔段階 4-3〕甲板は動く当たりなので、止まる所の上面の 4 px 上に浮いて待ち、下から来る甲板に乗る。前は甲板の中に置き、止まった時に上へ出していた）', (t, w, s, st) => { calm(w, s); if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 160 - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 4); } }, 70, false);
-run(5, '参考：同じ所で、敵を出したまま待つ（耐久力を戻し続ける。物差しにしない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 160 - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 4); } }, 70, false);
+run(5, '母艦が止まる所の上で待つ（敵と敵の弾を消す。〔段階 4-3〕甲板は動く当たりなので、止まる所の上面の 4 px 上に浮いて待ち、下から来る甲板に乗る。前は甲板の中に置き、止まった時に上へ出していた）', (t, w, s, st) => { calm(w, s); if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 160 + s.d.ship.deck[2] - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 4); } }, 70, false);
+run(5, '参考：同じ所で、敵を出したまま待つ（耐久力を戻し続ける。物差しにしない）', (t, w, s, st) => { w.m.hp = w.m.hpMax; if (s.deck && s.clock >= 2500 && !st.p) { st.p = 1; put(w, s, s.camL - 96 + 200, s.camT + 160 + s.d.ship.deck[2] - (w.m.P.hStand - w.m.P.hip[1]) / S.PXM - 4); } }, 70, false);
 run(5, '置いたまま 30 秒（被弾あり）', () => {}, 30, false);
 // 熱の傷（解析 82 の 5.2。試作 214）：敵と敵の弾を消して待ち、耐久力が減った時計と量を 5 回分
 { const w = play('v:5'), m = w.m, s = w.st, hits = []; let last = S.hpN(w);
