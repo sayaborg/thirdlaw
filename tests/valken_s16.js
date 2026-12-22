@@ -19,4 +19,10 @@ for (const k of [0x72, 0x76]) { const { w, s } = mkw(), m = w.m; go(w, 60); cons
   s.todo.push({ k, x: s.camL + 290, y: py }); const hp0 = S.hpN(w); let gone = null, e = null; for (let f = 0; f < 900 && gone === null; f++) { go(w, 1); e = e || s.act.find(q => q.k === k); w.shots = w.shots.filter(o => o.own); /* 72 の弾は除いて、触れたときだけを見る */ if (e && e.hp <= 0) gone = f; }
   const dmg = +(hp0 - S.hpN(w)).toFixed(3), r = gone !== null && dmg === 0; ok = ok && r;
   out.push(k.toString(16) + '：触れて ' + (gone === null ? '砕けない' : gone + ' f で砕けた') + '、傷 ' + dmg + (r ? '' : '　NG')); }
+{ // 相手（7E）：画面が進む間は耐久 4000 より下がらない。道の終わりで画面が止まると削れて、倒すと右の限りが開き、右の端で場面 17 へ（検証 315.2。試作 350）
+  const { w, s } = mkw(), m = w.m; w.ghost = true; go(w, 60); const at = x => { const y = S.groundAt(s.X(x), 1e9) + m.y - Math.min(m.feet[0].y, m.feet[1].y), dx = s.X(x) - m.x, dy = y - m.y; m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; } };
+  s.camL = 17700; at(17840); s.todo.push({ k: 0x7E, x: s.camL + 290, y: s.camT + 100 }); go(w, 1); let low = 1e9, n = 0; for (; s.k16 > 0 && n < 1500; n++) { if (s.big) s.big.hp = 100; go(w, 1); if (s.k16 > 0) low = Math.min(low, s.big.hp); }
+  const stop = s.camL, L0 = s.limL; s.big.hp = 100; go(w, 2); const cut = s.big.hp; s.big.hp = 0; go(w, 1); const dead = s.bigDead; let f = 0; for (; f < 80 && s.limR < 18176; f++) go(w, 1); const open = f, early = s.next; at(18380); go(w, 2);
+  const r = low === 4000 && Math.abs(stop - 17913) < 3 && cut <= 100 && dead === 1 && open === 63 && !early && s.next === 17; ok = ok && r;
+  out.push('7E：画面が進む間の耐久の最小 ' + low + '（原作 4000）、止まった画面の横 ' + stop.toFixed(1) + '（原作 17913）、止まったあと ' + cut + '、倒したあと右の限りが開き切るまで ' + (open + 1) + ' f（原作 64）、右の端で次の場面 ' + s.next + (r ? '' : '　NG')); }
 console.log(out.join('\n')); console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
