@@ -1,0 +1,14 @@
+// レイノス2 任務 6 の人型の敵 R21（検証 377.1）と砲 R19（377.3）
+const S = require('../src/sim.js'), VS = require('../src/vscene.js'), { play, frame, put } = require('./world.js'); let ng = 0; const say = (ok, t) => { console.log(t + (ok ? '' : '　NG')); if (!ok) ng++; };
+const T = VS.kit.l2t, P = S.PXM, V = P * 60;
+const r21 = (dx, up = 0) => { const w = play('l2:6', { enter: false }), s = w.st; w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 3; const o = s.d.l2.sp.find(q => q[7] === 'r21'),
+  e = T.humMk({ h: o[7], x: w.m.x + dx * P, y: w.m.y + up * P, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e); const mx = w.m.x, step = () => { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; w.m.x = mx; }; for (let i = 0; i < 40; i++) step(); return { w, s, e, q: e.plan, step }; };
+{ const { w, e, q, step } = r21(100), to = () => (w.m.x > q.x ? 1 : -1); q.ph = 'walk'; q.t = 60; q.wd = -to(); step(); const back = Math.abs(q.vx); q.ph = 'walk'; q.t = 60; q.wd = to(); step(); const fwd = Math.abs(q.vx); say(back === 0.6875 && fwd === 1.375, 'R21：自機の側へ歩く ' + fwd + '、逆へ歩く ' + back + ' px／f（原作 1.375・0.6875）');
+  q.ph = 'stand'; q.t = 60; e.r4 = 3; step(); say(q.ph === 'crouch', 'R21：立つ間に撃たれた次の段 ' + q.ph + '（原作 その f に跳ぶ構え）'); }
+{ const out = []; for (const dx of [260, 100]) { const { w, e, q, step } = r21(dx, 40); e.arm = 0; q.ph = 'shoot'; q.t = 16; q.shot = 0; let sh = null, n = 0; while (!sh && n++ < 30) { step(); sh = w.shots.find(b => b.rec === '06039358'); } const a = sh && Math.round(Math.atan2(-sh.vy, Math.abs(sh.vx)) * 1024 / (2 * Math.PI)); out.push([n, a, e.arm, sh && Math.hypot(sh.vx, sh.vy) / V]); }
+  say(out.every(o => o[0] === 16 && Math.abs(o[1] - o[2]) <= 1 && o[1] > 5 && Math.abs(o[3] - 12) < 0.05) && out[1][1] > out[0][1], 'R21 の大砲：構え ' + out.map(o => o[0]).join('・') + ' f、向き 下へ ' + out.map(o => o[1]).join('・') + '／1024 周（自機の方。原作 腕の向き）、速さ ' + out.map(o => o[3].toFixed(2)).join('・') + ' px／f（原作 12）'); }
+{ const w = play('l2:6', { enter: false }), s = w.st; w.ghost = 1; T.l2free(s, 1); const o = s.d.l2.sp.find(q => q[7] === 'r19'); s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); put(w, s.X(o[0] - 150), s.Y(o[1])); VS.cam(w, true); let e = null, t0 = 0, first = -1; const arms = [];
+  for (let i = 0; i < 700 && first < 0; i++) { frame(w, {}); w.m.hp = w.m.hpMax; w.m.vx = w.m.vy = 0; if (!e && (e = s.act.find(q => q.h === 'r19'))) t0 = i; if (e && arms.length < 4) arms.push(e.arm); if (e && e.ph === 1) first = i - t0; }
+  const wait = [[420, 300, 240, 180, 180, 120], [240, 300, 240, 180, 120, 120], [120, 300, 240, 180, 120, 60], [600, 180, 120, 120, 120, 120], [300, 180, 120, 120, 120, 120]][o[8]][s.gl];
+  say(first >= wait - 1 && first <= wait + 3, 'R19（添え値 ' + o[8] + '）：出てから撃つ段まで ' + first + ' f（原作 表の待ち ' + wait + ' をまるごと）、砲の向き ' + arms.join('・') + '（原作 0 から回る）'); }
+process.exitCode = ng ? 1 : 0;
