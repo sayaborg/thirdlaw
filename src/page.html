@@ -374,13 +374,13 @@ const ART = /*ART*/;
       for (const c of w.st.gone) { const im = c[4] && IMG[c[4]]; if (im && im.width) g.drawImage(im, Math.round((c[0] - L) * Z), Math.round((c[1] - T) * Z), im.width * Z, im.height * Z); }   // 書きかえ後の地図の絵がある所は重ねて描く（場面 10 の崩れる岩。解析 79）
       for (const e of w.st.eng || []) if (!e.gone) { const c = e.q.col, fl = Math.floor(w.t * 30) % 2; R(c[0] + 8 - L, c[1] - T, c[2] - c[0] - 16, e.q.top - c[1], fl ? 'rgba(255,236,200,0.55)' : 'rgba(255,214,160,0.45)'); R(c[0] + 28 - L, c[1] - T, c[2] - c[0] - 56, e.q.top - c[1], 'rgba(255,255,255,0.6)'); } }   // エンジンの噴射の柱（仮の絵。原作は白い噴射）
   // 地図とは別の割合で動く景色の面：場面の表の欄 far（地形の奥）と front（物より手前。レイノス2 の任務 3 の柱）。居る所 → { pic 絵, bands 帯, run 自動の送り, eye 軸の点 }。居る所は面の状態の欄 far、無ければ main。絵は上下左右に繰り返す。
-  //  帯 ＝ [画面の始めの行, 横の割合, 足す px, 縦の割合（か折れ線）, 足す px, 横をくり返す長さ, 自動の送りが付くか]：原作の、行ごとの送りの表と同じ形（tools/make_valken_scenes.py の VFAR）。時計で動く場面は、係が今の帯を面の状態の欄 farAt に書く。水の面も空もこの絵の中
+  //  帯 ＝ [画面の始めの行, 横の割合, 足す px, 縦の割合（か折れ線）, 足す px, 横をくり返す長さ]：原作の、行ごとの送りの表と同じ形（tools/make_valken_scenes.py の VFAR）。時計で動く場面は、係が今の帯を面の状態の欄 farAt に書く。水の面も空もこの絵の中
   //  軸の点は画面の幅・高さに対する割合（無ければ左上）：その点の地図の px に割合をかけた所が、絵の同じ点に来る。レイノスは tools/make_leynos.py の FAR、レイノス2・ヴァルケンは tools/make_valken_scenes.py の L2FAR・VFAR。絵が無ければ false
   function plane(tab, L, T) { if (!tab) return false; const s = w.st, { pic, bands, run, eye: [px, py] = [0, 0] } = tab[s.far || 'main'], im = IMG['far_' + pic], B = s.farAt || bands; if (!im || !im.width) return false;
       const n = s.f, up = run ? run[1] / run[0] : 0, auto = !run ? 0 : n < up ? run[0] * n * n / 2 : run[1] * (n - up / 2), at = (v, d) => -(((Math.floor(v) % d) + d) % d), a = VW * px, b = VH * py;   // 自動の送り：速さが 0 から増え、限りで一定になる
       const go = (v, k, c) => { if (!Array.isArray(k)) return (v + c) * k - c; const i = Math.max(1, k.findIndex((q, j) => j && (v < q[0] || j === k.length - 1))), [p, q] = [k[i - 1], k[i]]; return p[1] + (v - p[0]) * (q[1] - p[1]) / (q[0] - p[0]); };   // 割合、または折れ線
-      B.forEach(([y1, kx, x0, ky, y0, rep, on = 1], i) => { const y2 = i + 1 < B.length ? B[i + 1][0] : VH, wide = rep || im.width; if (y2 <= y1) return; g.save(); g.beginPath(); g.rect(0, y1 * Z, VW * Z, (y2 - y1) * Z); g.clip();
-        for (let y = at(go(T, ky, b) + y0, im.height); y < y2; y += im.height) for (let x = at(go(L, kx, a) + x0 + on * auto, wide); x < VW; x += wide) if (y + im.height > y1) g.drawImage(im, 0, 0, wide, im.height, x * Z, y * Z, wide * Z, im.height * Z);
+      B.forEach(([y1, kx, x0, ky, y0, rep], i) => { const y2 = i + 1 < B.length ? B[i + 1][0] : VH, wide = rep || im.width; if (y2 <= y1) return; g.save(); g.beginPath(); g.rect(0, y1 * Z, VW * Z, (y2 - y1) * Z); g.clip();
+        for (let y = at(go(T, ky, b) + y0, im.height); y < y2; y += im.height) for (let x = at(go(L, kx, a) + x0 + auto, wide); x < VW; x += wide) if (y + im.height > y1) g.drawImage(im, 0, 0, wide, im.height, x * Z, y * Z, wide * Z, im.height * Z);
         g.restore(); });
       return true; }
   const backdrop = (L, T) => { const d = w.st.d; if (plane(d.far, L, T)) return; if (d.sky) SKY[d.sky](L, T); else R(0, 0, VW, VH, '#000'); };   // 地形の奥：景色の絵、無ければ仮の空、それも無ければ黒（ヴァルケンの場面 10・17）
