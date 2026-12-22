@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { boxAt, touchEn, knockMe, pxBoxes, VPTS, mapRect, vAim, rnd, airK, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { foeShot, boxAt, touchEn, knockMe, pxBoxes, VPTS, mapRect, vAim, rnd, airK, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -65,7 +65,7 @@ const S3 = (function () {
   function cam(w, n) { const s = w.st, m = w.m, shut = s.room && s.room.shut;
     CV.follow(s, m, [s.mx(m.x), s.my(m.y)], EYE3[s.hangar ? 'hangar' : s.sc], [0, shut ? ROOM.lockX : s.W - 256, 0, s.H - 224], n); }
   // 弾（速度は px/フレーム、画面の向き：y は下）
-  function shot(w, x, y, vsx, vsy, dmg, art, extra) { const o = Object.assign({ x, y, vx: vsx * VPF, vy: -vsy * VPF, life: 8, big: 1, own: 0, dmg, art }, extra || {}); w.shots.push(o); return o; }
+  function shot(w, x, y, vsx, vsy, dmg, art, extra) { return A.foeShot(w, x, y, vsx, -vsy, dmg, { art, ...extra }); }
   // 脚の多い敵の操縦（種類 52。考える処理 $82:A3D8・段取り $82:C25A。解析 81。プ＋実）：入力を作って渡し、動きは機体の物理（値の組 s3walk：歩きの最高 0.75 px／f）
   //  歩く 96 f → 止まって撃つ 80 f をくり返す。歩く間：向いている側へ歩く。数え（毎フレーム 1）が 64 の倍数で向きを選び直す（目標は自機の横 ＋ 物ごとのずれ）。256 の倍数で跳ぶ。
   //  撃つ間：入力 0、自機の側を向き、24・32・40・48 f 目に自機をねらって 1 発ずつ（2.5 px／f、傷 8）。跳び・向きを見るのは歩く段だけとした【推定】
@@ -73,7 +73,7 @@ const S3 = (function () {
   function walkPilot(w, e, em, dt) { const m = w.m; return A.heldPerFrame(e, dt, FPS, () => { e.c++; e.t7++;
     let o;
     if (e.ph === 0) { const jump = (e.c & 255) === 0; if (!jump && (e.c & 63) === 0) e.dir = (m.x - em.x) / PX + e.off < 0 ? -1 : 1; if (e.t7 >= 96) { e.ph = 1; e.t7 = 0; } o = { mx: e.dir, jump }; }
-    else { e.dir = m.x < em.x ? -1 : 1; if (e.t7 >= 24 && e.t7 <= 48 && e.t7 % 8 === 0) aimed(w, { x: em.x, y: e.y + e.cy }, 2.5, 8, 'shotEn'); if (e.t7 >= 80) { e.ph = 0; e.t7 = 0; } o = { mx: 0, jump: false }; }
+    else { e.dir = m.x < em.x ? -1 : 1; if (e.t7 >= 24 && e.t7 <= 48 && e.t7 % 8 === 0) aimed(w, { x: em.x, y: e.y + e.cy }, 2.5, 8); if (e.t7 >= 80) { e.ph = 0; e.t7 = 0; } o = { mx: 0, jump: false }; }
     e.fr = Math.floor(e.c / 5) % 20; e.mir = e.dir > 0; return o; }); }
   // 歩兵（ヴァルケン 種類 4A・62。プ＋実。解析 82 の 3.4）：96 フレーム歩き（最高速 0.75 px/f）、止まって自機の側を向き、表を 8 フレームずつ進めて撃つ。弾は自機をねらって 2.5 px/f、傷は組の値
   //  stop：止まる長さ（f）、at：撃つフレーム（止まってから）、dmg：傷。4A は副番号 0・2 で違う（組 $83:ABEF・$83:AC1F）、62 は組 $83:C300
@@ -102,9 +102,9 @@ const S3 = (function () {
     const fire = e.spec.at.includes(e.it); if (++e.it >= e.spec.stop) { e.ph = 0; e.it = 0; } return { dx: 0, fire, jump: 0 }; }
   // 歩兵の 1 フレーム（ステージ3 と場面 12 で共通）：跳び、地面に乗せ（重力は 1 G）、歩く。返す値は infStep のもの
   function infGo(e, side) { const q = infStep(e, side); if (q.jump) e.vy = A.airK(W3, PX) * q.jump * VPF; ground(e, 8); if (q.dx) stepX(e, q.dx * PX, 8); return q; }
-  function aimed(w, e, spd, dmg, art, n) { // 自機を狙う。向きは n 方向に丸める（原作は 32 方向）
+  function aimed(w, e, spd, dmg, n) { // 自機を狙う。向きは n 方向に丸める（原作は 32 方向）
     const m = w.m, a = VM.aimDir(m.x - e.x, -(m.y - e.y), n);
-    return shot(w, e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, dmg, art);
+    return shot(w, e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, dmg, 'shotEn');
   }
   const near = (w, e, hx, hy) => A.touchMe(w, [e.x - hx * PX, e.y - hy * PX, e.x + hx * PX, e.y + hy * PX]);   // 相手の箱 ±hx・±hy px と自機の胴体の形（sim.js の touchMe。設計の見直し 24。前は原作の自機の箱 ±10・±20 を足した数）
   const boom = (w, x, y, dx, dy) => w.m.ev.push(['boom', x, y, dx || 0, dy || 0]);   // 爆発の飾り。dx・dy は散らばる幅（m）で、どこに出すかは描く側が決める（遊びの乱数を飾りに使わない）
@@ -160,7 +160,7 @@ const S3 = (function () {
       e.vxp = flyCap(flyCap(towAxis(e.vxp || 0, s.mx(e.x), s.mx(e.tx), Q.acc.x), Q.vmax), Q.vmax);   // x は flyCap が 1 f に 2 回（$82:A142 のあと、$82:A115 の終わりが A142 の x の部分へ入る。検証 97 章。だから x は 1.1875 で止まり、y は 2.4 まで出る）
       e.vyp = A.clamp(flyCap(towAxis(e.vyp || 0, s.my(e.y), s.my(e.ty), Q.acc.y), Q.vmax), -Q.vy, Q.vy);
       e.vx = e.vxp * VPF; e.vy = -e.vyp * VPF;   // 〔訂正 試作 273〕前は「目標へ v ＝ min(1.15, 距離 × 4) で x・y を同じ向きにそろえる」【仮】。原作は x・y 別々の加速度で、行き過ぎて戻る
-      if (tlist(e, Q.fire) && e.mir === m.x < e.x && A.vAim(m.x - e.x, m.y - e.y)) aimed(w, e, Q.shot[0], Q.shot[1], 'shotEn');   // 〔訂正 試作 273〕前は「128 f の中の 72・84 f、画面の中のとき」。原作は出て 5 f 後、そのあと 112 f・12 f を交互（1 周 124 f）。撃つのは自機が前にいて、撃てる向き（sim.js の vAim。表 $83:9610、検証 17 章）のとき（〔試作 348〕前は向きを見ていなかった【未】）
+      if (tlist(e, Q.fire) && e.mir === m.x < e.x && A.vAim(m.x - e.x, m.y - e.y)) aimed(w, e, Q.shot[0], Q.shot[1]);   // 〔訂正 試作 273〕前は「128 f の中の 72・84 f、画面の中のとき」。原作は出て 5 f 後、そのあと 112 f・12 f を交互（1 周 124 f）。撃つのは自機が前にいて、撃てる向き（sim.js の vAim。表 $83:9610、検証 17 章）のとき（〔試作 348〕前は向きを見ていなかった【未】）
       e.x += e.vx / FPS; e.y += e.vy / FPS; const bx = s.mx(e.x) - s.camL, by = s.my(e.y) - s.camT; if (outBox(Q.box, bx, by)) e.hp = -1;
       { const g = A.groundAt(e.x, e.y); if (g > -1e8 && e.y - Q.half * PX < g) { e.y = g + (Q.half + 1) * PX; e.vyp = 0; e.vy = 0; } }   // 床（上の E3E.half。$82:A2E6・$82:874B。検証 283）：体の下が床に入ったら床の上 −1 px へ戻し、縦の速度を 0   // 進めた直後、画面の箱の外なら消す（$82:A296〜$A2D9、箱は組の ＋18＝$83:9660。検証 97 章）。〔訂正 試作 273〕前は去ったあと 340 より右【仮】
     },
@@ -171,7 +171,7 @@ const S3 = (function () {
     },
     drop(w, e, s, m, E, sx, sy, dxp, dyp) { // 自機との横の差が 24 px 未満になると、16 フレーム待ち、そのあと 4 フレームごとにかけらを出し続ける。かけら（〔訂正 試作 221〕前の注の「下へ 6〜8 px/f」は 5〜9、値は下の FRAG）は、自機の箱に入っているフレームごとに傷 16（プ＋実。解析 82 の 3.1）
       if (e.ph === 0 && Math.abs(dxp) < 24 && dyp > 0) { e.ph = 1; e.t = 0; }
-      else if (e.ph === 1 && e.t >= 16 && (e.t - 16) % 4 === 0) { const F = FRAG, r = () => Math.floor(A.rnd(s) * 65536); shot(w, e.x + ((r() & F.dx[0]) - F.dx[1]) * PX, e.y - ((r() & F.dy[0]) - F.dy[1]) * PX, ((r() & F.vx[0]) - F.vx[1]) / 256, ((r() & F.vy[0]) + F.vy[1]) / 256, 16, 'shotEn', { big: 0, free: 1, per: 1, life: F.life / FPS, solidAfter: F.solid, skid: F.skid }); }   // かけら（解析 84 の 4 章）。per 1：抜けるまで毎フレーム当たる（無敵で 25 フレームに 1 回）
+      else if (e.ph === 1 && e.t >= 16 && (e.t - 16) % 4 === 0) { const F = FRAG, r = () => Math.floor(A.rnd(s) * 65536); shot(w, e.x + ((r() & F.dx[0]) - F.dx[1]) * PX, e.y - ((r() & F.dy[0]) - F.dy[1]) * PX, ((r() & F.vx[0]) - F.vx[1]) / 256, ((r() & F.vy[0]) + F.vy[1]) / 256, 16, 'shotEn', { free: 1, per: 1, life: F.life / FPS, solidAfter: F.solid, skid: F.skid }); }   // かけら（解析 84 の 4 章）。per 1：抜けるまで毎フレーム当たる（無敵で 25 フレームに 1 回）
     },
     mine(w, e, s, m, E, sx, sy, dxp, dyp) { // 追う機雷：待って、自機へ 64 フレーム突っ込む（加速して減速、最高 約 1.7 px/f）。待ちは毎回 2 フレームずつ短くなる。当たると 20
       if (e.ph === 0) { e.vx *= 0.9; e.vy *= 0.9; if (e.t >= e.wait) { e.ph = 1; e.t = 0; const L = Math.hypot(m.x - e.x, m.y - e.y) || 1; e.ux = (m.x - e.x) / L; e.uy = (m.y - e.y) / L; } }
@@ -183,7 +183,7 @@ const S3 = (function () {
     inf(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩兵（下の infStep。ヴァルケンの場面 12 の歩兵 62 も同じ）
       const q = infGo(e, Math.sign(dxp || 1));
       if (q.dx) { e.mir = q.dx < 0; e.fr = 1 + Math.floor(e.it / 5) % 6; } else e.fr = 7;
-      if (q.fire) aimed(w, { x: e.x, y: e.y + 4 * PX }, INF.v, e.spec.dmg, 'shotEn', 16);
+      if (q.fire) aimed(w, { x: e.x, y: e.y + 4 * PX }, INF.v, e.spec.dmg, 16);
     },
     walker48(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩く人：画面の x が 208 未満になるまで待ち、右へ歩いて画面から出ると消える
       ground(e, 8); if (e.ph === 0 && sx - s.camL < 208) e.ph = 1;
@@ -229,7 +229,7 @@ const S3 = (function () {
     else { e.y = g + hh * PX; e.vy = 0; e.grounded = true; }
   }
   function stepX(e, dx, hh) { const nx = e.x + dx; if (!A.solidAt(nx + Math.sign(dx) * 8 * PX, e.y - hh * PX + 6 * PX)) e.x = nx; }
-  function missile(w, e, side) { const o = shot(w, e.x + side * 12 * PX, e.y + 4 * PX, 0, 0, 16, 's3mis', { mv: 'mis3', box: null, k: 0, a: side > 0 ? 64 : 192, life: 6 }); o.big = 1; }
+  function missile(w, e, side) { shot(w, e.x + side * 12 * PX, e.y + 4 * PX, 0, 0, 16, 's3mis', { mv: 'mis3', box: null, k: 0, a: side > 0 ? 64 : 192, life: 6 }); }
   // 弾の動き（VM.shotMv が欄 mv で引く。画面の外で消えるのは弾の欄 box）。向き a は 256 で 1 周、0 が上・64 が右（原作の $2A）
   const SHOT3 = {
     // 追うミサイル（レールの発射機）：横へ出て 28 フレーム止まり、そのあと 2.1 px/f。112 フレームまで自機のほうへ 1 フレームに 2/256 周ずつ曲がる（VM.turn8）。向きは 16 方向
