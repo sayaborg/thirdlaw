@@ -10,7 +10,7 @@ const S2 = (function () {
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
-  const D = node ? require('../assets/original/stage2data.js').STAGE2 : (typeof STAGE2 !== 'undefined' ? STAGE2 : null);
+  const D = (node ? require('./data.js') : DATA).STAGE2;
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）        // 1 px/フレーム ＝ 9 m/s
   const SCROLL = 3 * FPS;                             // 強制スクロール 3 px/フレーム（px/秒）
   const OFF = 6144, GATE = OFF + 2130, SLOW0 = 7700;  // 4 周目の始まり、スクロールが止まる所、減速を始める所

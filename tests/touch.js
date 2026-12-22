@@ -9,7 +9,7 @@ const PX = S.LY_PX, stand = () => { const w = play('t:flat'), m = w.m; w.enemies
   const w = stand(), m = w.m, e = { type: 'fly', ext: 1, x: m.x, y: m.y, face: 1, mirB: 1, hb: S.pxBoxes([[40, 10, -5, 10], [-90, 10, -5, 10]], PX) };
   const gap = S.touchEn(w, e); e.x = m.x - 45 * PX; const right = S.touchEn(w, e); e.face = -1; const left = S.touchEn(w, e);
   say(!gap && right && !left, '箱 2 つの物：すき間 ' + gap + '、右の箱 ' + right + '、向きを返すと ' + left); }
-if (require('fs').existsSync(__dirname + '/../assets/original/vscenes.js')) { // ヴァルケン場面 16 の小さい物（種類 72・76・7A）：触れると砕ける。箱のすぐ外では砕けない
+if (require('../src/data.js').VSCENES) { // ヴァルケン場面 16 の小さい物（種類 72・76・7A）：触れると砕ける。箱のすぐ外では砕けない
   const V = S.PXM, res = [[0x72, 8], [0x76, 16], [0x7A, 12]].map(([k, hx]) => [1.2, -0.3].map(gap => { const w = play('v:16'), s = w.st, m = w.m; for (let i = 0; i < 30; i++) frame(w, {}); s.todo.forEach(o => { o.done = 1; }); s.act.length = 0; w.enemies.length = 0; const b = S.bodyBox(m, m.P);
     const e = { type: 'l2fly', ext: 1, k, x: b[0] - gap - hx * V, y: m.y, hp: 1, hp0: 1, t: 1, len: 8, top: 0, ly: 1, hb: S.pxBoxes(k === 0x76 ? [-12, 28, -20, 29] : [hx, 8], V) }; s.act.push(e); w.enemies.push(e); m.vx = m.vy = 0; const h0 = m.hp; require('../src/vscene.js').step(w, 1 / 60); return [e.hp > 0 ? '残る' : '砕ける', Math.round(h0 - m.hp)].join(''); }).join('・'));
   say(res.every(r => /^残る0・砕ける/.test(r)), '場面 16 の 72・76・7A：1.2 m あけると／0.3 m 重ねると ' + res.join('／')); }

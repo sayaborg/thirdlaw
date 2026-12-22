@@ -6,7 +6,7 @@
 const LS = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : { foeShot, boxAt, touchEn, touchPt, pxBoxes, mapRect, perDue, blastAdd, shotBurst, regen, perFrame, knockMe, pushMe, touchMe, G0, setSolids, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, keepInside, hitEn, enBox, bodyBox, setGame, fullHp, hurt, leynosArms, chasePad, pullPlan, bodyAt };
-  const D = node ? require('../assets/original/leynosdata.js').LEYNOS : (typeof LEYNOS !== 'undefined' ? LEYNOS : null);
+  const D = (node ? require('./data.js') : DATA).LEYNOS;
   const K = (node ? require('./leynos1.js') : L1).kit, cam = K.cam;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）
   const G_ORIG = K.G_ORIG, lob = K.lob;   // 原作の重力と、重力で落ちる弾（共通の道具 kit）

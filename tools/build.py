@@ -18,15 +18,14 @@ VER = max(int(n) for n in _re0.findall(r'^- \*\*試作 (\d+)', rd('docs/STATUS.m
 assert page.count('/*VER*/') == 2; page = page.replace('/*VER*/', str(VER))
 for key in ('/*ART*/', '/*SIM*/', '/*STAGE*/'):
     assert page.count(key) == 1, key
-s1data = os.path.join(root, 'assets', 'original', 'stage1data.js')   # ステージ1 の当たりと配置（原作から取り出したもの。なければ仮の地形 s1ph）
-s1ph = os.path.join(root, 'assets', 'placeholder', 'stage1data.js')
-s2data = os.path.join(root, 'assets', 'original', 'stage2data.js')   # ステージ2 の当たりと配置（原作から取り出したもの。なければステージ2 は選べない）
-s3data = os.path.join(root, 'assets', 'original', 'stage3data.js')   # ステージ3 の当たりと配置（同上）
-vsdata = os.path.join(root, 'assets', 'original', 'vscenes.js')    # ヴァルケンの残りの場面の当たり（同上）
-l1data = os.path.join(root, 'assets', 'original', 'leynos1data.js')  # レイノス 1 面目の当たり（同上）
-lydata = os.path.join(root, 'assets', 'original', 'leynosdata.js')   # レイノスの全部の場面の当たりと置く物（同上）
+def stage_data():   # 面の中身（読み口は src/data.js）。原作の物が先、無ければこのリポジトリの物。どちらにも無い面は選べない
+    out = []
+    for f in ('stage1data', 'stage2data', 'stage3data', 'vscenes', 'leynos1data', 'leynosdata'):
+        for d in (('original', 'placeholder') if use_local else ('placeholder',)):
+            p = os.path.join(root, 'assets', d, f + '.js')
+            if os.path.exists(p): out.append(open(p, encoding='utf-8').read()); break
+    return out
 meta = os.path.join(root, 'assets', 'original' if use_local else 'placeholder', 'artmeta.js')   # 絵の大きさ・基準点・コマ数
-opt = lambda p, alt: open(p, encoding='utf-8').read() if use_local and os.path.exists(p) else alt
 lytext = os.path.join(root, 'assets', 'original', 'text', 'leynos_dialog.json')   # レイノスの通信の文（原作の文。原作の絵の版だけに入れる）
 lytx = 'const LYTEXT = ' + (open(lytext, encoding='utf-8').read() if use_local and os.path.exists(lytext) else 'null') + ';'
 vktext = os.path.join(root, 'assets', 'original', 'text', 'valken_dialog_85.tsv')   # ヴァルケンの会話の文（原作の文。原作の絵の版だけに入れる。解析 20・46）
@@ -44,7 +43,7 @@ sdirs = [os.path.join(root, 'assets', 'original', 'sound', g) for g in ('valken'
 bgmx = 'const BGMLIST = ' + (_json.dumps(bgm) if bgm else 'null') + ';'
 lpf = os.path.join(root, 'assets', 'original', 'sound', 'loops.json')
 bgmx += 'const BGMLOOP = ' + (open(lpf).read() if bgm and os.path.exists(lpf) else 'null') + ';'   # くり返しの切れ目（秒。始め・終わり）   # 音楽の名前の一覧（原作の音。dist/sound/ に写す。リポジトリの dist は入れない）
-stage = '\n'.join([bgmx, lytx, vktx, vkdx, open(s1data if use_local and os.path.exists(s1data) else s1ph, encoding='utf-8').read(), rd('src/talk.js'), rd('src/cam.js'), rd('src/vmove.js'), rd('src/stage1.js'), opt(s2data, 'const STAGE2 = null;'), rd('src/stage2.js'), opt(s3data, 'const STAGE3 = null;'), rd('src/stage3.js'), rd('src/stage1boss.js'), opt(l1data, 'const LEYNOS1 = null;'), rd('src/leynos1.js'), opt(vsdata, 'const VSCENES = null; const L2ARMOR = null;'), rd('src/vscene.js'), rd('src/l2scene.js'), opt(lydata, 'const LEYNOS = null;'), rd('src/leynos.js'), rd('src/game.js'),
+stage = '\n'.join([bgmx, lytx, vktx, vkdx, *stage_data(), *(rd('src/' + f + '.js') for f in ('data', 'talk', 'cam', 'vmove', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'leynos', 'game')),
                    open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
 out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', stage)
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)

@@ -79,7 +79,7 @@ for (const n of [25, 26]) { const w = play(VS.id(n)), s = w.st; w.ghost = 1; let
   const g = s.gens.find(q => q.h === 'gen3b'); move(w, s, 3900, 400); VS.cam(w, true); run(w, 2);
   say(seen.size === 4 && at.every(a => a.endsWith('@480')) && g && g.done, '任務 1 の種類 15：出した艇 ' + seen.size + '（' + at.join('・') + '）、窓の外へ出たら止む ' + !!(g && g.done) + '（原作 4 つまで、中心＋480 px、窓の外で消える）'); }
 // 任務 4 の地図の右の端（検証 60・252。〔試作 338〕）：右の限界 15616 は動かず、地図の幅 15808 の中。置き場の物もみな限界より左。着く所 18432 は画面の外
-{ const { VSCENES } = require('../assets/original/vscenes.js'), d = VSCENES[24], lim = d.l2.lim, xs = d.l2.sp.map(q => q[0] + d.l2.o[0] - 1024);
+{ const { VSCENES } = require('../src/data.js'), d = VSCENES[24], lim = d.l2.lim, xs = d.l2.sp.map(q => q[0] + d.l2.o[0] - 1024);
   say(lim[1] <= d.W && Math.max(...xs) < lim[1] && VS.kit.l2t.R13.big.goal - VS.kit.l2t.R13.big.hide > lim[1], '任務 4 の地図：右の限界 ' + lim[1] + '・地図の幅 ' + d.W + '・置き場のいちばん右 ' + Math.max(...xs) + '・着く所 ' + VS.kit.l2t.R13.big.goal); }
 // 置き場の敵の枠（検証 295。〔試作 342〕）：81〜112 を上から、記録の数だけ続けて空いた所に入る（灰の艇は 2 つ）。枠が埋まっていれば置かず、空いたあと組を通り直すと置く
 { const go = (full) => { const w = play('l2:1'), s = w.st, P = S.PXM; w.ghost = 1; const dummy = { hp: 1 }; let top = 0; if (full) for (let i = 81; i <= 112; i++) s.slot[i] = dummy;
