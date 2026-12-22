@@ -8,11 +8,12 @@
  票が 5 より少ないもの、その色の組の票の 2 割に満たないものは使わない（絵なし＝四角のまま）。
  1 つの色の組は 1 つの種類だけに使う。
  自機と計器の色の組（00〜3F、40、45、83、88。どの任務にも出る）は外す。"""
-import json, base64
+import json, base64, io
+from PIL import Image
 from l2kinds import KINDS, NAME
 d = 'assets/original/sprites/leynos2/'; ix = json.load(open(d + 'index.json')); art = json.load(open('assets/original/art.json'))
 for k in [k for k in art if k.startswith('vx_l2_')]: del art[k]
-SKIP = {k for k in KINDS if k[:3] == 'gen'} | {'r25', 'r26', 'r28', 'r31', 'r32', 'r33'}   # 目に見えない出す物と、味方（絵の向きを決めていないので、まだ体と四角で描く【未】）
+SKIP = {k for k in KINDS if k[:3] == 'gen'}   # 目に見えない出す物
 COMMON = {0x40, 0x45, 0x83, 0x88}
 # 別の名前の票で引きたい種類があれば、ここに書く（今は無い）
 ALIAS = {}
@@ -20,7 +21,14 @@ ALIAS = {}
 MANUAL = {(3, '60A013C'): 'm3_duel_r1', (3, '60A457C'): 'm3_duel_r2', (3, '60A1CA8'): 'm3_duel_r3', (3, '60A5BBC'): 'm3_duel_r4', (3, '60A7810'): 'm3_duel_r5',
           # 最後の敵：romtools/leynos2_boss_art.py が、物体の表に直接出して撮った絵（解析 18 の 15 章。任務 2 は色が正しいか未確認）
           (1, '60A4924'): 'm1_boss_60A4924', (2, '60A5D58'): 'm2_boss_60A5D58', (5, '60A1CA8'): 'm5_boss_60A1CA8',
-          (1, '60A05D4'): 'm1_shift_60A05D4', (4, '60A05D4'): 'm4_shift_60A05D4', (4, '60A05D0'): 'm4_shift_60A05D0', (1, '60A4190'): 'm1_boss_60A4190', (2, '60A4190'): 'm1_boss_60A4190', (6, '60A66C4'): 'm6_shift_60A66C4', (6, '60A37A4'): 'm6_shift_60A37A4', (6, '60A8764'): 'm6_boss_60A8764', (6, '60A8448'): 'm6_boss_arm', (6, '60A85C4'): 'm6_boss_arm', (6, '60A869A'): 'm6_boss_arm', (2, '60A1D50'): 'm2_boss_60A1D50', (2, '60A862C'): 'm2_boss_60A862C', (4, '60A4A84'): 'm4_boss_60A4A84'}
+          (1, '60A05D4'): 'm1_shift_60A05D4', (4, '60A05D4'): 'm4_shift_60A05D4', (4, '60A05D0'): 'm4_shift_60A05D0', (1, '60A4190'): 'm1_boss_60A4190', (2, '60A4190'): 'm1_boss_60A4190', (6, '60A66C4'): 'm6_shift_60A66C4', (6, '60A37A4'): 'm6_shift_60A37A4', (6, '60A8764'): 'm6_boss_60A8764', (6, '60A8448'): 'm6_boss_arm', (6, '60A85C4'): 'm6_boss_arm', (6, '60A869A'): 'm6_boss_arm', (2, '60A1D50'): 'm2_boss_60A1D50', (2, '60A862C'): 'm2_boss_60A862C', (4, '60A4A84'): 'm4_boss_60A4A84',
+          # 味方（試作 389）：任務 2 の人型の絵は 2 機が重なって写っているので、同じ機体の任務 1 の絵。任務 6 の足で歩く形 r32 は、飛ぶ形 r25 と同じ色の組（票 31）で同じ機体
+          (2, '60A9F00'): 'm1_p48_060A746C', (6, '60AC5B0'): 'm6_p48_060A9684'}
+# 右向きに撮れた絵（目で見て決めた。試作 389）：art.json の絵は左向きにそろえるので、横を返して入れる
+RIGHT = {'m1_p49_060AA8F8', 'm2_p49_060AD414', 'm6_p48_060A9684', 'm6_p49_060AE860'}
+def png(name):
+    if name not in RIGHT: return 'data:image/png;base64,' + base64.b64encode(open(d + name + '.png', 'rb').read()).decode()
+    b = io.BytesIO(); Image.open(d + name + '.png').transpose(Image.FLIP_LEFT_RIGHT).save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 n = 0
 for m in range(1, 8):
     used = {}
@@ -28,7 +36,7 @@ for m in range(1, 8):
         a0 = int(init, 16); best = None
         if (m, init) in MANUAL:
             nm = [k for k in ix if k == MANUAL[(m, init)]] or [k for k in ix if k.startswith(MANUAL[(m, init)])]   # 同じ名前を先に（_wrongcolor などを拾わない）
-            if nm: art['vx_l2_%d_%s' % (m, kind)] = 'data:image/png;base64,' + base64.b64encode(open(d + nm[0] + '.png', 'rb').read()).decode(); n += 1; print('任務 %d 種類 %s ← %s %s（手で決めた）' % (m, init, nm[0], ix[nm[0]]['size'])); continue
+            if nm: art['vx_l2_%d_%s' % (m, kind)] = png(nm[0]); n += 1; print('任務 %d 種類 %s ← %s %s（手で決めた）' % (m, init, nm[0], ix[nm[0]]['size'])); continue
         for name, v in ix.items():
             if '_duel_' in name or '_boss_' in name or '_shift_' in name: continue
             mm, pal, h = name.split('_'); p = int(pal[1:], 16)
@@ -42,7 +50,7 @@ for m in range(1, 8):
             if used[best[1]][0] >= best[0]: best = None
             else: del art['vx_l2_%d_%s' % (m, NAME[m, used[best[1]][2]])]; print('  （%s は票が少ないので外した）' % used[best[1]][2])
         if best: used[best[1]] = (best[0], a0, init)
-        if best: art['vx_l2_%d_%s' % (m, kind)] = 'data:image/png;base64,' + base64.b64encode(open(d + best[1] + '.png', 'rb').read()).decode(); n += 1; print('任務 %d 種類 %s ← %s %s 票 %d' % (m, init, best[1], ix[best[1]]['size'], best[0]))
+        if best: art['vx_l2_%d_%s' % (m, kind)] = png(best[1]); n += 1; print('任務 %d 種類 %s ← %s %s 票 %d' % (m, init, best[1], ix[best[1]]['size'], best[0]))
         else: print('任務 %d 種類 %s：絵なし' % (m, init))
 # その任務で撮った絵が無い種類は、同じ種類のほかの任務の絵を使う（任務 4 の飛ぶ敵 r6 は任務 2 の絵。検証 333.5）
 for k, q in KINDS.items():
