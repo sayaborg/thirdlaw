@@ -444,6 +444,10 @@ function shapeBox(mm, PS, b) { const q = bodyBox(mm, PS); if (boxMeet(q, b)) ret
   for (const L of legLines(mm)) for (const l of L[3]) { const k = lineBox(l, b, PS.legR); if (k) return k; } return null; }
 // 自機の形が世界の箱と重なるか。触れる物の当たりは全部これを通る（設計の見直し 24）
 function touchMe(w, b) { return !!shapeBox(w.m, w.m.P, b); }
+const boxAt = (e, b = enBox(e)) => [e.x + b[0], e.y + b[1], e.x + b[2], e.y + b[3]];   // 物の箱（位置からの差）を世界の箱に。b を渡さなければ、箱の並びを囲む 1 つ
+// 物が自機に触れているか（設計の見直し 70）：物の箱（hb。弾に撃たれる箱と同じ原作の行）のどれかで見る。原作が点で見る物は touchPt
+const touchEn = (w, e) => enBoxes(e).some(b => touchMe(w, boxAt(e, b)));
+const touchPt = (w, x, y) => touchMe(w, [x, y, x, y]);
 // 弾が当たって相手を押す運動量 [N·s]（2026-12-16 案 A：作用・反作用）。砲から撃ち出す弾は、撃つときに撃った側が受けた反動と同じ運動量 p を持つ（fire・散弾・レイノスの武器が入れる）。
 // 撃つ側に反動を残さない弾（自分で飛ぶバズーカ・ミサイル、敵の砲台の弾など）は、弾のエネルギー E から 2E ÷ 速さ。光は押さない。傷（減る耐久力）は別に E で数える
 function shotP(s, E, L) { return s.light ? 0 : s.p != null ? s.p : s.kg ? s.kg * L : 2 * E / L; }   // kg：弾の重さが決まっている弾（傷が炸薬の物）。その時の速さの運動量で押す
@@ -1415,4 +1419,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { contactMe, pxBoxes, enBoxes, VPTS, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, VPTS, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

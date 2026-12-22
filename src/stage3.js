@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { pxBoxes, VPTS, mapRect, vAim, rnd, airK, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
+  const A = node ? require('./sim.js') : { boxAt, touchEn, knockMe, pxBoxes, VPTS, mapRect, vAim, rnd, airK, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, fullHp, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -263,7 +263,7 @@ const S3 = (function () {
     }
     R.t++;
     if (R.ph === 'laser') { // 予告 48 フレーム → 光 96 フレーム → 消える 47 フレーム。光の中にいると毎フレーム 28（傷のあとの無敵 sim.js の loseJ で、効くのは 25 フレームに 1 回）
-      if (R.t > 48 && R.t <= 48 + 96 + 47 && live.length === 2 && Math.abs(s.mx(m.x) - s.mx(R.L[0].x)) < 8 + 8) { if (A.loseJ(w, 28 * w.dmgJ)) m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0 && !R.killed) { R.killed = true; m.ev.push(['dead', m.x, m.y]); } }
+      if (R.t > 48 && R.t <= 48 + 96 + 47 && live.length === 2 && A.touchMe(w, [R.L[0].x - 8 * PX, Math.min(R.L[0].y, R.L[1].y), R.L[0].x + 8 * PX, Math.max(R.L[0].y, R.L[1].y)])) { if (A.loseJ(w, 28 * w.dmgJ)) m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0 && !R.killed) { R.killed = true; m.ev.push(['dead', m.x, m.y]); } }
       if (R.t >= 48 + 96 + 47) { R.ph = 'pick'; R.t = 0; }
     } else if (R.ph === 'pick') { // 次：上下に並んでいれば半分の確率でレーザー、ほかは 1/8 周まわる（1/8 の確率で逆向き）
       R.dir = A.rnd(s) < 0.125 ? -8 : 8; if ((R.a & 0x7fff) === 0 && A.rnd(s) < 0.5) { R.ph = 'laser'; R.t = 0; } else { R.ph = 'turn'; R.t = 0; R.start = R.a; R.va = 0; }
@@ -279,11 +279,10 @@ const S3 = (function () {
   //  出す位置：中心が画面 x 464。毎フレーム 4 px 左へ。中心が画面 x −224 より左へ出たら終わり（$83:B12D の範囲）。
   //  待ち：終わってから 168 フレーム。ただし数えるのは、自機が前と同じ段にいるあいだだけ。段が変わると、すぐ新しい段に出す。カメラ x 1280 以上では出さない。
   //  当たり：先端（中心から左へ 176 px、幅 8 px、縦は段の ±32 px）だけ（$83:B124）。当たると自機の横の速度を −4 px/f、16 px 左へずらす（毎フレーム）。
-  //  試作の当たり：先端の帯に自機の胴体が入ったら、重さ 60 t（仮）の物とぶつかる。縦は胴体の中心が段の ±36 px（床のくぼみに入れば当たらない）。
   //  〔訂正 試作 287〕傷は先の箱に入っている f ごとに 16（$82:C898。検証 127・128）。続けて受けないのは自機の傷のあとの無敵（GAME_U.v.iframe 24 f、loseJ）が決める。前は 1 本につき 1 回（o.hit）で、無敵と別の決まりだった。
-  //  体の箱（$83:B11B：中心から横 −176〜＋176、縦 ±32）だけが自機に触れている f は、自機の縦の速さを ±1 px/f（ミサイルの縦から離れる向き）にする（傷なし。$82:84F4。検証 127）。試作は縦に ±1 px/f で動く重い物とぶつかる（横の速さは変えない）
-  //  箱はどれも [横の始め, 横の幅, 縦の始め, 縦の幅]（ROM の値）。自機の側の幅は先の帯と同じ（横 ±9・縦 ±4 を足す）
-  const LANE = { nose: [-176, 8, -32, 64], body: [-176, 352, -32, 64], me: [9, 4], dmg: 16, push: [-4, 1], M: 60000 };
+  //  体の箱（$83:B11B：中心から横 −176〜＋176、縦 ±32）だけが自機に触れている f は、自機の縦の速さを ±1 px/f（ミサイルの縦から離れる向き）にする（傷なし。$82:84F4。検証 127）。試作はその向きへ押し出す物に当たる（knockMe。横の速さは変えない）
+  //  箱はどれも [横の始め, 横の幅, 縦の始め, 縦の幅]（ROM の値）。自機は体の形で見る（touchMe）。〔訂正 設計の見直し 70〕前は胴の中心と箱に横 ±9・縦 ±4 を足した範囲で見て、重さ 60 t（仮）の物とぶつけていた
+  const LANE = { nose: [-176, 8, -32, 64], body: [-176, 352, -32, 64], dmg: 16, push: [4, 1] };
   const LANE_WAIT = 300; // 待ち（フレーム）。原作は 168。ユーザーの決定（2026-11-29、案A）：試作のローラーは原作より加速が遅いので長くする。300 は仮
   const band = py => py >= 1088 && py < 1376 ? 1264 : py >= 1376 && py < 1600 ? 1488 : py >= 1600 && py < 1792 ? 1712 : 0;
   function laneTick(w) {
@@ -296,9 +295,9 @@ const S3 = (function () {
       L.ms = { x: s.X(s.camL + 464), y: s.Y(b) }; return;
     }
     const o = L.ms; o.x -= 4 * PX;
-    const inBox = q => { const dx = (m.x - o.x) / PX, dy = (o.y - m.y) / PX, e = LANE.me; return dx > q[0] - e[0] && dx < q[0] + q[1] + e[0] && dy > q[2] - e[1] && dy < q[2] + q[3] + e[1]; };   // dy：画面の縦（下が正）
-    if (inBox(LANE.nose)) { A.hurt(w, LANE.dmg); A.bumpMe(w, m.x + LANE.me[0] * PX, m.y, LANE.M, LANE.push[0] * VPF, 0); }
-    else if (inBox(LANE.body)) { const up = m.y > o.y ? 1 : -1; A.bumpMe(w, m.x, o.y, LANE.M, m.vx, up * LANE.push[1] * VPF); }
+    const at = q => A.boxAt(o, A.pxBoxes(q, PX)[0]), nose = at(LANE.nose), body = at(LANE.body);
+    if (A.touchMe(w, nose)) { A.hurt(w, LANE.dmg); A.knockMe(w, nose, -1, 0, LANE.push[0] * VPF); }
+    else if (A.touchMe(w, body)) A.knockMe(w, body, 0, m.y > o.y ? 1 : -1, LANE.push[1] * VPF);
     if (s.mx(o.x) < s.camL - 224) { L.ms = null; L.t = LANE_WAIT; }
   }
   function step(w, dt) {
