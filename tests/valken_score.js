@@ -15,4 +15,7 @@ const s2 = () => { const w = play('v:1', { keep: true }), a = c.v, r = [a.lv[4],
 { // ステージ2 の最後の敵：4 段。耐久力がちょうど 0 になっても次の段へ進み、最後の段だけ 280 点
   const w = play('v:1'); w.ghost = 1; const st = require('../src/stage2.js'); let n = 0; st.spawnBoss(w); const B = w.st.boss;
   { for (; n < 20 && !w.st.clear; n++) hit(w, B, B.hp); say(n === 4 && c.score === 280, 'ステージ2 の最後の敵：' + n + ' 段で倒れ、得点 ' + c.score + '（原作 4 段・280）'); } }
+{ // 耐久と武器の残りの持ち越し（検証 363。試作 387）：ミッションの中では残り、ミッションの始めで満ちる
+  const w = play('v:2'), half = (w.m.hp *= 0.25, w.m.wv.mag = 3, GM.leave(w), play('v:3', { keep: true })), got = x => (x.m.hp / x.m.hpMax).toFixed(2) + '・' + x.m.wv.mag; const a = got(half); GM.leave(half); const b = got(play('v:5', { keep: true })), c2 = got(play('v:0'));
+  say(a === '0.25・3' && b === '1.00・20' && S.hpN(play('v:0')) === 256, '持ち越し（耐久の割合・バルカンの残り）：場面 2→3 で ' + a + '、次のミッションで ' + b + '、ステージ1 の始めの耐久 ' + S.hpN(play('v:0')) + '（原作 256）'); }
 console.log(bad ? 'NG' : 'ok');
