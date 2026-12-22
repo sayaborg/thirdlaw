@@ -6,7 +6,8 @@ function mkw() { const w = play('v:12', { enter: false }), s = w.st; s.todo = []
 const go = (w, n) => { for (let f = 0; f < n; f++) { S.fullHp(w, 256); w.shots = w.shots.filter(o => o.own); frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); } };   // 1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 46）
 const out = []; let ok = true;
 // 置き場は画面の外の帯でだけ出る（band）ので、画面の右の外 280 で出し、物理が始まる前に横を sx（画面の横）へ移す
-const put = (s, w, k, sx) => { const y = s.my(w.m.y) - 10; s.todo.push({ k, x: s.camL + 280, y, sub: 0 }); go(w, 1); const e = s.act.find(q => q.k7 === k); e.x = s.X(s.camL + sx); return e; };
+const put = (s, w, k, sx) => { const y = s.my(S.groundAt(w.m.x, w.m.y)) - 24;   // 物の中心は地面の 24 px 上＝立って出る（試作 379）
+  s.todo.push({ k, x: s.camL + 280, y, sub: 0 }); go(w, 1); const e = s.act.find(q => q.k7 === k); e.x = s.X(s.camL + sx); return e; };
 { const { w, s } = mkw(), m = w.m; go(w, 60); const e = put(s, w, 0x66, 280); const face = m.facing; let lo = 1e9, hi = -1e9, sum = 0;
   go(w, 600); for (let f = 0; f < 300; f++) { go(w, 1); const d = (e.x - m.x) / S.PXM * face; lo = Math.min(lo, d); hi = Math.max(hi, d); sum += d; }
   const av = sum / 300, r = av < -20 && av > -90; ok = ok && r; out.push('66：自機の向き ' + face + '、600 f のあと 300 f の自機からの前後の差 平均 ' + av.toFixed(0) + '（' + lo.toFixed(0) + '〜' + hi.toFixed(0) + '）px（負＝背中の側。原作 58〜79 px 後ろ。目標 48 のまわりを行き来する幅は機体の止まり方で決まる）' + (r ? '' : '　NG')); }

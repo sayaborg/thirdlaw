@@ -55,6 +55,10 @@ if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの敵の�
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの光・横切る艦・浮く砲台（検証 313・314）"; node leynos_ray.js; fi
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノス 8c の 2 回目の相手と最後の相手、7b の噴射（検証 340〜342）"; node leynos_8c.js; fi
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスのくじで出る物の、出る所（検証 351。試作 378）"; node leynos_lot.js; fi
+if [ -f ../assets/original/leynosdata.js ] && [ -f ../assets/original/vscenes.js ]; then echo "== 物理の機体の出方（検証 352。試作 379）"; node suit_enter.js; fi
+if [ -f ../assets/original/leynosdata.js ] && [ -f ../assets/original/vscenes.js ]; then echo "== 倒されずに消える物の、消える所と時間（検証 353。試作 380）"; node leave.js; fi
+if [ -f ../assets/original/leynosdata.js ] && [ -f ../assets/original/vscenes.js ]; then echo "== レイノスの機体の種類の表（検証 354・355.4。試作 381）"; node leynos_unit.js; fi
+if [ -f ../assets/original/vscenes.js ]; then echo "== 着地で止まる（ヴァルケンの敵の機体。検証 359.1。試作 384）"; node land_hold.js; fi
 if [ -f ../assets/original/leynosdata.js ]; then echo "== レイノスの面の進行（2 面目以降）"; node leynos_stages.js --case=0; fi
 if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=1; fi
 if [ -f ../assets/original/leynosdata.js ]; then node leynos_stages.js --case=2; fi

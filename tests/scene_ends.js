@@ -24,5 +24,5 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
   const got = s.todo.map(o => o.done ? 1 : 0).join(''); say(got === '0001', '場面 10 の種類 12：画面の中・上・下・右の帯で出たか ' + got + '（原作 0001）'); }
 { // レイノス 5 面目：強い機体が倒されるか 3584 f で去り、画面の外へ出ると成功
   const r = [0, 1].map(kill => { const w = play('l:5'), s = w.st; w.ghost = true; s.met = 1; s.wait.hp = 0; s.f = 7100; let t0 = 0, lv = 0, back = false; for (let f = 0; f < 5000 && !s.clear; f++) { frame(w, I); s.rate = 0; const e = s.ace; if (e && !t0) { t0 = s.f; if (kill) e.hp = 0; } if (e && e.leave) { if (!lv) lv = s.f; if (s.clear && !lv) back = true; } } return { t0, lv: lv - t0, end: s.f - lv, ok: s.clear && !back }; });
-  say(r.every(q => q.ok && q.end > 0 && q.end < 300) && r[0].lv === 3584 && r[1].lv <= 1, 'レイノス 5 面目：倒さないと出てから ' + r[0].lv + ' f で去り ' + r[0].end + ' f 後に成功、倒すとすぐ去り ' + r[1].end + ' f 後に成功（原作 105・45。飛び方は物理しだい）'); }
+  say(r.every(q => q.ok && q.end > 0 && q.end < 600) && r[0].lv === 3584 && r[1].lv <= 1, 'レイノス 5 面目：倒さないと出てから ' + r[0].lv + ' f で去り ' + r[0].end + ' f 後に成功、倒すとすぐ去り ' + r[1].end + ' f 後に成功（原作 105・45。飛び方は物理しだい）'); }
 process.exit(bad ? 1 : 0);

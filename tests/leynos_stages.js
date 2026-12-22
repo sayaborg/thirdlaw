@@ -3,16 +3,17 @@
 const S = require('../src/sim.js'); const LS = require('../src/leynos.js'); const dt = 1 / 240;
 const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 function move(w, s, x, y) { const m = w.m, tx = s.X(x), g = S.groundAt(tx, s.Y(y === undefined ? 0 : y)), dx = tx - m.x, dy = (g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } }
-const run = require('./cases.js')(function (sc, name, plan, T) {   // 場合ごとに --case で選べる（tests/cases.js）
+const run = require('./cases.js')(function (sc, name, plan, T, want = '成功') {   // want：終わり方（成功か失敗。違えば NG。試作 383 で足した：前は書き出すだけで、5 面目が終わらなくなっても通っていた）
+    // 場合ごとに --case で選べる（tests/cases.js）
   const w = play('l:' + sc), m = w.m; let s = w.st; w.ghost = true; const seen = new Set(), cnt = {}, log = []; let end = null, st = {};
   for (let t = 0; t < T && !end; t += dt) { if (w.st !== s) { s = w.st; log.push('→ 場面 ' + s.name); st.k = -1; st.x = 0; } const i = plan(t, w, s, st, log) || {}; S.step(w, Object.assign({ mx: 0, aimX: m.x + 30, aimY: m.y }, i), dt); LS.step(w, dt); m.hp = m.hpMax;
     for (const e of w.enemies) if (!seen.has(e)) { seen.add(e); cnt[e.type] = (cnt[e.type] || 0) + 1; }
     if (s.msg && s.msg !== st.msg) { st.msg = s.msg; log.push(s.f + ' ' + s.msg); }
     if (s.clear) end = '成功（' + s.f + ' フレーム）'; else if (s.lost) end = '失敗（' + s.f + ' フレーム）'; }
-  console.log(sc + '　' + name + '：' + (end || '終わらず') + '\n  出た物 ' + JSON.stringify(cnt) + '\n  ' + log.join('／')); });
+  console.log(sc + '　' + name + '：' + (end || '終わらず') + (end && end.startsWith(want) ? '' : '　NG（' + want + 'のはず）') + '\n  出た物 ' + JSON.stringify(cnt) + '\n  ' + log.join('／')); if (!(end && end.startsWith(want))) process.exitCode = 1; });
 // 画面を右へ送る：2 秒ごとに 60 px ずつ運ぶ（歩きの最高速 1 px／フレームの半分ほど）
 const carry = (to) => (t, w, s, st) => { const k = Math.floor(t / 2); if (k !== st.k) { st.k = k; const x = Math.min(to, 160 + k * 60); if (x !== st.x) { st.x = x; move(w, s, x); } } };
-run('2', '右へ進まない（時刻表だけ）', () => ({}), 345);
+run('2', '右へ進まない（時刻表だけ）', () => ({}), 345, '失敗');
 run('2', '着陸地点まで運び、扉の左で跳ぶ', (t, w, s, st) => { const ld = s.land; if (!ld || ld.ph < 2 || ld.door !== 2) return carry(4780)(t, w, s, st);
   if (!st.at) { st.at = 1; move(w, s, 4904 - 93); return {}; } return { jump: true, jumpPressed: st.at++ === 1 }; }, 400);
 run('5', '味方の所へ運び、そのまま待つ', (t, w, s, st) => { if (t > 2 && !st.at) { st.at = 1; move(w, s, 790, s.camT); } }, 200);   // 強い機体が出てから 3584 f 持ちこたえて終わるまで（試作 362）
@@ -34,6 +35,6 @@ run('4a', '落ちる → 4b を入口まで運ぶ → 4c の底で番人を倒�
   if (s.name === '4c') { st.c = (st.c || 0) + 1; if (st.c === 4) fly(w, s, 256, 3560); if (st.c > 24) kill(w, e => e.type === 'lyboss'); } }, 200);
 const hold3 = s => { for (const q of s.ships) if (q.hp > 0) q.hp = q.hp0; };   // 扉へ戻る決まりだけを見るので、艦の耐久力は満ちたままにする（〔訂正 試作 349〕自機が戦わない台本なので、艦が残るかは敵の弾の当たり方しだいだった）
 run('3', '艦から離れて待ち（横 1200）、扉が開いたら艦の右の扉へ戻る', (t, w, s, st) => { hold3(s); if (!st.o) { st.o = 1; fly(w, s, 1200, 300); } if (s.f >= 14100 && !st.a) { st.a = 1; fly(w, s, s.d.start[0] + 45, s.d.start[1] - 1); } }, 320);   // 扉は、出てきた所（艦の中心の右 48 px）より 45 px 右
-run('3', '艦から離れたまま戻らない', (t, w, s, st) => { if (!st.o) { st.o = 1; fly(w, s, 1200, 300); } }, 320);
-run('3', '艦のそばで何もしない', () => ({}), 320);
+run('3', '艦から離れたまま戻らない', (t, w, s, st) => { if (!st.o) { st.o = 1; fly(w, s, 1200, 300); } }, 320, '失敗');
+run('3', '艦のそばで何もしない', () => ({}), 320, '失敗');
 run('3', '艦から離れて待ち、扉が開いたらシャトル 2（出てきた艦とは別の艦）に戻る', (t, w, s, st) => { hold3(s); if (!st.o) { st.o = 1; fly(w, s, 1200, 300); } if (s.f >= 14100 && !st.a) { st.a = 1; const h = s.ships[2], q = s.ships[1]; fly(w, s, s.d.start[0] + 45 + (s.mx(q.x) - s.mx(h.x)), s.d.start[1] - 1 + (s.my(q.y) - s.my(h.y))); } }, 320);   // 出てきた艦（シャトル 3）の扉と同じ所を、シャトル 2 に当てはめる
