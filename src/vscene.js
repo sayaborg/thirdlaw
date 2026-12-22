@@ -79,7 +79,7 @@ const VS = (function () {
       // 大型機（種類 4C。場面の始めに $80:9EB9 → $84:B462 が出す。解析 55）
       //  本体：地図 (1312, 1920)、腕：(1248, 1928)。本体は 48 フレーム止まってから名乗り、「離れる」128 と「寄る」384 を交互
       //  動き（下の seek。前の書き方：$82:E70F：目標へ向かうときは 0x1800/65536 px／f² ずつ速め、目標から離れる向きに動いているときは 横 0x3800・縦 0x6000 で戻す。速さの頭打ちは無い
-      if (!s.boss) { s.boss = mk('vboss', 4000, [-64, 96, -48, 64], { pts: 2000 /* $83:B0D6 */, x: s.X(1312), y: s.Y(1920), art: 's3carrier', ph: -1, pt: 48, tx: 1312, ty: 1920, vxp: 0, vyp: 0 });
+      if (!s.boss) { s.boss = mk('vboss', 4000, [-64, 96, -48, 64], { pts: 2000 /* $83:B0D6 */, x: s.X(1312), y: s.Y(1920), ly: 1, col: '#a04a2a', ph: -1, pt: 48, tx: 1312, ty: 1920, vxp: 0, vyp: 0 });
         s.arm = mk('varm', 1000, [32, 16], { ...A.vKind(0x4C) /* $83:B002 */, x: s.X(1248), y: s.Y(1928), ly: 1, col: '#c06a3a', st: 2, at: 48, tx: 1248, ty: 1928, vxp: 0, vyp: 0 }); w.enemies.push(s.boss, s.arm); }
       const b = s.boss, a = s.arm;
       // 動き：「離れる」$82:C6EA・体当たり・腕は towAxis（$82:E70F、表 $83:B0B4）、「寄る」$82:C709 は seekAxis（$82:E6AF：v ←（v ＋ 差/32）/2）。検証 101 章（実で離れる 744/744・寄る 2245/2245）。
@@ -101,7 +101,6 @@ const VS = (function () {
               if ((b.pt & 15) === 0) b.tx = px + (nr ? 136 : 256) + Math.floor(A.rnd(s) * 64); if ((b.pt & 63) === 0) b.ty = py + Math.floor(A.rnd(s) * 128) - 64;
               if (nr) b.tx = Math.min(b.tx, 1472);   // 寄る間は地図の横 1472 より右へ行かない（$82:C7FB）
               seek(b, b.tx, b.ty, nr); } } }
-        b.mir = m.x > b.x;
         if (a && a.hp > 0) {   // 腕：本体へ戻りながら 48 フレーム待つ → 本体が「寄る」ならその時の自機の位置へ（$82:C641）→ 速さの向きが変わったら戻る（$82:C623）
           if (a.st === 1) { seek(a, a.tx, a.ty); wallStop(a); if (hit(boxOf(a, -32, -16, -16, 16))) a.vxp = 4; if (a.vxp >= 0) { a.st = 2; a.at = 48; } }
           else { if (--a.at < 0 && b.ph === 1) { a.st = 1; a.tx = px; a.ty = py; seek(a, a.tx, a.ty); } else seek(a, s.mx(b.x), s.my(b.y)); wallStop(a); } }

@@ -37,7 +37,6 @@ def clear(png):
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
 for k in [k for k in art if k.startswith('far_v')]: del art[k]
 for k in sorted({q['pic'] for t in VFAR.values() for q in t.values()}): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/valken_far_%s.png' % k[1:]), 'rb').read()).decode()
-art['vx_vdeck'] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/valken_ship.png'), 'rb').read()).decode()   # 場面 5 の母艦
 for n, name in NAMES.items():
     A = np.load(os.path.join(sc, 'scene_%02x_attr.npy' % n)); H, W = A.shape; q = info[str(n)]
     cy = q['cam'][1] - 65536 if q['cam'][1] > 32767 else q['cam'][1]

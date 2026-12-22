@@ -61,7 +61,7 @@ def ship(e):
     at = lambda m: m[(np.arange(136) - 16)[:, None] % 256, (np.arange(432) - 16)[None] % 512].copy(); out = lambda n, a: Image.fromarray(a).save(os.path.join(ROOT, 'bg', n), optimize=True)
     load(e, 'st_s6_start'); play(e, 850); play(e, 150, ['LEFT']); st = e.save(); r = ram(e); hit = at(bgmap(st, 0)[0]); rock = bgmap(st, 1)[0]
     assert (S(U(r, 0x7A)), S(U(r, 0x7C)), U(r, 0x19CC)) == (14, 125, 2254)                       # 着地したあと：母艦は通しの横 2268・縦 125、カメラの左の限界
-    load(e, 'st_s5_end'); e.run(5); new = at(bgmap(e.save(), 0)[0]); full = hit.copy(); full[:88, 104:] = new[:88, 104:]; out('valken_ship.png', full)
+    load(e, 'st_s5_end'); e.run(5); new = at(bgmap(e.save(), 0)[0]); full = hit.copy(); full[:88, 104:] = new[:88, 104:]; out('../sprites/scene5/ship.png', full)
     M = np.zeros((480, 1024, 4), np.uint8); x, y = 2268 - 2048 - 16, 256 + 125 - 16               # 試作の地図の x ＝ 原作の通しの横 − 2048、y ＝ 画面の縦 ＋ 256
     M[y:y + 136, x:x + 432] = hit[:480 - y]
     for q in range(167, 224): a = rock[(q + 1) % 256, np.arange(1024) % rock.shape[1]]; m = a[:, 3] > 0; M[256 + q][m] = a[m]   # 手前の岩（帯 167〜。横はカメラと同じ割合＝地面）
