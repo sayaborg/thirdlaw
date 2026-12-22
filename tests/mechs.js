@@ -3,7 +3,7 @@ const S = require('../src/sim.js'), { play, frame, GM } = require('./world.js'),
 const art = path.join(__dirname, '../assets/original/art.json'), ART = fs.existsSync(art) ? JSON.parse(fs.readFileSync(art, 'utf8')) : null, seen = {};
 for (const k in GM.MECHS) { const M = GM.MECHS[k], err = []; n++;
   if (!M.name || seen[M.game + M.name]) err.push('名前が無いか重なる'); seen[M.game + M.name] = 1;
-  if (M.pic && ART && !ART['vx_' + M.pic]) err.push('絵 ' + M.pic + ' が無い');
+  if (M.pic && ART && !ART[M.pic]) err.push('絵 ' + M.pic + ' が無い');
   if (!S.PSETS[M.pset]) { console.log('NG  ' + k + '：値の組 ' + M.pset + ' が無い'); bad++; continue; }
   // 耐久力 [J] は、どの作品の面でも機体の値のまま（面の始めの耐久力が違うヴァルケンのステージ1 は別）
   for (const st of ['v:3', 'l:1', 'l2:1']) { if (GM.STAGES[st].has === false) continue; const q = play(st, { mech: k }).m.hpMax; if (Math.abs(q / GM.mechJ(k) - 1) > 1e-9) err.push(st + ' の耐久力 ' + q + '（機体は ' + GM.mechJ(k) + '）'); }

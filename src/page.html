@@ -462,7 +462,7 @@ const ART = /*ART*/;
     };
     bones.length = 0;
     const order = f > 0 ? [1, 0] : [0, 1];
-    const own = MECHS[mechNow], pic = own.pic && IMG['vx_' + own.pic], LY = own.art || (pic ? 'pic' : ''); // 機体の表の欄 art を持つ機体（レイノス）：下の drawSuit で描く（絵の大きさは MECH_ART の sc で面に合わせる）
+    const own = MECHS[mechNow], pic = own.pic && IMG[own.pic], upx = GAME_U[own.game].px, LY = own.art || (pic ? 'pic' : ''); // 機体の表の欄 art を持つ機体（レイノス）：下の drawSuit で描く（絵の大きさは MECH_ART の sc で面に合わせる）
     const VSC = PXM / PX, sprV = (im, x, y, a, px, py, mir) => spr(im, x, y, a, px, py, mir, VSC);   // ヴァルケンの絵（1 px ＝ 0.14 m）を、面の縮尺に合わせて描く
     if (!LY) legArt(m.feet[order[0]], true, 1);
     if (G === 0 && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of m.thr) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
@@ -500,7 +500,7 @@ const ART = /*ART*/;
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
       if (A.over && (em !== w.m || em.shield)) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };
-    if (pic) sprV(pic, m.x, m.y, -m.th * f, pic.width / 2, pic.height - (m.P.hStand - m.P.hip[1]) / PXM, f > 0);   // 1 枚の絵（左向き）：胴の中心を、立った時に足もとが絵の下の端になる所に合わせ、胴の向きに回す
+    if (pic) spr(pic, m.x, m.y, -m.th * f, (LS.art()[own.pic] || L1.art()[own.pic] || [pic.width / 2])[0], pic.height - (m.P.hStand - m.P.hip[1]) / upx, f > 0, upx / PX);   // 1 枚の絵（左向き）：胴の中心を、立った時に足もとが絵の下の端になる所に合わせ、胴の向きに回す
     else if (LY) drawSuit({ type: LY, w: { m } });
     const S2A = HAS2 ? DATA.STAGE2.art : {}, sp2 = (name, en, mir) => { if (AM[name]) return SP(name, en.x, en.y, 0, mir); const a = S2A[name]; if (a && IMG[name]) spr(IMG[name], en.x, en.y, 0, mir ? a[0] - a[2] : a[2], a[3], mir); };
     const dot = (x, y, r, col) => R(ax(x) - r, ay(y) - r, 2 * r + 1, 2 * r + 1, col);
