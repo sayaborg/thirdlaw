@@ -695,11 +695,14 @@ function impulse(m, px, py, jx, jy) {
 const GUARD = { stop: 0, half: 0.5, pass: 1 };
 function guardMul(w, x, g) { const m = w.m; return m.shield && (x - m.x) * m.facing > 0 ? GUARD[g || 'stop'] : 1; }
 function pushMe(w, px, py, jx, jy) { if (!w.ghost) impulse(w.m, px, py, jx, jy); }
-// 重い物と、はね返りなしでぶつかる：相手の位置 (x, y)、質量 mo kg、速さ (evx, evy) m/s。近づく向きの速さだけを、相手との運動量の釣り合いで消す。力積は相手の位置にかける（回す力も出る）
-function bumpMe(w, x, y, mo, evx, evy) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L;
-  const vn = (m.vx - evx) * nx + (m.vy - evy) * ny; if (vn >= 0) return; const J = -vn * m.P.M * mo / (m.P.M + mo); pushMe(w, x, y, J * nx, J * ny); }
-// 原作の押し（自機の速さを決まった値にする）：胴の重心に力積 M·Δv をかける。null の軸は変えない
-function knockMe(w, vx, vy) { const m = w.m; pushMe(w, m.x, m.y, vx == null ? 0 : m.P.M * (vx - m.vx), vy == null ? 0 : m.P.M * (vy - m.vy)); }
+// 物とのはね返りなしの当たり：点 (px, py) で、押し出す向き (nx, ny)、質量 mo kg・その向きの速さ v m/s の物に当たる。自機の当たった点が近づく速さだけを、運動量の釣り合いで消す。
+//  当たった点の速さには体の回りも入る（v ＋ ω × r）。効く質量は 1 ÷（1/M ＋ (r × n)²/I ＋ 1/mo）。もう v より速く離れていれば何も起きない（引きもどす力は無い）。mo が Infinity なら動かされない物
+function contactMe(w, px, py, nx, ny, mo, v) { const m = w.m, a = (px - m.x) * ny - (py - m.y) * nx, d = v - (m.vx * nx + m.vy * ny + m.om * a); if (d <= 0) return;
+  const J = d / (1 / m.P.M + a * a / m.P.I + 1 / mo); pushMe(w, px, py, J * nx, J * ny); }
+// 重い物と、中心どうしを結ぶ向きでぶつかる：相手の位置 (x, y)、質量 mo kg、速さ (evx, evy) m/s（力の線が重心を通るので、回す力は出ない）
+function bumpMe(w, x, y, mo, evx, evy) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L; contactMe(w, x, y, nx, ny, mo, evx * nx + evy * ny); }
+// 押し出す物に当たる：物の箱 b と自機の胴の箱が重なった面で、向き (nx, ny) へ速さ v m/s で押す。面と面の当たりは、回ると端がめりこむので、力の中心は重なりの中で重心にいちばん近い所になる（重心の高さが重なりの中なら回らず、外れて当たれば払われて回る）。原作の値は当たったあとの速さなので、相手の質量は v に含まれている（mo は Infinity）。原作の自機の速さの書きかえはここへ移した（設計の見直し 54）
+function knockMe(w, b, nx, ny, v) { const q = bodyBox(w.m, w.m.P), c = (i, u) => clamp(u, Math.max(b[i], q[i]), Math.min(b[i + 2], q[i + 2])); contactMe(w, c(0, w.m.x), c(1, w.m.y), nx, ny, Infinity, v); }
 
 // 磁石の靴（無重力のときだけ働く）：足の裏が床を引く。
 //  足が床に着いているあいだ：足は床に吸いついていて、脚は胴体を床へ引き寄せることも押すこともできる（引ける力は磁石の力まで）。
