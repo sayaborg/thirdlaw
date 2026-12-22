@@ -28,7 +28,7 @@ PICS = {'lyescort': ('2', 'leynos_planeA_s2_escort.png', 79, 25, None), 'lyland'
         'lyship3': ('3', 'leynos_planeA_s3_start.png', 80, 24, None), 'lyboss3': ('3', 'leynos_planeA_s3_boss.png', 95, 48, None),
         'lyboss6a': ('6a', 'leynos_planeA_s6a_boss.png', 368, 169, (258, 78, 512, 190))}
 placed = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/placed.json')))
-# 奥の背景（romtools/leynos_far.py の絵。上下左右に繰り返す）の送り：場面 → 居る所（ふつうは場面の名前。7a_in は 7a の居住区の中）→ [絵の名前, 横の割合, 横に足す px, 縦の割合, 縦に足す px, 自動の送り [速さの増え px/f², 限り px/f]]。
+# 奥の背景（romtools/leynos_far.py の絵。上下左右に繰り返す）の送り：場面 → 居る所（ふつうは main。7a_in は 7a の居住区の中）→ [絵の名前, 横の割合, 横に足す px, 縦の割合, 縦に足す px, 自動の送り [速さの増え px/f², 限り px/f]]。
 #  絵の中の位置 ＝（画面の左上 ＋ 足す px）× 割合 ＋ 自動の送り。原作の面ごとの処理 $10A84〜$10B88 の値（プ）と、状態ファイルの送りの値（実）。自動の送りは 7b だけ（$8086 が立っている間。7b は始めから立つ $F216）
 #  1・2 面目は奥の面が無く、地図の空いた所に星がまかれている（地図と一緒に動く。まき方は読んでいないので、3 面目の星の絵で代える【仮】）。6c は送りの処理が無く、止まっている。8a は 7a と同じ処理
 Y4, Y6, Y7 = 0x1165 / 65536, 0x665 / 65536, 0x9597 / 65536
@@ -62,8 +62,8 @@ for name, title, zg, start in SCENES:
     d.update(name=title, zeroG=zg, start=start, placed=placed.get(name, []))
     fg = os.path.join(root, 'assets/original/bg/leynos_s%s_fg.png' % name); d['art'] = os.path.exists(fg)
     if d['art']: art['lyfg_' + name] = 'data:image/png;base64,' + base64.b64encode(open(fg, 'rb').read()).decode()
-    d['far'] = FAR[name]
-    for k, *_ in d['far'].values(): art['lyfar_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/leynos_s%s_far.png' % k), 'rb').read()).decode()
+    d['far'] = {'main' if k == name else k: v for k, v in FAR[name].items()}; d['sky'] = 'space'   # sky は絵が無い時の空
+    for k, *_ in d['far'].values(): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/leynos_s%s_far.png' % k), 'rb').read()).decode()
     d['pics'] = {}
     for key, (sc, f, ax, ay, box) in PICS.items():   # 大きい物の絵。pics は絵の中の「物体の中心」の位置
         if sc == name:
