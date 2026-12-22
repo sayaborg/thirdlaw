@@ -262,7 +262,7 @@
   const moverStep = (s, w, v) => { const a = v.k < 2 ? 0 : 1, me = a ? s.my(w.m.y) : s.mx(w.m.x), c = l2mid(s)[a], M = L2MOVE;
     for (;;) { const x = s.lim[v.k]; if (Math.abs(x - me) <= M.near && (x - me) * (v.to - me) < 0) return; if (x === v.to) { v.done = 1; return; }
       const far = Math.abs(c - x) > M.slow && Math.abs(v.to - x) > M.slow, d = Math.min(M.step[far ? 1 : 0], Math.abs(v.to - x)); s.lim[v.k] = x + Math.sign(v.to - x) * d; l2edge(s); if (!far) return; } };
-  const L2OFF = { r: [480, 336] }, l2mid = s => [s.camL + s.vw / 2, s.camT + s.vh / 2], l2out = (s, e) => { const c = l2mid(s); return Math.abs(s.mx(e.x) - c[0]) > L2OFF.r[0] || Math.abs(s.my(e.y) - c[1]) > L2OFF.r[1]; };   // 画面の中心 l2mid ＝ カメラ＋画面の大きさの半分（作品の表 GAME_U の vw・vh。〔試作 240〕320×224 にして、前の決め打ち (160, 112) をやめた）
+  const L2OFF = { r: A.GAME_U.l2.keep }, l2mid = s => [s.camL + s.vw / 2, s.camT + s.vh / 2], l2out = (s, e) => { const c = l2mid(s); return Math.abs(s.mx(e.x) - c[0]) > L2OFF.r[0] || Math.abs(s.my(e.y) - c[1]) > L2OFF.r[1]; };   // 画面の中心 l2mid ＝ カメラ＋画面の大きさの半分（作品の表 GAME_U の vw・vh。〔試作 240〕320×224 にして、前の決め打ち (160, 112) をやめた）
   // 画面の中（縁つき）の判定 l2see（$0602085E → $060208A8。検証 25・45 章。プ）：縁の値 r1（1/16 px。呼ぶ所が渡す）を倍率 z と r3＝65536/z（切り捨て）でかけ、
   //  画面の大きさ（出力の 320×224 px × r3/256。1/16 px）から引いて半分にした所までが「中」（両端を含む）。z＝320 で $FD80 は中心から 147.4×109.2 px、z＝256 で 180×132 px。
   //  縁の値：drift＝$FD80（上下へ漂う R18・R31）、r15＝$FD00（宇宙の大きい敵の向き直り）、sel＝80 px（的を選ぶ R25。$06020B86。z＝256 で 200×152）
@@ -1077,7 +1077,6 @@
       if (s.hurtSum >= 250) { if (s.gl > 1) s.gl--; s.hurtSum = 0; }   // 傷の合計が 250 で GL を下げる（実：700 → 476 で 3 → 2、→ 231 で 2 → 1）                                                                   // 倒した敵の点（原作の EP は 点 × そのときの GL。$06032764）。壁は「130 × そのときの GL」で開く（$06038CA0。解析 15）
       if (d.late && !s.boss5 && px >= (d.late[0] || s.W - 300)) { s.boss5 = L2F(s, w, [Math.min(s.W - 120, px + 220), s.my(m.y) - (d.lateUp || 0), 'f', d.late[1], 11, 2, 0, L2ART[n], d.late[2] || 0]); if (L2ART[n]) s.boss5.vart = 'l2_' + (n - 20) + '_' + L2ART[n]; say(s, '大きい敵が来る', 4); }
       s.act = s.act.filter(e => e.hp > 0); s.mine = s.mine.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
-      w.shots = w.shots.filter(b => b.own || !l2out(s, b));   // 〔試作 240〕敵の弾も画面の外の判定 l2out で消す（原作は敵の弾・誘導弾・火花・かけら・倒された体がみな $060208A4。検証 22 章）。火花と爆発は試作では絵だけなので当てはめない
       if (s.fx1 && s.f >= s.fx1 && !l2talking(s)) { s.fx1 = 0; l2fx(s, w, 1); }   // 勝ちの会話が閉じたら演出 1（引く。上の l2fx。試作の勝ちに会話が無い時は、会話 1 つ分 L2TALK を待つ【推定】）
       if (!s.result) { const left = s.act.length + s.todo.filter(t => !t.done).length;
         if (s.cut3) { l2fx(s, w, 0); s.fx1 = s.f + L2TALK * FPS; s.result = 'cut'; s.endT = 0; say(s, 'MISSION END　試合打ち切り', 5); }   // 任務 3 の時間切れ（上の cut）：負けではなく任務を終える
@@ -1089,5 +1088,5 @@
   // 試験の操作：限界を地図の端まで開け、置き場の命令 −5〜−8 も済んだことにする（自機を先の所へ運ぶ試験は、そこまでの組を一度に越えるので、原作では先に済んでいる限界の変化が運んだ所で起きるため）。遊びの決まりには使わない
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
   V.kit.l2t = { l2fx, l2need, l2free, l2edge, meAt, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11 };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
-  for (let n = 21; n <= 27; n++) SCN[n] = Object.assign(l2(n), { game: 'l2', id: 'l2:' + (n - 20), hurt: l2hurt, harm: l2harm, sight: s => e => !l2out(s, e), view: s => () => [s.X(s.camL), s.X(s.camL + s.vw), s.Y(s.camT + s.vh), s.Y(s.camT)], arm: l2armOf, cam: l2cam });   // 面の名前は「l2:任務」。受ける傷の倍率は L2HURT、的の装甲は l2armOf、カメラは l2cam
+  for (let n = 21; n <= 27; n++) SCN[n] = Object.assign(l2(n), { game: 'l2', id: 'l2:' + (n - 20), hurt: l2hurt, harm: l2harm, sight: s => e => !l2out(s, e), arm: l2armOf, cam: l2cam });   // 面の名前は「l2:任務」。受ける傷の倍率は L2HURT、的の装甲は l2armOf、カメラは l2cam
 })();

@@ -1,0 +1,21 @@
+// 敵の弾の居られる範囲と、同時に居られる数（sim.js の GAME_U の keep・slots。試作 347。検証 117・160・299）
+const S = require('../src/sim.js'), { play, frame } = require('./world.js');
+const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) process.exitCode = 1; };
+const put = (w, x, y, o) => { const q = Object.assign({ x, y, vx: 0, vy: 0, life: 9, big: 0, own: 0, dmg: 0, thru: 1 }, o); w.shots.push(q); return q; };
+// 1. 範囲：画面の px（左上から）で、端のすぐ内は残り、すぐ外は消える
+for (const [st, l, r, t, b] of [['v:7', -16, 272, -16, 256], ['l:2', -32, 352, -32, 208], ['l2:1', null]]) {
+  const w = play(st), s = w.st; w.ghost = 1; frame(w, { mx: 0, my: 0 }); const px = S.GAME_U[w.game].px, v = S.viewOf(w), cx = (v[0] + v[1]) / 2 / px, cy = (v[2] + v[3]) / 2 / px;
+  const B = l == null ? [(v[1] - v[0]) / px / 2 - 480, (v[1] - v[0]) / px / 2 + 480, (v[3] - v[2]) / px / 2 - 336, (v[3] - v[2]) / px / 2 + 336] : [l, r, t, b];
+  const gone = (x, y) => S.shotGone(w, { x: v[0] + x * px, y: v[3] - y * px }), mx = (B[0] + B[1]) / 2, my = (B[2] + B[3]) / 2;
+  const at = [[B[0], my, 1, 0], [B[1], my, -1, 0], [mx, B[2], 0, 1], [mx, B[3], 0, -1]].map(([x, y, dx, dy]) => [gone(x + dx, y + dy), gone(x - dx, y - dy)]);
+  say(at.every(([i, o]) => !i && o), '範囲 ' + st + '：横 ' + B[0].toFixed(0) + '〜' + B[1].toFixed(0) + '・縦 ' + B[2].toFixed(0) + '〜' + B[3].toFixed(0) + ' px の 1 px 内は残り、1 px 外は消える'); }
+// 2. 数：一度に 60 発出しても、残るのは枠の数だけ（先に出た物が残る）。別の枠の弾 free と自機の弾は数えない
+for (const [st, n] of [['v:7', 10], ['l:2', 10], ['l2:1', 32]]) {
+  const w = play(st); w.ghost = 1; frame(w, { mx: 0, my: 0 }); w.enemies.length = 0; w.shots.length = 0; const y = w.m.y + 6, all = []; for (let i = 0; i < 60; i++) all.push(put(w, w.m.x + 1 + i * 0.01, y));
+  const f = put(w, w.m.x + 2, y, { free: 1 }), o = put(w, w.m.x + 2, y, { own: 1, nohit: 1 }); S.step(w, { mx: 0, my: 0 }, 1 / 240);
+  const k = all.filter(q => w.shots.includes(q)); say(k.length === n && k.every((q, i) => q === all[i]) && w.shots.includes(f) && w.shots.includes(o), '数 ' + st + '：60 発のうち残った ' + k.length + '（原作の枠 ' + n + '）、別の枠の弾と自機の弾は残った'); }
+// 3. 敵の機体：枠が埋まっている間は引き金を引かない（反動も無い）。空くと撃つ
+{ const run = full => { const w = play('t:flat', { mech: 'v' }); S.setGame(w, 'v'); w.ghost = 1; w.enArms = true;
+    const e = { type: 'suit', x: w.m.x + 20, y: 0, hp: 1e9, hp0: 1e9, face: -1, arms: S.valkenArms(), pilot: (a, q) => ({ mx: 0, jump: false, fire: true, ax: w.m.x, ay: w.m.y }) }; w.enemies = [e]; let shot = 0, jmax = 0; const seen = new Set();
+    for (let f = 0; f < 240; f++) { if (full) { w.shots = w.shots.filter(q => q.fill); while (w.shots.length < 10) put(w, w.m.x, w.m.y + 40, { fill: 1 }); } frame(w, { mx: 0, my: 0 }); for (const q of w.shots) if (!q.fill && !seen.has(q)) { seen.add(q); shot++; } if (e.w) jmax = Math.max(jmax, e.w.m.rcv || 0); } return [shot, jmax]; };
+  const a = run(true), b = run(false); say(a[0] === 0 && a[1] === 0 && b[0] > 5 && b[1] > 0, '敵の機体の武器：枠が埋まっている 4 秒に ' + a[0] + ' 発・反動 ' + a[1] + '、空いている 4 秒に ' + b[0] + ' 発・反動の最大 ' + b[1].toFixed(2)); }
