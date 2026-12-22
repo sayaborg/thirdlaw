@@ -465,7 +465,8 @@ const VPTS = { 0x00: 100, 0x0A: 100, 0x0E: 1, 0x10: 100, 0x12: 100, 0x16: 140, 0
 function gain(w, n) { if (GAME_U[w.game].score) w.carry.score += n; }   // 作品の欄 score：点を carry に貯める作品（レイノス2 の点は任務ごとの EP で、係が倒れた物をまとめて数える）
 //  倒した物の爆発：物の欄 fell → 作品の欄 GAME_U の fell（爆発の組の名前。どちらも無ければ絵だけ。null は、係が自分で出す物）
 function felled(w, en) { if (en.hp > 0) return; if (en.pts && !(en.stages && en.stages.length)) gain(w, en.pts); const k = kindOf(en), ev = w.m.ev; if (k.item) { w.items.push({ x: en.x, y: en.y, kind: boxKind(en.sub == null ? 2 : en.sub), t: 0 }); ev.push(['spark', en.x, en.y + 1]); } else { const y = en.y + (k.form === 'mech' ? 4 : 0), f = en.fell !== undefined ? en.fell : (GAME_U[w.game] || {}).fell; if (f) blastAdd(w, f, en.x, y, { vx0: en.w ? en.w.m.vx / (60 * GAME_U[w.game].px) : en.vx || 0 }); else if (f === undefined) ev.push(['boom', en.x, y]); } }
-function harmEn(w, en, d) { if (w.harm) w.harm(en, d); else en.hp -= d; }
+//  pass（設計の見直し 71。検証 346.6・347。プ＋実）：傷を渡す相手。自分では倒れず、受けた傷をそのまま親へ渡す物（レイノス2 の R11 の残骸、ヴァルケンのステージ1 の最後の敵の付属物）が持つ。傷の量は、当たった物の装甲で決まったあと（enDmg）なので、親の装甲は通らない
+function harmEn(w, en, d) { const t = en.pass || en; if (t.hp <= 0) return; if (w.harm) w.harm(t, d); else t.hp -= d; felled(w, t); }
 // レイノス2 の傷の式（解析 43、検証 161・162 章。プ：$06033088）：傷 ＝ 四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0。係数と引く値は的の装甲の行 row（弾の種類 ty の列）。
 //  威力 pw を持つ弾（レイノス2 の自機の武器・敵の弾の記録）は、当たった時に的の装甲で数える（〔試作 297〕前は撃つ時に決めた傷を弾が持ち、敵はどれも行 4 で数えていた）。
 //  的の装甲の行は世界の係 w.armOf（レイノス2 の任務が入れる。自機は自機の表、敵は種類の装甲の番号）。係の無い世界・番号の無い物は L2ARM_STD
@@ -528,7 +529,7 @@ function shotBurst(w, s) { const f = Array.isArray(s.bl) ? s.bl[s.hit ? 0 : 1] :
 function blastHit(w, b) { const B = b.B, m = w.m, R = B.r * B.px; let hit = false;
   if (B.all && bodyHit(m, m.P, b.x, b.y)) { hurt(w, b.d.wd); if (B.one) return true; hit = true; }
   for (const ally of B.all ? [1, 0] : [0]) for (const en of w.enemies) if (en.hp > 0 && !en.ally === !ally && !en.inv && (B.box ? boxOver(en, [b.x - R, b.y - R, b.x + R, b.y + R]) : [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]].some(p => hitEn(en, b.x + p[0], b.y + p[1])))) {
-    if (ally) en.hp -= b.d.wd; else { harmEn(w, en, enDmg(w, b.d, en)); felled(w, en); } if (B.one) return true; hit = true; }
+    if (ally) en.hp -= b.d.wd; else { harmEn(w, en, enDmg(w, b.d, en)); } if (B.one) return true; hit = true; }
   return hit; }
 function stepBlasts(w) { const c = clockOf(w), gk = G / G0;
   for (const b of w.blasts) while (b.c < c && b.n < b.B.n) { const B = b.B; if (!b.t && !B.drop) w.m.ev.push(['boom', b.x, b.y]); b.c++; b.t++;
@@ -706,7 +707,7 @@ function laserStep(w, m, fr, a, q, on) { const c = clockOf(w); if (a.c === c) { 
   a.on = on && a.t > q.chg && a.mag > 0;
   if (!on) { const P = m.wv; if (a.mag < q.mag && P.pow > 0) { a.mag = Math.min(q.mag, a.mag + q.fill); P.pow = Math.max(0, P.pow - q.pow); } return; }
   if (!a.on) return; a.mag = Math.max(0, a.mag - q.use); if (a.t === q.chg + 1) m.ev.push('mg');
-  for (const en of beamCast(w, m, fr, laserEnd(w)).keys()) { if (en.inv || c - (a.hit.get(en) ?? -LA_GAP) < LA_GAP) continue; a.hit.set(en, c); harmEn(w, en, enDmg(w, { pw: q.pw, pt: q.pt, eJ: kitJ(m) }, en)); m.ev.push(['spark', en.x, en.y]); felled(w, en); } }
+  for (const en of beamCast(w, m, fr, laserEnd(w)).keys()) { if (en.inv || c - (a.hit.get(en) ?? -LA_GAP) < LA_GAP) continue; a.hit.set(en, c); harmEn(w, en, enDmg(w, { pw: q.pw, pt: q.pt, eJ: kitJ(m) }, en)); m.ev.push(['spark', en.x, en.y]); } }
 // 線の端：画面の端。画面を持たない世界（試験）では、始めの倍率の画面の幅の半分 128 px まで
 const laserEnd = w => { const v = viewOf(w); return v ? (x, y) => x > v[0] && x < v[1] && y > v[2] && y < v[3] : (x, y, d) => d < 128 * PXM; };
 function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q);
@@ -781,7 +782,7 @@ const KITS = {
     const on = lit(); if (on && !a.laOn) m.ev.push('mg'); a.laOn = on;
     if (on) {   // レーザー
       for (const [en, len] of beamCast(w, m, fr, laserEnd(w))) { if (en.inv) continue; const q = (a.laIn.get(en) || 0) + len / PXM * dt * 60; a.laIn.set(en, q % VWPN.laPer);
-        if (q >= VWPN.laPer) { harmEn(w, en, VWPN.laDmg[L] * DMGJ / w.enJ); m.ev.push(['spark', en.x, en.y]); felled(w, en); } } }
+        if (q >= VWPN.laPer) { harmEn(w, en, VWPN.laDmg[L] * DMGJ / w.enJ); m.ev.push(['spark', en.x, en.y]); } } }
     if (k === 2) {   // ミサイル：2 発（5 フレームおき）。反動はない（自分で飛ぶ）
       const mis = () => { const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = pxf(VWPN.msV, PXM); w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: 3, big: 0, own: 1, wd: VWPN.msDmg, pm: L ? 6 : 4, h: m.aim, acc: VWPN.msAcc, seek: SEEK.v, k: a.msN++, kg: VWPN.kg, mis1: 1, bl: L === 2 ? 'ms' : undefined }); m.ev.push('mg'); };
       if (a.ms2 >= 0) { a.ms2 -= dt; if (a.ms2 < 0) mis(); }
@@ -1375,7 +1376,7 @@ function stepShots(w, fr, dt) {
     if (!s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y) && s.skid) { s.vx *= s.skid; s.vy = 0; s.grav = 1; s.thru = 1; s.skid = 0; }
     const wall = !s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y);
     if (wall) { m.ev.push(['spark', s.x, s.y]); const en = s.own && w.enemies.find(en => en.hp > 0 && en.inWall && !en.ally && hitEn(en, s.x, s.y));   // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
-      if (en && !en.inv) { harmEn(w, en, enDmg(w, s, en)); felled(w, en); }
+      if (en && !en.inv) harmEn(w, en, enDmg(w, s, en));
       if (s.path === 'dd') { s.x -= s.vx * dt; s.y -= s.vy * dt; s.vx = s.vy = 0; }   // D-D の本体は壁の手前で止まる【案：原作は地形を見ずに通る（プ：$72C8）】
       else if (en || !(s.ric > 0) || !ricochet(s, wall, dt)) dead = true; }
     if (!dead && s.own && !s.nohit) for (const en of w.enemies) {
@@ -1391,7 +1392,6 @@ function stepShots(w, fr, dt) {
         else if (en.w && !s.light) { const L = Math.hypot(s.vx, s.vy) || 1, J = shotP(s, shotE(s, armOf(w, en)), L); strike(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); if (s.per) s.p = 0; } // 物理で立っている敵は、被弾で押される。消えない弾が運動量を渡すのは 1 回だけ（〔訂正 試作 346〕前は当たりを見る拍ごとに渡していて、運動量が増えていた）
         if (!s.per) { if (once) (once.hitSet = once.hitSet || new Set()).add(en); if (!s.pierce) dead = true; }
         if (!en.inv) harmEn(w, en, enDmg(w, s, en)); s.hit = 1; m.ev.push(['spark', s.x, s.y]);   // 爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
-        felled(w, en);
         break;
       }
     }
@@ -1419,4 +1419,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, VPTS, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, VPTS, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
