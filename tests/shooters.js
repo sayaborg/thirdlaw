@@ -5,8 +5,8 @@
 const fs = require('fs'), A = require('../src/sim.js'), { play, frame, put, GM } = require('./world.js');
 const P = process.argv[2], N = 5000, SP = 3, RG = 600, STAY = 420, NEAR = 60, SURE = 3, R = {}, FILE = __dirname + '/shooters.txt';   // SURE：表に入れる弾の数の下限（1〜2 発の種類は、偶然がありうる）
 const L = fs.existsSync(FILE) ? fs.readFileSync(FILE, 'utf8').split('\n').filter(Boolean) : [], mine = L.filter(k => k.startsWith(P));
-// 弾の出方は、わずかな位置の違いで変わる（敵がねらう向き・味方の弾が当たる順）。1 回で撃たなかった種類が残る面は、近づく側とそばにいる長さを変えて、もう 2 回まで動かして数を足す
-const WAYS = [[1, STAY], [-1, STAY], [1, STAY / 2]];
+// 弾の出方は、わずかな位置の違いで変わる（敵がねらう向き・味方の弾が当たる順）。1 回で撃たなかった種類が残る面は、近づく側とそばにいる長さを変えて、もう 3 回まで動かして数を足す
+const WAYS = [[1, STAY], [-1, STAY], [1, STAY / 2], [1, STAY / 3]];
 function census(id, [side0, stay]) { const w = play(id, { enter: false });
   const PX = A.gameUnits(GM.STAGES[id].game).px, st = new Map(), seen = new WeakSet(); let tgt = null, t0 = 0, side = side0, f = 0; w.ghost = true;
   const name = e => id + ' ' + e.type + (e.k7 != null ? ':' + (+e.k7).toString(16) : e.k != null && e.k !== e.type ? ':' + (typeof e.k === 'number' ? e.k.toString(16) : e.k) : '') + (e.kind && e.kind !== e.type ? ':' + e.kind : '') + (e.h ? ':' + e.h : '') + (e.ally ? '(味方)' : '');
