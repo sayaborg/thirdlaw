@@ -3,7 +3,7 @@
 // 飛ぶ機体は場面の係が「カメラの縦が 240 以上になったあと 192 より上へ戻る」たびに 1 機出す。ミサイルは 1 機 2 発、32 f 漂ってから左へ速め、自機の縦へ寄る。当たると自身の耐久（12）の傷
 const S = require('../src/sim.js'); const VS = require('../src/vscene.js'); const dt = 1 / 240;
 const { play } = require('./world.js'); const VPF = S.gameUnits('v').vpf;
-const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0, aimX: w.m.x + 30, aimY: w.m.y }, dt); VS.step(w, dt); } };   // 原作の 1 フレーム
+const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0, aimX: w.m.x + 30, aimY: w.m.y }, dt); VS.step(w, dt); if (each) each(); } };   // 原作の 1 フレーム
 // 1. 出る拍子と飛ぶ機体・ミサイルの動き（無敵）
 { const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const log = []; let fly = null, mis = null, misX = 0, f0 = 0, armF = -1, outF = -1; const mv = [];
   for (let f = 0; f < 900; f++) { frame(w);
@@ -58,13 +58,14 @@ const frame = w => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0,
   const put = x => { const tx = s.X(x), g = S.groundAt(tx, s.Y(0)); mv(tx, g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))); };
   for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o;   // 中ボスの所まで運ぶ（出る輪の決まりはここでは見ない）
   for (let k = 0; k < 40 && !s.boss; k++) { put(o.x - 100 + k * 10); for (let f = 0; f < 10; f++) frame(w); }
-  w.ghost = false; const hits = []; let falls = 0, wasF = false;   // 踏んだかは中ボスの欄 stomped で見る（自機の耐久だけだと、中ボスの弾の傷も数えてしまう。〔訂正 試作 348〕）
+  w.ghost = false; const hits = []; let falls = 0, air = false;   // 踏んだかは中ボスの欄 stomped で見る（自機の耐久だけだと、中ボスの弾の傷も数えてしまう。〔訂正 試作 348〕）
   for (let f = 0; f < 3000 && s.boss && s.boss.hp > 0; f++) { const em = s.boss.w && s.boss.w.m, st0 = s.boss.stomped; m.hp = m.hpMax; const h0 = m.hp;
-    if (em) { const F = em.vy < 0; if (F && !wasF) falls++; wasF = F; if (F) mv(em.x, em.y - 56 * PX); }   // 落ちている間、自機を足もとの箱の真ん中（下 56 px）に置く
+    if (em && !em.dbg.sup && em.vy < 0) mv(em.x, em.y - 56 * PX);   // 空中で落ちている間、自機を足もとの箱の真ん中（下 56 px）に置く
     w.shots = w.shots.filter(o => o.own);   // 中ボスの弾は消す（踏まれた拍に弾の傷 8 と、そのあとの無敵が重なると、踏みつけの傷が見えない）
-    frame(w); if (!st0 && s.boss.stomped && m.hp < h0) hits.push({ f: s.f, fall: falls, dmg: Math.round((h0 - m.hp) / w.dmgJ), vy: em ? em.vy / VPF : NaN }); }
+    frame(w, () => { const a = !!(s.boss && s.boss.w && !s.boss.w.m.dbg.sup); if (a && !air) falls++; air = a; });   // 落ちる 1 回＝足が離れてから着くまで（物理の刻みごとに見る）
+    if (!st0 && s.boss.stomped && m.hp < h0) hits.push({ f: s.f, fall: falls, dmg: Math.round((h0 - m.hp) / w.dmgJ), vy: em ? em.vy / VPF : NaN }); }
   const once = new Set(hits.map(h => h.fall)).size === hits.length, ok = hits.length > 0 && once && hits.every(h => h.dmg === 16 && Math.abs(h.vy) < 0.01);
-  console.log((ok ? 'ok  ' : 'NG  ') + '場面 7 の中ボスの踏みつけ：落ちた ' + falls + ' 回、当たった ' + hits.length + ' 回（1 回の落ちるうちに 1 回 ' + once + '）、傷 ' + [...new Set(hits.map(h => h.dmg))].join('・') + '、当たったあとの中ボスの縦の速さ ' + hits.map(h => h.vy.toFixed(2)).join('・') + ' px／f'); if (!ok) process.exitCode = 1; }
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 7 の中ボスの踏みつけ：空中にいた ' + falls + ' 回、当たった ' + hits.length + ' 回（1 回の落ちるうちに 1 回 ' + once + '）、傷 ' + [...new Set(hits.map(h => h.dmg))].join('・') + '、当たったあとの中ボスの縦の速さ ' + hits.map(h => h.vy.toFixed(2)).join('・') + ' px／f'); if (!ok) process.exitCode = 1; }
 // 7. 盾（ユーザーの決定 2026-12-17）・山なりの物・種類 32 の弾・場面 6 の落とす物（検証 130.2・132・133。試作 289）
 { const VS2 = VS, P = S.PXM, res = [];
   // 盾：前から来た弾だけ、欄 guard の決まりで防ぐ
