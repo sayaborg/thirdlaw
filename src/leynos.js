@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, perDue, blastAdd, shotBurst, regen, perFrame, knockMe, pushMe, touchMe, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, leynosArms, chasePad, pullPlan, bodyAt };
+  const A = node ? require('./sim.js') : { foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, perDue, blastAdd, shotBurst, regen, perFrame, knockMe, pushMe, touchMe, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, leynosArms, chasePad, chaseWay, pullPlan, bodyAt };
   const D = (node ? require('./data.js') : DATA).LEYNOS;
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   const K = (node ? require('./leynos1.js') : L1).kit, cam = K.cam;
@@ -111,18 +111,17 @@ const LS = (function () {
     e.pj = e.ph === 0 ? e.y < m.y + 48 * PX : gnd ? (e.fh & 31) < 12 : false; e.face = dir;
     if (onScreen(s, e, 0)) K.gun(w, s, e.x, e.y, K.GT.hop, m.x, m.y, 0, edmg(s)); }
   // 計画を追う（段階 4）：原作の決まり（RULES の行。次のフレームの速さ px／f を返す）で動く計画 e.plan（位置 m・速さ px／f。決まりの数えもここに持つ）を 1 フレーム進め、
-  //  機体はその速さと位置を噴射で追う（sim.js の chasePad）。決まりは計画の状態にだけかける。
+  //  機体はその速さと位置を噴射で追う（sim.js の chaseWay）。決まりは計画の状態にだけかける。
   //  計画は物が最初に動く時に、その時の位置と速さから作る（くじの口などが、作ったあとで出る位置を直すため）
   const planOf = e => e.plan || (e.plan = { x: e.x, y: e.y, vx: e.vx, vy: e.vy });
-  //  〔段階 5、設計の見直し 51〕追う高さは、立った体の胴の高さより下にしない：原作の浮く物は地形の 10〜16 px 上に浮くが、物理の機体の胴は立っても足もとから 22.5 px（hStand − hip[1]）上にあり、
-  //   計画の高さを追うと脚で地面を押し続け、脚の跳びで跳ね上がっていた。体が届かない低さの代わりに立った高さを追う（操縦者が追う所を選ぶだけで、力は足さない。計画そのものは原作のまま）
-  //  〔設計の見直し 52〕計画は体の近くに留める（重力の中だけ。無重力ではどの向きへも噴けるので追いつける。sim.js の pullPlan。レイノス2 の人型と同じ）。立った高さを追っている間は、その高さが上がり下がりしないので縦の速さは 0（計画が地形の近くで上へ速めるのに合わせて脚で跳んでいた）
+  //  計画は点で、原作の浮く物は地形の 10〜16 px 上でぴたりと止まる。体はそこまで低くは行けず、止まるのに長さも要るので、体の入るすき間の中を、止まりきれる速さで追う（sim.js の chaseWay。設計の見直し 90。
+  //   〔訂正〕前は体の入れる高さだけを見て（見直し 51・52）、床や壁へ 13 m/s ほどでぶつかり、倒れていた）。計画そのものは原作のまま。計画は体の近くに留める（重力の中だけ。無重力ではどの向きへも噴けるので追いつける。sim.js の pullPlan）
   const follow = (e, r) => { const q = e.plan, m = e.w && e.w.m; q.vx = r[0]; q.vy = r[1]; q.x += q.vx * PX; q.y += q.vy * PX; if (A.getG()) A.pullPlan(q, e, m, VPF, 1, false);
-    const [x, y, up] = m ? A.bodyAt(m, q.x, q.y) : [q.x, q.y]; e.pad = A.chasePad(m, [q.vx * VPF, up ? 0 : q.vy * VPF], [x - e.x, y - e.y]); };
+    e.pad = A.chaseWay(m, [q.vx * VPF, q.vy * VPF], [q.x, q.y]); };
   // 飛ぶ味方（原作 $A65C → $2B1C。5 面目）：画面の左の外から速さ（＋1.5, −0.03）で出る。耐久力 2
   //  原作の決まり（flyAllyRule）：操縦は種類 1（出す処理 $A666 が ＋$15 に 1。$D4CC）：128 フレームごとに自機のいる側へ、768 フレームで種類 4（右へ退く）。レイノス解析 28。
   //  左右へ加速 0.043（最高速 1.5）。地面の上に浮く（真下か前の下 16 px に地形が無ければ原作の重力の半分で沈み、あれば上へ 0.25 ずつ、上向きは 0.875 まで。下向きは 2 まで）
-  //  物理の機体（段階 4）：原作の決まりで動く計画 e.plan を、自機と同じ脚と噴射で追う（follow → chasePad。組 lyflyally：燃料は無限、噴射は原作の加速から）
+  //  物理の機体（段階 4）：原作の決まりで動く計画 e.plan を、自機と同じ脚と噴射で追う（follow → chaseWay。組 lyflyally：燃料は無限、噴射は原作の加速から）
   //  撃つのは拍子（64 フレームごと）で、自機との高さの差が 12 px 未満のとき（種類 1 の決まり。$2C4E で「撃つ」のビットを見て $E804 を呼ぶ）。弾は物の位置から、向きへ 2 px／f、威力 1（$2B3E〜・$E804。解析 28）
   const flyAlly = (w, s) => { if (nAlly(w, s) >= 9) return null; const e = { type: 'lyflyally', move: flyAllyMove, art: 'lyu_flyally', mirR: 1, ls: 1, ly: 1, ext: true, ally: 1, down: 1, ...K.lotAt(s, 'flyAlly'), hp: 3, hp0: 3, ...bx(10), vx: 1.5, vy: -0.03, t: 0, col: '#4a90d8', phys: 1, cen: 1, vx0: 1.5 * VPF, vy0: -0.03 * VPF, pset: 'lyflyally', pad: { mx: 0, my: 0, jump: false }, pilot: (w2, q) => q.pad }; w.enemies.push(e); return e; };
   const flyAllyRule = (e, m, vx, vy) => { K.roam(e, m.x - e.x); const dir = e.pd;
@@ -244,7 +243,7 @@ const LS = (function () {
   // 護衛の味方（原作 $A30E → $2916。解析 35 の L31・3 章 #14。試作 220）：画面の左 16 px、縦は出たときに敵の枠で最初に生きている物と同じ（いなければ画面の縦 80）。耐久力 2
   //  横は 1.5 px／f のまま。縦は 16 フレームごとに、その相手（出たときに決める。いなければ 16 フレームごとに探す）の縦 ±16 px の外なら、相手の側へ 0.3125 px／f 変えて 1 未満の部分だけ残す
   //  （下へは 0〜0.9375、上へは −0.9375〜0 で回り込む）。±16 px の内では変えない。撃つのは ±16 px の内で 32 フレームごと（zgStep の味方の決まり）
-  //  物理で動かすので、原作の速さ ov で動く計画 e.plan を追う（follow → chasePad。段階 4。縦の決まり guardV も計画の位置で見る）。相手は出た時に決めたまま（〔訂正 試作 300〕原作は相手の枠 ＋$26 を 0 に戻さないので、相手が消えてもその縦へ寄り続ける。試作は枠を持たないので最後の縦を目標に残す。検証 188.2。前は次の相手を探した）。出た時に相手がいなければ 16 フレームごとに探す
+  //  物理で動かすので、原作の速さ ov で動く計画 e.plan を追う（follow → chaseWay。段階 4。縦の決まり guardV も計画の位置で見る）。相手は出た時に決めたまま（〔訂正 試作 300〕原作は相手の枠 ＋$26 を 0 に戻さないので、相手が消えてもその縦へ寄り続ける。試作は枠を持たないので最後の縦を目標に残す。検証 188.2。前は次の相手を探した）。出た時に相手がいなければ 16 フレームごとに探す
   // 8c の 2 回目の一騎打ち（検証 159.1・189。プ＋実）：倒した時に文 $1ED18、＋2A＝$AA から 1 f に 1 減らして 171 f 後に相手が消えて文 $1ED56。原作は文の間ゲームが止まるので 171 f は文の出ていない間の f（試作は文の間も止めないので、倒してから 171 f）。
   //  〔訂正 試作 300〕前は倒した時に $1ED56 だけ【推定】
   //  〔試作 368〕攻撃（$52A2 → $B518。検証 340.2。プ＋実）：3 つの段をくり返す。ねらう弾は撃たない（前は 32 f ごとに撃っていた）。耐久力 64（前は、動き出す前に書かれる 96）
@@ -339,7 +338,7 @@ const LS = (function () {
     status(s) { const e = s.boss; return e && !e.dead ? '艦の耐久 ' + Math.max(0, Math.ceil(e.hp) - 1) + '/116　左前は噴射に注意' : ''; } };
   // 浮く砲台（原作 $5A6C ＝ 3 面目のくじ、$5A34 → $5A4A ＝ 7b の艦が出す。検証 314.2・314.3。プ＋実）：耐久力 0（1 発で壊れる）
   //  原作の決まり（driftRule）：いつも 1 px／f で向き（16 方位）へ進む。16 f ごとに自機の方へ 1 段向く。7b の物は、始めの out f は右へまっすぐ（数えも止まっている）
-  //  物理の機体（段階 4 と同じ）：原作の決まりで動く計画 e.plan を噴射で追う（follow → chasePad）
+  //  物理の機体（段階 4 と同じ）：原作の決まりで動く計画 e.plan を噴射で追う（follow → chaseWay）
   //  撃つのは、向きを変える時に向きが合っていて、数え 64 のうち 0 と 16 で、画面の近く（外へ 32 px まで）にいる時。向きへ 4 px／f
   //  消えるのは 3 面目の物だけ（$BBBC：画面の横 −48〜368・縦 −288〜464 の外）。7b の物（far）は消えない
   //  〔訂正 試作 349〕前は速さを決めずに自機へ噴いて行きすぎ、2.5 px／f を 32 f ごとに撃っていた。7b の物は無かった
@@ -361,7 +360,7 @@ const LS = (function () {
   // 浮いて撃つ敵（原作 $A93C → $2EEA。耐久力 4）：画面の横 344・縦 96、横の速さ −1.5。操縦のとおりに左右へ加速 0.025（最高速 1.5）。地形の上で止まり、地形が無ければゆっくり沈む（0.03 ずつ）
   // 浮いて撃つ敵（原作 $A93C。4b・6a）：画面の横 344・縦 96 に、横の速さ −1.5 で出る。耐久力 4
   //  原作の決まり（floatRule）：横は自機の側へ加速 0.025（最高速 1.5）。縦は、真下 14 px に地形があれば下へは動かず、無ければ 0.03 ずつ沈む（−1 まで）。真下 10 px に地形があれば上へ 0.5。前 6 フレームの所が地形なら横は 0
-  //  物理の機体（段階 4）：原作の決まりで動く計画 e.plan を、自機と同じ脚と噴射で追う（follow → chasePad。燃料は無限の組 lyfloat）
+  //  物理の機体（段階 4）：原作の決まりで動く計画 e.plan を、自機と同じ脚と噴射で追う（follow → chaseWay。燃料は無限の組 lyfloat）
   //  砲（表 FLOAT。検証 380.3。プ＋実）：全体の時計 ＆ beat が 0 の f（256 f に 4 回）に、進む向きが自機の側で、横に far px 以上離れていれば撃つ。自機が up px 以上上なら行 hi、それ以外（自機が下でも）は行 lo。行＝[前, 上, 前への速さ, 上への速さ]（px・px／f）。まっすぐな弾で、威力は面の値
   //   〔訂正 試作 403〕前は 64 f ごと（実際は 63 f）に向きを見ずに撃ち、高さの差が 32 px 以上なら山なりの弾（威力 3）だった
   const FLOAT = { beat: 0x5F, far: 16, up: 32, hi: [12, 12, 2, 0.75], lo: [12, 4, 2.5, 0] };

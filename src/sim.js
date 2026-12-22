@@ -193,8 +193,9 @@ function heldPerFrame(o, dt, fps, think) { o.pacc = (o.pacc || 0) + dt * fps; if
 //  原作の決まりを機体の今の状態にかけない（原作は整数の位置で比べる所があり、物理の小さな速さで決まりが逆へ転ぶため。計画はいつも原作の状態で動く）。
 //  無重力：上下も噴射口で（my）。
 //  重力の中（〔設計の見直し 52〕K の決定 2026-12-20「案 A：操縦者が主噴射を 0〜1 でしぼる」）：主噴射は機体の下へ噴くだけなので、欲しい力（1 kg あたり。横 H・上 U）を先に決め、機体をその向きへ傾け、今の姿勢で出せる分だけ噴く。
-//   1. 欲しい加速 ＝（目標の速さ − 今の速さ）÷ τ。τ ＝ 1 ÷ √airKp（姿勢の戻しの固有の時間）：姿勢が変わるより早くは力の向きを変えられない
-//   2. 上：U ＝ G ＋ 縦の加速（0〜推力）。横：H は、傾き boostLean で U に足りる分（U・tan boostLean）と推力の残り（√(推力² − U²)）まで。縦が先で、横のために余分に上へ飛ばない
+//   1. 欲しい加速 ＝（目標の速さ − 今の速さ）÷ τ。τ は chaseTau（横と縦で別）：姿勢が変わるより早くは力の向きを変えられない
+//   2. 上：U ＝ G ＋ 縦の加速（0〜推力）。横：H は、傾き boostLean で U に足りる分（U・tan boostLean）と推力の残り（√(推力² − U²)）まで。縦が先で、横のために余分に上へ飛ばない。
+//      ただし横に要る分 Hn（傾き boostLean で出せる加速の半分まで）は残す：縦が推力を全部使うと、壁の前で横に止まれない（設計の見直し 90）
 //   3. 傾き：atan(H ÷ U)。U が小さい時（落ちている時）は B.chaseLeanU × G で割る：出せる力が小さいのに大きく傾けない（U が 0 へ近づくとまっすぐへ戻る）
 //   4. しぼり throttle：欲しい力の、今の噴射の向きの成分 ÷ 推力（0〜1）。傾きすぎて噴射の向きが外れていれば 0（逆さで下へ噴かない）
 //   前は噴くか噴かないかの 2 つで、噴くと推力の全部が出た：推力 18 G・傾き 72° の飛ぶ味方は、横へ追うと縦に 5.7 G で上へ飛んだ。人型の味方だけに付けていた「噴く姿勢の幅」chaseGate（見直し 50）は 4 に含まれるのでなくした
@@ -216,28 +217,44 @@ function bodyAt(m, x, y) { const P = m.P, r = P.box[2], R = solidAt(x + r, y), Q
 //  列ごとに、今までの区間と重なるすき間のうち、体の今の縦にいちばん近い物を選んで区間を狭める。重なる物が無くなったらそこまで。
 //  lim：縦に行ってよい範囲 [下, 上]（世界の m。地図の下の端と上の端 fieldY）。体の丈ごとこの中に入る。地図の上の外は空なので、渡さないと天井の上へ抜ける道も選ぶ（設計の見直し 88）
 const fieldY = s => s && s.Y && s.H ? [s.Y(s.H), s.Y(0)] : [-Infinity, Infinity];
-function wayTo(m, x1, lim = [-Infinity, Infinity]) { const P = m.P, r = P.box[2], up = P.head, dn = P.hStand - P.hip[1], d = Math.sign(x1 - m.x) || 1, n = Math.ceil(Math.abs(x1 - m.x) / r);
+//  can(横の長さ, 縦の差, すき間)：その列へ体が入って行けるか（渡さなければいつも入れる）。入れない列は、重なるすき間が無いのと同じに、その手前までとする（設計の見直し 90）
+function wayTo(m, x1, lim = [-Infinity, Infinity], can = () => true) { const P = m.P, r = P.box[2], up = P.head, dn = P.hStand - P.hip[1], d = Math.sign(x1 - m.x) || 1, n = Math.ceil(Math.abs(x1 - m.x) / r);
   const off = g => Math.max(g[0] - m.y, m.y - g[1], 0); let lo = lim[0] + dn, hi = lim[1] - up, xr = m.x;
   for (let i = 0; i <= n; i++) { const x = m.x + d * i * r, occ = [], gaps = []; for (const q of SOLIDS) if (!q[4] && x + r > q[0] && x - r < q[1]) occ.push([botOf(q, x) - up, topOf(q, x) + dn]);
     occ.sort((a, b) => a[0] - b[0]); let b = -Infinity; for (const o of occ) { if (o[0] > b) gaps.push([b, o[0]]); b = Math.max(b, o[1]); } gaps.push([b, Infinity]);
     const g = gaps.map(g => [Math.max(lo, g[0]), Math.min(hi, g[1])]).filter(g => g[0] < g[1]).sort((a, b) => off(a) - off(b))[0];
-    if (!g) break; [lo, hi] = g; xr = x; }
+    if (!g || !can(i * r, off(g) * (g[0] > m.y ? 1 : -1), g)) break; [lo, hi] = g; xr = x; }
   return [lo, hi, xr]; }
 const legV = (P, d = P.jPrep) => Math.sqrt(2 * Math.max(0, P.fJump * G0 - G) * (P.hLift - P.hStand + d) + 2 * G * d);   // 立ち姿から脚で跳んだ時に足が離れる速さ：重さを引いた脚の力 × 蹴る長さ（しゃがみ jPrep から伸びきり hLift まで）＋溜めで沈んだ速さの分。歩き・車輪から跳ぶ時も、この速さに達したら蹴り終える（原作の跳ぶ速さは機体ごとに 1 つ。設計の見直し 59）
 // 跳ぶ勢い（重さ 1 kg あたりのエネルギー × 2。1 G では、立った高さからの跳ぶ高さ × 2G）：立ち姿から溜めの深さ d で跳んだ時に、脚が伸びきった所で持つ量。蹴りは、今の速さと高さがこの量に達したら終える（歩き・車輪から跳んでも同じ高さになる。設計の見直し 73。前は速さだけを見ていて、腰の低い所で蹴り終えると低く、深く蹴ると高くなった）
 const legE = (P, d) => legV(P, d) ** 2 + 2 * G * (P.hLift - P.hStand);
-function chasePad(m, tv, dp, foot) {
+// 速さの差を詰める時間 [横, 縦]：縦は、しぼりがすぐ効くので姿勢の戻しの固有の時間。横は、機体を傾けてから力が出るので、傾きの遅れ（姿勢の戻しの 減衰 ÷ ばね）の 4 倍より速く詰めると行き過ぎる
+//  （遅れ T の力で速さを時間 τ で詰める動きは T·s² ＋ s ＋ 1/τ ＝ 0。τ ＝ 4T が行き過ぎない一番速い値。位置の差を詰める 1 ÷ 4τ と同じ決まり）。〔設計の見直し 90 で訂正〕前は横も縦と同じ時間（遅れの 0.6 倍）で、その場に浮くだけで ±75° に揺れ続けていた
+//  無重力は、姿勢によらずどの向きへも噴けるので、遅れは無い（0）
+const chaseTau = P => G === 0 ? [0, 0] : [4 * P.airKd / P.airKp, 1 / Math.sqrt(P.airKp)];
+// 残り a を詰める速さ（止める加速 b、速さの差を詰める時間 tau）：近い所は残りに比例（1 ÷ 4τ は行き過ぎない一番速い値）、遠い所は止まりきれる速さ √(2b・残り)。2 つは傾きも同じになる所でつなぐ
+//  closeD はその逆：速さ v から止まるのに要る長さ
+const closeV = (a, b, tau) => { const n = 16 * tau * tau * b, l = Math.abs(a); return Math.sign(a) * (l < n ? l / (4 * tau) : Math.sqrt(2 * b * (l - n / 2))); };
+const closeD = (v, b, tau) => { const n = 16 * tau * tau * b; return v < 4 * tau * b ? 4 * tau * v : v * v / 2 / b + n / 2; };
+function chasePad(m, tv, dp, foot, win) {
   if (!m) return { mx: Math.sign(tv[0]), my: G === 0 ? Math.sign(tv[1]) : 0, jump: false };
-  const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(P, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => tv[i] + (dp ? k(dp[i], brake(i)) : 0) - vel[i]);
-  if (G === 0 || foot) { const [ex, ey] = err((d, b) => Math.sign(d) * Math.sqrt(2 * b * Math.abs(d))); return { mx: Math.sign(ex), my: G === 0 ? Math.sign(ey) : 0, jump: false }; }
-  const tau = 1 / Math.sqrt(P.airKp), kp = 1 / (4 * tau);   // 近い所は差に比例して詰める（kp ＝ 1 ÷ 4τ は行き過ぎない一番速い値）。遠い所は止まりきれる速さ。2 つは傾きも同じになる所でつなぐ
-  const e = err((d, b) => { const n = b / (kp * kp), a = Math.abs(d); return Math.sign(d) * (a < n ? kp * a : Math.sqrt(2 * b * (a - n / 2))); });
+  const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(P, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => { const u = tv[i] + (dp ? k(dp[i], brake(i), i) : 0); return (win ? clamp(u, win[i][0], win[i][1]) : u) - vel[i]; });   // win：出してよい速さの範囲 [[横の下, 上], [縦の下, 上]]（chaseWay が渡す）
+  if (G === 0 || foot) { const [ex, ey] = err((d, b) => closeV(d, b, 0)); return { mx: Math.sign(ex), my: G === 0 ? Math.sign(ey) : 0, jump: false }; }
+  const tau = chaseTau(P), e = err((d, b, i) => closeV(d, b, tau[i]));
   if (m.dbg.sup) return { mx: Math.sign(e[0]), my: 0, jump: e[1] + m.vy > legV(P) / 2 };
-  const T = G0 * P.thrust, U = clamp(G + e[1] / tau, 0, T), hm = Math.min(U * Math.tan(P.boostLean), Math.sqrt(T * T - U * U));
-  let H = clamp(e[0] / tau, -hm, hm); if (m.wallN && Math.sign(H) === -Math.sign(m.wallN)) H = 0;
+  const T = G0 * P.thrust, Hn = Math.min(Math.abs(e[0] / tau[0]), brakeAcc(P, 0, 1) / 2), U = clamp(G + e[1] / tau[1], 0, Math.sqrt(T * T - Hn * Hn)), hm = Math.min(U * Math.tan(P.boostLean), Math.sqrt(T * T - U * U));
+  let H = clamp(e[0] / tau[0], -hm, hm); if (m.wallN && Math.sign(H) === -Math.sign(m.wallN)) H = 0;
   const a = m.th + Math.atan2(P.noz[1], P.noz[0] * m.facing) + Math.PI / 2, throttle = clamp((U * Math.cos(a) - H * Math.sin(a)) / T, 0, 1);   // a：噴射の向きの傾き（噴射口が重心の真下に来る時が 0）
   const up = (m.th - a) / P.boostLean, mx = H === 0 && m.wallN && up * m.wallN < 0 ? up : Math.atan2(H, Math.max(U, P.chaseLeanU * G)) / P.boostLean;   // up：機体が壁に沿ってまっすぐ立つ入力。胴が壁に触れ、横に行く気が無い時に使う。入力 0 だと、噴射の向きに合わせて傾こうとする首振りが、壁で傾けない胴を壁へ押しつけ、摩擦で止まった（設計の見直し 72）
   return { mx: clamp(mx, -1, 1), my: 0, jump: throttle > 0, throttle }; }
+// 飛ぶ体で計画（速さ v m/s、位置 to m）を追う（設計の見直し 90）：計画は点で、床や壁の前でぴたりと止まる。体は止まるのに長さが要るので、行く先のすき間（wayTo）の端までに止まりきれる速さより速くは追わない。
+//  止める強さは噴射の半分ずつ（縦と横を同時に止める分）。見る先は、今の速さから止まるのに要る長さ。縦は、計画の所までの列のすき間に入る。横は、体が入れない列の手前で止まる：計画の所までは、着くまでにその列の高さへ動けるか、その先は、計画の高さで入れるか。すき間の外に出ていれば、範囲の端が逆向きの速さになり、中へ戻る。lim は wayTo と同じ
+function chaseWay(m, v, to, lim) { if (!m) return chasePad(m, v, null);
+  const P = m.P, tau = chaseTau(P), b = (i, d) => brakeAcc(P, i, d) / 2, sx = Math.sign(m.vx || v[0]) || 1, ahead = m.x + sx * (closeD(Math.abs(m.vx), b(0, sx), tau[0]) + P.box[2]);
+  const near = sx * (to[0] - m.x), [lo, hi] = wayTo(m, m.x + sx * clamp(near, 0, sx * (ahead - m.x)), lim), y = clamp(to[1], lo, hi);
+  const rise = (l, h) => { const a = b(0, sx), u = Math.abs(m.vx), t = a > 0 ? (Math.sqrt(u * u + 2 * a * l) - u) / a : 0, d = Math.sign(h); return d * m.vy * t + b(1, -d) * t * t / 2 >= d * h; };   // 横に l 進む間（今の速さから速めながら）に、縦に h 動けるか
+  const xr = wayTo(m, ahead, lim, (l, h, g) => l <= near ? rise(l, h) : y >= g[0] && y <= g[1])[2], vx = sx * (ahead - xr) > 1e-6 ? closeV(xr - m.x, b(0, sx), tau[0]) : sx * Infinity;
+  return chasePad(m, v, [to[0] - m.x, to[1] - m.y], false, [sx > 0 ? [-Infinity, vx] : [vx, Infinity], [closeV(lo - m.y, b(1, -1), tau[1]), closeV(hi - m.y, b(1, 1), tau[1])]]); }
 // 計画を体の近くに留める（段階 5。K の決定待ちのカードのおすすめ A【案】、設計の見直し 33）：原作の横の速め方（滑りは重さの 3〜10 倍）は 1 G の世界の車輪では出せず、計画だけが先へ行く。
 //  計画と体の離れが体の腰の高さ hStand をこえたら、計画の位置と速さを体のものに置き直す（計画の段と数えはそのまま。原作の決まりは置き直した所から続く）。力は足さない
 //  縦は計画が地上の段（foot。chasePad と同じ）のときだけ置き直す：空の段の縦は決定 A で原作の高さに合っていて、離れるのは跳び始めの一時だけ（置き直すと上がる段が体の遅れで切れる）
@@ -1543,4 +1560,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, chaseWay, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
