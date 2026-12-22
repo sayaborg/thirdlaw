@@ -1,7 +1,7 @@
 // ヴァルケン：置き場の副番号ごとの行（検証 370。試作 392）。場面 10 の長い敵（種類 58）の穴と、ステージ2 の岩に載った砲台（種類 26 の副番号 2）。node tests/valken_holes.js
-const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.PXM;
+const S = require('../src/sim.js'), { play, frame, put } = require('./world.js'), PX = S.PXM;
 const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) process.exitCode = 1; };
-const at = (w, x, y) => { const m = w.m, dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; m.vx = m.vy = m.om = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
+const at = (w, x, y) => { const m = w.m; m.vx = m.vy = m.om = 0; put(w, x, y); };
 // 穴の行の原作の値：[箱の真ん中（穴から px）, 始めの向き（256 で 1 周）, 出るまで f, 速さ px/f]
 const ROW = { 0: [[0, -64], 0x00, 32, 2], 2: [[72, -72], 0x20, 8, 2], 4: [[64, 0], 0x40, 64, 2], 6: [[72, 72], 0x60, 8, 2], 8: [[0, 64], 0x80, 8, 2], 10: [[-72, 72], 0xA0, 7, 2], 12: [[-64, 0], 0xC0, 6, 2], 14: [[-72, -72], 0xE0, 16, 0.875] };
 const bad = []; let n = 0;
