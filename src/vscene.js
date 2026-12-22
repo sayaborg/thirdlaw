@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { a256, landF, jumpBeat, suitPilot, vOff, looseStep, foeShot, B, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, mapRect, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, touchMe, guardMul, perFrame, heldPerFrame, G0, setSolids, mapSides, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, getG: () => G, bodyHit, enBox, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { a256, landF, jumpBeat, suitPilot, vOff, looseStep, foeShot, B, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, touchMe, guardMul, perFrame, heldPerFrame, G0, setSolids, mapRects, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, getG: () => G, bodyHit, enBox, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap・tlist）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -18,7 +18,7 @@ const VS = (function () {
     if (sc.sight) w.sight = sc.sight(s, w);   // 自機の誘導弾がねらえる敵を場面が決める物（レイノス2 の画面の中。sim.js の seekOf）
     if (sc.arm) w.armOf = sc.arm(s, w);   // 的の装甲を場面が決める物（レイノス2 の l2armOf。sim.js の armOf）
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
-    s.terrain = rects => { s.cur = rects; s.stat = [...rects.map(r => A.mapRect(r, H, PX)), ...A.mapSides(rects, s.W, H, PX)]; if (sc.grip) for (const b of s.stat) b.grip = sc.grip[b[4] ? 1 : 0]; };   // grip：場面の床の滑りやすさ [床, 下から抜けられる足場]（sim.js の gripOf）
+    s.terrain = rects => { s.cur = rects; s.stat = A.mapRects(rects, s.W, H, PX); if (sc.grip) for (const b of s.stat) b.grip = sc.grip[b[4] ? 1 : 0]; };   // grip：場面の床の滑りやすさ [床, 下から抜けられる足場]（sim.js の gripOf）
     // 地図の並べ方（解析 76）：区切り [元の横 a, 元の横 b, 置く横 o] の並び。地図の a〜b を横 o から置く。当たりも絵（page.html）も同じ並びを使う。
     // 初めは地図 1 枚をそのまま（[[0, W, 0]]）。原作が地図をくり返して使う所（場面 9 の画面が進む区間）は、場面がこの並びを伸ばす
     s.layout = segs => { s.segs = segs; s.W = Math.max(...segs.map(q => q[2] + q[1] - q[0])); const out = [];

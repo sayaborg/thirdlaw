@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, pxBoxes, inAir, walled, landStop, enBox, hitEn, mapRect, felled, blastAdd, shotBurst, regen, rnd, perFrame, setSolids, groundAt, solidAt, clamp, airK, awayGone, mapSides, gameUnits, setGame, leynosArms, getG: () => G };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, inAir, walled, landStop, enBox, hitEn, felled, blastAdd, shotBurst, regen, rnd, perFrame, setSolids, groundAt, solidAt, clamp, airK, awayGone, mapRects, gameUnits, setGame, leynosArms, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = (node ? require('./data.js') : DATA).LEYNOS1;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -12,8 +12,7 @@ const L1 = (function () {
     A.setGame(w, 'l');
     const H = D.H, W = D.W, s = w.st = { H, W, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, beat: BEAT[1] };
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
-    s.stat = D.rects.map(r => A.mapRect(r, H, PX));
-    s.stat.push(...A.mapSides(D.rects, W, H, PX));
+    s.stat = A.mapRects(D.rects, W, H, PX);
     A.setSolids(s.stat);
     const m = w.m; w.enemies = []; w.shots = []; w.items = [];
     const x0 = s.X(D.start[0]), g = A.groundAt(x0, s.Y(0)), dx = x0 - m.x, dy = g;   // 開始の位置：地面の上に立たせる

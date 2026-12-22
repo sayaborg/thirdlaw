@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, mapRect, perDue, blastAdd, shotBurst, regen, perFrame, knockMe, pushMe, touchMe, G0, setSolids, awayGone, mapSides, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, enBox, bodyBox, setGame, hurt, leynosArms, chasePad, pullPlan, bodyAt };
+  const A = node ? require('./sim.js') : { foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, perDue, blastAdd, shotBurst, regen, perFrame, knockMe, pushMe, touchMe, G0, setSolids, awayGone, mapRects, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, enBox, bodyBox, setGame, hurt, leynosArms, chasePad, pullPlan, bodyAt };
   const D = (node ? require('./data.js') : DATA).LEYNOS;
   const K = (node ? require('./leynos1.js') : L1).kit, cam = K.cam;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）
@@ -27,8 +27,7 @@ const LS = (function () {
         if (r[0] < x0) out.push([r[0], ya, x0, yb, r[4]]); if (r[2] > x1) out.push([x1, ya, r[2], yb, r[4]]); } s.terrain(out); };
     // 地図の書きかえ（原作 $9A6。表 $88E の番号ごとに、書きかわるますを切って、そのますの新しい当たりを足す。4b・6b の入口、7a の壁の栓。解析 22・79）
     s.rewrite = key => { const q = d.rewrite && d.rewrite[key]; if (!q) return; for (const c of q.cut) s.carve(c[0], c[1], c[2], c[3]); s.terrain(s.cur.concat(q.add)); };
-    s.terrain = rects => { s.cur = rects; s.stat = rects.map(r => A.mapRect(r, H, PX));
-      s.stat.push(...A.mapSides(rects, W, H, PX));
+    s.terrain = rects => { s.cur = rects; s.stat = A.mapRects(rects, W, H, PX);
       A.setSolids(s.stat); };
     s.terrain(d.rects);
     const m = w.m; w.enemies = []; w.shots = []; w.items = []; w.refVx = 0; w.refVy = 0; w.aMag = 0;
