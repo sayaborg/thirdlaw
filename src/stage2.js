@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, perFrame, gameUnits, clamp, setGame, hurt, chasePad, wayTo };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, perFrame, gameUnits, clamp, setGame, hurt, chasePad, wayTo, fieldY };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -67,7 +67,7 @@ const S2 = (function () {
     return Object.assign(e, { pset: SUIT[type], cen: 1, vx0: e.vx * VPF + cv[0], vy0: -e.vy * VPF + cv[1], plan: { x: e.x, y: e.y }, pad: { mx: 0, my: 0, jump: false }, pilot: (w2, q) => q.pad }); };
   const drive = (s, e) => { e.sx += e.vx; e.sy += e.vy; const q = e.plan; q.x = wx(s, e.sx); q.y = wy(s, e.sy);   // 計画を 1 フレーム進め、機体はそれを追う
     const m = e.w && e.w.m, v = [e.vx * VPF + s.cv[0], -e.vy * VPF + s.cv[1]]; let x = q.x, y = q.y;
-    if (m) { const W = A.wayTo(m, Math.max(x, m.x) + Math.max(0, v[0])); y = A.clamp(y, W[0], W[1]); x = Math.min(x, Math.max(W[2], m.x)); if (y !== q.y) v[1] = 0; }   // 地形のすき間の中を追う。先は 1 秒ぶん見る【案】
+    if (m) { const W = A.wayTo(m, Math.max(x, m.x) + Math.max(0, v[0]), A.fieldY(s)); y = A.clamp(y, W[0], W[1]); x = Math.min(x, Math.max(W[2], m.x)); if (y !== q.y) v[1] = 0; }   // 地形のすき間の中を追う。先は 1 秒ぶん見る【案】
     e.pad = A.chasePad(m, v, [x - e.x, y - e.y]); };
 
   // 出る高さ（種類 $1E・$20 は $84:A844、$28 は $84:AA14。検証 89.1・89.2。プ）：画面の y ＝ 64 ＋ (乱数 & 63)。$1E の最初の目標は y ＝ 出た高さ、x ＝ (高さ & 15) ＋ 184。〔訂正 試作 268〕前は $1E が 79〜120、$28 が 66〜122。桁上がり C は 0 とした【推定】。$28 の ＋1A＝2（横の速さ）・数え 64 は E28 の in・wait〔試作 343〕

@@ -209,8 +209,10 @@ function bodyAt(m, x, y) { const P = m.P, r = P.box[2], R = solidAt(x + r, y), Q
   if (R && !Q) x = R[0] - r; else if (Q && !R) x = Q[1] + r; return [x, Math.max(y, y0), y < y0]; }
 // 飛ぶ体の通り道（無重力）：体の今の所から横 x1 まで、体の高さ（足もとから頭まで）が入る地形のすき間を、胴の幅の半分ずつの列でたどり、[胴の中心が入れる縦の下, 上, 届く横の位置] を返す。
 //  列ごとに、今までの区間と重なるすき間のうち、体の今の縦にいちばん近い物を選んで区間を狭める。重なる物が無くなったらそこまで。
-function wayTo(m, x1) { const P = m.P, r = P.box[2], up = P.head, dn = P.hStand - P.hip[1], d = Math.sign(x1 - m.x) || 1, n = Math.ceil(Math.abs(x1 - m.x) / r);
-  const off = g => Math.max(g[0] - m.y, m.y - g[1], 0); let lo = -Infinity, hi = Infinity, xr = m.x;
+//  lim：縦に行ってよい範囲 [下, 上]（世界の m。地図の下の端と上の端 fieldY）。体の丈ごとこの中に入る。地図の上の外は空なので、渡さないと天井の上へ抜ける道も選ぶ（設計の見直し 88）
+const fieldY = s => s && s.Y && s.H ? [s.Y(s.H), s.Y(0)] : [-Infinity, Infinity];
+function wayTo(m, x1, lim = [-Infinity, Infinity]) { const P = m.P, r = P.box[2], up = P.head, dn = P.hStand - P.hip[1], d = Math.sign(x1 - m.x) || 1, n = Math.ceil(Math.abs(x1 - m.x) / r);
+  const off = g => Math.max(g[0] - m.y, m.y - g[1], 0); let lo = lim[0] + dn, hi = lim[1] - up, xr = m.x;
   for (let i = 0; i <= n; i++) { const x = m.x + d * i * r, occ = [], gaps = []; for (const q of SOLIDS) if (!q[4] && x + r > q[0] && x - r < q[1]) occ.push([botOf(q, x) - up, topOf(q, x) + dn]);
     occ.sort((a, b) => a[0] - b[0]); let b = -Infinity; for (const o of occ) { if (o[0] > b) gaps.push([b, o[0]]); b = Math.max(b, o[1]); } gaps.push([b, Infinity]);
     const g = gaps.map(g => [Math.max(lo, g[0]), Math.min(hi, g[1])]).filter(g => g[0] < g[1]).sort((a, b) => off(a) - off(b))[0];
@@ -1408,6 +1410,10 @@ function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     //  前は印 air を付けた物だけを宙に出していて、付け忘れた物が次の拍に真下の地面へ移っていた。cen の物の en.y は胴の中心、ほかは足もと
     const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, g = groundAt(en.x, f0 + up), em = sw.m, on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：胴の中心から見下ろした地面。〔訂正 試作 353〕前は自機だけの壁（場の限界）の底に立って出ることがあった
     em.x = en.x - EP.hip[0]; em.y = fy + up; em.feet.forEach(f => { f.x = en.x; f.y = fy; f.st = on ? 'ST' : 'AIR'; if (!on) { f.phi = 0; f.om = 0; } });
+    // 出す所が地形の中なら、縦に一番近い、体の入るすき間へ移す（設計の見直し 88）：めりこんだ体を当たりのばねが押し出すと、入れていない勢いがつく（ステージ2 の種類 28 が 18000 px 上まで飛んだ）
+    //  立って出る物は、床の段や坂に足がかかるのは普通なので、胴の中心か頭が地形の中の時だけ
+    const [lo, hi] = wayTo(em, em.x), stuck = on ? solidAt(em.x, em.y) || solidAt(em.x, em.y + EP.head) : em.y < lo || em.y > hi;
+    if (stuck) { const [a, b] = wayTo(em, em.x, fieldY(w.st)), d = clamp(em.y, a, b) - em.y; em.y += d; for (const f of em.feet) { f.y += d; if (d) f.st = 'AIR'; } }
     em.vx = en.vx0 || 0; em.vy = en.vy0 || 0;
     en.w = sw; en.tLand = 0; en.dir = 0; en.pj = false;
   }
@@ -1513,4 +1519,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
