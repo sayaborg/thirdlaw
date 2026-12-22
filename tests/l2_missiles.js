@@ -1,0 +1,34 @@
+// レイノス2 の誘導弾・続く爆発・武器ごとの画面の倍率（検証 296・297.3。試作 344）を、遊びと同じ道（面 l2:1・l2:7 の世界）で確かめる
+const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.PXM, VPF = PX * 60;
+let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + s); };
+// 敵のいない任務の世界に、選んだ武器 1 つを持って立つ
+const mk = (nm, stage = 'l2:1') => { const w = play(stage), m = w.m, s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.act = []; w.enemies.length = 0; m.wv = S.l2Arms([].concat(nm)); for (let i = 0; i < 90; i++) frame(w, {}); w.shots.length = 0; return { w, m, s }; };
+const mine = w => w.shots.filter(b => b.own), foot = m => Math.min(...m.feet.map(f => f.y)), r2 = v => Math.round(v * 100) / 100;
+const put = (w, x, y, hp = 9999, hr = 10) => { const e = { type: 'l2fly', ext: 1, h: 'x', par: 0, hp, hp0: hp, hr: [hr * PX, hr * PX], x, y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0 }; w.enemies.push(e); return e; };
+// 1. 出る数・所・向き・減り（原作：検証 296.2 の表。道具 l2pmsl.py で 41・42・59・60 を撃ち直して同じ）。押し続けても 1 回
+for (const [nm, n, deg] of [['MSL.45-A', 1, '22.5'], ['MSL.47-A', 2, '90・84.4'], ['MSL.55-XP', 2, '90・84.4'], ['MSL.100-S', 8, '90・85.8・81.6・77.3・73.1・68.9・64.7・60.5'], ['RL-V4', 4, '0・0・0・0']]) {
+  const { w, m } = mk(nm), mag = m.wv.ws[nm].mag, up = Math.round((m.y - foot(m)) / PX) >= 0; frame(w, { fire: true, aimX: m.x + 30, aimY: m.y + 30 });
+  const b = mine(w), d = b.map(q => Math.round(Math.atan2(Math.sin(q.h), Math.cos(q.h) * m.facing) * 1800 / Math.PI) / 10), at = b.map(q => Math.round((q.x - m.x) * m.facing / PX) + ',' + Math.round((q.y - foot(m)) / PX)); for (let i = 0; i < 100; i++) frame(w, { fire: true, aimX: m.x + 30, aimY: m.y + 30 });
+  say(up && b.length === n && d.join('・') === deg && mag - m.wv.ws[nm].mag === n, nm + '：' + b.length + ' 発、出る角 ' + d.join('・') + '（原作 ' + deg + '）、出る所 ' + [...new Set(at)].join(' ') + '（原作 -3,34。RL-V4 は 8 px ずつ下）、押し続けて 100 f で弾の減り ' + (mag - m.wv.ws[nm].mag)); }
+// 2. 速さ：出てから f 目の速さの語（原作は px/f × 256 ÷ 倍率）。MSL.45-A は 0.0625 から 7 f 目より 1 f に 1/32、RL-V4 は 17 f 目より 1 で 31 まで
+for (const [nm, want] of [['MSL.45-A', [0.5, 1.13, 1.75]], ['RL-V4', [4, 24, 31]]]) { const { w } = mk(nm); frame(w, { fire: true }); const b = mine(w)[0], v = []; for (let f = 1; f <= 60; f++) { frame(w, {}); if (f % 20 === 0) v.push(r2(Math.hypot(b.vx - b.base[0], b.vy - b.base[1]) / VPF)); }
+  say(v.every((x, i) => Math.abs(x - want[i]) < 0.04 + (nm === 'RL-V4' ? 1 : 0)), nm + '：20・40・60 f の速さ ' + v.join('・') + ' px／f（原作 ' + want.join('・') + '）'); }
+// 3. 追う：MSL.45-A は 31 f 目から 1 f に 8/1024 周ずつ敵へ回る。敵がいなければまっすぐ。画面から遠い敵（横 480 px の外）は追わない
+{ const got = {}; for (const [k, dx] of [['いる', -100], ['いない', null], ['遠い', -900]]) { const { w, m } = mk('MSL.45-A'); frame(w, { fire: true }); const b = mine(w)[0]; if (dx != null) put(w, m.x + dx * PX * m.facing, m.y);
+    const a = []; for (let f = 1; f <= 60; f++) { const h0 = Math.atan2(b.vy - b.base[1], b.vx - b.base[0]); frame(w, {}); const d = Math.atan2(b.vy - b.base[1], b.vx - b.base[0]) - h0; a.push(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 512 / Math.PI); }
+    const on = a.findIndex(x => x > 0.5) + 1; got[k] = on ? on + ' f 目から ' + r2(Math.max(...a)) + '/1024 周' : 'まっすぐ'; }
+  say(/^3[0-3] f 目から 8\//.test(got['いる']) && got['いない'] === 'まっすぐ' && got['遠い'] === 'まっすぐ', 'MSL.45-A の追い方：敵がいる ' + got['いる'] + '、いない ' + got['いない'] + '、遠い ' + got['遠い'] + '（原作 31 f 目から 8）'); }
+// 4. MSL.100-S：同時に 48 発まで。4 f おきに押すと 6 回で止まる（原作：f 1・5・9・13・17・21 の 6 回）
+{ const { w } = mk('MSL.100-S'), fr = []; let n0 = 0; for (let f = 0; f < 60; f++) { const a = new Set(w.shots); frame(w, { fire: f % 4 < 2 }); if (w.shots.some(b => b.own && !a.has(b))) fr.push(f); n0 = Math.max(n0, mine(w).length); }
+  say(fr.join() === '0,4,8,12,16,20' && n0 === 48, 'MSL.100-S の斉射：撃った f ' + fr.join('・') + '、同時に ' + n0 + ' 発'); }
+// 5. 続く爆発：直撃した敵（傷 200 以上で 17 f 受けない）は残りの 5〜6 f だけ、直撃しなかった隣の敵は 23 f 全部、爆発の傷を受ける
+{ const { w, m } = mk('MSL.45-A', 'l2:7'), q = S.L2WPN['MSL.45-A'], a = put(w, m.x + 200 * PX, m.y + 60 * PX), b = put(w, a.x, a.y + 24 * PX), hitA = [], hitB = [];
+  w.shots.push({ x: a.x - 14 * PX, y: a.y + 2 * PX, vx: 4 * VPF, vy: 0, life: 2, big: 0, own: 1, pw: q.pw, pt: q.pt, bl: q.bl, eJ: S.kitJ(m), E: 1 });
+  for (let f = 0; f < 60; f++) { const h = [a.hp, b.hp]; frame(w, {}); if (a.hp < h[0]) hitA.push(Math.round(h[0] - a.hp)); if (b.hp < h[1]) hitB.push(Math.round(h[1] - b.hp)); }
+  say(hitA[0] > 200 && hitA.length >= 5 && hitA.length <= 8 && hitB.length === 23, 'MSL.45-A の爆発：直撃した敵 ' + hitA.join('・') + '、隣の敵 ' + hitB[0] + ' が ' + hitB.length + ' 回（原作 直撃のあと 5〜6 回、隣は 23 回。試作は拍の順のちがいで 1 回多い）'); }
+// 6. 画面の倍率は、選んでいる武器の値へ寄る。誘導弾は前のまま。演出 0 の間は変わらず、3 で武器の値へ戻る。装備の無い機体は 320
+{ const T = require('../src/vscene.js').kit.l2t, { w, m, s } = mk(['MG-100', 'MSL.45-A', 'ASR-15']), out = [], go = n => { for (let i = 0; i < 250; i++) frame(w, {}); out.push(n + ' ' + s.z); };
+  go('MG-100'); m.wv.cur = 1; go('MSL.45-A'); m.wv.cur = 2; go('ASR-15'); T.l2fx(s, w, 0); go('演出 0'); T.l2fx(s, w, 3); go('演出 3');
+  say(out.join('、') === 'MG-100 384、MSL.45-A 384、ASR-15 128、演出 0 576、演出 3 128', '画面の倍率：' + out.join('、')); }
+{ const { w, s } = mk('SG-V20', 'l2:5'); for (let i = 0; i < 250; i++) frame(w, {}); say(s.z === 208, '宇宙の任務 5 も武器の値：SG-V20 で ' + s.z + '（原作 208。前の試作は 256）'); }
+process.exit(bad ? 1 : 0);
