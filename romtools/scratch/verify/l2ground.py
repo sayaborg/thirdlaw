@@ -19,13 +19,24 @@ def mat():   # 足もとの下の最初の地形の材質（窓 $060FB800 でな
         i=2*((ty%c['h'])*c['w']+X%c['w'])
         if z[i]!=0x80: return z[i+1]
     return None
+def window(x,y):   # 運んだ先の地形を、主記憶の窓 $060FB800（128×64 ます）に書く（l2pass.py と同じ）
+    cx,cy=int(x+1024)//16,int(y+1024)//16
+    for ty in range(cy-20,cy+21):
+        for tx in range(cx-24,cx+25):
+            i=2*((ty%c['h'])*c['w']+tx%c['w']); a=0x060FB800+((ty&63)*128+(tx&127))*2; e.poke8(a,z[i]); e.poke8(a+1,z[i+1])
+    w32(0x0602F998,int(max(0,x))); w32(0x0602F99C,int(max(0,y+1024-550)))
+WIN=os.environ.get('WIN')
+def hold(): 
+    for i,v in enumerate((-1000,12000,-1000,12000)): w32(0x060202E0+4*i,(v+1024)*16)
+    w16(0x060189A8,560)
 def run(keys,flat):
     W.load(st); e.run(2); out=[]
     if at:
-        for f in range(60): w32(P+0x9C,at[0]*16-W.s16(e.peek16(O+24))); (w32(P+0xA0,at[1]*16-W.s16(e.peek16(O+26))) if f<30 else None); e.step([])
+        for f in range(60): w32(P+0x9C,at[0]*16-W.s16(e.peek16(O+24))); (w32(P+0xA0,at[1]*16-W.s16(e.peek16(O+26))) if f<30 else None); (hold(), window(*at)) if WIN and f%4==0 else None; e.step([])
     for f in range(260):
         if flat:
             for i in range(64): w16(T+2*i,256)
+        if WIN: hold(); (window(wx(),wy()) if f%8==0 else None)
         e.step(keys if f<H else []); out.append((f,vx(),mat(),wx(),e.peek8(O+14)))
     a=out[:H]; b=out[H:]; top=max(abs(v[1]) for v in a); z0=next((v for v in b if abs(v[1])<0.02),None)
     ac=next((v[0] for v in a if abs(v[1])>=top*0.95),None)
