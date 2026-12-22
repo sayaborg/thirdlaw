@@ -544,13 +544,14 @@ const VWPN = { name: ['VULCAN', 'LASER', 'MISSILE', 'PUNCH', 'NAPALM'], need: [[
   mgCd: [7, 6, 5], mgDmg: [18, 24, 30], mgN: 20, mgGap: [48, 36, 21],
   ric: [0, 2, 3],
   laDmg: [42, 52, 62], laE: 40, laUse: 4, laBack: [35, 25, 15], laPer: 256,
-  msCd: [31, 25, 19], msPair: 5, msDmg: 140, msV: 3, msAcc: 0.111, kg: 40,
+  msCd: [31, 25, 19], msPair: 5, msLife: 10, msBox: [-96, 352, -64, 320], msDmg: 140, msV: 3, msAcc: 0.111, kg: 40,
   puSwing: 22, puCap: [20, 34, 40], puTab: [10, 12, 14, 16, 18, 20, 30, 40, 50, 60, 80, 100, 120, 140, 160, 180, 200, 240, 280, 320, 400], puV: 10, puAt: 10, puLife: [3, 5, 6],
   npCd: 17, npE: 40, npUse: 7, npBack: 8, npDmg: 600, npV: 8, npSp: [0, -0.78, 0.78] };
 //  ric：VULCAN と NAPALM の弾が地形で跳ねる回数（表 $83:84DA。検証 316.1・320.3。プ＋実）。跳ね方は stepShots
 //  LASER（検証 319.1。プ＋実）：押すとすぐ光り、時計が laUse の倍数の拍に力が 1 減る（40 で 160 f）。光っていない間が laBack f を過ぎると、力が一度に満ちる。敵を突き抜け、地形か画面の端で止まる。
 //   傷は、線が敵の中を通る長さが laPer px·f たまるごとに威力 1 回分（光の束が物に与えるエネルギー。原作は 16 px おきの点が 16 f に 1 回ずつ当たりを見る。同じ量）
 //  PUNCH（検証 320.1。プ＋実）：殴っていない間、1 f に 1 ずつ puCap までたまり、押すと たまり÷2 番目の威力 puTab で殴って 0 に戻る。腕の動く puSwing f はたまらない。肩の puAt px 先から puV px／f で puLife f
+//  msBox・msLife（検証 130.1・348.3。プ）：ミサイルが消える画面の箱（$83:867B）。原作は時間では消えない。msLife（秒）は、画面を持たない試験の面のためだけの長さ。〔訂正 試作 373〕前は 3 秒で消え、箱を見なかった
 //  MISSILE（検証 320.2。プ＋実）：慣性のある噴射（flyShot の 4）。L2・L3 は向きをすぐ的へ。L3 は当たった所に傷の雲（BLAST.ms）
 //  NAPALM（検証 316.1。プ＋実）：npCd f に 1 発、力を npUse 使い（0 以下になる時は撃てない）、npBack f に 1 戻る。縦に npSp px／f のずれが一巡りする。最初の敵 1 体で消える
 //  kg【案】：ミサイルと NAPALM の弾の重さ。傷は炸薬で、押す力と反動は 重さ×速さ（レイノスの擲弾 40.4 kg と同じくらい）
@@ -604,7 +605,7 @@ const GAME_U = { v: { px: PXM, fps: 60, ow: 256, oh: 224, hit: 1, en: 1, iframe:
 // 作品の単位の表から、原作の値（px・フレーム）を物理の値へ直す数を作る（段階 3-3。換算の元はこの表だけ）。px：1 px の長さ [m]、fps：原作の 1 秒のフレーム数、vpf：1 px／フレーム ＝ 何 m/s。
 //  レイノス2 の 1 px ＝ PXM は【推定】（PDEF の l2 の注）
 //  ow・oh：原作の出力の画面の大きさ（px）。page.html の画面（OW・OH）はここから引く。見える世界の広さ（各作品の進行の係の vw・vh。page.html の VW・VH）は、ヴァルケン・レイノスは出力と同じ、レイノス2 は任務ごとの倍率で決まる（l2scene.js の L2CAM。検証 17.2・22・28 章。試作 240）
-//  keep：敵の弾が居られる範囲 [横, 縦, 縦のずれ]（画面の中心からの px。縦は下が＋。この外に出た f に消える）。3 作品とも原作の決まり（プ）：ヴァルケン 箱 $83:9678（横 −16〜272・縦 −16〜256。$82:A8E2）、
+//  keep：弾（敵・味方・自機）が居られる範囲 [横, 縦, 縦のずれ]（画面の中心からの px。縦は下が＋。この外に出た f に消える）。3 作品とも原作の決まり（プ）：ヴァルケン 箱 $83:9678（横 −16〜272・縦 −16〜256。$82:A8E2）、
 //   レイノス $749C（横 −32〜352・縦 −32〜208）、レイノス2 $060208A4（中心から 480・336。見える広さが変わっても同じ）。slots：敵の弾が同時に居られる数（埋まっている間に出した弾は出ない）：
 //   ヴァルケン $84:81AE（$1286〜$14CA）、レイノス $BB18（$AE78〜$B030）、レイノス2 は物体 128〜159（検証 299）
 // 見えている範囲 [左, 右, 下, 上]（世界の m）。面の進行の係の画面（w.st の camL・camT：地図の px で縦は上から、H：世界の高さ 0 の地図の縦、X0：世界の横 0 の地図の横、vw・vh：倍率で広さが変わる時の広さ）から。画面を持たない世界は null
@@ -612,8 +613,10 @@ function viewOf(w) { const s = w.st, u = GAME_U[w.game]; if (!s || !u || s.camL 
   const L = (s.camL - (s.X0 || 0)) * u.px, T = (s.H - s.camT) * u.px; return [L, L + (s.vw || u.ow) * u.px, T - (s.vh || u.oh) * u.px, T]; }
 // 敵の弾の枠。free：原作で別の枠に居る物（数えない）。shotRoom：空きがあるか（敵の機体は、空きが無い間は引き金を引かない。反動だけが残らないように）
 const inSlot = q => !q.own && !q.free, shotSlots = w => (GAME_U[w.game] || {}).slots || Infinity, shotRoom = w => w.shots.filter(inSlot).length < shotSlots(w);
-// 敵の弾の居られる範囲の外か。弾の欄 box：ほかの箱を使う弾（画面の px [左, 右, 上, 下]。右と下の端は含まない）。null は画面では消えない弾
+// 弾の居られる範囲の外か。弾の欄 box：ほかの箱を使う弾（画面の px [左, 右, 上, 下]。右と下の端は含まない）。null は画面では消えない弾。
+//  rim：見えている範囲の外へこの px だけ出ると消える弾（範囲は倍率で変わる）。レイノス2 の自機の弾（L2RIM）
 function shotGone(w, q) { if (q.box === null) return false; const v = viewOf(w); if (!v) return false; const { px, keep: K } = GAME_U[w.game];
+  if (q.rim != null) { const d = q.rim * px; return q.x < v[0] - d || q.x > v[1] + d || q.y < v[2] - d || q.y > v[3] + d; }
   if (q.box) { const b = q.box, x = (q.x - v[0]) / px, y = (v[3] - q.y) / px; return x < b[0] || x >= b[1] || y < b[2] || y >= b[3]; }
   return Math.abs(q.x - (v[0] + v[1]) / 2) > K[0] * px || Math.abs((v[2] + v[3]) / 2 - q.y - K[2] * px) > K[1] * px; }
 function gameUnits(g) { const u = GAME_U[g]; return { px: u.px, fps: u.fps, vpf: u.px * u.fps, ow: u.ow, oh: u.oh }; }
@@ -710,11 +713,14 @@ function laserStep(w, m, fr, a, q, on) { const c = clockOf(w); if (a.c === c) { 
   for (const en of beamCast(w, m, fr, laserEnd(w)).keys()) { if (en.inv || c - (a.hit.get(en) ?? -LA_GAP) < LA_GAP) continue; a.hit.set(en, c); harmEn(w, en, enDmg(w, { pw: q.pw, pt: q.pt, eJ: kitJ(m) }, en)); m.ev.push(['spark', en.x, en.y]); } }
 // 線の端：画面の端。画面を持たない世界（試験）では、始めの倍率の画面の幅の半分 128 px まで
 const laserEnd = w => { const v = viewOf(w); return v ? (x, y) => x > v[0] && x < v[1] && y > v[2] && y < v[3] : (x, y, d) => d < 128 * PXM; };
+// レイノス2 の自機の弾（誘導弾のほか）が消える所：見えている画面の端から 16 px 外（$06021BCC：$0602085E に縁 $FE00。両側あわせて 32 px。検証 348.3。プ＋実）。
+//  誘導弾（種類 24・25・26・35）は $06021BC2 で $060208A4 を呼ぶ＝作品の決まり GAME_U の keep（試作 373 で読んだ。プ）
+const L2RIM = 16;
 function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q);
   const F = 1 / 60, E = q.kr * keMG(), n = q.n, c = Math.cos(m.aim), s_ = Math.sin(m.aim), v = pxf(q.v, PXM), J = 2 * E / v * (q.grp ? 1 : n), grp = q.grp ? {} : undefined; m.rcv += J / m.P.gunM;
   for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, u = 2 * f - 1, b = q.back ? f * q.back * PXM : 0;
     const da = q.sp && q.sp[0] === 'r' ? u * q.sp[1] * Math.PI / 180 : 0, p = q.sp && q.sp[0] === 'p' ? u * pxf(q.sp[1], PXM) : 0, ca = Math.cos(m.aim + da), sa = Math.sin(m.aim + da);
-    w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, big: 0, own: 1, pw: q.pw, pt: q.pt, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay ? { thru: 1, pierce: 1, per: 1, wide: q.wide } : {}) }); } }
+    w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, rim: L2RIM, big: 0, own: 1, pw: q.pw, pt: q.pt, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay ? { thru: 1, pierce: 1, per: 1, wide: q.wide } : {}) }); } }
 // slots：装備の名前（L2WPN）。無ければ任務 1 の始めの 3 つ（解析 42）
 // レイノス2 の盾（検証 299.1。プ＋実。K の決定 2026-12-22：原作の板の形にする。〔試作 361〕前は前から来た弾を高さによらず全部止め、盾は減らなかった）
 //  plate：板の四角 [後ろ, 下, 前, 上]（胴体座標。m）。原作の盾の点（足もとの 32 px 上 ＝ 立った時の重心の 1 px 上）から前へ 10〜26・下へ 0〜16 px と、前へ 0〜10・上下 4 px の 2 つ。脚・頭・背中は守らない
@@ -784,7 +790,7 @@ const KITS = {
       for (const [en, len] of beamCast(w, m, fr, laserEnd(w))) { if (en.inv) continue; const q = (a.laIn.get(en) || 0) + len / PXM * dt * 60; a.laIn.set(en, q % VWPN.laPer);
         if (q >= VWPN.laPer) { harmEn(w, en, VWPN.laDmg[L] * DMGJ / w.enJ); m.ev.push(['spark', en.x, en.y]); } } }
     if (k === 2) {   // ミサイル：2 発（5 フレームおき）。反動はない（自分で飛ぶ）
-      const mis = () => { const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = pxf(VWPN.msV, PXM); w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: 3, big: 0, own: 1, wd: VWPN.msDmg, pm: L ? 6 : 4, h: m.aim, acc: VWPN.msAcc, seek: SEEK.v, k: a.msN++, kg: VWPN.kg, mis1: 1, bl: L === 2 ? 'ms' : undefined }); m.ev.push('mg'); };
+      const mis = () => { const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = pxf(VWPN.msV, PXM); w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.msLife, box: VWPN.msBox, big: 0, own: 1, wd: VWPN.msDmg, pm: L ? 6 : 4, h: m.aim, acc: VWPN.msAcc, seek: SEEK.v, k: a.msN++, kg: VWPN.kg, mis1: 1, bl: L === 2 ? 'ms' : undefined }); m.ev.push('mg'); };
       if (a.ms2 >= 0) { a.ms2 -= dt; if (a.ms2 < 0) mis(); }
       if (inp.fire && a.cd < HALF_F) { a.cd = VWPN.msCd[L] * F; mis(); a.ms2 = VWPN.msPair * F; } }
     if (k === 3 && press && a.cd < HALF_F) {   // パンチ：押すたびに 1 回。【案：腕は動かさず、短い当たりで表す】
@@ -1370,7 +1376,7 @@ function stepShots(w, fr, dt) {
     const ended = tick && !first && s.path && LYPATH[s.path](s, clk, 60 * LY_PX);
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; s.age = (s.age || 0) + dt * 60;   // age：出てからのフレーム数（レイノス2 の威力の近・中・遠はこれで決まる。解析 43）
     if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
-    let dead = ended || s.life <= 0 || (!s.own && shotGone(w, s));   // 敵の弾は画面から離れると消える（GAME_U の keep）
+    let dead = ended || s.life <= 0 || shotGone(w, s);   // 弾は、自機の弾も画面から離れると消える（GAME_U の keep。検証 348.3。〔訂正 試作 373〕前は自機と味方の弾だけ消えず、見えない敵に当たった）
     // solidAfter：出てからこのフレーム数までは地形を見ない（天井から落ちるかけら。ヴァルケン 44 は 6 フレーム目から。解析 84 の 4 章。〔訂正 試作 221〕前は「一度地形の外へ出るまで」の emerge）
     // skid：地形に当たったら消えずに、横の速さをこの倍にし、縦を 0 にして、重力で落ちる（そのあとは地形を見ない。原作 $82:BF19 → $82:E661）
     if (!s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y) && s.skid) { s.vx *= s.skid; s.vy = 0; s.grav = 1; s.thru = 1; s.skid = 0; }
