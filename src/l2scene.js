@@ -1154,7 +1154,7 @@
       if (d.boss) { s.qz = mk('l2qz', d.boss, L2BOX.qz, { x: m.x + 260 * PX, y: m.y - 40 * PX, ly: 1, ar: 9, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-191, -113] }); w.enemies.push(s.qz); s.qzp = [];
         for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], [q[5], q[5]], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, ar: q[4], inv: q[3] ? 1 : 0, h: q[3] ? 'r23c' : undefined, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]], qg: QZG[s.qzp.length] }); s.qzp.push(e); w.enemies.push(e); } }
       if (d.noMag) w.aMag = 0;
-      s.allies = (ALLY[n] || []).map(r => { const a = mk('l2ally', 30000, L2MAN, { x: m.x + r[0] * PX, y: m.y - r[1] * PX, ly: 1, ally: 1, col: '#5a7aa0', vx: 0, vy: 0, dvx: 0, dvy: 0, t: 1, h: 'r25' }); w.enemies.push(a); return a; });
+      s.allies = (ALLY[n] || []).map(r => { const a = mk('l2ally', 30000, L2MAN, { x: m.x + r[0] * PX, y: m.y - r[1] * PX, ly: 1, ally: 1, col: '#5a7aa0', vx: 0, vy: 0, dvx: 0, dvy: 0, t: 1, h: 'r25', mirB: 1, vart: 'l2_' + (n - 20) + '_r25' }); w.enemies.push(a); return a; });
       say(s, 'MISSION ' + (n - 20) + '　' + s.d.title, 6); },
     tick(s, w) { const m = w.m, d = L2DEF[n], px = s.mx(m.x); airStep(s, w); wpnZoom(s, w); zoomStep(s); for (const e of w.enemies) l2react(e);
       for (const q of s.talk) if (!q.done && px >= q.x) { q.done = 1; say(s, q.t, 6); }
