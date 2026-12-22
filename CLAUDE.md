@@ -27,6 +27,7 @@
 - `src/page.html`：描き方・入力・表示。始めに開く「ミッション選択」の画面の中身は表 `MISSIONS`・`MECHS`・`GAMES` の `gear`（装備の枠）から作る。背景は面の表の欄 `look` → 表 `BG`、暗さは `LIGHT`、効果音は `SND[作品][出来事]`、敵の描き分けは `DRAW`。`/*ART*/` `/*SIM*/` `/*STAGE*/` の 3 か所を `tools/build.py` が埋める。絵は `assets/original/art.json`（原作の絵）。`--placeholder` を付けると `assets/placeholder/art.json`（仮の絵）。出来上がりは `dist/thirdlaw_dev.html`。
 - 絵を足すとき：`src/page.html` が使う名前を、仮の絵（`tools/make_placeholder_art.py` の `SPEC`）にも必ず足す。仮の絵は単純な図形だけにする。原作の絵をなぞった形・色にしない。
 - `src/data.js`（`DATA`）：面の中身（当たり・配置・装甲の表）の読み口 1 つ。`assets/original/` が先、無ければ `assets/placeholder/`、どちらにも無ければ null。原作の面の中身を使う試験は `run_all.sh` の行の頭に `need 名前` を書く。
+- `src/field.js`（`FLD`）：面の地図（3 作品で共通）。地図の px ⇔ 世界の m の直し方 `frame`（`s.X`・`s.Y`・`s.mx`・`s.my`）、地形 `ground`、始めの位置 `start`。地形を変えるのは `s.terrain`・`s.layout`・`s.carve`・`s.rewrite` と、動く当たりの `s.put`・`s.drop` だけ（`setSolids` を面のファイルから直に呼ばない）。場面の移り方は 3 作品とも、面の状態の欄 `next` → 面の表の欄 `go`。
 - `src/cam.js`（`CAM`）：画面の送り。自機を画面のどこに置くかの表 `EYE` と、送る係 `follow` 1 つ（3 作品で共通）。
 - ヴァルケン：`src/stage1.js`・`src/stage1boss.js`（ステージ1。当たりと配置は `assets/original/stage1data.js`、仮は `assets/placeholder/stage1data.js`）、`src/stage2.js`、`src/stage3.js`、`src/vscene.js`（`VS`：場面 4〜17）。
 - レイノス：`src/leynos1.js`（1 面目と、敵・味方の共通の道具 `kit`）、`src/leynos.js`（`LS`：残りの場面。面ごとの進行は `SC['場面']`）。

@@ -30,11 +30,6 @@ l:3 lyland(味方)
 l:3 lyzg
 l:4a lyallyd(味方)
 l:4a lyfall
-l:4a lyfloat
-l:4a lylower:95
-l:4a lyp_turC:turC
-l:4a lyp_turD:turD
-l:4a lysuit
 l:4b lyfloat
 l:4b lylower:95
 l:4b lysuit

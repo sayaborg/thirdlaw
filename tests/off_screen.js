@@ -1,7 +1,7 @@
 // ヴァルケンの画面の端でやられる決まり（検証 371.2。設計の見直し 82）：横 8 px 未満・縦 243 px 以上で耐久が 0、わけの文が出る。どの面も同じ。レイノス・レイノス2 には無い。横 16・240 で止まる決まりも見る。node tests/off_screen.js [面 …]
 const { play, frame, put, GM } = require('./world.js'), S = require('../src/sim.js'), PX = S.PXM;
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
-const place = (w, x, y) => put(w, (w.st.camL + x - (w.st.X0 || 0)) * PX, (w.st.H - w.st.camT - y) * PX);
+const place = (w, x, y) => put(w, (w.st.camL + x - w.st.X0) * PX, (w.st.H - w.st.camT - y) * PX);
 const sts = Object.keys(GM.STAGES).filter(n => n[0] === 'v' && GM.STAGES[n].has);
 const go = (n, x, y, ghost) => { const w = play(n); w.ghost = 0; frame(w, {}); place(w, x, y); w.ghost = ghost; GM.offScreen(w); return [w.m.hp > 0, GM.STAGES[n].lost(w) || '']; };
 for (const n of sts) { const a = go(n, 5, 100), b = go(n, 120, 250), c = go(n, 5, 100, 1), d = play(n); for (let i = 0; i < 60; i++) frame(d, {});

@@ -1,0 +1,37 @@
+// 面の地図（3 作品で共通。設計の見直し 87）：地図の px と世界の m の直し方、当たり（地形）の渡し方と書きかえ、自機の始めの位置。面の状態 s（w.st）に欄として付ける。
+//  frame：直し方だけ（s.X・s.Y・s.mx・s.my と、地図の大きさ s.W・s.H、世界の横 0 の所の地図の横 s.X0）
+//  ground：地形も持つ面。s.terrain(四角)・s.layout(並べ方)・s.carve(四角)・s.rewrite(行) が地図の地形 s.stat を作り、s.put(箱…)・s.drop(箱…) が動く当たり s.dyn（壊すと消える物・動く床）を足し引きする。どれも、その場で物理へ渡す
+//  start：自機を始めの位置に置く
+// 前は面のファイル 5 つが同じ物を別々に持っていた。ステージ2・3 は画面の近くの地形だけを 0.2 秒おきに渡していて、画面から離れた敵の足もとには地面が無かった
+const FLD = (function () {
+  const A = typeof module !== 'undefined' ? require('./sim.js') : { mapRects, setSolids, solidAt, groundAt, getG: () => G, clamp };
+  const frame = (s, W, H, px, X0 = 0) => Object.assign(s, { W, H, X0, X: x => (x - X0) * px, Y: y => (H - y) * px, mx: x => x / px + X0, my: y => H - y / px });
+  // 四角の並びから、地図の四角 [x0, y0, x1, y1] を抜いた残り（坂の当たりは 1 ますずつなので、重なる坂はまるごと落とす。ますにそろえて抜けば、そのますの坂だけが落ちる）
+  const cut = (rects, [x0, y0, x1, y1]) => rects.flatMap(r => { if (r[2] <= x0 || r[0] >= x1 || r[3] <= y0 || r[1] >= y1) return [r]; if (r.length > 5) return [];
+    const ya = Math.max(r[1], y0), yb = Math.min(r[3], y1), out = [];
+    if (r[1] < y0) out.push([r[0], r[1], r[2], y0, r[4]]); if (r[3] > y1) out.push([r[0], y1, r[2], r[3], r[4]]);
+    if (r[0] < x0) out.push([r[0], ya, x0, yb, r[4]]); if (r[2] > x1) out.push([x1, ya, r[2], yb, r[4]]); return out; });
+  // 並べ方の区切り [元の横 a, 元の横 b, 置く横 o, 使う高さ h（無ければ全部）] の分の四角。坂は区切りをまたがない物だけ
+  const part = (rects, [a, b, o, h = Infinity]) => rects.flatMap(r => { const k = o - a; if (r[2] <= a || r[0] >= b || r[1] >= h) return [];
+    if (r.length > 5) return r[0] >= a && r[2] <= b ? [[r[0] + k, r[1], r[2] + k, ...r.slice(3)]] : [];
+    return [[Math.max(r[0], a) + k, r[1], Math.min(r[2], b) + k, Math.min(r[3], h), r[4]]]; });
+  // d：面の中身 { W, H, rects }。segs：並べ方（無ければ地図 1 枚をそのまま。絵（page.html）も同じ並びを使う）。grip：床の滑りやすさ [床, 下から抜けられる足場]（無ければ 1。sim.js の gripOf）
+  function ground(s, d, px, { segs = [[0, d.W, 0]], grip } = {}) {
+    frame(s, d.W, d.H, px); s.dyn = [];
+    const give = () => A.setSolids(s.stat.concat(s.dyn));
+    s.terrain = rects => { s.cur = rects; s.stat = A.mapRects(rects, s.W, s.H, px); if (grip) for (const b of s.stat) b.grip = grip[b[4] ? 1 : 0]; give(); };
+    s.layout = q => { s.segs = q; s.W = Math.max(...q.map(([a, b, o]) => o + b - a)); s.terrain(q.flatMap(g => part(d.rects, g))); };
+    s.carve = (...q) => s.terrain(cut(s.cur, q));
+    s.rewrite = q => s.terrain(q.cut.reduce(cut, s.cur).concat(q.add));   // 地図の書きかえ：書きかわる所 cut を抜いて、新しい当たり add を足す
+    s.put = (...b) => { s.dyn.push(...b); give(); };
+    s.drop = (...b) => { s.dyn = s.dyn.filter(r => !b.includes(r)); give(); };
+    s.layout(segs); return s;
+  }
+  // 自機（newWorld が横 0 の地面に立たせた形）を、地図の点 at に置く。壁の中なら上へずらし、重力があれば下の地面に立たせる。無重力か、下に地面が無ければ、足を離して浮かせる
+  function start(w, at) { const s = w.st, m = w.m, x = s.X(A.clamp(at[0], 32, s.W - 32)); let y = s.Y(A.clamp(at[1], 32, s.H - 32)), k = 0; const up = s.Y(0) - s.Y(16);
+    while (A.solidAt(x, y) && k++ < 200) y += up;
+    const g = A.groundAt(x, y), air = !A.getG() || g < -1e8, dx = x - m.x, dy = air ? y - m.y : g;
+    m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; if (air) { f.st = 'AIR'; f.mass = false; } } }
+  const api = { frame, ground, start, cut };
+  if (typeof module !== 'undefined') module.exports = api; return api;
+})();

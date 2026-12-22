@@ -93,7 +93,7 @@ const GM = (function () {
   // VS の場面（場面の番号 → 面の名前 id と作品 game は場面の表が持つ。ヴァルケンの場面は vscene.js、レイノス2 の任務は l2scene.js）
   const vsDef = (n, id) => defStage(id, { look: 'vs', thr: true, has: vs.has(), init: nw => vs.init(nw, n), mod: vs, go: w => w.st && w.st.next ? vs.id(w.st.next) : null, end: w => !!(w.st && w.st.ending), goal: () => vs.goal(n, carry) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
   for (const [n, id] of vs.scenes()) vsDef(n, id);
-  ls.names.forEach(nm => defStage('l:' + nm, { look: 'ls', has: ls.has(), init: nw => ls.init(nw, nm), mod: ls, clear: w => w.st && w.st.clear,
+  ls.names.forEach(nm => defStage('l:' + nm, { look: 'ls', has: ls.has(), init: nw => ls.init(nw, nm), mod: ls, go: w => w.st && w.st.next ? 'l:' + w.st.next : null, clear: w => w.st && w.st.clear,
     next: w => ls.after[w.st.name] ? 'l:' + ls.after[w.st.name] : null, end: w => !!(w.st && w.st.clear && !ls.after[w.st.name]) }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
   // 使う機体（機体の表 MECHS の名前）：sel は画面の機体の欄の値。'auto' と知らない値（試験の仮の画面の空の値など。試作 185 で直した：前は耐久力が NaN になっていた）は面の作品の機体。試験場（作品なし）はいつもヴァルケン
   const mechOf = (stage, sel) => { const game = STAGES[stage].game; return sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel; };
@@ -149,7 +149,7 @@ const GM = (function () {
   //  下へ落ちるとやられる作品（GAME_U の die）で重力のある面は、下を開けておく（底なしの穴。offScreen が見る）。地図の大きさ W を持たない面（ステージ1）は無し
   const range = w => { const s = w.st, die = A.GAME_U[w.game].die; return s.bound || (s.W ? [0, s.W, 0, die && A.getG() ? null : s.H] : null); };
   function sides(w) { const s = w.st, m = w.m, P = m.P, U = w.game && A.GAME_U[w.game]; if (!U || !s) return;
-    const px = U.px, X0 = s.X0 || 0, hw = Math.max(-P.box[0], P.box[2]), W = w.sideS || (w.sideS = { cam: [], on: [] }), walls = [];
+    const px = U.px, X0 = s.X0, hw = Math.max(-P.box[0], P.box[2]), W = w.sideS || (w.sideS = { cam: [], on: [] }), walls = [];
     const L = [1, 0], R = [-1, 0], UP = [0, -1], DN = [0, 1];   // 壁の面の向き（内側を向く）
     const wall = (n, at, v, inn, deep) => walls.push({ n, at, v, inn, deep });   // at：面の位置（世界の m）、v：速さ、inn：自機の中心が内側にいる深さ（m）、deep：これより深く押しこまれたら消える（m。無ければ消えない）
     if (U.stop) { const S = STAGES[w.stage], cx = (s.camL - X0) * px, cy = (s.H - s.camT) * px, deep = (U.stop[0] - U.die[0]) * px;
@@ -162,7 +162,7 @@ const GM = (function () {
     W.on = walls.map((q, i) => q.deep == null || q.inn >= (W.on[i] ? -q.deep : 0));   // 内側に入った時にでき、deep より深く押しこまれたら消える
     w.sides = walls.filter((q, i) => W.on[i]); }
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || !(m.hp > 0)) return;
-    const x = m.x / PX + (s.X0 || 0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
+    const x = m.x / PX + (s.X0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
   function tick(w, inp) { const md = STAGES[w.stage].mod, go = enterTick(w, inp); A.step(w, md && md.input ? md.input(w, go) : go, DT); if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); sides(w); offScreen(w); if (w.ghost && md && md.ghost) md.ghost(w); }
   return { STAGES, MECHS, GAMES, MISSIONS, packAt, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, offScreen, range, gearOf, SOL, FIELD, LYGROUND };
 })();

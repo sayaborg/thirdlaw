@@ -15,4 +15,6 @@ function frame(w, inp) { for (let k = 0; k < PER; k++) GM.tick(w, inp); }
 const fell = (w, h) => { for (const e of w.st.act) if (e.h === h) e.hp = 0; };
 // 自機を置き直す（世界の座標 m。足も一緒に）。画面の端の壁（w.sides）は前の位置のものなので消し、次の拍に作り直させる（残すと、壁の中に置かれた体がはじき飛ばされる）
 function put(w, x, y) { const m = w.m, dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; } w.sides = w.sideS = null; }
-module.exports = { play, frame, fell, put, GM };
+// 画面と同じ道で次の場面へ（page.html の advance）：面の表の欄 go が次の面を返したら、持ち越す物を入れて、新しい世界を作る。まだなら同じ世界を返す
+function cross(w, opt) { const n = GM.STAGES[w.stage].go(w); if (n == null) return w; GM.leave(w); return play(n, { ...opt, keep: true }); }
+module.exports = { play, cross, frame, fell, put, GM };

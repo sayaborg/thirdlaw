@@ -434,7 +434,7 @@ const ART = /*ART*/;
     const tx = m.x + f * 4 + m.vx * 0.3, ty = m.y - 4 + clamp(m.vy * 0.25, -8, 4);
     const cs = w.st && w.st.camL !== undefined ? w.st : null;   // 面の進行の係が画面（camL・camT。地図の px、縦は上から）を持つ面は、それに従う。世界の横 0 は地図の横 X0（ステージ1 だけ。ほかは 0）、高さ 0 は地図の縦 H（ステージ1 は始めの地面、ほかは地図の下端。2026-12-16 案 E）
     VW = cs && cs.vw || OW; VH = cs && cs.vh || OH; Z = cv.width / VW;   // 見える広さ（レイノス2 は任務ごとの倍率。l2scene.js の L2CAM）。絵は画面いっぱいに拡大して描く
-    if (cs) { camX = (cs.camL - (cs.X0 || 0) + VW / 2) * PX; camY = (cs.H - GY - cs.camT) * PX; }
+    if (cs) { camX = (cs.camL - cs.X0 + VW / 2) * PX; camY = (cs.H - GY - cs.camT) * PX; }
     else { camX += (tx - camX) * Math.min(1, dtR * 4); camY += (ty - camY) * Math.min(1, dtR * 5); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
     const sh = shake > 0.3 ? [Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake)] : [0, 0];
