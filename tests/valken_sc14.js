@@ -3,13 +3,14 @@ const S = require('../src/sim.js'), VM = require('../src/vmove.js'), { play, fra
 const { px: PX, vpf: VPF } = S.gameUnits('v'), I = { mx: 0, my: 0, jump: false, fire: false };
 let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) bad++; };
 { // 印が立つまで撃たず、立ってからは 60 f ごと、耐久 333 未満で 30 f ごと。向きは砲の向き、速さ 2.5・傷 12
-  const run = hp => { const w = play('v:14'), s = w.st, seen = new Set(), at = [[], []], bads = []; w.ghost = true; let on = -1; for (const b of s.bits) b.hp = hp;
-    for (let f = 0; f < 900; f++) { s.ace.hp = 5500; frame(w, I); for (const b of s.bits) b.hp = hp; if (on < 0 && s.flag7a) on = f;
+  const run = hp => { const w = play('v:14'), s = w.st, seen = new Set(), at = [[], []], bads = [], off = []; w.ghost = true; let on = -1; for (const b of s.bits) b.hp = hp;
+    for (let f = 0; f < 900; f++) { s.ace.hp = 5500; frame(w, I); for (const b of s.bits) b.hp = hp; if (on < 0 && s.flag7a) on = f; if (!s.flag7a) off.push(f);
       for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (q.dmg !== 12) continue; const k = s.bits.findIndex(b => b.n === 1 && Math.abs(Math.atan2(q.vx, q.vy) - Math.atan2(VM.e7d3(b.a8, 1)[0], -VM.e7d3(b.a8, 1)[1])) < 1e-6 && Math.hypot(q.x - b.x, q.y - b.y) < 60 * PX);
         if (k < 0 || Math.abs(Math.hypot(q.vx, q.vy) / VPF - 2.5) > 1e-6) bads.push(f); else at[k].push(f); } }
-    return { on, at, bads }; };
-  const gaps = r => [...new Set([].concat(...r.at.map(a => a.slice(1).map((v, k) => v - a[k]))))];
-  const a = run(1000), b = run(300), ok = a.on > 0 && Math.min(...a.at.flat()) >= a.on && gaps(a).join() === '60' && gaps(b).join() === '30' && !a.bads.length && !b.bads.length;
+    return { on, at, bads, off }; };
+  const gaps = r => [...new Set([].concat(...r.at.map(a => a.slice(1).map((v, k) => r.off.some(f => f > a[k] && f < v) ? 0 : v - a[k]))))].filter(v => v);   // 印が 0 になる突進の間（$84:C94C。試作 362）をはさむ間は除く
+  const quiet = r => r.at.flat().every(f => !r.off.includes(f));
+  const a = run(1000), b = run(300), ok = a.on > 0 && Math.min(...a.at.flat()) >= a.on && gaps(a).join() === '60' && gaps(b).join() === '30' && !a.bads.length && !b.bads.length && quiet(a) && quiet(b) && a.off.some(f => f > a.on);
   say(ok, '場面 14 の部品：印が立った f ' + a.on + '、撃った数 ' + a.at.map(q => q.length).join('・') + '、間 ' + gaps(a).join('・') + '（原作 60）、耐久 300 で ' + gaps(b).join('・') + '（原作 30）、向きか速さの違う弾 ' + (a.bads.length + b.bads.length)); }
 { // 画面の送り：ステージ1 も、右向きで自機を画面の横 80・縦 144 に置く。左向きで 176、地図の左の端で止まる
   const w = play('v:0'), s = w.st, m = w.m, at = () => [Math.round(m.x / PX + s.X0 - s.camL), Math.round(s.H - m.y / PX - s.camT)]; frame(w, I); const r = at(); m.facing = -1;

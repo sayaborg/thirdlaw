@@ -197,9 +197,17 @@ const VS = (function () {
     if (--e.pt < 0) { [e.ph, e.pt] = S6P.pick[(Math.floor(A.rnd(s) * 256) & 12) >> 2]; }
     const tx = e.ph === 'me' ? s.mx(w2.m.x) : e.ph === 'side' ? s.camL + S6P.side[w2.m.facing > 0 ? 1 : 0] : ex, d = tx - ex;
     return { mx: e.ph === 'me' ? Math.sign(d) : Math.abs(d) < S6P.stop ? 0 : Math.sign(d), jump: (Math.abs(s.mx(w2.m.x) - ex) < S6P.near || air) }; });
+  // 空を落ちる物（飾り。$84:C43D、処理 $82:D591。検証 330.3。プ＋実）：ステージ3 のエンジンを壊していない時だけ出る。画面の at から v px/f で life f 進み、破片を chip.every f ごとに 1 つ（まわり ±16 px の乱数の所から左上へ 1 px/f、56 f）、終わりに光（flash f）と音。位置は画面の座標
+  const ARC6 = { at: [48, 0], v: [0x1C / 256, 0x18 / 256], life: 948, flash: 34, chip: { every: 32, near: 16, v: -1, life: 56 } };
+  const arc6 = (w, s) => { const Q = ARC6, C = Q.chip, put = e => { e.x = s.X(s.camL + e.sx); e.y = s.Y(s.camT + e.sy); }, sky = (vart, r, o) => { const e = mk('v6sky', 1, [r, r], { vart, artOff: [-r, -r], ly: 1, col: '#4a6a6a', ...o }); put(e); w.deco.push(e); return e; };
+    if (s.clock === 1) s.arc = sky('v6arc0', 16, { sx: Q.at[0], sy: Q.at[1], v: Q.v, life: Q.life });
+    for (const e of w.deco) { e.t++; e.sx += e.v[0]; e.sy += e.v[1]; put(e); }
+    const a = s.arc; if (a.t < Q.life) { a.vart = 'v6arc' + (a.t >> 1 & 1); if (a.t % C.every === 0) { const r = () => (A.rnd(s) * 2 - 1) * C.near; sky('v6chip' + Math.floor(A.rnd(s) * 3), 8, { sx: a.sx + r(), sy: a.sy + r(), v: [C.v, C.v], life: C.life }); } }
+    else if (!s.arcEnd) { s.arcEnd = 1; w.m.ev.push(['boom', a.x, a.y]); sky('v6flash', 32, { sx: a.sx, sy: a.sy, v: [0, 0], life: Q.flash }); }
+    w.deco = w.deco.filter(e => e.t < e.life); };
   SCN[6] = {
     start(s, w) { const m = w.m; A.fullHp(w, 256); s.clock = 0; say(s, '母艦の上', 3); },
-    tick(s, w) { const m = w.m; s.clock++; if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
+    tick(s, w) { const m = w.m; s.clock++; if (!w.carry.won[4] && (s.clock === 1 || s.arc)) arc6(w, s); if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
       if (s.clock === S6.enemy) { const x = A.clamp(s.X(s.camL + 224), s.X(40), s.X(s.W - 40)); s.duel = { type: 'suit', pts: 200 /* 場面 5 の敵と同じひな形とみた【推定】 */, x, y: Math.max(s.Y(s.camT + 64), A.groundAt(x, s.Y(300))), hp: 1600, hp0: 1600, t: 0, ph: 'stand', pt: 0, pilot: s6pilot }; /* 〔訂正 試作 270〕前は「歩く 48〜399 f と跳んで飛ぶ 166 f を交互、自機の横 40 px 以内で止まる」【推定】だった。原作は S6P の 4 組を選び続け、32 px 以内で跳ぶ（検証 91）。飛ぶ間は跳ぶを押し続ける（同じ脚と噴射の物理） */ w.enemies.push(s.duel); say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5, '954F'); }   // 原作は画面の右の外 (384, 64) から落ちてきて、84 フレーム後に横 223 に降りる（実測）
       const e = s.duel, age = s.clock - S6.enemy; if (e && e.hp > 0) {
         if (!(s.clock & (S6P.shot - 1)) && s.my(e.y) - s.camT < S6P.top) bomb7(s, w, e.x, e.y, 0, DROP6.vy, DROP6.dmg, undefined, 'drop6');   // 飛んでいる間、時計の 64 f ごとに落とす物（$84:C342。検証 133.1・133.2）
@@ -456,7 +464,7 @@ const VS = (function () {
     light: 'aim',   // 暗い画面で、自機の銃の向きの扇形だけ明るい（解析 45。描き方は page.html の LIGHT.aim）
     start(s, w) { const m = w.m; A.fullHp(w, 256); s.act = []; s.todo = (s.d.objs || []).map(o => ({ k: o[0], x: o[1], y: o[2], sub: o[3] })); s.flag12 = 0; say(s, '洞くつと基地。右上の出口へ', 5); },   // 印 $7E19D4 は場面 10 の始めで 0（実機の状態ファイル st_sc10_play。解析 42）
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
-      for (const o of s.todo) { if (o.done || Math.abs(o.x - (s.camL + 128)) > 190) continue; let e = null;
+      for (const o of s.todo) { if (o.done || (o.k !== 0x58 && !band(s, o))) continue; let e = null;   // 出す決まりはどの場面も共通の帯 band（検証 329.2。プ＋実）。種類 58 だけは、自機が穴に触れる所を自分で見る。〔訂正 試作 362〕前は「画面のまん中から横 190 px 以内」で、縦を見ず、種類 12 が画面の外の上下や画面の中にいきなり出た
         if (o.k === 0x60) e = mk('v10mine', 160, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#8a4a6a' });
         else if (o.k === 0x58) { if (s.wormDead || s.worm || s.wormWait > 0 || Math.abs(o.x - px) > 40 || Math.abs(o.y - py) > 48) continue;   // 種類 58：16 個の穴にひそむ「1 匹」の長い敵（解析 32）。自機が穴に触れると、その穴から出る。同時に出るのは 1 匹だけ
           const hd = mk('v10worm', s.wormHp || 1600, [10, 10], { pts: A.VPTS[0x58], x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a7a4a', ang: Math.atan2(m.y - s.Y(o.y), m.x - s.X(o.x)), trail: [], life: 0 }); hd.k = 88; s.worm = hd; s.act.push(hd); w.enemies.push(hd); if (!s.wormSaid) { s.wormSaid = 1; say(s, '穴から何かが出てくる', 3, '9A77'); } continue; }
@@ -489,10 +497,12 @@ const VS = (function () {
     status(s) { return ''; } };
   // ── 場面 11：対空砲の列（原作のステージ6 の終わり）。解析 18（実測）・19（プログラム） ──
   //  対空砲 8 門（耐久 各 2000）が空の母艦を撃っている。ほかに壊せる砲台 9 個（耐久 各 300。成功には関わらない）と、飛ぶボス（耐久 4500。落とす物の傷は 2。〔訂正 試作 284〕前は「威力 16」：16 は落とす物の耐久。検証 121）
-  //  時計 3835 までに対空砲を残していると、母艦が落ちて失敗（原作はゲームオーバー）。成功は「対空砲 8 門」と「飛ぶボスを倒す」がそろったとき
+  //  母艦の傷がたまると落ちて失敗（原作はゲームオーバー。傷のたまり方は下の S11）。成功は「対空砲 8 門」と「飛ぶボスを倒す」がそろったとき
   //  対空砲の位置は原作の並び（解析 65）。成功の 2 つ目の条件は飛ぶボスを倒すこと（解析 19 の 12.1 で確定。倒れたとき $7E0218 が 0xFFFF。$82:D0A0 の DEC）。飛ぶボスの動きは解析 30・55（$82:CE10〜）
   //   失敗のあと（文を出して同じ場面をやり直す）、成功のあと（320 フレームで文、400 フレームで次へ：これは原作の値）。次の場面は 12
-  const S11 = { fail: 3835, msg: 320, end: 400, push: 4 };   // push：突進で当たったときの自機の横の速さ px／f（表 $83:BAFF の突進の値。検証 118）
+  //   母艦の傷 s.harm（原作 $7E020A）：時計 from から毎 f、残っている対空砲の数を足す。段の表 steps の値に届くたびに会話、fail で失敗（$84:F52D、表 $83:F2E4〜。検証 330.1。プ＋実：8 門とも残すと時計 3835、100 f 後に 1 門壊すと 4213、2 門で 4715）
+  //    〔訂正 試作 362〕前は「時計 3835 で 1 門でも残っていれば失敗」で、何門壊しても持ち時間が延びなかった
+  const S11 = { from: 535, steps: [[4800, '9B45'], [12000, '9B70'], [19200, '9BA1']], fail: 26400, msg: 320, end: 400, push: 4 };   // push：突進で当たったときの自機の横の速さ px／f（表 $83:BAFF の突進の値。検証 118）
   // 落とす物（上の SHOTMV.drop11。検証 121）：3 つ同じ所に、横はボス＋at[傾き]（表 $83:BB1F。傾きはボスの ＋32：0・2・4）、縦は up px 上。速さは横 (乱数 & 0xFFF − 0x800)/256、縦 (乱数 & 0x1FF − 0x300)/256（上向き）。傷 dmg（耐久 16 は傷ではない）
   //  傾き（ボスの ＋32。検証 123。プ）：ふだん（$84:BB65）は行き先までの横の距離 px が near[0] 未満で 4、near[1] 未満で 2、ほかは 0。突進（$84:BB42）は横の速さ px／f が fast[0] 未満で 4、fast[1] 未満で 2、ほかは 0。突進の前の止まりは 4。
   //  〔訂正 試作 285〕前は「横の速さ 0.5 未満で 4、ほかは 2」（検証 121.1 の読み違い）。落とす物の横のずれと、突進に移る条件（傾き 4 かつ 1/32）がこれを使う
@@ -500,7 +510,7 @@ const VS = (function () {
   const tilt11 = (b, bx) => { if (b.ph === 1) return 4; const [v, T] = b.ph === 2 ? [Math.abs(b.vxp), TILT11.fast] : [Math.abs(b.tx - bx), TILT11.near]; return v < T[0] ? 4 : v < T[1] ? 2 : 0; };
   const DROP11 = { n: 3, at: { 0: -10, 2: -8, 4: -6 }, up: 20, dmg: 2, dec: 0x4000 / 65536, g: 0x0800 / 65536, ground: 0x1C0 };
   SCN[11] = {
-    start(s, w) { const m = w.m; A.fullHp(w, 256); s.clock = 0; s.guns = []; const os = (s.d.objs || []);
+    start(s, w) { const m = w.m; A.fullHp(w, 256); s.clock = 0; s.harm = 0; s.guns = []; const os = (s.d.objs || []);
       os.forEach(o => { const b = mk('v11bat', 300, [16, 16], { pts: A.VPTS[0], ho: [8 * PX, -8 * PX], x: s.X(o[1]), y: s.Y(o[2]), ly: 1, col: '#7a6a4a' }); w.enemies.push(b); });
       for (let k = 0; k < 8; k++) { const g = mk('v11gun', 2000, [32, 32], { pts: 400 /* $83:F290 */, ho: [8 * PX, -16 * PX], x: s.X(128 + 192 * k), y: s.Y(416), ly: 1, col: '#9a4a4a' }); s.guns.push(g); w.enemies.push(g); }   // 対空砲 8 門：横 128〜1472 を 192 おき、縦 416（実：状態 st_sc11_play の進行役の並び $7E1012〜。出す処理 $84:F669〜、ひな形 $83:F290。解析 65）
       s.boss = mk('v11boss', 4500, [56, 16], { pts: 4000 /* $83:B92D */, ho: [8 * PX, 8 * PX], x: m.x + 200 * PX, y: m.y + 120 * PX, ly: 1, col: '#5a6a8a' }); w.enemies.push(s.boss); say(s, '対空砲 8 門を壊せ。母艦が撃たれている', 5); },
@@ -518,9 +528,10 @@ const VS = (function () {
         bx += b.vxp; by = A.clamp(by + b.vyp, s.camT + 16, s.camT + 208); b.x = s.X(bx); b.y = s.Y(by); }
       w.enemies = w.enemies.filter(q => q.hp > 0); const left = s.guns.filter(g => g.hp > 0).length;
       if (!s.result) { if (left === 0 && (!b || b.hp <= 0)) { s.result = 'win'; s.endT = 0; }
-        else if (s.clock >= S11.fail && left > 0) { s.result = 'fail'; s.endT = 0; s.lost = '母艦が落とされた'; say(s, 'MISSION FAILED　母艦が落とされた', 6, '9BE4'); } }   // 失敗はわけの文（s.lost）を出すだけ。やり直す所は画面の進行が決める（ミッションの決まり 3.1・3.2）
+        else if (s.clock >= S11.from && left > 0) { const h0 = s.harm; s.harm += left; for (const [h, id] of S11.steps) if (h0 < h && s.harm >= h) say(s, '（通信）母艦に被弾。傷 ' + Math.round(h / S11.fail * 100) + '%', 5, id); }
+        if (s.harm >= S11.fail) { s.result = 'fail'; s.endT = 0; s.lost = '母艦が落とされた'; say(s, 'MISSION FAILED　母艦が落とされた', 6, '9BE4'); } }   // 失敗はわけの文（s.lost）を出すだけ。やり直す所は画面の進行が決める（ミッションの決まり 3.1・3.2）
       else { s.endT++; if (s.result === 'win' && s.endT === S11.msg) say(s, 'MISSION COMPLETE', 5, ['9C0C', '9C6F']); if (s.endT >= S11.end && !s.next && s.result === 'win') s.next = 12; } },
-    status(s) { return '　対空砲 残り ' + s.guns.filter(g => g.hp > 0).length + '/8　残り ' + Math.max(0, Math.ceil((S11.fail - s.clock) / 60)) + ' 秒' + (s.boss && s.boss.hp > 0 ? '　飛ぶ敵 ' + Math.ceil(s.boss.hp) : ''); } };
+    status(s) { return '　対空砲 残り ' + s.guns.filter(g => g.hp > 0).length + '/8　母艦の傷 ' + Math.min(100, Math.floor(s.harm / S11.fail * 100)) + '%' + (s.boss && s.boss.hp > 0 ? '　飛ぶ敵 ' + Math.ceil(s.boss.hp) : ''); } };
   // ── 場面 12・13：不時着した先、首都の通り（原作の最後のステージの前半）。解析 18（実測）・26（プログラム。処理の頭） ──
   //  種類 64（耐久 500）：浮いて動く機体。画面の横 64 と 192 の間を行き来し、出た高さを保つ。まれに（毎フレーム 1/256）上へ跳ねる。種類 6A（耐久 500）：左へ飛ぶ機体（最高 1.125 px／f、加速 0.086）。画面の左半分に入ると物を 1 つ落として上へ逃げる
   //  種類 66・68（敵のアサルトスーツ、耐久 280・600）、種類 6C（耐久 300。機体）。右の端で次の場面へ（12 → 13 → 14）
@@ -548,7 +559,7 @@ const VS = (function () {
         (M12[k] || M12.suit)(w, s, e, m, k, side, sx);
       }
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
-      if (px >= s.W - 40 && !s.next) s.next = next; },
+      if (pastExit(px, s.W - s.vw) && !s.next) s.next = next; },   // 終わりの物体（$84:A3E7）。実：場面 12 は横 5064、13 は 1992（検証 330.3）。〔訂正 試作 362〕前は地図の右の端から 40 px
     status() { return ''; } });
   SCN[12] = city(13); SCN[13] = city(14);
   // ── 場面 14：議事堂。敵のエースとの一騎打ち（解析 18 の実測） ──
@@ -575,15 +586,24 @@ const VS = (function () {
     if (s.flag7a && b.n >= (b.hp < Q.low ? Q.every / 2 : Q.every)) { b.n = 0; const [ox, oy] = VM.e7d3(b.a8, Q.r), [vx, vy] = VM.e7d3(b.a8, Q.v);   // 画面の差（y は下が正）
       w.shots.push({ x: b.x + ox * PX, y: b.y - oy * PX, vx: vx * VPF, vy: -vy * VPF, life: 8, big: 1, own: 0, dmg: Q.dmg, art: 'shotEn' }); }
     b.n++; }
+  // 逃げる 7 人（飾り。$84:C635、表 $83:C62A、処理 $82:D961・$82:D946。検証 327.2。プ＋実）：始めは立っていて、自機との縦の差が near px 未満になると（late の人はその late f 後から）、自機から離れる向きへ 1 px/f で走る。
+  //  画面の帯の外（横 −48〜303）へ出ると消える。当たりも傷も無いので w.deco に置く。全員いなくなると印 $7A が立つ（$84:C6A0〜C6A5）。at：[横, 足もとの縦（地図の px）, late]。pose：絵を替える f
+  const MEN14 = { at: [[128, 931], [136, 928], [152, 928], [168, 928], [192, 928, 33], [208, 928], [232, 928]], near: 48, v: 1, pose: 4, n: 6, out: [-48, 304] };
+  const men14 = (w, s) => { const Q = MEN14, px = s.mx(w.m.x), py = s.my(w.m.y);
+    for (const e of w.deco) { if (!e.run) { if (s.my(e.y) - 8 - py >= Q.near || e.late-- > 0) continue; e.run = 1; }
+      e.x += (px >= s.mx(e.x) ? -1 : 1) * Q.v * PX; e.vart = 'v14man' + Math.floor(e.t++ / Q.pose) % Q.n; }
+    w.deco = w.deco.filter(e => { const x = s.mx(e.x) - s.camL; return x >= Q.out[0] && x < Q.out[1]; });
+    if (!w.deco.length && !s.menOut) { s.menOut = 1; s.flag7a = 1; } };
   SCN[14] = {
     start(s, w) { const m = w.m; A.fullHp(w, 256); const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, vart: 'v14ace', x, y: m.y, hp: 5500, hp0: 5500, age: 0, pilot: (w2, e) => acePilot(s, w2.m, e) };
-      s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { pts: 400 /* $83:C79A */, x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5); },
-    tick(s, w) { const m = w.m, e = s.ace;
+      s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { pts: 400 /* $83:C79A */, x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5);
+      w.deco = MEN14.at.map(q => mk('v14man', 1, [4, 8], { vart: 'v14man0', x: s.X(q[0]), y: s.Y(q[1]), late: q[2] || 0, ly: 1, col: '#5a7a7a' })); },
+    tick(s, w) { const m = w.m, e = s.ace; men14(w, s);
       if (e.hp > 0) { e.age++; const c = e.age & 127, side = m.x > e.x ? 1 : -1, y = e.y + 20 * PX;
         if (tlist(e, TLC78A) && s.flag7a && Math.abs(m.y - y) < 32 * PX) shotH(w, e.x + side * 48 * PX, y - 13 * PX, side, 3, 6);
         // 武器（解析 40）：$84:C86A。印 $7A が立っていて（突進を 1 回終えたあと）、自機との縦の差が 32 px より小さいとき、間合いの表 $83:C78A（80・12・12・12・12・32 のくり返し）で、前へ横 3 px／f の弾。出る所は前 48 px・上 13 px。
         // 突進（$82:DA2D、$84:C9C3〜CA27。解析 34）：自機の横へ寄りつづける（原作は 0.125 px／f² の加速）。長くて 128 フレーム。当たると 32 の傷と、はじき飛ばし（自機 4 px／f）。突進が終わると印（$7E007A）が立ち、部品 2 個が撃ちはじめる（gun14）。突進に入る条件（$84:C933。解析 38）：ふつうの状態で 104 フレーム（0x68）たつと突進。耐久力が 1833（0x729）より少ないと、120 フレームごとに前に 5 つ縦に並べて物を出す（$84:C8C1、ひな形 $83:C806。中身は下の解析 75 のとおり）
-        if (!(e.dashT > 0)) { e.calm = (e.calm || 0) + 1; if (e.calm >= 104) { e.dashT = 128; e.calm = 0; } }
+        if (!(e.dashT > 0)) { e.calm = (e.calm || 0) + 1; if (e.calm >= 104) { e.dashT = 128; e.calm = 0; s.flag7a = 0; } }   // 突進に入ると印 $7A は 0 に戻る（$84:C94C。プ）。〔訂正 試作 362〕前は一度立つと立ちっぱなしで、突進の間も部品が撃った
         // 耐久 1833 未満：120 フレームごとに 5 つの物（ひな形 $83:C806：耐久力 72）を出す（$84:C8C1）。出る所は相手の位置で、前 64 px・上 40 px から 18 px おきに縦に並ぶ目標へ寄る（$82:E6AF）。
         //  32 フレームたつと、そのとき自機のいる向きへ 1 px／f でまっすぐ飛ぶ（$82:DB8A：$82:E8AA で向き、$82:E7D7 で速さ 1）。自機に触れると傷 8 で消える（$82:DBDD。自機が $82:89CD の状態なら傷なし）。撃たれて耐久力が尽きても消える。解析 75（プ）。試作 194 までは横へ飛ぶ弾にしていた
         if (e.hp < 1833 && (e.wall = (e.wall || 0) + 1) % 120 === 0) for (let k = 0; k < 5; k++) { const d = mk('v14bit', 72, [8, 8], { pts: 80 /* $83:C806 */, x: e.x, y, ly: 1, col: '#c0a03a', tx: e.x + side * 64 * PX, ty: y + (40 - 18 * k) * PX, ph: 32, drone: 1 }); (s.drones = s.drones || []).push(d); w.enemies.push(d); }

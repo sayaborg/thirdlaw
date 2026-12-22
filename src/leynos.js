@@ -175,9 +175,10 @@ const LS = (function () {
     if (e.move) e.move(w, s, e); } }
   // 5 面目（解析 10 の 4 章［実測］、解析 16 の 1 章）
   //  開始地点の右に味方が立っている。自機が触れると、出やすさ 608・おまけ 256、面の時間を 0 に戻す。32 フレーム後に味方は爆発して消える
-  //  そこから 7168 フレームで強い機体（耐久力 24）が出る。8322 フレームで成功（持ちこたえる面）
+  //  そこから ace f で強い機体（耐久力 24）が出る。倒されるか、出てから hold f たつと、右上へ去り（$503A → $5090）、画面の外で消えると成功（$50A8。検証 330.2。プ＋実）。去る間は撃てない
+  //  〔訂正 試作 362〕前は「8322 フレームで成功」：解析 10 の 1 回の実測の値で、決まりではなかった
   //  くじ（原作 $BFE6）：機体・別の種類／なし／跳ねて飛ぶ敵／降りてくる味方／飛ぶ味方／残りは運ぶ機体
-  const S5 = { allyX: 808, touch: 21, ace: 7168, win: 8322 };   // 味方の位置：地図の横 808・縦 672（原作 $AD94 ［プログラムのみ］。実測の「画面が横 616 まで進むと触れる」と合う）
+  const S5 = { allyX: 808, touch: 21, ace: 7168, hold: 3584 };   // 味方の位置：地図の横 808・縦 672（原作 $AD94 ［プログラムのみ］。実測の「画面が横 616 まで進むと触れる」と合う）
   SC['5'] = {
     start(s, w) { const x = s.X(S5.allyX); s.wait = K.suitO({ type: 'lyallyd', art: 'lyu_wait', pset: 'lyallyd', ally: 1, ls: 1, x, y: A.groundAt(x, s.Y(s.camT)), hp: 13, hp0: 13, ptype: 11, face: 1, col: '#b09050' }); w.enemies.push(s.wait); },
     lot(s, w, r) { if (!(r & 1)) return suit2(w, s); r >>= 1; if (!(r & 1)) return null; r >>= 1; if (!(r & 1)) return hopper(w, s); r >>= 1;
@@ -186,9 +187,11 @@ const LS = (function () {
       if (a && !s.met && a.hp > 0 && Math.abs(a.x - m.x) < S5.touch * PX && Math.abs(a.y - (m.y - 16 * PX)) < 48 * PX) { s.met = 1; s.f = 0; s.rate = 608; s.bonus0 = 256; say(s, '味方と合流した。ここで持ちこたえろ', 5, '1E598'); }
       if (s.met && a && a.hp > 0 && s.f >= 32) { a.hp = 0; m.ev.push(['boom', a.x, a.y + 16 * PX]); say(s, '味方がやられた', 4, '1E5DE'); }
       if (s.met && s.f >= S5.ace && !s.ace) { const old = w.enemies.find(q => q.hp > 0 && q.type === 'lysuit' && K.nEn(w.enemies) >= 10); if (old) old.hp = 0;   // 枠がいっぱいなら 1 体どかす【案】（原作は枠の空きを待たずに先頭の枠を使う形）
-        const e = K.spawn(w, s, 'suit', { type: 'lyace', move: aceMove, art: 'lyu_ace', pset: 'lyace5', ls: 1, hp: 25, hp0: 25, ptype: 10, col: '#d04a4a' }); if (e) { s.ace = e; e.y = s.Y(s.camT + 64); say(s, '強い機体が来る', 4); } }   // 原作 $C36C → $4FCE：画面の横 344・縦 64。耐久力 24、操縦は種類 10、ねらう弾。歩きの最高速は原作の値の組 $D13C の 1.4375（試作 55）。加速と跳ぶ速さは暫定値のまま
-      if (s.met && s.f >= S5.win && !s.clear) { s.clear = true; say(s, '持ちこたえた（成功）', 6, '1E6B2'); } },
-    status(s) { return s.met ? '持ちこたえる　残り ' + Math.max(0, Math.ceil((S5.win - s.f) / 60)) + ' 秒　出やすさ ' + s.rate : '右にいる味方の所へ'; },
+        const e = K.spawn(w, s, 'suit', { type: 'lyace', move: aceMove, art: 'lyu_ace', pset: 'lyace5', ls: 1, keep: 1, fell: null, hp: 25, hp0: 25, ptype: 10, col: '#d04a4a' }); if (e) { s.ace = e; e.at = s.f; e.y = s.Y(s.camT + 64); say(s, '強い機体が来る', 4); } }   // 原作 $C36C → $4FCE：画面の横 344・縦 64。耐久力 24、操縦は種類 10、ねらう弾。歩きの最高速は原作の値の組 $D13C の 1.4375（試作 55）。加速と跳ぶ速さは暫定値のまま
+      const e = s.ace; if (e && !e.gone) {
+        if (!e.leave && (e.hp <= 0 || s.f - e.at >= S5.hold)) { e.leave = 1; e.hp = 1; e.inv = 1; e.ptype = 4; say(s, '強い機体が退いていく', 5, '1E6B2'); }
+        if (e.leave) { e.jnow = 2; if (!onScreen(s, e, 32)) { e.gone = 1; e.keep = 0; e.hp = 0; s.clear = true; } } } },   // 去る操縦は種類 4（右へ退く）＋跳ぶを押し続ける（原作 ＋14 に $40）
+    status(s) { const e = s.ace, left = t => Math.max(0, Math.ceil(t / 60)) + ' 秒'; return !s.met ? '右にいる味方の所へ' : e ? '強い機体を倒すか、持ちこたえる　耐久 ' + Math.max(0, Math.ceil(e.hp) - 1) + '/24　残り ' + left(e.at + S5.hold - s.f) : '持ちこたえる　強い機体まで ' + left(S5.ace - s.f) + '　出やすさ ' + s.rate; },
   };
   // ── 場面の切り替え ──
   function go(w, name) { const o = w.st, m = w.m, hp = m.hp; A.setGravity(o.g0); m.vx = 0; m.vy = 0; m.om = 0; const s = init(w, name, 1); s.g0 = o.g0; s.seed = o.seed; m.hp = Math.min(m.hpMax, hp); return s; }
