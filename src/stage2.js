@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { pxBoxes, VPTS, mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, fullHp, hurt, chasePad, wayTo };
+  const A = node ? require('./sim.js') : { pxBoxes, VPTS, mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, hurt, chasePad, wayTo };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -29,7 +29,7 @@ const S2 = (function () {
     if (!ALL.length) build();
     const s = w.st = { H, camL: 0, camT: 0, phase: 0, X, Y, mx: x => x / PX, my: y => H - y / PX, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, solT: 0, v: SCROLL };
     const m = w.m; m.feet.forEach(f => { f.st = 'AIR'; });
-    m.th = 0; m.om = 0; A.setGame(w, 'v'); A.fullHp(w, 256);
+    m.th = 0; m.om = 0; A.setGame(w, 'v');
     w.refVx = 0; w.refVy = 0; w.enemies = []; w.deco = []; w.shots = []; w.items = [];
     solids(w); say(s, 'GOOD LUCK', 3);
     return s;
