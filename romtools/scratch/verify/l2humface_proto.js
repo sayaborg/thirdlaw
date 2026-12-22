@@ -1,0 +1,9 @@
+// 試作の人型（R21 と試合の相手 1〜5 人目）が、段ごとに進む側を向く拍・逆を向く拍（検証 377 章）。使い方：node romtools/scratch/verify/l2humface_proto.js
+const R = __dirname + '/../../../', S = require(R + 'src/sim.js'), VS = require(R + 'src/vscene.js'), { play } = require(R + 'tests/world.js'), T = VS.kit.l2t, P = S.PXM;
+const step = w => { const m = w.m; for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); } m.hp = m.hpMax; };
+const watch = (name, w, get) => { const C = {}, V = {}, D = {}; for (let i = 0; i < 6000; i++) { step(w); const e = get(), q = e && e.plan; if (!q || !q.vx) continue; e.hp = e.hp0 || e.hp; const c = C[q.ph] = C[q.ph] || [0, 0], same = Math.sign(q.vx) === q.face; c[same ? 0 : 1]++; if (q.ph === 'walk') { const k = (same ? '同じ ' : '逆 ') + Math.abs(q.vx).toFixed(3); V[k] = (V[k] || 0) + 1; } }
+  console.log(name, '段ごとの［進む側を向く, 逆を向く］', JSON.stringify(C), '歩く速さ', JSON.stringify(V)); };
+{ const w = play(VS.id(26)), s = w.st; w.ghost = 1; T.l2free(s, 1); s.gOn = 1; S.setGravity(S.G0); w.aMag = 0; const o = s.d.l2.sp.find(q => q[7] === 'r21'), m = w.m; step(w); const X = s.X(o[0] - 60) - m.x, Y = s.Y(o[1] - 20) - m.y; m.x += X; m.y += Y; for (const f of m.feet) { f.x += X; f.y += Y; } VS.cam(w, true);
+  s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); const sh = []; let e0 = null;
+  watch('R21', w, () => { const e = s.act.find(a => a.h === 'r21'); if (e) { e0 = e; for (const b of w.shots) if (!b.own && !b.z) { b.z = 1; if (e.plan.ph === 'shoot') sh.push([(b.vx / P / 60).toFixed(1), (b.vy / P / 60).toFixed(1), '自機との差 px', ((m.x - e.x) / P).toFixed(0), ((m.y - e.y) / P).toFixed(0)].join(' ')); } } return e; }); console.log('  大砲の弾の速さ', sh.slice(0, 6)); }
+for (const r of [0, 2, 3, 4]) { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = r; watch('試合 ' + (r + 1) + ' 人目', w, () => s.act.find(a => a.hum && a.hp > 0) || w.enemies.find(a => a.hum && a.hp > 0)); }
