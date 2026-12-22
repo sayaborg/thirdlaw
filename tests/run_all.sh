@@ -74,6 +74,7 @@ need vscenes; echo "== レイノス2 の砲 R19 と小さい敵 R14 の撃つ回
 need vscenes; echo "== レイノス2 任務 7 の QZ の砲の回り（検証 379。試作 402）"; node l2_verify379.js
 need leynosdata; echo "== ステージ2 の射出機・レイノスの浮いて撃つ敵・物の数え（検証 380。試作 403）"; node verify380.js
 echo "== 引く力の無い床では足が立たない（検証 382。試作 406）"; node zg_feet.js
+echo "== 着地したあと、入力が無ければ止まるか（設計の見直し 89）"; node stand_still.js
 need stage2data; echo "== 地形の中に出る機体が弾き飛ばされないか（設計の見直し 88）"; node spawn_clear.js
 need vscenes; echo "== 撃つはずの物が撃つか（全部の面。検証 380・381。試作 405）"; node shooters.js v:
 need leynosdata; node shooters.js l:
