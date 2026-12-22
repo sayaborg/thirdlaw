@@ -1339,7 +1339,7 @@ function hangOn(en, em, EP, dt) { const H = en.hang, p = H.to;
 //  自機には無い【案】（ユーザーの決定「着地後は脚をゆっくり伸ばす」は、動けない時間を減らすため）。レイノス2 の人型の着地は、原作の決まりを計画で動かす行の欄 land（l2scene の HUM）
 const IDLE = { mx: 0, jump: false };
 function landHold(en, em, L, dt) { if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
-  if (en.vDown != null) { const P = em.P, up = em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1]); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) en.hold = L.hold / 60; en.vDown = null; }
+  if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) en.hold = L.hold / 60; en.vDown = null; }
   if (en.hold > 0) { en.hold -= dt; return true; } return false; }
 const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
 function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
