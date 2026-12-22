@@ -11,10 +11,10 @@ const FLD = (function () {
     const ya = Math.max(r[1], y0), yb = Math.min(r[3], y1), out = [];
     if (r[1] < y0) out.push([r[0], r[1], r[2], y0, r[4]]); if (r[3] > y1) out.push([r[0], y1, r[2], r[3], r[4]]);
     if (r[0] < x0) out.push([r[0], ya, x0, yb, r[4]]); if (r[2] > x1) out.push([x1, ya, r[2], yb, r[4]]); return out; });
-  // 並べ方の区切り [元の横 a, 元の横 b, 置く横 o, 使う高さ h（無ければ全部）] の分の四角。坂は区切りをまたがない物だけ
-  const part = (rects, [a, b, o, h = Infinity]) => rects.flatMap(r => { const k = o - a; if (r[2] <= a || r[0] >= b || r[1] >= h) return [];
-    if (r.length > 5) return r[0] >= a && r[2] <= b ? [[r[0] + k, r[1], r[2] + k, ...r.slice(3)]] : [];
-    return [[Math.max(r[0], a) + k, r[1], Math.min(r[2], b) + k, Math.min(r[3], h), r[4]]]; });
+  // 並べ方の区切り [元の横 a, 元の横 b, 置く横 o, 使う高さ h（無ければ全部）, 下へずらす縦 d（無ければ 0）] の分の四角。坂は区切りをまたがない物だけ
+  const part = (rects, [a, b, o, h = Infinity, d = 0]) => rects.flatMap(r => { const k = o - a; if (r[2] <= a || r[0] >= b || r[1] >= h) return [];
+    if (r.length > 5) return r[0] >= a && r[2] <= b ? [[r[0] + k, r[1] + d, r[2] + k, r[3] + d, r[4], ...r.slice(5).map(y => y + d)]] : [];
+    return [[Math.max(r[0], a) + k, r[1] + d, Math.min(r[2], b) + k, Math.min(r[3], h) + d, r[4]]]; });
   // d：面の中身 { W, H, rects }。segs：並べ方（無ければ地図 1 枚をそのまま。絵（page.html）も同じ並びを使う）。grip：床の滑りやすさ [床, 下から抜けられる足場]（無ければ 1。sim.js の gripOf）
   function ground(s, d, px, { segs = [[0, d.W, 0]], grip } = {}) {
     frame(s, d.W, d.H, px); s.dyn = [];
