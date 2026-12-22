@@ -908,7 +908,7 @@
   // 味方の部隊が画面から離れて消えるか（検証 80.1。プ）：置き場の添え値の上のバイトのビット L2MINEGO が立っている物だけ、中心から L2PEN.gone（横 1000・縦 500 px）を超えると消える。立っていない物は消えず、ひも（L2TIE）で中心の近くへ置き直す（任務 1 の 4 台は 0、任務 2 の R29 は 256）。〔試作 261〕前は全部が消えた
   // 人型の味方の機体（段階 4-1。検証 138〜140 章。プ＋実）：任務 1 の R27（$060A73E4）・任務 2 の R26（$060A9F00）・任務 4 の R30（$060A60C4）は同じ処理（46 章）、任務 6 の R32 はそれに値を差しかえた物（140.1）。
   //  1 つの決まり humStep と、種類ごとの行 HUM（140.2 の違いの欄）で書く。共通の値は HUM0。
-  //  原作の決まりは計画 e.plan（原作の位置と速さ。速さの縦は原作の向き、下が＋）にだけかけ、物理の機体（組 pset）が計画を追う（sim.js の chasePad。地上の段では脚だけ、空の段では噴射も）。
+  //  原作の決まりは計画 e.plan（原作の位置と速さ。速さの縦は原作の向き、下が＋）にだけかけ、物理の機体（組 pset）が計画を追う（sim.js の chasePad、空の段は chaseWay。地上の段では脚だけ、空の段では噴射も）。
   //  足の段 ph（138.2）：選ぶ pick → 立つ stand・歩く walk・速く dash（→ 滑る slide → 止まる stop）・向きを返す turn（→ 歩く）・跳ぶ（構え crouch → 上がる rise）。
   //   選ぶ：前 probe[0] px・上 probe[1] px が地形で乱数 & 16 なら跳ぶ。ほかは表 pick の頭の 4 行（的がいない）か 8 行（的がいる）から乱数で。立つ・歩くは stand×(1〜4) 拍。
   //   歩くは向き wd へ v px／f、顔の向きと逆なら back 倍（後ずさり。140.3）。前 wall px 上が壁なら向きを返す。縦が fall px／f 以上で落ちる段へ。
@@ -1058,8 +1058,8 @@
     //  〔段階 5〕計画の体の点は 足もとの 1 px 上・胴の中心・頭 head（原作の頭の点 40 px。上がる段の天井と同じ）。前は頭を胴の中心の 2 倍（62 px）とし、天井の近くで体が消えた
     const ga = q.gun / 1024 * 2 * Math.PI, r = HUMAIR[q.ph] ? k : 1;
     q.pull = !!e.w && A.pullPlan(q, e, e.w.m, VPF, -1, !HUMAIR[q.ph]);   // 計画を体の近くに留める（sim.js の pullPlan。設計の見直し 33）。pull：この拍に置き直した（計画の速さが体の速さになっている）
-    const at0 = e.w ? A.bodyAt(e.w.m, q.x, q.y) : [q.x, q.y];
-    e.pad = Object.assign(A.chasePad(e.w && e.w.m, [q.vx * r * VPF, -q.vy * r * VPF], [at0[0] - e.x, q.y - e.y], !HUMAIR[q.ph]), { dash: q.ph === 'dash', ax: e.x + q.face * Math.cos(ga), ay: e.y - Math.sin(ga) }); };   // 照準は砲の向き
+    const em = e.w && e.w.m, v = [q.vx * r * VPF, -q.vy * r * VPF], at0 = em ? A.bodyAt(em, q.x, q.y) : [q.x, q.y];
+    e.pad = Object.assign(HUMAIR[q.ph] ? A.chaseWay(em, v, [q.x, q.y], A.fieldY(s)) : A.chasePad(em, v, [at0[0] - e.x, q.y - e.y], true), { dash: q.ph === 'dash', ax: e.x + q.face * Math.cos(ga), ay: e.y - Math.sin(ga) }); };   // 照準は砲の向き
   const L2MINEGO = 1;
   //  欄：dp（倒れた時の罰点）、box（当たりの箱。物理の機体は胴体の形で当たる）、go（動き）、hum（人型の味方の行。物理の機体で出す）、full（毎 f 耐久力を満たす＝倒れない。R26 系 $060A9F88）。画面から離れた時の収め方は L2TIE
   //  up（位置＝足もとから箱の真ん中まで）、gun（足と別の銃の行 AGUN）、spin（絵を砲の向き q.gun に回す。絵の角は物の欄 artAng）、idle（考える処理を呼ばない印）、far（遠くで消える印のビット。無ければ L2MINEGO×256）

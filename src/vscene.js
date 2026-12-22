@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { a256, landF, jumpBeat, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, getG: () => G, enBox, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { a256, landF, jumpBeat, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap・tlist）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -155,7 +155,7 @@ const VS = (function () {
           else { const dk = !!(s.deck && s.deck.stop), tx = dk ? s.deck.x0 + S5.deck : s.camL + S5.home[0], ty = dk ? s.my(s.deck.box[2]) : s.camT + S5.home[1];
             if (dk) { o[0] = VM.towAxis(o[0], ex, tx, VM.TOW.BF51.x); o[1] = VM.towAxis(o[1], ey, ty, VM.TOW.BF51.y); if (Math.trunc(o[0]) === 0 && Math.trunc(o[1]) === 0 && o[0] >= 0 && o[1] >= 0) e.ride = 1; }
             o[0] = VM.seekAxis(o[0], tx - ex); o[1] = VM.seekAxis(o[1], ty - ey); }
-          pl.x += o[0] * PX; pl.y -= o[1] * PX; const p = A.chasePad(em, [o[0] * VPF, -o[1] * VPF], [pl.x - e.x, pl.y - e.y]); e.pmx = p.mx; e.pmy = p.my; }   // 計画の速さと位置を追う共通の操縦（sim.js の chasePad。段階 4）   // 〔訂正 試作 274〕前は「目標へ押す、2 px／f をこえない（硬い上限）、差 6 px 未満で押さない」で、縦の下向きが無かった（検証 100 章）
+          pl.x += o[0] * PX; pl.y -= o[1] * PX; const p = A.chaseWay(em, [o[0] * VPF, -o[1] * VPF], [pl.x, pl.y], A.fieldY(s)); e.pmx = p.mx; e.pmy = p.my; }   // 計画の速さと位置を追う共通の操縦（sim.js の chaseWay。段階 4、設計の見直し 91）   // 〔訂正 試作 274〕前は「目標へ押す、2 px／f をこえない（硬い上限）、差 6 px 未満で押さない」で、縦の下向きが無かった（検証 100 章）
         e.mir = m.x > e.x;
         const c = e.fly - S5.fire0; if (c >= 0 && mode === 'fly' && (c % 172 === 0 || c % 172 === 12)) gun9FD5(w, e, [28, 0], 8); }   // 〔訂正 試作 369〕撃ってよい向き（vAim）を通す（検証 343.3。前はどの向きにも撃った）。間合いの表 $83:BC0F（5、160、12 のくり返し。解析 55 の 10 章）。最初の 5 の 1 発は画面の外なので出ない（推定）。実測では動き出して 165 フレーム後から 172 フレームごとに、12 フレームあけて 2 発。弾は向いている側 28 px から
       w.enemies = w.enemies.filter(e => e.hp > 0 || e === s.deck);
