@@ -862,7 +862,7 @@
     else if (q.ph === 'fly') { const F = H.fly, P = F.probe; q.vx = A.clamp(q.vx + q.ax, -F.vmax, F.vmax); q.x += q.vx * PX; if (at(q.vx >= 0 ? P[0] : -P[0], P[1])) q.x -= q.vx * PX;
       q.vy = A.clamp(q.vy + q.ay, -F.vmax, F.vmax); q.y -= q.vy * PX; const hit = at(0, q.vy >= 0 ? -P[2] : P[2]); if (hit) q.y += q.vy * PX;
       if (hit && q.vy >= 0) q.ph = 'fall'; else if (--q.t <= 0) q.ph = 'hover'; }
-    else if (q.ph === 'wait') { q.vx = 0; drop(); if (nearTo(H.wake.box)) { q.ph = 'pick'; H.wake.go(s, w, e); } }   // 見つけるまで待つ（上の wake）
+    else if (q.ph === 'wait') { q.vx = 0; if (nearTo(H.wake.box)) { q.ph = 'pick'; H.wake.go(s, w, e); } }   // 見つけるまで待つ（上の wake）。待つ間は落ちない（$060A3BF8 は向きと近さを見るだけ。プ）。〔訂正 試作 353〕前は落としていて、足場の無い任務 5 で下の限界まで落ちた
     else if (q.ph === 'shoot') { q.vx = 0; foot(); if (q.ph !== 'fall' && --q.t <= 0) { const S = H.shoot; if (q.shot) q.ph = 'pick'; else { l2shot(w, S.rec, e.x + q.face * S.at[0] * PX, e.y - h0 + S.at[1] * PX, q.face > 0 ? 0 : Math.PI); q.shot = 1; q.t = S.post; } } }   // 撃つ（上の shoot）
     else if (q.ph === 'burst') { q.vx = 0; foot(); if (q.ph !== 'fall' && --q.t <= 0) q.ph = 'pick'; }   // 撃つ組の間は止まる（銃は R12 の r12Gun。2 人目）
     else if (q.ph === 'order') { q.vx = 0; drop(); if (Math.abs(s.mx(m.x) - s.mx(q.x)) < H.near) { l2talk(s, e.par & 255, '味方の機体'); q.ph = H.order[e.par >> 8] ? 'stay' : 'pick'; } }
