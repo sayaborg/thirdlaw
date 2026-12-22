@@ -95,7 +95,7 @@ const LS = (function () {
   // 味方の砲の的（原作：敵の枠の先頭から 10 個のうち、最初に生きている物）。原作の敵の枠にいるのは画面の近くの物だけで、弾も画面の外で消えるので、ここでは画面の近く（外 32 px まで）の物に限る
   // 光（原作 $2E3A。検証 313.4。プ）：どこから出ても同じ物で、違うのは出る所・向き・どちら側かだけ。横へ 8 px／f、威力 2、4 f ごとに当たりを見て、当たっても消えず、地形も見ない（画面の外で消える）。
   //  出すのは、くじの走る光・8a と 8b の光の砲・7b の艦・横切る艦。〔訂正 試作 349〕前は走る光のほかは「1 回当たると消え、地形で止まる弾」だった
-  const ray = (w, x, y, dir, own) => { A.foeShot(w, x, y, dir * 8, 0, 2, { own: own ? 1 : 0, per: 4, thru: 1, ...(own ? { E: 2 * w.enJ } : {}) }); };   // 自機側の弾の威力は J で持つ（enJ：この作品の威力 1 あたり。〔訂正 試作 349〕前は威力の欄が無く、左から走る光も 1 だった）
+  const ray = (w, x, y, dir, own) => { A.foeShot(w, x, y, dir * 8, 0, 2, { own: own ? 1 : 0, per: 4, solidFrom: Infinity, ...(own ? { E: 2 * w.enJ } : {}) }); };   // 自機側の弾の威力は J で持つ（enJ：この作品の威力 1 あたり。〔訂正 試作 349〕前は威力の欄が無く、左から走る光も 1 だった）
   // 自機側の枠に居る物の数（原作 $B030〜の 9 個）。地図に置く物は、原作では画面の近くでだけ枠に居る
   const nAlly = (w, s) => w.enemies.filter(e => e.hp > 0 && e.ally && (e.move !== placedStep || onScreen(s, e, 48))).length;
   const firstEnemy = (w, s) => w.enemies.find(q => q.hp > 0 && q.ly && !q.ally && !q.inv && onScreen(s, q, 32));

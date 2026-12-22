@@ -600,7 +600,7 @@ VWPN.puImp = 500 * 10;   // パンチの押す力 [N·s] ＝ 腕の重さ 500 kg
 const LWPN = { name: [, 'LG-GUN', 'HG-GUN', '25-SC', '40-SC', 'GL', 'MGL', '150BZ', '203BZ', 'MISSILE', 'M.POD', 'E-AS', 'E-CN', 'D-D', 'BURST'],
   cd: [, 8, 11, 20, 20, 43, 43, 17, 15, 50, 20, 8, 8, 180, 10], pw: [, 1, 2, 1, 2, 5, 5, 5, 7, 4, 6, 1, 2, 5, 1], v: [, 10, 6, 6, 6, 2.5, 2.5, 6, 6, 2.5, 2.5, 6, 6, 6, 6],
   k: [, 'mg', 'mg', 'sc', 'sc', 'gl', 'gl', 'bz', 'bz', 'hm', 'hm', 'pr', 'pr', 'dd', 'bu'], flat: [, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0],
-  light: [, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0], thru: [, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0],   // light：光（E-AS・E-CN）。押す力と反動は 0（ユーザーの決定 2026-12-16。光の運動量はとても小さい）。thru：壁も抜ける（E-AS。原作 $7290。ユーザーの決定 2026-12-04。E-CN も同じ光。検証 321.2）
+  light: [, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0],   // light：光（E-AS・E-CN）。押す力と反動は 0（ユーザーの決定 2026-12-16。光の運動量はとても小さい）。壁も抜ける（弾の欄 solidFrom を Infinity に。E-AS。原作 $7290。ユーザーの決定 2026-12-04。E-CN も同じ光。検証 321.2）
   n: [, 20, 20, 60, 50, 50, 45, 50, 40, 50, 50, 70, 55, 30, 10], rel: [, 50, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   turn: [, 104, 104, 72, 72, 72, 72, 72, 72, 0, 0, 0, 0, 40, 48],   // 原作の照準の速さ（1/4096 周／f。表 $A294。0 は水平にだけ撃つ武器＝flat で、回しにくさは 1 とみる）
   scStep: Math.PI / 16, hmTurn: Math.PI / 8 / 4, boomR: { gl: 16, bz: 8, dd: 24 }, prPer: 4, ddBeat: 3, ddDec: 0.375, dcDec: 0.25, dcPer: 16, glMass: 40.4 };
@@ -774,7 +774,7 @@ function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q)
   const F = 1 / 60, E = q.kr * keMG(), n = q.n, c = Math.cos(m.aim), s_ = Math.sin(m.aim), v = pxf(q.v, PXM), J = 2 * E / v * (q.grp ? 1 : n), grp = q.grp ? {} : undefined; m.rcv += J / m.P.gunM;
   for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, u = 2 * f - 1, b = q.back ? f * q.back * PXM : 0;
     const da = q.sp && q.sp[0] === 'r' ? u * q.sp[1] * Math.PI / 180 : 0, p = q.sp && q.sp[0] === 'p' ? u * pxf(q.sp[1], PXM) : 0, ca = Math.cos(m.aim + da), sa = Math.sin(m.aim + da);
-    w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, pw: q.pw, pt: q.pt, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay ? { thru: 1, pierce: 1, per: 1, wide: q.wide } : {}) }); } }
+    w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, pw: q.pw, pt: q.pt, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay ? { solidFrom: Infinity, pierce: 1, per: 1, wide: q.wide } : {}) }); } }
 // slots：装備の名前（L2WPN）。無ければ任務 1 の始めの 3 つ（解析 42）
 // レイノス2 の盾（検証 299.1。プ＋実。K の決定 2026-12-22：原作の板の形にする。〔試作 361〕前は前から来た弾を高さによらず全部止め、盾は減らなかった）
 //  plate：板の四角 [後ろ, 下, 前, 上]（胴体座標。m）。原作の盾の点（足もとの 32 px 上 ＝ 立った時の重心の 1 px 上）から前へ 10〜26・下へ 0〜16 px と、前へ 0〜10・上下 4 px の 2 つ。脚・頭・背中は守らない
@@ -834,7 +834,7 @@ const KITS = {
       else if (K === 'gl') one(base, { grav: 1, bl: ['ly1', 'lygl'] });
       else if (K === 'bz') one(base, { boom: lwBoom(id) });
       else if (K === 'hm') one(base, { pm: 2, turn: LWPN.hmTurn, life: 5, bl: [null, 'ly1'] });   // 地形に当たると爆発を 1 つ残す（$74D4。検証 321.3。実）
-      else if (K === 'pr') one(base, Object.assign({ pierce: 1, per: LWPN.prPer }, LWPN.thru[id] ? { thru: 1 } : {}, LWPN.light[id] ? { light: 1 } : {}));   // 突き抜ける光（E-AS・E-CN）。BURST は地形で消える（$743C）
+      else if (K === 'pr') one(base, Object.assign({ pierce: 1, per: LWPN.prPer }, LWPN.light[id] ? { light: 1, solidFrom: Infinity } : {}));   // 突き抜ける光（E-AS・E-CN）。BURST は地形で消える（$743C）
       else if (K === 'dd') one(base, { path: 'dd', life: 6, nohit: 1 });
       else if (K === 'bu') one(base, { path: 'bu', per: 4, bmode: 0, bf: Math.cos(base) >= 0 ? 1 : -1, life: 600 / 60 });   // BURST（レイノス 解析 32。プ：$E728・$743C・$755A）：威力 1（表は 0 だが、弾を作る処理が 1 を入れる）。動きは LYPATH   // D-D 本体は当たりを見ない（$72C8 は当たりの処理を呼ばない）
       m.ev.push('mg'); } },
@@ -1474,10 +1474,10 @@ function stepShots(w, fr, dt) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; s.age = (s.age || 0) + dt * 60;   // age：出てからのフレーム数（レイノス2 の威力の近・中・遠はこれで決まる。解析 43）
     if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
     let dead = ended || s.life <= 0 || shotGone(w, s);   // 弾は、自機の弾も画面から離れると消える（GAME_U の keep。検証 348.3。〔訂正 試作 373〕前は自機と味方の弾だけ消えず、見えない敵に当たった）
-    // solidAfter：出てからこのフレーム数までは地形を見ない（天井から落ちるかけら。ヴァルケン 44 は 6 フレーム目から。解析 84 の 4 章。〔訂正 試作 221〕前は「一度地形の外へ出るまで」の emerge）
+    // solidFrom：地形を見始めるフレーム（出てからの数）。無ければ初めから、Infinity は見ない。〔試作 409〕前は solidAfter（途中から）と thru（見ない）の 2 つの欄だった（検証 383.4）。例：天井から落ちるかけら。ヴァルケン 44 は 6 フレーム目から。解析 84 の 4 章。〔訂正 試作 221〕前は「一度地形の外へ出るまで」の emerge）
     // skid：地形に当たったら消えずに、横の速さをこの倍にし、縦を 0 にして、重力で落ちる（そのあとは地形を見ない。原作 $82:BF19 → $82:E661）
-    if (!s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y) && s.skid) { s.vx *= s.skid; s.vy = 0; s.grav = 1; s.thru = 1; s.skid = 0; }
-    const wall = !s.thru && !(s.solidAfter && s.age < s.solidAfter) && solidAt(s.x, s.y);
+    let wall = s.age >= (s.solidFrom || 0) && solidAt(s.x, s.y);
+    if (wall && s.skid) { s.vx *= s.skid; s.vy = 0; s.grav = 1; s.solidFrom = Infinity; s.skid = 0; wall = false; }
     if (wall) { m.ev.push(['spark', s.x, s.y]); const en = s.own && w.enemies.find(en => en.hp > 0 && en.inWall && !en.ally && hitEn(en, s.x, s.y));   // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
       if (en && !en.inv) harmEn(w, en, enDmg(w, s, en));
       if (s.path === 'dd') { s.x -= s.vx * dt; s.y -= s.vy * dt; s.vx = s.vy = 0; }   // D-D の本体は壁の手前で止まる【案：原作は地形を見ずに通る（プ：$72C8）】

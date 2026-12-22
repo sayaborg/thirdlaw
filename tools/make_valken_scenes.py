@@ -38,14 +38,17 @@ for n, name in NAMES.items():
         st = [154, 492]   # 自動で飛んで降りたあとの位置（解析 17 の実測）
         extra = {'objs': [[o[0], o[1] - 512, o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))['7']]}
     if n in (9, 10, 11, 12, 13): extra = {'objs': [[o[0], o[1], o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))[str(n)]]}   # 配置表（場面 9：敵のアサルトスーツ 4 機。場面 11：壊せる砲台 9 個）
-    if n == 16:   # 場面 16：走り続ける通路。**地図の左の 2048 px を、右へ 2048・下へ 256 ずつずらして 9 回くり返す**作り（配置表の位置がこの決まりで地図に合う。解析 33）。
-        #  原作の座標（配置表）をそのまま使う。地図の絵は大きくなりすぎるので持たず、当たりを塗って見せる（fill）
-        base = rects_of(A[:, :128]); R = []
-        for k in range(9):
-            for r in base: R.append([r[0] + 2048 * k, r[1] + 256 * k, r[2] + 2048 * k, r[3] + 256 * k] + [r[4]] + [y + 256 * k for y in r[5:]])
-        out[n] = {'name': name, 'W': 2048 * 9, 'H': 736 + 256 * 8, 'start': [200, 380], 'zeroG': False, 'rects': R, 'sky': True, 'fill': True, 'objs': [[o[0], o[1], o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))['16']]}
-        art.pop('vs16', None)   # 地図の絵は 1 回りぶんしかなく、くり返した地形と合わないので使わない
-        print(n, name, 'px', out[n]['W'], out[n]['H'], 'rects', len(R), '（くり返し 9 回）'); continue
+    if n == 16:   # 場面 16：走り続ける通路。画面の地図の横 $01BC が表 $83:8721 の行 [横, 処理, 足す横, 足す縦] の横に届くたびに、地図の別の所へ移る（処理 $84:90AE は $01BC ＝ 足す横・縦も足す、$84:90B8 は横だけ）。
+        #  配置表と試作の座標は、移った分を足し戻した通しの座標（$19CC・$19CE）。検証 383.2・試作 409（プ＋実：状態 st_sc16_play の $01BC・$01BE と $19CC・$19CE の差が、どの区間もこの並びと同じ）
+        #  〔訂正 試作 409〕前は「左の 2048 px を右へ 2048・下へ 256 ずつずらして 9 回くり返す」と読んでいた（解析 33）。途中の床の切れた広い所（地図の横 2400〜4000）と、最後の区間（4104〜）が抜けていた
+        J = [(2056, 8, 256), (2056, 8, 256), (2056, 8, 256), (4104, 8, 256), (2056, 8, 256), (2056, 8, 256), (2056, 4104, 0)]
+        segs, a, o, d = [], 0, 0, 0
+        for at, to, dy in J: segs.append([a, at, o, H * 16, d]); o += at - a; a = to; d += dy
+        segs.append([a, W * 16, o, H * 16, d])
+        extra = {'segs': segs, 'objs': [[q[0], q[1], q[2], q[3]] for q in json.load(open(os.path.join(sc, 'objects.json')))['16']]}
+        art['vs16'] = 'data:image/png;base64,' + base64.b64encode(pic).decode()
+        out[n] = dict({'name': name, 'W': o + W * 16 - a, 'H': H * 16 + d, 'start': [200, 380], 'zeroG': False, 'rects': rects_of(A)}, **extra)
+        print(n, name, 'px', out[n]['W'], out[n]['H'], segs); continue
     out[n] = dict({'name': name, 'W': W * 16, 'H': H * 16, 'start': st, 'zeroG': n in (4, 5), 'rects': rects_of(A)}, **extra)
     art['vs%02d' % n] = 'data:image/png;base64,' + base64.b64encode(pic).decode()
     print(n, name, 'px', W * 16, H * 16, 'rects', len(out[n]['rects']), 'start', st)

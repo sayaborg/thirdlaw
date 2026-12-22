@@ -33,7 +33,7 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   const ok = !!e && gap.join() === '29,29' && dx.join() === '14,2,-10' && vx.every(v => Math.abs(v + 1.5) < 0.01) && drop && b.dmg === 20 && !w.enemies.includes(b);
   console.log((ok ? 'ok  ' : 'NG  ') + '配置の 52：爆弾の間 ' + gap.join('・') + ' f、出る所 ' + dx.join('・') + ' px、横の速さ ' + [...new Set(vx)].join('・') + '、3 発目（画面の中）はすぐ落ちる ' + drop + '、傷 ' + (b && b.dmg) + '、耐久 ' + (e && e.hp0)); }
 // 4. 場面 9 の投げる物（$82:CBBA。検証 119。試作 283）：床で縦の速さの符号を反対にして 2 px 上へ、何度でも跳ねる。時間では消えず、画面の箱の外で消える
-{ const w = play('v:9'), s = w.st, m = w.m; w.ghost = true; frame(w); const x = s.X(s.camL + 200), g = S.groundAt(x, s.Y(s.camT)), q = { x, y: g + 40 * S.gameUnits('v').px, vx: -1.125 * VPF, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, art: 'shotEn', mv: 'bounce', boom: 1, thru: 1, t: 0 };
+{ const w = play('v:9'), s = w.st, m = w.m; w.ghost = true; frame(w); const x = s.X(s.camL + 200), g = S.groundAt(x, s.Y(s.camT)), q = { x, y: g + 40 * S.gameUnits('v').px, vx: -1.125 * VPF, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, art: 'shotEn', mv: 'bounce', boom: 1, solidFrom: Infinity, t: 0 };
   w.shots.push(q); const bn = []; let pv = 0, f = 0;
   for (; f < 900 && w.shots.includes(q); f++) { frame(w); const v = -q.vy / VPF; if (pv > 0 && v < 0) bn.push(pv.toFixed(3) + '→' + v.toFixed(3)); pv = v; }
   const flip = bn.length > 0 && bn.every(t => { const [a, b] = t.split('→').map(Number); return Math.abs(b + a + 0.148) < 0.002; }), ok = flip;
@@ -76,13 +76,13 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
     res.push(g + (front ? '・前' : '・後ろ') + ' ' + Math.round((h0 - m.hp) / w.dmgJ)); }
   const okG = res.join('|') === 'stop・前 0|pass・前 12|stop・後ろ 12';
   // 山なりの物 lob30：64 f で横 0、下向きは 2 px／f まで
-  const w = play('v:7'), s = w.st; w.ghost = true; frame(w); const q = { x: w.m.x - 200 * P, y: w.m.y + 100 * P, vx: -1.5 * VPF, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'lob30', box: null, guard: 'stop', t: 0, thru: 1 }; w.shots.push(q);
+  const w = play('v:7'), s = w.st; w.ghost = true; frame(w); const q = { x: w.m.x - 200 * P, y: w.m.y + 100 * P, vx: -1.5 * VPF, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'lob30', box: null, guard: 'stop', t: 0, solidFrom: Infinity }; w.shots.push(q);
   let vx64 = null, vmin = 0; for (let i = 0; i < 100 && w.shots.includes(q); i++) { frame(w); if (q.t === 64) vx64 = q.vx; vmin = Math.min(vmin, q.vy / VPF); }
   // 種類 32 の弾 beam32：24 f は動かない、そのあと速める
-  const w3 = play('v:7'), s3 = w3.st; w3.ghost = true; frame(w3); const b = { x: w3.m.x + 60 * P, y: w3.m.y + 60 * P, vx: 0, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, mv: 'beam32', guard: 'stop', dir: 1, sp: 2.5, tx: s3.mx(w3.m.x + 48 * P), tv: 1, t: 0, thru: 1 }; w3.shots.push(b);
+  const w3 = play('v:7'), s3 = w3.st; w3.ghost = true; frame(w3); const b = { x: w3.m.x + 60 * P, y: w3.m.y + 60 * P, vx: 0, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, mv: 'beam32', guard: 'stop', dir: 1, sp: 2.5, tx: s3.mx(w3.m.x + 48 * P), tv: 1, t: 0, solidFrom: Infinity }; w3.shots.push(b);
   const x0 = b.x; let still = 0, v30 = 0; for (let i = 0; i < 30; i++) { frame(w3); if (b.t <= 24 && b.x === x0) still++; if (b.t === 30) v30 = b.vx / VPF; }
   // 場面 6 の落とす物 drop6：上がって、縦の速さが 0 になった f に自機へ速さ 2
-  const w6 = play('v:6'); w6.ghost = true; frame(w6); const d = { x: w6.m.x + 80 * P, y: w6.m.y + 40 * P, vx: 0, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'drop6', guard: 'stop', t: 0, thru: 1 }; w6.shots.push(d);
+  const w6 = play('v:6'); w6.ghost = true; frame(w6); const d = { x: w6.m.x + 80 * P, y: w6.m.y + 40 * P, vx: 0, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'drop6', guard: 'stop', t: 0, solidFrom: Infinity }; w6.shots.push(d);
   let up = 0; for (let i = 0; i < 30 && !d.aim; i++) { frame(w6); up++; } const sp6 = Math.hypot(d.vx, d.vy) / VPF;
   const ok = okG && vx64 === 0 && Math.abs(vmin + 2) < 1e-9 && still === 24 && v30 > 2.8 && v30 < 2.95 && up === 21 && Math.abs(sp6 - 2) < 1e-6;
   console.log((ok ? 'ok  ' : 'NG  ') + '盾（傷）：' + res.join('・') + '／山なりの物：64 f の横 ' + vx64 + '・下向きの最大 ' + vmin.toFixed(3) + '／種類 32 の弾：止まった ' + still + ' f・30 f 目の速さ ' + v30.toFixed(3) + '／場面 6 の落とす物：' + up + ' f で向きを決め、速さ ' + sp6.toFixed(3) + '（原作：前の stop だけ 0、64 f で 0・2、24 f・2.5＋0.0625×6、21 f・2）'); if (!ok) process.exitCode = 1; }
