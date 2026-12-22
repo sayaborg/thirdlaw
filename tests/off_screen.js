@@ -3,7 +3,8 @@ const { play, frame, put, GM } = require('./world.js'), S = require('../src/sim.
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 const place = (w, x, y) => put(w, (w.st.camL + x - w.st.X0) * PX, (w.st.H - w.st.camT - y) * PX);
 const sts = Object.keys(GM.STAGES).filter(n => n[0] === 'v' && GM.STAGES[n].has);
-const go = (n, x, y, ghost) => { const w = play(n); w.ghost = 0; frame(w, {}); place(w, x, y); w.ghost = ghost; GM.offScreen(w); return [w.m.hp > 0, GM.STAGES[n].lost(w) || '']; };
+// 端でやられるのは操作が効く間だけ（$82:8D81 は、ふだんの操作の処理 $82:8C31・$82:8C86 から呼ばれる。検証 350.5）なので、着いた所から始めて置く
+const go = (n, x, y, ghost) => { const w = play(n, { enter: false }); w.ghost = 0; frame(w, {}); place(w, x, y); w.ghost = ghost; GM.offScreen(w); return [w.m.hp > 0, GM.STAGES[n].lost(w) || '']; };
 for (const n of sts) { const a = go(n, 5, 100), b = go(n, 120, 250), c = go(n, 5, 100, 1), d = play(n); for (let i = 0; i < 60; i++) frame(d, {});
   say(!a[0] && !b[0] && a[1] === '画面の外に出た' && b[1] === a[1] && c[0] && d.m.hp > 0, n + '：左の外 ' + a[0] + '、下の外 ' + b[0] + '、無敵 ' + c[0] + '、始まって 1 秒は無事 ' + (d.m.hp > 0)); }
 say(!S.GAME_U.l.die && !S.GAME_U.l2.die, 'レイノス・レイノス2 には無い（原作の決まりはヴァルケンの処理 $82:8D81）');

@@ -185,6 +185,7 @@ const VS = (function () {
     if (r.vy >= 0 && r.vy < 1 / 256) { r.vy = 0; r.run = Math.max(0, r.run - K.brake); } else if (r.y < K.floor + 1) r.vy += K.g; else { r.y = K.floor + r.y % 1; r.vy = r.vy < K.stop ? 0 : -r.vy / 2; }
     r.cam += r.run; r.x += r.vx; r.y += r.vy; };
   // 今の母艦の画面の位置から、画面の左上 view（母艦は地図に止まっている）と、地面の帯。止まったら終わり、ふだんの送りと、地図に付いた地面（VFRONT）に戻る
+  const board6 = s => { const [x, y] = RIDE6.at, [vx, vy] = RIDE6.v; s.ride = { x, y, vx, vy, cam: 0, run: RIDE6.run }; view6(s); };   // 乗る：面の始まりの動き（w.enter）で入った時だけ。着いた所から始める時は、母艦は止まっている
   const view6 = s => { const r = s.ride, [x, y] = s.d.ship.at; s.view = [x - Math.floor(r.x), y - Math.floor(r.y)]; s.frontAt = [[0, 0, Math.floor(r.cam), 0, 0]]; };
   const S6 = { lim: [206, 718], talk: [[120, '（通信）突入の角度が深すぎる。機体の速さが落ちない'], [400, '（通信）敵の輸送艇が近づく']], enemy: 1748, end: 176 };
   // 一騎打ちの敵の操縦者（$84:C370。検証 91）。＋38 が負になったら r & 12 で表 $83:BF59 の 4 組 [すること, 続く f] から次を選ぶ（表の値＋1 f）。
@@ -216,8 +217,8 @@ const VS = (function () {
   SCN[6] = {
     // 地図は、母艦が地面に降りて止まった所（実：母艦の横 2268・画面の送り 2382。画面の左の限界 2254・右 2766。表は地図の横＝原作 − 2048）
     //  地面（縦 464）は母艦の足場の 59 px 下で、落ちても歩ける。〔訂正 試作 419〕前は、地面の全体を母艦の甲板としていた
-    cam(w, snap) { const s = w.st; if (s.ride) [s.camL, s.camT] = s.view; else vcam(w, snap); },
-    start(s, w) { s.clock = 0; [s.limL, s.limR] = S6.lim; const [x, y] = RIDE6.at, [vx, vy] = RIDE6.v; s.ride = { x, y, vx, vy, cam: 0, run: RIDE6.run }; view6(s); say(s, '母艦の上', 3); },
+    cam(w, snap) { const s = w.st; if (snap && w.enter && !s.clock) board6(s); if (s.ride) [s.camL, s.camT] = s.view; else vcam(w, snap); },
+    start(s, w) { s.clock = 0; [s.limL, s.limR] = S6.lim; say(s, '母艦の上', 3); },
     tick(s, w) { const m = w.m; s.clock++; if (s.ride) { ride6(s.ride); view6(s); if (!s.ride.run) s.ride = s.frontAt = null; } if (!w.carry.won[4] && (s.clock === 1 || s.arc)) arc6(w, s); if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
       if (s.clock === S6.enemy) { const x = Math.min(s.X(s.camL + 384), s.X(s.W - 40)); s.duel = { type: 'suit', land: { ...A.VLAND, hold: 15 } /* 着地の段 $82:D3C1（検証 360.5。プ） */, after: { quiet: 1, go: (w2, e) => { e.ph = 'leave'; e.inv = 1; say(s, '（通信）敵が退いていく', 5, '954F'); } }, x, y: s.Y(s.camT + 64 + FOOT), hp: 1600, hp0: 1600, t: 0, ph: 'enter', pt: 0, pilot: s6pilot }; /* 〔訂正 試作 270〕前は「歩く 48〜399 f と跳んで飛ぶ 166 f を交互、自機の横 40 px 以内で止まる」【推定】だった。原作は S6P の 4 組を選び続け、32 px 以内で跳ぶ（検証 91）。飛ぶ間は跳ぶを押し続ける（同じ脚と噴射の物理） */ w.enemies.push(s.duel); if (!T.has('v')) say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5); }   // 原作は画面の右の外 (384, 64) から落ちてきて、84 フレーム後に横 223 に降りる（実測）
       const e = s.duel, age = s.clock - S6.enemy; if (e && e.ph === 'enter') e.hp = e.hp0;   // 出てくる間は耐久を保つ（$84:C3AC。試作 379）
