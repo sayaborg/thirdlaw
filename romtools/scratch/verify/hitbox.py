@@ -50,7 +50,7 @@ else:
     if g == 'v' and len(sys.argv) > 2:
         e.load(open(os.path.join(S, sys.argv[2]), 'rb').read()); w = lambda m, a: struct.unpack_from('<h', m, a)[0]
         for f in range(900):
-            e.step([]); m = mem(); q = [s for s in range(0x1286, 0x14CA, 0x44) if w(m, s) and w(m, s + 2) & 0xFFFF in (0x8283, 0x8483, 0x82, 0x84)]
+            e.step([]); m = mem(); q = [s for s in range(0x1286, 0x14CA, 0x3A) if w(m, s) and w(m, s + 2) & 0xFFFF in (0x8283, 0x8483, 0x82, 0x84)]
             if q: break
         print('弾の枠', [hex(s) for s in q], 'f', f, [hex(w(m, s) & 0xFFFF) for s in q]); q = q[0]; base = e.save()
         def hit(dx, dy):
