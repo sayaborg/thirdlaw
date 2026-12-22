@@ -34,11 +34,11 @@ const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < 
     const a = s.allies[0]; if (!a) continue; if (!s.gOn) { if (a.hum) air++; continue; } all++; const q = a.plan; if (!q) continue; gnd++; ph.add(q.ph);
     if (q.ph === 'dash' && !q.pull && pv != null && Math.abs(q.vx) > Math.abs(pv) && Math.abs(q.vx) < 128 / 16) da.add(Math.round(Math.abs(q.vx - pv) * 16)); pv = q.ph === 'dash' && !q.pull ? q.vx : null; }
   say(s.allies.length === 3 && air === 0 && all > 0 && gnd >= all - 1 && ph.has('walk') && [...da].every(v => v === 4), '任務 6 の味方の機体：無重力の所で足の形 ' + air + ' 拍、重力のある所で足の形 ' + gnd + '／' + all + ' 拍、段 ' + [...ph].join('・') + '、滑りの 1 f の速め ' + ([...da].join('・') || 'なし') + '/16（原作 4/16）'); }
-// 3b. R32 の銃：1 機だけ残し、動かない的を置くと 20 拍ごとに 1 発（記録 $060392F4）
-{ const w = play('l2:6'), s = w.st; w.ghost = 1; let e = null; run(w, 3000, () => (e = s.mine.find(q => q.h === 'r32' && q.hp > 0)), () => ({ mx: 1 }));
-  for (const q of s.mine) if (q !== e) { q.hp = 0; q.gone = 1; } const L = [];
-  if (e) { s.act.push({ h: 'gen3b', x: e.x + 40 * S.PXM, y: e.y, hp: 1e9, hp0: 1e9, age: 0, k7: 100, still: 1 });
-    run(w, 300, i => { for (const q of w.shots) if (q.own && q.rec === '060392F4' && !q.seen) { q.seen = 1; L.push(i); } }); }
+// 3b. R32 の銃：始めの画面の真ん中に 1 機だけ出し、動かない的を置くと 20 拍ごとに 1 発（記録 $060392F4）。画面の外の味方は的を選ばないので、画面の中に出す（試作 366）
+{ const w = play('l2:6'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 2); for (const q of s.mine) { q.hp = 0; q.gone = 1; } const o = s.d.l2.sp.find(q => q[7] === 'r32').slice(), L = [];
+  o[0] = s.camL + s.vw / 2; o[1] = s.camT + s.vh / 2; const e = VS.kit.l2t.L2MK(s, w, o);
+  s.act.push({ h: 'gen3b', x: e.x + 40 * S.PXM, y: e.y, hp: 1e9, hp0: 1e9, age: 0, k7: 100, still: 1 });
+  run(w, 200, i => { for (const q of w.shots) if (q.own && q.rec === '060392F4' && !q.seen) { q.seen = 1; L.push(i); } });
   const d = L.slice(1).map((f, j) => f - L[j]);
   say(d.length >= 5 && d.every(v => v === 20), 'R32 の銃（的が居続ける）：弾の間 ' + d.join('・') + ' f（原作 20 拍ごと）'); }
 // 任務 5・6 の味方は、画面の中心が世界の横 10944 px（中心 0x2EC00）以上なら、的のない時に左を向く（$060A63C6／$060A9712。検証 270。〔試作 319〕）。足の形 R32 の leftAt も同じ世界の横（前は 11968 を地図の px と比べ、任務 6 で 1424 px 遅かった）

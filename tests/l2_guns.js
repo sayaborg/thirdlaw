@@ -1,0 +1,21 @@
+// レイノス2 の味方の銃（試作 366。検証 334 章。プ＋実）：1 つの決まり allyGun と行 AGUN。始めの艦の砲台 R33 と、部隊の味方 R28
+const S = require('../src/sim.js'), VS = require('../src/vscene.js'); require('../src/l2scene.js');
+const { play, frame, fell } = require('./world.js'), T = VS.kit.l2t, PX = S.PXM;
+let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
+const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: m.x + 10, aimY: m.y }); m.hp = m.hpMax; fell(w, 'r16'); if (f) f(i); } };
+const foeAt = (s, x, y) => { const e = { type: 'l2fly', ext: 1, hr: [8 * PX, 8 * PX], x, y, hp: 1e9, hp0: 1e9, age: 0, k7: 100, h: 'gen3b', still: 1 }; s.act.push(e); return e; };
+// 1. 艦の砲台：始めから 7 つ（耐久力 200・装甲 44）。敵がいない間は撃たず、向きも変えない。敵を置くと 20 f おきに 2 発ずつ、角は上の 5 つが −424〜−168、下の 2 つが −256〜256
+for (const n of [5, 6]) for (const side of [-1, 1]) { const w = play('l2:' + n), s = w.st; w.ghost = 1; const o = s.d.l2.sp.filter(q => q[7] === 'r33'); run(w, 3); s.todo.forEach(t => { t.done = 1; }); s.act = []; for (const a of s.allies) a.hp = 0; s.allies = [];
+  const G = s.mine.filter(a => a.h === 'r33'), c = [s.camL + s.vw / 2, s.camT + s.vh / 2]; let idle = 0; run(w, 60, () => { idle += w.shots.filter(q => q.own && q.rec === '0603936C').length; }); const rest = G.every(a => !a.gun);
+  const mx = G.reduce((t, a) => t + a.x, 0) / G.length; const foe = foeAt(s, mx + side * 90 * PX, Math.max(...G.map(a => a.y)) + 60 * PX), by = new Map(); const see = G.filter(a => T.l2see(s, a, 0));
+  run(w, 130, i => { for (const q of w.shots) if (q.own && q.rec === '0603936C' && !q.seen) { q.seen = 1; const a = G.slice().sort((u, v) => Math.hypot(u.x - q.x, u.y - q.y) - Math.hypot(v.x - q.x, v.y - q.y))[0]; (by.get(i) || by.set(i, []).get(i)).push(a); } });
+  const fs = [...by.keys()], gap = fs.slice(1).map((f, k) => f - fs[k]), up = G.filter(a => !(a.par >> 8)), lo = G.filter(a => a.par >> 8), rng = (L, a, b) => L.every(g => !see.includes(g) || (g.gun >= a && g.gun <= b));
+  say(G.length === 7 && o.length === 7 && G.every(a => a.hp === 200 && a.ar === 44) && idle === 0 && rest && see.length >= 5 && fs[0] >= 19 && fs[0] <= 21 && gap.length >= 4 && gap.every(d => d === 20) && [...by.values()].every(L => L.length === 2 * see.length) && rng(up, -424, -168) && rng(lo, -256, 256),
+    '任務 ' + n + ' の艦の砲台：' + G.length + ' つ（画面の中 ' + see.length + '）、敵なし ' + idle + ' 発、敵を' + (side < 0 ? '左' : '右') + '上に置くと ' + fs.join('・') + ' f 目に ' + [...new Set([...by.values()].map(L => L.length))].join('/') + ' 発（20 f おきに 2 発ずつ）、角 上 ' + up.map(a => a.gun | 0).join('・') + '／下 ' + lo.map(a => a.gun | 0).join('・')); }
+// 2. 部隊の味方 R28：縦の差 32 px 未満で前にいる敵へ、水平に 10 px／f、33 f おき、足もとの 19 px 上から。後ろ・縦に遠い敵には撃たない
+{ const res = [];
+  for (const [dx, dy] of [[60, 0], [60, 31], [60, 33], [-60, 0]]) { const w = play('l2:1'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const o = s.d.l2.sp.find(q => q[7] === 'r28'), m = w.m, d = s.X(Math.max(o[0], s.d.l2.keys[o[10]]) + 10) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); s.todo.forEach(t => { if (t.o !== o) t.done = 1; else t.done = 0; });
+    run(w, 2); const a = s.mine.find(q => q.h === 'r28'); if (!a) { res.push(null); continue; } s.act = []; run(w, 160); const e = foeAt(s, a.x + dx * PX, 0), ts = [], ys = new Set(), vs = new Set(); a.ph = 'stand'; a.t = 1e9; e.y = T.l2pt(a) + dy * PX;
+    run(w, 140, i => { for (const q of w.shots) if (q.own && q.rec === '06039100' && !q.seen) { q.seen = 1; ts.push(i); ys.add(Math.round((q.y - T.l2pt(a)) / PX)); vs.add([Math.round(q.vx / PX / 60), Math.round(q.vy / PX / 60)].join('/')); } }); res.push([ts.length, ts.slice(1).map((t, k) => t - ts[k]).join('・'), [...ys].join(), [...vs].join()]); }
+  say(res.every(Boolean) && res[0][0] >= 4 && res[0][1].split('・').every(v => v === '33') && res[0][2] === '19' && res[0][3] === '10/0' && res[1][0] >= 4 && !res[2][0] && !res[3][0], 'R28 の銃：前 60 px の敵へ間 ' + (res[0] || [])[1] + ' f・足もとの ' + (res[0] || [])[2] + ' px 上・速さ ' + (res[0] || [])[3] + ' px／f、縦の差 31 px ' + (res[1] || [])[0] + ' 発・33 px ' + (res[2] || [])[0] + ' 発、後ろ ' + (res[3] || [])[0] + ' 発'); }
+console.log(ok ? 'OK' : 'NG'); process.exit(ok ? 0 : 1);
