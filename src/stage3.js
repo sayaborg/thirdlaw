@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, boxAt, touchEn, knockMe, pxBoxes, VPTS, mapRect, vAim, rnd, airK, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { foeShot, boxAt, touchEn, knockMe, pxBoxes, vKind, mapRect, vAim, rnd, airK, bumpMe, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setSolids, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -127,12 +127,12 @@ const S3 = (function () {
     else if (k === 0x4E) room(w);
     else if (k === 0x50) s.lane.on = true;                                                                                                 // 通路のミサイルの進行役
     else if (k === 0x4C) { E.push(mk('carrier', 1000, [56, 40], { x, y, ph: 0, inv: 1, art: 's3carrier' })); s.hangar = 1; say(s, '敵の格納庫だ', 3, '8F1E'); }                               // 格納庫の大型機（ここでは戦わない）
-    if (E.length > n && k !== 0x4E) E[n].pts = A.VPTS[k];
+    if (E.length > n && k !== 0x4E) Object.assign(E[n], A.vKind(k));
   }
   function room(w) { // 丸い部屋：発射機 2 基（耐久力 各 2800）、床の扉
     const s = w.st; if (s.room) return;
     const R = s.room = { a: 0, va: 0, ph: 'laser', t: 0, dir: 8, start: 0, shut: true, on: false, done: false, open: -1 };
-    R.L = [0, 1].map(j => mk('laun', 2800, [16, 16], { pts: A.VPTS[0x4E], x: 0, y: 0, j, a8: j ? 0 : 128, c: LAUN.every, art: 's3laun' }));   // a8：初めは部屋の中心を向く（R.a ＝ 0 で 0 番が上、1 番が下）
+    R.L = [0, 1].map(j => mk('laun', 2800, [16, 16], { ...A.vKind(0x4E), x: 0, y: 0, j, a8: j ? 0 : 128, c: LAUN.every, art: 's3laun' }));   // a8：初めは部屋の中心を向く（R.a ＝ 0 で 0 番が上、1 番が下）
     for (const e of R.L) w.enemies.push(e);
     R.hatch = [s.X(HATCH[0]), s.X(HATCH[2]), s.Y(HATCH[1]), s.Y(HATCH[3]), 0]; s.dyn.push(R.hatch);
     placeL(s);
