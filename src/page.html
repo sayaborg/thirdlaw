@@ -507,11 +507,13 @@ const ART = /*ART*/;
       const va = Math.atan2(s.vy, s.vx - (s.mis ? (w.refVx || 0) : 0));
       if (s.mis) { SP('s2mis', s.x, s.y, 0) || dot(s.x, s.y, 1, '#ff9b5e'); continue; }
       if (s.vart) { const vi = IMG['vx_' + s.vart]; if (vi && vi.width) { g.drawImage(vi, (Math.round(ax(s.x)) - Math.round(vi.width / 2)) * Z, (Math.round(ay(s.y)) - Math.round(vi.height / 2)) * Z, vi.width * Z, vi.height * Z); continue; } }   // 場面の物の絵を持つ敵の弾（ヴァルケン場面 7 の爆弾・ミサイル。vscene.js の bomb7）
+      if (s.nap || s.mis1) { for (let k = s.nap ? 8 : 3; k > 0; k--) dot(s.x - s.vx * k / 40, s.y - s.vy * k / 40, k % 2, k > 2 ? '#c8541e' : '#ff9b5e'); dot(s.x, s.y, s.nap ? 2 : 1, '#ffe9a6'); continue; }   // NAPALM とミサイル（仮の絵：点と、飛んだ跡の炎。跡は飾り。検証 317.1）
       if (s.own) { if (!s.big && SPD('shotMG', s.x, s.y, va)) continue; PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), '#ffe9a6', s.big ? 2 : 1); continue; }
       const nm = s.art || (s.big ? 'shotShell' : 'shotEn');
       if ((nm === 's2bolt' || nm === 's3bolt') ? SPD(nm, s.x, s.y, va) : SP(nm, s.x, s.y, 0)) continue;
       PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), '#ff7b62', s.big ? 2 : 1);
     }
+    for (const b of w.blasts) if (b.B.box) for (let k = 0; k < 9; k++) dot(b.x + Math.sin(k * 2.4 + b.t * 0.05) * b.B.r * b.B.px * (k + 1) / 10, b.y + Math.cos(k * 2.4 + b.t * 0.05) * b.B.r * b.B.px * (k + 1) / 10, 1 + (k + b.t) % 3, k % 2 ? '#7a6a5a' : '#c8541e');   // 広い傷の雲（ミサイル L3。仮の絵）
     for (let k = fxs.length - 1; k >= 0; k--) { const q = fxs[k], a = AM[q.art]; q.t += dtR; if (q.t < 0) continue; const fi = Math.floor(q.t * 60 / q.rate); if (!a || fi >= a[4]) { fxs.splice(k, 1); continue; } SP(q.art, q.x, q.y, fi); } // 爆発・火花
     for (let k = parts.length - 1; k >= 0; k--) {
       const p = parts[k]; p.life -= dtR; if (p.life <= 0) { parts.splice(k, 1); continue; }
