@@ -32,7 +32,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const cut = s.cut22; run(w, 700, () => { w.m.x = s.X(o0[0] - 150); });
   for (const e of arms) { const q = T.R22.arm[e.h], ex = q.v1[0] * q.n1 + q.v2[0] * q.n2, ey = -(q.v1[1] * q.n1 + q.v2[1] * q.n2), a = at0.get(e); res.push([e.h, ((e.x - a[0]) / P).toFixed(2), ((e.y - a[1]) / P).toFixed(2), ex.toFixed(2), ey.toFixed(2)]); }
   say(cut > 0 && arms.length === 3 && res.every(r => Array.isArray(r) && Math.abs(r[1] - r[3]) < 0.02 && Math.abs(r[2] - r[4]) < 0.02), '任務 6 の腕（動いた横・縦 px／原作）：' + res.map(r => Array.isArray(r) ? r[0] + ' ' + r[1] + '・' + r[2] + '／' + r[3] + '・' + r[4] : r).join('、') + '、演出の始め ' + (cut > 0)); }
-// 5. 試合の 2 人目の組の間（検証 31・230 章。〔試作 340〕足の段 HUM.d2）：撃つ 60 → 待つ（速く 53〜180＋止まる 11）と歩く（60〜240）を交互に。跳ぶと、歩きからは着地のあとすぐ撃つ、速くからは速くに戻る
+// 5. 試合の 2 人目の組の間（検証 31・230 章。〔試作 340〕足の段 HUM.d2）：撃つ 70（難しさ 3。検証 332.3。〔試作 365〕前は難しさ 2 の 60 で固定） → 待つ（速く 53〜180＋止まる 11）と歩く（60〜240）を交互に。跳ぶと、歩きからは着地のあとすぐ撃つ、速くからは速くに戻る
 { const { w, s } = mk(23); w.ghost = 1; s.round = 1; s.wait = 1; const seq = []; let cur = null, len = 0;
   run(w, 60 * 80, () => { const e = s.foe, q = e && e.plan; if (!q) return; e.hp = e.hp0; if (q.ph !== cur) { if (cur) seq.push([cur, len]); cur = q.ph; len = 0; } len++; });
   const segs = []; let g = null; for (const [p, n] of seq) { if (p === 'burst') { if (g) segs.push(g); g = []; segs.push([[p, n]]); } else if (g && p !== 'pick') g.push([p, n]); }   // 選ぶ 1 拍（原作 $060A4714 も 1 f）は数えない。撃っている間に足場から外れて落ちた組（fall で始まる）は、間の選び方ではないので見ない（設計の見直し 56）。歩く・速くの途中で足場から外れて落ちた組（跳ばずに fall）も、長さは見ない（設計の見直し 59）
@@ -41,7 +41,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const firstOf = body.map(x => x[0][0]), altOk = firstOf.every((p, i) => p === firstOf[0] ? i % 2 === 0 : i % 2 === 1);
   const plainOk = plain.every(x => x[0][0] === 'dash' ? x.length === 2 && x[0][1] >= 53 && x[0][1] <= 180 && x[1][0] === 'stop' && x[1][1] === 11 : x.length === 1 && x[0][1] % 60 === 0 && x[0][1] <= 240);
   const hopOk = hopped.every(x => { const l = x.findIndex(p => p[0] === 'land'); return l > 0 && (x[0][0] === 'walk' ? l === x.length - 1 : x[l + 1] && x[l + 1][0] === 'dash'); });
-  say(altOk && plainOk && hopOk && bursts.every(x => x[0][1] === 60) && body.length >= 6 && hopped.length >= 1,
+  say(altOk && plainOk && hopOk && bursts.every(x => x[0][1] === T.GLT.r2.shoot[2]) && body.length >= 6 && hopped.length >= 1,
     '試合の 2 人目の組の間：' + body.slice(0, 8).map(x => x.map(p => p[0] + ' ' + p[1]).join('→')).join('｜') + '（跳んだ組 ' + hopped.length + '／' + body.length + '）'); }
 // 6. R1 の撃つ間（検証 36.1）：腕は 1 f に 12/1024 周まで回り、前から ±168/1024 周に収まる。1 発ごとの間は GL 3 で 48＋3 f
 //  〔段階 5〕R1 だけを出す（置き場の組 s.zn も済みに）。R1 は自機を通りこして左へ走り、画面の外では撃たないので 20 秒の数は 4。前の 6 発以上は、出ていた味方 R27・R28 の動きと乱数による偶然だった。数は 3 以上（組の間を 2 つ見る）にした
@@ -156,7 +156,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   say(seq[0] === 'walk' && seq.includes('run') && !seq.includes('idle') && alt, 'R1 の段：' + seq.join('・') + '（原作：歩く→撃つ→走る→撃つ…）'); }
 { const L = T.R28.leap, pairs = L.map(q => q.join('/')).join('・');
   say(L.length === 4 && L.every(q => q[0] >= 0) && pairs === '0/-5・0.5/-4・1/-3・1.5/-6', 'R28 の跳ぶ組（横／縦 px／f）：' + pairs + '（原作の 4 組、横はいつも右）'); }
-{ const { w, s } = mk(24); const got = []; for (const gl of [1, 3, 5]) { s.gl = gl; got.push(T.GLT.hvShoot[gl - 1] + '/' + T.GLT.hvTurn[gl - 1]); }
+{ const { w, s } = mk(24); const got = []; for (const gl of [1, 3, 5]) { s.gl = gl; got.push(T.GLT.r2.shoot[gl - 1] + '/' + T.GLT.r2.turn[gl - 1]); }
   say(got.join('・') === '50/1・70/4・110/12', '任務 4 の強い機体（難しさ 1・3・5 の撃つ長さ／腕の回る量）：' + got.join('・') + '（原作 50/1・70/4・110/12）'); }
 // 試作 294（検証 161・165）：撃たれた反応は 1 発ごと（1〜49 は数えが 0 の時だけ 5）、R9 の選ぶ段（ゆっくりは離れる側、長さは乱数 & 127、走るは ＋53）
 { const H = T.l2harm(), r = (ds, r4) => { const e = { r4, r5: 0, hp: 1000 }; for (const d of ds) H(e, d); T.l2react(e); return e.r4 + (1000 - e.hp === ds.reduce((a, b) => a + b, 0) ? '' : '（受けた傷 ' + (1000 - e.hp) + '）'); };
@@ -309,7 +309,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
     e.hum = Object.assign({}, e.hum, { pick: e.hum.pick.map(p => (p === 'shoot' ? 'stand' : p)) }); const seen = new Set(), old = new Set(); let n = 0, b = 0, turn = 0;
     for (let i = 0; i < 1100 && !(b && e.cs === 0); i++) { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; s.gl = 6 - gl;   /* 途中で難しさが変わっても、作った時の値のまま */ for (const q of s.act) if (q.h === 'msl' && !seen.has(q)) { seen.add(q); n++; turn = q.turn; } for (const q of w.shots) if (q.rec === '06039344' && !old.has(q)) { old.add(q); b++; } }
     return n + '/' + b + '/' + turn; });
-  const C = T.GLT.mCyc, want = C.map((c, k) => Math.floor(c[1] / 13) + '/' + (Math.floor((c[3] - 11) / 11) + 1) + '/' + T.GLT.mTurn[k]); say(got.join() === want.join(), '任務 6 の R21：難しさ 1〜5 の 1 組の誘導弾／弾／曲がる間 ' + got.join('・') + '（原作の長さから数えた値 ' + want.join('・') + '）'); }
+  const C = T.GLT.r21.cyc, want = C.map((c, k) => Math.floor(c[1] / 13) + '/' + (Math.floor((c[3] - 11) / 11) + 1) + '/' + T.GLT.r21.turn[k]); say(got.join() === want.join(), '任務 6 の R21：難しさ 1〜5 の 1 組の誘導弾／弾／曲がる間 ' + got.join('・') + '（原作の長さから数えた値 ' + want.join('・') + '）'); }
 // 50. 任務 7 の QZ の芯（検証 326.4。試作 360）：突進は右 600 px から 110 f、ゆるむ 56 f、切りつけは縦に芯の −4〜+52 px で当たり、当たるのは 1 回で傷 1722（止まった自機）。
 //  原作の実測は、足もとと芯の縦の差 −34〜+35 で当たり −54・+55 で外れ（自機の箱 31 px の上端・下端が切りつけの範囲から 6〜20 px 外れた時に外れる）。試作の機体は背が違うので、形の上端・下端を範囲の端から ±6 px ずらして見る（〔訂正 設計の見直し 62〕前は足もとの差で見ていた）
 { const S0 = at => { const { w, s } = mk(27); run(w, 60); const c = s.qzp[0], m = w.m; s.pull = 0; m.vx = m.vy = 0; c.ph = 'charge'; c.vx = c.vy = 0; c.x = m.x - 194 * S.PXM;
@@ -348,4 +348,12 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 { const got = [0, 1].map(par => { const { w, s } = mk(24), m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; w.enemies.length = 0; const e = { type: 'l2fly', ext: 1, h: 'r6', par, hp: 1000, hp0: 1000, hr: [14 * P, 10 * P], x: m.x + 150 * P, y: m.y + 60 * P, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, ph: 'gun' }; s.act.push(e); w.enemies.push(e);
     const at = [], rec = new Set(), seen = new Set(); run(w, 100, i => { for (const q of w.shots) if (!q.own && q.rec && !seen.has(q)) { seen.add(q); at.push(i); rec.add(q.rec); } }); return [...rec].join() + ':' + [...new Set(at.slice(1).map((v, k) => v - at[k]))].join(); });
   say(got.join(' ') === '060391DC:15 060392B8:4', '飛ぶ敵の銃：' + got.join('・') + '（原作 型 0 は 15 f、型 1 は 4 f おき）'); }
+// 56. 難しさごとの撃ち方（検証 332.3。試作 365）。出た時の難しさで決まり、途中で変わっても変わらない：戦車は待ち 480・360・240 f のあと 5・13・20 発。試合の 3〜5 人目は 1 回り（待つ＋1、撃つ段＋1、切りかえ 2）と 1 回りの発数
+{ const gun = (h, gl, n, rec, mk0) => { const { w, s } = mk0 ? mk0(gl) : mk(21), m = w.m; w.ghost = 1; let e; if (!mk0) { s.todo.forEach(t => { t.done = 1; }); T.l2free(s); run(w, 1); s.act = []; w.enemies.length = 0; s.gl = gl; const g = S.groundAt(m.x + 100 * P, m.y + 200 * P); e = { type: 'l2fly', ext: 1, h, par: 0, hp: 1e9, hp0: 1e9, hr: [22 * P, 14 * P], x: m.x + 100 * P, y: g > -1e8 ? g + 10 * P : m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0 }; s.act.push(e); w.enemies.push(e); }
+    const at = [], seen = new Set(); let i0 = -1; run(w, n, i => { const f = e || s.foe; if (f && f.gl0 != null) s.gl = 6 - gl; if (f) f.hp = f.hp0; if (f && i0 < 0) i0 = i; if (e) { const d = e.x - 100 * P - m.x; m.x += d; for (const q of m.feet) q.x += d; }
+      for (const q of rec === 'msl' ? s.act : w.shots) if (!seen.has(q) && (rec === 'msl' ? q.h === 'msl' : !q.own && q.rec === rec && !q.cp)) { seen.add(q); at.push(i - i0); } }); return at; };
+  const tank = [1, 3, 5].map(gl => { const a = gun('r5', gl, 720, '06039150').filter((v, i, L) => i === 0 || v - L[i - 1] === 8); return a[0] + '/' + a.length; });
+  const foe = r => gl => { const q = mk(23); q.s.round = r; q.s.wait = 1; q.s.gl = gl; return q; }, cyc = (r, gl, rec) => { const a = gun(null, gl, 1000, rec, foe(r)), k = a.findIndex((v, i) => i && v - a[i - 1] > 40); return (a[k] - a[0]) + '/' + k; };
+  const d4 = [1, 3, 5].map(gl => cyc(3, gl, 'msl')), d5 = [1, 3, 5].map(gl => cyc(4, gl, '06039290'));
+  say(tank.every((q, i) => { const [a, n] = q.split('/').map(Number); return Math.abs(a - [487, 367, 247][i]) <= 2 && n === [5, 13, 20][i]; }) && d4.join() === '244/5,194/6,234/13' && d5.join() === '412/2,274/3,244/4', '難しさ 1・3・5 の撃ち方：戦車 ' + tank.join('・') + '（原作 487/5・367/13・247/20）、試合 4 人目 ' + d4.join('・') + '（原作の表 244/5・194/6・234/13）、5 人目 ' + d5.join('・') + '（412/2・274/3・244/4）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
