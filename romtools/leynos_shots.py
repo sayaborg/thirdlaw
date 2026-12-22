@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""レイノス（MD）の弾の絵を、プログラムの値と実機の状態の VRAM から描く。
+弾を作る所は、処理・形の番号・駒の語を続けて書く（move.w #処理,(a0)+ … #形 … #駒。ROM を全部さがした）。形の番号は表 $9A8A（4 バイト：縦のずれ・大きさ・横のずれ）、駒の語は番号と色と返し。描く処理は $1A76・$1ADA（返しは ＋7：1 左右・2 上下）。
+表 SHOTS：名前 → (状態, 形, [(駒の語, 返し)…], 1 コマの f 数)。名前の終わりが _dir の物は 16 の向きの絵（下から反時計回り。ほかの物は右向き。向きの表 $2556・絵の表 $7230）。
+絵は 1 コマ ＝ 高さと同じ幅の正方形を横に並べた 1 枚。弾の点はコマの左上から (半分, 半分−1) px（描く側は src/page.html の shotPut）。
+使い方：python3 -W ignore romtools/leynos_shots.py → assets/original/sprites/shots/l*.png。そのあと python3 tools/add_vscene_art.py"""
+import os, sys
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
+from PIL import Image
+import mdgfx
+from emu import Emu
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original')
+ROM = open('/home/claude/rom/leynos/Juusou Kihei Leynos (Japan).md', 'rb').read()
+S8, S2, S4 = 'st_auto8_EB1A', 'st_stage2_play', 'st_stage4_play'
+MIS = [(0x8401, 2), (0x83FD, 3), (0x83F9, 3), (0x83F5, 3), (0x83F1, 1), (0x83F5, 1), (0x83F9, 1), (0x83FD, 1), (0x8401, 0), (0x83FD, 0), (0x83F9, 0), (0x83F5, 0), (0x83F1, 0), (0x83F5, 2), (0x83F9, 2), (0x83FD, 2)]
+SHOTS = {
+    'l': (S2, 0x25, [(0x8494, 0)], 1), 'lown': (S2, 0x25, [(0x8495, 0)], 1),          # ふつうの弾 $6ED4：敵と、自機・味方
+    'lshell': (S2, 0x5E, [(0x82BB, 1)], 1), 'lray': (S8, 0x97, [(0x829C, 2), (0x829C, 0), (0x829C, 0), (0x829C, 0)], 1), 'lrayown': (S8, 0x97, [(0x82BF, 2), (0x82BF, 0), (0x82BF, 0), (0x82BF, 0)], 1),   # 砲弾 $567E、光 $2E3A（$804C & 2 が 0 の f ごとに上下を返す）
+    'lgl': (S2, 0x25, [(0x845F, 0)], 1), 'lbz': (S2, 0x25, [(0x8425, 0), (0x8426, 0)], 2), 'lball': (S2, 0x25, [(0x8425, 0)], 1),   # 落ちる弾 $6FBC・$6FE4、BZ $701E と追う弾 $6846（表 $706C）、$680E・$6E80・D-D $72C8
+    'lhm_dir': (S4, 0x28, MIS, 1), 'lpr': (S2, 0x29, [(0x8427, 0), (0x8427, 0), (0x8427, 2), (0x8427, 2)], 1), 'ldc': (S2, 0x28, [(0x8405, 0), (0x8409, 0), (0x840D, 0), (0x8409, 0)], 2), 'lr2': ('st_scene8c', 0x193, [(0x822C, 1), (0x822E, 1)], 2), 'lfrag': (S2, 0x25, [(0x8035, 0)], 1), 'lbu': (S2, 0x28, [(0x847B, 0)], 1),   # ミサイル $7070・$2A6C、光 $7290、D-D の子 $7364（表 $7424）、BURST $743C、破片 $68DC
+}
+
+def frame(P, pal, shape, v, fl, H):
+    dy, sz, dx = ROM[0x9A8A + 4 * shape:][:3]; dy, dx = [b - 256 if b > 127 else b for b in (dy, dx)]; w, h = (sz >> 2 & 3) + 1, (sz & 3) + 1; im = Image.new('RGBA', (H, H)); fl ^= v >> 11 & 3
+    for tx in range(w):
+        for ty in range(h):
+            t = mdgfx.tile(P, (v & 0x7FF) + tx * h + ty, True)
+            for y in range(8):
+                for x in range(8):
+                    if not t[y, x]: continue
+                    X, Y = dx + tx * 8 + x, dy + ty * 8 + y; X, Y = -1 - X if fl & 1 else X, -1 - Y if fl & 2 else Y
+                    im.putpixel((H // 2 + X, H // 2 - 1 + Y), (*pal[(v >> 13 & 3) * 16 + t[y, x]], 255))
+    return im
+
+if __name__ == '__main__':
+    e = Emu('l'); out = os.path.join(ROOT, 'sprites', 'shots'); C = {}
+    for name, (st, shape, words, hold) in SHOTS.items():
+        if st not in C:
+            e.load(open(os.path.join(ROOT, 'romdata', 'states', 'leynos', st + '.bin'), 'rb').read()); e.step(); m = e.ram()[0xFF0000]
+            C[st] = mdgfx.parse(e.save()), [tuple(((m[0xFA80 + 2 * i + 1] << 8 | m[0xFA80 + 2 * i]) >> k & 7) * 36 for k in (1, 5, 9)) for i in range(64)]
+        dy, sz, dx = ROM[0x9A8A + 4 * shape:][:3]; far = max(q for d, n in ((dy, sz & 3), (dx, sz >> 2 & 3)) for q in ((256 - d) % 256, (d + 8 * n + 8) % 256)); H = next(h for h in (16, 32, 64, 128) if h // 2 > far)   # はみ出さない大きさ（点は半分より 1 px 上）
+        fr = [frame(*C[st], shape, v, f, H) for v, f in words for _ in range(hold)]; im = Image.new('RGBA', (H * len(fr), H))
+        for i, f in enumerate(fr): im.paste(f, (H * i, 0))
+        im.save(os.path.join(out, name + '.png'))
