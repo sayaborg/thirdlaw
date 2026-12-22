@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, pxBoxes, inAir, walled, landStop, enBox, hitEn, mapRect, felled, blastAdd, shotBurst, regen, rnd, perFrame, setSolids, groundAt, solidAt, clamp, airK, solidAs, awayGone, mapSides, gameUnits, setGame, leynosArms, getG: () => G };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, inAir, walled, landStop, enBox, hitEn, mapRect, felled, blastAdd, shotBurst, regen, rnd, perFrame, setSolids, groundAt, solidAt, clamp, airK, awayGone, mapSides, gameUnits, setGame, leynosArms, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = (node ? require('./data.js') : DATA).LEYNOS1;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -13,8 +13,7 @@ const L1 = (function () {
     const H = D.H, W = D.W, s = w.st = { H, W, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, beat: BEAT[1] };
     s.X = x => x * PX; s.Y = y => (H - y) * PX; s.mx = x => x / PX; s.my = y => H - y / PX;
     s.stat = D.rects.map(r => A.mapRect(r, H, PX));
-    const E = 64; // 地図の左右の端は壁（原作は画面が地図の中で止まり、自機は画面の中から出られない）
-    s.stat.push(...A.mapSides(D.rects, W, H, E, PX));
+    s.stat.push(...A.mapSides(D.rects, W, H, PX)); s.bound = [0, W];   // 自機は地図の左右の外へ出られない（原作は画面が地図の中で止まり、自機は画面の中から出られない）
     A.setSolids(s.stat);
     const m = w.m; w.enemies = []; w.shots = []; w.items = [];
     const x0 = s.X(D.start[0]), g = A.groundAt(x0, s.Y(0)), dx = x0 - m.x, dy = g;   // 開始の位置：地面の上に立たせる
@@ -199,7 +198,7 @@ const L1 = (function () {
       if ((r & 15) === 7 || (r & 127) === 63) out(s, ally(w, 'lyallyd', lotPx(s, 'ally')));   // 左の外から歩いてくる味方（原作 $AD42、1/16 と 1/128 の口。〔訂正 試作 378〕前は画面の上の外から落としていた）
       if ((r & 31) === 15) out(s, spawn(w, s, 'walk'));                      // 脚で歩く敵（原作 $C646、1/32 の口）
       if ((r & 63) === 31) out(s, spawn(w, s, 'carry')); }                   // 運ぶ機体（原作 $C4FC、1/64 の口）
-    A.solidAs(false, () => units(w, s));   // 物は敵の側の地形で動く（自機だけの壁に当たらない）
+    units(w, s);
     // 艦の段階：数えは 4 から。尽きるたびに耐久力 8 に戻る（実機で確かめた）。＝ 36 ＋ 8 × 5 を削りきると落ちる
     if (sh) stage(w, sh, 9);
     if (sh && sh.hp > 0) { // 敵の艦（原作 $5B0E）

@@ -30,8 +30,8 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
   say(out.join() === '1,0,0,0', '機体を降ろす物を倒した時に出た機体（時計の下 2 ビット 0〜3）：' + out.join('・') + '（原作 1・0・0・0）'); }
 // 7. 宙では撃つ処理が 2 回（検証 358.1）、脚で歩く敵は強く着くと 32 f 止まって撃たない（検証 357.1）。持ち上げて落とす（試作 383）
 { const drop = (kind, up, st = 'l:4b') => { const w = play(st, { enter: false }), s = w.st; w.ghost = 1; calm(w, s); const x = w.m.x + 90 * PX, g = S.groundAt(x, w.m.y + 200 * PX), e = K.spawn(w, s, kind, { x, y: g + up * PX, vx0: 0, vy0: 0 }); w.enemies = w.enemies.filter(q => q === e || q.fix); return [w, s, e]; };
-  const count = (kind, up) => { const [w, s, e] = drop(kind, up); for (let f = 0; f < 4; f++) { calm(w, s); frame(w, {}); } w.shots = []; e.fire = 1; const a = S.inAir(e.w.m); A0.solidAs(false, () => K.units(w, s)); return [a, w.shots.filter(q => !q.own).length]; };
-  const A0 = S, r = ['suit', 'suit2', 'drop', 'lob', 'lob2'].map(k => [count(k, 120), count(k, 0)]);
+  const count = (kind, up) => { const [w, s, e] = drop(kind, up); for (let f = 0; f < 4; f++) { calm(w, s); frame(w, {}); } w.shots = []; e.fire = 1; const a = S.inAir(e.w.m); K.units(w, s); return [a, w.shots.filter(q => !q.own).length]; };
+  const r = ['suit', 'suit2', 'drop', 'lob', 'lob2'].map(k => [count(k, 120), count(k, 0)]);
   say(r.every(([a, b]) => a[0] && a[1] === 2 && b[1] === 1), '撃つ拍子の弾：宙 ' + r.map(q => q[0][1]).join('・') + ' 発、地上 ' + r.map(q => q[1][1]).join('・') + ' 発（原作 2・1）');
   const stop = (kind, up) => { const [w, s, e] = drop(kind, up); let n = 0, air = 0, bad = 0; for (let f = 0; f < 240; f++) { calm(w, s); e.hp = e.hp0; w.shots = []; frame(w, {}); const a = S.inAir(e.w.m); if (a) air++; if (e.hold > 0) n++; if ((a || e.hold > 0) && w.shots.some(q => !q.own)) bad++; } return [n, air, bad]; };
   const q = ['walk', 'walk2'].map(k => [stop(k, 60), stop(k, 20)]);
