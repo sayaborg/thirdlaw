@@ -30,10 +30,10 @@ const S1B = (function () {
   // 時間で円盤を出す仕掛け（種類 02。ヴァルケン解析 82 の 4.1・84 の 11 章。プ＋実）：仕掛けが画面の枠（表 $83:9660：画面に対して x −48〜303、y −32〜271）の中にいる間だけ毎フレーム数え、
   //  32768 フレーム目（台本 $83:97DC の時刻 32767 を数えがこえた時）に円盤（種類 18）を画面の左の外 x −16、画面の上から 64＋(乱数 & 127) px に出して、数えを 0 に戻す（くり返す）。枠から出ると仕掛けは消え、地図から出直すと数えは 0 から。
   const SAUCER = { kind: 0x02, at: 32767, win: [-48, 304, -32, 272], pos: [-16, 64, 127] };
-  // 画面の左上 s.camL・s.camT（原作の地図の px。$19CC・$19CE）：送り方はほかの面と同じ（VM.view・VM.follow。検証 148）。page.html もこれに従う（X0：世界の横 0 の地図の横、H：世界の高さ 0 の地図の縦）。
+  // 画面の左上 s.camL・s.camT（原作の地図の px。$19CC・$19CE）：送り方はほかの面と同じ（VM.follow。検証 148）。page.html もこれに従う（X0：世界の横 0 の地図の横、H：世界の高さ 0 の地図の縦）。
   //  〔訂正 試作 343〕前は枠と会話だけのために「自機 −(128, 112)」を画面の左上とし【推定】、描く画面は page.html の別の追い方だった
   const MAP = { W: 5632, H: 976 }, LIM = [0, MAP.W - 256, 0, MAP.H - 224];
-  const cam = (w, dt) => { const s = w.st, m = w.m; VM.follow(s, VM.view(mxOf(m.x), myOf(m.y), m.facing, LIM), m.vx / PX, m.vy / PX, dt); };
+  const cam = (w, dt) => { const s = w.st, m = w.m; VM.follow(s, m, [mxOf(m.x), myOf(m.y)], VM.EYE.turn, LIM, dt * FPS); };
   function timers(w) { const s = w.st, L = s.camL, T = s.camT, q = SAUCER.win;
     for (const c of s.tm) { const x = c.o[1] - L, y = c.o[2] - T; if (x < q[0] || x >= q[1] || y < q[2] || y >= q[3]) { c.n = 0; continue; }
       if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', x: X(L + p[0]), y: Y(T + p[1] + Math.floor(A.rnd(s) * (p[2] + 1))), hp: 1 }); } } }

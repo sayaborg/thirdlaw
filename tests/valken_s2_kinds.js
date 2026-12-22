@@ -61,8 +61,8 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの段：' + got + '（原作の時刻表 $83:9ECE、数えを 0 に戻して 128 から）、輪の半径 ' + (rr.length ? Math.round(rr[0]) : '-') + '・輪の段にいた長さ ' + aN + ' f（1 回 368 f）'); if (!ok) process.exitCode = 1; }
 { // ボスの出てくる段（検証 191。試作 301）：自機との横の差 160 未満で始まり、左へ 1 px/f・縦は 297 ＋ 0〜7、96 f で止まる
   const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; s.camL = S2.OFF + 5440;
-  w.ghost = true; const XF = X0 - 100 * S2.PX; hold(w, m, XF, Y0);   // 自機をボスから 160 px より遠くに置いておく
-  for (let f = 0; f < 600 && !s.boss; f++) { fr(w); hold(w, m, XF, Y0); } const b = s.boss; for (let f = 0; f < 30; f++) { fr(w); hold(w, m, XF, Y0); }
+  w.ghost = true; const XF = X0 - 100 * S2.PX; hold(w, m, XF, Y0);   // 自機をボスから 160 px より遠くに置いておく（〔訂正 試作 348〕画面が自機にぴったり付くので、出る所では差が 160 px 未満になる。出たあとに遠くへ移し、待つ段へ戻して見る）
+  for (let f = 0; f < 600 && !s.boss; f++) { fr(w); hold(w, m, X0, Y0); } const b = s.boss; hold(w, m, XF, Y0); b.aim = 'wait'; b.sx = 181; for (let f = 0; f < 30; f++) { fr(w); hold(w, m, XF, Y0); }
   const wait = b.aim + '・横 ' + b.sx + '・差 ' + Math.round(b.sx - S2.sx(s, m.x)); let x0 = null, n = 0, ys = new Set(), still = 0, said = null;
   for (let f = 0; f < 140; f++) { const was = b.aim, px = b.sx; fr(w); hold(w, m, X0, Y0); if (was === 'wait' && b.aim === 'in') { x0 = b.sx; said = s.msg; }
     if (was === 'in') { if (b.sx === px - 1) n++; ys.add(b.sy); } if (b.aim === 'grab' && b.sx === px) still++; }
