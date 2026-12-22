@@ -117,7 +117,7 @@ const LS = (function () {
   // 8 方位でねらう（$64C6 の砲台）
   const aim8 = (w, x, y, sp, dmg, tx, ty) => { const st = Math.PI / 4, a = Math.round(Math.atan2(ty - y, tx - x) / st) * st; w.shots.push({ x, y, vx: Math.cos(a) * sp * VPF, vy: Math.sin(a) * sp * VPF, life: 6, big: 0, own: 0, dmg }); };
   // 物の箱（hr・ho）と自機の胴体（sim.js の bodyBox：胴体の形を囲む箱）が重なっているか（光の柵・障壁）
-  const touch = (w, e) => { const b = A.enBox(e); return A.touchMe(w, [e.x + b[0], e.y + b[1], e.x + b[2], e.y + b[3]]); };
+  const boxAt = e => { const b = A.enBox(e); return [e.x + b[0], e.y + b[1], e.x + b[2], e.y + b[3]]; }, touch = (w, e) => A.touchMe(w, boxAt(e));
   const aim16 = (w, x, y, sp, dmg, tx, ty, own) => { const st = Math.PI / 8, a = Math.round(Math.atan2(ty - y, tx - x) / st) * st; w.shots.push({ x, y, vx: Math.cos(a) * sp * VPF, vy: Math.sin(a) * sp * VPF, life: 6, big: 0, own: own ? 1 : 0, dmg }); };   // 16 方位でねらう弾
   // 味方の砲の的（原作：敵の枠の先頭から 10 個のうち、最初に生きている物）。原作の敵の枠にいるのは画面の近くの物だけで、弾も画面の外で消えるので、ここでは画面の近く（外 32 px まで）の物に限る
   const firstEnemy = (w, s) => w.enemies.find(q => q.hp > 0 && q.ly && !q.ally && !q.inv && onScreen(s, q, 32));
@@ -222,7 +222,7 @@ const LS = (function () {
     else if (k === 'beam' || k === 'beam2') { if ((s.f & 0x2F) === 0) w.shots.push({ x: e.x, y: e.y, vx: (k === 'beam' ? 8 : -8) * VPF, vy: 0, life: 3, big: 0, own: 0, dmg: edmg(s) }); }   // 光の砲（$69DA・$69C6。解析 24）：全体の時計（$804C）を 0x2F で切って 0 の時（64 フレームに 2 回）、横に 8 px／フレームの光を 1 つ。$69DA は右へ（$A80A）、$69C6 は向き（置いたとき 0 ＝ 左）へ（$A83E）
     else if (k === 'pop') { if (!e.ph) { if (dx < 120 * PX) { e.ph = 1; e.c = 32; } } else if (--e.c <= 0) { e.ph = e.ph === 1 ? 2 : e.ph === 2 ? 3 : e.ph === 3 ? 4 : 3; e.c = { 2: 30, 3: 200, 4: 250 }[e.ph]; }   // 出てくる砲（$A616 → $2C64。解析 24）：自機が右 120 px より手前に来ると 32 フレームでせり出し、30 待って、200 フレーム撃ち、250 休む、をくり返す
       if (e.ph === 3 && (s.f & 7) === 0) w.shots.push({ x: e.x + 16 * PX, y: e.y, vx: 6 * VPF, vy: 0, life: 3, big: 0, own: 0, dmg: edmg(s, 'A7D4') }); }   // 撃つ間は 8 フレームごとに、前（右）16 px から横へ 6 px／f の弾（$A79E。$A71C は煙の飾り）
-    else if (k === 'barrier') { if (touch(w, e)) {   /* 箱は表 $BDA4 の 30（横 −2〜＋14・縦 ±24。解析 35） */ A.hurt(w, 1); A.knockMe(w, -2 * VPF); } }   // 障壁（$3D7E。解析 24）：当たり（大きさ 0x1E）の中の自機は、毎フレーム耐久力 −1、横の速さを左へ 2 px／フレームにする
+    else if (k === 'barrier') { if (touch(w, e)) {   /* 箱は表 $BDA4 の 30（横 −2〜＋14・縦 ±24。解析 35） */ A.hurt(w, 1); A.knockMe(w, boxAt(e), -1, 0, 2 * VPF); } }   // 障壁（$3D7E。解析 24）：当たり（大きさ 0x1E）の中の自機は、毎フレーム耐久力 −1、横の速さを左へ 2 px／フレームにする
     else if (k === 'final') { if (s.barrier) e.inv = 0; } }
   // ── 無重力の機体（推進器で動く。速さを直に動かす）。原作の「操縦のとおりに加速、上下の入力は 8 フレームのうち半分だけ通す」（$599C）を、無重力の敵・味方に共通で使う ──
   //  gun：'fwd' 前へ 2 px／フレーム（敵の機体と同じ）／'two' 前へ 4 発並べる（$D2A8。下の TWO）／'aim' ねらう弾（$D218。速さ 2.5）
