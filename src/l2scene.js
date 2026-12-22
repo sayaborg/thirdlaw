@@ -1069,8 +1069,8 @@
       for (const e of s.act) if (e.hp <= 0 && !e.gone) { s.ep = Math.min(9999, s.ep + (e.pts || 0) * (s.gl || 3)); s.kg = ((s.kg || 0) + l2Kill(w, e.glw || 0)) % L2KG; if (L2DIE[e.h]) L2DIE[e.h](s, w, e); if (L2CLKR[e.h]) s.clk0 = s.f; }   // 倒したとき（$06032764。プ）：点×GL を EP（上限 9999）へ、倒した量を $002FFC01（1 バイト。上限は無く 256 で回る。〔訂正 試作 264〕前は 255 で止めていた。検証 76.2）へ。消えただけの敵（e.gone）は数えない
       //  〔訂正 試作 222〕自機の印（$06018994 の +0 の 4）は「照準を前に固定する」切りかえ（解析 56 の 10 章）。固定していない（上下に撃ち分ける）ときに倒すと 1/4 を足す（l2Kill。K の決定 2026-12-16：原作と同じ切りかえを入れ、固定していないときだけ足す）
       if (s.gl == null) { s.gl = 3; s.kg = 0; s.hurtSum = 0; s.hp0 = m.hp; }   // GL は 3 で始まる（実）
-      if (m.hp < s.hp0) { s.hurtSum += (s.hp0 - m.hp) / w.dmgJ; s.lastHurt = s.f; }
-      if (m.hp > 0 && m.hp < m.hpMax && s.f - (s.lastHurt || -999) > 66) { const h7 = m.hp / w.dmgJ; m.hp = Math.min(m.hpMax, m.hp + (0.150 + 0.000215 * (700 - h7)) * w.dmgJ); }   // 耐久力は、傷を受けて 66 f たつと少しずつもどる。減っているほど速い（実：耐久力 650 で 6.2 f、300 で 4.0 f、100 で 3.6 f に 1。その近似の直線。GL や操作では変わらない）
+      if (m.hp < s.hp0) { s.hurtSum += (s.hp0 - m.hp) / w.dmgJ; }
+      A.regen(w);   // 耐久力の自然な戻り（作品の表 REGEN。〔訂正 試作 345〕前は実測から作った直線の式）
       s.hp0 = m.hp;   // 受けた傷の合計（$002FFC40。原作の耐久力 700 の単位でためる）
       if (s.f % 60 === 0 && s.kg > [8, 10, 15, 22, 200][s.gl - 1]) { if (s.gl < 5) s.gl++; s.kg = 0; }   // 倒した量がしきい値をこえたら GL を上げる（$060334A8。60 f ごとに見る）
       if (s.hurtSum >= 250) { if (s.gl > 1) s.gl--; s.hurtSum = 0; }   // 傷の合計が 250 で GL を下げる（実：700 → 476 で 3 → 2、→ 231 で 2 → 1）                                                                   // 倒した敵の点（原作の EP は 点 × そのときの GL。$06032764）。壁は「130 × そのときの GL」で開く（$06038CA0。解析 15）
@@ -1088,5 +1088,5 @@
   // 試験の操作：限界を地図の端まで開け、置き場の命令 −5〜−8 も済んだことにする（自機を先の所へ運ぶ試験は、そこまでの組を一度に越えるので、原作では先に済んでいる限界の変化が運んだ所で起きるため）。遊びの決まりには使わない
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
   V.kit.l2t = { l2fx, l2need, l2free, l2edge, meAt, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11 };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
-  for (let n = 21; n <= 27; n++) SCN[n] = Object.assign(l2(n), { game: 'l2', id: 'l2:' + (n - 20), hurt: l2hurt, harm: l2harm, sight: s => e => !l2out(s, e), arm: l2armOf, cam: l2cam });   // 面の名前は「l2:任務」。受ける傷の倍率は L2HURT、的の装甲は l2armOf、カメラは l2cam
+  for (let n = 21; n <= 27; n++) SCN[n] = Object.assign(l2(n), { game: 'l2', id: 'l2:' + (n - 20), hurt: l2hurt, harm: l2harm, sight: s => e => !l2out(s, e), view: s => () => [s.X(s.camL), s.X(s.camL + s.vw), s.Y(s.camT + s.vh), s.Y(s.camT)], arm: l2armOf, cam: l2cam });   // 面の名前は「l2:任務」。受ける傷の倍率は L2HURT、的の装甲は l2armOf、カメラは l2cam
 })();
