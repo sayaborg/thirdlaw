@@ -1315,11 +1315,11 @@ function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
   if (!en.w) {
     const sw = newWorld(PS), EP = sw.m.P; sw.enemies = []; sw.items = [];
-    const gnd = y => solidAs(false, () => groundAt(en.x, y)), g0 = gnd(en.y + 2), g = g0 > -1e8 ? g0 : en.y, em = sw.m, f0 = en.cen ? en.y - (EP.hStand - EP.hip[1]) : en.y;   // f0：足元の高さ。地面は敵の側の地形で見る（自機だけの壁＝場の限界に立たせない。〔訂正 試作 353〕前は限界の底に立って出ることがあった）
-    em.x = en.x - EP.hip[0]; em.y = g + EP.hStand - EP.hip[1]; em.feet.forEach(f => { f.x = en.x; f.y = g; f.st = 'ST'; });
-    if (en.air || en.cen && f0 - g > EP.hStand) { const fy = Math.max(f0, gnd(en.y));   // cen で、足元が地面から脚の長さより上にある機体も、その高さで宙に出る（計画の位置に出る。〔試作 353〕）
-      em.y = fy + EP.hStand - EP.hip[1]; em.vy = en.vy0 || 0; em.feet.forEach(f => { f.y = fy; f.st = 'AIR'; f.phi = 0; f.om = 0; }); }   // 〔2026-12-17〕cen の機体は en.y が胴の中心（下で en.y ＝ em.y にするのと同じ意味）。前は cen でも en.y を足元と見て、胴が 22.5 px（レイノスの組）上に出ていた // 空中に出る機体（運ぶ機体から落ちるもの）：en.y を足元の高さとして、足を浮かせた状態で始める
-    em.vx = en.vx0 || 0;   // 横の速さを持って出る機体（ヴァルケンの種類 6C：出す処理 $84:C5F0 が ＋1A に −2 px／f。試作 231）
+    // 出し方の決まり 1 つ〔試作 379〕：出す側は位置と速さ（vx0・vy0 m/s、上が＋）だけを渡す。足もとが地面より上にあれば宙に、地面に着いているか埋まっていれば地面に立って出る（検証 352.6）。
+    //  前は印 air を付けた物だけを宙に出していて、付け忘れた物が次の拍に真下の地面へ移っていた。cen の物の en.y は胴の中心、ほかは足もと
+    const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, g = solidAs(false, () => groundAt(en.x, f0 + up)), em = sw.m, on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：胴の中心から見下ろした地面。地面は敵の側の地形で見る（自機だけの壁＝場の限界に立たせない。〔訂正 試作 353〕前は限界の底に立って出ることがあった）
+    em.x = en.x - EP.hip[0]; em.y = fy + up; em.feet.forEach(f => { f.x = en.x; f.y = fy; f.st = on ? 'ST' : 'AIR'; if (!on) { f.phi = 0; f.om = 0; } });
+    em.vx = en.vx0 || 0; em.vy = en.vy0 || 0;
     en.w = sw; en.tAI = 1e9; en.t = 0; en.dir = 0; en.pj = false; en.off = ((en.x * 7.1) % 9.6 + 9.6) % 9.6 - 4.8;
   }
   const em = en.w.m, EP = em.P, dx = pm.x - em.x;

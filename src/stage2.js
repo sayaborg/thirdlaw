@@ -85,7 +85,7 @@ const S2 = (function () {
   //  機体の位置 e.x・e.y は物理が決める（place で計画の位置へ置かない）。弾は機体の位置から出る。計画の世界の位置は e.plan（tools/plan_gap.js が離れ方を測る）
   const SUIT = { e1e: 'v30', e22: 'v34', e28: 'v40' };
   const suit = (s, type, hp, box, o) => { const e = mk(s, type, hp, box, o); place(s, e); const cv = s.cv || [0, 0];
-    return Object.assign(e, { pset: SUIT[type], cen: 1, air: 1, vx0: e.vx * VPF + cv[0], vy0: -e.vy * VPF + cv[1], plan: { x: e.x, y: e.y }, pad: { mx: 0, my: 0, jump: false }, pilot: (w2, q) => q.pad }); };
+    return Object.assign(e, { pset: SUIT[type], cen: 1, vx0: e.vx * VPF + cv[0], vy0: -e.vy * VPF + cv[1], plan: { x: e.x, y: e.y }, pad: { mx: 0, my: 0, jump: false }, pilot: (w2, q) => q.pad }); };
   const drive = (s, e) => { e.sx += e.vx; e.sy += e.vy; const q = e.plan; q.x = wx(s, e.sx); q.y = wy(s, e.sy);   // 計画を 1 フレーム進め、機体はそれを追う
     const m = e.w && e.w.m, v = [e.vx * VPF + s.cv[0], -e.vy * VPF + s.cv[1]]; let x = q.x, y = q.y;
     if (m) { const W = A.wayTo(m, Math.max(x, m.x) + Math.max(0, v[0])); y = A.clamp(y, W[0], W[1]); x = Math.min(x, Math.max(W[2], m.x)); if (y !== q.y) v[1] = 0; }   // 地形のすき間の中を追う。先は 1 秒ぶん見る【案】
