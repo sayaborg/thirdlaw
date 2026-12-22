@@ -235,6 +235,8 @@ function pullPlan(q, e, m, vpf, sy, foot) { if (!m) return false; const y = Math
   if (Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= m.P.hStand) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = 0; }
   const hf = m.P.hStand - m.P.hip[1]; for (let r; (r = solidAt(q.x, q.y - hf + 1e-3)) && r[2] > q.y - hf;) q.y = r[2] + hf;   // 置いた計画の足もとが地形の中なら、その地形の上面へ（計画は地形の外にいる。〔設計の見直し 43〕横だけ置き直した時に、坂の段の中へ入って出られなくなっていた）
   return true; }
+// 地図の左右の外の壁（W × H px の地図の横 E px 外まで）。自機だけに当たる（印 me）：自機は地図の中から出られないが、物は原作と同じく通りこして、画面の外で消える〔試作 380〕前は物にも当たり、飛ぶ敵が見えない壁で爆発していた（検証 353.2）
+const mapSides = (W, H, E, px) => [[-E * px, 0], [W * px, (W + E) * px]].map(q => Object.assign([q[0], q[1], (H + E) * px, -E * px, 0], { me: 1 }));
 const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
 const sgn = v => v < 0 ? -1 : 1;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -602,13 +604,15 @@ function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur:
 // レイノス2 の傷 1 あたりのエネルギー ＝ L2K × バルカンの威力 1 あたり（DMGJ）。ユーザーの決定 2026-12-16（weapon-scale-proposal 14.3 の案 3）：MG-100 の中の段 26 ＝ バルカン 18 にそろえる。
 //  1 あたり 18 ÷ 26 × 2613 J ＝ 1809 J（試作 191 までは 18 ÷ 25 ＝ 1882 J。「MG-100 の 25」は誤りだった）
 const L2K = 18 / 26;
-const GAME_U = { v: { px: PXM, fps: 60, ow: 256, oh: 224, hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], slots: 10, mine: 6, score: 1 }, l: { px: LY_PX, fps: 60, ow: 320, oh: 224, hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], slots: 10, mine: 10, fell: 'lyd' }, l2: { px: PXM, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], slots: 32 } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+const GAME_U = { v: { px: PXM, fps: 60, ow: 256, oh: 224, hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, score: 1 }, l: { px: LY_PX, fps: 60, ow: 320, oh: 224, hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' }, l2: { px: PXM, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32 } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 作品の単位の表から、原作の値（px・フレーム）を物理の値へ直す数を作る（段階 3-3。換算の元はこの表だけ）。px：1 px の長さ [m]、fps：原作の 1 秒のフレーム数、vpf：1 px／フレーム ＝ 何 m/s。
 //  レイノス2 の 1 px ＝ PXM は【推定】（PDEF の l2 の注）
 //  ow・oh：原作の出力の画面の大きさ（px）。page.html の画面（OW・OH）はここから引く。見える世界の広さ（各作品の進行の係の vw・vh。page.html の VW・VH）は、ヴァルケン・レイノスは出力と同じ、レイノス2 は任務ごとの倍率で決まる（l2scene.js の L2CAM。検証 17.2・22・28 章。試作 240）
 //  keep：弾（敵・味方・自機）が居られる範囲 [横, 縦, 縦のずれ]（画面の中心からの px。縦は下が＋。この外に出た f に消える）。3 作品とも原作の決まり（プ）：ヴァルケン 箱 $83:9678（横 −16〜272・縦 −16〜256。$82:A8E2）、
 //   レイノス $749C（横 −32〜352・縦 −32〜208）、レイノス2 $060208A4（中心から 480・336。見える広さが変わっても同じ）。slots：敵の弾が同時に居られる数（埋まっている間に出した弾は出ない）：
 //   ヴァルケン $84:81AE（$1286〜$14CA）、レイノス $BB18（$AE78〜$B030）、レイノス2 は物体 128〜159（検証 299）
+//  away：物（敵・味方）が居られる範囲。形は keep と同じ。この外で消えるのは、原作でこの範囲を見る処理を呼ぶ物だけ（下の awayGone を呼ぶ物）。3 作品とも原作の決まり（プ＋実。レイノスの縦はプ。検証 125・315・353 章）：
+//   ヴァルケン 箱 $83:9660・$83:9670（横 −48〜303・縦 −32〜271）、レイノス $BBBC（横 −48〜367・縦 −288〜463。32 の処理が呼ぶ）、レイノス2 $06032D00（中心から 1000・500）
 // 見えている範囲 [左, 右, 下, 上]（世界の m）。面の進行の係の画面（w.st の camL・camT：地図の px で縦は上から、H：世界の高さ 0 の地図の縦、X0：世界の横 0 の地図の横、vw・vh：倍率で広さが変わる時の広さ）から。画面を持たない世界は null
 function viewOf(w) { const s = w.st, u = GAME_U[w.game]; if (!s || !u || s.camL == null) return null;
   const L = (s.camL - (s.X0 || 0)) * u.px, T = (s.H - s.camT) * u.px; return [L, L + (s.vw || u.ow) * u.px, T - (s.vh || u.oh) * u.px, T]; }
@@ -617,10 +621,13 @@ function viewOf(w) { const s = w.st, u = GAME_U[w.game]; if (!s || !u || s.camL 
 const inSlot = own => q => !!q.own === own && !q.free, shotSlots = (w, own) => viewOf(w) && GAME_U[w.game][own ? 'mine' : 'slots'] || Infinity, shotRoom = (w, own) => w.shots.filter(inSlot(own)).length < shotSlots(w, own);
 // 弾の居られる範囲の外か。弾の欄 box：ほかの箱を使う弾（画面の px [左, 右, 上, 下]。右と下の端は含まない）。null は画面では消えない弾。
 //  rim：見えている範囲の外へこの px だけ出ると消える弾（範囲は倍率で変わる）。レイノス2 の自機の弾（L2RIM）
+const offBox = (v, px, K, x, y) => Math.abs(x - (v[0] + v[1]) / 2) > K[0] * px || Math.abs((v[2] + v[3]) / 2 - y - K[2] * px) > K[1] * px;   // 画面の中心からの範囲 K（keep・away の形）の外か
+// 物が、居られる範囲 away の外か〔試作 380〕。計画を持つ物は計画の位置で見る（体は計画に遅れ、地図の端で止まることもある。試作 349）
+function awayGone(w, e) { const v = viewOf(w), q = e.plan || e, u = GAME_U[w.game]; return !!v && offBox(v, u.px, u.away, q.x, q.y); }
 function shotGone(w, q) { if (q.box === null) return false; const v = viewOf(w); if (!v) return false; const { px, keep: K } = GAME_U[w.game];
   if (q.rim != null) { const d = q.rim * px; return q.x < v[0] - d || q.x > v[1] + d || q.y < v[2] - d || q.y > v[3] + d; }
   if (q.box) { const b = q.box, x = (q.x - v[0]) / px, y = (v[3] - q.y) / px; return x < b[0] || x >= b[1] || y < b[2] || y >= b[3]; }
-  return Math.abs(q.x - (v[0] + v[1]) / 2) > K[0] * px || Math.abs((v[2] + v[3]) / 2 - q.y - K[2] * px) > K[1] * px; }
+  return offBox(v, px, K, q.x, q.y); }
 function gameUnits(g) { const u = GAME_U[g]; return { px: u.px, fps: u.fps, vpf: u.px * u.fps, ow: u.ow, oh: u.oh }; }
 // 表の行（解析 07）と撃って測った結果（解析 49）から tools/make_l2wpn.py が作る（決まりはその頭の説明）。手で書きかえず、作り直す（--check で同じかを確かめられる）
 //  k：'gun'（まっすぐ飛ぶ弾）・'ms'（止まった所から照準の向きへ速くなる弾）。hold：押し続けて撃てる。cd・rel・life はフレーム、v は px／f（ms は出たときの速さ）、acc は ms の毎フレームの速さの増え（px／f²）
@@ -1426,4 +1433,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, VPTS, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, VPTS, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapSides, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
