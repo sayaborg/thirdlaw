@@ -12,6 +12,6 @@ for (const nm in S.L2WPN) { const q = S.L2WPN[nm]; if (q.k === 'la') continue;  
   const gaps = fr.slice(1).map((f, i) => f - fr[i]), iv = mode(gaps), big = gaps.filter(g => g > 1.5 * iv);
   // 的を撃つ
   S.setWorld(S.G0); w = S.newWorld(); m = w.m; S.setGame(w, 'l2'); m.wv = S.l2Arms([nm]); for (let i = 0; i < 60; i++) stepF(w, { aimX: m.x + 30, aimY: m.y });
-  const F0 = S.frame(m), en = { type: 'tgt', x: F0.muz[0] + 40 * S.PXM, y: F0.muz[1], hp: 99999, hr: [1.5, 3] }; w.enemies = [en]; const vx0 = m.vx;
+  const F0 = S.frame(m), en = { type: 'tgt', x: F0.muz[0] + 40 * S.PXM, y: F0.muz[1], hp: 99999, hb: S.pxBoxes([1.5, 3], 1) }; w.enemies = [en]; const vx0 = m.vx;
   stepF(w, { fire: true, aimX: en.x, aimY: en.y }); const dv = m.vx - vx0; for (let i = 0; i < 180; i++) stepF(w, { aimX: en.x, aimY: en.y });
   console.log(nm + '：' + (q.hold ? '押し続け' : '押すたび') + '、10 秒で ' + fr.length + ' 回、間 ' + iv + ' f、込め直し ' + (big.length ? mode(big) : '—') + ' f、1 回の弾 ' + mode(per) + '、40 px の的の減り ' + Math.round(99999 - en.hp) + '、撃った側 ' + dv.toFixed(2) + ' m/s'); }

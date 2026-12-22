@@ -4,7 +4,7 @@ let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 
 // 敵のいない任務の世界に、選んだ武器 1 つを持って立つ
 const mk = (nm, stage = 'l2:1') => { const w = play(stage), m = w.m, s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.act = []; w.enemies.length = 0; m.wv = S.l2Arms([].concat(nm)); for (let i = 0; i < 90; i++) frame(w, {}); w.shots.length = 0; return { w, m, s }; };
 const mine = w => w.shots.filter(b => b.own), foot = m => Math.min(...m.feet.map(f => f.y)), r2 = v => Math.round(v * 100) / 100;
-const put = (w, x, y, hp = 9999, hr = 10) => { const e = { type: 'l2fly', ext: 1, h: 'x', par: 0, hp, hp0: hp, hr: [hr * PX, hr * PX], x, y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0 }; w.enemies.push(e); return e; };
+const put = (w, x, y, hp = 9999, hr = 10) => { const e = { type: 'l2fly', ext: 1, h: 'x', par: 0, hp, hp0: hp, hb: S.pxBoxes([hr * PX, hr * PX], 1), x, y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0 }; w.enemies.push(e); return e; };
 // 1. 出る数・所・向き・減り（原作：検証 296.2 の表。道具 l2pmsl.py で 41・42・59・60 を撃ち直して同じ）。押し続けても 1 回
 for (const [nm, n, deg] of [['MSL.45-A', 1, '22.5'], ['MSL.47-A', 2, '90・84.4'], ['MSL.55-XP', 2, '90・84.4'], ['MSL.100-S', 8, '90・85.8・81.6・77.3・73.1・68.9・64.7・60.5'], ['RL-V4', 4, '0・0・0・0']]) {
   const { w, m } = mk(nm), mag = m.wv.ws[nm].mag, up = Math.round((m.y - foot(m)) / PX) >= 0; frame(w, { fire: true, aimX: m.x + 30, aimY: m.y + 30 });

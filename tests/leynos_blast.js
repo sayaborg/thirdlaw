@@ -2,7 +2,7 @@
 const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.LY_PX; let bad = 0;
 const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) { bad++; process.exitCode = 1; } };
 const mk = (ph = 0) => { const w = play('t:flat'), m = w.m; w.enemies.length = 0; m.wv = S.leynosArms([1]); S.setGame(w, 'l'); S.fullHp(w, 1000); for (let f = 0; f < 60 || S.clockOf(w) % 16 !== ph; f++) frame(w, { mx: 0, aimX: m.x + 50, aimY: m.y }); return { w, m, lost: () => Math.round((m.hpMax - m.hp) / w.dmgJ * 100) / 100 }; };
-const foe = (w, x, y, o = {}) => { const e = Object.assign({ type: 'fly', ext: 1, hp: 50, hp0: 50, hr: [12 * PX, 12 * PX], x, y, ly: 1 }, o); w.enemies.push(e); return e; };
+const foe = (w, x, y, o = {}) => { const e = Object.assign({ type: 'fly', ext: 1, hp: 50, hp0: 50, hb: S.pxBoxes([12 * PX, 12 * PX], 1), x, y, ly: 1 }, o); w.enemies.push(e); return e; };
 const go = (w, n, f) => { for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: w.m.x + 50, aimY: w.m.y }); if (f) f(i); } };
 { // 倒した敵の爆発：自機に重なれば自機から、離れていれば隣の敵から
   const kill = (d, near) => { let out = [], n = 0; for (let k = 0; k < 12; k++) { const { w, m, lost } = mk(k), e = foe(w, m.x + d * PX, m.y, { hp: 0 }), q = near ? foe(w, m.x + d * PX, m.y) : null; w.seed = k * 7919 + 1; S.felled(w, e); go(w, 60); out.push([lost(), q ? Math.round(50 - q.hp) : 0]); n = Math.max(n, w.blasts.length); } const g = i => [Math.min(...out.map(o => o[i])), Math.max(...out.map(o => o[i]))].join('〜'); return { me: g(0), foe: g(1), left: n }; };
@@ -14,7 +14,7 @@ const go = (w, n, f) => { for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: 
   const at = (row, dx = 0) => { const r = []; for (let k = 0; k < 16; k++) { const { w, m, lost } = mk(k); S.blastAdd(w, row, m.x + dx * PX, m.y); go(w, 60); r.push(lost()); } return [Math.min(...r), Math.max(...r)]; };
   const rock = at('lyrock'), mine = at('ly3'), far = at('ly9', 200); say(rock.join() === '4,4' && mine[1] >= 1 && mine[1] <= 6 && far.join() === '0,0', '動かずに中心にいた時：落ちる物の爆発 ' + rock.join('〜') + '（原作 4）、機雷・番人の爆発 1 組 ' + mine.join('〜') + '（機雷の実測 1〜2）、離れた番人の爆発 ' + far.join('〜')); }
 { // 味方にも当たる。順は自機 → 味方 → 敵
-  const { w, m } = mk(), a = foe(w, m.x + 200 * PX, m.y, { ally: 1, hr: [40 * PX, 40 * PX] }), b = foe(w, m.x + 200 * PX, m.y, { hr: [40 * PX, 40 * PX] }); S.blastAdd(w, 'ly8', a.x, a.y); go(w, 50); say(a.hp === 46 && b.hp === 50, '重なった味方と敵：味方 ' + a.hp + '・敵 ' + b.hp + '（50 から。味方だけが減る）'); }
+  const { w, m } = mk(), a = foe(w, m.x + 200 * PX, m.y, { ally: 1, hb: S.pxBoxes([40 * PX, 40 * PX], 1) }), b = foe(w, m.x + 200 * PX, m.y, { hb: S.pxBoxes([40 * PX, 40 * PX], 1) }); S.blastAdd(w, 'ly8', a.x, a.y); go(w, 50); say(a.hp === 46 && b.hp === 50, '重なった味方と敵：味方 ' + a.hp + '・敵 ' + b.hp + '（50 から。味方だけが減る）'); }
 { // 火の付いた破片：8 回に 1 回。20 f の間 4 f ごとに爆発を残す
   const { w, m } = mk(); let n = 0; for (let i = 0; i < 4000; i++) { w.blasts.length = 0; S.blastAdd(w, 'lyd', 0, 0); if (w.blasts.some(b => b.B.drop)) n++; } w.blasts.length = 0; S.blastAdd(w, 'ember', m.x + 300 * PX, m.y + 60 * PX); w.blasts[0].vx = 2; const all = new Set(); go(w, 30, () => w.blasts.forEach(b => b.B.drop || all.add(b))); say(Math.abs(n / 4000 - 1 / 8) < 0.02 && all.size === 5, '火の付いた破片：' + (n / 40).toFixed(1) + '%（原作 12.5%）、残した爆発 ' + all.size + ' つ（原作 5）'); }
 { // ヴァルケンとレイノス2 では絵だけ
