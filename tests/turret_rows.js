@@ -1,0 +1,14 @@
+// ヴァルケンの固定砲台（種類 0A。副番号ごとの行）と円盤（種類 18）の撃ち方（検証 369。試作 391）。node tests/turret_rows.js
+//  自機を砲台のまわり（半径 90 px）で 700 f かけて一周させ、撃った間・角・弾の出た所を原作の行と比べる
+const A = require('../src/sim.js'), { play } = require('./world.js'), D = require('../src/data.js'), PX = A.PXM;
+const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) process.exitCode = 1; };
+const ROW = { 4: [208, 36], 6: [208, 36, 0xB0, 0x50], 8: [208, 36, 0x80, 0xC0], 10: [208, 36, 0x40, 0x80], 12: [64, 40, 0xC0, 0x10], 14: [96, 40, 0xF0, 0x40], 16: [72, 40, 0x70, 0xC0], 18: [96, 40, 0x40, 0x90] };   // 副番号 → 間 f・出る所 px・端の角（0＝上、時計回り、256 で 1 周）
+const deg = (x, y) => ((Math.atan2(x, y) * 128 / Math.PI) % 256 + 256) % 256;
+function around(w, e, step) { const L = []; for (let f = 0; f < 1400; f++) { const a = f / 700 * 2 * Math.PI, m = w.m; m.x = e.x + 90 * PX * Math.cos(a); m.y = e.y - 90 * PX * Math.sin(a); m.vx = m.vy = 0; w.shots.length = 0; const y0 = m.y > e.y; step(w, e, 1 / 60); for (const s of w.shots) L.push({ f, a: deg(s.vx, s.vy), d: Math.hypot(s.x - e.x, s.y - e.y) / PX, up: y0 }); } return L; }
+for (const [st, sc] of [['v:0', D.STAGE1], ['v:2', D.STAGE3 && D.STAGE3.out]]) { if (!sc) continue; const n = {}, bad = [];
+  for (const o of sc.objs.filter(o => o[0] === 0x0A)) { const w = play(st, { enter: false }), R = ROW[o[3]], e = { type: 'turret', x: w.m.x, y: w.m.y + 5, hp: 72, hp0: 72, sub: o[3] }; w.ghost = true; const L = around(w, e, A.KINDS._.step), span = R[2] == null ? 256 : (R[3] - R[2]) & 255; n[o[3]] = (n[o[3]] || 0) + 1;
+    if (!(L.length === Math.floor(1399 / R[0]) && L.slice(1).every((q, i) => q.f - L[i].f === R[0]) && L.every(q => (R[2] == null || ((q.a - R[2]) % 256 + 256) % 256 <= span) && Math.abs(q.d - R[1]) < 0.5))) bad.push(o[3] + ':' + JSON.stringify(L.slice(0, 3))); }
+  say(!bad.length, st + ' の固定砲台：副番号ごとの数 ' + JSON.stringify(n) + '、間・向きの範囲・弾の出る所が行のとおり' + (bad.length ? '……違う ' + bad.slice(0, 2).join(' ') : '')); }
+{ const w = play('v:0', { enter: false }), e = { type: 'turret', x: w.m.x, y: w.m.y + 5, hp: 72, hp0: 72, sub: 4 }; w.ghost = true; A.setSolids([[e.x + 60 * PX, e.x + 70 * PX, e.y + 200 * PX, e.y - 200 * PX]]); let n = 0; for (let f = 0; f < 420; f++) { w.m.x = e.x + 90 * PX; w.m.y = e.y; w.shots.length = 0; A.KINDS._.step(w, e, 1 / 60); n += w.shots.length; } say(n === 2, '間に壁があっても撃つ：420 f に ' + n + ' 発（原作 2）'); }
+{ const w = play('v:0', { enter: false }), e = { type: 'saucer', x: w.m.x, y: w.m.y + 8, hp: 1 }; w.ghost = true; const K = A.KINDS.saucer, L = around(w, e, (w, e, dt) => { const x = e.x, y = e.y; K.step(w, e, dt); for (const s of w.shots) { s.x -= e.x - x; s.y -= e.y - y; } e.x = x; e.y = y; }), up = L.filter(q => q.up);
+  say(L.length === 9 && L.slice(1).every((q, i) => q.f - L[i].f === 140) && up.length > 2 && L.every(q => q.a >= 0x30 - 0.01 && q.a <= 0xCF + 0.01), '円盤：1400 f に ' + L.length + ' 発（140 f ごと）、自機が上の時 ' + up.length + ' 発、向き ' + L.map(q => q.a.toFixed(0)).join('・') + '（原作 48〜207）'); }
