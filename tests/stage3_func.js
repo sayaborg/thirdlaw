@@ -54,7 +54,7 @@ const out = [];
   out.push('通路のミサイル：' + r.join('／'));
 }
 { // 脚の多い敵（種類 52。解析 81）：歩く 96 f・撃つ 80 f（24・32・40・48 f 目に 4 発）、64 f ごとに向き、256 f ごとに跳ぶ
-  const w = mkw('inn'), s = w.st, m = w.m; w.god = true; put(w, 1010, 1016); run(w, 0.5, () => ({})); const X0 = m.x, Y0 = m.y;   // 自機はその場に置いておく（〔訂正 試作 348〕前は撃たれて流れ、敵が画面の外に出ていた。画面の外の弾は消える）
+  const w = mkw('inn'), s = w.st, m = w.m; w.god = true; put(w, 1060, 1016); run(w, 0.5, () => ({})); const X0 = m.x, Y0 = m.y;   // 自機はその場に置いておく（〔試作 389〕前の x 1010 は敵の止まる所と 29 px しか離れず、弾が出たその拍に当たって数えられなかった。〔訂正 試作 348〕前は撃たれて流れ、敵が画面の外に出ていた。画面の外の弾は消える）
   const e = w.enemies.find(q => q.art === 's3walk' && Math.abs(s.mx(q.x) - 936) < 200); let shots = 0, jumps = 0, vmax = 0, ph = e ? e.ph : -1, chg = [], air = false;
   if (e) for (let f = 0; f < 60 * 12; f++) { const seen = new Set(w.shots); run(w, 1 / 60, () => ({})); m.x = X0; m.y = Y0; m.vx = m.vy = 0; if (e.hp <= 0) break; shots += w.shots.filter(o => !seen.has(o) && !o.own && Math.hypot(o.x - e.x, o.y - e.y) < 16 * PX).length; const gr = e.wv !== undefined ? e.grounded : e.w && e.w.m.feet.some(q => q.st !== 'AIR'), v = e.wv !== undefined ? Math.abs(e.wv) : e.w ? Math.abs(e.w.m.vx) / (S.PXM * 60) : 0; vmax = Math.max(vmax, v); if (e.ph !== ph) { chg.push(f); ph = e.ph; } if (!gr && !air) jumps++; air = !gr; }
   const per = chg.slice(1).map((f, i) => f - chg[i]);

@@ -61,6 +61,7 @@ need leynosdata vscenes; echo "== 物理の機体の出方（検証 352。試作
 need leynosdata vscenes; echo "== 倒されずに消える物の、消える所と時間（検証 353。試作 380）"; node leave.js
 need leynosdata vscenes; echo "== レイノスの機体の種類の表（検証 354・355.4。試作 381）"; node leynos_unit.js
 need vscenes; echo "== 着地で止まる（ヴァルケンの敵の機体。検証 359.1。試作 384）"; node land_hold.js
+need vscenes; echo "== 着地から 256 f ごとに跳ぶ（ヴァルケンの敵の機体。検証 367。試作 389）"; node jump_beat.js
 need leynosdata; echo "== レイノスの面の進行（2 面目以降）"; node leynos_stages.js --case=0
 need leynosdata; node leynos_stages.js --case=1
 need leynosdata; node leynos_stages.js --case=2
