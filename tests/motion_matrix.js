@@ -39,21 +39,9 @@ const TERRAIN = {
   段: () => { const a = [[-XEND, X0, 0, -50, 0]]; for (let i = 0, x = X0; x < X1; i++, x += STEP_W) a.push([x, x + STEP_W, (i + 1) * STEP_H, -50, 0]); a.push([X1, XEND, a[a.length - 1][2], -50, 0]); return a; },
 };
 
-// ── 関節の角度（tests/joint_range.js の legAngles と同じ式。自機 3 作とも順関節）──
+// ── 関節の角度（画面の絵と同じ計算。src/sim.js の legPose）──
 const LIM = { hip: [-90, 90], knee: [0, 150], ankle: [-60, 60] };
-function legAngles(m, ft) {
-  const P = m.P, c = Math.cos(m.th), s = Math.sin(m.th), f = m.facing;
-  const hj = [m.x + c * P.hip[0] * f - s * P.hip[1], m.y + s * P.hip[0] * f + c * P.hip[1]];
-  const L1 = P.thigh, L2 = P.shin; let ax = ft.x, ay = ft.y + P.ankle; const dx = ax - hj[0], dy = ay - hj[1], d = Math.hypot(dx, dy) || 1e-6;
-  const dd = clamp(d, L2 - L1 + 0.03, L1 + L2 - 0.008); if (dd !== d) { ax = hj[0] + dx / d * dd; ay = hj[1] + dy / d * dd; }
-  const beta = Math.atan2((ax - hj[0]) * f, hj[1] - ay), a1 = beta + Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1));
-  const kx = hj[0] + L1 * Math.sin(a1) * f, ky = hj[1] - L1 * Math.cos(a1); let a2 = Math.atan2((ax - kx) * f, ky - ay), A1 = a1;
-  if (ft.st === 'AIR' || m.getup > 0 || Math.abs(wrap(m.th)) >= 0.9) { const tb = m.th * f; A1 = tb + clamp(wrap(a1 - tb), -Math.PI / 2, Math.PI / 2); a2 = A1 - clamp(wrap(A1 - a2), 0, 150 * Math.PI / 180); }
-  let droop = 0;
-  if (ft.st === 'AIR') { const gap = (ay - P.ankle) - S.groundAt(ax, ay + 0.1); droop = clamp((gap - 0.15) / 0.9, 0, 1); }
-  const footRot = droop * (a2 + 0.3529 - 1.25);
-  return { hip: deg(wrap(A1 - m.th * f)), knee: deg(Math.abs(wrap(a2 - A1))), ankle: deg(wrap(footRot - a2)) };
-}
+function legAngles(m, ft) { const q = S.legPose(m, ft); return { hip: deg(q.hip), knee: deg(q.knee), ankle: deg(q.ankle) }; }
 
 // ── 1 回動かす ──
 const IN0 = { mx: 0, my: 0, walk: false, jump: false, jumpPressed: false, crouch: false, dash: false, fire: false, cannon: false, hit: false, aimX: null, aimY: null };
