@@ -18,7 +18,7 @@ const BODY = {   // 胴体座標（重心が原点、x は向きで反転）。�
 };
 const B = {
   M: 5240, gyr: 1.232,    // 胴体の質量 [kg]（脚は質量なし）と、回りの半径 [m]（慣性 I ＝ M × gyr²）
-  stance: 0, rollLean: 0.9, rollLeanMax: 0.85, rollHalf: 0.8, rollShift: 0.9, rollReach: 0.9,   // ローラー：傾き（釣り合う傾きの倍）と上限 [rad]、両足の間の半分 [m]、加速の時に足を後ろへ置く割合、脚の届く範囲のうち使う割合
+  rollLean: 0.9, rollLeanMax: 0.85, rollHalf: 0.8, rollShift: 0.9, rollReach: 0.9,   // ローラー：傾き（釣り合う傾きの倍）と上限 [rad]、両足の間の半分 [m]、加速の時に足を後ろへ置く割合、脚の届く範囲のうち使う割合
   kz: 116.9, cz: 19.34, kzRoll: 38.96, czRoll: 8.058,   // 脚のばね [1/s²] と減衰 [1/s]（質量 1 kg あたり）
   kp: 58.44, kd: 12.89,   // 立っている時の姿勢の戻し [1/s²]・[1/s]
   aWalk: 13, kv: 7.252,
@@ -39,7 +39,7 @@ const B = {
   mu: [1.5, 1.2], // 摩擦 [静止, 動]
   hRiseV: [3.102, 0.2417], hRiseK: 4.835, // 沈んだ腰を立ち姿へ戻す速さ [m/s]：上限、下限（目標に着く時）、残りの高さに比例する分 [1/s]
   jMargin: 0.154, hDrop: 0.231, gProbe: 0.77, floorGone: 0.924, footReset: 3.08, nearPad: 0.462, stepMax: 1.232, stepReach: 1.54, footUp: 0.462, swingLift: 0.462, landTol: 0.308, landV: 1, // 脚の決まりの長さ [m]
-  rollFootV: 9.24, airFootV: 46.2, vWin: 1.489, vSpread: 1.861, // 速さ [m/s]
+  rollFootV: 9.24, airFootV: 46.2, vWin: 1.489, // 速さ [m/s]
   kBot: 584.4, cBot: 48.35, kWall: 974, cWall: 48.35, // 底づき・地形の当たりのばね [1/s²]・減衰 [1/s]
 };
 // ── 武器なしのバルカンと主砲（どの機体も同じ武器。前は値の組の jMG・vMG・cdMG・spMG・dmgMG と jCN・cdCN・dmgCN。設計の見直し 12）──
@@ -97,7 +97,7 @@ let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面�
 //  〔訂正〕試作 193 から見直し 64 までは作品どうしの比だけを合わせていて、短い跳びで原作の 55〜78% の高さだった。押す長さでも変わらなかった
 // 歩きの最高速は、どの組も原作の px／フレーム × 1 px の長さ（walk）。ヴァルケンの自機は 1.125 px／フレーム（表 $83:83C4）＝ 9.45 m/s（2026-12-16 案 C。前は基準の値 B.vWalk ＝ 重力で変わる 9.18 m/s）
 // ヴァルケンの敵の跳ぶ力：[原作の跳ぶ速さ（px／フレーム。値の組の ＋16。検証 115.1。プ＋実）, 試作の跳ぶ力]。LY_JUMP と同じ形（求め方も同じ tools/fit_jump.js）
-const VK_JUMP = { suit: [4.10, 12.2], walker: [4.10, 7.4], s3walk: [3.10, 7.1], v102: [2.10, 3.7] };
+const VK_JUMP = { suit: [4.10, 12.2], walker: [4.10, 7.4], s3walk: [3.10, 7.1], v102: [2.10, 3.3] };
 // 敵と味方の機体の噴射の残り [使い切る秒, 地上で戻る秒]：原作の敵は自機の残りの数えを使わない（検証 324.4。プ）。長さの限りは読めていないので、試作の値のまま【仮】
 const EN_FUEL = [2.5, 1.5];
 const PDEF = {
@@ -158,13 +158,18 @@ const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
     if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = r.hStand - r.hCrouch; r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) [r.fuelT, r.fuelRe] = d.fuel; if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
-    r.spike = d.spike || r.spike || 0; r.hRoll = rollH(r); PSETS[k] = r; }
+    r.spike = d.spike || r.spike || 0; r.hRoll = rollH(r); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
 //  これより低いと、後ろへ伸ばす途中で足首の範囲を超え、かかとが浮いて支えが前へ狭まる（加速が落ちる）。立つ高さより高くはしない（設計の見直し 61。前は絵の 15 px で、浮いたかかとでも支えていた）
+// 足を置いてよい、いちばん前の所（股関節から、向いている側へ m）：腰の高さ h で、それより前だと足首が範囲を超え、足裏を平らに置けない（かかとだけで立つ）。
+//  逆関節は膝が後ろにあるので、足を前へ出すほど脛が寝る。かかとだけだと前へ押されて、止まるために前へ出した足が逆に機体を前へ進める（設計の見直し 89）。正関節は膝が前にあり、この限りに届かない（無限）
+function footMax(P, h) { const a = -P.jAnkle[0], dy = h - P.ankle - P.shin * Math.cos(a), q = P.thigh * P.thigh - dy * dy; return P.knee < 0 && q > 0 ? P.shin * Math.sin(a) - Math.sqrt(q) : Infinity; }
+// 床に着く時の足：歩きより速い勢いなら、入力がなくても車輪で受けて全力で止める（足では追いつけない）。着地する時も、床に立って出る敵も同じ（設計の見直し 89）
+const landOn = (P, vx) => Math.abs(vx) > 1.15 * P.vWalk ? 'RL' : 'ST';
 function rollH(P) { return Math.min(P.hStand, P.ankle + P.shin * Math.cos(P.jAnkle[1]) + P.thigh); }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
-const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'vSpread', 'hRiseV', 'hRiseK'], '-0.5': ['kCap', 'tSwing'], '-1': ['leanK'] };
+const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK'], '-0.5': ['kCap', 'tSwing'], '-1': ['leanK'] };
 function setWorld(g) {
   G = g;
   for (const key in BASE) delete BASE[key];   // 前の値を残さない（機体の組だけにある欄が基準へ混ざらないように）
@@ -355,7 +360,7 @@ function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 
     m: {
       P: mp,   // 機体の値の組（段階 3：機体の値は機体に持つ。物理の関数は m.P を読む）
       x: 0, y: mp.hStand - mp.hip[1], vx: 0, vy: 0, th: 0, om: 0, facing: 1, aim: 0,
-      feet: [{ x: -mp.stance, y: 0, st: 'ST', t: 0, x0: 0 }, { x: mp.stance, y: 0, st: 'ST', t: 0, x0: 0 }],
+      feet: [{ x: mp.hip[0] + mp.standX, y: 0, st: 'ST', t: 0, x0: 0 }, { x: mp.hip[0] + mp.standX, y: 0, st: 'ST', t: 0, x0: 0 }],
       jump: false, jumpT: 0, legPhi: 0, legOm: 0, ign: null, ignT: 0, acmd: 0, aAct: 0, vcmd: 0, downT: 0, steps: 0, getup: 0, gu: null, hp: 0, hpMax: 0, chips: 0, lv: 1, fuel: 1, cdMG: 0, cdCN: 0, rc: 0, rcv: 0, boost: false, gim: 0,
       dbg: { p: 0, pReq: 0, Fx: 0, Fy: 0, lo: 0, hi: 0, slip: false, cp: 0, sup: 2 },
       ev: [], // このステップで起きた出来事（描画・効果用。物理の 1 刻みごとに消える。原作のフレームの拍子で考える操縦者は見ないで、数え steps を見る）
@@ -987,7 +992,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     const gG = Math.max(gnd(q.x, q.y + 2), -1e3);
     m.th = q.th * (1 - k); m.y = q.y + (gG + P.hStand - P.hip[1] - q.y) * k; m.x = q.x;
     m.vx = m.vy = m.om = 0; m.vcmd = 0; m.boost = false; m.dbg.sup = 2; m.dbg.Fy = 0; m.dbg.slip = false; m.dbg.cp = m.x;
-    m.feet.forEach((f, i) => { f.x = m.x + (i ? 1 : -1) * P.stance; f.y = Math.max(gnd(f.x, m.y), gG); f.st = 'ST'; });
+    m.feet.forEach(f => { f.x = m.x + m.facing * (P.hip[0] + P.standX); f.y = Math.max(gnd(f.x, m.y), gG); f.st = 'ST'; });
     stepShots(w, frame(m), dt);
     return;
   }
@@ -1240,12 +1245,13 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       let Fr = len > f.L ? -Math.min(mf * 600, Math.max(0, mf * 3600 * (len - f.L) + mf * 120 * (rvx * ux + rvy * uy))) : 0;
       if (magOn) Fr = -clamp(mf * 3600 * (len - f.L) + mf * 120 * (rvx * ux + rvy * uy), -mf * 600, mf * 600); // 磁石の靴で床を待つときは、脚を伸ばしたまま保つ（膝の力。反作用は胴体）
       let th_ = -Il * (i ? 0.7 : 0.5) * wr;                                 // 股関節のまさつ（左右で少し変えてあり、ばらばらに揺れる）
-      // 地面が近づいたら（あと 0.3 秒ほどで届く）脚を股関節の真下へ構える。脚を動かす力なので、胴体も逆に回される
+      // 地面が近づいたら（あと 0.3 秒ほどで届く）脚を股関節の立つ所（ふつうは真下）へ構える。脚を動かす力なので、胴体も逆に回される
       const gap = hipP[1] - P.lAir - gnd(hipP[0], hipP[1]);
       // 試作 189：磁石の届く床があって、ほとんど止まっているとき（離れる速さ 0.5 m/s 未満）も構える。前は「下へ動いているとき」だけで、床に足先が触れたまま脚が斜めで止まると、いつまでも着地できなかった（ヴァルケン場面 5 の甲板）
       const appr = m.vy < 0 || (magN && m.vy < 0.5);
+      const aStand = Math.asin(m.facing * P.standX / P.lAir);   // 立つ所（値の組の standX）へ向ける
       const near = (appr && (gM > 0 || magOn)) ? clamp(1.6 - gap / (0.3 * Math.max(0, -m.vy) + P.nearPad), 0, 1) : 0;
-      if (near > 0) th_ += Il * (-260 * near * a - 26 * near * wl);
+      if (near > 0) th_ += Il * (-260 * near * (a - aStand) - 26 * near * wl);
       if (Math.abs(pr) > P.jHip[1]) th_ += Il * (-400 * (pr - Math.sign(pr) * P.jHip[1]) - 40 * wr); // 股関節の可動域（胴体に対して ±90°）の端
       const Ft = th_ / len, Fx = Fr * ux + Ft * tx_, Fy = Fr * uy + Ft * ty_;
       let gx = 0, gy = 0;                                                   // 足が地面に当たったとき（倒れているときなど）
@@ -1289,9 +1295,9 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   }
   // 蹴り出し：加速したいときは足を後ろへ引いて置き、止まりたいときは前へ出して置く。
   // 地面を押せるのは足裏の中だけなので、重心より後ろに支えがないと強く蹴れない（前へ出せば強く踏ん張れる）
-  const lead = clamp(m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes), -P.leadMax, P.leadMax);
-  const spread = 1 - clamp(Math.abs(m.vx) / P.vSpread, 0, 1);
-  const off = i => (i ? 1 : -1) * P.stance * spread; // 止まっているときは片足を後ろ、片足を前に置いて立つ
+  //  足を置く所 at（股関節から）は、足裏を平らに置ける所まで（上の footMax。設計の見直し 89）。後ろ向きに進む時は、着いている間に体が下がった分だけ足が前に残るので、その分も引く
+  const lead = clamp(m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes), -P.leadMax, P.leadMax), hNow = clamp(hp[1] - (sup.length ? D.ys : gnd(hp[0], hp[1])), P.hCrouch, P.hStand);
+  const at = m.facing * Math.min(m.facing * lead, footMax(P, hNow) + Math.min(0, m.facing * m.vx) * P.tSwing);
   // 機体が、足もとの床の面から離れていく速さ（床の面に直角でなく縦で測る。坂は床の傾き、動く床は床の速さを引く）。これが landV より速い間は、足が床に触れても着地にしない：
   //  力を抜いて伸びた脚が床をかすめるだけで、体を支えない（設計の見直し 64。前は、すり抜け足場でだけ見ていた）
   const leaving = (f, y) => { const r = groundRect(f.x, y + 0.05, m.ign), v = rectV(r); return m.vy - v[1] - (m.vx - v[0]) * (r && r[5] !== undefined ? (r[6] - r[5]) / (r[1] - r[0]) : 0); };
@@ -1312,7 +1318,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     } else if (f.st === 'SW') {
       const rem = (1 - f.t) * P.tSwing; // 着地までの残り時間
       f.t = rem <= dt ? 1 : f.t + (1 - f.t) * dt / rem;
-      const xt = clamp(hp[0] + m.vx * rem + lead + off(i), hp[0] - P.stepReach, hp[0] + P.stepReach);
+      const xt = clamp(hp[0] + m.vx * rem + at, hp[0] - P.stepReach, hp[0] + P.stepReach);
       const k = f.t * f.t * (3 - 2 * f.t);
       let gT = Math.max(gnd(xt, hp[1] - P.footUp), hp[1] - P.lAir - 1), xT = xt;   // 足場が無いか、脚の届かない下にある時は、届かない深さで止める（着けずに宙へ離れる）。〔訂正 設計の見直し 72〕前は崖の下の床まで足を運び、脚が何十 m も伸びていた
       if (gT > f.y0 + stepMax) { if (sup.length) m.wallN = -Math.sign(xt - f.x0); xT = f.x0; gT = f.y0; }         // 段差が高すぎる → その場に下ろす。足だけが当たる段も、進めない壁として同じ印に出す（試作 390）
@@ -1326,9 +1332,8 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       f.x += m.vx * dt + clamp(tx - f.x, -P.airFootV * dt, P.airFootV * dt);
       const gA = gnd(f.x, Math.max(hp[1] - P.footUp, yPrev));   // 見る床は、腰より下の床と、足が今まで上にいた床。〔訂正 設計の見直し 73〕前は腰の高さだけで見ていて、天井に頭を打って脚が畳まれたまま落ちると、足より先に腰が床を越え、すり抜け足場を通り抜けて落ちた
       f.y = (gM > 0 || magN) ? Math.max(gA, ty) : ty;
-      if ((gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(tx - f.x) < P.landTol && Math.abs(ph) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。前は溜めの間ずっと着けず、0.7 秒宙に浮いたまま終わった。設計の見直し 64）
-        // 歩きより速い勢いで着地したら、入力がなくても車輪で受けて全力で止める（足では追いつけない）
-        f.y = gA; f.st = (inp.dash || Math.abs(m.vx) > 1.15 * P.vWalk) ? 'RL' : 'ST'; m.ev.push('land');
+      if ((gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(tx - f.x) < P.landTol && Math.abs(ph - Math.asin(m.facing * P.standX / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。前は溜めの間ずっと着けず、0.7 秒宙に浮いたまま終わった。設計の見直し 64）
+        f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, m.vx); m.ev.push('land');
       }
     }
   });
@@ -1337,7 +1342,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   else if (allRL && !inp.dash && Math.abs(wrap(m.th)) < 0.3 && Math.abs(m.vx) < (inp.mx * m.vx > 0 ? 1.08 : 0.95) * P.vWalk) { for (const f of feet) f.st = 'ST'; }
   else if (allST && (!m.jump || (m.jPrep && !m.jLow))) {
     let worst = -1, we = P.stepThr;
-    feet.forEach((f, i) => { const e = Math.abs(f.x - (hp[0] + lead + off(i))); if (e > we) { we = e; worst = i; } });
+    feet.forEach((f, i) => { const e = Math.abs(f.x - (hp[0] + at)); if (e > we) { we = e; worst = i; } });
     if (worst >= 0) release(feet[worst], worst);
   }
 
@@ -1419,7 +1424,7 @@ function hangOn(en, em, EP, dt) { const H = en.hang, p = H.to;
 const IDLE = { mx: 0, jump: false };
 function landHold(en, em, L, dt) { if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
   if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) { en.hold = L.hold / 60; en.tLand = 0; } en.vDown = null; }
-  if (en.hold > 0) { en.hold -= dt; return true; } return false; }
+  if (en.hold > 0) { en.hold -= dt; en.held = null; return true; } return false; }   // held：宙で考えた入力（heldPerFrame）は捨て、止まり終えたら考え直す。残すと、宙で押し続けていた跳ぶを、止まり終えた時に押し直したことになる（設計の見直し 89）
 const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
 function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
@@ -1428,7 +1433,7 @@ function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     // 出し方の決まり 1 つ〔試作 379〕：出す側は位置と速さ（vx0・vy0 m/s、上が＋）だけを渡す。足もとが地面より上にあれば宙に、地面に着いているか埋まっていれば地面に立って出る（検証 352.6）。床へ引く力が無い所では、step の決まりで足がすぐ宙になる（〔訂正 試作 406〕405 ではここに重力の条件を置いていた）。
     //  前は印 air を付けた物だけを宙に出していて、付け忘れた物が次の拍に真下の地面へ移っていた。cen の物の en.y は胴の中心、ほかは足もと
     const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, g = groundAt(en.x, f0 + up), em = sw.m, on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：胴の中心から見下ろした地面。〔訂正 試作 353〕前は自機だけの壁（場の限界）の底に立って出ることがあった
-    em.x = en.x - EP.hip[0]; em.y = fy + up; em.feet.forEach(f => { f.x = en.x; f.y = fy; f.st = on ? 'ST' : 'AIR'; if (!on) { f.phi = 0; f.om = 0; } });
+    em.x = en.x - EP.hip[0]; em.y = fy + up; em.feet.forEach(f => { f.x = en.x + em.facing * EP.standX; f.y = fy; f.st = on ? landOn(EP, en.vx0 || 0) : 'AIR'; if (!on) { f.phi = 0; f.om = 0; } });
     // 出す所が地形の中なら、縦に一番近い、体の入るすき間へ移す（設計の見直し 88）：めりこんだ体を当たりのばねが押し出すと、入れていない勢いがつく（ステージ2 の種類 28 が 18000 px 上まで飛んだ）
     //  立って出る物は、床の段や坂に足がかかるのは普通なので、胴の中心か頭が地形の中の時だけ
     const [lo, hi] = wayTo(em, em.x), stuck = on ? solidAt(em.x, em.y) || solidAt(em.x, em.y + EP.head) : em.y < lo || em.y > hi;
