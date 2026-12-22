@@ -68,17 +68,17 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
     if (was === 'in') { if (b.sx === px - 1) n++; ys.add(b.sy); } if (b.aim === 'grab' && b.sx === px) still++; }
   const yl = [...ys], ok = x0 !== null && n === 96 && Math.min(...yl) >= 297 && Math.max(...yl) <= 304 && yl.length > 4 && still > 20 && /機動兵器/.test(said || '') && wait.startsWith('wait・横 181');
   console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの出てくる段：遠い間 ' + wait + '、近づいて始まり横 ' + x0 + '、左へ 1 px の f ' + n + '（原作 96）、縦 ' + Math.min(...yl) + '〜' + Math.max(...yl) + '（原作 297〜304）、止まった f ' + still + '、会話「' + said + '」'); if (!ok) process.exitCode = 1; }
-const { play, frame } = require('./world.js'), flow = w => { w.enter = null; S2.release(w); w.m.vx = w.refVx; };   // 打ち出しを終えて画面と同じ速さで流れている所から始める（試作 343）
+const { play, frame, GM } = require('./world.js'), flow = w => { w.enter = null; S2.release(w); w.m.vx = w.refVx; };   // 打ち出しを終えて画面と同じ速さで流れている所から始める（試作 343）
 { // 画面の端（検証 192。試作 301）：画面送りの間、自機は横 16〜240・縦 40〜192 の見えない壁で止まり、やられない。置いていかれて横 8 未満でやられる
   const go = (mx, my) => { const w = play('v:1'), s = w.st; s.next = 1e9; w.enemies = []; flow(w); S2.all().length = 0; let lo = [1e9, 1e9], hi = [-1e9, -1e9];   // 地形を外して壁だけを見る（次に init した時に作り直される）
-    for (let f = 0; f < 300; f++) { for (let k = 0; k < F; k++) { S.step(w, inp({ mx, my }), DT); S2.step(w, DT); w.enemies = []; w.shots = []; }
+    for (let f = 0; f < 300; f++) { for (let k = 0; k < F; k++) { GM.tick(w, inp({ mx, my })); w.enemies = []; w.shots = []; }
       const x = S2.sx(s, w.m.x), y = S2.sy(s, w.m.y); lo = [Math.min(lo[0], x), Math.min(lo[1], y)]; hi = [Math.max(hi[0], x), Math.max(hi[1], y)]; }
     return { lo, hi, hp: w.m.hp, lost: s.lost }; };
-  const L = go(-1, 0), R = go(1, 0), U = go(0, 1), D = go(0, -1), E = S2.EDGE.move;
-  const ok = [L, R, U, D].every(r => r.hp > 0 && !r.lost) && L.lo[0] >= E[0] && L.lo[0] < E[0] + 16 && R.hi[0] <= E[1] && R.hi[0] > E[1] - 16 && U.lo[1] >= E[2] && U.lo[1] < E[2] + 24 && D.hi[1] <= E[3] && D.hi[1] > E[3] - 24;
+  const L = go(-1, 0), R = go(1, 0), U = go(0, 1), D = go(0, -1), E = [...S.GAME_U.v.stop, ...GM.STAGES['v:1'].stopY];
+  const ok = [L, R, U, D].every(r => r.hp > 0 && !r.lost) && [L.lo[0], R.hi[0], U.lo[1], D.hi[1]].every((v, i) => Math.abs(v - E[i]) < 4);
   const { w, s, m } = (() => { const w = play('v:1'), s = w.st; s.next = 1e9; w.enemies = []; flow(w); return { w, s, m: w.m }; })();
-  m.x = S2.X(s.camL + 12); for (let k = 0; k < F; k++) { S.step(w, inp({}), DT); S2.step(w, DT); } const wall = s.walls[0].on; let f8 = -1;
-  for (let f = 0; f < 120 && f8 < 0; f++) { for (let k = 0; k < F; k++) { S.step(w, inp({ mx: -1 }), DT); S2.step(w, DT); } if (s.lost) f8 = +S2.sx(s, m.x).toFixed(1); }
+  m.x = S2.X(s.camL + 12); for (let k = 0; k < F; k++) GM.tick(w, inp({})); const wall = w.sideS.on[0]; let f8 = -1;
+  for (let f = 0; f < 120 && f8 < 0; f++) { for (let k = 0; k < F; k++) GM.tick(w, inp({ mx: -1 })); if (s.lost) f8 = +S2.sx(s, m.x).toFixed(1); }
   const ok2 = !wall && f8 >= 0 && f8 < 8;
   console.log((ok && ok2 ? 'ok  ' : 'NG  ') + '画面の端：左 ' + L.lo[0].toFixed(1) + '・右 ' + R.hi[0].toFixed(1) + '・上 ' + U.lo[1].toFixed(1) + '・下 ' + D.hi[1].toFixed(1) + '（自機の中心。壁 ' + E.join('・') + '、やられない ' + [L, R, U, D].every(r => r.hp > 0) + '）、壁の外（横 12）では左の壁なし ' + !wall + '・横 ' + f8 + ' でやられた「' + s.lost + '」'); if (!(ok && ok2)) process.exitCode = 1; }
 { // ボスの岩（検証 94 章。試作 272）：投げない・半分が撃つ（左へ 2.5 px/f、威力 12、岩の数えで 128 f に 1 回か 4 回）
