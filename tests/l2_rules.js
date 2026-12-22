@@ -309,4 +309,18 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
     for (let i = 0; i < 1100 && !(b && e.cs === 0); i++) { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; s.gl = 6 - gl;   /* 途中で難しさが変わっても、作った時の値のまま */ for (const q of s.act) if (q.h === '6036454' && !seen.has(q)) { seen.add(q); n++; turn = q.turn; } for (const q of w.shots) if (q.rec === '06039344' && !old.has(q)) { old.add(q); b++; } }
     return n + '/' + b + '/' + turn; });
   const C = T.GLT.mCyc, want = C.map((c, k) => Math.floor(c[1] / 13) + '/' + (Math.floor((c[3] - 11) / 11) + 1) + '/' + T.GLT.mTurn[k]); say(got.join() === want.join(), '任務 6 の R21：難しさ 1〜5 の 1 組の誘導弾／弾／曲がる間 ' + got.join('・') + '（原作の長さから数えた値 ' + want.join('・') + '）'); }
+// 50. 任務 7 の QZ の芯（検証 326.4。試作 360）：突進は右 600 px から 110 f、ゆるむ 56 f、切りつけは縦の差 −34〜+35 で当たり −54・+55 で外れ（原作の実測。試作の当たりは胴だけなので、脚の高さの +35 は外れる）、当たるのは 1 回で傷 1722（止まった自機）
+{ const S0 = d => { const { w, s } = mk(27); run(w, 60); const c = s.qzp[0], m = w.m; s.pull = 0; m.vx = m.vy = 0; c.ph = 'charge'; c.vx = c.vy = 0; c.x = m.x - 194 * S.PXM; c.y = Math.min(...m.feet.map(f => f.y)) - d * S.PXM; for (const q of s.qzp.slice(1)) q.qg = null; w.shots = [];
+    m.hp = m.hpMax = 1e9; let n = 0; const h0 = m.hp; for (let f = 0; f < 60; f++) { const h = m.hp; frame(w, {}); if (m.hp < h) n++; } return [n, Math.round((h0 - m.hp) / w.dmgJ)]; };
+  const R = [-54, -34, 0, 20, 55].map(S0);
+  say(R.map(r => r[0]).join() === '0,1,1,1,0', 'QZ の切りつけ：芯と自機の足もとの縦の差 −54・−34・0・20・55 px で当たる回数 ' + R.map(r => r[0]).join('・') + '（原作 0・1・1・1・0）、傷 ' + R.map(r => r[1]).join('・') + '（原作 1722）'); }
+{ const { w, s } = mk(27); w.ghost = 1; let ph, t = 0; const L = {}; run(w, 60 * 75, () => { const c = s.qzp && s.qzp[0]; s.pull = 0; if (!c) return; if (c.ph !== ph) { if (ph) (L[ph] = L[ph] || []).push(t); ph = c.ph; t = 0; } t++; });
+  say(L.slow && L.slow.every(n => n === 56) && L.charge && L.charge.some(n => Math.abs(n - 110) <= 1) && s.qz.ar === 57, 'QZ の段の長さ：' + JSON.stringify(L) + '（原作 slow 56・charge 110・rest 120・run 240〜496・adrift 300〜556。はじめの run は任務の時計 30 まで進まない）、本体の装甲の行 ' + s.qz.ar); }
+// 51. 画面の中心から離れられる範囲（表 L2TIE。検証 326.2。試作 360）：回す種類は反対の端へ、止める種類は同じ側の端で止まり縦は中心へ。広さは R16 630×440・R21 600×400・ほか 640×448、R16 は画面の左の端 7680 px から放す
+{ const { w, s } = mk(21); run(w, 1); const W0 = s.W, H = T.L2TIE.by; s.W = 9000; s.camL = 3000; const cx = s.camL + s.vw / 2, cy = s.camT + s.vh / 2;
+  const at = (h, dx, dy, o) => { const e = Object.assign({ h, x: s.X(cx + dx), y: s.Y(cy + dy) }, o); T.l2tie(s, e); return [Math.round(s.mx(e.x) - cx), Math.round(s.my(e.y) - cy)].join('/'); };
+  const got = ['60AA878', '60AC5B0', '60A62B0', '60A73E4', '60A5D58', '60A1CA8', '60A37A4', '60A064C'].map(h => at(h, -700, 0) + ' ' + at(h, 100, 500)), rel = [at('60AA878', -700, 0, { rel: 1 }), at('60A73E4', -700, 0, { rel: 1 })];
+  s.camL = 7680; const r16 = Math.round(s.mx((() => { const e = { h: '60A1CA8', x: s.X(7000), y: s.Y(cy) }; T.l2tie(s, e); return e.x; })())); s.W = W0;
+  const w1 = '640/0 100/-448', s1 = (x, y) => '-' + x + '/0 ' + x + '/0';
+  say(got.join() === [w1, w1, w1, s1(640), s1(640), s1(630), s1(600), s1(600)].join() && rel.join() === '-700/0,-640/0' && r16 === 7000, '画面から離れた時の収め方：左へ 700／下へ 500 px 離すと R28・R32・R18 ' + got[0] + '、R26 系・R9 ' + got[3] + '、R16 ' + got[5] + '、R21 ' + got[6] + '、QZ の芯 ' + got[7] + '。放した R28・R26 系 ' + rel.join('・') + '、R16 は画面の左の端 7680 で放す ' + (r16 === 7000)); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
