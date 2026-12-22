@@ -1,12 +1,11 @@
 // ステージ2 を通しで動かす（異常の検査）。node tests/stage2_test.js
 // 1) 何もしない  2) 耐久力を固定して最後まで（後半は右へ飛ぶ）  3) ボスを倒す
-const S = require('../src/sim.js'), S2 = require('../src/stage2.js');
-S.setWorld(9.8); S.setGravity(0);
-const DT = 1 / 240, inp = o => Object.assign({ mx: 0, my: 0, jump: false, jumpPressed: false, crouch: false, dash: false, fire: false, cannon: false, aimX: null, aimY: null }, o);
+const S = require('../src/sim.js'), S2 = require('../src/stage2.js'), { play, GM } = require('./world.js');   // 〔訂正 試作 370〕面は画面と同じ道で作り、GM.tick で進める（始めの打ち出しが面の表の欄 enter になったので）
+const DT = GM.DT, inp = o => Object.assign({ mx: 0, my: 0, jump: false, jumpPressed: false, crouch: false, dash: false, fire: false, cannon: false, aimX: null, aimY: null }, o);
 function run(label, ctl, tmax, god) {
-  const w = S.newWorld(); const s = S2.init(w); let t = 0, bad = 0, hits = 0, ev = {}, tGate = null, tBoss = null, minHp = 999;
+  const w = play('v:1'), s = w.st; let t = 0, bad = 0, hits = 0, ev = {}, tGate = null, tBoss = null, minHp = 999;
   while (t < tmax) {
-    const i = inp(ctl(w, s, t)); S.step(w, i, DT); S2.step(w, DT); t += DT;
+    const i = inp(ctl(w, s, t)); GM.tick(w, i); t += DT;
     for (const e of w.m.ev) { const k = Array.isArray(e) ? e[0] : e; ev[k] = (ev[k] || 0) + 1; }
     if (!isFinite(w.m.x) || !isFinite(w.m.th) || !isFinite(w.m.vx)) { bad++; break; }
     minHp = Math.min(minHp, S.hpN(w));
@@ -25,11 +24,11 @@ run('撃ち続ける（前を狙う）', (w) => ({ fire: true, aimX: w.m.x + 20,
   const r = run('耐久力を固定して前半を通す', (w, s, t) => ({ fire: true, aimX: w.m.x + 20, aimY: w.m.y, my: Math.sin(t * 0.7) > 0.6 ? 1 : Math.sin(t * 0.7) < -0.6 ? -1 : 0 }), 49, true);
 }
 { // ボス：手前へ移して、本当に弾を当てて倒す
-  const w = S.newWorld(); const s = S2.init(w); s.phase = 2; s.camL = S2.OFF + 5440; s.next = 1e9; w.refVx = 0;
+  const w = play('v:1'), s = w.st; w.enter = null; s.phase = 2; s.camL = S2.OFF + 5440; s.next = 1e9; w.refVx = 0;
   w.m.x = S2.X(S2.OFF + 5520); w.m.y = S2.Y(120); w.m.vx = 0; let t = 0, minHp = 999, shots = 0, tKill = null, rocks0 = null;
   while (t < 240 && !s.clear) {
     const b = s.boss; const i = inp(b ? { fire: true, aimX: b.x, aimY: b.y } : { mx: 1 });
-    S.step(w, i, DT); S2.step(w, DT); t += DT; minHp = Math.min(minHp, S.hpN(w)); w.m.hp = 256 * w.dmgJ;
+    GM.tick(w, i); t += DT; minHp = Math.min(minHp, S.hpN(w)); w.m.hp = 256 * w.dmgJ;
     if (b && rocks0 === null) rocks0 = b.rocks.length;
     if (!isFinite(w.m.x)) { console.log('異常'); break; }
   }

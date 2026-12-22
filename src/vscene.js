@@ -758,7 +758,7 @@ const VS = (function () {
   const hud = w => { const s = w.st; return { msg: s.msgT > 0 ? s.msg : '', pos: SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s, w) : '' }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文。場面ごとの文は場面の表の status）
   const input = (w, inp) => { const s = w.st; return s && SCN[s.n] && SCN[s.n].input ? SCN[s.n].input(s, w, inp) : inp; };   // 場面が入力を書きかえる口（場面 16 の走りつづける状態）
   const kit = { A, T, D, VM, CV, PX, FPS, VPF, SCN, say, rnd: A.rnd, mk, aimed, shotH, P7 };   // 作品ごとの場面のファイル（l2scene.js）が使う道具
-  const api = { init, step, cam, hud, input, kit, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
+  const api = { init, view: w => cam(w, true), step, cam, hud, input, kit, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
   if (node) { module.exports = api; require('./l2scene.js'); }   // node：レイノス2 の任務を場面の表に入れる（画面の版は tools/build.py が並べる）
   return api;
 })();

@@ -31,7 +31,7 @@ const S3 = (function () {
     A.setGame(w, 'v'); A.fullHp(w, 256);
     if (sc === 'out') {
       A.setGravity(0); w.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; });
-      m.x = s.X(110); m.y = s.Y(150); m.vx = 1.459 * VPF; m.vy = 0; m.th = 0; m.om = 0; // 射出のあと、右へ 13 m/s で流れている（原作）
+      m.th = 0; m.om = 0;   // 置く所と、射出のあとの流れる速さは面の表の欄 enter（game.js の ENTER）
       for (const q of s.secs) w.enemies.push(mk('sec', q.hp, [(q.box[2] - q.box[0]) / 2 + 8, (q.box[3] - q.box[1]) / 2 + 16],  // 当たりは、壊れると消える範囲（箱の上下 16 px 広げた範囲）に合わせる
         { x: s.X((q.box[0] + q.box[2]) / 2), y: s.Y((q.box[1] + q.box[3]) / 2), sec: q, inWall: 1 }));
       say(s, 'アーク・ノバに取りつけ（艦の上に足を着けると磁石で立てる）', 4);
@@ -42,9 +42,10 @@ const S3 = (function () {
       m.feet.forEach((f, i) => { f.x = gx + (i ? 1 : -1) * m.P.stance; f.y = g; f.st = 'ST'; f.mass = false; });
       say(s, 'アーク・ノバの艦内', 3, '8E09');
     }
-    cam(w, Infinity); solids(w);
+    view(w);
     return s;
   }
+  const view = w => { cam(w, Infinity); solids(w); };   // 画面を今の自機の所へすぐ合わせる
   const mk = (type, hp, box, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hb: A.pxBoxes(box, PX), vx: 0, vy: 0, t: 0, cd: 0 }, o);
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);   // id：原作の会話の番地
   // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに出す（頁の時間は会話の係 src/talk.js）。原作の文がある版だけ
@@ -313,7 +314,7 @@ const S3 = (function () {
   const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = m.feet.some(q => q.st === 'ST' || q.st === 'RL'), o = { msg: s.msgT > 0 ? s.msg : '',
     zg: 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.room && s.room.on && !s.room.done ? '　発射機 ' + s.room.L.map(e => Math.max(0, e.hp)).join(' / ') : '') };
     if (zg) { o.mode = att ? 'MAGNET' : 'ZERO-G'; o.spd = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; } return o; };
-  const api = { init, step, hud, PX, ROOM, LANES, INF, infStep, infGo, grow, has: () => !!D };   // INF・infGo はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う
+  const api = { init, view, step, hud, PX, ROOM, LANES, INF, infStep, infGo, grow, has: () => !!D };   // INF・infGo はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う
   if (node) module.exports = api;
   return api;
 })();
