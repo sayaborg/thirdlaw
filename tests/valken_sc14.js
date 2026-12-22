@@ -1,5 +1,5 @@
 // ヴァルケン 場面 14 の部品 2 個の砲（検証 134.2。試作 343）と、画面の送り（検証 148）、歩く人の始め（検証 155.2）を確かめる。node tests/valken_sc14.js
-const S = require('../src/sim.js'), VM = require('../src/vmove.js'), { play, frame } = require('./world.js');
+const S = require('../src/sim.js'), VM = require('../src/vmove.js'), CV = require('../src/cam.js'), { play, frame } = require('./world.js');
 const { px: PX, vpf: VPF } = S.gameUnits('v'), I = { mx: 0, my: 0, jump: false, fire: false };
 let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) bad++; };
 { // 印が立つまで撃たず、立ってからは 60 f ごと、耐久 333 未満で 30 f ごと。向きは砲の向き、速さ 2.5・傷 12
@@ -14,6 +14,6 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
   say(ok, '場面 14 の部品：印が立った f ' + a.on + '、撃った数 ' + a.at.map(q => q.length).join('・') + '、間 ' + gaps(a).join('・') + '（原作 60）、耐久 300 で ' + gaps(b).join('・') + '（原作 30）、向きか速さの違う弾 ' + (a.bads.length + b.bads.length)); }
 { // 画面の送り：ステージ1 も、右向きで自機を画面の横 80・縦 144 に置く。左向きで 176、地図の左の端で止まる
   const w = play('v:0'), s = w.st, m = w.m, at = () => [Math.round(m.x / PX + s.X0 - s.camL), Math.round(s.H - m.y / PX - s.camT)]; frame(w, I); const r = at(); m.facing = -1;
-  const go = (x, n) => VM.follow(s, m, [x, s.H - m.y / PX], VM.EYE.turn, [0, 5376, 0, 752], n), X = m.x / PX + s.X0; go(X, 1); const one = at()[0]; for (let i = 0; i < 95; i++) go(X, 1); const l = at(); go(16, 1); const e = s.camL;
+  const go = (x, n) => CV.follow(s, m, [x, s.H - m.y / PX], CV.EYE.turn, [0, 5376, 0, 752], n), X = m.x / PX + s.X0; go(X, 1); const one = at()[0]; for (let i = 0; i < 95; i++) go(X, 1); const l = at(); go(16, 1); const e = s.camL;
   say(Math.abs(r[0] - 80) <= 1 && Math.abs(r[1] - 144) <= 1 && one === 81 && l[0] === 176 && e === 0, 'ステージ1 の画面：右向きで自機は ' + r.join('・') + '（原作 80・144）、左を向いて 1 f 目 ' + one + '・96 f 目 ' + l[0] + '（原作 81・176）、地図の左の端では画面の横 ' + e); }
 process.exit(bad ? 1 : 0);

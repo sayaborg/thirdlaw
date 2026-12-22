@@ -3,7 +3,7 @@
 (function () {
   const node = typeof module !== 'undefined';
   const V = node ? require('./vscene.js') : VS;
-  const { A, T, D, VM, PX, FPS, VPF, SCN, say, rnd, mk, P7 } = V.kit;
+  const { A, T, D, VM, CV, PX, FPS, VPF, SCN, say, rnd, mk, P7 } = V.kit;
   // ねらう向き（$060207E6 → $060045C8。検証 195。プ＋実：弾の向き r11＋12 は全部 4 の倍数）：1 周 1024 の 4 きざみ＝256 方向、象限の中で横の軸の側へ切り捨て（いちばん大きいずれ 1.4°）。
   //  自機・的への向きはみなこれを通す。〔訂正 試作 303〕前は丸めなかった【未】（銃 109 だけ 4 きざみに四捨五入していた）
   const L2AIM = 256, l2dir = (dx, dy) => VM.aimDir(dx, dy, L2AIM, true);
@@ -259,7 +259,7 @@
   //  〔訂正 試作 344〕上の「z は任務ごと（任務 5 は 256＝等倍、ほかは 320）」は誤り（検証 296.1。プ＋実）：毎 f、選んでいる武器の値（sim.js の L2WPN の欄 z）が目標になる。欄の無い武器（誘導弾）は前の目標のまま。
   //   働かないのは、演出の印 s.zMark が立っている間（n 0・4 が立て、3 が消す）と、自機がやられている時。任務 5 の 256 は、装備の無い状態を測ったための値だった。
   //   レイノス2 の一式を持たない機体（ヴァルケン・レイノスの自機で遊ぶ時）は、始めの値 L2CAM.z（MG-120 の値）のまま【案】
-  const L2CAM = { one: 256, z: 320, at: [160, 160], ease: 16, to: [576, 128, 256] };   // one：等倍の倍率の値。ease：寄せる割合の逆数。to：演出の引数 → 倍率の目標
+  const L2CAM = { one: 256, z: 320, ease: 16, to: [576, 128, 256] };   // one：等倍の倍率の値。ease：寄せる割合の逆数。to：演出の引数 → 倍率の目標
   const l2view = s => { const U = A.gameUnits('l2'); s.k = L2CAM.one / s.z; s.vw = U.ow * s.k; s.vh = U.oh * s.k; };   // k：出力の 1 px が世界の何 px か
   const l2zoom = (s, n) => { s.zt = L2CAM.to[n]; };   // 演出 $06032918(n) の倍率の目標
   // 演出 $06032918(n)（検証 276。プ）：n 0 寄る（576）・1 引く（128）・2 等倍に戻す（256）・3 は印を消す・4 は印を立てる（0 も立てる。印は s.zMark＝原作 $060FB7FE のビット 7）。自機がやられている時は任務 3 のほかでは働かない。
@@ -269,7 +269,7 @@
   const wpnZoom = (s, w) => { const m = w.m, K = A.kitOf(m), z = K.zoom && K.zoom(m.wv); if (z && !s.zMark && m.hp > 0) s.zt = z; };   // 選んでいる武器の倍率（上の訂正 試作 344）
   const zoomStep = s => { const d = s.zt - s.z; if (!d) return; s.z += Math.sign(d) * Math.min(Math.abs(d), Math.max(1, Math.floor(Math.abs(d) / L2CAM.ease))); l2view(s); };
   const l2cam = w => { const s = w.st, m = w.m, k = s.k, foot = Math.max(...m.feet.map(f => s.my(f.y))), g = l2box(s);
-    s.camL = A.clamp(s.mx(m.x) - L2CAM.at[0] * k, g[0], Math.max(g[0], g[1] - s.vw)); s.camT = A.clamp(foot - L2CAM.at[1] * k, g[2], Math.max(g[2], g[3] - s.vh)); };
+    CV.follow(s, m, [s.mx(m.x), foot], CV.zoomed(CV.EYE.l2, k), [g[0], Math.max(g[0], g[1] - s.vw), g[2], Math.max(g[2], g[3] - s.vh)]); };
   // 限界の表（$060202E0 の左・右・上・下。検証 58・59 章。プ＋実）：カメラと自機が動ける範囲。任務の始めの値は任務の欄 l2.lim（make_valken_scenes.py の L2LIM0）。地図の外へは出ないので、地図の端と重ねた所 l2box を使う。
   //  限界の四角の外は地形の壁（原作の地形を調べる処理 $060206BE が、限界の外を壁として返す。検証 60 章。プ＋実）。試作も外側の 4 つの四角を動く当たり s.dyn に入れる（l2edge）。自機も敵も弾も、地形の壁と同じに止まる（→ 下の訂正：限界は自機とカメラだけ）。
   //   〔試作 249〕前は自機だけを地図の端の 12 px・門の 8 px・上の限界の 24 px の内へ別々に戻していた（原作は余りを持たず、体の点で止まる。実：横 1 px 未満、上 39.3 px（頭）、下 7.1 px（足））
