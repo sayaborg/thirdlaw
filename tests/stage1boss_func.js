@@ -40,7 +40,7 @@ console.log(out.join('\n'));
   for (; f < 800; f++) { const c0 = s.guns.map(g => g.c); run(w, 1 / 60, () => ({})); s.guns.forEach((g, k) => { if (g.c < c0[k]) at[g.side > 0 ? 1 : 0].push(f); }); for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (Math.abs(Math.hypot(q.vx, q.vy) / VPF - 2.5) > 1e-6) vbad++; } }
   const gap = a => a.slice(1).map((v, k) => v - a[k]), okN = at.every(a => a.length >= 3 && gap(a).every(v => v === 240)) && Math.abs(at[1][0] - at[0][0]) === 32;
   const g = s.guns[0], a0 = g.a8; run(w, 1 / 60, () => ({})); const turn = Math.abs(((g.a8 - a0 + 128) % 256 + 256) % 256 - 128);
-  g.hp = -1; let back = -1, up = -1; for (let k = 0; k < 600 && back < 0; k++) { run(w, 1 / 60, () => ({})); if (up < 0 && g.fall === 2) up = k; if (up >= 0 && !g.fall) back = k - up; }
+  g.hp = -1; S.felled(w, g); let back = -1, up = -1; for (let k = 0; k < 600 && back < 0; k++) { run(w, 1 / 60, () => ({})); if (up < 0 && g.fall === 2) up = k; if (up >= 0 && !g.fall) back = k - up; }
   const ok = okN && vbad === 0 && turn <= 1 && s.guns.includes(g) && g.hp === 72 && back >= 160 && back <= 224;
   console.log((ok ? 'ok  ' : 'NG  ') + '砲台の数え：撃った f ' + at.map(a => a.join('・')).join(' / ') + '（1 基 240 f に 1 発、2 基のずれ 32）、速さの違う弾 ' + vbad + '、1 f の回り ' + turn + '/256、壊れて上へ出てから ' + back + ' f で耐久 ' + g.hp + ' で戻った（原作 160〜223）'); if (!ok) process.exitCode = 1; }
 // 付属物（検証 347.3。試作 371）：本体の 32〜64 px 下を 256 f で往復し、受けた傷を本体へ渡す。本体の耐久が 1 回尽きると外れて落ち、地形に触れて消える

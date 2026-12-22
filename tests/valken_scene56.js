@@ -33,7 +33,7 @@ for (const v of [0.3, 1, 3, 6, 10]) { const w = play('v:5'), m = w.m, s = w.st; 
   const ok = placed && on > 0 && maxGap / 240 < 0.2 && moved > 1;
   console.log((ok ? 'ok' : 'NG') + '  場面 5 の動く甲板（段階 4-3）：時計 2560 に動いている甲板の上へ置いた。立っていた割合 ' + (on / Math.max(1, tot) * 100).toFixed(0) + '%、着いたあといちばん長く離れた時間 ' + (maxGap / 240).toFixed(2) + ' 秒、甲板が動いた道のり ' + moved.toFixed(1) + ' m、甲板との 1 拍の動きの差の最大 ' + dd.toFixed(3) + ' m'); if (!ok) process.exitCode = 1; }
 run(6, '何もしない（無敵）', () => {}, 40, true);
-run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.duel && s.duel.hp > 0 && s.clock > 480 + 300) s.duel.hp = 0; }, 40, true);
+run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.duel && s.duel.w && !s.duel.inv && s.clock > 1748 + 300) { s.duel.hp = 0; S.felled(w, s.duel); } }, 40, true);
 { const r = run(6, '置いたまま 30 秒（被弾あり）', () => {}, 30, false); const e = r.s.duel; console.log('  敵の位置（地図の px）' + (e ? Math.round(r.s.mx(e.x)) + ',' + Math.round(r.s.my(e.y)) : 'なし') + '、自機 ' + Math.round(r.s.mx(r.w.m.x))); }
 // 一騎打ちの敵の操縦者（検証 91。試作 270）：表の 4 組を選び続ける・跳び始めは自機の横 32 px 未満・落とす物は時計の 64 f ごと、武器の弾は出てから 172 f ごとに 12 f あけて 2 発（検証 133。試作 289）
 { const w = play('v:6'), m = w.m, s = w.st; w.ghost = 1; const picks = {}, jd = [], flies = [], clk = [], gun = []; let air = 0, fl = 0, seen = new Set();
@@ -54,3 +54,23 @@ run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.due
     for (const e of s.en) { const k = e.k + (e.hp <= 0 ? ':消' : e.away ? ':上' : e.ride ? ':乗' : e.k === 1 && e.age + e.ph > 2176 ? ':残' : ''); if (!seen[k] && k.includes(':')) { seen[k] = 1; ev.push(k + '@' + s.clock); } } }
   const has = x => ev.some(q => q.startsWith(x)), ok = has('1:残@2097') && has('0:上@2113') && has('2:上@2129') && has('0:消') && has('2:消') && !has('1:上');
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 5 の退場：' + ev.join('・') + '（原作 2 機目が 2097 で残り、1・3 機目は 2113・2129 で上へ）'); if (!ok) process.exitCode = 1; }
+// 場面 5 の敵は倒しても減らない（検証 360.2。試作 385）：1 機目は爆発も得点も無くその場で満タン、ほかは爆発と得点のあと 151 f で右の外から満タンで戻る
+{ const w = play('v:5'), m = w.m, s = w.st; w.ghost = 1; const out = [], N = []; let bad = '';
+  for (let t = 0; t < 14; t += dt) { m.hp = m.hpMax; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt);
+    if (s.clock === 300 && !N.length) for (const e of s.en) { const x = e.x, sc = w.carry.score, W = e.w; m.ev.length = 0; e.hp = -5; S.felled(w, e); N.push({ e, f: s.clock, sc: (w.carry.score) - sc, boom: m.ev.filter(q => q[0] === 'boom').length, stay: e.x === x && e.w === W });  }
+    for (const q of N) if (!q.stay && q.back == null && s.clock > q.f && q.e.age > q.e.wait) q.back = s.clock - q.f; }
+  for (const [i, q] of N.entries()) { if (q.e.hp !== q.e.hp0 || q.stay !== (i === 0) || q.sc !== (i ? 200 : 0) || q.boom !== (i ? 1 : 0) || (i && Math.abs(q.back - 151) > 2)) bad += ' ' + i; out.push((i + 1) + ' 機目：' + (q.stay ? 'その場' : q.back + ' f で戻る') + '・得点 ' + q.sc + '・爆発 ' + q.boom); }
+  const ok = N.length === 3 && !bad; console.log((ok ? 'ok  ' : 'NG  ') + '場面 5 の敵を倒す：' + out.join('、') + '（原作 1 機目はその場で満タン、ほかは約 151 f で戻る）'); if (!ok) process.exitCode = 1; }
+
+// 場面 6 の一騎打ちの敵は倒れず、右上へ飛び去る（検証 361.2。試作 385）。爆発も得点も無く、画面の外へ出た時に終わる
+{ const w = play('v:6'), m = w.m, s = w.st; w.ghost = 1; let t0 = null, out = null, boom = 0, sc = 0;
+  for (let t = 0; t < 60 && !out; t += dt) { m.hp = m.hpMax; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); const e = s.duel;
+    if (t0 == null && e && e.w && e.ph !== 'enter' && s.clock > 1748 + 200) { t0 = s.clock; sc = w.carry.score; m.ev.length = 0; e.hp = 0; S.felled(w, e); boom = m.ev.filter(q => q[0] === 'boom').length; }
+    if (s.result) out = { f: s.clock - t0, x: s.mx(e.w.m.x) - s.camL, y: s.my(e.w.m.y) - s.camT, sc: (w.carry.score) - sc }; }
+  const ok = out && !boom && !out.sc && out.f < 400; console.log((ok ? 'ok  ' : 'NG  ') + '場面 6 の一騎打ちの敵の耐久が尽きる：' + (out ? out.f + ' f 後に画面の (' + Math.round(out.x) + ', ' + Math.round(out.y) + ') で消えた、爆発 ' + boom + '、得点 ' + out.sc : '去らない ' + t0) + '（原作は約 69 f 後に (323, 45)、爆発も得点も無し）'); if (!ok) process.exitCode = 1; }
+// 場面 12 の浮いて動く機体（種類 64）は、倒すと落ちて床を滑り、もう一度爆発して消える（検証 361.3。試作 385）
+{ const w = play('v:12'), m = w.m, s = w.st; w.ghost = 1; let e = null, f0 = null, n = 0, boom = 0, y0 = 0, yf = 0, land = null, x0 = 0, dx = 0, lf = -1;
+  for (let t = 0; t < 60 && !(e && e.hp <= 0); t += dt) { m.hp = m.hpMax; m.x += 0.35; m.y = s.Y(100); m.vy = 0; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); m.ev.length = 0; VS.step(w, dt);
+    if (!e && (e = s.act.find(q => q.k7 === 0x64 && q.hp > 0 && (q.age || 0) >= 0 && s.mx(q.x) - s.camL < 220))) { e.hp = 0; S.felled(w, e); boom += m.ev.filter(q => q[0] === 'boom').length; y0 = e.y; x0 = e.x; continue; }
+    if (e) { if (s.f !== lf) n++; lf = s.f; dx = e.x - x0; if (land == null && e.vy === 0) land = n; boom += m.ev.filter(q => q[0] === 'boom' && q[1] === e.x).length; } }
+  const px = S.gameUnits('v').px, k64 = S.airK(0x2600 / 65536, px), ok = e && e.hp <= 0 && boom === 2 && Math.abs(n * k64 - 64) <= 2 && land != null && e.y < y0; console.log((ok ? 'ok  ' : 'NG  ') + '種類 64 の残骸：' + (e ? n + ' f で消えた、爆発 ' + boom + ' 回、落ちた高さ ' + ((y0 - e.y) / px).toFixed(0) + ' px、床に着くまで ' + land + ' f、横へ ' + (dx / px).toFixed(0) + ' px' : '出ない') + '（原作 66 f ＝ 今の重さで ' + (64 / k64).toFixed(0) + ' f・爆発 2 回）'); if (!ok) process.exitCode = 1; }
