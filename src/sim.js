@@ -1078,7 +1078,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       let p = m.x + (tqDes - cyS * Fx) / Fy;
       D.pReq = p;
       if (p < lo || p > hi) { p = clamp(p, lo, hi); Fx = (tqDes - (p - m.x) * Fy) / cyS; } // 姿勢を優先し、水平力を譲る
-      const mu = P.mu;   // 摩擦は全部の地面で同じ（滑る床は原作に無い。2026-12-16 案 gM で取り除いた）
+      const mu = P.mu;   // 摩擦は全部の地面で同じ（2026-12-16 案 G で滑る床を取り除いた）。〔訂正 検証 364〕「滑る床は原作に無い」は誤り：レイノス2 は床の材質で速さと止まり方が変わる。まだ入れていない【未】
       if (Math.abs(Fx) > mu[0] * Fy) { // 摩擦の限界を超えた → 滑る
         // 歩行中の足は「機体速度 − 脚の送り速度」で地面を滑り、動摩擦はその逆向きにかかる
         const vs = rolling ? 0 : m.vx - vdes;
