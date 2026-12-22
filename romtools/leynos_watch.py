@@ -35,7 +35,7 @@ class Obj:
         return dict(f0=s.f0, slot='%X' % s.slot, grp=s.grp, h=['%X@%d' % (h, f) for f, h in s.hs], scr=[round(s.sx, 2), round(s.sy, 2)], cam=s.cam0,
                     v0=[round(s.vx0, 4), round(s.vy0, 4)], hp=s.hp0, pilot=s.pilot, box=s.box, dmg=s.dmg, score='%X' % s.score, life=(s.f1 or 0) - s.f0)
 class Run:
-    def __init__(s): s.objs = []; s.frames = 0; s.log = []; s.me = []
+    def __init__(s): s.objs = []; s.frames = 0; s.log = []; s.me = []; s.cam = []
     def by(s, h): return [o for o in s.objs if any(x == h for _, x in o.hs)]
     def vfield(s, h):   # その処理の間の ＋$1E・＋$22（速さの欄）の値
         return [(p[3], p[4]) for o in s.by(h) for p in o.path[1:] if any(x == h and a <= p[0] for a, x in o.hs)]   # 出たフレームの値（出す処理が書いた初速）は除く
@@ -68,6 +68,7 @@ def watch(state, frames=2000, bot=None, hold=True, every=None, shot_dir=None, pr
         if hook: hook(e, m, f)
         e.step(bot(f, m) if bot else [])
         m = mem(e); cam = (w16(m, 0xF096), w16(m, 0xF098))
+        R.cam.append(cam)
         R.me.append((f, sb(m[0xB044]), s32(m, 0xB03C) + cam[0], s32(m, 0xB038) + cam[1], s32(m, 0xB04E)))   # 自機：耐久力（進めた後。進める前は 16）・位置・横の速さ
         for a in SLOTS:
             h = w16(m, a); o = live.get(a)
