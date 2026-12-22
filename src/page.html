@@ -441,7 +441,7 @@ const ART = /*ART*/;
       PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L), ay(q[1] + uy * L), '#ffb14a', 3); PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L * .55), ay(q[1] + uy * L * .55), '#fff3c4', 1);
     }
     if (m.boost) {
-      const a = m.th + m.gim, n = fr.noz, L = 2.4 + Math.random() * 1.4, ex = n[0] + Math.sin(a) * L, ey = n[1] - Math.cos(a) * L;
+      const a = m.th + m.gim, n = fr.noz, L = (2.4 + Math.random() * 1.4) * m.boost, ex = n[0] + Math.sin(a) * L, ey = n[1] - Math.cos(a) * L;
       PL(ax(n[0]), ay(n[1]), ax(ex), ay(ey), '#ffb14a', 3); PL(ax(n[0]), ay(n[1]), ax(n[0] + Math.sin(a) * L * .55), ay(n[1] - Math.cos(a) * L * .55), '#fff3c4', 1);
       if (Math.random() < .5) parts.push({ x: ex, y: ey, vx: Math.sin(a) * 9, vy: -Math.cos(a) * 9, life: .25, col: '#c9773a' });
     }
