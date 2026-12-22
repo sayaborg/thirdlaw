@@ -141,7 +141,7 @@ const GM = (function () {
   // 画面の端でやられる（設計の見直し 82。検証 371.2・解析 19 の 13.1。プ＋実）：自機の胴の中心が、画面の横 die[0] px より左か、縦 die[1] px 以下（下の外）に出たら、耐久が 0 になる。作品の決まり GAME_U の欄 die（ヴァルケンだけ。無い作品は見ない）で、どの面も同じ。
   //  底なしの穴に落ちる・勝手に進む画面に置いていかれる、はどちらもこれ。無敵のときは除く
   //  画面の端で止まる：横 stop（作品の決まり）と、縦 stopY（面の表の欄。ステージ2 だけ：縦 40〜192。検証 192。下の限り $198A の実測 192、後半も同じ値とした【推定】）。止めるのは、画面といっしょに動く見えない壁（w.sides。r[7] は画面の速さ）で、自機の体だけに当たる（弾は素通り。sim.js の step）。
-  //   壁の面は、胴の中心が原作の値で止まるように、胴の箱の分だけ外に置く。壁は自機がその内側に入った時にでき、やられる端（die）の所まで押し出されたら消える（ばねの当たりなので、止まる間は少しめりこむ）。
+  //   壁の面は、胴の中心が原作の値で止まるように、胴の箱の分だけ外に置く。壁は自機がその内側に入った時にでき、止まる端とやられる端の差（8 px）より深く押しこまれたら消える（ばねの当たりなので、止まる間は少しめりこむ）。
   //   原作の縦 40（上の限り）はほかの面にもあるが、入れない【案】：跳ぶ高さを原作に合わせた（ご決定）ので、本物の重さでも画面の送りが追いつき、天井は要らない
   const FAR = 400, PER = Math.round(1 / 60 / DT);
   function sides(w) { const s = w.st, m = w.m, U = w.game && A.GAME_U[w.game], S = STAGES[w.stage], b = m.P.box; if (!U || !U.stop || !s) return;
@@ -150,7 +150,8 @@ const GM = (function () {
     const pc = W.cam[0], T = Math.max(1, W.cam.length - 1) * DT, v = [(s.camL - pc[0]) * PX / T, -(s.camT - pc[1]) * PX / T];   // 画面の速さは、原作の 1 フレーム（PER 拍）の平均（画面を 1 f ごとに送る面と、拍ごとに送る面がある）
     const at = [[x(l) - hw - FAR * PX, x(l) - hw, y(-FAR), y(U.oh + FAR), px - l], [x(r) + hw, x(r) + hw + FAR * PX, y(-FAR), y(U.oh + FAR), r - px]];
     if (S.stopY) at.push([x(-FAR), x(U.ow + FAR), y(u - FAR) + m.P.head, y(u) + m.P.head, py - u], [x(-FAR), x(U.ow + FAR), y(d) + b[1], y(d + FAR) + b[1], d - py]);
-    W.on = at.map((q, i) => !off && q[4] >= (W.on[i] ? U.die[0] - l : 0));   // 内側に入った時にでき、やられる端まで出たら消える
+    if (s.pushX != null) at.push([x(s.pushX) - hw - FAR * PX, x(s.pushX) - hw, y(-FAR), y(U.oh + FAR), px - s.pushX]);   // 自機を押す壁（勝手に進む画面。vscene.js の autoScroll）
+    W.on = at.map((q, i) => !off && q[4] >= (W.on[i] ? U.die[0] - l : 0));   // 内側に入った時にでき、8 px より深く押しこまれたら消える
     w.sides = at.filter((q, i) => W.on[i]).map(q => [q[0], q[1], q[2], q[3], 0, undefined, undefined, v]); }
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || !(m.hp > 0)) return;
     const x = m.x / PX + (s.X0 || 0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
