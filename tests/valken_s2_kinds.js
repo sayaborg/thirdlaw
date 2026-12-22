@@ -37,9 +37,10 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   const ok = g1 === (g0 ^ 1) && !ringBack && q0[0] === 0 && q0[1] < 0;
   console.log((ok ? 'ok  ' : 'NG  ') + '岩の撃つ値：岩 0 が ' + g0 + ' → 出直して ' + g1 + '（ほかの岩 ' + others + ' はそのまま）、輪の段で待ちが終わっても' + (ringBack ? '出直した' : '出直さない') + '、輪の角度 0 の点 ' + q0.join(', ') + '（ボスの真上）'); if (!ok) process.exitCode = 1; }
 { // 射出機：弾の傷
-  const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x24, S2.OFF + 2400, 120, 0]); const e = w.enemies[0]; e.age = 0; let first = -1, dmg = 0;
-  for (let f = 0; f < 120; f++) { const h0 = m.hp; fr(w); hold(w, m, X0, Y0); if (first < 0 && w.shots.some(q => !q.own)) first = f; if (m.hp < h0 && !dmg) dmg = Math.round((h0 - m.hp) / w.dmgJ); }
-  console.log('射出機：弾が出た ' + first + ' f、傷 ' + dmg + '（原作：64 f 目、傷 24。押す力は弾の運動量だけ）'); }
+  const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x24, S2.OFF + 2400, 120, 0]); let first = -1, dmg = 0;
+  for (let f = 1; f < 120; f++) { const h0 = m.hp; fr(w); hold(w, m, X0, Y0); if (first < 0 && w.shots.some(q => !q.own)) first = f; if (m.hp < h0 && !dmg) dmg = Math.round((h0 - m.hp) / w.dmgJ); }
+  if (first !== 65 || dmg !== 24) process.exitCode = 1;
+  console.log((first === 65 && dmg === 24 ? 'ok  ' : 'NG  ') + '射出機：弾が出た ' + first + ' f、傷 ' + dmg + '（原作：65 f 目、傷 24。押す力は弾の運動量だけ）'); }
 { // 種類 $1E の目標の点（検証 88 章。試作 268）：表 D.aim の範囲（区切りと組で y が変わる）に入るか
   const { w, s, m } = mk(S2.OFF + 2300, 120); let bad = 0, n = 0;
   const ys = []; for (const sub of [0, 2]) { S2.spawn(w, [0x1E, 0, 0, sub]); const e = w.enemies[w.enemies.length - 1]; ys.push(Math.round(e.sy) + '・組 ' + e.grp);

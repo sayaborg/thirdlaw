@@ -156,7 +156,7 @@ const VS = (function () {
     tick(s, w) { const m = w.m; s.clock++; if (!T.has('v')) for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 原作の文があるときは、時計の表 $83:9718 の会話が出るので、要約は出さない */
       if (s.clock === S5.enemy) for (let k = 0; k < 3; k++) { const e = mk('v5suit', 500, [16, 16], { pts: 200 /* $83:BB35 */, kc: 1, after: back5(k), x: s.X(s.camL + S5.at[0]), y: s.Y(s.camT + S5.at[1]), ly: 1, col: '#7a8a5a', k, wait: S5.wait[k], ph: S5.ph[k], fly: 0, tx: s.camL + S5.at[0], ty: s.camT + S5.at[1], vxp: 0, vyp: 0 }); s.en.push(e); w.enemies.push(e); }   // 画面の右の外 (384, 64) で待つ（$82:D39E。ひな形 $83:BB4F〜）
       if (s.clock >= S5.heat && !s.landT) A.hurt(w, S5.heatN);   // 熱の傷（自機の乗る板 $82:D24C。降りると止まる）
-      // age：出てからのフレーム数（弾の age と同じ名前）。e.t は物理の機体（stepSuit）が秒で数えるので分けた
+      // age：出てからのフレーム数（弾の age と同じ名前）
       for (const e of s.en) { if (e.hp <= 0) continue; e.age = (e.age || 0) + 1;
         if (e.age <= e.wait) { A.placeEn(e, s.X(s.camL + S5.at[0]), s.Y(s.camT + S5.at[1])); continue; }
         e.fly++;
