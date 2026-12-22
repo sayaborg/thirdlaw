@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { pxBoxes, enBox, hitEn, mapRect, felled, blastAdd, shotBurst, regen, rnd, perFrame, setSolids, groundAt, solidAt, clamp, airK, solidAs, awayGone, mapSides, gameUnits, setGame, fullHp, leynosArms, getG: () => G };
+  const A = node ? require('./sim.js') : { pxBoxes, enBox, hitEn, mapRect, felled, blastAdd, shotBurst, regen, rnd, perFrame, setSolids, groundAt, solidAt, clamp, airK, solidAs, awayGone, mapSides, gameUnits, setGame, leynosArms, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/leynos1data.js').LEYNOS1 : (typeof LEYNOS1 !== 'undefined' ? LEYNOS1 : null);
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -171,7 +171,7 @@ const L1 = (function () {
   }
   function start(w) {
     const s = w.st, m = w.m; Object.assign(s, { f: 0, acc: 0, seed: 20261130, rate: 0, bonus: 0, lastCam: s.camL, base: BASE0, endT: 0, ship: null });
-    A.fullHp(w, 16);   // 自機の耐久力 16（原作。作品の単位。別の作品の機体の倍率は w.hpK）。敵の弾の威力は原作の値（ふつうの弾 1、砲弾 3）
+    // 敵の弾の威力は原作の値（ふつうの弾 1、砲弾 3）
     // 原作は耐久力が「負」になると撃破（$BBBC）なので、倒すのに要る弾は 耐久力 ＋ 1 発。下の hp は（原作の耐久力 ＋ 1）。落とされた機体は原作の耐久力 0（1 発）。敵の耐久力は原作の値（レイノスの単位：1 ＝ 原作の LG-GUN 1 発 ＝ バルカン 18。換算は sim.js の GAME_U と enDmg。2026-12-16 案 H。前は × 18 して持っていた）
     s.ship = { type: 'lyship', stay: 1, ly: 1, ext: true, x: s.X(SHIP.x0), y: s.Y(s.camT), hp: (SHIP.hp + 1), hp0: (SHIP.hp + 1), hb: A.pxBoxes(SHIP.box, PX), vx: -SHIP.v, ph: 0, stg: 4, t: 0, col: '#8f5a3a' };
     w.enemies.push(s.ship);

@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { DMGJ, G0, newCarry, PSETS, GAME_U, L2BODY, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { DMGJ, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Solids, stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const { S1B: s1b, S2: s2, S3: s3, L1: l1, LS: ls, VS: vs } = M;
@@ -14,9 +14,12 @@ const GM = (function () {
   // ── 機体の表（画面の「機体」の欄の値 → 機体）。ユーザーの決定 2026-12-04：機体を選んで、どの面にも出られる。武器は機体の作品の物。耐久力は面の単位に直して機体の比を保つ ──
   //  game：機体の作品（武器の一式）。pset：値の組。hpJ：耐久力 [J]（ユーザーの決定 2026-12-04：J でそろえる。weapon-scale-proposal 11 章）：
   //  ヴァルケン 256（威力 1 ＝ バルカンの 1 あたり）＝ 669 kJ、レイノス 16（1 ＝ バルカン 18）＝ 753 kJ、レイノス2 700（傷 1 ＝ L2K）＝ 1266 kJ（試作 192 から。前は 1317）。別の作品の面では、機体の J ÷ 面の作品の自機の J を倍率にする
-  const MECHS = { v: { game: 'v', pset: 'valken', hp: 256 }, l: { game: 'l', pset: 'leynos', hp: 16, art: 'leynos' }, l2: { game: 'l2', pset: 'l2', hp: 700 } };   // hp：耐久力（作品の単位。原作）。art：機体の絵を描く種類（page.html の drawSuit の MECH_ART の行。無い機体はヴァルケンの部品の絵）
+  //  name：画面の名前。hp：耐久力（作品の単位。原作）。art：関節で描く部品の絵（page.html の MECH_ART の行）。pic：1 枚の絵（胴の向きに回す）。どちらも無い機体はヴァルケンの自機の部品の絵
+  const MECHS = { v: { game: 'v', name: 'ASS-117A ヴァルケン', pset: 'valken', hp: 256 }, l: { game: 'l', name: 'AS-5E3 レイノス', pset: 'leynos', hp: 16, art: 'leynos' }, l2: { game: 'l2', name: 'AS-7ES レイノス2', pset: 'l2', hp: 700 } };
   const mechJ = k => MECHS[k].hp * A.GAME_U[MECHS[k].game].hit * A.DMGJ;   // 機体の耐久力 [J]
-  for (const n in A.L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', pset: 'l2b' + n, hp: A.L2BODY[n][2] };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
+  for (const n in A.L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', name: A.L2BODY[n][0], pset: 'l2b' + n, hp: A.L2BODY[n][2] };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
+  // 人型の敵の機体（段階 6-3。決定 2026-12-16「人型の敵の機体も選べる」）。値の組と耐久力は敵として出る時と同じ、武器は機体の作品の一式。行は、その敵を出す所が持つ表から
+  Object.assign(MECHS, { suit: { game: 'v', name: '敵メカ 種類 10（ステージ1）', pset: 'suit', hp: A.KINDS.suit.hp, art: 'suit' }, walker: { game: 'v', name: '敵メカ 盾持ち 種類 1A（ステージ1）', pset: 'walker', hp: A.KINDS.walker.hp, art: 'walker' } }, vs.mechs);
   // ── 面の表（面の名前 → その面の決まり）。面の名前は「作品:場面」（v:0〜v:17 ヴァルケンの場面。ステージ1〜3 は場面 0〜3、l:1〜l:8c レイノスの面、l2:1〜l2:7 レイノス2 の任務、t:zerog・t:flat 試験場。2026-12-16 案 D）。面ごとの違いは、この表と、面の進行の係（S1B・S2・S3・L1・LS・VS）にだけ置く（整理 2026-12-16）──
   //  game：作品（名前の「:」の前。v ヴァルケン・l レイノス・l2 レイノス2。試験場 t は ''）。sc：場面（名前の「:」の後）。ly：レイノスの画面（幅 320 px・1 px ＝ 19 cm）
   //  look：見た目（背景の描き方の名前。どの面も持つ。描き方は page.html の表 BG：s1・s2・s3・vs・l1・ls・試験場の zerog・flat）。test：試験場の表示（'zerog' 無重力の箱、'flat' 平地と目盛り）。g：重力（'sel' は画面で選んだ値、1 は 1 G のまま、0 は無重力）。thr：噴射の強さの欄（背中・肩）を使う。zg：いつも無重力の操作
@@ -69,7 +72,7 @@ const GM = (function () {
   const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? () => BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, box: null, marks: null,
     clear: no, lost: no, go: none, next: none, start: none, enter: ENTER[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); const S = STAGES[n]; S.out = w => !!S.box && !w.ghost && w.m.hp > 0 && outBox(w.m, S.box(w)); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
-  defStage('v:0', { look: 's1', marks: S1MARKS, start: c => { c.score = 0; } /* ゲームの始め */, box: () => [-70, 800, -75, Infinity], solids: SOL, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => s2.has() ? 'v:1' : 'v:0' });
+  defStage('v:0', { look: 's1', hp: 232 /* 始めの耐久力（原作 $7E14D4。ほかの面は 256） */, marks: S1MARKS, start: c => { c.score = 0; } /* ゲームの始め */, box: () => [-70, 800, -75, Infinity], solids: SOL, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => s2.has() ? 'v:1' : 'v:0' });
   defStage('v:1', { look: 's2', start: c => { if (c.score === 280) { const a = GAMES.v.arms(); a.lv[4] = 1; a.p[4] = 0; } } /* 得点がちょうど 280（最後の敵のほかで 1 点も取らない）なら NAPALM を L1 で持つ。残り P は 0 で、まだ育たない（原作 $80:9DC5） */, g: 0, thr: true, zg: true, has: s2.has(), init: nw => s2.init(nw), mod: s2, clear: w => w.st && w.st.clear, lost: w => w.st && w.st.lost, next: () => s3.has() ? 'v:2' : 'v:1' });
   defStage('v:2', { look: 's3', start: c => { if (c.score === 560) GAMES.v.arms().p[4] = 5; } /* ちょうど 560 なら NAPALM の残り P が 5（ここから育つ。原作 $80:9E7D） */, box: w => [-30, w.st.W * PX + 30, -30, w.st.H * PX + 30], g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'out'), mod: s3, go: w => w.st && w.st.next === 'inn' ? 'v:3' : null });
   defStage('v:3', { look: 's3', box: w => [-30, w.st.W * PX + 30, -30, w.st.H * PX + 30],   g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'inn'), mod: s3, clear: w => w.st && w.st.clear, next: () => vs.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ（試作 58）。曲は場面 3 の曲（整理 2026-12-16 で直した：前は場面の番号の数え方が 3 で止まっていて、録ってある v_sc03 が鳴らなかった）
@@ -111,9 +114,9 @@ const GM = (function () {
     ['R5', 'レイノス2 任務 5　攻略ポイント', ['l2:5']], ['R6', 'レイノス2 任務 6　宇宙要塞', ['l2:6']], ['R7', 'レイノス2 任務 7　機動兵器 QZ', ['l2:7']]].map(([id, name, st]) => ({ id, name, st }));
   // 機体を入れる（面の作品と、画面で選んだ機体から）。opt：{ mech：機体の欄の値（'auto' は面の作品の機体）、enArms：敵も一式の武器を使うか、l2w：レイノス2 の 1 つ目の武器 }。返す値は使う機体の名前
   function applyMech(w, stage, opt) { const game = STAGES[stage].game, mech = mechOf(stage, opt.mech);   // 機体の値の組は makeWorld が入れた（同じ mechOf）
-    w.m.wv = GAMES[MECHS[mech].game].arms(opt, stage); const n = w.m.hpMax / w.dmgJ / (w.hpK || 1); A.setGame(w, game || 'v');   // 面の作品の単位（sim.js の GAME_U）
+    w.m.wv = GAMES[MECHS[mech].game].arms(opt, stage); A.setGame(w, game || 'v');   // 面の作品の単位（sim.js の GAME_U）
     w.enArms = !!opt.enArms;   /* 敵の武器：原作どおりの弾か、自機と同じ一式の武器か（計画 C の残り。試作 185。試作 191 から、ヴァルケンの敵メカ・レイノスの敵の機体と脚で歩く敵・レイノス2 の歩く機体と強い機体にも） */
-    w.hpK = game && mech !== game ? mechJ(mech) / mechJ(game) : 1; A.fullHp(w, n); return mech; }   // 別の作品の機体：耐久力は機体の J の比で（面の係があとで満たすときも w.hpK を使う）
+    w.hpK = game && mech !== game ? mechJ(mech) / mechJ(game) : 1; A.fullHp(w, STAGES[stage].hp || MECHS[game || 'v'].hp); return mech; }   // 耐久力を入れる所はここ 1 つ：面の作品の自機の値（面の欄 hp があればそれ）× 選んだ機体の J の比 hpK
   // 1 拍（DT 秒）進める：物理（sim.js の step）と、面の進行の係（面の欄 mod：入力の手直し input・進める step・すり抜けの ghost）。
   //  画面の毎フレームのくり返しと試験（tests/world.js の frame）が同じこれを呼ぶ〔設計の見直し 43〕。w.ghost：無敵（傷を受けない、係の ghost を呼ぶ）
   const DT = 1 / 240;   // 物理の刻み（地形の当たりのばねは 1/60 秒の刻みでは強すぎる。見直し 33・43）
