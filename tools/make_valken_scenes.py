@@ -19,7 +19,7 @@ NAMES = {4: '3 アーク・ノバ（外壁・エンジン）', 5: '4 大気圏�
 #  帯 ＝ [画面の始めの行, 横の割合, 横に足す px, 縦の割合, 縦に足す px, 横をくり返す長さ]：その行から次の帯までを、画面の左上 × 割合 ＋ 足す px だけ送って描く（絵の px）。縦の割合が一覧の時は [画面の縦, 絵の縦] の折れ線。
 #  原作の係（$86:E8B5〜$86:EC7A）が毎 f 書く、行ごとの送りの表（$7E:1ECA〜）と同じ形。割合はプログラムの値で、実機の表の値とも合う（romtools/valken_far.py が出す）。
 #   9・11 は 1/64 と 1/4（$86:EAF4。9 は本当は画面の動いた量の合計 ÷ 64）、12・13 は 1/64 と 1/2（$86:EC2B）、14・15 は横 1/4・縦は途中だけ 1/2（$86:EC3D）、16 は 1/2・1/3（48 px ごとにくり返す）・1/4・1/6・1/8（$86:EA9F）、
-#   7 は止まった空と 1/8（$86:E9F3。足す量 $1EC2 は読んでいない【仮】0）、4 は止まっている（$84:EC40）、6 は止まった山（帯 167〜 の手前の岩は横がカメラと同じ $19CC＝地面なので、地図の絵に入れた。$86:E9E3）。blast は噴煙が立ったあと。
+#   7 は止まった空と 1/8（$86:E9F3。足す量 $1EC2 は読んでいない【仮】0）、4 は止まっている（$84:EC40）、6 は止まった山（$86:E9E3。帯 167〜 の手前の岩は横がカメラと同じ $19CC＝地面で、機体より前に見えるので、下の VFRONT）。blast は噴煙が立ったあと。
 #   5・8 は時計で動くので、送りは場面の係（vscene.js）が s.farAt に書く。10（洞窟）はほぼ黒なので持たない。17 の BG2 はボスの体
 HALL = [[0, -449], [448, -1], [704, 127], [960, 383]]
 VFAR = {4: {'main': {'pic': 'v04', 'bands': [[0, 0, 0, 0, 0]]}}, 5: {'main': {'pic': 'v05a', 'bands': []}, 'low': {'pic': 'v05b', 'bands': []}},
@@ -31,12 +31,14 @@ VFAR = {4: {'main': {'pic': 'v04', 'bands': [[0, 0, 0, 0, 0]]}}, 5: {'main': {'p
 # 母艦の足場 [左, 幅, 上, 厚さ]（場面 5・6。母艦の位置 $7A・$7C からの px）：表 $83:CEA1＝[168, 240, 16, 16] を $82:E1FF が見る。下からは抜けて、上から落ちた時だけ乗る（種類 2）。
 #  E1FF は自機の中心から 19 px 下（自機の ＋10）で測るが、地面に立つ自機の足もとは中心の 27 px 下（実：中心 181・地面 208）。同じ足もとで測ると、足場の上は 16 ＋ 8 ＝ 24（絵の甲板の上の面とも合う）
 DECK = [168, 240, 24, 16]
+# 物より手前の景色（形は VFAR と同じ）：場面 6 の岩。母艦が降りてくる間は、係が今の帯を s.frontAt に書く（地図は母艦に付いているので、地面の方が動いて見える）
+VFRONT = {6: {'main': {'pic': 'v06r', 'bands': [[0, 1, 0, 0, 0]]}}}
 def clear(png):
     """地図の絵の「何も無い所」の色（romtools/extract_all.py が塗った 40,24,56。原作のどの色の表にも無い）を透明にする"""
     a = np.array(Image.open(io.BytesIO(png)).convert('RGBA')); a[(a[..., :3] == (40, 24, 56)).all(-1)] = 0; b = io.BytesIO(); Image.fromarray(a).save(b, 'PNG', optimize=True); return b.getvalue()
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
 for k in [k for k in art if k.startswith('far_v')]: del art[k]
-for k in sorted({q['pic'] for t in VFAR.values() for q in t.values()}): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/valken_far_%s.png' % k[1:]), 'rb').read()).decode()
+for k in sorted({q['pic'] for V in (VFAR, VFRONT) for t in V.values() for q in t.values()}): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/valken_far_%s.png' % k[1:]), 'rb').read()).decode()
 for n, name in NAMES.items():
     A = np.load(os.path.join(sc, 'scene_%02x_attr.npy' % n)); H, W = A.shape; q = info[str(n)]
     cy = q['cam'][1] - 65536 if q['cam'][1] > 32767 else q['cam'][1]
@@ -50,8 +52,8 @@ for n, name in NAMES.items():
             A[0:r, c0:c1 + 1] = 0; eng.append({'x': x, 'y': y, 'col': [c0 * 16, 0, (c1 + 1) * 16, r * 16], 'top': y - 24})
         extra = {'engines': eng, 'bridges': [[o[1], o[2]] for o in objs if o[0] == 86]}
     pic = clear(open(os.path.join(sc, 'scene_%02x.png' % n), 'rb').read())
-    if n == 6:   # 場面 6：地図は地面だけで、絵の面には母艦が出る（手前の岩は奥の面）。絵は romtools/valken_far.py の ship が、着地して止まった形で組む。母艦の位置（原作の $7A・$7C）は地図の (220, 381)。始めの位置は、母艦が止まった時の自機（母艦の右 205・上 3 px）
-        pic = open(os.path.join(root, 'assets/original/bg/valken_s06.png'), 'rb').read(); x, y = 2268 - 2048, 256 + 125; st = [x + 205, y - 3]
+    if n == 6:   # 場面 6：地図は地面だけで、絵の面には母艦が出る（手前の岩は奥の面。上の VFRONT）。絵は romtools/valken_far.py の ship が、着地して止まった形で組む。母艦の位置（原作の $7A・$7C）は地図の (220, 381)。始めの位置は、母艦が止まった時の自機（母艦の右 205・上 3 px）
+        pic = open(os.path.join(root, 'assets/original/bg/valken_s06.png'), 'rb').read(); x, y = 2268 - 2048, 256 + 125; extra = {'ship': {'at': [x, y]}}; st = [x + 205, y - 3]
     if n == 7:   # 場面 7：始めの地面は「横 512 px の地図をくり返す」作り（解析 21 の実測）。原作の座標（配置表・カメラ）は、地図の x に 512、1024、1536、2048 を順に足したもの
         #  試作では、地図の左の 512 px を 3 回前に足して 1 本に伸ばす。伸ばした地図の x ＝ 原作の座標 − 512。配置表（敵・壊せる物・箱）もこの x にして持つ
         A = np.concatenate([A[:, :32]] * 3 + [A], axis=1); W = A.shape[1]
@@ -197,6 +199,7 @@ if os.path.exists(dlp):
     for L in json.load(open(dlp)):
         if L['scene'] in out: out[L['scene']].setdefault('dlg', []).append([L['var'], L['pairs']])
 for n, f in VFAR.items(): out[n]['far'] = f
+for n, f in VFRONT.items(): out[n]['front'] = f
 json.dump(art, open(ap, 'w'))
 txt = ('// ヴァルケンの残りの場面（地形だけ）のデータ。tools/make_valken_scenes.py が作る。手で直さない。\n'
        '// rects：当たり [x0, y0, x1, y1, すり抜け, 左の上面, 右の上面]（地図の px、左上原点。坂だけ 7 個）。start：記録したときの自機の位置（地図の px）\n'

@@ -177,6 +177,15 @@ const VS = (function () {
   //  重力あり。自機は母艦の上を歩く。通信のあと、敵 1 機（耐久力 1600）との一騎打ち。弾は場面 5 と同じ（2.5 px／フレーム、威力 8、2 発ずつ）。倒すと MISSION COMPLETE → 場面 7 へ。倒さなければ終わらない
   //  敵は、ステージ1 の敵のアサルトスーツと同じ脚の物理で歩かせる（歩く敵は同じ脚の物理：ユーザーの決定）。
   //  敵が出る時（時計 1748）と撃つ間合いは実測（解析 55 の 7 章）。会話は時計の表 $83:9734 のとおり（要約の文は原作の文が無いときだけ）。敵の出る位置：原作は場面の始めの処理（$80:9FE9 → $84:C2F3、表 $83:BB6D）が画面 (384, 64) に待たせておき、時計 1748 で落ちてきて 84 フレームで画面の横 223 に降りる（解析 55・74）。試作は画面の横 224・縦 64 の空中に出して、重力で落とす（落ちる時間は物理しだい）。飛ぶ動きは「166 フレーム跳ぶを押し続ける」で近づけた（原作の飛ぶ間の目標の選び方は未読）。味方機と輸送艇は入れていない
+  // 母艦が降りてくる動き（$82:D15D、始めの値 $84:ECA2。プ＋実：450 f を 1 f ずつ追って同じ。試験 tests/valken_scene56.js）。画面の座標 px。演出：地図（母艦と自機）は止まっていて、画面と地面の方が動いて見える（6 px/f から 85 f で止まるので、
+  //  本物の力で追うと自機は甲板から滑り落ちる。原作も自機を甲板に付けて運ぶ）。at・v：始めの位置と速さ、drag：横の速さの減り、g：下向きの加速、floor：これより下へ行くと跳ね返る（速さは半分、stop より遅ければ止まる）、
+  //  run・brake：地面の流れる速さ（画面の送り $19CC）と、縦が止まってからの減り。操作が戻るまでの長さは面の表の欄 enter（game.js の ENTER）
+  const RIDE6 = { at: [-424, -32], v: [0x320 / 256, 0x120 / 256], drag: 0x400 / 65536, g: 0x610 / 65536, floor: 0x7E, stop: 0x40 / 256, run: 6, brake: 0x1200 / 65536 };
+  const ride6 = r => { const K = RIDE6; r.vx = Math.max(0, r.vx - K.drag);
+    if (r.vy >= 0 && r.vy < 1 / 256) { r.vy = 0; r.run = Math.max(0, r.run - K.brake); } else if (r.y < K.floor + 1) r.vy += K.g; else { r.y = K.floor + r.y % 1; r.vy = r.vy < K.stop ? 0 : -r.vy / 2; }
+    r.cam += r.run; r.x += r.vx; r.y += r.vy; };
+  // 今の母艦の画面の位置から、画面の左上 view（母艦は地図に止まっている）と、地面の帯。止まったら終わり、ふだんの送りと、地図に付いた地面（VFRONT）に戻る
+  const view6 = s => { const r = s.ride, [x, y] = s.d.ship.at; s.view = [x - Math.floor(r.x), y - Math.floor(r.y)]; s.frontAt = [[0, 0, Math.floor(r.cam), 0, 0]]; };
   const S6 = { lim: [206, 718], talk: [[120, '（通信）突入の角度が深すぎる。機体の速さが落ちない'], [400, '（通信）敵の輸送艇が近づく']], enemy: 1748, end: 176 };
   // 一騎打ちの敵の操縦者（$84:C370。検証 91）。＋38 が負になったら r & 12 で表 $83:BF59 の 4 組 [すること, 続く f] から次を選ぶ（表の値＋1 f）。
   //  自機の横 near px 未満か、空中なら跳ぶを押す（$84:C3E5）。弾は時計の下 6 ビットが 0（shot f ごと）で、縦 top より上にいるときだけ（$84:C342）。
@@ -205,10 +214,11 @@ const VS = (function () {
     else if (!s.arcEnd) { s.arcEnd = 1; s.far = 'blast';   /* 噴煙が立つ（実：光のあと、奥の面の絵が替わる） */ w.m.ev.push(['boom', a.x, a.y]); sky('v6flash', 32, { sx: a.sx, sy: a.sy, v: [0, 0], life: Q.flash }); }
     w.deco = w.deco.filter(e => e.t < e.life); };
   SCN[6] = {
-    // 母艦は地面に降りて止まったあと（実：時計 489、母艦の横 2268・画面の送り 2382。画面の左の限界 2254・右 2766。表は地図の横＝原作 − 2048）。原作は、母艦に乗って降りる 489 f の動きから始まる【未】。
+    // 地図は、母艦が地面に降りて止まった所（実：母艦の横 2268・画面の送り 2382。画面の左の限界 2254・右 2766。表は地図の横＝原作 − 2048）
     //  地面（縦 464）は母艦の足場の 59 px 下で、落ちても歩ける。〔訂正 試作 419〕前は、地面の全体を母艦の甲板としていた
-    start(s, w) { s.clock = 0; [s.limL, s.limR] = S6.lim; say(s, '母艦の上', 3); },
-    tick(s, w) { const m = w.m; s.clock++; if (!w.carry.won[4] && (s.clock === 1 || s.arc)) arc6(w, s); if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
+    cam(w, snap) { const s = w.st; if (s.ride) [s.camL, s.camT] = s.view; else vcam(w, snap); },
+    start(s, w) { s.clock = 0; [s.limL, s.limR] = S6.lim; const [x, y] = RIDE6.at, [vx, vy] = RIDE6.v; s.ride = { x, y, vx, vy, cam: 0, run: RIDE6.run }; view6(s); say(s, '母艦の上', 3); },
+    tick(s, w) { const m = w.m; s.clock++; if (s.ride) { ride6(s.ride); view6(s); if (!s.ride.run) s.ride = s.frontAt = null; } if (!w.carry.won[4] && (s.clock === 1 || s.arc)) arc6(w, s); if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
       if (s.clock === S6.enemy) { const x = Math.min(s.X(s.camL + 384), s.X(s.W - 40)); s.duel = { type: 'suit', land: { ...A.VLAND, hold: 15 } /* 着地の段 $82:D3C1（検証 360.5。プ） */, after: { quiet: 1, go: (w2, e) => { e.ph = 'leave'; e.inv = 1; say(s, '（通信）敵が退いていく', 5, '954F'); } }, x, y: s.Y(s.camT + 64 + FOOT), hp: 1600, hp0: 1600, t: 0, ph: 'enter', pt: 0, pilot: s6pilot }; /* 〔訂正 試作 270〕前は「歩く 48〜399 f と跳んで飛ぶ 166 f を交互、自機の横 40 px 以内で止まる」【推定】だった。原作は S6P の 4 組を選び続け、32 px 以内で跳ぶ（検証 91）。飛ぶ間は跳ぶを押し続ける（同じ脚と噴射の物理） */ w.enemies.push(s.duel); if (!T.has('v')) say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5); }   // 原作は画面の右の外 (384, 64) から落ちてきて、84 フレーム後に横 223 に降りる（実測）
       const e = s.duel, age = s.clock - S6.enemy; if (e && e.ph === 'enter') e.hp = e.hp0;   // 出てくる間は耐久を保つ（$84:C3AC。試作 379）
       if (e && e.hp > 0 && e.ph !== 'leave') {
@@ -780,7 +790,7 @@ const VS = (function () {
   // 画面の送り方（CAM.follow。状態ファイルの型 $19A0・点 $19A2・$19A4・限り。プ＋実）。ここに無い場面は 'turn'（横 80／176・縦 144：場面 9・12〜15）。場面 9 は K の決定（2026-12-16）で共通の送り方
   //  場面 5（原作は画面が止まったまま、自機だけが画面の中を動く）と 17（右へ 1 px／f で 48 px 進んで止まる。縦は 96〜160 の帯）は、試作の地図の置き方が原作と違うので 'turn' のまま【未】
   //  eye0：面の始まりの動き（w.enter）の間の送り方。場面 9 は、放したあとすぐ勝手に進む画面（autoScroll）が始まるので、その始まりの点（壁の右 24 px）に置いておく（原作も放す時は画面の横 173 で、ふだんの点 80 より前）
-  const EYES = { 9: { eye0: { x: AHEAD, y: CV.EYE.turn.y } }, 4: { eye: { x: 64, y: 112 } }, 6: { eye: { x: 'turn', y: 122 } }, 7: { eye: CV.EYE.aim }, 8: { eye: { x: 128, y: 144 } }, 10: { eye: CV.EYE.aim }, 11: { eye: { x: 'turn', y: 64 }, limY: [256, 256] }, 16: { eye: { x: 'turn', y: [64, 160] }, limY: lim16 } };
+  const EYES = { 9: { eye0: { x: AHEAD, y: CV.EYE.turn.y } }, 4: { eye: { x: 64, y: 112 } }, 6: { eye: { x: 'turn', y: 122 }, limY: [256, 256] }, 7: { eye: CV.EYE.aim }, 8: { eye: { x: 128, y: 144 } }, 10: { eye: CV.EYE.aim }, 11: { eye: { x: 'turn', y: 64 }, limY: [256, 256] }, 16: { eye: { x: 'turn', y: [64, 160] }, limY: lim16 } };
   for (const n in SCN) Object.assign(SCN[n], { game: 'v', id: 'v:' + n, eye: CV.EYE.turn }, EYES[n]);   // ここまでの場面はヴァルケン。面の名前は「v:場面」
   const GOALS = [4, 8];   // 結末を分ける目標（場面 4 のエンジン、場面 8 のシャトル。成功の印 $19DC・$19DE。解析 19 の 13.3）。失敗しても次へ進む（ミッションの決まり 3.1：目標の一部が未達のクリア）
   // 作品ごとの「機体の損傷が大きい」の警告（ヴァルケンだけ。$82:93E2）：耐久力が below 未満になると 1 回だけ。full は満たんの耐久力がそれ以上の機体だけ（作品の単位）
