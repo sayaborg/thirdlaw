@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { pxBoxes, inAir, landStop, enBox, hitEn, mapRect, felled, blastAdd, shotBurst, regen, rnd, perFrame, setSolids, groundAt, solidAt, clamp, airK, solidAs, awayGone, mapSides, gameUnits, setGame, leynosArms, getG: () => G };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, inAir, landStop, enBox, hitEn, mapRect, felled, blastAdd, shotBurst, regen, rnd, perFrame, setSolids, groundAt, solidAt, clamp, airK, solidAs, awayGone, mapSides, gameUnits, setGame, leynosArms, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const D = node ? require('../assets/original/leynos1data.js').LEYNOS1 : (typeof LEYNOS1 !== 'undefined' ? LEYNOS1 : null);
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -43,7 +43,7 @@ const L1 = (function () {
   //  face（1 右向き、−1 左向き）を渡すと、横のずれを向きで返し、撃てる向きも向きごとのものを使う
   function gun(w, s, x, y, g, tx, ty, own, dmg, face) { if ((s.f & g[2]) !== g[3]) return -1; const gx = x + g[0] * (face || 1) * PX, gy = y - g[1] * PX, d = dir8(Math.round((tx - gx) / PX), Math.round((gy - ty) / PX)), mk = face < 0 && g[6] ? g[6] : g[5];
     if (d < 0 || (mk && !(mk >> d & 1))) return -1; const a = d * Math.PI / 4;
-    w.shots.push({ x: gx, y: gy, vx: Math.sin(a) * g[4] * VPF, vy: -Math.cos(a) * g[4] * VPF, life: 8, big: 0, own: own ? 1 : 0, dmg: dmg || 1 }); return d; }
+    A.foeShot(w, gx, gy, Math.sin(a) * g[4], -Math.cos(a) * g[4], dmg || 1, { own: own ? 1 : 0 }); return d; }
   // 大きい物の「段階」（原作の +$1A。解析 18）：耐久力が尽きても、段階の数えが 0 以上なら、数えを 1 減らして耐久力を決まった値に戻す（爆発が 1 つ出る）。数えが負のときに尽きると本当の撃破
   //  row：傷のある爆発の名前（番人の $6D2A だけ。無ければ絵だけ）。e.stg：段階の数え、refill：戻す耐久力（原作の値 ＋ 1 に、威力の単位を掛けたもの）。戻したら true
   function stage(w, e, refill, row) { if (e.hp > 0 || !(e.stg >= 0)) return false; e.stg--; e.hp = refill; const b = A.enBox(e), x = e.x + (b[0] + b[2]) / 2, y = e.y + (b[1] + b[3]) / 2; if (row) A.blastAdd(w, row, x, y); else w.m.ev.push(['boom', x, y]); return true; }
@@ -103,17 +103,17 @@ const L1 = (function () {
     const e = Object.assign({ type: kind, pset: kind, ly: 1, ext: true, ally: 1, mirR: 1, t: 0, pt: 0, pd: 0, stuck: 0, pilot }, ALLY[kind], opt);
     e.x = s.X(s.camL + sx); e.y = s.Y(s.camT + sy) - e.cy; w.enemies.push(e); return e; }
   // 重力で落ちる弾（原作 $6FE4・$6E80 など）：原作の速さ（px／フレーム、上が正）を、今の重力で同じ形の放物線になるように直して撃つ
-  function lob(w, x, y, vx, vy, dmg, bl) { const k = Math.sqrt(Math.max(1e-6, A.getG() / (PX * 3600)) / G_ORIG); w.shots.push({ x, y, vx: vx * k * VPF, vy: vy * k * VPF, life: 12, big: 0, own: 0, dmg, grav: 1, bl }); }   // bl：当たったあとの爆発（sim.js の BLASTS。検証 323.1）
+  function lob(w, x, y, vx, vy, dmg, bl) { const k = Math.sqrt(Math.max(1e-6, A.getG() / (PX * 3600)) / G_ORIG); A.foeShot(w, x, y, vx * k, vy * k, dmg, { life: 12, grav: 1, bl }); }   // bl：当たったあとの爆発（sim.js の BLASTS。検証 323.1）
   // 通信の文。id（原作の文の番地、または番地の並び。解析 16・18・19）を渡すと、原作の絵の版では原作の文（LYTEXT。tools/build.py が入れる）を出す。無い版と試験では、こちらで書いた短い文 t を出す
   //  頁の送り方（【案】時間で送る）と制御の印（〔…〕）を取り除く決まりは、会話の係 src/talk.js にある
   const say = (s, t, sec, id) => T.say(s, 'l', t, sec, id), sayStep = T.step;   // 会話の係（src/talk.js）。頁の時間は 3 作品で同じ決まり
-  function shot(w, x, y, vsx, vsy, dmg) { w.shots.push({ x, y, vx: vsx * VPF, vy: -vsy * VPF, life: 8, big: 0, own: 0, dmg }); }
+  function shot(w, x, y, vsx, vsy, dmg) { A.foeShot(w, x, y, vsx, -vsy, dmg); }
   // 撃つ処理 shoot(w, s, 機体)：1 f に 1 回呼ばれ、撃つ拍子なら 1 発出す（値の組の「撃つ処理」。操縦の「撃つ」en.fire か、自分の時計を見る）。呼ぶのは volley 1 つ〔試作 383〕：
   //  原作の機体の共通の処理は、地上 $CF5E では 1 回、空中 $CEFC では続けて 2 回呼ぶ（検証 358.1。プ＋実）。無重力 $CFE4 は 1 回。前は種類ごとに e.fire を見ていて、宙でも 1 発だった
   const inFall = e => !!e.w && A.getG() > 0 && A.inAir(e.w.m);
   function volley(w, s, e) { if (e.shoot && !A.landStop(e)) for (let n = inFall(e) ? 2 : 1; n > 0; n--) e.shoot(w, s, e); e.fire = 0; }
   function suitShot(w, s, e) { if (!e.fire) return; const f = e.face || -1; shot(w, e.x + f * 12 * PX, e.y + 17 * PX, f * 2, VYS[Math.floor(A.rnd(s) * 8)], 1); }   // 敵の機体（原作 $D1B2）：横 2 px／フレーム、縦は 8 通りの小さな値から乱数で選ぶ。威力 1
-  function allyShot(w, s, e) { if (!e.fire) return; const f = e.face || 1; w.shots.push({ x: e.x + f * 12 * PX, y: e.y + 16 * PX, vx: f * 2 * VPF, vy: 0, life: 8, big: 0, own: 1 }); }   // 降りてくる味方（原作 $B30E）
+  function allyShot(w, s, e) { if (!e.fire) return; const f = e.face || 1; A.foeShot(w, e.x + f * 12 * PX, e.y + 16 * PX, f * 2, 0, undefined, { own: 1 }); }   // 降りてくる味方（原作 $B30E）
   function walkShot(w, s, e) {   // 脚で歩く敵（原作 $55F4）：前 54 px の所から砲弾（威力 3、毎フレーム 2 px でまっすぐ）。別の種類（原作 $33F0。e.w2）は前 22 px・6 px 下から
     if (e.fire) { const f = e.face || -1; if (e.w2) shot(w, e.x + f * 22 * PX, e.y + 10 * PX, f * 2, 0, 3); else shot(w, e.x + f * 54 * PX, e.y + 16 * PX, f * 2, 0, 3); }
     // 上の砲（砲の表 $5758。試作 54）：16 あけて 2 発・48 休む拍子で、自機を 8 方位でねらう、速さ 4。画面の中にいるときだけ。別の種類は砲の表 $35DC（32 フレームごと、速さ 2.5、前から上までの 3 方位）

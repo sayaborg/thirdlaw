@@ -614,6 +614,10 @@ function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur:
 //  1 あたり 18 ÷ 26 × 2613 J ＝ 1809 J（試作 191 までは 18 ÷ 25 ＝ 1882 J。「MG-100 の 25」は誤りだった）
 const L2K = 18 / 26;
 const GAME_U = { v: { px: PXM, fps: 60, ow: 256, oh: 224, hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, score: 1 }, l: { px: LY_PX, fps: 60, ow: 320, oh: 224, hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' }, l2: { px: PXM, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32 } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+// 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
+//  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
+function shotOut(w, x, y, vx, vy, dmg, o) { const q = Object.assign({ x, y, vx, vy, life: 8, own: 0, dmg, art: 'shotEn' }, o); w.shots.push(q); return q; }
+function foeShot(w, x, y, vx, vy, dmg, o) { const V = gameUnits(w.game).vpf; return shotOut(w, x, y, vx * V + (w.refVx || 0), vy * V, dmg, o); }
 // 作品の単位の表から、原作の値（px・フレーム）を物理の値へ直す数を作る（段階 3-3。換算の元はこの表だけ）。px：1 px の長さ [m]、fps：原作の 1 秒のフレーム数、vpf：1 px／フレーム ＝ 何 m/s。
 //  レイノス2 の 1 px ＝ PXM は【推定】（PDEF の l2 の注）
 //  ow・oh：原作の出力の画面の大きさ（px）。page.html の画面（OW・OH）はここから引く。見える世界の広さ（各作品の進行の係の vw・vh。page.html の VW・VH）は、ヴァルケン・レイノスは出力と同じ、レイノス2 は任務ごとの倍率で決まる（l2scene.js の L2CAM。検証 17.2・22・28 章。試作 240）
@@ -977,7 +981,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     m.dbg.rcF = F;
   }
   if (inp.hit) { // 試験用の被弾：正面から胸へ
-    w.shots.push({ x: m.x + m.facing * 14, y: m.y + 0.6, vx: -m.facing * 40, vy: 0, life: 2, big: 1, own: 0, dmg: KINDS._.dmg });   // 傷は砲台の弾と同じ 14
+    shotOut(w, m.x + m.facing * 14, m.y + 0.6, -m.facing * 40, 0, KINDS._.dmg, { art: 'shotShell' });   // 傷は砲台の弾と同じ 14
   }
 
   // ── 力の集計 ──
@@ -1294,8 +1298,8 @@ function vGun(w, en, em, pm, dt) { en.gAcc = (en.gAcc || 0) + dt * 60; if (en.di
   while (en.gAcc >= 1) { en.gAcc -= 1; if (en.gN == null) { en.gN = 5; en.gI = 0; } if (--en.gN > 0) continue; en.gN = [112, 12, 12][en.gI]; en.gI = (en.gI + 1) % 3;
     const dx = pm.x - em.x, dy = pm.y - em.y;
     if (vAim(dx, dy) && Math.sign(dx) === (en.vFace || -1)) fire = true; }
-  if (!fire) return null; const dx = pm.x - em.x, dy = pm.y - em.y, L = Math.hypot(dx, dy) || 1, v = pxf(2.5, PXM), gx = em.x + (en.vFace || -1) * 12 * PXM, gy = em.y;
-  return { x: gx, y: gy, vx: dx / L * v, vy: dy / L * v, life: 6, big: 0, own: 0, dmg: 6 }; }
+  return fire; }
+function vShot(w, en, em, pm) { const dx = pm.x - em.x, dy = pm.y - em.y, L = Math.hypot(dx, dy) || 1, v = pxf(2.5, PXM); shotOut(w, em.x + (en.vFace || -1) * 12 * PXM, em.y, dx / L * v, dy / L * v, 6); }
 // 種類の表の既定の操縦者（段階 3。前は stepSuit の中の分かれ）。en.t・en.tAI は stepSuit が秒で数える
 const VLAND = { drop: 2 * PXM, hold: 32 };   // ヴァルケンの敵の機体（$82:9EFE。速さのしきい値は無い）。2 px は、歩きで両足が一瞬浮くのを着地と数えないため【案】
 function suitPilot(w, en, em) { const pm = w.m;   // 人型の敵メカ：64 フレームごとに自機（＋ずれ en.off）の側へ向きを決めて歩く。自機が 6 m より上にいれば跳ぶ
@@ -1320,7 +1324,7 @@ function stepTurret(w, en, dt) { const m = w.m, K = kindOf(en);   // 固定砲�
   for (let k = 1; k < 10 && clear; k++) if (solidAt(en.x + dx * k / 10, en.y + dy * k / 10)) clear = false;
   if (!clear) { en.cd = 0.3; return; }
   en.cd = K.cd;
-  w.shots.push({ x: en.x + Math.cos(en.ang) * 1.2, y: en.y + Math.sin(en.ang) * 1.2, vx: Math.cos(en.ang) * K.shot, vy: Math.sin(en.ang) * K.shot, life: 6, big: 1, own: 0, dmg: K.dmg });
+  shotOut(w, en.x + Math.cos(en.ang) * 1.2, en.y + Math.sin(en.ang) * 1.2, Math.cos(en.ang) * K.shot, Math.sin(en.ang) * K.shot, K.dmg, { art: 'shotShell' });
   m.ev.push(['spark', en.x + dx / L * 1.2, en.y + dy / L * 1.2]); }
 // 物を (x, y) へ置き直す。原作が画面の外で物を置き直す決まり（レイノス2 のひも $06032A2C）の道 1 つ：画面の外の置き直しで、力ではない。
 //  計画 en.plan を持つ物（段階 4）は計画も同じ所へ。物理の体は地形の中へ置けないので、体は捨てて、次に動かす時にその所で出し直す（stepSuit の出る時と同じ）
@@ -1358,7 +1362,7 @@ function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
   if (pilot.sleeps && (Math.abs(dx) > NEAR.x || Math.abs(pm.y - em.y) > NEAR.y * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
   en.t += dt; en.tAI += dt;
   let kf, kax, kay; const L = en.land || pilot.land, o = L && landHold(en, em, L, dt) ? IDLE : pilot(w, en, em, dt), wantJump = !!o.jump, leg = wantJump && o.throttle == null; en.dir = o.mx; en.my = o.my || 0; kf = !!o.fire; kax = o.ax; kay = o.ay;   // fire・ax・ay：撃つ指と、ねらう所（en.arms を持つ機体。試作 185。en.fire は レイノス 1 面目の操縦が別の意味で使う）。操縦は外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶを返す
-  if (en.vgun) { if (w.enArms && !en.arms) en.arms = valkenArms(); const g = vGun(w, en, em, pm, dt); if (g) { if (en.arms) { kf = true; kax = pm.x; kay = pm.y; } else w.shots.push(g); } }   // ヴァルケンの敵メカ（種類 10）の武器（試作 191。解析 40・41 と下の vGun）
+  if (en.vgun) { if (w.enArms && !en.arms) en.arms = valkenArms(); if (vGun(w, en, em, pm, dt)) { if (en.arms) { kf = true; kax = pm.x; kay = pm.y; } else vShot(w, en, em, pm); } }   // ヴァルケンの敵メカ（種類 10）の武器（試作 191。解析 40・41 と下の vGun）
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
   solidAs(false, () => step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, jump: wantJump, throttle: o.throttle, jumpPressed: leg && !en.pj, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt)); en.pj = leg;   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（噴いたまま足が着くと、押した瞬間が無くて脚で跳べず立ったままになっていた。設計の見直し 52）
@@ -1377,7 +1381,7 @@ function stepSaucer(w, en, dt) {
   en.x += Math.cos(en.hd) * K.v * dt; en.y += Math.sin(en.hd) * K.v * dt;
   en.cd -= dt;
   if (en.cd <= 0) { en.cd = K.cd; const dx = m.x - en.x, dy = m.y - en.y, L = Math.hypot(dx, dy) || 1;
-    if (dy < 0) w.shots.push({ x: en.x, y: en.y - 1.5, vx: dx / L * K.shot, vy: dy / L * K.shot, life: 6, big: 0, own: 0, dmg: K.dmg }); }
+    if (dy < 0) shotOut(w, en.x, en.y - 1.5, dx / L * K.shot, dy / L * K.shot, K.dmg); }
 }
 // 突き抜けて、per フレームごとに当たりを見る弾（レイノスの BURST と走る光：全体の時計の下 2 ビットが 0 のフレームに $4D1C。当たっても消えない）。全体の時計が per の倍数の f に 1 回だけ見る（due は stepShots が決める）。age は弾が出てからのフレーム数
 // 弾の当たり：ふつうは点 1 つ。wide（[出てからの f まで, 半分の幅 px] の並び）を持つ弾は、中心と四角の角 4 つ（レイノス2 の NPM。検証 298.4）
@@ -1457,4 +1461,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > 320 / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, VPTS, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapSides, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, VPTS, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapSides, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
