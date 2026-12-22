@@ -5,7 +5,7 @@ const { play, frame } = require('./world.js');   // 画面と同じ道で世界�
 function move(w, s, x, y) { const m = w.m, tx = s.X(x), g = S.groundAt(tx, s.Y(y)), dx = tx - m.x, dy = (g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } }
 function walk(see5e) {
   const w = play('v:10'), m = w.m, s = w.st; w.ghost = 1;
-  if (see5e) { s.camL = 3896 - 128; for (let f = 0; f < 2; f++) VS.step(w, 1 / 60); }   // 画面を 5E の所へ（画面のまん中から 190 px 以内で出る：試作の出す決まり）
+  if (see5e) { const o = s.todo.find(o => o.k === 0x5E); for (const dx of [280, 260]) { s.camL = o.x - dx; s.camT = o.y - 100; VS.step(w, 1 / 60); } if (!s.src5e) throw new Error('5E が出ない'); }   // 画面を 5E が右の帯に入る所へ（出す決まり band。試作 362）
   move(w, s, 4380, 460);   /* 坂の床（横 4380 で縦 470、右へ上る）の上。〔見直し 47〕前の縦 150 は岩の塊の中で、1/60 秒では世界の下へ落ちながら出口の横を越えていた */ s.camL = 4300; s.camT = 0; let at = null, maxX = 0;
   for (let f = 0; f < 900 && !s.next && maxX < 4600; f++) { frame(w, { mx: 1, jump: f % 60 < 20, jumpPressed: f % 60 === 0, aimX: m.x + 10, aimY: m.y }); m.hp = 256;   /* 1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame）。坂は段なので 60 フレームごとに跳んで上る */ maxX = Math.max(maxX, s.mx(m.x)); if (s.next) at = s.mx(m.x); }
   return { s, at, maxX }; }
