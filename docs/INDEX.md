@@ -236,7 +236,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、110 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、111 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -327,6 +327,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-82.md` | 設計の見直し 82 回目（2026-12-22）：ヴァルケンの画面の端でやられる決まりを 1 つに |
 | `handoff/design-review-83.md` | 設計の見直し 83 回目（2026-12-22）：進む画面で自機を押す壁も同じ係に |
 | `handoff/design-review-84.md` | 設計の見直し 84 回目（2026-12-22）：レイノス2 任務 2 の落石は、当たるたびに勢いを失う |
+| `handoff/design-review-85.md` | 設計の見直し 85 回目（2026-12-22）：自機だけに当たる壁を 3 作品で 1 つに |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/handoff-stage5-20261219.md` | 段階 5 の引き継ぎ（2026-12-19。別のプロジェクトで進めた分を、もとの THIRD LAW プロジェクトへ戻す） |
