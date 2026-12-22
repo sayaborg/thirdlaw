@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { pxBoxes, VPTS, mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, hurt, chasePad, wayTo };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, VPTS, mapRect, rnd, bumpMe, touchMe, perFrame, gameUnits, solidAt, clamp, setSolids, wrap, setGame, hurt, chasePad, wayTo };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -58,8 +58,7 @@ const S2 = (function () {
   const wx = (s, x) => (s.camL + x) * PX, wy = (s, y) => Y(s.camT + y);
   const place = (s, e) => { e.x = wx(s, e.sx); e.y = wy(s, e.sy); };
   function shot(w, e, vsx, vsy, dmg, extra) { // 敵の弾：速度は画面に対する px/フレーム
-    const o = Object.assign({ x: e.x, y: e.y, vx: vsx * VPF + (w.refVx || 0), vy: -vsy * VPF, life: 8, big: 1, own: 0, dmg }, extra || {});
-    w.shots.push(o); return o;
+    return A.foeShot(w, e.x, e.y, vsx, -vsy, dmg, { art: 'shotShell', ...extra });
   }
   function aimed(w, e, spd, dmg) { // 自機を狙う弾。向きは 32 方向に丸める（原作）
     const m = w.m, a = VM.aimDir(m.x - e.x, -(m.y - e.y));
@@ -143,7 +142,7 @@ const S2 = (function () {
       if (e.age < 240) {
         aimStep(w, e);
         if (e.age % 64 === 1) { const a = (e.age & 64) ? 0x60 : 0x20, r = a * Math.PI / 128;
-          shot(w, e, 0, 0, 8, { hom: 64, ang: a, big: 1, mis: 1 }); e.vy += 4; }
+          shot(w, e, 0, 0, 8, { hom: 64, ang: a, mis: 1 }); e.vy += 4; }
         seek(e);
       } else e.vx -= 0.0625;
       drive(s, e);

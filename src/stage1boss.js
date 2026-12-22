@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：X = (x − 968 − px0) × 0.15、Y = (py0 − y) × 0.15。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { pxBoxes, VPTS, rnd, perFrame, gameUnits, clamp, airK, solidAt };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, VPTS, rnd, perFrame, gameUnits, clamp, airK, solidAt };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
@@ -67,7 +67,7 @@ const S1B = (function () {
         else {
           g.a8 = VM.turn8(g.a8, VM.dir32(m.x - g.x, m.y - g.y), Q.turn);   // 砲の向き（0 が上・64 が右）を自機の向き（32 方向）へ
           if (g.c >= Q.cyc) { g.c = 0; const [px, py] = VM.e7d3(g.a8, g.r + Q.r[2]), [vx, vy] = VM.e7d3(g.a8, Q.v);   // 画面の差（y は下が正）
-            w.shots.push({ x: g.x + px * PX, y: g.y - py * PX, vx: vx * VPF, vy: -vy * VPF, life: 6, big: 1, own: 0, dmg: Q.dmg, art: 'shotShell' }); g.r = Math.max(0, g.r - Q.r[1]); }
+            A.foeShot(w, g.x + px * PX, g.y - py * PX, vx, -vy, Q.dmg, { art: 'shotShell' }); g.r = Math.max(0, g.r - Q.r[1]); }
           else if ((g.c & Q.pick) === 0) g.ty = Q.scr[1] + Q.y[0] + (Math.floor(A.rnd(s) * 256) & Q.y[1]);
           g.r = Math.min(Q.r[0], g.r + 1); g.c++;
         }
