@@ -6,7 +6,7 @@ const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) proce
   say(box('v').join() === VM.BOX9660.join() && box('l').join() === '-48,368,-288,464', '居られる範囲：ヴァルケン ' + box('v').join('・') + '、レイノス ' + box('l').join('・')); }
 // 2. 浮く敵・跳ねる敵：128 f ごとに向きを決め、768 f で右へ退いて、画面の右の外（横 368）で消える
 for (const [st, type, was] of [['l:4b', 'lyfloat', 901], ['l:5', 'lyhop', 1038]]) { const w = play(st), s = w.st, R = []; w.ghost = 1; const T = new Map();
-  for (let f = 0; f < 60 * 60 && R.length < 1; f++) { w.m.hp = w.m.hpMax; s.rate = T.size ? 0 : 60000; frame(w, {}); for (const e of w.enemies) if (e.type === type && !T.has(e) && !T.size) T.set(e, { f });
+  for (let f = 0; f < 60 * 60 && R.length < 1; f++) { w.m.hp = w.m.hpMax; s.rate = T.size ? 0 : 60000; for (const e of T.keys()) e.hp = e.hp0;   /* 味方の弾で倒れると、消える所を測れない */ frame(w, {}); for (const e of w.enemies) if (e.type === type && !T.has(e) && !T.size) T.set(e, { f });
     if (!T.size) { w.enemies = w.enemies.filter(e => !e.ly || e.keep || e.fix || e.ally); continue; }
     for (const [e, q] of T) { if (e.hp > 0) { const a = e.plan || e; q.x = s.mx(a.x) - s.camL; q.y = s.my(a.y) - s.camT; q.pd = q.pd || []; if (q.pd[q.pd.length - 1] !== e.pd && e.pd) q.pd.push(e.pd); } else R.push([f - q.f, q.x, q.y]); } }
   const r = R[0]; say(r && r[0] > 768 && r[0] < 768 + 700 && r[1] > 355, st + ' の ' + type + '：' + (r ? r[0] + ' f に画面の横 ' + r[1].toFixed(0) + '・縦 ' + r[2].toFixed(0) : '残った') + ' で消えた（原作 ' + was + ' f・横 369）'); }
