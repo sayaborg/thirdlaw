@@ -70,8 +70,10 @@ for (const n of [25, 26]) { const w = play(VS.id(n)), s = w.st; w.ghost = 1; let
   { s.tk = 7; s.tkF = s.f; s.tkEnd = s.f + 100; const end7 = s.tkEnd; move(w, s, 6800, 300); VS.cam(w, true); run(w, 50); const during = s.tk; let t8 = -1; const seen = [during]; run(w, 400, () => { if (seen[seen.length - 1] !== s.tk) seen.push(s.tk); if (s.tk === 8) { t8 = s.f; return 1; } });
     say(during === 7 && t8 >= end7 && t8 >= s.tkEnd - 240, '任務 1 の会話 8：6528 px を越えても会話 7 の間は ' + during + '、会話の番号 ' + seen.join('→') + '、試験で出した会話の終わりから ' + (t8 - end7) + ' 拍で会話 8（原作：会話 7 の終わりを待つ。検証 265）'); } }
 // R11 本体の処理は毎 f 物＋50 に 0 を書く（$060A4948。検証 266）：放す印を立てても次の f に消える（総退却の印は本体に残らない。〔試作 317〕）
-{ const w = play('l2:1'), s = w.st; w.ghost = 1; free(s); s.seq = s.seq.map((q, k) => k === 2 ? q : null); move(w, s, 6700, 300); VS.cam(w, true); run(w, 60);
-  const r11 = s.act.find(e => e.h === 'r11'); if (r11) { r11.rel = 1; run(w, 1); }
+{ const w = play('l2:1'), s = w.st; w.ghost = 1; free(s); s.seq = s.seq.map((q, k) => k === 2 ? q : null); move(w, s, 6700, 300); VS.cam(w, true); let at = null; run(w, 900, () => s.act.some(e => e.h === 'r11'));
+  const r11 = s.act.find(e => e.h === 'r11'); if (r11) { at = [s.tk, Math.round((r11.x - s.X(s.camL + s.vw / 2)) / S.PXM)]; run(w, 600); at.push(+((r11.y - S.groundAt(Math.min(r11.x, s.X(s.W) - S.PXM), r11.y)) / S.PXM).toFixed(2)); }
+  say(!!at && at[0] === 8 && Math.abs(at[1] - 640) <= 8 && at[2] >= 3 && at[2] <= 4, '任務 1 の最後の敵：出た時の会話 ' + (at && at[0]) + '、画面の中心から ' + (at && at[1]) + ' px、10 秒後の地面からの高さ ' + (at && at[2]) + ' px（原作 会話 8・640・3〜4。$060A494E・$060A4A96）');
+  if (r11) { r11.rel = 1; run(w, 1); }
   say(!!r11 && !r11.rel, 'R11 本体に放す印を立てた次の f：' + (r11 ? (r11.rel ? '残る' : '消える') : '本体がいない') + '（原作：本体の処理が毎 f 0 を書く。検証 266）'); }
 // 任務 1 の種類 15（$060A0060。検証 279。〔試作 328〕）：中心が置き場の横 4608 ±512 px の中の間、256 拍ごとに画面の中心＋480 px へ灰の艇を出す。枠は 4 組（艇 4 つまで）
 { const w = play('l2:1'), s = w.st, m = w.m; w.ghost = 1; free(s); move(w, s, 4850, 400); VS.cam(w, true); const seen = new Set(), at = [];
