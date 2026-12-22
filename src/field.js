@@ -32,6 +32,8 @@ const FLD = (function () {
     while (A.solidAt(x, y) && k++ < 200) y += up;
     const g = A.groundAt(x, y), air = !A.getG() || g < -1e8, dx = x - m.x, dy = air ? y - m.y : g;
     m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; if (air) { f.st = 'AIR'; f.mass = false; } } }
-  const api = { frame, ground, start, cut };
+  // 原作の出す決まり（ヴァルケンの全部の場面。解析 56 の 6 章）：配置表の物 o（地図の px）は、画面のまわりの幅 32 px の帯に入った時に出る。画面の中にいきなりは出ない
+  const band = (s, o) => { const x = o.x - s.camL, y = o.y - s.camT; return x >= -48 && x < 304 && y >= -48 && y < 272 && !(x >= -16 && x < 272 && y >= -16 && y < 240); };
+  const api = { frame, ground, start, cut, band };
   if (typeof module !== 'undefined') module.exports = api; return api;
 })();
