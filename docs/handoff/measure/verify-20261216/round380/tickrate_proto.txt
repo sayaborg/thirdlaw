@@ -1,0 +1,24 @@
+suit　0.0167 v:3 v:7 v:12 v:14
+v5suit　0.0167 v:5
+v5suit:1　0.0167 v:5
+v5suit:2　0.0167 v:5
+v8esc　0.0167 v:8
+v8esc　1.0167 v:8
+v8esc:1　0.0167 v:8
+v8esc:1　1.0167 v:8
+lyally　1.0167 l:1
+lysuit　0.0167 l:1 l:2 l:4b l:6a l:6b l:6c
+lysuit　1.0167 l:1 l:2 l:4b l:6a l:6b l:6c
+lyallyd　0.0167 l:1 l:2 l:4b l:5 l:6a l:6b l:8a
+lyallyd　1.0167 l:1 l:2 l:4b l:6a l:6b
+lylob　0.0167 l:2
+lylob　1.0167 l:2
+lyfloat　0.0167 l:4b
+lyfloat　1.0167 l:4b
+lyhop　0.0167 l:6b
+lyhop　1.0167 l:6b
+lymech　0.0167 l:6c
+lydrift　0.0167 l:7b
+lyzg　0.0167 l:8a
+l2mine　0.0167 l2:2
+suit　0.0167 l2:3
