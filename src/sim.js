@@ -1320,18 +1320,23 @@ function vGun(w, en, em, pm, dt) { en.gAcc = (en.gAcc || 0) + dt * 60; if (en.di
     if (vAim(dx, dy) && Math.sign(dx) === (en.vFace || -1)) fire = true; }
   return fire; }
 function vShot(w, en, em, pm) { const dx = pm.x - em.x, dy = pm.y - em.y, L = Math.hypot(dx, dy) || 1, v = pxf(2.5, PXM); shotOut(w, em.x + (en.vFace || -1) * 12 * PXM, em.y, dx / L * v, dy / L * v, 6); }
-// 種類の表の既定の操縦者（段階 3。前は stepSuit の中の分かれ）。en.t・en.tAI は stepSuit が秒で数える
+// 種類の表の既定の操縦者（段階 3。前は stepSuit の中の分かれ）
 const VLAND = { drop: 2 * PXM, hold: 32 };   // ヴァルケンの敵の機体（$82:9EFE。速さのしきい値は無い）。2 px は、歩きで両足が一瞬浮くのを着地と数えないため【案】
-function suitPilot(w, en, em) { const pm = w.m;   // 人型の敵メカ：64 フレームごとに自機（＋ずれ en.off）の側へ向きを決めて歩く。自機が 6 m より上にいれば跳ぶ
-  if (en.tAI >= 64 / 60) { en.tAI = 0; en.dir = (pm.x + en.off) > em.x ? 1 : -1; }
-  let mx = en.dir; if (Math.abs(pm.x + en.off - em.x) < 1.0) mx = 0;
-  const jump = pm.y - em.y > 6.0 && en.t > 1.0 && en.t < 1.25; if (en.t >= 1.25 && jump === false && pm.y - em.y > 6.0) en.t = 0;
-  return { mx, jump }; }
+// 数え：着地してからの f（着地で 0 に戻り、宙でも進む。出た時は 0 から。原作の機体の ＋12、着地の処理 $82:A326。検証 366.1・367。プ＋実）。跳ぶ・向きを選ぶ・突進の拍子は、どの機体もこの 1 つを見る
+const landF = en => Math.floor(en.tLand * 60 + 1e-6);
+const VJUMP = { every: 256, press: 15, turn: 64 };   // 跳ぶ拍子と、跳ぶを押す長さ（原作は 1 f。試作の脚は踏みこんで蹴るので、足が床に着いている f に届くよう 1/4 秒押す【案】）、向きを選び直す拍子（f）
+const jumpBeat = en => { const n = landF(en); return n >= VJUMP.every && n % VJUMP.every < VJUMP.press; };
+// 歩いて来る機体（$82:A3D8。種類 10・32・52・耐久の減った 12。検証 367.1）：向いている側へ歩きつづける。数えが 256 の倍数なら跳ぶ。ほかの 64 の倍数で、向きを「自機の横 ＋ 物ごとのずれ off（px。vOff）」の側へ選び直す。en.wd：歩く向き
+//  〔訂正 試作 389〕前の種類 10 は、自機が 6 m より上にいる時だけ跳び、自機の横 1 m 以内で止まった（どちらも原作に無い）。同じ処理を 3 か所に書いていたのを 1 つにした
+function suitPilot(w, en, em) { const jump = jumpBeat(en), k = Math.floor(landF(en) / VJUMP.turn);
+  if (!en.wd || (!jump && k !== en.wk)) en.wd = w.m.x + (en.off || 0) * PXM < em.x ? -1 : 1; en.wk = k;
+  return { mx: en.wd, jump }; }
 suitPilot.sleeps = true; suitPilot.land = VLAND;
-function walkerPilot(w, en, em) { const pm = w.m, P = pm.P;   // 盾持ち：盾を自機へ向けたまま、自機から離れる向きへ歩く。256 フレームごとに跳ぶ（原作の考える処理）
-  const T = walkerPilot.jumpT, jump = en.t >= T; if (en.t >= T + 0.25) en.t = 0;
-  return { mx: pm.x - em.x > 0 ? -1 : 1, jump }; }
-walkerPilot.sleeps = true; walkerPilot.jumpT = 256 / 60;   // 盾持ち（種類 1A）：256 フレームごとに跳ぶ（歩きの最高速は値の組 PDEF.walker。跳ぶ高さは VK_JUMP）
+//  ずれ off：＋28 は配置表の番号 × 2（実：種類 10 の 0x9E ＝ 79 番、52 の 0x10 ＝ 8 番、1A の 0xA2 ＝ 81 番）。命令の列 ((＋28 × 16) & 63) − 33 から、偶数番は −33、奇数番は −1（試作 389）
+const vOff = i => i % 2 ? -1 : -33;
+// 盾持ち（種類 1A。$82:A420）：自機から離れる向きへ歩き、数えが 256 の倍数なら跳ぶ。盾はいつも自機の側。着地の段は種類 10 と同じ（組 $83:94F2 の 2 つ目が $9EFE。プ）
+function walkerPilot(w, en, em) { return { mx: w.m.x - em.x > 0 ? -1 : 1, jump: jumpBeat(en) }; }
+walkerPilot.sleeps = true; walkerPilot.land = VLAND;
 function stepItemBox(w, en) { if (!en.init) { en.init = 1; const g0 = groundAt(en.x, en.y + 1); if (g0 > -1e8) en.y = g0; } }   // アイテムの箱：地面に置かれて動かない
 function stepTurret(w, en, dt) { const m = w.m, K = kindOf(en);   // 固定砲台：自機が画面内ほどの距離にいて、間に壁がなければ撃つ
   const dx = m.x - en.x, dy = m.y - en.y;
@@ -1361,9 +1366,9 @@ function hangOn(en, em, EP, dt) { const H = en.hang, p = H.to;
 // 着地で止まる決まり（3 作品で 1 つの形。検証 356.2・357.1・359.1。試作 384）：操縦者の欄 land か、物の欄 land ＝ { drop：これより高い所から落ちた速さで着いた時（m）, hold：止まる f, ground：操縦と武器は地上の段でだけ動く }。
 //  止まる間は、操縦者を呼ばずに「何も押さない」を渡す（脚の物理はそのまま。力は足さない）。drop は速さを高さに直した値（宙にいた間のいちばん速い落ちる速さ²÷2g（倒れて胴から着いても、落ちた分を数える） に、立った高さまでまだ残っている高さ up を足す：宙では脚が伸びて垂れるので、足は立った高さより早く着く）：決定 A（高さを原作に合わせる）で、重さが違っても同じ値で比べられる
 //  自機には無い【案】（ユーザーの決定「着地後は脚をゆっくり伸ばす」は、動けない時間を減らすため）。レイノス2 の人型の着地は、原作の決まりを計画で動かす行の欄 land（l2scene の HUM）
-//  en.tLand：着地してからの秒（着地で 0 に戻り、宙でも進む。原作の機体の数え ＋12 と同じ形。検証 366.1）。場面 14 の相手の突進が見る
+//  着いた f に、機体の数え en.tLand（秒。landF が f で返す）を 0 に戻す
 const IDLE = { mx: 0, jump: false };
-function landHold(en, em, L, dt) { en.tLand = (en.tLand || 0) + dt; if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
+function landHold(en, em, L, dt) { if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
   if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) { en.hold = L.hold / 60; en.tLand = 0; } en.vDown = null; }
   if (en.hold > 0) { en.hold -= dt; return true; } return false; }
 const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
@@ -1376,12 +1381,12 @@ function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, g = solidAs(false, () => groundAt(en.x, f0 + up)), em = sw.m, on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：胴の中心から見下ろした地面。地面は敵の側の地形で見る（自機だけの壁＝場の限界に立たせない。〔訂正 試作 353〕前は限界の底に立って出ることがあった）
     em.x = en.x - EP.hip[0]; em.y = fy + up; em.feet.forEach(f => { f.x = en.x; f.y = fy; f.st = on ? 'ST' : 'AIR'; if (!on) { f.phi = 0; f.om = 0; } });
     em.vx = en.vx0 || 0; em.vy = en.vy0 || 0;
-    en.w = sw; en.tAI = 1e9; en.t = 0; en.dir = 0; en.pj = false; en.off = ((en.x * 7.1) % 9.6 + 9.6) % 9.6 - 4.8;
+    en.w = sw; en.tLand = 0; en.t = 0; en.dir = 0; en.pj = false;
   }
   const em = en.w.m, EP = em.P, dx = pm.x - em.x;
   if (en.hang && hangOn(en, em, EP, dt)) return;
   if (pilot.sleeps && (Math.abs(dx) > NEAR.x || Math.abs(pm.y - em.y) > NEAR.y * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
-  en.t += dt; en.tAI += dt;
+  en.t += dt; en.tLand += dt;
   let kf, kax, kay; const L = en.land || pilot.land, o = L && landHold(en, em, L, dt) ? IDLE : pilot(w, en, em, dt), wantJump = !!o.jump, leg = wantJump && o.throttle == null; en.dir = o.mx; en.my = o.my || 0; kf = !!o.fire; kax = o.ax; kay = o.ay;   // fire・ax・ay：撃つ指と、ねらう所（en.arms を持つ機体。試作 185。en.fire は レイノス 1 面目の操縦が別の意味で使う）。操縦は外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶを返す
   if (en.vgun) { if (w.enArms && !en.arms) en.arms = valkenArms(); if (vGun(w, en, em, pm, dt)) { if (en.arms) { kf = true; kax = pm.x; kay = pm.y; } else vShot(w, en, em, pm); } }   // ヴァルケンの敵メカ（種類 10）の武器（試作 191。解析 40・41 と下の vGun）
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
@@ -1482,4 +1487,4 @@ function stepShots(w, fr, dt) {
     if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapSides, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapSides, regen, bodyAt, wayTo, solidAs, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, keepInside, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
