@@ -15,6 +15,14 @@ for (const [n, h, name] of [[26, 'r14', 'R14'], [24, 'r3', 'R3']]) {
   if (name === 'R14') say(vmax <= 3 + 1e-9 && vmax > 2.5 && dmax <= 2 / 16 + 1e-9, name + '：20 秒で横の速さの最大 ' + vmax.toFixed(2) + ' px／f（原作 3）、1 f の変化の最大 ' + dmax.toFixed(3) + '（原作 2/16）、自機からの横 ' + near.toFixed(0) + '〜' + far.toFixed(0) + ' px');
   else say(vmax <= 8 + 1e-9 && stops.length > 0 && stops.every(v => v >= 60 && v <= 240), name + '：20 秒で横の速さの最大 ' + vmax.toFixed(2) + ' px／f（原作 8 まで）、止まった長さ ' + stops.join('・') + ' f（原作 60〜240）、自機からの横 ' + near.toFixed(0) + '〜' + far.toFixed(0) + ' px');
 }
+// 艇の目標の高さと爆弾の数え（検証 373.2。実。試作 394）：止まる段が終わるたびに −64〜＋63 px 選び直し、範囲は置き場の高さから上へ 320 px。緑は横に動いている間だけ爆弾の数えが進む
+for (const [n, h, name] of [[24, 'r3', '灰の艇'], [24, 'r4', '緑の艇']]) { const w = play(VS.id(n)), s = w.st, U = 1 / S.PXM; w.ghost = 1; let e = null;
+  const o = (s.d.l2.sp || []).concat(s.d.l2.en || []).find(q => q[7] === h); if (o) w.m.x = s.X(o[0] - 150); for (let k = 0; k < 100 && !e; k++) { run(w, 5); e = s.act.find(q => q.h === h && q.hp > 0); }
+  if (!e) { say(false, name + '：出なかった'); continue; }
+  e.hp = e.hp0 = 1e9; run(w, 2); const d = [], hs = []; let hy = e.hy, mv = e.mv, odd = 0, go = 0, still = 0, nb = e.nb;
+  run(w, 6000, () => { if (e.hv) go += e.nb !== nb; else still += e.nb !== nb; nb = e.nb; e.life3 = 1e6; if (e.hy !== hy) { d.push((e.hy - hy) * U); if (!(mv === 'stop' && e.mv === 'go')) odd++; hy = e.hy; } mv = e.mv; hs.push((e.hy - e.hy0) * U); });
+  const lo = Math.min(...hs), hi = Math.max(...hs), r = d.length > 5 && !odd && d.every(v => v >= -64.01 && v <= 63.01) && lo >= -0.01 && hi <= 320.01 && (h === 'r3' || (go > 0 && still === 0));
+  say(r, name + '：高さの選び直し ' + d.length + ' 回（' + Math.min(...d).toFixed(0) + '〜' + Math.max(...d).toFixed(0) + ' px。原作 −64〜＋63）、置き場から上へ ' + lo.toFixed(0) + '〜' + hi.toFixed(0) + ' px（原作 0〜320）' + (h === 'r4' ? '、爆弾の数えが進んだ f：動く間 ' + go + '・止まる間 ' + still : '')); }
 // 任務 6 の R14（検証 206・208）：無重力の所では飛ぶ。要塞の中（重力のある所）では地面の段（試合の 1 人目と同じ行 HUM.d1）で歩き跳ぶ。物理の機体なので 1/240 秒ずつ進める
 { const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; const ph = new Set(); let air = 0, gnd = 0, all = 0;
   for (let i = 0; i < 5000; i++) { for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 60); m.hp = m.hpMax; fell(w, 'r16'); w.shots = w.shots.filter(o => o.own);

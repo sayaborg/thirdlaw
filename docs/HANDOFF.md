@@ -845,6 +845,8 @@
 - **試作 216**（2026-12-16。解析 82 の 3 章）：ステージ3 の 44・42・48・4A と場面 12 の 62。地形の箱の 5 番目の値 2（降りられないすり抜け足場）、立った足の床が無くなると離れる決まり（sim.js の ST）、弾の `emerge`。歩兵は `S3.INF`・`S3.infStep` を共にする。
 - **試作 217**（2026-12-16。解析 83）：`vscene.js` の `K78`・`K7A`・`K17`、場面 17 の動く部品の動き `tow`（突きと 2 段目が共にする）。
 - **試作 218**（2026-12-16。K の問い「自機の当たり判定は胴体の大きさに合わせるか」→ 胴体の形から作る方針）：`bodyHit`・値の `head`。敵の機体は `EN_BOX` の決まった箱をやめ、自分の値の組の胴体で当たる。`handoff/hitbox-body-20261216.md`。
+- **試作 395**（2026-12-22）：sim.js の表 `SWAP`（keep・wait・gone・hold）、`nextArm(機体)`（画面のボタン）、`armReady`（撃つ前に毎拍見る）。武器の欄は `VWPN.off`（出ている弾）と `VWPN.take`（最初に撃てるまで）、一式の欄は `off`・`take`・`lit`。選んだ番号は `a.cur`、撃つ番号は `a.use`。待つ長さは試作で VULCAN 13〜15 f・PUNCH 3 f（原作 5〜16 f・2 f。弾が飛んでいる間なので、場所で変わる）。道具 `romtools/scratch/verify/vswap_first.py`、試験 `tests/arm_swap.js`。
+- **試作 394**（2026-12-22）：l2scene.js の `R3M` に欄 `alt`（乱数の幅・引く数・上への限り）。選び直すのは止まる段が終わる 1 か所。待つ数えは横の速さが 0 になってから進む（`$060A0A2E`〜。プ）。試験は `tests/l2_fly.js`。
 - **試作 393**（2026-12-22）：壊れる区画の表は `romtools/valken_breaks.py` が ROM から `assets/original/romdata/scenes/breaks.json` と絵 `frames/big/s3brk.png`（16 px のます 48 個）に出し、`tools/make_stage3.py` が `stage3data.js` のます `[x, y, 当たり, 絵の番号]` に入れる。画面の端の決まり（検証 371.2 の案）は入れていない（次に調べる）。
 - **試作 392**（2026-12-22）：stage2.js の表 `GUN26`（副番号 0 は箱 12 px、副番号 2 は箱 16 px と岩）、vscene.js の表 `WORM`（8 行）。試験 `tests/valken_holes.js`。
 - **試作 391**（2026-12-22）：sim.js の `a256`・`to256`・`arcIn`（角を範囲へ収める）・`vGunOut`（砲身の先から撃つ）を、砲台 `stepTurret` と円盤 `stepSaucer` が共に使う（原作も同じ処理 $84:9F35）。レイノス2 の艦の砲台の `lims` は、範囲の外を近い端でなく数の大小で止める別の計算なので、そのまま。撃つ数えは、原作では画面の近くに出ている間、試作では自機が縦横 255 px 以内の間に進む【案】。絵は `romtools/valken_barrel.py` → `tools/art_pick.py`（`art_pick.py` を回すと、ほかの絵も PNG の詰め方が変わって差が出る。391 では barrel だけを入れた）。

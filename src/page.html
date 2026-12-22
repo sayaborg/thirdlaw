@@ -278,7 +278,7 @@ const ART = /*ART*/;
   // ── タッチ：触れた位置が中心になり、そこからのずれ（半径 56 px で最大）が入力。画面の左半分が左手、右半分が右手 ──
   let weapon = 0; const TS = { L: { on: false, id: -1, x: 0, y: 0 }, R: { on: false, id: -1, x: 0, y: 0 }, pj: false }, SR = 56;
   $('bWeapon').addEventListener('click', () => { const a = w && w.m.wv, K = w ? kitOf(w.m) : KITS.none;   // 一式の武器を順に、最後を越えたら主砲（試作で足した武器）。決まりは一式の表 KITS（sim.js）
-    if (weapon === 1) { weapon = 0; K.first(a); } else if (K.next(a)) weapon = 1; });   // 表示は描くときに自機の一式から
+    if (weapon === 1) { weapon = 0; K.first(a); } else if (w && nextArm(w.m)) weapon = 1; });   // 表示は描くときに自機の一式から
   $('bWeapon').addEventListener('pointerdown', e => e.stopPropagation());
   // 照準を前に固定する切りかえ（原作レイノス2 のボタン。解析 56 の 10 章。試作 230）：押した瞬間に自機の印を反転する（sim.js の lockPressed）。レイノス2 では、固定していないときに倒すと倒した量に 1/4 を足す
   $('bLock').addEventListener('click', () => { edge.lock = true; });   // 表示は描くときに自機の印から（面をやり直すと印も消えるので）
