@@ -73,7 +73,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
 { const w = play('l2:5'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const m = w.m;   // 11. 任務 5 の味方（R25）：近い敵へ 30 f ごとに 13 px／f
   const P1 = s.X(1) - s.X(0), foe = { type: 'l2fly', ext: 1, hr: [10 * P1, 10 * P1], x: m.x + 120 * P1, y: m.y, hp: 9999, hp0: 9999, age: 0, k7: 99, h: '', still: 1 }; s.act.push(foe); w.enemies.push(foe); const ts = [];
   run(w, 60 * 10, i => { for (const q of w.shots) if (q.own && !q.a25 && Math.round(v(q)) === 13) { q.a25 = 1; ts.push(i); } foe.hp = foe.hp0; });
-  say(ts.length >= 50, '任務 5 の味方：10 秒で 13 px／f を ' + ts.length + ' 発（3 機 × 30 f ごと）'); }
+  say(ts.length >= 35 && ts.length <= 60, '任務 5 の味方：10 秒で 13 px／f を ' + ts.length + ' 発（3 機 × 30 f ごと。画面の外にいる間は的を選ばない。試作 366）'); }
 { const w = play('l2:5'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); s.act = []; const a = s.allies[0], P1 = s.X(1) - s.X(0), dv = new Set(); let vmax = 0, held = 0; a.x = w.m.x - 500 * P1;   // 11b. 任務 5 の味方の動き（検証 239。試作 314）：選んだ値は加速（1/16 px／f²）。速さは毎 f それだけ変わり、±4 px／f で切る。加速 0 なら速さは残る
   let pv = a.vx; run(w, 600, () => { const d = Math.round((a.vx - pv) * 16); if (d) dv.add(Math.abs(d)); vmax = Math.max(vmax, Math.abs(a.vx)); pv = a.vx; });
   a.x = w.m.x; a.vx = 2.1; a.t = 1; run(w, 20, () => { if (a.dvx === 0 && Math.abs(a.vx - 2.1) < 1e-9) held++; });
