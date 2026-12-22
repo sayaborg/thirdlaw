@@ -73,49 +73,66 @@ L2Y = json.load(open(os.path.join(l2d, 'types.json')))   # 種類ごとの始め
 def l2grid(i, col=None):   # col：区域の地形（place_zones.json の区域の欄 col。col.json と同じ形）。無ければ任務の始めの地形
     import zlib
     c = col or L2C[str(i + 1)]; b = zlib.decompress(base64.b64decode(c['z'])); return c['w'], c['h'], b
-def l2cell(code):
-    """当たりの 1 ますの形（解析 13）。返す値：None 空き／('full',)／('thin', 上面のずれ)／('slope', 左の上面のずれ, 右の上面のずれ)。ずれは、ますの上の辺から下へ px
-    下 5 ビットが形、0x20 は左右の裏返し、0x40 は上下の裏返し（天井。ここでは中身のつまったますとして扱う）。坂は「2 の何乗＋番号」：0x10〜17 は 8 ますで 16 px、0x0C〜0F は 4 ます、0x0A・0B は 2 ます、0x09 は 1 ます"""
-    if code == 0x80: return None
-    k = code & 0x1F; fl = code & 0x20
-    if code & 0x40: return ('thin', 0) if k == 3 else ('full',)       # 0x63 は、上の辺が上面のうすい足場（任務 3 で実測）
-    if k == 3: return ('thin', 8)                                      # うすい足場。上面はますの中ほど（任務 2・3 で実測）
-    for base, n in ((0x10, 8), (0x0C, 4), (0x0A, 2), (0x09, 1)):
-        if base <= k < base + n:
-            s = 16 // n; j = k - base; lo, hi = 16 - j * s, 16 - (j + 1) * s   # 右上がり：左の上面が低い
-            return ('slope', hi, lo) if fl else ('slope', lo, hi)
-    return ('full',)
-def l2rects(i, c, col=None):
+L2SHAPE = json.load(open(os.path.join(l2d, 'tile_shapes.json')))   # 地形のますの形の表（romtools/leynos2_shapes.py。解析 13・検証 316.2）
+L2THRU = 5   # 下から抜けられるますの材質（検証 316.3。プ＋実）。抜けられるかは材質だけで決まり、形は関わらない。下を押しても降りられない（実）
+def l2edge(v):
+    """列ごとの縦の値（px、長さ n）を、まっすぐな区間 [列の始め, 列の終わり, 左の辺の値, 右の辺の値] に分ける。段の長さがそろって 1〜2 px ずつ上がる列は 1 本の坂"""
+    runs = []
+    for x, y in enumerate(v):
+        if runs and runs[-1][1] == y: runs[-1][2] += 1
+        else: runs.append([x, y, 1])
+    out = []; k = 0
+    while k < len(runs):
+        x, y, n = runs[k]; d = y - runs[k + 1][1] if k + 1 < len(runs) else 0; j = k
+        if 1 <= d <= 2:
+            while j + 1 < len(runs) and runs[j][2] == n and runs[j + 1][2] >= n and runs[j][1] - runs[j + 1][1] == d: j += 1
+        if j == k: out.append([x, x + n, y, y]); k += 1; continue
+        xe, ye, ne = runs[j]; out.append([x, xe + n, y + d, ye])
+        if ne > n: runs[j] = [xe + n, ye, ne - n]; k = j
+        else: k = j + 1
+    return out
+def l2shape(code):
+    """当たりの 1 ますの形。返す値：区間 (x0, x1, 左の上, 右の上, 左の下, 右の下) の並び（ますの左上から px。y は下が正）。下 5 ビットが形、0x20 は左右、0x40 は上下の裏返し、0x80 は空き
+    〔訂正 試作 351〕前（l2cell）は形 3 だけを抜けられる足場にし、上下の裏返し（天井の坂）と半分の柱を、全部つまったますにしていた"""
+    if code & 0x80: return ()
+    c = L2SHAPE[code & 0x1F]; xs = [x for x in range(16) if c[x]]
+    if not xs: return ()
+    x0 = xs[0]; assert len(xs) == xs[-1] - x0 + 1 and all(c[x][1] == 16 for x in xs)   # 表の形は、どれも下の辺まで続く
+    out = [(x0 + a, x0 + b, l, r, 16, 16) for a, b, l, r in l2edge([c[x][0] for x in xs])]
+    if code & 0x20: out = [(16 - b, 16 - a, r, l, q, p) for a, b, l, r, p, q in out][::-1]
+    if code & 0x40: out = [(a, b, 16 - p, 16 - q, 16 - l, 16 - r) for a, b, l, r, p, q in out]
+    return tuple(out)
+def l2rects(i, c, col=None):   # 当たりの四角 [x0, y0, x1, y1, 種類, 左の上, 右の上, 左の下, 右の下]。種類 0 つまった所、2 下から抜けられて、降りられない床。後ろの 4 つは傾いた物だけ
     X0, Y0, W, H = c['X0'], c['Y0'], c['W'], c['H']; r = []
     if i == 6: return []
-    gw, gh, g = l2grid(i, col); c0 = X0 // 16; r0 = Y0 // 16; nc = W // 16 + 1; nr = H // 16 + 1          # 地図の座標＝（自機の座標＋1024）を地図の大きさで割った余り
-    def at(cx, cy): return l2cell(g[(((cy + 64) % gh) * gw + ((cx + 64) % gw)) * 2])
+    gw, gh, g = l2grid(i, col); nc = W // 16 + 1; nr = H // 16 + 1          # 地図の座標＝（自機の座標＋1024）を地図の大きさで割った余り
+    def at(cx, cy): q = (((cy + 64) % gh) * gw + ((cx + 64) % gw)) * 2; return l2shape(g[q]), 2 if g[q + 1] == L2THRU else 0
     runs = {}
     for ry in range(nr):
-        cy = (Y0 + ry * 16) // 16; y = cy * 16 - Y0; row = [at((X0 + k * 16) // 16, cy) for k in range(nc)]; k = 0; cur = []
-        while k < nc:
-            v = row[k]
-            if v is None: k += 1; continue
-            x = ((X0 + k * 16) // 16) * 16 - X0
-            if v[0] == 'slope': r.append([x, y + min(v[1], v[2]), x + 16, y + 16, 0, y + v[1], y + v[2]]); k += 1; continue
-            j = k
-            while j < nc and row[j] == v: j += 1
-            x1 = ((X0 + j * 16) // 16) * 16 - X0
-            if v[0] == 'thin': r.append([x, y + v[1], x1, y + v[1] + 8, 1])
-            else: cur.append((x, x1))
-            k = j
+        cy = (Y0 + ry * 16) // 16; y = cy * 16 - Y0; flat = []
+        for k in range(nc):
+            cx = (X0 + k * 16) // 16; x = cx * 16 - X0; sh, f = at(cx, cy)
+            for a, b, tl, tr, bl, br in sh:
+                if tl != tr or bl != br:
+                    assert not f
+                    r.append([x + a, y + min(tl, tr), x + b, y + max(bl, br), 0, y + tl, y + tr] + ([y + bl, y + br] if bl != br else [])); continue
+                v = (y + tl, y + bl, f)
+                if flat and flat[-1][1] == x + a and flat[-1][2] == v: flat[-1][1] = x + b
+                else: flat.append([x + a, x + b, v])
         nxt = {}
-        for (x, x1) in cur:                                                          # 上の行と同じ幅の「つまった所」は、たてにつなぐ
-            if (x, x1) in runs: q = runs.pop((x, x1)); q[3] = y + 16; nxt[(x, x1)] = q
-            else: q = [x, y, x1, y + 16, 0]; r.append(q); nxt[(x, x1)] = q
+        for x, x1, (y0, y1, f) in flat:                                              # 上の行と同じ幅でくっつく物は、たてにつなぐ（抜けられる床が重なった所は、いちばん上の面だけが床になる）
+            q = runs.pop((x, x1, y0, f), None)
+            if q: q[3] = y1
+            else: q = [x, y0, x1, y1, f]; r.append(q)
+            nxt[(x, x1, y1, f)] = q
         runs = nxt
     if i in (0, 1):   # 【案】原作はブースターで登る高い崖（70 px より上）に、試作の機体でも登れるよう、すり抜けの足場を 60 px おきに足す。ブースターを入れたら外す
         tops = []
         for k in range(nc):
             cx = (X0 + k * 16) // 16; y = None
             for ry in range(nr):
-                v = at(cx, (Y0 + ry * 16) // 16)
-                if v is not None and v[0] != 'thin': y = ((Y0 + ry * 16) // 16) * 16 - Y0 + (min(v[1], v[2]) if v[0] == 'slope' else 0); break
+                v, f = at(cx, (Y0 + ry * 16) // 16)
+                if v and not f: y = ((Y0 + ry * 16) // 16) * 16 - Y0 + min(min(q[2], q[3]) for q in v); break
             tops.append(H if y is None else y)
         for k in range(1, nc):
             a0, a1 = tops[k - 1], tops[k]; x = ((X0 + k * 16) // 16) * 16 - X0
