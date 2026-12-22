@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { DMGJ, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Solids, stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const { S1B: s1b, S2: s2, S3: s3, L1: l1, LS: ls, VS: vs } = M;
@@ -34,7 +34,8 @@ const GM = (function () {
   //   縦の速さは空の時間の速さ κ（sim.js の airK。決定 A）を掛け、横の速さは「to に着く」から物理で決める（原作の重さは本物の 7.6 倍なので、原作の px/f のままだと行き過ぎる）
   //  無重力の場面 { at: [横, 縦], v: [横, 縦] }：そこから、その速さで流れて入る
   //  打ち出し { push: { at: [横, 縦], up, len, v }, hold }：受け台が体の全体を押して（sim.js の shiftV。どの部分にも同じ速さの増えなので回らない）、at から up f で速さ v px/f まで速くなり、len px 進むと放す。放してから hold f は操作が効かない。
-  //   fly と to があれば（重力のある場面）、放した高さのまま横 fly まで自動で飛び、そこで操作が戻る。打ち出す速さ v は書かず、fly から落ちて to に着く速さにする（上と同じ決め方。原作の速さ × κ に近い）。打ち出しの時間 up は 1/κ 倍
+  //  自動で飛んで入る { at, fly, up, to, pack }：at から、着く所より up 高い所へ寄りながら横 fly まで飛び、そこで操作が戻って to に落ちる。pack は背負って入り、放す時に切り離す物（表 PACK）
+  //   打ち出しに fly と to があれば（重力のある場面）、放した高さのまま横 fly まで自動で飛び、そこで操作が戻る。打ち出す速さ v は書かず、fly から落ちて to に着く速さにする（上と同じ決め方。原作の速さ × κ に近い）。打ち出しの時間 up は 1/κ 倍
   const ENTER = {
     // ステージ2（段階 0。検証 154.3 と、試作 343 で測った実）：原作は 7.33 px／f で打ち出し、放されたあと画面の横 67 から 198 まで前へ出て止まる。原作の止まり方（0.5 px／f²）は本物の噴射の 20 倍なので、同じ速さで打ち出すと止まりきれず画面の右の端に当たる。
     //  v【案】：前へ出る距離（stop。画面の横）を原作に合わせ、速さは自機の噴射で止まれる値にした（〔設計の見直し 66〕後ろへの噴射が強くなったので 5.4 → 6.7）。hold は実（左・右・上を押しつづけても 12 f 同じ動き）
@@ -48,22 +49,29 @@ const GM = (function () {
     'v:7': { push: { at: [67, 122], up: 25, len: 183 }, fly: 461, to: [660, 492] },
     // 場面 8：画面の下から上へ飛び上がり、重力で減って止まる（$8B7B。検証 335.1。実：横 112、縦 1064 から 529 まで 535 px、始めの速さ 6.96）。試作の空は高さ 512 px【案】で 535 px の上りが入らず、無重力なので止めるのは自分の噴射。
     //  空の下の端から入り、噴射で止まる所が前の始まりの縦 440 になる速さにした【案】（原作の速さで入ると約 420 px 上がり、シャトルを通りこす）
-    // 場面 9：飛ぶ機体に吊られて入り、画面の (173, 90) で放されて落ちる（$8D3C。実：放してから 37 f で 97 px 下・地図で 150 px 先に着く）。吊られている間（約 690 f。会話で止まる間を含む）と、吊る機体の絵は入れていない【未】。
+    // 場面 9：背中に付けた噴射器で左上の外から飛んで入り、画面の (173, 90) で噴射器を切り離して落ちる（$8D3C → $84:99FB。実：128 f 飛ぶ。放してから 37 f で 97 px 下・地図で 150 px 先に着く。噴射器は自機と同じ速さで出て、重さで落ちる）。
+    //  〔訂正 試作 388〕「飛ぶ機体に吊られて運ばれる」（検証 335.1）は誤り：機体は居らず、自機の絵の一部の噴射器（pack）だった。飛ぶ間は噴射器の力で押す（強さは原作に無いので【案】。表 PACK）。会話で止まる間は無い（K の決定 2026-12-22）
     //  場面 5 は画面の中央に止まって始まるだけで、試作も止まって始まる（画面のどこに見えるかは共通の送り CAM の決まり）。場面 6 は、甲板の上の自機が画面の左上の外から約 650 f かけて運ばれて入る（$8C1E。操作は効かない）。試作は甲板に着いた所から【未】
-    'v:8': { at: [256, 504], v: [0, 2.75] }, 'v:9': { x: 475, up: 97, vy: -0.2, to: [625, 187] },
+    'v:8': { at: [256, 504], v: [0, 2.75] }, 'v:9': { at: [12, 20], fly: 475, up: 97, to: [625, 187], pack: 'v9pack' },
     'v:2': { at: [110, 150], v: [1.459, 0] }, 'v:3': { x: 9, up: 16, vy: 0, to: [69, 75] }, 'v:4': { at: [992, 1904], v: [2, 0] }, 'v:10': { x: 128, up: 115, vy: 0, to: [128, 235] }, 'v:11': { x: 16, up: 48, vy: 0, to: [62, 443] },
     'v:13': { x: 16, up: 48, vy: 0, to: [62, 187] }, 'v:14': { x: 16, up: 149, vy: 2, to: [177, 907] }, 'v:15': { x: 16, up: 0, vy: 2, to: [104, 139] }, 'v:16': { x: 128, up: 19, vy: 0, to: [128, 395] }, 'v:17': { x: 16, up: 32, vy: 2, to: [133, 1451] } };
   const G0V = 0x2600 / 65536;   // ヴァルケンの空の重さ px/f²（原作 $82:EA5B に渡す値）
   const throwV = (dx, vy, h) => { const G = G0V * PX * 3600 * A.airK(G0V, PX) ** 2; return dx * G / (vy + Math.sqrt(vy * vy + 2 * G * h)) || 0; };   // 縦の速さ vy で h m 高い所から放して、dx m 先に着く横の速さ。G：この面の重さ（κ² × 原作の重さ）
+  // 自機が背負って入り、放す時に切り離す物（欄 pack。絵の名前）：at は胴の位置から絵のまん中まで [m]（前, 上。実：自機の絵の中の部品の置き場）、lo は絵のまん中から下の端まで [m]。
+  //  acc：重さを支えたうえで出せる加速 [m/s²]【案】。噴射器の力は重心を通るとする【案】（体を回さない）。自機の噴射だけでは燃料が 5 秒ほどで尽き、始まりの高さを保って飛べない（試作 388 で測った）ので、背負う噴射器が実際に押す。PACKK：高さの差を速さに直す割合 [1/s]
+  const PACK = { v9pack: { at: [-22 * A.PXM, 8 * A.PXM], lo: 7 * A.PXM, acc: 5 } }, PACKK = 1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const packAt = m => { const { at: [u, v], lo } = PACK[m.pack], c = Math.cos(m.th), n = Math.sin(m.th), x = u * m.facing; return { art: m.pack, x: m.x + x * c - v * n, y: m.y + x * n + v * c, vx: m.vx, vy: m.vy, lo, face: m.facing, th: m.th }; };   // 背負っている物を、離れた物体（sim.js の w.loose）の形で。背負う間の絵もこれで描く
   // 打ち出しの 1 拍（w.enter：off は放した印、hold は操作が戻るまでの f）。操作の効かない間は、押していない入力か、自動で飛ぶ操縦（fly）を返す
   function enterTick(w, inp) { const q = w.enter, m = w.m; if (!q) return inp; const P = q.E.push;
-    const { px: PX, fps: F } = A.gameUnits(STAGES[w.stage].game); if (!q.off) { q.t += DT * F * q.k; A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) q.off = 1; } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; return inp; }
-    if (q.off && q.E.fly) return A.chasePad(m, [q.v, 0], [0, q.y - m.y]);
+    const { px: PX, fps: F } = A.gameUnits(STAGES[w.stage].game); if (!q.off) { q.t += DT * F * q.k; A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) q.off = 1; } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (m.pack) { w.loose.push(packAt(m)); m.pack = null; } return inp; }
+    if (m.pack) { const { acc } = PACK[m.pack], c = [q.v - m.vx, clamp((q.y - m.y) * PACKK, -q.v, q.v) - m.vy].map(d => d / DT), n = Math.hypot(...c), k = Math.min(1, acc / (n || 1)); A.shiftV(w, c[0] * k * DT, (c[1] * k + A.getG()) * DT); }
+    else if (q.off && q.E.fly) return A.chasePad(m, [q.v, 0], [0, q.y - m.y]);
     return { mx: 0, my: 0, jump: false, noBrake: !q.off || inp.noBrake }; }   // 押されている間は、止まろうとする噴射をしない（無重力で体が傾いた）
   function enterStage(w, E) { const s = w.st, m = w.m, P = m.P, { px: PX, vpf } = A.gameUnits(STAGES[w.stage].game), at = E.push ? E.push.at : E.at, to = at || E.to, h = (E.up || 0) * PX;
-    let x = s.X(at ? at[0] : E.x), vx, vy; const y = at ? s.Y(at[1]) : A.groundAt(s.X(to[0]), s.Y(to[1])) + P.hStand - P.hip[1] + h;
+    let x = s.X(at ? at[0] : E.x), vx, vy; const y0 = () => A.groundAt(s.X(E.to[0]), s.Y(E.to[1])) + P.hStand - P.hip[1], y = at ? s.Y(at[1]) : y0() + h;   // y0：着く所に立った時の胴の高さ
     for (let k = 0; k < 32 && A.solidAt(x + P.box[0], y); k++) x += PX;   // 壁ぎわ（場面 4 の艦の壁、場面 14 の戸口）から入る所は、体の左の端が壁から出る所まで寄せる
-    if (E.push) { const k = E.fly ? A.airK(G0V, PX) : 1; w.enter = { E, t: 0, k, x0: x, y, v: E.fly ? throwV((E.to[0] - E.fly) * PX, 0, y - A.groundAt(s.X(E.to[0]), s.Y(E.to[1])) - P.hStand + P.hip[1]) : E.push.v * vpf, hold: E.hold }; vx = vy = 0; }
+    // 打ち出し（push）と自動で飛ぶ区間（fly）：飛ぶ高さ q.y は、打ち出しなら出た高さ、無ければ着く所から up。飛ぶ速さは、fly で放して着く所 to に落ちる速さ。pack は放す時に切り離す物
+    if (E.push || E.fly) { const yF = E.push ? y : y0() + h, v = E.fly ? throwV((E.to[0] - E.fly) * PX, 0, yF - y0()) : E.push.v * vpf; w.enter = { E, t: 0, k: E.fly ? A.airK(G0V, PX) : 1, x0: x, y: yF, v, hold: E.hold, off: E.push ? 0 : 1 }; m.pack = E.pack || null; vx = E.push ? 0 : v; vy = 0; }
     else if (E.at) { vx = E.v[0] * vpf; vy = E.v[1] * vpf; }
     else { vy = E.vy * vpf * A.airK(G0V, PX); vx = throwV(s.X(to[0]) - x, vy, h); }
     const dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; f.st = 'AIR'; } A.shiftV(w, vx - m.vx, vy - m.vy); }
@@ -128,6 +136,6 @@ const GM = (function () {
   //  画面の毎フレームのくり返しと試験（tests/world.js の frame）が同じこれを呼ぶ〔設計の見直し 43〕。w.ghost：無敵（傷を受けない、係の ghost を呼ぶ）
   const DT = 1 / 240;   // 物理の刻み（地形の当たりのばねは 1/60 秒の刻みでは強すぎる。見直し 33・43）
   function tick(w, inp) { const md = STAGES[w.stage].mod, go = enterTick(w, inp); A.step(w, md && md.input ? md.input(w, go) : go, DT); if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); if (w.ghost && md && md.ghost) md.ghost(w); }
-  return { STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, gearOf, SOL, FIELD, LYGROUND };
+  return { STAGES, MECHS, GAMES, MISSIONS, packAt, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, gearOf, SOL, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;
