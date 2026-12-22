@@ -334,12 +334,12 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const { w, m } = mk1(); m.wv.sh.hp = 5; const x0 = m.vx; w.shots = [{ x: m.x + m.facing * 20 * P, y: m.y - 5 * P, vx: 0.01, vy: 0, life: 0.05, big: 0, own: 0, dmg: 10, box: null }]; frame(w, { shield: true }); frame(w, { shield: true });
   const E = S.armDmg(16700, 1, T.L2AR.en[19]);
   say(got === '盾盾－体体－' && !m.shield && E === 1419, '盾：前 20・高さ 25 px、前 5・高さ 32、前 20・高さ 45、前 4・高さ 44（頭）、背中、構えない時の前 20 ＝ ' + got + '。尽きると下りる ' + !m.shield + '、威力 16700・種類 1 の傷 ' + E); }
-// 53. 撃つ回り（検証 331。試作 363）：任務 1 の最後の敵は、出た時の任務の時計が 120 未満なら強い段。部品 109 は 656／836 f、110 は構え 22 f のあと 414 f おき、111 は前にいれば 363 f おき、112 は 5／3 発
-{ const seq = clk => { const { w, s } = mk(21), m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); T.l2free(s); s.clk0 = s.f - 61 * clk; const at = [[], [], []];
+// 53. 撃つ回り（検証 331。試作 363）：任務 1 の最後の敵は、出た時の任務の時計が 120 未満なら強い段。部品 109 は 656／836 f、110 は構え 22 f のあと 414 f おき、111 は自機が後ろにいれば 363 f おき（後ろ向きの砲。検証 343.1）、112 は 5／3 発
+{ const seq = (clk, d) => { const { w, s } = mk(21), m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); T.l2free(s); s.clk0 = s.f - 61 * clk; const at = [[], [], []];
     const b = { type: 'l2fly', ext: 1, h: 'r11', par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([22 * P, 14 * P], 1), x: m.x, y: m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, big: 1 }; s.act.push(b); w.enemies.push(b);
-    run(w, 2600, i => { const k = (b.gc || []).map(c => c.k); if (b.k0) [0, 22, 0].forEach((rd, j) => { if (k[j] === rd + 1 && b.k0[j] === rd) at[j].push(i); }); b.k0 = k; b.x = m.x - 300 * P; b.y = m.y + 60 * P; b.vx = 0; b.face = 1; b.st = { k: 'wait', t: -5 }; b.hp = 5000; });
-    return [b.tier].concat(at.map(a => a[2] - a[1])).join(); };
-  const got = [seq(37), seq(198)]; say(got.join(' ') === '1,656,414,363 0,836,414,363', 'R11 の強さの段と、部品 109・110・111 の撃つ間：時計 37 で ' + got[0] + '、198 で ' + got[1] + '（原作 段 1・段 0、109 は待ち 600・780、110 は 414、111 は 363）'); }
+    run(w, 2600, i => { const k = (b.gc || []).map(c => c.k); if (b.k0) [0, 22, 0].forEach((rd, j) => { if (k[j] === rd + 1 && b.k0[j] === rd) at[j].push(i); }); b.k0 = k; b.x = m.x - d * P; b.y = m.y + 60 * P; b.vx = 0; b.face = 1; b.st = { k: 'wait', t: -5 }; b.hp = 5000; });
+    return [b.tier].concat(at.map(a => a.length > 2 ? a[2] - a[1] : '-')).join(); };
+  const got = [seq(37, 300), seq(198, 300), seq(37, -300)]; say(got.join(' ') === '1,656,414,- 0,836,414,- 1,-,-,363', 'R11 の強さの段と、部品 109・110・111 の撃つ間：時計 37 で ' + got[0] + '、198 で ' + got[1] + '、自機が後ろだと ' + got[2] + '（原作 段 1・段 0、109 は待ち 600・780、110 は 414、111 は後ろの時だけ 363）'); }
 // 54. 任務 2 の門（検証 331.4。試作 363）：待つ（難しさの表）→ 会話 7 → 閉じて 30 f → 毎 f 撃つ（ほかの会話はすぐ閉じたことにする）
 { const gate = gl => { const { w, s } = mk(22), m = w.m; w.ghost = 1; const o = s.todo.find(t => t.o[7] === 'gate').o; s.todo.forEach(t => { t.done = 1; }); T.l2free(s); s.gl = gl; const e = { type: 'l2fly', ext: 1, h: o[7], par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([22 * P, 14 * P], 1), x: m.x + 200 * P, y: m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0 }; s.act.push(e); w.enemies.push(e);
     let talk = 0, end = 0, n = 0, f1 = 0; const seen = new Set(); run(w, 900, i => { s.gl = gl; if (s.tk !== 7) s.tkEnd = 0; if (!talk && s.tk === 7) talk = i; if (talk && !end && !T.l2talking(s)) end = i; for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (f1 && i > f1 + 20) return; if (!f1) f1 = i; n++; } return f1 && i > f1 + 20; }); return [talk, f1 - end, n].join('/'); };
