@@ -38,7 +38,7 @@ const S2 = (function () {
   const wx = (s, x) => (s.camL + x) * PX, wy = (s, y) => Y(s.camT + y);
   const place = (s, e) => { e.x = wx(s, e.sx); e.y = wy(s, e.sy); };
   function shot(w, e, vsx, vsy, dmg, extra) { // 敵の弾：速度は画面に対する px/フレーム
-    return A.foeShot(w, e.x, e.y, vsx, -vsy, dmg, { art: 'shotShell', ...extra });
+    return A.foeShot(w, e.x, e.y, vsx, -vsy, dmg, extra);
   }
   function aimed(w, e, spd, dmg) { // 自機を狙う弾。向きは 32 方向に丸める（原作）
     const m = w.m, a = VM.aimDir(m.x - e.x, -(m.y - e.y));
@@ -174,7 +174,7 @@ const S2 = (function () {
     turret(w, e, s, m, psx, psy) { // 回る砲台（副番号 2 は岩に載っている）：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。2.5 px/f、中心から 24 px 先、傷 12（プ＋実。解析 82 の 2.2）
       const want = (Math.round(Math.atan2(m.y - e.y, m.x - e.x) * 16 / Math.PI) * 8 + 256) % 256;
       e.a8 = VM.turn8(e.a8, want); e.ang = e.a8 * Math.PI / 128;
-      if ((e.c & 0x6F) === 0) { const c = Math.cos(e.ang), n = Math.sin(e.ang); shot(w, { x: e.x + c * 24 * PX, y: e.y + n * 24 * PX }, c * 2.5, -n * 2.5, 12); }
+      if ((e.c & 0x6F) === 0) { const c = Math.cos(e.ang), n = Math.sin(e.ang); shot(w, { x: e.x + c * 24 * PX, y: e.y + n * 24 * PX }, c * 2.5, -n * 2.5, 12, { art: 's2bolt' }); }
       e.c++; if (e.rock) hitRock(w, e, s, m);
     },
     boss: (w, e, s, m, psx, psy) => boss(w, e, psx, psy),
