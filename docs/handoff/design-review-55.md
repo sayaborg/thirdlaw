@@ -32,5 +32,5 @@ PLAN 6.7 の 5 の「`B` を m・s で」。
 
 - 跳びの高さの差は、無重力の段の 1 行（足が着くか着かないかの分かれ目。73 → 36 m）がほとんど。
 - 乱れた入力（`fuzz.js` の種 7〜11）の転倒：2・1・2・3・4（計 12）→ 3・1・2・3・2（計 11）。
-- `run_all.sh`：合格。**照合の値の新しい基準：動き f3ce2a1c（前 c2389365）、描画 8eee9dbaaa（前 d55377cd10）。**
+- `run_all.sh`：合格。**照合の値の新しい基準：動き f3ce2a1c（前 f4188f6b。試作 346 で c2389365 から変わっていた）、描画 8eee9dbaaa（前 d55377cd10）。**
 - 出力：`measure/run_all_si_20261222.txt`、`measure/motion_matrix_before_si_20261222.txt`・`measure/motion_matrix_si_20261222.txt`。
