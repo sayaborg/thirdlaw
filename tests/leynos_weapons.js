@@ -15,6 +15,9 @@ for (const [id, nm, pw] of [[11, 'E-AS', 1], [12, 'E-CN', 2]]) {   // 並んだ�
 for (const id of [3, 4]) {   // 散弾：真下では 2 発
   const n = [[50, 0], [0, -50]].map(d => { const { w, m } = mk(id); for (let f = 0; f < 90; f++) go(w, { aimX: S.frame(m).sho[0] + d[0], aimY: S.frame(m).sho[1] + d[1] }); w.shots.length = 0; const a0 = m.aim; S.step(w, { fire: true, aimX: S.frame(m).sho[0] + d[0], aimY: S.frame(m).sho[1] + d[1] }, 1 / 240); return [w.shots.length, Math.round(a0 * 1800 / Math.PI) / 10]; });
   say(n[0][0] === 3 && n[1][0] === 2, S.LWPN.name[id] + '：前へ ' + n[0][0] + ' 発、真下へ ' + n[1][0] + ' 発（原作 3・2。角 ' + n[1][1] + '）'); }
+{ // 反動は、出た弾の運動量の合計と同じ（砲が受け取る速さ × 砲の重さ）
+  const out = [1, 3, 5, 12].map(id => { const { w, m } = mk(id); for (let f = 0; f < 60; f++) go(w, {}); const r0 = m.rcv; S.step(w, { fire: true, aimX: m.x + 50, aimY: S.frame(m).sho[1] }, 1e-6); const J = (m.rcv - r0) * m.P.gunM, p = w.shots.reduce((q, s) => q + (s.p != null ? s.p : id === 5 ? S.LWPN.glMass * S.LWPN.v[5] * V : 0), 0); return [S.LWPN.name[id], J, p, id === 12 ? J === 0 : J > 1 && Math.abs(J - p) < 0.02 * p]; });
+  say(out.every(q => q[3]), '反動と弾の運動量（N·s）：' + out.map(q => q[0] + ' ' + q[1].toFixed(0) + '・' + q[2].toFixed(0)).join('、')); }
 { // GL：地形では爆発が 3 つ、16 px おき、1 f に 1 つずつ。敵に当たると 1 つ
   const { w, m, u } = mk(5), y0 = m.y; go(w, { fire: true }); let b = []; for (let f = 0; f < 400 && !b.length; f++) { go(w, {}); b = w.blasts.slice(); }
   const d = b.slice(1).map((q, i) => Math.round((q.x - b[i].x) / PX) + '/' + (q.c - q.t - b[i].c + b[i].t)); const e = put(w, b[0].x, b[0].y, 6, 24); for (let f = 0; f < 60; f++) go(w, {});
