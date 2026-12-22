@@ -633,7 +633,7 @@ function foeShot(w, x, y, vx, vy, dmg, o) { const V = gameUnits(w.game).vpf; ret
 function viewOf(w) { const s = w.st, u = GAME_U[w.game]; if (!s || !u || s.camL == null) return null;
   const L = (s.camL - (s.X0 || 0)) * u.px, T = (s.H - s.camT) * u.px; return [L, L + (s.vw || u.ow) * u.px, T - (s.vh || u.oh) * u.px, T]; }
 // 弾の枠。敵の側（own 偽）は slots、自機の側（own 真。レイノスの味方の弾と光も同じ枠）は mine：ヴァルケン 6（$112A〜$1285。$84:8197）、レイノス 10（$ACC0〜$AE77。検証 321.1）。埋まっている間は撃てず、弾も力も減らない（プ）。
-//  レイノス2 の自機の弾は 48（物体 33〜80。検証 295）だが、選ぶ誘導弾の枠（20〜32）との分けが要るので入れていない【未】。free：原作で別の枠に居る物（数えない）。画面の無い試験場は、弾が画面の外で消えない（shotGone）ので枠も無い。shotRoom：空きがあるか（敵の機体は、空きが無い間は引き金を引かない。反動だけが残らないように）
+//  レイノス2 の自機の弾は、武器の行の置き場 bank ごと（下の L2BANK）。free：原作で別の枠に居る物（数えない）。画面の無い試験場は、弾が画面の外で消えない（shotGone）ので枠も無い。shotRoom：空きがあるか（敵の機体は、空きが無い間は引き金を引かない。反動だけが残らないように）
 const inSlot = own => q => !!q.own === own && !q.free, shotSlots = (w, own) => viewOf(w) && GAME_U[w.game][own ? 'mine' : 'slots'] || Infinity, shotRoom = (w, own) => w.shots.filter(inSlot(own)).length < shotSlots(w, own);
 // 弾の居られる範囲の外か。弾の欄 box：ほかの箱を使う弾（画面の px [左, 右, 上, 下]。右と下の端は含まない）。null は画面では消えない弾。
 //  rim：見えている範囲の外へこの px だけ出ると消える弾（範囲は倍率で変わる）。レイノス2 の自機の弾（L2RIM）
@@ -648,7 +648,7 @@ function gameUnits(g) { const u = GAME_U[g]; return { px: u.px, fps: u.fps, vpf:
 // 表の行（解析 07）と撃って測った結果（解析 49）から tools/make_l2wpn.py が作る（決まりはその頭の説明）。手で書きかえず、作り直す（--check で同じかを確かめられる）
 //  k：'gun'（まっすぐ飛ぶ弾）・'ms'（止まった所から照準の向きへ速くなる弾）。hold：押し続けて撃てる。cd・rel・life はフレーム、v は px／f（ms は出たときの速さ）、acc は ms の毎フレームの速さの増え（px／f²）
 //  mag・res：弾倉と予備の弾倉（1 回撃つと 1 減る。予備が尽きると撃てない）。pw・pt・bd・kr：威力 近・中・遠（傷は当たった時に的の装甲で数える：armDmg）、弾の種類（装甲の表の列）、境（f）、運動エネルギーの比。sp・grp・back は散る弾（make_l2wpn.py の説明）
-//  z：選んでいる間の画面の倍率（l2scene.js の L2CAM。無ければ前のまま）。ang・gap・accAt・homeAt・turn・turnP・cap：誘導弾の出る向きと飛び方（下の mslVolley・flyShot）。bl：当たった後の爆発（BLAST）。値の決まりは make_l2wpn.py の説明
+//  z：選んでいる間の画面の倍率（l2scene.js の L2CAM。無ければ前のまま）。ang・gap・accAt・homeAt・turn・turnP：誘導弾の出る向きと飛び方（下の mslVolley・flyShot）。bank：弾の置き場（下の L2BANK）。bl：当たった後の爆発（BLAST）。値の決まりは make_l2wpn.py の説明
 //  run：1 回押すと続けて出る長さ（f）。pow：1 回ごとに使う機体の力。stay・wide：当たっても消えない弾と、その当たりの広がり
 //  レーザー（k: 'la'）：chg 溜め（f）、mag 力の満タン・use 1 f に減る・fill 離すと 1 f に戻る・pow 戻る 1 f に使う機体の力（下の laserStep）
 const L2WPN = {
@@ -683,12 +683,12 @@ const L2WPN = {
   'ASR-17': { k: 'gun', z: 192, iA: 2.667, hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, pw: [6000, 4500, 3000], pt: 0, bd: [3, 4], kr: 6 },
   'ASR-18': { k: 'gun', z: 192, iA: 2.667, hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, pw: [8000, 6000, 4000], pt: 0, bd: [3, 4], kr: 8 },
   'ASR-19C': { k: 'gun', z: 128, iA: 8, hold: 0, cd: 31, n: 1, mag: 16, res: 4, rel: 212, v: 64, life: 8, pw: [10000, 8000, 5000], pt: 0, bd: [5, 7], kr: 10 },
-  'MSL.45-A': { k: 'ms', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, life: 255, pw: [5000, -1791, 500], pt: 2, bl: 's', kr: 5 },
-  'MSL.47-A': { k: 'ms', hold: 0, cd: 30, n: 2, mag: 48, res: 0, rel: 0, ang: [-256, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, life: 255, pw: [6000, -1791, 700], pt: 2, bl: 's', kr: 6 },
-  'MSL.48-VP': { k: 'ms', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.125, acc: 0.0625, accAt: 11, homeAt: 11, turn: 16, life: 255, pw: [8000, -2815, 1000], pt: 2, bl: 's', kr: 8 },
-  'MSL.55-XP': { k: 'ms', hold: 0, cd: 60, n: 2, mag: 20, res: 0, rel: 0, ang: [-256, 16], v: 0.25, acc: 0.125, accAt: 11, homeAt: 11, turn: 16, life: 255, pw: [10000, -2815, 1200], pt: 2, bl: 's', kr: 10 },
-  'MSL.89-C': { k: 'ms', hold: 0, cd: 60, n: 1, mag: 20, res: 0, rel: 0, ang: [-64, 16], v: 0.1875, acc: 0.09375, accAt: 9, homeAt: 21, turn: 12, life: 255, pw: [15000, -2303, 1500], pt: 2, bl: 'b', kr: 15 },
-  'MSL.89-C2': { k: 'ms', hold: 0, cd: 60, n: 1, mag: 24, res: 0, rel: 0, ang: [-64, 16], v: 0.25, acc: 0.125, accAt: 11, homeAt: 11, turn: 16, life: 255, pw: [20000, -2815, 2000], pt: 2, bl: 'b', kr: 20 },
+  'MSL.45-A': { k: 'ms', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, bank: 'g', life: 255, pw: [5000, -1791, 500], pt: 2, bl: 's', kr: 5 },
+  'MSL.47-A': { k: 'ms', hold: 0, cd: 30, n: 2, mag: 48, res: 0, rel: 0, ang: [-256, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, bank: 'g', life: 255, pw: [6000, -1791, 700], pt: 2, bl: 's', kr: 6 },
+  'MSL.48-VP': { k: 'ms', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.125, acc: 0.0625, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, pw: [8000, -2815, 1000], pt: 2, bl: 's', kr: 8 },
+  'MSL.55-XP': { k: 'ms', hold: 0, cd: 60, n: 2, mag: 20, res: 0, rel: 0, ang: [-256, 16], v: 0.25, acc: 0.125, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, pw: [10000, -2815, 1200], pt: 2, bl: 's', kr: 10 },
+  'MSL.89-C': { k: 'ms', hold: 0, cd: 60, n: 1, mag: 20, res: 0, rel: 0, ang: [-64, 16], v: 0.1875, acc: 0.09375, accAt: 9, homeAt: 21, turn: 12, bank: 'g', life: 255, pw: [15000, -2303, 1500], pt: 2, bl: 'b', kr: 15 },
+  'MSL.89-C2': { k: 'ms', hold: 0, cd: 60, n: 1, mag: 24, res: 0, rel: 0, ang: [-64, 16], v: 0.25, acc: 0.125, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, pw: [20000, -2815, 2000], pt: 2, bl: 'b', kr: 20 },
   'PR-AT2': { k: 'gun', z: 144, iA: 2.667, hold: 0, cd: 16, n: 1, mag: 24, pow: 2, res: 4, rel: 62, v: 24, life: 16, pw: [5000, 3000, 500], pt: 1, bd: [10, 13], kr: 5 },
   'PR-FS1': { k: 'gun', z: 144, iA: 2.667, hold: 0, cd: 16, n: 1, mag: 24, pow: 4, res: 6, rel: 62, v: 24, life: 16, pw: [8000, 4000, 1000], pt: 1, bd: [10, 13], kr: 8 },
   'PR-5T': { k: 'gun', z: 128, iA: 4, hold: 0, cd: 16, n: 1, mag: 24, pow: 6, res: 6, rel: 77, v: 24, life: 18, pw: [10000, 5000, 2000], pt: 1, bd: [12, 15], kr: 10 },
@@ -701,15 +701,15 @@ const L2WPN = {
   'NPM-320': { k: 'gun', z: 192, iA: 4, hold: 1, cd: 3, run: 16, n: 1, mag: 1000, res: 0, rel: 0, v: 10, life: 25, pw: [100, 1500, 1250], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1 },
   'NPM-380': { k: 'gun', z: 192, iA: 8, hold: 1, cd: 3, run: 16, n: 1, mag: 1200, res: 0, rel: 0, v: 10, life: 25, pw: [100, 2500, 1250], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1 },
   'NPM-400': { k: 'gun', z: 192, iA: 16, hold: 1, cd: 3, run: 16, n: 1, mag: 1600, res: 0, rel: 0, v: 10, life: 25, pw: [100, 4000, 2000], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1 },
-  'MSL.100-S': { k: 'ms', hold: 0, cd: 0, n: 8, mag: 3000, res: 0, rel: 0, ang: [-256, 12], v: 2, acc: 0.03125, accAt: 17, homeAt: 41, turn: 64, turnP: 0.25, cap: 48, life: 255, pw: [500, -4336, 100], pt: 2, bl: 's', kr: 0.5 },
-  'RL-V4': { k: 'ms', iA: 64, hold: 0, cd: 60, n: 4, mag: 200, res: 0, rel: 0, ang: [0, 0], gap: 8, v: 0, acc: 1, accAt: 17, vmax: 31, life: 255, pw: [5000, -4352, 500], pt: 2, bl: 's', kr: 5 },
-  'GL-3B': { k: 'gun', z: 192, iA: 64, hold: 1, cd: 9, run: 30, n: 1, mag: 300, res: 0, rel: 0, v: 16, life: 60, pw: [5000, 4344, 1536], pt: 2, bl: 'b', bd: [21, 64], kr: 5 },
+  'MSL.100-S': { k: 'ms', hold: 0, cd: 0, n: 8, mag: 3000, res: 0, rel: 0, ang: [-256, 12], v: 2, acc: 0.03125, accAt: 17, homeAt: 41, turn: 64, turnP: 0.25, life: 255, pw: [500, -4336, 100], pt: 2, bl: 's', kr: 0.5 },
+  'RL-V4': { k: 'ms', iA: 64, hold: 0, cd: 60, n: 4, mag: 200, res: 0, rel: 0, ang: [0, 0], gap: 8, v: 0, acc: 1, accAt: 17, vmax: 31, bank: 'g', life: 255, pw: [5000, -4352, 500], pt: 2, bl: 's', kr: 5 },
+  'GL-3B': { k: 'gun', z: 192, iA: 64, hold: 1, cd: 9, run: 30, n: 1, mag: 300, res: 0, rel: 0, v: 16, bank: 'g', life: 60, pw: [5000, 4344, 1536], pt: 2, bl: 'b', bd: [21, 64], kr: 5 },
   'G-VIPER': { k: 'gun', z: 288, iA: 64, hold: 1, cd: 3, run: 16, n: 1, mag: 1000, res: 0, rel: 0, v: 4, life: 30, pw: [100, 3000, 1500], pt: 2, stay: 1, bd: [10, 20], kr: 0.1 },
-  'A101-EZ': { k: 'gun', z: 192, iA: 2.667, hold: 0, cd: 31, n: 1, mag: 20, res: 0, rel: 0, v: 24, life: 10, pw: [5000, 5000, 300], pt: 2, bl: 's', bd: [2, 29], kr: 5 },
-  'A112-EZ': { k: 'gun', z: 192, iA: 4, hold: 0, cd: 31, n: 1, mag: 24, res: 0, rel: 0, v: 24, life: 10, pw: [6000, 6000, 300], pt: 2, bl: 's', bd: [2, 29], kr: 6 },
-  'C108-EZ': { k: 'gun', z: 192, iA: 8, hold: 0, cd: 31, n: 1, mag: 24, res: 0, rel: 0, v: 24, life: 10, pw: [8000, 8000, 500], pt: 2, bl: 's', bd: [2, 29], kr: 8 },
-  'C208-EZ': { k: 'gun', z: 160, iA: 16, hold: 0, cd: 31, n: 1, mag: 32, res: 0, rel: 0, v: 24, life: 10, pw: [10000, 10000, 500], pt: 2, bl: 's', bd: [2, 29], kr: 10 },
-  'D440-EZ': { k: 'gun', z: 160, iA: 64, hold: 0, cd: 31, n: 1, mag: 28, res: 0, rel: 0, v: 24, life: 10, pw: [15000, 15000, 1000], pt: 2, bl: 'b', bd: [2, 29], kr: 15 },
+  'A101-EZ': { k: 'gun', z: 192, iA: 2.667, hold: 0, cd: 31, n: 1, mag: 20, res: 0, rel: 0, v: 24, bank: 'g', life: 10, pw: [5000, 5000, 300], pt: 2, bl: 's', bd: [2, 29], kr: 5 },
+  'A112-EZ': { k: 'gun', z: 192, iA: 4, hold: 0, cd: 31, n: 1, mag: 24, res: 0, rel: 0, v: 24, bank: 'g', life: 10, pw: [6000, 6000, 300], pt: 2, bl: 's', bd: [2, 29], kr: 6 },
+  'C108-EZ': { k: 'gun', z: 192, iA: 8, hold: 0, cd: 31, n: 1, mag: 24, res: 0, rel: 0, v: 24, bank: 'g', life: 10, pw: [8000, 8000, 500], pt: 2, bl: 's', bd: [2, 29], kr: 8 },
+  'C208-EZ': { k: 'gun', z: 160, iA: 16, hold: 0, cd: 31, n: 1, mag: 32, res: 0, rel: 0, v: 24, bank: 'g', life: 10, pw: [10000, 10000, 500], pt: 2, bl: 's', bd: [2, 29], kr: 10 },
+  'D440-EZ': { k: 'gun', z: 160, iA: 64, hold: 0, cd: 31, n: 1, mag: 28, res: 0, rel: 0, v: 24, bank: 'g', life: 10, pw: [15000, 15000, 1000], pt: 2, bl: 'b', bd: [2, 29], kr: 15 },
 // L2WPN の行ここまで
 };
 // レイノス2 の武器を 1 回撃つ（弾 q.n 個）。運動エネルギー E ＝ kr × バルカン 1 発（試作 182）。反動 ＝ 2E／v を、同じ相手に 1 回だけ当たる組（grp）は 1 回ぶん、そうでなければ弾の数ぶん。弾はそれを等しく分けた運動量 p を持つ（案 A・B）
@@ -720,7 +720,7 @@ const MSL_AT = [-3, 34], U1024 = 2 * Math.PI / 1024;
 function mslVolley(w, m, fr, q) { const F = 1 / 60, E = q.kr * keMG(), f = m.facing, foot = m.P.hStand - m.P.hip[1];
   for (let k = 0; k < q.n; k++) { const a = -(q.ang[0] + q.ang[1] * k) * U1024, dx = Math.cos(a) * f, dy = Math.sin(a), h = Math.atan2(fr.s * dx + fr.c * dy, fr.c * dx - fr.s * dy), v = pxf(q.v, PXM), at = fr.loc([MSL_AT[0] * PXM, (MSL_AT[1] - (q.gap || 0) * k) * PXM - foot]);
     w.shots.push({ x: at[0], y: at[1], h, base: [m.vx, m.vy], vx: m.vx + Math.cos(h) * v, vy: m.vy + Math.sin(h) * v, life: q.life * F, big: 0, own: 1, pw: q.pw, pt: q.pt, bl: q.bl, E,
-      pm: q.homeAt ? 3 : 1, acc: q.acc, accAt: q.accAt, vmax: q.vmax && pxf(q.vmax, PXM), homeAt: q.homeAt, seek: SEEK.l2, turn: (q.turnP ? 1 + Math.floor(rnd(w) * q.turn) : q.turn) * U1024, turnP: q.turnP, wp: q }); } }
+      pm: q.homeAt ? 3 : 1, acc: q.acc, accAt: q.accAt, vmax: q.vmax && pxf(q.vmax, PXM), homeAt: q.homeAt, seek: SEEK.l2, turn: (q.turnP ? 1 + Math.floor(rnd(w) * q.turn) : q.turn) * U1024, turnP: q.turnP, bank: q.bank || 'b' }); } }
 // ── 光の線（レーザー）。3 作で 1 つ ── 銃口から照準の向きへ原作の 4 px きざみで進み、地形か、within(x, y, 進んだ長さ) が偽になる所で止まる。敵は突き抜ける（ヴァルケンもレイノス2 も。検証 319.1・296.4）。返す値：敵 → 線がその中を通る長さ [m]。光なので反動も押す力も無い
 function beamCast(w, m, fr, within) { const x0 = fr.muz[0], y0 = fr.muz[1], ux = Math.cos(m.aim), uy = Math.sin(m.aim), hits = new Map(); let x = x0, y = y0;
   for (let d = 0; ; d += 4 * PXM) { if (!within(x0 + ux * d, y0 + uy * d, d)) break; x = x0 + ux * d; y = y0 + uy * d; if (solidAt(x, y)) break;
@@ -741,11 +741,13 @@ const laserEnd = w => { const v = viewOf(w); return v ? (x, y) => x > v[0] && x 
 // レイノス2 の自機の弾（誘導弾のほか）が消える所：見えている画面の端から 16 px 外（$06021BCC：$0602085E に縁 $FE00。両側あわせて 32 px。検証 348.3。プ＋実）。
 //  誘導弾（種類 24・25・26・35）は $06021BC2 で $060208A4 を呼ぶ＝作品の決まり GAME_U の keep（試作 373 で読んだ。プ）
 const L2RIM = 16;
+// 自機の弾の置き場（同時に出ていられる数。プ。検証 295・296.3・298.1。試作 386）：g 誘導弾・爆発する弾（物 20〜32 番）、b ほかの弾（33〜80 番。実：MSL.100-S は 8 発ずつ 6 回で止まり、8 個空くと次が出る）。どの武器で撃った弾も同じ置き場を分けあう
+const L2BANK = { g: 13, b: 48 };
 function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q);
   const F = 1 / 60, E = q.kr * keMG(), n = q.n, c = Math.cos(m.aim), s_ = Math.sin(m.aim), v = pxf(q.v, PXM), J = 2 * E / v * (q.grp ? 1 : n), grp = q.grp ? {} : undefined; m.rcv += J / m.P.gunM;
   for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, u = 2 * f - 1, b = q.back ? f * q.back * PXM : 0;
     const da = q.sp && q.sp[0] === 'r' ? u * q.sp[1] * Math.PI / 180 : 0, p = q.sp && q.sp[0] === 'p' ? u * pxf(q.sp[1], PXM) : 0, ca = Math.cos(m.aim + da), sa = Math.sin(m.aim + da);
-    w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, rim: L2RIM, big: 0, own: 1, pw: q.pw, pt: q.pt, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay ? { thru: 1, pierce: 1, per: 1, wide: q.wide } : {}) }); } }
+    w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, pw: q.pw, pt: q.pt, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay ? { thru: 1, pierce: 1, per: 1, wide: q.wide } : {}) }); } }
 // slots：装備の名前（L2WPN）。無ければ任務 1 の始めの 3 つ（解析 42）
 // レイノス2 の盾（検証 299.1。プ＋実。K の決定 2026-12-22：原作の板の形にする。〔試作 361〕前は前から来た弾を高さによらず全部止め、盾は減らなかった）
 //  plate：板の四角 [後ろ, 下, 前, 上]（胴体座標。m）。原作の盾の点（足もとの 32 px 上 ＝ 立った時の重心の 1 px 上）から前へ 10〜26・下へ 0〜16 px と、前へ 0〜10・上下 4 px の 2 つ。脚・頭・背中は守らない
@@ -775,7 +777,7 @@ const KITS = {
     for (const k of A_.slots) if (L2WPN[k].k === 'la') laserStep(w, m, fr, A_.ws[k], L2WPN[k], k === nm && !!inp.fire);   // 選んでいないレーザーも力は戻る
     if (q.k === 'la') return;
     if (press && q.run) a.run = q.run * F; const trig = (q.hold ? inp.fire : press) || a.run > HALF_F; a.run = (a.run || 0) - dt;   // run：1 回押すと、離してもこの長さだけ続けて出る（検証 298.2）
-    const room = !q.cap || w.shots.filter(s => s.wp === q).length + q.n <= q.cap;   // 同時に出ていられる数（MSL.100-S の 48。検証 296.3）
+    const bk = q.bank || 'b', room = w.shots.filter(s => s.bank === bk).length + q.n <= L2BANK[bk];   // 弾の置き場に、1 回分の空きがある時だけ撃てる
     if (trig && room && (!q.pow || A_.pow > 0) && a.mag > 0 && a.cd < HALF_F && a.rel < HALF_F) { a.cd = q.cd * F; A_.pow = Math.max(0, A_.pow - (q.pow || 0)); l2Volley(w, m, fr, q); m.ev.push('mg'); a.mag = Math.max(0, a.mag - (q.k === 'ms' ? q.n : 1));   // 誘導弾は出た数だけ減る（検証 296.2）
       if (a.mag <= 0 && a.res > 0) { a.res--; a.mag = q.mag; a.rel = q.rel * F; } } },   // 1 回撃つと弾倉が 1 減る（弾が何個出ても。実）。予備の弾倉が尽きたら撃てない（原作どおり）
     zoom: a => L2WPN[a.slots[a.cur]].z,   // 選んでいる武器の画面の倍率（l2scene.js の L2CAM。検証 296.1）
@@ -1370,7 +1372,7 @@ function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
   solidAs(false, () => step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, jump: wantJump, throttle: o.throttle, jumpPressed: leg && !en.pj, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt)); en.pj = leg;   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（噴いたまま足が着くと、押した瞬間が無くて脚で跳べず立ったままになっていた。設計の見直し 52）
     // 敵の体は自機だけの地形（印 me）に当たらない
-  if (em.wv) { const eJ = kitJ(em); for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; w.shots.push(s); } en.w.shots.length = 0; }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）
+  if (em.wv) { const eJ = kitJ(em); for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; s.bank = null; w.shots.push(s); } en.w.shots.length = 0; }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）   // bank：機体の撃った弾は、自機の弾の置き場を使わない（原作は 128〜159 番）
   en.x = em.x + EP.hip[0]; en.y = en.cen ? em.y : em.dbg.sup ? Math.min(em.feet[0].y, em.feet[1].y) : em.y + EP.hip[1] - EP.hStand; en.face = em.facing;   // cen：絵と当たりの中心を胴の位置にする物（無重力の機体）
   if (em.y < -400 || !isFinite(em.x)) en.hp = 0;
 }

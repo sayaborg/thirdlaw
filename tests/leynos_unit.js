@@ -36,3 +36,7 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
   const stop = (kind, up) => { const [w, s, e] = drop(kind, up); let n = 0, air = 0, bad = 0; for (let f = 0; f < 240; f++) { calm(w, s); e.hp = e.hp0; w.shots = []; frame(w, {}); const a = S.inAir(e.w.m); if (a) air++; if (e.hold > 0) n++; if ((a || e.hold > 0) && w.shots.some(q => !q.own)) bad++; } return [n, air, bad]; };
   const q = ['walk', 'walk2'].map(k => [stop(k, 60), stop(k, 20)]);
   say(q.every(([a, b]) => a[0] >= 31 && a[0] <= 33 && !b[0] && !a[2]), '脚で歩く敵：60 px から落ちると止まる ' + q.map(z => z[0][0]).join('・') + ' f（原作 32）、20 px からは ' + q.map(z => z[1][0]).join('・') + ' f（原作 0）、その間の弾 ' + q.map(z => z[0][2]).join('・')); }
+// 4a のシャトルから出てくる味方 2 機（検証 335.2。試作 386）
+{ const w = play('l:4a'), s = w.st, seen = new Set(), at = []; w.ghost = 1;
+  for (let f = 0; f < 400; f++) { frame(w, {}); calm(w, s); for (const e of w.enemies) if (e.ally && !seen.has(e)) { seen.add(e); at.push(s.f); } }
+  say(at.join() === '128,240', '4a の味方 2 機が出る f：' + at.join('・') + '（原作 128・240）'); }
