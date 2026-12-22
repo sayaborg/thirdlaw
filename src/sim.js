@@ -52,8 +52,8 @@ const DMGJ = 0.5 * MG.j * 8 * 60 * PXM / MG.dmg;
 const BASE = {};   // 基準の値：setWorld が B から今の縮尺・重力で作る。値の組 PSETS のもと（機体はこれを持たない。設計の見直し 15。前は全体の P で、自機の組そのものも兼ねていた）
 // レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT, 短く押して跳ぶ高さ px, 跳ぶ力]）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
 //  跳ぶ力は、自機の組（l2）の軽い跳びの高さを、原作の短く押す高さの比にする値（tools/fit_l2_jump.js。段階 4-1 の後半。前は 8 機とも自機と同じ【仮】だった）
-const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, 82.1, 14.4], 1: ['AS-7ES LEYNOS 2', 1.75, 700, 94.4, 16.5], 2: ['ASX-099 α LEYNOS', 2.00, 700, 100.7, 17.8], 3: ['VRS-19A GALLIVER', 2.00, 450, 71.3, 12.7],
-  4: ['ASS-117A VALKEN', 1.25, 450, 62.7, 11.3], 5: ['AS-633A ZYREC', 1.50, 500, 88.3, 15.4], 6: ['AS-625 PHANTOMA', 1.25, 900, 71.4, 12.7], 7: ['VRS-00X GARWIN', 2.00, 850, 114.4, 19.6] };
+const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, 82.1, 14.4, [5, 7]], 1: ['AS-7ES LEYNOS 2', 1.75, 700, 94.4, 16.5, [5, 7.25]], 2: ['ASX-099 α LEYNOS', 2.00, 700, 100.7, 17.8, [5.25, 7.5]], 3: ['VRS-19A GALLIVER', 2.00, 450, 71.3, 12.7, [4.5, 6]],
+  4: ['ASS-117A VALKEN', 1.25, 450, 62.7, 11.3, [4.5, 6.5]], 5: ['AS-633A ZYREC', 1.50, 500, 88.3, 15.4, [5, 7]], 6: ['AS-625 PHANTOMA', 1.25, 900, 71.4, 12.7, [4.5, 6.5]], 7: ['VRS-00X GARWIN', 2.00, 850, 114.4, 19.6, [5.5, 8]] };
 // レイノスの機体の歩きの最高速（px／フレーム。原作の表は解析 08）。寸法はどれも自機と同じ値（絵が 1 枚で関節を決められないので【仮】）。加速は自機と同じ暫定値のまま。跳ぶ力は下の LY_JUMP
 //  lysuit：敵の機体（$D02A）。lysuit2：機体・別の種類（$D072。歩きは同じで、跳ぶ速さだけ違う）。lyally・lyallyd：味方 2 種（$B000、$F200）。lyally3：横から来る味方 $ADE4 の組 $B082
 const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.6953, lywalk2: 1.0, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375, lysuit2: 0.8125 };
@@ -87,6 +87,7 @@ let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面�
 //   o：寸法などの上書き（関数。基準の値が BASE に入った状態で呼ぶ）
 //   walk：歩きの最高速 [原作の px／フレーム, 絵の 1 px の長さ m]（ユーザーの決定 2026-12-04：作品ごとに原作の比で変える。試作 175）
 //   jump：跳ぶ力 ＝ 脚の出力の上限（fJump と両脚の fLeg2。機体の地球上の重さの倍数）。片脚の fLeg1 は基準の機体と同じ割合
+//   dashJump：[ダッシュから, 立ち・歩きから] の原作の跳ぶ速さ（px／フレーム）。比にして、車輪から跳ぶ時の離れる速さに掛ける。省けば同じ速さ（ヴァルケン・レイノスは実機でも同じ。検証 327.4）
 // 跳ぶ力（試作 193。決定 2026-12-04 と 2026-12-16：作品ごとに原作の比で変える）。原作の自機の跳ぶ高さ（押し続け）を m に直した比：
 //  ヴァルケン 93 px × 0.14 ＝ 13.0 m、レイノス 70 px × 0.19 ＝ 13.3 m（1.02 倍）、レイノス2 183 px × 0.14 ＝ 25.6 m（1.97 倍。1 px ＝ 0.14 m は【推定】）。
 //  試作の軽い跳び（脚だけ）の高さをこの比にする：ヴァルケン 3.71 m（基準の値のまま）、レイノス 3.79 m、レイノス2 7.31 m。両脚の上限も同じだけ上げる（上限に当たると跳ぶ力が効かない）。
@@ -129,8 +130,8 @@ PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT:
 //  ヴァルケン・レイノスは前からの値。レイノス2 の自機は原作の「熱」（検証 301・302.1。プ＋実）：熱 0〜12544 を 1 − 燃料 と読む。heat：1 f の [増える, 冷める 地上, 空中, 過熱中]（機体の表の欄 [22]・[21]・[20]・[24]）。
 //  速く落ちている間の「力 2 倍・熱 3 倍」は、主噴射の強さに触れるので入れていない（ユーザーの決定待ち）
 const L2HEAT = { max: 12544, 0: [88, 56, 8, 16], 1: [80, 64, 12, 24], 2: [64, 96, 16, 96], 3: [16, 8, 4, 2], 4: [64, 80, 24, 32], 5: [76, 80, 12, 40], 6: [88, 72, 8, 32], 7: [64, 96, 24, 128] };
-PDEF.l2.heat = L2HEAT[1];
-for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM], jump: L2BODY[n][4], heat: L2HEAT[n] };                    // レイノス2 の機体 8 機（解析 44。試作 194）
+PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = L2BODY[1][5];
+for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM], jump: L2BODY[n][4], dashJump: L2BODY[n][5], heat: L2HEAT[n] };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 // 噴射の強さを原作の加速から決める（段階 4。決定 2026-12-16：機体ごとに原作の加速から。換算は a [m/s²] ＝ a [px／f²] × 1 px の長さ × 60²）。
 //  acc：[横のいちばん大きい加速, 上へのいちばん大きい加速（px／f²）, 1 px の長さ m]。主噴射は真下へしか噴けないので、
 //  横へ a で押しながら浮くには、傾き θ ＝ atan(a ÷ g) と推力 √(g² ＋ a²)。上へ a で昇るには推力 g ＋ a。その大きい方（g は 1 G。機体の値なので面の重力によらない）
@@ -143,7 +144,7 @@ function thrustFromAcc(r, acc, both) { const a2 = acc[3] ? G0 / (acc[3] * acc[2]
 const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直す。機体は newWorld(組) で複製を持つ）
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; r.fLeg1 = d.jump * BASE.fLeg1 / BASE.fLeg2; } if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth);
+    if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { r.fJump = d.jump; r.fLeg2 = d.jump; r.fLeg1 = d.jump * BASE.fLeg1 / BASE.fLeg2; } r.dashJump = d.dashJump ? d.dashJump[0] / d.dashJump[1] : 1; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth);
     PSETS[k] = r; }
 }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
@@ -328,9 +329,9 @@ function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 
       P: mp,   // 機体の値の組（段階 3：機体の値は機体に持つ。物理の関数は m.P を読む）
       x: 0, y: mp.hStand - mp.hip[1], vx: 0, vy: 0, th: 0, om: 0, facing: 1, aim: 0,
       feet: [{ x: -mp.stance, y: 0, st: 'ST', t: 0, x0: 0 }, { x: mp.stance, y: 0, st: 'ST', t: 0, x0: 0 }],
-      jump: false, jumpT: 0, legPhi: 0, legOm: 0, ign: null, ignT: 0, acmd: 0, aAct: 0, vcmd: 0, downT: 0, getup: 0, gu: null, hp: 0, hpMax: 0, chips: 0, lv: 1, fuel: 1, cdMG: 0, cdCN: 0, rc: 0, rcv: 0, boost: false, gim: 0,
+      jump: false, jumpT: 0, legPhi: 0, legOm: 0, ign: null, ignT: 0, acmd: 0, aAct: 0, vcmd: 0, downT: 0, steps: 0, getup: 0, gu: null, hp: 0, hpMax: 0, chips: 0, lv: 1, fuel: 1, cdMG: 0, cdCN: 0, rc: 0, rcv: 0, boost: false, gim: 0,
       dbg: { p: 0, pReq: 0, Fx: 0, Fy: 0, lo: 0, hi: 0, slip: false, cp: 0, sup: 2 },
-      ev: [], // このステップで起きた出来事（描画・効果用）
+      ev: [], // このステップで起きた出来事（描画・効果用。物理の 1 刻みごとに消える。原作のフレームの拍子で考える操縦者は見ないで、数え steps を見る）
     },
     shots: [], blasts: [], items: [], seed: 1,   // blasts：傷の続く爆発（blastAdd）。seed：弾の動きの乱数（rnd）の種
     aMag: 0,   // aMag：磁石の靴が床を引く強さ [m/s²]（場所の値。無重力の床のある場面が入れる。0 で切れている）
@@ -896,7 +897,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   if (inp.jumpPressed && sup.length && !m.jump) {
     if (inp.crouch && sup.every(f => thinAt(f.x, f.y, 1))) { // 下＋ジャンプ：すり抜け足場から降りる
       m.ign = sup[0].y; m.ignT = w.t + 1.5; for (const f of feet) f.st = 'AIR'; sup.length = 0; m.ev.push('drop');
-    } else { m.jump = true; m.jPrep = true; m.jumpT = 0; m.ev.push('jump'); }
+    } else { m.jump = true; m.jPrep = true; m.jumpT = 0; m.jV = legV(P) * (sup.every(f => f.st === 'RL') ? P.dashJump : 1); m.ev.push('jump'); }
   }
 
   const yS = sup.length ? sup.reduce((a, f) => a + f.y, 0) / sup.length : 0; D.ys = yS; // 支持している足の高さ
@@ -1084,13 +1085,14 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       if (magN) { const g1 = gnd(f.px, f.py + 0.3), dd = f.py - g1; if (g1 > -1e8 && dd < P.dMag) gy -= 0.5 * P.M * w.aMag * clamp(1 - dd / P.dMag, 0, 1); } // 磁石が足を床へ引く（反作用は床）
       f.pvx += (Fx + gx) / mf * dt; f.pvy += (Fy + gy - mf * gM) / mf * dt; f.px += f.pvx * dt; f.py += f.pvy * dt;
       fx -= Fx; fy -= Fy; tq += -((hipP[0] - m.x) * Fy - (hipP[1] - m.y) * Fx) - th_;  // 胴体への反作用：股関節の位置に逆向きの力、股関節の力は逆向きの回す力
-      // 股関節の可動域の端は、固い当たりにする：超えたら端へ戻し、脚と胴体の回る速さをそろえる（脚が胴体を回し、胴体が脚を止める）
-      { const dx2 = f.px - hipP[0], dy2 = f.py - hipP[1], len2 = Math.hypot(dx2, dy2) || 1e-6, a2 = Math.atan2(dx2, -dy2), pr2 = wrap(a2 - m.th);
+      // 股関節の可動域の端は、固い当たりにする：超えたら端へ戻し、足を胴体と一緒に回す。止める力積は、足と胴体に同じ大きさで逆向きにかける（足の先の点で。全体の運動量と回る勢いは変わらない。設計の見直し 60）
+      { const dx2 = f.px - hipP[0], dy2 = f.py - hipP[1], len2 = Math.hypot(dx2, dy2) || 1e-6, a2 = Math.atan2(dx2, -dy2), pr2 = wrap(a2 - m.th), sg = Math.sign(pr2);
         if (Math.abs(pr2) > P.jHip[1]) {
-          const al = m.th + Math.sign(pr2) * P.jHip[1], tx2 = Math.cos(al), ty2 = Math.sin(al), ux2 = Math.sin(al), uy2 = -Math.cos(al);
-          f.px = hipP[0] + ux2 * len2; f.py = hipP[1] + uy2 * len2;
-          const rx = f.pvx - hvx, ry = f.pvy - hvy, wl2 = (rx * tx2 + ry * ty2) / len2, vr = rx * ux2 + ry * uy2;
-          if (Math.sign(pr2) * (wl2 - m.om) > 0) { const I2 = mf * len2 * len2, wc = (I2 * wl2 + P.I * m.om) / (I2 + P.I); m.om = wc; f.pvx = hvx + ux2 * vr + tx2 * wc * len2; f.pvy = hvy + uy2 * vr + ty2 * wc * len2; }
+          const al = m.th + sg * P.jHip[1], tx2 = Math.cos(al), ty2 = Math.sin(al);
+          f.px = hipP[0] + Math.sin(al) * len2; f.py = hipP[1] - Math.cos(al) * len2;
+          const rx = f.px - m.x, ry = f.py - m.y, vt = (f.pvx - m.vx + m.om * ry) * tx2 + (f.pvy - m.vy - m.om * rx) * ty2;   // vt：足の先の点での、胴体に対する足の速さ（可動域の外へ向く向きが sg）
+          if (sg * vt > 0) { const rt = rx * ty2 - ry * tx2, Mt = P.M - mf * feet.filter(q => q.st === 'AIR').length, J = vt / (1 / mf + 1 / Mt + rt * rt / P.I);
+            f.pvx -= J / mf * tx2; f.pvy -= J / mf * ty2; m.vx += J / Mt * tx2; m.vy += J / Mt * ty2; m.om += J * rt / P.I; }
         } }
       f.phi = clamp(a, -2.6, 2.6); f.om = wl;
     });
@@ -1113,7 +1115,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   const stepMax = P.stepMax; // 一歩で上がれる段差
   if (m.jump) {
     m.jumpT += dt;
-    if ((!m.jPrep && (hp[1] - (D.ys || 0) >= P.hLift || m.vy >= legV(P))) || m.jumpT > 0.7) { m.jump = false; for (const f of feet) if (f.st !== 'SW') { f.st = 'AIR'; f.phi = 0; f.om = -m.vx * 0.12; } m.ev.push('liftoff'); }
+    if ((!m.jPrep && (hp[1] - (D.ys || 0) >= P.hLift || m.vy >= m.jV)) || m.jumpT > 0.7) { m.jump = false; for (const f of feet) if (f.st !== 'SW') { f.st = 'AIR'; f.phi = 0; f.om = -m.vx * 0.12; } m.ev.push('liftoff'); }
   }
   // 蹴り出し：加速したいときは足を後ろへ引いて置き、止まりたいときは前へ出して置く。
   // 地面を押せるのは足裏の中だけなので、重心より後ろに支えがないと強く蹴れない（前へ出せば強く踏ん張れる）
@@ -1143,7 +1145,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       if (gT > f.y0 + stepMax) { xT = f.x0; gT = f.y0; }         // 段差が高すぎる → その場に下ろす
       if (gT < -1e8) gT = hp[1] - P.lAir - 1;                   // 下に足場がない
       f.x = f.x0 + (xT - f.x0) * k; f.y = f.y0 + (gT - f.y0) * k + P.swingLift * Math.sin(Math.PI * clamp(f.t, 0, 1));
-      if (f.t >= 1) { f.x = xT; f.y = gT; if (reach(f)) { f.st = 'ST'; m.ev.push('step'); } else f.st = 'AIR'; }
+      if (f.t >= 1) { f.x = xT; f.y = gT; if (reach(f)) { f.st = 'ST'; m.steps++; m.ev.push('step'); } else f.st = 'AIR'; }
     } else { // AIR：股関節の下に足を構え、地面に届いたら接地
       const ph = f.phi || 0;
       const tx = f.mass ? f.px : hp[0] + P.lAir * Math.sin(ph); // 接地していないときの足の位置：重さのある点として動かした結果
