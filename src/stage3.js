@@ -112,7 +112,7 @@ const S3 = (function () {
 
   function spawn(w, o, i) {
     const s = w.st, E = w.enemies, k = o[0], x = s.X(o[1]), y = s.Y(o[2]), n = E.length;
-    if (k === 0x0A) E.push({ type: 'turret', x, y, hp: 72, hp0: 72, cd: 1 + A.rnd(s) * 2, art: 'barrel' });                         // 砲台（ステージ1 と同じ物）
+    if (k === 0x0A) E.push({ type: 'turret', x, y, hp: 72, hp0: 72, sub: o[3], art: 'barrel' });                         // 砲台（ステージ1 と同じ物。間隔と向きの範囲は副番号で決まる）
     else if (k === 0x0E) E.push({ type: 'box', x, y: s.Y(o[2] + 9), hp: 1, hp0: 1, init: s.sc === 'out' ? 1 : 0, sub: o[3] });
     else if (k === 0x3A) E.push(mk('rail', 280, [], { x, y, ph: 0, art: 's3rail', fr: 0 }));                                    // レールの発射機
     else if (k === 0x3E) E.push(mk('e3e', 180, [24, 24], { x, y, art: 's3e3e', tx: x, ty: y }));                                       // 敵機

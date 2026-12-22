@@ -63,6 +63,7 @@ need leynosdata vscenes; echo "== レイノスの機体の種類の表（検証 
 need leynosdata vscenes; echo "== レイノスの機体は、壁に止められたら跳ぶ（検証 368。試作 390）"; node leynos_wall.js
 need vscenes; echo "== 着地で止まる（ヴァルケンの敵の機体。検証 359.1。試作 384）"; node land_hold.js
 need vscenes; echo "== 着地から 256 f ごとに跳ぶ（ヴァルケンの敵の機体。検証 367。試作 389）"; node jump_beat.js
+need vscenes; echo "== 固定砲台の行と円盤の撃ち方（検証 369。試作 391）"; node turret_rows.js
 need leynosdata; echo "== レイノスの面の進行（2 面目以降）"; node leynos_stages.js --case=0
 need leynosdata; node leynos_stages.js --case=1
 need leynosdata; node leynos_stages.js --case=2
