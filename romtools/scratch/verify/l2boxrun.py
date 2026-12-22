@@ -21,7 +21,7 @@ for i,p in enumerate(sorted(glob.glob('/home/claude/rom/saturn_save/*.st'))):
     except Exception: continue
     e.run(1)
     for t in range(3):
-        for k in range(96):
+        for k in range(int(os.environ.get("K0","0")),int(os.environ.get("K1","96"))):   # 物の枠。R11 の部品などは 96 より後ろ（K0=96 K1=168。検証 341）
             a=OT+120*k; h=u32(a+4)
             if not 0x06000000<=h<0x06100000: continue
             bp=u32(a+76); q=out.setdefault((h,bp),[rows(bp),set(),set(),set()]); q[1].add(s16(e.peek16(a+0x1C))); q[2].add(e.peek16(a+0x1E)); q[3].add(os.path.basename(p)[:-3])
