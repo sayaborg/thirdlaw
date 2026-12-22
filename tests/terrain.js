@@ -16,3 +16,7 @@ const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) { bad
   const go = (n, inp) => { for (let k = 0; k < n * 4; k++) { S.step(w, Object.assign({ mx: 0, aimX: m.x + 20, aimY: m.y }, inp && inp(k)), 1 / 240); if (foot() > top + 4 * PX) pass = true; } return (foot() - top) / PX; };
   const on = go(220), still = Math.min(go(30, () => ({ crouch: true })), go(20, k => ({ crouch: true, jump: true, jumpPressed: k === 0 })), go(150));
   say(Math.abs(f[1] - y) <= 16 && pass && Math.abs(on) < 1 && Math.abs(still) < 1, '任務 2 の床（地図の縦 ' + f[1] + '、原作 ' + y + '）：下から抜けた ' + pass + '、上に乗った高さの差 ' + on.toFixed(1) + ' px、下とジャンプのあと ' + still.toFixed(1) + ' px'); }
+for (const [id, x0] of [['l2:5', 3765], ['l2:6', 693]]) { // 任務 5・6 の始めの艦（検証 318.2。実）：自機は甲板（原作の縦 1296）に立ち、しゃがんでも下りない。左は高い甲板の壁で止まる
+  const at = (inp, n) => { const w = play(id), s = w.st, m = w.m, o = s.d.l2.o; for (let k = 0; k < n; k++) frame(w, Object.assign({ mx: 0, aimX: m.x + 9, aimY: m.y }, inp)); return [s.mx(m.x) + o[0] - 1024, Math.max(...m.feet.map(f => s.my(f.y))) + o[1] - 1024]; };
+  const a = at({ crouch: true }, 500), b = at({ mx: -1 }, 900);
+  say(Math.abs(a[0] - x0) < 2 && Math.abs(a[1] - 1296) < 1.5 && b[0] < x0 - 4 && b[0] > x0 - 60, id + ' の始めの艦：しゃがんで立つ所 ' + a.map(v => v.toFixed(0)) + '（原作 ' + x0 + ',1296）、左へ押して止まる所 ' + b.map(v => v.toFixed(0)) + '（原作は横 ' + (x0 - 37) + '）'); }

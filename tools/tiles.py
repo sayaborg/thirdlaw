@@ -70,6 +70,11 @@ def leynos2(shapes, code, mat):
     return tuple(out), FLOOR if mat == 5 else SOLID
 
 
+def leynos2_at(x, y, base, w, h):
+    """レイノス2：自機の座標 (x, y) が、大きさ w×h の地図のどこか（px。地図は端でくり返す）。base は面・区域ごとの基点（map_base.json。romtools/leynos2_mapbase.py。検証 318.1）。絵も当たりもこの式で引く"""
+    return (x + 1024 - base[0]) % w, (y + 1024 - base[1]) % h
+
+
 def rects(rows, cols, at, dy=0):
     """行 rows・列 cols のますの地図を四角にまとめる。at(列, 行) → （区間, 種類）。平らな物は横につなぎ、上の行と同じ幅でくっつく物は縦につなぐ。dy：全体を下げる px"""
     out = []; runs = {}

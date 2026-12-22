@@ -277,6 +277,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
 // 45. 任務 6 の R21 の銃の係（検証 288.2。試作 337・338）：待つ 180 → 誘導弾 4 発（14 拍おき、まっすぐ、爆発 s16）→ 待つ 240 → 弾 5 発（12 拍おき）→ はじめへ。
 //  組の間は実（l2_m6_37a4_go）の 誘導弾の終わり→弾の始め 264・弾の終わり→誘導弾の始め 203・1 回り 557 と同じ
 { const { w, s } = mk(26); w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); const o = s.d.l2.sp.find(q => q[7] === '60A37A4'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
+  e.hum = Object.assign({}, e.hum, { pick: e.hum.pick.map(p => (p === 'shoot' ? 'stand' : p)) });   // 大砲の構えが入ると係が始めからになる（下の 47）ので、選ぶ表から外して続きの拍だけを見る
   const seen = new Set(), ms = [], bs = []; let woke = -1; const kind = new Set(), turn = new Set();
   for (let i = 0; i < 1600; i++) { const sh = new Set(w.shots); frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; if (woke < 0 && e.plan && e.plan.ph !== 'wait') woke = i;
     for (const q of s.act) if (q.h === '6036454' && !seen.has(q)) { seen.add(q); ms.push(i - woke); kind.add(q.pw && q.pw[2]); turn.add(q.turn); }
