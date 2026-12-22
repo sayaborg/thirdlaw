@@ -13,4 +13,10 @@ const near = (stage, h, par, gl, dx) => { const w = play(stage, { enter: false }
   say(a.every(q => Math.abs(Math.abs(q.ang) - Math.abs(q.arm)) <= 1), 'R14 の弾と誘導弾の向き ' + a.map(q => q.ang + '（腕 ' + q.arm + '）').join('・') + '／1024 周（原作 腕の向き）、出た所は足もとの上 ' + a.map(q => q.dy.toFixed(1)).join('・') + ' px（原作 14〜22）');
   say(a[1].pw && a[1].pw[0] === 11 && a[1].pw[1] === 8, 'R14 の型 1 の誘導弾の傷 ' + (a[1].pw || []).join('・') + '（原作 威力 233・150 → 11・8）');
   say(a.every(q => q.back < 0.5), 'R14 が後ろを向いて飛ぶ f の割合 ' + a.map(q => (q.back * 100).toFixed(0)).join('・') + ' %（原作 実で 18〜21。64 f ごとにだけ向く）'); }
+{ // R14 の飛ぶ段は、前 24・上 20 px の点が地形に入る動きを、その軸だけ止める（検証 378.2。試作 407）。壁の左に置き、自機を壁のずっと向こう側に置く（顔が変わらない）
+  const S = require('../src/sim.js'), w = play('l2:5'), s = w.st, P = S.gameUnits('l2').px; w.ghost = 1; frame(w, {}); let at = null;
+  for (let x = 200; x < s.W - 200 && !at; x += 8) for (let y = 40; y < s.H - 40 && !at; y += 8) { const free = d => !S.solidAt(s.X(x) - d * P, s.Y(y)); if (S.solidAt(s.X(x), s.Y(y)) && S.solidAt(s.X(x) + 24 * P, s.Y(y)) && [8, 24, 40, 60, 80, 100].every(free) && S.solidAt(s.X(x), s.Y(y - 24)) && S.solidAt(s.X(x), s.Y(y + 24))) at = [s.X(x), s.Y(y)]; }
+  let n = 0, inn = 0, near = 0; if (at) { const e = { type: 'l2fly', h: 'r14' }; for (const q of w.enemies) q.hp = 0; const src = require('../src/vscene.js').kit.l2t.r14Move; Object.assign(e, { x: at[0] - 60 * P, y: at[1] - 20 * P, age: 0, face: 1 });
+    for (let f = 0; f < 400; f++) { w.m.x = at[0] + 900 * P; w.m.y = at[1]; e.age++; src(s, w, e); n++; if (e.face > 0 && S.solidAt(e.x + 24 * P, e.y + 20 * P)) inn++; if (at[0] - e.x < 28 * P) near++; } }
+  say(!!at && near > 10 && !inn, 'R14 の壁：壁の手前にいた f ' + near + '／' + n + '、前の点が壁に入った f ' + inn); }
 process.exitCode = ng ? 1 : 0;
