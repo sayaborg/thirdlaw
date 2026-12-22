@@ -39,6 +39,7 @@ echo "== 走りながら跳ぶ（設計の見直し 64）"; node jump_go.js
 echo "== 崖から歩いて出る・壁ぎわを噴いて上がる（設計の見直し 72）"; node ledge.js
 echo "== すり抜け足場（設計の見直し 73）"; node thin_floor.js
 echo "== 跳ぶ高さ（原作と比べる。設計の見直し 65・73）"; node jump_height.js
+echo "== 選べる機体（段階 6-3）"; node mechs.js
 echo "== 磁石の靴（無重力の床）"; node magnet.js
 if [ -f ../assets/original/stage3data.js ]; then echo "== ステージ3 の仕掛け"; node stage3_func.js; fi
 if [ -f ../assets/original/stage3data.js ]; then echo "== ステージ3 の物（落ちる物・壊せる足場・歩く人・歩兵。解析 82）"; node valken_s3_kinds.js; fi
