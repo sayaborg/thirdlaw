@@ -411,10 +411,10 @@ const ART = /*ART*/;
       const dz = side * 2 * PXM * f; // 擬似3Dの描画規則：手前のものは 2 px 後ろ（右向きなら左）、奥のものは 2 px 前へ
       hj = [hj[0] + dz, hj[1]]; q.kx += dz; q.ax += dz;
       // 関節位置（脚の絵の中）：股関節 (7.5,2)、膝 (12,10)、足首 (8.5,19.5)。原作の立ち姿での傾きを差し引いて回す
-      bones.push({ far, pts: [hj, [q.kx, q.ky], [q.ax, q.ay]], foot: [[q.ax - (f > 0 ? m.P.heel : m.P.toe), q.ay - m.P.ankle], [q.ax + (f > 0 ? m.P.toe : m.P.heel), q.ay - m.P.ankle]] });
+      bones.push({ far, pts: [hj, [q.kx, q.ky], [q.ax, q.ay]], foot: [q.sole(-m.P.heel), q.sole(m.P.toe)] });
       sprV(IMG['thigh' + k], hj[0], hj[1], q.a1 - 0.5124, 7.5, 2, mir);
       sprV(IMG['foot' + k], q.ax, q.ay, q.foot, 8.5, 19.5, mir); sprV(IMG['shin' + k], q.kx, q.ky, q.a2 + 0.3529, 12, 10, mir);
-      if (ft.st === 'RL') { R(ax(q.ax - 0.6) - 1, ay(q.ay - m.P.ankle) - 1, 2, 2, '#15181c'); R(ax(q.ax + 0.6) - 1, ay(q.ay - m.P.ankle) - 1, 2, 2, '#15181c'); }
+      if (ft.st === 'RL') for (const u of [-0.6, 0.6]) { const [x, y] = q.sole(u); R(ax(x) - 1, ay(y) - 1, 2, 2, '#15181c'); }
     };
     bones.length = 0;
     const order = f > 0 ? [1, 0] : [0, 1];
