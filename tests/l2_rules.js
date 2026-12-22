@@ -222,8 +222,8 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
   const got = [land('fall', 5.9), land('fall', 6), land('rfall', 3), land('rfall', 7)].join('・');
   say(got === 'land 8・land 18・run 40・land 18', 'R1 の着地：縦 5.9・6 px／f で落ちて ' + got.split('・').slice(0, 2).join('・') + '、走りながら跳んで 3・7 px／f で ' + got.split('・').slice(2).join('・') + '（原作 6 未満 8 f・以上 18 f。走りながら跳んだ落ちは 6 をこえた時だけ着地、ほかは走りの残りへ戻る。〔試作 313〕検証 236）'); }
 // 34. 別種と強い機体の足の段（検証 234。試作 312）：強い機体の跳ぶ構え 19 f、別種の止まりぎわ 16 f（11＋5）、R1 は 8・11
-{ const { w, s } = mk(21), m = w.m, em = { feet: [{ st: 'ST' }], vy: 0, vx: 0 }, at = (L, ph, kick) => { const e = { ph, pt: 5, d7: 1 }; T.legs(s, e, em, m, 'walk', () => {}, L, kick); return e.ph + ' ' + e.pt; }, G = T.L2LEG;
-  const got = [at(G.hv, 'walk', true), at(G.r1, 'walk', true), at(G.w4, 'slide'), at(G.r1, 'slide')].join('・');
+{ const { w, s } = mk(21), m = w.m, em = { feet: [{ st: 'ST' }], vy: 0, vx: 0 }, at = (L, ph, kick, pt = 5) => { const e = { ph, pt, d7: 1 }; T.legs(s, e, em, m, 'walk', () => {}, L, kick); return e.ph + ' ' + e.pt; }, G = T.L2LEG;
+  const got = [at(G.hv, 'walk', true), at(G.r1, 'walk', true), at(G.w4, 'slide', false, 1), at(G.r1, 'slide', false, 1)].join('・');
   say(got === 'jset 19・jset 8・stop 11・stop 11', '別種と強い機体の足の段：強い機体・R1 の構え、別種・R1 の止まりぎわ ' + got + '（原作 19・8・11・11 f。〔試作 313〕別種の ＋5 は走りながら跳ぶ構えだった。検証 236.1）'); }
 // 35. 跳ぶ上がる長さ（検証 235・236。試作 313）：縦の初速 (乱数 & m)＋a から毎 f 3/16 で ＋1 px／f まで。R1 は立って・走りながら 22〜38 f、強い機体は立って 0〜38・走りながら 0〜27 f。強い機体も走る間に跳ぶ
 { const { w, s } = mk(21), m = w.m, em = { feet: [{ st: 'ST' }], vy: 0, vx: 0 }, G = T.L2LEG, span = (L, ph) => { let lo = 1e9, hi = -1; for (let i = 0; i < 400; i++) { const e = { ph, pt: 1, d7: 1 }; T.legs(s, e, em, m, 'walk', () => {}, L); lo = Math.min(lo, e.pt); hi = Math.max(hi, e.pt); } return lo + '〜' + hi; };

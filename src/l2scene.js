@@ -141,16 +141,15 @@
   //  〔試作 312〕検証 234（実）：強い機体 hv の跳ぶ構えは 19 f（$060A52FC、絵のこま 15 まで。前は LEG1 の 8 を受けついでいた）。別種 w4 の止まりぎわは 11 f ＋ 5 f（$060A3174・$060A3190）で 16。
   //   着地 [8, 18]・減速 slide は 3 種類とも同じ（強い機体の減速 48〜50 f は走りの上限 3 px／f から。試作は機体の物理の止まりで決まる）
   const L2LEG = { r1: LEG1, w4: LEG1, hv: Object.assign({}, LEG1, { jump: 1 / 128, jset: 19, jv: [7, -6], rv: [7, -4] }) };   // hv：任務 4 の強い機体（$060A4C1C。歩く・走る間に (乱数 & 127) が 0 か、歩く間に撃たれた反応で跳ぶ $060A5284・$060A4F70。〔訂正 試作 313〕前の「走る間に跳ぶ所は無い。検証 144.1」は誤り（検証 235）。初速は検証 236.2）
-  const LEG_NEXT = { jset: 'jup', jup: 'fall', rset: 'rup', rup: 'rfall', run: 'slide' };   // slide の次の stop は、止まった拍に legs が入れる
+  const LEG_NEXT = { jset: 'jup', jup: 'fall', rset: 'rup', rup: 'rfall', run: 'slide', slide: 'stop' };   // slide の長さは、走り終えた時の速さを原作の減速 slow で割った f〔設計の見直し 81〕前は体が止まるまで待っていて、本物の摩擦では 91〜188 f（原作 40 f まで）かかり、撃つ割合が原作の半分になっていた。体は段が進んだあとも物理のブレーキで止まり続ける（入力 0）
   //  legPick：次の歩く・走るを選ぶ。legs：1 拍進めて入力を返す。first は始めの段（'walk'・'run'）、done は歩く・走る・跳ぶを終えたとき（無ければ legPick）、L は種類の行、kick はこの拍に跳ぶ（撃たれた反応）
   const legPick = (s, e, em, m) => { const L = LEG1, Bt = () => Math.floor(rnd(s) * 256); e.d7 = m.x > em.x ? 1 : -1; e.alt = !e.alt; if (e.alt) { e.ph = 'run'; e.pt = (Bt() & L.run[0]) + L.run[1]; } else { e.ph = 'walk'; e.pt = ((Bt() & L.walk[0]) + 1) * L.walk[1]; } };
   function legs(s, e, em, m, first, done, L = L2LEG.r1, kick = false) { const up = q => Math.max(0, Math.ceil((1 - ((Math.floor(rnd(s) * 256) & q[0]) + q[1])) / L.rise)), go = (ph, T) => { e.ph = ph; e.pt = T; }, end = done || (() => legPick(s, e, em, m));
     if (!e.ph) { e.alt = first === 'walk'; legPick(s, e, em, m); }
-    else if (--e.pt <= 0 && e.ph !== 'fall' && e.ph !== 'rfall' && e.ph !== 'slide') { const n = LEG_NEXT[e.ph]; if (n) go(n, n === 'jup' ? up(L.jv) : n === 'rup' ? up(L.rv) : 1); else end(); }
+    else if (--e.pt <= 0 && e.ph !== 'fall' && e.ph !== 'rfall') { const n = LEG_NEXT[e.ph]; if (n) go(n, n === 'jup' ? up(L.jv) : n === 'rup' ? up(L.rv) : n === 'slide' ? Math.ceil(Math.abs(em.vx) / VPF / L.slow) : L[n] || 1); else end(); }
     if (e.ph === 'walk' && (rnd(s) < L.jump || kick)) go('jset', L.jset); else if (e.ph === 'run' && rnd(s) < L.jump) { e.rr = e.pt; go('rset', L.rset); }   // rr：走りの残り（跳んだあとに戻る）
     const air = e.ph === 'fall' || e.ph === 'rfall', ground = em.feet.some(f => f.st === 'ST' || f.st === 'RL'); if (air) e.fv = Math.max(e.fv || 0, -em.vy);
     if (air && e.pt <= 0 && ground) { const hard = e.fv >= L.hard * VPF; if (e.ph === 'rfall' && !hard) go('run', e.rr); else go('land', L.land[hard ? 1 : 0]); e.fv = 0; }   // 着いた時の縦の速さ（落ちる間のいちばん速い下向き）で強い着地。走りながら跳んで hard をこえなければ走りへ戻る
-    if (e.ph === 'slide' && Math.abs(em.vx) <= L.slow * VPF) go('stop', L.stop);
     return { mx: e.ph === 'land' || e.ph === 'jset' || e.ph === 'shoot' || e.ph === 'slide' || e.ph === 'stop' ? 0 : e.d7, dash: e.ph === 'run' || e.ph === 'rset' || e.ph === 'rup' || e.ph === 'rfall', jump: e.ph === 'jup' || e.ph === 'rup' }; }
   const R1B = { every: 8, fwd: 8, mslY: { walk: 34, land: 34, stop: 34, jset: 25, jup: 25, fall: 25, run: 25, rset: 25, rup: 25, rfall: 25, slide: 25 }, hp: 300,
     tab: [[24, 2, 2, 3, 3, 4], [6, 900, 600, 450, 330, 240], [120, 40, 30, 24, 18, 12]] };   // 上の l2w4。列は難しさ 0〜5 で、引くのは列 4・5 だけ（別種は難しさ 4 以上でしか出ない。検証 164。〔試作 294〕前の「24 は使わない【推定】」を外した）
@@ -170,7 +169,7 @@
   // 跳ぶ（R9 $060A6818〜・R21 $060A3C80 の跳ぶ。値 J は R9.jump（〔設計の見直し 36〕R21 は humStep の行 HUM.r21 へ移した。前は R21J でこの道具を借りていた）。検証 17.4・82 章）：e.r9 の頭が跳ぶ段なら 1 f 進めて true。段は jump → しゃがむ crouch f → leap → up → air（乱数）→ down → 着き（stay：重い／軽い）→ then（R9 は 'after'、R21 は無し）
   //  〔設計の見直し 38〕上の跳ぶの道具 l2jump は、R9 も人型の決まり humStep の行（HUM.r9＝HUM.d3）にしたので消した。上の注は記録として残す
   const L2K = (s, h, par) => { const r = (s.d.l2 && s.d.l2.kill[h]) || [], v = (par || 0) & 255, q = r.find(x => x[0] === v) || r.find(x => x[0] == null); return { pts: q ? q[1] || 0 : 0, glw: q ? q[2] || 0 : 0 }; };
-  const L2E = (s, w, o, a) => { const x = s.X(o[0]), g = A.groundAt(x, s.Y(o[1] - 40)), hv = o[3] >= 1000; const e = Object.assign({ type: 'suit', x, y: g < -1e8 ? s.Y(o[1]) : g, hp: o[3], hp0: o[3], k7: 50, age: 0, pilot: P7[50], cd: 30 + Math.floor(rnd(s) * 60), hv, h: o[7] || '', par: o[8] || 0 }, L2K(s, o[7], o[8]), hv ? { col: '#7a6a4a' } : null, o[7] === 'r1' ? ((s.gl || 3) >= 4 ? { k7: 51, pilot: P2.l2w4, hp: R1B.hp, hp0: R1B.hp, h: 'r1b' } : { k7: 51, pilot: P2.l2w }) : o[7] === 'r2' ? { k7: 52, pilot: P2.l2hv } : null, a); if (w.enArms && (e.k7 === 51 || e.k7 === 52)) e.arms = A.l2Arms();   /* 一式の武器（試作 191）：歩く機体と強い機体は MG-120 */
+  const L2E = (s, w, o, a) => { const x = s.X(o[0]), g = A.groundAt(x, s.Y(o[1] - 40)), hv = o[3] >= 1000; const e = Object.assign({ type: 'suit', x, y: g < -1e8 ? s.Y(o[1]) : g, hp: o[3], hp0: o[3], k7: 50, age: 0, pilot: P7[50], cd: 30 + Math.floor(rnd(s) * 60), hv, h: o[7] || '', par: o[8] || 0 }, L2K(s, o[7], o[8]), hv ? { col: '#7a6a4a' } : null, o[7] === 'r1' ? ((s.gl || 3) >= 4 ? { k7: 51, pset: 'l2r1', pilot: P2.l2w4, hp: R1B.hp, hp0: R1B.hp, h: 'r1b' } : { k7: 51, pset: 'l2r1', pilot: P2.l2w }) : o[7] === 'r2' ? { k7: 52, pset: 'l2r2', pilot: P2.l2hv } : null, a); if (w.enArms && (e.k7 === 51 || e.k7 === 52)) e.arms = A.l2Arms();   /* 一式の武器（試作 191）：歩く機体と強い機体は MG-120 */
     s.act.push(e); w.enemies.push(e); return e; };
   // 撃たれる箱（原作の行 [横の左, 幅, 縦の上, 高さ] px。位置から、縦は下が＋、右を向いた形。2 つの数だけなら ±幅・±高さ。検証 339・340.3・341.4。プ、大きい車と R16 などは実も）〔試作 367〕：
   //  前は耐久力 1000 以上を ±22×±14、ほかを ±14×±10 とした【仮】。見える絵より小さい物（艇・門）も、大きい物もある。左を向くと横を返す（mirB。原作の当たりの処理 $06020944）
