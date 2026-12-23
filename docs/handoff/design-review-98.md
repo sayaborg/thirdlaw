@@ -39,7 +39,7 @@
 - 残る 6 回のうち 5 回は、ヴァルケンが傾き 0.7 の坂へ跳んで止まろうとした時。
 - 動きの表（歩き・跳ぶ・着地・転倒）は、180 行のうち坂の行だけが変わった。転倒の合計は 11 のまま。全部は `measure/motion_matrix_review98_20261223.txt`。
 
-照合：動き 5fe047ec（前は a1970e01）、描画 DRAWHASH。全部の試験は `measure/run_all_downhill_20261223.txt`。
+照合：動き 5fe047ec（前は a1970e01）、描画 029ab10efe。全部の試験は `measure/run_all_downhill_20261223.txt`。
 
 ## 4. 面の中の転倒
 
