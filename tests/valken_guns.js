@@ -1,0 +1,17 @@
+// ヴァルケンの敵の銃（検証 439。試作 476）：弾の出る所［前, 足もと（機体）か位置（ほか）から上］と傷が、原作の実と同じか。水平に向き合えば弾は水平に飛ぶか。撃てる向きの外では撃たないか
+const S = require('../src/sim.js'), P = S.PXM; let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) bad++; };
+const world = () => { S.setSolids([[-1e4, 1e4, 0, -50]]); const w = S.newWorld(); w.game = 'v'; for (let i = 0; i < 240; i++) S.step(w, { aimX: w.m.x + 30, aimY: w.m.y }, 1 / 240); return w; };
+const near = (a, b) => Math.abs(a - b) < 0.6;
+// 原作（検証 439.2・439.3）：[組, 機体か, 右を向いた時の前, 左を向いた時の前, 上, 傷]
+for (const [k, mech, fr, fl, up, dmg] of [['93D1', 1, 8, 8, 34, 10], ['A093', 1, 12, 12, 27, 6], ['A0C5', 1, 12, 12, 27, 8], ['C342', 1, 12, 12, 27, 18], ['C3B2', 1, 12, 12, 27, 18], ['C1E9', 1, 8, 8, 40, 18], ['BBB9', 1, 28, 28, 24, 8],
+  ['C288', 0, 32, 32, 10, 18], ['A8FF', 0, 28, 28, 0, 8], ['AC1F', 0, 8, 8, 0, 2], ['C300', 0, 8, 8, 0, 18], ['F4C6', 0, 16, 16, -8, 6]]) { const R = S.VARM[k], got = [];
+  for (const side of [1, -1]) { const w = world(), m = w.m, x = m.x - side * 100 * P, e = { x, y: mech ? m.y - (m.P.hStand - m.P.hip[1]) : m.y, face: side, vFace: side }; if (mech) e.w = { m: { x, y: m.y } };
+    const q = S.vFire(w, e, R); got.push(q ? [(q.x - e.x) / P * side, (q.y - e.y) / P, q.dmg, q.vy] : null);
+    e.y += 200 * P; if (mech) e.w.m.y += 200 * P; if (S.vFire(w, e, R)) got.push('外でも撃つ'); }
+  const [a, b] = got; say(got.length === 2 && a && b && near(a[0], fr) && near(b[0], fl) && near(a[1], up) && near(b[1], up) && a[2] === dmg && Math.abs(a[3]) < 1e-6, k + '：' + (a ? '前 ' + a[0].toFixed(0) + '・' + b[0].toFixed(0) + '、上 ' + a[1].toFixed(0) + '、傷 ' + a[2] : '撃たない') + '（原作 ' + fr + '・' + fl + '、' + up + '、' + dmg + '）'); }
+// ねらわずに撃つ物の銃口
+for (const [k, fr, fl, up] of [['A2AD', 12, 12, 32], ['A21B', 0, 24, 44], ['C736', 48, 48, 37]]) { const e = { x: 0, y: 0, w: { m: {} } }, a = S.vMuz(e, S.VARM[k], 1), b = S.vMuz(e, S.VARM[k], -1); say(near(a[0] / P, fr) && near(-b[0] / P, fl) && near(a[1] / P, up), k + '：前 ' + (a[0] / P).toFixed(0) + '・' + (-b[0] / P).toFixed(0) + '、上 ' + (a[1] / P).toFixed(0)); }
+// 間合い（表から数えた f）
+{ const at = k => { const e = {}, o = []; for (let f = 1; f <= 340; f++) if (S.tlist(e, S.VARM[k].beat)) o.push(f); return o.slice(0, 5).join('・'); }; const a = at('93D1'), b = at('BBB9'), c = at('C342'), d = at('F4C6');
+  say(a === '5・117・129・141・253' && b === '5・165・177・337' && c === '16・136・148・268・280' && d.startsWith('63・127・191'), '間合い：種類 10 は ' + a + '、場面 5・6 は ' + b + '、種類 66 は ' + c + '、種類 78 は ' + d); }
+process.exit(bad ? 1 : 0);
