@@ -453,7 +453,7 @@
   //  〔訂正 試作 308〕検証 229（プ＋実）：上限は、次の枠が空き（$06034FB8）でなければ、つまり機体を吊っている間（上の HANG）だけ半分（右へ 1 ずらす）。上の読みは向きが逆だった。吊った機体が離れるか壊れると max に戻る
   //  目標の高さは、止まる段が終わるたびに選び直す（検証 373.2。プ＋実。〔訂正 試作 394〕前は始めに決めた高さのまま）：alt＝［乱数の幅, 引く数, 置き場の高さから上への限り］px。待つ数えは、横の速さが 0 になってから進む
   const R3M = { far: 80, acc: 4 / 16, dec: 1 / 16, max: 8, stop: 2 / 16, wait: [60, 60], vy: 0.5, life: 1800, probe: [56, 8], alt: [128, 64, 320] };
-  const r3Move = (s, w, e) => { if (e.still) return; const m = w.m, U = 1 / PX;
+  const r3Move = (s, w, e) => { if (e.still) return; const m = w.m, U = 1 / PX, x0 = e.x, y0 = e.y;
     if (e.mv == null) { e.mv = 'go'; e.hv = 0; e.life3 = R3M.life; }
     const away = --e.life3 < 0, ty = away ? s.Y(0) : e.hy, hit = d => A.solidAt(e.x + d * R3M.probe[0] * PX, e.y + R3M.probe[1] * PX) || A.solidAt(e.x + d * R3M.probe[0] * PX, e.y - R3M.probe[1] * PX);
     if (e.mv === 'go') { const dx = (m.x - e.x) * U, d = (Math.sign(dx) || 1) * (away ? -1 : 1); e.hv += Math.abs(dx) > R3M.far ? d * R3M.acc : -d * R3M.dec; const cap = R3M.max / (e.kid && e.kid.hp > 0 && e.kid.hang ? 2 : 1); e.hv = A.clamp(e.hv, -cap, cap);
@@ -461,7 +461,7 @@
       const wall = hit(Math.sign(e.hv)); if (wall) e.hv = 0; if (wall || Math.abs(e.hv) <= R3M.stop) { e.mv = 'stop'; e.wt = R3M.wait[0] + R3M.wait[1] * Math.floor(rnd(s) * 4); } }
     else if (e.hv) e.hv -= Math.sign(e.hv) * Math.min(Math.abs(e.hv), R3M.dec);
     else if (--e.wt <= 0) { const [n, d, up] = R3M.alt; e.mv = 'go'; e.hy = A.clamp(e.hy + (Math.floor(rnd(s) * n) - d) * PX, e.hy0, e.hy0 + up * PX); }
-    if (!hit(Math.sign(e.hv))) e.x += e.hv * PX; };
+    if (!hit(Math.sign(e.hv))) e.x += e.hv * PX; e.vel = [(e.x - x0) * U * VPF, (e.y - y0) * U * VPF]; };   // vel：この f の速さ（m/s。吊られた機体が写す。sim.js の hangOn）
   // 〔訂正 試作 259〕爆弾（検証 77.2。プ）：当たりは中心の 1 点（hr 0。前は 6【推定】）。茶の爆弾 $060A0464 の爆発は s16（±16・34 f）。緑の爆弾 $060A0158 は地面に着くと燃える段 $060A02B4 に移り、自機に触れると地面の火（crawl。15 f）を出す。
   //  bomb：kid 爆弾の処理、step・cap 落とす数えと落ちる速さの上限、dmg 傷、boom 空中で自機に当たった時と地面での爆発の種類（L2BOOM。前は長さ 34・15 と点の間 R4.br＝8【推定】）、land 地面に着いた時の段（'mine'＝下の R4.mine）、box 撃たれる箱。〔試作 261〕前は並び [kid, step, cap, dmg, boom, land]
   //  〔試作 260〕緑の爆弾が地面に着いたあと（検証 78.1。プ）：地形の中なら 1 px ずつ上へ寄せ、燃える段 burn f（毎 f sink px 沈む。4 f ごとの火花は飾りで描かない）→ 地雷の段（画面から離れるまで残る。撃たれれば壊れる）。

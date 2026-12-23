@@ -198,6 +198,12 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   const b = r && r.hang.to; let dx = 0, dy = 0; if (b) { b.x += 30 * P; run(w, 2, null, 4); dx = Math.round((r.x - b.x) / P * (b.face || 1)); dy = Math.round((b.y - r.y) / P); }
   let y0 = r ? r.y : 0, fell = 0, h1 = ''; if (b) { b.hp = 0; run(w, 30, null, 4); fell = Math.round((y0 - r.y) / P); h1 = r.h; }
   say(hung.length === 1 && who === '0010' && dx === -16 && dy === 48 && fell > 5 && h1 === 'r1' && !r.hang, '艇が下げる機体：艇 4 つで吊ったのは ' + who + '（3 つ目）、艇からのずれ 前へ ' + dx + '・下へ ' + dy + ' px、艇が倒れて 30 f で ' + fell + ' px 落ち、種類 ' + h1 + '（原作 3 つに 1 つ、∓16・48 px）'); }
+// 27b. 艇が倒れて離れた機体の速さは、どの刻みで倒れても艇の速さ（検証 432.2。試作 472。前は 0 か 4 倍）
+{ const got = [0, 1, 2, 3].map(k => { const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; w.enemies.length = 0; const m = w.m;
+    for (let i = 0; i < 3; i++) { const b = { type: 'l2fly', ext: 1, h: 'r3', par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([22 * P, 14 * P], 1), x: m.x + (300 + 60 * i) * P, y: m.y + 120 * P, hy: m.y + 120 * P, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0 }; s.act.push(b); w.enemies.push(b); }
+    run(w, 40, null, 4); const r = w.enemies.find(e => e.hang), b = r.hang.to, tick = () => { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); };
+    for (let i = 0; i < 8 + k; i++) tick(); const v = b.vel[0]; b.hp = 0; tick(); return [r.w.m.vx / v, Math.abs(v) / P / 60, !r.hang]; });
+  say(got.every(q => Math.abs(q[0] - 1) < 0.05 && q[1] > 0.5 && q[2]), '艇が倒れて離れた速さ ÷ 艇の速さ（4 つの刻み）：' + got.map(q => q[0].toFixed(2)).join('・') + '（艇 ' + got[0][1].toFixed(2) + ' px／f）'); }
 // 28. QZ の部品の装甲（検証 221。試作 306）：芯 9、部品 56・56・56・50・50・51・52・53・53・54・54・55。威力 200 の種類 0 の弾は 行 56 で 0、行 50 で 7
 { const { w, s } = mk(27); w.ghost = 1; let n = 0; while (!(s.qzp && s.qzp.length) && n++ < 600) run(w, 1); const ar = (s.qzp || []).map(e => e.ar).join(','), d = k => S.armDmg(200, 0, S.armOf(w, s.qzp[k]));
   say(ar === '9,56,56,56,50,50,51,52,53,53,54,54,55' && d(1) === 0 && d(4) === 7, 'QZ の部品の装甲：' + ar + '、威力 200・種類 0 の傷 部品 1 で ' + (s.qzp ? d(1) : '-') + '・部品 4 で ' + (s.qzp ? d(4) : '-') + '（原作の表 行 56：(200×100−60000)÷10000 → 0、行 50：(200×520−32000)÷10000 ＝ 7.2 → 7）'); }

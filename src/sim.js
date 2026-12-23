@@ -1556,11 +1556,12 @@ function stepTurret(w, en, dt) { const m = w.m, K = kindOf(en), R = GUN0A[en.sub
 function placeEn(en, x, y) { en.x = x; en.y = y; if (en.plan) { en.plan.x = x; en.plan.y = y; } en.w = null; }
 // 親に付く機体（en.hang ＝ { to: 親, at: [後ろへ, 下へ] m }。レイノス2 の艇が下げる機体。検証 182.2・216）：親が生きている間は親の位置からずれ at の所に吊られ、親の動きと向きを写す
 //  （脚も操縦者も使わない。吊る力は親が出す拘束で、機体の体は親と一緒に運ばれるだけ）。親が倒れたら外れて、その時の速さのまま自分の物理で動く。親が消えたら一緒に消える。返す値：吊られていれば true
-function hangOn(en, em, EP, dt) { const H = en.hang, p = H.to;
+//  速さは親の欄 vel［横, 縦］m/s（親を動かす係が、動かした f に書く。動く床の r[7] と同じ形。無ければ止まっている）を写す。〔訂正 試作 472〕前は「この刻みで動いた分 ÷ 刻み」で、1 f に 1 回動く艇から離れる時、速さが 4 倍か 0 になった（検証 432.2）
+function hangOn(en, em, EP) { const H = en.hang, p = H.to;
   if (p.gone) { en.hp = 0; en.gone = 1; return true; }
   if (p.hp <= 0) { en.hang = null; if (H.off) H.off(en); return false; }
   const f = p.face || 1, x = p.x - f * H.at[0], fy = p.y - H.at[1], nx = x - EP.hip[0], ny = fy + EP.hStand - EP.hip[1];
-  if (H.on) { em.vx = (nx - em.x) / dt; em.vy = (ny - em.y) / dt; } else { H.on = 1; em.vx = em.vy = 0; }
+  [em.vx, em.vy] = p.vel || [0, 0];
   em.x = nx; em.y = ny; em.th = 0; em.om = 0; em.facing = f; em.feet.forEach(q => { q.x = x; q.y = fy; q.st = 'AIR'; });
   en.x = x; en.y = fy; en.face = f; return true; }
 // 着地で止まる決まり（3 作品で 1 つの形。検証 356.2・357.1・359.1。試作 384）：操縦者の欄 land か、物の欄 land ＝ { drop：これより高い所から落ちた速さで着いた時（m）, hold：止まる f, ground：操縦と武器は地上の段でだけ動く }。
@@ -1600,7 +1601,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     en.w = sw; en.tLand = 0; en.dir = 0;
   }
   const em = en.w.m, EP = em.P, dx = pm.x - em.x;
-  if (en.hang && hangOn(en, em, EP, dt)) return;
+  if (en.hang && hangOn(en, em, EP)) return;
   if (pilot.sleeps && (Math.abs(dx) > NEAR.x || Math.abs(pm.y - em.y) > NEAR.y * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
   en.tLand += dt;   // 物の数え t は面の係だけが足す（出てからのフレーム）。〔訂正 試作 403〕前はここでも秒を足していて、1 f に 1.0167 進む物があった（検証 380.4）
   let kf, kax, kay; const L = en.land || pilot.land, o = L && landHold(w, en, em, L, dt) ? IDLE : pilot(w, en, em, dt), wantJump = !!o.jump, leg = wantJump && o.throttle == null; en.dir = o.mx; en.my = o.my || 0; kf = !!o.fire; kax = o.ax; kay = o.ay;   // fire・ax・ay：撃つ指と、ねらう所（en.arms を持つ機体。試作 185。en.fire は レイノス 1 面目の操縦が別の意味で使う）。操縦は外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶを返す
