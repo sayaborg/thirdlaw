@@ -371,6 +371,8 @@ function upRate(P, u) { const K = P.upK; if (!(u > 0) || K.length < 2) return 1;
 const slopeOf = r => r && r[5] !== undefined ? (r[6] - r[5]) / (r[1] - r[0]) : 0;   // 上の面の傾き
 // 速さ (vx, vy) の点が、床の上の面から離れていく速さ（面に直角でなく縦で測る。坂は床の傾き、動く床は床の速さを引く）
 const offTop = (r, vx, vy) => { const v = rectV(r); return vy - v[1] - (vx - v[0]) * slopeOf(r); };
+// その速さで床 r に着いて、面に直角な速さを受け止めた後の、床に対する横の速さ（平らな床では、横の速さのまま。下り坂へ落ちると速くなり、上り坂へ落ちると遅くなる）
+const alongTop = (r, vx, vy) => { const v = rectV(r), s = slopeOf(r); return (vx - v[0] + (vy - v[1]) * s) / (1 + s * s); };
 function botOf(r, x) { return r[8] === undefined ? r[3] : r[8] + (r[9] - r[8]) * clamp((x - r[0]) / (r[1] - r[0]), 0, 1); }   // 下の面（r[8], r[9] = 左端・右端の高さ。天井の坂。なければ水平 r[3]）
 // 地図の四角（px、y は下が正。[x0, y0, x1, y1, 種類, 左の上, 右の上, 左の下, 右の下]。傾きの欄は傾いた物だけ）を、世界の四角（m）に直す。H：地図の高さ px、px：1 px の長さ。どの面の係もこれを使う
 const mapRect = (r, H, px) => { const y = v => (H - v) * px, o = [r[0] * px, r[2] * px, y(r.length > 5 ? Math.min(r[5], r[6]) : r[1]), y(r[3]), r[4] || 0]; if (r.length > 5) o.push(y(r[5]), y(r[6])); if (r.length > 7) { o[8] = y(r[7]); o[9] = y(r[8]); } return o; };
@@ -1412,7 +1414,8 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   if (sup.length) {
     // 進みたい速度 → 欲しい水平力
     const sF = mean(f => slopeOf(groundRect(f.x, f.y + 0.05, m.ign)));   // 立っている床の傾き
-    let a; const dir = sgn(inp.mx), v0 = m.vx * dir;
+    const cB = 1 / Math.hypot(1, sF), sB = sF * cB;   // その角 β の cos・sin
+    let a, wheel = null; const dir = sgn(inp.mx), v0 = m.vx * dir;
     // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。跳ぶ溜めの間は落とさない
     const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = !rolling && !m.jump && inp.mx !== 0 && blockedAhead(m, m.x, dir, over && v0 > 0 ? walkD(P, v0, P.vTrip, gM) + P.tripGap : P.tripGap, yS);
     const want = inp.mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), goal = slow ? dir * Math.min(P.vTrip, Math.abs(want)) : want;
@@ -1424,8 +1427,11 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       a = (inp.dash || keep ? 3 : 8) * (vdes - m.vx);
       const drive = Math.min(P.aDrive, P.pw / Math.max(1, Math.abs(m.vx)));
       let lim = (a * m.vx > 0 || Math.abs(m.vx) < 0.5) ? drive : P.aBrake;
-      if ((inp.dash && inp.mx === 0) || keep) lim = 1.2; // 惰行（転がりの抵抗だけ）
-      a = clamp(a, -lim, lim);
+      const coast = (inp.dash && inp.mx === 0) || keep; if (coast) lim = 1.2; // 惰行（転がりの抵抗だけ）
+      // 面に沿う力 q（1 kg あたり）で出る横の加速 ＝ cosβ（q − g sinβ）。狙う加速は、駆動・制動・惰行の強さ lim と、滑り出す手前の、弱い方まで
+      const q1 = Math.min(lim, P.mu[0] * gM * cB); a = clamp(a, cB * (-q1 - gM * sB), cB * (q1 - gM * sB));
+      // 実際に出る力の限り wheel：進む向きへは駆動まで、逆の向きへは車輪を止められるので摩擦まで（着地の勢いを受ける時も。止まっている時は両方）
+      const push = P.M * (coast ? lim : drive); wheel = Math.abs(m.vx) < 0.5 ? null : m.vx > 0 ? [-Infinity, push] : [-push, Infinity];
       fx -= P.M * P.drag * m.vx * Math.abs(m.vx); m.vcmd = m.vx;
     } else {
       // 脚の送り速度 vcmd は入力へ向かう。滑りを検知したら機体速度へ戻す（トラクション制御）
@@ -1487,18 +1493,18 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       D.pReq = p;
       if (p < lo || p > hi) { p = clamp(p, lo, hi); Fx = (tqDes - (p - m.x) * Fy) / cyS; } // 姿勢を優先し、水平力を譲る
       const mk = sup.reduce((q, f) => q + (P.spike ? 1 : gripOf(groundRect(f.x, f.y + 0.05, m.ign))), 0) / sup.length, mu = [P.mu[0] * mk, P.mu[1] * mk];   // 摩擦は機体の足の値 × 立っている床の滑りやすさ（両足の床が違えば平均）。滑り止めの足（P.spike）は床によらない
-      if (Math.abs(Fx) > mu[0] * Fy) { // 摩擦の限界を超えた → 滑る
+      // 力は床の面で分ける：面に直角の押す力 Fn と、面に沿う力 Ft。Ft は摩擦と、車輪なら車輪の力までしか出ない。Fn は変えない（面からの高さの動きは Fn だけで決まる。設計の見直し 139）
+      const Fn = Math.max(0, Fy * cB - Fx * sB), Ft0 = Fx * cB + Fy * sB;
+      let Ft = wheel ? clamp(Ft0, ...wheel) : Ft0; if (rolling) Ft = clamp(Ft, -mu[0] * Fn, mu[0] * Fn);   // 車輪は、滑り出す手前で力を止める（回る力を操縦で決められる）
+      if (Math.abs(Ft) > mu[0] * Fn) { // 摩擦の限界を超えた → 滑る
         // 歩行中の足は「機体速度 − 脚の送り速度」で地面を滑り、動摩擦はその逆向きにかかる
-        const vs = rolling ? 0 : m.vx - vdes;
-        const dir = Math.abs(vs) > 0.05 ? -sgn(vs) : sgn(Fx);
-        Fx = dir * mu[1] * Fy;
-        p = clamp(m.x + (tqDes - cyS * Fx) / Fy, lo, hi);
+        const vs = m.vx - vdes;
+        Ft = (Math.abs(vs) > 0.05 ? -sgn(vs) : sgn(Ft)) * mu[1] * Fn;
         D.slip = true;
-        if (!rolling) { // 足は地面に対して滑る（脚は速度指令どおりに動こうとする）
-          for (const f of sup) f.x += vs * dt;
-          m.vcmd += clamp(m.vx - m.vcmd, -30 * dt, 30 * dt);
-        }
+        for (const f of sup) f.x += vs * dt;   // 足は地面に対して滑る（脚は速度指令どおりに動こうとする）
+        m.vcmd += clamp(m.vx - m.vcmd, -30 * dt, 30 * dt);
       }
+      if (Ft !== Ft0) { Fx = Ft * cB - Fn * sB; Fy = Fn * cB + Ft * sB; p = clamp(m.x + (tqDes - cyS * Fx) / Math.max(1, Fy), lo, hi); }
       fx += Fx; fy += Fy; tq += (p - m.x) * Fy + cyS * Fx;
       m.aAct += (Fx / P.M - m.aAct) * Math.min(1, dt * 8);
       D.p = p; D.Fx = Fx; D.Fy = Fy; D.lo = lo; D.hi = hi;
@@ -1694,13 +1700,13 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
        // 見る床は、腰より下の床と、足が今まで上にいた床
       f.y = (gM > 0 || magN) ? Math.max(gA, ty) : ty;
       if ((gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(tx - f.x) < P.landTol && Math.abs(ph - Math.asin(m.facing * P.standX / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。設計の見直し 64）
-        f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, m.vx); m.ev.push(['land', -m.vy]);
+        f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, alongTop(groundRect(f.x, gA + 0.05, m.ign), m.vx, m.vy)); m.ev.push(['land', -m.vy]);
       }
     }
   });
   const allST = feet.every(f => f.st === 'ST'), allRL = rolls(m);
   if (allST && inp.dash) { for (const f of feet) f.st = 'RL'; }
-  else if (allRL && !inp.dash && Math.abs(wrap(m.th)) < 0.3 && Math.abs(m.vx) < (inp.mx * m.vx > 0 ? 1.08 : 0.95) * P.vWalk) { for (const f of feet) f.st = 'ST'; }
+  else if (allRL && !inp.dash && Math.abs(wrap(m.th)) < 0.3 && feet.every(f => Math.abs(alongTop(groundRect(f.x, f.y + 0.05, m.ign), m.vx, m.vy)) < (inp.mx * m.vx > 0 ? 1.08 : 0.95) * P.vWalk)) { for (const f of feet) f.st = 'ST'; }
   else if (allST && (!m.jump || (m.jPrep && !m.jLow))) {
     let worst = -1, we = P.stepThr;
     feet.forEach((f, i) => { const e = Math.abs(f.x - (hp[0] + at)); if (e > we) { we = e; worst = i; } });
