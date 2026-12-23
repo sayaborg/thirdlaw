@@ -289,10 +289,10 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   say(A1 === 0 && A0 === 0 && B1 === 4 && d9 === 0 && d27 > 0, '任務 4 の会話 1・2 の間：車が先で 400 拍に削った回 ' + A1 + '（会話なし ' + A0 + '）、後ろで罰点が 4 回増えて ' + B1 + '、大きい車の傷 装甲 9 で ' + d9 + '・ふだん ' + d27 + '（原作 先にいる間は削らない＝検証 294・0・増えた拍ごと、装甲 9 は傷 0。〔試作 342〕前は先で 128 拍ごと）'); }
 // 45. 任務 6 の R21 の銃の係（検証 288.2。試作 337・338）：待つ 180 → 誘導弾 4 発（14 拍おき、まっすぐ、爆発 s16）→ 待つ 240 → 弾 5 発（12 拍おき）→ はじめへ。
 //  組の間は実（l2_m6_37a4_go）の 誘導弾の終わり→弾の始め 264・弾の終わり→誘導弾の始め 203・1 回り 557 と同じ
-{ const { w, s } = mk(26); w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 1; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
-  e.hum = Object.assign({}, e.hum, { pick: e.hum.pick.map(p => (p === 'shoot' ? 'stand' : p)) });   // 大砲の構えが入ると係が始めからになる（下の 47）ので、選ぶ表から外して続きの拍だけを見る
+{ const { w, s } = mk(26); w.ghost = 1; s.gOn = 1; S.setGravity(S.G0); w.aMag = 0; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 1; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
+  e.hum = Object.assign({}, e.hum, { pick: e.hum.pick.map(() => 'stand') });   // 撃つ拍だけを見るので、立たせておく：大砲の構えが入ると係が始めからになり（下の 47）、噴射で天井の下まで上がると誘導弾が出た所で天井に当たる
   const seen = new Set(), ms = [], bs = []; let woke = -1; const kind = new Set(), turn = new Set();
-  for (let i = 0; i < 1600; i++) { const sh = new Set(w.shots); frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; if (woke < 0 && e.plan && e.plan.ph !== 'wait') woke = i;
+  for (let i = 0; i < 1600; i++) { const sh = new Set(w.shots); frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; if (woke < 0 && e.plan && e.plan.ph !== 'wait') { woke = i; e.plan.ph = 'pick'; }   /* 起きると噴射で浮く（$060A3C54）ので、地上の段から始める */
     for (const q of s.act) if (q.h === 'msl' && !seen.has(q)) { seen.add(q); ms.push(i - woke); kind.add(q.pw && q.pw[2]); turn.add(q.turn); }
     if (woke >= 0 && w.shots.some(q => !sh.has(q) && q.rec === '06039344')) bs.push(i - woke); }
   const d = a => a.slice(1).map((v, k) => v - a[k]).join();
