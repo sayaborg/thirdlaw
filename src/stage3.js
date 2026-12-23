@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { trail, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -93,6 +93,11 @@ const S3 = (function () {
   //  止まった時に音 44（$82:BF9D・$82:FA46。プ）
   function grow(w, e, top, a) { if (!e.run) return; e.v += a; const g = A.groundAt(e.x, top - e.len * PX); if (g > -1e8 && (top - g) / PX <= e.len + e.v) { e.len = (top - g) / PX; e.run = 0; e.v = 0; A.seOut(w.m, '44'); } else e.len += e.v; }
   const WALL = { len0: 8, a: 0x30 / 256, box: len => [-12, 24, 0, len + 4] };   // box：撃たれる箱（$83 の表の行 [−12, 24, 0, 長さ]。検証 339）。位置は上の端。〔案〕下へ 4 px 出す：地形にもなるので、下からの弾が地形より先に当たるため
+  // 下りる間、出口の口から散る火花（$83:AA46。検証 505.3）
+  const WALLPUFF = { pic: 'v3spark', r: 8, every: 8, on: 6, y: -12, vy: -1, life: 28, run: 0.25 };
+  // 大型機の後ろの炎（$83:B0C4）と、通路のミサイルの後ろの煙・炎（$83:B15B・B141。炎は画面の横 64 より左だけ。検証 505.3）
+  const JET4C = { pic: 'vnaptail', r: 16, every: 4, on: 3, x: -64, y: -12, vx: -5, vy: -1, life: 16, run: 1 };
+  const LANEPUFF = [{ pic: 'silofrost', r: 8, every: 2, on: 1, x: 176, y: [-32, 31], vx: 4, life: 24, run: 0.5 }, { pic: 'vnaptail', r: 16, every: 2, x: [-176, 79], y: [-32, 31], vx: 4, life: 16, run: 1 }];
   // レールの発射機（種類 3A）：watch 見張る → rise v px／f で up px せり上がり、上がりきった f に追うミサイルを 1 発 → hold f 待つ → sink 下りる → rest f 休む → watch（1 周 178 f）
   //  box：せり上がりはじめてから下りきるまでの箱（位置は動かない。$83:A94D）。leg：この高さから脚の見える絵（$83:A966）。絵は up px だけ上に出し、床より下は地形の手前の絵が隠す
   const RAIL = { v: 2, up: 30, hold: 0x70, rest: 0x20, box: [-8, 16, -40, 32], leg: 16 };
@@ -172,7 +177,7 @@ const S3 = (function () {
       if (A.flyLand(e, Q.half * PX, PX, e.vxp)) { e.vyp = 0; e.vy = 0; }   // 床（上の E3E.half。$82:A2E6・$82:874B。検証 283）：体の下が床に入ったら床の上 −1 px へ戻し、縦の速度を 0   // 進めた直後、画面の箱の外なら消す（$82:A296〜$A2D9、箱は組の ＋18＝$83:9660。検証 97 章）
     },
     wall(w, e, s, m, E, sx, sy, dxp, dyp) { // 隔壁（$82:BF52）：出たらすぐ天井から下りはじめ、床に当たって止まる（解析 84 の 3 章）
-      grow(w, e, e.y, WALL.a);
+      grow(w, e, e.y, WALL.a); if (e.run) A.trail(w, WALLPUFF, e.t, e.x, e.y);
       e.box[3] = e.y - (e.len + 2) * PX; e.hb = A.pxBoxes(WALL.box(e.len), PX); e.cy = e.y - e.len / 2 * PX;
     },
     drop(w, e, s, m, E, sx, sy, dxp, dyp) { // 自機との横の差が 24 px 未満になると、16 フレーム待ち、そのあと 4 フレームごとにかけらを出し続ける。かけら（値は下の FRAG）は、自機の箱に入っているフレームごとに傷 16（プ＋実。解析 82 の 3.1）
@@ -202,7 +207,7 @@ const S3 = (function () {
     laun(w, e, s, m, E, sx, sy, dxp, dyp) { /* 丸い部屋の発射機は room() が動かす */ },
     carrier(w, e, s, m, E, sx, sy, dxp, dyp) { // 大型機（上の HANGAR）
       if (e.ph === 0) { if (e.crew.aboard) { e.ph = 1; e.t = 0; } return; }
-      if (e.t < HANGAR.wait) return; if (e.t === HANGAR.wait) A.seOut(m, '19');
+      A.trail(w, JET4C, e.t, e.x, e.y); if (e.t < HANGAR.wait) return; if (e.t === HANGAR.wait) A.seOut(m, '19');
       e.v += HANGAR.a; e.x += e.v * PX; if (sx - s.camL >= HANGAR.out) { e.hp = -1; s.exit = true; }
     },
   };
@@ -315,7 +320,7 @@ const S3 = (function () {
       L.band = b; L.t = LANE_WAIT; if (!b) return;
       L.ms = { x: s.X(s.camL + 464), y: s.Y(b) }; A.quake(w);   /* $84:BA07 */ return;
     }
-    const o = L.ms; o.x -= 4 * PX;
+    const o = L.ms; o.x -= 4 * PX; { const n = o.n = (o.n || 0) + 1, y = s.my(o.y) - s.camT; if (y >= -64 && y < 256) LANEPUFF.forEach((R, i) => { if (!i || s.mx(o.x) - s.camL < 64) A.trail(w, R, n, o.x, o.y); }); }
     const at = q => A.boxAt(o, A.pxBoxes(q, PX)[0]), nose = at(LANE.nose), body = at(LANE.body);
     if (A.touchMe(w, nose)) { A.hurt(w, LANE.dmg); A.knockMe(w, nose, -1, 0, LANE.push[0] * VPF); }
     else if (A.touchMe(w, body)) A.knockMe(w, body, 0, m.y > o.y ? 1 : -1, LANE.push[1] * VPF);

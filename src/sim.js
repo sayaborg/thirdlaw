@@ -821,17 +821,20 @@ function chipOf(w, x, y, vx, vy, tail, [a, p, q] = scatter(w), row) { const { px
   fleck(w, K.pic, [r, r], x, y, K.life, { fr: Math.floor(q * K.kinds), lo: r, hop: 0, tail, run: K.run, spin: -K.spin / 1024 * 2 * Math.PI * GAME_U[w.game].fps, vx: vx + (2 * a - 1) * K.v * V, vy: vy + (q * K.kinds % 1 + up) * K.v * V }); }
 // ふつうの爆発（絵の指定 art の無い行）からは、one 回に 1 回、煙を引いて飛ぶ
 function chipBoom(w, b) { const K = GAME_U[w.game].chip, V = b.B.px * 60; if (!K) return; const [a, p, q] = scatter(w); if (p * K.one < 1) chipOf(w, b.x, b.y, b.vx * V, b.vy * V, K.tail, [a, p * K.one, q]); }
-// 飛ぶ物の尾：弾の絵の名前（弾 w.shots・離れた物 w.loose の art）か、物の欄 tail → 飾りの行。毎 f trails が、いま居る所に置く
+// 飛ぶ物の尾：弾の絵の名前（弾 w.shots・離れた物 w.loose の art。無い弾は飛び方 mv）か、物の欄 tail → 飾りの行。毎 f trails が、いま居る所に置く
 //  行の欄（上のほかに）：back 出る所を、進む向きの何 px 後ろに置くか、away 進む向きと反対へ動く速さ、vac 宇宙の任務（面の状態の欄 vac）での絵、swing 32 f ごとに横へ行き来する px
 //  ヴァルケンの跡は $84:9AAD・$84:8BAA。レイノス2 の誘導弾は 4 f と 3 f を交互に、その場に残る（$06021B0A。検証 391.2。l2w18〜1A は自機、l2msl〜l2msl2 は敵。敵の大きい 2 つの後ろの長さは【推定】）。レイノスの落ちる残骸（$53C4・$57DC・$3376）は、まん中と swing px 右を行き来する。レイノスの MISSILE は煙を出さない（$7072。プ）
 const L2SMOKE = { pic: 'l2smoke', vac: 'l2smokeb', r: 8, every: 7, on: [0, 4], life: 14, run: 1 }, LSMOKE = { pic: 'lsmoke', r: 16, every: 8, life: 12, run: 1 };
-const TRAIL = { vmis: { pic: 'vmistail', r: 8, every: 2, away: 3, life: 12, run: 1 }, vnap: { pic: 'vnaptail', r: 16, every: 2, x: [-16, 16], y: [-16, 16], life: 16, run: 1 },
+//  ヴァルケンの敵の弾と護衛の行は $83:9D02・9D14・A474・CD74・9CB2・A7B6（検証 504.2・505.3。数えは場面の時計）。護衛 v8esc は、時計 128 f のうち前の 64 f だけ引く
+const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }, v1aim: { pic: 'v1aimtail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }, mis7: { pic: 'vlaunch', r: 8, every: 8, on: 3, x: 10, vx: 1, life: 40, run: 0.5 }, v17fly: { pic: 'v17tail', r: 8, every: 16, on: 5, life: 20, run: 0.5 },
+  bpod: { pic: 'vlaunch', r: 8, every: 4, on: 1, x: 33, vx: 2.8125, life: 40, run: 0.5 }, v8esc: { pic: 'vlaunch', r: 8, every: 128, on: [2, 10, 18, 26, 34, 42, 50, 58], y: -10, vy: -2, life: 20, run: 1 },
+  vmis: { pic: 'vmistail', r: 8, every: 2, away: 3, life: 12, run: 1 }, vnap: { pic: 'vnaptail', r: 16, every: 2, x: [-16, 16], y: [-16, 16], life: 16, run: 1 },
   l2w18: { ...L2SMOKE, back: 8 }, l2w19: { ...L2SMOKE, back: 12 }, l2w1A: { ...L2SMOKE, back: 16 }, l2msl: { ...L2SMOKE, back: 8 }, l2msl1: { ...L2SMOKE, back: 15 }, l2msl2: { ...L2SMOKE, back: 16 }, l2trail: { ...L2SMOKE, every: 4, on: 0 },
   lycarry: { ...LSMOKE, swing: 50 }, lyfly: { ...LSMOKE, swing: 16 }, lyu_lower: { ...LSMOKE, swing: 16 } };
 // 弾の絵の向き：噴射で進む弾は噴射の向き、ほかは進む向き
 const shotAng = (w, s) => s.artAng !== undefined ? s.artAng : s.pm && s.h !== undefined ? s.h : Math.atan2(s.vy, s.vx - (w.refVx || 0));
 function trails(w) { const c = clockOf(w); if (w.trailC === c) return; w.trailC = c; const { px, fps } = GAME_U[w.game], vac = w.st && w.st.vac;
-  const put = o => { const R = TRAIL[o.tail || o.art]; if (!R) return; const n = Math.floor(o.age === undefined ? c : o.age), a = shotAng(w, o), cs = Math.cos(a), sn = Math.sin(a), b = (R.back || 0) * px, v = (R.away || 0) * px * fps;
+  const put = o => { const R = TRAIL[o.tail || o.art || o.mv]; if (!R) return; const n = Math.floor(o.age === undefined ? c : o.age), a = shotAng(w, o), cs = Math.cos(a), sn = Math.sin(a), b = (R.back || 0) * px, v = (R.away || 0) * px * fps;
     trail(w, R, n, o.x - cs * b + (n & 32 ? R.swing || 0 : 0) * px, o.y - sn * b, { ...(vac && R.vac && { pic: R.vac }), ...(v && { vx: -cs * v, vy: -sn * v }) }); };
   w.shots.forEach(put); w.loose.slice().forEach(put); for (const e of w.enemies) if (e.tail && !e.dead) put(e); }
 // 物 e を、w.loose の 1 つとして置く時の、体の置き場：位置・下の端・向き

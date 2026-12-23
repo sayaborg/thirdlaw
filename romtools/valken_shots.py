@@ -16,6 +16,10 @@ Y = lambda v: (v, v ^ 0x8000)   # 毎 f 上下を返す（$82:CBA3・A594）
 SHOTS = {
     # 画面を下から上へ流れる火の粉（$82:C932。語の表 $83:B199・C089・C093。試作 520）：場面 4 と場面 5
     'v04ember': ('st_s4_at_1304_920', (0x3D8E, 0x3DCE, 0x3DEE, 0x3DCE), 1), 'v05emberA': ('st_s5_play', (0x2DC0, 0x2DC2, 0x2DA6, 0x2D86), 1), 'v05emberB': ('st_s5_play', (0x2DE8, 0x2DC8, 0x2DEA, 0x2DCA), 1),
+    # 弾の尾（$83:9D02・9D14 の表 9D32・9D42。語 1 つ 2 f）と、隔壁の火花（$83:AA46 の表 AA58。語 1 つ 4 f）。検証 504.2・505.3、試作 553
+    'v1tail': ('st_s2_gate', range(0x2DC0, 0x2DCE, 2), 1), 'v1aimtail': ('st_s2_gate', range(0x2BC0, 0x2BCE, 2), 1), 'v3spark': ('st_s3_k46', (0xA522, 0xA522, 0xA524, 0xA524, 0xA52E, 0xA52E, 0xA52E), 1),
+    's2lamp': ('st_s2_k28', (0x6D2C, 0x6D2E), 1),   # 種類 28 が放したミサイルの噴射の光（$83:9C93。検証 504.2）
+    'v17tail': ('st_sc17_play', (0x3D0C, 0x3D0C, 0x3D0C, 0x3D2C, 0x3D2C, 0x3D2C, 0x3D0E, 0x3D0E, 0x3D2E, 0x3D2E), 1),   # 芯の弾の残像（$83:CD74 の表 CD86。語 1 つ 2 f）
     # 奥行きのある粒（$82:F433。ひな形 $83:ED40・ED64・ED52。試作 547）：ステージ3 の外と場面 5 の星、場面 11 の雪
     'v2star': ('st_sc02_15', (0x218A,), 1), 'v5star': ('st_s5_play', (0x09CC,), 1), 'v11snow': ('st_sc11_play', (0x3D0E,), 1),
     # 飾り（試作 494）：ステージ1 の集まる火花（$84:983E）、場面 4 の橋げたの板（$83:AACD。右の端・骨の向き 2 通り）、場面 16 の伸びる柱（$82:FA23。段・下の端）、場面 13 の煙（$83:C576。1 コマ 2 f）
@@ -256,6 +260,10 @@ if __name__ == '__main__':
         if st not in P: e.load(open(os.path.join(ROOT, 'romdata', 'states', st + '.bin'), 'rb').read()); P[st] = parse2(e.save())
         while not any(P[st]['cg'][129:]): e.step(); P[st] = parse2(e.save())   # 暗くしてある状態（場面 8）は、明るくなるまで進める
         strip(name, [one(P[st], v) for v in words for _ in range(hold)])
+    snow = []   # 場面 9 の雪しぶき（$83:B480・B492 の表 B4C8。1 組 2 f）：下の端がコマの下の端に来る
+    for t in ((0x2BA6, 0x2BA4), (0x2BA2, 0x2BA0), (0x2BA6, 0x2BA4), (0x2BAA, 0x2BA8), (0x2BAC,), (0x2BAE,)):
+        g = Image.new('RGBA', (32, 32)); [g.paste(one(P['st_sc09_late'], v), (8, 16 - 16 * i)) for i, v in enumerate(t)]; snow.append(g)
+    strip('v9snow', snow)
     strip('v3frag', [one(P['st_s3_k46'], v, 4) for v in FIRE for _ in range(8)])   # ステージ3 の天井から落ちる物のかけら（$82:BF04。同じ表を 1 コマ 8 f）
     #  人（16×16 px、語 1 つずつ 1 コマ。検証 393 章、試作 432）：歩兵 4A（副番号 0・2）と 62 は、組の ＋20 の歩く表と ＋22 の撃つ表（$83:AC4F・AC57、AC61・AC69、C2CC・C2DC）。
     #   歩く人 48（副番号 0・2・4）は始めの語 $83:AB3B と台本 $83:AB45・AB7B・AB97 の語、吹き飛ぶ人（副番号 8）は 2B20 と 2B28。場面 10 の機雷は語 2DEC、うさぎ（種類 5A）は座った 2DE0 と跳んだ 2DE2。場面 7 の発射場から逃げる人は表 $83:9608 の語

@@ -84,7 +84,7 @@ const S2 = (function () {
     const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [[-64, 144, -64, 48], [16, 64, -16, 32]], { sx: BOSS_IN.x - s.camL, sy: BOSS_IN.y - s.camT, tx: BOSS_IN.x - s.camL, ty: BOSS_IN.y - s.camT, pts: 280 /* 直の値（$82:B0E1） */, cam: [s.camL, s.camT], aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = []; CV.hold(s, 0, s.camL);   // 出た時から左へ戻れない（$84:A594）
     for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [16, 16], { fell: 'vrock', kc: 1, sx: b.sx, sy: BOSS_IN.y, j, c: 0, dn: 1, gun: A.rnd(s) < 0.5 ? 1 : 0 }); r.hp = -1; b.rocks.push(r); }   // 始めは待っている（$82:B17D）。ボスが岩をつかむ段（96 f）で動き出す
-    b.pod = mk(s, 'bpod', POD.hp, MIS.box, { ph: 0, c: POD.wait });
+    b.pod = mk(s, 'bpod', POD.hp, MIS.box, { tail: 'bpod', ph: 0, c: POD.wait });
   }
   // ボスの出てくる段（検証 191。プ＋実：$84:A603〜$A646）。段はボスの欄 aim（原作の ＋28）が持つ：'wait'（$A603）は動かず、ボスと自機の横の差が near 未満になった f に、
   //  数え（＋12）を 0 にして時刻表を始め、会話 $8C9F を出して 'in'（$A62B）へ。'in' は毎 f 左へ 1 px、縦は置いた高さ ＋（乱数 & 7）。時刻表の 96 f の行が 'grab'（$A646）にして止まる。
@@ -125,7 +125,7 @@ const S2 = (function () {
       if (e.age < 240) {
         aimStep(w, e);
         if (e.age % 64 === 1) { const a = (e.age & 64) ? 0x60 : 0x20, r = a * Math.PI / 128;
-          shot(w, e, 0, 0, 8, { hom: 64, ang: a, mis: 1, se: '61' }); e.vy += 4; }
+          shot(w, e, 0, 0, 8, { hom: 64, ang: a, art: 'v1', se: '61' }); e.vy += 4; }
         seek(e);
       } else e.vx -= 0.0625;
       drive(s, e);
@@ -190,7 +190,7 @@ const S2 = (function () {
       if (e.hp > 0 && outOf(s, e)) e.hp = -1;
     }
     // ミサイル：最初の 64 フレームは、自機のほうへ毎フレーム 2/256 周ずつ曲がる。速さは 2 px/フレームで一定
-    for (const o of w.shots) if (o.mis) {
+    for (const o of w.shots) if (o.hom != null) {
       if (o.hom > 0) { o.hom--; o.ang = VM.aim8(o.ang, (m.x - o.x) / PX, (m.y - o.y) / PX); }
       const r = o.ang * Math.PI / 128; o.vx = Math.sin(r) * 2 * VPF + w.refVx; o.vy = Math.cos(r) * 2 * VPF;
     }
