@@ -7,7 +7,7 @@ import json, io, base64, sys
 from PIL import Image
 M = {
     'v7gun': 'scene7/enemy_B880',
-    'v9boss': 'scene9/enemy_CB84_mix', 'v10worm': 'scene10/enemy_CA2A',
+    'v10worm': 'scene10/enemy_CA2A',
     'v11boss': 'scene11/enemy_CE58', 'v12hover': 'scene12/k64', 'v12fly': 'scene12/k6A', 
     'v14ace': 'scene14/enemy_D9CF', 'v14bit': 'scene14/enemy_DAD7',
     'v16k78': 'scene16/k78', 'v16mine': 'scene16/k72', 'v16crate': 'scene16/enemy_F868',
