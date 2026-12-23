@@ -1,0 +1,72 @@
+v:0 box  組 ふつう（undefined）  ×4
+v:0 saucer  組 ふつう（undefined）  ×7
+v:0 suit  組 ふつう（undefined）  ×3
+v:0 turret  組 ふつう（undefined）  ×37
+v:0 walker  組 ふつう（undefined）  ×7
+v:1 boss  組 ふつう（undefined）  ×1
+v:1 box  組 ふつう（undefined）  ×6
+v:1 e1e  組 ふつう（undefined）  ×10
+v:1 e22  組 ふつう（undefined）  ×9
+v:1 e28  組 ふつう（undefined）  ×9
+v:1 gun  組 ふつう（undefined）  ×3
+v:1 mine  組 ふつう（undefined）  ×8
+v:1 rock  組 vrock  ×29
+v:1 turret  組 vrock  ×10
+v:1 turret  組 ふつう（undefined）  ×10
+v:10 box  組 ふつう（undefined）  ×3
+v:10 v10mine 60 組 ふつう（undefined）  ×11
+v:10 v10run 5c 組 ふつう（undefined）  ×1
+v:10 v10worm 58 組 ふつう（undefined）  ×1
+v:11 v11bat  組 ふつう（undefined）  ×9
+v:11 v11boss  組 ふつう（undefined） 静か ×1
+v:11 v11gun  組 ふつう（undefined）  ×8
+v:12 suit 66 組 ふつう（undefined）  ×7
+v:12 suit 68 組 ふつう（undefined）  ×1
+v:12 suit 6c 組 ふつう（undefined）  ×6
+v:12 v12fly 6a 組 ふつう（undefined）  ×5
+v:12 v12hover 64 組 ふつう（undefined） 続き ×6
+v:12 v12inf 62 組   ×12
+v:13 suit 66 組 ふつう（undefined）  ×7
+v:13 suit 68 組 ふつう（undefined）  ×3
+v:13 v12hover 64 組 ふつう（undefined） 続き ×3
+v:13 v12inf 62 組   ×6
+v:14 suit  組 ふつう（undefined）  ×1
+v:14 v14bit 0 組 ふつう（undefined）  ×1
+v:14 v14bit 1 組 ふつう（undefined）  ×1
+v:16 v16fall 7a 組 ふつう（undefined）  ×2
+v:16 v16k78 78 組 one  ×1
+v:17 v17part  組 v17core  ×1
+v:17 v17part  組 ふつう（undefined）  ×9
+v:17 v17part 0 組 ふつう（undefined）  ×1
+v:2 e3e  組 ふつう（undefined）  ×5
+v:2 sec  組 ふつう（undefined）  ×19
+v:3 blow48  組 ふつう（undefined）  ×4
+v:3 box  組 ふつう（undefined）  ×3
+v:3 inf  組   ×12
+v:3 laun  組 ふつう（undefined）  ×2
+v:3 mine  組 ふつう（undefined）  ×6
+v:3 suit  組 ふつう（undefined）  ×3
+v:3 walker48  組 ふつう（undefined）  ×5
+v:3 wall  組 ふつう（undefined）  ×9
+v:4 varm  組 ふつう（undefined）  ×1
+v:4 vboss  組 ふつう（undefined）  ×1
+v:4 vengine  組 ふつう（undefined）  ×4
+v:5 v5suit 0 組 ふつう（undefined） 静か ×1
+v:5 v5suit 1 組 ふつう（undefined） 続き ×1
+v:5 v5suit 2 組 ふつう（undefined） 続き ×1
+v:5 vdeck  組 ふつう（undefined）  ×1
+v:6 suit  組 ふつう（undefined）  ×1
+v:6 suit  組 ふつう（undefined） 静か ×1
+v:7 box  組 ふつう（undefined）  ×1
+v:7 suit 32 組 ふつう（undefined）  ×3
+v:7 suit 36 組 ふつう（undefined）  ×6
+v:7 suit 38 組 ふつう（undefined）  ×6
+v:7 v7barrel 0 組 ふつう（undefined）  ×2
+v:7 v7fly 34 組 ふつう（undefined）  ×11
+v:7 v7jet  組 ふつう（undefined）  ×8
+v:8 v8body  組 ふつう（undefined）  ×1
+v:8 v8gun -1 組 ふつう（undefined）  ×1
+v:8 v8gun 1 組 ふつう（undefined）  ×1
+v:8 v8part  組 ふつう（undefined）  ×3
+v:9 suit 36 組 ふつう（undefined）  ×2
+v:9 v9boss  組 ふつう（undefined）  ×4

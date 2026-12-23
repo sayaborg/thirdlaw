@@ -42,10 +42,10 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
   run(w, 60 * 12, i => { e = e || s.act.find(q => q.h === 'r5'); if (e) { const d = e.x + (e.face || -1) * 150 * S.gameUnits('l2').px - w.m.x; w.m.x += d; for (const q of w.m.feet) q.x += d; }   /* 自機を前 150 px に置き続ける（〔試作 396〕後ろへ回ると撃つのをやめる） */ if (e && x0 == null) x0 = s.mx(e.x); for (const q of w.shots) if (!q.own && !q.s5 && Math.round(v(q)) === 3) { q.s5 = 1; n++; t.push(i); } });
   say(n >= 13 && t[12] - t[0] === 96, '任務 1 の戦車：12 秒で ' + n + ' 発、13 発目までの間 ' + (t[12] - t[0]) + ' f（原作 8 f × 12）、動いた ' + (e ? Math.round(s.mx(e.x) - x0) : 0) + ' px'); }
 { const res = [];   // 6. 試合の相手 5 人の銃（R12）：1 人目は R14 の型 2 の誘導弾（13 発ずつ。検証 203・204・207。〔段階 4-2〕前は「撃たない」）、2 人目は 16 px／f の組、3 人目 10 px／f、4 人目はまっすぐの誘導弾 6 px／f、5 人目 16 px／f を 32 f おき
-  for (let r = 0; r < 5; r++) { const w = play('l2:3', { enter: false }), s = w.st; w.ghost = 1; s.round = r; s.wait = 1; const sp = {};
-    run(w, 60 * 12, () => { for (const q of w.shots) if (!q.own && !q.r12) { q.r12 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } for (const q of s.act) if (q.h === 'msl' && !q.r12) { q.r12 = 1; sp.msl = (sp.msl || 0) + 1; } if (s.foe) s.foe.hp = s.foe.hp0; }, 4);   // 4：画面と同じ 1/240 秒の刻み（物理の体の相手が壁に当たるため。l2_duel.js の注）
+  for (let r = 0; r < 5; r++) { const w = play('l2:3', { enter: false }), s = w.st; w.ghost = 1; s.round = r; const sp = {};
+    run(w, 60 * 14, () => { for (const q of w.shots) if (!q.own && !q.r12) { q.r12 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } for (const q of s.act) if (q.h === 'msl' && !q.r12) { q.r12 = 1; sp.msl = (sp.msl || 0) + 1; } if (s.foe) s.foe.hp = s.foe.hp0; }, 4);   // 4：画面と同じ 1/240 秒の刻み（物理の体の相手が壁に当たるため。l2_duel.js の注）
     res.push(sp); }
-  say(res[0].msl >= 13 && res[1][16] >= 60 && res[2][10] >= 2 && res[3].msl >= 6 && res[4][16] >= 20, '試合の相手の銃（12 秒。px／f：数）：' + res.map((q, i) => (i + 1) + ' 人目 ' + JSON.stringify(q)).join('、')); }
+  say(res[0].msl >= 13 && res[1][16] >= 60 && res[2][10] >= 2 && res[3].msl >= 6 && res[4][16] >= 20, '試合の相手の銃（相手が出てから 12 秒。px／f：数）：' + res.map((q, i) => (i + 1) + ' 人目 ' + JSON.stringify(q)).join('、')); }
 { const w = play('l2:1'), s = w.st, m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); VS.kit.l2t.l2free(s);   // 7. 任務 1 の最後の敵（R11）。自機を止めているので本体は画面の中心から 480 px より遠くへ行くことがあり、そこで出た弾は消える（l2out。試作 240）。10 px／f は 1 組 60 発の半分以上を見る
   const tx = s.X(6650), g = S.groundAt(tx, s.Y(100)), ddx = tx - m.x, ddy = (g > -1e8 ? g + 2 : m.y) - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; } VS.cam(w, true);   // 門は開けておく（右の限界の手前に止められないように）
   const sp = {}, t6 = []; let msl = 0, xs = new Set();

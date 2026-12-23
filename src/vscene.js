@@ -139,7 +139,8 @@ const VS = (function () {
   // S5.g：敵の縦に足す下向きの加速 px／f²（$82:D381 の $0800）。S5.vmax：組 $83:BB87 の ＋0C（2 px／f。こえた分を flyCap が戻すだけで、止める壁ではない）
   // 奥の景色（$86:E8B5。プ＋実）：時計 low までは雲の海へ 4 f に 1 px、そのあとは山の絵へ替わって 8 f に 1 px 下る（128 px まで）。s.far・s.farAt の形は tools/make_valken_scenes.py の VFAR
   const far5 = s => { const t = s.clock - S5.low; s.far = t < 0 ? null : 'low'; s.farAt = [[0, 0, 0, 0, t < 0 ? s.clock >> 2 : Math.min(128, (t >> 3) + 1)]]; };
-  const S5 = { at0: [128, 120], col: [1, 0, 0], low: 2048, g: 0x800 / 65536, vmax: 0x200 / 256, zero: 2176, stay: 1, shoot: 48, up: 6, home: [192, 112], deck: 0x128, box: [-512, 767], enemy: 1, wait: [96, 128, 168], ph: [112, 80, 96], at: [384, 64], back: 151, talk: [[2040, '（通信）敵が引き上げる'], [2310, '（通信）敵が 1 機残った']], ship: 2371, from: [-424, -32], to: [-96, 160], vx: 0x130 / 256, stopY: 0x90, heat: 2664, heatN: 6 };
+  // S5.skins：色の組が替わる時刻 [時計, 行き先, 1 段の f]（原作の色の台本 $81:8B51＝空と山が白から元の色へ・$81:8B65＝甲板と自機が赤から元の色へ。始めの 1 段は時計 2077 と 2851。実）
+  const S5 = { skins: [[2069, 'red', 8], [2818, null, 33]], at0: [128, 120], col: [1, 0, 0], low: 2048, g: 0x800 / 65536, vmax: 0x200 / 256, zero: 2176, stay: 1, shoot: 48, up: 6, home: [192, 112], deck: 0x128, box: [-512, 767], enemy: 1, wait: [96, 128, 168], ph: [112, 80, 96], at: [384, 64], back: 151, talk: [[2040, '（通信）敵が引き上げる'], [2310, '（通信）敵が 1 機残った']], ship: 2371, from: [-424, -32], to: [-96, 160], vx: 0x130 / 256, stopY: 0x90, heat: 2664, heatN: 6 };
   // 倒しても減らない（検証 360.2。プ＋実。試作 385）：1 機目（表の行の印 $0200）は満タンに戻ってそのまま飛ぶ（$82:D46E）。ほかは爆発と得点のあと、画面の右の外 at で back f 待って戻る（$82:D3A3。＋34 ＝ −150）。
   //  母艦へ向かう機体（mode stay）は、倒しても何も起きない（$82:D290。検証 361.4。実）。
   //  引き上げの数え（age）は待つ間も進み、撃つ間合い（fly）は待つ間は進まない。速さは倒れた時のまま（待つ処理は速さに触れない）
@@ -147,10 +148,10 @@ const VS = (function () {
   const back5 = k => k === 0 ? STAY : { go: (w, e) => { const s = w.st; e.wait = e.age + S5.back; e.phys = 0; if (e.ov) { e.vx0 = e.ov[0] * VPF; e.vy0 = -e.ov[1] * VPF; } A.placeEn(e, s.X(s.camL + S5.at[0]), s.Y(s.camT + S5.at[1])); } };
   // 突入の炎（検証 505.3・$82:D549。[行, 時計の始め, 終わり]）：自機の足もと（中心の 18 px 下）から。始めは上へ、後は後ろと前から下へ。引き上げる機体も始めの行を引く（$82:D330）
   const HOT5 = [{ pic: 'v05emberA', r: 8, every: 4, on: 1, x: [-32, 31], y: [-32, 31], vy: 1, life: 8, run: 0.5 }, { pic: 'v05emberB', r: 8, every: 8, on: 3, x: -28, y: -7, vx: [-3, 1], vy: [-5, -3], life: 8, run: 0.5 }, { pic: 'v05emberA', r: 8, every: 8, on: 7, x: 27, y: 18, vx: [-3, 1], vy: [-4, 0], life: 8, run: 0.5 }], HOT5T = [[240, 1200], [1200, Infinity], [1200, Infinity]];
-  SCN[5] = { grains: { pic: 'v5star', at: 0 }, skin: 'red', motes: [['v05emberA', 2, -10, 8], ['v05emberB', 2, -10, 8]] /* $80:9F8F・9F99 */, stopY: [40, 192],   // 自機が止まる画面の縦（設計の見直し 110。実。横は作品の決まりの 16〜240）
+  SCN[5] = { grains: { pic: 'v5star', at: 0 }, skin: 'white', motes: [['v05emberA', 2, -10, 8], ['v05emberB', 2, -10, 8]] /* $80:9F8F・9F99 */, stopY: [40, 192],   // 自機が止まる画面の縦（設計の見直し 110。実。横は作品の決まりの 16〜240）
     // 画面は動かない（実）：自機の始めの位置が、原作の画面の点 S5.at0 に来る 1 画面だけを見せる
     start(s, w) { const m = w.m, [cx, cy] = s.d.start.map((v, i) => v - S5.at0[i]); s.lim = [cx, cx + s.vw, cy, cy + s.vh]; A.setGravity(0); w.aMag = MAG; m.feet.forEach(f => { f.st = 'AIR'; f.mass = false; }); s.clock = 0; s.en = []; far5(s); say(s, '大気圏突入。敵 3 機を迎え撃て', 5); },
-    tick(s, w) { const m = w.m; s.clock++; far5(s); if (!s.landT) HOT5.forEach((R, i) => { if (s.clock >= HOT5T[i][0] && s.clock < HOT5T[i][1]) A.trail(w, R, s.clock, m.x, m.y - 18 * PX); }); if (!T.has('v')) for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 原作の文があるときは、時計の表 $83:9718 の会話が出るので、要約は出さない */
+    tick(s, w) { const m = w.m; s.clock++; far5(s); stepSkin(s); for (const [t, to, per] of S5.skins) if (s.clock === t) fadeSkin(s, to, per); if (!s.landT) HOT5.forEach((R, i) => { if (s.clock >= HOT5T[i][0] && s.clock < HOT5T[i][1]) A.trail(w, R, s.clock, m.x, m.y - 18 * PX); }); if (!T.has('v')) for (const q of S5.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 原作の文があるときは、時計の表 $83:9718 の会話が出るので、要約は出さない */
       if (s.clock === S5.enemy) for (let k = 0; k < 3; k++) { const e = mk('v5suit', 500, [16, 16], { at0: 0, pic: 'v5suit' + S5.col[k], pts: 200 /* $83:BB35 */, kc: 1, after: back5(k), x: s.X(s.camL + S5.at[0]), y: s.Y(s.camT + S5.at[1]), ly: 1, col: '#7a8a5a', k, wait: S5.wait[k], ph: S5.ph[k], fly: 0, tx: s.camL + S5.at[0], ty: s.camT + S5.at[1], vxp: 0, vyp: 0 }); s.en.push(e); w.enemies.push(e); }   // 画面の右の外 (384, 64) で待つ（$82:D39E。ひな形 $83:BB4F〜）
       if (s.clock >= S5.heat && !s.landT) { A.hurt(w, S5.heatN); if (s.clock % 512 === 0) A.note(w, 'heat'); /* 検証 465.3 */ }   // 熱の傷（自機の乗る板 $82:D24C。降りると止まる）
       // age：出てからのフレーム数（弾の age と同じ名前）
@@ -234,8 +235,8 @@ const VS = (function () {
     const tx = e.ph === 'me' ? s.mx(w2.m.x) : e.ph === 'side' ? s.camL + S6P.side[w2.m.facing > 0 ? 1 : 0] : ex, d = tx - ex;
     const mx = e.ph === 'me' ? Math.sign(d) : Math.abs(d) < S6P.stop ? 0 : Math.sign(d); if (air && e.up) return hop6(e, em, mx);
     e.hop = null; return { mx, jump: e.up }; });
-  // 空を落ちる物（飾り。$84:C43D、処理 $82:D591。検証 330.3。プ＋実）：ステージ3 のエンジンを壊していない時だけ出る。画面の at から way の速さで life f 進み、破片を chip.every f ごとに 1 つ（まわり ±16 px の乱数の所から左上へ 1 px/f、56 f）、終わりに光（flash f）と、噴煙のとどろき hum［音, 長さ f］（$82:D5C5・$82:D5D0。17 を 71 が止めるまで。実：v6arcsnd.py。一緒に頼む 57 は、録っても聞こえる音にならない）。位置は画面の座標
-  const ARC6 = { life: 948, flash: 34, hum: ['17a', 162], chip: { every: 32, near: 16, v: -1, life: 56 }, row: { on: 1, key: 'arc', when: w => !w.carry.won[4], vart: 'v6arc0', r: 16, at: [48, 0], par: 0, way: [[Infinity, [0x1C / 256, 0x18 / 256]]], life: 948 } };
+  // 空を落ちる物（飾り。$84:C43D、処理 $82:D591。検証 330.3。プ＋実）：ステージ3 のエンジンを壊していない時だけ出る。画面の at から way の速さで life f 進み、破片を chip.every f ごとに 1 つ（まわり ±16 px の乱数の所から左上へ 1 px/f、56 f）、終わりに光（flash f）と、画面の色の移り変わり skins［行き先, 1 段の f］（空が白・ほかが黒へ、着くと噴煙の立つ景色と会話に替わり、元の色へ。色の台本 $81:878B・$81:8BAB。実：始めの 1 段は時計 952、着くのは 1014、戻りは 1018〜1108）と、噴煙のとどろき hum［音, 長さ f］（$82:D5C5・$82:D5D0。17 を 71 が止めるまで。実：v6arcsnd.py。一緒に頼む 57 は、録っても聞こえる音にならない）。位置は画面の座標
+  const ARC6 = { life: 948, flash: 34, skins: [['flash', 2], [null, 3]], hum: ['17a', 162], chip: { every: 32, near: 16, v: -1, life: 56 }, row: { on: 1, key: 'arc', when: w => !w.carry.won[4], vart: 'v6arc0', r: 16, at: [48, 0], par: 0, way: [[Infinity, [0x1C / 256, 0x18 / 256]]], life: 948 } };
   // 場面 6 の空の、描くだけの物（検証 475。プ＋実：v6launch.py・試作 521）：on 時計のこの f に出る、at 画面の［横, 下］px（ship なら母艦の位置から）、way 動き（vmove.js の wayV）、par 画面が動いた分のうち、ずれる割合（1 は地図に固定、0 は画面に固定）、
   //  life 出ている f、out 画面の横がここを越えると消える、low［f, コマ］この f からのコマ、se［f, 音］、shed 離れて行く物［始めの f, 間の f, 数, 行］、when 出る条件、key 面の状態の、この物を入れておく欄
   //  シャトル（$84:C4A4 → $82:D614・$82:D623）：ゆっくり降りて、1024 f で噴射の炎が付き、右上へ昇る。昇り始めから 56 f おきに、小さい物が 3 つ先に離れる。味方（$84:8CAE → $82:99AB・$82:99DC）：母艦の打ち出し機から 2 機。49 f せり上がり、右へ速くなる（7 px／f まで）。
@@ -250,7 +251,8 @@ const VS = (function () {
       e.t++; e.sx += v[0]; e.sy += v[1]; skyAt(s, e); if (e.t >= (q.life || Infinity) || s.mx(e.x) - s.camL >= (q.out || Infinity)) e.hp = 0; } };
   const arc6 = (w, s) => { const Q = ARC6, C = Q.chip, a = s.arc; if (!a) return;
     if (a.t < Q.life) { a.vart = 'v6arc' + (a.t >> 1 & 1); if (a.t % C.every === 0) { const r = () => (A.rnd(s) * 2 - 1) * C.near; sky6(w, s, { vart: 'v6chip' + Math.floor(A.rnd(s) * 3), r: 8, par: 0, way: [[Infinity, [C.v, C.v]]], life: C.life }, [a.sx + r(), a.sy + r()]); } }
-    else if (!s.arcEnd) { s.arcEnd = 1; say(s, '（通信）アーク・ノバが地上に落ちた', 5, '95A0'); s.hums = [Q.hum[0]]; s.humT = s.clock + Q.hum[1]; s.far = 'blast';   /* 噴煙が立つ（実：光のあと、奥の面の絵が替わる） */ w.m.ev.push(['boom', a.x, a.y]); sky6(w, s, { vart: 'v6flash', r: 32, par: 0, way: [[Infinity, [0, 0]]], life: Q.flash }, [a.sx, a.sy]); }
+    else if (!s.arcEnd) { s.arcEnd = 1; fadeSkin(s, ...Q.skins[0]); s.hums = [Q.hum[0]]; s.humT = s.clock + Q.hum[1]; w.m.ev.push(['boom', a.x, a.y]); sky6(w, s, { vart: 'v6flash', r: 32, par: 0, way: [[Infinity, [0, 0]]], life: Q.flash }, [a.sx, a.sy]); }
+    if (s.arcEnd === 1 && s.skin === Q.skins[0][0]) { s.arcEnd = 2; s.far = 'blast'; say(s, '（通信）アーク・ノバが地上に落ちた', 5, '95A0'); fadeSkin(s, ...Q.skins[1]); }   // 光のいちばん強い時に、奥の景色が噴煙の絵に替わる
     if (s.clock === s.humT) s.hums = []; };
   // 甲板の傷ついた味方（$82:D2F3。検証 469.3。プ＋実：v6ally.py）：始めから母艦の上（母艦の $7A ＋ at）でひざをつき、every f ごとに体のまわり ±16 px で小さく爆発する。敵が乗りこんで来ると（会話 9518）、立って右へ歩き、画面の横 out で消える。
   //  原作は自機の弾が当たって耐久が減るが、0 を下回っても倒れない。試作は弾に当たらない味方（欄 inv）【案】。値の組は原作の組 $83:BBEB と歩く速さが同じ v88
@@ -264,7 +266,7 @@ const VS = (function () {
     //  地面（縦 464）は母艦の足場の 59 px 下で、落ちても歩ける
     cam(w, snap) { const s = w.st; if (snap && w.enter && !s.clock) board6(s); if (s.ride) [s.camL, s.camT] = s.view; else vcam(w, snap); },
     start(s, w) { s.clock = 0; const x = s.X(s.d.ship.at[0] + MATE6.at); s.mate = { type: 'suit', pset: 'v88', vart: 'v6mate0', ally: 1, inv: 1, aboard: 1, x, y: A.groundAt(x, 1e9), hp: 500, hp0: 500, pilot: (w2, e) => ({ mx: e.go ? 1 : 0 }) }; w.enemies.push(s.mate); S6.lim.forEach((x, k) => CV.hold(s, k, x)); say(s, '母艦の上', 3); },
-    tick(s, w) { const m = w.m; s.clock++; if (s.ride) { ride6(m, s.ride); view6(s); rock6(w, s, s.ride); if (!s.ride.run) s.ride = s.frontAt = null; } mate6(s, w); skyStep(w, s); arc6(w, s); w.deco = w.deco.filter(e => e.hp > 0); if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
+    tick(s, w) { const m = w.m; s.clock++; if (s.ride) { ride6(m, s.ride); view6(s); rock6(w, s, s.ride); if (!s.ride.run) s.ride = s.frontAt = null; } mate6(s, w); skyStep(w, s); stepSkin(s); arc6(w, s); w.deco = w.deco.filter(e => e.hp > 0); if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
       if (s.clock === S6.enemy) { const [x, y, x1] = [s.X(s.camL + S6P.at[0]), s.Y(s.camT + S6P.at[1] + FOOT), s.X(s.camL + S6P.down)]; s.duel = { type: 'suit', pset: 'v88' /* 組 $83:BBB9：歩き 1.75・跳ぶ速さ 3.5 px／f（場面 5 の $83:BB87 も同じ） */, vx0: (x1 - x) / Math.sqrt(2 * (y - A.inTerr({}, () => A.groundAt(x1, y))) / A.getG()), vart: 'v6suit' /* 場面 5 と同じ機体の立った姿（検証 394） */, land: { ...A.VLAND, hold: 15 } /* 着地の段 $82:D3C1（検証 360.5。プ） */, after: { quiet: 1, go: (w2, e) => { e.ph = 'leave'; e.inv = 1; say(s, '（通信）敵が退いていく', 5, '954F'); } }, x, y, hp: 1600, hp0: 1600, t: 0, ph: 'enter', pt: 0, pilot: s6pilot }; /* 原作は S6P の 4 組を選び続け、32 px 以内で跳ぶ（検証 91）。飛ぶ間は HOP6 */ w.enemies.push(s.duel); }   // 画面の右の外 at から跳び移ってきて、画面の横 down に降りる（検証 447.1。プ＋実：原作は宙で左へ速まり、84 f で着く）。外に居る間は見えないので、落ちる間に down へ着く横の速さを持って出る（宙で横へ押すには噴射が要り、その分だけ落ちるのが遅れる）【案】
       const e = s.duel; if (e && e.ph === 'enter') e.hp = e.hp0;   // 出てくる間は耐久を保つ（$84:C3AC。試作 379）
       if (e && e.hp > 0 && e.ph !== 'leave') {
@@ -513,7 +515,7 @@ const VS = (function () {
       s.add = add; s.body = add('v8body', 1, [0, 0], { ox: 0, oy: 0, inv: 1, col: '#c8c8d0' });   // 本体は絵（BG）だけで、敵の枠を持たない。当たりの箱は無い（弾は抜ける。解析 77）
       for (const q of S8.parts) add('v8part', q[1][0], [20, 96], { pts: 1000 /* $83:A804。最後の段で */, ox: q[0], oy: -58, stages: q[1].slice(1), col: '#a05a3a' });
       for (const k of [-1, 1]) add('v8gun', 1000, [16, 16], { pts: 400 /* $83:A7F2 */, ox: -1, oy: k < 0 ? 148 : -124, col: '#9a4a4a', gun: 1, k, gt: 0, bar: 'v8bar', out: 0 });   // 2 門は同じフレームに撃つ（実：st_sc08_play で 64 フレームごとに 2 発が同時に出た。解析 77）
-      say(s, 'シャトルを壊せ。相手は 1 機だけだ', 5); },
+    },
     tick(s, w) { const m = w.m; far8(s); cloud8(s, w); { const p = A.packAt(m); A.trail(w, S8.puff, s.f, p.x, p.y); } s.jet = jetOf(s, s.sx, s.sy); if (!s.result) { s.clock--; if (s.clock === S8.half) s.song = 'v_sc03';   /* 曲 $0F（場面 3 と同じ。$82:E4DD。検証 401.4。プ） */ if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
       s.fell = s.fell.filter(o => w.loose.includes(o) || void s.due.push(s.f + S8.esc.wait + Math.floor(A.rnd(s) * S8.esc.dice)));   // 残骸が落ちきった護衛の、次の 1 機
       if (!s.result) s.due = s.due.filter(f => s.f < f || void escOut(s));   // 護衛
@@ -1027,11 +1029,11 @@ const VS = (function () {
     s.lim[3] = Math.min(G17.view[1], s.H + q.e);
     if (s.floor) { s.floor[2] -= v * PX; s.floor[3] -= v * PX; s.floor[7][1] = -v * VPF; if (s.my(s.floor[2]) > G17.view[1] + s.vh) { s.drop(s.floor); s.floor = null; } } }
   // 腕 $82:DD1D（$84:D1CE。解析 31）：待つ（112〜367 f の乱数）→ 構え 96 f → 突き 176 f（そのときの自機の高さで、画面の左の端へ）。当たると傷 16・左へ 4 px／f、そのあと 288 f 待つ。
-  //  壊れると 2 段目（壊せない）：待つ所で、壊した数が 1 以上なら w4 f だけ待って、自機の前へ 176 f 出る。終わりの 48 f に 4 f ごとに弾（横 −4.5、縦 −2〜＋2 px／f、傷 12）。w4 は初め K17.first、2 回目からは乱数 K17.again（検証 381.4）
+  //  壊れると 2 段目（壊せない）：待つ所で、壊した数が 1 以上なら w4 f だけ待って、自機の前へ 177 f（数え 176〜0）出る。数えが 48 より小さい間、4 f ごとに弾（44〜0 の 12 発。検証 427.4。横 −4.5、縦 −2〜＋2 px／f、傷 12）。w4 は初め K17.first、2 回目からは乱数 K17.again（検証 381.4）
   function arm17(s, w) { const m = w.m, e = s.arm, [rx, ry] = G17.root, R = G17.arm, to = (q, out) => tow17(s, e, rx + q[0], ry + q[1], out);
     if (e.hp <= 0) { Object.assign(e, { inv: 1, hp: 1, cut: 1, ph: 3, w4: K17.first, vart: 'v17arm_cut', artOff: G17.off.arm_cut }); if (!w.enemies.includes(e)) w.enemies.push(e); m.ev.push(['boom', e.x, e.y]); }
     if (e.ph === 3) { to(R.cut, 1); if (s.low && --e.w4 <= 0) { e.ph = 4; e.t = 176; e.to = [Math.min(K17.fwdMax, s.mx(m.x) - s.camL + K17.fwd), A.clamp(s.my(m.y) - s.camT, ...K17.fwdY)]; } }   // 状態 4 → 3（$84:D30C → $84:D293）：入るときに目標を決める
-    else if (e.ph === 4) { tow17(s, e, s.camL + e.to[0], s.camT + e.to[1], 0); if (e.t <= 48 && e.t % 4 === 0) { A.foeShot(w, e.x, e.y, -4.5, A.rnd(s) * 4 - 2, 12, { se: '4e' }); e.x += K17.back * PX; } if (--e.t <= 0) { e.ph = 3; e.w4 = K17.again[0] + Math.floor(A.rnd(s) * K17.again[1]); } }
+    else if (e.ph === 4) { tow17(s, e, s.camL + e.to[0], s.camT + e.to[1], 0); if (e.t < 48 && e.t % 4 === 0) { A.foeShot(w, e.x, e.y, -4.5, A.rnd(s) * 4 - 2, 12, { se: '4e' }); e.x += K17.back * PX; } if (--e.t < 0) { e.ph = 3; e.w4 = K17.again[0] + Math.floor(A.rnd(s) * K17.again[1]); } }
     else { if (--e.t < 0) { if (e.ph === 0) { e.ph = 1; e.t = 96; } else if (e.ph === 1) { e.ph = 2; e.t = 176; e.ty = A.clamp(s.my(m.y), ry + K17.fwdY[0], ry + K17.fwdY[1]); } else { e.ph = 0; e.t = 112 + Math.floor(A.rnd(s) * 256); } }
       if (e.ph === 2) tow17(s, e, s.camL, e.ty, 1); else to(e.ph ? R.up : R.wait, 0);
       e.tilt = A.clamp(e.tilt + (e.ph ? 1 : -1), 0, R.tilt); e.vart = 'v17arm' + (e.tilt >> 3); const b = at17(e, B17.armHit); if (e.ph === 2 && A.touchMe(w, b)) { A.hurt(w, 16); A.knockMe(w, b, -1, 0, 4 * VPF); e.ph = 0; e.t = 288; } }

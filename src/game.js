@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const TK = node ? require('./talk.js') : TALK;   // 会話の係
@@ -31,7 +31,7 @@ const GM = (function () {
   //  film(w)：作品の最後（after の返事 end）に流す結末の動画の名前（画面の filmPlay。無ければ流さない）
   //  start(c)：面に入った時の決まり（c は持ち越す物 carry。世界を作る前に 1 回）。ヴァルケンの得点で決まる武器（検証 315.1。プ＋実）はここ
   //  goal()：結末を分ける目標の場面なら、果たしたか（真偽）。ほかは null。bgm(w)：曲の名前。ミッションの決まり（mission-rules-proposal.md、決定 2026-12-16「全て案のとおり」）
-  //  se：面の始めに鳴る音の番号（表 SEIN）
+  //  se：面の始めに鳴る音の番号（表 SEIN）、talk：面の始めの会話（表 OPEN）
   //  enter：面の始まりに自機が入ってくる動き（検証 335。表 ENTER。無ければ係が置いた所に止まって立つ）
   const STAGES = {};
   // 面の始まりの動き（検証 335 章。プ＋実：romtools/scratch/verify/vscenestart.py で原作の場面替えから測った）。数は原作の地図の px・px/f（縦の速さは上が正）
@@ -43,6 +43,10 @@ const GM = (function () {
   //  乗って入る { hold }：係が置いた所に立ったまま、hold f は操作が効かない
   //   打ち出しに fly と to があれば（重力のある場面）、放した高さのまま横 fly まで自動で飛び、そこで操作が戻る。打ち出す速さ v は書かず、fly から落ちて to に着く速さにする（上と同じ決め方。原作の速さ × κ に近い）。打ち出しの時間 up は 1/κ 倍
   // 場面の始めの処理が頼む音（$80:9EF9・$80:A00A。プ。場面 0 の $17（$80:9D7E）は鳴り続ける音なので表 ENTER の欄 hum。場面 6 の $63（$80:9FF4）は鳴り続ける音なので、表 ENTER の欄 hum に置く）
+  // 面の始めの会話 [待つ f, 文の番地, 文の無い版の文, その秒]（$84:A285 を呼ぶ 4 場面。検証 517.1。プ＋実）：面の始めの説明（会話の係の brief）が出ている間は、終わるのを待つ（原作の説明は面の前の画面）
+  const OPEN = { 'v:1': [4, '8ADF', '全機発進。岩は目で見て避けろ', 4], 'v:2': [10, '8CDC', 'アーク・ノバに取りつけ（艦の上に足を着けると磁石で立てる）', 4], 'v:3': [144, '8E38', 'そこをどけ！', 3], 'v:8': [128, '9853', 'シャトルを壊せ。相手は 1 機だけだ', 5] };
+  function opening(w) { const s = w.st, S = STAGES[w.stage], q = S.talk; if (!s || !q || s.opened || !(w.m.hp > 0)) return; A.perFrame(s, DT, A.gameUnits(S.game).fps, () => { s.openF = (s.openF || 0) + 1; }, 'openAcc');
+    if (s.openF >= q[0] && !TK.talking(s)) { s.opened = 1; TK.say(s, S.game, q[2], q[3], q[1]); } }
   const SEIN = { 'v:9': '1b', 'v:12': '1b' };
   //  ride（試作 465。ヴァルケン場面 0）：打ち出し機のある艦に乗って入る。艦は way［この f まで, 速さ [横, 下] px／f, その間の加速 [横, 下] px／f²（無ければ 0）］で進み、at − 進む長さ の所から出て、着いた所が push の at になる。far：乗っている間だけの奥の景色（面の表の欄 far の名前）。
   //   放す前の lift［f, px／f］で床の下から持ち上がり、そのあと push。mates：先に同じ打ち出し機から出る味方の、持ち上がり始める f（横の速さは push の v。原作の値）。ram：ぶつかる f at・爆発の絵 art（無ければ音だけ）・音 se、boom：その間の爆発 span［始め, 終わり, 何 f ごと］・広がり spread［横, 縦 px］・音 se。hit：打ち出し機から見た、爆発する所 [横, 下 px]。
@@ -160,7 +164,7 @@ const GM = (function () {
   //  ミッションの始めの面だけは、黒い画面から、作品の表の欄 up f で明るくなる（試作 509）
   const dimOf = w => { const q = leaving(w), S = STAGES[w.stage], up = S.game && first(w.stage) ? GAMES[S.game].fade.up : 0, own = Math.max(w.st && w.st.dim || 0, up ? 255 * (1 - w.t * 60 / up) : 0); return q && q.F.dim ? Math.max(own, clamp(255 * (q.F.all - q.n) / q.F.dim, 0, 255)) : own; };
   const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? w => (w && w.st && w.st.song) || BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, marks: null,
-    clear: no, wait: 0, lost: w => w.st && w.st.lost, go: none, next: none, film: none, start: none, enter: ENTER[n] || null, se: SEIN[n] || '', drops: DROPS[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
+    clear: no, wait: 0, lost: w => w.st && w.st.lost, go: none, next: none, film: none, start: none, enter: ENTER[n] || null, se: SEIN[n] || '', talk: OPEN[n] || null, drops: DROPS[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 面の始めの曲。戦いの途中で替わる曲は、替わる所が面の状態の欄 song に名前を書く（検証 401.4。）。曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
   // far：奥の景色（形は場面の表の欄 far と同じ：居る所 → { pic 絵, bands 帯 }。tools/make_valken_scenes.py の VFAR）。ステージ1〜3 は場面の表を持たないので、面の表に置く（検証 410.2・410.5。プ＋実）。横・縦の割合：1 は 1/64・1/2、2 は 1/32・止まる、3 の外は止まる、中は 1/2・1/2
   const far = (pic, ...band) => { const key = typeof band[band.length - 1] === 'string' ? band.pop() : 'main'; return { [key]: { pic, bands: [band] } }; };
@@ -255,7 +259,7 @@ const GM = (function () {
     w.sides = walls.filter((q, i) => W.on[i]); }
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || held(w) || w.over || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
     const x = m.x / PX + (s.X0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
-  function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); sides(w); offScreen(w); judge(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
+  function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); opening(w); sides(w); offScreen(w); judge(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
   return { STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;
