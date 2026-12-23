@@ -1,0 +1,4 @@
+// 試作：レイノス 5 面目の飛ぶ味方が出てからの動き（検証 459 章。実機は lyflyforce.py）
+const { play, GM } = require('../../../tests/world.js'); const w = play('l:5', { enter: false }), s = w.st, m = w.m, P = require('../../../src/sim.js').GAME_U.l.px; w.ghost = 1; let q = null, t = 0;
+for (let f = 0; f < 20000; f++) { if (!s.met) { m.x = s.wait.x; m.y = s.wait.y + 1; m.vx = m.vy = 0; } for (let i = 0; i < 4; i++) GM.tick(w, {}); m.hp = m.hpMax; if (!q) { q = w.enemies.find(e => e.type === 'lyflyally'); if (!q) continue; console.log('f', f); }
+  if (!w.enemies.includes(q)) { console.log('消えた ＋' + t); break; } q.hp = q.hp0 || 36; if (t % 20 === 0) console.log('＋' + t, '画面', (s.mx(q.x) - s.camL).toFixed(0), (s.my(q.y) - s.camT).toFixed(0), '計画', q.plan ? [q.plan.vx.toFixed(2), q.plan.vy.toFixed(2)].join(' ') : '', '自機の画面', (s.mx(m.x) - s.camL).toFixed(0), (s.my(m.y) - s.camT).toFixed(0)); if (++t > 900) break; }
