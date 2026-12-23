@@ -68,4 +68,13 @@ for f in frames('l2_duel_m3_r4', 385): pass
 v1, v2, cr = parse(e.save()); c = next(c for c, _, _ in quads(v1) if c['src'] == 0x396C0); save('d4t', c, v1, cr)
 # 4 人目の頭の上に浮く砲（$060342B8）：同じ絵 2 枚が別々に回る。軸は球のまん中（絵の左上から 8, 8 px。回った時の絵の位置から）
 c = next(c for c, _, _ in quads(v1) if c['src'] == 0x24480); save('d4hov', c, v1, cr); pos['d4hov'] = [-8, -8]
+# 任務 2 の門（$060A4190。物 81）：砲身と本体の 2 枚。砲身は、会話 7 が出ている間に自機の方へ回る（$060A43A0。軸は物から (−78, −66) px）。軸の画面の点は、回る前と回った後の砲身の絵で動かない点。物の点はそこから決まる
+import gzip, numpy as np
+GATE, AXIS = (0x280A0, 0x292A0), (-78, -66); e.load(gzip.open(os.path.join(HERE, '../assets/original/romdata/states/leynos2/l2_m2_gate.st.gz')).read()); e.run(1); o = OT + 120 * 81; see = {}
+for f in range(260):
+    pk(0x060189A8, 700); pk(o + 0x20, s16(e.peek16(P + 0x20)) + 60 * 16); pk(o + 0x22, s16(e.peek16(P + 0x22))); e.step([])
+    if f in (150, 259): v1, v2, cr = parse(e.save()); see[f] = {c['src']: (c, np.array(p, float)) for c, p, _ in quads(v1) if c['src'] in GATE}
+way = lambda q: (q[1][0], np.array([(q[1][1] - q[1][0]) / q[0]['w'], (q[1][3] - q[1][0]) / q[0]['h']]).T)   # 絵の px → 画面の点：始めの点と、横・縦 1 px の向き
+(p0, A), (p1, B) = way(see[150][GATE[0]]), way(see[259][GATE[0]]); u = np.linalg.solve(A - B, p1 - p0); save('gateGun', see[150][GATE[0]][0], v1, cr); pos['gateGun'] = [-round(q) for q in u]
+b0, C = way(see[150][GATE[1]]); at = p0 + A @ u - np.array(AXIS) * np.abs(np.diag(A)); save('gateBody', see[150][GATE[1]][0], v1, cr); pos['gateBody'] = [-round(q) for q in np.linalg.solve(C, at - b0)]; print('  門：軸から', pos['gateGun'], '物から', pos['gateBody'])
 json.dump(pos, open(OUT + 'pos.json', 'w'))
