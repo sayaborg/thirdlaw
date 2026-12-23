@@ -44,8 +44,8 @@ def cut(handler, pick=None, gap=2, box=None):   # box：物体の中心からの
     return im, a
 # 使う物：絵の名前 → (処理の番地, 見本の番号を決めるとき None 以外, すき間)
 UNITS = {'lyu_hop': ('3060', None, 2), 'lyu_float': ('2EEA', 0, 2), 'lyu_lower': ('31F6', 0, 2), 'lyu_flyally': ('2B1C', None, 2), 'lyu_lob': ('4ED8', None, 2), 'lyu_lob2': ('4EF0', 0, 2),
-         'lyu_ace': ('4FCE', 0, 2), 'lyu_suit2': ('4E8E', None, 2), 'lyu_zgsuit': ('4E5E', 0, 2), 'lyu_two': ('599C', 0, 2), 'lyu_drift': ('5A6C', None, 2), 'lyu_zgace': ('50B8', 0, 2),
-         'lyu_fall': ('2A12', None, 2), 'lyu_rock': ('2AB8', None, 2), 'lyu_walk2': ('33F0', 0, 1, (-20, -20, 30, 30)), 'lyu_wait': ('4298', None, 2),
+         'lyu_ace': ('4FCE', 0, 2), 'lyu_suit2': ('4E8E', None, 2), 'lyu_zgsuit': ('4E5E', 0, 2), 'lyu_two': ('599C', 0, 2), 'lyu_drift': ('5A6C', None, 2), 'lyu_zgace': ('50B8', 2, 2),
+         'lyu_fall': ('2A12', None, 2), 'lyu_rock': ('2AB8', None, 2), 'lyu_walk2': ('33F0', 1, 2), 'lyu_wait': ('4298', None, 2),
          'lyu_turA': ('63DC', 0, 2), 'lyu_turB': ('644E', 0, 1, (-12, -8, 12, 8)), 'lyu_turC': ('659A', None, 2), 'lyu_turD': ('64C6', None, 2), 'lyu_turR': ('65AA', None, 2), 'lyu_target': ('6896', 0, 1, (-17, -13, 17, 14)),
          'lyu_mine': ('68A8', None, 2),
          # 試作 57：4b の案内役の味方、6b の入口へ突っこむ味方の機体、3 面目の護衛の味方、2 面目の体当たりの機体（噴射の光ごと）

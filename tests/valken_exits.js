@@ -13,11 +13,14 @@ const a = walk(false), b = walk(true);
 const okA = !a.s.next && a.maxX >= 4552, okB = b.s.next === 11 && b.at >= 4552 && b.at < 4560;
 console.log('5E が出る前：いちばん右 ' + a.maxX.toFixed(0) + '、終わり ' + (a.s.next || 'なし') + (okA ? '' : '　NG'));
 console.log('5E が出たあと：場面 ' + b.s.next + ' へ（自機の横 ' + (b.at === null ? '-' : b.at.toFixed(1)) + '）' + (okB ? '' : '　NG'));
-// 場面 10 の種類 5A（飾りの兵。検証 117。試作 282）：敵に入れず描くだけ（w.deco）。自機の弾を重ねても耐久は減らず、弾は通りぬける
+// 場面 10 の種類 5A（飾りのうさぎ。検証 117・394。試作 282）：敵に入れず描くだけ（w.deco）。自機の弾を重ねても耐久は減らず、弾は通りぬける
 { const w = play('v:10', { enter: false }), s = w.st, o = s.todo.find(o => o.k === 0x5A);
   w.m.x = s.X(o.x); w.m.y = s.Y(o.y - 20); w.ghost = true; let e = null;
-  for (let i = 0; i < 4 * 30 && !e; i++) { S.step(w, { mx: 0 }, 1 / 240); VS.step(w, 1 / 240); e = w.deco.find(q => q.type === 'v10walk'); }
+  for (let i = 0; i < 4 * 30 && !e; i++) { S.step(w, { mx: 0 }, 1 / 240); VS.step(w, 1 / 240); e = w.deco.find(q => q.type === 'v10hop'); }
   let pass = false; if (e) { const b = { x: e.x, y: e.y, vx: 0, vy: 0, life: 0.05, box: null, big: 0, own: 1, wd: 50 }; w.shots.push(b); S.step(w, { mx: 0 }, 1 / 240); pass = w.shots.includes(b) || b.life <= 0; }
+  // 跳ね方（検証 394.3。試作 433）：床に 33 f 座り、高さ 15 px ほど跳ぶ。横へ動くのは空中だけ。向きはくじなので、そのうち足場の縁から落ちる（それまでの回を見る）
+  let y0 = 1e9, top = 0, sit = [], n = 0, slide = 0; for (let f = 0; f < 600 && e; f++) { const x0 = e.x, g0 = e.grounded; VS.step(w, 1 / 60); if (e.fr === 0) { y0 = e.y; n++; if (g0 && e.x !== x0) slide++; } else { if (n) sit.push(n); n = 0; if (y0 < 1e8) top = Math.max(top, (e.y - y0) / S.PXM); } }
+  const hop = sit.length > 1 && sit.slice(1).every(q => q === 33) && top > 12 && top < 17 && !slide; console.log((hop ? 'ok  ' : 'NG  ') + '場面 10 のうさぎ：座る ' + [...new Set(sit.slice(1))].join('・') + ' f（原作 33）、跳ぶ高さ ' + top.toFixed(1) + ' px（原作 13〜14）、床で横へ動いた f ' + slide); if (!hop) process.exitCode = 1;
   const ok = !!e && !w.enemies.includes(e) && e.hp === 256 && pass;
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 10 の 5A：飾り ' + !!e + '、敵に居ない ' + (e && !w.enemies.includes(e)) + '、弾を重ねて耐久 ' + (e && e.hp) + '（256 のまま）'); if (!ok) process.exitCode = 1; }
 console.log(okA && okB ? 'ok' : 'NG'); if (!(okA && okB)) process.exitCode = 1;
