@@ -23,8 +23,11 @@
   //   残る無音の記録（門の 0B・近くの打撃 0E・任務 6 の 1D ほか）は、実機でも、頼む音が見つからない
   // 弾が当たった火花 [体, 地形]（試作 539。検証 222.2。プ：弾を出す処理が番号を書く。体は $060361D4、地形は $06036028 の表。絵は romtools/leynos2_shot_art.py の l2h…）。L2SPKN は記録の順（$060390EC から 20 バイトごと）の番号。8・9・10・16・20・33 番は、出す処理が見つからず、同じ絵の弾に合わせた【推定】
   const L2SPK = [['l2hs', 'l2ha'], ['l2hz', 'l2hz'], ['l2hs', 'l2hm'], ['l2hb', 'l2hc'], ['', ''], ['l2hr', 'l2hr'], ['l2hk', ''], ['l2hf', 'l2hf']], L2SPKN = '000014320005216004211554000155370045302513257'.split('').map(Number);
-  const l2spk = rec => L2SPK[L2SPKN[(parseInt(rec, 16) - 0x060390EC) / 20]];
-  const l2shot = (w, rec, x, y, a, o) => { const b = L2B[rec], T = w.st.seAt || (w.st.seAt = {}), due = !b[9] || !(w.st.f - T[rec] < b[9]); if (due) T[rec] = w.st.f; l2b(A.foeShot(w, x, y, Math.cos(a) * b[3], Math.sin(a) * b[3], undefined, { life: b[4] / FPS, se: due ? b[8] : null, ...o }), rec); };   // 敵の弾を記録どおりに撃つ（a：向き。y は上が正）
+  const l2no = rec => (parseInt(rec, 16) - 0x060390EC) / 20, l2spk = rec => L2SPK[L2SPKN[l2no(rec)]];   // l2no：記録の番号
+  // 銃口の光（試作 540。実：romtools/leynos2_foe_light.py。原作の 44 場面で、弾の出た f に銃口の光が描かれたかを数えた）：記録の番号 → [絵, 何 f おき（続けて出る弾だけ）]。数えて光らなかった記録は 5・6・13・19・21・27・28・29・31・34・35・39・40・41・43・44。場面に出なかった 0・1・4・7〜11・14・16・17・20・22〜26・30・32・33・36 は【未】で、光らせない
+  const L2LIT = { 2: ['l2f2'], 3: ['l2f2'], 12: ['l2f2'], 15: ['l2f2', 2], 18: ['l2f3'], 37: ['l2f3'], 38: ['l2f3g'], 42: ['l2f3g', 3] };
+  const l2lit = (rec, f) => { const q = L2LIT[l2no(rec)]; return q && !(q[1] && f % q[1]) ? q[0] : null; };
+  const l2shot = (w, rec, x, y, a, o) => { const b = L2B[rec], T = w.st.seAt || (w.st.seAt = {}), due = !b[9] || !(w.st.f - T[rec] < b[9]); if (due) T[rec] = w.st.f; l2b(A.foeShot(w, x, y, Math.cos(a) * b[3], Math.sin(a) * b[3], undefined, { life: b[4] / FPS, se: due ? b[8] : null, lit: l2lit(rec, w.st.f), ...o }), rec); };   // 敵の弾を記録どおりに撃つ（a：向き。y は上が正）
   // 原作の向き（1/1024 周。機体の前が 0、下が＋）と、試作の向き（ラジアン、右が 0、上が＋）の換え。f は機体の前の向き（右 1・左 −1）。銃の向きの範囲（原作の値）はこの単位で収める
   const U1024 = 2 * Math.PI / 1024, l2rel = (dx, dy, f) => -l2dir(f * dx, dy) / U1024, l2abs = (u, f) => Math.atan2(-Math.sin(u * U1024), f * Math.cos(u * U1024));
   //  l2muz（$06033254 で回す銃口）：物の位置 (x, y) に、銃口の点 p＝[前, 下] px を砲の向き u（原作の向き：前が 0、下が＋、1/1024 周）と前の向き f で回して足した点。R11 の 109・QZ の部品が使う
@@ -525,7 +528,7 @@
   //  出ると 1 f に v px ずつ hi px 上まで上がり、着いた次の f と、そのあと every f おきに、左右 side px の 2 つの砲から 1 発ずつ。砲は別々に自機をねらい、1 f に turn まで回る。弾は砲の向きへ fwd px 前から（記録 19）。絵は page.html の LAYERS（試作 430）。相手が倒されると消える【推定】
   //  砲そのものは自機の武器 S-COBRA と同じ物（sim.js の SCOBRA・cobraStep。試作 447）。高さは相手の足もとから（実）
   const hovStep = (s, w, e, T) => { if (e.down) { if (e.hov) { w.deco.splice(w.deco.indexOf(e.hov), 1); e.hov = null; } return; }
-    const h = e.hov || (w.deco.push(e.hov = A.cobraNew(e)), e.hov); h.n = (h.n || 0) + 1; let out = h.out; if (h.n > T) { h.n = 1; out = !out; A.seOut(w.m, '16'); }
+    const h = e.hov || (w.deco.push(e.hov = A.cobraNew(e, A.SCOBRA.span)), e.hov); h.n = (h.n || 0) + 1; let out = h.out; if (h.n > T) { h.n = 1; out = !out; A.seOut(w.m, '16'); }
     A.cobraStep(h, out, [e.x, e.y], (i, x, y) => { const me = l2me(w.m); return l2rel(me[0] - x, me[1] - y, 1); }, (x, y, u) => l2fire(w, '06039268', x, y, u, 1, [A.SCOBRA.fwd, 0])); };
   const suitGun = (s, w, e, q) => { const m = w.m, P = e.plan, g = glOf(w, e), f = P ? P.face : e.face || 1, fy = e.y, oy = fy + q.root * PX, burst = !!P && P.ph === 'burst';
     if (q.hov) hovStep(s, w, e, q.hov[g]);

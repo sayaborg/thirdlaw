@@ -366,7 +366,7 @@ const ART = /*ART*/;
       else if (Array.isArray(e)) {
         if (e[0] === 'spark') { if (flare(e)); else if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); else puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1); }
         if (e[0] === 'hit') { if (flare(e)); else { puff(e[1], e[2], 6, '#ff9b5e', 14, .3, 1); if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); } shake = Math.max(shake, 3); }
-        if (e[0] === 'pic') { const p = shotPic({ art: e[3] }), o = e[4] || {}; if (p) puffAt(p, e[1], e[2], o.vx, 0, 0, 0, 0, null, o.mir); }   // その場で 1 回送って消える絵（銃口の光・水しぶき）。vx：流れる速さ px／f
+        if (e[0] === 'pic') { const o = e[4] || {}, p = shotPic({ art: e[3], own: o.own }); if (p) puffAt(p, e[1], e[2], o.vx, 0, 0, 0, 0, null, o.mir, o.v); }   // その場で 1 回送って消える絵（銃口の光・水しぶき）。vx：流れる速さ px／f
         if (e[0] === 'pickup') puff(e[1], e[2] + 1, 10, '#9ad7ff', 8, .4, 1);
         if (e[0] === 'boom') { const bx = e[1] + (e[3] ? (Math.random() - .5) * e[3] : 0), by = e[2] + (e[4] ? (Math.random() - .5) * e[4] : 0);   /* 散らばる幅（e[3]・e[4]、m）は飾りなので、描く側の乱数で置く。e[5]：爆発の絵の名前（無ければ作品の表 LOOK の boom）。e[7]：動く爆発（sim.js の w.blasts の 1 つ。絵も一緒に動く） */ boomPut(bx, by, { art: e[5], on: e[7] }); shake = Math.max(shake, 4); }
         if (e[0] === 'dead' && !god) { puff(e[1], e[2], 40, '#ff9b5e', 26, 1.2, 1); for (let k = 0; k < 5; k++) boomPut(e[1] + (Math.random() - .5) * 4, e[2] + (Math.random() - .5) * 5, { wait: 5 * k }); shake = 6; }   // やり直しは、下の「失敗」の 1 つの道だけ
@@ -560,16 +560,16 @@ const ART = /*ART*/;
     // 敵メカ（2種とも逆関節）：自機と同じく、物理で動く脚を逆運動学で描く。関節の位置は調整画面で決めた値
     const MECH_ART = {
       suit: { pre: 'e10', hip: [16.5, 6], knee: [5.5, 15], ank: [13.5, 21], r1: -0.8851, r2: 0.9273, com: [14, 13] },
-      leynos: { pre: 'ly', hip: [17, 18.5], knee: [19, 23.5], ank: [16, 29], r1: 0.3805, r2: -0.4993, com: [15, 10], sc: 0.19 / PX }, // レイノス自機：順関節。絵の 1 px ＝ 19 cm なので、画面では 19÷14 倍で描く
+      leynos: { pre: 'ly', hip: [17, 18.5], knee: [19, 23.5], ank: [16, 29], r1: 0.3805, r2: -0.4993, com: [15, 10], sc: PSETS.leynos.artPx / PX }, // レイノス自機：順関節。絵の 1 px ＝ 19 cm なので、画面では 19÷14 倍で描く
       walker: { pre: 'e1a', hip: [8.5, 11.5], knee: [2.5, 20.5], ank: [12.5, 28], r1: -0.5880, r2: 0.9273, com: [17, 16], over: ['e1ashield', 25, 11] }, // 盾は胴体に固定、手前の脚より前
     };
     // レイノス2 の自機 8 機（試作 523。絵と置き場は romtools/leynos2_body_art.py。実）：立ち姿の絵の置き場はどの機体も同じ。奥の脚・（盾）・上半身・手前の脚・武器・腕の順。
-    //  sc【案】：絵の脚（股関節 → 膝 → 足首）の長さが、物理の脚（ヴァルケンの寸法）と同じになる大きさ（1 px ＝ 0.165 m）。全高は 6.4 m になる（ヴァルケンは 6.0 m）
+    //  sc【案】：絵の脚（股関節 → 膝 → 足首）の長さが、物理の脚（ヴァルケンの寸法）と同じになる大きさ（1 px ＝ 0.165 m。値の組の欄 artPx）。全高は 6.4 m になる（ヴァルケンは 6.0 m）
     //  arm：elb 腕の絵の中の肘、gun 武器の絵の中の肘の位置と銃口（表 L2HOLD）、back 盾を構える間、手前の腕を引く px。shield：重ねる絵 [名前, 重心の位置（その絵の左上から）]
     //  L2HOLD：武器の種類ごとの [絵の中の肘 px, 絵の中の銃口 px, 体より奥に描くか]。手の銃の台本 $060D02B0 の置き場から（romtools/leynos2_shot_art.py。プ＋実。試作 538）。肩にかつぐ 03・1c・1d は、絵が 12 px 上・2 px 後ろで、体より先に描く。20・21 は武器の絵が無く、銃口だけ
     const HOLD0 = [[11.5, 13.5], [43.5, 9.5]], HOLDR = [[11.5, 13.5], [45.5, 8.5]], HOLDV = [[11.5, 13.5], [47.5, 8.5]], HOLDC = [[13.5, 25.5], [63.5, 11.5], 1], HOLDG = [[11.5, 13.5], [35.5, 15.5]];
     const L2HOLD = { '03': [[13.5, 25.5], [64.5, 13.5], 1], '1c': HOLDC, '1d': HOLDC, '09': HOLDR, '0d': HOLDR, '0e': HOLDR, '0f': HOLDR, '10': HOLDR, '11': HOLDR, '12': HOLDV, '13': HOLDV, '14': HOLDV, '20': HOLDG, '21': HOLDG };
-    for (const n in L2BODY) MECH_ART['l2b' + n] = { pre: 'l2b' + n, hip: [16, 12], knee: [20.5, 18], ank: [15, 24.5], r1: 0.6435, r2: -0.7023, com: [20, 20.4], sc: 0.165 / PX,
+    for (const n in L2BODY) MECH_ART['l2b' + n] = { pre: 'l2b' + n, hip: [16, 12], knee: [20.5, 18], ank: [15, 24.5], r1: 0.6435, r2: -0.7023, com: [20, 20.4], sc: PSETS.l2.artPx / PX,
       arm: { elb: [5.5, 15.5], gun: k => L2HOLD[k] || HOLD0, back: 12 }, shield: [['l2b' + n + 'armf', -1, 14.4], ['l2plate', -9, 18.4]] };
     //  wear：いつも付けている物（検証 480.3。実）。body 重心の位置（その絵の左上から。手前の脚のあと・武器の前に描く）か、elb 肘の位置（腕と一緒に照準の向きへ回る。いちばん手前）。off 描かない間
     MECH_ART.l2b3.wear = { body: [27, 16.4], off: em => em.pod };   // 背中の砲。S-COBRA として浮いている間は、その砲（w.deco）が出ている
