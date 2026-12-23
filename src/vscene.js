@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { inTerr, clashMe, awayMe, note, packPush, fleck, scatter, packAt, footAt, bothWait, waiting, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, flyLand, blastAdd, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { inTerr, clashMe, awayMe, note, packPush, fleck, scatter, packAt, footAt, bothWait, waiting, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -19,7 +19,7 @@ const VS = (function () {
     if (sc.harm) w.harm = sc.harm(s, w);   // 敵の傷の受け方を場面が決める物（レイノス2 の l2harm。sim.js の harmEn）
     if (sc.sight) w.sight = sc.sight(s, w);   // 自機の誘導弾がねらえる敵を場面が決める物（レイノス2 の画面の中。sim.js の seekOf）
     if (sc.arm) w.armOf = sc.arm(s, w);   // 的の装甲を場面が決める物（レイノス2 の l2armOf。sim.js の armOf）
-    if (d.zeroG) { A.setGravity(0); w.aMag = MAG; }
+    if (d.zeroG) { A.setGravity(0); w.aMag = MAG; } if (sc.fly) w.fly = 1;   // fly：重さのある所を、無重力と同じ 3 基の噴射で飛ぶ場面（場面の表の欄。sim.js の step）
     w.deco = [];
     FL.ground(s, d, PX, { segs: d.segs, grip: sc.grip });   // 地図の並べ方（解析 76）：場面 16 の通路は面の中身の欄 segs（原作の表 $83:8721）。原作が地図をくり返して使う所（場面 9 の画面が進む区間）は、場面が s.layout で伸ばす
     FL.start(w, d.start);   // 記録したときの自機の位置から
@@ -488,27 +488,29 @@ const VS = (function () {
   //  シャトル：左右の部品 2 個（耐久 2000 を 2 段ずつ）→ 4 段こわすと芯が出る（耐久 2000、そのあと 200 を 5 段）。段をこわすたびに数え（始め 11）が 1 減り、1 になると成功。合わせて 10 段、傷の合計 11000
   //  砲 2 門（耐久 各 1000。数えには関わらない）：弾の威力 14。護衛 2 機（耐久 各 400）：64 フレームごとに目標の点を選んで寄る
   //  残り時間 4320 フレーム（72 秒）。2160 で合図。0 になるとシャトルが上へ逃げて失敗。成功でも失敗でも次（場面 9）へ
-  //  【案】場面を「シャトルと一緒に上がる枠」として無重力にした（自機は磁石の靴なしで飛ぶだけ）。THIRD LAW の物理でロケットの推力と重力をどう置くかは、調整の段階で決める
+  //  画面はシャトルと一緒に、一定の速さで昇る枠なので、重さはそのままある（設計の見直し 121）。自機と護衛は、場面 17 と同じく 3 基の噴射で重さを支えて飛び（欄 fly・flies）、壊れた護衛は重さで落ちる
   //  部品と砲の位置は原作の表を絵に合わせた（解析 58 の 7 章）。当たりの箱は部品 40×192・砲 32×32（解析 68）。2 門は同時に撃つ（解析 77）。終わりのシャトルの動きと間（16 フレーム）、護衛の出る横の位置、本体に当たりが無いこと（解析 77）。護衛の動きと弾は解析 55 の 12 章
   // 奥の景色（$86:EA24、間 $83:F010。プ＋実）：空・雲・雲の下・山の 4 つの帯。シャトルが上がるにつれて、雲は 53 f、山は 32 f に 1 px ずつ下がり、それぞれ 22・55 px で止まる
   const far8 = s => { const c = Math.min(22, Math.floor(s.f / 53)), m = Math.min(55, s.f >> 5); s.farAt = [[0, 0, 0, 0, 0], [13, 0, 0, 0, -c], [123 + c, 0, 256, 0, 0], [131 + m, 0, 0, 0, -m]]; };
   //  at：シャトルの中心（地図の px）。空は横 512・縦 736 px で、自機は地図の下の外から昇ってきて、中心の 141 px 左（地図の横 112）で止まる（検証 462.3。プ＋実）
-  const S8 = { at: [253, 368], time: 4320, half: 2160, end: 16, off: [384, -512], size: [208, 440], parts: [[-56, [2000, 2000]], [56, [2000, 2000]]],   /* 左右の部品と砲の位置は、表 $83:A820・A830・A7E6・A7EC の値を、つなぎ合わせたシャトルの絵（208×440。中心からのずれ）に合わせた。解析 58 の 7 章。絵と砲の位置は検証 481.3（絵の左上から上の砲まで (103, 96) px。実） */ core: [2000, 200, 200, 200, 200, 200], esc: { at: [224, 320], near: 23, pic: { rise: 5, near: [0, 3, 4] }, fall: 54, wait: 240, dice: 256 } };   // esc 護衛（検証 455.3。プ＋実）：始めに出る f。倒れると、残骸が画面の下（縦 272）へ落ちる fall f（この場面は無重力【案】で残骸が落ちないので、原作の重力で縦 60 から落ちる長さ）、wait f、くじ 0〜dice−1 f のあと、次の 1 機が出る。時間が尽きるまで何度でも
+  const S8 = { at: [253, 368], time: 4320, half: 2160, end: 16, off: [384, -512], size: [208, 440], parts: [[-56, [2000, 2000]], [56, [2000, 2000]]],   /* 左右の部品と砲の位置は、表 $83:A820・A830・A7E6・A7EC の値を、つなぎ合わせたシャトルの絵（208×440。中心からのずれ）に合わせた。解析 58 の 7 章。絵と砲の位置は検証 481.3（絵の左上から上の砲まで (103, 96) px。実） */ core: [2000, 200, 200, 200, 200, 200], esc: { at: [224, 320], near: 23, pic: { rise: 5, near: [0, 3, 4] }, wait: 240, dice: 256 } };   // esc 護衛（検証 455.3。プ＋実）：始めに出る f。倒れると残骸になって落ち、画面の下へ出てから wait f、くじ 0〜dice−1 f のあと、次の 1 機が出る。時間が尽きるまで何度でも
   // 落ちていく雲 1 つ（係 $82:B6C4、処理 $82:B716。場面 7 の始めの空と同じ物。試作 528。プ＋実）：空に止まっている雲で、シャトルと一緒に昇る画面からは 1 f に v px ずつ下がって見える。画面の送りの分も動く（横は手前の物なので 2 倍）。
   //  画面の下 bottom をこえると、横を 0〜255 のどこかに変えて上 top からまた出る。左の外 wrap[0] より先へ出たら右の外 wrap[1] へ。描くだけ
   const CLOUD8 = { at: [154, 105], v: 6, k: 2, bottom: 224, top: -15, wrap: [-16, 272] };
   const cloud8 = (s, w) => { const K = CLOUD8, q = s.cloud || (s.cloud = { x: K.at[0], y: K.at[1], L: s.camL, T: s.camT, e: mk('v8cloud', 1, [32, 16], { pic: 'v8cloud', over: 1, x: 0, y: 0 }) }); if (!(w.deco || (w.deco = [])).includes(q.e)) w.deco.push(q.e);
     q.x -= K.k * (s.camL - q.L); q.y += K.v - (s.camT - q.T); q.L = s.camL; q.T = s.camT; if (q.y >= K.bottom) { q.x = Math.floor(A.scatter(w)[0] * 256); q.y = K.top; } if (q.x < K.wrap[0]) q.x = K.wrap[1];
     q.e.x = s.X(s.camL + q.x); q.e.y = s.Y(s.camT + q.y); };
-  const escOut = s => s.add('v8esc', 400, [24, 16], { pts: 100 /* $83:A6D4 */, kc: 1, x: s.X(s.camL + 64 + (Math.floor(A.rnd(s) * 256) & 63)), y: s.Y(s.camT + 272), vy0: 2 * VPF /* 画面の外から、もう昇っている */, esc: 1, near: S8.esc.near, afar: e => e.near > 0 /* 昇る・近づく間（$82:B98B・B99B）は箱が空。検証 477 */, vart: 'shot_v8esc' + S8.esc.pic.rise, col: '#7a8a5a', phys: 1, cen: 1, pset: 'suit', onFell: () => s.due.push(s.f + S8.esc.fall + S8.esc.wait + Math.floor(A.rnd(s) * S8.esc.dice)), pilot: (w2, q, em) => ({ mx: q.pmx || 0, my: q.pmy || 0, jump: false, ax: w2.m.x /* 自機の方を向く（$82:BA12〜BA3F） */ }) });   // 護衛 1 機。試作 192：自機と同じ物理で動く（ユーザーの決定 2026-12-16）。画面の下の外（縦 272）から出る
+  const escOut = s => s.add('v8esc', 400, [24, 16], { pts: 100 /* $83:A6D4 */, kc: 1, x: s.X(s.camL + 64 + (Math.floor(A.rnd(s) * 256) & 63)), y: s.Y(s.camT + 272), vy0: 2 * VPF /* 画面の外から、もう昇っている */, esc: 1, near: S8.esc.near, afar: e => e.near > 0 /* 昇る・近づく間（$82:B98B・B99B）は箱が空。検証 477 */, vart: 'shot_v8esc' + S8.esc.pic.rise, col: '#7a8a5a', phys: 1, cen: 1, pset: 'suit', flies: 1, onFell: (w, e) => s.fell.push(A.wreckOf(w, e, ...A.velOf(w, e))), pilot: (w2, q, em) => ({ mx: q.pmx || 0, my: q.pmy || 0, jump: false, ax: w2.m.x /* 自機の方を向く（$82:BA12〜BA3F） */ }) });   // 護衛 1 機。試作 192：自機と同じ物理で動く（ユーザーの決定 2026-12-16）。画面の下の外（縦 272）から出る
   SCN[8] = {
-    start(s, w) { const m = w.m; w.aMag = 0; m.pack = 'v9pack'; far8(s); s.clock = S8.time; s.left = 11; s.en = []; s.due = [...S8.esc.at];   /* due：護衛が出る f の並び */ [s.sx, s.sy] = [s.X(S8.at[0]), s.Y(S8.at[1])];
+    fly: 1,
+    start(s, w) { const m = w.m; m.pack = 'v9pack'; far8(s); s.clock = S8.time; s.left = 11; s.en = []; s.due = [...S8.esc.at]; s.fell = [];   /* due：護衛が出る f の並び、fell：落ちている護衛の残骸 */ [s.sx, s.sy] = [s.X(S8.at[0]), s.Y(S8.at[1])];
       const add = (type, hp, box, o) => { const e = mk(type, hp, box, Object.assign({ ly: 1 }, o)); s.en.push(e); w.enemies.push(e); return e; };
       s.add = add; s.body = add('v8body', 1, [0, 0], { ox: 0, oy: 0, inv: 1, col: '#c8c8d0' });   // 本体は絵（BG）だけで、敵の枠を持たない。当たりの箱は無い（弾は抜ける。解析 77）
       for (const q of S8.parts) add('v8part', q[1][0], [20, 96], { pts: 1000 /* $83:A804。最後の段で */, ox: q[0], oy: -58, stages: q[1].slice(1), col: '#a05a3a' });
       for (const k of [-1, 1]) add('v8gun', 1000, [16, 16], { pts: 400 /* $83:A7F2 */, ox: -1, oy: k < 0 ? 148 : -124, col: '#9a4a4a', gun: 1, k, gt: 0, bar: 'v8bar', out: 0 });   // 2 門は同じフレームに撃つ（実：st_sc08_play で 64 フレームごとに 2 発が同時に出た。解析 77）
       say(s, 'シャトルを壊せ。相手は 1 機だけだ', 5); },
     tick(s, w) { const m = w.m; far8(s); cloud8(s, w); s.jet = jetOf(s, s.sx, s.sy); if (!s.result) { s.clock--; if (s.clock === S8.half) s.song = 'v_sc03';   /* 曲 $0F（場面 3 と同じ。$82:E4DD。検証 401.4。プ） */ if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
+      s.fell = s.fell.filter(o => w.loose.includes(o) || void s.due.push(s.f + S8.esc.wait + Math.floor(A.rnd(s) * S8.esc.dice)));   // 残骸が落ちきった護衛の、次の 1 機
       if (!s.result) s.due = s.due.filter(f => s.f < f || void escOut(s));   // 護衛
       if (s.result && !s.gone8) { const n = s.result === 'win' ? 1 : s.msgT > 0 ? 0 : 2;   // 終わりのシャトル（$82:E4FA〜E58B。解析 77）：落とすと 1 フレームに 1 回、下へ 255/65536 px/f² ずつ速くなって動く。逃げられると、知らせの間は止まり、そのあと 1 フレームに 2 回、上へ 64/65536・255/65536 px/f² ずつ速くなっては動く
         for (let k = 0; k < n; k++) { s.v8 = (s.v8 || 0) + (s.result === 'win' ? 255 : -(k ? 255 : 64)) / 65536; s.sy -= s.v8 * PX; }

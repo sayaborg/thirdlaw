@@ -7,7 +7,7 @@
 //   上限で止まった時の「道のり」の #番号 は、その時の目的の番号。長い面は上限を 36000 f にする。目的のある面では、レイノス2 は装甲の厚い敵を倒せる武器 GEAR、ヴァルケンの場面 4 からは VULCAN のレベル 3 を使う。
 //  耐久は毎 f、満タンの 1000 倍にする（腕前ではなく、面が先へ進むかを見る。1 f に大きな弾が 2 つ当たっても倒れない）。だから「やられた」は、画面の端など、傷と別の決まりのときだけ出る。
 //  弾の残りも毎 f、始めの数に戻す（同じ理由。撃ち切ったあとの戦い方は見ない）。
-//  全部の面は sh tools/play_all.sh（並行。4 CPU で 3〜4 分）。着けなかった面だけを最後に並べる。
+//  全部の面は sh tools/play_all.sh（並行。着かない面は 12 通りまで試すので、4 CPU で 5〜15 分）。着けなかった面だけを最後に並べる。
 //  表の「回」：耐久を満たさなかったら倒れていた回数（受けた傷の合計 ÷ 耐久）。上限で止まった面は、壊れているとは限らない（操縦が下手なだけのことがある）。そこを人が見る。
 const S = require('../src/sim.js'), { LANE_WAIT } = require('../src/stage3.js'), { play, frame, GM } = require('../tests/world.js'), C = 2, RAD = 45, LIM = +(process.argv[3] || 18000);
 const free = (x, y, P, wide = 0.9) => { for (const dx of [-P.box[2] * wide, 0, P.box[2] * wide]) for (let h = -P.hStand + P.hip[1] + 0.8; h <= P.head; h += 1.2) if (S.solidAt(x + dx, y + h)) return false; return true; };
