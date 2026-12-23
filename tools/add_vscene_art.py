@@ -57,7 +57,7 @@ for name, key in M.items():
 # 自機の色の組が替わる場面（試作 520）：場面 4・5・17（大気圏のそばの戦い）は、自機の色の組 0（手前）と 1（奥の脚）が、どちらも赤い組に替わる（実機の CGRAM）。替えた絵を skin_<場面の表の欄 skin>_<もとの名前> で足す（画面は、あればそちらを描く）
 sys.path.insert(0, 'romtools')
 from snesgfx import parse2
-cols = lambda st: [tuple((v >> k & 31) * 8 for k in (0, 5, 10)) for v in parse2(open('assets/original/romdata/states/%s.bin' % st, 'rb').read())['cg'][128:160]]
+cols = lambda st, at=128: [tuple((v >> k & 31) * 8 for k in (0, 5, 10)) for v in parse2(open('assets/original/romdata/states/%s.bin' % st, 'rb').read())['cg'][at:at + 32]]
 #  自機の武器の絵は、敵の弾にも使うので、自機の分の名前には _me を付ける（敵の弾の色の組は替わらない）
 # 場面 16 の終わり近く（試作 559）：景色と物の全部が 3 つの組（flash・fire・ember。romtools/valken_skin16.py）へ替わる。物の絵は、もとの組 12〜15 のうち、絵の色が全部入っている組で引きかえる。地図と奥の絵は、同じ道具が描いた絵を入れる
 for k in [k for k in art if k.startswith('skin_')]: del art[k]
@@ -83,6 +83,11 @@ for name in ['vx_v16k78', 'vx_v16mine', 'vx_v16crate', 'vx_v16haz'] + sorted(k f
     for skin in ('flash', 'fire', 'ember'): reskin(skin, name, SK['main'][16 * G[0]:], SK[skin][16 * G[0]:])
 for skin in ('flash', 'fire', 'ember'):
     for name, f in (('vs16', 'map'), ('far_v16', 'far')): art['skin_%s_%s' % (skin, name)] = 'data:image/png;base64,' + base64.b64encode(open('assets/original/bg/valken_skin_%s_%s.png' % (skin, f), 'rb').read()).decode()
+# 場面 5（大気圏突入）：空と山は白から、母艦の甲板（画面の色の組 7）と自機は赤から始まる。white ＝ 空・甲板・自機とも替わる前、red ＝ 空だけ元の色に着いたあと
+DK = lambda st: cols(st, 112); hot, cool = DK('st_s5_play'), DK('st_s5_end'); assert inks('vx_vdeck') <= {tuple(c >> 3 for c in v) for v in cool[1:16]}
+for skin in ('red', 'white'): reskin(skin, 'vx_vdeck', cool, hot)
+for name in BODY: k = name + '_me' * (name in ME); art['skin_white_' + k] = art['skin_red_' + k]
+im = Image.open(io.BytesIO(base64.b64decode(art['far_v05b'].split(',')[1]))).convert('RGBA'); b = io.BytesIO(); Image.merge('RGBA', [Image.new('L', im.size, 248)] * 3 + [im.getchannel('A')]).save(b, 'PNG'); art['skin_white_far_v05b'] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 json.dump(art, open('assets/original/art.json', 'w'))
 if len(sys.argv) > 1:
     W = sum(i.width + 4 for _, i in picks); H = max(i.height for _, i in picks); S = Image.new('RGB', (W, H), (60, 40, 80)); x = 0
