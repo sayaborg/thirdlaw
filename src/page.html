@@ -518,7 +518,7 @@ const ART = /*ART*/;
   // 絵の炎の力 N：宇宙の任務の絵は背負う噴射器の炎、ほかは主噴射の炎なので、それぞれの一番強い力で絵の大きさになる
   const jetRef = em => inVac() ? em.P.tBack : em.P.thrust * em.P.M * G0;
   // 機体 em の、いま噴いている噴射口の並び [x, y, 炎の向き, 力 N, 強さ 0〜1]（力の反対向き）
-  const jetsOf = em => { const L = []; if ((G === 0 || w.fly) && em.thr && !em.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of em.thr) { const F = Math.hypot(q[2], q[3]); if (F >= 1500) L.push([q[0], q[1], Math.atan2(-q[3], -q[2]), F, F / jetRef(em)]); }
+  const jetsOf = em => { const L = []; for (const q of jetsOn(w, em)) { const F = Math.hypot(q[2], q[3]); L.push([q[0], q[1], Math.atan2(-q[3], -q[2]), F, F / jetRef(em)]); }
     if (em.boost) { const n = frame(em).noz; L.push([n[0], n[1], em.th + em.gim - Math.PI / 2, em.boost * em.P.thrust * em.P.M * G0, +em.boost]); } return L; };
   const dirPut = (art, x, y, a) => { const p = shotPic({ art }); if (p) shotPut(p, ax(x), ay(y), clockOf(w), null, [Math.cos(a), Math.sin(a)]); };   // 向きのある絵（_dir）1 枚を、向き a（右が 0、反時計回り）で
   const mjetPut = s => { const k = s.tail || s.art, b = MJET[k], p = b && shotPic({ art: inVac() ? 'l2mjetb' : 'l2mjet' }); if (!p) return; const a = shotAng(w, s), cs = Math.cos(a), sn = Math.sin(a); shotPut(p, ax(s.x - cs * b * PX), ay(s.y - sn * b * PX), Math.floor(s.age === undefined ? clockOf(w) : s.age), null, [cs, sn]); };
@@ -624,10 +624,10 @@ const ART = /*ART*/;
     const ownPut = () => {
       if (!LY) legArt(m.feet[order[0]], true, 1);
       const jp = jetPic(1), back = jp && inVac() && MECH_ART[LY] && MECH_ART[LY].back, jets = jp ? jetsOf(m) : [];   // 絵のある作品：噴射口ごとの炎。背負う噴射器がある間は、力の合計の反対向きの炎を、その 2 つの口に出す（炎の出る所は絵。力は物理の噴射口のまま）
-      if (back) { const F = jets.reduce((s, q) => [s[0] + q[3] * Math.cos(q[2]), s[1] + q[3] * Math.sin(q[2])], [0, 0]); if (Math.hypot(...F) >= 1500) for (const [u, v] of back.tips) { const [bx, by] = [u * m.P.artPx, v * m.P.artPx], c = Math.cos(m.th), n = Math.sin(m.th); flame(m, jp, m.x + bx * f * c - by * n, m.y + bx * f * n + by * c, Math.atan2(F[1], F[0]), Math.hypot(...F) / jetRef(m)); } }
+      if (back) { const F = jets.reduce((s, q) => [s[0] + q[3] * Math.cos(q[2]), s[1] + q[3] * Math.sin(q[2])], [0, 0]); if (Math.hypot(...F) >= JET_MIN) for (const [u, v] of back.tips) { const [bx, by] = [u * m.P.artPx, v * m.P.artPx], c = Math.cos(m.th), n = Math.sin(m.th); flame(m, jp, m.x + bx * f * c - by * n, m.y + bx * f * n + by * c, Math.atan2(F[1], F[0]), Math.hypot(...F) / jetRef(m)); } }
       else for (const q of jets) flame(m, jp, ...q.slice(0, 3), q[4]);
-      if (!jp && (G === 0 || w.fly) && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of m.thr) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
-        const F = Math.hypot(q[2], q[3]); if (F < 1500) continue; const L = (0.5 + 2.6 * F / m.P.tBack) * (0.85 + Math.random() * 0.3), ux = -q[2] / F, uy = -q[3] / F;
+      if (!jp) for (const q of jetsOn(w, m)) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
+        const F = Math.hypot(q[2], q[3]), L = (0.5 + 2.6 * F / m.P.tBack) * (0.85 + Math.random() * 0.3), ux = -q[2] / F, uy = -q[3] / F;
         PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L), ay(q[1] + uy * L), '#ffb14a', 3); PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L * .55), ay(q[1] + uy * L * .55), '#fff3c4', 1);
       }
       if (m.boost && !jp) {
@@ -844,10 +844,10 @@ const ART = /*ART*/;
     bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = true; bgmEl.volume = 0.6; bgmEl.play().catch(() => { bgmKey = null; }); }
   // 効果音：原作の音を、音楽を止めた状態で 1 つずつ録った物（romtools/valken_se.py・leynos_se.py・leynos2_se.py → se_cut.py）。ファイルの名前は「作品_se＋原作の音の番号」。
   //  武器と爆発の音の番号は、武器の表の欄 se と爆発の行の欄 se が持ち、出来事が番号を運ぶ（検証 401.6 の案。敵・味方・仕掛けの弾は、出す所の欄 se（sim.js の shotOut））。下の表は、武器によらない出来事の番号：
-  //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、guard 盾を構えた、pickup 箱を取った、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）、dead やられた。
+  //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、lock 照準の固定の切りかえ、reload 弾倉の入れ替えの始め、guard 盾を構えた、pickup 箱を取った、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）、dead やられた。
   //  [番号, 強さ] の行は、出来事の強さ（着地の速さ m/s）がそれをこえた時だけ鳴る：レイノスの着地は原作の 2.5 px／f ＝ 落ちた高さ 37 px から（検証 401.2。原作の重力での高さを、本物の重力の速さに直す）
   const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', kick: '78', land: '66', bottom: '66', burn: '06', swap: '00', guard: '31', pickup: '12', spark: '20', hit: '7e', boom: '53', dead: '53' },
-    l: { cannon: '04', land: ['05', LAND_L], boom: '1d', dead: '1d' }, l2: { cannon: '8d', kick: '73', land: '86', boom: '06', dead: '06', body: '04', guard: '82' } }, seBuf = {}, seLast = {};
+    l: { cannon: '04', land: ['05', LAND_L], boom: '1d', dead: '1d' }, l2: { swap: '84', lock: '80', reload: '81', cannon: '8d', kick: '73', land: '86', boom: '06', dead: '06', body: '04', guard: '82' } }, seBuf = {}, seLast = {};
   const audio = () => { const AC = window.AudioContext || window.webkitAudioContext; if (!bgmCtx && AC) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = 0.6; bgmGain.connect(bgmCtx.destination); } if (bgmCtx && bgmCtx.state === 'suspended') bgmCtx.resume(); return bgmCtx; };
   // 番号の音の中身。まだ無ければ読みはじめて null を返す（始めの 1 回は鳴らない）
   function seGet(id) { const key = w.game + '_se' + id; if (!id || !audio() || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return null;
