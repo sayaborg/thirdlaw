@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { trail, TRAIL, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const TK = node ? require('./talk.js') : TALK;   // 会話の係
@@ -59,7 +59,7 @@ const GM = (function () {
   const DECK = { way: [[6, [0, 0]]], lift: [44, 1], mates: [], se: '26', ship: { vart: 's1ship', artOff: [-211, -10], hb: [-93, 266, 15, 63] } };
   //  gust［px／f, 合わせて］：艦の床が上がり始めてから、星が左へ流れる長さ（$1EC2。検証 508.4。実。描くのは page.html の grainPut）
   const ENTER = {
-    'v:0': { note: 'land', ride: { way: [[91, [3, 0]], [188, [2, 0]], [315, [1, 0]], [478, [0, 0]]], lift: [49, 1], mates: [316, 397], ram: { at: [91, 194], art: 'vcloud', se: '69' }, boom: { span: [96, 312, 8], spread: [64, 64], se: '53' }, hit: [142, 54], se: '26', far: 'space',
+    'v:0': { note: 'land', ride: { way: [[91, [3, 0]], [188, [2, 0]], [315, [1, 0]], [478, [0, 0]]], lift: [49, 1], mates: [316, 397], ram: { at: [91, 194], art: 'vcloud', se: '69' }, wake: [[96, 312, 'crash', 142, -54]], hit: [142, 54], se: '26', far: 'space',
       ship: { vart: 's1ship', artOff: [-242, -5], hb: [-124, 266, 20, 63] }, mate: { vart: 's1mate', artOff: [-14, -14], hb: [-14, 28, -14, 35] } },
       push: { at: [728, 71], up: 22, len: 161, v: 8, se: '28' }, fly: 1058, to: [1264, 204], hum: '17l' },
     // ステージ2（段階 0。検証 154.3 と、試作 343 で測った実）：原作は 7.33 px／f で打ち出し、放されたあと画面の横 67 から 198 まで前へ出て止まる。原作の止まり方（0.5 px／f²）は本物の噴射の 20 倍なので、同じ速さで打ち出すと止まりきれず画面の右の端に当たる。
@@ -67,7 +67,7 @@ const GM = (function () {
     'v:1': { ride: DECK, push: { at: [67, 122], up: 22, len: 266, v: 6.7, se: '28' }, hold: 12, stop: 198 },
     // 場面 12：艦の打ち出し機。原作は 286 から 507 まで押し、7.9 px/f で放して、縦 130 のまま 682 まで飛んで操作が戻り、落ちて 864 に着き、915 で止まる（検証 335.1・473.3。実）。試作は摩擦だけで止まり長く滑るので、止まる所が合うように、着く所 to を 825 にする【案】。放してから 682（fly）までは、敵の機体と同じ操縦 chasePad が噴射で高さと速さを保つ
     //  ride（試作 466。実：v12open.py。艦の場所は奥の面の送り $08B0・$08B4）：傷ついた艦が左上から落ちてきて 150 f で床に着き（音 19）、滑って 232 f で止まる。味方 1 機が先に出る。lift【案】：原作は 49 f・49 px。試作の自機は宙で脚が伸び、そこまで下げると艦の下の床に足が着くので、6 px 浅い（出る f は同じ）。試作の 0 f は、原作の画面が明るくなって艦が動き出す所（始まりの処理から 100 f）
-    'v:12': { ride: { way: [[150, [2.49, 0], [0, 0.0118]], [232, [2.49, 0], [-0.0063, 0]], [322, [0, 0]]], lift: [43, 1], mates: [241], ram: { at: [150], se: '19' }, boom: { span: [150, 398, 23], spread: [256, 0], se: '' }, hit: [0, 81], se: '26', cam: 51,
+    'v:12': { ride: { way: [[150, [2.49, 0], [0, 0.0118]], [232, [2.49, 0], [-0.0063, 0]], [322, [0, 0]]], lift: [43, 1], mates: [241], ram: { at: [150], se: '19' }, wake: [[0, 398, 'shipsmoke', -206, -2], [150, 398, 'shipfire', -206, -2]], hit: [0, 81], se: '26', cam: 51,
       ship: { vart: 's12ship', artOff: [-204, -5], hb: [-196, 392, 2, 90] }, mate: { vart: 's1mate', artOff: [-14, -14], hb: [-14, 28, -14, 35] } },
       push: { at: [286, 130], up: 26, len: 221, v: 7.9, se: '28' }, fly: 682, to: [825, 188] },
     // レイノス 3 面目・4a（どちらも無重力）：シャトルから出る（$2154・$21E2。検証 335.2。4a の横 160 は原作の画面の値で、地図の絵の艦は画面より 59 px 右にある（`l4off.py`。実））。原作は 3 面目が 64 f で 160 px、横 3 px/f から 2 px/f へ遅くなりながら、4a は 48 f で 48 px、横 1 px/f。
@@ -121,8 +121,8 @@ const GM = (function () {
   // 艦に乗って入る間の 1 拍：艦・自機・味方を、同じ艦の速さで運ぶ。飾り（艦と味方）は描くだけの並び w.deco に置く。終わったら q.ride を消し、次の拍から push
   function rideTick(w, q, se) { const r = q.ride, R = q.E.ride, S = STAGES[w.stage], { px: PX, fps: F, vpf } = A.gameUnits(S.game), m = w.m, V = f => wayV(R.way, f), up = f => (f >= 0 && f < R.lift[0] ? R.lift[1] : 0), end = R.way[R.way.length - 1][0], f0 = r.t, f = r.t += DT * F, hit = n => f0 < n && f >= n, v = V(f0), n = DT * F, P = q.E.push;
     r.ship.x += v[0] * n * PX; r.ship.y -= v[1] * n * PX; A.shiftV(w, v[0] * vpf - m.vx, (up(f0 - end) - v[1]) * vpf + A.getG() * DT - m.vy);   // 床が重さを支える
-    const at = R.hit && [r.ship.x + R.hit[0] * PX, r.ship.y - R.hit[1] * PX];   // ram・boom の無い乗り物は、止まっているシャトル（レイノス）
-    if (R.ram) for (const t of R.ram.at) if (hit(t)) se.push(R.ram.art ? ['boom', ...at, 0, 0, R.ram.art, R.ram.se] : R.ram.se); if (R.boom) { const { span: [a, b, k], spread: d, se: id } = R.boom; if (f >= a && f <= b && Math.floor(f / k) > Math.floor(f0 / k)) se.push(['boom', ...at, d[0] * PX, d[1] * PX, null, id]); }
+    const at = R.hit && [r.ship.x + R.hit[0] * PX, r.ship.y - R.hit[1] * PX];   // ram の無い乗り物は、止まっているシャトル（レイノス）
+    if (R.ram) for (const t of R.ram.at) if (hit(t)) se.push(R.ram.art ? ['boom', ...at, 0, 0, R.ram.art, R.ram.se] : R.ram.se); for (const [a, b, row, x, y] of R.wake || []) if (f >= a && f <= b && Math.floor(f) > Math.floor(f0)) A.trail(w, A.TRAIL[row], Math.floor(f), r.ship.x + x * PX, r.ship.y + y * PX);   // wake：［始まり f, 終わり f, 飾りの行（sim.js の TRAIL）, 艦からのずれ 横, 上 px］
     for (const t of R.mates) { if (hit(t)) { const e = rideDeco(R.mate, r.ship.x, r.ship.y - R.lift[0] * R.lift[1] * PX, PX); e.t = t; r.mates.push(e); (w.deco = w.deco || []).unshift(e); } if (P.se && hit(t + R.lift[0])) se.push(P.se); }
     for (const e of r.mates) { const k = f - e.t - R.lift[0]; e.x += k > 0 ? Math.min(k / P.up, 1) * P.v * n * PX : v[0] * n * PX; e.y += up(f0 - e.t) * n * PX; }
     w.deco = (w.deco || []).filter(e => !r.mates.includes(e) || (R.gone ? e.x - r.ship.x < R.gone * PX : w.st.mx(e.x) < w.st.camL + (w.st.vw || 256) + 32)); if ([end, ...R.mates].some(t => up(f - t))) q.hums.push(R.se);
