@@ -1,0 +1,8 @@
+v:0 始めのカメラ横 1268 左へ押した最小 1128 limL undefined limR undefined 地図の幅 6600 カメラの縦 51
+v:9 始めのカメラ横 545 左へ押した最小 494 limL undefined limR undefined 地図の幅 3584 カメラの縦 38
+v:10 始めのカメラ横 48 左へ押した最小 0 limL undefined limR undefined 地図の幅 4608 カメラの縦 93
+v:11 始めのカメラ横 321 左へ押した最小 0 limL undefined limR undefined 地図の幅 1536 カメラの縦 256
+v:12 始めのカメラ横 820 左へ押した最小 312 limL undefined limR undefined 地図の幅 5120 カメラの縦 0
+v:13 始めのカメラ横 0 左へ押した最小 0 limL undefined limR undefined 地図の幅 2048 カメラの縦 0
+v:14 始めのカメラ横 36 左へ押した最小 0 limL undefined limR undefined 地図の幅 512 カメラの縦 756
+v:17 始めのカメラ横 47 左へ押した最小 0 limL undefined limR undefined 地図の幅 512 カメラの縦 1280
