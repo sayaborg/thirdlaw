@@ -69,10 +69,13 @@ def sgn(p): return p - 65536 if p >= 32768 else p
 def fmt(x): return ("'%s'" % x) if isinstance(x, str) else ('%.5f' % x).rstrip('0').rstrip('.') if isinstance(x, float) else str(x)
 # 撃つ音の番号（武器の名前の頭ごと。撃って、音の頼みを見た。検証 401.1・試作 439。実）。誘導弾（MSL・RL）は撃っても音の頼みが無い。レーザーは線が出ている間、鳴り続ける
 SE = {'PUNCH_': 'a4', 'PUNCH': '83', 'S-COBRA': '16', 'G-SONIC': '75', 'G-SHOT': '90', 'G-CANNON': '8d', 'SCREEN': '82', 'MG': '90', 'GG': '89', 'SG': '8f', 'ASR': '8e', 'PR': '8d', 'L-': '74', 'NPM': '8c', 'G-VIPER': '8c', 'A1': '8b', 'C1': '8b', 'C2': '8b', 'D4': '8b', 'GL': '8b'}
+SEGAP = {'NPM': 12, 'G-VIPER': 12, 'GG-9044': 5, 'GG-9144F': 5, 'GG-XR1': 5}   # 連射の間、弾とは別の拍子で鳴る音の間 f（検証 415.3。実。ほかは 1 発ごと）
 def line(k, o):
     nm = NAME.get(k) or F[str(k)]['name']; se = next((v for q, v in SE.items() if nm.startswith(q)), None)
     if se: o['se'] = se
-    keys = ['k', 'se', 'seShot', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back']
+    g = next((v for q, v in SEGAP.items() if nm.startswith(q)), None)
+    if g: o['seGap'] = g
+    keys = ['k', 'se', 'seGap', 'seShot', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (nm, body)
 def row(k):
