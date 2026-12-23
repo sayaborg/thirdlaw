@@ -94,4 +94,19 @@ for name, srcs in (('r16body', BODY), ('r16arm', ARM)):
     t = [last(flat, s) for s in srcs]
     for m, c5 in col.items():
         im = draw(t, v1, c5, K); im.save(OUT + name + str(m) + '.png'); pos[name + str(m)] = [round((min(q[2][k] for q in t) - at[k]) / K) for k in (0, 1)]; print(name, m, im.size, pos[name + str(m)])
+# 任務 6 の止まった砲（$060A67D4。検証 483.1）：添え値 0〜4 で絵の記録（物の ＋28。$060A7450 から 14 バイトおき）が違う。砲身（物の点が軸）と、回らない台（0〜3 だけ。砲身の手前）。
+#  物 97 を自機の右 90 px・上 50 px へ運び、絵の記録を書きかえて撮る。物の点の画面の位置は romtools/leynos2_origin.py の式（検証 28・296 章）。軸は、砲の向きのちがう f 5 つの中央の値
+R19, BASE, o = (0x3C420, 0x3CA20, 0x3D140, 0x3D8C0, 0x3E640), 0x3AA60, OT + 120 * 97; long = lambda a: (e.peek16(a) << 16 | e.peek16(a + 2)) / 16
+for k, src in enumerate(R19):
+    e.load(open('/home/claude/rom/saturn_save/l2_m6_route1.st', 'rb').read()); see = {src: [], BASE: []}
+    for f in range(41):
+        pk(0x060189A8, 700); pk(o + 0x20, s16(e.peek16(P + 0x20)) + 90 * 16); pk(o + 0x22, s16(e.peek16(P + 0x22)) - 50 * 16); pk(o + 0x28, 0x060A); pk(o + 0x2A, 0x7450 + 14 * k); e.step([])
+        if f % 8 or not f: continue
+        v1, v2, cr = parse(e.save()); at = np.array([c + K * (long(a) + 1024 + d - long(b)) for c, a, b, d in zip((160, 112), (0x060189FC, 0x06018A00), (0x0602F954, 0x0602F958), obj(97)[1:])])
+        for c, p, _ in quads(v1):
+            if c['src'] in see: p0, A = way((c, np.array(p, float))); u = np.linalg.solve(A, at - p0); see[c['src']].append((abs(np.array(p).mean(0) - at).sum(), f, u, c))
+    for s, name in ((src, 'r19g%d' % k), (BASE, 'r19base')):
+        q = [min((g for g in see[s] if g[1] == f), key=lambda g: g[0]) for f in sorted({g[1] for g in see[s]})]
+        if name in pos or not q or (s == BASE and k == 4): continue
+        u = np.median([g[2] for g in q], 0); save(name, q[0][3], v1, cr); pos[name] = [-round(x) for x in u]; print('  物の点は絵の左上から', u, 'ばらつき', np.ptp([g[2] for g in q], 0))
 json.dump(pos, open(OUT + 'pos.json', 'w'))
