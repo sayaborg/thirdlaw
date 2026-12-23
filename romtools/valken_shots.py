@@ -7,7 +7,7 @@
 import os, struct
 from collections import Counter
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from emu import Emu, ROM
 from snesgfx import parse2, tile4, rgb555, obj_list, render2
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original')
@@ -19,6 +19,7 @@ SHOTS = {
     # 弾の尾（$83:9D02・9D14 の表 9D32・9D42。語 1 つ 2 f）と、隔壁の火花（$83:AA46 の表 AA58。語 1 つ 4 f）。検証 504.2・505.3、試作 553
     'v1tail': ('st_s2_gate', range(0x2DC0, 0x2DCE, 2), 1), 'v1aimtail': ('st_s2_gate', range(0x2BC0, 0x2BCE, 2), 1), 'v3spark': ('st_s3_k46', (0xA522, 0xA522, 0xA524, 0xA524, 0xA52E, 0xA52E, 0xA52E), 1),
     's2lamp': ('st_s2_k28', (0x6D2C, 0x6D2E), 1),   # 種類 28 が放したミサイルの噴射の光（$83:9C93。検証 504.2）
+    'v11spray': ('st_sc11_guns_shot', (0x2D80, 0x2D80, 0x2D80, 0x2DA0, 0x2DA0, 0x2DA2, 0x2DA2, 0x2DA4, 0x2DA4), 1), 'v14dust': ('st_sc14_play', (0x2BA4, 0x2B84, 0x2BA4), 1),   # 場面 11 の雪しぶき（$83:BA3C の表 BA4E）、場面 14 の突進の砂ぼこり（$83:C828 の表 C844）。検証 505.3
     'v17tail': ('st_sc17_play', (0x3D0C, 0x3D0C, 0x3D0C, 0x3D2C, 0x3D2C, 0x3D2C, 0x3D0E, 0x3D0E, 0x3D2E, 0x3D2E), 1),   # 芯の弾の残像（$83:CD74 の表 CD86。語 1 つ 2 f）
     # 奥行きのある粒（$82:F433。ひな形 $83:ED40・ED64・ED52。試作 547）：ステージ3 の外と場面 5 の星、場面 11 の雪
     'v0star': ('st_s0_open', (0x21CE,), 1), 'v2star': ('st_sc02_15', (0x218A,), 1), 'v5star': ('st_s5_play', (0x09CC,), 1), 'v11snow': ('st_sc11_play', (0x3D0E,), 1),
@@ -46,7 +47,7 @@ def one(P, v, n=2):
                 a, b = t % n * 8 + x, t // n * 8 + y
                 im.putpixel((W - a if v & 0x4000 else a, W - b if v & 0x8000 else b), (*rgb555(P['cg'][128 + 16 * (v >> 9 & 7) + T[y, x]]), 255))
     return im
-RIGHT = {'v3inf0', 'v3inf2', 'v12inf', 'v10hop', 'v7man'}   # 語の絵が右向きで、向きを返す物。左向きにそろえる（画面は物の向き face だけで返す。試作 434）
+RIGHT = {'v14dust', 'v3inf0', 'v3inf2', 'v12inf', 'v10hop', 'v7man'}   # 語の絵が右向きで、向きを返す物。左向きにそろえる（画面は物の向き face だけで返す。試作 434）
 def strip(name, fr):
     """コマを横に並べて 1 枚に。"""
     im = Image.new('RGBA', (sum(f.width for f in fr), fr[0].height)); x = 0
@@ -227,6 +228,19 @@ def esc8(e):
             if b & 0x8000: break
         strip('v8esc%d' % k, [im.transpose(Image.FLIP_LEFT_RIGHT)])   # 組は右向き。左向きにそろえる
 
+def groups():
+    """何枚かを組んだ飾り（検証 505.3）。v6pillar：場面 6 の落とす物が地形に当たった火の柱（$83:BF7B。下から積む絵 12 段、1 段 2 f。柱の下の端が枠のまん中）。v14muz：場面 14 の銃口の光（$83:C7DC。体のまん中が枠の右の端のまん中）"""
+    st = lambda n: parse2(open(os.path.join(ROOT, 'romdata', 'states', n + '.bin'), 'rb').read()); rom = open(ROM['v'], 'rb').read(); W = lambda a, n: struct.unpack_from('<%dH' % n, rom, 0x18000 + a - 0x8000)
+    def pillar(P, a):
+        g = Image.new('RGBA', (160, 160)); k = 0
+        while True:
+            v, q = W(a + 4 * k, 2); g.alpha_composite(one(P, v), (72, 64 - 16 * k)); k += 1
+            if q & 0x8000: return g
+    P = st('st_s6_late'); strip('v6pillar', [pillar(P, a) for a in W(0xBF8D, 24)[::2] for _ in range(2)])
+    P = st('st_sc14_play'); g = Image.new('RGBA', (80, 80))
+    for v, x, y in ((0x3B24, 1, -7), (0x3B28, 56, -19), (0x3B26, 40, -19)): g.alpha_composite(one(P, v), (x, 40 + y))
+    strip('v14muz', [ImageOps.mirror(g)])
+
 def rock6(e):
     """場面 6 の、母艦が地面をこする間に飛ぶ岩のかけら（$82:D21C。語は 4 f ごと。試作 524。検証 477.3）。絵は、場面の始めの状態から 500 f 進めた、かけらが出ている所の VRAM"""
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s6_start.bin'), 'rb').read()); [e.step(['RIGHT']) for _ in range(500)]; P = parse2(e.save()); strip('v6rock', [one(P, v) for v in (0x2984, 0x2986, 0x29A6, 0x29A4)])
@@ -308,4 +322,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e)
+    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups()

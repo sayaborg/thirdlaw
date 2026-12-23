@@ -682,7 +682,7 @@ const EMBER = [[2.12, -3.392], [3.913, -0.832], [2.828, 2.828], [1.539, 4.229], 
 function blastAdd(w, name, x, y, src = {}) { if (Array.isArray(name)) { for (const q of name) blastAdd(w, q, x, y, src); return; } const c = clockOf(w), S = BLASTS[name], F = src.dir || 1;
   for (const [row, ox, oy, vx, vy, wait, sx, sy] of S ? (typeof S === 'function' ? S(w) : S) : [[name, 0, 0, 0, 0]]) { const B = BLAST[row], sp = n => n ? rnd(w) * n : 0; w.blasts.push({ B, x: x + F * (ox + sp(sx)) * B.px, y: y + (oy + sp(sy)) * B.px, vx: vx + (src.vx0 || 0), vy, c: c + (wait || 0), t: 0, n: 0, d: Object.assign({ eJ: src.eJ || w.dmgJ }, B.d(src)) }); } }
 //  物（s.hit が立つ）か地形に当たって消えた弾の爆発：傷の続く爆発（弾の欄 bl）か、絵だけ（boom）
-function shotBurst(w, s) { const f = Array.isArray(s.bl) ? s.bl[s.hit ? 0 : 1] : s.bl; if (f) blastAdd(w, f, s.x, s.y, { ...s, dir: Math.sign(s.vx) || 1 }); else if (s.boom) w.m.ev.push(['boom', s.x, s.y, 0, 0, null, s.boom === 1 ? undefined : s.boom]); }   // boom：1 か、その爆発の音の番号
+function shotBurst(w, s) { const f = Array.isArray(s.bl) ? s.bl[s.hit ? 0 : 1] : s.bl; if (f) blastAdd(w, f, s.x, s.y, { ...s, dir: Math.sign(s.vx) || 1 }); else if (s.boom) w.m.ev.push(['boom', s.x, s.y, 0, 0, s.hit ? null : s.boomA, s.boom === 1 ? undefined : s.boom]); }   // boom：1 か、その爆発の音の番号。boomA：地形に当たった時だけの爆発の絵（無ければ作品のふつうの爆発）
 //  爆発 1 つの傷：自機 → 味方 → 敵（all の無い行は敵だけ）。真を返すと当たった
 function blastHit(w, b) { const B = b.B, m = w.m, R = B.r * B.px; let hit = false;
   if (B.all && bodyHit(m, m.P, b.x, b.y)) { hurt(w, b.d.wd); if (B.one) return true; hit = true; }
@@ -764,7 +764,7 @@ function lwBoom(id) { return 16 * Math.cbrt(LWPN.pw[id] / 5); }
 // レイノスの装備：枠に入れた品の番号の並び（0 は空き）。15 SHIELD・16 ARMOR は撃つ武器でなく、耐久の品（解析 02。プ）：耐久の上限 ＝（16 ＋ 4 × ARMOR の数）× （SHIELD があれば 2）、SHIELD は自然回復も 2 倍。弾を防ぐ働きは無い
 //  重さ【案】：耐久 1 につき機体の重さの 1/128。枠を全部装甲にして武器を 1 つだけ持つ時（耐久 64）でも、主噴射で浮いていられる限り（1.5 ÷ 1.375 ＝ 1.09 G）から決めた
 const LARMOR = { shield: 15, armor: 16, base: 16, add: 4, mul: 2, heal: 2, mass: 1 / 128 };
-function leynosFit(gear) { const Q = LARMOR, sh = gear.includes(Q.shield), hp = (Q.base + Q.add * gear.filter(v => v === Q.armor).length) * (sh ? Q.mul : 1); return { hp: hp / Q.base, heal: sh ? Q.heal : 1, load: 1 + (hp - Q.base) * Q.mass }; }
+function leynosFit(gear) { const Q = LARMOR, sh = gear.includes(Q.shield), hp = (Q.base + Q.add * gear.filter(v => v === Q.armor).length) * (sh ? Q.mul : 1); return { plate: sh, hp: hp / Q.base, heal: sh ? Q.heal : 1, load: 1 + (hp - Q.base) * Q.mass }; }
 function leynosArms(gear = [1, 3, 13]) { return { kit: 'l', slots: gear.filter(v => LWPN.name[v]), fit: leynosFit(gear), cur: 0, use: 0, cd: 0, n: LWPN.n.slice(), rel: 0, pf: false }; }   // 始めに選べる品（得点 0 で持つ物。表 $14188）
 // ── レイノス2 の武器（解析 42。任務 1 の始めの装備を原作で撃って測った）。威力は距離（近い・中・遠い）ごと、表の威力から式で出す（解析 43）──
 // レイノス2 の自機の武器（解析 42・43）。pw：敵（装甲 0、種類 0 の弾）への傷 近・中・遠。傷 ＝ 四捨五入((表の威力 × 700 − 20000) ÷ 10000)（プ：$06033088、実：MG-120 で 82・33・12、MSL.45-A で 348）。
