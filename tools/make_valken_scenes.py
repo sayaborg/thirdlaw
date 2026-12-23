@@ -25,7 +25,7 @@ NAMES = {4: '3 アーク・ノバ（外壁・エンジン）', 5: '4 大気圏�
 HALL = [[0, -449], [448, -1], [704, 127], [960, 383]]
 FAR7 = 1188   # 場面 7 の奥の景色に足す横の px（$7E:1EC2。プ＋実）：始まりの飛んでいる間、画面の係 $82:B61D が毎 f 1 ずつ足し、操作が戻る時に 1188 で止まる（場面のあいだ変わらない。状態 st_s7_x・st_sc07_boss など）。試作は飛ぶ間も止まったあとの値
 VFAR = {4: {'main': {'pic': 'v04', 'bands': [[0, 0, 0, 0, 0]]}}, 5: {'main': {'pic': 'v05a', 'bands': []}, 'low': {'pic': 'v05b', 'bands': []}},
-        6: {'main': {'pic': 'v06', 'bands': [[0, 0, 0, 0, 0]]}, 'blast': {'pic': 'v06b', 'bands': [[0, 0, 0, 0, 0]]}}, 7: {'main': {'pic': 'v07', 'bands': [[0, 0, 0, 0, 0], [100, 1 / 8, FAR7, 1 / 16, 0], [186, 1 / 8, FAR7, 0, 0]]}},
+        6: {'main': {'pic': 'v06', 'bands': [[0, 0, 0, 0, 0]]}, 'blast': {'pic': 'v06b', 'bands': [[0, 0, 0, 0, 0]]}}, 7: {'main': {'pic': 'v07', 'bands': [[0, 0, 0, 0, 0], [100, 1 / 8, FAR7, 1 / 16, 0], [186, 1 / 8, FAR7, 0, 0]]}, 'silo': {}},
         8: {'main': {'pic': 'v08', 'bands': []}}, 9: {'main': {'pic': 'v09', 'bands': [[0, 1 / 64, 0, 0, 0], [100, 1 / 4, 0, 0, 0]]}}, 10: {'main': {'pic': 'v10', 'bands': [[0, 1 / 16, -1, 1 / 4, 0]]}}, 11: {'main': {'pic': 'v11', 'bands': [[0, 1 / 64, 0, 0, 0], [100, 1 / 4, 0, 0, 0]]}},
         12: {'main': {'pic': 'v13', 'bands': [[0, 1 / 64, 0, 0, 0], [108, 1 / 2, 0, 0, 0]]}}, 13: {'main': {'pic': 'v13', 'bands': [[0, 1 / 64, 0, 0, 0], [108, 1 / 2, 0, 0, 0]]}},
         14: {'main': {'pic': 'v14', 'bands': [[0, 1 / 4, 0, HALL, 0]]}}, 15: {'main': {'pic': 'v14', 'bands': [[0, 1 / 4, 64, HALL, 0]]}},
@@ -42,7 +42,7 @@ def clear(png):
     a = np.array(Image.open(io.BytesIO(png)).convert('RGBA')); a[(a[..., :3] == (40, 24, 56)).all(-1)] = 0; b = io.BytesIO(); Image.fromarray(a).save(b, 'PNG', optimize=True); return b.getvalue()
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
 for k in [k for k in art if k.startswith('far_v')]: del art[k]
-for k in sorted({*VSTAGE, *(q['pic'] for V in (VFAR, VFRONT) for t in V.values() for q in t.values())}): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/%s.png' % VSTAGE.get(k, 'valken_far_' + k[1:])), 'rb').read()).decode()
+for k in sorted({*VSTAGE, *(q['pic'] for V in (VFAR, VFRONT) for t in V.values() for q in t.values() if q)}): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/%s.png' % VSTAGE.get(k, 'valken_far_' + k[1:])), 'rb').read()).decode()
 # 物より手前に出る所の型紙（romtools/valken_front.py。検証 411.2）：pri_<地図の絵の名前>。地図の絵を作りかえる場面 7 は、同じ作りかえをする（下の wide7）
 for k in [k for k in art if k.startswith('pri_') and not k.startswith('pri_vs2')]: del art[k]
 front = lambda n: Image.open(os.path.join(root, 'assets/original/bg/valken_front_%02d.png' % n)).convert('RGBA')
