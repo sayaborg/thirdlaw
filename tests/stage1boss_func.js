@@ -35,22 +35,22 @@ const out = [];
 }
 console.log(out.join('\n'));
 // ステージ1 の砲台（種類 0x0A）の耐久力：画面と同じ道（play）で作った世界で、原作の 72（KINDS._.hp）が入っているか（検証 114。試作 281。前は undefined で壊せなかった）
-{ const { play } = require('./world.js'), w = play('v:0'), t = w.enemies.filter(e => e.type === 'turret'), ok = t.length > 0 && t.every(e => e.hp === 72 && e.hp0 === 72);
-  console.log((ok ? 'ok  ' : 'NG  ') + 'ステージ1 の砲台：' + t.length + ' 個、耐久 ' + [...new Set(t.map(e => e.hp))].join('・') + '（原作 72）'); }
+{ const { play } = require('./world.js'), w = play('v:0'), t = w.enemies.filter(e => e.type === 'turret'), ok = t.length > 0 && t.every(e => e.hp === 73 && e.hp0 === 73);
+  console.log((ok ? 'ok  ' : 'NG  ') + 'ステージ1 の砲台：' + t.length + ' 個、耐久 ' + [...new Set(t.map(e => e.hp))].join('・') + '（原作 72。負になるまで倒れないので、要る傷は 73。試作 456）'); }
 // 砲台の数えと狙い・戻ってくること（検証 149・150。試作 291）：1 基が 240 f に 1 発、2 基は 32 f ずれる。弾は砲の向き（1 f に 1/256 周回る）へ 2.5 px/f。壊れると上へ去り、160〜223 f 待って耐久 72 で戻る
 { const w = mk(), m = w.m, s = w.st; w.god = true; meet(w); run(w, 0.5, () => ({})); const PX = S.PXM, VPF = S.gameUnits('v').vpf, seen = new Set(), at = [[], []]; let f = 0, vbad = 0;
   for (; f < 800; f++) { const c0 = s.guns.map(g => g.c); run(w, 1 / 60, () => ({})); s.guns.forEach((g, k) => { if (g.c < c0[k]) at[g.side > 0 ? 1 : 0].push(f); }); for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (Math.abs(Math.hypot(q.vx, q.vy) / VPF - 2.5) > 1e-6) vbad++; } }
   const gap = a => a.slice(1).map((v, k) => v - a[k]), okN = at.every(a => a.length >= 3 && gap(a).every(v => v === 240)) && Math.abs(at[1][0] - at[0][0]) === 32;
   const g = s.guns[0], a0 = g.a8; run(w, 1 / 60, () => ({})); const turn = Math.abs(((g.a8 - a0 + 128) % 256 + 256) % 256 - 128);
   g.hp = -1; S.felled(w, g); let back = -1, up = -1; for (let k = 0; k < 600 && back < 0; k++) { run(w, 1 / 60, () => ({})); if (up < 0 && g.fall === 2) up = k; if (up >= 0 && !g.fall) back = k - up; }
-  const ok = okN && vbad === 0 && turn <= 1 && s.guns.includes(g) && g.hp === 72 && back >= 160 && back <= 224;
+  const ok = okN && vbad === 0 && turn <= 1 && s.guns.includes(g) && g.hp === 73 && back >= 160 && back <= 224;
   console.log((ok ? 'ok  ' : 'NG  ') + '砲台の数え：撃った f ' + at.map(a => a.join('・')).join(' / ') + '（1 基 240 f に 1 発、2 基のずれ 32）、速さの違う弾 ' + vbad + '、1 f の回り ' + turn + '/256、壊れて上へ出てから ' + back + ' f で耐久 ' + g.hp + ' で戻った（原作 160〜223）'); if (!ok) process.exitCode = 1; }
 // 付属物（検証 347.3。試作 371）：本体の 32〜64 px 下を 256 f で往復し、受けた傷を本体へ渡す。本体の耐久が 1 回尽きると外れて落ち、地形に触れて消える
 { const w = mk(), s = w.st, PX = S.PXM; w.god = true; meet(w); run(w, 0.5, () => ({})); const b = s.boss, a = s.pod, d = [];
   for (let f = 0; f < 600; f++) { run(w, 1 / 60, () => ({})); d.push(Math.round((b.y - a.y) / PX)); }
   const lo = Math.min(...d), hi = Math.max(...d), at = d.map((v, i) => v === lo && d[i - 1] !== lo ? i : -1).filter(i => i > 0), h = b.hp; S.harmEn(w, a, 100); const pass = h - b.hp;
   S.harmEn(w, a, b.hp + 1); let f = 0, up = 0; const y0 = a.y; for (; f < 600 && s.pod; f++) { run(w, 1 / 60, () => ({})); up = Math.max(up, (a.y - y0) / PX); }
-  const ok = lo === 32 && hi === 64 && at[1] - at[0] === 256 && pass === 100 && b.ph === 2 && b.hp === 1000 && !s.pod && !w.enemies.includes(a);
+  const ok = lo === 32 && hi === 64 && at[1] - at[0] === 256 && pass === 100 && b.ph === 2 && b.hp === 1001 && !s.pod && !w.enemies.includes(a);
   console.log((ok ? 'ok  ' : 'NG  ') + '付属物：本体の ' + lo + '〜' + hi + ' px 下を ' + (at[1] - at[0]) + ' f で往復（原作 32〜64・256）、傷 100 で本体が減る量 ' + pass + '、尽きて ' + b.ph + ' 段目（耐久 ' + b.hp + '）、外れて ' + up.toFixed(0) + ' px 上がり ' + f + ' f で消えた（原作 63 f）'); if (!ok) process.exitCode = 1; }
 // 出る時（試作 412）：上の道で画面が右へ進み、配置表の点 (5488, 256) が画面の帯（横 272〜303）に入った時に出る。低い道（壁の手前の床）では出ない
 { const go = (y, x0, x1) => { const w = mk(), m = w.m, s = w.st; for (let x = x0; x <= x1; x += 2) { m.x = S1B.X(x); m.y = S1B.Y(y); S1B.step(w, 1 / 60); if (s.on) return 5488 - s.camL; } return null; };

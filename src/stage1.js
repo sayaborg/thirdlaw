@@ -9,8 +9,8 @@ const stage1Ground = (s, PX) => (typeof module !== 'undefined' ? require('./fiel
 // 敵と物：原作の配置表（objs の [種類, x, y, 副番号]）のうち、下の表の種類を置く。dy：置く高さ（足もとからの px）。耐久力は原作。
 //  砲台の絵は地図に描かれていて、壊れるとますが書きかわる（中身の欄 brk。検証 407.2。足場の上の 9 台（副番号 4）は、足場にも 48 px の穴が空く。〔訂正 試作 443〕前は壊れた所を黒く塗るだけだった）。原作の種類 0A 固定砲台・1A 盾持ちの歩く敵・10 敵メカ（vgun：原作の武器。試作 191。sim.js の vGun）・18 円盤・0E 箱（sub：中身の副番号）
 function stage1Enemies(PX) {
-  const VO = typeof module !== 'undefined' ? require('./sim.js').vOff : vOff, KS = typeof module !== 'undefined' ? require('./sim.js').KINDS : KINDS, VK = typeof module !== 'undefined' ? require('./sim.js').vKind : vKind;   // 物の種類の表（sim.js）。砲台の耐久力は KINDS._.hp（原作 72）。〔訂正 試作 281〕前は B.enHp を読んでいたが、段階 3 の整理で無くなり undefined だった（検証 114）
-  const K = { 0x0A: { type: 'turret', dy: 0, hp: KS._.hp, sub: 1 }, 0x1A: { type: 'walker', dy: 24, hp: KS.walker.hp }, 0x10: { type: 'suit', dy: 24, hp: KS.suit.hp, vgun: 1 }, 0x18: { type: 'saucer', dy: 0, hp: 1 }, 0x0E: { type: 'box', dy: 9, hp: 1, sub: 1 } };
+  const VO = typeof module !== 'undefined' ? require('./sim.js').vOff : vOff, KS = typeof module !== 'undefined' ? require('./sim.js').KINDS : KINDS, HP = typeof module !== 'undefined' ? require('./sim.js').needHp : needHp, VK = typeof module !== 'undefined' ? require('./sim.js').vKind : vKind;   // 物の種類の表（sim.js）。砲台の耐久力は KINDS._.hp（原作 72）。〔訂正 試作 281〕前は B.enHp を読んでいたが、段階 3 の整理で無くなり undefined だった（検証 114）
+  const K = { 0x0A: { type: 'turret', dy: 0, hp: HP('v', KS._.hp), sub: 1 }, 0x1A: { type: 'walker', dy: 24, hp: KS.walker.hp }, 0x10: { type: 'suit', dy: 24, hp: KS.suit.hp, vgun: 1 }, 0x18: { type: 'saucer', dy: 0, hp: 1 }, 0x0E: { type: 'box', dy: 9, hp: 1, sub: 1 } };
   return S1DATA.objs.map((o, i) => { if (!K[o[0]]) return null; const k = K[o[0]], e = { type: k.type, x: (o[1] - S1MAP.at[0]) * PX, y: (S1DATA.py0 - (o[2] + k.dy)) * PX, hp: k.hp, ...VK(o[0]) };
     if (k.vgun) Object.assign(e, { vgun: k.vgun, off: VO(i) }); if (k.sub) e.sub = o[3]; const b = S1DATA.brk && S1DATA.brk[i]; if (b) e.brk = [{ rows: b }]; return e; }).filter(e => e);
 }

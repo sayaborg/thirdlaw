@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, pxBoxes, vKind, vAim, rnd, airK, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { KINDS, needHp, hpOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, pxBoxes, vKind, vAim, rnd, airK, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -36,7 +36,7 @@ const S3 = (function () {
     return s;
   }
   const view = w => cam(w, Infinity);   // 画面を今の自機の所へすぐ合わせる
-  const mk = (type, hp, box, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hb: A.pxBoxes(box, PX), vx: 0, vy: 0, t: 0, cd: 0 }, o);
+  const mk = (type, hp, box, o) => Object.assign({ ext: 1, type, ...A.hpOf('v', hp), hb: A.pxBoxes(box, PX), vx: 0, vy: 0, t: 0, cd: 0 }, o);
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);   // id：原作の会話の番地
   // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに出す（頁の時間は会話の係 src/talk.js）。原作の文がある版だけ
   //  ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）と、場面 SC の会話の表（比べる値 v は {clock, camX, camY}）
@@ -107,7 +107,7 @@ const S3 = (function () {
 
   function spawn(w, o, i) {
     const s = w.st, E = w.enemies, k = o[0], x = s.X(o[1]), y = s.Y(o[2]), n = E.length;
-    if (k === 0x0A) E.push({ type: 'turret', x, y, hp: 72, hp0: 72, sub: o[3], art: 'barrel', brk: [{ rows: s.d.brk[i] }] });                         // 砲台（ステージ1 と同じ物。間隔と向きの範囲は副番号で決まる）
+    if (k === 0x0A) E.push({ type: 'turret', x, y, ...A.hpOf('v', A.KINDS._.hp), sub: o[3], art: 'barrel', brk: [{ rows: s.d.brk[i] }] });                         // 砲台（ステージ1 と同じ物。間隔と向きの範囲は副番号で決まる）
     else if (k === 0x0E) E.push({ type: 'box', x, y: s.Y(o[2] + 9), hp: 1, hp0: 1, init: s.sc === 'out' ? 1 : 0, sub: o[3] });
     else if (k === 0x3A) E.push(mk('rail', 280, [], { x, y, ph: 0, art: 's3rail', fr: 0 }));                                    // レールの発射機
     else if (k === 0x3E) E.push(mk('e3e', 180, [24, 24], { x, y, art: 's3e3e', tx: x, ty: y }));                                       // 敵機

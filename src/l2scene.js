@@ -3,7 +3,7 @@
 (function () {
   const node = typeof module !== 'undefined';
   const V = node ? require('./vscene.js') : VS;
-  const { A, T, D, VM, CV, PX, FPS, VPF, SCN, say, rnd, mk, P7 } = V.kit;
+  const { A, T, D, VM, CV, PX, FPS, VPF, SCN, say, rnd, mkOf, P7 } = V.kit, mk = mkOf('l2');
   // ねらう向き（$060207E6 → $060045C8。検証 195。プ＋実：弾の向き r11＋12 は全部 4 の倍数）：1 周 1024 の 4 きざみ＝256 方向、象限の中で横の軸の側へ切り捨て（いちばん大きいずれ 1.4°）。
   //  自機・的への向きはみなこれを通す。〔訂正 試作 303〕前は丸めなかった【未】（銃 109 だけ 4 きざみに四捨五入していた）
   const L2AIM = 256, l2dir = (dx, dy) => VM.aimDir(dx, dy, L2AIM, true);

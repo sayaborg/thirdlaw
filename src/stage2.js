@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { needHp, hpOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -59,7 +59,7 @@ const S2 = (function () {
   // 触れる物：相手の箱（中心から横 ±hx・縦 ±hy px）と自機の胴体の形が重なるか（sim.js の touchMe。設計の見直し 24）。〔訂正〕前は原作の自機の箱 ±10・±20 を足した決まった数（試作 216）
   const box = (e, hx, hy) => [e.x - hx * PX, e.y - hy * PX, e.x + hx * PX, e.y + hy * PX];
   const touch = (w, e, hx, hy) => A.touchMe(w, box(e, hx, hy));
-  const mk = (s, type, hp, box, o) => Object.assign({ ext: 1, type, hp, hp0: hp, hb: A.pxBoxes(box, PX), vx: 0, vy: 0, age: 0, x: 0, y: 0, cd: 0 }, o);
+  const mk = (s, type, hp, box, o) => Object.assign({ ext: 1, type, ...A.hpOf('v', hp), hb: A.pxBoxes(box, PX), vx: 0, vy: 0, age: 0, x: 0, y: 0, cd: 0 }, o);
   // 物理の機体（段階 4）：種類 $1E・$22・$28 は、原作の決まり（MOVE の行）で動く画面の位置と速さ（e.sx・e.sy・e.vx・e.vy。px と px／f、縦は下が正）をそのまま計画として進め、
   //  機体はその計画の位置と速さ（画面の動く速さ s.cv を足した世界の値）を、共通の操縦 chasePad で追う（自機と同じ無重力の噴射口。値の組 v30・v34・v40 は噴射が原作の加速から）。
   //  機体の位置 e.x・e.y は物理が決める（place で計画の位置へ置かない）。弾は機体の位置から出る。計画の世界の位置は e.plan（tools/plan_gap.js が離れ方を測る）
@@ -148,8 +148,8 @@ const S2 = (function () {
       //  段 1：左へ毎 f away.a px／f² ずつ速くなって去る（消えるのは下の OUT2）。撃たず、ぶつける決まりも無い（撃つと得点の的）
       //  〔訂正 試作 408〕縦の目標は、段 0 では出た高さ（＋38 の始めの値。$AE46 は自機の縦を写す $AEBB をとばす）。前は段 0 から自機の縦を追っていた。〔訂正 試作 343〕前は速さ 0・目標は今の位置だった
       if (e.ph === 0 && e.age > E28.wait) { const K = E28.away;
-        const r = mk(s, 'e28m', e.hp, MIS.box, { sx: sx(s, e.x), sy: sy(s, e.y), vx: E28.v, vy: e.vy, tx: E28.x, ph: 1, pts: e.pts, kc: e.kc }); place(s, r); w.enemies.push(r);
-        Object.assign(e, { ph: 1, hp: K.hp, hp0: K.hp, pts: K.pts, kc: 0 }); }
+        const r = mk(s, 'e28m', 0, MIS.box, { hp: e.hp, hp0: e.hp0, sx: sx(s, e.x), sy: sy(s, e.y), vx: E28.v, vy: e.vy, tx: E28.x, ph: 1, pts: e.pts, kc: e.kc }); place(s, r); w.enemies.push(r);
+        Object.assign(e, { ph: 1, ...A.hpOf('v', K.hp), pts: K.pts, kc: 0 }); }
       if (e.ph === 0) tow(e, VM.TOW['9CC4']); else e.vx -= E28.away.a;
       drive(s, e);
     },
@@ -199,7 +199,7 @@ const S2 = (function () {
       if (o.hom > 0) { o.hom--; const want = Math.atan2(m.x - o.x, m.y - o.y) * 128 / Math.PI; let d = ((want - o.ang + 128) % 256 + 256) % 256 - 128; o.ang += A.clamp(d, -2, 2); }
       const r = o.ang * Math.PI / 128; o.vx = Math.sin(r) * 2 * VPF + w.refVx; o.vy = Math.cos(r) * 2 * VPF;
     }
-    const b = s.boss; if (b && b.hp <= 0 && b.stages.length) { b.hp = b.hp0 = b.stages.shift(); m.ev.push(['boom', b.x, b.y]); }   // 次の段（上の BOSS_HP）
+    const b = s.boss; if (b && b.hp <= 0 && b.stages.length) { Object.assign(b, A.hpOf('v', b.stages.shift())); m.ev.push(['boom', b.x, b.y]); }   // 次の段（上の BOSS_HP）
     for (let i = E.length - 1; i >= 0; i--) if (E[i].ext && E[i].hp <= 0) { const e = E[i]; if (e.type === 'boss') win(w); E.splice(i, 1); }
   }
   // ボスの段（検証 93 章。プ＋実）：時刻表 D.boss.tt の行 [時刻, 欄, 値] を、数え b.cnt（原作の ＋12）がその時刻になったら書く。終わりの行のあとは数えを 0 にして loop 番目の行へ。
@@ -226,7 +226,7 @@ const S2 = (function () {
       if (b.aim === 'in') { b.sx += BOSS_IN.vx; b.sy = b.y0 + (Math.floor(A.rnd(s) * 256) & BOSS_IN.wob); }
       else if (b.aim !== 'grab') { seek(b); b.sx += b.vx; b.sy += b.vy; } }   // 'grab'（96〜128 f）は止まる
     place(s, b);
-    for (const r of b.rocks) if (r.hp <= 0 && !s.clear) { if (!r.dn) { r.dn = 1; r.c = Math.floor(A.rnd(s) * ROCK.back); } else if (--r.c < 0 && rockOn(b)) { Object.assign(r, { hp: ROCK.hp, hp0: ROCK.hp, gun: r.gun ^ 1, dn: 0, vx: 0, vy: 0, sx: ROCK.sx, sy: ROCK.sy0 + Math.floor(A.rnd(s) * ROCK.sy1) }); place(s, r); w.enemies.push(r); } }   // 出直す（r.c は負のまま撃つ数えになる）
+    for (const r of b.rocks) if (r.hp <= 0 && !s.clear) { if (!r.dn) { r.dn = 1; r.c = Math.floor(A.rnd(s) * ROCK.back); } else if (--r.c < 0 && rockOn(b)) { Object.assign(r, { ...A.hpOf('v', ROCK.hp), gun: r.gun ^ 1, dn: 0, vx: 0, vy: 0, sx: ROCK.sx, sy: ROCK.sy0 + Math.floor(A.rnd(s) * ROCK.sy1) }); place(s, r); w.enemies.push(r); } }   // 出直す（r.c は負のまま撃つ数えになる）
     const live = b.rocks.filter(r => r.hp > 0);
     for (const r of live) { // 岩 8 個：ボスの段の並び（rockAt）へ向かう。〔訂正 試作 271〕前は「壁（左に縦一列）と輪（半径 95 px・0.6°/f）を繰り返す。実測の並びから」。原作は表 2 つと半径 127・1/256 周/f の輪（検証 92 章）。向かう速さの決まりは下の seek
       [r.tx, r.ty] = rockAt(b, r.j); seek(r);   // 〔訂正 試作 272〕向かう速さは seek（$82:E6AF。上限なし。検証 94 章）。前は min(3, 距離 × 0.08)【仮】
@@ -244,7 +244,7 @@ const S2 = (function () {
   //  飛ぶ間は耐久力 hp・箱 MIS.box で敵の並びにいて、横の速さを毎 f acc 減らす（縦は動かない）。画面の横 out 未満へ出る・自機に触れる（傷 dmg。押す力は無い）・壊れる、で待ちへ戻る（数え 0）。
   //  〔訂正 試作 286〕前はボスの段 1 で 1000 f ごとに種類 $28 の機体（耐久 50）をボスの位置から出していた。原作にその処理は無い
   const POD = { wait: 291, far: 368, x: 272, vx: -2, down: 48, acc: 0.0625, hp: 50, out: -24, dmg: 12 };
-  const podFly = (w, p, x, y, vx) => { Object.assign(p, { ph: 2, sx: x, sy: y, vx, hp: POD.hp, hp0: POD.hp }); place(w.st, p); w.enemies.push(p); };
+  const podFly = (w, p, x, y, vx) => { Object.assign(p, { ph: 2, sx: x, sy: y, vx, ...A.hpOf('v', POD.hp) }); place(w.st, p); w.enemies.push(p); };
   const podWait = p => { if (p.hp > 0) p.hp = -1; p.ph = 0; p.c = 0; };   // 敵の並びからは hp ≦ 0 で外れる（tick の最後）
   function pod(w, b, psx, psy) { const s = w.st, p = b.pod, P = POD;
     if (p.ph === 0) { if (p.c > 0) { p.c--; return; }
