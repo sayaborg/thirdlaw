@@ -19,7 +19,7 @@ COMMON = {0x40, 0x45, 0x83, 0x88}
 ALIAS = {}
 # 票では決まらなかったので、実機で 1 回戦ずつ撃って進めた状態（l2_duelN_m3_r1〜5.st）から、その回の相手の色の組だけを描いた絵を使う（任務 3 の試合の相手）
 MANUAL = {(3, '60A013C'): 'm3_duel_r1', (3, '60A457C'): 'm3_duel_r2', (3, '60A1CA8'): 'm3_duel_r3', (3, '60A5BBC'): 'm3_duel_r4', (3, '60A7810'): 'm3_duel_r5',
-          # 最後の敵：romtools/leynos2_boss_art.py が、物体の表に直接出して撮った絵（解析 18 の 15 章。任務 2 は色が正しいか未確認）
+          # 最後の敵：romtools/leynos2_boss_art.py が、物体の表に直接出して撮った絵（解析 18 の 15 章）。任務 2・5 は romtools/leynos2_boss_pic.py が、本来の場所の状態から撮った絵（試作 433）
           (1, '60A4924'): 'm1_boss_60A4924', (2, '60A5D58'): 'm2_boss_60A5D58', (5, '60A1CA8'): 'm5_boss_60A1CA8',
           (1, '60A05D4'): 'm1_shift_60A05D4', (4, '60A05D4'): 'm4_shift_60A05D4', (4, '60A05D0'): 'm4_shift_60A05D0', (1, '60A4190'): 'm1_boss_60A4190', (2, '60A4190'): 'm1_boss_60A4190', (6, '60A66C4'): 'm6_shift_60A66C4', (6, '60A37A4'): 'm6_shift_60A37A4', (6, '60A8764'): 'm6_boss_60A8764', (6, '60A8448'): 'm6_boss_arm', (6, '60A85C4'): 'm6_boss_arm', (6, '60A869A'): 'm6_boss_arm', (2, '60A1D50'): 'm2_boss_60A1D50', (2, '60A862C'): 'm2_boss_60A862C', (4, '60A4A84'): 'm4_boss_60A4A84',
           # 味方の艦の砲台（試作 413）：回していない右向きの 1 枚（romtools/leynos2_gun_art.py）。画面が砲の向きに回すので、左向きにはそろえない
@@ -27,7 +27,7 @@ MANUAL = {(3, '60A013C'): 'm3_duel_r1', (3, '60A457C'): 'm3_duel_r2', (3, '60A1C
           # 味方（試作 389）：任務 2 の人型の絵は 2 機が重なって写っているので、同じ機体の任務 1 の絵。任務 6 の足で歩く形 r32 は、飛ぶ形 r25 と同じ色の組（票 31）で同じ機体
           (2, '60A9F00'): 'm1_p48_060A746C', (6, '60AC5B0'): 'm6_p48_060A9684'}
 # 右向きに撮れた絵（目で見て決めた。試作 389）：art.json の絵は左向きにそろえるので、横を返して入れる
-RIGHT = {'m1_p49_060AA8F8', 'm2_p49_060AD414', 'm6_p48_060A9684', 'm6_p49_060AE860'}
+RIGHT = {'m2_boss_60A5D58', 'm5_boss_60A1CA8', 'm1_p49_060AA8F8', 'm2_p49_060AD414', 'm6_p48_060A9684', 'm6_p49_060AE860'}
 def png(name):
     if name not in RIGHT: return 'data:image/png;base64,' + base64.b64encode(open(d + name + '.png', 'rb').read()).decode()
     b = io.BytesIO(); Image.open(d + name + '.png').transpose(Image.FLIP_LEFT_RIGHT).save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()

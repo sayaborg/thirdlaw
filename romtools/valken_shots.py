@@ -47,6 +47,8 @@ def strip(name, fr):
 VUL = {1: 0x2040, 2: 0x2042, 3: 0x2060}
 SMOKE = (0x24A8, 0x64A8, 0x24AA, 0x64AA, 0x24AC, 0x64AC); FIRE = (0x24C0, 0x24C4, 0x24C8, 0x24CC)
 CLOUD = (0x34C0, 0x34C4, 0x34C0, 0x34C4, 0x34C0, 0x34C8, 0x34C4, 0x34C0, 0x34C4, 0x34C0, 0x34C8, 0x34C4, 0x34C8, 0x34CC, 0x34C8, 0x34CC)   # ミサイル L3 の雲の 8 つの炎（$82:9A6E、コマの表 $83:8A38、1 コマ 2 f）
+#  爆発 1 つ（$82:9D80。32×32 px、1 コマ 4 f × 9。検証 391.1）
+BOOM = (0x34C0, 0x34C4, 0x34C0, 0x34C8, 0x34C4, 0x34C8, 0x34CC, 0x34C8, 0x34CC)
 def arm(e, k, lv):
     """ステージ5 の始めで武器 k（0 VULCAN〜4 NAPALM）をレベル lv で持つ。返す値：1 f 進める step。"""
     put = lambda a, v: [e.data.memory.assign(0x7E0000 + a + i, '|u1', v >> 8 * i & 255) for i in (0, 1)]
@@ -116,7 +118,7 @@ def own(e):
         print('LASER', lv, beam(arm(e, 1, lv), e, lv))
     step = arm(e, 2, 1); [step(['Y'] if i < 4 else []) for i in range(12)]; P = parse2(e.save()); rom = open(ROM['v'], 'rb').read(); T = struct.unpack_from('<16H', rom, 0x1859D)
     strip('vmis_dir', [one(P, T[(8 - i) % 16]) for i in range(16)]); strip('vmistail', [one(P, v) for v in SMOKE for _ in range(2)])
-    strip('vcloud', [one(P, v, 4) for v in CLOUD for _ in range(2)])
+    strip('vcloud', [one(P, v, 4) for v in CLOUD for _ in range(2)]); strip('vboom', [one(P, v, 4) for v in BOOM for _ in range(4)])
     step = arm(e, 4, 1); [step(['Y'] if i < 4 else []) for i in range(12)]; P = parse2(e.save()); strip('vnaptail', [one(P, v, 4) for v in FIRE for _ in range(4)])
 
 if __name__ == '__main__':
@@ -126,10 +128,18 @@ if __name__ == '__main__':
         while not any(P[st]['cg'][129:]): e.step(); P[st] = parse2(e.save())   # 暗くしてある状態（場面 8）は、明るくなるまで進める
         strip(name, [one(P[st], v) for v in words for _ in range(hold)])
     strip('v3frag', [one(P['st_s3_k46'], v, 4) for v in FIRE for _ in range(8)])   # ステージ3 の天井から落ちる物のかけら（$82:BF04。同じ表を 1 コマ 8 f）
+    #  人（16×16 px、語 1 つずつ 1 コマ。検証 393 章、試作 432）：歩兵 4A（副番号 0・2）と 62 は、組の ＋20 の歩く表と ＋22 の撃つ表（$83:AC4F・AC57、AC61・AC69、C2CC・C2DC）。
+    #   歩く人 48（副番号 0・2・4）は始めの語 $83:AB3B と台本 $83:AB45・AB7B・AB97 の語、吹き飛ぶ人（副番号 8）は 2B20 と 2B28。場面 10 の機雷は語 2DEC、うさぎ（種類 5A）は座った 2DE0 と跳んだ 2DE2
+    for name, st, words in (('v3inf0', 'st_s3_k46', (0x2B0A, 0x2B0C, 0x2B0E, 0x2B0C, 0x2B20, 0x2B2A, 0x2B4E, 0x2B44)), ('v3inf2', 'st_s3_k46', (0x2B48, 0x2B4A, 0x2B4C, 0x2B4A, 0x2B46)),
+                            ('v12inf', 'st_sc12_play', (0x2900, 0x2902, 0x2904, 0x2906, 0x2920, 0x2922)), ('v3man0', 'st_s3_k46', (0x2B60, 0x2B62, 0x2B64, 0x2B66)), ('v3man2', 'st_s3_k46', (0x2B40, 0x2B42, 0x2B26)),
+                            ('v3man4', 'st_s3_k46', (0x2B20, 0x2B0A, 0x2B0C, 0x2B0E)), ('v3blow', 'st_s3_k46', (0x2B20, 0x2B28)), ('v10mine', 'st_sc10_mid', (0x2DEC,)), ('v10hop', 'st_sc10_mid', (0x2DE0, 0x2DE2))):
+        if st not in P: e.load(open(os.path.join(ROOT, 'romdata', 'states', st + '.bin'), 'rb').read()); P[st] = parse2(e.save())
+        strip(name, [one(P[st], v) for v in words])
+    #  天井から落ちる物（$82:BEB8）と、丸い部屋の発射機（$82:C49D。向き 16 の語の表 $83:AEE2、上から右回り）。どちらも 32×32 px の 1 枚（検証 392.1）
+    strip('v3drop', [one(P['st_s3_k46'], 0x2B6C, 4)]); T = struct.unpack_from('<16H', open(ROM['v'], 'rb').read(), 0x1AEE2)
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_room.bin'), 'rb').read()); Q = parse2(e.save()); strip('v3laun_dir', [one(Q, T[(8 - i) % 16], 4) for i in range(16)])
     #  箱の中身（$82:E0FC：語は表 $83:CDD9 と、武器 0x30A6。時計の 4 f ごとに色の組を替える。試作 427）
     [strip('vit' + k, [one(P['st_s3_k46'], v ^ c) for c in (0, 0x200) for _ in range(4)]) for k, v in (('H', 0x3084), ('P', 0x3086), ('W', 0x30A6))]
-    #  ステージ3 の吹き飛ぶ人（種類 48 副番号 8。解析 85）：立っている間の語 0x2B20（実：st_s3_boss の物の枠）と、飛ばされてからの 0x2B28（ひな形 $83:AC6D）。弾ではないので場面の絵の所へ置く
-    [one(P['st_s3_k46'], v).save(os.path.join(ROOT, 'sprites', 'scene3', n + '.png')) for n, v in (('blow48', 0x2B20), ('blow48fly', 0x2B28))]
     #  場面 4 の大型機の腕（$82:C623・C641）：飛ぶ間は組 $83:B054（前に取った絵 oam_boss_arm0。爪の語 0x2DCC）、待つ・戻る間は $83:B044（爪の語 0x2DEC）。違うのは爪の 2 枚だけなので、そこを替えて作る
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s4_at_1304_920.bin'), 'rb').read()); Q = parse2(e.save()); im = Image.open(os.path.join(ROOT, 'sprites', 'scene4', 'oam_boss_arm0.png')).convert('RGBA')
     for v, y in ((0x6DCC, 65), (0xEDCC, 81)):
