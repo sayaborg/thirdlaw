@@ -36,7 +36,7 @@ for (const [nm, want] of [['MSL.45-A', [0.5, 1.13, 1.75]], ['RL-V4', [4, 24, 31]
   say(n === 12, 'MSL.47-A を 30 f おきに押し続ける：同時に ' + n + ' 発（2 発ずつなので、限り 13 の下の 12 で止まる）'); }
 // 敵の誘導弾の絵は、出した敵ごとの大きさ（原作の ＋0A。検証 27.1）で 3 つ。尾は自機のと同じ表（試作 541）
 { const T = require('../src/vscene.js').kit.l2t, fs = require('fs'), F = __dirname + '/../assets/original/art.json', art = fs.existsSync(F) && fs.readFileSync(F, 'utf8'), got = {};
-  for (const k of Object.keys(T.MSLPW)) { const { w, m, s } = mk('MG-100', 'l2:5'); T.l2msl(s, w, m.x + 9, m.y, -1, 4, T.MSLPW[k]); const e = w.enemies.find(q => q.tail === 'l2msl'); got[k] = e && e.vart; }
+  for (const k of Object.keys(T.MSLPW)) { const { w, m, s } = mk('MG-100', 'l2:5'); T.l2msl(s, w, m.x + 9, m.y, -1, 4, T.MSLPW[k]); const e = w.enemies.find(q => /^l2msl/.test(q.tail)); got[k] = e && e.vart; }
   const want = { r14: '', r14line: '', big: '', duel4: 1, r16: 1, r11: 2, r19: 2 };
   say(Object.keys(got).length === 7 && Object.keys(got).every(k => got[k] === 'l2_msl' + want[k] && (!art || art.includes('"vx_' + got[k] + '"'))), '敵の誘導弾の絵の大きさ：' + Object.entries(got).map(q => q.join(' ')).join('、')); }
 { const v = [1, 4, 5, 6, 7].filter(n => play('l2:' + n, { enter: false }).st.vac); say(v.join() === '5,6,7', '青い尾と噴射器の任務：' + v.join('・') + '（原作 5・6・7）'); }

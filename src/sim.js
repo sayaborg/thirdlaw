@@ -801,7 +801,7 @@ function chipBoom(w, b) { const K = GAME_U[w.game].chip, V = b.B.px * 60; if (!K
 // 物 e を、w.loose の 1 つとして置く時の、体の置き場：位置・下の端・向き
 function bodyAs(e, vx, vy) { const b = e.w && e.w.m, y = b ? b.y : e.y; return { x: e.x, y, th: 0, vx, vy, lo: b ? b.y - footAt(b) : -enBox(e)[1], face: e.face || -1 }; }
 // 背負う噴射器（m.pack。ヴァルケン場面 7 の終わりに付き、場面 8 の間、場面 9 で切り離すまで）
-const PACK = { v9pack: { at: [-22 * PXM, 8 * PXM], lo: 7 * PXM, acc: 20, se: '2f' } };
+const PACK = { v9pack: { at: [-22 * PXM, 8 * PXM], lo: 7 * PXM, acc: 20, se: '2f', jet: { art: 'vpackjet', at: [-12 * PXM, 4 * PXM] } } };
 //  acc：重さを支えたうえで出せる加速 [m/s²]【案】（場面 7 の終わりに、止まっている自機を 1 秒ほどで 2.5 px/f まで上げる値）。噴射器の力は重心を通るとする【案】（体を回さない）。運ばない間も、噴射で飛ぶ所（w.fly）では重さを支える（検証 498.1）。自機の噴射だけでは燃料が 5 秒ほどで尽きるので、背負う噴射器が実際に押す
 //  packPush：背負う噴射器が、点 to [m] へ、横・縦それぞれ v [m/s] までの速さで運ぶ 1 拍。点の前で止まりきれる速さ closeV まで落とす（横と縦を同時に止める分、止める力は半分ずつ）
 function packPush(w, to, v, dt) { const m = w.m, { acc } = PACK[m.pack], go = i => clamp(closeV(to[i] - [m.x, m.y][i], acc / 2, 0.1), -v[i], v[i]), c = [go(0) - m.vx, go(1) - m.vy].map(d => d / dt), k = Math.min(1, acc / (Math.hypot(...c) || 1)); shiftV(w, c[0] * k * dt, (c[1] * k + G) * dt); }
