@@ -69,10 +69,11 @@ const GM = (function () {
     //  待つのは始めの 1 回だけで、やり直しではすぐ出る（場面 0・12 の艦と同じ決まり）
     'l:3': { ride: { way: [[288, [0, 0]]], lift: [0, 0], mates: [32, 144], inside: 1, mate: LYMATE }, push: { at: [320, 488], up: 8, len: 160, v: 2 }, hold: 0 }, 'l:4a': { ride: { way: [[336, [0, 0]]], lift: [0, 0], mates: [80, 192], inside: 1, gone: 44, mate: LYMATE }, push: { at: [219, 91], up: 8, len: 48, v: 1 }, hold: 0 },
     // 場面 7（検証 468.2。プ＋実：v7sky.py）：飛んでいる艦の甲板（ステージ1 と同じ艦）から打ち出され、勝手に流れる画面（cruise）の中を約 1100 f 自分で飛び、噴射器を切り離して落ちる。
-    //  原作は、画面の横を 263 に止めたまま、奥の景色と敵だけを 4 px/f で流す。試作は本当に 4 px/f で飛んで、地図の左の外から画面の横 263 に着く。from ＝ 263 − 4 × 1121 f（放してから切り離すまで。時計 90〜1211。原作が放すのは 85）− 183（押す間に画面が進む分）。push.at は画面の横 67。
+    //  原作は、画面の横を 263 に止めたまま、奥の景色と敵だけを 4 px/f で流す。試作は本当に 4 px/f で飛んで、地図の左の外から来る。
+    //  to【案】：原作の 263 より 1100 px 手前で切り離す。原作は 90 f で落ちて地図の横 657 に着き 666 で止まるが、本物の重力では長く落ち、着いてからも滑る（検証 472.2）。着く所を手前にして、敵の置き場を通りすぎないようにする（ステージ1 の打ち出しと同じ考え方）。from ＝ to − 4 × 1121 f（放してから切り離すまで。時計 90〜1211。原作が放すのは 85）− 183（押す間に画面が進む分）。push.at は画面の横 67。
     //  v【案】：ステージ2 と同じく、前へ出る距離（stop）を原作に合わせ、自機の噴射で止まれる速さにした（原作は 7.6）。〔訂正 試作 513〕前は「縦 122 のまま 461 まで自動で飛ぶ」と読み、空の戦いが抜けていた
     'v:7': { ride: { way: [[6, [0, 0]]], lift: [44, 1], mates: [], se: '26', ship: { vart: 's1ship', artOff: [-211, -10], hb: [-93, 266, 15, 63] } },
-      push: { at: [-4337, 122], up: 25, len: 183, v: 6.98, se: '28' }, hold: 12, stop: 198, cruise: { v: 4, from: -4404, to: 263, stopY: [40, 192] }, pack: 'v9pack' },
+      push: { at: [-5437, 122], up: 25, len: 183, v: 6.98, se: '28' }, hold: 12, stop: 198, cruise: { v: 4, from: -5504, to: -837, stopY: [40, 192] }, pack: 'v9pack' },
     // 場面 8：地図の下の外から上へ飛び上がり、縦 529 で止まる（$8B7B。検証 335.1・462.3。実：横 112、縦 1064 から 535 px、始めの速さ 6.96、1 f に 0.045 遅くなる）。
     //  無重力なので、止めるのは自分の噴射（操作が戻るまでの hold f）。噴射のほうが少し強く止まる（1 f に 0.053）ので、止まる所が原作と同じになる速さ 7.55 で入れる【案】
     // 場面 9：背中に付けた噴射器で左上の外から飛んで入り、画面の (173, 90) で噴射器を切り離して落ちる（$8D3C → $84:99FB。実：128 f 飛ぶ。放してから 37 f で 97 px 下・地図で 150 px 先に着く。噴射器は自機と同じ速さで出て、重さで落ちる）。
@@ -94,7 +95,9 @@ const GM = (function () {
     if (q && !q.off) { w.refVx = w.m.vx; s.camL = c.from + s.mx(w.m.x) - s.mx(q.x0); return; }
     const top = c.v * F, v = c.slow == null || s.camL < c.slow ? top : Math.max(6, Math.sqrt(Math.max(0, top * top / (c.to - c.slow) * (c.to - s.camL))));
     s.camL += v * DT; w.refVx = v * PX; w.fly = A.getG() > 0 ? 1 : 0; if (s.camL < c.to) return;
-    s.camL = c.to; s.cruise = null; w.refVx = 0; w.fly = 0; if (w.m.pack) dropPack(w, se); }
+    s.camL = c.to; s.cruise = null; w.refVx = 0; w.fly = 0; if (c.to < 0) s.bound = [c.to, s.W, 0, null]; if (w.m.pack) dropPack(w, se); }
+  // 地図の左の外から入って来る間（bound の左が 0 より小さい間）は、画面は左へ戻らない：左の限りが、画面の左の端に付いて地図の端 0 まで進む（原作は切り離す f に、左の限りへその時の画面の横を書く。$82:B669。検証 472.2。プ）
+  const comeIn = s => { if (s && s.bound && s.bound[0] < 0) s.lim[0] = s.bound[0] = Math.min(0, Math.max(s.bound[0], s.camL)); };
   // 打ち出しの 1 拍（w.enter：off は放した印、hold は操作が戻るまでの f）。se は鳴った音の番号を入れる一覧。操作の効かない間は、押していない入力か、自動で飛ぶ操縦（fly）を返す
   // 押していない入力。撃てる乗り物の上（表 ENTER の欄 fire。場面 6 の $82:8C1E は、動く入力は読まないが撃つ処理は呼ぶ。検証 469.2。プ＋実）では、動く入力だけを消す
   const FIRE = ['fire', 'cannon', 'aimX', 'aimY'], still = (E, inp, noBrake) => ({ ...(E.fire ? Object.fromEntries(FIRE.filter(k => k in inp).map(k => [k, inp[k]])) : {}), mx: 0, my: 0, jump: false, noBrake });
@@ -241,7 +244,7 @@ const GM = (function () {
     w.sides = walls.filter((q, i) => W.on[i]); }
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || held(w) || w.over || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
     const x = m.x / PX + (s.X0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
-  function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, md && md.input ? md.input(w, go) : go, DT); cruise(w, se); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); sides(w); offScreen(w); judge(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
+  function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, md && md.input ? md.input(w, go) : go, DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); sides(w); offScreen(w); judge(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
   return { STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, offScreen, range, gearOf, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;
