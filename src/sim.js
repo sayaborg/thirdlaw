@@ -498,10 +498,12 @@ function enBoxes(en) { const L = en.hb || [kindOf(en).box]; return en.mirB && en
 const enBox = en => { const L = enBoxes(en); return L.length ? L.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) : [0, 0, 0, 0]; };   // 箱の並びを全部囲む 1 つ
 // 絵の下の端が物の位置に来る物か（位置が足もと）：機体と、箱が位置から上だけにある物。ほかの物と、箱の無い物（絵だけのシャトルなど）は、絵のまん中が位置
 function onFeet(e) { const b = enBox(e); return kindOf(e).form === 'mech' || (b[1] >= 0 && b[3] > b[1]); }
-function hitEn(en, x, y) { const PS = en.w && en.w.m && PSETS[en.pset || en.type]; if (PS) return bodyHit(en.w.m, PS, x, y);   // 物理の体を持つ機体は、自機と同じく機体の形（胴体と脚）で当たる
+// まだ戦う所に着いていない物（欄 afar：そうである間 true を返す関数）。奥から近づく・画面の下から昇って来る間は、原作の当たりの箱が空（$8026。検証 477・478）で、弾は抜け、触れても何も起きない。傷だけ受けない物（弾は止まる）は欄 inv
+const isAfar = en => !!en.afar && en.afar(en);
+function hitEn(en, x, y) { if (isAfar(en)) return false; const PS = en.w && en.w.m && PSETS[en.pset || en.type]; if (PS) return bodyHit(en.w.m, PS, x, y);   // 物理の体を持つ機体は、自機と同じく機体の形（胴体と脚）で当たる
   const dx = x - en.x, dy = y - en.y; return enBoxes(en).some(b => dx > b[0] && dx < b[2] && dy > b[1] && dy < b[3]); }
 // 敵の当たりが世界の箱 [左, 下, 右, 上]（m）と重なるか（自機の touchMe と同じ見方）
-function boxOver(en, b) { const PS = en.w && en.w.m && PSETS[en.pset || en.type]; return PS ? !!shapeBox(en.w.m, PS, b) : enBoxes(en).some(e => boxMeet([en.x + e[0], en.y + e[1], en.x + e[2], en.y + e[3]], b)); }
+function boxOver(en, b) { if (isAfar(en)) return false; const PS = en.w && en.w.m && PSETS[en.pset || en.type]; return PS ? !!shapeBox(en.w.m, PS, b) : enBoxes(en).some(e => boxMeet([en.x + e[0], en.y + e[1], en.x + e[2], en.y + e[3]], b)); }
 // 機体の当たりの形は 1 つ：胴体（値の組 PS の box と頭の点 head。胴体座標）と、脚（legPose の関節の線に太さ legR を付けた物）。自機も、物理の体を持つ敵も、弾にも触れる物にも同じ形を使う。
 //  胴体の形から：ユーザーの方針 2026-12-16（試作 218）。脚まで：ユーザーの決定 2026-12-22（検証 309 章：原作は 3 作品とも足もとまで当たる。設計の見直し 62）。しゃがむ・跳ぶの姿勢は、関節からそのまま出る
 const inAir = m => m.feet.every(f => f.st === 'AIR');   // 足が全部浮いている（原作の「空中」の印。操縦者が見る）
@@ -539,7 +541,7 @@ function shapeBox(mm, PS, b) { const q = bodyBox(mm, PS); if (boxMeet(q, b)) ret
 function touchMe(w, b) { return !!shapeBox(w.m, w.m.P, b); }
 const boxAt = (e, b = enBox(e)) => [e.x + b[0], e.y + b[1], e.x + b[2], e.y + b[3]];   // 物の箱（位置からの差）を世界の箱に。b を渡さなければ、箱の並びを囲む 1 つ
 // 物が自機に触れているか（設計の見直し 70）：物の箱（hb。弾に撃たれる箱と同じ原作の行）のどれかで見る。原作が点で見る物は touchPt
-const touchEn = (w, e) => enBoxes(e).some(b => touchMe(w, boxAt(e, b)));
+const touchEn = (w, e) => !isAfar(e) && enBoxes(e).some(b => touchMe(w, boxAt(e, b)));
 const touchPt = (w, x, y) => touchMe(w, [x, y, x, y]);
 // 弾が当たって相手を押す運動量 [N·s]（2026-12-16 案 A：作用・反作用）。砲から撃ち出す弾は、撃つときに撃った側が受けた反動と同じ運動量 p を持つ（fire・散弾・レイノスの武器が入れる）。
 // 撃つ側に反動を残さない弾（自分で飛ぶバズーカ・ミサイル、敵の砲台の弾など）は、弾のエネルギー E から 2E ÷ 速さ。光は押さない。傷（減る耐久力）は別に E で数える
@@ -614,7 +616,7 @@ function shotDmg(s, row) { if (s.pw) return armDmg(s.pw[shotStage(s)], s.pt || 0
 //   v（ヴァルケンのミサイル L2・L3。検証 320.2。プ $82:97BD）：近い順でなく、発ごとの順ぐり（s.k 発目は、縦横とも reach px の中にいる敵を並び順に数えた k 番目）。その敵がいなくなるまで替えない
 const SEEK = { l2: { jit: 128 }, v: { ring: 1, reach: 255 } };
 function seekOf(w, s) { if (!s.own) return w.m; if (s.seek && s.tgt && s.tgt.hp > 0 && w.enemies.includes(s.tgt)) return s.tgt;
-  const ok = en => en.hp > 0 && !en.ally && !en.inv && !kindOf(en).item && !(s.seek && w.sight && !w.sight(en));
+  const ok = en => en.hp > 0 && !en.ally && !en.inv && !isAfar(en) && !kindOf(en).item && !(s.seek && w.sight && !w.sight(en));
   if (s.seek && s.seek.ring) { const R = s.seek.reach * PXM, q = w.enemies.filter(en => ok(en) && Math.abs(en.x - s.x) <= R && Math.abs(en.y - s.y) <= R); return (s.tgt = q.length ? q[s.k % q.length] : null); }
   const J = s.seek ? s.seek.jit * PXM : 0, j = () => J ? (rnd(w) * 2 - 1) * J : 0; let best = null, bd = Infinity;
   for (const en of w.enemies) { if (!ok(en)) continue; const d = Math.hypot(en.x - s.x + j(), en.y - s.y + j()); if (d < bd) { bd = d; best = en; } }
@@ -1805,4 +1807,4 @@ function stepShots(w, fr, dt) {
     if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { clashMe, footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { isAfar, clashMe, footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
