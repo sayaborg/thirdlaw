@@ -386,10 +386,12 @@ const ART = /*ART*/;
       for (const r of FIELD) R(ax(r[0]), ay(r[2]), (r[1] - r[0]) / PX, (r[2] - r[3]) / PX, '#4a5246'); }
   const LIGHT = {   // 画面の明るさの決まり（場面の表の欄 light の名前 → 描き方）
     aim() { // ヴァルケン場面 10 の暗い画面（解析 45）：窓の表（$7E:6808、行ごとの左右。HDMA で $2126・$2127）の内だけ明るい。自機の銃の向きの扇形：先は自機の 14 px うしろ、軸から 8 px 離れるごとに 19 px 先まで（横向きのときの実機の表）。上下を向くと扇形も上下を向く（実機）。外側は、各色から 128 を引いた色（0 で止まる）。実機の画面で同じ岩の縁が 224 → 96。canvas に引き算は無いので、128 と明るい方を取ってから差を取る
-      const ux = Math.cos(w.m.aim), uy = -Math.sin(w.m.aim), cx = ax(w.m.x) - ux * 14, cy = ay(w.m.y) - uy * 14, wid = h => Math.max(3 * h / 8, 2.375 * h - 24), H = 500, P = [];
-      for (let h = -H; h <= H; h += 4) { const t = wid(Math.abs(h)); P.push([cx + ux * t - uy * h, cy + uy * t + ux * h]); }
-      P.push([cx + ux * 3000 - uy * H, cy + uy * 3000 + ux * H], [cx + ux * 3000 + uy * H, cy + uy * 3000 - ux * H]);
-      g.save(); g.beginPath(); g.rect(0, 0, g.canvas.width, g.canvas.height); g.moveTo(P[0][0] * Z, P[0][1] * Z); for (const q of P) g.lineTo(q[0] * Z, q[1] * Z); g.closePath(); g.fillStyle = '#808080'; for (const op of ['lighten', 'difference']) { g.globalCompositeOperation = op; g.fill('evenodd'); } g.restore(); }
+      //  明るい所は、原作の窓と同じに行ごとの左右（px 単位）で持つ。斜めの線で塗ると、縁の点だけ 2 回の塗りが半端に混ざって灰色の線になる。扇形は、銃の向きの前後の長さ ≧ 軸からの離れ × k − c（k・c は FAN の 2 組）を満たす所
+      const ux = Math.cos(w.m.aim), uy = -Math.sin(w.m.aim), cx = ax(w.m.x) - ux * 14, cy = ay(w.m.y) - uy * 14, FAN = [[3 / 8, 0], [2.375, 24]], P = v => Math.round(v * Z);
+      g.save(); g.beginPath(); for (let y = 0; y < VH; y++) { const dy = y + 0.5 - cy; let a = 0, b = VW;
+        for (const [k, c] of FAN) for (const q of [k, -k]) { const n = ux + q * uy, x = cx - (c + dy * (uy - q * ux)) / n; if (n > 1e-9) a = Math.max(a, x); else if (n < -1e-9) b = Math.min(b, x); else if (dy * (uy - q * ux) < -c) b = 0; }
+        a = Math.min(VW, Math.round(a)); b = Math.max(a, Math.round(b)); const h = P(y + 1) - P(y); g.rect(0, P(y), P(a), h); g.rect(P(b), P(y), g.canvas.width - P(b), h); }
+      g.fillStyle = '#808080'; for (const op of ['lighten', 'difference']) { g.globalCompositeOperation = op; g.fill(); } g.restore(); }
   };
   // 噴射の柱（場面 4 のエンジン、場面 7・8 のシャトル）：絵を縦にくり返し、地図の縦 top〜end の間に描く。pic コマを横に n 並べた絵、fr コマ、left 地図の横（左の端）、flow 絵を top から下へ流した px、dim 黒へ寄せた割合
   const jetPut = ({ pic, n = 1, fr = 0, left, top, end = Infinity, flow = 0, dim = 0 }, L, T, a = 1) => { const im = IMG['vx_shot_' + pic]; if (!im || !im.width) return; const pw = im.width / n, ph = im.height, y0 = Math.max(top, T), y1 = Math.min(end, T + VH), x = Math.round((left - L) * Z); if (y1 <= y0) return;
@@ -506,10 +508,7 @@ const ART = /*ART*/;
     if (cs) { camX = (cs.camL - cs.X0 + VW / 2) * PX; camY = (cs.H - GY - cs.camT) * PX; }
     else { camX += (tx - camX) * Math.min(1, dtR * 4); camY += (ty - camY) * Math.min(1, dtR * 5); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
-    const sh = shake > 0.3 ? [Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake)] : [0, 0]; if (quaking(w)) sh[1] += Math.floor(clockOf(w)) & 1 ? 1 : -1;
-    shake *= Math.pow(0.001, dtR);
-    g.translate(sh[0] * Z, sh[1] * Z);
-    g.fillStyle = '#000'; g.fillRect(-8 * Z, -8 * Z, (VW + 16) * Z, (VH + 16) * Z);
+    g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
     // 原作の背景：遠景（BG2）はカメラの 1/64（横）・1/2（縦）で動く。手前（BG1）は世界に固定
     front = null; BG[STAGES[stage].look]();   // 背景：面の表の bg（どの面も持つ）
     const gy = Math.round(ay(D.sup ? D.ys : Math.min(...m.feet.map(f => f.y))));   // 力の表示の基準の高さ：支えている足の高さ。空中では低いほうの足
@@ -544,6 +543,11 @@ const ART = /*ART*/;
       leynos: { pre: 'ly', hip: [17, 18.5], knee: [19, 23.5], ank: [16, 29], r1: 0.3805, r2: -0.4993, com: [15, 10], sc: 0.19 / PX }, // レイノス自機：順関節。絵の 1 px ＝ 19 cm なので、画面では 19÷14 倍で描く
       walker: { pre: 'e1a', hip: [8.5, 11.5], knee: [2.5, 20.5], ank: [12.5, 28], r1: -0.5880, r2: 0.9273, com: [17, 16], over: ['e1ashield', 25, 11] }, // 盾は胴体に固定、手前の脚より前
     };
+    // レイノス2 の自機 8 機（試作 523。絵と置き場は romtools/leynos2_body_art.py。実）：立ち姿の絵の置き場はどの機体も同じ。奥の脚・（盾）・上半身・手前の脚・武器・腕の順。
+    //  sc【案】：絵の脚（股関節 → 膝 → 足首）の長さが、物理の脚（ヴァルケンの寸法）と同じになる大きさ（1 px ＝ 0.165 m）。全高は 6.4 m になる（ヴァルケンは 6.0 m）
+    //  arm：elb 腕の絵の中の肘、gun 武器の絵の中の肘の位置、back 盾を構える間、手前の腕を引く px。shield：重ねる絵 [名前, 重心の位置（その絵の左上から）]
+    for (const n in L2BODY) MECH_ART['l2b' + n] = { pre: 'l2b' + n, hip: [16, 12], knee: [20.5, 18], ank: [15, 24.5], r1: 0.6435, r2: -0.7023, com: [20, 20.4], sc: 0.165 / PX,
+      arm: { elb: [5.5, 15.5], gun: [11.5, 13.5], back: 12 }, shield: [['l2b' + n + 'armf', -1, 14.4], ['l2plate', -9, 18.4]] };
     const drawSuit = en => {
       const A = MECH_ART[en.type], em = en.w.m, EP = em.P, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
       const leg = (ft, far, side) => {
@@ -552,12 +556,16 @@ const ART = /*ART*/;
         if (showJ) { PL(ax(hj[0] + dz), ay(hj[1]), ax(kx + dz), ay(ky), far ? '#7a5fa8' : '#d7a8ff', 1); PL(ax(kx + dz), ay(ky), ax(ax_ + dz), ay(ay_), far ? '#7a5fa8' : '#d7a8ff', 1); }
       };
       const ord = f2 > 0 ? [1, 0] : [0, 1];
+      const put = (k, x, y, a, px, py) => { const im = IMG[k]; if (im && im.width) spr(im, x, y, a, px, py, mir, A.sc || 1); };
+      if (A.shield && em.shield) for (const [k, px, py] of A.shield) put(k, em.x, em.y, em.th * f2, px, py);
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
+      if (A.arm) { const held = kitOf(em).held, gun = held && held(em.wv), [ex, ey] = A.arm.elb, aim = f2 > 0 ? em.aim : Math.PI - em.aim, x = fr2.elb[0] - ((em.shield ? A.arm.back : 0) + 2) * A.sc * PX * f2;   // 肘から先と武器は照準の向き、肩は肘の上（反動で後ろへ振れる）
+        if (gun) put('l2gun_' + gun, x, fr2.elb[1], aim, ...A.arm.gun); put(A.pre + 'armB', x, fr2.elb[1], aim, ex, ey); put(A.pre + 'armA', x, fr2.elb[1], Math.atan2((fr2.elb[0] - fr2.sho[0]) * f2, fr2.sho[1] - fr2.elb[1]), ex, ey); }
       if (A.over && (em !== w.m || em.shield)) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };
     // 傷を受けたあと、背景だけに赤を足す（表 LOOK の red。ここまでに描いたのは背景と地形。手前の地形にも同じだけ足す）
     const redK = lookOf().red, redN = redK && w.hurtF != null ? clockOf(w) - w.hurtF : 0, redOn = redN >= 1 && redN <= redK.n, light = w.st && LIGHT[w.st.light];   // light：画面の明るさ（場面の表の欄 light）
-    const redPut = () => { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgb(' + redK.v + ',0,0)'; g.fillRect(-8 * Z, -8 * Z, (VW + 16) * Z, (VH + 16) * Z); g.restore(); };
+    const redPut = () => { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgb(' + redK.v + ',0,0)'; g.fillRect(0, 0, cv.width, cv.height); g.restore(); };
     if (redOn) redPut();
     // 画面を暗くする（面の状態の欄 dim：色の値から引く量 0〜255。原作の画面の色の足し引きと同じ）：色を max(色, 量) にしてから量を引く
     const dimPut = n => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgb(' + n + ',' + n + ',' + n + ')'; for (const op of ['lighten', 'difference']) { g.globalCompositeOperation = op; g.fillRect(0, 0, cv.width, cv.height); } g.restore(); };
@@ -718,6 +726,9 @@ const ART = /*ART*/;
       R(ax(D.cp) - 1, gy + 7, 3, 1, '#62c8e8'); R(ax(D.cp), gy + 6, 1, 1, '#62c8e8');
       R(ax(m.x) - 2, ay(m.y), 5, 1, '#fff'); R(ax(m.x), ay(m.y) - 2, 1, 5, '#fff');
     }
+    // 画面のゆれ：描き終えた絵をまるごとずらす。ずれて空く端には、ずらす前の絵が残る（黒い線を出さない）
+    const sh = shake > 0.3 ? [Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake)] : [0, 0]; if (quaking(w)) sh[1] += Math.floor(clockOf(w)) & 1 ? 1 : -1;
+    shake *= Math.pow(0.001, dtR); if (sh[0] || sh[1]) g.drawImage(cv, Math.round(sh[0] * Z), Math.round(sh[1] * Z));
     // HUD（キャンバスの外）
     const rl = m.feet.every(q => q.st === 'RL');
     $('hSpd').textContent = Math.abs(m.vx).toFixed(1) + ' m/s（' + (Math.abs(m.vx) * 3.6).toFixed(0) + ' km/h）';

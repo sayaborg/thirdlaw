@@ -18,9 +18,9 @@ const GM = (function () {
   //  game：機体の作品（武器の一式）。pset：値の組。hpJ：耐久力 [J]（ユーザーの決定 2026-12-04：J でそろえる。weapon-scale-proposal 11 章）：
   //  ヴァルケン 256（威力 1 ＝ バルカンの 1 あたり）＝ 669 kJ、レイノス 16（1 ＝ バルカン 18）＝ 753 kJ、レイノス2 700（傷 1 ＝ L2K）＝ 1266 kJ。別の作品の面では、機体の J ÷ 面の作品の自機の J を倍率にする
   //  name：画面の名前。hp：耐久力（作品の単位。原作）。art：関節で描く部品の絵（page.html の MECH_ART の行）。pic：1 枚の絵（胴の向きに回す）。どちらも無い機体はヴァルケンの自機の部品の絵
-  const MECHS = { v: { game: 'v', name: 'ASS-117A ヴァルケン', pset: 'valken', hp: 256 }, l: { game: 'l', name: 'AS-5E3 レイノス', pset: 'leynos', hp: 16, art: 'leynos' }, l2: { game: 'l2', name: 'AS-7ES レイノス2', pset: 'l2', hp: 700 } };
+  const MECHS = { v: { game: 'v', name: 'ASS-117A ヴァルケン', pset: 'valken', hp: 256 }, l: { game: 'l', name: 'AS-5E3 レイノス', pset: 'leynos', hp: 16, art: 'leynos' }, l2: { game: 'l2', name: 'AS-7ES レイノス2', pset: 'l2', hp: 700, art: 'l2b1' } };
   const mechJ = k => MECHS[k].hp * A.GAME_U[MECHS[k].game].hit * A.DMGJ;   // 機体の耐久力 [J]
-  for (const n in A.L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', name: A.L2BODY[n][0], pset: 'l2b' + n, hp: A.L2BODY[n][2] };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
+  for (const n in A.L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', name: A.L2BODY[n][0], pset: 'l2b' + n, hp: A.L2BODY[n][2], art: 'l2b' + n };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
   // 人型の敵の機体（段階 6-3。決定 2026-12-16「人型の敵の機体も選べる」）。値の組と耐久力は敵として出る時と同じ、武器は機体の作品の一式。行は、その敵を出す所が持つ表から
   Object.assign(MECHS, { suit: { game: 'v', name: '敵メカ 種類 10（ステージ1）', pset: 'suit', hp: A.KINDS.suit.hp, art: 'suit' }, walker: { game: 'v', name: '敵メカ 盾持ち 種類 1A（ステージ1）', pset: 'walker', hp: A.KINDS.walker.hp, art: 'walker' } }, vs.mechs, l1.kit.mechs());
   // ── 面の表（面の名前 → その面の決まり）。面の名前は「作品:場面」（v:0〜v:17 ヴァルケンの場面。ステージ1〜3 は場面 0〜3、l:1〜l:8c レイノスの面、l2:1〜l2:7 レイノス2 の任務、t:zerog・t:flat 試験場。2026-12-16 案 D）。面ごとの違いは、この表と、面の進行の係（S1B・S2・S3・L1・LS・VS）にだけ置く（整理 2026-12-16）──
@@ -228,6 +228,8 @@ const GM = (function () {
   const range = w => { const s = w.st, die = A.GAME_U[w.game].die; return s.bound || (s.W && !s.cruise ? [0, s.W, 0, die && A.getG() ? null : s.H] : null); };
   // 操縦を係が持つ間：面の始まりの動き（w.enter）と、面の終わりの自動の操縦（w.held）。画面の外から入り、外へ出ていくので、画面の端の決まりを見ない
   const held = w => !!(w.enter || w.held);
+  // 倒れて床に着いている間、係の操縦は何もしない（敵の操縦者と同じ決まり。sim.js の stepSuit）。噴きつづけると、寝たまま床を滑って起きられない
+  const handsOn = (w, inp) => w.held && w.m.fallen ? {} : inp;
   function sides(w) { const s = w.st, m = w.m, P = m.P, U = w.game && A.GAME_U[w.game]; if (!U || !s) return; if (w.held) { w.sides = w.sideS = null; return; }
     const px = U.px, X0 = s.X0, hw = Math.max(-P.box[0], P.box[2]), W = w.sideS || (w.sideS = { cam: [], on: [] }), walls = [];
     const L = [1, 0], R = [-1, 0], UP = [0, -1], DN = [0, 1];   // 壁の面の向き（内側を向く）
@@ -244,7 +246,7 @@ const GM = (function () {
     w.sides = walls.filter((q, i) => W.on[i]); }
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || held(w) || w.over || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
     const x = m.x / PX + (s.X0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
-  function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, md && md.input ? md.input(w, go) : go, DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); sides(w); offScreen(w); judge(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
+  function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); sides(w); offScreen(w); judge(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
   return { STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, offScreen, range, gearOf, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;
