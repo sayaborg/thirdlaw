@@ -1,12 +1,13 @@
 // レイノス2 の滑る床（検証 364・365。設計の見直し 80）：足を離してからの平均の減速が、ふつうの床の何倍か。目標は原作の倍率（足場 1/2、任務 3 の床 1/2・足場 1/4）。node tests/l2_floor.js
 const S = require('../src/sim.js'), VS = require('../src/vscene.js'), { play } = require('./world.js');
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
+const V0 = 6;   // 減速は、どの床でも同じ 6 m/s から止まるまでで比べる（床により最高速が違うので、着いた速さから比べると別の物を比べることになる。試作 549）
 function run(grip, dash, set = 'l2') {   // 平らな床で 6 秒進み、離して止まるまで
   S.setWorld(S.G0); S.setSolids([Object.assign([-1000, 5000, 0, -10, 0], { grip })]);
   const w = S.newWorld(S.PSETS[set]), m = w.m, go = (n, i) => { for (let k = 0; k < n; k++) S.step(w, Object.assign({ mx: 0, aimX: m.x + 50, aimY: m.y }, i), 1 / 240); };
   w.enemies = []; go(240); let fell = 0; const top = () => { fell = Math.max(fell, Math.abs(m.th)); };
   for (let k = 0; k < 1440; k++) { go(1, { mx: 1, dash }); top(); }
-  const v = m.vx, x = m.x; let t = 0; while (m.vx > 0.3 && t < 20) { go(1); t += 1 / 240; top(); }
+  while (m.vx > V0) go(1); const v = m.vx, x = m.x; let t = 0; while (m.vx > 0.3 && t < 20) { go(1); t += 1 / 240; top(); }
   return { v, t, d: m.x - x, a: v * v / 2 / (m.x - x), fell };
 }
 const f = v => v.toFixed(2), scn = [1, 2, 3, 6].map(n => { const w = play('l2:' + n), g = {}; for (const r of w.st.stat) if (r.grip) g[r[4] ? '足場' : '床'] = r.grip; return [n, g]; });
