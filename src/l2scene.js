@@ -597,7 +597,7 @@
     spray: { pic: 'qzGat', shoot: (a, len) => (a < len + 8 ? ((a >> 1) + 1) % 5 : 0), wait: 180, every: 1, rec: '06039434', spot: [8, -3, 32, 8] } };
   const QZG = { 1: { ...QZB.msl, lim: [140, 512] }, 2: { ...QZB.msl, lim: [140, 512] }, 3: { ...QZB.msl, lim: [140, 512] },
     4: { ...QZB.twin, lim: [-40, 128] }, 5: { ...QZB.twin, face: -1, lim: [-128, 256] },
-    6: { pic: 'qzPod', still: 1, wait: 240, len: 180, first: 27, every: 80, rec: '060393F8', right: 64, at: [[24, -3]], lim: [0, 296], turn: [6, 8, 10, 12, 14] },
+    6: { pic: 'qzPod', wait: 240, len: 180, first: 27, every: 80, rec: '060393F8', right: 64, at: [[24, -3]], lim: [0, 296], turn: [6, 8, 10, 12, 14] },
     7: { pic: 'qzBig', wait: 360, len: 60, every: 42, rec: '0603940C', right: 128, at: [[24, 0]], lim: [-28, 168], turn: [1, 2, 3, 4, 5] },
     8: { ...QZB.pair, lim: [-40, 468] }, 9: { ...QZB.pair, face: -1, lim: [-128, 128] },
     10: { ...QZB.spray, len: 50, lim: [-40, 12], turn: [1, 2, 3, 4, 5] }, 11: { ...QZB.spray, face: -1, len: 60, lim: [-424, 256], turn: [2, 3, 4, 5, 6] },
