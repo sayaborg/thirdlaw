@@ -7,6 +7,7 @@
 実：自機の武器の絵は、積んだ物だけが任務の始めに VDP1 へ読みこまれる。枠 n の絵は、台本の番地 ＋ $2000 × n（l2_m1_play の枠 0 の SG-V20 と枠 2 の MG-120 で、弾の位置にこの番地の絵を見た）。
   --packs：$0606EA4A の積む物を書きかえて任務 1 を始め、武器の絵が入った状態（l2_pack_a.st から）を SAVE に作る（leynos2_pack.py。1 つ 40 秒）。"""
 import sys, os, struct; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from collections import defaultdict
 import numpy as np
 from PIL import Image
 from saturn_emu import Sat
@@ -18,7 +19,7 @@ e = Sat(); e.run(2)
 def state(st): e.load(open(SAVE + st + '.st', 'rb').read()); e.run(1); v1, _, cr = parse(e.save()); return v1, cr
 MAIN = state('l2_m1_play'); RAM = np.frombuffer(e.ram(), '<u2').astype('>u2').tobytes()[0x100000:]
 u = lambda a: struct.unpack('>H', RAM[a - 0x06000000:a - 0x06000000 + 2])[0]; s = lambda v: v - 65536 if v & 32768 else v; u32 = lambda a: u(a) << 16 | u(a + 2)
-def play(a, kind, st, own):
+def play(a, kind, st, own, mem=None):
     """台本 a を 1 f ぶん動かし、描く物の並び [(色, 絵の番地か None, 横, 縦, 四すみ px)] を返す。st：[数え, 色, 続きの番地]。"""
     out = []; ret = []; a = st[2] or a
     for _ in range(400):
@@ -26,9 +27,15 @@ def play(a, kind, st, own):
         if w == 0:
             if not ret: break
             a = ret.pop()
-        elif w == 0x0800 and ret: a = ret.pop()   # 呼んだ所へ戻る
+        elif w == 0x0800:   # 呼んだ所へ戻る。呼んだ所が無ければ終わり
+            if not ret: break
+            a = ret.pop()
         elif w == 0x1C1E: st[1] = u(a + 2) if u(a + 4) == 0x5A1E else st[1]; a += 6
-        elif w == 0x1003: a = go(kind == n)
+        elif w == 0x1003: a = go((kind & u(a + 2) >> 8) == n)
+        elif mem is not None and w in (0x2200, 0x2A00): q = u(a + 6) & 255; v = mem[u32(a + 2)]; a = a + 10 + (s(u(a + 8)) if (v == q if w == 0x2200 else v < q) else 0)   # 番地の 1 バイトが nn と等しい（2A00：より小さい）なら移る
+        elif mem is not None and w == 0x3601: mem[u32(a + 2)] += 1; a += 6
+        elif mem is not None and w == 0x1E00: mem[u32(a + 2)] = u(a + 6) & 255; a += 8
+        elif w in (0x6600, 0x1803): a += 4   # 音の頼み・印を消す
         elif w == 0x1007: a = go(st[0] == n)
         elif w == 0x0207: a = go(st[0] < n)
         elif w == 0x1407: a = go(st[0] != n)
@@ -44,9 +51,14 @@ def play(a, kind, st, own):
         elif w == 0x5C02: st[2] = a + 4 + s(u(a + 2)); a += 4
         else: a += {0x1000: 6, 0x3C00: 6, 0x1006: 6, 0x3000: 4}.get(w, 2)
     return out
-def sheet(name, a, kind, n, vram, base=0, own=0, skip=0, way='_rot'):
+def muzzle(kind):
+    """武器の種類 kind の銃口の光（試作 538）：1 発撃った f から、消えるまでの f ごとの描く物。台本 $060D1880 は、武器の種類 $060FB7C1 で分かれ、数え $060D0033 が 1 f に 1 進む。撃った印（物の ＋1 の 0x80）で数えが 1 に戻る。点は銃口。色の組は、先に動く手の銃の台本 $060D02B0（種類は $060FB7C5）が選んだ物のまま。"""
+    mem = defaultdict(int, {0x060FB7C1: kind, 0x060FB7C5: kind}); st = [0, 0, 0]; F = []; play(0x060D02B0, 0, st, 0, mem)
+    while not F or F[-1]: F.append(play(0x060D1880, 0 if F else 0x80, st, 0, mem))
+    return F[:-1]
+def sheet(name, a, kind, n, vram, base=0, own=0, skip=0, way='_rot', F=None):
     """n f ぶんのコマを 1 枚に。base：枠の絵の置き場のずれ。skip：始めの飛ばす f（何も描かない 1 f 目の後、ずっと同じ絵の物）。"""
-    v1, cr = vram; st = [0, 0, 0]; F = [play(a, kind, st, own) for f in range(skip + n)][skip:]; R = 8
+    v1, cr = vram; st = [0, 0, 0]; F = F or [play(a, kind, st, own) for f in range(skip + n)][skip:]; n = len(F); R = 8
     P = lambda v: (int(np.floor(v[0] + 0.5)), int(np.floor(v[1] + 0.5)))   # 左上（弾の点の画素から）
     for q in F:
         for c, t, w, h, v in q: x, y = P(v); R = max(R, -x, x + (w or round(v[2] - v[0])), -y + 1, y + (h or round(v[5] - v[1])) + 1)
@@ -105,9 +117,13 @@ if __name__ == '__main__':
     for i in range(5): im.paste(Image.fromarray(tex(v7, c7, dict(src=(0x48CC + 16 * i) * 8, w=16, h=16, colr=0x2120, pmod=0, flip=0)), 'RGBA'), (16 * i, 0))
     im.save(OUT + 'l2spark.png')
     if '--boom' in sys.argv: sys.exit()
+    # 自機の武器（--muz：銃口の光だけ）
     W = 0x060238C2 + 8   # 頭の 2 つの呼び出し（向きと置き場）は飛ばす
     for st, sl in [('l2_m1_play', {0: (0x06, 1), 1: (0x18, 7), 2: (0x02, 1), 5: (0x09, 1)}), ('l2_pack_a', {0: (0x07, 1), 1: (0x08, 1), 2: (0x20, 1), 3: (0x10, 1), 5: (0x11, 1)}), ('l2_pack_b', {0: (0x0D, 1), 1: (0x0E, 1), 2: (0x0F, 1), 3: (0x21, 1), 5: (0x12, 1)}),
                    ('l2_pack_c', {0: (0x13, 1), 1: (0x14, 1), 2: (0x15, 12), 3: (0x22, 18), 5: (0x1F, 12)}), ('l2_pack_d', {0: (0x03, 12)})]:
         vram = state(st)
-        for k, (kind, n) in sl.items(): sheet('l2w%02X' % kind, W, kind, n, vram, 0x2000 * k, skip=int(kind in (0x12, 0x13, 0x14)))
+        for k, (kind, n) in sl.items():
+            if '--muz' not in sys.argv: sheet('l2w%02X' % kind, W, kind, n, vram, 0x2000 * k, skip=int(kind in (0x12, 0x13, 0x14)))
+            if F := muzzle(kind): sheet('l2m%02X' % kind, 0, kind, 0, vram, 0x2000 * k, F=F)
+    if '--muz' in sys.argv: sys.exit()
     for kind in (0x19, 0x1A): sheet('l2w%02X' % kind, W, kind, 7, MAIN)
