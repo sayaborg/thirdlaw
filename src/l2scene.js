@@ -1111,6 +1111,7 @@
   //  空気が下へ s.airV px／拍で流れ（原作の足す速さをそのまま。段 n の目標 n/4 へ 1/256 ずつ上がる）、機体を空気の速さへ引く（sim.js の w.air。線形の抗力）。
   //  引く強さ k は、段 talk（16。原作の会話 4「落下が止められなくなる」）の流れ 4 px／拍に、自機の噴射のいちばん大きい加速 zgA でちょうど釣り合う値【案】：段 16 までは噴射で止まっていられ、そのあとは流される。
   //  空気は自機の止まる基準（w.refVx・refVy）に対して下へ流れる
+  //  色：段が 1 つ進むたびに、奥の景色（色の組 3・4）の赤を n/31、機体・弾（組 0〜2）の赤を (n >> 2)/31 だけ、元の色に足す（$0602FFAC。段 16 だけは替えない。プ＋実）。落ちるほど空が赤く燃える。s.burn＝[奥, 物] の足す赤（0〜255）
   const L2PULL = { steps: [1, ...Array(15).fill(600), ...Array(15).fill(10)], talk: 16, last: 10, v: 1 / 4, a: 1 / 256 };
   //  火花（$060350B0。検証 450.4。試作 494）：空気の流れが from px／拍 以上の間、毎 f 1 つ、自機の横 x の幅の up px 上から出て、空気といっしょに流れて life f で消える（sim.js の w.loose の light）。絵だけ。
   //   力と見た目は、どちらも流れの速さ s.airV 1 つから決まる【案】（原作は引く段の目標が 1 px／拍 以上の間出て、上へ 10 px／f で飛び、毎 f 0.5 ずつ遅くなる。原作の動きは、下への気流では起きない向き）
@@ -1199,7 +1200,7 @@
     && (!c.talk || c.talk.includes(s.tk)) && (c.quiet == null || s.f - (s.tkEnd || 0) >= c.quiet) && (!c.calm || !l2talking(s)) && (c.beats == null || s.f - st.f >= c.beats) && (c.clk == null || l2clk(s) >= c.clk) && (!c.gate || l2gate(s)) && (!c.lost || s.mineN && !s.mine.length) && (c.pts == null || s.ep >= c.pts * (s.gl || 3))
     && (!c.on || c.on.some(k => L2ON[k](s))) && (!c.off || !c.off.some(k => L2ON[k](s))) && (!c.past || c.past.some(k => s.seq[k].i >= L2DEF[s.n].seq[k].length)) && (c.foes == null || s.act.length >= c.foes); };
   const l2do = (s, w, q) => { for (const [k, to, slot] of q.to || []) { if (slot) s.movers = s.movers.filter(v => v.slot !== slot); s.movers.push({ k, to: l2ox(s, to, k < 2 ? 0 : 1), slot }); }   /* 番号の物は 1 つの枠（原作の物 7・8・9）：置くと前の物に替わる */ const tk = Array.isArray(q.talk) ? q.talk.find(r => !r.if || l2if(s, w, r.if)).n : q.talk; if (tk != null) l2talk(s, tk); if (q.fx != null) l2fx(s, w, q.fx); for (const k of q.halt || []) s.seq[k].i = -1; for (const [g, f] of q.mark || []) l2mark(s, g, f); if (q.say) say(s, q.say, 4); if (q.stop != null) s.zn.stop = q.stop;
-    if (q.flag) w.carry.flag[q.flag] = 1; if (q.pull != null) s.pull = q.pull; if (q.lose) s.lose = q.lose;   // 下へ引く段（L2PULL）、負けのわけ（任務の決まりの負け。下の結果で見る）
+    if (q.flag) w.carry.flag[q.flag] = 1; if (q.pull != null) { s.pull = q.pull; if (q.pull !== L2PULL.talk) s.burn = [q.pull * 8, (q.pull >> 2) * 8]; } if (q.lose) s.lose = q.lose;   // 下へ引く段（L2PULL）、負けのわけ（任務の決まりの負け。下の結果で見る）
     if (q.zone) { const Z = s.d.l2.zones[s.zk++]; l2load(s, Z); s.terrain(Z.rects); l2walk(s, l2mid(s)[s.zn.kax], g => l2group(s, w, g)); }   /* 区域の置き場の表と地形を読みこみ、同じ拍に k0 から今の中心までの組を処理する（検証 69 章。地形は区域の欄 rects＝原作の地図の当たり） */   // 区域の表の次を読みこむ（任務の欄 l2.zones。romtools/leynos2_m2_zone.py）
     if (q.base) s.base = { t: s.f }; if (q.clk0) s.clk0 = s.f; if (q.song) s.song = L2SONG[q.song]; if (q.scene) s.cut22 = s.f; if (q.win && !s.result) { l2fx(s, w, 0); s.result = q.win; s.endT = 0; s.endF = s.f; }
     if (q.boss) { const c = l2mid(s), B = q.boss; s.boss5 = L2F(s, w, [c[0] + B.dx, c[1], 'f', B.hp, 11, 2, 0, L2ART[s.n], B.par || 0]); s.boss5.vart = 'l2_' + (s.n - 20) + '_' + L2ART[s.n]; say(s, '大きい敵が来る', 4); }   // 最後の敵を中心から横 dx に出す（任務 5：$060A0000 の表の 11 番、添え値の型 1＝耐久力 10000。解析 55 の 9 章）
