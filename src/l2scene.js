@@ -522,11 +522,11 @@
   //  arFire：撃つ段の間の装甲（5 人目。待つ間は種類の値 36 でほとんど傷が入らず、撃つ間だけ 33。検証 355.2。プ＋実）
   // 4 人目が投げる物（検証 325.2。プ＋実）：銃の 1 回りが終わった f に、計画の横の速さが 0 で、自機との縦の差が near px 未満なら、腕を up ずつ to まで回し（/1024 周）、着いた f に投げ、back ずつ 0 へ戻す。その間、銃の数えは止まる。
   //  横 |横の差|/div＋v0 px／f（向いている側へ）、上へ vy px／f。落ち方は爆弾の係 r4bomb の行：1 f に acc（3/16。$06032E50・$06032DFC）、下向きは cap まで。体の foot px 下が地面に着くと地面の火（l2crawl。真ん中の火の威力 467 → 自機の装甲の式で 37／f。プ）。
-  //  自機にじかには当たらない（毎 f の処理 $060A7674 に自機との当たりを見る所が無い。試作 374 で読んだ。プ）。耐久 1・箱 ±8 px で撃ち落とせる。投げる高さは腕の付け根（胴の真ん中）とした【推定】
-  const TOSS = { kid: 'd4t', near: 64, up: 16, to: 284, back: 30, div: 64, v0: 0.5, vy: 4, acc: 3 / 16, cap: 6, foot: 4, land: 'fire', fire: 467, box: 8, ar: 8 };
+  //  自機にじかには当たらない（毎 f の処理 $060A7674 に自機との当たりを見る所が無い。試作 374 で読んだ。プ）。耐久 1・箱 ±8 px で撃ち落とせる。投げる所は足もとから上へ up0 px（腕の付け根の高さ 26 の半分。$060A5EB0。検証 436.2。プ＋実）。〔訂正 試作 472〕前は胴の中心（およそ 25 px 上）から投げていた
+  const TOSS = { kid: 'd4t', near: 64, up: 16, to: 284, back: 30, up0: 13, div: 64, v0: 0.5, vy: 4, acc: 3 / 16, cap: 6, foot: 4, land: 'fire', fire: 467, box: 8, ar: 8 };
   const tossStep = (s, w, e, f) => { const Q = TOSS, me = w.m; if (e.toss === 'back') { e.arm -= Q.back; if (e.arm <= 0) e.toss = null; return; }
     if ((e.arm += Q.up) < Q.to) return;   // 空きが無い間は、腕を上げ続けて待つ（$060A5E90。プ）
-    if (kidPut(s, w, mk('l2fly', 1, [Q.box, Q.box], { x: e.x, y: e.y, ly: 1, col: '#5a5a4a', k7: 100, h: Q.kid, vart: 'l2_d4t', ar: Q.ar, age: 0, pts: 0, glw: 0, vx: f * (Math.abs(me.x - e.x) / PX / Q.div + Q.v0), vy: -Q.vy }))) e.toss = 'back'; };
+    if (kidPut(s, w, mk('l2fly', 1, [Q.box, Q.box], { x: e.x, y: l2pt(e) + Q.up0 * PX, ly: 1, col: '#5a5a4a', k7: 100, h: Q.kid, vart: 'l2_d4t', ar: Q.ar, age: 0, pts: 0, glw: 0, vx: f * (Math.abs(me.x - e.x) / PX / Q.div + Q.v0), vy: -Q.vy }))) e.toss = 'back'; };
   // 4 人目の頭の上に浮く砲（$060342B8。検証 333.4。プ＋実）：相手の lo px 上に付いていて、撃たれない（箱を持たない。プ）。T f しまい、T f 出すのをくり返す（T は難しさの行 hov）。
   //  出ると 1 f に v px ずつ hi px 上まで上がり、着いた次の f と、そのあと every f おきに、左右 side px の 2 つの砲から 1 発ずつ。砲は別々に自機をねらい、1 f に turn まで回る。弾は砲の向きへ fwd px 前から（記録 19）。絵は page.html の LAYERS（試作 430）。相手が倒されると消える【推定】
   //  砲そのものは自機の武器 S-COBRA と同じ物（sim.js の SCOBRA・cobraStep。試作 447）。高さは相手の足もとから〔訂正 試作 447〕前は胴の中心から 30〜52 px と読んでいた（自機の砲の絵の位置で、物の位置＝足もとからと分かった。実）
