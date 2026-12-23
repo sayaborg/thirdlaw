@@ -392,7 +392,7 @@ const LS = (function () {
     if (A.solidAt(e.x, e.y - e.h * PX)) e.vyp = Math.max(e.vyp - 0x3000 / 65536, -0.5); else e.vyp -= G_ORIG / 2;
     e.vyp += G_ORIG; e.y -= e.vyp * PX; }
   // 追う弾（原作 $6846。4c の番人）：操縦の種類 3（自機の側へ）で動く物体。無重力の加速 0.03 で自機を追う。威力 3。地形か自機に当たると消える
-  const homing = (w, s, x, y, up) => zg(w, s, { type: 'lyhome', art: 'lyu_home', x, y, vy: up ? 0.94 : -0.94, hp: 1, ...bx(0), acc: 0.03, vmax: 1.5, gun: 'none', beat: 1e9, ram: 3, bl: [null, 'lyw1'], col: '#f0a030' });
+  const homing = (w, s, x, y, up) => { A.seOut(w.m, '04'); return zg(w, s, { type: 'lyhome', art: 'lyu_home', x, y, vy: up ? 0.94 : -0.94, hp: 1, ...bx(0), acc: 0.03, vmax: 1.5, gun: 'none', beat: 1e9, ram: 3, bl: [null, 'lyw1'], col: '#f0a030' }); };   // 音 04：出す処理の終わり $6272（プ。試作 454）
   // 地図の書きかえ（原作 $9A6、表 $88E）：当たりがあれば書きかえ、画面はその絵を描く（page.html の bgLS）
   const openMap = (s, k) => { const q = (s.d.pats || {})[k]; if (q) s.patch(q); };
   // 進んだあと、左へ戻れなくなる所（検証 406.3）：原作は左の限り $F0F8 に「今の画面の横 − 32」を書き、カメラは限り ＋16 で、自機は限り ＋42 で止まる（自機の 42 は 7a の出口の実）
