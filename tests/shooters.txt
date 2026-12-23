@@ -88,6 +88,7 @@ v:2 turret
 v:3 inf
 v:3 suit
 v:5 v5suit:1
+v:5 v5suit:2
 v:7 suit:32
 v:7 suit:36
 v:7 suit:38
