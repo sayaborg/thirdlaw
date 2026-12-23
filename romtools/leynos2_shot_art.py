@@ -7,6 +7,7 @@
 実：自機の武器の絵は、積んだ物だけが任務の始めに VDP1 へ読みこまれる。枠 n の絵は、台本の番地 ＋ $2000 × n（l2_m1_play の枠 0 の SG-V20 と枠 2 の MG-120 で、弾の位置にこの番地の絵を見た）。
   --packs：$0606EA4A の積む物を書きかえて任務 1 を始め、武器の絵が入った状態（l2_pack_a.st から）を SAVE に作る（leynos2_pack.py。1 つ 40 秒）。"""
 import sys, os, struct; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import glob, gzip
 from collections import defaultdict
 import numpy as np
 from PIL import Image
@@ -16,7 +17,10 @@ SAVE = '/home/claude/rom/saturn_save/'; OUT = os.path.join(HERE, '../assets/orig
 from leynos2_pack import PACKS, begin
 if '--packs' in sys.argv: [begin(n) for n in PACKS]
 e = Sat(); e.run(2)
-def state(st): e.load(open(SAVE + st + '.st', 'rb').read()); e.run(1); v1, _, cr = parse(e.save()); return v1, cr
+def read(st):   # 無ければリポジトリの状態（.st.gz）
+    if os.path.exists(SAVE + st + '.st'): return open(SAVE + st + '.st', 'rb').read()
+    return gzip.open(glob.glob(os.path.join(HERE, '../assets/original/romdata/states/leynos2/**/' + st + '.st.gz'), recursive=True)[0]).read()
+def state(st): e.load(read(st)); e.run(1); v1, _, cr = parse(e.save()); return v1, cr
 MAIN = state('l2_m1_play'); RAM = np.frombuffer(e.ram(), '<u2').astype('>u2').tobytes()[0x100000:]
 u = lambda a: struct.unpack('>H', RAM[a - 0x06000000:a - 0x06000000 + 2])[0]; s = lambda v: v - 65536 if v & 32768 else v; u32 = lambda a: u(a) << 16 | u(a + 2)
 def play(a, kind, st, own, mem=None):
@@ -63,9 +67,9 @@ def spent(a, kind=0, own=0):
     st = [0, 0, 0]; F = []
     while st[2] is not None: F.append(play(a, kind, st, own))
     return F[:-1]
-def sheet(name, a, kind, n, vram, base=0, own=0, skip=0, way='_rot', F=None, turn=0):
+def sheet(name, a, kind, n, vram, base=0, own=0, skip=0, way='_rot', F=None, turn=0, mem=None):
     """n f ぶんのコマを 1 枚に。base：枠の絵の置き場のずれ。skip：始めの飛ばす f（何も描かない 1 f 目の後、ずっと同じ絵の物）。turn：左へ 90° 回して置く。"""
-    v1, cr = vram; st = [0, 0, 0]; F = F or [play(a, kind, st, own) for f in range(skip + n)][skip:]; n = len(F); R = 8
+    v1, cr = vram; st = [0, 0, 0]; F = F or [play(a, kind, st, own, mem and defaultdict(int, mem)) for f in range(skip + n)][skip:]; n = len(F); R = 8
     P = lambda v: (int(np.floor(v[0] + 0.5)), int(np.floor(v[1] + 0.5)))   # 左上（弾の点の画素から）
     for q in F:
         for c, t, w, h, v in q: x, y = P(v); R = max(R, -x, x + (w or round(v[2] - v[0])), -y + 1, y + (h or round(v[5] - v[1])) + 1)
@@ -88,6 +92,19 @@ if __name__ == '__main__':
     v1, cr = MAIN; im = Image.new('RGBA', (16 * 14, 16)); [im.paste(Image.fromarray(tex(v1, cr, dict(src=0x73700 + 128 * (i // 2), w=16, h=16, colr=0x2190, pmod=0, flip=0)), 'RGBA'), (16 * i, 0)) for i in range(14)]; im.save(OUT + 'l2smoke.png')
     # 足もとの砂ぼこり $0602107C（試作 516。プ：台本 $06023058 は強い着地、$060230FE は速く動く間）
     sheet('l2dust', 0x06023058, 0, 18, MAIN, way=''); sheet('l2dustgo', 0x060230FE, 0, 8, MAIN, way=''); sheet('l2rollfire', 0x06023384, 0, 5, MAIN, way='')   # l2rollfire：車輪で立ったまま遅い間の火花（試作 519。実：l2spark.py）
+    # 噴射の光（試作 541。プ：台本 $060227A0。体の姿の台本が、胴の点から後ろへずらして呼ぶ）：数え c は 1 f に 1 ずつ進み、奇数の f は描かない（ここでは前の f と同じ絵を置き、描く側が半分の濃さで描く）。
+    #  小さい絵・中・大の台本 3 つを、c 0〜2 小・3〜5 中・6〜8 大・9〜10 中・11〜12 大・13〜15 中・16〜18 大・19〜21 中の順に使い、21 の次は 6 へ戻る。
+    #  絵と色は、任務の番号 $002FFC19（0 から）が 4・5・6 の時に青い玉、ほかは黄色い火の玉（3 つの台本がそれぞれ見て分かれる）
+    JET = [0x06022832, 0x06022880, 0x060228CE]; step = lambda c: 0 if c < 3 else 2 if c in (6, 7, 8, 11, 12, 16, 17, 18) else 1
+    for name, st, no, col in (('l2jet', 'l2_m2_base', 0, 0x2120), ('l2jetb', 'l2_run_m5_3000', 4, 0x2110)):
+        F = [play(JET[step(c & ~1)], 0, [0, col, 0], 0, defaultdict(int, {0x002FFC19: no})) for c in range(22)]; sheet(name, 0, 0, 0, state(st), F=F)
+    # 自機が宇宙で背負う噴射器の炎（台本 $060D3914〜。数え $060D0032 が 1 から 16 まで回る。プ＋実）：5 f 短い絵、そのあと長い絵を 2 f 出して 2 f 消す。絵の左の端が噴射口
+    SP = state('l2_run_m6_3000'); box = lambda w, h: [-1, -h // 2, w - 1, -h // 2, w - 1, h - h // 2, -1, h - h // 2]; S, B = [(0x2110, 0x71240, 8, 10, box(8, 10))], [(0x2110, 0x71280, 16, 8, box(16, 8))]
+    sheet('l2jetp', 0, 0, 0, SP, F=[S] * 5 + [B, B, [], []] * 2 + [B, B, []])
+    sheet('l2back', 0, 0, 0, SP, way='', F=[[(0x22E0, 0x71120, 24, 24, [-12, -12, 12, -12, 12, 12, -12, 12])]])   # 噴射器の絵（右向き）
+    # 宇宙の任務（5〜7）の誘導弾の尾（台本 $06022A68 の分かれ。煙 l2smoke と同じ形で、7 枚を 2 f ずつ。プ＋実）：青い玉
+    sheet('l2smokeb', 0x06022A68, 0, 14, SP, way='', mem={0x002FFC19: 4})
+    if '--jet' in sys.argv: sys.exit()
     if '--dust' in sys.argv: sys.exit()
     # 爆発（試作 455。プ：台本 $06024462・$06024690、実：romtools/scratch/verify/l2boomspr.py・l2blastspr.py）。どれも、置き場は 3 通りから乱数（2 ビットが 0 → C、1 → B、2・3 → A。描く側が引く）
     #  雲 1 つ＝絵 71A40 を 20・30・40 px で 2 f ずつ、71D60 を 40 px、72080〜72E00 を 48 px で 2 f ずつ。輪 1 つ＝上半分の絵 71360 を 16・24・32 px で 3 f ずつ、71460・71600・717A0 を 40 px、71940 を 32 px で 3 f ずつ。下半分は 180° 回す
