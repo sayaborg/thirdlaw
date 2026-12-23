@@ -235,12 +235,13 @@
   //   割れるたびに出るかけら（$060A9760。当たり無し）は飾りなので出さない。自機との当たりは自機の箱 hitMe（前は自機の中心から横 幅＋10・縦 幅＋20 px の箱）
   //  5 つ目：撃たれる箱の半分の幅 px（自機に当たる点の広がりとは別。検証 80.3。プ。〔試作 261〕前は 2 つ目を両方に使っていた）
   const ROCK = [[24, 20, 43, [[1, -6, -6], [2, 9, 0], [3, -10, 2], [4, 0, 15], [5, 18, 17]], 24], [10, 8, 21, [[5, 0, -1], [2, 7, 6]], 14], [10, 8, 15, [[5, 1, -7], [7, -4, 4]], 12], [10, 8, 15, [[6, 0, -4], [7, 0, -4]], 12], [10, 8, 27, [[2, -7, 1], [3, 5, 3]], 14], [8, 0, 10, [], 8], [6, 0, 10, [], 8], [6, 0, 10, [], 8]];
+  V.kit.ROCK = ROCK;   // 描く側（page.html の rockPic）も同じ表を読む
   const ROCKV = { x: 63, y: [127, 56], d: 16 };   // 石の出たときの速さ（$060A95E0〜。検証 145.1。プ）：横 −(乱数 & 63)/16、縦 ((乱数 & 127) − 56)/16 px／f（縦は下が＋）。〔訂正 試作 293〕前は同じ範囲の連続の乱数
   // 落石が地面で跳ねる（見直し 84）：坂の面で返る。面に垂直な速さはそのまま返り（原作も、はねる高さは変わらない）、面に沿う速さは 2/3 になる：回っていない円板が滑らずに当たると、床の摩擦の力積で沿う速さの 1/3 が回転に移る（慣性 ½mr²）。角ばった岩なので、回転は次の当たりまで持ち越さないとした【案】。横はいつも左へ min px／f 以上（原作の決まり $060A9838）
   //  原作は、めりこんだ点の角（ほとんどが 0 か 90 度）で速さを回す（検証 376.2）。点の表の作りの癖なので写さない。同じ始めから転がした 77 個の平均の速さは、実機 1.94、この式 2.02、前の式（坂の角で回し、失わない）2.51 px／f
   const HOP = { along: 2 / 3, min: 15 / 16 }, rockHop = (e, th) => { const c = Math.cos(th), sn = Math.sin(th), vt = (e.vx * c + e.vy * sn) * HOP.along, vn = Math.abs(e.vx * sn - e.vy * c); e.vx = Math.min(vt * c + vn * sn, -HOP.min); e.vy = vt * sn - vn * c; };
   const rockGo = (s, e) => { const B = () => Math.floor(rnd(s) * 256), V = ROCKV; e.vx = -(B() & V.x) / V.d; e.vy = ((B() & V.y[0]) - V.y[1]) / V.d; const q = ROCK[e.sz]; e.hb = A.pxBoxes([q[4], q[4]], PX); e.still = 0; };
-  const rockSplit = (s, w, e) => { for (const [k, dx, dy] of ROCK[e.sz][3]) { const c = mk('l2fly', 1, [8, 8], { x: e.x + dx * PX, y: e.y - dy * PX, ly: 1, col: '#8a8a7a', k7: 100, h: 'r7', sz: k, age: 0 }); rockGo(s, c); s.act.push(c); w.enemies.push(c); } };   // 割れて出る岩は、割れた所から同じ乱数の速さで出す（出る所は ROCK の 4 つ目のずれ）
+  const rockSplit = (s, w, e) => { for (const [k, dx, dy] of ROCK[e.sz][3]) { const c = mk('l2fly', 1, [8, 8], { x: e.x + dx * PX, y: e.y - dy * PX, ly: 1, col: '#8a8a7a', k7: 100, h: 'r7', vart: 'l2_rock', face: 1, sz: k, age: 0 }); rockGo(s, c); s.act.push(c); w.enemies.push(c); } };   // 割れて出る岩は、割れた所から同じ乱数の速さで出す（出る所は ROCK の 4 つ目のずれ）
   // 任務 6 の人型 R21 が次の動きを選ぶ（$060A3C80。検証 82 章。プ＋実）：向いている側 probe[0] px 先・probe[1] px 上が地形なら、乱数 & jump が立てば跳ぶ。それ以外は乱数 & 7 で表 pick（立つ 1・歩く 2・速い移動 2・跳ぶ 2・撃つ 1）から選ぶ（表の並び順は【推定】）。
   //  立つ 30×(1〜4) f、歩く walk.v px／f で walk.len f（壁で向きを返す）、速い移動 (乱数 & 127)＋53 f（1 f に dash.a ずつ dash.v まで速める）、跳ぶ R9.jump（l2jump）、撃つ aim[0] f 構えて 1 発、aim[1] f 待つ。
   //  〔訂正 試作 295〕表 pick の並びは原作の表 $060A3D2C の順（立つ・歩く・速い移動・跳ぶ・歩く・速い移動・撃つ・跳ぶ。検証 167.1）。上の「並び順は【推定】」を外した。原点の高さ：原作の物の位置は足もと（検証 167.2）。R21P.foot の 24 px は試作の機体の胴の位置から足もとへ直す試作の決め
@@ -497,7 +498,7 @@
   const TOSS = { kid: 'd4t', near: 64, up: 16, to: 284, back: 30, div: 64, v0: 0.5, vy: 4, acc: 3 / 16, cap: 6, foot: 4, land: 'fire', fire: 37, box: 8, ar: 8 };
   const tossStep = (s, w, e, f) => { const Q = TOSS, me = w.m; if (e.toss === 'back') { e.arm -= Q.back; if (e.arm <= 0) e.toss = null; return; }
     if ((e.arm += Q.up) < Q.to) return; e.toss = 'back';
-    const b = mk('l2fly', 1, [Q.box, Q.box], { x: e.x, y: e.y, ly: 1, col: '#5a5a4a', k7: 100, h: Q.kid, ar: Q.ar, age: 0, pts: 0, glw: 0, vx: f * (Math.abs(me.x - e.x) / PX / Q.div + Q.v0), vy: -Q.vy }); s.act.push(b); w.enemies.push(b); };
+    const b = mk('l2fly', 1, [Q.box, Q.box], { x: e.x, y: e.y, ly: 1, col: '#5a5a4a', k7: 100, h: Q.kid, vart: 'l2_d4t', ar: Q.ar, age: 0, pts: 0, glw: 0, vx: f * (Math.abs(me.x - e.x) / PX / Q.div + Q.v0), vy: -Q.vy }); s.act.push(b); w.enemies.push(b); };
   // 4 人目の頭の上に浮く砲（$060342B8。検証 333.4。プ＋実）：相手の中心の lo px 上に付いていて、撃たれない（箱を持たない。プ）。T f しまい、T f 出すのをくり返す（T は難しさの行 hov）。
   //  出ると 1 f に v px ずつ hi px 上まで上がり、着いた次の f と、そのあと every f おきに、左右 side px の 2 つの砲から 1 発ずつ。砲は別々に自機をねらい、1 f に turn まで回る。弾は砲の向きへ fwd px 前から（記録 19）。絵は取っていない【仮】。相手が倒されると消える【推定】
   const HOV = { lo: 30, hi: 52, v: 2, every: 43, side: [-16, 16], fwd: 6, turn: 100, lim: [-508, 508], from: -512, rec: '06039268' };
@@ -764,7 +765,7 @@
       e.x += e.vx * PX; e.y -= e.vy * PX; e.artAng = Math.atan2(-e.vy, e.vx);   // 絵（右向き）を進む向きへ回す
       if (l2out(s, e)) { e.hp = 0; e.gone = 1; return; }   // 〔試作 234〕l2out（前は縦も 320 px 外＝中心から 432。原作は 336。検証 17.2）
       if (hitMe(s, w, e.x, e.y, 0)) { A.hurt(w, e.pw[0]); l2blast(e, e.pw[1], L2BOOM[e.pw[2]]); } else if (A.solidAt(e.x, e.y)) l2blast(e, e.pw[1], L2BOOM[e.pw[2]]); },   // 飛ぶ間の当たりは点 1 つ（中心。$06036878）   // 自機か地形に当たると爆発に変わる
-    r7(s, w, e) { const m = w.m, q = ROCK[e.sz = e.sz ?? (e.par & 7)]; if (e.vy == null || e.still) rockGo(s, e);
+    r7(s, w, e) { const m = w.m; if (e.sz == null) Object.assign(e, { sz: e.par & 7, vart: 'l2_rock', face: 1 }); const q = ROCK[e.sz]; if (e.vy == null || e.still) rockGo(s, e);
       e.vy = Math.min(6, e.vy + L2GR); e.x += e.vx * PX; e.y -= e.vy * PX;
       const g = e.vy > 0 && onGround(e, q[0]); if (g != null && g !== false) { const d = 4 * PX; e.y = g + q[0] * PX; rockHop(e, Math.atan2(A.groundAt(e.x - d, e.y) - A.groundAt(e.x + d, e.y), 2 * d)); }   // 地面で跳ねる（坂の角は画面の向き、下が正）
       if (s.mx(e.x) < 20) { e.hp = 0; e.gone = 1; return; }   // 地図の左の端で消える（実）

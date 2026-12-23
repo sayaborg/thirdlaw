@@ -372,7 +372,9 @@ const ART = /*ART*/;
         else if (r[3] > T && r[1] < T + VH) R(r[0] - L, r[1] - T, r[2] - r[0], r[3] - r[1], r[4] ? '#6a7480' : '#3d4650'); }
       g.restore();
       for (const c of w.st.gone) { const im = c[4] && IMG[c[4]]; if (im && im.width) g.drawImage(im, Math.round((c[0] - L) * Z), Math.round((c[1] - T) * Z), im.width * Z, im.height * Z); }   // 書きかえ後の地図の絵がある所は重ねて描く（場面 10 の崩れる岩。解析 79）
-      for (const e of w.st.eng || []) if (!e.gone) { const c = e.q.col, fl = Math.floor(w.t * 30) % 2; R(c[0] + 8 - L, c[1] - T, c[2] - c[0] - 16, e.q.top - c[1], fl ? 'rgba(255,236,200,0.55)' : 'rgba(255,214,160,0.45)'); R(c[0] + 28 - L, c[1] - T, c[2] - c[0] - 56, e.q.top - c[1], 'rgba(255,255,255,0.6)'); } }   // エンジンの噴射の柱（仮の絵。原作は白い噴射）
+      const jet = IMG.vx_shot_v4jet;   // エンジンの噴射の柱（試作 428）：4 通りの絵を 2 f ごとに替え、縦 16 px でくり返す。原作は 1 f おきに出して消す。画面全体に近い白の点滅は目にきついので、その平均の濃さ（半分）で出し続ける【案】
+      if (jet && jet.width) for (const e of w.st.eng || []) if (!e.gone) { const c = e.q.col, pw = jet.width / 4, ph = jet.height, k = Math.floor(clockOf(w) / 2) % 4, y1 = Math.min(e.q.top, T + VH); g.save(); g.globalAlpha = 0.5;
+        for (let y = Math.max(c[1], Math.floor(T / ph) * ph); y < y1; y += ph) { const h = Math.min(ph, e.q.top - y); g.drawImage(jet, k * pw, 0, pw, h, Math.round((c[0] + 16 - L) * Z), Math.round((y - T) * Z), pw * Z, h * Z); } g.restore(); } }
   // 地図とは別の割合で動く景色の面：場面の表の欄 far（地形の奥）と front（物より手前。レイノス2 の任務 3 の柱）。居る所 → { pic 絵, bands 帯, run 自動の送り, eye 軸の点 }。居る所は面の状態の欄 far、無ければ main。絵は上下左右に繰り返す。
   //  帯 ＝ [画面の始めの行, 横の割合, 足す px, 縦の割合（か折れ線）, 足す px, 横をくり返す長さ]：原作の、行ごとの送りの表と同じ形（tools/make_valken_scenes.py の VFAR）。時計で動く場面は、係が今の帯を面の状態の欄 farAt・frontAt に書く。水の面も空もこの絵の中
   //  軸の点は画面の幅・高さに対する割合（無ければ左上）：その点の地図の px に割合をかけた所が、絵の同じ点に来る。レイノスは tools/make_leynos.py の FAR、レイノス2・ヴァルケンは tools/make_valken_scenes.py の L2FAR・VFAR。絵が無ければ false
@@ -426,14 +428,16 @@ const ART = /*ART*/;
     g.drawImage(im, k * h, 0, h, h, -h / 2 * Z, (mir && mir[1] ? -h / 2 - 1 : 1 - h / 2) * Z, h * Z, h * Z); g.restore(); };
   // 弾の跡と爆発の雲（試作 425・426）：出た所に残り、絵を 1 回送ると消える絵 puffs（v・a：px／f・px／f²）。
   //  TAIL：弾の絵の名前 → 跡の絵 pic を原作の every f おきに 1 つ。v：弾と反対の向きへ進む速さ（$84:9AAD）、j：出る所の縦横のばらつき ±px（$84:8BAA）。レイノス2 の誘導弾は毎 f、その場に残る（実）。レイノスの MISSILE は煙を出さない（$7072。プ）
+  //   弾のほか、離れて落ちる物 w.loose も同じ表で煙を出す（試作 428）
   //  CLOUD：傷の続く爆発（sim.js の BLAST の欄 art）→ 出た時に散る 8 つの炎の [速さ, 減り方]（ミサイル L3。$84:92FC・$82:9A6E、表 $83:8958・$83:8998。上が＋）
-  const L2SMOKE = { pic: 'l2smoke', every: 1 }, TAIL = { vmis: { pic: 'vmistail', every: 2, v: 3 }, vnap: { pic: 'vnaptail', every: 2, j: 16 }, l2w18: L2SMOKE, l2w19: L2SMOKE, l2w1A: L2SMOKE };
+  const L2SMOKE = { pic: 'l2smoke', every: 1 }, TAIL = { vmis: { pic: 'vmistail', every: 2, v: 3 }, vnap: { pic: 'vnaptail', every: 2, j: 16 }, l2w18: L2SMOKE, l2w19: L2SMOKE, l2w1A: L2SMOKE,
+    lycarry: { pic: 'lsmoke', every: 8, side: 50 }, lyfly: { pic: 'lsmoke', every: 8, side: 16 }, lyu_lower: { pic: 'lsmoke', every: 8, side: 16 } };   // レイノスの落ちる残骸（$53C4・$57DC・$3376）：煙は 32 f ごとに、まん中と side px 右を行き来する
   const CLOUD = { vcloud: [[0.5, 4.738, 0, 1], [4.262, 3.25, 1, 1], [5.375, 0.047, 1, 0], [4, -4, 1, -1], [0, -5.512, 0, -1], [-4, -4, -1, -1], [-4.5, 0, -1, 0], [-2.375, 4, -1, 1]].map(q => [q[0], q[1], -q[2] / 4, -q[3] / 4]) };
   let puffs = []; const tailAt = new WeakMap(), cloudAt = new WeakSet();
   const shotAng = s => s.pm && s.h !== undefined ? s.h : Math.atan2(s.vy, s.vx - (w.refVx || 0));   // 弾の絵の向き：噴射で進む弾は噴射の向き、ほかは進む向き
   const puffAt = (p, x, y, vx = 0, vy = 0, ax = 0, ay = 0) => puffs.push({ p, c: clockOf(w), x, y, vx, vy, ax, ay });
-  const tailStep = s => { const T = TAIL[s.art], p = T && shotPic({ art: T.pic }); if (!p) return false; const c = Math.floor((s.age || 0) / T.every); if (tailAt.get(s) === c) return true; tailAt.set(s, c);
-    const v = T.v || 0, a = shotAng(s), r = () => (Math.random() * 2 - 1) * (T.j || 0) * PX; puffAt(p, s.x + r(), s.y + r(), -Math.cos(a) * v, -Math.sin(a) * v); return true; };
+  const tailStep = s => { const T = TAIL[s.art], p = T && shotPic({ art: T.pic }); if (!p) return false; const f = s.age === undefined ? clockOf(w) : s.age, c = Math.floor(f / T.every); if (tailAt.get(s) === c) return true; tailAt.set(s, c);
+    const v = T.v || 0, a = shotAng(s), r = () => (Math.random() * 2 - 1) * (T.j || 0) * PX; puffAt(p, s.x + r() + (f & 32 ? T.side || 0 : 0) * PX, s.y + r(), -Math.cos(a) * v, -Math.sin(a) * v); return true; };
   const cloudStep = b => { const p = b.B.art && !cloudAt.has(b) && shotPic({ art: b.B.art }); if (!p) return; cloudAt.add(b); for (const q of CLOUD[b.B.art]) puffAt(p, b.x, b.y, ...q); };
   const puffsPut = () => { const c = clockOf(w); puffs = puffs.filter(q => c >= q.c && c - q.c < q.p.im.width / q.p.im.height); for (const q of puffs) { const t = c - q.c; shotPut(q.p, ax(q.x + (q.vx * t + q.ax * t * t / 2) * PX), ay(q.y + (q.vy * t + q.ay * t * t / 2) * PX), t); } };
   // 光の線（レーザー。試作 425）：絵は始めの _in と、そのあと繰り返す _loop（1 f に 1 コマ）。コマは高さ h・幅 (h＋1)／2 で、左の列は銃口より後ろの端の形、最後の 1 列が線の切り口（線の長さへ伸ばす）。絵が無ければ線
@@ -484,7 +488,10 @@ const ART = /*ART*/;
     // 向きの数だけ形がある物の絵。k：上から時計回りの向き（1 周 n）。絵は上〜右の 1/4 周ぶん（名前 + 番号）だけを持ち、残りは左右・上下を返して描く（原作の持ち方と同じ）。絵が無ければ false。only：番号の代わりの 1 枚
     const turnPic = (name, k, n, wx, wy, only) => { const r = k > n / 2 ? n - k : k, im = IMG[name + (only || (r > n / 4 ? n / 2 - r : r))]; if (!im || !im.width) return false;
       g.save(); g.translate(Math.round(ax(wx)) * Z, Math.round(ay(wy)) * Z); g.scale(k > n / 2 ? -Z : Z, k > n / 4 && k < n * 3 / 4 ? -Z : Z); g.drawImage(im, -im.width / 2, -im.height / 2); g.restore(); return true; };
-    const loose = o => { const im = IMG[o.art]; spr(im, o.x, o.y, o.th * o.face, im.width / 2, im.height / 2, o.face < 0, PXM / PX); };   // 離れた部品 1 つ（絵のまん中を位置に。ヴァルケンの絵の 1 px ＝ PXM）
+    // レイノスの物の絵 1 枚（取り出した絵と、その中の物の位置。無ければ false）。mirR：絵は左向き（artR があれば右向き）。逆を向いたら左右を返す
+    const lyPic = (at, o) => { const im = IMG[at], q = L1.art()[at] || LS.art()[at]; if (!q || !im || !im.width) return false; const y = Math.round(ay(o.y + (o.cy || 0)) - q[1]) * Z;
+      if (o.mirR && (o.face || -1) * (o.artR ? -1 : 1) > 0) { g.save(); g.translate(Math.round(ax(o.x)) * Z, 0); g.scale(-1, 1); g.drawImage(im, -q[0] * Z, y, im.width * Z, im.height * Z); g.restore(); } else g.drawImage(im, Math.round(ax(o.x) - q[0]) * Z, y, im.width * Z, im.height * Z); return true; };
+    const loose = o => { tailStep(o); if (lyPic(o.art, o)) return; const im = IMG[o.art]; if (im && im.width) spr(im, o.x, o.y, o.th * o.face, im.width / 2, im.height / 2, o.face < 0, PXM / PX); };   // 離れた部品 1 つ（絵のまん中を位置に。ヴァルケンの絵の 1 px ＝ PXM）
     const spr = (img, wx, wy, ang, px, py, mirror, sc = 1, cut = [0, img.width]) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, cut[0], 0, cut[1], img.height, -px, -py, cut[1], img.height); g.restore(); };   // cut：絵の中の [左, 幅]（コマを横に並べた絵の 1 コマ）
     const legArt = (ft, far, side) => {
       let hj = fr.hip; const q = legPose(m, ft), k = far ? 'f' : 'n', mir = f < 0;
@@ -560,8 +567,10 @@ const ART = /*ART*/;
       lyu_popBase: en => [['lyu_popGun', 0, 16 - (en.rise || 0)]],
     };
     // 何枚もの絵を奥から順に重ねて描く物（レイノス2。右向き）：絵の名前 vart → 重ねる絵 [名前, 物からの横, 縦（下が＋、px）, 回す角（右向きの時、時計回り、ラジアン）] の一覧。回す軸からの左上は表 LAYAT（romtools/leynos2_tex_cut.py の pos.json）
-    const LAYAT = { r11a: [-165, -97], r11b: [-224, -234], r11rack: [-153, -265], r11c: [-194, -222], r11head: [-16, -19], r11gat: [-17, -18], r11tail: [-54, -6] };
-    const LAYERS = { l2_1_r11: en => { const [head, gat, tail, rack] = en.parts || [], at = (n, p, k) => p && (p.hp > 0 || p.pass) ? [[n, p.qo[0], p.qo[1], k * (p.arm || 0) * Math.PI / 512]] : [];
+    const LAYAT = { r11a: [-165, -97], r11b: [-224, -234], r11rack: [-153, -265], r11c: [-194, -222], r11head: [-16, -19], r11gat: [-17, -18], r11tail: [-54, -6], rock5: [-16, -12], rock6: [-16, -12], rock7: [-16, -12] };
+    // 任務 2 の落石：大きさ 5〜7 は 1 枚、0〜4 は割れて出る岩（l2scene.js の ROCK の 4 つ目）をその位置に重ねた物。だから割れると、見えていた岩がそのまま離れる。滑らずに転がる角で全体を回す（見た目だけ。横の位置 ÷ 地面からの高さ）
+    const rockPic = (k, x, y, a) => { const S = VS.kit.ROCK[k][3]; return S.length ? S.flatMap(([q, dx, dy]) => rockPic(q, x + dx * Math.cos(a) - dy * Math.sin(a), y + dx * Math.sin(a) + dy * Math.cos(a), a)) : [['rock' + k, x, y, a]]; };
+    const LAYERS = { l2_rock: en => rockPic(en.sz, 0, 0, en.x / PX / VS.kit.ROCK[en.sz][0] % (2 * Math.PI)), l2_1_r11: en => { const [head, gat, tail, rack] = en.parts || [], at = (n, p, k) => p && (p.hp > 0 || p.pass) ? [[n, p.qo[0], p.qo[1], k * (p.arm || 0) * Math.PI / 512]] : [];
       return [['r11a', 0, 0, 0], ...at('r11head', head, 1), ...at('r11tail', tail, -1), ['r11b', 0, 0, 0], ...at('r11gat', gat, 1), ...at('r11rack', rack && { ...rack, qo: [0, 0], arm: 0 }, 1), ['r11c', 0, 0, 0]]; } };   // 任務 1 の最後の敵：尾の砲の絵は左向き（後ろ向き）なので、角の符号を返す
     const layers = (en, ls) => { g.save(); g.translate(Math.round(ax(en.x)) * Z, Math.round(ay(en.y)) * Z); g.scale(en.face < 0 ? -Z : Z, Z); for (const [n, x, y, a] of ls) { const im = IMG['vx_l2_' + n]; if (!im || !im.width) continue; g.save(); g.translate(x, y); g.rotate(a); g.drawImage(im, ...LAYAT[n]); g.restore(); } g.restore(); };
     const DRAW = {
@@ -590,11 +599,10 @@ const ART = /*ART*/;
       { const dr = DRAW[en.type]; if (dr) { dr(en); continue; } }
       if (en.ring) en.ring.forEach(([x, y, k], i, all) => { const q = all[i + 1]; if (q ? !turnPic('lyu_ring', k, 16, (x + q[0]) / 2, (y + q[1]) / 2) : i && !turnPic('lyu_ring', all[i - 1][2], 16, x, y, 'E')) R(ax(x) - 6, ay(y) - 6, 12, 12, '#e0a050'); });   // 一騎打ちの相手の、つながって回る節（leynos.js の ringAt）。節の絵は次の節との真ん中、先の飾りは最後の節の向き
       if (en.heading && !en.dead && turnPic(en.art, ...en.heading, en.x, en.y + (en.cy || 0))) continue;
-      const at = en.art || en.type; if (en.ly && !en.dead && IMG[at] && IMG[at].width && (L1.art()[at] || LS.art()[at])) { const q = L1.art()[at] || LS.art()[at], im = IMG[at], cy = ay(en.y + (en.cy || 0)), mir = en.mirR && (en.face || -1) * (en.artR ? -1 : 1) > 0; // mirR：絵は左向き（artR があれば右向き）。逆を向いたら左右を返す
-        if (mir) { g.save(); g.translate(Math.round(ax(en.x)) * Z, 0); g.scale(-1, 1); g.drawImage(im, -q[0] * Z, Math.round(cy - q[1]) * Z, im.width * Z, im.height * Z); g.restore(); } else g.drawImage(im, Math.round(ax(en.x) - q[0]) * Z, Math.round(cy - q[1]) * Z, im.width * Z, im.height * Z);
+      const at = en.art || en.type; if (en.ly && !en.dead && lyPic(at, en)) { const cy = ay(en.y + (en.cy || 0));
         if (PARTS[at]) for (const [name, dx, dy] of PARTS[at](en)) { const p = IMG[name], o = LS.art()[name]; if (p && p.width && o) g.drawImage(p, Math.round(ax(en.x) + dx - o[0]) * Z, Math.round(cy + dy - o[1]) * Z, p.width * Z, p.height * Z); } continue; } // レイノスの敵：取り出した絵があればそれを描く
       // ヴァルケンの場面 4〜17 の敵：取り出した絵（vx_名前）があれば描く。絵は左向きなので、自機が右にいるときは左右を返す。絵の名前 vart を持つ物は足もと合わせ、ほかは中心合わせ（レイノス2 の物は、箱が足もとより上だけにある物を足もと、ほかを箱の真ん中に合わせる）。無ければ下の四角
-      if (LAYERS[en.vart] && !en.dead && IMG.vx_l2_r11c) { layers(en, LAYERS[en.vart](en)); continue; }
+      if (LAYERS[en.vart] && !en.dead && IMG.vx_l2_r11c && IMG.vx_l2_rock5) { layers(en, LAYERS[en.vart](en)); continue; }
       { const vi = (en.ly || en.vart) && !en.dead && IMG['vx_' + (en.vart || en.type)]; if (vi && vi.width && en.artOff) { g.drawImage(vi, (Math.round(ax(en.x)) + en.artOff[0]) * Z, (Math.round(ay(en.y)) + en.artOff[1]) * Z, vi.width * Z, vi.height * Z); continue; }   /* 絵の左上を物の位置からずらして、向きを返さずに描く（場面 10 の腕） */
         if (vi && vi.width && en.artAng !== undefined) { spr(vi, en.x, en.y, en.artAng, vi.width / 2, vi.height / 2); continue; }   // 右向きの絵を、物の角 artAng（反時計回りが＋）に回して描く（レイノス2 の艦の砲台）
         if (vi && vi.width) { const cx = Math.round(ax(en.x)), cs = en.cen && PSETS[en.pset], fy = cs ? en.y - (cs.hStand - cs.hip[1]) : en.y, b = enBox(en), mid = en.mirB ? (b[1] + b[3]) / 2 : 0, top = Math.round(en.vart && (kindOf(en).form === 'mech' || !en.mirB || b[1] >= 0) ? ay(fy) - vi.height : ay(en.y + mid) - vi.height / 2);   /* cen の機体（位置は胴の中心）は立った時の足もとに合わせる（設計の見直し 36。前は胴の中心を足もととして、絵が浮いていた） */ g.save(); g.translate(cx * Z, 0); if (en.mirB && en.face ? en.face > 0 : w.m.x > en.x) g.scale(-1, 1);   /* 向きで横を返す物（mirB。レイノス2）は、当たりの箱と同じ向き face で返す */
