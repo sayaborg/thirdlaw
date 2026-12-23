@@ -29,15 +29,26 @@ const out = [];
 { // 丸い部屋の発射機の弾（$84:B59C。検証 131.1。試作 290）：113 f ごと、16 方向、発射機から 12 px、16 f 止まって 2 px/f、傷 10、盾を通る。レーザーの段は撃たない
   const w = mkw('inn'), s = w.st, m = w.m; w.god = true; put(w, 1560, 130); run(w, 0.5, () => ({ mx: 1 })); put(w, 1670, 130);
   for (let k = 0; k < 600 && !(s.room && s.room.on); k++) run(w, 1 / 60, () => ({}));
-  const R = s.room, seen = new Map(), log = []; let f = 0;
-  for (; f < 60 * 12; f++) { run(w, 1 / 60, () => ({})); for (const q of w.shots) if (q.mv === 'laun' && !seen.has(q)) { const e = R.L.reduce((a, b) => Math.hypot(b.x - q.x, b.y - q.y) < Math.hypot(a.x - q.x, a.y - q.y) ? b : a);
+  const R = s.room, seen = new Map(), log = []; let f = 0;   // f：光の段を除いた f
+  for (let g = 0; g < 60 * 12; g++) { run(w, 1 / 60, () => ({})); if (!R.beam) f++; for (const q of w.shots) if (q.mv === 'laun' && !seen.has(q)) { const e = R.L.reduce((a, b) => Math.hypot(b.x - q.x, b.y - q.y) < Math.hypot(a.x - q.x, a.y - q.y) ? b : a);
       seen.set(q, { f, j: e.j, d: Math.hypot(e.x - q.x, e.y - q.y) / PX, ph: R.ph, mv: [] }); }
     for (const [q, r] of seen) if (w.shots.includes(q) && r.mv.length < 20) r.mv.push(Math.hypot(q.vx, q.vy) / S.gameUnits('v').vpf); }
   const L = [...seen.values()], byJ = j => L.filter(r => r.j === j).map(r => r.f), gaps = [0, 1].map(j => byJ(j).slice(1).map((v, k) => v - byJ(j)[k]));
   const q0 = [...seen.keys()][0], dir = q0 ? Math.atan2(q0.v0[0], q0.v0[1]) * 128 / Math.PI : NaN;
-  const ok = L.length >= 4 && gaps.every(g => g.every(v => v % 113 === 0 && v > 0)) && L.every(r => Math.abs(r.d - 12) < 1 && r.ph !== 'laser' && (r.mv.length < 18 || r.mv.slice(0, 16).every(v => v === 0) && Math.abs(r.mv[17] - 2) < 1e-6)) && Math.abs(dir / 16 - Math.round(dir / 16)) < 1e-6 && q0.dmg === 10 && q0.guard === 'pass';
+  const ok = L.length >= 4 && gaps.every(g => g.every(v => v === 113)) && L.every(r => Math.abs(r.d - 12) < 1 && r.ph !== 'laser' && (r.mv.length < 18 || r.mv.slice(0, 16).every(v => v === 0) && Math.abs(r.mv[17] - 2) < 1e-6)) && Math.abs(dir / 16 - Math.round(dir / 16)) < 1e-6 && q0.dmg === 10 && q0.guard === 'pass';
   if (process.env.DBG) console.log(L.map(r => [r.f, r.j, r.ph, r.d.toFixed(2), r.mv.join(',')].join(' ')), q0.dmg, q0.guard);
-  out.push((ok ? 'ok  ' : 'NG  ') + '丸い部屋の発射機の弾：' + L.length + ' 発、間 ' + gaps.map(g => g.join('・')).join(' / ') + ' f（113 の倍数。レーザーの段は数えない）、発射機から ' + (L[0] ? L[0].d.toFixed(1) : '-') + ' px、16 f 止まって ' + (L[0] ? L[0].mv[17].toFixed(2) : '-') + ' px/f、向き ' + (dir || 0).toFixed(0) + '（16 方向）');
+  out.push((ok ? 'ok  ' : 'NG  ') + '丸い部屋の発射機の弾：' + L.length + ' 発、間 ' + gaps.map(g => g.join('・')).join(' / ') + ' f（113。光の段は数えない）、発射機から ' + (L[0] ? L[0].d.toFixed(1) : '-') + ' px、16 f 止まって ' + (L[0] ? L[0].mv[17].toFixed(2) : '-') + ' px/f、向き ' + (dir || 0).toFixed(0) + '（16 方向）');
+}
+{ // 丸い部屋の係（$82:C2CF。検証は実機 romtools/v3one.py。試作 478）：始めは 33 f 待つ。1 発目は出てから 105 f・161 f。光は続けて出ない。1 基だけ残ると、撃つのをやめて真上へ回り、光を出しはじめて 95 f で自分も壊れる
+  const one = (kill, F) => { const w = mkw('inn'), s = w.st; w.god = true; put(w, 1560, 130); let k = 0, first = [null, null], ph = '', seq = [], shots = new Set(), after = 0, dead = null, gone = null, n = 0, top = null;   // n：光の段を除いた f
+    for (; k < 600 && !s.room; k++) run(w, 1 / 60, () => ({ mx: 1 })); const R = s.room;
+    for (let f = 1; f < F; f++) { if (f === 30) put(w, 1670, 130); run(w, 1 / 60, () => (f < 30 ? { mx: 1 } : {})); if (!R.beam) n++; if (R.ph !== ph) seq.push(ph = R.ph); for (const q of w.shots) if (q.mv === 'laun' && !shots.has(q)) { shots.add(q); const j = R.L.reduce((a, b, i) => Math.hypot(b.x - q.x, b.y - q.y) < Math.hypot(R.L[a].x - q.x, R.L[a].y - q.y) ? i : a, 0); if (first[j] == null) first[j] = n; if (R.ph === 'last') after++; }
+      if (kill != null && dead == null && R.ph === 'laser' && R.t === 41) { R.L[kill].hp = 0; dead = f; } if (dead != null && gone == null && R.L.every(e => e.hp <= 0)) { gone = f - dead; top = s.my(R.L[1 - kill].y); } }
+    return { first, seq, after, gone, top, done: R.done }; };
+  const a = one(null, 9000), twice = a.seq.some((q, i) => q === 'laser' && a.seq[i + 2] === 'laser'), lasers = a.seq.filter(q => q === 'laser').length;
+  let b, c; for (let i = 0; i < 2; i++) { const r = one(i, 2400); if (i) c = r; else b = r; }
+  const ok = a.seq[0] === 'wait' && a.first.every((v, j) => Math.abs(v - [105, 161][j]) <= 2) && lasers > 3 && !twice && b.done && c.done && !b.after && !c.after && Math.abs(b.gone - 224) <= 3 && Math.abs(c.gone - 97) <= 3 && Math.abs(b.top - 21) < 2 && Math.abs(c.top - 21) < 2;
+  out.push((ok ? 'ok  ' : 'NG  ') + '丸い部屋の係：1 発目 ' + a.first.join('・') + ' f（原作 105・161）、光 ' + lasers + ' 回（続けては ' + (twice ? '出た' : '出ない') + '）、上を壊すと下は ' + b.gone + ' f・下を壊すと上は ' + c.gone + ' f で自分も壊れる（原作 224・97）、壊れる所の縦 ' + b.top + '・' + c.top + '、その間に撃った弾 ' + (b.after + c.after));
 }
 { // 通路のミサイル：自機のいる段を走り、当たると押し流される。床のくぼみ（x 600）に入れば当たらない
   const r = [];
