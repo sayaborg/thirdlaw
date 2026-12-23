@@ -1,0 +1,12 @@
+v:11 v11boss 段2 f 223 {"24":12}
+v:11 v11gun f 2205 {"24":3}
+v:14 suit f 1228 {"32":2}
+v:16 v16fall f 6 {"4":3}
+v:16 v16k78 f 2936 {"4":3}
+v:17 v17part 段0 f 1504 {"16":3}
+v:17 v17part f 2287 {"16":7}
+v:4 varm f 622 {"20":12}
+v:4 vboss 段1 f 1381 {"20":16}
+v:5 v5suit 段80 f 1768 {"6":26}
+v:5 vdeck f 734 {"6":28}
+傷の無い種類 v:0 saucer・v:2 e3e・v:3 suit 段0・v:3 wall・v:3 inf 段0・v:3 box・v:3 inf 段1・v:4 vboss 段-1・v:4 vboss 段0・v:5 v5suit 段96・v:5 v5suit 段112・v:6 suit 段enter・v:6 suit 段stand・v:6 suit 段side・v:6 suit 段me・v:7 v7jet・v:7 suit/36・v:7 v7fly/34・v:7 suit/38・v:8 v8gun・v:8 v8esc・v:8 v8body・v:8 v8part・v:9 v9boss 段0・v:9 v9boss 段1・v:9 v9boss 段2・v:9 v9boss 段3・v:9 v9boss 段4・v:9 v9boss 段5・v:9 v9boss 段6・v:9 v9boss 段7・v:9 v9boss 段8・v:9 v9boss 段9・v:11 v11bat・v:11 v11boss 段0・v:11 v11boss 段1・v:12 suit/6c・v:13 suit/66・v:13 suit/68・v:13 v12inf/62 段0・v:13 v12inf/62 段1・v:13 v12hover/64・v:14 v14bit・v:16 v16crate・v:17 v17part 段1
