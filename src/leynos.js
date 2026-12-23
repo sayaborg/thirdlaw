@@ -24,7 +24,7 @@ const LS = (function () {
     if (s.zeroG) A.setGravity(0);
     FL.ground(s, d, PX);
     FL.start(w, d.start);
-    cam(w); placeAll(w, s); if (SC[name] && SC[name].start) SC[name].start(s, w);   // 位置で置く物と、最初から置く物
+    K.frame(s); cam(w); placeAll(w, s); if (SC[name] && SC[name].start) SC[name].start(s, w);   // 位置で置く物と、最初から置く物
     return s;
   }
   // ── 面ごとの進行 ──
@@ -318,7 +318,7 @@ const LS = (function () {
     status(s) { return s.rival ? '一騎打ち　相手の耐久 ' + Math.max(0, Math.ceil(s.rival.hp) - 1) + '/40' : '出やすさ ' + s.rate + '　右へ（あと ' + Math.max(0, Math.round(4480 - s.camL)) + ' px）'; } };
   //  8c：建物の中（砲台と光の柵）→ 一騎打ちの相手・2 回目（位置で置かれる。画面に入ると動き出す。耐久力 64（動き出した時に書く $40。〔訂正 試作 368〕前は動き出す前の 96。検証 340.2）、加速 0.032。攻撃は上の RIVAL2）→ 障壁（耐久力 64）→ 最後の相手（耐久力 16。障壁が壊れるまで弾が効かない）→ 成功
   //   相手が動いている間は、画面の右の限りが back[0]（$F0FA ＝ 736。画面の左端は地図の 1503 まで）に縮み、消えると back[1]（48）に戻る。自機は、その限りで止まった画面の横 299 まで行ける（検証 398.5。値はプ、式と 299 は実）。〔試作 436〕前は、相手を倒さずに奥の障壁へ行けた
-  const shutR = (s, back, on) => { s.back = back; s.bound = on ? [0, s.W - 321 - back + 299, 0, s.H] : null; };
+  const shutR = (s, back, on) => { s.lim[1] = s.W - 1 - back; s.bound = on ? [0, s.lim[1] - 21, 0, s.H] : null; };
   SC['8c'] = { tick(s, w) { const mk = s.mark && s.mark.rival2;
       if (mk && !s.rival && s.mx(w.m.x) > mk[0] - 272) { s.rival = zg(w, s, { type: 'lyrival', art: 'lyu_rival', stay: 1 /* 画面の外でも消えない（処理 $52A2・$B518 は $BBBC を呼ばない） */, x: s.X(mk[0]), y: s.Y(mk[1] - 40), hp: RIVAL2.hp, move: rival2Step, gun: 'none', beat: 32, acc: 0.032, vmax: 1.5, col: '#e04040' }); if (s.rival) { shutR(s, RIVAL2.back[0], 1); say(s, '相手がもう一度来た', 5, '1ECCE'); } }
       if (s.rivalT != null && s.rivalT > 0 && --s.rivalT === 0) { shutR(s, RIVAL2.back[1]); say(s, '（通信）相手が消えた', 5, '1ED56'); }   // 171 f 後、相手が消える時（$5320）の文

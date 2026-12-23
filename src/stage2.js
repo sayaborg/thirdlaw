@@ -24,6 +24,7 @@ const S2 = (function () {
     const s = w.st = { camL: 0, camT: 0, phase: 0, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, v: SCROLL };
     A.setGame(w, 'v'); w.deco = [];
     FL.ground(s, D, PX, { segs: SEGS }); FL.start(w, [128, 112]);   // 画面のまん中に浮かせる
+    CV.view(s, 256, 224, [GATE, OFF + D.W, 0, D.H]);   // 限りは、強制スクロールが終わって自機を追う間だけ効く
     say(s, 'GOOD LUCK', 3);
     return s;
   }
@@ -86,7 +87,7 @@ const S2 = (function () {
   }
   function spawnBoss(w) {
     const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [[-64, 144, -64, 48], [16, 64, -16, 32]], { sx: BOSS_IN.x, sy: BOSS_IN.y, y0: BOSS_IN.y, tx: B2T.start[0], ty: B2T.start[1], pts: 280 /* 直の値（$82:B0E1） */, aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
-    s.boss = b; w.enemies.push(b); b.rocks = [];
+    s.boss = b; w.enemies.push(b); b.rocks = []; CV.hold(s, 0, BOSS_L); CV.hold(s, 1, BOSS_R);
     for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [16, 16], { kc: 1, sx: 181, sy: 320, j, c: 0, gun: A.rnd(s) < 0.5 ? 1 : 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
     b.pod = mk(s, 'bpod', POD.hp, MIS.box, { ph: 0, c: POD.wait });
   }
@@ -268,7 +269,7 @@ const S2 = (function () {
       s.camL += s.v * dt; w.refVx = s.v * PX;
       if (s.camL >= GATE) { s.camL = GATE; s.phase = 2; w.refVx = 0; say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
     } else { // 後半：カメラは自機を追う（CAM.follow。ほかの面と同じ）。ボスが出てからは、向きによらず自機を横 48 に（型 A。$84:A59A）
-      CV.follow(s, m, [s.mx(m.x), s.my(m.y)], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, [s.boss ? BOSS_L : GATE, s.boss ? BOSS_R : OFF + D.W - 256, 0, D.H - 224], dt * FPS);
+      CV.follow(s, m, [s.mx(m.x), s.my(m.y)], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, dt * FPS);
     }
     A.perFrame(s, dt, FPS, () => tick(w));
   }

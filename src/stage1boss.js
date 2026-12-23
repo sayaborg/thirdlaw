@@ -40,12 +40,12 @@ const S1B = (function () {
   const SAUCER = { kind: 0x02, at: 32767, win: [-48, 304, -32, 272], pos: [-16, 64, 127] };
   // 画面の左上 s.camL・s.camT（原作の地図の px。$19CC・$19CE）：送り方はほかの面と同じ（CAM.follow。検証 148）。page.html もこれに従う（X0：世界の横 0 の地図の横、H：世界の高さ 0 の地図の縦）。
   //  〔訂正 試作 343〕前は枠と会話だけのために「自機 −(128, 112)」を画面の左上とし【推定】、描く画面は page.html の別の追い方だった
-  const LIM = [0, MAP.W - 256, 0, 768];   // 下の限り 768（$19C4。面の終わりに、穴の下の宇宙まで送る。実）
-  const cam = (w, dt) => { const s = w.st, m = w.m; CV.follow(s, m, [mxOf(m.x), myOf(m.y)], CV.EYE.turn, LIM, dt * FPS); };
+  const LIM = [0, MAP.W, 0, 768 + 224];   // 下の限り 768（$19C4。面の終わりに、穴の下の宇宙まで送る。実）
+  const cam = (w, dt) => { const s = w.st, m = w.m; CV.follow(s, m, [mxOf(m.x), myOf(m.y)], CV.EYE.turn, dt * FPS); };
   function timers(w) { const s = w.st, L = s.camL, T = s.camT, q = SAUCER.win;
     for (const c of s.tm) { const x = c.o[1] - L, y = c.o[2] - T; if (x < q[0] || x >= q[1] || y < q[2] || y >= q[3]) { c.n = 0; continue; }
       if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', ...A.vKind(0x18), x: X(L + p[0]), y: Y(T + p[1] + Math.floor(A.rnd(s) * (p[2] + 1))), hp: 1 }); } } }
-  function init(w) { w.st = ground({ bound: [0, MAP.W, 0, null], on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }, PX); cam(w, Infinity); }
+  function init(w) { w.st = ground({ bound: [0, MAP.W, 0, null], on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }, PX); CV.view(w.st, 256, 224, LIM.slice()); cam(w, Infinity); }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);
   // 原作の会話の表（解析 47）：場面 0 の表 $96C8 は画面の横（$19CC ＝ s.camL）で比べる。原作の文がある版だけ

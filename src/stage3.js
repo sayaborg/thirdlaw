@@ -13,7 +13,7 @@ const S3 = (function () {
   const D = (node ? require('./data.js') : DATA).STAGE3;
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）           // 1 px/フレーム ＝ 9 m/s
   const MAG = 9.8;                                      // 磁石の靴の力（機体の質量あたり、m/s²）。地上の重さと同じ 51 kN（ユーザーの決定 2026-11-29）
-  const ROOM = { cx: 1664, cy: 128, r: 107, lockX: 1543, trig: 1543 };   // 丸い部屋（中心、発射機の半径、カメラを止める位置）
+  const ROOM = { cx: 1664, cy: 128, r: 107, lockX: 1543, trig: 1543, open: [256, 768] };   // 丸い部屋（中心、発射機の半径、カメラを止める位置）
   const HATCH = [1632, 256, 1696, 272];                 // 丸い部屋の床の扉（当たりの表には無い。物体 4E が持つ）
   const LANES = [1264, 1488, 1712];                     // 通路のミサイルが走る段の中心（当たりの表から読んだ通路の高さ）
   const CARRIER_GO = 1568, EXIT_X = 1791 + 200;         // 格納庫：カメラがここを超えると大型機が飛び去る／自機がここを超えると次の面へ（右の限界 1791（原作 $19CA。実）＋終わりの物体の 200。vscene.js の pastExit と同じ決まり。解析 80）
@@ -34,7 +34,7 @@ const S3 = (function () {
       FL.start(w, [88, 70]);
       say(s, 'アーク・ノバの艦内', 3, '8E09');
     }
-    view(w);
+    CV.view(s, 256, 224); if (sc !== 'out') CV.hold(s, 1, ROOM.lockX); view(w);
     return s;
   }
   const view = w => cam(w, Infinity);   // 画面を今の自機の所へすぐ合わせる
@@ -47,8 +47,11 @@ const S3 = (function () {
   // 画面の送り（CAM.follow。場面 2・3 の型と点は状態ファイルの $19A0〜$19A4）：外は横 80／176・縦 122、中は真ん中（128, 112）、格納庫の大型機が出てからは横 48（型 A。$84:B450）。
   //  中の上の段は、丸い部屋の床が開くまで、右の限りが部屋（$19CA ＝ 1543）
   const EYE3 = { out: { x: 'turn', y: 122 }, inn: { x: 128, y: 112 }, hangar: { x: 48, y: 112 } };
-  function cam(w, n) { const s = w.st, m = w.m, shut = s.room && s.room.shut;
-    CV.follow(s, m, [s.mx(m.x), s.my(m.y)], EYE3[s.hangar ? 'hangar' : s.sc], [0, shut ? ROOM.lockX : s.W - 256, 0, s.H - 224], n); }
+  function cam(w, n) { const s = w.st, m = w.m, L = s.lim, R = s.room;
+    // 艦内の限り（検証 399.1。プ＋実）：上の段の右の限りは部屋 lockX。発射機が動き出すと左も進んだ分だけ閉じ、部屋から出られない（$82:C2B9〜C2C4）。床から下りると、左は縦 256・右は縦 768 で、毎 f 3 px ずつ地図の端まで開く。〔試作 437〕前は左がいつも 0 で、戦いの途中で部屋を出られた。
+    //  原作は上の限りも下りた分だけ閉じる（上へ戻れない）が、入れていない【未】
+    if (s.sc !== 'out') { const f = Number.isFinite(n) ? n : 0; if (R && R.on && s.camT < ROOM.open[0]) L[0] = Math.max(L[0], Math.min(ROOM.lockX, s.camL)); if (s.camT >= ROOM.open[0]) L[0] = Math.max(0, L[0] - 3 * f); if (s.camT >= ROOM.open[1]) L[1] = Math.min(s.W, L[1] + 3 * f); }
+    CV.follow(s, m, [s.mx(m.x), s.my(m.y)], EYE3[s.hangar ? 'hangar' : s.sc], n); }
   // 弾（速度は px/フレーム、画面の向き：y は下）
   function shot(w, x, y, vsx, vsy, dmg, art, extra) { return A.foeShot(w, x, y, vsx, -vsy, dmg, { art, ...extra }); }
   // 脚の多い敵の操縦（種類 52。考える処理 $82:A3D8・段取り $82:C25A。解析 81。プ＋実）：入力を作って渡し、動きは機体の物理（値の組 s3walk：歩きの最高 0.75 px／f）
@@ -124,7 +127,7 @@ const S3 = (function () {
   }
   function room(w) { // 丸い部屋：発射機 2 基（耐久力 各 2800）、床の扉
     const s = w.st; if (s.room) return;
-    const R = s.room = { a: 0, va: 0, ph: 'laser', t: 0, dir: 8, start: 0, shut: true, on: false, done: false, open: -1 };
+    const R = s.room = { a: 0, va: 0, ph: 'laser', t: 0, dir: 8, start: 0, on: false, done: false, open: -1 };
     R.L = [0, 1].map(j => mk('laun', 2800, [16, 16], { ...A.vKind(0x4E), x: 0, y: 0, j, a8: j ? 0 : 128, c: LAUN.every, pic: 'v3laun' }));   // a8：初めは部屋の中心を向く（R.a ＝ 0 で 0 番が上、1 番が下）
     for (const e of R.L) w.enemies.push(e);
     R.hatch = [s.X(HATCH[0]), s.X(HATCH[2]), s.Y(HATCH[1]), s.Y(HATCH[3]), 0]; s.put(R.hatch);
@@ -254,7 +257,7 @@ const S3 = (function () {
     const live = R.L.filter(e => e.hp > 0);
     if (!live.length) { // 2 基とも壊した：重力が戻り、床の扉が 96 フレームかけて爆発して開く
       if (!R.done) { R.done = true; A.setGravity(A.G0); R.open = 96; R.ph = 'off'; }
-      if (R.open > 0) { R.open--; if (R.open % 8 === 0) boom(w, s.X(HATCH[0] + 32), s.Y(HATCH[1]), 48 * PX); if (R.open === 0) { s.drop(R.hatch); R.shut = false; } }
+      if (R.open > 0) { R.open--; if (R.open % 8 === 0) boom(w, s.X(HATCH[0] + 32), s.Y(HATCH[1]), 48 * PX); if (R.open === 0) { s.drop(R.hatch); } }
       return;
     }
     R.t++;
