@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """ヴァルケン場面 0 の始まり（戦艦の突入。試作 465）の絵 3 つを、状態 st_s0_open.bin（場面 0 の 1 f）から進めて取り出す：
   bg/valken_far_00s.png  宇宙の星（スプライト。画面に止まっている）、frames/s1ship.png  戦艦（奥の面 BG2。横 16〜400、縦は −8 から）、frames/s1mate.png  先に出る味方の機体（スプライト）
+  （場面 12 の始まりの、傷ついた艦は romtools/valken_open12.py）
   python3 -W ignore romtools/valken_open0.py   → 戦艦と味方は art.json の vx_s1ship・vx_s1mate へも入れる（星は tools/make_valken_scenes.py が入れる）。原作のもの。assets/original/ の外へは出さない"""
 import sys, json, io, base64; sys.path[:0] = ['romtools']
 import numpy as np

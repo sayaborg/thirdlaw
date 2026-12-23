@@ -31,7 +31,7 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
 // 撃つ音のほかの、出来事の音（ヴァルケン。試作 444。原作のプログラムの COP #n）：面を進めるか、その出来事を起こして、番号が 1 回鳴るのを見る
 { const heard = (w, n, ev) => { const got = []; for (let f = 0; f < n * PER; f++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); if (ev) ev(w); for (const e of w.m.ev) { const id = e[0] === 'se' ? e[1] : e[0] === 'boom' ? e[6] : ''; if (id) got.push(id); } } return got; }, bad = [], cnt = (g, n) => g.filter(q => q === n).length;
   const see = (nm, g, n, lo, hi) => { const c = cnt(g, n); if (c < lo || c > hi) bad.push(nm + ' ' + n + ' が ' + c + ' 回'); };
-  for (const k of ['v:1', 'v:7', 'v:12']) see(k + ' の打ち出し', heard(play(k), 40), '28', 1, 1);
+  for (const [k, f, n] of [['v:1', 40, 1], ['v:7', 40, 1], ['v:12', 380, 2]]) see(k + ' の打ち出し', heard(play(k), f), '28', n, n);   // 場面 12 は味方と自機
   see('場面 9 の噴射器', heard(play('v:9'), 400), '2f', 1, 1); { const g = heard(play('v:6'), 460); see('母艦が着く', g, '4d', 1, 12); }
   { const w = play('v:4', { enter: false }); w.ghost = 1; for (let k = 0; k < 2 * PER; k++) GM.tick(w, {}); const s = w.st; if (s.boss) { s.boss.ph = 1; s.boss.pt = 384; s.arm.st = 2; s.arm.at = 2; } else bad.push('場面 4 の大型機が居ない'); see('場面 4 の腕', heard(w, 10), '21', 1, 1); }
   { const w = play('v:1', { enter: false }); heard(w, 180); const r = w.enemies.find(e => e.type === 'rock'); if (r) { r.hp = 0; S.felled(w, r); see('岩', heard(w, 3), '29', 1, 1); } else bad.push('岩が居ない'); }
@@ -61,7 +61,7 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
 { const w = play('v:3', { enter: false }), m = w.m; w.ghost = 1; w.enemies.length = 0; const at = []; for (let f = 0; f < 200; f++) { w.enemies.length = 0; for (let k = 0; k < PER; k++) GM.tick(w, f < 30 ? {} : f < 90 ? { mx: -1, dash: true } : {}); if (S.humsOf(w).includes('2d')) at.push(f); }
   const up = S.VWPN.need[0][0], a = m.wv; a.cur = 0; a.lv[0] = 1; a.p[0] = up; let n = 0, k = 0; m.ev.length = 0; while (a.lv[0] < 2 && k < 50) { S.kitOf(m).pick(m, 'P'); k++; } n = m.ev.filter(e => e[0] === 'se' && e[1] === '01').length;
   const v6 = play('v:6'); let h6 = 0; for (let f = 0; f < 600; f++) for (let k = 0; k < PER; k++) { GM.tick(v6, {}); h6 += S.humsOf(v6).includes('63') ? 1 / PER : 0; }
-  ['2d', '01', '63', '31', '12', '17l', '26'].forEach(q => used.v.add(q)); say(at.length > 40 && at[0] >= 30 && at[0] < 45 && at[at.length - 1] < 140 && n === 1 && Math.abs(h6 - 444) < 3, 'ヴァルケンの自機の音：走る 30〜90 f に 2D が ' + at[0] + '〜' + at[at.length - 1] + ' f、P ' + k + ' 個でレベルが上がって 01 が ' + n + ' 回、場面 6 の 63 は ' + Math.round(h6) + ' f（原作 442）'); }
+  ['2d', '01', '63', '31', '12', '17l', '26', '19'].forEach(q => used.v.add(q)); say(at.length > 40 && at[0] >= 30 && at[0] < 45 && at[at.length - 1] < 140 && n === 1 && Math.abs(h6 - 444) < 3, 'ヴァルケンの自機の音：走る 30〜90 f に 2D が ' + at[0] + '〜' + at[at.length - 1] + ' f、P ' + k + ' 個でレベルが上がって 01 が ' + n + ' 回、場面 6 の 63 は ' + Math.round(h6) + ' f（原作 442）'); }
 // レイノス2：種類ごとの動きの音（絵の台本の中で頼む音。試作 461）：敵を 1 つ置いて、鳴る順と間を見る
 { const P = S.PXM, bad = [], got = {}, one = (st, h, o, F, each) => { const w = play(st, { enter: false }), s = w.st, m = w.m, L = []; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); w.enemies.length = 0; s.act = [];
     const e = { type: 'l2fly', ext: 1, h, par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([14 * P, 10 * P], 1), x: m.x + 150 * P, y: m.y + 60 * P, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, face: -1, ...o }; s.act.push(e); w.enemies.push(e);

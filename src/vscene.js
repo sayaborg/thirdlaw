@@ -30,7 +30,8 @@ const VS = (function () {
   // ヴァルケンの送り方（CAM.follow）。場面ごとの欄は下の EYES：eye（型と点）・limY（縦に見えてよい範囲 [上, 下]。画面の横で変わる場面は、横から返す関数。無ければ地図の高さ）。横の限りは s.lim を場面が書きかえる。勝手に進む画面（s.auto）では、横は場面が決める
   function vcam(w, snap) {
     const s = w.st, m = w.m, sc = SCN[s.n]; if (typeof sc.limY === 'function') [s.lim[2], s.lim[3]] = sc.limY(s.camL);
-    CV.follow(s, m, [s.mx(m.x), s.my(m.y)], s.auto ? { x: null, y: sc.eye.y } : w.enter && sc.eye0 || sc.eye, snap ? Infinity : 1);
+    const still = w.enter && w.enter.cam != null; if (still) s.camL = w.enter.cam;   // 乗り物で運ばれて入る間、止まっている画面（表 ENTER の ride の欄 cam）
+    CV.follow(s, m, [s.mx(m.x), s.my(m.y)], s.auto || still ? { x: null, y: sc.eye.y } : w.enter && sc.eye0 || sc.eye, snap ? Infinity : 1);
   }
   // 会話の文：id（バンク $85 の会話の番地）を渡すと、原作の絵の版では原作の文（VKTEXT。tools/build.py が入れる）を、話す人ごとの頁で出す（頁の時間は会話の係 src/talk.js）。無い版と試験では、こちらで書いた短い文 t。
   //  【案】原作は文が出ている間ゲームが止まり、ボタンで送る。ここでは止めない（レイノスと同じ）
