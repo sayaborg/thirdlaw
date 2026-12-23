@@ -1,0 +1,6 @@
+// 試作のレイノス2 の、立っている機体（自機・味方・敵の人型）の当たる形の高さと幅を、足もとからの px で出す（検証 507）。絵の大きさ（vx_ の絵）と比べる。使い方：[ROOT=…] node l2bodyfit_proto.js
+const ROOT = require('path').resolve(process.env.ROOT || __dirname + '/../../..'), A = require(ROOT + '/src/sim.js'), { play, frame } = require(ROOT + '/tests/world.js');
+const ext = (m, P) => { const foot = A.footAt(m); let t = 0, l = 9e9, r = -9e9; for (let y = 0; y < 60; y++) for (let x = -40; x <= 40; x++) if (A.bodyHit(m, m.P, m.x + x * P, foot + (y + .5) * P)) { t = Math.max(t, y + 1); l = Math.min(l, x * (m.face || 1)); r = Math.max(r, x * (m.face || 1)); } return ['高さ', t, '後ろ', l, '前', r, '傾き', (m.th || 0).toFixed(2)].join(' '); };
+for (const n of [1, 2, 3, 4, 5, 6]) { const w = play('l2:' + n, { enter: false }), P = A.gameUnits('l2').px, seen = new Set(); w.ghost = true;
+  for (let f = 0; f < 1500; f++) { w.m.hp = w.m.hpMax; frame(w, { mx: f > 100 ? 1 : 0, aimX: w.m.x + 10, aimY: w.m.y }); if (f < 60) continue;
+    for (const e of [{ h: '自機', w: { m: w.m }, hp: 1 }, ...w.enemies]) { const m = e.w && e.w.m, k = e.h || e.type; if (!m || !m.P || seen.has(k) || !(e.hp > 0) || (e !== undefined && k !== '自機' && Math.abs(m.vx) > 1) || !m.feet.some(q => q.on ?? q.c ?? q.down ?? true)) continue; seen.add(k); console.log('l2:' + n, k, e.pset || '', 'artPx', m.P.artPx, ext(m, P)); } } }
