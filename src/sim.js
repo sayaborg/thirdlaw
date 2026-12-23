@@ -518,6 +518,8 @@ function dropCount(w, en) { const D = w.drops; if (!D || D.i >= D.rows.length ||
 //  y は箱の足もと。foot：中心から足もとまで（箱は ±10 px）。life：消えるまでの f
 const ITEM = { v: 3, g: 0x2600 / 65536, foot: 10 * PXM, life: 320 };
 function putItem(w, x, y, kind) { w.items.push({ x, y, kind, t: 0, vy: G > 0 ? pxf(ITEM.v, PXM) * airK(ITEM.g, PXM) : null }); }
+//  itemOn：見えているか。128 f を過ぎると 4 f おきに 4 f だけ見える。見えていない間と、上へ跳ねている間は取れない（$82:E11B〜E13E。検証 322.4。プ。試作 427）
+const itemOn = it => { const f = Math.floor(it.t * 60 + 1e-6); return f < 128 || !!(f & 4); };
 function stepItem(it, dt) { it.t += dt; if (it.vy == null) return; const y0 = it.y; it.vy -= G * dt; it.y += it.vy * dt; const g = groundAt(it.x, y0 + 0.01); if (it.vy < 0 && it.y <= g) { it.y = g; it.vy = null; it.t = 0; } }
 function gain(w, n) { if (GAME_U[w.game].score) w.carry.score += n; }   // 作品の欄 score：点を carry に貯める作品（レイノス2 の点は任務ごとの EP で、係が倒れた物をまとめて数える）
 //  onFell：倒れた時に物がすること（部品や中の物を放す。物の欄。試作 382）
@@ -607,7 +609,7 @@ function stepBlasts(w) { const c = clockOf(w), gk = G / G0;
 // ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
 //  0 VULCAN 1 LASER 2 MISSILE 3 PUNCH 4 NAPALM。レベルは 1〜3。need：次のレベルまでの P（L1→L2、L2→L3。表 $83:8458）
 const VWPN = { name: ['VULCAN', 'LASER', 'MISSILE', 'PUNCH', 'NAPALM'], need: [[4, 8], [3, 6], [4, 6], [5, 6], [5, 8]], off: ['wait', 'keep', 'gone', 'wait', 'keep'], take: [16, 0, 0, 0, 0], flat: [0, 0, 0, 1, 0],
-  art: [['vvul1', 'vvul2', 'vvul3'], ['vla1', 'vla2', 'vla3'], ['vmis', 'vmis', 'vmis'], [0, 0, 0], ['vnap', 'vnap', 'vnap']],
+  art: [['vvul1', 'vvul2', 'vvul3'], ['vla1', 'vla2', 'vla3'], ['vmis', 'vmis', 'vmis'], ['vpu1', 'vpu2', 'vpu3'], ['vnap', 'vnap', 'vnap']],
   mgCd: [7, 6, 5], mgDmg: [18, 24, 30], mgN: 20, mgGap: [48, 36, 21],
   ric: [0, 2, 3],
   laDmg: [42, 52, 62], laE: 40, laUse: 4, laBack: [35, 25, 15], laPer: 256,
@@ -910,11 +912,11 @@ const KITS = {
       if (inp.fire && a.cd < HALF_F && shotRoom(w, true)) { a.cd = VWPN.msCd[L] * F; mis(); a.ms2 = VWPN.msPair * F; } }
     if (k === 3 && press && a.cd < HALF_F) {   // パンチ：押すたびに 1 回。【案：腕は動かさず、短い当たりで表す】
       a.cd = VWPN.puSwing * F; const at = VWPN.puAt * PXM, g = gunDir(m, VWPN.flat[k]), ca = Math.cos(g), sa = Math.sin(g), v = pxf(VWPN.puV, PXM);
-      w.shots.push({ x: fr.sho[0] + ca * at, y: fr.sho[1] + sa * at, vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.puLife[L] * F, big: 0, own: 1, wd: VWPN.puTab[a.pu >> 1], punch: 1 }); a.pu = 0; }
+      w.shots.push({ x: fr.sho[0] + ca * at, y: fr.sho[1] + sa * at, vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.puLife[L] * F, big: 0, own: 1, art: 0, wd: VWPN.puTab[a.pu >> 1], punch: 1 }); a.pu = 0; }
     if (k === 4 && inp.fire && a.cd < HALF_F && a.np > VWPN.npUse && shotRoom(w, true)) { a.np -= VWPN.npUse; a.cd = VWPN.npCd * F; const v = pxf(VWPN.npV, PXM), p = VWPN.kg * v; m.rcv += p / P.gunM; m.ev.push('mg');
       w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(m.aim) * v + m.vx, vy: Math.sin(m.aim) * v - pxf(VWPN.npSp[a.npN++ % 3], PXM) + m.vy, life: 3, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.npDmg, p, ric: VWPN.ric[L] }); }
     },
-    first: a => { a.cur = 4; armsNext(a, 1); }, next: a => { const k0 = a.cur; armsNext(a, 1); if (a.cur <= k0) { a.cur = k0; return true; } return false; }, name: a => VWPN.name[a.cur], off: a => VWPN.off[a.use], take: a => { a.cd = VWPN.take[a.use] / 60; a.rel = 0; a.ms2 = -1; if (a.use === 3) a.pu = 0; }, flat: a => VWPN.flat[a.use],
+    first: a => { a.cur = 4; armsNext(a, 1); }, next: a => { const k0 = a.cur; armsNext(a, 1); if (a.cur <= k0) { a.cur = k0; return true; } return false; }, name: a => VWPN.name[a.cur], off: a => VWPN.off[a.use], take: a => { a.cd = VWPN.take[a.use] / 60; a.rel = 0; a.ms2 = -1; if (a.use === 3) a.pu = 0; }, flat: a => VWPN.flat[a.use], pose: a => a.use === 3 && a.cd > 0 && [VWPN.art[3][Math.max(1, a.lv[3]) - 1], VWPN.puSwing - a.cd * 60],   // pose：武器が上半身ごと絵を替えている間、[絵の名前, 何 f 目か]（PUNCH の腕。試作 427）
     hud: (m, a) => VWPN.name[a.cur] + ' L' + a.lv[a.cur] + (a.lv[a.cur] >= 3 ? ' MAX' : ' あと P' + a.p[a.cur]) + (a.cur === 1 ? ' 力' + a.la : a.cur === 4 ? ' 力' + a.np : ''),
     //  アイテムを取ったとき（原作 $82:E18E〜）：P は今の武器の残りを 1 減らし、0 でレベルが上がる。残りが 0 の武器（育ち切った武器など）では 50 点。武器の箱は、持っていなければ L1 で持ち、持っていれば 100 点（返す値が点）
     pick: (m, kind) => { const a = m.wv; if (kind === 'P') { const k = a.cur; if (a.p[k] <= 0) return 50; if (--a.p[k] <= 0) { a.lv[k]++; a.p[k] = a.lv[k] >= 3 ? 0 : VWPN.need[k][a.lv[k] - 1]; } return; }
@@ -1574,7 +1576,7 @@ function stepShots(w, fr, dt) {
   // アイテム：320 フレームで消える。機体が触れると取る。中身は armsPick（ヴァルケンの武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる）
   const footY = Math.min(m.feet[0].y, m.feet[1].y);
   for (let i = w.items.length - 1; i >= 0; i--) { const it = w.items[i]; stepItem(it, dt);
-    if (Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
+    if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, chaseWay, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, chaseWay, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
