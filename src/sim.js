@@ -1397,7 +1397,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   const rolling = sup.length > 0 && sup.every(f => f.st === 'RL');
   const D = m.dbg; D.sup = sup.length; D.slip = false; D.Fx = 0; D.Fy = 0;
   D.cp = m.x + m.vx / Math.sqrt(gM / Math.max(0.5, m.y - (m.dbg.ys || 0)));
-  let vdes = 0; const burned = m.boost;
+  let vdes = 0; if (!inp.jump) m.lit = false;   // lit：今の押している間に、もう噴いたか（噴き始めの音は、新しく押してから 1 回だけ。ヴァルケン $82:9372。検証 542.2。プ＋実）
   m.boost = false;
   const sinkT = Math.sqrt(2 * (inp.jump ? P.jDeep : P.jPrep) / Math.max(gM, 0.1));   // 脚の力を抜いて、溜めの深さまで沈むのにかかる時間
 
@@ -1540,7 +1540,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       fx += T * ux; fy += T * uy;
       tq += (fr.noz[0] - m.x) * T * uy - (fr.noz[1] - m.y) * T * ux;
       if (thr < 1) { const lim = (1 - thr) * P.I * P.rcs; tq += clamp(tqDes + T * R * Math.sin(dl), -lim, lim); }   // しぼった分だけ、噴かない時と同じ空中のバーニアで首振りの足りない分を補う（しぼり 1 で今までの噴く時、0 で噴かない時につながる）
-      fuelStep(m, P, dt, thr); m.boost = thr; if (!burned) m.ev.push('burn'); m.gim = d0 + dl;
+      fuelStep(m, P, dt, thr); m.boost = thr; if (!m.lit) { m.lit = true; m.ev.push('burn'); } m.gim = d0 + dl;
     } else {
       fuelStep(m, P, dt, 0, P.fuelAir);
       tq += clamp(P.I * (30 * wrap(-m.th) - 8 * m.om), -P.I * P.rcs, P.I * P.rcs);

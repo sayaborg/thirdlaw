@@ -105,3 +105,7 @@ if (fs.existsSync(root)) {   // ファイル：武器・爆発の行と、画面
 { const B = w => GM.STAGES[w.stage].bgm(w), run = (w, n) => { w.ghost = 1; for (let f = 0; f < n * PER; f++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); } return B(w); };   // 途中で替わる曲（検証 401.4）
   const a = play('l2:3', { enter: false }), a1 = run(a, 700); a.st.foe && (a.st.foe.hp = 0); const a2 = run(a, 700);   /* 勝ちの曲は、会話 5 のあと 180 f で出る会話 8 といっしょ（検証 515） */ const b = play('v:8', { enter: false }), b0 = B(b); b.st.clock = 2162; const b1 = run(b, 6);
   say(a1 === 'l2_t10' && a2 === 'l2_t03' && b0 === 'v_sc08' && b1 === 'v_sc03', '曲：試合 1 人目 ' + a1 + ' → 勝つと ' + a2 + '、場面 8 は ' + b0 + ' → 残り 2160 f で ' + b1); }
+// 噴き始めの印 burn は、跳ぶボタンを新しく押してから 1 回だけ（ヴァルケン $82:9372。検証 542.2。試作 586）。押し続けたまま噴き直しても出ない
+{ const w = play('v:10', { enter: false }), m = w.m, at = []; let on = 0, was = false; for (let f = 0; f < 700; f++) { m.hp = m.hpMax; const jump = f > 60 && !(f >= 75 && f < 78);
+    for (let k = 0; k < PER; k++) { GM.tick(w, { mx: 0, my: 0, jump, jumpPressed: !k && (f === 61 || f === 78), aimX: m.x + 50, aimY: m.y }); if (m.ev.includes('burn')) at.push(f); const b = !!m.boost; if (b && !was) on++; was = b; } }
+  say(on > 1 && at.length === 1, '噴き始めの印：押し続ける間に ' + on + ' 回噴き始め、印は ' + at.length + ' 回（f ' + at.join('・') + '）'); }
