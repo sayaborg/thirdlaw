@@ -711,7 +711,7 @@ const offBox = (v, px, K, x, y) => Math.abs(x - (v[0] + v[1]) / 2) > K[0] * px |
 function looseStep(o, lo, dt) { o.vy -= G * dt; o.x += o.vx * dt; o.y += o.vy * dt; const g = groundAt(o.x, o.y - o.vy * dt, o.heavy ? true : null) + lo; if (o.y > g) return false; o.y = g; o.vy = 0; const d = B.mu[1] * G * dt; o.vx = Math.abs(o.vx) < d ? 0 : o.vx - Math.sign(o.vx) * d; return true; }   // 着いている間は true
 // 離れて落ちる物 w.loose（{ art：絵の名前, x, y, vx, vy, lo, face, burst：地面に着くと爆発して消える, heavy：すり抜け足場では止まらない（足場を突き破る重い物） }。自機から離れた部品と、撃たれて落ちる残骸 wreckOf）：当たりは無い。消えるのは、物が居られる範囲（GAME_U の away）を出た時
 function stepLoose(w, dt) { w.loose = w.loose.filter(o => { const on = looseStep(o, o.lo, dt); if (on && o.burst) { w.m.ev.push(['boom', o.x, o.y]); return false; } return !awayGone(w, o); }); }
-function wreckOf(w, e, vx, vy, heavy = false) { w.loose.push({ art: e.art || e.type, x: e.x, y: e.y, vx, vy, lo: -enBox(e)[1], face: e.face || -1, mirR: e.mirR, burst: 1, heavy }); }   // 物 e が残骸になって落ちる：倒された時の速さ（m/s）のまま、重力で落ちる
+function wreckOf(w, e, vx, vy, heavy = false) { w.loose.push({ art: e.art || e.type, x: e.x, y: e.y, vx, vy, lo: -enBox(e)[1], face: e.face || -1, burst: 1, heavy }); }   // 物 e が残骸になって落ちる：倒された時の速さ（m/s）のまま、重力で落ちる
 function awayGone(w, e) { const v = viewOf(w), q = e.plan || e, u = GAME_U[w.game]; return !!v && offBox(v, u.px, u.away, q.x, q.y); }
 function shotGone(w, q) { if (q.box === null) return false; const v = viewOf(w); if (!v) return false; const { px, keep: K } = GAME_U[w.game];
   if (q.rim != null) { const d = q.rim * px; return q.x < v[0] - d || q.x > v[1] + d || q.y < v[2] - d || q.y > v[3] + d; }
