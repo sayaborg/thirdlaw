@@ -28,12 +28,15 @@ def stage_data():   # 面の中身（読み口は src/data.js）。原作の物�
 meta = os.path.join(root, 'assets', 'original' if use_local else 'placeholder', 'artmeta.js')   # 絵の大きさ・基準点・コマ数
 lytext = os.path.join(root, 'assets', 'original', 'text', 'leynos_dialog.json')   # レイノスの通信の文（原作の文。原作の絵の版だけに入れる）
 lytx = 'const LYTEXT = ' + (open(lytext, encoding='utf-8').read() if use_local and os.path.exists(lytext) else 'null') + ';'
+l2talks = os.path.join(root, 'assets', 'original', 'text', 'leynos2_talk.json')   # レイノス2 の会話ごとの話し手（romtools/leynos2_faces.py）
+l2tx = 'const L2TALKS = ' + (open(l2talks, encoding='utf-8').read() if use_local and os.path.exists(l2talks) else 'null') + ';'
 vktext = os.path.join(root, 'assets', 'original', 'text', 'valken_dialog_85.tsv')   # ヴァルケンの会話の文（原作の文。原作の絵の版だけに入れる。解析 20・46）
-def vk_pages():   # 1 行＝1 つの会話。［顔 nn］で話す人が替わるところを頁の区切りに、／を改行にする
+def vk_pages():   # 1 行＝1 つの会話。［顔 nn］で話す人が替わるところを頁の区切りに（face：その番号）、／を改行にする
     import re as _re; out = {}
     for ln in open(vktext, encoding='utf-8'):
         if not ln.startswith('$85:'): continue
-        a, s = ln.rstrip('\n').split('\t', 1); pg = [q.replace('／', ' ').strip() for q in _re.split(r'［[^］]*］', s)]; out[a[4:]] = [q for q in pg if q]
+        a, s = ln.rstrip('\n').split('\t', 1); pg = _re.split(r'［顔 ([^］]*)］', s)
+        out[a[4:]] = [{'text': t, **({'face': f.lower()} if f else {})} for f, t in zip([None] + pg[1::2], (q.replace('／', ' ').strip() for q in pg[0::2])) if t]
     return out
 import json as _json
 vknt = os.path.join(root, 'assets', 'original', 'text', 'valken_notes.json')   # ヴァルケンの計器の下を流れる文（原作の文。romtools/valken_notes.py）
@@ -47,7 +50,7 @@ lpf = os.path.join(root, 'assets', 'original', 'sound', 'loops.json')
 bgmx += 'const BGMLOOP = ' + (open(lpf).read() if bgm and os.path.exists(lpf) else 'null') + ';'   # くり返しの切れ目（秒。始め・終わり）   # 音楽の名前の一覧（原作の音。dist/sound/ に写す。リポジトリの dist は入れない）
 mdir = os.path.join(root, 'assets', 'original', 'movie'); films = sorted(f[:-4] for f in os.listdir(mdir) if f.endswith('.mp4')) if use_local and os.path.isdir(mdir) else []
 bgmx += 'const FILMS = ' + _json.dumps(films) + ';'   # 結末の動画の名前（romtools/ending_movie.py。dist/movie/ に写す）
-stage = '\n'.join([bgmx, lytx, vktx, vkdx, vknx, *stage_data(), *(rd('src/' + f + '.js') for f in ('data', 'talk', 'note', 'cam', 'field', 'vmove', 'ship', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'leynos', 'game')),
+stage = '\n'.join([bgmx, lytx, l2tx, vktx, vkdx, vknx, *stage_data(), *(rd('src/' + f + '.js') for f in ('data', 'talk', 'note', 'cam', 'field', 'vmove', 'ship', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'leynos', 'game')),
                    open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
 out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', stage)
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)

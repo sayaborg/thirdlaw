@@ -52,11 +52,16 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
   say(!bad.length, 'レイノス2 の当てた音と爆発の音' + (bad.length ? '：違う ' + bad.join(' ／ ') : '：機関砲・散弾はふつう、拳 92、小さい爆発 05、大きい爆発 07')); }
 // 会話の窓と文字の音（talk.js の HEAR）、場面の始めの音（試作 463）
 { const T = require('../src/talk.js'), bad = [], run = (g, id, F) => { const s = {}; let o = null; const L = []; T.say(s, g, '（会話）', 4, id); for (let f = 0; f < F; f++) { const q = T.heard(s, o); o = q.now; for (const k of q.ids) L.push([f, k]); for (let k = 0; k < PER; k++) T.step(s, 1 / 60 / PER); } return L; };
-  global.VKTEXT = { x: ['あいうえおかきくけこ', '了解'] }; global.LYTEXT = { x: [{ text: 'あいうえおかきくけこ' }] }; const v = run('v', 'x', 480), l = run('l', 'x', 300), l2 = run('l2', 'l2:1', 300), own = run('v', undefined, 300); delete global.VKTEXT; delete global.LYTEXT;
+  global.VKTEXT = { x: [{ text: 'あいうえおかきくけこ', face: 'd4' }, { text: '了解', face: 'ed' }] }; global.LYTEXT = { x: [{ text: 'あいうえおかきくけこ' }] }; const v = run('v', 'x', 480), l = run('l', 'x', 300), l2 = run('l2', '1:1', 300), own = run('v', undefined, 300); delete global.VKTEXT; delete global.LYTEXT;
   const n = (L, k) => L.filter(q => q[1] === k), tv = n(v, '20'), tl = n(l, '00'); if (n(v, '10').length !== 2 || v[0][1] !== '10' || tv.length !== 12 || Math.abs(tv[9][0] - 45) > 1) bad.push('ヴァルケン'); if (tl.length !== 10 || Math.abs(tl[9][0] - 36) > 1) bad.push('レイノス'); if (l2.map(q => q[1]).join() !== '0c') bad.push('レイノス2'); if (own.length) bad.push('知らせ');
   const IN = ['17', '1b'], st = ['v:0', 'v:9', 'v:12', 'v:4'].map(k => { const w = play(k), L = []; for (let i = 0; i < 8; i++) { GM.tick(w, {}); for (const e of w.m.ev) if (e[0] === 'se' && used.v.add(e[1]) && IN.includes(e[1])) L.push(i + ':' + e[1]); } return L.join('+'); }).join(); if (st !== ',0:1b,0:1b,') bad.push('場面の始め ' + st);   /* 場面の物が同じ時に鳴らす音は数えない */
   used.v.add('10'); used.l.add('00'); used.l2.add('0c');
   say(!bad.length, '会話の音：10 文字と 2 文字の 2 頁で、ヴァルケンは開く・閉じる ' + n(v, '10').length + ' 回と文字 ' + tv.length + ' 回（5 f おき）、レイノスは文字 ' + tl.length + ' 回（4 f おき）、レイノス2 は開く音だけ。場面の始めの音 ' + st + (bad.length ? '：違う ' + bad.join(' ／ ') : '')); }
+// 会話の話し手の顔（talk.js の faceOf。試作 551）：頁ごとに替わり、話し手の無い頁・知らせ・文が消えたあとは無い
+{ const T = require('../src/talk.js'), run = (g, id) => { const s = {}, L = []; T.say(s, g, '（会話）', 4, id); for (let i = 0; i < 700; i++) { const q = T.faceOf(s); if (!L.length || L[L.length - 1] !== q) L.push(q); T.step(s, 1 / 60); } return L.join('→'); };
+  global.VKTEXT = { x: [{ text: 'あ', face: 'd4' }, { text: 'い', face: 'ed' }, { text: 'う' }] }; global.LYTEXT = { x: [{ text: 'あ', speaker: 3 }] }; global.L2TALKS = { 1: { 2: [4, 0] } };
+  const a = [run('v', 'x'), run('l', 'x'), run('l2', '1:2'), run('l2', '1:9'), run('v')]; delete global.VKTEXT; delete global.LYTEXT; delete global.L2TALKS;
+  say(a.join() === 'v_d4→v_ed→,l_3→,l2_1_4→,,', '会話の話し手の顔 ' + a.map(q => q || 'なし').join('／')); }
 // ヴァルケンの自機の音（試作 464）：走っている間だけ 2D が続く、盾 31・箱 12（表 SND）、レベルが上がる 01、場面 6 の始まりのとどろき 63
 { const w = play('v:3', { enter: false }), m = w.m; w.ghost = 1; w.enemies.length = 0; const at = []; for (let f = 0; f < 200; f++) { w.enemies.length = 0; for (let k = 0; k < PER; k++) GM.tick(w, f < 30 ? {} : f < 90 ? { mx: -1, dash: true } : {}); if (S.humsOf(w).includes('2d')) at.push(f); }
   const up = S.VWPN.need[0][0], a = m.wv; a.cur = 0; a.lv[0] = 1; a.p[0] = up; let n = 0, k = 0; m.ev.length = 0; while (a.lv[0] < 2 && k < 50) { S.kitOf(m).pick(w, m, 'P'); k++; } n = m.ev.filter(e => e[0] === 'se' && e[1] === '01').length;

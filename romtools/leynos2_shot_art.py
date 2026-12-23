@@ -68,8 +68,8 @@ def spent(a, kind=0, own=0):
     st = [0, 0, 0]; F = []
     while st[2] is not None: F.append(play(a, kind, st, own))
     return F[:-1]
-def sheet(name, a, kind, n, vram, base=0, own=0, skip=0, way='_rot', F=None, turn=0, mem=None):
-    """n f ぶんのコマを 1 枚に。base：枠の絵の置き場のずれ。skip：始めの飛ばす f（何も描かない 1 f 目の後、ずっと同じ絵の物）。turn：左へ 90° 回して置く。"""
+def sheet(name, a, kind, n, vram, base=0, own=0, skip=0, way='_rot', F=None, turn=0, mem=None, pmod=0):
+    """n f ぶんのコマを 1 枚に。base：枠の絵の置き場のずれ。skip：始めの飛ばす f（何も描かない 1 f 目の後、ずっと同じ絵の物）。turn：左へ 90° 回して置く。pmod：色の数え方（0 は 16 色、0x10 は 64 色）。"""
     v1, cr = vram; st = [0, 0, 0]; F = F or [play(a, kind, st, own, mem and defaultdict(int, mem)) for f in range(skip + n)][skip:]; n = len(F); R = 8
     P = lambda v: (int(np.floor(v[0] + 0.5)), int(np.floor(v[1] + 0.5)))   # 左上（弾の点の画素から）
     for q in F:
@@ -79,7 +79,7 @@ def sheet(name, a, kind, n, vram, base=0, own=0, skip=0, way='_rot', F=None, tur
         for c, t, w, h, v in q:
             x, y = P(v)
             if t is None: g = Image.new('RGBA', (round(v[2] - v[0]), max(1, round(v[5] - v[1]))), (*rgb(int(cr[c & 0x7FF])), 255))
-            else: g = Image.fromarray(tex(v1, cr, dict(src=t + (base if t < 0x10000 else 0), w=w, h=h, colr=c, pmod=0, flip=0)), 'RGBA')
+            else: g = Image.fromarray(tex(v1, cr, dict(src=t + (base if t < 0x10000 else 0), w=w, h=h, colr=c, pmod=pmod, flip=0)), 'RGBA')
             im.alpha_composite(g, (2 * R * f + R + x, R - 1 + y))
     if turn: src = im.copy(); [im.paste(src.crop((2 * R * f, 0, 2 * R * (f + 1), 2 * R)).rotate(90), (2 * R * f, 0)) for f in range(n)]
     im.save(OUT + name + way + '.png'); print(name, im.size, 'コマ', n, '描く物', sum(map(len, F)))
@@ -96,6 +96,8 @@ if __name__ == '__main__':
     sheet('l2tread', 0x06022BAA, 0, 20, MAIN, way='', mem={0x002FFC19: 1})   # 任務 1 の最後の敵の車輪の砂煙（試作 544。$06036880）。色は任務の番号 $002FFC19 で分かれ、この敵の出る任務 1 の色
     # かけら（試作 543。$06036E08・$06036E00、台本 $06024C88）：8 px の絵 4 種（種類は乱数）。60 f で終わる
     sheet('l2chunk', 0, 0, 0, MAIN, F=[play(0x06024C88, k, [0, 0, 0], 0) for k in range(4)])
+    # 任務 2 の岩が割れた時のかけら（試作 552。$060A97C0、台本 $060A9AAA・$060A9AE2・$060A9B1A）：割れた岩の大きさで 3 組、1 組 4 枚を 29 f ずつ（描く側が送る）。色は岩と同じ
+    RK = state('l2_run_m2_1500'); [sheet('l2rockchip%d' % k, 0, 0, 0, RK, pmod=0x10, F=[[(0x25C0, a * 8, w, h, [-w // 2, -h // 2, w // 2, -h // 2, w // 2, h // 2, -w // 2, h // 2])] for a in A]) for k, w, h, A in ((5, 8, 8, (0x7260, 0x7268, 0x7270, 0x7278)), (6, 16, 8, (0x7280, 0x7290, 0x72A0, 0x72B0)), (7, 16, 16, (0x72C0, 0x72E0, 0x7300, 0x7320)))]
     # 噴射の光（試作 541。プ：台本 $060227A0。体の姿の台本が、胴の点から後ろへずらして呼ぶ）：数え c は 1 f に 1 ずつ進み、奇数の f は描かない（ここでは前の f と同じ絵を置き、描く側が半分の濃さで描く）。
     #  小さい絵・中・大の台本 3 つを、c 0〜2 小・3〜5 中・6〜8 大・9〜10 中・11〜12 大・13〜15 中・16〜18 大・19〜21 中の順に使い、21 の次は 6 へ戻る。
     #  絵と色は、任務の番号 $002FFC19（0 から）が 4・5・6 の時に青い玉、ほかは黄色い火の玉（3 つの台本がそれぞれ見て分かれる）
