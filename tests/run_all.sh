@@ -140,6 +140,7 @@ need vscenes stage3data; echo "== 倒れた時・撃たれた時の見せ方"; n
 need leynosdata vscenes stage3data; echo "== 音の番号と、途中で替わる曲（検証 401。試作 439）"; node sounds.js
 need vscenes stage3data; echo "== 画面の限り"; node cam_lim.js
 need vscenes; echo "== レイノス2 の飛ぶ敵の動き R14・R3・R4、試合の 2 人目の弾の出る所（検証 15・20・23 章。試作 237・238）"; node l2_fly.js
+need vscenes; echo "== レイノス2 の爆発から飛ぶかけら（試作 543）"; node l2_chip.js
 need vscenes; echo "== レイノス2 の決まり：車の装甲・爆発の点・逃げる本体と罰点 DP・任務 6 の腕・試合の 2 人目の組の間（検証 27〜31 章。試作 241）"; node l2_rules.js
 need vscenes; echo "== レイノス2 の人型の味方 R26・R27・R30：倒れない・銃の間・指図 9（段階 4-1。検証 138〜140 章）"; node l2_allies.js
 need vscenes; echo "== レイノス2 の味方の銃：始めの艦の砲台・部隊の味方 R28（試作 366。検証 334 章）"; node l2_guns.js
