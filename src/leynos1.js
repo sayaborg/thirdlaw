@@ -17,7 +17,9 @@ const L1 = (function () {
   }
   // 画面の送り（全部の面で共通）：足もと（立ち姿の重心の高さから）を CV.EYE.l に置く。限りは、地図の端の 1〜16 px 内側（地図が画面より小さい面は 0）。右の限りは「地図の右の端から何 px 手前か」（原作 $F0FA。画面の左端は 地図の幅 − 321 − その値。$39E46。検証 398.5。プ＋実）
   //  下の限りは、画面の上端が 地図の高さ − CAMB（$39DEA〜$39EAA。検証 452.2。プ＋実）。画面は 224 px なので、地図の下の端より 16 px 下まで見える（原作では計器の下に隠れる所。絵は地図の一番下の段を続けて描く）
-  const CAMB = 208, frame = s => { const r = Math.max(0, s.W - 321); CV.view(s, VW, VH, [Math.min(16, r), r + VW, 1, s.H]); CV.hold(s, 3, s.H - CAMB); };
+  const CAMB = 208, frame = s => { const r = Math.max(0, s.W - 321); CV.view(s, VW, VH, [Math.min(16, r), r + VW, 1, s.H]); CV.hold(s, 3, s.H - CAMB); shutR(s); };
+  //  BACK：その「何 px 手前か」の面ごとの値（検証 526.1。プ＋実。書いていない面は 64）。3 面目は原作の送りが別で、この値を読まない（399.4）。面の出来事で替わる時は shutR(s, 新しい値)（8c）
+  const BACK = { '3': 0, '4c': 16 }, shutR = (s, back = BACK[s.name] === undefined ? 64 : BACK[s.name]) => { s.lim[1] = Math.max(VW, s.W - 1 - back); };
   function cam(w) {
     const s = w.st, m = w.m, P_ = m.P;
     CV.follow(s, m, [s.mx(m.x), s.my(m.y - (P_.hStand - P_.hip[1]))], CV.EYE.l);
@@ -242,7 +244,7 @@ const L1 = (function () {
   }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
   const hud = w => { const s = w.st; return { msg: T.shown(s), pos: '　' + (s.ship && !s.ship.sink ? '艦まで あと ' + s.dist + '　艦の耐久 ' + A.hpText(s.ship) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
-  const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { hpL, wreckL, inFall, wallJump, cam, frame, G_ORIG, BEAT, lob, out, under, hover, pilot, ally, spawn, units, suitO, UNIT, mechs, WALK, v0, roam, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, GT, dir8, dir16, SUITGUN, suitFire, suitGun, stage, sayStep } };
+  const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { hpL, wreckL, inFall, wallJump, cam, frame, shutR, G_ORIG, BEAT, lob, out, under, hover, pilot, ally, spawn, units, suitO, UNIT, mechs, WALK, v0, roam, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, GT, dir8, dir16, SUITGUN, suitFire, suitGun, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();

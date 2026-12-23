@@ -987,12 +987,13 @@ const VS = (function () {
   const B17 = { core: [-32, 64, -16, 32], lock: [[-32, 24, -32, 24], [-16, 32, -16, 32]], arm: [8, 128, -16, 32], armHit: [-8, 32, -12, 24], gun: [-16, 32, -16, 32], gunTouch: [-20, 40, -10, 40], foot: [-24, 48, -80, 148] };
   // 場面 17：最後の敵（1 体の巨人）と、いっしょに上がっていく縦穴。数は実機の測り直し（設計の見直し 110。プ＋実）。位置は地図の px、向きは 256 で 1 回り（0 が上、128 が下、192 が左）
   //  root：巨人の根もとの物 $82:DCCC。ほかの部品は、そこからのずれ（$83:C92E・C93C）で置く
+  const FIRE17 = { pic: 'vblaze', r: 16, every: 2, x: [-16, 15], y: [17, 48], vx: [-2, 2], vy: [2, 4], life: 64, run: 0.25 };   // 噴射の炎の中にいる間、自機のまわりに出る炎（$83:CC30。プ）
   const G17 = { root: [64, 1312], core: [160, 28], lock: [152, 112], gun: [152, 248], foot: [192, 360],
     // 絵の左上（body・broke は root から、ほかは物の位置から。tools/add_vscene_art.py が出す組の左上）。broke：壊れたあとに体の絵へ重ねる絵
     off: { body: [-7, -2], arm: [-10, -19], arm_cut: [16, -15], head: [-32, -19], dome: [-21, -14], gun: [-39, -32], joint: [-16, -16], glow: [-12, -12], cap: [-8, -8], mid: [-8, -8] }, broke: { foot: [169, 304], lock: [119, 82] },
     joint: { sum: [0x158, 0x40], pic: [-16, -8, 24, 40] },   // 肩の玉 $84:D4EB：根もとと腕の位置の和 ＋ sum の半分。絵は、根もととの縦の差が pic をこえるごとに 1 つ進む
     arm: { first: 160, wait: [120, 144], up: [176, 48], cut: [176, 144], tilt: 63 },   // first：最初に突くまでの待ち f（検証 460.2。プ）。腕の目標（$83:C9C8〜。待つ・構え・2 段目の待ち）と、手を握る数え $30 の上限（8 で割った数が絵の番号）
-    burn: { y: 456, dmg: 12 },   // 噴射の炎：自機の中心が root からこれより下なら傷（傷を受けない間 25 f があるので、効くのは 25 f に 1 回。実）。頭の右の箱（$82 の [224, 32, 360, 128]）は、体の向こうで自機が入れないので入れていない
+    burn: { y: 456, dmg: 12 },   // 噴射の炎（絵は FIRE17）：自機の中心が root からこれより下なら傷（傷を受けない間 25 f があるので、効くのは 25 f に 1 回。実）。頭の右の箱（$82 の [224, 32, 360, 128]）は、体の向こうで自機が入れないので入れていない
     // 口（芯）$84:D35C：下の砲と胸の部品の両方が壊れてから。wait：閉じて待つ［最小, 乱数の幅］、first：最初の待ち、slide：前へ出る f（1 f に右 1・上 1 px）、open：開いて止まる f。芯が傷を受けるのは slide と open の間だけ
     mouth: { first: 384, wait: [120, 256], slide: 24, open: 180 },
     // 光線 $84:D451：出る所 at（芯から）、aim：ねらう f（32 向きに丸めてから、1 つおきの 16 向きへ切り捨てる。$84:D480。プ）、hold：伸びの数え（残り）がこれ以上なら速さ ＋up、下なら −down、1 節 ＝ unit、当たると速さ hit。step：向きごとの 1 節 [横, 縦]（$83:CCE0・CD00）
@@ -1020,7 +1021,7 @@ const VS = (function () {
       if (!live(s.foot) && !s.foot.gone) { s.foot.gone = 1; s.pic17('body', 'foot', [0, 0], { artOff: K.broke.foot }); }
       const wait = !s.lift && T.talking(s);   // 始めの会話の間は、巨人は動かない（原作は会話の間すべて止まる。試作は止めない決定なので、攻撃の数えだけを待たせる【案】）
       if (!wait) arm17(s, w); if (live(s.core) && !wait) { if (!s.low) s.lock.hp = s.lock.hp && s.lock.hp0; gun17(s, w); core17(s, w); fly17(s, w); }
-      if (m.hp > 0 && s.my(m.y) >= ry + K.burn.y) A.hurt(w, K.burn.dmg);
+      if (m.hp > 0 && s.my(m.y) >= ry + K.burn.y) { A.hurt(w, K.burn.dmg); A.trail(w, FIRE17, s.f, m.x, m.y); }
       for (const [e, dn] of [[s.gun, 1], [s.foot, 0]]) if (live(e)) { const b = e === s.gun ? at17(e, B17.gunTouch) : at17(e, B17.foot); if (A.touchMe(w, b)) { A.knockMe(w, b, -1, 0, 2 * VPF); if (dn) A.knockMe(w, b, 0, -1, 2 * VPF); } }   // 触れると左へ 2 px／f、砲は下へも 2 px／f（$82:DE9B・$82:DE21。解析 28）
       if (!live(s.core) && !s.result) { s.result = 'win'; s.endT = 0; s.beam = null; w.deco = []; s.pic17('head', 'head', [s.mx(s.core.x) - rx, s.my(s.core.y) - ry]); A.blastAdd(w, 'v17burn', s.X(rx), s.Y(ry)); /* 体と腕と頭は、終わりまで残って燃える（$82:DE16・$82:DCD1。プ＋実） */ say(s, '最終機動兵器を倒した', 5, 'A268'); }
       w.enemies = w.enemies.filter(live);
