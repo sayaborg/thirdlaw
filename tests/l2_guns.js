@@ -22,6 +22,12 @@ for (const n of [5, 6]) for (const side of [-1, 1]) { const w = play('l2:' + n),
 const far = n => { const w = play('l2:' + n), s = w.st; w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); return { w, s, m: w.m }; };
 const put = (w, x, y) => { const m = w.m, dx = x - m.x, dy = y - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
 const shotsOf = (w, rec, f) => { for (const q of w.shots) if (!q.own && q.rec === rec && !q.t3) { q.t3 = 1; f(q); } };
+// QZ の砲の絵のコマ（部品 104 は撃つたびに 3 f、110 は 5 コマを 2 f ずつ・撃つ段のあと 8 f まで）と、本体が倒れたあと部品も芯と一緒に沈むこと（実。検証 483.2 の続き。試作 532）
+{ const w = play('l2:7', { enter: false }), s = w.st, seq = { 4: '', 10: '' }; w.ghost = 1; frame(w, {}); for (let f = 0; f < 500; f++) { w.m.hp = w.m.hpMax; frame(w, {}); for (const k in seq) seq[k] += s.qzp[k].fr || 0; }
+  const runs = t => (t.match(/(\d)\1*/g) || []).map(q => q[0] + '×' + q.length), a = runs(seq[4]).slice(1, 6).join(' '), g = runs(seq[10]), i = g.findIndex(q => q === '1×2'), j = g.findIndex((q, k) => k > i && q[0] === '0' && +q.slice(2) > 20), n = g.slice(i, j).reduce((t, q) => t + +q.slice(2), 0);
+  const p = s.qzp[8], c = s.qzp[0], d0 = p.y - c.y; s.qz.hp = 0; const y0 = c.y; for (let f = 0; f < 60; f++) { p.hp = p.hp0; frame(w, {}); }
+  say(a === '1×3 0×7 1×3 0×7 1×3' && g.slice(i, i + 5).join(' ') === '1×2 2×2 3×2 4×2 0×2' && n === 58, 'QZ の砲のコマ：104 は ' + a + '、110 は ' + g.slice(i, i + 5).join(' ') + ' のくり返しで ' + n + ' f（原作 3・7 f、2 f ずつ、58 f）');
+  say(c.y < y0 && Math.abs(p.y - c.y - d0) < 1e-6 && !c.hide, 'QZ が倒れたあと、芯が ' + ((y0 - c.y) / S.gameUnits('l2').px).toFixed(0) + ' px 沈み、部品 108 も一緒に沈む'); }
 { const { w, s, m } = far(7), over = []; let n = 0; run(w, 400);   // QZ：芯のまわりを自機が回る。回る量は難しさ 3 の列
   for (let i = 0; i < 1800; i++) { const c = s.qzp[0], a = i / 300 * 2 * Math.PI, was = s.qzp.map(e => e.arm); c.vx = c.vy = 0; put(w, c.x + Math.cos(a) * 110 * PX, c.y + Math.sin(a) * 80 * PX); frame(w, {}); m.hp = m.hpMax;
     s.qzp.forEach((e, k) => { const q = e.qg; if (!q) return; n++; if (e.arm < q.lim[0] || e.arm > q.lim[1] || Math.abs(e.arm - was[k]) > q.turn[2] + 1e-9) over.push(k); }); }

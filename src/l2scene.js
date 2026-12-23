@@ -591,16 +591,17 @@
   //   at：銃口の点の並び（106・107・112 は 1 つ、104・105・108・109 は平行に 2 発）。誘導弾（101〜103）も砲の向きへ出る。110・111 は向きを散らさず、出る所が散る（spot。l2spot の形：前 8〜39・下 −3〜＋4 px。検証 350.2。プ＋実）
   const QZB = {
     msl: { wait: 240, len: 60, every: 4, msl: 8, turn: [4, 8, 12, 16, 20] },
-    twin: { wait: 120, len: 90, every: 10, rec: '060393E4', at: [[16, -3], [16, 2]], turn: [4, 8, 12, 16, 24] },
-    pair: { wait: 120, len: 2, every: 10, rec: '06039420', at: [[16, -3], [16, 3]], turn: [4, 8, 12, 16, 20] },
-    spray: { wait: 180, every: 1, rec: '06039434', spot: [8, -3, 32, 8] } };
+    //  pic：砲の絵。shoot(a, len)：撃つ間のコマ。a は撃ち始めの弾からの f（続けて撃つ間は 1 発目から）。機関砲は 5 コマを 2 f ずつ、撃つ段のあと 8 f まで回る（実。検証 483.2 の続き。試作 532）
+    twin: { pic: 'qzTwin', shoot: a => (a < 3 ? 1 : 0), wait: 120, len: 90, every: 10, rec: '060393E4', at: [[16, -3], [16, 2]], turn: [4, 8, 12, 16, 24] },
+    pair: { pic: 'qzPair', shoot: a => (a < 3 ? 1 : a < 5 ? 2 : 0), wait: 120, len: 2, every: 10, rec: '06039420', at: [[16, -3], [16, 3]], turn: [4, 8, 12, 16, 20] },
+    spray: { pic: 'qzGat', shoot: (a, len) => (a < len + 8 ? ((a >> 1) + 1) % 5 : 0), wait: 180, every: 1, rec: '06039434', spot: [8, -3, 32, 8] } };
   const QZG = { 1: { ...QZB.msl, lim: [140, 512] }, 2: { ...QZB.msl, lim: [140, 512] }, 3: { ...QZB.msl, lim: [140, 512] },
     4: { ...QZB.twin, lim: [-40, 128] }, 5: { ...QZB.twin, face: -1, lim: [-128, 256] },
-    6: { wait: 240, len: 180, first: 27, every: 80, rec: '060393F8', right: 64, at: [[24, -3]], lim: [0, 296], turn: [6, 8, 10, 12, 14] },
-    7: { wait: 360, len: 60, every: 42, rec: '0603940C', right: 128, at: [[24, 0]], lim: [-28, 168], turn: [1, 2, 3, 4, 5] },
+    6: { pic: 'qzPod', still: 1, wait: 240, len: 180, first: 27, every: 80, rec: '060393F8', right: 64, at: [[24, -3]], lim: [0, 296], turn: [6, 8, 10, 12, 14] },
+    7: { pic: 'qzBig', wait: 360, len: 60, every: 42, rec: '0603940C', right: 128, at: [[24, 0]], lim: [-28, 168], turn: [1, 2, 3, 4, 5] },
     8: { ...QZB.pair, lim: [-40, 468] }, 9: { ...QZB.pair, face: -1, lim: [-128, 128] },
     10: { ...QZB.spray, len: 50, lim: [-40, 12], turn: [1, 2, 3, 4, 5] }, 11: { ...QZB.spray, face: -1, len: 60, lim: [-424, 256], turn: [2, 3, 4, 5, 6] },
-    12: { wait: 180, len: 2, every: 10, rec: '06039448', right: 48, at: [[24, -2]], lim: [-128, 340], turn: [3, 4, 6, 20, 2] } };
+    12: { pic: 'qzLow', wait: 180, len: 2, every: 10, rec: '06039448', right: 48, at: [[24, -2]], lim: [-128, 340], turn: [3, 4, 6, 20, 2] } };
   const QZDIE = { len: 240, part: 0x70, boom: 0x30, pick: 15, bx: [240, -112], by: [191, -48], sink: [1 / 16, 2] };   // sink：芯が沈む [1 f に速める px／f, 最大 px／f]（横は 0。検証 84.1）   // 上の「こわれる」状態
   // QZ の動き（芯＝s.qzp[0] が段を回し、本体とほかの部品は芯と一緒に動く。検証 326.4。プ＋実）：前の「自機を横 1.2／0.3・縦 0.4 px／f で追う」は原作に無い動きだった。
   //  段の欄：a・v（横の速さに毎 f 足す量と上限。符号が向き）、x（速さを使わずに毎 f 位置へ足す px）、ay・vy（縦：自機の方へ足す量と上限）、len（[最小, 乱数の幅] f。数えの尽きた次の f に移る）、hold（この任務の時計までは数えが進まない）、
@@ -620,9 +621,11 @@
     const T = QZM.st[c.ph]; if (!T.still) wobble(c, QZM.wob); if (T.until && T.fire && T.until(c, m)) { const K = QZM.slash, grp = {}; for (const p of K.pts) l2shot(w, K.rec, c.x + K.at[0] * PX, c.y - (K.at[1] + p) * PX, 0, { grp }); A.seOut(m, K.se); return to(T.next[0]); }
     if (T.ay) { c.vy = A.clamp(c.vy + (dy >= 0 ? T.ay : -T.ay), -T.vy, T.vy); c.y -= c.vy * PX; } if (T.a) { c.vx = A.clamp(c.vx + T.a, -T.v, T.v); c.x += c.vx * PX; } c.x += (T.x || 0) * PX;
     if (T.until ? !T.fire && T.until(c, m) : (T.hold == null || l2clk(s) >= T.hold) && --c.t < 0) to(T.next[B(T.next.length)]); };
+  const qzSet = s => { const z = s.qz, c = s.qzp[0]; z.x = c.x - c.qo[0] * PX; z.y = c.y + c.qo[1] * PX; for (const e of s.qzp) if (e !== c) { e.x = z.x + e.qo[0] * PX; e.y = z.y - e.qo[1] * PX; } };   // 本体と部品は芯に付いて動く
   const qzGun = (s, w, e) => { const q = e.qg, m = w.m, f = q.face || 1;
     e.arm = armTo(e.arm ?? A.clamp(0, q.lim[0], q.lim[1]), sight(l2me(m), e.x, e.y, f, q.lim), q.turn[glOf(w, e)]);
-    if (!l2beat(e.gc = e.gc || {}, q.wait, q.len, q.every, q.first) || (q.right && (m.x - e.x) / PX < q.right)) return;
+    const hit = l2beat(e.gc = e.gc || {}, q.wait, q.len, q.every, q.first) && !(q.right && (m.x - e.x) / PX < q.right); e.age1 = hit && !e.hit1 ? 0 : (e.age1 ?? 999) + 1; e.hit1 = hit; if (q.shoot) e.fr = q.shoot(e.age1, q.len);
+    if (!hit) return;
     if (q.msl) { l2mslAt(s, w, e.x, e.y, e.arm, f, null, q.msl, MSLPW.big); return; }
     for (const p of q.spot ? [l2spot(s, q.spot)] : q.at) l2fire(w, q.rec, e.x, e.y, e.arm, f, p); };
   const l2zg = s => !!s.d.zeroG && !s.gOn;   // 今いる所が無重力か（任務 6 は要塞の中から重力あり）
@@ -1209,8 +1212,8 @@
     if (q.route) { const y = l2mid(s)[1]; s.route = y <= l2ox(s, q.route[0], 1) ? 1 : y >= l2ox(s, q.route[1], 1) ? 4 : 2; say(s, '要塞へ入る道：' + ['', '上', '中', '', '下'][s.route], 4); } };   // 道の印 $002FFC35：1 上・2 中・4 下（置き場の記録の道の印と合わせて、その道の敵だけを出す）
   const l2 = n => ({
     start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], talk: [] }; s.z = s.zt = L2CAM.z; l2view(s); s.act = []; s.bombs = []; const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.slot = {}; s.boatN = 0; s.mine = []; s.mineN = 0; s.gens = []; s.made = 0; l2load(s, q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0; s.pull = 0; s.airV = 0; w.air = null; s.lose = null; s.cut3 = 0; for (const k of d.unset || []) delete w.carry.flag[k];   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.wait = 120;
-      if (d.boss) { s.qz = mk('l2qz', d.boss, L2BOX.qz, { x: m.x + QZM.born[0] * PX, y: m.y + QZM.born[1] * PX, ly: 1, ar: 9, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-174, -118] /* 芯（物体 100）は、絵の左上から右 174・下 118（romtools/leynos2_origin.py。実） */ }); w.enemies.push(s.qz); s.qzp = [];
-        for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], [q[5], q[5]], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, ar: q[4], inv: q[3] ? 1 : 0, h: q[3] ? 'r23c' : undefined, hide: 1 /* 砲と芯は QZ の絵に写っている */, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]], qg: QZG[s.qzp.length] }); s.qzp.push(e); w.enemies.push(e); } }
+      if (d.boss) { s.qz = mk('l2qz', d.boss, L2BOX.qz, { x: m.x + QZM.born[0] * PX, y: m.y + QZM.born[1] * PX, ly: 1, ar: 9, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-174, -118] /* 芯（物体 100）は、絵の左上から右 174・下 118（romtools/leynos2_origin.py。実） */ }); w.enemies.push(s.qz); s.qzp = s.qz.parts = [];
+        for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], [q[5], q[5]], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, ar: q[4], inv: q[3] ? 1 : 0, h: q[3] ? 'r23c' : undefined, hide: 1 /* 砲は QZ の体と一緒に描く（page.html の LAYERS）。芯は体の絵に写っている */, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]], qg: QZG[s.qzp.length], ...(s.qzp.length ? null : { vart: 'l2_7_r23c', parts: s.qzp }) }); s.qzp.push(e); w.enemies.push(e); } }
       if (d.noMag) w.aMag = 0;
       s.allies = (ALLY[n] || []).map(r => { const a = mk('l2ally', 30000, L2MAN, { x: m.x + r[0] * PX, y: m.y - r[1] * PX, ly: 1, ally: 1, col: '#5a7aa0', vx: 0, vy: 0, dvx: 0, dvy: 0, t: 1, h: 'r25', mirB: 1, vart: 'l2_' + (n - 20) + '_r25' }); w.enemies.push(a); return a; });
       say(s, 'MISSION ' + (n - 20) + '　' + s.d.title, 6); },
@@ -1249,12 +1252,11 @@
         if (c.role === 'lead') { const G = R13.gun, k = c.gt++ % (G.wait * 2 + G.len) - G.wait; if (k >= 0 && k < G.len && k % G.every === 0 && s.act.some(e => e.hp > 0 && e.x > c.x && Math.abs(e.y - c.y) < G.dy * PX)) ownShot(s, w, G.rec, c.x + G.at[0] * PX, c.y - G.at[1] * PX, 0); }
         if (c.role === 'big' && s.mx(c.x) >= l2ox(s, R13.big.goal, 0) && Math.abs(s.mx(c.x) - l2mid(s)[0]) >= R13.big.hide) { c.hp = 0; c.gone = 1; c.arrived = 1; s.arrived = 1; } }   // 着く（上の R13.big）。着くのは負けの道：壊れた時と同じ会話 3・同じ終わりの段（$060A96A0 → $060A9700。検証 271。実でも、着いたあと任務 4 の始めへ戻った：検証 286.1）
       const c = s.cars && s.cars.find(q => q.role === 'big' && q.hp <= 0 && (!q.gone || q.arrived));   // 負けは大きい車だけ（上の R13）：壊れたか、先へ行ってしまった（着いた）
-      const z = s.qz; if (z && z.hp > 0) { const c = s.qzp[0], live = s.qzp.filter(e => e.hp > 0); qzMove(s, w, c); z.x = c.x - c.qo[0] * PX; z.y = c.y + c.qo[1] * PX;   // 上の QZM
-        for (const e of live) { e.x = z.x + e.qo[0] * PX; e.y = z.y - e.qo[1] * PX; }
+      const z = s.qz; if (z && z.hp > 0) { const c = s.qzp[0], live = s.qzp.filter(e => e.hp > 0); qzMove(s, w, c); qzSet(s);   // 上の QZM
         for (const e of live) if (e.qg) qzGun(s, w, e);   // 部品ごとの銃（QZG）。前の「110 f ごとに生きている部品から 1 発【仮】」を置きかえた
         if (l2clk(s) >= QZM.wake[0]) z.ar = QZM.wake[1];   // 上の QZM.wake。プで、装甲の行 9 が 57 に替わると確かめた（検証 326.4）
         }   // 任務の時間 204 秒の話 4 は、任務 7 の段階の段 16（L2PULL.talk）へ移した
-      if (z && z.hp <= 0 && !s.qzDone) { const D = QZDIE, core = s.qzp[0], B = () => Math.floor(rnd(s) * 256); s.qzDie = (s.qzDie ?? D.len) - 1; core.sv = Math.min(D.sink[1], (core.sv || 0) + D.sink[0]); core.y -= core.sv * PX;   // 上の QZDIE
+      if (z && z.hp <= 0 && !s.qzDone) { const D = QZDIE, core = s.qzp[0], B = () => Math.floor(rnd(s) * 256); s.qzDie = (s.qzDie ?? D.len) - 1; core.sv = Math.min(D.sink[1], (core.sv || 0) + D.sink[0]); core.y -= core.sv * PX; core.hide = 0; qzSet(s);   // 上の QZDIE。本体が倒れたあとは、芯が QZ の絵を持つ（こわれる 240 f のあいだ、体と砲は描かれたまま沈む。実。試作 532）
         for (const e of s.qzp.slice(1)) if (e.hp > 0 && e.qg) qzGun(s, w, e);
         if (!(B() & D.part)) { const p = s.qzp[1 + (B() & D.pick)]; if (p && p !== core && p.hp > 0) { p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); } }
         if (!(B() & D.boom)) w.m.ev.push(['boom', core.x + ((B() & D.bx[0]) + D.bx[1]) * PX, core.y - ((B() & D.by[0]) + D.by[1]) * PX]);
