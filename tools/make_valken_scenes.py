@@ -35,7 +35,7 @@ VFAR = {4: {'main': {'pic': 'v04', 'bands': [[0, 0, 0, 0, 0]]}}, 5: {'main': {'p
 DECK = [168, 240, 24, 16]
 # 物より手前の景色（形は VFAR と同じ）：場面 6 の岩。母艦が降りてくる間は、係が今の帯を s.frontAt に書く（地図は母艦に付いているので、地面の方が動いて見える）
 # ステージ1〜3 の奥の景色：帯は面の表（src/game.js の STAGES の欄 far）。絵のファイルの名前だけ
-VSTAGE = {'v00': 'valken_far_00', 'v01': 'valken_far_01', 'v02': 's3_out_bg2', 'v03': 's3_in_bg2'}
+VSTAGE = {'v00': 'valken_far_00', 'v00s': 'valken_far_00s', 'v01': 'valken_far_01', 'v02': 's3_out_bg2', 'v03': 's3_in_bg2'}
 VFRONT = {6: {'main': {'pic': 'v06r', 'bands': [[0, 1, 0, 0, 0]]}}}
 def clear(png):
     """地図の絵の「何も無い所」の色（romtools/extract_all.py が塗った 40,24,56。原作のどの色の表にも無い）を透明にする"""

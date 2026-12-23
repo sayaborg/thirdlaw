@@ -8,7 +8,7 @@ let first = 0;
 for (let f = 1; f <= 2 * 32768 + 2; f++) { S.step(w, 1 / 60); if (!first && w.enemies.some(e => e.type === 'saucer')) first = f; }
 // 1 回の呼び出しで原作の 1 フレーム（前は拍子の端数 acc を秒で書きこんでいた。段階 3 で拍子はフレームで数える）
 const L = w.st.camL, T = w.st.camT;   // 画面の左上（検証 148。試作 343）
-const at = w.enemies.filter(e => e.type === 'saucer').map(e => [Math.round(e.x / A.PXM + 968 + ST.px0 - L), Math.round(ST.py0 - e.y / A.PXM - T)]);
+const at = w.enemies.filter(e => e.type === 'saucer').map(e => [Math.round(e.x / A.PXM + ST.px0 - L), Math.round(ST.py0 - e.y / A.PXM - T)]);
 const ok = first === 32768 && at.length >= 2 && at.every(p => p[0] === -16 && p[1] >= 64 && p[1] <= 191);
 console.log('最初に出たフレーム ' + first + '（原作 32768）、出た数 ' + at.length + '、画面に対する位置 ' + JSON.stringify(at.slice(0, 4)) + '　' + (ok ? 'OK' : 'NG'));
 process.exit(ok ? 0 : 1);
