@@ -22,7 +22,8 @@
   body.touch { margin:0; padding:0; }
   /* 言葉（会話・知らせ）：遊びは止まらないので、画面の上に寄せた幅の狭い箱に小さめに出す。ボタンより下の重なり */
   #msg { position:absolute; left:50%; top:10%; transform:translateX(-50%); width:max-content; max-width:min(34em, calc(100% - 16px)); box-sizing:border-box; padding:6px 12px; border-radius:8px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.7vw,14px)/1.55 ui-monospace,Menlo,Consolas,monospace; color:#ffe9a6; pointer-events:none; }
-  #msg:empty { display:none; }
+  #msg[hidden] { display:none; }
+  #msg { display:flex; gap:10px; align-items:center; } #msg canvas { flex:none; width:clamp(24px,5vw,48px); image-rendering:pixelated; } #msg canvas[hidden] { display:none; }   /* 会話の話し手の顔 */
   @media (max-width:600px) { #msg { top:auto; bottom:4px; } }   /* 狭い画面ではボタンと重なるので下に */
   #wrap > button { z-index:1; }
   #bMenu { position:absolute; left:6px; top:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:var(--ink); }
@@ -70,7 +71,7 @@
 <body>
 <main>
   <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 /*VER*/ ― 原作の権利者とは関係ありません</span></h1>
-  <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bMenu">ミッション選択</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="msg"></div></div>
+  <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bMenu">ミッション選択</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
     <h1>重装機兵 THIRD LAW</h1>
@@ -137,7 +138,7 @@
       <ul>
         <li>レイノス・ヴァルケン・レイノス2 の全部の面を、一つの物理で動かす。敵の出る所と動きの決まりは原作の解析から</li>
         <li>機体は 1 G ＝ 9.8 m/s² の世界で、脚の力と噴射口（主噴射・背中・肩）だけで動く。敵の機体も同じ物理で歩く</li>
-        <li>1 px の長さは、ヴァルケンとレイノス2 が 14 cm、レイノスが 19 cm。跳ぶ高さと歩く速さは原作に合わせた</li>
+        <li>1 px の長さは、ヴァルケンが 14 cm、レイノスが 19 cm、レイノス2 が 16 cm。跳ぶ高さと歩く速さは原作に合わせた</li>
         <li>武器の傷と耐久力は、3 作品とも J（運動エネルギー）で数える。どの作品の機体でも、どの面にも出られる</li>
         <li>クリアしたミッションには ✓、目標も全部果たすと ★ が付く（このブラウザに残る）</li>
         <li>原作と違う決まりは、文書 <code>docs/handoff/proposals-list.md</code> にまとめてある</li>
@@ -195,7 +196,7 @@ const ART = /*ART*/;
   let mechNow = 'v';
   function applyMech() { mechNow = GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: pick.gear }); }   // 機体を入れる（決まりは src/game.js）
   $('selEnArms').addEventListener('change', () => reset());
-  function reset(again) { const ly = STAGES[stage].ly; ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; $('msg').textContent = ''; }
+  function reset(again) { const ly = STAGES[stage].ly; ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; msgPut('', null); }
   w = makeWorld();
   // 面の進行：ステージ1 → 2 → 3（外）→ 3（中）。次の面へ移る時は src/game.js の after
   const MISSIONS = GM.MISSIONS;   // ミッションの表（src/game.js）
@@ -824,7 +825,7 @@ const ART = /*ART*/;
       if (md) say = h.msg || ''; if (h.pos) $('hPos').textContent += h.pos; if (h.mode) $('hMode').textContent = h.mode; if (h.spd) $('hSpd').textContent = h.spd; if (h.zg != null) $('hZg').textContent = h.zg; }
     if (failWhy && !missionMsg) say = (w.st && TALK.talking(w.st) ? TALK.shown(w.st) + '　' : '') + '失敗：' + failWhy + '　― ' + STAGES[restartAt()].n + ' の始めからやり直す';   // 失敗とミッションの言葉は、係の言葉より前に出す（原作の会話が出ていれば、その後ろに続ける）
     if (missionMsg) say = missionMsg; else if (mission) $('hPos').textContent = '［' + mission.name + '］　' + $('hPos').textContent;
-    if (say != null) $('msg').textContent = say;
+    if (say != null) msgPut(say, missionMsg ? null : TALK.faceOf(w.st));
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%';
     { const t = '武器：' + (weapon ? '主砲' : kitOf(w.m).name(w.m.wv)); if ($('bWeapon').textContent !== t) $('bWeapon').textContent = t; }
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
@@ -832,6 +833,8 @@ const ART = /*ART*/;
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mBoost').style.background = m.hot ? 'var(--rd)' : 'var(--cy)';   /* 赤：過熱（満タンに戻るまで噴けない。レイノス2） */ $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%';
     $('mLoad').style.width = (clamp(D.Fy / (m.P.M * G0 * m.P.fLeg2), 0, 1) * 100) + '%'; { const q = NOTE.shown(w); $('hSlip').textContent = D.slip ? 'SLIP' : ''; $('hNote').textContent = q ? q.t : ''; $('hNote').style.color = q && q.bad ? 'var(--rd)' : 'var(--ok)'; $('mHP').style.background = w.m.hp <= w.m.hpMax * GAME_U[w.game].warn ? 'var(--rd)' : 'var(--ok)'; }   // 知らせ（src/note.js）。耐久の棒は、少ない間だけ赤（原作の 4 f ごとの点滅は目にきついので、色を替えるだけ【案】）
   }
+  // 画面の上の文 t と、会話の話し手の顔 who（talk.js の faceOf → 絵 face_…）。絵の無い話し手・仮の絵の版では出さない
+  let faceNow = null; function msgPut(t, who) { $('msgText').textContent = t; $('msg').hidden = !t; const im = who && IMG['face_' + who], c = $('msgFace'), n = im && im.width ? who : null; if (n === faceNow) return; faceNow = n; c.hidden = !n; if (n) { c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); } }
   // 音楽（原作の音を録った物。tools/build.py が dist/sound/ に置き、BGMLIST に名前を入れる。仮の絵の版では鳴らない）。ヴァルケンの場面ごと（romtools/valken_bgm.py）
   let bgmEl = null, bgmKey = null, bgmCtx = null, bgmSrc = null, bgmGain = null; const bgmBuf = {};
   function bgmStop() { if (bgmEl) { bgmEl.pause(); bgmEl = null; } if (bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc = null; } }
