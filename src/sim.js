@@ -120,7 +120,7 @@ Object.assign(PDEF.lyzgace, { fuelT: Infinity, acc: [0x0F00 / 65536, 0x1587 / 65
 PDEF.lydrift = { from: 'lysuit', fuelT: Infinity, acc: [TURN16, TURN16, LY_PX] };   // 浮く砲台（原作 $5A6C・$5A34。検証 314.3。leynos.js の DRIFT）
 PDEF.lyflyally = { from: 'lyally', fuelT: Infinity, acc: [0.043, 0.25, LY_PX] };   // 飛ぶ味方（原作 $A65C。体は味方の機体 lyally）：横 0.043、地形の近くで上へ 0.25 px／f²   // 浮いて撃つ敵（原作 $A93C。値の組は原作の表に無いので、敵の機体 lysuit の体）
 // ヴァルケンのステージ2 の決まった動きの機体（段階 4。種類の番号を 10 進で。体は人型の敵 suit）。噴射は原作の加速から（いちばん大きい横・縦。px／f²）：
-//  30（$1E ミサイルを撃つ敵）：去る時 0.0625（寄せる $E6AF と撃つときの縦 ＋4 は速さを直に置く）。34（$22 回り込んで撃つ敵）：去る時 0.1875、寄る表 $83:9B3A の縦の戻す 0x3000（0.1875）。
+//  30（$1E ミサイルを撃つ敵。同じ寄せる式 $E6AF で動く場面 5 の味方も〔設計の見直し 93〕）：去る時 0.0625（寄せる $E6AF と撃つときの縦 ＋4 は速さを直に置く）。34（$22 回り込んで撃つ敵）：去る時 0.1875、寄る表 $83:9B3A の縦の戻す 0x3000（0.1875）。
 //  40（$28 後ろから体当たりする敵）：表 $83:9CC4 の横の戻す 0x1800（0.094）・縦の戻す 0x2800（0.156）
 PDEF.v30 = { from: 'suit', acc: [0.0625, 0.0625, PXM] };
 PDEF.v34 = { from: 'suit', acc: [0.1875, 0.1875, PXM] };
@@ -240,7 +240,8 @@ const closeD = (v, b, tau) => { const n = 16 * tau * tau * b; return v < 4 * tau
 function chasePad(m, tv, dp, foot, win) {
   if (!m) return { mx: Math.sign(tv[0]), my: G === 0 ? Math.sign(tv[1]) : 0, jump: false };
   const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(P, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => { const u = tv[i] + (dp ? k(dp[i], brake(i), i) : 0); return (win ? clamp(u, win[i][0], win[i][1]) : u) - vel[i]; });   // win：出してよい速さの範囲 [[横の下, 上], [縦の下, 上]]（chaseWay が渡す）
-  if (G === 0 || foot) { const [ex, ey] = err((d, b) => closeV(d, b, 0)); return { mx: Math.sign(ex), my: G === 0 ? Math.sign(ey) : 0, jump: false }; }
+  // 止める強さは、無重力では噴射の半分と見る（chaseWay と同じ）：残りの半分は、計画そのものの加速に付いていく分。全部で見ると、計画が動きを変えるたびに行き過ぎて揺れた（設計の見直し 93）。地上の段（foot）は脚で止めるので、そのまま
+  if (G === 0 || foot) { const [ex, ey] = err((d, b) => closeV(d, G === 0 ? b / 2 : b, 0)); return { mx: Math.sign(ex), my: G === 0 ? Math.sign(ey) : 0, jump: false }; }
   const tau = chaseTau(P), e = err((d, b, i) => closeV(d, b, tau[i]));
   if (m.dbg.sup) return { mx: Math.sign(e[0]), my: 0, jump: e[1] + m.vy > legV(P) / 2 };
   const T = G0 * P.thrust, Hn = Math.min(Math.abs(e[0] / tau[0]), brakeAcc(P, 0, 1) / 2), U = clamp(G + e[1] / tau[1], 0, Math.sqrt(T * T - Hn * Hn)), hm = Math.min(U * Math.tan(P.boostLean), Math.sqrt(T * T - U * U));
@@ -1457,7 +1458,9 @@ function landHold(en, em, L, dt) { if (G === 0) return false; if (inAir(em)) { e
   if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) { en.hold = L.hold / 60; en.tLand = 0; } en.vDown = null; }
   if (en.hold > 0) { en.hold -= dt; en.held = null; return true; } return false; }   // held：宙で考えた入力（heldPerFrame）は捨て、止まり終えたら考え直す。残すと、宙で押し続けていた跳ぶを、止まり終えた時に押し直したことになる（設計の見直し 89）
 const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
-function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
+// 物の欄 noTerr：原作の処理が地形の当たりを呼ばない種類（地形の手前か奥を飛ぶ）。体も地形に当てない（設計の見直し 93。検証 385.3）。機体の 1 歩の間だけ、地形の一覧を空にする
+function stepSuit(w, en, pilot, dt) { if (!en.noTerr) return suitStep(w, en, pilot, dt); const S = SOLIDS; SOLIDS = []; try { suitStep(w, en, pilot, dt); } finally { SOLIDS = S; } }
+function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
   if (!en.w) {
     const sw = newWorld(PS), EP = sw.m.P; sw.enemies = []; sw.items = [];
