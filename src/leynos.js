@@ -475,8 +475,9 @@ const LS = (function () {
       const shooter = (tb, vx) => zg(w, s, Object.assign({ type: 'lyfall', art: 'lyu_fall', vx, vy: 2, acc: 0, vmax: 3, ...hpL(1), gun: 'dir', beat: 25, col: '#a05ad0' }, at(tb)));
       if (!(r & 1)) return zg(w, s, Object.assign({ type: 'lyrock', art: 'lyu_rock', vx: -2.5, vy: 2.5, acc: 0, vmax: 3, ...hpL(0), ...bx(10), gun: 'none', beat: 1e9, ram: 7, bl: ['lyrock', null], col: '#c0a080' }, at(P4A.R))); r >>= 1;
       if (!(r & 1)) return shooter(P4A.R, -2); r >>= 1; if (!(r & 1)) { const e = zgAlly(w, s, { lot: 'ally4a' }); if (e) e.vy0 = -4.125 * VPF; return e; } return shooter(P4A.L, 2); },
-    tick(s, w) { s.depth = (s.depth || 0) + (s.depth >= 257 ? 4.08 : 257 / 271); if (s.depth >= 257 && !s.d1) { s.d1 = 1; s.rate = 768; } if (s.depth >= 3843) s.rate = 0; if (s.depth >= 4353) s.next = '4b'; },   // 落ちる速さ［実測］：深さ 257 まで 271 フレーム、そのあと毎フレーム約 4.08 px（解析 13 の「3 px」は物体の側の足し分で、画面の速さとは別だった）
-    status(s) { return '落ちている　深さ ' + Math.round(s.depth || 0) + '/4353'; } };
+    //  落ちる動き（実：ly4afall.py。試作 522）：シャトルから押し出し終わった時に始まり、毎 f G_ORIG ずつ速くなり、4 px／f をこえたら、そこで止まる（4.084 px／f）。s.sink：いっしょに落ちている世界が、空の中を落ちた深さ（原作の画面の縦）。景色（地図の絵と奥の面）は、この分だけ上へ流れる
+    tick(s, w) { if (w.enter && !w.enter.off) return; s.fall = Math.min(s.fall || 0, 4) + G_ORIG; s.sink = (s.sink || 0) + s.fall; if (s.sink >= 257 && !s.d1) { s.d1 = 1; s.rate = 768; } if (s.sink >= 3843) s.rate = 0; if (s.sink >= 4353) s.next = '4b'; },
+    status(s) { return '落ちている　深さ ' + Math.round(s.sink || 0) + '/4353'; } };
   //  4b：森と水辺。くじ（原作 $BFA6）：機体・別の種類／浮いて撃つ敵／機体を降ろす物（左）／機体を降ろす物（右）／山なりの弾の機体／降りてくる味方／残りは山なりの弾の機体（$C758）。出やすさ 608［実測：4a の終わり（深さ 4353）で 608 になり、そのまま 4b へ持ちこす］
   //  4c への入り方（解析 18。実機で流れを確かめた）：画面が横 2127 まで進むと、案内役の味方（原作 $4472）が出て、跳ねながら右へ進む。地図の横 2415（建物の入口）に着くと爆弾（$4604）を置き、120 フレーム後に爆発して入口の床が開く。
   //   開いた所（横 2400〜2424 のあたり）へ自機が降りると、位置が「横 2415・縦 616 以上」になって 4c へ切り替わる。開く前は、入口の上を歩いても切り替わらない
