@@ -222,7 +222,7 @@ const fieldY = s => s && s.Y && s.H ? [s.Y(s.H), s.Y(0)] : [-Infinity, Infinity]
 //  can(横の長さ, 縦の差, すき間)：その列へ体が入って行けるか（渡さなければいつも入れる）。入れない列は、重なるすき間が無いのと同じに、その手前までとする（設計の見直し 90）
 function wayTo(m, x1, lim = [-Infinity, Infinity], can = () => true) { const P = m.P, r = P.box[2], up = P.head, dn = P.hStand - P.hip[1], d = Math.sign(x1 - m.x) || 1, n = Math.ceil(Math.abs(x1 - m.x) / r);
   let y = m.y; const off = g => Math.max(g[0] - y, y - g[1], 0); let lo = lim[0] + dn, hi = lim[1] - up, xr = m.x;
-  for (let i = 0; i <= n; i++) { const x = m.x + d * i * r, occ = [], gaps = []; for (const q of SOLIDS) if (!q[4] && x + r > q[0] && x - r < q[1]) occ.push([botOf(q, x) - up, topOf(q, x) + dn]);
+  for (let i = 0; i <= n; i++) { const x = m.x + d * i * r, occ = [], gaps = []; for (const q of rectsAt(x)) if (!q[4] && x + r > q[0] && x - r < q[1]) occ.push([botOf(q, x) - up, topOf(q, x) + dn]);
     occ.sort((a, b) => a[0] - b[0]); let b = -Infinity; for (const o of occ) { if (o[0] > b) gaps.push([b, o[0]]); b = Math.max(b, o[1]); } gaps.push([b, Infinity]);
     const g = gaps.map(g => [Math.max(lo, g[0]), Math.min(hi, g[1])]).filter(g => g[0] < g[1]).sort((a, b) => off(a) - off(b))[0];
     if (!g || i && !can(i * r, off(g) * (g[0] > y ? 1 : -1), g)) break; [lo, hi] = g; xr = x; if (!i) y = clamp(y, lo, hi); }   // y：今いる列のすき間に収めた今の縦（腰が沈んだ分を、段と数えない）
@@ -281,14 +281,19 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 let SOLIDS = [[-1e6, 1e6, 0, -50]];
 let ENEMIES = []; // 面に置く敵のひな形 [{x, y, hp, kind}]
 function setEnemies(a) { ENEMIES = a; }
-function setSolids(a) { SOLIDS = a; }
+//  地形は 2 つに分けて受け取る：map＝動かない地図の箱、a＝ほかの箱（動く当たり・壊れる物・試験の床。中身を書きかえてよい）。順は map が先
+//  点で引く所は rectsAt(x) を使う：横 COL m ずつの列ごとに、かかる箱の一覧を、初めて引いた時に作って覚える（〔設計の見直し 103〕前は点を 1 つ見るたびに地図の箱を全部見ていて、重力のある面の計算の 3〜5 割を占めていた）。一覧の順は元のまま。列の両どなりの箱も入れてあるので、x から横 COL までの幅を見る所（wayTo の胴の幅）も使える
+let MAP = [], COLS = new Map(); const COL = 4;
+function setSolids(a, map = []) { SOLIDS = a; MAP = map; COLS = new Map(); }
+function rectsAt(x) { if (!MAP.length) return SOLIDS; const k = Math.floor(x / COL); let c = COLS.get(k);
+  if (!c) COLS.set(k, c = MAP.filter(r => r[1] >= (k - 1) * COL && r[0] <= (k + 2) * COL).concat(SOLIDS)); return c; }
 // 5番目の値が 1 の箱は「すり抜け足場」：上から乗れるが、下からは通り抜け、胴体は当たらない。下＋ジャンプで降りられる
 // 5番目の値が 2 の箱は、すり抜け足場と同じだが降りられない（ヴァルケン ステージ3 の壊せる足場 42。解析 82 の 3.2）
 // 8 番目の値 r[7] は「動く地形」の速さ [vx, vy]（m/s。段階 4-3）：面の係が箱を毎拍 r[7]×拍の長さだけ動かし、物理は乗っている足を一緒に運び、当たりの速さを箱に対して数える（下の step・FRAME）
 // 自機だけに当たる壁は、ここ（地形の一覧 SOLIDS）に入れない：世界の欄 w.sides に置く（step の中の説明。設計の見直し 82〜85）
 function groundRect(x, yMax, ign = null) { // x の位置で、yMax 以下にある一番高い上面の箱（無ければ null）。ign：降りようとしているすり抜け足場の上面（その足場には乗らない。機体の m.ign）。true なら、すり抜け足場の全部
   let g = -1e9, b = null;
-  for (const r of SOLIDS) if (x >= r[0] && x <= r[1]) { const t = topOf(r, x); if (t <= yMax && t > g && !(r[4] && ign !== null && (ign === true || Math.abs(t - ign) < 0.05))) { g = t; b = r; } }
+  for (const r of rectsAt(x)) if (x >= r[0] && x <= r[1]) { const t = topOf(r, x); if (t <= yMax && t > g && !(r[4] && ign !== null && (ign === true || Math.abs(t - ign) < 0.05))) { g = t; b = r; } }
   return b;
 }
 function groundAt(x, yMax, ign = null) { const r = groundRect(x, yMax, ign); return r ? topOf(r, x) : -1e9; }   // その上面の高さ（無ければ −1e9）
@@ -318,7 +323,7 @@ const mapRect = (r, H, px) => { const y = v => (H - v) * px, o = [r[0] * px, r[2
 const mapRects = (rects, W, H, px, F = 320) => rects.flatMap(r => { const [a, b, c, d, k] = r, up = b <= 0 && !k ? -F : b, dn = d >= H && !k ? H + F : d;
   if (r.length <= 5) return [[a <= 0 ? -F : a, up, c >= W ? W + F : c, dn, k]];
   const w = r.length > 7, q = r.slice(); if (!w) q[3] = dn; const o = [q]; if (a <= 0) o.push([-F, r[5], 0, w ? r[7] : dn, k]); if (c >= W) o.push([W, r[6], W + F, w ? r[8] : dn, k]); return o; }).map(r => mapRect(r, H, px));
-function thinAt(x, y, k) { for (const r of SOLIDS) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
+function thinAt(x, y, k) { for (const r of rectsAt(x)) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
 // 歩いて行く先（向き d、長さ len まで）に、一歩で上がれない（stepMax より高い）段や壁があるか。ys から床を列でたどる。体の高さより深く落ちる所の先は見ない（設計の見直し 92）
 function blockedAhead(m, d, len, ys) { const P = m.P; let g = ys;
   for (let l = 0; l <= len; l += P.stepReach / 4) { const x = m.x + d * l; if (solidAt(x, g + P.stepMax)) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) return false; }
@@ -330,10 +335,10 @@ function flyLand(e, half, px, vx) { const r = solidAt(e.x, e.y); if (r) e.x = vx
   const c = solidAt(e.x, e.y + half); if (c && botOf(c, e.x) > e.y) e.y = botOf(c, e.x) - half;
   const g = groundAt(e.x, e.y); if (!(g > -1e8 && e.y - half < g)) return false; e.y = g + half + px; return true; }
 // 頭の上のすき間（m）：胴の上の当たりの点（頭と両肩。当たりの点の並びと同じ）から、まっすぐ上の天井まで。いちばん狭い所。壁に触れて地形に入っている点は見ない。すり抜け足場は天井でない
-function roofAt(x, y) { let h = Infinity; for (const r of SOLIDS) if (!r[4] && x > r[0] && x < r[1] && topOf(r, x) > y) h = Math.min(h, botOf(r, x)); return h; }   // 点の上の、いちばん低い下の面（点を含む地形があれば、点より下の値になる）
+function roofAt(x, y) { let h = Infinity; for (const r of rectsAt(x)) if (!r[4] && x > r[0] && x < r[1] && topOf(r, x) > y) h = Math.min(h, botOf(r, x)); return h; }   // 点の上の、いちばん低い下の面（点を含む地形があれば、点より下の値になる）
 function headRoom(m, fr) { const b = m.P.box; return Math.min(...[[0, m.P.head], [b[0], b[3]], [b[2], b[3]]].map(q => { const [x, y] = fr.loc(q), h = roofAt(x, y) - y; return h < 0 ? Infinity : h; })); }
 const roofNear = m => G > 0 && inAir(m) && m.vy > 0 && m.vy * m.vy >= 2 * G * headRoom(m, frame(m));   // 宙で、噴かなくても勢いだけで頭が天井に届く。敵の操縦者はこの間、跳ぶのボタンを放す（噴き足すと秒速 9 m で頭を打って倒れた。設計の見直し 99）
-function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
+function solidAt(x, y) { for (const r of rectsAt(x)) if (!r[4] && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
 
 
 // ── 無重力：噴射口 3 基への割り振り ──
@@ -1535,7 +1540,7 @@ function landHold(w, en, em, L, dt) { if (G === 0) return false; if (inAir(em)) 
 const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
 // 物の欄 noTerr：原作の処理が地形の当たりを呼ばない種類（地形の手前か奥を飛ぶ）。体も操縦も、地形を無いものとして見る（設計の見直し 93・96。検証 385.3・389.2）
 //  inTerr：その物から見える地形の中で fn をする（noTerr の物なら、その間だけ地形の一覧を空にする）。機体の 1 歩と、計画を追う操縦（道さがし・計画の置き直し）が使う
-function inTerr(en, fn) { if (!en.noTerr) return fn(); const S = SOLIDS; SOLIDS = []; try { return fn(); } finally { SOLIDS = S; } }
+function inTerr(en, fn) { if (!en.noTerr) return fn(); const S = SOLIDS, M = MAP, C = COLS; setSolids([]); try { return fn(); } finally { SOLIDS = S; MAP = M; COLS = C; } }
 function stepSuit(w, en, pilot, dt) { inTerr(en, () => suitStep(w, en, pilot, dt)); }
 function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];

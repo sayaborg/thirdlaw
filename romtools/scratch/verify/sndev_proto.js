@@ -1,11 +1,11 @@
-// 試作：武器ごとに 2 秒撃ち、跳んで着地し、出た出来事（m.ev）の名前と、page.html の表 SND でそれが何の音になるかを出す（検証 401 章）
+// 試作：武器ごとに 2 秒撃ち、跳んで着地し、出た出来事（m.ev）の名前と、page.html の表 SND でそれが何の音になるかを出す（検証 401 章。415 章で、番号を運ぶ出来事 se を番号ごとに数えるようにした）
 //  使い方：node romtools/scratch/verify/sndev_proto.js
 const fs = require('fs'), { play, frame, GM } = require('../../../tests/world.js'), S = require('../../../src/sim.js');
-const src = fs.readFileSync(__dirname + '/../../../src/page.html', 'utf8'), SND = eval('({' + src.match(/const SND = \{([\s\S]*?)\} \}, seBuf/)[1] + '}})');
+const src = fs.readFileSync(__dirname + '/../../../src/page.html', 'utf8'), LAND_L = 0, SND = eval('({' + src.match(/\bSND = \{([\s\S]*?)\} \}, seBuf/)[1] + '}})');
 const I = o => Object.assign({ ax: 0, ay: 0, move: 0, left: false, right: false, up: false, down: false, jump: false, thr: false, fire: false, dash: false }, o);
-function run(w, inp, n) { const C = {}; for (let f = 0; f < n; f++) for (let k = 0; k < Math.round(1 / 60 / GM.DT); k++) { GM.tick(w, inp); for (const e of w.m.ev) { const q = Array.isArray(e) ? e[0] : e; C[q] = (C[q] || 0) + 1; } } return C; }
-const run1 = w => { const C = {}; GM.tick(w, I({ jump: true, jumpPressed: true })); for (const e of w.m.ev) { const q = Array.isArray(e) ? e[0] : e; C[q] = (C[q] || 0) + 1; } return C; };
-const show = (g, C) => Object.entries(C).map(([k, n]) => k + '×' + n + '→' + (SND[g][k] || '鳴らない')).join('、') || '出来事なし';
+function run(w, inp, n) { const C = {}; for (let f = 0; f < n; f++) for (let k = 0; k < Math.round(1 / 60 / GM.DT); k++) { GM.tick(w, inp); for (const e of w.m.ev) { const q = !Array.isArray(e) ? e : e[0] === 'se' ? 'se ' + e[1] : e[0]; C[q] = (C[q] || 0) + 1; } } return C; }
+const run1 = w => { const C = {}; GM.tick(w, I({ jump: true, jumpPressed: true })); for (const e of w.m.ev) { const q = !Array.isArray(e) ? e : e[0] === 'se' ? 'se ' + e[1] : e[0]; C[q] = (C[q] || 0) + 1; } return C; };
+const show = (g, C) => Object.entries(C).map(([k, n]) => k + '×' + n + '→' + (k.startsWith('se ') ? k.slice(3) : [].concat(SND[g][k] || '鳴らない')[0])).join('、') || '出来事なし';
 const T = { v: ['v:2', ['VULCAN', 'LASER', 'MISSILE', 'PUNCH', 'NAPALM']], l: ['l:1', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]], l2: ['l2:1', ['SG-V20', 'MG-120', 'GG-5714', 'ASR-15', 'PR-AT2', 'L-10000', 'NPM-310', 'GL-3B', 'MSL.45-A']] };
 for (const g in T) { const [st, L] = T[g];
   for (const nm of L) { const w = play(st, { enter: false }); w.ghost = 1; run(w, I({}), 90); const a = w.m.wv || w.m.arms; let i = L.indexOf(nm);

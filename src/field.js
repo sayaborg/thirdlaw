@@ -19,7 +19,7 @@ const FLD = (function () {
   // d：面の中身 { W, H, rects }。segs：並べ方（無ければ地図 1 枚をそのまま。絵（page.html）も同じ並びを使う）。grip：床の滑りやすさ [床, 下から抜けられる足場]（無ければ 1。sim.js の gripOf）
   function ground(s, d, px, { segs = [[0, d.W, 0]], grip, at = [0, d.H] } = {}) {
     frame(s, d.W, at[1], px, at[0]); s.dyn = []; const dx = at[0] * px, dy = (at[1] - d.H) * px, move = b => b.map((v, i) => i === 4 ? v : i < 2 ? v - dx : v + dy);
-    const give = () => A.setSolids(s.stat.concat(s.dyn));
+    const give = () => A.setSolids(s.dyn, s.stat);
     s.terrain = rects => { s.cur = rects; s.stat = A.mapRects(rects, s.W, d.H, px); if (dx || dy) s.stat = s.stat.map(move); if (grip) for (const b of s.stat) b.grip = grip[b[4] ? 1 : 0]; give(); };
     s.layout = q => { s.segs = q; s.W = Math.max(...q.map(([a, b, o]) => o + b - a)); s.terrain(q.flatMap(g => part(d.rects, g))); };
     // 地図の書きかえ 1 つ ＝ { cut 当たりを抜く四角の並び, add 足す当たり（どちらも無ければ絵だけ）, cells 絵が書きかわる四角の並び, pic 書きかえ後の絵（無ければ空き）, at その左上, sx 横に並んだ絵の中の左（16 px 四方だけ使う時） }。
