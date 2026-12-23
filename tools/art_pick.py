@@ -52,7 +52,7 @@ PICK = {
     's3walk': ('frames', 'scene3/k52', list(range(20)), 'anim'),
     's3hatch': ('frames', 'scene3/k4E', [7], 'anim'),           # 丸い部屋の床の扉
     's3bolt': ('frames', 'scene3/shot_C512', [0, 1, 2, 3, 4], 'axis'),
-    's3carrier': ('big', 's3_carrier', 'clean'),                # 格納庫の大型機（近くの歩兵を消す）
+    's3carrier': ('big', 's3_carrier', 'clean', (68, 64)),                # 格納庫の大型機（近くの歩兵を消す）
     's3laser': ('big', 's3_laser_on', 'beam'),                  # レーザーの光だけ
     's3laserW': ('big', 's3_laser_warn', 'beam'),
     's3rocket': ('bg', 's3_missile_bg2', 'alpha'),              # 通路の大きなミサイル（遠景の面から）
@@ -143,7 +143,7 @@ for name, spec in PICK.items():
             a = b[ys.min():ys.max() + 1, x0:x1]
             # 光の柱の上下の端（発射機の絵）を除き、真ん中を縦に 1 本の模様として残す
         im = Image.fromarray(a); bb = im.getchannel('A').getbbox(); im = im.crop(bb)
-        S, m = im, [im.size[0], im.size[1], im.size[0] // 2, im.size[1] // 2, 1]
+        S, m = im, [im.size[0], im.size[1], *(spec[3] if len(spec) > 3 else (im.size[0] // 2, im.size[1] // 2)), 1]   # 4 つ目：基準点（実機の物体の位置と絵を重ねて決めた物）。無ければ絵のまん中
     elif kind == 'bg':
         im = Image.open(os.path.join(O, 'bg', spec[1] + '.png')).convert('RGBA'); al = np.array(im)[..., 3] > 0
         rows = np.nonzero(al.any(1))[0]; r1 = rows[0]
