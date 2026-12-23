@@ -16,7 +16,9 @@ const S3 = (function () {
   const ROOM = { cx: 1664, cy: 128, r: 107, lockX: 1543, trig: 1543, open: [256, 768], top: [256, 768, 984, 1920] };   // 丸い部屋（中心、発射機の半径、カメラを止める位置）
   const HATCH = [1632, 256, 1696, 272];                 // 丸い部屋の床の扉（当たりの表には無い。物体 4E が持つ）
   const LANES = [1264, 1488, 1712];                     // 通路のミサイルが走る段の中心（当たりの表から読んだ通路の高さ）
-  const CARRIER_GO = 1568, EXIT_X = 1791 + 200;         // 格納庫：カメラがここを超えると大型機が飛び去る／自機がここを超えると次の面へ（右の限界 1791（原作 $19CA。実）＋終わりの物体の 200。vscene.js の pastExit と同じ決まり。解析 80）
+  // 格納庫の大型機（種類 4C。$84:B3EB・$82:C5D1。プ＋実）：置き場から at（px、下が正）の所に出る。操縦者（PEOPLE の 6）が crew の所から下りてきて乗りこむと、wait f 待って音 19、横へ a px／f² で速まり、画面の横 out で消えて出口が開く。縦には動かない。出ている間、画面の下の限り（画面の左上の縦）は 1 f に 1 px ずつ low まで上がる
+  const HANGAR = { at: [96, 8], crew: [136, -192], wait: 30, a: 0x0E00 / 65536, out: 448, low: 2751 };
+  const EXIT_X = 1791 + 200;         // 格納庫：自機がここを超えると次の面へ（右の限界 1791（原作 $19CA。実）＋終わりの物体の 200。vscene.js の pastExit と同じ決まり。解析 80）
 
   function init(w, sc) {
     const d = D[sc];
@@ -50,6 +52,7 @@ const S3 = (function () {
     //  上の限りは、画面が top の縦に届くたびにそこまで閉じる（下りると、上へ戻れない）
     if (s.sc !== 'out') for (const t of ROOM.top) if (s.camT >= t) L[2] = Math.max(L[2], t);
     if (s.sc !== 'out' && !s.hangar) { const f = Number.isFinite(n) ? n : 0; if (R && R.on && s.camT < ROOM.open[0]) L[0] = Math.max(L[0], Math.min(ROOM.lockX, s.camL)); if (s.camT >= ROOM.open[0]) L[0] = Math.max(0, L[0] - 3 * f); if (s.camT >= ROOM.open[1]) L[1] = Math.min(s.W, L[1] + 3 * f); }
+    if (s.hangar) L[3] = Math.max(HANGAR.low + s.vh, L[3] - (Number.isFinite(n) ? n : 0));
     CV.follow(s, m, [s.mx(m.x), s.my(m.y)], EYE3[s.hangar ? 'hangar' : s.sc], n); }
   // 弾（速度は px/フレーム、画面の向き：y は下）
   function shot(w, x, y, vsx, vsy, dmg, art, extra) { return A.foeShot(w, x, y, vsx, -vsy, dmg, { art, ...extra }); }
@@ -77,18 +80,21 @@ const S3 = (function () {
   //   0：61 止まる → 1.125 を 24 → 0.1875 を 30（足を止めて見回す）→ 1.0 を 47 → 0.1875 と 1.0 をくり返す（くり返しの長さは最初と同じ。検証 155.2 の実）。2：130 止まる → 1.0。4：87 止まる → 0.875（〔訂正 試作 343〕前は 88。検証 155.2 の実）
   // 吹き飛ぶ物（種類 48 副番号 8。ヴァルケン解析 85 の 2 章。プ・実）：上へ 1 px／f で出て、ステージ3 の重さ 0.148 px／f²（$1958 ＝ 9728/65536）で落ちる。横は動かない。当たりは無い
   const BLOW = { up: 1, g: W3 };
-  //  〔訂正 試作 432〕台本は速さだけでなく絵も替える。原作の台本の形のまま持つ：行 [時刻, 欄, 値]（fr：絵のコマ、v：速さ）。数え c が時刻を過ぎたら 1 f に 1 行ずつ入れる。時刻 0 の行は [0, 飛ぶ先の行, 数え]（$82:9D45）。
+  //  〔訂正 試作 432〕台本は速さだけでなく絵も替える。原作の台本の形のまま持つ：行 [時刻, 欄, 値]（fr：絵のコマ、v：横の速さ、dn：下への速さ）。数え c が時刻を過ぎたら 1 f に 1 行ずつ入れる。時刻 0 の行は [0, 飛ぶ先の行, 数え]（$82:9D45）。
   //   副番号 0 はシャトルの上の白衣の人、2 は椅子に座った操縦者（椅子ごと動く）、4 は手ぶらで歩く兵
   const PEOPLE = {
     0: { pic: 'v3man0', rows: [[60, 'fr', 1], [60, 'v', 1.125], [62, 'fr', 3], [85, 'v', 0.1875], [90, 'fr', 2], [100, 'fr', 1], [110, 'fr', 3], [115, 'v', 1], [0, 2, 40]] },
     2: { pic: 'v3man2', rows: [[100, 'fr', 1], [115, 'fr', 2], [130, 'v', 1]] },
-    4: { pic: 'v3man4', rows: [[87, 'v', 0.875], [91, 'fr', 1], [98, 'fr', 2], [105, 'fr', 3], [112, 'fr', 2], [0, 1, 83]] } };
+    4: { pic: 'v3man4', rows: [[87, 'v', 0.875], [91, 'fr', 1], [98, 'fr', 2], [105, 'fr', 3], [112, 'fr', 2], [0, 1, 83]] },
+    6: { pic: 'v3man2', fr: 2, face: 1, hung: 1, rows: [[2, 'dn', 1], [168, 'dn', 0], [198, 'aboard', 1], [200, 'hp', -1]] } };   // 大型機の操縦者：椅子ごと吊られて（hung：床に落ちない）1 px／f で下り、乗りこむ（aboard）と消える（$83:ABBB）。配置表には無く、大型機が連れてくる
   function manStep(e) { const R = e.p.rows; let q = R[e.row]; if (q && !q[0]) { e.row = q[1]; e.c = q[2]; q = R[e.row]; } if (q && e.c > q[0]) { e[q[1]] = q[2]; e.row++; } e.c++; }
   // 下へ伸びる物（隔壁 40、場面 16 の種類 7A。解析 83 の 1 章・84 の 3 章。同じ作りで加速だけ違う）：下の端の速さ v は 0 から毎フレーム a ずつ増え、長さ len に足す。下の端が地形に着くと止まる。top は上の端（世界の縦）
   //  止まった時に音 44（$82:BF9D・$82:FA46。プ）
   function grow(w, e, top, a) { if (!e.run) return; e.v += a; const g = A.groundAt(e.x, top - e.len * PX); if (g > -1e8 && (top - g) / PX <= e.len + e.v) { e.len = (top - g) / PX; e.run = 0; e.v = 0; A.seOut(w.m, '44'); } else e.len += e.v; }
   const WALL = { len0: 8, a: 0x30 / 256, box: len => [-12, 24, 0, len + 4] };   // box：撃たれる箱（$83 の表の行 [−12, 24, 0, 長さ]。検証 339）。位置は上の端。〔案〕下へ 4 px 出す：地形にもなるので、下からの弾が地形より先に当たるため
-  const RAILBOX = [-8, 16, -40, 32];   // 種類 3A の箱（検証 339）。下りている間（ph 0）は当たらない
+  // レールの発射機（種類 3A）：watch 見張る → rise v px／f で up px せり上がり、上がりきった f に追うミサイルを 1 発 → hold f 待つ → sink 下りる → rest f 休む → watch（1 周 178 f）
+  //  box：せり上がりはじめてから下りきるまでの箱（位置は動かない。$83:A94D）。leg：この高さから脚の見える絵（$83:A966）。絵は up px だけ上に出し、床より下は地形の手前の絵が隠す
+  const RAIL = { v: 2, up: 30, hold: 0x70, rest: 0x20, box: [-8, 16, -40, 32], leg: 16 };
   // 天井から落ちる物のかけら（$84:B779 → $82:BF04。解析 84 の 4 章）：出る所 横 (乱数＆15)−8・縦 (乱数＆31)−16 px（下が正）、速さ 横 ((乱数＆0x1FF)−0x100)/256・縦 ((乱数＆0x3FF)＋0x500)/256 px／f（下へ）
   //  6 フレーム目から地形を見て、当たると横 4 倍・縦 0 で重力で落ちる。32 フレームで消える。居るのは飾りの枠（free）
   const FRAG = { dx: [15, 8], dy: [31, 16], vx: [0x1FF, 0x100], vy: [0x3FF, 0x500], solid: 6, skid: 4, life: 32 };
@@ -101,24 +107,25 @@ const S3 = (function () {
   const near = (w, e, hx, hy) => A.touchMe(w, [e.x - hx * PX, e.y - hy * PX, e.x + hx * PX, e.y + hy * PX]);   // 相手の箱 ±hx・±hy px と自機の胴体の形（sim.js の touchMe。設計の見直し 24。前は原作の自機の箱 ±10・±20 を足した数）
   const boom = (w, x, y, dx, dy) => w.m.ev.push(['boom', x, y, dx || 0, dy || 0]);   // 爆発の飾り。dx・dy は散らばる幅（m）で、どこに出すかは描く側が決める（遊びの乱数を飾りに使わない）
 
+  const man48 = (x, y, sub) => { const p = PEOPLE[sub]; return mk('walker48', 1, [0, 0], { x, y, ph: 0, c: 1, row: 0, v: 0, dn: 0, fr: p.fr || 0, face: p.face, p, pic: p.pic, col: '#9a8a6a' }); };
   function spawn(w, o, i) {
     const s = w.st, E = w.enemies, k = o[0], x = s.X(o[1]), y = s.Y(o[2]), n = E.length;
     if (k === 0x0A) E.push({ type: 'turret', x, y, ...A.hpOf('v', A.KINDS._.hp), sub: o[3], art: 'barrel', brk: [{ rows: s.d.brk[i] }] });                         // 砲台（ステージ1 と同じ物。間隔と向きの範囲は副番号で決まる）
     else if (k === 0x0E) E.push({ type: 'box', x, y: s.Y(o[2] + 9), hp: 1, hp0: 1, init: s.sc === 'out' ? 1 : 0, sub: o[3] });
-    else if (k === 0x3A) E.push(mk('rail', 280, [], { x, y, ph: 0, art: 's3rail', fr: 0 }));                                    // レールの発射機
+    else if (k === 0x3A) E.push(mk('rail', 280, [], { x, y, ph: 'watch', up: 0, art: 's3rail', fr: null }));                                    // レールの発射機
     else if (k === 0x3E) E.push(mk('e3e', 180, [24, 24], { x, y, art: 's3e3e', tx: x, ty: y }));                                       // 敵機
     else if (k === 0x3C) { const e = mk('door', 360, [-18, 32, -57, 104], { x, y: s.Y(o[2] + 5), art: 's3door', open: 0, inWall: 1 }); e.box = [s.X(o[1] - 16), s.X(o[1] + 16), s.Y(o[2] - 48), s.Y(o[2] + 58), 0]; s.put(e.box); E.push(e); }
     else if (k === 0x40) { const e = mk('wall', 110, WALL.box(WALL.len0), { x, y, oy: o[2], len: WALL.len0, v: 0, run: 1, art: 's3wall', inWall: 1 }); e.box = [x - 11 * PX, x + 11 * PX, y, y - WALL.len0 * PX, 0]; s.put(e.box); E.push(e); }   // 隔壁
     else if (k === 0x42) { const e = mk('plat', 200, [-40, 80, -8, 8], { x, y, art: 's3plat', inWall: 1 }); e.box = [x - 40 * PX, x + 40 * PX, y + 8 * PX, y, 2]; s.put(e.box); E.push(e); } // 壊せる足場（$82:BFE8。箱 80×16、耐久力 200）：下からは抜けて上に乗れ、下＋跳ぶでは降りられない（sim.js の箱の 5 番目の値 2。解析 82 の 3.2）。縦穴をふさぐので、壊さないと下へ行けない
     else if (k === 0x44) E.push(mk('drop', 2048, [16, 16], { x, y, inv: 1, ph: 0, pic: 'v3drop' }));                                       // 天井から落ちる物（壊せない。$82:BEB8）
     else if (k === 0x48 && o[3] === 8) E.push(mk('blow48', 1, [0, 0], { x, y, ph: 0, inv: 1, pic: 'v3blow', fr: 0 }));   // 吹き飛ぶ人（副番号 8、$82:C10F。BLOW）。当たりの処理を呼ばない飾り。飛ばされると絵が替わる（試作 429）
-    else if (k === 0x48) E.push(mk('walker48', 1, [0, 0], { x, y, ph: 0, c: 1, row: 0, v: 0, fr: 0, p: PEOPLE[o[3]], pic: PEOPLE[o[3]].pic, col: '#9a8a6a' }));                    // 歩く人（副番号 0・2・4。当たりの箱は無い。解析 82 の 3.3）。副番号 8 は上の行
+    else if (k === 0x48) E.push(man48(x, y, o[3]));                    // 歩く人（副番号 0・2・4。当たりの箱は無い。解析 82 の 3.3）。副番号 8 は上の行
     else if (k === 0x46) E.push(mk('mine', 120, [8, 8], { x, y, ph: 0, wait: Math.floor(A.rnd(s) * 256) & 127, art: 's3mine' }));           // 追う機雷。最初の待ちは 乱数 & 127＝0〜127（$84:B7B1。検証 89.3。プ＋実。〔訂正 試作 268〕前は 20〜40）
     else if (k === 0x4A) E.push(mk('inf', 1, [8, 8], { fell: null, x, y, ph: 0, it: 0, jc: 0, wk: 0, spec: INF[0x4A][o[3]] || INF[0x4A][0], pic: (INF[0x4A][o[3]] || INF[0x4A][0]).pic }));          // 歩兵（副番号で撃ち方が違う。下の INF）
     else if (k === 0x52) E.push({ type: 'suit', pset: 's3walk', pilot: walkPilot, x, y, hp: 180, hp0: 180, art: 's3walk', cy: 14 * PX, hb: A.pxBoxes([-24, 48, -28, 28], PX), c: 0, t7: 0, ph: 0, wd: -1, off: A.vOff(i) });   // 脚の多い敵（ひな形 $83:AC7F）：ほかの機体と同じ物理で動く（ユーザーの決定 2026-12-16）。off は物ごとの目標のずれ（sim.js の vOff。〔訂正 試作 389〕前はくじで −32〜＋31）。当たりの箱と絵の位置は前の決まった動きのときと同じ
     else if (k === 0x4E) room(w);
     else if (k === 0x50) s.lane.on = true;                                                                                                 // 通路のミサイルの進行役
-    else if (k === 0x4C) { E.push(mk('carrier', 1000, [56, 40], { x, y, ph: 0, inv: 1, art: 's3carrier' })); s.hangar = 1; CV.hold(s, 0, s.camL); s.lim[1] = s.W; say(s, '敵の格納庫だ', 3, '8F1E'); }                               // 格納庫の大型機（ここでは戦わない）
+    else if (k === 0x4C) { const [ax, ay] = HANGAR.at, [bx, by] = HANGAR.crew, crew = man48(x + bx * PX, y - by * PX, 6); E.push(crew, mk('carrier', 1000, [56, 40], { x: x + ax * PX, y: y - ay * PX, ph: 0, t: 0, v: 0, crew, inv: 1, art: 's3carrier' })); s.hangar = 1; CV.hold(s, 0, s.camL); s.lim[1] = s.W; say(s, '敵の格納庫だ', 3, '8F1E'); }                               // 格納庫の大型機（ここでは戦わない）
     if (E.length > n && k !== 0x4E) Object.assign(E[n], A.vKind(k));
   }
   function room(w) { // 丸い部屋：発射機 2 基（耐久力 各 2800）、床の扉
@@ -141,9 +148,14 @@ const S3 = (function () {
   const E3E = { every: 128, x: [208, 48], y: [64, 127], away: [512, 320], acc: TOW.B0B4, vmax: 0x130 / 256, vy: 7.5, box: BOX9660, half: 28 };
   // 種類ごとの 1 フレームの動き（tick が e.type で引く。sx・sy は物の画面の位置、dxp・dyp は自機との差 px。設計の見直し 17：前は tick の中の e.type の if の連なり）
   const MOVE = {
-    rail(w, e, s, m, E, sx, sy, dxp, dyp) { // 自機が自分より上にいるときだけ動く。15 フレームでせり上がり、追うミサイルを 1 発。112 フレーム待って引っ込む（1 周 178 フレーム）
-      e.hb = A.pxBoxes(e.ph ? RAILBOX : [], PX); if (e.ph === 0) { e.fr = 0; if (dyp < -8 && Math.abs(dxp) < 260) { e.ph = 1; e.t = 0; } }
-      else { e.fr = 1; if (e.t === 15) missile(w, e, dxp >= 0 ? 1 : -1); if (e.t >= 178) { e.ph = 0; e.t = 0; } }
+    rail(w, e, s, m, E, sx, sy, dxp, dyp) { // レールの発射機（$82:BC72〜$82:BD29。プ＋実）：段 ph は表 RAIL
+      const Q = RAIL, go = ph => { e.ph = ph; e.t = 0; }; if (outBox(BOX9660, sx - s.camL, sy - s.camT)) go('watch');   // 範囲の外で消え、戻ると始めの形で出る（$82:A2BE）
+      if (e.ph === 'watch') { if (dyp < 0) { e.face = dxp >= 0 ? 1 : -1; go('rise'); } }   // 自機が自分より上に居れば、その f の自機の側を向いてせり上がる
+      else if (e.ph === 'rise') { e.up += Q.v; if (e.up >= Q.up) { missile(w, e, e.face); go('hold'); } }
+      else if (e.ph === 'hold') { if (e.t > Q.hold) go('sink'); }
+      else if (e.ph === 'sink') { e.up -= Q.v; if (e.up < 0) go('rest'); }
+      else if (e.t > Q.rest) go('watch');
+      const out = e.ph !== 'watch' && e.ph !== 'rest'; if (!out) e.up = 0; e.hb = A.pxBoxes(out ? Q.box : [], PX); e.fr = !out ? null : e.up < Q.leg ? 0 : 1;   // 下りている間は当たらず、絵も出ない
     },
     e3e(w, e, s, m, E, sx, sy, dxp, dyp) { // 敵機（$82:BDAC。検証 95・96 章）：128 f ごとに画面の中の目標の点を選び、512 f で画面の右の外 x 320 へ去る。動きは towAxis と flyCap（表 E3E）。撃つ間は表 $83:A931
       const Q = E3E;
@@ -177,17 +189,18 @@ const S3 = (function () {
       if (q.fire) A.vFire(w, e, A.VARM[e.spec.gun]);
     },
     walker48(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩く人：画面の x が 208 未満になるまで待ち、右へ歩いて画面から出ると消える
-      ground(e, 8); if (e.ph === 0 && sx - s.camL < 208) e.ph = 1;
-      if (e.ph === 1) { manStep(e); e.x += e.v * PX; if (sx - s.camL > 280) e.hp = -1; }   // 数え c は画面の x が 208 未満になってから進める（$82:C0D0）
+      if (!e.p.hung) ground(e, 8); if (e.ph === 0 && sx - s.camL < 208) e.ph = 1;
+      if (e.ph === 1) { manStep(e); e.x += e.v * PX; e.y -= e.dn * PX; if (sx - s.camL > 280) e.hp = -1; }   // 数え c は画面の x が 208 未満になってから進める（$82:C0D0）
     },
     blow48(w, e, s, m, E, sx, sy, dxp, dyp) { // 上の BLOW：大型機の横が自分の横以上になると、上へ 1 px／f で飛び出し、重さで落ちて、画面の下で消える
       const c = E.find(q => q.type === 'carrier'); if (e.ph === 0 && c && c.x >= e.x) { e.ph = 1; e.v = BLOW.up; e.fr = 1; }
       if (e.ph === 1) { e.y += e.v * PX; e.v -= BLOW.g; if (sy - s.camT > 224) e.hp = -1; }
     },
     laun(w, e, s, m, E, sx, sy, dxp, dyp) { /* 丸い部屋の発射機は room() が動かす */ },
-    carrier(w, e, s, m, E, sx, sy, dxp, dyp) { // 大型機：カメラが近づくと右へ飛び去る
-      if (e.ph === 0 && s.camL >= CARRIER_GO) { e.ph = 1; A.seOut(m, '19'); /* 格納庫が揺れる時の音（$82:C5F8。プ。揺れの始まりを大型機の動き出しに置くのは【案】） */ say(s, '（通信）大型機の反応', 2); }
-      if (e.ph === 1) { e.vx = Math.min(e.vx + 0.06 * VPF, 6 * VPF); e.vy = Math.min(e.vy + 0.01 * VPF, 1 * VPF); e.x += e.vx / FPS; e.y += e.vy / FPS; if (sx - s.camL > 400) { e.hp = -1; s.exit = true; } }
+    carrier(w, e, s, m, E, sx, sy, dxp, dyp) { // 大型機（上の HANGAR）
+      if (e.ph === 0) { if (e.crew.aboard) { e.ph = 1; e.t = 0; } return; }
+      if (e.t < HANGAR.wait) return; if (e.t === HANGAR.wait) A.seOut(m, '19');
+      e.v += HANGAR.a; e.x += e.v * PX; if (sx - s.camL >= HANGAR.out) { e.hp = -1; s.exit = true; }
     },
   };
   function tick(w) { // 1/60 秒ごと
@@ -310,7 +323,7 @@ const S3 = (function () {
   const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = m.feet.some(q => q.st === 'ST' || q.st === 'RL'), o = { msg: T.shown(s),
     zg: 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.room && s.room.on && !s.room.done ? '　発射機 ' + s.room.L.map(e => Math.max(0, e.hp)).join(' / ') : '') };
     if (zg) { o.mode = att ? 'MAGNET' : 'ZERO-G'; o.spd = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; } return o; };
-  const api = { init, view, step, hud, PX, ROOM, LANES, INF, infStep, infGo, ground, stepX, manStep, PEOPLE, grow, has: () => !!D };   // INF・infGo はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う
+  const api = { init, view, step, hud, PX, ROOM, HANGAR, LANES, INF, infStep, infGo, ground, stepX, manStep, PEOPLE, grow, has: () => !!D };   // INF・infGo はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う
   if (node) module.exports = api;
   return api;
 })();
