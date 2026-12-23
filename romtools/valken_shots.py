@@ -354,7 +354,8 @@ if __name__ == '__main__':
     snow = []   # 場面 9 の雪しぶき（$83:B480・B492 の表 B4C8。1 組 2 f）：下の端がコマの下の端に来る
     for t in ((0x2BA6, 0x2BA4), (0x2BA2, 0x2BA0), (0x2BA6, 0x2BA4), (0x2BAA, 0x2BA8), (0x2BAC,), (0x2BAE,)):
         g = Image.new('RGBA', (32, 32)); [g.paste(one(P['st_sc09_late'], v), (8, 16 - 16 * i)) for i, v in enumerate(t)]; snow.append(g)
-    strip('v9snow', snow); strip('v10dirtC', [one(P['st_sc10_mid'], 0x2DC8, 4)])
+    strip('v9snow', snow); strip('v9snowup', [snow[i] for i in (5, 4, 4, 3, 3, 2, 2, 1, 1, 2, 2, 3, 3, 4, 4, 5)])   # 最後の敵が跳び上がって出る時の雪（$83:B4B6 の表 B4E2）
+    strip('v10dirtC', [one(P['st_sc10_mid'], 0x2DC8, 4)])
     strip('v3frag', [one(P['st_s3_k46'], v, 4) for v in FIRE for _ in range(8)])   # ステージ3 の天井から落ちる物のかけら（$82:BF04。同じ表を 1 コマ 8 f）
     #  人（16×16 px、語 1 つずつ 1 コマ。検証 393 章、試作 432）：歩兵 4A（副番号 0・2）と 62 は、組の ＋20 の歩く表と ＋22 の撃つ表（$83:AC4F・AC57、AC61・AC69、C2CC・C2DC）。
     #   歩く人 48（副番号 0・2・4）は始めの語 $83:AB3B と台本 $83:AB45・AB7B・AB97 の語、吹き飛ぶ人（副番号 8）は 2B20 と 2B28。場面 10 の機雷は語 2DEC、うさぎ（種類 5A）は座った 2DE0 と跳んだ 2DE2。場面 7 の発射場から逃げる人は表 $83:9608 の語
