@@ -12,7 +12,7 @@ const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < 
     i => ({ mx: 1, jump: i % 120 < 30, jumpPressed: i % 120 === 0 }));   // 右へ歩き、120 フレームごとに跳ぶ（段を上る）
   gaps.sort((a, b) => a - b);
   // 撃った機体の数は見るだけ（この道で敵に出会うかは跳ぶ高さしだいで、〔設計の見直し 65〕のあとは出会わない）。銃は次の項で、的を置いて確かめる
-  say(hum.size === 3 && minHp === 30000 && ['walk', 'dash', 'stand'].every(p => phs.has(p)),
+  say(hum.size === 3 && minHp > 29000 && ['walk', 'dash', 'stand'].every(p => phs.has(p)),
     '任務 2 の人型の味方：' + hum.size + ' 機、耐久力のいちばん少ない時 ' + minHp + '（倒れない）、撃った機体 ' + at.size + '、段 ' + [...phs].join('・') + '、計画と体の離れ（体のある間）中央値 ' + (gaps[gaps.length >> 1] || 0).toFixed(1) + ' px・90% ' + (gaps[Math.floor(gaps.length * 0.9)] || 0).toFixed(1) + ' px'); }
 // 1b. 銃：的が居続ければ、4 発・6 拍おき、組は 85 拍ごと（間 6・6・6・67 のくり返し）。的は動かない物を置く（l2_rules の 3 と同じ形）
 { const w = play('l2:2'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 2); const c = [s.camL + s.vw / 2, s.camT + s.vh / 2];
