@@ -181,7 +181,7 @@ const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', '
 function setWorld(g) {
   G = g;
   for (const key in BASE) delete BASE[key];   // 前の値を残さない（機体の組だけにある欄が基準へ混ざらないように）
-  Object.assign(BASE, cloneP(B), pxLen(BODY, PXM), { I: B.M * B.gyr * B.gyr, artPx: PXM, artCom: null });
+  Object.assign(BASE, cloneP(B), pxLen(BODY, PXM), { I: B.M * B.gyr * B.gyr, artPx: PXM });
   for (const e in BY_G) for (const k of BY_G[e]) BASE[k] = Array.isArray(B[k]) ? B[k].map(v => v * Math.pow(g / G0, +e)) : B[k] * Math.pow(g / G0, +e);
   buildPsets();   // 機体ごとの組（歩きの速さ vWalk も組の値。案 C）
 }
@@ -895,7 +895,7 @@ const L2WPN = {
 //  誘導弾（ms）は反動なし（噴射で進む弾）。じかの傷はいつも近（実）。ばらつき sp は原作の乱数の代わりに等しい間隔
 // 体に付く点（レイノス2 の自機の発射口・盾の板・浮く砲。検証 496。プ＋実。試作 540）：原作の「足もとの中心から [前, 上] px」を、胴体座標 m に直す。値は原作の px のまま持つ。
 //  物理の体（脚はヴァルケンの寸法）は原作の体より大きいので、足もとからではなく重心からのずれで移す。artCom：原作の重心（足もとから [前, 上] px。実）、artPx：描く絵の 1 px の長さ m【案】（絵の脚が物理の脚と同じ長さになる。画面の表 MECH_ART の sc も同じ値を読む）。どちらも値の組の欄
-//  原作の重心を測っていない機体は artCom が null で、自分の立ち姿の重心を使う（足もとからの px のままになる）
+//  原作の重心を測っていない機体は artCom の欄が無く、自分の立ち姿の重心を使う（足もとからの px のままになる）
 const onBody = (P, q) => { const c = P.artCom || [0, (P.hStand - P.hip[1]) / P.artPx]; return [(q[0] - c[0]) * P.artPx, (q[1] - c[1]) * P.artPx]; };
 //  誘導弾の出し方（検証 296.2。プ＋実）：照準によらず、機体に付いた発射口から、機体の向きの水平に対して決まった角で出る。
 //   発射口は体に付く点 MSL_AT（足もとの中心から前・上 px。実：自機 (1024, 1024) のとき (1021, 990) に出た）。
