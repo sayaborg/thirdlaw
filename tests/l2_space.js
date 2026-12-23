@@ -4,7 +4,7 @@
 //  3. 任務 6 の 11 機の敵（$060A62B0）：93 f に 1 発（16 px／f）
 //  4. 任務 6 の最後（R22）：戦わない演出。艦が落ちて消えると終わる
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
-const { play, frame } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
+const { play, frame, put } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 const run = (w, n, f, k = 1) => { const m = w.m, s = w.st; for (let i = 0; i < n; i++) { for (let j = 0; j < k; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60 / k); VS.cam(w); VS.step(w, 1 / 60 / k); } m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 const near = (n, h, dx, cam) => { const w = play(VS.id(n)), s = w.st; w.ghost = 1; VS.kit.l2t.l2free(s, 1); const o = s.d.l2.sp.find(q => q[7] === h), m = w.m;   /* 限界は開けて運ぶ（試験の操作。試作 249） */
@@ -19,6 +19,12 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
     for (const f of [1, -1]) { const x = e.x + side * f * 60 * P; e.vx = 0; e.ph = 1; if (e.face === f) for (let i = 0; i < 6; i++) { w.shots.push({ x, y: e.y, vx: -side * f * 16 * P * 60, vy: 0, life: 1, big: 0, own: 1, pw: q.pw, pt: q.pt, wdB: q.bd, age: 0, eJ: w.dmgJ }); run(w, 1); } }
     run(w, 6); return { w, e, d: hp - e.hp, b: sh - e.parts[0].hp }; }, a = hurt(1), b = hurt(-1), k = b.e.parts[0]; b.e.hp = 0; let n = 0; run(b.w, 30, () => { if (k.hp > 0 && b.w.enemies.includes(k)) n++; });
   say(a.d === 0 && a.b === 0 && b.d > 0 && n === 6, '宇宙の大きい敵：前から撃った傷 ' + a.d + '、後ろから ' + b.d.toFixed(0) + '、体の箱が消えるのは本体が倒れて ' + (n + 1) + ' f 目（原作 7）'); }
+{ // 1c. QZ は、芯の箱だけに傷が入る（検証 535.2。実：部品が残る間は 8 か所とも 0、部品を消すと、右から芯の高さへ撃った時だけ入る）。体は弾を止めて傷 0
+  const P = S.gameUnits('l2').px, q = S.L2WPN['MG-120'], shot = (dx, dy, vx, vy, keep) => { const w = play('l2:7', { enter: false }), s = w.st; w.ghost = 1; run(w, 60 * 31, () => s.qz && s.qz.ar === 57); if (!keep) for (const e of s.qzp.slice(1)) e.hp = 0; const c = s.qzp[0], h = [s.qz.hp, c.hp]; w.shots = []; put(w, c.x + dx * P, c.y - dy * P); VS.cam(w, true);   // 弾は画面の近くでだけ生きる
+    
+    w.shots.push({ x: c.x + dx * P, y: c.y - dy * P, vx: vx * 16 * P * 60, vy: -vy * 16 * P * 60, life: 1, big: 0, own: 1, pw: q.pw, pt: q.pt, wdB: q.bd, age: 0, eJ: w.dmgJ }); const o = w.shots[0]; run(w, 20, () => !w.shots.includes(o), 4);   /* 画面と同じ 1 f に 4 回（1 回だと、速い弾が小さい部品を飛びこす） */ return [h[0] - s.qz.hp, h[1] - c.hp, w.shots.includes(o) ? '抜けた' : '止まった']; };
+  const R = [shot(75, 29, -1, 0), shot(-100, 16, 1, 0), shot(46, -60, 0, 1), shot(46, 100, 0, -1), shot(105, 29, -1, 0, 1)];
+  say(R[0][0] > 0 && R.slice(1).every(r => r[0] === 0) && R.every(r => r[1] === 0 && r[2] === '止まった'), 'QZ の芯の傷：右から ' + R[0][0] + '、左から・上から・下から・部品が残る時の右から ' + R.slice(1).map(r => r[0]).join('・') + '（原作 78、0・0・0・0）、体の傷 ' + R.map(r => r[1]).join('・') + '、弾は ' + [...new Set(R.map(r => r[2]))].join('・')); }
 { const { w, s } = near(26, 'r16', -150); let e = null; const sp = {};
   run(w, 60 * 20, () => { e = e || s.act.find(q => q.h === 'r16');   /* 〔試作 295〕自機は止まる（敵はいつも自機の方へ流れるので離れて消えない。前は横 150 px について行った） */ for (const q of w.shots) if (!q.own && !q.s16) { q.s16 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } });
   say(e && e.hp0 === 4000 && sp[6] >= 7, '任務 6 の耐久力 10000 の機体：耐久力 ' + (e && e.hp0) + '（原作 4000）、弾（px／f：数） ' + JSON.stringify(sp)); }

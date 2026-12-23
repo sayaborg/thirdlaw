@@ -197,7 +197,7 @@
   //  man：歩く人型・地上の部隊・R25 で同じ行（位置は足もと）。r5 の位置は地面の 17 px 上。r22c の箱は、形の表 $060A8746 の四隅（−112, −15）〜（111, 14）から（プ。試作 529）
   const L2MAN = [-8, 16, -39, 38], L2BOX = { r3: [48, 24], r4: [48, 24], r5: [48, 32], gate: [[-40, 80, -112, 112], [-80, 160, -88, 48]], r6: [14, 14], r14: [-12, 24, -39, 38], r9: L2MAN, r21: L2MAN, r15: [-36, 32, -16, 32] /* 効くのは後ろ（噴射口の側）だけ。前と体は R15.parts が覆う */, r16: [[-64, 96, -24, 48], [-32, 48, -16, 64]], r18: [16, 8],
     r11: [-160, 320, -192, 128], r19: o => o[8] === 4 ? [6, 6] : [26, 16], r7: o => [ROCK[o[8]][4], ROCK[o[8]][4]], r22a: [16, 104], r22b: [[-112, 224, 0, 32], [64, 32, -96, 96]], r22c: [112, 15] };
-  L2BOX.r22 = L2BOX.qz = [[-64, 64, -80, 168], [-40, 128, -48, 48], [-120, 120, -56, 24], [-88, 128, 0, 32], [56, 24, 0, 24], [0, 64, 56, 32]];   // 艦（任務 6 の終わり）と QZ の本体は同じ 6 つ
+  L2BOX.r22 = L2BOX.qzBody = [[-64, 64, -80, 168], [-40, 128, -48, 48], [-120, 120, -56, 24], [-88, 128, 0, 32], [56, 24, 0, 24], [0, 64, 56, 32], [16, 48, 88, 16], [-48, 40, 72, 56]]; L2BOX.qz = [16, 16];   // 艦（任務 6 の終わり）と QZ の本体は同じ 8 つ（検証 536.1）
   const L2STAND = { r5: 17, r11: 3.5 };   // 地面に立って出る物の、位置の地面からの高さ px。戦車（検証 339）、任務 1 の最後の敵（試作 416。原作は 4 px 下が地形でなければ 1 px 下げ、3 px 下が地形なら 1 px 上げる：$060A4A96〜$060A4AC8。プ＋実）
   const standY = (s, h, x, y) => { const g = A.groundAt(A.clamp(x, s.X(0), s.X(s.W) - PX), y); return g > -1e8 ? g + L2STAND[h] * PX : null; };   // 種類 h が横 x で立つ高さ（m）。高さ y より下の地面を見る（無ければ null）。地図の外は端の地面が続くと見る【推定】
   const r14type = (s, e) => (e.par & 255) || ((s.gl || 3) >= 4 ? 1 : 0), l2pic = (s, e) => 'l2_' + (s.n - 20) + '_' + (e.h === 'r14' && r14type(s, e) ? 'r14w' : e.h);   // R14 の型（添え値の下のバイト。0 は難しさ 4 から 1。$060A0194）と、絵の名前 vart（型 1 は色だけ違う絵 r14w）
@@ -205,11 +205,11 @@
     const e = mk(o[2] === 'b' ? 'l2part' : 'l2fly', o[3], typeof K === 'function' ? K(o) : K, Object.assign({ x: s.X(o[0]), y, ly: 1, mirB: 1, col: o[2] === 'r' ? '#8a8a7a' : o[2] === 't' ? '#7a6a4a' : big ? '#6a7a8a' : '#8a6a4a', hy: y, hy0: y0, k7: 100, age: 0, big, still, h: o[7] || '', par: o[8] || 0 }, L2K(s, o[7], o[8]))); s.act.push(e); w.enemies.push(e); return e; };
   // 絵を選ぶための、原作の処理の番地（その種類の始めの処理）。試合の相手 5 機の順は、実機で 1 回戦ずつ撃って進めて見た（解析 18 の 12 章）
   const L2ART = { 21: 'r11', 22: 'r9', 23: ['r14', 'r2', 'r9', 'd4', 'd5'], 25: 'r16', 27: 'r23' };
-  // QZ の本体と部品（実：l2_begin_m7 の物体 99〜112。位置は本体 2 つ目＝物体 100 からのずれ。y は下が正。部品は本体と一緒に動く。解析 30）
-  //  [横, 縦, 耐久力, 芯, 装甲の番号]。物体 99（耐久力 10000、処理 $060A0A9C）を「芯」とした。芯には弾が当たらない（実：すぐ横から 60 秒撃っても減らなかった）。
-  //  装甲の番号（物体 ＋1E。検証 221。実：l2_begin_m7。書く所は読んでいない）：芯と本体は 9（どの弾も傷 0。芯は当たらないのでなく傷 0 と読めるが、当たりの有無は見ていないので当たらないまま）、部品は 50〜56（部品ごとに効く弾の種類が違う）。
-  //  6 つ目は撃たれる箱の半分 px（検証 341.4。プ）。芯は当たらない（inv）ので大きさは使わない
-  const QZP = [[-46, -29, 10000, 1, 9, 16], [-13, -89, 2000, 0, 56, 16], [-51, 78, 2000, 0, 56, 16], [-151, -49, 2000, 0, 56, 16], [37, 1, 1000, 0, 50, 6], [-136, 79, 1000, 0, 50, 6], [-6, 91, 7000, 0, 51, 6], [64, -18, 8000, 0, 52, 12], [-42, 111, 1800, 0, 53, 8], [-129, 3, 1800, 0, 53, 8], [-21, 21, 1000, 0, 54, 8], [-165, -77, 1000, 0, 54, 8], [33, 61, 10000, 0, 55, 12]];
+  // QZ の体と部品（実：l2_begin_m7 の物体 99・101〜112。位置は芯 s.qz ＝物体 100 からのずれ。y は下が正。芯と部品は体と一緒に動く。解析 30）
+  //  [横, 縦, 耐久力, 体か, 装甲の番号, 撃たれる箱]。体（物体 99。処理 $060A0A9C・$060A064C）は 6 つの箱を持ち、弾は当たるが傷 0。倒せるのは小さい芯だけで、左・上・下は体が、右は部品がふさぐ（検証 535.2。プ＋実）
+  //  装甲の番号（物体 ＋1E。検証 221。実：l2_begin_m7。書く所は読んでいない）：体は 9（どの弾も傷 0）のまま、芯は 9 から QZM.wake で 57、部品は 50〜56（部品ごとに効く弾の種類が違う）。
+  //  部品と芯の箱は半分の大きさ px（検証 341.4。プ）
+  const QZP = [[-46, -29, 10000, 1, 9, L2BOX.qzBody], [-13, -89, 2000, 0, 56, [16, 16]], [-51, 78, 2000, 0, 56, [16, 16]], [-151, -49, 2000, 0, 56, [16, 16]], [37, 1, 1000, 0, 50, [6, 6]], [-136, 79, 1000, 0, 50, [6, 6]], [-6, 91, 7000, 0, 51, [6, 6]], [64, -18, 8000, 0, 52, [12, 12]], [-42, 111, 1800, 0, 53, [8, 8]], [-129, 3, 1800, 0, 53, [8, 8]], [-21, 21, 1000, 0, 54, [8, 8]], [-165, -77, 1000, 0, 54, [8, 8]], [33, 61, 10000, 0, 55, [12, 12]]];
   // レイノス2 の敵の動き：原作の処理の番地の代わりに、種類の名前（配置の行の 8 つ目 o[7] ＝ e.h。読みかえは tools/l2kinds.py。検証 333）を鍵にした表。ここに無い種類は下の tick の中の分かれ（古い書き方）で動く
   //  重さ：原作の物は縦に 3/16 px／f² 足して落ちる（落石・かけら。解析 49 の 3 章）。人型の機体の跳びも同じ値（宙の共通の処理 $06032E50 が毎フレーム ＋3/16。解析 56 の 5 章。プ＋実）
   // 任務 2 の最後の敵のふだんの動き（選ぶ処理 $060A6164。解析 56 の 3 章。プ＋実）：止まって、地面にいて自機が横 56・縦 24 px の中なら near（自機の方へ 2.75 で寄り、走る段へ）。
@@ -415,7 +415,7 @@
       return false; },
     (s, w, e, n) => { const K = R16.kid; if (n === 1) { r16aim(w, e); return false; }
       if (!e.kid) { if (e.arm !== e.aw) return false; const [vx, vy] = l2muz(0, 0, e.arm, e.face, [K.v / PX, 0]);
-        e.kid = kidPut(s, w, mk('l2fly', K.hp, [K.hr, K.hr], { x: e.x, y: e.y, ly: 1, inv: 1, col: '#8a8a9a', k7: 100, h: 'r16b', vart: e.vart + 'b', face: e.face, arm: e.arm, age: 0, pts: 0, glw: 0, vx, vy, ph: 'fly', t: K.fly, mom: e })); if (!e.kid) { e.aw = 0; return true; } A.seOut(w.m, '17'); e.arm = e.aw = e.arm + K.open; return false; }
+        e.kid = kidPut(s, w, mk('l2fly', K.hp, [K.hr, K.hr], { x: e.x, y: e.y, ly: 1, ar: 9 /* 弾を止めて傷 0（検証 536.3） */, col: '#8a8a9a', k7: 100, h: 'r16b', vart: e.vart + 'b', face: e.face, arm: e.arm, age: 0, pts: 0, glw: 0, vx, vy, ph: 'fly', t: K.fly, mom: e })); if (!e.kid) { e.aw = 0; return true; } A.seOut(w.m, '17'); e.arm = e.aw = e.arm + K.open; return false; }
       if (e.kid.hp > 0) return false; e.kid = null; e.aw = 0; return true; }];
   // l2acc（$06032B88・$06032BB0）：速さ v に向き d × a を足し、±vmax で止める（R16 の横・縦。）
   const l2acc = (v, d, a, vmax) => A.clamp(v + d * a, -vmax, vmax);
@@ -452,7 +452,7 @@
   //  揺れ：動く間も止まる間も、位相を毎 f wob[1] 進めて縦に揺れる（wob[0] 回ずらし：32 f で 1 周、山 1 px／f。$060A0A10。検証 435.3。プ＋実）
   // 縦の揺れ（$06032CD4。3 作品のうちレイノス2 の飛ぶ物で共通。検証 435.2。プ＋実）：位相 ph（1024 で 1 周）の正弦の表（山 256）を n 回右へずらした 1/16 px／f を、下へ足す。
   const bob = (e, n, ph) => { e.y -= 2 ** (4 - n) * Math.sin(ph * Math.PI / 512) * PX; };
-  //  wobble：物の位相 wp を毎 f 進めて揺らす。W＝[右へずらす回数, 1 f の位相]。艇 R3M・戦車 R5・QZ の芯 QZM の欄 wob
+  //  wobble：物の位相 wp を毎 f 進めて揺らす。W＝[右へずらす回数, 1 f の位相]。艇 R3M・戦車 R5・QZ の体 QZM の欄 wob
   const wobble = (e, W) => bob(e, W[0], e.wp = (e.wp || 0) + W[1]);
   const R3M = { wob: [4, 32], far: 80, acc: 4 / 16, dec: 1 / 16, max: 8, stop: 2 / 16, wait: [60, 60], vy: 0.5, life: 1800, probe: [56, 8], alt: [128, 64, 320], tilt: 56 };
   const r3Move = (s, w, e) => { if (e.still) return; const m = w.m, U = 1 / PX, x0 = e.x, y0 = e.y;
@@ -591,10 +591,10 @@
   //  弾の速さと命は記録のもの（検証 17.3）。
   //   2 発の部品（検証 175）は、同じ向きへ平行に、銃口 muz＝[前, 下] px（38：前 16・下 −3 と ＋2、41：±3）を砲の向きで回して足した所から（l2muz）
   //  112 は 1 回り（186 f）に 1 回撃ち、記録 $06039448 の「続けて出す数」15 で列になる（L2B の 6 列目。実測の約 14 発）。部品 101〜103（解析 58 の 1 章。プ＋実）：240 f 待って 4 f おきに 15 発の誘導弾（威力 MSLPW.r16 ＝ R15・R16 と同じ、曲がる間 8）。msl：曲がる間
-  //  本体 2 つ目（物体 100）が倒れると、芯（物体 99）が 240 f の「こわれる」状態（$060A06D4）へ：毎 f、1/8 で部品を 1 つ乱数でこわし（物体 100＋(乱数 & 15)。部品の外の番号は何も起きない）、1/4 で芯のまわりに爆発。
-  //   240 f が尽きると芯と残りの部品が消え、任務の終わり（敵の動きを止めて $0602F9D0 に 1。任務 1・6 の最後の敵を倒したときも同じ印。検証 26 章）。部品は芯がこわれる間も自分の銃を回す（実。検証 83.2）。
-  //  検証 83 章（プ＋実）：こわす部品は物体 100＋(乱数 & 15)＝s.qzp[1＋(乱数 & 15)]（113〜115 は部品の外で何も起きない）。大爆発 $06036C70 の出る所は芯から横 (乱数 & 240) − 112・縦 (乱数 & 191) − 48 px（bx・by：[マスク, 足す]。縦はビット 6 が落ちるので 2 つの帯）。
-  //   終わると会話 end（3）を出し、敵の枠（物体 81〜112）の物が全部消える。芯はこわれる間 $06032B88・$06032BB0 で沈む（QZDIE.sink）
+  //  芯（物体 100）が倒れると、体（物体 99）が 240 f の「こわれる」状態（$060A06D4）へ：毎 f、1/8 で部品を 1 つ乱数でこわし（物体 100＋(乱数 & 15)。部品の外の番号は何も起きない）、1/4 で体のまわりに爆発。
+  //   240 f が尽きると体と残りの部品が消え、任務の終わり（敵の動きを止めて $0602F9D0 に 1。任務 1・6 の最後の敵を倒したときも同じ印。検証 26 章）。部品は体がこわれる間も自分の銃を回す（実。検証 83.2）。
+  //  検証 83 章（プ＋実）：こわす部品は物体 100＋(乱数 & 15)＝s.qzp[1＋(乱数 & 15)]（113〜115 は部品の外で何も起きない）。大爆発 $06036C70 の出る所は体から横 (乱数 & 240) − 112・縦 (乱数 & 191) − 48 px（bx・by：[マスク, 足す]。縦はビット 6 が落ちるので 2 つの帯）。
+  //   終わると会話 end（3）を出し、敵の枠（物体 81〜112）の物が全部消える。体はこわれる間 $06032B88・$06032BB0 で沈む（QZDIE.sink）
   //  検証 342.1（プ＋実）：砲は毎 f、自機への向き（範囲 lim。副種類の表 $0603A2D0 の語 4・5）へ turn（表 $06039FA2 の 1 段目、難しさ 1〜5。111・112 の行は原作の表がずれている）ずつ回り、弾は今の向きへ出る。前の向きはふつう右で、105・109・111 は左（副種類の表の語 11。欄 face。範囲の数はそのままで、角 0 が左。検証 350.1）。
   //   at：銃口の点の並び（106・107・112 は 1 つ、104・105・108・109 は平行に 2 発）。誘導弾（101〜103）も砲の向きへ出る。110・111 は向きを散らさず、出る所が散る（spot。l2spot の形：前 8〜39・下 −3〜＋4 px。検証 350.2。プ＋実）
   const QZB = {
@@ -610,14 +610,14 @@
     8: { ...QZB.pair, lim: [-40, 468] }, 9: { ...QZB.pair, face: -1, lim: [-128, 128] },
     10: { ...QZB.spray, len: 50, lim: [-40, 12], turn: [1, 2, 3, 4, 5] }, 11: { ...QZB.spray, face: -1, len: 60, lim: [-424, 256], turn: [2, 3, 4, 5, 6] },
     12: { pic: 'qzLow', wait: 180, len: 2, every: 10, rec: '06039448', right: 48, at: [[24, -2]], lim: [-128, 340], turn: [3, 4, 6, 20, 2] } };
-  const QZDIE = { len: 240, part: 0x70, boom: 0x30, pick: 15, bx: [240, -112], by: [191, -48], sink: [1 / 16, 2] };   // sink：芯が沈む [1 f に速める px／f, 最大 px／f]（横は 0。検証 84.1）   // 上の「こわれる」状態
-  // QZ の動き（芯＝s.qzp[0] が段を回し、本体とほかの部品は芯と一緒に動く。検証 326.4。プ＋実）：前の「自機を横 1.2／0.3・縦 0.4 px／f で追う」は原作に無い動きだった。
+  const QZDIE = { len: 240, part: 0x70, boom: 0x30, pick: 15, bx: [240, -112], by: [191, -48], sink: [1 / 16, 2] };   // sink：体が沈む [1 f に速める px／f, 最大 px／f]（横は 0。検証 84.1）   // 上の「こわれる」状態
+  // QZ の動き（体＝s.qzp[0] が段を回し、芯とほかの部品は体と一緒に動く。検証 326.4。プ＋実）：前の「自機を横 1.2／0.3・縦 0.4 px／f で追う」は原作に無い動きだった。
   //  段の欄：a・v（横の速さに毎 f 足す量と上限。符号が向き）、x（速さを使わずに毎 f 位置へ足す px）、ay・vy（縦：自機の方へ足す量と上限）、len（[最小, 乱数の幅] f。数えの尽きた次の f に移る）、hold（この任務の時計までは数えが進まない）、
   //   until（この条件で移る）、fire（移る時に切りつけ slash を出す）、next（次の段。2 つなら乱数の下のビットで選ぶ）。速さは段をまたいで残る（突進のあとは左向きの速さのまま run に入り、ゆるんでから右へ向く。プ）
-  //  drift：自機が、画面を広げた枠（l2see の縁 $F700）の外にいる間、どの段でも芯が毎 f 縦に寄る px。wake：本体が撃てるようになる時計と、その時からの装甲の行（$060A051C。それまでは行 9 で傷が 0）
+  //  drift：自機が、画面を広げた枠（l2see の縁 $F700）の外にいる間、どの段でも体が毎 f 縦に寄る px。wake：芯が撃てるようになる時計と、その時からの装甲の行（$060A051C。それまでは行 9 で傷が 0）
   //  se：段に入る時の音（突進 20＝$060A090C）と、切りつけの音（記録の 2b と 41。$060A09C8・$060A09D8。プ。試作 454）
-  //  slash：記録 $0603945C を芯から [前, 下] px に 1 つ、右へ。当たりの点は縦に 5 つ（$060A11D8 の表）で、同じ物なので傷は 1 回だけ（grp）
-  //  born：本体が出る所（自機から [右, 上] px。芯は (−112, 上 26)。自機のすぐ左に重なって始まり、右へ抜ける）。wob：縦の揺れ（位相は段をまたいで続く。341 f で 1 周、幅 約 217 px）、still の段だけ止まる。検証 461.2（プ＋実）
+  //  slash：記録 $0603945C を体から [前, 下] px に 1 つ、右へ。当たりの点は縦に 5 つ（$060A11D8 の表）で、同じ物なので傷は 1 回だけ（grp）
+  //  born：芯が出る所（自機から [右, 上] px。体は (−112, 上 26)。自機のすぐ左に重なって始まり、右へ抜ける）。wob：縦の揺れ（位相は段をまたいで続く。341 f で 1 周、幅 約 217 px）、still の段だけ止まる。検証 461.2（プ＋実）
   const QZM = { born: [-66, -3], wob: [3, 3], drift: 1 / 16, wake: [30, 57], slash: { rec: '0603945C', at: [120, -24], pts: [0, -16, 16, -28, 28], se: '41' }, st: {
     run: { a: 1 / 16, v: 3.5, len: [240, 256], hold: 30, next: ['slow'] },
     slow: { a: -1 / 16, v: 3.5, until: c => c.vx <= 0, next: ['adrift'] },
@@ -629,7 +629,7 @@
     const T = QZM.st[c.ph]; if (!T.still) wobble(c, QZM.wob); if (T.until && T.fire && T.until(c, m)) { const K = QZM.slash, grp = {}; for (const p of K.pts) l2shot(w, K.rec, c.x + K.at[0] * PX, c.y - (K.at[1] + p) * PX, 0, { grp }); A.seOut(m, K.se); return to(T.next[0]); }
     if (T.ay) { c.vy = A.clamp(c.vy + (dy >= 0 ? T.ay : -T.ay), -T.vy, T.vy); c.y -= c.vy * PX; } if (T.a) { c.vx = A.clamp(c.vx + T.a, -T.v, T.v); c.x += c.vx * PX; } c.x += (T.x || 0) * PX;
     if (T.until ? !T.fire && T.until(c, m) : (T.hold == null || l2clk(s) >= T.hold) && --c.t < 0) to(T.next[B(T.next.length)]); };
-  const qzSet = s => { const z = s.qz, c = s.qzp[0]; z.x = c.x - c.qo[0] * PX; z.y = c.y + c.qo[1] * PX; for (const e of s.qzp) if (e !== c) { e.x = z.x + e.qo[0] * PX; e.y = z.y - e.qo[1] * PX; } };   // 本体と部品は芯に付いて動く
+  const qzSet = s => { const z = s.qz, c = s.qzp[0]; z.x = c.x - c.qo[0] * PX; z.y = c.y + c.qo[1] * PX; for (const e of s.qzp) if (e !== c) { e.x = z.x + e.qo[0] * PX; e.y = z.y - e.qo[1] * PX; } };   // 芯と部品は体に付いて動く
   const qzGun = (s, w, e) => { const q = e.qg, m = w.m, f = q.face || 1;
     e.arm = armTo(e.arm ?? A.clamp(0, q.lim[0], q.lim[1]), sight(l2me(m), e.x, e.y, f, q.lim), q.turn[glOf(w, e)]);
     const hit = l2beat(e.gc = e.gc || {}, q.wait, q.len, q.every, q.first) && !(q.right && (m.x - e.x) / PX < q.right); e.age1 = hit && !e.hit1 ? 0 : (e.age1 ?? 999) + 1; e.hit1 = hit; if (q.shoot) e.fr = q.shoot(e.age1, q.len);
@@ -1233,8 +1233,8 @@
     if (q.route) { const y = l2mid(s)[1]; s.route = y <= l2ox(s, q.route[0], 1) ? 1 : y >= l2ox(s, q.route[1], 1) ? 4 : 2; say(s, '要塞へ入る道：' + ['', '上', '中', '', '下'][s.route], 4); } };   // 道の印 $002FFC35：1 上・2 中・4 下（置き場の記録の道の印と合わせて、その道の敵だけを出す）
   const l2 = n => ({
     start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], talk: [] }; s.z = s.zt = L2CAM.z; l2view(s); s.act = []; s.bombs = []; s.vac = n >= 25;   /* 宇宙の任務（5〜7）：噴射の光と誘導弾の尾が青い絵、自機は噴射器を背負う（原作は任務の番号 $002FFC19 が 4 以上で分かれる。要塞の中も同じ。プ＋実） */ const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.slot = {}; s.boatN = 0; s.mine = []; s.mineN = 0; s.gens = []; s.made = 0; l2load(s, q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0; s.pull = 0; s.airV = 0; w.air = null; s.lose = null; s.cut3 = 0; for (const k of d.unset || []) delete w.carry.flag[k];   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.foeOut = null;
-      if (d.boss) { s.qz = mk('l2qz', d.boss, L2BOX.qz, { x: m.x + QZM.born[0] * PX, y: m.y + QZM.born[1] * PX, ly: 1, ar: 9, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-174, -118] /* 芯（物体 100）は、絵の左上から右 174・下 118（romtools/leynos2_origin.py。実） */ }); w.enemies.push(s.qz); s.qzp = s.qz.parts = [];
-        for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], [q[5], q[5]], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, ar: q[4], inv: q[3] ? 1 : 0, h: q[3] ? 'r23c' : undefined, hide: 1 /* 砲は QZ の体と一緒に描く（page.html の LAYERS）。芯は体の絵に写っている */, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]], qg: QZG[s.qzp.length], ...(s.qzp.length ? null : { vart: 'l2_7_r23c', parts: s.qzp }) }); s.qzp.push(e); w.enemies.push(e); } }
+      if (d.boss) { s.qz = mk('l2qz', d.boss, L2BOX.qz, { x: m.x + QZM.born[0] * PX, y: m.y + QZM.born[1] * PX, ly: 1, ar: 9, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-174, -118] /* 芯 s.qz（物体 100）は、絵の左上から右 174・下 118（romtools/leynos2_origin.py。実） */ }); w.enemies.push(s.qz); s.qzp = s.qz.parts = [];
+        for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], q[5], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, ar: q[4], h: q[3] ? 'r23c' : undefined, hide: 1 /* 砲は QZ の体と一緒に描く（page.html の LAYERS）。体は芯 s.qz が持つ絵に写っている */, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]], qg: QZG[s.qzp.length], ...(s.qzp.length ? null : { vart: 'l2_7_r23c', parts: s.qzp }) }); s.qzp.push(e); w.enemies.push(e); } }
       if (d.noMag) w.aMag = 0;
       s.allies = (ALLY[n] || []).map(r => { const a = mk('l2ally', 30000, L2MAN, { x: m.x + r[0] * PX, y: m.y - r[1] * PX, ly: 1, ally: 1, col: '#5a7aa0', vx: 0, vy: 0, dvx: 0, dvy: 0, t: 1, h: 'r25', mirB: 1, vart: 'l2_' + (n - 20) + '_r25' }); w.enemies.push(a); return a; });
       say(s, 'MISSION ' + (n - 20) + '　' + s.d.title, 6); },
@@ -1276,7 +1276,7 @@
         for (const e of live) if (e.qg) qzGun(s, w, e);   // 部品ごとの銃（QZG）。前の「110 f ごとに生きている部品から 1 発【仮】」を置きかえた
         if (l2clk(s) >= QZM.wake[0]) z.ar = QZM.wake[1];   // 上の QZM.wake。プで、装甲の行 9 が 57 に替わると確かめた（検証 326.4）
         }   // 任務の時間 204 秒の話 4 は、任務 7 の段階の段 16（L2PULL.talk）へ移した
-      if (z && z.hp <= 0 && !s.qzDone) { const D = QZDIE, core = s.qzp[0], B = () => Math.floor(rnd(s) * 256); s.qzDie = (s.qzDie ?? D.len) - 1; core.sv = Math.min(D.sink[1], (core.sv || 0) + D.sink[0]); core.y -= core.sv * PX; core.hide = 0; qzSet(s);   // 上の QZDIE。本体が倒れたあとは、芯が QZ の絵を持つ（こわれる 240 f のあいだ、体と砲は描かれたまま沈む。実。試作 532）
+      if (z && z.hp <= 0 && !s.qzDone) { const D = QZDIE, core = s.qzp[0], B = () => Math.floor(rnd(s) * 256); s.qzDie = (s.qzDie ?? D.len) - 1; core.sv = Math.min(D.sink[1], (core.sv || 0) + D.sink[0]); core.y -= core.sv * PX; core.hide = 0; qzSet(s);   // 上の QZDIE。芯が倒れたあとは、体が QZ の絵を持つ（こわれる 240 f のあいだ、体と砲は描かれたまま沈む。実。試作 532）
         for (const e of s.qzp.slice(1)) if (e.hp > 0 && e.qg) qzGun(s, w, e);
         if (!(B() & D.part)) { const p = s.qzp[1 + (B() & D.pick)]; if (p && p !== core && p.hp > 0) { p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); } }
         if (!(B() & D.boom)) w.m.ev.push(['boom', core.x + ((B() & D.bx[0]) + D.bx[1]) * PX, core.y - ((B() & D.by[0]) + D.by[1]) * PX]);
