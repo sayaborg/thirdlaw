@@ -17,7 +17,6 @@ if __name__ == '__main__':
         b = open(D + 'romdata/states/%s.bin' % st, 'rb').read(); raw = np.load(D + 'romdata/scenes/scene_%02x_raw.npy' % n); T = blocktable(blocks(b)['RAM'])
         pic = np.array(Image.open(D + 'romdata/scenes/scene_%02x.png' % n).convert('RGB')); q = render(b, raw); on = q[..., 3] > 0; same = (q[..., :3] == pic).all(-1)[on].mean()
         F = np.array([[w >> 13 & 1 for w in t] for t in T], bool)[raw]; M = np.kron(F.reshape(*raw.shape, 2, 2).transpose(0, 2, 1, 3).reshape(raw.shape[0] * 2, -1), np.ones((8, 8), bool))
-        # ステージ1 の地図の絵 bg1 は、地図の横 968 px から始まり、右の端で 1 行（16 px）下の左の端へ続く（地図の番号は 1 列に並んでいる）。上から 976 px
-        if n == 0: M = np.concatenate([M[:976, 968:], M[16:992, :968]], axis=1)
-        bits(M & (np.concatenate([on[:976, 968:], on[16:992, :968]], axis=1) if n == 0 else on), D + 'bg/valken_front_%02d.png' % n)
+        if n == 0: M, on = M[:976], on[:976]   # ステージ1 の地図の絵 bg1 は、上から 976 px
+        bits(M & on, D + 'bg/valken_front_%02d.png' % n)
         print('場面', n, M.shape[::-1], '絵と状態の一致 %.3f' % same, '手前の割合 %.3f' % M.mean(), os.path.getsize(D + 'bg/valken_front_%02d.png' % n), 'B')
