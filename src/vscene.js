@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { aimDir, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, flyLand, blastAdd, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { vGunAt, aimDir, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, flyLand, blastAdd, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -303,7 +303,7 @@ const VS = (function () {
       if (!A.inAir(em)) return { mx, jump: up }; const full = up && em.vy <= Q.up * A.airK(S7.g, PX) * VPF;
       return { mx: full ? mx : 0, jump: true, throttle: full ? 1 : Q.low }; } };   // 横へ傾けるのは全部の力で噴く間だけ（持ち上げだけの力は弱く、傾いたまま降りると立てない）【案】
   const LIFT30 = { row: 249, up: 2, low: 0x0800 / 0x3000 };
-  const GUN30 = { pivot: [28, 23], a0: 0xA0, range: [0x40, 0xC0], at: [64, 96], r: 48, v: 3 };
+  const GUN30 = { pivot: [44, 13], a0: 0xA0, range: [0x40, 0xC0], at: [64, 96], r: 0x30, v: 6 };
   const V12 = { low: 40, hold: 63, half: 1 / 2 };
   for (const k of [0x32, 0x36, 0x12, 0x66, 0x68, 0x30]) P7[k].land = A.VLAND;   // 着くたびに 32 f 止まる（検証 359.1。プ＋実。試作 384）。64・6C の組は持たない。30 は組に無いが、実機で着いてから跳ぶまで 31〜32 f（検証 431.2。実）。場面 5・6 の敵の段 $D3C1 は 15 f（検証 360.5。プ。場面 6 は一騎打ちの敵の欄 land）
   const VAI = { b14: 10, f5: 31, back: 48, dy: 32, mid: [80, 176], stop: [96, 128], v6C: -2, lead64: 256, to64: -80, hy64: 184, half64: 16 };   // 上の P7[0x36]・[102]・[104]・[108] と種類 64 の値（検証 13 章。f5：数え ＋12 の下 5 ビット、back：66 の背中の側の間、dy・mid：68 の跳ぶ縦の差と歩く画面の横、stop：6C の止まる所（96＋乱数 0〜127）、v6C：6C の出る速さ px／f、lead64・to64・hy64・half64：64 の始めの f と、その間の目標の画面の横、寄せる高さ ＋34、体の半分の高さ ＋10）   // 上の P7[0x12]（場面 10 の種類 12）。dmg：弾の傷（種類 10 は 10。検証 12.2）
@@ -379,10 +379,10 @@ const VS = (function () {
           A.vArm(w, e, A.VARM.A093); }   // 〔試作 232〕武器 $84:9FD5 は先頭（$84:A104）で毎 f 自機の方へ向き直すので、逃げている間も撃つ（検証 16 章。前は向いている側だけ）
         else if (k === 0x38) { if (Math.abs(s.mx(ex) - 32 - px) >= 24 && --e.cd < 0) { shotH(w, ...A.vMuz(e, A.VARM.A21B, side), side, 2, 6, { se: '4e' }); if (++e.bn >= 3) { e.bn = 0; e.cd = 80; } else e.cd = 6; } }
         else if (k === 0x30 && e.age >= 72) { const c = e.age & 127, em = e.w && e.w.m, by = em ? em.y : ey;
-          // 腕の砲 GUN30（$82:B4E9・$84:AF7B。プ）：腕は中心から前へ pivot px・下へ px。向きは始め a0 で、毎 f 1/256 周ずつ自機へ（VM.aim8）、range（右・下・左の下半分）から出る回し方はしない。数えの下 7 ビットが at の f に、腕の先 r px から速さ v で撃つ。自機が遠くて向きを返さない間は、撃つ所も通らない（$82:B4FD）
+          // 腕の砲 GUN30（$82:B4E9・$84:AF7B。プ）：腕の根元は中心から前・下へ pivot px（原作は歩く姿勢の点の表 $83:A558 ＋ (28, 23)。姿勢の表は無いので、立ち姿の値【案】。検証 442.3）。向きは始め a0 で、毎 f 1/256 周ずつ自機へ（VM.aim8）、range（右・下・左の下半分）から出る回し方はしない。数えの下 7 ビットが at の f に、腕の先 r から速さ v で撃つ（どちらも $82:E7D3 の X）。自機が遠くて向きを返さない間は、撃つ所も通らない（$82:B4FD）
           { const Q = GUN30, gx = ex + (e.face || -1) * Q.pivot[0] * PX, gy = by - Q.pivot[1] * PX, dx = (m.x - gx) / PX, dy = (m.y - gy) / PX; if (e.a8 == null) e.a8 = Q.a0;
             if (VM.sees8(dx, dy)) { const a = VM.aim8(e.a8, dx, dy, 1); if (a >= Q.range[0] && a <= Q.range[1]) e.a8 = a;
-              if (Q.at.includes(c)) { const [px, py] = VM.e7d3(e.a8, Q.r), [vx, vy] = VM.e7d3(e.a8, Q.v); A.foeShot(w, gx + px * PX, gy - py * PX, vx, -vy, 8, { art: 'v7boss', se: '20' }); } } }
+              if (Q.at.includes(c)) { A.vGunAt(w, gx, gy, e.a8, Q.r, Q.v, 8, { art: 'v7boss', se: '20' }); } } }
           if ((c === 0 || c === 16) && m.y <= by) bomb7(s, w, ex, by, (m.x - ex) / PX / 64, 3, 16, 'lob30');
           // 踏みつけ（$82:B2A1。検証 133.4）：落ちている間、足もとの箱（表 $83:A507：横 ±24、下 48〜64 px）が自機に重なると、1 回の落ちるうちに 1 回だけ。盾なら傷も押しも無い（盾は前から来た物だけ：K の決定 2026-12-17。sim.js の guardMul）。
           //  盾でなければ傷 16、自機を離れる向きへ横 2 px／f（力積）、中ボスは落ちるのが止まる：原作は縦の速さを 0 に書く。試作は止まる分の運動量を中ボスと自機がやりとりする（作用・反作用）。〔訂正〕前は「横 24 px 未満・縦 20〜70 px・30 f に 1 回」【仮】（設計の見直し 25）
@@ -437,7 +437,7 @@ const VS = (function () {
           continue; }
         e.x = s.sx + e.ox * PX; e.y = s.sy - e.oy * PX;
         if (e.gun && !s.result) { const dx = (m.x - e.x) / PX, dy = (m.y - e.y) / PX; e.a8 = VM.aim8(e.a8 == null ? VM.dir32(dx, dy) : e.a8, dx, dy);   // 砲（$82:BAC4〜。解析 55 の 12 章）：1 フレームに 2/256 回転ずつ自機へ向く
-          if (++e.gt >= 64) { e.gt = 0; const [px, py] = VM.e7d3(e.a8, 16), [vx, vy] = VM.e7d3(e.a8, 2.5); A.foeShot(w, e.x + px * PX, e.y - py * PX, vx, -vy, 14, { se: '4e' }); } }   // 64 フレームごと（$2E ＝ 0x40。$84:AE77）、砲の向きへ 2.5 px／f、威力 14（$84:9F35・9FAE）
+          if (++e.gt >= 64) { e.gt = 0; A.vGunAt(w, e.x, e.y, e.a8, 36 + 16, 5, 14, { se: '4e' }); } }   // 64 フレームごと（$2E ＝ 0x40。$84:AE77）、砲の向きへ、伸びきった砲身（36）＋16 の先から X＝5、威力 14（$84:9F35・9FAE。検証 442.3）
         if (e.stages && e.hp <= 0) { s.left--; for (let k = 0; k < 4; k++) m.ev.push(['boom', e.x + (A.rnd(s) - 0.5) * 30 * PX, e.y + (A.rnd(s) - 0.5) * 60 * PX]);
           if (e.stages.length) Object.assign(e, A.hpOf('v', e.stages.shift())); else { e.stages = null; A.seOut(m, '06'); }   // 部品が外れて落ちる音（$82:BC0D。プ）
          
@@ -641,12 +641,11 @@ const VS = (function () {
     const pad = { mx: to < es ? -1 : 1, jump: em && A.inAir(em) ? up : dy >= S14.drop || Math.abs(ps - es) < S14.near || (s.f & 255) === 0 }; return em ? A.flyPad(em, pad) : pad; }
   // 場面 14 の部品 2 個の砲（処理 $82:DAD7・$82:E955・$84:9F35。検証 134.2・試作 343。プ＋実）：数え b.n は毎 f 進み、印 $7A（突進を 1 回終えたあと）が立っていて every に届いたら 1 発撃って 0 に戻す。
   //  部品の耐久が low 未満になると every は半分。撃つ向きは砲の向き b.a8（始め 0 ＝ 上）で、自機の向き（32 方向）へ毎 f 2/256 周回る。時計の away のビットが 0 の間（128 f のうち 32 f）は、目標が自機と反対の向きになる
-  //  （〔訂正〕検証 134.2 の「＋22.5°」は 32 方向の番号に ＋16 なので 180°。実 1335/1398 f）。自機が遠い間は回らない（VM.aim8）。弾は部品から r px 先に、速さ v・傷 dmg。
-  const BIT14 = { every: 60, low: 333, away: 0x60, r: 32, v: 2.5, dmg: 12 };
+  //  （〔訂正〕検証 134.2 の「＋22.5°」は 32 方向の番号に ＋16 なので 180°。実 1335/1398 f）。自機が遠い間は回らない（VM.aim8）。弾は部品から r 先に、速さ v（どちらも $82:E7D3 の X）・傷 dmg。
+  const BIT14 = { every: 60, low: 333, away: 0x60, r: 32, v: 5, dmg: 12 };
   function gun14(w, s, b) { const m = w.m, Q = BIT14, dx = m.x - b.x, dy = m.y - b.y; b.n = b.n || 0; b.a8 = b.a8 || 0;
     b.a8 = VM.aim8(b.a8, dx / PX, dy / PX, 2, s.f & Q.away ? 0 : 128);
-    if (s.flag7a && b.n >= (b.hp < A.needHp('v', Q.low) ? Q.every / 2 : Q.every)) { b.n = 0; const [ox, oy] = VM.e7d3(b.a8, Q.r), [vx, vy] = VM.e7d3(b.a8, Q.v);   // 画面の差（y は下が正）
-      A.foeShot(w, b.x + ox * PX, b.y - oy * PX, vx, -vy, Q.dmg, { art: 'v14bit', se: '4e' }); }
+    if (s.flag7a && b.n >= (b.hp < A.needHp('v', Q.low) ? Q.every / 2 : Q.every)) { b.n = 0; A.vGunAt(w, b.x, b.y, b.a8, Q.r, Q.v, Q.dmg, { art: 'v14bit', se: '4e' }); }
     b.n++; }
   // 逃げる 7 人（飾り。$84:C635、表 $83:C62A、処理 $82:D961・$82:D946。検証 327.2。プ＋実）：始めは立っていて、自機との縦の差が near px 未満になると（late の人はその late f 後から）、自機から離れる向きへ 1 px/f で走る。
   //  画面の帯の外（横 −48〜303）へ出ると消える。当たりも傷も無いので w.deco に置く。全員いなくなると印 $7A が立つ（$84:C6A0〜C6A5）。at：[横, 足もとの縦（地図の px）, late]。pose：絵を替える f

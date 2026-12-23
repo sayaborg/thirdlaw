@@ -5,7 +5,7 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
 { // 印が立つまで撃たず、立ってからは 60 f ごと、耐久 333 未満で 30 f ごと。向きは砲の向き、速さ 2.5・傷 12
   const run = hp => { const w = play('v:14'), s = w.st, seen = new Set(), at = [[], []], bads = [], off = []; w.ghost = true; let on = -1; for (const b of s.bits) b.hp = hp;
     for (let f = 0; f < 3000; f++) { s.ace.hp = 5500; frame(w, I); for (const b of s.bits) b.hp = hp; if (on < 0 && s.flag7a) on = f; if (!s.flag7a) off.push(f);
-      for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (q.dmg !== 12) continue; const k = s.bits.findIndex(b => b.n === 1 && Math.abs(Math.atan2(q.vx, q.vy) - Math.atan2(VM.e7d3(b.a8, 1)[0], -VM.e7d3(b.a8, 1)[1])) < 1e-6 && Math.hypot(q.x - b.x, q.y - b.y) < 60 * PX);
+      for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (q.dmg !== 12) continue; const k = s.bits.findIndex(b => b.n === 1 && Math.abs(Math.atan2(q.vx, q.vy) - Math.atan2(S.e7d3(b.a8, 1)[0], -S.e7d3(b.a8, 1)[1])) < 1e-6 && Math.hypot(q.x - b.x, q.y - b.y) < 60 * PX);
         if (k < 0 || Math.abs(Math.hypot(q.vx, q.vy) / VPF - 2.5) > 1e-6) bads.push(f); else at[k].push(f); } }
     return { on, at, bads, off }; };
   const gaps = r => [...new Set([].concat(...r.at.map(a => a.slice(1).map((v, k) => r.off.some(f => f > a[k] && f < v) ? 0 : v - a[k]))))].filter(v => v);   // 印が 0 になる突進の間（$84:C94C。試作 362）をはさむ間は除く

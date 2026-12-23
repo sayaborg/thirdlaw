@@ -475,9 +475,9 @@ function pxBoxes(q, px, dy) { return !q.length ? [] : (Array.isArray(q[0]) ? q :
 const KINDS = {
   suit: { form: 'mech', hp: 160, pilot: suitPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], barY: 56 },
   walker: { form: 'mech', hp: 80, pilot: walkerPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], shield: [13 * PXM, 31 * PXM, 12 * PXM, 44 * PXM], barY: 56 },   // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える
-  saucer: { form: 'body', step: stepSaucer, box: pxBox([-16, 32, -16, 32], PXM), barY: 10, v: pxf(1.5, PXM), turn: 3.0, gap: 140, arc: [0x30, 0xCF], shot: pxf(2.5, PXM), dmg: 6 },   // 円盤（種類 18）：1.5 px/フレーム、140 フレームごとに撃つ（旋回の速さ 3 rad/秒は原作の軌道の半径 約30 px から逆算）。弾 2.5 px/フレーム・威力 6 は原作
+  saucer: { form: 'body', step: stepSaucer, box: pxBox([-16, 32, -16, 32], PXM), barY: 10, v: pxf(1.5, PXM), turn: 3.0, gap: 140, arc: [0x30, 0xCF], len: 0x20, shot: 5, dmg: 6 },   // 円盤（種類 18）：1.5 px/フレーム、140 フレームごとに撃つ（旋回の速さ 3 rad/秒は原作の軌道の半径 約30 px から逆算）。弾 2.5 px/フレーム・威力 6 は原作
   box: { form: 'terrain', step: stepItemBox, box: pxBox([-10, 20, -10, 20], PXM, 9), item: true, barY: 12 },   // 置き場は原作の位置から 9 px 下（stage1・2・3、vscene の itemBox）
-  _: { form: 'terrain', step: stepTurret, box: pxBox([-24, 48, -24, 48], PXM), barY: 0, shot: pxf(2.5, PXM), dmg: 14, hp: 72 },   // 固定砲台：間隔・向きの範囲は置き場の副番号ごと（GUN0A）。弾 2.5 px/フレーム、耐久力 72 は原作のプログラムから。弾の傷 14 は原作の実測（設計の見直し 13）
+  _: { form: 'terrain', step: stepTurret, box: pxBox([-24, 48, -24, 48], PXM), barY: 0, shot: 5, dmg: 14, hp: 72 },   // 固定砲台：間隔・向きの範囲は置き場の副番号ごと（GUN0A）。弾 2.5 px/フレーム、耐久力 72 は原作のプログラムから。弾の傷 14 は原作の実測（設計の見直し 13）
 };   // 〔試作 300〕前の注「箱は【仮】ステージ1 の頃の値、原作の表では未確認」は、検証 190 で円盤・箱・砲台を原作の表にした
 const kindOf = en => KINDS[en.type] || KINDS._;
 const NEAR = { x: 35.5, y: 24.3 };   // 自機が近いとみる範囲（ヴァルケンの画面ほど。砲台は撃つ、眠る操縦者は起きる、円盤はこの 1.3・1.6 倍で動く。前は値の組の enRangeX・enRangeY）
@@ -1522,6 +1522,7 @@ const VARM = {
   BBB9: { beat: VBEAT.BC0F, at: [28, 0], dmg: 8 },   // 場面 5 の 3 機・場面 6 の一騎打ち
   A8FF: { beat: VBEAT.A931, at: [28, 0], dmg: 8, keep: 1 },   // 種類 3E（ステージ3 の敵機）
   ABEF: { at: [8, 0], dmg: 2 }, AC1F: { at: [8, 0], dmg: 2 }, C300: { at: [8, 0], dmg: 18 },   // 歩兵：4A の副番号 0・2、62
+  AC9A: { at: [0, 8], foot: 16, dmg: 8 },   // 種類 52（$84:B87B。検証 442.3）。撃つ f は操縦者の段が決める
   F4C6: { beat: { t: [63, 64], loop: 1 }, at: [16, -8], dmg: 6, se: '37' },   // 種類 78
   // ねらわずに撃つ物（撃てる向きも見ない）。ここから引くのは銃口と間合いだけで、弾は種類ごと
   A2AD: { at: [12, 8] }, A21B: { at: [24, 20], atR: 0 }, C736: { beat: VBEAT.C78A, at: [48, 13] },   // 種類 32・38、場面 14 の相手
@@ -1532,7 +1533,7 @@ function vAim(dx, dy) { const ax = Math.abs(dx) / PXM, ay = Math.abs(dy) / PXM; 
 //  自機への差（m）：機体は胴の中心から、ほかの物はその位置から、自機の胴の中心へ
 const vTo = (w, e) => e.w ? [w.m.x - e.w.m.x, w.m.y - e.w.m.y] : [w.m.x - e.x, w.m.y - e.y];
 //  銃口の所（m）
-const vMuz = (e, R, side) => [e.x + side * (side > 0 && R.atR !== undefined ? R.atR : R.at[0]) * PXM, e.y + (R.at[1] + (e.w && !e.cen ? 24 : 0)) * PXM];
+const vMuz = (e, R, side) => [e.x + side * (side > 0 && R.atR !== undefined ? R.atR : R.at[0]) * PXM, e.y + (R.at[1] + (e.w && !e.cen ? R.foot || 24 : 0)) * PXM];
 //  撃てるか：撃てる向きに自機がいれば [横の差, 縦の差, 側]、いなければ null
 const vSight = (w, e, R) => { const [dx, dy] = vTo(w, e), side = dx > 0 ? 1 : -1; return vAim(dx, dy) && !(R.keep && side !== (e.vFace || e.face || -1)) ? [dx, dy, side] : null; };
 //  (x, y) から、差 (dx, dy) の向き（32 方向）へ v px／f の弾を 1 発
@@ -1565,9 +1566,13 @@ function stepItemBox(w, en) { if (!en.init) { en.init = 1; const g0 = groundAt(e
 //  a256：試作の角（0＝右、反時計回り、rad）へ。to256：自機への角（32 方向。$82:E8AA）。arcIn：角を、時計回りに l から r までの範囲へ収める（外なら近い方の端）
 const a256 = a => Math.PI / 2 - a * Math.PI / 128, to256 = (dx, dy) => Math.round(Math.atan2(dx, dy) / (Math.PI / 16)) * 8 & 255;
 const arcIn = (a, [l, r]) => { const w = r - l & 255, d = a - l & 255; return d <= w ? a : d - w <= 256 - d ? r : l; };
-//  弾は、中心から out px 先（砲身の先）から、角 a の向きへ出る。間の壁は見ない（弾が壁に当たるのに任せる）
-function vGunOut(w, en, a, out, K, art) { const c = Math.cos(a256(a)), s = Math.sin(a256(a)), x = en.x + c * out * PXM, y = en.y + s * out * PXM; shotOut(w, x, y, c * K.shot, s * K.shot, K.dmg, { se: '4e', ...(art && { art }) }); w.m.ev.push(['spark', x, y]); }
-// 固定砲台（種類 0A）の行（表 $83:9332 を副番号で引く。検証 369.1）：gap 撃つ間（f）、a 始めの角、arc 回れる範囲（端には着けない。無ければ一周）、len 砲身の伸び（出る所は中心から (伸び＋16)÷2 px）。4〜10 はステージ1、12〜18 はステージ3 の外
+//  e7d3（$82:E7D3。検証 442.2）：向き a へ、渡した数 X の半分の長さの、画面の差 [横, 縦] px（縦は下が正）。砲身の長さも弾の速さもこの道具を通るので、表の行には原作の数 X をそのまま書く（X＝5 は 2.5 px）
+//  vGunAt：点 (x, y) から向き a へ長さ len の先（砲身の先）から、向き a へ速さ v の弾を 1 発（len・v とも X）。間の壁は見ない（弾が壁に当たるのに任せる）。向きへ撃つ砲はどれもこれを使う
+const e7d3 = (a, X) => { const q = a * Math.PI / 128; return [X / 2 * Math.sin(q), -X / 2 * Math.cos(q)]; };
+const vGunAt = (w, x, y, a, len, v, dmg, o) => { const [px, py] = e7d3(a, len), [vx, vy] = e7d3(a, v); return foeShot(w, x + px * PXM, y - py * PXM, vx, -vy, dmg, o); };
+//  砲台 0A と円盤 18 は、砲身の先に火花も出す
+function vGunOut(w, en, a, len, K, art) { const q = vGunAt(w, en.x, en.y, a, len, K.shot, K.dmg, { se: '4e', ...(art && { art }) }); w.m.ev.push(['spark', q.x, q.y]); }
+// 固定砲台（種類 0A）の行（表 $83:9332 を副番号で引く。検証 369.1）：gap 撃つ間（f）、a 始めの角、arc 回れる範囲（端には着けない。無ければ一周）、len 砲身の伸び（出る所は中心へ e7d3 の X＝伸び＋16）。4〜10 はステージ1、12〜18 はステージ3 の外
 const GUN0A = { 4: { gap: 208, a: 0xC0, len: 56 }, 6: { gap: 208, a: 0x00, arc: [0xB0, 0x50], len: 56 }, 8: { gap: 208, a: 0xA0, arc: [0x80, 0xC0], len: 56 }, 10: { gap: 208, a: 0x60, arc: [0x40, 0x80], len: 56 },
   12: { gap: 64, a: 0xC1, arc: [0xC0, 0x10], len: 64 }, 14: { gap: 96, a: 0x3F, arc: [0xF0, 0x40], len: 64 }, 16: { gap: 72, a: 0xBF, arc: [0x70, 0xC0], len: 64 }, 18: { gap: 96, a: 0x41, arc: [0x40, 0x90], len: 64 } };
 // 固定砲台：自機が縦横 255 px 以内にいる間、近い回りの側へ 1 f に 1 ずつ回り（範囲の端で止まり、逆へは回らない）、gap ごとに砲身の向きへ撃つ。壁も、砲身が自機に向いたかも見ない。
@@ -1578,7 +1583,7 @@ function stepTurret(w, en, dt) { const m = w.m, K = kindOf(en), R = GUN0A[en.sub
   if (Math.max(Math.abs(dx), Math.abs(dy)) > GUN_SEE * PXM) return;
   perFrame(en, dt, 60, () => { const want = to256(dx, dy);
     if (want !== en.a8) { const a = en.a8 + ((want - en.a8 & 128) ? -1 : 1) & 255; if (!R.arc || arcIn(a, [R.arc[0] + 1, R.arc[1] - 1]) === a) en.a8 = a; en.ang = a256(en.a8); }
-    if (en.gn >= R.gap) { en.gn = 0; vGunOut(w, en, en.a8, (en.out + 16) / 2, K, 'shotShell'); }
+    if (en.gn >= R.gap) { en.gn = 0; vGunOut(w, en, en.a8, en.out + 16, K, 'shotShell'); }
     en.gn++; if (en.out < R.len) en.out++; }, 'gacc'); }
 // 物を (x, y) へ置き直す。原作が画面の外で物を置き直す決まり（レイノス2 のひも $06032A2C）の道 1 つ：画面の外の置き直しで、力ではない。
 //  計画 en.plan を持つ物（段階 4）は計画も同じ所へ。物理の体は地形の中へ置けないので、体は捨てて、次に動かす時にその所で出し直す（stepSuit の出る時と同じ）
@@ -1653,7 +1658,7 @@ function stepSaucer(w, en, dt) {
   let d = want - en.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); en.hd += clamp(d, -K.turn * dt, K.turn * dt);
   en.x += Math.cos(en.hd) * K.v * dt; en.y += Math.sin(en.hd) * K.v * dt;
   // 140 f ごとに必ず撃つ。ねらう角は、水平より 22.5° 上までに収める（検証 369.2。プ＋実。〔訂正 試作 391〕前は自機が下にいる時だけ撃った）
-  perFrame(en, dt, 60, () => { if (en.gn >= K.gap) { en.gn = 0; vGunOut(w, en, arcIn(to256(m.x - en.x, m.y - en.y), K.arc), 16, K); } en.gn++; }, 'gacc');
+  perFrame(en, dt, 60, () => { if (en.gn >= K.gap) { en.gn = 0; vGunOut(w, en, arcIn(to256(m.x - en.x, m.y - en.y), K.arc), K.len, K); } en.gn++; }, 'gacc');
 }
 // 突き抜けて、per フレームごとに当たりを見る弾（レイノスの BURST と走る光：全体の時計の下 2 ビットが 0 のフレームに $4D1C。当たっても消えない）。全体の時計が per の倍数の f に 1 回だけ見る（due は stepShots が決める）。age は弾が出てからのフレーム数
 // 弾の当たり：ふつうは点 1 つ。fan（[出てからの f まで, 半分の長さ px] の並び）を持つ弾は、進む向きと直角の線（4 px ごとの点。レイノス2 の G-SONIC。プ：$060220E0。試作 446）。wide（[出てからの f まで, 半分の幅 px] の並び）を持つ弾は、中心と四角の角 4 つ（レイノス2 の NPM。検証 298.4）
@@ -1743,4 +1748,4 @@ function stepShots(w, fr, dt) {
     if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, alertsOf, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { e7d3, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, alertsOf, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
