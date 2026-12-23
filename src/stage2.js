@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { needHp, hpOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { vShot, vTo, needHp, hpOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -40,10 +40,6 @@ const S2 = (function () {
   const place = (s, e) => { e.x = wx(s, e.sx); e.y = wy(s, e.sy); };
   function shot(w, e, vsx, vsy, dmg, extra) { // 敵の弾：速度は画面に対する px/フレーム
     return A.foeShot(w, e.x, e.y, vsx, -vsy, dmg, extra);
-  }
-  function aimed(w, e, spd, dmg, extra) { // 自機を狙う弾。向きは 32 方向に丸める（原作）
-    const m = w.m, a = VM.aimDir(m.x - e.x, -(m.y - e.y));
-    return shot(w, e, Math.cos(a) * spd, Math.sin(a) * spd, dmg, extra);
   }
   // 種類 $1E の目標の点（画面の座標。$84:A87D。検証 88 章。プ＋実）：表 D.aim。x ＝ 128 ＋ (r & 63)、y ＝ base ＋ (r & mask)。[base, mask] は地図の x の区切り（min(地図の x, $800) ÷ 256）と組 e.grp（＋28 のビット 2）で引く。
   //  選び直すのは区切りが変わった時と every（64）f ごと。地形は見ない。乱数の足し算の桁上がり C（0 か 1）は 0 とした【推定：原作は前の計算の残り】。組は配置の副番号 o[3] のビット 1（検証 89。プ）
@@ -135,7 +131,7 @@ const S2 = (function () {
       if (e.ph === 0) { if (e.vx > -2) e.vx -= 0.0703; if (e.sx < 80) { e.ph = 1; e.age = 0; e.tx = 192; e.ty = 128; e.seg = aimSeg(s, e); } }   // 横 80 より左で目標 (192, 128)（$82:ACC9）
       else if (e.ph === 1) {
         aimStep(w, e); tow(e, VM.TOW['9B3A']);   // 300 f のあいだ、目標は種類 $1E と同じ選び方（$84:A87D）、動きは E70F（表 $83:9B3A。上限なし）。〔訂正 試作 277〕前は「差 × 0.004（±0.09）− 速さ × 0.03」の近似（検証 105.2）
-        const c = e.age % 128; if ((c === 88 || c === 104) && e.sx >= 128) { aimed(w, e, 2, 8, { se: '0b' }); e.vx += 1; }                                // 16 フレーム空けて 2 発（実測）。反動で右へ
+        const c = e.age % 128; if ((c === 88 || c === 104) && e.sx >= 128) { A.vShot(w, e.x, e.y, ...A.vTo(w, e), 2, 8); e.vx += 1; }                                // 16 フレーム空けて 2 発（実測）。反動で右へ
         if (e.age >= 300) e.ph = 2;
       } else e.vx += 0.1875;
       drive(s, e);
