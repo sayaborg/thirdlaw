@@ -13,4 +13,4 @@ for k in map(int, sys.argv[2:]):
             o = old.get(a)
             if c[0] and o is not None and (o[0] == 0 or abs(c[1] - w16(m, 0xB03C)) < 40 and abs(o[1] - c[1]) > 30): born.append(f)
         old = cur
-    t = sorted(set(born)); print(k, '減った回数', len(dec), dec[:22], '弾の生まれた f', len(t), '減って前後 1 f に弾の無い所', [f for f in dec if not set(t) & {f - 1, f, f + 1}], '長い間', [(a, b - a) for a, b in zip(t, t[1:]) if b - a > 30])
+    t = sorted(set(born)); from collections import Counter; print(k, '弾', len(born), '1 回に出た数', sorted(Counter(Counter(born).values()).items()), '減った回数', len(dec), dec[:22], '弾の生まれた f', len(t), '減って前後 1 f に弾の無い所', [f for f in dec if not set(t) & {f - 1, f, f + 1}], '長い間', [(a, b - a) for a, b in zip(t, t[1:]) if b - a > 30])
