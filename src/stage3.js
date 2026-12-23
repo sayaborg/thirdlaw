@@ -53,7 +53,8 @@ const S3 = (function () {
     if (s.sc !== 'out') for (const t of ROOM.top) if (s.camT >= t) L[2] = Math.max(L[2], t);
     if (s.sc !== 'out' && !s.hangar) { const f = Number.isFinite(n) ? n : 0; if (R && R.on && s.camT < ROOM.open[0]) L[0] = Math.max(L[0], Math.min(ROOM.lockX, s.camL)); if (s.camT >= ROOM.open[0]) L[0] = Math.max(0, L[0] - 3 * f); if (s.camT >= ROOM.open[1]) L[1] = Math.min(s.W, L[1] + 3 * f); }
     if (s.hangar) L[3] = Math.max(HANGAR.low + s.vh, L[3] - (Number.isFinite(n) ? n : 0));
-    CV.follow(s, m, [s.mx(m.x), s.my(m.y)], EYE3[s.hangar ? 'hangar' : s.sc], n); }
+    const q = w.enter;   // 艦の甲板からせり上がる間（表 ENTER の ride）は、打ち出される所（push.at）を見る。画面は止まっていて、自機が下から上がってくる（実：y 166 → 122）
+    CV.follow(s, m, q && q.ride ? q.E.push.at : [s.mx(m.x), s.my(m.y)], EYE3[s.hangar ? 'hangar' : s.sc], n); }
   // 弾（速度は px/フレーム、画面の向き：y は下）
   function shot(w, x, y, vsx, vsy, dmg, art, extra) { return A.foeShot(w, x, y, vsx, -vsy, dmg, { art, ...extra }); }
   // 脚の多い敵の操縦（種類 52。考える処理 $82:A3D8・段取り $82:C25A。解析 81。プ＋実）：入力を作って渡し、動きは機体の物理（値の組 s3walk：歩きの最高 0.75 px／f）
