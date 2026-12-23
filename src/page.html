@@ -405,15 +405,17 @@ const ART = /*ART*/;
     g.drawImage(mapCv, ...at);
     let any = false; const f = (frontCv = paper(frontCv, W, H)).getContext('2d'); put(f, X0, Y0, X0 + W, Y0 + H, k => { const im = IMG['pri_' + k]; any = any || !!im; return im; }); if (!any) return;
     for (const p of ps) cut(f, p); f.globalCompositeOperation = 'source-in'; f.drawImage(mapCv, 0, 0); front = { cv: frontCv, at }; }
+  // 地図の絵 1 枚を地図の (0, 0) から置く。地図の下の外が見える面（レイノス。leynos1.js の CAMB）は、一番下の 1 ますの段を続けて描く
+  const mapPic = (c, q, X0, Y0, Y1) => { if (!q || !q.width) return; c.drawImage(q, -X0, -Y0); for (let y = q.height; y < Y1; y += 16) c.drawImage(q, 0, q.height - 16, q.width, 16, -X0, y - Y0, q.width, 16); };
   function bgLS() { const im = IMG['lyfg_' + w.st.name], L = w.st.camL, T = w.st.camT; backdrop(L, T);
       // 地図の書きかえ：開いたまま（4b・6b の入口、6a の終わりの壁、7a の壁の栓）は面の係の openMap が s.patches に足す。面の状態の欄 anim は今だけの分（6a の滝、7b の噴射の炎。解析 34）
-      const P = w.st.d.pats || {}; mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => { const q = pic('lyfg_' + w.st.name); if (q && q.width) c.drawImage(q, -X0, -Y0); }, Object.keys(w.st.anim || {}).filter(k => w.st.anim[k] && P[k]).map(k => P[k]));
+      const P = w.st.d.pats || {}; mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => mapPic(c, pic('lyfg_' + w.st.name), X0, Y0, Y1), Object.keys(w.st.anim || {}).filter(k => w.st.anim[k] && P[k]).map(k => P[k]));
       { const sa = w.st.strikeAt, io = sa && IMG.lyu_strike, q = sa && LS.art().lyu_strike; if (io && io.width && q) { g.save(); g.translate(Math.round((sa[0] - L) * Z), Math.round((sa[1] - T) * Z)); g.scale(-1, 1); g.drawImage(io, -q[0] * Z, -q[1] * Z, io.width * Z, io.height * Z); g.restore(); } }   // 6b：入口へ突っこむ味方の機体（絵は左向きなので左右を返す）
       if (im && im.width) {}
       else for (const r of w.st.d.rects) { const y0 = r.length > 5 ? Math.min(r[5], r[6]) : r[1]; if (r[2] > L && r[0] < L + VW && r[3] > T && y0 < T + VH) R(r[0] - L, y0 - T, r[2] - r[0], r[3] - y0, '#3d4650'); }
       if (w.st.lineY !== undefined) { R(0, w.st.lineY - T, VW, 2, '#ff4040'); R(0, w.st.lineY - T + 2, VW, VH, 'rgba(255,64,64,0.18)'); } }   // 3 面目の危険な線。絵が無い場面は当たりの形を塗る
   function bgS1() { const CL = w.st.camL, CT = w.st.camT; backdrop(CL, CT);   // ステージ1
-    mapDraw(CL, CT, (c, X0, Y0, X1, Y1, pic) => { const q = pic('bg1'); if (q) c.drawImage(q, -X0, -Y0); });
+    mapDraw(CL, CT, (c, X0, Y0, X1, Y1, pic) => mapPic(c, pic('bg1'), X0, Y0, Y1));
   }
   function drawBg2() { // ステージ2：マップの絵（前半は左 2048 px を 3 回、そのあと全体）。〔訂正 試作 448〕奥の景色は、前は原作に無い乱数の星だった
     const s2 = w.st, L = s2.camL, T = s2.camT; backdrop(L, T);

@@ -16,7 +16,8 @@ const L1 = (function () {
     frame(s); cam(w); s.onWalk = () => say(s, '（通信）敵をこれ以上進ませるな', 4, '1E060'); return s;   // onWalk：脚で歩く敵が初めて撃った時に 1 回（$56FA。検証 334.6・406.2。プ）
   }
   // 画面の送り（全部の面で共通）：足もと（立ち姿の重心の高さから）を CV.EYE.l に置く。限りは、地図の端の 1〜16 px 内側（地図が画面より小さい面は 0）。右の限りは「地図の右の端から何 px 手前か」（原作 $F0FA。画面の左端は 地図の幅 − 321 − その値。$39E46。検証 398.5。プ＋実）
-  const frame = s => { const r = Math.max(0, s.W - 321), b = Math.max(0, s.H - VH - 1); CV.view(s, VW, VH, [Math.min(16, r), r + VW, Math.min(1, b), b + VH]); };
+  //  下の限りは、画面の上端が 地図の高さ − CAMB（$39DEA〜$39EAA。検証 452.2。プ＋実）。画面は 224 px なので、地図の下の端より 16 px 下まで見える（原作では計器の下に隠れる所。絵は地図の一番下の段を続けて描く）
+  const CAMB = 208, frame = s => { const r = Math.max(0, s.W - 321); CV.view(s, VW, VH, [Math.min(16, r), r + VW, 1, s.H]); CV.hold(s, 3, s.H - CAMB); };
   function cam(w) {
     const s = w.st, m = w.m, P_ = m.P;
     CV.follow(s, m, [s.mx(m.x), s.my(m.y - (P_.hStand - P_.hip[1]))], CV.EYE.l);
@@ -190,12 +191,12 @@ const L1 = (function () {
     w.enemies.push(s.ship);
     for (const sx of [256, 224, 48, 336]) ally(w, 'lyally', [sx, 128]);   // 最初から置かれる味方 4 機（原作 $ABE6：画面の横 256・224・48・336、縦 128）
   }
-  // 敵の艦が沈む（原作 $5CE4。プと実：romtools/scratch/verify/l1ship_sink.py。沈む間も敵は出る。試作 454）：1 f に g ずつ速くなって落ち、中心の点が地形に着くと音 05 を鳴らして速さを半分にして跳ね返る。着いた時の速さが rest 未満になるか、画面の箱 far（px）の外へ出たら成功。8 f ごとに煙、16 f ごとに爆発
+  // 敵の艦が沈む（原作 $5CE4。プと実：romtools/scratch/verify/l1ship_sink.py。沈む間も敵は出る。試作 454）：1 f に g ずつ速くなって落ち、中心の low px 下が地形に着くと（検証 452.2。プ＋実）音 05 を鳴らして速さを半分にして跳ね返る。着いた時の速さが rest 未満になるか、画面の箱 far（px）の外へ出たら成功。8 f ごとに煙、16 f ごとに爆発
   //  g は原作の重力の 0.2 倍（艦の浮く力が残っている分とみる）
-  const SINK = { g: 0x470 / 65536, rest: 0x1000 / 65536, far: [-96, 416, -48, 224] };
+  const SINK = { g: 0x470 / 65536, rest: 0x1000 / 65536, far: [-96, 416, -48, 224], low: 24 };
   function sinkStep(w, s, e) { if (s.clear || s.lost) return; const m = w.m, x = s.mx(e.x) - s.camL, y = s.my(e.y) - s.camT, F = SINK.far, end = () => { s.clear = true; say(s, '敵の艦を落とした', 6, '1E0C0'); };
     if (x < F[0] || x >= F[1] || y < F[2] || y >= F[3]) return end();
-    if (e.v >= 0 && A.solidAt(e.x, e.y)) { A.seOut(m, '05'); if (e.v < SINK.rest) end(); e.v = -e.v / 2; return; }
+    if (e.v >= 0 && A.solidAt(e.x, e.y - SINK.low * PX)) { A.seOut(m, '05'); if (e.v < SINK.rest) end(); e.v = -e.v / 2; return; }
     e.y -= e.v * PX; e.v += SINK.g; e.x += e.vx * PX;
     if (s.f % 8 === 0) m.ev.push(['spark', e.x + (s.f & 32 ? 50 : 0) * PX, e.y]);
     if (s.f % 16 === 0) { const n = k => Math.floor(A.rnd(s) * k); m.ev.push(['boom', e.x + (n(128) - 64) * PX, e.y - (n(32) - 16) * PX]); } }
