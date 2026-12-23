@@ -68,12 +68,12 @@ const GM = (function () {
     'l:3': { ride: { way: [[288, [0, 0]]], lift: [0, 0], mates: [32, 144], inside: 1, mate: LYMATE }, push: { at: [320, 488], up: 8, len: 160, v: 2 }, hold: 0 }, 'l:4a': { ride: { way: [[336, [0, 0]]], lift: [0, 0], mates: [80, 192], inside: 1, gone: 44, mate: LYMATE }, push: { at: [219, 91], up: 8, len: 48, v: 1 }, hold: 0 },
     // 場面 7：原作は 67 から 250 まで押し、7.6 px/f で放して、縦 122 のまま 461 まで飛んで止まり、文が終わると操作が戻って (660, 492) に落ちる（検証 335.1 と試作 372 で測った実）。試作は文で止めない（K の決定 2026-12-22）ので、461 で止まらずに操作が戻る
     'v:7': { push: { at: [67, 122], up: 25, len: 183, se: '28' }, fly: 461, to: [660, 492] },
-    // 場面 8：画面の下から上へ飛び上がり、重力で減って止まる（$8B7B。検証 335.1。実：横 112、縦 1064 から 529 まで 535 px、始めの速さ 6.96）。試作の空は高さ 512 px【案】で 535 px の上りが入らず、無重力なので止めるのは自分の噴射。
-    //  空の下の端から入り、噴射で止まる所が前の始まりの縦 440 になる速さにした【案】（原作の速さで入ると約 420 px 上がり、シャトルを通りこす）
+    // 場面 8：地図の下の外から上へ飛び上がり、縦 529 で止まる（$8B7B。検証 335.1・462.3。実：横 112、縦 1064 から 535 px、始めの速さ 6.96、1 f に 0.045 遅くなる）。
+    //  無重力なので、止めるのは自分の噴射（操作が戻るまでの hold f）。噴射のほうが少し強く止まる（1 f に 0.053）ので、止まる所が原作と同じになる速さ 7.55 で入れる【案】
     // 場面 9：背中に付けた噴射器で左上の外から飛んで入り、画面の (173, 90) で噴射器を切り離して落ちる（$8D3C → $84:99FB。実：128 f 飛ぶ。放してから 37 f で 97 px 下・地図で 150 px 先に着く。噴射器は自機と同じ速さで出て、重さで落ちる）。
     //  〔訂正 試作 388〕「飛ぶ機体に吊られて運ばれる」（検証 335.1）は誤り：機体は居らず、自機の絵の一部の噴射器（pack）だった。飛ぶ間は噴射器の力で押す（強さは原作に無いので【案】。表 PACK）。会話で止まる間は無い（K の決定 2026-12-22）
     //  場面 5 は画面の中央に止まって始まるだけで、試作も止まって始まる（画面のどこに見えるかは共通の送り CAM の決まり）。場面 6 は、甲板の上に立ったまま、母艦が降りて止まるまで操作が効かない（$8C1E → $8907。検証 350.5。実：444 f）。母艦の動きは src/vscene.js の RIDE6。hum：操作が戻るまで鳴り続ける音（降下のとどろき。1 f に 63 を頼み、443 f の 6C で止まる。実：vroar.py。〔訂正 試作 464〕試作 463 は 63 を「録ると無音」とした。音の組は場面ごとに替わり、場面 6 の状態で録れば鳴る）
-    'v:6': { hold: 444, hum: '63' }, 'v:8': { at: [256, 504], v: [0, 2.75] }, 'v:9': { at: [12, 20], fly: 475, up: 97, to: [625, 187], pack: 'v9pack' },
+    'v:6': { hold: 444, hum: '63' }, 'v:8': { at: [112, 1064], v: [0, 7.55], hold: 154 }, 'v:9': { at: [12, 20], fly: 475, up: 97, to: [625, 187], pack: 'v9pack' },
     // レイノス2 の任務 1・4：空から落ちて始まる（検証 425.3。実：352・256 px 落ちる）。横はまっすぐ。2・3 は 0・7 px で差が見えないので入れない
     'l2:1': { x: 320, up: 352, vy: 0, to: [320, 520] }, 'l2:4': { x: 72, up: 256, vy: 0, to: [72, 376] },
     'v:2': { at: [110, 150], v: [1.459, 0] }, 'v:3': { x: 9, up: 16, vy: 0, to: [69, 75] }, 'v:4': { at: [992, 1904], v: [2, 0] }, 'v:10': { x: 128, up: 115, vy: 0, to: [128, 235] }, 'v:11': { x: 16, up: 48, vy: 0, to: [62, 443] },
@@ -85,8 +85,8 @@ const GM = (function () {
   // 打ち出しの 1 拍（w.enter：off は放した印、hold は操作が戻るまでの f）。se は鳴った音の番号を入れる一覧。操作の効かない間は、押していない入力か、自動で飛ぶ操縦（fly）を返す
   function enterTick(w, inp, se) { const q = w.enter, m = w.m; if (!q) return inp; const P = q.E.push;
     q.hums = [q.E.hum]; if (q.ride) { rideTick(w, q, se); return { mx: 0, my: 0, jump: false, noBrake: true }; }
-    const { px: PX, fps: F } = A.gameUnits(STAGES[w.stage].game); if (!q.off) { if (!q.t) se.push(P.se); q.t += DT * F * q.k; A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) { q.off = 1; if (q.E.ride && q.E.ride.far) w.st.far = null; } } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (m.pack) { w.loose.push(A.packAt(m)); se.push(A.PACK[m.pack].se); m.pack = null; } return inp; }
-    if (m.pack) { const { acc } = A.PACK[m.pack], c = [q.v - m.vx, clamp((q.y - m.y) * PACKK, -q.v, q.v) - m.vy].map(d => d / DT), n = Math.hypot(...c), k = Math.min(1, acc / (n || 1)); A.shiftV(w, c[0] * k * DT, (c[1] * k + A.getG()) * DT); }
+    const { px: PX, fps: F } = A.gameUnits(STAGES[w.stage].game); if (!q.off) { if (!q.t) se.push(P.se); q.t += DT * F * q.k; A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) { q.off = 1; if (q.E.ride && q.E.ride.far) w.st.far = null; } } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (q.E.pack) { w.loose.push(A.packAt(m)); se.push(A.PACK[m.pack].se); m.pack = null; } return inp; }
+    if (q.E.pack) { const { acc } = A.PACK[m.pack], c = [q.v - m.vx, clamp((q.y - m.y) * PACKK, -q.v, q.v) - m.vy].map(d => d / DT), n = Math.hypot(...c), k = Math.min(1, acc / (n || 1)); A.shiftV(w, c[0] * k * DT, (c[1] * k + A.getG()) * DT); }
     else if (q.off && q.E.fly) return A.chasePad(m, [q.v, 0], [0, q.y - m.y]);
     return { mx: 0, my: 0, jump: false, noBrake: !q.off || inp.noBrake }; }   // 押されている間は、止まろうとする噴射をしない（無重力で体が傾いた）
   // 艦に乗って入る間の 1 拍：艦・自機・味方を、同じ艦の速さで運ぶ。飾り（艦と味方）は描くだけの並び w.deco に置く。終わったら q.ride を消し、次の拍から push
@@ -108,7 +108,7 @@ const GM = (function () {
     for (let k = 0; k < 32 && A.solidAt(x + P.box[0], y); k++) x += PX;   // 壁ぎわ（場面 4 の艦の壁、場面 14 の戸口）から入る所は、体の左の端が壁から出る所まで寄せる
     // 打ち出し（push）と自動で飛ぶ区間（fly）：飛ぶ高さ q.y は、打ち出しなら出た高さ、無ければ着く所から up。飛ぶ速さは、fly で放して着く所 to に落ちる速さ。pack は放す時に切り離す物
     if (E.push || E.fly) { const yF = E.push ? y : y0() + h, v = E.fly ? throwV((E.to[0] - E.fly) * PX, 0, yF - y0()) : E.push.v * vpf; w.enter = { E, hums: [], t: 0, k: E.fly ? A.airK(G0V, PX) : 1, x0: x, y: yF, v, hold: E.hold, off: E.push ? 0 : 1 }; m.pack = E.pack || null; vx = E.push ? 0 : v; vy = 0; }
-    else if (E.at) { vx = E.v[0] * vpf; vy = E.v[1] * vpf; }
+    else if (E.at) { vx = E.v[0] * vpf; vy = E.v[1] * vpf; if (E.hold) w.enter = { E, off: 1, hold: E.hold, hums: [] }; }
     else { vy = E.vy * vpf * A.airK(G0V, PX); vx = throwV(s.X(to[0]) - x, vy, h); }
     const dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; f.st = 'AIR'; } A.shiftV(w, vx - m.vx, vy - m.vy);
     if (E.ride) { const R = E.ride, [lx, ly] = again ? [0, 0] : wayLen(R.way).map(l => l * PX), U = again ? 0 : R.lift[0] * R.lift[1] * PX, ship = R.ship ? Object.assign(rideDeco(R.ship, x - lx, y + ly, PX), { over: 1 }) : { x: x - lx, y: y + ly }; if (R.ship) (w.deco = w.deco || []).push(ship); if (R.far) w.st.far = R.far;   // やり直し（again）は、着いている艦の上から打ち出される
@@ -214,8 +214,9 @@ const GM = (function () {
       const left = q => wall(L, cx + q * px - hw, v, m.x - cx - q * px, deep); left(U.stop[0]); wall(R, cx + U.stop[1] * px + hw, v, cx + U.stop[1] * px - m.x, deep);
       if (S.stopY) { const u = cy - S.stopY[0] * px, d = cy - S.stopY[1] * px; wall(UP, u + P.head, v, u - m.y, deep); wall(DN, d + P.box[1], v, m.y - d, deep); }
       if (s.pushX != null) left(s.pushX); }   // 自機を押す壁（勝手に進む画面。vscene.js の autoScroll）
-    const B = range(w); if (B) { const [l, r, u, d] = B; walls.push(...A.sideFaces(P, (l - X0) * px, (r - X0) * px)); wall(UP, (s.H - u) * px); if (d != null) wall(DN, (s.H - d) * px + P.hStand - P.hip[1] + P.box[1]); }
-    W.on = walls.map((q, i) => q.deep == null || q.inn >= (W.on[i] ? -q.deep : 0));   // 内側に入った時にでき、deep より深く押しこまれたら消える
+    const B = range(w); if (B) { const [l, r, u, d] = B; const [x0, x1] = [l, r].map(x => (x - X0) * px), [y0, y1] = [u, d].map(y => (s.H - y) * px), [fl, fr] = A.sideFaces(P, x0, x1); wall(fl.n, fl.at, undefined, m.x - x0); wall(fr.n, fr.at, undefined, x1 - m.x);
+      wall(UP, y0, undefined, y0 - m.y); if (d != null) wall(DN, y1 + P.hStand - P.hip[1] + P.box[1], undefined, m.y - y1); }
+    W.on = walls.map((q, i) => (q.deep == null && !w.enter) || q.inn >= (W.on[i] ? -(q.deep ?? Infinity) : 0));   // 画面の壁は、自機が内側に入った時にでき、deep より深く押しこまれたら消える。動ける範囲の壁はいつもあり、外に居れば中へ戻す。ただし面の始まりの動きの間だけは、内側に入った時にできる（外から入ってくる。場面 8 は地図の下から）
     w.sides = walls.filter((q, i) => W.on[i]); }
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || held(w) || w.over || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
     const x = m.x / PX + (s.X0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
