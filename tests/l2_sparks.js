@@ -20,4 +20,7 @@ const z = shoot({ x: m.x + 10, y: m.y, vx: -30, vy: 0, fx: ['', ''] }); say(z[4]
 { const w = play('l2:1', { enter: false }), m = w.m, up = m.P.hStand - m.P.hip[1], px = q => { const b = S.onBody(m.P, q); return [b[0] / S.gameUnits('l2').px, (b[1] + up) / S.gameUnits('l2').px]; };
   const T = [[[-3, 34], [-1.4, 34]], [[26, 32], [27.6, 32]], [[10, 16], [11.6, 16]], [[0, 53], [1.6, 53]]], bad = T.filter(([a, b]) => px(a).some((v, i) => Math.abs(v - b[i]) > 0.2));
   say(!bad.length, '体に付く点：誘導弾 ' + px([-3, 34]).map(v => v.toFixed(1)) + '、盾の角 ' + px([26, 32]).map(v => v.toFixed(1)) + '・' + px([10, 16]).map(v => v.toFixed(1)) + '、浮く砲 ' + px([0, 53]).map(v => v.toFixed(1))); }
+// 割れた岩のかけら（検証 506。試作 552）：1 つ、岩の大きさの絵で、4 枚を 29 f ずつ送りながら煙を引く
+{ const w = play('l2:2', { enter: false }), m = w.m, P = S.gameUnits('l2').px, got = []; w.ghost = 1; for (const [sz, y] of [[0, 90], [5, 110], [6, 130]]) { w.loose.length = 0; const e = { type: 'l2fly', ext: 1, h: 'r7', par: sz, sz, vart: 'l2_rock', face: 1, hp: 0, x: m.x + 20 * P, y: m.y + y * P, vx: -1, vy: 0, k7: 100, age: 0 }; w.st.act.push(e); w.enemies.push(e); for (let k = 0; k < 8 && !w.loose.length; k++) GM.tick(w, {}); const c = w.loose.filter(o => /^l2rockchip/.test(o.pic)); got.push([c.length, c[0] && c[0].pic.slice(-1), c[0] && c[0].tail, c[0] && Math.round(c[0].life * 60 / 29)].join(' ')); }
+  say(got.join() === '1 7 l2trail 4,1 5 l2trail 4,1 6 l2trail 4', '割れた岩のかけら（数・絵の組・煙・枚数）' + got.join('／')); }
 process.exit(ok ? 0 : 1);

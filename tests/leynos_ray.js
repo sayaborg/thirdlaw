@@ -1,5 +1,5 @@
 // レイノスの光 $2E3A・横切る艦 $582A・浮く砲台 $5A6C・$5A34 を、原作の値（検証 313・314 章。プ＋実）と比べる。node tests/leynos_ray.js
-const S = require('../src/sim.js'), LS = require('../src/leynos.js'), { play, frame } = require('./world.js'), { px: PX, vpf: VPF } = S.gameUnits('l');
+const S = require('../src/sim.js'), GM = require('../src/game.js'), LS = require('../src/leynos.js'), { play, frame } = require('./world.js'), { px: PX, vpf: VPF } = S.gameUnits('l');
 const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) process.exitCode = 1; };
 const pin = (w, x, y) => { const m = w.m, dx = x - m.x, dy = y - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } m.hp = m.hpMax; };
 { // 8a の光の砲は味方。光は敵に 4 f ごとに 2、当たっても消えない。自機と味方には当たらない
@@ -14,6 +14,10 @@ const pin = (w, x, y) => { const m = w.m, dx = x - m.x, dy = y - m.y; m.x += dx;
   const okB = v && v.length === 2 && Math.abs(v[0][0] + 33 * 0.125) < 0.01 && Math.abs(v[0][1] - 33 * 0.109375) < 0.01 && Math.abs(v[0][1] + v[1][1]) < 1e-9, vr = r ? r.vx / VPF : NaN;
   w.enemies = []; w.shots = []; LS.cruiser(w, s, 1); let ra = null; for (let f = 0; f < 80 && !ra; f++) { frame(w); ra = w.shots.find(q => q.per === 4 && q.own); }
   say(okB && Math.abs(vr + 8) < 0.01 && ra && Math.abs(ra.vx / VPF - 8) < 0.01, '横切る艦：33 f 目の弾の速さ ' + (v || []).map(q => q.map(z => z.toFixed(2)).join(',')).join(' ／ ') + '（原作 横 −4・縦 ±3.5）、敵の光 ' + vr.toFixed(1) + '、味方の光 ' + (ra ? (ra.vx / VPF).toFixed(1) : '-') + ' px／f'); }
+{ // 光の砲が撃つ時の光の玉（検証 506。試作 552）：撃つ物の所に 1 つ。くじで画面の外から走る光には無い
+  const w = play('l:8a'), n = { muz: 0, ray: 0, off: 0 }; w.ghost = true; const seen = new Set();
+  for (let f = 0; f < 1500; f++) for (let k = 0; k < 4; k++) { GM.tick(w, {}); const M = w.m.ev.filter(e => e[0] === 'pic' && e[3] === 'lraymuz'); n.muz += M.length; for (const p of w.shots) if (p.art === 'lray' && !seen.has(p)) { seen.add(p); n.ray++; if (!M.some(e => Math.abs(e[2] - p.y) < 0.01)) n.off++; } }
+  say(n.muz > 3 && n.ray - n.off === n.muz && n.off > 0, '8a の光 ' + n.ray + ' 本のうち、砲口に光の玉が出た ' + n.muz + '、画面の外から走る光で玉の無い ' + n.off); }
 { // 7b：128 f ごとに浮く砲台。右へ 49 f、そのあと 16 f ごとに 1 段向きを変えて 1 px/f で追う。撃つのは数え 0 と 16、4 px/f
   const w = play('l:7b'), s = w.st, b = s.boss; w.ghost = true; const born = [], X = b.x + 300 * PX, Y = b.y - 200 * PX, seen = new Set(), sh = [], turn = new Set(), sp = new Set(); let at = null, gap = 0, d0 = null, px = null;
   for (let f = 0; f < 520; f++) { pin(w, X, Y); const old = new Set(w.shots); frame(w); for (const e of w.enemies) if (e.type === 'lydrift' && !seen.has(e)) { seen.add(e); born.push(s.f); if (!at) at = [Math.round((e.x - b.x) / PX), Math.round((b.y - e.y) / PX)]; }
