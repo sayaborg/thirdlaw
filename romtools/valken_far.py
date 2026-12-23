@@ -42,6 +42,7 @@ def sky_rows(count, n, least=40):
 
 def save(name, pic, sky, had=None):
     """pic（色のある点）の後ろに、行ごとの空の色を塗って書く"""
+    if sky is None: Image.fromarray(pic).save(os.path.join(ROOT, 'bg', 'valken_far_%s.png' % name), optimize=True); print(name, pic.shape); return   # 空は別の絵（glow）
     out = np.repeat(sky[:, None], pic.shape[1], 1); m = pic[..., 3] > 0; out[m] = pic[m][:, :3]
     if had is not None:
         ok = np.flatnonzero(had)
@@ -77,7 +78,15 @@ def still(e):
             for y in count: count[y].update(map(tuple, s[y][sky[y]]))
         pic = np.roll(img, -S(bs[0][2]) - 1, 0)[:224, :wide].copy()
         if rock: pic[rock[0]:] = Counter(map(tuple, pic[rock[0] - 1])).most_common(1)[0][0]   # 岩の後ろは、すぐ上の行の色（山のすその暗い緑。実機の岩の上と同じ）
-        print(name, '帯', bs); save(name, pic, sky_rows(count, 224))   # 画面の行にそろえる（場面 4 は 3 行ずれている）
+        print(name, '帯', bs); save(name, pic, None if name == GLOW else sky_rows(count, 224))   # 画面の行にそろえる（場面 4 は 3 行ずれている）
+
+GLOW = '13'
+def glow(e):
+    """場面 12・13 の、町の燃える空の帯 13sky（試作 526。プ＋実）：行ごとの色の表 $7E:971C（1 行 2 バイト）を、原作は 0〜31 行ずらして画面の 5 行目から当て、照り返しの高さをゆらす（$86:EBD0）。
+    絵は表を縦に並べた物で、上の 5 行は表の始めの色。画面では、ゆれの高さだけ上へずらして描く。実機の画面の色と合うことを確かめてから書く"""
+    load(e, FROM[GLOW][0]); play(e, FROM[GLOW][1]); r = ram(e); lv = (U(r, 0x96ED) - 0x971C) // 2; c = np.array([U(r, 0x971C + 2 * i) for i in range(224 - 5 + 31)]); t = np.stack([c & 31, c >> 5 & 31, c >> 10], 1); e.step([])
+    img, _, sky, s, _ = seen(e, ram(e)); ok = np.array([(s[y][sky[y]] // 8 == t[y - 5 + lv]).all(-1).mean() for y in range(24, 224) if sky[y].sum() > 20]); print('空の点が表の色と同じ割合', '%.3f' % ok.mean(), '行', len(ok)); assert ok.mean() > 0.9
+    t = np.concatenate([np.repeat(t[:1], 5, 0), t]); out = np.repeat((t * 255 // 31).astype(np.uint8)[:, None], 8, 1); Image.fromarray(out).save(os.path.join(ROOT, 'bg', 'valken_far_%ssky.png' % GLOW), optimize=True); print(out.shape)
 
 def dusk(e):
     """場面 7 の空が昼から夕焼けに替わる途中の、奥の景色 4 枚 07d1〜07d4（検証 112.2・113.4、試作 525。プ＋実）。画面の横が 2432 に届くと（$82:B6B8）、色の組 5 と空の行ごとの色が 3 段で寄っていく：32 か 34 f おき × 13、33 f おき × 16、41 f おき × 24。
@@ -118,6 +127,7 @@ if __name__ == '__main__':
     if not only or 'ship' in only: ship(e)
     if not only or 'still' in only: still(e)
     if not only or 'dusk' in only: dusk(e)
+    if not only or 'glow' in only: glow(e)
     if not only or '14' in only: walk(e, [('st_sc14_play', ['UP', 'B', 'RIGHT']), ('st_sc14_play', ['UP', 'B', 'LEFT'])], 1190, [['14', 0, 384, 320, lambda r: r[0x19D0] == 14, -1]], 300)   # 議事堂の広間（場面 15 も同じ絵）
     # ステージ2（小惑星と星。横 1/32・縦は止まる。進みながら面の絵を書き足す）と場面 10（洞窟の奥。横 1/16・縦 1/4。下の端まで 310 行）。検証 410 章
     if not only or '01' in only: walk(e, [(q, ['RIGHT']) for q in ('st_stage2', 'st_stage2_fly', 'st_s2_k28', 'st_s2_gate', 'st_s2_inside', 'st_s2_right_top')], 120, [['01', 0, 224, 624, lambda r: r[0x19D0] == 1, 0]])
