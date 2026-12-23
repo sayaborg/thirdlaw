@@ -267,7 +267,7 @@ const S2 = (function () {
     } else if (s.phase === 1) { // 強制スクロール。終わりは一定の減速で止める（原作は、いったん止まってからゆっくり進む）
       s.v = s.camL < SLOW0 ? SCROLL : Math.max(6, Math.sqrt(Math.max(0, 2 * (SCROLL * SCROLL / (2 * (GATE - SLOW0))) * (GATE - s.camL))));
       s.camL += s.v * dt; w.refVx = s.v * PX;
-      if (s.camL >= GATE) { s.camL = GATE; s.phase = 2; w.refVx = 0; say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
+      if (s.camL >= GATE) { s.camL = GATE; s.phase = 2; s.song = 'v_sc05'; /* 曲 $0D（場面 5 と同じ。$84:9122。検証 401.4。プ＋実） */ w.refVx = 0; say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
     } else { // 後半：カメラは自機を追う（CAM.follow。ほかの面と同じ）。ボスが出てからは、向きによらず自機を横 48 に（型 A。$84:A59A）
       CV.follow(s, m, [s.mx(m.x), s.my(m.y)], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, dt * FPS);
     }

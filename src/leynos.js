@@ -320,7 +320,7 @@ const LS = (function () {
   //   相手が動いている間は、画面の右の限りが back[0]（$F0FA ＝ 736。画面の左端は地図の 1503 まで）に縮み、消えると back[1]（48）に戻る。自機は、その限りで止まった画面の横 299 まで行ける（検証 398.5。値はプ、式と 299 は実）。〔試作 436〕前は、相手を倒さずに奥の障壁へ行けた
   const shutR = (s, back, on) => { s.lim[1] = s.W - 1 - back; s.bound = on ? [0, s.lim[1] - 21, 0, s.H] : null; };
   SC['8c'] = { tick(s, w) { const mk = s.mark && s.mark.rival2;
-      if (mk && !s.rival && s.mx(w.m.x) > mk[0] - 272) { s.rival = zg(w, s, { type: 'lyrival', art: 'lyu_rival', stay: 1 /* 画面の外でも消えない（処理 $52A2・$B518 は $BBBC を呼ばない） */, x: s.X(mk[0]), y: s.Y(mk[1] - 40), hp: RIVAL2.hp, move: rival2Step, gun: 'none', beat: 32, acc: 0.032, vmax: 1.5, col: '#e04040' }); if (s.rival) { shutR(s, RIVAL2.back[0], 1); say(s, '相手がもう一度来た', 5, '1ECCE'); } }
+      if (mk && !s.rival && s.mx(w.m.x) > mk[0] - 272) { s.rival = zg(w, s, { type: 'lyrival', art: 'lyu_rival', stay: 1 /* 画面の外でも消えない（処理 $52A2・$B518 は $BBBC を呼ばない） */, x: s.X(mk[0]), y: s.Y(mk[1] - 40), hp: RIVAL2.hp, move: rival2Step, gun: 'none', beat: 32, acc: 0.032, vmax: 1.5, col: '#e04040' }); if (s.rival) { s.song = 'l_8c2';   /* 曲 5（$5240。検証 401.4。プ） */ shutR(s, RIVAL2.back[0], 1); say(s, '相手がもう一度来た', 5, '1ECCE'); } }
       if (s.rivalT != null && s.rivalT > 0 && --s.rivalT === 0) { shutR(s, RIVAL2.back[1]); say(s, '（通信）相手が消えた', 5, '1ED56'); }   // 171 f 後、相手が消える時（$5320）の文
       if (s.rival && s.rival.hp <= 0 && s.rivalT == null) { s.rivalT = RIVAL2.wait; say(s, '（通信）相手の機体を倒した', 5, '1ED18'); }   // 2 回目の相手 $5240 を倒した時（$52DC）の文
       // 文 $1ED8C は最後の相手の段で出す（上の FINAL）。〔訂正 試作 368〕前は画面に入ったとき【推定】
