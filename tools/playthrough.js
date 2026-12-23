@@ -15,17 +15,18 @@ const free = (x, y, P, wide = 0.9) => { for (const dx of [-P.box[2] * wide, 0, P
 //  go：そこまで行く、kill：その敵がいる間は寄って倒す（1 度見て、いなくなったら済み）、wait：条件が立つまで at にいる
 const mid = e => { const b = S.enBox(e); return [e.x + (b[0] + b[2]) / 2, e.y + (b[1] + b[3]) / 2]; };   // 撃たれる箱の真ん中
 const near = (w, x, y, r = 24) => Math.hypot(w.st.mx(w.m.x) - x, w.st.my(w.m.y) - y) < r, foes = w => w.st.act ? w.enemies.concat(w.st.act) : w.enemies, live = e => e.hp > 0 && !e.ally && !e.inv && !e.child && isFinite(e.x);
-const later = new Map(), miss = new Map(), next = (w, is = () => true) => foes(w).filter(e => live(e) && is(e) && !(miss.get(e) > 4)).sort((a, b) => (later.get(a) > later.now) - (later.get(b) > later.now) || Math.hypot(a.x - w.m.x, a.y - w.m.y) - Math.hypot(b.x - w.m.x, b.y - w.m.y))[0];   // いちばん近い、（is に当たる）倒せる敵。近くで 5 回撃っても減らない物（岩の中に出て動けない機体など）は外す
+const later = new Map(), miss = new Map(), next = (w, is = () => true) => foes(w).filter(e => live(e) && is(e, w) && !(miss.get(e) > 4)).sort((a, b) => (later.get(a) > later.now) - (later.get(b) > later.now) || Math.hypot(a.x - w.m.x, a.y - w.m.y) - Math.hypot(b.x - w.m.x, b.y - w.m.y))[0];   // いちばん近い、（is に当たる）倒せる敵。近くで 5 回撃っても減らない物（岩の中に出て動けない機体など）は外す
 const go = (x, y, r) => w => near(w, x, y, r) || [x, y], wait = (at, f) => w => !!f(w.st, w) || at(w.st, w), kill = (is, to) => { let met = 0; return w => { const e = next(w, is); if (e) met = 1; return e || (met ? true : to || null); }; };
 const type = t => e => e.type === t || e.kind === t || e.h === t;
 const GEAR = { l2: ['MGX-1000', 'ASR-19C', 'SG-V6S'] };   // 目的のある面のレイノス2 の装備：強い物を選んで来たとする（始めの MG-120 は、装甲の厚い敵に 1 発 0〜1 しか入らない）
+const ahead = back => { const seen = new WeakSet(); return (e, w) => { const d = e.x - w.m.x, r = seen.has(e), on = d > (r ? -back : 0) && d < (r ? 80 : 60); seen[on ? 'add' : 'delete'](e); return on; }; };   // 前の 60 m の敵だけを追う。追い始めた敵は、前は 80 m、後ろは back m まで追う（境目で行き先が入れかわり続けないように）
 const GOAL = {
   'v:0': () => [kill(type('boss1'), [5400, 540])],
   'v:1': () => [wait((s, w) => [s.camL + 300, 112, 224], s => s.phase === 2), kill(type('boss'), [11900, 200])],
-  'v:2': () => [go(1150, 250), go(1160, 470), go(200, 600), go(190, 870), go(1200, 870), go(1330, 870), go(1460, 870), go(1560, 870), go(1660, 870), kill(type('door')), go(1770, 840)],
+  'v:2': () => [go(1150, 250), go(1160, 470), go(200, 600), go(190, 870), go(1200, 870), go(1330, 870), go(1460, 870), go(1560, 870), go(1660, 870), kill(type('door')), go(1800, 840)],
   'v:3': () => { const by = L => L.map(q => go(...q, 40)), hide = (x, y, X, Y) => { let go1 = 0; return [w => { const s = w.st, px = s.mx(w.m.x); if (go1 && near(w, X, Y, 40)) return true; if (go1 && (px - x) * Math.sign(X - x) < -80) go1 = 0; if (near(w, x, y, 40) && !s.lane.ms && s.lane.t > 290 && w.m.dbg.sup && Math.abs(S.wrap(w.m.th)) < 0.3) go1 = 1; return go1 ? Object.assign([X, Y], { halt: 1 }) : Object.assign([x, y], { halt: 1, duck: near(w, x, y, 100) && s.my(w.m.y) > y - 30 }); }]; };   // hide：通路のミサイルを、床のくぼみでしゃがんでやり過ごす（立ったままだと頭に当たる）、過ぎた時に (X, Y) へ走る。押し戻されたら、くぼみからやり直す
     return [go(1500, 128, 40), kill(type('laun'), [1660, 130]), ...by([[1640, 330], [1320, 690], [1010, 900], [560, 900], [64, 950], [110, 1150]]), ...hide(75, 1170, 590, 1335), ...hide(640, 1335, 1070, 1320), w => w.st.my(w.m.y) > 1400 || [1100, 1440], w => w.st.my(w.m.y) > 1540 || [296, 1560],   /* 2 段目は左へ進む通路で、ミサイルに押される向きも同じ */ ...by([[330, 1600]]),
-      ...by([[280, 1760], [240, 2128], [240, 2520], [2030, 2850]])]; },
+      ...by([[240, 2128],   /* 3 段目：左の端の近くの、幅 48 px の穴へ落ちる */ [240, 2520], [2030, 2850]])]; },
   'v:5': () => [wait(s => [512, 200], s => s.deck && s.deck.stop), w => { const d = w.st.deck; return [w.st.mx((d.box[0] + d.box[1]) / 2), w.st.my(d.box[2]) + 10]; }],
   'v:7': () => [kill(e => e.k7 === 0x30, [5000, 200]), go(7200, 500)],
   'v:10': () => [wait(s => s.worm && s.worm.hp > 0 ? s.worm : s.f % 1200 < 600 ? [488, 180] : [600, 200], s => s.wormDead), go(392, 300, 30), go(4060, 385, 40), go(4400, 290)],
@@ -38,9 +39,9 @@ const GOAL = {
   'l:8c': () => [kill(type('lyrival'), [1100, 1400]), kill(type('barrier'), [2300, 1379]), kill(type('final'), [2380, 1379])],
   'l2:1': () => [go(7000, 500, 60), kill(e => e.hp0 >= 5000 * 0.9), go(7500, 500)],
   'l2:2': () => [kill(type('gate'), [2264, 1300]), go(4100, 400, 60), wait(() => [5500, 400], () => false)],
-  'l2:4': () => [wait((s, w) => { const big = s.cars && s.cars.find(c => c.role === 'big'); if (big) big.hp = 600;   /* 守る物も倒れない（自機の耐久と同じ理由）。前の 60 m の敵だけを相手にし、通りすぎた敵は追わない（車より先に着く） */ return next(w, e => s.mx(w.m.x) > 15000 || e.x > w.m.x && e.x < w.m.x + 60) || [15300, 380]; }, () => false)],
+  'l2:4': (is = ahead(0)) => [wait((s, w) => { const big = s.cars && s.cars.find(c => c.role === 'big'); if (big) big.hp = 600;   /* 守る物も倒れない（自機の耐久と同じ理由）。通りすぎた敵を追うと、車が先に着いてしまう */ return next(w, e => s.mx(w.m.x) > 15000 || is(e, w)) || [15300, 380]; }, () => false)],
   'l2:5': () => [wait((s, w) => next(w) || [9500, 360], s => s.tk >= 4), wait((s, w) => next(w) || [1650, 360], () => false)],
-  'l2:6': () => [go(4900, 860, 60), wait((s, w) => next(w) || [5000, 860], s => s.seq[0].i >= 2), wait((s, w) => next(w) || [11000, 1400], s => s.seq[0].i >= 9), wait((s, w) => next(w, e => e.h !== 'r22') || (s.tk < 3 && s.seq[0].i < 14 ? [13800, 2560] : [15300, 2540]), () => false)],   // 左の要塞を抜けると、道は斜めの穴を下へ折れ、底の広間で人型 R21 と会う
+  'l2:6': (is = ahead(20)) => [go(4900, 860, 60), wait((s, w) => next(w) || [5000, 860], s => s.seq[0].i >= 2), wait((s, w) => next(w, is) || [11000, 1400], s => s.seq[0].i >= 9), wait((s, w) => next(w, e => e.h !== 'r22') || (s.tk < 3 && s.seq[0].i < 14 ? [13800, 2560] : [15300, 2540]), () => false)],   // 左の要塞を抜けると、道は斜めの穴を下へ折れ、底の広間で人型 R21 と会う
   'l2:7': () => [wait(s => s.qzp.find(live) || s.qz, () => false)],
   'l:7b': () => [kill(type('lyboss'), [560, 384])],
   'l:4c': () => [kill(type('lyboss'), [256, 3560])],
@@ -71,7 +72,7 @@ function pilot(w, H, steps) { const m = w.m, K = steps && { n: 0, foe: null, at:
     if (!(K && K.at) && tgt && f - since > 480) { for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) bad.set(key(tgt[0] + a, tgt[1] + b), f + 3600); plan(); }
     const o = { mx: 0, my: 0, fire: true };
     if (path && path.length) { let k = 0, d = 1e9; path.forEach((p, n) => { const e = Math.hypot(p[0] * C - m.x, p[1] * C - m.y); if (e < d) { d = e; k = n; } }); const p = path[Math.min(path.length - 1, k + (w.refVx ? 7 : 2))]   /* 勝手に進む画面では、早めに曲がり始める */, air = K && !m.dbg.sup, ease = v => air ? v * 0.4 : 0, dx = p[0] * C - m.x - ease(m.vx - (w.refVx || 0)), dy = p[1] * C - m.y - (S.getG() ? 0 : ease(m.vy)); o.mx = Math.abs(dx) > 0.6 ? Math.sign(dx) : 0; o.my = Math.abs(dy) > 0.6 ? Math.sign(dy) : 0; if (o.mx) dirX = o.mx;
-      const next = path.slice(k, k + 5), hop = K && S.getG() && m.vy < 1 && !m.dbg.sup && !S.solidAt(m.x, m.y + m.P.head + 1) && !next.some(p => p[1] * C < m.y - 1.5) && !(S.groundAt(m.x + dirX * 3, m.y) > m.y - m.P.hStand - 2);   // hop：谷を渡る間は、落ちないように噴き続ける（頭が天井に着く所では、押し付けて止まるので噴かない）
+      const next = path.slice(k, k + 5), hop = K && S.getG() && m.vy < 1 && !m.dbg.sup && !(S.solidAt(m.x, m.y + m.P.head + 1) && S.groundAt(m.x, m.y) > m.y - 12) && !next.some(p => p[1] * C < m.y - 1.5) && !(S.groundAt(m.x + dirX * 3, m.y) > m.y - m.P.hStand - 2);   // hop：谷を渡る間は、落ちないように噴き続ける（浅い穴の上で頭が天井に着く所では、押し付けて止まるので噴かない）
       if (K && S.getG() && m.dbg.sup && path.length - k > 8 && path.slice(k, k + 8).every(p => Math.abs(p[1] * C - m.y) < 1.5 * C)) o.dash = f % 240 > 4;   // 平らな長い道はローラー
       const apex = K && S.getG() && m.vy > 0 ? m.vy * m.vy / (4 * S.getG()) : 0, yN = m.dbg.sup ? Math.max(m.y, S.groundAt(m.x, m.y) + m.P.hStand - m.P.hip[1]) : m.y,   /* 立った時の高さ（ローラーで腰を落としている間も、平らな道を上りと読まない） */
         up = hop || next.some(p => p[1] * C > yN + apex + 1.5) || !!apex && path.slice(k, k + 32).some(p => p[1] * C > yN + 2 * apex + 1.5), stuck = Math.abs(m.vx) < 1 && o.mx; if (K && S.getG()) { if (m.dbg.sup) { tJ = up || stuck && f % 120 < 60 ? tJ + 1 : 0; if (tJ === 6 && m.fuel < 0.95) tJ = 5; o.jump = tJ > 6; o.jumpPressed = tJ === 7; if (tJ > 60) tJ = 0; } else { o.jump = up; tJ = 0; } }   // 立っている間は 6 f 離してから跳び（燃料が満ちる）、空中では上りの間ずっと噴く
