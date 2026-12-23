@@ -119,7 +119,7 @@ const S3 = (function () {
     else if (k === 0x0E) E.push({ type: 'box', x, y: s.Y(o[2] + 9), hp: 1, hp0: 1, init: s.sc === 'out' ? 1 : 0, sub: o[3] });
     else if (k === 0x3A) E.push(mk('rail', 280, [], { x, y, ph: 'watch', up: 0, art: 's3rail', fr: null }));                                    // レールの発射機
     else if (k === 0x3E) E.push(mk('e3e', 180, [24, 24], { at0: 0 /* $82:A36F：0 で倒れる。検証 513 */, x, y, art: 's3e3e', tx: x, ty: y }));                                       // 敵機
-    else if (k === 0x3C) { const e = mk('door', 360, [-18, 32, -57, 104], { x, y: s.Y(o[2] + 5), art: 's3door', inWall: 1 }); e.box = [s.X(o[1] - 16), s.X(o[1] + 16), s.Y(o[2] - 48), s.Y(o[2] + 58), 0]; s.put(e.box); E.push(e); }
+    else if (k === 0x3C) { const e = mk('door', 360, [-18, 32, -57, 104], { fell: ['shed', 'v32'] /* $82:BE5C・BE60 */, x, y: s.Y(o[2] + 5), art: 's3door', inWall: 1 }); e.box = [s.X(o[1] - 16), s.X(o[1] + 16), s.Y(o[2] - 48), s.Y(o[2] + 58), 0]; s.put(e.box); E.push(e); }
     else if (k === 0x40) { const e = mk('wall', 110, WALL.box(WALL.len0), { x, y, oy: o[2], len: WALL.len0, v: 0, run: 1, fell: 'v32', art: 's3wall', inWall: 1 }); e.box = [x - 11 * PX, x + 11 * PX, y, y - WALL.len0 * PX, 0]; s.put(e.box); E.push(e); }   // 隔壁
     else if (k === 0x42) { const e = mk('plat', 200, [-40, 80, -8, 8], { x, y, fell: 'v32', art: 's3plat', inWall: 1 }); e.box = [x - 40 * PX, x + 40 * PX, y + 8 * PX, y, 2]; s.put(e.box); E.push(e); } // 壊せる足場（$82:BFE8。箱 80×16、耐久力 200）：下からは抜けて上に乗れ、下＋跳ぶでは降りられない（sim.js の箱の 5 番目の値 2。解析 82 の 3.2）。縦穴をふさぐので、壊さないと下へ行けない
     else if (k === 0x44) E.push(mk('drop', 2048, [16, 16], { x, y, inv: 1, ph: 0, pic: 'v3drop' }));                                       // 天井から落ちる物（壊せない。$82:BEB8）
