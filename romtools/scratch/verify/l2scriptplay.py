@@ -13,6 +13,6 @@ for st in sys.argv[3:]:
             p = OT + 120 * n; s = L(p + 40); r = L(p)
             if r != old.get(n): old[n] = r; at[n] = f   # 段の処理（＋0）が替わった f
             for k in q:
-                if prev.get(n, s) >> 16 in range(0x060A, 0x060C) and e.peek16(prev[n]) == 0x1407 and '%02X' % e.peek16(prev[n] + 8) == k: C[k].append('%d: 物%d 段 %06X ＋%d f' % (f, n, r & 0xFFFFFF, f - at[n]))   # 命令の所で 1 f 止まり、次の f に頼む
+                if any(a >> 16 in (0x060A, 0x060B) and e.peek16(a) == 0x1407 and '%02X' % e.peek16(a + 8) == k for a in (prev.get(n, s), *(s - d for d in range(10, 34, 2)))): C[k].append('%d: 物%d 段 %06X ＋%d f' % (f, n, r & 0xFFFFFF, f - at[n]))   # 台本が命令の所にいた次の f か、命令を過ぎてすぐ（台本が替わった f に通った）
             prev[n] = s
     for k in sorted(C): print(st, '音', k, len(C[k]), '回', ' ／ '.join(C[k][:12]))
