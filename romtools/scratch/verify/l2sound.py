@@ -8,11 +8,11 @@ def run(keys, n):
     C = collections.Counter(); F = []
     for f in range(n):
         P16(0x060189A8, 700)
-        for c in range(8): P16(0x06004DB4 + 4 * c, 0xFF)   # 目じるし。頼まれると番号に書きかわる
+        for c in range(8): P16(0x06004DB4 + 4 * c, 0x28)   # 目じるし（優先のいちばん低い番号。前の 0xFF は優先が最高の行を引き、口がふさがっている間の頼みを落とした。検証 415.3）。頼まれると番号に書きかわる
         q0 = [e.peek16(0x06004DD4 + 2 * i) for i in range(16)]; e.step(keys)
         for c in range(8):
             v = e.peek16(0x06004DB4 + 4 * c)
-            if v != 0xFF: C['%02X' % v] += 1; F.append('%d:%02X' % (f, v))
+            if v != 0x28: C['%02X' % v] += 1; F.append('%d:%02X' % (f, v))
         for i in range(16):
             v = e.peek16(0x06004DD4 + 2 * i)
             if v and v != q0[i]: C['行列%02X' % v] += 1
