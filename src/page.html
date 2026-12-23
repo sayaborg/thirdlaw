@@ -385,17 +385,17 @@ const ART = /*ART*/;
       const jet = IMG.vx_shot_v4jet;   // エンジンの噴射の柱（試作 428）：4 通りの絵を 2 f ごとに替え、縦 16 px でくり返す。原作は 1 f おきに出して消す。画面全体に近い白の点滅は目にきついので、その平均の濃さ（半分）で出し続ける【案】
       if (jet && jet.width) for (const e of w.st.eng || []) if (!e.gone) { const c = e.q.col, pw = jet.width / 4, ph = jet.height, k = Math.floor(clockOf(w) / 2) % 4, y1 = Math.min(e.q.top, T + VH); g.save(); g.globalAlpha = 0.5;
         for (let y = Math.max(c[1], Math.floor(T / ph) * ph); y < y1; y += ph) { const h = Math.min(ph, e.q.top - y); g.drawImage(jet, k * pw, 0, pw, h, Math.round((c[0] + 16 - L) * Z), Math.round((y - T) * Z), pw * Z, h * Z); } g.restore(); } }
-  // 地図とは別の割合で動く景色の面：場面の表の欄 far（地形の奥）と front（物より手前。レイノス2 の任務 3 の柱）。居る所 → { pic 絵, bands 帯, run 自動の送り, eye 軸の点 }。居る所は面の状態の欄 far、無ければ main。絵は上下左右に繰り返す。
+  // 地図とは別の割合で動く景色の面：場面の表（ステージ1〜3 は面の表 STAGES）の欄 far（地形の奥）と front（物より手前。レイノス2 の任務 3 の柱）。居る所 → { pic 絵, bands 帯, run 自動の送り, eye 軸の点 }。居る所は面の状態の欄 far、無ければ main。絵は上下左右に繰り返す。
   //  帯 ＝ [画面の始めの行, 横の割合, 足す px, 縦の割合（か折れ線）, 足す px, 横をくり返す長さ]：原作の、行ごとの送りの表と同じ形（tools/make_valken_scenes.py の VFAR）。時計で動く場面は、係が今の帯を面の状態の欄 farAt・frontAt に書く。水の面も空もこの絵の中
   //  軸の点は画面の幅・高さに対する割合（無ければ左上）：その点の地図の px に割合をかけた所が、絵の同じ点に来る。レイノスは tools/make_leynos.py の FAR、レイノス2・ヴァルケンは tools/make_valken_scenes.py の L2FAR・VFAR。絵が無ければ false
-  function plane(kind, L, T) { const s = w.st, tab = s.d[kind]; if (!tab) return false; const { pic, bands, run, eye: [px, py] = [0, 0] } = tab[s.far] || tab.main, im = IMG['far_' + pic], B = s[kind + 'At'] || bands; if (!im || !im.width) return false;
+  function plane(kind, L, T) { const s = w.st, tab = STAGES[stage][kind] || (s.d || {})[kind]; if (!tab) return false; const { pic, bands, run, eye: [px, py] = [0, 0] } = tab[s.far] || tab.main, im = IMG['far_' + pic], B = s[kind + 'At'] || bands; if (!im || !im.width) return false;
       const n = s.f, up = run ? run[1] / run[0] : 0, auto = !run ? 0 : n < up ? run[0] * n * n / 2 : run[1] * (n - up / 2), at = (v, d) => -(((Math.floor(v) % d) + d) % d), a = VW * px, b = VH * py;   // 自動の送り：速さが 0 から増え、限りで一定になる
       const go = (v, k, c) => { if (!Array.isArray(k)) return (v + c) * k - c; const i = Math.max(1, k.findIndex((q, j) => j && (v < q[0] || j === k.length - 1))), [p, q] = [k[i - 1], k[i]]; return p[1] + (v - p[0]) * (q[1] - p[1]) / (q[0] - p[0]); };   // 割合、または折れ線
       B.forEach(([y1, kx, x0, ky, y0, rep], i) => { const y2 = i + 1 < B.length ? B[i + 1][0] : VH, wide = rep || im.width; if (y2 <= y1) return; g.save(); g.beginPath(); g.rect(0, y1 * Z, VW * Z, (y2 - y1) * Z); g.clip();
         for (let y = at(go(T, ky, b) + y0, im.height); y < y2; y += im.height) for (let x = at(go(L, kx, a) + x0 + auto, wide); x < VW; x += wide) if (y + im.height > y1) g.drawImage(im, 0, 0, wide, im.height, x * Z, y * Z, wide * Z, im.height * Z);
         g.restore(); });
       return true; }
-  const backdrop = (L, T) => { const d = w.st.d; if (plane('far', L, T)) return; if (d.sky) SKY[d.sky](L, T); else R(0, 0, VW, VH, '#000'); };   // 地形の奥：景色の絵、無ければ仮の空、それも無ければ黒（ヴァルケンの場面 10・17）
+  const backdrop = (L, T) => { const d = w.st.d || {}; R(0, 0, VW, VH, '#000'); if (plane('far', L, T)) return; if (d.sky) SKY[d.sky](L, T); };   // 地形の奥：景色の絵、無ければ仮の空、それも無ければ黒（ヴァルケンの場面 17。絵の透明な所も黒）
   // 地図の絵 1 つの道（3 作品で共通。試作 443）：画面の大きさの別の紙に、地図の px のまま put(紙, 左, 上, 右, 下) で描き、書きかわったます（field.js の patch。s.patches の順に、そのあと今だけの分 now）を
   //  抜いてから書きかえ後の絵を置き、まとめて画面へ写す。抜けたままの所は、奥の景色が見える（原作と同じ）
   let mapCv = null;
@@ -413,14 +413,11 @@ const ART = /*ART*/;
       if (im && im.width) {}
       else for (const r of w.st.d.rects) { const y0 = r.length > 5 ? Math.min(r[5], r[6]) : r[1]; if (r[2] > L && r[0] < L + VW && r[3] > T && y0 < T + VH) R(r[0] - L, y0 - T, r[2] - r[0], r[3] - y0, '#3d4650'); }
       if (w.st.lineY !== undefined) { R(0, w.st.lineY - T, VW, 2, '#ff4040'); R(0, w.st.lineY - T + 2, VW, VH, 'rgba(255,64,64,0.18)'); } }   // 3 面目の危険な線。絵が無い場面は当たりの形を塗る
-  function bgS1() { // ステージ1：奥の景色（横は手前の 1/64、縦は 1/2 で送る。絵 bg2 の左上が送り 0・0）と、手前の面
-    const s = w.st, CL = s.camL, CT = s.camT, im = IMG.bg2, h2 = Math.max(0, 18 + (CL - 1267) / 64), v2 = Math.max(0, 29 + (CT - 60) * 0.5);
-    g.drawImage(im, Math.round(-h2 * Z), Math.round(-v2 * Z), im.width * Z, im.height * Z);
+  function bgS1() { const CL = w.st.camL, CT = w.st.camT; backdrop(CL, CT);   // ステージ1
     mapDraw(CL, CT, (c, X0, Y0) => c.drawImage(IMG.bg1, S1MAP.W - IMG.bg1.width - X0, -Y0));
   }
-  function drawBg2() { // ステージ2：星と、マップの絵（前半は左 2048 px を 3 回、そのあと全体）
-    const s2 = w.st, L = s2.camL, T = s2.camT;
-    for (let k = 0; k < 70; k++) { const x = ((k * 7919 % 997) / 997 * 512 - L * 0.08) % 512, y = (k * 104729 % 991) / 991 * VH; R((x + 512) % 512 - 128, y, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); }
+  function drawBg2() { // ステージ2：マップの絵（前半は左 2048 px を 3 回、そのあと全体）。〔訂正 試作 448〕奥の景色は、前は原作に無い乱数の星だった
+    const s2 = w.st, L = s2.camL, T = s2.camT; backdrop(L, T);
     const im = IMG.s2bg; if (!im || !im.width) return;
     const put = (off, w0) => { const sx0 = Math.max(0, Math.floor(L - off)), sx1 = Math.min(w0, Math.ceil(L - off + VW)); if (sx1 <= sx0) return;
       g.drawImage(im, sx0, Math.floor(T), sx1 - sx0, VH, Math.round((off + sx0 - L) * Z), Math.round((Math.floor(T) - T) * Z), (sx1 - sx0) * Z, VH * Z); };
@@ -467,12 +464,8 @@ const ART = /*ART*/;
       if (!best || Math.abs(e) < best[0]) best = [Math.abs(e), i, h, v]; } });
     return SP(name, x, y, best[1], !!best[2], 0, !!best[3]);
   }
-  function drawBg3() { // ステージ3：遠景（外は地球でほぼ止まっている、中は壁の模様でカメラの 1/2 で動く）、手前の面、通路のミサイル（原作は遠景の面に描かれ、手前の面より前に出る）
-    const s = w.st, L = s.camL, T = s.camT, out = s.sc === 'out';
-    if (out) for (let k = 0; k < 70; k++) { const x = ((k * 7919 % 997) / 997 * 512 - L * 0.05) % 512, y = (k * 104729 % 991) / 991 * VH; R((x + 512) % 512 - 128, y, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); }
-    const b2 = IMG[out ? 's3outBg2' : 's3inBg2'];
-    if (b2 && b2.width) { const h = out ? 0 : Math.round(L / 2), v = out ? -4 : Math.round(T / 2), ox = -(((h % 512) + 512) % 512), oy = -(((v % 256) + 256) % 256);
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) g.drawImage(b2, (ox + i * 512) * Z, (oy + j * 256) * Z, 512 * Z, 256 * Z); }
+  function drawBg3() { // ステージ3：奥の景色、手前の面、通路のミサイル（原作は遠景の面に描かれ、手前の面より前に出る）
+    const s = w.st, L = s.camL, T = s.camT, out = s.sc === 'out'; backdrop(L, T);
     const b1 = IMG[out ? 's3outBg1' : 's3inBg1'];
     if (b1 && b1.width) mapDraw(L, T, (c, X0, Y0) => c.drawImage(b1, -X0, -Y0));
 

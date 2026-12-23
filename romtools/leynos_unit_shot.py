@@ -7,7 +7,7 @@ from leynos_watch import watch, bot_right, w16, s16
 import mdgfx
 BH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original', 'sprites', 'leynos', 'byhandler'); W, H = 112, 96
 TAKE = [('6b', 0x33F0, 1, 'st_scene6b.bin'), ('7in', 0x50B8, 2, 'st_s7_far.bin')]   # 場面・処理・見本の番号・状態
-pal = lambda m: [tuple((w16(m, 0xFA80 + 2 * i) >> b & 7) * 36 for b in (1, 5, 9)) for i in range(64)]   # 色の表は主記憶の $FFFA80〜（leynos_spr.py と同じ）
+pal = lambda m: [tuple((w16(m, 0xF980 + 2 * i) >> b & 7) * 36 for b in (1, 5, 9)) for i in range(64)]   # 色の表は主記憶の $FFF980〜（leynos_spr.py と同じ）
 red = lambda im: sum(1 for p in im.getdata() if p[3] and p[0] > 150 and p[2] < 60)   # 炎と爆発の色（赤〜黄）の px
 for sc, h, i, st in TAKE:
     got = []

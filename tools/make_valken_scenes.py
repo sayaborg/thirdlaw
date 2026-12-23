@@ -20,12 +20,12 @@ NAMES = {4: '3 アーク・ノバ（外壁・エンジン）', 5: '4 大気圏�
 #  原作の係（$86:E8B5〜$86:EC7A）が毎 f 書く、行ごとの送りの表（$7E:1ECA〜）と同じ形。割合はプログラムの値で、実機の表の値とも合う（romtools/valken_far.py が出す）。
 #   9・11 は 1/64 と 1/4（$86:EAF4。9 は本当は画面の動いた量の合計 ÷ 64）、12・13 は 1/64 と 1/2（$86:EC2B）、14・15 は横 1/4・縦は途中だけ 1/2（$86:EC3D）、16 は 1/2・1/3（48 px ごとにくり返す）・1/4・1/6・1/8（$86:EA9F）、
 #   7 は止まった空と 1/8（$86:E9F3。足す量は下の FAR7）、4 は止まっている（$84:EC40）、6 は止まった山（$86:E9E3。帯 167〜 の手前の岩は横がカメラと同じ $19CC＝地面で、機体より前に見えるので、下の VFRONT）。blast は噴煙が立ったあと。
-#   5・8 は時計で動くので、送りは場面の係（vscene.js）が s.farAt に書く。10（洞窟）はほぼ黒なので持たない。17 の BG2 はボスの体
+#   5・8 は時計で動くので、送りは場面の係（vscene.js）が s.farAt に書く。10 は洞窟の奥（横 1/16・縦 1/4。検証 410.2。〔訂正 試作 448〕前は「ほぼ黒」として持っていなかった。腕の機械が出ている間、原作は奥の面を腕の絵に使うので洞窟は見えないが、試作は出したままにする【案】）。17 の BG2 はボスの体
 HALL = [[0, -449], [448, -1], [704, 127], [960, 383]]
 FAR7 = 1188   # 場面 7 の奥の景色に足す横の px（$7E:1EC2。プ＋実）：始まりの飛んでいる間、画面の係 $82:B61D が毎 f 1 ずつ足し、操作が戻る時に 1188 で止まる（場面のあいだ変わらない。状態 st_s7_x・st_sc07_boss など）。試作は飛ぶ間も止まったあとの値
 VFAR = {4: {'main': {'pic': 'v04', 'bands': [[0, 0, 0, 0, 0]]}}, 5: {'main': {'pic': 'v05a', 'bands': []}, 'low': {'pic': 'v05b', 'bands': []}},
         6: {'main': {'pic': 'v06', 'bands': [[0, 0, 0, 0, 0]]}, 'blast': {'pic': 'v06b', 'bands': [[0, 0, 0, 0, 0]]}}, 7: {'main': {'pic': 'v07', 'bands': [[0, 0, 0, 0, 0], [100, 1 / 8, FAR7, 1 / 16, 0], [186, 1 / 8, FAR7, 0, 0]]}},
-        8: {'main': {'pic': 'v08', 'bands': []}}, 9: {'main': {'pic': 'v09', 'bands': [[0, 1 / 64, 0, 0, 0], [100, 1 / 4, 0, 0, 0]]}}, 11: {'main': {'pic': 'v11', 'bands': [[0, 1 / 64, 0, 0, 0], [100, 1 / 4, 0, 0, 0]]}},
+        8: {'main': {'pic': 'v08', 'bands': []}}, 9: {'main': {'pic': 'v09', 'bands': [[0, 1 / 64, 0, 0, 0], [100, 1 / 4, 0, 0, 0]]}}, 10: {'main': {'pic': 'v10', 'bands': [[0, 1 / 16, -1, 1 / 4, 0]]}}, 11: {'main': {'pic': 'v11', 'bands': [[0, 1 / 64, 0, 0, 0], [100, 1 / 4, 0, 0, 0]]}},
         12: {'main': {'pic': 'v13', 'bands': [[0, 1 / 64, 0, 0, 0], [108, 1 / 2, 0, 0, 0]]}}, 13: {'main': {'pic': 'v13', 'bands': [[0, 1 / 64, 0, 0, 0], [108, 1 / 2, 0, 0, 0]]}},
         14: {'main': {'pic': 'v14', 'bands': [[0, 1 / 4, 0, HALL, 0]]}}, 15: {'main': {'pic': 'v14', 'bands': [[0, 1 / 4, 64, HALL, 0]]}},
         16: {'main': {'pic': 'v16', 'bands': [[0, 1 / 2, 0, 0, 0], [43, 1 / 3, 0, 0, 0, 48], [59, 1 / 4, 0, 0, 0], [69, 1 / 6, 0, 0, 0], [76, 1 / 8, 0, 0, 0]]}}}
@@ -33,13 +33,15 @@ VFAR = {4: {'main': {'pic': 'v04', 'bands': [[0, 0, 0, 0, 0]]}}, 5: {'main': {'p
 #  E1FF は自機の中心から 19 px 下（自機の ＋10）で測るが、地面に立つ自機の足もとは中心の 27 px 下（実：中心 181・地面 208）。同じ足もとで測ると、足場の上は 16 ＋ 8 ＝ 24（絵の甲板の上の面とも合う）
 DECK = [168, 240, 24, 16]
 # 物より手前の景色（形は VFAR と同じ）：場面 6 の岩。母艦が降りてくる間は、係が今の帯を s.frontAt に書く（地図は母艦に付いているので、地面の方が動いて見える）
+# ステージ1〜3 の奥の景色：帯は面の表（src/game.js の STAGES の欄 far）。絵のファイルの名前だけ
+VSTAGE = {'v00': 'valken_far_00', 'v01': 'valken_far_01', 'v02': 's3_out_bg2', 'v03': 's3_in_bg2'}
 VFRONT = {6: {'main': {'pic': 'v06r', 'bands': [[0, 1, 0, 0, 0]]}}}
 def clear(png):
     """地図の絵の「何も無い所」の色（romtools/extract_all.py が塗った 40,24,56。原作のどの色の表にも無い）を透明にする"""
     a = np.array(Image.open(io.BytesIO(png)).convert('RGBA')); a[(a[..., :3] == (40, 24, 56)).all(-1)] = 0; b = io.BytesIO(); Image.fromarray(a).save(b, 'PNG', optimize=True); return b.getvalue()
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
 for k in [k for k in art if k.startswith('far_v')]: del art[k]
-for k in sorted({q['pic'] for V in (VFAR, VFRONT) for t in V.values() for q in t.values()}): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/valken_far_%s.png' % k[1:]), 'rb').read()).decode()
+for k in sorted({*VSTAGE, *(q['pic'] for V in (VFAR, VFRONT) for t in V.values() for q in t.values())}): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/%s.png' % VSTAGE.get(k, 'valken_far_' + k[1:])), 'rb').read()).decode()
 for n, name in NAMES.items():
     A = np.load(os.path.join(sc, 'scene_%02x_attr.npy' % n)); H, W = A.shape; q = info[str(n)]
     cy = q['cam'][1] - 65536 if q['cam'][1] > 32767 else q['cam'][1]

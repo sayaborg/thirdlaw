@@ -29,7 +29,6 @@ import glob, os
 FILES.update({'shot_' + os.path.basename(f)[:-4]: 'shots/' + os.path.basename(f)[:-4] for f in sorted(glob.glob('assets/original/sprites/shots/*.png'))})   # 敵の弾（romtools/valken_shots.py）
 for name, key in FILES.items():
     im = left(name, Image.open('assets/original/sprites/%s.png' % key).convert('RGBA')); b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size)
-b = io.BytesIO(); Image.open('assets/original/bg/valken_far_00.png').save(b, 'PNG'); art['bg2'] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()   # ステージ1 の奥の景色（romtools/valken_far1.py）
 # 地図の絵の一部として描かれる物（種類 00：処理 $82:F5F5 は絵を出さず、壊れると地図を書きかえる。解析 58）。重ねて四角を描かないよう、透明な 1 px を当てる
 for name in ('v7barrel', 'v11bat', 'v8part'):   # v8part：シャトルの部品も BG の一部（解析 58 の 6 章）
     b = io.BytesIO(); Image.new('RGBA', (1, 1), (0, 0, 0, 0)).save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
