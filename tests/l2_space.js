@@ -14,6 +14,11 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
 { const { w, s } = near(25, 'r15', -120); let e = null, msl = [], phases = new Set(), vmax = 0;
   run(w, 60 * 30, () => { e = e || s.act.find(q => q.h === 'r15'); for (const q of s.act) if (q.h === 'msl' && !msl.includes(q)) msl.push(q); for (const q of msl) { phases.add(q.ph); vmax = Math.max(vmax, Math.abs(q.vx), Math.abs(q.vy)); } return msl.length >= 5 && msl.slice(0, 5).every(q => q.ph === 'home'); });
   say(msl.length >= 5 && phases.has('push') && phases.has('home') && vmax <= 4.5 + 1e-9, '宇宙の大きい敵：誘導弾 ' + msl.length + ' 発、動きの段 ' + [...phases].join('・') + '、速さの最大 ' + vmax.toFixed(2) + ' px／f'); }
+{ // 1b. 宇宙の大きい敵は、前と体を傷を受けない箱が覆い、効くのは後ろだけ（検証 534.2。実：前から 25〜42、後ろから 1249〜1320）。箱は本体が倒れて 7 f 後に消える
+  const P = S.gameUnits('l2').px, hurt = side => { const { w, s } = near(25, 'r15', -120); let e = null; run(w, 600, () => (e = s.act.find(q => q.h === 'r15')) && e.parts); const hp = e.hp, sh = e.parts[0].hp, q = S.L2WPN['MG-120'];
+    for (const f of [1, -1]) { const x = e.x + side * f * 60 * P; e.vx = 0; e.ph = 1; if (e.face === f) for (let i = 0; i < 6; i++) { w.shots.push({ x, y: e.y, vx: -side * f * 16 * P * 60, vy: 0, life: 1, big: 0, own: 1, pw: q.pw, pt: q.pt, wdB: q.bd, age: 0, eJ: w.dmgJ }); run(w, 1); } }
+    run(w, 6); return { w, e, d: hp - e.hp, b: sh - e.parts[0].hp }; }, a = hurt(1), b = hurt(-1), k = b.e.parts[0]; b.e.hp = 0; let n = 0; run(b.w, 30, () => { if (k.hp > 0 && b.w.enemies.includes(k)) n++; });
+  say(a.d === 0 && a.b === 0 && b.d > 0 && n === 6, '宇宙の大きい敵：前から撃った傷 ' + a.d + '、後ろから ' + b.d.toFixed(0) + '、体の箱が消えるのは本体が倒れて ' + (n + 1) + ' f 目（原作 7）'); }
 { const { w, s } = near(26, 'r16', -150); let e = null; const sp = {};
   run(w, 60 * 20, () => { e = e || s.act.find(q => q.h === 'r16');   /* 〔試作 295〕自機は止まる（敵はいつも自機の方へ流れるので離れて消えない。前は横 150 px について行った） */ for (const q of w.shots) if (!q.own && !q.s16) { q.s16 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } });
   say(e && e.hp0 === 4000 && sp[6] >= 7, '任務 6 の耐久力 10000 の機体：耐久力 ' + (e && e.hp0) + '（原作 4000）、弾（px／f：数） ' + JSON.stringify(sp)); }

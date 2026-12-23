@@ -845,6 +845,7 @@
 - **試作 216**（2026-12-16。解析 82 の 3 章）：ステージ3 の 44・42・48・4A と場面 12 の 62。地形の箱の 5 番目の値 2（降りられないすり抜け足場）、立った足の床が無くなると離れる決まり（sim.js の ST）、弾の `emerge`。歩兵は `S3.INF`・`S3.infStep` を共にする。
 - **試作 217**（2026-12-16。解析 83）：`vscene.js` の `K78`・`K7A`・`K17`、場面 17 の動く部品の動き `tow`（突きと 2 段目が共にする）。
 - **試作 218**（2026-12-16。K の問い「自機の当たり判定は胴体の大きさに合わせるか」→ 胴体の形から作る方針）：`bodyHit`・値の `head`。敵の機体は `EN_BOX` の決まった箱をやめ、自分の値の組の胴体で当たる。`handoff/hitbox-body-20261216.md`。
+- **試作 577**：レイノスの顔の絵の番号は、話し手の番号 − 1（`romtools/leynos_faces.py`）。レイノス2 の本体に付く部品は `src/l2scene.js` の `partsNew`・`partsAt`（R11 と R15）。
 - **試作 576**：長い敵の体は `src/vscene.js` の `wormBody`、絵は `romtools/valken_shots.py` の `worm10`。場面 7 の艦は `ENTER` の `DECK7`、絵は `romtools/valken_open12.py`。
 - **試作 575**：始まりの画面は表 `ENTER` の ride の欄 `eye`（`src/stage1boss.js` の `cam`）、壁の切れはしは欄 `scrap` と `TRAIL.hull`。
 - **試作 574**：場面 9 の雪は `src/vscene.js` の `S9.burst`、計器の赤は `src/page.html` の `LOOK` の欄 `gauge`。
