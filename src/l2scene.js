@@ -119,7 +119,7 @@
     // 歩く機体の別種（$060A2BB4。レイノス2 解析 58 の 2・5 章、検証 36.2・37 章。プ＋実）：R1 の始めの処理 $060A1D50 は、難しさ（$002FFC00）が 4 以上ならこの別種へ飛ぶ。だから GL 4・5 では R1 の置き場所と「種類 17」が出す物が全部これになる（L2E）。
     //  耐久力 300（R1 は 200）。点と倒した量は R1 と同じ。撃つのは誘導弾だけ（R1 の弾は撃たない。検証 36.2 でプ）。
     //  動き（検証 37.1。プ）：選ぶたびに自機の側を向き、印で 2 つを交互に選ぶ（始めは走る）。歩く ((乱数 & 3)＋1)×60 f、自機の側へ。走る (乱数 & 127)＋53 f、向いている側へ（ダッシュの入力）。どちらも毎 f 1/256 で跳ぶ（走る間は走りながら跳ぶ）。
-    //   跳ぶ：構え 8 f → 上がる 22〜38 f → 落ちて着地 8 f。走りながら跳ぶ：構え 5 f → 上がる 22〜32 f → 落ちる（長さは実測の幅【推定】）。跳んだあとは選ぶへ【推定】。原作の速さ（歩く 0.625・走る 2.5 px／f）は機体の物理で出す（速さを合わせるのは段階 4・5）。
+    //   跳ぶ：構え 8 f → 上がる → 落ちて着地。走りながら跳ぶ：構え 5 f → 上がる → 落ちる。上がる長さは、縦の始めの速さの 4 組（L2LEG の jv・rv）から決まる（検証 145.3・431.1）。原作の速さ（歩く 0.625・走る 2.5 px／f）は機体の物理で出す（速さを合わせるのは段階 4・5）。
     //   止まる 41 f は走りの 2.5 px／f から 1/16 ずつ落ちる長さと読める（物理の減速が受け持つ）
     //  誘導弾（$060A2D94・$060A2DD8。検証 37.2）：待つ（表の待つ f）→ 自機が前にいれば、8 f おきに表の発数だけ撃つ → 待つ。出る所は前へ 8 px、縦は姿の絵の縦のずれ − 7 px（姿ごとに違う）。検証 81・372.2（実）：歩く姿 $060A2F18 は 34 px 上、速い移動 $060A2FDC と走りながら跳ぶ姿 $060A3230 は 25 px 上、立って跳ぶ間 jup・fall は 36 px 上。試作は操縦者の段 ph から表 R1B.mslY で引く（着地 land は絵のこまで変わるので歩く姿と同じにしてある。速い移動の始めの 1 こまだけ 22 px 上なのは入れていない）。威力は MSLPW.big（当たり 528・爆発 42、爆発の点 ±8）。
     //   表 $06039BDE（難しさ 0〜5）：発数・待つ f・曲がる間
@@ -514,7 +514,7 @@
   const R12 = [{ hum: 'd1', fell: L2STAY, ...R14GUN[2], h: 'r14' }, { hum: 'd2', h: 'r2', turn: GLT.r2.turn, lim: L2LIM.duel2, rec: '06039218', root: HVG.root, burst: HVG.at }, { hum: 'd3', ...R9.gun, msl: { ...R9.gun.msl, n: 6 } },
     { hum: 'd4', ...GLT.d4, every: 14, line: GLT.d4.msl, pw: MSLPW.duel4, msl: null, root: 26, at: [16, 4], lim: [-168, 168], toss: 1, hov: GLT.d4.hov }, { hum: 'd5', fell: L2STAY, ...GLT.d5, arFire: 33, every: 32, rec: '06039290', root: 25, at: [12, 1], lim: [-240, 204] }];   // h：種類の名前（遠くで消えた時の罰点の表 L2PEN.m を引く鍵 e.hk）。hum：足の段の行（下の HUM.d1〜d5）。1 人目の銃は R14 の銃そのもの（型 2 の行。検証 203・204・207）。
   //  3 人目（検証 222）：cool＝撃った時に足の段の数え q.cool に入れる値（撃ってから 123 拍は近くの打撃をしない）。msl＝2 つ目の銃（every 拍ごとに誘導弾 n 発をいっしょに。足もとから前 at[0]・上 at[1] px。威力は 1 人目と同じ 528＝MSLPW.r14。実の間 603 f）
-  //   近くの段（足の段 near）の間は、銃も 2 つ目の銃も数えを進めない（原作 $060A1D74。数えは e.gt）
+  //   近くの段（足の段 near）の間は、銃も 2 つ目の銃も数えを進めない（原作 $060A1D74。数えは e.gc）。構える段 guard の間は 1 つ目の銃だけ止まる
   //  検証 332.3（プ＋実）：3〜5 人目と任務 2 の最後の敵の銃は同じ形の係で、行だけが違う：待つ wait＋1 f → 撃つ段 len＋1 f（始めと every f おきに 1 発）→ 切りかえ 2 f（撃つ回り l2cyc）。
   //   2 つ目の銃（msl）は待つ msl.wait＋1 f → 撃つ 1 f → 切りかえ 1 f。
   //   腕（e.arm）は毎 f、足もとどうしの向き（範囲 lim）へ turn/1024 周まで寄る。弾と誘導弾は腕の向きへ、点 at（前・下 px）を腕の向きで回して胴の中心に足した所から出る（プ：$060A2020・$060A5F38・$060A7A48）
@@ -527,18 +527,20 @@
     if ((e.arm += Q.up) < Q.to) return;   // 空きが無い間は、腕を上げ続けて待つ（$060A5E90。プ）
     if (kidPut(s, w, mk('l2fly', 1, [Q.box, Q.box], { x: e.x, y: e.y + Q.up0 * PX, ly: 1, col: '#5a5a4a', k7: 100, h: Q.kid, vart: 'l2_d4t', ar: Q.ar, age: 0, pts: 0, glw: 0, vx: f * (Math.abs(me.x - e.x) / PX / Q.div + Q.v0), vy: -Q.vy }))) e.toss = 'back'; };
   // 4 人目の頭の上に浮く砲（$060342B8。検証 333.4。プ＋実）：相手の lo px 上に付いていて、撃たれない（箱を持たない。プ）。T f しまい、T f 出すのをくり返す（T は難しさの行 hov）。
-  //  出ると 1 f に v px ずつ hi px 上まで上がり、着いた次の f と、そのあと every f おきに、左右 side px の 2 つの砲から 1 発ずつ。砲は別々に自機をねらい、1 f に turn まで回る。弾は砲の向きへ fwd px 前から（記録 19）。絵は page.html の LAYERS（試作 430）。相手が倒されると消える【推定】
+  //  出ると 1 f に v px ずつ hi px 上まで上がり、着いた次の f と、そのあと every f おきに、左右 side px の 2 つの砲から 1 発ずつ。砲は別々に自機をねらい、1 f に turn まで回る。弾は砲の向きへ fwd px 前から（記録 19）。絵は page.html の LAYERS（試作 430）。相手が倒れて逃げる間も撃ちつづけ、相手が消えると消える（$06034338。プ＋実：romtools/scratch/verify/l2duel4fleegun.py）
   //  砲そのものは自機の武器 S-COBRA と同じ物（sim.js の SCOBRA・cobraStep。試作 447）。高さは相手の足もとから（実）
-  const hovStep = (s, w, e, T) => { if (e.down) { if (e.hov) { w.deco.splice(w.deco.indexOf(e.hov), 1); e.hov = null; } return; }
+  const hovStep = (s, w, e, T) => { if (e.hp <= 0) { if (e.hov) { w.deco.splice(w.deco.indexOf(e.hov), 1); e.hov = null; } return; }
     const h = e.hov || (w.deco.push(e.hov = A.cobraNew(e, A.SCOBRA.span)), e.hov); h.n = (h.n || 0) + 1; let out = h.out; if (h.n > T) { h.n = 1; out = !out; A.seOut(w.m, '16'); }
     A.cobraStep(h, out, [e.x, e.y], (i, x, y) => { const me = l2me(w.m); return l2rel(me[0] - x, me[1] - y, 1); }, (x, y, u) => l2fire(w, '06039268', x, y, u, 1, [A.SCOBRA.fwd, 0])); };
   const suitGun = (s, w, e, q) => { const m = w.m, P = e.plan, g = glOf(w, e), f = P ? P.face : e.face || 1, fy = e.y, oy = fy + q.root * PX, burst = !!P && P.ph === 'burst';
     if (q.hov) hovStep(s, w, e, q.hov[g]);
-    if (e.down) return; if (e.toss) { tossStep(s, w, e, f); return; } const me = l2me(m), want = q.burst && !burst ? 0 : sight(me, e.x, l2eye(e), f, q.lim); e.arm = armTo(e.arm || 0, want, q.turn[g]);   // 撃つ組を持つ相手（2 人目）は、組の外では腕を前へ戻す（強い機体と同じ）
+    if (e.hp <= 0 || P && P.ph === 'wreck') return;   // 倒れて残る 5 人目は撃たない（$060A7AF8 が毎 f 銃を始めに戻す。検証 224.1）。逃げる 4 人目は消えるまで撃つ
+    if (e.toss) { tossStep(s, w, e, f); return; } const me = l2me(m), want = q.burst && !burst ? 0 : sight(me, e.x, l2eye(e), f, q.lim); e.arm = armTo(e.arm || 0, want, q.turn[g]);   // 撃つ組を持つ相手（2 人目）は、組の外では腕を前へ戻す（強い機体と同じ）
     if (q.burst) { if (burst) l2fire(w, q.rec, e.x, oy, e.arm, f, l2spot(s, q.burst)); return; }   // 足の段 burst の間、毎 f 1 発（長さは HUM.d2.burst）
     if (P && P.ph === 'near') return;   // 近くの打撃の段の間は、銃も 2 つ目の銃も数えを進めない（腕は回る。原作 $060A1D74）
     const M = q.msl, C = e.gc || (e.gc = [{}, {}]);
     if (M && l2cyc(C[1], { wait: M.wait[g] + 1, len: 1, sw: 1 }) >= 0) for (let i = 0; i < M.n; i++) l2msl(s, w, e.x + f * M.at[0] * PX, fy + M.at[1] * PX, f, M.turn, MSLPW.r14);
+    if (P && P.ph === 'guard') return;   // 構える間は 1 つ目の銃だけが止まる（r10＋3 が 3。$060A1EAA・$060A2126。プ）
     const k0 = C[0].k, on = l2beat(C[0], q.wait[g], q.len[g], q.every);
     if (q.arFire) e.arNow = C[0].k >= 0 ? q.arFire : null;
     if (q.toss && k0 >= 0 && C[0].k < 0 && P && P.vx === 0 && Math.abs(me[1] - l2eye(e)) < TOSS.near * PX) e.toss = 'up';   // 1 回りの終わり
@@ -965,7 +967,7 @@
   //  hitJump：検証 211・210（プ＋実）：r11＋5 の下 2 ビットは撃たれた強さで、立つのは撃たれた反応の数えが残っている間（e.r4 > 0。上の l2harm）。立つ段でそれが立つと跳ぶ（試合の 1・4・5 人目。4・5 人目は立つ段 $060A60AC・$060A7D48 の間の毎 f の処理 $060A5D24・$060A7934。1 人目は R14 系として検証 211 の並びにある）。跳び方は選ぶ時の跳ぶと同じ（jump）。
   //   R26 系・R32（味方）の立って待つ段も同じ分かれを持つが、任務 5・6 の味方の動きは段階 5 の作業の受け持ちなので、行 r26・r32 には付けていない
   //  検証 355.1（プ＋実）：撃たれた時の割りこみは行の欄 onHit { ph：見る段, to：移る段 } 。3 人目は立つ・歩く間に撃たれると構える guard：in 拍で構え終わって装甲が ar になり（どの弾も傷 0）、
-  //   撃たれた反応の数えが 0 になるまで続け、out 拍で戻って装甲も戻り、すぐ跳ぶ。構える間は動かない・銃の数えは進むとした【推定】。任務 2 の最後の敵 R9 は種類が違い、この段は使わない
+  //   撃たれた反応の数えが 0 になるまで続け、out 拍で戻って装甲も戻り、すぐ跳ぶ。構える間は動かず、1 つ目の銃の数えは止まり、2 つ目の銃（msl）の数えは進む（上の suitGun）。任務 2 の最後の敵 R9 は種類が違い、この段は使わない
   //  jump の中の段の名前の欄：その段から跳ぶ時だけ差しかえる値。vx null は今の横の速さのまま（検証 356.1）
   // 噴いて浮く段の値（どの機体も同じ道具 $06032D5C。検証 325.1。プ＋実）：[上への加速 px／f², 上への上限 px／f, 横の上限 px／f]。横の加速はどれも 3/16。値を借りずに、行の名前で引く。len：続く長さは (乱数 & len) f
   //  r26：味方 R26・R27・R30・試合 4 人目。r9：R9・R14 の地面の段・試合 1・3 人目。d5：試合 5 人目
@@ -1000,10 +1002,10 @@
   const DUEL0 = { ...HUM0, foe: 'me', look: { pick: 0, stand: 0, walk: 0, rise: 0, fall: 0, thrust: 63, on: ['dash', 'jump'] }, lift: 0, order: {}, gun: null };
   HUM.d1 = { ...DUEL0, seDash: '13', look: { stand: 63, thrust: 63, on: ['walk', 'creep', 'dash', 'jump'] }, pset: 'l2duel1', onHit: { ph: ['stand'], to: 'jump' }, pick: ['stand', 'walk', 'dash', 'jump'], probe: null, stand: [127, 0, 1], walkLen: [127, 0, 1], v: 12 / 16, back: 1, vmax: 46 / 16, dash: { len: [127, 53], a: 1 / 16, dec: 1 / 16, stop: 8 },
     jump: { ...HUM0.jump, crouch: 19 }, toAir: [1 / 8, 1 / 8, 0], thrust: flo('r9', 255), land: [8, 18], landTo: 'stand' };   // 構え 19 拍・着地 8／18 拍（実。検証 225・226）
-  // 2 人目（検証 31・230。）：撃つ burst（60 拍、銃は R12[1]）→ 選ぶは alt の 2 つを交互（待つ＝向いている方へ速く dash (乱数 & 127)＋53 拍、1 f に 2/16 ずつ 3 px／f まで → 歩く ((乱数 & 3)＋1)×60 拍、12/16 px／f で自機の側へ）。
+  // 2 人目（検証 31・230。）：撃つ burst（60 拍、銃は R12[1]）→ 選ぶは alt の 2 つを交互（速く＝向いている方へ速く dash (乱数 & 127)＋53 拍、1 f に 2/16 ずつ 3 px／f まで → 歩く ((乱数 & 3)＋1)×60 拍、12/16 px／f で自機の側へ）。
   //  歩き・速くの間は毎 f hop（1/128）で跳ぶ。歩きから跳ぶと歩きの数えは捨て、着地のあとすぐ撃つ（after）。速くから跳ぶと、着地のあと残りの数えで速くに戻る。速くの数えが尽きると 11 拍止まって（$060A4A30。dash.to 'stop'）撃つ。歩きが尽きても撃つ。段から落ちても着地のあと撃つ（実）。
-  //  構え 19 拍・着地 8／18 拍（実。R14・3 人目と同じ形）。上がったあと浮く段は無い（実の並びに無い：toAir 0）。跳ぶ速さは型 1 の値：歩きから縦 −12〜−5、速くから縦 −8〜−1 で横は今の速さのまま（検証 356.1。プ＋実）。速くの終わりは、1 f に 1/16 px／f ずつ遅くなって（$060A497C。dec）、0 になってから止まる段へ（プ）。始めは待つ側から【推定】
-  HUM.d2 = { ...HUM.d1, seDash: null, look: { pick: 0, on: ['burst', 'jump'] }, pset: 'l2duel2', head: 36, onHit: null, jump: { ...HUM.d1.jump, vy: [7, 12], dash: { vx: null, vy: [7, 8] } }, pick: null, alt: ['dash', 'walk'], walkLen: [3, 1, 60], v: 12 / 16, vmax: 48 / 16, dash: { len: [127, 53], a: 2 / 16, dec: 1 / 16, stop: 11, to: 'stop' },
+  //  構え 19 拍・着地 8／18 拍（実。R14・3 人目と同じ形）。上がったあと浮く段は無い（実の並びに無い：toAir 0）。跳ぶ速さは型 1 の値：歩きから縦 −12〜−5、速くから縦 −8〜−1 で横は今の速さのまま（検証 356.1。プ＋実）。速くの終わりは、1 f に 1/16 px／f ずつ遅くなって（$060A497C。dec）、0 になってから止まる段へ（プ）。始めは歩くから（$060A45D4 が印を 1 にする。プ）
+  HUM.d2 = { ...HUM.d1, seDash: null, look: { pick: 0, on: ['burst', 'jump'] }, pset: 'l2duel2', head: 36, onHit: null, jump: { ...HUM.d1.jump, vy: [7, 12], dash: { vx: null, vy: [7, 8] } }, pick: null, alt: ['walk', 'dash'], walkLen: [3, 1, 60], v: 12 / 16, vmax: 48 / 16, dash: { len: [127, 53], a: 2 / 16, dec: 1 / 16, stop: 11, to: 'stop' },
     hop: 1 / 128, after: 'burst', burst: GLT.r2.shoot, toAir: [0, 0, 0], landTo: null };
   HUM.d3 = { ...HUM.d1, seDash: null, pset: 'l2duel3', onHit: { ph: ['stand', 'walk', 'creep'], to: 'guard' }, guard: { in: 7, out: 23, ar: 9, se: '17' }, jump: { ...HUM.d1.jump, crouch: 14 }, land: [8, 19], pick: ['walk', 'jump', 'creep', 'dash'], v: 10 / 16, creep: 5 / 16, vmax: 44 / 16, nearPh: { se: [4, '17'], box: [56, 24], len: 26, at: 12, box2: [80, 24], hit: { rec: '06039204', up: 28, f: 10 } } };   // hit：近くの打撃（記録 14。足もとから up px 上から前へ、当たっても消えず 1 回だけ。検証 222.2）
   HUM.d4 = { ...DUEL0, pset: 'l2hum', onHit: { ph: ['stand'], to: 'jump' }, pick: ['stand', 'walk', 'walk', 'walk', 'dash', 'dash', 'jump', 'jump'], v: 22 / 16, vmax: 126 / 16, dash: { len: [127, 53], a: 1 / 16, dec: 1 / 16, stop: 8 }, walkEnd: 'step',
