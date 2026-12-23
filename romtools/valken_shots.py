@@ -194,6 +194,19 @@ def snow9(e):
         return im
     strip('v9boss', [pic(leg, lid) for leg in range(3) for lid in range(7)])
 
+def worm10(e):
+    """場面 10 の長い敵（$84:C17B、置き方の表 $83:B5F0、語の表 $83:B67C。プ）：頭 v10wormH・長い節 v10wormA は 16 向き（上から右回り）、丸い節 v10wormB は 1 つ。1 コマ 64×64 px、まん中が物の位置。試作 576"""
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc10_play.bin'), 'rb').read()); P = parse2(e.save()); rom = open(ROM['v'], 'rb').read(); u = lambda a: struct.unpack_from('<H', rom, 0x18000 + a - 0x8000)[0]; s16 = lambda v: v - 65536 if v & 0x8000 else v
+    def pose(kind, d):
+        i, q = u(0xB5F0 + kind + (d & 7) * 2), u(0xB67C + kind + (d & 7) * 2); E = u(0xB5E8 + (d >> 2) * 2); im = Image.new('RGBA', (64, 64)); parts = []
+        while True:
+            x, y, t, c = s16(u(i)), s16(u(i + 2)), u(q), u(q + 2); n = 32 if c & 255 else 16; i += 4; q += 4
+            parts.append((one(P, t ^ E, n // 8), 32 + (-x - n if E & 0x4000 else x), 32 + (-y - n if E & 0x8000 else y)))
+            if c & 0x8000: break
+        for g, x, y in reversed(parts): im.paste(g, (x, y), g)   # 始めの駒が手前
+        return im
+    for name, kind, n in (('v10wormA', 0, 16), ('v10wormH', 16, 16), ('v10wormB', 32, 1)): strip(name, [pose(kind, d) for d in range(n)])
+
 def boss2(e):
     """ステージ2 のボス（試作 573。処理 $82:B060、段の表 $83:9E26）。壊れるごとに、前の部分の駒を組から外し（$82:B154）、駒の絵を読みかえる（$82:950F）ので、st_s2_bossarea で耐久を負にして段ごとの VRAM を取る。
     コマ ＝ 壊れた数 0〜3 × 4 ＋ 傷口の赤の明るさ 0〜3（$7E658C：64 f で 0 → 31 → 0。色の組 4 の 2 番）。192×192 px、まん中が物の位置"""
@@ -404,4 +417,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups(); bits(e); boss2(e); turns(e); show16(e)
+    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups(); bits(e); boss2(e); worm10(e); turns(e); show16(e)
