@@ -98,6 +98,14 @@ def punch(e, lv, cg, n=22):
         if x - ox > 16 and r > 0: [g.putpixel((x - ox + i, 1 + y - oy + j), (*c, 255)) for i in range(-d, d + 1) for j in range(-d, d + 1) if i * i + j * j <= (d + 0.5) ** 2 and 0 <= x - ox + i < 104 and 0 <= 1 + y - oy + j < 34]
         b = Image.fromarray(render2(P, 3, 0x4000, sel=lambda o: o['pal'] == 0 and o['name'] in (0, 8, 0xC, 0xE)), 'RGBA').crop((ox, oy - 1, ox + 104, oy + 33)); g.alpha_composite(b); fr.append(g)
     strip('vpu%d' % lv, fr[:n])
+def mechjet(e):
+    """自機の噴射の光（物の絵 $04C、32×32 px、色の組 2。試作 542）。跳ぶボタンを押し続けて噴いている間、4 f に 1 f だけ出る（場面 10・11・12 で実）。胴の絵 $000 の左上から (−24, ＋8)。コマは光と、何も無い 3 コマ。炎の付け根（絵の左上から (29, 3)）をコマのまん中に置く。"""
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc12_play.bin'), 'rb').read()); F = []
+    for f in range(140):
+        e.step(['B'] if f >= 30 else []); P = parse2(e.save()); q = [o for o in obj_list(P, 3) if (o['name'], o['size'], o['pal']) == (0x4C, 32, 2)]
+        if q: F.append(f); x, y = q[0]['x'], q[0]['y'] + 1; g = Image.fromarray(render2(P, 3, 0x4000, sel=lambda o: o['name'] == 0x4C and o['pal'] == 2), 'RGBA').crop((x, y, x + 32, y + 32))
+    assert {b - a for a, b in zip(F, F[1:])} == {4}, F
+    c = Image.new('RGBA', (64, 64)); c.paste(g, (3, 29)); strip('vjet_rot', [c] + [Image.new('RGBA', (64, 64))] * 3)
 def jet(e):
     """場面 4 のエンジンの噴射の柱（試作 428）。原作は 1 f おきに出して消し、出る f ごとに 4 通りの絵を順に替える。絵は縦 16 px のくり返し。
     自機をエンジンの右へ運んで画面に柱を入れ、画面から取る（見える柱は幅 77 px で、傷の箱（幅 96）の左の端から 16 px の所に始まる。左の端はまっすぐ切れている。エンジン 2 で実）。粉がかぶる所は、くり返しの中で一番多い色にする。"""
@@ -274,4 +282,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e)
+    own(e); mechjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e)
