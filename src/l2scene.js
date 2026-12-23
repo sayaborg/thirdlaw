@@ -385,7 +385,7 @@
   //    腕の回る量 r10＋4（armTurn）は難しさ 0〜5 の表 $06039F42 の 3 行目で 1・1・2・4・8・10／1024 周／f（検証 219。プ＋実：難しさ 3 で 4）。〔訂正 試作 306〕前は読んでいない（1 f で着く大きさ）。
   //    mslTurn（r10＋3）は誘導弾の曲がる間（前の名は turn）
   const R16 = { hp: [4000, 10000], wait: [60, 140, 120, 100, 80, 60], mslTurn: [30, 8, 6, 4, 3, 2], aimN: [20, 2, 2, 3, 3, 4], flow: [32, 8], acc: 3 / 16, vmax: 10, vyAcc: 1 / 16, vyMax: 0.5, stop: 1, pause: [16, 4], still: 7680,
-    pick: 3, fan: [0, 40, -40, 84, -84, 128, -128], ready: 12, after: 144, kid: { hp: 30000, hr: 16, v: 16, fly: 31, dmg: 338, stop: 30, near: 17, open: 512 }, fanAt: [48, 32], sw: 3, aimLim: [-340, 284], aimAt: [24, 0], aimC: [43, 32], armTurn: [1, 1, 2, 4, 8, 10], gunV: 3, msl: [[24, -8], [32, -1], [40, 6]] };
+    pick: 3, fan: [0, 40, -40, 84, -84, 128, -128], ready: 12, after: 144, kid: { hp: 30000, hr: 16, v: 16, fly: 31, dmg: 338, stop: 30, turn: 60, near: 17, open: 512 }, fanAt: [48, 32], sw: 3, aimLim: [-340, 284], aimAt: [24, 0], aimC: [43, 32], armTurn: [1, 1, 2, 4, 8, 10], gunV: 3, msl: [[24, -8], [32, -1], [40, 6]] };
   // flow・pause は [刻み, 段の数]（刻み × 1〜段の数。$060A1E84・$060A1F20）。pick：止まってからくじまでに足す f（止まる段 1・数え終わり 1・くじ 1）。sw：銃を撃ってから数え直すまでに足す f
   //  攻撃 R16ATK（くじ 4 通り。$060A1F84）：n はくじからの f（1〜）、終わったら true。攻撃の間は動かず、7 方向の銃も切れる。〔訂正 試作 398〕検証 376.1（プ＋実）：前は誘導弾をくじの f に、狙い撃ちを流れながら撃ち、子の物体は腕の範囲に切らずに自機へまっすぐ出していた
   //   誘導弾：構え ready の f に 3 発、そのあと after 止まる。狙い撃ち（$060A2110〜$060A2170。検証 171）：数えが 0 まで待つ → 腕の目標（自機への向きを aimLim に切る）→ 腕が着く → 数え aimC[0] → aimC[1] になった f に撃つ、を aimN 回
@@ -400,7 +400,7 @@
       return false; },
     (s, w, e, n) => { const K = R16.kid; if (n === 1) { r16aim(w, e); return false; }
       if (!e.kid) { if (e.arm !== e.aw) return false; const [vx, vy] = l2muz(0, 0, e.arm, e.face, [K.v / PX, 0]);
-        e.kid = mk('l2fly', K.hp, [K.hr, K.hr], { x: e.x, y: e.y, ly: 1, inv: 1, col: '#8a8a9a', k7: 100, h: 'r16b', age: 0, pts: 0, glw: 0, vx, vy, ph: 'fly', t: K.fly, mom: e }); s.act.push(e.kid); w.enemies.push(e.kid); e.arm = e.aw = e.arm + K.open; return false; }
+        e.kid = mk('l2fly', K.hp, [K.hr, K.hr], { x: e.x, y: e.y, ly: 1, inv: 1, col: '#8a8a9a', k7: 100, h: 'r16b', vart: e.vart + 'b', face: e.face, arm: e.arm, age: 0, pts: 0, glw: 0, vx, vy, ph: 'fly', t: K.fly, mom: e }); s.act.push(e.kid); w.enemies.push(e.kid); e.arm = e.aw = e.arm + K.open; return false; }
       if (e.kid.hp > 0) return false; e.kid = null; e.aw = 0; return true; }];
   // l2acc（$06032B88・$06032BB0）：速さ v に向き d × a を足し、±vmax で止める（R16 の横・縦。〔試作 295〕）
   const l2acc = (v, d, a, vmax) => A.clamp(v + d * a, -vmax, vmax);
@@ -716,9 +716,9 @@
       if (live(p112)) { const M = Q.msl, n = M.n[e.tier], c = e.gc[3], j = l2cyc(c, { len: (n - 1) * M.every + 1, wait: () => Math.round(M.wait[e.tier][(c.i = (c.i || 0) + 1) - 1 & 1] * (m.y - p112.y > M.hi * PX ? M.k : 1)) });   // 待ちは 2 つを交互に。自機が上なら短い
         if (j >= 0 && j % M.every === 0) { const a = M.at[n - 1 - j / M.every]; l2msl(s, w, p112.x + e.face * a[0] * PX, p112.y - a[1] * PX, e.face, M.turn[e.tier], MSLPW.r11); } }
       },
-    r16b(s, w, e) { const K = R16.kid, p = e.mom;   // 上の R16 の子の物体（速さは試作の座標の向き）
-      if (e.ph === 'fly') { e.x += e.vx * PX; e.y += e.vy * PX; if (hitMe(s, w, e.x, e.y, K.hr)) { A.hurt(w, K.dmg); e.t = 0; } if (--e.t <= 0) { e.ph = 'stop'; e.t = K.stop; } }
-      else if (e.ph === 'stop') { if (--e.t <= 0) e.ph = 'back'; }
+    r16b(s, w, e) { const K = R16.kid, p = e.mom;   // 上の R16 の子の物体＝撃ち出した腕（速さは試作の座標の向き）。止まっている間に絵が半周する（$060A26B4：1 f に 30／512 周ずつ、目標 ＋$100。実：絵は 180° 回る）
+      if (e.ph === 'fly') { e.x += e.vx * PX; e.y += e.vy * PX; if (hitMe(s, w, e.x, e.y, K.hr)) { A.hurt(w, K.dmg); e.t = 0; } if (--e.t <= 0) { e.ph = 'stop'; e.t = K.stop; e.aw = e.arm + K.open; } }
+      else if (e.ph === 'stop') { e.arm = armTo(e.arm, e.aw, K.turn); if (--e.t <= 0) e.ph = 'back'; }
       else { const dx = p.x - e.x, dy = p.y - e.y, vx = Math.abs(e.vx) * PX, vy = Math.abs(e.vy) * PX; e.x += A.clamp(dx, -vx, vx); e.y += A.clamp(dy, -vy, vy); if ((Math.abs(dx) <= K.near * PX && Math.abs(dy) <= K.near * PX) || p.hp <= 0) { e.hp = 0; e.gone = 1; } } },
     r3b(s, w, e) { r4bomb(s, w, e); },
     r4b(s, w, e) { r4bomb(s, w, e); },
