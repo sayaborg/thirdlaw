@@ -15,4 +15,6 @@ for (const n of ['valken', 'leynos', 'l2'].concat(Object.keys(S.L2BODY).map(k =>
   if (![m.x, m.y, m.vx, m.vy, m.th, m.om].every(isFinite)) { console.log('機体 ' + n + '：1 秒歩かせたら位置か速さが数でなくなった'); ng2++; } }
 S.setWorld(S.G0);
 console.log('機体を選んだあとの値（valken・leynos・l2 とレイノス2 の 8 機。1 秒歩かせる）：' + (ng2 ? 'NG ' + ng2 + ' 件' : 'ok'));
-console.log(ng + ng2 ? 'NG' : 'ok'); if (ng + ng2) process.exitCode = 1;
+// レイノス2 の歩く機体の立つ高さ（足の裏から頭の上まで）と、原作の立ち絵の高さ px（検証 507.2。実）
+let ng3 = 0; for (const [n, h] of [['l2', 37], ['l2r1', 36], ['l2r2', 43]]) { const P = S.PSETS[n], q = (P.hStand - P.hip[1] + P.head) / S.L2_PX, ok = Math.abs(q - h) < 1; if (!ok) ng3++; console.log((ok ? 'ok  ' : 'NG  ') + n + '：立つ高さ ' + q.toFixed(1) + ' px（原作の絵 ' + h + '）'); }
+console.log(ng + ng2 + ng3 ? 'NG' : 'ok'); if (ng + ng2 + ng3) process.exitCode = 1;
