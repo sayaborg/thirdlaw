@@ -143,8 +143,8 @@ const L1 = (function () {
   //  $BD58（e.down）：先に、その点が地形に入るまで 32 px ずつ下げる（画面の縦 256 に届いたら消す）。それから $BD7E
   function out(s, e) { if (!e || e.hp <= 0) return e; const c = () => e.y + (e.cy || 0), row = () => s.my(c()) - s.camT, on = () => under(e, e.x, c());
     if (e.down) while (!on()) { e.y -= 32 * PX; if (row() >= 256) { e.hp = 0; return e; } }
-    while (on()) { e.y += 32 * PX; if (row() < 0) { e.hp = 0; return e; } }
-    if (e.cy) e.y = Math.max(e.y, A.groundAt(e.x, c()));   // 機体の体：見る点が地形の外でも、足もとから中心までの間に床があれば、その床に立たせる（体を地形にめりこませて出すと、押し戻されてはね上がる）
+    //  機体の体：見る点が地形の外でも、足もとから中心までの間に床があれば、その床に立たせる（体を地形にめりこませて出すと、押し戻されてはね上がる）。立たせた所が別の坂の中なら、また押し出す
+    for (let g = e.y; g != null;) { while (on()) { e.y += 32 * PX; if (row() < 0) { e.hp = 0; return e; } } g = e.cy ? A.groundAt(e.x, c()) : e.y; if (g > e.y) e.y = g; else g = null; }
     return e; }
   // 機体の種類の表：1 行に、出る所と初めの速さ（lot：LOT_AT の行。無ければ種類の名前）・値の組 pset・操縦の種類 ptype（操縦者 pilot）・耐久力 hp（原作の値。負になると倒れる＝世界に出す時に ＋ 1）・箱 hb・絵 art・画面の名前 name・自分の動き move・撃つ処理 shoot（下の volley）・着地で止まる land（sim.js の landHold。脚で歩く敵 $557C・$3594 と 6c の番人 $38FE：縦 2.5 px/f をこえて着くと 32 f。検証 356.2・357.1。プ＋実）。書いていない欄は suitO の既定。
   //  出す側は種類の名前だけを渡す（検証 354.8 の【案】）。ほかの面だけの種類は src/leynos.js が足す
