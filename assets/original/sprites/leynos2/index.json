@@ -1401,17 +1401,6 @@
   "votes": {},
   "state": "l2_m6_lastroom（任務 6 の段階を $0601FDB8 に 0x060377B0 と書いて最後の部屋を開いた）+400 f、色の組 4A → 原寸 l2_m6_lastroom.st.gz"
  },
- "m6_boss_arm": {
-  "size": [
-   80,
-   208
-  ],
-  "parts": 2,
-  "scale": 1,
-  "seen": 1,
-  "votes": {},
-  "state": "同上、色の組 49（天井から下がる腕。3 本のうちの 1 本） → 原寸 l2_m6_lastroom.st.gz"
- },
  "m1_boss_60A4190": {
   "size": [
    109,
@@ -1599,5 +1588,38 @@
   "seen": 1,
   "votes": {},
   "state": "l2_m4_escort（romtools/leynos2_boat_art.py）"
+ },
+ "m6_boss_arm_a": {
+  "size": [
+   80,
+   208
+  ],
+  "parts": 1,
+  "scale": 1,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_m6_lastroom の描く命令（romtools/leynos2_arm_art.py）、色の組 24C0"
+ },
+ "m6_boss_arm_b": {
+  "size": [
+   240,
+   156
+  ],
+  "parts": 1,
+  "scale": 1,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_m6_lastroom の描く命令（romtools/leynos2_arm_art.py）、色の組 24C0"
+ },
+ "m6_boss_arm_c": {
+  "size": [
+   224,
+   30
+  ],
+  "parts": 1,
+  "scale": 1,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_m6_lastroom の描く命令（romtools/leynos2_arm_art.py）、色の組 2580"
  }
 }
