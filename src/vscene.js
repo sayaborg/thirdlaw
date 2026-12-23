@@ -296,9 +296,15 @@ const VS = (function () {
   //  先頭の人が消えると会話が出て、wait 後に上へ acc ずつ速くなる。目印が画面の縦 out より上へ抜けると、画面の色が変わる演出（$84:DB5D）が fade 続き、そのあと場面の移る数え next が始まる（fade は実：抜けた f 1134・数えの始め 1279）。この演出は、噴射の柱の色が黒へ寄る（$80:A54B。実：145 f で消える。試作 501）。機体から白い煙も下がる（表 FROST7）。pod：噴射器（ROCKET POD）が、数え from から左の外を 1 f に v px で飛んで来て、fly に自機の背中へ付く（煙は puff f おき。速さと時は実：f 1290〜1322 の画面。試作 503）。fly 後に自機も自動で飛び、画面の横 at へ寄りながら rise で上がる（場面 8 の始まりの動きに続く速さ）
   //  打ち上げの噴射に触れても、原作は傷を受けない（設計の見直し 110。実）
   const SILO7 = { on: 7184, end: 7679, body: [7818, 641] /* 絵のまん中。実（絵と画面の照合。検証 449.2 の画面から）。 */, nose: 434, men: [7928, 616], n: 5, gap: 16, v: 1, gone: 128, wait: 4, acc: 0xF0 / 65536, out: -584, fade: 145, next: 255, pod: { at: [-32, 120], v: [6, 1], hit: 8, end: 240, puff: 2 }, rise: { v: 2.5, top: 40, drift: 78, edge: 245, back: 117 }, hum: '03l', pose: [0, 1, 2, 1], puff: { x: [104, 0x4F], y: 256, vx: 8, vy: [0x580 / 256, 0x3FF / 256], g: 0x3200 / 65536 } };   // puff：打ち上げの間、画面の下の外から毎 f 1 つわく白い煙（$84:D8EB・$82:E600。プ）：横 x［始め, 乱数のビット］から左右へ vx、上へ vy［始め, 乱数の幅］、毎 f g 遅くなる。hum：打ち上げの間続く音（COP $03。止めるのは $76）、pose：走る絵の順（表 $83:9608、8 f ごと）
-  // 飛ぶ機体（場面の係 $82:B697 → 出す $84:AC6D、ひな形 $83:A43F、処理 $82:B880。検証 108。プ＋実）：カメラの縦（$19CE）が arm 以上になったあと go より上へ戻るたびに 1 機。カメラの横（$19CC）が stop（原作の座標）になると係が終わり、もう出ない（そこで呼ぶ $84:B301 は画面の色を寄せる演出で、物も当たりも無い。検証 112.2・194）。
+  // 飛ぶ機体（場面の係 $82:B697 → 出す $84:AC6D、ひな形 $83:A43F、処理 $82:B880。検証 108。プ＋実）：カメラの縦（$19CE）が arm 以上になったあと go より上へ戻るたびに 1 機。カメラの横（$19CC）が stop（原作の座標）になると係が終わり、もう出ない（同じ時に、空が夕焼けへ替わり始める。下の DUSK7）。
   //  出る所は画面の横 x、縦は自機の縦。横の速さ vx ＋ 乱数の端数（0〜1）から、vmax より遅い間 acc ずつ左へ速める。毎 f 1/p の確率でミサイルを 1 発、1 機で n 発（$84:ACA8）。BOX9660（$83:9670 は同じ値）の外で消える。始めの印 $2A は 0【推定】
   const FLY7 = { arm: 0xF0, go: 0xC0, stop: 0x980, x: 286, vx: -3, vmax: -3.5, acc: 0x1000 / 65536, hp: 180, box: [32, 12], n: 2, p: 32 };
+  // 空が昼から夕焼けに替わる（$84:B301 → B31A → B337。検証 112.2・113.4、試作 525。プ＋実：romtools/valken_far.py の dusk）：飛ぶ機体の係が終わる所（FLY7.stop）から f を数え、奥の景色を rows の［f, 居る所］へ順に、少しずつ替える（原作は色を 1 段ずつ寄せる）。
+  //  地形の色も、shade の f に 1 段ずつ暗くなる（色の組 2〜4 を黒へ。原作の 1 段は 32 段階の 1）
+  const DUSK7 = { rows: [[431, 'dusk1'], [959, 'dusk2'], [1450, 'dusk3'], [1960, 'dusk4']], shade: [0, 431, 959] };
+  const dusk7 = s => { const { rows, shade } = DUSK7; if (s.dusk == null) { if (s.camL < FLY7.stop) return; s.dusk = s.f; }
+    const t = s.f - s.dusk, k = rows.findIndex(q => t < q[0]), was = rows[k - 1] || [0, 'main']; s.shade = shade.filter(f => t >= f).length; if (s.silo) { s.farIn = null; return; }
+    [s.far, s.farIn] = k < 0 ? [rows[rows.length - 1][1], null] : [rows[k][1], { was: was[1], f: s.dusk + was[0], len: rows[k][0] - was[0] }]; };
   // 場面 7 の時間の表（$83:A486。$84:ABE4 が場面の始めに登録し、$84:A34F が毎 f 数えを 1 進め、行の時刻を超えたら $84:AC73 で上の飛ぶ機体を出す。検証 135。プ＋実）
   //  行：[時刻, 出る縦（画面の px。null は自機の縦）, 縦の速さ px/f（下が正）]。横・横の速さ・ほかは画面の上下で出る物と同じ（FLY7）。原作は場面の始めの文のあいだ数えない。試作は場面の始めから数える【推定】
   const FLY7T = [[160, 128, 0.25], [256, 192, -0.875], [288, null, 0], [384, 64, 0.25], [512, 160, -0.25], [640, 64, 0.125], [896, 128, 0.1875], [960, 176, -0.875]];
@@ -393,7 +399,8 @@ const VS = (function () {
   const SKY7 = { cloud: [[91, 51, 1.5], [120, 105, 1.40625], [267, 66, 1.3125], [154, 164, 1.21875]], wrap: [-16, 288], flak: { end: 1024, every: 8, y: 232, v: [10, 8, 6, 4], n: 512 } };
   const sky7 = (s, w) => { const K = SKY7, F = K.flak, c = s.cruise, d = w.deco = w.deco || [];
     if (!s.sky) { if (!c) return; s.sky0 = c.from; s.sky = K.cloud.map(q => mk('v7cloud', 1, [32, 16], { pic: 'v7cloud', q, x: 0, y: 0 })); d.push(...s.sky); s.flak = []; }
-    for (const e of s.sky) { const [x, y, k] = e.q, [a, n] = K.wrap; e.x = s.X(s.camL + a + ((x - a - k * (s.camL - s.sky0)) % n + n) % n); e.y = s.Y(s.camT + y - k * s.camT); }
+    for (const e of s.sky) { const [x, y, k] = e.q, [a, n] = K.wrap; e.x = s.X(s.camL + a + ((x - a - k * (s.camL - s.sky0)) % n + n) % n); e.y = s.Y(s.camT + y - k * s.camT); if (!c && s.my(e.y) - s.camT < -32) e.hp = 0; }   // 飛び終えて上へ抜けた雲は、もう戻らない
+    s.sky = s.sky.filter(e => e.hp > 0);
     if (c && s.f < F.end && s.f % F.every === 0) { const [a, b, t] = A.scatter(w), k = Math.floor(b * 4), e = mk('v7flak', 1, [8, 8], { pic: 'v7flak', fr: k, x: s.X(s.camL + a * 512), y: s.Y(s.camT + F.y), v: F.v[k] * PX, ref: w.refVx / FPS, t: Math.floor(t * F.n) }); s.flak.push(e); d.push(e); }
     for (const e of s.flak) { e.x += e.ref - e.v; e.y += e.v; if (e.t-- <= 0) { e.hp = 0; if (!A.awayGone(w, e)) w.m.ev.push(['boom', e.x, e.y]); } else if (s.my(e.y) - s.camT < -16) e.hp = 0; }
     s.flak = s.flak.filter(e => e.hp > 0); w.deco = d.filter(e => e.hp > 0); };
@@ -440,7 +447,7 @@ const VS = (function () {
         else if (o.k === 0x30) { s.bossAt = o; continue; }
         else if (HP7[o.k]) e = { type: 'suit', pset: 'v' + o.k, x, y: y - FOOT * PX, hp: HP7[o.k], hp0: HP7[o.k], k7: o.k, off: o.off, age: 0, home: x, pilot: P7[o.k], bn: 2, cd: 16 };
         if (e) { e.k7 = o.k; Object.assign(e, A.vKind(o.k)); s.act.push(e); w.enemies.push(e); } }
-      sky7(s, w); fly7(s, w);
+      sky7(s, w); fly7(s, w); dusk7(s);
       // 中ボス：自機が横を通りすぎると起きる
       if (s.bossAt && !s.boss && px > s.bossAt.at[0]) { const o = s.bossAt, e = s.boss = { type: 'suit', pset: 'v48', x: s.X(o.at[0]), y: s.Y(o.at[1] + S7.foot[2]), hp: 4450, hp0: 4450, k7: 0x30, ...A.vKind(0x30), age: 0, afar: q => q.age < LIFT30.come /* 姿が現れ終わるまで箱が空（$82:B29A。検証 478.2） */, pilot: P7[0x30], col: '#b05a3a' }; s.act.push(e); w.enemies.push(e); s.song = 'v_sc08';   /* 曲 $08（場面 8 と同じ。$84:AF75。検証 401.4。プ＋実） */ CV.hold(s, 0, s.camL); CV.hold(s, 1, S7.lockR); say(s, '大型のアサルトスーツが出た。倒さないと先へ進めない', 5); }
       for (const e of s.act) { if (e.hp <= 0) continue; e.age = (e.age || 0) + 1; const k = e.k7, ex = e.x, ey = e.y, on = Math.abs(s.mx(ex) - (s.camL + 128)) < 190, side = m.x > ex ? 1 : -1;
