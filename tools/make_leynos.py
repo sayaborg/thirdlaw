@@ -56,7 +56,7 @@ for name, title, zg, start in SCENES:
         if os.path.exists(apos):
             for key, at in json.load(open(apos)).items():
                 if key.startswith(name + '_'): art['lypat_' + key] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/lymap', key + '.png'), 'rb').read()).decode(); d.setdefault('pats', {})[key] = dict(at, pic='lypat_' + key)
-        if start is None: start = [M['start'][0] + 160, M['start'][1] + 144]
+        if start is None: start = [M['start'][0] + 160, M['start'][1] + 104]   # 始まりの自機は画面の縦 104（7a・8a は無重力でそのまま、ほかは下の地面に立つ。romtools/scratch/verify/lyzgstart.py。実）
     d.update(name=title, zeroG=zg, start=start, placed=placed.get(name, []))
     fg = os.path.join(root, 'assets/original/bg/leynos_s%s_fg.png' % name); d['art'] = os.path.exists(fg)
     if d['art']: art['lyfg_' + name] = 'data:image/png;base64,' + base64.b64encode(open(fg, 'rb').read()).decode()
