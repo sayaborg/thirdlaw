@@ -193,13 +193,13 @@ const ART = /*ART*/;
   const MISSIONS = GM.MISSIONS;   // ミッションの表（src/game.js）
   let mission = null, missionMsg = '', failWhy = '';
   const cleared = new Set(load('cleared', []));
-  function missionEnd() { return STAGES[stage].end(w); }   // 作品の最後（結末）も、そのミッションのクリア
   // クリア：目標の一部が未達（ヴァルケンのステージ3・5 の「進む失敗」）なら ✓、全部果たせば ★（ミッションの決まり 3.1）。次のミッションは N キー（3.5）
   function missionClear() { const miss = mission.st.filter(n => STAGES[n].goal() === false), all = !miss.length;
     cleared.add(mission.id); if (all) cleared.add(mission.id + '+'); save('cleared', [...cleared]);
     const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); mission = null; openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く
   const title = q => GAMES[q.game].name + ' ' + q.name;
   function advance(n) { if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
+  function finish() { if (mission) missionClear(); else { goStage(stage); openMenu(); } }   // 作品の最後（結末）も、そのミッションのクリア。面を選んで遊んでいる時は、始めの画面を開く
   function startMission(id) { mission = MISSIONS.find(q => q.id === id) || null; missionMsg = ''; for (const k in arrive) delete arrive[k]; if (mission) goStage(mission.st[0]); }
   // 再開点：ミッションの作品の決まり（GAMES の restart。機体の作品ではない。ミッションの決まり 3.2）。ミッションの外（面を選んで遊ぶ）は今の面
   const restartAt = () => !mission || GAMES[STAGES[mission.st[0]].game].restart === 'scene' ? stage : mission.st[0];
@@ -761,8 +761,7 @@ const ART = /*ART*/;
       if (n === 16) acc = 0;
       //  結果を決めるのも、いつ移るかも src/game.js（judge・after）。ここは画面を替えるだけ
       const over = w.over, to = GM.after(w); failWhy = over ? over.why : '';
-      if (mission && over && !over.why && missionEnd()) missionClear();
-      if (to && !missionMsg) { if (to.retry) { restart(); return; } advance(to.to); }   // ミッションをクリアしたあとは、次の面へ進めない（次のミッションを選ぶのを待つ）
+      if (to && !missionMsg) { if (to.retry) { restart(); return; } if (to.end) finish(); else advance(to.to); }   // ミッションをクリアしたあとは、次の面へ進めない（次のミッションを選ぶのを待つ）
       const m = w.m; if (!isFinite(m.x) || !isFinite(m.th)) reset();   // 数が壊れたら、やり直し
     }
     draw(dtR);
