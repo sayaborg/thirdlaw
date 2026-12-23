@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -75,11 +75,11 @@ const S2 = (function () {
   const GUN26 = { 0: { box: [12, 12] }, 2: { box: [16, 16], rock: 1 } };
   function spawn(w, o) {
     const s = w.st, k = o[0], E = w.enemies, n = E.length;
-    if (k === 0x1C) E.push(mk(s, 'rock', 12, [16, 16], { x: X(o[1]), y: Y(o[2]) }));
+    if (k === 0x1C) E.push(mk(s, 'rock', 12, [16, 16], { fell: 'vrock', x: X(o[1]), y: Y(o[2]) }));
     else if (k === 0x1E) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), e = suit(s, 'e1e', 80, [15, 14], { sx: 272, sy: y, grp: (o[3] >> 1) & 1, tx: (y & 15) + S2IN.tx, ty: y }); e.seg = aimSeg(s, e); E.push(e); }
     else if (k === 0x22) E.push(suit(s, 'e22', 120, [22, 20], { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0, grp: 0 }));
     else if (k === 0x28) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]); E.push(suit(s, 'e28', 80, MIS.box, { sx: E28.in.x, sy: y, ph: 0, vx: E28.in.v, tx: E28.in.tx, ty: y })); }
-    else if (k === 0x26) E.push(mk(s, 'turret', 60, GUN26[o[3]].box, { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0, art: 's2turret', rock: GUN26[o[3]].rock }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
+    else if (k === 0x26) E.push(mk(s, 'turret', 60, GUN26[o[3]].box, { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0, art: 's2turret', rock: GUN26[o[3]].rock, ...(GUN26[o[3]].rock && { fell: 'vrock' }) }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
     else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
     else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
@@ -88,7 +88,7 @@ const S2 = (function () {
   function spawnBoss(w) {
     const s = w.st, b = mk(s, 'boss', BOSS_HP[0], [[-64, 144, -64, 48], [16, 64, -16, 32]], { sx: BOSS_IN.x, sy: BOSS_IN.y, y0: BOSS_IN.y, tx: B2T.start[0], ty: B2T.start[1], pts: 280 /* 直の値（$82:B0E1） */, aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = []; CV.hold(s, 0, BOSS_L); CV.hold(s, 1, BOSS_R);
-    for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [16, 16], { kc: 1, sx: 181, sy: 320, j, c: 0, gun: A.rnd(s) < 0.5 ? 1 : 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
+    for (let j = 0; j < 8; j++) { const r = mk(s, 'brock', ROCK.hp, [16, 16], { fell: 'vrock', kc: 1, sx: 181, sy: 320, j, c: 0, gun: A.rnd(s) < 0.5 ? 1 : 0 }); place(s, r); b.rocks.push(r); w.enemies.push(r); }
     b.pod = mk(s, 'bpod', POD.hp, MIS.box, { ph: 0, c: POD.wait });
   }
   // ボスの出てくる段（検証 191。プ＋実：$84:A603〜$A646）。段はボスの欄 aim（原作の ＋28）が持つ：'wait'（$A603）は動かず、ボスと自機の横の差が near 未満になった f に、
@@ -121,7 +121,7 @@ const S2 = (function () {
   const B2T = { start: [181, 144], mode: [{ every: 64, x: [152, 0] }, { every: 32, x: [232, 63] }], y: [-64, 127], box: [[0x2D90, 0x2E7F], [0x90, 0x15F]] };
 
   // 岩に触れた（$82:AC20。岩と、岩に載った砲台）：傷 16、岩は砲台ごと壊れる。原作は自機の横の速さを −3 px／f にする。THIRD LAW は岩との衝突の物理で押す（岩は世界に止まっている。重さ 20 t は仮）
-  function hitRock(w, e, s, m) { if (touch(w, e, 12, 12)) { A.bumpMe(w, e.x, e.y, 20000, 0, 0); A.hurt(w, 16); e.hp = 0; m.ev.push(['boom', e.x, e.y]); } }
+  function hitRock(w, e, s, m) { if (touch(w, e, 12, 12)) { A.bumpMe(w, e.x, e.y, 20000, 0, 0); A.hurt(w, 16); e.hp = 0; m.ev.push(['boom', e.x, e.y, 0, 0, null, '29']); } }
   // 種類ごとの 1 フレームの動き（tick が e.type で引く。設計の見直し 17：前は tick の中の e.type の if の連なり）
   const MOVE = {
     rock: hitRock,
@@ -206,10 +206,10 @@ const S2 = (function () {
   //  欄 aim（＋28）は向かう点の選び方（B2T.mode の番号。'grab'・null は選ばない）、欄 lay（＋10）は岩の並び（'tbl'・'ring'。'end'・null は並びを変えない）。
   //  〔訂正 試作 271〕前は向かう点の 2 つの選び方を 420 f・580 f（実測の長さ）で入れかえ、岩は 600 f の輪（壁 170 f）だった。
   //  数えを始めるのは、自機に近づいたとき（$84:A603：横の差 160 未満。上の BOSS_IN。検証 191）
-  function bossTT(b) { const T = D.boss;
+  function bossTT(m, b) { const T = D.boss;
     for (let q = T.tt[b.row]; b.cnt >= q[0]; q = T.tt[b.row]) { b[q[1]] = q[2]; if (++b.row === T.tt.length) { b.row = T.loop; b.cnt = 0; break; } }
     b.cnt++;
-    if (b.lay === 'tbl') b.sel = (b.cnt >> 8) & 1;   // 表 $9E6E／$9E8E を数えのビット 8 で（$84:A6C3）
+    if (b.lay === 'tbl') { const k = (b.cnt >> 8) & 1; if (b.sel !== k) A.seOut(m, '21'); b.sel = k; }   // 表 $9E6E／$9E8E を数えのビット 8 で（$84:A6C3）
     else if (b.lay === 'ring') { b.sel = 'ring'; b.ang = (b.ang + 1) & 255; } }   // 輪：ボスの ＋2A が毎 f ＋1（1/256 周。$84:A70A・$A716）
   // 岩の向かう点（$82:B239）：ボス ＋ 並び［岩の番号］。輪は表の角度 ＋ b.ang と半径から VM.e7d3（$82:E7D3）。〔訂正 試作 291〕前は x を cos、y を sin とし【推定】、原作から 1/4 周ずれていた（検証 153.3）
   function rockAt(b, j) { const R = D.boss.rocks; if (b.sel !== 'ring') { const d = R.tbl[b.sel][j]; return [b.sx + d[0], b.sy + d[1]]; }
@@ -222,7 +222,7 @@ const S2 = (function () {
   function boss(w, b, psx, psy) {
     const s = w.st, m = w.m;
     if (b.aim === 'wait') { if (b.sx - psx < BOSS_IN.near) { b.aim = 'in'; b.cnt = 0; b.row = 0; say(s, '機動兵器だ！', 3, '8C9F'); } }
-    else { bossTT(b); bossAim(s, b, psx, psy);
+    else { bossTT(m, b); bossAim(s, b, psx, psy);
       if (b.aim === 'in') { b.sx += BOSS_IN.vx; b.sy = b.y0 + (Math.floor(A.rnd(s) * 256) & BOSS_IN.wob); }
       else if (b.aim !== 'grab') { seek(b); b.sx += b.vx; b.sy += b.vy; } }   // 'grab'（96〜128 f）は止まる
     place(s, b);
@@ -231,7 +231,7 @@ const S2 = (function () {
     for (const r of live) { // 岩 8 個：ボスの段の並び（rockAt）へ向かう。〔訂正 試作 271〕前は「壁（左に縦一列）と輪（半径 95 px・0.6°/f）を繰り返す。実測の並びから」。原作は表 2 つと半径 127・1/256 周/f の輪（検証 92 章）。向かう速さの決まりは下の seek
       [r.tx, r.ty] = rockAt(b, r.j); seek(r);   // 〔訂正 試作 272〕向かう速さは seek（$82:E6AF。上限なし。検証 94 章）。前は min(3, 距離 × 0.08)【仮】
       r.sx += r.vx; r.sy += r.vy; place(s, r);
-      if (touch(w, r, 14, 14)) { A.bumpMe(w, r.x, r.y, 20000, r.vx * VPF, -r.vy * VPF); A.hurt(w, ROCK.dmg); r.hp = 0; w.m.ev.push(['boom', r.x, r.y]); continue; }
+      if (touch(w, r, 14, 14)) { A.bumpMe(w, r.x, r.y, 20000, r.vx * VPF, -r.vy * VPF); A.hurt(w, ROCK.dmg); r.hp = 0; w.m.ev.push(['boom', r.x, r.y, 0, 0, null, '29']); continue; }
       // 〔訂正 試作 221〕触れると岩も壊れて、撃って壊したときと同じく出直す（原作 $82:B1E0 → $82:B1F0。解析 84 の 1 章。前は「壊れない【推定】」）。押す力は、ほかの触れて壊れる物（上の 102 行の物）と同じく岩との衝突の物理
       const G = ROCK.gun; r.c++; if (r.gun && !(r.c & G.mask[Math.abs(r.sy - psy) < G.near ? 0 : 1])) shot(w, { x: r.x + G.dx * PX, y: r.y }, -G.v, 0, G.dmg, { art: 's2bolt', se: '62' });
     }
