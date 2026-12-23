@@ -16,6 +16,8 @@ Y = lambda v: (v, v ^ 0x8000)   # 毎 f 上下を返す（$82:CBA3・A594）
 SHOTS = {
     # 画面を下から上へ流れる火の粉（$82:C932。語の表 $83:B199・C089・C093。試作 520）：場面 4 と場面 5
     'v04ember': ('st_s4_at_1304_920', (0x3D8E, 0x3DCE, 0x3DEE, 0x3DCE), 1), 'v05emberA': ('st_s5_play', (0x2DC0, 0x2DC2, 0x2DA6, 0x2D86), 1), 'v05emberB': ('st_s5_play', (0x2DE8, 0x2DC8, 0x2DEA, 0x2DCA), 1),
+    # 奥行きのある粒（$82:F433。ひな形 $83:ED40・ED64・ED52。試作 547）：ステージ3 の外と場面 5 の星、場面 11 の雪
+    'v2star': ('st_sc02_15', (0x218A,), 1), 'v5star': ('st_s5_play', (0x09CC,), 1), 'v11snow': ('st_sc11_play', (0x3D0E,), 1),
     # 飾り（試作 494）：ステージ1 の集まる火花（$84:983E）、場面 4 の橋げたの板（$83:AACD。右の端・骨の向き 2 通り）、場面 16 の伸びる柱（$82:FA23。段・下の端）、場面 13 の煙（$83:C576。1 コマ 2 f）
     'vlaunch': ('st_s2_gate', (0x24A8, 0x64A8, 0x24AA, 0x64AA) * 2 + (0x24AC, 0x64AC), 2),   # 打ち出しの煙 $82:B7B7（作る所 $84:8501、コマの表 $83:8B41）
     'v1mote': ('st_v2', (0x24AE,), 16), 'v2glow': ('st_s2_gate', (0x2DC0, 0x2DC2, 0x2DC4, 0x2DC6, 0x2DC8, 0x2DCA, 0x2DCC, 0x2DCC, 0x2DCC), 1), 'v4girder': ('st_s4_at_1112_1656', (0x2D8C, 0x2D6A, 0x6D6A), 1), 'v16col': ('st_sc16_play', (0x394E, 0x396E), 1), 'v13smoke': ('st_sc13_play', (0x3540, 0x3540, 0x3540, 0x3542, 0x3542, 0x3560, 0x3560, 0x3562), 2),
@@ -106,6 +108,14 @@ def mechjet(e):
         if q: F.append(f); x, y = q[0]['x'], q[0]['y'] + 1; g = Image.fromarray(render2(P, 3, 0x4000, sel=lambda o: o['name'] == 0x4C and o['pal'] == 2), 'RGBA').crop((x, y, x + 32, y + 32))
     assert {b - a for a, b in zip(F, F[1:])} == {4}, F
     c = Image.new('RGBA', (64, 64)); c.paste(g, (3, 29)); strip('vjet_rot', [c] + [Image.new('RGBA', (64, 64))] * 3)
+def packjet(e):
+    """背負う噴射器の光（物の絵 $04C、32×32 px、色の組 2。試作 545）。背負って飛ぶ間、4 f に 1 f だけ出る（ステージ2 の始めと場面 7 の終わりで実）。置き場は、背負わない時の光（mechjet）と同じ、胴の絵の左上から (−24, ＋8)。コマのまん中が付け根（絵の右上）。"""
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_stage2_fly.bin'), 'rb').read()); e.step([]); g = None
+    for f in range(8):
+        P = parse2(e.save()); q = [o for o in obj_list(P, 3) if (o['name'], o['size'], o['pal']) == (0x4C, 32, 2)]
+        if q: x, y = q[0]['x'], q[0]['y'] + 1; g = Image.fromarray(render2(P, 3, 0x4000, sel=lambda o: o['name'] == 0x4C and o['pal'] == 2), 'RGBA').crop((x, y, x + 32, y + 32)); break
+        e.step([])
+    c = Image.new('RGBA', (64, 64)); c.paste(g, (4, 28)); strip('vpackjet_rot', [c])
 def jet(e):
     """場面 4 のエンジンの噴射の柱（試作 428）。原作は 1 f おきに出して消し、出る f ごとに 4 通りの絵を順に替える。絵は縦 16 px のくり返し。
     自機をエンジンの右へ運んで画面に柱を入れ、画面から取る（見える柱は幅 77 px で、傷の箱（幅 96）の左の端から 16 px の所に始まる。左の端はまっすぐ切れている。エンジン 2 で実）。粉がかぶる所は、くり返しの中で一番多い色にする。"""
@@ -282,4 +292,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); mechjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e)
+    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e)

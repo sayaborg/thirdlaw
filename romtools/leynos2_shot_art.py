@@ -95,7 +95,7 @@ if __name__ == '__main__':
     sheet('l2dust', 0x06023058, 0, 18, MAIN, way=''); sheet('l2dustgo', 0x060230FE, 0, 8, MAIN, way=''); sheet('l2rollfire', 0x06023384, 0, 5, MAIN, way='')   # l2rollfire：車輪で立ったまま遅い間の火花（試作 519。実：l2spark.py）
     sheet('l2tread', 0x06022BAA, 0, 20, MAIN, way='', mem={0x002FFC19: 1})   # 任務 1 の最後の敵の車輪の砂煙（試作 544。$06036880）。色は任務の番号 $002FFC19 で分かれ、この敵の出る任務 1 の色
     # かけら（試作 543。$06036E08・$06036E00、台本 $06024C88）：8 px の絵 4 種（種類は乱数）。60 f で終わる
-    sheet('l2chunk', 0, 0, 0, MAIN, way='', F=[play(0x06024C88, k, [0, 0, 0], 0) for k in range(4)])
+    sheet('l2chunk', 0, 0, 0, MAIN, F=[play(0x06024C88, k, [0, 0, 0], 0) for k in range(4)])
     # 噴射の光（試作 541。プ：台本 $060227A0。体の姿の台本が、胴の点から後ろへずらして呼ぶ）：数え c は 1 f に 1 ずつ進み、奇数の f は描かない（ここでは前の f と同じ絵を置き、描く側が半分の濃さで描く）。
     #  小さい絵・中・大の台本 3 つを、c 0〜2 小・3〜5 中・6〜8 大・9〜10 中・11〜12 大・13〜15 中・16〜18 大・19〜21 中の順に使い、21 の次は 6 へ戻る。
     #  絵と色は、任務の番号 $002FFC19（0 から）が 4・5・6 の時に青い玉、ほかは黄色い火の玉（3 つの台本がそれぞれ見て分かれる）
@@ -162,7 +162,10 @@ if __name__ == '__main__':
                    ('l2_pack_c', {0: (0x13, 1), 1: (0x14, 1), 2: (0x15, 12), 3: (0x22, 18), 5: (0x1F, 12)}), ('l2_pack_d', {0: (0x03, 12)})]:
         vram = state(st)
         for k, (kind, n) in sl.items():
-            if '--muz' not in sys.argv: sheet('l2w%02X' % kind, W, kind, n, vram, 0x2000 * k, skip=int(kind in (0x12, 0x13, 0x14)))
+            if '--muz' not in sys.argv and kind != 0x18: sheet('l2w%02X' % kind, W, kind, n, vram, 0x2000 * k, skip=int(kind in (0x12, 0x13, 0x14)))
             if F := muzzle(kind): sheet('l2m%02X' % kind, 0, kind, 0, vram, 0x2000 * k, F=F)
     if '--muz' in sys.argv: sys.exit()
-    for kind in (0x19, 0x1A): sheet('l2w%02X' % kind, W, kind, 7, MAIN)
+    # 誘導弾は、弾の体と、後ろに付く噴射の光に分ける（試作 545。検証 502.2）。光は敵の弾と同じ 5 枚で、5 f 出て 2 f 休む。色は宇宙の任務（番号 4〜6）だけ青（台本 $06022998。プ）。光の絵は 180° 返して使う（3000 FFC0。プ＋実）
+    for kind in (0x18, 0x19, 0x1A): sheet('l2w%02X' % kind, 0, 0, 0, MAIN, F=[[q for q in play(W, kind, [0, 0, 0], 0) if not 0x73480 <= q[1] < 0x73700]])
+    for name, st, col in (('l2mjet', 'l2_m1_play', 0x2120), ('l2mjetb', 'l2_run_m5_3000', 0x2110)):
+        v, c = state(st); im = Image.new('RGBA', (16 * 7, 16)); [im.paste(Image.fromarray(tex(v, c, dict(src=0x73480 + 0x80 * i, w=16, h=16, colr=col, pmod=0, flip=0)), 'RGBA').rotate(180), (16 * i, 0)) for i in range(5)]; im.save(OUT + name + '_rot.png')
