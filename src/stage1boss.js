@@ -70,7 +70,7 @@ const S1B = (function () {
         else {
           g.a8 = VM.turn8(g.a8, VM.dir32(m.x - g.x, m.y - g.y), Q.turn);   // 砲の向き（0 が上・64 が右）を自機の向き（32 方向）へ
           if (g.c >= Q.cyc) { g.c = 0; const [px, py] = VM.e7d3(g.a8, g.r + Q.r[2]), [vx, vy] = VM.e7d3(g.a8, Q.v);   // 画面の差（y は下が正）
-            A.foeShot(w, g.x + px * PX, g.y - py * PX, vx, -vy, Q.dmg, { art: 'shotShell' }); g.r = Math.max(0, g.r - Q.r[1]); }
+            A.foeShot(w, g.x + px * PX, g.y - py * PX, vx, -vy, Q.dmg, { art: 'shotShell', se: '4e' }); g.r = Math.max(0, g.r - Q.r[1]); }
           else if ((g.c & Q.pick) === 0) g.ty = Q.scr[1] + Q.y[0] + (Math.floor(A.rnd(s) * 256) & Q.y[1]);
           g.r = Math.min(Q.r[0], g.r + 1); g.c++;
         }

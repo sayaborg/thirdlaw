@@ -722,10 +722,10 @@ const ART = /*ART*/;
       return; }
     bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = true; bgmEl.volume = 0.6; bgmEl.play().catch(() => { bgmKey = null; }); }
   // 効果音：原作の音を、音楽を止めた状態で 1 つずつ録った物（romtools/valken_se.py・leynos_se.py・leynos2_se.py → se_cut.py）。ファイルの名前は「作品_se＋原作の音の番号」。
-  //  武器と爆発の音の番号は、武器の表の欄 se と爆発の行の欄 se が持ち、出来事が番号を運ぶ（検証 401.6 の案。〔試作 439〕前は出来事の名前ごとに作品で 1 つだった）。下の表は、武器によらない出来事の番号：
-  //  cannon 主砲（試作の武器）、enShot 敵が撃った、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）、dead やられた。
+  //  武器と爆発の音の番号は、武器の表の欄 se と爆発の行の欄 se が持ち、出来事が番号を運ぶ（検証 401.6 の案。敵・味方・仕掛けの弾は、出す所の欄 se（sim.js の shotOut）。〔試作 441〕前はヴァルケンの敵の弾がどれも同じ 1 つの音で、ほかの 2 作品は無音だった。〔試作 439〕前は出来事の名前ごとに作品で 1 つだった）。下の表は、武器によらない出来事の番号：
+  //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）、dead やられた。
   //  [番号, 強さ] の行は、出来事の強さ（着地の速さ m/s）がそれをこえた時だけ鳴る：レイノスの着地は原作の 2.5 px／f ＝ 落ちた高さ 37 px から（検証 401.2。原作の重力での高さを、本物の重力の速さに直す）
-  const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', enShot: '0b', kick: '78', land: '66', bottom: '66', burn: '06', swap: '00', spark: '20', hit: '7e', boom: '53', dead: '53' },
+  const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', kick: '78', land: '66', bottom: '66', burn: '06', swap: '00', spark: '20', hit: '7e', boom: '53', dead: '53' },
     l: { cannon: '04', land: ['05', LAND_L], boom: '1d', dead: '1d' }, l2: { cannon: '8d', kick: '73', land: '86', boom: '06', dead: '06' } }, seBuf = {}, seLast = {};
   const audio = () => { const AC = window.AudioContext || window.webkitAudioContext; if (!bgmCtx && AC) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = 0.6; bgmGain.connect(bgmCtx.destination); } if (bgmCtx && bgmCtx.state === 'suspended') bgmCtx.resume(); return bgmCtx; };
   // 番号の音の中身。まだ無ければ読みはじめて null を返す（始めの 1 回は鳴らない）
@@ -740,8 +740,6 @@ const ART = /*ART*/;
   const HUM_LOOP = [0.1, 1.1]; let humId = '', humSrc = null;
   function humTick() { const K = kitOf(w.m), id = (!menuOn && !w.st?.lost && w.m.hp > 0 && K.hum && K.hum(w.m.wv)) || ''; if (id === humId && (humSrc || !id)) return;
     if (humSrc) { humSrc.stop(); humSrc = null; } humId = id; const buf = id && seGet(id); if (buf) humSrc = sePlay(buf, 0.8, HUM_LOOP); }
-  let seShots = new WeakSet();
-  function sfxShots() { if (!bgmCtx) return; let en = 0; for (const q of w.shots) if (!seShots.has(q)) { seShots.add(q); if (!q.own) en++; } if (en) sfx('enShot', 0.5); }
   const DT = GM.DT;   // 物理の 1 拍（src/game.js の tick）
   function tick(t) {
     requestAnimationFrame(tick);
@@ -749,7 +747,7 @@ const ART = /*ART*/;
     const dtR = Math.min(0.05, (t - last) / 1000); last = t;
     humTick();
     if (!menuOn) {
-      bgmTick(); sfxShots();
+      bgmTick();
       acc += dtR * (slow ? 0.25 : 1); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
       while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = false; events(); acc -= DT; n++; }
