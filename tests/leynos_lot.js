@@ -13,5 +13,6 @@ for (const [n, sec, rate] of [['l:1', 60, 2000], ['l:5', 60, 2000], ['l:6a', 60,
 { const at = (n, f, g) => { const w = play(n, { enter: false }), s = w.st; w.ghost = 1; for (let i = 0; i < f; i++) { w.m.hp = w.m.hpMax; g(w, s, i); frame(w); } return s; };
   const c7 = [1000, 1600, 4400].map(x => at('l:7a', 60, (w, s, i) => { if (i === 40) s.camL = x; if (i > 40) put(w, s.X(x + 176), w.m.y); }).rate);
   const c3 = [100, 1000].map(f => at('l:3', f + 5, (w, s, i) => { if (i === f) s.bossDead = 1; }).rate);
+  const c6 = [10, 600].map(f => at('l:6c', f, () => {}).rate);   // 検証 456.2（試作 500）
   const b5 = []; at('l:5', 700, (w, s, i) => { if (i === 5 && s.wait) put(w, s.wait.x, s.wait.y + 16 * PX); if (s.met && (s.f === 10 || s.f === 260 || s.f === 520)) b5.push(s.rate + s.bonus); });
-  const ok = c7.join() === '608,536,0' && c3.join() === '480,480' && b5[0] === 864 && b5[2] === 608; say(ok, '出やすさ：7a の画面の横 1000・1600・4400 で ' + c7.join('・') + '、3 面目の番人を 100・1000 f に倒すと ' + c3.join('・') + '、5 面目の合流のあと 10・260・520 f で ' + b5.join('・')); }
+  const ok = c7.join() === '608,536,0' && c3.join() === '480,480' && c6.join() === '608,608' && b5[0] === 864 && b5[2] === 608; say(ok, '出やすさ：7a の画面の横 1000・1600・4400 で ' + c7.join('・') + '、3 面目の番人を 100・1000 f に倒すと ' + c3.join('・') + '、6c は ' + c6.join('・') + '、5 面目の合流のあと 10・260・520 f で ' + b5.join('・')); }
