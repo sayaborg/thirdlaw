@@ -469,7 +469,7 @@
   //   〔訂正 試作 363〕検証 331.4（プ＋実）：「575 f おき・1 回おき」は決まりでない。待つ gate.wait（難しさ 1〜5）→ ほかの会話が閉じたら会話 7 で知らせる → 閉じて 30 f → 毎 f 撃つ（数え gate.n から 1 まで。数えが skip の f は撃たない）。575 は難しさ 3 で会話を送らなかった時の合計
   //   〔訂正 試作 396〕検証 374.2（プ＋実）：砲が回るのは、撃つ段（構えを含む）で自機が前の near px の中にいる f だけ。砲が的に着くたびに、的を自機の向きから ±sway/1024 周ずらして選び直す（符号は交互、始めは −）。
   //    自機が後ろか near の外にいる間は、撃つのも段の数えも止まる。ねらう点は砲の根元。前は毎 f、戦車の中心から自機をまっすぐ追い、撃ち始めたら途中で止まらなかった
-  const R5 = { run: 75, acc: 1 / 16, near: 320, ready: 6, every: 8, turn: 4, sway: 40, root: [34, 7], at: [24, 0], gate: { wait: [50, 100, 200, 300, 400], n: [1, 2, 4, 8, 10], skip: 8, ready: 31, sw: 1, talk: 7, at: [-78, -66], fwd: 80, side: [-3, 4] } };
+  const R5 = { run: 75, acc: 1 / 16, near: 320, ready: 6, every: 8, turn: 4, sway: 40, root: [34, 7], at: [24, 0], gate: { wait: [50, 100, 200, 300, 400], n: [1, 2, 4, 8, 10], skip: 8, ready: 31, sw: 1, talk: 7, at: [-78, -66], fwd: 80, side: [-3, 4], turn: 28 } };
   // 宇宙の小さい敵（$060A013C。動き $060A0234。レイノス2 解析 33・55 の 8 章・57 の 7 章。プ＋実）。型＝配置の添え値の下 8 ビット（添え値 0 でも GL 4 以上なら型 1）。
   //  銃の回り：待ち（r10+22）＋1 f のあいだ狙う → 撃つ長さ（r10+1）＋1 f のあいだ、型 0 は 5 f おきに弾（記録 $06039254）、型 1 は 25 f おきにまっすぐの誘導弾、型 2 は 10 f おきに誘導弾 → 切りかえ 2 f。GL 3 の型 0 で 1 回り 149 f（実測と合う）。
   //  値は表 $06039DF2（型ごと、GL 1〜5）。型 0 の弾の速さと命は記録 $06039254 の 9 px／f・35 f（〔試作 234〕前は任務 5 だけ実測の 4.4 にしていた。任務 5 は重い場面で処理が約 4 割の f で止まるので、f あたりの実測が遅く出ていた。検証 15・17.3）。誘導弾の威力は MSLPW.r14（型 2 も同じとした【推定】）
@@ -718,10 +718,10 @@
     spread(s, w, e) { r4spread(s, w, e); },
     r14(s, w, e) { const g = glOf(w, e);   // 上の R14。重力のある所では地面の段（下の L2GND。試合の 1 人目と同じ行 HUM.d1。物理の機体）
       if (!e.hum) r14Move(s, w, e); suitGun(s, w, e, R14GUN[(e.par & 255) || (g + 1 >= 4 ? 1 : 0)]); },
-    gate(s, w, e) { const m = w.m, R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1));   // 上の R5
-      const G = R5.gate, g = glOf(w, e), c0 = e.gc = e.gc || {}, k0 = c0.k, j = l2cyc(c0, { wait: G.wait[g], ready: G.ready, len: G.n[g], sw: G.sw }, k => k > 1 || !l2talking(s));   // 難しさは出た時に 1 回だけ引く
-        if (k0 === 0 && c0.k === 1) l2talk(s, G.talk, '門の砲が来る'); if (j >= 0 && G.n[g] - j !== G.skip) { const o = { x: e.x + G.at[0] * PX, y: e.y - G.at[1] * PX }, f = Math.sign(m.x - o.x) || 1, a = l2abs(sight(l2me(m), o.x, o.y, f, L2LIM.gate), f), sd = R(G.side[0], G.side[1]), c = Math.cos(a), sn = Math.sin(a);
-        l2shot(w, '060391C8', o.x + (c * G.fwd - sn * sd) * PX, o.y + (sn * G.fwd + c * sd) * PX, Math.atan2(sn, c)); } },
+    gate(s, w, e) { e.face = -1; const m = w.m, R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1));   // 上の R5
+      //  砲身（$060A43A0。プ＋実）：会話 7 が出ている間だけ、1 f に turn（/1024 周）ずつ自機の方へ回り、閉じたらその向きのまま撃つ。前はいつも左（＋0E）。〔訂正 試作 435〕前は 1 発ごとにねらい直し、自機が右にいれば右へ撃った
+      const G = R5.gate, ox = e.x + G.at[0] * PX, oy = e.y - G.at[1] * PX, g = glOf(w, e), c0 = e.gc = e.gc || {}, k0 = c0.k, j = l2cyc(c0, { wait: G.wait[g], ready: G.ready, len: G.n[g], sw: G.sw }, k => k > 1 || !l2talking(s));   // 難しさは出た時に 1 回だけ引く
+        if (k0 === 0 && c0.k === 1) l2talk(s, G.talk, '門の砲が来る'); if (c0.k === 1 && l2talking(s)) e.arm = armTo(e.arm || 0, sight(l2me(m), ox, oy, e.face, L2LIM.gate), G.turn); if (j >= 0 && G.n[g] - j !== G.skip) l2fire(w, '060391C8', ox, oy, e.arm, e.face, [G.fwd, R(G.side[0], G.side[1])]); },
     r5(s, w, e) { const m = w.m, T = GLT.r5, g = glOf(w, e), dx = m.x - e.x, side = dx > 0 ? 1 : -1, R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1)); l2face(s, w, e, L2SEE.tank);   // 戦車（上の R5）。砲の根元 root と銃口 at（検証 343.2。プ。前は戦車の中心から撃った）
       // 前（砲の範囲の基準）は、見える画面を 127 px ずつ広げた枠の外にいる f だけ自機の側へ（検証 261。プ＋一部実。$0602085E（r1＝$F810）→ $060332EC。上の l2face）。〔訂正 試作 316〕前は撃つたびに自機の側【推定】。〔試作 335〕実：戦車を自機の後ろ 100〜190 px に置くと前は自機に背を向けたまま、200 px より外で向き直った（検証 287）
       const nearP = Math.abs(dx) < R5.near * PX, len = () => R5.run * R(1, 4); if (e.ph == null) { e.ph = 'stop'; e.t = len(); e.gc = {}; e.arm = e.aw = 0; e.sway = R5.sway; e.vx = 0; }
