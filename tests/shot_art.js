@@ -11,7 +11,7 @@ for (const [, n] of ly.matchAll(/(?:\bart: |bl, art = |\], )'(l(?:gl|ray|hm|ball
 // レイノス2：敵の弾の記録 L2B の 8 つ目の欄（絵の番号。0 は絵の無い弾）と、自機の武器の表 L2WPN の art（光線・拳・幕・盾のほかは全部）
 const l2 = fs.readFileSync(D + '/src/l2scene.js', 'utf8'), L2B = eval('(' + l2.match(/const L2B = (\{.*?\});/s)[1] + ')'), pics = Object.values(L2B).map(b => b[7]), n2 = names.size; for (const i of pics) if (i) names.add('l2e' + i);
 const guns = Object.values(A.L2WPN).filter(q => q.k === 'gun' || q.k === 'ms'); for (const q of guns) names.add(q.art); const n3 = names.size - n2;
-// ヴァルケンの自機：武器の表 VWPN の art（レベルごと。PUNCH は無し）。跡だけの NAPALM は tail。光の線（VWPN の LASER と L2WPN の la）は、始めの _in と繰り返しの _loop の 2 枚
-const VA = A.VWPN.art, bm = [...new Set([...VA[1], ...Object.values(A.L2WPN).filter(q => q.k === 'la').map(q => q.art)])], own = [...VA[0], ...VA[2], ...VA[4].map(n => n + 'tail'), VA[2][0] + 'tail', ...bm.flatMap(n => [n + '_in', n + '_loop'])]; for (const n of own) names.add(n);
+// ヴァルケンの自機：武器の表 VWPN の art（レベルごと。PUNCH は無し）。跡と雲の絵は page.html の TAIL と、sim.js の BLAST の art。光の線（VWPN の LASER と L2WPN の la）は、始めの _in と繰り返しの _loop の 2 枚
+const VA = A.VWPN.art, bm = [...new Set([...VA[1], ...Object.values(A.L2WPN).filter(q => q.k === 'la').map(q => q.art)])], own = [...VA[0], ...VA[2], ...['vmistail', 'vnaptail', 'l2smoke', 'v3frag', ...Object.values(A.BLAST).map(b => b.art).filter(Boolean)], ...bm.flatMap(n => [n + '_in', n + '_loop'])]; for (const n of own) names.add(n);
 const miss = [...names].filter(n => !has(n)); ok = !miss.length && n0 > 12 && mv.length === 7 && lw.length === 14 && lw.every(Boolean) && nl === 14 && pics.every(i => i >= 0 && i < 16) && guns.every(q => q.art) && n3 === 30 && bm.length === 6 && VA.length === A.VWPN.name.length;
 console.log((ok ? 'ok  ' : 'NG  ') + '弾の絵：名前 ' + names.size + '（うち飛び方 ' + mv.join('・') + '。レイノス ' + nl + '、レイノス2 ' + n3 + '、光の線 ' + bm.length + '）、絵の無い名前 ' + (miss.join('・') || '無し')); process.exit(ok ? 0 : 1);
