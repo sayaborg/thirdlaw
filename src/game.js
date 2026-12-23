@@ -144,7 +144,7 @@ const GM = (function () {
   defStage('t:flat', { name: '平地の試験場', test: 'flat', look: 'flat', game: 'l', solids: LYGROUND });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
   defStage('l:1', { look: 'ls', has: l1.has(), init: nw => l1.init(nw), mod: l1, clear: w => w.st && w.st.clear, wait: 128, next: () => ls.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
   // VS の場面（場面の番号 → 面の名前 id と作品 game は場面の表が持つ。ヴァルケンの場面は vscene.js、レイノス2 の任務は l2scene.js）
-  const vsDef = (n, id) => defStage(id, { look: 'vs', thr: true, has: vs.has(), init: nw => vs.init(nw, n), mod: vs, go: w => w.st && w.st.next ? vs.id(w.st.next) : null, clear: w => vs.decided(w.st), end: w => !!(w.st && w.st.ending), goal: () => vs.goal(n, carry) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
+  const vsDef = (n, id) => defStage(id, { look: 'vs', stopY: vs.stopY(n), thr: true, has: vs.has(), init: nw => vs.init(nw, n), mod: vs, go: w => w.st && w.st.next ? vs.id(w.st.next) : null, clear: w => vs.decided(w.st), end: w => !!(w.st && w.st.ending), goal: () => vs.goal(n, carry) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
   for (const [n, id] of vs.scenes()) vsDef(n, id);
   ls.names.forEach(nm => defStage('l:' + nm, { look: 'ls', has: ls.has(), init: nw => ls.init(nw, nm), mod: ls, go: w => w.st && w.st.next ? 'l:' + w.st.next : null, clear: w => w.st && w.st.clear, wait: 128,
     next: w => ls.after[w.st.name] ? 'l:' + ls.after[w.st.name] : null, end: w => !!(w.st && w.st.clear && !ls.after[w.st.name]) }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
@@ -192,7 +192,7 @@ const GM = (function () {
   const DT = 1 / 240;   // 物理の刻み（地形の当たりのばねは 1/60 秒の刻みでは強すぎる。見直し 33・43）
   // 画面の端でやられる（設計の見直し 82。検証 371.2・解析 19 の 13.1。プ＋実）：自機の胴の中心が、画面の横 die[0] px より左か、縦 die[1] px 以下（下の外）に出たら、耐久が 0 になる。作品の決まり GAME_U の欄 die（ヴァルケンだけ。無い作品は見ない）で、どの面も同じ。
   //  底なしの穴に落ちる・勝手に進む画面に置いていかれる、はどちらもこれ。無敵のときは除く
-  //  画面の端で止まる：横 stop（作品の決まり）と、縦 stopY（面の表の欄。ステージ2 だけ：縦 40〜192。検証 192。下の限り $198A の実測 192、後半も同じ値とした【推定】）。止めるのは、画面といっしょに動く見えない壁（w.sides。v は画面の速さ）で、自機の体だけに当たる（弾は素通り。sim.js の step）。
+  //  画面の端で止まる：横 stop（作品の決まり）と、縦 stopY（面の表の欄。ステージ2 と場面 5：縦 40〜192。検証 192。下の限り $198A の実測 192、後半も同じ値とした【推定】）。止めるのは、画面といっしょに動く見えない壁（w.sides。v は画面の速さ）で、自機の体だけに当たる（弾は素通り。sim.js の step）。
   //   壁の面は、胴の中心が原作の値で止まるように、胴の箱の分だけ外に置く。壁は自機がその内側に入った時にでき、止まる端とやられる端の差（8 px）より深く押しこまれたら消える（ばねの当たりなので、止まる間は少しめりこむ）。
   //   原作の縦 40（上の限り）はほかの面にもあるが、入れない【案】：跳ぶ高さを原作に合わせた（ご決定）ので、本物の重さでも画面の送りが追いつき、天井は要らない
   // 自機が動ける範囲（レイノスとレイノス2。面の状態の欄 s.bound ＝ [左, 右, 上, 下] 地図の px。無い側は書かない）も、同じ壁で止める。横は胴の中心、上は頭、下は足で止まる（検証 60.5）。動ける範囲の壁は消えない

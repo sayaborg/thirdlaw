@@ -41,6 +41,9 @@ const FLD = (function () {
     m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; if (air) { f.st = 'AIR'; f.mass = false; } } }
   // 原作の出す決まり（ヴァルケンの全部の場面。解析 56 の 6 章）：配置表の物 o（地図の px）は、画面のまわりの幅 32 px の帯に入った時に出る。画面の中にいきなりは出ない
   const band = (s, o) => { const x = o.x - s.camL, y = o.y - s.camT; return x >= -48 && x < 304 && y >= -48 && y < 272 && !(x >= -16 && x < 272 && y >= -16 && y < 240); };
-  const api = { frame, ground, start, cut, band };
+  // 上がっていく縦穴（面の状態の欄 lift ＝ { e 上がった px, loop くり返す段 [上, 下] }。場面 17）：見える縦 Y0〜Y1 に置く絵の段の並び [絵の縦, 置く縦, 高さ]。絵は e だけ下へずれ、loop の下の端より上は loop の間をくり返す。lift が無ければ地図のまま
+  const bands = (s, Y0, Y1) => { if (!s.lift) return [[Y0, Y0, Y1 - Y0]]; const { e, loop: [a, b] } = s.lift, d = Math.floor(e), out = [];
+    for (let y = Y0; y < Y1;) { const r = y - d, q = r < b ? a + ((r - a) % (b - a) + b - a) % (b - a) : r, h = Math.min(Y1 - y, r < b ? b - q : Infinity); out.push([q, y, h]); y += h; } return out; };
+  const api = { bands, frame, ground, start, cut, band };
   if (typeof module !== 'undefined') module.exports = api; return api;
 })();
