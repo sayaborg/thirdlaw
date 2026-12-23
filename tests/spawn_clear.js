@@ -11,4 +11,4 @@ const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) proce
 if (GM.STAGES['v:1'].has !== false) { const w = play('v:1'), s = w.st, m = w.m; w.ghost = true; let up = 0, v = 0, n = new Set();
   for (let f = 0; f < 2400; f++) { m.hp = m.hpMax; frame(w, { mx: Math.sin(f / 300) > -0.3 ? 1 : -1, my: Math.sin(f / 90) }); s.lost = null;
     for (const e of w.enemies) if (e.w) { const b = e.w.m; n.add(e); up = Math.max(up, (b.y - e.plan.y) / PX); v = Math.max(v, Math.hypot(b.vx - (w.refVx || 0), b.vy)); } }
-  say(up < 250 && v < 150, 'ステージ2 の機体 ' + n.size + '：計画より上へ離れた長さの最大 ' + up.toFixed(0) + ' px、画面に対する速さの最大 ' + v.toFixed(0) + ' m/s'); }
+  say(up < 200 && v < 150, 'ステージ2 の機体 ' + n.size + '：計画より上へ離れた長さの最大 ' + up.toFixed(0) + ' px、画面に対する速さの最大 ' + v.toFixed(0) + ' m/s'); }

@@ -148,7 +148,7 @@ const VS = (function () {
         if ((e.age + e.ph) % 128 === 0) { e.tx = s.camL + Math.floor(A.rnd(s) * 256); e.ty = s.camT + Math.floor(A.rnd(s) * 128); }   // 128 フレームごとに画面の中の点（$82:D348）
         e.ty++;   // 目標は毎フレーム 1 px ずつ下へずれる（$82:D37C）
         const ex = s.mx(pl.x), ey = s.my(pl.y);
-        if (!e.phys) Object.assign(e, { phys: 1, cen: 1, pset: 'suit', pilot: (w2, q) => ({ mx: q.pmx || 0, my: q.pmy || 0, jump: false }) });   // 試作 180：自機と同じ物理（噴射口）で動く。待つ間は画面の外に置いたまま（計画 C）
+        if (!e.phys) Object.assign(e, { phys: 1, cen: 1, pset: 'v30', pilot: (w2, q) => ({ mx: q.pmx || 0, my: q.pmy || 0, jump: false }) });   // 試作 180：自機と同じ物理（噴射口）で動く。待つ間は画面の外に置いたまま（計画 C）
         { const em = e.w && e.w.m, o = e.ov || (e.ov = em ? [em.vx / VPF, -em.vy / VPF] : [0, 0]);   // 地図の縦は下が＋
           // 原作の速さ ov（$82:D348：寄せる $82:E6AF → 縦に下向き S5.g（$82:D381）→ 速さが S5.vmax をこえた分を戻す $82:A142。検証 100 章で横・縦とも 334/334 一致）を、物理の機体が噴いて追う（レイノスの護衛の味方 GUARD と同じ操縦の決まり）
           if (mode === 'fly') { o[0] = VM.flyCap(VM.seekAxis(o[0], e.tx - ex), S5.vmax); o[1] = VM.flyCap(VM.seekAxis(o[1], e.ty - ey) + S5.g, S5.vmax); }
