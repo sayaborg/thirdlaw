@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { trail, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -38,7 +38,7 @@ const S3 = (function () {
     return s;
   }
   const view = w => cam(w, Infinity);   // 画面を今の自機の所へすぐ合わせる
-  const mk = (type, hp, box, o) => Object.assign({ ext: 1, type, ...A.hpOf('v', hp), hb: A.pxBoxes(box, PX), vx: 0, vy: 0, t: 0, cd: 0 }, o);
+  const make = A.mkOf('v'), mk = (type, hp, box, o) => make(type, hp, box, { cd: 0, ...o });   // 物を作る（sim.js の mkOf）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);   // id：原作の会話の番地
   // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに出す（頁の時間は会話の係 src/talk.js）。原作の文がある版だけ
   //  ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）と、場面 SC の会話の表（比べる値 v は {clock, camX, camY}）
@@ -51,7 +51,7 @@ const S3 = (function () {
     // 艦内の限り（検証 399.1。プ＋実）：上の段の右の限りは部屋 lockX。発射機が動き出すと左も進んだ分だけ閉じ、部屋から出られない（$82:C2B9〜C2C4）。床から下りると、左は縦 256・右は縦 768 で、毎 f 3 px ずつ地図の端まで開く。格納庫に着くと、左は着いた時の画面の横で閉じる（$84:B594。検証 400.4。実）。
     //  上の限りは、画面が top の縦に届くたびにそこまで閉じる（下りると、上へ戻れない）
     if (s.sc !== 'out') for (const t of ROOM.top) if (s.camT >= t) L[2] = Math.max(L[2], t);
-    if (s.sc !== 'out' && !s.hangar) { const f = Number.isFinite(n) ? n : 0; if (R && R.on && s.camT < ROOM.open[0]) L[0] = Math.max(L[0], Math.min(ROOM.lockX, s.camL)); if (s.camT >= ROOM.open[0]) L[0] = Math.max(0, L[0] - 3 * f); if (s.camT >= ROOM.open[1]) L[1] = Math.min(s.W, L[1] + 3 * f); }
+    if (s.sc !== 'out' && !s.hangar) { const f = Number.isFinite(n) ? n : 0; if (R && R.on && s.camT < ROOM.open[0]) L[0] = Math.max(L[0], Math.min(ROOM.lockX, s.camL)); if (s.camT >= ROOM.open[0]) L[0] = Math.max(s.lane.ph === 'shut' ? RAIN.shut : 0, L[0] - 3 * f); if (s.camT >= ROOM.open[1]) L[1] = Math.min(s.W, L[1] + 3 * f); }
     if (s.hangar) L[3] = Math.max(HANGAR.low + s.vh, L[3] - (Number.isFinite(n) ? n : 0));
     const q = w.enter;   // 艦の甲板からせり上がる間（表 ENTER の ride）は、打ち出される所（push.at）を見る。画面は止まっていて、自機が下から上がってくる（実：y 166 → 122）
     CV.follow(s, m, q && q.ride ? q.E.push.at : [s.mx(m.x), s.my(m.y)], EYE3[s.hangar ? 'hangar' : s.sc], n); }
@@ -95,9 +95,9 @@ const S3 = (function () {
   const WALL = { len0: 8, a: 0x30 / 256, box: len => [-12, 24, 0, len + 4] };   // box：撃たれる箱（$83 の表の行 [−12, 24, 0, 長さ]。検証 339）。位置は上の端。〔案〕下へ 4 px 出す：地形にもなるので、下からの弾が地形より先に当たるため
   // 下りる間、出口の口から散る火花（$83:AA46。検証 505.3）
   const WALLPUFF = { pic: 'v3spark', r: 8, every: 8, on: 6, y: -12, vy: -1, life: 28, run: 0.25 };
-  // 大型機の後ろの炎（$83:B0C4）と、通路のミサイルの後ろの煙・炎（$83:B15B・B141。炎は画面の横 64 より左だけ。検証 505.3）
+  // 大型機の後ろの炎（$83:B0C4）と、通路のミサイルの後ろの煙・炎（$83:B15B・B141。炎は画面の横 64 より左だけ。検証 505.3・510.1）
   const JET4C = { pic: 'vnaptail', r: 16, every: 4, on: 3, x: -64, y: -12, vx: -5, vy: -1, life: 16, run: 1 };
-  const LANEPUFF = [{ pic: 'silofrost', r: 8, every: 2, on: 1, x: 176, y: [-32, 31], vx: 4, life: 24, run: 0.5 }, { pic: 'vnaptail', r: 16, every: 2, x: [-176, 79], y: [-32, 31], vx: 4, life: 16, run: 1 }];
+  const LANEPUFF = [{ pic: 'silofrost', r: 8, every: 2, on: 1, x: [-176, 79], y: [-32, 31], vx: 4, life: 24, run: 0.5 }, { pic: 'vnaptail', r: 16, every: 2, x: 176, y: [-32, 31], vx: 4, life: 33, run: 0.5 }];
   // レールの発射機（種類 3A）：watch 見張る → rise v px／f で up px せり上がり、上がりきった f に追うミサイルを 1 発 → hold f 待つ → sink 下りる → rest f 休む → watch（1 周 178 f）
   //  box：せり上がりはじめてから下りきるまでの箱（位置は動かない。$83:A94D）。leg：この高さから脚の見える絵（$83:A966）。絵は up px だけ上に出し、床より下は地形の手前の絵が隠す
   const RAIL = { v: 2, up: 30, hold: 0x70, rest: 0x20, box: [-8, 16, -40, 32], leg: 16 };
@@ -121,7 +121,7 @@ const S3 = (function () {
     if (k === 0x0A) E.push({ type: 'turret', x, y, ...A.hpOf('v', A.KINDS._.hp), sub: o[3], art: 'barrel', brk: [{ rows: s.d.brk[i] }] });                         // 砲台（ステージ1 と同じ物。間隔と向きの範囲は副番号で決まる）
     else if (k === 0x0E) E.push({ type: 'box', x, y: s.Y(o[2] + 9), hp: 1, hp0: 1, init: s.sc === 'out' ? 1 : 0, sub: o[3] });
     else if (k === 0x3A) E.push(mk('rail', 280, [], { x, y, ph: 'watch', up: 0, art: 's3rail', fr: null }));                                    // レールの発射機
-    else if (k === 0x3E) E.push(mk('e3e', 180, [24, 24], { x, y, art: 's3e3e', tx: x, ty: y }));                                       // 敵機
+    else if (k === 0x3E) E.push(mk('e3e', 180, [24, 24], { at0: 0 /* $82:A36F：0 で倒れる。検証 513 */, x, y, art: 's3e3e', tx: x, ty: y }));                                       // 敵機
     else if (k === 0x3C) { const e = mk('door', 360, [-18, 32, -57, 104], { x, y: s.Y(o[2] + 5), art: 's3door', inWall: 1 }); e.box = [s.X(o[1] - 16), s.X(o[1] + 16), s.Y(o[2] - 48), s.Y(o[2] + 58), 0]; s.put(e.box); E.push(e); }
     else if (k === 0x40) { const e = mk('wall', 110, WALL.box(WALL.len0), { x, y, oy: o[2], len: WALL.len0, v: 0, run: 1, art: 's3wall', inWall: 1 }); e.box = [x - 11 * PX, x + 11 * PX, y, y - WALL.len0 * PX, 0]; s.put(e.box); E.push(e); }   // 隔壁
     else if (k === 0x42) { const e = mk('plat', 200, [-40, 80, -8, 8], { x, y, art: 's3plat', inWall: 1 }); e.box = [x - 40 * PX, x + 40 * PX, y + 8 * PX, y, 2]; s.put(e.box); E.push(e); } // 壊せる足場（$82:BFE8。箱 80×16、耐久力 200）：下からは抜けて上に乗れ、下＋跳ぶでは降りられない（sim.js の箱の 5 番目の値 2。解析 82 の 3.2）。縦穴をふさぐので、壊さないと下へ行けない
@@ -129,8 +129,8 @@ const S3 = (function () {
     else if (k === 0x48 && o[3] === 8) E.push(mk('blow48', 1, [0, 0], { x, y, ph: 0, inv: 1, pic: 'v3blow', fr: 0 }));   // 吹き飛ぶ人（副番号 8、$82:C10F。BLOW）。当たりの処理を呼ばない飾り。飛ばされると絵が替わる（試作 429）
     else if (k === 0x48) E.push(man48(x, y, o[3]));                    // 歩く人（副番号 0・2・4。当たりの箱は無い。解析 82 の 3.3）。副番号 8 は上の行
     else if (k === 0x46) E.push(mk('mine', 120, [8, 8], { x, y, ph: 0, wait: Math.floor(A.rnd(s) * 256) & 127, art: 's3mine' }));           // 追う機雷。最初の待ちは 乱数 & 127＝0〜127（$84:B7B1。検証 89.3。プ＋実）
-    else if (k === 0x4A) E.push(mk('inf', 1, [8, 8], { fell: null, x, y, ph: 0, it: 0, jc: 0, wk: 0, spec: INF[0x4A][o[3]] || INF[0x4A][0], pic: (INF[0x4A][o[3]] || INF[0x4A][0]).pic }));          // 歩兵（副番号で撃ち方が違う。下の INF）
-    else if (k === 0x52) E.push({ type: 'suit', pset: 's3walk', pilot: walkPilot, x, y, hp: 180, hp0: 180, art: 's3walk', cy: 14 * PX, hb: A.pxBoxes([-24, 48, -28, 28], PX), c: 0, t7: 0, ph: 0, wd: -1, off: A.vOff(i) });   // 脚の多い敵（ひな形 $83:AC7F）：ほかの機体と同じ物理で動く（ユーザーの決定 2026-12-16）。off は物ごとの目標のずれ（sim.js の vOff）。当たりの箱と絵の位置は前の決まった動きのときと同じ
+    else if (k === 0x4A) E.push(mk('inf', 1, [8, 8], { at0: 0, fell: null, x, y, ph: 0, it: 0, jc: 0, wk: 0, spec: INF[0x4A][o[3]] || INF[0x4A][0], pic: (INF[0x4A][o[3]] || INF[0x4A][0]).pic }));          // 歩兵（副番号で撃ち方が違う。下の INF）
+    else if (k === 0x52) E.push({ type: 'suit', pset: 's3walk', pilot: walkPilot, x, y, hp: 180, hp0: 180, art: 's3walk', cy: 14 * PX, hb: [], c: 0, t7: 0, ph: 0, wd: -1, off: A.vOff(i) });   // 脚の多い敵（ひな形 $83:AC7F）：ほかの機体と同じ物理で動く（ユーザーの決定 2026-12-16）。off は物ごとの目標のずれ（sim.js の vOff）。当たりの箱と絵の位置は前の決まった動きのときと同じ
     else if (k === 0x4E) room(w);
     else if (k === 0x50) Object.assign(s.lane, { ph: 'wait', from: o[2] });                                                                                                 // 通路のミサイルの進行役
     else if (k === 0x4C) { const [ax, ay] = HANGAR.at, [bx, by] = HANGAR.crew, crew = man48(x + bx * PX, y - by * PX, 6); E.push(crew, mk('carrier', 1000, [56, 40], { x: x + ax * PX, y: y - ay * PX, ph: 0, t: 0, v: 0, crew, inv: 1, art: 's3carrier' })); s.hangar = 1; CV.hold(s, 0, s.camL); s.lim[1] = s.W; say(s, '敵の格納庫だ', 3, '8F1E'); }                               // 格納庫の大型機（ここでは戦わない）
@@ -222,7 +222,7 @@ const S3 = (function () {
       const mv = MOVE[e.type]; if (mv) mv(w, e, s, m, E, sx, sy, dxp, dyp);
     }
     if (s.room) roomTick(w);
-    laneTick(w);
+    laneTick(w); rainTick(w);
     if (s.sc === 'inn' && !s.below && s.camT >= ROOM.open[0]) { s.below = 1; say(s, '丸い部屋の下へ降りた。左から回りこむ', 4, '8E44'); }   // $82:C584
     VM.shotMv(s, w, SHOT3);   // 弾の動き（下の SHOT3）
     for (let i = E.length - 1; i >= 0; i--) if (E[i].ext && E[i].hp <= 0) { const e = E[i];
@@ -307,10 +307,17 @@ const S3 = (function () {
   //  箱はどれも [横の始め, 横の幅, 縦の始め, 縦の幅]（ROM の値）。自機は体の形で見る（touchMe）
   const LANE = { nose: [-176, 8, -32, 64], body: [-176, 352, -32, 64], dmg: 16, push: [4, 1], end: 1920 };   // end：画面の縦がここまで下りると、通路のミサイルは終わる（$82:C87C）
   const LANE_WAIT = 168 + 378 - 153;   // 待ち（f）。原作は 168。ユーザーの決定（2026-11-29、案A）で長くする。長さ【案】：いちばん余裕の無い所（2 つ目のくぼみから縦穴まで）で、原作の自機（153 f。実）より試作の自機（378 f。320 通りの操作の速い方から 1 割）が余計にかかる分を足す。余りが原作と同じになる（設計の見直し 116）
+  // 通路のあとの爆発の雨（$84:BA6A → $84:BA7A。検証 512。プ＋実。当たりは無い）：画面の縦が from に届くと降りはじめ、画面の横が shut に届くと止まり、左の限りがそこに閉じる（通路へ戻れない）
+  //  row：爆発 1 つ。原作は時計の 4 f に 3 f、さらにくじで半分を飛ばす → 8 f に 3 つ。地図の横 at に散り、画面のまん中の方へ流れながら落ちる。画面が下へ送られている間は still：半分を飛ばさず、落ちずにその場で光り、音 53。16 f ごとに 8 つの炎（$84:92FC）
+  const RAIN = { from: 2144, shut: 344, at: [136, 127], up: [32, 31], ring: 16, row: { pic: 'vboom', r: 16, every: 8, on: [1, 3, 6], vy: -3, life: 36, run: 1 }, still: { pic: 'vboom', r: 16, every: 4, on: [1, 2, 3], vy: 0, life: 36, run: 1, se: '53' } };
+  function rainTick(w) { const s = w.st, L = s.lane, K = RAIN; if (L.ph === 'end' && s.camT >= K.from) { L.ph = 'rain'; L.n = 0; } if (L.ph !== 'rain') return;
+    if (s.camL >= K.shut) { L.ph = 'shut'; return; }
+    const n = ++L.n, [a, b, c] = A.scatter(w), px = K.at[0] + a * K.at[1], x = s.X(px), y = s.Y(s.camT + K.up[0] + b * K.up[1]), T = Math.floor(s.camT), down = T > L.T; L.T = T;
+    A.trail(w, down ? K.still : K.row, n, x, y, { vx: (c - (px - s.camL >= s.vw / 2 ? 1 : 0)) * VPF }); if (!down && n % K.ring === 1) w.m.ev.push(['boom', x, y, 0, 0, 'vcloud', '']); }
   const band = py => py >= 1088 && py < 1376 ? 1264 : py >= 1376 && py < 1600 ? 1488 : py >= 1600 && py < 1792 ? 1712 : 0;
   function laneTick(w) {
     const s = w.st, L = s.lane, m = w.m, py = s.my(m.y);
-    if (L.ph === 'none' || L.ph === 'end') return;
+    if (L.ph !== 'wait' && L.ph !== 'run') return;
     if (L.ph === 'wait') { if (s.camT <= L.from) return; L.ph = 'run'; say(s, '（通信）敵がエンジンを動かした', 4, '9008'); }   // 進行役の置き場が画面の上へ出ると始まる（$82:C856）
     if (s.camT >= LANE.end) { L.ph = 'end'; L.ms = null; say(s, '（通信）艦の中で大きな爆発', 4, '8F59'); return; }   // $82:C8F5
     if (!L.ms) {

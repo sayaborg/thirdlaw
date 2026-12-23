@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { bareM, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { bareM, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -14,7 +14,7 @@ const VS = (function () {
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v'), MAG = 9.8;   // 換算は作品の単位の表から（sim.js の gameUnits）。このファイルの場面はヴァルケン。レイノス2 の任務は l2scene.js が gameUnits('l2') から引く   // 磁石の靴：ステージ3 の外と同じ強さ（ユーザーの決定）
   function init(w, n) {
     const sc = SCN[n]; A.setGame(w, sc.game);   // 作品は場面の表の欄 game（ヴァルケンの場面はこのファイル、レイノス2 の任務は l2scene.js が入れる）
-    const d = D[n], { ow: vw, oh: vh, px } = A.gameUnits(sc.game), s = w.st = { n, d, vw, vh, camL: 0, camT: 0, t: 0, f: 0, name: d.name, msg: '', msgT: 0, seed: 4649, next: null, light: sc.light || null, skin: sc.skin || null, motes: sc.motes || null, grains: sc.grains || null };   // skin・motes：自機の色の組と、流れる火の粉（page.html の skinOf・motesPut）。light：画面の明るさの決まり（場面の表の欄。描くのは page.html の LIGHT）
+    const d = D[n], { ow: vw, oh: vh, px } = A.gameUnits(sc.game), s = w.st = { n, d, vw, vh, camL: 0, camT: 0, t: 0, f: 0, name: d.name, msg: '', msgT: 0, seed: 4649, next: null, light: sc.light || null, skin: sc.skin || null, skinTo: null, scroll: 0, motes: sc.motes || null, grains: sc.grains || null };   // skin・motes：色の組と、流れる火の粉（page.html の skinOf・motesPut）。skinTo：色の組が替わっていく途中（fadeSkin）。scroll：勝手に進む画面の速さ m/s。light：画面の明るさの決まり（場面の表の欄。描くのは page.html の LIGHT）
     if (sc.hurt) w.hurtK = sc.hurt(s);   // 受ける傷の倍率を場面が決める物（レイノス2 の L2HURT）
     if (sc.harm) w.harm = sc.harm(s, w);   // 敵の傷の受け方を場面が決める物（レイノス2 の l2harm。sim.js の harmEn）
     if (sc.sight) w.sight = sc.sight(s, w);   // 自機の誘導弾がねらえる敵を場面が決める物（レイノス2 の画面の中。sim.js の seekOf）
@@ -50,7 +50,9 @@ const VS = (function () {
   //
   // 進み始めるときは、自機が壁より前（24 px）に来るよう画面を置く（壁の中に自機を置かない）
   const WALL = 108, AHEAD = WALL + 24;
-  const autoScroll = (s, on, m, k) => { if (on) { if (!s.auto) s.camL = Math.min(s.camL, s.mx(m.x) - AHEAD); s.camL += (k == null ? 1 : k) * m.P.vWalk / PX / FPS; /* k：速さの割合（場面 9 の止まりぎわ） */ s.auto = 1; s.pushX = WALL; } else { s.auto = 0; s.pushX = null; } };
+  const autoScroll = (s, on, m, k) => { if (on) { if (!s.auto) s.camL = Math.min(s.camL, s.mx(m.x) - AHEAD); s.camL += (k == null ? 1 : k) * m.P.vWalk / PX / FPS; /* k：速さの割合（場面 9 の止まりぎわ） */ s.auto = 1; s.pushX = WALL; s.scroll = (k == null ? 1 : k) * m.P.vWalk; } else { s.auto = 0; s.pushX = null; s.scroll = 0; } };
+  // 画面の色の組を、名前 to の組へ寄せていく：色 1 つずつを per f に 1 段（32 段階の 1）。32 段で着く（原作の色の係 $80:C2F0 の形。実）。毎 f stepSkin が進める
+  const fadeSkin = (s, to, per) => { s.skinTo = { to, per, f: 0 }; }, stepSkin = s => { const q = s.skinTo; if (q && ++q.f >= 32 * q.per) { s.skin = q.to; s.skinTo = null; } };
   // 勝手に進む画面の止まりぎわ（場面 9 $84:8FBB・場面 16 $84:9127。プ）：速さから毎 f SLOW（px／f²）を引き、0 で止まる。画面の速さは脚の最高速なので、止まるまでの長さは原作（160 f・397 px）より短い
   //  brake：次の速さの割合。stopLen：止まるまでに進む長さ（px）
   const SLOW = 0x800 / 65536, topV = m => m.P.vWalk / PX / FPS, brake = (m, k) => Math.max(0, k - SLOW / topV(m)), stopLen = m => topV(m) ** 2 / (2 * SLOW);
@@ -61,7 +63,7 @@ const VS = (function () {
   const ITEM = 0x0E, itemBox = (s, w, o) => { w.enemies.push({ type: 'box', ...A.vKind(ITEM), x: s.X(o.x), y: s.Y(o.y + 9), hp: 1, hp0: 1, init: 1, sub: o.sub }); o.done = 1; };
   // 物の向き face（1 右、−1 左）：画面は、物が face を持てば絵を返し、持たなければ描いたまま（向きが固定の物。検証 395）。faceMe は、毎 f 自機の側を見る物が動きの中で呼ぶ（同じ横の位置なら右。$82:FFC5）
   const faceMe = (w, e) => { e.face = w.m.x >= e.x ? 1 : -1; };
-  const mkOf = game => (type, hp, box, { at0, ...o } = {}) => Object.assign({ ext: 1, type, ...A.hpOf(game, hp, at0), hb: A.pxBoxes(box, A.gameUnits(game).px), vx: 0, vy: 0, t: 0 }, o), mk = mkOf('v');   // 物を作る。耐久 hp は原作の値で、作品ごとの決まりで直す（sim.js の needHp）
+  const mk = A.mkOf('v');   // 物を作る（sim.js の mkOf）
   const brkOf = (s, i) => ({ brk: [{ rows: s.d.brk[i] }] });   // 配置表の i 番目の物が壊れると書きかわるます（tools/breaks.py。書くのは field.js の breakMap・mapStep）
   const SCN = {};
   // ── 場面 4：アーク・ノバの外壁（ステージ3 の最後）。解析 15・16・19 ──
@@ -918,6 +920,25 @@ const VS = (function () {
   //  大型の敵（7E）は配置表の点（横 10344・縦 1384）が画面の近くの帯に入った時に出る（$84:D712 の表 → $84:FA11。プ＋実：画面の横 10055）。画面がこの高さにいないと出ない
   const LIM16 = { top: 1259, bot: 2027, at: [6665, 10740], rate: 4 / 5 };
   const lim16 = x => { const L = LIM16, go = (k, n) => A.clamp((x - L.at[k]) * L.rate, 0, n); return [go(0, L.top), L.top + go(1, L.bot - L.top) + 224]; };
+  // 決まった時刻の出来事（台本 $83:F525 の時刻 0x150〜。検証 389 章・試作 559。プ＋実）。どれも描くだけで、当たりは無い。画面の横 from（原作の時計 1668 × 5 px）を過ぎた f から数える。原作の物は画面の上を動く（送りを足さない）ので、行の欄 ride
+  //  rows：［f, 物, 画面の横, 縦, 数］。suit 漂う機体（$82:FACB。4 f に 2 px 右へ、32 f ごとに左へ撃つ）、volley 左の端から右へ飛ぶ弾（$84:F8DD）、beam 縦の光の柱（$82:FB36）、wreck 燃えて落ちる残骸（$82:FB1F）、bits 細かいかけら（$82:FBCC）
+  //  初めの柱（f 96）で、漂う機体は燃え落ち（$0214 の印）、撃った弾は消える
+  //  skins：［f, 色の組, 何 f で 1 段か］。白い光 → 赤く燃える色 → そのあとは、景色だけが暗い赤と行き来する（loop f で 1 周り）
+  const SHOW16 = { from: 8340, burst: 96, loop: 80,
+    rows: [[0, 'suit', 192, 48], [16, 'suit', 176, 80], [16, 'suit', 160, 32], [16, 'suit', 176, 176], [32, 'suit', 64, 136], [48, 'suit', 0, 128], [64, 'suit', 0, 144], [64, 'volley', 0, 0, 10], [96, 'beam', 224, 0], [100, 'beam', 160, 0], [104, 'beam', 96, 0], [108, 'beam', 32, 0],
+      [160, 'wreck', 0, 0], [164, 'bits', 0, 0, 4], [176, 'wreck', 0, 0], [208, 'bits', 0, 0, 5], [216, 'wreck', 0, 0, 2], [224, 'bits', 0, 0, 9], [240, 'wreck', 0, 0], [272, 'wreckAt', 64, 0], [279, 'bits', 0, 0, 20]],
+    skins: [[115, 'flash', 1], [148, 'fire', 1], [182, 'ember', 2], [234, 'fire', 1]],
+    beam: { n: 5, every: 4, dx: -16 } };
+  const FALL16 = { pic: 'v16wreck', r: 32, vx: -2, vy: -4, flip: 1, life: 0, ride: 1, tail: 'v16fire', se: '69' };
+  const THING16 = { suit: { pic: 'v16suit', r: 16, vx: 0.5, life: 0, run: 1, ride: 1, tail: 'v16suit' }, volley: { pic: 'v16shot', r: 8, y: [-255, 0], vx: { of: [1, 2, 3, 4, 5, 6, 7, 8] }, life: 0, ride: 1 },
+    wreck: { ...FALL16, x: [0, 255] }, wreckAt: FALL16, bits: { pic: 'v16bit', r: 8, x: [0, 255], vx: -2, vy: { of: [-4, -5, -6, -7] }, fr: 2, life: 0, ride: 1 }, flame: { pic: '', r: 8, vx: -2, vy: -4, life: 32, ride: 1, tail: 'v16fire' } };
+  function show16(s, w) { const K = SHOW16, B = K.beam; stepSkin(s); if (s.show == null) { if (s.camL < K.from) return; s.show = 0; s.beams = []; }
+    const f = s.show++, put = (k, x, y) => A.trail(w, THING16[k], 0, x, y), at = (x, y) => [s.X(s.camL + x), s.Y(s.camT + y)];
+    if (f === K.burst) for (const o of w.loose) { if (o.pic === 'v16suit') put('flame', o.x, o.y); if (o.pic === 'v16suit' || o.pic === 'v16shot') o.life = 0; }
+    for (const [t, k, x, y, n = 1] of K.rows) if (t === f) { if (k === 'beam') { s.beams.push({ x, f }); A.seOut(w.m, '61'); put('flame', ...at(x, y)); } else for (let i = 0; i < n; i++) put(k, ...at(x, y)); }
+    for (const [t, to, per] of K.skins) if (f >= t && (f - t) % K.loop === 0 && (f === t || t >= K.skins[2][0])) fadeSkin(s, to, per);
+    s.beams = s.beams.filter(b => f - b.f < B.n * B.every);
+    s.jets = s.beams.map(b => ({ pic: 'v16beam', n: B.n, fr: Math.floor((f - b.f) / B.every), left: s.camL + b.x + B.dx, top: s.camT, a: 0.5 })); }   // 原作は 1 f おきに描く。点滅は平均の濃さで塗る【案】（場面 4 のエンジンと同じ）
   const S16 = { floor: 4000, at: 17913, hold: 17920, open: 4, end: 18176 };
   SCN[16] = {
     input: runOn,
@@ -926,7 +947,7 @@ const VS = (function () {
       // 勝手に進む画面（解析 36・37。実機：カメラの横＝時計×5）。原作は自機の位置を画面に合わせて決めている。
       // ユーザーの決定（2026-12-02）：「あくまで試作なので自機が進めなくてもよい」。斜めの通り道の段の天井に体が引っかかると、自機は置いていかれる（壁は自機をすりぬけて先へ行く）。
       if (s.camL >= S16.at - stopLen(m)) s.k16 = brake(m, s.k16);
-      autoScroll(s, s.k16 > 0, m, s.k16);
+      autoScroll(s, s.k16 > 0, m, s.k16); show16(s, w);
       if (s.k16 > 0 && s.big && s.big.hp > 0) s.big.hp = Math.max(s.big.hp, A.needHp('v', S16.floor));
       if (!s.k16) s.lim[0] = Math.max(s.lim[0], s.camL);   // 置いていかれた自機は、共通の決まり（game.js の offScreen）でやられる
       const px = s.mx(m.x), py = s.my(m.y);
@@ -1050,7 +1071,7 @@ const VS = (function () {
   //  レイノス2 の行は l2scene.js が足す
   const mechs = {}; for (const [T7, at] of [[HP7, '場面 7'], [HP10, '場面 10'], [HP12, '場面 12']]) for (const k in T7) mechs['v' + k] = { game: 'v', name: '敵メカ 種類 ' + (+k).toString(16).toUpperCase() + '（' + at + '）', pset: 'v' + k, hp: T7[k], art: 'suit' };
   mechs.v14ace = { game: 'v', name: 'エースの機体（場面 14）', pset: ACE14.pset, hp: ACE14.hp, pic: 'vx_' + ACE14.vart };
-  const kit = { A, T, D, VM, CV, SCN, say, rnd: A.rnd, mkOf, shotH, P7, mechs };   // 作品ごとの場面のファイル（l2scene.js）が使う道具
+  const kit = { A, T, D, VM, CV, SCN, say, rnd: A.rnd, shotH, P7, mechs };   // 作品ごとの場面のファイル（l2scene.js）が使う道具
   // 場面の結果が決まったか（面の表の欄 clear。設計の見直し 104）：次の場面か結末が決まった時。結果 result が先に出る場面は、あとは時間を待つだけなので result が出た時。
   //  場面の行の欄 walkOut（場面 14）は、結果のあとも自分で歩いて出口へ行くので、出口に着いた時に決まる
   const decided = s => !!s && (s.next != null || !!s.ending || !!s.result && !(SCN[s.n] && SCN[s.n].walkOut));

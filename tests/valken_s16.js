@@ -19,6 +19,11 @@ for (const k of [0x72, 0x76]) { const { w, s } = mkw(), m = w.m; go(w, 60); cons
   s.todo.push({ k, x: s.camL + 290, y: py }); const hp0 = S.hpN(w); let gone = null, e = null; for (let f = 0; f < 900 && gone === null; f++) { go(w, 1); e = e || s.act.find(q => q.k === k); w.shots = w.shots.filter(o => o.own); /* 72 の弾は除いて、触れたときだけを見る */ if (e && e.hp <= 0) gone = f; }
   const dmg = +(hp0 - S.hpN(w)).toFixed(3), r = gone !== null && dmg === 0; ok = ok && r;
   out.push(k.toString(16) + '：触れて ' + (gone === null ? '砕けない' : gone + ' f で砕けた') + '、傷 ' + dmg + (r ? '' : '　NG')); }
+{ // 決まった時刻の出来事（台本 $83:F525。試作 559）：画面の横 8340 から始まり、物の数と、色の組が替わる f が原作の台本と合う
+  const { w, s } = mkw(); w.ghost = true; go(w, 30); const early = s.show; s.camL = 8339; const n = {}, seen = new Set(), skins = []; let was = null, jets = 0, lost = null;
+  for (let f = 0; f < 330; f++) { w.m.hp = w.m.hpMax; put(w, s.X(s.camL + 100), s.Y(s.camT + 110)); go(w, 1); if (s.skin !== was) { was = s.skin; skins.push([s.show, was].join(' ')); } if (s.jets && s.jets.length) jets++; for (const o of w.loose) if (!seen.has(o)) { seen.add(o); n[o.pic] = (n[o.pic] || 0) + 1; } if (s.show === 98) lost = w.loose.filter(o => o.pic === 'v16suit').length; }
+  const r = early == null && n.v16suit === 7 && lost === 0 && jets === 32 && n.v16wreck === 6 && n.v16bit === 38 && n.v16spark > 60 && skins[0] === '148 flash' && skins[1] === '181 fire'; ok = ok && r;
+  out.push('決まった時刻の出来事：漂う機体 ' + n.v16suit + '（原作 7）、柱の出たあとに残る数 ' + lost + '、柱のある f ' + jets + '（原作 32）、残骸 ' + n.v16wreck + '（原作 6）、かけら ' + n.v16bit + '（原作 38）、炎の粒 ' + n.v16spark + '、色の組 ' + skins.join('・') + (r ? '' : '　NG')); }
 { // 相手（7E）：画面が進む間は耐久 4000 より下がらない。道の終わりで画面が止まると削れて、倒すと右の限りが開き、右の端で場面 17 へ（検証 315.2。試作 350）
   const { w, s } = mkw(), m = w.m; w.ghost = true; go(w, 60); const at = x => { const y = S.groundAt(s.X(x), 1e9) + m.y - Math.min(m.feet[0].y, m.feet[1].y); put(w, s.X(x), y); };
   s.camL = 17700; at(17840); s.todo.push({ k: 0x7E, x: s.camL + 290, y: s.camT + 100 }); go(w, 1); let low = 1e9, n = 0; for (; s.k16 > 0 && n < 1500; n++) { if (s.big) s.big.hp = 100; go(w, 1); if (s.k16 > 0) low = Math.min(low, s.big.hp); }
