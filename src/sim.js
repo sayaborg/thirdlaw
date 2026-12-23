@@ -1447,10 +1447,10 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     // 脚を伸ばす目標の高さ hRef：沈み込んだら、その少し上（0.25 m）までしか目標にしない（着地の衝撃は主に減衰で受け、ばねに溜めない）。そこからゆっくり立ち姿へ戻す。
     // 着地のあと全力で押し返すと、立ち姿を通り過ぎて足が浮き、次の動作ができない時間が増えるため
     // ジャンプの溜め：キーを押したら、まず腰を jPrep だけ落とし（脚の力を抜いて沈む）、沈みきって（jLow）両足が着いてから蹴る。足を運んでいる途中なら、沈んだ高さを保って待つ（溜めの間も歩は続ける。下の足の運び）
-    //  深さ：短く押せば jPrep、押している間は jDeep（しゃがんだ姿勢の深さ）まで沈み続ける。離した所で蹴る（jD：押している間に、jPrep より深く沈んだ分。離したあとの行き過ぎは数えない）。蹴る力はどちらも同じ fJump で、深いほど長く蹴るので高く跳ぶ（設計の見直し 65）
+    //  深さ：短く押せば jPrep、押している間は jDeep（しゃがんだ姿勢の深さ）まで沈み続ける。離した所で蹴る（jD：押している間に、jPrep より深く沈んだ分。離したあとの行き過ぎは数えない）。もう腰が低くて jDeep まで沈めない時（車輪で滑る間）は、沈める分をいっぱいに沈めれば jDeep と同じに数える。蹴る力はどちらも同じ fJump で、深いほど長く蹴るので高く跳ぶ（設計の見直し 65）
     //  高さを選ぶ跳び（入力の欄 rise：立った高さから重心が上がる m。無ければいつもの高さ）：蹴る力は同じで、その高さの勢いに達したら蹴り終える（レイノス2 の歩く敵は初速が 4 通り。検証 431.1。試作 471）
     //  天井が低い所では、跳ぶ勢いを頭が天井に届く分までにする（headRoom。設計の見直し 97）。届く高さは同じ
-    if (m.jump && m.jPrep) { const low = d => Math.max(P.hMin + P.jMargin, hT - d), tap = low(P.jPrep); hT = inp.jump ? low(P.jDeep) : tap; if (inp.jump) m.jD = clamp(tap - hipH, 0, P.jDeep - P.jPrep); m.jLow = hipH <= hT;
+    if (m.jump && m.jPrep) { const low = d => Math.max(P.hMin + P.jMargin, hT - d), tap = low(P.jPrep), deep = low(P.jDeep); hT = inp.jump ? deep : tap; if (inp.jump) m.jD = clamp((tap - hipH) / Math.max(tap - deep, 1e-6), 0, 1) * (P.jDeep - P.jPrep); m.jLow = hipH <= hT;
       if ((m.jLow && m.feet.every(f => f.st !== 'SW')) || m.jumpT > sinkT + P.jWait) { m.jE = (m.jR[0] + (m.jR[1] - m.jR[0]) * m.jD / Math.max(P.jDeep - P.jPrep, 1e-6)) * legE(P, P.jPrep + m.jD); if (gM > 0) m.jE = Math.min(m.jE, 2 * gM * Math.max(0, hipH + headRoom(m, fr) - P.hStand)); if (m.rise != null) m.jE = Math.min(m.jE, 2 * gM * m.rise);   /* 操縦が高さを選んだ跳び */ m.jPrep = false; m.jumpT = 0; m.ev.push('kick'); } }
     let hr = m.hRef === undefined ? hT : m.hRef;
     hr = Math.min(hr + Math.min(P.hRiseV[0], P.hRiseK * (hT - hr) + P.hRiseV[1]) * dt, hT);
