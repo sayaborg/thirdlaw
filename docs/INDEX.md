@@ -236,7 +236,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、158 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、159 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -373,6 +373,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-128.md` | 設計の見直し 128 回目（2026-12-23）：機体の動きの値を ROM と突き合わせ直す。坂を上る速さ |
 | `handoff/design-review-129.md` | 設計の見直し 129 回目（2026-12-23）：レイノス2 の自機 8 機のダッシュの速さ |
 | `handoff/design-review-130.md` | 設計の見直し 130 回目（2026-12-23）：場面の重さを 1 つの値に、飛ぶ場面の縦の限りを作品の決まりに |
+| `handoff/design-review-132.md` | 設計の見直し 132 回目（2026-12-23）：滑る間の低い姿 |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/full-review-20261223.md` | 全面の突き合わせ：ROM・解析文書・試作（2026-12-23 から） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
@@ -385,7 +386,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/plan-2026-12-04.md` | これからの計画（2026-12-04、試作 166 の時点）【案】 |
 | `handoff/plan-2026-12-04b.md` | これからの計画（2026-12-04 の 2 つ目、試作 176 の時点） |
 | `handoff/plan-2026-12-12.md` | これからの計画（2026-12-12、試作 188 の時点。段階 1 の進みは試作 189、段階 2 は 190、段階 3 は 191。2026-12-16 に精査して 5 章（分担）を足した） |
-| `handoff/playtest-sheet.md` | 人の手で遊ぶ確認の表（playtest sheet。2026-12-16、試作 202 の時点） |
+| `handoff/playtest-sheet.md` | 人の手で遊ぶ確認の表（playtest sheet。2026-12-23、試作 573 の時点。始めの版は 2026-12-16、試作 202） |
 | `handoff/playthrough-1.md` | 通しの確認 1 回目（計画 2026-12-04 の 1 番。試作 167） |
 | `handoff/playthrough-2.md` | 通しの確認 2 回目（計画 2026-12-12 の 1-3。試作 189） |
 | `handoff/proposals-list.md` | 【案】の一覧（段階 6-2。2026-12-22、PR #701 の時点） |
