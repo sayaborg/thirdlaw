@@ -270,9 +270,9 @@ const VS = (function () {
   const S7 = { loop: [512, 4], bossL: 5615, bossR: 6064, lockR: 5888, low: 1483, pit: 690, g: 0.1484, foot: [24, 48, 64] };   // foot：中ボスの踏みつけの足もとの箱（表 $83:A507：横 ±24、下 48〜64 px。検証 133.4）
   // 終わりのシャトルの打ち上げ（$82:E3F7 → $82:E431・$82:BC31。検証 449.2。プ＋実）。横・縦は地図の px、時間は f、速さは px／f：
   //  カメラの横が on に来るとシャトル（中心 body、先の目印の縦 nose）と n 人（出る所 men）を置く。end（右の端）に来ると画面が止まり、人が 番号×gap ＋（乱数 & 7）待ってから左へ v で走って、画面の横 gone で消える。
-  //  先頭の人が消えると会話が出て、wait 後に上へ acc ずつ速くなる。目印が画面の縦 out より上へ抜けると、画面の色が変わる演出（$84:DB5D）が fade 続き、そのあと場面の移る数え next が始まる（fade は実：抜けた f 1134・数えの始め 1279）。色の演出は入れていない【未】。fly 後に自機も自動で飛び、画面の横 at へ寄りながら rise で上がる（場面 8 の始まりの動きに続く速さ）
+  //  先頭の人が消えると会話が出て、wait 後に上へ acc ずつ速くなる。目印が画面の縦 out より上へ抜けると、画面の色が変わる演出（$84:DB5D）が fade 続き、そのあと場面の移る数え next が始まる（fade は実：抜けた f 1134・数えの始め 1279）。この演出は、噴射の柱の色が黒へ寄る（$80:A54B。実：145 f で消える。試作 501）。下がる霜（$83 の表 CEEA）は入れていない【未】。fly 後に自機も自動で飛び、画面の横 at へ寄りながら rise で上がる（場面 8 の始まりの動きに続く速さ）
   //  噴射の中に入ると即死（解析 17）は、範囲を読んでいないので入れていない【未】
-  const SILO7 = { on: 7184, end: 7679, body: [7813, 671], nose: 434, men: [7928, 616], n: 5, gap: 16, v: 1, gone: 128, wait: 4, acc: 0xF0 / 65536, out: -584, fade: 145, next: 255, fly: 43, at: 123, rise: 2.75, hum: '03l', pose: [0, 1, 2, 1] };   // hum：打ち上げの間続く音（COP $03。止めるのは $76）、pose：走る絵の順（表 $83:9608、8 f ごと）
+  const SILO7 = { on: 7184, end: 7679, body: [7818, 641] /* 絵のまん中。実（絵と画面の照合。検証 449.2 の画面から）。〔訂正 試作 501〕 */, nose: 434, men: [7928, 616], n: 5, gap: 16, v: 1, gone: 128, wait: 4, acc: 0xF0 / 65536, out: -584, fade: 145, next: 255, fly: 43, at: 123, rise: 2.75, hum: '03l', pose: [0, 1, 2, 1], puff: { x: [104, 0x4F], y: 256, vx: 8, vy: [0x580 / 256, 0x3FF / 256], g: 0x3200 / 65536 } };   // puff：打ち上げの間、画面の下の外から毎 f 1 つわく白い煙（$84:D8EB・$82:E600。プ）：横 x［始め, 乱数のビット］から左右へ vx、上へ vy［始め, 乱数の幅］、毎 f g 遅くなる。hum：打ち上げの間続く音（COP $03。止めるのは $76）、pose：走る絵の順（表 $83:9608、8 f ごと）
   // 飛ぶ機体（場面の係 $82:B697 → 出す $84:AC6D、ひな形 $83:A43F、処理 $82:B880。検証 108。プ＋実）：カメラの縦（$19CE）が arm 以上になったあと go より上へ戻るたびに 1 機。カメラの横（$19CC）が stop（原作の座標）になると係が終わり、もう出ない（そこで呼ぶ $84:B301 は画面の色を寄せる演出で、物も当たりも無い。検証 112.2・194）。
   //  出る所は画面の横 x、縦は自機の縦。横の速さ vx ＋ 乱数の端数（0〜1）から、vmax より遅い間 acc ずつ左へ速める。毎 f 1/p の確率でミサイルを 1 発、1 機で n 発（$84:ACA8）。BOX9660（$83:9670 は同じ値）の外で消える。始めの印 $2A は 0【推定】
   const FLY7 = { arm: 0xF0, go: 0xC0, stop: 0x980, x: 286, vx: -3, vmax: -3.5, acc: 0x1000 / 65536, hp: 180, box: [32, 12], n: 2, p: 32 };
@@ -364,15 +364,19 @@ const VS = (function () {
       move(e); if (A.awayGone(w, e)) e.hp = -1; }
     s.fly = s.fly.filter(e => e.hp > 0); };
   // 場面の終わりの打ち上げ（上の SILO7）。q ＝ s.silo：人 men・シャトルの絵 body・上がった長さ up・打ち上げからの f t・移る数え next
+  // シャトルの噴射の柱（$82:E5AD。プ＋実。試作 501）：ノズルの下（絵のまん中 (x, y) から below px 下）から画面の下まで。1 f に flow px ずつ下へ流れる。dim：黒へ寄った割合。描くのは page.html の jetPut
+  const JET = { pic: 'siloup', w: 68, below: 222, flow: 8 }, jetOf = (s, x, y, dim = 0) => ({ pic: JET.pic, left: s.mx(x) - JET.w / 2, top: s.my(y) + JET.below, flow: JET.flow, dim });
   const silo7 = (s, w) => { const Q = SILO7, q = s.silo;
-    if (!q) { if (s.camL >= Q.on) { CV.hold(s, 0, s.camL); const pic = (type, at, o) => mk(type, 1, [0, 0], { x: s.X(at[0]), y: s.Y(at[1]), ly: 1, ...o });
+    if (!q) { if (s.camL >= Q.on) { CV.hold(s, 0, s.camL); s.far = 'silo';   // 奥の面はシャトルの絵に替わる
+      const pic = (type, at, o) => mk(type, 1, [0, 0], { x: s.X(at[0]), y: s.Y(at[1]), ly: 1, ...o });
       s.silo = { body: pic('v8body', Q.body, { col: '#c8c8d0' }), men: Array.from({ length: Q.n }, (_, i) => pic('v7man', Q.men, { pic: 'v7man', fr: 0, face: -1, col: '#5a7a7a', late: i * Q.gap + (Math.floor(A.rnd(s) * 256) & 7) })), up: 0, v: 0 }; w.deco = [s.silo.body, ...s.silo.men]; } return; }
     if (s.camL >= Q.end && !q.shut) { q.shut = 1; CV.hold(s, 0, s.camL); }
     if (q.shut) { for (const e of q.men) if (e.late-- <= 0) { e.x -= Q.v * PX; e.fr = Q.pose[(e.t++ >> 3) & 3]; }
       const lead = q.men[0]; q.men = q.men.filter(e => s.mx(e.x) - s.camL >= Q.gone); w.deco = [q.body, ...q.men];
       if (q.t == null && !q.men.includes(lead)) { q.t = 0; say(s, '（通信）シャトルが上がっていく。間に合わなかった', 5, '980A'); } }
     if (q.t == null) return; if (++q.t === Q.wait) s.hums = [Q.hum];
-    if (q.t > Q.wait) { q.v += Q.acc; q.up += q.v; q.body.y += q.v * PX; }
+    if (q.t > Q.wait) { q.v += Q.acc; q.up += q.v; q.body.y += q.v * PX; s.jet = jetOf(s, q.body.x, q.body.y, q.next == null ? 0 : A.clamp((q.next + Q.fade) / Q.fade, 0, 1)); if (s.jet.dim === 1) s.jet = null;
+      if (q.next == null) { const F = Q.puff, [a, b] = A.scatter(w), d = Math.floor(a * 256) & F.x[1]; A.fleck(w, 'silopuff', [16 * PX, 16 * PX], s.X(s.camL + F.x[0] + d), s.Y(s.camT + F.y), 0, { vx: (d & 0x40 ? 1 : -1) * F.vx * VPF, vy: (F.vy[0] + b * F.vy[1]) * VPF, fly: [0, -F.g * VPF * FPS] }); } }
     if (q.next == null) { if (Q.nose - q.up - s.camT < Q.out) { q.next = -Q.fade; s.result = 'silo'; s.hums = []; } } else if (++q.next >= Q.next && !s.next) s.next = 8; };
   SCN[7] = {
     start(s, w) { const m = w.m; s.todo = s.d.objs.map(todo); s.act = []; s.fly = []; s.flyArm = 0; s.flyEnd = 0; s.f7 = 0; s.f7i = 0; s.bq = []; say(s, '地上の基地。右の端のサイロへ進め', 5); },
@@ -442,7 +446,7 @@ const VS = (function () {
       for (const q of S8.parts) add('v8part', q[1][0], [20, 96], { pts: 1000 /* $83:A804。最後の段で */, ox: q[0], oy: -62, stages: q[1].slice(1), col: '#a05a3a' });
       for (const k of [-1, 1]) add('v8gun', 1000, [16, 16], { pts: 400 /* $83:A7F2 */, ox: 4, oy: k < 0 ? 154 : -118, col: '#9a4a4a', gun: 1, k, gt: 0 });   // 2 門は同じフレームに撃つ（実：st_sc08_play で 64 フレームごとに 2 発が同時に出た。解析 77）
       say(s, 'シャトルを壊せ。相手は 1 機だけだ', 5); },
-    tick(s, w) { const m = w.m; far8(s); if (!s.result) { s.clock--; if (s.clock === S8.half) s.song = 'v_sc03';   /* 曲 $0F（場面 3 と同じ。$82:E4DD。検証 401.4。プ） */ if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
+    tick(s, w) { const m = w.m; far8(s); s.jet = jetOf(s, s.sx, s.sy); if (!s.result) { s.clock--; if (s.clock === S8.half) s.song = 'v_sc03';   /* 曲 $0F（場面 3 と同じ。$82:E4DD。検証 401.4。プ） */ if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
       if (!s.result) s.due = s.due.filter(f => s.f < f || void escOut(s));   // 護衛
       if (s.result && !s.gone8) { const n = s.result === 'win' ? 1 : s.msgT > 0 ? 0 : 2;   // 終わりのシャトル（$82:E4FA〜E58B。解析 77）：落とすと 1 フレームに 1 回、下へ 255/65536 px/f² ずつ速くなって動く。逃げられると、知らせの間は止まり、そのあと 1 フレームに 2 回、上へ 64/65536・255/65536 px/f² ずつ速くなっては動く
         for (let k = 0; k < n; k++) { s.v8 = (s.v8 || 0) + (s.result === 'win' ? 255 : -(k ? 255 : 64)) / 65536; s.sy -= s.v8 * PX; }
