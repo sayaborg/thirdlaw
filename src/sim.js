@@ -127,6 +127,7 @@ PDEF.v34 = { from: 'suit', acc: [0.1875, 0.1875, PXM] };
 PDEF.v40 = { from: 'suit', acc: [0x2000 / 65536, 0x2800 / 65536, PXM] };
 // レイノス2 の人型の味方（段階 4-1。検証 138〜140）：体は自機の組 l2【案】。歩き・速く（車輪で走る【案】）は原作の px／f、噴射は「噴射で上がる」段の加速（横 3/16、上へ R26 系 1/16・R32 2/16。空の段は airK の時間で進むので κ² 倍。原作の重さは共通の落ちる処理の 3/16）。燃料は無限（原作の噴射に限りが無い）
 // accBoth：噴射で上がる段が横と上を同じ拍に速める（thrustFromAcc の both。設計の見直し 50）。
+// cobra：武器 S-COBRA を使える機体（原作は機体の番号 3 だけ。検証 299.4。プ＋実）
 // spike：滑り止めの足。滑る床でも滑らない。原作の床の材質の倍率は自機だけが読む（検証 364.2）ので、レイノス2 の人型の敵と味方に付ける【案】（設計の見直し 80）
 PDEF.l2hum = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT: Infinity, acc: [3 / 16, 1 / 16, PXM, 3 / 16], accBoth: 1, spike: 1 };
 // 任務 1・2・4 の歩く機体 R1（別種も）と、任務 4 の強い機体 R2：歩き 10/16・12/16、走り 40/16・48/16 px／フレーム（検証 143・144。プ＋実）。〔設計の見直し 81〕前は値の組 suit のままで、歩き 4.2・走り 32 m/s（原作の 0.8 倍・1.5 倍）だった
@@ -143,7 +144,7 @@ PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, PXM], dash: [126 / 16, PXM], fuelT:
 //  速く落ちている間の「力 2 倍・熱 3 倍」は、主噴射の強さに触れるので入れていない（ユーザーの決定待ち）
 const L2HEAT = { max: 12544, 0: [88, 56, 8, 16], 1: [80, 64, 12, 24], 2: [64, 96, 16, 96], 3: [16, 8, 4, 2], 4: [64, 80, 24, 32], 5: [76, 80, 12, 40], 6: [88, 72, 8, 32], 7: [64, 96, 24, 128] };
 PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = [L2BODY[1][5], L2BODY[1][3]];
-for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM], jump: L2BODY[n][4], dashJump: [L2BODY[n][5], L2BODY[n][3]], heat: L2HEAT[n] };                    // レイノス2 の機体 8 機（解析 44。試作 194）
+for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], PXM], jump: L2BODY[n][4], dashJump: [L2BODY[n][5], L2BODY[n][3]], heat: L2HEAT[n], cobra: n === '3' };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 // 噴射の強さを原作の加速から決める（段階 4。決定 2026-12-16：機体ごとに原作の加速から。換算は a [m/s²] ＝ a [px／f²] × 1 px の長さ × 60²）。
 //  acc：[横のいちばん大きい加速, 上へのいちばん大きい加速（px／f²）, 1 px の長さ m]。主噴射は真下へしか噴けないので、
 //  横へ a で押しながら浮くには、傾き θ ＝ atan(a ÷ g) と推力 √(g² ＋ a²)。上へ a で昇るには推力 g ＋ a。その大きい方（g は 1 G。機体の値なので面の重力によらない）
@@ -159,7 +160,7 @@ const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
     if (d.o) Object.assign(r, d.o()); if (d.walk) r.vWalk = pxf(d.walk[0], d.walk[1]); if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = r.hStand - r.hCrouch; r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) [r.fuelT, r.fuelRe] = d.fuel; if (d.fuelT) r.fuelT = d.fuelT; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
-    r.spike = d.spike || r.spike || 0; r.hRoll = rollH(r); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
+    r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
 //  これより低いと、後ろへ伸ばす途中で足首の範囲を超え、かかとが浮いて支えが前へ狭まる（加速が落ちる）。立つ高さより高くはしない（設計の見直し 61。前は絵の 15 px で、浮いたかかとでも支えていた）
@@ -743,8 +744,10 @@ function gameUnits(g) { const u = GAME_U[g]; return { px: u.px, fps: u.fps, vpf:
 //  レーザー（k: 'la'）：chg 溜め（f）、mag 力の満タン・use 1 f に減る・fill 離すと 1 f に戻る・pow 戻る 1 f に使う機体の力（下の laserStep）
 const L2WPN = {
 // L2WPN の行（tools/make_l2wpn.py が作る）
-  'PUNCH': { k: 'pu', se: 'a4', cd: 36, mag: 1, fill: 0.00568, pow: 0.05682, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
+  'PUNCH': { k: 'pu', se: '83', lead: 13, cd: 36, mag: 40, res: 0, rel: 0, at: 20, v: 1, life: 12, flat: 1, pw: [10000, 10000, 10000], pt: 0, wide: [[999, 20]] },
+  'PUNCH_1': { k: 'pu', se: 'a4', cd: 36, mag: 1, fill: 0.00568, pow: 0.05682, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
   'SCREEN': { k: 'sc', se: '82', mag: 500, use: 1, fill: 2, pow: 1, arm: 100, rest: 40, res: 0, rel: 0 },
+  'S-COBRA': { k: 'op', se: '16', seShot: '21', mag: 3000, use: 4, fill: 39, rest: 90, seek: 32, res: 0, rel: 0, v: 10, life: 45, art: 'l2e5own', pw: [5033, 3366, 983], pt: 1, bd: [3, 41], kr: 5.033 },
   'G-SONIC': { k: 'gun', se: '75', z: 192, iA: 1.391, hold: 1, lead: 18, cd: 35, n: 1, mag: 100, pow: 4, res: 0, rel: 0, v: 16, life: 19, art: 'l2w1F', pw: [10000, 8000, 5000], pt: 1, thru: 1, fan: [[2, 8], [8, 20], [999, 32]], bd: [10, 15], kr: 10 },
   'G-SHOT': { k: 'gun', se: '90', z: 256, iA: 2.667, hold: 1, cd: 5, n: 3, mag: 500, res: 10, rel: 36, v: 24, life: 30, art: 'l2w20', pw: [6000, 5500, 3000], pt: 0, bd: [20, 25], kr: 6, sp: ['p', 4.125] },
   'G-CANNON': { k: 'gun', se: '8d', z: 128, iA: 4, hold: 0, cd: 31, n: 16, mag: 50, pow: 8, res: 8, rel: 92, v: 24, life: 30, art: 'l2w21', pw: [8000, 7000, 5000], pt: 1, bd: [20, 25], kr: 8, sp: ['r', 22.5], grp: 1 },
@@ -815,6 +818,7 @@ const L2WPN = {
 //  誘導弾（ms）は反動なし（噴射で進む弾）。じかの傷はいつも近（実）。ばらつき sp は原作の乱数の代わりに等しい間隔
 //  誘導弾の出し方（検証 296.2。プ＋実）：照準によらず、機体に付いた発射口（MSL_AT：足もとの中心から前・上 px。実：自機 (1024, 1024) のとき (1021, 990) に出た）から、機体の向きの水平に対して決まった角で出る。
 //   発射口は機体に付いているので、機体が傾けば出る所も向きも一緒に傾く（原作の機体は傾かない）。出たあとの速さは、撃った時の機体の速さ（base）に、弾の向き h の速さを足したもの（原作も自機からの相対で動く）。飛び方は flyShot
+const COBRA_BACK = [-14 * PXM, 10 * PXM];   // しまった S-COBRA の所：胴の重心から後ろ・上（実：しまった時の絵の位置）
 const MSL_AT = [-3, 34], U1024 = 2 * Math.PI / 1024;
 function mslVolley(w, m, fr, q) { const F = 1 / 60, E = q.kr * keMG(), f = m.facing, foot = m.P.hStand - m.P.hip[1];
   for (let k = 0; k < q.n; k++) { const a = -(q.ang[0] + q.ang[1] * k) * U1024, dx = Math.cos(a) * f, dy = Math.sin(a), h = Math.atan2(fr.s * dx + fr.c * dy, fr.c * dx - fr.s * dy), v = pxf(q.v, PXM), at = fr.loc([MSL_AT[0] * PXM, (MSL_AT[1] - (q.gap || 0) * k) * PXM - foot]);
@@ -834,12 +838,32 @@ const LA_GAP = 17, L2POW = 650;
 //  鳴り続ける音（レーザー）は出来事でなく状態：一式の欄 hum が、今鳴っている音の番号を返す（〔試作 439〕検証 401.6 の案）
 const seOut = (m, n) => { if (n) m.ev.push(['se', n]); };
 // 使っていない間に戻る武器（欄 fill：レーザー・SCREEN・PUNCH）：1 f に fill ずつ満タン mag まで戻り、その f ごとに機体の力を pow 使う。力が 0 だと戻らない
-function fillUp(P, a, q) { if (a.mag < q.mag && P.pow > 0) { a.mag = Math.min(q.mag, a.mag + q.fill); P.pow = Math.max(0, P.pow - q.pow); } }
+function fillUp(P, a, q) { const p = q.pow || 0; if (a.mag < q.mag && (!p || P.pow > 0)) { a.mag = Math.min(q.mag, a.mag + q.fill); P.pow = Math.max(0, P.pow - p); } }
 // SCREEN と PUNCH の 1 f。SCREEN：引き金を引いている間 on（装甲を上げるのは screenUp）で use ずつ減り、使い切ると rest f は選べない。PUNCH：腕を振っている間（cd）は戻らない
 function fillStep(w, m, a, q, on) { const c = clockOf(w); if (a.c === c) return; a.c = c; if (a.rest > 0) a.rest--;
   a.on = q.k === 'sc' && on && a.mag > 0 && !(a.rest > 0); if (a.on) { a.mag = Math.max(0, a.mag - q.use); if (!a.mag) a.rest = q.rest; } else if (a.cd < 1 / 120) fillUp(m.wv, a, q); }
 // レイノス2 の PUNCH：肩から前へ水平に出る短い当たり。押す力はヴァルケンの PUNCH と同じ（欄 punch → VWPN.puImp）。原作は振っている 36 f の間、傷を受けない（検証 299.3）が、物理で説明できないので入れない【案】
-function l2Punch(w, m, fr, q) { const f = m.facing, v = pxf(q.v, PXM) * f; w.shots.push({ x: fr.sho[0], y: fr.sho[1], vx: v + m.vx, vy: m.vy, life: q.life / 60, big: 0, own: 1, pw: q.pw, pt: q.pt, eJ: kitJ(m), wide: q.wide, punch: 1 }); }
+//  at：拳が出る所（肩から前へ px。始めから持つ PUNCH。実）
+function l2Punch(w, m, fr, q) { const f = m.facing, v = pxf(q.v, PXM) * f; w.shots.push({ x: fr.sho[0] + f * (q.at || 0) * PXM, y: fr.sho[1], vx: v + m.vx, vy: m.vy, life: q.life / 60, big: 0, own: 1, pw: q.pw, pt: q.pt, eJ: kitJ(m), wide: q.wide, punch: 1 }); }
+// 機体の上に浮く 2 門の砲 S-COBRA（$060342B8。検証 299.4・333.4、道具 romtools/leynos2_scobra.py。プ＋実）。自機の武器（行 k: 'op'）と、試合 4 人目の相手（l2scene.js の hovStep）が同じ物を使う。
+//  持ち主の足もとの lo px 上から、1 f に v px ずつ hi px 上まで上がり、着いた次の f と、そのあと every f おきに撃つ。左右 side px の 2 つの砲は別々にねらい、1 f に turn/1024 周まで回る（角は右が 0、下が＋、/1024 周）。弾は砲の向きへ fwd px 前から。
+//  箱を持たないので撃たれない（プ）。砲は自分で浮いている物とし、撃つ反動は機体に伝えない【案】（持ち主が相手の時と同じ）。絵は描くだけの並び w.deco に置く（page.html の LAYERS の l2_hov）
+//  cobraStep：out 出すか、at 持ち主の足もと [x, y]、aim(i, x, y) ねらう角（null なら今の向きのまま）、shoot(x, y, 角) 撃つ
+const SCOBRA = { lo: 29, hi: 53, v: 2, every: 43, side: [-16, 16], fwd: 6, turn: 100, lim: [-508, 508], from: -512 };
+const cobraNew = mom => ({ ext: 1, type: 'l2hov', vart: 'l2_hov', hp: 1, hp0: 1, hb: pxBoxes([24, 6], PXM), vx: 0, vy: 0, t: 0, ly: 1, col: '#7a7a8a', mom, side: SCOBRA.side, up: SCOBRA.lo, k: 0, out: false, arms: SCOBRA.side.map(() => SCOBRA.from) });
+function cobraStep(h, out, at, aim, shoot) { const Q = SCOBRA; if (out !== h.out) { h.out = out; h.k = 0; }
+  h.up = clamp(h.up + (out ? Q.v : -Q.v), Q.lo, Q.hi); h.x = at[0]; h.y = at[1] + h.up * PXM; const fire = out && h.up === Q.hi && h.k++ > 0 && (h.k - 2) % Q.every === 0;
+  Q.side.forEach((d, i) => { const x = h.x + d * PXM, u = aim(i, x, h.y); if (u === null) return; h.arms[i] += clamp(clamp(u, ...Q.lim) - h.arms[i], -Q.turn, Q.turn); if (fire) shoot(x, h.y, h.arms[i]); }); }
+//  自機の S-COBRA：押すたびに出し入れする。使えるのは値の組の欄 cobra の機体だけ（原作は機体の番号 3。ほかの機体では何も出ない。プ＋実）。出している間 1 f に use 減り、0 になるとしまって rest f 待つ。しまっている間 1 f に fill 戻る（機体の力は使わない）。
+//   ほかの武器に持ちかえても出たまま【推定】。的は近い敵で、seek f ごとに選び直す（2 つの砲で半分ずらす）。的がいなければ撃たない。しまうと背中に付く（絵は 1 つに重なって後ろ向き）
+function cobraArm(w, m, a, q, press) { const c = clockOf(w); if (!m.P.cobra) return; if (press && !(a.rest > 0) && (a.on || a.mag > 0)) { a.on = !a.on; seOut(m, q.se); }
+  if (a.c === c) return; a.c = c; if (a.rest > 0) a.rest--; else if (!a.on) fillUp(m.wv, a, q);
+  if (a.on && !(a.mag = Math.max(0, a.mag - q.use))) { a.on = false; a.rest = q.rest; }
+  const h = a.pod || (a.pod = cobraNew(m)), D = w.deco || (w.deco = []), f = m.facing; if (!D.includes(h)) D.push(h);
+  if (!a.on && h.up === SCOBRA.lo) { const F = frame(m); [h.x, h.y] = F.loc(COBRA_BACK); h.side = [0, 0]; h.arms = h.arms.map(() => f > 0 ? SCOBRA.from : 0); h.out = false; return; }
+  h.side = SCOBRA.side; a.tgt = a.tgt || [];
+  cobraStep(h, a.on, [m.x, Math.min(...m.feet.map(q => q.y))], (i, x, y) => { let t = a.tgt[i]; if ((c + i * q.seek / 2) % q.seek === 0 || !(t && t.hp > 0)) t = a.tgt[i] = seekOf(w, { own: 1, x, y }); return t ? -Math.atan2(t.y - y, t.x - x) / U1024 : null; },
+    (x, y, u) => { const an = -u * U1024, dx = Math.cos(an), dy = Math.sin(an), v = pxf(q.v, PXM), E = q.kr * keMG(); w.shots.push({ x: x + dx * SCOBRA.fwd * PXM, y: y + dy * SCOBRA.fwd * PXM, vx: dx * v + m.vx, vy: dy * v + m.vy, life: q.life / 60, rim: L2RIM, big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, wdB: q.bd, E, p: 2 * E / v }); seOut(m, q.seShot); }); }
 //  溜めている間も、照準の細い線が 2 f おきに点く（傷は無い。絵のコマが押してからの f なので、同じ線を絵だけのために引く。試作 425。実：romtools/leynos2_laser.py --pics）
 function laserStep(w, m, fr, a, q, on) { const c = clockOf(w), cast = () => beamCast(w, m, fr, laserEnd(w), q.art, a.t - 1); if (a.c === c) { if (a.t && a.mag > 0) cast(); return; } a.c = c;   // 数えは原作の 1 f に 1 回。線の絵は毎歩
   if (on) a.t++; else a.t = 0;
@@ -888,6 +912,8 @@ const gunDir = (m, flat) => flat ? (m.facing > 0 ? 0 : Math.PI) : m.aim;   // �
 const SWAP = { keep: {}, wait: { done: w => !w.shots.some(inSlot(true)) }, gone: { done: w => { w.shots = w.shots.filter(q => !inSlot(true)(q)); return true; } }, hold: { may: (K, a) => !K.lit(a) } };
 function nextArm(m) { const K = kitOf(m), a = m.wv, q = a && SWAP[K.off(a)]; return q && q.may && !q.may(K, a) ? false : K.next(a); }   // 次の武器を選ぶ（画面のボタン）。返す値は一式の next と同じ
 function armReady(w, m) { const a = m.wv; if (!a || a.use === a.cur) return true; const q = SWAP[kitOf(m).off(a)]; if (q.done && !q.done(w)) return false; a.use = a.cur; if (kitOf(m).take) kitOf(m).take(a); return true; }   // 一式の欄 take：替わった拍に、新しい武器の数えを始めの値にする
+// 欄 lead の武器：押した f（go）から lead f 目に true（弾や拳が出る拍）。欄が無ければその場
+function leadOut(a, q, dt, go) { if (!q.lead) return go; const H = 0.5 * dt, out = a.lead > H && a.lead - dt <= H; a.lead = Math.max(0, (a.lead || 0) - dt); return out; }
 const KITS = {
   none: { game: 'v', shield: { front: 1 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; if (inp.fire && m.cdMG < HALF_F) { m.cdMG = MG.cd; fire(MG.j, MG.v, 0, mgDir()); } },
@@ -895,20 +921,20 @@ const KITS = {
     pick: (m, kind) => { m.chips++; if (m.chips >= 4) { m.chips = 0; m.lv++; } } },   // 武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる
   l2: { game: 'l2', shield: { plate: L2SHIELD.plate }, iA: m => L2WPN[m.wv.slots[m.wv.cur]].iA || 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const A_ = m.wv, nm = A_.slots[A_.use], q = L2WPN[nm], F = 1 / 60, press = inp.fire && !A_.pf; A_.pf = !!inp.fire; for (const k in A_.ws) A_.ws[k].cd -= dt; const a = A_.ws[nm]; a.rel -= dt;
-    for (const k of A_.slots) { const g = L2WPN[k]; if (g.fill) (g.k === 'la' ? laserStep(w, m, fr, A_.ws[k], g, k === nm && !!inp.fire) : fillStep(w, m, A_.ws[k], g, k === nm && !!inp.fire)); }   // 選んでいない武器も力は戻る
-    if (q.k === 'pu' && press && a.cd < HALF_F && a.mag >= 1) { a.cd = q.cd * F; a.mag--; l2Punch(w, m, fr, q); seOut(m, q.se); }
+    for (const k of A_.slots) { const g = L2WPN[k]; if (g.k === 'op') cobraArm(w, m, A_.ws[k], g, k === nm && press); else if (g.fill) (g.k === 'la' ? laserStep(w, m, fr, A_.ws[k], g, k === nm && !!inp.fire) : fillStep(w, m, A_.ws[k], g, k === nm && !!inp.fire)); }   // 選んでいない武器も力は戻る
+    if (q.k === 'pu') { const go = press && a.cd < HALF_F && a.mag >= 1; if (go) { a.cd = q.cd * F; if (q.lead) a.lead = q.lead * F + dt; } if (leadOut(a, q, dt, go)) { a.mag--; l2Punch(w, m, fr, q); seOut(m, q.se); } return; }
     if (q.k === 'sc' && press && a.on) seOut(m, q.se);
     if (q.fill) return;
     if (press && q.run) a.run = q.run * F; const trig = (q.hold ? inp.fire : press) || a.run > HALF_F; a.run = (a.run || 0) - dt;   // run：1 回押すと、離してもこの長さだけ続けて出る（検証 298.2）
     const bk = q.bank || 'b', room = w.shots.filter(s => s.bank === bk).length + q.n <= L2BANK[bk];   // 弾の置き場に、1 回分の空きがある時だけ撃てる
     // lead：押すと腕を振りはじめ、lead f 目に弾が出る（弾と力が減るのも、その時）。振りはじめたら、離しても出る
     let go = trig && room && (!q.pow || A_.pow > 0) && a.mag > 0 && a.cd < HALF_F && a.rel < HALF_F; if (go) { a.cd = q.cd * F; if (q.lead) a.lead = q.lead * F + dt; }
-    if (q.lead) { go = a.lead > HALF_F && a.lead - dt <= HALF_F && room; a.lead = Math.max(0, (a.lead || 0) - dt); }
+    go = leadOut(a, q, dt, go) && room;
     if (go) { A_.pow = Math.max(0, A_.pow - (q.pow || 0)); l2Volley(w, m, fr, q); m.ev.push('mg'); seOut(m, q.se); a.mag = Math.max(0, a.mag - (q.k === 'ms' ? q.n : 1));   // 誘導弾は出た数だけ減る（検証 296.2）
       if (a.mag <= 0 && a.res > 0) { a.res--; a.mag = q.mag; a.rel = q.rel * F; } } },   // 1 回撃つと弾倉が 1 減る（弾が何個出ても。実）。予備の弾倉が尽きたら撃てない（原作どおり）
     zoom: a => L2WPN[a.slots[a.cur]].z,   // 選んでいる武器の画面の倍率（l2scene.js の L2CAM。検証 296.1）
     first: a => { a.cur = 0; }, next: a => slotNext(a, nm => (a.ws[nm].mag > 0 || a.ws[nm].res > 0 || L2WPN[nm].fill) && !(a.ws[nm].rest > 0)) /* 弾も予備も無い武器は飛ばす（$0602DBCE。検証 375.2。プ） */, name: a => a.slots[a.cur], take: a => { const nm = a.slots[a.use], q = a.ws[nm]; if (q.rel > 0) q.rel = L2WPN[nm].rel / 60; q.lead = 0; }, off: a => L2WPN[a.slots[a.use]].k === 'la' ? 'hold' : 'keep', lit: a => a.ws[a.slots[a.use]].on, hum: a => { const nm = a.slots[a.use]; return L2WPN[nm].k === 'la' && a.ws[nm].on ? L2WPN[nm].se : ''; }, flat: a => L2WPN[a.slots[a.use]].flat,
-    hud: (m, a) => { const q = L2WPN[a.slots[a.cur]], s = a.ws[a.slots[a.cur]]; return slotHud(KITS.l2, a) + (q.k === 'pu' ? ' 拳 ' + Math.floor(s.mag) + '/' + q.mag : q.fill ? (q.k === 'la' ? ' 光 ' : ' 幕 ') + Math.ceil(100 * s.mag / q.mag) + '%' : '') + ' 力 ' + Math.ceil(a.pow) + '/' + L2POW + ' 盾 ' + Math.ceil(a.sh.hp); }, pick: () => {} },   // 原作レイノス2 に箱は無い
+    hud: (m, a) => { const q = L2WPN[a.slots[a.cur]], s = a.ws[a.slots[a.cur]]; return slotHud(KITS.l2, a) + (q.k === 'pu' ? ' 拳 ' + Math.floor(s.mag) + '/' + q.mag : q.fill ? (q.k === 'la' ? ' 光 ' : q.k === 'op' ? (m.P.cobra ? ' 砲 ' : ' この機体では使えない ') : ' 幕 ') + Math.ceil(100 * s.mag / q.mag) + '%' : '') + ' 力 ' + Math.ceil(a.pow) + '/' + L2POW + ' 盾 ' + Math.ceil(a.sh.hp); }, pick: () => {} },   // 原作レイノス2 に箱は無い
   l: { game: 'l', shield: null, iA: m => LWPN.turn[1] / (LWPN.turn[m.wv.slots[m.wv.cur]] || LWPN.turn[1]),   // 弾を防ぐ盾は無い（原作の SHIELD は耐久力の品。レイノス 解析 02）
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, id = a.slots[a.use], K = LWPN.k[id], F = 1 / 60, LP = 60 * LY_PX, pw = LWPN.pw[id]; a.cd -= dt; if (LWPN.rel[id]) { a.rel -= dt; if (a.n[id] <= 0 && a.rel < HALF_F) a.n[id] = LWPN.n[id]; }   // 込め直しの数えは、込め直せる銃を持っている間だけ進む
     if (inp.fire && a.n[id] > 0 && a.cd < HALF_F && shotRoom(w, true)) {   /* 試作 192 から BURST も撃つ（前は中身が分からないので撃たなかった） */ a.cd = LWPN.cd[id] * F;
@@ -1626,4 +1652,4 @@ function stepShots(w, fr, dt) {
     if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { sideFaces, seOut, wreckOf, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
