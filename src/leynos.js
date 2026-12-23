@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, perDue, blastAdd, shotBurst, regen, perFrame, knockMe, pushMe, touchMe, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, leynosArms, chasePad, chaseWay, pullPlan, bodyAt };
+  const A = node ? require('./sim.js') : { wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, perDue, blastAdd, shotBurst, regen, perFrame, knockMe, pushMe, touchMe, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, leynosArms, chasePad, chaseWay, pullPlan, bodyAt };
   const D = (node ? require('./data.js') : DATA).LEYNOS;
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   const K = (node ? require('./leynos1.js') : L1).kit, cam = K.cam;
@@ -376,8 +376,8 @@ const LS = (function () {
   function floatStep(w, s, e) { const m = w.m, q = planOf(e), r = floatRule(q, m, q.vx, q.vy); follow(e, r); const dx = (m.x - e.x) / PX, dir = Math.sign(dx);
     if ((s.f & FLOAT.beat) || !onScreen(s, e, 0) || Math.abs(dx) < FLOAT.far || q.vx * dir <= 0) return;
     const [fx, up, vx, vy] = m.y - e.y >= FLOAT.up * PX ? FLOAT.hi : FLOAT.lo; A.foeShot(w, e.x + dir * fx * PX, e.y + up * PX, dir * vx, vy, edmg(s)); }
-  // 機体を降ろす物（原作 $A9FC・$AA14 → $31F6。耐久力 2）：横へ加速 0.008（最高速 1.5）で入ってきて、画面の中（左から来たら横 64、右から来たら横 256）で止まり、少しずつ下がって、機体を 1 機降ろす。降ろしたあとは高さを戻し、同じ向きへ加速して去る（解析 24 の 7 章）。降ろす前に倒されると、全体の時計の下 2 ビットが 0 の f（4 回に 1 回）だけ、その場に機体を放す（検証 355.3。プ＋実。試作 382。そのとき落ちる残骸の絵は【未】）。浮く高さ（＋$17）の保ち方も原作のとおり（解析 33）
-  const lowerer = (w, s, left) => { if (!K.foeRoom(w)) return null; const e = { type: 'lylower', move: lowerStep, art: 'lyu_lower', mirR: 1, ls: 1, ly: 1, ext: true, ...K.lotAt(s, left ? 'lowerL' : 'lowerR'), hp: 3, ...bx(1), vx: left ? 2 : -2, vyp: 0, h: 95, t: 0, left, ph: 0, col: '#7a8a4a', onFell: () => { if (e.ph < 2 && (s.f & 3) === 0) K.spawn(w, s, 'suit2', { x: e.x, y: e.y }); } }; e.hp0 = e.hp; w.enemies.push(e); return e; };
+  // 機体を降ろす物（原作 $A9FC・$AA14 → $31F6。耐久力 2）：横へ加速 0.008（最高速 1.5）で入ってきて、画面の中（左から来たら横 64、右から来たら横 256）で止まり、少しずつ下がって、機体を 1 機降ろす。降ろしたあとは高さを戻し、同じ向きへ加速して去る（解析 24 の 7 章）。降ろす前に倒されると、全体の時計の下 2 ビットが 0 の f（4 回に 1 回）だけ、残骸になって落ち、その場に機体を放す（検証 355.3。プ＋実。試作 382・428）。浮く高さ（＋$17）の保ち方も原作のとおり（解析 33）
+  const lowerer = (w, s, left) => { if (!K.foeRoom(w)) return null; const e = { type: 'lylower', move: lowerStep, art: 'lyu_lower', mirR: 1, ls: 1, ly: 1, ext: true, ...K.lotAt(s, left ? 'lowerL' : 'lowerR'), hp: 3, ...bx(1), vx: left ? 2 : -2, vyp: 0, h: 95, t: 0, left, ph: 0, col: '#7a8a4a', onFell: () => { if (s.f & 3) return; A.wreckOf(w, e, e.vx * VPF, -e.vyp * VPF); if (e.ph < 2) K.spawn(w, s, 'suit2', { x: e.x, y: e.y }); } }; e.hp0 = e.hp; w.enemies.push(e); return e; };
   function lowerStep(w, s, e) { const sx = s.mx(e.x) - s.camL, d = e.left ? 1 : -1; e.t++;
     // 砲（砲の表 $333C。試作 55）：16 あけて 2 発・48 休む拍子、速さ 2.5。撃てる向きは、右向きのとき下・右下・右・左下、左向きのとき上・左上・左・左下
     if (onScreen(s, e, 0)) K.gun(w, s, e.x, e.y, K.GT.lower, w.m.x, w.m.y, 0, 1, d);
