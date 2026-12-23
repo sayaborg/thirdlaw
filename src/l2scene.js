@@ -220,7 +220,8 @@
   const l2tie = (s, e) => { const T = L2TIE.by[e.h]; if (!T || (e.rel && !T.all) || (T.off && T.off(s))) return;
     const [ry, rx] = T.r || L2TIE.r, c = l2mid(s), cx = s.X(c[0]), cy = s.Y(c[1]), lo = Math.max(cx - rx * PX, s.X(0)), hi = Math.min(cx + rx * PX, s.X(s.W)), o = e.plan || e; let x = o.x, y = o.y; const out = Math.abs(y - cy) > ry * PX;
     if (T.wrap) { if (x < lo) x = hi; else if (x > hi) x = lo; if (out) y = cy - Math.sign(y - cy) * ry * PX; }
-    else { if (out) { y = cy; x = cx + Math.sign(x - cx || 1) * rx * PX; } x = A.clamp(x, lo, hi); }
+    else { if (out) { const d = Math.sign(x - cx || 1), to = d => cx + d * rx * PX, inn = x => x >= s.X(0) && x <= s.X(s.W); y = cy; x = to(inn(to(d)) || !inn(to(-d)) ? d : -d); } const edge = !out && Math.abs(x - cx) <= rx * PX; x = A.clamp(x, lo, hi);   // 置き直す側が地図の外なら、反対の側へ（どちらも画面の外）【案】。前は地図の端へ寄せていて、端が画面の中だと、見えている所へ急に出た（設計の見直し 101）
+      if (e.w) { e.w.sides = A.sideFaces(e.w.m.P, s.X(0), s.X(s.W)); if (edge) { o.x = x; return; } } }   // 体は自機と同じ面 sides で地図の端に止まるので、そこでは計画だけを端に止める（edge。前は端に触れるたびに体を作り直して、2〜3 m 飛び移った）
     if (x !== o.x || y !== o.y) A.placeEn(e, x, y); };   // 原作の位置（計画があれば計画）で見て、置き直しは sim.js の placeEn（物理の機体は体をそこで作り直す）
   //  〔訂正 試作 294〕選ぶ処理（$060A6164。検証 165。プ＋実）：乱数 & 3 で表 $060A61C4（pick）：0 は自機との横の差が far（384 px）以上ならゆっくり、未満なら歩く、1 跳ぶ、2 ゆっくり、3 走る。
   //   歩く・ゆっくりは [速さ px／f, 向き（1 自機の側・−1 離れる）, 長さ 乱数 & m ＋ k]。走るは向いている側へ 1 f に a ずつ vmax まで、長さ (乱数 & 127)＋53、そのあと a ずつ 0 へ。向きはどれも選んだ時の自機の側。
@@ -1012,7 +1013,8 @@
   const humH = H => A.PSETS[H.pset].hStand - A.PSETS[H.pset].hip[1];   // 立った機体の胴の中心の、足もとからの高さ（m）。計画の足もと＝計画の位置 − これ（配置の位置は足もと。検証 167 章）
   const humStep = (s, w, e) => { const H = e.hum, m = w.m, B = () => Math.floor(rnd(s) * 256), h0 = humH(H), tw = e.rel ? -1 : 1, k = A.airK(L2GR, PX);   // k：空の時間の速さ κ（sim.js の airK。重さと空の段の速さ・数えは κ 倍で進める。歩き・速くは原作の速さ）
     const q = e.plan || (e.plan = { x: e.x, y: e.y, vx: 0, vy: 0, face: 1, wd: 1, ph: H.order[e.par >> 8] != null ? 'order' : H.wake ? 'wait' : H.fly && l2zg(s) ? 'hover' : 'pick', t: 0, ax: 0, ay: 0, gun: 0, tg: null });
-    const at = (dx, up) => A.solidAt(q.x + dx * PX, q.y - h0 + up * PX), move = (r, keep) => { if (at(q.vx * r, H.wall)) { if (!keep) q.vx = 0; } else q.x += q.vx * r * PX; },   // 横に動く（r：時間の速さ。前 wall px 上が壁なら動かず横 0。keep：速さは残す＝上がる段 $06032E50。検証 226）
+    const at = (dx, up) => A.solidAt(q.x + dx * PX, q.y - h0 + up * PX), edge = r => { const x = q.x + q.vx * r * PX; return !!(e.w && e.w.sides) && (q.vx < 0 ? x < s.X(0) : x > s.X(s.W)); },   // 体が止まる地図の端（l2tie の sides）
+      move = (r, keep) => { if (at(q.vx * r, H.wall) || edge(r)) { if (!keep) q.vx = 0; } else q.x += q.vx * r * PX; },   // 横に動く（r：時間の速さ。前 wall px 上が壁なら動かず横 0。keep：速さは残す＝上がる段 $06032E50。検証 226）
       up = r => { q.y -= q.vy * r * PX; const hit = q.vy < 0 && !q.flee && at(0, H.head); if (hit) q.y += q.vy * r * PX; return hit; };   // 上がる（頭 head px が地形なら位置を戻す。速さは呼ぶ段が決める。原作 $06032E50・$06032D5C。検証 226。〔段階 5〕前は頭を胴の中心の 2 倍とし速さも 0【案】）
     const drop = () => { q.vy = Math.min(H.cap, q.vy + L2GR * k); q.y -= q.vy * k * PX; const g = A.groundAt(q.x, q.y - h0 + 4 * PX); if (q.vy > 0 && g > -1e8 && q.y - h0 <= g) { const hard = q.vy >= H.cap; q.y = g + h0; q.vy = 0; return hard ? 2 : 1; } return 0; };   // 落ちる（地面に着いたら 1、上限の速さで着いたら 2）
     const lenOf = L => ((B() & L[0]) + L[1]) * L[2], len = () => lenOf(H.stand), stepsOf = () => e.w ? e.w.m.steps : -1, walk = () => { q.ph = 'walk'; q.t = H.walkEnd === 'step' ? stepsOf() : lenOf(H.walkLen || H.stand); q.wd = q.face; };   // 長さ [乱数のマスク, 足す, 掛ける]
@@ -1030,7 +1032,7 @@
     const L = H.look, lk = L[q.ph] ?? L.any; if (lk != null && !(e.age & lk)) side();   // 顔（下の HUM0 の注の look）
     if (H.leftAt && l2mid(s)[0] >= l2ox(s, H.leftAt, 0)) q.face = -1;
     const DN = e.down && H.down; if (DN && !q.down) { q.down = 1; if (DN.ph === 'wreck') { q.ph = 'wreck'; q.t = DN.next; q.vy = 0; } }   // 倒された（上の down）
-    if (DN && DN.ph === 'flee' && (q.ph === 'pick' || q.ph === 'rise')) { q.ph = 'thrust'; q.t = DN.len; q.flee = 1; }
+    if (DN && DN.ph === 'flee' && (q.ph === 'pick' || q.ph === 'rise')) { q.ph = 'thrust'; q.t = DN.len; q.flee = 1; e.noTerr = 1; }   // 逃げる間は天井を見ない（上の down の注）ので、体も地形に当てない（noTerr。設計の見直し 96・101）
     if (q.flee && l2far(s, q)) { e.hp = 0; e.gone = 1; e.done = 1; return; }
     if (q.ph === 'hover') { const F = H.fly; if (!F || !l2zg(s)) { q.ph = 'thrust'; q.t = B() & H.thrust.len; }
       else { q.ph = 'fly'; q.t = B() & F.len; let a = 0, b = 1; if (q.tg) { q.face = q.tg.x >= q.x ? 1 : -1; const o = () => ((B() & F.off[0]) + F.off[1]) * 16, ox = o(), oy = o(), an = l2dir(s.mx(q.tg.x) - (s.mx(q.x) + ox), s.my(q.tg.y) - (s.my(q.y) + oy)); a = Math.floor(Math.cos(an)); b = Math.floor(Math.sin(an)); } else { q.face = 1; a = 1; }
@@ -1065,7 +1067,8 @@
     else if (q.ph === 'stay') { drop(); if (m.x > q.x && l2out(s, e)) { e.hp = 0; e.gone = 1; return; } }
     if (H.guard) e.arNow = q.ph === 'guard' && q.g > 0 ? H.guard.ar : null;
     if (H.gun) allyGun(s, w, e, q, H.gun, q.face);
-    e.pilot = [1, h0 / PX, H.head].some(u => at(0, u)) ? null : humPilot; if (!e.w) { e.x = q.x; e.y = q.y; } if (!e.pilot) e.w = null;   // 物理の体は、計画の体（足もとの 1 px 上・胴・頭）が地形の外にいる間だけ持つ（地形の中へは置けない。画面の外へ置き直された時など）。体の無い間、物は計画の所にいて、出られたらその所で出し直す
+    let inT = !e.noTerr && [1, h0 / PX, H.head].some(u => at(0, u)); if (inT && e.w && !l2out(s, e)) { A.pullPlan(q, e, e.w.m, VPF, -1, !HUMAIR[q.ph], true); inT = false; }   // 画面の近くでは、計画を体の所へ戻す。〔訂正 設計の見直し 101〕前はここでも体を消して計画の所に出し直していて、画面の中で 1 コマに 12 m まで飛び移った（任務 2 の味方。9 分に 33 回）
+    e.pilot = inT ? null : humPilot; if (!e.w) { e.x = q.x; e.y = q.y; } if (!e.pilot) e.w = null;   // 物理の体は、計画の体（足もとの 1 px 上・胴・頭）が地形の外にいる間だけ持つ（地形の中へは置けない。画面の外へ置き直された時など）。体の無い間、物は計画の所にいて、出られたらその所で出し直す
     //  〔段階 5〕計画の体の点は 足もとの 1 px 上・胴の中心・頭 head（原作の頭の点 40 px。上がる段の天井と同じ）。前は頭を胴の中心の 2 倍（62 px）とし、天井の近くで体が消えた
     const ga = q.gun / 1024 * 2 * Math.PI, r = HUMAIR[q.ph] ? k : 1;
     q.pull = !!e.w && A.pullPlan(q, e, e.w.m, VPF, -1, !HUMAIR[q.ph]);   // 計画を体の近くに留める（sim.js の pullPlan。設計の見直し 33）。pull：この拍に置き直した（計画の速さが体の速さになっている）
