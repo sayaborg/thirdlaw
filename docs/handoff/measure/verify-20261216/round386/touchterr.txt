@@ -1,0 +1,15 @@
+v:1 e1e// 数 40 体の f 12540 触れた f 1384 11.0% 続き 262
+v:1 e22// 数 36 体の f 16120 触れた f 2736 17.0% 続き 320
+v:1 e28// 数 36 体の f 3672 触れた f 475 12.9% 続き 102
+l:3 lyflyally/lyu_guard/ 数 35 体の f 4184 触れた f 0 0.0% 続き 0
+l:3 lyzg/lyu_zgsuit/ 数 143 体の f 40854 触れた f 0 0.0% 続き 0
+l:3 lyallyd/lyallyd/ 数 9 体の f 1895 触れた f 0 0.0% 続き 0
+l:3 lydrift/lyu_drift/turret 数 36 体の f 17108 触れた f 0 0.0% 続き 0
+l:3 lyzg/lyu_two/ 数 68 体の f 21339 触れた f 0 0.0% 続き 0
+l:4a lyallyd/lyallyd/ 数 12 体の f 6409 触れた f 0 0.0% 続き 0
+l:4a lyfall/lyu_fall/ 数 16 体の f 8289 触れた f 0 0.0% 続き 0
+l:7b lydrift/lyu_drift/turret 数 40 体の f 187840 触れた f 0 0.0% 続き 0
+l:8a lyallyd/lyallyd/ 数 12 体の f 3783 触れた f 0 0.0% 続き 0
+l:8a lyzg/lyu_zgsuit/ 数 31 体の f 12686 触れた f 0 0.0% 続き 0
+l:8a lyzg/lyu_zgace/ 数 7 体の f 2566 触れた f 0 0.0% 続き 0
+l:8a lyzg/lyu_two/ 数 13 体の f 8324 触れた f 0 0.0% 続き 0
