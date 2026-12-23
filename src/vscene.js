@@ -411,7 +411,7 @@ const VS = (function () {
   //  原作は面の重力（0x2600/65536 px/f²）で落ちる。試作は世界の重力で落とす
   const FROST7 = { wait: [[0x61, 0x40, -29, -99, -0.5, 1.125], [0x61, 0x21, 35, -99, 0.5, 1.125], [0x61, 1, -21, -43, -0.5, 1.125], [0x61, 0, 19, -43, 0.5, 1.125]],
     up: [[0x61, 0x40, -69, 5, 0, 0.9375], [0x31, 1, 59, 37, 0, 0.9375], [0x61, 1, -29, 53, 0, 0.9375], [0x61, 0, 35, 133, 0, 0.9375]] };
-  const frost7 = (w, q, rows) => { q.n = (q.n || 0) + 1; for (const [m, v, x, y, vx, vy] of rows) if ((q.n & m) === v) A.fleck(w, 'silofrost', [8 * PX, 8 * PX], q.body.x + x * PX, q.body.y - y * PX, 24, { run: 0.5, vx: vx * VPF, vy: -vy * VPF }); };
+  const frost7 = (w, q, rows) => { q.n = (q.n || 0) + 1; for (const [m, v, x, y, vx, vy] of rows) if ((q.n & m) === v) A.fleck(w, 'silofrost', [8 * PX, 8 * PX], q.body.x + x * PX, q.body.y - y * PX, 24, { run: 0.5, vx: vx * VPF, vy: -vy * VPF, lo: 8 * PX }); };
   const silo7 = (s, w) => { const Q = SILO7, q = s.silo;
     if (!q) { if (s.camL >= Q.on) { CV.hold(s, 0, s.camL); s.far = 'silo';   // 奥の面はシャトルの絵に替わる
       const pic = (type, at, o) => mk(type, 1, [0, 0], { x: s.X(at[0]), y: s.Y(at[1]), ly: 1, ...o });
@@ -431,7 +431,7 @@ const VS = (function () {
     const o = q.pod, gone = () => { w.loose = w.loose.filter(l => l !== o); }; o.vy = A.clamp((b.y - o.y) * FPS, -P.v[1] * VPF, P.v[1] * VPF);
     if (Math.abs(o.x - b.x) <= P.hit * PX && Math.abs(o.y - b.y) <= P.hit * PX) { m.pack = 'v9pack'; q.to = s.X(s.camL + Math.min(s.mx(m.x) - s.camL + R.drift, R.edge) - R.back); return gone(); }
     if (s.mx(o.x) - s.camL >= P.end) { q.lost = 1; m.ev.push(['boom', o.x, o.y]); A.seOut(m, '69'); return gone(); }
-    if (q.next % P.puff === 0) A.fleck(w, 'vmistail', [8 * PX, 8 * PX], o.x - 16 * PX, o.y, 12, { run: 1, fly: [0, 0] }); };
+    if (q.next % P.puff === 0) A.fleck(w, 'vmistail', [8 * PX, 8 * PX], o.x - 16 * PX, o.y, 12, { run: 1 }); };
   SCN[7] = {
     start(s, w) { const m = w.m; s.todo = s.d.objs.map(todo); s.act = []; s.fly = []; s.flyArm = 0; s.flyEnd = 0; s.f7 = 0; s.f7i = 0; s.bq = []; say(s, '地上の基地。右の端のサイロへ進め', 5); },
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
@@ -718,7 +718,7 @@ const VS = (function () {
     0x62(w, s, e, m, k, side, sx) { const q = ST3.infGo(e, side); if (q.fire) A.vFire(w, e, A.VARM[e.spec.gun]); },
     0x64(w, s, e, m, k, side, sx) { faceMe(w, e); if (--e.lead >= 0) e.dir = sx > VAI.to64 ? -1 : 1; else if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * 0.625 * PX; if (A.rnd(s) < 1 / 256) e.uv = 3; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; if (A.flyLand(e, VAI.half64 * PX, PX, e.dir)) e.uv = 0; A.vArm(w, e, A.VARM.C288); },   // 地形で止まる（$82:A2E6。検証 386.3）
     0x6A(w, s, e, m, k, side, sx) { e.hv = Math.max(-1.125, e.hv - 0.086); e.x += e.hv * PX; if (!e.drop && (sx < 128 || e.hp <= 0)) { e.drop = 1; e.vart = 'v12flyE'; const d = { type: 'suit', pset: 'v104', x: e.x + F6A.hang[0] * PX, y: e.y - (F6A.hang[1] + FOOT) * PX, hp: HP12[0x68], hp0: HP12[0x68], age: 0, pilot: P7[0x68], cd: 16, k7: 0x68, ...A.vKind(0x68), face: -1, once: 1 }; s.act.push(d); w.enemies.push(d); }   /* 落とす物は種類 68 の敵のアサルトスーツ（$84:C5A3 → $84:C57A：ひな形 $83:C397、組 $83:C3B2、処理 $82:9EE1、耐久力 600、左向き。解析 64） */ if (e.ty === undefined) e.ty = s.my(e.y) + F6A.ty; if (e.drop === 1) { e.drop = 2; e.uv += 4; } e.uv += s.my(e.y) > e.ty ? 0.0625 : -0.0625; e.y += e.uv * PX;   /* 高さ：出たときの高さ ＋ F6A.ty（8。＋34。$84:C5CE、実で 64→72・80→88。検証 124）へ毎フレーム 0.0625 ずつ寄せる（$82:D6EE。減衰なし）。落としたとき縦の速さを上へ 4（DEC $1E ×4）。原作は目標を 0x60 上げる計算をしているが書き戻していない（$82:D760〜D766）ので、上へはねてから元の高さへ戻る。解析 70 */ },   /* 箱 BOX9660 の外で消える（検証 125。〔訂正 試作 286〕前は左 80・上 80） */
-    0x6E(w, s, e) { const F = FIRE13; e.fr = Math.floor(e.age / F.n) & 3; if (e.age % F.every) return; const [a, b] = A.scatter(w); A.fleck(w, 'v13smoke', [8 * PX, 8 * PX], e.x + (F.x[0] + (F.x[1] - F.x[0]) * a) * PX, e.y + (F.y[0] + (F.y[1] - F.y[0]) * b) * PX, F.life, { run: 1, vy: F.up * VPF, fly: [0, 0] }); },
+    0x6E(w, s, e) { const F = FIRE13; e.fr = Math.floor(e.age / F.n) & 3; if (e.age % F.every) return; const [a, b] = A.scatter(w); A.fleck(w, 'v13smoke', [8 * PX, 8 * PX], e.x + (F.x[0] + (F.x[1] - F.x[0]) * a) * PX, e.y + (F.y[0] + (F.y[1] - F.y[0]) * b) * PX, F.life, { run: 1, vy: F.up * VPF }); },
     0x12(w, s, e, m, k, side, sx) { A.vArm(w, e, A.VARM.A0C5); },   // 種類 12：撃つ前に自機の方を向く（武器 $84:9FD5 → $84:A104 → $84:9FD8）ので、向きを問わず撃つ。間合いの表と弾は種類 10 と同じ（検証 12.2）
     suit(w, s, e, m, k, side, sx) { A.vArm(w, e, A.VARM[{ 0x66: 'C342', 0x68: 'C3B2', 0x6C: 'C1E9' }[k]]); },   /* 威力 18（組 $83:C342・C3B2・C1E9 の ＋2C。解析 55 の 11 章） */   // 種類 66・68・6C：武器 $84:9FD5（自機をねらう。先頭 $84:A104 で毎 f 自機の方へ向き直すので、動く向きによらず撃つ）。間合いの表は 66 が $83:C38D、68・6C が $83:9293（解析 41）
   };

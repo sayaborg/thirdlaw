@@ -204,9 +204,20 @@ L2FARS = json.load(open(os.path.join(root, 'assets/original/romdata/leynos2/far.
 def L2FAR(i, c):
     q = L2FARS[str(i + 1)]; row = {'main': {'pic': 'l2_' + q['pic'], 'bands': [[0, q['rate'][0], q['rate'][0] * (c['X0'] + 1024), q['rate'][1], q['rate'][1] * (c['Y0'] + 1024)]], 'eye': [160 / 320, 160 / 224]}}
     return {'front': row} if q['front'] else {'far': row, 'sky': 'space' if i >= 4 else 'dusk'}   # sky は絵が無い時（仮の絵）の空
+# 地図の点滅する灯り（romtools/leynos2_lamps.py）：{ 地図の絵の名前（区域は後ろに z<k>）: [{ cyc, at }] }。切り出しは地図の絵（tools/add_leynos2_maps.py）と同じ式
+L2LAMP = json.load(open(os.path.join(l2d, 'lamps.json')))
+def l2lamps(i, c):
+    out = {}
+    for z in range(9):
+        name = 'map_m%d%s' % (i + 1, '_z%d' % z if z else '')
+        if name not in L2LAMP: continue
+        im = np.array(Image.open(os.path.join(root, 'assets/original/bg/leynos2/%s_lamp.png' % name))); H, W = im.shape; ox, oy = tiles.leynos2_at(c['X0'], c['Y0'], L2BASE[str(i + 1)][z]['pic'], W, H)
+        im = im[(np.arange(c['H']) + oy) % H][:, (np.arange(c['W']) + ox) % W]
+        q = [{'cyc': [['#%02x%02x%02x' % tuple(rgb), f] for rgb, f in cyc], 'at': tiles.spots(im == n + 1)} for n, cyc in enumerate(L2LAMP[name])]; out['vs%d%s' % (21 + i, 'z%d' % z if z else '')] = [r for r in q if r['at']]
+    return {'lamps': out} if out else {}
 for i, title in enumerate(L2):
     c = L2M[i]; sp = l2spawns(i, c); Y, SUB = l2types(i)
-    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, **L2FAR(i, c), 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'k0': L2P[str(i + 1)]['k0'] - c['Y0' if L2KAX[i] else 'X0'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'k0': z['k0'] - c['Y0' if z['kax'] else 'X0'], 'rects': l2rects(i, c, k + 1), 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for k, z in enumerate(L2Z.get(str(i + 1), []))], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])], 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
+    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, **L2FAR(i, c), **l2lamps(i, c), 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'k0': L2P[str(i + 1)]['k0'] - c['Y0' if L2KAX[i] else 'X0'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'k0': z['k0'] - c['Y0' if z['kax'] else 'X0'], 'rects': l2rects(i, c, k + 1), 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for k, z in enumerate(L2Z.get(str(i + 1), []))], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])], 'talk': [[x - c['X0'], s] for x, s in L2S['talk'].get(str(i + 1), [])],
         'kill': {h: v['kill'] for h, v in Y.items() if v.get('kill')},
         'hp': {h: v['hp'] for h, v in Y.items() if v.get('hp') is not None},   # 耐久力（物体 ＋1C。types.json。置き場に無く後から作る物が使う：艇が下げる R1。検証 216）   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
         'ar': dict({h: v['v22'] for h, v in Y.items() if v.get('v22') is not None}, **{h: [r[2] for r in q] for h, q in SUB.items()})}}   # 装甲の番号（物体 ＋1E。types.json の v22、副種類のある物は添え値で選ぶ列。検証 162 章。〔試作 297〕）
