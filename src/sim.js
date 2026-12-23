@@ -1976,7 +1976,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot,
   vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
-  felled, crashed, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
+  felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
   shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo,
   chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
