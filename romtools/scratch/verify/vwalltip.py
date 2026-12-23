@@ -22,5 +22,6 @@ w5 = lambda c: (int(c[0]) >> 3 | int(c[1]) >> 3 << 5 | int(c[2]) >> 3 << 10).to_
 row = next(q for q in range(len(raw) - 32) if all(raw[q + 2 * i:q + 2 * i + 2] == w5(c) for i, c in d.items() if i))   # 同じ色を持つ行は続いて 2 つある。先の行の色が画面と合う
 for i in miss: v = int.from_bytes(raw[row + 2 * i:row + 2 * i + 2], 'little'); d[i] = tuple((v >> k & 31) << 3 for k in (0, 5, 10)) + (255,)
 print('VRAM の所', hex(p), '足した色', {i: d[i] for i in miss})
-Image.fromarray(np.array([[d[int(i)] for i in r] for r in t], np.uint8)).save(O + '/frames/scene3/k40tip.png')
-ix['scene3/k40tip'] = {'size': [16, 16], 'frames': [{'x': 0, 'y': 0, 'w': 16, 'h': 16, 'ax': 8, 'ay': 8, 'n': 1, 'tbl': ['2102'], 'one': True}], 'seq': [0]}; json.dump(ix, open(O + '/frames/index.json', 'w'))
+d2 = {i: tuple((int.from_bytes(raw[row + 32 + 2 * i:row + 34 + 2 * i], 'little') >> k & 31) << 3 for k in (0, 5, 10)) + (255,) if i else (0, 0, 0, 0) for i in d}   # 次の行（色の組 ＋1）：8 f ごとに行き来する（検証 396.2。試作 435）
+Image.fromarray(np.hstack([np.array([[q[int(i)] for i in r] for r in t], np.uint8) for q in (d, d2)])).save(O + '/frames/scene3/k40tip.png')
+ix['scene3/k40tip'] = {'size': [32, 16], 'frames': [{'x': 16 * k, 'y': 0, 'w': 16, 'h': 16, 'ax': 8, 'ay': 8, 'n': 1, 'tbl': ['2102'], 'one': True} for k in (0, 1)], 'seq': [0, 1]}; json.dump(ix, open(O + '/frames/index.json', 'w'))
