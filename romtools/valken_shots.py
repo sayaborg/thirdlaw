@@ -146,6 +146,22 @@ def ace_fall(e):
         e.data.memory.assign(0x7E14D4, '<u2', 400); e.step(['A'] if w(0x1B7A) and f % 16 < 3 else [])
     strip('v14fall', [F[k] for k in range(4)]); strip('v14ember', [one(P, 0x2BC4 + 2 * k) for k in range(6)])
 
+def snow9(e):
+    """場面 9 の浮いて来る機体（試作 507。描く処理 $84:BEED。st_sc09_late の VRAM）。組は $83 番地の表の、点の並び［横, 下］と語の並び［語, 印（8000 で終わり）］。
+    v9boss：胴（$B254）・脚（表 $B264。3 形）・ふた（表 $B2C0。4 形）・中の物（表 $B2C8。ふたが開く間の 3 形）を 1 枚に。コマ ＝ 脚 × 7 ＋（ふた 0〜3、開いたふたと中の物 4〜6）。前に描く物が手前。まん中が物の位置。"""
+    rom = open(ROM['v'], 'rb').read(); P = parse2(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc09_late.bin'), 'rb').read()); w = lambda a, f='<H': struct.unpack_from(f, rom, 0x18000 + (a & 0x7FFF))[0]
+    def group(at, words):
+        out = []
+        while True:
+            out.append((w(words), w(at, '<h'), w(at + 2, '<h'))); end = w(words + 2) & 0x8000; at += 4; words += 4
+            if end: return out
+    def pic(leg, lid):
+        im = Image.new('RGBA', (112, 112)); G = group(0xB254, 0xB25C) + group(w(0xB264 + 2 * leg), w(0xB292 + 2 * leg)) + group(w(0xB2C0 + 2 * min(lid, 3)), w(0xB30A + 2 * min(lid, 3)))
+        if lid > 3: G += group(w(0xB2C0 + 2 * lid), w(0xB30A + 2 * lid))
+        for v, x, y in reversed(G): im.alpha_composite(one(P, v), (56 + x, 56 + y))
+        return im
+    strip('v9boss', [pic(leg, lid) for leg in range(3) for lid in range(7)])
+
 def own(e):
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_k46.bin'), 'rb').read()); cg = parse2(e.save())['cg']; [punch(e, lv, cg) for lv in (1, 2, 3)]
     for lv, v in VUL.items():
@@ -197,4 +213,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); jet(e); silo(e); ace_fall(e)
+    own(e); jet(e); silo(e); ace_fall(e); snow9(e)
