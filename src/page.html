@@ -165,6 +165,7 @@ const ART = /*ART*/;
   const HAS2 = !!DATA.STAGE2, HAS3 = !!DATA.STAGE3;
   const AM = typeof ARTMETA !== 'undefined' ? ARTMETA : {};
   const IMG = {}; for (const [k, v] of Object.entries(ART)) { IMG[k] = new Image(); IMG[k].src = v; }
+  const skinOf = k => (w.st && w.st.skin && IMG['skin_' + w.st.skin + '_' + k]) || IMG[k];   // 自機の色の組が替わる場面（場面の表の欄 skin。ヴァルケン 4・5・17）の、自機と自機の弾の絵。替えた絵が無い物は、もとの絵
   const { FIELD, LYGROUND } = GM;   // 試験場の箱と平地（src/game.js）
   // 面の表 STAGES（面の名前 → その面の決まり）は src/game.js。ここは見た目の名前（欄 look）→ 背景の描き方の表 BG だけを持つ
   const STAGES = GM.STAGES;
@@ -372,6 +373,10 @@ const ART = /*ART*/;
   function bgFlat() { g.fillStyle = '#1b2330'; g.fillRect(0, 0, VW * Z, VH * Z); for (const r of LYGROUND) R(ax(r[0]), ay(r[2]), (r[1] - r[0]) / PX, (r[2] - r[3]) / PX, '#3d4650');
       for (let k = Math.floor((camX - 30) / 5); k <= Math.ceil((camX + 30) / 5); k++) R(ax(k * 5), ay(0), 1, k % 2 ? 3 : 6, '#8a94a3'); } // 平地と 5 m ごとの目盛り
   // 奥の星（仮の絵）：点 80 個。奥ほど遅く流れるように、画面の送り（地図の px）の 1/4 だけ動かす。空の無い面（試験の無重力・レイノス）と、宇宙の場面（SKY.space）で共通
+  // 画面を下から上へ流れて、上の端から出ると下の端の別の横から入る、描くだけの粒（ヴァルケン場面 4・5 の火の粉。$82:C932。場面の表の欄 motes：[絵（4 コマ）, 1 画面 256×224 px あたりの数, 縦の速さ px／f, 1 コマの f]）。
+  //  画面が動いた分もずれる。原作は 1 f おきに出して消すので、その平均の濃さで塗る【案】
+  const motesPut = () => { const s = w.st, f = clockOf(w); if (!s || !s.motes) return; let id = 0; for (const [pic, n, v, hold] of s.motes) for (let k = Math.round(n * VW * VH / (256 * 224)); k-- > 0;) { const h = q => { const t = Math.sin(q * 12.9898 + ++id * 78.233) * 43758.5453; return t - Math.floor(t); }, a = id * 0.618 % 1, y = a * VH + v * f - (s.camT || 0), lap = Math.floor(y / VH), x = h(lap) * VW - s.camL, p = shotPic({ art: pic });
+      if (p) { g.save(); g.globalAlpha *= 0.5; shotPut(p, x - Math.floor(x / VW) * VW, y - lap * VH, f / hold + k, null); g.restore(); } } };
   const stars = (L, T) => { for (let k = 0; k < 80; k++) { const wrap = (v, n) => (v % n + n) % n; R(wrap((k * 7919 % 997) / 997 * 640 - L / 4, 640) - 160, wrap((k * 104729 % 991) / 991 * 400 - T / 4, 400) - 80, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); } };
   const SKY = {   // 地図の絵の奥の空（場面の表の欄 sky の名前 → 描き方。仮の色）
     dusk(L, T) { const k = Math.max(0, Math.min(1, T / (w.st.H - VH))); g.fillStyle = 'rgb(' + Math.round(20 + 150 * k) + ',' + Math.round(24 + 90 * k) + ',' + Math.round(48 + 60 * k) + ')'; g.fillRect(0, 0, VW * Z, VH * Z); R(0, w.st.H - T, VW, 8, '#3d4650'); },   // 夕暮れ。上へ行くほど暗い
@@ -454,7 +459,7 @@ const ART = /*ART*/;
   }
   // 弾の絵（romtools/valken_shots.py・leynos_shots.py・leynos2_shot_art.py）：名前は弾の欄 art。無ければ、敵・味方・仕掛けの弾（out）は飛び方 mv、面（v5 など）、作品（l など）の順。味方と自機の弾は、名前に own の付いた絵があればそちら。
   //  絵は、高さと同じ幅のコマを横に並べた 1 枚（弾が出てから 1 f に 1 コマ）。名前に _dir の付いた絵は、進む向きで選ぶ 16 コマ（下から反時計回り）。_rot の付いた絵は、右向きの絵を進む向きへ回す。弾の点は、コマのまん中の 1 px 上（$82:8121・$1A76）
-  const shotPic = (s, part = '') => { for (const n of s.art ? [s.art] : s.out ? [s.mv, stage.replace(':', ''), stage.split(':')[0]] : []) if (n) for (const k of s.own ? [n + 'own', n] : [n]) for (const way of ['', '_dir', '_rot']) { const im = IMG['vx_shot_' + k + part + way]; if (im && im.width) return { im, way, n }; } return null; };
+  const shotPic = (s, part = '') => { for (const n of s.art ? [s.art] : s.out ? [s.mv, stage.replace(':', ''), stage.split(':')[0]] : []) if (n) for (const k of s.own ? [n + 'own', n] : [n]) for (const way of ['', '_dir', '_rot']) { const q = 'vx_shot_' + k + part + way, im = s.own ? skinOf(q) : IMG[q]; if (im && im.width) return { im, way, n }; } return null; };
   const shotPut = ({ im, way }, x, y, f, mir, v) => { const h = im.height, n = im.width / h, a = way && Math.atan2(v[1], v[0]), k = way === '_dir' ? (Math.round((a / Math.PI + 0.5) * n / 2) % n + n) % n : Math.floor(f) % n; if (way) mir = null;
     g.save(); g.translate(Math.round(x) * Z, Math.round(y) * Z); if (way === '_rot') g.rotate(-a); if (mir) g.scale(mir[0] ? -1 : 1, mir[1] ? -1 : 1);
     g.drawImage(im, k * h, 0, h, h, -h / 2 * Z, (mir && mir[1] ? -h / 2 - 1 : 1 - h / 2) * Z, h * Z, h * Z); g.restore(); };
@@ -524,8 +529,8 @@ const ART = /*ART*/;
       hj = [hj[0] + dz, hj[1]]; q.kx += dz; q.ax += dz;
       // 関節位置（脚の絵の中）：股関節 (7.5,2)、膝 (12,10)、足首 (8.5,19.5)。原作の立ち姿での傾きを差し引いて回す
       bones.push({ far, pts: [hj, [q.kx, q.ky], [q.ax, q.ay]], foot: [q.sole(-m.P.heel), q.sole(m.P.toe)] });
-      sprV(IMG['thigh' + k], hj[0], hj[1], q.a1 - 0.5124, 7.5, 2, mir);
-      sprV(IMG['foot' + k], q.ax, q.ay, q.foot, 8.5, 19.5, mir); sprV(IMG['shin' + k], q.kx, q.ky, q.a2 + 0.3529, 12, 10, mir);
+      sprV(skinOf('thigh' + k), hj[0], hj[1], q.a1 - 0.5124, 7.5, 2, mir);
+      sprV(skinOf('foot' + k), q.ax, q.ay, q.foot, 8.5, 19.5, mir); sprV(skinOf('shin' + k), q.kx, q.ky, q.a2 + 0.3529, 12, 10, mir);
       if (ft.st === 'RL') for (const u of [-0.6, 0.6]) { const [x, y] = q.sole(u); R(ax(x) - 1, ay(y) - 1, 2, 2, '#15181c'); }
     };
     bones.length = 0;
@@ -571,13 +576,13 @@ const ART = /*ART*/;
         PL(ax(n[0]), ay(n[1]), ax(ex), ay(ey), '#ffb14a', 3); PL(ax(n[0]), ay(n[1]), ax(n[0] + Math.sin(a) * L * .55), ay(n[1] - Math.cos(a) * L * .55), '#fff3c4', 1);
         if (Math.random() < .5) parts.push({ x: ex, y: ey, vx: Math.sin(a) * 9, vy: -Math.cos(a) * 9, life: .25, col: '#c9773a' });
       }
-      const po = !LY && !m.shield && kitOf(m).pose && kitOf(m).pose(m.wv), pim = po && IMG['vx_shot_' + po[0]], posed = !!(pim && pim.width), pw = posed && pim.width / VWPN.puSwing;   // 武器が上半身ごと絵を替えている間（一式の欄 pose。腕と光の玉まで 1 枚に入っている）
-      if (LY) { /* 下で描く */ } else if (posed) spr(pim, m.x, m.y, m.th * f, 14, 15, f < 0, VSC, [Math.floor(po[1]) * pw, pw]); else if (m.shield && IMG.torsoShield) sprV(IMG.torsoShield, m.x, m.y, m.th * f, 12, 14, f < 0); else sprV(IMG.torso, m.x, m.y, m.th * f, 14, 14, f < 0); // シールドを構えた上半身（原作の絵は上半身ごと差し替わる）
+      const po = !LY && !m.shield && kitOf(m).pose && kitOf(m).pose(m.wv), pim = po && skinOf('vx_shot_' + po[0]), posed = !!(pim && pim.width), pw = posed && pim.width / VWPN.puSwing;   // 武器が上半身ごと絵を替えている間（一式の欄 pose。腕と光の玉まで 1 枚に入っている）
+      if (LY) { /* 下で描く */ } else if (posed) spr(pim, m.x, m.y, m.th * f, 14, 15, f < 0, VSC, [Math.floor(po[1]) * pw, pw]); else if (m.shield && IMG.torsoShield) sprV(skinOf('torsoShield'), m.x, m.y, m.th * f, 12, 14, f < 0); else sprV(skinOf('torso'), m.x, m.y, m.th * f, 14, 14, f < 0); // シールドを構えた上半身（原作の絵は上半身ごと差し替わる）
       if (!LY) legArt(m.feet[order[1]], false, -1);
       if (m.pack) loose(packAt(m));   // 背負う噴射器
       const shd = fr.sho, aArm = f > 0 ? m.aim : Math.PI - m.aim, angA = Math.atan2((fr.elb[0] - shd[0]) * f, -(fr.elb[1] - shd[1])); // 上腕の向き：肩から肘へ
-      if (!m.shield && !LY && !posed) sprV(IMG.armB, fr.elb[0] - 2 * PXM * f, fr.elb[1], aArm, 6, 13, f < 0);   // 前腕と砲：肘の位置に、照準の向きで
-      if (!m.shield && !LY && !posed) sprV(IMG.armA, shd[0] - 2 * PXM * f, shd[1], angA, 6, 7, f < 0);           // 肩と上腕：下を狙うときは真下のまま。反動で後ろへ振れる
+      if (!m.shield && !LY && !posed) sprV(skinOf('armB'), fr.elb[0] - 2 * PXM * f, fr.elb[1], aArm, 6, 13, f < 0);   // 前腕と砲：肘の位置に、照準の向きで
+      if (!m.shield && !LY && !posed) sprV(skinOf('armA'), shd[0] - 2 * PXM * f, shd[1], angA, 6, 7, f < 0);           // 肩と上腕：下を狙うときは真下のまま。反動で後ろへ振れる
       const mz = [fr.muz[0] - 2 * PX * f, fr.muz[1]], ca = Math.cos(m.aim), sa = Math.sin(m.aim);
       if (flash > 0) { flash -= dtR; const s = flash > .04 ? 5 : 3; R(ax(mz[0] + ca * .3) - s / 2, ay(mz[1] + sa * .3) - 1, s, 2, '#fff1b8'); R(ax(mz[0] + ca * .3) - 1, ay(mz[1] + sa * .3) - s / 2, 2, s, '#fff1b8'); }
       if (pic) spr(pic, m.x, m.y, -m.th * f, (LS.art()[own.pic] || L1.art()[own.pic] || [pic.width / 2])[0], pic.height - (m.P.hStand - m.P.hip[1]) / upx, f > 0, upx / PX);   // 1 枚の絵（左向き）：胴の中心を、立った時に足もとが絵の下の端になる所に合わせ、胴の向きに回す
@@ -678,7 +683,7 @@ const ART = /*ART*/;
       const p = parts[k]; p.life -= dtR; if (p.life <= 0) { parts.splice(k, 1); continue; }
       p.x += p.vx * dtR; p.y += p.vy * dtR; p.vy -= G * dtR; R(ax(p.x), ay(p.y) - 1, 1, 1, p.col);
     }
-    frontPut(); puffsPut(true); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
+    frontPut(); puffsPut(true); motesPut(); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
     { const n = missionMsg ? 0 : Math.round(GM.dimOf(w)); if (n > 0) dimPut(n); }   // ミッションを終えて止まっている間は消さない
     if (showJ && STAGES[stage].marks) { // 開発用：当たりの箱（原作の配置の印を持つ面＝ステージ1 の当たり）
       for (const r of SOLIDS) { const cT = r[4] ? '#ffe14a' : '#3cff6a'; const x0 = ax(r[0]), x1 = ax(r[1]), y0 = ay(r[2]), y1 = ay(r[3]); if (x1 < -4 || x0 > VW + 4 || y1 < -4 || y0 > VH + 4) continue;
