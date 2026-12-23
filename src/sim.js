@@ -271,6 +271,10 @@ const chaseTau = P => G === 0 ? [0, 0] : [4 * P.airKd / P.airKp, 1 / Math.sqrt(P
 //  closeD はその逆：速さ v から止まるのに要る長さ
 const closeV = (a, b, tau) => { const n = 16 * tau * tau * b, l = Math.abs(a); return Math.sign(a) * (l < n ? l / (4 * tau) : Math.sqrt(2 * b * (l - n / 2))); };
 const closeD = (v, b, tau) => { const n = 16 * tau * tau * b; return v < 4 * tau * b ? 4 * tau * v : v * v / 2 / b + n / 2; };
+// 今の速さから止まる所の横の位置 haltX（設計の見直し 135）：敵の操縦者が「自分は的のどちら側にいるか」を決める時に、今の位置の代わりに見る。原作の機体は 14〜30 f で止まるので今の位置で決めても行き過ぎないが、2 本の脚で出せる止まる強さは原作の 1/4〜1/10（見直し 133）で、そのままでは画面の外まで行き過ぎる。
+//  床の上は歩いて止まる長さ walkD、宙は噴射で止まる長さ closeD。早めに向きを返すだけで、力は足さない
+const walkD = (P, v, v1 = 0, g = G) => (v * v - v1 * v1) / (2 * P.bWalk * g) + (v - v1) * P.tWalk;   // 歩く速さ v から v1 まで落とすのに要る長さ（重さ g の床）
+const haltX = m => { const v = Math.abs(m.vx); return m.x + sgn(m.vx) * (G === 0 || inAir(m) ? closeD(v, brakeAcc(m.P, 0), chaseTau(m.P)[0]) : walkD(m.P, v)); };
 function chasePad(m, tv, dp, foot, win) {
   if (!m) return { mx: Math.sign(tv[0]), my: G === 0 ? Math.sign(tv[1]) : 0, jump: false };
   const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(P, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => { const u = tv[i] + (dp ? k(dp[i], brake(i), i) : 0); return (win ? clamp(u, win[i][0], win[i][1]) : u) - vel[i]; });   // win：出してよい速さの範囲 [[横の下, 上], [縦の下, 上]]（chaseWay が渡す）
@@ -1410,7 +1414,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     const sF = mean(f => slopeOf(groundRect(f.x, f.y + 0.05, m.ign)));   // 立っている床の傾き
     let a; const dir = sgn(inp.mx), v0 = m.vx * dir;
     // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。跳ぶ溜めの間は落とさない
-    const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = !rolling && !m.jump && inp.mx !== 0 && blockedAhead(m, m.x, dir, over && v0 > 0 ? over / (2 * P.bWalk * gM) + (v0 - P.vTrip) * P.tWalk + P.tripGap : P.tripGap, yS);
+    const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = !rolling && !m.jump && inp.mx !== 0 && blockedAhead(m, m.x, dir, over && v0 > 0 ? walkD(P, v0, P.vTrip, gM) + P.tripGap : P.tripGap, yS);
     const want = inp.mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), goal = slow ? dir * Math.min(P.vTrip, Math.abs(want)) : want;
     if (rolling) {
       // ダッシュ入力なしで車輪に乗っているのは、勢いよく着地したときとダッシュをやめたとき。
@@ -1765,7 +1769,7 @@ const jumpBeat = en => { const n = landF(en); return n >= VJUMP.every && n % VJU
 // 歩いて来る機体（$82:A3D8。種類 10・32・52・耐久の減った 12。検証 367.1）：向いている側へ歩きつづける。数えが 256 の倍数なら跳ぶ。ほかの 64 の倍数で、向きを「自機の横 ＋ 物ごとのずれ off（px。vOff）」の側へ選び直す。en.wd：歩く向き
 //  同じ処理を使う所はみなこれを呼ぶ
 function suitPilot(w, en, em) { const jump = jumpBeat(en), k = Math.floor(landF(en) / VJUMP.turn);
-  if (!en.wd || (!jump && k !== en.wk)) en.wd = w.m.x + (en.off || 0) * PXM < em.x ? -1 : 1; en.wk = k;
+  if (!en.wd || (!jump && k !== en.wk)) en.wd = w.m.x + (en.off || 0) * PXM < haltX(em) ? -1 : 1; en.wk = k;
   return { mx: en.wd, jump }; }
 suitPilot.sleeps = true; suitPilot.land = VLAND;
 //  ずれ off：＋28 は配置表の番号 × 2（実：種類 10 の 0x9E ＝ 79 番、52 の 0x10 ＝ 8 番、1A の 0xA2 ＝ 81 番）。命令の列 ((＋28 × 16) & 63) − 33 から、偶数番は −33、奇数番は −1（試作 389）
@@ -1978,7 +1982,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
   shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo,
-  chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
+  chaseWay, haltX, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
   setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
