@@ -38,14 +38,11 @@ const VMOVE = (function () {
   const SEE8 = 255, sees8 = (dx, dy) => Math.abs(dx) <= SEE8 && Math.abs(dy) <= SEE8, aim8 = (a, dx, dy, st = 2, add = 0) => sees8(dx, dy) ? turn8(a, (dir32(dx, dy) + add) % 256, st) : a;
   //  dir32（$82:E8AA が返す向き）：差 (dx, dy) の向きを 256 で 1 周（0 が上・64 が右・128 が下）にし、32 方向に丸める。dx・dy は地図の差（y は上が正）
   const dir32 = (dx, dy) => (Math.round(Math.atan2(dx, dy) * 16 / Math.PI) * 8 + 256) % 256;
-  //  e7d3（$82:E7D3）：向き a（256 で 1 周、0 が上・64 が右）と長さ r から、画面の差 [dx, dy]（y は下が正）。原作は正弦の表 $82:8FDD × r。出る向きは a − 64（右 0・下が正。検証 150.1・153.3）
-  //   〔試作 291〕ステージ1 の砲台の弾・ステージ2 のボスの岩の輪・ステージ3 の弾がこの 1 つを使う
-  const e7d3 = (a, r) => { const q = a * Math.PI / 128; return [r * Math.sin(q), -r * Math.cos(q)]; };
   //  shotMv：弾の欄 mv で表 T の行 { step(q, s, w) } を引き、毎 f 動かす。画面の外で消えるのは弾の欄 box（sim.js の shotGone。試作 347 まではここで見ていた）。
   const shotMv = (s, w, T) => { for (const q of w.shots) if (q.mv) T[q.mv].step(q, s, w); };
   const EA28 = { 3: 1.5, 5: 2.5, 7: 3.5 };   // $82:EA28 の段 → 自機を相手から離れる向きに動かす速さ px／f（表 $83:E7D7。原作は速さを書く。試作はその速さぶんの力積 M×v。検証 118）
   const G0V = 0x2600 / 65536;   // ヴァルケンの空の重さ px/f²（原作 $82:EA5B に渡す値）
-  const api = { G0V, towAxis, TOW, tow2, seekAxis, flyCap, padAxis, BOX9660, BOX9668, BOX9678, BOXA016, BOXA6C4, outBox, EA28, turn8, aim8, sees8, dir32, e7d3, shotMv };
+  const api = { G0V, towAxis, TOW, tow2, seekAxis, flyCap, padAxis, BOX9660, BOX9668, BOX9678, BOXA016, BOXA6C4, outBox, EA28, turn8, aim8, sees8, dir32, shotMv };
   if (typeof module !== 'undefined') module.exports = api;
   return api;
 })();
