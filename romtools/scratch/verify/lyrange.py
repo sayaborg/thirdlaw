@@ -12,7 +12,7 @@ for h in hits:
     i = next(md.disasm(rom[a:a + 10], a), None)
     if i is None or 'b03' not in i.op_str: continue
     L = []; p = a
-    for _ in range(16):
+    for _ in range(60):   # 〔訂正 537：前は 16 命令で切っていて、44 か所のうち 19 か所で続きを落としていた〕
         i = next(md.disasm(rom[p:p + 10], p), None)
         if i is None or i.mnemonic in ('rts', 'jmp'): break
         if '$b03c.w' in i.op_str or '$b038.w' in i.op_str: seen.add(p)
