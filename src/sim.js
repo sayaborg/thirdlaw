@@ -18,7 +18,7 @@ const BODY = {   // 胴体座標（重心が原点、x は向きで反転）。�
 };
 const B = {
   M: 5240, gyr: 1.232,    // 胴体の質量 [kg]（脚は質量なし）と、回りの半径 [m]（慣性 I ＝ M × gyr²）
-  leanLead: [7, 1.5], seeT: 0.5,   // 胴の傾きを、実際に出ている加速よりどこまで先に傾けてよいか [m/s²]：歩き、ローラー。seeT：脚を合わせる床を、どれだけ先まで見るか [s]（設計の見直し 128）
+  leanLead: 1.5, seeT: 0.5, vGive: 1,   // ローラーの傾きを、実際に出ている加速よりどこまで先に傾けてよいか [m/s²]。seeT：脚を合わせる床を、どれだけ先まで見るか [s]。vGive：下がっていく床に合わせて脚の力をゆるめる限り [m/s]（設計の見直し 128）
   rollLean: 0.9, rollLeanMax: 0.85, rollHalf: 0.8, rollShift: 0.9, rollReach: 0.9,   // ローラー：傾き（釣り合う傾きの倍）と上限 [rad]、両足の間の半分 [m]、加速の時に足を後ろへ置く割合、脚の届く範囲のうち使う割合
   kz: 116.9, cz: 19.34, kzRoll: 38.96, czRoll: 8.058,   // 脚のばね [1/s²] と減衰 [1/s]（質量 1 kg あたり）
   kp: 58.44, kd: 12.89,   // 立っている時の姿勢の戻し [1/s²]・[1/s]
@@ -195,7 +195,7 @@ function footMax(P, h) { const a = -P.jAnkle[0], dy = h - P.ankle - P.shin * Mat
 const landOn = (P, vx) => Math.abs(vx) > 1.15 * P.vWalk ? 'RL' : 'ST';
 function rollH(P) { return Math.min(P.hStand, P.ankle + P.shin * Math.cos(P.jAnkle[1]) + P.thigh); }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
-const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK', 'vTrip'], '-0.5': ['kCap', 'tSwing', 'tWalk', 'seeT'], '-1': ['leanK'] };
+const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK', 'vTrip', 'vGive'], '-0.5': ['kCap', 'tSwing', 'tWalk', 'seeT'], '-1': ['leanK'] };
 function setWorld(g) {
   G = g;
   for (const key in BASE) delete BASE[key];   // 前の値を残さない（機体の組だけにある欄が基準へ混ざらないように）
@@ -1394,7 +1394,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     const fMax = P.M * G0 * (sup.length > 1 ? P.fLeg2 : P.fLeg1);
     // これから通る床の傾き sA：腰の真下から seeT 先までの床の上がり下がりの平均。長い坂では面に沿い、短い坂や段の終わりでは脚で受け流す（坂の終わりで体を打ち上げない）
     const go = m.vx * P.seeT, sA = Math.abs(go) > 0.5 ? mean(f => floorAlong(f.x, f.y, hip[0] + go, m.ign) - floorAlong(f.x, f.y, hip[0], m.ign)) / go : sF;
-    const hipH = hip[1] - yS, cyS = Math.max(0.5, m.y - yC), vyF = m.vy - sA * m.vx;   // vyF：これから通る床の面から離れていく速さ（縦）
+    const hipH = hip[1] - yS, cyS = Math.max(0.5, m.y - yC), vyF = m.vy - Math.max(sA * m.vx, Math.min(0, m.vy) - P.vGive);   // vyF：これから通る床の面から離れていく速さ（縦）。床が下がっていく所では、脚は体が今落ちている速さより vGive だけ速く縮むまで（急な下り坂でも体を支え続ける）
     // 脚を伸ばす目標の高さ hRef：沈み込んだら、その少し上（0.25 m）までしか目標にしない（着地の衝撃は主に減衰で受け、ばねに溜めない）。そこからゆっくり立ち姿へ戻す。
     // 着地のあと全力で押し返すと、立ち姿を通り過ぎて足が浮き、次の動作ができない時間が増えるため
     // ジャンプの溜め：キーを押したら、まず腰を jPrep だけ落とし（脚の力を抜いて沈む）、沈みきって（jLow）両足が着いてから蹴る。足を運んでいる途中なら、沈んだ高さを保って待つ（溜めの間も歩は続ける。下の足の運び）
@@ -1414,10 +1414,10 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       if (hs > Fy) { Fy = hs; if (m.vy < -1.5) m.ev.push('bottom'); }
     }
     // 姿勢：加速に合わせて前傾、欲しいトルク
-    // 歩きもローラーも、傾きは「実際に出ている加速＋leanLead」までに抑える（足が踏ん張れない所で、胴だけ先に傾いて倒れないため）。ローラー中は加速に合わせて大きく傾ける
-    const aL = sgn(a) * Math.min(Math.abs(a), Math.abs(m.aAct) + P.leanLead[rolling ? 1 : 0]);
-    let thDes = rolling ? clamp(-Math.atan(aL / gM) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
-      : clamp(-P.leanK * aL, -P.leanMax, P.leanMax);
+    // ローラー中は加速に合わせて大きく傾ける。傾きは「実際に出ている加速＋leanLead」までに抑える（滑る路面で前のめりに倒れないため）
+    const aL = rolling ? sgn(a) * Math.min(Math.abs(a), Math.abs(m.aAct) + P.leanLead) : a, gL = Math.max(gM + sA * aL, 0.2 * gM, 1e-3);   // gL：坂に沿って速さを変える間の、縦に支える重さ（1 kg あたり）。体は aL と gL の比だけ傾ければ釣り合う
+    let thDes = rolling ? clamp(-Math.atan(aL / gL) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
+      : clamp(-P.leanK * aL * gM / gL, -P.leanMax, P.leanMax);
     if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.facing * clamp(m.facing * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
     m.acmd = aL;
     const tqDes = P.I * (P.kp * wrap(thDes - m.th) - P.kd * m.om);
