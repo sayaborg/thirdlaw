@@ -33,12 +33,12 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   const { w, s, m } = mk(S2.OFF + 5520, 120); toBoss(w, 1); const b = s.boss; w.ghost = true;
   for (const r of b.rocks) r.hp = 0; const back = new Map(); for (let f = 1; f < 700; f++) { fr(w); for (const r of b.rocks) if (r.hp > 0 && !back.has(r)) back.set(r, [f, Math.round(S2.sx(s, r.x)), Math.round(S2.sy(s, r.y))]); }
   const v = [...back.values()]; console.log('岩：8 個壊して、出直した ' + v.length + ' 個、待った ' + Math.min(...v.map(q => q[0])) + '〜' + Math.max(...v.map(q => q[0])) + ' f、出た画面の x ' + [...new Set(v.map(q => q[1]))].join('・') + '（原作：0〜511 f 待って x 272・縦 64〜191）'); }
-{ // 岩の撃つ／撃たない（検証 152。試作 291）：岩ごとに出直すたび自分の前の値の逆。輪の段のあいだは出直さない。輪の向き（検証 153.3）：表の角度 0 の岩はボスの真上
+{ // 岩の撃つ／撃たない（検証 152。試作 291）：岩ごとに出直すたび自分の前の値の逆。待ちが終われば輪の段のあいだも出直す（実：vrockgate.py。試作 590）。輪の向き（検証 153.3）：表の角度 0 の岩はボスの真上
   const { w, s, m } = mk(S2.OFF + 5520, 120); toBoss(w, 1); const b = s.boss; w.ghost = true;
   const r0 = b.rocks[0], g0 = r0.gun; r0.hp = 0; let f = 0; for (; f < 800 && r0.hp <= 0; f++) fr(w); const g1 = r0.gun, others = b.rocks.slice(1).map(r => r.gun).join('');
   r0.hp = 0; b.lay = 'ring'; b.sel = 'ring'; fr(w); r0.c = 0; let ringBack = false; for (let k = 0; k < 30; k++) { b.lay = 'ring'; b.cnt = -1e6; fr(w); if (r0.hp > 0) ringBack = true; }   // 数え b.cnt を時刻表の外へ（時刻表の行が並びを書きかえないように。前は乱数の並びしだいで行が来ずに通っていた）
   const sv = [b.sel, b.ang]; b.sel = 'ring'; b.ang = 0; const ring = S2.rockAt(b, 0), q0 = [Math.round(ring[0] - b.sx), Math.round(ring[1] - b.sy)]; b.sel = sv[0]; b.ang = sv[1];
-  const ok = g1 === (g0 ^ 1) && !ringBack && q0[0] === 0 && q0[1] < 0;
+  const ok = g1 === (g0 ^ 1) && ringBack && q0[0] === 0 && q0[1] < 0;
   console.log((ok ? 'ok  ' : 'NG  ') + '岩の撃つ値：岩 0 が ' + g0 + ' → 出直して ' + g1 + '（ほかの岩 ' + others + ' はそのまま）、輪の段で待ちが終わっても' + (ringBack ? '出直した' : '出直さない') + '、輪の角度 0 の点 ' + q0.join(', ') + '（ボスの真上）'); if (!ok) process.exitCode = 1; }
 { // 射出機：弾の傷
   const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x24, S2.OFF + 2400, 120, 0]); let first = -1, dmg = 0;
