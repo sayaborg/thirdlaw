@@ -500,10 +500,10 @@
     if ((e.arm += Q.up) < Q.to) return; e.toss = 'back';
     const b = mk('l2fly', 1, [Q.box, Q.box], { x: e.x, y: e.y, ly: 1, col: '#5a5a4a', k7: 100, h: Q.kid, vart: 'l2_d4t', ar: Q.ar, age: 0, pts: 0, glw: 0, vx: f * (Math.abs(me.x - e.x) / PX / Q.div + Q.v0), vy: -Q.vy }); s.act.push(b); w.enemies.push(b); };
   // 4 人目の頭の上に浮く砲（$060342B8。検証 333.4。プ＋実）：相手の中心の lo px 上に付いていて、撃たれない（箱を持たない。プ）。T f しまい、T f 出すのをくり返す（T は難しさの行 hov）。
-  //  出ると 1 f に v px ずつ hi px 上まで上がり、着いた次の f と、そのあと every f おきに、左右 side px の 2 つの砲から 1 発ずつ。砲は別々に自機をねらい、1 f に turn まで回る。弾は砲の向きへ fwd px 前から（記録 19）。絵は取っていない【仮】。相手が倒されると消える【推定】
+  //  出ると 1 f に v px ずつ hi px 上まで上がり、着いた次の f と、そのあと every f おきに、左右 side px の 2 つの砲から 1 発ずつ。砲は別々に自機をねらい、1 f に turn まで回る。弾は砲の向きへ fwd px 前から（記録 19）。絵は page.html の LAYERS（試作 430）。相手が倒されると消える【推定】
   const HOV = { lo: 30, hi: 52, v: 2, every: 43, side: [-16, 16], fwd: 6, turn: 100, lim: [-508, 508], from: -512, rec: '06039268' };
   const hovStep = (s, w, e, T) => { const Q = HOV; if (e.down) { if (e.hov) { w.deco.splice(w.deco.indexOf(e.hov), 1); e.hov = null; } return; }
-    const h = e.hov || (w.deco.push(e.hov = mk('l2hov', 1, [24, 6], { ly: 1, col: '#7a7a8a', mom: e, n: 0, up: Q.lo, k: 0, out: false, arms: Q.side.map(() => Q.from) })), e.hov);
+    const h = e.hov || (w.deco.push(e.hov = mk('l2hov', 1, [24, 6], { ly: 1, vart: 'l2_hov', side: Q.side, col: '#7a7a8a', mom: e, n: 0, up: Q.lo, k: 0, out: false, arms: Q.side.map(() => Q.from) })), e.hov);
     if (++h.n > T) { h.n = 1; h.out = !h.out; h.k = 0; }
     h.up = A.clamp(h.up + (h.out ? Q.v : -Q.v), Q.lo, Q.hi); h.x = e.x; h.y = e.y + h.up * PX;
     const me = l2me(w.m), fire = h.out && h.up === Q.hi && h.k++ > 0 && (h.k - 2) % Q.every === 0;

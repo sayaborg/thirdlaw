@@ -66,4 +66,6 @@ for f in range(40):
 # 任務 3 の 4 人目が投げる物（$060A7674）：384 f 目に飛んでいる
 for f in frames('l2_duel_m3_r4', 385): pass
 v1, v2, cr = parse(e.save()); c = next(c for c, _, _ in quads(v1) if c['src'] == 0x396C0); save('d4t', c, v1, cr)
+# 4 人目の頭の上に浮く砲（$060342B8）：同じ絵 2 枚が別々に回る。軸は球のまん中（絵の左上から 8, 8 px。回った時の絵の位置から）
+c = next(c for c, _, _ in quads(v1) if c['src'] == 0x24480); save('d4hov', c, v1, cr); pos['d4hov'] = [-8, -8]
 json.dump(pos, open(OUT + 'pos.json', 'w'))
