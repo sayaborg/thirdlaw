@@ -34,6 +34,7 @@
   hold  押し続けて撃てるか（実。表のどの値かは読んでいない）
   n     1 回に出る弾の数（実）
   sp    弾のばらつき：['p', 幅] は向きと直角の速さ ±幅 px/f（向きの速さが変わらない武器）、['r', 幅] は向きを ±幅 度（実。測った最大。原作は乱数、試作は等しい間隔）
+  shell 1 回撃つごとに、薬莢と見る小さい物を 1 つ出す（表 $06021438。検証 450.4。プ）
   grp   1 回の弾は同じ相手に 1 回だけ（散弾。実：SG-V20 の傷は 1 発で 1 回。解析 51）。同じ形の散弾（SG-V*）にも同じ決まりを使う【推定】
   back  粒の出る所が向きに沿ってばらける幅（px。実：SG-V20、解析 45）。同じ形の散弾にも同じ値【推定】
   PUNCH（k: 'pu'。プ＋実：検証 299.3・道具 l2punch2.py）：1 回押すと 1 回殴る。mag 回数の満タン ＝ 語 4、cd 腕を振る f、v 拳の進む速さ・life 拳の当たりの f・wide 当たりの広がり、fill 振っていない 1 f に戻る回数 ＝ 語 9 ÷ 2816（実：64 で 44 f に 1 回）、
@@ -56,6 +57,7 @@ THRU = {31: [[2, 8], [8, 20], [999, 32]]}   # 種類 → 当たりの線の半�
 NAME = {2: 'PUNCH', 3: 'PUNCH_1', 7: 'S-COBRA', 8: 'G-SONIC', 9: 'G-SHOT', 10: 'G-CANNON', 70: 'PUNCH_2', 71: 'PUNCH_3', 72: 'PUNCH_4'}
 MISSILE = {24, 25, 26, 35}   # 誘導弾の種類（行の 1 バイト目。撃つ処理 $0602E790 が選びかえずに出す種類。検証 296.2）
 TURN = {0: 64, 8: 46, 16: 24, 20: 16, 24: 8, 28: 4, 31: 1}   # 照準の速さの組（行の 6 バイト目の下 5 ビット）→ 自動の速さ（1024 分の 1 周／f。表 $06025563 の各組の 1 つ目。検証 310.2）
+SHELL = {2, 6, 7, 8, 9, 16, 17, 18, 19, 20, 32}   # 撃つと薬莢と見る小さい物を出す種類（表 $06021438。プ。sim.js の L2CASE）
 STAY = {21: [[6, 10], [12, 12], [999, 16]], 34: None}   # 消えない弾：種類 → 当たりの広がり（検証 298.4）
 LASER = {51: 22, 52: 27, 53: 27, 54: 27}   # レーザー：番号 → 押してから線が出るまでの f（実。検証 296.4。表のどの値かは読んでいない）
 BEAM = {51: 10, 52: 20, 53: 90, 54: 90}   # 光の線の絵（romtools/leynos2_laser.py --pics。試作 425）
@@ -80,7 +82,7 @@ def line(k, o):
     if g: o['seGap'] = g
     t = R[str(k)][0] & 255
     if t in SEH: o['seH'] = SEH[t]
-    keys = ['k', 'se', 'seGap', 'seShot', 'seH', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back']
+    keys = ['k', 'se', 'seGap', 'seShot', 'seH', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (nm, body)
 def row(k):
@@ -107,6 +109,7 @@ def row(k):
     else:
         if b[36] > cd: o['run'] = b[36]
         if w[13]: o['pow'] = w[13]
+        if b[1] in SHELL: o['shell'] = 1
         if b[1] in STAY:
             o['stay'] = 1
             if STAY[b[1]]: o['wide'] = STAY[b[1]]

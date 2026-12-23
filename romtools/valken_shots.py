@@ -14,6 +14,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 
 X = lambda v: (v, v ^ 0x4000)   # 毎 f 左右を返す（ふつうの弾の処理 $82:A550・A535・A54B）
 Y = lambda v: (v, v ^ 0x8000)   # 毎 f 上下を返す（$82:CBA3・A594）
 SHOTS = {
+    # 飾り（試作 494）：ステージ1 の集まる火花（$84:983E）、場面 4 の橋げたの板（$83:AACD。右の端・骨の向き 2 通り）、場面 13 の煙（$83:C576。1 コマ 2 f）
+    'v1mote': ('st_v2', (0x24AE,), 16), 'v4girder': ('st_s4_at_1112_1656', (0x2D8C, 0x2D6A, 0x6D6A), 1), 'v13smoke': ('st_sc13_play', (0x3540, 0x3540, 0x3540, 0x3542, 0x3542, 0x3560, 0x3560, 0x3562), 2),
     'v1': ('st_s2_gate', (0x3DC0,), 1), 'v2': ('st_s3_k46', X(0x2B2C), 1), 'v3': ('st_s3_k46', X(0x2B2C), 1), 'v5': ('st_s5_play', X(0x2968), 1), 'v6': ('st_s6_late', X(0x2968), 1), 'v7boss': ('st_sc07_boss', X(0x2900), 1), 'v8': ('st_sc08_play', X(0x2D24), 1),
     'v12': ('st_sc12_play', X(0x298C), 1), 'v13': ('st_sc13_play', X(0x298C), 1), 'v14': ('st_sc14_play', X(0x3B68), 1), 'v14bit': ('st_sc14_play', X(0x3BCC), 1), 'v16': ('st_sc16_play', X(0x2B26), 1), 'v16man': ('st_sc16_play', (0x3B26,), 1),
     'v17': ('st_sc17_play', (0x3D6C, 0x3D6E), 2), 'v17fly': ('st_sc17_play', (0x3988,), 1),
@@ -136,6 +138,11 @@ if __name__ == '__main__':
                             ('v3man4', 'st_s3_k46', (0x2B20, 0x2B0A, 0x2B0C, 0x2B0E)), ('v3blow', 'st_s3_k46', (0x2B20, 0x2B28)), ('v7man', 'st_sc07_silo', (0x21AA, 0x21AC, 0x21AE)), ('v10mine', 'st_sc10_mid', (0x2DEC,)), ('v10hop', 'st_sc10_mid', (0x2DE0, 0x2DE2))):
         if st not in P: e.load(open(os.path.join(ROOT, 'romdata', 'states', st + '.bin'), 'rb').read()); P[st] = parse2(e.save())
         strip(name, [one(P[st], v ^ (0x4000 if name in RIGHT else 0)) for v in words])
+    #  場面 13 の燃える火（$82:D8B8。語の表 $83:C504・置き場の表 $83:C530）：[語, 横, 縦, 8 px の駒の数]。1 コマ 48×48 px、まん中が物の位置
+    fire = []
+    for q in ([(0x3566, 4, -16, 2), (0x3546, -12, -16, 2), (0x3568, -8, 0, 2)], [(0x3544, -1, -13, 2), (0x3564, -8, 0, 2)], [(0x354A, 4, -16, 2), (0x3548, -12, -16, 2), (0x356A, -8, 0, 2)], [(0x354C, -12, -16, 4)]):
+        g = Image.new('RGBA', (48, 48)); [g.alpha_composite(one(P['st_sc13_play'], v, n), (24 + x, 24 + y)) for v, x, y, n in q]; fire.append(g)
+    strip('v13fire', fire)
     #  天井から落ちる物（$82:BEB8）と、丸い部屋の発射機（$82:C49D。向き 16 の語の表 $83:AEE2、上から右回り）。どちらも 32×32 px の 1 枚（検証 392.1）
     strip('v3drop', [one(P['st_s3_k46'], 0x2B6C, 4)]); T = struct.unpack_from('<16H', open(ROM['v'], 'rb').read(), 0x1AEE2)
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_room.bin'), 'rb').read()); Q = parse2(e.save()); strip('v3laun_dir', [one(Q, T[(8 - i) % 16], 4) for i in range(16)])
