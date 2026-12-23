@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { note, packPush, PACK, packAt, sideFaces, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { note, fleck, scatter, packPush, PACK, packAt, sideFaces, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const TK = node ? require('./talk.js') : TALK;   // 会話の係
@@ -98,9 +98,11 @@ const GM = (function () {
   // 打ち出しの 1 拍（w.enter：off は放した印、hold は操作が戻るまでの f）。se は鳴った音の番号を入れる一覧。操作の効かない間は、押していない入力か、自動で飛ぶ操縦（fly）を返す
   // 押していない入力。撃てる乗り物の上（表 ENTER の欄 fire。場面 6 の $82:8C1E は、動く入力は読まないが撃つ処理は呼ぶ。検証 469.2。プ＋実）では、動く入力だけを消す
   const FIRE = ['fire', 'cannon', 'aimX', 'aimY'], still = (E, inp, noBrake) => ({ ...(E.fire ? Object.fromEntries(FIRE.filter(k => k in inp).map(k => [k, inp[k]])) : {}), mx: 0, my: 0, jump: false, noBrake });
+  // 打ち出しで押されている間、毎 f 1 つ、自機の横 ±x px に出る煙（飾り。作品の表 GAMES の欄 launch。ヴァルケン $84:8501・$82:B7B7。検証 471.1。プ）：始めの速さは横 ±v[0]・縦 ±v[1] px／f のどれか、後ろへ a px／f² で流れ、life f で消える
+  const launchPuff = (w, { px: PX, fps: F, vpf }) => { const K = GAMES[STAGES[w.stage].game].launch; if (!K) return; const [a, b, c] = A.scatter(w).map(q => 2 * q - 1); A.fleck(w, K.pic, [8 * PX, 8 * PX], w.m.x + a * K.x * PX, w.m.y, K.life, { run: 1, vx: b * K.v[0] * vpf, vy: c * K.v[1] * vpf, fly: [-K.a * PX * F * F, 0] }); };
   function enterTick(w, inp, se) { const q = w.enter, m = w.m; if (!q) return inp; const P = q.E.push;
     q.hums = [q.E.hum]; if (q.ride) { rideTick(w, q, se); return still(q.E, inp, true); }
-    const { px: PX, fps: F } = A.gameUnits(STAGES[w.stage].game); if (!q.off) { if (!q.t) se.push(P.se); q.t += DT * F * q.k; A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) { q.off = 1; if (q.E.ride && q.E.ride.far) w.st.far = null; } } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (q.E.pack && !q.E.cruise) dropPack(w, se); return inp; }
+    const U = A.gameUnits(STAGES[w.stage].game), { px: PX, fps: F } = U; if (!q.off) { if (!q.t) se.push(P.se); const n0 = Math.floor(q.t); q.t += DT * F * q.k; if (Math.floor(q.t) > n0) launchPuff(w, U); A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) { q.off = 1; if (q.E.ride && q.E.ride.far) w.st.far = null; } } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (q.E.pack && !q.E.cruise) dropPack(w, se); return inp; }
     if (q.E.pack && q.E.fly) A.packPush(w, [Infinity, q.y], [q.v, q.v], DT);
     else if (q.off && q.E.fly) return A.chasePad(m, [q.v, 0], [0, q.y - m.y]);
     return still(q.E, inp, !q.off || inp.noBrake); }   // 押されている間は、止まろうとする噴射をしない（無重力で体が傾いた）
@@ -191,7 +193,7 @@ const GM = (function () {
   //  name：作品の名前。gear：装備の枠（無ければ選ばない。ヴァルケンの武器は面で拾って育つ）。list：選べる武器 [値, 名前]、init：始めの組。選んだ組は opt.gear[作品]（同じ武器は 2 つ持たない。画面が入れかえる）
   //  レイノスの始めの組は得点 0 で持てる品（表 $14188）、レイノス2 は任務 1 の始めの 3 つ（解析 42）。原作は得点や任務で増えるが、ミッションを選んで遊ぶので全部を始めから選べる【案】
   const LGEAR = { list: A.LWPN.name.map((n, id) => [id, n]).filter(q => q[1]), init: [1, 3, 13] }, L2GEAR = { list: Object.keys(A.L2WPN).map(n => [n, n]), init: ['MG-120', 'MSL.45-A', 'SG-V20'] };
-  const GAMES = { v: { name: 'ヴァルケン', arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', fade: { dim: 32, all: 60, up: 32 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）
+  const GAMES = { v: { name: 'ヴァルケン', arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', launch: { pic: 'vlaunch', x: 16, v: [1, 4], a: 0.25, life: 20 }, fade: { dim: 32, all: 60, up: 32 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）
     l: { name: 'レイノス', gear: LGEAR, arms: (g, stage) => (carry.l = !carry.l || first(stage) ? A.leynosArms(g.slice()) : carry.l), restart: 'mission', fade: { dim: 16, all: 16, up: 16 } },
     l2: { name: 'レイノス2', gear: L2GEAR, arms: g => A.l2Arms(g.slice()), restart: 'mission', fade: { dim: 62, all: 141, up: 16 } } };   // up：ヴァルケン 実（場面 5・7 の始め 32 f。場面 8・10 は明るくならない）、レイノス 実（出撃の前の画面で 16 f。面の始めも同じとした【推定】）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
   const gearOf = (game, gear) => { const G = GAMES[game].gear; return G && ((gear || {})[game] || G.init); };   // 作品の装備の組（選んでいなければ始めの組）

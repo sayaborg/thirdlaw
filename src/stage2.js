@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { e7d3, vGunAt, vShot, vTo, needHp, hpOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { e7d3, fleck, scatter, vGunAt, vShot, vTo, needHp, hpOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -102,6 +102,9 @@ const S2 = (function () {
   const MIS = { box: [16, 8] };
   const ram = (w, e, dmg) => { if (!touch(w, e, MIS.box[0], MIS.box[1])) return false; A.hurt(w, dmg); e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); return true; };
   const CAT = { first: 65, per: 257 };   // 射出機（種類 $24）が撃つ f：出てから first、そのあと per ごと（検証 380.2。プ＋実）
+  // 射出機が撃ったあと gather f の間、every f ごとに、左 x・上下 ±y px のどこかに光の粒が出て、射出機へ寄って消える（飾り。$84:A975・$82:AD9D。検証 470.3。プ＋実）。
+  //  横は止まった所から加速 a px/f²（プ）。縦は、横が着くのと同時に着く、一定の速さ【案】（原作は残りの幅に比べて遅くなる寄り方）
+  const GLOW = { gather: 193, every: 8, x: [33, 97], y: 64, a: 0x0C00 / 65536 };
   // 種類 $28（検証 105.3・338.2。プ＋実）：ミサイルを抱えた機体。段 0 の終わりにミサイルを放し、機体は左へ去る。
   //  原作は枠の使い方が逆で、もとの枠がミサイルになり（絵を 9C76 に替える）、去る機体が子（$84:AA4E、ひな形 $83:9CCC、処理 $82:AEEE）。試作は、機体の体（物理）を持つ物 e28 がそのまま去り、ミサイル e28m を新しく作る（耐久・得点はもとの枠の値を渡す）。
   //  in：出る所（画面の横）・始めの横の速さ px／f・段 0 の目標の横（$84:AA14。検証 154.1。プ）。away：去る機体の耐久・得点・横の加速 px／f²（縦の速さは 0。原作は写さない）。dmg：ミサイルの傷
@@ -164,6 +167,8 @@ const S2 = (function () {
       //  原作は当たると自機の横の速さを −4 px/f にする。THIRD LAW は弾の運動量（エネルギーから。sim.js の shotP）で押すので、その押しは小さい（運動量で −4 px/f を出すには弾のエネルギーが 70 倍いる。物理で嘘をつかない）
       const q = sx(s, e.x), r = sy(s, e.y);
       if (e.age % CAT.per === CAT.first && q > -20 && q < 300 && r > -40 && r < 264) { shot(w, { x: e.x - 16 * PX, y: e.y }, -6, 0, 24, { art: 's2gunShot', se: '1b' }); e.fired = e.age; }
+      if (e.fired != null && e.age - e.fired < GLOW.gather && e.age % GLOW.every === 0) { const [a, b] = A.scatter(w), dx = GLOW.x[0] + (GLOW.x[1] - GLOW.x[0]) * a, dy = (2 * b - 1) * GLOW.y, n = Math.sqrt(2 * dx / GLOW.a);
+        A.fleck(w, 'v2glow', [8 * PX, 8 * PX], e.x - dx * PX, e.y + dy * PX, n, { run: 1 / 8, vy: -dy / n * PX * FPS, fly: [GLOW.a * PX * FPS * FPS, 0] }); }
     },
     turret(w, e, s, m, psx, psy) { // 回る砲台（副番号 2 は岩に載っている）：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。表 TUR26（銃口までの長さと速さは $82:E7D3 の X。検証 442.2）
       e.a8 = VM.aim8(e.a8, (m.x - e.x) / PX, (m.y - e.y) / PX); e.ang = (64 - e.a8) * Math.PI / 128;
