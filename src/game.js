@@ -219,9 +219,10 @@ const GM = (function () {
   // 画面の端でやられる（設計の見直し 82。検証 371.2・解析 19 の 13.1。プ＋実）：自機の胴の中心が、画面の横 die[0] px より左か、縦 die[1] px 以下（下の外）に出たら、耐久が 0 になる。作品の決まり GAME_U の欄 die（ヴァルケンだけ。無い作品は見ない）で、どの面も同じ。
   //  底なしの穴に落ちる・勝手に進む画面に置いていかれる、はどちらもこれ。無敵のときは除く
   //  画面の端で止まる：横 stop（作品の決まり）と、縦 stopY（面の表の欄。ステージ2 と場面 5：縦 40〜192。検証 192。下の限り $198A の実測 192、後半も同じ値とした【推定】）。止めるのは、画面といっしょに動く見えない壁（w.sides。v は画面の速さ）で、自機の体だけに当たる（弾は素通り。sim.js の step）。
-  //   壁の面は、胴の中心が原作の値で止まるように、胴の箱の分だけ外に置く。壁は自機がその内側に入った時にでき、止まる端とやられる端の差（8 px）より深く押しこまれたら消える（止まる間は少しめりこむ）。
+  //   レイノス（検証 499.2。プ＋実）：横は 26〜299。縦は、重さの無い所だけ欄 floatY（足もとの縦。原作の物体の中心 21〜166 の 16 px 下）で止める。重さのある所では、落ちる速さと跳ぶ高さがこちらの物理なので、空中の見えない床になってしまう【案】
+  //   壁の面は、胴の中心が原作の値で止まるように、胴の箱の分だけ外に置く。壁は自機がその内側に入った時にでき、止まる端とやられる端の差（8 px）より深く押しこまれたら消える（止まる間は少しめりこむ）。やられる端 die の無い作品では消えない。
   //   原作の縦 40（上の限り）はほかの面にもあるが、入れない【案】：跳ぶ高さを原作に合わせた（ご決定）ので、本物の重さでも画面の送りが追いつき、天井は要らない
-  // 自機が動ける範囲（レイノスとレイノス2。面の状態の欄 s.bound ＝ [左, 右, 上, 下] 地図の px。無い側は書かない）も、同じ壁で止める。横は胴の中心、上は頭、下は足で止まる（検証 60.5）。動ける範囲の壁は消えない
+  // 自機が動ける範囲（レイノス2 の限界。面の状態の欄 s.bound ＝ [左, 右, 上, 下] 地図の px。無い側は書かない）も、同じ壁で止める。横は胴の中心、上は頭、下は足で止まる（検証 60.5）。動ける範囲の壁は消えない
   const PER = Math.round(1 / 60 / DT);
   // 自機が動ける範囲 [左, 右, 上, 下]（地図の px）：面の係が狭める時は面の状態の欄 bound（レイノス2 の限界）、無ければ地図の四角。どの面も、地図の外で止まるのは自機だけ（地形の一覧に、地図の外の壁は入れない。設計の見直し 86）
   //  下へ落ちるとやられる作品（GAME_U の die）で重力のある面は、下を開けておく（底なしの穴。offScreen が見る）。噴射で飛ぶ面（w.fly）は落ちないので、下も止める。地図の大きさ W を持たない面（ステージ1）と、勝手に流れる画面の間（s.cruise。場面 7 は地図の左の外を飛ぶ）は無し
@@ -234,11 +235,11 @@ const GM = (function () {
     const px = U.px, X0 = s.X0, hw = Math.max(-P.box[0], P.box[2]), W = w.sideS || (w.sideS = { cam: [], on: [] }), walls = [];
     const L = [1, 0], R = [-1, 0], UP = [0, -1], DN = [0, 1];   // 壁の面の向き（内側を向く）
     const wall = (n, at, v, deep) => walls.push({ n, at, v, deep, inn: A.sideGap(m, { n, at }) });   // at：面の位置（世界の m）、v：速さ、inn：自機が内側にいる深さ（m）、deep：これより深く押しこまれたら消える（m。無ければ消えない）
-    if (U.stop) { const S = STAGES[w.stage], cx = (s.camL - X0) * px, cy = (s.H - s.camT) * px, deep = (U.stop[0] - U.die[0]) * px;
+    if (U.stop) { const S = STAGES[w.stage], cx = (s.camL - X0) * px, cy = (s.H - s.camT) * px, deep = U.die && (U.stop[0] - U.die[0]) * px;
       W.cam.push([cx, cy]); if (W.cam.length > PER + 1) W.cam.shift();
       const T = Math.max(1, W.cam.length - 1) * DT, v = [(cx - W.cam[0][0]) / T, (cy - W.cam[0][1]) / T];   // 画面の速さは、原作の 1 フレーム（PER 拍）の平均（画面を 1 f ごとに送る面と、拍ごとに送る面がある）
       const left = q => wall(L, cx + q * px - hw, v, deep); left(U.stop[0]); wall(R, cx + U.stop[1] * px + hw, v, deep);
-      const Y = s.cruise && s.cruise.stopY || S.stopY; if (Y) { const u = cy - Y[0] * px, d = cy - Y[1] * px; wall(UP, u + P.head, v, deep); wall(DN, d + P.box[1], v, deep); }
+      const Y = s.cruise && s.cruise.stopY || S.stopY || (U.floatY && !A.getG() && U.floatY.map(y => y - (P.hStand - P.hip[1]) / px)); if (Y) { const u = cy - Y[0] * px, d = cy - Y[1] * px; wall(UP, u + P.head, v, deep); wall(DN, d + P.box[1], v, deep); }
       if (s.pushX != null) left(s.pushX); }   // 自機を押す壁（勝手に進む画面。vscene.js の autoScroll）
     const B = range(w); if (B) { const [l, r, u, d] = B; const [x0, x1] = [l, r].map(x => (x - X0) * px), [y0, y1] = [u, d].map(y => (s.H - y) * px), [fl, fr] = A.sideFaces(P, x0, x1); wall(fl.n, fl.at); wall(fr.n, fr.at);
       wall(UP, y0); if (d != null) wall(DN, y1 + P.hStand - P.hip[1] + P.box[1]); }
