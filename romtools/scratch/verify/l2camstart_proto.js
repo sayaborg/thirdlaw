@@ -1,0 +1,3 @@
+// 試作：レイノス2 の任務の始まりに、画面の左の端と自機の画面の位置がどう動くか（検証 548）。node l2camstart_proto.js 面…
+const W = require('../../../tests/world.js'), S = require('../../../src/sim.js');
+for (const id of process.argv.slice(2)) { const w = W.play(id), s = w.st, o = []; for (let f = 0; f <= 300; f++) { if (f % 25 === 0) o.push(f + ':' + s.camL.toFixed(0) + '/' + (s.mx(w.m.x) - s.camL).toFixed(0)); W.frame(w, {}); } console.log(id, '［f:画面の左の端 px／自機の画面の横 px］', o.join(' ')); }
