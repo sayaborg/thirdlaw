@@ -9,7 +9,7 @@ e = emu(); N, K = [int(a) for a in (sys.argv[2:4] + ['900', '15'][len(sys.argv[2
 for st in sys.argv[1].split(','):
     e.load(open(D + st + '.bin', 'rb').read()); R = {}; tot = collections.Counter(); shown = set()
     for f in range(N):
-        e.data.memory.assign(0xFFB044, '>i2', 60)
+        e.data.memory.assign(0xFFB044, '|u1', 16)
         if f % K == 0:
             m = mem(e); b = e.save(); P = parse(b); L = [s for s in sprites(P, True) if -32 < s['x'] < 320 and -32 < s['y'] < 224]; tot.update(s['pri'] for s in L); low = [s for s in L if not s['pri']]
             if low:

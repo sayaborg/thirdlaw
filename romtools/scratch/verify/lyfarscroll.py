@@ -8,7 +8,7 @@ e = emu(); N = int(sys.argv[2]) if len(sys.argv) > 2 else 900
 for st in sys.argv[1].split(','):
     e.load(open(D + st + '.bin', 'rb').read()); q = []
     for f in range(N):
-        e.data.memory.assign(0xFFB044, '>i2', 60); m = mem(e)
+        e.data.memory.assign(0xFFB044, '|u1', 16); m = mem(e)
         if f % 3 == 0: q.append((f, w16(m, 0xF096), w16(m, 0xF098), s16(w16(m, 0x8056)), s16(w16(m, 0x8052)), w16(m, 0x8086), L(m, 0x807A)))
         k = ['RIGHT'] if f % 600 < 360 else ['LEFT']; k += ['B'] if f % 150 < 90 else []; k += ['UP'] if f % 300 < 100 else []; e.step(k + (['A'] if f % 12 < 6 else []))
     q = np.array(q, float); print(st, '面の処理 %X' % L(mem(e), 0x8000), 'カメラ 横 %d〜%d 縦 %d〜%d' % (q[:, 1].min(), q[:, 1].max(), q[:, 2].min(), q[:, 2].max()), '印 $8086', sorted({int(v) for v in q[:, 5]}), '速さ $807A 最大 %.3f' % (q[:, 6].max() / 65536))
