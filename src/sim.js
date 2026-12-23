@@ -328,6 +328,7 @@ function flyLand(e, half, px, vx) { const r = solidAt(e.x, e.y); if (r) e.x = vx
 // 頭の上のすき間（m）：胴の上の当たりの点（頭と両肩。当たりの点の並びと同じ）から、まっすぐ上の天井まで。いちばん狭い所。壁に触れて地形に入っている点は見ない。すり抜け足場は天井でない
 function roofAt(x, y) { let h = Infinity; for (const r of SOLIDS) if (!r[4] && x > r[0] && x < r[1] && topOf(r, x) > y) h = Math.min(h, botOf(r, x)); return h; }   // 点の上の、いちばん低い下の面（点を含む地形があれば、点より下の値になる）
 function headRoom(m, fr) { const b = m.P.box; return Math.min(...[[0, m.P.head], [b[0], b[3]], [b[2], b[3]]].map(q => { const [x, y] = fr.loc(q), h = roofAt(x, y) - y; return h < 0 ? Infinity : h; })); }
+const roofNear = m => G > 0 && inAir(m) && m.vy > 0 && m.vy * m.vy >= 2 * G * headRoom(m, frame(m));   // 宙で、噴かなくても勢いだけで頭が天井に届く。敵の操縦者はこの間、跳ぶのボタンを放す（噴き足すと秒速 9 m で頭を打って倒れた。設計の見直し 99）
 function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
 
 
@@ -1503,7 +1504,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
   if (en.vgun) { if (w.enArms && !en.arms) en.arms = valkenArms(); if (vGun(w, en, em, pm, dt)) { if (en.arms) { kf = true; kax = pm.x; kay = pm.y; } else vShot(w, en, em, pm); } }   // ヴァルケンの敵メカ（種類 10）の武器（試作 191。解析 40・41 と下の vGun）
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
-  step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, jump: wantJump, throttle: o.throttle, jumpPressed: leg && !en.legOn, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt); en.legOn = leg;   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（噴いたまま足が着くと、押した瞬間が無くて脚で跳べず立ったままになっていた。設計の見直し 52）
+  step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, jump: wantJump && !(leg && roofNear(em)), throttle: o.throttle, jumpPressed: leg && !en.legOn, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt); en.legOn = leg;   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（噴いたまま足が着くと、押した瞬間が無くて脚で跳べず立ったままになっていた。設計の見直し 52）
   if (em.wv) { const eJ = kitJ(em); for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; s.bank = null; s.out = 1; w.shots.push(s); } en.w.shots.length = 0; }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）   // bank：機体の撃った弾は、自機の弾の置き場を使わない（原作は 128〜159 番）
   en.x = em.x + EP.hip[0]; en.y = en.cen ? em.y : em.dbg.sup ? Math.min(em.feet[0].y, em.feet[1].y) : em.y + EP.hip[1] - EP.hStand; en.face = em.facing;   // cen：絵と当たりの中心を胴の位置にする物（無重力の機体）
   if (em.y < -400 || !isFinite(em.x)) en.hp = 0;
