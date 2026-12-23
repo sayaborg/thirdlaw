@@ -45,3 +45,15 @@ for (const [id, want] of [['v:0', 1], ['v:1', 1], ['v:7', 1], ['v:12', 1], ['l:3
 // 照り返しの目あては、決まった拍子でなくくじ（検証 483.4。試作 530）：山の高さが、低い物も高い物も出る
 { const w = play('v:13', { enter: false }), s = w.st, T = []; let a = 0, b = 0; w.ghost = 1; for (let f = 0; f < 3000; f++) { w.m.hp = w.m.hpMax; frame(w, {}); const c = s.backUp; if (c !== b) { if (b > a && c < b) T.push(b); a = b; b = c; } }
   say(T.length > 20 && T.some(v => v < 16) && T.some(v => v > 27), '照り返しの山 ' + T.length + ' 個：低い物 ' + Math.min(...T) + '〜高い物 ' + Math.max(...T) + ' px'); }
+// 落ちる艦の煙と炎（$83:C59A・C5BC。試作 570）：場面 12 は 0〜398 f の 2 f おきと、150 f からの炎。場面 6 は母艦が止まるまで。ステージ1 は衝突のあとの爆発 27 個
+{ const run = id => { const w = play(id), n = {}, seen = new Set(); let last = 0; w.ghost = 1; for (let f = 0; f < 1300 && (w.enter || w.st.ride); f++) { frame(w, {}); w.m.hp = w.m.hpMax; for (const o of w.loose) if (o.pic && !seen.has(o)) { seen.add(o); n[o.pic] = (n[o.pic] || 0) + 1; if (!(isFinite(o.x) && isFinite(o.vx))) n.bad = 1; } } return n; };
+  const a = run('v:12'), b = run('v:6'), c = run('v:0'); say(a.silofrost > 60 && a.silofrost <= 200 && a.vblaze >= 5 && a.vblaze <= 12 && b.silofrost > 60 && !b.vblaze && c.vboom >= 20 && c.vboom <= 28 && !a.bad && !b.bad, '落ちる艦：場面 12 は煙 ' + a.silofrost + '・炎 ' + a.vblaze + '、場面 6 は煙 ' + b.silofrost + '、ステージ1 は爆発 ' + c.vboom); }
+// 倒れた時に飛ぶ人と樽（表 BITS）：爆発の欄の並びに書いた名前の分だけ出て、上へ出てから落ちる
+{ const want = { man72: ['v16man2', 1], man78: ['v16man2', 1], drum: ['v16plank', 4], man6C: ['v12bit', 1] }, w = play('v:16', { enter: false }), out = []; let bad = 0; frame(w, {});
+  for (const [k, [pic, n]] of Object.entries(want)) { w.loose = []; S.blastAdd(w, k, w.m.x, w.m.y + 40 * PX); const L = w.loose.filter(o => o.pic === pic), up = L.every(o => o.vy > 0); for (let f = 0; f < 90; f++) frame(w, {}); const dn = L.every(o => o.vy < 0); out.push(k + ' ' + L.length); if (L.length !== n || !up || !dn) bad++; }
+  say(!bad, '倒れた時に飛ぶ物：' + out.join('、')); }
+// 場面 14 の天井のかけら（$82:DC5D）：割れてから 16 f で 16 個
+{ const w = play('v:14', { enter: false }); w.ghost = 1; frame(w, {}); w.loose = []; S.fleck(w, null, [0, 0], w.m.x, w.m.y, 16, { tail: 'v14roof', age: 0 }); const L = new Set(); for (let f = 0; f < 40; f++) { frame(w, {}); for (const o of w.loose) if (o.pic === 'v14brick') L.add(o); } say(L.size >= 15 && L.size <= 17, '場面 14 の天井のかけら：' + L.size + ' 個（原作 16）'); }
+// 場面 10 の走る物（$84:BFDA）：2288 px までと 3216 px からは土、間は湯気
+{ const w = play('v:10', { enter: false }), s = w.st; w.ghost = 1; frame(w, {}); const o = s.todo.find(q => q.k === 0x5C), n = {}; at(w, 2450, 500); for (let f = 0; f < 700; f++) { at(w, Math.min(2450 + Math.max(0, f - 60) * 2, 3500), 500); frame(w, {}); const e = s.act.find(q => q.k === 0x5C); if (!e) continue; const x = s.mx(e.x), z = x < 0x8F0 ? 'a' : x < 0xC90 ? 'b' : 'c'; for (const q of w.loose) if (!q.seen5c && q.pic) { q.seen5c = 1; const k = z + (q.pic === 'silofrost' ? '湯気' : /dirt/.test(q.pic) ? '土' : ''); n[k] = (n[k] || 0) + 1; } }
+  say(!!o && n['b湯気'] > 20 && !n['c湯気'] && (n['b土'] || 0) < 2 && n['c土'] > 5, '場面 10 の走る物：' + JSON.stringify(n)); }

@@ -697,12 +697,15 @@ const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]],
   vburn: w => [...Array(10)].flatMap((_, i, __, [a, b] = scatter(w)) => [['vmute', 0, 0, (a - 0.5) * 8, 0, 16 * i], ...(!i || b < 0.5 ? [['v8', 0, 0, 0, 0, 16 * i]] : [])]), v17burn: [...Array(320)].map((_, i) => ['vmute', 128, -303, 0, 0, i, 128, 256]),
   plume: w => { const r = rnd(w) * 32; return [['lplume', 16 + rnd(w) * 32, -r, -2.5, (16 - r) / 4]]; },
   ly3: LY3, ly9: [[50, 0], [-50, -8], [0, 8]].flatMap(o => LY3.map(q => [q[0], o[0], o[1], q[3], q[4]])), lyd: w => rnd(w) < 1 / 8 ? [...LY3.slice(0, 2), ['ember', 0, 0, ...EMBER[Math.floor(rnd(w) * 8)]]] : LY3 };
+// 倒れた時に爆発といっしょに飛ぶ物（人・樽）。名前は爆発の行と同じ所（欄 fell・rammed の並び）に書く。行の欄は trail と同じで、at：出る点の並び［横, 上］px。重力で落ち、居られる範囲を出ると消える
+//  man72：場面 16 の種類 72（$83:F398）。man78：種類 78 の操縦者（$83:F4FC）。drum：種類 76 の箱に触れた時の樽（$83:F3C8、置き場 $83:F433。5 つ目の縦は表の外の値で、画面に出ない）。man6C：場面 12 の種類 6C の操縦者（$83:C2EA）。検証 504.2・507.5。プ、man6C と drum の絵は実
+const VFALL = { r: 8, a: [0, -0x2600 / 65536], life: 0 }, BITS = { man72: { ...VFALL, pic: 'v16man2', vx: [0, 8], vy: [2, 4] }, man78: { ...VFALL, pic: 'v16man2', vx: 6, vy: 2 }, drum: { ...VFALL, pic: 'v16plank', vx: [0, 8], vy: [3.5, 5.5], run: 0.25, at: [[-8, 8], [-16, 8], [0, 21], [-12, 21]] }, man6C: { ...VFALL, pic: 'v12bit', vy: 3 } };
 const EMBER = [[2.12, -3.392], [3.913, -0.832], [2.828, 2.828], [1.539, 4.229], [-2.294, 3.277], [-3.759, 1.368], [-2.954, 0.521], [-2.294, 3.277]];   // 破片の速さ（表 $CA92。px／f。上が＋）
 //  v17core：ヴァルケンの最後の敵の芯が倒れた所（$82:E01A。プ＋実）：輪に広がる炎を 8 f おきに 9 回と、120 f のあいだ 2 f に 1 つ（音は 2 回に 1 回）。v17burn：同じ時から、体じゅうに 1 f に 1 つ（$82:DCD1、表 $83:CC52。根もとから横 128〜255・下 48〜303 px）
 //  plume：レイノス 7b の艦が倒れる間に、艦の右から左へ速まりながら流れる雲（$6BFA・$79B8。プ＋実：romtools/scratch/verify/l7bship_die.py。ax：横の加速 px／f²。試作 455）
 //  src：元の弾か物。d に使う威力の欄・eJ（威力 1 あたりの J）・向き dir・横の速さ vx0（px／f。爆発が引きつぐ）
 //  name：組か行の名前。並びで渡すと、そのどれも出す（大爆発のあとに続く爆発、など）
-function blastAdd(w, name, x, y, src = {}) { if (Array.isArray(name)) { for (const q of name) blastAdd(w, q, x, y, src); return; } const c = clockOf(w), S = BLASTS[name], F = src.dir || 1;
+function blastAdd(w, name, x, y, src = {}) { if (Array.isArray(name)) { for (const q of name) blastAdd(w, q, x, y, src); return; } const T = BITS[name]; if (T) { const u = GAME_U[w.game].px; for (const [dx, dy] of T.at || [[0, 0]]) trail(w, T, 0, x + dx * u, y + dy * u); return; } const c = clockOf(w), S = BLASTS[name], F = src.dir || 1;
   for (const [row, ox, oy, vx, vy, wait, sx, sy] of S ? (typeof S === 'function' ? S(w) : S) : [[name, 0, 0, 0, 0]]) { const B = BLAST[row], sp = n => n ? rnd(w) * n : 0; const ride = B.ride ? 1 / (B.px * 60) : 0; w.blasts.push({ B, x: x + F * (ox + sp(sx)) * B.px, y: y + (oy + sp(sy)) * B.px, vx: vx + (src.vx0 || 0) + ride * (src.vx || 0), vy: vy + ride * (src.vy || 0), c: c + (wait || 0), t: 0, n: 0, d: Object.assign({ eJ: src.eJ || w.dmgJ }, B.d(src)) }); } }
 //  物（s.hit が立つ）か地形に当たって消えた弾の爆発：傷の続く爆発（弾の欄 bl）か、絵だけ（boom）
 //  並びの欄 bl は［だれかの体, 地形, 盾］。3 つ目は、ヴァルケンの盾が防いだ弾（struck が印 kept を付ける）。敵の弾が欄 bl を持たなければ、作品のふつうの形（GAME_U の欄 bl）
@@ -861,7 +864,7 @@ function scatter(w) { const n = w.scatN = (w.scatN || 0) + 1; return [0.7548777,
 function trail(w, R, n, x, y, q = {}) { if (![].concat(R.on || 0).includes(Math.floor(n) % (R.every || 1))) return; const { px, fps } = GAME_U[w.game], V = px * fps, u = scatter(w), at = (v, t) => v === undefined ? 0 : typeof v === 'number' ? v : v.of ? v.of[Math.floor(t * v.of.length)] : v[0] + (v[1] - v[0]) * t;
   const dx = at(R.x, u[0]), dy = at(R.y, u[1]), [ax, ay] = R.a || [0, 0], life = R.in && ax ? Math.sqrt(-2 * dx / ax) : R.life; let vx = at(R.vx, u[2]), vy = at(R.vy, u[3]); if (R.in) { vx = ax ? 0 : -dx / life; vy = -dy / life; }
   if (R.se) seOut(w.m, R.se);
-  fleck(w, R.pic, [R.r * px, R.r * px], x + dx * px, y + dy * px, life, { puff: 1, ...(R.tail && { tail: R.tail }), ...(R.run && { run: R.run }), ...(R.fr && { fr: Math.floor(u[4] * R.fr) }), ...(R.light && { light: 1 }), ...(R.flip && { face: u[4] < 0.5 ? 1 : -1 }), ...(R.hop !== undefined && { hop: R.hop }), vx: vx * V + (R.ride ? w.st.scroll : 0), vy: vy * V,
+  fleck(w, R.pic, [R.r * px, R.r * px], x + dx * px, y + dy * px, life, { puff: 1, ...(R.tail && { tail: R.tail }), ...(R.run && { run: R.run }), ...(R.fr && { fr: Math.floor(u[4] * R.fr) }), ...(R.light && { light: 1 }), ...(R.flip && { face: u[4] < 0.5 ? 1 : -1 }), ...(R.hop !== undefined && { hop: R.hop }), vx: vx * V + (R.ride ? w.st.scroll || 0 : 0), vy: vy * V,
     ...(R.lo !== undefined ? { lo: R.lo * px } : !R.light && { fly: [(R.stop ? -vx / life : ax) * V * fps, ay * V * fps] }), ...q }); }
 // 飛びちるかけら（表 GAME_U の欄 chip。レイノス2 $06036E08・$06036E00。プ。試作 543・544）を 1 つ：元の速さに、横は両側へ・縦は上へ v px／f までを足す。無重力では縦も両側へ。
 //  life f で終わり、地面に着いても消える。kinds：絵の種類。tail：引く煙。row：表とちがう欄だけ（割れた岩のかけら：絵 pic・送る速さ run（コマ／f）など）。散り方は飾りなので scatter の数 3 つから
@@ -879,6 +882,10 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
   v8wreck: { pic: 'vnaptail', r: 16, every: 2, x: [-32, 31], y: [-32, 31], life: 16, run: 1, se: '53' }, v8drop: { pic: 'vnaptail', r: 16, every: 4, life: 16, run: 1, se: '06' },   // 場面 8 の、落ちる護衛の残骸と、外れた部品（検証 520.2。プ＋実。音は画面が 4 f に 1 回にまとめる）
   vmis: { pic: 'vmistail', r: 8, every: 2, away: 3, life: 12, run: 1 }, vnap: { pic: 'vnaptail', r: 16, every: 2, x: [-16, 16], y: [-16, 16], life: 16, run: 1 },
   v16suit: { pic: 'v16shot', r: 8, every: 32, vx: -4, life: 0, ride: 1, se: '37' }, v16fire: { pic: 'v16spark', r: 8, every: 4, x: [-32, 31], y: [-32, 31], vx: -2, life: 16, run: 0.25, ride: 1 },   // 場面 16 の、漂う機体の弾（$84:F8BF）と、落ちる残骸の炎（$82:FB80。原作は 1 f に 1 つずつ頼み、物の枠が空いた時だけ出る。実機で 1 つの炎のまわりに 3〜4 つ → 4 f に 1 つ）
+  // 傷ついた艦が落ちる間の煙と炎（$83:C59A・C5BC。$82:D1F6・D864・D88E。検証 504.2・505.3。プ＋実）。速さは地面に対するもの。乗り物の表 ENTER の欄 wake と、場面 6（src/vscene.js の ride6）が置く。
+  shipsmoke: { pic: 'silofrost', r: 8, every: 2, on: 1, x: [80, 335], y: [-79, -16], vx: [-3.4, 0.6], vy: [0, 2], life: 24, run: 0.5, ride: 1 }, shipfire: { pic: 'vblaze', r: 16, every: 22, x: [80, 335], y: -79, vx: [-3.4, 0.6], vy: [0, 2], life: 64, run: 0.25, ride: 1 }, crash: { pic: 'vboom', r: 16, every: 8, x: [-32, 31], y: [-32, 31], life: 36, run: 1, se: '53' },
+  // 場面 14 の天井が割れたあと 16 f のあいだ落ちるかけら（$83:C888、$82:DC5D。原作は 2 f に 2 つ。プ＋実）
+  v14roof: { pic: 'v14brick', r: 8, x: [-16, 15], y: 16, vx: [-4, 4], vy: [3, 5], a: [0, -0x2600 / 65536], fr: 4, flip: 1, life: 128 },
   l2w18: { ...L2SMOKE, back: 8 }, l2w19: { ...L2SMOKE, back: 12 }, l2w1A: { ...L2SMOKE, back: 16 }, l2msl: { ...L2SMOKE, back: 8 }, l2msl1: { ...L2SMOKE, back: 15 }, l2msl2: { ...L2SMOKE, back: 16 }, l2trail: { ...L2SMOKE, every: 4, on: 0 },
   lycarry: { ...LSMOKE, swing: 50 }, lyfly: { ...LSMOKE, swing: 16 }, lyu_lower: { ...LSMOKE, swing: 16 } };
 // 弾の絵の向き：噴射で進む弾は噴射の向き、ほかは進む向き
