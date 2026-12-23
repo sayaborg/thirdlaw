@@ -39,7 +39,7 @@ if __name__ == '__main__':
     for name, (st, shape, words, hold) in SHOTS.items():
         if st not in C:
             e.load(open(os.path.join(ROOT, 'romdata', 'states', 'leynos', st + '.bin'), 'rb').read()); e.step(); m = e.ram()[0xFF0000]
-            C[st] = mdgfx.parse(e.save()), [tuple(((m[0xFA80 + 2 * i + 1] << 8 | m[0xFA80 + 2 * i]) >> k & 7) * 36 for k in (1, 5, 9)) for i in range(64)]
+            C[st] = mdgfx.parse(e.save()), [tuple(((m[0xF980 + 2 * i + 1] << 8 | m[0xF980 + 2 * i]) >> k & 7) * 36 for k in (1, 5, 9)) for i in range(64)]
         dy, sz, dx = ROM[0x9A8A + 4 * shape:][:3]; far = max(q for d, n in ((dy, sz & 3), (dx, sz >> 2 & 3)) for q in ((256 - d) % 256, (d + 8 * n + 8) % 256)); H = next(h for h in (16, 32, 64, 128) if h // 2 > far)   # はみ出さない大きさ（点は半分より 1 px 上）
         fr = [frame(*C[st], shape, v, f, H) for v, f in words for _ in range(hold)]; im = Image.new('RGBA', (H * len(fr), H))
         for i, f in enumerate(fr): im.paste(f, (H * i, 0))

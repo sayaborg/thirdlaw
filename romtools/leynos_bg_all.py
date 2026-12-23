@@ -1,14 +1,15 @@
-# レイノス（MD）：面の地図の絵を 1 枚に描く（全部の面）。タイルは状態ファイルの VRAM、色はプレイ中の RAM（$FFFA80〜）から。
+# レイノス（MD）：面の地図の絵を 1 枚に描く（全部の面）。タイルは状態ファイルの VRAM、色はプレイ中の RAM（$FFF980〜。画面に出る色）から。
 # 使い方：python3 leynos_bg_all.py <地図の名前（1, 2, 4a …）> <状態ファイル> <出力 png> [カメラの横 縦]。カメラの横・縦：RAM の色が画面と違う場面（7b。色の写しは前の場面のまま）で、そこへ飛んで行き、画面の点から色を決める。出力は assets/original/bg/ の中だけに置く。
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
 from mdgfx import parse, tile
 import leynos_maps_all as MA
+# 遊んでいる間の色の表は $FFF980〜（画面に出る色）。$FFFA80〜 は暗転から明ける時の目標の表で、6b では 2 つがずれている（検証 409.1。プ＋実。〔訂正 試作 448〕前は $FFFA80〜 を読み、6b の建物が赤紫だった）
 def ram_pal(e):
     a = np.frombuffer(e.ram()[16711680], np.uint8); m = np.empty_like(a); m[0::2] = a[1::2]; m[1::2] = a[0::2]; out = []
     for i in range(64):
-        w = int(m[0xfa80 + 2 * i]) << 8 | int(m[0xfa81 + 2 * i]); out.append((((w >> 1) & 7) * 36, ((w >> 5) & 7) * 36, ((w >> 9) & 7) * 36))
+        w = int(m[0xf980 + 2 * i]) << 8 | int(m[0xf981 + 2 * i]); out.append((((w >> 1) & 7) * 36, ((w >> 5) & 7) * 36, ((w >> 9) & 7) * 36))
     return out
 def screen_pal(e, M, at, pal):   # 画面の色：地図の絵の点（色の番号）ごとに、実機の画面でいちばん多い色
     from collections import Counter, defaultdict

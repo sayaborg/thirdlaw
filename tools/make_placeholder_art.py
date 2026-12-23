@@ -113,7 +113,7 @@ for r in rects:
 art['bg1'] = enc(bg)
 rnd = random.Random(3); far = Image.new('RGBA', (344, 461), (10, 12, 18, 255)); d = ImageDraw.Draw(far)
 for _ in range(60): d.point((rnd.randrange(344), rnd.randrange(461)), fill=(60, 66, 80, 255))
-art['bg2'] = enc(far)
+art['far_v00'] = enc(far)
 
 dst = os.path.join(root, 'assets', 'placeholder', 'art.json')
 os.makedirs(os.path.dirname(dst), exist_ok=True)
