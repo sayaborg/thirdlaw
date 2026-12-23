@@ -16,4 +16,6 @@ const s3 = (x, y) => { const w = play('v:3', { enter: false }), s = w.st; put(w,
 { const w = s3(250, 120); let n = 0; const c = count(w, 240, { mx: 1 }, () => { const e = w.enemies.find(q => q.type === 'wall'); if (e && e.run) n++; }); ok(n > 0 && Math.abs((c.v3spark || 0) - n / 8) <= 1, 'ステージ3：隔壁が下りる間の火花 ' + c.v3spark + '（' + n + ' f。原作 8 f に 1 つ）'); }
 { const w = s3(300, 1264), s = w.st; s.lane.ph = 'run'; s.lane.t = 1e9; s.lane.band = 1264; frame(w); s.lane.ms = { x: s.X(s.camL + 464), y: s.Y(1264) }; const c = count(w, 172); ok(c.silofrost > 15 && c.vnaptail > 5, 'ステージ3：通路のミサイルが通る間の煙 ' + c.silofrost + '・炎 ' + c.vnaptail + '（画面の近くに出た分。原作 2 f に 1 つずつ）'); }
 { const w = s3(1640, 2880); let n = 0; const c = count(w, 600, {}, () => { const e = w.enemies.find(q => q.type === 'carrier'); if (e && e.ph === 0) e.ph = 1; if (e && e.ph === 1) n++; }); ok(n > 0 && Math.abs((c.vnaptail || 0) - n / 4) <= 5, 'ステージ3：大型機の後ろの炎 ' + c.vnaptail + '（' + n + ' f。原作 4 f に 1 つ）'); }
+{ const w = play('v:2'), s = w.st, L = []; for (let f = 0; f < 400 && L.length < 200; f++) { const g = s.gust || 0; frame(w, {}); if ((s.gust || 0) > g) L.push(s.gust - g); }   // 星の風（検証 508.4）：艦の床が上がり始めてから 85 f
+  ok(Math.abs(L.length - 85) <= 1 && s.gust === 255, '場面 2：艦から離れる間、星が左へ流れる ' + L.length + ' f で合わせて ' + s.gust + ' px（原作 85 f・255 px）'); }
 process.exit(bad ? 1 : 0);

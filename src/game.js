@@ -53,6 +53,7 @@ const GM = (function () {
   const LYMATE = { type: 'lyallyd', art: 'lyallyd', ls: 1, cy: 0, hb: [-8, 16, -8, 16] };   // レイノスの味方（飾り）
   // ステージ2・ステージ3・場面 7 の始まり（同じ処理 $82:8AC9 → $82:8ADC。プ＋実：vship23.py）：飛んでいる艦（ステージ1 と同じ艦）の甲板から、時計 6〜50 にせり上がり、右へ打ち出される
   const DECK = { way: [[6, [0, 0]]], lift: [44, 1], mates: [], se: '26', ship: { vart: 's1ship', artOff: [-211, -10], hb: [-93, 266, 15, 63] } };
+  //  gust［px／f, 合わせて］：艦の床が上がり始めてから、星が左へ流れる長さ（$1EC2。検証 508.4。実。描くのは page.html の grainPut）
   const ENTER = {
     'v:0': { note: 'land', ride: { way: [[91, [3, 0]], [188, [2, 0]], [315, [1, 0]], [478, [0, 0]]], lift: [49, 1], mates: [316, 397], ram: { at: [91, 194], art: 'vcloud', se: '69' }, boom: { span: [96, 312, 8], spread: [64, 64], se: '53' }, hit: [142, 54], se: '26', far: 'space',
       ship: { vart: 's1ship', artOff: [-242, -5], hb: [-124, 266, 20, 63] }, mate: { vart: 's1mate', artOff: [-14, -14], hb: [-14, 28, -14, 35] } },
@@ -85,7 +86,7 @@ const GM = (function () {
     // レイノス2 の任務 1・4：空から落ちて始まる（検証 425.3。実：352・256 px 落ちる）。横はまっすぐ。2・3 は 0・7 px で差が見えないので入れない
     'l2:1': { x: 320, up: 352, vy: 0, to: [320, 520] }, 'l2:4': { x: 72, up: 256, vy: 0, to: [72, 376] },
     // ステージ3 の外：原作は 7.6 px/f で放され、地図の横 526 で 1.46 px/f まで遅くなり、あとはその速さで流れる（$82:88E5 は 2 px/f より下では減らさない）。試作は止まるまで噴くので、同じ所で止まれる速さで打ち出す【案】。hold は実（時計 85〜109）
-    'v:2': { ride: DECK, push: { at: [67, 122], up: 25, len: 183, v: 5.4, se: '28' }, hold: 24 }, 'v:3': { x: 9, up: 16, vy: 0, to: [69, 75] }, 'v:4': { at: [992, 1904], v: [2, 0] }, 'v:10': { x: 128, up: 115, vy: 0, to: [128, 235] }, 'v:11': { x: 16, up: 48, vy: 0, to: [62, 443] },
+    'v:2': { gust: [3, 255], ride: DECK, push: { at: [67, 122], up: 25, len: 183, v: 5.4, se: '28' }, hold: 24 }, 'v:3': { x: 9, up: 16, vy: 0, to: [69, 75] }, 'v:4': { at: [992, 1904], v: [2, 0] }, 'v:10': { x: 128, up: 115, vy: 0, to: [128, 235] }, 'v:11': { x: 16, up: 48, vy: 0, to: [62, 443] },
     'v:13': { x: 16, up: 48, vy: 0, to: [62, 187] }, 'v:14': { x: 16, up: 149, vy: 2, to: [177, 907] }, 'v:15': { x: 16, up: 0, vy: 2, to: [104, 139] }, 'v:16': { x: 128, up: 19, vy: 0, to: [128, 395] }, 'v:17': { x: 16, up: 32, vy: 2, to: [133, 1451] } };
   const throwV = (dx, vy, h) => { const G = G0V * PX * 3600 * A.airK(G0V, PX) ** 2; return dx * G / (vy + Math.sqrt(vy * vy + 2 * G * h)) || 0; };   // 縦の速さ vy で h m 高い所から放して、dx m 先に着く横の速さ。G：この面の重さ（κ² × 原作の重さ）
   // 自機が背負って入り、放す時に切り離す物（欄 pack。絵の名前）：at は胴の位置から絵のまん中まで [m]（前, 上。実：自機の絵の中の部品の置き場）、lo は絵のまん中から下の端まで [m]。
@@ -107,7 +108,8 @@ const GM = (function () {
   // 打ち出しで押されている間、毎 f 1 つ、自機の横 ±x px に出る煙（飾り。作品の表 GAMES の欄 launch。ヴァルケン $84:8501・$82:B7B7。検証 471.1。プ）：始めの速さは横 ±v[0]・縦 ±v[1] px／f のどれか、後ろへ a px／f² で流れ、life f で消える
   const launchPuff = (w, { px: PX, fps: F, vpf }) => { const K = GAMES[STAGES[w.stage].game].launch; if (!K) return; const [a, b, c] = A.scatter(w).map(q => 2 * q - 1); A.fleck(w, K.pic, [8 * PX, 8 * PX], w.m.x + a * K.x * PX, w.m.y, K.life, { run: 1, vx: b * K.v[0] * vpf, vy: c * K.v[1] * vpf, fly: [-K.a * PX * F * F, 0] }); };
   function enterTick(w, inp, se) { const q = w.enter, m = w.m; if (!q) return inp; const P = q.E.push;
-    q.hums = [q.E.hum]; if (q.ride) { rideTick(w, q, se); return still(q.E, inp, true); }
+    q.hums = [q.E.hum]; if (q.E.gust && !(q.ride && q.ride.t < q.E.ride.way[q.E.ride.way.length - 1][0])) w.st.gust = Math.min(q.E.gust[1], (w.st.gust || 0) + q.E.gust[0] * DT * A.gameUnits(STAGES[w.stage].game).fps);
+    if (q.ride) { rideTick(w, q, se); return still(q.E, inp, true); }
     const U = A.gameUnits(STAGES[w.stage].game), { px: PX, fps: F } = U; if (!q.off) { if (!q.t) se.push(P.se); const n0 = Math.floor(q.t); q.t += DT * F * q.k; if (Math.floor(q.t) > n0) launchPuff(w, U); A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) { q.off = 1; if (q.E.ride && q.E.ride.far) w.st.far = null; } } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (q.E.pack && !q.E.cruise) dropPack(w, se); return inp; }
     if (q.E.pack && q.E.fly) A.packPush(w, [Infinity, q.y], [q.v, q.v], DT);
     else if (q.off && q.E.fly) return A.chasePad(m, [q.v, 0], [0, q.y - m.y]);
@@ -162,7 +164,7 @@ const GM = (function () {
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 面の始めの曲。戦いの途中で替わる曲は、替わる所が面の状態の欄 song に名前を書く（検証 401.4。）。曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
   // far：奥の景色（形は場面の表の欄 far と同じ：居る所 → { pic 絵, bands 帯 }。tools/make_valken_scenes.py の VFAR）。ステージ1〜3 は場面の表を持たないので、面の表に置く（検証 410.2・410.5。プ＋実）。横・縦の割合：1 は 1/64・1/2、2 は 1/32・止まる、3 の外は止まる、中は 1/2・1/2
   const far = (pic, ...band) => { const key = typeof band[band.length - 1] === 'string' ? band.pop() : 'main'; return { [key]: { pic, bands: [band] } }; };
-  defStage('v:0', { look: 's1', far: { ...far('v00', 0, 1 / 64, 0, 1 / 2, -1), ...far('v00s', 0, 0, 0, 0, 0, 'space') }, marks: S1MARKS, start: c => { c.score = 0; } /* ゲームの始め */, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, wait: 32, next: () => s2.has() ? 'v:1' : 'v:0' });
+  defStage('v:0', { look: 's1', far: { ...far('v00', 0, 1 / 64, 0, 1 / 2, -1), space: {} }, grains: [[0, 512, 0, Infinity], [0, Infinity, 736, Infinity]].map(lim => ({ pic: 'v0star', at: 1, lim })) /* コロニーの外（左）と、床の穴の下。$83:ED1C・ED2E（後のは $82:AB2C が、床が抜けた時に出す） */, marks: S1MARKS, start: c => { c.score = 0; } /* ゲームの始め */, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, wait: 32, next: () => s2.has() ? 'v:1' : 'v:0' });
   defStage('v:1', { look: 's2', far: far('v01', 0, 1 / 32, 0, 0, 0), start: c => { if (c.score === 280) { const a = GAMES.v.arms(); a.lv[4] = 1; a.p[4] = 0; } } /* 得点がちょうど 280（最後の敵のほかで 1 点も取らない）なら NAPALM を L1 で持つ。残り P は 0 で、まだ育たない（原作 $80:9DC5） */, g: 0, thr: true, zg: true, has: s2.has(), init: nw => s2.init(nw), mod: s2, stopY: [40, 192], clear: w => w.st && w.st.clear, wait: 176, next: () => s3.has() ? 'v:2' : 'v:1' });
   defStage('v:2', { grains: { pic: 'v2star', at: 1 }, look: 's3', far: far('v02', 0, 0, 0, 0, -4), start: c => { if (c.score === 560) GAMES.v.arms().p[4] = 5; } /* ちょうど 560 なら NAPALM の残り P が 5（ここから育つ。原作 $80:9E7D） */, g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'out'), mod: s3, go: w => w.st && w.st.next === 'inn' ? 'v:3' : null });
   defStage('v:3', { look: 's3', far: far('v03', 0, 1 / 2, 0, 1 / 2, 0), g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'inn'), mod: s3, clear: w => w.st && w.st.clear, wait: 2, next: () => vs.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ。曲は場面 3 の曲

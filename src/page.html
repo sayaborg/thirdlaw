@@ -387,8 +387,9 @@ const ART = /*ART*/;
   // 奥行きのある粒（ヴァルケンの星と雪。$82:F433。面の表か場面の表の欄 grains：pic 絵、wind 風で流れる速さ px／f［右, 下］、at 描く所：0 景色の絵の奥（絵の透明な所にだけ見える）・1 景色の手前で地形の奥・2 物より手前）。
   //  4 つの層が、画面の送りと風の 1/10・1/8・1/5・1/3 で動く（近い層ほど速い）。どの層も 512×256 px に 8 個で、上下左右にくり返す。プ＋実。置き場はこちらの式（原作はプログラムの字を数として読む）
   const GRAIN = { div: [10, 8, 5, 3], n: 8, w: 512, h: 256 };
-  const grainsPut = at => { const q = STAGES[stage].grains || (w.st && w.st.grains), p = q && q.at === at && shotPic({ art: q.pic }); if (!p) return; const c = clockOf(w), [u, v] = q.wind || [0, 0], X = (w.st.camL || 0) - u * c, Y = (w.st.camT || 0) - v * c, { w: W, h: H } = GRAIN, wrap = (a, n) => (a % n + n) % n, half = p.im.height / 2;
-    GRAIN.div.forEach((d, i) => { for (let k = 0; k < GRAIN.n; k++) { const id = i * GRAIN.n + k + 1, x = wrap(id * 0.7548777 % 1 * W - X / d, W), y = wrap(id * 0.5698403 % 1 * H - Y / d, H); shotPut(p, (x < W - half ? x : x - W), (y < H - half ? y : y - H), 0, null); } }); };
+  const grainsPut = at => { for (const q of [].concat(STAGES[stage].grains || (w.st && w.st.grains) || [])) if (q.at === at) grainPut(q); };
+  const grainPut = q => { const p = shotPic({ art: q.pic }); if (!p) return; const c = clockOf(w), [u, v] = q.wind || [0, 0], [l, r, t, b] = q.lim || [0, Infinity, 0, Infinity], X = (w.st.camL || 0) + (w.st.gust || 0) - u * c, Y = (w.st.camT || 0) - v * c, { w: W, h: H } = GRAIN, wrap = (a, n) => (a % n + n) % n, half = p.im.height / 2;
+    GRAIN.div.forEach((d, i) => { for (let k = 0; k < GRAIN.n; k++) { const id = i * GRAIN.n + k + 1, x = wrap(id * 0.7548777 % 1 * W - X / d, W), y = wrap(id * 0.5698403 % 1 * H - Y / d, H), sx = x < W - half ? x : x - W, sy = y < H - half ? y : y - H, mx = sx + (w.st.camL || 0), my = sy + (w.st.camT || 0); if (mx >= l && mx < r && my >= t && my < b) shotPut(p, sx, sy, 0, null); } }); };
   const stars = (L, T) => { for (let k = 0; k < 80; k++) { const wrap = (v, n) => (v % n + n) % n; R(wrap((k * 7919 % 997) / 997 * 640 - L / 4, 640) - 160, wrap((k * 104729 % 991) / 991 * 400 - T / 4, 400) - 80, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); } };
   const SKY = {   // 地図の絵の奥の空（場面の表の欄 sky の名前 → 描き方。仮の色）
     dusk(L, T) { const k = Math.max(0, Math.min(1, T / (w.st.H - VH))); g.fillStyle = 'rgb(' + Math.round(20 + 150 * k) + ',' + Math.round(24 + 90 * k) + ',' + Math.round(48 + 60 * k) + ')'; g.fillRect(0, 0, VW * Z, VH * Z); R(0, w.st.H - T, VW, 8, '#3d4650'); },   // 夕暮れ。上へ行くほど暗い
@@ -495,7 +496,7 @@ const ART = /*ART*/;
   //  CLOUD：傷の続く爆発（sim.js の BLAST の欄 art）→ 出た時に散る 8 つの炎の [速さ, 減り方]（ミサイル L3。$84:92FC・$82:9A6E、表 $83:8958・$83:8998。上が＋）
   const inVac = () => !!(w.st && w.st.vac);   // 宇宙の任務か（面の状態の欄 vac。状態の無い試験の面では偽）
   // MJET：レイノス2 の誘導弾の後ろに付いて動く噴射の光（1 f に 1 コマ、5 f 出て 2 f 休む。宇宙の任務では絵 l2mjetb。検証 502.2）→ 置く所が、絵のまん中から何 px 後ろか。残る煙は sim.js の TRAIL
-  const MJET = { l2w18: 11, l2w19: 15, l2w1A: 16, l2msl: 8, l2msl1: 15, l2msl2: 16 };
+  const MJET = { l2w18: 11, l2w19: 15, l2w1A: 16, l2msl: 8, l2msl1: 14, l2msl2: 16 };
   const CLOUD = { vcloud: [[0.5, 4.738, 0, 1], [4.262, 3.25, 1, 1], [5.375, 0.047, 1, 0], [4, -4, 1, -1], [0, -5.512, 0, -1], [-4, -4, -1, -1], [-4.5, 0, -1, 0], [-2.375, 4, -1, 1]].map(q => [q[0], q[1], -q[2] / 4, -q[3] / 4]) };
   //  BOOM：絵が何通りかある爆発 → その並び（乱数で 1 つ。レイノス2 は置き場が 3 通りで、4 回に 2 回は A。$0602448E。プ）
   const BOOM = Object.fromEntries(['l2boom', 'l2ring3'].map(k => [k, ['C', 'B', 'A', 'A'].map(q => k + q)]));
@@ -732,7 +733,7 @@ const ART = /*ART*/;
       if (LAYERS[en.vart] && !en.dead && IMG.vx_l2_r11c && IMG.vx_l2_rock5) { layers(en, LAYERS[en.vart](en)); return; }
       if (en.bar) { const p = shotPic({ art: en.bar }), [dx, dy] = e7d3(en.a8 || 0, en.out); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, 0, null, [dx, -dy]); }   // 体の後ろから突き出る砲身（場面 8 の砲）：絵の名前 bar、向き a8、伸び out（÷2 px 先に置く）
       { const vi = (en.ly || en.vart) && !en.dead && lampPic('vx_' + (en.vart || en.type)); if (vi && vi.width && en.artOff) { g.drawImage(vi, (Math.round(ax(en.x)) + en.artOff[0]) * Z, (Math.round(ay(en.y)) + en.artOff[1]) * Z, vi.width * Z, vi.height * Z); return; }   /* 絵の左上を物の位置からずらして、向きを返さずに描く（場面 10 の腕） */
-        if (vi && vi.width && en.artAng !== undefined) { spr(vi, en.x, en.y, en.artAng, vi.width / 2, vi.height / 2); return; }   // 右向きの絵を、物の角 artAng（反時計回りが＋）に回して描く（レイノス2 の艦の砲台）
+        if (vi && vi.width && en.artAng !== undefined) { spr(vi, en.x, en.y, -en.artAng, vi.width / 2, vi.height / 2, true); return; }   // 左向きの絵を右向きに返して、物の角 artAng（0 が右、反時計回りが＋）に回して描く（レイノス2 の艦の砲台と敵の誘導弾）
         if (vi && vi.width) { const cx = Math.round(ax(en.x)), fy = footY(en), foot = onFeet(en), top = Math.round(foot ? ay(fy) - vi.height : ay(en.y) - vi.height / 2);   /* foot：位置が足もとの物（機体と、箱が位置から上だけにある物）は絵の下の端を、ほかは絵のまん中を、物の位置に置く */ g.save(); g.translate(cx * Z, 0); if (en.tilt) { const oy = ay(en.y) * Z; g.translate(0, oy); g.rotate(en.face * en.tilt * Math.PI / 512); g.translate(0, -oy); } if (en.face > 0) g.scale(-1, 1);   /* tilt：体の傾き（1024 で 1 周、前下がりが＋） */
           g.drawImage(vi, -Math.round(vi.width / 2) * Z, top * Z, vi.width * Z, vi.height * Z); g.restore(); return; } }
       if (en.ly && en.dead) return;
