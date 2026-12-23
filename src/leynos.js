@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { bareM, trail, airK, felled, crashed, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, enBox, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, fleck, scatter, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt, inSea, splash, footAt };
+  const A = node ? require('./sim.js') : { bareM, trail, airK, origG, atOrig, felled, crashed, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, enBox, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, fleck, scatter, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt, inSea, splash, footAt };
   const D = (node ? require('./data.js') : DATA).LEYNOS;
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -13,11 +13,11 @@ const LS = (function () {
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）
   // 落ちる物（4a）と、ゆっくり浮いて降りる物が 4 f ごとに残す砂煙（行の形は sim.js の trail）
   const ROCKPUFF = { pic: 'ldust', r: 8, every: 4, x: 12, y: -12, life: 11, run: 1 }, FLOATPUFF = { ...ROCKPUFF, x: 0, y: -16, vx: [-2, 2] };
-  const G_ORIG = K.G_ORIG, lob = K.lob;   // 原作の重力と、重力で落ちる弾（共通の道具 kit）
+  const lob = K.lob;   // 重力で落ちる弾（共通の道具 kit）
   // 奥の景色の絵が替わる時の書きかわり方（$7DC8。表 $1F2D4・$1F1D4。プ）：1 f に 1 ます [幅, 高さ] px ずつ、左上から右へ、段ごとに。どちらも 32 f で替わり終わる。描くのは page.html の plane。表に無い所へは 1 度に替わる
   const FARCELL = { dark: [16, 512], '7a_in': [256, 32] };
   const farTo = (s, to) => { if ((s.far || null) === to) return; s.farIn = FARCELL[to] ? { was: s.far, f: s.f, cell: FARCELL[to] } : null; s.far = to; };
-  const COLONY = [1500, 5118, 0.84];  // 7 面目の居住区の中（画面の横の位置がこの範囲）は重力がある。強さは、ほかの面の 0.84 倍（原作 $1200 ÷ $1587）。向きは原作どおり下向きひとつ（ユーザーの決定 2026-12-16「推奨で」。回る筒なら外向きの遠心力が物理に合うが、機体の物理は下向きの重力を前に作ってあるので、原作どおりにした）
+  const COLONY = [1500, 5118, 0x1200 / 65536];  // 7 面目の居住区の中（画面の横の位置がこの範囲）は重力がある。3 つ目は原作の重さ $1200（ほかの面は $1587。世界の重さは比で 0.84 倍：sim.js の atOrig）。向きは原作どおり下向きひとつ（ユーザーの決定 2026-12-16「推奨で」。回る筒なら外向きの遠心力が物理に合うが、機体の物理は下向きの重力を前に作ってあるので、原作どおりにした）
   // ふつうの弾（$E7F8）の威力：面の設定の最後の値 $B76A。4c と 8a〜8c は 2、ほかは 1（プ＋実。解析 04 の訂正・解析 35。面の記録の ＋34 が 2 なのは 8 面目だけで、4c は場面の用意 $EE98 の中の $EED2 が書く。検証 86.1）
   const ND = { '4c': 2, '8a': 2, '8b': 2, '8c': 2 };
   // 検証 160（プ＋実）：敵の弾を出す処理は 4 つで、威力は処理で決まる：$E7F8（ふつう）・$E814（横 ±2）は面の値（edmg(s)）、$E86C（L35 前へ 4 発）・$A7D4（L55 出てくる砲）はいつも 1。
@@ -410,8 +410,8 @@ const LS = (function () {
     if (e.ph === 2) e.under = Math.min(LOW[0], e.under + 1);   // 降ろしたあとは浮く高さを戻しながら、また加速して去る
     if (e.ph !== 1) { e.vx = A.clamp(e.vx + 0x200 / 65536 * d, -1.5, 1.5); e.x += e.vx * PX; if (e.ph === 0 && (e.left ? sx >= 64 : sx <= 256)) { e.ph = 1; e.vx = 0; } }   // 横：加速 0x200／65536、最高 1.5。左から来たら画面の横 64、右から来たら 256 で止まる
     // 縦（$32BE〜$32F6。解析 33）：真下の浮く高さの所が地形なら上へ 0x3000／65536 ずつ（上向きは 0.5 まで）、地形でなければ下へ重力の半分。そのあと重力を足す
-    if (K.under(e, e.x, e.y)) e.vyp = Math.max(e.vyp - 0x3000 / 65536, -0.5); else e.vyp -= G_ORIG / 2;
-    e.vyp += G_ORIG; e.y -= e.vyp * PX; }
+    if (K.under(e, e.x, e.y)) e.vyp = Math.max(e.vyp - 0x3000 / 65536, -0.5); else e.vyp -= A.origG() / 2;
+    e.vyp += A.origG(); e.y -= e.vyp * PX; }
   // 追う弾（原作 $6846。4c の番人）：操縦の種類 3（自機の側へ）で動く物体。無重力の加速 0.03 で自機を追う。威力 3。地形か自機に当たると消える
   const homing = (w, s, x, y, up) => { A.seOut(w.m, '04'); return zg(w, s, { type: 'lyhome', art: 'lyu_home', x, y, vy: up ? 0xF000 / 65536 : -0xF000 / 65536, ...hpL(0), ...bx(0), acc: 0x800 / 65536, gun: 'none', beat: 1e9, ram: 3, bl: [null, 'lyw1'], col: '#f0a030' }); };   // 音 04：出す処理の終わり $6272（プ。試作 454）
   // 地図の書きかえ（原作 $9A6、表 $88E）：当たりがあれば書きかえ、画面はその絵を描く（page.html の bgLS）
@@ -458,7 +458,7 @@ const LS = (function () {
   //  倒れると DYING の間その場で爆発し、そのあと右へ飛んで去る（$3BB6〜$3CAC。検証 452.1。プ＋実）：横は v px/f のまま、縦は、中心の under px 下に地形がある間 up px/f² で上限 top まで昇り、無ければ重力の半分で落ちる。
   //   この決まりは計画にだけかけ、機体は噴射でそれを追う（follow）
   const FLY6 = { v: 2, under: 80, up: 0.25, top: 0.875 };
-  const mechFly = e => { const q = planOf(e), k = A.airK(G_ORIG, PX), on = K.under(FLY6, q.x, q.y + e.cy); follow(e, [FLY6.v * k, K.hover(FLY6, q, on, k)]); };
+  const mechFly = e => { const q = planOf(e), k = A.airK(), on = K.under(FLY6, q.x, q.y + e.cy); follow(e, [FLY6.v * k, K.hover(FLY6, q, on, k)]); };
   function mechPilot(w, en, em, dt) { const pm = w.m; if (en.leave) return en.leave > DYING && en.pad || { mx: 0, jump: false }; A.perFrame(en, dt, FPS, () => { const d = Math.abs(pm.x - em.x) / PX;
       if (!en.awake) { en.pd = 0; return; } if (en.blow != null) { en.pd = 0; en.jnow = 0; return; } en.pt++; en.pd = pm.x > em.x ? 1 : -1; if (d >= MECH.jump[0] && d <= MECH.jump[1]) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }, 'pacc'); K.wallJump(en, em);
     return { mx: en.pd, jump: en.jnow > 0 }; }
@@ -491,8 +491,8 @@ const LS = (function () {
       const shooter = (tb, vx) => zg(w, s, Object.assign({ type: 'lyfall', art: 'lyu_fall', ...falling([vx, 1]), ...hpL(1), gun: 'dir', beat: 25, col: '#a05ad0' }, at(tb)));
       if (!(r & 1)) return zg(w, s, Object.assign({ type: 'lyrock', art: 'lyu_rock', ...falling([-2.5, 0.5]), ...hpL(0), ...bx(10), gun: 'none', beat: 1e9, ram: 7, bl: ['lyrock', null], col: '#c0a080' }, at(P4A.R))); r >>= 1;
       if (!(r & 1)) return shooter(P4A.R, -2); r >>= 1; if (!(r & 1)) { return zgAlly(w, s, { lot: 'ally4a', ...falling([0, 4.125, drop(s)]) }); } return shooter(P4A.L, 2); },
-    //  落ちる動き（実：ly4afall.py。試作 522）：シャトルから押し出し終わった時に始まり、毎 f G_ORIG ずつ速くなり、4 px／f をこえたら、そこで止まる（4.084 px／f）。s.sink：いっしょに落ちている世界が、空の中を落ちた深さ（原作の画面の縦）。景色（地図の絵と奥の面）は、この分だけ上へ流れる
-    tick(s, w) { if (w.enter && !w.enter.off) return; if (!s.fall) { weigh(s, 0); for (const e of w.enemies) if (e.ally) e.sky = [e.vx, -e.vy, drop(s)]; } s.fall = Math.min(s.fall || 0, 4) + G_ORIG; s.sink = (s.sink || 0) + s.fall;
+    //  落ちる動き（実：ly4afall.py。試作 522）：シャトルから押し出し終わった時に始まり、毎 f 作品のふつうの重さ（$1587）ずつ速くなり、4 px／f をこえたら、そこで止まる（4.084 px／f）。s.sink：いっしょに落ちている世界が、空の中を落ちた深さ（原作の画面の縦）。景色（地図の絵と奥の面）は、この分だけ上へ流れる
+    tick(s, w) { if (w.enter && !w.enter.off) return; if (!s.fall) { weigh(s, 0); for (const e of w.enemies) if (e.ally) e.sky = [e.vx, -e.vy, drop(s)]; } s.fall = Math.min(s.fall || 0, 4) + A.origG(s.g0); s.sink = (s.sink || 0) + s.fall;
       for (const e of w.enemies) if (e.type === 'lyrock' && !e.dead) { const v = inFrame(s, [0, 3]); A.trail(w, ROCKPUFF, s.f, e.x, e.y, { vx: v[0] * VPF, vy: v[1] * VPF }); }   // 落ちる物が 4 f ごとに残す尾（$2AEE〜$2B14。プ＋実。検証 501）：空の中を下へ 3 px／f で動く
       if (s.sink >= 257 && !s.d1) { s.d1 = 1; s.rate = 768; } if (s.sink >= 3843) s.rate = 0; if (s.sink >= 4353) s.next = '4b'; },
     status(s) { return '落ちている　深さ ' + Math.round(s.sink || 0) + '/4353'; } };
@@ -502,14 +502,14 @@ const LS = (function () {
   //  爆発のあと、当たりを「開いたあとの地図」（原作が書きかえる 2 列。romtools/leynos_map_open.py）に替える。切り替わりの条件は原作のまま（横 2415・縦 616 以上）。地図の絵も、開いた入口の絵（書きかわる 4 ます）を上に描く。案内役は弾を受けない（実：st_scene4b で案内役は味方の枠 $B05C にいて、箱の番号 11。表 $BDA4 の 11 番は幅と高さが負の、何にも重ならない箱。解析 33）。跳ねる間隔は 80 フレーム（原作は着地のたびに 40 フレーム止まる）。機体の物理では x 2228 の段を登れないので、原作どおり、跳ね（縦 −3.34・原作の重力）・着地ごとに 40 フレーム待ち・加速 0.02・最高 0.94 px/フレームで動く物にした。爆弾の絵は無い
   SC['4b'] = { time: [[1, s => { s.rate = 608; }]],
     //  案内役は原作どおり、跳ねて進む物として動かす（試作 168）
-    //  原作 $4472・$44DE（解析 16）：上向き 3.34 px／f で跳ね、着地のたびに 40 フレーム止まる。横の加速 0.02、最高速 0.94 px／f。重力は原作の値（G_ORIG）
+    //  原作 $4472・$44DE（解析 16）：上向き 3.34 px／f で跳ね、着地のたびに 40 フレーム止まる。横の加速 0.02、最高速 0.94 px／f。重力は原作の値（sim.js の origG）
     pos: [[2127, (s, w) => { const x = s.X(s.camL + 64), e = { type: 'lyguide', art: 'lyu_guide', ls: 1, ly: 1, ext: true, ally: 1, inv: 1, keep: 1, guide: 1, ...bx(11), x, y: A.groundAt(x, s.Y(530)), ...hpL(11), vx: 0, vy: 0, wait: 0, col: '#6a8a5a' };
       w.enemies.push(e); s.guide = e; say(s, '案内役の味方が来た。入口まで付いていけ', 5); }]],
     lot(s, w, r) { if (!(r & 1)) return K.spawn(w, s, 'suit2'); r >>= 1; if (!(r & 1)) return floater(w, s); r >>= 1; if (!(r & 1)) return lowerer(w, s, 1); r >>= 1; if (!(r & 1)) return lowerer(w, s, 0); r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'lob2'); r >>= 1; if (!(r & 1)) return K.ally(w, 'lyallyd', K.lotPx(s, 'ally'), s); return K.spawn(w, s, 'lob2'); },
     tick(s, w) { const p = pc(s, w.m), g = s.guide;
       if (g && g.hp > 0) { if (!g.arrived && s.mx(g.x) >= 2415) { g.arrived = 1; g.vx = 0; }   // 入口に着いたら向きを変えて左へもどる（原作：横 2415 で向きを変える。解析 16）
         { const dir = g.arrived ? -1 : 1; g.vx = dir > 0 ? Math.min(g.vx + 0x520 / 65536, 0xF000 / 65536) : Math.max(g.vx - 0x520 / 65536, -0xF000 / 65536); g.face = dir; const gy = A.groundAt(g.x, g.y + 8 * PX), onG = gy > -1e8 && g.y <= gy + 0.5 * PX && g.vy >= 0;
-          if (onG) { g.y = gy; g.vy = 0; if (g.wait > 0) g.wait--; else { g.vy = -0x35680 / 65536; g.wait = 40; } } else g.vy += G_ORIG;
+          if (onG) { g.y = gy; g.vy = 0; if (g.wait > 0) g.wait--; else { g.vy = -0x35680 / 65536; g.wait = 40; } } else g.vy += A.origG();
           const nx = g.x + g.vx * PX; if (!A.solidAt(nx, g.y + 8 * PX)) g.x = nx; g.y -= g.vy * PX; if (g.arrived && !onScreen(s, g, 48)) { g.hp = 0; } } }   // 画面の外へ出たら消える（原作 $4472：画面の外で消える）
       if (g && g.arrived && !s.bombSet) { s.bombSet = 1; s.bomb = 120; say(s, '味方が入口を爆破する。離れていろ', 4, '1E4A6'); }
       if (s.bomb > 0 && --s.bomb === 0) { s.open = 1; openMap(s, '4b'); A.blastAdd(w, 'ly3', s.X(2415), s.Y(624)); say(s, '入口が開いた。突入せよ', 5, '1E4BE'); }
@@ -574,7 +574,7 @@ const LS = (function () {
   function tick(w) {
     const s = w.st, m = w.m, sc = SC[s.name]; s.f++;
     if (w.sea) { wetStep(w, m); for (const e of w.enemies) if (e.w) wetStep(w, e.w.m); }
-    if (s.name === '7a') { const inside = s.camL >= COLONY[0] && s.camL < COLONY[1]; weigh(s, inside ? s.g0 * COLONY[2] : 0); farTo(s, inside ? '7a_in' : null); }   // 居住区の中だけ重力（原作：$2024C で入り、画面の横 5118 で 0 に戻る）
+    if (s.name === '7a') { const inside = s.camL >= COLONY[0] && s.camL < COLONY[1]; weigh(s, inside ? A.atOrig(COLONY[2]) : 0); farTo(s, inside ? '7a_in' : null); }   // 居住区の中だけ重力（原作：$2024C で入り、画面の横 5118 で 0 に戻る）
     if (!sc) return;
     for (const q of sc.time || []) if (s.f === q[0]) q[1](s, w);                                  // 時刻表
     for (const q of sc.pos || []) if (!s.done[q[0]] && s.camL >= q[0]) { s.done[q[0]] = s.f; q[1](s, w); }   // 位置の表（画面の横の位置）

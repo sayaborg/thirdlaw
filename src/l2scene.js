@@ -167,7 +167,7 @@
   function legs(s, e, em, m, first, done, L = L2LEG.r1, kick = false) { const leap = q => { const v = -((Math.floor(rnd(s) * 256) & q[0]) + q[1]); e.rise = Math.max(0, (v * v / 2 / L.rise + v / 2) * PX * Math.sign(v)); return e.rise ? JUP : 0; }, go = (ph, T) => { e.ph = ph; e.pt = T; }, end = done || (() => legPick(s, e, em, m));
     if (!e.ph) { e.alt = first === 'walk'; legPick(s, e, em, m); }
     else if (--e.pt <= 0 && e.ph !== 'fall' && e.ph !== 'rfall') { const n = LEG_NEXT[e.ph]; if (n) go(n, n === 'jup' ? leap(L.jv) : n === 'rup' ? leap(L.rv) : n === 'slide' ? Math.ceil(Math.abs(em.vx) / VPF / L.slow) : L[n] || 1); else end(); }
-    if ((e.ph === 'jup' || e.ph === 'rup') && A.inAir(em)) e.pt = em.vy > -A.airK(L.rise, PX) * VPF ? 2 : 1;   // 宙に出たら、縦が下向き 1 px／f になるまで（重さ L.rise の空の時間 κ。sim.js の airK）
+    if ((e.ph === 'jup' || e.ph === 'rup') && A.inAir(em)) e.pt = em.vy > -A.airK(L.rise) * VPF ? 2 : 1;   // 宙に出たら、縦が下向き 1 px／f になるまで（重さ L.rise の空の時間 κ。sim.js の airK）
     if (e.ph === 'walk' && (rnd(s) < L.jump || kick)) go('jset', L.jset); else if (e.ph === 'run' && rnd(s) < L.jump) { e.rr = e.pt; go('rset', L.rset); }   // rr：走りの残り（跳んだあとに戻る）
     const air = e.ph === 'fall' || e.ph === 'rfall', ground = em.feet.some(f => f.st === 'ST' || f.st === 'RL'); if (air) e.fv = Math.max(e.fv || 0, -em.vy);
     if (air && e.pt <= 0 && ground) { const hard = e.fv >= L.hard * VPF; if (e.ph === 'rfall' && !hard) go('run', e.rr); else go('land', L.land[hard ? 1 : 0]); e.fv = 0; }   // 着いた時の縦の速さ（落ちる間のいちばん速い下向き）で強い着地。走りながら跳んで hard をこえなければ走りへ戻る
@@ -248,7 +248,7 @@
   //   far（横 384 で遅い歩き）は原作の書き違いで働かない（いつも 6598。検証 245.1）。宙の段 6958 は天井で縦 0 にして終わる（人型の浮く段と同じ。245.2。前の「縦 0 のまま続ける」は誤り）
   //  逃げる（検証 249。プ＋実）：時計が flee をこえた（61 から）拍に会話 4。そのあとはひも（l2tie）をかけないだけで、段はふだんのまま。画面の中心から遠くへ出た拍に消え（L2PEN）、任務成功の印 2。
   //   gun：284 拍ごとに自機へ 10 px／f（実。解析 52）、撃つと近さを 123 拍見ない（3 人目と同じ r11＋2 の数え【推定】）
-  const L2GR = 3 / 16, onGround = (e, h) => { const g = A.groundAt(e.x, e.y + 4 * PX); return g > -1e8 && e.y - h * PX <= g ? g : null; };
+  const L2GR = A.GAME_U.l2.g0, onGround = (e, h) => { const g = A.groundAt(e.x, e.y + 4 * PX); return g > -1e8 && e.y - h * PX <= g ? g : null; };
   //  任務 2 の落石（$060A9584。解析 49 の 3 章。プ＋実）：大きさ 0〜7（記録の添え値の下 3 ビット）、耐久力 1。表は [地面からの高さ, 当たりの点の広がり px（自機の箱を広げる幅。hitMe）, 自機への傷（式の値）, 割れて出る岩 [大きさ, 横のずれ, 縦のずれ（原作の向き、下が＋）] px]
   //  検証 77.1（プ＋実）：大きさ 0 から出る岩は 1〜5 の 5 つ。出る所は親の位置＋ずれ（表 $060A9924＋64）。5〜7 の当たりは中心の 1 点で、ふつうの岩として転がり、割れても何も出さない。
   //   割れるたびに出るかけら（$060A9760。当たり無し）は飾りなので出さない。自機との当たりは自機の箱 hitMe
@@ -1030,7 +1030,7 @@
     HUMHOLD = { mx: 0, my: 0, jump: false }, humPilot = (w2, q) => q.pad || HUMHOLD;
   const humMk = (e, H) => Object.assign(e, { hum: H, seDash: H.seDash, hb: A.pxBoxes(L2MAN, PX), mirB: 1, pset: H.pset, pilot: humPilot });   // 物理の機体で出す（位置は足もと。検証 444）。味方の部隊 L2MK と試合の相手が使う
   const humH = H => A.PSETS[H.pset].hStand - A.PSETS[H.pset].hip[1];   // 立った機体の胴の中心の、足もとからの高さ（m）。物も計画も位置は足もと（検証 167・444）
-  const humStep = (s, w, e) => { const H = e.hum, m = w.m, B = () => Math.floor(rnd(s) * 256), h0 = humH(H), tw = e.rel ? -1 : 1, k = A.airK(L2GR, PX);   // k：空の時間の速さ κ（sim.js の airK。重さと空の段の速さ・数えは κ 倍で進める。歩き・速くは原作の速さ）
+  const humStep = (s, w, e) => { const H = e.hum, m = w.m, B = () => Math.floor(rnd(s) * 256), h0 = humH(H), tw = e.rel ? -1 : 1, k = A.airK();   // k：空の時間の速さ κ（sim.js の airK。重さと空の段の速さ・数えは κ 倍で進める。歩き・速くは原作の速さ）
     const q = e.plan || (e.plan = { x: e.x, y: e.y, vx: 0, vy: 0, face: 1, wd: 1, ph: H.order[e.par >> 8] != null ? 'order' : H.wake ? 'wait' : H.fly && l2zg(s) ? 'hover' : 'pick', t: 0, ax: 0, ay: 0, gun: 0, tg: null });
     const at = (dx, up) => A.solidAt(q.x + dx * PX, q.y + up * PX), edge = r => { const x = q.x + q.vx * r * PX; return !!(e.w && e.w.sides) && (q.vx < 0 ? x < s.X(0) : x > s.X(s.W)); },   // 体が止まる地図の端（l2tie の sides）
       move = (r, keep) => { if (at(q.vx * r, H.wall) || edge(r)) { if (!keep) q.vx = 0; } else q.x += q.vx * r * PX; },   // 横に動く（r：時間の速さ。前 wall px 上が壁なら動かず横 0。keep：速さは残す＝上がる段 $06032E50。検証 226）
