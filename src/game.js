@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { note, fleck, scatter, packPush, PACK, packAt, sideFaces, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { note, fleck, scatter, packPush, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const TK = node ? require('./talk.js') : TALK;   // 会話の係
@@ -219,7 +219,7 @@ const GM = (function () {
   // 画面の端でやられる（設計の見直し 82。検証 371.2・解析 19 の 13.1。プ＋実）：自機の胴の中心が、画面の横 die[0] px より左か、縦 die[1] px 以下（下の外）に出たら、耐久が 0 になる。作品の決まり GAME_U の欄 die（ヴァルケンだけ。無い作品は見ない）で、どの面も同じ。
   //  底なしの穴に落ちる・勝手に進む画面に置いていかれる、はどちらもこれ。無敵のときは除く
   //  画面の端で止まる：横 stop（作品の決まり）と、縦 stopY（面の表の欄。ステージ2 と場面 5：縦 40〜192。検証 192。下の限り $198A の実測 192、後半も同じ値とした【推定】）。止めるのは、画面といっしょに動く見えない壁（w.sides。v は画面の速さ）で、自機の体だけに当たる（弾は素通り。sim.js の step）。
-  //   壁の面は、胴の中心が原作の値で止まるように、胴の箱の分だけ外に置く。壁は自機がその内側に入った時にでき、止まる端とやられる端の差（8 px）より深く押しこまれたら消える（ばねの当たりなので、止まる間は少しめりこむ）。
+  //   壁の面は、胴の中心が原作の値で止まるように、胴の箱の分だけ外に置く。壁は自機がその内側に入った時にでき、止まる端とやられる端の差（8 px）より深く押しこまれたら消える（止まる間は少しめりこむ）。
   //   原作の縦 40（上の限り）はほかの面にもあるが、入れない【案】：跳ぶ高さを原作に合わせた（ご決定）ので、本物の重さでも画面の送りが追いつき、天井は要らない
   // 自機が動ける範囲（レイノスとレイノス2。面の状態の欄 s.bound ＝ [左, 右, 上, 下] 地図の px。無い側は書かない）も、同じ壁で止める。横は胴の中心、上は頭、下は足で止まる（検証 60.5）。動ける範囲の壁は消えない
   const PER = Math.round(1 / 60 / DT);
@@ -233,15 +233,15 @@ const GM = (function () {
   function sides(w) { const s = w.st, m = w.m, P = m.P, U = w.game && A.GAME_U[w.game]; if (!U || !s) return; if (w.held) { w.sides = w.sideS = null; return; }
     const px = U.px, X0 = s.X0, hw = Math.max(-P.box[0], P.box[2]), W = w.sideS || (w.sideS = { cam: [], on: [] }), walls = [];
     const L = [1, 0], R = [-1, 0], UP = [0, -1], DN = [0, 1];   // 壁の面の向き（内側を向く）
-    const wall = (n, at, v, inn, deep) => walls.push({ n, at, v, inn, deep });   // at：面の位置（世界の m）、v：速さ、inn：自機の中心が内側にいる深さ（m）、deep：これより深く押しこまれたら消える（m。無ければ消えない）
+    const wall = (n, at, v, deep) => walls.push({ n, at, v, deep, inn: A.sideGap(m, { n, at }) });   // at：面の位置（世界の m）、v：速さ、inn：自機が内側にいる深さ（m）、deep：これより深く押しこまれたら消える（m。無ければ消えない）
     if (U.stop) { const S = STAGES[w.stage], cx = (s.camL - X0) * px, cy = (s.H - s.camT) * px, deep = (U.stop[0] - U.die[0]) * px;
       W.cam.push([cx, cy]); if (W.cam.length > PER + 1) W.cam.shift();
       const T = Math.max(1, W.cam.length - 1) * DT, v = [(cx - W.cam[0][0]) / T, (cy - W.cam[0][1]) / T];   // 画面の速さは、原作の 1 フレーム（PER 拍）の平均（画面を 1 f ごとに送る面と、拍ごとに送る面がある）
-      const left = q => wall(L, cx + q * px - hw, v, m.x - cx - q * px, deep); left(U.stop[0]); wall(R, cx + U.stop[1] * px + hw, v, cx + U.stop[1] * px - m.x, deep);
-      const Y = s.cruise && s.cruise.stopY || S.stopY; if (Y) { const u = cy - Y[0] * px, d = cy - Y[1] * px; wall(UP, u + P.head, v, u - m.y, deep); wall(DN, d + P.box[1], v, m.y - d, deep); }
+      const left = q => wall(L, cx + q * px - hw, v, deep); left(U.stop[0]); wall(R, cx + U.stop[1] * px + hw, v, deep);
+      const Y = s.cruise && s.cruise.stopY || S.stopY; if (Y) { const u = cy - Y[0] * px, d = cy - Y[1] * px; wall(UP, u + P.head, v, deep); wall(DN, d + P.box[1], v, deep); }
       if (s.pushX != null) left(s.pushX); }   // 自機を押す壁（勝手に進む画面。vscene.js の autoScroll）
-    const B = range(w); if (B) { const [l, r, u, d] = B; const [x0, x1] = [l, r].map(x => (x - X0) * px), [y0, y1] = [u, d].map(y => (s.H - y) * px), [fl, fr] = A.sideFaces(P, x0, x1); wall(fl.n, fl.at, undefined, m.x - x0); wall(fr.n, fr.at, undefined, x1 - m.x);
-      wall(UP, y0, undefined, y0 - m.y); if (d != null) wall(DN, y1 + P.hStand - P.hip[1] + P.box[1], undefined, m.y - y1); }
+    const B = range(w); if (B) { const [l, r, u, d] = B; const [x0, x1] = [l, r].map(x => (x - X0) * px), [y0, y1] = [u, d].map(y => (s.H - y) * px), [fl, fr] = A.sideFaces(P, x0, x1); wall(fl.n, fl.at); wall(fr.n, fr.at);
+      wall(UP, y0); if (d != null) wall(DN, y1 + P.hStand - P.hip[1] + P.box[1]); }
     W.on = walls.map((q, i) => (q.deep == null && !w.enter) || q.inn >= (W.on[i] ? -(q.deep ?? Infinity) : 0));   // 画面の壁は、自機が内側に入った時にでき、deep より深く押しこまれたら消える。動ける範囲の壁はいつもあり、外に居れば中へ戻す。ただし面の始まりの動きの間だけは、内側に入った時にできる（外から入ってくる。場面 8 は地図の下から）
     w.sides = walls.filter((q, i) => W.on[i]); }
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || held(w) || w.over || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
