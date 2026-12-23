@@ -8,11 +8,11 @@ const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) proce
       for (const e of w.enemies) { if (!e.w || e.hp <= 0) continue; const y = e.w.m.y, q = seen.get(e); if (!q) { seen.set(e, { y, f }); N++; if (e.w.m.feet[0].st === 'AIR') n[st] = (n[st] || 0) + 1; }
         else if (q.f === f - 1) { const d = Math.abs(y - q.y) / S.PXM; if (d > 6) bad.push(st + ' ' + e.type + '/' + (e.pset || '') + ' ' + d.toFixed(0) + ' px'); } } } }
   say(!bad.length && N > 50, '出た機体 ' + N + ' 機、次の 1 f に 6 px より多く動いた物 ' + (bad.join('・') || 'なし') + '。宙に出た数 ' + JSON.stringify(n)); }
-// 2. 種類 68：飛ぶ機体（6A）の中心に、中心を合わせて出る（$84:C5A3）
+// 2. 種類 68：中心が、飛ぶ機体（6A）の中心の 15 px 下に出る（$82:D73D が位置を表 $83:C17F だけ動かしてから $84:C5A3 で出す。プ。〔訂正 試作 496〕前は 0 とした。検証 352.2 の読み落とし）
 { const w = play('v:12', { enter: false }), s = w.st; let r = null; w.ghost = 1;
   for (let f = 0; f < 40 * 60 && !r; f++) { w.m.hp = w.m.hpMax; const fly = w.enemies.filter(e => e.type === 'v12fly').map(e => [e, e.y]); frame(w, { mx: 1 });
     const d = w.enemies.find(e => e.pset === 'v104' && e.w); if (d) { const q = fly.find(z => z[0].drop); r = q && (d.w.m.feet[0].y + 24 * S.PXM - q[1]) / S.PXM; } }
-  say(r != null && Math.abs(r) < 6, '種類 68 の中心と飛ぶ機体の中心の縦の差 ' + (r == null ? 'なし' : r.toFixed(1)) + ' px（原作 0）'); }
+  say(r != null && Math.abs(r + 15) < 6, '種類 68 の中心と飛ぶ機体の中心の縦の差 ' + (r == null ? 'なし' : r.toFixed(1)) + ' px（原作 −15）'); }
 // 3. 山なりの弾の機体：弧の高さと、いちばん上までに進む横が原作と同じ（上へ 2 px/f・左へ 1 px/f・重さ $1587 → 高さ 23.8 px・横 23.8 px）。速さだけを見る（操縦は横の速さを変える）
 { const { px: PX } = S.gameUnits('l'), w = play('l:4b'), q = L1.kit.v0(-1, 2), top = q.vy0 ** 2 / (2 * S.getG()) / PX, side = -q.vx0 * q.vy0 / S.getG() / PX, want = 4 / 2 / L1.kit.G_ORIG;
   let e = null; w.ghost = 1; w.st.rate = 0; const K = L1.kit; e = K.spawn(w, w.st, 'lob'); const got = e && Math.abs(e.vx0 - q.vx0) < 1e-9 && Math.abs(e.vy0 - q.vy0) < 1e-9;

@@ -10,11 +10,12 @@ M = {
     'v9boss': 'scene9/enemy_CB84_mix', 'v10worm': 'scene10/enemy_CA2A',
     'v11boss': 'scene11/enemy_CE58', 'v12hover': 'scene12/k64', 'v12fly': 'scene12/k6A', 
     'v14ace': 'scene14/enemy_D9CF', 'v14bit': 'scene14/enemy_DAD7',
-    'v16k78': 'scene16/k78', 'v16mine': 'scene16/k72', 'v16fall': 'scene16/k7A', 'v16crate': 'scene16/enemy_F868',
+    'v16k78': 'scene16/k78', 'v16mine': 'scene16/k72', 'v16crate': 'scene16/enemy_F868',
     'v17part': 'scene17/enemy_DD1D',
     # 試作 109（ヴァルケン解析 53）：前に撮ってあった絵から当てた。v11gun は処理 $82:F71B（対空砲。解析 19 の 11.2）。種類 00（壊せる砲台）の k00 は、会話の顔と火花しか写っていなかったので使わない
-    'v11gun': 'scene11/enemy_F71B',
+    'v11gun': 'scene11/enemy_F71B', 'v12flyE': 'scene12/k6A',
 }
+PICK = {'v12flyE': 1}; AT = {'v12flyE': (27, 15)}   # v12flyE：機体を落としたあとの、荷の無い絵（コマ 1）。基準点は荷のある絵と同じ（重ねると全部の点が合う。index の 13 は、上へはねた f の 1 拍のずれ）
 # 右向きに撮れた絵（検証 395.1）：敵の 1 枚の絵は、向きを返す物なら左向きにそろえて入れる（画面は物の向き face だけで返す。試作 434）。向きが固定の物は、原作の画面のまま入れる
 RIGHT = {'v16k78', 'v16mine', 'v11boss'} | {'v14man%d' % k for k in range(6)}
 left = lambda name, im: im.transpose(Image.FLIP_LEFT_RIGHT) if name in RIGHT else im
@@ -23,7 +24,8 @@ HMAX = {}
 ix = json.load(open('assets/original/sprites/index.json')); art = json.load(open('assets/original/art.json')); picks = []
 for k in [k for k in art if k.startswith('vx_') and not k.startswith('vx_l2_')]: del art[k]   # vx_l2_ はレイノス2 の絵（tools/add_leynos2_art.py）。消さない（試作 122〜129 で消していた誤り。解析 64）
 # ひな形を物の表に書きこんで、その物の絵だけを集めた 1 枚（/home/claude/work/vcap/injcap.py。炎と水の色を除いた。ヴァルケン解析 54）
-FILES = {'s1hole': 'scene0/hole', 'vdeck': 'scene5/ship', 'v6suit': 'scene6/suit_1', 'vboss': 'scene4/oam_boss_body', 'varm': 'scene4/oam_boss_arm1', 'varmfly': 'scene4/oam_boss_arm0', 'v16big': 'scene16/oam_FBF3', 'v16haz': 'scene16/inj_F7FF', 'v8gun': 'scene8/cap_BAC4', 'v8esc': 'scene8/cap_B981', 'v8body': 'scene8/stitch_shuttle', 'v10run': 'scene10/bg2_arm', 'v10drift': 'scene10/pin_CAEE', 'v10hole': 'scene10/collapse_after',
+# s1ship・s1mate・s12ship：面の始まりの艦と味方（romtools/valken_open0.py・valken_open12.py）。〔訂正 試作 496〕前はその 2 本が art.json へ直に書いていて、この道具を回すたびに消えていた（試作 483〜495 は、艦が灰色の四角で出ていた）
+FILES = {**{k: '../frames/' + k for k in ('s1ship', 's1mate', 's12ship')}, 's1hole': 'scene0/hole', 'vdeck': 'scene5/ship', 'v6suit': 'scene6/suit_1', 'vboss': 'scene4/oam_boss_body', 'varm': 'scene4/oam_boss_arm1', 'varmfly': 'scene4/oam_boss_arm0', 'v16big': 'scene16/oam_FBF3', 'v16haz': 'scene16/inj_F7FF', 'v8gun': 'scene8/cap_BAC4', 'v8esc': 'scene8/cap_B981', 'v8body': 'scene8/stitch_shuttle', 'v10run': 'scene10/bg2_arm', 'v10drift': 'scene10/pin_CAEE', 'v10hole': 'scene10/collapse_after',
     **{'v14man%d' % k: 'scene14/run_D961_%d' % k for k in range(6)}, **{'v6arc%d' % k: 'scene6/fall_D591_%d' % k for k in range(2)}, **{'v6chip%d' % k: 'scene6/fall_D602_%d' % k for k in range(3)}, 'v6flash': 'scene6/fall_D5DA'}   # 試作 119（解析 58）：v10walk は種類 5A（$83:B7EA）
 import glob, os
 FILES.update({'shot_' + os.path.basename(f)[:-4]: 'shots/' + os.path.basename(f)[:-4] for f in sorted(glob.glob('assets/original/sprites/shots/*.png'))})   # 敵の弾（romtools/valken_shots.py）
@@ -32,10 +34,16 @@ for name, key in FILES.items():
 # 地図の絵の一部として描かれる物（種類 00：処理 $82:F5F5 は絵を出さず、壊れると地図を書きかえる。解析 58）。重ねて四角を描かないよう、透明な 1 px を当てる
 for name in ('v7barrel', 'v11bat', 'v8part'):   # v8part：シャトルの部品も BG の一部（解析 58 の 6 章）
     b = io.BytesIO(); Image.new('RGBA', (1, 1), (0, 0, 0, 0)).save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+# 絵の置き場（試作 496）：画面は「絵のまん中 ＝ 物の位置」で描く。画面から切り出した絵は、まん中が物の位置とは限らない（いちばん違う物で 16 px）ので、index.json の基準点（物の位置）がまん中に来るまで、透明な所を足す。
+#  FEET：足もとで置く機体（縦は絵の下の端で合わせるので、横だけ足す）。RAW：足さない物（場面 17 は組み直す予定）
+FEET = {'v14ace'}; RAW = {'v17part'}
+from art_place import centered   # 物の位置を絵のまん中に
 for name, key in M.items():
     if key not in ix: print('無い', key); continue
     fr = ix[key]['frames']; amax = max(f[2] * f[3] for f in fr); hm = HMAX.get(name); fr = [f for f in fr if not hm or f[3] < hm]; amax = max(f[2] * f[3] for f in fr); c = [f for f in fr if f[2] * f[3] >= 0.6 * amax]; f = max(c, key=lambda f: (f[6], f[2] * f[3]))
-    im = left(name, Image.open('assets/original/sprites/%s.png' % key).convert('RGBA').crop((f[0], f[1], f[0] + f[2], f[1] + f[3])))
+    if name in PICK: f = fr[PICK[name]]
+    im = Image.open('assets/original/sprites/%s.png' % key).convert('RGBA').crop((f[0], f[1], f[0] + f[2], f[1] + f[3])); ox, oy = AT.get(name, f[4:6])
+    im = left(name, im if name in RAW else centered(im, ox, oy, name in FEET))
     b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size, '見た回数', f[6])
 json.dump(art, open('assets/original/art.json', 'w'))
 if len(sys.argv) > 1:

@@ -17,5 +17,4 @@ for f in range(4000):
     if t0 is None: t0 = f if r(0x14CA) & 0xFFFF == 0x8A92 else None; continue
     if f - t0 == 372: break
 bg = bgmap(e.save(), 1)[0]; a = np.roll(bg, 8, 0)[:112, :408].copy(); a[80:, 384:] = 0   # 右下の 3 ますは、奥の面の置き場に残った別の絵（動いている間の画面には出ない）
-Image.fromarray(a).save(D + 'frames/s12ship.png'); art = json.load(open(D + 'art.json')); o = io.BytesIO(); Image.fromarray(a).save(o, 'PNG', optimize=True)
-art['vx_s12ship'] = 'data:image/png;base64,' + base64.b64encode(o.getvalue()).decode(); json.dump(art, open(D + 'art.json', 'w')); print('艦', a.shape)
+Image.fromarray(a).save(D + 'frames/s12ship.png'); print('艦', a.shape)   # このあと tools/add_vscene_art.py
