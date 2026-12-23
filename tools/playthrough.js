@@ -32,7 +32,7 @@ const GOAL = {
   'v:5': (deck = (w, dy) => { const d = w.st.deck.box, s = w.st; return [Math.min(s.mx((d[0] + d[1]) / 2), s.camL + 200), s.my(d[2]) + dy]; }) => [wait(s => [512, 100], s => s.deck && s.deck.stop), w => { const q = deck(w, -50); return near(w, ...q) || q; }, w => deck(w, 10)],   // 甲板の上へ回ってから降りる
   'v:7': () => [kill(e => e.k7 === 0x30, [5512, 200]), go(7900, 580)],
   'v:17': () => [wait(() => [150, 1430], (s, w) => w.fly), 'gun', 'lock', 'core'].map(k => typeof k === 'string' ? w => { const e = w.st[k]; return e.hp <= 0 || e; } : k),
-  'v:10': () => [wait(s => s.worm && s.worm.hp > 0 ? s.worm : s.f % 1200 < 600 ? [488, 180] : [600, 200], s => s.wormDead), go(392, 300, 30), go(3960, 385, 40), go(4060, 385, 40), go(4400, 290)],
+  'v:10': () => [go(345, 108, 40), wait(s => s.worm && s.worm.hp > 0 ? s.worm : s.f % 1200 < 600 ? [488, 180] : [600, 200], s => s.wormDead), go(392, 300, 30), go(3960, 385, 40), go(4060, 385, 40), go(4400, 290)],
   'v:11': () => [kill(type('v11gun')), kill(type('v11boss'))],
   'l:1': () => [kill(type('lyship'), [3400, 380])],
   'l:2': () => [wait(() => [4780, 600], s => s.land && s.land.door === 2), wait(s => [s.mx(s.land.x) - 60, s.my(s.land.y) - 20], () => false)],
