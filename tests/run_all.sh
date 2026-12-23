@@ -170,6 +170,7 @@ echo "== レイノス2 の武器（表の全部。間・込め直し・1 回の�
 need vscenes; echo "== レイノス2 の誘導弾・続く爆発・武器ごとの画面の倍率（検証 296・297.3）"; node l2_missiles.js
 echo "== ヴァルケンの武器（検証 316・319・320。試作 354）"; node valken_weapons.js
 need leynosdata; echo "== レイノスの武器（検証 321。試作 357）"; node leynos_weapons.js
+need leynosdata; echo "== レイノスの装備 ARMOR・SHIELD の耐久と重さ（設計の見直し 125）"; node leynos_gear.js
 echo "== レイノスの爆発の傷（検証 322・323。試作 359）"; node leynos_blast.js
 need vscenes leynosdata; echo "== 敵の攻撃が、だれに当たるか：味方・盾・自機の誘導弾・自機（検証 414。試作 452）"; node who_hit.js
 echo "== 触れる判定：物の箱・点と、自機の体の形（設計の見直し 70）"; node touch.js

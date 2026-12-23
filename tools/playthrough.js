@@ -19,7 +19,7 @@ const later = new Map(), miss = new Map(), next = (w, is = () => true) => foes(w
 const grav = w => w.fly ? 0 : S.getG();   // 噴射で飛ぶ間（w.fly。場面 17）は、無重力の面と同じ操縦
 const go = (x, y, r) => w => near(w, x, y, r) || [x, y], wait = (at, f) => w => !!f(w.st, w) || at(w.st, w), kill = (is, to) => { let met = 0; return w => { const e = next(w, is); if (e) met = 1; return e || (met ? true : to || null); }; };
 const type = t => e => e.type === t || e.kind === t || e.h === t;
-const GEAR = { l2: ['MGX-1000', 'ASR-19C', 'SG-V6S'] };   // 目的のある面のレイノス2 の装備：強い物を選んで来たとする（始めの MG-120 は、装甲の厚い敵に 1 発 0〜1 しか入らない）
+const GEAR = { l2: ['MGX-1000', 'ASR-19C', 'SG-V6S'], ...(process.env.GEAR_L && { l: process.env.GEAR_L.split(',').map(Number) }) };   // 目的のある面のレイノス2 の装備：強い物を選んで来たとする（始めの MG-120 は、装甲の厚い敵に 1 発 0〜1 しか入らない）。レイノスは、環境変数 GEAR_L に枠の並び（例 1,15,16,16,16,16）を渡すと、その装備で動かす（設計の見直し 125）
 const ahead = back => { const seen = new WeakSet(); return (e, w) => { const d = e.x - w.m.x, r = seen.has(e), on = d > (r ? -back : 0) && d < (r ? 80 : 60); seen[on ? 'add' : 'delete'](e); return on; }; };   // 前の 60 m の敵だけを追う。追い始めた敵は、前は 80 m、後ろは back m まで追う（境目で行き先が入れかわり続けないように）
 const GOAL = {
   'v:0': () => [kill(type('boss1'), [5400, 540])],
@@ -92,7 +92,7 @@ function pilot(w, H, steps) { const m = w.m, K = steps && { n: 0, foe: null, at:
     if (K && K.duck && !K.foe && m.dbg.sup && Math.abs(K.at[0] - m.x) < 15) { o.crouch = true; o.dash = o.jump = o.jumpPressed = false; if (Math.abs(K.at[0] - m.x) < 3) o.mx = 0; }   // やり過ごす所では、床にいる間しゃがむ
     if (K && K.duck && !K.foe) o.fire = false;   // 撃つ反動で、くぼみの外へ流されない
     return o; }; drive.n = () => K ? K.n : ''; return drive; }
-function run(id, way, late = 0) { const w = play(id, GOAL[id] && { gear: GEAR }), T = GM.STAGES[id], K = GOAL[id], drive = pilot(w, WAY[way] || WAY.右, K && K()), full = w.m.hpMax * 1000; w.m.hp = full; if (w.m.wv && w.m.wv.lv && +id.slice(2) >= 4) w.m.wv.lv[0] = 3;   /* ヴァルケンの場面 4 からは、バルカンを育て切って来たとする（拾える P はそこまでに足りる） */ let f = 0, err = '', end = ''; const at = [];
+function run(id, way, late = 0) { const w = play(id, (GOAL[id] || process.env.GEAR_L) && { gear: GEAR }), T = GM.STAGES[id], K = GOAL[id], drive = pilot(w, WAY[way] || WAY.右, K && K()), full = w.m.hpMax * 1000; w.m.hp = full; if (w.m.wv && w.m.wv.lv && +id.slice(2) >= 4) w.m.wv.lv[0] = 3;   /* ヴァルケンの場面 4 からは、バルカンを育て切って来たとする（拾える P はそこまでに足りる） */ let f = 0, err = '', end = ''; const at = [];
   const A = w.m.wv || {}, res = Object.keys(A.ws || {}).map(k => [A.ws[k], A.ws[k].res ? 'res' : 'mag']), ammo = (A.n && A.n.length ? Array.from(A.n).map((v, i) => [A.n, i]) : res).concat('ms' in A ? [[A, 'ms']] : []).map(([o, k]) => [o, k, o[k]]);   // 弾の残り（レイノスは n、レイノス2 は予備 res か、予備の無い武器は mag、ヴァルケンは ms）
   try { for (; f < LIM; f++) { const m = w.m; frame(w, f < late ? {} : drive()); if (m.hp > 0) m.hp = full; for (const [o, k, v] of ammo) o[k] = v; if (!isFinite(m.x + m.y + m.th)) { end = '位置が数でない'; break; } if (f % 1800 === 0) at.push(w.st.mx ? Math.round(w.st.mx(m.x)) + ',' + Math.round(w.st.my(m.y)) + (drive.n ? '#' + drive.n() : '') : '');
     const r = GM.after(w); if (r) { end = r.to ? '次へ ' + r.to : r.end ? '終わり' : '失敗（' + w.over.why + '）'; break; } } } catch (e) { end = '例外'; err = String(e.stack).split('\n').slice(0, 3).join(' / '); }
