@@ -4,7 +4,7 @@ const { play, frame } = require('./world.js');   // 画面と同じ道で世界�
 const T = VS.kit.l2t, P = S.PXM;
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 const run = (w, n, f, k = 1) => { const m = w.m; for (let i = 0; i < n; i++) { for (let j = 0; j < k; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60 / k); VS.cam(w); VS.step(w, 1 / 60 / k); } m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
-const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
+const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return { w, s }; };
 // 1. 車の装甲（検証 29.2 の例）：威力 233 の種類 0 は ほかの車 14・先頭 7、威力 3966 は 276・184
 { const f = (pw, a) => S.armDmg(pw, 0, T.L2AR.en[a]); const got = [f(233, 29), f(233, 28), f(3966, 29), f(3966, 28)];
   say(got.join() === '14,7,276,184', '車の装甲：威力 233 → 小さい車 ' + got[0] + '・先頭 ' + got[1] + '、威力 3966 → ' + got[2] + '・' + got[3] + '（原作 14・7・276・184）'); }
