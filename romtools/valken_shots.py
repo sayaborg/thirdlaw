@@ -128,4 +128,6 @@ if __name__ == '__main__':
     strip('v3frag', [one(P['st_s3_k46'], v, 4) for v in FIRE for _ in range(8)])   # ステージ3 の天井から落ちる物のかけら（$82:BF04。同じ表を 1 コマ 8 f）
     #  箱の中身（$82:E0FC：語は表 $83:CDD9 と、武器 0x30A6。時計の 4 f ごとに色の組を替える。試作 427）
     [strip('vit' + k, [one(P['st_s3_k46'], v ^ c) for c in (0, 0x200) for _ in range(4)]) for k, v in (('H', 0x3084), ('P', 0x3086), ('W', 0x30A6))]
+    #  ステージ3 の吹き飛ぶ人（種類 48 副番号 8。解析 85）：立っている間の語 0x2B20（実：st_s3_boss の物の枠）と、飛ばされてからの 0x2B28（ひな形 $83:AC6D）。弾ではないので場面の絵の所へ置く
+    [one(P['st_s3_k46'], v).save(os.path.join(ROOT, 'sprites', 'scene3', n + '.png')) for n, v in (('blow48', 0x2B20), ('blow48fly', 0x2B28))]
     own(e); jet(e)
