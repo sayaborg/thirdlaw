@@ -1,0 +1,15 @@
+st_after11b.bin  088E ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 437 256 風 18488 33613
+st_next_after11.bin  088E ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 1280 256 風 2616 60941
+st_s0_open.bin  17BC ['FFFF', '0200', 'FFFF', 'FFFF', '0028'] 送り 0 0 風 0 0
+st_s3_dome.bin  17BC ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 1057 750 風 291 0
+st_s3_dome2.bin  17BC ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 1534 750 風 291 0
+st_s3_landed.bin  17BC ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 993 194 風 291 0
+st_s3_rail.bin  17BC ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 386 346 風 291 0
+st_s5_play.bin  17F6 ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 0 0 風 65408 4
+st_sc02_11.bin  17BC ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 198 0 風 261 0
+st_sc02_15.bin  17BC ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 827 0 風 291 0
+st_sc02_19.bin  17BC ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 1132 0 風 291 0
+st_sc02_23.bin  17BC ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 1437 0 風 291 0
+st_sc02_7.bin  17BC ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 0 0 風 36 0
+st_sc11_guns_shot.bin  088E ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 330 256 風 30280 17059
+st_sc11_play.bin  088E ['FFFF', 'FFFF', 'FFFF', 'FFFF', '0008'] 送り 247 256 風 39304 29467

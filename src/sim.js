@@ -802,16 +802,38 @@ function stepLoose(w, dt) { w.loose = w.loose.filter(o => { if (o.life != null &
   if (o.light || o.fly) { const a = w.air, f = o.fly; if (f) { o.vx += f[0] * dt; o.vy += f[1] * dt; } else { o.vx = a ? a.vx : 0; o.vy = a ? a.vy : 0; } o.x += o.vx * dt; o.y += o.vy * dt; return o.keep || !awayGone(w, o); }
   const v = o.vy, on = looseStep(o, o.lo, dt); if (on) o.down = (o.down || 0) + dt * 60; if (on && o.burst) { w.m.ev.push(['boom', o.x, o.y]); return false; } if (on && o.hop != null) { if (!o.hop) return false; o.vy = -v * o.hop; o.hop = 0; } return o.keep || !awayGone(w, o); }); }
 // 描くだけの小さい物を 1 つ出す：絵 pic、[横, 縦] の半分 [m]、位置、命 life f（省くと、居られる範囲を出るまで）、ほかの欄 q。居られる範囲の外では出さない
-//  散らばりは遊びの乱数 rnd を使わず（出しても遊びが変わらないように）、出した数から作る並び scatter（0〜1 の、偏りの少ない数 3 つ）で決める
+//  散らばりは遊びの乱数 rnd を使わず（出しても遊びが変わらないように）、出した数から作る並び scatter（0〜1 の、偏りの少ない数 5 つ）で決める
 //  動き：下の端 lo を渡した物は、重さで落ちて床に着く。light は空気といっしょに、fly は決まった加速で。どれも無ければ、出た時の速さのまままっすぐ進む
 function fleck(w, pic, half, x, y, life, q = {}) { const o = { pic, fr: 0, face: 1, th: 0, hb: pxBoxes(half, 1), x, y, vx: 0, vy: 0, ...(life && { life: life / 60 }), ...(q.lo == null && !q.light && { fly: [0, 0] }), ...q }; if (!awayGone(w, o)) w.loose.push(o); }
-function scatter(w) { const n = w.scatN = (w.scatN || 0) + 1; return [0.7548777, 0.5698403, 0.4142136].map(q => n * q % 1); }
+function scatter(w) { const n = w.scatN = (w.scatN || 0) + 1; return [0.7548777, 0.5698403, 0.4142136, 0.6180340, 0.7320508].map(q => n * q % 1); }
+// 決まった間ごとに置く飾り（尾・煙・火の粉）は、行 1 つで書く。原作のヴァルケンの共通の処理 $84:9D33 の行と同じ形（検証 504.3）を、3 作品で使う（設計の見直し 124）。
+//  行の欄（単位は作品の px と f。縦は上が ＋）：pic 絵、every 何 f ごとか（無ければ毎 f）、on その中の何 f 目か（並びなら、そのどれでも。無ければ 0）、r 絵の半分、x・y ずれ、vx・vy 速さ、a［横, 縦］加速、life 命の f（0 は居られる範囲を出るまで）、run 1 f に送るコマ、
+//   fr 絵の種類の数（散らばりで 1 つ選ぶ）、flip 1：左右を散らばりで返す、in 1：ずれた所から元の点へ集まって消える、stop 1：横の速さが命の終わりに 0 になる、ほかの欄（lo 下の端 px・hop・light）は fleck と同じ意味
+//   x・y・vx・vy は、数 1 つ（決まった値）・[下, 上]（その間で散る）・{ of: [値…] }（並びの 1 つ）
+//  trail(w, 行, n, x, y, q)：数え n が行の間に当たれば、点 (x, y) [m] から 1 つ置く。q：fleck へ渡す、その時だけの欄
+function trail(w, R, n, x, y, q = {}) { if (![].concat(R.on || 0).includes(Math.floor(n) % (R.every || 1))) return; const { px, fps } = GAME_U[w.game], V = px * fps, u = scatter(w), at = (v, t) => v === undefined ? 0 : typeof v === 'number' ? v : v.of ? v.of[Math.floor(t * v.of.length)] : v[0] + (v[1] - v[0]) * t;
+  const dx = at(R.x, u[0]), dy = at(R.y, u[1]), [ax, ay] = R.a || [0, 0], life = R.in && ax ? Math.sqrt(-2 * dx / ax) : R.life; let vx = at(R.vx, u[2]), vy = at(R.vy, u[3]); if (R.in) { vx = ax ? 0 : -dx / life; vy = -dy / life; }
+  fleck(w, R.pic, [R.r * px, R.r * px], x + dx * px, y + dy * px, life, { puff: 1, ...(R.run && { run: R.run }), ...(R.fr && { fr: Math.floor(u[4] * R.fr) }), ...(R.light && { light: 1 }), ...(R.flip && { face: u[4] < 0.5 ? 1 : -1 }), ...(R.hop !== undefined && { hop: R.hop }), vx: vx * V, vy: vy * V,
+    ...(R.lo !== undefined ? { lo: R.lo * px } : !R.light && { fly: [(R.stop ? -vx / life : ax) * V * fps, ay * V * fps] }), ...q }); }
 // 飛びちるかけら（表 GAME_U の欄 chip。レイノス2 $06036E08・$06036E00。プ。試作 543・544）を 1 つ：元の速さに、横は両側へ・縦は上へ v px／f までを足す。無重力では縦も両側へ。
 //  life f で終わり、地面に着いても消える。kinds：絵の種類。tail：引く煙。散り方は飾りなので scatter の数 3 つから
 function chipOf(w, x, y, vx, vy, tail, [a, p, q] = scatter(w)) { const { px, chip: K } = GAME_U[w.game], V = px * 60, up = G === 0 ? 2 * p - 1 : 0, r = K.half * px;
   fleck(w, K.pic, [r, r], x, y, K.life, { fr: Math.floor(q * K.kinds), lo: r, hop: 0, tail, spin: -K.spin / 1024 * 2 * Math.PI * GAME_U[w.game].fps, vx: vx + (2 * a - 1) * K.v * V, vy: vy + (q * K.kinds % 1 + up) * K.v * V }); }
 // ふつうの爆発（絵の指定 art の無い行）からは、one 回に 1 回、煙を引いて飛ぶ
 function chipBoom(w, b) { const K = GAME_U[w.game].chip, V = b.B.px * 60; if (!K) return; const [a, p, q] = scatter(w); if (p * K.one < 1) chipOf(w, b.x, b.y, b.vx * V, b.vy * V, K.tail, [a, p * K.one, q]); }
+// 飛ぶ物の尾：弾の絵の名前（弾 w.shots・離れた物 w.loose の art）か、物の欄 tail → 飾りの行。毎 f trails が、いま居る所に置く
+//  行の欄（上のほかに）：back 出る所を、進む向きの何 px 後ろに置くか、away 進む向きと反対へ動く速さ、vac 宇宙の任務（面の状態の欄 vac）での絵、swing 32 f ごとに横へ行き来する px
+//  ヴァルケンの跡は $84:9AAD・$84:8BAA。レイノス2 の誘導弾は 4 f と 3 f を交互に、その場に残る（$06021B0A。検証 391.2。l2w18〜1A は自機、l2msl〜l2msl2 は敵。敵の大きい 2 つの後ろの長さは【推定】）。レイノスの落ちる残骸（$53C4・$57DC・$3376）は、まん中と swing px 右を行き来する。レイノスの MISSILE は煙を出さない（$7072。プ）
+const L2SMOKE = { pic: 'l2smoke', vac: 'l2smokeb', r: 8, every: 7, on: [0, 4], life: 14, run: 1 }, LSMOKE = { pic: 'lsmoke', r: 16, every: 8, life: 12, run: 1 };
+const TRAIL = { vmis: { pic: 'vmistail', r: 8, every: 2, away: 3, life: 12, run: 1 }, vnap: { pic: 'vnaptail', r: 16, every: 2, x: [-16, 16], y: [-16, 16], life: 16, run: 1 },
+  l2w18: { ...L2SMOKE, back: 8 }, l2w19: { ...L2SMOKE, back: 12 }, l2w1A: { ...L2SMOKE, back: 16 }, l2msl: { ...L2SMOKE, back: 8 }, l2msl1: { ...L2SMOKE, back: 15 }, l2msl2: { ...L2SMOKE, back: 16 }, l2trail: { ...L2SMOKE, every: 4, on: 0 },
+  lycarry: { ...LSMOKE, swing: 50 }, lyfly: { ...LSMOKE, swing: 16 }, lyu_lower: { ...LSMOKE, swing: 16 } };
+// 弾の絵の向き：噴射で進む弾は噴射の向き、ほかは進む向き
+const shotAng = (w, s) => s.artAng !== undefined ? s.artAng : s.pm && s.h !== undefined ? s.h : Math.atan2(s.vy, s.vx - (w.refVx || 0));
+function trails(w) { const c = clockOf(w); if (w.trailC === c) return; w.trailC = c; const { px, fps } = GAME_U[w.game], vac = w.st && w.st.vac;
+  const put = o => { const R = TRAIL[o.tail || o.art]; if (!R) return; const n = Math.floor(o.age === undefined ? c : o.age), a = shotAng(w, o), cs = Math.cos(a), sn = Math.sin(a), b = (R.back || 0) * px, v = (R.away || 0) * px * fps;
+    trail(w, R, n, o.x - cs * b + (n & 32 ? R.swing || 0 : 0) * px, o.y - sn * b, { ...(vac && R.vac && { pic: R.vac }), ...(v && { vx: -cs * v, vy: -sn * v }) }); };
+  w.shots.forEach(put); w.loose.slice().forEach(put); for (const e of w.enemies) if (e.tail && !e.dead) put(e); }
 // 物 e を、w.loose の 1 つとして置く時の、体の置き場：位置・下の端・向き
 function bodyAs(e, vx, vy) { const b = e.w && e.w.m, y = b ? b.y : e.y; return { x: e.x, y, th: 0, vx, vy, lo: b ? b.y - footAt(b) : -enBox(e)[1], face: e.face || -1 }; }
 // 背負う噴射器（m.pack。ヴァルケン場面 7 の終わりに付き、場面 8 の間、場面 9 で切り離すまで）
@@ -1854,11 +1876,34 @@ function stepShots(w, fr, dt) {
     if (dead && (s.hit || wall)) shotBurst(w, s);   // 命が尽きた弾と画面の外で消えた弾は爆発しない
     if (dead) w.shots.splice(i, 1);
   }
-  stepBlasts(w); stepLoose(w, dt);
+  stepBlasts(w); stepLoose(w, dt); trails(w);
   // アイテム：320 フレームで消える。機体が触れると取る。中身は armsPick（ヴァルケンの武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる）
   const footY = Math.min(m.feet[0].y, m.feet[1].y);
   for (let i = w.items.length - 1; i >= 0; i--) { const it = w.items[i]; stepItem(it, dt);
     if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { onBody, inSea, splash, isAfar, clashMe, footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
+  onBody, inSea, splash, isAfar, clashMe, footAt, e7d3, packPush,
+  PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist,
+  VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
+  chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText,
+  note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
+  wreckOf, velOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
+  itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot,
+  vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe,
+  pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
+  felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
+  shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo,
+  chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
+  armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
+  B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
+  setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
+  knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN,
+  L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
+  KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt,
+  groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd,
+  perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyBox,
+  setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
+  CANNON, DMGJ,
+};

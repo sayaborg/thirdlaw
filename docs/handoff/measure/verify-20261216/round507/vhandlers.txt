@@ -1,0 +1,11 @@
+A9D0 boss_real 0 絵の表 0000
+AE44 s2_k28 0 絵の表 0000
+B060 s2_bossarea 0 絵の表 0000
+B060 s2_right_bot 0 絵の表 A6F5
+B060 s2_right_top 0 絵の表 A6C3
+CB84 sc09_late 0 絵の表 0010
+CC6B sc10_k5C 120 絵の表 0000
+DC8A sc11_11 0 絵の表 0000
+DC8A sc11_15 0 絵の表 0000
+DC8A sc11_7 0 絵の表 0000
+E431 sc07_silo 0 絵の表 0000
