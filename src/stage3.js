@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { KINDS, needHp, hpOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, pxBoxes, vKind, vAim, rnd, airK, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { quake, KINDS, needHp, hpOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, pxBoxes, vKind, vAim, rnd, airK, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -288,7 +288,7 @@ const S3 = (function () {
       if (b === L.band) { L.t--; if (L.t >= 0) return; }
       if (s.camL >= 1280) return;
       L.band = b; L.t = LANE_WAIT; if (!b) return;
-      L.ms = { x: s.X(s.camL + 464), y: s.Y(b) }; return;
+      L.ms = { x: s.X(s.camL + 464), y: s.Y(b) }; A.quake(w);   /* $84:BA07 */ return;
     }
     const o = L.ms; o.x -= 4 * PX;
     const at = q => A.boxAt(o, A.pxBoxes(q, PX)[0]), nose = at(LANE.nose), body = at(LANE.body);

@@ -165,7 +165,8 @@ const LS = (function () {
   //  くじ（原作 $BFE6）：機体・別の種類／なし／跳ねて飛ぶ敵／降りてくる味方／飛ぶ味方／残りは運ぶ機体
   const S5 = { allyX: 808, touch: 21, ace: 7168, hold: 3584 };   // 味方の位置：地図の横 808・縦 672（原作 $AD94 ［プログラムのみ］。実測の「画面が横 616 まで進むと触れる」と合う）
   SC['5'] = {
-    start(s, w) { const x = s.X(S5.allyX); s.wait = K.suitO({ type: 'lyallyd', art: 'lyu_wait', pset: 'lyallyd', ally: 1, inv: 1, ls: 1, fix: 1, x, y: A.groundAt(x, s.Y(s.camT)), ...hpL(12), ptype: 11, face: 1, col: '#b09050' }); w.enemies.push(s.wait); },
+    start(s, w) { const x = s.X(S5.allyX); s.wait = K.suitO({ type: 'lyallyd', art: 'lyu_wait', pset: 'lyallyd', ally: 1, inv: 1, ls: 1, fix: 1, x, y: A.groundAt(x, s.Y(s.camT)), ...hpL(12), ptype: 11, face: 1, col: '#b09050',
+      pilot: (w2, q, em) => ({ mx: 0, jump: false, ax: em.x + (s.met ? em.facing : s.f >> 6 & 1 ? 1 : -1) }) }); w.enemies.push(s.wait); },
     lot(s, w, r) { if (!(r & 1)) return K.spawn(w, s, 'suit2'); r >>= 1; if (!(r & 1)) return null; r >>= 1; if (!(r & 1)) return hopper(w, s); r >>= 1;
       if (!(r & 1)) return K.ally(w, 'lyallyd', K.lotPx(s, 'ally'), s); r >>= 1; if (!(r & 1)) return flyAlly(w, s); return K.spawn(w, s, 'carry'); },
     tick(s, w) { const m = w.m, a = s.wait;

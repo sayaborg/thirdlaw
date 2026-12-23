@@ -53,3 +53,6 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
   for (let f = 0; f < 300; f++) { calm(w, s); w.enemies = [e]; put(w, e.x + 90 * PX, e.y); w.m.vx = w.m.vy = 0; frame(w, {}); for (const q of w.shots) if (!seen.has(q)) { seen.add(q); c++; } }
   return c; });
   say(n.every(c => c >= 8 && c <= 10), '4b の据えつけの砲 2 種が 300 f に撃つ数：' + n.join('・')); }
+// 5 面目の待つ味方は 64 f ごとに向きを変える（$4298：時計の 6 ビット目。プ。試作 457）
+{ const w = play('l:5', { enter: false }), a = w.st.wait, at = []; w.ghost = 1; let p = 0; for (let f = 0; f < 330; f++) { calm(w, w.st); frame(w, {}); if (a.face !== p) { at.push(f); p = a.face; } }
+  say(at.join() === '0,64,128,192,256,320', '5 面目の待つ味方が向きを変えた f：' + at.join('・') + '（原作 64 ごと）'); }
