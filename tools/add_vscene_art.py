@@ -54,6 +54,22 @@ for name, key in M.items():
     im = Image.open('assets/original/sprites/%s.png' % key).convert('RGBA').crop((f[0], f[1], f[0] + f[2], f[1] + f[3])); ox, oy = AT.get(name, f[4:6])
     im = left(name, centered(im, ox, oy, name in FEET))
     b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size, '見た回数', f[6])
+# 自機の色の組が替わる場面（試作 520）：場面 4・5・17（大気圏のそばの戦い）は、自機の色の組 0（手前）と 1（奥の脚）が、どちらも赤い組に替わる（実機の CGRAM）。替えた絵を skin_<場面の表の欄 skin>_<もとの名前> で足す（画面は、あればそちらを描く）
+sys.path.insert(0, 'romtools')
+from snesgfx import parse2
+cols = lambda st: [tuple((v >> k & 31) * 8 for k in (0, 5, 10)) for v in parse2(open('assets/original/romdata/states/%s.bin' % st, 'rb').read())['cg'][128:160]]
+for k in [k for k in art if k.startswith('skin_')]: del art[k]
+for skin, st in {'red': 'st_s4_at_1304_920'}.items():
+    A, B = cols('st_s3_k46'), cols(st); assert any(B[1:])
+    for name in ['torso', 'torsoShield', 'armA', 'armB'] + [p + s for p in ('thigh', 'shin', 'foot') for s in 'nf'] + ['vx_shot_vvul%d' % k for k in (1, 2, 3)] + sorted(k for k in art if k.startswith('vx_shot_vpu')):
+        P = 16 if name in ('thighf', 'shinf', 'footf') else 0; to = {}
+        for i in range(1, 16): to.setdefault(tuple(c >> 3 for c in A[P + i]), B[P + i])
+        im = Image.open(io.BytesIO(base64.b64decode(art[name].split(',')[1]))).convert('RGBA'); px = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                c = px[x, y]
+                if c[3]: px[x, y] = (*to.get(tuple(v >> 3 for v in c[:3]), c[:3]), c[3])
+        b = io.BytesIO(); im.save(b, 'PNG'); art['skin_%s_%s' % (skin, name)] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 json.dump(art, open('assets/original/art.json', 'w'))
 if len(sys.argv) > 1:
     W = sum(i.width + 4 for _, i in picks); H = max(i.height for _, i in picks); S = Image.new('RGB', (W, H), (60, 40, 80)); x = 0

@@ -14,6 +14,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 
 X = lambda v: (v, v ^ 0x4000)   # 毎 f 左右を返す（ふつうの弾の処理 $82:A550・A535・A54B）
 Y = lambda v: (v, v ^ 0x8000)   # 毎 f 上下を返す（$82:CBA3・A594）
 SHOTS = {
+    # 画面を下から上へ流れる火の粉（$82:C932。語の表 $83:B199・C089・C093。試作 520）：場面 4 と場面 5
+    'v04ember': ('st_s4_at_1304_920', (0x3D8E, 0x3DCE, 0x3DEE, 0x3DCE), 1), 'v05emberA': ('st_s5_play', (0x2DC0, 0x2DC2, 0x2DA6, 0x2D86), 1), 'v05emberB': ('st_s5_play', (0x2DE8, 0x2DC8, 0x2DEA, 0x2DCA), 1),
     # 飾り（試作 494）：ステージ1 の集まる火花（$84:983E）、場面 4 の橋げたの板（$83:AACD。右の端・骨の向き 2 通り）、場面 16 の伸びる柱（$82:FA23。段・下の端）、場面 13 の煙（$83:C576。1 コマ 2 f）
     'vlaunch': ('st_s2_gate', (0x24A8, 0x64A8, 0x24AA, 0x64AA) * 2 + (0x24AC, 0x64AC), 2),   # 打ち出しの煙 $82:B7B7（作る所 $84:8501、コマの表 $83:8B41）
     'v1mote': ('st_v2', (0x24AE,), 16), 'v2glow': ('st_s2_gate', (0x2DC0, 0x2DC2, 0x2DC4, 0x2DC6, 0x2DC8, 0x2DCA, 0x2DCC, 0x2DCC, 0x2DCC), 1), 'v4girder': ('st_s4_at_1112_1656', (0x2D8C, 0x2D6A, 0x6D6A), 1), 'v16col': ('st_sc16_play', (0x394E, 0x396E), 1), 'v13smoke': ('st_sc13_play', (0x3540, 0x3540, 0x3540, 0x3542, 0x3542, 0x3560, 0x3560, 0x3562), 2),
@@ -170,6 +172,35 @@ def sky7(e):
     for f in range(602): e.step(['A'] if rd(0x1B7A) and f % 16 < 3 else [])
     P = parse2(e.save()); im = Image.new('RGBA', (64, 64)); [im.paste(one(P, v, 4), (x, 16)) for v, x in ((0x2B40, 0), (0x2B44, 32))]; strip('v7cloud', [im]); strip('v7flak', [one(P, v) for v in (0x314E, 0x316E, 0x314C, 0x316C)])
 
+def sky6(e):
+    """場面 6 の空のシャトル（試作 521。$82:D614・D623。検証 475.2）。st_s6_start の VRAM。組は $83:C12F（機体）と $83:C137（機体と炎）を 1 f おき。炎の点滅は半分の濃さ【案】。v6shut：コマ 0 降りる間・1 昇る間（80×80 px、まん中が物の位置）。v6let：離れて行く小さい物（$82:D65D）。"""
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s6_start.bin'), 'rb').read()); rd = lambda a: struct.unpack_from('<H', bytes(e.ram()[0x7E0000]), a)[0]
+    for f in range(2600):
+        if rd(0x19D0) & 255 == 6 and rd(0x19C2) == 500: break
+        e.data.memory.assign(0x7E14D4, '<u2', 250); e.step(['A'] if rd(0x1B7A) and f % 16 < 3 else [])
+    P = parse2(e.save()); L = []
+    for fire in (0, 1):
+        im = Image.new('RGBA', (80, 80))
+        for v, x, y in ((0x3DCC, -16, -5), (0x3DCE, 0, -5)) + (((0x3DEC, -40, 7), (0x3DEE, -24, 7)) if fire else ()):
+            g = one(P, v)
+            if y > 0: g.putalpha(g.split()[3].point(lambda a: a // 2))
+            im.alpha_composite(g, (40 + x, 40 + y))
+        L.append(im)
+    strip('v6shut', L); strip('v6let', [one(P, 0x3DCA)])
+
+def room15(e):
+    """場面 15（大統領の部屋。試作 520。物の表 $83:C5DC）の、描くだけの物。st_sc15_s15 の時計 60 の VRAM。語は表のまま。
+    v15man：机と人（組 $83:C674 の 9 行：机 0x2922 が左、体が右。32×32 px、まん中が物の位置）。v15lamp：明かり（$82:D91D。0x2928 と 0x292A を 1 f おきに替える。点滅は目にきついので、2 つの平均の色 1 枚【案】）。
+    v15rubA・v15rubB：がれき（$82:D924 の 16×16、$82:D928 の 32×32）。v15frag：飛びこんだ時に散るかけら（$82:9E2B）。"""
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc15_s15.bin'), 'rb').read()); rd = lambda a: struct.unpack_from('<H', bytes(e.ram()[0x7E0000]), a)[0]
+    for f in range(1100):
+        if rd(0x19D0) & 255 == 15 and rd(0x19C2) == 60: break
+        e.step(['A'] if rd(0x1B7A) and f % 16 < 3 else [])
+    P = parse2(e.save()); M = []
+    for k in range(9): im = Image.new('RGBA', (32, 32)); im.paste(one(P, 0x2922), (0, 8)); im.paste(one(P, 0x2900 + 2 * k if k < 8 else 0x2920), (16, 8)); M.append(im)
+    a, b = (np.array(one(P, v)).astype(int) for v in (0x2928, 0x292A)); on = a[..., 3:] + b[..., 3:]; c = (a[..., :3] * a[..., 3:] + b[..., :3] * b[..., 3:]) // np.maximum(on, 1)
+    strip('v15man', M); strip('v15lamp', [Image.fromarray(np.dstack([c, np.minimum(on, 255)]).astype(np.uint8))]); strip('v15rubA', [one(P, 0x2940)]); strip('v15rubB', [one(P, 0x2924, 4)]); strip('v15frag', [one(P, 0x292C)])
+
 def own(e):
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_k46.bin'), 'rb').read()); cg = parse2(e.save())['cg']; [punch(e, lv, cg) for lv in (1, 2, 3)]
     for lv, v in VUL.items():
@@ -221,4 +252,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e)
+    own(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e)
