@@ -1,13 +1,14 @@
 // 転倒の表（設計の見直し 97）：面ごとに、敵と味方の機体が倒れた回数（起き上がり getup が始まった回数）と、倒れ始めの様子を数える。
 //  自機は無敵・撃たない。動かし方は 8 通り（右へ・左へ・止まる・行ったり来たりを、軽く跳びながらと跳ばずに）。
 //  様子：胴の傾きが 0.9 rad をこえた時に、壁＝胴が壁に触れていた、着地＝足が着いてから 0.5 秒以内、宙＝足が浮いて 0.2 秒より長い、床＝ほか。最近 1 秒に弾か爆発を受けていれば「傷」を付ける
-//  使い方：node tools/fall_table.js 面 [面 …] [f=3600] [detail]。全部の面は、面の名前を xargs -P で分けて渡す。版を比べる時は ROOT=版の根（絶対の道）
-const R = process.env.ROOT || require('path').resolve(__dirname, '..'), { play, frame } = require(R + '/tests/world.js'), S = require(R + '/src/sim.js');
-const a = process.argv.slice(2), N = +(a.find(q => q.startsWith('f=')) || 'f=3600').slice(2), detail = a.includes('detail'), ids = a.filter(q => q.includes(':'));
+//  n=：通りの数。種が動きに効かない面では 8 通りより増やしても同じ動きになるので、9 通り目からは自機の始めの位置を 2.3 m ずつずらす（設計の見直し 99）
+//  使い方：node tools/fall_table.js 面 [面 …] [f=3600] [n=8] [detail]。全部の面は、面の名前を xargs -P で分けて渡す。版を比べる時は ROOT=版の根（絶対の道）
+const R = process.env.ROOT || require('path').resolve(__dirname, '..'), { play, frame, put } = require(R + '/tests/world.js'), S = require(R + '/src/sim.js');
+const a = process.argv.slice(2), N = +(a.find(q => q.startsWith('f=')) || 'f=3600').slice(2), runs = +(a.find(q => q.startsWith('n=')) || 'n=8').slice(2), detail = a.includes('detail'), ids = a.filter(q => q.includes(':'));
 const PAD = [() => 1, () => -1, () => 0, f => (f / 300 | 0) % 2 ? -1 : 1];
 for (const id of ids) { const T = {}, D = [];
-  for (let r = 0; r < 8; r++) { const w = play(id, { enter: false }), M = new Map(); w.ghost = 1; w.st.seed = 1000 + 7919 * r;
-    for (let f = 0; f < N; f++) { w.m.hp = w.m.hpMax; const j = r < 4; frame(w, { mx: PAD[r % 4](f), jump: j && f % 180 < 40, jumpPressed: j && f % 180 === 0 });
+  for (let r = 0; r < runs; r++) { const w = play(id, { enter: false }), M = new Map(); w.ghost = 1; if (r >= 8) put(w, w.m.x + (r >> 3) * 2.3, w.m.y); w.st.seed = 1000 + 7919 * r;
+    for (let f = 0; f < N; f++) { w.m.hp = w.m.hpMax; const j = r % 8 < 4; frame(w, { mx: PAD[r % 4](f), jump: j && f % 180 < 40, jumpPressed: j && f % 180 === 0 });
       for (const e of w.enemies) { const m = e.w && e.w.m; if (!m || e.hp <= 0) continue;
         let q = M.get(e); if (!q) M.set(e, q = { air: 0, gnd: 0, g: 0, hp: e.hp, hit: -99, x: e.x }); const k = (e.type || '?') + '/' + (e.pset || e.type) + (e.ally ? '（味方）' : ''), t = T[k] || (T[k] = { n: 0, f: 0, fall: 0, why: {} });
         if (!q.on) { q.on = 1; t.n++; } t.f++; if (e.hp < q.hp) q.hit = f; q.hp = e.hp;
