@@ -1,6 +1,6 @@
-# レイノス2：物体の近くに描かれる絵（絵の番地・大きさ・返し）が、時間でいくつあるか（検証 482 章）。使い方：python3 l2picsel.py 状態 処理の番地（始めから 0x900 まで） 広さ px f の数
+# レイノス2：物体の近くに描かれる絵（絵の番地・大きさ・色の組・回して描くか）が、時間でいくつあるか（検証 482 章）。使い方：python3 l2picsel.py 状態 処理の番地（始めから 0x900 まで） 広さ px f の数
 import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-import struct
+import struct, math
 from collections import defaultdict
 from saturn_emu import Sat
 from leynos2_vdp1 import parse, cmds
@@ -17,5 +17,5 @@ for f in range(N):
         if not -40 < sx < 360 or not -40 < sy < 264: continue
         for c in C:
             x = sum(p[0] for p in c['xy']) / 4 - sx; y = sum(p[1] for p in c['xy']) / 4 - sy
-            if abs(x) < R and abs(y) < R: S[(n, '%X' % c['src'], c['w'], c['h'], '%X' % (c['colr'] >> 7), 'かえし' if (c['xy'][1][0] < c['xy'][0][0]) != bool(c['flip'] & 1) else '')].append(f)
-for k, v in sorted(S.items()): print(k, len(v), v[:6])
+            if abs(x) < R and abs(y) < R: S[(n, '%X' % c['src'], c['w'], c['h'], '%X' % (c['colr'] >> 7), 'まわす' if c['xy'][1][0] != c['xy'][0][0] and c['xy'][1][1] != c['xy'][0][1] else '')].append((f, round(math.degrees(math.atan2(c['xy'][1][1] - c['xy'][0][1], c['xy'][1][0] - c['xy'][0][0])))))
+for k, v in sorted(S.items()): print(k, len(v), '角', sorted({q for _, q in v})[:14], '初めの f', v[0][0])
