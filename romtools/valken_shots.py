@@ -147,4 +147,15 @@ if __name__ == '__main__':
         a = one(Q, v); im.paste((0, 0, 0, 0), (64, y, 80, y + 16), a.split()[3])
     for v, y in ((0x6DEC, 65), (0xEDEC, 81)): im.alpha_composite(one(Q, v), (64, y))
     im.save(os.path.join(ROOT, 'sprites', 'scene4', 'oam_boss_arm1.png'))
+    #  場面 7 の飛ぶ機体。2 種類とも、組の部品（語・左上の点・大きさ）を 1 枚に並べる
+    #   種類 34（$82:B7E3）：胴の点は $83:A01E（語 $83:A04A）、撃ち落とされると $83:A02E。爆弾は残りの数だけ（語 $83:A05A、点 $83:A03E）。コマは、落とした数 0〜3 と、撃ち落とされた形の 0〜3
+    #   画面の上下・時間の表で出る機体（$82:B880）：語 $83:A45A、点 $83:A24B
+    Q = P['st_sc07_silo'] if 'st_sc07_silo' in P else P['st_sc07_11']
+    def parts(n, ps):
+        im = Image.new('RGBA', (n, n))
+        for v, x, y, k in ps: im.alpha_composite(one(Q, v, k), (n // 2 + x, n // 2 + y))
+        return im
+    body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
+    strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
+    strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
     own(e); jet(e)

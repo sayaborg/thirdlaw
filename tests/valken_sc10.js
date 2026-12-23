@@ -12,4 +12,9 @@ const only = (w, e) => { const s = w.st; s.todo.forEach(o => { o.done = 1; }); s
   const hits = [], push = []; for (let i = 0; i < 60; i++) { at(w, e.x + 6 * PX, e.y); const d = go(w), v = Math.hypot(w.m.vx, w.m.vy) / VPF; if (d) hits.push([i, Math.round(d)]); if (v > 0.5) push.push([i, v]); }
   const gap = q => [...new Set(q.slice(1).map((p, k) => p[0] - q[k][0]))].join('・');
   say(gap(push) === '8' && push.every(q => Math.abs(q[1] - 1.5) < 0.1) && hits.length === 2 && hits.every(q => q[1] === 16) && gap(hits) === '32', '長い敵：押す間 ' + gap(push) + ' f（原作 8）、押された速さ ' + Math.max(...push.map(q => q[1])).toFixed(2) + ' px／f（原作 1.5）、傷 ' + hits.map(q => q[1]).join('・') + '（原作 16）、間 ' + gap(hits) + ' f（傷のあとの無敵 24 f のあとの、次の 8 の倍数）'); }
+// 5E が出す物：(4088, 728) から右上へ 0.75 px/f。横 4544 から縦だけ止まり、4640 で消える（$82:CAEE。検証 450.1。試作 489）
+{ const w = play('v:10', { enter: false }), s = w.st; w.ghost = 1; s.src5e = s.todo.find(o => o.k === 0x5E); s.t5e = 127; s.todo.forEach(o => { o.done = 1; }); let e = null, at0 = null, top = 1e9, far = 0, flat = null;
+  for (let f = 0; f < 900 && !(e && e.hp <= 0); f++) { frame(w, {}); s.src5e = null; e = e || s.act.find(q => q.k === 0x5F); if (!e || e.hp <= 0) continue; at0 = at0 || [s.mx(e.x), s.my(e.y)]; far = s.mx(e.x); top = s.my(e.y); if (far >= 4544 && flat === null) flat = top; }
+  const good = !!e && e.hp <= 0 && Math.abs(at0[0] - 4088) <= 1 && Math.abs(at0[1] - 728) <= 1 && Math.abs(flat - 263) <= 12 && top === flat && far > 4638 && far < 4640;
+  say(good, '5E の流れる物：出る所 ' + (at0 || []).map(v => v.toFixed(1)) + '（原作 4088, 728）、横 4544 からの縦 ' + (flat || 0).toFixed(1) + '（原作 263）、消える前の横 ' + far.toFixed(1)); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

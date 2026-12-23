@@ -23,8 +23,8 @@ HMAX = {}
 ix = json.load(open('assets/original/sprites/index.json')); art = json.load(open('assets/original/art.json')); picks = []
 for k in [k for k in art if k.startswith('vx_') and not k.startswith('vx_l2_')]: del art[k]   # vx_l2_ はレイノス2 の絵（tools/add_leynos2_art.py）。消さない（試作 122〜129 で消していた誤り。解析 64）
 # ひな形を物の表に書きこんで、その物の絵だけを集めた 1 枚（/home/claude/work/vcap/injcap.py。炎と水の色を除いた。ヴァルケン解析 54）
-FILES = {'s1hole': 'scene0/hole', 'vdeck': 'scene5/ship', 'v6suit': 'scene6/suit_1', 'vboss': 'scene4/oam_boss_body', 'varm': 'scene4/oam_boss_arm1', 'varmfly': 'scene4/oam_boss_arm0', 'v16big': 'scene16/oam_FBF3', 'v7fly': 'scene7/inj_B7E3', 'v16haz': 'scene16/inj_F7FF', 'v8gun': 'scene8/cap_BAC4', 'v8esc': 'scene8/cap_B981', 'v8body': 'scene8/stitch_shuttle', 'v10run': 'scene10/bg2_arm', 'v10drift': 'scene10/pin_CAEE', 'v10hole': 'scene10/collapse_after',
-    **{'v14man%d' % k: 'scene14/run_D961_%d' % k for k in range(6)}, **{'v6arc%d' % k: 'scene6/fall_D591_%d' % k for k in range(2)}, **{'v6chip%d' % k: 'scene6/fall_D602_%d' % k for k in range(3)}, 'v6flash': 'scene6/fall_D5DA'}   # 試作 119（解析 58）：v7fly は種類 34（ひな形 $83:A004）、v10walk は種類 5A（$83:B7EA）
+FILES = {'s1hole': 'scene0/hole', 'vdeck': 'scene5/ship', 'v6suit': 'scene6/suit_1', 'vboss': 'scene4/oam_boss_body', 'varm': 'scene4/oam_boss_arm1', 'varmfly': 'scene4/oam_boss_arm0', 'v16big': 'scene16/oam_FBF3', 'v16haz': 'scene16/inj_F7FF', 'v8gun': 'scene8/cap_BAC4', 'v8esc': 'scene8/cap_B981', 'v8body': 'scene8/stitch_shuttle', 'v10run': 'scene10/bg2_arm', 'v10drift': 'scene10/pin_CAEE', 'v10hole': 'scene10/collapse_after',
+    **{'v14man%d' % k: 'scene14/run_D961_%d' % k for k in range(6)}, **{'v6arc%d' % k: 'scene6/fall_D591_%d' % k for k in range(2)}, **{'v6chip%d' % k: 'scene6/fall_D602_%d' % k for k in range(3)}, 'v6flash': 'scene6/fall_D5DA'}   # 試作 119（解析 58）：v10walk は種類 5A（$83:B7EA）
 import glob, os
 FILES.update({'shot_' + os.path.basename(f)[:-4]: 'shots/' + os.path.basename(f)[:-4] for f in sorted(glob.glob('assets/original/sprites/shots/*.png'))})   # 敵の弾（romtools/valken_shots.py）
 for name, key in FILES.items():
