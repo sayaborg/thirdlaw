@@ -106,4 +106,9 @@ const tick = w => { const m = w.m; for (let j = 0; j < 4; j++) { S.step(w, { mx:
       J[a].push(q.vy); if (a === 'dash') keep.push(q.vx === v); } }
   const rg = v => v.length ? Math.min(...v) + '〜' + Math.max(...v) : 'なし';
   say(J.walk.length > 2 && J.walk.every(v => v >= -12 && v <= -5) && J.dash.every(v => v >= -8 && v <= -1) && keep.every(Boolean), '2 人目の跳び：歩きから ' + J.walk.length + ' 回・縦 ' + rg(J.walk) + '（原作 −12〜−5）、速くから ' + J.dash.length + ' 回・縦 ' + rg(J.dash) + '（原作 −8〜−1）、横は速さのまま'); }
+// 5 人目の膜（検証 450.3。試作 490）：装甲 36（撃つ段の外）で当たると 8 f の膜がかかり、その間は傷を受けない。弱い傷では、反応の数え 5 f が切れる f だけすき間がある。撃つ段（装甲 33）では出ない
+{ const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 4; let e = null, r = null, gun = null; for (let i = 0; i < 6000 && !(r && gun); i++) { tick(w); if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (!e || !e.w || (s.films || []).length) continue;
+    if (e.arNow === 33 && !gun) { S.harmEn(w, e, 60); gun = [(s.films || []).length]; for (let k = 0; k < 20; k++) tick(w); }
+    else if (e.arNow == null && !r && !e.r4) { const got = []; let len = 0; for (let k = 0; k < 9; k++) { const h = e.hp; if (k < 8) { if (k === 0 || !(k === 5)) S.harmEn(w, e, 10); } if (e.hp < h) got.push(k); if ((s.films || []).length) len++; tick(w); } r = [got.join(), len, w.deco.filter(q => q.type === 'l2film').length]; } }
+  say(!!r && !!gun && r[0] === '0' && r[1] === 8 && r[2] === 0 && gun[0] === 0, '5 人目の膜：傷の入った f ' + (r && r[0]) + '（始めの 1 発だけ）、続いた f ' + (r && r[1]) + '（原作 8）、残り ' + (r && r[2]) + '、撃つ段では ' + gun + ' 枚'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

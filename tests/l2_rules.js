@@ -159,7 +159,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
 { const { w, s } = mk(24); const got = []; for (const gl of [1, 3, 5]) { s.gl = gl; got.push(T.GLT.r2.shoot[gl - 1] + '/' + T.GLT.r2.turn[gl - 1]); }
   say(got.join('・') === '50/1・70/4・110/12', '任務 4 の強い機体（難しさ 1・3・5 の撃つ長さ／腕の回る量）：' + got.join('・') + '（原作 50/1・70/4・110/12）'); }
 // 試作 294（検証 161・165）：撃たれた反応は 1 発ごと（1〜49 は数えが 0 の時だけ 5）、R9 の選ぶ段（ゆっくりは離れる側、長さは乱数 & 127、走るは ＋53）
-{ const H = T.l2harm(), r = (ds, r4) => { const e = { r4, r5: 0, hp: 1000 }; for (const d of ds) H(e, d); T.l2react(e); return e.r4 + (1000 - e.hp === ds.reduce((a, b) => a + b, 0) ? '' : '（受けた傷 ' + (1000 - e.hp) + '）'); };
+{ const H = T.l2harm({ d: { l2: { ar: {} } } }), r = (ds, r4) => { const e = { r4, r5: 0, hp: 1000 }; for (const d of ds) H(e, d); T.l2react(e); return e.r4 + (1000 - e.hp === ds.reduce((a, b) => a + b, 0) ? '' : '（受けた傷 ' + (1000 - e.hp) + '）'); };
   const got = [r([30], 0), r([30], 3), r([30, 30], 0), r([60], 3), r([250], 0), r([60, 250], 0), r([10, 250], 0)];   // 〔試作 304〕傷 50 以上のあとは数えが尽きるまで傷を受けない（検証 211）
   say(got.join('・') === '4・2・4・8・16・8（受けた傷 60）・16', '撃たれた反応（書いた f に 1 減る）：傷 30 →' + got[0] + '、数え 3 で傷 30 → ' + got[1] + '、30＋30 → ' + got[2] + '、数え 3 で 60 → ' + got[3] + '、250 → ' + got[4] + '、60 のあと 250 → ' + got[5] + '、10 のあと 250 → ' + got[6] + '（原作 4・2・4・8・16、60 のあとは受けない、1〜49 のあとは受けて 250 の数えを書く）'); }
 // 〔設計の見直し 38〕R9 の選ぶ段（r9seg）の試験は、R9 を人型の行 HUM.r9 にしたので tests/l2_missions.js の R9 の項目へ移した
@@ -178,7 +178,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   const ph = [], step = () => { const p0 = e.ph; run(w, 1, () => { s.act = s.act.filter(q => q === e); w.shots.length = 0; }); if (ph[ph.length - 1] !== e.ph) ph.push(e.ph); return p0; };
   let n = 0; while (e.ph !== 'hover' && n++ < 900) step(); const riseOk = ph.join() === 'seek,rise,gun,hover';
   const x0 = e.x; for (let i = 0; i < 120; i++) step(); const still = Math.abs(e.x - x0) / P;
-  T.l2harm()(e, 10); let f = 0; while (e.ph !== 'hover' || f === 0) { step(); f++; if (f > 400) break; } const ph2 = ph.slice(4).join();
+  T.l2harm(s, w)(e, 10); let f = 0; while (e.ph !== 'hover' || f === 0) { step(); f++; if (f > 400) break; } const ph2 = ph.slice(4).join();
   const dx = e.x - 420 * P - m.x; m.x += dx; for (const q of m.feet) q.x += dx; step(); const back = e.ph;
   say(riseOk && still < 1e-9 && f === 123 && ph2 === 'hit,flee,gun,hover' && back === 'go', '任務 2 の飛ぶ敵：段 ' + ph.slice(0, 4).join('→') + '、撃たれて ' + ph2.replace(/,/g, '→') + '、浮く 120 f の横の動き ' + still.toFixed(2) + ' px、撃たれて浮くへ戻るまで ' + f + ' f、自機が 420 px 離れて ' + back + '（原作 寄る→上がる→E→浮く、0、G→H→E→浮く・見つけた f から浮くまで 123 f（G 1・H 120・E 1）、寄る始め A）'); }
 // 25. R11 が倒れた時（検証 184。試作 299）：部品 110〜112 は 1 f 後、109 は 180 f 後、240 f で任務の勝ち

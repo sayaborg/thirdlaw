@@ -108,6 +108,11 @@ if __name__ == '__main__':
         for c, t, w, h, v in f:
             for j in (0, 1): im.alpha_composite(Image.fromarray(tex(v1, cr, dict(src=t, w=w, h=h, colr=c, pmod=0, flip=0)), 'RGBA'), (H * (2 * i + j) + H // 2 + int(np.floor(v[0] + .5)), H // 2 - 1 + int(np.floor(v[1] + .5))))
     im.save(OUT + 'l2fire.png'); print('l2fire', im.size, [len(f) for f in F])
+    # 試合 5 人目の膜 $06034CE0（台本 $06034D30。検証 450.3）：1 f に 1 枚、7 枚。絵は試合の状態にだけ読みこまれている。物の位置（足もと）が絵のまん中
+    v5, c5 = state('l2_duel_m3_r5'); im = Image.new('RGBA', (96 * 7, 96))
+    for i in range(7):
+        a = 0x06034D30 + 36 * i; sz = u(a + 12); im.alpha_composite(Image.fromarray(tex(v5, c5, dict(src=u(a + 10) * 8, w=(sz >> 8) * 8, h=sz & 255, colr=0x2570, pmod=0, flip=0)), 'RGBA'), (96 * i + 48 + s(u(a + 14)) // 16, 48 + s(u(a + 16)) // 16))
+    im.save(OUT + 'l2film.png'); print('l2film', im.size)
     if '--boom' in sys.argv: sys.exit()
     W = 0x060238C2 + 8   # 頭の 2 つの呼び出し（向きと置き場）は飛ばす
     for st, sl in [('l2_m1_play', {0: (0x06, 1), 1: (0x18, 7), 2: (0x02, 1), 5: (0x09, 1)}), ('l2_pack_a', {0: (0x07, 1), 1: (0x08, 1), 2: (0x20, 1), 3: (0x10, 1), 5: (0x11, 1)}), ('l2_pack_b', {0: (0x0D, 1), 1: (0x0E, 1), 2: (0x0F, 1), 3: (0x21, 1), 5: (0x12, 1)}),

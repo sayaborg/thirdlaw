@@ -1,0 +1,16 @@
+// ヴァルケンの、相手を倒した時・画面の位置で出る会話と、画面の左の限り（検証 451 章。試作 491）
+//  文は、こちらで書いた短い文（原作の文の表は node では読まない）が欄 msg に入ったことで見る
+const S = require('../src/sim.js'), { play, frame, put } = require('./world.js'), S1 = require('../src/stage1boss.js');
+let ok = 1; const say = (good, t) => { ok &= good; console.log((good ? 'ok  ' : 'NG  ') + t); };
+const run = (w, stop, n = 1500, inp = {}) => { for (let f = 1; f <= n; f++) { w.m.hp = w.m.hpMax; frame(w, inp); if (stop(f)) return f; } return -1; };
+const start = id => { const w = play(id, { enter: false }); w.ghost = true; return w; }, hit = t => s => s.msg.includes(t);
+{ const w = start('v:4'), s = w.st; run(w, f => f > 80); s.boss.hp = 0; S.felled(w, s.boss); const f = run(w, () => hit('大型機を倒した')(s), 200); say(f >= 64 && f <= 66, '場面 4：大型機を倒して ' + f + ' f 後に会話（原作 64）'); }
+{ const w = start('v:7'), s = w.st; for (const o of s.todo) if (o.k !== 0x30) o.done = 1; put(w, s.X(5300), s.Y(100)); run(w, () => s.boss, 600, { mx: 1 }); for (let i = 0; i < 200 && !s.boss; i++) { put(w, s.X(5440), s.Y(100)); frame(w, {}); }
+  const low = '鈍ってきた'; let a = !!s.boss && !hit(low)(s); run(w, f => f > 90); a = a && !hit(low)(s); if (s.boss) s.boss.hp = 1482; const f = run(w, () => hit(low)(s), 20); say(a && f > 0 && f <= 2, '場面 7：中ボスの耐久が 1483 未満になって ' + f + ' f 目に会話'); }
+{ const w = start('v:11'), s = w.st; run(w, f => f > 30); for (const g of s.guns) { g.hp = 0; S.felled(w, g); } const f = run(w, () => hit('対空砲は全部止まった')(s), 5); say(f > 0 && f <= 2 && s.boss.hp > 0 && !s.result, '場面 11：砲が無くなった f に会話（' + f + ' f 目。飛ぶ敵は残っている）'); }
+{ const w = play('v:12'), s = w.st, t = '母艦は浮上できない'; w.ghost = true; run(w, f => f > 60); const a = !hit(t)(s), x0 = s.lim[0]; run(w, () => hit(t)(s), 900); const at = s.lim[0]; run(w, () => !w.enter, 400); for (let i = 0; i < 300; i++) { put(w, Math.max(s.X(100), w.m.x - 3 * S.PXM), w.m.y); w.m.hp = w.m.hpMax; frame(w, {}); }
+  say(a && x0 === 0 && at >= 464 && at < 470 && s.lim[0] === at && s.camL >= at - 0.01, '場面 12：画面の横 ' + at.toFixed(0) + ' で会話（原作 464 以上）、戻っても画面の左は ' + s.camL.toFixed(0) + ' まで'); }
+{ const w = start('v:14'), s = w.st, t = 'エースを倒した'; run(w, f => f > 120); const y0 = s.ace.y; s.ace.hp = 0; S.felled(w, s.ace); const wr = s.wreck, had = !!wr && wr.art === 'vx_v14ace'; const f = run(w, () => hit(t)(s), 300); say(had && f > 0 && s.result === 'win' && !w.loose.includes(wr), '場面 14：残骸が下に着いて（' + f + ' f 後）会話'); }
+{ const w = start('v:14'), s = w.st, t = 'エースを倒した'; run(w, f => f > 120); s.ace.w.m.y += 90 * S.PXM; s.ace.w.m.feet.forEach(q => { q.y += 90 * S.PXM; q.st = 'AIR'; }); s.ace.hp = 0; S.felled(w, s.ace); const wr = s.wreck, y0 = wr.y; let early = 0; const f = run(w, () => { if (w.loose.includes(wr) && hit(t)(s)) early = 1; return hit(t)(s); }, 300); say(f > 30 && !early && wr.vx === 0, '場面 14：宙で倒すと ' + ((y0 - wr.y) / S.PXM).toFixed(0) + ' px 落ちて着いてから（' + f + ' f 後）会話'); }
+{ const w = start('v:0'), s = w.st; put(w, S1.X(5270), S1.Y(244)); frame(w, {}); const at = s.lim[0], f = run(w, () => s.lim[0] >= 5376, 400); say(s.on && at > 5000 && f >= 5376 - at - 1 && f <= 5376 - at + 2 && s.camL >= 5375, 'ステージ1：最後の敵が出ると左の限り ' + at.toFixed(0) + ' から 1 f に 1 px ずつ進み、' + f + ' f で 1 画面に閉じこめる'); }
+console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
