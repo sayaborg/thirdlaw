@@ -151,7 +151,7 @@ const ART = /*ART*/;
 'use strict';
 (function () {
   const $ = id => document.getElementById(id);
-  const cv = document.getElementById('cv'), g = cv.getContext('2d');
+  const cv = document.getElementById('cv'), g0 = cv.getContext('2d'); let g = g0;   // g：いま描いている紙。ふだんは画面 g0（撃たれた物だけ、下の lit が別の紙に替える）
   let OW = 256, OH = 224, VW = 256, VH = 224, PX = PXM; // OW・OH：画面の大きさ（原作の出力の px）と 1 px の長さ（m）。面の作品の単位の表から入れる（reset。sim.js の gameUnits）。VW・VH：見える世界の広さ（px）。進行の係が vw・vh を持つ面はそれ（レイノス2 の拡大。draw で毎回入れる）、ほかは OW・OH
   const GY = 190;
   let Z = 3, stage = 'v:0', brake = true, god = false;
@@ -168,7 +168,7 @@ const ART = /*ART*/;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false };
   let showJ = false; const bones = [];
   let mouse = null, mdown = false, showF = false, slow = false;
-  let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;
+  let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;   // shake：画面のゆれ。原作でゆれるのはヴァルケンの場面の出来事だけ（縦 ±1 px。検証 398.4）で、撃つ・着地・爆発のゆれはこの試作の演出【案】
   const parts = [], fxs = []; // fxs：原作の絵の火花（x, y, t）。爆発は puffs（boomPut）
   const setP = (b, v) => b.setAttribute('aria-pressed', v ? 'true' : 'false');
   function fit() { // 表示できる最大の整数倍
@@ -325,6 +325,19 @@ const ART = /*ART*/;
     return i;
   }
   function puff(x, y, n, col, sp, life, up) { for (let k = 0; k < n; k++) parts.push({ x, y, vx: (Math.random() - .5) * sp, vy: Math.random() * sp * (up || .6), life: life * (.5 + Math.random() * .5), col }); }
+  // 撃たれた時の見せ方（検証 397。試作 436）：作品の表 LOOK。物理は、最後に傷を受けた f と量（物の hitF・hitN、自機の w.hurtF・w.hurtN）を持つだけ
+  //  foe・me：敵と自機。n(傷)：続く f。col・a：絵の形をその色で a の濃さだけ塗る。see：絵の濃さ。red：背景に足す赤（傷の次の f から n f）。flare：当たった所に出す絵（無ければヴァルケンの火花 fxSpark）
+  //  原作は 1 f や 4 f おきの点滅（ヴァルケンの敵：10 f の間 1 f おきに明るい色の組 7。自機：無敵の 24 f の間 1 f おきに消える。レイノス2：数えが 4 の倍数の f だけ水色）。強くちらつくので、点滅の平均の濃さで続けて塗る【案】。ヴァルケンの色の組 7 は、もとの色をどれも明るくした色なので、白を重ねて近づける
+  const l2hitN = d => ((VS.kit.l2t.L2HIT.find(q => d >= q[0]) || [0, 0])[1]);
+  const LOOK = { v: { foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 } }, l: { flare: 'lsmoke' }, l2: { foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 } } };
+  const lookOf = () => LOOK[w.game] || {}, flare = e => { const p = lookOf().flare && shotPic({ art: lookOf().flare }); if (p) puffAt(p, e[1], e[2]); return !!p; };
+  //  lit：物 1 つを描く。K の見せ方の間（傷を受けた f が f0、傷 d）なら、別の紙に描いて、塗ってから画面へ重ねる
+  let litCv = null;
+  function lit(K, f0, d, put) { const n = K && f0 != null ? clockOf(w) - f0 : -1; if (!(n >= 0 && n < K.n(d))) return put();
+    if (!litCv) litCv = document.createElement('canvas'); if (litCv.width !== cv.width || litCv.height !== cv.height) { litCv.width = cv.width; litCv.height = cv.height; }
+    g = litCv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
+    try { put(); if (K.col) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = K.a; g.fillStyle = K.col; g.fillRect(0, 0, cv.width, cv.height); g.restore(); } } finally { g = g0; }
+    g.save(); g.globalAlpha = K.see || 1; g.drawImage(litCv, 0, 0); g.restore(); }
   function events() {
     const m = w.m;
     for (const e of m.ev) {
@@ -334,10 +347,10 @@ const ART = /*ART*/;
       else if (e === 'bottom') { shake = Math.max(shake, 3); puff(m.x, m.dbg.ys || 0, 8, '#8d8674', 8, .5); }
       else if (e === 'land') { puff(m.x, m.feet[0].y, 5, '#8d8674', 6, .4); shake = Math.max(shake, 1); }
       else if (Array.isArray(e)) {
-        if (e[0] === 'spark') { if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); else puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1); }
-        if (e[0] === 'hit') { puff(e[1], e[2], 6, '#ff9b5e', 14, .3, 1); if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); shake = Math.max(shake, 3); }
+        if (e[0] === 'spark') { if (flare(e)); else if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); else puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1); }
+        if (e[0] === 'hit') { puff(e[1], e[2], 6, '#ff9b5e', 14, .3, 1); if (flare(e)); else if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); shake = Math.max(shake, 3); }
         if (e[0] === 'pickup') puff(e[1], e[2] + 1, 10, '#9ad7ff', 8, .4, 1);
-        if (e[0] === 'boom') { const bx = e[1] + (e[3] ? (Math.random() - .5) * e[3] : 0), by = e[2] + (e[4] ? (Math.random() - .5) * e[4] : 0);   /* 散らばる幅（e[3]・e[4]、m）は飾りなので、描く側の乱数で置く */ boomPut(bx, by); shake = Math.max(shake, 4); }
+        if (e[0] === 'boom') { const bx = e[1] + (e[3] ? (Math.random() - .5) * e[3] : 0), by = e[2] + (e[4] ? (Math.random() - .5) * e[4] : 0);   /* 散らばる幅（e[3]・e[4]、m）は飾りなので、描く側の乱数で置く。e[5]：自分の絵（CLOUD）を出す爆発 */ if (!(e[5] && shotPic({ art: e[5] }))) boomPut(bx, by); shake = Math.max(shake, 4); }
         if (e[0] === 'dead' && !god) { puff(e[1], e[2], 40, '#ff9b5e', 26, 1.2, 1); for (let k = 0; k < 5; k++) boomPut(e[1] + (Math.random() - .5) * 4, e[2] + (Math.random() - .5) * 5, 5 * k); shake = 6; }   // やり直しは、下の「失敗」の 1 つの道だけ（〔訂正 試作 387〕前はここでも 1.5 秒後に今の場面を作り直していて、再開点と武器の戻しが効いていなかった）
       }
     }
@@ -523,9 +536,12 @@ const ART = /*ART*/;
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
       if (A.over && (em !== w.m || em.shield)) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };
+    // 傷を受けたあと、背景だけに赤を足す（表 LOOK の red。ここまでに描いたのは背景と地形）
+    { const K = lookOf().red, n = K && w.hurtF != null ? clockOf(w) - w.hurtF : 0; if (n >= 1 && n <= K.n) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgb(' + K.v + ',0,0)'; g.fillRect(-8 * Z, -8 * Z, (VW + 16) * Z, (VH + 16) * Z); g.restore(); } }
     // 自機の体。灯りのある面（場面の表の欄 light）では、暗くしたあとに描く（原作も自機は暗くならない。実機の画面。試作 411）。ほかの面は敵より先
-    const drawOwn = () => {
-      if (w.m.beam) beamPut(w.m.beam);   // 光の線は、撃つ機体の後ろ（原作の画面）
+    const drawOwn = () => { if (w.m.beam) beamPut(w.m.beam);   // 光の線は、撃つ機体の後ろ（原作の画面）
+      lit(lookOf().me, w.hurtF, w.hurtN, ownPut); };
+    const ownPut = () => {
       if (!LY) legArt(m.feet[order[0]], true, 1);
       if (G === 0 && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of m.thr) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
         const F = Math.hypot(q[2], q[3]); if (F < 1500) continue; const L = (0.5 + 2.6 * F / m.P.tBack) * (0.85 + Math.random() * 0.3), ux = -q[2] / F, uy = -q[3] / F;
@@ -593,26 +609,27 @@ const ART = /*ART*/;
       box: en => { spr(IMG.itembox, en.x, en.y, 0, 8, 16, false); },
       saucer: en => { spr(IMG.saucer, en.x, en.y, 0, 16, 17, false); },
     };
-    for (const en of w.deco ? w.enemies.concat(w.deco) : w.enemies) {   // w.deco：描くだけの飾り（弾も当たりも無い。ヴァルケン場面 10 の兵）
-      if (en.hp <= 0) { if (en.mapArt) R(ax(en.x) - 9, ay(en.y) - 9, 18, 16, '#151515'); continue; } // 壊した砲台（ステージ1 は面の絵に描かれている）
-      if (en.hide) continue;   // 地図の絵に描かれている物（場面 4 のエンジン）
-      if (en.pic) { wordPut(en); if (en.top) wordPut({ ...en, ...en.top }); continue; }   // top：上に重ねる 2 枚目（レイノスの浮く砲台の砲塔）
-      { const dr = DRAW[en.type]; if (dr) { dr(en); continue; } }
+    const enPut = en => {
+      if (en.hp <= 0) { if (en.mapArt) R(ax(en.x) - 9, ay(en.y) - 9, 18, 16, '#151515'); return; } // 壊した砲台（ステージ1 は面の絵に描かれている）
+      if (en.hide) return;   // 地図の絵に描かれている物（場面 4 のエンジン）
+      if (en.pic) { wordPut(en); if (en.top) wordPut({ ...en, ...en.top }); return; }   // top：上に重ねる 2 枚目（レイノスの浮く砲台の砲塔）
+      { const dr = DRAW[en.type]; if (dr) { dr(en); return; } }
       if (en.ring) en.ring.forEach(([x, y, k], i, all) => { const q = all[i + 1]; if (q ? !turnPic('lyu_ring', k, 16, (x + q[0]) / 2, (y + q[1]) / 2) : i && !turnPic('lyu_ring', all[i - 1][2], 16, x, y, 'E')) R(ax(x) - 6, ay(y) - 6, 12, 12, '#e0a050'); });   // 一騎打ちの相手の、つながって回る節（leynos.js の ringAt）。節の絵は次の節との真ん中、先の飾りは最後の節の向き
-      if (en.heading && !en.dead && turnPic(en.art, ...en.heading, en.x, en.y + (en.cy || 0))) continue;
+      if (en.heading && !en.dead && turnPic(en.art, ...en.heading, en.x, en.y + (en.cy || 0))) return;
       const at = en.art || en.type; if (en.ly && !en.dead && lyPic(at, en)) { const cy = ay(en.y + (en.cy || 0));
-        if (PARTS[at]) for (const [name, dx, dy] of PARTS[at](en)) { const p = IMG[name], o = LS.art()[name]; if (p && p.width && o) g.drawImage(p, Math.round(ax(en.x) + dx - o[0]) * Z, Math.round(cy + dy - o[1]) * Z, p.width * Z, p.height * Z); } continue; } // レイノスの敵：取り出した絵があればそれを描く
+        if (PARTS[at]) for (const [name, dx, dy] of PARTS[at](en)) { const p = IMG[name], o = LS.art()[name]; if (p && p.width && o) g.drawImage(p, Math.round(ax(en.x) + dx - o[0]) * Z, Math.round(cy + dy - o[1]) * Z, p.width * Z, p.height * Z); } return; } // レイノスの敵：取り出した絵があればそれを描く
       // ヴァルケンの場面 4〜17 の敵：取り出した絵（vx_名前）があれば描く。絵はどれも左向きで、物の向き face が右（1）なら左右を返す。face を持たない物は、いつも描いたまま〔試作 434。前は「自機が右にいるか」・mirB・mirR・artR の 4 通りが混ざっていた。検証 394.2・395〕。絵の名前 vart を持つ物は足もと合わせ、ほかは中心合わせ（レイノス2 の物は、箱が足もとより上だけにある物を足もと、ほかを箱の真ん中に合わせる）。無ければ下の四角
-      if (LAYERS[en.vart] && !en.dead && IMG.vx_l2_r11c && IMG.vx_l2_rock5) { layers(en, LAYERS[en.vart](en)); continue; }
-      { const vi = (en.ly || en.vart) && !en.dead && IMG['vx_' + (en.vart || en.type)]; if (vi && vi.width && en.artOff) { g.drawImage(vi, (Math.round(ax(en.x)) + en.artOff[0]) * Z, (Math.round(ay(en.y)) + en.artOff[1]) * Z, vi.width * Z, vi.height * Z); continue; }   /* 絵の左上を物の位置からずらして、向きを返さずに描く（場面 10 の腕） */
-        if (vi && vi.width && en.artAng !== undefined) { spr(vi, en.x, en.y, en.artAng, vi.width / 2, vi.height / 2); continue; }   // 右向きの絵を、物の角 artAng（反時計回りが＋）に回して描く（レイノス2 の艦の砲台）
+      if (LAYERS[en.vart] && !en.dead && IMG.vx_l2_r11c && IMG.vx_l2_rock5) { layers(en, LAYERS[en.vart](en)); return; }
+      { const vi = (en.ly || en.vart) && !en.dead && IMG['vx_' + (en.vart || en.type)]; if (vi && vi.width && en.artOff) { g.drawImage(vi, (Math.round(ax(en.x)) + en.artOff[0]) * Z, (Math.round(ay(en.y)) + en.artOff[1]) * Z, vi.width * Z, vi.height * Z); return; }   /* 絵の左上を物の位置からずらして、向きを返さずに描く（場面 10 の腕） */
+        if (vi && vi.width && en.artAng !== undefined) { spr(vi, en.x, en.y, en.artAng, vi.width / 2, vi.height / 2); return; }   // 右向きの絵を、物の角 artAng（反時計回りが＋）に回して描く（レイノス2 の艦の砲台）
         if (vi && vi.width) { const cx = Math.round(ax(en.x)), cs = en.cen && PSETS[en.pset], fy = cs ? en.y - (cs.hStand - cs.hip[1]) : en.y, b = enBox(en), mid = en.mirB ? (b[1] + b[3]) / 2 : 0, top = Math.round(en.vart && (kindOf(en).form === 'mech' || !en.mirB || b[1] >= 0) ? ay(fy) - vi.height : ay(en.y + mid) - vi.height / 2);   /* cen の機体（位置は胴の中心）は立った時の足もとに合わせる（設計の見直し 36。前は胴の中心を足もととして、絵が浮いていた） */ g.save(); g.translate(cx * Z, 0); if (en.face > 0) g.scale(-1, 1);
-          g.drawImage(vi, -Math.round(vi.width / 2) * Z, top * Z, vi.width * Z, vi.height * Z); g.restore(); continue; } }
-      if (en.ly && en.dead) continue;
-      if (en.ly) { for (const b of enBoxes(en)) { const x = ax(en.x + b[0]), y = ay(en.y + b[3]), W = (b[2] - b[0]) / PX; R(x, y, W, (b[3] - b[1]) / PX, en.col); R(x, y, W, 1, '#e8e2d0'); } if (en.type === 'lyship') for (const q of [[-72, 8], [-16, 4]]) R(ax(en.x) + q[0] - 3, ay(en.y) + q[1] - 3, 6, 6, '#e0c060'); continue; } // レイノスの敵：絵をまだ取り出していないので、当たりの大きさの四角（仮）
-      if (en.art && AM[en.art]) { const mov = en.fr !== undefined ? en.fr : (AM[en.art][4] > 1 ? Math.floor(ft / 6) : 0); SP(en.art, en.x, en.y + (en.cy || 0), mov, en.face > 0); continue; } // ステージ1 の最後の敵、ステージ3 の敵
+          g.drawImage(vi, -Math.round(vi.width / 2) * Z, top * Z, vi.width * Z, vi.height * Z); g.restore(); return; } }
+      if (en.ly && en.dead) return;
+      if (en.ly) { for (const b of enBoxes(en)) { const x = ax(en.x + b[0]), y = ay(en.y + b[3]), W = (b[2] - b[0]) / PX; R(x, y, W, (b[3] - b[1]) / PX, en.col); R(x, y, W, 1, '#e8e2d0'); } if (en.type === 'lyship') for (const q of [[-72, 8], [-16, 4]]) R(ax(en.x) + q[0] - 3, ay(en.y) + q[1] - 3, 6, 6, '#e0c060'); return; } // レイノスの敵：絵をまだ取り出していないので、当たりの大きさの四角（仮）
+      if (en.art && AM[en.art]) { const mov = en.fr !== undefined ? en.fr : (AM[en.art][4] > 1 ? Math.floor(ft / 6) : 0); SP(en.art, en.x, en.y + (en.cy || 0), mov, en.face > 0); return; } // ステージ1 の最後の敵、ステージ3 の敵
       if (kindOf(en).form === 'mech' && en.w) drawSuit(en);   // 機体は物理の体から描く（種類の表の形 mech。絵を持つ機体は上の決まりで描いた）
-    }
+    };
+    for (const en of w.deco ? w.enemies.concat(w.deco) : w.enemies) lit(lookOf().foe, en.hitF, en.hitN, () => enPut(en));   // w.deco：描くだけの飾り（弾も当たりも無い。ヴァルケン場面 10 の兵）
     if (s3 && s3.fx) for (const q of s3.fx) SPD(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
     for (const o of w.loose) loose(o);   // 自機から離れた部品
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）

@@ -590,7 +590,7 @@ const VS = (function () {
       for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; const x = s.X(o.x), y = s.Y(o.y); let e = null;
         if (o.k === 0x64) e = mk('v12hover', 500, [32, 16], { x, y, ly: 1, col: '#6a7a9a', hy: s.Y(VAI.hy64), dir: -1, uv: 0, lead: VAI.lead64, after: { go: wreckGo(q => [q.dir * 0.625, q.uv]) } });   // 〔試作 231〕出す処理 $84:C520：＋34（寄せる高さ）＝184、＋36（始めに左へ進む f）＝256（検証 13.8。前は出た高さへ寄せ、始めの左向きが無かった）
         else if (o.k === 0x6A) e = mk('v12fly', 500, [16, 16], { x, y, ly: 1, col: '#8a6a4a', hv: 0, uv: 0, once: 1 });
-        else if (o.k === 0x62) e = mk('v12inf', 1, [8, 8], { x, y: A.groundAt(x, y + 8 * PX) > -1e8 ? A.groundAt(x, y + 8 * PX) + 8 * PX : y, pic: ST3.INF[0x62].pic, ph: 0, it: 0, jc: 0, wk: 0, spec: ST3.INF[0x62] });   // 種類 62：歩兵（処理 $82:C183、耐久力 1、箱 16×16。解析 68 の 5 章）。動きはステージ3 の歩兵と同じ処理（解析 26）なので、試作のステージ3 と同じ動きにした（stage3.js の inf）
+        else if (o.k === 0x62) e = mk('v12inf', 1, [8, 8], { fell: null /* 人は炎を出さない（検証 398.1） */, x, y: A.groundAt(x, y + 8 * PX) > -1e8 ? A.groundAt(x, y + 8 * PX) + 8 * PX : y, pic: ST3.INF[0x62].pic, ph: 0, it: 0, jc: 0, wk: 0, spec: ST3.INF[0x62] });   // 種類 62：歩兵（処理 $82:C183、耐久力 1、箱 16×16。解析 68 の 5 章）。動きはステージ3 の歩兵と同じ処理（解析 26）なので、試作のステージ3 と同じ動きにした（stage3.js の inf）
         else if (HP12[o.k]) e = Object.assign({ type: 'suit', pset: 'v' + o.k, x, y: y - FOOT * PX, hp: HP12[o.k], hp0: HP12[o.k], age: 0, pilot: P7[o.k], cd: 16, sub: o.sub }, o.k === 0x6C ? { vx0: VAI.v6C * VPF, stopX: VAI.stop[0] + Math.floor(A.rnd(s) * VAI.stop[1]) } : null);   // 〔試作 231〕操縦は種類ごと（前は 3 種類とも P7[0x32] を借りていた。検証 13 章）
         if (e) { e.k7 = o.k; Object.assign(e, A.vKind(o.k)); s.act.push(e); w.enemies.push(e); } }
       for (const e of s.act) { if (e.hp <= 0) continue; e.age = (e.age || 0) + 1; blink14(e); const k = e.k7, side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
@@ -738,7 +738,7 @@ const VS = (function () {
       if (!s.k16) s.limL = Math.max(s.limL || 0, s.camL);   // 〔設計の見直し 82〕置いていかれた自機は、共通の決まり（game.js の offScreen）でやられる。前は印 s.left で残し、下の端も縦 239 で別に見ていた
       const px = s.mx(m.x), py = s.my(m.y);
       for (const o of s.todo) { if (o.done || !band(s, o)) continue; o.done = 1; let e = null;
-        if (o.k === 0x78) e = mk('v16k78', 300, [16, 8], { vart: 'v16k78', x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a7a6a', vxp: -2, vyp: 0, life: K78.life, cd: K78.cd0 });   // 種類 78（出す処理 $84:F7AA。耐久力 300、箱 32×16。解析 83 の 4 章）：浮いて漂う敵の機体（前は地面を歩く機体にしていた。訂正）
+        if (o.k === 0x78) e = mk('v16k78', 300, [16, 8], { fell: 'one' /* その場の炎 1 つ（$82:F924。検証 398.1） */, vart: 'v16k78', x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a7a6a', vxp: -2, vyp: 0, life: K78.life, cd: K78.cd0 });   // 種類 78（出す処理 $84:F7AA。耐久力 300、箱 32×16。解析 83 の 4 章）：浮いて漂う敵の機体（前は地面を歩く機体にしていた。訂正）
         else if (o.k === 0x72) e = mk('v16mine', 1, [8, 8], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#a05050' });
         else if (o.k === 0x7A) e = mk('v16fall', 1, [12, 4], { x: s.X(o.x), y: s.Y(o.y + 4), ly: 1, col: '#707a86', top: o.y, len: K7A.len0, v: 0, run: 1 });   // 種類 7A（$82:FA01。解析 83 の 1 章）：上の端は出た所のまま、下の端が伸びる柱。e.y は柱の真ん中
         else if (o.k === 0x76) e = mk('v16crate', 1, [-12, 28, -20, 29], { x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#8a7a4a' });   // 種類 76（ひな形 $83:F3F0）：箱は横 −12〜＋16、縦 −20〜＋9（$83:F42A。解析 81）
