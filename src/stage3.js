@@ -227,10 +227,10 @@ const S3 = (function () {
   function missile(w, e, side) { shot(w, e.x + side * MIS3.off[0] * PX, e.y + MIS3.off[1] * PX, 0, 0, MIS3.dmg, 's3mis', { se: '27', mv: 'mis3', box: BOX9660, k: -MIS3.wait, a: side > 0 ? 64 : 192, solidFrom: MIS3.wait, life: Infinity }); }
   // 弾の動き（VM.shotMv が欄 mv で引く。画面の外で消えるのは弾の欄 box）。向き a は 256 で 1 周、0 が上・64 が右（原作の $2A）
   const SHOT3 = {
-    // 追うミサイル（レールの発射機）：値は MIS3。箱 $83:9670 の外で消える（$82:A8DD。時間では消えない）。待ったあと、自機のほうへ 1 フレームに 2/256 周ずつ曲がる（VM.turn8）。進む向きは 16 方向
+    // 追うミサイル（レールの発射機）：値は MIS3。箱 $83:9670 の外で消える（$82:A8DD。時間では消えない）。待ったあと、自機のほうへ 1 フレームに 2/256 周ずつ曲がる（VM.aim8）。進む向きは 16 方向
     mis3: { step(o, s, w) { const m = w.m;
       const k = o.k++; if (k < 0) return;
-      if (k < MIS3.turn) o.a = VM.turn8(o.a, Math.atan2(m.x - o.x, m.y - o.y) * 128 / Math.PI);
+      if (k < MIS3.turn) o.a = VM.aim8(o.a, (m.x - o.x) / PX, (m.y - o.y) / PX);   // $82:BD46（向きは 32 方向。〔訂正 試作 469〕前は丸めていなかった）
       if (k % MIS3.latch) return;
       const q = (o.a + 8) & 0xF0, [vx, vy] = VM.e7d3(q, MIS3.v); o.vx = vx * VPF; o.vy = -vy * VPF; o.dir = q * Math.PI / 128;
        s.fx.push({ art: 's3trail', x: o.x, y: o.y, t: 0, life: 0.3, ang: Math.atan2(-o.vy, o.vx) }); } },
@@ -243,7 +243,7 @@ const S3 = (function () {
   const LAUN = { every: 0x70, off: 12, v: 2, dmg: 10, hold: 16 };
   function launTick(w, e, laser) {
     const s = w.st, m = w.m, cx = s.X(ROOM.cx), cy = s.Y(ROOM.cy);
-    e.a8 = VM.turn8(e.a8, laser ? VM.dir32(cx - e.x, cy - e.y) : VM.dir32(m.x - e.x, m.y - e.y));
+    const [tx, ty] = laser ? [cx, cy] : [m.x, m.y]; e.a8 = VM.aim8(e.a8, (tx - e.x) / PX, (ty - e.y) / PX);
     if (laser || --e.c >= 0) return;
     e.c = LAUN.every; const a = (e.a8 + 8) & 0xF0, [ox, oy] = VM.e7d3(a, LAUN.off), [vx, vy] = VM.e7d3(a, LAUN.v);   // 画面の差（y は下が正）
     shot(w, e.x + ox * PX, e.y - oy * PX, 0, 0, LAUN.dmg, 's3bolt', { se: '25', mv: 'laun', box: VM.BOX9668, k: LAUN.hold, v0: [vx * VPF, -vy * VPF], life: Infinity, solidFrom: Infinity, guard: 'pass' });

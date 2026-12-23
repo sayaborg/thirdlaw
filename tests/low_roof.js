@@ -14,7 +14,7 @@ for (const set of ['valken', 'leynos', 'l2', 'suit', 'lysuit', 'lyallyd']) { let
 // 敵の操縦者が跳ぶのボタンを押し続けても（宙では噴射になる）、勢いだけで天井に届く間は噴かない（sim.js の roofNear。設計の見直し 99。前は噴き足した勢いで頭を打った）。30 秒ずつ
 for (const set of ['suit', 's3walk', 'lysuit']) { let hit = 0, fell = 0, n = 0; const E = S.PSETS[set];
   for (const gap of [2, 3, 4, 6, 8]) for (const d of [0, 1]) { const P = S.newWorld(E).m.P, roof = P.hStand - P.hip[1] + P.head + gap; S.setSolids([[-1e4, 1e4, 0, -50], [-1e4, 1e4, 1e3, roof]]);
-    const w = S.newWorld(), en = { type: 'suit', pset: set, x: 0, y: 0, hp: 1e9, ext: 1, land: S.VLAND }, IN = { aimX: 400, aimY: 5 }; let i = 0; en.pilot = () => ({ mx: d, jump: i % 480 > 60 }); w.enemies = [en]; w.m.x = -100; for (const f of w.m.feet) f.x -= 100; n++; let f1 = false;
+    const w = S.newWorld(), en = { type: 'suit', pset: set, x: 0, y: 0, hp: 1e9, ext: 1, land: S.VLAND }, IN = { aimX: 400, aimY: 5 }; let i = 0; en.pilot = (w2, e2, em) => S.flyPad(em, { mx: d, jump: i % 480 > 60 }); w.enemies = [en]; w.m.x = -100; for (const f of w.m.feet) f.x -= 100; n++; let f1 = false;
     for (; i < 240 * 30; i++) { const m = en.w && en.w.m, vy = m ? m.vy : 0, y = m ? m.y + P.head * Math.cos(m.th) : 0; S.step(w, IN, 1 / 240); if (y > roof - 0.05) hit = Math.max(hit, vy); if (m && Math.abs(m.th) > 1.2) f1 = true; }
     if (f1) fell++; }
   ok(!fell && hit < 7, `敵 ${set}：押し続けて噴く。倒れた ${fell}/${n} 回、天井に当たる速さの最大 ${hit.toFixed(1)} m/s`); }

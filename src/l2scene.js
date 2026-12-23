@@ -160,7 +160,7 @@
     if (e.ph === 'walk' && (rnd(s) < L.jump || kick)) go('jset', L.jset); else if (e.ph === 'run' && rnd(s) < L.jump) { e.rr = e.pt; go('rset', L.rset); }   // rr：走りの残り（跳んだあとに戻る）
     const air = e.ph === 'fall' || e.ph === 'rfall', ground = em.feet.some(f => f.st === 'ST' || f.st === 'RL'); if (air) e.fv = Math.max(e.fv || 0, -em.vy);
     if (air && e.pt <= 0 && ground) { const hard = e.fv >= L.hard * VPF; if (e.ph === 'rfall' && !hard) go('run', e.rr); else go('land', L.land[hard ? 1 : 0]); e.fv = 0; }   // 着いた時の縦の速さ（落ちる間のいちばん速い下向き）で強い着地。走りながら跳んで hard をこえなければ走りへ戻る
-    return { mx: e.ph === 'land' || e.ph === 'jset' || e.ph === 'shoot' || e.ph === 'slide' || e.ph === 'stop' ? 0 : e.d7, dash: e.ph === 'run' || e.ph === 'rset' || e.ph === 'rup' || e.ph === 'rfall', jump: e.ph === 'jup' || e.ph === 'rup' }; }
+    return A.flyPad(em, { mx: e.ph === 'land' || e.ph === 'jset' || e.ph === 'shoot' || e.ph === 'slide' || e.ph === 'stop' ? 0 : e.d7, dash: e.ph === 'run' || e.ph === 'rset' || e.ph === 'rup' || e.ph === 'rfall', jump: e.ph === 'jup' || e.ph === 'rup' }); }   // 上がる段の間は噴く：原作の初速（−3〜−6 px/f）ごとの高さ 24〜96 px は、強さが 1 つの脚だけでは出せない【案】
   const R1B = { every: 8, fwd: 8, mslY: { walk: 34, land: 34, stop: 34, jset: 25, jup: 36, fall: 36, run: 25, rset: 25, rup: 25, rfall: 25, slide: 25 }, hp: 300,
     tab: [[24, 2, 2, 3, 3, 4], [6, 900, 600, 450, 330, 240], [120, 40, 30, 24, 18, 12]] };   // 上の l2w4。列は難しさ 0〜5 で、引くのは列 4・5 だけ（別種は難しさ 4 以上でしか出ない。検証 164。〔試作 294〕前の「24 は使わない【推定】」を外した）
 
