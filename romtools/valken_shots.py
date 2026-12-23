@@ -134,6 +134,18 @@ def silo(e):
     strip('siloup', [g]); rom = open(ROM['v'], 'rb').read(); strip('silopuff', [one(P, struct.unpack_from('<H', rom, 0x18A70)[0] | 0x0E00, 4)])
     strip('silofrost', [one(P, v) for v in struct.unpack_from('<12H', rom, 0x18B5F)])
 
+def ace_fall(e):
+    """場面 14 のエースの倒れた体（試作 505。$82:DA90・DACF・$84:C786）。st_sc14_play で耐久を 0 にし、落ちる間と、着いたあと 16 f ごとに替わる形を、実機のスプライトのうち体の駒（色 5・左右返し）だけで組む。
+    v14fall：80×80 px（描く側は正方形のコマで切る） の 4 コマ、まん中が物の位置。v14ember：落ちる間に散る破片（語の表 $83:C868 の 6 つ、16×16 px）。"""
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc14_play.bin'), 'rb').read()); w = lambda a: struct.unpack_from('<h', bytes(e.ram()[0x7E0000]), a)[0]; F = {}
+    for f in range(400):
+        if f == 5: e.data.memory.assign(0x7E1582, '<u2', 0xFFFF)
+        n = w(0x158A); k = 0 if f == 105 else n >> 4 if w(0x1578) & 0xFFFF == 0xDACF and n & 15 == 8 and 0 < n >> 4 < 4 else None
+        if k is not None and k not in F:
+            P = parse2(e.save()); x, y = w(0x159A), w(0x159E); im = Image.fromarray(render2(P, 3, 0x4000, sel=lambda o: o['pal'] == 5 and o['hf'])); F[k] = im.crop((x - 40, y - 40, x + 40, y + 40))
+        e.data.memory.assign(0x7E14D4, '<u2', 400); e.step(['A'] if w(0x1B7A) and f % 16 < 3 else [])
+    strip('v14fall', [F[k] for k in range(4)]); strip('v14ember', [one(P, 0x2BC4 + 2 * k) for k in range(6)])
+
 def own(e):
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_k46.bin'), 'rb').read()); cg = parse2(e.save())['cg']; [punch(e, lv, cg) for lv in (1, 2, 3)]
     for lv, v in VUL.items():
@@ -185,4 +197,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); jet(e)
+    own(e); jet(e); silo(e); ace_fall(e)
