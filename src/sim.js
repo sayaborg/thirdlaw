@@ -341,15 +341,11 @@ function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && x > r[0] && x < r[
 // 各基が出せる力は「向きの範囲（扇）× 上限」の中だけ。出せないときは、回す力を優先して力のほうを縮める。
 // 解き方：各基の力を、扇と上限の中へ射影しながら誤差を減らす（射影勾配法）。背中の扇（270°）は上半分と下半分に分けて解く。
 const ZG_L = 1.2; // 回す力の誤差を力の誤差と比べるための長さ [m]
-function zgProj(v, c, h, T) { // 点 v を、向き c ± h・大きさ T 以下の扇へ射影
-  const r = Math.hypot(v[0], v[1]); if (r < 1e-9) return [0, 0];
-  let d = Math.atan2(v[1], v[0]) - c; d = Math.atan2(Math.sin(d), Math.cos(d));
-  const ad = Math.abs(d);
-  if (ad <= h) { const k = Math.min(1, T / r); return [v[0] * k, v[1] * k]; }
-  if (ad >= h + Math.PI / 2) return [0, 0];
-  const rr = Math.min(T, r * Math.cos(ad - h)), a = c + (d > 0 ? h : -h);
-  return [rr * Math.cos(a), rr * Math.sin(a)];
-}
+//  扇は半角 h が 90°以下なので、中か外かと、縁への射影は、内積と外積だけで出せる（三角関数は扇ごとに 1 回）。〔設計の見直し 102〕前は射影のたびに三角関数を 6 回と新しい配列を使い、無重力の面の計算の 8 割を占めていた
+function zgSec(p, c, h, T) { return { p, T, cx: Math.cos(c), cy: Math.sin(c), ax: Math.cos(c + h), ay: Math.sin(c + h), bx: Math.cos(c - h), by: Math.sin(c - h) }; }   // 扇：a は中心から左回りの縁、b は右回りの縁
+function zgProj(o, x, y, s) { // 点 (x, y) を、扇 s（向き c ± h・大きさ T 以下）へ射影して o に入れる
+  if (s.ax * y - s.ay * x > 0 || s.bx * y - s.by * x < 0) { const up = s.cx * y - s.cy * x > 0, ex = up ? s.ax : s.bx, ey = up ? s.ay : s.by, d = Math.max(0, x * ex + y * ey); x = d * ex; y = d * ey; }   // 扇の外：近い方の縁へ
+  const r = Math.sqrt(x * x + y * y), k = r > s.T ? s.T / r : 1; o[0] = x * k; o[1] = y * k; }
 function zgThrusters(P, e) { // 照準の上げ角 e（機体の座標で）での 3 基の位置・扇・上限
   const mc = Math.atan2(-P.noz[1], -P.noz[0]); // 主噴射：噴射口から重心へ向かう向きが中心（今の試作と同じ）、±gimbal
   const ce = Math.cos(e), se = Math.sin(e), ox = P.st[0] - P.sho[0], oy = P.st[1] - P.sho[1];
@@ -359,18 +355,19 @@ function zgThrusters(P, e) { // 照準の上げ角 e（機体の座標で）で�
     { p: [P.sho[0] + ce * ox - se * oy, P.sho[1] + se * ox + ce * oy], c: -Math.PI / 2 + e, h: Math.PI / 2, T: P.tSho },
   ];
 }
+const ZG_IT = 80, ZG_EPS = 0.01;   // 繰り返しの上限と、止める変化（N。3 基とも 1 回の変化がこれより小さければ解けている）
 function zgSolve(TH, D, tau, F0, half) { // half: 背中の扇の上半分（+1）か下半分（-1）
-  const sec = TH.map((t, i) => i === 1 ? { p: t.p, c: half * t.h / 2, h: t.h / 2, T: t.T } : t);
-  let F = F0.map((f, i) => zgProj(f, sec[i].c, sec[i].h, sec[i].T)), Y = F.map(f => f.slice()), tk = 1;
-  let L = 3 + 1e-3; for (const t of sec) L += (t.p[0] * t.p[0] + t.p[1] * t.p[1]) / (ZG_L * ZG_L);
+  const sec = TH.map((t, i) => i === 1 ? zgSec(t.p, half * t.h / 2, t.h / 2, t.T) : zgSec(t.p, t.c, t.h, t.T)), LL = ZG_L * ZG_L;
+  let F = F0.map((f, i) => { const o = [0, 0]; zgProj(o, f[0], f[1], sec[i]); return o; }), Fn = [[0, 0], [0, 0], [0, 0]], tk = 1; const Y = F.map(f => f.slice());
+  let L = 3 + 1e-3; for (const t of sec) L += (t.p[0] * t.p[0] + t.p[1] * t.p[1]) / LL;
   const st = 1 / L; let ex = 0, ey = 0, et = 0;
   const err = X => { ex = -D[0]; ey = -D[1]; et = -tau; for (let i = 0; i < 3; i++) { ex += X[i][0]; ey += X[i][1]; et += sec[i].p[0] * X[i][1] - sec[i].p[1] * X[i][0]; } };
-  for (let it = 0; it < 80; it++) {
-    err(Y); const kt = et / (ZG_L * ZG_L), Fn = [];
-    for (let i = 0; i < 3; i++) Fn.push(zgProj([Y[i][0] - st * (ex - kt * sec[i].p[1] + 1e-3 * Y[i][0]), Y[i][1] - st * (ey + kt * sec[i].p[0] + 1e-3 * Y[i][1])], sec[i].c, sec[i].h, sec[i].T));
-    const tn = (1 + Math.sqrt(1 + 4 * tk * tk)) / 2, b = (tk - 1) / tn;
-    for (let i = 0; i < 3; i++) { Y[i][0] = Fn[i][0] + b * (Fn[i][0] - F[i][0]); Y[i][1] = Fn[i][1] + b * (Fn[i][1] - F[i][1]); }
-    F = Fn; tk = tn;
+  for (let it = 0; it < ZG_IT; it++) {
+    err(Y); const kt = et / LL, tn = (1 + Math.sqrt(1 + 4 * tk * tk)) / 2, b = (tk - 1) / tn; let ch = 0;
+    for (let i = 0; i < 3; i++) { const y = Y[i], f = F[i], n = Fn[i], q = sec[i];
+      zgProj(n, y[0] - st * (ex - kt * q.p[1] + 1e-3 * y[0]), y[1] - st * (ey + kt * q.p[0] + 1e-3 * y[1]), q);
+      const dx = n[0] - f[0], dy = n[1] - f[1]; ch = Math.max(ch, Math.abs(dx), Math.abs(dy), Math.abs(n[0] - y[0]), Math.abs(n[1] - y[1])); y[0] = n[0] + b * dx; y[1] = n[1] + b * dy; }
+    const t = F; F = Fn; Fn = t; tk = tn; if (ch < ZG_EPS) break;
   }
   err(F);
   return { F, eF: Math.hypot(ex, ey), eT: Math.abs(et) };
