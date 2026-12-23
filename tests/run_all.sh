@@ -104,6 +104,7 @@ need leynosdata; node leynos_stages.js --case=10-
 echo "== レイノスの砲の表（向きと拍子）"; node leynos_guns.js | tail -1
 echo "== レイノスの操縦の拍子（\$F0CE。検証 14 章。試作 235）"; node leynos_beat.js
 need vscenes; echo "== ヴァルケン 場面 4（外壁）の進行"; node valken_scene4.js
+need stage1data vscenes; echo "== ヴァルケン：壊すと地図のますが書きかわる物（検証 371・407。試作 443）"; node valken_breaks.js
 need vscenes; echo "== ヴァルケン 場面 5・6（大気圏突入）の進行"; node valken_scene56.js
 need vscenes; echo "== ヴァルケン 場面 7（地上の基地）の飛ぶ機体とミサイル"; node valken_scene7.js
 need vscenes; echo "== ヴァルケン 場面 10 を抜ける所（終わりの物体）"; node valken_exits.js

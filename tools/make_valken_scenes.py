@@ -6,7 +6,7 @@
 import os, json, re, io, base64
 import numpy as np
 from PIL import Image
-import tiles
+import tiles, breaks
 from l2kinds import NAME   # レイノス2 の番地 → 種類の名前
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sc = os.path.join(root, 'assets', 'original', 'romdata', 'scenes')
@@ -45,13 +45,15 @@ for n, name in NAMES.items():
     cy = q['cam'][1] - 65536 if q['cam'][1] > 32767 else q['cam'][1]
     st = [q['cam'][0] + q['player'][0], cy + q['player'][1]]
     extra = {}
-    if n == 4:   # 場面 4：主エンジン 4 基（配置表の種類 00・副番号 14）。エンジンと、その上の噴射の柱（地図の上の端まで）は、壊すと消える当たり。地形からは抜いて、別に持つ（解析 15・16）
+    if n == 4:   # 場面 4：主エンジン 4 基（配置表の種類 00・副番号 14）。エンジンと、その上の噴射の柱（地図の上の端まで）は、壊すと書きかわる地形（検証 407.4。プ＋実）：
+        #  エンジンは表の順に 1 f に 1 ます（下に高さ 48 px の台が残る）、柱は下から上へ、6 f ごとに 1 段（$82:F663）。〔訂正 試作 443〕前は柱とエンジンを 1 つの四角にして、壊れた f に全部消し、床を平らにしていた
         objs = json.load(open(os.path.join(sc, 'objects.json')))['4']; eng = []
         for k, x, y, sub in sorted((o for o in objs if o[0] == 0 and o[3] == 14), key=lambda o: -o[1]):   # 右下から順（壊して進む順）
             cs = [c for c in range(W) if A[0][c] and abs(c - x // 16) < 8]; c0, c1 = min(cs), max(cs); r = 0
             while r < H and not (A[r][c0 - 1] and (c1 + 1 >= W or A[r][c1 + 1])): r += 1
-            A[0:r, c0:c1 + 1] = 0; eng.append({'x': x, 'y': y, 'col': [c0 * 16, 0, (c1 + 1) * 16, r * 16], 'top': y - 24})
-        extra = {'engines': eng, 'bridges': [[o[1], o[2]] for o in objs if o[0] == 86]}
+            up = [[c * 16, q * 16, -1, []] for q in range((y - 16) // 16 - 1, -1, -1) for c in range(c0, c1 + 1)]
+            eng.append({'x': x, 'y': y, 'col': [c0 * 16, 0, (c1 + 1) * 16, r * 16], 'top': y - 24, 'brk': [{'rows': breaks.rows(4, A, k, x, y, sub)}, {'rows': up, 'every': 6, 'n': c1 + 1 - c0}]})
+        extra = {'engines': eng, 'brkPic': 'v04brk', 'bridges': [[o[1], o[2]] for o in objs if o[0] == 86]}
     pic = clear(open(os.path.join(sc, 'scene_%02x.png' % n), 'rb').read())
     if n == 6:   # 場面 6：地図は地面だけで、絵の面には母艦が出る（手前の岩は奥の面。上の VFRONT）。絵は romtools/valken_far.py の ship が、着地して止まった形で組む。母艦の位置（原作の $7A・$7C）は地図の (220, 381)。始めの位置は、母艦が止まった時の自機（母艦の右 205・上 3 px）
         pic = open(os.path.join(root, 'assets/original/bg/valken_s06.png'), 'rb').read(); x, y = 2268 - 2048, 256 + 125; extra = {'ship': {'at': [x, y]}}; st = [x + 205, y - 3]
@@ -62,8 +64,9 @@ for n, name in NAMES.items():
         for k in range(3): im2.paste(im.crop((0, 0, 512, im.height)), (512 * k, 0))
         im2.paste(im, (1536, 0)); buf = io.BytesIO(); im2.save(buf, 'PNG'); pic = buf.getvalue()
         st = [154, 492]   # 自動で飛んで降りたあとの位置（解析 17 の実測）
-        extra = {'objs': [[o[0], o[1] - 512, o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))['7']]}
+        objs = json.load(open(os.path.join(sc, 'objects.json')))['7']; extra = {'objs': [[o[0], o[1] - 512, *o[2:]] for o in objs], 'brkPic': 'v07brk', 'brk': breaks.objs_rows(7, A, objs, (0x00, 0x2E), -512)}   # brk：何番目の物か → 壊れると書きかわるます（樽と斜めの砲。tools/breaks.py）
     if n in (9, 10, 11, 12, 13): extra = {'objs': [[o[0], o[1], o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))[str(n)]]}   # 配置表（場面 9：敵のアサルトスーツ 4 機。場面 11：壊せる砲台 9 個）
+    if n == 11: extra.update(brkPic='v11brk', brk=breaks.objs_rows(11, A, json.load(open(os.path.join(sc, 'objects.json')))['11'], (0x00,)))
     if n == 16:   # 場面 16：走り続ける通路。画面の地図の横 $01BC が表 $83:8721 の行 [横, 処理, 足す横, 足す縦] の横に届くたびに、地図の別の所へ移る（処理 $84:90AE は $01BC ＝ 足す横・縦も足す、$84:90B8 は横だけ）。
         #  配置表と試作の座標は、移った分を足し戻した通しの座標（$19CC・$19CE）。検証 383.2・試作 409（プ＋実：状態 st_sc16_play の $01BC・$01BE と $19CC・$19CE の差が、どの区間もこの並びと同じ）
         #  〔訂正 試作 409〕前は「左の 2048 px を右へ 2048・下へ 256 ずつずらして 9 回くり返す」と読んでいた（解析 33）。途中の床の切れた広い所（地図の横 2400〜4000）と、最後の区間（4104〜）が抜けていた

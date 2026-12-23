@@ -8,10 +8,12 @@ function run(name, plan, T, ghost) { const w = play('v:4'), m = w.m; const s = w
   console.log(name + '：' + (s.result === 'win' ? '成功' : s.result === 'fail' ? '失敗' : '終わらず') + '、次の場面 ' + s.next + '、' + s.f + ' フレーム、エンジン ' + s.count + '/4、自機の耐久 ' + Math.round(hp0 / w.dmgJ) + ' → ' + Math.round(S.hpN(w)) + '\n  ' + log.join('／')); return { w, s }; }
 // 1. 柱の当たり：壊す前は柱の中が当たり、壊したあとは空き
 { const w = play('v:4'), s = w.st, q = s.d.engines[0], x = s.X((q.col[0] + q.col[2]) / 2), y = s.Y(200);
-  const a = !!S.solidAt(x, y); s.eng[0].hp = 0; for (let i = 0; i < 8; i++) { S.step(w, { mx: 0 }, dt); VS.step(w, dt); } const b = !!S.solidAt(x, y);
-  console.log('1 基目の噴射の柱（地図の縦 200）：壊す前 ' + (a ? '当たり' : '空き') + ' → 壊したあと ' + (b ? '当たり' : '空き') + '、数え ' + s.count); }
+  const at = (px, py) => S.solidAt(s.X(px), s.Y(py)) ? 1 : 0, a = at(1090, 200); s.eng[0].hp = 0; S.felled(w, s.eng[0]); let f0 = s.f, gone = 0, done = 0; while (s.f - f0 < 400) { S.step(w, { mx: 0 }, dt); VS.step(w, dt); if (!gone && !at(1090, 200)) gone = s.f - f0; if (!done && !s.jobs.length) done = s.f - f0; }
+  // 跡の形（検証 407.4。プ＋実）：柱とエンジンの上は空き、下に高さ 48 px の台（すそ 1040〜1136・上の面 1056〜1120、縦 560〜608）が残る
+  const shape = [[1090, 200], [1090, 470], [1090, 550], [1090, 565], [1069, 572], [1060, 562], [1090, 600], [1050, 604], [1042, 594], [1132, 606]].map(q => at(...q)).join(''), ok = a && shape === '0001101101' && gone > 90 && done < 200;
+  console.log((ok ? 'ok  ' : 'NG  ') + '1 基目：噴射の柱（地図の縦 200）は壊して ' + gone + ' f で空く。全部で ' + done + ' f。跡の形 ' + shape + '、数え ' + s.count); if (!ok) process.exitCode = 1; }
 run('何もしない（無敵）', () => {}, 110, true);
-run('30 秒目から 2 秒ごとにエンジンを 1 基ずつ壊す（無敵）', (t, w, s, st) => { const k = Math.floor((t - 30) / 2); if (k >= 0 && k < 4 && s.eng[k].hp > 0) s.eng[k].hp = 0; }, 60, true);
+run('30 秒目から 2 秒ごとにエンジンを 1 基ずつ壊す（無敵）', (t, w, s, st) => { const k = Math.floor((t - 30) / 2); if (k >= 0 && k < 4 && s.eng[k].hp > 0) { s.eng[k].hp = 0; S.felled(w, s.eng[k]); } }, 60, true);
 run('3 基だけ壊す（無敵）', (t, w, s, st) => { if (t > 5) for (let k = 0; k < 3; k++) s.eng[k].hp = 0; }, 110, true);
 { const r = run('置いたまま 40 秒（被弾あり。大型機の腕）', () => {}, 40, false); }
 { const r = run('腕を壊してから 40 秒（被弾あり。本体の体当たり）', (t, w, s) => { if (s.arm && s.arm.hp > 0) s.arm.hp = 0; }, 40, false); }

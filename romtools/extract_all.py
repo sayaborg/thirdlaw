@@ -11,7 +11,7 @@ def extract(stbytes):
     if W==0 or W*H>50176: return None
     N=W*H; lo=ram[0x12b92:0x12b92+N].astype(int); bits=np.unpackbits(ram[0x11312:0x11312+(N+7)//8])[:N].astype(int)
     raw=(lo|(bits<<8)).reshape(H,W); attr=ram[0x11112:0x11312].astype(int)[raw]
-    img=render(st,raw)   # ブロックの絵の表は $7F0112 + 8×番号（render が +34 する）
+    img=render(st,raw)   # ブロックの絵の表は $7F0112 + 8×番号（blk.py の blocktable）
     return dict(W=W,H=H,raw=raw,attr=attr,img=img,scene=int(r[0x19d0]),cam=(rd(r,0x1bc),rd(r,0x1be)),player=(rd(r,0x14ec),rd(r,0x14f0)))
 if __name__=='__main__':
     info={}
