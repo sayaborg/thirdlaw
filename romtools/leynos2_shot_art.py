@@ -93,6 +93,7 @@ if __name__ == '__main__':
     v1, cr = MAIN; im = Image.new('RGBA', (16 * 14, 16)); [im.paste(Image.fromarray(tex(v1, cr, dict(src=0x73700 + 128 * (i // 2), w=16, h=16, colr=0x2190, pmod=0, flip=0)), 'RGBA'), (16 * i, 0)) for i in range(14)]; im.save(OUT + 'l2smoke.png')
     # 足もとの砂ぼこり $0602107C（試作 516。プ：台本 $06023058 は強い着地、$060230FE は速く動く間）
     sheet('l2dust', 0x06023058, 0, 18, MAIN, way=''); sheet('l2dustgo', 0x060230FE, 0, 8, MAIN, way=''); sheet('l2rollfire', 0x06023384, 0, 5, MAIN, way='')   # l2rollfire：車輪で立ったまま遅い間の火花（試作 519。実：l2spark.py）
+    sheet('l2tread', 0x06022BAA, 0, 20, MAIN, way='', mem={0x002FFC19: 1})   # 任務 1 の最後の敵の車輪の砂煙（試作 544。$06036880）。色は任務の番号 $002FFC19 で分かれ、この敵の出る任務 1 の色
     # かけら（試作 543。$06036E08・$06036E00、台本 $06024C88）：8 px の絵 4 種（種類は乱数）。60 f で終わる
     sheet('l2chunk', 0, 0, 0, MAIN, way='', F=[play(0x06024C88, k, [0, 0, 0], 0) for k in range(4)])
     # 噴射の光（試作 541。プ：台本 $060227A0。体の姿の台本が、胴の点から後ろへずらして呼ぶ）：数え c は 1 f に 1 ずつ進み、奇数の f は描かない（ここでは前の f と同じ絵を置き、描く側が半分の濃さで描く）。
