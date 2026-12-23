@@ -32,8 +32,8 @@ def layer(b, which='nbg0'):
 if __name__ == '__main__':
     im, info = layer(open(sys.argv[1], 'rb').read(), sys.argv[3] if len(sys.argv) > 3 else 'nbg0'); bg = Image.new('RGB', im.size, (30, 20, 50)); bg.paste(im, (0, 0), im); bg.save(sys.argv[2]); print(info)
 
-def fullmap(b, k=0, pncn_reg=0x38, front=False):
-    """front：絵の代わりに、物より手前に出る点だけ 1 の配列を返す（色の番号の下 4 ビット n が、SFCODE の組 A のビット n÷2 に入る点。検証 411.4）。
+def fullmap(b, k=0, pncn_reg=0x38, front=False, index=False):
+    """index：絵の代わりに、点ごとの色の番号（透明は 0）の配列を返す。front：絵の代わりに、物より手前に出る点だけ 1 の配列を返す（色の番号の下 4 ビット n が、SFCODE の組 A のビット n÷2 に入る点。検証 411.4）。
     任務の地図の全体を描く。主記憶にある地図（解析 13 の 1・2 枚目。かたまり＝32×32 ます）を、VRAM の絵で描く。k：0 か 1"""
     import re
     from leynos2_col import layer as maplayer
@@ -41,7 +41,7 @@ def fullmap(b, k=0, pncn_reg=0x38, front=False):
         i = b.find(bytes([len(name)]) + name); L = struct.unpack('<I', b[i + 1 + len(name):i + 5 + len(name)])[0]; return np.frombuffer(b[i + 5 + len(name):i + 5 + len(name) + L], '<u2').byteswap().tobytes()
     ram = sec(b'WorkRAML') + sec(b'WorkRAMH'); W, H, d = maplayer(ram, k)
     v1, v2, cram = parse(b); r = regs(b); by = v2.byteswap().tobytes(); scn = int(r[pncn_reg // 2]) & 0x1F; big = bool(int(r[pncn_reg // 2]) & 0x4000)
-    pal = np.array([(*rgb(int(c)), 255) for c in cram], np.uint8); out = np.zeros((H * 16, W * 16), bool) if front else np.zeros((H * 16, W * 16, 4), np.uint8); cache = {}
+    pal = np.array([(*rgb(int(c)), 255) for c in cram], np.uint8); out = np.zeros((H * 16, W * 16), bool if front else np.int16) if front or index else np.zeros((H * 16, W * 16, 4), np.uint8); cache = {}
     ws = np.frombuffer(d, '>u2').reshape(H, W)
     for cy in range(H):
         for cx in range(W):
@@ -55,6 +55,6 @@ def fullmap(b, k=0, pncn_reg=0x38, front=False):
                 if not big and w & 0x400: t = t[:, ::-1]
                 if not big and w & 0x800: t = t[::-1]
                 if front: cache[key] = (t > 0) & (int(r[0x26 // 2]) >> ((t & 15) >> 1) & 1 > 0)
-                else: im = pal[((((w >> 12) & 7) << 8) + t.astype(int)) & 0x7FF].copy(); im[t == 0] = 0; cache[key] = im
+                else: n = (((w >> 12) & 7) << 8) + t.astype(int); im = n if index else pal[n & 0x7FF].copy(); im[t == 0] = 0; cache[key] = im
             out[cy * 16:cy * 16 + 16, cx * 16:cx * 16 + 16] = cache[key]
-    return out if front else Image.fromarray(out)
+    return out if front or index else Image.fromarray(out)
