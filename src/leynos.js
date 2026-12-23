@@ -63,9 +63,9 @@ const LS = (function () {
     start(s, w) { s.land = { type: 'lyland', ls: 1, ly: 1, ext: true, ally: 1, inv: 1, keep: 1, x: s.X(S2.landX), y: s.Y(S2.landY - 400), ...hpL(19), hb: A.pxBoxes([84, 24], PX), t: 0, ph: 0, col: '#7a7f96' }; w.enemies.push(s.land); },
     // くじ（原作 $BEFA）：乱数の桁 8 が 1 のときだけ、敵の機体／飛ぶ敵 が先に付く。そのあと 山なりの弾の機体／左から来る味方（撃つ）／脚で歩く敵／残りは左から来る味方（撃たない）
     lot(s, w, r) { if (r & 256) { if (!(r & 1)) return K.spawn(w, s, 'suit'); r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'fly'); r >>= 1; }
-      if (!(r & 1)) return K.spawn(w, s, 'lob');   // 原作 $C700：横 344・縦 144、上向き 2 px／フレームで跳びこんでくる。耐久力 2、操縦は種類 2。機体の値は敵の機体のもの（原作の値の組 $D0AA も歩きの最高速 0.8125 で同じ。加速と跳ぶ速さは LY_VWALK の注のとおり自機と同じ暫定値）
+      if (!(r & 1)) return K.spawn(w, s, 'lob');   // 原作 $C700：横 344・縦 144、上向き 2 px／フレームで跳びこんでくる。耐久力 2、操縦は種類 2。機体の値は敵の機体のもの（原作の値の組 $D0AA も歩きの最高速 0.8125 で同じ。加速は自機と同じ暫定値、跳ぶ力は sim.js の LY_JUMP）
       r >>= 1;   // 画面の左の端（原作は long の $FFFFFFE8 を 16.16 で読むので −0.0004 px。解析 35 の 3 章 #8）
-      if (!(r & 1)) return K.ally(w, 'lyallyd', K.lotPx(s, 'ally2'), s, { pset: 'lyally3' });   // 原作 $ADE4：画面の左の外・縦 144。耐久力 12、操縦は種類 9（敵の方へ向かって撃つ）。機体の値の組は $B082（歩きの最高速 0.6953。加速と跳ぶ速さは LY_VWALK の注のとおり自機と同じ暫定値）
+      if (!(r & 1)) return K.ally(w, 'lyallyd', K.lotPx(s, 'ally2'), s, { pset: 'lyally3' });   // 原作 $ADE4：画面の左の外・縦 144。耐久力 12、操縦は種類 9（敵の方へ向かって撃つ）。機体の値の組は $B082（歩きの最高速 0.6953。加速は自機と同じ暫定値、跳ぶ力は sim.js の LY_JUMP）
       r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'walk');
       const e = K.ally(w, 'lyally', K.lotPx(s, 'ally2b'), s, { ptype: 10, pto: null }); return e; },   // 原作 $AC56：画面の左の外。耐久力 8、操縦は種類 10（自機の側へ歩く。時間で退かない）。撃たない
     tick(s, w) { const m = w.m, E = w.enemies, es = s.escort, ld = s.land;
@@ -186,7 +186,7 @@ const LS = (function () {
       if (a && !s.met && a.hp > 0 && Math.abs(a.x - m.x) < S5.touch * PX && Math.abs(a.y - (m.y - 16 * PX)) < 48 * PX) { s.met = 1; s.f = 0; s.rate = 608; s.bonus = 256; say(s, '味方と合流した。ここで持ちこたえろ', 5, '1E598'); }
       if (s.met && a && a.hp > 0 && s.f >= 32) { a.hp = 0; m.ev.push(['boom', a.x, a.y + 16 * PX]); say(s, '味方がやられた', 4, '1E5DE'); }
       if (s.met && s.f >= S5.ace && !s.ace) { const old = w.enemies.find(q => q.hp > 0 && q.type === 'lysuit' && !K.foeRoom(w)); if (old) old.hp = 0;   // 枠がいっぱいなら 1 体どかす【案】（原作は枠の空きを待たずに先頭の枠を使う形）
-        const e = K.spawn(w, s, 'ace'); if (e) { s.ace = e; e.at = s.f; say(s, '強い機体が来る', 4, '1E5EA'); } }   // 原作 $C36C → $4FCE：画面の横 344・縦 64。耐久力 24、操縦は種類 10、ねらう弾。歩きの最高速は原作の値の組 $D13C の 1.4375（試作 55）。加速と跳ぶ速さは暫定値のまま
+        const e = K.spawn(w, s, 'ace'); if (e) { s.ace = e; e.at = s.f; say(s, '強い機体が来る', 4, '1E5EA'); } }   // 原作 $C36C → $4FCE：画面の横 344・縦 64。耐久力 24、操縦は種類 10、ねらう弾。歩きの最高速は原作の値の組 $D13C の 1.4375（試作 55）。跳ぶ力は sim.js の LY_JUMP
       const e = s.ace; if (e && !e.gone) {
         if (!e.leave && (s.f - e.at >= S5.hold || e.w && A.inAir(e.w.m) && A.awayGone(w, e))) e.hp = 0;
         retreat(w, s, e, () => { e.ptype = 4; e.pilot = K.pilot; say(s, '強い機体が退いていく', 5, '1E6B2'); }, () => { s.clear = true; }); if (e.leave) e.jnow = 2; } },   // 去る間は別の処理 $5090 に替わる：種類 4（右へ退く）＋跳ぶを押し続ける（＋14 に $40）
