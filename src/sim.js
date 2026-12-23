@@ -599,7 +599,7 @@ const LYBL = { r: 0, beat: 8, n: 4, every: 16, one: 1, all: 1, g: 0x1587 / 65536
 const VDIE = { r: 0, beat: 1, n: 36, every: 0, px: PXM, d: () => ({ wd: 0 }) };
 //  se：その爆発の音の番号（作品ごとの原作の番号。無ければ作品の爆発の音。検証 401.3。プ）
 const BLAST = { s: { ...L2BL, r: 16, n: 23 }, b: { ...L2BL, r: 24, n: 35 }, ms: { r: 48, beat: 2, n: 31, every: 2, box: 1, art: 'vcloud', px: PXM, d: () => ({ wd: 2 }) },
-  one: VDIE, v8: { ...VDIE, art: 'vcloud', se: '69' }, l2b: { ...VDIE, se: '08' }, ly16: LYBL, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] } };
+  one: VDIE, v8: { ...VDIE, art: 'vcloud', se: '69' }, vrock: { ...VDIE, art: 'vcloud', se: '29' }, l2b: { ...VDIE, se: '08' }, ly16: LYBL, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] } };
 //  組：[行, 横のずれ, 縦のずれ, 横の速さ, 縦の速さ, 遅れ f, 散らばる幅 横, 縦]（px・px／f。上が＋。横のずれは飛んで来た向きが＋。散らばる幅：ずれに 0〜幅 の乱数を足す）の並び
 //   l2die：強い相手と味方が倒れたあと、その場で 180 f のあいだ 16 f ごとに 1 つ（$06034EFC。検証 402.1。プ、r2 は実も）。run10：場面 10 の走る物が燃え尽きるまで 8 f ごとに 12 個（表 $83:B849。検証 402.2。プ＋実）
 //   lygl：GL・MGL の地形（1 f に 1 つ、16 px おきに先へ。検証 321.3。プ＋実。原作は左へ撃つと 3 つ目が 1 つ目の所に戻る。速さを消したあとで向きを見る作りのためなので、左右を同じにした【案】）。ly1・lyw1：上へ跳ねる 1 つ（$7892・$78A8）
@@ -612,7 +612,7 @@ const EMBER = [[2.12, -3.392], [3.913, -0.832], [2.828, 2.828], [1.539, 4.229], 
 function blastAdd(w, name, x, y, src = {}) { if (Array.isArray(name)) { for (const q of name) blastAdd(w, q, x, y, src); return; } const c = clockOf(w), S = BLASTS[name], F = src.dir || 1;
   for (const [row, ox, oy, vx, vy, wait, sx, sy] of S ? (typeof S === 'function' ? S(w) : S) : [[name, 0, 0, 0, 0]]) { const B = BLAST[row], sp = n => n ? rnd(w) * n : 0; w.blasts.push({ B, x: x + F * (ox + sp(sx)) * B.px, y: y + (oy + sp(sy)) * B.px, vx: vx + (src.vx0 || 0), vy, c: c + (wait || 0), t: 0, n: 0, d: Object.assign({ eJ: src.eJ || w.dmgJ }, B.d(src)) }); } }
 //  物（s.hit が立つ）か地形に当たって消えた弾の爆発：傷の続く爆発（弾の欄 bl）か、絵だけ（boom）
-function shotBurst(w, s) { const f = Array.isArray(s.bl) ? s.bl[s.hit ? 0 : 1] : s.bl; if (f) blastAdd(w, f, s.x, s.y, { ...s, dir: Math.sign(s.vx) || 1 }); else if (s.boom) w.m.ev.push(['boom', s.x, s.y]); }
+function shotBurst(w, s) { const f = Array.isArray(s.bl) ? s.bl[s.hit ? 0 : 1] : s.bl; if (f) blastAdd(w, f, s.x, s.y, { ...s, dir: Math.sign(s.vx) || 1 }); else if (s.boom) w.m.ev.push(['boom', s.x, s.y, 0, 0, null, s.boom === 1 ? undefined : s.boom]); }   // boom：1 か、その爆発の音の番号
 //  爆発 1 つの傷：自機 → 味方 → 敵（all の無い行は敵だけ）。真を返すと当たった
 function blastHit(w, b) { const B = b.B, m = w.m, R = B.r * B.px; let hit = false;
   if (B.all && bodyHit(m, m.P, b.x, b.y)) { hurt(w, b.d.wd); if (B.one) return true; hit = true; }
@@ -1486,10 +1486,11 @@ function hangOn(en, em, EP, dt) { const H = en.hang, p = H.to;
 // 着地で止まる決まり（3 作品で 1 つの形。検証 356.2・357.1・359.1。試作 384）：操縦者の欄 land か、物の欄 land ＝ { drop：これより高い所から落ちた速さで着いた時（m）, hold：止まる f, ground：操縦と武器は地上の段でだけ動く }。
 //  止まる間は、操縦者を呼ばずに「何も押さない」を渡す（脚の物理はそのまま。力は足さない）。drop は速さを高さに直した値（宙にいた間のいちばん速い落ちる速さ²÷2g（倒れて胴から着いても、落ちた分を数える） に、立った高さまでまだ残っている高さ up を足す：宙では脚が伸びて垂れるので、足は立った高さより早く着く）：決定 A（高さを原作に合わせる）で、重さが違っても同じ値で比べられる
 //  自機には無い【案】（ユーザーの決定「着地後は脚をゆっくり伸ばす」は、動けない時間を減らすため）。レイノス2 の人型の着地は、原作の決まりを計画で動かす行の欄 land（l2scene の HUM）
+//  se：着いた音の番号（場面 7 の中ボスだけ）
 //  着いた f に、機体の数え en.tLand（秒。landF が f で返す）を 0 に戻す
 const IDLE = { mx: 0, jump: false };
-function landHold(en, em, L, dt) { if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
-  if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) { en.hold = L.hold / 60; en.tLand = 0; } en.vDown = null; }
+function landHold(w, en, em, L, dt) { if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
+  if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) { en.hold = L.hold / 60; en.tLand = 0; seOut(w.m, L.se); } en.vDown = null; }
   if (en.hold > 0) { en.hold -= dt; en.held = null; return true; } return false; }   // held：宙で考えた入力（heldPerFrame）は捨て、止まり終えたら考え直す。残すと、宙で押し続けていた跳ぶを、止まり終えた時に押し直したことになる（設計の見直し 89）
 const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
 // 物の欄 noTerr：原作の処理が地形の当たりを呼ばない種類（地形の手前か奥を飛ぶ）。体も操縦も、地形を無いものとして見る（設計の見直し 93・96。検証 385.3・389.2）
@@ -1515,7 +1516,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
   if (en.hang && hangOn(en, em, EP, dt)) return;
   if (pilot.sleeps && (Math.abs(dx) > NEAR.x || Math.abs(pm.y - em.y) > NEAR.y * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
   en.tLand += dt;   // 物の数え t は面の係だけが足す（出てからのフレーム）。〔訂正 試作 403〕前はここでも秒を足していて、1 f に 1.0167 進む物があった（検証 380.4）
-  let kf, kax, kay; const L = en.land || pilot.land, o = L && landHold(en, em, L, dt) ? IDLE : pilot(w, en, em, dt), wantJump = !!o.jump, leg = wantJump && o.throttle == null; en.dir = o.mx; en.my = o.my || 0; kf = !!o.fire; kax = o.ax; kay = o.ay;   // fire・ax・ay：撃つ指と、ねらう所（en.arms を持つ機体。試作 185。en.fire は レイノス 1 面目の操縦が別の意味で使う）。操縦は外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶを返す
+  let kf, kax, kay; const L = en.land || pilot.land, o = L && landHold(w, en, em, L, dt) ? IDLE : pilot(w, en, em, dt), wantJump = !!o.jump, leg = wantJump && o.throttle == null; en.dir = o.mx; en.my = o.my || 0; kf = !!o.fire; kax = o.ax; kay = o.ay;   // fire・ax・ay：撃つ指と、ねらう所（en.arms を持つ機体。試作 185。en.fire は レイノス 1 面目の操縦が別の意味で使う）。操縦は外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶを返す
   if (en.vgun) { if (w.enArms && !en.arms) en.arms = valkenArms(); if (vGun(w, en, em, pm, dt)) { if (en.arms) { kf = true; kax = pm.x; kay = pm.y; } else vShot(w, en, em, pm); } }   // ヴァルケンの敵メカ（種類 10）の武器（試作 191。解析 40・41 と下の vGun）
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）

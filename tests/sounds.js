@@ -13,15 +13,23 @@ const shoot = (stage, arms, press, n = 60) => { const w = play(stage, { enter: f
 { const want = { 'MG-100': '90', 'GG-5714': '89', 'SG-V20': '8f', 'ASR-15': '8e', 'PR-AT2': '8d', 'NPM-310': '8c', 'GL-3B': '8b', PUNCH: 'a4', SCREEN: '82', 'MSL.45-A': '' }, got = {}; for (const nm in want) got[nm] = shoot('l2:1', () => S.l2Arms([nm]), 30).ids; const la = shoot('l2:1', () => S.l2Arms(['L-10000']), 60);
   say(Object.keys(want).every(k => got[k] === want[k]) && la.hum === '74' && !la.ids, 'レイノス2：' + Object.entries(got).map(q => q[0] + ' ' + (q[1] || '無し')).join('、') + '、L-10000 は光る間 ' + la.hum); }
 // 敵・味方の弾の撃つ音（試作 441。原作のプログラム：ヴァルケン $84 の COP #n、レイノス $FF8088、レイノス2 $06004FFC）。foe：src/ に書いた番号の全部（ファイルがあるかを下で見る）
-const read = f => fs.readFileSync(path.join(__dirname, '../src', f + '.js'), 'utf8'), ids = t => [...t.matchAll(/\bse: '([0-9a-f]{2})'/g)].map(q => q[1]), l2t = read('l2scene');
-const foe = { v: ids(['stage1boss', 'stage2', 'stage3', 'vscene'].map(read).join('\n')), l: ids(read('leynos')), l2: [...l2t.slice(l2t.indexOf('const L2B = '), l2t.indexOf('const l2shot')).matchAll(/, '([0-9a-f]{2})'\]/g), ...l2t.matchAll(/'s(?:8|16)', '([0-9a-f]{2})'\]/g)].map(q => q[1]) };
+const read = f => fs.readFileSync(path.join(__dirname, '../src', f + '.js'), 'utf8'), ids = t => [...t.matchAll(/(?:\bseB?: |seOut\((?:w\.)?m, |null, )'([0-9a-f]{2})'/g)].map(q => q[1]), l2t = read('l2scene');
+const foe = { v: ids(['game', 'stage1boss', 'stage2', 'stage3', 'vscene'].map(read).join('\n')), l: ids(read('leynos')), l2: [...l2t.slice(l2t.indexOf('const L2B = '), l2t.indexOf('const l2shot')).matchAll(/, '([0-9a-f]{2})'\]/g), ...l2t.matchAll(/'s(?:8|16)', '([0-9a-f]{2})'\]/g)].map(q => q[1]) };
 { const want = { 'v:1': ['61', '0b'], 'v:8': ['61', '4e'], 'v:9': ['09', '02'], 'l:1': [], 'l:7b': ['09'], 'l2:1': ['18'], 'l2:3': ['2e'], 'l2:5': ['18', '19'] }, bad = [];   // 面を 20 秒進めて、鳴った番号
   for (const k in want) { const w = play(k, { enter: false }), got = new Set(); w.ghost = 1; for (let f = 0; f < 1200 * PER; f++) { w.m.hp = w.m.hpMax; GM.tick(w, { mx: 1 }); for (const e of w.m.ev) if (e[0] === 'se') got.add(e[1]); }
     if (want[k].some(n => !got.has(n)) || [...got].some(n => !foe[w.game].includes(n)) || (!want[k].length && got.size)) bad.push(k + ' ' + [...got].join('・')); }
   say(!bad.length && foe.l2.length > 25, '敵の弾の撃つ音：' + Object.entries(foe).map(([g, u]) => g + ' ' + new Set(u).size + ' 種').join('、') + (bad.length ? '：違う面 ' + bad.join(' ／ ') : '')); }
+// 撃つ音のほかの、出来事の音（ヴァルケン。試作 444。原作のプログラムの COP #n）：面を進めるか、その出来事を起こして、番号が 1 回鳴るのを見る
+{ const heard = (w, n, ev) => { const got = []; for (let f = 0; f < n * PER; f++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); if (ev) ev(w); for (const e of w.m.ev) { const id = e[0] === 'se' ? e[1] : e[0] === 'boom' ? e[6] : ''; if (id) got.push(id); } } return got; }, bad = [], cnt = (g, n) => g.filter(q => q === n).length;
+  const see = (nm, g, n, lo, hi) => { const c = cnt(g, n); if (c < lo || c > hi) bad.push(nm + ' ' + n + ' が ' + c + ' 回'); };
+  for (const k of ['v:1', 'v:7', 'v:12']) see(k + ' の打ち出し', heard(play(k), 40), '28', 1, 1);
+  see('場面 9 の噴射器', heard(play('v:9'), 400), '2f', 1, 1); { const g = heard(play('v:6'), 460); see('母艦が着く', g, '4d', 1, 12); }
+  { const w = play('v:4', { enter: false }); w.ghost = 1; for (let k = 0; k < 2 * PER; k++) GM.tick(w, {}); const s = w.st; if (s.boss) { s.boss.ph = 1; s.boss.pt = 384; s.arm.st = 2; s.arm.at = 2; } else bad.push('場面 4 の大型機が居ない'); see('場面 4 の腕', heard(w, 10), '21', 1, 1); }
+  { const w = play('v:1', { enter: false }); heard(w, 180); const r = w.enemies.find(e => e.type === 'rock'); if (r) { r.hp = 0; S.felled(w, r); see('岩', heard(w, 3), '29', 1, 1); } else bad.push('岩が居ない'); }
+  say(!bad.length, '出来事の音（ヴァルケン）：打ち出し・噴射器・母艦・腕・岩' + (bad.length ? '：' + bad.join(' ／ ') : '')); }
 if (fs.existsSync(root)) {   // ファイル：武器・爆発の行と、画面の表 SND の番号、src/ に書いた曲の名前
   const files = new Set(fs.readdirSync(root, { recursive: true }).map(f => path.basename(f, '.mp3'))), src = fs.readdirSync(path.join(__dirname, '../src')).map(f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')).join('\n');
-  for (const q of S.VWPN.se) if (q) used.v.add(q); for (const q of [...S.LWPN.se, ...S.LWPN.seH]) if (q) used.l.add(q); for (const k in S.L2WPN) if (S.L2WPN[k].se) used.l2.add(S.L2WPN[k].se); used.v.add('69'); used.l2.add('08'); for (const g of ['v', 'l', 'l2']) foe[g].forEach(q => used[g].add(q));
+  for (const q of S.VWPN.se) if (q) used.v.add(q); for (const q of [...S.LWPN.se, ...S.LWPN.seH]) if (q) used.l.add(q); for (const k in S.L2WPN) if (S.L2WPN[k].se) used.l2.add(S.L2WPN[k].se); used.v.add('69'); used.v.add('29'); for (const n of foe.v) used.v.add(n); used.l2.add('08'); for (const g of ['v', 'l', 'l2']) foe[g].forEach(q => used[g].add(q));
   const snd = src.slice(src.indexOf('SND = {'), src.indexOf('seBuf = {}')); for (const g of ['v', 'l', 'l2']) for (const q of (snd.match(new RegExp('\\b' + g + ': \\{([^}]*)\\}')) || [, ''])[1].matchAll(/'([0-9a-f]{2})'/g)) used[g].add(q[1]);
   const songs = [...new Set([...src.matchAll(/'((?:v_sc\d|l_\d|l2_[mt]\d)\w*)'/g)].map(q => q[1]))], tr = [0, 1, 2, 3, 4].map(k => 'l2_t' + (10 + k));
   const miss = [...Object.entries(used).flatMap(([g, u]) => [...u].map(n => g + '_se' + n)), ...songs, ...tr].filter(f => !files.has(f));
