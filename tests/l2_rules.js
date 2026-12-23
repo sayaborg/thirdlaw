@@ -292,7 +292,7 @@ const mk = n => { const w = play(VS.id(n)), s = w.st; return { w, s }; };
     run(w, 3, () => s.round > 0, 1); const r1 = s.round, zt = s.zt; let n = 0; run(w, 800, () => (n++, s.foe), 1);   /* 試合が進んだ拍から数える */ got.push(how + '：試合 ' + r1 + '・罰点 +' + (s.pen - p0) + '・演出 ' + (zt !== z0 ? 0 : '-') + '・次まで ' + n); }
   say(got.join('、') === 'far：試合 1・罰点 +1000・演出 -・次まで 413、down：試合 1・罰点 +0・演出 0・次まで 593', '試合の相手が消えた・倒れた：' + got.join('、') + '（原作 遠くで消えると 413 f・＋1000、倒すと 593 f）'); }
 // 47. 任務 6 の R21 の銃の係は大砲の構えの間は止まり、終わると始めから（検証 291。試作 342）
-{ const { w, s } = mk(26); w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 1; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
+{ const { w, s } = mk(26); w.ghost = 1; s.gOn = 1; S.setGravity(S.G0); w.aMag = 0; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 1; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
   let woke = -1, cut = -1, back = -1; const ms = [];
   for (let i = 0; i < 900; i++) { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; const q = e.plan; if (woke < 0 && q && q.ph !== 'wait') woke = i;
     if (woke >= 0 && i - woke === 300 && cut < 0) { cut = i; q.ph = 'shoot'; q.t = 16; q.shot = 0; } if (cut >= 0 && back < 0 && q.ph !== 'shoot') back = i;

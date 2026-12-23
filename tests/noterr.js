@@ -19,10 +19,10 @@ let fl = 0, inn = 0; { const w = play('v:16', { enter: false }); w.ghost = 1;
   for (let f = 0; f < 3000; f++) { w.m.hp = w.m.hpMax; frame(w, { mx: 1, jump: f % 180 < 60, jumpPressed: f % 180 === 0 }); for (const e of w.enemies) if (e.type === 'v16k78' && e.hp > 0) { fl++; if (S.solidAt(e.x, e.y) || S.solidAt(e.x, e.y - 8 * PX)) inn++; } if (w.st.lost || w.st.clear) break; } }
 const ok3 = fl > 1000 && inn === 0;
 console.log((ok3 ? 'OK ' : 'NG ') + `場面 16 の漂う敵：${fl} f のうち、地形に入った ${inn} f`);
-// 4. 原作が壁を抜ける小さい敵（レイノス 8c。検証 389.2）：壁の中も計画のまわりを飛び続ける（設計の見直し 96。前は壁で止まり、計画だけが 480 px 先へ移ることもあった）
+// 4. 原作が壁を抜ける小さい敵（レイノス 8c。検証 389.2）：壁の中も計画のまわりを飛び続ける（設計の見直し 96。前は壁で止まり、計画だけが 480 px 先へ移ることもあった）。〔設計の見直し 106〕8c を原作どおり無重力に直したら、飛ぶ道が変わって壁の中は 10% 台から 8% に。確かめたいのは「壁の中でも計画についていく」ことなので、数の下限だけを下げた
 let dn = 0, wall = 0, gap = 0; { const w = play('l:8c', { enter: false }), s = w.st, LX = S.gameUnits('l').px, F = w.enemies.find(e => e.kind === 'final'); w.ghost = 1; s.rival = { hp: 1 };
   for (let f = 0; f < 2400; f++) { w.m.hp = w.m.hpMax; F.hp = F.hp0; const a = f * Math.PI / 450; put(w, F.x + (60 * Math.sin(a) - 150) * LX, F.y + 40 * Math.cos(a) * LX); w.m.vx = w.m.vy = 0; frame(w, {});
     for (const e of w.enemies) if (e.dk === 'drone' && e.hp > 0 && e.w && !(e.appear > 0)) { dn++; if (S.solidAt(e.x, e.y)) wall++; gap = Math.max(gap, Math.hypot(e.x - e.plan.x, e.y - e.plan.y) / LX); } } }
-const ok4 = dn > 5000 && wall > dn * 0.1 && gap < 200;
+const ok4 = dn > 5000 && wall > dn * 0.05 && gap < 200;
 console.log((ok4 ? 'OK ' : 'NG ') + `レイノス 8c の小さい敵：${dn} f のうち壁の中 ${(100 * wall / dn).toFixed(0)}%、計画からの離れの最大 ${gap.toFixed(0)} px`);
 process.exit(ok && ok2 && ok3 && ok4 ? 0 : 1);
