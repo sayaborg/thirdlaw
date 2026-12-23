@@ -1,0 +1,4 @@
+// 試作：レイノスの 1 つの物の道すじ（中心から真下の地面まで）を書く（検証 453 章。実機は lyhoptrack.py）。使い方：node lyhoptrack_proto.js 面 種類 f 間
+const { play, GM } = require('../../../tests/world.js'), A = require('../../../src/sim.js'); const PX = A.gameUnits('l').px, [, , id, ty, N, ev] = process.argv, w = play(id, { enter: false }), s = w.st; w.ghost = 1; let T = null;
+for (let f = 0; f < +N; f++) { for (let i = 0; i < 4; i++) GM.tick(w, {}); w.m.hp = w.m.hpMax; if (!T) T = w.enemies.find(e => e.type === ty && e.hp > 0); if (!T) continue; if (!(T.hp > 0)) { console.log('f', f, '終わり'); break; }
+  if (f % +ev === 0) { const q = T.plan, y = T.y + (T.cy || 0), g = A.groundAt(T.x, y); console.log('f', f, '段', T.ph, '横', Math.round(s.mx(T.x) - s.camL), '縦', Math.round(s.my(y) - s.camT), '地面まで', g < -1e6 ? '-' : Math.round((y - g) / PX), q ? '計画の地面まで ' + Math.round((q.y - A.groundAt(q.x, q.y)) / PX) : '', T.h != null ? 'h ' + T.h : ''); } }
