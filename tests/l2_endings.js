@@ -1,12 +1,12 @@
 // レイノス2：任務の終わり方（検証 452.3。設計の見直し 109）：最後の敵が終わってから、会話の順・勝ちが決まる f・演出 1 の f・次の任務へ移る f。会話の長さは試作の決まり（L2TALK＝240 f）なので、原作とは会話の間の分だけ違う
-const VS = require('../src/vscene.js'), { play, frame } = require('./world.js'); const run = (w, n, stop) => { for (let i = 0; i < n; i++) { frame(w, {}); if (stop && stop()) return i; } return n; };
+const VS = require('../src/vscene.js'), { play, frame, GM } = require('./world.js'); const run = (w, n, stop) => { for (let i = 0; i < n; i++) { frame(w, {}); if (stop && stop()) return i; } return n; };
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log(t + (ok ? '　OK' : '　NG')); };
-const T = 240, END = 141;
+const T = 240, END = GM.GAMES.l2.fade.all, DIM = GM.GAMES.l2.fade.dim;
 // n 任務、set(s, w)：最後の印の手前まで運ぶ、mark(s, w)：印が立つ出来事、keep(s, w)：毎 f の世話。返す { talk 会話の番号の並び, win 勝ちの f, out 演出 1 の f, next 次へ移る f }
-function end(n, set, mark, keep) { const w = play('l2:' + n, { enter: false }), s = w.st, r = { talk: [] }; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 2); s.act.forEach(e => { e.hp = 0; e.gone = 1; }); set(s, w); run(w, 2); mark(s, w); const f0 = s.f; let last = s.tkF;
-  run(w, 14000, () => { if (keep) keep(s, w); const f = s.f - f0; if (s.tkF !== last) { last = s.tkF; r.talk.push(s.tk); } if (s.result && r.win == null) { r.win = f; r.how = s.result; } if (s.endT && r.out == null) r.out = f; if (s.next || s.ending) { r.next = f; return true; } }); r.to = s.next || 'おわり'; VS.hud(w); return r; }
-const near = (a, b, d = 2) => Math.abs(a - b) <= d, show = r => '会話 ' + r.talk.join('→') + '、' + (r.how === 'cut' ? '打ち切り ' : '勝ち ') + r.win + ' f、引く ' + r.out + ' f、次 ' + r.next + ' f（' + r.to + '）';
-const ck = (name, r, talk, win, to) => say(r.talk.join() === talk && near(r.win, win) && near(r.out - r.win, T) && near(r.next - r.out, END) && r.to === to, name + '：' + show(r));
+function end(n, set, mark, keep) { const w = play('l2:' + n, { enter: false }), s = w.st, r = { talk: [], dim: [] }; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 2); s.act.forEach(e => { e.hp = 0; e.gone = 1; }); set(s, w); run(w, 2); mark(s, w); const f0 = s.f; let last = s.tkF;
+  run(w, 14000, () => { if (keep) keep(s, w); const f = s.f - f0; if (s.tkF !== last) { last = s.tkF; r.talk.push(s.tk); } if (s.result && r.win == null) { r.win = f; r.how = s.result; } if (s.endT && r.out == null) r.out = f; if (s.endT) r.dim.push(GM.dimOf(w)); if (GM.after(w)) { r.next = f; return true; } }); r.to = s.next || 'おわり'; VS.hud(w); return r; }
+const near = (a, b, d = 2) => Math.abs(a - b) <= d, show = r => '会話 ' + r.talk.join('→') + '、' + (r.how === 'cut' ? '打ち切り ' : '勝ち ') + r.win + ' f、引く ' + r.out + ' f、次 ' + r.next + ' f（' + r.to + '）、黒くなるまで ' + (r.dim.indexOf(255) - r.dim.findIndex(d => d > 0)) + ' f';
+const ck = (name, r, talk, win, to) => say(r.talk.join() === talk && near(r.win, win) && near(r.out - r.win, T) && near(r.next - r.out, END) && near(r.dim.indexOf(255) - r.dim.findIndex(d => d > 0), DIM) && r.to === to, name + '：' + show(r));
 const boss = (s, hp) => { s.boss5 = { hp, hp0: 5000 }; };
 for (const clk of [22, 95]) ck('任務 1（時計 ' + clk + '）', end(1, s => { s.seq[2].i = 2; boss(s, 5000); s.clk0 = s.f - 61 * clk; }, s => { s.boss5.hp = 0; }), clk < 90 ? '9' : '10', 120, 22);
 const left = k => s => { s.act = Array.from({ length: k }, () => ({ hp: 1, age: 0, x: s.X(0), y: s.Y(0), h: '-' })); };
