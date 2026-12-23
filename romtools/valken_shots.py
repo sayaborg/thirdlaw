@@ -80,22 +80,34 @@ def arm(e, k, lv):
     assert cur() == k; [step() for _ in range(60)]
     return step
 def beam(step, e, lv, n0=24, n1=8):
-    """LASER（$82:96D7）の太さと色を画面から。コマは横 17・縦 33 px：左の 16 列は銃口より後ろの丸い端、最後の 1 列は線の切り口（描く側が線の長さへ伸ばす）。始めの n0 f と、そのあと繰り返す n1 f。"""
-    fr = []
-    while len(fr) < 80:
-        step(['Y']); im = np.array(e.em.get_screen())[:, :, :3].astype(int); seen = {}
+    """LASER（$82:96D7）の太さと色を画面から。コマは横 17・縦 33 px：左の 16 列は銃口より後ろの丸い端、最後の 1 列は線の切り口（描く側が線の長さへ伸ばす）。始めの n0 f と、そのあと繰り返す n1 f。閉じる間（検証 544.2）は、当たりの太さの半分 1 px から順に並べる。"""
+    def look(keys):
+        step(keys); im = np.array(e.em.get_screen())[:, :, :3].astype(int); seen = {}
         for x in range(170, 250, 2):   # 80 px ぶんの縦の列で、いちばん多い太さと色を取る（ほかの物の絵が重なる列がある）
             c = im[110, x]; r = 0
             while r < 17 and (im[110 - r - 1, x] == c).all() and (im[110 + r + 1, x] == c).all(): r += 1
             if c.max() > 200 and r < 17: seen[(r, *c)] = seen.get((r, *c), 0) + 1
-        if not seen: assert not fr; continue
+        if not seen: return None
         r, *c = max(seen, key=seen.get); hit = (im == c).all(2); tip = 160
         while hit[110, tip - 1]: tip -= 1
-        fr.append((r, tuple(map(int, c)), tuple(max((abs(y - 110) for y in range(110 - r, 111 + r) if hit[y, tip - 16 + x]), default=-1) for x in range(16))))
+        return (r, tuple(map(int, c)), tuple(max((abs(y - 110) for y in range(110 - r, 111 + r) if hit[y, tip - 16 + x]), default=-1) for x in range(16)))
+    fr = []
+    while len(fr) < 40:
+        q = look(['Y']); assert q or not fr
+        if q: fr.append(q)
+    out = {}
+    def shut():   # 画面の線の太さの半分は、当たりの太さの半分（$1ABA）より 1 px 小さい（1 の f は見えない）。1 px ずつ細くなって 1 で終わる並びを取る
+        run = []
+        for _ in range(24):
+            q = look([]); run = [] if not q else [*run, q] if run and q[0] == run[-1][0] - 1 else [q]
+            if q and q[0] == 1: out.update({p[0] + 1: p for p in run})
+    shut(); step = arm(e, 1, lv); [step(k) for k in (['Y'],) * 3]; shut()   # 続けて撃つと面の出来事が始まるので、始めから。すぐ離すと、保つ太さより太い所からも閉じる
     #  端の形は太さだけで決まる：同じ太さの f のうち、いちばん多い形（ほかの物の絵が重なった f を除く。銃と腕に隠れた所は、上下に見えている間を埋める）
-    cap = {r: Counter(q[2] for q in fr if q[0] == r).most_common(1)[0][0] for r in {q[0] for q in fr}}
+    cap = {r: Counter(q[2] for q in [*fr, *out.values()] if q[0] == r).most_common(1)[0][0] for r in {q[0] for q in [*fr, *out.values()]}}
     def pic(r, c, _):
         g = Image.new('RGBA', (17, 33)); [g.putpixel((x, y), (*c, 255)) for x, d in enumerate((*cap[r], r)) for y in range(16 - d, 17 + d)]; return g
+    assert sorted(out) == list(range(2, len(out) + 2)), sorted(out)
+    strip('vla%d_out' % lv, [Image.new('RGBA', (17, 33)), *(pic(*out[r]) for r in sorted(out))])
     strip('vla%d_in' % lv, [pic(*q) for q in fr[:n0]]); strip('vla%d_loop' % lv, [pic(*q) for q in fr[-n1:]]); return [2 * q[0] + 1 for q in fr[:n0]], ['%02x%02x%02x' % q[1] for q in fr[-n1:]], cap[fr[-1][0]]
 def punch(e, lv, cg, n=22):
     """PUNCH（$82:9886・$82:98C6）の、上半身と伸びる腕（物の絵 $000・$008・$00C・$00E）と、こぶしの光の玉。1 f に 1 コマ、横 104・縦 34 px。胴の絵 torso の左上が (0, 1)。

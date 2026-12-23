@@ -11,8 +11,8 @@ for (const [, n] of ly.matchAll(/(?:\bart: |bl, art = |\], )'(l(?:gl|ray|hm|ball
 // レイノス2：敵の弾の記録 L2B の 8 つ目の欄（絵の番号。0 は絵の無い弾）と、自機の武器の表 L2WPN の art（光線・拳・幕・盾のほかは全部）
 const l2 = fs.readFileSync(D + '/src/l2scene.js', 'utf8'), L2B = eval('(' + l2.match(/const L2B = (\{.*?\});/s)[1] + ')'), pics = Object.values(L2B).map(b => b[7]), n2 = names.size; for (const i of pics) if (i) names.add('l2e' + i);
 const guns = Object.values(A.L2WPN).filter(q => q.k === 'gun' || q.k === 'ms'); for (const q of guns) names.add(q.art); const n3 = names.size - n2;
-// ヴァルケンの自機：武器の表 VWPN の art（レベルごと。PUNCH は弾でなく、上半身と腕の絵）。跡と雲の絵は sim.js の TRAIL と BLAST の art。光の線（VWPN の LASER と L2WPN の la）は、始めの _in と繰り返しの _loop の 2 枚
-const VA = A.VWPN.art, bm = [...new Set([...VA[1], ...Object.values(A.L2WPN).filter(q => q.k === 'la').map(q => q.art)])], own = [...VA[0], ...VA[2], ...VA[3], ...['vmistail', 'vnaptail', 'l2smoke', 'v3frag', 'vitH', 'vitP', 'vitW', 'lsmoke', 'v4jet', ...Object.values(A.BLAST).map(b => b.art).filter(Boolean)], ...bm.flatMap(n => [n + '_in', n + '_loop'])]; for (const n of own) names.add(n); for (const [, n, p] of src.matchAll(/\bpic: '(v\d\w+)'( \+)?/g)) if (!p) names.add(n); names.add('v5suit0'); names.add('v5suit1');   // 語 1 つの絵で描く物（欄 pic。試作 432）
+// ヴァルケンの自機：武器の表 VWPN の art（レベルごと。PUNCH は弾でなく、上半身と腕の絵）。跡と雲の絵は sim.js の TRAIL と BLAST の art。光の線（VWPN の LASER と L2WPN の la）は、始めの _in と繰り返しの _loop の 2 枚。太さのあるヴァルケンの線は、閉じる間の _out も
+const VA = A.VWPN.art, bm = [...new Set([...VA[1], ...Object.values(A.L2WPN).filter(q => q.k === 'la').map(q => q.art)])], own = [...VA[0], ...VA[2], ...VA[3], ...['vmistail', 'vnaptail', 'l2smoke', 'v3frag', 'vitH', 'vitP', 'vitW', 'lsmoke', 'v4jet', ...Object.values(A.BLAST).map(b => b.art).filter(Boolean)], ...bm.flatMap(n => [n + '_in', n + '_loop']), ...VA[1].map(n => n + '_out')]; for (const n of own) names.add(n); for (const [, n, p] of src.matchAll(/\bpic: '(v\d\w+)'( \+)?/g)) if (!p) names.add(n); names.add('v5suit0'); names.add('v5suit1');   // 語 1 つの絵で描く物（欄 pic。試作 432）
 
 // 絵をくじで選ぶ爆発（page.html の表 BOOM）は、選ばれる絵の全部を見る（試作 455）
 const BOOM = eval(fs.readFileSync(D + '/src/page.html', 'utf8').match(/const BOOM = (.*?);\n/)[1]);
