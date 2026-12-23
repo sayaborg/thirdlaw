@@ -109,7 +109,7 @@ const S1B = (function () {
   function pilot(w) { const s = w.st, m = w.m, q = s.end, x = mxOf(m.x), y = footY(m), top = q.ship && (q.out || Math.abs(x - END.at) < END.half) ? myOf(q.ship.box[2]) : END.floor, [wx, wy] = END.wall; m.fuel = 1;
     if (q.land) return {};   // 甲板に立っている
     if (x > wx && stands(m) && m.feet.every(f => f.st === 'AIR' || A.thinAt(f.x, f.y, 1))) return { crouch: true, jump: true, jumpPressed: !m.jump };   // すり抜ける足場から降りる
-    const to = x < wx ? [y > wy ? x : END.at, wy - END.above] : [END.at, y > top ? top - END.above : top + END.press];   // 柱の左にいれば、てっぺんの上まで上がってから越える。床の上を穴の真ん中（half px の内）まで行ってから、甲板へ下りる。甲板より下へ行き過ぎたら（甲板は下から抜けられる）、上へ出てから降りる
+    const to = x < wx ? [y > wy ? x : END.at, wy - END.above] : [END.at, q.out && y > top ? top - END.above : top + END.press];   // 柱の左にいれば、てっぺんの上まで上がってから越える。床の高さを穴の真ん中（half px の内）まで行ってから、甲板へ下りる（床へ press px 押しつける高さをねらうので、床の上でも、床の抜けた所でも同じ）。宇宙で甲板より下へ行き過ぎたら（甲板は下から抜けられる）、上へ出てから降りる
     const p = A.chaseWay(m, [0, 0], [X(to[0]), Y(to[1]) + m.y - Math.min(m.feet[0].y, m.feet[1].y)]); return Object.assign(p, { jumpPressed: p.jump && !m.jump }); }
   const input = (w, inp) => w.st.end ? pilot(w) : inp;
   function tick(w) {
