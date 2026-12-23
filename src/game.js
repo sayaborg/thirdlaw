@@ -194,7 +194,7 @@ const GM = (function () {
     A.setWorld(S.g === 'sel' ? A.G0 * opt.g : A.G0, S.game || 'v'); if (S.g === 0) A.setGravity(0);
     A.setEnemies(S.enemies || []); if (S.solids) A.setSolids(S.solids);
     const nw = A.newWorld(A.PSETS[MECHS[mechOf(stage, opt.mech)].pset]); nw.carry = carry; if (S.thr) { nw.m.P.tBack = (opt.tBack || 0) * 1000; nw.m.P.tSho = (opt.tSho || 0) * 1000; }   // 噴射の強さ（画面の入力）は自機の値の組へ
-    nw.stage = stage; nw.noIn = opt.enter === false; nw.drops = S.drops && { ...S.drops, i: 0, n: 0 }; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) { enterStage(nw, S.enter, opt.again); if (S.mod.view) S.mod.view(nw); } return nw;
+    nw.stage = stage; nw.noIn = opt.enter === false; nw.drops = S.drops && { ...S.drops, i: 0, n: 0 }; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) enterStage(nw, S.enter, opt.again); if (opt.enter !== false && S.mod && S.mod.view) S.mod.view(nw); return nw;
   }
   // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
   //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越し、ミッションの始めに弾と力の残りが満ちる（$80:9CEC。検証 363.2。プ＋実）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）（始めの組。装備の枠で替えられる）で、弾の数はミッションの始めの場面で満タンになり、中の場面へは残りを持ち越す（原作は面の始めの 8 か所だけで満たす。$1346A。プ。試作 361）

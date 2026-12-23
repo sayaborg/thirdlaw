@@ -9,7 +9,7 @@ const run = (w, n, f, k = 1) => { const m = w.m, s = w.st; for (let i = 0; i < n
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 const near = (n, h, dx, cam) => { const w = play(VS.id(n)), s = w.st; w.ghost = 1; VS.kit.l2t.l2free(s, 1); const o = s.d.l2.sp.find(q => q[7] === h), m = w.m;   /* 限界は開けて運ぶ（試験の操作。試作 249） */
   const tx = s.X(o[0] + dx), g = s.d.zeroG ? -1e9 : S.groundAt(tx, s.Y(o[1])), ty = g > -1e8 ? g + (m.y - Math.min(m.feet[0].y, m.feet[1].y)) : s.Y(o[1]), ddx = tx - m.x, ddy = ty - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; } m.vx = m.vy = 0;   // 重力のある所は足を地面に置く（〔試作 249〕前は胴を敵の高さに置き、足が地面の下に入っていた。限界の外が壁になり、地図の下の壁に入った足が押し出されるため）
-  VS.cam(w, true); s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); return { w, s, o }; };
+  VS.cam(w, Infinity); s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); return { w, s, o }; };
 const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
 { const { w, s } = near(25, 'r15', -120); let e = null, msl = [], phases = new Set(), vmax = 0;
   run(w, 60 * 30, () => { e = e || s.act.find(q => q.h === 'r15'); for (const q of s.act) if (q.h === 'msl' && !msl.includes(q)) msl.push(q); for (const q of msl) { phases.add(q.ph); vmax = Math.max(vmax, Math.abs(q.vx), Math.abs(q.vy)); } return msl.length >= 5 && msl.slice(0, 5).every(q => q.ph === 'home'); });
@@ -20,7 +20,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
     run(w, 6); return { w, e, d: hp - e.hp, b: sh - e.parts[0].hp }; }, a = hurt(1), b = hurt(-1), k = b.e.parts[0]; b.e.hp = 0; let n = 0; run(b.w, 30, () => { if (k.hp > 0 && b.w.enemies.includes(k)) n++; });
   say(a.d === 0 && a.b === 0 && b.d > 0 && n === 6, '宇宙の大きい敵：前から撃った傷 ' + a.d + '、後ろから ' + b.d.toFixed(0) + '、体の箱が消えるのは本体が倒れて ' + (n + 1) + ' f 目（原作 7）'); }
 { // 1c. QZ は、芯の箱だけに傷が入る（検証 535.2。実：部品が残る間は 8 か所とも 0、部品を消すと、右から芯の高さへ撃った時だけ入る）。体は弾を止めて傷 0
-  const P = S.gameUnits('l2').px, q = S.L2WPN['MG-120'], shot = (dx, dy, vx, vy, keep) => { const w = play('l2:7', { enter: false }), s = w.st; w.ghost = 1; run(w, 60 * 31, () => s.qz && s.qz.ar === 57); if (!keep) for (const e of s.qzp.slice(1)) e.hp = 0; const c = s.qzp[0], h = [s.qz.hp, c.hp]; w.shots = []; put(w, c.x + dx * P, c.y - dy * P); VS.cam(w, true);   // 弾は画面の近くでだけ生きる
+  const P = S.gameUnits('l2').px, q = S.L2WPN['MG-120'], shot = (dx, dy, vx, vy, keep) => { const w = play('l2:7', { enter: false }), s = w.st; w.ghost = 1; run(w, 60 * 31, () => s.qz && s.qz.ar === 57); if (!keep) for (const e of s.qzp.slice(1)) e.hp = 0; const c = s.qzp[0], h = [s.qz.hp, c.hp]; w.shots = []; put(w, c.x + dx * P, c.y - dy * P); VS.cam(w, Infinity);   // 弾は画面の近くでだけ生きる
     
     w.shots.push({ x: c.x + dx * P, y: c.y - dy * P, vx: vx * 16 * P * 60, vy: -vy * 16 * P * 60, life: 1, big: 0, own: 1, pw: q.pw, pt: q.pt, wdB: q.bd, age: 0, eJ: w.dmgJ }); const o = w.shots[0]; run(w, 20, () => !w.shots.includes(o), 4);   /* 画面と同じ 1 f に 4 回（1 回だと、速い弾が小さい部品を飛びこす） */ return [h[0] - s.qz.hp, h[1] - c.hp, w.shots.includes(o) ? '抜けた' : '止まった']; };
   const R = [shot(75, 29, -1, 0), shot(-100, 16, 1, 0), shot(46, -60, 0, 1), shot(46, 100, 0, -1), shot(105, 29, -1, 0, 1)];
@@ -58,7 +58,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
     res.push(sp); }
   say(res[0].msl >= 13 && res[1][16] >= 60 && res[2][10] >= 2 && res[3].msl >= 6 && res[4][16] >= 20, '試合の相手の銃（相手が出てから 12 秒。px／f：数）：' + res.map((q, i) => (i + 1) + ' 人目 ' + JSON.stringify(q)).join('、')); }
 { const w = play('l2:1'), s = w.st, m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); VS.kit.l2t.l2free(s);   // 7. 任務 1 の最後の敵（R11）。自機を止めているので本体は画面の中心から 480 px より遠くへ行くことがあり、そこで出た弾は消える（l2out。試作 240）。10 px／f は 1 組 60 発の半分以上を見る
-  const tx = s.X(6650), g = S.groundAt(tx, s.Y(100)), ddx = tx - m.x, ddy = (g > -1e8 ? g + 2 : m.y) - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; } VS.cam(w, true);   // 門は開けておく（右の限界の手前に止められないように）
+  const tx = s.X(6650), g = S.groundAt(tx, s.Y(100)), ddx = tx - m.x, ddy = (g > -1e8 ? g + 2 : m.y) - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; } VS.cam(w, Infinity);   // 門は開けておく（右の限界の手前に止められないように）
   const sp = {}, t6 = []; let msl = 0, xs = new Set();
   run(w, 60 * 60, i => { m.x = s.X(6650); for (const q of w.shots) if (!q.own && !q.r11) { q.r11 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; if (k === 6) t6.push(i); } if (s.boss5 && s.boss5.gc && s.boss5.gc[3].k === 1) msl++; if (s.boss5) { s.boss5.hp = s.boss5.hp0; xs.add(s.boss5.st && s.boss5.st.k); } });
   const e = s.boss5; say(e && e.parts.length === 4 && sp[16] > 100 && sp[10] >= 30 && msl >= 3 && xs.has('A') && xs.has('match') && t6.length >= 2 && t6.slice(1).every((t, k) => t - t6[k] >= 656), '任務 1 の最後の敵：部品 ' + (e && e.parts.length) + '、60 秒の弾（px／f：数） ' + JSON.stringify(sp) + '、部品 109 の 6 px／f の間 ' + t6.slice(1).map((t, k) => t - t6[k]).join('・') + ' f（原作 600 待ち・実測 656）' + '、誘導弾の組 ' + msl + '（5 発ずつ）、動きの段 ' + [...xs].filter(Boolean).join('・')); }

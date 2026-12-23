@@ -27,7 +27,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
 // 4. 任務 6 の腕 3 本（検証 29.1）：出た所のずれ、待ち、段 1・段 2 の動きの合計
 { const { w, s } = mk(26); w.ghost = 1; const sp = s.d.l2.sp, res = [];
   for (const h of Object.keys(T.R22.arm)) { const o = sp.find(q => q[7] === h); if (!o) { res.push(h + ' 無し'); continue; } }
-  VS.kit.l2t.l2free(s, 1); const o0 = sp.find(q => q[7] === 'r22'), P0 = w.m.x,   /* 限界は開けて運ぶ（試験の操作） */ dx = s.X(o0[0] - 150) - P0; w.m.x += dx; w.m.y = s.Y(o0[1]); for (const f of w.m.feet) { f.x += dx; f.y = w.m.y; } VS.cam(w, true); s.seq[1] = { i: 0, f: 0 };   /* 最後の演出の道だけ動かす */ s.todo.forEach(t => { if (!Object.keys(T.R22.arm).includes(t.o[7]) && t.o[7] !== 'r22') t.done = 1; });
+  VS.kit.l2t.l2free(s, 1); const o0 = sp.find(q => q[7] === 'r22'), P0 = w.m.x,   /* 限界は開けて運ぶ（試験の操作） */ dx = s.X(o0[0] - 150) - P0; w.m.x += dx; w.m.y = s.Y(o0[1]); for (const f of w.m.feet) { f.x += dx; f.y = w.m.y; } VS.cam(w, Infinity); s.seq[1] = { i: 0, f: 0 };   /* 最後の演出の道だけ動かす */ s.todo.forEach(t => { if (!Object.keys(T.R22.arm).includes(t.o[7]) && t.o[7] !== 'r22') t.done = 1; });
   run(w, 2); const arms = s.act.filter(e => T.R22.arm[e.h]), at0 = new Map(arms.map(e => [e, [e.x, e.y]]));
   const cut = s.cut22; run(w, 700, () => { w.m.x = s.X(o0[0] - 150); });
   for (const e of arms) { const q = T.R22.arm[e.h], ex = q.v1[0] * q.n1 + q.v2[0] * q.n2, ey = -(q.v1[1] * q.n1 + q.v2[1] * q.n2), a = at0.get(e); res.push([e.h, ((e.x - a[0]) / P).toFixed(2), ((e.y - a[1]) / P).toFixed(2), ex.toFixed(2), ey.toFixed(2)]); }
@@ -45,13 +45,13 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
     '試合の 2 人目の組の間：' + body.slice(0, 8).map(x => x.map(p => p[0] + ' ' + p[1]).join('→')).join('｜') + '（跳んだ組 ' + hopped.length + '／' + body.length + '）'); }
 // 6. R1 の撃つ間（検証 36.1）：腕は 1 f に 12/1024 周まで回り、前から ±168/1024 周に収まる。1 発ごとの間は GL 3 で 48＋3 f
 //  〔段階 5〕R1 だけを出す（置き場の組 s.zn も済みに）。R1 は自機を通りこして左へ走り、画面の外では撃たないので 20 秒の数は 4。前の 6 発以上は、出ていた味方 R27・R28 の動きと乱数による偶然だった。数は 3 以上（組の間を 2 つ見る）にした
-{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === 'r1'), dx = s.X(o[0] - 120) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, true); for (const L of Object.values(s.zn.byG)) for (const t of L) if (t.o !== o) t.done = 1;   // R1 だけを出す（置き場の組 s.zn の行も済みに。前は s.todo だけで、任務 1 の味方 R27・R28 が出て R1 を撃ち、乱数も使っていた。段階 5 で味方の動きが変わり R1 が倒された）
+{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === 'r1'), dx = s.X(o[0] - 120) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, Infinity); for (const L of Object.values(s.zn.byG)) for (const t of L) if (t.o !== o) t.done = 1;   // R1 だけを出す（置き場の組 s.zn の行も済みに。前は s.todo だけで、任務 1 の味方 R27・R28 が出て R1 を撃ち、乱数も使っていた。段階 5 で味方の動きが変わり R1 が倒された）
   let e = null, prev = null, dmax = 0, amax = 0; const ts = [];
   run(w, 60 * 20, i => { e = e || s.act.find(q => q.k7 === 51); if (!e || e.arm == null) return; if (prev != null) dmax = Math.max(dmax, Math.abs(e.arm - prev)); prev = e.arm; amax = Math.max(amax, Math.abs(e.arm)); for (const q of w.shots) if (!q.own && !q.r1) { q.r1 = 1; ts.push(i); } });
   const gaps = ts.slice(1).map((t, k) => t - ts[k]), burst = gaps.filter(g => g < 100);
   say(ts.length >= 3 && dmax <= 12 + 1e-9 && amax <= 168 + 1e-9 && burst.length > 0 && burst.every(g => g === 51), 'R1 の撃つ間：20 秒で ' + ts.length + ' 発、腕の 1 f の回りの最大 ' + dmax.toFixed(1) + '/1024（12 まで）、前からの最大 ' + amax.toFixed(0) + '/1024（168 まで）、組の中の間 ' + burst.join('・') + ' f（GL 3：48＋3）'); }
 // 7. R1 の別種（検証 37.1）：走る (乱数&127)＋53 f と歩く ((乱数&3)＋1)×60 f を交互に（跳んで切れた所は数えない）。走ったあとは減速 slide（機体の物理のブレーキ）→ 止まりぎわ stop 11 f（検証 233。試作 311）。〔訂正 試作 313〕別種も 11 f（試作 312 の 11＋5 は誤り。検証 236.1）
-{ const { w, s } = mk(21); w.ghost = 1; s.gl = 4; const m = w.m, o = s.d.l2.sp.find(q => q[7] === 'r1'), dx = s.X(o[0] - 150) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, true);
+{ const { w, s } = mk(21); w.ghost = 1; s.gl = 4; const m = w.m, o = s.d.l2.sp.find(q => q[7] === 'r1'), dx = s.X(o[0] - 150) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, Infinity);
   let e = null, cur = null, len = 0, pt = 0, fell = 0; const seq = [];   // 体で転んで起きる間は、段の数えも止まる（そこは長さに数えない）
   run(w, 60 * 40, () => { e = e || s.act.find(q => q.k7 === 51); if (!e) return; e.hp = e.hp0; if (e.ph !== cur) { if (cur) seq.push([cur, len, e.ph]); cur = e.ph; len = 0; pt = NaN; } if ((cur === 'walk' || cur === 'run') && e.pt === pt) fell++; else len++; pt = e.pt; });
   const full = seq.filter((q, i) => (q[0] === 'walk' && (q[2] === 'walk' || q[2] === 'run')) || (q[0] === 'run' && q[2] === 'slide' && !(i > 0 && seq[i - 1][0] === 'rfall'))), stops = seq.filter(q => q[0] === 'stop'), moves = seq.filter(q => q[0] === 'walk' || q[0] === 'run').map(q => q[0]);
@@ -67,18 +67,18 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
     '地上の味方：任務 1 の ' + seq.size + ' 体、立つ・歩くの長さ ' + [...new Set(lens)].sort((a, b) => a - b).join('・') + ' f、歩く速さ ' + [...vs].join('・') + ' px／f。任務 2 の R29 ' + (r29 ? '動いた ' + ((r29.x - x0) / S.gameUnits('l2').px).toFixed(2) + ' px' : '無し')); }
 // 9. 味方の傷と罰点（弾の box: null は、画面の外の味方に当てるため）（検証 40.1・41）：敵の弾は味方の装甲で減る（記録 $06039114 の威力 457 は装甲 5 で 30）。倒されると任務 1 の地上の味方は罰点 ＋600、任務 6 の艇は 0
 { const res = [];
-  for (const [n, kd] of [[21, 'r28'], [26, 'r31']]) { const { w, s } = mk(n); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const o = s.d.l2.sp.find(q => q[7] === kd), m = w.m, d = s.X(Math.max(o[0], s.d.l2.keys[o[10]]) + 10) - m.x;   /* 組の鍵の先へ */ m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); s.todo.forEach(t => { if (t.o[2] !== 'a') t.done = 1; });
+  for (const [n, kd] of [[21, 'r28'], [26, 'r31']]) { const { w, s } = mk(n); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const o = s.d.l2.sp.find(q => q[7] === kd), m = w.m, d = s.X(Math.max(o[0], s.d.l2.keys[o[10]]) + 10) - m.x;   /* 組の鍵の先へ */ m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, Infinity); s.todo.forEach(t => { if (t.o[2] !== 'a') t.done = 1; });
     run(w, 2); const a = s.mine.find(q => q.h === kd); if (!a) { res.push(n + ' 出ない'); continue; } const mid = e => { const b = S.enBox(e); return (b[1] + b[3]) / 2; }, h0 = a.hp; w.shots.push({ x: a.x, y: a.y + mid(a), vx: 0, vy: 0, life: 1, big: 1, own: 0, box: null, solidFrom: Infinity, rec: '06039114', ...T.l2wd('06039114'), age: 0 }); run(w, 1); const dmg = h0 - a.hp;
     a.hp = 1; w.shots.push({ x: a.x, y: a.y + mid(a), vx: 0, vy: 0, life: 1, big: 1, own: 0, box: null, solidFrom: Infinity, rec: '06039114', ...T.l2wd('06039114'), age: 0 }); const dp0 = s.pen; run(w, 1); res.push([n, dmg, s.pen - dp0, a.hp <= 0 ? 1 : 0]); }
   const f = (pw, r) => S.armDmg(pw, 0, T.L2AR.en[r]);
   say(res.every(Array.isArray) && res[0][1] === f(457, 5) && res[1][1] === f(457, 42) && res[0][2] === 600 && res[1][2] === 0 && res[0][3] && res[1][3], '味方の傷と罰点（任務・傷・罰点）：' + res.map(r => Array.isArray(r) ? r.slice(0, 3).join('・') : r).join('、') + '（原作 傷 ' + f(457, 5) + '・' + f(457, 42) + '、DP 600・0）'); }
 // 10. 任務 6 の艇 R31（検証 41.2）：120 f 待ってから 123 f ごとに記録 $06039330 を右へ（味方の弾。3 発の列）
-{ const { w, s } = mk(26); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const o = s.d.l2.sp.find(q => q[7] === 'r31'), m = w.m, d = s.X(s.d.l2.keys[o[10]] + 10) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); const ts = [];
+{ const { w, s } = mk(26); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const o = s.d.l2.sp.find(q => q[7] === 'r31'), m = w.m, d = s.X(s.d.l2.keys[o[10]] + 10) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, Infinity); const ts = [];
   run(w, 600, i => { for (const q of w.shots) if (q.own && q.rec === '06039330' && !q.seen) { q.seen = 1; const b = s.mine.filter(a => Math.abs(a.y - q.y) < 1e-9).sort((u, v) => Math.abs(q.x - u.x - 16 * S.gameUnits('l2').px) - Math.abs(q.x - v.x - 16 * S.gameUnits('l2').px))[0]; ts.push([i, q.cp || 0, q.vx > 0 ? 1 : 0, b ? Math.round((q.x - b.x) / S.gameUnits('l2').px) : null]); } });
   const first = ts.filter(q => !q[1]).map(q => q[0]), by = [...new Set(first)], col = ts.filter(q => q[1]).length / Math.max(1, first.length);
   say(by.length >= 3 && by.slice(1).every((t, k) => t - by[k] === 123) && col === 2 && ts.every(q => q[2]) && ts.filter(q => !q[1]).every(q => q[3] === 16), '任務 6 の艇：撃った f ' + by.join('・') + '（間 123）、1 回に列の写し ' + col + '、右向き ' + ts.every(q => q[2]) + '、出る所 前 ' + [...new Set(ts.filter(q => !q[1]).map(q => q[3]))].join('/') + ' px（原作 16）'); }
 // 11. 宇宙の大きい敵 R15（検証 47 章）：撃つのは自機を通りこして止まった時で、誘導弾は自機の側へ出る。寄ってきて止まった始めの 2 回は差が 32 px より遠い（減速で通りこす）。そのあと自機の近くで少しずつ寄り、わずかに通りこすたびに撃つ（検証 54 章の 30 拍の 1 回り）。撃つ構えは 3 拍、撃ったあとは 23 拍（検証 54 章。試作 247）
-{ const { w, s } = mk(25); w.ghost = 1; const o = s.d.l2.sp.find(q => q[7] === 'r15'), m = w.m, d = s.X(o[0] - 120) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); s.todo.forEach(t => { if (t.o !== o) t.done = 1; });
+{ const { w, s } = mk(25); w.ghost = 1; const o = s.d.l2.sp.find(q => q[7] === 'r15'), m = w.m, d = s.X(o[0] - 120) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, Infinity); s.todo.forEach(t => { if (t.o !== o) t.done = 1; });
   let e = null, ph = null, len = 0; const shots = [], lens = { 4: new Set(), 2: new Set() };
   run(w, 60 * 20, () => { e = e || s.act.find(q => q.h === 'r15'); if (!e) return; if (e.ph === ph) len++; else { if (lens[ph]) lens[ph].add(len); len = 1; } if (e.ph === 2 && ph !== 2) { const dx = (m.x - e.x) / S.gameUnits('l2').px, ms = s.act.filter(q => q.h === 'msl' && q.age <= 1); shots.push([dx, e.face, ms.length, ms.every(q => Math.sign(q.x - e.x) === Math.sign(dx))]); } ph = e.ph; });
   say(shots.length >= 2 && shots.every((q, i) => Math.sign(q[0]) === -q[1] && (i >= 2 || Math.abs(q[0]) > 32) && q[2] === 5 && q[3]), '宇宙の大きい敵：撃った時の自機との差・進む向き・誘導弾の数・自機の側か ' + shots.map(q => [q[0].toFixed(2), ...q.slice(1)].join('・')).join('、'));
@@ -89,7 +89,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   s.act.push(far); const dp0 = s.pen; run(w, 1); const said = []; const o = s.d.l2.sp.find(q => q[7] === 'r21');
   say(hp.join(',') === '1000,1000,1000,1000,300' && far.gone && s.pen - dp0 === 1000 && o && (o[8] & 15) === 7, '68 機：副種類 0〜4 の耐久力 ' + hp.join('・') + '、逃げて罰点 ＋' + (s.pen - dp0) + '（原作 1000）。人型の見つけた時の会話 ' + (o ? o[8] & 15 : '無し') + '（原作 7）'); }
 // 13. 任務 2 の区域の入れかわり（検証 53・56.7・58.1 章。試作 247・249。入れかわりは任務の段階 L2DEF[22].seq の段で、会話の番号 s.tk が 1 になる）：門を壊す前は中心の横が $13A00 をこえても縦のまま。壊したあと、こえた拍に会話 1 を出し、下の限界を 512 へ寄せ終えたら軸が横（0）の区域へ（原作は 65 拍）
-{ const { w, s } = mk(22); w.ghost = 1; const m = w.m, at = 0x13A00 / 16 - s.d.l2.o[0], open = () => T.l2free(s), go = x => { const d = s.X(x) - m.x, e = s.Y(300) - m.y; m.x += d; m.y += e; for (const f of m.feet) { f.x += d; f.y += e; } VS.cam(w, true); };   // 原作の状態と同じく、登ったあとの高さ（縦 300）へ運ぶ
+{ const { w, s } = mk(22); w.ghost = 1; const m = w.m, at = 0x13A00 / 16 - s.d.l2.o[0], open = () => T.l2free(s), go = x => { const d = s.X(x) - m.x, e = s.Y(300) - m.y; m.x += d; m.y += e; for (const f of m.feet) { f.x += d; f.y += e; } VS.cam(w, Infinity); };   // 原作の状態と同じく、登ったあとの高さ（縦 300）へ運ぶ
   run(w, 1); const ax0 = s.zn.kax; open(); go(at + 40); run(w, 2); const before = [s.zn.kax, s.tk === 1];   // 限界は開けて運ぶ（運ぶための試験の操作）
   s.todo.forEach(t => { t.done = 1; }); s.act.forEach(e => { if (e.h === 'gate') e.hp = 0; }); s.act = s.act.filter(e => e.hp > 0); go(at - 200); run(w, 2); open(); const mid0 = s.tk === 1; go(at + 40); run(w, 12, () => s.tk === 1); const said = s.msg, f0 = s.f, n = run(w, 300, () => s.zn.kax === 0), f1 = s.f;   // 〔試作 336〕台本は 1 拍に 1 段なので、運んだあと手前の段を 1 拍ずつ通ってから会話 1（前は同じ拍）
   say(ax0 === 1 && before.join() === '1,false' && !mid0 && s.tk === 1 && n > 0 && s.lim[3] === 512 && /会話 1/.test(said || ''), '任務 2 の区域：始めの軸 ' + ax0 + '、門の前 ' + before.join('・') + '、門のあと手前で ' + mid0 + '、こえて ' + (s.tk === 1 ? said + '、' + (f1 - f0) + ' 拍あと下の限界 ' + s.lim[3] + ' で軸 ' + s.zn.kax : '入れかわらない') + '（原作 1 → 0、会話 1、65 拍・512）'); }
@@ -103,7 +103,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   const { w, s } = mk(26); w.ghost = 1; w.carry.flag.late3 = 1; VS.kit.l2t.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); run(w, 1); const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e); run(w, 2);   // 出る時と同じく人型の行で（設計の見直し 36）
   say(res[0][0] && res[0][1] === 120 * 61 && !res[1][0] && s.tk === 13, '任務 3 の印：相手が残る時 ' + res[0].join('・') + ' 拍、先に倒した時 ' + res[1][0] + '、印のあと任務 6 の R21 を見つけた会話 ' + s.tk + '（原作 立つ・120×61 拍、立たない、13）'); }
 // 16. 任務の段階（検証 60.3・60.4・61.1。試作 249）：任務 6 は中心の横 5120 以上で敵が 0 なら右の限界を 8192 へ（敵が残る間は開けない）。任務 7 は時計 20 で会話 1、60 で下の限界を開ける（下へ寄せ始める）
-{ const ox = (s, v) => v - s.d.l2.o[0] + 1024, go = (w, s, x) => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); }, res = [];
+{ const ox = (s, v) => v - s.d.l2.o[0] + 1024, go = (w, s, x) => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, Infinity); }, res = [];
   for (const left of [1, 0]) { const { w, s } = mk(26); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = left ? [{ h: 'gen3b', x: w.m.x, y: w.m.y, hp: 10, hp0: 10, age: 0, k7: 100, still: 1 }] : []; s.lim[1] = s.W; T.l2edge(s); go(w, s, ox(s, 5120) + 200); run(w, 600, () => { w.m.vx = 0; }); res.push(s.lim[1] + s.d.l2.o[0] - 1024); }
   const { w, s } = mk(27); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const b0 = s.lim[3]; let t1 = -1, t60 = -1; run(w, 61 * 61, () => { if (s.tk === 1 && t1 < 0) t1 = s.f; if (s.lim[3] > b0 && t60 < 0) t60 = s.f; });
   say(res[0] !== 8192 && res[1] === 8192 && t1 === 20 * 61 && t60 === 60 * 61, '任務の段階：任務 6 の右の限界 敵が残る時 ' + res[0] + '・敵が 0 の時 ' + res[1] + '（原作 開けない・8192）、任務 7 の会話 1 ' + t1 + ' 拍・下を開け始める ' + t60 + ' 拍（原作 20×61・60×61）'); }
@@ -111,23 +111,23 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
 { const { w, s } = mk(27); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); let t4 = -1, p16 = -1; run(w, 61 * 60 + 9300, () => { if (s.tk === 4 && t4 < 0) t4 = s.f; if (s.pull === 16 && p16 < 0) p16 = s.f; return s.result; });
   const c = 60 * 61; say(s.result === 'fail' && s.f - c === 9161 && t4 - c === 9001 && p16 === t4 && s.pull === 31, '任務 7 の時間切れ：時計 60 から段 16・会話 4 ' + (t4 - c) + ' 拍、負け ' + (s.f - c) + ' 拍（段 ' + s.pull + '）、わけ「' + s.lost + '」（原作 9001・9160 拍）'); }
 // 18. 置き場の命令 −10（会話の番号に書く。検証 57.2。試作 251）：任務 1 は組を越えるごとに会話の番号が 1・3・4 になる（行 'M'。〔試作 256〕前は 'T'）
-{ const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { if (t.o[2] !== 'M') t.done = 1; }); const got = [], go = x => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); };
+{ const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { if (t.o[2] !== 'M') t.done = 1; }); const got = [], go = x => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, Infinity); };
   for (const x of [1000, 2200, 3400]) { go(x); run(w, 2); got.push(s.tk); }
   say(got.join() === '1,3,4', '置き場の命令 −10：任務 1 の会話の番号 ' + got.join('・') + '（原作 1・3・4）'); }
 // 19. 任務 5 の通し（検証 60.2・65・66。試作 253。始めの会話 2 は組 3072。試作 366）：右へ進み、敵を倒しながら左の限界について左へ戻る。会話の番号は 3・4・5・6・1（人型を見つけた）・11（倒した）・12・9・7・8・13（種類 13 の時間切れ）・14・16（最後の敵を倒した。検証 515.1）・17（こわれ終わった）で、任務の成功
 { const { w, s } = mk(25); w.ghost = 1; const m = w.m, o = s.d.l2.o, tk = []; let x = Math.round(s.mx(m.x) + o[0] - 1024);
-  const go = x => { const dx = s.X(x - o[0] + 1024) - m.x; m.x += dx; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; if (f.pvx != null) f.pvx = f.pvy = 0; } VS.cam(w, true); };
+  const go = x => { const dx = s.X(x - o[0] + 1024) - m.x; m.x += dx; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; if (f.pvx != null) f.pvx = f.pvy = 0; } VS.cam(w, Infinity); };
   for (let k = 0; k < 400 && !s.result; k++) { const L = s.lim[0] + o[0] - 1024, R = s.lim[1] + o[0] - 1024, to = s.seq[0].i === 0 ? R - 100 : L + 60; x += Math.sign(to - x) * Math.min(64, Math.abs(to - x)); go(x);
     run(w, 30, () => { for (const e of s.act) if ((s.tk === 14 || e !== s.boss5) && !(e.h === 'r21' && e.plan && e.plan.ph === 'wait')) e.hp = 0; if (tk[tk.length - 1] !== s.tk) tk.push(s.tk); return s.result; }); }   // 人型は見つけるまで（会話 1）、最後の敵は会話 14 まで倒さない
   say(s.result === 'win' && tk.filter(Boolean).join() === '2,3,4,5,6,1,11,12,9,7,8,13,14,16,17', '任務 5 の通し：会話 ' + tk.join('・') + '、' + s.result + '（原作 1・11・12・7・13・14 の順。3・4・5・6・9・8・17 は段と時計）'); }
 // 20. 任務 4 の終わり（検証 70 章。試作 255）：中心が 15104 以上で敵が 0 なら会話 4、会話が閉じたら左の限界を 14592 へ寄せ、区域を読み直す（k0＝14592）。組 15104 の飛ぶ敵 r6 が 6 機出る（〔訂正 試作 364〕前は戦車としていた。検証 332.2）。添え値 1 の 2 機は 4 f おき、0 の 4 機は 15 f おきに撃つ
-{ const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; const m = w.m, d = s.X(15104 - s.d.l2.o[0] + 1024 + 200) - m.x; s.lim[1] = s.W; T.l2edge(s); m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true);
+{ const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; const m = w.m, d = s.X(15104 - s.d.l2.o[0] + 1024 + 200) - m.x; s.lim[1] = s.W; T.l2edge(s); m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, Infinity);
   run(w, 3); const zk0 = s.zk; let f1 = -1; run(w, 600, () => { if (s.zk === 1) { f1 = s.f; return 1; } });   // 〔設計の見直し 50〕区域を読み直すのは会話 4 が閉じたあと（検証 70.2：会話 4 の 367 f あとに会話が閉じ、次の f に組 15104 を処理）
   const fly = s.act.filter(e => e.h === 'r6'), tanks = fly.length, t = f1 - s.tkF, par = fly.map(e => e.par).sort().join('');
   say(s.tk === 4 && zk0 === 0 && s.zk === 1 && t >= 240 && tanks === 6 && par === '000011', '任務 4 の終わり：会話 ' + s.tk + '、会話の間の区域 ' + zk0 + '、会話から ' + t + ' 拍で読み直した区域 ' + s.zk + '、飛ぶ敵 ' + tanks + '（銃の型 ' + par + '）（原作 4・0・会話が閉じたあと・1・6。会話の長さは試作の文の 240 拍【案】）'); }
 // 21. 面をまたぐ印 $002FFC02 のビット 0（検証 73 章。試作 256）：任務 1 で味方の部隊が全部やられると会話 2 と印 lost1。印があると任務 2 の味方 R29 は出ず、任務 6 の組 5954 の会話は 6 でなく 12。任務 4 の −11（$C00000B9）はいつも 0 なので会話 9 の行は使う
-{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, d = s.X(600) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); const n = run(w, 600, () => s.mineN === 4); for (const a of s.mine) a.hp = 0; run(w, 2); const m1 = [n >= 0, s.tk, !!w.carry.flag.lost1];
-  const r29 = f => { const { GM } = require('./world.js'); Object.assign(GM.carry, S.newCarry()); GM.carry.flag.lost1 = f; const w2 = play(VS.id(22), { keep: true }); run(w2, 5); return w2.st.mine.some(a => a.h === 'r28') && w2.st.tk === 2; };
+{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, d = s.X(600) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, Infinity); const n = run(w, 600, () => s.mineN === 4); for (const a of s.mine) a.hp = 0; run(w, 2); const m1 = [n >= 0, s.tk, !!w.carry.flag.lost1];
+  const r29 = f => { const { GM } = require('./world.js'); Object.assign(GM.carry, S.newCarry()); GM.carry.flag.lost1 = f; const w2 = play(VS.id(22), { keep: true }); run(w2, 60); return w2.st.mine.some(a => a.h === 'r28') && w2.st.tk === 2; };
   const m2 = [r29(0), r29(1)];
   const t6 = f => { const { w, s } = mk(26); w.carry.flag.lost1 = f; return s.d.l2.sp.filter(o => o[2] === 'M' && o[0] === 5954 && T.l2need(s, w, o[9])).map(o => o[3]); };
   const t4 = (() => { const { w, s } = mk(24); return s.d.l2.sp.filter(o => o[2] === 'M' && o[9] && T.l2need(s, w, o[9])).map(o => o[3]); })();
@@ -148,7 +148,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   const { w, s } = mk(27); s.todo.forEach(t => { t.done = 1; }); s.pull = 4; s.airV = 0; run(w, 60); const ramp = s.airV;
   say(res[0][2] > 0 && res[1][2] < 0 && res[2][3] < 0 && res[2][3] > -8 / 4 && Math.abs(ramp - 60 / 256) < 2 / 256, '任務 7 の気流：' + res.map(r => '段 ' + r[0] + (r[1] ? '・上へ噴かす' : '・何もしない') + ' 600 拍で ' + r[2] + ' px（縦の速さ ' + r[3] + ' px／拍）').join('、') + '、空気の速さ 60 拍で ' + ramp.toFixed(3) + '（1/256 ずつ）'); }
 // 試作 293（検証 141〜145）：R1 の段は歩く→撃つ→走る→撃つ…（「止まる」は無い）、R28 の跳ぶ組は 4 通りで右向き、強い機体の撃つ長さと腕の回る量は難しさの表、石の速さは 1/16 刻み
-{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === 'r1'), dx = s.X(o[0] - 120) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, true);
+{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === 'r1'), dx = s.X(o[0] - 120) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, Infinity);
   let e = null; const seq = [];
   run(w, 60 * 30, () => { e = e || s.act.find(q => q.k7 === 51); if (!e || !e.ph) return; if (seq[seq.length - 1] !== e.ph) seq.push(e.ph); });
   // 走りながら跳んで軽く着くと、撃たずに走りの残りへ戻る（rfall → run。検証 235）
@@ -246,7 +246,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
 { const H = T.HUM, got = ['r26', 'r32', 'd1', 'd3', 'd4', 'd5'].map(k => H[k].dash.a * 16).join('・');
   say(got === '1・2・1・1・1・3', '人型の滑りの速め方：R26・R32・試合 1・3・4・5 人目 ' + got + '/16（原作 R26 1・R32 2・試合 1／4 人目 1・5 人目 3）'); }
 // 37. 大きい車が着く所（検証 252。試作 315）：原作の世界の横 18432 px、画面の中心から 640 px 以上離れている時だけ。地図の右の端 −80 では着かない
-{ const { w, s } = mk(24); w.ghost = 1; const m = w.m, dx = s.X(3211 - 100) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; VS.cam(w, true); let n = 0; while (!s.cars && n++ < 120) run(w, 1);
+{ const { w, s } = mk(24); w.ghost = 1; const m = w.m, dx = s.X(3211 - 100) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; VS.cam(w, Infinity); let n = 0; while (!s.cars && n++ < 120) run(w, 1);
   const big = s.cars && s.cars.find(c => c.role === 'big'), at = x => { big.x = s.X(x); big.hp = big.hp0 || 600; big.gone = 0; s.arrived = 0; run(w, 1); return s.arrived ? 1 : 0; };
   const got = big ? [at(s.W - 80), at(18432 - 2), at(18432 + 2)].join('・') : '-';
   say(got === '0・0・1', '大きい車が着く所：地図の右の端 −80・18430・18434 px で ' + got + '（原作 18432 px 以上で着く。画面の中心から ' + (big ? Math.round(Math.abs(s.mx(big.x) - (s.camL + s.vw / 2))) : '-') + ' px）'); }
@@ -257,13 +257,13 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   const R = T.R11.msl, seq = []; for (let mn = R.n[1]; mn > 0; mn--) seq.push(R.at[mn - 1].join(','));
   say(boatF === '-1/1' && seq.join(' ') === '32,-68 56,-60 8,-76 32,-68 56,-60', '向きと出る所：艇の向き／動く向き ' + boatF + '（原作 自機の側）、R11 の誘導弾の出る所 ' + seq.join(' ') + '（原作 (32,−68) (56,−60) (8,−76) (32,−68) (56,−60)）'); }
 // 39. 戦車の前（検証 261。試作 316）：見える画面を 127 px 広げた枠の中では前を変えない（自機が後ろへ回っても）、外へ出た f に自機の側へ
-{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === 'r5'), mv = x => { const d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, true); };
+{ const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === 'r5'), mv = x => { const d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, Infinity); };
   s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); mv(o[0] - 150); let e = null, n = 0; while (!e && n++ < 120) { frame(w, {}); e = s.act.find(q => q.h === 'r5'); }
   const f0 = e && e.face; if (e) { e.x = s.X(o[0]); mv(o[0] + 100); for (let i = 0; i < 5; i++) { frame(w, {}); e.hp = e.hp0; } } const f1 = e && e.face;
   if (e) { mv(o[0] + 700); for (let i = 0; i < 5; i++) { frame(w, {}); e.hp = e.hp0; } } const f2 = e && e.face;
   say(f0 === -1 && f1 === -1 && f2 === 1, '戦車の前：自機が左 ' + f0 + '、後ろ（右 100 px、画面の中）へ回って ' + f1 + '、右 700 px（画面の外）で ' + f2 + '（原作 −1・−1・1）'); }
 // 40. 任務 4 の勝ち負け（検証 271。試作 321）：大きい車が着くのは負け（壊れた時と同じ道）。勝ちは台本の 2 段目：左の限界を寄せ終え、敵が 0、大きい車が生きている → 会話 5
-{ const end = (live, arrive) => { const { w, s } = mk(24); w.ghost = 1; const m = w.m, dx = s.X(3211 - 100) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; VS.cam(w, true); let n = 0; while (!s.cars && n++ < 120) run(w, 1);
+{ const end = (live, arrive) => { const { w, s } = mk(24); w.ghost = 1; const m = w.m, dx = s.X(3211 - 100) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; VS.cam(w, Infinity); let n = 0; while (!s.cars && n++ < 120) run(w, 1);
     const big = s.cars.find(c => c.role === 'big'); s.seq[0].i = 2;   /* 勝ちの段（〔設計の見直し 50〕会話 4 の終わりを待つ段が 2 段目に入ったので 3 段目） */ s.movers = []; s.todo.forEach(t => { t.done = 1; }); s.act = []; if (!live) big.hp = 0; if (arrive) { big.x = s.X(18432 + 2); s.seq[0].i = 9; }
     run(w, 2); return (s.result || '-') + (s.tk === 5 ? '・会話 5' : '') + (s.lost ? '（' + s.lost + '）' : ''); };
   const a = end(1, 0), b = end(0, 0), c = end(1, 1);
@@ -278,7 +278,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   for (const h of ['r4b', 'gen3b']) { const e = { h, x: far, y: w.m.y, hp: 1, hp0: 1, age: 0, k7: 100, still: 1 }, p0 = s.pen; s.act.push(e); run(w, 1); got.push(h + ' ' + (s.act.includes(e) ? '残る' : '消える +' + (s.pen - p0))); if (s.act.includes(e)) e.hp = 0; }
   say(got.join('・') === 'r4b 消える +1000・gen3b 残る', '遠くで消えて罰点：' + got.join('・') + '（原作 落とす物 $060A0158 は 1000、種類 15 は罰点なし）'); }
 // 43・44. 任務 4（検証 273・276。試作 329・330）：勝つと演出 0（寄る 576）、勝ちの会話が閉じると演出 1（引く 128）。会話 1・2 の間、大きい車は装甲 9（傷 0）で、車が先なら 128 拍ごと・後ろなら罰点が増えた拍に、車の並びを 100〜212 削る
-{ const conv = () => { const { w, s } = mk(24); w.ghost = 1; const m = w.m, dx = s.X(3211 - 100) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; VS.cam(w, true); let n = 0; while (!s.cars && n++ < 120) run(w, 1); return { w, s }; };
+{ const conv = () => { const { w, s } = mk(24); w.ghost = 1; const m = w.m, dx = s.X(3211 - 100) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; VS.cam(w, Infinity); let n = 0; while (!s.cars && n++ < 120) run(w, 1); return { w, s }; };
   { const { w, s } = conv(); s.seq[0].i = 2; s.movers = []; s.todo.forEach(t => { t.done = 1; }); s.act = []; run(w, 2); const z0 = s.zt; let n = 0; while (s.zt === z0 && n < 600) { run(w, 1); n++; }
     say(z0 === 576 && s.zt === 128 && n >= 230 && n <= 250, '任務 4 の勝ちの演出：勝った拍の目標 ' + z0 + '、' + n + ' 拍あとに ' + s.zt + '（原作 0 で 576、会話のあと 1 で 128）'); }
   const chip = (ahead, talk) => { const { w, s } = conv(); s.todo.forEach(t => { t.done = 1; }); s.act = []; const big = s.cars.find(c => c.role === 'big'), mid = s.camL + s.vw / 2; let cuts = 0, sum = 0;
@@ -380,4 +380,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   const foe = r => gl => { const q = mk(23); q.s.round = r; q.s.wait = 1; q.s.gl = gl; return q; }, cyc = (r, gl, rec) => { const a = gun(null, gl, 1000, rec, foe(r)), k = a.findIndex((v, i) => i && v - a[i - 1] > 40); return (a[k] - a[0]) + '/' + k; };
   const d4 = [1, 3, 5].map(gl => cyc(3, gl, 'msl')), d5 = [1, 3, 5].map(gl => cyc(4, gl, '06039290'));
   say(tank.every((q, i) => { const [a, n] = q.split('/').map(Number); return Math.abs(a - [487, 367, 247][i]) <= 2 && n === [5, 13, 20][i]; }) && d4.join() === '244/5,194/6,234/13' && d5.join() === '412/2,274/3,244/4', '難しさ 1・3・5 の撃ち方：戦車 ' + tank.join('・') + '（原作 487/5・367/13・247/20）、試合 4 人目 ' + d4.join('・') + '（原作の表 244/5・194/6・234/13）、5 人目 ' + d5.join('・') + '（412/2・274/3・244/4）'); }
+// 任務の始まりの画面（検証 548。プ＋実）：自機を置く点は (0, 0) から始まり、(160, 160) まで横 217 f・縦 54 f で落ち着く。残りの横のずれは原作の実（任務 1）。始まりの動きをしない世界（enter: false）では、始めから落ち着いている
+{ const w = play('l2:7'), s = w.st, o = [s.eye.slice()]; for (let f = 1; f <= 240; f++) { frame(w, {}); o.push(s.eye.slice()); } const REAL = [[5, 155.7], [35, 125.2], [65, 98], [95, 73.9], [125, 52.4], [155, 33.2], [185, 16.2], [215, 1.2]], end = k => o.findIndex(q => q[k] === 160), q = play('l2:7', { enter: false }).st.eye;
+  say(o[0].join() === '0,0' && REAL.every(([f, d]) => Math.abs(160 - o[f][0] - d) < 1.6) && Math.abs(end(0) - 217) <= 2 && end(1) === 54 && q.join() === '160,160', '任務の始まりの画面：置く点が落ち着くまで横 ' + end(0) + ' f・縦 ' + end(1) + ' f（原作 217・54）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
