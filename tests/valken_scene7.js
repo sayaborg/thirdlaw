@@ -25,13 +25,15 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   const keep = w2.shots.includes(q2) && !w2.enemies.includes(q2);
   const ok = hit === 12 && gone && keep;
   console.log((ok ? 'ok  ' : 'NG  ') + '当たり：自機に当たって傷 ' + hit + '・消えた ' + gone + '、自機の弾を重ねても残る ' + keep + '（ミサイルは敵の物でなく敵の弾）'); }
-// 3. 配置の 52（0x34）の飛ぶ機体（$82:B7E3。検証 113.2。試作 280）：横 −1.5 一定、自機より左にいる間 29 f おきに爆弾 3 発（横 ＋14・＋2・−10）、爆弾は出た f から落ちる、傷 20
+// 3. 配置の 52（0x34）の飛ぶ機体（$82:B7E3。検証 113.2。試作 280）：横 −1.5 一定、自機より左にいる間 29 f おきに爆弾 3 発（表の ＋14・＋2・−10 に 8 を足した所。試作 489）、爆弾は出た f から落ちる、傷 20
 { const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const o = s.todo.find(o => o.k === 52 && o.x > 600); s.todo = [o]; m.x = s.X(o.x - 200); let e = null, x0 = 0; const fr = [], dx = [], vx = [], fall = [];
   for (let f = 0; f < 600 && fr.length < 3; f++) { frame(w); if (!e) { e = s.act.find(q => q.k7 === 52); if (!e) continue; x0 = e.x; } else if (e.hp > 0) vx.push(+(s.mx(e.x) - s.mx(x0)).toFixed(4)); x0 = e.x;
     for (const b of w.shots.filter(b => b.mv === 'fall' && !b.seen)) { b.seen = 1; fr.push(s.f); dx.push(Math.round(s.mx(b.x) - s.mx(e.x))); b.y0 = b.y; fall.push(b); } }
   for (let k = 0; k < 2; k++) frame(w); const last = fall[fall.length - 1], drop = !!last && last.y < last.y0, gap = fr.slice(1).map((f, i) => f - fr[i]), b = fall[0];
-  const ok = !!e && gap.join() === '29,29' && dx.join() === '14,2,-10' && vx.every(v => Math.abs(v + 1.5) < 0.01) && drop && b.dmg === 20 && !w.enemies.includes(b);
-  console.log((ok ? 'ok  ' : 'NG  ') + '配置の 52：爆弾の間 ' + gap.join('・') + ' f、出る所 ' + dx.join('・') + ' px、横の速さ ' + [...new Set(vx)].join('・') + '、3 発目（画面の中）はすぐ落ちる ' + drop + '、傷 ' + (b && b.dmg) + '、耐久 ' + (e && e.hp0)); }
+  const ok = !!e && gap.join() === '29,29' && dx.join() === '22,10,-2' && vx.every(v => Math.abs(v + 1.5) < 0.01) && drop && b.dmg === 20 && !w.enemies.includes(b);
+  console.log((ok ? 'ok  ' : 'NG  ') + '配置の 52：爆弾の間 ' + gap.join('・') + ' f、出る所 ' + dx.join('・') + ' px、横の速さ ' + [...new Set(vx)].join('・') + '、3 発目（画面の中）はすぐ落ちる ' + drop + '、傷 ' + (b && b.dmg) + '、耐久 ' + (e && e.hp0));
+  // 撃ち落とすと、壊れた形の絵（落とした数の分だけ爆弾が減る）で、横の速さのまま 1 px/f 上へはねてから落ち、地面で爆発する（$82:B838〜B87F。検証 126.2。試作 489）
+  if (e) { const S0 = S, u = S0.PXM * 60.0988; e.hp = 0; S0.felled(w, e); const q = w.loose[w.loose.length - 1], ok2 = !!q && q.pic === 'v7fly' && q.fr === 7 && Math.abs(q.vx / u + 1.5) < 0.01 && q.vy > u; for (let k = 0; k < 300 && w.loose.includes(q); k++) frame(w); const ok3 = ok2 && !w.loose.includes(q); console.log((ok3 ? 'ok  ' : 'NG  ') + '配置の 52 の残骸：コマ ' + (q && q.fr) + '、横 ' + (q && (q.vx / u).toFixed(2)) + ' px/f、着いて消える ' + ok3); if (!ok3) process.exitCode = 1; } }
 // 4. 場面 9 の投げる物（$82:CBBA。検証 119。試作 283）：床で縦の速さの符号を反対にして 2 px 上へ、何度でも跳ねる。時間では消えず、画面の箱の外で消える
 { const w = play('v:9'), s = w.st, m = w.m; w.ghost = true; frame(w); const x = s.X(s.camL + 200), g = S.groundAt(x, s.Y(s.camT)), q = { x, y: g + 40 * S.gameUnits('v').px, vx: -1.125 * VPF, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, art: 'shotEn', mv: 'bounce', boom: 1, solidFrom: Infinity, t: 0 };
   w.shots.push(q); const bn = []; let pv = 0, f = 0;
