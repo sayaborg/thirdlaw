@@ -32,7 +32,7 @@
 | 場面 13 `$64` | 102 | 0 |
 | ステージ3 `$3E` | 233 | 0 |
 
-照合：動き a1970e01（変化なし）、描画 DRAWHASH。全部の試験は `measure/run_all_flywall_20261223.txt`。試験は `tests/noterr.js` の 3。
+照合：動き a1970e01（変化なし）、描画 0cb7bc5a6c。全部の試験は `measure/run_all_flywall_20261223.txt`。試験は `tests/noterr.js` の 3。
 
 ## 5. 遊びで変わる所
 
