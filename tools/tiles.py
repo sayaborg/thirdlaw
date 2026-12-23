@@ -82,6 +82,17 @@ def leynos2_at(x, y, base, w, h):
     return (x + 1024 - base[0]) % w, (y + 1024 - base[1]) % h
 
 
+def spots(on):
+    """点の絵 on（真の点）を [左, 上, 幅, 高さ] の並びに。横につながる点を 1 つにし、すぐ下の行の同じ幅とつなぐ"""
+    import numpy as np
+    out = []; up = {}; d = np.diff(np.pad(on.astype(np.int8), ((0, 0), (1, 1))), axis=1); (ya, a), (_, b) = np.nonzero(d == 1), np.nonzero(d == -1)
+    for y, x, x1 in zip(ya.tolist(), a.tolist(), b.tolist()):
+        q = up.get((x, x1))
+        if q and q[1] + q[3] == y: q[3] += 1
+        else: q = up[(x, x1)] = [x, y, x1 - x, 1]; out.append(q)
+    return out
+
+
 def rects(rows, cols, at, dy=0):
     """行 rows・列 cols のますの地図を四角にまとめる。at(列, 行) → （区間, 種類）。平らな物は横につなぎ、上の行と同じ幅でくっつく物は縦につなぐ。dy：全体を下げる px"""
     out = []; runs = {}
