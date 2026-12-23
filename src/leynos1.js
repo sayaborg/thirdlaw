@@ -17,8 +17,10 @@ const L1 = (function () {
   }
   // 画面の送り（全部の面で共通）：足もと（立ち姿の重心の高さから）を CV.EYE.l に置く。限りは、地図の端の 1〜16 px 内側（地図が画面より小さい面は 0）。右の限りは「地図の右の端から何 px 手前か」（原作 $F0FA。画面の左端は 地図の幅 − 321 − その値。$39E46。検証 398.5。プ＋実）
   //  下の限りは、画面の上端が 地図の高さ − CAMB（$39DEA〜$39EAA。検証 452.2。プ＋実）。画面は 224 px なので、地図の下の端より 16 px 下まで見える（原作では計器の下に隠れる所。絵は地図の一番下の段を続けて描く）
-  const CAMB = 208, frame = s => { const r = Math.max(0, s.W - 321); CV.view(s, VW, VH, [Math.min(16, r), r + VW, 1, s.H]); CV.hold(s, 3, s.H - CAMB); shutR(s); };
+  const CAMB = 208, frame = s => { const r = Math.max(0, s.W - 321); CV.view(s, VW, VH, [Math.min(16, r), r + VW, 1, s.H]); const [up, low] = VERT[s.name] || [1, CAMB]; s.lim[2] = up; CV.hold(s, 3, s.H - low); shutR(s); };
   //  BACK：その「何 px 手前か」の面ごとの値（検証 526.1。プ＋実。書いていない面は 64）。3 面目は原作の送りが別で、この値を読まない（399.4）。面の出来事で替わる時は shutR(s, 新しい値)（8c）
+  //  VERT：画面の上の限りと、下の限りの「何 px 手前か」が違う面（実：3 面目は上 15・下 1088 ＝ 1280 − 192、右は 2271。st_stage3_play で上・下・右を押し続けた。送りの処理は読んでいない）。書いていない面は 1 と CAMB
+  const VERT = { '3': [15, 192] };
   const BACK = { '3': 0, '4c': 16 }, shutR = (s, back = BACK[s.name] === undefined ? 64 : BACK[s.name]) => { s.lim[1] = Math.max(VW, s.W - 1 - back); };
   function cam(w) {
     const s = w.st, m = w.m, P_ = m.P;
@@ -64,8 +66,8 @@ const L1 = (function () {
   // 操縦の種類ごとに、右へ退く種類 4 に替わる f（$D4CC・$D52E・$D598）と、種類 1・2 が向きを決め直す間 TURN
   const LIMIT = [0, 768, 512, 1024], TURN = 128;
   const turnTo = (q, d) => { if (q.pt % TURN === 1 || !q.pd) q.pd = Math.sign(d) || q.pd; };   // 向き q.pd を、的までの横の差 d の側へ（TURN f ごと）
-  // 操縦の種類 1 の向きだけ（$D4CC）：毎 f 呼ぶ。TURN f ごとに自機の側へ、LIMIT[1] f たつと右へ退く（返す値）。数え q.pt・向き q.pd。歩く機体の pilot のほか、飛ぶ味方・浮く敵・跳ねる敵が使う（検証 353.1）
-  const roam = (q, d) => { q.pt = (q.pt || 0) + 1; if (q.pt >= LIMIT[1]) { q.pd = 1; return true; } turnTo(q, d); return false; };
+  // 操縦の種類 1 の向きだけ（$D4CC）：毎 f 呼ぶ。TURN f ごとに自機の側へ、LIMIT[1] f たつと右へ退く（返す値）。種類 10（$D4D6）は同じ所へ途中から入り、退く限りだけが無い。数え q.pt・向き q.pd。歩く機体の pilot のほか、飛ぶ味方・浮く敵・跳ねる敵が使う（検証 353.1）
+  const roam = (q, d) => { q.pt = (q.pt || 0) + 1; if (q.pt >= LIMIT[q.ptype || 1]) { q.pd = 1; return true; } turnTo(q, d); return false; };
   // 横の壁か上がれない段に止められたら、操縦の種類にも拍子にもよらず跳ぶ（原作の地上の共通の処理 $CF5E の $CF98。検証 368。プ＋実）。跳ぶ種類かどうかは、機体の行の欄 wallJ
   //
   const wallJump = (en, em) => { if (en.wallJ && A.walled(em, en.pd)) { en.jnow = 6; } };

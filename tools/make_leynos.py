@@ -39,7 +39,7 @@ FAR = {'1': {'1': ['3', 1, 0, 1, 0]}, '2': {'2': ['3', 1, 0, 1, 0]}, '3': {'3': 
 OPEN = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/map_open.json')))
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
 for name, title, zg, start in SCENES:
-    if name == '3': d = {'W': 2592, 'H': 1024, 'rects': [], 'water': []}   # 3 面目は地図を持たない。画面の送りの範囲（横 160〜2270、縦 384）から決めた大きさ
+    if name == '3': d = {'W': 2592, 'H': 1280, 'rects': [], 'water': []}   # 3 面目は地図を持たない。画面の送りの限り（右 2271・下 1088。実、st_stage3_play で上・下・右を押し続けた。プは読んでいない）から決めた大きさ：横 2271＋321、縦は奥の面の絵が続く所まで（星 1024 ＋ 大気 256）〔訂正 試作 580：前の縦 1024 では、画面が縦 816 で止まり、大気の線（1056）より下へ下りられなかった〕
     else:
         M = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/stage%s_map.json' % name)))
         rc, water = rects_of(M); d = {'W': M['cols'] * T, 'H': M['rows'] * T, 'rects': rc, 'water': water}
