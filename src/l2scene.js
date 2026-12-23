@@ -160,7 +160,7 @@
   const L2LEG = { r1: LEG1, w4: LEG1, hv: Object.assign({}, LEG1, { jump: 1 / 128, jset: 19, jv: [7, -6], rv: [7, -4] }) };   // hv：任務 4 の強い機体（$060A4C1C。歩く・走る間に (乱数 & 127) が 0 か、歩く間に撃たれた反応で跳ぶ $060A5284・$060A4F70。検証 235。初速は検証 236.2）
   const LEG_NEXT = { jset: 'jup', jup: 'fall', rset: 'rup', rup: 'rfall', run: 'slide', slide: 'stop' };   // slide の長さは、走り終えた時の速さを原作の減速 slow で割った f（体が止まるまで待つと、本物の摩擦では原作の倍より長くかかり、撃つ割合が減る。設計の見直し 81）。体は段が進んだあとも物理のブレーキで止まり続ける（入力 0）
   //  legPick：次の歩く・走るを選ぶ。legs：1 拍進めて入力を返す。first は始めの段（'walk'・'run'）、done は歩く・走る・跳ぶを終えたとき（無ければ legPick）、L は種類の行、kick はこの拍に跳ぶ（撃たれた反応）
-  const legPick = (s, e, em, m) => { const L = LEG1, Bt = () => Math.floor(rnd(s) * 256); e.d7 = m.x > em.x ? 1 : -1; e.alt = !e.alt; if (e.alt) { e.ph = 'run'; e.pt = (Bt() & L.run[0]) + L.run[1]; } else { e.ph = 'walk'; e.pt = ((Bt() & L.walk[0]) + 1) * L.walk[1]; } };
+  const legPick = (s, e, em, m) => { const L = LEG1, Bt = () => Math.floor(rnd(s) * 256); e.d7 = m.x > A.haltX(em) ? 1 : -1; e.alt = !e.alt; if (e.alt) { e.ph = 'run'; e.pt = (Bt() & L.run[0]) + L.run[1]; } else { e.ph = 'walk'; e.pt = ((Bt() & L.walk[0]) + 1) * L.walk[1]; } };
   //  跳ぶ段 jup・rup：縦の初速 v ＝ −((乱数 & q[0]) ＋ q[1]) px／f から出る高さ（v² ÷ (2×重さ rise) ＋ v ÷ 2）を脚の跳びに渡す（step の入力 rise）。噴かない。v が 0 以下なら跳ばずに落ちる段へ。JUP：足が離れるまで待つ長さの限り f（天井などで跳べない時）【案】
   //   押し続けて噴くと高さがそろってしまうので、初速から出す（原作 26・45・69・99 px。検証 431.1。実）
   const JUP = 60;

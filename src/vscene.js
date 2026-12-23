@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { haltX, origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -224,17 +224,19 @@ const VS = (function () {
   //   どれも共通の操縦 chasePad が噴射をしぼって追い、空の時間は κ 倍（airK。同じ高さ・同じ形）。
   //   高さで決めるのは、時間ごとの位置を追うと、脚で跳んだ遅れを取り戻した分だけ行き過ぎるため（上がる速さを止めるのは重さしか無く、計画も同じ重さで減るので詰められない。126 px まで上がった）
   const HOP6 = { up: 3.5, g: 0x0800 / 65536, vmax: 2 }; HOP6.h = (() => { let v = HOP6.up, y = 0; while (v > 0) { v = VM.padAxis(v, HOP6.vmax, 0) - HOP6.g; y += v; } return y; })();   // h：上の決まりで上がる高さ px
+  HOP6.t = () => 2 * Math.sqrt(2 * HOP6.h * PX / A.getG());   // その高さまで上がって降りる間 s（脚だけで跳んだ時）
   const hop6 = (e, em, dir) => { const k = A.airK(HOP6.g), u = k * VPF, h = e.hop || (e.hop = { top: em.y + HOP6.h * PX, vx: em.vx / u });
     h.vx = VM.padAxis(h.vx, HOP6.vmax, dir, k);
     return A.chasePad(em, [h.vx * u, em.vy > 0 ? Math.sqrt(2 * A.getG() * Math.max(0, h.top - em.y)) - A.getG() * A.chaseTau(em.P)[1] : -HOP6.vmax * u]); };
-  const s6pilot = (w2, e, em, dt) => A.heldPerFrame(e, dt, FPS, () => { const s = w2.st, ex = s.mx(em.x), air = A.inAir(em);
+  const s6pilot = (w2, e, em, dt) => A.heldPerFrame(e, dt, FPS, () => { const s = w2.st, ex = s.mx(em.x), hx = s.mx(A.haltX(em)), air = A.inAir(em);   // hx：止まる所の横。どちらへ向くかはこれで決める
     if (e.ph === 'leave') return A.flyPad(em, { mx: 1, jump: true });
     if (e.ph === 'enter') { if (ex > S6P.in) { if (air) return hop6(e, em, -1); e.hop = null; return { mx: -1 }; } e.pt = -1; say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5, '9518'); }
     if (--e.pt < 0) { [e.ph, e.pt] = S6P.pick[(Math.floor(A.rnd(s) * 256) & 12) >> 2]; }
-    e.up = Math.abs(s.mx(w2.m.x) - ex) < S6P.near || air && e.up;
-    const tx = e.ph === 'me' ? s.mx(w2.m.x) : e.ph === 'side' ? s.camL + S6P.side[w2.m.facing > 0 ? 1 : 0] : ex, d = tx - ex;
+    e.up = Math.abs(s.mx(w2.m.x) - hx) < S6P.near || air && e.up;
+    const tx = e.ph === 'me' ? s.mx(w2.m.x) : e.ph === 'side' ? s.camL + S6P.side[w2.m.facing > 0 ? 1 : 0] : hx, d = tx - hx;
     const mx = e.ph === 'me' ? Math.sign(d) : Math.abs(d) < S6P.stop ? 0 : Math.sign(d); if (air && e.up) return hop6(e, em, mx);
-    e.hop = null; return { mx, jump: e.up }; });
+    e.hop = null; const over = s.mx(em.x + em.vx * HOP6.t()) - tx, far = Math.abs(over) >= S6P.near;   // over：今の速さで跳ぶと降りる所の、行きたい所からの離れ。宙では横の向きをほとんど返せないので、近くへ降りる速さにしてから跳ぶ（原作は宙でも 1 f に 0.066 px/f ずつ返せる。設計の見直し 135）【案】
+    return { mx: e.up && far && over * em.vx > 0 ? 0 : mx, jump: e.up && !far }; });
   // 空を落ちる物（飾り。$84:C43D、処理 $82:D591。検証 330.3。プ＋実）：ステージ3 のエンジンを壊していない時だけ出る。画面の at から way の速さで life f 進み、破片を chip.every f ごとに 1 つ（まわり ±16 px の乱数の所から左上へ 1 px/f、56 f）、終わりに光（flash f）と、画面の色の移り変わり skins［行き先, 1 段の f］（空が白・ほかが黒へ、着くと噴煙の立つ景色と会話に替わり、元の色へ。色の台本 $81:878B・$81:8BAB。実：始めの 1 段は時計 952、着くのは 1014、戻りは 1018〜1108）と、噴煙のとどろき hum［音, 長さ f］（$82:D5C5・$82:D5D0。17 を 71 が止めるまで。実：v6arcsnd.py。一緒に頼む 57 は、録っても聞こえる音にならない）。位置は画面の座標
   const ARC6 = { life: 948, flash: 34, skins: [['flash', 2], [null, 3]], hum: ['17a', 162], chip: { every: 32, near: 16, v: -1, life: 56 }, row: { on: 1, key: 'arc', when: w => !w.carry.won[4], vart: 'v6arc0', r: 16, at: [48, 0], par: 0, way: [[Infinity, [0x1C / 256, 0x18 / 256]]], life: 948 } };
   // 場面 6 の空の、描くだけの物（検証 475。プ＋実：v6launch.py・試作 521）：on 時計のこの f に出る、at 画面の［横, 下］px（ship なら母艦の位置から）、way 動き（vmove.js の wayV）、par 画面が動いた分のうち、ずれる割合（1 は地図に固定、0 は画面に固定）、
@@ -336,17 +338,17 @@ const VS = (function () {
     0x36: (w, e, em) => (!e.flee ? { mx: 0, jump: false } : A.jumpBeat(e) ? { mx: 0, jump: true } : { mx: em.x >= w.m.x ? 1 : -1, jump: false }),
     // 種類 66（$82:A43E。プ＋実）：目標＝自機の横 ∓（48＋（置き場の ＋28×2）の下 5 ビット）の、自機の背中の側。目標が自分より左なら左、ほかは右を押す（止まらず目標のまわりを行き来する）。
     //  ＋28 は置き場の 4 つ目の値（o.sub。場面 12 は全部 0 なので 48 px）。撃たれた点滅 ＋14 が 1 の f（撃たれて 9 f あと）に 1 回跳ぶ（検証 16.1）
-    0x66: (w, e, em) => { const m = w.m, t = m.x - m.facing * (VAI.back + ((e.sub * 2) & VAI.f5)) * PX; return { mx: t < em.x ? -1 : 1, jump: e.b14 === 1 }; },
+    0x66: (w, e, em) => { const m = w.m, t = m.x - m.facing * (VAI.back + ((e.sub * 2) & VAI.f5)) * PX; return { mx: t < A.haltX(em) ? -1 : 1, jump: e.b14 === 1 }; },
     // 種類 68（$82:A46E。プ）：自機との縦の差が 32 px 以上なら跳ぶ。自分の画面の横が 80〜175 の間は、自機から離れる向きを押す（自分が自機より右か同じなら右）。その外では何も押さない（跳ぶの間は跳ぶだけ）。
     //  縦の差が 32 px 以上の間は、数え ＋12 の下 5 ビットが 0 の f だけ向きを押さずに跳ぶ（ほかの f は画面の中ほどなら向きで跳ぶを上書きする）。（向きの印 0x0100 は右）
     0x68: (w, e, em) => { const s = w.st, m = w.m, sx = s.mx(em.x) - s.camL, hi = Math.abs(m.y - em.y) >= VAI.dy * PX, mid = sx >= VAI.mid[0] && sx < VAI.mid[1];
       if (hi && (!mid || (A.landF(e) & VAI.f5) === 0)) return { mx: 0, jump: true }; return { mx: mid ? (em.x >= m.x ? 1 : -1) : 0, jump: false }; },
     // 種類 6C（$82:D7F6。検証 13.7。プ＋実）：出るとき（$84:C5F0）横の速さ −2 px／f（e.vx0）と、止まる所 ＋36＝画面の横 96＋乱数の下 7 ビット（e.stopX）を持つ。
     //  左へ動いている間だけ止まる所の方を押す。速さが 0 以上になったら押すのをやめ、そのあとはずっと立ったまま（e.halt）。原作はここで速さも 0 にするが、試作は機体が自分で止まる（押さないときのブレーキ）
-    0x6C: (w, e, em) => { const s = w.st; if (e.halt || em.vx >= 0) { e.halt = 1; return { mx: 0, jump: false }; } return { mx: s.X(s.camL + e.stopX) >= em.x ? 1 : -1, jump: false }; },
-    0x38: (w, e, em) => { if (!e.d7) e.d7 = -1; if (em.x - e.home < -48 * PX) e.d7 = 1; else if (em.x - e.home >= 48 * PX) e.d7 = -1; return { mx: e.d7, jump: false }; },
+    0x6C: (w, e, em) => { const s = w.st; if (e.halt || em.vx >= 0) { e.halt = 1; return { mx: 0, jump: false }; } return { mx: s.X(s.camL + e.stopX) >= A.haltX(em) ? 1 : -1, jump: false }; },
+    0x38: (w, e, em) => { if (!e.d7) e.d7 = -1; const d = A.haltX(em) - e.home; if (d < -48 * PX) e.d7 = 1; else if (d >= 48 * PX) e.d7 = -1; return { mx: e.d7, jump: false }; },
     // 種類 30（場面 7 の中ボス）：縦 LIFT30.row より下では跳ぶ。宙ではいつも持ち上げ low が効き、跳ぶを押す間は、上向きが up px／f 以下なら全部の力で噴く（$82:B2DF・B347。検証 115.2・431.2。プ＋実）
-    0x30: (w, e, em) => { const s = w.st, Q = LIFT30, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - em.x) / PX, mx = e.age < LIFT30.come ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, up = e.age >= LIFT30.come && s.my(em.y) >= Q.row;
+    0x30: (w, e, em) => { const s = w.st, Q = LIFT30, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - A.haltX(em)) / PX, mx = e.age < LIFT30.come ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, up = e.age >= LIFT30.come && s.my(em.y) >= Q.row;
       if (!A.inAir(em)) return { mx, jump: up }; const full = up && em.vy <= Q.up * A.airK() * VPF;
       return { mx: full ? mx : 0, jump: true, throttle: full ? 1 : Q.low }; } };   // 横へ傾けるのは全部の力で噴く間だけ（持ち上げだけの力は弱く、傾いたまま降りると立てない）【案】
   const LIFT30 = { come: 72, row: 249, up: 2, low: 0x0800 / 0x3000 };

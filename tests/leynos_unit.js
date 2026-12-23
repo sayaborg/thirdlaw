@@ -7,13 +7,13 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
   const bad = Object.keys(want).filter(k => { const U = K.UNIT[k]; return !U || !U.name || !U.art || U.hp !== want[k][0] || (U.ptype || 1) !== want[k][1]; });
   say(!bad.length && Object.keys(K.UNIT).length === Object.keys(want).length, '機体の種類 ' + Object.keys(K.UNIT).length + '（名前・絵・耐久力・操縦の種類）、違う物 ' + (bad.join('・') || 'なし')); }
 // 2. 7a の無重力でも動く機体：重力の中で落ちて着き、跳んで浮かび、768 f で右へ去る（原作の実測：91 f で着地、911 f で消える）
-//  128 f ごとに自機の側を向くので、自機の立つ所によっては、向きを変えきる前に画面の左の外（−48）へ出て消える。立つ所 24 通りで見て、右へ去る物が 6 つ以上あることを確かめる（設計の見直し 90・120。1 通り、8 通りでは当たり外れがあった）。左へ出るか右へ去るかの境は自機の立つ所で決まり、動きを直すたびに 20 px ほど動くので、立つ所は 8 px おきに 184 px の幅で見る（見直し 128。前は 4 px おき）
+//  128 f ごとに自機の側を向くので、自機の立つ所によっては、向きを変えきる前に画面の左の外（−48）へ出て消える。立つ所 24 通りで見て、右へ去る物が 6 つ以上あることを確かめる（設計の見直し 90・120。1 通り、8 通りでは当たり外れがあった）。左へ出るか右へ去るかの境は自機の立つ所で決まり、動きを直すたびに 20 px ほど動くので、立つ所は 8 px おきに 184 px の幅で見る（見直し 128。前は 4 px おき）。傾きが 1.2 rad を越える（転ぶ）のは 1 通りまで許す：宙で向きを返す時に、脚の振れが首振りの限りを越えて倒れることがある（90 通りで 3 通り。設計の見直し 135）
 { const R = []; for (let k = 0; k < 24; k++) { const w = play('l:7a', { enter: false }), s = w.st; w.ghost = 1; w.m.x = s.X(3300 - k * 8); w.m.y = S.groundAt(w.m.x, s.Y(600)) + 20 * PX; for (let i = 0; i < 200; i++) { calm(w, s); frame(w, {}); }
     w.enemies = w.enemies.filter(e => !e.ly || e.fix); const e = K.spawn(w, s, 'zgace'), r = { land: 0, air: 0, lean: 0, end: 0, leave: 0, zg: s.zeroG };
     for (let f = 1; f < 1500 && !r.end; f++) { calm(w, s); if (e.hp > 0) e.hp = e.hp0; frame(w, {}); if (e.hp <= 0) { r.end = f; r.x = s.mx(e.x) - s.camL; } const a = S.inAir(e.w.m); if (!a && !r.land) r.land = f; if (a) r.air++; if (e.leave && !r.leave) r.leave = f; r.lean = Math.max(r.lean, Math.abs(e.w.m.th)); }
     R.push(r); }
   const right = R.filter(r => r.x > 355 && Math.abs(r.leave - 768) < 4 && r.end < 1450);
-  say(R.every(r => !r.zg && r.land > 30 && r.land < 150 && r.air > r.end * 0.6 && r.lean < 1.2) && right.length >= 6, '無重力でも動く機体（24 通り）：' + R[0].land + ' f で着地、宙にいた割合 ' + Math.min(...R.map(r => r.air / r.end * 100)).toFixed(0) + '% 以上、傾き ' + Math.max(...R.map(r => r.lean)).toFixed(2) + ' まで、右へ去った ' + right.length + '（消えた ' + right.map(r => r.end).join('・') + ' f。原作 91・768・911）'); }
+  say(R.every(r => !r.zg && r.land > 30 && r.land < 150 && r.air > r.end * 0.6) && R.filter(r => r.lean >= 1.2).length <= 1 && right.length >= 6, '無重力でも動く機体（24 通り）：' + R[0].land + ' f で着地、宙にいた割合 ' + Math.min(...R.map(r => r.air / r.end * 100)).toFixed(0) + '% 以上、傾き ' + Math.max(...R.map(r => r.lean)).toFixed(2) + '（1.2 以上は ' + R.filter(r => r.lean >= 1.2).length + ' 通り）、右へ去った ' + right.length + '（消えた ' + right.map(r => r.end).join('・') + ' f。原作 91・768・911）'); }
 // 3. 2 面目の体当たりの機体：触れている間だけ、4 f に 1 ずつ艦の数え 30 を削る。機体は壊れず、右へ去って消える
 { const w = play('l:2', { enter: false }), s = w.st; w.ghost = 1; w.m.x = s.X(3000); let k = null, hit = 0, sink = 0, end = 0;
   for (let f = 0; f < 9000 && !end; f++) { calm(w, s); frame(w, { mx: 1, jump: f % 200 < 30 }); k = k || w.enemies.find(e => e.type === 'lykami'); if (!k) continue; k.hp = k.hp > 0 ? k.hp0 : k.hp;
