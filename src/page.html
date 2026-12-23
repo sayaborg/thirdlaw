@@ -553,7 +553,7 @@ const ART = /*ART*/;
       const po = !LY && !m.shield && kitOf(m).pose && kitOf(m).pose(m.wv), pim = po && IMG['vx_shot_' + po[0]], posed = !!(pim && pim.width), pw = posed && pim.width / VWPN.puSwing;   // 武器が上半身ごと絵を替えている間（一式の欄 pose。腕と光の玉まで 1 枚に入っている）
       if (LY) { /* 下で描く */ } else if (posed) spr(pim, m.x, m.y, m.th * f, 14, 15, f < 0, VSC, [Math.floor(po[1]) * pw, pw]); else if (m.shield && IMG.torsoShield) sprV(IMG.torsoShield, m.x, m.y, m.th * f, 12, 14, f < 0); else sprV(IMG.torso, m.x, m.y, m.th * f, 14, 14, f < 0); // シールドを構えた上半身（原作の絵は上半身ごと差し替わる）
       if (!LY) legArt(m.feet[order[1]], false, -1);
-      if (m.pack) loose(GM.packAt(m));   // 背負って入る噴射器（場面 9。面の始まりの間だけ）
+      if (m.pack) loose(packAt(m));   // 背負う噴射器
       const shd = fr.sho, aArm = f > 0 ? m.aim : Math.PI - m.aim, angA = Math.atan2((fr.elb[0] - shd[0]) * f, -(fr.elb[1] - shd[1])); // 上腕の向き：肩から肘へ
       if (!m.shield && !LY && !posed) sprV(IMG.armB, fr.elb[0] - 2 * PXM * f, fr.elb[1], aArm, 6, 13, f < 0);   // 前腕と砲：肘の位置に、照準の向きで
       if (!m.shield && !LY && !posed) sprV(IMG.armA, shd[0] - 2 * PXM * f, shd[1], angA, 6, 7, f < 0);           // 肩と上腕：下を狙うときは真下のまま。反動で後ろへ振れる

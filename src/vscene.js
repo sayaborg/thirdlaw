@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { fleck, scatter, bothWait, waiting, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, flyLand, blastAdd, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { fleck, scatter, packAt, bothWait, waiting, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, flyLand, blastAdd, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -271,9 +271,9 @@ const VS = (function () {
   const S7 = { loop: [512, 4], bossL: 5615, bossR: 6064, lockR: 5888, low: 1483, pit: 690, g: 0.1484, foot: [24, 48, 64] };   // foot：中ボスの踏みつけの足もとの箱（表 $83:A507：横 ±24、下 48〜64 px。検証 133.4）
   // 終わりのシャトルの打ち上げ（$82:E3F7 → $82:E431・$82:BC31。検証 449.2。プ＋実）。横・縦は地図の px、時間は f、速さは px／f：
   //  カメラの横が on に来るとシャトル（中心 body、先の目印の縦 nose）と n 人（出る所 men）を置く。end（右の端）に来ると画面が止まり、人が 番号×gap ＋（乱数 & 7）待ってから左へ v で走って、画面の横 gone で消える。
-  //  先頭の人が消えると会話が出て、wait 後に上へ acc ずつ速くなる。目印が画面の縦 out より上へ抜けると、画面の色が変わる演出（$84:DB5D）が fade 続き、そのあと場面の移る数え next が始まる（fade は実：抜けた f 1134・数えの始め 1279）。この演出は、噴射の柱の色が黒へ寄る（$80:A54B。実：145 f で消える。試作 501）。下がる霜（$83 の表 CEEA）は入れていない【未】。fly 後に自機も自動で飛び、画面の横 at へ寄りながら rise で上がる（場面 8 の始まりの動きに続く速さ）
+  //  先頭の人が消えると会話が出て、wait 後に上へ acc ずつ速くなる。目印が画面の縦 out より上へ抜けると、画面の色が変わる演出（$84:DB5D）が fade 続き、そのあと場面の移る数え next が始まる（fade は実：抜けた f 1134・数えの始め 1279）。この演出は、噴射の柱の色が黒へ寄る（$80:A54B。実：145 f で消える。試作 501）。機体から白い煙も下がる（表 FROST7）。pod：噴射器（ROCKET POD）が、数え from から左の外を 1 f に v px で飛んで来て、fly に自機の背中へ付く（煙は puff f おき。速さと時は実：f 1290〜1322 の画面。試作 503）。fly 後に自機も自動で飛び、画面の横 at へ寄りながら rise で上がる（場面 8 の始まりの動きに続く速さ）
   //  打ち上げの噴射に触れても、原作は傷を受けない（設計の見直し 110。実）
-  const SILO7 = { on: 7184, end: 7679, body: [7818, 641] /* 絵のまん中。実（絵と画面の照合。検証 449.2 の画面から）。〔訂正 試作 501〕 */, nose: 434, men: [7928, 616], n: 5, gap: 16, v: 1, gone: 128, wait: 4, acc: 0xF0 / 65536, out: -584, fade: 145, next: 255, fly: 43, at: 123, rise: 2.75, hum: '03l', pose: [0, 1, 2, 1], puff: { x: [104, 0x4F], y: 256, vx: 8, vy: [0x580 / 256, 0x3FF / 256], g: 0x3200 / 65536 } };   // puff：打ち上げの間、画面の下の外から毎 f 1 つわく白い煙（$84:D8EB・$82:E600。プ）：横 x［始め, 乱数のビット］から左右へ vx、上へ vy［始め, 乱数の幅］、毎 f g 遅くなる。hum：打ち上げの間続く音（COP $03。止めるのは $76）、pose：走る絵の順（表 $83:9608、8 f ごと）
+  const SILO7 = { on: 7184, end: 7679, body: [7818, 641] /* 絵のまん中。実（絵と画面の照合。検証 449.2 の画面から）。〔訂正 試作 501〕 */, nose: 434, men: [7928, 616], n: 5, gap: 16, v: 1, gone: 128, wait: 4, acc: 0xF0 / 65536, out: -584, fade: 145, next: 255, fly: 43, pod: { v: 6, from: 14, puff: 2 }, at: 123, rise: 2.75, hum: '03l', pose: [0, 1, 2, 1], puff: { x: [104, 0x4F], y: 256, vx: 8, vy: [0x580 / 256, 0x3FF / 256], g: 0x3200 / 65536 } };   // puff：打ち上げの間、画面の下の外から毎 f 1 つわく白い煙（$84:D8EB・$82:E600。プ）：横 x［始め, 乱数のビット］から左右へ vx、上へ vy［始め, 乱数の幅］、毎 f g 遅くなる。hum：打ち上げの間続く音（COP $03。止めるのは $76）、pose：走る絵の順（表 $83:9608、8 f ごと）
   // 飛ぶ機体（場面の係 $82:B697 → 出す $84:AC6D、ひな形 $83:A43F、処理 $82:B880。検証 108。プ＋実）：カメラの縦（$19CE）が arm 以上になったあと go より上へ戻るたびに 1 機。カメラの横（$19CC）が stop（原作の座標）になると係が終わり、もう出ない（そこで呼ぶ $84:B301 は画面の色を寄せる演出で、物も当たりも無い。検証 112.2・194）。
   //  出る所は画面の横 x、縦は自機の縦。横の速さ vx ＋ 乱数の端数（0〜1）から、vmax より遅い間 acc ずつ左へ速める。毎 f 1/p の確率でミサイルを 1 発、1 機で n 発（$84:ACA8）。BOX9660（$83:9670 は同じ値）の外で消える。始めの印 $2A は 0【推定】
   const FLY7 = { arm: 0xF0, go: 0xC0, stop: 0x980, x: 286, vx: -3, vmax: -3.5, acc: 0x1000 / 65536, hp: 180, box: [32, 12], n: 2, p: 32 };
@@ -367,6 +367,11 @@ const VS = (function () {
   // 場面の終わりの打ち上げ（上の SILO7）。q ＝ s.silo：人 men・シャトルの絵 body・上がった長さ up・打ち上げからの f t・移る数え next
   // シャトルの噴射の柱（$82:E5AD。プ＋実。試作 501）：ノズルの下（絵のまん中 (x, y) から below px 下）から画面の下まで。1 f に flow px ずつ下へ流れる。dim：黒へ寄った割合。描くのは page.html の jetPut
   const JET = { pic: 'siloup', w: 68, below: 222, flow: 8 }, jetOf = (s, x, y, dim = 0) => ({ pic: JET.pic, left: s.mx(x) - JET.w / 2, top: s.my(y) + JET.below, flow: JET.flow, dim });
+  // シャトルから下がる白い煙（$82:E431・E450 が毎 f $84:9D21 へ渡す表 $83:CEE0・CEEA。プ＋実。試作 503）：行 [数えに掛ける印, 出る時の値, 絵のまん中から 右, 下 px, 速さ 横, 下 px/f]。wait は上がり始めるまで（会話の間は出ない）、up は上がる間。1 コマ 2 f × 12。
+  //  原作は面の重力（0x2600/65536 px/f²）で落ちる。試作は世界の重力で落とす
+  const FROST7 = { wait: [[0x61, 0x40, -29, -99, -0.5, 1.125], [0x61, 0x21, 35, -99, 0.5, 1.125], [0x61, 1, -21, -43, -0.5, 1.125], [0x61, 0, 19, -43, 0.5, 1.125]],
+    up: [[0x61, 0x40, -69, 5, 0, 0.9375], [0x31, 1, 59, 37, 0, 0.9375], [0x61, 1, -29, 53, 0, 0.9375], [0x61, 0, 35, 133, 0, 0.9375]] };
+  const frost7 = (w, q, rows) => { q.n = (q.n || 0) + 1; for (const [m, v, x, y, vx, vy] of rows) if ((q.n & m) === v) A.fleck(w, 'silofrost', [8 * PX, 8 * PX], q.body.x + x * PX, q.body.y - y * PX, 24, { run: 0.5, vx: vx * VPF, vy: -vy * VPF }); };
   const silo7 = (s, w) => { const Q = SILO7, q = s.silo;
     if (!q) { if (s.camL >= Q.on) { CV.hold(s, 0, s.camL); s.far = 'silo';   // 奥の面はシャトルの絵に替わる
       const pic = (type, at, o) => mk(type, 1, [0, 0], { x: s.X(at[0]), y: s.Y(at[1]), ly: 1, ...o });
@@ -375,10 +380,14 @@ const VS = (function () {
     if (q.shut) { for (const e of q.men) if (e.late-- <= 0) { e.x -= Q.v * PX; e.fr = Q.pose[(e.t++ >> 3) & 3]; }
       const lead = q.men[0]; q.men = q.men.filter(e => s.mx(e.x) - s.camL >= Q.gone); w.deco = [q.body, ...q.men];
       if (q.t == null && !q.men.includes(lead)) { q.t = 0; say(s, '（通信）シャトルが上がっていく。間に合わなかった', 5, '980A'); } }
-    if (q.t == null) return; if (++q.t === Q.wait) s.hums = [Q.hum];
-    if (q.t > Q.wait) { q.v += Q.acc; q.up += q.v; q.body.y += q.v * PX; s.jet = jetOf(s, q.body.x, q.body.y, q.next == null ? 0 : A.clamp((q.next + Q.fade) / Q.fade, 0, 1)); if (s.jet.dim === 1) s.jet = null;
+    if (q.t == null) return frost7(w, q, FROST7.wait); if (++q.t === Q.wait) s.hums = [Q.hum];
+    if (q.t > Q.wait) { frost7(w, q, FROST7.up); q.v += Q.acc; q.up += q.v; q.body.y += q.v * PX; s.jet = jetOf(s, q.body.x, q.body.y, q.next == null ? 0 : A.clamp((q.next + Q.fade) / Q.fade, 0, 1)); if (s.jet.dim === 1) s.jet = null;
       if (q.next == null) { const F = Q.puff, [a, b] = A.scatter(w), d = Math.floor(a * 256) & F.x[1]; A.fleck(w, 'silopuff', [16 * PX, 16 * PX], s.X(s.camL + F.x[0] + d), s.Y(s.camT + F.y), 0, { vx: (d & 0x40 ? 1 : -1) * F.vx * VPF, vy: (F.vy[0] + b * F.vy[1]) * VPF, fly: [0, -F.g * VPF * FPS] }); } }
-    if (q.next == null) { if (Q.nose - q.up - s.camT < Q.out) { q.next = -Q.fade; s.result = 'silo'; s.hums = []; } } else if (++q.next >= Q.next && !s.next) s.next = 8; };
+    if (q.next == null) { if (Q.nose - q.up - s.camT < Q.out) { q.next = -Q.fade; s.result = 'silo'; s.hums = []; } } else { if (++q.next >= Q.next && !s.next) s.next = 8; podIn(s, w, q); } };
+  // 噴射器が飛んで来て付く（上の SILO7 の pod）。来る間は、付く所 packAt へまっすぐ
+  const podIn = (s, w, q) => { const Q = SILO7, P = Q.pod, m = w.m, n = Q.fly - q.next; if (n < 0 || q.next < P.from) return; if (!n) { m.pack = 'v9pack'; w.loose = w.loose.filter(o => o !== q.pod); return; }
+    const b = A.packAt(m, 'v9pack'); if (!q.pod) w.loose.push(q.pod = { ...b, fly: [0, 0] }); Object.assign(q.pod, b, { x: b.x - P.v * n * PX, vx: P.v * VPF, vy: 0 });
+    if (q.next % P.puff === 0) A.fleck(w, 'vmistail', [8 * PX, 8 * PX], q.pod.x - 16 * PX, b.y, 12, { run: 1, fly: [0, 0] }); };
   SCN[7] = {
     start(s, w) { const m = w.m; s.todo = s.d.objs.map(todo); s.act = []; s.fly = []; s.flyArm = 0; s.flyEnd = 0; s.f7 = 0; s.f7i = 0; s.bq = []; say(s, '地上の基地。右の端のサイロへ進め', 5); },
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
@@ -441,7 +450,7 @@ const VS = (function () {
   const S8 = { time: 4320, half: 2160, end: 16, off: [384, -512], size: [208, 432], parts: [[-56, [2000, 2000]], [56, [2000, 2000]]],   /* 左右の部品と砲の位置は、表 $83:A820・A830・A7E6・A7EC の値を、つなぎ合わせたシャトルの絵（208×432。中心からのずれ）に合わせた。解析 58 の 7 章 */ core: [2000, 200, 200, 200, 200, 200], esc: { at: [224, 320], fall: 54, wait: 240, dice: 256 } };   // esc 護衛（検証 455.3。プ＋実）：始めに出る f。倒れると、残骸が画面の下（縦 272）へ落ちる fall f（この場面は無重力【案】で残骸が落ちないので、原作の重力で縦 60 から落ちる長さ）、wait f、くじ 0〜dice−1 f のあと、次の 1 機が出る。時間が尽きるまで何度でも
   const escOut = s => s.add('v8esc', 400, [24, 16], { pts: 100 /* $83:A6D4 */, kc: 1, x: s.X(s.camL + 64 + (Math.floor(A.rnd(s) * 256) & 63)), y: s.Y(Math.min(s.camT + 272, s.H - 30)), esc: 1, col: '#7a8a5a', phys: 1, cen: 1, pset: 'suit', onFell: () => s.due.push(s.f + S8.esc.fall + S8.esc.wait + Math.floor(A.rnd(s) * S8.esc.dice)), pilot: (w2, q, em) => ({ mx: q.pmx || 0, my: q.pmy || 0, jump: false, ax: em.x - 1 /* 向きは固定（左。検証 395.1） */ }) });   // 護衛 1 機。試作 192：自機と同じ物理で動く（ユーザーの決定 2026-12-16）。原作は画面の下の外（縦 272）から出るが、そこは地図（高さ 512）の下の壁の中なので、壁のすぐ上から出す
   SCN[8] = {
-    start(s, w) { const m = w.m; w.aMag = 0; far8(s); s.clock = S8.time; s.left = 11; s.en = []; s.due = [...S8.esc.at];   /* due：護衛が出る f の並び */ s.sx = s.X(256); s.sy = s.Y(200);
+    start(s, w) { const m = w.m; w.aMag = 0; m.pack = 'v9pack'; far8(s); s.clock = S8.time; s.left = 11; s.en = []; s.due = [...S8.esc.at];   /* due：護衛が出る f の並び */ s.sx = s.X(256); s.sy = s.Y(200);
       const add = (type, hp, box, o) => { const e = mk(type, hp, box, Object.assign({ ly: 1 }, o)); s.en.push(e); w.enemies.push(e); return e; };
       s.add = add; s.body = add('v8body', 1, [0, 0], { ox: 0, oy: 0, inv: 1, col: '#c8c8d0' });   // 本体は絵（BG）だけで、敵の枠を持たない。当たりの箱は無い（弾は抜ける。解析 77）
       for (const q of S8.parts) add('v8part', q[1][0], [20, 96], { pts: 1000 /* $83:A804。最後の段で */, ox: q[0], oy: -62, stages: q[1].slice(1), col: '#a05a3a' });
