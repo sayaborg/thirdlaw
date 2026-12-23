@@ -59,7 +59,7 @@ const VS = (function () {
   const ITEM = 0x0E, itemBox = (s, w, o) => { w.enemies.push({ type: 'box', ...A.vKind(ITEM), x: s.X(o.x), y: s.Y(o.y + 9), hp: 1, hp0: 1, init: 1, sub: o.sub }); o.done = 1; };
   // 物の向き face（1 右、−1 左）：画面は、物が face を持てば絵を返し、持たなければ描いたまま（向きが固定の物。検証 395）。faceMe は、毎 f 自機の側を見る物が動きの中で呼ぶ（同じ横の位置なら右。$82:FFC5）
   const faceMe = (w, e) => { e.face = w.m.x >= e.x ? 1 : -1; };
-  const mk = (type, hp, box, { at0, ...o } = {}) => Object.assign({ ext: 1, type, ...A.hpOf('v', hp, at0), hb: A.pxBoxes(box, PX), vx: 0, vy: 0, t: 0 }, o);
+  const mkOf = game => (type, hp, box, { at0, ...o } = {}) => Object.assign({ ext: 1, type, ...A.hpOf(game, hp, at0), hb: A.pxBoxes(box, PX), vx: 0, vy: 0, t: 0 }, o), mk = mkOf('v');   // 物を作る。耐久 hp は原作の値で、作品ごとの決まりで直す（sim.js の needHp）
   const brkOf = (s, i) => ({ brk: [{ rows: s.d.brk[i] }] });   // 配置表の i 番目の物が壊れると書きかわるます（tools/breaks.py。書くのは field.js の breakMap・mapStep）
   const SCN = {};
   // ── 場面 4：アーク・ノバの外壁（ステージ3 の最後）。解析 15・16・19 ──
@@ -818,7 +818,7 @@ const VS = (function () {
   //  レイノス2 の行は l2scene.js が足す
   const mechs = {}; for (const [T7, at] of [[HP7, '場面 7'], [HP10, '場面 10'], [HP12, '場面 12']]) for (const k in T7) mechs['v' + k] = { game: 'v', name: '敵メカ 種類 ' + (+k).toString(16).toUpperCase() + '（' + at + '）', pset: 'v' + k, hp: T7[k], art: 'suit' };
   mechs.v14ace = { game: 'v', name: 'エースの機体（場面 14）', pset: ACE14.pset, hp: ACE14.hp, pic: 'vx_' + ACE14.vart };
-  const kit = { A, T, D, VM, CV, PX, FPS, VPF, SCN, say, rnd: A.rnd, mk, shotH, P7, mechs };   // 作品ごとの場面のファイル（l2scene.js）が使う道具
+  const kit = { A, T, D, VM, CV, PX, FPS, VPF, SCN, say, rnd: A.rnd, mkOf, shotH, P7, mechs };   // 作品ごとの場面のファイル（l2scene.js）が使う道具
   const api = { init, view: w => cam(w, true), step, cam, hud, input, kit, mechs, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
   if (node) { module.exports = api; require('./l2scene.js'); }   // node：レイノス2 の任務を場面の表に入れる（画面の版は tools/build.py が並べる）
   return api;
