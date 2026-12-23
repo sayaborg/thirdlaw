@@ -62,17 +62,17 @@ for (const r of [0, 1, 2, 3, 4]) {
   const sl = ent.filter(c => c.to === 'slide'), pk = ent.filter(c => c.to === 'pick');
   say(sl.some(c => c.vin !== 0) && sl.every(c => c.keep && c.next === 'slide') && pk.every(c => c.vin === 0),   // 速さ 0 で入るのは前が壁の時（原作も壁で横 0）
     '3 人目：滑る途中から近くの段 ' + sl.length + ' 回（入った横の速さ ' + [...new Set(sl.map(c => Math.abs(c.vin).toFixed(3)))].join('・') + ' px／f のまま（置き直し ' + sl.reduce((n, c) => n + (c.pull || 0), 0) + ' 拍）、次の段 ' + [...new Set(sl.map(c => c.next))].join('・') + '）、選ぶから ' + pk.length + ' 回（横 0）（原作：滑りの速さのまま、終わると止まりぎわ 23F4。検証 256）'); }
-// 倒された時（検証 223・224）：4 人目は今の段を終えてから噴いて上へ逃げ、画面の外で消えてから次の試合へ（実：逃げ始めから 194 f）。5 人目はその場で落ちて倒れ、残骸が残る（実：倒してから 262 f で次へ）。倒すのは足が着いている時（空中だと落ちるまでの時間が足される）。倒れたあとは撃たない
-for (const r of [3, 4]) { const w = play('l2:3', { enter: false }), s = w.st; w.ghost = 1; s.round = r; let e = null, t0 = -1, t1 = -1, y0 = 0, shot = 0, flee = -1;
+// 倒された時（検証 223・224）：4 人目は今の段を終えてから噴いて上へ逃げ、画面の外で消えてから次の試合へ（実：逃げ始めから 194 f）。5 人目はその場で落ちて倒れ、残骸が残る（実：倒してから 262 f で次へ）。倒すのは足が着いている時（空中だと落ちるまでの時間が足される）。倒れたあと、5 人目は撃たず、4 人目は頭の上の砲が消えるまで撃つ（実：l2duel4fleegun.py。難しさ 5 なら 480 f 出たまま）
+for (const r of [3, 4]) { const w = play('l2:3', { enter: false }), s = w.st; w.ghost = 1; s.round = r; s.gl = 5; let e = null, t0 = -1, t1 = -1, y0 = 0, shot = 0, flee = -1;
   for (let i = 0; i < 2400 && t1 < 0; i++) { const m = w.m;
     for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
     m.hp = m.hpMax; if (!e && s.foe) e = s.foe;
-    if (e && e.w && t0 < 0 && i >= 400 && e.w.m.dbg.sup) { e.hp = 0; t0 = i; y0 = e.plan.y; }
+    if (e && e.w && t0 < 0 && i >= 400 && e.w.m.dbg.sup && (r !== 3 || e.hov && e.hov.out)) { e.hp = 0; t0 = i; y0 = e.plan.y; }
     if (t0 >= 0 && e.plan.flee && flee < 0) flee = i;
     if (t0 >= 0 && w.shots.some(q => !q.own && !q.dn)) shot++; for (const q of w.shots) q.dn = 1;
     if (t0 >= 0 && s.round > r) t1 = i; }
   const up = e ? (e.plan.y - y0) / S.gameUnits('l2').px : 0, left = e && s.act.includes(e);
-  say(t1 > 0 && !shot && (r === 3 ? flee >= t0 && up > 400 && !left : left && t1 - t0 >= 258 && t1 - t0 < 400),
+  say(t1 > 0 && (r === 3 ? shot > 2 && !(w.deco || []).some(h => h.type === 'l2hov') && flee >= t0 && up > 400 && !left : !shot && left && t1 - t0 >= 258 && t1 - t0 < 400),
     (r + 1) + ' 人目を倒した：次の試合まで ' + (t1 - t0) + ' 拍' + (r === 3 ? '（逃げ始め ' + (flee - t0) + ' 拍後、上へ ' + up.toFixed(0) + ' px、消えた ' + !left + '。原作 逃げ始めから 194 f で消える）' : '（残骸が残る ' + left + '。原作 262 f）') + '、倒れたあとの弾 ' + shot); }
 // 立つ段で撃たれると跳ぶ（検証 211・210。〔試作 339〕）：1・4・5 人目は立つ段の間に撃たれた反応の数え（e.r4）が残っていれば構え（跳ぶ）へ。3 人目の行は持たない
 for (const r of [0, 3, 4]) { const w = play('l2:3', { enter: false }), s = w.st; w.ghost = 1; s.round = r; let e = null, got = '';
@@ -96,9 +96,11 @@ for (const [gl, T, want] of [[1, 120, 3], [3, 240, 6], [5, 480, 11]]) { const w 
 const tick = w => { const m = w.m; for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); } m.hp = m.hpMax; w.shots = w.shots.filter(o => o.own); };
 { const w = play('l2:3', { enter: false }), s = w.st; w.ghost = 1; s.round = 2; let e = null, t = -1, r = [], base = null; const row = () => w.armOf(e);
   for (let i = 0; i < 6000 && t < 60; i++) { tick(w); if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; base = row(); } const q = e && e.plan; if (!q) continue;
-    if (t < 0) { if (q.ph === 'walk' && q.t > 8) { e.r4 = 5; e.r5 = 1; t = 0; } } else { t++; r.push([q.ph, row() !== base]); } }
+    if (t < 0) { if (q.ph === 'walk' && q.t > 8) { e.r4 = 5; e.r5 = 1; t = 0; } } else { t++; r.push([q.ph, row() !== base, e.gc[0].k, e.gc[1].k]); } }
   const g = r.findIndex(q => q[1]), n = r.filter(q => q[1]).length, j = r.findIndex(q => q[0] === 'crouch');
-  say(g >= 6 && g <= 8 && n >= 23 && n <= 27 && j === g + n, '3 人目：歩く間に撃たれると ' + g + ' f で装甲が替わり、' + n + ' f 続き（原作 7・24〜27）、すぐ跳ぶ段へ（' + j + ' f）'); }
+  say(g >= 6 && g <= 8 && n >= 23 && n <= 27 && j === g + n, '3 人目：歩く間に撃たれると ' + g + ' f で装甲が替わり、' + n + ' f 続き（原作 7・24〜27）、すぐ跳ぶ段へ（' + j + ' f）');
+  const G = r.filter(q => q[0] === 'guard'), ran = i => new Set(G.map(q => q[i])).size;   // 構える間、1 つ目の銃の数えは止まり、2 つ目（誘導弾）は進む（$060A1EAA。プ。試作 584）
+  say(G.length > 25 && ran(2) === 1 && ran(3) > 20, '3 人目：構える ' + G.length + ' f の間の数えの種類 1 つ目の銃 ' + ran(2) + '（止まる）・2 つ目 ' + ran(3)); }
 { const w = play('l2:3', { enter: false }), s = w.st; w.ghost = 1; s.round = 4; let e = null, base = null, n = [0, 0]; for (let i = 0; i < 3000; i++) { tick(w); if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; base = w.armOf(e); } if (e && e.gc) n[w.armOf(e) === base ? 0 : 1]++; }
   say(n[1] > 0 && Math.abs(n[1] / (n[0] + n[1]) - 92 / 274) < 0.06, '5 人目：撃つ間だけ装甲が替わる。その割合 ' + (n[1] / (n[0] + n[1]) * 100).toFixed(0) + '%（原作 92/274 f＝34%）'); }
 { const w = play('l2:3', { enter: false }), s = w.st; w.ghost = 1; s.round = 1; let e = null, was = '', ph0 = '', vx0 = 0; const J = { walk: [], dash: [] }, keep = [];
