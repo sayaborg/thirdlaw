@@ -1,0 +1,3 @@
+// 試作：場面 7 の、画面の横で出る会話（表の行 camX）が出た時のカメラの横（試作の地図の px と、＋512 した原作の横）（検証 449 章）。自機を右へ運び、行の番号 s.dlgI が進んだ所を書く
+const { play, put, GM } = require('../../../tests/world.js'), w = play('v:7', { enter: false }), s = w.st, m = w.m; w.ghost = 1; s.todo = []; const L = s.d.dlg.findIndex(q => q[0] === 'camX'); let k = 0;
+for (let x = 200; x < 7300; x += 2) { put(w, s.X(x), s.Y(250)); m.vx = m.vy = 0; for (let i = 0; i < 4; i++) GM.tick(w, {}); m.hp = m.hpMax; s.next = null; const n = s.dlgI ? s.dlgI[L] : 0; if (n !== k) { console.log('会話', s.d.dlg[L][1][k][1], 'カメラの横', s.camL.toFixed(0), '＝原作の横', (s.camL + 512).toFixed(0)); k = n; } }
