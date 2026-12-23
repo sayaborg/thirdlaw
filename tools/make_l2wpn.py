@@ -54,12 +54,14 @@ STAY = {21: [[6, 10], [12, 12], [999, 16]], 34: None}   # 消えない弾：種�
 LASER = {51: 22, 52: 27, 53: 27, 54: 27}   # レーザー：番号 → 押してから線が出るまでの f（実。検証 296.4。表のどの値かは読んでいない）
 BLAST = {24: 's', 25: 's', 28: 's', 35: 's', 3: 'b', 26: 'b', 29: 'b'}   # 当たった後の爆発の大きさ（検証 297.3）
 BANK = {3, 24, 25, 26, 28, 29}   # 弾の置き場が 20〜32 番の種類（検証 295・298.1）
+# 弾の絵（romtools/leynos2_shot_art.py）：種類 → 絵の番号。台本の同じ所へ移る種類は 1 つの絵（28・29 は 3、35 は 24）。レーザー（22・23・30）と拳は弾の絵を持たない
+ART = {**{k: k for k in (2, 3, 6, 7, 8, 9, 13, 14, 15, 16, 17, 18, 19, 20, 21, 24, 25, 26, 31, 32, 33, 34)}, 28: 3, 29: 3, 35: 24}
 def s8(v): return v - 256 if v >= 128 else v
 def mode(xs): return Counter(xs).most_common(1)[0][0] if xs else None
 def sgn(p): return p - 65536 if p >= 32768 else p
 def fmt(x): return ("'%s'" % x) if isinstance(x, str) else ('%.5f' % x).rstrip('0').rstrip('.') if isinstance(x, float) else str(x)
 def line(k, o):
-    keys = ['k', 'z', 'iA', 'hold', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'pw', 'pt', 'bl', 'stay', 'wide', 'bd', 'kr', 'sp', 'grp', 'back']
+    keys = ['k', 'z', 'iA', 'hold', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'bd', 'kr', 'sp', 'grp', 'back']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (NAME.get(k, F[str(k)]['name']), body)
 def row(k):
@@ -95,6 +97,7 @@ def row(k):
                 else: o['sp'] = ['r', round(max(abs(x['deg0']) for x in fs), 1)]
         if F[str(k)]['name'].startswith('SG-'): o.update({'grp': 1, 'back': 15})
     if b[1] in BLAST: o['bl'] = BLAST[b[1]]
+    if b[1] in ART: o['art'] = 'l2w%02X' % ART[b[1]]
     if b[1] in BANK: o['bank'] = 'g'
     if b[37] != 255: o['z'] = b[37] * 16
     if TURN[b[6] & 31] < TURN[0]: o['iA'] = round(TURN[0] / TURN[b[6] & 31], 3)

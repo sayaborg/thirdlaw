@@ -418,11 +418,12 @@ const ART = /*ART*/;
     g.save(); g.translate(Math.round(ax(x)) * Z, Math.round(ay(y)) * Z); g.scale(Z * (mir ? -1 : 1), Z * (vflip ? -1 : 1)); if (ang) g.rotate(-ang);
     g.drawImage(im, k * a[0], 0, a[0], a[1], -a[2], -a[3], a[0], a[1]); g.restore(); return true;
   }
-  // 弾の絵（romtools/valken_shots.py・leynos_shots.py）：名前は弾の欄 art。無ければ、敵・味方・仕掛けの弾（out）は飛び方 mv、面（v5 など）、作品（l など）の順。味方と自機の弾は、名前に own の付いた絵があればそちら。
-  //  絵は、高さと同じ幅のコマを横に並べた 1 枚（1 f に 1 コマ）。名前に _dir の付いた絵は、進む向きで選ぶ 16 コマ（下から反時計回り）。弾の点は、コマのまん中の 1 px 上（$82:8121・$1A76）
-  const shotPic = (s, part = '') => { for (const n of s.art ? [s.art] : s.out ? [s.mv, stage.replace(':', ''), stage.split(':')[0]] : []) for (const k of [s.own ? n + 'own' : 0, n, n + '_dir']) { const im = n && k && IMG['vx_shot_' + k + part]; if (im && im.width) return { im, dir: k === n + '_dir' }; } return null; };
-  const shotPut = ({ im, dir }, x, y, f, mir, v) => { const h = im.height, n = im.width / h, k = dir ? (Math.round((Math.atan2(v[1], v[0]) / Math.PI + 0.5) * n / 2) % n + n) % n : f % n; g.save(); g.translate(Math.round(x) * Z, Math.round(y) * Z); if (mir && !dir) g.scale(mir[0] ? -1 : 1, mir[1] ? -1 : 1);
-    g.drawImage(im, k * h, 0, h, h, -h / 2 * Z, (mir && mir[1] && !dir ? -h / 2 - 1 : 1 - h / 2) * Z, h * Z, h * Z); g.restore(); };
+  // 弾の絵（romtools/valken_shots.py・leynos_shots.py・leynos2_shot_art.py）：名前は弾の欄 art。無ければ、敵・味方・仕掛けの弾（out）は飛び方 mv、面（v5 など）、作品（l など）の順。味方と自機の弾は、名前に own の付いた絵があればそちら。
+  //  絵は、高さと同じ幅のコマを横に並べた 1 枚（弾が出てから 1 f に 1 コマ）。名前に _dir の付いた絵は、進む向きで選ぶ 16 コマ（下から反時計回り）。_rot の付いた絵は、右向きの絵を進む向きへ回す。弾の点は、コマのまん中の 1 px 上（$82:8121・$1A76）
+  const shotPic = (s, part = '') => { for (const n of s.art ? [s.art] : s.out ? [s.mv, stage.replace(':', ''), stage.split(':')[0]] : []) if (n) for (const k of s.own ? [n + 'own', n] : [n]) for (const way of ['', '_dir', '_rot']) { const im = IMG['vx_shot_' + k + part + way]; if (im && im.width) return { im, way }; } return null; };
+  const shotPut = ({ im, way }, x, y, f, mir, v) => { const h = im.height, n = im.width / h, a = way && Math.atan2(v[1], v[0]), k = way === '_dir' ? (Math.round((a / Math.PI + 0.5) * n / 2) % n + n) % n : Math.floor(f) % n; if (way) mir = null;
+    g.save(); g.translate(Math.round(x) * Z, Math.round(y) * Z); if (way === '_rot') g.rotate(-a); if (mir) g.scale(mir[0] ? -1 : 1, mir[1] ? -1 : 1);
+    g.drawImage(im, k * h, 0, h, h, -h / 2 * Z, (mir && mir[1] ? -h / 2 - 1 : 1 - h / 2) * Z, h * Z, h * Z); g.restore(); };
   // 向きのある絵（砲身・弾など）：コマの向き（ARTMETA の 6 番目、画面の度）と左右・上下の反転の組み合わせから、いちばん近いものを選ぶ（回さない）
   function SPD(name, x, y, ang) {
     const a = AM[name]; if (!a || !a[5]) return SP(name, x, y, 0, false, ang);
@@ -596,8 +597,9 @@ const ART = /*ART*/;
       const va = Math.atan2(s.vy, s.vx - (s.mis ? (w.refVx || 0) : 0));
       if (s.mis) { SP('s2mis', s.x, s.y, 0) || dot(s.x, s.y, 1, '#ff9b5e'); continue; }
       if (s.nap || s.mis1) { for (let k = s.nap ? 8 : 3; k > 0; k--) dot(s.x - s.vx * k / 40, s.y - s.vy * k / 40, k % 2, k > 2 ? '#c8541e' : '#ff9b5e'); dot(s.x, s.y, s.nap ? 2 : 1, '#ffe9a6'); continue; }   // NAPALM とミサイル（仮の絵：点と、飛んだ跡の炎。跡は飾り。検証 317.1）
-      const vi = shotPic(s); if (vi) { shotPut(vi, ax(s.x), ay(s.y), ft, s.mir, [s.vx - (w.refVx || 0), s.vy]); const mid = s.tx !== undefined && shotPic(s, 'mid');   // 尾 tx（地図の横 px）を持つ弾＝光線：尾まで 16 px ごとに mid を並べ、尾は頭の絵を左右に返す（$82:A673）
-        if (mid) { const xt = s.tx - w.st.camL, d = Math.sign(xt - ax(s.x)); for (let x = xt - 16 * d; (ax(s.x) - x) * d < 0; x -= 16 * d) shotPut(mid, x, ay(s.y), ft); shotPut(vi, xt, ay(s.y), ft, [!s.mir[0], 0]); }
+      if (s.art === 0) continue;   // 絵の無い弾（近くの打撃）
+      const vi = shotPic(s), age = s.age || 0; if (vi) { shotPut(vi, ax(s.x), ay(s.y), age, s.mir, [s.vx - (w.refVx || 0), s.vy]); const mid = s.tx !== undefined && shotPic(s, 'mid');   // 尾 tx（地図の横 px）を持つ弾＝光線：尾まで 16 px ごとに mid を並べ、尾は頭の絵を左右に返す（$82:A673）
+        if (mid) { const xt = s.tx - w.st.camL, d = Math.sign(xt - ax(s.x)); for (let x = xt - 16 * d; (ax(s.x) - x) * d < 0; x -= 16 * d) shotPut(mid, x, ay(s.y), age); shotPut(vi, xt, ay(s.y), age, [!s.mir[0], 0]); }
         continue; }
       if (s.own) { if (!s.big && SPD('shotMG', s.x, s.y, va)) continue; PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), '#ffe9a6', s.big ? 2 : 1); continue; }
       const nm = s.art || 'shotEn';   // 絵の名前が無く、その面の絵も無い弾
