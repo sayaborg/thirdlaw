@@ -106,7 +106,7 @@ const PDEF = {
   walker: { from: 'valken', o: walkerOverrides, walk: [0.375, PXM], jump: VK_JUMP.walker[1] },       // 盾持ち（種類 1A）
   s3walk: { from: 'suit', walk: [0.75, PXM], jump: VK_JUMP.s3walk[1] },          // ステージ3 の脚の多い敵（種類 52。解析 81）：歩きは原作の 0.75 px／フレーム。体は種類 10 の機体と同じ【案】
   leynos: { from: 'valken', o: leynosOverrides, walk: [1.125, LY_PX], jump: [13.0, 0.263], zg: [0xD55 / 65536, LY_PX] },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
-  l2: { from: 'valken', walk: [1.75, PXM], jump: L2BODY[1][4] },                   // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。1 px を 0.14 m と見た【推定】
+  l2: { from: 'valken', o: () => ({ artPx: 0.165, artCom: [-1.6, 25.2] }), walk: [1.75, PXM], jump: L2BODY[1][4] },                   // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。1 px を 0.14 m と見た【推定】。artPx・artCom は onBody の注
 };
 // ヴァルケンの人型の敵の歩き（原作の種類の番号。px／フレーム。ROM の型の表の ＋14 の語 ÷256。解析の検証 9 章）：12（場面 10。組 $83:A0C5。耐久力が半分より下で歩くときだけ使う。検証 12.2）・30 中ボス・32・36・38（場面 7。表 $83:A093）、66・68・6C（場面 12・13。表 $83:C342・$83:C3B2・$83:C1E9）
 const VK_WALK = { 0x12: 1.125, 0x30: 0.625, 0x32: 0.375, 0x36: 0.75, 0x38: 0.625, 0x58: 1.75, 0x66: 1.1875, 0x68: 1.5, 0x6C: 1.0625, 0x6E: 1.75 };   // 鍵は原作の種類の番号を 16 進で書く（文書と同じ見た目。値の組の名前は 10 進のまま：v50 ＝ 0x32。検証 114 の案）
@@ -181,7 +181,7 @@ const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', '
 function setWorld(g) {
   G = g;
   for (const key in BASE) delete BASE[key];   // 前の値を残さない（機体の組だけにある欄が基準へ混ざらないように）
-  Object.assign(BASE, cloneP(B), pxLen(BODY, PXM), { I: B.M * B.gyr * B.gyr });
+  Object.assign(BASE, cloneP(B), pxLen(BODY, PXM), { I: B.M * B.gyr * B.gyr, artPx: PXM });
   for (const e in BY_G) for (const k of BY_G[e]) BASE[k] = Array.isArray(B[k]) ? B[k].map(v => v * Math.pow(g / G0, +e)) : B[k] * Math.pow(g / G0, +e);
   buildPsets();   // 機体ごとの組（歩きの速さ vWalk も組の値。案 C）
 }
@@ -755,7 +755,7 @@ const GAME_U = { v: { at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224
 // 欄 se：撃つ音（原作の音の番号）。出すと出来事 ['se', 番号] が 1 つ出る。渡さなければ作品のふつうの弾の音（GAME_U の欄 se。レイノスの 01：弾を作る $E838・$E87E が必ず頼む。検証 417.3。プ＋実）、null は音の無い弾
 // 欄 lit：銃口の光の絵（その場に 1 回出て消える飾り。出来事 ['pic', x, y, 絵の名前, 欄]）。渡さなければ、音と同じく、ふつうの弾（se を渡さない弾）だけが作品のふつうの光（GAME_U の欄 lit。レイノス $E9AE）を出す
 const muzLit = (w, x, y, lit, o) => { if (lit) w.m.ev.push(['pic', x, y, lit, o]); };
-function shotOut(w, x, y, vx, vy, dmg, o) { const { se, lit = se === undefined ? GAME_U[w.game].lit : null, ...q } = Object.assign({ x, y, vx, vy, life: 8, own: 0, dmg, out: 1 }, o); w.shots.push(q); muzLit(w, x, y, lit, { mir: q.mir }); seOut(w.m, se === undefined ? GAME_U[w.game].se : se); return q; }
+function shotOut(w, x, y, vx, vy, dmg, o) { const { se, lit = se === undefined ? GAME_U[w.game].lit : null, ...q } = Object.assign({ x, y, vx, vy, life: 8, own: 0, dmg, out: 1 }, o); w.shots.push(q); muzLit(w, x, y, lit, { mir: q.mir, own: q.own, v: [vx, vy] }); seOut(w.m, se === undefined ? GAME_U[w.game].se : se); return q; }
 function foeShot(w, x, y, vx, vy, dmg, o) { const V = gameUnits(w.game).vpf; return shotOut(w, x, y, vx * V + (w.refVx || 0), vy * V, dmg, o); }
 // 作品の単位の表から、原作の値（px・フレーム）を物理の値へ直す数を作る（段階 3-3。換算の元はこの表だけ）。px：1 px の長さ [m]、fps：原作の 1 秒のフレーム数、vpf：1 px／フレーム ＝ 何 m/s。
 //  レイノス2 の 1 px ＝ PXM は【推定】（PDEF の l2 の注）
@@ -893,12 +893,17 @@ const L2WPN = {
 };
 // レイノス2 の武器を 1 回撃つ（弾 q.n 個）。運動エネルギー E ＝ kr × バルカン 1 発（試作 182）。反動 ＝ 2E／v を、同じ相手に 1 回だけ当たる組（grp）は 1 回ぶん、そうでなければ弾の数ぶん。弾はそれを等しく分けた運動量 p を持つ（案 A・B）
 //  誘導弾（ms）は反動なし（噴射で進む弾）。じかの傷はいつも近（実）。ばらつき sp は原作の乱数の代わりに等しい間隔
-//  誘導弾の出し方（検証 296.2。プ＋実）：照準によらず、機体に付いた発射口（MSL_AT：足もとの中心から前・上 px。実：自機 (1024, 1024) のとき (1021, 990) に出た）から、機体の向きの水平に対して決まった角で出る。
+// 体に付く点（レイノス2 の自機の発射口・盾の板・浮く砲。検証 496。プ＋実。試作 540）：原作の「足もとの中心から [前, 上] px」を、胴体座標 m に直す。値は原作の px のまま持つ。
+//  物理の体（脚はヴァルケンの寸法）は原作の体より大きいので、足もとからではなく重心からのずれで移す。artCom：原作の重心（足もとから [前, 上] px。実）、artPx：描く絵の 1 px の長さ m【案】（絵の脚が物理の脚と同じ長さになる。画面の表 MECH_ART の sc も同じ値を読む）。どちらも値の組の欄
+//  原作の重心を測っていない機体は artCom の欄が無く、自分の立ち姿の重心を使う（足もとからの px のままになる）
+const onBody = (P, q) => { const c = P.artCom || [0, (P.hStand - P.hip[1]) / P.artPx]; return [(q[0] - c[0]) * P.artPx, (q[1] - c[1]) * P.artPx]; };
+//  誘導弾の出し方（検証 296.2。プ＋実）：照準によらず、機体に付いた発射口から、機体の向きの水平に対して決まった角で出る。
+//   発射口は体に付く点 MSL_AT（足もとの中心から前・上 px。実：自機 (1024, 1024) のとき (1021, 990) に出た）。
 //   発射口は機体に付いているので、機体が傾けば出る所も向きも一緒に傾く（原作の機体は傾かない）。出たあとの速さは、撃った時の機体の速さ（base）に、弾の向き h の速さを足したもの（原作も自機からの相対で動く）。飛び方は flyShot
 const MSL_BOX = 8 * PXM;   // 撃ち落とされる箱の半分の幅：敵の誘導弾と同じ ±8 px（検証 340.3）とした【推定】。耐久は 1（検証 414.2。実）
 const MSL_AT = [-3, 34], U1024 = 2 * Math.PI / 1024;
-function mslVolley(w, m, fr, q) { const F = 1 / 60, E = q.kr * keMG(), f = m.facing, foot = m.P.hStand - m.P.hip[1];
-  for (let k = 0; k < q.n; k++) { const a = -(q.ang[0] + q.ang[1] * k) * U1024, dx = Math.cos(a) * f, dy = Math.sin(a), h = Math.atan2(fr.s * dx + fr.c * dy, fr.c * dx - fr.s * dy), v = pxf(q.v, PXM), at = fr.loc([MSL_AT[0] * PXM, (MSL_AT[1] - (q.gap || 0) * k) * PXM - foot]);
+function mslVolley(w, m, fr, q) { const F = 1 / 60, E = q.kr * keMG(), f = m.facing;
+  for (let k = 0; k < q.n; k++) { const a = -(q.ang[0] + q.ang[1] * k) * U1024, dx = Math.cos(a) * f, dy = Math.sin(a), h = Math.atan2(fr.s * dx + fr.c * dy, fr.c * dx - fr.s * dy), v = pxf(q.v, PXM), at = fr.loc(onBody(m.P, [MSL_AT[0], MSL_AT[1] - (q.gap || 0) * k]));
     w.shots.push({ x: at[0], y: at[1], h, base: [m.vx, m.vy], vx: m.vx + Math.cos(h) * v, vy: m.vy + Math.sin(h) * v, life: q.life * F, big: 0, own: 1, box0: MSL_BOX, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, bl: q.bl, E,
       pm: q.homeAt ? 3 : 1, acc: q.acc, accAt: q.accAt, vmax: q.vmax && pxf(q.vmax, PXM), homeAt: q.homeAt, seek: SEEK.l2, turn: (q.turnP ? 1 + Math.floor(rnd(w) * q.turn) : q.turn) * U1024, turnP: q.turnP, bank: q.bank || 'b' }); } }
 // ── 光の線（レーザー）。3 作で 1 つ ── 銃口から照準の向きへ原作の 4 px きざみで進み、地形か、within(x, y, 進んだ長さ) が偽になる所で止まる。敵は突き抜ける（ヴァルケンもレイノス2 も。検証 319.1・296.4）。返す値：敵 → 線がその中を通る長さ [m]。光なので反動も押す力も無い。
@@ -924,23 +929,23 @@ function fillStep(w, m, a, q, on) { const c = clockOf(w); if (a.c === c) return;
 //  at：拳が出る所（肩から前へ px。始めから持つ PUNCH。実）
 function l2Punch(w, m, fr, q) { const f = m.facing, v = pxf(q.v, PXM) * f; w.shots.push({ x: fr.sho[0] + f * (q.at || 0) * PXM, y: fr.sho[1], vx: v + m.vx, vy: m.vy, life: q.life / 60, big: 0, own: 1, pw: q.pw, pt: q.pt, seH: q.seH, eJ: kitJ(m), wide: q.wide, punch: 1 }); }
 // 機体の上に浮く 2 門の砲 S-COBRA（$060342B8。検証 299.4・333.4、道具 romtools/leynos2_scobra.py。プ＋実）。自機の武器（行 k: 'op'）と、試合 4 人目の相手（l2scene.js の hovStep）が同じ物を使う。
-//  持ち主の足もとの lo px 上から、1 f に v px ずつ hi px 上まで上がり、着いた次の f と、そのあと every f おきに撃つ。左右 side px の 2 つの砲は別々にねらい、1 f に turn/1024 周まで回る（角は右が 0、下が＋、/1024 周）。弾は砲の向きへ fwd px 前から。
+//  持ち主の足もとの span[0] px 上から、rise f で span[1] px 上まで上がり（自機は体の大きさに直した高さ。cobraArm）、着いた次の f と、そのあと every f おきに撃つ。左右 side px の 2 つの砲は別々にねらい、1 f に turn/1024 周まで回る（角は右が 0、下が＋、/1024 周）。弾は砲の向きへ fwd px 前から。
 //  箱を持たないので撃たれない（プ）。砲は自分で浮いている物とし、撃つ反動は機体に伝えない【案】（持ち主が相手の時と同じ）。絵は描くだけの並び w.deco に置く（page.html の LAYERS の l2_hov）
-//  cobraStep：out 出すか、at 持ち主の足もと [x, y]、aim(i, x, y) ねらう角（null なら今の向きのまま）、shoot(x, y, 角) 撃つ
-const SCOBRA = { lo: 29, hi: 53, v: 2, every: 43, side: [-16, 16], fwd: 6, turn: 100, lim: [-508, 508], from: -512 };
-const cobraNew = mom => ({ ext: 1, type: 'l2hov', vart: 'l2_hov', hp: 1, hp0: 1, hb: pxBoxes([24, 6], PXM), vx: 0, vy: 0, t: 0, ly: 1, col: '#7a7a8a', mom, side: SCOBRA.side, up: SCOBRA.lo, k: 0, out: false, arms: SCOBRA.side.map(() => SCOBRA.from) });
+//  cobraNew・cobraStep：span 高さ [しまった所, 上がった所]（at から px）、out 出すか、at 持ち主の所 [x, y]（相手は足もと、自機は胴の中心）、aim(i, x, y) ねらう角（null なら今の向きのまま）、shoot(x, y, 角) 撃つ
+const SCOBRA = { span: [29, 53], rise: 12, every: 43, side: [-16, 16], fwd: 6, turn: 100, lim: [-508, 508], from: -512 };
+const cobraNew = (mom, span) => ({ span, ext: 1, type: 'l2hov', vart: 'l2_hov', hp: 1, hp0: 1, hb: pxBoxes([24, 6], PXM), vx: 0, vy: 0, t: 0, ly: 1, col: '#7a7a8a', mom, side: SCOBRA.side, up: span[0], k: 0, out: false, arms: SCOBRA.side.map(() => SCOBRA.from) });
 function cobraStep(h, out, at, aim, shoot) { const Q = SCOBRA; if (out !== h.out) { h.out = out; h.k = 0; }
-  h.up = clamp(h.up + (out ? Q.v : -Q.v), Q.lo, Q.hi); h.x = at[0]; h.y = at[1] + h.up * PXM; const fire = out && h.up === Q.hi && h.k++ > 0 && (h.k - 2) % Q.every === 0;
+  h.up = clamp(h.up + (out ? 1 : -1) * (h.span[1] - h.span[0]) / Q.rise, ...h.span); h.x = at[0]; h.y = at[1] + h.up * PXM; const fire = out && h.up === h.span[1] && h.k++ > 0 && (h.k - 2) % Q.every === 0;
   Q.side.forEach((d, i) => { const x = h.x + d * PXM, u = aim(i, x, h.y); if (u === null) return; h.arms[i] += clamp(clamp(u, ...Q.lim) - h.arms[i], -Q.turn, Q.turn); if (fire) shoot(x, h.y, h.arms[i]); }); }
 //  自機の S-COBRA：押すたびに出し入れする。使えるのは値の組の欄 cobra の機体だけ（原作は機体の番号 3。ほかの機体では何も出ない。プ＋実）。出している間 1 f に use 減り、0 になるとしまって rest f 待つ。しまっている間 1 f に fill 戻る（機体の力は使わない）。
 //   ほかの武器に持ちかえても出たまま【推定】。的は近い敵で、seek f ごとに選び直す（2 つの砲で半分ずらす）。的がいなければ撃たない。浮いている間だけ機体の欄 pod に持ち、飾りの並び w.deco に置く。しまうと背中に付く（機体の絵の一部。page.html の MECH_ART の wear）
 function cobraArm(w, m, a, q, press) { const c = clockOf(w); if (!m.P.cobra) return; if (press && !(a.rest > 0) && (a.on || a.mag > 0)) { a.on = !a.on; seOut(m, q.se); }
   if (a.c === c) return; a.c = c; if (a.rest > 0) a.rest--; else if (!a.on) fillUp(m.wv, a, q);
   if (a.on && !(a.mag = Math.max(0, a.mag - q.use))) { a.on = false; a.rest = q.rest; }
-  const D = w.deco || (w.deco = []); if (!a.on && (!m.pod || m.pod.up === SCOBRA.lo)) { w.deco = D.filter(q => q !== m.pod); m.pod = null; return; }
-  if (!m.pod) { D.push(m.pod = cobraNew(m)); if (m.facing < 0) m.pod.arms = m.pod.arms.map(() => 0); }   // 背中の砲は後ろ向きなので、そこから回り始める
+  const D = w.deco || (w.deco = []); if (!a.on && (!m.pod || m.pod.up === m.pod.span[0])) { w.deco = D.filter(q => q !== m.pod); m.pod = null; return; }
+  if (!m.pod) { D.push(m.pod = cobraNew(m, SCOBRA.span.map(y => onBody(m.P, [0, y])[1] / PXM))); if (m.facing < 0) m.pod.arms = m.pod.arms.map(() => 0); }   // 背中の砲は後ろ向きなので、そこから回り始める
   const h = m.pod; a.tgt = a.tgt || [];
-  cobraStep(h, a.on, [m.x, Math.min(...m.feet.map(q => q.y))], (i, x, y) => { let t = a.tgt[i]; if ((c + i * q.seek / 2) % q.seek === 0 || !(t && t.hp > 0)) t = a.tgt[i] = seekOf(w, { own: 1, x, y }); return t ? -Math.atan2(t.y - y, t.x - x) / U1024 : null; },
+  cobraStep(h, a.on, [m.x + onBody(m.P, [0, 0])[0] * m.facing, m.y], (i, x, y) => { let t = a.tgt[i]; if ((c + i * q.seek / 2) % q.seek === 0 || !(t && t.hp > 0)) t = a.tgt[i] = seekOf(w, { own: 1, x, y }); return t ? -Math.atan2(t.y - y, t.x - x) / U1024 : null; },
     (x, y, u) => { const an = -u * U1024, dx = Math.cos(an), dy = Math.sin(an), v = pxf(q.v, PXM), E = q.kr * keMG(); w.shots.push({ x: x + dx * SCOBRA.fwd * PXM, y: y + dy * SCOBRA.fwd * PXM, vx: dx * v + m.vx, vy: dy * v + m.vy, life: q.life / 60, rim: L2RIM, big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, wdB: q.bd, E, p: 2 * E / v }); seOut(m, q.seShot); }); }
 //  溜めている間も、照準の細い線が 2 f おきに点く（傷は無い。絵のコマが押してからの f なので、同じ線を絵だけのために引く。試作 425。実：romtools/leynos2_laser.py --pics）
 function laserStep(w, m, fr, a, q, on) { const c = clockOf(w), cast = () => beamCast(w, m, fr, laserEnd(w), q.art, a.t - 1); if (a.c === c) { if (a.t && a.mag > 0) cast(); return; } a.c = c;   // 数えは原作の 1 f に 1 回。線の絵は毎歩
@@ -958,7 +963,7 @@ const L2RIM = 16;
 const L2BANK = { g: 13, b: 48 };
 function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q);
   const F = 1 / 60, E = q.kr * keMG(), n = q.n, c = Math.cos(m.aim), s_ = Math.sin(m.aim), v = pxf(q.v, PXM), J = 2 * E / v * (q.grp ? 1 : n), grp = q.grp ? {} : undefined; m.rcv += J / m.P.gunM;
-  for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, u = 2 * f - 1, b = q.back ? f * q.back * PXM : 0;
+  for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, u = 2 * f - 1, b = q.back ? scatter(w)[0] * q.back * PXM : 0;   // 前後のずれは粒ごとにばらばらで、上下の角とつながらない（検証 495.2。実）
     const da = q.sp && q.sp[0] === 'r' ? u * q.sp[1] * Math.PI / 180 : 0, p = q.sp && q.sp[0] === 'p' ? u * pxf(q.sp[1], PXM) : 0, ca = Math.cos(m.aim + da), sa = Math.sin(m.aim + da);
     w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, fx: q.fx, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay || q.thru ? { pierce: 1, per: 1, wide: q.wide, fan: q.fan } : {}), ...(q.stay ? { solidFrom: Infinity } : {}) }); } }
 // 撃つと後ろ上へ飛ぶ小さい物（薬莢と見る【推定】。$060214CE。検証 450.4。速さと命はプ＋実）：弾を出す武器のうち欄 shell を持つ物が、1 回撃つごとに 1 つ出す。絵だけで、当たりは無い。軽いので反動は数えない
@@ -970,10 +975,10 @@ function l2Case(w, m, fr) { const C = L2CASE, k = G > 0 ? airK(C.g, PXM) : 1, [a
     { fr: C.pic.filter(q => tilt >= q).length, face: f, lo: PXM, hop: 0.25, vx: m.vx - f * V * (C.v[0] + (C.v[1] - C.v[0]) * a), vy: m.vy + V * (C.v[2] + (C.v[3] - C.v[2]) * b) }); }
 // slots：装備の名前（L2WPN）。無ければ任務 1 の始めの 3 つ（解析 42）
 // レイノス2 の盾（検証 299.1。プ＋実。K の決定 2026-12-22：原作の板の形にする）
-//  plate：板の四角 [後ろ, 下, 前, 上]（胴体座標。m）。原作の盾の点（足もとの 32 px 上 ＝ 立った時の重心の 1 px 上）から前へ 10〜26・下へ 0〜16 px と、前へ 0〜10・上下 4 px の 2 つ。脚・頭・背中は守らない
+//  plate：板の四角 [後ろ, 下, 前, 上]（足もとの中心から px。体に付く点 onBody）。原作の盾の点（足もとの 32 px 上）から前へ 10〜26・下へ 0〜16 px と、前へ 0〜10・上下 4 px の 2 つ。脚・頭・背中は守らない
 //  kind：盾の [装甲の表の行, 耐久]。傷は体と同じ式（armDmg）で、防ぐのが得意な弾の種類が盾ごとに違う。尽きると下りて、もう構えられない（自然には戻らない）。持つのは SHIELD（任務 1 の装備）。ほかの 2 つは装備の画面ができるまで l2Arms の引数だけ
 //  se：壊れた時の音（原作は 91。大爆発 08 と同じ音で、優先の順だけ違う。プ＋実：romtools/scratch/verify/l2shieldbreak.py。試作 459）
-const L2SHIELD = { se: '08', plate: [[10, -15, 26, 1], [0, -3, 10, 5]].map(q => q.map(v => v * PXM)), kind: { SHIELD: [19, 5000], SHIELD_2: [20, 5000], SHIELD_3: [21, 5000] } };
+const L2SHIELD = { se: '08', plate: [[10, 16, 26, 32], [0, 28, 10, 36]], kind: { SHIELD: [19, 5000], SHIELD_2: [20, 5000], SHIELD_3: [21, 5000] } };
 function l2Arms(slots, sh = 'SHIELD') { slots = slots || ['MG-120', 'MSL.45-A', 'SG-V20']; const ws = {}; for (const nm of slots) ws[nm] = Object.assign({ cd: 0, mag: L2WPN[nm].mag, res: L2WPN[nm].res, rel: 0 }, L2WPN[nm].fill ? { t: 0, on: false, hit: new Map() } : {}); return { kit: 'l2', slots, sh: { nm: sh, ar: L2SHIELD.kind[sh][0], hp: L2SHIELD.kind[sh][1] }, cur: 0, use: 0, ws, pf: false, pow: L2POW }; }   // 間・弾倉・込め直しは武器ごと（ws）
 // held：持ち越す分（今の武器・レベル・残り P）。無ければゲームの始め
 function valkenArms(held) { const h = held || { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }; return { kit: 'v', cur: h.cur, use: h.cur, lv: h.lv.slice(), p: h.p.slice(), mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laN: 0, laOn: false, laIn: new WeakMap(), ms: VWPN.msN, msK: 0, pu: Infinity, np: VWPN.npE, npN: 0, c: null, pf: false }; }
@@ -1132,7 +1137,7 @@ const GUARD = { stop: 0, half: 0.5, pass: 1 };
 // 点か箱 b が、構えている板の盾（一式の欄 shield.plate）に触れているか。箱は胴体座標に直した四隅を囲む箱で見る
 function onPlate(m, b) { const K = m.shield && kitOf(m).shield; if (!K || !K.plate) return false;
   const c = (b.length > 2 ? [[b[0], b[1]], [b[0], b[3]], [b[2], b[1]], [b[2], b[3]]] : [b]).map(q => toBody(m, q[0], q[1])), X = c.map(q => q[0]), Y = c.map(q => q[1]);
-  return K.plate.some(k => Math.max(...X) > k[0] && Math.min(...X) < k[2] && Math.max(...Y) > k[1] && Math.min(...Y) < k[3]); }
+  return K.plate.some(k => { const [x0, y0] = onBody(m.P, k), [x1, y1] = onBody(m.P, k.slice(2)); return Math.max(...X) > x0 && Math.min(...X) < x1 && Math.max(...Y) > y0 && Math.min(...Y) < y1; }); }
 function guardMul(w, x, g) { const m = w.m; return m.shield && kitOf(m).shield.front && (x - m.x) * m.facing > 0 ? GUARD[g || 'stop'] : 1; }
 //  how：力の伝わり方。弾は strike（脚に当たれば股関節と足に分かれる）、触れる物は impulse（体を 1 つの物とみる）
 function pushMe(w, px, py, jx, jy, how = impulse) { if (!w.ghost && !aboard(w)) how(w.m, px, py, jx, jy); }
@@ -1831,4 +1836,4 @@ function stepShots(w, fr, dt) {
     if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { inSea, splash, isAfar, clashMe, footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { onBody, inSea, splash, isAfar, clashMe, footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

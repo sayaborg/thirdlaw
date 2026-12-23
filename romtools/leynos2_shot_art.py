@@ -112,6 +112,10 @@ if __name__ == '__main__':
     for n, i, t in (('s', 0, 0), ('b', 3, 0), ('a', 0, 1), ('m', 2, 1), ('c', 3, 1), ('z', 1, 0), ('r', 5, 0)):
         for own in (0, 1): sheet('l2h' + n + ('own' if own else ''), 0, 0, 0, MAIN, F=spent(hit(i, t), own=own), turn=n in 'amc')
     sheet('l2hk', 0, 0, 0, MAIN, F=spent(hit(6, 0))); sheet('l2hf', 0, 0, 0, MAIN, F=spent(hit(7, 0))); sheet('l2hq', 0, 0, 0, MAIN, F=spent(0x06023426, 0x1F))
+    # 敵の銃口の光（試作 540。実：romtools/leynos2_foe_light.py）：弾の出た f に 70EA0、次の f から 70F20。長さは銃ごとに 2 f か 3 f。own は味方、g は任務 7 の QZ の色
+    for n in (2, 3):
+        for k, c in (('', 0x2240), ('own', 0x2120), ('g', 0x21A0)):
+            if n == 3 or k != 'g': sheet('l2f%d%s' % (n, k), 0, 0, 0, MAIN, F=[[(c, 0x70EA0 if f == 0 else 0x70F20, 16, 16, [-8, -8, 7.5, -8, 7.5, 7.5, -8, 7.5])] for f in range(n)])
     # 地面を走る火 $06036A84（台本 $06036AE4）：7 枚を 2 f ずつ。弾の点は火の根もと
     F = [play(0x06036AE4 + 14 * i, 0, [0, 0, 0], 0) for i in range(7)]; H = 2 * -(-max(max(abs(q) for q in v) for f in F for *_, v in f) // 4) * 4; H = int(H); im = Image.new('RGBA', (H * 14, H))
     for i, f in enumerate(F):
