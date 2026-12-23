@@ -459,7 +459,7 @@ const LS = (function () {
   const P4A = { R: [[200, 255], [240, 255], [280, 255], [320, 255], [320, 224], [320, 192], [320, 160], [320, 128]], L: [[0, 160], [0, 192], [0, 224], [0, 255], [40, 255], [80, 255], [120, 255], [160, 255]] };
   // シャトルから出てくる味方 2 機（$A198 → $21E2。検証 335.2。プ＋実。試作 386）：始まりから at f に、シャトルの口の前 pos（地図の px）から横 v px/f で出て、くじの味方と同じ機体（$40EC）になる。
   //  原作は味方 2 機のあとに自機が出る（384 f）。試作の自機は始めに出る【案】（始めとやり直しのたびに 6 秒動けないのを避ける。2026-12-22）。3 面目の味方 2 機は、自機が動ける前に画面から消える絵だけの物なので入れない（飾り。K の決定）
-  const CREW4 = { at: [128, 240], pos: [208, 91], v: 1 };
+  const CREW4 = { at: [128, 240], pos: [267, 91], v: 1 };
   SC['4a'] = { time: CREW4.at.map(f => [f, (s, w) => zgAlly(w, s, { x: s.X(CREW4.pos[0]), y: s.Y(CREW4.pos[1]), vx: CREW4.v })]),
     lot(s, w, r) { if (!K.foeRoom(w)) return null; const at = tb => { const q = tb[s.f & 7]; return { x: s.X(s.camL + q[0]), y: s.Y(s.camT + q[1]) }; };
       const shooter = (tb, vx) => zg(w, s, Object.assign({ type: 'lyfall', art: 'lyu_fall', vx, vy: 2, acc: 0, vmax: 3, ...hpL(1), gun: 'dir', beat: 25, col: '#a05ad0' }, at(tb)));
