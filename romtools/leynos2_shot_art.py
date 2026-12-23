@@ -162,7 +162,10 @@ if __name__ == '__main__':
                    ('l2_pack_c', {0: (0x13, 1), 1: (0x14, 1), 2: (0x15, 12), 3: (0x22, 18), 5: (0x1F, 12)}), ('l2_pack_d', {0: (0x03, 12)})]:
         vram = state(st)
         for k, (kind, n) in sl.items():
-            if '--muz' not in sys.argv: sheet('l2w%02X' % kind, W, kind, n, vram, 0x2000 * k, skip=int(kind in (0x12, 0x13, 0x14)))
+            if '--muz' not in sys.argv and kind != 0x18: sheet('l2w%02X' % kind, W, kind, n, vram, 0x2000 * k, skip=int(kind in (0x12, 0x13, 0x14)))
             if F := muzzle(kind): sheet('l2m%02X' % kind, 0, kind, 0, vram, 0x2000 * k, F=F)
     if '--muz' in sys.argv: sys.exit()
-    for kind in (0x19, 0x1A): sheet('l2w%02X' % kind, W, kind, 7, MAIN)
+    # 誘導弾は、弾の体と、後ろに付く噴射の光に分ける（試作 545。検証 502.2）。光は敵の弾と同じ 5 枚で、5 f 出て 2 f 休む。色は宇宙の任務（番号 4〜6）だけ青（台本 $06022998。プ）。光の絵は 180° 返して使う（3000 FFC0。プ＋実）
+    for kind in (0x18, 0x19, 0x1A): sheet('l2w%02X' % kind, 0, 0, 0, MAIN, F=[[q for q in play(W, kind, [0, 0, 0], 0) if not 0x73480 <= q[1] < 0x73700]])
+    for name, st, col in (('l2mjet', 'l2_m1_play', 0x2120), ('l2mjetb', 'l2_run_m5_3000', 0x2110)):
+        v, c = state(st); im = Image.new('RGBA', (16 * 7, 16)); [im.paste(Image.fromarray(tex(v, c, dict(src=0x73480 + 0x80 * i, w=16, h=16, colr=col, pmod=0, flip=0)), 'RGBA').rotate(180), (16 * i, 0)) for i in range(5)]; im.save(OUT + name + '_rot.png')
