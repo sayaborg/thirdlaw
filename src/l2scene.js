@@ -600,16 +600,17 @@
   //  段の欄：a・v（横の速さに毎 f 足す量と上限。符号が向き）、x（速さを使わずに毎 f 位置へ足す px）、ay・vy（縦：自機の方へ足す量と上限）、len（[最小, 乱数の幅] f。数えの尽きた次の f に移る）、hold（この任務の時計までは数えが進まない）、
   //   until（この条件で移る）、fire（移る時に切りつけ slash を出す）、next（次の段。2 つなら乱数の下のビットで選ぶ）。速さは段をまたいで残る（突進のあとは左向きの速さのまま run に入り、ゆるんでから右へ向く。プ）
   //  drift：自機が、画面を広げた枠（l2see の縁 $F700）の外にいる間、どの段でも芯が毎 f 縦に寄る px。wake：本体が撃てるようになる時計と、その時からの装甲の行（$060A051C。それまでは行 9 で傷が 0）
+  //  se：段に入る時の音（突進 20＝$060A090C）と、切りつけの音（記録の 2b と 41。$060A09C8・$060A09D8。プ。試作 454）
   //  slash：記録 $0603945C を芯から [前, 下] px に 1 つ、右へ。当たりの点は縦に 5 つ（$060A11D8 の表）で、同じ物なので傷は 1 回だけ（grp）
-  const QZM = { drift: 1 / 16, wake: [30, 57], slash: { rec: '0603945C', at: [120, -24], pts: [0, -16, 16, -28, 28] }, st: {
+  const QZM = { drift: 1 / 16, wake: [30, 57], slash: { rec: '0603945C', at: [120, -24], pts: [0, -16, 16, -28, 28], se: '41' }, st: {
     run: { a: 1 / 16, v: 3.5, len: [240, 256], hold: 30, next: ['slow'] },
     slow: { a: -1 / 16, v: 3.5, until: c => c.vx <= 0, next: ['adrift'] },
     adrift: { x: 1 / 16, len: [300, 256], next: ['charge', 'run'] },
-    charge: { a: -3 / 16, v: 9.5, ay: 4 / 16, vy: 5.5, until: (c, m) => (m.x - c.x) / PX >= 192, fire: 1, next: ['rest'] },
+    charge: { a: -3 / 16, v: 9.5, ay: 4 / 16, vy: 5.5, until: (c, m) => (m.x - c.x) / PX >= 192, fire: 1, se: '20', next: ['rest'] },
     rest: { len: [120, 1], next: ['run'] } } };
-  const qzMove = (s, w, c) => { const m = w.m, B = n => Math.floor(rnd(s) * n), to = k => { const T = QZM.st[k]; c.ph = k; if (T.len) c.t = T.len[0] + B(T.len[1]); }; if (!c.ph) { c.vx = c.vy = 0; to('run'); }
+  const qzMove = (s, w, c) => { const m = w.m, B = n => Math.floor(rnd(s) * n), to = k => { const T = QZM.st[k]; c.ph = k; if (T.se) A.seOut(m, T.se); if (T.len) c.t = T.len[0] + B(T.len[1]); }; if (!c.ph) { c.vx = c.vy = 0; to('run'); }
     l2tie(s, c); const dy = (c.y - m.y) / PX; if (!l2see(s, c, L2SEE.qz)) c.y -= Math.sign(dy) * QZM.drift * PX;
-    const T = QZM.st[c.ph]; if (T.until && T.fire && T.until(c, m)) { const K = QZM.slash, grp = {}; for (const p of K.pts) l2shot(w, K.rec, c.x + K.at[0] * PX, c.y - (K.at[1] + p) * PX, 0, { grp }); return to(T.next[0]); }
+    const T = QZM.st[c.ph]; if (T.until && T.fire && T.until(c, m)) { const K = QZM.slash, grp = {}; for (const p of K.pts) l2shot(w, K.rec, c.x + K.at[0] * PX, c.y - (K.at[1] + p) * PX, 0, { grp }); A.seOut(m, K.se); return to(T.next[0]); }
     if (T.ay) { c.vy = A.clamp(c.vy + (dy >= 0 ? T.ay : -T.ay), -T.vy, T.vy); c.y -= c.vy * PX; } if (T.a) { c.vx = A.clamp(c.vx + T.a, -T.v, T.v); c.x += c.vx * PX; } c.x += (T.x || 0) * PX;
     if (T.until ? !T.fire && T.until(c, m) : (T.hold == null || l2clk(s) >= T.hold) && --c.t < 0) to(T.next[B(T.next.length)]); };
   const qzGun = (s, w, e) => { const q = e.qg, m = w.m, f = q.face || 1;

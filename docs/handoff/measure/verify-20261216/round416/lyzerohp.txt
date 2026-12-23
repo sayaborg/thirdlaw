@@ -1,0 +1,25 @@
+2EEA 負で倒れる（0 は生きる） 耐久 4 st_stage6_play.bin f 350
+3060 負で倒れる（0 は生きる） 耐久 3 st_scene6b.bin f 0
+31F6 負で倒れる（0 は生きる） 耐久 2 st_auto4_EAB2.bin f 240
+33F0 どちらとも違う 耐久 3 st_scene6b.bin f 190
+33F0 負で倒れる（0 は生きる） 耐久 2 st_scene6c.bin f 260
+34FE どちらとも違う 耐久 3 st_scene6c.bin f 240
+4E46 負で倒れる（0 は生きる） 耐久 2 st_scene6c.bin f 0
+4E52 負で倒れる（0 は生きる） 耐久 2 st_scene6c.bin f 50
+4E6A 負で倒れる（0 は生きる） 耐久 5 st_s7_last.bin f 360
+4E76 負で倒れる（0 は生きる） 耐久 5 st_s7_last.bin f 370
+4E82 どちらとも違う 耐久 5 st_auto8_EB1A.bin f 270
+4E82 負で倒れる（0 は生きる） 耐久 4 st_auto8_EB2A.bin f 260
+4E8E 負で倒れる（0 は生きる） 耐久 3 st_auto4_EAB2.bin f 130
+4E9A 負で倒れる（0 は生きる） 耐久 3 st_auto4_EAB2.bin f 170
+4ED8 負で倒れる（0 は生きる） 耐久 2 st_auto4_EAB2.bin f 220
+4EE4 負で倒れる（0 は生きる） 耐久 2 st_auto4_EAB2.bin f 270
+50B8 負で倒れる（0 は生きる） 耐久 7 st_s7_last.bin f 0
+5126 負で倒れる（0 は生きる） 耐久 7 st_s7_last.bin f 160
+51A0 負で倒れる（0 は生きる） 耐久 4 st_auto8_EB2A.bin f 0
+544E 負で倒れる（0 は生きる） 耐久 5 st_ship_9800.bin f 200
+5520 負で倒れる（0 は生きる） 耐久 8 st_auto2_EA4A.bin f 340
+557C 負で倒れる（0 は生きる） 耐久 7 st_ship_9800.bin f 170
+5B0E −1 でも変わらない 耐久 36 st_ship_9800.bin f 40
+68DC 負で倒れる（0 は生きる） 耐久 5 st_s7_exit.bin f 0
+69C6 負で倒れる（0 は生きる） 耐久 7 st_auto8_EB2A.bin f 370

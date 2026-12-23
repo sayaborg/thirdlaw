@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { wreckOf, foeShot, pxBoxes, inAir, walled, landStop, enBox, felled, blastAdd, regen, rnd, perFrame, solidAt, clamp, airK, awayGone, gameUnits, setGame, leynosArms, getG: () => G };
+  const A = node ? require('./sim.js') : { seOut, wreckOf, foeShot, pxBoxes, inAir, walled, landStop, enBox, felled, blastAdd, regen, rnd, perFrame, solidAt, clamp, airK, awayGone, gameUnits, setGame, leynosArms, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const { LEYNOS1: D, LEYNOS: ALL } = node ? require('./data.js') : DATA, D1 = ALL && ALL['1'];   // D1：絵の置き方（奥の背景など。全部の面で同じ形）
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -100,7 +100,7 @@ const L1 = (function () {
     const e = Object.assign({ type: kind, pset: kind, ly: 1, ext: true, ally: 1, t: 0, pt: 0, pd: 0, wallJ: 1, pilot }, ALLY[kind], opt);
     e.x = s.X(s.camL + sx); e.y = s.Y(s.camT + sy) - e.cy; w.enemies.push(e); return e; }
   // 重力で落ちる弾（原作 $6FE4・$6E80 など）：原作の速さ（px／フレーム、上が正）を、今の重力で同じ形の放物線になるように直して撃つ
-  function lob(w, x, y, vx, vy, dmg, bl, art = 'lgl') { const k = Math.sqrt(Math.max(1e-6, A.getG() / (PX * 3600)) / G_ORIG); A.foeShot(w, x, y, vx * k, vy * k, dmg, { life: 12, grav: 1, bl, art }); }   // bl：当たったあとの爆発（sim.js の BLASTS。検証 323.1）
+  function lob(w, x, y, vx, vy, dmg, bl, art = 'lgl') { const k = Math.sqrt(Math.max(1e-6, A.getG() / (PX * 3600)) / G_ORIG); A.foeShot(w, x, y, vx * k, vy * k, dmg, { life: 12, grav: 1, bl, art, se: '04' }); }   // 音 04：山なりの弾を出す処理 $E300・$E908・$6768 がどれも頼む（プ。試作 454）。bl：当たったあとの爆発（sim.js の BLASTS。検証 323.1）
   // 通信の文。id（原作の文の番地、または番地の並び。解析 16・18・19）を渡すと、原作の絵の版では原作の文（LYTEXT。tools/build.py が入れる）を出す。無い版と試験では、こちらで書いた短い文 t を出す
   //  頁の送り方（【案】時間で送る）と制御の印（〔…〕）を取り除く決まりは、会話の係 src/talk.js にある
   const say = (s, t, sec, id) => T.say(s, 'l', t, sec, id), sayStep = T.step;   // 会話の係（src/talk.js）。頁の時間は 3 作品で同じ決まり
@@ -175,6 +175,15 @@ const L1 = (function () {
     w.enemies.push(s.ship);
     for (const sx of [256, 224, 48, 336]) ally(w, 'lyally', [sx, 128]);   // 最初から置かれる味方 4 機（原作 $ABE6：画面の横 256・224・48・336、縦 128）
   }
+  // 敵の艦が沈む（原作 $5CE4。プと実：romtools/scratch/verify/l1ship_sink.py。沈む間も敵は出る。試作 454）：1 f に g ずつ速くなって落ち、中心の点が地形に着くと音 05 を鳴らして速さを半分にして跳ね返る。着いた時の速さが rest 未満になるか、画面の箱 far（px）の外へ出たら成功。8 f ごとに煙、16 f ごとに爆発
+  //  g は原作の重力の 0.2 倍（艦の浮く力が残っている分とみる）
+  const SINK = { g: 0x470 / 65536, rest: 0x1000 / 65536, far: [-96, 416, -48, 224] };
+  function sinkStep(w, s, e) { if (s.clear || s.lost) return; const m = w.m, x = s.mx(e.x) - s.camL, y = s.my(e.y) - s.camT, F = SINK.far, end = () => { s.clear = true; say(s, '敵の艦を落とした', 6, '1E0C0'); };
+    if (x < F[0] || x >= F[1] || y < F[2] || y >= F[3]) return end();
+    if (e.v >= 0 && A.solidAt(e.x, e.y)) { A.seOut(m, '05'); if (e.v < SINK.rest) end(); e.v = -e.v / 2; return; }
+    e.y -= e.v * PX; e.v += SINK.g; e.x += e.vx * PX;
+    if (s.f % 8 === 0) m.ev.push(['spark', e.x + (s.f & 32 ? 50 : 0) * PX, e.y]);
+    if (s.f % 16 === 0) { const n = k => Math.floor(A.rnd(s) * k); m.ev.push(['boom', e.x + (n(128) - 64) * PX, e.y - (n(32) - 16) * PX]); } }
   function tick(w) {
     const s = w.st, m = w.m, E = w.enemies, sh = s.ship; s.f++;
     // 時刻表（原作 $F420）：383 フレームで出やすさ 1 段目、768 フレームで 2 段目
@@ -194,8 +203,9 @@ const L1 = (function () {
       if ((r & 63) === 31) out(s, spawn(w, s, 'carry')); }                   // 運ぶ機体（原作 $C4FC、1/64 の口）
     units(w, s);
     // 艦の段階：数えは 4 から。尽きるたびに耐久力 8 に戻る（実機で確かめた）。＝ 36 ＋ 8 × 5 を削りきると落ちる
-    if (sh) stage(w, sh, 9);
-    if (sh && sh.hp > 0) { // 敵の艦（原作 $5B0E）
+    if (sh && !sh.sink && !stage(w, sh, 9) && sh.hp <= 0) Object.assign(sh, { sink: 1, inv: 1, hp: 1, v: 0 });   // 削りきると沈む（下の sinkStep）
+    if (sh && sh.sink) sinkStep(w, s, sh);
+    else if (sh) { // 敵の艦（原作 $5B0E）
       const sx = s.mx(sh.x); sh.x += sh.vx * PX; sh.y = s.Y(s.camT);   // 艦の中心は画面の上端（実機で、近づいてくる間ずっと画面の縦 0 だった。見えるのは下半分）
       s.dist = Math.max(0, Math.floor(sx / 64) - 3);
       if (sh.ph === 0 && sx <= 3840 && !sh.said) { sh.said = 1; say(s, '敵の艦が近づいている', 4, '1E076'); }
@@ -205,11 +215,11 @@ const L1 = (function () {
       const on = sx > s.camL - 80 && sx < s.camL + VW + 80;   // 画面の近くにいるときだけ砲を撃つ
       // 艦の砲 2 門（砲の表 $5D6E・$5D80）：32 フレームごとに交互、自機を 8 方位でねらう、速さ 6。2 門目は段階の数えが 2 以上のあいだ（＝削っていくと 1 門になる。試作 55 で訂正：前は「基地に着いてから」と読み違えていた）
       if (on) { gun(w, s, sh.x, sh.y, GT.ship1a, m.x, m.y, 0, 1); if (sh.stg >= 2) gun(w, s, sh.x, sh.y, GT.ship1b, m.x, m.y, 0, 1); }
-    } else if (sh && !s.clear && !s.lost) { s.clear = true; say(s, '敵の艦を落とした', 6, '1E0C0'); }   // 落とすとすぐ成功の旗（原作 $5C9C → $B750）。次の面までの待ちは、どの面も共通の 1 か所（page.html の「面の進行」。原作は $B74E の 128 f）。〔訂正 試作 404〕前は 128 f をここでも待っていて、待ちが二重だった（検証 330.4）
+    }   // 〔訂正 試作 454〕次の注の「落とすとすぐ」は誤りで、落ちて跳ねるのが止まった時（sinkStep）。落とすとすぐ成功の旗（原作 $5C9C → $B750）。次の面までの待ちは、どの面も共通の 1 か所（page.html の「面の進行」。原作は $B74E の 128 f）。〔訂正 試作 404〕前は 128 f をここでも待っていて、待ちが二重だった（検証 330.4）
     w.enemies = E.filter(e => e.hp > 0 || e === sh);
   }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
-  const hud = w => { const s = w.st; return { msg: T.shown(s), pos: '　' + (s.ship && s.ship.hp > 0 ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.max(0, Math.ceil(s.ship.hp) - 1) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
+  const hud = w => { const s = w.st; return { msg: T.shown(s), pos: '　' + (s.ship && !s.ship.sink ? '艦まで あと ' + s.dist + '　艦の耐久 ' + Math.max(0, Math.ceil(s.ship.hp) - 1) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
   const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { wallJump, cam, frame, G_ORIG, BEAT, lob, out, pilot, ally, spawn, units, suitO, UNIT, mechs, WALK, v0, roam, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, GT, dir8, stage, sayStep } };
   if (node) module.exports = api;
   return api;
