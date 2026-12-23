@@ -37,6 +37,7 @@ need vscenes; echo "== 敵の弾の絵（名ざした絵が全部あるか。試
 need stage2data; echo "== 面の始まりの動き（跳びこむ・流れて入る・打ち出し。検証 335）"; node stage_enter.js
 need stage2data vscenes stage3data; echo "== ヴァルケンの面の始めの会話（検証 517.1。試作 564）"; node v_opening.js
 need stage2data vscenes stage3data; echo "== ヴァルケンの爆発の形と音（検証 518。試作 566）"; node v_booms.js
+need stage2data vscenes stage3data; echo "== ヴァルケンの弾が当たった時の形（検証 521。試作 569）"; node v_hitform.js
 if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 起動（ブラウザなし）"; node page_smoke.js | grep -v '^進行' | tail -4; fi
 echo "== 関節の動いた範囲（自機）"; node joint_range.js
 echo "== 転倒と跳びの速さ（倒れて滑る間に速くならない・ダッシュから跳ぶ速さの比。設計の見直し 60）"; node tumble_jump.js

@@ -30,6 +30,7 @@ for (const [X, a, b, to] of [[23, 7, 12, 16], [130, 25, 30, 91], [245, 43, 45, 1
 // 回復の箱 H と、シャトルが段ごとに壊れる形（検証 520.1・520.2。試作 568）
 { const w = play('v:8', { enter: false }), s = w.st; w.ghost = 1; for (let f = 0; f < 60; f++) frame(w, {}); const g = w.enemies.find(e => e.type === 'v8gun'), n0 = w.blasts.length; g.hp = 0; S.felled(w, g); const it = w.items[w.items.length - 1]; let seen = -1; for (let f = 0; f < 90 && seen < 0; f++) { frame(w, {}); if (w.items.includes(it) && S.itemOn(it)) seen = f; }
   say(it && it.kind === 'H' && seen >= 63 && seen <= 66, '場面 8 の砲：倒すと H が 1 つ、' + seen + ' f あとに出る（原作 65）');
+  const y0 = it.y; let up = 0; for (let f = 0; f < 60; f++) { frame(w, {}); up = Math.max(up, (it.y - y0) / 0.14); } say(up > 7 && up < 13, '場面 8 の H の跳ね上がり ' + up.toFixed(1) + ' px（原作 およそ 10。ほかの場面は 30。検証 523）');
   const L = w.enemies.filter(e => e.type === 'v8part'), look = () => Object.values(s.hull).map(h => h.vart).join(' '), at = [look()]; let drops = 0;
   for (const e of L) for (let k = 0; k < 2; k++) { e.hp = 0; frame(w, {}); drops += w.loose.filter(o => o.pic === 'v8drop' && !o.seen && (o.seen = 1)).length; at.push(look()); }
   for (let k = 0; k < 6; k++) { const e = w.enemies.find(q => q.type === 'v8part' && q.piece === 'v8top'); e.hp = 0; frame(w, {}); at.push(look()); }
