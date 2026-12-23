@@ -432,6 +432,7 @@ const newCarry = () => ({ v: null, l: null, hp: 1, score: 0, won: {}, flag: {} }
 // 積んだ装甲の重さ：機体の重さを、値の組の k 倍にする。力（脚・噴射・車輪・制動）は変わらないので、重さの倍数か加速で書いた値は k で割る。だから重いほど、跳び・走り出し・上昇が鈍る
 //  形は同じとして、慣性も k 倍。姿勢の戻しなどの制御の強さは変えない（出せる力の上限の中で働く）。何度呼んでも、いつも値の組から数えた k 倍（m.load）になる
 const FORCES = ['fLeg1', 'fLeg2', 'fJump', 'thrust', 'rcs', 'aWalk', 'aDrive', 'pw', 'aBrake', 'bWalk', 'drag'];
+const bareM = m => m.P.M / (m.load || 1);   // 積んだ装甲を除いた重さ：外から受ける力を「自機の重さの何倍」で書いた所が使う（重くなっても、受ける力は同じ）
 function setLoad(m, k) { const r = k / (m.load || 1), P = m.P; m.load = k; P.M *= r; P.I *= r; for (const f of FORCES) P[f] /= r; }
 function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 1 つ）。機体は組の複製を持つ（自機の値を画面や試験が書きかえても組は変わらない）。無ければ基準の機体ヴァルケン
   const mp = cloneP(ps), w = {
@@ -1916,5 +1917,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd,
   perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
-  CANNON, DMGJ, setLoad, LARMOR, leynosFit,
+  CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit,
 };
