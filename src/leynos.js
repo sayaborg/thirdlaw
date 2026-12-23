@@ -95,17 +95,20 @@ const LS = (function () {
   const nAlly = (w, s) => w.enemies.filter(e => e.hp > 0 && e.ally && (e.move !== placedStep || onScreen(s, e, 48))).length;
   const firstEnemy = (w, s) => w.enemies.find(q => q.hp > 0 && q.ly && !q.ally && !q.inv && onScreen(s, q, 32));
   // 跳ねて飛ぶ敵（原作 $A99A → $3060／$3148。5・6 面目）：画面の横 320・縦 128 に、速さ（−1.5, −0.03）で出る。耐久力 3
-  //  飛ぶ状態：左右へ加速 0.02（最高速 1.5）、自機より 48 px 上に留まろうとする（それより下なら上へ 0.047 ずつ加速）。地形に触れるか 600 フレームで跳ねる状態へ：上向き 2.0 で跳ね、横の加速 0.012
+  //  浮く段（HOP.up など。$3060。検証 453.2。プ＋実）：見る点が地形なら上へ、無ければ重力の半分で沈む（hover）ので、地面の 61〜68 px 上に浮く。自機より low px をこえて下にいる間は、さらに上へ lift ずつ。左右へ acc（最高 vmax）。hold f たつか、床（中心の floor px 下）に触れると跳ねる段へ
+  //  跳ねる段（$3148）：床を n 回蹴ると（上向き 2.0）、浮く段へ戻る。〔訂正 試作 493〕前は浮く高さの決まりが無く、出て 70 f ほどで床へ落ちたあと、ずっと跳ね続けていた
+  const HOP = { under: 63, up: 0.125, top: 0.5, low: 48, lift: 0xC00 / 65536, acc: 0x500 / 65536, vmax: 1.5, floor: 12, hold: 600, n: 4 };
   //  砲（表 $31E4）：自機をねらう、速さ 4、256 フレームに 8 回（0,16,32,48,128,144,160,176）
-  //  推進器を持つ機体として、速さを直に動かしている（脚の物理ではない）。跳ねる状態で落ちる速さは本物の重力
-  const hopper = (w, s) => { if (!K.foeRoom(w)) return null; const e = { type: 'lyhop', move: hopMove, art: 'lyu_hop', ls: 1, ly: 1, ext: true, ...K.lotAt(s, 'hop'), ...hpL(3), ...bx(8), vx: -1.5, vy: 0.03, t: 0, ph: 0, col: '#c07a30', phys: 1, cen: 1, pset: 'lyhop', pilot: (w2, q) => ({ mx: q.pmx || 0, jump: !!q.pj }) }; w.enemies.push(e); return e; };   /* 試作 181：自機と同じ物理（脚と噴射）で動く（計画 C） */
+  const hopper = (w, s) => { if (!K.foeRoom(w)) return null; const e = { type: 'lyhop', move: hopMove, art: 'lyu_hop', ls: 1, ly: 1, ext: true, under: HOP.under, ...K.lotAt(s, 'hop'), ...hpL(3), ...bx(8), vx: -1.5, vy: 0.03, vx0: -1.5 * VPF, vy0: 0.03 * VPF, pad: { mx: 0, my: 0, jump: false }, t: 0, ph: 0, col: '#c07a30', phys: 1, cen: 1, pset: 'lyhop', pilot: (w2, q) => q.pad }; w.enemies.push(e); return e; };   /* 試作 181：自機と同じ物理（脚と噴射）で動く（計画 C） */
   //  〔訂正 設計の見直し 92〕床では跳ぶはずが、一度も跳んでいなかった：「跳ぶ」の指図 pj を、stepSuit が「前のフレームに押していたか」の覚えと同じ名前で上書きし合い、押した瞬間が無かった（覚えは legOn に分けた。試作 471 で覚えそのものが無くなった）。跳ぶ高さは原作の 2.0 から（LY_JUMP）。
   //   宙では向きを変える横の力が無いので、勢いが向きと逆の間は、脚で止めてから跳ぶ【案】
-  function hopStep(w, s, e) { const m = w.m; K.roam(e, m.x - e.x); const dir = e.pd;   // 向きは操縦の種類 1
-    e.fh = (e.fh || 0) + 1; const vx = e.w ? e.w.m.vx / VPF : 0, gnd = e.w && e.w.m.feet.some(f => f.st !== 'AIR');   // 物理で動く：原作の操縦（飛ぶ状態は自機の 48 px 上に留まる、地形に触れるか 600 フレームで跳ねる状態へ）を、左右と跳ぶ（噴射）のパッドにした
-    if (e.ph === 0 && (e.fh >= 600 || gnd)) e.ph = 1;
-    e.pmx = dir; if (dir * vx >= 1.5) e.pmx = 0;
-    e.pj = e.ph === 0 ? e.y < m.y + 48 * PX : gnd ? dir * vx >= 0 && (e.fh & 31) < 12 : false; e.face = dir;
+  function hopStep(w, s, e) { const m = w.m; K.roam(e, m.x - e.x); const dir = e.pd, gnd = !!e.w && e.w.m.feet.some(f => f.st !== 'AIR'); e.face = dir; e.fh = (e.fh || 0) + 1;   // 向きは操縦の種類 1
+    if (e.ph === 0) { const q = planOf(e);   // 浮く段：決まりは計画にかけ、機体は噴射で追う（follow）
+      follow(e, [A.clamp(q.vx + HOP.acc * dir, -HOP.vmax, HOP.vmax), K.hover(HOP, q) + (m.y - q.y > HOP.low * PX ? HOP.lift : 0)]); look(e, dir);
+      if (e.fh >= HOP.hold || K.under({ under: HOP.floor }, q.x, q.y)) Object.assign(e, { ph: 1, n: HOP.n, plan: null, gnd }); }
+    else { const vx = e.w ? e.w.m.vx / VPF : 0; if (e.gnd && !gnd) e.n--; e.gnd = gnd;   // 跳ねる段：脚で跳ぶ。数えるのは足が離れた時
+      e.pad = { mx: dir * vx >= HOP.vmax ? 0 : dir, my: 0, jump: gnd && dir * vx >= 0 };
+      if (!e.n) Object.assign(e, { ph: 0, fh: 0, vx, vy: e.w.m.vy / VPF }); }
     if (onScreen(s, e, 0)) K.gun(w, s, e.x, e.y, K.GT.hop, m.x, m.y, 0, edmg(s)); }
   // 計画を追う（段階 4）：原作の決まり（RULES の行。次のフレームの速さ px／f を返す）で動く計画 e.plan（位置 m・速さ px／f。決まりの数えもここに持つ）を 1 フレーム進め、
   //  機体はその速さと位置を噴射で追う（sim.js の chaseWay）。決まりは計画の状態にだけかける。
@@ -120,12 +123,13 @@ const LS = (function () {
   //  原作の決まり（flyAllyRule）：操縦は種類 1（出す処理 $A666 が ＋$15 に 1。$D4CC）：128 フレームごとに自機のいる側へ、768 フレームで種類 4（右へ退く）。レイノス解析 28。
   //  look：機体が見る側（1 右、−1 左、0 今のまま）。操縦の見る所 ax に入れ、体も絵もその側を向く（無ければ自機の側）。飛ぶ味方と浮いて撃つ敵は進む側（$2B64・$2F52。検証 396.3）
   const look = (e, dir) => { if (dir) e.pad = { ...e.pad, ax: (e.w ? e.w.m.x : e.x) + dir }; };
-  //  左右へ加速 0.043（最高速 1.5）。地面の上に浮く（真下か前の下 16 px に地形が無ければ原作の重力の半分で沈み、あれば上へ 0.25 ずつ、上向きは 0.875 まで。下向きは 2 まで）
+  //  左右へ加速 0.043（最高速 1.5）。地面の上に浮く（真下か、前 16 px の所の下 32 px に地形が無ければ原作の重力の半分で沈み、あれば上へ 0.25 ずつ、上向きは 0.875 まで。下向きは 2 まで）
   //  物理の機体（段階 4）：原作の決まりで動く計画 e.plan を、自機と同じ脚と噴射で追う（follow → chaseWay。組 lyflyally：燃料は無限、噴射は原作の加速から）
   //  撃つのは拍子（64 フレームごと）で、自機との高さの差が 12 px 未満のとき（種類 1 の決まり。$2C4E で「撃つ」のビットを見て $E804 を呼ぶ）。弾は物の位置から、向きへ 2 px／f、威力 1（$2B3E〜・$E804。解析 28）
-  const flyAlly = (w, s) => { if (nAlly(w, s) >= 9) return null; const e = { type: 'lyflyally', move: flyAllyMove, art: 'lyu_flyally', ls: 1, ly: 1, ext: true, ally: 1, down: 1, ...K.lotAt(s, 'flyAlly'), ...hpL(2), ...bx(10), vx: 1.5, vy: -0.03, t: 0, col: '#4a90d8', phys: 1, cen: 1, vx0: 1.5 * VPF, vy0: -0.03 * VPF, pset: 'lyflyally', pad: { mx: 0, my: 0, jump: false }, pilot: (w2, q) => q.pad }; w.enemies.push(e); return e; };
+  const flyAlly = (w, s) => { if (nAlly(w, s) >= 9) return null; const e = { type: 'lyflyally', move: flyAllyMove, art: 'lyu_flyally', ls: 1, ly: 1, ext: true, ally: 1, down: 1, under: FLYA.under, ...K.lotAt(s, 'flyAlly'), ...hpL(2), ...bx(10), vx: 1.5, vy: -0.03, t: 0, col: '#4a90d8', phys: 1, cen: 1, vx0: 1.5 * VPF, vy0: -0.03 * VPF, pset: 'lyflyally', pad: { mx: 0, my: 0, jump: false }, pilot: (w2, q) => q.pad }; w.enemies.push(e); return e; };
+  const FLYA = { under: 32, up: 0.25, top: 0.875 };   // 検証 453.1（$2BCE・$2BE2・$A696。プ）
   const flyAllyRule = (e, m, vx, vy) => { K.roam(e, m.x - e.x); const dir = e.pd;
-    const nx = A.clamp(vx + 0.043 * dir, -1.5, 1.5), ny = Math.max(-2, A.solidAt(e.x, e.y - 16 * PX) || A.solidAt(e.x + dir * 16 * PX, e.y - 16 * PX) ? Math.min(0.875, vy + 0.25) : vy - G_ORIG / 2); return [nx, ny, dir]; };
+    const nx = A.clamp(vx + 0.043 * dir, -1.5, 1.5), ny = Math.max(-2, K.hover(FLYA, e, K.under(FLYA, e.x, e.y) || K.under(FLYA, e.x + dir * 16 * PX, e.y))); return [nx, ny, dir]; };
   function flyAllyStep(w, s, e) { const m = w.m, q = planOf(e), r = flyAllyRule(q, m, q.vx, q.vy), dir = r[2]; follow(e, r); look(e, Math.sign(q.vx));
     if (q.pt < 768 && q.pt % 64 === 0 && Math.abs(m.y - e.y) < 12 * PX) A.foeShot(w, e.x, e.y, dir * 2, 0, 1, { own: 1 }); }
   // 機体・別の種類（原作 $C27A → $4E8E。値の組 $D072）：敵の機体と同じ撃ち方。耐久力 3。跳ぶ速さが大きい（−3.75。値の組 lysuit2。試作 203）
@@ -147,7 +151,7 @@ const LS = (function () {
     ace: { name: '強い機体', type: 'lyace', shoot: K.suitGun(K.SUITGUN.aim), art: 'lyu_ace', pset: 'lyace5', keep: 1, fell: null, hp: 24, ptype: 10, col: '#d04a4a' },   // 5 面目の強い機体（$C36C → $4FCE）
     aim: { name: 'ねらう機体', lot: 'suit', type: 'lyace', shoot: K.suitGun(K.SUITGUN.aim), art: 'lysuit', pset: 'lyaim', hp: 5, col: '#3a7a9a' },                          // 7a のねらう機体（$C224 → $4E6A）
     zgace: { name: '無重力でも動く機体', type: 'lyace', shoot: K.suitGun(K.SUITGUN.aim), art: 'lyu_zgace', pset: 'lyzgace', hp: 7, pilot: hoverPilot, col: '#9a3a7a' },             // 無重力でも動く機体（$C44A → $50B8）
-    drop: { name: '落とされる機体', art: 'lysuit', down: 1, hp: 0, ptype: 2, pset: 'lydrop', shoot: K.suitGun(K.SUITGUN.drop), hb: A.pxBoxes([-8, 16, -24, 16], PX) },   // 落とされる機体の形（$C5EC）。画面の右の外（横 344・縦 128）から、上へ 1 px／f の速さで出る（解析 33。プ）
+    drop: { name: '落とされる機体', art: 'lysuit', down: 1, under: 8, hp: 0, ptype: 2, pset: 'lydrop', shoot: K.suitGun(K.SUITGUN.drop), hb: A.pxBoxes([-8, 16, -24, 16], PX) },   // 落とされる機体の形（$C5EC）。画面の右の外（横 344・縦 128）から、上へ 1 px／f の速さで出る（解析 33。プ）
     lob: { name: '山なりの弾の機体', type: 'lylob', shoot: lobShot, art: 'lyu_lob', hp: 2, ptype: 2, hb: A.pxBoxes([-12, 24, -28, 24], PX), col: '#8a9a3a' },   // 山なりの弾の機体・2 面目の型（$C700 → $4ED8）。操縦は種類 2
     lob2: { name: '山なりの弾の機体（別の型）', lot: 'lob', type: 'lylob', shoot: lobShot, art: 'lyu_lob2', pset: 'lylob2', hp: 5, hb: A.pxBoxes([-16, 32, -26, 20], PX), col: '#8a9a3a' },   // ほかの面の型（$C758 → $4EF0）。操縦は種類 1（検証 354.1）
     walk2: { ...K.WALK, name: '脚で歩く敵（別の型）', art: 'lyu_walk2', w2: 1, wallJ: 1, pset: 'lywalk2', hp: 3 } });   // 脚で歩く敵・別の種類（$AA90 → $33F0）
@@ -365,27 +369,29 @@ const LS = (function () {
   // ── 4・6 面目で使う物 ──
   // 浮いて撃つ敵（原作 $A93C → $2EEA。耐久力 4）：画面の横 344・縦 96、横の速さ −1.5。操縦のとおりに左右へ加速 0.025（最高速 1.5）。地形の上で止まり、地形が無ければゆっくり沈む（0.03 ずつ）
   // 浮いて撃つ敵（原作 $A93C。4b・6a）：画面の横 344・縦 96 に、横の速さ −1.5 で出る。耐久力 4
-  //  原作の決まり（floatRule）：横は自機の側へ加速 0.025（最高速 1.5）。縦は、真下 14 px に地形があれば下へは動かず、無ければ 0.03 ずつ沈む（−1 まで）。真下 10 px に地形があれば上へ 0.5。前 6 フレームの所が地形なら横は 0
+  //  原作の決まり（floatRule）：横は自機の側へ加速 0.025（最高速 1.5）。縦は、真下 16 px に地形があれば下へは動かず、無ければ 0.03 ずつ沈む（−1 まで）。それより 4 px 深く入っていれば上へ 0.5（原作は床の当たりが押し戻す $185E）。前 6 フレームの所が地形なら横は 0
   //  物理の機体（段階 4）：原作の決まりで動く計画 e.plan を、自機と同じ脚と噴射で追う（follow → chaseWay。燃料は無限の組 lyfloat）
   //  砲（表 FLOAT。検証 380.3。プ＋実）：全体の時計 ＆ beat が 0 の f（256 f に 4 回）に、進む向きが自機の側で、横に far px 以上離れていれば撃つ。自機が up px 以上上なら行 hi、それ以外（自機が下でも）は行 lo。行＝[前, 上, 前への速さ, 上への速さ]（px・px／f）。まっすぐな弾で、威力は面の値
   //   絵は車体と砲塔の 2 枚（検証 396.3。プ）：車体は進む側を向き、横の速さが slow 以上と未満で別の絵。砲塔は毎 f 自機の側を向き、上へ up px 以上・横 far px 未満で別の絵（コマ 0：水平、1：上向き、2：横が近い）
-  const FLOAT = { beat: 0x5F, far: 16, up: 32, slow: 0x3800 / 65536, hi: [12, 12, 2, 0.75], lo: [12, 4, 2.5, 0] };
-  const floater = (w, s) => { if (!K.foeRoom(w)) return null; const e = { type: 'lyfloat', move: floatStep, art: 'lyu_float', pic: 'lfloat', top: { pic: 'lfloattop', fr: 0 }, ls: 1, ly: 1, ext: true, ...K.lotAt(s, 'floater'), ...hpL(4), ...bx(14), vx: -1.5, vy: 0, t: 0, col: '#b05a8a', phys: 1, cen: 1, vx0: -1.5 * VPF, vy0: 0, pset: 'lyfloat', pad: { mx: 0, my: 0, jump: false }, pilot: (w2, q) => q.pad }; e.hp0 = e.hp; w.enemies.push(e); return e; };
-  const floatRule = (e, m, vx, vy) => { K.roam(e, m.x - e.x); const dir = e.pd; let nx = A.clamp(vx + 0.025 * dir, -1.5, 1.5), ny = A.solidAt(e.x, e.y - 14 * PX) ? Math.max(0, vy) : Math.max(-1, vy - 0.03);
-    if (A.solidAt(e.x, e.y - 10 * PX)) ny = 0.5; if (A.solidAt(e.x + nx * PX * 6, e.y)) nx = 0; return [nx, ny, dir]; };
+  const FLOAT = { under: 16, beat: 0x5F, far: 16, up: 32, slow: 0x3800 / 65536, hi: [12, 12, 2, 0.75], lo: [12, 4, 2.5, 0] };
+  const floater = (w, s) => { if (!K.foeRoom(w)) return null; const e = { type: 'lyfloat', move: floatStep, art: 'lyu_float', pic: 'lfloat', top: { pic: 'lfloattop', fr: 0 }, ls: 1, ly: 1, ext: true, under: FLOAT.under, ...K.lotAt(s, 'floater'), ...hpL(4), ...bx(14), vx: -1.5, vy: 0, t: 0, col: '#b05a8a', phys: 1, cen: 1, vx0: -1.5 * VPF, vy0: 0, pset: 'lyfloat', pad: { mx: 0, my: 0, jump: false }, pilot: (w2, q) => q.pad }; e.hp0 = e.hp; w.enemies.push(e); return e; };
+  const floatRule = (e, m, vx, vy) => { K.roam(e, m.x - e.x); const dir = e.pd; let nx = A.clamp(vx + 0.025 * dir, -1.5, 1.5), ny = K.under(FLOAT, e.x, e.y) ? Math.max(0, vy) : Math.max(-1, vy - 0.03);
+    if (K.under({ under: FLOAT.under - 4 }, e.x, e.y)) ny = 0.5; if (A.solidAt(e.x + nx * PX * 6, e.y)) nx = 0; return [nx, ny, dir]; };
   function floatStep(w, s, e) { const m = w.m, q = planOf(e), r = floatRule(q, m, q.vx, q.vy); follow(e, r); look(e, Math.sign(q.vx)); const dx = (m.x - e.x) / PX, dir = Math.sign(dx), high = m.y - e.y >= FLOAT.up * PX, near = Math.abs(dx) < FLOAT.far; e.fr = Math.abs(q.vx) < FLOAT.slow ? 1 : 0; if (dir) e.top.face = dir; e.top.fr = near ? 2 : high ? 1 : 0;
     if ((s.f & FLOAT.beat) || !onScreen(s, e, 0) || near || q.vx * dir <= 0) return;
     const [fx, up, vx, vy] = high ? FLOAT.hi : FLOAT.lo; A.foeShot(w, e.x + dir * fx * PX, e.y + up * PX, dir * vx, vy, edmg(s)); }
   // 機体を降ろす物（原作 $A9FC・$AA14 → $31F6。耐久力 2）：横へ加速 0.008（最高速 1.5）で入ってきて、画面の中（左から来たら横 64、右から来たら横 256）で止まり、少しずつ下がって、機体を 1 機降ろす。降ろしたあとは高さを戻し、同じ向きへ加速して去る（解析 24 の 7 章）。降ろす前に倒されると、全体の時計の下 2 ビットが 0 の f（4 回に 1 回）だけ、残骸になって落ち、その場に機体を放す（検証 355.3。プ＋実。試作 382・428）。浮く高さ（＋$17）の保ち方も原作のとおり（解析 33）
-  const lowerer = (w, s, left) => { if (!K.foeRoom(w)) return null; const e = { type: 'lylower', move: lowerStep, art: 'lyu_lower', ls: 1, ly: 1, ext: true, ...K.lotAt(s, left ? 'lowerL' : 'lowerR'), ...hpL(2), ...bx(1), vx: left ? 2 : -2, vyp: 0, h: 95, t: 0, left, ph: 0, col: '#7a8a4a', onFell: () => { if (s.f & 3) return; A.wreckOf(w, e, e.vx * VPF, -e.vyp * VPF); if (e.ph < 2) K.spawn(w, s, 'suit2', { x: e.x, y: e.y }); } }; e.hp0 = e.hp; w.enemies.push(e); return e; };
+  //  見る点は中心の under px 下：LOW[0] から、止まると 1 f に 1 ずつ LOW[1] まで縮めて機体を降ろし、また戻す（検証 453.3。プ＋実）。降ろされる機体は、中心が降ろす物の中心と同じ所に出る（$C2DC）
+  const LOW = [111, 55], letGo = (w, s, e) => K.out(s, K.spawn(w, s, 'suit2', { x: e.x, y: e.y - 16 * PX }));
+  const lowerer = (w, s, left) => { if (!K.foeRoom(w)) return null; const e = { type: 'lylower', move: lowerStep, art: 'lyu_lower', ls: 1, ly: 1, ext: true, ...K.lotAt(s, left ? 'lowerL' : 'lowerR'), ...hpL(2), ...bx(1), vx: left ? 2 : -2, vyp: 0, under: LOW[0], t: 0, left, ph: 0, col: '#7a8a4a', onFell: () => { if (s.f & 3) return; A.wreckOf(w, e, e.vx * VPF, -e.vyp * VPF); if (e.ph < 2) letGo(w, s, e); } }; e.hp0 = e.hp; w.enemies.push(e); return e; };
   function lowerStep(w, s, e) { const sx = s.mx(e.x) - s.camL, d = e.left ? 1 : -1; e.t++;
     // 砲（砲の表 $333C。試作 55）：16 あけて 2 発・48 休む拍子、速さ 2.5。撃てる向きは、右向きのとき下・右下・右・左下、左向きのとき上・左上・左・左下
     if (onScreen(s, e, 0)) K.gun(w, s, e.x, e.y, K.GT.lower, w.m.x, w.m.y, 0, 1, d);
-    if (e.ph === 1) { if (e.h >= 40) e.h--; else { e.vyp = 0; e.ph = 2; K.spawn(w, s, 'suit2', { x: e.x, y: e.y - 44 * PX }); } }   // 止まったら、浮く高さ（＋$17）を 1 フレームに 1 ずつ 40 未満まで下げて、機体を 1 機降ろす
-    if (e.ph === 2) e.h = Math.min(95, e.h + 1);   // 降ろしたあとは浮く高さを 95 へ戻しながら、また加速して去る
+    if (e.ph === 1) { if (e.under > LOW[1]) e.under--; else { e.vyp = 0; e.ph = 2; letGo(w, s, e); } }   // 止まったら、浮く高さを下げて、機体を 1 機降ろす
+    if (e.ph === 2) e.under = Math.min(LOW[0], e.under + 1);   // 降ろしたあとは浮く高さを戻しながら、また加速して去る
     if (e.ph !== 1) { e.vx = A.clamp(e.vx + 0x200 / 65536 * d, -1.5, 1.5); e.x += e.vx * PX; if (e.ph === 0 && (e.left ? sx >= 64 : sx <= 256)) { e.ph = 1; e.vx = 0; } }   // 横：加速 0x200／65536、最高 1.5。左から来たら画面の横 64、右から来たら 256 で止まる
     // 縦（$32BE〜$32F6。解析 33）：真下の浮く高さの所が地形なら上へ 0x3000／65536 ずつ（上向きは 0.5 まで）、地形でなければ下へ重力の半分。そのあと重力を足す
-    if (A.solidAt(e.x, e.y - e.h * PX)) e.vyp = Math.max(e.vyp - 0x3000 / 65536, -0.5); else e.vyp -= G_ORIG / 2;
+    if (K.under(e, e.x, e.y)) e.vyp = Math.max(e.vyp - 0x3000 / 65536, -0.5); else e.vyp -= G_ORIG / 2;
     e.vyp += G_ORIG; e.y -= e.vyp * PX; }
   // 追う弾（原作 $6846。4c の番人）：操縦の種類 3（自機の側へ）で動く物体。無重力の加速 0.03 で自機を追う。威力 3。地形か自機に当たると消える
   const homing = (w, s, x, y, up) => { A.seOut(w.m, '04'); return zg(w, s, { type: 'lyhome', art: 'lyu_home', x, y, vy: up ? 0.94 : -0.94, ...hpL(0), ...bx(0), acc: 0.03, vmax: 1.5, gun: 'none', beat: 1e9, ram: 3, bl: [null, 'lyw1'], col: '#f0a030' }); };   // 音 04：出す処理の終わり $6272（プ。試作 454）
@@ -431,10 +437,10 @@ const LS = (function () {
   //   弾の出る位置の「上 12 px」は、物の位置を絵の中心（e.y ＋ cy）として数えた【推定】
   //   〔訂正 試作 292〕上の行は誤り（検証 147。プ＋実）。原作の物の位置は床から org（47）px 上の点で、弾はそこから up（12）px 上＝足もと（e.y。sim.js の stepSuit が足の位置にする）から 59 px 上
   const MECH = { gun: 0x3F, org: 47, up: 12, v: [3, 2.871], dmg: 3, hit: 4, push: 2, blow: [56, 119], swing: 8 /* 当たりを見る 8 f 前に、振る音 1c（$39F0・$3AB2。プ） */, near: 56, jump: [112, 128], wake: [1936, 960] };   // 着いて止まる間（種類の欄 land）と跳ぶ間は、撃たず・打たず・歩かず・跳ばない（$38FE。検証 356.2。プ＋実）   // blow：打撃の当たりを見るフレーム（構え 48 ＋ 9 目、そのあと 15 ＋ 48 ＋ 9 目）。打撃の長さは 48 ＋ 15 ＋ 48 ＋ 15
-  //  倒れると DYING の間その場で爆発し、そのあと右へ飛んで去る（$3BB6〜$3CAC。検証 452.1。プ＋実）：横は v px/f のまま、縦は、足もとの look px 下に地形がある間 up px/f² で上限 top まで昇り、無ければ重力の半分で落ちる。
-  //   この決まりは計画にだけかけ、機体は噴射でそれを追う（follow）。look：原作の当たりを見る点（物の ＋17 の $50、−16）を、絵の地面から数えて、物の高さ org を引いた値
-  const FLY6 = { v: 2, up: 0.25, top: 0.875, look: 33 };
-  const mechFly = e => { const q = planOf(e), k = A.airK(G_ORIG, PX), on = A.solidAt(q.x, q.y - FLY6.look * PX); follow(e, [FLY6.v * k, on ? Math.min(FLY6.top * k, q.vy + FLY6.up * k * k) : q.vy - G_ORIG / 2 * k * k]); };
+  //  倒れると DYING の間その場で爆発し、そのあと右へ飛んで去る（$3BB6〜$3CAC。検証 452.1。プ＋実）：横は v px/f のまま、縦は、中心の under px 下に地形がある間 up px/f² で上限 top まで昇り、無ければ重力の半分で落ちる。
+  //   この決まりは計画にだけかけ、機体は噴射でそれを追う（follow）
+  const FLY6 = { v: 2, under: 80, up: 0.25, top: 0.875 };
+  const mechFly = e => { const q = planOf(e), k = A.airK(G_ORIG, PX), on = K.under(FLY6, q.x, q.y + e.cy); follow(e, [FLY6.v * k, K.hover(FLY6, q, on, k)]); };
   function mechPilot(w, en, em, dt) { const pm = w.m; if (en.leave) return en.leave > DYING && en.pad || { mx: 0, jump: false }; A.perFrame(en, dt, FPS, () => { const d = Math.abs(pm.x - em.x) / PX;
       if (!en.awake) { en.pd = 0; return; } if (en.blow != null) { en.pd = 0; en.jnow = 0; return; } en.pt++; en.pd = pm.x > em.x ? 1 : -1; if (d >= MECH.jump[0] && d <= MECH.jump[1]) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }, 'pacc'); K.wallJump(en, em);
     return { mx: en.pd, jump: en.jnow > 0 }; }
