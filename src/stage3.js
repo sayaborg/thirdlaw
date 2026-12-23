@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, pxBoxes, vKind, vAim, rnd, airK, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, pxBoxes, vKind, vAim, rnd, airK, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -85,7 +85,8 @@ const S3 = (function () {
     4: { pic: 'v3man4', rows: [[87, 'v', 0.875], [91, 'fr', 1], [98, 'fr', 2], [105, 'fr', 3], [112, 'fr', 2], [0, 1, 83]] } };
   function manStep(e) { const R = e.p.rows; let q = R[e.row]; if (q && !q[0]) { e.row = q[1]; e.c = q[2]; q = R[e.row]; } if (q && e.c > q[0]) { e[q[1]] = q[2]; e.row++; } e.c++; }
   // 下へ伸びる物（隔壁 40、場面 16 の種類 7A。解析 83 の 1 章・84 の 3 章。同じ作りで加速だけ違う）：下の端の速さ v は 0 から毎フレーム a ずつ増え、長さ len に足す。下の端が地形に着くと止まる。top は上の端（世界の縦）
-  function grow(e, top, a) { if (!e.run) return; e.v += a; const g = A.groundAt(e.x, top - e.len * PX); if (g > -1e8 && (top - g) / PX <= e.len + e.v) { e.len = (top - g) / PX; e.run = 0; e.v = 0; } else e.len += e.v; }
+  //  止まった時に音 44（$82:BF9D・$82:FA46。プ）
+  function grow(w, e, top, a) { if (!e.run) return; e.v += a; const g = A.groundAt(e.x, top - e.len * PX); if (g > -1e8 && (top - g) / PX <= e.len + e.v) { e.len = (top - g) / PX; e.run = 0; e.v = 0; A.seOut(w.m, '44'); } else e.len += e.v; }
   const WALL = { len0: 8, a: 0x30 / 256, box: len => [-12, 24, 0, len + 4] };   // box：撃たれる箱（$83 の表の行 [−12, 24, 0, 長さ]。検証 339）。位置は上の端。〔案〕下へ 4 px 出す：地形にもなるので、下からの弾が地形より先に当たるため
   const RAILBOX = [-8, 16, -40, 32];   // 種類 3A の箱（検証 339）。下りている間（ph 0）は当たらない
   // 天井から落ちる物のかけら（$84:B779 → $82:BF04。解析 84 の 4 章）：出る所 横 (乱数＆15)−8・縦 (乱数＆31)−16 px（下が正）、速さ 横 ((乱数＆0x1FF)−0x100)/256・縦 ((乱数＆0x3FF)＋0x500)/256 px／f（下へ）
@@ -161,7 +162,7 @@ const S3 = (function () {
     },
     door(w, e, s, m, E, sx, sy, dxp, dyp) { if (e.open > 0) { e.open = Math.min(32, e.open + 1); e.x += PX; } },
     wall(w, e, s, m, E, sx, sy, dxp, dyp) { // 隔壁（$82:BF52）：出たらすぐ天井から下りはじめ、床に当たって止まる（解析 84 の 3 章。〔訂正 試作 221〕前は「自機が近づくと 2 px／f、最大 64 px」）
-      grow(e, e.y, WALL.a);
+      grow(w, e, e.y, WALL.a);
       e.box[3] = e.y - (e.len + 2) * PX; e.hb = A.pxBoxes(WALL.box(e.len), PX); e.cy = e.y - e.len / 2 * PX;
     },
     drop(w, e, s, m, E, sx, sy, dxp, dyp) { // 自機との横の差が 24 px 未満になると、16 フレーム待ち、そのあと 4 フレームごとにかけらを出し続ける。かけら（〔訂正 試作 221〕前の注の「下へ 6〜8 px/f」は 5〜9、値は下の FRAG）は、自機の箱に入っているフレームごとに傷 16（プ＋実。解析 82 の 3.1）
@@ -189,7 +190,7 @@ const S3 = (function () {
     },
     laun(w, e, s, m, E, sx, sy, dxp, dyp) { /* 丸い部屋の発射機は room() が動かす */ },
     carrier(w, e, s, m, E, sx, sy, dxp, dyp) { // 大型機：カメラが近づくと右へ飛び去る
-      if (e.ph === 0 && s.camL >= CARRIER_GO) { e.ph = 1; say(s, '（通信）大型機の反応', 2); }
+      if (e.ph === 0 && s.camL >= CARRIER_GO) { e.ph = 1; A.seOut(m, '19'); /* 格納庫が揺れる時の音（$82:C5F8。プ。揺れの始まりを大型機の動き出しに置くのは【案】） */ say(s, '（通信）大型機の反応', 2); }
       if (e.ph === 1) { e.vx = Math.min(e.vx + 0.06 * VPF, 6 * VPF); e.vy = Math.min(e.vy + 0.01 * VPF, 1 * VPF); e.x += e.vx / FPS; e.y += e.vy / FPS; if (sx - s.camL > 400) { e.hp = -1; s.exit = true; } }
     },
   };
