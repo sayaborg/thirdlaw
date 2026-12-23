@@ -310,6 +310,10 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   { const { w, s } = mk(26); run(w, 3); s.mineN = 1; s.mine = []; run(w, 2); got.push('' + s.tk); }
   { const { w, s } = mk(27); w.ghost = 1; s.clk0 = s.f - 60 * 61; run(w, 3); got.push('' + s.tk + '/' + s.seq[0].i); }
   say(got.join(' ') === '3,6,4,7 3,6,4,7 6/0→1 4 2/2', '抜けていた会話：' + got.join('　')); }
+// 46c. 試合の間の画面の広さ（検証 276。$060381BE〜$06038288。試作 581）：勝つと寄り（576）、次の試合の始めに等倍（256）へ。画面が明るくなり終えて動けるようになるまで 256 のまま、そのあと武器の値（320）へ
+{ const w = play(VS.id(23)), s = w.st, L = []; w.ghost = 1; let was = 0, held = 0; const step = () => { w.m.hp = w.m.hpMax; frame(w, {}); const z = s.zt + (s.zMark ? '印' : ''); if (z !== was) { L.push(was = z); } held += s.zt === 256 && S.waiting(w); };
+  for (let i = 0; i < 400 && !s.foe; i++) step(); s.foe.hp = 0; for (let i = 0; i < 1600 && !(s.round === 1 && s.foe && !S.waiting(w)); i++) step(); for (let i = 0; i < 3; i++) step();
+  say(L.join('→') === '320→576印→256印→256→320' && Math.abs(held - 130) <= 1, '試合の間の画面の広さ：' + L.join('→') + '、256 で待つ間 ' + held + ' f（暗い画面が明るくなる間と同じ）'); }
 // 47. 任務 6 の R21 の銃の係は大砲の構えの間は止まり、終わると始めから（検証 291。試作 342）
 { const { w, s } = mk(26); w.ghost = 1; s.gOn = 1; S.setGravity(S.G0); w.aMag = 0; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 1; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
   let woke = -1, cut = -1, back = -1; const ms = [];
