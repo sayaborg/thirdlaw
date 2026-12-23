@@ -6,8 +6,8 @@ for (const k of ['valken', 'leynos', 'l2']) {
   let thru = 0; const N = 60; for (let q = 0; q < N; q++) { r = q * 7919 + 1; S.setSolids([[-1e4, 1e4, 0, -1, 1], [-1e4, 1e4, 20 + R() * 6, 12 + R() * 3], [-1e4, 1e4, -30, -50]]); const w = S.newWorld(S.PSETS[k]), m = w.m;
     for (let i = 0; i < 8 / DT; i++) { const t = i % 480; S.step(w, { mx: 0.6 * (q % 3 - 1), jump: t < 30 + (q * 7) % 200, jumpPressed: t === 0, aimX: m.x + 20, aimY: m.y }, DT); if (m.y < -3) { thru++; break; } } }
   say(thru === 0, `${k}：低い天井の下で跳ぶ ${N} 通りのうち、足場を抜けて落ちた ${thru}`);
-  // 2. 足場の 1〜14 m 下から噴いて昇り、噴くのをやめる：胴の途中で引っかからない（止まったら、足場の上か下の床に足で立っている）
-  let hang = 0, up = 0; for (let q = 0; q < N; q++) { const H = 8 + q * 0.2; S.setSolids([[-1e4, 1e4, H, H - 1, 1], [-1e4, 1e4, 0, -50]]); const w = S.newWorld(S.PSETS[k]), m = w.m, n = 40 + (q * 37) % 200;
+  // 2. 足場の 8〜32 m 下から噴いて昇り、噴くのをやめる：胴の途中で引っかからない（止まったら、足場の上か下の床に足で立っている）
+  let hang = 0, up = 0; for (let q = 0; q < N; q++) { const H = 8 + q * 0.4; S.setSolids([[-1e4, 1e4, H, H - 1, 1], [-1e4, 1e4, 0, -50]]); const w = S.newWorld(S.PSETS[k]), m = w.m, n = 40 + (q * 37) % 200;
     for (let i = 0; i < 12 / DT; i++) S.step(w, { mx: 0, jump: i >= 240 && i < 240 + n, jumpPressed: i === 240, aimX: m.x + 20, aimY: m.y }, DT);
     const f = Math.min(m.feet[0].y, m.feet[1].y); if (!m.feet.every(g => g.st === 'ST') || Math.min(Math.abs(f), Math.abs(f - H)) > 0.1) hang++; else if (f > 1) up++; }
   say(hang === 0 && up > 0 && up < N, `${k}：下から昇る ${N} 通り：上に立った ${up}・下へ戻った ${N - up - hang}・途中で止まった ${hang}`);

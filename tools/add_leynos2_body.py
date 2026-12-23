@@ -8,7 +8,7 @@
 import json, glob, os
 from PIL import Image
 from pics import uri, cut_leg
-J = {'hip': [16, 12], 'knee': [20.5, 18], 'ank': [15, 24.5], 'footTop': 25, 'elbow': 12}
+J = {'hip': [16, 12], 'knee': [20.5, 18], 'ank': [15, 25.6], 'footTop': 26, 'elbow': 12}
 D = 'assets/original/sprites/leynos2/body/'; op = lambda n: Image.open(D + n + '.png').convert('RGBA')
 if __name__ == '__main__':
     art = json.load(open('assets/original/art.json'))

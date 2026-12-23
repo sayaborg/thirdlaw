@@ -55,8 +55,8 @@ const DMGJ = 0.5 * MG.j * 8 * 60 * PXM / MG.dmg;
 const BASE = {};   // 基準の値：setWorld が B から今の縮尺・重力で作る。値の組 PSETS のもと（機体はこれを持たない。設計の見直し 15）
 // レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT, 跳ぶ高さ px, 跳ぶ力, ダッシュから跳ぶ高さ px]）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
 //  跳ぶ高さ：原作で測った [短く押す, 押し続ける]（px。検証 328.2。ダッシュからも同じ形）。跳ぶ力：それに合う [脚の力 fJump, 短く押した時の溜めの深さ m]（tools/fit_jump.js。設計の見直し 65）
-const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, [82.1, 157.9], [17.4, 0.448], [24.1, 78.8]], 1: ['AS-7ES LEYNOS 2', 1.75, 700, [94.4, 183.1], [19.9, 0.46], [25.8, 85.3]], 2: ['ASX-099 α LEYNOS', 2.00, 700, [100.7, 195.9], [21.6, 0.473], [27.4, 93.2]], 3: ['VRS-19A GALLIVER', 2.00, 450, [71.3, 136.6], [15, 0.46], [22.1, 74.1]],
-  4: ['ASS-117A VALKEN', 1.25, 450, [62.7, 118.2], [12.8, 0.498], [18.9, 56.4]], 5: ['AS-633A ZYREC', 1.50, 500, [88.3, 170.8], [18.4, 0.448], [26.8, 86.3]], 6: ['AS-625 PHANTOMA', 1.25, 900, [71.4, 136.2], [15, 0.46], [20.9, 64.5]], 7: ['VRS-00X GARWIN', 2.00, 850, [114.4, 223.6], [24.2, 0.448], [30.2, 103]] };
+const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, [82.1, 157.9], [19.8, 0.186], [24.1, 78.8]], 1: ['AS-7ES LEYNOS 2', 1.75, 700, [94.4, 183.1], [23, 0.186], [25.8, 85.3]], 2: ['ASX-099 α LEYNOS', 2.00, 700, [100.7, 195.9], [25.2, 0.218], [27.4, 93.2]], 3: ['VRS-19A GALLIVER', 2.00, 450, [71.3, 136.6], [17.3, 0.202], [22.1, 74.1]],
+  4: ['ASS-117A VALKEN', 1.25, 450, [62.7, 118.2], [14.8, 0.218], [18.9, 56.4]], 5: ['AS-633A ZYREC', 1.50, 500, [88.3, 170.8], [21.7, 0.226], [26.8, 86.3]], 6: ['AS-625 PHANTOMA', 1.25, 900, [71.4, 136.2], [17.2, 0.178], [20.9, 64.5]], 7: ['VRS-00X GARWIN', 2.00, 850, [114.4, 223.6], [28.6, 0.142], [30.2, 103]] };
 // レイノスの機体の歩きの最高速（px／フレーム。原作の表は解析 08）。寸法はどれも自機と同じ値（絵が 1 枚で関節を決められないので【仮】）。加速は自機と同じ暫定値のまま。跳ぶ力は下の LY_JUMP
 //  lysuit：敵の機体（$D02A）。lysuit2：機体・別の種類（$D072。歩きは同じで、跳ぶ速さだけ違う）。lyally・lyallyd：味方 2 種（$B000、$F200）。lyally3：横から来る味方 $ADE4 の組 $B082
 const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.6953, lywalk2: 1.0, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375, lysuit2: 0.8125, lyaim: 0.8125, lyhop: 0.8125 };
@@ -79,7 +79,16 @@ function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5
 // 腕・噴射口・質量はまだ決めていないので、ヴァルケンの自機の値のまま（仮）。腰の高さの類は、脚の長さの比でヴァルケンの値から直す
 //  胴体（設計の見直し 66）：頭は絵の上の端（重心の 10 px 上）、箱はヴァルケンの箱と絵の比から。銃口は原作より 0.9 m 高いまま：下げると反動の線が重心の下を通り、撃つたびに回って倒れる（転倒が 9 倍になった）
 const LY_PX = 0.19;
-const L2_PX = PXM;   // レイノス2 の絵の 1 px の長さ [m]【推定】。レイノス2 の値（機体の速さ・武器・爆発・単位の表 GAME_U.l2）はどれもここから引く（試作 548）
+const L2_PX = 0.16;
+// レイノス2 の縮尺（試作 549）：全高を立ち絵でそろえる（ユーザーの決定 2026-11-30。6.0 m）。自機の立ち絵は、基準の機体 1 で足の裏から頭まで 37 px（機体により 35〜39。実：romtools/leynos2_body_art.py）なので、6.0 ÷ 37 ＝ 0.16 m。レイノス2 の値（機体の寸法と速さ・武器・爆発・単位の表 GAME_U.l2）はどれもここから引く
+// レイノス2 の自機（AS-7ES）の寸法：立ち姿の絵の px（実。関節は page.html の MECH_ART の l2b と同じ点）。股関節 (20,28)・膝 (24.5,34)・足首 (19,41.6)・足の裏 45.6・重心 (20,20.4)・頭の先 8（上半身の絵の左上から）。
+//  足首の高さは 4 px【案】：絵からは 4〜5 px と読める。5 px だと、膝を深く曲げたまま足首の範囲（60 度）を使い切り、原作の歩きの速さに届かない（16.8 → 6.7 m/s）。4 px なら脚の長さが 2.70 m で、ヴァルケンと同じになる
+//  胴の箱の横と下・足先・かかと・質量・腕・噴射口は、ヴァルケンの自機の m の値のまま【案】（レイノスと同じ）。腰の高さの類は、脚の長さの比で直す
+function l2Overrides() {
+  const px = L2_PX, th = Math.hypot(4.5, 6) * px, sh = Math.hypot(5.5, 7.6) * px, r = (th + sh) / (BASE.thigh + BASE.shin), o = {};
+  for (const k of ['hMove', 'hCrouch', 'hRollB', 'hMin', 'hLift', 'lAir', 'stepThr', 'jPrep', 'hDip', 'hDipB', 'rollHalf', 'legR']) o[k] = BASE[k] * r;
+  return Object.assign(o, pxLen({ ankle: 4, hip: [0, -7.6], hStand: 17.6, head: 12.4 }, px), { thigh: th, shin: sh, legMax: (th + sh) * 0.992, artPx: px, artCom: [-1.6, 25.2] });
+}
 function leynosOverrides() {
   const px = LY_PX, th = Math.hypot(2, 5) * px, sh = Math.hypot(3, 5.5) * px, r = (th + sh) / (BASE.thigh + BASE.shin), o = {};
   for (const k of ['hMove', 'hCrouch', 'hRollB', 'hMin', 'hLift', 'lAir', 'stepThr', 'jPrep', 'hDip', 'hDipB', 'rollHalf', 'legR']) o[k] = BASE[k] * r;
@@ -96,19 +105,19 @@ let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面�
 //   zg：無重力で押す加速 [原作の px／フレーム², 1 px の長さ]。主噴射は変えない。省けば基準の 27 m/s²（ヴァルケンとレイノス2。原作は 33 G・19 G の即応型で、決定「無重力は噴射による慣性で作る」に合わないので使わない。レイノスは原作も慣性で動く。検証 308、設計の見直し 66）
 //   dashJump：[ダッシュから跳ぶ高さ, 立って跳ぶ高さ]（px。どちらも [短く押す, 押し続ける]）。比にして、車輪から跳ぶ時の跳ぶ勢い（下の legE）に掛ける。省けば同じ高さ（ヴァルケン・レイノスは実機でも同じ。検証 327.4）
 // 跳ぶ高さ（ユーザーの決定 2026-12-16：本物の重力のもとで、原作の高さに合わせる。設計の見直し 65）：短く押す・押し続ける。ヴァルケン 34.0・96.2 px ＝ 4.8・13.5 m、レイノス 26.3・71.3 px ＝ 5.0・13.5 m（検証 327.4）、
-//  レイノス2 94.4・183.1 px ＝ 13.2・25.6 m（1 px ＝ 0.14 m は【推定】。検証 328.2）。敵と味方は原作の跳ぶ速さから（VK_JUMP・LY_JUMP）。どれも tools/fit_jump.js で求める
+//  レイノス2 94.4・183.1 px ＝ 15.1・29.3 m（1 px ＝ 0.16 m。検証 328.2）。敵と味方は原作の跳ぶ速さから（VK_JUMP・LY_JUMP）。どれも tools/fit_jump.js で求める
 // 歩きの最高速は、どの組も原作の px／フレーム × 1 px の長さ（walk）。ヴァルケンの自機は 1.125 px／フレーム（表 $83:83C4）＝ 9.45 m/s（2026-12-16 案 C）
 // ヴァルケンの敵の跳ぶ力：[原作の跳ぶ速さ（px／フレーム。値の組の ＋16。検証 115.1。プ＋実）, 試作の跳ぶ力]。LY_JUMP と同じ形（求め方も同じ tools/fit_jump.js）
 const VK_JUMP = { suit: [4.10, 12.2], walker: [4.10, 7.4], s3walk: [3.10, 7.1], v102: [2.10, 3.3], v88: [3.5, 8.9], v110: [3.5, 8.9] };
 // レイノス2 の歩く敵（R1・別種・強い機体）：[いちばん速い初速 px/f（検証 236.2・431.1。プ＋実）, 跳ぶ力]。低い跳びは、操縦が高さを渡す（step の入力 rise）
-const L2_JUMP = { l2r1: [6, 18.9] };
+const L2_JUMP = { l2r1: [6, 21.4] };
 const PDEF = {
   valken: { walk: [1.125, PXM], jump: [10.5, 0.235] },                                           // ASS-117A ヴァルケン（自機）：基準の値。歩きは原作の 1.125 px／フレーム
   suit: { from: 'valken', o: suitOverrides, walk: [0.5, PXM], jump: VK_JUMP.suit[1] },             // 人型の敵メカ（原作の種類 10）
   walker: { from: 'valken', o: walkerOverrides, walk: [0.375, PXM], jump: VK_JUMP.walker[1] },       // 盾持ち（種類 1A）
   s3walk: { from: 'suit', walk: [0.75, PXM], jump: VK_JUMP.s3walk[1] },          // ステージ3 の脚の多い敵（種類 52。解析 81）：歩きは原作の 0.75 px／フレーム。体は種類 10 の機体と同じ【案】
   leynos: { from: 'valken', o: leynosOverrides, walk: [1.125, LY_PX], jump: [13.0, 0.263], zg: [0xD55 / 65536, LY_PX] },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
-  l2: { from: 'valken', o: () => ({ artPx: 0.165, artCom: [-1.6, 25.2] }), walk: [1.75, L2_PX], jump: L2BODY[1][4] },                   // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。1 px を 0.14 m と見た【推定】。artPx・artCom は onBody の注
+  l2: { from: 'valken', o: l2Overrides, walk: [1.75, L2_PX], jump: L2BODY[1][4] },                   // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。寸法は上の l2Overrides
 };
 // ヴァルケンの人型の敵の歩き（原作の種類の番号。px／フレーム。ROM の型の表の ＋14 の語 ÷256。解析の検証 9 章）：12（場面 10。組 $83:A0C5。耐久力が半分より下で歩くときだけ使う。検証 12.2）・30 中ボス・32・36・38（場面 7。表 $83:A093）、66・68・6C（場面 12・13。表 $83:C342・$83:C3B2・$83:C1E9）
 const VK_WALK = { 0x12: 1.125, 0x30: 0.625, 0x32: 0.375, 0x36: 0.75, 0x38: 0.625, 0x58: 1.75, 0x66: 1.1875, 0x68: 1.5, 0x6C: 1.0625, 0x6E: 1.75 };   // 鍵は原作の種類の番号を 16 進で書く（文書と同じ見た目。値の組の名前は 10 進のまま：v50 ＝ 0x32。検証 114 の案）
@@ -763,7 +772,6 @@ const muzLit = (w, x, y, lit, o) => { if (lit) w.m.ev.push(['pic', x, y, lit, o]
 function shotOut(w, x, y, vx, vy, dmg, o) { const { se, lit = se === undefined ? GAME_U[w.game].lit : null, ...q } = Object.assign({ x, y, vx, vy, life: 8, own: 0, dmg, out: 1 }, o); w.shots.push(q); muzLit(w, x, y, lit, { mir: q.mir, own: q.own, v: [vx, vy] }); seOut(w.m, se === undefined ? GAME_U[w.game].se : se); return q; }
 function foeShot(w, x, y, vx, vy, dmg, o) { const V = gameUnits(w.game).vpf; return shotOut(w, x, y, vx * V + (w.refVx || 0), vy * V, dmg, o); }
 // 作品の単位の表から、原作の値（px・フレーム）を物理の値へ直す数を作る（段階 3-3。換算の元はこの表だけ）。px：1 px の長さ [m]、fps：原作の 1 秒のフレーム数、vpf：1 px／フレーム ＝ 何 m/s。
-//  レイノス2 の 1 px ＝ PXM は【推定】（PDEF の l2 の注）
 //  ow・oh：原作の出力の画面の大きさ（px）。page.html の画面（OW・OH）はここから引く。見える世界の広さ（各作品の進行の係の vw・vh。page.html の VW・VH）は、ヴァルケン・レイノスは出力と同じ、レイノス2 は任務ごとの倍率で決まる（l2scene.js の L2CAM。検証 17.2・22・28 章。試作 240）
 //  stop：自機が止まる画面の端 [左, 右]（胴の中心。px。game.js の sides）。die：自機がやられる画面の端 [横がこれより左, 縦がこれ以上]（px。game.js の offScreen）
 //  keep：弾（敵・味方・自機）が居られる範囲 [横, 縦, 縦のずれ]（画面の中心からの px。縦は下が＋。この外に出た f に消える）。3 作品とも原作の決まり（プ）：ヴァルケン 箱 $83:9678（横 −16〜272・縦 −16〜256。$82:A8E2）、
@@ -907,7 +915,7 @@ const L2WPN = {
 // レイノス2 の武器を 1 回撃つ（弾 q.n 個）。運動エネルギー E ＝ kr × バルカン 1 発（試作 182）。反動 ＝ 2E／v を、同じ相手に 1 回だけ当たる組（grp）は 1 回ぶん、そうでなければ弾の数ぶん。弾はそれを等しく分けた運動量 p を持つ（案 A・B）
 //  誘導弾（ms）は反動なし（噴射で進む弾）。じかの傷はいつも近（実）。ばらつき sp は原作の乱数の代わりに等しい間隔
 // 体に付く点（レイノス2 の自機の発射口・盾の板・浮く砲。検証 496。プ＋実。試作 540）：原作の「足もとの中心から [前, 上] px」を、胴体座標 m に直す。値は原作の px のまま持つ。
-//  物理の体（脚はヴァルケンの寸法）は原作の体より大きいので、足もとからではなく重心からのずれで移す。artCom：原作の重心（足もとから [前, 上] px。実）、artPx：描く絵の 1 px の長さ m【案】（絵の脚が物理の脚と同じ長さになる。画面の表 MECH_ART の sc も同じ値を読む）。どちらも値の組の欄
+//  重心からのずれで移す（機体が傾いても体に付いたまま）。artCom：原作の重心（足もとから [前, 上] px。実）、artPx：絵の 1 px の長さ m（画面の表 MECH_ART の sc も同じ値を読む）。どちらも値の組の欄
 //  原作の重心を測っていない機体は artCom の欄が無く、自分の立ち姿の重心を使う（足もとからの px のままになる）
 const onBody = (P, q) => { const c = P.artCom || [0, (P.hStand - P.hip[1]) / P.artPx]; return [(q[0] - c[0]) * P.artPx, (q[1] - c[1]) * P.artPx]; };
 //  誘導弾の出し方（検証 296.2。プ＋実）：照準によらず、機体に付いた発射口から、機体の向きの水平に対して決まった角で出る。
@@ -1853,4 +1861,4 @@ function stepShots(w, fr, dt) {
     if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { onBody, inSea, splash, isAfar, clashMe, footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { onBody, inSea, splash, isAfar, clashMe, footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

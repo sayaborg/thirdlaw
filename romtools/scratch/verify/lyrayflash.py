@@ -1,4 +1,4 @@
-"""検証 506：レイノスの光の砲（$69DA・$69C6、機体 $599C）が撃つ時に出る飾り $2E0C を、状態を順に進めて探し、出た所と絵の並びを出す。画面は 出力.png に並べる。使い方：python3 lyrayflash.py 出力.png [f=200]"""
+"""検証 506：レイノスの光の砲（$69DA・$69C6、艦 $582A）が撃つ時に出る飾り $2E0C を、状態を順に進めて探し、出た所と絵の並びを出す。画面は 出力.png に並べる。使い方：python3 lyrayflash.py 出力.png [f=200]"""
 import sys, glob, os; sys.path[:0] = ['romtools', 'romtools/scratch/verify']
 from leynos_watch import emu, mem, w16, s16, SLOTS
 from PIL import Image

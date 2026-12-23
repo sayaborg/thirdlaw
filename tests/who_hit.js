@@ -1,5 +1,5 @@
 // 敵の攻撃が、だれに当たるか（検証 414。試作 452）：味方 → 盾 → 自機の誘導弾 → 自機 の順に、最初の 1 つ（sim.js の struck）
-const S = require('../src/sim.js'), { play, frame, put } = require('./world.js'), VS = require('../src/vscene.js'), T = VS.kit.l2t, PX = S.PXM;
+const S = require('../src/sim.js'), { play, frame, put } = require('./world.js'), VS = require('../src/vscene.js'), T = VS.kit.l2t, PX = S.L2_PX;
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + s); };
 const mk = sh => { const w = play('l2:1', { enter: false }), m = w.m, s = w.st, I = () => ({ shield: sh, aimX: m.x + m.facing * 14, aimY: m.y }); s.todo.forEach(t => { t.done = 1; }); for (let i = 0; i < 120; i++) { s.act = []; w.enemies.length = 0; w.shots.length = 0; frame(w, I()); } return { w, m, s, I }; };
 // 敵の誘導弾（当たり 528・爆発 42）を、前から高さ 25 px に水平に飛ばす
