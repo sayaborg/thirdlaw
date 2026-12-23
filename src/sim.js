@@ -429,6 +429,10 @@ function zgAlloc(P, D, tau, e, prev) {
 
 // 面をまたいで持ち越す物の入れ物：v＝ヴァルケンの武器（原作どおり持ち越す）、won＝結末を分ける目標を果たした場面（vscene.js が書く）
 const newCarry = () => ({ v: null, l: null, hp: 1, score: 0, won: {}, flag: {} });   // v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）
+// 積んだ装甲の重さ：機体の重さを、値の組の k 倍にする。力（脚・噴射・車輪・制動）は変わらないので、重さの倍数か加速で書いた値は k で割る。だから重いほど、跳び・走り出し・上昇が鈍る
+//  形は同じとして、慣性も k 倍。姿勢の戻しなどの制御の強さは変えない（出せる力の上限の中で働く）。何度呼んでも、いつも値の組から数えた k 倍（m.load）になる
+const FORCES = ['fLeg1', 'fLeg2', 'fJump', 'thrust', 'rcs', 'aWalk', 'aDrive', 'pw', 'aBrake', 'bWalk', 'drag'];
+function setLoad(m, k) { const r = k / (m.load || 1), P = m.P; m.load = k; P.M *= r; P.I *= r; for (const f of FORCES) P[f] /= r; }
 function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 1 つ）。機体は組の複製を持つ（自機の値を画面や試験が書きかえても組は変わらない）。無ければ基準の機体ヴァルケン
   const mp = cloneP(ps), w = {
     t: 0,
@@ -473,7 +477,7 @@ const REGEN = { l: { rate: [2], hold: [0, 0] }, l2: { rate: [75, 71, 67, 64, 59,
 //  hurting：傷を受けて戻りを待つ間か（0 いいえ、1 ふつうの傷、2 会心）。計器の文（src/note.js）も同じ数えで出る（検証 302.2）
 function hurting(w) { const R = REGEN[w.game], c = w.hurtCrit ? 1 : 0; return R && w.hurtF != null && clockOf(w) - w.hurtF < R.hold[c] ? 1 + c : 0; }
 function regen(w) { const m = w.m, R = REGEN[w.game]; if (m.hp <= 0 || hurting(w) || (R.pow && m.wv && m.wv.pow <= 0)) return;
-  w.heal = (w.heal || 0) + R.rate[Math.min(R.rate.length - 1, Math.floor(m.hp / m.hpMax * R.rate.length))]; if (w.heal >= 256) { w.heal -= 256; m.hp = Math.min(m.hpMax, m.hp + w.dmgJ); } }
+  w.heal = (w.heal || 0) + (m.wv && m.wv.fit ? m.wv.fit.heal : 1) * R.rate[Math.min(R.rate.length - 1, Math.floor(m.hp / m.hpMax * R.rate.length))]; if (w.heal >= 256) { w.heal -= 256; m.hp = Math.min(m.hpMax, m.hp + w.dmgJ); } }
 // aboard：面の始まりに乗り物の中にいる間（game.js の ENTER の ride）。体は乗り物の中なので、傷も押す力も受けない（原作は、自機がまだ出ていない）
 // waiting：面や試合の始まりで、相手も待つ間（w.enter の欄 all）。相手の操縦と、撃つ処理は休む。noIn：始まりの動きをしない世界（試験の enter: false）
 const waiting = w => !!(w.enter && w.enter.all);
@@ -753,7 +757,11 @@ function lwRecoil(id) { const KE1 = keMG(), v = pxf(LWPN.v[id], LY_PX), k = LWPN
   return 0; }   // バズーカ（後ろへ噴く）・ミサイル（自分で飛ぶ）・D-D・光は反動なし
 //  爆発の見た目の大きさ：炸薬のエネルギーの 1/3 乗に比例。GL（威力 5）で 16 px を基準にした【案】。試作 190 から見た目だけ（原作の爆発は点で、半径の広い爆風は無い。レイノス 解析 31）
 function lwBoom(id) { return 16 * Math.cbrt(LWPN.pw[id] / 5); }
-function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur: 0, use: 0, cd: 0, n: LWPN.n.slice(), rel: 0, pf: false }; }   // 始めに選べる品（得点 0 で持つ物。表 $14188）
+// レイノスの装備：枠に入れた品の番号の並び（0 は空き）。15 SHIELD・16 ARMOR は撃つ武器でなく、耐久の品（解析 02。プ）：耐久の上限 ＝（16 ＋ 4 × ARMOR の数）× （SHIELD があれば 2）、SHIELD は自然回復も 2 倍。弾を防ぐ働きは無い
+//  重さ【案】：耐久 1 につき機体の重さの 1/128。枠を全部装甲にして武器を 1 つだけ持つ時（耐久 64）でも、主噴射で浮いていられる限り（1.5 ÷ 1.375 ＝ 1.09 G）から決めた
+const LARMOR = { shield: 15, armor: 16, base: 16, add: 4, mul: 2, heal: 2, mass: 1 / 128 };
+function leynosFit(gear) { const Q = LARMOR, sh = gear.includes(Q.shield), hp = (Q.base + Q.add * gear.filter(v => v === Q.armor).length) * (sh ? Q.mul : 1); return { hp: hp / Q.base, heal: sh ? Q.heal : 1, load: 1 + (hp - Q.base) * Q.mass }; }
+function leynosArms(gear = [1, 3, 13]) { return { kit: 'l', slots: gear.filter(v => LWPN.name[v]), fit: leynosFit(gear), cur: 0, use: 0, cd: 0, n: LWPN.n.slice(), rel: 0, pf: false }; }   // 始めに選べる品（得点 0 で持つ物。表 $14188）
 // ── レイノス2 の武器（解析 42。任務 1 の始めの装備を原作で撃って測った）。威力は距離（近い・中・遠い）ごと、表の威力から式で出す（解析 43）──
 // レイノス2 の自機の武器（解析 42・43）。pw：敵（装甲 0、種類 0 の弾）への傷 近・中・遠。傷 ＝ 四捨五入((表の威力 × 700 − 20000) ÷ 10000)（プ：$06033088、実：MG-120 で 82・33・12、MSL.45-A で 348）。
 // bd：近・中の境（弾が出てからのフレーム数。a < bd[0] で近、a < bd[1] で中）。kr：反動の倍率 ＝ 表の近の威力 ÷ MG-100 の 1000（運動エネルギーの比。試作 182）
@@ -1905,5 +1913,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd,
   perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
-  CANNON, DMGJ,
+  CANNON, DMGJ, setLoad, LARMOR, leynosFit,
 };

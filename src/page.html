@@ -191,7 +191,7 @@ const ART = /*ART*/;
   // 覚えておく物（このブラウザの記録）：クリアの印（ミッションの決まり 3.5）と、選んだ機体・装備
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('thirdlaw.' + k)) || d; } catch (e) { return d; } }, save = (k, v) => { try { localStorage.setItem('thirdlaw.' + k, JSON.stringify(v)); } catch (e) {} };
   const pick = Object.assign({ mech: 'auto', gear: {} }, load('pick', {})); if (!MECHS[pick.mech]) pick.mech = 'auto';
-  for (const k in pick.gear) { const G = GAMES[k] && GAMES[k].gear; if (!G || pick.gear[k].length !== G.init.length || !pick.gear[k].every(v => G.list.some(q => q[0] === v))) delete pick.gear[k]; }   // 表に無い武器を覚えていたら始めの組へ
+  for (const k in pick.gear) if (!GM.gearOk(k, pick.gear[k])) delete pick.gear[k];   // 表に無い武器を覚えていたら始めの組へ
   let mechNow = 'v';
   function applyMech() { mechNow = GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: pick.gear }); }   // 機体を入れる（決まりは src/game.js）
   $('selEnArms').addEventListener('change', () => reset());
@@ -226,11 +226,11 @@ const ART = /*ART*/;
       b.addEventListener('click', () => { menuSel = q; menuDraw(); }); b.addEventListener('dblclick', sortie); }
     const og = mk('optgroup', $('selMech'), { label: GAMES[gm].name }); for (const k in MECHS) if (MECHS[k].game === gm) mk('option', og, { value: k, textContent: MECHS[k].name });
     const G = GAMES[gm].gear, box = gearBox[gm] = mk('span', $('mSlots'), { className: 'gr' }); box.sel = [];
-    if (!G) mk('span', box, { textContent: '武器は面で拾って育てる' }); else G.init.forEach((_, i) => { const lb = mk('label', box, { textContent: '武器 ' + (i + 1) + ' ' }), se = mk('select', lb); for (const [v, n] of G.list) mk('option', se, { value: String(v), textContent: n }); box.sel.push(se);
-      se.addEventListener('change', () => { const a = GM.gearOf(gm, pick.gear).slice(), v = G.list.find(o => String(o[0]) === se.value)[0], j = a.indexOf(v); if (j >= 0) a[j] = a[i]; a[i] = v; pick.gear[gm] = a; save('pick', pick); menuDraw(); }); }); }   // ほかの枠にある武器を選んだら、枠を入れかえる
+    if (!G) mk('span', box, { textContent: '武器は面で拾って育てる' }); else G.init.forEach((_, i) => { const lb = mk('label', box, { textContent: (G.items ? '枠 ' : '武器 ') + (i + 1) + ' ' }), se = mk('select', lb); for (const [v, n] of GM.gearList(G, i)) mk('option', se, { value: String(v), textContent: n }); box.sel.push(se);
+      se.addEventListener('change', () => { pick.gear[gm] = GM.gearPut(gm, pick.gear, i, GM.gearList(G, i).find(o => String(o[0]) === se.value)[0]); save('pick', pick); menuDraw(); }); }); if (G && G.tell) box.tell = mk('span', box); }   // ほかの枠にある武器を選んだら、枠を入れかえる
   function menuDraw() { for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : ''; }
     $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
-    for (const gm in gearBox) { gearBox[gm].style.display = gm === now ? '' : 'none'; if (GAMES[gm].gear) GM.gearOf(gm, pick.gear).forEach((v, i) => { gearBox[gm].sel[i].value = String(v); }); }
+    for (const gm in gearBox) { gearBox[gm].style.display = gm === now ? '' : 'none'; if (GAMES[gm].gear) GM.gearOf(gm, pick.gear).forEach((v, i) => { gearBox[gm].sel[i].value = String(v); }); if (gearBox[gm].tell) gearBox[gm].tell.textContent = GAMES[gm].gear.tell(GM.gearOf(gm, pick.gear)); }
     $('mNote').textContent = missionMsg || 'ミッションを選んで出撃してください'; }
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });
   let menuOn = true;
