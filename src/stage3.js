@@ -123,7 +123,7 @@ const S3 = (function () {
     else if (k === 0x52) E.push({ type: 'suit', pset: 's3walk', pilot: walkPilot, x, y, hp: 180, hp0: 180, art: 's3walk', cy: 14 * PX, hb: A.pxBoxes([-24, 48, -28, 28], PX), c: 0, t7: 0, ph: 0, wd: -1, off: A.vOff(i) });   // 脚の多い敵（ひな形 $83:AC7F）：ほかの機体と同じ物理で動く（ユーザーの決定 2026-12-16）。off は物ごとの目標のずれ（sim.js の vOff。〔訂正 試作 389〕前はくじで −32〜＋31）。当たりの箱と絵の位置は前の決まった動きのときと同じ
     else if (k === 0x4E) room(w);
     else if (k === 0x50) s.lane.on = true;                                                                                                 // 通路のミサイルの進行役
-    else if (k === 0x4C) { E.push(mk('carrier', 1000, [56, 40], { x, y, ph: 0, inv: 1, art: 's3carrier' })); s.hangar = 1; CV.hold(s, 0, s.camL); say(s, '敵の格納庫だ', 3, '8F1E'); }                               // 格納庫の大型機（ここでは戦わない）
+    else if (k === 0x4C) { E.push(mk('carrier', 1000, [56, 40], { x, y, ph: 0, inv: 1, art: 's3carrier' })); s.hangar = 1; CV.hold(s, 0, s.camL); s.lim[1] = s.W; say(s, '敵の格納庫だ', 3, '8F1E'); }                               // 格納庫の大型機（ここでは戦わない）
     if (E.length > n && k !== 0x4E) Object.assign(E[n], A.vKind(k));
   }
   function room(w) { // 丸い部屋：発射機 2 基（耐久力 各 2800）、床の扉
