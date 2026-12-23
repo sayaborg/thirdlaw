@@ -45,7 +45,7 @@ const GM = (function () {
   // 場面の始めの処理が頼む音（$80:9EF9・$80:A00A。プ。場面 0 の $17（$80:9D7E）は鳴り続ける音なので表 ENTER の欄 hum。場面 6 の $63（$80:9FF4）は鳴り続ける音なので、表 ENTER の欄 hum に置く）
   // 面の始めの会話 [待つ f, 文の番地, 文の無い版の文, その秒]（$84:A285 を呼ぶ 4 場面。検証 517.1。プ＋実）：面の始めの説明（会話の係の brief）が出ている間は、終わるのを待つ（原作の説明は面の前の画面）
   const OPEN = { 'v:1': [4, '8ADF', '全機発進。岩は目で見て避けろ', 4], 'v:2': [10, '8CDC', 'アーク・ノバに取りつけ（艦の上に足を着けると磁石で立てる）', 4], 'v:3': [144, '8E38', 'そこをどけ！', 3], 'v:8': [128, '9853', 'シャトルを壊せ。相手は 1 機だけだ', 5] };
-  function opening(w) { const s = w.st, S = STAGES[w.stage], q = S.talk; if (!s || !q || s.opened) return; A.perFrame(s, DT, A.gameUnits(S.game).fps, () => { s.openF = (s.openF || 0) + 1; }, 'openAcc');
+  function opening(w) { const s = w.st, S = STAGES[w.stage], q = S.talk; if (!s || !q || s.opened || !(w.m.hp > 0)) return; A.perFrame(s, DT, A.gameUnits(S.game).fps, () => { s.openF = (s.openF || 0) + 1; }, 'openAcc');
     if (s.openF >= q[0] && !TK.talking(s)) { s.opened = 1; TK.say(s, S.game, q[2], q[3], q[1]); } }
   const SEIN = { 'v:9': '1b', 'v:12': '1b' };
   //  ride（試作 465。ヴァルケン場面 0）：打ち出し機のある艦に乗って入る。艦は way［この f まで, 速さ [横, 下] px／f, その間の加速 [横, 下] px／f²（無ければ 0）］で進み、at − 進む長さ の所から出て、着いた所が push の at になる。far：乗っている間だけの奥の景色（面の表の欄 far の名前）。
