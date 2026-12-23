@@ -172,6 +172,22 @@ def sky7(e):
     for f in range(602): e.step(['A'] if rd(0x1B7A) and f % 16 < 3 else [])
     P = parse2(e.save()); im = Image.new('RGBA', (64, 64)); [im.paste(one(P, v, 4), (x, 16)) for v, x in ((0x2B40, 0), (0x2B44, 32))]; strip('v7cloud', [im]); strip('v7flak', [one(P, v) for v in (0x314E, 0x316E, 0x314C, 0x316C)])
 
+def sky6(e):
+    """場面 6 の空のシャトル（試作 521。$82:D614・D623。検証 475.2）。st_s6_start の VRAM。組は $83:C12F（機体）と $83:C137（機体と炎）を 1 f おき。炎の点滅は半分の濃さ【案】。v6shut：コマ 0 降りる間・1 昇る間（80×80 px、まん中が物の位置）。v6let：離れて行く小さい物（$82:D65D）。"""
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s6_start.bin'), 'rb').read()); rd = lambda a: struct.unpack_from('<H', bytes(e.ram()[0x7E0000]), a)[0]
+    for f in range(2600):
+        if rd(0x19D0) & 255 == 6 and rd(0x19C2) == 500: break
+        e.data.memory.assign(0x7E14D4, '<u2', 250); e.step(['A'] if rd(0x1B7A) and f % 16 < 3 else [])
+    P = parse2(e.save()); L = []
+    for fire in (0, 1):
+        im = Image.new('RGBA', (80, 80))
+        for v, x, y in ((0x3DCC, -16, -5), (0x3DCE, 0, -5)) + (((0x3DEC, -40, 7), (0x3DEE, -24, 7)) if fire else ()):
+            g = one(P, v)
+            if y > 0: g.putalpha(g.split()[3].point(lambda a: a // 2))
+            im.alpha_composite(g, (40 + x, 40 + y))
+        L.append(im)
+    strip('v6shut', L); strip('v6let', [one(P, 0x3DCA)])
+
 def room15(e):
     """場面 15（大統領の部屋。試作 520。物の表 $83:C5DC）の、描くだけの物。st_sc15_s15 の時計 60 の VRAM。語は表のまま。
     v15man：机と人（組 $83:C674 の 9 行：机 0x2922 が左、体が右。32×32 px、まん中が物の位置）。v15lamp：明かり（$82:D91D。0x2928 と 0x292A を 1 f おきに替える。点滅は目にきついので、2 つの平均の色 1 枚【案】）。
@@ -236,4 +252,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e)
+    own(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e)
