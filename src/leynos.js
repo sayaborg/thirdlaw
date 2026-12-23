@@ -102,7 +102,7 @@ const LS = (function () {
   //  砲（表 $31E4）：自機をねらう、速さ 4、256 フレームに 8 回（0,16,32,48,128,144,160,176）
   //  推進器を持つ機体として、速さを直に動かしている（脚の物理ではない）。跳ねる状態で落ちる速さは本物の重力
   const hopper = (w, s) => { if (!K.foeRoom(w)) return null; const e = { type: 'lyhop', move: hopMove, art: 'lyu_hop', ls: 1, ly: 1, ext: true, ...K.lotAt(s, 'hop'), ...hpL(3), ...bx(8), vx: -1.5, vy: 0.03, t: 0, ph: 0, col: '#c07a30', phys: 1, cen: 1, pset: 'lyhop', pilot: (w2, q) => ({ mx: q.pmx || 0, jump: !!q.pj }) }; w.enemies.push(e); return e; };   /* 試作 181：自機と同じ物理（脚と噴射）で動く（計画 C） */
-  //  〔訂正 設計の見直し 92〕床では跳ぶはずが、一度も跳んでいなかった：「跳ぶ」の指図 pj を、stepSuit が「前のフレームに押していたか」の覚えと同じ名前で上書きし合い、押した瞬間が無かった（覚えは legOn に分けた）。跳ぶ高さは原作の 2.0 から（LY_JUMP）。
+  //  〔訂正 設計の見直し 92〕床では跳ぶはずが、一度も跳んでいなかった：「跳ぶ」の指図 pj を、stepSuit が「前のフレームに押していたか」の覚えと同じ名前で上書きし合い、押した瞬間が無かった（覚えは legOn に分けた。試作 471 で覚えそのものが無くなった）。跳ぶ高さは原作の 2.0 から（LY_JUMP）。
   //   宙では向きを変える横の力が無いので、勢いが向きと逆の間は、脚で止めてから跳ぶ【案】
   function hopStep(w, s, e) { const m = w.m; K.roam(e, m.x - e.x); const dir = e.pd;   // 向きは操縦の種類 1
     e.fh = (e.fh || 0) + 1; const vx = e.w ? e.w.m.vx / VPF : 0, gnd = e.w && e.w.m.feet.some(f => f.st !== 'AIR');   // 物理で動く：原作の操縦（飛ぶ状態は自機の 48 px 上に留まる、地形に触れるか 600 フレームで跳ねる状態へ）を、左右と跳ぶ（噴射）のパッドにした

@@ -10,7 +10,7 @@ function height(set, hold, f, tap, dash) { S.setWorld(S.G0); S.setSolids([[-1e4,
   for (let i = 0; i < 8 / dt; i++) { const t = i * dt, j = t >= 2 && !up && (hold || t < 2 + dt); S.step(w, { mx: dash ? 1 : 0, dash: !!dash, jump: j, jumpPressed: j && t < 2 + dt / 2, aimX: m.x + 30, aimY: m.y }, dt); if (m.ev.includes('liftoff')) up = true; if (t >= 2) top = Math.max(top, m.y); }
   return top - y0; }   // dash：ローラーで走りながら。高さは立った時の胴の高さから
 const solve = (lo, hi, step, f, goal) => { while (hi - lo > step) { const q = Math.round((lo + hi) / 2 / step) * step; if (f(q) >= goal) hi = q; else lo = q; if (hi - lo <= step * 1.01) break; } return hi; };
-const FOE = {}, rise = (v, g) => v * v / (2 * g) + v / 2; for (const k in S.VK_JUMP) FOE[k] = rise(S.VK_JUMP[k][0], 0x2600 / 65536) * S.PXM; for (const k in S.LY_JUMP) FOE[k] = rise(S.LY_JUMP[k][0], 0x1587 / 65536) * S.LY_PX;
+const FOE = {}, rise = (v, g) => v * v / (2 * g) + v / 2; for (const k in S.VK_JUMP) FOE[k] = rise(S.VK_JUMP[k][0], 0x2600 / 65536) * S.PXM; for (const k in S.L2_JUMP) FOE[k] = rise(S.L2_JUMP[k][0], 3 / 16) * S.PXM; for (const k in S.LY_JUMP) FOE[k] = rise(S.LY_JUMP[k][0], 0x1587 / 65536) * S.LY_PX;
 const DASH = { valken: GOAL.valken, leynos: GOAL.leynos, l2: [...S.L2BODY[1][5], S.PXM] }; for (const n in S.L2BODY) if (n !== '1') DASH['l2b' + n] = [...S.L2BODY[n][5], S.PXM];   // ダッシュから跳ぶ高さ（検証 327.4・328.2。レイノスはダッシュが無いので、歩きと同じ）
 module.exports = { GOAL, FOE, DASH, height };
 if (require.main === module) for (const k in GOAL) { if (process.argv.length > 2 && !process.argv.includes(k)) continue; const [a, b, px] = GOAL[k], P = S.PSETS[k];
