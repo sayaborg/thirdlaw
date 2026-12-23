@@ -295,10 +295,13 @@ function setEnemies(a) { ENEMIES = a; }
 //  地形は 2 つに分けて受け取る：map＝動かない地図の箱、a＝ほかの箱（動く当たり・壊れる物・試験の床。中身を書きかえてよい）。順は map が先
 //  点で引く所は rectsAt(x) を使う：横 COL m ずつの列ごとに、かかる箱の一覧を、初めて引いた時に作って覚える。一覧の順は元のまま。列の両どなりの箱も入れてあるので、x から横 COL までの幅を見る所（wayTo の胴の幅）も使える
 let MAP = [], COLS = new Map(); const COL = 4;
-function setSolids(a, map = []) { SOLIDS = a; MAP = map; COLS = new Map(); }
+//  FORE：種類 3 の足場を除いた一覧（種類 3 が無ければ null）、BARE：空の一覧。どちらも［ほかの箱, 地図の箱, 列の覚え］で、inTerr が使う
+let FORE = null; const BARE = [[], [], new Map()];
+function setSolids(a, map = []) { SOLIDS = a; MAP = map; COLS = new Map(); const near = r => r[4] !== 3; FORE = a.every(near) && map.every(near) ? null : [a.filter(near), map.filter(near), new Map()]; }
 function rectsAt(x) { if (!MAP.length) return SOLIDS; const k = Math.floor(x / COL); let c = COLS.get(k);
   if (!c) COLS.set(k, c = MAP.filter(r => r[1] >= (k - 1) * COL && r[0] <= (k + 2) * COL).concat(SOLIDS)); return c; }
 // 5番目の値が 1 の箱は「すり抜け足場」：上から乗れるが、下からは通り抜け、胴体は当たらない。下＋ジャンプで降りられる
+// 5番目の値が 3 の箱は、2 と同じだが、奥にある物の上の足場（ヴァルケンの母艦の甲板）：支えるのは自機と、乗っている物（欄 aboard）だけ（下の inTerr）
 // 5番目の値が 2 の箱は、すり抜け足場と同じだが降りられない（ヴァルケン ステージ3 の壊せる足場 42。解析 82 の 3.2）
 // 8 番目の値 r[7] は「動く地形」の速さ [vx, vy]（m/s。段階 4-3）：面の係が箱を毎拍 r[7]×拍の長さだけ動かし、物理は乗っている足を一緒に運び、当たりの速さを箱に対して数える（下の step・FRAME）
 // 自機だけに当たる壁は、ここ（地形の一覧 SOLIDS）に入れない：世界の欄 w.sides に置く（step の中の説明。設計の見直し 82〜85）
@@ -1658,8 +1661,9 @@ function landHold(w, en, em, L, dt) { if (G === 0) return false; if (inAir(em)) 
   if (en.hold > 0) { en.hold -= dt; en.held = null; return true; } return false; }   // held：宙で考えた入力（heldPerFrame）は捨て、止まり終えたら考え直す。残すと、宙で押し続けていた跳ぶを、止まり終えた時に押し直したことになる（設計の見直し 89）
 const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
 // 物の欄 noTerr：原作の処理が地形の当たりを呼ばない種類（地形の手前か奥を飛ぶ）。体も操縦も、地形を無いものとして見る（設計の見直し 93・96。検証 385.3・389.2）
-//  inTerr：その物から見える地形の中で fn をする（noTerr の物なら、その間だけ地形の一覧を空にする）。機体の 1 歩と、計画を追う操縦（道さがし・計画の置き直し）が使う
-function inTerr(en, fn) { if (!en.noTerr) return fn(); const S = SOLIDS, M = MAP, C = COLS; setSolids([]); try { return fn(); } finally { SOLIDS = S; MAP = M; COLS = C; } }
+//  inTerr：その物から見える地形の中で fn をする（その間だけ地形の一覧を入れかえる。noTerr の物なら空）。機体の 1 歩と、計画を追う操縦（道さがし・計画の置き直し）が使う
+//   種類 3 の足場（奥にある物の上）は、自機と、いまその上に乗っている物（欄 aboard）だけに見える。ほかの物は手前の地形だけを見る（検証 473.1。設計の見直し 117）
+function inTerr(en, fn) { const V = en.noTerr ? BARE : en.aboard ? null : FORE; if (!V) return fn(); const S = SOLIDS, M = MAP, C = COLS; [SOLIDS, MAP, COLS] = V; try { return fn(); } finally { SOLIDS = S; MAP = M; COLS = C; } }
 // 機体の足まわりの音（作品の表 GAME_U の欄 gait。無い作品は鳴らさない）：床を離れて上がる jump、着く land、上限の速さで着く hard、滑り出す dash（機体ごとに違えば物の欄 seDash）。
 //  レイノス2 の敵と味方の人型はどれも、絵の台本の中の命令（14 07 ff 00 00 04 66 00 00 番号）でこの音を頼む（試作 459。プ：romtools/scratch/verify/l2scriptsnd.py、4 人目の試合で実）。
 //  ここは物理の体が実際にした事だけを見る（操縦の決まりによらない）。cap・g：原作の落ちる速さの上限 px／f と重さ px／f²（世界の速さへは airK で直す）
