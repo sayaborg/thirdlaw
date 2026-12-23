@@ -653,7 +653,7 @@ const VWPN = { se: ['40', '', '1b', '13', '19'], laHum: '3d', laEnd: '23', puHit
   mgCd: [7, 6, 5], mgDmg: [18, 24, 30], mgN: 19, mgGap: [48, 36, 21],
   ric: [0, 2, 3],
   laDmg: [42, 52, 62], laE: 40, laUse: 4, laBack: [35, 25, 15], laPer: 256,
-  msCd: [31, 25, 19], msPair: 5, msLife: 10, msBox: [-96, 352, -64, 320], msDmg: 140, msV: 3, msAcc: 0.111, kg: 40,
+  msCd: [31, 25, 19], msN: 40, dry: '24', msLife: 10, msBox: [-96, 352, -64, 320], msDmg: 140, msV: 3, msAcc: 0.111, kg: 40,
   puSwing: 22, puCap: [20, 34, 40], puTab: [10, 12, 14, 16, 18, 20, 30, 40, 50, 60, 80, 100, 120, 140, 160, 180, 200, 240, 280, 320, 400], puV: 10, puAt: 10, puLife: [3, 5, 6],
   npCd: 17, npE: 40, npUse: 7, npBack: 8, npDmg: 600, npV: 8, npSp: [0, -0.78, 0.78] };
 //  mgN：弾倉 1 つで出る弾。原作の数え $005C は 40 から 2 ずつ減り、0 になる 20 回目は弾を出さずに込め直しへ移るので 19 発（$84:8726。検証 419.1。プ＋実。〔訂正 試作 458〕前は 20）
@@ -662,6 +662,8 @@ const VWPN = { se: ['40', '', '1b', '13', '19'], laHum: '3d', laEnd: '23', puHit
 //   傷は、線が敵の中を通る長さが laPer px·f たまるごとに威力 1 回分（光の束が物に与えるエネルギー。原作は 16 px おきの点が 16 f に 1 回ずつ当たりを見る。同じ量）
 //  PUNCH（検証 320.1。プ＋実）：殴っていない間、1 f に 1 ずつ puCap までたまり、押すと たまり÷2 番目の威力 puTab で殴って 0 に戻る。腕の動く puSwing f はたまらない。肩の puAt px 先から puV px／f で puLife f
 //  msBox・msLife（検証 130.1・348.3。プ）：ミサイルが消える画面の箱（$83:867B）。原作は時間では消えない。msLife（秒）は、画面を持たない試験の面のためだけの長さ。〔訂正 試作 373〕前は 3 秒で消え、箱を見なかった
+//  msN（検証 420 章。プ＋実）：MISSILE の弾の数。撃ち切りで、途中では増えない。ミッションの始めとやり直しで満ち、場面をまたいで持ち越す（$0060）。dry：残りが無い時に撃つと鳴る音（$84:8937、毎 f。プ＋実：vmisdry.py）。
+//   〔訂正 試作 460〕前は 1 回に 2 発（5 f おき）で、尽きなかった。2 発は、弾 1 つの処理の番地が 5 f 後に替わるのを、新しい弾と数えたまちがい（解析 73）
 //  MISSILE（検証 320.2。プ＋実）：慣性のある噴射（flyShot の 4）。L2・L3 は向きをすぐ的へ。L3 は当たった所に傷の雲（BLAST.ms）
 //  NAPALM（検証 316.1。プ＋実）：npCd f に 1 発、力を npUse 使い（0 以下になる時は撃てない）、npBack f に 1 戻る。縦に npSp px／f のずれが一巡りする。最初の敵 1 体で消える
 //  kg【案】：ミサイルと NAPALM の弾の重さ。傷は炸薬で、押す力と反動は 重さ×速さ（レイノスの擲弾 40.4 kg と同じくらい）
@@ -910,7 +912,7 @@ function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q)
 const L2SHIELD = { se: '08', plate: [[10, -15, 26, 1], [0, -3, 10, 5]].map(q => q.map(v => v * PXM)), kind: { SHIELD: [19, 5000], SHIELD_2: [20, 5000], SHIELD_3: [21, 5000] } };
 function l2Arms(slots, sh = 'SHIELD') { slots = slots || ['MG-120', 'MSL.45-A', 'SG-V20']; const ws = {}; for (const nm of slots) ws[nm] = Object.assign({ cd: 0, mag: L2WPN[nm].mag, res: L2WPN[nm].res, rel: 0 }, L2WPN[nm].fill ? { t: 0, on: false, hit: new Map() } : {}); return { kit: 'l2', slots, sh: { nm: sh, ar: L2SHIELD.kind[sh][0], hp: L2SHIELD.kind[sh][1] }, cur: 0, use: 0, ws, pf: false, pow: L2POW }; }   // 間・弾倉・込め直しは武器ごと（ws）
 // held：持ち越す分（今の武器・レベル・残り P）。無ければゲームの始め
-function valkenArms(held) { const h = held || { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }; return { kit: 'v', cur: h.cur, use: h.cur, lv: h.lv.slice(), p: h.p.slice(), mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laN: 0, laOn: false, laIn: new WeakMap(), ms2: -1, msN: 0, pu: Infinity, np: VWPN.npE, npN: 0, c: null, pf: false }; }
+function valkenArms(held) { const h = held || { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }; return { kit: 'v', cur: h.cur, use: h.cur, lv: h.lv.slice(), p: h.p.slice(), mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laN: 0, laOn: false, laIn: new WeakMap(), ms: VWPN.msN, msK: 0, pu: Infinity, np: VWPN.npE, npN: 0, c: null, pf: false }; }
 function armsNext(a, dir) { for (let i = 1; i <= 5; i++) { const k = (a.cur + i * (dir || 1) + 10) % 5; if (a.lv[k]) { a.cur = k; return k; } } return a.cur; }
 function armsPick(w, kind) { const m = w.m; if (kind === 'H') { const over = Math.floor(hpN(w) + 64) - 256; m.hp = Math.min(m.hpMax, m.hp + 64 * w.dmgJ); if (over > 0) gain(w, 10 * (over >> 4)); return; }   // H：耐久力 ＋64、上限 256。あふれた分は 16 ごとに 10 点（原作 $82:E167）。ほかは一式の決まり（KITS の pick。返す値は点）
   gain(w, kitOf(m).pick(m, kind) || 0); }
@@ -993,10 +995,9 @@ const KITS = {
     if (on) {   // レーザー
       for (const [en, len] of beamCast(w, m, fr, laserEnd(w), VWPN.art[k][L], a.laN - 1)) { if (en.inv) continue; const q = (a.laIn.get(en) || 0) + len / PXM * dt * 60; a.laIn.set(en, q % VWPN.laPer);
         if (q >= VWPN.laPer) { harmEn(w, en, VWPN.laDmg[L] * DMGJ / w.enJ); m.ev.push(['spark', en.x, en.y]); } } }
-    if (k === 2) {   // ミサイル：2 発（5 フレームおき）。反動はない（自分で飛ぶ）
-      const mis = () => { if (!shotRoom(w, true)) return; const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = pxf(VWPN.msV, PXM); w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.msLife, box: VWPN.msBox, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.msDmg, pm: L ? 6 : 4, h: m.aim, acc: VWPN.msAcc, seek: SEEK.v, k: a.msN++, kg: VWPN.kg, bl: L === 2 ? 'ms' : undefined }); m.ev.push('mg'); };
-      if (a.ms2 >= 0) { a.ms2 -= dt; if (a.ms2 < 0) mis(); }
-      if (inp.fire && a.cd < HALF_F && shotRoom(w, true)) { a.cd = VWPN.msCd[L] * F; mis(); seOut(m, VWPN.se[k]); a.ms2 = VWPN.msPair * F; } }
+    if (k === 2 && inp.fire && a.cd < HALF_F) {   // ミサイル：1 回に 1 発。反動はない（自分で飛ぶ）。残りが無ければ、押している間、撃てない音を頼み続ける
+      if (a.ms <= 0) { if (tick) seOut(m, VWPN.dry); }
+      else if (shotRoom(w, true)) { a.cd = VWPN.msCd[L] * F; a.ms--; const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = pxf(VWPN.msV, PXM); w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.msLife, box: VWPN.msBox, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.msDmg, pm: L ? 6 : 4, h: m.aim, acc: VWPN.msAcc, seek: SEEK.v, k: a.msK++, kg: VWPN.kg, bl: L === 2 ? 'ms' : undefined }); m.ev.push('mg'); seOut(m, VWPN.se[k]); } }
     if (tick && a.puT != null && ++a.puT === VWPN.puHit[0]) { a.puT = null; seOut(m, VWPN.puHit[1]); }
     if (k === 3 && press && a.cd < HALF_F) {   // パンチ：押すたびに 1 回。【案：腕は動かさず、短い当たりで表す】
       a.cd = VWPN.puSwing * F; const at = VWPN.puAt * PXM, g = gunDir(m, VWPN.flat[k]), ca = Math.cos(g), sa = Math.sin(g), v = pxf(VWPN.puV, PXM);
@@ -1004,8 +1005,8 @@ const KITS = {
     if (k === 4 && inp.fire && a.cd < HALF_F && a.np > VWPN.npUse && shotRoom(w, true)) { a.np -= VWPN.npUse; a.cd = VWPN.npCd * F; const v = pxf(VWPN.npV, PXM), p = VWPN.kg * v; m.rcv += p / P.gunM; m.ev.push('mg'); seOut(m, VWPN.se[k]);
       w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(m.aim) * v + m.vx, vy: Math.sin(m.aim) * v - pxf(VWPN.npSp[a.npN++ % 3], PXM) + m.vy, life: 3, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.npDmg, p, ric: VWPN.ric[L] }); }
     },
-    first: a => { a.cur = 4; armsNext(a, 1); }, next: a => { const k0 = a.cur; armsNext(a, 1); if (a.cur <= k0) { a.cur = k0; return true; } return false; }, name: a => VWPN.name[a.cur], off: a => VWPN.off[a.use], hum: a => a.laOn ? VWPN.laHum : '', take: a => { a.cd = VWPN.take[a.use] / 60; a.rel = 0; a.ms2 = -1; if (a.use === 3) a.pu = 0; }, flat: a => VWPN.flat[a.use], pose: a => a.use === 3 && a.cd > 0 && [VWPN.art[3][Math.max(1, a.lv[3]) - 1], VWPN.puSwing - a.cd * 60],   // pose：武器が上半身ごと絵を替えている間、[絵の名前, 何 f 目か]（PUNCH の腕。試作 427）
-    hud: (m, a) => VWPN.name[a.cur] + ' L' + a.lv[a.cur] + (a.lv[a.cur] >= 3 ? ' MAX' : ' あと P' + a.p[a.cur]) + (a.cur === 1 ? ' 力' + a.la : a.cur === 4 ? ' 力' + a.np : ''),
+    first: a => { a.cur = 4; armsNext(a, 1); }, next: a => { const k0 = a.cur; armsNext(a, 1); if (a.cur <= k0) { a.cur = k0; return true; } return false; }, name: a => VWPN.name[a.cur], off: a => VWPN.off[a.use], hum: a => a.laOn ? VWPN.laHum : '', take: a => { a.cd = VWPN.take[a.use] / 60; a.rel = 0; if (a.use === 3) a.pu = 0; }, flat: a => VWPN.flat[a.use], pose: a => a.use === 3 && a.cd > 0 && [VWPN.art[3][Math.max(1, a.lv[3]) - 1], VWPN.puSwing - a.cd * 60],   // pose：武器が上半身ごと絵を替えている間、[絵の名前, 何 f 目か]（PUNCH の腕。試作 427）
+    hud: (m, a) => VWPN.name[a.cur] + ' L' + a.lv[a.cur] + (a.lv[a.cur] >= 3 ? ' MAX' : ' あと P' + a.p[a.cur]) + (a.cur === 1 ? ' 力' + a.la : a.cur === 4 ? ' 力' + a.np : a.cur === 2 ? ammoHud({ mag: VWPN.msN }, { mag: a.ms }) : ''),
     //  アイテムを取ったとき（原作 $82:E18E〜）：P は今の武器の残りを 1 減らし、0 でレベルが上がる。残りが 0 の武器（育ち切った武器など）では 50 点。武器の箱は、持っていなければ L1 で持ち、持っていれば 100 点（返す値が点）
     pick: (m, kind) => { const a = m.wv; if (kind === 'P') { const k = a.cur; if (a.p[k] <= 0) return 50; if (--a.p[k] <= 0) { a.lv[k]++; a.p[k] = a.lv[k] >= 3 ? 0 : VWPN.need[k][a.lv[k] - 1]; } return; }
       if (typeof kind === 'number') { if (a.lv[kind]) return 100; a.lv[kind] = 1; } } } };
