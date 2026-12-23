@@ -36,11 +36,11 @@ run(6, '何もしない（無敵）', () => {}, 40, true);
 run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.duel && s.duel.w && !s.duel.inv && s.clock > 1748 + 300) { s.duel.hp = 0; S.felled(w, s.duel); } }, 45, true);
 { const r = run(6, '置いたまま 30 秒（被弾あり）', () => {}, 30, false); const e = r.s.duel; console.log('  敵の位置（地図の px）' + (e ? Math.round(r.s.mx(e.x)) + ',' + Math.round(r.s.my(e.y)) : 'なし') + '、自機 ' + Math.round(r.s.mx(r.w.m.x))); }
 // 一騎打ちの敵の操縦者（検証 91。試作 270）：表の 4 組を選び続ける・跳び始めは自機の横 32 px 未満・落とす物は時計の 64 f ごと、武器の弾は動き出しから 5・165・177・337・349… f（表 $83:BC0F。検証 437.3。試作 475）
-{ const w = play('v:6'), m = w.m, s = w.st; w.ghost = 1; const picks = {}, jd = [], flies = [], clk = [], gun = []; let air = 0, fl = 0, seen = new Set();
+{ const w = play('v:6'), m = w.m, s = w.st; w.ghost = 1; const picks = {}, jd = [], flies = [], clk = [], gun = []; let air = 0, fl = 0, go = 0, seen = new Set();
   for (let t = 0; t < 120; t += dt) { m.hp = m.hpMax; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); const e = s.duel; if (!e || !e.w || e.hp <= 0) continue; picks[e.ph] = 1;
-    const a = S.inAir(e.w.m); if (a && !air && e.ph !== 'enter' && e.w.m.vy > 0 /* 坂で足が浮いただけの時は跳びでない */) jd.push(Math.round(Math.abs(s.mx(m.x) - s.mx(e.x)))); if (a) fl++; else if (air) { flies.push(Math.round(fl / 4)); fl = 0; } air = a;
+    const a = S.inAir(e.w.m); const g = e.w.m.jump; if (g && !go && !a && e.ph !== 'enter') /* 操縦者が跳ぶと決めた時。決めてから見るまでに 1〜2 px 進む */ jd.push(Math.round(Math.abs(s.mx(m.x) - s.mx(e.x)))); go = g; if (a) fl++; else if (air) { flies.push(Math.round(fl / 4)); fl = 0; } air = a;
     for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); (q.mv === 'drop6' ? clk : gun).push(s.clock); } }
-  const ok = jd.length >= 1 && jd.every(d => d < 40) && clk.length >= 2 && clk.every(c => c % 64 === 0) && gun.length >= 2 && gun.every(c => [5, 165].includes((c - 1748) % 172)) && picks.enter && picks.me && picks.side && picks.stand;
+  const ok = jd.length >= 1 && jd.every(d => d <= 34) && clk.length >= 2 && clk.every(c => c % 64 === 0) && gun.length >= 2 && gun.every(c => [5, 165].includes((c - 1748) % 172)) && picks.enter && picks.me && picks.side && picks.stand;
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 6 の一騎打ちの敵（120 秒。空中の長さは物理で決まる。原作は跳んで地面に戻るまで 165〜166 f）：跳び始めの横の差 ' + jd.join('・') + ' px、空中 ' + flies.join('・') + ' f、選んだ状態 ' + Object.keys(picks).join('・') + '、落とす物の時計 ' + clk.slice(0, 6).join('・') + '、武器の弾の時計 ' + gun.slice(0, 4).join('・') + (ok ? '' : '（違う）')); if (!ok) process.exitCode = 1; }
 // 一騎打ちの敵が跳ぶ高さ（検証 429.1。試作 468）：原作 106 px・画面の縦の最小 62。自機をいつも敵の真下に置いてすぐ跳ばせ、同じ高さに降りた 3 回を測る（甲板は坂なので、違う高さに降りると長さが変わる）。長さは空の時間 κ の分だけ延びる（166 ÷ 0.79 ＝ 210 f）
 { const w = play('v:6'), s = w.st, out = []; w.ghost = 1; let u = null;

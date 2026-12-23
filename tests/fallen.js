@@ -10,4 +10,9 @@ const trial = up => { S.setSolids([[-1e4, 1e4, 0, -50]]); const w = S.newWorld()
 const a = trial(0), b = trial(40);
 say(a.lie > 0 && a.lieCall === 0 && a.stood, '床で倒れた機体：倒れている ' + a.lie + ' 刻みの間に操縦を呼んだ回数 ' + a.lieCall + '、起き上がった ' + (a.stood ? 'はい' : 'いいえ'));
 say(b.air > 20, '宙で傾いた機体：床に着く前に操縦を呼んだ回数 ' + b.air);
+// 胴が立ったまま床に座りこんだ機体も、起き上がる（設計の見直し 120）：足を前か後ろへ投げ出して、腰を床に置く
+for (const set of ['valken', 'suit', 'lysuit', 'l2']) for (const d of [1, -1]) { S.setSolids([[-1e4, 1e4, 0, -50]]); const w = S.newWorld(S.PSETS[set]), m = w.m; m.y = -m.P.box[1]; m.vx = m.vy = m.om = m.th = 0;
+  for (const f of m.feet) Object.assign(f, { st: 'AIR', x: m.x + d * 1.2, y: 0, mass: true, px: m.x + d * 1.2, py: 0, pvx: 0, pvy: 0, L: m.P.lAir, phi: d * 0.8, om: 0 });
+  let up = 0; for (let i = 1; i <= 960 && !up; i++) { S.step(w, { aimX: 400, aimY: 5 }, 1 / 240); if (!(m.getup > 0) && m.feet.every(f => f.st === 'ST')) up = i; }
+  say(up > 0, set + '：床に座りこんだ形（足は' + (d > 0 ? '前' : '後ろ') + '）から立つまで ' + (up / 240).toFixed(2) + ' 秒'); }
 process.exit(bad ? 1 : 0);
