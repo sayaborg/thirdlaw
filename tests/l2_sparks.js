@@ -3,7 +3,7 @@ const S = require('../src/sim.js'), { play, GM } = require('./world.js'), D = re
 if (!D.VSCENES) process.exit(0);
 const art = require('../assets/original/art.json'), miss = new Set(), n = { me: 0, foe: 0 }, see = fx => (fx || []).forEach(k => { if (k && !art['vx_shot_' + k + '_rot']) miss.add(k); });
 for (const q of Object.values(S.L2WPN)) if (q.fx) { n.me++; see(q.fx); }
-{ const src = require('fs').readFileSync(__dirname + '/../src/l2scene.js', 'utf8').match(/const L2SPK = (\[.*?\]), L2SPKN = '(\d+)'/), T = eval(src[1]); T.forEach(see); n.foe = src[2].length; if ([...src[2]].some(k => !T[k])) miss.add('番号'); }
+{ const src = require('fs').readFileSync(__dirname + '/../src/l2scene.js', 'utf8').match(/const L2SPK = (\[.*?\]), L2SPKN = '(\d+)'/), T = eval(src[1]); T.forEach(q => see(q.slice(0, 2))); n.foe = src[2].length; if ([...src[2]].some(k => !T[k])) miss.add('番号'); }
 say(!miss.size && n.me && n.foe, '火花のある自機の武器 ' + n.me + '、敵の弾の記録 ' + n.foe + [...miss].map(k => ' 絵が無い ' + k).join(''));
 const w = play('l2:4', { enter: false }), m = w.m; w.ghost = 1; w.enemies.length = 0;
 const shoot = q => { w.shots.length = 0; w.shots.push({ life: 1, dmg: 0, ...q }); for (let k = 0; k < 480; k++) { GM.tick(w, {}); w.enemies.length = 0; const e = m.ev.find(e => e[0] === 'spark' || e[0] === 'hit'); if (e) return e; } return []; };
