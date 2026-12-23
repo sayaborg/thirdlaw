@@ -1,0 +1,24 @@
+// 音の番号と曲（検証 401 章。試作 439）：武器ごとに撃って、出る音の番号を原作の測った表と比べる。番号と曲の名前のファイルがそろっているかも見る。node tests/sounds.js
+const S = require('../src/sim.js'), fs = require('fs'), path = require('path'), { play, GM } = require('./world.js'), PER = Math.round(1 / 60 / GM.DT);
+const say = (ok, t) => { console.log((ok ? '✓ ' : '✗ ') + t); if (!ok) process.exitCode = 1; };
+const used = { v: new Set(), l: new Set(), l2: new Set() }, root = path.join(__dirname, '..', 'assets', 'original', 'sound');
+// 撃つ：press f だけ押し、n f のあいだに出た音 [f, 番号] と、鳴り続けた音 hum
+const shoot = (stage, arms, press, n = 60) => { const w = play(stage, { enter: false }), m = w.m, g = w.game; w.ghost = 1; w.enemies.length = 0; if (w.st && w.st.todo) w.st.todo.forEach(t => { t.done = 1; }); m.wv = arms(m.wv) || m.wv; const out = []; let hum = '';
+  for (let f = 0; f < n; f++) for (let k = 0; k < PER; k++) { GM.tick(w, { fire: f < press, mx: 0, aimX: m.x + 50, aimY: m.y }); for (const e of m.ev) if (e[0] === 'se') { out.push([f, e[1]]); used[g].add(e[1]); } hum = S.kitOf(m).hum && S.kitOf(m).hum(m.wv) || hum; }
+  if (hum) used[g].add(hum); return { ids: [...new Set(out.map(q => q[1]))].join('・'), at: out.map(q => q[0]), hum }; };
+{ const want = ['40', '23', '1b', '13・36', '19'], got = want.map((_, k) => shoot('v:3', a => { a.lv = a.lv.map(() => 1); a.cur = a.use = k; }, 30));
+  say(got.every((r, k) => r.ids === want[k]) && got[1].hum === '3d' && [3, 4].includes(got[3].at[1] - got[3].at[0]) /* 4 f（拍の境で 3.75） */ && got[2].at.length <= 2, 'ヴァルケン：' + got.map((r, k) => S.VWPN.name[k] + ' ' + r.ids + (r.hum ? '（光る間 ' + r.hum + '）' : '')).join('、')); }
+{ const want = [, '01', '01', '01', '01', '04', '04', '04', '04', '04', '04', '09', '09', '04', '04'], got = want.map((_, id) => shoot('l:1', () => S.leynosArms([id]), 30));
+  say(want.every((v, k) => got[k].ids === v), 'レイノス：' + want.map((_, k) => S.LWPN.name[k] + ' ' + got[k].ids).filter(Boolean).join('、')); }
+{ const want = { 'MG-100': '90', 'GG-5714': '89', 'SG-V20': '8f', 'ASR-15': '8e', 'PR-AT2': '8d', 'NPM-310': '8c', 'GL-3B': '8b', PUNCH: 'a4', SCREEN: '82', 'MSL.45-A': '' }, got = {}; for (const nm in want) got[nm] = shoot('l2:1', () => S.l2Arms([nm]), 30).ids; const la = shoot('l2:1', () => S.l2Arms(['L-10000']), 60);
+  say(Object.keys(want).every(k => got[k] === want[k]) && la.hum === '74' && !la.ids, 'レイノス2：' + Object.entries(got).map(q => q[0] + ' ' + (q[1] || '無し')).join('、') + '、L-10000 は光る間 ' + la.hum); }
+if (fs.existsSync(root)) {   // ファイル：武器・爆発の行と、画面の表 SND の番号、src/ に書いた曲の名前
+  const files = new Set(fs.readdirSync(root, { recursive: true }).map(f => path.basename(f, '.mp3'))), src = fs.readdirSync(path.join(__dirname, '../src')).map(f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')).join('\n');
+  for (const q of S.VWPN.se) if (q) used.v.add(q); for (const q of [...S.LWPN.se, ...S.LWPN.seH]) if (q) used.l.add(q); for (const k in S.L2WPN) if (S.L2WPN[k].se) used.l2.add(S.L2WPN[k].se); used.v.add('69'); used.l2.add('08');
+  const snd = src.slice(src.indexOf('SND = {'), src.indexOf('seBuf = {}')); for (const g of ['v', 'l', 'l2']) for (const q of (snd.match(new RegExp('\\b' + g + ': \\{([^}]*)\\}')) || [, ''])[1].matchAll(/'([0-9a-f]{2})'/g)) used[g].add(q[1]);
+  const songs = [...new Set([...src.matchAll(/'((?:v_sc\d|l_\d|l2_[mt]\d)\w*)'/g)].map(q => q[1]))], tr = [0, 1, 2, 3, 4].map(k => 'l2_t' + (10 + k));
+  const miss = [...Object.entries(used).flatMap(([g, u]) => [...u].map(n => g + '_se' + n)), ...songs, ...tr].filter(f => !files.has(f));
+  say(!miss.length && songs.length > 6, '音 ' + Object.values(used).reduce((a, u) => a + u.size, 0) + ' 個と、途中で替わる曲 ' + (songs.length + 5) + ' 曲のファイルがそろう' + (miss.length ? '：無い物 ' + miss.join(' ') : '')); }
+{ const B = w => GM.STAGES[w.stage].bgm(w), run = (w, n) => { w.ghost = 1; for (let f = 0; f < n * PER; f++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); } return B(w); };   // 途中で替わる曲（検証 401.4）
+  const a = play('l2:3', { enter: false }), a1 = run(a, 700); a.st.foe && (a.st.foe.hp = 0); const a2 = run(a, 5); const b = play('v:8', { enter: false }), b0 = B(b); b.st.clock = 2162; const b1 = run(b, 6);
+  say(a1 === 'l2_t10' && a2 === 'l2_t03' && b0 === 'v_sc08' && b1 === 'v_sc03', '曲：試合 1 人目 ' + a1 + ' → 勝つと ' + a2 + '、場面 8 は ' + b0 + ' → 残り 2160 f で ' + b1); }

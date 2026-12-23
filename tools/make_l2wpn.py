@@ -61,10 +61,14 @@ def s8(v): return v - 256 if v >= 128 else v
 def mode(xs): return Counter(xs).most_common(1)[0][0] if xs else None
 def sgn(p): return p - 65536 if p >= 32768 else p
 def fmt(x): return ("'%s'" % x) if isinstance(x, str) else ('%.5f' % x).rstrip('0').rstrip('.') if isinstance(x, float) else str(x)
+# 撃つ音の番号（武器の名前の頭ごと。撃って、音の頼みを見た。検証 401.1・試作 439。実）。誘導弾（MSL・RL）は撃っても音の頼みが無い。レーザーは線が出ている間、鳴り続ける
+SE = {'PUNCH': 'a4', 'G-SONIC': '90', 'G-SHOT': '8d', 'SCREEN': '82', 'MG': '90', 'GG': '89', 'SG': '8f', 'ASR': '8e', 'PR': '8d', 'L-': '74', 'NPM': '8c', 'G-VIPER': '8c', 'A1': '8b', 'C1': '8b', 'C2': '8b', 'D4': '8b', 'GL': '8b'}
 def line(k, o):
-    keys = ['k', 'z', 'iA', 'hold', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'bd', 'kr', 'sp', 'grp', 'back']
+    nm = NAME.get(k, F[str(k)]['name']); se = next((v for q, v in SE.items() if nm.startswith(q)), None)
+    if se: o['se'] = se
+    keys = ['k', 'se', 'z', 'iA', 'hold', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'bd', 'kr', 'sp', 'grp', 'back']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
-    return "  '%s': { %s }," % (NAME.get(k, F[str(k)]['name']), body)
+    return "  '%s': { %s }," % (nm, body)
 def row(k):
     w = R[str(k)]; b = b''.join(struct.pack('>H', v) for v in w)
     if b[1] == 5: return line(k, {'k': 'pu', 'cd': 36, 'mag': w[4], 'fill': w[9] / 2816, 'pow': w[13] * w[9] / 2816, 'res': 0, 'rel': 0, 'v': 3.2, 'life': 18, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 8]]})

@@ -176,8 +176,9 @@
   const l2Kill = (w, n) => n + (w.m.aimLock ? 0 : Math.floor(n / L2KILL.div));
   // 跳ぶ（R9 $060A6818〜・R21 $060A3C80 の跳ぶ。値 J は R9.jump（〔設計の見直し 36〕R21 は humStep の行 HUM.r21 へ移した。前は R21J でこの道具を借りていた）。検証 17.4・82 章）：e.r9 の頭が跳ぶ段なら 1 f 進めて true。段は jump → しゃがむ crouch f → leap → up → air（乱数）→ down → 着き（stay：重い／軽い）→ then（R9 は 'after'、R21 は無し）
   //  〔設計の見直し 38〕上の跳ぶの道具 l2jump は、R9 も人型の決まり humStep の行（HUM.r9＝HUM.d3）にしたので消した。上の注は記録として残す
-  const L2K = (s, h, par) => { const r = (s.d.l2 && s.d.l2.kill[h]) || [], v = (par || 0) & 255, q = r.find(x => x[0] === v) || r.find(x => x[0] == null); return { pts: q ? q[1] || 0 : 0, glw: q ? q[2] || 0 : 0, ...(L2BIG.includes(h) ? { fell: 'l2big' } : null) }; };
-  const L2BIG = ['r3', 'r4', 'gate'];   // 倒れると大爆発になる種類（飛ぶ艇 $060A0850・門 $060A4308。検証 398.3。プ＋実）。ほかは爆発 1 つ（作品の欄 fell）
+  const L2K = (s, h, par) => { const r = (s.d.l2 && s.d.l2.kill[h]) || [], v = (par || 0) & 255, q = r.find(x => x[0] === v) || r.find(x => x[0] == null); return { pts: q ? q[1] || 0 : 0, glw: q ? q[2] || 0 : 0, ...(L2FELL[h] ? { fell: L2FELL[h] } : null) }; };
+  // 倒れた時の爆発の組（sim.js の BLASTS）。l2big：大爆発（飛ぶ艇 $060A0850・門 $060A4308。検証 398.3。プ＋実）。L2STAY：爆発のあと、その場で続けて爆発する（$06034EFC。検証 402.1。プ、r2 は実も）。ほかは爆発 1 つ（作品の欄 fell）
+  const L2STAY = ['one', 'l2die'], L2FELL = { r3: 'l2big', r4: 'l2big', gate: 'l2big', r2: L2STAY, r9: L2STAY, r21: L2STAY, r16: ['l2big', 'l2die'] };
   const L2E = (s, w, o, a) => { const x = s.X(o[0]), g = A.groundAt(x, s.Y(o[1] - 40)), hv = o[3] >= 1000; const e = Object.assign({ type: 'suit', x, y: g < -1e8 ? s.Y(o[1]) : g, hp: o[3], hp0: o[3], k7: 50, age: 0, pilot: P7[50], cd: 30 + Math.floor(rnd(s) * 60), hv, h: o[7] || '', par: o[8] || 0 }, L2K(s, o[7], o[8]), hv ? { col: '#7a6a4a' } : null, o[7] === 'r1' ? ((s.gl || 3) >= 4 ? { k7: 51, pset: 'l2r1', pilot: P2.l2w4, hp: R1B.hp, hp0: R1B.hp, h: 'r1b' } : { k7: 51, pset: 'l2r1', pilot: P2.l2w }) : o[7] === 'r2' ? { k7: 52, pset: 'l2r2', pilot: P2.l2hv } : null, a); if (w.enArms && (e.k7 === 51 || e.k7 === 52)) e.arms = A.l2Arms();   /* 一式の武器（試作 191）：歩く機体と強い機体は MG-120 */
     s.act.push(e); w.enemies.push(e); return e; };
   // 撃たれる箱（原作の行 [横の左, 幅, 縦の上, 高さ] px。位置から、縦は下が＋、右を向いた形。2 つの数だけなら ±幅・±高さ。検証 339・340.3・341.4。プ、大きい車と R16 などは実も）〔試作 367〕：
@@ -294,7 +295,9 @@
   // 演出 $06032918(n)（検証 276。プ）：n 0 寄る（576）・1 引く（128）・2 等倍に戻す（256）・3 は印を消す・4 は印を立てる（0 も立てる。印は s.zMark＝原作 $060FB7FE のビット 7）。自機がやられている時は任務 3 のほかでは働かない。
   //  どの任務も勝ちは「0 → 会話 → 1」で終わる（試作は勝った拍に 0、会話が閉じたら 1。下の結果の所）。任務 3 の試合は 1 組ごとに 0（勝った拍）→ 2（次の試合が始まる時【推定：段の中の拍は読んでいない】）→ 3。
   //  〔試作 329〕前は勝った時の 0 だけだった
-  const l2fx = (s, w, n) => { if (w.m.hp <= 0 && s.n !== 23) return; if (n <= 2) l2zoom(s, n); if (n !== 1 && n !== 2) s.zMark = n !== 3; };
+  // 戦いの途中で替わる曲（検証 401.4。プ＋実）：l2_t の番号は CD のトラック。試合は 1 人目から 10〜14、演出 0（試合・任務の勝ち）は 3、最後の敵は任務 1 と同じ曲
+  const L2SONG = { duel: k => 'l2_t' + (10 + k), won: 'l2_t03', boss: 'l2_m1' };
+  const l2fx = (s, w, n) => { if (n === 0) s.song = L2SONG.won; if (w.m.hp <= 0 && s.n !== 23) return; if (n <= 2) l2zoom(s, n); if (n !== 1 && n !== 2) s.zMark = n !== 3; };
   const wpnZoom = (s, w) => { const m = w.m, K = A.kitOf(m), z = K.zoom && K.zoom(m.wv); if (z && !s.zMark && m.hp > 0) s.zt = z; };   // 選んでいる武器の倍率（上の訂正 試作 344）
   const zoomStep = s => { const d = s.zt - s.z; if (!d) return; s.z += Math.sign(d) * Math.min(Math.abs(d), Math.max(1, Math.floor(Math.abs(d) / L2CAM.ease))); l2view(s); };
   const l2cam = w => { const s = w.st, m = w.m, k = s.k, foot = Math.max(...m.feet.map(f => s.my(f.y)));
@@ -490,8 +493,8 @@
   //   組の間（検証 31 章。プ）：撃ち終わると印で 2 つを交互に選ぶ。待つ (乱数 & 127)＋53 f（向いている方へ滑る：原作は 1 f に 2/16 px ずつ 3 px／f まで）と、歩く ((乱数 & 3)＋1)×60 f（自機の側へ。原作 12/16 px／f）。どちらも毎 f 1/128 で跳ぶ。尽きたら撃つ。
   //   〔試作 340〕今は足の段の行 HUM.d2（下）。前は「試作は人型の機体の物理で動かす（操縦者 P2.duel2。滑るのはダッシュの入力。速さを原作に合わせるのは段階 4・5）」。〔訂正 試作 241〕前は組の間を「実測 145〜289 f の一様な乱数【推定】」とし、動きは歩く機体の共通の操縦者だった。始めは待つ側から【推定】。撃つ前の絵のこまの分は入れていない（前は未確認。〔訂正 試作 340〕検証 230：滑りの終わりの 11 拍の止まり（$060A4A30）と、跳ぶ構え 19・着地 8／18 を HUM.d2 に入れた）
   //  3 人目：284 f おきに 1 発（$060391F0、10 px／f）。4 人目：14 f おきにまっすぐの誘導弾（曲がる間 −6 → 6 px／f）を 6 発、1 回り 194 f（実）。5 人目：32 f おきに 1 発（$06039290、16 px／f）。動きの中で撃つ弾（3 人目 21C4、4 人目 64F4・6430、5 人目の跳ぶ動きの中）は段階 4
-  const R12 = [{ hum: 'd1', ...R14GUN[2], h: 'r14' }, { hum: 'd2', h: 'r2', turn: GLT.r2.turn, lim: L2LIM.duel2, rec: '06039218', burst: [-12, 7, 32, 8] }, { hum: 'd3', ...R9.gun, msl: { ...R9.gun.msl, n: 6 } },
-    { hum: 'd4', ...GLT.d4, every: 14, line: GLT.d4.msl, pw: MSLPW.duel4, msl: null, at: [16, 4], lim: [-168, 168], toss: 1, hov: GLT.d4.hov }, { hum: 'd5', ...GLT.d5, arFire: 33, every: 32, rec: '06039290', at: [12, 1], lim: [-240, 204] }];   // h：種類の名前（遠くで消えた時の罰点の表 L2PEN.m を引く鍵 e.hk。〔試作 342〕前は試合の相手が番地を持たず、表の 23 の行が働いていなかった）。hum：足の段の行（下の HUM.d1〜d5。〔試作 340〕前は 2 人目だけ操縦者 P2.duel2）。1 人目の銃は R14 の銃そのもの（型 2 の行。検証 203・204・207）。
+  const R12 = [{ hum: 'd1', fell: L2STAY, ...R14GUN[2], h: 'r14' }, { hum: 'd2', h: 'r2', turn: GLT.r2.turn, lim: L2LIM.duel2, rec: '06039218', burst: [-12, 7, 32, 8] }, { hum: 'd3', ...R9.gun, msl: { ...R9.gun.msl, n: 6 } },
+    { hum: 'd4', ...GLT.d4, every: 14, line: GLT.d4.msl, pw: MSLPW.duel4, msl: null, at: [16, 4], lim: [-168, 168], toss: 1, hov: GLT.d4.hov }, { hum: 'd5', fell: L2STAY, ...GLT.d5, arFire: 33, every: 32, rec: '06039290', at: [12, 1], lim: [-240, 204] }];   // h：種類の名前（遠くで消えた時の罰点の表 L2PEN.m を引く鍵 e.hk。〔試作 342〕前は試合の相手が番地を持たず、表の 23 の行が働いていなかった）。hum：足の段の行（下の HUM.d1〜d5。〔試作 340〕前は 2 人目だけ操縦者 P2.duel2）。1 人目の銃は R14 の銃そのもの（型 2 の行。検証 203・204・207）。
   //  3 人目（検証 222）：cool＝撃った時に足の段の数え q.cool に入れる値（撃ってから 123 拍は近くの打撃をしない）。msl＝2 つ目の銃（every 拍ごとに誘導弾 n 発をいっしょに。足もとから前 at[0]・上 at[1] px。威力は 1 人目と同じ 528＝MSLPW.r14。実の間 603 f）
   //   近くの段（足の段 near）の間は、銃も 2 つ目の銃も数えを進めない（原作 $060A1D74。数えは e.gt）
   //  〔訂正 試作 365〕検証 332.3（プ＋実）：3〜5 人目と任務 2 の最後の敵の銃は同じ形の係で、行だけが違う：待つ wait＋1 f → 撃つ段 len＋1 f（始めと every f おきに 1 発）→ 切りかえ 2 f（撃つ回り l2cyc）。
@@ -1073,7 +1076,7 @@
   //  up（位置＝足もとから箱の真ん中まで）、gun（足と別の銃の行 AGUN）、spin（絵を砲の向き q.gun に回す。絵の角は物の欄 artAng）、idle（考える処理を呼ばない印）、far（遠くで消える印のビット。無ければ L2MINEGO×256）
   //  箱：〔試作 366〕R28 は横 ±8・足もとから 1〜39 px 上（表 $060ABA94）、R31 は ±16・±8（$060AEAA0）、R33 は ±16・±16（$060A84CC）。プ。前は【仮】で R28 ±8・±12、R31 ±14・±8
   //  R33 は始めの艦の砲台（任務 5 $060A822C・任務 6 $060AEBF8。検証 334.1。プ＋実）：動かず、撃つだけ。遠くで消える印は添え値の下のバイトのビット 0（$060A830E。7 つとも立っている）
-  const L2MINE = { r28: { dp: 600, box: L2MAN, go: r28Step, gun: AGUN.r28, idle: e => e.par >> 8 === 1 }, r31: { dp: 0, box: [16, 8], go: r31Step }, r33: { dp: 0, box: [16, 16], far: 1, gun: AGUN.r33, spin: 1 } };
+  const L2MINE = { r28: { fell: L2STAY, dp: 600, box: L2MAN, go: r28Step, gun: AGUN.r28, idle: e => e.par >> 8 === 1 }, r31: { dp: 0, box: [16, 8], go: r31Step }, r33: { dp: 0, box: [16, 16], far: 1, gun: AGUN.r33, spin: 1 } };
   L2MINE.r26 = { dp: 0, box: L2MAN, go: humStep, hum: HUM.r26, full: 1 };   // 任務 1 の R27・任務 2 の R26・任務 4 の R30（同じ処理。番地のずれだけ。46 章）
   L2MINE.r32 = { dp: 1000, box: L2MAN, go: humStep, hum: HUM.r32 };   // 任務 6 の R32（耐久力 300、倒れると罰点 ＋1000。収め方は R28 と同じ置き場の印。140.2）
   const mineHit = (w, a) => { for (const q of w.shots) if (!q.own && q.life > 0 && A.hitEn(a, q.x, q.y)) { a.hp -= q.pw ? A.shotDmg(q, A.armOf(w, a)) : q.dmg || 0; q.life = 0; } };   // 敵の弾が味方に当たる：記録の威力を味方の装甲で（近・中・遠は出てからのフレーム数）
@@ -1081,7 +1084,7 @@
     if (K.hum) humMk(e, K.hum);   // 人型の味方は物理の機体（位置は胴の中心。配置は足もと）
     s.mine.push(e); s.mineN++; w.enemies.push(e); return e; };
   const mineStep = (s, w, a) => { const K = L2MINE[a.h], T = L2TIE.by[a.h]; if (K.full) a.hp = a.hp0; if ((T && T.all) || !(a.par & (K.far || L2MINEGO << 8))) l2tie(s, a); else if (l2far(s, a)) { a.hp = 0; a.gone = 1; return; }
-    mineHit(w, a); if (a.hp <= 0) { w.m.ev.push(['boom', a.x, a.y]); l2pen(s, a.dp); return; } if (a.go) a.go(s, w, a); if (K.gun && !(K.idle && K.idle(a))) { if (!K.gun.level) allyPick(s, a, a, K.gun); allyGun(s, w, a, a, K.gun, a.f || 1); } if (K.spin) a.artAng = -(a.gun || 0) / 512 * Math.PI; a.age++; };
+    mineHit(w, a); if (a.hp <= 0) { A.blastAdd(w, K.fell || 'one', a.x, a.y); l2pen(s, a.dp); return; } if (a.go) a.go(s, w, a); if (K.gun && !(K.idle && K.idle(a))) { if (!K.gun.level) allyPick(s, a, a, K.gun); allyGun(s, w, a, a, K.gun, a.f || 1); } if (K.spin) a.artAng = -(a.gun || 0) / 512 * Math.PI; a.age++; };
   // 任務 6 の人型 R21 の会話と時計（検証 49 章。プ＋実）：分かれは置き場の添え値（任務 6 は $0107）で決まる。見つけた時の会話は添え値の下 4 ビット（7）。
   //  添え値の上のバイトのビット 0（late）が 0 の時だけ、出てから時計（61 f ごとに 1）が 60 で会話 10 と罰点 ＋1000、倒されると会話 11 と $2FFC4A に ＋7500（〔訂正 試作 248〕前は「EP ＋7500」。$2FFC4A は画面に出ない数で意味は不明。検証 56.1）。立っていれば倒されて会話 8 だけ。
   //  任務 6 の R21 は立っているので、試作は会話 7・8 だけを出す（時計の分かれは原作でも働かない）。上のバイトのビット 0 と $002FFC02 のビット 4 がともに立つと見つけた時の会話は 13（その印は試作に無い【未】→ w.carry.flag.late3 と R21T.late で入っている。検証 217.1）。
@@ -1146,7 +1149,7 @@
     24: { escort: [3211, 3764], win: 'seq', seq: [[{ if: { cx: 15104, none: 1, big: 1 }, talk: 4, stop: 1 }, { if: { calm: 1 }, to: [[0, 14592, 7]], zone: 1 }, { if: { idle: [7], none: 1, big: 1 }, talk: 5, win: 1 }]] },   // 〔設計の見直し 50〕会話 4 の終わりを待って左を寄せる（$06037D54。検証 70.1・70.2）。前は同じ拍に寄せていた   // 〔訂正 試作 321〕勝ちは 2 段目（$06037D84：左の限界を寄せ終え、敵の枠の生きている数が 0、大きい車（物 17）が生きている → 会話 5・任務の終わり。検証 271.1）。前は「大きい車が着いたら勝ち」（win 'escort'）だったが、着くのは負けの道（下の R13.big）   // 合流の所（前の 3 つ目の 1600 は 1 台にまとめていた頃の耐久力。試作 224 で 6 台にした：R13）。段（$06037CE4・$06037D54。検証 60.4）：物 17 が生きていて中心 15104 以上で敵が 0 → 会話 4、表を止め、会話のあと左を 14592 へ（試作は会話の長さを持たないので同じ拍に寄せる【推定】。〔試作 255〕そのあと区域を読み直す（$0602F9D4。place_zones.json の "4"：k0＝14592、組 15104 に戦車 $060A4190 が 6 つ。検証 70 章。前は【未】で入れていなかった））
     25: { win: 'seq', seq: [[{ if: { cx: 9904, none: 1 }, to: [[0, 6144, 8]], talk: 4, mark: [['a9', { left: 1 }]] }, { if: { cxLt: 9440 }, talk: 5, stop: 1, zone: 1 }, { if: { cxLt: 6480, none: 1 }, to: [[0, 5632, 7]] },
       { if: { talk: [1] }, to: [[1, 6656, 8]], stop: 1 }, { if: { none: 1 }, to: [[0, 1024, 7]], talk: 12, stop: 0 }, { if: { talk: [7] } }, { if: { idle: [7] }, to: [[2, 512, 7], [3, 2048, 8]] },
-      { if: { talk: [13] } }, { if: { cxLt: 2240 }, to: [[1, 2560, 7]], boss: { dx: -480, hp: 10000, par: 1 }, clk0: 1 }, { if: { clk: 15 }, talk: 14 }, { if: { none: 1 }, talk: 17, win: 1 }],
+      { if: { talk: [13] } }, { if: { cxLt: 2240 }, to: [[1, 2560, 7]], boss: { dx: -480, hp: 10000, par: 1 }, clk0: 1, song: 'boss' }, { if: { clk: 15 }, talk: 14 }, { if: { none: 1 }, talk: 17, win: 1 }],
       [{ if: { talk: [1] }, clk0: 1 }, { if: { clk: 15, unflag: 'late3' }, talk: 9 }, { if: { clk: 30 }, talk: 8 }]] },
     //  任務 5（$0603793C〜。検証 60.2・65・66。プ＋実）：右へ進んで敵を倒すと左の限界を寄せ、左へ戻る面。中心が 9440 未満で会話 5、2 つ目の区域を読みこむ（原作は読みこみに 105 f、再開まで 202 f。試作は待たない）。
     //   会話 1＝区域 2 の人型（鍵 6128、添え値 1）を見つけた時、7＝置き場の命令 −10、13＝種類 13（L2GEN）の時間切れ。最後の敵（耐久力 10000）は中心の横 −480 に出て、敵が 0 で会話 17、任務の終わり。
@@ -1154,7 +1157,7 @@
     //  〔訂正 試作 253〕前は「右の端まで進み、敵がいなくなると最後の敵（耐久力 10000）が出る。倒すと終わり」（欄 late・lateClear。解析 15）。原作は右から左へ戻る面で、段階の処理が進める
     26: { win: 'drop', seq: [[{ if: { cx: 5120 }, mark: [['a12', { rel: 1 }]] }, { if: { cx: 5120, none: 1 }, to: [[1, 8192, 8]] }, { if: { cx: 7488 }, to: [[0, 7168, 7]], grav: 1 }, { if: { idle: [7] }, route: [1024, 1536] },
       ...[[7872, 9216, 7680], [8896, 10240, 8704], [9920, 11264, 9728], [10944, 11776, 10752]].map(q => ({ if: { idle: [8, 9], beats: 600, cx: q[0] }, to: [[1, q[1], 8], [0, q[2], 9]] })),   // 区画ごとに右と左を組で（10 秒たってから次を開ける。物の番号 8 右・9 左は【推定】）
-      { if: { cx: 11456, cy: 1760, idle: [7] }, to: [[2, 1536, 7], [3, 3072, 8]], mark: [['a9', { rel: 1 }], ['a12', { rel: 1 }]] }, { if: { idle: [7] }, to: [[1, 14336, 7]] }, { if: { talk: [7, 13] }, to: [[0, 12032, 8]] },   // 11456 px の段（$060376C0）：上下の限界と、味方 9〜18 を放す（物＋50 に 1。検証 264.2。〔設計の見直し 50〕前は限界だけ）。「物 7 が空」は原作の手伝いの枠（r7 の ＋40）の空き   // 会話 7・13＝人型 R21 を見つけた
+      { if: { cx: 11456, cy: 1760, idle: [7] }, to: [[2, 1536, 7], [3, 3072, 8]], mark: [['a9', { rel: 1 }], ['a12', { rel: 1 }]] }, { if: { idle: [7] }, to: [[1, 14336, 7]] }, { if: { talk: [7, 13] }, to: [[0, 12032, 8]], song: 'boss' },   // 11456 px の段（$060376C0）：上下の限界と、味方 9〜18 を放す（物＋50 に 1。検証 264.2。〔設計の見直し 50〕前は限界だけ）。「物 7 が空」は原作の手伝いの枠（r7 の ＋40）の空き   // 会話 7・13＝人型 R21 を見つけた
       { if: { talk: [8] } }, { if: { quiet: 480 }, to: [[1, 15872, 7]], talk: 3 }]] },   // R21 を倒した会話 8 のあと 480 拍で右を開け会話 3。〔訂正 試作 223〕最後は艦が落ちて画面から消えると終わる（R22 の演出。解析 55 の 14 章）。前の「最後の 4 つ（部品）を壊すと終わる」は誤り
     27: { boss: 10000, win: 'boss', noMag: 1, last: 1, seq: [[{ if: { clk: 20 }, talk: 1 }, { if: { clk: 60 }, to: [[3, 31712, 7]], say: 'QZ が地球へ向かう。大気圏に入る' }],
       [{ if: { clk: 60 } }, ...L2PULL.steps.map((b, k) => Object.assign({ if: { beats: b }, pull: k + 1 }, k + 1 === L2PULL.talk ? { talk: 4, say: 'QZ の落下が止められなくなる' } : null)), { if: { beats: L2PULL.last }, lose: 'QZ の落下を止められなかった' }]] } };   // 任務 7（$060370CC〜。検証 60.4・61.1・62.2・63・64.3）：時計 20 で会話 1、60 で下を開ける。2 本目の道は下へ引く段（L2PULL）と時間切れ。〔訂正 試作 249〕前は 3600 f（時計の 1 は 61 拍なので 3660 拍）に文だけ出していた。〔訂正 試作 250〕前は任務の時間 208 秒で負け（決め打ち）、204 秒で話 4
@@ -1179,7 +1182,7 @@
   const l2do = (s, w, q) => { for (const [k, to, slot] of q.to || []) { if (slot) s.movers = s.movers.filter(v => v.slot !== slot); s.movers.push({ k, to: l2ox(s, to, k < 2 ? 0 : 1), slot }); }   /* 番号の物は 1 つの枠（原作の物 7・8・9）：置くと前の物に替わる */ if (q.talk != null) l2talk(s, q.talk); for (const [g, f] of q.mark || []) l2mark(s, g, f); if (q.say) say(s, q.say, 4); if (q.stop != null) s.zn.stop = q.stop;
     if (q.flag) w.carry.flag[q.flag] = 1; if (q.pull != null) s.pull = q.pull; if (q.lose) s.lose = q.lose;   // 下へ引く段（L2PULL）、負けのわけ（任務の決まりの負け。下の結果で見る）
     if (q.zone) { const Z = s.d.l2.zones[s.zk++]; l2load(s, Z); s.terrain(Z.rects); l2walk(s, l2mid(s)[s.zn.kax], g => l2group(s, w, g)); }   /* 区域の置き場の表と地形を読みこみ、同じ拍に k0 から今の中心までの組を処理する（検証 69 章。地形は区域の欄 rects＝原作の地図の当たり） */   // 区域の表の次を読みこむ（任務の欄 l2.zones。romtools/leynos2_m2_zone.py）
-    if (q.base) s.base = { t: s.f }; if (q.clk0) s.clk0 = s.f; if (q.win) s.won = 1;
+    if (q.base) s.base = { t: s.f }; if (q.clk0) s.clk0 = s.f; if (q.song) s.song = L2SONG[q.song]; if (q.win) s.won = 1;
     if (q.boss) { const c = l2mid(s), B = q.boss; s.boss5 = L2F(s, w, [c[0] + B.dx, c[1], 'f', B.hp, 11, 2, 0, L2ART[s.n], B.par || 0]); s.boss5.vart = 'l2_' + (s.n - 20) + '_' + L2ART[s.n]; say(s, '大きい敵が来る', 4); }   // 最後の敵を中心から横 dx に出す（任務 5：$060A0000 の表の 11 番、添え値の型 1＝耐久力 10000。解析 55 の 9 章）
     if (q.grav) { s.gOn = 1; A.setGravity(A.G0); w.aMag = 0; say(s, '要塞の中に入った。ここからは重力がある', 5); }   // 〔訂正 設計の見直し 30〕試作 253 からこの文が上の行の注の中に入って働かず、任務 6 は重力が入らないままだった
     if (q.route) { const y = l2mid(s)[1]; s.route = y <= l2ox(s, q.route[0], 1) ? 1 : y >= l2ox(s, q.route[1], 1) ? 4 : 2; say(s, '要塞へ入る道：' + ['', '上', '中', '', '下'][s.route], 4); } };   // 道の印 $002FFC35：1 上・2 中・4 下（置き場の記録の道の印と合わせて、その道の敵だけを出す）
@@ -1206,7 +1209,7 @@
       for (const p of s.gens) genStep(s, w, p);   // 上の L2GEN
       if (d.escort && !s.cars && px >= d.escort[0] - 200) { const x0 = (d.escort[0] + d.escort[1]) / 2 - R13.cars[R13.cars.length - 1][0] / 2, y = A.groundAt(s.X(d.escort[0]), s.Y(300));   // 並びのまん中を前の 1 台の置き場（合流の所）にした【推定】
         s.cars = R13.cars.map(q => { const c = mk('l2conv', q[1], R13.box[q[2]] || R13.box._, { x: s.X(x0 + q[0]), y, ly: 1, mirB: 1, ally: 1, col: q[2] ? '#5a8a6a' : '#6a9a7a', role: q[2] || '', dp: q[3], ar: q[4], gt: 0, vart: 'l2_' + q[5], artOff: R13.art[q[5]] }); w.enemies.push(c); return c; }); say(s, '補給部隊と合流した。シャトル基地まで守れ', 5); }
-      if (d.duel && !s.foe && s.round < d.duel.length && --s.wait <= 0) { s.foe = L2E(s, w, [312, 96, 'g', d.duel[s.round]], Object.assign({ cd: 40, duel: s.round }, R12[s.round].pilot ? { pilot: P2[R12[s.round].pilot] } : null)); if (R12[s.round].hum) humMk(s.foe, HUM[R12[s.round].hum]); s.foe.vart = 'l2_3_' + L2ART[23][s.round]; s.foe.hk = R12[s.round].h; s.clk0 = s.f; say(s, '第 ' + (s.round + 1) + ' 回戦', 3); if (s.round) l2fx(s, w, 2); }
+      if (d.duel && !s.foe && s.round < d.duel.length && --s.wait <= 0) { s.song = L2SONG.duel(s.round); s.foe = L2E(s, w, [312, 96, 'g', d.duel[s.round]], Object.assign({ cd: 40, duel: s.round, fell: R12[s.round].fell }, R12[s.round].pilot ? { pilot: P2[R12[s.round].pilot] } : null)); if (R12[s.round].hum) humMk(s.foe, HUM[R12[s.round].hum]); s.foe.vart = 'l2_3_' + L2ART[23][s.round]; s.foe.hk = R12[s.round].h; s.clk0 = s.f; say(s, '第 ' + (s.round + 1) + ' 回戦', 3); if (s.round) l2fx(s, w, 2); }
       if (s.zMark && s.foe && s.zt === L2CAM.to[2] && s.z === s.zt) l2fx(s, w, 3);   // 倍率が等倍まで戻ったら印を消す（演出 3）。次の f から武器の値へ【推定：2 と 3 の間の拍は読んでいない】   /* 〔訂正 試作 224〕今の試合の相手は s.foe（前は s.cur で、地形の表 s.cur と名前が重なり、相手が出なかった） */
       if (s.foe && s.foe.hp <= 0 && s.foe.hum && s.foe.hum.down && !s.foe.down) Object.assign(s.foe, { down: 1, hp: 1, inv: 1 });   // 倒された時に段のある相手は残す（上の HUM の down）
       if (s.foe && (s.foe.hp <= 0 || s.foe.done)) { const fl = s.foe.fled; s.foe = null; s.round++; s.wait = fl ? L2DUELW.fled : L2DUELW.won; if (!fl) l2fx(s, w, 0); }   // 試合に勝った：演出 0（上の l2fx）。遠くで消えた時も次へ（L2DUELW）
