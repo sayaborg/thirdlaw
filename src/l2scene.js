@@ -465,7 +465,7 @@
     if (!hit(Math.sign(e.hv))) e.x += e.hv * PX; wobble(e, R3M.wob); e.vel = [(e.x - x0) * U * VPF, (e.y - y0) * U * VPF]; };   // vel：この f の速さ（m/s。吊られた機体が写す。sim.js の hangOn）
   // 爆弾（検証 77.2。プ）：当たりは中心の 1 点（hr 0）。茶の爆弾 $060A0464 の爆発は s16（±16・34 f）。緑の爆弾 $060A0158 は地面に着くと燃える段 $060A02B4 に移り、自機に触れると地面の火（crawl。15 f）を出す。
   //  bomb：kid 爆弾の処理、step・cap 落とす数えと落ちる速さの上限、dmg 傷、boom 空中で自機に当たった時と地面での爆発の種類（L2BOOM）、land 地面に着いた時の段（'mine'＝下の R4.mine）、box 撃たれる箱
-  //  緑の爆弾が地面に着いたあと（検証 78.1。プ）：地形の中なら 1 px ずつ上へ寄せ、燃える段 burn f（毎 f sink px 沈む。4 f ごとの火花は飾りで描かない）→ 地雷の段（画面から離れるまで残る。撃たれれば壊れる）。
+  //  緑の爆弾が地面に着いたあと（検証 78.1。プ）：地形の中なら 1 px ずつ上へ寄せ、燃える段 burn f（毎 f sink px 沈む。4 f ごとに煙 l2trail を残す）→ 地雷の段（画面から離れるまで残る。撃たれれば壊れる）。
   //   地雷に自機が触れると（中心 1 点）地面の火 $06036D10 を出して消える：その場に火（crawl）1 つと、左右へ広がる物 $06036D70 を 1 つずつ。広がる物は every f ごとに数え n を 1 減らし、0 でなければ step px 進んで下へ seek px まで地面をさがし、あればそこに火を出す（左右へ 7 つずつ、幅 ±112 px）。
   //   傷があるのは中心の火だけ（威力 100 → 式の値 dmg 7。実：重なっている間 7／f）。広がった 14 個は威力 0 で見た目だけ（子の威力は親の r10＋26 から写り、広がる物では 0。検証 80.2）。広がる様子は実機でも読みどおり（検証 79 章：15 個・16 px おき・8 f おき・±112 px。左右で 1 f ずれるのは原作の枠の順番）。
   // 艇が下げる機体（検証 182.2・216。プ＋実）：艇（行 R4.bomb のある灰 $060A05D4・緑 $060A05D0）の始めの処理が、任務の中で艇すべてが共有する数え（$060A0704 のバイト）に 1 を足し、
@@ -650,13 +650,13 @@
   // 落ちて地面に着く物の係：艇の爆弾（R4.bomb）と、試合 4 人目の投げる物（TOSS）。行の欄 boom：自機に当たると爆発する（無ければ自機に当たらない）、land：地面に着いた時（mine 地雷・fire すぐ地面の火・無ければ爆発）
   const BOMBS = [...Object.values(R4.bomb), TOSS];
   const r4bomb = (s, w, e) => { const B = BOMBS.find(b => b.kid === e.h), M = R4.mine, foot = (B.foot || 0) * PX; if (e.ph === 'blast') return blastStep(s, w, e);
-    if (e.ph === 'burn') { e.y -= M.sink * PX; if (++e.t >= M.burn) e.ph = 'mine'; return; }
+    if (e.ph === 'burn') { e.y -= M.sink * PX; if (++e.t >= M.burn) { e.ph = 'mine'; e.tail = null; } return; }
     if (e.ph === 'mine') { if (l2out(s, e)) { e.hp = 0; e.gone = 1; } else if (hitMe(s, w, e.x, e.y, R4.hr)) { l2crawl(s, w, e.x, e.y, M.pw); e.hp = 0; e.gone = 1; } return; }
     if (e.vx && !A.solidAt(e.x + e.vx * PX, e.y)) e.x += e.vx * PX;   // 先が地形なら横へは動かない
     e.vy = Math.min(B.cap, e.vy + (B.acc || R4.acc)); e.y -= e.vy * PX;
     if (e.vy < 0) for (let k = 0; k < 16 && A.solidAt(e.x, e.y + foot); k++) e.y -= PX;   // 上がる間に天井へ着いたら、位置だけ戻す（速さは残る。$06032E50）
     const fy = e.y - foot;
-    if (B.boom && hitPw(w, e.x, e.y, R4.hr, 0)) l2blast(e, B.pw, L2BOOM[B.boom]); else if (A.solidAt(e.x, fy)) { if (B.land === 'fire') { e.y = fy; while (A.solidAt(e.x, e.y)) e.y += PX; l2crawl(s, w, e.x, e.y, B.fire); e.hp = 0; e.gone = 1; } else if (B.land) { while (A.solidAt(e.x, e.y - foot)) e.y += PX; e.ph = 'burn'; e.t = 0; e.vy = 0; e.vart = 'l2_mine'; A.seOut(w.m, '36'); } else l2blast(e, B.pw, L2BOOM[B.boom]); } else if (l2out(s, e)) { e.hp = 0; e.gone = 1; } };   /* 〔試作 234〕画面の外の決まりは l2out */   // 上の R4 の爆弾
+    if (B.boom && hitPw(w, e.x, e.y, R4.hr, 0)) l2blast(e, B.pw, L2BOOM[B.boom]); else if (A.solidAt(e.x, fy)) { if (B.land === 'fire') { e.y = fy; while (A.solidAt(e.x, e.y)) e.y += PX; l2crawl(s, w, e.x, e.y, B.fire); e.hp = 0; e.gone = 1; } else if (B.land) { while (A.solidAt(e.x, e.y - foot)) e.y += PX; e.ph = 'burn'; e.tail = 'l2trail'; e.t = 0; e.vy = 0; e.vart = 'l2_mine'; A.seOut(w.m, '36'); } else l2blast(e, B.pw, L2BOOM[B.boom]); } else if (l2out(s, e)) { e.hp = 0; e.gone = 1; } };   /* 〔試作 234〕画面の外の決まりは l2out */   // 上の R4 の爆弾
   const r4spread = (s, w, e) => { const M = R4.mine; if (++e.t % M.every) return; if (--e.n <= 0) { e.hp = 0; e.gone = 1; return; } e.x += e.d * M.step * PX; for (let k = 0; k <= M.seek; k++) if (A.solidAt(e.x, e.y - k * PX)) { e.y -= k * PX; r4fire(s, w, e.x, e.y, 0); break; } };   // 広がる物 $06036D70
   // 任務 6 の 68 機の敵（$060A66C4。レイノス2 解析 40・41・56 の 4 章・58 の 3 章。プ＋実）：待つ（表 $06039FA2 の 3 段目）→ 撃つ（2 段目）をくり返す。撃つ状態は添え値で選ぶ（表 $060A734C）。
   //  砲は毎 f、自機への向きを範囲に収めて、1 段目の量（1/1024 周）ずつ寄せる（$060A688E〜。撃つ間も回る）。範囲は撃つ状態ごとで、副種類の表 $0603A2D0 の語 4・5（耐久力・DP・装甲と同じ行。検証 178.1。添え値 1・2・4 は実と合う）
@@ -1048,7 +1048,7 @@
     const L = H.look, lk = L[q.ph] ?? L.any; if (lk != null && !(e.age & lk)) side();   // 顔（下の HUM0 の注の look）
     if (H.leftAt && l2mid(s)[0] >= l2ox(s, H.leftAt, 0)) q.face = -1;
     const DN = e.down && H.down; if (DN && !q.down) { q.down = 1; if (DN.ph === 'wreck') { q.ph = 'wreck'; q.t = DN.next; q.vy = 0; } }   // 倒された（上の down）
-    if (DN && DN.ph === 'flee' && (q.ph === 'pick' || q.ph === 'rise')) { q.ph = 'thrust'; q.t = DN.len; q.flee = 1; e.noTerr = 1; }   // 逃げる間は天井を見ない（上の down の注）ので、体も地形に当てない（noTerr。設計の見直し 96・101）
+    if (DN && DN.ph === 'flee' && (q.ph === 'pick' || q.ph === 'rise')) { q.ph = 'thrust'; q.t = DN.len; q.flee = 1; e.noTerr = 1; e.tail = 'l2trail'; }   // 逃げる間は天井を見ない（上の down の注）ので、体も地形に当てない（noTerr。設計の見直し 96・101）
     if (q.flee && l2far(s, q)) { e.hp = 0; e.gone = 1; e.done = 1; return; }
     const aim = () => { q.ph = 'shoot'; q.vx = 0; q.vy = 0; q.t = H.shoot.pre; q.shot = 0; A.seOut(w.m, H.shoot.se); };   // 撃つ段に入る（速さは 0。$060A3D4C）
     if (H.fly && l2zg(s) && (q.ph === 'pick' || q.ph === 'rise' || q.ph === 'fall')) { if (q.ph === 'fall') q.vy = 0; q.ph = 'hover'; }   // 無重力では、選ぶ・上がる・落ちるの代わりに飛ぶ段を選び直す（原作も落ちる段の入口 $060A4110 で印を見て 41B0 へ戻す）。【案】飛んでいて下の地形に当たった時、原作は無重力でも重さを足して落ちる段（4124）へ入るが、物理に無い重さなので、地形で縦の速さが 0 になったとして、ここで選び直す。無重力では空の時間の速さ κ が 0 なので、上がる・落ちるの段では動けない（設計の見直し 106）
@@ -1081,7 +1081,7 @@
     else if (q.ph === 'shoot') { q.vx = 0; foot(); if (q.ph !== 'fall' && --q.t > 0) { if (!q.shot) H.shoot.aim(w, e); } else if (q.ph !== 'fall') { if (q.shot) q.ph = 'pick'; else { H.shoot.go(w, e); q.shot = 1; q.t = H.shoot.post; } } }   // 撃つ（上の shoot）
     else if (q.ph === 'burst') { q.vx = 0; foot(); if (q.ph !== 'fall' && --q.t <= 0) q.ph = 'pick'; }   // 撃つ組の間は止まる（銃は R12 の suitGun。2 人目）
     else if (q.ph === 'order') { q.vx = 0; drop(); if (Math.abs(s.mx(m.x) - s.mx(q.x)) < H.near) { l2talk(s, e.par & 255, '味方の機体'); q.ph = H.order[e.par >> 8] ? 'stay' : 'pick'; } }
-    else if (q.ph === 'wreck') { q.vx -= Math.sign(q.vx) * Math.min(Math.abs(q.vx), DN.dec); move(1); if (drop() || q.land) { q.land = 1; if (--q.t <= 0) e.done = 1; } }   // 倒れて残る（上の down）
+    else if (q.ph === 'wreck') { q.vx -= Math.sign(q.vx) * Math.min(Math.abs(q.vx), DN.dec); move(1); e.tail = 'l2trail'; if (drop() || q.land) { q.land = 1; e.tail = null; if (--q.t <= 0) e.done = 1; } }   // 倒れて残る（上の down）
     else if (q.ph === 'stay') { drop(); if (m.x > q.x && l2out(s, e)) { e.hp = 0; e.gone = 1; return; } }
     if (H.guard) e.arNow = q.ph === 'guard' && q.g > 0 ? H.guard.ar : null;
     if (H.gun) allyGun(s, w, e, q, H.gun, q.face);

@@ -671,7 +671,7 @@ function blastHit(w, b) { const B = b.B, m = w.m, R = B.r * B.px; let hit = fals
     if (ally) harmAlly(w, en, b.d.wd); else { harmEn(w, en, enDmg(w, b.d, en)); } if (B.one) return true; hit = true; }
   return hit; }
 function stepBlasts(w) { const c = clockOf(w), gk = G / G0;
-  for (const b of w.blasts) while (b.c < c && b.n < b.B.n) { const B = b.B; if (!b.t && !B.drop) w.m.ev.push(['boom', b.x, b.y, 0, 0, B.art, B.se, b]); b.c++; b.t++;
+  for (const b of w.blasts) while (b.c < c && b.n < b.B.n) { const B = b.B; if (!b.t && !B.drop) { w.m.ev.push(['boom', b.x, b.y, 0, 0, B.art, B.se, b]); if (!B.art) chipOf(w, b); } b.c++; b.t++;
     if (b.c % B.beat === 0) b.n++;
     if (B.every && b.c % B.every === 0) blastHit(w, b);
     if (B.drop && b.t % B.drop[0] === 0) blastAdd(w, B.drop[1], b.x, b.y, { eJ: b.d.eJ });
@@ -749,7 +749,7 @@ function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur:
 // レイノス2 の傷 1 あたりのエネルギー ＝ L2K × バルカンの威力 1 あたり（DMGJ）。ユーザーの決定 2026-12-16（weapon-scale-proposal 14.3 の案 3）：MG-100 の中の段 26 ＝ バルカン 18 にそろえる。
 //  1 あたり 18 ÷ 26 × 2613 J ＝ 1809 J（試作 191 までは 18 ÷ 25 ＝ 1882 J。「MG-100 の 25」は誤りだった）
 const L2K = 18 / 26;
-const GAME_U = { v: { at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', roll: '2d', score: 1 }, l: { at0: 1, se: '01', lit: 'lmuz', warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' }, l2: { stay: 7, at0: 0, warn: 12 / 64, px: PXM, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one', gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, g: 3 / 16, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+const GAME_U = { v: { at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', roll: '2d', score: 1 }, l: { at0: 1, se: '01', lit: 'lmuz', warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' }, l2: { stay: 7, at0: 0, warn: 12 / 64, px: PXM, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one', chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, g: 3 / 16, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
 // 欄 se：撃つ音（原作の音の番号）。出すと出来事 ['se', 番号] が 1 つ出る。渡さなければ作品のふつうの弾の音（GAME_U の欄 se。レイノスの 01：弾を作る $E838・$E87E が必ず頼む。検証 417.3。プ＋実）、null は音の無い弾
@@ -792,6 +792,10 @@ function stepLoose(w, dt) { w.loose = w.loose.filter(o => { if (o.life != null &
 //  動き：下の端 lo を渡した物は、重さで落ちて床に着く。light は空気といっしょに、fly は決まった加速で。どれも無ければ、出た時の速さのまままっすぐ進む
 function fleck(w, pic, half, x, y, life, q = {}) { const o = { pic, fr: 0, face: 1, th: 0, hb: pxBoxes(half, 1), x, y, vx: 0, vy: 0, ...(life && { life: life / 60 }), ...(q.lo == null && !q.light && { fly: [0, 0] }), ...q }; if (!awayGone(w, o)) w.loose.push(o); }
 function scatter(w) { const n = w.scatN = (w.scatN || 0) + 1; return [0.7548777, 0.5698403, 0.4142136].map(q => n * q % 1); }
+// 作品のふつうの爆発（絵の指定 art の無い行）から、ときどき飛ぶかけら（表 GAME_U の欄 chip。レイノス2 $06036E08。プ。試作 543）：one 回に 1 回、横は両側へ・縦は上へ v px／f までの速さを爆発の速さに足す。無重力では縦も両側へ。
+//  life f で終わり、地面に着いても消える。kinds：絵の種類。出る割合と散り方は飾りなので scatter から
+function chipOf(w, b) { const K = GAME_U[w.game].chip; if (!K) return; const [a, p, q] = scatter(w); if (p * K.one >= 1) return; const n = p * K.one, V = b.B.px * 60, up = G === 0 ? 2 * n - 1 : 0, r = K.half * b.B.px;
+  fleck(w, K.pic, [r, r], b.x, b.y, K.life, { fr: Math.floor(q * K.kinds), lo: r, hop: 0, tail: K.tail, vx: (b.vx + (2 * a - 1) * K.v) * V, vy: (b.vy + (q * K.kinds % 1 + up) * K.v) * V }); }
 // 物 e を、w.loose の 1 つとして置く時の、体の置き場：位置・下の端・向き
 function bodyAs(e, vx, vy) { const b = e.w && e.w.m, y = b ? b.y : e.y; return { x: e.x, y, th: 0, vx, vy, lo: b ? b.y - footAt(b) : -enBox(e)[1], face: e.face || -1 }; }
 // 背負う噴射器（m.pack。ヴァルケン場面 7 の終わりに付き、場面 8 の間、場面 9 で切り離すまで）

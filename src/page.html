@@ -490,7 +490,7 @@ const ART = /*ART*/;
   //   弾のほか、離れて落ちる物 w.loose も同じ表で煙を出す（試作 428）
   //  CLOUD：傷の続く爆発（sim.js の BLAST の欄 art）→ 出た時に散る 8 つの炎の [速さ, 減り方]（ミサイル L3。$84:92FC・$82:9A6E、表 $83:8958・$83:8998。上が＋）
   const inVac = () => !!(w.st && w.st.vac);   // 宇宙の任務か（面の状態の欄 vac。状態の無い試験の面では偽）
-  const L2SMOKE = { pic: 'l2smoke', vac: 'l2smokeb', n: 7, at: [0, 4] }, TAIL = { vmis: { pic: 'vmistail', n: 2, at: [0], v: 3 }, vnap: { pic: 'vnaptail', n: 2, at: [0], j: 16 }, l2w18: L2SMOKE, l2w19: L2SMOKE, l2w1A: L2SMOKE, l2msl: L2SMOKE,
+  const L2SMOKE = { pic: 'l2smoke', vac: 'l2smokeb', n: 7, at: [0, 4] }, TAIL = { vmis: { pic: 'vmistail', n: 2, at: [0], v: 3 }, vnap: { pic: 'vnaptail', n: 2, at: [0], j: 16 }, l2w18: L2SMOKE, l2w19: L2SMOKE, l2w1A: L2SMOKE, l2msl: L2SMOKE, l2trail: { ...L2SMOKE, n: 4, at: [0] },
     lycarry: { pic: 'lsmoke', n: 8, at: [0], side: 50 }, lyfly: { pic: 'lsmoke', n: 8, at: [0], side: 16 }, lyu_lower: { pic: 'lsmoke', n: 8, at: [0], side: 16 } };   // レイノスの落ちる残骸（$53C4・$57DC・$3376）：煙は 32 f ごとに、まん中と side px 右を行き来する
   const CLOUD = { vcloud: [[0.5, 4.738, 0, 1], [4.262, 3.25, 1, 1], [5.375, 0.047, 1, 0], [4, -4, 1, -1], [0, -5.512, 0, -1], [-4, -4, -1, -1], [-4.5, 0, -1, 0], [-2.375, 4, -1, 1]].map(q => [q[0], q[1], -q[2] / 4, -q[3] / 4]) };
   //  BOOM：絵が何通りかある爆発 → その並び（乱数で 1 つ。レイノス2 は置き場が 3 通りで、4 回に 2 回は A。$0602448E。プ）
