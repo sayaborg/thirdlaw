@@ -34,6 +34,7 @@ def one(P, v, n=2):
                 a, b = t % n * 8 + x, t // n * 8 + y
                 im.putpixel((W - a if v & 0x4000 else a, W - b if v & 0x8000 else b), (*rgb555(P['cg'][128 + 16 * (v >> 9 & 7) + T[y, x]]), 255))
     return im
+RIGHT = {'v3inf0', 'v3inf2', 'v12inf', 'v10hop'}   # 語の絵が右向きで、向きを返す物。左向きにそろえる（画面は物の向き face だけで返す。試作 434）
 def strip(name, fr):
     """コマを横に並べて 1 枚に。"""
     im = Image.new('RGBA', (sum(f.width for f in fr), fr[0].height)); x = 0
@@ -134,7 +135,7 @@ if __name__ == '__main__':
                             ('v12inf', 'st_sc12_play', (0x2900, 0x2902, 0x2904, 0x2906, 0x2920, 0x2922)), ('v3man0', 'st_s3_k46', (0x2B60, 0x2B62, 0x2B64, 0x2B66)), ('v3man2', 'st_s3_k46', (0x2B40, 0x2B42, 0x2B26)),
                             ('v3man4', 'st_s3_k46', (0x2B20, 0x2B0A, 0x2B0C, 0x2B0E)), ('v3blow', 'st_s3_k46', (0x2B20, 0x2B28)), ('v10mine', 'st_sc10_mid', (0x2DEC,)), ('v10hop', 'st_sc10_mid', (0x2DE0, 0x2DE2))):
         if st not in P: e.load(open(os.path.join(ROOT, 'romdata', 'states', st + '.bin'), 'rb').read()); P[st] = parse2(e.save())
-        strip(name, [one(P[st], v) for v in words])
+        strip(name, [one(P[st], v ^ (0x4000 if name in RIGHT else 0)) for v in words])
     #  天井から落ちる物（$82:BEB8）と、丸い部屋の発射機（$82:C49D。向き 16 の語の表 $83:AEE2、上から右回り）。どちらも 32×32 px の 1 枚（検証 392.1）
     strip('v3drop', [one(P['st_s3_k46'], 0x2B6C, 4)]); T = struct.unpack_from('<16H', open(ROM['v'], 'rb').read(), 0x1AEE2)
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_room.bin'), 'rb').read()); Q = parse2(e.save()); strip('v3laun_dir', [one(Q, T[(8 - i) % 16], 4) for i in range(16)])

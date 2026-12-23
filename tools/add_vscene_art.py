@@ -15,6 +15,9 @@ M = {
     # 試作 109（ヴァルケン解析 53）：前に撮ってあった絵から当てた。v11gun は処理 $82:F71B（対空砲。解析 19 の 11.2）。種類 00（壊せる砲台）の k00 は、会話の顔と火花しか写っていなかったので使わない
     'v11gun': 'scene11/enemy_F71B',
 }
+# 右向きに撮れた絵（検証 395.1）：敵の 1 枚の絵は、向きを返す物なら左向きにそろえて入れる（画面は物の向き face だけで返す。試作 434）。向きが固定の物は、原作の画面のまま入れる
+RIGHT = {'v16k78', 'v16mine', 'v11boss'} | {'v14man%d' % k for k in range(6)}
+left = lambda name, im: im.transpose(Image.FLIP_LEFT_RIGHT) if name in RIGHT else im
 # 会話の顔が重なったコマをさけるための、高さの上限（px）
 HMAX = {}
 ix = json.load(open('assets/original/sprites/index.json')); art = json.load(open('assets/original/art.json')); picks = []
@@ -25,7 +28,7 @@ FILES = {'s1hole': 'scene0/hole', 'vdeck': 'scene5/ship', 'v6suit': 'scene6/suit
 import glob, os
 FILES.update({'shot_' + os.path.basename(f)[:-4]: 'shots/' + os.path.basename(f)[:-4] for f in sorted(glob.glob('assets/original/sprites/shots/*.png'))})   # 敵の弾（romtools/valken_shots.py）
 for name, key in FILES.items():
-    im = Image.open('assets/original/sprites/%s.png' % key).convert('RGBA'); b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size)
+    im = left(name, Image.open('assets/original/sprites/%s.png' % key).convert('RGBA')); b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size)
 b = io.BytesIO(); Image.open('assets/original/bg/valken_far_00.png').save(b, 'PNG'); art['bg2'] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()   # ステージ1 の奥の景色（romtools/valken_far1.py）
 # 地図の絵の一部として描かれる物（種類 00：処理 $82:F5F5 は絵を出さず、壊れると地図を書きかえる。解析 58）。重ねて四角を描かないよう、透明な 1 px を当てる
 for name in ('v7barrel', 'v11bat', 'v8part'):   # v8part：シャトルの部品も BG の一部（解析 58 の 6 章）
@@ -33,7 +36,7 @@ for name in ('v7barrel', 'v11bat', 'v8part'):   # v8part：シャトルの部品
 for name, key in M.items():
     if key not in ix: print('無い', key); continue
     fr = ix[key]['frames']; amax = max(f[2] * f[3] for f in fr); hm = HMAX.get(name); fr = [f for f in fr if not hm or f[3] < hm]; amax = max(f[2] * f[3] for f in fr); c = [f for f in fr if f[2] * f[3] >= 0.6 * amax]; f = max(c, key=lambda f: (f[6], f[2] * f[3]))
-    im = Image.open('assets/original/sprites/%s.png' % key).convert('RGBA').crop((f[0], f[1], f[0] + f[2], f[1] + f[3]))
+    im = left(name, Image.open('assets/original/sprites/%s.png' % key).convert('RGBA').crop((f[0], f[1], f[0] + f[2], f[1] + f[3])))
     b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size, '見た回数', f[6])
 json.dump(art, open('assets/original/art.json', 'w'))
 if len(sys.argv) > 1:

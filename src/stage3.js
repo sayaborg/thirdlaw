@@ -55,11 +55,12 @@ const S3 = (function () {
   //  歩く 96 f → 止まって撃つ 80 f をくり返す。歩く間：向いている側へ歩く。種類 10 と同じ処理（sim.js の suitPilot。向き・跳ぶ拍子・着地で 0 に戻る数え。検証 367.2 の実）。
   //  撃つ間：入力 0、自機の側を向き、24・32・40・48 f 目に自機をねらって 1 発ずつ（2.5 px／f、傷 8）。跳び・向きを見るのは歩く段だけとした【推定】
   //  段の長さ t7 は宙の間は進まない（宙の段 $82:C204 は $82:C25A を呼ばない。検証 367 の記録で、着地の前後の歩く f の和が 97）。機体の物理は 1 フレームに何回か呼ぶので、t7 は 1 フレームに 1 回だけ進める
-  function walkPilot(w, e, em, dt) { const m = w.m; return A.heldPerFrame(e, dt, FPS, () => { e.c++; if (A.inAir(em)) return A.suitPilot(w, e, em); e.t7++;
+  const look = (e, em, o) => ({ ...o, ax: em.x + e.wd });   // 体も絵も、歩く向き wd を向く（種類 52 の向きは ＋0E 1 つ）
+  function walkPilot(w, e, em, dt) { const m = w.m; return A.heldPerFrame(e, dt, FPS, () => { e.c++; if (A.inAir(em)) return look(e, em, A.suitPilot(w, e, em)); e.t7++;
     let o;
     if (e.ph === 0) { o = A.suitPilot(w, e, em); if (e.t7 >= 96) { e.ph = 1; e.t7 = 0; } }
     else { e.wd = m.x < em.x ? -1 : 1; if (e.t7 >= 24 && e.t7 <= 48 && e.t7 % 8 === 0) aimed(w, { x: em.x, y: e.y + e.cy }, 2.5, 8); if (e.t7 >= 80) { e.ph = 0; e.t7 = 0; } o = { mx: 0, jump: false }; }
-    e.fr = Math.floor(e.c / 5) % 20; e.mir = e.wd > 0; return o; }); }
+    e.fr = Math.floor(e.c / 5) % 20; return look(e, em, o); }); }
   walkPilot.land = { drop: A.VLAND.drop, hold: 0 };   // 着地で止まらない（組 $83:AC9A の着地の段は地上と同じ $C217）。数えだけ 0 に戻る
   // 歩兵（ヴァルケン 種類 4A・62。プ＋実。解析 82 の 3.4）：96 フレーム歩き（最高速 0.75 px/f）、止まって自機の側を向き、表を 8 フレームずつ進めて撃つ。弾は自機をねらって 2.5 px/f、傷は組の値
   //  stop：止まる長さ（f）、at：撃つフレーム（止まってから）、dmg：傷。4A は副番号 0・2 で違う（組 $83:ABEF・$83:AC1F）、62 は組 $83:C300
@@ -90,10 +91,10 @@ const S3 = (function () {
   const FRAG = { dx: [15, 8], dy: [31, 16], vx: [0x1FF, 0x100], vy: [0x3FF, 0x500], solid: 6, skid: 4, life: 32 };
   // 1 フレーム進める。side は自機のいる側。返す値：dx（この フレームに歩く px）、fire（撃つ）、jump（跳ぶ縦の速さ px／f。跳ばない f は 0）
   function infStep(e, side) {
-    if (e.ph === 0) { const jump = e.grounded && ++e.jc >= INF.leap ? e.spec.jump : 0; if (jump) e.jc = 0; if (++e.it >= INF.walk) { e.ph = 1; e.it = 0; e.face = side; } return { dx: side * INF.vmax, fire: false, jump }; }
+    if (e.ph === 0) { const jump = e.grounded && ++e.jc >= INF.leap ? e.spec.jump : 0; if (jump) e.jc = 0; if (++e.it >= INF.walk) { e.ph = 1; e.it = 0; } return { dx: side * INF.vmax, fire: false, jump }; }
     const fire = e.spec.at.includes(e.it); if (++e.it >= e.spec.stop) { e.ph = 0; e.it = 0; } return { dx: 0, fire, jump: 0 }; }
   // 歩兵の 1 フレーム（ステージ3 と場面 12 で共通）：跳び、地面に乗せ（重力は 1 G）、歩く。返す値は infStep のもの
-  function infGo(e, side) { const n = e.it, q = infStep(e, side); if (q.jump) e.vy = A.airK(W3, PX) * q.jump * VPF; ground(e, 8); if (q.dx) { stepX(e, q.dx * PX, 8); e.wk += q.dx; e.fr = (Math.floor(e.wk / INF.pace) % 4 + 4) % 4; } else if (n) e.fr = e.spec.act[(n - 1) >> 3]; e.mir = side < 0; return q; }
+  function infGo(e, side) { const n = e.it, q = infStep(e, side); if (q.jump) e.vy = A.airK(W3, PX) * q.jump * VPF; ground(e, 8); if (q.dx) { stepX(e, q.dx * PX, 8); e.wk += q.dx; e.fr = (Math.floor(e.wk / INF.pace) % 4 + 4) % 4; } else if (n) e.fr = e.spec.act[(n - 1) >> 3]; e.face = side; return q; }
   function aimed(w, e, spd, dmg, n) { // 自機を狙う。向きは n 方向に丸める（原作は 32 方向）
     const m = w.m, a = VM.aimDir(m.x - e.x, -(m.y - e.y), n);
     return shot(w, e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, dmg);
@@ -147,12 +148,12 @@ const S3 = (function () {
     },
     e3e(w, e, s, m, E, sx, sy, dxp, dyp) { // 敵機（$82:BDAC。検証 95・96 章）：128 f ごとに画面の中の目標の点を選び、512 f で画面の右の外 x 320 へ去る。動きは towAxis と flyCap（表 E3E）。撃つ間は表 $83:A931
       const Q = E3E;
-      if (e.t < Q.away[0]) { if (e.t % Q.every === 1) { e.tx = s.X(s.camL + Q.x[m.facing > 0 ? 0 : 1]); e.ty = s.Y(s.camT + Q.y[0] + A.rnd(s) * Q.y[1]); e.mir = m.x < e.x; } }   // 自機より右にいれば左を向く（＋0E。目標を選ぶときだけ）
+      if (e.t < Q.away[0]) { if (e.t % Q.every === 1) { e.tx = s.X(s.camL + Q.x[m.facing > 0 ? 0 : 1]); e.ty = s.Y(s.camT + Q.y[0] + A.rnd(s) * Q.y[1]); e.face = m.x < e.x ? -1 : 1; } }   // 自機より右にいれば左を向く（＋0E。目標を選ぶときだけ）
       else if (!e.gone) { e.gone = 1; e.tx = s.X(s.camL + Q.away[1]); e.ty = e.y; }   // 去る（$82:BE2B）：目標を x 320・今の高さに。〔訂正 試作 273〕前は「横の速さを ＋0.0625 ずつ 4 まで」
       e.vxp = flyCap(flyCap(towAxis(e.vxp || 0, s.mx(e.x), s.mx(e.tx), Q.acc.x), Q.vmax), Q.vmax);   // x は flyCap が 1 f に 2 回（$82:A142 のあと、$82:A115 の終わりが A142 の x の部分へ入る。検証 97 章。だから x は 1.1875 で止まり、y は 2.4 まで出る）
       e.vyp = A.clamp(flyCap(towAxis(e.vyp || 0, s.my(e.y), s.my(e.ty), Q.acc.y), Q.vmax), -Q.vy, Q.vy);
       e.vx = e.vxp * VPF; e.vy = -e.vyp * VPF;   // 〔訂正 試作 273〕前は「目標へ v ＝ min(1.15, 距離 × 4) で x・y を同じ向きにそろえる」【仮】。原作は x・y 別々の加速度で、行き過ぎて戻る
-      if (tlist(e, Q.fire) && e.mir === m.x < e.x && A.vAim(m.x - e.x, m.y - e.y)) aimed(w, e, Q.shot[0], Q.shot[1]);   // 〔訂正 試作 273〕前は「128 f の中の 72・84 f、画面の中のとき」。原作は出て 5 f 後、そのあと 112 f・12 f を交互（1 周 124 f）。撃つのは自機が前にいて、撃てる向き（sim.js の vAim。表 $83:9610、検証 17 章）のとき（〔試作 348〕前は向きを見ていなかった【未】）
+      if (tlist(e, Q.fire) && (m.x - e.x) * e.face >= 0 && A.vAim(m.x - e.x, m.y - e.y)) aimed(w, e, Q.shot[0], Q.shot[1]);   // 〔訂正 試作 273〕前は「128 f の中の 72・84 f、画面の中のとき」。原作は出て 5 f 後、そのあと 112 f・12 f を交互（1 周 124 f）。撃つのは自機が前にいて、撃てる向き（sim.js の vAim。表 $83:9610、検証 17 章）のとき（〔試作 348〕前は向きを見ていなかった【未】）
       e.x += e.vx / FPS; e.y += e.vy / FPS; const bx = s.mx(e.x) - s.camL, by = s.my(e.y) - s.camT; if (outBox(Q.box, bx, by)) e.hp = -1;
       if (A.flyLand(e, Q.half * PX, PX, e.vxp)) { e.vyp = 0; e.vy = 0; }   // 床（上の E3E.half。$82:A2E6・$82:874B。検証 283）：体の下が床に入ったら床の上 −1 px へ戻し、縦の速度を 0   // 進めた直後、画面の箱の外なら消す（$82:A296〜$A2D9、箱は組の ＋18＝$83:9660。検証 97 章）。〔訂正 試作 273〕前は去ったあと 340 より右【仮】
     },

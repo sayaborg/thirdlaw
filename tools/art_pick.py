@@ -69,6 +69,13 @@ def frame(lab, i):
     return im, f['ax'], f['ay']
 
 
+RIGHT = {'s3e3e'}   # 右向きに撮れた絵。敵の 1 枚の絵は左向きにそろえて入れる（画面は物の向き face だけで返す。試作 434）
+
+
+def left(name, fs):
+    return [(im.transpose(Image.FLIP_LEFT_RIGHT), im.size[0] - a, b) for im, a, b in fs] if name in RIGHT else fs
+
+
 def strip(fs):
     AX = max(a for _, a, _ in fs); AY = max(b for _, _, b in fs)
     cw = max(AX - a + im.size[0] for im, a, _ in fs); ch = max(AY - b + im.size[1] for im, _, b in fs)
@@ -117,7 +124,7 @@ for name, spec in PICK.items():
     if kind == 'frames':
         lab, idx, mode = spec[1], spec[2], spec[3]
         fs = [frame(lab, i) for i in idx]
-        S, m = strip(fs)
+        S, m = strip(left(name, fs))
         if mode == 'deg':   # 向きが分かっている絵（index.json の deg）
             m.append([IX[lab]['frames'][i]['deg'] for i in idx])
         if mode in ('dir', 'axis'):
