@@ -45,6 +45,7 @@ def play(a, kind, st, own):
         if w == 0:
             if not ret: break
             a = ret.pop()
+        elif w == 0x0800 and ret: a = ret.pop()   # 呼んだ所へ戻る
         elif w == 0x1C1E: st[1] = u(a + 2) if u(a + 4) == 0x5A1E else st[1]; a += 6
         elif w == 0x1003: a = go(kind == n)
         elif w == 0x1007: a = go(st[0] == n)
@@ -84,6 +85,30 @@ if __name__ == '__main__':
             sheet('l2e%d%s' % (i, 'own' if own else ''), u32(0x060354D4 + 4 * i), 2, n, MAIN, own=own)
     # 誘導弾の煙（試作 426。実：l2_m1_play で MSL.45-A〜89-C2 を撃って VDP1 の並びを見た）：弾の点の所に 1 f ごとに 1 つ残り、16×16 px の絵 7 枚を 2 f ずつ
     v1, cr = MAIN; im = Image.new('RGBA', (16 * 14, 16)); [im.paste(Image.fromarray(tex(v1, cr, dict(src=0x73700 + 128 * (i // 2), w=16, h=16, colr=0x2190, pmod=0, flip=0)), 'RGBA'), (16 * i, 0)) for i in range(14)]; im.save(OUT + 'l2smoke.png')
+    # 爆発（試作 455。プ：台本 $06024462・$06024690、実：romtools/scratch/verify/l2boomspr.py・l2blastspr.py）。どれも、置き場は 3 通りから乱数（2 ビットが 0 → C、1 → B、2・3 → A。描く側が引く）
+    #  雲 1 つ＝絵 71A40 を 20・30・40 px で 2 f ずつ、71D60 を 40 px、72080〜72E00 を 48 px で 2 f ずつ。輪 1 つ＝上半分の絵 71360 を 16・24・32 px で 3 f ずつ、71460・71600・717A0 を 40 px、71940 を 32 px で 3 f ずつ。下半分は 180° 回す
+    #  l2boom：敵が倒れた時（$06036938）、雲 3 つを 4 f おき。l2ring：誘導弾の小さい爆発、輪 1 つ。l2ring3：大きい爆発、輪 3 つを 6 f おき
+    CL = [(0x71A40, 40, q) for q in (20, 30, 40)] + [(0x71D60, 40, 40)] + [(a, 48, 48) for a in (0x72080, 0x72500, 0x72980, 0x72E00)]
+    RG = [(0x71360, 32, q) for q in (16, 24, 32)] + [(a, 40, 40) for a in (0x71460, 0x71600, 0x717A0)] + [(0x71940, 32, 32)]
+    def cloud(a, w, q): return Image.fromarray(tex(v1, cr, dict(src=a, w=w, h=w, colr=0x2120, pmod=0, flip=0)), 'RGBA').resize((q, q), Image.NEAREST)
+    def ring(a, w, q): h = Image.fromarray(tex(v1, cr, dict(src=a, w=w, h=w // 2, colr=0x2120, pmod=0, flip=0)), 'RGBA'); g = Image.new('RGBA', (w, w)); g.paste(h, (0, 0)); g.paste(h.transpose(Image.ROTATE_180), (0, w // 2)); return g.resize((q, q), Image.NEAREST)
+    def boom(name, pic, T, hold, gap, at):
+        n = hold * len(T) + gap * (len(at) - 1); H = -(-max(max(abs(x), abs(y)) + max(q for _, _, q in T) // 2 + 1 for x, y in at) // 4) * 8; im = Image.new('RGBA', (H * n, H)); P = [pic(*q) for q in T]
+        for f in range(n):
+            for k, (x, y) in enumerate(at):
+                i = (f - gap * k) // hold
+                if 0 <= i < len(P): im.alpha_composite(P[i], (H * f + H // 2 + x - P[i].width // 2, H // 2 - 1 + y - P[i].height // 2))
+        im.save(OUT + name + '.png'); print(name, im.size, 'コマ', n)
+    for k, at in {'A': [(4, 8), (8, -12), (-8, -4)], 'B': [(-16, 0), (0, -12), (4, 4)], 'C': [(12, -4), (0, 4), (-8, -8)]}.items(): boom('l2boom' + k, cloud, CL, 2, 4, at)
+    for k, at in {'A': [(6, 6), (4, -8), (-6, 0)], 'B': [(2, 8), (8, -4), (-6, -6)], 'C': [(8, 0), (-4, -8), (-4, 4)]}.items(): boom('l2ring3' + k, ring, RG, 3, 6, at)
+    boom('l2ring', ring, RG, 3, 0, [(0, 0)])
+    # 地面を走る火 $06036A84（台本 $06036AE4）：7 枚を 2 f ずつ。弾の点は火の根もと
+    F = [play(0x06036AE4 + 14 * i, 0, [0, 0, 0], 0) for i in range(7)]; H = 2 * -(-max(max(abs(q) for q in v) for f in F for *_, v in f) // 4) * 4; H = int(H); im = Image.new('RGBA', (H * 14, H))
+    for i, f in enumerate(F):
+        for c, t, w, h, v in f:
+            for j in (0, 1): im.alpha_composite(Image.fromarray(tex(v1, cr, dict(src=t, w=w, h=h, colr=c, pmod=0, flip=0)), 'RGBA'), (H * (2 * i + j) + H // 2 + int(np.floor(v[0] + .5)), H // 2 - 1 + int(np.floor(v[1] + .5))))
+    im.save(OUT + 'l2fire.png'); print('l2fire', im.size, [len(f) for f in F])
+    if '--boom' in sys.argv: sys.exit()
     W = 0x060238C2 + 8   # 頭の 2 つの呼び出し（向きと置き場）は飛ばす
     for st, sl in [('l2_m1_play', {0: (0x06, 1), 1: (0x18, 7), 2: (0x02, 1), 5: (0x09, 1)}), ('l2_pack_a', {0: (0x07, 1), 1: (0x08, 1), 2: (0x20, 1), 3: (0x10, 1), 5: (0x11, 1)}), ('l2_pack_b', {0: (0x0D, 1), 1: (0x0E, 1), 2: (0x0F, 1), 3: (0x21, 1), 5: (0x12, 1)}),
                    ('l2_pack_c', {0: (0x13, 1), 1: (0x14, 1), 2: (0x15, 12), 3: (0x22, 18), 5: (0x1F, 12)}), ('l2_pack_d', {0: (0x03, 12)})]:
