@@ -11,7 +11,7 @@ def look():
     if g == 'v':
         e.data.memory.assign(0x7E14D4, '<u2', 232); m = bytes(e.ram()[0x7E0000]); W = lambda a: struct.unpack_from('<H', m, a)[0]; S = lambda a: struct.unpack_from('<h', m, a)[0]
         return [(o['x'] + o['size'] // 2, o['y'] + o['size'] // 2, o['i'], o['pri']) for o in obj_list(parse2(e.save()), 3) if o['y'] < 224 and o['x'] > -32], [(S(q + 0x22), S(q + 0x26), '自機' if q == 0x14CA else '%04X' % W(q)) for q in range(0x600, 0x1A00, 2) if q == 0x14CA or (W(q + 2) in (0x8283, 0x8483) and W(q) > 0x7FFF)]
-    e.data.memory.assign(0xFFB044, '>i2', 60); m = mem(e); return [(s['x'] + 4 * s['w'], s['y'] + 4 * s['h'], k, s['pri']) for k, s in enumerate(sprites(parse(e.save()), True)) if -32 < s['x'] < 320 and -32 < s['y'] < 224], [(s16(w16(m, a + 12)), s16(w16(m, a + 8)), '自機' if a == 0xB030 else '%04X' % w16(m, a)) for a in SLOTS if w16(m, a)]
+    e.data.memory.assign(0xFFB044, '|u1', 16); m = mem(e); return [(s['x'] + 4 * s['w'], s['y'] + 4 * s['h'], k, s['pri']) for k, s in enumerate(sprites(parse(e.save()), True)) if -32 < s['x'] < 320 and -32 < s['y'] < 224], [(s16(w16(m, a + 12)), s16(w16(m, a + 8)), '自機' if a == 0xB030 else '%04X' % w16(m, a)) for a in SLOTS if w16(m, a)]
 for st in sts.split(','):
     e.load(open(D + st + '.bin', 'rb').read()); R = collections.defaultdict(list); pair = collections.defaultdict(collections.Counter)
     for f in range(N):
