@@ -68,6 +68,7 @@ need leynosdata; echo "== レイノス 8c の 2 回目の相手と最後の相�
 need leynosdata; echo "== レイノスのくじで出る物の、出る所（検証 351。試作 378）"; node leynos_lot.js
 need leynosdata; echo "== レイノス：6a の終わりの壁、左へ戻れなくなる所（検証 406。試作 442）"; node leynos_406.js
 need leynosdata; echo "== レイノス：地形を見る点（検証 453。試作 493）"; node leynos_453.js
+need leynosdata; echo "== レイノス 4a：いっしょに落ちている間の物の動き（検証 497・498。試作 541）"; node leynos_fall.js
 need leynosdata vscenes; echo "== 物理の機体の出方（検証 352。試作 379）"; node suit_enter.js
 need leynosdata vscenes; echo "== 倒されずに消える物の、消える所と時間（検証 353。試作 380）"; node leave.js
 need leynosdata vscenes; echo "== レイノスの機体の種類の表（検証 354・355.4。試作 381）"; node leynos_unit.js
