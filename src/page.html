@@ -543,6 +543,11 @@ const ART = /*ART*/;
       leynos: { pre: 'ly', hip: [17, 18.5], knee: [19, 23.5], ank: [16, 29], r1: 0.3805, r2: -0.4993, com: [15, 10], sc: 0.19 / PX }, // レイノス自機：順関節。絵の 1 px ＝ 19 cm なので、画面では 19÷14 倍で描く
       walker: { pre: 'e1a', hip: [8.5, 11.5], knee: [2.5, 20.5], ank: [12.5, 28], r1: -0.5880, r2: 0.9273, com: [17, 16], over: ['e1ashield', 25, 11] }, // 盾は胴体に固定、手前の脚より前
     };
+    // レイノス2 の自機 8 機（試作 523。絵と置き場は romtools/leynos2_body_art.py。実）：立ち姿の絵の置き場はどの機体も同じ。奥の脚・（盾）・上半身・手前の脚・武器・腕の順。
+    //  sc【案】：絵の脚（股関節 → 膝 → 足首）の長さが、物理の脚（ヴァルケンの寸法）と同じになる大きさ（1 px ＝ 0.165 m）。全高は 6.4 m になる（ヴァルケンは 6.0 m）
+    //  arm：elb 腕の絵の中の肘、gun 武器の絵の中の肘の位置、back 盾を構える間、手前の腕を引く px。shield：重ねる絵 [名前, 重心の位置（その絵の左上から）]
+    for (const n in L2BODY) MECH_ART['l2b' + n] = { pre: 'l2b' + n, hip: [16, 12], knee: [20.5, 18], ank: [15, 24.5], r1: 0.6435, r2: -0.7023, com: [20, 20.4], sc: 0.165 / PX,
+      arm: { elb: [5.5, 15.5], gun: [11.5, 13.5], back: 12 }, shield: [['l2b' + n + 'armf', -1, 14.4], ['l2plate', -9, 18.4]] };
     const drawSuit = en => {
       const A = MECH_ART[en.type], em = en.w.m, EP = em.P, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
       const leg = (ft, far, side) => {
@@ -551,7 +556,11 @@ const ART = /*ART*/;
         if (showJ) { PL(ax(hj[0] + dz), ay(hj[1]), ax(kx + dz), ay(ky), far ? '#7a5fa8' : '#d7a8ff', 1); PL(ax(kx + dz), ay(ky), ax(ax_ + dz), ay(ay_), far ? '#7a5fa8' : '#d7a8ff', 1); }
       };
       const ord = f2 > 0 ? [1, 0] : [0, 1];
+      const put = (k, x, y, a, px, py) => { const im = IMG[k]; if (im && im.width) spr(im, x, y, a, px, py, mir, A.sc || 1); };
+      if (A.shield && em.shield) for (const [k, px, py] of A.shield) put(k, em.x, em.y, em.th * f2, px, py);
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
+      if (A.arm) { const held = kitOf(em).held, gun = held && held(em.wv), [ex, ey] = A.arm.elb, aim = f2 > 0 ? em.aim : Math.PI - em.aim, x = fr2.elb[0] - ((em.shield ? A.arm.back : 0) + 2) * A.sc * PX * f2;   // 肘から先と武器は照準の向き、肩は肘の上（反動で後ろへ振れる）
+        if (gun) put('l2gun_' + gun, x, fr2.elb[1], aim, ...A.arm.gun); put(A.pre + 'armB', x, fr2.elb[1], aim, ex, ey); put(A.pre + 'armA', x, fr2.elb[1], Math.atan2((fr2.elb[0] - fr2.sho[0]) * f2, fr2.sho[1] - fr2.elb[1]), ex, ey); }
       if (A.over && (em !== w.m || em.shield)) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };
     // 傷を受けたあと、背景だけに赤を足す（表 LOOK の red。ここまでに描いたのは背景と地形。手前の地形にも同じだけ足す）
