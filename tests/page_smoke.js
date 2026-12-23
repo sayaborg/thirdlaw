@@ -65,8 +65,8 @@ if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) && has3)
   for (const st of ['v:2', 'v:5', 'l2:6']) for (const mc of ['auto', 'l']) { els.selStage.value = st; els.selStage._l.change.forEach(f => f({ target: els.selStage })); T.mech(mc); frames(5); r.push(st + '/' + mc + '=' + T.w().aMag); }
   T.mech('auto'); const ok = r.every(q => parseFloat(q.split('=')[1]) > 0); console.log('磁石の靴（面/機体＝引く強さ m/s²）：' + r.join('、') + (ok ? '　ok' : '　NG')); if (!ok) process.exitCode = 1; }
 // 進行：ステージを終えたら次へ移るか（終わった印を立てて、数秒回す）
-//  次へ移る待ちは、会話の文が出ている間は数えない（game.js の judge）ので、始めの説明の文は消してから数える。〔訂正 設計の見直し 104〕前は出すだけで、進まなくても合格になっていた
-{ const T = vm.runInContext('TL_TEST', ctx), seq = [], want = ['v:0'], end = () => { const s = T.w().st; s.pages = null; s.clear = true; frames(300); seq.push(T.stage()); };
+//  次へ移る待ちは、会話の文が出ている間は数えない（game.js の judge）ので、始めの説明や会話の文は消しながら数える。〔訂正 設計の見直し 104〕前は出すだけで、進まなくても合格になっていた
+{ const T = vm.runInContext('TL_TEST', ctx), seq = [], want = ['v:0'], end = () => { const from = T.stage(); T.w().st.clear = true; for (let k = 0; k < 60 && T.stage() === from; k++) { T.w().st.pages = null; frames(5); } seq.push(T.stage()); };
   els.selStage.value = 'v:0'; els.selStage._l.change.forEach(f => f({ target: els.selStage })); frames(10); seq.push(T.stage()); want.push(has2 ? 'v:1' : 'v:0');
   end(); if (has2) { end(); want.push(has3 ? 'v:2' : 'v:1'); }
   if (has3) { T.w().st.next = 'inn'; frames(30); seq.push(T.stage()); end(); want.push('v:3', vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) ? 'v:4' : 'v:3'); }
