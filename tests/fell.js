@@ -14,3 +14,8 @@ for (const [id, o, n, art, t] of [['v:4', {}, 1, 'vcloud', 'ヴァルケンの�
   const a = run('l2:4', 'l2die'), b = run('v:10', 'run10'), [ax, ay, bx, by] = [rng(a, 1), rng(a, 2), rng(b, 1), rng(b, 2)];
   say(a.length === 11 && gap(a) === '16' && ax[0] >= -16 && ax[1] <= 16 && ay[0] >= 0 && ay[1] <= 32, 'レイノス2 の強い相手：' + a.length + ' 個、間 ' + gap(a) + ' f、横 ' + ax.join('〜') + '・上 ' + ay.join('〜') + ' px');
   say(b.length === 12 && gap(b) === '8' && bx[0] >= 80 && bx[1] <= 336 && by[0] >= -96 && by[1] <= 33, '場面 10 の走る物：' + b.length + ' 個、間 ' + gap(b) + ' f、横 ' + bx.join('〜') + '・上 ' + by.join('〜') + ' px'); }
+// 場面 16 の伸びる柱（種類 7A。$82:FA98。プ。試作 583）：下の端から 2 f ごとに 1 段（16 px）ずつ、爆発を残して消える。音 29 は始めの 1 つだけ
+{ const w = play('v:16'), s = w.st, P = S.PXM; w.ghost = true; for (let i = 0; i < 60; i++) frame(w, {}); s.todo.length = 0; s.todo.push({ k: 0x7A, x: s.camL + 290, y: s.my(S.groundAt(w.m.x, w.m.y)) - 130 }); for (let i = 0; i < 15; i++) frame(w, {});
+  const e = s.act.find(q => q.k === 0x7A), n = Math.ceil(e.len / 16), top = e.top, at = [], left = [], seen = new Set(); w.blasts.length = 0; e.hp = 0; S.felled(w, e);
+  for (let f = 0; f < 2 * n + 4; f++) { for (const b of w.blasts) if (!seen.has(b)) { seen.add(b); at.push([f, Math.round(s.my(b.y) - top) / 16, b.B.se]); } left.push(w.loose.filter(o => o.pic === 'v16col').length); frame(w, {}); }
+  say(n > 2 && at.length === n && at.every((q, i) => q[1] === n - i && q[2] === (i ? '' : '29') && Math.abs(q[0] - 2 * i) <= 1) && left[0] === n && left[2 * n + 2] === 0, '場面 16 の柱：' + n + ' 段、爆発の［f, 上からの段］' + at.map(q => q[0] + ',' + q[1]).join(' ') + '、残る段 ' + left.join('')); }

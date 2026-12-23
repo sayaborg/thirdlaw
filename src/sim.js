@@ -1062,7 +1062,7 @@ function cobraStep(h, out, at, aim, shoot) { const Q = SCOBRA; if (out !== h.out
   h.up = clamp(h.up + (out ? 1 : -1) * (h.span[1] - h.span[0]) / Q.rise, ...h.span); h.x = at[0]; h.y = at[1] + h.up * L2_PX; const fire = out && h.up === h.span[1] && h.k++ > 0 && (h.k - 2) % Q.every === 0;
   Q.side.forEach((d, i) => { const x = h.x + d * L2_PX, u = aim(i, x, h.y); if (u === null) return; h.arms[i] += clamp(clamp(u, ...Q.lim) - h.arms[i], -Q.turn, Q.turn); if (fire) shoot(x, h.y, h.arms[i]); }); }
 //  自機の S-COBRA：押すたびに出し入れする。使えるのは値の組の欄 cobra の機体だけ（原作は機体の番号 3。ほかの機体では何も出ない。プ＋実）。出している間 1 f に use 減り、0 になるとしまって rest f 待つ。しまっている間 1 f に fill 戻る（機体の力は使わない）。
-//   ほかの武器に持ちかえても出たまま【推定】。的は近い敵で、seek f ごとに選び直す（2 つの砲で半分ずらす）。的がいなければ撃たない。浮いている間だけ機体の欄 pod に持ち、飾りの並び w.deco に置く。しまうと背中に付く（機体の絵の一部。page.html の MECH_ART の wear）
+//   ほかの武器に持ちかえても出たまま（検証 422）。的は近い敵で、seek f ごとに選び直す（2 つの砲で半分ずらす）。的がいなければ撃たない。浮いている間だけ機体の欄 pod に持ち、飾りの並び w.deco に置く。しまうと背中に付く（機体の絵の一部。page.html の MECH_ART の wear）
 function cobraArm(w, m, a, q, press) { const c = clockOf(w); if (!m.P.cobra) return; if (press && !(a.rest > 0) && (a.on || a.mag > 0)) { a.on = !a.on; seOut(m, q.se); }
   if (a.c === c) return; a.c = c; if (a.rest > 0) a.rest--; else if (!a.on) fillUp(m.wv, a, q);
   if (a.on && !(a.mag = Math.max(0, a.mag - q.use))) { a.on = false; a.rest = q.rest; }
