@@ -78,10 +78,10 @@ if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) && has3 
   T.mission('L4'); frames(5); T.go('l:4b'); frames(5); T.w().st.lost = '試しの失敗'; frames(300); r.push('L4 の l:4b で失敗 → ' + T.stage());
   // 耐久の持ち越し（検証 363。試作 387）：場面が替わっても割合のまま。やられたら（爆発の合図 dead も出す）3.5 秒後に再開点へだけ戻り、満タン（レイノスの中の場面は、係が同じ世界のまま替えるので、もとから残る）
   const die = () => { const m = T.w().m; m.hp = 0; m.ev.push(['dead', m.x, m.y]); }, at = () => T.stage() + ' ' + (T.w().m.hp / T.w().m.hpMax).toFixed(2);
-  T.mission('V4'); frames(5); T.w().m.hp /= 2; T.w().st.next = 6; frames(3); const h1 = at(); die(); frames(120); const h2 = at(); frames(180); const h3 = at();
+  T.mission('V4'); frames(5); T.w().m.hp /= 2; T.w().st.next = 6; frames(65);   /* 画面が消える 60 f のあとに移る */  const h1 = at(); die(); frames(120); const h2 = at(); frames(180); const h3 = at();
   T.mission('L4'); frames(5); T.go('l:4b'); frames(5); die(); frames(300); const h4 = at(), hok = [h1, h2, h3, h4].join() === 'v:6 0.50,v:6 0.00,v:6 1.00,l:4a 1.00';
   console.log('耐久の持ち越し：半分で v:5 から次へ → ' + h1 + '、やられて 2 秒後 ' + h2 + '、5 秒後 ' + h3 + '、l:4b でやられて ' + h4 + (hok ? '　ok' : '　NG')); if (!hok) process.exitCode = 1;
-  T.mission('V3'); frames(5); T.go('v:4'); frames(5); T.w().st.next = 5; frames(5); r.push('V3 を終えた：' + T.mstate().msg.slice(0, 40));
+  T.mission('V3'); frames(5); T.go('v:4'); frames(5); T.w().st.next = 5; frames(65); r.push('V3 を終えた：' + T.mstate().msg.slice(0, 40));
   const ok = r[0].includes('→ v:3') && !r[0].includes('NG') && r[1].endsWith('l:4a') && r[2].includes('未達') && T.menu();
   console.log('ミッションの決まり：' + r.join('／') + (ok ? '　ok' : '　NG')); if (!ok) process.exitCode = 1; T.mission(''); els.mClose.click(); }
 console.log('ok（描画の呼び出し ' + calls + ' 回、例外なし）');
