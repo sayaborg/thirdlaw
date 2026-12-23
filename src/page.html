@@ -154,7 +154,6 @@ const ART = /*ART*/;
   const cv = document.getElementById('cv'), g = cv.getContext('2d');
   let OW = 256, OH = 224, VW = 256, VH = 224, PX = PXM; // OW・OH：画面の大きさ（原作の出力の px）と 1 px の長さ（m）。面の作品の単位の表から入れる（reset。sim.js の gameUnits）。VW・VH：見える世界の広さ（px）。進行の係が vw・vh を持つ面はそれ（レイノス2 の拡大。draw で毎回入れる）、ほかは OW・OH
   const GY = 190;
-  const SOL = GM.SOL; setSolids(SOL);   // ステージ1 の地形（src/game.js。当たりの箱の表示にも使う）
   let Z = 3, stage = 'v:0', brake = true, god = false;
   const HAS2 = !!DATA.STAGE2, HAS3 = !!DATA.STAGE3;
   const AM = typeof ARTMETA !== 'undefined' ? ARTMETA : {};
@@ -395,15 +394,13 @@ const ART = /*ART*/;
       if (im && im.width) {}
       else for (const r of w.st.d.rects) { const y0 = r.length > 5 ? Math.min(r[5], r[6]) : r[1]; if (r[2] > L && r[0] < L + VW && r[3] > T && y0 < T + VH) R(r[0] - L, y0 - T, r[2] - r[0], r[3] - y0, '#3d4650'); }
       if (w.st.lineY !== undefined) { R(0, w.st.lineY - T, VW, 2, '#ff4040'); R(0, w.st.lineY - T + 2, VW, VH, 'rgba(255,64,64,0.18)'); } }   // 3 面目の危険な線。絵が無い場面は当たりの形を塗る
-  function bgS1() { // ステージ1：遠景（1 周する絵と、取り出した遠景）と手前の面
-    if (IMG.s1bg2wrap && IMG.s1bg2wrap.width) { // 遠景の面の全体（1 周する）を先に敷く。取り出した遠景の絵が届かない所も黒くならない
-      const CL0 = 968 + DATA.STAGE1.px0 + camX / PX - VW / 2, CT0 = DATA.STAGE1.py0 - camY / PX - GY, h2 = 18 + (CL0 - 1267) / 64, v2 = 29 + (CT0 - 60) * 0.5;
-      const ox = -(((Math.round(h2) % 512) + 512) % 512), oy = -(((Math.round(v2) % 256) + 256) % 256);
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) g.drawImage(IMG.s1bg2wrap, (ox + i * 512) * Z, (oy + j * 256) * Z, 512 * Z, 256 * Z); }
-    const CL = 968 + DATA.STAGE1.px0 + camX / PX - VW / 2, CT = DATA.STAGE1.py0 - camY / PX - GY;
-    const h2 = 18 + (CL - 1267) / 64, v2 = 29 + (CT - 60) * 0.5;
-    g.drawImage(IMG.bg2, Math.round((14 - h2) * Z), Math.round((5 - v2) * Z), IMG.bg2.width * Z, IMG.bg2.height * Z);
-    g.drawImage(IMG.bg1, Math.round((VW / 2 - DATA.STAGE1.px0 - camX / PX) * Z), Math.round((GY - DATA.STAGE1.py0 + camY / PX) * Z), IMG.bg1.width * Z, IMG.bg1.height * Z);
+  function bgS1() { // ステージ1：奥の景色（横は手前の 1/64、縦は 1/2 で送る。絵 bg2 の左上が送り 0・0）と、手前の面
+    const s = w.st, CL = s.camL, CT = s.camT, im = IMG.bg2, h2 = Math.max(0, 18 + (CL - 1267) / 64), v2 = Math.max(0, 29 + (CT - 60) * 0.5);
+    g.drawImage(im, Math.round(-h2 * Z), Math.round(-v2 * Z), im.width * Z, im.height * Z);
+    const at = (x, y) => [Math.round((x - CL) * Z), Math.round((y - CT) * Z)], left = S1MAP.W - IMG.bg1.width, H = s.end && s.end.ship && DATA.STAGE1.hole.cut[0];   // H：面の終わりに床に空いた穴（地図の四角）。そこは面の絵を抜いて、穴の絵を置く
+    g.save(); if (H) { const [x0, y0] = at(H[0], H[1]), [x1, y1] = at(H[2], H[3]); g.beginPath(); g.rect(0, 0, VW * Z, VH * Z); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip('evenodd'); }
+    g.drawImage(IMG.bg1, ...at(left, 0), IMG.bg1.width * Z, IMG.bg1.height * Z); g.restore();
+    const hi = H && IMG.vx_s1hole; if (hi && hi.width) g.drawImage(hi, ...at(H[0], H[1]), hi.width * Z, hi.height * Z);
   }
   function drawBg2() { // ステージ2：星と、マップの絵（前半は左 2048 px を 3 回、そのあと全体）
     const s2 = w.st, L = s2.camL, T = s2.camT;
@@ -491,7 +488,7 @@ const ART = /*ART*/;
     // レイノスの物の絵 1 枚（取り出した絵と、その中の物の位置。無ければ false）。mirR：絵は左向き（artR があれば右向き）。逆を向いたら左右を返す
     const lyPic = (at, o) => { const im = IMG[at], q = L1.art()[at] || LS.art()[at]; if (!q || !im || !im.width) return false; const y = Math.round(ay(o.y + (o.cy || 0)) - q[1]) * Z;
       if (o.mirR && (o.face || -1) * (o.artR ? -1 : 1) > 0) { g.save(); g.translate(Math.round(ax(o.x)) * Z, 0); g.scale(-1, 1); g.drawImage(im, -q[0] * Z, y, im.width * Z, im.height * Z); g.restore(); } else g.drawImage(im, Math.round(ax(o.x) - q[0]) * Z, y, im.width * Z, im.height * Z); return true; };
-    const loose = o => { tailStep(o); if (lyPic(o.art, o)) return; const im = IMG[o.art]; if (im && im.width) spr(im, o.x, o.y, o.th * o.face, im.width / 2, im.height / 2, o.face < 0, PXM / PX); };   // 離れた部品 1 つ（絵のまん中を位置に。ヴァルケンの絵の 1 px ＝ PXM）
+    const loose = o => { tailStep(o); if (lyPic(o.art, o)) return; if (AM[o.art]) { SP(o.art, o.x, o.y, 0); return; } const im = IMG[o.art]; if (im && im.width) spr(im, o.x, o.y, o.th * o.face, im.width / 2, im.height / 2, o.face < 0, PXM / PX); };   // 離れた部品 1 つ（絵のまん中を位置に。ヴァルケンの絵の 1 px ＝ PXM）
     const spr = (img, wx, wy, ang, px, py, mirror, sc = 1, cut = [0, img.width]) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, cut[0], 0, cut[1], img.height, -px, -py, cut[1], img.height); g.restore(); };   // cut：絵の中の [左, 幅]（コマを横に並べた絵の 1 コマ）
     const legArt = (ft, far, side) => {
       let hj = fr.hip; const q = legPose(m, ft), k = far ? 'f' : 'n', mir = f < 0;
@@ -640,7 +637,7 @@ const ART = /*ART*/;
       p.x += p.vx * dtR; p.y += p.vy * dtR; p.vy -= G * dtR; R(ax(p.x), ay(p.y) - 1, 1, 1, p.col);
     }
     if (showJ && STAGES[stage].marks) { // 開発用：当たりの箱（原作の配置の印を持つ面＝ステージ1 の当たり。前は全部のステージで ステージ1 の箱が出ていた）
-      for (const r of STAGES[stage].solids) { const cT = r[4] ? '#ffe14a' : '#3cff6a'; const x0 = ax(r[0]), x1 = ax(r[1]), y0 = ay(r[2]), y1 = ay(r[3]); if (x1 < -4 || x0 > VW + 4 || y1 < -4 || y0 > VH + 4) continue;
+      for (const r of SOLIDS) { const cT = r[4] ? '#ffe14a' : '#3cff6a'; const x0 = ax(r[0]), x1 = ax(r[1]), y0 = ay(r[2]), y1 = ay(r[3]); if (x1 < -4 || x0 > VW + 4 || y1 < -4 || y0 > VH + 4) continue;
         R(x0, y0, x1 - x0, 1, cT); R(x0, y1, x1 - x0, 1, '#1f8a3a'); R(x0, y0, 1, y1 - y0, '#1f8a3a'); R(x1, y0, 1, y1 - y0, '#1f8a3a'); }
     }
     if (showJ) { // 開発用：原作の物体の配置（種類ごとに色分け）

@@ -95,9 +95,6 @@ def strip(k, cw, ch, ax, ay, n, ang=None):
             m = 1 + (i % 2); d.rectangle([x0 + m, m, x0 + cw - 1 - m, ch - 1 - m], fill=c + (255,), outline=dark(c) + (255,))
     return im
 for k, v in META.items(): art[k] = enc(strip(k, *v))
-rnd2 = random.Random(5); t = Image.new('RGBA', (512, 256), (8, 10, 16, 255)); d = ImageDraw.Draw(t)
-for _ in range(80): d.point((rnd2.randrange(512), rnd2.randrange(256)), fill=(70, 76, 92, 255))
-art['s1bg2wrap'] = enc(t); META['s1bg2wrap'] = [512, 256, 0, 0, 1]
 mdst = os.path.join(root, 'assets', 'placeholder', 'artmeta.js')
 open(mdst, 'w').write('const ARTMETA = ' + json.dumps(META) + ';\n')
 
@@ -114,8 +111,8 @@ for r in rects:
     else:
         d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=(58, 68, 86, 255)); d.line([x0, y0, x1 - 1, y0], fill=(120, 136, 160, 255))
 art['bg1'] = enc(bg)
-rnd = random.Random(3); far = Image.new('RGBA', (271, 456), (10, 12, 18, 255)); d = ImageDraw.Draw(far)
-for _ in range(60): d.point((rnd.randrange(271), rnd.randrange(456)), fill=(60, 66, 80, 255))
+rnd = random.Random(3); far = Image.new('RGBA', (344, 461), (10, 12, 18, 255)); d = ImageDraw.Draw(far)
+for _ in range(60): d.point((rnd.randrange(344), rnd.randrange(461)), fill=(60, 66, 80, 255))
 art['bg2'] = enc(far)
 
 dst = os.path.join(root, 'assets', 'placeholder', 'art.json')

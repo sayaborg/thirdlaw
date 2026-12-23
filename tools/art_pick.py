@@ -66,8 +66,6 @@ PICK = {
     's3brk': ('strip16', 's3brk'),   # 壊せる区画の、壊れたあとのます（romtools/valken_breaks.py。並びは breaks.json の pics）
     's3outBg1': ('bgfull', 'scene2_bg1'), 's3outBg2': ('bgfull', 's3_out_bg2'),
     's3inBg1': ('bgfull', 'scene3_bg1'), 's3inBg2': ('bgfull', 's3_in_bg2'),
-    # ステージ1 の遠景（全体が 1 周する面。先へ進んでも黒くならない）
-    's1bg2wrap': ('bgfull', 's1_start_bg2'),
 }
 
 

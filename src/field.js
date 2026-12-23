@@ -15,11 +15,12 @@ const FLD = (function () {
   const part = (rects, [a, b, o, h = Infinity, d = 0]) => rects.flatMap(r => { const k = o - a; if (r[2] <= a || r[0] >= b || r[1] >= h) return [];
     if (r.length > 5) return r[0] >= a && r[2] <= b ? [[r[0] + k, r[1] + d, r[2] + k, r[3] + d, r[4], ...r.slice(5).map(y => y + d)]] : [];
     return [[Math.max(r[0], a) + k, r[1] + d, Math.min(r[2], b) + k, Math.min(r[3], h) + d, r[4]]]; });
+  // at：世界の原点 [横, 縦] が地図のどこか（無ければ左下の角。ステージ1 だけが、始めの位置を原点にする）。
   // d：面の中身 { W, H, rects }。segs：並べ方（無ければ地図 1 枚をそのまま。絵（page.html）も同じ並びを使う）。grip：床の滑りやすさ [床, 下から抜けられる足場]（無ければ 1。sim.js の gripOf）
-  function ground(s, d, px, { segs = [[0, d.W, 0]], grip } = {}) {
-    frame(s, d.W, d.H, px); s.dyn = [];
+  function ground(s, d, px, { segs = [[0, d.W, 0]], grip, at = [0, d.H] } = {}) {
+    frame(s, d.W, at[1], px, at[0]); s.dyn = []; const dx = at[0] * px, dy = (at[1] - d.H) * px, move = b => b.map((v, i) => i === 4 ? v : i < 2 ? v - dx : v + dy);
     const give = () => A.setSolids(s.stat.concat(s.dyn));
-    s.terrain = rects => { s.cur = rects; s.stat = A.mapRects(rects, s.W, s.H, px); if (grip) for (const b of s.stat) b.grip = grip[b[4] ? 1 : 0]; give(); };
+    s.terrain = rects => { s.cur = rects; s.stat = A.mapRects(rects, s.W, d.H, px); if (dx || dy) s.stat = s.stat.map(move); if (grip) for (const b of s.stat) b.grip = grip[b[4] ? 1 : 0]; give(); };
     s.layout = q => { s.segs = q; s.W = Math.max(...q.map(([a, b, o]) => o + b - a)); s.terrain(q.flatMap(g => part(d.rects, g))); };
     s.carve = (...q) => s.terrain(cut(s.cur, q));
     s.rewrite = q => s.terrain(q.cut.reduce(cut, s.cur).concat(q.add));   // 地図の書きかえ：書きかわる所 cut を抜いて、新しい当たり add を足す
