@@ -726,6 +726,7 @@ const ART = /*ART*/;
   // 出来事の音。id があればその番号、無ければ表 SND の番号。間を置かずに同じ音が重ならないよう、音ごとに最短の間を置く
   function sfx(k, vol = 0.8, id, str = 0) { if (id === undefined) { const q = (SND[w.game] || {})[k]; id = Array.isArray(q) ? (str > q[1] ? q[0] : '') : q; } const buf = seGet(id); if (!buf) return;
     const now = bgmCtx.currentTime; if (seLast[id] && now - seLast[id] < 0.06) return; seLast[id] = now; sePlay(buf, vol); }
+  let talkO = null;   // 前に画面に出ていた会話（会話の音。TALK.heard）
   const evSe = e => !Array.isArray(e) ? sfx(e) : e[0] === 'se' ? sfx('se', 0.8, e[1]) : e[0] === 'boom' ? sfx('boom', 0.8, e[6]) : sfx(e[0], 0.8, undefined, e[0] === 'land' ? e[1] : 0);
   // 鳴り続ける音（レーザー）：自機の一式の欄 hum が返す番号の音を、止まるまで繰り返す（1 秒の周期の音。se_cut.py の ~）
   const HUM_LOOP = [0.1, 1.1]; let humId = '', humSrc = null;
@@ -742,6 +743,7 @@ const ART = /*ART*/;
       acc += dtR * (slow ? 0.25 : 1); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
       while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = false; events(); acc -= DT; n++; }
+      { const q = TALK.heard(w.st, talkO); talkO = q.now; for (const id of q.ids) sfx('se', 0.5, id); }   // 会話の窓と文字の音
       if (n === 16) acc = 0;
       //  結果を決めるのも、いつ移るかも src/game.js（judge・after）。ここは画面を替えるだけ
       const over = w.over, to = GM.after(w); failWhy = over ? over.why : '';
