@@ -38,20 +38,22 @@
   back  粒の出る所が向きに沿ってばらける幅（px。実：SG-V20、解析 45）。同じ形の散弾にも同じ値【推定】
   PUNCH（k: 'pu'。プ＋実：検証 299.3・道具 l2punch2.py）：1 回押すと 1 回殴る。mag 回数の満タン ＝ 語 4、cd 腕を振る f、v 拳の進む速さ・life 拳の当たりの f・wide 当たりの広がり、fill 振っていない 1 f に戻る回数 ＝ 語 9 ÷ 2816（実：64 で 44 f に 1 回）、
     pow 戻る 1 f に使う機体の力 ＝ 語 13 × fill（1 回戻るのに語 13）、flat 水平にだけ出る
+  始めから持つ PUNCH（番号 2。種類 4。プ＋実：romtools/scratch/verify/l2vshield.py と同じ状態で測った。試作 447）：40 回きりで戻らない。押して lead f 目に拳が出て life f 続く。at 肩から前へ px、wide 当たりの半分の幅。番号 3 は PUNCH_1（前の名前は PUNCH）
+  S-COBRA（k: 'op'。番号 7、種類 27。検証 299.4）：押すたびに出し入れする、機体の上に浮く 2 門の砲（sim.js の cobraArm）。use 出している 1 f に減る量、fill しまっている 1 f に戻る量 ＝ 語 9、rest 使い切ったあと待つ f、seek 的を選び直す f、seShot 砲の撃つ音
   SCREEN（k: 'sc'。プ＋実：検証 299.2）：押している間だけ装甲を上げる。mag 満タン ＝ 語 4、use 1 f に減る量、fill 使っていない 1 f に戻る量 ＝ 語 9、pow その f に使う機体の力 ＝ 語 13、arm 上げる装甲の番号 ＝ 語 19、rest 使い切ったあと選べない f（$0602E78C）
   lead  押してから弾が出るまでの f、その cd は次に押せるまでの f（G-SONIC。腕を振って衝撃波を飛ばす。実：18・35。表の式ではなく、腕を振る動きの長さ）
   thru・fan：敵を突き抜け、地形で消える弾と、その当たりの広がり（進む向きと直角の線の半分の長さ [出てからの f まで, px]）（G-SONIC。プ：$06021EB2・$060220E0。実：l2gguns.py）
-入れない行：番号 2・4・5・7・62・73（盾は sim.js の L2SHIELD。2 は始めから持つ PUNCH、4 は V-SHIELD、7 は S-COBRA）。〔訂正 試作 446〕前は 8〜10 も「名前が（?）の物」として外していた。名前は原作の装備の画面で確かめた（威力の数が行と合う。解析 07 の訂正）。〔訂正 試作 410〕PUNCH（3・70〜72）と SCREEN（6・63）も入れた。PUNCH の 4 行は名前が同じなので、70〜72 に番号を付けた（PUNCH_2〜4。回数と同じ数）【案】。〔訂正 試作 344〕59 MSL.100-S は「斉射の決まりが表の値と合わない」として入れていなかったが、検証 296.3 で合うと分かったので入れた。〔訂正 試作 345〕51〜54 のレーザーも入れた。
+入れない行：番号 4・5・62・73（5・62・73 は盾で、sim.js の L2SHIELD。4 は V-SHIELD：押している間、力のある限り傷を一切受けない。物理で説明できないので入れない【案】）。〔訂正 試作 447〕前は 2（PUNCH）と 7（S-COBRA）も外していた。〔訂正 試作 446〕前は 8〜10 も「名前が（?）の物」として外していた。名前は原作の装備の画面で確かめた（威力の数が行と合う。解析 07 の訂正）。〔訂正 試作 410〕PUNCH（3・70〜72）と SCREEN（6・63）も入れた。PUNCH の 4 行は名前が同じなので、70〜72 に番号を付けた（PUNCH_2〜4。回数と同じ数）【案】。〔訂正 試作 344〕59 MSL.100-S は「斉射の決まりが表の値と合わない」として入れていなかったが、検証 296.3 で合うと分かったので入れた。〔訂正 試作 345〕51〜54 のレーザーも入れた。
 """
 import os, sys, json, struct, math, re
 from collections import Counter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, 'assets', 'original', 'romdata', 'leynos2')
 R = json.load(open(os.path.join(D, 'weapon_rows.json'))); F = json.load(open(os.path.join(D, 'weapon_fire.json')))
-SKIP = {2, 4, 5, 7, 62, 73}
+SKIP = {4, 5, 62, 73}
 LEAD = {8: (18, 35)}   # 番号 → 押してから弾が出るまで・次に押せるまで（実）
 THRU = {31: [[2, 8], [8, 20], [999, 32]]}   # 種類 → 当たりの線の半分の長さ
-NAME = {8: 'G-SONIC', 9: 'G-SHOT', 10: 'G-CANNON', 70: 'PUNCH_2', 71: 'PUNCH_3', 72: 'PUNCH_4'}
+NAME = {2: 'PUNCH', 3: 'PUNCH_1', 7: 'S-COBRA', 8: 'G-SONIC', 9: 'G-SHOT', 10: 'G-CANNON', 70: 'PUNCH_2', 71: 'PUNCH_3', 72: 'PUNCH_4'}
 MISSILE = {24, 25, 26, 35}   # 誘導弾の種類（行の 1 バイト目。撃つ処理 $0602E790 が選びかえずに出す種類。検証 296.2）
 TURN = {0: 64, 8: 46, 16: 24, 20: 16, 24: 8, 28: 4, 31: 1}   # 照準の速さの組（行の 6 バイト目の下 5 ビット）→ 自動の速さ（1024 分の 1 周／f。表 $06025563 の各組の 1 つ目。検証 310.2）
 STAY = {21: [[6, 10], [12, 12], [999, 16]], 34: None}   # 消えない弾：種類 → 当たりの広がり（検証 298.4）
@@ -66,15 +68,17 @@ def mode(xs): return Counter(xs).most_common(1)[0][0] if xs else None
 def sgn(p): return p - 65536 if p >= 32768 else p
 def fmt(x): return ("'%s'" % x) if isinstance(x, str) else ('%.5f' % x).rstrip('0').rstrip('.') if isinstance(x, float) else str(x)
 # 撃つ音の番号（武器の名前の頭ごと。撃って、音の頼みを見た。検証 401.1・試作 439。実）。誘導弾（MSL・RL）は撃っても音の頼みが無い。レーザーは線が出ている間、鳴り続ける
-SE = {'PUNCH': 'a4', 'G-SONIC': '75', 'G-SHOT': '90', 'G-CANNON': '8d', 'SCREEN': '82', 'MG': '90', 'GG': '89', 'SG': '8f', 'ASR': '8e', 'PR': '8d', 'L-': '74', 'NPM': '8c', 'G-VIPER': '8c', 'A1': '8b', 'C1': '8b', 'C2': '8b', 'D4': '8b', 'GL': '8b'}
+SE = {'PUNCH_': 'a4', 'PUNCH': '83', 'S-COBRA': '16', 'G-SONIC': '75', 'G-SHOT': '90', 'G-CANNON': '8d', 'SCREEN': '82', 'MG': '90', 'GG': '89', 'SG': '8f', 'ASR': '8e', 'PR': '8d', 'L-': '74', 'NPM': '8c', 'G-VIPER': '8c', 'A1': '8b', 'C1': '8b', 'C2': '8b', 'D4': '8b', 'GL': '8b'}
 def line(k, o):
-    nm = NAME.get(k, F[str(k)]['name']); se = next((v for q, v in SE.items() if nm.startswith(q)), None)
+    nm = NAME.get(k) or F[str(k)]['name']; se = next((v for q, v in SE.items() if nm.startswith(q)), None)
     if se: o['se'] = se
-    keys = ['k', 'se', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'res', 'rel', 'ang', 'gap', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back']
+    keys = ['k', 'se', 'seShot', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (nm, body)
 def row(k):
     w = R[str(k)]; b = b''.join(struct.pack('>H', v) for v in w)
+    if k == 2: return line(k, {'k': 'pu', 'lead': 13, 'cd': 36, 'mag': w[4], 'res': 0, 'rel': 0, 'at': 20, 'v': 1, 'life': 12, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 20]]})
+    if b[1] == 27: return line(k, {'k': 'op', 'seShot': '21', 'mag': w[4], 'use': 4, 'fill': w[9], 'rest': 90, 'seek': 32, 'res': 0, 'rel': 0, 'v': 10.0, 'life': 45, 'art': 'l2e5own', 'pw': [5033, 3366, 983], 'pt': 1, 'bd': [3, 41], 'kr': 5.033})   # 弾は敵の弾の記録 19（$06039268）
     if b[1] == 5: return line(k, {'k': 'pu', 'cd': 36, 'mag': w[4], 'fill': w[9] / 2816, 'pow': w[13] * w[9] / 2816, 'res': 0, 'rel': 0, 'v': 3.2, 'life': 18, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 8]]})
     if b[1] == 12: return line(k, {'k': 'sc', 'mag': w[4], 'use': 1, 'fill': w[9], 'pow': w[13], 'arm': w[19], 'rest': 40, 'res': 0, 'rel': 0})
     m = F[str(k)]['modes']
@@ -117,7 +121,7 @@ def row(k):
     o['pt'] = b[4] & 3
     if o['k'] != 'la': o['kr'] = round(sgn(w[19]) / 1000, 4)
     return line(k, o)
-def lines(): return [row(k) for k in sorted(map(int, F)) if k not in SKIP]
+def lines(): return [row(k) for k in sorted({2, *map(int, F)}) if k not in SKIP]
 if __name__ == '__main__':
     L = lines()
     if '--check' in sys.argv:
