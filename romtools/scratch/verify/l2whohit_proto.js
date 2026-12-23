@@ -1,8 +1,8 @@
 // 試作：レイノス2 の敵の誘導弾と敵の弾が、味方・自機の誘導弾・自機の盾に当たるか（検証 414 章）
 // 使い方：node romtools/scratch/verify/l2whohit_proto.js   （誘導弾は l2msl と同じ欄の物を的の所へ置く）
 const { play, frame, put } = require('../../../tests/world.js'), A = require('../../../src/sim.js'), PX = A.PXM;
-const mid = t => { const b = A.enBox(t); return b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [t.x, t.y]; }, foot = m => Math.min(...m.feet.map(t => t.y));
-const msl = (w, x, y) => { const e = { type: 'l2fly', ext: 1, h: 'msl', par: 0, hp: 1, hp0: 1, hb: A.pxBoxes([4 * PX, 4 * PX], 1), x, y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0, glw: 0, k7: 100, turn: 9, face: 1, pw: [28, 1, 's8', '2e'], ph: 'free', col: '#fff' }; w.st.act.push(e); w.enemies.push(e); return e; };
+const mid = t => { const b = A.enBox(t); return b ? [t.x + (b[0] + b[2]) / 2, t.y + (b[1] + b[3]) / 2] : [t.x, t.y]; }, foot = m => Math.min(...m.feet.map(t => t.y));
+const msl = (w, x, y) => { const e = { type: 'l2fly', ext: 1, h: 'msl', par: 0, hp: 1, hp0: 1, hb: A.pxBoxes([4 * PX, 4 * PX], 1), x, y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0, glw: 0, k7: 100, turn: 9, face: 1, pw: [528, 42, "s8", "2e"], ph: 'free', col: '#fff' }; w.st.act.push(e); w.enemies.push(e); return e; };
 for (const st of ['l2:2']) { const w = play(st), s = w.st; let T = [];
   for (let f = 0; f < 1500 && !T.length; f++) { w.m.hp = 1e9; frame(w, { mx: 1 }); T = [...(s.mine || []), ...(s.cars || [])].filter(e => e.hp > 0); }
   if (!T.length) { console.log(st, '味方が出なかった'); continue; }

@@ -11,7 +11,7 @@ const near = (stage, h, par, gl, dx) => { const w = play(stage, { enter: false }
     a.push(Object.assign(r || {}, { gl, back: back / face })); }
   say(a[0].t >= 120 && a[0].t <= 126 && a[1].t >= 90 && a[1].t <= 96, 'R14 の 1 発目：難しさ 3・4 で ' + a.map(q => q.t).join('・') + ' f（原作 表の待ち 120・90 をまるごと）');
   say(a.every(q => Math.abs(Math.abs(q.ang) - Math.abs(q.arm)) <= 1), 'R14 の弾と誘導弾の向き ' + a.map(q => q.ang + '（腕 ' + q.arm + '）').join('・') + '／1024 周（原作 腕の向き）、出た所は足もとの上 ' + a.map(q => q.dy.toFixed(1)).join('・') + ' px（原作 14〜22）');
-  say(a[1].pw && a[1].pw[0] === 11 && a[1].pw[1] === 8, 'R14 の型 1 の誘導弾の傷 ' + (a[1].pw || []).join('・') + '（原作 威力 233・150 → 11・8）');
+  say(a[1].pw && a[1].pw[0] === 233 && a[1].pw[1] === 150, 'R14 の型 1 の誘導弾の威力 ' + (a[1].pw || []).join('・') + '（原作 233・150。自機への傷 11・8）');
   say(a.every(q => q.back < 0.5), 'R14 が後ろを向いて飛ぶ f の割合 ' + a.map(q => (q.back * 100).toFixed(0)).join('・') + ' %（原作 実で 18〜21。64 f ごとにだけ向く）'); }
 { // R14 の飛ぶ段は、前 24・上 20 px の点が地形に入る動きを、その軸だけ止める（検証 378.2。試作 407）。壁の左に置き、自機を壁のずっと向こう側に置く（顔が変わらない）
   const S = require('../src/sim.js'), w = play('l2:5'), s = w.st, P = S.gameUnits('l2').px; w.ghost = 1; frame(w, {}); let at = null;
