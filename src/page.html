@@ -339,9 +339,10 @@ const ART = /*ART*/;
   function puff(x, y, n, col, sp, life, up) { for (let k = 0; k < n; k++) parts.push({ x, y, vx: (Math.random() - .5) * sp, vy: Math.random() * sp * (up || .6), life: life * (.5 + Math.random() * .5), col }); }
   // 撃たれた時の見せ方（検証 397。試作 436）：作品の表 LOOK。物理は、最後に傷を受けた f と量（物の hitF・hitN、自機の w.hurtF・w.hurtN）を持つだけ
   //  foe・me：敵と自機。n(傷)：続く f。col・a：絵の形をその色で a の濃さだけ塗る。see：絵の濃さ。red：背景に足す赤（傷の次の f から n f）。flare：当たった所に出す絵（無ければヴァルケンの火花 fxSpark）
-  //  原作は 1 f や 4 f おきの点滅（ヴァルケンの敵：10 f の間 1 f おきに明るい色の組 7。自機：無敵の 24 f の間 1 f おきに消える。レイノス2：数えが 4 の倍数の f だけ水色）。強くちらつくので、点滅の平均の濃さで続けて塗る【案】。ヴァルケンの色の組 7 は、もとの色をどれも明るくした色なので、白を重ねて近づける
+  //  原作は 1 f や 4 f おきの点滅（ヴァルケンの敵：10 f の間 1 f おきに明るい色の組 7。自機：無敵の 24 f の間 1 f おきに消える。レイノス2：数えが 4 の倍数の f だけ水色）。強くちらつくので、点滅の平均の濃さで続けて塗る【案】。ヴァルケンの色の組 7 は、もとの色をどれも明るくした色なので、白を重ねて近づける。
+  //   レイノス：自機の耐久が減った時だけ、自機の色の組が 2 f 赤くなる（$100D2 → $14D10、戻すのは $14CEA。2 f に 1 度見る。プ＋実。試作 527）
   const l2hitN = d => ((VS.kit.l2t.L2HIT.find(q => d >= q[0]) || [0, 0])[1]);
-  const LOOK = { v: { foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, boom: 'vboom', over: ['vboom', 'vcloud'] }, l: { flare: 'lsmoke', boom: 'lboom', dust: { pic: 'ldust', hard: 11.8, n: 3, v: 2 } }, l2: { boom: 'l2boom', foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 }, dust: { pic: 'l2dust', hard: 16.2, n: 1, v: 0, go: [{ pic: 'l2dustgo', n: 3, v: [16.8, 1e9] }, { pic: 'l2rollfire', n: 5, v: [-1, 16.8], roll: 1 }] } } };
+  const LOOK = { v: { foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, boom: 'vboom', over: ['vboom', 'vcloud'] }, l: { me: { n: () => 2, col: '#fc2000', a: 0.6 }, flare: 'lsmoke', boom: 'lboom', dust: { pic: 'ldust', hard: 11.8, n: 3, v: 2 } }, l2: { boom: 'l2boom', foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 }, dust: { pic: 'l2dust', hard: 16.2, n: 1, v: 0, go: [{ pic: 'l2dustgo', n: 3, v: [16.8, 1e9] }, { pic: 'l2rollfire', n: 5, v: [-1, 16.8], roll: 1 }] } } };
   //  dust：足もとの砂ぼこりの絵（無い作品は色の点）。レイノス（$E8B4。検証 471.3。プ）：横へ ±v px／f で散る。着地で出るのは落ちる速さが hard m/s をこえた時だけ（原作 2.5 px／f に当たる高さから、1 G で落ちた速さ）で、n 個。レイノス2（$0602107C。検証 56.2。プ）：強い着地（6 px／f 以上）に 1 つ、go：横の速さが v［から, まで］m/s（境は原作の 2 px／f）で地面に居る間、n f ごとに 1 つ。roll は車輪で立っている間だけ（速く滑れば砂ぼこり、遅いか止まっていれば火花。実：l2spark.py。原作は、滑り出しの 21 f の間は火花を出さない。試作は見分けない【案】）
   let dustC = []; const dustPut = (x, y, n, dots, pic) => { const K = lookOf().dust, p = K && shotPic({ art: pic || K.pic }); if (!p) return dots(); for (let i = 0; i < n; i++) puffAt(p, x, y + PX, (Math.random() * 2 - 1) * K.v); };
   const lookOf = () => LOOK[w.game] || {}, flare = e => { const p = lookOf().flare && shotPic({ art: lookOf().flare }); if (p) puffAt(p, e[1], e[2]); return !!p; };
@@ -555,6 +556,9 @@ const ART = /*ART*/;
     //  arm：elb 腕の絵の中の肘、gun 武器の絵の中の肘の位置、back 盾を構える間、手前の腕を引く px。shield：重ねる絵 [名前, 重心の位置（その絵の左上から）]
     for (const n in L2BODY) MECH_ART['l2b' + n] = { pre: 'l2b' + n, hip: [16, 12], knee: [20.5, 18], ank: [15, 24.5], r1: 0.6435, r2: -0.7023, com: [20, 20.4], sc: 0.165 / PX,
       arm: { elb: [5.5, 15.5], gun: [11.5, 13.5], back: 12 }, shield: [['l2b' + n + 'armf', -1, 14.4], ['l2plate', -9, 18.4]] };
+    //  wear：いつも付けている物（検証 480.3。実）。body 重心の位置（その絵の左上から。手前の脚のあと・武器の前に描く）か、elb 肘の位置（腕と一緒に照準の向きへ回る。いちばん手前）。off 描かない間
+    MECH_ART.l2b3.wear = { body: [27, 16.4], off: em => em.pod };   // 背中の砲。S-COBRA として浮いている間は、その砲（w.deco）が出ている
+    MECH_ART.l2b7.wear = { elb: [1.5, 7.5] };   // 腕の先の拳
     const drawSuit = en => {
       const A = MECH_ART[en.type], em = en.w.m, EP = em.P, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
       const leg = (ft, far, side) => {
@@ -566,8 +570,9 @@ const ART = /*ART*/;
       const put = (k, x, y, a, px, py) => { const im = IMG[k]; if (im && im.width) spr(im, x, y, a, px, py, mir, A.sc || 1); };
       if (A.shield && em.shield) for (const [k, px, py] of A.shield) put(k, em.x, em.y, em.th * f2, px, py);
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
+      const W = A.wear && !(A.wear.off && A.wear.off(em)) ? A.wear : {}; if (W.body) put(A.pre + 'wear', em.x, em.y, em.th * f2, ...W.body);
       if (A.arm) { const held = kitOf(em).held, gun = held && held(em.wv), [ex, ey] = A.arm.elb, aim = f2 > 0 ? em.aim : Math.PI - em.aim, x = fr2.elb[0] - ((em.shield ? A.arm.back : 0) + 2) * A.sc * PX * f2;   // 肘から先と武器は照準の向き、肩は肘の上（反動で後ろへ振れる）
-        if (gun) put('l2gun_' + gun, x, fr2.elb[1], aim, ...A.arm.gun); put(A.pre + 'armB', x, fr2.elb[1], aim, ex, ey); put(A.pre + 'armA', x, fr2.elb[1], Math.atan2((fr2.elb[0] - fr2.sho[0]) * f2, fr2.sho[1] - fr2.elb[1]), ex, ey); }
+        if (gun) put('l2gun_' + gun, x, fr2.elb[1], aim, ...A.arm.gun); put(A.pre + 'armB', x, fr2.elb[1], aim, ex, ey); put(A.pre + 'armA', x, fr2.elb[1], Math.atan2((fr2.elb[0] - fr2.sho[0]) * f2, fr2.sho[1] - fr2.elb[1]), ex, ey); if (W.elb) put(A.pre + 'wear', x, fr2.elb[1], aim, ...W.elb); }
       if (A.over && (em !== w.m || em.shield)) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };
     // 傷を受けたあと、背景だけに赤を足す（表 LOOK の red。ここまでに描いたのは背景と地形。手前の地形にも同じだけ足す）
