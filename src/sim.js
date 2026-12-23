@@ -265,7 +265,7 @@ function chaseWay(m, v, to, lim) { if (!m) return chasePad(m, v, null);
 // 計画を体の近くに留める（段階 5。K の決定待ちのカードのおすすめ A【案】、設計の見直し 33）：原作の横の速め方（滑りは重さの 3〜10 倍）は 1 G の世界の車輪では出せず、計画だけが先へ行く。
 //  計画と体の離れが体の腰の高さ hStand をこえたら、計画の位置と速さを体のものに置き直す（計画の段と数えはそのまま。原作の決まりは置き直した所から続く）。力は足さない
 //  縦は計画が地上の段（foot。chasePad と同じ）のときだけ置き直す：空の段の縦は決定 A で原作の高さに合っていて、離れるのは跳び始めの一時だけ（置き直すと上がる段が体の遅れで切れる）
-//  計画の位置は立った体の胴の中心（足もと＋hStand − hip[1]。l2scene の humH と同じ）なので、体の側も足もとから同じ高さで比べて置く（しゃがんだ体の胴の中心に置くと計画の足が地形に入る）。
+//  体の側は、立った体の高さ（足もと＋hStand − hip[1]）で比べて置く（しゃがんだ体の胴の中心に置くと計画の足が地形に入る）。
 //   足もとは体の低い方の足と、体の下の地面の上面の高い方（足は地面に少しめりこむことがある）
 //  vpf：計画の速さの単位 1 あたりの m/s、sy：計画の縦の向き（原作の向き＝下が＋なら −1）。置き直したら true
 //  〔設計の見直し 38〕地上の段では縦の速さを 0 にする（地上の段は地面の上にいる段。前は体の縦の速さを写していて、上向きの速さが残ると着く決まり（下向きの時だけ）が働かず、坂を上る間に計画の足が地形に入って体を出せないまま止まった。R9。
@@ -274,11 +274,12 @@ function chaseWay(m, v, to, lim) { if (!m) return chasePad(m, v, null);
 //  横に動ける範囲 lo〜hi（胴の中心の x、m）の端で機体を止める 2 つの面（世界の欄 sides の形。step の中の説明）。自機（game.js の sides）と、レイノス2 の回さないひもの機体（l2scene.js の l2tie。設計の見直し 101）が使う
 function sideFaces(P, lo, hi) { const hw = Math.max(-P.box[0], P.box[2]); return [{ n: [1, 0], at: lo - hw }, { n: [-1, 0], at: hi + hw }]; }
 //  無重力：足で立つ高さは無いので、横も縦も同じく、胴の中心どうしで比べて置き直す（設計の見直し 106。足もとから測ると、足の縮んだ体では置き直すたびに計画が上へずれる）
-function pullPlan(q, e, m, vpf, sy, foot, must) { if (!m) return false;
-  if (G === 0) { if (!must && Math.hypot(q.x - e.x, q.y - e.y) <= m.P.hStand) return false; q.x = e.x; q.y = e.y; q.vx = m.vx / vpf; q.vy = sy * m.vy / vpf; return true; }
-  const y = Math.max(Math.min(m.feet[0].y, m.feet[1].y), groundAt(e.x, e.y)) + m.P.hStand - m.P.hip[1];
+//  計画の位置は、物の位置と同じ点（cen の物は胴の中心、ほかは足もと）。up は、その点から立った体の胴の中心までの高さ
+function pullPlan(q, e, m, vpf, sy, foot, must) { if (!m) return false; const hf = m.P.hStand - m.P.hip[1], up = e.cen ? 0 : hf;
+  if (G === 0) { if (!must && Math.hypot(q.x - e.x, q.y + up - m.y) <= m.P.hStand) return false; q.x = e.x; q.y = m.y - up; q.vx = m.vx / vpf; q.vy = sy * m.vy / vpf; return true; }
+  const y = Math.max(Math.min(m.feet[0].y, m.feet[1].y), groundAt(e.x, m.y)) + hf - up;
   if (!must && Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= m.P.hStand) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = 0; } else if (must) { q.y = y; q.vy = sy * m.vy / vpf; }
-  const hf = m.P.hStand - m.P.hip[1]; for (let r; (r = solidAt(q.x, q.y - hf + 1e-3)) && r[2] > q.y - hf;) q.y = r[2] + hf;   // 置いた計画の足もとが地形の中なら、その地形の上面へ（計画は地形の外にいる。〔設計の見直し 43〕横だけ置き直した時に、坂の段の中へ入って出られなくなっていた）
+  for (let r; (r = solidAt(q.x, q.y + up - hf + 1e-3)) && r[2] > q.y + up - hf;) q.y = r[2] + hf - up;   // 置いた計画の足もとが地形の中なら、その地形の上面へ（計画は地形の外にいる。〔設計の見直し 43〕横だけ置き直した時に、坂の段の中へ入って出られなくなっていた）
   return true; }
 const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
 const sgn = v => v < 0 ? -1 : 1;
