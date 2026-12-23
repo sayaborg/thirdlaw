@@ -299,11 +299,12 @@ function rectsAt(x) { if (!MAP.length) return SOLIDS; const k = Math.floor(x / C
 function groundRect(x, yMax, ign = null) { // x の位置で、yMax 以下にある一番高い上面の箱（無ければ null）。ign：降りようとしているすり抜け足場の上面（その足場には乗らない。機体の m.ign）。true なら、すり抜け足場の全部
   let g = -1e9, b = null;
   for (const r of rectsAt(x)) if (x >= r[0] && x <= r[1]) { const t = topOf(r, x); if (t <= yMax && t > g && !(r[4] && ign !== null && (ign === true || Math.abs(t - ign) < 0.05))) { g = t; b = r; } }
-  return b && buried(x, g) ? groundRect(x, g - 1e-6, ign) : b;
+  return b;
 }
-// 上面 t のすぐ上が、ほかの箱の中か：床ではない（地図の箱は 16 px ごとの層に分かれていて、重なった層の間の面は地形の中。前はそこを床と答え、出た所や段の近くで足を挟んで秒速 20 m まで跳ね上げた。検証 431.3。試作 471）。箱の横の端ちょうどは外と見る（壁ぎわの床）
-function buried(x, t) { for (const r of rectsAt(x)) if (x > r[0] && x < r[1] && !r[4] && botOf(r, x) <= t + 1e-6 && topOf(r, x) > t + 1e-6) return true; return false; }
 function groundAt(x, yMax, ign = null) { const r = groundRect(x, yMax, ign); return r ? topOf(r, x) : -1e9; }   // その上面の高さ（無ければ −1e9）
+// 地形の中の点 (x, y) から、上へたどって外に出る面の高さ（重なった箱の継ぎ目は越える。地形の外の点なら y のまま）。SEAM：継ぎ目とみる幅 m
+const SEAM = 0.02;
+function topOut(x, y) { for (let r = solidAt(x, y); r; r = solidAt(x, y + SEAM)) y = topOf(r, x); return y; }
 // 動く地形（段階 4-3。決定 2026-12-16「動く当たりを物理で」の計画 4-3）：足で立っている床が動いていれば、その拍の機体の動きは床の座標で解く（ガリレイの変換。力も重さも同じで、床の加速は拍ごとの速さの差として機体にかかる）。
 //  FRAME：今の拍の座標の速さ（床の上なら床の速さ、ほかは 0）。rectV：箱の、今の座標での速さ（止まった地形も、床の座標では −FRAME で動いて見える）
 let FRAME = [0, 0];
@@ -1359,7 +1360,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     // 一番近い面へ押し出す
     // 隣の四角とくっついている面は、地形の中の継ぎ目で、本当の面ではない。浅くめりこんだ点は、継ぎ目でなく本当の面へ押し出す（坂の小さな四角の継ぎ目が壁になって、胴が坂に引っかかり動けなくなっていた。試作 169）。
     //  本当の面が遠い（gProbe より深い）ときは、今までどおり一番近い面へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）
-    const E = 0.02, t0 = topOf(r, wp[0]); let tp = t0; for (let i = 0, q; i < 8 && (q = solidAt(wp[0], tp + E)); i++) tp = topOf(q, wp[0]);
+    const E = SEAM, t0 = topOf(r, wp[0]), tp = topOut(wp[0], wp[1]);
     let dT = tp - wp[1], b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
     let dL = solidAt(r[0] - E, wp[1]) ? Infinity : wp[0] - r[0], dR = solidAt(r[1] + E, wp[1]) ? Infinity : r[1] - wp[0];
     if (Math.min(dT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
@@ -1432,7 +1433,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   // ── 足の運び ──
   fr = frame(m);
   const hp = fr.hip;
-  const reach = f => Math.hypot(hp[0] - f.x, hp[1] - f.y - P.ankle) <= P.legMax;
+  const reachAt = (x, y) => Math.hypot(hp[0] - x, hp[1] - y - P.ankle) <= P.legMax, reach = f => reachAt(f.x, f.y);
   const stepMax = P.stepMax; // 一歩で上がれる段差
   if (m.jump) {
     m.jumpT += dt;
@@ -1476,7 +1477,8 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       const tx = f.mass ? f.px : hp[0] + P.lAir * Math.sin(ph); // 接地していないときの足の位置：重さのある点として動かした結果
       const ty = f.mass ? f.py : hp[1] - P.lAir * Math.cos(ph);
       f.x += m.vx * dt + clamp(tx - f.x, -P.airFootV * dt, P.airFootV * dt);
-      const gA = gnd(f.x, Math.max(hp[1] - P.footUp, yPrev));   // 見る床は、腰より下の床と、足が今まで上にいた床。〔訂正 設計の見直し 73〕前は腰の高さだけで見ていて、天井に頭を打って脚が畳まれたまま落ちると、足より先に腰が床を越え、すり抜け足場を通り抜けて落ちた
+      let gA = gnd(f.x, Math.max(hp[1] - P.footUp, yPrev)); if (gA > hp[1] && !reachAt(f.x, gA)) gA = gnd(f.x, hp[1] - P.footUp);   // 腰より上の床は、脚の届く間だけ（〔訂正 試作 471〕前は、倒れて落ちる間に段の上へ足だけ残り、届かない所に着地して、次の刻みに秒速 22 m ではじかれた。検証 431.3）
+       // 見る床は、腰より下の床と、足が今まで上にいた床。〔訂正 設計の見直し 73〕前は腰の高さだけで見ていて、天井に頭を打って脚が畳まれたまま落ちると、足より先に腰が床を越え、すり抜け足場を通り抜けて落ちた
       f.y = (gM > 0 || magN) ? Math.max(gA, ty) : ty;
       if ((gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(tx - f.x) < P.landTol && Math.abs(ph - Math.asin(m.facing * P.standX / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。前は溜めの間ずっと着けず、0.7 秒宙に浮いたまま終わった。設計の見直し 64）
         f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, m.vx); m.ev.push(['land', -m.vy]);
@@ -1591,8 +1593,8 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     const sw = newWorld(PS), EP = sw.m.P; sw.enemies = []; sw.items = [];
     // 出し方の決まり 1 つ〔試作 379〕：出す側は位置と速さ（vx0・vy0 m/s、上が＋）だけを渡す。足もとが地面より上にあれば宙に、地面に着いているか埋まっていれば地面に立って出る（検証 352.6）。床へ引く力が無い所では、step の決まりで足がすぐ宙になる（〔訂正 試作 406〕405 ではここに重力の条件を置いていた）。
     //  前は印 air を付けた物だけを宙に出していて、付け忘れた物が次の拍に真下の地面へ移っていた。cen の物の en.y は胴の中心、ほかは足もと
-    const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, g = groundAt(en.x, f0 + up), em = sw.m, on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：胴の中心から見下ろした地面。〔訂正 試作 353〕前は自機だけの壁（場の限界）の底に立って出ることがあった
-    em.x = en.x - EP.hip[0]; em.y = fy + up; em.feet.forEach(f => { f.x = en.x + em.facing * EP.standX; f.y = fy; f.st = on ? landOn(EP, en.vx0 || 0) : 'AIR'; if (!on) { f.phi = 0; f.om = 0; } });
+    const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, em = sw.m, fx = en.x + em.facing * EP.standX, g = groundAt(fx, topOut(fx, f0 + up)), on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：足を置く所 fx の、胴の中心の高さから見下ろした地面（中心が地形の中なら、上へ抜けた面。〔訂正 試作 471〕前は地形の箱の継ぎ目を地面と答えることがあり、足が 16 px 埋まって立ち、次の刻みに秒速 20 m ではね上がった。検証 431.3）。〔訂正 試作 353〕前は自機だけの壁（場の限界）の底に立って出ることがあった
+    em.x = en.x - EP.hip[0]; em.y = fy + up; em.feet.forEach(f => { f.x = fx; f.y = fy; f.st = on ? landOn(EP, en.vx0 || 0) : 'AIR'; if (!on) { f.phi = 0; f.om = 0; } });
     // 出す所が地形の中なら、縦に一番近い、体の入るすき間へ移す（設計の見直し 88）：めりこんだ体を当たりのばねが押し出すと、入れていない勢いがつく（ステージ2 の種類 28 が 18000 px 上まで飛んだ）
     //  立って出る物は、床の段や坂に足がかかるのは普通なので、胴の中心か頭が地形の中の時だけ
     const [lo, hi] = wayTo(em, em.x), stuck = on ? solidAt(em.x, em.y) || solidAt(em.x, em.y + EP.head) : em.y < lo || em.y > hi;
