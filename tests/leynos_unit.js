@@ -14,6 +14,10 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
     R.push(r); }
   const right = R.filter(r => r.x > 355 && Math.abs(r.leave - 768) < 4 && r.end < 1450);
   say(R.every(r => !r.zg && r.land > 30 && r.land < 150 && r.air > r.end * 0.6 && r.lean < 1.2) && right.length >= 6, '無重力でも動く機体（24 通り）：' + R[0].land + ' f で着地、宙にいた割合 ' + Math.min(...R.map(r => r.air / r.end * 100)).toFixed(0) + '% 以上、傾き ' + Math.max(...R.map(r => r.lean)).toFixed(2) + ' まで、右へ去った ' + right.length + '（消えた ' + right.map(r => r.end).join('・') + ' f。原作 91・768・911）'); }
+// 2b. 5 面目の強い機体の去り方（検証 330.2・539.2。試作 582）：宙で画面の外の箱（横 −48〜367）を出ると去って面が終わる。同じ所でも地面に立っていれば残る
+{ const res = air => { const w = play('l:5', { enter: false }), s = w.st; w.ghost = 1; for (let i = 0; i < 60; i++) { calm(w, s); frame(w, {}); } s.met = 1; s.f = 7168; for (let i = 0; i < 400 && !(s.ace && s.ace.w && (air || !S.inAir(s.ace.w.m))); i++) { calm(w, s); frame(w, {}); }
+    const e = s.ace, x = s.X(s.camL - 60), g = S.groundAt(x, e.w.m.y + 40 * PX), m = e.w.m, dx = x - e.x, dy = g + (air ? 90 : 0) * PX - (S.groundAt(e.x, m.y) > -1e8 ? S.groundAt(e.x, m.y) : m.y); for (const o of [e, m, ...m.feet]) { o.x += dx; o.y += dy; } m.vx = 0; frame(w, {}); frame(w, {}); return [S.inAir(m), !!e.leave, !!s.clear].join(); };
+  const got = [res(true), res(false)]; say(got[0] === 'true,true,true' && got[1] === 'false,false,false', '5 面目の強い機体を画面の外（横 −60）へ：宙・去る・面が終わる ' + got[0] + '、地面 ' + got[1] + '（原作は宙の時だけ去る）'); }
 // 3. 2 面目の体当たりの機体：触れている間だけ、4 f に 1 ずつ艦の数え 30 を削る。機体は壊れず、右へ去って消える
 { const w = play('l:2', { enter: false }), s = w.st; w.ghost = 1; w.m.x = s.X(3000); let k = null, hit = 0, sink = 0, end = 0;
   for (let f = 0; f < 9000 && !end; f++) { calm(w, s); frame(w, { mx: 1, jump: f % 200 < 30 }); k = k || w.enemies.find(e => e.type === 'lykami'); if (!k) continue; k.hp = k.hp > 0 ? k.hp0 : k.hp;
@@ -63,8 +67,8 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
 { const w = play('l:5', { enter: false }), a = w.st.wait, at = []; w.ghost = 1; let p = 0; for (let f = 0; f < 330; f++) { calm(w, w.st); frame(w, {}); if (a.face !== p) { at.push(f); p = a.face; } }
   say(at.join() === '0,64,128,192,256,320', '5 面目の待つ味方が向きを変えた f：' + at.join('・') + '（原作 64 ごと）'); }
 // 6. 5 面目の強い機体：自機が 100 px 上にいる間は、宙に居続けて上へ 0.5〜0.7 px/f で昇る（検証 537.3。実 0.60〜0.69）。自機が同じ高さなら着地する
-{ const up = dy => { const w = play('l:5', { enter: false }), s = w.st; w.ghost = 1; s.met = 1; let e = null, n = 0, y0 = 0, land = 0; for (let f = 0; f < 2000 && n < 700; f++) { if (!e) s.f = Math.max(s.f, 7100); calm(w, s); frame(w, {}); e = s.ace; if (!e) continue; e.hp = e.hp0; put(w, e.x - 150 * PX, e.y + dy * PX); if (++n === 400) y0 = e.y; if (n > 200 && !S.inAir(e.w.m)) land++; }
-    return [land, (e.y - y0) / PX / (n - 400)]; }, a = up(100), b = up(0);
+{ const up = dy => { const w = play('l:5', { enter: false }), s = w.st; w.ghost = 1; s.met = 1; let e = null, n = 0, y0 = 0, land = 0; for (let f = 0; f < 2000 && n < 340; f++) { if (!e) s.f = Math.max(s.f, 7100); calm(w, s); frame(w, {}); e = s.ace; if (!e) continue; e.hp = e.hp0; put(w, e.x - 150 * PX, e.y + dy * PX); if (++n === 140) y0 = e.y; if (n > 100 && !S.inAir(e.w.m)) land++; }
+    return [land, (e.y - y0) / PX / (n - 140)]; }, a = up(100), b = up(0);
   say(!a[0] && a[1] > 0.5 && a[1] < 0.7 && b[0] > 0, '5 面目の強い機体：自機が上にいる間に着いていた ' + a[0] + ' f、昇る速さ ' + a[1].toFixed(2) + ' px/f（原作 0.60〜0.69）、同じ高さの時に着いていた ' + b[0] + ' f'); }
 // 7. 6c の番人は、地図の横 1994 px 未満で左、2416 px 以上で右の入力が消える（検証 537.2）。向きは自機の側のまま
 { const at = (x, me) => { const w = play('l:6c', { enter: false }), s = w.st, e = s.mech; w.ghost = 1; e.awake = 1; run2(w, e, s.X(x), s.X(me)); return [Math.sign(Math.round(e.w.m.vx * 10)), e.pd]; }, run2 = (w, e, x, me) => { for (let f = 0; f < 60; f++) { calm(w, w.st); e.blow = null; e.x = e.w ? e.w.m.x = x : x; put(w, me, S.groundAt(me, w.st.Y(1100)) + 24 * PX); frame(w, {}); } };
