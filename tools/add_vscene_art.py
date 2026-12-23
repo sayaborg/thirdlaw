@@ -37,9 +37,7 @@ for name in ('v7barrel', 'v11bat', 'v8part'):   # v8part：シャトルの部品
 # 絵の置き場（試作 496）：画面は「絵のまん中 ＝ 物の位置」で描く。画面から切り出した絵は、まん中が物の位置とは限らない（いちばん違う物で 16 px）ので、index.json の基準点（物の位置）がまん中に来るまで、透明な所を足す。
 #  FEET：足もとで置く機体（縦は絵の下の端で合わせるので、横だけ足す）。RAW：足さない物（場面 17 は組み直す予定）
 FEET = {'v14ace'}; RAW = {'v17part'}
-def centered(im, ox, oy, feet):
-    w = 2 * max(ox, im.width - ox); h = im.height if feet else 2 * max(oy, im.height - oy)
-    out = Image.new('RGBA', (w, h)); out.paste(im, (w // 2 - ox, 0 if feet else h // 2 - oy)); return out
+from art_place import centered   # 物の位置を絵のまん中に
 for name, key in M.items():
     if key not in ix: print('無い', key); continue
     fr = ix[key]['frames']; amax = max(f[2] * f[3] for f in fr); hm = HMAX.get(name); fr = [f for f in fr if not hm or f[3] < hm]; amax = max(f[2] * f[3] for f in fr); c = [f for f in fr if f[2] * f[3] >= 0.6 * amax]; f = max(c, key=lambda f: (f[6], f[2] * f[3]))

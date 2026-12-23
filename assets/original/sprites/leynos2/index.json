@@ -1588,5 +1588,16 @@
   "seen": 7,
   "votes": {},
   "state": "l2_begin_m5"
+ },
+ "m4_shift_60A05D0_level": {
+  "size": [
+   118,
+   33
+  ],
+  "parts": 1,
+  "scale": 1.188,
+  "seen": 1,
+  "votes": {},
+  "state": "l2_m4_escort（romtools/leynos2_boat_art.py）"
  }
 }
