@@ -605,15 +605,18 @@ function flyShot(w, s, dt) {
 const LYBL = { r: 0, beat: 8, n: 4, every: 16, one: 1, all: 1, g: 0x1587 / 65536, px: LY_PX, d: () => ({ wd: 1 }) }, L2BL = { beat: 1, every: 1, px: PXM, d: s => ({ pw: [s.pw[2], s.pw[2], s.pw[2]], pt: s.pt }) };
 const VDIE = { r: 0, beat: 1, n: 36, every: 0, px: PXM, d: () => ({ wd: 0 }) };
 //  se：その爆発の音の番号（作品ごとの原作の番号。無ければ作品の爆発の音。検証 401.3。プ）
-const BLAST = { s: { ...L2BL, r: 16, n: 23 }, b: { ...L2BL, r: 24, n: 35 }, ms: { r: 48, beat: 2, n: 31, every: 2, box: 1, art: 'vcloud', px: PXM, d: () => ({ wd: 2 }) },
-  one: VDIE, v8: { ...VDIE, art: 'vcloud', se: '69' }, vrock: { ...VDIE, art: 'vcloud', se: '29' }, l2b: { ...VDIE, se: '08' }, ly16: LYBL, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] } };
+const BLAST = { s: { ...L2BL, r: 16, n: 23, art: 'l2ring' }, b: { ...L2BL, r: 24, n: 35, art: 'l2ring3' }, ms: { r: 48, beat: 2, n: 31, every: 2, box: 1, art: 'vcloud', px: PXM, d: () => ({ wd: 2 }) },
+  one: VDIE, v8: { ...VDIE, art: 'vcloud', se: '69' }, vrock: { ...VDIE, art: 'vcloud', se: '29' }, l2b: { ...VDIE, se: '08' }, ly16: LYBL, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] },
+  lplume: { ...VDIE, n: 56, px: LY_PX, ax: -0.25, art: 'lplume' } };
 //  組：[行, 横のずれ, 縦のずれ, 横の速さ, 縦の速さ, 遅れ f, 散らばる幅 横, 縦]（px・px／f。上が＋。横のずれは飛んで来た向きが＋。散らばる幅：ずれに 0〜幅 の乱数を足す）の並び
 //   l2die：強い相手と味方が倒れたあと、その場で 180 f のあいだ 16 f ごとに 1 つ（$06034EFC。検証 402.1。プ、r2 は実も）。run10：場面 10 の走る物が燃え尽きるまで 8 f ごとに 12 個（表 $83:B849。検証 402.2。プ＋実）
 //   lygl：GL・MGL の地形（1 f に 1 つ、16 px おきに先へ。検証 321.3。プ＋実。原作は左へ撃つと 3 つ目が 1 つ目の所に戻る。速さを消したあとで向きを見る作りのためなので、左右を同じにした【案】）。ly1・lyw1：上へ跳ねる 1 つ（$7892・$78A8）
 //   ly3：$7834（機雷・破片を出す物・番人の倒れる間）。ly9：$5418（番人・横切る艦が倒れた時。ly3 を 3 か所）。lyd：$77F4（ふつうの敵を倒した時。倒した物の横の速さが加わる。8 回に 1 回は 3 つ目が ember）
 const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]], BLASTS = { ly1: [['ly16', 0, 0, 0, 1.5]], lyw1: [['ly8', 0, 0, 0, 1.5]], l2big: [[0, 0], [-6, 5], [3, 6], [6, -3], [-5, -4]].map(q => ['l2b', ...q, 0, 0]), l2die: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => ['one', -16, 0, 0, 0, 16 * i, 32, 32]), run10: [...Array(12)].map((_, i) => ['one', 80, -95, 0, 0, 8 * (i + 1), 256, 128]), lygl: [0, 1, 2].map(i => ['ly8', 16 * i, 0, 0, 1.5, i]),
+  plume: w => { const r = rnd(w) * 32; return [['lplume', 16 + rnd(w) * 32, -r, -2.5, (16 - r) / 4]]; },
   ly3: LY3, ly9: [[0, -50], [-50, -8], [-8, 8]].flatMap(o => LY3.map(q => [q[0], o[0], o[1], q[3], q[4]])), lyd: w => rnd(w) < 1 / 8 ? [...LY3.slice(0, 2), ['ember', 0, 0, ...EMBER[Math.floor(rnd(w) * 8)]]] : LY3 };
 const EMBER = [[2.12, -3.392], [3.913, -0.832], [2.828, 2.828], [1.539, 4.229], [-2.294, 3.277], [-3.759, 1.368], [-2.954, 0.521], [-2.294, 3.277]];   // 破片の速さ（表 $CA92。px／f。上が＋）
+//  plume：レイノス 7b の艦が倒れる間に、艦の右から左へ速まりながら流れる雲（$6BFA・$79B8。プ＋実：romtools/scratch/verify/l7bship_die.py。ax：横の加速 px／f²。試作 455）
 //  src：元の弾か物。d に使う威力の欄・eJ（威力 1 あたりの J）・向き dir・横の速さ vx0（px／f。爆発が引きつぐ）
 //  name：組か行の名前。並びで渡すと、そのどれも出す（大爆発のあとに続く爆発、など）
 function blastAdd(w, name, x, y, src = {}) { if (Array.isArray(name)) { for (const q of name) blastAdd(w, q, x, y, src); return; } const c = clockOf(w), S = BLASTS[name], F = src.dir || 1;
@@ -627,11 +630,11 @@ function blastHit(w, b) { const B = b.B, m = w.m, R = B.r * B.px; let hit = fals
     if (ally) harmAlly(w, en, b.d.wd); else { harmEn(w, en, enDmg(w, b.d, en)); } if (B.one) return true; hit = true; }
   return hit; }
 function stepBlasts(w) { const c = clockOf(w), gk = G / G0;
-  for (const b of w.blasts) while (b.c < c && b.n < b.B.n) { const B = b.B; if (!b.t && !B.drop) w.m.ev.push(['boom', b.x, b.y, 0, 0, B.art, B.se]); b.c++; b.t++;
+  for (const b of w.blasts) while (b.c < c && b.n < b.B.n) { const B = b.B; if (!b.t && !B.drop) w.m.ev.push(['boom', b.x, b.y, 0, 0, B.art, B.se, b]); b.c++; b.t++;
     if (b.c % B.beat === 0) b.n++;
     if (B.every && b.c % B.every === 0) blastHit(w, b);
     if (B.drop && b.t % B.drop[0] === 0) blastAdd(w, B.drop[1], b.x, b.y, { eJ: b.d.eJ });
-    if (B.g) b.vy -= B.g * gk; b.x += b.vx * B.px; const y = b.y + b.vy * B.px; if (b.vy > 0 || !solidAt(b.x, y)) b.y = y; if (B.air && solidAt(b.x, b.y)) b.n = B.n; }
+    if (B.g) b.vy -= B.g * gk; if (B.ax) b.vx += B.ax; b.x += b.vx * B.px; const y = b.y + b.vy * B.px; if (b.vy > 0 || !solidAt(b.x, y)) b.y = y; if (B.air && solidAt(b.x, b.y)) b.n = B.n; }
   w.blasts = w.blasts.filter(b => b.n < b.B.n); }
 // ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
 //  0 VULCAN 1 LASER 2 MISSILE 3 PUNCH 4 NAPALM。レベルは 1〜3。need：次のレベルまでの P（L1→L2、L2→L3。表 $83:8458）
