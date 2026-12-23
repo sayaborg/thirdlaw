@@ -11,4 +11,6 @@ for (const [id, set] of [['v:4', s => { s.result = 'fail'; s.endT = 0; }], ['v:1
   const w = play(id, { enter: false }); run(w, 2); set(w.st); run(w, 1); const hp = w.m.hp; S.hurt(w, 1); const safe = w.m.hp === hp, want = id !== 'v:14';
   ck(id + (want ? ' 結果のあとは時間を待つだけなので傷を受けない' : ' 結果のあとも歩くので傷を受ける'), safe === want, safe ? '受けない' : '受ける'); }
 { const w = play('v:4', { enter: false }), L = []; w.st.next = 5; let f = 0; while (!GM.after(w) && f < 900) { frame(w, {}); f++; L.push(GM.dimOf(w)); } const a = L.findIndex(d => d > 0), b = L.indexOf(255); ck('場面を移る前に画面が消える', a >= 0 && Math.abs(b - a - 31) <= 2 && f - 1 - a >= 55, `${a} f から ${b - a} f で黒くなり、${f} f で移る（原作 32 f で黒くなる）`); }
+{ const w = play('v:4', { enter: false }); w.st.result = 'win'; run(w, 400); w.st.next = 5; run(w, 1); let f = 0, mid = 0; while (!GM.after(w) && f < 900) { frame(w, {}); f++; const d = GM.dimOf(w); if (d > 0 && d < 255) mid++; } ck('結果のあとで移る先が決まった時も、少しずつ消える（検証 463.2）', mid >= 28 && f >= 58, `${mid} f かけて暗くなり、${f} f で移る`); }
+{ const w = play('v:7'), L = []; for (let f = 0; f < 40; f++) { L.push(GM.dimOf(w)); frame(w, {}); } const b = play('v:8'); ck('ミッションの始めの面は、黒から明るくなる（試作 509）', L[0] === 255 && L[16] > 100 && L[16] < 156 && L[33] === 0 && GM.dimOf(b) === 0, `v:7 は 0・16・33 f で ${[0, 16, 33].map(k => L[k].toFixed(0))}、v:8 は始めから ${GM.dimOf(b)}`); }
 if (bad) process.exit(1);
