@@ -35,7 +35,9 @@ def play(a, kind, st, own, mem=None):
         elif mem is not None and w in (0x2200, 0x2A00): q = u(a + 6) & 255; v = mem[u32(a + 2)]; a = a + 10 + (s(u(a + 8)) if (v == q if w == 0x2200 else v < q) else 0)   # 番地の 1 バイトが nn と等しい（2A00：より小さい）なら移る
         elif mem is not None and w == 0x3601: mem[u32(a + 2)] += 1; a += 6
         elif mem is not None and w == 0x1E00: mem[u32(a + 2)] = u(a + 6) & 255; a += 8
-        elif w in (0x6600, 0x1803): a += 4   # 音の頼み・印を消す
+        elif w == 0x6600: a += 4   # 音の頼み
+        elif w == 0x1803: kind = kind & u(a + 2) >> 8 | u(a + 2) & 255; a += 4   # 種類（銃口の光では撃った印）を書きかえる
+        elif w == 0x1800 and u(a + 2) & 0x80: st[2] = None; break   # この物は終わり
         elif w == 0x1007: a = go(st[0] == n)
         elif w == 0x0207: a = go(st[0] < n)
         elif w == 0x1407: a = go(st[0] != n)
@@ -48,7 +50,7 @@ def play(a, kind, st, own, mem=None):
         elif w == 0x0E00: a += 6
         elif w in (0x5802, 0x5E02, 0x5C02, 0x5E04) and u(a + 4) != 0x0E00 and (w == 0x5E04 or u(a + 4)):
             v = [s(u(a + 6 + 2 * k)) / 16 for k in range(8)]; out.append((st[1], None if w == 0x5E04 else u(a + 2) * 8, (u(a + 4) >> 8) * 8, u(a + 4) & 255, v)); a += 22
-        elif w == 0x5C02: st[2] = a + 4 + s(u(a + 2)); a += 4
+        elif w in (0x5C01, 0x5C02): st[2] = a + 4 + s(u(a + 2)); a += 4
         else: a += {0x1000: 6, 0x3C00: 6, 0x1006: 6, 0x3000: 4}.get(w, 2)
     return out
 def muzzle(kind):
@@ -56,8 +58,13 @@ def muzzle(kind):
     mem = defaultdict(int, {0x060FB7C1: kind, 0x060FB7C5: kind}); st = [0, 0, 0]; F = []; play(0x060D02B0, 0, st, 0, mem)
     while not F or F[-1]: F.append(play(0x060D1880, 0 if F else 0x80, st, 0, mem))
     return F[:-1]
-def sheet(name, a, kind, n, vram, base=0, own=0, skip=0, way='_rot', F=None):
-    """n f ぶんのコマを 1 枚に。base：枠の絵の置き場のずれ。skip：始めの飛ばす f（何も描かない 1 f 目の後、ずっと同じ絵の物）。"""
+def spent(a, kind=0, own=0):
+    """台本 a を、自分で終わる（1800 7F80）まで動かす。"""
+    st = [0, 0, 0]; F = []
+    while st[2] is not None: F.append(play(a, kind, st, own))
+    return F[:-1]
+def sheet(name, a, kind, n, vram, base=0, own=0, skip=0, way='_rot', F=None, turn=0):
+    """n f ぶんのコマを 1 枚に。base：枠の絵の置き場のずれ。skip：始めの飛ばす f（何も描かない 1 f 目の後、ずっと同じ絵の物）。turn：左へ 90° 回して置く。"""
     v1, cr = vram; st = [0, 0, 0]; F = F or [play(a, kind, st, own) for f in range(skip + n)][skip:]; n = len(F); R = 8
     P = lambda v: (int(np.floor(v[0] + 0.5)), int(np.floor(v[1] + 0.5)))   # 左上（弾の点の画素から）
     for q in F:
@@ -69,6 +76,7 @@ def sheet(name, a, kind, n, vram, base=0, own=0, skip=0, way='_rot', F=None):
             if t is None: g = Image.new('RGBA', (round(v[2] - v[0]), max(1, round(v[5] - v[1]))), (*rgb(int(cr[c & 0x7FF])), 255))
             else: g = Image.fromarray(tex(v1, cr, dict(src=t + (base if t < 0x10000 else 0), w=w, h=h, colr=c, pmod=0, flip=0)), 'RGBA')
             im.alpha_composite(g, (2 * R * f + R + x, R - 1 + y))
+    if turn: src = im.copy(); [im.paste(src.crop((2 * R * f, 0, 2 * R * (f + 1), 2 * R)).rotate(90), (2 * R * f, 0)) for f in range(n)]
     im.save(OUT + name + way + '.png'); print(name, im.size, 'コマ', n, '描く物', sum(map(len, F)))
 if __name__ == '__main__':
     # 敵の弾：番号 → コマの数（繰り返しの長さか、弾の命）
@@ -98,6 +106,12 @@ if __name__ == '__main__':
     for k, at in {'A': [(4, 8), (8, -12), (-8, -4)], 'B': [(-16, 0), (0, -12), (4, 4)], 'C': [(12, -4), (0, 4), (-8, -8)]}.items(): boom('l2boom' + k, cloud, CL, 2, 4, at)
     for k, at in {'A': [(6, 6), (4, -8), (-6, 0)], 'B': [(2, 8), (8, -4), (-6, -6)], 'C': [(8, 0), (-4, -8), (-4, 4)]}.items(): boom('l2ring3' + k, ring, RG, 3, 6, at)
     boom('l2ring', ring, RG, 3, 0, [(0, 0)])
+    # 弾が当たった火花（試作 539。検証 222.2 の表。プ）：自機の弾は武器の種類ごとに 体 $06023426・地形 $060235F0、敵の弾は火花の番号ごとに 体 $060361D4・地形 $06036028。番号は弾を出す処理が決める（sim.js の L2WPN の fx、l2scene.js の L2SPK）
+    #  体：s 小さい星、b 大きい星。地形：a・m・c 小さい順。z いなずま、r・f 輪（色違い）、q G-SONIC、k 近くの打撃。own の付く名前が自機と味方の色。どれも弾が右へ進む向き。地形の絵は床に当たった形（火の粉が上）なので、右の面に当たった形（火の粉が左）へ回して置く
+    hit = lambda i, t: u32((0x060361D4, 0x06036028)[t] + 4 * i)
+    for n, i, t in (('s', 0, 0), ('b', 3, 0), ('a', 0, 1), ('m', 2, 1), ('c', 3, 1), ('z', 1, 0), ('r', 5, 0)):
+        for own in (0, 1): sheet('l2h' + n + ('own' if own else ''), 0, 0, 0, MAIN, F=spent(hit(i, t), own=own), turn=n in 'amc')
+    sheet('l2hk', 0, 0, 0, MAIN, F=spent(hit(6, 0))); sheet('l2hf', 0, 0, 0, MAIN, F=spent(hit(7, 0))); sheet('l2hq', 0, 0, 0, MAIN, F=spent(0x06023426, 0x1F))
     # 地面を走る火 $06036A84（台本 $06036AE4）：7 枚を 2 f ずつ。弾の点は火の根もと
     F = [play(0x06036AE4 + 14 * i, 0, [0, 0, 0], 0) for i in range(7)]; H = 2 * -(-max(max(abs(q) for q in v) for f in F for *_, v in f) // 4) * 4; H = int(H); im = Image.new('RGBA', (H * 14, H))
     for i, f in enumerate(F):

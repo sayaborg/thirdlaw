@@ -65,6 +65,8 @@ BLAST = {24: 's', 25: 's', 28: 's', 35: 's', 3: 'b', 26: 'b', 29: 'b'}   # 当�
 BANK = {3, 24, 25, 26, 28, 29}   # 弾の置き場が 20〜32 番の種類（検証 295・298.1）
 # 弾の絵（romtools/leynos2_shot_art.py）：種類 → 絵の番号。台本の同じ所へ移る種類は 1 つの絵（28・29 は 3、35 は 24）。拳は弾の絵を持たない。レーザー（22・23・30）は下の BEAM
 ART = {**{k: k for k in (2, 3, 6, 7, 8, 9, 13, 14, 15, 16, 17, 18, 19, 20, 21, 24, 25, 26, 31, 32, 33, 34)}, 28: 3, 29: 3, 35: 24}
+# 弾が当たった火花 [体, 地形]（$06023426・$060235F0。romtools/leynos2_shot_art.py の l2h…。試作 539）。無い種類は、当たっても火花が出ない（爆発する弾は爆発だけ）
+FX = {**{k: ['l2hs', 'l2ha'] for k in (2, 6, 9, 18)}, **{k: ['l2hs', 'l2hm'] for k in (7, 16, 19)}, **{k: ['l2hb', 'l2hc'] for k in (8, 17, 20, 32)}, **{k: ['l2hz', 'l2hz'] for k in (13, 14, 15, 33)}, 31: ['l2hq', 'l2hq']}
 def s8(v): return v - 256 if v >= 128 else v
 def mode(xs): return Counter(xs).most_common(1)[0][0] if xs else None
 def sgn(p): return p - 65536 if p >= 32768 else p
@@ -83,8 +85,9 @@ def line(k, o):
     t = R[str(k)][0] & 255
     if os.path.exists(os.path.join(ROOT, 'assets/original/sprites/leynos2/body/gun_%02x.png' % t)): o['gun'] = '%02x' % t   # 手に持つ絵のある種類（romtools/leynos2_body_art.py）
     if t in SEH: o['seH'] = SEH[t]
+    if t in FX: o['fx'] = FX[t]
     if os.path.exists(os.path.join(ROOT, 'assets/original/sprites/shots/l2m%02X_rot.png' % ART.get(t, 0))): o['lit'] = 'l2m%02X' % ART[t]   # 銃口の光の絵のある種類（romtools/leynos2_shot_art.py --muz。試作 538）
-    keys = ['k', 'se', 'seGap', 'seShot', 'seH', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit']
+    keys = ['k', 'se', 'seGap', 'seShot', 'seH', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit', 'fx']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (nm, body)
 def row(k):
