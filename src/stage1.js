@@ -2,8 +2,9 @@
 const S1DATA = (typeof module !== 'undefined' ? require('./data.js') : DATA).STAGE1;
 // 当たりの四角は、ほかの面と同じ道具（tools/tiles.py）で原作の表から作った物（tools/make_stage1.py。坂の形も表から）。〔訂正 試作 356〕前は「原作の坂の当たりは階段」とみて、幅 16 px の列の段を坂とみなしてつないでいた。
 //  原作の表には坂の値があり（検証 317.3）、階段ではない
-//  LEFT：絵の左端の、原作の地図の横。地図は原作の座標で渡す（絵の右端は、横に 1 周する原作の地図の始めの所と重なる）。at：世界の原点（始めの位置）
-const S1LEFT = 968, S1MAP = { W: S1LEFT + 5632, H: 976, rects: S1DATA.rects.map(([a, b, c, ...q]) => [a + S1LEFT, b, c + S1LEFT, ...q]), at: [S1LEFT + S1DATA.px0, S1DATA.py0] };
+//  横も縦も原作の地図の px（始まりの戦艦が居る左の端 0 から 5632 まで）。at：世界の原点（始めの位置）
+//  〔訂正 試作 465〕前は地図の絵が横 968 から始まり、左の端の 968 px は「1 周した続き」として右の端に 1 行ずれて付いていた。始めの位置の左 312 px は絵が 16 px 上にずれていて、梁がちぎれて見えた
+const S1MAP = { W: 5632, H: 976, rects: S1DATA.rects, at: [S1DATA.px0, S1DATA.py0] };
 // 面の状態 s にステージ1 の地形を付ける（src/field.js）。stage1Solids：地形の一覧だけ（試験で使う）
 const stage1Ground = (s, PX) => (typeof module !== 'undefined' ? require('./field.js') : FLD).ground(s, S1MAP, PX, { at: S1MAP.at }), stage1Solids = PX => stage1Ground({}, PX).stat;
 // 敵と物：原作の配置表（objs の [種類, x, y, 副番号]）のうち、下の表の種類を置く。dy：置く高さ（足もとからの px）。耐久力は原作。

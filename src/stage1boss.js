@@ -68,7 +68,7 @@ const S1B = (function () {
       } else {
         if (gone) g.ty -= Q.up;
         else {
-          g.a8 = VM.turn8(g.a8, VM.dir32(m.x - g.x, m.y - g.y), Q.turn);   // 砲の向き（0 が上・64 が右）を自機の向き（32 方向）へ
+          g.a8 = VM.aim8(g.a8, (m.x - g.x) / PX, (m.y - g.y) / PX, Q.turn);   // 砲の向き（0 が上・64 が右）を自機の向き（32 方向）へ
           if (g.c >= Q.cyc) { g.c = 0; const [px, py] = VM.e7d3(g.a8, g.r + Q.r[2]), [vx, vy] = VM.e7d3(g.a8, Q.v);   // 画面の差（y は下が正）
             A.foeShot(w, g.x + px * PX, g.y - py * PX, vx, -vy, Q.dmg, { art: 'shotShell', se: '4e' }); g.r = Math.max(0, g.r - Q.r[1]); }
           else if ((g.c & Q.pick) === 0) g.ty = Q.scr[1] + Q.y[0] + (Math.floor(A.rnd(s) * 256) & Q.y[1]);
@@ -127,7 +127,7 @@ const S1B = (function () {
   function step(w, dt) { const s = w.st; T.step(s, dt); cam(w, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => { s.mapStep(w); tick(w); }); }
   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const hud = w => { const s = w.st; return { msg: T.shown(s), pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
-  const api = { init, step, input, hud, X, Y, SAUCER, END };
+  const api = { init, view: w => cam(w, Infinity), step, input, hud, X, Y, SAUCER, END };
   if (node) module.exports = api;
   return api;
 })();

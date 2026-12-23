@@ -79,7 +79,7 @@ const S2 = (function () {
     else if (k === 0x1E) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), e = suit(s, 'e1e', 80, [15, 14], { sx: 272, sy: y, grp: (o[3] >> 1) & 1, tx: (y & 15) + S2IN.tx, ty: y }); e.seg = aimSeg(s, e); E.push(e); }
     else if (k === 0x22) E.push(suit(s, 'e22', 120, [22, 20], { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0, grp: 0 }));
     else if (k === 0x28) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]); E.push(suit(s, 'e28', 80, MIS.box, { sx: E28.in.x, sy: y, ph: 0, vx: E28.in.v, tx: E28.in.tx, ty: y })); }
-    else if (k === 0x26) E.push(mk(s, 'turret', 60, GUN26[o[3]].box, { x: X(o[1]), y: Y(o[2]), a8: 192, c: 0, art: 's2turret', rock: GUN26[o[3]].rock, ...(GUN26[o[3]].rock && { fell: 'vrock' }) }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、左が 128……試作の角度は ang）
+    else if (k === 0x26) E.push(mk(s, 'turret', 60, GUN26[o[3]].box, { x: X(o[1]), y: Y(o[2]), a8: 128, c: 0, art: 's2turret', rock: GUN26[o[3]].rock, ...(GUN26[o[3]].rock && { fell: 'vrock' }) }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、0 が上・64 が右・128 が下。ほかの砲と同じ数え方。試作 469）。絵の角度は ang
     else if (k === 0x2A) E.push(mk(s, 'mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
     else if (k === 0x24) E.push(mk(s, 'gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
@@ -175,8 +175,7 @@ const S2 = (function () {
       if (e.age % CAT.per === CAT.first && q > -20 && q < 300 && r > -40 && r < 264) { shot(w, { x: e.x - 16 * PX, y: e.y }, -6, 0, 24, { art: 's2gunShot', se: '1b' }); e.fired = e.age; }
     },
     turret(w, e, s, m, psx, psy) { // 回る砲台（副番号 2 は岩に載っている）：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。2.5 px/f、中心から 24 px 先、傷 12（プ＋実。解析 82 の 2.2）
-      const want = (Math.round(Math.atan2(m.y - e.y, m.x - e.x) * 16 / Math.PI) * 8 + 256) % 256;
-      e.a8 = VM.turn8(e.a8, want); e.ang = e.a8 * Math.PI / 128;
+      e.a8 = VM.aim8(e.a8, (m.x - e.x) / PX, (m.y - e.y) / PX); e.ang = (64 - e.a8) * Math.PI / 128;
       if ((e.c & 0x6F) === 0) { const c = Math.cos(e.ang), n = Math.sin(e.ang); shot(w, { x: e.x + c * 24 * PX, y: e.y + n * 24 * PX }, c * 2.5, -n * 2.5, 12, { art: 's2bolt', se: '62' }); }
       e.c++; if (e.rock) hitRock(w, e, s, m);
     },
@@ -197,7 +196,7 @@ const S2 = (function () {
     }
     // ミサイル：最初の 64 フレームは、自機のほうへ毎フレーム 2/256 周ずつ曲がる。速さは 2 px/フレームで一定
     for (const o of w.shots) if (o.mis) {
-      if (o.hom > 0) { o.hom--; const want = Math.atan2(m.x - o.x, m.y - o.y) * 128 / Math.PI; let d = ((want - o.ang + 128) % 256 + 256) % 256 - 128; o.ang += A.clamp(d, -2, 2); }
+      if (o.hom > 0) { o.hom--; o.ang = VM.aim8(o.ang, (m.x - o.x) / PX, (m.y - o.y) / PX); }
       const r = o.ang * Math.PI / 128; o.vx = Math.sin(r) * 2 * VPF + w.refVx; o.vy = Math.cos(r) * 2 * VPF;
     }
     const b = s.boss; if (b && b.hp <= 0 && b.stages.length) { Object.assign(b, A.hpOf('v', b.stages.shift())); m.ev.push(['boom', b.x, b.y]); }   // 次の段（上の BOSS_HP）

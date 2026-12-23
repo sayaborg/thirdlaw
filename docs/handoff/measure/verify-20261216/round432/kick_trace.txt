@@ -1,0 +1,41 @@
+l2:1 l2r1 2426 1 y 368.0 x 2482.2 vy 0.00 vx 0.00 air 1 足 AIR32.0/AIR32.0 jump false ph  jnow  age 257 t  hp 200 th 0.00 drop  land 
+   2426 2 y 368.0 x 2482.2 vy 0.00 vx 0.00 air 1 足 AIR32.0/AIR32.0 jump false ph  jnow  age 257 t  hp 200 th 0.00 drop  land 
+   2426 3 y 368.0 x 2482.2 vy 0.00 vx 0.00 air 1 足 AIR32.0/AIR32.0 jump false ph  jnow  age 258 t  hp 200 th 0.00 drop  land 
+   2427 0 y 368.0 x 2482.2 vy 0.00 vx 0.00 air 1 足 AIR32.0/AIR32.0 jump false ph  jnow  age 258 t  hp 200 th 0.00 drop  land 
+   2427 1 y 368.0 x 2482.2 vy 0.00 vx 0.00 air 1 足 AIR32.0/AIR32.0 jump false ph  jnow  age 258 t  hp 200 th 0.00 drop  land 
+   2427 2 y 368.0 x 2482.2 vy 0.00 vx 0.00 air 1 足 AIR32.0/AIR32.0 jump false ph  jnow  age 258 t  hp 200 th 0.00 drop  land 
+   2427 3 y 368.0 x 2482.2 vy 0.00 vx 0.00 air 1 足 AIR32.0/AIR32.0 jump false ph  jnow  age 259 t  hp 200 th 0.00 drop  land 
+   2428 0 y 368.5 x 2482.5 vy 16.80 vx 8.40 air 1 足 AIR32.0/AIR32.0 jump false ph  jnow  age 259 t  hp 200 th 0.00 drop  land 
+v:13 v102 1808 1 y 44.6 x 1778.9 vy -0.82 vx 9.58 air 0 足 SW25.5/ST28.6 jump false ph  jnow  age 1654 t  hp 280 th 0.06 drop  land 
+   1808 2 y 44.6 x 1779.2 vy -0.29 vx 9.25 air 0 足 SW25.4/ST28.6 jump false ph  jnow  age 1654 t  hp 280 th 0.06 drop  land 
+   1808 3 y 44.6 x 1779.4 vy 0.27 vx 8.89 air 0 足 SW25.4/ST28.6 jump false ph  jnow  age 1655 t  hp 280 th 0.07 drop  land 
+   1809 0 y 44.7 x 1779.7 vy 0.86 vx 8.51 air 0 足 SW21.2/ST28.7 jump false ph  jnow  age 1655 t  hp 280 th 0.07 drop  land 
+   1809 1 y 44.7 x 1779.9 vy 1.46 vx 8.13 air 0 足 SW21.0/ST28.7 jump false ph  jnow  age 1655 t  hp 280 th 0.08 drop  land 
+   1809 2 y 44.8 x 1780.2 vy 2.04 vx 7.75 air 0 足 SW20.9/ST28.8 jump false ph  jnow  age 1655 t  hp 280 th 0.09 drop  land 
+   1809 3 y 44.8 x 1780.3 vy 2.03 vx 4.21 air 0 足 SW25.6/ST28.8 jump false ph  jnow  age 1656 t  hp 280 th 0.07 drop  land 
+   1810 0 y 45.0 x 1780.4 vy 5.55 vx 4.53 air 0 足 SW22.3/ST29.0 jump false ph  jnow  age 1656 t  hp 280 th 0.08 drop  land 
+v:13 v102 1812 1 y 46.6 x 1779.4 vy 7.63 vx 1.66 air 0 足 SW26.7/ST29.2 jump false ph  jnow  age 1519 t  hp 280 th 0.48 drop  land 
+   1812 2 y 46.8 x 1779.5 vy 7.88 vx 1.48 air 0 足 SW26.8/ST29.5 jump false ph  jnow  age 1519 t  hp 280 th 0.49 drop  land 
+   1812 3 y 47.1 x 1779.5 vy 8.12 vx 1.31 air 0 足 SW26.9/ST29.7 jump false ph  jnow  age 1520 t  hp 280 th 0.50 drop  land 
+   1813 0 y 47.3 x 1779.6 vy 8.36 vx 1.15 air 0 足 SW27.0/ST30.0 jump false ph  jnow  age 1520 t  hp 280 th 0.51 drop  land 
+   1813 1 y 47.6 x 1779.6 vy 8.60 vx 0.98 air 0 足 SW27.1/ST30.2 jump false ph  jnow  age 1520 t  hp 280 th 0.52 drop  land 
+   1813 2 y 47.8 x 1779.6 vy 8.83 vx 0.82 air 0 足 SW27.3/ST30.5 jump false ph  jnow  age 1520 t  hp 280 th 0.53 drop  land 
+   1813 3 y 48.1 x 1779.5 vy 7.58 vx -2.16 air 0 足 SW28.4/ST30.7 jump false ph  jnow  age 1521 t  hp 280 th 0.52 drop  land 
+   1814 0 y 48.4 x 1779.5 vy 10.77 vx -1.04 air 0 足 SW24.9/ST31.0 jump false ph  jnow  age 1521 t  hp 280 th 0.53 drop  land 
+l:4b lysuit2 2811 1 y 151.0 x 2435.7 vy -0.37 vx -0.60 air 1 足 AIR23.0/AIR23.0 jump false ph  jnow 0 age  t 756 hp 4 th 0.33 drop  land 
+   2811 2 y 151.0 x 2435.7 vy -0.39 vx -0.60 air 1 足 AIR23.0/AIR23.0 jump false ph  jnow 0 age  t 756 hp 4 th 0.33 drop  land 
+   2811 3 y 151.0 x 2435.6 vy -0.41 vx -0.60 air 1 足 AIR23.0/AIR23.0 jump false ph  jnow 0 age  t 757 hp 4 th 0.33 drop  land 
+   2812 0 y 151.0 x 2435.6 vy -0.42 vx -0.59 air 1 足 AIR23.0/AIR23.0 jump false ph  jnow 0 age  t 757 hp 4 th 0.33 drop  land 
+   2812 1 y 151.0 x 2435.6 vy -0.43 vx -0.59 air 1 足 AIR23.0/AIR23.0 jump false ph  jnow 0 age  t 757 hp 4 th 0.33 drop  land 
+   2812 2 y 151.0 x 2435.6 vy -0.44 vx -0.59 air 1 足 AIR23.0/AIR23.0 jump false ph  jnow 0 age  t 757 hp 4 th 0.33 drop  land 
+   2812 3 y 151.0 x 2435.6 vy -0.45 vx -0.59 air 0 足 ST23.0/ST23.0 jump false ph  jnow 0 age  t 758 hp 4 th 0.33 drop  land 
+   2813 0 y 151.1 x 2435.6 vy 7.32 vx -1.89 air 0 足 ST23.1/SW23.1 jump true ph  jnow 6 age  t 758 hp 4 th 0.35 drop  land 
+l:4b lysuit2 2984 0 y 198.9 x 2306.0 vy 20.50 vx 0.00 air 0 足 ST22.9/ST22.9 jump false ph  jnow  age  t 0 hp 4 th -0.01 drop  land 
+l2:2 l2hum 622 0 y 95.0 x 59.8 vy 0.57 vx -5.49 air 0 足 SW31.0/ST31.0 jump false ph  jnow  age 621 t 0 hp 30000 th -0.03 drop  land 
+   622 1 y 95.1 x 59.7 vy 2.61 vx -5.02 air 0 足 SW30.9/ST31.1 jump false ph  jnow  age 621 t 0 hp 30000 th -0.04 drop  land 
+   622 2 y 95.2 x 59.6 vy 3.88 vx -4.60 air 0 足 SW30.7/ST31.2 jump false ph  jnow  age 621 t 0 hp 30000 th -0.06 drop  land 
+   623 0 y 95.0 x 60.8 vy 0.57 vx -7.19 air 0 足 SW31.0/ST31.0 jump false ph  jnow  age 622 t 0 hp 30000 th -0.03 drop  land 
+   623 1 y 95.1 x 60.6 vy 3.20 vx -6.56 air 0 足 SW30.9/ST31.1 jump false ph  jnow  age 622 t 0 hp 30000 th -0.06 drop  land 
+   623 2 y 95.3 x 60.4 vy 4.83 vx -5.98 air 0 足 SW30.8/ST31.3 jump false ph  jnow  age 622 t 0 hp 30000 th -0.08 drop  land 
+   624 0 y 95.0 x 61.7 vy 0.57 vx -8.90 air 0 足 SW31.0/ST31.0 jump false ph  jnow  age 623 t 0 hp 30000 th -0.04 drop  land 
+   624 1 y 95.1 x 61.5 vy 3.79 vx -8.11 air 0 足 SW30.9/ST31.1 jump false ph  jnow  age 623 t 0 hp 30000 th -0.08 drop  land 

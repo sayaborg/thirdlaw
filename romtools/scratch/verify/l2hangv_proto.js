@@ -1,0 +1,6 @@
+// 試作：レイノス2 の艇に吊られた機体の速さと、艇が倒れて離れた時の速さ（検証 432 章）。使い方：node romtools/scratch/verify/l2hangv_proto.js
+const { play, GM } = require('../../../tests/world.js'), A = require('../../../src/sim.js'), P = A.PXM;
+const w = play('l2:1'), s = w.st, m = w.m; w.ghost = 1; const x0 = m.x; let x = 0, k = 0, C = {}; const Q = new Map(); let rel = [];
+for (let f = 0; f < 5000; f++) { const ux = Math.min(x0 + x++ * P, s.X(s.W) - 60 * P), g = A.groundAt(ux, m.y + 40 * P); m.x = ux; if (g > -1e8) m.y = g + 34 * P; m.vx = m.vy = 0; m.hp = m.hpMax;
+  for (let i = 0; i < 4; i++) { GM.tick(w, {}); for (const e of w.enemies) { const em = e.w && e.w.m; if (!em) continue; const h = Q.get(e); if (e.hang) { const v = [em.vx, em.vy].map(v => (v / P / 60).toFixed(2)).join(','); C[i + ':' + v] = (C[i + ':' + v] || 0) + 1; if (f === 0) 0; h || Q.set(e, { n: 0 }); const q = Q.get(e); if (++q.n > 400 && !q.k) { q.k = 1; e.hang.to.hp = 0; q.at = [f, i]; } } else if (h && !h.done) { h.done = 1; rel.push([f, i, 'vx,vy px/f', (em.vx / P / 60).toFixed(2), (em.vy / P / 60).toFixed(2)].join(' ')); } } } }
+console.log('吊られている間の［刻み : 速さ px/f］ごとの数', Object.entries(C).sort((a, b) => b[1] - a[1]).slice(0, 14)); console.log('離れた時', rel);

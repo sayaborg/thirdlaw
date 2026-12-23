@@ -18,6 +18,8 @@ def text_at(a):
             if R[a] == 0x80: pre += '〔80:%02X%02X〕' % (R[a + 1], R[a + 2]); a += 3
             else: pre += '〔待ち〕'; a += 1
         if R[a] == 0xFE: pages.append(dict(speaker=None, text=pre)); break
+        # 話し手の番号の前の 0 は、装備を選ぶ窓を開くページの印（実：4 面目の始めの文 1E45C の 2 ページ目。画面の話し手は次の 1 バイトの 8 番。試作 470。前は 0 を話し手、次の番号を字の「7」と読んでいた）
+        equip = R[a] == 0; a += equip
         sp = R[a]; a += 1; s = pre
         while R[a] not in (0xFF, 0xFE):
             c = R[a]; a += 1
@@ -25,7 +27,7 @@ def text_at(a):
             elif c == 0x81: s += '〔待ち〕'
             else: s += CH.get(c, '〔%02X〕' % c)
         if R[a] == 0xFF: a += 1
-        pages.append(dict(speaker=sp, text=s))
+        pages.append(dict(speaker=sp, text=s, **({'equip': 1} if equip else {})))
     return pages, a + 1
 if __name__ == '__main__':
     # 文の番地：プログラムの中で $DA1A・$DA1E に入れている即値を全部拾う（$1DF00〜$1F000 の範囲）

@@ -11,7 +11,7 @@ const TALK = (function () {
   const BOOKS = {
     v: { table: () => (typeof VKTEXT !== 'undefined' && VKTEXT) || null, pages: (T, id) => T[id] || [],
          lists: sc => (typeof VKDLG !== 'undefined' && VKDLG ? VKDLG.filter(L => L.scene === sc).map(L => [L.var, L.pairs]) : []) },   // 場面ごとの会話の表（assets/original/romdata/valken/dlg_lists.json）
-    l: { table: () => (typeof LYTEXT !== 'undefined' && LYTEXT) || null, pages: (T, id) => (T[id] || []).map(q => q.text.replace(/〔[^〕]*〕/g, '')) },
+    l: { table: () => (typeof LYTEXT !== 'undefined' && LYTEXT) || null, pages: (T, id) => (T[id] || []).filter(q => !q.equip /* 装備を選ぶ窓を開くページ。試作は面の途中で装備を選ばない */).map(q => q.text.replace(/〔[^〕]*〕/g, '')) },
   };
   // 会話の出方と音（作品ごと。プ＋実：romtools/scratch/verify/vtalksnd.py・lytalksnd.py・l2talksnd.py。試作 463）：
   //  open・close 窓が開く・閉じる音の番号、type [1 文字ごとの f, その音の番号]（無ければ文は一度に出る）。ヴァルケンは 5 f、レイノスは 4 f に 1 文字ずつ出て鳴る。レイノス2 は声で読むので文字の音は無い（声は入れていない）

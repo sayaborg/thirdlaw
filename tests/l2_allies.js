@@ -49,4 +49,7 @@ const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < 
     run(w, 120); for (const e of s.act) e.hp = 0; s.act.length = 0; run(w, 60); return { mid: Math.round(s.camL + s.vw / 2) + s.d.l2.o[0] - 1024, f: s.allies.map(a => a.face) }; };
   const a = face(10800), b = face(11100), H = VS.kit.l2t.HUM.r32;
   say(a.mid < 10944 && b.mid >= 10944 && a.f.every(v => v === 1) && b.f.every(v => v === -1) && H.leftAt === 10944, '任務 6 の味方（飛ぶ形・的なし）の向き：中心 ' + a.mid + ' px で ' + a.f.join('・') + '、' + b.mid + ' px で ' + b.f.join('・') + '、R32 の leftAt ' + H.leftAt + '（原作：10944 px 以上で左。検証 270）'); }
+// 味方の銃：的がいない間は前（0）へ 1 f に 24 ずつ戻る（検証 429.2。プ＋実。試作 468）
+{ const w = play('l2:5'), s = w.st; w.ghost = 1; run(w, 60, null); const a = s.allies.filter(e => e.hp > 0), q = []; for (const e of a) { e.gun = -200; e.tg = null; }
+  run(w, 10, i => { for (const e of s.act) if (!a.includes(e)) e.hp = 0; if (i < 3) q.push(a[0].gun); }); say(a.length > 0 && q.join() === '-176,-152,-128' && a.every(e => Math.round(e.gun) === 0), '味方の銃は的がいない間に前へ戻る：−200 から ' + q.join('・') + '、10 f 後 ' + a.map(e => e.gun).join('・') + '（原作 1 f に 24）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
