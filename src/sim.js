@@ -443,7 +443,9 @@ function clockOf(w) { return Math.floor(w.t * 60 + 1e-6); }
 const REGEN = { l: { rate: [2], hold: [0, 0] }, l2: { rate: [75, 71, 67, 64, 59, 53, 47, 41], hold: [64, 112], pow: 1 } };
 function regen(w) { const m = w.m, R = REGEN[w.game]; if (m.hp <= 0 || (w.hurtF != null && clockOf(w) - w.hurtF < R.hold[w.hurtCrit ? 1 : 0]) || (R.pow && m.wv && m.wv.pow <= 0)) return;
   w.heal = (w.heal || 0) + R.rate[Math.min(R.rate.length - 1, Math.floor(m.hp / m.hpMax * R.rate.length))]; if (w.heal >= 256) { w.heal -= 256; m.hp = Math.min(m.hpMax, m.hp + w.dmgJ); } }
-function loseJ(w, E) { if (w.ghost || w.over && !w.over.why) return false; const m = w.m, k = GAME_U[w.game].iframe, f = clockOf(w); if (w.hurtK) E = w.hurtK(w, E);
+// aboard：面の始まりに乗り物の中にいる間（game.js の ENTER の ride）。体は乗り物の中なので、傷も押す力も受けない（原作は、自機がまだ出ていない）
+const aboard = w => !!(w.enter && w.enter.ride);
+function loseJ(w, E) { if (w.ghost || aboard(w) || w.over && !w.over.why) return false; const m = w.m, k = GAME_U[w.game].iframe, f = clockOf(w); if (w.hurtK) E = w.hurtK(w, E);
   if (k && w.hurtF != null && f !== w.hurtF && f - w.hurtF <= k) return false;
   w.hurtF = f; w.hurtN = E / w.dmgJ; m.hp -= E; w.hurtSum += E; if (m.hp < m.hpMax * 1e-9) m.hp = Math.min(m.hp, 0); return true; }
 const hpN = w => w.m.hp / w.dmgJ;   // 耐久力を面の作品の単位で（表示と試験の出力）
@@ -1069,7 +1071,7 @@ function onPlate(m, b) { const K = m.shield && kitOf(m).shield; if (!K || !K.pla
   return K.plate.some(k => Math.max(...X) > k[0] && Math.min(...X) < k[2] && Math.max(...Y) > k[1] && Math.min(...Y) < k[3]); }
 function guardMul(w, x, g) { const m = w.m; return m.shield && kitOf(m).shield.front && (x - m.x) * m.facing > 0 ? GUARD[g || 'stop'] : 1; }
 //  how：力の伝わり方。弾は strike（脚に当たれば股関節と足に分かれる）、触れる物は impulse（体を 1 つの物とみる）
-function pushMe(w, px, py, jx, jy, how = impulse) { if (!w.ghost) how(w.m, px, py, jx, jy); }
+function pushMe(w, px, py, jx, jy, how = impulse) { if (!w.ghost && !aboard(w)) how(w.m, px, py, jx, jy); }
 // 物とのはね返りなしの当たり：点 (px, py) で、押し出す向き (nx, ny)、質量 mo kg・その向きの速さ v m/s の物に当たる。自機の当たった点が近づく速さだけを、運動量の釣り合いで消す。
 //  当たった点の速さには体の回りも入る（v ＋ ω × r）。効く質量は 1 ÷（1/M ＋ (r × n)²/I ＋ 1/mo）。もう v より速く離れていれば何も起きない（引きもどす力は無い）。mo が Infinity なら動かされない物
 function contactMe(w, px, py, nx, ny, mo, v) { const m = w.m, a = (px - m.x) * ny - (py - m.y) * nx, d = v - (m.vx * nx + m.vy * ny + m.om * a); if (d <= 0) return;

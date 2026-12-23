@@ -626,7 +626,7 @@ const ART = /*ART*/;
     for (const o of w.loose) loose(o);   // 自機から離れた部品
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
     if (light) light();
-    drawOwn();
+    if (!(w.enter && w.enter.ride && w.enter.E.ride.inside)) drawOwn();   // inside：シャトルの中にいる間は描かない
     for (const en of w.deco || []) if (en.over) enPut(en);   // 自機より手前の飾り（場面 0 の始まりの戦艦。自機は艦の中から出る）
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
     for (const s of w.shots) { // 弾：原作の絵。自機の主砲は線のまま（原作に同じ武器がない）
