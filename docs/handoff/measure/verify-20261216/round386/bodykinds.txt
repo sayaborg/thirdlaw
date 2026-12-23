@@ -1,0 +1,121 @@
+# v:
+# 体あり
+walker  v:0
+suit  v:0 v:6 v:14
+e1e/v30 計画 v:1
+e22/v34 計画 v:1
+e28/v40 計画 v:1
+suit/s3walk  v:3
+v5suit/suit 計画 v:5
+suit/k36/v54  v:7
+suit/k38/v56  v:7
+suit/k32/v50  v:7
+v8esc/suit  v:8
+suit/k6c/v108  v:12
+suit/k68/v104  v:12 v:13
+suit/k66/v102  v:12 v:13
+# 体なし
+saucer  v:0
+turret  v:0 v:1
+box  v:0 v:1 v:2 v:3 v:7 v:10
+rock  v:1
+e28m  v:1
+mine  v:1
+gun  v:1
+boss  v:1
+brock  v:1
+bpod  v:1
+sec  v:2
+e3e  v:2
+wall  v:3
+inf  v:3
+laun  v:3
+vengine  v:4
+vboss  v:4
+varm  v:4
+v5suit  v:5
+vdeck  v:5
+v7fly/k34  v:7
+v7fly  v:7
+v7barrel/k0  v:7
+v7gun/k2e  v:7
+v8body  v:8
+v8part  v:8
+v8gun  v:8
+v9boss  v:9
+v10worm  v:10
+v10mine  v:10
+v11bat  v:11
+v11gun  v:11
+v11boss  v:11
+v12fly/k6a  v:12
+v12hover/k64  v:12 v:13
+v12inf/k62  v:12 v:13
+v14bit  v:14
+v16fall  v:16
+v16k78  v:16
+v16crate  v:16
+v17part  v:17
+# l:
+# 体あり
+lyally(味方)  l:1 l:2
+lysuit  l:1 l:2 l:6a l:6b l:6c
+lyallyd(味方)  l:1 l:4b l:5 l:6a l:6b l:6c l:7a
+lywalk/lysuit  l:1 l:2 l:7a
+lylob/lysuit  l:2
+lyallyd/lyally3(味方)  l:2
+lyzg/lysuit  l:3 l:8a l:8b
+lyflyally/lysuit(味方) 計画 l:3
+lydrift 計画 l:3 l:7b
+lyallyd/lysuit(味方)  l:4a l:8a
+lyfall/lysuit  l:4a
+lyfloat 計画 l:4b l:6a
+lysuit/lysuit2  l:4b
+lylob/lylob2  l:4b l:7a
+lyhop  l:6a l:6b
+lywalk/lywalk2  l:6b l:7a
+lymech  l:6c
+lysuit/lydrop  l:6c
+lyace/lyaim  l:7a
+lyace/lyzgace  l:7a
+lyrival/lysuit  l:8b l:8c
+# 体なし
+lyship  l:1
+lyfly  l:1 l:2 l:6a l:6b
+lycarry  l:1
+lyland(味方)  l:2 l:3
+lyescort(味方)  l:2
+lykami  l:2
+lyboss  l:3 l:4c l:6a l:7b
+lyrock  l:4a
+lyp_turC/turC  l:4b
+lyp_turD/turD  l:4b l:6b
+lylower  l:4b
+lyguide(味方)  l:4b
+lyp_turB/turB  l:4c l:6c l:8c
+lyp_fence/fence  l:4c l:6c l:8c
+lyp_turA/turA  l:4c l:6c l:8c
+lyp_turR/turR  l:6b l:7a
+lyp_pop/pop  l:6c
+lyp_mine/mine  l:7a
+lyp_frag/frag  l:7a
+lyp_target/target  l:7a
+lyp_beam/beam(味方)  l:8a
+lycruE  l:8a l:8b
+lyp_beam2/beam2  l:8b
+lyp_barrier/barrier  l:8c
+lyp_final/final  l:8c
+# l2:
+# 体あり
+suit/k33/l2r1  l2:1 l2:4
+l2mine/l2hum(味方) 計画 l2:1 l2:2 l2:4
+suit/k32/l2duel1 計画 l2:3
+suit/k34/l2r2  l2:4
+# 体なし
+l2mine(味方)  l2:1 l2:2 l2:5 l2:6
+l2fly/k64  l2:1 l2:2 l2:3 l2:4 l2:5 l2:6 l2:7
+l2conv(味方)  l2:4
+l2ally(味方)  l2:5 l2:6
+l2qz  l2:7
+l2qzc  l2:7
+l2part  l2:7
