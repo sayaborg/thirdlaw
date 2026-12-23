@@ -46,6 +46,7 @@ def strip(name, fr):
 #  NAPALM（$82:9946）：弾そのものの絵は無い。炎だけ（$84:8BAA：1 f おき、縦横 ±16 px のくじ、その場に残る。コマの表 $83:8A5A、32×32 px、1 コマ 4 f）
 VUL = {1: 0x2040, 2: 0x2042, 3: 0x2060}
 SMOKE = (0x24A8, 0x64A8, 0x24AA, 0x64AA, 0x24AC, 0x64AC); FIRE = (0x24C0, 0x24C4, 0x24C8, 0x24CC)
+CLOUD = (0x34C0, 0x34C4, 0x34C0, 0x34C4, 0x34C0, 0x34C8, 0x34C4, 0x34C0, 0x34C4, 0x34C0, 0x34C8, 0x34C4, 0x34C8, 0x34CC, 0x34C8, 0x34CC)   # ミサイル L3 の雲の 8 つの炎（$82:9A6E、コマの表 $83:8A38、1 コマ 2 f）
 def arm(e, k, lv):
     """ステージ5 の始めで武器 k（0 VULCAN〜4 NAPALM）をレベル lv で持つ。返す値：1 f 進める step。"""
     put = lambda a, v: [e.data.memory.assign(0x7E0000 + a + i, '|u1', v >> 8 * i & 255) for i in (0, 1)]
@@ -81,6 +82,7 @@ def own(e):
         print('LASER', lv, beam(arm(e, 1, lv), e, lv))
     step = arm(e, 2, 1); [step(['Y'] if i < 4 else []) for i in range(12)]; P = parse2(e.save()); rom = open(ROM['v'], 'rb').read(); T = struct.unpack_from('<16H', rom, 0x1859D)
     strip('vmis_dir', [one(P, T[(8 - i) % 16]) for i in range(16)]); strip('vmistail', [one(P, v) for v in SMOKE for _ in range(2)])
+    strip('vcloud', [one(P, v, 4) for v in CLOUD for _ in range(2)])
     step = arm(e, 4, 1); [step(['Y'] if i < 4 else []) for i in range(12)]; P = parse2(e.save()); strip('vnaptail', [one(P, v, 4) for v in FIRE for _ in range(4)])
 
 if __name__ == '__main__':
@@ -89,4 +91,5 @@ if __name__ == '__main__':
         if st not in P: e.load(open(os.path.join(ROOT, 'romdata', 'states', st + '.bin'), 'rb').read()); P[st] = parse2(e.save())
         while not any(P[st]['cg'][129:]): e.step(); P[st] = parse2(e.save())   # 暗くしてある状態（場面 8）は、明るくなるまで進める
         strip(name, [one(P[st], v) for v in words for _ in range(hold)])
+    strip('v3frag', [one(P['st_s3_k46'], v, 4) for v in FIRE for _ in range(8)])   # ステージ3 の天井から落ちる物のかけら（$82:BF04。同じ表を 1 コマ 8 f）
     own(e)
