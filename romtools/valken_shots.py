@@ -346,6 +346,8 @@ if __name__ == '__main__':
     T = struct.unpack_from('<16H', r, 3 * 0x8000 + 0x47AC); e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc14_play.bin'), 'rb').read()); [e.step([]) for _ in range(400)]; Q = parse2(e.save()); strip('v14part_dir', [one(Q, T[(8 - i) % 16]) for i in range(16)])
     T = struct.unpack_from('<16H', open(ROM['v'], 'rb').read(), 3 * 0x8000 + (0xA88A & 0x7FFF))   # 場面 8 の砲の砲身（$82:BAE4、試作 528）：16 向き、0 が真上で時計回り。場面の始めは暗いので、色が明るくなるまで進める
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc08_play.bin'), 'rb').read()); [e.step([]) for _ in range(150)]; Q = parse2(e.save()); strip('v8bar_dir', [one(Q, T[(8 - i) % 16]) for i in range(16)]); strip('v8cloud', [cloud7(Q)])
+    #  場面 8 の、外れて落ちる部品（$82:BC0D。表 $82:A840 の語 2 つを、(−16, −16) と (−16, ＋16) から 32×32 px ずつ。検証 520.2）
+    im = Image.new('RGBA', (64, 64)); [im.paste(one(Q, v, 4), (16, y)) for v, y in ((0x3D48, 0), (0x3D4C, 32))]; strip('v8drop', [im])
     #  箱の中身（$82:E0FC：語は表 $83:CDD9 と、武器 0x30A6。時計の 4 f ごとに色の組を替える。試作 427）
     [strip('vit' + k, [one(P['st_s3_k46'], v ^ c) for c in (0, 0x200) for _ in range(4)]) for k, v in (('H', 0x3084), ('P', 0x3086), ('W', 0x30A6))]
     #  場面 4 の大型機の腕（$82:C623・C641）：飛ぶ間は組 $83:B054（前に取った絵 oam_boss_arm0。爪の語 0x2DCC）、待つ・戻る間は $83:B044（爪の語 0x2DEC）。違うのは爪の 2 枚だけなので、そこを替えて作る
