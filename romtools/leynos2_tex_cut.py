@@ -1,7 +1,7 @@
 """レイノス2：小さい物と補給部隊の車の絵を、スプライトの命令からそのまま取り出す（拡大も回しもしていない元の絵）。
   python3 romtools/leynos2_tex_cut.py -> assets/original/sprites/leynos2/obj/*.png と pos.json
 物とスプライトの命令の結びつけ：物の表の相対位置 (x, y) と画面の位置は 157 ＋ 1.25 × (x, y)（任務 4 の状態で、同じ絵の命令がいつもこの位置にあることを確かめた。
-  誘導弾 $06036454〜 は 0x73380、緑の艇の爆弾 $060A0158〜 は落ちる間 0x25620・地雷 0x257A0、灰の艇の爆弾 $060A0464〜 は 0x255E0（飛んでいる爆弾の処理を書きかえて確かめた））。
+  誘導弾 $06036454〜 は 0x73380（大きい 2 種類は 0x733C0・0x73420）、緑の艇の爆弾 $060A0158〜 は落ちる間 0x25620・地雷 0x257A0、灰の艇の爆弾 $060A0464〜 は 0x255E0（飛んでいる爆弾の処理を書きかえて確かめた））。
 補給部隊の車は、色の組 0x49 が車だけなので、その命令を近いものどうしで分ける（左から：しんがり・小さい車 3 台・大きい車・先頭）。pos.json は物の位置からの絵の左上 [横, 縦]（px）。"""
 import sys, os, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from PIL import Image
@@ -109,4 +109,7 @@ for k, src in enumerate(R19):
         q = [min((g for g in see[s] if g[1] == f), key=lambda g: g[0]) for f in sorted({g[1] for g in see[s]})]
         if name in pos or not q or (s == BASE and k == 4): continue
         u = np.median([g[2] for g in q], 0); save(name, q[0][3], v1, cr); pos[name] = [-round(x) for x in u]; print('  物の点は絵の左上から', u, 'ばらつき', np.ptp([g[2] for g in q], 0))
+# 誘導弾の大きい 2 種類（台本 $06036790：物の ＋0A が 1・2。プ。1 は任務 6・7 で飛ぶのを見た。実）
+e.load(gzip.open(os.path.join(HERE, '../assets/original/romdata/states/leynos2/rest_20261212/l2_run_m6_3000.st.gz')).read()); e.run(1); v1, v2, cr = parse(e.save())
+for name, src in (('msl1', 0x733C0), ('msl2', 0x73420)): save(name, dict(src=src, w=24, h=8, colr=0x25F0, pmod=0, flip=0), v1, cr)
 json.dump(pos, open(OUT + 'pos.json', 'w'))

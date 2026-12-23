@@ -796,7 +796,7 @@ function scatter(w) { const n = w.scatN = (w.scatN || 0) + 1; return [0.7548777,
 function bodyAs(e, vx, vy) { const b = e.w && e.w.m, y = b ? b.y : e.y; return { x: e.x, y, th: 0, vx, vy, lo: b ? b.y - footAt(b) : -enBox(e)[1], face: e.face || -1 }; }
 // 背負う噴射器（m.pack。ヴァルケン場面 7 の終わりに付き、場面 8 の間、場面 9 で切り離すまで）
 const PACK = { v9pack: { at: [-22 * PXM, 8 * PXM], lo: 7 * PXM, acc: 20, se: '2f' } };
-//  acc：重さを支えたうえで出せる加速 [m/s²]【案】（場面 7 の終わりに、止まっている自機を 1 秒ほどで 2.5 px/f まで上げる値）。噴射器の力は重心を通るとする【案】（体を回さない）。自機の噴射だけでは燃料が 5 秒ほどで尽きるので、背負う噴射器が実際に押す
+//  acc：重さを支えたうえで出せる加速 [m/s²]【案】（場面 7 の終わりに、止まっている自機を 1 秒ほどで 2.5 px/f まで上げる値）。噴射器の力は重心を通るとする【案】（体を回さない）。運ばない間も、噴射で飛ぶ所（w.fly）では重さを支える（検証 498.1）。自機の噴射だけでは燃料が 5 秒ほどで尽きるので、背負う噴射器が実際に押す
 //  packPush：背負う噴射器が、点 to [m] へ、横・縦それぞれ v [m/s] までの速さで運ぶ 1 拍。点の前で止まりきれる速さ closeV まで落とす（横と縦を同時に止める分、止める力は半分ずつ）
 function packPush(w, to, v, dt) { const m = w.m, { acc } = PACK[m.pack], go = i => clamp(closeV(to[i] - [m.x, m.y][i], acc / 2, 0.1), -v[i], v[i]), c = [go(0) - m.vx, go(1) - m.vy].map(d => d / dt), k = Math.min(1, acc / (Math.hypot(...c) || 1)); shiftV(w, c[0] * k * dt, (c[1] * k + G) * dt); }
 const packAt = (m, art = m.pack) => { const { at: [u, v], lo } = PACK[art], c = Math.cos(m.th), n = Math.sin(m.th), x = u * m.facing; return { art, x: m.x + x * c - v * n, y: m.y + x * n + v * c, vx: m.vx, vy: m.vy, lo, face: m.facing, th: m.th }; };   // 背負っている物を、離れた物体（sim.js の w.loose）の形で。背負う間の絵もこれで描く
@@ -1380,10 +1380,11 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     // ── 空中：脚は力を出せない ──
     const rl = P.noz, f = m.facing;
     const alpha = Math.atan2(rl[1], rl[0] * f), d0 = alpha + Math.PI / 2, R = Math.hypot(rl[0], rl[1]);
-    if (gM === 0 || w.fly) {   // w.fly：重さのある所を、無重力と同じ 3 基の噴射で飛ぶ（面の係が立てる。場面 17）。噴射で出せる強さのうち、重さを支える分を先に取り、残りで動く
+    if (gM === 0 || w.fly) {   // w.fly：重さのある所を、無重力と同じ 3 基の噴射で飛ぶ（面の係が立てる。場面 17）。噴射で出せる強さのうち、重さを支える分 hold を先に取り、残りで動く。背負う噴射器（m.pack）があれば、重さはそれが支える（力は重心を通る。表 PACK）
       // ── 無重力：押したい向き（入力）か、止めにいく向き（入力なし）へ、3 基の噴射で押す。姿勢も噴射だけで戻す ──
-      const rvx = w.refVx || 0, rvy = w.refVy || 0, A = P.zgA - gM, my = inp.my || 0, br = inp.noBrake ? 0 : 1;
-      const axW = inp.mx ? inp.mx * A : br * clamp(-P.zgKb * (m.vx - rvx), -A, A), ayW = gM + (my ? my * A : br * clamp(-P.zgKb * (m.vy - rvy), -A, A));
+      const rvx = w.refVx || 0, rvy = w.refVy || 0, hold = m.pack ? 0 : gM, A = P.zgA - hold, my = inp.my || 0, br = inp.noBrake ? 0 : 1;
+      const axW = inp.mx ? inp.mx * A : br * clamp(-P.zgKb * (m.vx - rvx), -A, A), ayW = hold + (my ? my * A : br * clamp(-P.zgKb * (m.vy - rvy), -A, A));
+      if (m.pack) fy += P.M * gM;
       const tauW = P.I * (P.zgKp * wrap(-m.th) - P.zgKd * m.om);
       m.zgN = ((m.zgN || 0) + 1) % 4;
       if (m.zgN === 1 || !m.zg) { // 割り振りは 60 回/秒。そのあいだは機体に対して同じ力を保つ
