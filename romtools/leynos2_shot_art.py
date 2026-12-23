@@ -63,7 +63,7 @@ def play(a, kind, st, own):
         elif w == 0x5C02: st[2] = a + 4 + s(u(a + 2)); a += 4
         else: a += {0x1000: 6, 0x3C00: 6, 0x1006: 6, 0x3000: 4}.get(w, 2)
     return out
-def sheet(name, a, kind, n, vram, base=0, own=0, skip=0):
+def sheet(name, a, kind, n, vram, base=0, own=0, skip=0, way='_rot'):
     """n f ぶんのコマを 1 枚に。base：枠の絵の置き場のずれ。skip：始めの飛ばす f（何も描かない 1 f 目の後、ずっと同じ絵の物）。"""
     v1, cr = vram; st = [0, 0, 0]; F = [play(a, kind, st, own) for f in range(skip + n)][skip:]; R = 8
     P = lambda v: (int(np.floor(v[0] + 0.5)), int(np.floor(v[1] + 0.5)))   # 左上（弾の点の画素から）
@@ -76,7 +76,7 @@ def sheet(name, a, kind, n, vram, base=0, own=0, skip=0):
             if t is None: g = Image.new('RGBA', (round(v[2] - v[0]), max(1, round(v[5] - v[1]))), (*rgb(int(cr[c & 0x7FF])), 255))
             else: g = Image.fromarray(tex(v1, cr, dict(src=t + (base if t < 0x10000 else 0), w=w, h=h, colr=c, pmod=0, flip=0)), 'RGBA')
             im.alpha_composite(g, (2 * R * f + R + x, R - 1 + y))
-    im.save(OUT + name + '_rot.png'); print(name, im.size, 'コマ', n, '描く物', sum(map(len, F)))
+    im.save(OUT + name + way + '.png'); print(name, im.size, 'コマ', n, '描く物', sum(map(len, F)))
 if __name__ == '__main__':
     # 敵の弾：番号 → コマの数（繰り返しの長さか、弾の命）
     for i, n in {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 86, 8: 32, 9: 32, 10: 57, 11: 1, 12: 1, 13: 1, 14: 3, 15: 3}.items():
@@ -85,6 +85,9 @@ if __name__ == '__main__':
             sheet('l2e%d%s' % (i, 'own' if own else ''), u32(0x060354D4 + 4 * i), 2, n, MAIN, own=own)
     # 誘導弾の煙（試作 426。実：l2_m1_play で MSL.45-A〜89-C2 を撃って VDP1 の並びを見た）：弾の点の所に 1 f ごとに 1 つ残り、16×16 px の絵 7 枚を 2 f ずつ
     v1, cr = MAIN; im = Image.new('RGBA', (16 * 14, 16)); [im.paste(Image.fromarray(tex(v1, cr, dict(src=0x73700 + 128 * (i // 2), w=16, h=16, colr=0x2190, pmod=0, flip=0)), 'RGBA'), (16 * i, 0)) for i in range(14)]; im.save(OUT + 'l2smoke.png')
+    # 足もとの砂ぼこり $0602107C（試作 516。プ：台本 $06023058 は強い着地、$060230FE は速く動く間）
+    sheet('l2dust', 0x06023058, 0, 18, MAIN, way=''); sheet('l2dustgo', 0x060230FE, 0, 8, MAIN, way='')
+    if '--dust' in sys.argv: sys.exit()
     # 爆発（試作 455。プ：台本 $06024462・$06024690、実：romtools/scratch/verify/l2boomspr.py・l2blastspr.py）。どれも、置き場は 3 通りから乱数（2 ビットが 0 → C、1 → B、2・3 → A。描く側が引く）
     #  雲 1 つ＝絵 71A40 を 20・30・40 px で 2 f ずつ、71D60 を 40 px、72080〜72E00 を 48 px で 2 f ずつ。輪 1 つ＝上半分の絵 71360 を 16・24・32 px で 3 f ずつ、71460・71600・717A0 を 40 px、71940 を 32 px で 3 f ずつ。下半分は 180° 回す
     #  l2boom：敵が倒れた時（$06036938）、雲 3 つを 4 f おき。l2ring：誘導弾の小さい爆発、輪 1 つ。l2ring3：大きい爆発、輪 3 つを 6 f おき
