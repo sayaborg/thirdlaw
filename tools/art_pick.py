@@ -31,7 +31,6 @@ PICK = {
     's2pod': ('frames', 'scene1/pod', [0], 'anim'),             # ボスの場のミサイル（同じタイルの色違い。romtools/valken_pod.py）
     's2gunShot': ('frames', 'scene1/shot_AD4D', [0], 'anim'),
     's2mine': ('frames', 'scene1/fx_AFD9', [0, 1], 'anim'),
-    's2boss': ('frames', 'scene1/k2C', [3, 4], 'anim'),
     # ステージ3 の外
     's3e3e': ('frames', 'scene2/k3E', [0], 'anim'),
     's3rail': ('frames', 'scene2/k3A', [2, 1], 'anim'),         # 0：引っ込んだ、1：せり上がった

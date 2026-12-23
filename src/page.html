@@ -716,7 +716,6 @@ const ART = /*ART*/;
       e28: en => { sp2(en.ph ? 's2e22' : 's2e28', en); },   // 右を向く。ミサイルを放したあとは種類 $22 と同じ絵（表 $83:9B02）
       e28m: en => { SP('s2e28m', en.x, en.y, 0); wordPut({ ...en, pic: 's2lamp', x: en.x - 24 * PX, fr: ft >> 2 & 1 }); },   // $28 が放したミサイルと、後ろの噴射の光 2 枚（$82:AE8F）。向きはいつも右（原作も回さない）
       bpod: en => { SP('s2pod', en.x, en.y, 0); },   // ボスの場のミサイル（$82:AF07）。左向き
-      boss: en => { SP('s2boss', en.x, en.y, 0) || sp2('s2boss', en); },
       brock: en => { sp2('s2bossrock', en); },
       mine: en => { const blink = en.fuse >= 0 && Math.floor(en.fuse / 4) % 2; if (!(AM.s2mine && SP('s2mine', en.x, en.y, blink ? 1 : 0))) { dot(en.x, en.y, 3, blink ? '#ffffff' : '#ff5a3c'); dot(en.x, en.y, 1, '#ffd27a'); } },
       gun: () => {},   // 射出機は自分の絵を描かない（$82:AD22。検証 392.2）
