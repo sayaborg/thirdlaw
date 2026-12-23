@@ -329,15 +329,14 @@ const ART = /*ART*/;
   //  foe・me：敵と自機。n(傷)：続く f。col・a：絵の形をその色で a の濃さだけ塗る。see：絵の濃さ。red：背景に足す赤（傷の次の f から n f）。flare：当たった所に出す絵（無ければヴァルケンの火花 fxSpark）
   //  原作は 1 f や 4 f おきの点滅（ヴァルケンの敵：10 f の間 1 f おきに明るい色の組 7。自機：無敵の 24 f の間 1 f おきに消える。レイノス2：数えが 4 の倍数の f だけ水色）。強くちらつくので、点滅の平均の濃さで続けて塗る【案】。ヴァルケンの色の組 7 は、もとの色をどれも明るくした色なので、白を重ねて近づける
   const l2hitN = d => ((VS.kit.l2t.L2HIT.find(q => d >= q[0]) || [0, 0])[1]);
-  const LOOK = { v: { foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 } }, l: { flare: 'lsmoke' }, l2: { foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 } } };
+  const LOOK = { v: { foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, over: ['vboom', 'vcloud'] }, l: { flare: 'lsmoke' }, l2: { foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 } } };
   const lookOf = () => LOOK[w.game] || {}, flare = e => { const p = lookOf().flare && shotPic({ art: lookOf().flare }); if (p) puffAt(p, e[1], e[2]); return !!p; };
   //  lit：物 1 つを描く。K の見せ方の間（傷を受けた f が f0、傷 d）なら、別の紙に描いて、塗ってから画面へ重ねる
-  let litCv = null;
+  const paper = (c, W, H) => { c = c || document.createElement('canvas'); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.imageSmoothingEnabled = false; q.clearRect(0, 0, W, H); return c; };   // きれいな紙 1 枚（c を使い回す）
+  let litCv = null; const aside = put => { litCv = paper(litCv, cv.width, cv.height); g = litCv.getContext('2d'); try { put(); } finally { g = g0; } return litCv; };   // put を、画面と同じ大きさの別の紙に描く
   function lit(K, f0, d, put) { const n = K && f0 != null ? clockOf(w) - f0 : -1; if (!(n >= 0 && n < K.n(d))) return put();
-    if (!litCv) litCv = document.createElement('canvas'); if (litCv.width !== cv.width || litCv.height !== cv.height) { litCv.width = cv.width; litCv.height = cv.height; }
-    g = litCv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
-    try { put(); if (K.col) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = K.a; g.fillStyle = K.col; g.fillRect(0, 0, cv.width, cv.height); g.restore(); } } finally { g = g0; }
-    g.save(); g.globalAlpha = K.see || 1; g.drawImage(litCv, 0, 0); g.restore(); }
+    const p = aside(() => { put(); if (K.col) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = K.a; g.fillStyle = K.col; g.fillRect(0, 0, cv.width, cv.height); g.restore(); } });
+    g.save(); g.globalAlpha = K.see || 1; g.drawImage(p, 0, 0); g.restore(); }
   function events() {
     const m = w.m;
     for (const e of m.ev) {
@@ -374,12 +373,12 @@ const ART = /*ART*/;
       g.save(); g.beginPath(); g.rect(0, 0, g.canvas.width, g.canvas.height); g.moveTo(P[0][0] * Z, P[0][1] * Z); for (const q of P) g.lineTo(q[0] * Z, q[1] * Z); g.closePath(); g.fillStyle = '#808080'; for (const op of ['lighten', 'difference']) { g.globalCompositeOperation = op; g.fill('evenodd'); } g.restore(); }
   };
   function bgVS() { const k0 = 'vs' + String(w.st.n).padStart(2, '0'), kz = k0 + 'z' + w.st.zk, key = w.st.zk && (IMG[kz] || IMG[kz + 't']) ? kz : k0, im = IMG[key], L = w.st.camL, T = w.st.camT; backdrop(L, T);
-      mapDraw(L, T, (c, X0, Y0, X1, Y1) => {
+      mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => {
       // 絵の名前：レイノス2 の区域を読みこんだあと（s.zk）はその区域の絵 vs<場面>z<区域>（無ければ地形が同じなので前の絵。検証 75 章。試作 258）
-      if (im && im.width) { for (const [a, b, o, , d = 0] of w.st.segs) { const x0 = Math.max(o, X0), x1 = Math.min(o + b - a, X1); if (x1 > x0) c.drawImage(im, x0 - o + a, Y0 - d, x1 - x0, Y1 - Y0, x0 - X0, 0, x1 - x0, Y1 - Y0); } }   // 地図の並べ方（vscene.js の s.layout）の区切りごとに描く
+      if (im && im.width) { if (pic(key)) for (const [a, b, o, , d = 0] of w.st.segs) { const x0 = Math.max(o, X0), x1 = Math.min(o + b - a, X1); if (x1 > x0) c.drawImage(pic(key), x0 - o + a, Y0 - d, x1 - x0, Y1 - Y0, x0 - X0, 0, x1 - x0, Y1 - Y0); } }   // 地図の並べ方（vscene.js の s.layout）の区切りごとに描く
       // 大きい地図（レイノス2 の任務 6 など）：1024 px 四方に分けた絵（名前の後ろに t横_縦）。絵の無い所（空）は入っていない
-      else if (IMG[key + 't']) { const k = key + 't'; for (let ty = Math.floor(Y0 / 1024); ty * 1024 < Y1; ty++) for (let tx = Math.floor(X0 / 1024); tx * 1024 < X1; tx++) { const ti = IMG[k + tx + '_' + ty]; if (ti && ti.width) c.drawImage(ti, tx * 1024 - X0, ty * 1024 - Y0); } }
-      else if (w.st.d.l2 || w.st.d.fill) for (const r of w.st.cur) { if (r[2] < X0 || r[0] > X1) continue; const fill = (x, y, ww, h, col) => { c.fillStyle = col; c.fillRect(x - X0, y - Y0, ww, h); };   // 地図の絵がない場面（レイノス2）：当たりをそのまま塗る（仮の絵）
+      else if (IMG[key + 't']) { const k = key + 't'; for (let ty = Math.floor(Y0 / 1024); ty * 1024 < Y1; ty++) for (let tx = Math.floor(X0 / 1024); tx * 1024 < X1; tx++) { const ti = pic(k + tx + '_' + ty); if (ti && ti.width) c.drawImage(ti, tx * 1024 - X0, ty * 1024 - Y0); } }
+      else if (pic === picOf && (w.st.d.l2 || w.st.d.fill)) for (const r of w.st.cur) { if (r[2] < X0 || r[0] > X1) continue; const fill = (x, y, ww, h, col) => { c.fillStyle = col; c.fillRect(x - X0, y - Y0, ww, h); };   // 地図の絵がない場面（レイノス2）：当たりをそのまま塗る（仮の絵）
         if (r.length > 5) { for (let x = Math.max(r[0], X0); x < Math.min(r[2], X1); x += 2) { const k = (x - r[0]) / (r[2] - r[0]), y = r[5] + (r[6] - r[5]) * k, y1 = r.length > 7 ? r[7] + (r[8] - r[7]) * k : r[3]; fill(x, y, 2, y1 - y, '#3d4650'); } }
         else if (r[3] > Y0 && r[1] < Y1) fill(r[0], r[1], r[2] - r[0], r[3] - r[1], r[4] ? '#6a7480' : '#3d4650'); } });
       const jet = IMG.vx_shot_v4jet;   // エンジンの噴射の柱（試作 428）：4 通りの絵を 2 f ごとに替え、縦 16 px でくり返す。原作は 1 f おきに出して消す。画面全体に近い白の点滅は目にきついので、その平均の濃さ（半分）で出し続ける【案】
@@ -396,33 +395,31 @@ const ART = /*ART*/;
         g.restore(); });
       return true; }
   const backdrop = (L, T) => { const d = w.st.d || {}; R(0, 0, VW, VH, '#000'); if (plane('far', L, T)) return; if (d.sky) SKY[d.sky](L, T); };   // 地形の奥：景色の絵、無ければ仮の空、それも無ければ黒（ヴァルケンの場面 17。絵の透明な所も黒）
-  // 地図の絵 1 つの道（3 作品で共通。試作 443）：画面の大きさの別の紙に、地図の px のまま put(紙, 左, 上, 右, 下) で描き、書きかわったます（field.js の patch。s.patches の順に、そのあと今だけの分 now）を
+  // 地図の絵 1 つの道（3 作品で共通。試作 443）：画面の大きさの別の紙に、地図の px のまま put(紙, 左, 上, 右, 下, 絵の引き方) で描き、書きかわったます（field.js の patch。s.patches の順に、そのあと今だけの分 now）を
   //  抜いてから書きかえ後の絵を置き、まとめて画面へ写す。抜けたままの所は、奥の景色が見える（原作と同じ）
-  let mapCv = null;
-  function mapDraw(L, T, put, now = []) { const X0 = Math.floor(L), Y0 = Math.floor(T), W = Math.ceil(VW) + 1, H = Math.ceil(VH) + 1;
-    if (!mapCv) mapCv = document.createElement('canvas'); if (mapCv.width !== W || mapCv.height !== H) { mapCv.width = W; mapCv.height = H; }
-    const c = mapCv.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, W, H); put(c, X0, Y0, X0 + W, Y0 + H);
-    for (const p of [...w.st.patches, ...now]) { if (!p.cells.some(q => q[2] > X0 && q[0] < X0 + W && q[3] > Y0 && q[1] < Y0 + H)) continue;
-      for (const [x0, y0, x1, y1] of p.cells) c.clearRect(x0 - X0, y0 - Y0, x1 - x0, y1 - y0);
-      const im = p.pic && IMG[p.pic]; if (im && im.width) { if (p.sx === undefined) c.drawImage(im, p.at[0] - X0, p.at[1] - Y0); else c.drawImage(im, p.sx, 0, 16, 16, p.at[0] - X0, p.at[1] - Y0, 16, 16); } }
-    g.drawImage(mapCv, Math.round((X0 - L) * Z), Math.round((Y0 - T) * Z), W * Z, H * Z); }
+  //  物より手前に出る所（木・金網・岩の縁。試作 449、検証 411 章）：型紙 pri_<絵の名前> があれば、同じ put で型紙を並べ、出来上がった地図の絵を抜いて別の紙 front.cv に取っておく。物を描いたあとに frontPut で重ねる。書きかわったますは型紙からも抜く（いつも物の後ろ）
+  let mapCv = null, frontCv = null, front = null; const picOf = k => IMG[k];
+  function mapDraw(L, T, put, now = []) { const X0 = Math.floor(L), Y0 = Math.floor(T), W = Math.ceil(VW) + 1, H = Math.ceil(VH) + 1, at = [Math.round((X0 - L) * Z), Math.round((Y0 - T) * Z), W * Z, H * Z];
+    const c = (mapCv = paper(mapCv, W, H)).getContext('2d'), ps = [...w.st.patches, ...now].filter(p => p.cells.some(q => q[2] > X0 && q[0] < X0 + W && q[3] > Y0 && q[1] < Y0 + H)), cut = (c, p) => { for (const [x0, y0, x1, y1] of p.cells) c.clearRect(x0 - X0, y0 - Y0, x1 - x0, y1 - y0); };
+    put(c, X0, Y0, X0 + W, Y0 + H, picOf);
+    for (const p of ps) { cut(c, p); const im = p.pic && IMG[p.pic]; if (im && im.width) { if (p.sx === undefined) c.drawImage(im, p.at[0] - X0, p.at[1] - Y0); else c.drawImage(im, p.sx, 0, 16, 16, p.at[0] - X0, p.at[1] - Y0, 16, 16); } }
+    g.drawImage(mapCv, ...at);
+    let any = false; const f = (frontCv = paper(frontCv, W, H)).getContext('2d'); put(f, X0, Y0, X0 + W, Y0 + H, k => { const im = IMG['pri_' + k]; any = any || !!im; return im; }); if (!any) return;
+    for (const p of ps) cut(f, p); f.globalCompositeOperation = 'source-in'; f.drawImage(mapCv, 0, 0); front = { cv: frontCv, at }; }
   function bgLS() { const im = IMG['lyfg_' + w.st.name], L = w.st.camL, T = w.st.camT; backdrop(L, T);
       // 地図の書きかえ：開いたまま（4b・6b の入口、6a の終わりの壁、7a の壁の栓）は面の係の openMap が s.patches に足す。面の状態の欄 anim は今だけの分（6a の滝、7b の噴射の炎。解析 34）
-      const P = w.st.d.pats || {}; mapDraw(L, T, (c, X0, Y0) => { if (im && im.width) c.drawImage(im, -X0, -Y0); }, Object.keys(w.st.anim || {}).filter(k => w.st.anim[k] && P[k]).map(k => P[k]));
+      const P = w.st.d.pats || {}; mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => { const q = pic('lyfg_' + w.st.name); if (q && q.width) c.drawImage(q, -X0, -Y0); }, Object.keys(w.st.anim || {}).filter(k => w.st.anim[k] && P[k]).map(k => P[k]));
       { const sa = w.st.strikeAt, io = sa && IMG.lyu_strike, q = sa && LS.art().lyu_strike; if (io && io.width && q) { g.save(); g.translate(Math.round((sa[0] - L) * Z), Math.round((sa[1] - T) * Z)); g.scale(-1, 1); g.drawImage(io, -q[0] * Z, -q[1] * Z, io.width * Z, io.height * Z); g.restore(); } }   // 6b：入口へ突っこむ味方の機体（絵は左向きなので左右を返す）
       if (im && im.width) {}
       else for (const r of w.st.d.rects) { const y0 = r.length > 5 ? Math.min(r[5], r[6]) : r[1]; if (r[2] > L && r[0] < L + VW && r[3] > T && y0 < T + VH) R(r[0] - L, y0 - T, r[2] - r[0], r[3] - y0, '#3d4650'); }
       if (w.st.lineY !== undefined) { R(0, w.st.lineY - T, VW, 2, '#ff4040'); R(0, w.st.lineY - T + 2, VW, VH, 'rgba(255,64,64,0.18)'); } }   // 3 面目の危険な線。絵が無い場面は当たりの形を塗る
   function bgS1() { const CL = w.st.camL, CT = w.st.camT; backdrop(CL, CT);   // ステージ1
-    mapDraw(CL, CT, (c, X0, Y0) => c.drawImage(IMG.bg1, S1MAP.W - IMG.bg1.width - X0, -Y0));
+    mapDraw(CL, CT, (c, X0, Y0, X1, Y1, pic) => { const q = pic('bg1'); if (q) c.drawImage(q, S1MAP.W - q.width - X0, -Y0); });
   }
   function drawBg2() { // ステージ2：マップの絵（前半は左 2048 px を 3 回、そのあと全体）。〔訂正 試作 448〕奥の景色は、前は原作に無い乱数の星だった
     const s2 = w.st, L = s2.camL, T = s2.camT; backdrop(L, T);
-    const im = IMG.s2bg; if (!im || !im.width) return;
-    const put = (off, w0) => { const sx0 = Math.max(0, Math.floor(L - off)), sx1 = Math.min(w0, Math.ceil(L - off + VW)); if (sx1 <= sx0) return;
-      g.drawImage(im, sx0, Math.floor(T), sx1 - sx0, VH, Math.round((off + sx0 - L) * Z), Math.round((Math.floor(T) - T) * Z), (sx1 - sx0) * Z, VH * Z); };
-    for (let k = 0; k < DATA.STAGE2.loops; k++) put(k * DATA.STAGE2.loopW, DATA.STAGE2.loopW);
-    put(S2.OFF, DATA.STAGE2.W);
+    mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => { const im = pic('s2bg'); if (!im || !im.width) return;
+      for (const [off, w0] of [...Array.from({ length: DATA.STAGE2.loops }, (_, k) => [k * DATA.STAGE2.loopW, DATA.STAGE2.loopW]), [S2.OFF, DATA.STAGE2.W]]) { const x0 = Math.max(off, X0), x1 = Math.min(off + w0, X1); if (x1 > x0) c.drawImage(im, x0 - off, Y0, x1 - x0, Y1 - Y0, x0 - X0, 0, x1 - x0, Y1 - Y0); } });
   }
   // 原作の絵（横に並んだコマ）を描く。位置は世界の m、基準点が物体の位置。ang は世界の向き（反時計回り、rad）で、絵を回して描く
   function SP(name, x, y, fr, mir, ang, vflip) {
@@ -432,7 +429,7 @@ const ART = /*ART*/;
   }
   // 弾の絵（romtools/valken_shots.py・leynos_shots.py・leynos2_shot_art.py）：名前は弾の欄 art。無ければ、敵・味方・仕掛けの弾（out）は飛び方 mv、面（v5 など）、作品（l など）の順。味方と自機の弾は、名前に own の付いた絵があればそちら。
   //  絵は、高さと同じ幅のコマを横に並べた 1 枚（弾が出てから 1 f に 1 コマ）。名前に _dir の付いた絵は、進む向きで選ぶ 16 コマ（下から反時計回り）。_rot の付いた絵は、右向きの絵を進む向きへ回す。弾の点は、コマのまん中の 1 px 上（$82:8121・$1A76）
-  const shotPic = (s, part = '') => { for (const n of s.art ? [s.art] : s.out ? [s.mv, stage.replace(':', ''), stage.split(':')[0]] : []) if (n) for (const k of s.own ? [n + 'own', n] : [n]) for (const way of ['', '_dir', '_rot']) { const im = IMG['vx_shot_' + k + part + way]; if (im && im.width) return { im, way }; } return null; };
+  const shotPic = (s, part = '') => { for (const n of s.art ? [s.art] : s.out ? [s.mv, stage.replace(':', ''), stage.split(':')[0]] : []) if (n) for (const k of s.own ? [n + 'own', n] : [n]) for (const way of ['', '_dir', '_rot']) { const im = IMG['vx_shot_' + k + part + way]; if (im && im.width) return { im, way, n }; } return null; };
   const shotPut = ({ im, way }, x, y, f, mir, v) => { const h = im.height, n = im.width / h, a = way && Math.atan2(v[1], v[0]), k = way === '_dir' ? (Math.round((a / Math.PI + 0.5) * n / 2) % n + n) % n : Math.floor(f) % n; if (way) mir = null;
     g.save(); g.translate(Math.round(x) * Z, Math.round(y) * Z); if (way === '_rot') g.rotate(-a); if (mir) g.scale(mir[0] ? -1 : 1, mir[1] ? -1 : 1);
     g.drawImage(im, k * h, 0, h, h, -h / 2 * Z, (mir && mir[1] ? -h / 2 - 1 : 1 - h / 2) * Z, h * Z, h * Z); g.restore(); };
@@ -450,7 +447,7 @@ const ART = /*ART*/;
   const tailStep = s => { const T = TAIL[s.art], p = T && shotPic({ art: T.pic }); if (!p) return false; const f = s.age === undefined ? clockOf(w) : s.age, c = Math.floor(f); if (tailAt.get(s) === c) return true; tailAt.set(s, c); if (!T.at.includes(c % T.n)) return true;
     const v = T.v || 0, a = shotAng(s), r = () => (Math.random() * 2 - 1) * (T.j || 0) * PX; puffAt(p, s.x + r() + (f & 32 ? T.side || 0 : 0) * PX, s.y + r(), -Math.cos(a) * v, -Math.sin(a) * v); return true; };
   const cloudStep = b => { const p = b.B.art && !cloudAt.has(b) && shotPic({ art: b.B.art }); if (!p) return; cloudAt.add(b); for (const q of CLOUD[b.B.art]) puffAt(p, b.x, b.y, ...q); };
-  const puffsPut = () => { const c = clockOf(w); puffs = puffs.filter(q => q.w === w && c - q.c < q.p.im.width / q.p.im.height); for (const q of puffs) { const t = c - q.c; if (t >= 0) shotPut(q.p, ax(q.x + (q.vx * t + q.ax * t * t / 2) * PX), ay(q.y + (q.vy * t + q.ay * t * t / 2) * PX), t); } };
+  const puffsPut = over => { const c = clockOf(w); puffs = puffs.filter(q => q.w === w && c - q.c < q.p.im.width / q.p.im.height); for (const q of puffs) { if (over !== (lookOf().over || []).includes(q.p.n)) continue; const t = c - q.c; if (t >= 0) shotPut(q.p, ax(q.x + (q.vx * t + q.ax * t * t / 2) * PX), ay(q.y + (q.vy * t + q.ay * t * t / 2) * PX), t); } };
   // 光の線（レーザー。試作 425）：絵は始めの _in と、そのあと繰り返す _loop（1 f に 1 コマ）。コマは高さ h・幅 (h＋1)／2 で、左の列は銃口より後ろの端の形、最後の 1 列が線の切り口（線の長さへ伸ばす）。絵が無ければ線
   const beamPut = ({ p, art, t }) => { const A0 = IMG['vx_shot_' + art + '_in'], B0 = IMG['vx_shot_' + art + '_loop'], x = ax(p[0]), y = ay(p[1]), dx = ax(p[2]) - x, dy = ay(p[3]) - y; if (!(A0 && A0.width && B0 && B0.width)) return PL(x, y, x + dx, y + dy, 'rgba(120,220,255,0.9)', 2);
     const h = A0.height, W = (h + 1) / 2, n = A0.width / W, im = t < n ? A0 : B0, k = t < n ? Math.max(0, t) : (t - n) % (B0.width / W);
@@ -466,8 +463,7 @@ const ART = /*ART*/;
   }
   function drawBg3() { // ステージ3：奥の景色、手前の面、通路のミサイル（原作は遠景の面に描かれ、手前の面より前に出る）
     const s = w.st, L = s.camL, T = s.camT, out = s.sc === 'out'; backdrop(L, T);
-    const b1 = IMG[out ? 's3outBg1' : 's3inBg1'];
-    if (b1 && b1.width) mapDraw(L, T, (c, X0, Y0) => c.drawImage(b1, -X0, -Y0));
+    mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => { const q = pic(out ? 's3outBg1' : 's3inBg1'); if (q && q.width) c.drawImage(q, -X0, -Y0); });
 
     if (s.lane && s.lane.ms) SP('s3rocket', s.lane.ms.x, s.lane.ms.y, 0); // 通路のミサイル：原作は遠景の面（BG2）の優先度の高いタイルで、手前の面より前に出る（推定）。だから手前の面のあとに描く
   }
@@ -484,7 +480,7 @@ const ART = /*ART*/;
     g.translate(sh[0] * Z, sh[1] * Z);
     g.fillStyle = '#000'; g.fillRect(-8 * Z, -8 * Z, (VW + 16) * Z, (VH + 16) * Z);
     // 原作の背景：遠景（BG2）はカメラの 1/64（横）・1/2（縦）で動く。手前（BG1）は世界に固定
-    BG[STAGES[stage].look]();   // 背景：面の表の bg（どの面も持つ）。前は進行の係（w.st・w.st・w.st・w.st・w.st。今は w.st 1 つ）があるかで分けていた
+    front = null; BG[STAGES[stage].look]();   // 背景：面の表の bg（どの面も持つ）。前は進行の係（w.st・w.st・w.st・w.st・w.st。今は w.st 1 つ）があるかで分けていた
     const gy = Math.round(ay(D.sup ? D.ys : Math.min(...m.feet.map(f => f.y))));   // 力の表示の基準の高さ：支えている足の高さ。空中では低いほうの足（前は 0 にしていて、地面の高さが 0 でない面で印が離れた所に出た）
     // ── 機体：部品ごとに位置と回転を高解像度で置く（補間なし）──
     // 向きの数だけ形がある物の絵。k：上から時計回りの向き（1 周 n）。絵は上〜右の 1/4 周ぶん（名前 + 番号）だけを持ち、残りは左右・上下を返して描く（原作の持ち方と同じ）。絵が無ければ false。only：番号の代わりの 1 枚
@@ -527,9 +523,12 @@ const ART = /*ART*/;
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
       if (A.over && (em !== w.m || em.shield)) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };
-    // 傷を受けたあと、背景だけに赤を足す（表 LOOK の red。ここまでに描いたのは背景と地形）
-    { const K = lookOf().red, n = K && w.hurtF != null ? clockOf(w) - w.hurtF : 0; if (n >= 1 && n <= K.n) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgb(' + K.v + ',0,0)'; g.fillRect(-8 * Z, -8 * Z, (VW + 16) * Z, (VH + 16) * Z); g.restore(); } }
-    // 自機の体。灯りのある面（場面の表の欄 light）では、暗くしたあとに描く（原作も自機は暗くならない。実機の画面。試作 411）。ほかの面は敵より先
+    // 傷を受けたあと、背景だけに赤を足す（表 LOOK の red。ここまでに描いたのは背景と地形。手前の地形にも同じだけ足す）
+    const redK = lookOf().red, redN = redK && w.hurtF != null ? clockOf(w) - w.hurtF : 0, redOn = redN >= 1 && redN <= redK.n, light = w.st && LIGHT[w.st.light];   // light：画面の明るさ（場面の表の欄 light）
+    const redPut = () => { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgb(' + redK.v + ',0,0)'; g.fillRect(-8 * Z, -8 * Z, (VW + 16) * Z, (VH + 16) * Z); g.restore(); };
+    if (redOn) redPut();
+    const frontPut = () => { if (!front) return; const p = () => g.drawImage(front.cv, ...front.at); if (!redOn && !light) p(); else g.drawImage(aside(() => { p(); if (redOn) redPut(); if (light) light(); g.save(); g.globalCompositeOperation = 'destination-in'; p(); g.restore(); }), 0, 0); };   // 地形のうち物より手前の所。背景と同じ赤と暗さを受ける
+    // 描く順（3 作品で共通。検証 411 章）：奥の景色 → 地形 → 敵・飾り・箱 → 暗さ → 自機 → 弾・爆発 → 地形の手前 → 手前に出る爆発（表 LOOK の over）→ 手前の景色。〔訂正 試作 449〕前は自機を敵より先に描き、敵が自機の上に重なっていた
     const drawOwn = () => { if (w.m.beam) beamPut(w.m.beam);   // 光の線は、撃つ機体の後ろ（原作の画面）
       lit(lookOf().me, w.hurtF, w.hurtN, ownPut); };
     const ownPut = () => {
@@ -555,7 +554,6 @@ const ART = /*ART*/;
       if (pic) spr(pic, m.x, m.y, -m.th * f, (LS.art()[own.pic] || L1.art()[own.pic] || [pic.width / 2])[0], pic.height - (m.P.hStand - m.P.hip[1]) / upx, f > 0, upx / PX);   // 1 枚の絵（左向き）：胴の中心を、立った時に足もとが絵の下の端になる所に合わせ、胴の向きに回す
       else if (LY) drawSuit({ type: LY, w: { m } });
     };
-    if (!(w.st && w.st.light)) drawOwn();
     const S2A = HAS2 ? DATA.STAGE2.art : {}, sp2 = (name, en, mir) => { if (AM[name]) return SP(name, en.x, en.y, 0, mir); const a = S2A[name]; if (a && IMG[name]) spr(IMG[name], en.x, en.y, 0, mir ? a[0] - a[2] : a[2], a[3], mir); };
     const dot = (x, y, r, col) => R(ax(x) - r, ay(y) - r, 2 * r + 1, 2 * r + 1, col);
     const ft = Math.floor(w.t * 60); // 原作のフレーム数（動きのコマ送り用）
@@ -625,8 +623,8 @@ const ART = /*ART*/;
     if (s3 && s3.fx) for (const q of s3.fx) SPD(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
     for (const o of w.loose) loose(o);   // 自機から離れた部品
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
-    if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);   // 物より手前の景色（弾はその前）
-    if (w.st && w.st.light) { LIGHT[w.st.light](); drawOwn(); }   // 画面の明るさ（場面の表の欄 light）
+    if (light) light();
+    drawOwn();
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
     for (const s of w.shots) { // 弾：原作の絵。自機の主砲は線のまま（原作に同じ武器がない）
       const va = Math.atan2(s.vy, s.vx - (s.mis ? (w.refVx || 0) : 0));
@@ -642,12 +640,13 @@ const ART = /*ART*/;
       PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), '#ff7b62', 1);
     }
     for (const b of w.blasts) cloudStep(b);
-    puffsPut();
+    puffsPut(false);
     for (let k = fxs.length - 1; k >= 0; k--) { const q = fxs[k], a = AM.fxSpark; q.t += dtR; const fi = Math.floor(q.t * 60 / 3); if (fi >= a[4]) { fxs.splice(k, 1); continue; } SP('fxSpark', q.x, q.y, fi); } // 火花（1 コマ 3 f）
     for (let k = parts.length - 1; k >= 0; k--) {
       const p = parts[k]; p.life -= dtR; if (p.life <= 0) { parts.splice(k, 1); continue; }
       p.x += p.vx * dtR; p.y += p.vy * dtR; p.vy -= G * dtR; R(ax(p.x), ay(p.y) - 1, 1, 1, p.col);
     }
+    frontPut(); puffsPut(true); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
     if (showJ && STAGES[stage].marks) { // 開発用：当たりの箱（原作の配置の印を持つ面＝ステージ1 の当たり。前は全部のステージで ステージ1 の箱が出ていた）
       for (const r of SOLIDS) { const cT = r[4] ? '#ffe14a' : '#3cff6a'; const x0 = ax(r[0]), x1 = ax(r[1]), y0 = ay(r[2]), y1 = ay(r[3]); if (x1 < -4 || x0 > VW + 4 || y1 < -4 || y0 > VH + 4) continue;
         R(x0, y0, x1 - x0, 1, cT); R(x0, y1, x1 - x0, 1, '#1f8a3a'); R(x0, y0, 1, y1 - y0, '#1f8a3a'); R(x1, y0, 1, y1 - y0, '#1f8a3a'); }
