@@ -6,7 +6,7 @@ for m in range(1,8):
     d=open('/tmp/l2wram%d.bin'%m,'rb').read(); T=[l.rstrip() for l in open('/tmp/d%d.txt'%m)]
     def rows(p):
         p-=0x06000000; o=[]
-        for i in range(6):
+        for i in range(20):   # 〔訂正 536：前は 6 行で打ち切っていて、QZ と任務 6 の艦の 8 行を取りこぼした〕
             v=struct.unpack('>4h',d[p+8*i:p+8*i+8])
             if v[0]==-1: break
             o.append('%g±%g,%g±%g'%tuple(x/16 for x in v))
