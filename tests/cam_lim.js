@@ -8,7 +8,9 @@ const say = (ok, t) => { console.log((ok ? '✓ ' : '✗ ') + t); if (!ok) proce
   let lo = 1e9, x = 1e9; for (let i = 0; i < 900; i++) { frame(w, { mx: -1 }); lo = Math.min(lo, s.camL); x = Math.min(x, s.mx(m.x)); }
   say(r0 === 1543 && s.room.on && lo >= 1539 && x > lo, 'ステージ3 の丸い部屋：戦いの間に左へ押し続けて、画面は ' + lo.toFixed(0) + '・自機は ' + x.toFixed(0) + ' まで（原作 1543・1558）');
   for (const e of s.room.L) e.hp = 0; for (let i = 0; i < 120; i++) frame(w, {}); const hatch = s.dyn.includes(s.room.hatch);
-  put(w, s.X(1664), s.Y(900)); for (let i = 0; i < 700; i++) { frame(w, {}); put(w, s.X(1664), s.Y(900)); m.vy = 0; } const L = s.lim.map(Math.round); say(!hatch && L[0] === 0 && L[1] === s.W, '床から下りると左右が開く：' + L.slice(0, 2).join('〜') + '（地図 0〜' + s.W + '）'); }
+  put(w, s.X(1664), s.Y(900)); for (let i = 0; i < 700; i++) { frame(w, {}); put(w, s.X(1664), s.Y(900)); m.vy = 0; } const L = s.lim.map(Math.round); say(!hatch && L[0] === 0 && L[1] === s.W && L[2] === 768, '床から下りると左右が開き、上は閉じる：' + L.slice(0, 2).join('〜') + '（地図 0〜' + s.W + '）、上 ' + L[2] + '（原作 768）'); }
+{ const w = play('v:3', { enter: false }), s = w.st, m = w.m; w.ghost = 1; put(w, s.X(1500), s.Y(2860)); m.vy = 0; let at = null, lo = 1e9; for (let i = 0; i < 1500; i++) { frame(w, { mx: at == null ? 1 : -1 }); if (s.hangar && at == null) at = s.camL; if (at != null) lo = Math.min(lo, s.camL); }
+  say(at != null && lo >= at - 0.01, 'ステージ3 の格納庫：着いた時の画面の横 ' + Math.round(at) + '、左へ歩き続けて ' + Math.round(lo) + ' まで（原作 着いた所のまま）'); }
 { const w = play('v:10', { enter: false }), s = w.st, m = w.m; w.ghost = 1; const r0 = s.lim[1] - s.vw; for (let y = 340; y < 500; y += 4) { put(w, s.X(2740), s.Y(y)); m.vy = 0; frame(w, {}); }   // 上の段から下りて来る（走る物は、画面の下から入った時に出る）
 
   let e = null, over = 0, go = 0, stop = 0, xs = 0, end = 0, lead = 0; for (let f = 0; f < 3000 && !end; f++) { frame(w, { mx: 1 }); e = e || s.act.find(q => q.k === 0x5C); if (s.camL > s.lim[1] - s.vw + 0.01) over++; if (e && e.go) go++; if (e && e.v > 0) lead = Math.max(lead, s.camL - s.mx(e.x)); if (e && e.v === 0 && !stop) { stop = go; xs = s.mx(e.x); } if (e && e.hp <= 0) end = go; }
