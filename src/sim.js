@@ -29,6 +29,7 @@ const B = {
   rcs: 3.247,                         // 空中の姿勢用バーニア（角加速度の上限 [rad/s²]）
   tDown: 0.25, tGetup: 0.8,           // 倒れてから起き上がり始めるまで [s]、起き上がりにかける時間 [s]
   dMag: 5,                            // 磁石の靴（ユーザーの決定）の届く距離 [m]。どの場面でも 5 m（ユーザーの決定 2026-12-01：大気圏突入の場面で決めた値に、ほかの場面もそろえる）。引く強さ aMag は場所の値なので世界 w に持つ（newWorld。段階 3）
+  legHome: 1,                         // 宙の脚の、重さの足りない分を補う関節の力（1 G に足りない分の何倍か）。どの重力でも、脚は 1 G でぶら下がるのと同じ強さで、胴の立つ向きへ戻る。1 G では 0。0 にすると「力を完全に抜く」に戻る（設計の見直し 123【案】。K の確認待ち）
   mFoot: 200,         // 足（足首から先）1 本の質量 [kg]（仮）。400 だと前へ倒れる回数が約 3 倍になった（乱れた入力 60 分で 19 → 64 回）ので 200 にした（22 回）。空中でだけ別の物として動かす
   jHip: [-Math.PI / 2, Math.PI / 2], jKnee: [0, 5 * Math.PI / 6], jAnkle: [-Math.PI / 3, Math.PI / 3], // 関節の範囲 [rad]（ユーザーの決定 2026-11-29。敵の機体も同じ）：股関節 −90〜90°（前へ上げる ＋）、膝 0〜150°、足首 −60〜60°（つま先を上げる ＋）
   knee: 1, ankleRest: -0.8971,        // 膝の出る向き（1：前＝正関節、−1：後ろ＝逆関節）、力を抜いた足首の角（つま先が下がる）
@@ -750,7 +751,10 @@ function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur:
 // レイノス2 の傷 1 あたりのエネルギー ＝ L2K × バルカンの威力 1 あたり（DMGJ）。ユーザーの決定 2026-12-16（weapon-scale-proposal 14.3 の案 3）：MG-100 の中の段 26 ＝ バルカン 18 にそろえる。
 //  1 あたり 18 ÷ 26 × 2613 J ＝ 1809 J（試作 191 までは 18 ÷ 25 ＝ 1882 J。「MG-100 の 25」は誤りだった）
 const L2K = 18 / 26;
-const GAME_U = { v: { at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', roll: '2d', score: 1 }, l: { at0: 1, se: '01', lit: 'lmuz', warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' }, l2: { stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one', chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, g: 3 / 16, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+const GAME_U = {
+  v: { at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', roll: '2d', score: 1 },
+  l: { at0: 1, se: '01', lit: 'lmuz', warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [37, 182], hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' },
+  l2: { stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one', chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, g: 3 / 16, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
 // 欄 se：撃つ音（原作の音の番号）。出すと出来事 ['se', 番号] が 1 つ出る。渡さなければ作品のふつうの弾の音（GAME_U の欄 se。レイノスの 01：弾を作る $E838・$E87E が必ず頼む。検証 417.3。プ＋実）、null は音の無い弾
@@ -1482,7 +1486,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       const rvx = f.pvx - hvx, rvy = f.pvy - hvy, wl = (rvx * tx_ + rvy * ty_) / len, wr = wl - m.om;
       const Il = mf * len * len;
       if (len - f.L > P.footReset) { f.px = hipP[0] + ux * f.L; f.py = hipP[1] + uy * f.L; f.pvx = hvx; f.pvy = hvy; return; } // 胴体が急に移された（起き上がりなど）：足を付け直す
-      // 脚は力を抜いているので、引っぱる向きにだけ効く（伸びきったら止まる）。縮む向きには膝が曲がるだけで、押し返さない
+      // 脚は曲げ伸ばしの力を抜いているので、引っぱる向きにだけ効く（伸びきったら止まる）。縮む向きには膝が曲がるだけで、押し返さない
       let Fr = len > f.L ? -Math.min(mf * 600, Math.max(0, mf * 3600 * (len - f.L) + mf * 120 * (rvx * ux + rvy * uy))) : 0;
       if (magOn) Fr = -clamp(mf * 3600 * (len - f.L) + mf * 120 * (rvx * ux + rvy * uy), -mf * 600, mf * 600); // 磁石の靴で床を待つときは、脚を伸ばしたまま保つ（膝の力。反作用は胴体）
       let th_ = -Il * (i ? 0.7 : 0.5) * wr;                                 // 股関節のまさつ（左右で少し変えてあり、ばらばらに揺れる）
@@ -1492,6 +1496,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       const appr = m.vy < 0 || (magN && m.vy < 0.5);
       const aStand = Math.asin(m.facing * P.standX / P.lAir);   // 立つ所（値の組の standX）へ向ける
       const near = (appr && (gM > 0 || magOn)) ? clamp(1.6 - gap / (0.3 * Math.max(0, -m.vy) + P.nearPad), 0, 1) : 0;
+      th_ -= Il * P.legHome * Math.max(0, G0 - gM) / len * Math.sin(a - m.th - aStand);   // 内力なので、反作用は下で胴体が受ける
       if (near > 0) th_ += Il * (-260 * near * (a - aStand) - 26 * near * wl);
       const Ft = th_ / len, Fx = Fr * ux + Ft * tx_, Fy = Fr * uy + Ft * ty_;
       let gx = 0, gy = 0;                                                   // 足が地面に当たったとき（倒れているときなど）

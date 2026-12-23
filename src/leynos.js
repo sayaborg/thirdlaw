@@ -270,7 +270,7 @@ const LS = (function () {
   const ringRow = i => i <= 8 ? Array(Math.min(i, 7)).fill(0) : i <= 40 ? [0, 1, 2, 3, 4, 5, 6].map(n => (16 - Math.floor((i - 8 + (n % 2 ? 0 : 1)) / 2)) % 16) : RING_END[i - 41];
   const ringAt = (e, i) => { let x = e.x, y = e.y; return ringRow(i).map(k => { const p = [x, y, k]; x += RING_DIR[k][0] * PX; y -= RING_DIR[k][1] * PX; return p; }).concat([[x, y, -1]]); };   // [横, 縦, 向き]。向き −1 は先の飾り（当たりは無い）
   // 出方（検証 458.2。プ＋実。試作 502）：at：置き場の点が画面の左から at[0] px に来た時に、点から [横, 下] at[1]・at[2] px の所へ出て、地図に対して止まって待つ（弾は当たらない）。画面の横 go より左に来た f に戦いが始まる（$5240）：曲・文・耐久・画面の右の限り・始めの速さがここで入る
-  const rival2Go = (w, s, e) => { Object.assign(e, { await: 0, inv: 0, vx: -1 }, hpL(RIVAL2.hp)); s.song = 'l_8c2';   /* 曲 5（$5240。検証 401.4。プ） */ shutR(s, RIVAL2.back[0], 1); lockL(s); say(s, '相手がもう一度来た', 5, '1ECCE'); };
+  const rival2Go = (w, s, e) => { Object.assign(e, { await: 0, inv: 0, vx: -1 }, hpL(RIVAL2.hp)); s.song = 'l_8c2';   /* 曲 5（$5240。検証 401.4。プ） */ shutR(s, RIVAL2.back[0]); lockL(s); say(s, '相手がもう一度来た', 5, '1ECCE'); };
   function rival2Step(w, s, e) { if (e.await) { if (s.mx(e.x) - s.camL < RIVAL2.go) rival2Go(w, s, e); return; } zgStep(w, s, e); const R = RIVAL2, m = w.m, q = e.duel || (e.duel = { ph: 'near', n: R.first }), f = e.face; e.ring = null; if (e.hp <= 0) return;
     if (e.hp < A.needHp('l', R.smoke[0]) && s.f % R.smoke[1] === 0) w.m.ev.push(['spark', e.x + ((s.f & 16) - 8) * PX, e.y]);
     if (q.ph === 'near') { if (--q.n < 0) { q.ph = 'ring'; q.n = 0; A.seOut(m, '2a'); return; }   // 音は、輪の始め 2a（$B61A）と、殴って当たった時 2f（$B5FE）。プ
@@ -330,7 +330,7 @@ const LS = (function () {
     status(s) { return s.rival ? '一騎打ち　相手の耐久 ' + A.hpText(s.rival) : '出やすさ ' + s.rate + '　右へ（あと ' + Math.max(0, Math.round(4480 - s.camL)) + ' px）'; } };
   //  8c：建物の中（砲台と光の柵）→ 一騎打ちの相手・2 回目（位置で置かれる。画面に入ると動き出す。耐久力 64（動き出した時に書く $40）、加速 0.032。攻撃は上の RIVAL2）→ 障壁（耐久力 64）→ 最後の相手（耐久力 16。障壁が壊れるまで弾が効かない）→ 成功
   //   相手が動いている間は、画面の右の限りが back[0]（$F0FA ＝ 736。画面の左端は地図の 1503 まで）に縮み、消えると back[1]（48）に戻る。自機は、その限りで止まった画面の横 299 まで行ける（検証 398.5。値はプ、式と 299 は実）
-  const shutR = (s, back, on) => { s.lim[1] = s.W - 1 - back; fence(s, 1, on ? s.lim[1] - 21 : s.W); };
+  const shutR = (s, back) => { s.lim[1] = s.W - 1 - back; };
   SC['8c'] = { tick(s, w) { const mk = s.mark && s.mark.rival2, dk = s.mark && s.mark.dark;
       if (dk && s.camL + VW >= dk[0] && s.camT + VH >= dk[1]) farTo(s, 'dark');   // 一騎打ちの前に、奥の景色が暗い柄に赤い明かりの絵へ替わる（$1F028 → $7DC8。検証は解析 33 の 11 章。プ＋実）。左から順に書きかわる
       if (mk && !s.rival && mk[0] - s.camL <= RIVAL2.at[0]) s.rival = zg(w, s, { type: 'lyrival', art: 'lyu_rival', stay: 1 /* 画面の外でも消えない（処理 $52A2・$B518 は $BBBC を呼ばない） */, x: s.X(mk[0] + RIVAL2.at[1]), y: s.Y(mk[1] + RIVAL2.at[2]), ...hpL(RIVAL2.hp), await: 1, inv: 1, move: rival2Step, gun: 'none', beat: 32, acc: 0.032, vmax: 1.5, col: '#e04040' });
@@ -413,8 +413,8 @@ const LS = (function () {
   const homing = (w, s, x, y, up) => { A.seOut(w.m, '04'); return zg(w, s, { type: 'lyhome', art: 'lyu_home', x, y, vy: up ? 0.94 : -0.94, ...hpL(0), ...bx(0), acc: 0.03, vmax: 1.5, gun: 'none', beat: 1e9, ram: 3, bl: [null, 'lyw1'], col: '#f0a030' }); };   // 音 04：出す処理の終わり $6272（プ。試作 454）
   // 地図の書きかえ（原作 $9A6、表 $88E）：当たりがあれば書きかえ、画面はその絵を描く（page.html の bgLS）
   const openMap = (s, k) => { const q = (s.d.pats || {})[k]; if (q) s.patch(q); };
-  // 進んだあと、左へ戻れなくなる所（検証 406.3）：原作は左の限り $F0F8 に「今の画面の横 − 32」を書き、カメラは限り ＋16 で、自機は限り ＋42 で止まる（自機の 42 は 7a の出口の実）
-  const fence = (s, k, x) => { (s.bound = s.bound || [0, s.W, 0, s.H])[k] = x; }, lockL = s => { CV.hold(s, 0, s.camL - 16); fence(s, 0, s.lim[0] + 26); };
+  // 進んだあと、左へ戻れなくなる所（検証 406.3）：原作は左の限り $F0F8 に「今の画面の横 − 32」を書き、カメラは限り ＋16 で止まる。自機は画面の端で止まる（作品の表 GAME_U の欄 stop）ので、画面の限りだけを書く
+  const lockL = s => CV.hold(s, 0, s.camL - 16);
   // ── 6 面目（解析 10 の 5 章、解析 11 の 4・5 章）──
   //  6a：272・528・1296 フレームで出やすさ 288・480・608。画面の横 2560 で 0。谷の底の番人（陸上の艦。耐久力 64）を倒すと、うしろの壁（横 2992〜3039）が開き、右へ進んで画面が横 3120 に着くと 6b へ（検証 406.1。プ＋実）
   //  番人：ねらう砲（速さ 4）、64 フレームごとに機体を 1 機出す、16 フレームごとに山なりの砲弾（威力 5。上向き 4 px／フレーム、横は「自機までの横の距離 ÷ 109 フレーム」＝自機のいる所に落ちるようにねらう）
