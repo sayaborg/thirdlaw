@@ -5,7 +5,7 @@ const { play, cross } = require('./world.js');   // 画面と同じ道で世界�
 function move(w, s, x, y) { const m = w.m, tx = s.X(x), g = S.groundAt(tx, s.Y(y === undefined ? 0 : y)), dx = tx - m.x, dy = (g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))) - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } }
 const run = require('./cases.js')(function (sc, name, plan, T, want = '成功') {   // want：終わり方（成功か失敗。違えば NG。試作 383 で足した：前は書き出すだけで、5 面目が終わらなくなっても通っていた）
     // 場合ごとに --case で選べる（tests/cases.js）
-  let w = play('l:' + sc), m = w.m, s = w.st; w.ghost = true; const seen = new Set(), cnt = {}, log = []; let end = null, st = {};
+  let w = play('l:' + sc, { enter: false }), m = w.m, s = w.st; w.ghost = true; const seen = new Set(), cnt = {}, log = []; let end = null, st = {};
   for (let t = 0; t < T && !end; t += dt) { const v = cross(w); if (v !== w) { w = v; m = w.m; s = w.st; w.ghost = true; log.push('→ 場面 ' + s.name); st.k = -1; st.x = 0; } const i = plan(t, w, s, st, log) || {}; S.step(w, Object.assign({ mx: 0, aimX: m.x + 30, aimY: m.y }, i), dt); LS.step(w, dt); m.hp = m.hpMax;
     for (const e of w.enemies) if (!seen.has(e)) { seen.add(e); cnt[e.type] = (cnt[e.type] || 0) + 1; }
     if (s.msg && s.msg !== st.msg) { st.msg = s.msg; log.push(s.f + ' ' + s.msg); }
