@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { PACK, packAt, sideFaces, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { packPush, PACK, packAt, sideFaces, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const TK = node ? require('./talk.js') : TALK;   // 会話の係
@@ -15,7 +15,7 @@ const GM = (function () {
   const FIELD = [[18, 24, 26, 20, 0], [34, 44, 16, 9, 0], [-30, -22, 30, 14, 0], [60, 64, 40, 2, 0], [-10, 6, 2, -2, 0], [-70, -66, 60, -20, 0], [90, 94, 60, -20, 0], [-70, 94, 64, 60, 0], [-70, 94, -20, -24, 0]]; // 試験場の箱 [x0, x1, 上, 下]（m）。外枠つき
   // ── 機体の表（画面の「機体」の欄の値 → 機体）。ユーザーの決定 2026-12-04：機体を選んで、どの面にも出られる。武器は機体の作品の物。耐久力は面の単位に直して機体の比を保つ ──
   //  game：機体の作品（武器の一式）。pset：値の組。hpJ：耐久力 [J]（ユーザーの決定 2026-12-04：J でそろえる。weapon-scale-proposal 11 章）：
-  //  ヴァルケン 256（威力 1 ＝ バルカンの 1 あたり）＝ 669 kJ、レイノス 16（1 ＝ バルカン 18）＝ 753 kJ、レイノス2 700（傷 1 ＝ L2K）＝ 1266 kJ（試作 192 から。前は 1317）。別の作品の面では、機体の J ÷ 面の作品の自機の J を倍率にする
+  //  ヴァルケン 256（威力 1 ＝ バルカンの 1 あたり）＝ 669 kJ、レイノス 16（1 ＝ バルカン 18）＝ 753 kJ、レイノス2 700（傷 1 ＝ L2K）＝ 1266 kJ。別の作品の面では、機体の J ÷ 面の作品の自機の J を倍率にする
   //  name：画面の名前。hp：耐久力（作品の単位。原作）。art：関節で描く部品の絵（page.html の MECH_ART の行）。pic：1 枚の絵（胴の向きに回す）。どちらも無い機体はヴァルケンの自機の部品の絵
   const MECHS = { v: { game: 'v', name: 'ASS-117A ヴァルケン', pset: 'valken', hp: 256 }, l: { game: 'l', name: 'AS-5E3 レイノス', pset: 'leynos', hp: 16, art: 'leynos' }, l2: { game: 'l2', name: 'AS-7ES レイノス2', pset: 'l2', hp: 700 } };
   const mechJ = k => MECHS[k].hp * A.GAME_U[MECHS[k].game].hit * A.DMGJ;   // 機体の耐久力 [J]
@@ -55,25 +55,25 @@ const GM = (function () {
       ship: { vart: 's1ship', artOff: [-242, -5], hb: [-124, 266, 20, 63] }, mate: { vart: 's1mate', artOff: [-14, -14], hb: [-14, 28, -14, 35] } },
       push: { at: [728, 71], up: 22, len: 161, v: 8, se: '28' }, fly: 1058, to: [1264, 204], hum: '17l' },
     // ステージ2（段階 0。検証 154.3 と、試作 343 で測った実）：原作は 7.33 px／f で打ち出し、放されたあと画面の横 67 から 198 まで前へ出て止まる。原作の止まり方（0.5 px／f²）は本物の噴射の 20 倍なので、同じ速さで打ち出すと止まりきれず画面の右の端に当たる。
-    //  v【案】：前へ出る距離（stop。画面の横）を原作に合わせ、速さは自機の噴射で止まれる値にした（〔設計の見直し 66〕後ろへの噴射が強くなったので 5.4 → 6.7）。hold は実（左・右・上を押しつづけても 12 f 同じ動き）
+    //  v【案】：前へ出る距離（stop。画面の横）を原作に合わせ、速さは自機の噴射で止まれる値にした。hold は実（左・右・上を押しつづけても 12 f 同じ動き）
     'v:1': { push: { at: [67, 122], up: 22, len: 266, v: 6.7, se: '28' }, hold: 12, stop: 198 },
     // 場面 12：艦の打ち出し機。原作は 286 から 507 まで押し、7.9 px/f で放して、縦 130 のまま 682 まで飛んで操作が戻り、落ちて 864 に着く（検証 335.1。実）。放してから 682（fly）までは、敵の機体と同じ操縦 chasePad が噴射で高さと速さを保つ
     //  ride（試作 466。実：v12open.py。艦の場所は奥の面の送り $08B0・$08B4）：傷ついた艦が左上から落ちてきて 150 f で床に着き（音 19）、滑って 232 f で止まる。味方 1 機が先に出る。lift【案】：原作は 49 f・49 px。試作の自機は宙で脚が伸び、そこまで下げると艦の下の床に足が着くので、6 px 浅い（出る f は同じ）。試作の 0 f は、原作の画面が明るくなって艦が動き出す所（始まりの処理から 100 f）
     'v:12': { ride: { way: [[150, [2.49, 0], [0, 0.0118]], [232, [2.49, 0], [-0.0063, 0]], [322, [0, 0]]], lift: [43, 1], mates: [241], ram: { at: [150], se: '19' }, boom: { span: [150, 398, 23], spread: [256, 0], se: '' }, hit: [0, 81], se: '26', cam: 51,
       ship: { vart: 's12ship', artOff: [-204, -5], hb: [-196, 392, 2, 90] }, mate: { vart: 's1mate', artOff: [-14, -14], hb: [-14, 28, -14, 35] } },
       push: { at: [286, 130], up: 26, len: 221, v: 7.9, se: '28' }, fly: 682, to: [864, 188] },
-    // レイノス 3 面目・4a（どちらも無重力）：シャトルから出る（$2154・$21E2。検証 335.2。試作 372 で場所も測った。〔訂正 試作 468〕4a の横 160 は原作の画面の値で、地図の絵の艦は画面より 59 px 右にある（`l4off.py`。実））。原作は 3 面目が 64 f で 160 px、横 3 px/f から 2 px/f へ遅くなりながら、4a は 48 f で 48 px、横 1 px/f。
+    // レイノス 3 面目・4a（どちらも無重力）：シャトルから出る（$2154・$21E2。検証 335.2。4a の横 160 は原作の画面の値で、地図の絵の艦は画面より 59 px 右にある（`l4off.py`。実））。原作は 3 面目が 64 f で 160 px、横 3 px/f から 2 px/f へ遅くなりながら、4a は 48 f で 48 px、横 1 px/f。
     //  押し出される物が押す間に遅くなるのは変なので、放す時の速さまで速くして押す【案】。原作の自機は味方 2 機のあとに出る（3 面目 288 f・4a 336 f 待つ）。
     //  ride（試作 470。検証 335.2。プ＋実：lylaunch.py）：止まっているシャトルから味方 2 機が先に出る。inside：出るまで自機を描かない（シャトルの中）。gone：味方の飾りを消すまでに進む長さ（4a は本物の味方 CREW4（src/leynos.js）に替わる所）。無ければ画面の外まで。
-    //  〔訂正 試作 470〕前は待たずに出し、3 面目の味方は無かった【案】。待つのは始めの 1 回だけで、やり直しではすぐ出る（場面 0・12 の艦と同じ決まり）
+    //  待つのは始めの 1 回だけで、やり直しではすぐ出る（場面 0・12 の艦と同じ決まり）
     'l:3': { ride: { way: [[288, [0, 0]]], lift: [0, 0], mates: [32, 144], inside: 1, mate: LYMATE }, push: { at: [320, 488], up: 8, len: 160, v: 2 }, hold: 0 }, 'l:4a': { ride: { way: [[336, [0, 0]]], lift: [0, 0], mates: [80, 192], inside: 1, gone: 44, mate: LYMATE }, push: { at: [219, 91], up: 8, len: 48, v: 1 }, hold: 0 },
     // 場面 7：原作は 67 から 250 まで押し、7.6 px/f で放して、縦 122 のまま 461 まで飛んで止まり、文が終わると操作が戻って (660, 492) に落ちる（検証 335.1 と試作 372 で測った実）。試作は文で止めない（K の決定 2026-12-22）ので、461 で止まらずに操作が戻る
     'v:7': { push: { at: [67, 122], up: 25, len: 183, se: '28' }, fly: 461, to: [660, 492] },
     // 場面 8：地図の下の外から上へ飛び上がり、縦 529 で止まる（$8B7B。検証 335.1・462.3。実：横 112、縦 1064 から 535 px、始めの速さ 6.96、1 f に 0.045 遅くなる）。
     //  無重力なので、止めるのは自分の噴射（操作が戻るまでの hold f）。噴射のほうが少し強く止まる（1 f に 0.053）ので、止まる所が原作と同じになる速さ 7.55 で入れる【案】
     // 場面 9：背中に付けた噴射器で左上の外から飛んで入り、画面の (173, 90) で噴射器を切り離して落ちる（$8D3C → $84:99FB。実：128 f 飛ぶ。放してから 37 f で 97 px 下・地図で 150 px 先に着く。噴射器は自機と同じ速さで出て、重さで落ちる）。
-    //  〔訂正 試作 388〕「飛ぶ機体に吊られて運ばれる」（検証 335.1）は誤り：機体は居らず、自機の絵の一部の噴射器（pack）だった。飛ぶ間は噴射器の力で押す（強さは原作に無いので【案】。表 PACK）。会話で止まる間は無い（K の決定 2026-12-22）
-    //  場面 5 は画面の中央に止まって始まるだけで、試作も止まって始まる（画面のどこに見えるかは共通の送り CAM の決まり）。場面 6 は、甲板の上に立ったまま、母艦が降りて止まるまで操作が効かない（$8C1E → $8907。検証 350.5。実：444 f）。母艦の動きは src/vscene.js の RIDE6。hum：操作が戻るまで鳴り続ける音（降下のとどろき。1 f に 63 を頼み、443 f の 6C で止まる。実：vroar.py。〔訂正 試作 464〕試作 463 は 63 を「録ると無音」とした。音の組は場面ごとに替わり、場面 6 の状態で録れば鳴る）
+    //  噴射器は自機の絵の一部（pack）。飛ぶ間は噴射器の力で押す（強さは原作に無いので【案】。表 PACK）。会話で止まる間は無い（K の決定 2026-12-22）
+    //  場面 5 は画面の中央に止まって始まるだけで、試作も止まって始まる（画面のどこに見えるかは共通の送り CAM の決まり）。場面 6 は、甲板の上に立ったまま、母艦が降りて止まるまで操作が効かない（$8C1E → $8907。検証 350.5。実：444 f）。母艦の動きは src/vscene.js の RIDE6。hum：操作が戻るまで鳴り続ける音（降下のとどろき。1 f に 63 を頼み、443 f の 6C で止まる。実：vroar.py。音の組は場面ごとに替わり、場面 6 の状態で録れば鳴る）
     'v:6': { hold: 444, hum: '63' }, 'v:8': { at: [112, 1064], v: [0, 7.55], hold: 154 }, 'v:9': { at: [12, 20], fly: 475, up: 97, to: [625, 187], pack: 'v9pack' },
     // レイノス2 の任務 1・4：空から落ちて始まる（検証 425.3。実：352・256 px 落ちる）。横はまっすぐ。2・3 は 0・7 px で差が見えないので入れない
     'l2:1': { x: 320, up: 352, vy: 0, to: [320, 520] }, 'l2:4': { x: 72, up: 256, vy: 0, to: [72, 376] },
@@ -81,13 +81,13 @@ const GM = (function () {
     'v:13': { x: 16, up: 48, vy: 0, to: [62, 187] }, 'v:14': { x: 16, up: 149, vy: 2, to: [177, 907] }, 'v:15': { x: 16, up: 0, vy: 2, to: [104, 139] }, 'v:16': { x: 128, up: 19, vy: 0, to: [128, 395] }, 'v:17': { x: 16, up: 32, vy: 2, to: [133, 1451] } };
   const throwV = (dx, vy, h) => { const G = G0V * PX * 3600 * A.airK(G0V, PX) ** 2; return dx * G / (vy + Math.sqrt(vy * vy + 2 * G * h)) || 0; };   // 縦の速さ vy で h m 高い所から放して、dx m 先に着く横の速さ。G：この面の重さ（κ² × 原作の重さ）
   // 自機が背負って入り、放す時に切り離す物（欄 pack。絵の名前）：at は胴の位置から絵のまん中まで [m]（前, 上。実：自機の絵の中の部品の置き場）、lo は絵のまん中から下の端まで [m]。
-  //  acc：重さを支えたうえで出せる加速 [m/s²]【案】。噴射器の力は重心を通るとする【案】（体を回さない）。自機の噴射だけでは燃料が 5 秒ほどで尽き、始まりの高さを保って飛べない（試作 388 で測った）ので、背負う噴射器が実際に押す。PACKK：高さの差を速さに直す割合 [1/s]
-  const PACKK = 1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  //  背負う噴射器が押す（sim.js の packPush）
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // 打ち出しの 1 拍（w.enter：off は放した印、hold は操作が戻るまでの f）。se は鳴った音の番号を入れる一覧。操作の効かない間は、押していない入力か、自動で飛ぶ操縦（fly）を返す
   function enterTick(w, inp, se) { const q = w.enter, m = w.m; if (!q) return inp; const P = q.E.push;
     q.hums = [q.E.hum]; if (q.ride) { rideTick(w, q, se); return { mx: 0, my: 0, jump: false, noBrake: true }; }
     const { px: PX, fps: F } = A.gameUnits(STAGES[w.stage].game); if (!q.off) { if (!q.t) se.push(P.se); q.t += DT * F * q.k; A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) { q.off = 1; if (q.E.ride && q.E.ride.far) w.st.far = null; } } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (q.E.pack) { w.loose.push(A.packAt(m)); se.push(A.PACK[m.pack].se); m.pack = null; } return inp; }
-    if (q.E.pack) { const { acc } = A.PACK[m.pack], c = [q.v - m.vx, clamp((q.y - m.y) * PACKK, -q.v, q.v) - m.vy].map(d => d / DT), n = Math.hypot(...c), k = Math.min(1, acc / (n || 1)); A.shiftV(w, c[0] * k * DT, (c[1] * k + A.getG()) * DT); }
+    if (q.E.pack) A.packPush(w, [Infinity, q.y], [q.v, q.v], DT);
     else if (q.off && q.E.fly) return A.chasePad(m, [q.v, 0], [0, q.y - m.y]);
     return { mx: 0, my: 0, jump: false, noBrake: !q.off || inp.noBrake }; }   // 押されている間は、止まろうとする噴射をしない（無重力で体が傾いた）
   // 艦に乗って入る間の 1 拍：艦・自機・味方を、同じ艦の速さで運ぶ。飾り（艦と味方）は描くだけの並び w.deco に置く。終わったら q.ride を消し、次の拍から push
@@ -126,7 +126,7 @@ const GM = (function () {
   const RETRY = 210;   // 失敗からやり直しまでの f（ミッションの決まり 3.1）
   function judge(w) { const S = STAGES[w.stage], o = w.over;
     const due = S.go(w) != null || S.end(w);   // 移る先か、作品の終わりが決まった
-    if (o) { if (due && !o.due) { o.due = 1; o.t = 0; } if (o.why || due || !TK.talking(w.st)) o.t += DT * 60; return; }   // 結果のあとで決まる面（終わりの演出のある面）は、決まった時から数え直す。前は結果の時から数えていて、消える間が無く急に黒くなった（検証 463.2。〔訂正 試作 509〕）
+    if (o) { if (due && !o.due) { o.due = 1; o.t = 0; } if (o.why || due || !TK.talking(w.st)) o.t += DT * 60; return; }   // 結果のあとで決まる面（終わりの演出のある面）は、決まった時から数え直す。結果の時から数えると、消える間が無く急に黒くなる（検証 463.2）
     const why = w.m.hp <= 0 ? 'やられた' : S.lost(w) || ''; if (why || S.clear(w) || due) w.over = { why, t: 0, due };
     const id = w.over && w.m.hp <= 0 && w.st && S.game && GAMES[S.game].dead; if (id) TK.say(w.st, S.game, why, RETRY / 60, id); }   // 自機がやられた時の会話（作品の表の欄 dead。原作 $82:9438：耐久が尽きた f に、どの場面でも。検証 446.3）
   // 今することの返事：{ retry：再開点からやり直す } か { to：移る面 } か { end：作品の最後 }。まだ何もしないなら null
@@ -139,13 +139,13 @@ const GM = (function () {
   const dimOf = w => { const q = leaving(w), S = STAGES[w.stage], up = S.game && first(w.stage) ? GAMES[S.game].fade.up : 0, own = Math.max(w.st && w.st.dim || 0, up ? 255 * (1 - w.t * 60 / up) : 0); return q && q.F.dim ? Math.max(own, clamp(255 * (q.F.all - q.n) / q.F.dim, 0, 255)) : own; };
   const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? w => (w && w.st && w.st.song) || BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, marks: null,
     clear: no, wait: 0, lost: w => w.st && w.st.lost, go: none, next: none, film: none, start: none, enter: ENTER[n] || null, se: SEIN[n] || '', drops: DROPS[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
-  const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 面の始めの曲。戦いの途中で替わる曲は、替わる所が面の状態の欄 song に名前を書く（検証 401.4。〔試作 439〕）。曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
+  const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 面の始めの曲。戦いの途中で替わる曲は、替わる所が面の状態の欄 song に名前を書く（検証 401.4。）。曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
   // far：奥の景色（形は場面の表の欄 far と同じ：居る所 → { pic 絵, bands 帯 }。tools/make_valken_scenes.py の VFAR）。ステージ1〜3 は場面の表を持たないので、面の表に置く（検証 410.2・410.5。プ＋実）。横・縦の割合：1 は 1/64・1/2、2 は 1/32・止まる、3 の外は止まる、中は 1/2・1/2
   const far = (pic, ...band) => { const key = typeof band[band.length - 1] === 'string' ? band.pop() : 'main'; return { [key]: { pic, bands: [band] } }; };
   defStage('v:0', { look: 's1', far: { ...far('v00', 0, 1 / 64, 0, 1 / 2, -1), ...far('v00s', 0, 0, 0, 0, 0, 'space') }, marks: S1MARKS, start: c => { c.score = 0; } /* ゲームの始め */, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, wait: 32, next: () => s2.has() ? 'v:1' : 'v:0' });
   defStage('v:1', { look: 's2', far: far('v01', 0, 1 / 32, 0, 0, 0), start: c => { if (c.score === 280) { const a = GAMES.v.arms(); a.lv[4] = 1; a.p[4] = 0; } } /* 得点がちょうど 280（最後の敵のほかで 1 点も取らない）なら NAPALM を L1 で持つ。残り P は 0 で、まだ育たない（原作 $80:9DC5） */, g: 0, thr: true, zg: true, has: s2.has(), init: nw => s2.init(nw), mod: s2, stopY: [40, 192], clear: w => w.st && w.st.clear, wait: 176, next: () => s3.has() ? 'v:2' : 'v:1' });
   defStage('v:2', { look: 's3', far: far('v02', 0, 0, 0, 0, -4), start: c => { if (c.score === 560) GAMES.v.arms().p[4] = 5; } /* ちょうど 560 なら NAPALM の残り P が 5（ここから育つ。原作 $80:9E7D） */, g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'out'), mod: s3, go: w => w.st && w.st.next === 'inn' ? 'v:3' : null });
-  defStage('v:3', { look: 's3', far: far('v03', 0, 1 / 2, 0, 1 / 2, 0), g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'inn'), mod: s3, clear: w => w.st && w.st.clear, wait: 2, next: () => vs.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ（試作 58）。曲は場面 3 の曲（整理 2026-12-16 で直した：前は場面の番号の数え方が 3 で止まっていて、録ってある v_sc03 が鳴らなかった）
+  defStage('v:3', { look: 's3', far: far('v03', 0, 1 / 2, 0, 1 / 2, 0), g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'inn'), mod: s3, clear: w => w.st && w.st.clear, wait: 2, next: () => vs.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ。曲は場面 3 の曲
   defStage('t:zerog', { name: '無重力の試験場', test: 'zerog', look: 'zerog', g: 0, thr: true, zg: true, solids: FIELD, init: nw => { nw.m.y = 20; nw.m.feet.forEach(f => { f.st = 'AIR'; }); nw.refVx = 0; nw.refVy = 0; } });   // 無重力の試験場
   defStage('t:flat', { name: '平地の試験場', test: 'flat', look: 'flat', game: 'l', solids: LYGROUND });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
   defStage('l:1', { look: 'ls', has: l1.has(), init: nw => l1.init(nw), mod: l1, clear: w => w.st && w.st.clear, wait: 128, next: () => ls.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
@@ -154,9 +154,9 @@ const GM = (function () {
   for (const [n, id] of vs.scenes()) vsDef(n, id);
   ls.names.forEach(nm => defStage('l:' + nm, { look: 'ls', has: ls.has(), init: nw => ls.init(nw, nm), mod: ls, go: w => w.st && w.st.next ? 'l:' + w.st.next : null, clear: w => w.st && w.st.clear, wait: 128,
     next: w => ls.after[w.st.name] ? 'l:' + ls.after[w.st.name] : null, end: w => !!(w.st && w.st.clear && !ls.after[w.st.name]), film: () => 'l_end' }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
-  // 使う機体（機体の表 MECHS の名前）：sel は画面の機体の欄の値。'auto' と知らない値（試験の仮の画面の空の値など。試作 185 で直した：前は耐久力が NaN になっていた）は面の作品の機体。試験場（作品なし）はいつもヴァルケン
+  // 使う機体（機体の表 MECHS の名前）：sel は画面の機体の欄の値。'auto' と知らない値（試験の仮の画面の空の値など）は面の作品の機体。試験場（作品なし）はいつもヴァルケン
   const mechOf = (stage, sel) => { const game = STAGES[stage].game; return sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel; };
-  // 世界を作る（面の表から）。opt：画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき）、again：やり直しなら 1（艦に乗って入る所を飛ばす【案】。原作は始めから見せる）、enter：false なら始まりの動き（欄 enter）をせず、着いた所から始める（試験で使う） }。自機は機体の値の組の複製を持つ（newWorld。設計の見直し 15：前は全体の P を書きかえ、組の入れかえが newWorld の後になる面があった）
+  // 世界を作る（面の表から）。opt：画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき）、again：やり直しなら 1（艦に乗って入る所を飛ばす【案】。原作は始めから見せる）、enter：false なら始まりの動き（欄 enter）をせず、着いた所から始める（試験で使う） }。自機は機体の値の組の複製を持つ（newWorld）
   function makeWorld(stage, opt) {
     const S = STAGES[stage]; S.start(carry);
     A.setWorld(S.g === 'sel' ? A.G0 * opt.g : A.G0); if (S.g === 0) A.setGravity(0);
@@ -176,7 +176,7 @@ const GM = (function () {
   //  name：作品の名前。gear：装備の枠（無ければ選ばない。ヴァルケンの武器は面で拾って育つ）。list：選べる武器 [値, 名前]、init：始めの組。選んだ組は opt.gear[作品]（同じ武器は 2 つ持たない。画面が入れかえる）
   //  レイノスの始めの組は得点 0 で持てる品（表 $14188）、レイノス2 は任務 1 の始めの 3 つ（解析 42）。原作は得点や任務で増えるが、ミッションを選んで遊ぶので全部を始めから選べる【案】
   const LGEAR = { list: A.LWPN.name.map((n, id) => [id, n]).filter(q => q[1]), init: [1, 3, 13] }, L2GEAR = { list: Object.keys(A.L2WPN).map(n => [n, n]), init: ['MG-120', 'MSL.45-A', 'SG-V20'] };
-  const GAMES = { v: { name: 'ヴァルケン', arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', fade: { dim: 32, all: 60, up: 32 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 は試合の間の消え方（128 f）と同じと見た【推定】
+  const GAMES = { v: { name: 'ヴァルケン', arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', fade: { dim: 32, all: 60, up: 32 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）
     l: { name: 'レイノス', gear: LGEAR, arms: (g, stage) => (carry.l = !carry.l || first(stage) ? A.leynosArms(g.slice()) : carry.l), restart: 'mission', fade: { dim: 16, all: 16, up: 16 } },
     l2: { name: 'レイノス2', gear: L2GEAR, arms: g => A.l2Arms(g.slice()), restart: 'mission', fade: { dim: 62, all: 141, up: 16 } } };   // up：ヴァルケン 実（場面 5・7 の始め 32 f。場面 8・10 は明るくならない）、レイノス 実（出撃の前の画面で 16 f。面の始めも同じとした【推定】）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
   const gearOf = (game, gear) => { const G = GAMES[game].gear; return G && ((gear || {})[game] || G.init); };   // 作品の装備の組（選んでいなければ始めの組）
@@ -194,7 +194,7 @@ const GM = (function () {
     w.enArms = !!opt.enArms;   /* 敵の武器：原作どおりの弾か、自機と同じ一式の武器か（計画 C の残り。試作 185。試作 191 から、ヴァルケンの敵メカ・レイノスの敵の機体と脚で歩く敵・レイノス2 の歩く機体と強い機体にも） */
     w.hpK = game && mech !== game ? mechJ(mech) / mechJ(game) : 1; if (first(stage)) carry.hp = 1; A.fullHp(w, MECHS[game || 'v'].hp); w.m.hp *= carry.hp; return mech; }   // 耐久力を入れる所はここ 1 つ：面の作品の自機の値 × 選んだ機体の J の比 hpK × 持ち越した割合
   // 1 拍（DT 秒）進める：物理（sim.js の step）と、面の進行の係（面の欄 mod：入力の手直し input・進める step・すり抜けの ghost）。
-  //  画面の毎フレームのくり返しと試験（tests/world.js の frame）が同じこれを呼ぶ〔設計の見直し 43〕。w.ghost：無敵（傷を受けない、係の ghost を呼ぶ）
+  //  画面の毎フレームのくり返しと試験（tests/world.js の frame）が同じこれを呼ぶ。w.ghost：無敵（傷を受けない、係の ghost を呼ぶ）
   const DT = 1 / 240;   // 物理の刻み（地形の当たりのばねは 1/60 秒の刻みでは強すぎる。見直し 33・43）
   // 画面の端でやられる（設計の見直し 82。検証 371.2・解析 19 の 13.1。プ＋実）：自機の胴の中心が、画面の横 die[0] px より左か、縦 die[1] px 以下（下の外）に出たら、耐久が 0 になる。作品の決まり GAME_U の欄 die（ヴァルケンだけ。無い作品は見ない）で、どの面も同じ。
   //  底なしの穴に落ちる・勝手に進む画面に置いていかれる、はどちらもこれ。無敵のときは除く

@@ -93,6 +93,7 @@ echo "== 天井の低い所で跳んでも、頭を強く打たず、倒れな�
 echo "== 下り坂で、跳ぶ・振り返る・止まるをして、倒れないか（設計の見直し 98）"; node downhill.js
 echo "== 縮みきった脚の当たりがはね返さないか（設計の見直し 100）"; node bottom.js
 need vscenes; echo "== ヴァルケンの最後の敵と、動かない場面 5 の画面（設計の見直し 110）"; node valken_giant.js
+need vscenes; echo "== 場面 9 の 4 機目（設計の見直し 113）"; node valken_scene9.js
 need vscenes; echo "== 結末の動画の名前（設計の見直し 112）"; node films.js
 need stage2data vscenes; echo "== 地形を見ない敵が地形の手前で止まらず、床に乗る敵が沈まないか（設計の見直し 93・94）"; node noterr.js
 need stage2data; echo "== 地形の中に出る機体が弾き飛ばされないか（設計の見直し 88）"; node spawn_clear.js

@@ -2,7 +2,7 @@
 // 自機は本物の物理（sim.js の無重力）。敵・弾・岩の動きの規則と数値は、原作のプログラムと実測から（docs/project の解析 10〜13）。
 // 「仮」と書いた値は、原作で確かめていない。
 //
-// 座標：進んだ距離（原作の $7E19CC と同じ px）を x、マップの上からの px を y とし、m に直す：X = x × PXM、Y = (H − y) × PXM（H はマップの高さ。ほかの面と同じく高さ 0 はマップの下端。2026-12-16 案 E。前は 240 − y）。
+// 座標：進んだ距離（原作の $7E19CC と同じ px）を x、マップの上からの px を y とし、m に直す：X = x × PXM、Y = (H − y) × PXM（H はマップの高さ。ほかの面と同じく高さ 0 はマップの下端。2026-12-16 案 E）。
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
@@ -43,7 +43,7 @@ const S2 = (function () {
   }
   // 種類 $1E の目標の点（画面の座標。$84:A87D。検証 88 章。プ＋実）：表 D.aim。x ＝ 128 ＋ (r & 63)、y ＝ base ＋ (r & mask)。[base, mask] は地図の x の区切り（min(地図の x, $800) ÷ 256）と組 e.grp（＋28 のビット 2）で引く。
   //  選び直すのは区切りが変わった時と every（64）f ごと。地形は見ない。乱数の足し算の桁上がり C（0 か 1）は 0 とした【推定：原作は前の計算の残り】。組は配置の副番号 o[3] のビット 1（検証 89。プ）
-  //  地図の x は試作の地図の並べ方から：OFF より前はくり返しの地図（loopW ごと）、OFF からは本当の地図（OFF からの距離）【推定：原作の $01BC が地図の x か進んだ距離かは未確認】
+  //  地図の x は試作の地図の並べ方から：OFF より前はくり返しの地図（loopW ごと）、OFF からは本当の地図（OFF からの距離）。原作の $01BC が地図の x（検証 151.2。実）
   const mapX = x => x < OFF ? x % D.loopW : x - OFF, aimSeg = (s, e) => Math.floor(Math.min(mapX(s.camL + e.sx), 0x800) / 256);
   function target(w, e) { const s = w.st, T = D.aim, B = () => Math.floor(A.rnd(s) * 256), g = T.y[e.seg = aimSeg(s, e)][e.grp];
     e.tx = T.x[0] + (B() & T.x[1]); e.ty = g[0] + (B() & g[1]); }
@@ -51,7 +51,7 @@ const S2 = (function () {
   // 種類 $22 の目標の選び方は、種類 $1E と同じ $84:A87D（target・aimStep。検証 105.2）
   const seek = e => { e.vx = VM.seekAxis(e.vx, e.tx - e.sx); e.vy = VM.seekAxis(e.vy, e.ty - e.sy); }; // 原作 $82:E6AF：速度 ←（速度 ＋ 差 ÷ 32）÷ 2
   const tow = (e, T) => { e.vx = VM.towAxis(e.vx, e.sx, e.tx, T.x); e.vy = VM.towAxis(e.vy, e.sy, e.ty, T.y); };   // 原作 $82:E70F（表は VM.TOW）
-  // 触れる物：相手の箱（中心から横 ±hx・縦 ±hy px）と自機の胴体の形が重なるか（sim.js の touchMe。設計の見直し 24）。〔訂正〕前は原作の自機の箱 ±10・±20 を足した決まった数（試作 216）
+  // 触れる物：相手の箱（中心から横 ±hx・縦 ±hy px）と自機の胴体の形が重なるか（sim.js の touchMe。設計の見直し 24）
   const box = (e, hx, hy) => [e.x - hx * PX, e.y - hy * PX, e.x + hx * PX, e.y + hy * PX];
   const touch = (w, e, hx, hy) => A.touchMe(w, box(e, hx, hy));
   const mk = (s, type, hp, box, o) => Object.assign({ ext: 1, type, ...A.hpOf('v', hp), hb: A.pxBoxes(box, PX), vx: 0, vy: 0, age: 0, x: 0, y: 0, cd: 0 }, o);
@@ -64,7 +64,7 @@ const S2 = (function () {
   const drive = (s, e) => { e.sx += e.vx; e.sy += e.vy; const q = e.plan; q.x = wx(s, e.sx); q.y = wy(s, e.sy);   // 計画を 1 フレーム進め、機体はそれを追う
     const m = e.w && e.w.m; e.pad = A.chasePad(m, [e.vx * VPF + s.cv[0], -e.vy * VPF + s.cv[1]], m && [q.x - m.x, q.y - m.y]); };   // 3 種類とも、原作は地形を見ずに通る（検証 385.3）。体も地形に当てない（欄 noTerr）ので、道はさがさずまっすぐ追う
 
-  // 出る高さ（種類 $1E・$20 は $84:A844、$28 は $84:AA14。検証 89.1・89.2。プ）：画面の y ＝ 64 ＋ (乱数 & 63)。$1E の最初の目標は y ＝ 出た高さ、x ＝ (高さ & 15) ＋ 184。桁上がり C は 0 とした【推定】。$28 の ＋1A＝2（横の速さ）・数え 64 は E28 の in・wait〔試作 343〕
+  // 出る高さ（種類 $1E・$20 は $84:A844、$28 は $84:AA14。検証 89.1・89.2。プ）：画面の y ＝ 64 ＋ (乱数 & 63)。$1E の最初の目標は y ＝ 出た高さ、x ＝ (高さ & 15) ＋ 184。桁上がり C は 0 とした【推定】。$28 の ＋1A＝2（横の速さ）・数え 64 は E28 の in・wait
   const S2IN = { y: [64, 63], tx: 184 };
   // 回る砲台（種類 26）の副番号（$84:A938。検証 370.2。プ＋実）：0 は砲台だけ、2 は岩（種類 1C）に載っていて、撃たれる箱が岩の大きさになり、触れると岩と同じに砲台ごと壊れる
   const GUN26 = { 0: { box: [12, 12] }, 2: { box: [16, 16], rock: 1 } };
@@ -94,7 +94,7 @@ const S2 = (function () {
   const BOSS_HP = [500, 500, 550, 550];
   // 岩：耐久力 78。触れると傷 12 で、岩も壊れる（原作は自機の横の速さも −3 px/f にする。THIRD LAW は岩との衝突の物理で押す）。壊れると 0〜511 フレーム待って、画面の右の外（x 272）・縦 64〜191 から出直す（何度でも）
   // 撃つ岩（検証 94 章。プ＋実）：岩が出てくるたびに ＋16 を 0 と $82:B256 で入れかえる（$82:B22C〜）ので、ほぼ半分が撃つ。
-  //  〔訂正 試作 291〕入れかえるのは岩ごとの値 r.gun（検証 152）。〔試作 332〕ボスが出た時の 8 個の値は岩ごとに乱数で半々（出す処理 $84:A503 が岩ごとに乱数を進め、ビット 7 で撃つ係。検証 282。プ＋実の写し。乱数の式は試作の rnd のまま：K の決定）。
+  //  入れかえるのは岩ごとの値 r.gun（検証 152）。ボスが出た時の 8 個の値は岩ごとに乱数で半々（出す処理 $84:A503 が岩ごとに乱数を進め、ビット 7 で撃つ係。検証 282。プ＋実の写し。乱数の式は試作の rnd のまま：K の決定）。
   //   原作は撃つ岩の色の組も違う（＋06。出直しでは変えないので「最初に撃つ岩だった」印）が、試作は描き分けていない（見た目だけ）
   //  待ちと撃つ数えは同じ値 r.c（＋12）：壊れると 0〜511、毎 f 1 減らし、負になって岩が付いていく段（rockOn）なら出直す。出直したあとは負から数え、毎 f 1 足す（$82:B17D・$82:B1DD。検証 152.1）
   //  撃つのは岩の数え（＋12）が、自機と縦の差が near px 未満なら & 0x37 ＝ 0（128 f に 4 回）、ほかは & 0x7F ＝ 0（128 f に 1 回）のとき。弾は 20 px 左から、左へ 2.5 px/f・威力 12（$84:AAD9・$82:AE37）
@@ -110,13 +110,12 @@ const S2 = (function () {
   const ROCK = { hp: 78, dmg: 12, back: 512, sx: 272, sy0: 64, sy1: 128, gun: { near: 16, mask: [0x37, 0x7F], dx: -20, a: 192, len: 0x18, v: 5, dmg: 12 } };
   // ボスが向かう点（$84:A5A2。検証 90 章。プ＋実）：自機（画面の座標）からの相対で、2 つの状態を交互に。状態 0（$84:A65A）は時計の every（64）f ごとに x ＝ 自機 ＋ 152、状態 1（$84:A66B）は 32 f ごとに x ＝ 自機 ＋ 232 ＋ (r & 63)。
   //  y はどちらも 自機 ＋ (r & 127) − 64。地図の座標が box（x $2D90〜$2E7F・y $90〜$15F）の外なら前の点のまま。始めの点は出た所。どの点も地図に止まる（毎 f 画面の動きを引く。$82:E793・$82:E614）。桁上がり C は 0 とした【推定】。
-  //  状態が入れかわるのは ＋10 の段（撃ち方の切りかえ）を終えた時だが、段の中身は読んでいないので、実の長さ len（約 420 f・580 f）で入れかえる【推定】。点へ寄せる動き（$82:E6AB）は読んでいない近似のまま。
-  //  〔訂正 試作 291〕上の行は古い（検証 153.1）。入れかわりは下の時刻表（bossTT。試作 271）で原作どおり。点へ寄せる動き $82:E6AB は $82:E6AF（seek。岩と同じ）で、試作のボスも seek にした（前は 差 × 0.004 − 速さ × 0.12 の式）
+  //  状態の入れかわりは下の時刻表 bossTT（検証 153.1）。点へ寄せる動き $82:E6AB は $82:E6AF（seek。岩と同じ）
   const B2T = { mode: [{ every: 64, x: [152, 0] }, { every: 32, x: [232, 63] }], y: [-64, 127], box: [[0x2D90, 0x2E7F], [0x90, 0x15F]] };
 
   // 岩に触れた（$82:AC20。岩と、岩に載った砲台）：傷 16、岩は砲台ごと壊れる。原作は自機の横の速さを −3 px／f にする。THIRD LAW は岩との衝突の物理で押す（岩は世界に止まっている。重さ 20 t は仮）
   function hitRock(w, e, s, m) { if (touch(w, e, 12, 12)) { A.bumpMe(w, e.x, e.y, 20000, 0, 0); A.hurt(w, 16); e.hp = 0; m.ev.push(['boom', e.x, e.y, 0, 0, null, '29']); } }
-  // 種類ごとの 1 フレームの動き（tick が e.type で引く。設計の見直し 17：前は tick の中の e.type の if の連なり）
+  // 種類ごとの 1 フレームの動き（tick が e.type で引く）
   const MOVE = {
     rock: hitRock,
     e1e(w, e, s, m, psx, psy) { // ミサイルを撃つ敵：240 フレーム居て、左へ去る。64 フレームごとにミサイル
@@ -131,7 +130,7 @@ const S2 = (function () {
     e22(w, e, s, m, psx, psy) { // 回り込んで撃つ敵
       if (e.ph === 0) { if (e.vx > -2) e.vx -= 0.0703; if (e.sx < 80) { e.ph = 1; e.age = 0; e.tx = 192; e.ty = 128; e.seg = aimSeg(s, e); } }   // 横 80 より左で目標 (192, 128)（$82:ACC9）
       else if (e.ph === 1) {
-        aimStep(w, e); tow(e, VM.TOW['9B3A']);   // 300 f のあいだ、目標は種類 $1E と同じ選び方（$84:A87D）、動きは E70F（表 $83:9B3A。上限なし）。〔訂正 試作 277〕前は「差 × 0.004（±0.09）− 速さ × 0.03」の近似（検証 105.2）
+        aimStep(w, e); tow(e, VM.TOW['9B3A']);   // 300 f のあいだ、目標は種類 $1E と同じ選び方（$84:A87D）、動きは E70F（表 $83:9B3A。上限なし）
         const c = e.age % 128; if ((c === 88 || c === 104) && e.sx >= 128) { A.vShot(w, e.x, e.y, ...A.vTo(w, e), 2, 8); e.vx += 1; }                                // 16 フレーム空けて 2 発（実測）。反動で右へ
         if (e.age >= 300) e.ph = 2;
       } else e.vx += 0.1875;
@@ -140,7 +139,7 @@ const S2 = (function () {
     e28(w, e, s) { // 後ろから来て、抱えたミサイルを放す機体（$82:AE44。放したあとは $82:AEEE）
       //  段 0：画面の左の外から右へ 2 px／f で入り、目標（横 32、縦は出た高さのまま）へ E70F（表 $83:9CC4、上限なし）で寄る。長さは ＋12 の数え 64 → 65 f（検証 154.1。プ）。終わりにミサイルを放す（放す所は機体のいる所。機体は計画を追うので、計画の位置とは少しずれる）
       //  段 1：左へ毎 f away.a px／f² ずつ速くなって去る（消えるのは下の OUT2）。撃たず、ぶつける決まりも無い（撃つと得点の的）
-      //  〔訂正 試作 408〕縦の目標は、段 0 では出た高さ（＋38 の始めの値。$AE46 は自機の縦を写す $AEBB をとばす）
+      //  縦の目標は、段 0 では出た高さ（＋38 の始めの値。$AE46 は自機の縦を写す $AEBB をとばす）
       if (e.ph === 0 && e.age > E28.wait) { const K = E28.away;
         const r = mk(s, 'e28m', 0, MIS.box, { hp: e.hp, hp0: e.hp0, sx: sx(s, e.x), sy: sy(s, e.y), vx: E28.v, vy: e.vy, tx: E28.x, ph: 1, pts: e.pts, kc: e.kc }); place(s, r); w.enemies.push(r);
         Object.assign(e, { ph: 1, ...A.hpOf('v', K.hp), pts: K.pts, kc: 0 }); }
@@ -149,7 +148,7 @@ const S2 = (function () {
     },
     e28m(w, e, s, m, psx, psy) { // $28 が放したミサイル（$82:AE65→AE77→AE84。検証 105.3）：3 段とも E70F（表 $83:9CC4）で、縦の目標はいつも自機の縦。触れて爆発するのと、地形で爆発するのは段 3 だけ（プ）
       //  段 1：横の速さが負になるまで。段 2：E28.stop f、目標の横＝今の位置。段 3：目標＝自機
-      //  〔訂正 試作 277〕前は「待ち時間と追う速さは近似」（e.vx − 0.045、縦は差 × 0.1 を ±1.5、横 ±0.08・±3 の切り、240 f で左へ去る）。〔訂正 試作 348〕「段 2 で撃つ（組 $2A）」は誤り：$84:9D33 は飾りの枠（$84:8169）に絵を出す共通の処理で、弾は出さない（プ）
+      //  段 2 では撃たない（$84:9D33 は飾りの枠（$84:8169）に絵を出す共通の処理で、弾は出さない。プ）
       if (e.ph === 1) { if (e.vx < 0) { e.ph = 2; e.age = 0; } }
       else if (e.ph === 2) { e.tx = e.sx; if (e.age >= E28.stop) { e.ph = 3; e.age = 0; } }
       else e.tx = psx;
@@ -220,11 +219,11 @@ const S2 = (function () {
     place(s, b);
     for (const r of b.rocks) if (r.hp <= 0 && !s.clear) { if (!r.dn) Object.assign(r, { dn: 1, c: Math.floor(A.rnd(s) * ROCK.back), gun: r.gun ^ 1, vx: 0, vy: 0, sx: ROCK.sx, sy: ROCK.sy0 + Math.floor(A.rnd(s) * ROCK.sy1) }); else if (--r.c < 0 && rockOn(b)) { Object.assign(r, { ...A.hpOf('v', ROCK.hp), dn: 0 }); place(s, r); w.enemies.push(r); } }   // 出直す（r.c は負のまま撃つ数えになる）
     const live = b.rocks.filter(r => r.hp > 0);
-    for (const r of live) { // 岩 8 個：ボスの段の並び（rockAt）へ向かう。〔訂正 試作 271〕前は「壁（左に縦一列）と輪（半径 95 px・0.6°/f）を繰り返す。実測の並びから」。原作は表 2 つと半径 127・1/256 周/f の輪（検証 92 章）。向かう速さの決まりは下の seek
-      [r.tx, r.ty] = rockAt(b, r.j); seek(r);   // 〔訂正 試作 272〕向かう速さは seek（$82:E6AF。上限なし。検証 94 章）。前は min(3, 距離 × 0.08)【仮】
+    for (const r of live) { // 岩 8 個：ボスの段の並び（rockAt）へ向かう。並びは表 2 つと半径 127・1/256 周/f の輪（検証 92 章）。向かう速さの決まりは下の seek
+      [r.tx, r.ty] = rockAt(b, r.j); seek(r);   // 向かう速さは seek（$82:E6AF。上限なし。検証 94 章）
       r.sx += r.vx; r.sy += r.vy; place(s, r);
       if (touch(w, r, 14, 14)) { A.bumpMe(w, r.x, r.y, 20000, r.vx * VPF, -r.vy * VPF); A.hurt(w, ROCK.dmg); r.hp = 0; w.m.ev.push(['boom', r.x, r.y, 0, 0, null, '29']); continue; }
-      // 〔訂正 試作 221〕触れると岩も壊れて、撃って壊したときと同じく出直す（原作 $82:B1E0 → $82:B1F0。解析 84 の 1 章）。押す力は、ほかの触れて壊れる物（上の 102 行の物）と同じく岩との衝突の物理
+      // 触れると岩も壊れて、撃って壊したときと同じく出直す（原作 $82:B1E0 → $82:B1F0。解析 84 の 1 章）。押す力は、ほかの触れて壊れる物（上の 102 行の物）と同じく岩との衝突の物理
       const G = ROCK.gun; r.c++; if (r.gun && !(r.c & G.mask[Math.abs(r.sy - psy) < G.near ? 0 : 1])) A.vGunAt(w, r.x + G.dx * PX, r.y, G.a, G.len, G.v, G.dmg, { art: 's2bolt', se: '62' });
     }
     // 原作に投げる処理は無く、弾は撃つ岩が出す（検証 94 章）
@@ -252,7 +251,7 @@ const S2 = (function () {
 
   const release = w => { w.st.phase = 1; w.refVx = SCROLL * PX; };   // 打ち出し機から放され、強制スクロールへ
   function step(w, dt) {
-    const s = w.st, m = w.m; s.t += dt; T.step(s, dt); dlgTick(s, 1, { clock: s.t * 60, camX: s.camL, camY: s.camT || 0 });   // 原作の場面 1 の表（画面の横。試作の camL を原作の画面の横とみなす【推定】）
+    const s = w.st, m = w.m; s.t += dt; T.step(s, dt); dlgTick(s, 1, { clock: s.t * 60, camX: s.camL, camY: s.camT || 0 });   // 原作の場面 1 の表（画面の横 $19CC は camL と同じ座標。検証 154.3）
     if (s.phase === 0) { // 打ち出し
       const q = w.enter; if (!q || q.off) release(w); else { w.refVx = m.vx; s.camL = s.mx(m.x) - q.E.push.at[0]; }
     } else if (s.phase === 1) { // 強制スクロール。終わりは一定の減速で止める（原作は、いったん止まってからゆっくり進む）
