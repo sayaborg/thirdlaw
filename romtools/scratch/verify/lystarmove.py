@@ -7,7 +7,7 @@ e = emu(); e.load(open(D + (sys.argv[1] if len(sys.argv) > 1 else 'st_auto3_EA56
 def stars():
     a = np.array(e.em.get_screen()).astype(int).sum(2); n = sum(np.roll(a, s, (0, 1)) > 60 for s in ((0, 2), (0, -2), (2, 0), (-2, 0))); s = (a > 90) & (n == 0); s[:8] = s[176:] = False; return s
 for f in range(900):
-    e.data.memory.assign(0xFFB044, '>i2', 60)
+    e.data.memory.assign(0xFFB044, '|u1', 16)
     if f % 20 == 0:
         m = mem(e); c = w16(m, 0xF096), w16(m, 0xF098); s = stars()
         if old is not None and c != old[0]:
