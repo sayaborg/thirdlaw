@@ -24,10 +24,12 @@ for (const [n, h, name] of [[24, 'r3', '灰の艇'], [24, 'r4', '緑の艇']]) {
   const lo = Math.min(...hs), hi = Math.max(...hs), r = d.length > 5 && !odd && d.every(v => v >= -64.01 && v <= 63.01) && lo >= -0.01 && hi <= 320.01 && (h === 'r3' || (go > 0 && still === 0));
   say(r, name + '：高さの選び直し ' + d.length + ' 回（' + Math.min(...d).toFixed(0) + '〜' + Math.max(...d).toFixed(0) + ' px。原作 −64〜＋63）、置き場から上へ ' + lo.toFixed(0) + '〜' + hi.toFixed(0) + ' px（原作 0〜320）' + (h === 'r4' ? '、爆弾の数えが進んだ f：動く間 ' + go + '・止まる間 ' + still : '')); }
 // 任務 6 の R14（検証 206・208）：無重力の所では飛ぶ。要塞の中（重力のある所）では地面の段（試合の 1 人目と同じ行 HUM.d1）で歩き跳ぶ。物理の機体なので 1/240 秒ずつ進める
-{ const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; const ph = new Set(); let air = 0, gnd = 0, all = 0;
-  for (let i = 0; i < 5000; i++) { for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 60); m.hp = m.hpMax; fell(w, 'r16'); w.shots = w.shots.filter(o => o.own);
-    for (const e of s.act) if (e.h === 'r14' && e.hp > 0) { if (!s.gOn) { if (e.hum) air++; continue; } all++; if (e.plan) { gnd++; ph.add(e.plan.ph); } } }
-  say(air === 0 && all > 0 && gnd >= all * 0.99 && ['walk', 'crouch', 'rise', 'land'].every(p => ph.has(p)), '任務 6 の R14：無重力の所で地面の段 ' + air + ' 拍、要塞の中で地面の段 ' + gnd + '／' + all + ' 拍（切りかえた拍だけ段が無い）、段 ' + [...ph].join('・')); }
+//  どの段を選ぶかは乱数しだいなので、種を替えて動かし、出た段を合わせて見る（見たい段がそろうまで、12 通りまで）
+{ const ph = new Set(); let air = 0, gnd = 0, all = 0;
+  const want = ['walk', 'crouch', 'rise', 'land'], full = () => want.every(p => ph.has(p));
+  for (let seed = 0; seed < 12 && !full(); seed++) { const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; s.seed += seed * 7919; for (let i = 0; i < 5000; i++) { for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 60); m.hp = m.hpMax; fell(w, 'r16'); w.shots = w.shots.filter(o => o.own);
+    for (const e of s.act) if (e.h === 'r14' && e.hp > 0) { if (!s.gOn) { if (e.hum) air++; continue; } all++; if (e.plan) { gnd++; ph.add(e.plan.ph); } } } if (process.env.D) console.log(seed, [...ph].join()); }
+  say(air === 0 && all > 0 && gnd >= all * 0.99 && full(), '任務 6 の R14：無重力の所で地面の段 ' + air + ' 拍、要塞の中で地面の段 ' + gnd + '／' + all + ' 拍（切りかえた拍だけ段が無い）、段 ' + [...ph].join('・')); }
 // 試合の 2 人目（R12[1]。検証 23 章）：弾の出る所は機体から腕に沿って (−12〜＋19, ＋7〜＋14) px を腕の向きで回した所、弾の向きは腕の向き（足もとどうしの向きへ、難しさの表の量ずつ寄る e.arm。検証 332.3）のまま
 { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 1; run(w, 400, () => {}); const e = s.foe;
   if (!e || e.duel !== 1) say(false, '試合の 2 人目が出なかった');

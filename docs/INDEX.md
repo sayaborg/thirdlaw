@@ -365,7 +365,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-120.md` | 設計の見直し 120 回目（2026-12-23）：絵の動きと結末の動画を目で見る。宙の脚の関節の範囲・尻もち・段の角の当たり |
 | `handoff/design-review-121.md` | 設計の見直し 121 回目（2026-12-23）：場面 8 に重さを戻す |
 | `handoff/design-review-122.md` | 設計の見直し 122 回目（2026-12-23）：レイノスの自機も画面の端で止まる |
-| `handoff/design-review-123.md` | 設計の見直し 123 回目（2026-12-23）：宙の脚を、弱く立つ向きへ戻す |
+| `handoff/design-review-123.md` | 設計の見直し 123 回目（2026-12-23）：重さの無い所で、宙の脚を弱く立つ向きへ戻す |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/handoff-stage5-20261219.md` | 段階 5 の引き継ぎ（2026-12-19。別のプロジェクトで進めた分を、もとの THIRD LAW プロジェクトへ戻す） |
