@@ -17,7 +17,7 @@ def put(at, bs):   # フレーム at に、空いた物の枠へ書きこむ
 flag = lambda e, m, f: e.data.memory.assign(0xFF8086, '|u1', 1)   # 番人の部屋に入った印
 def cut(e, a, parts):   # parts：名前 → (タイルの番号の範囲, 置き場の基準。None なら物体の中心、'c' ならその絵のまん中)
     m = mem(e); cx, cy = s16(w16(m, a + 0xC)), s16(w16(m, a + 8)); P = mdgfx.parse(e.save())
-    pal = [tuple(((int(m[0xFA80 + 2 * i]) << 8 | int(m[0xFA81 + 2 * i])) >> k & 7) * 36 for k in (1, 5, 9)) for i in range(64)]
+    pal = [tuple(((int(m[0xF980 + 2 * i]) << 8 | int(m[0xF981 + 2 * i])) >> k & 7) * 36 for k in (1, 5, 9)) for i in range(64)]
     for name, (lo, hi, base) in parts.items():
         ss = [s for s in mdgfx.sprites(P, True) if lo <= s['tile'] < hi and abs(s['x'] - cx) < 140 and abs(s['y'] - cy) < 100]
         if base == 'c': ss = ss[:1]

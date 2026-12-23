@@ -4,11 +4,11 @@ from PIL import Image
 from mdgfx import parse, tile
 from leynos_map import ROM, stage_map, W
 def ram_pal(state):
-    # 画面の下の計器が走査の途中でパレットを差し替えるので、状態ファイルの色は使えない。プレイ中の色は RAM の $FFFA80〜（4 行）にある
+    # 画面の下の計器が走査の途中でパレットを差し替えるので、状態ファイルの色は使えない。プレイ中の色は RAM の $FFF980〜（4 行）にある
     from leynos_lu import e, mem
     e.load(open(state,'rb').read()); e.run(1); m=mem(); out=[]
     for i in range(64):
-        w=int(m[0xfa80+2*i])<<8|int(m[0xfa81+2*i]); out.append((((w>>1)&7)*36,((w>>5)&7)*36,((w>>9)&7)*36))
+        w=int(m[0xf980+2*i])<<8|int(m[0xf981+2*i]); out.append((((w>>1)&7)*36,((w>>5)&7)*36,((w>>9)&7)*36))
     return out
 def draw(hdr, state, out, swap=True):
     M=stage_map(hdr); P=parse(open(state,'rb').read()); B=M['addr']['blocks']
