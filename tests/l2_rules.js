@@ -9,8 +9,8 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
 { const f = (pw, a) => S.armDmg(pw, 0, T.L2AR.en[a]); const got = [f(233, 29), f(233, 28), f(3966, 29), f(3966, 28)];
   say(got.join() === '14,7,276,184', '車の装甲：威力 233 → 小さい車 ' + got[0] + '・先頭 ' + got[1] + '、威力 3966 → ' + got[2] + '・' + got[3] + '（原作 14・7・276・184）'); }
 // 2. 爆発の点（検証 27.1）：自機の形の右の端から、点の間 br の手前 0.5 px なら当たり、0.5 px 外なら外れ（〔訂正 設計の見直し 62〕前は原作の箱の半幅 8 px からの距離で見ていた）
-{ const { w, s } = mk(21); w.ghost = 0; const m = w.m, res = []; let edge = 0; while (S.touchMe(w, [m.x + edge, m.y, m.x + edge, m.y])) edge += 0.01;
-  for (const [br, dx] of [[16, 0], [16, 15.5], [16, 16.5], [8, 7.5], [8, 8.5]]) { const hp = m.hp = m.hpMax, e = { x: m.x + (dx ? edge : 0) + dx * P, y: m.y - br * P, hp: 1 }; T.l2blast(e, 1000, { len: 2, br, pt: 2 }); T.blastStep(s, w, e); res.push(m.hp < hp ? 1 : 0); }
+{ const { w, s } = mk(21); w.ghost = 0; const m = w.m, res = []; const edgeOf = up => { let e = 0; while (S.bodyHit(m, m.P, m.x + e, m.y - up * P)) e += 0.01; return e; };
+  for (const [br, dx] of [[16, 0], [16, 15.5], [16, 16.5], [8, 7.5], [8, 8.5]]) { const edge = Math.max(edgeOf(0), edgeOf(br), edgeOf(2 * br)), hp = m.hp = m.hpMax, e = { x: m.x + (dx ? edge : 0) + dx * P, y: m.y - br * P, hp: 1 }; T.l2blast(e, 1000, { len: 2, br, pt: 2 }); T.blastStep(s, w, e); res.push(m.hp < hp ? 1 : 0); }
   say(res.join('') === '11010', '爆発の点：間 16 で体の端から −・15.5・16.5 px ＝ ' + res.slice(0, 3).join('') + '、間 8 で 7.5・8.5 px ＝ ' + res.slice(3).join('') + '（決まり 110・10）'); }
 // 3. 逃げる本体と罰点（検証 30・32・38 章）：画面の中心から横 1000 px より遠い $060A0158 の物（緑の艇が落とす物。〔試作 327〕前は $060A0060。検証 279.2）は消えて罰点 ＋1000。任務 4 の大きい車は罰点が 6500 をこえると毎 f 1 減る
 { const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); const c = [s.camL + s.vw / 2, s.camT + s.vh / 2];
@@ -52,11 +52,11 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   say(ts.length >= 3 && dmax <= 12 + 1e-9 && amax <= 168 + 1e-9 && burst.length > 0 && burst.every(g => g === 51), 'R1 の撃つ間：20 秒で ' + ts.length + ' 発、腕の 1 f の回りの最大 ' + dmax.toFixed(1) + '/1024（12 まで）、前からの最大 ' + amax.toFixed(0) + '/1024（168 まで）、組の中の間 ' + burst.join('・') + ' f（GL 3：48＋3）'); }
 // 7. R1 の別種（検証 37.1）：走る (乱数&127)＋53 f と歩く ((乱数&3)＋1)×60 f を交互に（跳んで切れた所は数えない）。走ったあとは減速 slide（機体の物理のブレーキ）→ 止まりぎわ stop 11 f（検証 233。試作 311）。〔訂正 試作 313〕別種も 11 f（試作 312 の 11＋5 は誤り。検証 236.1）
 { const { w, s } = mk(21); w.ghost = 1; s.gl = 4; const m = w.m, o = s.d.l2.sp.find(q => q[7] === 'r1'), dx = s.X(o[0] - 150) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, true);
-  let e = null, cur = null, len = 0; const seq = [];
-  run(w, 60 * 40, () => { e = e || s.act.find(q => q.k7 === 51); if (!e) return; e.hp = e.hp0; if (e.ph !== cur) { if (cur) seq.push([cur, len, e.ph]); cur = e.ph; len = 0; } len++; });
+  let e = null, cur = null, len = 0, pt = 0, fell = 0; const seq = [];   // 体で転んで起きる間は、段の数えも止まる（そこは長さに数えない）
+  run(w, 60 * 40, () => { e = e || s.act.find(q => q.k7 === 51); if (!e) return; e.hp = e.hp0; if (e.ph !== cur) { if (cur) seq.push([cur, len, e.ph]); cur = e.ph; len = 0; pt = NaN; } if ((cur === 'walk' || cur === 'run') && e.pt === pt) fell++; else len++; pt = e.pt; });
   const full = seq.filter((q, i) => (q[0] === 'walk' && (q[2] === 'walk' || q[2] === 'run')) || (q[0] === 'run' && q[2] === 'slide' && !(i > 0 && seq[i - 1][0] === 'rfall'))), stops = seq.filter(q => q[0] === 'stop'), moves = seq.filter(q => q[0] === 'walk' || q[0] === 'run').map(q => q[0]);
   const alt = moves.every((k, i) => i === 0 || k !== moves[i - 1] || seq.some(q => q[0] === 'jset' || q[0] === 'rset'));
-  say(full.length >= 3 && full.every(q => q[0] === 'run' ? q[1] >= 53 && q[1] <= 180 : q[1] % 60 === 0 && q[1] >= 60 && q[1] <= 240) && alt && stops.length > 0 && stops.every(q => q[1] === 11), 'R1 の別種：' + seq.map(q => q[0] + ' ' + q[1]).join('・') + ' f'); }
+  say(full.length >= 3 && full.every(q => q[0] === 'run' ? q[1] >= 53 && q[1] <= 180 : q[1] % 60 === 0 && q[1] >= 60 && q[1] <= 240) && alt && stops.length > 0 && stops.every(q => q[1] === 11), 'R1 の別種：' + seq.map(q => q[0] + ' ' + q[1]).join('・') + ' f、転んで数えの止まった ' + fell + ' f'); }
 // 8. 地上の味方 R28（検証 41.1）：立つ・歩くの長さは 60・120・180・240 f（切りかえの 1 f を含めて 61〜241 も）、歩く速さは 0.625 px／f。R29（任務 2。始めの組）は立ったまま動かない（42.1）
 { const at = (w, s, x) => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; };
   const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const seq = new Map(), vs = new Set();
@@ -317,9 +317,10 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   for (let f = 0; f < 90 && q.ph === 'thrust'; f++) { frame(w, {}); if (q.ph === 'thrust') { up = Math.max(up, -q.vy); sd = Math.max(sd, Math.abs(q.vx)); y1 = Math.max(y1, e.y); } }
   say(got.every(r => r[1]) && up <= 5 && up > 2 && sd <= 10 && sd > 4, '噴いて浮く値：' + got.map(r => r[0] + (r[1] ? ' 合う' : ' 違う')).join('、') + '。R21 は上へ ' + up.toFixed(1) + '・横へ ' + sd.toFixed(1) + ' px／f まで（上限 5・10。前は 2・4）、機体は ' + ((y1 - y0) / P).toFixed(0) + ' px 上がった'); }
 // 48. 同じ係の、難しさごとの長さ（検証 320.4。試作 356）：1 組の誘導弾と弾の数、曲がる間
-{ const got = [1, 2, 3, 4, 5].map(gl => { const { w, s } = mk(26); w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = gl; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
-    e.hum = Object.assign({}, e.hum, { pick: e.hum.pick.map(p => (p === 'shoot' ? 'stand' : p)) }); const seen = new Set(), old = new Set(); let n = 0, b = 0, turn = 0;
-    for (let i = 0; i < 1100 && !(b && e.cs === 0); i++) { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; s.gl = 6 - gl;   /* 途中で難しさが変わっても、作った時の値のまま */ for (const q of s.act) if (q.h === 'msl' && !seen.has(q)) { seen.add(q); n++; turn = q.turn; } for (const q of w.shots) if (q.rec === '06039344' && !old.has(q)) { old.add(q); b++; } }
+{ const got = [1, 2, 3, 4, 5].map(gl => { const { w, s } = mk(26); w.ghost = 1; s.gOn = 1; S.setGravity(S.G0); w.aMag = 0; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = gl; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
+    e.hum = Object.assign({}, e.hum, { pick: e.hum.pick.map(() => 'stand') });   // 上の 45 と同じ：立たせておく（浮いて天井に近いと、誘導弾が出た所で天井に当たり、数えられない）
+    const seen = new Set(), old = new Set(); let n = 0, b = 0, turn = 0, woke = false;
+    for (let i = 0; i < 1100 && !(b && e.cs === 0); i++) { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; if (!woke && e.plan && e.plan.ph !== 'wait') { woke = true; e.plan.ph = 'pick'; } s.gl = 6 - gl;   /* 途中で難しさが変わっても、作った時の値のまま */ for (const q of s.act) if (q.h === 'msl' && !seen.has(q)) { seen.add(q); n++; turn = q.turn; } for (const q of w.shots) if (q.rec === '06039344' && !old.has(q)) { old.add(q); b++; } }
     return n + '/' + b + '/' + turn; });
   const C = T.GLT.r21.cyc, want = C.map((c, k) => Math.floor(c[1] / 13) + '/' + (Math.floor((c[3] - 11) / 11) + 1) + '/' + T.GLT.r21.turn[k]); say(got.join() === want.join(), '任務 6 の R21：難しさ 1〜5 の 1 組の誘導弾／弾／曲がる間 ' + got.join('・') + '（原作の長さから数えた値 ' + want.join('・') + '）'); }
 // 50. 任務 7 の QZ の芯（検証 326.4。試作 360）：突進は右 600 px から 110 f、ゆるむ 56 f、切りつけは縦に芯の −4〜+52 px で当たり、当たるのは 1 回で傷 1722（止まった自機）。
@@ -342,10 +343,10 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
 // 52. レイノス2 の盾（検証 299.1。K の決定 2026-12-22。試作 361）：機体の前の板に触れた弾だけを受ける。傷は装甲の行 19 で盾の耐久 5000 から引き、尽きると下りる。脚・頭・背中は守らない
 { const mk1 = () => { const w = play('t:flat', { mech: 'l2' }), m = w.m; w.enemies.length = 0; for (let f = 0; f < 60; f++) frame(w, { shield: true, aimX: m.x + 100, aimY: m.y }); return { w, m }; };
   const hit = (dx, up, sh = true) => { const { w, m } = mk1(), foot = Math.min(...m.feet.map(f => f.y)), h0 = m.hp, s0 = m.wv.sh.hp; w.shots = [{ x: m.x + m.facing * dx * P, y: foot + up * P, vx: -m.facing * Math.sign(dx) * 0.01, vy: 0, life: 0.05, big: 0, own: 0, dmg: 10, box: null }]; frame(w, { shield: sh, aimX: m.x + m.facing * 100, aimY: m.y }); return (m.wv.sh.hp < s0 ? '盾' : m.hp < h0 ? '体' : '－'); };
-  const got = [hit(20, 25), hit(5, 38), hit(20, 45), hit(4, 46), hit(-7, 25), hit(20, 25, false)].join('');
+  const got = [hit(20, 25), hit(5, 34), hit(20, 45), hit(-1, 35), hit(-7, 25), hit(20, 25, false)].join('');
   const { w, m } = mk1(); m.wv.sh.hp = 5; const x0 = m.vx; w.shots = [{ x: m.x + m.facing * 20 * P, y: m.y - 5 * P, vx: 0.01, vy: 0, life: 0.05, big: 0, own: 0, dmg: 10, box: null }]; frame(w, { shield: true }); frame(w, { shield: true });
   const E = S.armDmg(16700, 1, T.L2AR.en[19]);
-  say(got === '盾盾－体体－' && !m.shield && E === 1419, '盾：前 20・高さ 25 px、前 5・高さ 38、前 20・高さ 45、前 4・高さ 46（頭）、背中、構えない時の前 20 ＝ ' + got + '。尽きると下りる ' + !m.shield + '、威力 16700・種類 1 の傷 ' + E); }
+  say(got === '盾盾－体体－' && !m.shield && E === 1419, '盾：前 20・高さ 25 px、前 5・高さ 34、前 20・高さ 45、前 −1・高さ 35（頭）、背中、構えない時の前 20 ＝ ' + got + '。尽きると下りる ' + !m.shield + '、威力 16700・種類 1 の傷 ' + E); }
 // 53. 撃つ回り（検証 331。試作 363）：任務 1 の最後の敵は、出た時の任務の時計が 120 未満なら強い段。部品 109 は 656／836 f、110 は構え 22 f のあと 414 f おき、111 は自機が後ろにいれば 363 f おき（後ろ向きの砲。検証 343.1）、112 は 5／3 発
 { const seq = (clk, d) => { const { w, s } = mk(21), m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); T.l2free(s); s.clk0 = s.f - 61 * clk; const at = [[], [], []];
     const b = { type: 'l2fly', ext: 1, h: 'r11', par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([22 * P, 14 * P], 1), x: m.x, y: m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, big: 1 }; s.act.push(b); w.enemies.push(b);
