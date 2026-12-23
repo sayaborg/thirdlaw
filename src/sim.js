@@ -1246,9 +1246,10 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   const b = P.box; let touch = false;
   const pts = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [0, P.head], [b[0], 0], [b[2], 0]].map(q => fr.loc(q));
   // 押し返す力：点 wp が、地形 r の面（向き nx・ny）へ dm だけめりこんだ時
-  const press = (wp, r, nx, ny, dm) => { const rx = wp[0] - m.x, ry = wp[1] - m.y, rv = rectV(r), vpx = m.vx - m.om * ry - rv[0], vpy = m.vy + m.om * rx - rv[1], vn = ny > 0 ? vpy - vpx * slopeOf(r) : vpx * nx + vpy * ny, fn = Math.max(0, P.M * (P.kWall * dm - P.cWall * vn));   // 当たった箱に対する速さ（動く地形。上の rectV）
+  const press = (wp, r, nx, ny, dm) => { if (ny > 0) { const k = slopeOf(r), L = Math.hypot(1, k); nx = -k / L; ny = 1 / L; dm /= L; }   // 坂は、坂の面に直角に押す（めりこみも直角に測る。設計の見直し 98。前はどの坂でも真上へ押し、坂へ横から当たっても横の勢いが減らなかった）
+    const rx = wp[0] - m.x, ry = wp[1] - m.y, rv = rectV(r), vpx = m.vx - m.om * ry - rv[0], vpy = m.vy + m.om * rx - rv[1], vn = vpx * nx + vpy * ny, fn = Math.max(0, P.M * (P.kWall * dm - P.cWall * vn));   // 当たった箱に対する速さ（動く地形。上の rectV）
     const vt = vpx * ny - vpy * nx, ft = -clamp(vt * P.M * 20, -0.6 * gripOf(r) * fn, 0.6 * gripOf(r) * fn), Fxp = fn * nx + ft * ny, Fyp = fn * ny - ft * nx;
-    fx += Fxp; fy += Fyp; tq += rx * Fyp - ry * Fxp; touch = true; if (nx) m.wallN = nx; };
+    fx += Fxp; fy += Fyp; tq += rx * Fyp - ry * Fxp; touch = true; if (!ny) m.wallN = nx; };
   // すり抜け足場は、足までまるごと上にいた機体の胴だけを支える（上からだけ。設計の見直し 73）。m.over：足場にめりこむ前の、機体のいちばん低い点の高さ（すり抜け足場に坂は無いので、高さ 1 つで足りる）。前は胴が当たらず、足場の上で倒れた機体が下へ落ちていた
   if (gM > 0) { const low = Math.min(...pts.map(q => q[1]), feet[0].y, feet[1].y), y0 = Math.max(m.over == null ? low : m.over, low); let on = false;
     for (const wp of pts) { const t = groundRect(wp[0], y0, m.ign); if (!t || !t[4]) continue; const d = topOf(t, wp[0]) - wp[1]; if (d > 0 && d <= P.gProbe) { press(wp, t, 0, 1, d); on = true; } }
