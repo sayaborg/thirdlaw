@@ -71,6 +71,8 @@ const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]
 function pxLen(o, px) { const r = {}; for (const k in o) r[k] = !BODY[k] ? o[k] : Array.isArray(o[k]) ? o[k].map(v => v * px) : o[k] * px; return r; }
 function suitOverrides() { return Object.assign(pxLen({ thigh: 14.21, shin: 10, ankle: 4, legMax: 23.67, lAir: 27.4, hip: [SUIT_HIPX, -13], hStand: 19, hMove: 17.67, hCrouch: 15, hRollB: 14.33, hMin: 12.33,
   toe: 14.5, heel: 12.5, box: [-12.67, -14, 12.67, 12.67] }, PXM), { knee: -1, hLift: BASE.hLift * 0.864 }); }
+// 種類 10 と同じ形で、全高だけが違う機体：立ち絵の全高 tall px・1 px の長さ px に、寸法をまとめて伸び縮みさせる（質量・腕の力などの、寸法でない値はそのまま）
+const suitSized = (tall, px) => () => { const q = { ...cloneP(BASE), ...suitOverrides() }, k = tall * px / (q.hStand - q.hip[1] + q.head), o = { artPx: px }; for (const n in BODY) o[n] = Array.isArray(q[n]) ? q[n].map(v => v * k) : q[n] * k; return o; };
 // 盾持ち（種類 1A）：逆関節。寸法は調整画面で決めた関節から：股関節 (8.5,11.5)、膝 (2.5,20.5)、足首 (12.5,28)、足裏 31.5、かかと 4.5、つま先 31。重心→股関節 (-8.5,-18.5) px（原作の絵の配置）。跳ぶ力は VK_JUMP
 function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5, legMax: 23, lAir: 26.23, hip: [-8.5, -18.5], hStand: 20, hMove: 18.67, hCrouch: 16, hRollB: 15.33, hMin: 13.33, hLift: 24, knee: -1,
   toe: 18.5, heel: 8, box: [-16, -16, 16, 16] }, PXM); }
@@ -110,7 +112,7 @@ let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面�
 // ヴァルケンの敵の跳ぶ力：[原作の跳ぶ速さ（px／フレーム。値の組の ＋16。検証 115.1。プ＋実）, 試作の跳ぶ力]。LY_JUMP と同じ形（求め方も同じ tools/fit_jump.js）
 const VK_JUMP = { suit: [4.10, 12.2], walker: [4.10, 7.4], s3walk: [3.10, 7.1], v102: [2.10, 3.3], v88: [3.5, 8.9], v110: [3.5, 8.9] };
 // レイノス2 の歩く敵（R1・別種・強い機体）：[いちばん速い初速 px/f（検証 236.2・431.1。プ＋実）, 跳ぶ力]。低い跳びは、操縦が高さを渡す（step の入力 rise）
-const L2_JUMP = { l2r1: [6, 21.4] };
+const L2_JUMP = { l2r1: [6, 25.1] };
 const PDEF = {
   valken: { walk: [1.125, PXM], jump: [10.5, 0.235] },                                           // ASS-117A ヴァルケン（自機）：基準の値。歩きは原作の 1.125 px／フレーム
   suit: { from: 'valken', o: suitOverrides, walk: [0.5, PXM], jump: VK_JUMP.suit[1] },             // 人型の敵メカ（原作の種類 10）
@@ -147,8 +149,9 @@ PDEF.v40 = { from: 'suit', acc: [0x2000 / 65536, 0x2800 / 65536, PXM] };
 // spike：滑り止めの足。滑る床でも滑らない。原作の床の材質の倍率は自機だけが読む（検証 364.2）ので、レイノス2 の人型の敵と味方に付ける【案】（設計の見直し 80）
 PDEF.l2hum = { from: 'l2', walk: [22 / 16, L2_PX], dash: [126 / 16, L2_PX], acc: [3 / 16, 1 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
 // 任務 1・2・4 の歩く機体 R1（別種も）と、任務 4 の強い機体 R2：歩き 10/16・12/16、走り 40/16・48/16 px／フレーム（検証 143・144。プ＋実）
-PDEF.l2r1 = { from: 'suit', walk: [10 / 16, L2_PX], jump: L2_JUMP.l2r1[1], dash: [40 / 16, L2_PX], spike: 1 };
-PDEF.l2r2 = { from: 'suit', walk: [12 / 16, L2_PX], dash: [48 / 16, L2_PX], spike: 1 };
+//  寸法【案】：脚の関節が絵から読めない（膝が腿の絵の中に隠れている）ので、形は種類 10 と同じにして、全高を立ち絵 36 px・43 px に合わせる（検証 507.2）
+PDEF.l2r1 = { from: 'suit', o: suitSized(36, L2_PX), walk: [10 / 16, L2_PX], jump: L2_JUMP.l2r1[1], dash: [40 / 16, L2_PX], spike: 1 };
+PDEF.l2r2 = { from: 'suit', o: suitSized(43, L2_PX), walk: [12 / 16, L2_PX], dash: [48 / 16, L2_PX], spike: 1 };
 PDEF.l2hum32 = { from: 'l2', walk: [10 / 16, L2_PX], dash: [64 / 16, L2_PX], acc: [3 / 16, 2 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
 // 任務 3 の試合の相手（段階 4-2。検証 208〜210 章）：1 人目（R14 の地面の段）・2 人目・3 人目・5 人目の機体。4 人目は l2hum と同じ値（歩き 22/16、滑り 126/16、噴射の縦 1/16）
 PDEF.l2duel1 = { from: 'l2', walk: [12 / 16, L2_PX], dash: [46 / 16, L2_PX], acc: [3 / 16, 1 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
