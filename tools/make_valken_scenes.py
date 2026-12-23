@@ -7,6 +7,7 @@ import os, json, re, io, base64
 import numpy as np
 from PIL import Image
 import tiles, breaks
+from pics import bits
 from l2kinds import NAME   # レイノス2 の番地 → 種類の名前
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sc = os.path.join(root, 'assets', 'original', 'romdata', 'scenes')
@@ -42,7 +43,17 @@ def clear(png):
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
 for k in [k for k in art if k.startswith('far_v')]: del art[k]
 for k in sorted({*VSTAGE, *(q['pic'] for V in (VFAR, VFRONT) for t in V.values() for q in t.values())}): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/%s.png' % VSTAGE.get(k, 'valken_far_' + k[1:])), 'rb').read()).decode()
+# 物より手前に出る所の型紙（romtools/valken_front.py。検証 411.2）：pri_<地図の絵の名前>。地図の絵を作りかえる場面 7 は、同じ作りかえをする（下の wide7）
+for k in [k for k in art if k.startswith('pri_') and not k.startswith('pri_vs2')]: del art[k]
+front = lambda n: Image.open(os.path.join(root, 'assets/original/bg/valken_front_%02d.png' % n)).convert('RGBA')
+def pri(k, im): b = io.BytesIO(); bits(im, b); art['pri_' + k] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+for n, k in enumerate(('bg1', 's2bg', 's3outBg1', 's3inBg1')): pri(k, front(n))
+def wide7(im):
+    q = Image.new(im.mode, (im.width + 1536, im.height))
+    for k in range(3): q.paste(im.crop((0, 0, 512, im.height)), (512 * k, 0))
+    q.paste(im, (1536, 0)); return q
 for n, name in NAMES.items():
+    if os.path.exists(os.path.join(root, 'assets/original/bg/valken_front_%02d.png' % n)): pri('vs%02d' % n, (wide7 if n == 7 else lambda q: q)(front(n)))
     A = np.load(os.path.join(sc, 'scene_%02x_attr.npy' % n)); H, W = A.shape; q = info[str(n)]
     cy = q['cam'][1] - 65536 if q['cam'][1] > 32767 else q['cam'][1]
     st = [q['cam'][0] + q['player'][0], cy + q['player'][1]]
@@ -62,9 +73,7 @@ for n, name in NAMES.items():
     if n == 7:   # 場面 7：始めの地面は「横 512 px の地図をくり返す」作り（解析 21 の実測）。原作の座標（配置表・カメラ）は、地図の x に 512、1024、1536、2048 を順に足したもの
         #  試作では、地図の左の 512 px を 3 回前に足して 1 本に伸ばす。伸ばした地図の x ＝ 原作の座標 − 512。配置表（敵・壊せる物・箱）もこの x にして持つ
         A = np.concatenate([A[:, :32]] * 3 + [A], axis=1); W = A.shape[1]
-        im = Image.open(io.BytesIO(pic)); im2 = Image.new(im.mode, (W * 16, im.height))
-        for k in range(3): im2.paste(im.crop((0, 0, 512, im.height)), (512 * k, 0))
-        im2.paste(im, (1536, 0)); buf = io.BytesIO(); im2.save(buf, 'PNG'); pic = buf.getvalue()
+        buf = io.BytesIO(); wide7(Image.open(io.BytesIO(pic))).save(buf, 'PNG'); pic = buf.getvalue()
         st = [154, 492]   # 自動で飛んで降りたあとの位置（解析 17 の実測）
         objs = json.load(open(os.path.join(sc, 'objects.json')))['7']; extra = {'objs': [[o[0], o[1] - 512, *o[2:]] for o in objs], 'brkPic': 'v07brk', 'brk': breaks.objs_rows(7, A, objs, (0x00, 0x2E), -512)}   # brk：何番目の物か → 壊れると書きかわるます（樽と斜めの砲。tools/breaks.py）
     if n in (9, 10, 11, 12, 13): extra = {'objs': [[o[0], o[1], o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))[str(n)]]}   # 配置表（場面 9：敵のアサルトスーツ 4 機。場面 11：壊せる砲台 9 個）
