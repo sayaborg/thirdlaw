@@ -322,6 +322,9 @@ function blockedAhead(m, d, len, ys) { const P = m.P; let g = ys;
 function flyLand(e, half, px, vx) { const r = solidAt(e.x, e.y); if (r) e.x = vx > 0 ? r[0] - px : r[1] + px;
   const c = solidAt(e.x, e.y + half); if (c && botOf(c, e.x) > e.y) e.y = botOf(c, e.x) - half;
   const g = groundAt(e.x, e.y); if (!(g > -1e8 && e.y - half < g)) return false; e.y = g + half + px; return true; }
+// 頭の上のすき間（m）：胴の上の当たりの点（頭と両肩。当たりの点の並びと同じ）から、まっすぐ上の天井まで。いちばん狭い所。壁に触れて地形に入っている点は見ない。すり抜け足場は天井でない
+function roofAt(x, y) { let h = Infinity; for (const r of SOLIDS) if (!r[4] && x > r[0] && x < r[1] && topOf(r, x) > y) h = Math.min(h, botOf(r, x)); return h; }   // 点の上の、いちばん低い下の面（点を含む地形があれば、点より下の値になる）
+function headRoom(m, fr) { const b = m.P.box; return Math.min(...[[0, m.P.head], [b[0], b[3]], [b[2], b[3]]].map(q => { const [x, y] = fr.loc(q), h = roofAt(x, y) - y; return h < 0 ? Infinity : h; })); }
 function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
 
 
@@ -1142,8 +1145,9 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     // 着地のあと全力で押し返すと、立ち姿を通り過ぎて足が浮き、次の動作ができない時間が増えるため
     // ジャンプの溜め：キーを押したら、まず腰を jPrep だけ落とし（脚の力を抜いて沈む）、沈みきって（jLow）両足が着いてから蹴る。足を運んでいる途中なら、沈んだ高さを保って待つ（溜めの間も歩は続ける。下の足の運び）
     //  深さ：短く押せば jPrep、押している間は jDeep（しゃがんだ姿勢の深さ）まで沈み続ける。離した所で蹴る（jD：押している間に、jPrep より深く沈んだ分。離したあとの行き過ぎは数えない）。蹴る力はどちらも同じ fJump で、深いほど長く蹴るので高く跳ぶ（設計の見直し 65）
+    //  天井が低い所では、跳ぶ勢いを頭が天井に届く分までにする（headRoom。設計の見直し 97。前は秒速 10〜18 m で頭を打ち、歩き・ローラーから跳ぶと 2 回に 1 回ほど倒れた）。届く高さは同じ
     if (m.jump && m.jPrep) { const low = d => Math.max(P.hMin + P.jMargin, hT - d), tap = low(P.jPrep); hT = inp.jump ? low(P.jDeep) : tap; if (inp.jump) m.jD = clamp(tap - hipH, 0, P.jDeep - P.jPrep); m.jLow = hipH <= hT;
-      if ((m.jLow && m.feet.every(f => f.st !== 'SW')) || m.jumpT > sinkT + P.jWait) { m.jE = (m.jR[0] + (m.jR[1] - m.jR[0]) * m.jD / Math.max(P.jDeep - P.jPrep, 1e-6)) * legE(P, P.jPrep + m.jD); m.jPrep = false; m.jumpT = 0; m.ev.push('kick'); } }
+      if ((m.jLow && m.feet.every(f => f.st !== 'SW')) || m.jumpT > sinkT + P.jWait) { m.jE = (m.jR[0] + (m.jR[1] - m.jR[0]) * m.jD / Math.max(P.jDeep - P.jPrep, 1e-6)) * legE(P, P.jPrep + m.jD); if (gM > 0) m.jE = Math.min(m.jE, 2 * gM * Math.max(0, hipH + headRoom(m, fr) - P.hStand)); m.jPrep = false; m.jumpT = 0; m.ev.push('kick'); } }
     let hr = m.hRef === undefined ? hT : m.hRef;
     hr = Math.min(hr + Math.min(P.hRiseV[0], P.hRiseK * (hT - hr) + P.hRiseV[1]) * dt, hT);
     if (m.vy < 0) hr = Math.min(hr, hipH + P.hDrop); m.hRef = hr;
