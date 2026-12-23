@@ -2,7 +2,6 @@
 //  frame：直し方だけ（s.X・s.Y・s.mx・s.my と、地図の大きさ s.W・s.H、世界の横 0 の所の地図の横 s.X0）
 //  ground：地形も持つ面。s.terrain(四角)・s.layout(並べ方)・s.patch(書きかえ…) が地図の地形 s.stat を作り、s.put(箱…)・s.drop(箱…) が動く当たり s.dyn（壊すと消える物・動く床）を足し引きする。どれも、その場で物理へ渡す
 //  start：自機を始めの位置に置く
-// 前は面のファイル 5 つが同じ物を別々に持っていた。ステージ2・3 は画面の近くの地形だけを 0.2 秒おきに渡していて、画面から離れた敵の足もとには地面が無かった
 const FLD = (function () {
   const A = typeof module !== 'undefined' ? require('./sim.js') : { mapRects, setSolids, solidAt, groundAt, getG: () => G, clamp };
   const frame = (s, W, H, px, X0 = 0) => Object.assign(s, { W, H, X0, X: x => (x - X0) * px, Y: y => (H - y) * px, mx: x => x / px + X0, my: y => H - y / px });
