@@ -38,6 +38,7 @@ if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 起動（ブラウザなし�
 echo "== 関節の動いた範囲（自機）"; node joint_range.js
 echo "== 転倒と跳びの速さ（倒れて滑る間に速くならない・ダッシュから跳ぶ速さの比。設計の見直し 60）"; node tumble_jump.js
 echo "== 弾の当たりの形（脚まで。設計の見直し 62）"; node leg_hit.js
+need leynos1data stage1data; echo "== 倒すのに要る弾の数（検証 416.3。試作 456）"; node need_hits.js
 need leynos1data vscenes; echo "== 照準の回る速さと武器の重さ（設計の見直し 63）"; node aim_weight.js
 echo "== 走りながら跳ぶ（設計の見直し 64）"; node jump_go.js
 echo "== 崖から歩いて出る・壁ぎわを噴いて上がる（設計の見直し 72）"; node ledge.js

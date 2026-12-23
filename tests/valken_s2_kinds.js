@@ -97,7 +97,7 @@ const { play, frame, GM } = require('./world.js'), flow = w => { w.enter = null;
     if (w.enemies.includes(e)) { dy = Math.max(dy, Math.abs(e.sy - y0)); if (q) { life++; vs.push(e.vx); } } }
   const ok = x1 === -14 && ph.length === 3 && ph[0].startsWith('1@') && ph[1].startsWith('2@') && ph[2].startsWith('3@') && q.hp <= 0;
   console.log((ok ? 'ok  ' : 'NG  ') + '種類 $28 のミサイル：1 f 目 x' + x1 + '（原作 −16 から 2 px/f）・' + ph.join('・') + '・終わり ' + (q && q.hp <= 0 ? '爆発' : '残る')); if (!ok) process.exitCode = 1;
-  const a = vs.slice(1).map((v, i) => v - vs[i]), ok2 = r && r[0] === 80 && r[1] === pts && r[2] === 80 && r[3] === 400 && r[4] && dy === 0 && a.every(d => Math.abs(d + 0.125) < 1e-9) && !w.enemies.includes(e) && Math.abs(life - 39) <= 4;
+  const a = vs.slice(1).map((v, i) => v - vs[i]), ok2 = r && r[0] === 81 && r[1] === pts && r[2] === 81 && r[3] === 400 && r[4] && dy === 0 && a.every(d => Math.abs(d + 0.125) < 1e-9) && !w.enemies.includes(e) && Math.abs(life - 39) <= 4;
   console.log((ok2 ? 'ok  ' : 'NG  ') + '種類 $28 の機体：放してから ' + life + ' f で消えた（原作 39 f）、毎 f 0.125 ずつ左へ、縦の動き ' + dy + '、耐久・得点 ミサイル ' + (r && r.slice(0, 2)) + '・機体 ' + (r && r.slice(2, 4)) + '、体を持つのは機体だけ ' + (r && r[4])); if (!ok2) process.exitCode = 1; }
 { // 種類 $22（検証 105.2。試作 277）：横 80 より左で段 1、300 f のあいだ目標は $1E と同じ表、E70F（表 $83:9B3A）。そのあと右へ去る
   const { w, s, m } = mk(S2.OFF + 2300, 120), X0 = m.x, Y0 = m.y; S2.spawn(w, [0x22, S2.OFF + 2500, 120, 0]); const e = w.enemies[0], ph = []; const T = new Set(); w.ghost = true;

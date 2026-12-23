@@ -21,6 +21,6 @@ console.log('5E が出たあと：場面 ' + b.s.next + ' へ（自機の横 ' +
   // 跳ね方（検証 394.3。試作 433）：床に 33 f 座り、高さ 15 px ほど跳ぶ。横へ動くのは空中だけ。向きはくじなので、そのうち足場の縁から落ちる（それまでの回を見る）
   let y0 = 1e9, top = 0, sit = [], n = 0, slide = 0; for (let f = 0; f < 600 && e; f++) { const x0 = e.x, g0 = e.grounded; VS.step(w, 1 / 60); if (e.fr === 0) { y0 = e.y; n++; if (g0 && e.x !== x0) slide++; } else { if (n) sit.push(n); n = 0; if (y0 < 1e8) top = Math.max(top, (e.y - y0) / S.PXM); } }
   const hop = sit.length > 1 && sit.slice(1).every(q => q === 33) && top > 12 && top < 17 && !slide; console.log((hop ? 'ok  ' : 'NG  ') + '場面 10 のうさぎ：座る ' + [...new Set(sit.slice(1))].join('・') + ' f（原作 33）、跳ぶ高さ ' + top.toFixed(1) + ' px（原作 13〜14）、床で横へ動いた f ' + slide); if (!hop) process.exitCode = 1;
-  const ok = !!e && !w.enemies.includes(e) && e.hp === 256 && pass;
-  console.log((ok ? 'ok  ' : 'NG  ') + '場面 10 の 5A：飾り ' + !!e + '、敵に居ない ' + (e && !w.enemies.includes(e)) + '、弾を重ねて耐久 ' + (e && e.hp) + '（256 のまま）'); if (!ok) process.exitCode = 1; }
+  const ok = !!e && !w.enemies.includes(e) && e.hp === 257 && pass;
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 10 の 5A：飾り ' + !!e + '、敵に居ない ' + (e && !w.enemies.includes(e)) + '、弾を重ねて耐久 ' + (e && e.hp) + '（257 のまま）'); if (!ok) process.exitCode = 1; }
 console.log(okA && okB ? 'ok' : 'NG'); if (!(okA && okB)) process.exitCode = 1;
