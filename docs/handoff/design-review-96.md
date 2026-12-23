@@ -22,7 +22,7 @@
 
 3 面目と 7b の浮く砲台は、同じ測り方で壁に当たる場面が無く、数は変わらない。
 
-照合：動き a1970e01（変化なし）、描画 0cb7bc5a6c。全部の試験は `measure/run_all_interr_20261223.txt`。試験は `tests/noterr.js` の 4。
+照合：動き a1970e01（変化なし）、描画 d000f9d2d2。全部の試験は `measure/run_all_interr_20261223.txt`。試験は `tests/noterr.js` の 4。
 
 ## 4. 遊びで変わる所
 
