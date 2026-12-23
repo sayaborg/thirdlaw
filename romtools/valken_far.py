@@ -11,7 +11,7 @@ from bg import bgmap, regs, blocks
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', 'assets', 'original')
 # 面の絵が動かない場面 → [状態ファイル, 進める f, 絵の幅, 手前の岩の始めの行（あれば。奥の景色から抜く。岩は手前の面 06r：下の ship）]。06b は空を落ちる物が光ったあと（噴煙が立つ）
-FROM = {'04': ('st_s4_at_1112_1656', 5, 256), '06': ('st_s6_start', 700, 256, 167), '06b': ('st_s6_late', 5, 256, 167), '07': ('st_s7_x', 60, 512), '08': ('st_sc07_after', 5, 512), '09': ('st_sc09_late', 5, 512), '11': ('st_sc11_play', 5, 512),
+FROM = {'04': ('st_s4_at_1208_1288', 5, 256), '06': ('st_s6_start', 700, 256, 167), '06b': ('st_s6_late', 5, 256, 167), '07': ('st_s7_x', 60, 512), '08': ('st_sc07_after', 5, 512), '09': ('st_sc09_late', 5, 512), '11': ('st_sc11_play', 5, 512),
         '13': ('st_sc0d_11', 30, 512), '15': ('st_sc15_s15', 330, 256), '16': ('st_sc10_11', 5, 512)}
 
 def bands(r):
