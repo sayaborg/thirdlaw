@@ -341,7 +341,7 @@ const ART = /*ART*/;
   //  foe・me：敵と自機。n(傷)：続く f。col・a：絵の形をその色で a の濃さだけ塗る。see：絵の濃さ。red：背景に足す赤（傷の次の f から n f）。flare：当たった所に出す絵（wall：弾が地形に当たった時の絵。無ければヴァルケンの火花 fxSpark）
   //  原作は 1 f や 4 f おきの点滅（ヴァルケンの敵：10 f の間 1 f おきに明るい色の組 7。自機：無敵の 24 f の間 1 f おきに消える。レイノス2：数えが 4 の倍数の f だけ水色）。強くちらつくので、点滅の平均の濃さで続けて塗る【案】。ヴァルケンの色の組 7 は、もとの色をどれも明るくした色なので、白を重ねて近づける
   const l2hitN = d => ((VS.kit.l2t.L2HIT.find(q => d >= q[0]) || [0, 0])[1]);
-  const LOOK = { v: { foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, boom: 'vboom', over: ['vboom', 'vcloud'] }, l: { flare: 'lsmoke', wall: 'lwall', boom: 'lboom', dust: { pic: 'ldust', hard: 11.8, n: 3, v: 2, jet: { n: 4, len: 16, v: 4, side: 3 } } }, l2: { flare: '', boom: 'l2boom', jet: [['l2jet', 'l2jet'], ['l2jetb', 'l2jetp']], foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 }, dust: { pic: 'l2dust', hard: 16.2, n: 1, v: 0, go: [{ pic: 'l2dustgo', n: 3, v: [16.8, 1e9] }, { pic: 'l2rollfire', n: 5, v: [-1, 16.8], roll: 1 }] } } };
+  const LOOK = { v: { foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, boom: 'vboom', jet: [['', 'vjet']], over: ['vboom', 'vcloud'] }, l: { flare: 'lsmoke', jet: [['', 'ljet']], wall: 'lwall', boom: 'lboom', dust: { pic: 'ldust', hard: 11.8, n: 3, v: 2, jet: { n: 4, len: 16, v: 4, side: 3 } } }, l2: { flare: '', boom: 'l2boom', jet: [['l2jet', 'l2jet'], ['l2jetb', 'l2jetp']], foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 }, dust: { pic: 'l2dust', hard: 16.2, n: 1, v: 0, go: [{ pic: 'l2dustgo', n: 3, v: [16.8, 1e9] }, { pic: 'l2rollfire', n: 5, v: [-1, 16.8], roll: 1 }] } } };
   //  dust：足もとの砂ぼこりの絵（無い作品は色の点）。レイノス（$E8B4。検証 471.3。プ）：横へ ±v px／f で散る。着地で出るのは落ちる速さが hard m/s をこえた時だけ（原作 2.5 px／f に当たる高さから、1 G で落ちた速さ）で、n 個。レイノス2（$0602107C。検証 56.2。プ）：強い着地（6 px／f 以上）に 1 つ、go：横の速さが v［から, まで］m/s（境は原作の 2 px／f）で地面に居る間、n f ごとに 1 つ。roll は車輪で立っている間だけ（速く滑れば砂ぼこり、遅いか止まっていれば火花。実：l2spark.py。原作は、滑り出しの 21 f の間は火花を出さない。試作は見分けない【案】）
   //   jet：主噴射の風が地面に当たった所の砂ぼこり（レイノス $CAD2・$63A2。プ）：噴射している機体（自機も敵も）から n f ごとに、見えない風の粒が噴射の向きへ v px／f・機体の後ろへ乱数で side px／f までで進み、len f の間に地形に当たった所で砂ぼこりが立つ
   let dustC = []; const dustPut = (x, y, n, dots, pic) => { const K = lookOf().dust, p = K && shotPic({ art: pic || K.pic }); if (!p) return dots(); for (let i = 0; i < n; i++) puffAt(p, x, y + PX, (Math.random() * 2 - 1) * K.v); };
@@ -489,6 +489,7 @@ const ART = /*ART*/;
   //  TAIL：弾の絵の名前 → 跡の絵 pic を、n f の周の中の at の f に 1 つずつ。v：弾と反対の向きへ進む速さ（$84:9AAD）、j：出る所の縦横のばらつき ±px（$84:8BAA）。レイノス2 の誘導弾は 4 f と 3 f を交互に、その場に残る（$06021B0A。検証 391.2）。レイノスの MISSILE は煙を出さない（$7072。プ）
   //   弾のほか、離れて落ちる物 w.loose も同じ表で煙を出す（試作 428）
   //  CLOUD：傷の続く爆発（sim.js の BLAST の欄 art）→ 出た時に散る 8 つの炎の [速さ, 減り方]（ミサイル L3。$84:92FC・$82:9A6E、表 $83:8958・$83:8998。上が＋）
+  const inVac = () => !!(w.st && w.st.vac);   // 宇宙の任務か（面の状態の欄 vac。状態の無い試験の面では偽）
   const L2SMOKE = { pic: 'l2smoke', vac: 'l2smokeb', n: 7, at: [0, 4] }, TAIL = { vmis: { pic: 'vmistail', n: 2, at: [0], v: 3 }, vnap: { pic: 'vnaptail', n: 2, at: [0], j: 16 }, l2w18: L2SMOKE, l2w19: L2SMOKE, l2w1A: L2SMOKE, l2msl: L2SMOKE,
     lycarry: { pic: 'lsmoke', n: 8, at: [0], side: 50 }, lyfly: { pic: 'lsmoke', n: 8, at: [0], side: 16 }, lyu_lower: { pic: 'lsmoke', n: 8, at: [0], side: 16 } };   // レイノスの落ちる残骸（$53C4・$57DC・$3376）：煙は 32 f ごとに、まん中と side px 右を行き来する
   const CLOUD = { vcloud: [[0.5, 4.738, 0, 1], [4.262, 3.25, 1, 1], [5.375, 0.047, 1, 0], [4, -4, 1, -1], [0, -5.512, 0, -1], [-4, -4, -1, -1], [-4.5, 0, -1, 0], [-2.375, 4, -1, 1]].map(q => [q[0], q[1], -q[2] / 4, -q[3] / 4]) };
@@ -498,15 +499,15 @@ const ART = /*ART*/;
   const shotAng = s => s.pm && s.h !== undefined ? s.h : Math.atan2(s.vy, s.vx - (w.refVx || 0));   // 弾の絵の向き：噴射で進む弾は噴射の向き、ほかは進む向き
   const puffAt = (p, x, y, vx = 0, vy = 0, ax = 0, ay = 0, wait = 0, on, mir, v) => puffs.push({ p, w, c: clockOf(w) + wait, x, y, vx, vy, ax, ay, on, mir, v });   // wait：出るまでの f。on：この物（動く爆発）の今の所に描く
   const boomPut = (x, y, { wait, art = lookOf().boom, on } = {}) => { const q = BOOM[art], p = art && shotPic({ art: q ? q[Math.floor(Math.random() * q.length)] : art }); if (p) for (const c of CLOUD[art] || [[0, 0, 0, 0]]) puffAt(p, x, y, ...c, wait, CLOUD[art] ? null : on); puff(x, y, p ? 8 : 30, '#ff9b5e', p ? 14 : 20, p ? .5 : .8, 1); };   // 爆発 1 つ（ヴァルケン $82:9D80：36 f、その場に残る。検証 391.1。レイノス $7A30、レイノス2 $06036938・$06021FD4・$06036C04）
-  // 噴射の光（表 LOOK の欄 jet：[ふつうの面, 宇宙の面] の [敵, 自機] の絵。無い作品は線で描く）。原作の絵の台本（romtools/leynos2_shot_art.py の JET）
-  //  JETA：絵の炎の向き（無ければ右）と濃さ（1 f おきに描く絵は半分の濃さ）。噴き始めから 1 コマずつ進み、終わりまで行くと 6 コマ目から回る。key：噴いている物
-  const JETA = { l2jet: [Math.atan2(-7.5, -5.5), 0.5], l2jetb: [Math.atan2(-7.5, -5.5), 0.5] }, jetOn = new WeakMap(), jetPic = own => { const J = lookOf().jet; return J && J[w.st && w.st.vac ? 1 : 0][own ? 1 : 0]; };
-  const flame = (key, name, x, y, dir) => { const p = shotPic({ art: name }); if (!p) return; const c = clockOf(w), n = p.im.width / p.im.height, [a0, al] = JETA[name] || [0, 1]; let q = jetOn.get(key); if (!q || c < q.last || c - q.last > 2) jetOn.set(key, q = { at: c }); q.last = c;
-    const t = Math.floor(c - q.at), a = dir - a0; g.save(); g.globalAlpha *= al; shotPut(p, ax(x), ay(y), t < n ? t : 6 + (t - 6) % (n - 6), null, [Math.cos(a), Math.sin(a)]); g.restore(); };
-  // 機体 em の、いま噴いている噴射口の並び [x, y, 炎の向き, 力 N]（力の反対向き）
-  const jetsOf = em => { const L = []; if ((G === 0 || w.fly) && em.thr && !em.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of em.thr) { const F = Math.hypot(q[2], q[3]); if (F >= 1500) L.push([q[0], q[1], Math.atan2(-q[3], -q[2]), F]); }
-    if (em.boost) { const n = frame(em).noz; L.push([n[0], n[1], em.th + em.gim - Math.PI / 2, em.boost * em.P.thrust * em.P.M * G0]); } return L; };
-  const tailStep = s => { const T = TAIL[s.tail || s.art], p = T && shotPic({ art: w.st && w.st.vac && T.vac || T.pic }); if (!p) return false; const f = s.age === undefined ? clockOf(w) : s.age, c = Math.floor(f); if (tailAt.get(s) === c) return true; tailAt.set(s, c); if (!T.at.includes(c % T.n)) return true;
+  // 噴射の光（表 LOOK の欄 jet：[ふつうの面, 宇宙の面] の [敵, 自機] の絵。敵の噴射の光は、原作で見たのはレイノス2 だけ。絵の無い版は自機だけ線で描く）。原作の絵の台本（romtools/leynos2_shot_art.py の JET）
+  //  どの絵も、コマのまん中が炎の付け根。JETA：絵の炎の向きと、濃さ（1 f おきに描く絵は半分の濃さ）、終わりまで行って戻るコマ。噴き始めから 1 f に 1 コマずつ進む。k：噴く強さ 0〜1（濃さに掛ける。前は線の長さ）。key：噴いている物
+  const JETA = { l2jet: [Math.atan2(-7.5, -5.5), 0.5, 6], l2jetb: [Math.atan2(-7.5, -5.5), 0.5, 6], l2jetp: [0, 1, 6], vjet: [-Math.PI * 3 / 4, 1, 0], ljet: [-Math.PI / 4, 1, 0] }, jetOn = new WeakMap(), jetPic = own => { const J = lookOf().jet; const n = J && J[inVac() ? 1 : 0][own ? 1 : 0]; return n && shotPic({ art: n }) ? n : null; };
+  const flame = (key, name, x, y, dir, k) => { const p = shotPic({ art: name }), c = clockOf(w), n = p.im.width / p.im.height, [a0, al, r] = JETA[name]; let q = jetOn.get(key); if (!q || c < q.last || c - q.last > 2) jetOn.set(key, q = { at: c }); q.last = c;
+    const t = Math.floor(c - q.at), a = dir - a0; g.save(); g.globalAlpha *= al * Math.min(1, k); shotPut(p, ax(x), ay(y), t < n ? t : r + (t - r) % (n - r), null, [Math.cos(a), Math.sin(a)]); g.restore(); };
+  // 機体 em の、いま噴いている噴射口の並び [x, y, 炎の向き, 力 N, 強さ 0〜1]（力の反対向き）
+  const jetsOf = em => { const L = []; if ((G === 0 || w.fly) && em.thr && !em.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of em.thr) { const F = Math.hypot(q[2], q[3]); if (F >= 1500) L.push([q[0], q[1], Math.atan2(-q[3], -q[2]), F, F / em.P.tBack]); }
+    if (em.boost) { const n = frame(em).noz; L.push([n[0], n[1], em.th + em.gim - Math.PI / 2, em.boost * em.P.thrust * em.P.M * G0, +em.boost]); } return L; };
+  const tailStep = s => { const T = TAIL[s.tail || s.art], p = T && shotPic({ art: inVac() && T.vac || T.pic }); if (!p) return false; const f = s.age === undefined ? clockOf(w) : s.age, c = Math.floor(f); if (tailAt.get(s) === c) return true; tailAt.set(s, c); if (!T.at.includes(c % T.n)) return true;
     const v = T.v || 0, a = shotAng(s), r = () => (Math.random() * 2 - 1) * (T.j || 0) * PX; puffAt(p, s.x + r() + (f & 32 ? T.side || 0 : 0) * PX, s.y + r(), -Math.cos(a) * v, -Math.sin(a) * v); return true; };
   const puffsPut = over => { const c = clockOf(w); puffs = puffs.filter(q => q.w === w && c - q.c < q.p.im.width / q.p.im.height && !(q.on && q.on.n >= q.on.B.n)); for (const q of puffs) { if (over !== (lookOf().over || []).includes(q.p.n)) continue; const t = c - q.c; if (t >= 0 && q.on) shotPut(q.p, ax(q.on.x), ay(q.on.y), t); else if (t >= 0) shotPut(q.p, ax(q.x + (q.vx * t + q.ax * t * t / 2) * PX), ay(q.y + (q.vy * t + q.ay * t * t / 2) * PX), t, q.mir, q.v); } };
   // 光の線（レーザー。試作 425）：絵は始めの _in と、そのあと繰り返す _loop（1 f に 1 コマ）。コマは高さ h・幅 (h＋1)／2 で、左の列は銃口より後ろの端の形、最後の 1 列が線の切り口（線の長さへ伸ばす）。絵が無ければ線
@@ -595,7 +596,7 @@ const ART = /*ART*/;
       // 腕と武器：肘から先と武器は照準の向き、肩は肘の上（反動で後ろへ振れる）。held：武器の絵の置き方（L2HOLD）
       const K = kitOf(em), gun = A.arm && K.held && K.held(em.wv), glow = A.arm && K.glow && K.glow(em.wv, clockOf(w)), gp = glow && shotPic({ art: glow[0] }), held = A.arm && A.arm.gun(gun || glow && glow[0].slice(3)), aim = f2 > 0 ? em.aim : Math.PI - em.aim;
       const armX = A.arm ? fr2.elb[0] - ((em.shield ? A.arm.back : 0) + 2) * A.sc * PX * f2 : 0, armY = fr2.elb[1], gunPut = () => { if (gun) put('l2gun_' + gun, armX, armY, aim, ...held[0]); };
-      if (A.back && em === w.m && w.st.vac) put(A.back.pic, em.x, em.y, em.th * f2, ...A.back.com);
+      if (A.back && em === w.m && inVac()) put(A.back.pic, em.x, em.y, em.th * f2, ...A.back.com);
       if (A.arm && held[2]) gunPut();
       if (A.shield && em.shield) for (const [k, px, py] of A.shield) put(k, em.x, em.y, em.th * f2, px, py);
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
@@ -616,9 +617,9 @@ const ART = /*ART*/;
       lit(lookOf().me, w.hurtF, w.hurtN, ownPut); };
     const ownPut = () => {
       if (!LY) legArt(m.feet[order[0]], true, 1);
-      const jp = jetPic(1), back = jp && w.st.vac && MECH_ART[LY] && MECH_ART[LY].back, jets = jp ? jetsOf(m) : [];   // 絵のある作品：噴射口ごとの炎。背負う噴射器がある間は、力の合計の反対向きの炎を、その 2 つの口に出す（炎の出る所は絵。力は物理の噴射口のまま）
-      if (back) { const F = jets.reduce((s, q) => [s[0] + q[3] * Math.cos(q[2]), s[1] + q[3] * Math.sin(q[2])], [0, 0]); if (Math.hypot(...F) >= 1500) for (const [u, v] of back.tips) { const [bx, by] = [u * m.P.artPx, v * m.P.artPx], c = Math.cos(m.th), n = Math.sin(m.th); flame(m, jp, m.x + bx * f * c - by * n, m.y + bx * f * n + by * c, Math.atan2(F[1], F[0])); } }
-      else for (const q of jets) flame(m, jp, q[0], q[1], q[2]);
+      const jp = jetPic(1), back = jp && inVac() && MECH_ART[LY] && MECH_ART[LY].back, jets = jp ? jetsOf(m) : [];   // 絵のある作品：噴射口ごとの炎。背負う噴射器がある間は、力の合計の反対向きの炎を、その 2 つの口に出す（炎の出る所は絵。力は物理の噴射口のまま）
+      if (back) { const F = jets.reduce((s, q) => [s[0] + q[3] * Math.cos(q[2]), s[1] + q[3] * Math.sin(q[2])], [0, 0]); if (Math.hypot(...F) >= 1500) for (const [u, v] of back.tips) { const [bx, by] = [u * m.P.artPx, v * m.P.artPx], c = Math.cos(m.th), n = Math.sin(m.th); flame(m, jp, m.x + bx * f * c - by * n, m.y + bx * f * n + by * c, Math.atan2(F[1], F[0]), Math.hypot(...F) / m.P.tBack); } }
+      else for (const q of jets) flame(m, jp, ...q.slice(0, 3), q[4]);
       if (!jp && (G === 0 || w.fly) && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of m.thr) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
         const F = Math.hypot(q[2], q[3]); if (F < 1500) continue; const L = (0.5 + 2.6 * F / m.P.tBack) * (0.85 + Math.random() * 0.3), ux = -q[2] / F, uy = -q[3] / F;
         PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L), ay(q[1] + uy * L), '#ffb14a', 3); PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L * .55), ay(q[1] + uy * L * .55), '#fff3c4', 1);
@@ -723,7 +724,7 @@ const ART = /*ART*/;
         if (PARTS[at]) for (const [name, dx, dy] of PARTS[at](en)) { const p = IMG[name], o = LS.art()[name]; if (p && p.width && o) g.drawImage(p, Math.round(ax(en.x) + dx - o[0]) * Z, Math.round(cy + dy - o[1]) * Z, p.width * Z, p.height * Z); } return; } // レイノスの敵：取り出した絵があればそれを描く
       // ヴァルケンの場面 4〜17 の敵：取り出した絵（vx_名前）があれば描く。絵はどれも左向きで、物の向き face が右（1）なら左右を返す。face を持たない物は、いつも描いたまま（検証 394.2・395）。置き場の決まりは 3 作品で 1 つ（下の foot）。無ければ下の四角
       if (en.tail && !en.dead) tailStep(en);
-      if (en.w && !en.dead && jetPic(0)) for (const q of jetsOf(en.w.m)) flame(en, jetPic(0), q[0], q[1], q[2]);
+      if (en.w && !en.dead && jetPic(0)) for (const q of jetsOf(en.w.m)) flame(en, jetPic(0), ...q.slice(0, 3), q[4]);
       if (LAYERS[en.vart] && !en.dead && IMG.vx_l2_r11c && IMG.vx_l2_rock5) { layers(en, LAYERS[en.vart](en)); return; }
       if (en.bar) { const p = shotPic({ art: en.bar }), [dx, dy] = e7d3(en.a8 || 0, en.out); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, 0, null, [dx, -dy]); }   // 体の後ろから突き出る砲身（場面 8 の砲）：絵の名前 bar、向き a8、伸び out（÷2 px 先に置く）
       { const vi = (en.ly || en.vart) && !en.dead && lampPic('vx_' + (en.vart || en.type)); if (vi && vi.width && en.artOff) { g.drawImage(vi, (Math.round(ax(en.x)) + en.artOff[0]) * Z, (Math.round(ay(en.y)) + en.artOff[1]) * Z, vi.width * Z, vi.height * Z); return; }   /* 絵の左上を物の位置からずらして、向きを返さずに描く（場面 10 の腕） */
