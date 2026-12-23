@@ -75,7 +75,7 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
   for (const id of L2MOVE) used.l2.add(id); say(!bad.length, 'レイノス2 の種類ごとの動きの音：R6 ' + A6 + ' 回、R15 の構え→撃つ→音 ' + b.join('・') + ' f（原作 3・17）、R11 走り出し ' + ids(C, ['28']).length + ' 回、門の開く→撃つ→閉じる ' + d.join('・') + ' f（原作の開くは 30）' + (bad.length ? '：違う ' + bad.join(' ／ ') : '')); }
 // レイノス2：機体の足まわりの音（跳ぶ・着く・強く着く・滑り出す）、噴いて浮く音、連射の銃の音の間、盾が壊れる音（試作 459）
 { const bad = [], Q = S.GAME_U.l2.gait, w = play('l2:3', { enter: false }), n = {}, want = { land: 0, jump: 0, dash: 0, thrust: 0 }; w.ghost = 1; let ph, st = null, t = 0, dash = false, up = false;
-  for (let f = 0; f < 2400; f++) for (let k = 0; k < PER; k++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); for (const e of w.m.ev) if (e[0] === 'se') n[e[1]] = (n[e[1]] || 0) + 1;
+  for (let f = 0; f < 4800; f++) for (let k = 0; k < PER; k++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); for (const e of w.m.ev) if (e[0] === 'se') n[e[1]] = (n[e[1]] || 0) + 1;
     const e = w.enemies.find(q => q.plan && q.w); if (!e) continue; const m = e.w.m, air = S.inAir(m);   // 体が実際にした事を、別に数える
     if (e.plan.ph === 'thrust' && ph !== 'thrust') want.thrust++; ph = e.plan.ph; if (air) { if (!st) { t = 0; up = false; } t++; if (!up && m.vy > Q.up) { up = true; want.jump++; } } else if (st && t > Q.min * 60 * PER) want.land++;
     if (e.pad.dash && !dash && !air && st !== null) want.dash++; dash = e.pad.dash; st = air; }
