@@ -398,8 +398,8 @@ const ART = /*ART*/;
   // 地図の絵 1 つの道（3 作品で共通。試作 443）：画面の大きさの別の紙に、地図の px のまま put(紙, 左, 上, 右, 下, 絵の引き方) で描き、書きかわったます（field.js の patch。s.patches の順に、そのあと今だけの分 now）を
   //  抜いてから書きかえ後の絵を置き、まとめて画面へ写す。抜けたままの所は、奥の景色が見える（原作と同じ）
   //  物より手前に出る所（木・金網・岩の縁。試作 449、検証 411 章）：型紙 pri_<絵の名前> があれば、同じ put で型紙を並べ、出来上がった地図の絵を抜いて別の紙 front.cv に取っておく。物を描いたあとに frontPut で重ねる。書きかわったますは型紙からも抜く（いつも物の後ろ）
-  let mapCv = null, frontCv = null, front = null; const picOf = k => IMG[k];
-  function mapDraw(L, T, put, now = []) { const X0 = Math.floor(L), Y0 = Math.floor(T), W = Math.ceil(VW) + 1, H = Math.ceil(VH) + 1, at = [Math.round((X0 - L) * Z), Math.round((Y0 - T) * Z), W * Z, H * Z];
+  let mapCv = null, mapAt = null, frontCv = null, front = null; const picOf = k => IMG[k];
+  function mapDraw(L, T, put, now = []) { const X0 = Math.floor(L), Y0 = Math.floor(T), W = Math.ceil(VW) + 1, H = Math.ceil(VH) + 1, at = mapAt = [Math.round((X0 - L) * Z), Math.round((Y0 - T) * Z), W * Z, H * Z];
     const c = (mapCv = paper(mapCv, W, H)).getContext('2d'), ps = [...w.st.patches, ...now].filter(p => p.cells.some(q => q[2] > X0 && q[0] < X0 + W && q[3] > Y0 && q[1] < Y0 + H)), cut = (c, p) => { for (const [x0, y0, x1, y1] of p.cells) c.clearRect(x0 - X0, y0 - Y0, x1 - x0, y1 - y0); };
     put(c, X0, Y0, X0 + W, Y0 + H, picOf);
     for (const p of ps) { cut(c, p); const im = p.pic && IMG[p.pic]; if (im && im.width) { if (p.sx === undefined) c.drawImage(im, p.at[0] - X0, p.at[1] - Y0); else c.drawImage(im, p.sx, 0, 16, 16, p.at[0] - X0, p.at[1] - Y0, 16, 16); } }
@@ -619,7 +619,9 @@ const ART = /*ART*/;
       if (en.art && AM[en.art]) { const mov = en.fr !== undefined ? en.fr : (AM[en.art][4] > 1 ? Math.floor(ft / 6) : 0); SP(en.art, en.x, en.y + (en.cy || 0), mov, en.face > 0); return; } // ステージ1 の最後の敵、ステージ3 の敵
       if (kindOf(en).form === 'mech' && en.w) drawSuit(en);   // 機体は物理の体から描く（種類の表の形 mech。絵を持つ機体は上の決まりで描いた）
     };
-    for (const en of w.deco ? w.enemies.concat(w.deco) : w.enemies) lit(lookOf().foe, en.hitF, en.hitN, () => enPut(en));   // w.deco：描くだけの飾り（弾も当たりも無い。ヴァルケン場面 10 の兵）
+    // 物の欄 behind：地形の絵の後ろに居る物。別の紙に描き、地形の絵のある所を抜いてから重ねる（試作 451）
+    const behindPut = en => g.drawImage(aside(() => { enPut(en); g.save(); g.globalCompositeOperation = 'destination-out'; g.drawImage(mapCv, ...mapAt); g.restore(); }), 0, 0);
+    for (const en of w.deco ? w.enemies.concat(w.deco) : w.enemies) if (en.behind) behindPut(en); else lit(lookOf().foe, en.hitF, en.hitN, () => enPut(en));   // w.deco：描くだけの飾り（弾も当たりも無い。ヴァルケン場面 10 の兵）
     if (s3 && s3.fx) for (const q of s3.fx) SPD(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
     for (const o of w.loose) loose(o);   // 自機から離れた部品
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
