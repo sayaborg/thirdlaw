@@ -1,7 +1,7 @@
 // 敵の攻撃が、だれに当たるか（検証 414。試作 452）：味方 → 盾 → 自機の誘導弾 → 自機 の順に、最初の 1 つ（sim.js の struck）
 const S = require('../src/sim.js'), { play, frame, put } = require('./world.js'), VS = require('../src/vscene.js'), T = VS.kit.l2t, PX = S.PXM;
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + s); };
-const mk = sh => { const w = play('l2:1'), m = w.m, s = w.st, I = () => ({ shield: sh, aimX: m.x + m.facing * 14, aimY: m.y }); s.todo.forEach(t => { t.done = 1; }); for (let i = 0; i < 120; i++) { s.act = []; w.enemies.length = 0; w.shots.length = 0; frame(w, I()); } return { w, m, s, I }; };
+const mk = sh => { const w = play('l2:1', { enter: false }), m = w.m, s = w.st, I = () => ({ shield: sh, aimX: m.x + m.facing * 14, aimY: m.y }); s.todo.forEach(t => { t.done = 1; }); for (let i = 0; i < 120; i++) { s.act = []; w.enemies.length = 0; w.shots.length = 0; frame(w, I()); } return { w, m, s, I }; };
 // 敵の誘導弾（当たり 528・爆発 42）を、前から高さ 25 px に水平に飛ばす
 const msl = (w, x, y) => { const e = { type: 'l2fly', ext: 1, h: 'msl', par: 0, hp: 1, hp0: 1, hb: S.pxBoxes([4 * PX, 4 * PX], 1), x, y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0, glw: 0, k7: 100, turn: 9, face: 1, pw: [528, 42, 's8', '2e'], ph: 'free' }; w.st.act.push(e); w.enemies.push(e); return e; };
 const fly = (sh, down) => { const { w, m, s, I } = mk(sh); if (down) m.wv.sh.hp = 0; const y = Math.min(...m.feet.map(t => t.y)) + 25 * PX, q = msl(w, m.x + m.facing * 60 * PX, y), h = m.hp, p = m.wv.sh.hp; q.vx = -m.facing * 3;

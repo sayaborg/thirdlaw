@@ -69,7 +69,7 @@ run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.due
     if (s.result) out = { f: s.clock - t0, x: s.mx(e.w.m.x) - s.camL, y: s.my(e.w.m.y) - s.camT, sc: (w.carry.score) - sc }; }
   const ok = out && !boom && !out.sc && out.f < 400; console.log((ok ? 'ok  ' : 'NG  ') + '場面 6 の一騎打ちの敵の耐久が尽きる：' + (out ? out.f + ' f 後に画面の (' + Math.round(out.x) + ', ' + Math.round(out.y) + ') で消えた、爆発 ' + boom + '、得点 ' + out.sc : '去らない ' + t0) + '（原作は約 69 f 後に (323, 45)、爆発も得点も無し）'); if (!ok) process.exitCode = 1; }
 // 場面 12 の浮いて動く機体（種類 64）は、倒すと落ちて床を滑り、もう一度爆発して消える（検証 361.3。試作 385）
-{ const w = play('v:12'), m = w.m, s = w.st; w.ghost = 1; let e = null, f0 = null, n = 0, boom = 0, y0 = 0, yf = 0, land = null, x0 = 0, dx = 0, lf = -1;
+{ const w = play('v:12', { enter: false }), m = w.m, s = w.st; w.ghost = 1; let e = null, f0 = null, n = 0, boom = 0, y0 = 0, yf = 0, land = null, x0 = 0, dx = 0, lf = -1;
   for (let t = 0; t < 60 && !(e && e.hp <= 0); t += dt) { m.hp = m.hpMax; m.x += 0.35; m.y = s.Y(100); m.vy = 0; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); m.ev.length = 0; VS.step(w, dt);
     if (!e && (e = s.act.find(q => q.k7 === 0x64 && q.hp > 0 && (q.age || 0) >= 0 && s.mx(q.x) - s.camL < 220))) { w.blasts.length = 0; e.hp = 0; S.felled(w, e); boom += w.blasts.length; y0 = e.y; x0 = e.x; continue; }
     if (e) { if (s.f !== lf) n++; lf = s.f; dx = e.x - x0; if (land == null && e.vy === 0) land = n; boom += m.ev.filter(q => q[0] === 'boom' && q[1] === e.x).length; } }
