@@ -134,7 +134,7 @@ const S2 = (function () {
       if (e.ph === 0) { if (e.vx > -2) e.vx -= 0.0703; if (e.sx < 80) { e.ph = 1; e.age = 0; e.tx = 192; e.ty = 128; e.seg = aimSeg(s, e); } }   // 横 80 より左で目標 (192, 128)（$82:ACC9）
       else if (e.ph === 1) {
         aimStep(w, e); tow(e, VM.TOW['9B3A']);   // 300 f のあいだ、目標は種類 $1E と同じ選び方（$84:A87D）、動きは E70F（表 $83:9B3A。上限なし）
-        const c = e.age % 128; if ((c === 88 || c === 104) && e.sx >= 128) { A.vShot(w, e.x, e.y, ...A.vTo(w, e), 2, 8); e.vx += 1; }                                // 16 フレーム空けて 2 発（実測）。反動で右へ
+        const c = e.age % 128; if ((c === 88 || c === 104) && e.sx >= 128) { A.vShot(w, e.x, e.y, ...A.vTo(w, e), 2, 8, { art: 'v1aim' }); e.vx += 1; }                                // 16 フレーム空けて 2 発（実測）。反動で右へ
         if (e.age >= 300) e.ph = 2;
       } else e.vx += 0.1875;
       drive(s, e);

@@ -21,7 +21,8 @@ SHOTS = {
     # 飾り（試作 494）：ステージ1 の集まる火花（$84:983E）、場面 4 の橋げたの板（$83:AACD。右の端・骨の向き 2 通り）、場面 16 の伸びる柱（$82:FA23。段・下の端）、場面 13 の煙（$83:C576。1 コマ 2 f）
     'vlaunch': ('st_s2_gate', (0x24A8, 0x64A8, 0x24AA, 0x64AA) * 2 + (0x24AC, 0x64AC), 2),   # 打ち出しの煙 $82:B7B7（作る所 $84:8501、コマの表 $83:8B41）
     'v1mote': ('st_v2', (0x24AE,), 16), 'v2glow': ('st_s2_gate', (0x2DC0, 0x2DC2, 0x2DC4, 0x2DC6, 0x2DC8, 0x2DCA, 0x2DCC, 0x2DCC, 0x2DCC), 1), 'v4girder': ('st_s4_at_1112_1656', (0x2D8C, 0x2D6A, 0x6D6A), 1), 'v16col': ('st_sc16_play', (0x394E, 0x396E), 1), 'v13smoke': ('st_sc13_play', (0x3540, 0x3540, 0x3540, 0x3542, 0x3542, 0x3560, 0x3560, 0x3562), 2),
-    'v1': ('st_s2_gate', (0x3DC0,), 1), 'v2': ('st_s3_k46', X(0x2B2C), 1), 'v3': ('st_s3_k46', X(0x2B2C), 1), 'v5': ('st_s5_play', X(0x2968), 1), 'v6': ('st_s6_late', X(0x2968), 1), 'v7boss': ('st_sc07_boss', X(0x2900), 1), 'v8': ('st_sc08_play', X(0x2D24), 1),
+    'v1': ('st_s2_gate', (0x3DC0,), 1), 'v1aim': ('st_s2_gate', (0x3BC0,), 1),   # v1aim：狙って撃つ弾（$84:A9F2 が色の組を 1 つ下げる。検証 504.2）
+    'v2': ('st_s3_k46', X(0x2B2C), 1), 'v3': ('st_s3_k46', X(0x2B2C), 1), 'v5': ('st_s5_play', X(0x2968), 1), 'v6': ('st_s6_late', X(0x2968), 1), 'v7boss': ('st_sc07_boss', X(0x2900), 1), 'v8': ('st_sc08_play', X(0x2D24), 1),
     'v12': ('st_sc12_play', X(0x298C), 1), 'v13': ('st_sc13_play', X(0x298C), 1), 'v14': ('st_sc14_play', X(0x3B68), 1), 'v14bit': ('st_sc14_play', X(0x3BCC), 1), 'v14dron': ('st_sc14_play', (0x2B08, 0x2B0A, 0x2B2A, 0xAB0A, 0xAB08, 0xEB0A, 0xEB2A, 0x6B0A), 1), 'v16': ('st_sc16_play', X(0x2B26), 1), 'v16man': ('st_sc16_play', (0x3B26,), 1),
     'v17': ('st_sc17_play', (0x3D6C, 0x3D6E), 2), 'v17fly': ('st_sc17_play', (0x3988,), 1),
     'v8side': ('st_sc08_play', (0x25AE, 0xE5AE), 1), 'v8slant': ('st_sc08_play', (0x25CC, 0xE5CC), 1), 'v8down': ('st_sc08_play', (0x25CE, 0xE5CE), 1),
@@ -271,6 +272,13 @@ if __name__ == '__main__':
     #  天井から落ちる物（$82:BEB8）と、丸い部屋の発射機（$82:C49D。向き 16 の語の表 $83:AEE2、上から右回り）。どちらも 32×32 px の 1 枚（検証 392.1）
     strip('v3drop', [one(P['st_s3_k46'], 0x2B6C, 4)]); T = struct.unpack_from('<16H', open(ROM['v'], 'rb').read(), 0x1AEE2)
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_room.bin'), 'rb').read()); Q = parse2(e.save()); strip('v3laun_dir', [one(Q, T[(8 - i) % 16], 4) for i in range(16)])
+    #  光の段で発射機の口に育つ玉（$82:C460。検証 504.2）：大きさ 6 つ（表 $83:AF02、駒の大きさ $83:AF0E）× 時計の 2 f ごとの色と返し 4 つ（表 $83:AF1A）を、32×32 のコマで大きさの順に
+    r = open(ROM['v'], 'rb').read(); T, Z, C = (struct.unpack_from('<%dH' % n, r, 3 * 0x8000 + a) for a, n in ((0x2F02, 6), (0x2F0E, 6), (0x2F1A, 4))); ball = []
+    for t, z in zip(T, Z):
+        for c in C: n = 2 if z & 1 else 4; im = Image.new('RGBA', (32, 32)); im.paste(one(Q, t | c, n), (16 - 4 * n, 16 - 4 * n)); ball.append(im)
+    strip('v3ball', ball)
+    #  場面 14 の部品（$82:DAD7。検証 504.2）：16 向き（表 $83:C7AC、0 が真上で時計回り）。絵は、部品が出てから VRAM に入る
+    T = struct.unpack_from('<16H', r, 3 * 0x8000 + 0x47AC); e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc14_play.bin'), 'rb').read()); [e.step([]) for _ in range(400)]; Q = parse2(e.save()); strip('v14part_dir', [one(Q, T[(8 - i) % 16]) for i in range(16)])
     T = struct.unpack_from('<16H', open(ROM['v'], 'rb').read(), 3 * 0x8000 + (0xA88A & 0x7FFF))   # 場面 8 の砲の砲身（$82:BAE4、試作 528）：16 向き、0 が真上で時計回り。場面の始めは暗いので、色が明るくなるまで進める
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc08_play.bin'), 'rb').read()); [e.step([]) for _ in range(150)]; Q = parse2(e.save()); strip('v8bar_dir', [one(Q, T[(8 - i) % 16]) for i in range(16)]); strip('v8cloud', [cloud7(Q)])
     #  箱の中身（$82:E0FC：語は表 $83:CDD9 と、武器 0x30A6。時計の 4 f ごとに色の組を替える。試作 427）
