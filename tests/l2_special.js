@@ -23,4 +23,12 @@ const A = m => ({ aimX: m.x + 100, aimY: m.y });
 { const v = S.newWorld().m, l = S.newWorld(S.PSETS.leynos).m; say(v.P.fuelHot === 0 && l.P.fuelHot === 0 && l.P.fuelT === v.P.fuelT && v.P.fuelT === 101 / 60 && v.P.fuelRe === 0, 'ヴァルケン・レイノスの噴射は原作の値（101 フレーム、着地で満タン、過熱なし。検証 304）'); }
 // 5. 会心のあとは 112 f 待つ
 { const { w, m } = mk('MG-120'); w.ghost = 0; const t = c => { m.hp = 400 * w.dmgJ; w.hurtF = S.clockOf(w); w.hurtCrit = c; const h = m.hp; let n = 0; while (m.hp <= h && n < 200) { frame(w, {}); n++; } return n; }, a = t(false), b = t(true); say(a >= 63 && a <= 69 && b >= 111 && b <= 117, '耐久が戻り始めるまで：ふつう ' + a + ' f・会心 ' + b + ' f（原作 67・115）'); }
+// 6. G-SONIC・G-SHOT・G-CANNON（試作 446。原作：romtools/scratch/verify/l2gguns.py・解析 49）
+{ const put = (w, x, y) => { const e = { type: 'l2fly', ext: 1, h: 'x', par: 0, hp: 99999, hp0: 99999, hb: S.pxBoxes([8 * PX, 8 * PX], 1), x, y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0 }; w.enemies.push(e); return e; };
+  { const { w, m } = mk('G-SONIC'), t = []; for (let f = 0; f < 60; f++) { const o = new Set(w.shots); frame(w, Object.assign({ fire: f < 2 || f >= 20 }, A(m))); if (w.shots.some(b => b.own && !o.has(b))) t.push(f); }
+    say(t.length === 2 && Math.abs(t[0] - 18) <= 1 && Math.abs(t[1] - t[0] - 35) <= 1, 'G-SONIC：2 f 押すと ' + t[0] + ' f 目に出て、次は ' + (t[1] - t[0]) + ' f あと（原作 18・35）'); }
+  { const { w, m } = mk('G-SONIC'), F = S.frame(m), y = F.muz[1], x = F.muz[0], near = put(w, x + 24 * PX, y + 26 * PX), a = put(w, x + 60 * PX, y), b = put(w, x + 110 * PX, y), far = put(w, x + 170 * PX, y + 30 * PX), out = put(w, x + 170 * PX, y - 44 * PX); let n = 0;
+    for (let f = 0; f < 45; f++) { frame(w, Object.assign({ fire: f < 2 }, A(m))); } const hit = e => e.hp < 99999; say(hit(a) && hit(b) && hit(far) && !hit(near) && !hit(out), 'G-SONIC：敵 2 体を突き抜け、遠いほど縦に広がる（26 px 上は近くで ' + hit(near) + '、30 px 上は遠くで ' + hit(far) + '、44 px 下は ' + hit(out) + '）'); }
+  { const { w, m } = mk('G-CANNON'), F = S.frame(m), e = put(w, F.muz[0] + 30 * PX, F.muz[1]), h = e.hp; let n = 0, d = 0; for (let f = 0; f < 20; f++) { const c = e.hp, o = w.shots.length; frame(w, Object.assign({ fire: f < 2 }, A(m))); n = Math.max(n, w.shots.filter(q => q.own).length); if (e.hp < c) d++; }
+    say(n >= 12 && d === 1, 'G-CANNON：1 回に ' + n + ' 粒ほど出て、傷は ' + d + ' 回（原作 16 粒・1 回）'); } }
 process.exit(bad ? 1 : 0);
