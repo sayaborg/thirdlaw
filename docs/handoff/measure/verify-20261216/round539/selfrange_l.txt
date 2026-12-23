@@ -1,0 +1,51 @@
+224A (2232 文書無い) 横 bsr.w $77f4 | cmpi.w #9284, (a0) | beq.b $228c
+23AE (23A6 文書無い) 横 cmpi.w #26, d0 | blt.b $23d0 | cmpi.w #299, d0 | bge.b $23dc
+23BE (23A6 文書無い) 縦 cmpi.w #21, d0 | blt.b $23e8 | cmpi.w #167, d0 | bge.b $23f0 | bra.b $23fa | bra.b $23be
+3200 (31F6) 横 beq.b $3242 | addi.l #512, $1e(a6) | cmpi.l #$18000, $1e(a6) | bmi.b $322a
+36AA (3620) 横 bmi.b $36be | cmpi.w #352, d0 | bmi.b $36be | bra.b $36ca | cmpi.w #-64, d0 | bpl.b $36ca
+36D2 (3620) 横 bpl.b $36dc | cmpi.w #56, d0 | bpl.b $36ec | bra.b $3704
+3738 (3620) 横 bmi.b $3746 | cmpi.w #352, d0 | bpl.w $3736
+3746 (3620) 縦 bmi.b $3736 | cmpi.w #352, d0 | bpl.w $3736 | bsr.w $3796 | bsr.w $37b4 | bsr.w $3776
+387C (3804) 横 bmi.b $3890 | cmpi.w #352, d0 | bmi.b $3890 | bra.b $389c | cmpi.w #-64, d0 | bpl.b $389c
+38D2 (3804) 横 bmi.b $38e6 | cmpi.w #352, d0 | bmi.b $38e6 | bra.b $38f2 | cmpi.w #-64, d0 | bpl.b $38f2
+3D5E (3CFA) 横 cmpi.w #1994, d1 | bpl.b $3d72 | bra.w $3d7c | cmpi.w #2416, d1 | bmi.b $3d7c
+3DC0 (3D7E) 横 bmi.b $3dcc | cmpi.w #352, d0 | bpl.b $3dd0 | bsr.w $1a76
+3DF4 (3DE6) 横 bne.b $3e0a | cmpi.w #144, d0 | bpl.w $3ea8 | cmpi.b #40, $2a(a6) | bne.b $3e7a
+3EBE (3DE6) 横 bmi.b $3ecc | cmpi.w #352, d0 | bpl.w $3ed0 | bsr.w $1ada
+3F98 (3F76) 横 cmpi.w #64, $18(a6) | bne.b $3fe0 | cmpi.l #$10294, $ffff8000.l | beq.b $3fe0
+4298 (4298) 横 cmpi.w #-32, d0 | blt.w $4330 | cmpi.w #352, d0 | bge.w $4330
+437E (4332) 横 cmpi.w #-32, d0 | blt.w $43a2 | cmpi.w #352, d0 | bge.w $43a2 | bsr.w $1ad0 | bsr.w $1ada
+43C6 (43A4) 横 cmpi.w #$a, $2a(a6) | bne.b $440e | cmpi.l #$10294, $ffff8000.l | beq.b $440e
+45BA (4514) 横 cmp.w $b03c.w, d0 | bmi.b $4602 | cmpi.l #$10294, $ffff8000.l | beq.b $4602
+4726 (46FA) 縦 add.w $f098.w, d1 | cmpi.w #648, d1 | bmi.b $477a | cmpi.l #$10294, $ffff8000.l | beq.b $4774
+48F4 (48F4 文書無い) 横 bmi.b $4932 | cmpi.w #352, d2 | bpl.b $4932
+4900 (48F4 文書無い) 縦 bmi.b $4932 | cmpi.w #190, d1 | bpl.b $4932 | beq.b $491c | addi.w #$9, d2
+4ABE (4AB6) 縦 cmpi.w #64, d0 | beq.b $4b20 | bgt.b $4ade | cmpi.l #-16384, $22(a6) | bgt.b $4b20 | addi.l #576, $22(a6) | bra.b $4b20 | subi.l #288, $22(a6)
+4B20 (4AB6) 横 cmpi.w #128, d0 | beq.b $4b44 | bgt.b $4b36 | addi.l #464, $1e(a6) | bra.b $4b44 | bmi.b $4b44 | subi.l #576, $1e(a6)
+5020 (4FCE) 縦 beq.b $503a | cmpi.w #3584, $28(a6) | bmi.b $5082
+50D2 (50B8) 縦 cmpi.w #64, $8(a6) | bpl.b $50e4 | bpl.b $5124 | beq.b $50f4 | addi.w #$9, d2
+5240 (5240) 横 cmpi.w #272, $c(a6) | bpl.b $529e | cmpi.l #$10294, $ffff8000.l
+5370 (5368) 縦 bsr.w $19c8 | bne.w $5384 | cmpi.w #512, $1a(a6) | bmi.b $538a | bra.b $53a8
+567E (567E) 横 cmpi.w #-32, d0 | blt.b $567a | cmpi.w #352, d0 | bge.b $567a
+568E (567E) 縦 cmpi.w #-32, d0 | blt.b $567a | cmpi.w #208, d0 | bge.b $567a | beq.b $56aa
+5A0C (5A0C) 横 cmpi.w #-32, d0 | blt.b $5a30 | cmpi.w #352, d0 | bge.b $5a30
+5A1C (5A0C) 縦 cmpi.w #-32, d0 | blt.b $5a30 | cmpi.w #208, d0 | bge.b $5a30
+5C4A (5B0E) 縦 cmpi.w #64, d0 | beq.b $5c76 | bgt.b $5c60 | addi.l #112, $22(a6) | bra.b $5c76 | subi.l #32, $22(a6) | bmi.b $5c76
+60FA (60D0) 縦 cmpi.w #256, $8(a6) | bmi.b $6144 | cmpi.l #$10294, $ffff8000.l | beq.b $6142
+615E (6148) 縦 cmpi.w #-128, d0 | blt.b $6146 | cmpi.w #304, d0 | bge.b $6146
+66A4 (669C) 横 bmi.w $678a | cmpi.w #368, d6 | bpl.w $678a
+66B4 (669C) 縦 bmi.w $678a | cmpi.w #384, d7 | bpl.w $678a | bsr.w $5ebe | bne.b $66e8
+6CD2 (6CD2) 横 cmpi.w #-96, d0 | blt.b $6d0a | cmpi.w #416, d0 | bge.b $6d0a
+6CE2 (6CD2) 縦 cmpi.w #-48, d1 | blt.b $6d0a | cmpi.w #224, d1 | bge.b $6d0a | subi.w #96, d0 | subi.w #48, d1
+7100 (70E8) 横 cmpi.b #$4, d0 | bmi.b $712e | cmpi.b #$8, d0 | bmi.b $7146 | cmpi.b #$c, d0 | bmi.w $71a6
+74A4 (749C) 横 cmpi.w #-32, d0 | blt.b $74ce | cmpi.w #352, d0 | bge.b $74ce
+74BC (749C) 縦 cmpi.w #-32, d0 | blt.b $74ce | cmpi.w #208, d0 | bge.b $74ce
+79C8 (79B8) 横 cmpi.w #-32, d0 | blt.b $7a06 | bne.w $7a02
+B17C (B15A) 縦 cmpi.w #113, d0 | bgt.b $b1ec | cmpi.w #-16, d1 | blt.b $b1ec | subi.w #73, d0
+B298 (B27E) 縦 cmpi.w #113, d0 | bgt.b $b30c
+B59A (B518) 縦 bpl.b $b5a6 | bpl.b $b5ae | cmpi.w #64, d1 | bpl.w $b63e
+BBC4 (BBC4) 横 cmpi.w #-48, d0 | blt.b $bc26 | cmpi.w #368, d0 | bge.b $bc26
+BBD4 (BBC4) 縦 cmpi.w #-288, d0 | blt.b $bc26 | cmpi.w #464, d0 | bge.b $bc26
+BC5A (BC54) 横 cmpi.w #-32, d0 | blt.b $bc7e | cmpi.w #352, d0 | bge.b $bc7e
+BC6A (BC54) 縦 cmpi.w #-32, d0 | blt.b $bc7e | cmpi.w #208, d0 | bge.b $bc7e
+50
