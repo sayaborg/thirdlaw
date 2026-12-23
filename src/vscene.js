@@ -839,7 +839,7 @@ const VS = (function () {
     burn: { y: 456, dmg: 12 },   // 噴射の炎：自機の中心が root からこれより下なら傷（傷を受けない間 25 f があるので、効くのは 25 f に 1 回。実）。頭の右の箱（$82 の [224, 32, 360, 128]）は、体の向こうで自機が入れないので入れていない
     // 口（芯）$84:D35C：下の砲と胸の部品の両方が壊れてから。wait：閉じて待つ［最小, 乱数の幅］、slide：前へ出る f（1 f に右 1・上 1 px）、open：開いて止まる f。芯が傷を受けるのは slide と open の間だけ
     mouth: { wait: [120, 256], slide: 24, open: 180 },
-    // 光線 $84:D451：出る所 at（芯から）、aim：ねらう f（16 向き）、hold：伸びの数え（残り）がこれ以上なら速さ ＋up、下なら −down、1 節 ＝ unit、当たると速さ hit。step：向きごとの 1 節 [横, 縦]（$83:CCE0・CD00）
+    // 光線 $84:D451：出る所 at（芯から）、aim：ねらう f（32 向きに丸めてから、1 つおきの 16 向きへ切り捨てる。$84:D480。プ）、hold：伸びの数え（残り）がこれ以上なら速さ ＋up、下なら −down、1 節 ＝ unit、当たると速さ hit。step：向きごとの 1 節 [横, 縦]（$83:CCE0・CD00）
     beam: { at: [-16, 27], aim: 16, hold: 64, up: 12, down: 18, unit: 1024, hit: -249, dmg: 32, half: 5, step: [[0, -16], [7, -14], [8, -8], [14, -7], [16, 0], [14, 7], [8, 8], [7, 14], [0, 16], [-7, 14], [-8, 8], [-14, 7], [-16, 0], [-14, -7], [-8, -8], [-7, -14]] },
     // 砲 $82:DE21：向きは 1 f に 1/256 回り、下（128）から左上（240）まで。muz：向き（16 ごと）の砲口。at：初めの待ち、gap：間（5 発目のあと初めへ）
     shot: { from: 128, to: 240, muz: [[0, 36], [-20, 32], [-26, 26], [-35, 16], [-38, 0], [-35, -16], [-26, -26], [-20, -32]], at: 272, gap: [12, 12, 12, 12, 112], v: 3.5, dmg: 20 }, late: 120,
@@ -853,7 +853,7 @@ const VS = (function () {
       s.bound = [0, G17.lift.floor[1], G17.bound[2], null];   /* 上がり始めるまでは、左の入口（地図の左の端）から床の端まで【案】（走って入ってきた勢いで、穴へ落ちないように） */ s.pic17 = pic; pic('body', 'body', [0, 0]);
       s.foot = P('body', 'none', 3000, B17.foot, at(G17.foot)); s.lock = P('body', 'none', 3200, B17.lock, at(G17.lock));   // この 2 つの絵は体の絵の一部（壊れたら broke の絵を重ねる）
       s.jnt = pic('joint', 'joint2', [0, 0]); s.gun = P('gun', 'gun1', 3000, B17.gun, { ...at(G17.gun), a: 144, k: 0, cd: G17.shot.at }); s.dome = pic('dome', 'dome', G17.gun);
-      s.core = P('head', 'head', 4800, B17.core, { ...at(G17.core), pts: 5000 /* $83:C94A。ほかの部品は 1000（$83:C965〜C9EF） */, col: '#d0a040', ph: 0 }); s.core.keep = s.core.hp; s.arm = P('arm', 'arm0', 3200, B17.arm, { ...at(G17.arm.wait), ph: 0, t: 112 + Math.floor(A.rnd(s) * 256), tilt: 0 });
+      s.core = P('head', 'head', 4800, B17.core, { ...at(G17.core), pts: 5000 /* $83:C94A。ほかの部品は 1000（$83:C965〜C9EF） */, col: '#d0a040', ph: 0 }); s.core.keep = s.core.hp; s.core.fell = 'v17core'; s.arm = P('arm', 'arm0', 3200, B17.arm, { ...at(G17.arm.wait), ph: 0, t: 112 + Math.floor(A.rnd(s) * 256), tilt: 0 });
       s.low = 0; s.fly88 = 0; s.lim = [0, s.vw, ...G17.view]; s.lim[3] = s.H; say(s, '最終機動兵器。芯を壊せ', 5); },
     tick(s, w) { const m = w.m, [rx, ry] = G17.root, K = G17, live = e => e.hp > 0, off = (e, dx, dy) => { e.x += dx * PX; e.y -= dy * PX; };
       if (s.lim[0] < K.pan) { s.lim[0]++; s.lim[1]++; }
@@ -863,10 +863,10 @@ const VS = (function () {
       if (!live(s.lock) && !s.lock.gone) { s.lock.gone = 1; s.low++; s.pic17('body', 'lock', [0, 0], { artOff: K.broke.lock }); s.song = 'v_sc04'; }   // 曲 $10 を頭から（場面 4 と同じ曲。$82:DEFD。検証 401.4。プ）
       if (!live(s.foot) && !s.foot.gone) { s.foot.gone = 1; s.pic17('body', 'foot', [0, 0], { artOff: K.broke.foot }); }
       const wait = !s.lift && T.talking(s);   // 始めの会話の間は、巨人は動かない（原作は会話の間すべて止まる。試作は止めない決定なので、攻撃の数えだけを待たせる【案】）
-      if (live(s.core) && !wait) { if (!s.low) s.lock.hp = s.lock.hp && s.lock.hp0; arm17(s, w); gun17(s, w); core17(s, w); fly17(s, w); }
+      if (!wait) arm17(s, w); if (live(s.core) && !wait) { if (!s.low) s.lock.hp = s.lock.hp && s.lock.hp0; gun17(s, w); core17(s, w); fly17(s, w); }
       if (m.hp > 0 && s.my(m.y) >= ry + K.burn.y) A.hurt(w, K.burn.dmg);
       for (const [e, dn] of [[s.gun, 1], [s.foot, 0]]) if (live(e)) { const b = e === s.gun ? at17(e, B17.gunTouch) : at17(e, B17.foot); if (A.touchMe(w, b)) { A.knockMe(w, b, -1, 0, 2 * VPF); if (dn) A.knockMe(w, b, 0, -1, 2 * VPF); } }   // 触れると左へ 2 px／f、砲は下へも 2 px／f（$82:DE9B・$82:DE21。解析 28）
-      if (!live(s.core) && !s.result) { s.result = 'win'; s.endT = 0; s.beam = null; w.deco = []; for (const e of [s.arm, s.gun, s.dome, s.foot, s.lock, s.jnt]) e.hp = 0; say(s, '最終機動兵器を倒した', 5, 'A268'); }
+      if (!live(s.core) && !s.result) { s.result = 'win'; s.endT = 0; s.beam = null; w.deco = []; s.pic17('head', 'head', [s.mx(s.core.x) - rx, s.my(s.core.y) - ry]); A.blastAdd(w, 'v17burn', s.X(rx), s.Y(ry)); /* 体と腕と頭は、終わりまで残って燃える（$82:DE16・$82:DCD1。プ＋実） */ say(s, '最終機動兵器を倒した', 5, 'A268'); }
       w.enemies = w.enemies.filter(live);
       if (s.result && ++s.endT === 256) { s.ending = GOALS.every(k => w.carry.won[k]) ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（普通）：燃える街をひとりで見ている', 600, s.ending === 'both' ? 'A3A6' : 'A5BD'); } },   // 結末の語り（場面 19 は $85:A3A6、場面 18 は $85:A5BD。中身から決めた。解析 50）
     status(s) { return s.core.hp > 0 ? '　芯の耐久 ' + A.hpText(s.core) + (s.core.ph === 2 ? '（口が開いている）' : s.low < 2 ? '（腹の砲、胸の部品の順に壊すと、口が開く）' : '（口が開くのを待て）') : s.ending ? '　おわり' : ''; } };
@@ -874,7 +874,8 @@ const VS = (function () {
   // 縦穴：場面を巨人といっしょに上がる目で見る。始めの会話が終わると上がり始め、床は落ちていくように遠ざかる。速めている間は、その分だけ重さが増す（ものさしが速まるので）
   function lift17(s, w) { const L = G17.lift, m = w.m; if (!s.lift) { if (s.f < L.after || T.talking(s) || w.enter) return; s.lift = { e: 0, v: 0, loop: L.loop }; w.fly = 1; s.bound = G17.bound;
       s.terrain(L.walls); const [x0, x1, y0, y1] = L.floor; s.floor = [s.X(x0), s.X(x1), s.Y(y0), s.Y(y1), 0]; s.floor[7] = [0, 0]; s.put(s.floor); }
-    const q = s.lift, a = L.acc * A.G0 / PX / FPS / FPS, v = Math.min(L.v, q.v + a); if (v !== q.v || q.v === L.v) A.setGravity(A.G0 * (v < L.v ? 1 + L.acc : 1)); q.v = v; q.e += v;
+    // 上がる力 k（重力の倍率）：速めている間は acc、速さが L.v に着いたら 0、芯が壊れたら力が切れて −1（重さの無い落下。原作も同じ時から上がる速さが減り、152 f で下がり始める。減り方は本物の重力の 1.8 倍なので、写さない）
+    const q = s.lift, g = A.G0 / PX / FPS / FPS, k = s.result ? -1 : q.v < L.v ? L.acc : 0; A.setGravity(A.G0 * (1 + k)); q.v = Math.min(L.v, q.v + k * g); q.e += q.v; const v = q.v;
     s.lim[3] = Math.min(G17.view[1], s.H + q.e);
     if (s.floor) { s.floor[2] -= v * PX; s.floor[3] -= v * PX; s.floor[7][1] = -v * VPF; if (s.my(s.floor[2]) > G17.view[1] + s.vh) { s.drop(s.floor); s.floor = null; } } }
   // 腕 $82:DD1D（$84:D1CE。解析 31）：待つ（112〜367 f の乱数）→ 構え 96 f → 突き 176 f（そのときの自機の高さで、画面の左の端へ）。当たると傷 16・左へ 4 px／f、そのあと 288 f 待つ。
@@ -899,7 +900,7 @@ const VS = (function () {
     else { slide(-1); if (--e.t <= 0) { e.ph = 0; s.fly88 = 1; } } }
   // 光線：ねらう間は光の玉だけ。そのあと向きは変えず、伸びて縮む。地形で止まる（火花）。当たると縮んで、また伸びる
   function beam17(s, w) { const m = w.m, B = G17.beam, q = s.beam, e = s.core, x0 = s.mx(e.x) + B.at[0], y0 = s.my(e.y) + B.at[1], n = G17.mouth.open - e.t, put = (name, k, x, y) => w.deco.push(mk('v17beam', 1, [4, 4], { vart: 'v17' + name + k, artOff: G17.off[name], x: s.X(x), y: s.Y(y), ly: 1, col: '#e0e060' })); w.deco = [];
-    if (n < B.aim) q.d = Math.round(Math.atan2(s.mx(m.x) - x0, y0 - s.my(m.y)) * 8 / Math.PI) & 15; put('glow', n & 1, x0, y0); if (n < B.aim) return;
+    const dx0 = s.mx(m.x) - x0, dy0 = y0 - s.my(m.y); if (n < B.aim && VM.sees8(dx0, dy0)) q.d = VM.dir32(dx0, dy0) >> 4; put('glow', n & 1, x0, y0); if (n < B.aim) return;
     q.v += e.t >= B.hold ? B.up : -B.down; q.L = Math.max(0, q.L + q.v); const [dx, dy] = B.step[q.d & 15], at = []; for (let i = 0; i < Math.floor(q.L / B.unit); i++) { const x = x0 + dx * i, y = y0 + dy * i; if (A.solidAt(s.X(x), s.Y(y))) { m.ev.push(['spark', s.X(x), s.Y(y)]); q.L = i * B.unit; break; } if (y > G17.view[1] || y < G17.view[0]) { q.L = i * B.unit; break; } at.push([x, y]); }
     at.forEach(([x, y], i) => put(i && i < at.length - 1 ? 'mid' : 'cap', i ? i < at.length - 1 ? q.d & 7 : q.d + 8 & 15 : q.d & 15, x, y));
     if (at.length && A.struck(w, at.map(([x, y]) => [s.X(x - B.half), s.Y(y + B.half), s.X(x + B.half), s.Y(y - B.half)]), { dmg: B.dmg }) === m) q.v = B.hit; }
