@@ -509,7 +509,7 @@ const KINDS = {
   suit: { form: 'mech', hp: 160, pilot: suitPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], barY: 56 },
   walker: { form: 'mech', hp: 80, pilot: walkerPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], shield: [13 * PXM, 31 * PXM, 12 * PXM, 44 * PXM], barY: 56 },   // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える
   saucer: { form: 'body', step: stepSaucer, box: pxBox([-16, 32, -16, 32], PXM), barY: 10, v: pxf(1.5, PXM), turn: 3.0, gap: 140, arc: [0x30, 0xCF], len: 0x20, shot: 5, dmg: 6 },   // 円盤（種類 18）：1.5 px/フレーム、140 フレームごとに撃つ（旋回の速さ 3 rad/秒は原作の軌道の半径 約30 px から逆算）。弾 2.5 px/フレーム・威力 6 は原作
-  box: { form: 'terrain', step: stepItemBox, box: pxBox([-10, 20, -10, 20], PXM, 9), item: true, fell: 'one' /* $82:E0CB。検証 518.2 */, barY: 12 },   // 置き場は原作の位置から 9 px 下（stage1・2・3、vscene の itemBox）
+  box: { form: 'terrain', step: stepItemBox, box: pxBox([-10, 20, -10, 20], PXM, 9), gives: en => [boxKind(en.sub == null ? 2 : en.sub)], fell: 'one' /* $82:E0CB。検証 518.2 */, barY: 12 },   // 置き場は原作の位置から 9 px 下（stage1・2・3、vscene の itemBox）
   _: { form: 'terrain', step: stepTurret, box: pxBox([-24, 48, -24, 48], PXM), barY: 0, shot: 5, dmg: 14, hp: 72 },   // 固定砲台：間隔・向きの範囲は置き場の副番号ごと（GUN0A）。弾 2.5 px/フレーム、耐久力 72 は原作のプログラムから。弾の傷 14 は原作の実測（設計の見直し 13）
 };   // 前の注「箱は【仮】ステージ1 の頃の値、原作の表では未確認」は、検証 190 で円盤・箱・砲台を原作の表にした
 const kindOf = en => KINDS[en.type] || KINDS._;
@@ -584,12 +584,13 @@ const vKind = k => ({ pts: VPTS[k] || 0, kc: VCOUNT.has(k) ? 1 : 0 });
 // 倒した数で落ちる箱（検証 362.1。プ $84:D53E ＋実）。w.drops：{ rows: 面の表の欄 drops の行 [何機ごと, 中身], loop：終わりまで行くと始めの行へ戻る }。i は今の行、n はこの行で倒した数。やり直しと次の場面では世界ごと新しくなる（原作も場面の始めに入れ直す）
 function dropCount(w, en) { const D = w.drops; if (!D || D.i >= D.rows.length || ++D.n < D.rows[D.i][0]) return; putItem(w, en.x, en.y - ITEM.foot, D.rows[D.i][1]); D.n = 0; if (++D.i >= D.rows.length && D.loop) D.i = 0; }
 // 箱の中身（$84:D5A2 → $82:E0FC。プ＋実）：重さのある所では上へ v px／f で跳ね、床に落ちて止まる（着くと時間を数え直す）。無重力では出た所にいる。空の動きは原作と同じ高さになる速さ（airK）。置いた箱を壊した時も同じ
+//  落とす物は、欄 gives［中身, 出るまでの f］（物の欄か、種類の表 KINDS の欄 ＝ 箱）を持つ。倒した時に必ず 1 つ出す（検証 520.1。プ＋実）
 //  y は箱の足もと。foot：中心から足もとまで（箱は ±10 px）。life：消えるまでの f
 const ITEM = { v: 3, g: 0x2600 / 65536, foot: 10 * PXM, life: 320 };
-function putItem(w, x, y, kind) { w.items.push({ x, y, kind, t: 0, vy: G > 0 ? pxf(ITEM.v, PXM) * airK(ITEM.g, PXM) : null }); }
+function putItem(w, x, y, kind, wait = 0) { w.items.push({ x, y, kind, t: -wait / 60, vy: G > 0 ? pxf(ITEM.v, PXM) * airK(ITEM.g, PXM) : null }); }
 //  itemOn：見えているか。128 f を過ぎると 4 f おきに 4 f だけ見える。見えていない間と、上へ跳ねている間は取れない（$82:E11B〜E13E。検証 322.4。プ。試作 427）
-const itemOn = it => { const f = Math.floor(it.t * 60 + 1e-6); return f < 128 || !!(f & 4); };
-function stepItem(it, dt) { it.t += dt; if (it.vy == null) return; const y0 = it.y; it.vy -= G * dt; it.y += it.vy * dt; const g = groundAt(it.x, y0 + 0.01); if (it.vy < 0 && it.y <= g) { it.y = g; it.vy = null; it.t = 0; } }
+const itemOn = it => { const f = Math.floor(it.t * 60 + 1e-6); return f >= 0 && (f < 128 || !!(f & 4)); };
+function stepItem(it, dt) { it.t += dt; if (it.vy == null || it.t < 0) return; const y0 = it.y; it.vy -= G * dt; it.y += it.vy * dt; const g = groundAt(it.x, y0 + 0.01); if (it.vy < 0 && it.y <= g) { it.y = g; it.vy = null; it.t = 0; } }
 function gain(w, n) { if (GAME_U[w.game].score) w.carry.score += n; }   // 作品の欄 score：点を carry に貯める作品（レイノス2 の点は任務ごとの EP で、係が倒れた物をまとめて数える）
 //  brk：倒れると地図が書きかわる物の、書きかえの仕事（field.js の breakMap。試作 443）
 //  onFell：倒れた時に物がすること（部品や中の物を放す。物の欄。試作 382）
@@ -597,7 +598,7 @@ function gain(w, n) { if (GAME_U[w.game].score) w.carry.score += n; }   // 作�
 // after（検証 360.2・361・149.1。プ＋実。試作 385）：耐久が尽きても、その場で消えない物の欄 { quiet, go }。耐久を満タンに戻し、爆発と得点のあと go(w, 物) で次の段へ移す。quiet：爆発も得点も無い。go が無ければそのまま動き続ける
 //  段の中身はその物の動きが持つ：戻る（ヴァルケン場面 5 の敵・ステージ1 の砲台）、去る（場面 6 の一騎打ち）、残骸として落ちる（種類 64）
 function felled(w, en) { if (en.hp > 0) return; const R = en.after; if (R) en.hp = en.hp0; if (!R || !R.quiet) fellShow(w, en); if (en.brk) w.st.breakMap(en.brk); if (R && R.go) R.go(w, en); }
-function fellShow(w, en) { if (!(en.stages && en.stages.length)) { if (en.pts) gain(w, en.pts); if (en.kc) dropCount(w, en); if (!en.ally) w.downs++; } if (en.onFell) en.onFell(w, en); const k = kindOf(en); if (k.item) { putItem(w, en.x, en.y, boxKind(en.sub == null ? 2 : en.sub)); } const U = GAME_U[w.game]; if (bang(w, en, en.fell) && U.stay && en.hp <= 0) stayBody(w, en, U.stay); }
+function fellShow(w, en) { if (!(en.stages && en.stages.length)) { if (en.pts) gain(w, en.pts); if (en.kc) dropCount(w, en); if (!en.ally) w.downs++; } if (en.onFell) en.onFell(w, en); const k = kindOf(en), it = en.gives || k.gives && k.gives(en); if (it) putItem(w, en.x, en.y, ...it); const U = GAME_U[w.game]; if (bang(w, en, en.fell) && U.stay && en.hp <= 0) stayBody(w, en, U.stay); }
 // 物 en の爆発を出す。f：形（BLAST・BLASTS の行の名前）。無ければ種類の表 KINDS の fell、それも無ければ作品のふつうの形。null は出さない
 function bang(w, en, f) { const k = kindOf(en), U = GAME_U[w.game]; if (f === undefined) f = k.fell !== undefined ? k.fell : U && U.fell; if (f) blastAdd(w, f, en.x, en.y + (k.form === 'mech' ? 4 : 0), { vx0: velOf(w, en)[0] / (60 * U.px) }); return !!f; }
 // 自機に触れて（または地図の決まりで）壊れて消える：撃って倒したのではないので、得点も倒した数も入らない。形は欄 rammed（無ければ、倒れた時の fell）。原作で、触れた時も倒れた時と同じ道を通る物は、これではなく felled（検証 518.3。プ）
@@ -642,7 +643,7 @@ function shotDmg(s, row) { if (s.pw) return armDmg(s.pw[shotStage(s)], s.pt || 0
 //   v（ヴァルケンのミサイル L2・L3。検証 320.2。プ $82:97BD）：近い順でなく、発ごとの順ぐり（s.k 発目は、縦横とも reach px の中にいる敵を並び順に数えた k 番目）。その敵がいなくなるまで替えない
 const SEEK = { l2: { jit: 128 }, v: { ring: 1, reach: 255 } };
 function seekOf(w, s) { if (!s.own) return w.m; if (s.seek && s.tgt && s.tgt.hp > 0 && w.enemies.includes(s.tgt)) return s.tgt;
-  const ok = en => en.hp > 0 && !en.ally && !en.inv && !isAfar(en) && !kindOf(en).item && !(s.seek && w.sight && !w.sight(en));
+  const ok = en => en.hp > 0 && !en.ally && !en.inv && !isAfar(en) && !kindOf(en).gives && !(s.seek && w.sight && !w.sight(en));
   if (s.seek && s.seek.ring) { const R = s.seek.reach * PXM, q = w.enemies.filter(en => ok(en) && Math.abs(en.x - s.x) <= R && Math.abs(en.y - s.y) <= R); return (s.tgt = q.length ? q[s.k % q.length] : null); }
   const J = s.seek ? s.seek.jit * L2_PX : 0, j = () => J ? (rnd(w) * 2 - 1) * J : 0; let best = null, bd = Infinity;
   for (const en of w.enemies) { if (!ok(en)) continue; const d = Math.hypot(en.x - s.x + j(), en.y - s.y + j()); if (d < bd) { bd = d; best = en; } }
@@ -669,16 +670,18 @@ const LYBL = { r: 0, beat: 8, n: 4, every: 16, one: 1, all: 1, g: 0x1587 / 65536
 const VDIE = { r: 0, beat: 1, n: 36, every: 0, px: PXM, d: () => ({ wd: 0 }) };
 //  se：その爆発の音の番号（作品ごとの原作の番号。無ければ作品の爆発の音。検証 401.3。プ）
 const BLAST = { s: { ...L2BL, r: 16, n: 23, art: 'l2ring', se: '05' }, b: { ...L2BL, r: 24, n: 35, art: 'l2ring3', se: '07' }, ms: { r: 48, beat: 2, n: 31, every: 2, box: 1, art: 'vcloud', px: PXM, d: () => ({ wd: 2 }) },
-  one: VDIE, v8: { ...VDIE, art: 'vcloud', se: '69' }, v1: { ...VDIE, se: '69' }, v29: { ...VDIE, se: '29' }, v53: { ...VDIE, se: '53' }, vmute: { ...VDIE, se: '' }, l2b: { ...VDIE, se: '08' }, ly16: LYBL, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] },
+  one: VDIE, v8: { ...VDIE, art: 'vcloud', se: '69' }, v1: { ...VDIE, se: '69' }, v29: { ...VDIE, se: '29' }, v53: { ...VDIE, se: '53' }, vmute: { ...VDIE, se: '' }, vfly: { ...VDIE, se: '', g: 0x2600 / 65536 }, l2b: { ...VDIE, se: '08' }, ly16: LYBL, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] },
   lplume: { ...VDIE, n: 56, px: LY_PX, ax: -0.25, art: 'lplume' } };
 //  組：[行, 横のずれ, 縦のずれ, 横の速さ, 縦の速さ, 遅れ f, 散らばる幅 横, 縦]（px・px／f。上が＋。横のずれは飛んで来た向きが＋。散らばる幅：ずれに 0〜幅 の乱数を足す）の並び
 //   l2die：強い相手と味方が倒れたあと、その場で 180 f のあいだ 16 f ごとに 1 つ（$06034EFC。検証 402.1。プ、r2 は実も）。run10：場面 10 の走る物が燃え尽きるまで 8 f ごとに 12 個（表 $83:B849。検証 402.2。プ＋実）
 //   lygl：GL・MGL の地形（1 f に 1 つ、16 px おきに先へ。検証 321.3。プ＋実。原作は左へ撃つと 3 つ目が 1 つ目の所に戻る。速さを消したあとで向きを見る作りのためなので、左右を同じにした【案】）。ly1・lyw1：上へ跳ねる 1 つ（$7892・$78A8）
 //   ly3：$7834（番人の倒れる間、機雷に触れた時、破片を出す物は lyd といっしょに）。ly9：$5418（番人が倒れた時、運ぶ機体の残骸が地面に着いた時、横切る艦は lyd といっしょに。ly3 を 3 か所。物の ＋8 が縦、＋C が横）。lyd：$77F4（ふつうの敵を倒した時。倒した物の横の速さが加わる。8 回に 1 回は 3 つ目が ember）
+//   v4：$84:933F（その場の 1 つと、重さで落ちる炎 4 つ。速さは表 $83:89D8。プ）。v8x6：$84:927D（場面 4 の大型機。輪を 4 f おきに 6 回、±32 px の中）。v8gun：場面 8 の砲（輪 1 つのあと、その場に 8 f おきに 8 つ。音は輪だけ）。vburn：場面 8 の部品の段が替わった所（$82:FF1C。160 f、16 f おきに飛ぶ炎 1 つと、くじで輪 1 つ）。どれも検証 520.2（プ＋実）
 //   v32：砲台・隔壁・足場など、ヴァルケンの据えつけの物（$84:9466。検証 518.2。プ＋実）：32 f のあいだ、±32 px の中に 2 f に 1 つずつ 16 個。vspray：その並びを n 個（音は 2 個に 1 回）
 const vspray = n => [...Array(n)].map((_, i) => [i % 2 ? 'vmute' : 'v53', -32, -32, 0, 0, 2 * i, 64, 64]);
 const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]], BLASTS = { ly1: [['ly16', 0, 0, 0, 1.5]], lyw1: [['ly8', 0, 0, 0, 1.5]], l2big: [[0, 0], [-6, 5], [3, 6], [6, -3], [-5, -4]].map(q => ['l2b', ...q, 0, 0]), l2die: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => ['one', -16, 0, 0, 0, 16 * i, 32, 32]), run10: [...Array(12)].map((_, i) => ['one', 80, -95, 0, 0, 8 * (i + 1), 256, 128]), lygl: [0, 1, 2].map(i => ['ly8', 16 * i, 0, 0, 1.5, i]),
-  v17core: [...[...Array(9)].map((_, i) => ['v8', 0, 0, 0, 0, 8 * i]), ...vspray(60)], v32: vspray(16), v17burn: [...Array(320)].map((_, i) => ['vmute', 128, -303, 0, 0, i, 128, 256]),
+  v17core: [...[...Array(9)].map((_, i) => ['v8', 0, 0, 0, 0, 8 * i]), ...vspray(60)], v32: vspray(16), v4: [['v1', 0, 0, 0, 0], ...[[1.5, 3.988], [-0.738, 3.875], [3.141, 1.047], [-1.5, 1.063]].map(q => ['vfly', 0, 0, ...q])], v8x6: [0, 1, 2, 3, 4, 5].map(i => ['v8', -32, -32, 0, 0, 4 * i, 64, 64]), v8gun: ['v8', ...Array(8).fill('vmute')].map((q, i) => [q, 0, 0, 0, 0, 8 * i]),
+  vburn: w => [...Array(10)].flatMap((_, i, __, [a, b] = scatter(w)) => [['vmute', 0, 0, (a - 0.5) * 8, 0, 16 * i], ...(!i || b < 0.5 ? [['v8', 0, 0, 0, 0, 16 * i]] : [])]), v17burn: [...Array(320)].map((_, i) => ['vmute', 128, -303, 0, 0, i, 128, 256]),
   plume: w => { const r = rnd(w) * 32; return [['lplume', 16 + rnd(w) * 32, -r, -2.5, (16 - r) / 4]]; },
   ly3: LY3, ly9: [[50, 0], [-50, -8], [0, 8]].flatMap(o => LY3.map(q => [q[0], o[0], o[1], q[3], q[4]])), lyd: w => rnd(w) < 1 / 8 ? [...LY3.slice(0, 2), ['ember', 0, 0, ...EMBER[Math.floor(rnd(w) * 8)]]] : LY3 };
 const EMBER = [[2.12, -3.392], [3.913, -0.832], [2.828, 2.828], [1.539, 4.229], [-2.294, 3.277], [-3.759, 1.368], [-2.954, 0.521], [-2.294, 3.277]];   // 破片の速さ（表 $CA92。px／f。上が＋）
@@ -849,6 +852,7 @@ const L2SMOKE = { pic: 'l2smoke', vac: 'l2smokeb', r: 8, every: 7, on: [0, 4], l
 //  ヴァルケンの敵の弾と護衛の行は $83:9D02・9D14・A474・CD74・9CB2・A7B6（検証 504.2・505.3。数えは場面の時計）。護衛 v8esc は、時計 128 f のうち前の 64 f だけ引く
 const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }, v1aim: { pic: 'v1aimtail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }, mis7: { pic: 'vlaunch', r: 8, every: 8, on: 3, x: 10, vx: 1, life: 40, run: 0.5 }, v17gun: { pic: 'v17tail', r: 8, every: 16, on: 5, life: 20, run: 0.5 },
   bpod: { pic: 'vlaunch', r: 8, every: 4, on: 1, x: 33, vx: 2.8125, life: 40, run: 0.5 }, v8esc: { pic: 'vlaunch', r: 8, every: 128, on: [2, 10, 18, 26, 34, 42, 50, 58], y: -10, vy: -2, life: 20, run: 1 },
+  v8wreck: { pic: 'vnaptail', r: 16, every: 2, x: [-32, 31], y: [-32, 31], life: 16, run: 1, se: '53' }, v8drop: { pic: 'vnaptail', r: 16, every: 4, life: 16, run: 1, se: '06' },   // 場面 8 の、落ちる護衛の残骸と、外れた部品（検証 520.2。プ＋実。音は画面が 4 f に 1 回にまとめる）
   vmis: { pic: 'vmistail', r: 8, every: 2, away: 3, life: 12, run: 1 }, vnap: { pic: 'vnaptail', r: 16, every: 2, x: [-16, 16], y: [-16, 16], life: 16, run: 1 },
   v16suit: { pic: 'v16shot', r: 8, every: 32, vx: -4, life: 0, ride: 1, se: '37' }, v16fire: { pic: 'v16spark', r: 8, every: 4, x: [-32, 31], y: [-32, 31], vx: -2, life: 16, run: 0.25, ride: 1 },   // 場面 16 の、漂う機体の弾（$84:F8BF）と、落ちる残骸の炎（$82:FB80。原作は 1 f に 1 つずつ頼み、物の枠が空いた時だけ出る。実機で 1 つの炎のまわりに 3〜4 つ → 4 f に 1 つ）
   l2w18: { ...L2SMOKE, back: 8 }, l2w19: { ...L2SMOKE, back: 12 }, l2w1A: { ...L2SMOKE, back: 16 }, l2msl: { ...L2SMOKE, back: 8 }, l2msl1: { ...L2SMOKE, back: 15 }, l2msl2: { ...L2SMOKE, back: 16 }, l2trail: { ...L2SMOKE, every: 4, on: 0 },
