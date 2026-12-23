@@ -16,13 +16,11 @@ IX = json.load(open(os.path.join(O, 'frames', 'index.json')))
 
 # 名前: (元, ラベル, コマ, 扱い)。扱い：'anim' 動き、'dir' 向き（基準点から伸びる物）、'axis' 向き（軸だけ）、'deg' 向き（index.json に書いてある）
 PICK = {
-    # 共通の効果（ステージ1 の色。ほかの場面も同じ絵）
+    # 共通の効果（ステージ1 の色。ほかの場面も同じ絵）。爆発・天井から落ちる物・丸い部屋の発射機は romtools/valken_shots.py が語から描く（試作 432。ここの元の絵は 32×32 px の左上 16×16 px だけだった）
     'fxSpark': ('frames', 'scene0/fx_9DF0', [2, 3, 4, 5], 'anim'),
     'fxDust': ('frames', 'scene0/fx_9DF0', [6, 7, 8], 'anim'),
-    'fxBoom': ('frames', 'scene0/fx_9D80', [2, 3, 4, 5, 6], 'anim'),
     'shotEn': ('frames', 'scene0/shot_A550', [0], 'anim'),      # 敵の小さい弾
     'shotShell': ('frames', 'scene0/shot_A531', [0], 'anim'),   # 砲台の弾
-    'shotMG': ('frames', 'scene0/fx_9E2B', [0], 'axis'),        # 自機のバルカンの弾（推定）
     'barrel': ('frames', 'scene0/barrel', [0, 1, 2, 3, 4], 'deg'),  # 砲台の砲身（ステージ1・3）。romtools/valken_barrel.py が取った絵〔訂正 試作 391〕前の scene0/k0A は、隠れて欠けた切れはしだった
     # ステージ1
     's1boss': ('frames', 'scene0/k16', [0, 1], 'anim'),
@@ -33,7 +31,6 @@ PICK = {
     's2e28': ('frames', 'scene1/k28', [0], 'anim'),             # ミサイルを抱えた 28
     's2e28m': ('frames', 'scene1/k28', [1], 'anim'),            # 28 が放したミサイル（表 $83:9C76・9C7E）
     's2pod': ('frames', 'scene1/pod', [0], 'anim'),             # ボスの場のミサイル（同じタイルの色違い。romtools/valken_pod.py）
-    's2gun': ('frames', 'scene1/k24', [0], 'anim'),
     's2gunShot': ('frames', 'scene1/shot_AD4D', [0], 'anim'),
     's2gunSmoke': ('frames', 'scene1/fx_AD9D', [1, 2, 3, 4, 5, 6, 7], 'anim'),
     's2turret': ('frames', 'scene1/k26', [0, 1, 2, 3, 4], 'axis'),
@@ -51,11 +48,8 @@ PICK = {
     's3wall': ('frames', 'scene3/k40', [1, 2], 'anim'),         # 隔壁の 1 段（16 px）。0：ふつう、1：壊れかけ（検証 346.5）。下ろした長さだけ重ねて描く
     's3wallTip': ('frames', 'scene3/k40tip', [0], 'anim'),      # 隔壁の下の端の 1 段（壊れかけでも替わらない。romtools/scratch/verify/vwalltip.py）
     's3plat': ('frames', 'scene3/k42', [0], 'anim'),
-    's3drop': ('frames', 'scene3/k44', [0], 'anim'),
     's3mine': ('frames', 'scene3/k46', [0, 1, 2, 3], 'anim'),
-    's3inf': ('frames', 'scene3/k4A', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 'anim'),
     's3walk': ('frames', 'scene3/k52', list(range(20)), 'anim'),
-    's3laun': ('frames', 'scene3/k4E', [3], 'anim'),            # 丸い部屋の発射機（部屋の中心へ向けて回して描く）
     's3hatch': ('frames', 'scene3/k4E', [7], 'anim'),           # 丸い部屋の床の扉
     's3bolt': ('frames', 'scene3/shot_C512', [0, 1, 2, 3, 4], 'axis'),
     's3carrier': ('big', 's3_carrier', 'clean'),                # 格納庫の大型機（近くの歩兵を消す）
@@ -115,6 +109,8 @@ def components(a):
 
 
 art = json.load(open(os.path.join(O, 'art.json')))
+M0 = json.loads(open(os.path.join(O, 'artmeta.js'), encoding='utf-8').read().split('const ARTMETA = ')[1].rstrip(';\n'))   # 前に作った時の名前
+for name in set(M0) - set(PICK): art.pop(name, None)   # 表から外した名前の絵は、art.json からも消す
 meta = {}
 for name, spec in PICK.items():
     kind = spec[0]
