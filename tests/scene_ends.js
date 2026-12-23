@@ -35,4 +35,10 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
 { // レイノス 7b：大きい艦が倒れる間、雲が流れ続ける（$6BD2・$79B8。試作 455）
   const w = play('l:7b'), s = w.st; w.ghost = true; let e; while (!(e = s.boss)) frame(w, I); e.stg = -1; e.hp = 0; let n = 0, most = 0, t = 0; for (; t < 600 && !s.clear; t++) { const old = new Set(w.blasts); frame(w, I); n += w.blasts.filter(b => !old.has(b) && b.B.art === 'lplume').length; most = Math.max(most, w.blasts.length); }
   say(t >= 384 && t < 390 && n > 500 && n < 620 && most < 100, 'レイノス 7b の艦：倒れてから ' + t + ' f で成功、流れる雲 ' + n + ' 個（原作の実測 386・549）、一度に ' + most); }
+{ // 会話 87FA（自機がやられた f。ヴァルケンのどの面でも。レイノスには無い）と 87EF（ステージ2 の流れる所で、体が地形の横か下の面に初めて当たった f に 1 度だけ。画面の端の壁では出ない）。検証 446.3。試作 484
+  const dead = id => { const w = play(id, { enter: false }); frame(w, I); const n0 = w.st.convN || 0; w.m.hp = 0; frame(w, I); const n1 = w.st.convN || 0; for (let f = 0; f < 30; f++) frame(w, I); return [n1 - n0, (w.st.convN || 0) - n1, w.over && w.over.why].join('/'); };
+  const D = ['v:0', 'v:1', 'v:3', 'v:5', 'v:12', 'l:2', 'l2:1'].map(k => k + ' ' + dead(k)), okD = D.every(t => t.endsWith((t[0] === 'v' ? '1' : '0') + '/0/やられた'));
+  say(okD, 'やられた時の会話（やられた f・そのあと・わけ）：' + D.join('、'));
+  const w = play('v:1', { enter: false }), s = w.st; let edge = 0, n = 0, at = 0; for (let f = 0; f < 900 && !w.over; f++) { w.m.hp = w.m.hpMax; const o = s.wall; frame(w, { mx: -1 }); if (!s.wall && w.m.wallN) edge++; if (s.wall && !o) { n++; at = f; } }
+  say(n === 1 && edge > 0, 'ステージ2 の壁の会話：画面の端に ' + edge + ' f 触れても出ず、地形に当たって ' + at + ' f 目に ' + n + ' 回'); }
 process.exit(bad ? 1 : 0);
