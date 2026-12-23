@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：世界の原点は始めの位置（src/stage1.js の S1MAP.at）。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
+  const A = node ? require('./sim.js') : { fleck, scatter, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
@@ -41,7 +41,12 @@ const S1B = (function () {
   function timers(w) { const s = w.st, L = s.camL, T = s.camT, q = SAUCER.win;
     for (const c of s.tm) { const x = c.o[1] - L, y = c.o[2] - T; if (x < q[0] || x >= q[1] || y < q[2] || y >= q[3]) { c.n = 0; continue; }
       if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', ...A.vKind(0x18), x: X(L + p[0]), y: Y(T + p[1] + Math.floor(A.rnd(s) * (p[2] + 1))), hp: 1 }); } } }
-  function init(w) { w.st = ground({ bound: [0, MAP.W, 0, null], on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }, PX); CV.view(w.st, 256, 224, LIM.slice()); cam(w, Infinity); }
+  // 火花を集める仕掛け（種類 14 が 2 つ。飾り。$82:AC0C → $84:9820。解析 82 の 4.2。プ＋実）：画面にいる間、every f に 1 つ、縦横 ±r px のどこかに火花が出て、life f で仕掛けの所へ集まって消える
+  const MOTE = { kind: 0x14, every: 2, r: 32, life: 16 };
+  const motes = w => { const s = w.st, Q = MOTE; if (s.moteT = ((s.moteT || 0) + 1) % Q.every) return;
+    for (const [, x, y] of s.mo) { const sx = x - s.camL, sy = y - s.camT; if (sx < 0 || sx >= 256 || sy < 0 || sy >= 224) continue; const [a, b] = A.scatter(w), dx = (2 * a - 1) * Q.r * PX, dy = (2 * b - 1) * Q.r * PX;
+      A.fleck(w, 'v1mote', [8 * PX, 8 * PX], X(x) + dx, Y(y) + dy, Q.life, { vx: -dx / Q.life * FPS, vy: -dy / Q.life * FPS, fly: [0, 0] }); } };
+  function init(w) { w.st = ground({ mo: ST.objs.filter(o => o[0] === MOTE.kind), bound: [0, MAP.W, 0, null], on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }, PX); CV.view(w.st, 256, 224, LIM.slice()); cam(w, Infinity); }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);
   // 原作の会話の表（解析 47）：場面 0 の表 $96C8 は画面の横（$19CC ＝ s.camL）で比べる。原作の文がある版だけ
@@ -109,7 +114,7 @@ const S1B = (function () {
   const input = (w, inp) => w.st.end ? pilot(w) : inp;
   function tick(w) {
     const s = w.st, m = w.m;
-    timers(w);
+    timers(w); motes(w);
     if (!s.on) { if (FL.band(s, AT)) spawn(w); return; }
     if (s.lim[0] < HOLD) s.lim[0] = Math.min(HOLD, s.lim[0] + 1);
     guns(w); pod(w); if (s.end) { ending(w); return; }

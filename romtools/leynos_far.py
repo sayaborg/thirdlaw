@@ -3,6 +3,7 @@
 # 奥の面：4・6・7・8 面目は B 面（A 面が地図）。5 面目は A 面（B 面が地図）。3 面目は B 面の星（地図は無い。使うのは上の 256 px だけで、下は計器の面の名前の表）。1・2 面目は B 面が地図（星も地図の絵の中）、A 面は大きい物で、奥の面は無い。
 #  7a_in は 7 面目の居住区の中（$2024C が入る時に入れかえる街の絵）
 # 送りの式（面ごとの処理 $10A84〜$10B88。$8056 が横、$8052 が縦）：tools/make_leynos.py の FAR
+#  8c_dark は 8c の一騎打ちの前に替わる絵（$1F028 → $7DC8 が 32 f で書きかえる。飾りの枠に同じ物を置いて作る）
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
@@ -10,7 +11,7 @@ from mdgfx import parse, tile, w16, V0
 from emu import Emu
 from leynos_bg_all import ram_pal
 D = 'assets/original/romdata/states/leynos/'
-ST = {'3': 'st_stage3_play', '7a_in': 'st_s7_last', '4a': 'st_stage4_play', '4b': 'st_scene4b', '4c': 'st_scene4c', '5': 'st_stage5_play', '6a': 'st_stage6_play', '6b': 'st_scene6b', '6c': 'st_scene6c', '7a': 'st_stage7_play', '7b': 'st_scene7b', '8a': 'st_auto8_EB1A', '8b': 'st_auto8_EB2A', '8c': 'st_scene8c'}
+ST = {'3': 'st_stage3_play', '7a_in': 'st_s7_last', '4a': 'st_stage4_play', '4b': 'st_scene4b', '4c': 'st_scene4c', '5': 'st_stage5_play', '6a': 'st_stage6_play', '6b': 'st_scene6b', '6c': 'st_scene6c', '7a': 'st_stage7_play', '7b': 'st_scene7b', '8a': 'st_auto8_EB1A', '8b': 'st_auto8_EB2A', '8c': 'st_scene8c', '8c_dark': 'st_scene8c'}
 def plane(P, base, pal):
     im = np.zeros((512, 512, 4), np.uint8)
     for r in range(64):
@@ -23,7 +24,10 @@ def plane(P, base, pal):
 if __name__ == '__main__':
     e = Emu('l')
     for k, st in ST.items():
-        e.load(open(D + st + '.bin', 'rb').read()); e.run(2); b = e.save(); P = parse(b); r = P['reg']; assert r[16] == 0x11 and not r[11] & 7
+        e.load(open(D + st + '.bin', 'rb').read()); e.run(2)
+        if k == '8c_dark':   # 物の欄：＋$18 数え 0、＋$1A 組の数 $1F、＋$1C 表 $1F2D4、＋$20 横 0・縦 3（$1F028 が書く値）
+            a = 0xFFA950; [e.data.memory.assign(a + i, '|u1', v) for i, v in [*enumerate(bytes.fromhex('0000001f0001f2d400000003'), 0x18), (0, 0x7D), (1, 0xC8)]]; e.run(40)
+        b = e.save(); P = parse(b); r = P['reg']; assert r[16] == 0x11 and not r[11] & 7
         A, B = (r[2] & 0x38) << 10, (r[4] & 7) << 13; scr = np.array(e.img().convert('RGB')).astype(int); pal = np.array(ram_pal(e), np.uint8); far = A if k == '5' else B
         im = plane(P, far, pal)[:256 if k == '3' else 512]; Image.fromarray(im).save('assets/original/bg/leynos_s%s_far.png' % k)
         if len(sys.argv) > 1:
