@@ -34,7 +34,6 @@ PICK = {
     's2gunShot': ('frames', 'scene1/shot_AD4D', [0], 'anim'),
     's2turret': ('frames', 'scene1/k26', [0, 1, 2, 3, 4], 'axis'),
     's2bolt': ('frames', 'scene1/shot_AE37', [0, 1, 2, 3, 4], 'axis'),
-    's2mis': ('frames', 'scene1/shot_B045', [0], 'anim'),
     's2mine': ('frames', 'scene1/fx_AFD9', [0, 1], 'anim'),
     's2boss': ('frames', 'scene1/k2C', [3, 4], 'anim'),
     # ステージ3 の外
