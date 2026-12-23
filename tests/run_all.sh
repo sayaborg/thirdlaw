@@ -136,6 +136,7 @@ need vscenes; echo "== レイノス2 の味方の銃：始めの艦の砲台・�
 need leynosdata vscenes; echo "== 撃たれる箱：原作の箱の行から作る 1 つの仕組み（試作 367。検証 339〜341 章）"; node boxes.js
 need vscenes; echo "== レイノス2 の滑る床：止まり方の倍率と、滑り止めの足（検証 364・365。設計の見直し 80）"; node l2_floor.js
 need vscenes; echo "== レイノス2：薬莢と見る物・任務 7 の火花（検証 450.4。試作 494）"; node l2_deco.js
+need vscenes; echo "== エースの落ち方・場面 9 の浮く敵・緑の艇の地雷（検証 454。試作 495）"; node round454.js
 need vscenes leynosdata; echo "== 飾り：集まる火花・橋げた・燃える火・8c の遠景（試作 494）"; node v_deco.js
 need vscenes; echo "== レイノス2 任務 3 の試合の相手 1・3・4・5 人目：足の段・体・1 人目の誘導弾（段階 4-2。検証 203〜210 章）"; node l2_duel.js
 need vscenes; echo "== レイノス2 の傷の式・レイノスの爆発する弾"; node l2_damage.js
