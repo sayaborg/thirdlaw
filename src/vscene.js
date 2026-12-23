@@ -655,7 +655,8 @@ const VS = (function () {
     for (let k = 0; k < 4; k++) m.ev.push(['boom', s.X(x0 + 8 + 16 * k), s.Y(q[0])]); }
   const DASH14 = 104;   // 突進に入るまでの、着地してからの f（$84:C933 の 0x68）
   const ACE14 = { pset: 'suit', vart: 'v14ace', hp: 5500 };   // エースの機体（値の組・絵・耐久力）
-  SCN[14] = {
+  SCN[14] = { walkOut: 1,   // 相手を倒したあと、自分で歩いて出る（上の decided）
+   
     input(s, w, inp) { const m = w.m; if (!rising(s, m)) return inp; m.fuel = 1; const p = risePad(s, m); return Object.assign(p, { jumpPressed: p.jump && !m.jump }); },
     start(s, w) { const m = w.m; const x = A.clamp(m.x + 150 * PX, s.X(60), s.X(s.W - 60)); s.ace = { type: 'suit', pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, kc: 1, pset: ACE14.pset, vart: ACE14.vart, land: { ...A.VLAND, hold: 12 } /* 検証 359.1（実） */, x, y: A.groundAt(x, m.y), hp: ACE14.hp, hp0: ACE14.hp, age: 0, pilot: (w2, e) => acePilot(s, w2.m, e) };
       s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { pts: 400 /* $83:C79A */, x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5);
@@ -819,7 +820,10 @@ const VS = (function () {
   const mechs = {}; for (const [T7, at] of [[HP7, '場面 7'], [HP10, '場面 10'], [HP12, '場面 12']]) for (const k in T7) mechs['v' + k] = { game: 'v', name: '敵メカ 種類 ' + (+k).toString(16).toUpperCase() + '（' + at + '）', pset: 'v' + k, hp: T7[k], art: 'suit' };
   mechs.v14ace = { game: 'v', name: 'エースの機体（場面 14）', pset: ACE14.pset, hp: ACE14.hp, pic: 'vx_' + ACE14.vart };
   const kit = { A, T, D, VM, CV, PX, FPS, VPF, SCN, say, rnd: A.rnd, mk, shotH, P7, mechs };   // 作品ごとの場面のファイル（l2scene.js）が使う道具
-  const api = { init, view: w => cam(w, true), step, cam, hud, input, kit, mechs, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
+  // 場面の結果が決まったか（面の表の欄 clear。設計の見直し 104）：次の場面か結末が決まった時。結果 result が先に出る場面は、あとは時間を待つだけなので result が出た時。
+  //  場面の行の欄 walkOut（場面 14）は、結果のあとも自分で歩いて出口へ行くので、出口に着いた時に決まる
+  const decided = s => !!s && (s.next != null || !!s.ending || !!s.result && !(SCN[s.n] && SCN[s.n].walkOut));
+  const api = { init, decided, view: w => cam(w, true), step, cam, hud, input, kit, mechs, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
   if (node) { module.exports = api; require('./l2scene.js'); }   // node：レイノス2 の任務を場面の表に入れる（画面の版は tools/build.py が並べる）
   return api;
 })();
