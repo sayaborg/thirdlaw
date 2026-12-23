@@ -33,3 +33,6 @@ for (const [id, want] of [['v:0', 1], ['v:1', 1], ['v:7', 1], ['v:12', 1], ['l:3
 // 場面 13 の燃える空の照り返し（$86:EBD0。試作 526）：高さは 0〜31。上がる時は 1 f に 1、下がる時は 2 f に 1。場面 10 の滝は 4 コマを 3 f ごと
 { const w = play('v:13', { enter: false }), s = w.st, H = []; w.ghost = 1; for (let f = 0; f < 1500; f++) { frame(w, {}); w.m.hp = w.m.hpMax; H.push(s.backUp); } const d = H.slice(1).map((h, i) => h - H[i]), down2 = d.some((q, i) => q < 0 && d[i + 1] < 0), run = play('v:10', { enter: false }).st.d.run;
   say(Math.min(...H) >= 0 && Math.max(...H) <= 31 && Math.max(...H) - Math.min(...H) > 20 && d.every(q => Math.abs(q) <= 1) && !down2 && d.some((q, i) => q > 0 && d[i + 1] > 0) && run.n === 4 && run.every === 3, '燃える空の高さ：' + Math.min(...H) + '〜' + Math.max(...H) + ' px、続けて下がらない ' + !down2); }
+// 照り返しの目あては、決まった拍子でなくくじ（検証 483.4。試作 530）：山の高さが、低い物も高い物も出る
+{ const w = play('v:13', { enter: false }), s = w.st, T = []; let a = 0, b = 0; w.ghost = 1; for (let f = 0; f < 3000; f++) { w.m.hp = w.m.hpMax; frame(w, {}); const c = s.backUp; if (c !== b) { if (b > a && c < b) T.push(b); a = b; b = c; } }
+  say(T.length > 20 && T.some(v => v < 16) && T.some(v => v > 27), '照り返しの山 ' + T.length + ' 個：低い物 ' + Math.min(...T) + '〜高い物 ' + Math.max(...T) + ' px'); }

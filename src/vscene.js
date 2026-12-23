@@ -723,8 +723,8 @@ const VS = (function () {
     suit(w, s, e, m, k, side, sx) { A.vArm(w, e, A.VARM[{ 0x66: 'C342', 0x68: 'C3B2', 0x6C: 'C1E9' }[k]]); },   /* 威力 18（組 $83:C342・C3B2・C1E9 の ＋2C。解析 55 の 11 章） */   // 種類 66・68・6C：武器 $84:9FD5（自機をねらう。先頭 $84:A104 で毎 f 自機の方へ向き直すので、動く向きによらず撃つ）。間合いの表は 66 が $83:C38D、68・6C が $83:9293（解析 41）
   };
   // gate：画面の横が at を越えると、会話が出て、画面はもうそこより左へ戻らない（$82:D868・$82:D89A。検証 451.2・451.3。プ＋実）
-  // 町の燃える空の照り返し（場面 12・13。処理 $86:EBD0。試作 526。プ＋実）：高さ lv px が、目あて to（0〜31 のくじ）まで動き、着くと次の目あてを引く。上がる時は毎 f 1、下がる時は 2 f に 1。描くだけ（奥の景色の後ろの帯を、面の状態の欄 backUp だけ上げる）
-  const glow13 = (s, w) => { const q = s.glow || (s.glow = { lv: 0, to: 0 }); if (q.lv === q.to) q.to = Math.floor(A.scatter(w)[0] * 32); if (q.lv < q.to) q.lv++; else if (q.lv > q.to && s.f % 2 === 0) q.lv--; s.backUp = q.lv; };
+  // 町の燃える空の照り返し（場面 12・13。処理 $86:EBD0。試作 526。プ＋実）：高さ lv px が、目あて to（0〜31 のくじ）まで動き、着くと次の目あてを引く。上がる時は毎 f 1、下がる時は 2 f に 1。描くだけなので、くじの乱数の状態 seed は遊びと別に持つ（検証 483.4）（奥の景色の後ろの帯を、面の状態の欄 backUp だけ上げる）
+  const glow13 = (s, w) => { const q = s.glow || (s.glow = { lv: 0, to: 0, seed: 1 }); if (q.lv === q.to) q.to = Math.floor(A.rnd(q) * 32); if (q.lv < q.to) q.lv++; else if (q.lv > q.to && s.f % 2 === 0) q.lv--; s.backUp = q.lv; };
   const city = (next, first, gate) => ({
     start(s, w) { const m = w.m; s.act = []; s.todo = (s.d.objs || []).map(todo); say(s, first, 5); },
     tick(s, w) { const m = w.m, px = s.mx(m.x); glow13(s, w);
