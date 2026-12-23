@@ -3,6 +3,8 @@
 //  世界の作り方・1 フレーム・面の結果は、画面と同じ道（tests/world.js の play・frame と GM.after）だけを使い、面の番号や種類の名前では分けない。
 //  操縦（どの面も同じ）：機体の体が入るますを自機からたどり、まだ行っていない所のうち、近くて「目ざす向き」にある所へ向かう。着けない所は一度あきらめて別へ。近い敵をねらって撃ち続ける。
 //  目ざす向きは右・左・下・上の順に試し、先へ進めた所で止める（表の「向き」）。
+//  右へ進むだけでは終わらない面は、表 GOAL に「目的の並び」を持つ（表の「向き」は 目的）。1 段は、行く所（地図の px）か、倒す敵か、待つ所を返す。道は地図の全部のますからさがす。
+//   上限で止まった時の「道のり」の #番号 は、その時の目的の番号。長い面は上限を 36000 f にする。目的のある面では、レイノス2 は装甲の厚い敵を倒せる武器 GEAR、ヴァルケンの場面 4 からは VULCAN のレベル 3 を使う。
 //  耐久は毎 f、満タンの 1000 倍にする（腕前ではなく、面が先へ進むかを見る。1 f に大きな弾が 2 つ当たっても倒れない）。だから「やられた」は、画面の端など、傷と別の決まりのときだけ出る。
 //  弾の残りも毎 f、始めの数に戻す（同じ理由。撃ち切ったあとの戦い方は見ない）。
 //  全部の面は、分けて並行に動かすと早い（1 面ずつ xargs -P4。18000 f で 3 分ほど）。
@@ -13,7 +15,7 @@ const free = (x, y, P, wide = 0.9) => { for (const dx of [-P.box[2] * wide, 0, P
 //  go：そこまで行く、kill：その敵がいる間は寄って倒す（1 度見て、いなくなったら済み）、wait：条件が立つまで at にいる
 const mid = e => { const b = S.enBox(e); return [e.x + (b[0] + b[2]) / 2, e.y + (b[1] + b[3]) / 2]; };   // 撃たれる箱の真ん中
 const near = (w, x, y, r = 24) => Math.hypot(w.st.mx(w.m.x) - x, w.st.my(w.m.y) - y) < r, foes = w => w.st.act ? w.enemies.concat(w.st.act) : w.enemies, live = e => e.hp > 0 && !e.ally && !e.inv && !e.child && isFinite(e.x);
-const later = new Map(), next = (w, is = () => true) => foes(w).filter(e => live(e) && is(e) && !(e.w && S.solidAt(e.x, e.y))).sort((a, b) => (later.get(a) > later.now) - (later.get(b) > later.now) || Math.hypot(a.x - w.m.x, a.y - w.m.y) - Math.hypot(b.x - w.m.x, b.y - w.m.y))[0];   // いちばん近い、（is に当たる）倒せる敵。岩の中に出て動けない機体は外す
+const later = new Map(), miss = new Map(), next = (w, is = () => true) => foes(w).filter(e => live(e) && is(e) && !(miss.get(e) > 4)).sort((a, b) => (later.get(a) > later.now) - (later.get(b) > later.now) || Math.hypot(a.x - w.m.x, a.y - w.m.y) - Math.hypot(b.x - w.m.x, b.y - w.m.y))[0];   // いちばん近い、（is に当たる）倒せる敵。近くで 5 回撃っても減らない物（岩の中に出て動けない機体など）は外す
 const go = (x, y, r) => w => near(w, x, y, r) || [x, y], wait = (at, f) => w => !!f(w.st, w) || at(w.st, w), kill = (is, to) => { let met = 0; return w => { const e = next(w, is); if (e) met = 1; return e || (met ? true : to || null); }; };
 const type = t => e => e.type === t || e.kind === t || e.h === t;
 const GEAR = { l2: ['MGX-1000', 'ASR-19C', 'SG-V6S'] };   // 目的のある面のレイノス2 の装備：強い物を選んで来たとする（始めの MG-120 は、装甲の厚い敵に 1 発 0〜1 しか入らない）
@@ -32,6 +34,7 @@ const GOAL = {
   'l:2': () => [wait(() => [4780, 600], s => s.land && s.land.door === 2), wait(s => [s.mx(s.land.x) - 60, s.my(s.land.y) - 20], () => false)],
   'l:3': () => [wait(() => [400, 484], s => s.f >= 14100), wait(s => { const h = s.ships.find(e => e.hp > 0); return [s.mx(h.x) + 93, s.my(h.y) - 2]; }, () => false)],
   'l:6b': () => [wait(() => [4240, 420], s => s.open), go(4176, 500)],
+  'l:4b': () => [go(2300, 560, 60), go(2412, 700, 8)],
   'l:8c': () => [kill(type('lyrival'), [1100, 1400]), kill(type('barrier'), [2300, 1379]), kill(type('final'), [2380, 1379])],
   'l2:1': () => [go(7000, 500, 60), kill(e => e.hp0 >= 5000 * 0.9), go(7500, 500)],
   'l2:2': () => [kill(type('gate'), [2264, 1300]), go(4100, 400, 60), wait(() => [5500, 400], () => false)],
@@ -60,7 +63,7 @@ function pilot(w, H, steps) { const m = w.m, K = steps && { n: 0, foe: null, at:
         if (!shut[k]) shut[k] = free(X, Y, P, 1.8) ? 1 : free(X, Y, P) ? 2 : plug.some(b => X > b[0] - 2 && X < b[2] + 2 && Y > b[1] - 3 && Y < b[3] + 3) ? 4 : 3; const d = c + cost + [0, 0, 3, WALL, 20][shut[k]] + (!G ? 0 : Y < pit ? WALL : [6, 2, 0][land(X, Y)]) + (bad.get(k) > f ? WALL * 5 : 0); if (d < dist[k]) { dist[k] = d; from[k] = p; (q[d] = q[d] || []).push(k); } } }
     const out = []; out.wall = -1; for (let p = to; p >= 0; p = from[p]) { if (shut[p] === 3) out.wall = p; if (shut[p] > 2) out.shut = [i0 + p % W, j0 + Math.floor(p / W)]; out.unshift([i0 + p % W, j0 + Math.floor(p / W)]); } out.push([at[0] / C, at[1] / C]); return out; };
   // 今の段の行く所。1200 f 近づかなければ、道をふさぐ壁を 3600 f 避けて、別の道を取る
-  const lead = () => { let g; while (K.n < steps.length && (g = steps[K.n](w)) === true) { K.n++; K.d = 1e9; } const was = K.foe; K.foe = null; if (K.n >= steps.length) return false; const s = w.st; if (g && !Array.isArray(g)) { K.foe = g; K.at = mid(g); if (g !== was) { K.hp = g.hp; K.hitT = f; K.reach = K.reach || 25; } else if (f - K.hitT > 300) { if (K.hp - g.hp < 0.03 * (g.hp0 || K.hp)) { K.reach = K.reach > 5 ? K.reach * 0.7 : 25; later.set(g, f + 1800); } K.hitT = f; K.hp = g.hp; } }   /* 5 秒撃ってほとんど減らなければ、もっと寄り（弾の届く長さ・画面の外・ほかの物の陰）、30 秒は別の敵を先にする */ else { K.at = g ? [s.X(g[0]), s.Y(g[1])] : null; K.low = g && g[2]; }
+  const lead = () => { let g; while (K.n < steps.length && (g = steps[K.n](w)) === true) { K.n++; K.d = 1e9; } const was = K.foe; K.foe = null; if (K.n >= steps.length) return false; const s = w.st; if (g && !Array.isArray(g)) { K.foe = g; K.at = mid(g); if (g !== was) { K.hp = g.hp; K.hitT = f; K.reach = K.reach || 25; } else if (f - K.hitT > 300) { if (K.hp - g.hp < 0.03 * (g.hp0 || K.hp)) { K.reach = K.reach > 5 ? K.reach * 0.7 : 25; later.set(g, f + 1800); if (Math.hypot(K.at[0] - m.x, K.at[1] - m.y) < 40) miss.set(g, (miss.get(g) || 0) + 1); } K.hitT = f; K.hp = g.hp; } }   /* 5 秒撃ってほとんど減らなければ、もっと寄り（弾の届く長さ・画面の外・ほかの物の陰）、30 秒は別の敵を先にする */ else { K.at = g ? [s.X(g[0]), s.Y(g[1])] : null; K.low = g && g[2]; }
     const dd = K.at ? Math.hypot(K.at[0] - m.x, K.at[1] - m.y) : 0; if (!(K.d <= dd + 1)) { K.d = dd; K.t = f; } if (f - K.t > 1200 && path) { if (path.wall >= 0) bad.set(path.wall, f + 3600); K.d = 1e9; K.t = f; }
     if (!K.at || K.foe && dd < K.reach && clear(m.x, m.y, ...K.at)) path = null; else if (!path || !path.at || f % 60 === 0 || Math.hypot(path.at[0] - K.at[0], path.at[1] - K.at[1]) > 2 * C) (path = far(K.at)).at = K.at; return true; };
   const drive = () => { f++; later.now = f; const i = ix(m.x), j = ix(m.y); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) seen.set(key(i + a, j + b), 1);
