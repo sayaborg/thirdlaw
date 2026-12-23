@@ -158,6 +158,7 @@ echo "== 敵の武器（ヴァルケンの敵メカ：原作／一式）"; node 
 need vscenes; echo "== レイノス2 の任務 2・6（基地の中・落石・人型の機体）"; node l2_missions.js
 need vscenes; echo "== レイノス2 の任務の終わり方（検証 452.3）"; node l2_endings.js
 echo "== 描くだけの小さい物の動き（試作 535）"; node fleck.js
+echo "== レイノスの銃口の光と水しぶき（試作 536）"; node leynos_fx.js
 need vscenes; echo "== レイノス2 の地図の点滅する灯り（試作 534）"; node l2_lamps.js
 need vscenes; echo "== レイノス2 の宇宙の敵・戦車・任務 6 の最後（解析 55）"; node l2_space.js
 echo "== レイノス2 の武器（表の全部。間・込め直し・1 回の弾・40 px の傷・反動）"; node l2_weapons.js
