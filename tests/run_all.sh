@@ -40,6 +40,7 @@ echo "== 関節の動いた範囲（自機）"; node joint_range.js
 echo "== 転倒と跳びの速さ（倒れて滑る間に速くならない・ダッシュから跳ぶ速さの比。設計の見直し 60）"; node tumble_jump.js
 echo "== 弾の当たりの形（脚まで。設計の見直し 62）"; node leg_hit.js
 echo "== 宙の脚が関節の範囲の中だけを動くか（設計の見直し 120）"; node leg_air.js
+need stage3data; echo "== 画面の端に押しつけられても外へ抜けない（設計の見直し 120）"; node edge_push.js
 need leynos1data stage1data vscenes; echo "== 場面の出来事で画面がゆれる長さ（検証 398.4。試作 457）"; node quake.js
 need leynos1data stage1data; echo "== 倒すのに要る弾の数（検証 416.3。試作 456）"; node need_hits.js
 need leynos1data vscenes; echo "== 照準の回る速さと武器の重さ（設計の見直し 63）"; node aim_weight.js

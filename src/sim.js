@@ -274,6 +274,8 @@ function chaseWay(m, v, to, lim) { if (!m) return chasePad(m, v, null);
 //   体の下向きの速さだけを写す形も試したが、試合 3 人目の体が計画から大きく離れた。落ちる時は計画の重さで 0 から落ちる）
 //  must：計画が地形の中へ入った時。離れの大きさによらず、縦も横も体の所へ置き直す（体は地形の中へ入れないので、体が正しい。設計の見直し 101）
 //  横に動ける範囲 lo〜hi（胴の中心の x、m）の端で機体を止める 2 つの面（世界の欄 sides の形。step の中の説明）。自機（game.js の sides）と、レイノス2 の回さないひもの機体（l2scene.js の l2tie。設計の見直し 101）が使う
+// 自機だけの壁の面（w.sides の 1 つ。n：内側を向いた向き、at：面の位置）から、立った体の端が内側へどれだけ離れているか [m]（過ぎていれば負）。体の傾きによらない：中心がどこまで行けるかの決まり
+const sideGap = (m, { n: [nx, ny], at }) => { const { box: b, head } = m.P; return nx * (m.x - at) + ny * (m.y - at) - (nx ? Math.max(-b[0], b[2]) : ny > 0 ? -b[1] : head); };
 function sideFaces(P, lo, hi) { const hw = Math.max(-P.box[0], P.box[2]); return [{ n: [1, 0], at: lo - hw }, { n: [-1, 0], at: hi + hw }]; }
 //  無重力：足で立つ高さは無いので、横も縦も同じく、胴の中心どうしで比べて置き直す（設計の見直し 106。足もとから測ると、足の縮んだ体では置き直すたびに計画が上へずれる）
 // 体の足もとの縦：体を支えている足（支える足が無ければ両足）の低い方。段の角から外へ垂れた足や振り出した足は、足もとではない
@@ -1426,8 +1428,11 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   const nBody = pts.length;
   if (sup.length) { pts.push([hip[0] - 0.9, yS + 1.6], [hip[0] + 0.9, yS + 1.6], [hip[0] - 0.9, yS + 2.6], [hip[0] + 0.9, yS + 2.6]); } // 脚の高さでも壁に当たる
   // 自機だけに当たる見えない壁（w.sides。game.js の sides が置く：画面の端・自機を押す壁・動ける範囲）：当たるのは自機の体だけ（弾・足・敵の機体は素通り）。無敵（試験用）でも止まる（無重力の無敵は地形をすり抜けるので、これが無いと地図の外へ飛び続ける。設計の見直し 86）
-  //  壁は厚みの無い片側の面：n＝内側を向いた向き [nx, ny]（どちらかが 0）、at＝面の位置（その軸の m）、v＝面の速さ。押し返す深さは gProbe までで頭打ち（遠く外に置かれた体を、はじき飛ばさずに戻す）
-  if (w.sides) for (const { n: [nx, ny], at, v } of w.sides) for (const wp of pts) { const d = nx * (at - wp[0]) + ny * (at - wp[1]); if (d > 0) press(wp, [0, 0, 0, 0, 0, undefined, undefined, v], nx, ny, Math.min(d, P.gProbe)); }
+  //  壁は厚みの無い片側の面：n＝内側を向いた向き [nx, ny]（どちらかが 0）、at＝面の位置（その軸の m）、v＝面の速さ。
+  //  地形でなく「体の中心がどこまで行けるか」の決まり（原作は位置を止めるだけ）なので、力でなく位置と速さで書く：立った体の端が面を深さ d 過ぎたら（sideGap）、機体の全体（脚も。胴だけを止めると、脚が流れて胴が回る）の外へ向かう速さを面の速さに止め、
+  //  位置を内側へ d×kWall/cWall [m/s]（地形のばねと、速さを減らす力が釣り合う速さ）で戻す。戻す速さは体に残らない。深さは gProbe までで頭打ち（遠く外に置かれた体も、とばずに戻る）
+  if (w.sides) for (const q of w.sides) { const d = -sideGap(m, q); if (d <= 0) continue;
+    const [nx, ny] = q.n, u = q.v || [0, 0], out = (u[0] - m.vx) * nx + (u[1] - m.vy) * ny, go = Math.min(d, P.gProbe) * P.kWall / P.cWall * dt; if (out > 0) shiftV(w, out * nx, out * ny); carry(m, go * nx, go * ny); if (nx) m.wallN = nx; }
   for (const [i, wp] of pts.entries()) {
     const r = (slips(w) && gM === 0) ? null : solidAt(wp[0], wp[1]); if (!r) continue; // 無敵（試験用）：無重力では地形をすり抜ける
     // 一番近い面へ押し出す
@@ -1823,4 +1828,4 @@ function stepShots(w, fr, dt) {
     if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { inSea, splash, isAfar, clashMe, footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { inSea, splash, isAfar, clashMe, footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

@@ -45,7 +45,7 @@ run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.due
 // 一騎打ちの敵が跳ぶ高さ（検証 429.1。試作 468）：原作 106 px・画面の縦の最小 62。自機をいつも敵の真下に置いてすぐ跳ばせ、同じ高さに降りた 3 回を測る（甲板は坂なので、違う高さに降りると長さが変わる）。長さは空の時間 κ の分だけ延びる（166 ÷ 0.79 ＝ 210 f）
 { const w = play('v:6'), s = w.st, out = []; w.ghost = 1; let u = null;
   for (let f = 0; f < 8000 && out.length < 3; f++) { const e = s.duel, em = e && e.w && e.w.m; if (em && e.ph !== 'enter' && !u && !S.inAir(em)) { w.m.x = em.x; w.m.vx = 0; } frame(w, {}); w.m.hp = w.m.hpMax; if (!em || e.ph === 'enter') continue; e.hp = e.hp0;
-    const air = S.inAir(em), y = s.my(em.y); if (air && !u) u = { f, y0: y, top: y }; else if (air) u.top = Math.min(u.top, y); else if (u) { if (Math.abs(y - u.y0) <= 15) out.push([Math.round(u.y0 - u.top), f - u.f]); u = null; } }
+    const air = S.inAir(em), y = s.my(em.y); if (air && !u) u = { f, y0: y, top: y }; else if (air) u.top = Math.min(u.top, y); else if (u) { if (Math.abs(y - u.y0) <= 8) out.push([Math.round(u.y0 - u.top), f - u.f]); u = null; } }
   const ok = out.length === 3 && out.every(([h, n]) => Math.abs(h - 106) <= 4 && Math.abs(n - 210) <= 15); console.log((ok ? 'ok  ' : 'NG  ') + '場面 6 の敵が跳ぶ［高さ px, 長さ f］' + JSON.stringify(out) + '（原作 106 px・166 f）'); if (!ok) process.exitCode = 1; }
 // 場面 5 の敵の飛び方（検証 100 章。試作 274）：原作の速さ ov（寄せる → 下向き 0.03125 → 2 px/f をこえた分を 0.059 戻す）を物理の機体が噴いて追う。ov は 2 px/f をこえうる（ゆるい上限）
 { const w = play('v:5'), m = w.m, s = w.st; w.ghost = 1; let ov = 0, rv = 0, n = 0, d = 0;
