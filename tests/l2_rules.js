@@ -342,10 +342,10 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
 // 52. レイノス2 の盾（検証 299.1。K の決定 2026-12-22。試作 361）：機体の前の板に触れた弾だけを受ける。傷は装甲の行 19 で盾の耐久 5000 から引き、尽きると下りる。脚・頭・背中は守らない
 { const mk1 = () => { const w = play('t:flat', { mech: 'l2' }), m = w.m; w.enemies.length = 0; for (let f = 0; f < 60; f++) frame(w, { shield: true, aimX: m.x + 100, aimY: m.y }); return { w, m }; };
   const hit = (dx, up, sh = true) => { const { w, m } = mk1(), foot = Math.min(...m.feet.map(f => f.y)), h0 = m.hp, s0 = m.wv.sh.hp; w.shots = [{ x: m.x + m.facing * dx * P, y: foot + up * P, vx: -m.facing * Math.sign(dx) * 0.01, vy: 0, life: 0.05, big: 0, own: 0, dmg: 10, box: null }]; frame(w, { shield: sh, aimX: m.x + m.facing * 100, aimY: m.y }); return (m.wv.sh.hp < s0 ? '盾' : m.hp < h0 ? '体' : '－'); };
-  const got = [hit(20, 25), hit(5, 32), hit(20, 45), hit(4, 44), hit(-7, 25), hit(20, 25, false)].join('');
+  const got = [hit(20, 25), hit(5, 38), hit(20, 45), hit(4, 46), hit(-7, 25), hit(20, 25, false)].join('');
   const { w, m } = mk1(); m.wv.sh.hp = 5; const x0 = m.vx; w.shots = [{ x: m.x + m.facing * 20 * P, y: m.y - 5 * P, vx: 0.01, vy: 0, life: 0.05, big: 0, own: 0, dmg: 10, box: null }]; frame(w, { shield: true }); frame(w, { shield: true });
   const E = S.armDmg(16700, 1, T.L2AR.en[19]);
-  say(got === '盾盾－体体－' && !m.shield && E === 1419, '盾：前 20・高さ 25 px、前 5・高さ 32、前 20・高さ 45、前 4・高さ 44（頭）、背中、構えない時の前 20 ＝ ' + got + '。尽きると下りる ' + !m.shield + '、威力 16700・種類 1 の傷 ' + E); }
+  say(got === '盾盾－体体－' && !m.shield && E === 1419, '盾：前 20・高さ 25 px、前 5・高さ 38、前 20・高さ 45、前 4・高さ 46（頭）、背中、構えない時の前 20 ＝ ' + got + '。尽きると下りる ' + !m.shield + '、威力 16700・種類 1 の傷 ' + E); }
 // 53. 撃つ回り（検証 331。試作 363）：任務 1 の最後の敵は、出た時の任務の時計が 120 未満なら強い段。部品 109 は 656／836 f、110 は構え 22 f のあと 414 f おき、111 は自機が後ろにいれば 363 f おき（後ろ向きの砲。検証 343.1）、112 は 5／3 発
 { const seq = (clk, d) => { const { w, s } = mk(21), m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); T.l2free(s); s.clk0 = s.f - 61 * clk; const at = [[], [], []];
     const b = { type: 'l2fly', ext: 1, h: 'r11', par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([22 * P, 14 * P], 1), x: m.x, y: m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, big: 1 }; s.act.push(b); w.enemies.push(b);
