@@ -1451,7 +1451,9 @@ function landHold(en, em, L, dt) { if (G === 0) return false; if (inAir(em)) { e
   if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) { en.hold = L.hold / 60; en.tLand = 0; } en.vDown = null; }
   if (en.hold > 0) { en.hold -= dt; en.held = null; return true; } return false; }   // held：宙で考えた入力（heldPerFrame）は捨て、止まり終えたら考え直す。残すと、宙で押し続けていた跳ぶを、止まり終えた時に押し直したことになる（設計の見直し 89）
 const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
-function stepSuit(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
+// 物の欄 noTerr：原作の処理が地形の当たりを呼ばない種類（地形の手前か奥を飛ぶ）。体も地形に当てない（設計の見直し 93。検証 385.3）。機体の 1 歩の間だけ、地形の一覧を空にする
+function stepSuit(w, en, pilot, dt) { if (!en.noTerr) return suitStep(w, en, pilot, dt); const S = SOLIDS; SOLIDS = []; try { suitStep(w, en, pilot, dt); } finally { SOLIDS = S; } }
+function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ（段階 3。前は自機の値 P を覚えて敵の組を入れ、終わりに戻していた。試作 180〜段階 3）
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
   if (!en.w) {
     const sw = newWorld(PS), EP = sw.m.P; sw.enemies = []; sw.items = [];
