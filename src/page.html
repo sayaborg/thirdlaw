@@ -90,6 +90,7 @@
     <span><b>主砲</b><span class="mt"><i id="mCannon" style="background:var(--acc)"></i></span></span>
     <span><b>脚の荷重</b><span class="mt"><i id="mLoad" style="background:var(--ok)"></i></span></span>
     <span id="hSlip" style="color:var(--rd)"></span>
+    <span id="hNote" style="white-space:pre"></span>
     <span><b>表示</b><span id="hRes"></span></span>
   </div>
   <details id="dev"><summary>開発用（場面を直に選ぶ・重力・表示・試験）</summary>
@@ -721,7 +722,7 @@ const ART = /*ART*/;
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
     $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv) + (STAGES[stage].game === 'v' ? '　得点 ' + 10 * GM.carry.score : '');
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mBoost').style.background = m.hot ? 'var(--rd)' : 'var(--cy)';   /* 赤：過熱（満タンに戻るまで噴けない。レイノス2） */ $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%';
-    $('mLoad').style.width = (clamp(D.Fy / (m.P.M * G0 * m.P.fLeg2), 0, 1) * 100) + '%'; { const al = alertsOf(w); $('hSlip').textContent = [D.slip && 'SLIP', ...al].filter(Boolean).join('　'); $('mHP').style.background = w.m.hp <= w.m.hpMax * GAME_U[w.game].warn ? 'var(--rd)' : 'var(--ok)'; }   // 知らせ（sim.js の alertsOf）。耐久の棒は、少ない間だけ赤（原作の 4 f ごとの点滅は目にきついので、色を替えるだけ【案】）
+    $('mLoad').style.width = (clamp(D.Fy / (m.P.M * G0 * m.P.fLeg2), 0, 1) * 100) + '%'; { const q = NOTE.shown(w); $('hSlip').textContent = D.slip ? 'SLIP' : ''; $('hNote').textContent = q ? q.t : ''; $('hNote').style.color = q && q.bad ? 'var(--rd)' : 'var(--ok)'; $('mHP').style.background = w.m.hp <= w.m.hpMax * GAME_U[w.game].warn ? 'var(--rd)' : 'var(--ok)'; }   // 知らせ（src/note.js）。耐久の棒は、少ない間だけ赤（原作の 4 f ごとの点滅は目にきついので、色を替えるだけ【案】）
   }
   // 音楽（原作の音を録った物。tools/build.py が dist/sound/ に置き、BGMLIST に名前を入れる。仮の絵の版では鳴らない）。ヴァルケンの場面ごと（romtools/valken_bgm.py）
   let bgmEl = null, bgmKey = null, bgmCtx = null, bgmSrc = null, bgmGain = null; const bgmBuf = {};

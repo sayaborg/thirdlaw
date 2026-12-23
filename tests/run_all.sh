@@ -77,7 +77,8 @@ need vscenes; echo "== 着地で止まる（ヴァルケンの敵の機体。検
 need vscenes; echo "== 着地から 256 f ごとに跳ぶ（ヴァルケンの敵の機体。検証 367。試作 389）"; node jump_beat.js
 need vscenes; echo "== 固定砲台の行と円盤の撃ち方（検証 369。試作 391）"; node turret_rows.js
 need vscenes; echo "== 場面 10 の穴ごとの出方と、ステージ2 の岩に載った砲台（検証 370。試作 392）"; node valken_holes.js
-echo "== 表示の言葉（検証 412 章。試作 450）"; node hud.js
+need stage1data vscenes leynosdata; echo "== 表示の言葉（検証 412 章。試作 450）"; node hud.js
+need stage3data; echo "== 触れて押す物（検証 467 章。試作 512）"; node push_forms.js
 need vscenes; echo "== 武器の持ちかえ（検証 373.3。試作 395）"; node arm_swap.js
 need vscenes; echo "== レイノス2 の飛ぶ敵 R6 と戦車 R5 の砲（検証 374。試作 396）"; node l2_verify374.js
 need vscenes; echo "== レイノス2 の大きい敵 R16 の攻撃の段（検証 376。試作 398）"; node l2_verify376.js
