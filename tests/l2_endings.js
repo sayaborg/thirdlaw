@@ -12,9 +12,9 @@ for (const clk of [22, 95]) ck('任務 1（時計 ' + clk + '）', end(1, s => {
 const left = k => s => { s.act = Array.from({ length: k }, () => ({ hp: 1, age: 0, x: s.X(0), y: s.Y(0), h: '-' })); };
 for (const k of [8, 3]) ck('任務 2（逃げた時の残り ' + k + '）', end(2, s => { s.seq[0].i = 7; s.base = { t: s.f }; boss(s, 5000); }, s => { left(k)(s); s.boss5.fled = 1; }), k > 5 ? '6' : '5', 0, 23);
 ck('任務 2（出し切った）', end(2, s => { s.seq[0].i = 7; s.base = { t: s.f }; }, s => { s.made = 24; }), '5', 0, 23);
-ck('任務 3（5 人目を倒した）', end(3, s => { s.wait = 1e9; }, s => { s.round = 5; }), '5,8', T, 24);
-ck('任務 3（5 人目が遠くで消えた）', end(3, s => { s.wait = 1e9; }, s => { s.foeAway = 1; s.round = 5; }), '8', 0, 24);
-ck('任務 3（時間切れ）', end(3, s => { s.wait = 1e9; }, s => { s.cut3 = 1; }), '1', 0, 24);
+ck('任務 3（5 人目を倒した）', end(3, s => { s.seq[5].i = 1; }, s => { s.round = 5; s.foeOut = 'down'; }), '5,8', T + 180, 24);
+ck('任務 3（5 人目が遠くで消えた）', end(3, s => { s.seq[5].i = 1; }, s => { s.foeOut = 'away'; s.round = 5; }), '8', 0, 24);
+ck('任務 3（時間切れ）', end(3, s => { s.seq[5].i = 1; }, s => { s.cut3 = 1; }), '1', 0, 24);
 ck('任務 6（艦が落ちた）', end(6, s => { s.seq[0].i = 99; s.seq[1].i = 1; }, s => { s.dropped = 1; }), '11', 0, 27);
 // 任務 7：いつ倒しても、240 f 待ち → 会話 4 と短い引き（10 f × 31 段）→ 6 → 5（原作の台本 $0603716C〜$060373C8。プ＋実）。引く段 16 を過ぎたあとは、進んでいる短い引きの終わりを使う
 const core = s => { s.qz.hp = 0; s.qzDie = 1; };
