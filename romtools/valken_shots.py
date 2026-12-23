@@ -241,6 +241,18 @@ def fly17(e):
         if any(ram(s) == 0xDFF9 for s in range(0x610, 0x1A00, 0x3A)): return parse2(e.save())
     raise SystemExit('場面 17 の飛ぶ弾が出なかった')
 
+def show16(e):
+    """場面 16 の決まった時刻の出来事の、描くだけの物（試作 559）。st_sc16_play の VRAM。まん中が物の位置。
+    v16suit：漂う機体（組 $83:F64F・F657 を 1 f おき）、v16shot：その弾（語 0x2B26）、v16wreck：落ちる残骸（$82:FB1F）、v16spark：炎の粒 4 コマ（$82:FB80）、v16bit：かけら 2 種（$82:FBCC）、v16beam：光の柱の 5 つの幅（$83:F6C1〜。縦にくり返す 16 px）"""
+    P = parse2(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc16_play.bin'), 'rb').read())
+    def pic(N, ps, H=None):
+        im = Image.new('RGBA', (N, H or N))
+        for v, x, y, k in ps: im.alpha_composite(one(P, v, k), (N // 2 + x, (H or N) // 2 + y))
+        return im
+    strip('v16suit', [pic(48, [(0x2980, -10, -10, 2), (v, x, y, 2)]) for v, x, y in ((0x2B84, 0, -12), (0x2B82, 2, -8))]); strip('v16shot', [one(P, 0x2B26)]); strip('v16spark', [one(P, 0x2D88 + 2 * k) for k in range(4)]); strip('v16bit', [one(P, v) for v in (0x2DC4, 0x2DC6)])
+    strip('v16wreck', [pic(64, [(0x2DA8, -32, -8, 4), (0x2DAC, 0, -24, 4)])])
+    strip('v16beam', [pic(32, [(0x6DC2, -16, -8, 2), (0x2DC2, 0, -8, 2)], 16)] + [pic(32, [(v, -8, -8, 2)], 16) for v in (0x2DC0, 0x2DA6, 0x2DA4, 0x2DA2)])
+
 def turns(e):
     """向きで絵を選ぶ物（_dir：下から反時計回りの 16 コマ。続けて 16 コマずつ、1 f ごとの色ちがい）。原作の、16 向きの語の表（0 が真上、時計回り）から（検証 509.1・509.2、試作 558）
     barrel：砲台の砲身（$82:9F94）、s2turret：回る砲台（$82:AE1E）、s2bolt：その火の弾（$84:AB54）、s3trail：追うミサイルの尾（$84:B995）、v17bolt：場面 17 の動き出した弾（$82:DFE8。1 f ごとに語 ^ $0400）
@@ -352,4 +364,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups(); turns(e)
+    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups(); turns(e); show16(e)
