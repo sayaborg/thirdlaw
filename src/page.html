@@ -340,7 +340,9 @@ const ART = /*ART*/;
   //  foe・me：敵と自機。n(傷)：続く f。col・a：絵の形をその色で a の濃さだけ塗る。see：絵の濃さ。red：背景に足す赤（傷の次の f から n f）。flare：当たった所に出す絵（無ければヴァルケンの火花 fxSpark）
   //  原作は 1 f や 4 f おきの点滅（ヴァルケンの敵：10 f の間 1 f おきに明るい色の組 7。自機：無敵の 24 f の間 1 f おきに消える。レイノス2：数えが 4 の倍数の f だけ水色）。強くちらつくので、点滅の平均の濃さで続けて塗る【案】。ヴァルケンの色の組 7 は、もとの色をどれも明るくした色なので、白を重ねて近づける
   const l2hitN = d => ((VS.kit.l2t.L2HIT.find(q => d >= q[0]) || [0, 0])[1]);
-  const LOOK = { v: { foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, boom: 'vboom', over: ['vboom', 'vcloud'] }, l: { flare: 'lsmoke', boom: 'lboom' }, l2: { boom: 'l2boom', foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 } } };
+  const LOOK = { v: { foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, boom: 'vboom', over: ['vboom', 'vcloud'] }, l: { flare: 'lsmoke', boom: 'lboom', dust: { pic: 'ldust', hard: 11.8, v: 2 } }, l2: { boom: 'l2boom', foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 } } };
+  //  dust：足もとの砂ぼこりの絵（無い作品は色の点）。レイノス（$E8B4。検証 471.3。プ）：横へ ±v px／f で散る。着地で出るのは落ちる速さが hard m/s をこえた時だけ（原作 2.5 px／f に当たる高さから、1 G で落ちた速さ）で、3 つ
+  const dustPut = (x, y, n, dots) => { const K = lookOf().dust, p = K && shotPic({ art: K.pic }); if (!p) return dots(); for (let i = 0; i < n; i++) puffAt(p, x, y + PX, (Math.random() * 2 - 1) * K.v); };
   const lookOf = () => LOOK[w.game] || {}, flare = e => { const p = lookOf().flare && shotPic({ art: lookOf().flare }); if (p) puffAt(p, e[1], e[2]); return !!p; };
   //  lit：物 1 つを描く。K の見せ方の間（傷を受けた f が f0、傷 d）なら、別の紙に描いて、塗ってから画面へ重ねる
   const paper = (c, W, H) => { c = c || document.createElement('canvas'); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.imageSmoothingEnabled = false; q.clearRect(0, 0, W, H); return c; };   // きれいな紙 1 枚（c を使い回す）
@@ -355,7 +357,7 @@ const ART = /*ART*/;
       if (e === 'cannon') { shake = Math.max(shake, 3); flash = 0.07; }
       else if (e === 'mg') flash = Math.max(flash, 0.03);
       else if (e === 'bottom') { shake = Math.max(shake, 3); puff(m.x, m.dbg.ys || 0, 8, '#8d8674', 8, .5); }
-      else if (e[0] === 'land') { puff(m.x, m.feet[0].y, 5, '#8d8674', 6, .4); shake = Math.max(shake, 1); }
+      else if (e[0] === 'land') { dustPut(m.x, m.feet[0].y, e[1] > (lookOf().dust || {}).hard ? 3 : 0, () => puff(m.x, m.feet[0].y, 5, '#8d8674', 6, .4)); shake = Math.max(shake, 1); }
       else if (Array.isArray(e)) {
         if (e[0] === 'spark') { if (flare(e)); else if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); else puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1); }
         if (e[0] === 'hit') { puff(e[1], e[2], 6, '#ff9b5e', 14, .3, 1); if (flare(e)); else if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); shake = Math.max(shake, 3); }
@@ -364,7 +366,7 @@ const ART = /*ART*/;
         if (e[0] === 'dead' && !god) { puff(e[1], e[2], 40, '#ff9b5e', 26, 1.2, 1); for (let k = 0; k < 5; k++) boomPut(e[1] + (Math.random() - .5) * 4, e[2] + (Math.random() - .5) * 5, { wait: 5 * k }); shake = 6; }   // やり直しは、下の「失敗」の 1 つの道だけ
       }
     }
-    if (m.dbg.slip && m.dbg.sup) for (const f of m.feet) if (f.st !== 'AIR' && f.st !== 'SW' && Math.random() < .25) puff(f.x, f.y, 1, '#b9a98a', 4, .35);
+    if (m.dbg.slip && m.dbg.sup) for (const f of m.feet) if (f.st !== 'AIR' && f.st !== 'SW' && Math.random() < .25) dustPut(f.x, f.y, 1, () => puff(f.x, f.y, 1, '#b9a98a', 4, .35));
   }
   function bgFlat() { g.fillStyle = '#1b2330'; g.fillRect(0, 0, VW * Z, VH * Z); for (const r of LYGROUND) R(ax(r[0]), ay(r[2]), (r[1] - r[0]) / PX, (r[2] - r[3]) / PX, '#3d4650');
       for (let k = Math.floor((camX - 30) / 5); k <= Math.ceil((camX + 30) / 5); k++) R(ax(k * 5), ay(0), 1, k % 2 ? 3 : 6, '#8a94a3'); } // 平地と 5 m ごとの目盛り
@@ -618,7 +620,7 @@ const ART = /*ART*/;
       boss: en => { SP('s2boss', en.x, en.y, 0) || sp2('s2boss', en); },
       brock: en => { sp2('s2bossrock', en); },
       mine: en => { const blink = en.fuse >= 0 && Math.floor(en.fuse / 4) % 2; if (!(AM.s2mine && SP('s2mine', en.x, en.y, blink ? 1 : 0))) { dot(en.x, en.y, 3, blink ? '#ffffff' : '#ff5a3c'); dot(en.x, en.y, 1, '#ffd27a'); } },
-      gun: en => { if (en.fired !== undefined && en.age - en.fired < 192) SP('s2gunSmoke', en.x - 10 * PX, en.y + ((en.age - en.fired) / 192) * 12 * PX, Math.floor((en.age - en.fired) / 28)); },   // 射出機は自分の絵を描かない（$82:AD22。検証 392.2）。撃ったあとの煙だけ
+      gun: () => {},   // 射出機は自分の絵を描かない（$82:AD22。検証 392.2）
       box: en => { spr(IMG.itembox, en.x, en.y, 0, 8, 16, false); },
       saucer: en => { spr(IMG.saucer, en.x, en.y, 0, 16, 17, false); },
     };

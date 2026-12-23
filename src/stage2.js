@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { e7d3, vGunAt, vShot, vTo, needHp, hpOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { e7d3, fleck, scatter, vGunAt, vShot, vTo, needHp, hpOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -21,9 +21,10 @@ const S2 = (function () {
   const SEGS = D ? [...Array.from({ length: D.loops }, (_, k) => [0, D.loopW, k * D.loopW, 224]), [0, D.W, OFF]] : [];
   // 始めの打ち出し（段階 0）は面の表の欄 enter（game.js の ENTER の 'v:1'。値のわけもそこ）。押している間、画面は機体を打ち出し機の横（push.at）に置いて付いていき、放されると強制スクロール 3 px／f に変わる
   function init(w) {
-    const s = w.st = { camL: 0, camT: 0, phase: 0, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0, v: SCROLL };
+    const s = w.st = { camL: 0, camT: 0, phase: 0, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0 };
     A.setGame(w, 'v'); w.deco = [];
     FL.ground(s, D, PX, { segs: SEGS }); FL.start(w, [128, 112]);   // 画面のまん中に浮かせる
+    s.cruise = { v: SCROLL / FPS, from: 0, to: GATE, slow: SLOW0 };   // 前半は勝手に流れる画面（src/game.js の cruise）
     CV.view(s, 256, 224, [GATE, 0, 0, D.H]); CV.hold(s, 1, BOSS_R);   // 限りは、強制スクロールが終わって自機を追う間だけ効く
     return s;
   }
@@ -101,6 +102,9 @@ const S2 = (function () {
   const MIS = { box: [16, 8] };
   const ram = (w, e, dmg) => { if (!touch(w, e, MIS.box[0], MIS.box[1])) return false; A.hurt(w, dmg); e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); return true; };
   const CAT = { first: 65, per: 257 };   // 射出機（種類 $24）が撃つ f：出てから first、そのあと per ごと（検証 380.2。プ＋実）
+  // 射出機が撃ったあと gather f の間、every f ごとに、左 x・上下 ±y px のどこかに光の粒が出て、射出機へ寄って消える（飾り。$84:A975・$82:AD9D。検証 470.3。プ＋実）。
+  //  横は止まった所から加速 a px/f²（プ）。縦は、横が着くのと同時に着く、一定の速さ【案】（原作は残りの幅に比べて遅くなる寄り方）
+  const GLOW = { gather: 193, every: 8, x: [33, 97], y: 64, a: 0x0C00 / 65536 };
   // 種類 $28（検証 105.3・338.2。プ＋実）：ミサイルを抱えた機体。段 0 の終わりにミサイルを放し、機体は左へ去る。
   //  原作は枠の使い方が逆で、もとの枠がミサイルになり（絵を 9C76 に替える）、去る機体が子（$84:AA4E、ひな形 $83:9CCC、処理 $82:AEEE）。試作は、機体の体（物理）を持つ物 e28 がそのまま去り、ミサイル e28m を新しく作る（耐久・得点はもとの枠の値を渡す）。
   //  in：出る所（画面の横）・始めの横の速さ px／f・段 0 の目標の横（$84:AA14。検証 154.1。プ）。away：去る機体の耐久・得点・横の加速 px／f²（縦の速さは 0。原作は写さない）。dmg：ミサイルの傷
@@ -163,6 +167,8 @@ const S2 = (function () {
       //  原作は当たると自機の横の速さを −4 px/f にする。THIRD LAW は弾の運動量（エネルギーから。sim.js の shotP）で押すので、その押しは小さい（運動量で −4 px/f を出すには弾のエネルギーが 70 倍いる。物理で嘘をつかない）
       const q = sx(s, e.x), r = sy(s, e.y);
       if (e.age % CAT.per === CAT.first && q > -20 && q < 300 && r > -40 && r < 264) { shot(w, { x: e.x - 16 * PX, y: e.y }, -6, 0, 24, { art: 's2gunShot', se: '1b' }); e.fired = e.age; }
+      if (e.fired != null && e.age - e.fired < GLOW.gather && e.age % GLOW.every === 0) { const [a, b] = A.scatter(w), dx = GLOW.x[0] + (GLOW.x[1] - GLOW.x[0]) * a, dy = (2 * b - 1) * GLOW.y, n = Math.sqrt(2 * dx / GLOW.a);
+        A.fleck(w, 'v2glow', [8 * PX, 8 * PX], e.x - dx * PX, e.y + dy * PX, n, { run: 1 / 8, vy: -dy / n * PX * FPS, fly: [GLOW.a * PX * FPS * FPS, 0] }); }
     },
     turret(w, e, s, m, psx, psy) { // 回る砲台（副番号 2 は岩に載っている）：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。表 TUR26（銃口までの長さと速さは $82:E7D3 の X。検証 442.2）
       e.a8 = VM.aim8(e.a8, (m.x - e.x) / PX, (m.y - e.y) / PX); e.ang = (64 - e.a8) * Math.PI / 128;
@@ -248,15 +254,12 @@ const S2 = (function () {
   function win(w) { const s = w.st; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock' || e.type === 'bpod') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); }
     const p = s.boss.pod; if (p.ph === 1) { w.deco.splice(w.deco.indexOf(p), 1); w.m.ev.push(['boom', p.x, p.y]); } }   // ボスが倒れたら、ボスの物（岩と場の物）も爆発して消える（$82:B0F1 → $84:9BE7 が枠の物を全部。検証 154.2。プ＋実）
 
-  const release = w => { w.st.phase = 1; w.refVx = SCROLL * PX; };   // 打ち出し機から放され、強制スクロールへ
   function step(w, dt) {
     const s = w.st, m = w.m; s.t += dt; T.step(s, dt); dlgTick(s, 1, { clock: s.t * 60, camX: s.camL, camY: s.camT || 0 });   // 原作の場面 1 の表（画面の横 $19CC は camL と同じ座標。検証 154.3）
     if (s.phase === 0) { // 打ち出し
-      const q = w.enter; if (!q || q.off) release(w); else { w.refVx = m.vx; s.camL = s.mx(m.x) - q.E.push.at[0]; }
-    } else if (s.phase === 1) { // 強制スクロール。終わりは一定の減速で止める（原作は、いったん止まってからゆっくり進む）
-      s.v = s.camL < SLOW0 ? SCROLL : Math.max(6, Math.sqrt(Math.max(0, 2 * (SCROLL * SCROLL / (2 * (GATE - SLOW0))) * (GATE - s.camL))));
-      s.camL += s.v * dt; w.refVx = s.v * PX;
-      if (s.camL >= GATE) { s.camL = GATE; s.phase = 2; s.song = 'v_sc05'; /* 曲 $0D（場面 5 と同じ。$84:9122。検証 401.4。プ＋実） */ w.refVx = 0; say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
+      const q = w.enter; if (!q || q.off) s.phase = 1;
+    } else if (s.phase === 1) { // 強制スクロール（画面を流すのは src/game.js の cruise）。終わりは一定の減速で止める（原作は、いったん止まってからゆっくり進む）
+      if (!s.cruise) { s.phase = 2; s.song = 'v_sc05'; /* 曲 $0D（場面 5 と同じ。$84:9122。検証 401.4。プ＋実） */ say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
     } else { // 後半：カメラは自機を追う（CAM.follow。ほかの面と同じ）。ボスが出てからは、向きによらず自機を横 48 に（型 A。$84:A59A）
       CV.follow(s, m, [s.mx(m.x), s.my(m.y)], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, dt * FPS);
     }
@@ -268,7 +271,7 @@ const S2 = (function () {
   // 画面の表示（page.html が出す。msg：言葉、mode・spd・zg：動きの欄。速さは画面に対して）
   const hud = w => { const s = w.st, m = w.m; return { msg: T.shown(s), mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
     zg: '進んだ距離 ' + s.camL.toFixed(0) + ' px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.boss && s.boss.hp > 0 ? '　機動兵器 ' + Math.max(0, s.boss.hp).toFixed(0) + '/500' : '') }; };
-  const api = { init, step, release, ghost, hud, spawn, spawnBoss, sx, sy, PX, X, Y, OFF, GATE, POD, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
+  const api = { init, step, SCROLL: SCROLL * PX, ghost, hud, spawn, spawnBoss, sx, sy, PX, X, Y, OFF, GATE, POD, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
   if (node) module.exports = api;
   return api;
 })();

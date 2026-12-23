@@ -44,6 +44,12 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   for (let f = 1; f < 120; f++) { const h0 = m.hp; fr(w); hold(w, m, X0, Y0); if (first < 0 && w.shots.some(q => !q.own)) first = f; if (m.hp < h0 && !dmg) dmg = Math.round((h0 - m.hp) / w.dmgJ); }
   if (first !== 65 || dmg !== 24) process.exitCode = 1;
   console.log((first === 65 && dmg === 24 ? 'ok  ' : 'NG  ') + '射出機：弾が出た ' + first + ' f、傷 ' + dmg + '（原作：65 f 目、傷 24。押す力は弾の運動量だけ）'); }
+{ // 射出機へ寄る光の粒（飾り。検証 470.3。試作 514）：撃ったあとの 193 f に 8 f ごと、左 33〜97 px・上下 64 px から出て、射出機で消える
+  const { w, s, m } = mk(S2.OFF + 2300, 220), X0 = m.x, Y0 = m.y, PX = S.PXM; w.ghost = true; S2.spawn(w, [0x24, S2.OFF + 2400, 110, 0]); const e = w.enemies[0], seen = new Map(), on = [], fired = [];
+  for (let f = 1; f < 620; f++) { const a0 = e.fired; fr(w); hold(w, m, X0, Y0); if (e.fired !== a0) fired.push(f); for (const o of w.loose) if (o.pic === 'v2glow') { if (!seen.has(o)) { seen.set(o, []); on.push(f - fired[fired.length - 1]); } seen.get(o).push([(o.x - e.x) / PX, (o.y - e.y) / PX]); } }
+  const Q = [...seen.values()].filter(q => q.length > 20), a = Q.map(q => q[0]), z = Q.map(q => q[q.length - 1]), ends = z.slice(0, 40).filter(p => Math.hypot(...p) > 5).length;
+  const ok = fired.join() === '65,322,579' && on.length >= 46 && on.every(n => n < 193) && a.every(p => p[0] > -98 && p[0] < -31 && Math.abs(p[1]) <= 64) && ends === 0;
+  if (!ok) process.exitCode = 1; console.log((ok ? 'ok  ' : 'NG  ') + '射出機へ寄る光の粒：' + on.length + ' 個、出るのは撃ってから ' + Math.min(...on) + '〜' + Math.max(...on) + ' f（原作 193 f の間）、始めの横 ' + a.map(p => p[0]).reduce((x, y) => Math.min(x, y)).toFixed(0) + '〜' + a.map(p => p[0]).reduce((x, y) => Math.max(x, y)).toFixed(0) + ' px、射出機の 5 px より外で消えた物 ' + ends + '、居る長さ ' + Math.min(...Q.map(q => q.length)) + '〜' + Math.max(...Q.map(q => q.length)) + ' f'); }
 { // 種類 $1E の目標の点（検証 88 章。試作 268）：表 D.aim の範囲（区切りと組で y が変わる）に入るか
   const { w, s, m } = mk(S2.OFF + 2300, 120); let bad = 0, n = 0;
   const ys = []; for (const sub of [0, 2]) { S2.spawn(w, [0x1E, 0, 0, sub]); const e = w.enemies[w.enemies.length - 1]; ys.push(Math.round(e.sy) + '・組 ' + e.grp);
@@ -70,7 +76,7 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
     if (was === 'in') { if (bx() === px - 1) n++; ys.add(by()); } if (b.aim === 'grab' && bx() === px) still++; }
   const yl = [...ys], ok = x0 !== null && n === 96 && Math.min(...yl) >= 297 && Math.max(...yl) <= 304 && yl.length > 4 && still > 20 && /機動兵器/.test(said || '') && wait.startsWith('wait・地図の横 11956');
   console.log((ok ? 'ok  ' : 'NG  ') + 'ボスの出てくる段：遠い間 ' + wait + '、近づいて始まり横 ' + x0 + '、左へ 1 px の f ' + n + '（原作 96）、縦 ' + Math.min(...yl) + '〜' + Math.max(...yl) + '（原作 297〜304）、止まった f ' + still + '、会話「' + said + '」'); if (!ok) process.exitCode = 1; }
-const { play, frame, GM } = require('./world.js'), flow = w => { w.enter = null; S2.release(w); w.m.vx = w.refVx; };   // 打ち出しを終えて画面と同じ速さで流れている所から始める（試作 343）
+const { play, frame, GM } = require('./world.js'), flow = w => { w.enter = null; w.m.vx = w.refVx = S2.SCROLL; };   // 打ち出しを終えて画面と同じ速さで流れている所から始める（試作 343）
 { // 画面の端（検証 192。試作 301）：画面送りの間、自機は横 16〜240・縦 40〜192 の見えない壁で止まり、やられない。置いていかれて横 8 未満でやられる
   const go = (mx, my) => { const w = play('v:1'), s = w.st; s.next = 1e9; w.enemies = []; flow(w); S.setSolids([]); let lo = [1e9, 1e9], hi = [-1e9, -1e9];   // 地形を外して壁だけを見る（次に init した時に作り直される）
     for (let f = 0; f < 300; f++) { for (let k = 0; k < F; k++) { GM.tick(w, inp({ mx, my })); w.enemies = []; w.shots = []; }

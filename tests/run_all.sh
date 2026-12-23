@@ -119,6 +119,7 @@ echo "== レイノスの操縦の拍子（\$F0CE。検証 14 章。試作 235）
 need vscenes; echo "== ヴァルケン 場面 4（外壁）の進行"; node valken_scene4.js
 need stage1data vscenes; echo "== ヴァルケン：壊すと地図のますが書きかわる物（検証 371・407。試作 443）"; node valken_breaks.js
 need vscenes; echo "== ヴァルケン 場面 5・6（大気圏突入）の進行"; node valken_scene56.js
+need vscenes; echo "== ヴァルケン 場面 7 の始めの空の戦い・場面 14 の小さいミサイル・場面 6 の射撃（検証 468・469）"; node valken_sky7.js
 need vscenes; echo "== ヴァルケン 場面 7（地上の基地）の飛ぶ機体とミサイル"; node valken_scene7.js
 need vscenes; echo "== ヴァルケン 場面 10 を抜ける所（終わりの物体）"; node valken_exits.js
 need vscenes; echo "== 面の終わり方（検証 327・329・330。試作 362）"; node scene_ends.js
