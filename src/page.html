@@ -692,7 +692,7 @@ const ART = /*ART*/;
     // 任務 7 の QZ：砲（部品 104〜112 ＝ 4〜12）が自機の方へ回る。壊れると X の絵に替わり、その時の角のまま。X の絵の無い物（誘導弾の部品 101〜103 と、本体 2 つ目 qzCore2）は消える（romtools/leynos2_qz_art.py。検証 491.1。実）
     const qzPic = en => { const at = L => L.map(i => en.parts[i]).filter(Boolean).map(p => [p.qg.pic + (p.hp > 0 ? p.fr || '' : 'X'), ...p.qo, p.qg.still ? 0 : (p.arm || 0) * Math.PI / 512, p.qg.face < 0]); return [...at([11, 12]), ['qzBody', 0, 0, 0], ...at([10]), ['qzFront', 0, 0, 0], ...at([1, 2, 3, 4, 5, 6, 7, 8, 9])]; };
     const LAYERS = { l2_1_r5: armed('r5', 1), l2_2_r6: armed('r6'), l2_4_r6: armed('r6'),
-      l2_7_r23: en => [['qzCore2', 0, 0, 0], ...qzPic(en)], l2_7_r23c: en => qzPic(en).map(([n, x, y, ...o]) => [n, x - en.qo[0], y - en.qo[1], ...o]),   // 任務 7 の QZ。r23c は芯が持つ絵（本体が倒れたあと、こわれて沈む間）
+      l2_7_r23: en => [['qzCore2', 0, 0, 0], ...qzPic(en)], l2_7_r23c: en => qzPic(en).map(([n, x, y, ...o]) => [n, x - en.qo[0], y - en.qo[1], ...o]),   // 任務 7 の QZ。r23c は体（物体 99）が持つ絵（本体が倒れたあと、こわれて沈む間）
       l2_6_r19: en => [['r19g' + en.par, 0, 0, (en.arm || 0) * Math.PI / 512], ...(en.par < 4 ? [['r19base', 0, 0, 0]] : [])],   // 任務 6 の止まった砲：砲身だけが回る。添え値 0〜3 は手前に半円の台、4 は小さい砲だけ（検証 483.1）
       l2_5_r16: r16pic(5), l2_6_r16: r16pic(6), l2_5_r16b: r16arm(5), l2_6_r16b: r16arm(6), l2_2_gate: en => [['gateGun', -VS.kit.l2t.R5.gate.at[0], VS.kit.l2t.R5.gate.at[1], (en.arm || 0) * Math.PI / 512], ['gateBody', 0, 0, 0]],   // 任務 2 の門：左に固定。砲身だけが回る
       l2_hov: en => en.arms.map((u, i) => ['d4hov', en.side[i], 0, u * Math.PI / 512]),   // 試合の 4 人目の頭の上に浮く砲：左右の 2 つが別々に回る
