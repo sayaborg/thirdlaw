@@ -22,8 +22,9 @@ const shoot = (stage, arms, press, n = 60) => { const w = play(stage, { enter: f
 // 敵・味方の弾の撃つ音（試作 441。原作のプログラム：ヴァルケン $84 の COP #n、レイノス $FF8088、レイノス2 $06004FFC）。foe：src/ に書いた番号の全部（ファイルがあるかを下で見る）
 const read = f => fs.readFileSync(path.join(__dirname, '../src', f + '.js'), 'utf8'), ids = t => [...t.matchAll(/(?:\bseB?: |seOut\((?:w\.)?m, |null, )'([0-9a-f]{2})'/g)].map(q => q[1]), l2t = read('l2scene');
 const foe = { v: ids(['game', 'stage1boss', 'stage2', 'stage3', 'vscene'].map(read).join('\n')), l: [S.GAME_U.l.se, ...ids(['leynos1', 'leynos'].map(read).join('\n'))], l2: [...l2t.slice(l2t.indexOf('const L2B = '), l2t.indexOf('const l2shot')).matchAll(/, '([0-9a-f]{2})'\]/g), ...l2t.matchAll(/'s(?:8|16)', '([0-9a-f]{2})'\]/g)].map(q => q[1]).concat(ids(l2t)) };
-{ const want = { 'v:1': ['61', '0b'], 'v:8': ['61', '4e'], 'v:9': ['09', '02'], 'l:1': ['01', '04'], 'l:3': ['01'], 'l:4c': ['01'], 'l:7b': ['09', '27'], 'l2:1': ['18'], 'l2:3': ['2e', '37'], 'l2:5': ['18', '19'] }, bad = [];   // 面を 20 秒進めて、鳴った番号
+{ const want = { 'v:1': ['61', '0b'], 'v:8': ['61', '4e'], 'v:9': ['09', '02'], 'l:1': ['01', '04'], 'l:3': ['01'], 'l:4c': ['01'], 'l:7b': ['09', '27'], 'l2:1': ['18'], 'l2:3': ['2e'], 'l2:5': ['18', '19'] }, bad = [];   // 面を 20 秒進めて、鳴った番号
   for (const k in want) { const w = play(k, { enter: false }), got = new Set(); w.ghost = 1; for (let f = 0; f < 1200 * PER; f++) { w.m.hp = w.m.hpMax; GM.tick(w, { mx: 1 }); for (const e of w.m.ev) if (e[0] === 'se') got.add(e[1]); }
+    for (const id of Object.values(S.GAME_U[w.game].gait || {}).concat('13', '37')) got.delete(id);   // 機体の足まわりの音は下で見る
     if (want[k].some(n => !got.has(n)) || [...got].some(n => !foe[w.game].includes(n)) || (!want[k].length && got.size)) bad.push(k + ' ' + [...got].join('・')); }
   say(!bad.length && foe.l2.length > 25, '敵の弾の撃つ音：' + Object.entries(foe).map(([g, u]) => g + ' ' + new Set(u).size + ' 種').join('、') + (bad.length ? '：違う面 ' + bad.join(' ／ ') : '')); }
 // 撃つ音のほかの、出来事の音（ヴァルケン。試作 444。原作のプログラムの COP #n）：面を進めるか、その出来事を起こして、番号が 1 回鳴るのを見る
@@ -48,6 +49,17 @@ const foe = { v: ids(['game', 'stage1boss', 'stage2', 'stage3', 'vscene'].map(re
   for (const [nm, q] of [['MG-120', 'body'], ['SG-V20', 'body'], ['PUNCH_1', '92'], ['MSL.45-A', '05'], ['MSL.89-C', '07'], ['GL-3B', '07'], ['A101-EZ', '05'], ['G-SONIC', '']]) hear(nm, q);
   const src = read('l2scene'), T = ['s8', 's16', 'crawl'].map(k => (src.match(new RegExp('\\b' + k + ": \\{[^}]*se: '(\\w+)'")) || [])[1]); if (T.join() !== '05,07,07') bad.push('爆発の行 ' + T); used.l2.add('05'); used.l2.add('07'); used.l2.add('92');
   say(!bad.length, 'レイノス2 の当てた音と爆発の音' + (bad.length ? '：違う ' + bad.join(' ／ ') : '：機関砲・散弾はふつう、拳 92、小さい爆発 05、大きい爆発 07')); }
+// レイノス2：機体の足まわりの音（跳ぶ・着く・強く着く・滑り出す）、噴いて浮く音、連射の銃の音の間、盾が壊れる音（試作 459）
+{ const bad = [], Q = S.GAME_U.l2.gait, w = play('l2:3', { enter: false }), n = {}, want = { land: 0, jump: 0, dash: 0, thrust: 0 }; w.ghost = 1; let ph, st = null, t = 0, dash = false, up = false;
+  for (let f = 0; f < 2400; f++) for (let k = 0; k < PER; k++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); for (const e of w.m.ev) if (e[0] === 'se') n[e[1]] = (n[e[1]] || 0) + 1;
+    const e = w.enemies.find(q => q.plan && q.w); if (!e) continue; const m = e.w.m, air = S.inAir(m);   // 体が実際にした事を、別に数える
+    if (e.plan.ph === 'thrust' && ph !== 'thrust') want.thrust++; ph = e.plan.ph; if (air) { if (!st) { t = 0; up = false; } t++; if (!up && m.vy > Q.up) { up = true; want.jump++; } } else if (st && t > Q.min * 60 * PER) want.land++;
+    if (e.pad.dash && !dash && !air && st !== null) want.dash++; dash = e.pad.dash; st = air; }
+  const got = { land: (n[Q.land] || 0) + (n[Q.hard] || 0), jump: n[Q.jump] || 0, dash: (n[Q.dash] || 0) + (n['13'] || 0), thrust: n['37'] || 0 }; for (const k in want) if (!want[k] || Math.abs(got[k] - want[k]) > (k === 'thrust' ? 1 : 0)) bad.push(k + ' ' + got[k] + '/' + want[k]);
+  const v = play('l2:1', { enter: false }), m = v.m, P = S.PXM; v.ghost = 0; for (let f = 0; f < 60; f++) for (let k = 0; k < PER; k++) GM.tick(v, { shield: true }); v.st.act = []; v.enemies.length = 0; m.wv.sh.hp = 5; let broke = '';
+  v.shots = [{ x: m.x + m.facing * 20 * P, y: m.y - 5 * P, vx: 0.01, vy: 0, life: 0.05, big: 0, own: 0, dmg: 10, box: null }]; for (let k = 0; k < 2 * PER; k++) { GM.tick(v, { shield: true }); for (const e of m.ev) if (e[0] === 'boom') broke = e[6]; }
+  if (broke !== '08') bad.push('盾の壊れる音 ' + broke); used.l2.add('13'); for (const id of [Q.jump, Q.land, Q.hard, Q.dash]) used.l2.add(id);
+  say(!bad.length, 'レイノス2 の機体の足まわりの音（体がした数と同じ）：跳ぶ ' + got.jump + '・着く ' + got.land + '・滑り出す ' + got.dash + '・噴く ' + got.thrust + '、盾が壊れる ' + broke + (bad.length ? '：違う ' + bad.join(' ／ ') : '')); }
 if (fs.existsSync(root)) {   // ファイル：武器・爆発の行と、画面の表 SND の番号、src/ に書いた曲の名前
   const files = new Set(fs.readdirSync(root, { recursive: true }).map(f => path.basename(f, '.mp3'))), src = fs.readdirSync(path.join(__dirname, '../src')).map(f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')).join('\n');
   for (const q of S.VWPN.se) if (q) used.v.add(q); for (const q of [...S.LWPN.se, ...S.LWPN.seH]) if (q) used.l.add(q); for (const k in S.L2WPN) if (S.L2WPN[k].se) used.l2.add(S.L2WPN[k].se); used.v.add('69'); used.v.add('29'); for (const n of foe.l) used.l.add(n); for (const n of foe.l2) used.l2.add(n); for (const n of foe.v) used.v.add(n); used.l2.add('08'); for (const g of ['v', 'l', 'l2']) foe[g].forEach(q => used[g].add(q));
