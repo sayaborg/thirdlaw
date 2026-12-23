@@ -1,5 +1,5 @@
 // レイノス2 の飛ぶ敵 R6・戦車 R5 の砲（検証 374.1・374.2。プ＋実。試作 396）
-const S = require('../src/sim.js'), VS = require('../src/vscene.js'), T = VS.kit.l2t, P = S.PXM, { play, frame } = require('./world.js');
+const S = require('../src/sim.js'), VS = require('../src/vscene.js'), T = VS.kit.l2t, P = S.gameUnits('l2').px, { play, frame } = require('./world.js');
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? 'ok  ' : 'NG  ') + t); };
 const mk = (n, h, dx, dy, gl) => { const w = play(VS.id(n)), s = w.st, m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); T.l2free(s); for (let i = 0; i < 30; i++) frame(w, { mx: 0, aimX: m.x + 10, aimY: m.y }); s.act = []; w.enemies.length = 0; s.gl = gl;
   let y = m.y + dy * P; if (h === 'r5') { const g = S.groundAt(m.x + dx * P, m.y + 200 * P); y = g > -1e8 ? g + 17 * P : m.y; }

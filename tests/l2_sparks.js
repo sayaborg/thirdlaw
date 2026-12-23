@@ -17,7 +17,7 @@ const z = shoot({ x: m.x + 10, y: m.y, vx: -30, vy: 0, fx: ['', ''] }); say(z[4]
   const w = play('l2:1', { enter: false }), m = w.m; w.ghost = 1; let n = 0, at = 0; for (let k = 0; k < 240 * 60 && n < 5; k++) { GM.tick(w, { mx: 1 }); for (const e of m.ev) if (e[0] === 'pic' && /^l2f/.test(e[3])) { n++; at += w.shots.some(s => !s.own && Math.hypot(s.x - e[1], s.y - e[2]) < 1); } }
   say(!no.length && n >= 5 && at === n, '光る敵の銃 ' + Object.keys(T).length + ' 種類。任務 1 で見た光 ' + n + '、弾の出た所 ' + at); }
 // 体に付く点（検証 496。試作 540）：立っている自機の、足もとの中心から [前, 上] px
-{ const w = play('l2:1', { enter: false }), m = w.m, up = m.P.hStand - m.P.hip[1], px = q => { const b = S.onBody(m.P, q); return [b[0] / S.PXM, (b[1] + up) / S.PXM]; };
+{ const w = play('l2:1', { enter: false }), m = w.m, up = m.P.hStand - m.P.hip[1], px = q => { const b = S.onBody(m.P, q); return [b[0] / S.gameUnits('l2').px, (b[1] + up) / S.gameUnits('l2').px]; };
   const T = [[[-3, 34], [-1.65, 41.4]], [[26, 32], [32.5, 39]], [[10, 16], [13.7, 20.2]], [[0, 53], [1.9, 63.8]]], bad = T.filter(([a, b]) => px(a).some((v, i) => Math.abs(v - b[i]) > 0.2));
   say(!bad.length, '体に付く点：誘導弾 ' + px([-3, 34]).map(v => v.toFixed(1)) + '、盾の角 ' + px([26, 32]).map(v => v.toFixed(1)) + '・' + px([10, 16]).map(v => v.toFixed(1)) + '、浮く砲 ' + px([0, 53]).map(v => v.toFixed(1))); }
 process.exit(ok ? 0 : 1);
