@@ -452,7 +452,10 @@
   //  部品（$06034FB8）を下げている間の上限 4 px／f は、試作が部品を出していないので入れていない【未】
   //  〔訂正 試作 308〕検証 229（プ＋実）：上限は、次の枠が空き（$06034FB8）でなければ、つまり機体を吊っている間（上の HANG）だけ半分（右へ 1 ずらす）。上の読みは向きが逆だった。吊った機体が離れるか壊れると max に戻る
   //  目標の高さは、止まる段が終わるたびに選び直す（検証 373.2。プ＋実。〔訂正 試作 394〕前は始めに決めた高さのまま）：alt＝［乱数の幅, 引く数, 置き場の高さから上への限り］px。待つ数えは、横の速さが 0 になってから進む
-  const R3M = { far: 80, acc: 4 / 16, dec: 1 / 16, max: 8, stop: 2 / 16, wait: [60, 60], vy: 0.5, life: 1800, probe: [56, 8], alt: [128, 64, 320] };
+  //  揺れ：動く間も止まる間も、位相を毎 f wob[1] 進めて縦に揺れる（wob[0] 回ずらし：32 f で 1 周、山 1 px／f。$060A0A10。検証 435.3。プ＋実。〔訂正 試作 472〕上の「上下のゆれは無い」は誤り）
+  // 縦の揺れ（$06032CD4。3 作品のうちレイノス2 の飛ぶ物で共通。検証 435.2。プ＋実）：位相 ph（1024 で 1 周）の正弦の表（山 256）を n 回右へずらした 1/16 px／f を、下へ足す。〔訂正 試作 472〕前は上へ足していて、上下が逆だった
+  const bob = (e, n, ph) => { e.y -= 2 ** (4 - n) * Math.sin(ph * Math.PI / 512) * PX; };
+  const R3M = { wob: [4, 32], far: 80, acc: 4 / 16, dec: 1 / 16, max: 8, stop: 2 / 16, wait: [60, 60], vy: 0.5, life: 1800, probe: [56, 8], alt: [128, 64, 320] };
   const r3Move = (s, w, e) => { if (e.still) return; const m = w.m, U = 1 / PX, x0 = e.x, y0 = e.y;
     if (e.mv == null) { e.mv = 'go'; e.hv = 0; e.life3 = R3M.life; }
     const away = --e.life3 < 0, ty = away ? s.Y(0) : e.hy, hit = d => A.solidAt(e.x + d * R3M.probe[0] * PX, e.y + R3M.probe[1] * PX) || A.solidAt(e.x + d * R3M.probe[0] * PX, e.y - R3M.probe[1] * PX);
@@ -461,7 +464,7 @@
       const wall = hit(Math.sign(e.hv)); if (wall) e.hv = 0; if (wall || Math.abs(e.hv) <= R3M.stop) { e.mv = 'stop'; e.wt = R3M.wait[0] + R3M.wait[1] * Math.floor(rnd(s) * 4); } }
     else if (e.hv) e.hv -= Math.sign(e.hv) * Math.min(Math.abs(e.hv), R3M.dec);
     else if (--e.wt <= 0) { const [n, d, up] = R3M.alt; e.mv = 'go'; e.hy = A.clamp(e.hy + (Math.floor(rnd(s) * n) - d) * PX, e.hy0, e.hy0 + up * PX); }
-    if (!hit(Math.sign(e.hv))) e.x += e.hv * PX; e.vel = [(e.x - x0) * U * VPF, (e.y - y0) * U * VPF]; };   // vel：この f の速さ（m/s。吊られた機体が写す。sim.js の hangOn）
+    if (!hit(Math.sign(e.hv))) e.x += e.hv * PX; bob(e, R3M.wob[0], e.wp = (e.wp || 0) + R3M.wob[1]); e.vel = [(e.x - x0) * U * VPF, (e.y - y0) * U * VPF]; };   // vel：この f の速さ（m/s。吊られた機体が写す。sim.js の hangOn）
   // 〔訂正 試作 259〕爆弾（検証 77.2。プ）：当たりは中心の 1 点（hr 0。前は 6【推定】）。茶の爆弾 $060A0464 の爆発は s16（±16・34 f）。緑の爆弾 $060A0158 は地面に着くと燃える段 $060A02B4 に移り、自機に触れると地面の火（crawl。15 f）を出す。
   //  bomb：kid 爆弾の処理、step・cap 落とす数えと落ちる速さの上限、dmg 傷、boom 空中で自機に当たった時と地面での爆発の種類（L2BOOM。前は長さ 34・15 と点の間 R4.br＝8【推定】）、land 地面に着いた時の段（'mine'＝下の R4.mine）、box 撃たれる箱。〔試作 261〕前は並び [kid, step, cap, dmg, boom, land]
   //  〔試作 260〕緑の爆弾が地面に着いたあと（検証 78.1。プ）：地形の中なら 1 px ずつ上へ寄せ、燃える段 burn f（毎 f sink px 沈む。4 f ごとの火花は飾りで描かない）→ 地雷の段（画面から離れるまで残る。撃たれれば壊れる）。
@@ -519,11 +522,11 @@
   //  arFire：撃つ段の間の装甲（5 人目。待つ間は種類の値 36 でほとんど傷が入らず、撃つ間だけ 33。検証 355.2。プ＋実）
   // 4 人目が投げる物（検証 325.2。プ＋実）：銃の 1 回りが終わった f に、計画の横の速さが 0 で、自機との縦の差が near px 未満なら、腕を up ずつ to まで回し（/1024 周）、着いた f に投げ、back ずつ 0 へ戻す。その間、銃の数えは止まる。
   //  横 |横の差|/div＋v0 px／f（向いている側へ）、上へ vy px／f。落ち方は爆弾の係 r4bomb の行：1 f に acc（3/16。$06032E50・$06032DFC）、下向きは cap まで。体の foot px 下が地面に着くと地面の火（l2crawl。真ん中の火の威力 467 → 自機の装甲の式で 37／f。プ）。
-  //  自機にじかには当たらない（毎 f の処理 $060A7674 に自機との当たりを見る所が無い。試作 374 で読んだ。プ）。耐久 1・箱 ±8 px で撃ち落とせる。投げる高さは腕の付け根（胴の真ん中）とした【推定】
-  const TOSS = { kid: 'd4t', near: 64, up: 16, to: 284, back: 30, div: 64, v0: 0.5, vy: 4, acc: 3 / 16, cap: 6, foot: 4, land: 'fire', fire: 467, box: 8, ar: 8 };
+  //  自機にじかには当たらない（毎 f の処理 $060A7674 に自機との当たりを見る所が無い。試作 374 で読んだ。プ）。耐久 1・箱 ±8 px で撃ち落とせる。投げる所は足もとから上へ up0 px（腕の付け根の高さ 26 の半分。$060A5EB0。検証 436.2。プ＋実）。〔訂正 試作 472〕前は胴の中心（およそ 25 px 上）から投げていた
+  const TOSS = { kid: 'd4t', near: 64, up: 16, to: 284, back: 30, up0: 13, div: 64, v0: 0.5, vy: 4, acc: 3 / 16, cap: 6, foot: 4, land: 'fire', fire: 467, box: 8, ar: 8 };
   const tossStep = (s, w, e, f) => { const Q = TOSS, me = w.m; if (e.toss === 'back') { e.arm -= Q.back; if (e.arm <= 0) e.toss = null; return; }
     if ((e.arm += Q.up) < Q.to) return;   // 空きが無い間は、腕を上げ続けて待つ（$060A5E90。プ）
-    if (kidPut(s, w, mk('l2fly', 1, [Q.box, Q.box], { x: e.x, y: e.y, ly: 1, col: '#5a5a4a', k7: 100, h: Q.kid, vart: 'l2_d4t', ar: Q.ar, age: 0, pts: 0, glw: 0, vx: f * (Math.abs(me.x - e.x) / PX / Q.div + Q.v0), vy: -Q.vy }))) e.toss = 'back'; };
+    if (kidPut(s, w, mk('l2fly', 1, [Q.box, Q.box], { x: e.x, y: l2pt(e) + Q.up0 * PX, ly: 1, col: '#5a5a4a', k7: 100, h: Q.kid, vart: 'l2_d4t', ar: Q.ar, age: 0, pts: 0, glw: 0, vx: f * (Math.abs(me.x - e.x) / PX / Q.div + Q.v0), vy: -Q.vy }))) e.toss = 'back'; };
   // 4 人目の頭の上に浮く砲（$060342B8。検証 333.4。プ＋実）：相手の lo px 上に付いていて、撃たれない（箱を持たない。プ）。T f しまい、T f 出すのをくり返す（T は難しさの行 hov）。
   //  出ると 1 f に v px ずつ hi px 上まで上がり、着いた次の f と、そのあと every f おきに、左右 side px の 2 つの砲から 1 発ずつ。砲は別々に自機をねらい、1 f に turn まで回る。弾は砲の向きへ fwd px 前から（記録 19）。絵は page.html の LAYERS（試作 430）。相手が倒されると消える【推定】
   //  砲そのものは自機の武器 S-COBRA と同じ物（sim.js の SCOBRA・cobraStep。試作 447）。高さは相手の足もとから〔訂正 試作 447〕前は胴の中心から 30〜52 px と読んでいた（自機の砲の絵の位置で、物の位置＝足もとからと分かった。実）
@@ -673,8 +676,8 @@
   //   A 寄る始め：自機の側を向き、横・縦の加速を自機の側の符号で ±a0 に決める（1 回だけ。a0 は難しさの表。解析 37 の GLT.r15.acc×3/16）。B 寄る：加速ずつ ±cap（3 px／f）まで、揺れ、地形に入るか自機との横の差が near（16 px）未満で C。
   //   C・D 上がる：縦を上向き、縦の加速 2×a0、rise.n（30）f、上限 横 4・縦 127/16。C の「縦の速さを上向きに」の値は読み切っていない：寄る間の縦の速さ（最大 3）の向きを返すだけだと、上がる量が縦 200 px をこえて浮く段がすぐ終わる（実の「浮く間は止まる」と合わない）ので、0 から上げるとした【推定】。E 銃を入れる。F 浮く：位置は動かさず縦に揺れるだけ（自機を追わない）。自機が横 far[0]（400）・縦 far[1]（200）px の外か地形の中で A へ。
   //   撃たれた枝（180 章）：F の間に ＋0D（L2HIT の 4 つ目。傷を受けると立つ）が立つと G：顔の向きへ横の加速、自機の縦の側へ縦の加速、H 120 f（上限 横 3・縦 2 px／f）→ E → F。
-  //   揺れ（$06032CD4）：位相を毎 f wob[段][0]（B・F は ＋8、H は −1。1024 で 1 周）進め、正弦の表を wob[段][1] 回右へずらした量を縦に足す。振れは F（6 回）の実測 ±amp px／f から、ずらす回数で割り戻した【推定：表の大きさは読んでいない】。「地形に入る」は $06030064（地形を見る道具）と読んだ【推定】
-  const R2F = { se: '37', cap: [3, 3], near: 16, far: [400, 200], ahead: 32, first: 2, rise: { n: 30, cap: [4, 127 / 16] }, flee: { n: 120, cap: [3, 2] }, wob: { seek: 3, hover: 6, rise: 3, flee: 3 }, step: 8, amp: 0.25, gun: [['060391DC', 15], ['060392B8', 4]], at: [20, 6], lim: [-256, 256], rest: 28 };   // gun：銃 [記録, 撃つ間 f]。置き場の添え値で選ぶ。腕（e.arm）は毎 f、難しさの表 GLT.r6.turn/1024 周まで寄る：浮く間は自機への向き（範囲 lim）、ほかは rest。弾は腕の向きへ、点 at（前・下 px）を回した所から出る（$060A8784・$060A8778。プ。〔試作 365〕前は自機をまっすぐねらった）（検証 332.2。プ＋実。〔試作 364〕型 1 は任務 4 の 2 機だけ。前は 1 つ）
+  //   揺れ（$06032CD4）：位相を毎 f wob[段][0]（B・F は ＋8、H は −1。1024 で 1 周）進め、正弦の表を wob[段][1] 回右へずらした量を縦に足す。ずらす回数から振れを出すのは上の bob。「地形に入る」は $06030064（地形を見る道具）と読んだ【推定】
+  const R2F = { se: '37', cap: [3, 3], near: 16, far: [400, 200], ahead: 32, first: 2, rise: { n: 30, cap: [4, 127 / 16] }, flee: { n: 120, cap: [3, 2] }, wob: { seek: 3, hover: 6, rise: 3, flee: 3 }, step: 8, gun: [['060391DC', 15], ['060392B8', 4]], at: [20, 6], lim: [-256, 256], rest: 28 };   // gun：銃 [記録, 撃つ間 f]。置き場の添え値で選ぶ。腕（e.arm）は毎 f、難しさの表 GLT.r6.turn/1024 周まで寄る：浮く間は自機への向き（範囲 lim）、ほかは rest。弾は腕の向きへ、点 at（前・下 px）を回した所から出る（$060A8784・$060A8778。プ。〔試作 365〕前は自機をまっすぐねらった）（検証 332.2。プ＋実。〔試作 364〕型 1 は任務 4 の 2 機だけ。前は 1 つ）
   // 飛ぶ大きい敵 R3（灰）・R4（緑）（$060A05D4。解析 32）：180 f 待って、60 f の間 8 f おきに 7 発（6 px／f、自機へ）。これをくり返す。画面の外でも撃つ（実）。〔試作 223〕緑（$060A05D0）も同じ銃（解析 55 の 2 章：GL 5 で 150 f 待ち・120 f に 14 発、組の間 270 f。プ＋実）。撃つのは数えの 8・16・…（0 と終わりの時は撃たない。前は 1 発多かった）。下の L2H の r3・r4
   const boatStep = (s, w, e) => { const m = w.m; hangR1(s, w, e); r3Move(s, w, e); l2face(s, w, e, L2SEE.boat);   // 枠の外にいる f だけ自機の側へ（検証 344.2。プ＋実。〔訂正 設計の見直し 69〕前は毎 f 自機の側）。吊った機体は向きの後ろ（hangOn）
     const g = glOf(w, e), B = R4.bomb[e.h]; e.nb = (e.nb || 0) + (e.h === 'r3' ? (Math.abs(m.x - e.x) <= R4.near * PX ? B.step : 0) : (e.hv ? B.step : 0) /* 緑は、横に動いている間だけ数える（$060A0880。検証 373.2） */); if (e.nb >= (e.bi ? R4.next[g] : R4.first[g])) { e.nb = 0; e.bi = ((e.bi || 0) + 1) % 3; if (kidPut(s, w, mk('l2fly', 1, [B.box, B.box], { x: e.x, y: e.y, ly: 1, col: '#5a5a4a', k7: 100, h: B.kid, vart: 'l2_' + B.kid, ar: B.ar, age: 0, pts: 0, glw: 0, vx: 0, vy: 0 }))) A.seOut(w.m, '27'); }
@@ -795,21 +798,21 @@
       if (s.mx(e.x) < 20) { e.hp = 0; e.gone = 1; return; }   // 地図の左の端で消える（実）
       if (hitPw(w, e.x, e.y, q[1], q[2])) e.hp = 0; },   // 自機に当たると割れる（当たりの点の広がりだけ広げて見る）
     r6(s, w, e) { const m = w.m, Q = R2F, a0 = GLT.r6.acc[glOf(w, e)] / 16, side = m.x > e.x ? 1 : -1, dx = (m.x - e.x) / PX, dy = (m.y - e.y) / PX;   // 上の R2F
-      const wob = (k, ph) => Q.amp * 2 ** (6 - Q.wob[k]) * Math.sin(ph * 2 * Math.PI / 1024) * PX, solid = A.solidAt(e.x, e.y);   // 揺れの位相：寄る・浮く間は 1 f に step、上がる・逃げる間は残りの f
+      const wob = (k, ph) => bob(e, Q.wob[k], ph), solid = A.solidAt(e.x, e.y);   // 揺れの位相：寄る・浮く間は 1 f に step、上がる・逃げる間は残りの f
       const acc = c => { e.vx = A.clamp(e.vx + e.ax, -c[0], c[0]); e.vy = A.clamp(e.vy + e.ay, -c[1], c[1]); const go = (x, y, dx, dy) => A.solidAt(x + dx * Q.ahead * PX, y + dy * Q.ahead * PX), nx = e.x + e.vx * PX, ny = e.y + e.vy * PX;
         if (!go(nx, e.y, e.vx < 0 ? -1 : 1, 0)) e.x = nx; if (!go(e.x, ny, 0, e.vy > 0 ? 1 : -1)) e.y = ny; };   // 動く先の ahead px 前が地形なら、その向きには動かない（速さは残る。$06032BD8・$06032C38。検証 374.1。プ）
       if (e.ph == null) { e.ph = 'go'; e.vx = e.vy = 0; }
       if (e.ph === 'hover') e.face = side;   // 浮く間は毎 f 自機の側を向く（検証 374.1。実）
       e.arm = armTo(e.arm || 0, e.ph === 'hover' ? sight(l2me(m), e.x, e.y, e.face, Q.lim) : Q.rest, GLT.r6.turn[glOf(w, e)]);
       if (e.ph === 'go') { e.face = side; e.ax = side * a0; e.ay = Math.sign(dy) * a0; e.wp = 0; e.ph = 'seek'; A.seOut(m, Q.se); return; }   // A：自機の側を向き、加速の符号を 1 回だけ決める（1 f）
-      if (e.ph === 'seek') { acc(Q.cap); e.y += wob('seek', e.wp += Q.step); if (solid || Math.abs(dx) < Q.near) { e.face = side; e.vy = -Math.abs(e.vy); e.ay = 2 * a0; e.t = Q.rise.n; e.ph = 'rise'; A.seOut(m, Q.se); } return; }   // B 寄る → C：縦の速さを同じ大きさの下向きにそろえ、上向きの加速で引き上げる（検証 374.1。実。〔訂正 試作 396〕前は 0 から上げるとした【推定】）
-      if (e.ph === 'rise') { if (!solid) e.y += wob('rise', --e.t); acc(Q.rise.cap); if (e.t <= 0) e.ph = 'gun'; return; }   // D 上がる 30 f（地形の中の f は数えない）→ E
+      if (e.ph === 'seek') { acc(Q.cap); wob('seek', e.wp += Q.step); if (solid || Math.abs(dx) < Q.near) { e.face = side; e.vy = -Math.abs(e.vy); e.ay = 2 * a0; e.t = Q.rise.n; e.ph = 'rise'; A.seOut(m, Q.se); } return; }   // B 寄る → C：縦の速さを同じ大きさの下向きにそろえ、上向きの加速で引き上げる（検証 374.1。実。〔訂正 試作 396〕前は 0 から上げるとした【推定】）
+      if (e.ph === 'rise') { if (!solid) wob('rise', --e.t); acc(Q.rise.cap); if (e.t <= 0) e.ph = 'gun'; return; }   // D 上がる 30 f（地形の中の f は数えない）→ E
       if (e.ph === 'gun') { e.cd = Q.first; e.wp = 0; e.ph = 'hover'; return; }   // E：銃を入れる（1 f）→ F。1 発目は浮いて first f 目（検証 374.1。実。〔訂正 試作 396〕前は撃つ間だけ待った）
       if (e.ph === 'hit') { e.r5 = 0; e.face = side; e.ax = e.face * a0; e.ay = -Math.sign(dy) * a0; e.t = Q.flee.n; e.ph = 'flee'; A.seOut(m, Q.se); return; }   // G：顔の向きへ横の加速、縦は自機から離れる向きへ加速（検証 374.1。実。〔訂正 試作 396〕前は自機の側へ）（1 f）→ H
-      if (e.ph === 'hover') { e.y += wob('hover', e.wp += Q.step); if (--e.cd <= 0) { const [rec, n] = Q.gun[e.par]; e.cd = n; l2fire(w, rec, e.x, e.y, e.arm, e.face, Q.at); }   // F 浮く：位置は動かさず揺れるだけ。15 f おきに自機へ 16 px／f（基地の中の実測。解析 52）
+      if (e.ph === 'hover') { wob('hover', e.wp += Q.step); if (--e.cd <= 0) { const [rec, n] = Q.gun[e.par]; e.cd = n; l2fire(w, rec, e.x, e.y, e.arm, e.face, Q.at); }   // F 浮く：位置は動かさず揺れるだけ。15 f おきに自機へ 16 px／f（基地の中の実測。解析 52）
         if (e.r5 & 3) { e.ph = 'hit'; return; }   // 撃たれた（＋0D が立つ）→ G
         if (Math.abs(dx) >= Q.far[0] || Math.abs(dy) >= Q.far[1] || solid) e.ph = 'go'; return; }   // 自機が横 400・縦 200 px の外 → A
-      if (e.ph === 'flee') { if (!solid) e.y += wob('flee', --e.t); acc(Q.flee.cap); if (e.t <= 0) e.ph = 'gun'; } },   // H 120 f 逃げる（地形の中の f は数えない）→ E → F
+      if (e.ph === 'flee') { if (!solid) wob('flee', --e.t); acc(Q.flee.cap); if (e.t <= 0) e.ph = 'gun'; } },   // H 120 f 逃げる（地形の中の f は数えない）→ E → F
     r9(s, w, e) {   // 任務 2 の最後の敵（解析 50 の 4 章・52。耐久力 5000）。〔設計の見直し 38〕足の段は humStep の行 HUM.r9（物理の機体）。ここは逃げ・ひも・銃
       if (!e.rel && s.base && l2clk(s) > R9.flee) { say(s, '（会話 4）最後の敵が退いていく', 4, 'l2:4'); l2mark(s, 'foe', { rel: 1 }); }   // 時計 $002FFC4C が R9.flee（60）に着いた時（〔訂正 試作 265〕数えの始めは R9 が出た時。L2CLKR。前は基地に入った時【推定】）。〔訂正 試作 248〕前は 60×60 f。時計の 1 は 61 拍（検証 56.8。L2CLK）
       l2tie(s, e); suitGun(s, w, e, R9.gun); },   // ひも（放す印 rel の間はかけない。検証 249.1：ひもを外すのも同じ印 r9＋6。画面の中心から遠くへ出たら消える＝逃げる本体の決まり L2PEN）と銃（試合 3 人目の 1 つ目の銃と同じ形）
