@@ -12,14 +12,14 @@
  },
  "m5_boss_60A1CA8": {
   "size": [
-   150,
-   120
+   144,
+   115
   ],
   "parts": 5,
-  "scale": 0.953,
+  "scale": 1,
   "seen": 1,
   "votes": {},
-  "state": "l2_boss_m5_go（romtools/leynos2_boss_pic.py）"
+  "state": "l2_boss_m5_go（romtools/leynos2_boss_pic.py） → 原寸 l2_boss_m5.st.gz"
  },
  "m3_duel_r1": {
   "size": [
@@ -27,10 +27,10 @@
    34
   ],
   "parts": 4,
-  "scale": 0.965,
+  "scale": 1,
   "seen": 1,
   "votes": {},
-  "state": "l2_duelN_m3_r1.st（実機で 1 回戦ずつ撃って進めた）"
+  "state": "l2_duelN_m3_r1.st（実機で 1 回戦ずつ撃って進めた） → 原寸 l2_go_m3.st.gz"
  },
  "m3_duel_r2": {
   "size": [
@@ -198,11 +198,11 @@
  },
  "m1_p47_060A1E1C": {
   "size": [
-   32,
-   38
+   31,
+   37
   ],
   "parts": 4,
-  "scale": 1.203,
+  "scale": 1,
   "seen": 508,
   "votes": {
    "060A1E1C": 239,
@@ -214,15 +214,15 @@
    "060A4924": 1,
    "00000001": 1
   },
-  "state": "l2_run_m1_10500.st"
+  "state": "l2_run_m1_10500.st → 原寸 l2_run_m1_10500.st.gz"
  },
  "m1_p48_060A746C": {
   "size": [
-   40,
-   34
+   39,
+   33
   ],
   "parts": 6,
-  "scale": 1.208,
+  "scale": 1,
   "seen": 661,
   "votes": {
    "060AA8F8": 63,
@@ -232,15 +232,15 @@
    "060A00BC": 1,
    "00000001": 2
   },
-  "state": "l2_run_m1_10500.st+150"
+  "state": "l2_run_m1_10500.st+150 → 原寸 l2_m2_base.st.gz"
  },
  "m1_p49_060AA8F8": {
   "size": [
-   31,
-   37
+   30,
+   36
   ],
   "parts": 4,
-  "scale": 1.201,
+  "scale": 1,
   "seen": 1360,
   "votes": {
    "00000001": 5,
@@ -252,7 +252,7 @@
    "060A0708": 1,
    "060A4924": 1
   },
-  "state": "l2_run_m1_1500.st+75"
+  "state": "l2_run_m1_1500.st+75 → 原寸 l2_run_m1_6000.st.gz"
  },
  "m1_p4A_none": {
   "size": [
@@ -410,17 +410,17 @@
  },
  "m2_p49_060AD414": {
   "size": [
-   34,
-   36
+   33,
+   35
   ],
   "parts": 4,
-  "scale": 1.208,
+  "scale": 1,
   "seen": 252,
   "votes": {
    "060AD414": 28,
    "060A9F88": 1
   },
-  "state": "l2_begin_m2.st+60"
+  "state": "l2_begin_m2.st+60 → 原寸 l2_run_m1_3000.st.gz"
  },
  "m2_p4B_060A9668": {
   "size": [
@@ -761,11 +761,11 @@
  },
  "m4_p47_060A1E1C": {
   "size": [
-   37,
+   35,
    35
   ],
   "parts": 4,
-  "scale": 1.203,
+  "scale": 1,
   "seen": 475,
   "votes": {
    "060A2C74": 18,
@@ -777,15 +777,15 @@
    "060A95D4": 1,
    "060AA314": 1
   },
-  "state": "l2_play_m4_6000.st+30"
+  "state": "l2_play_m4_6000.st+30 → 原寸 l2_m4_escort.st.gz"
  },
  "m4_p48_060A614C": {
   "size": [
-   43,
-   35
+   42,
+   34
   ],
   "parts": 6,
-  "scale": 1.203,
+  "scale": 1,
   "seen": 217,
   "votes": {
    "060A614C": 34,
@@ -794,7 +794,7 @@
    "00000001": 1,
    "060A1E1C": 6
   },
-  "state": "l2_play_m4_6000.st"
+  "state": "l2_play_m4_6000.st → 原寸 l2_play_m4_6000.st.gz"
  },
  "m4_p49_060AA314": {
   "size": [
@@ -942,11 +942,11 @@
  },
  "m5_p47_060A31A8": {
   "size": [
-   57,
+   56,
    45
   ],
   "parts": 3,
-  "scale": 0.969,
+  "scale": 1,
   "seen": 1406,
   "votes": {
    "060A31A8": 568,
@@ -954,15 +954,15 @@
    "00000001": 16,
    "060A6338": 20
   },
-  "state": "boss5+36"
+  "state": "boss5+36 → 原寸 l2_run_m5_9000.st.gz"
  },
  "m5_p48_060A6338": {
   "size": [
    47,
-   43
+   42
   ],
   "parts": 5,
-  "scale": 0.965,
+  "scale": 1,
   "seen": 2125,
   "votes": {
    "060A6338": 1254,
@@ -970,7 +970,7 @@
    "060A0234": 46,
    "00000001": 1
   },
-  "state": "l2_play_m5_3000.st"
+  "state": "l2_play_m5_3000.st → 原寸 l2_play_m5c_9000.st.gz"
  },
  "m5_p4B_060A31A8": {
   "size": [
@@ -1100,24 +1100,24 @@
  },
  "m6_p47_060A31A8": {
   "size": [
-   57,
+   56,
    45
   ],
   "parts": 3,
-  "scale": 1.209,
+  "scale": 1,
   "seen": 35,
   "votes": {
    "060A31A8": 9
   },
-  "state": "l2_play_m6_3000.st+180"
+  "state": "l2_play_m6_3000.st+180 → 原寸 l2_run_m5_9000.st.gz"
  },
  "m6_p48_060A9684": {
   "size": [
-   48,
-   43
+   47,
+   42
   ],
   "parts": 5,
-  "scale": 1.203,
+  "scale": 1,
   "seen": 1021,
   "votes": {
    "060A9684": 209,
@@ -1127,45 +1127,45 @@
    "00000001": 3,
    "060A1D58": 4
   },
-  "state": "l2_play_m6_3000.st"
+  "state": "l2_play_m6_3000.st → 原寸 l2_run_m5_9000.st.gz"
  },
  "m6_p49_060AE860": {
   "size": [
-   61,
+   60,
    24
   ],
   "parts": 1,
-  "scale": 1.203,
+  "scale": 1,
   "seen": 394,
   "votes": {
    "060AC658": 1,
    "060A67D4": 31,
    "060AE860": 45
   },
-  "state": "l2_play_m6_3000.st"
+  "state": "l2_play_m6_3000.st → 原寸 l2_run_m6_1500.st.gz"
  },
  "m6_p4A_060A634C": {
   "size": [
-   48,
+   47,
    18
   ],
   "parts": 1,
-  "scale": 1.207,
+  "scale": 1,
   "seen": 168,
   "votes": {
    "060A634C": 37,
    "060A0234": 2,
    "060AE860": 1
   },
-  "state": "l2_run_m6_1500.st+165"
+  "state": "l2_run_m6_1500.st+165 → 原寸 l2_run_m6_1500.st.gz"
  },
  "m6_p4B_060A1D58": {
   "size": [
-   149,
-   118
+   144,
+   115
   ],
   "parts": 5,
-  "scale": 1.199,
+  "scale": 1,
   "seen": 1043,
   "votes": {
    "060A0234": 3,
@@ -1175,7 +1175,7 @@
    "060AE860": 1,
    "00000001": 6
   },
-  "state": "l2_run_m6_10500.st+135"
+  "state": "l2_run_m6_10500.st+135 → 原寸 l2_run_m6_12000.st.gz"
  },
  "m6_p83_060A1D58": {
   "size": [
@@ -1308,17 +1308,17 @@
  },
  "m7_p4A_060A1338": {
   "size": [
-   283,
-   249
+   270,
+   240
   ],
   "parts": 27,
-  "scale": 1.2,
+  "scale": 1,
   "seen": 340,
   "votes": {
    "060A1338": 6,
    "060A064C": 2
   },
-  "state": "l2_begin_m7.st+60"
+  "state": "l2_begin_m7.st+60 → 原寸 l2_run_m7_3000.st.gz"
  },
  "m7_p4B_060A1338": {
   "size": [
@@ -1381,47 +1381,47 @@
  },
  "m1_boss_60A4924": {
   "size": [
-   111,
+   108,
    39
   ],
   "parts": 2,
-  "scale": 1.208,
+  "scale": 1,
   "seen": 1,
   "votes": {},
-  "state": "l2_boss_m1.st（会話 8 番を書き、会話を送って動き出してから 60 フレーム）"
+  "state": "l2_boss_m1.st（会話 8 番を書き、会話を送って動き出してから 60 フレーム） → 原寸 l2_boss_m1_go.st.gz"
  },
  "m6_boss_60A8764": {
   "size": [
-   308,
-   248
+   297,
+   240
   ],
   "parts": 27,
-  "scale": 1.203,
+  "scale": 1,
   "seen": 1,
   "votes": {},
-  "state": "l2_m6_lastroom（任務 6 の段階を $0601FDB8 に 0x060377B0 と書いて最後の部屋を開いた）+400 f、色の組 4A"
+  "state": "l2_m6_lastroom（任務 6 の段階を $0601FDB8 に 0x060377B0 と書いて最後の部屋を開いた）+400 f、色の組 4A → 原寸 l2_m6_lastroom.st.gz"
  },
  "m6_boss_arm": {
   "size": [
-   82,
-   215
+   80,
+   208
   ],
   "parts": 2,
-  "scale": 1.203,
+  "scale": 1,
   "seen": 1,
   "votes": {},
-  "state": "同上、色の組 49（天井から下がる腕。3 本のうちの 1 本）"
+  "state": "同上、色の組 49（天井から下がる腕。3 本のうちの 1 本） → 原寸 l2_m6_lastroom.st.gz"
  },
  "m1_boss_60A4190": {
   "size": [
-   114,
-   39
+   109,
+   38
   ],
   "parts": 3,
-  "scale": 1.195,
+  "scale": 1,
   "seen": 1,
   "votes": {},
-  "state": "l2_run_m1_1500 +6 f。物体 106 の位置を 60 px ずらして一緒に動いた部品（色の組 46・42）だけ（解析 26）"
+  "state": "l2_run_m1_1500 +6 f。物体 106 の位置を 60 px ずらして一緒に動いた部品（色の組 46・42）だけ（解析 26） → 原寸 l2_run_m1_1500.st.gz"
  },
  "m6_shift_60A37A4_wrongcolor": {
   "size": [
@@ -1437,14 +1437,14 @@
  },
  "m1_shift_60A05D4": {
   "size": [
-   122,
-   34
+   117,
+   32
   ],
   "parts": 2,
-  "scale": 1.188,
+  "scale": 1,
   "seen": 1,
   "votes": {},
-  "state": "l2_run_m1_1500.st spawn +30 f（物体の位置をずらして一緒に動いた部品）"
+  "state": "l2_run_m1_1500.st spawn +30 f（物体の位置をずらして一緒に動いた部品） → 原寸 l2_run_m1_4500.st.gz"
  },
  "m4_shift_60A05D4": {
   "size": [
@@ -1591,11 +1591,11 @@
  },
  "m4_shift_60A05D0_level": {
   "size": [
-   118,
-   33
+   113,
+   32
   ],
   "parts": 1,
-  "scale": 1.188,
+  "scale": 1,
   "seen": 1,
   "votes": {},
   "state": "l2_m4_escort（romtools/leynos2_boat_art.py）"
