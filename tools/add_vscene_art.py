@@ -7,7 +7,7 @@ import json, io, base64, sys
 from PIL import Image
 M = {
     'v5suit': 'scene5/enemy_D3A3', 'v7gun': 'scene7/enemy_B880',
-    'v9boss': 'scene9/enemy_CB84_mix', 'v10mine': 'scene10/k60', 'v10worm': 'scene10/enemy_CA2A',
+    'v9boss': 'scene9/enemy_CB84_mix', 'v10worm': 'scene10/enemy_CA2A',
     'v11boss': 'scene11/enemy_CE58', 'v12hover': 'scene12/k64', 'v12fly': 'scene12/k6A', 
     'v14ace': 'scene14/enemy_D9CF', 'v14bit': 'scene14/enemy_DAD7',
     'v16k78': 'scene16/k78', 'v16mine': 'scene16/k72', 'v16fall': 'scene16/k7A', 'v16crate': 'scene16/enemy_F868',
@@ -20,12 +20,13 @@ HMAX = {}
 ix = json.load(open('assets/original/sprites/index.json')); art = json.load(open('assets/original/art.json')); picks = []
 for k in [k for k in art if k.startswith('vx_') and not k.startswith('vx_l2_')]: del art[k]   # vx_l2_ はレイノス2 の絵（tools/add_leynos2_art.py）。消さない（試作 122〜129 で消していた誤り。解析 64）
 # ひな形を物の表に書きこんで、その物の絵だけを集めた 1 枚（/home/claude/work/vcap/injcap.py。炎と水の色を除いた。ヴァルケン解析 54）
-FILES = {'blow48': 'scene3/blow48', 'blow48fly': 'scene3/blow48fly', 'vdeck': 'scene5/ship', 'vboss': 'scene4/oam_boss_body', 'varm': 'scene4/oam_boss_arm1', 'varmfly': 'scene4/oam_boss_arm0', 'v16big': 'scene16/oam_FBF3', 'v7fly': 'scene7/inj_B7E3', 'v10walk': 'scene10/inj_CDA4', 'v16haz': 'scene16/inj_F7FF', 'v8gun': 'scene8/cap_BAC4', 'v8esc': 'scene8/cap_B981', 'v8body': 'scene8/stitch_shuttle', 'v10run': 'scene10/bg2_arm', 'v10drift': 'scene10/pin_CAEE', 'v10hole': 'scene10/collapse_after', 'v12inf': 'scene12/inf_from_scene3',
+FILES = {'s1hole': 'scene0/hole', 'vdeck': 'scene5/ship', 'vboss': 'scene4/oam_boss_body', 'varm': 'scene4/oam_boss_arm1', 'varmfly': 'scene4/oam_boss_arm0', 'v16big': 'scene16/oam_FBF3', 'v7fly': 'scene7/inj_B7E3', 'v10walk': 'scene10/inj_CDA4', 'v16haz': 'scene16/inj_F7FF', 'v8gun': 'scene8/cap_BAC4', 'v8esc': 'scene8/cap_B981', 'v8body': 'scene8/stitch_shuttle', 'v10run': 'scene10/bg2_arm', 'v10drift': 'scene10/pin_CAEE', 'v10hole': 'scene10/collapse_after',
     **{'v14man%d' % k: 'scene14/run_D961_%d' % k for k in range(6)}, **{'v6arc%d' % k: 'scene6/fall_D591_%d' % k for k in range(2)}, **{'v6chip%d' % k: 'scene6/fall_D602_%d' % k for k in range(3)}, 'v6flash': 'scene6/fall_D5DA'}   # 試作 119（解析 58）：v7fly は種類 34（ひな形 $83:A004）、v10walk は種類 5A（$83:B7EA）
 import glob, os
 FILES.update({'shot_' + os.path.basename(f)[:-4]: 'shots/' + os.path.basename(f)[:-4] for f in sorted(glob.glob('assets/original/sprites/shots/*.png'))})   # 敵の弾（romtools/valken_shots.py）
 for name, key in FILES.items():
     im = Image.open('assets/original/sprites/%s.png' % key).convert('RGBA'); b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size)
+b = io.BytesIO(); Image.open('assets/original/bg/valken_far_00.png').save(b, 'PNG'); art['bg2'] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()   # ステージ1 の奥の景色（romtools/valken_far1.py）
 # 地図の絵の一部として描かれる物（種類 00：処理 $82:F5F5 は絵を出さず、壊れると地図を書きかえる。解析 58）。重ねて四角を描かないよう、透明な 1 px を当てる
 for name in ('v7barrel', 'v11bat', 'v8part'):   # v8part：シャトルの部品も BG の一部（解析 58 の 6 章）
     b = io.BytesIO(); Image.new('RGBA', (1, 1), (0, 0, 0, 0)).save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()

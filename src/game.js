@@ -4,11 +4,12 @@
 const GM = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : { DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
-  const ST1 = node ? require('./stage1.js') : { stage1Solids, stage1Enemies, stage1Marks };
+  const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
+  const { G0V } = node ? require('./vmove.js') : VMOVE;   // ヴァルケンの空の重さ px/f²（原作の値）
   const { S1B: s1b, S2: s2, S3: s3, L1: l1, LS: ls, VS: vs } = M;
   const PX = A.gameUnits('v').px;   // ステージ1 と試験場の 1 px の長さ（ヴァルケン）
-  const SOL = ST1.stage1Solids(PX), S1EN = ST1.stage1Enemies(PX), S1MARKS = ST1.stage1Marks(PX);   // ステージ1 の地形と、敵と物（原作の配置表から。stage1.js）
+  const S1EN = ST1.stage1Enemies(PX), S1MARKS = ST1.stage1Marks(PX);   // ステージ1 の敵と物（原作の配置表から。stage1.js）
   const LYGROUND = [[-400, 400, 0, -10, 0]]; // [左, 右, 上面, 下面, 片面か]
   const FIELD = [[18, 24, 26, 20, 0], [34, 44, 16, 9, 0], [-30, -22, 30, 14, 0], [60, 64, 40, 2, 0], [-10, 6, 2, -2, 0], [-70, -66, 60, -20, 0], [90, 94, 60, -20, 0], [-70, 94, 64, 60, 0], [-70, 94, -20, -24, 0]]; // 試験場の箱 [x0, x1, 上, 下]（m）。外枠つき
   // ── 機体の表（画面の「機体」の欄の値 → 機体）。ユーザーの決定 2026-12-04：機体を選んで、どの面にも出られる。武器は機体の作品の物。耐久力は面の単位に直して機体の比を保つ ──
@@ -56,7 +57,6 @@ const GM = (function () {
     'v:6': { hold: 444 }, 'v:8': { at: [256, 504], v: [0, 2.75] }, 'v:9': { at: [12, 20], fly: 475, up: 97, to: [625, 187], pack: 'v9pack' },
     'v:2': { at: [110, 150], v: [1.459, 0] }, 'v:3': { x: 9, up: 16, vy: 0, to: [69, 75] }, 'v:4': { at: [992, 1904], v: [2, 0] }, 'v:10': { x: 128, up: 115, vy: 0, to: [128, 235] }, 'v:11': { x: 16, up: 48, vy: 0, to: [62, 443] },
     'v:13': { x: 16, up: 48, vy: 0, to: [62, 187] }, 'v:14': { x: 16, up: 149, vy: 2, to: [177, 907] }, 'v:15': { x: 16, up: 0, vy: 2, to: [104, 139] }, 'v:16': { x: 128, up: 19, vy: 0, to: [128, 395] }, 'v:17': { x: 16, up: 32, vy: 2, to: [133, 1451] } };
-  const G0V = 0x2600 / 65536;   // ヴァルケンの空の重さ px/f²（原作 $82:EA5B に渡す値）
   const throwV = (dx, vy, h) => { const G = G0V * PX * 3600 * A.airK(G0V, PX) ** 2; return dx * G / (vy + Math.sqrt(vy * vy + 2 * G * h)) || 0; };   // 縦の速さ vy で h m 高い所から放して、dx m 先に着く横の速さ。G：この面の重さ（κ² × 原作の重さ）
   // 自機が背負って入り、放す時に切り離す物（欄 pack。絵の名前）：at は胴の位置から絵のまん中まで [m]（前, 上。実：自機の絵の中の部品の置き場）、lo は絵のまん中から下の端まで [m]。
   //  acc：重さを支えたうえで出せる加速 [m/s²]【案】。噴射器の力は重心を通るとする【案】（体を回さない）。自機の噴射だけでは燃料が 5 秒ほどで尽き、始まりの高さを保って飛べない（試作 388 で測った）ので、背負う噴射器が実際に押す。PACKK：高さの差を速さに直す割合 [1/s]
@@ -85,7 +85,7 @@ const GM = (function () {
   const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? () => BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, marks: null,
     clear: no, lost: w => w.st && w.st.lost, go: none, next: none, start: none, enter: ENTER[n] || null, drops: DROPS[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
-  defStage('v:0', { look: 's1', marks: S1MARKS, start: c => { c.score = 0; } /* ゲームの始め */, solids: SOL, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, next: () => s2.has() ? 'v:1' : 'v:0' });
+  defStage('v:0', { look: 's1', marks: S1MARKS, start: c => { c.score = 0; } /* ゲームの始め */, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, next: () => s2.has() ? 'v:1' : 'v:0' });
   defStage('v:1', { look: 's2', start: c => { if (c.score === 280) { const a = GAMES.v.arms(); a.lv[4] = 1; a.p[4] = 0; } } /* 得点がちょうど 280（最後の敵のほかで 1 点も取らない）なら NAPALM を L1 で持つ。残り P は 0 で、まだ育たない（原作 $80:9DC5） */, g: 0, thr: true, zg: true, has: s2.has(), init: nw => s2.init(nw), mod: s2, stopY: [40, 192], clear: w => w.st && w.st.clear, next: () => s3.has() ? 'v:2' : 'v:1' });
   defStage('v:2', { look: 's3', start: c => { if (c.score === 560) GAMES.v.arms().p[4] = 5; } /* ちょうど 560 なら NAPALM の残り P が 5（ここから育つ。原作 $80:9E7D） */, g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'out'), mod: s3, go: w => w.st && w.st.next === 'inn' ? 'v:3' : null });
   defStage('v:3', { look: 's3',   g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'inn'), mod: s3, clear: w => w.st && w.st.clear, next: () => vs.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ（試作 58）。曲は場面 3 の曲（整理 2026-12-16 で直した：前は場面の番号の数え方が 3 で止まっていて、録ってある v_sc03 が鳴らなかった）
@@ -150,7 +150,9 @@ const GM = (function () {
   // 自機が動ける範囲 [左, 右, 上, 下]（地図の px）：面の係が狭める時は面の状態の欄 bound（レイノス2 の限界）、無ければ地図の四角。どの面も、地図の外で止まるのは自機だけ（地形の一覧に、地図の外の壁は入れない。設計の見直し 86）
   //  下へ落ちるとやられる作品（GAME_U の die）で重力のある面は、下を開けておく（底なしの穴。offScreen が見る）。地図の大きさ W を持たない面（ステージ1）は無し
   const range = w => { const s = w.st, die = A.GAME_U[w.game].die; return s.bound || (s.W ? [0, s.W, 0, die && A.getG() ? null : s.H] : null); };
-  function sides(w) { const s = w.st, m = w.m, P = m.P, U = w.game && A.GAME_U[w.game]; if (!U || !s) return;
+  // 操縦を係が持つ間：面の始まりの動き（w.enter）と、面の終わりの自動の操縦（w.held）。画面の外から入り、外へ出ていくので、画面の端の決まりを見ない
+  const held = w => !!(w.enter || w.held);
+  function sides(w) { const s = w.st, m = w.m, P = m.P, U = w.game && A.GAME_U[w.game]; if (!U || !s) return; if (w.held) { w.sides = w.sideS = null; return; }
     const px = U.px, X0 = s.X0, hw = Math.max(-P.box[0], P.box[2]), W = w.sideS || (w.sideS = { cam: [], on: [] }), walls = [];
     const L = [1, 0], R = [-1, 0], UP = [0, -1], DN = [0, 1];   // 壁の面の向き（内側を向く）
     const wall = (n, at, v, inn, deep) => walls.push({ n, at, v, inn, deep });   // at：面の位置（世界の m）、v：速さ、inn：自機の中心が内側にいる深さ（m）、deep：これより深く押しこまれたら消える（m。無ければ消えない）
@@ -163,9 +165,9 @@ const GM = (function () {
     const B = range(w); if (B) { const [l, r, u, d] = B; wall(L, (l - X0) * px - hw); wall(R, (r - X0) * px + hw); wall(UP, (s.H - u) * px); if (d != null) wall(DN, (s.H - d) * px + P.hStand - P.hip[1] + P.box[1]); }
     W.on = walls.map((q, i) => q.deep == null || q.inn >= (W.on[i] ? -q.deep : 0));   // 内側に入った時にでき、deep より深く押しこまれたら消える
     w.sides = walls.filter((q, i) => W.on[i]); }
-  function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || w.enter || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
+  function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || held(w) || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
     const x = m.x / PX + (s.X0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
   function tick(w, inp) { const md = STAGES[w.stage].mod, go = enterTick(w, inp); A.step(w, md && md.input ? md.input(w, go) : go, DT); if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); sides(w); offScreen(w); if (w.ghost && md && md.ghost) md.ghost(w); }
-  return { STAGES, MECHS, GAMES, MISSIONS, packAt, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, offScreen, range, gearOf, SOL, FIELD, LYGROUND };
+  return { STAGES, MECHS, GAMES, MISSIONS, packAt, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, offScreen, range, gearOf, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;

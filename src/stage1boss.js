@@ -1,18 +1,19 @@
 // ステージ1 の最後の敵（原作の種類 16）。規則と数値は docs/HANDOFF.md 5 章「最後の敵」（実測）から。
 //  世界 (5504, 549) に出て、上へ昇り続ける。2 段階：耐久力 1000・昇る速さ 0.109 px/f → 尽きると耐久力 1000 に戻り、付属物が外れて 0.156 px/f。
 //  砲台 2 基（耐久力 72。処理 $82:A019）：表 GUN。〔訂正 試作 277〕前は「本体の中心から ±64 px。横は動かず、自機の高さへ上下（最大 3 px/f）、本体の縦 −50〜＋40」。240 フレーム周期で 2 発（32 フレーム間隔）。弾は威力 14、2.5 px/f。
-//  世界 y 77 まで昇りきると失敗。2 段階目が尽きると成功。
-// 座標はステージ1 の試作と同じ：X = (x − 968 − px0) × 0.15、Y = (py0 − y) × 0.15。
+//  世界 y 77 まで昇りきると失敗。2 段階目が尽きると、本体が落ちて床に穴が空き、自機がそこから出て成功（表 END）。
+// 座標はステージ1 の試作と同じ：世界の原点は始めの位置（src/stage1.js の S1MAP.at）。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt };
+  const A = node ? require('./sim.js') : { foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
+  const SHIP = node ? require('./ship.js') : VSHIP;   // 母艦の甲板（src/ship.js）
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
-  const ST = (node ? require('./data.js') : DATA).STAGE1;
+  const { STAGE1: ST, S1MAP: ORG, stage1Ground: ground } = node ? require('./stage1.js') : { STAGE1: S1DATA, S1MAP, stage1Ground };
   const { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v');   // 換算は作品の単位の表から（sim.js の gameUnits）
-  const MAP = { W: 5632, H: 976 }, { X, Y, mx: mxOf, my: myOf } = FL.frame({}, MAP.W, ST.py0, PX, 968 + ST.px0);   // 原作の地図の px ⇔ m
+  const MAP = { W: 5632, H: 976 }, { X, Y, mx: mxOf, my: myOf } = FL.frame({}, MAP.W, ORG.at[1], PX, ORG.at[0]);   // 原作の地図の px ⇔ m
   // 砲台（検証 104・106 章。プ＋実 2260/2267 f）：目標は画面の横 x[0]／x[1]、縦は数え c（＋12）& pick が 0 の f に y[0]＋(乱数 & y[1])（240 f に 3 回。検証 107 章）。動きは E70F（表 $83:932A、上限なし）。
   //  画面は戦いの間ほぼ動かず、左上が地図の scr（実 st_boss_real。本体に合わせて送らない）。本体が尽きたら目標の縦を毎 f up ずつ上げて上へ去り、世界の外の箱（$83:9660）で消える。
   //  砲台が壊れたら（耐久が負）$82:A0AB：目標の縦 fall へ寄せる式（E6AF）で上へ去る。横の目標は前のまま（検証 149.1 で確かめた）。
@@ -39,12 +40,12 @@ const S1B = (function () {
   const SAUCER = { kind: 0x02, at: 32767, win: [-48, 304, -32, 272], pos: [-16, 64, 127] };
   // 画面の左上 s.camL・s.camT（原作の地図の px。$19CC・$19CE）：送り方はほかの面と同じ（CAM.follow。検証 148）。page.html もこれに従う（X0：世界の横 0 の地図の横、H：世界の高さ 0 の地図の縦）。
   //  〔訂正 試作 343〕前は枠と会話だけのために「自機 −(128, 112)」を画面の左上とし【推定】、描く画面は page.html の別の追い方だった
-  const LIM = [0, MAP.W - 256, 0, MAP.H - 224];
+  const LIM = [0, MAP.W - 256, 0, 768];   // 下の限り 768（$19C4。面の終わりに、穴の下の宇宙まで送る。実）
   const cam = (w, dt) => { const s = w.st, m = w.m; CV.follow(s, m, [mxOf(m.x), myOf(m.y)], CV.EYE.turn, LIM, dt * FPS); };
   function timers(w) { const s = w.st, L = s.camL, T = s.camT, q = SAUCER.win;
     for (const c of s.tm) { const x = c.o[1] - L, y = c.o[2] - T; if (x < q[0] || x >= q[1] || y < q[2] || y >= q[3]) { c.n = 0; continue; }
       if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', ...A.vKind(0x18), x: X(L + p[0]), y: Y(T + p[1] + Math.floor(A.rnd(s) * (p[2] + 1))), hp: 1 }); } } }
-  function init(w) { w.st = FL.frame({ on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }, MAP.W, ST.py0, PX, 968 + ST.px0); cam(w, Infinity); }
+  function init(w) { w.st = ground({ bound: [0, MAP.W, 0, null], on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }, PX); cam(w, Infinity); }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);
   // 原作の会話の表（解析 47）：場面 0 の表 $96C8 は画面の横（$19CC ＝ s.camL）で比べる。原作の文がある版だけ
@@ -82,24 +83,50 @@ const S1B = (function () {
     if (a.pass) { const k = (b.t >> 2 & 63) - 32; a.x = b.x; a.y = b.y - (POD.mid - Math.abs(k)) * PX; return; }
     a.vy -= POD.g * A.airK(POD.g, PX) ** 2; a.y += a.vy * PX;
     if (a.vy < 0 && A.solidAt(a.x, a.y - POD.low * PX)) { w.m.ev.push(['boom', a.x, a.y]); w.enemies = w.enemies.filter(e => e !== a); s.pod = null; } }
+  // ── 面の終わり（$82:AABC → AB0E → AB6B、自機 $82:8BAE → 8C02。プ＋実：romtools/scratch/verify/vs1end.py。試作 431）──
+  //  原作（2 段目が尽きた f を 0）：操縦が自動になり、本体は止まって下へ落ち、f 60 に大きな爆発が始まって（$84:E877 が 4 f おき）、f 132 に床の地図が上の行から書きかわって穴が空く。
+  //   自機は横を画面の 96〜176 px へ寄せられ、地形を見ずに穴を通って宇宙へ落ち、f 288 に艦の甲板（画面の縦 179）に着く。艦は 132 f 待って、右へ 1/16 px/f² で速くなりながら、上へ 2/3 px/f で去る。
+  //  試作は、全部を物理で動かす：
+  //   ・本体は昇る力を失った残骸（sim.js の wreckOf）で、重力で落ちて床で爆発する。そこから blast f の爆発のあと、床に穴が空く（FLD.rewrite。中身の欄 hole）。
+  //   ・自機は自分の脚と噴射で穴の上へ行き、重力で落ちる。すり抜ける足場の上にいれば降り、壁 wall（穴の左の柱）の向こうにいれば噴いて越える。この間は燃料を減らさない【案】（場面 14 の終わりと同じ）。操縦を係が持つ間（w.held）は、画面の端で止まる・やられる決まりを見ない（game.js の held）。
+  //   ・コロニーの重さは回転によるので、床の下の面 hull を抜けたら重さは無い【案】。抜けた速さのまま進み、噴射で甲板に合わせ、磁石の靴（ご決定）で立つ。原作は宇宙でも同じ重さで落ち続ける。
+  //   ・艦の加速は、ほかの原作の加速と同じく κ² を掛ける（決定 A）。磁石の靴で立っていられる強さになる。
+  const END = { blast: 72, every: 4, area: [80, 48], at: 5512, half: 40, wall: [5344, 290], floor: ST.hole.cut[0][1], hull: ST.hole.cut[0][3], above: 32, press: 8, ship: [5201, 944], wait: 132, acc: 1 / 16, up: 2 / 3, mag: 9.8 };
+  const footY = m => myOf(Math.min(m.feet[0].y, m.feet[1].y)), stands = m => m.feet.some(f => f.st === 'ST' || f.st === 'RL');
+  function ending(w) { const s = w.st, m = w.m, q = s.end; if (w.loose.includes(q.wreck)) return;
+    const n = ++q.t; if (n <= END.blast && n % END.every === 1) m.ev.push(['boom', q.wreck.x, q.wreck.y, END.area[0] * PX, END.area[1] * PX]);
+    if (n === 1) say(s, '床が抜けるぞ、急げ', 3, '8A90');
+    if (n < END.blast) return;
+    if (n === END.blast) { s.rewrite(ST.hole); q.ship = SHIP.make(w); q.p = END.ship.slice(); q.v = [0, 0]; q.k = A.airK(VM.G0V, PX); }   // k：空の時間の速さ κ（重さのある所で決めておく）
+    if (!q.out && footY(m) > END.hull) { q.out = 1; A.setGravity(0); w.aMag = END.mag; }
+    if (q.out && stands(m) && q.land++ === 0) say(s, 'MISSION COMPLETE', 1e9, '8A9F');
+    if (q.land > END.wait) { s.clear = true; const k = q.k, a = END.acc * k * k; q.v[0] += a; q.v[1] = Math.min(END.up * k, q.v[1] + a); q.p[0] += q.v[0]; q.p[1] -= q.v[1]; }
+    SHIP.place(s, q.ship, q.p[0], q.p[1]); }
+  // 面の終わりの操縦：自分の脚と噴射で、着く所（穴の真ん中の、床か甲板の上）へ行く。壁・床・穴の縁の手前で止まりきれる速さで飛ぶのは、共通の操縦 chaseWay（sim.js）
+  function pilot(w) { const s = w.st, m = w.m, q = s.end, x = mxOf(m.x), y = footY(m), top = q.ship && (q.out || Math.abs(x - END.at) < END.half) ? myOf(q.ship.box[2]) : END.floor, [wx, wy] = END.wall; m.fuel = 1;
+    if (q.land) return {};   // 甲板に立っている
+    if (x > wx && stands(m) && m.feet.every(f => f.st === 'AIR' || A.thinAt(f.x, f.y, 1))) return { crouch: true, jump: true, jumpPressed: !m.jump };   // すり抜ける足場から降りる
+    const to = x < wx ? [y > wy ? x : END.at, wy - END.above] : [END.at, y > top ? top - END.above : top + END.press];   // 柱の左にいれば、てっぺんの上まで上がってから越える。床の上を穴の真ん中（half px の内）まで行ってから、甲板へ下りる。甲板より下へ行き過ぎたら（甲板は下から抜けられる）、上へ出てから降りる
+    const p = A.chaseWay(m, [0, 0], [X(to[0]), Y(to[1]) + m.y - Math.min(m.feet[0].y, m.feet[1].y)]); return Object.assign(p, { jumpPressed: p.jump && !m.jump }); }
+  const input = (w, inp) => w.st.end ? pilot(w) : inp;
   function tick(w) {
     const s = w.st, m = w.m;
     timers(w);
-    if (!s.on) { if (!s.clear && FL.band(s, AT)) spawn(w); return; }
-    guns(w); pod(w);
-    const b = s.boss; if (!b || s.clear || s.lost) return;
+    if (!s.on) { if (FL.band(s, AT)) spawn(w); return; }
+    guns(w); pod(w); if (s.end) { ending(w); return; }
+    const b = s.boss; if (!b || s.lost) return;
     b.t++;
     if (b.hp <= 0) {
       if (b.ph === 1) { b.ph = 2; b.hp = b.hp0 = 1000; m.ev.push(['boom', b.x, b.y - 30 * PX]); m.ev.push(['boom', b.x - 2, b.y - 40 * PX]); m.ev.push(['boom', b.x + 2, b.y - 40 * PX]); }
-      else { s.clear = true; say(s, 'MISSION COMPLETE', 1e9, ['8A90', '8A9F']); for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x, b.y, 10, 12]); w.enemies = w.enemies.filter(e => e !== b); s.boss = null; return; }   // 砲台は残って上へ去る（guns）
+      else { A.wreckOf(w, b, 0, b.vy, true); w.held = 1; s.end = { t: 0, wreck: w.loose[w.loose.length - 1], land: 0 }; for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x, b.y, 10, 12]); w.enemies = w.enemies.filter(e => e !== b); s.boss = null; return; }   // 砲台は残って上へ去る（guns）。続きは ending
     }
-    b.y += (b.ph === 1 ? 0.109 : 0.156) * VPF / FPS;
+    b.vy = (b.ph === 1 ? 0.109 : 0.156) * VPF; b.y += b.vy / FPS;
     if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
   }
   function step(w, dt) { const s = w.st; T.step(s, dt); cam(w, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => tick(w)); }
   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const hud = w => { const s = w.st; return { msg: T.shown(s), pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
-  const api = { init, step, hud, X, Y, SAUCER };
+  const api = { init, step, input, hud, X, Y, SAUCER, END };
   if (node) module.exports = api;
   return api;
 })();

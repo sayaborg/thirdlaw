@@ -282,9 +282,9 @@ function setSolids(a) { SOLIDS = a; }
 // 5番目の値が 2 の箱は、すり抜け足場と同じだが降りられない（ヴァルケン ステージ3 の壊せる足場 42。解析 82 の 3.2）
 // 8 番目の値 r[7] は「動く地形」の速さ [vx, vy]（m/s。段階 4-3）：面の係が箱を毎拍 r[7]×拍の長さだけ動かし、物理は乗っている足を一緒に運び、当たりの速さを箱に対して数える（下の step・FRAME）
 // 自機だけに当たる壁は、ここ（地形の一覧 SOLIDS）に入れない：世界の欄 w.sides に置く（step の中の説明。設計の見直し 82〜85）
-function groundRect(x, yMax, ign = null) { // x の位置で、yMax 以下にある一番高い上面の箱（無ければ null）。ign：降りようとしているすり抜け足場の上面（その足場には乗らない。機体の m.ign）
+function groundRect(x, yMax, ign = null) { // x の位置で、yMax 以下にある一番高い上面の箱（無ければ null）。ign：降りようとしているすり抜け足場の上面（その足場には乗らない。機体の m.ign）。true なら、すり抜け足場の全部
   let g = -1e9, b = null;
-  for (const r of SOLIDS) if (x >= r[0] && x <= r[1]) { const t = topOf(r, x); if (t <= yMax && t > g && !(r[4] && ign !== null && Math.abs(t - ign) < 0.05)) { g = t; b = r; } }
+  for (const r of SOLIDS) if (x >= r[0] && x <= r[1]) { const t = topOf(r, x); if (t <= yMax && t > g && !(r[4] && ign !== null && (ign === true || Math.abs(t - ign) < 0.05))) { g = t; b = r; } }
   return b;
 }
 function groundAt(x, yMax, ign = null) { const r = groundRect(x, yMax, ign); return r ? topOf(r, x) : -1e9; }   // その上面の高さ（無ければ −1e9）
@@ -708,10 +708,10 @@ const inSlot = own => q => !!q.own === own && !q.free, shotSlots = (w, own) => v
 const offBox = (v, px, K, x, y) => Math.abs(x - (v[0] + v[1]) / 2) > K[0] * px || Math.abs((v[2] + v[3]) / 2 - y - K[2] * px) > K[1] * px;   // 画面の中心からの範囲 K（keep・away の形）の外か
 // 物が、居られる範囲 away の外か〔試作 380〕。計画を持つ物は計画の位置で見る（体は計画に遅れ、地図の端で止まることもある。試作 349）
 // 噴射の無い物体の 1 拍（機体から離れた部品、倒れた機体の残骸）：重さで落ち、床に着いたら床の摩擦で止まる。lo：位置から下の端まで [m]。摩擦は機体の足と同じ値【案】
-function looseStep(o, lo, dt) { o.vy -= G * dt; o.x += o.vx * dt; o.y += o.vy * dt; const g = groundAt(o.x, o.y - o.vy * dt) + lo; if (o.y > g) return false; o.y = g; o.vy = 0; const d = B.mu[1] * G * dt; o.vx = Math.abs(o.vx) < d ? 0 : o.vx - Math.sign(o.vx) * d; return true; }   // 着いている間は true
-// 離れて落ちる物 w.loose（{ art：絵の名前, x, y, vx, vy, lo, face, burst：地面に着くと爆発して消える }。自機から離れた部品と、撃たれて落ちる残骸 wreckOf）：当たりは無い。消えるのは、物が居られる範囲（GAME_U の away）を出た時
+function looseStep(o, lo, dt) { o.vy -= G * dt; o.x += o.vx * dt; o.y += o.vy * dt; const g = groundAt(o.x, o.y - o.vy * dt, o.heavy ? true : null) + lo; if (o.y > g) return false; o.y = g; o.vy = 0; const d = B.mu[1] * G * dt; o.vx = Math.abs(o.vx) < d ? 0 : o.vx - Math.sign(o.vx) * d; return true; }   // 着いている間は true
+// 離れて落ちる物 w.loose（{ art：絵の名前, x, y, vx, vy, lo, face, burst：地面に着くと爆発して消える, heavy：すり抜け足場では止まらない（足場を突き破る重い物） }。自機から離れた部品と、撃たれて落ちる残骸 wreckOf）：当たりは無い。消えるのは、物が居られる範囲（GAME_U の away）を出た時
 function stepLoose(w, dt) { w.loose = w.loose.filter(o => { const on = looseStep(o, o.lo, dt); if (on && o.burst) { w.m.ev.push(['boom', o.x, o.y]); return false; } return !awayGone(w, o); }); }
-function wreckOf(w, e, vx, vy) { w.loose.push({ art: e.art || e.type, x: e.x, y: e.y, vx, vy, lo: -enBox(e)[1], face: e.face || -1, mirR: e.mirR, burst: 1 }); }   // 物 e が残骸になって落ちる：倒された時の速さ（m/s）のまま、重力で落ちる
+function wreckOf(w, e, vx, vy, heavy = false) { w.loose.push({ art: e.art || e.type, x: e.x, y: e.y, vx, vy, lo: -enBox(e)[1], face: e.face || -1, mirR: e.mirR, burst: 1, heavy }); }   // 物 e が残骸になって落ちる：倒された時の速さ（m/s）のまま、重力で落ちる
 function awayGone(w, e) { const v = viewOf(w), q = e.plan || e, u = GAME_U[w.game]; return !!v && offBox(v, u.px, u.away, q.x, q.y); }
 function shotGone(w, q) { if (q.box === null) return false; const v = viewOf(w); if (!v) return false; const { px, keep: K } = GAME_U[w.game];
   if (q.rim != null) { const d = q.rim * px; return q.x < v[0] - d || q.x > v[1] + d || q.y < v[2] - d || q.y > v[3] + d; }
@@ -1000,9 +1000,11 @@ function knockMe(w, b, nx, ny, v) { const q = shapeBox(w.m, w.m.P, b) || bodyBox
 function fuelStep(m, P, dt, thr, re) { m.fuel = Math.min(1, m.fuel + (m.hot ? dt / P.fuelHot : thr ? -dt * thr / P.fuelT : dt / re));
   if (thr && m.fuel <= 0 && P.fuelHot) { m.hot = true; m.fuel = 0; } else if (m.fuel >= 1) m.hot = false; }
 const PAD0 = { mx: 0, my: 0 };   // 入力の無い欄は「押していない」。〔訂正 試作 344〕前は mx の無い入力（試験の {} など）で腰の高さの目標が NaN になり、機体が立っていられずに沈んでいた（胴の中心が足もとから 31 px → 9 px）。画面はいつも mx を渡すので、遊ぶ動きは変わらない
+// 無敵（試験用）で、無重力の地形をすり抜けるか。操縦を面の係が持つ間（w.held）は、すり抜けない（甲板に着けなくなる）
+const slips = w => w.ghost && !w.held;
 function step(w, inp, dt) {
   inp = Object.assign({}, PAD0, inp);
-  const m = w.m, P = m.P, aMag = w.aMag || 0, magOn = G === 0 && aMag > 0 && !w.ghost; let gM = G, magN = false;
+  const m = w.m, P = m.P, aMag = w.aMag || 0, magOn = G === 0 && aMag > 0 && !slips(w); let gM = G, magN = false;
   if (magOn && !(m.getup > 0)) {
     if (m.feet.some(f => f.st === 'ST' || f.st === 'RL')) gM = aMag;
     else if (Math.abs(wrap(m.th)) < 0.9) magN = m.feet.some(f => { const x = f.mass ? f.px : f.x, y = f.mass ? f.py : f.y, g = groundAt(x, y + 0.3, m.ign); return g > -1e8 && y - g < P.dMag; });
@@ -1254,7 +1256,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   //  壁は厚みの無い片側の面：n＝内側を向いた向き [nx, ny]（どちらかが 0）、at＝面の位置（その軸の m）、v＝面の速さ。押し返す深さは gProbe までで頭打ち（遠く外に置かれた体を、はじき飛ばさずに戻す）
   if (w.sides) for (const { n: [nx, ny], at, v } of w.sides) for (const wp of pts) { const d = nx * (at - wp[0]) + ny * (at - wp[1]); if (d > 0) press(wp, [0, 0, 0, 0, 0, undefined, undefined, v], nx, ny, Math.min(d, P.gProbe)); }
   for (const [i, wp] of pts.entries()) {
-    const r = (w.ghost && gM === 0) ? null : solidAt(wp[0], wp[1]); if (!r) continue; // 無敵（試験用）：無重力では地形をすり抜ける
+    const r = (slips(w) && gM === 0) ? null : solidAt(wp[0], wp[1]); if (!r) continue; // 無敵（試験用）：無重力では地形をすり抜ける
     // 一番近い面へ押し出す
     // 隣の四角とくっついている面は、地形の中の継ぎ目で、本当の面ではない。浅くめりこんだ点は、継ぎ目でなく本当の面へ押し出す（坂の小さな四角の継ぎ目が壁になって、胴が坂に引っかかり動けなくなっていた。試作 169）。
     //  本当の面が遠い（gProbe より深い）ときは、今までどおり一番近い面へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）
