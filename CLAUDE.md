@@ -30,7 +30,7 @@
 - `src/data.js`（`DATA`）：面の中身（当たり・配置・装甲の表）の読み口 1 つ。`assets/original/` が先、無ければ `assets/placeholder/`、どちらにも無ければ null。原作の面の中身を使う試験は `run_all.sh` の行の頭に `need 名前` を書く。
 - `src/field.js`（`FLD`）：面の地図（3 作品で共通）。地図の px ⇔ 世界の m の直し方 `frame`（`s.X`・`s.Y`・`s.mx`・`s.my`）、地形 `ground`、始めの位置 `start`。地形を変えるのは `s.terrain`・`s.layout`・`s.carve`・`s.rewrite` と、動く当たりの `s.put`・`s.drop` だけ（`setSolids` を面のファイルから直に呼ばない）。場面の移り方は 3 作品とも、面の状態の欄 `next` → 面の表の欄 `go`。
 - `src/ship.js`（`VSHIP`）：ヴァルケンの母艦の甲板（足で立てる動く当たり）。ステージ1 の終わりと場面 5 が使う。
-- `src/cam.js`（`CAM`）：画面の送り。自機を画面のどこに置くかの表 `EYE` と、送る係 `follow` 1 つ（3 作品で共通）。
+- `src/cam.js`（`CAM`）：画面の送り。自機を画面のどこに置くかの表 `EYE` と、送る係 `follow` 1 つ（3 作品で共通）。画面の限りは面の状態の欄 `s.lim`［左, 右, 上, 下］（見えてよい範囲の端）1 つで、始めに `view` が置き、原作の値（画面の左上が止まる所）は `hold` で書く。面の出来事はこの欄を書きかえる。
 - ヴァルケン：`src/stage1.js`・`src/stage1boss.js`（ステージ1。地形は `stage1Ground`、面の終わりは表 `END`。当たりと配置は `assets/original/stage1data.js`、仮は `assets/placeholder/stage1data.js`）、`src/stage2.js`、`src/stage3.js`、`src/vscene.js`（`VS`：場面 4〜17）。
 - レイノス：`src/leynos1.js`（1 面目と、敵・味方の共通の道具 `kit`）、`src/leynos.js`（`LS`：残りの場面。面ごとの進行は `SC['場面']`）。
 - レイノス2：`src/l2scene.js`（任務 1〜7。場面の表の 21〜27、面の名前 `l2:1`〜`l2:7`。歩く機体の操縦者は表 `P2`）。敵は種類の名前（`r1`・`gate` など。原作の番地から直す表は `tools/l2kinds.py` 1 つ）で見分け、番地では見分けない。場面の係（init・cam・step と道具 `VS.kit`）は `src/vscene.js` を使う。場面の作品と面の名前は場面の表の欄 `game`・`id`（段階 3 で分けた。前は `vscene.js` の中で、番号 21 以上で見分けていた）。
