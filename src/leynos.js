@@ -342,7 +342,8 @@ const LS = (function () {
         if ((f & 0x2F) === 0) { const [x, y] = at([-100, -56]); aim16(w, x, y, 2.5, edmg(s), m.x, m.y); } if ((f & 0x2F) === 0x0F) { const [x, y] = at([156, 12]); aim16(w, x, y, 2.5, edmg(s), m.x, m.y); } if ((f & 0x1F) === 0) { const [x, y] = at([12, 60]); aim16(w, x, y, 2.5, edmg(s), m.x, m.y); }   // ねらう弾 3 か所（$6B9C）
         const J = bx(24).hb[0]; if (s.f % 4 === 1 && m.x > e.x + J[0] && m.x < e.x + J[2] && m.y > e.y + J[1] && m.y < e.y + J[3]) {   // 自機の位置で見る（$6B06。奇数の f）
           A.pushMe(w, m.x, m.y, -0.28 * VPF * m.P.M, 0); A.hurt(w, 1); m.ev.push(['spark', m.x + 2, m.y]); } }   // 噴射（本物の力：無重力なので、押された速さはそのまま残る）
-      else if (e.dead >= 384 && !s.clear) { s.clear = true; say(s, '艦を沈めた（成功）', 6); } },
+      else for (let k = e.dead <= 384 ? 1 + (s.f & 1) : 0; k--;) A.blastAdd(w, 'plume', e.x, e.y);   // 倒れる間の雲（$6BD2）。原作は 1 f に 2 つずつ、物の枠（80）がある限り。実：384 f で 549 個＝1 f に約 1.5
+      if (e.dead >= 384 && !s.clear) { s.clear = true; say(s, '艦を沈めた（成功）', 6); } },
     status(s) { const e = s.boss; return e && !e.dead ? '艦の耐久 ' + Math.max(0, Math.ceil(e.hp) - 1) + '/116　左前は噴射に注意' : ''; } };
   // 浮く砲台（原作 $5A6C ＝ 3 面目のくじ、$5A34 → $5A4A ＝ 7b の艦が出す。検証 314.2・314.3。プ＋実）：耐久力 0（1 発で壊れる）
   //  原作の決まり（driftRule）：いつも 1 px／f で向き（16 方位）へ進む。16 f ごとに自機の方へ 1 段向く。7b の物は、始めの out f は右へまっすぐ（数えも止まっている）

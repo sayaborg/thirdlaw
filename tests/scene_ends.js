@@ -32,4 +32,7 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
     const y0 = s.my(e.y); e.inv = 0; e.stg = 0; e.hp = 0; frame(w, I); if (e.hp > 0) { e.hp = 0; frame(w, I); } let t = 1; for (; t < 600 && !s.clear; t++) frame(w, I); got[k] = [t, s.my(e.y) - s.camT, s.my(e.y) - y0]; }   // e.stg：段の残り（1 面目の艦は、尽きるまで耐久が戻る）
   const [t4, y4, d4] = got['4c'];
   say(got['1'][0] > 200 && got['1'][0] < 500 && got['8c'][0] <= 2 && Math.abs(got['6c'][0] - 121) <= 1 && y4 >= 256 && y4 < 261 && Math.abs(d4 - t4 * (t4 + 1) / 32) < 0.1, 'レイノスの成功の旗：倒してから 1 面目 ' + got['1'][0] + '・8c ' + got['8c'][0] + '・6c ' + got['6c'][0] + '・4c ' + t4 + ' f（原作 地形しだいで 1 か所の実測 442・1・121・画面の縦が 256 をこえた時）、4c は加速 1/16 で ' + d4.toFixed(1) + ' px 落ちて画面の縦 ' + y4.toFixed(0)); }
+{ // レイノス 7b：大きい艦が倒れる間、雲が流れ続ける（$6BD2・$79B8。試作 455）
+  const w = play('l:7b'), s = w.st; w.ghost = true; let e; while (!(e = s.boss)) frame(w, I); e.stg = -1; e.hp = 0; let n = 0, most = 0, t = 0; for (; t < 600 && !s.clear; t++) { const old = new Set(w.blasts); frame(w, I); n += w.blasts.filter(b => !old.has(b) && b.B.art === 'lplume').length; most = Math.max(most, w.blasts.length); }
+  say(t >= 384 && t < 390 && n > 500 && n < 620 && most < 100, 'レイノス 7b の艦：倒れてから ' + t + ' f で成功、流れる雲 ' + n + ' 個（原作の実測 386・549）、一度に ' + most); }
 process.exit(bad ? 1 : 0);
