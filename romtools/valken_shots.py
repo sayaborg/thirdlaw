@@ -34,7 +34,7 @@ def one(P, v, n=2):
                 a, b = t % n * 8 + x, t // n * 8 + y
                 im.putpixel((W - a if v & 0x4000 else a, W - b if v & 0x8000 else b), (*rgb555(P['cg'][128 + 16 * (v >> 9 & 7) + T[y, x]]), 255))
     return im
-RIGHT = {'v3inf0', 'v3inf2', 'v12inf', 'v10hop'}   # 語の絵が右向きで、向きを返す物。左向きにそろえる（画面は物の向き face だけで返す。試作 434）
+RIGHT = {'v3inf0', 'v3inf2', 'v12inf', 'v10hop', 'v7man'}   # 語の絵が右向きで、向きを返す物。左向きにそろえる（画面は物の向き face だけで返す。試作 434）
 def strip(name, fr):
     """コマを横に並べて 1 枚に。"""
     im = Image.new('RGBA', (sum(f.width for f in fr), fr[0].height)); x = 0
@@ -130,10 +130,10 @@ if __name__ == '__main__':
         strip(name, [one(P[st], v) for v in words for _ in range(hold)])
     strip('v3frag', [one(P['st_s3_k46'], v, 4) for v in FIRE for _ in range(8)])   # ステージ3 の天井から落ちる物のかけら（$82:BF04。同じ表を 1 コマ 8 f）
     #  人（16×16 px、語 1 つずつ 1 コマ。検証 393 章、試作 432）：歩兵 4A（副番号 0・2）と 62 は、組の ＋20 の歩く表と ＋22 の撃つ表（$83:AC4F・AC57、AC61・AC69、C2CC・C2DC）。
-    #   歩く人 48（副番号 0・2・4）は始めの語 $83:AB3B と台本 $83:AB45・AB7B・AB97 の語、吹き飛ぶ人（副番号 8）は 2B20 と 2B28。場面 10 の機雷は語 2DEC、うさぎ（種類 5A）は座った 2DE0 と跳んだ 2DE2
+    #   歩く人 48（副番号 0・2・4）は始めの語 $83:AB3B と台本 $83:AB45・AB7B・AB97 の語、吹き飛ぶ人（副番号 8）は 2B20 と 2B28。場面 10 の機雷は語 2DEC、うさぎ（種類 5A）は座った 2DE0 と跳んだ 2DE2。場面 7 の発射場から逃げる人は表 $83:9608 の語
     for name, st, words in (('v3inf0', 'st_s3_k46', (0x2B0A, 0x2B0C, 0x2B0E, 0x2B0C, 0x2B20, 0x2B2A, 0x2B4E, 0x2B44)), ('v3inf2', 'st_s3_k46', (0x2B48, 0x2B4A, 0x2B4C, 0x2B4A, 0x2B46)),
                             ('v12inf', 'st_sc12_play', (0x2900, 0x2902, 0x2904, 0x2906, 0x2920, 0x2922)), ('v3man0', 'st_s3_k46', (0x2B60, 0x2B62, 0x2B64, 0x2B66)), ('v3man2', 'st_s3_k46', (0x2B40, 0x2B42, 0x2B26)),
-                            ('v3man4', 'st_s3_k46', (0x2B20, 0x2B0A, 0x2B0C, 0x2B0E)), ('v3blow', 'st_s3_k46', (0x2B20, 0x2B28)), ('v10mine', 'st_sc10_mid', (0x2DEC,)), ('v10hop', 'st_sc10_mid', (0x2DE0, 0x2DE2))):
+                            ('v3man4', 'st_s3_k46', (0x2B20, 0x2B0A, 0x2B0C, 0x2B0E)), ('v3blow', 'st_s3_k46', (0x2B20, 0x2B28)), ('v7man', 'st_sc07_silo', (0x21AA, 0x21AC, 0x21AE)), ('v10mine', 'st_sc10_mid', (0x2DEC,)), ('v10hop', 'st_sc10_mid', (0x2DE0, 0x2DE2))):
         if st not in P: e.load(open(os.path.join(ROOT, 'romdata', 'states', st + '.bin'), 'rb').read()); P[st] = parse2(e.save())
         strip(name, [one(P[st], v ^ (0x4000 if name in RIGHT else 0)) for v in words])
     #  天井から落ちる物（$82:BEB8）と、丸い部屋の発射機（$82:C49D。向き 16 の語の表 $83:AEE2、上から右回り）。どちらも 32×32 px の 1 枚（検証 392.1）

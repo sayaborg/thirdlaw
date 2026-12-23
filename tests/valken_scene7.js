@@ -61,7 +61,7 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   const mv = (x, y) => { const dx = x - m.x, dy = y - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; m.om = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
   const put = x => { const tx = s.X(x), g = S.groundAt(tx, s.Y(0)); mv(tx, g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))); };
   for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o;   // 中ボスの所まで運ぶ（出る輪の決まりはここでは見ない）
-  for (let k = 0; k < 40 && !s.boss; k++) { put(o.x - 100 + k * 10); for (let f = 0; f < 10; f++) frame(w); }
+  for (let k = 0; k < 40 && !s.boss; k++) { put(5424 - 100 + k * 10); for (let f = 0; f < 10; f++) frame(w); }
   w.ghost = false; const hits = []; let falls = 0, air = false;   // 踏んだかは中ボスの欄 stomped で見る（自機の耐久だけだと、中ボスの弾の傷も数えてしまう。〔訂正 試作 348〕）
   for (let f = 0; f < 3000 && s.boss && s.boss.hp > 0; f++) { const em = s.boss.w && s.boss.w.m, st0 = s.boss.stomped; m.hp = m.hpMax; const h0 = m.hp;
     if (em && !em.dbg.sup && em.vy < 0) mv(em.x, em.y - 56 * PX);   // 空中で落ちている間、自機を足もとの箱の真ん中（下 56 px）に置く
@@ -106,7 +106,7 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   console.log((ok ? 'ok  ' : 'NG  ') + '時間の表：' + got.map(g => g[0] + ' f（縦 ' + g[1] + '・' + g[2] + '）').join('、')); }
 // 中ボス 0x30 の腕の砲（$82:B4E9・$84:AF7B。試作 469）：下半分にだけ向き、自機が縦か横に 255 px より遠いと撃たない。近ければ数え 64・96 に 1 発ずつ、速さ 3
 { const run = (dx, dy) => { const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o; const got = []; got.lob = [];
-    for (let f = 0; f < 900; f++) { const e = s.boss, em = e && e.w && e.w.m; put(w, em ? em.x + dx * S.PXM : s.X(o.x + 5), em ? em.y + dy * S.PXM : s.Y(o.y)); m.hp = m.hpMax; frame(w);
+    for (let f = 0; f < 900; f++) { const e = s.boss, em = e && e.w && e.w.m; put(w, em ? em.x + dx * S.PXM : s.X(5424 + 5), em ? em.y + dy * S.PXM : s.Y(o.y)); m.hp = m.hpMax; frame(w);
       for (const q of w.shots) if (!q.own && q.art === 'v7boss' && !q.seen) { q.seen = 1; const v = S.gameUnits('v').vpf; got.push([e.age & 127, q.vx / v, q.vy / v]); } else if (!q.own && q.mv === 'lob30' && !q.seen) { q.seen = 1; got.lob.push([(q.x - e.x) / S.PXM * (e.face || -1), (q.y - (em ? em.y : e.y)) / S.PXM]); } } return got; };
   const near = run(-120, -40), up = run(-60, 120), far = run(-300, 0), sp = near.every(q => Math.abs(Math.hypot(q[1], q[2]) - 3) < 0.05);
   { const L = near.lob, ok = L.length > 2 && !up.lob.length && L.every(q => Math.abs(q[0] - 16) <= 2 && Math.abs(q[1] - 50) <= 4); console.log((ok ? 'ok  ' : 'NG  ') + '場面 7 の中ボスの山なりの物：' + L.length + ' 発、出る所 前 ' + [...new Set(L.map(q => Math.round(q[0])))].join('・') + '、上 ' + [...new Set(L.map(q => Math.round(q[1])))].join('・') + '（原作 16・44〜50）、口より上の自機へ ' + up.lob.length + ' 発'); if (!ok) process.exitCode = 1; }
@@ -130,3 +130,9 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
 { const r = [0, 1].map(go => { const w = play('v:6', { enter: false }), s = w.st; w.ghost = 1; let c0 = 0, land = 0, at = 0; for (let f = 0; f < 3000 && !(land && at); f++) { w.m.hp = w.m.hpMax; tick(w, { mx: go && s.camL < 300 ? 1 : 0 }); const e = s.duel; if (!e) continue; c0 = c0 || s.clock;
     if (!land && e.w && e.w.m.dbg.sup) land = [Math.round(s.mx(e.x) - s.camL), s.clock - c0]; if (!at && e.ph !== 'enter') at = Math.round(s.mx(e.x)); } return [land, at]; }), ok = r.every(([l, at]) => Math.abs(l[0] - 223) <= 8 && at >= 508 && at <= 520);
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 6 の相手の入り方：降りる所は画面の横 ' + r.map(q => q[0][0] + '（' + q[0][1] + ' f）').join('・') + '（原作 223。84 f）、始まる所は地図の横 ' + r.map(q => q[1]).join('・') + '（原作 516）'); if (!ok) process.exitCode = 1; }
+// 場面 7 の終わりの打ち上げ（検証 449.2。試作 488）：右の端（カメラの横 7679）で画面が止まり、人が走って消えると会話 980A、シャトルが上へ抜けてから 255 f で場面 8。その間、自機は自動で上がる。会話の表の横は原作の値のまま（検証 449.3）
+{ const drive = require('./world.js').frame, w = play('v:7', { enter: false }), s = w.st, m = w.m; w.ghost = true; s.todo = []; s.boss = { hp: 0, deadT: 50 }; s.lim[1] = s.W; put(w, s.X(7100), s.Y(560)); const at = {}, n0 = [], P = S.PXM; let y0 = 0;
+  for (let f = 0; f < 3000 && !s.next; f++) { const q = s.silo; drive(w, { mx: 1, jump: !q && f % 90 < 40, jumpPressed: !q && f % 90 === 0 }); m.hp = m.hpMax; if (!q) continue; if (!at.set) { at.set = s.camL; n0.push(q.men.length); }
+    if (q.shut && !at.shut) { at.shut = s.f; at.lim = s.lim[0]; } if (q.t != null && !at.talk) { at.talk = s.f; n0.push(q.men.length); } if (q.next != null && !at.gone) at.gone = s.f; if (q.next === 0) at.count = s.f; if (q.next === 43) y0 = m.y; }
+  const up = (m.y - y0) / P, ok = at.set >= 7184 && at.set < 7200 && n0.join() === '5,4' && at.lim >= 7679 && at.talk - at.shut >= 120 && at.talk - at.shut <= 130 && Math.abs(at.gone - at.talk - 552) <= 20 && Math.abs(at.count - at.gone - 145) <= 1 && Math.abs(s.f - at.count - 255) <= 1 && s.next === 8 && up > 150 && s.W === 7936 && JSON.stringify(s.d.dlg).includes('[7056,"97EE"]');
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 7 の打ち上げ：置く所 ' + at.set.toFixed(0) + '、止まる所 ' + at.lim.toFixed(0) + '（原作 7184・7679）、人 5 → 会話の時 ' + n0[1] + '、止まって ' + (at.talk - at.shut) + ' f で会話、' + (at.gone - at.talk) + ' f でシャトルが抜け（原作 545）、さらに ' + (at.count - at.gone) + '＋' + (s.f - at.count) + ' f（原作 145＋255）、自機は ' + up.toFixed(0) + ' px 上がって場面 ' + s.next); if (!ok) process.exitCode = 1; }
