@@ -886,7 +886,6 @@ const L2WPN = {
 //  誘導弾（ms）は反動なし（噴射で進む弾）。じかの傷はいつも近（実）。ばらつき sp は原作の乱数の代わりに等しい間隔
 //  誘導弾の出し方（検証 296.2。プ＋実）：照準によらず、機体に付いた発射口（MSL_AT：足もとの中心から前・上 px。実：自機 (1024, 1024) のとき (1021, 990) に出た）から、機体の向きの水平に対して決まった角で出る。
 //   発射口は機体に付いているので、機体が傾けば出る所も向きも一緒に傾く（原作の機体は傾かない）。出たあとの速さは、撃った時の機体の速さ（base）に、弾の向き h の速さを足したもの（原作も自機からの相対で動く）。飛び方は flyShot
-const COBRA_BACK = [-14 * PXM, 10 * PXM];   // しまった S-COBRA の所：胴の重心から後ろ・上（実：しまった時の絵の位置）
 const MSL_BOX = 8 * PXM;   // 撃ち落とされる箱の半分の幅：敵の誘導弾と同じ ±8 px（検証 340.3）とした【推定】。耐久は 1（検証 414.2。実）
 const MSL_AT = [-3, 34], U1024 = 2 * Math.PI / 1024;
 function mslVolley(w, m, fr, q) { const F = 1 / 60, E = q.kr * keMG(), f = m.facing, foot = m.P.hStand - m.P.hip[1];
@@ -925,13 +924,13 @@ function cobraStep(h, out, at, aim, shoot) { const Q = SCOBRA; if (out !== h.out
   h.up = clamp(h.up + (out ? Q.v : -Q.v), Q.lo, Q.hi); h.x = at[0]; h.y = at[1] + h.up * PXM; const fire = out && h.up === Q.hi && h.k++ > 0 && (h.k - 2) % Q.every === 0;
   Q.side.forEach((d, i) => { const x = h.x + d * PXM, u = aim(i, x, h.y); if (u === null) return; h.arms[i] += clamp(clamp(u, ...Q.lim) - h.arms[i], -Q.turn, Q.turn); if (fire) shoot(x, h.y, h.arms[i]); }); }
 //  自機の S-COBRA：押すたびに出し入れする。使えるのは値の組の欄 cobra の機体だけ（原作は機体の番号 3。ほかの機体では何も出ない。プ＋実）。出している間 1 f に use 減り、0 になるとしまって rest f 待つ。しまっている間 1 f に fill 戻る（機体の力は使わない）。
-//   ほかの武器に持ちかえても出たまま【推定】。的は近い敵で、seek f ごとに選び直す（2 つの砲で半分ずらす）。的がいなければ撃たない。しまうと背中に付く（絵は 1 つに重なって後ろ向き）
+//   ほかの武器に持ちかえても出たまま【推定】。的は近い敵で、seek f ごとに選び直す（2 つの砲で半分ずらす）。的がいなければ撃たない。浮いている間だけ機体の欄 pod に持ち、飾りの並び w.deco に置く。しまうと背中に付く（機体の絵の一部。page.html の MECH_ART の wear）
 function cobraArm(w, m, a, q, press) { const c = clockOf(w); if (!m.P.cobra) return; if (press && !(a.rest > 0) && (a.on || a.mag > 0)) { a.on = !a.on; seOut(m, q.se); }
   if (a.c === c) return; a.c = c; if (a.rest > 0) a.rest--; else if (!a.on) fillUp(m.wv, a, q);
   if (a.on && !(a.mag = Math.max(0, a.mag - q.use))) { a.on = false; a.rest = q.rest; }
-  const h = a.pod || (a.pod = cobraNew(m)), D = w.deco || (w.deco = []), f = m.facing; if (!D.includes(h)) D.push(h);
-  if (!a.on && h.up === SCOBRA.lo) { const F = frame(m); [h.x, h.y] = F.loc(COBRA_BACK); h.side = [0, 0]; h.arms = h.arms.map(() => f > 0 ? SCOBRA.from : 0); h.out = false; return; }
-  h.side = SCOBRA.side; a.tgt = a.tgt || [];
+  const D = w.deco || (w.deco = []); if (!a.on && (!m.pod || m.pod.up === SCOBRA.lo)) { w.deco = D.filter(q => q !== m.pod); m.pod = null; return; }
+  if (!m.pod) { D.push(m.pod = cobraNew(m)); if (m.facing < 0) m.pod.arms = m.pod.arms.map(() => 0); }   // 背中の砲は後ろ向きなので、そこから回り始める
+  const h = m.pod; a.tgt = a.tgt || [];
   cobraStep(h, a.on, [m.x, Math.min(...m.feet.map(q => q.y))], (i, x, y) => { let t = a.tgt[i]; if ((c + i * q.seek / 2) % q.seek === 0 || !(t && t.hp > 0)) t = a.tgt[i] = seekOf(w, { own: 1, x, y }); return t ? -Math.atan2(t.y - y, t.x - x) / U1024 : null; },
     (x, y, u) => { const an = -u * U1024, dx = Math.cos(an), dy = Math.sin(an), v = pxf(q.v, PXM), E = q.kr * keMG(); w.shots.push({ x: x + dx * SCOBRA.fwd * PXM, y: y + dy * SCOBRA.fwd * PXM, vx: dx * v + m.vx, vy: dy * v + m.vy, life: q.life / 60, rim: L2RIM, big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, wdB: q.bd, E, p: 2 * E / v }); seOut(m, q.seShot); }); }
 //  溜めている間も、照準の細い線が 2 f おきに点く（傷は無い。絵のコマが押してからの f なので、同じ線を絵だけのために引く。試作 425。実：romtools/leynos2_laser.py --pics）

@@ -23,7 +23,7 @@ MANUAL = {(3, '60A013C'): 'm3_duel_r1', (3, '60A457C'): 'm3_duel_r2', (3, '60A1C
           # 最後の敵：romtools/leynos2_boss_art.py が、物体の表に直接出して撮った絵（解析 18 の 15 章）。任務 2・5 は romtools/leynos2_boss_pic.py が、本来の場所の状態から撮った絵（試作 433）
           (1, '60A4924'): 'm1_boss_60A4924', (2, '60A5D58'): 'm2_boss_60A5D58', (5, '60A1CA8'): 'm5_boss_60A1CA8',
           (1, '60A05D4'): 'm1_shift_60A05D4', (4, '60A05D4'): 'm1_shift_60A05D4', (1, '60A05D0'): 'm4_shift_60A05D0_level', (4, '60A05D0'): 'm4_shift_60A05D0_level',   # 飛ぶ艇 r3・r4：傾いていない絵（傾きは画面が体の傾き tilt でかける。〔訂正 試作 498〕前の任務 4 の 2 枚は傾いて飛んでいる時の絵で、2 重に傾いた。romtools/leynos2_boat_art.py）
-          (1, '60A4190'): 'm1_boss_60A4190', (6, '60A66C4'): 'm6_shift_60A66C4', (6, '60A37A4'): 'm6_shift_60A37A4', (6, '60A8764'): 'm6_boss_60A8764', (6, '60A8448'): 'm6_boss_arm', (6, '60A85C4'): 'm6_boss_arm', (6, '60A869A'): 'm6_boss_arm', (2, '60A1D50'): 'm2_boss_60A1D50', (2, '60A862C'): 'm2_boss_60A862C', (4, '60A4A84'): 'm4_boss_60A4A84',
+          (1, '60A4190'): 'm1_boss_60A4190', (6, '60A66C4'): 'm6_shift_60A66C4', (6, '60A37A4'): 'm6_shift_60A37A4', (6, '60A8764'): 'm6_boss_60A8764', (6, '60A8448'): 'm6_boss_arm_a', (6, '60A85C4'): 'm6_boss_arm_b', (6, '60A869A'): 'm6_boss_arm_c', (2, '60A1D50'): 'm2_boss_60A1D50', (2, '60A862C'): 'm2_boss_60A862C', (4, '60A4A84'): 'm4_boss_60A4A84',
           # 味方の艦の砲台（試作 413）：回していない右向きの 1 枚（romtools/leynos2_gun_art.py）。画面が砲の向きに回すので、左向きにはそろえない
           (5, '60A822C'): 'm5_boss_60A822C', (6, '60AEBF8'): 'm5_boss_60A822C',
           # 味方（試作 389）：任務 2 の人型の絵は 2 機が重なって写っているので、同じ機体の任務 1 の絵。任務 6 の足で歩く形 r32 は、飛ぶ形 r25 と同じ色の組（票 31）で同じ機体
@@ -32,7 +32,7 @@ MANUAL = {(3, '60A013C'): 'm3_duel_r1', (3, '60A457C'): 'm3_duel_r2', (3, '60A1C
 RIGHT = {'m2_boss_60A5D58', 'm5_boss_60A1CA8', 'm1_p49_060AA8F8', 'm2_p49_060AD414', 'm6_p48_060A9684', 'm6_p49_060AE860', 'obj/msl',
          'm2_boss_60A1D50', 'm2_boss_60A862C', 'm5_p46_060A0234', 'm4_shift_60A05D0_level', 'm6_p4B_060A1D58'}   # この行は検証 395.2（任務 2 の r1・r6、5 の r14、4 の r3・r4、6 の r16）
 # 絵のまん中から見て、物の位置はどこか：種類ごとの「絵のまん中 − 物の位置」［横（左を向いた絵で右が＋）, 縦（下が＋）］px。romtools/leynos2_origin.py が状態から測った中央値（実。試作 498）。ここに無い種類は、まん中が位置か、足もとが位置（人型）
-SHIFT = {'r3': (10, 7), 'r4': (10, 6), 'r5': (-10, -3), 'r6': (-4, 4), 'r15': (-7, -1), 'r18': (-4, -2), 'r31': (-3, 2), 'r22': (4, 31)}
+SHIFT = {'r3': (10, 7), 'r4': (10, 6), 'r15': (-7, -1), 'r18': (-4, -2), 'r31': (-3, 2), 'r22': (4, 31), 'r22b': (-1, -24)}
 def placed(url, kind):
     if kind not in SHIFT: return url
     im = Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGBA'); dx, dy = SHIFT[kind]; b = io.BytesIO()
@@ -74,4 +74,14 @@ for k, q in KINDS.items():
         if nm in art: art[nm] = placed(art[nm], k)
 # 小さい物と補給部隊の車（romtools/leynos2_tex_cut.py。どの任務でも同じ絵。撮ったままは右向きで、向きを返さずに描く車と、部品を重ねて描く任務 1 の最後の敵はそのまま。向きで返す物は RIGHT で左向きにそろえる）
 for k in json.load(open(d + 'obj/pos.json')): art['vx_l2_' + k] = png('obj/' + k); n += 1
+# 狙う向きに銃と腕が回る機体（romtools/leynos2_split_art.py の split.json）：体 <名前>body と、銃と腕 <名前>arm。1 枚の絵 vx_l2_<任務>_<種類>（倒れた機体が使う）も、銃を前へ向けて重ねたこの絵にする
+AS = {'r2': [(4, 'r2')], 'd2': [(3, 'r2')], 'r14': [(5, 'r14'), (6, 'r14')], 'r14w': [(5, 'r14w'), (6, 'r14w')]}   # 名前と、使う任務・種類。ここに無い名前は、同じ名前の種類が出る任務の全部
+for k, q in json.load(open(d + 'obj/split.json')).items():
+    C = 100; im = Image.new('RGBA', (2 * C, 2 * C)); at = q.get('at'); part = [('body', q['body'])] + ([('arm', [at[0] + q['arm'][0], at[1] + q['arm'][1]])] if at else [])
+    if k == 'r5': part.reverse()   # 戦車の砲身は車体の奥
+    for p, (x, y) in part: art['vx_l2_' + k + p] = png('obj/' + k + p); n += 1; im.alpha_composite(Image.open(d + 'obj/' + k + p + '.png').convert('RGBA'), (C + x, C + y))
+    im = im.transpose(Image.FLIP_LEFT_RIGHT); bb = im.getbbox(); hw = max(C - bb[0], bb[2] - C); free = k in ('r5', 'r6'); hh = max(C - bb[1], bb[3] - C)   # 横のまん中が置く所。足で立たない物は縦も
+    b = io.BytesIO(); im.crop((C - hw, C - hh if free else bb[1], C + hw, C + hh if free else bb[3])).save(b, 'PNG'); u = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+    for m, kind in AS.get(k) or [(m, k) for m in KINDS[k]]: art['vx_l2_%d_%s' % (m, kind)] = u; n += 1
+for k in json.load(open(d + 'obj/qz.json')): art['vx_l2_' + k] = png('obj/' + k); n += 1   # 任務 7 の QZ の体と砲（romtools/leynos2_qz_art.py）
 json.dump(art, open('assets/original/art.json', 'w')); print('入れた絵', n)

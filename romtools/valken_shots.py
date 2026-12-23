@@ -165,12 +165,16 @@ def snow9(e):
         return im
     strip('v9boss', [pic(leg, lid) for leg in range(3) for lid in range(7)])
 
+def cloud7(P):
+    """雲（$82:B716。場面 7 の始めの空と場面 8）：32×32 px の語 2 つを横に。まん中が物の位置"""
+    im = Image.new('RGBA', (64, 64)); [im.paste(one(P, v, 4), (x, 16)) for v, x in ((0x2B40, 0), (0x2B44, 32))]; return im
+
 def sky7(e):
     """場面 7 の始めの空の戦いの、描くだけの物（試作 513。検証 468.2）。st_sc07_7 から 602 f（流れている所）の VRAM。
-    v7cloud：雲（$82:B716。32×32 px の語 2 つを横に。まん中が物の位置）。v7flak：下から上がる砲火（$82:B790。語は表 $83:9FA0 の順＝速さ 10・8・6・4 px/f）。"""
+    v7cloud：雲（cloud7）。v7flak：下から上がる砲火（$82:B790。語は表 $83:9FA0 の順＝速さ 10・8・6・4 px/f）。"""
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc07_7.bin'), 'rb').read()); rd = lambda a: struct.unpack_from('<h', e.ram()[0x7E0000], a)[0]
     for f in range(602): e.step(['A'] if rd(0x1B7A) and f % 16 < 3 else [])
-    P = parse2(e.save()); im = Image.new('RGBA', (64, 64)); [im.paste(one(P, v, 4), (x, 16)) for v, x in ((0x2B40, 0), (0x2B44, 32))]; strip('v7cloud', [im]); strip('v7flak', [one(P, v) for v in (0x314E, 0x316E, 0x314C, 0x316C)])
+    P = parse2(e.save()); strip('v7cloud', [cloud7(P)]); strip('v7flak', [one(P, v) for v in (0x314E, 0x316E, 0x314C, 0x316C)])
 
 def sky6(e):
     """場面 6 の空のシャトル（試作 521。$82:D614・D623。検証 475.2）。st_s6_start の VRAM。組は $83:C12F（機体）と $83:C137（機体と炎）を 1 f おき。炎の点滅は半分の濃さ【案】。v6shut：コマ 0 降りる間・1 昇る間（80×80 px、まん中が物の位置）。v6let：離れて行く小さい物（$82:D65D）。"""
@@ -249,6 +253,8 @@ if __name__ == '__main__':
     #  天井から落ちる物（$82:BEB8）と、丸い部屋の発射機（$82:C49D。向き 16 の語の表 $83:AEE2、上から右回り）。どちらも 32×32 px の 1 枚（検証 392.1）
     strip('v3drop', [one(P['st_s3_k46'], 0x2B6C, 4)]); T = struct.unpack_from('<16H', open(ROM['v'], 'rb').read(), 0x1AEE2)
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_room.bin'), 'rb').read()); Q = parse2(e.save()); strip('v3laun_dir', [one(Q, T[(8 - i) % 16], 4) for i in range(16)])
+    T = struct.unpack_from('<16H', open(ROM['v'], 'rb').read(), 3 * 0x8000 + (0xA88A & 0x7FFF))   # 場面 8 の砲の砲身（$82:BAE4、試作 528）：16 向き、0 が真上で時計回り。場面の始めは暗いので、色が明るくなるまで進める
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc08_play.bin'), 'rb').read()); [e.step([]) for _ in range(150)]; Q = parse2(e.save()); strip('v8bar_dir', [one(Q, T[(8 - i) % 16]) for i in range(16)]); strip('v8cloud', [cloud7(Q)])
     #  箱の中身（$82:E0FC：語は表 $83:CDD9 と、武器 0x30A6。時計の 4 f ごとに色の組を替える。試作 427）
     [strip('vit' + k, [one(P['st_s3_k46'], v ^ c) for c in (0, 0x200) for _ in range(4)]) for k, v in (('H', 0x3084), ('P', 0x3086), ('W', 0x30A6))]
     #  場面 4 の大型機の腕（$82:C623・C641）：飛ぶ間は組 $83:B054（前に取った絵 oam_boss_arm0。爪の語 0x2DCC）、待つ・戻る間は $83:B044（爪の語 0x2DEC）。違うのは爪の 2 枚だけなので、そこを替えて作る

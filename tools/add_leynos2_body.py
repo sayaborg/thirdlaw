@@ -3,7 +3,7 @@
 脚の絵は、大腿・すね・足に切り分ける（決まりはレイノス自機と同じ。pics.py の cut_leg）。腕は、肘より上（armA）と下（armB）に分ける。
 上半身と腰は 1 枚に重ねる（原作も、腰の上に上半身を描く）。原作の絵なので assets/original の外へは出さない。
 関節（絵の px。8 機とも置き場が同じなので 1 組。【案】立ち絵を見て決めた）：下の J。画面の側の置き場は src/page.html の MECH_ART の l2。
-  名前：l2b<番号> ＋ torso・thighn・shinn・footn・thighf・shinf・footf・armA・armB・armf、盾 l2plate、武器 l2gun_<種類>
+  名前：l2b<番号> ＋ torso・thighn・shinn・footn・thighf・shinf・footf・armA・armB・armf・wear（機体 3 の背中の砲・7 の拳だけ）、盾 l2plate、武器 l2gun_<種類>
 使い方: python3 tools/add_leynos2_body.py"""
 import json, glob, os
 from PIL import Image
@@ -20,6 +20,7 @@ if __name__ == '__main__':
         a = op(p + 'arm')
         for k, box in (('armA', (0, 0, a.width, J['elbow'])), ('armB', (0, J['elbow'], a.width, a.height))): o = Image.new('RGBA', a.size, (0, 0, 0, 0)); o.paste(a.crop(box), box[:2]); art[pre + k] = uri(o)
         art[pre + 'armf'] = uri(op(p + 'armf'))
+        if os.path.exists(D + p + 'wear.png'): art[pre + 'wear'] = uri(op(p + 'wear'))
     art['l2plate'] = uri(op('plate'))
     for g in sorted(glob.glob(D + 'gun_*.png')): art['l2' + os.path.basename(g)[:-4]] = uri(op(os.path.basename(g)[:-4]))
     json.dump(art, open('assets/original/art.json', 'w')); print('入れた絵', sum(k.startswith(('l2b', 'l2gun_', 'l2plate')) for k in art))

@@ -1,0 +1,5 @@
+// 試作：飛んでいる間の自機の脚の形（膝の角、足首が股より何 px 下か）を面ごとに測る（検証 484 章）。使い方：node airlegs_proto.js 面… （ENTER=1 で面の始まりの演出も通す。何も押さない。敵は毎 f 消す）
+const path = require('path'), { play, frame } = require(path.join(__dirname, '../../../tests/world.js')), A = require(path.join(__dirname, '../../../src/sim.js'));
+for (const id of process.argv.slice(2)) { const w = play(id, { enter: process.env.ENTER === '1' }), o = []; w.god = true;
+  for (let f = 0; f <= 720; f++) { w.enemies.length = 0; frame(w, {}); const m = w.m; if (f % 60 === 0) { let q = ''; try { q = ['n', 'f'].map((k, i) => { const p = A.legPose(m, m.feet ? m.feet[i] : i); return Object.entries(p).map(([a, b]) => a + ':' + (typeof b === 'number' ? b.toFixed(2) : Array.isArray(b) ? b.map(x => x.toFixed ? x.toFixed(2) : x) : '')).join(' '); }).join(' | '); } catch (e) { q = e.message; } o.push('f ' + f + ' 接地 ' + (m.feet || []).map(x => x.on || x.c ? 1 : 0) + ' vy ' + m.vy.toFixed(1) + ' ' + q); } }
+  console.log(id, 'G', A.getG ? A.getG() : '', '\n ' + o.join('\n ')); }
