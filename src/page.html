@@ -583,12 +583,12 @@ const ART = /*ART*/;
       walker: { pre: 'e1a', hip: [8.5, 11.5], knee: [2.5, 20.5], ank: [12.5, 28], r1: -0.5880, r2: 0.9273, com: [17, 16], over: ['e1ashield', 25, 11] }, // 盾は胴体に固定、手前の脚より前
     };
     // レイノス2 の自機 8 機（試作 523。絵と置き場は romtools/leynos2_body_art.py。実）：立ち姿の絵の置き場はどの機体も同じ。奥の脚・（盾）・上半身・手前の脚・武器・腕の順。
-    //  sc【案】：絵の脚（股関節 → 膝 → 足首）の長さが、物理の脚（ヴァルケンの寸法）と同じになる大きさ（1 px ＝ 0.165 m。値の組の欄 artPx）。全高は 6.4 m になる（ヴァルケンは 6.0 m）
+    //  sc：絵の 1 px の長さ（値の組の欄 artPx ＝ レイノス2 の 1 px）と、面の 1 px の比。レイノス2 の面では等倍。物理の脚も同じ絵の関節から作る（sim.js の l2Overrides。試作 549）
     //  arm：elb 腕の絵の中の肘、gun 武器の絵の中の肘の位置と銃口（表 L2HOLD）、back 盾を構える間、手前の腕を引く px。shield：重ねる絵 [名前, 重心の位置（その絵の左上から）]
     //  L2HOLD：武器の種類ごとの [絵の中の肘 px, 絵の中の銃口 px, 体より奥に描くか]。手の銃の台本 $060D02B0 の置き場から（romtools/leynos2_shot_art.py。プ＋実。試作 538）。肩にかつぐ 03・1c・1d は、絵が 12 px 上・2 px 後ろで、体より先に描く。20・21 は武器の絵が無く、銃口だけ
     const HOLD0 = [[11.5, 13.5], [43.5, 9.5]], HOLDR = [[11.5, 13.5], [45.5, 8.5]], HOLDV = [[11.5, 13.5], [47.5, 8.5]], HOLDC = [[13.5, 25.5], [63.5, 11.5], 1], HOLDG = [[11.5, 13.5], [35.5, 15.5]];
     const L2HOLD = { '03': [[13.5, 25.5], [64.5, 13.5], 1], '1c': HOLDC, '1d': HOLDC, '09': HOLDR, '0d': HOLDR, '0e': HOLDR, '0f': HOLDR, '10': HOLDR, '11': HOLDR, '12': HOLDV, '13': HOLDV, '14': HOLDV, '20': HOLDG, '21': HOLDG };
-    for (const n in L2BODY) MECH_ART['l2b' + n] = { pre: 'l2b' + n, hip: [16, 12], knee: [20.5, 18], ank: [15, 24.5], r1: 0.6435, r2: -0.7023, com: [20, 20.4], sc: PSETS.l2.artPx / PX,
+    for (const n in L2BODY) MECH_ART['l2b' + n] = { pre: 'l2b' + n, hip: [16, 12], knee: [20.5, 18], ank: [15, 25.6], r1: 0.6435, r2: -0.6266, com: [20, 20.4], sc: PSETS.l2.artPx / PX,
       arm: { elb: [5.5, 15.5], gun: k => L2HOLD[k] || HOLD0, back: 12 }, shield: [['l2b' + n + 'armf', -1, 14.4], ['l2plate', -9, 18.4]],
       back: { pic: 'vx_shot_l2back', com: [27, 19.4], tips: [[-18, -7.6], [-15, 13.4]] } };   // back：宇宙の任務（5〜7）で背負う噴射器（実：romtools/leynos2_shot_art.py の --jet と同じ状態）。com 重心の位置（その絵の左上から）、tips 2 つの噴射口（重心から [前, 上] px）
     //  wear：いつも付けている物（検証 480.3。実）。body 重心の位置（その絵の左上から。手前の脚のあと・武器の前に描く）か、elb 肘の位置（腕と一緒に照準の向きへ回る。いちばん手前）。off 描かない間
