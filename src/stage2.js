@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { needHp, hpOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { vShot, vTo, needHp, hpOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -41,10 +41,6 @@ const S2 = (function () {
   function shot(w, e, vsx, vsy, dmg, extra) { // 敵の弾：速度は画面に対する px/フレーム
     return A.foeShot(w, e.x, e.y, vsx, -vsy, dmg, extra);
   }
-  function aimed(w, e, spd, dmg, extra) { // 自機を狙う弾。向きは 32 方向に丸める（原作）
-    const m = w.m, a = VM.aimDir(m.x - e.x, -(m.y - e.y));
-    return shot(w, e, Math.cos(a) * spd, Math.sin(a) * spd, dmg, extra);
-  }
   // 種類 $1E の目標の点（画面の座標。$84:A87D。検証 88 章。プ＋実）：表 D.aim。x ＝ 128 ＋ (r & 63)、y ＝ base ＋ (r & mask)。[base, mask] は地図の x の区切り（min(地図の x, $800) ÷ 256）と組 e.grp（＋28 のビット 2）で引く。
   //  選び直すのは区切りが変わった時と every（64）f ごと。地形は見ない。乱数の足し算の桁上がり C（0 か 1）は 0 とした【推定：原作は前の計算の残り】。組は配置の副番号 o[3] のビット 1（検証 89。プ）
   //  地図の x は試作の地図の並べ方から：OFF より前はくり返しの地図（loopW ごと）、OFF からは本当の地図（OFF からの距離）【推定：原作の $01BC が地図の x か進んだ距離かは未確認】
@@ -52,7 +48,7 @@ const S2 = (function () {
   function target(w, e) { const s = w.st, T = D.aim, B = () => Math.floor(A.rnd(s) * 256), g = T.y[e.seg = aimSeg(s, e)][e.grp];
     e.tx = T.x[0] + (B() & T.x[1]); e.ty = g[0] + (B() & g[1]); }
   const aimStep = (w, e) => { if (aimSeg(w.st, e) !== e.seg || e.age % D.aim.every === 0) target(w, e); };
-  // 〔訂正 試作 277〕種類 $22 の目標の選び方 target22（128＋rnd×63・44＋rnd×136、地形を避ける【推定】）は消した。原作は種類 $1E と同じ $84:A87D（target・aimStep。検証 105.2）
+  // 種類 $22 の目標の選び方は、種類 $1E と同じ $84:A87D（target・aimStep。検証 105.2）
   const seek = e => { e.vx = VM.seekAxis(e.vx, e.tx - e.sx); e.vy = VM.seekAxis(e.vy, e.ty - e.sy); }; // 原作 $82:E6AF：速度 ←（速度 ＋ 差 ÷ 32）÷ 2
   const tow = (e, T) => { e.vx = VM.towAxis(e.vx, e.sx, e.tx, T.x); e.vy = VM.towAxis(e.vy, e.sy, e.ty, T.y); };   // 原作 $82:E70F（表は VM.TOW）
   // 触れる物：相手の箱（中心から横 ±hx・縦 ±hy px）と自機の胴体の形が重なるか（sim.js の touchMe。設計の見直し 24）。〔訂正〕前は原作の自機の箱 ±10・±20 を足した決まった数（試作 216）
@@ -68,7 +64,7 @@ const S2 = (function () {
   const drive = (s, e) => { e.sx += e.vx; e.sy += e.vy; const q = e.plan; q.x = wx(s, e.sx); q.y = wy(s, e.sy);   // 計画を 1 フレーム進め、機体はそれを追う
     const m = e.w && e.w.m; e.pad = A.chasePad(m, [e.vx * VPF + s.cv[0], -e.vy * VPF + s.cv[1]], m && [q.x - m.x, q.y - m.y]); };   // 3 種類とも、原作は地形を見ずに通る（検証 385.3）。体も地形に当てない（欄 noTerr）ので、道はさがさずまっすぐ追う
 
-  // 出る高さ（種類 $1E・$20 は $84:A844、$28 は $84:AA14。検証 89.1・89.2。プ）：画面の y ＝ 64 ＋ (乱数 & 63)。$1E の最初の目標は y ＝ 出た高さ、x ＝ (高さ & 15) ＋ 184。〔訂正 試作 268〕前は $1E が 79〜120、$28 が 66〜122。桁上がり C は 0 とした【推定】。$28 の ＋1A＝2（横の速さ）・数え 64 は E28 の in・wait〔試作 343〕
+  // 出る高さ（種類 $1E・$20 は $84:A844、$28 は $84:AA14。検証 89.1・89.2。プ）：画面の y ＝ 64 ＋ (乱数 & 63)。$1E の最初の目標は y ＝ 出た高さ、x ＝ (高さ & 15) ＋ 184。桁上がり C は 0 とした【推定】。$28 の ＋1A＝2（横の速さ）・数え 64 は E28 の in・wait〔試作 343〕
   const S2IN = { y: [64, 63], tx: 184 };
   // 回る砲台（種類 26）の副番号（$84:A938。検証 370.2。プ＋実）：0 は砲台だけ、2 は岩（種類 1C）に載っていて、撃たれる箱が岩の大きさになり、触れると岩と同じに砲台ごと壊れる
   const GUN26 = { 0: { box: [12, 12] }, 2: { box: [16, 16], rock: 1 } };
@@ -98,7 +94,7 @@ const S2 = (function () {
   const BOSS_HP = [500, 500, 550, 550];
   // 岩：耐久力 78。触れると傷 12 で、岩も壊れる（原作は自機の横の速さも −3 px/f にする。THIRD LAW は岩との衝突の物理で押す）。壊れると 0〜511 フレーム待って、画面の右の外（x 272）・縦 64〜191 から出直す（何度でも）
   // 撃つ岩（検証 94 章。プ＋実）：岩が出てくるたびに ＋16 を 0 と $82:B256 で入れかえる（$82:B22C〜）ので、ほぼ半分が撃つ。
-  //  〔訂正 試作 291〕入れかえるのは岩ごとの値 r.gun（検証 152）。〔試作 332〕ボスが出た時の 8 個の値は岩ごとに乱数で半々（出す処理 $84:A503 が岩ごとに乱数を進め、ビット 7 で撃つ係。検証 282。プ＋実の写し。乱数の式は試作の rnd のまま：K の決定）。前は交互【未】。
+  //  〔訂正 試作 291〕入れかえるのは岩ごとの値 r.gun（検証 152）。〔試作 332〕ボスが出た時の 8 個の値は岩ごとに乱数で半々（出す処理 $84:A503 が岩ごとに乱数を進め、ビット 7 で撃つ係。検証 282。プ＋実の写し。乱数の式は試作の rnd のまま：K の決定）。
   //   原作は撃つ岩の色の組も違う（＋06。出直しでは変えないので「最初に撃つ岩だった」印）が、試作は描き分けていない（見た目だけ）
   //  待ちと撃つ数えは同じ値 r.c（＋12）：壊れると 0〜511、毎 f 1 減らし、負になって岩が付いていく段（rockOn）なら出直す。出直したあとは負から数え、毎 f 1 足す（$82:B17D・$82:B1DD。検証 152.1）
   //  撃つのは岩の数え（＋12）が、自機と縦の差が near px 未満なら & 0x37 ＝ 0（128 f に 4 回）、ほかは & 0x7F ＝ 0（128 f に 1 回）のとき。弾は 20 px 左から、左へ 2.5 px/f・威力 12（$84:AAD9・$82:AE37）
@@ -135,7 +131,7 @@ const S2 = (function () {
       if (e.ph === 0) { if (e.vx > -2) e.vx -= 0.0703; if (e.sx < 80) { e.ph = 1; e.age = 0; e.tx = 192; e.ty = 128; e.seg = aimSeg(s, e); } }   // 横 80 より左で目標 (192, 128)（$82:ACC9）
       else if (e.ph === 1) {
         aimStep(w, e); tow(e, VM.TOW['9B3A']);   // 300 f のあいだ、目標は種類 $1E と同じ選び方（$84:A87D）、動きは E70F（表 $83:9B3A。上限なし）。〔訂正 試作 277〕前は「差 × 0.004（±0.09）− 速さ × 0.03」の近似（検証 105.2）
-        const c = e.age % 128; if ((c === 88 || c === 104) && e.sx >= 128) { aimed(w, e, 2, 8, { se: '0b' }); e.vx += 1; }                                // 16 フレーム空けて 2 発（実測）。反動で右へ
+        const c = e.age % 128; if ((c === 88 || c === 104) && e.sx >= 128) { A.vShot(w, e.x, e.y, ...A.vTo(w, e), 2, 8); e.vx += 1; }                                // 16 フレーム空けて 2 発（実測）。反動で右へ
         if (e.age >= 300) e.ph = 2;
       } else e.vx += 0.1875;
       drive(s, e);
@@ -227,7 +223,7 @@ const S2 = (function () {
       [r.tx, r.ty] = rockAt(b, r.j); seek(r);   // 〔訂正 試作 272〕向かう速さは seek（$82:E6AF。上限なし。検証 94 章）。前は min(3, 距離 × 0.08)【仮】
       r.sx += r.vx; r.sy += r.vy; place(s, r);
       if (touch(w, r, 14, 14)) { A.bumpMe(w, r.x, r.y, 20000, r.vx * VPF, -r.vy * VPF); A.hurt(w, ROCK.dmg); r.hp = 0; w.m.ev.push(['boom', r.x, r.y, 0, 0, null, '29']); continue; }
-      // 〔訂正 試作 221〕触れると岩も壊れて、撃って壊したときと同じく出直す（原作 $82:B1E0 → $82:B1F0。解析 84 の 1 章。前は「壊れない【推定】」）。押す力は、ほかの触れて壊れる物（上の 102 行の物）と同じく岩との衝突の物理
+      // 〔訂正 試作 221〕触れると岩も壊れて、撃って壊したときと同じく出直す（原作 $82:B1E0 → $82:B1F0。解析 84 の 1 章）。押す力は、ほかの触れて壊れる物（上の 102 行の物）と同じく岩との衝突の物理
       const G = ROCK.gun; r.c++; if (r.gun && !(r.c & G.mask[Math.abs(r.sy - psy) < G.near ? 0 : 1])) shot(w, { x: r.x + G.dx * PX, y: r.y }, -G.v, 0, G.dmg, { art: 's2bolt', se: '62' });
     }
     // 原作に投げる処理は無く、弾は撃つ岩が出す（検証 94 章）

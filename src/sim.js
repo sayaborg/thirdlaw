@@ -1498,18 +1498,49 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
 //  walker（種類 1A）：盾を構え、自機から離れる向きへ歩く（最高 0.375 px/フレーム）。256 フレームごとに跳ぶ
 //  suit（種類 10）：自機の近く（前後 ±4.8 m のどこか）へ歩いて寄る（最高 0.5 px/フレーム）。64 フレームごとに向かう先を決め直す
 // 人型の敵メカ：自機と同じ物理（脚で立ち、歩き、跳ぶ）。考える処理が「左右とジャンプ」の入力を作る（原作と同じ作り）
-// ヴァルケンの敵メカ（種類 10）の武器（プ。ヴァルケン解析 21・40・41、試作 191 で読み足した）：武器 $84:9FD8、間合いの表 $83:9293（5、そのあと 112・12・12 のくり返し）。
-//  撃つ条件（$84:A190 → $82:E8AA）：自機が向いている側にいる、横・縦とも 256 px より近い、角度が横から 9 段のうち 0〜4 段（表 $83:9610）。下の vAim。
-//  〔訂正 試作 233〕「およそ 45° まで【推定】」は、段の境 |dy|×256÷|dx| ＜ $137（50.5°）で確定（検証 17 章。プ）。前の試作は |dy| ≤ |dx| だった
-//  種類 10 は撃つ前に向きを直さない（$84:9FD8 は $84:9FD5 の「向きを直す」を飛ばした入口）。弾はひな形 $83:9281：自機へ 2.5 px／f、威力 6。表の数えはフレームで進める
-const VAIM = { r: 256, k: 0x137 };   // ヴァルケンの撃てる向き（$82:E8AA）：横・縦の差が r px 未満、|dy|×256÷|dx|（切り捨て）が k 未満。武器が $84:9FD8 に入る機体すべて（種類 10・36・12・58・66・68・6C）
+// ヴァルケンの敵の銃（武器 $84:9FD5・9FD8 とその仲間。解析 21・40・41・55、検証 12・16・17・98・157.3・438・439）
+// 自機をねらう向き（角度）を n 方向に丸める（ヴァルケンの弾は 32 方向）。dx・dy は同じ座標の差。n が 0 なら丸めない。
+//  cut：象限の中で横の軸の側へ切り捨てる（レイノス2 の $060045C8：|縦 × 256 ÷ 横| を表 $06004744＝256·tan(4k/1024 周) と比べ、初めて大きくなる k の 1 つ前。256 方向。検証 195）
+const aimDir = (dx, dy, n = 32, cut = false) => { if (!n) return Math.atan2(dy, dx); const st = 2 * Math.PI / n;
+  if (!cut) return Math.round(Math.atan2(dy, dx) / st) * st;
+  const q = Math.floor(Math.atan2(Math.abs(dy), Math.abs(dx)) / st + 1e-9) * st; return Math.atan2(Math.sign(dy) * Math.sin(q), (dx < 0 ? -1 : 1) * Math.cos(q)); };
+// 間合いの表の数え方（$84:A163・$84:A173。検証 98 章）：表 L ＝ { t: 待つ f の並び, loop: 終わりのあと戻る番号 }。1 f に 1 回呼び、値を順に待つたびに true（撃つ）
+const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L.t[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.t.length ? e.tlI + 1 : L.loop; e.tlC = L.t[e.tlI]; return true; };
+// 間合いの表（バンク 83 の番地。検証 438.1）
+const VBEAT = { '9293': { t: [5, 112, 12, 12], loop: 1 }, BC0F: { t: [5, 160, 12], loop: 1 }, C38D: { t: [16, 120, 12], loop: 1 }, A931: { t: [5, 112, 12], loop: 1 }, C78A: { t: [80, 12, 12, 12, 12, 32], loop: 0 } };
+// 銃の表：1 行が原作の「組」1 つ（バンク 83 の番地。組の ＋26〜＋30。検証 439.2・439.3。プ＋実）
+//  beat：間合いの表（無い行は、撃つ f を操縦の側が決める）。at：銃口［前, 上］（原作の物の位置から px。機体の位置は足もとの 24 px 上：検証 352）。atR：右を向いた時だけ違う「前」。dmg：弾の傷
+//  keep：撃つ前に向きを直さない（向いている側に自機がいる時だけ撃つ。$84:9FD8 は $84:9FD5 の「向きを直す」を飛ばした入口）。se：撃つ音（既定は 0b）
+const VARM = {
+  '93D1': { beat: VBEAT['9293'], at: [8, 10], dmg: 10, keep: 1 },   // 種類 10
+  A093: { beat: VBEAT['9293'], at: [12, 3], dmg: 6 },   // 種類 36
+  A0C5: { beat: VBEAT['9293'], at: [12, 3], dmg: 8 },   // 種類 12
+  C342: { beat: VBEAT.C38D, at: [12, 3], dmg: 18 },   // 種類 66
+  C3B2: { beat: VBEAT['9293'], at: [12, 3], dmg: 18 },   // 種類 68
+  C1E9: { beat: VBEAT['9293'], at: [8, 16], dmg: 18 },   // 種類 6C
+  C288: { beat: VBEAT.C38D, at: [32, 10], dmg: 18 },   // 種類 64
+  BBB9: { beat: VBEAT.BC0F, at: [28, 0], dmg: 8 },   // 場面 5 の 3 機・場面 6 の一騎打ち
+  A8FF: { beat: VBEAT.A931, at: [28, 0], dmg: 8, keep: 1 },   // 種類 3E（ステージ3 の敵機）
+  ABEF: { at: [8, 0], dmg: 2 }, AC1F: { at: [8, 0], dmg: 2 }, C300: { at: [8, 0], dmg: 18 },   // 歩兵：4A の副番号 0・2、62
+  F4C6: { beat: { t: [63, 64], loop: 1 }, at: [16, -8], dmg: 6, se: '37' },   // 種類 78
+  // ねらわずに撃つ物（撃てる向きも見ない）。ここから引くのは銃口と間合いだけで、弾は種類ごと
+  A2AD: { at: [12, 8] }, A21B: { at: [24, 20], atR: 0 }, C736: { beat: VBEAT.C78A, at: [48, 13] },   // 種類 32・38、場面 14 の相手
+};
+//  撃てる向き（$84:A190 → $82:E8AA）：横・縦の差が r px 未満で、角度が横から 9 段のうち 0〜4 段（表 $83:9610）＝ |dy|×256÷|dx|（切り捨て）が k（50.5°）未満
+const VAIM = { r: 256, k: 0x137 };
 function vAim(dx, dy) { const ax = Math.abs(dx) / PXM, ay = Math.abs(dy) / PXM; return ax < VAIM.r && ay < VAIM.r && ay * 256 < VAIM.k * ax; }   // dx・dy：自機 − 自分（m）。切り捨てた商が k 未満 ⇔ ay×256 ＜ k×ax（横の差 0 は撃たない）
-function vGun(w, en, em, pm, dt) { en.gAcc = (en.gAcc || 0) + dt * 60; if (en.dir) en.vFace = en.dir; let fire = false;
-  while (en.gAcc >= 1) { en.gAcc -= 1; if (en.gN == null) { en.gN = 5; en.gI = 0; } if (--en.gN > 0) continue; en.gN = [112, 12, 12][en.gI]; en.gI = (en.gI + 1) % 3;
-    const dx = pm.x - em.x, dy = pm.y - em.y;
-    if (vAim(dx, dy) && Math.sign(dx) === (en.vFace || -1)) fire = true; }
-  return fire; }
-function vShot(w, en, em, pm) { const dx = pm.x - em.x, dy = pm.y - em.y, L = Math.hypot(dx, dy) || 1, v = pxf(2.5, PXM); shotOut(w, em.x + (en.vFace || -1) * 12 * PXM, em.y, dx / L * v, dy / L * v, 6, { se: '0b' }); }
+//  自機への差（m）：機体は胴の中心から、ほかの物はその位置から、自機の胴の中心へ
+const vTo = (w, e) => e.w ? [w.m.x - e.w.m.x, w.m.y - e.w.m.y] : [w.m.x - e.x, w.m.y - e.y];
+//  銃口の所（m）
+const vMuz = (e, R, side) => [e.x + side * (side > 0 && R.atR !== undefined ? R.atR : R.at[0]) * PXM, e.y + (R.at[1] + (e.w && !e.cen ? 24 : 0)) * PXM];
+//  撃てるか：撃てる向きに自機がいれば [横の差, 縦の差, 側]、いなければ null
+const vSight = (w, e, R) => { const [dx, dy] = vTo(w, e), side = dx > 0 ? 1 : -1; return vAim(dx, dy) && !(R.keep && side !== (e.vFace || e.face || -1)) ? [dx, dy, side] : null; };
+//  (x, y) から、差 (dx, dy) の向き（32 方向）へ v px／f の弾を 1 発
+const vShot = (w, x, y, dx, dy, v, dmg, o) => { const a = aimDir(dx, dy); return foeShot(w, x, y, Math.cos(a) * v, Math.sin(a) * v, dmg, { se: '0b', ...o }); };
+//  撃つ係：撃てる向きなら、銃口から 2.5 px／f の弾を 1 発。向きは位置どうしの差で決め、弾は銃口からその向きに平行に出る（$84:A120。検証 157.3）
+const vFire = (w, e, R) => { const q = vSight(w, e, R); return q && vShot(w, ...vMuz(e, R, q[2]), q[0], q[1], 2.5, R.dmg, R.se && { se: R.se }); };
+//  間合いを 1 f 進め、撃つ f なら撃つ。ok が偽の間は、数えるだけで撃たない
+const vArm = (w, e, R, ok = true) => tlist(e, R.beat) && ok ? vFire(w, e, R) : null;
 // 種類の表の既定の操縦者（段階 3。前は stepSuit の中の分かれ）
 const VLAND = { drop: 2 * PXM, hold: 32 };   // ヴァルケンの敵の機体（$82:9EFE。速さのしきい値は無い）。2 px は、歩きで両足が一瞬浮くのを着地と数えないため【案】
 // 数え：着地してからの f（着地で 0 に戻り、宙でも進む。出た時は 0 から。原作の機体の ＋12、着地の処理 $82:A326。検証 366.1・367。プ＋実）。跳ぶ・向きを選ぶ・突進の拍子は、どの機体もこの 1 つを見る
@@ -1603,7 +1634,8 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
   if (pilot.sleeps && (Math.abs(dx) > NEAR.x || Math.abs(pm.y - em.y) > NEAR.y * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
   en.tLand += dt;   // 物の数え t は面の係だけが足す（出てからのフレーム）
   let kf, kax, kay; const L = en.land || pilot.land, o = L && landHold(w, en, em, L, dt) || em.fallen ? IDLE : pilot(w, en, em, dt), wantJump = !!o.jump, leg = wantJump && o.throttle == null; en.dir = o.mx; en.my = o.my || 0; kf = !!o.fire; kax = o.ax; kay = o.ay;   // fire・ax・ay：撃つ指と、ねらう所（en.arms を持つ機体。試作 185。en.fire は レイノス 1 面目の操縦が別の意味で使う）。操縦は外から渡す形（レイノスの「仮のパッド」と同じ考え方）。左右と跳ぶを返す
-  if (en.vgun) { if (w.enArms && !en.arms) en.arms = valkenArms(); if (vGun(w, en, em, pm, dt)) { if (en.arms) { kf = true; kax = pm.x; kay = pm.y; } else vShot(w, en, em, pm); } }   // ヴァルケンの敵メカ（種類 10）の武器（試作 191。解析 40・41 と下の vGun）
+  if (en.vgun) { const R = VARM[en.vgun]; if (w.enArms && !en.arms) en.arms = valkenArms(); if (en.dir) en.vFace = en.dir;   // ヴァルケンの敵メカ（種類 10）の銃（上の VARM）。一式の武器を持つ時は、同じ f に引き金を引く
+    perFrame(en, dt, 60, () => { if (!en.arms) vArm(w, en, R); else if (tlist(en, R.beat) && vSight(w, en, R)) { kf = true; kax = pm.x; kay = pm.y; } }, 'gAcc'); }
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
   step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, jump: wantJump && !(leg && inAir(em)), throttle: o.throttle, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
@@ -1711,4 +1743,4 @@ function stepShots(w, fr, dt) {
     if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, alertsOf, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, alertsOf, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

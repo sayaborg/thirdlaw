@@ -25,18 +25,11 @@ const VMOVE = (function () {
   const FLYBACK = 0.059, flyCap = (v, vmax) => Math.abs(v) > vmax ? v - Math.sign(v) * FLYBACK : v;
   //  padAxis（$82:A1A1 横・$82:A142 縦の、入力のある形）：vmax 以上なら 0x0F20 ずつ戻し、そうでなければ入力の向き dir へ 0x2500 ずつ速める（px／f²）。r：時間の速さ（空の時間 κ で動く計画が渡す）。〔試作 468〕場面 7 の種類 78 が自前で持っていた式を 1 つにした
   const padAxis = (v, vmax, dir, r = 1) => v + (Math.abs(v) >= vmax ? -Math.sign(v) * 0x0F20 : dir * 0x2500) / 65536 * r;
-  //  tlist（$84:A163・$84:A173）：撃つ間の表 L ＝ { t: 待つ f の並び, loop: 終わりのあと戻る番号 }。最初の値だけ待ち、そのあとは表の値を順に待つたびに true（撃つ）（検証 98 章）
-  const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L.t[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.t.length ? e.tlI + 1 : L.loop; e.tlC = L.t[e.tlI]; return true; };
   const BOX9660 = [-48, 304, -32, 272];   // 世界の外の箱（画面の座標 [左, 右, 上, 下]。右と下の端は含まない。$82:A296〜$A2D9 が組の ＋18 で引く。表 $83:9660。$82:A8DD の表 $83:9670 も同じ値。検証 97・125 章）
   const BOX9678 = [-16, 272, -16, 256];   // 画面の箱（表 $83:9678。$82:A8E2 が引く。場面 7 のミサイルなど。検証 109・125 章）
   const BOXA6C4 = [-256, 512, -256, 288];   // 場面 7 の中ボス 0x30 の山なりの物の箱（表 $83:A6C4。検証 130.2）
   const BOXA016 = [-32, 480, -128, 384];   // 場面 7 の 0x34 の飛ぶ機体の箱（表 $83:A016。$82:B7F4。検証 125 章）
   const outBox = (q, x, y) => x < q[0] || x >= q[1] || y < q[2] || y >= q[3];   // 画面の座標 (x, y) が箱 q の外か（$82:A8E5：横 < 左、横 ≥ 右、縦 < 上、縦 ≥ 下。〔訂正 試作 286〕前は右と下を含む数 303・271 で持っていた）
-  // 自機をねらう向き（角度）を n 方向に丸める（ヴァルケンの弾は 32 方向）。dx・dy は同じ座標の差。n が 0 なら丸めない。
-  //  cut：象限の中で横の軸の側へ切り捨てる（レイノス2 の $060045C8：|縦 × 256 ÷ 横| を表 $06004744＝256·tan(4k/1024 周) と比べ、初めて大きくなる k の 1 つ前。256 方向。検証 195）
-  const aimDir = (dx, dy, n = 32, cut = false) => { if (!n) return Math.atan2(dy, dx); const st = 2 * Math.PI / n;
-    if (!cut) return Math.round(Math.atan2(dy, dx) / st) * st;
-    const q = Math.floor(Math.atan2(Math.abs(dy), Math.abs(dx)) / st + 1e-9) * st; return Math.atan2(Math.sign(dy) * Math.sin(q), (dx < 0 ? -1 : 1) * Math.cos(q)); };
   const BOX9668 = [-128, 384, -128, 384];   // 丸い部屋の発射機の弾の箱（表 $83:9668。ひな形 $83:AED0 の弾。検証 131.1）
   //  turn8（$82:E8AA）：向き a（256 で 1 周）を目標 want へ、近い側へ 1 フレームに st（既定 2/256 周）ずつ回す
   const turn8 = (a, want, st = 2) => { const d = ((want - a + 128) % 256 + 256) % 256 - 128; return ((a + Math.max(-st, Math.min(st, d))) % 256 + 256) % 256; };
@@ -52,7 +45,7 @@ const VMOVE = (function () {
   const shotMv = (s, w, T) => { for (const q of w.shots) if (q.mv) T[q.mv].step(q, s, w); };
   const EA28 = { 3: 1.5, 5: 2.5, 7: 3.5 };   // $82:EA28 の段 → 自機を相手から離れる向きに動かす速さ px／f（表 $83:E7D7。原作は速さを書く。試作はその速さぶんの力積 M×v。検証 118）
   const G0V = 0x2600 / 65536;   // ヴァルケンの空の重さ px/f²（原作 $82:EA5B に渡す値）
-  const api = { G0V, towAxis, TOW, tow2, seekAxis, flyCap, padAxis, tlist, BOX9660, BOX9668, BOX9678, BOXA016, BOXA6C4, outBox, aimDir, EA28, turn8, aim8, sees8, dir32, e7d3, shotMv };
+  const api = { G0V, towAxis, TOW, tow2, seekAxis, flyCap, padAxis, BOX9660, BOX9668, BOX9678, BOXA016, BOXA6C4, outBox, EA28, turn8, aim8, sees8, dir32, e7d3, shotMv };
   if (typeof module !== 'undefined') module.exports = api;
   return api;
 })();
