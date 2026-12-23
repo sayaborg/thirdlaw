@@ -485,7 +485,7 @@ const ART = /*ART*/;
     const turnPic = (name, k, n, wx, wy, only) => { const r = k > n / 2 ? n - k : k, im = IMG[name + (only || (r > n / 4 ? n / 2 - r : r))]; if (!im || !im.width) return false;
       g.save(); g.translate(Math.round(ax(wx)) * Z, Math.round(ay(wy)) * Z); g.scale(k > n / 2 ? -Z : Z, k > n / 4 && k < n * 3 / 4 ? -Z : Z); g.drawImage(im, -im.width / 2, -im.height / 2); g.restore(); return true; };
     const loose = o => { const im = IMG[o.art]; spr(im, o.x, o.y, o.th * o.face, im.width / 2, im.height / 2, o.face < 0, PXM / PX); };   // 離れた部品 1 つ（絵のまん中を位置に。ヴァルケンの絵の 1 px ＝ PXM）
-    const spr = (img, wx, wy, ang, px, py, mirror, sc = 1) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, -px, -py); g.restore(); };
+    const spr = (img, wx, wy, ang, px, py, mirror, sc = 1, cut = [0, img.width]) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, cut[0], 0, cut[1], img.height, -px, -py, cut[1], img.height); g.restore(); };   // cut：絵の中の [左, 幅]（コマを横に並べた絵の 1 コマ）
     const legArt = (ft, far, side) => {
       let hj = fr.hip; const q = legPose(m, ft), k = far ? 'f' : 'n', mir = f < 0;
       const dz = side * 2 * PXM * f; // 擬似3Dの描画規則：手前のものは 2 px 後ろ（右向きなら左）、奥のものは 2 px 前へ
@@ -531,12 +531,13 @@ const ART = /*ART*/;
         PL(ax(n[0]), ay(n[1]), ax(ex), ay(ey), '#ffb14a', 3); PL(ax(n[0]), ay(n[1]), ax(n[0] + Math.sin(a) * L * .55), ay(n[1] - Math.cos(a) * L * .55), '#fff3c4', 1);
         if (Math.random() < .5) parts.push({ x: ex, y: ey, vx: Math.sin(a) * 9, vy: -Math.cos(a) * 9, life: .25, col: '#c9773a' });
       }
-      if (LY) { /* 下で描く */ } else if (m.shield && IMG.torsoShield) sprV(IMG.torsoShield, m.x, m.y, m.th * f, 12, 14, f < 0); else sprV(IMG.torso, m.x, m.y, m.th * f, 14, 14, f < 0); // シールドを構えた上半身（原作の絵は上半身ごと差し替わる）
+      const po = !LY && !m.shield && kitOf(m).pose && kitOf(m).pose(m.wv), pim = po && IMG['vx_shot_' + po[0]], posed = !!(pim && pim.width), pw = posed && pim.width / VWPN.puSwing;   // 武器が上半身ごと絵を替えている間（一式の欄 pose。腕と光の玉まで 1 枚に入っている）
+      if (LY) { /* 下で描く */ } else if (posed) spr(pim, m.x, m.y, m.th * f, 14, 15, f < 0, VSC, [Math.floor(po[1]) * pw, pw]); else if (m.shield && IMG.torsoShield) sprV(IMG.torsoShield, m.x, m.y, m.th * f, 12, 14, f < 0); else sprV(IMG.torso, m.x, m.y, m.th * f, 14, 14, f < 0); // シールドを構えた上半身（原作の絵は上半身ごと差し替わる）
       if (!LY) legArt(m.feet[order[1]], false, -1);
       if (m.pack) loose(GM.packAt(m));   // 背負って入る噴射器（場面 9。面の始まりの間だけ）
       const shd = fr.sho, aArm = f > 0 ? m.aim : Math.PI - m.aim, angA = Math.atan2((fr.elb[0] - shd[0]) * f, -(fr.elb[1] - shd[1])); // 上腕の向き：肩から肘へ
-      if (!m.shield && !LY) sprV(IMG.armB, fr.elb[0] - 2 * PXM * f, fr.elb[1], aArm, 6, 13, f < 0);   // 前腕と砲：肘の位置に、照準の向きで
-      if (!m.shield && !LY) sprV(IMG.armA, shd[0] - 2 * PXM * f, shd[1], angA, 6, 7, f < 0);           // 肩と上腕：下を狙うときは真下のまま。反動で後ろへ振れる
+      if (!m.shield && !LY && !posed) sprV(IMG.armB, fr.elb[0] - 2 * PXM * f, fr.elb[1], aArm, 6, 13, f < 0);   // 前腕と砲：肘の位置に、照準の向きで
+      if (!m.shield && !LY && !posed) sprV(IMG.armA, shd[0] - 2 * PXM * f, shd[1], angA, 6, 7, f < 0);           // 肩と上腕：下を狙うときは真下のまま。反動で後ろへ振れる
       const mz = [fr.muz[0] - 2 * PX * f, fr.muz[1]], ca = Math.cos(m.aim), sa = Math.sin(m.aim);
       if (flash > 0) { flash -= dtR; const s = flash > .04 ? 5 : 3; R(ax(mz[0] + ca * .3) - s / 2, ay(mz[1] + sa * .3) - 1, s, 2, '#fff1b8'); R(ax(mz[0] + ca * .3) - 1, ay(mz[1] + sa * .3) - s / 2, 2, s, '#fff1b8'); }
       if (pic) spr(pic, m.x, m.y, -m.th * f, (LS.art()[own.pic] || L1.art()[own.pic] || [pic.width / 2])[0], pic.height - (m.P.hStand - m.P.hip[1]) / upx, f > 0, upx / PX);   // 1 枚の絵（左向き）：胴の中心を、立った時に足もとが絵の下の端になる所に合わせ、胴の向きに回す
@@ -605,7 +606,7 @@ const ART = /*ART*/;
     }
     if (s3 && s3.fx) for (const q of s3.fx) SPD(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
     for (const o of w.loose) loose(o);   // 自機から離れた部品
-    for (const it of w.items) if (it.t < 128 / 60 || Math.floor(it.t * 15) % 2) { if (it.kind === 'P' || it.kind == null) spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); else { const qx = ax(it.x) * Z, qy = ay(it.y + 1.2) * Z, h = 7 * Z; g.fillStyle = it.kind === 'H' ? '#7fd07f' : '#ffd060'; g.fillRect(qx - h, qy - h, 2 * h, 2 * h); g.fillStyle = '#102010'; g.font = 'bold ' + Math.round(10 * Z) + 'px monospace'; g.textAlign = 'center'; g.fillText(it.kind === 'H' ? 'H' : 'W', qx, qy + 4 * Z); g.textAlign = 'left'; } } // 消える前は点滅。H（耐久力）と武器の箱の中身は仮の絵（文字）
+    for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
     if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);   // 物より手前の景色（弾はその前）
     if (w.st && w.st.light) { LIGHT[w.st.light](); drawOwn(); }   // 画面の明るさ（場面の表の欄 light）
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
