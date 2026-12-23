@@ -707,7 +707,7 @@ const ART = /*ART*/;
       turret: en => { if (en.rock) sp2('s2rock', en); const d = (en.out || 0) / 2 * PXM; if (en.ang !== undefined) dirPut(en.art || 'barrel', en.x + Math.cos(en.ang) * d, en.y + Math.sin(en.ang) * d, en.ang); },   // 砲身は自機へ向く。絵は砲台の art（ステージ2 の回る砲台は s2turret、ほかは砲身 barrel）
       sec: () => {},   // 壊せる区画は手前の面の絵
       wall: en => { for (let k = Math.ceil(en.len / 16) - 1; k >= 0; k--) SP(k ? 's3wall' : 's3wallTip', en.x, en.y - Math.max(8, en.len - 8 - 16 * k) * PX, k ? (en.hp < 36 ? 1 : 0) : ft >> 3 & 1); },   // 隔壁（$82:BF52）：下の端の 1 段から上へ 16 px ずつ積む。残り 36 より少ないと、下の端のほかの段が壊れかけの絵。下の端の赤い所は 8 f ごとに 2 色を行き来する（$82:BF5B。検証 346.5・396.2）
-      v16fall: en => { const n = Math.ceil(en.len / 16); for (let k = n - 1; k >= 0; k--) wordPut({ ...en, pic: 'v16col', fr: k ? 0 : 1, y: en.y + (en.len / 2 - Math.max(8, en.len - 8 - 16 * k)) * PX }); },   // 場面 16 の伸びる柱（$82:FA23）：隔壁と同じく、下の端の 1 段から上へ 16 px ずつ積む。en.y は柱のまん中
+      v16fall: en => { const n = Math.ceil(en.len / 16), put = (y, fr) => wordPut({ ...en, pic: 'v16col', fr, y }); put(en.y + en.len / 2 * PX, 0); for (let k = n - 1; k >= 0; k--) put(en.y + (16 * k - en.len / 2) * PX, k ? 0 : 1); },   // 場面 16 の伸びる柱（$82:FA23）：上の端の 1 段と、下の端から上へ 16 px ずつ積む段。どれも絵のまん中がその高さ（置き場 $83:F520 が −8・−8）。en.y は柱のまん中
       door: en => { SP('s3door', en.x, en.y + 5 * PX, 0); },
       rail: en => { if (en.fr != null) SP('s3rail', en.x, en.y + en.up * PX, en.fr, en.face < 0); },
       rock: en => { sp2('s2rock', en); },
