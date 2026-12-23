@@ -115,7 +115,7 @@ const S3 = (function () {
     else if (k === 0x48 && o[3] === 8) E.push(mk('blow48', 1, [0, 0], { x, y, ph: 0, inv: 1, pic: 'v3blow', fr: 0 }));   // 吹き飛ぶ人（副番号 8、$82:C10F。BLOW）。当たりの処理を呼ばない飾り。飛ばされると絵が替わる（試作 429）
     else if (k === 0x48) E.push(mk('walker48', 1, [0, 0], { x, y, ph: 0, c: 1, row: 0, v: 0, fr: 0, p: PEOPLE[o[3]], pic: PEOPLE[o[3]].pic, col: '#9a8a6a' }));                    // 歩く人（副番号 0・2・4。当たりの箱は無い。解析 82 の 3.3）。副番号 8 は上の行
     else if (k === 0x46) E.push(mk('mine', 120, [8, 8], { x, y, ph: 0, wait: Math.floor(A.rnd(s) * 256) & 127, art: 's3mine' }));           // 追う機雷。最初の待ちは 乱数 & 127＝0〜127（$84:B7B1。検証 89.3。プ＋実。〔訂正 試作 268〕前は 20〜40）
-    else if (k === 0x4A) E.push(mk('inf', 1, [8, 8], { x, y, ph: 0, it: 0, jc: 0, wk: 0, spec: INF[0x4A][o[3]] || INF[0x4A][0], pic: (INF[0x4A][o[3]] || INF[0x4A][0]).pic }));          // 歩兵（副番号で撃ち方が違う。下の INF）
+    else if (k === 0x4A) E.push(mk('inf', 1, [8, 8], { fell: null, x, y, ph: 0, it: 0, jc: 0, wk: 0, spec: INF[0x4A][o[3]] || INF[0x4A][0], pic: (INF[0x4A][o[3]] || INF[0x4A][0]).pic }));          // 歩兵（副番号で撃ち方が違う。下の INF）
     else if (k === 0x52) E.push({ type: 'suit', pset: 's3walk', pilot: walkPilot, x, y, hp: 180, hp0: 180, art: 's3walk', cy: 14 * PX, hb: A.pxBoxes([-24, 48, -28, 28], PX), c: 0, t7: 0, ph: 0, wd: -1, off: A.vOff(i) });   // 脚の多い敵（ひな形 $83:AC7F）：ほかの機体と同じ物理で動く（ユーザーの決定 2026-12-16）。off は物ごとの目標のずれ（sim.js の vOff。〔訂正 試作 389〕前はくじで −32〜＋31）。当たりの箱と絵の位置は前の決まった動きのときと同じ
     else if (k === 0x4E) room(w);
     else if (k === 0x50) s.lane.on = true;                                                                                                 // 通路のミサイルの進行役

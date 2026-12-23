@@ -435,7 +435,7 @@ function regen(w) { const m = w.m, R = REGEN[w.game]; if (m.hp <= 0 || (w.hurtF 
   w.heal = (w.heal || 0) + R.rate[Math.min(R.rate.length - 1, Math.floor(m.hp / m.hpMax * R.rate.length))]; if (w.heal >= 256) { w.heal -= 256; m.hp = Math.min(m.hpMax, m.hp + w.dmgJ); } }
 function loseJ(w, E) { if (w.ghost) return false; const m = w.m, k = GAME_U[w.game].iframe, f = clockOf(w); if (w.hurtK) E = w.hurtK(w, E);
   if (k && w.hurtF != null && f !== w.hurtF && f - w.hurtF <= k) return false;
-  w.hurtF = f; m.hp -= E; w.hurtSum += E; if (m.hp < m.hpMax * 1e-9) m.hp = Math.min(m.hp, 0); return true; }
+  w.hurtF = f; w.hurtN = E / w.dmgJ; m.hp -= E; w.hurtSum += E; if (m.hp < m.hpMax * 1e-9) m.hp = Math.min(m.hp, 0); return true; }
 const hpN = w => w.m.hp / w.dmgJ;   // 耐久力を面の作品の単位で（表示と試験の出力）
 
 // 自機側の弾が敵の箱に入っているか（敵の種類ごとの箱）
@@ -535,13 +535,14 @@ const itemOn = it => { const f = Math.floor(it.t * 60 + 1e-6); return f < 128 ||
 function stepItem(it, dt) { it.t += dt; if (it.vy == null) return; const y0 = it.y; it.vy -= G * dt; it.y += it.vy * dt; const g = groundAt(it.x, y0 + 0.01); if (it.vy < 0 && it.y <= g) { it.y = g; it.vy = null; it.t = 0; } }
 function gain(w, n) { if (GAME_U[w.game].score) w.carry.score += n; }   // 作品の欄 score：点を carry に貯める作品（レイノス2 の点は任務ごとの EP で、係が倒れた物をまとめて数える）
 //  onFell：倒れた時に物がすること（部品や中の物を放す。物の欄。試作 382）
-//  倒した物の爆発：物の欄 fell → 作品の欄 GAME_U の fell（爆発の組の名前。どちらも無ければ絵だけ。null は、係が自分で出す物）
+//  倒した物の爆発：物の欄 fell → 作品の欄 GAME_U の fell（爆発の組の名前。どの作品も持つ。null は、何も出さないか、係が自分で出す物）
 // after（検証 360.2・361・149.1。プ＋実。試作 385）：耐久が尽きても、その場で消えない物の欄 { quiet, go }。耐久を満タンに戻し、爆発と得点のあと go(w, 物) で次の段へ移す。quiet：爆発も得点も無い。go が無ければそのまま動き続ける
 //  段の中身はその物の動きが持つ：戻る（ヴァルケン場面 5 の敵・ステージ1 の砲台）、去る（場面 6 の一騎打ち）、残骸として落ちる（種類 64）
 function felled(w, en) { if (en.hp > 0) return; const R = en.after; if (R) en.hp = en.hp0; if (!R || !R.quiet) fellShow(w, en); if (R && R.go) R.go(w, en); }
-function fellShow(w, en) { if (!(en.stages && en.stages.length)) { if (en.pts) gain(w, en.pts); if (en.kc) dropCount(w, en); } if (en.onFell) en.onFell(w, en); const k = kindOf(en), ev = w.m.ev; if (k.item) { putItem(w, en.x, en.y, boxKind(en.sub == null ? 2 : en.sub)); ev.push(['spark', en.x, en.y + 1]); } else { const y = en.y + (k.form === 'mech' ? 4 : 0), f = en.fell !== undefined ? en.fell : (GAME_U[w.game] || {}).fell; if (f) blastAdd(w, f, en.x, y, { vx0: en.w ? en.w.m.vx / (60 * GAME_U[w.game].px) : en.vx || 0 }); else if (f === undefined) ev.push(['boom', en.x, y]); } }
+function fellShow(w, en) { if (!(en.stages && en.stages.length)) { if (en.pts) gain(w, en.pts); if (en.kc) dropCount(w, en); } if (en.onFell) en.onFell(w, en); const k = kindOf(en), ev = w.m.ev; if (k.item) { putItem(w, en.x, en.y, boxKind(en.sub == null ? 2 : en.sub)); ev.push(['spark', en.x, en.y + 1]); } else { const y = en.y + (k.form === 'mech' ? 4 : 0), f = en.fell !== undefined ? en.fell : (GAME_U[w.game] || {}).fell; if (f) blastAdd(w, f, en.x, y, { vx0: en.w ? en.w.m.vx / (60 * GAME_U[w.game].px) : en.vx || 0 }); } }
 //  pass（設計の見直し 71。検証 346.6・347。プ＋実）：傷を渡す相手。自分では倒れず、受けた傷をそのまま親へ渡す物（レイノス2 の R11 の残骸、ヴァルケンのステージ1 の最後の敵の付属物）が持つ。傷の量は、当たった物の装甲で決まったあと（enDmg）なので、親の装甲は通らない
-function harmEn(w, en, d) { const t = en.pass || en; if (t.hp <= 0) return; if (w.harm) w.harm(t, d); else t.hp -= d; felled(w, t); }
+//  hitF・hitN：最後に傷を受けた f と、その傷（作品の数）。撃たれた時の見せ方（page.html の表 LOOK）だけが読む
+function harmEn(w, en, d) { const t = en.pass || en; if (t.hp <= 0) return; t.hitF = clockOf(w); t.hitN = d; if (w.harm) w.harm(t, d); else t.hp -= d; felled(w, t); }
 // レイノス2 の傷の式（解析 43、検証 161・162 章。プ：$06033088）：傷 ＝ 四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0。係数と引く値は的の装甲の行 row（弾の種類 ty の列）。
 //  威力 pw を持つ弾（レイノス2 の自機の武器・敵の弾の記録）は、当たった時に的の装甲で数える（〔試作 297〕前は撃つ時に決めた傷を弾が持ち、敵はどれも行 4 で数えていた）。
 //  的の装甲の行は世界の係 w.armOf（レイノス2 の任務が入れる。自機は自機の表、敵は種類の装甲の番号）。係の無い世界・番号の無い物は L2ARM_STD
@@ -585,6 +586,7 @@ function flyShot(w, s, dt) {
 //  弾が敵か地形に当たった所に残り、世界の時計 clockOf の拍ごとに当たりを見る。r：当たりの点（中心と、上下左右 r px。0 なら中心だけ）。beat・n：時計が beat の倍数の拍を n 回またぐと消える。
 //  every：時計がこの倍数の拍に傷を入れる。one：点を含む物 1 つだけ。g：落ちる加速（px／f²。その場所の重力の比を掛ける。下へは地形の面で止まる）。air：地形の中では消える
 //  all：自機・味方・敵の順に見る（レイノスの爆発は、だれが起こした物でも全部の物に当たる。検証 322・323。プ＋実）。無ければ敵だけ
+//   v8：ヴァルケンの敵を倒した時の、輪に広がる 8 つの炎（$84:92FC。検証 398.1。プ＋実）。one：その場の爆発 1 つ（ヴァルケン $82:9D80、レイノス2 $06036938）。l2big：レイノス2 の大爆発（$06036C70。同じ f に 5 つ。ずれは表 $06036CF0 を足していった物。プ。個数と拍は実）。どれも傷は無い
 //  出し方は blastAdd(世界, 行の名前, 所, 元の弾や物)。行の種類は 2 つ：爆発そのもの（BLAST）と、いくつかをまとめて出す組（BLASTS）。弾の欄 bl は、行の名前か [物に当たった時, 地形に当たった時] の組（null は無し）
 //   s・b：レイノス2（検証 297.3。プ＋実。毎 f 遠の威力。長さ 23 f・35 f）
 //   ms：ヴァルケンのミサイル L3（検証 320.2。プ＋実。±48 px・60 f・2 f に 1 回・威力 2）。art：雲の絵（page.html の CLOUD）。box：点でなく、±r の四角と物の当たりの箱の重なりで見る（広い爆発で、点の間の敵を落とさないように）
@@ -592,12 +594,13 @@ function flyShot(w, s, dt) {
 //   ember：倒した敵から飛ぶ火の付いた破片（$4E18。プ）。それ自身に傷は無く、drop [f, 行] の拍ごとに爆発を残す
 //  〔試作 344〕前はレイノス2 の爆発が無く、GL は 2 回・4 回分を爆発の点で一度に入れていた。〔試作 359〕前はレイノスの爆発は自機の GL・MGL だけで、敵だけに当たった
 const LYBL = { r: 0, beat: 8, n: 4, every: 16, one: 1, all: 1, g: 0x1587 / 65536, px: LY_PX, d: () => ({ wd: 1 }) }, L2BL = { beat: 1, every: 1, px: PXM, d: s => ({ pw: [s.pw[2], s.pw[2], s.pw[2]], pt: s.pt }) };
+const VDIE = { r: 0, beat: 1, n: 36, every: 0, px: PXM, d: () => ({ wd: 0 }) };
 const BLAST = { s: { ...L2BL, r: 16, n: 23 }, b: { ...L2BL, r: 24, n: 35 }, ms: { r: 48, beat: 2, n: 31, every: 2, box: 1, art: 'vcloud', px: PXM, d: () => ({ wd: 2 }) },
-  ly16: LYBL, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] } };
+  one: VDIE, v8: { ...VDIE, art: 'vcloud' }, ly16: LYBL, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] } };
 //  組：[行, 横のずれ, 縦のずれ, 横の速さ, 縦の速さ, 遅れ f]（px・px／f。上が＋。横のずれは飛んで来た向きが＋）の並び
 //   lygl：GL・MGL の地形（1 f に 1 つ、16 px おきに先へ。検証 321.3。プ＋実。原作は左へ撃つと 3 つ目が 1 つ目の所に戻る。速さを消したあとで向きを見る作りのためなので、左右を同じにした【案】）。ly1・lyw1：上へ跳ねる 1 つ（$7892・$78A8）
 //   ly3：$7834（機雷・破片を出す物・番人の倒れる間）。ly9：$5418（番人・横切る艦が倒れた時。ly3 を 3 か所）。lyd：$77F4（ふつうの敵を倒した時。倒した物の横の速さが加わる。8 回に 1 回は 3 つ目が ember）
-const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]], BLASTS = { ly1: [['ly16', 0, 0, 0, 1.5]], lyw1: [['ly8', 0, 0, 0, 1.5]], lygl: [0, 1, 2].map(i => ['ly8', 16 * i, 0, 0, 1.5, i]),
+const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]], BLASTS = { ly1: [['ly16', 0, 0, 0, 1.5]], lyw1: [['ly8', 0, 0, 0, 1.5]], l2big: [[0, 0], [-6, 5], [3, 6], [6, -3], [-5, -4]].map(q => ['one', ...q, 0, 0]), lygl: [0, 1, 2].map(i => ['ly8', 16 * i, 0, 0, 1.5, i]),
   ly3: LY3, ly9: [[0, -50], [-50, -8], [-8, 8]].flatMap(o => LY3.map(q => [q[0], o[0], o[1], q[3], q[4]])), lyd: w => rnd(w) < 1 / 8 ? [...LY3.slice(0, 2), ['ember', 0, 0, ...EMBER[Math.floor(rnd(w) * 8)]]] : LY3 };
 const EMBER = [[2.12, -3.392], [3.913, -0.832], [2.828, 2.828], [1.539, 4.229], [-2.294, 3.277], [-3.759, 1.368], [-2.954, 0.521], [-2.294, 3.277]];   // 破片の速さ（表 $CA92。px／f。上が＋）
 //  src：元の弾か物。d に使う威力の欄・eJ（威力 1 あたりの J）・向き dir・横の速さ vx0（px／f。爆発が引きつぐ）
@@ -612,7 +615,7 @@ function blastHit(w, b) { const B = b.B, m = w.m, R = B.r * B.px; let hit = fals
     if (ally) en.hp -= b.d.wd; else { harmEn(w, en, enDmg(w, b.d, en)); } if (B.one) return true; hit = true; }
   return hit; }
 function stepBlasts(w) { const c = clockOf(w), gk = G / G0;
-  for (const b of w.blasts) while (b.c < c && b.n < b.B.n) { const B = b.B; if (!b.t && !B.drop) w.m.ev.push(['boom', b.x, b.y]); b.c++; b.t++;
+  for (const b of w.blasts) while (b.c < c && b.n < b.B.n) { const B = b.B; if (!b.t && !B.drop) w.m.ev.push(['boom', b.x, b.y, 0, 0, B.art]); b.c++; b.t++;
     if (b.c % B.beat === 0) b.n++;
     if (B.every && b.c % B.every === 0) blastHit(w, b);
     if (B.drop && b.t % B.drop[0] === 0) blastAdd(w, B.drop[1], b.x, b.y, { eJ: b.d.eJ });
@@ -686,7 +689,7 @@ function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur:
 // レイノス2 の傷 1 あたりのエネルギー ＝ L2K × バルカンの威力 1 あたり（DMGJ）。ユーザーの決定 2026-12-16（weapon-scale-proposal 14.3 の案 3）：MG-100 の中の段 26 ＝ バルカン 18 にそろえる。
 //  1 あたり 18 ÷ 26 × 2613 J ＝ 1809 J（試作 191 までは 18 ÷ 25 ＝ 1882 J。「MG-100 の 25」は誤りだった）
 const L2K = 18 / 26;
-const GAME_U = { v: { px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, score: 1 }, l: { px: LY_PX, fps: 60, ow: 320, oh: 224, hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' }, l2: { px: PXM, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32 } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+const GAME_U = { v: { px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', score: 1 }, l: { px: LY_PX, fps: 60, ow: 320, oh: 224, hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' }, l2: { px: PXM, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one' } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
 function shotOut(w, x, y, vx, vy, dmg, o) { const q = Object.assign({ x, y, vx, vy, life: 8, own: 0, dmg, out: 1 }, o); w.shots.push(q); return q; }
