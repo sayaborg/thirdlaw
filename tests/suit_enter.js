@@ -14,7 +14,7 @@ const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) proce
     const d = w.enemies.find(e => e.pset === 'v104' && e.w); if (d) { const q = fly.find(z => z[0].drop); r = q && (d.w.m.feet[0].y + 24 * S.PXM - q[1]) / S.PXM; } }
   say(r != null && Math.abs(r + 15) < 6, '種類 68 の中心と飛ぶ機体の中心の縦の差 ' + (r == null ? 'なし' : r.toFixed(1)) + ' px（原作 −15）'); }
 // 3. 山なりの弾の機体：弧の高さと、いちばん上までに進む横が原作と同じ（上へ 2 px/f・左へ 1 px/f・重さ $1587 → 高さ 23.8 px・横 23.8 px）。速さだけを見る（操縦は横の速さを変える）
-{ const { px: PX } = S.gameUnits('l'), w = play('l:4b'), q = L1.kit.v0(-1, 2), top = q.vy0 ** 2 / (2 * S.getG()) / PX, side = -q.vx0 * q.vy0 / S.getG() / PX, want = 4 / 2 / L1.kit.G_ORIG;
+{ const { px: PX } = S.gameUnits('l'), w = play('l:4b'), q = L1.kit.v0(-1, 2), top = q.vy0 ** 2 / (2 * S.getG()) / PX, side = -q.vx0 * q.vy0 / S.getG() / PX, want = 4 / 2 / S.origG();
   let e = null; w.ghost = 1; w.st.rate = 0; const K = L1.kit; e = K.spawn(w, w.st, 'lob'); const got = e && Math.abs(e.vx0 - q.vx0) < 1e-9 && Math.abs(e.vy0 - q.vy0) < 1e-9;
   say(got && Math.abs(top - want) < 0.5 && Math.abs(side - want) < 0.5, '山なりの弾の機体の初めの速さ：弧の高さ ' + top.toFixed(1) + '・横 ' + side.toFixed(1) + ' px（原作 ' + want.toFixed(1) + '・' + want.toFixed(1) + '）'); }
 // 4. 2 面目の撃たない味方：画面の縦 9（中心）から落ちてくる

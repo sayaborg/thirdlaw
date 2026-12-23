@@ -7,6 +7,7 @@
 //   上限で止まった時の「道のり」の #番号 は、その時の目的の番号。長い面は上限を 36000 f にする。目的のある面では、レイノス2 は装甲の厚い敵を倒せる武器 GEAR、ヴァルケンの場面 4 からは VULCAN のレベル 3 を使う。
 //  耐久は毎 f、満タンの 1000 倍にする（腕前ではなく、面が先へ進むかを見る。1 f に大きな弾が 2 つ当たっても倒れない）。だから「やられた」は、画面の端など、傷と別の決まりのときだけ出る。
 //  弾の残りも毎 f、始めの数に戻す（同じ理由。撃ち切ったあとの戦い方は見ない）。
+//  環境変数 MECH に機体の名前（MECHS の行。v・l・l2 など）を渡すと、どの面もその機体で遊ぶ（画面の「自機」と同じ。無ければ面の作品の自機）。
 //  全部の面は sh tools/play_all.sh（並行。着かない面は 12 通りまで試すので、4 CPU で 5〜15 分）。着けなかった面だけを最後に並べる。
 //  表の「回」：耐久を満たさなかったら倒れていた回数（受けた傷の合計 ÷ 耐久）。上限で止まった面は、壊れているとは限らない（操縦が下手なだけのことがある）。そこを人が見る。
 const S = require('../src/sim.js'), { LANE_WAIT } = require('../src/stage3.js'), { play, frame, GM } = require('../tests/world.js'), C = 2, RAD = 45, LIM = +(process.argv[3] || 18000);
@@ -92,7 +93,7 @@ function pilot(w, H, steps) { const m = w.m, K = steps && { n: 0, foe: null, at:
     if (K && K.duck && !K.foe && m.dbg.sup && Math.abs(K.at[0] - m.x) < 15) { o.crouch = true; o.dash = o.jump = o.jumpPressed = false; if (Math.abs(K.at[0] - m.x) < 3) o.mx = 0; }   // やり過ごす所では、床にいる間しゃがむ
     if (K && K.duck && !K.foe) o.fire = false;   // 撃つ反動で、くぼみの外へ流されない
     return o; }; drive.n = () => K ? K.n : ''; return drive; }
-function run(id, way, late = 0) { const w = play(id, (GOAL[id] || process.env.GEAR_L) && { gear: GEAR }), T = GM.STAGES[id], K = GOAL[id], drive = pilot(w, WAY[way] || WAY.右, K && K()), full = w.m.hpMax * 1000; w.m.hp = full; if (w.m.wv && w.m.wv.lv && +id.slice(2) >= 4) w.m.wv.lv[0] = 3;   /* ヴァルケンの場面 4 からは、バルカンを育て切って来たとする（拾える P はそこまでに足りる） */ let f = 0, err = '', end = ''; const at = [];
+function run(id, way, late = 0) { const w = play(id, { mech: process.env.MECH || 'auto', ...((GOAL[id] || process.env.GEAR_L) && { gear: GEAR }) }), T = GM.STAGES[id], K = GOAL[id], drive = pilot(w, WAY[way] || WAY.右, K && K()), full = w.m.hpMax * 1000; w.m.hp = full; if (w.m.wv && w.m.wv.lv && +id.slice(2) >= 4) w.m.wv.lv[0] = 3;   /* ヴァルケンの場面 4 からは、バルカンを育て切って来たとする（拾える P はそこまでに足りる） */ let f = 0, err = '', end = ''; const at = [];
   const A = w.m.wv || {}, res = Object.keys(A.ws || {}).map(k => [A.ws[k], A.ws[k].res ? 'res' : 'mag']), ammo = (A.n && A.n.length ? Array.from(A.n).map((v, i) => [A.n, i]) : res).concat('ms' in A ? [[A, 'ms']] : []).map(([o, k]) => [o, k, o[k]]);   // 弾の残り（レイノスは n、レイノス2 は予備 res か、予備の無い武器は mag、ヴァルケンは ms）
   try { for (; f < LIM; f++) { const m = w.m; frame(w, f < late ? {} : drive()); if (m.hp > 0) m.hp = full; for (const [o, k, v] of ammo) o[k] = v; if (!isFinite(m.x + m.y + m.th)) { end = '位置が数でない'; break; } if (f % 1800 === 0) at.push(w.st.mx ? Math.round(w.st.mx(m.x)) + ',' + Math.round(w.st.my(m.y)) + (drive.n ? '#' + drive.n() : '') : '');
     const r = GM.after(w); if (r) { end = r.to ? '次へ ' + r.to : r.end ? '終わり' : '失敗（' + w.over.why + '）'; break; } } } catch (e) { end = '例外'; err = String(e.stack).split('\n').slice(0, 3).join(' / '); }

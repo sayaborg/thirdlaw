@@ -25,7 +25,8 @@ run('8a', '右へ運ぶ → 8b で相手を倒す → 8c で障壁と最後の�
   if (s.rival && t > (st.tr = st.tr || t) + 10) kill(w, e => e.type === 'lyrival'); if (!s.rival) fly(w, s, Math.min(s.W - 200, s.mx(w.m.x) + 60)); }, 400);
 run('7a', '右へ運ぶ（居住区の中は床の上）→ 7b で艦を倒す', (t, w, s, st) => { const k = Math.floor(t * 2); if (k === st.k) return; st.k = k;
   if (s.name === '7b') { if (t > (st.t7 = st.t7 || t) + 8) kill(w, e => e.type === 'lyboss'); return; }
-  const x = Math.min(s.W - 100, s.mx(w.m.x) + 60); if (s.zeroG) fly(w, s, x); else move(w, s, x, s.camT + 100); }, 400);
+  const x = st.x7 = Math.min(s.W - 100, Math.max(st.x7 || 0, s.mx(w.m.x)) + 60); if (s.zeroG) fly(w, s, x);   /* 着く所は、いつも前より右：くぼみの壁に触れて押し戻されても、次はその先へ置く */
+  else move(w, s, x, s.camT + 100); }, 400);
 run('6a', '陸上の艦を倒す → 6b を入口まで運ぶ → 6c で大きい機体の所へ運んで倒す', (t, w, s, st) => { const k = Math.floor(t * 2); if (k === st.k) return; st.k = k;
   if (s.name === '6a') { if (t <= 30) move(w, s, Math.min(2900, 160 + k * 60), s.camT + 100); else if (!s.boss.dead) kill(w, e => e.type === 'lyboss'); else if (s.patches.length === 16) move(w, s, s.mx(w.m.x) + 60, s.camT + 100); return; }   // 番人のうしろの壁が開き切ってから、右へ（検証 406.1）
   if (s.name === '6b') { st.b = (st.b || 0) + 1; if (s.open) { if (!st.in6) { st.in6 = 1; move(w, s, 4176, 380); } return; } if (st.b > 20) return; const pl = [[177, 1380], [1560, 1300], [2440, 700], [3416, 480], [4195, 440]][Math.min(4, st.b >> 2)]; move(w, s, pl[0], pl[1] - 60); return; }   // 入口の右で、味方が入口を開けるのを待ってから、穴へ
