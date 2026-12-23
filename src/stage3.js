@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { crashed, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -240,7 +240,7 @@ const S3 = (function () {
   // レールの発射機のミサイル（ひな形の表 $83:A956、処理 $82:BD35 → BD42。検証 383.3。プ＋実）：off 発射機から出る所 px（横は自機の側、縦は上が正）。wait その場で待つ f（この間は地形を見ない。原作は自機も見ないが、試作では自機に当たる【案】）。
   //  turn 曲がる f。v 速さ（原作は 4 f ごとに X＝14、つまり 7 px）。latch 進む向きを取り直す間 f
   const MIS3 = { off: [24, 32], wait: 28, turn: 112, v: 14 / 4, latch: 8, dmg: 16 };
-  function missile(w, e, side) { shot(w, e.x + side * MIS3.off[0] * PX, e.y + MIS3.off[1] * PX, 0, 0, MIS3.dmg, 's3mis', { se: '27', mv: 'mis3', box: BOX9660, k: -MIS3.wait, a: side > 0 ? 64 : 192, solidFrom: MIS3.wait, life: Infinity }); }
+  function missile(w, e, side) { shot(w, e.x + side * MIS3.off[0] * PX, e.y + MIS3.off[1] * PX, 0, 0, MIS3.dmg, 's3mis', { se: '27', mv: 'mis3', bl: A.VBL.A825, box: BOX9660, k: -MIS3.wait, a: side > 0 ? 64 : 192, solidFrom: MIS3.wait, life: Infinity }); }
   // 弾の動き（VM.shotMv が欄 mv で引く。画面の外で消えるのは弾の欄 box）。向き a は 256 で 1 周、0 が上・64 が右（原作の $2A）
   const SHOT3 = {
     // 追うミサイル（レールの発射機）：値は MIS3。箱 $83:9670 の外で消える（$82:A8DD。時間では消えない）。待ったあと、自機のほうへ 1 フレームに 2/256 周ずつ曲がる（VM.aim8）。進む向きは 16 方向
@@ -264,7 +264,7 @@ const S3 = (function () {
     e.top = laser ? ballOf(s.room.beam ? s.room.beam.t : 0) : null; const [tx, ty] = laser ? [cx, cy] : [m.x, m.y]; e.a8 = VM.aim8(e.a8, (tx - e.x) / PX, (ty - e.y) / PX);
     if (laser || --e.c >= 0) return;
     e.c = LAUN.every; const a = (e.a8 + 8) & 0xF0, [ox, oy] = A.e7d3(a, LAUN.off), [vx, vy] = A.e7d3(a, LAUN.v);   // 画面の差（y は下が正）
-    shot(w, e.x + ox * PX, e.y - oy * PX, 0, 0, LAUN.dmg, 's3bolt', { se: '25', mv: 'laun', box: VM.BOX9668, k: LAUN.hold, v0: [vx * VPF, -vy * VPF], life: Infinity, solidFrom: Infinity, guard: 'pass' });
+    shot(w, e.x + ox * PX, e.y - oy * PX, 0, 0, LAUN.dmg, 's3bolt', { se: '25', mv: 'laun', bl: A.VBL.A82B, box: VM.BOX9668, k: LAUN.hold, v0: [vx * VPF, -vy * VPF], life: Infinity, solidFrom: Infinity, guard: 'pass' });
   }
   // 丸い部屋の光：on 予告が終わる f、fade 消えはじめる f、off 消える f、end 残った 1 基が壊れる f、w・h 傷を受ける箱の半分（中心から px。$83:AF22）
   const BEAM = { on: 48, fade: 144, off: 191, end: 95, w: 8, h: 104, dmg: 28 };

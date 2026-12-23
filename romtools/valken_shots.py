@@ -309,6 +309,8 @@ def own(e):
     step = arm(e, 2, 1); [step(['Y'] if i < 4 else []) for i in range(12)]; P = parse2(e.save()); rom = open(ROM['v'], 'rb').read(); T = struct.unpack_from('<16H', rom, 0x1859D)
     strip('vmis_dir', [one(P, T[(8 - i) % 16]) for i in range(16)]); strip('vmistail', [one(P, v) for v in SMOKE for _ in range(2)])
     strip('vcloud', [one(P, v, 4) for v in CLOUD for _ in range(2)]); strip('vboom', [one(P, v, 4) for v in BOOM for _ in range(4)])
+    #  弾が当たった所（$84:9DC4 → $82:9DF0：1 コマ 2 f）：小さい爆発（コマの表 $83:8AAE）と、小さい光（$83:8AC0）。検証 521.1
+    strip('vhit', [one(P, v) for v in (0x3488, 0x3488, 0x348C, 0xB48C, 0x748C, 0x348A, 0xB48A, 0x748A) for _ in range(2)]); strip('vglint', [one(P, v) for v in (0x2488, 0x2488, 0x24A2, 0xA4A2, 0xA4AC) for _ in range(2)])
     step = arm(e, 4, 1); [step(['Y'] if i < 4 else []) for i in range(12)]; P = parse2(e.save()); strip('vnaptail', [one(P, v, 4) for v in FIRE for _ in range(4)])
 
 if __name__ == '__main__':

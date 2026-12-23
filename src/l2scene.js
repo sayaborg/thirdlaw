@@ -53,7 +53,7 @@
   const L2HURT = { k: { stop: 24, walk: 16, dash: 16, air: 20 }, crit: { stop: 0, walk: 3, dash: 22, air: 5 }, critK: 24, die: 128 };
   const l2state = m => A.inAir(m) ? 'air' : m.feet.some(f => f.st === 'RL') ? 'dash' : m.feet.some(f => f.st === 'SW') ? 'walk' : 'stop';
   const l2hurt = s => (w, E) => { const st = l2state(w.m), H = L2HURT; w.hurtCrit = Math.floor(rnd(s) * H.die) < H.crit[st]; return E * (w.hurtCrit ? H.critK : H.k[st]) / 16; };   // hurtCrit：会心だったか（耐久が戻り始めるまでの待ちが変わる。sim.js の REGEN）
-  const l2b = (q, rec) => { const b = L2B[rec]; if (b) { q.rec = rec; Object.assign(q, l2wd(rec)); } if (b && b[5]) q.col = b[5]; if (b) q.art = b[7] ? 'l2e' + b[7] : 0; return q; };   // 8 つ目の欄：絵の番号（記録の 18 バイト目。$060354D4 の表。プ＋実。romtools/leynos2_shot_art.py）。0 は絵の無い弾（近くの打撃）
+  const l2b = (q, rec) => { const b = L2B[rec]; if (b) { q.rec = rec; Object.assign(q, l2wd(rec), q.spk != null && { fx: L2SPK[q.spk] }); } if (b && b[5]) q.col = b[5]; if (b) q.art = b[7] ? 'l2e' + b[7] : 0; return q; };   // 8 つ目の欄：絵の番号（記録の 18 バイト目。$060354D4 の表。プ＋実。romtools/leynos2_shot_art.py）。0 は絵の無い弾（近くの打撃）
   // 傷はレイノス2 の単位（耐久力 700）のまま。試作 207 までは 256 の単位に直していて、案 H（耐久力を作品の単位に）のあと 256/700 倍に弱くなっていた（訂正。STATUS 12 章）
 
   // 難しさ（GL 1〜5）で変わる値の表：種類ごとの行。引くのは glOf で、物が出た時の GL を 1 回だけ取って持つ（原作はどれも始めの処理で引く。検証 332.3。プ＋実）。原作の表は 6 列で、始めの列は前の行の 6 列目（2 周目の難しさ 6）
@@ -599,8 +599,8 @@
   const QZB = {
     msl: { still: 1 /* 絵は向きで回らない */, wait: 240, len: 60, every: 4, msl: 8, turn: [4, 8, 12, 16, 20] },
     //  pic：砲の絵。shoot(a, len)：撃つ間のコマ。a は撃ち始めの弾からの f（続けて撃つ間は 1 発目から）。機関砲は 5 コマを 2 f ずつ、撃つ段のあと 8 f まで回る（実。検証 483.2 の続き。試作 532）
-    twin: { pic: 'qzTwin', shoot: a => (a < 3 ? 1 : 0), wait: 120, len: 90, every: 10, rec: '060393E4', at: [[16, -3], [16, 2]], turn: [4, 8, 12, 16, 24] },
-    pair: { pic: 'qzPair', shoot: a => (a < 3 ? 1 : a < 5 ? 2 : 0), wait: 120, len: 2, every: 10, rec: '06039420', at: [[16, -3], [16, 3]], turn: [4, 8, 12, 16, 20] },
+    twin: { pic: 'qzTwin', shoot: a => (a < 3 ? 1 : 0), wait: 120, len: 90, every: 10, rec: '060393E4', at: [[16, -3], [16, 2]], spk: [0, 2] /* 2 発それぞれの火花（L2SPK。$060A170C・17FC。検証 522.1） */, turn: [4, 8, 12, 16, 24] },
+    pair: { pic: 'qzPair', shoot: a => (a < 3 ? 1 : a < 5 ? 2 : 0), wait: 120, len: 2, every: 10, rec: '06039420', at: [[16, -3], [16, 3]], spk: [0, 3], turn: [4, 8, 12, 16, 20] },
     spray: { pic: 'qzGat', shoot: (a, len) => (a < len + 8 ? ((a >> 1) + 1) % 5 : 0), wait: 180, every: 1, rec: '06039434', spot: [8, -3, 32, 8] } };
   const QZG = { 1: { ...QZB.msl, pic: 'qzMsl1', lim: [140, 512] }, 2: { ...QZB.msl, pic: 'qzMsl2', lim: [140, 512] }, 3: { ...QZB.msl, pic: 'qzMsl3', lim: [140, 512] },
     4: { ...QZB.twin, lim: [-40, 128] }, 5: { ...QZB.twin, face: -1, lim: [-128, 256] },
@@ -634,7 +634,7 @@
     const hit = l2beat(e.gc = e.gc || {}, q.wait, q.len, q.every, q.first) && !(q.right && (m.x - e.x) / PX < q.right); e.age1 = hit && !e.hit1 ? 0 : (e.age1 ?? 999) + 1; e.hit1 = hit; if (q.shoot) e.fr = q.shoot(e.age1, q.len);
     if (!hit) return;
     if (q.msl) { l2mslAt(s, w, e.x, e.y, e.arm, f, null, q.msl, MSLPW.r16); return; }
-    for (const p of q.spot ? [l2spot(s, q.spot)] : q.at) l2fire(w, q.rec, e.x, e.y, e.arm, f, p); };
+    (q.spot ? [l2spot(s, q.spot)] : q.at).forEach((p, i) => l2fire(w, q.rec, e.x, e.y, e.arm, f, p, q.spk && { spk: q.spk[i] })); };
   const l2zg = s => !!s.d.zeroG && !s.gOn;   // 今いる所が無重力か（任務 6 は要塞の中から重力あり）
   //  ang（プ：始めの処理 $06036454 の終わり）：始めの速さを、撃った腕の向き（前が 0、下が＋、/1024 周）で回す
   const l2msl = (s, w, x, y, face, turn, pw, ang) => { const zg = l2zg(s), R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1)), vy = zg ? MSL.vyZ : MSL.vyG;

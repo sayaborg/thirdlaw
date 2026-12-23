@@ -185,7 +185,7 @@ const ART = /*ART*/;
   let showJ = false; const bones = [];
   let mouse = null, mdown = false, showF = false, slow = false;
   let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;   // shake：画面のゆれ。原作でゆれるのはヴァルケンの場面の出来事だけ（縦 ±1 px。検証 398.4。sim.js の quake）で、撃つ・着地・爆発のゆれはこの試作の演出【案】
-  const parts = [], fxs = []; // fxs：原作の絵の火花（x, y, t）。爆発は puffs（boomPut）
+  const parts = [];
   const setP = (b, v) => b.setAttribute('aria-pressed', v ? 'true' : 'false');
   function fit() { // 表示できる最大の整数倍
     const dpr = window.devicePixelRatio || 1, availW = $('wrap').clientWidth * dpr, availH = (document.body.classList.contains('touch') ? Math.max(180, window.innerHeight - 56) : Math.max(300, window.innerHeight - 150)) * dpr;
@@ -346,10 +346,10 @@ const ART = /*ART*/;
   }
   function puff(x, y, n, col, sp, life, up) { for (let k = 0; k < n; k++) parts.push({ x, y, vx: (Math.random() - .5) * sp, vy: Math.random() * sp * (up || .6), life: life * (.5 + Math.random() * .5), col }); }
   // 撃たれた時の見せ方（検証 397。試作 436）：作品の表 LOOK。物理は、最後に傷を受けた f と量（物の hitF・hitN、自機の w.hurtF・w.hurtN）を持つだけ
-  //  foe・me：敵と自機。n(傷)：続く f。col・a：絵の形をその色で a の濃さだけ塗る。see：絵の濃さ。red：背景に足す赤（傷の次の f から n f）。flare：当たった所に出す絵（wall：弾が地形に当たった時の絵。無ければヴァルケンの火花 fxSpark）
+  //  foe・me：敵と自機。n(傷)：続く f。col・a：絵の形をその色で a の濃さだけ塗る。see：絵の濃さ。red：背景に足す赤（傷の次の f から n f）。flare：当たった所に出す絵（wall：弾が地形に当たった時の絵）
   //  原作は 1 f や 4 f おきの点滅（ヴァルケンの敵：10 f の間 1 f おきに明るい色の組 7。自機：無敵の 24 f の間 1 f おきに消える。レイノス2：数えが 4 の倍数の f だけ水色）。強くちらつくので、点滅の平均の濃さで続けて塗る【案】。ヴァルケンの色の組 7 は、もとの色をどれも明るくした色なので、白を重ねて近づける
   const l2hitN = d => ((VS.kit.l2t.L2HIT.find(q => d >= q[0]) || [0, 0])[1]);
-  const LOOK = { v: { foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, boom: 'vboom', jet: [['', 'vjet']], over: ['vboom', 'vcloud'] }, l: { flare: 'lsmoke', jet: [['', 'ljet']], wall: 'lwall', boom: 'lboom', dust: { pic: 'ldust', hard: 11.8, n: 3, v: 2, jet: { n: 4, len: 16, v: 4, side: 3 } } }, l2: { flare: '', boom: 'l2boom', jet: [['l2jet', 'l2jet'], ['l2jetb', 'l2jetp']], foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 }, dust: { pic: 'l2dust', hard: 16.2, n: 1, v: 0, go: [{ pic: 'l2dustgo', n: 3, v: [16.8, 1e9] }, { pic: 'l2rollfire', n: 5, v: [-1, 16.8], roll: 1 }] } } };
+  const LOOK = { v: { flare: '' /* 当たった所の絵は、弾の爆発の行（sim.js の VBL） */, foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, boom: 'vboom', jet: [['', 'vjet']], over: ['vboom', 'vcloud'] }, l: { flare: 'lsmoke', jet: [['', 'ljet']], wall: 'lwall', boom: 'lboom', dust: { pic: 'ldust', hard: 11.8, n: 3, v: 2, jet: { n: 4, len: 16, v: 4, side: 3 } } }, l2: { flare: '', boom: 'l2boom', jet: [['l2jet', 'l2jet'], ['l2jetb', 'l2jetp']], foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 }, dust: { pic: 'l2dust', hard: 16.2, n: 1, v: 0, go: [{ pic: 'l2dustgo', n: 3, v: [16.8, 1e9] }, { pic: 'l2rollfire', n: 5, v: [-1, 16.8], roll: 1 }] } } };
   //  dust：足もとの砂ぼこりの絵（無い作品は色の点）。レイノス（$E8B4。検証 471.3。プ）：横へ ±v px／f で散る。着地で出るのは落ちる速さが hard m/s をこえた時だけ（原作 2.5 px／f に当たる高さから、1 G で落ちた速さ）で、n 個。レイノス2（$0602107C。検証 56.2。プ）：強い着地（6 px／f 以上）に 1 つ、go：横の速さが v［から, まで］m/s（境は原作の 2 px／f）で地面に居る間、n f ごとに 1 つ。roll は車輪で立っている間だけ（速く滑れば砂ぼこり、遅いか止まっていれば火花。実：l2spark.py。原作は、滑り出しの 21 f の間は火花を出さない。試作は見分けない【案】）
   //   jet：主噴射の風が地面に当たった所の砂ぼこり（レイノス $CAD2・$63A2。プ）：噴射している機体（自機も敵も）から n f ごとに、見えない風の粒が噴射の向きへ v px／f・機体の後ろへ乱数で side px／f までで進み、len f の間に地形に当たった所で砂ぼこりが立つ
   let dustC = []; const dustPut = (x, y, n, dots, pic) => { const K = lookOf().dust, p = K && shotPic({ art: pic || K.pic }); if (!p) return dots(); for (let i = 0; i < n; i++) puffAt(p, x, y + PX, (Math.random() * 2 - 1) * K.v); };
@@ -372,8 +372,8 @@ const ART = /*ART*/;
       else if (e === 'bottom') { shake = Math.max(shake, 3); puff(m.x, m.dbg.ys || 0, 8, '#8d8674', 8, .5); }
       else if (e[0] === 'land') { dustPut(m.x, m.feet[0].y, e[1] > (lookOf().dust || {}).hard ? lookOf().dust.n : 0, () => puff(m.x, m.feet[0].y, 5, '#8d8674', 6, .4)); shake = Math.max(shake, 1); }
       else if (Array.isArray(e)) {
-        if (e[0] === 'spark') { if (flare(e)); else if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); else puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1); }
-        if (e[0] === 'hit') { if (flare(e)); else { puff(e[1], e[2], 6, '#ff9b5e', 14, .3, 1); if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); } shake = Math.max(shake, 3); }
+        if (e[0] === 'spark') { if (!flare(e)) puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1); }
+        if (e[0] === 'hit') { if (!flare(e)) puff(e[1], e[2], 6, '#ff9b5e', 14, .3, 1); shake = Math.max(shake, 3); }
         if (e[0] === 'pic') { const o = e[4] || {}, p = shotPic({ art: e[3], own: o.own }); if (p) puffAt(p, e[1], e[2], o.vx, 0, 0, 0, 0, null, o.mir, o.v); }   // その場で 1 回送って消える絵（銃口の光・水しぶき）。vx：流れる速さ px／f
         if (e[0] === 'pickup') puff(e[1], e[2] + 1, 10, '#9ad7ff', 8, .4, 1);
         if (e[0] === 'boom') { const bx = e[1] + (e[3] ? (Math.random() - .5) * e[3] : 0), by = e[2] + (e[4] ? (Math.random() - .5) * e[4] : 0);   /* 散らばる幅（e[3]・e[4]、m）は飾りなので、描く側の乱数で置く。e[5]：爆発の絵の名前（無ければ作品の表 LOOK の boom）。e[7]：動く爆発（sim.js の w.blasts の 1 つ。絵も一緒に動く） */ boomPut(bx, by, { art: e[5], on: e[7] }); shake = Math.max(shake, 4); }
@@ -509,7 +509,7 @@ const ART = /*ART*/;
   const BOOM = Object.fromEntries(['l2boom', 'l2ring3'].map(k => [k, ['C', 'B', 'A', 'A'].map(q => k + q)]));
   let puffs = [];
   const puffAt = (p, x, y, vx = 0, vy = 0, ax = 0, ay = 0, wait = 0, on, mir, v) => puffs.push({ p, w, c: clockOf(w) + wait, x, y, vx, vy, ax, ay, on, mir, v });   // wait：出るまでの f。on：この物（動く爆発）の今の所に描く
-  const boomPut = (x, y, { wait, art = lookOf().boom, on } = {}) => { const q = BOOM[art], p = art && shotPic({ art: q ? q[Math.floor(Math.random() * q.length)] : art }); if (p) for (const c of CLOUD[art] || [[0, 0, 0, 0]]) puffAt(p, x, y, ...c, wait, CLOUD[art] ? null : on); puff(x, y, p ? 8 : 30, '#ff9b5e', p ? 14 : 20, p ? .5 : .8, 1); };   // 爆発 1 つ（ヴァルケン $82:9D80：36 f、その場に残る。検証 391.1。レイノス $7A30、レイノス2 $06036938・$06021FD4・$06036C04）
+  const boomPut = (x, y, { wait, art = lookOf().boom, on } = {}) => { const q = BOOM[art], p = art && shotPic({ art: q ? q[Math.floor(Math.random() * q.length)] : art }); if (p) for (const c of CLOUD[art] || [[0, 0, 0, 0]]) puffAt(p, x, y, ...c, wait, CLOUD[art] ? null : on); else puff(x, y, on ? Math.min(30, on.B.n) : 30, '#ff9b5e', 20, .8, 1); };   // 爆発 1 つ（ヴァルケン $82:9D80：36 f、その場に残る。検証 391.1。レイノス $7A30、レイノス2 $06036938・$06021FD4・$06036C04）
   // 噴射の光（表 LOOK の欄 jet：[ふつうの面, 宇宙の面] の [敵, 自機] の絵。敵の噴射の光は、原作で見たのはレイノス2 だけ。絵の無い版は自機だけ線で描く）。原作の絵の台本（romtools/leynos2_shot_art.py の JET）
   //  どの絵も、コマのまん中が炎の付け根。JETA：絵の炎の向きと、濃さ（1 f おきに描く絵は半分の濃さ）、終わりまで行って戻るコマ。噴き始めから 1 f に 1 コマずつ進む。k：噴く強さ（炎の大きさを √k 倍にする。1 で絵のとおり。検証 503。1 より大きくはしない）。key：噴いている物
   const JETA = { l2jet: [Math.atan2(-7.5, -5.5), 0.5, 6], l2jetb: [Math.atan2(-7.5, -5.5), 0.5, 6], l2jetp: [0, 1, 6], vjet: [-Math.PI * 3 / 4, 1, 0], vpackjet: [-Math.PI * 3 / 4, 1, 0], ljet: [-Math.PI / 4, 1, 0] }, jetOn = new WeakMap(), jetPic = own => { const J = lookOf().jet; const n = J && J[inVac() ? 1 : 0][own ? 1 : 0]; return n && shotPic({ art: n }) ? n : null; };
@@ -765,7 +765,6 @@ const ART = /*ART*/;
     }
     for (const o of w.loose) if (o.puff) loose(o);
     puffsPut(false);
-    for (let k = fxs.length - 1; k >= 0; k--) { const q = fxs[k], a = AM.fxSpark; q.t += dtR; const fi = Math.floor(q.t * 60 / 3); if (fi >= a[4]) { fxs.splice(k, 1); continue; } SP('fxSpark', q.x, q.y, fi); } // 火花（1 コマ 3 f）
     for (let k = parts.length - 1; k >= 0; k--) {
       const p = parts[k]; p.life -= dtR; if (p.life <= 0) { parts.splice(k, 1); continue; }
       p.x += p.vx * dtR; p.y += p.vy * dtR; p.vy -= G * dtR; R(ax(p.x), ay(p.y) - 1, 1, 1, p.col);
@@ -846,7 +845,7 @@ const ART = /*ART*/;
   //  武器と爆発の音の番号は、武器の表の欄 se と爆発の行の欄 se が持ち、出来事が番号を運ぶ（検証 401.6 の案。敵・味方・仕掛けの弾は、出す所の欄 se（sim.js の shotOut））。下の表は、武器によらない出来事の番号：
   //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、lock 照準の固定の切りかえ、reload 弾倉の入れ替えの始め、guard 盾を構えた、pickup 箱を取った、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）、dead やられた。
   //  [番号, 強さ] の行は、出来事の強さ（着地の速さ m/s）がそれをこえた時だけ鳴る：レイノスの着地は原作の 2.5 px／f ＝ 落ちた高さ 37 px から（検証 401.2。原作の重力での高さを、本物の重力の速さに直す）
-  const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', kick: '78', land: '66', bottom: '66', burn: '06', swap: '00', guard: '31', pickup: '12', spark: '20', hit: '7e', boom: '53', dead: '53' },
+  const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', kick: '78', land: '66', bottom: '66', burn: '06', swap: '00', guard: '31', pickup: '12', boom: '53', dead: '53' },
     l: { cannon: '04', land: ['05', LAND_L], boom: '1d', dead: '1d' }, l2: { swap: '84', lock: '80', reload: '81', cannon: '8d', kick: '73', land: '86', boom: '06', dead: '06', body: '04', guard: '82' } }, seBuf = {}, seLast = {};
   const audio = () => { const AC = window.AudioContext || window.webkitAudioContext; if (!bgmCtx && AC) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = 0.6; bgmGain.connect(bgmCtx.destination); } if (bgmCtx && bgmCtx.state === 'suspended') bgmCtx.resume(); return bgmCtx; };
   // 番号の音の中身。まだ無ければ読みはじめて null を返す（始めの 1 回は鳴らない）
