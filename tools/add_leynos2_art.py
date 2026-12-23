@@ -83,4 +83,5 @@ for k, q in json.load(open(d + 'obj/split.json')).items():
     im = im.transpose(Image.FLIP_LEFT_RIGHT); bb = im.getbbox(); hw = max(C - bb[0], bb[2] - C); free = k in ('r5', 'r6'); hh = max(C - bb[1], bb[3] - C)   # 横のまん中が置く所。足で立たない物は縦も
     b = io.BytesIO(); im.crop((C - hw, C - hh if free else bb[1], C + hw, C + hh if free else bb[3])).save(b, 'PNG'); u = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
     for m, kind in AS.get(k) or [(m, k) for m in KINDS[k]]: art['vx_l2_%d_%s' % (m, kind)] = u; n += 1
+for k in json.load(open(d + 'obj/qz.json')): art['vx_l2_' + k] = png('obj/' + k); n += 1   # 任務 7 の QZ の体と砲（romtools/leynos2_qz_art.py）
 json.dump(art, open('assets/original/art.json', 'w')); print('入れた絵', n)
