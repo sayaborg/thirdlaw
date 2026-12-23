@@ -708,7 +708,7 @@ const ART = /*ART*/;
       e1e: en => { SP('s2e1e', en.x, en.y, Math.floor(ft / 4)) || sp2('s2e1e', en); },
       e22: en => { sp2('s2e22', en, true); },   // いつも左を向く（$84:A8D0 が左右反転の絵にする）
       e28: en => { sp2(en.ph ? 's2e22' : 's2e28', en); },   // 右を向く。ミサイルを放したあとは種類 $22 と同じ絵（表 $83:9B02）
-      e28m: en => { SP('s2e28m', en.x, en.y, 0); },   // $28 が放したミサイル。向きはいつも右（原作も回さない）
+      e28m: en => { SP('s2e28m', en.x, en.y, 0); wordPut({ ...en, pic: 's2lamp', x: en.x - 24 * PX, fr: ft >> 2 & 1 }); },   // $28 が放したミサイルと、後ろの噴射の光 2 枚（$82:AE8F）。向きはいつも右（原作も回さない）
       bpod: en => { SP('s2pod', en.x, en.y, 0); },   // ボスの場のミサイル（$82:AF07）。左向き
       boss: en => { SP('s2boss', en.x, en.y, 0) || sp2('s2boss', en); },
       brock: en => { sp2('s2bossrock', en); },
@@ -751,8 +751,7 @@ const ART = /*ART*/;
     for (const en of w.deco || []) if (en.over) enPut(en);   // 自機より手前の飾り（場面 0 の始まりの戦艦。自機は艦の中から出る）
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
     for (const s of w.shots) { // 弾：原作の絵。自機の主砲は線のまま（原作に同じ武器がない）
-      const va = Math.atan2(s.vy, s.vx - (s.mis ? (w.refVx || 0) : 0));
-      if (s.mis) { SP('s2mis', s.x, s.y, 0) || dot(s.x, s.y, 1, '#ff9b5e'); continue; }
+      const va = Math.atan2(s.vy, s.vx);
       if (s.art === 0) continue;   // 絵の無い弾（近くの打撃）
       mjetPut(s); const tail = TRAIL[s.art] && shotPic({ art: TRAIL[s.art].pic }), vi = shotPic(s), age = s.age || 0; if (vi) { shotPut(vi, ax(s.x), ay(s.y), age, s.mir, [Math.cos(shotAng(w, s)), Math.sin(shotAng(w, s))]); const mid = s.tx !== undefined && shotPic(s, 'mid');   // 尾 tx（地図の横 px）を持つ弾＝光線：尾まで 16 px ごとに mid を並べ、尾は頭の絵を左右に返す（$82:A673）
         if (mid) { const xt = s.tx - w.st.camL, d = Math.sign(xt - ax(s.x)); for (let x = xt - 16 * d; (ax(s.x) - x) * d < 0; x -= 16 * d) shotPut(mid, x, ay(s.y), age); shotPut(vi, xt, ay(s.y), age, [!s.mir[0], 0]); }

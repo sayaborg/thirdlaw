@@ -53,6 +53,7 @@ echo "== 倒した数で落ちる箱（検証 362。設計の見直し 79）"; n
 echo "== 磁石の靴（無重力の床）"; node magnet.js
 need stage3data; echo "== ステージ3 の仕掛け"; node stage3_func.js
 need stage3data; echo "== ステージ3 の外のレールの発射機のミサイル（検証 383.3）"; node stage3_rail.js
+need vscenes stage3data; echo "== ヴァルケンの煙・尾・火の粉（検証 505.3）"; node valken_trails.js
 need stage3data; echo "== ステージ3 の物（落ちる物・壊せる足場・歩く人・歩兵。解析 82）"; node valken_s3_kinds.js
 echo "== ステージ1 の最後の敵"; node stage1boss_func.js
 need stage1data; echo "== 受けた傷を親へ渡す物（設計の見直し 71）"; node pass_harm.js
