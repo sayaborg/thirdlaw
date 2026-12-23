@@ -631,6 +631,7 @@ const LWPN = { name: [, 'LG-GUN', 'HG-GUN', '25-SC', '40-SC', 'GL', 'MGL', '150B
   cd: [, 8, 11, 20, 20, 43, 43, 17, 15, 50, 20, 8, 8, 180, 10], pw: [, 1, 2, 1, 2, 5, 5, 5, 7, 4, 6, 1, 2, 5, 1], v: [, 10, 6, 6, 6, 2.5, 2.5, 6, 6, 2.5, 2.5, 6, 6, 6, 6],
   k: [, 'mg', 'mg', 'sc', 'sc', 'gl', 'gl', 'bz', 'bz', 'hm', 'hm', 'pr', 'pr', 'dd', 'bu'], flat: [, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0],
   light: [, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0],   // light：光（E-AS・E-CN）。押す力と反動は 0（ユーザーの決定 2026-12-16。光の運動量はとても小さい）。壁も抜ける（弾の欄 solidFrom を Infinity に。E-AS。原作 $7290。ユーザーの決定 2026-12-04。E-CN も同じ光。検証 321.2）
+  art: [, 'l', 'l', 'l', 'l', 'lgl', 'lgl', 'lbz', 'lbz', 'lhm', 'lhm', 'lpr', 'lpr', 'lball', 'lbu'],   // 弾の絵の名前（romtools/leynos_shots.py）
   n: [, 20, 20, 60, 50, 50, 45, 50, 40, 50, 50, 70, 55, 30, 10], rel: [, 50, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   turn: [, 104, 104, 72, 72, 72, 72, 72, 72, 0, 0, 0, 0, 40, 48],   // 原作の照準の速さ（1/4096 周／f。表 $A294。0 は水平にだけ撃つ武器＝flat で、回しにくさは 1 とみる）
   scStep: Math.PI / 16, hmTurn: Math.PI / 8 / 4, boomR: { gl: 16, bz: 8, dd: 24 }, prPer: 4, ddBeat: 3, ddDec: 0.375, dcDec: 0.25, dcPer: 16, glMass: 40.4 };
@@ -669,9 +670,9 @@ function leynosArms(slots) { return { kit: 'l', slots: slots || [1, 3, 13], cur:
 //  1 あたり 18 ÷ 26 × 2613 J ＝ 1809 J（試作 191 までは 18 ÷ 25 ＝ 1882 J。「MG-100 の 25」は誤りだった）
 const L2K = 18 / 26;
 const GAME_U = { v: { px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, score: 1 }, l: { px: LY_PX, fps: 60, ow: 320, oh: 224, hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' }, l2: { px: PXM, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32 } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
-// 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
+// 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
-function shotOut(w, x, y, vx, vy, dmg, o) { const q = Object.assign({ x, y, vx, vy, life: 8, own: 0, dmg }, o); w.shots.push(q); return q; }
+function shotOut(w, x, y, vx, vy, dmg, o) { const q = Object.assign({ x, y, vx, vy, life: 8, own: 0, dmg, out: 1 }, o); w.shots.push(q); return q; }
 function foeShot(w, x, y, vx, vy, dmg, o) { const V = gameUnits(w.game).vpf; return shotOut(w, x, y, vx * V + (w.refVx || 0), vy * V, dmg, o); }
 // 作品の単位の表から、原作の値（px・フレーム）を物理の値へ直す数を作る（段階 3-3。換算の元はこの表だけ）。px：1 px の長さ [m]、fps：原作の 1 秒のフレーム数、vpf：1 px／フレーム ＝ 何 m/s。
 //  レイノス2 の 1 px ＝ PXM は【推定】（PDEF の l2 の注）
@@ -869,7 +870,7 @@ const KITS = {
     if (inp.fire && a.n[id] > 0 && a.cd < HALF_F && shotRoom(w, true)) {   /* 試作 192 から BURST も撃つ（前は中身が分からないので撃たなかった） */ a.cd = LWPN.cd[id] * F;
       if (--a.n[id] <= 0 && LWPN.rel[id]) a.rel = LWPN.rel[id] * F;   // LWPN の n・rel
       const base = gunDir(m, LWPN.flat[id]), v = LWPN.v[id] * LP;
-      const one = (ang, extra) => { const c = Math.cos(ang), s_ = Math.sin(ang); const q = Object.assign({ x: fr.muz[0], y: fr.muz[1], vx: c * v + m.vx, vy: s_ * v + m.vy, life: 3, big: 0, own: 1, wd: pw }, J ? { p: J / nShot } : {}, extra); w.shots.push(q); };
+      const one = (ang, extra) => { const c = Math.cos(ang), s_ = Math.sin(ang); const q = Object.assign({ x: fr.muz[0], y: fr.muz[1], vx: c * v + m.vx, vy: s_ * v + m.vy, life: 3, big: 0, own: 1, wd: pw, art: LWPN.art[id], mir: [c < 0, 0] }, J ? { p: J / nShot } : {}, extra); w.shots.push(q); };
       // dirs：弾の向き。散弾の、真下より後ろへ（間の角の半分をこえて）向く 1 発は出ない（真下で 2 発。検証 321.3。実）
       const J = lwRecoil(id), nShot = K === 'sc' ? 3 : 1, dirs = (K === 'sc' ? [-1, 0, 1] : [0]).map(d => base + d * LWPN.scStep).filter(g => K !== 'sc' || Math.sin(g) > 0 || Math.cos(g) * m.facing > -Math.sin(LWPN.scStep / 2));
       if (J) m.rcv += J * dirs.length / nShot / P.gunM;   // 反動のある弾は、反動を弾の数で分けた運動量を持つ（案 A）
@@ -1477,7 +1478,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
   step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, jump: wantJump, throttle: o.throttle, jumpPressed: leg && !en.legOn, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt); en.legOn = leg;   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（噴いたまま足が着くと、押した瞬間が無くて脚で跳べず立ったままになっていた。設計の見直し 52）
-  if (em.wv) { const eJ = kitJ(em); for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; s.bank = null; w.shots.push(s); } en.w.shots.length = 0; }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）   // bank：機体の撃った弾は、自機の弾の置き場を使わない（原作は 128〜159 番）
+  if (em.wv) { const eJ = kitJ(em); for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; s.bank = null; s.out = 1; w.shots.push(s); } en.w.shots.length = 0; }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）   // bank：機体の撃った弾は、自機の弾の置き場を使わない（原作は 128〜159 番）
   en.x = em.x + EP.hip[0]; en.y = en.cen ? em.y : em.dbg.sup ? Math.min(em.feet[0].y, em.feet[1].y) : em.y + EP.hip[1] - EP.hStand; en.face = em.facing;   // cen：絵と当たりの中心を胴の位置にする物（無重力の機体）
   if (em.y < -400 || !isFinite(em.x)) en.hp = 0;
 }
@@ -1558,7 +1559,7 @@ function stepShots(w, fr, dt) {
       }
     }
     if (dead && s.path === 'dd') { const V = 60 * LY_PX, X = LY_PX;   // D-D：4 つの子（出る所のずれ px と速さ px／f。威力 2、dcPer f に 1 回、敵では消えず地形で消える。原作 $7B6E → $E7C4 → $7364。検証 321.3）
-      for (const [x, y, vy, side] of [[2, 0, 1, 1], [6, 4, 1.375, -1], [-2, 0, 1, -1], [-6, 4, 1.375, 1]]) w.shots.push({ path: 'dc', x: s.x + x * X, y: s.y - y * X, vx: Math.sign(x) * 2 * V, vy: -vy * V, side: -side, life: 10, big: 0, own: s.own, wd: 2, eJ: s.eJ, pierce: 1, per: LWPN.dcPer });
+      for (const [x, y, vy, side] of [[2, 0, 1, 1], [6, 4, 1.375, -1], [-2, 0, 1, -1], [-6, 4, 1.375, 1]]) w.shots.push({ path: 'dc', art: 'ldc', x: s.x + x * X, y: s.y - y * X, vx: Math.sign(x) * 2 * V, vy: -vy * V, side: -side, life: 10, big: 0, own: s.own, wd: 2, eJ: s.eJ, pierce: 1, per: LWPN.dcPer });
       m.ev.push(['boom', s.x, s.y]); }
     if (dead && (s.hit || wall)) shotBurst(w, s);   // 命が尽きた弾と画面の外で消えた弾は爆発しない
     if (dead) w.shots.splice(i, 1);
