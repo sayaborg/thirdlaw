@@ -12,6 +12,7 @@ from blk import render_blocks
 Z = open(ROM['v'], 'rb').read(); S = 'assets/original/romdata/'
 w = lambda b, a: int.from_bytes(Z[(b & 127) * 0x8000 + (a & 0x7FFF):][:2], 'little'); sg = lambda v: v - 65536 if v > 32767 else v
 TAB = {0x00: lambda sub: w(0x83, 0xEE0C + sub), 0x0A: lambda sub: w(0x83, w(0x83, 0x9332 + sub) + 6), 0x2E: lambda sub: 0xEE70}
+BASE = 34   # render_blocks は表の頭（$7F:0002）から数えるが、地図の番号は $7F:0112 から数える（romtools/maprender.py と同じ）。〔訂正 試作 443〕前はこのずれを入れておらず、ステージ3 の壊れた区画の絵が別のますの絵だった（試作 393 から）
 STATE = {0: 'st_bot_4800', 2: 'st_s3_dome', 4: 'st_s4_at_1080_504', 7: 'st_sc07_play', 11: 'st_sc11_play'}   # その場面の、ますの絵と当たりの表が読みこまれている状態
 def rows(a):
     L = []
@@ -22,7 +23,7 @@ for sc, st in STATE.items():
     R = {'%02X:%d' % (k, sub): rows(TAB[k](sub)) for k, sub in sorted({(o[0], o[3]) for o in objs[str(sc)] if o[0] in TAB})}
     e.load(open(S + 'states/%s.bin' % st, 'rb').read()); e.step([]); ram = e.ram(); m = bytes(ram[0x7E0000]); m = m if len(m) > 0x10000 else m + bytes(ram[0x7F0000])
     nums = sorted({r[0] for L in R.values() for r in L}); pics = [n for n in nums if n]; B = render_blocks(e.save()); im = Image.new('RGBA', (16 * max(1, len(pics)), 16))
-    for i, n in enumerate(pics): im.paste(Image.fromarray(B[n // 32 * 16:n // 32 * 16 + 16, n % 32 * 16:n % 32 * 16 + 16]), (i * 16, 0))
+    for i, n in enumerate(q + BASE for q in pics): im.paste(Image.fromarray(B[n // 32 * 16:n // 32 * 16 + 16, n % 32 * 16:n % 32 * 16 + 16]), (i * 16, 0))
     im.save('assets/original/frames/big/v%02dbrk.png' % sc); out[sc] = {'rows': R, 'attr': {n: m[0x11112 + n] for n in nums}, 'pics': pics}
     print(sc, 'ますの絵', len(pics), '当たりの値', sorted(set(out[sc]['attr'].values())), {k: len(v) for k, v in R.items()})
 json.dump(out, open(S + 'scenes/breaks.json', 'w'))
