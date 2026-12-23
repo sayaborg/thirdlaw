@@ -1011,7 +1011,7 @@ const VS = (function () {
       s.bound = [0, G17.lift.floor[1], G17.bound[2], null];   /* 上がり始めるまでは、左の入口（地図の左の端）から床の端まで【案】（走って入ってきた勢いで、穴へ落ちないように） */ s.pic17 = pic; pic('body', 'body', [0, 0]);
       s.foot = P('body', 'none', 3000, B17.foot, at(G17.foot)); s.lock = P('body', 'none', 3200, B17.lock, at(G17.lock));   // この 2 つの絵は体の絵の一部（壊れたら broke の絵を重ねる）
       s.jnt = pic('joint', 'joint2', [0, 0]); s.gun = P('gun', 'gun1', 3000, B17.gun, { ...at(G17.gun), a: 144, k: 0, cd: G17.shot.at }); s.dome = pic('dome', 'dome', G17.gun);
-      s.core = P('head', 'head', 4800, B17.core, { ...at(G17.core), pts: 5000 /* $83:C94A。ほかの部品は 1000（$83:C965〜C9EF） */, col: '#d0a040', ph: 0 }); s.core.keep = s.core.hp; s.core.fell = 'v17core'; s.arm = P('arm', 'arm0', 3200, B17.arm, { ...at(G17.arm.wait), ph: 0, t: G17.arm.first, tilt: 0 });
+      s.core = P('head', 'head', 4800, B17.core, { ...at(G17.core), pts: 5000 /* $83:C94A。ほかの部品は 1000（$83:C965〜C9EF） */, col: '#d0a040', ph: 0 }); s.core.keep = s.core.hp; s.core.fell = 'v17core'; s.arm = P('arm', 'arm0', 3200, B17.arm, { ...at(G17.arm.wait), kc: 1 /* 倒した数に入り、H が落ちる（$82:DD21。検証 531） */, ph: 0, t: G17.arm.first, tilt: 0 });
       s.low = 0; s.fly88 = 0; s.flyT = K17.fly[0]; s.core.wait = G17.mouth.first; s.lim = [0, s.vw, ...G17.view]; s.lim[3] = s.H; say(s, '最終機動兵器。芯を壊せ', 5); },
     tick(s, w) { const m = w.m, [rx, ry] = G17.root, K = G17, live = e => e.hp > 0, off = (e, dx, dy) => { e.x += dx * PX; e.y -= dy * PX; };
       if (s.lim[0] < K.pan) { s.lim[0]++; s.lim[1]++; }
