@@ -9,5 +9,5 @@ const fr = (w, i) => { for (let k = 0; k < PER; k++) { w.m.hp = w.m.hpMax; GM.ti
   say(!bad.length, '左へ戻れなくなる所：' + out.join('、') + (bad.length ? '：違う ' + bad.join(' ／ ') : '')); }
 { const w = at('l:6c', 2060, 1100), a = !!w.st.mech.awake, c = w.st.camL; put(w, w.st.X(2101), w.st.Y(1100)); for (let f = 0; f < 10; f++) fr(w, {}); say(!a && w.st.mech.awake && w.st.rate === 0, '6c の番人：画面の横 ' + Math.round(c) + ' では止まったまま、' + Math.round(w.st.camL) + ' で動き出す'); }
 { const w = play('l:1', { enter: false }); w.ghost = 1; const ow = w.st.onWalk; let c = 0; w.st.onWalk = () => { c++; ow(); }; const K = require('../src/leynos1.js').kit; for (let k = 0; k < 2; k++) K.spawn(w, w.st, 'walk'); for (let f = 0; f < 900; f++) fr(w, {}); say(c === 1 && !w.st.onWalk, '1 面目：脚で歩く敵が初めて撃った時の文は 1 回'); }
-{ const L = ['1', '2', '3', '4a', '4b', '4c', '5', '6a', '6b', '6c', '7a', '7b', '8a', '8b', '8c'].map(k => { const s = play('l:' + k, { enter: false }).st; return [k, s.lim[3] - s.vh - s.H]; }), bad = L.filter(q => q[1] !== -208);
-  say(!bad.length, '画面の上の端は 地図の高さ − 208 で止まる（' + L.length + ' 場面。検証 452.2。試作 492）' + (bad.length ? '：違う ' + bad.join(' ') : '')); }
+{ const L = ['1', '2', '3', '4a', '4b', '4c', '5', '6a', '6b', '6c', '7a', '7b', '8a', '8b', '8c'].map(k => { const s = play('l:' + k, { enter: false }).st; return [k, s.lim[3] - s.vh - s.H]; }), bad = L.filter(q => q[1] !== (q[0] === '3' ? -192 : -208));
+  say(!bad.length, '画面の上の端は 地図の高さ − 208（3 面目は 192。試作 580）で止まる（' + L.length + ' 場面。検証 452.2。試作 492）' + (bad.length ? '：違う ' + bad.join(' ') : '')); }

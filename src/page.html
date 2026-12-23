@@ -478,7 +478,7 @@ const ART = /*ART*/;
       { const sa = w.st.strikeAt, io = sa && IMG.lyu_strike, q = sa && LS.art().lyu_strike; if (io && io.width && q) { g.save(); g.translate(Math.round((sa[0] - L) * Z), Math.round((sa[1] - T) * Z)); g.scale(-1, 1); g.drawImage(io, -q[0] * Z, -q[1] * Z, io.width * Z, io.height * Z); g.restore(); } }   // 6b：入口へ突っこむ味方の機体（絵は左向きなので左右を返す）
       if (im && im.width) {}
       else for (const r of w.st.d.rects) { const y0 = r.length > 5 ? Math.min(r[5], r[6]) : r[1]; if (r[2] > L && r[0] < L + VW && r[3] > T && y0 < T + VH) R(r[0] - L, y0 - T, r[2] - r[0], r[3] - y0, '#3d4650'); }
-      if (w.st.lineY !== undefined) { const y = w.st.lineY - T, top = clamp(y + 2, 0, VH); R(0, y, VW, 2, '#ff4040'); R(0, top, VW, VH - top, 'rgba(255,64,64,0.18)'); } }   // 3 面目の危険な線と、その下（画面の下の端まで）。絵が無い場面は当たりの形を塗る
+      if (w.st.lineY !== undefined && !(IMG.far_3 && IMG.far_3.width)) { const y = w.st.lineY - T, top = clamp(y + 2, 0, VH); R(0, y, VW, 2, '#ff4040'); R(0, top, VW, VH - top, 'rgba(255,64,64,0.18)'); } }   // 3 面目の危険な線と、その下（画面の下の端まで）。奥の絵が無い版だけ：原作は線を描かず、燃える火の粉と、動かない青い大気の景色だけ（試作 580）。絵が無い場面は当たりの形を塗る
   function bgS1() { const CL = w.st.camL, CT = w.st.camT; backdrop(CL, CT);   // ステージ1
     mapDraw(CL, CT, (c, X0, Y0, X1, Y1, pic) => mapPic(c, pic('bg1'), X0, Y0, Y1));
   }
