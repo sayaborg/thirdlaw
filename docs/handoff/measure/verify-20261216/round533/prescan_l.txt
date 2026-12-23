@@ -1,0 +1,4 @@
+2104 ＋1e beq.b DEC 210A 文書あり
+40B0 ＋22 bmi.b DEC 40BA 文書あり
+416E ＋22 bmi.b DEC 4178 文書あり
+753E ＋6 bne.b DEC 7548 文書あり
