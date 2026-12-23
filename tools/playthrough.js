@@ -3,29 +3,89 @@
 //  世界の作り方・1 フレーム・面の結果は、画面と同じ道（tests/world.js の play・frame と GM.after）だけを使い、面の番号や種類の名前では分けない。
 //  操縦（どの面も同じ）：機体の体が入るますを自機からたどり、まだ行っていない所のうち、近くて「目ざす向き」にある所へ向かう。着けない所は一度あきらめて別へ。近い敵をねらって撃ち続ける。
 //  目ざす向きは右・左・下・上の順に試し、先へ進めた所で止める（表の「向き」）。
+//  右へ進むだけでは終わらない面は、表 GOAL に「目的の並び」を持つ（表の「向き」は 目的）。1 段は、行く所（地図の px）か、倒す敵か、待つ所を返す。道は地図の全部のますからさがす。
+//   上限で止まった時の「道のり」の #番号 は、その時の目的の番号。長い面は上限を 36000 f にする。目的のある面では、レイノス2 は装甲の厚い敵を倒せる武器 GEAR、ヴァルケンの場面 4 からは VULCAN のレベル 3 を使う。
 //  耐久は毎 f、満タンの 1000 倍にする（腕前ではなく、面が先へ進むかを見る。1 f に大きな弾が 2 つ当たっても倒れない）。だから「やられた」は、画面の端など、傷と別の決まりのときだけ出る。
+//  弾の残りも毎 f、始めの数に戻す（同じ理由。撃ち切ったあとの戦い方は見ない）。
 //  全部の面は、分けて並行に動かすと早い（1 面ずつ xargs -P4。18000 f で 3 分ほど）。
 //  表の「回」：耐久を満たさなかったら倒れていた回数（受けた傷の合計 ÷ 耐久）。上限で止まった面は、壊れているとは限らない（操縦が下手なだけのことがある）。そこを人が見る。
 const S = require('../src/sim.js'), { play, frame, GM } = require('../tests/world.js'), C = 2, RAD = 45, LIM = +(process.argv[3] || 18000);
-const free = (x, y, P) => { for (const dx of [-P.box[2] * 0.9, 0, P.box[2] * 0.9]) for (let h = -P.hStand + P.hip[1] + 0.8; h <= P.head; h += 1.2) if (S.solidAt(x + dx, y + h)) return false; return true; };
+const free = (x, y, P, wide = 0.9) => { for (const dx of [-P.box[2] * wide, 0, P.box[2] * wide]) for (let h = -P.hStand + P.hip[1] + 0.8; h <= P.head; h += 1.2) if (S.solidAt(x + dx, y + h)) return false; return true; };
+// 面の目的の表：操縦だけでは分からない、行く所と倒す物を順に書く（地図の px）。段の中身は w を受け、向かう所 [横, 縦]・倒す物（敵）・null（その場で待つ）を返し、済んだら true を返す。
+//  go：そこまで行く、kill：その敵がいる間は寄って倒す（1 度見て、いなくなったら済み）、wait：条件が立つまで at にいる
+const mid = e => { const b = S.enBox(e); return [e.x + (b[0] + b[2]) / 2, e.y + (b[1] + b[3]) / 2]; };   // 撃たれる箱の真ん中
+const near = (w, x, y, r = 24) => Math.hypot(w.st.mx(w.m.x) - x, w.st.my(w.m.y) - y) < r, foes = w => w.st.act ? w.enemies.concat(w.st.act) : w.enemies, live = e => e.hp > 0 && !e.ally && !e.inv && !e.child && isFinite(e.x);
+const later = new Map(), miss = new Map(), next = (w, is = () => true) => foes(w).filter(e => live(e) && is(e) && !(miss.get(e) > 4)).sort((a, b) => (later.get(a) > later.now) - (later.get(b) > later.now) || Math.hypot(a.x - w.m.x, a.y - w.m.y) - Math.hypot(b.x - w.m.x, b.y - w.m.y))[0];   // いちばん近い、（is に当たる）倒せる敵。近くで 5 回撃っても減らない物（岩の中に出て動けない機体など）は外す
+const go = (x, y, r) => w => near(w, x, y, r) || [x, y], wait = (at, f) => w => !!f(w.st, w) || at(w.st, w), kill = (is, to) => { let met = 0; return w => { const e = next(w, is); if (e) met = 1; return e || (met ? true : to || null); }; };
+const type = t => e => e.type === t || e.kind === t || e.h === t;
+const GEAR = { l2: ['MGX-1000', 'ASR-19C', 'SG-V6S'] };   // 目的のある面のレイノス2 の装備：強い物を選んで来たとする（始めの MG-120 は、装甲の厚い敵に 1 発 0〜1 しか入らない）
+const GOAL = {
+  'v:0': () => [kill(type('boss1'), [5400, 540])],
+  'v:1': () => [wait((s, w) => [s.camL + 300, 112, 224], s => s.phase === 2), kill(type('boss'), [11900, 200])],
+  'v:2': () => [go(1150, 250), go(1160, 470), go(200, 600), go(190, 870), go(1200, 870), go(1330, 870), go(1460, 870), go(1560, 870), go(1660, 870), kill(type('door')), go(1740, 860)],
+  'v:3': () => { const by = L => L.map(q => go(...q, 40)), hide = (x, y) => [go(x, y, 30), wait(() => [x, y], (s, w) => !s.lane.ms && s.lane.t > 290 && w.m.dbg.sup && Math.abs(w.m.th) < 0.3)];   // hide：通路のミサイルを、床か天井のくぼみでやり過ごす
+    return [go(1500, 128, 40), kill(type('laun'), [1660, 130]), ...by([[1640, 330], [1320, 690], [540, 690], [300, 780], [64, 950], [110, 1200]]), ...hide(590, 1335), ...by([[1088, 1264], [1100, 1440]]), ...hide(930, 1555), ...hide(610, 1435), ...by([[330, 1488], [330, 1600]]),
+      ...by([[280, 1760], [240, 2128], [240, 2520], [540, 2570], [1330, 2552], [1470, 2608], [1520, 2760], [1660, 2816], [2030, 2850]])]; },
+  'v:5': () => [wait(s => [512, 200], s => s.deck && s.deck.stop), w => { const d = w.st.deck; return [w.st.mx((d.box[0] + d.box[1]) / 2), w.st.my(d.box[2]) + 10]; }],
+  'v:7': () => [kill(e => e.k7 === 0x30, [5000, 200]), go(7200, 500)],
+  'v:10': () => [wait(s => s.worm && s.worm.hp > 0 ? s.worm : s.f % 1200 < 600 ? [488, 180] : [600, 200], s => s.wormDead), go(392, 300, 30), go(4060, 385, 40), go(4400, 290)],
+  'v:11': () => [kill(type('v11gun')), kill(type('v11boss'))],
+  'l:1': () => [kill(type('lyship'), [3400, 380])],
+  'l:2': () => [wait(() => [4780, 600], s => s.land && s.land.door === 2), wait(s => [s.mx(s.land.x) - 60, s.my(s.land.y) - 20], () => false)],
+  'l:3': () => [wait(() => [400, 484], s => s.f >= 14100), wait(s => { const h = s.ships.find(e => e.hp > 0); return [s.mx(h.x) + 93, s.my(h.y) - 2]; }, () => false)],
+  'l:6b': () => [wait(() => [4240, 420], s => s.open), go(4176, 500)],
+  'l:4b': () => [go(2300, 560, 60), go(2412, 700, 8)],
+  'l:8c': () => [kill(type('lyrival'), [1100, 1400]), kill(type('barrier'), [2300, 1379]), kill(type('final'), [2380, 1379])],
+  'l2:1': () => [go(7000, 500, 60), kill(e => e.hp0 >= 5000 * 0.9), go(7500, 500)],
+  'l2:2': () => [kill(type('gate'), [2264, 1300]), go(4100, 400, 60), wait(() => [5500, 400], () => false)],
+  'l2:4': () => [wait((s, w) => { const big = s.cars && s.cars.find(c => c.role === 'big'); if (big) big.hp = 600;   /* 守る物も倒れない（自機の耐久と同じ理由） */ return next(w, e => e.x > w.m.x - 30 || s.mx(w.m.x) > 15000) || [15300, 380]; }, () => false)],
+  'l2:5': () => [wait((s, w) => next(w) || [9500, 360], s => s.tk >= 4), wait((s, w) => next(w) || [1650, 360], () => false)],
+  'l2:6': () => [go(4900, 860, 60), wait((s, w) => next(w) || [5000, 860], s => s.seq[0].i >= 2), wait((s, w) => next(w) || [15400, 1200], () => false)],
+  'l2:7': () => [wait(s => s.qzp.find(live) || s.qz, () => false)],
+  'l:7b': () => [kill(type('lyboss'), [560, 384])],
+  'l:4c': () => [kill(type('lyboss'), [256, 3560])],
+  'l:6c': () => [go(2050, 1100, 60), kill(type('lymech'))],
+};
+const clear = (x, y, X, Y) => ![1, 2, 3, 4, 5, 6, 7].some(k => S.solidAt(x + (X - x) * k / 8, y + (Y - y) * k / 8));   // 間に地形が無いか
 const WAY = { 右: [1, 0], 左: [-1, 0], 下: [0, -1], 上: [0, 1] };
-function pilot(w, H) { const m = w.m, seen = new Map(), bad = new Map(), key = (i, j) => i + ',' + j, ix = v => Math.round(v / C); let path = null, since = 0, tgt = null, f = 0, dirX = H[0] || 1, tJ = 0;
+function pilot(w, H, steps) { const m = w.m, K = steps && { n: 0, foe: null, at: null }, seen = new Map(), bad = new Map(), key = (i, j) => i + ',' + j, ix = v => Math.round(v / C); let path = null, since = 0, tgt = null, f = 0, dirX = H[0] || 1, tJ = 0;
   const plan = () => { const occ = new Map(), P = m.P, ok = (i, j) => { const k = key(i, j); let v = occ.get(k); if (v === undefined) occ.set(k, v = free(i * C, j * C, P)); return v; };
     const r = w.range || GM.range && GM.range(w), i0 = ix(m.x), j0 = ix(m.y), R = Math.round(RAD / C), prev = new Map([[key(i0, j0), null]]), q = [[]]; q[0].push([i0, j0]); let best = null, bs = 1e9;
     for (let c = 0; c < q.length; c++) for (const [i, j] of q[c] || []) { const k = key(i, j), s = seen.get(k) || 0; if (!s && !(bad.get(k) > f) && (i !== i0 || j !== j0)) { const v = c - 2.5 * ((i - i0) * H[0] + (j - j0) * H[1]); if (v < bs) { bs = v; best = [i, j]; } }
       for (const [di, dj, cost] of [[dirX, 0, 1], [-dirX, 0, 2], [0, -1, 2], [0, 1, 3]]) { const a = i + di, b = j + dj, kk = key(a, b); if (Math.abs(a - i0) > R || Math.abs(b - j0) > R || prev.has(kk) || !ok(a, b)) continue; prev.set(kk, [i, j]); (q[c + cost] = q[c + cost] || []).push([a, b]); } }
     path = null; tgt = best; since = f; if (best) { path = []; for (let p = best; p; p = prev.get(key(p[0], p[1]))) path.unshift(p); } else { seen.clear(); bad.clear(); dirX = -dirX; } };
-  return () => { f++; const i = ix(m.x), j = ix(m.y); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) seen.set(key(i + a, j + b), 1);
-    if (!tgt || seen.get(key(...tgt)) || f % 60 === 0 && f - since < 600) { const t0 = tgt, s0 = since; if (f % 20 === 0 || tgt && seen.get(key(...tgt))) { plan(); if (t0 && tgt && t0[0] === tgt[0] && t0[1] === tgt[1]) since = s0; } }
-    if (tgt && f - since > 480) { for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) bad.set(key(tgt[0] + a, tgt[1] + b), f + 3600); plan(); }
+  // 目的のある面：行く所までの道を、地図の全部のますから取る。上り・壁ぎわ・（重さのある面で）足場の無い所・底の無い穴の上は高く、体の入らないますはうんと高くつく（20：壊せる物でふさがれた所。WALL：ほかに道が無い時だけ通る ＝ 壊す壁・開く戸。そこで止まって撃つ）
+  const WALL = 200, far = at => { const s = w.st, B = GM.range(w) || [0, s.W, 0, s.H], low = K.low ? s.Y(K.low) + 5 * C : B[3] != null ? s.Y(B[3]) + 5 * C : s.Y(Math.max(s.H, s.lim ? s.lim[3] : 0)),   /* 地図の下の端があれば、体が入る高さから */
+      i0 = ix(s.X(0)), j0 = ix(low) - 4, W = ix(s.X(s.W)) - i0 + 1, Hh = ix(s.Y(0)) - j0 + 8, n = W * Hh, cap = v => Math.max(0, v), at0 = (x, y) => Math.min(Hh - 1, cap(ix(y) - j0)) * W + Math.min(W - 1, cap(ix(x) - i0));
+    const from = new Int32Array(n).fill(-1), dist = new Int32Array(n).fill(1e9), shut = new Uint8Array(n), q = [[]], P = m.P, G = S.getG(), plug = foes(w).filter(e => live(e) && e.inWall).map(e => S.enBox(e).map((v, i) => v + (i % 2 ? e.y : e.x))), pit = s.Y(Math.max(s.H, s.lim ? s.lim[3] : 0)) + P.hStand / 2, land = (x, y) => { const g = S.groundAt(x, y); return g > y - P.hStand - 1.5 * C ? 2 : g > -1e8 ? 1 : 0; }, a = at0(m.x, m.y), to = at0(...at); dist[a] = 0; q[0].push(a);
+    for (let c = 0; c < q.length && dist[to] > c; c++) for (const p of q[c] || []) { if (dist[p] !== c) continue; const i = p % W, j = Math.floor(p / W);
+      for (const [di, dj, cost] of [[1, 0, 1], [-1, 0, 1], [0, -1, 1], [0, 1, 2]]) { const x = i + di, y = j + dj, k = y * W + x; if (x < 0 || y < 0 || x >= W || y >= Hh || dist[k] <= c) continue; const X = (i0 + x) * C, Y = (j0 + y) * C;
+        if (!shut[k]) shut[k] = free(X, Y, P, 1.8) ? 1 : free(X, Y, P) ? 2 : plug.some(b => X > b[0] - 2 && X < b[2] + 2 && Y > b[1] - 3 && Y < b[3] + 3) ? 4 : 3; const d = c + cost + [0, 0, 3, WALL, 20][shut[k]] + (!G ? 0 : Y < pit ? WALL : [6, 2, 0][land(X, Y)]) + (bad.get(k) > f ? WALL * 5 : 0); if (d < dist[k]) { dist[k] = d; from[k] = p; (q[d] = q[d] || []).push(k); } } }
+    const out = []; out.wall = -1; for (let p = to; p >= 0; p = from[p]) { if (shut[p] === 3) out.wall = p; if (shut[p] > 2) out.shut = [i0 + p % W, j0 + Math.floor(p / W)]; out.unshift([i0 + p % W, j0 + Math.floor(p / W)]); } out.push([at[0] / C, at[1] / C]); return out; };
+  // 今の段の行く所。1200 f 近づかなければ、道をふさぐ壁を 3600 f 避けて、別の道を取る
+  const lead = () => { let g; while (K.n < steps.length && (g = steps[K.n](w)) === true) { K.n++; K.d = 1e9; } const was = K.foe; K.foe = null; if (K.n >= steps.length) return false; const s = w.st; if (g && !Array.isArray(g)) { K.foe = g; K.at = mid(g); if (g !== was) { K.hp = g.hp; K.hitT = f; K.reach = K.reach || 25; } else if (f - K.hitT > 300) { if (K.hp - g.hp < 0.03 * (g.hp0 || K.hp)) { K.reach = K.reach > 5 ? K.reach * 0.7 : 25; later.set(g, f + 1800); if (Math.hypot(K.at[0] - m.x, K.at[1] - m.y) < 40) miss.set(g, (miss.get(g) || 0) + 1); } K.hitT = f; K.hp = g.hp; } }   /* 5 秒撃ってほとんど減らなければ、もっと寄り（弾の届く長さ・画面の外・ほかの物の陰）、30 秒は別の敵を先にする */ else { K.at = g ? [s.X(g[0]), s.Y(g[1])] : null; K.low = g && g[2]; }
+    const dd = K.at ? Math.hypot(K.at[0] - m.x, K.at[1] - m.y) : 0; if (!(K.d <= dd + 1)) { K.d = dd; K.t = f; } if (f - K.t > 1200 && path) { if (path.wall >= 0) bad.set(path.wall, f + 3600); K.d = 1e9; K.t = f; }
+    if (!K.at || K.foe && dd < K.reach && clear(m.x, m.y, ...K.at)) path = null; else if (!path || !path.at || f % 60 === 0 || Math.hypot(path.at[0] - K.at[0], path.at[1] - K.at[1]) > 2 * C) (path = far(K.at)).at = K.at; return true; };
+  const drive = () => { f++; later.now = f; const i = ix(m.x), j = ix(m.y); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) seen.set(key(i + a, j + b), 1);
+    if (K && lead()) {} else if (!tgt || seen.get(key(...tgt)) || f % 60 === 0 && f - since < 600) { const t0 = tgt, s0 = since; if (f % 20 === 0 || tgt && seen.get(key(...tgt))) { plan(); if (t0 && tgt && t0[0] === tgt[0] && t0[1] === tgt[1]) since = s0; } }
+    if (!(K && K.at) && tgt && f - since > 480) { for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) bad.set(key(tgt[0] + a, tgt[1] + b), f + 3600); plan(); }
     const o = { mx: 0, my: 0, fire: true };
-    if (path) { let k = 0, d = 1e9; path.forEach((p, n) => { const e = Math.hypot(p[0] * C - m.x, p[1] * C - m.y); if (e < d) { d = e; k = n; } }); const p = path[Math.min(path.length - 1, k + 2)], dx = p[0] * C - m.x, dy = p[1] * C - m.y; o.mx = Math.abs(dx) > 0.6 ? Math.sign(dx) : 0; o.my = Math.abs(dy) > 0.6 ? Math.sign(dy) : 0; if (o.mx) dirX = o.mx;
-      const up = path.slice(k, k + 5).some(p => p[1] * C > m.y + 1.5), stuck = Math.abs(m.vx) < 1 && o.mx; if (up || stuck && f % 120 < 60) { if (f > tJ) tJ = f + 100; o.jump = f < tJ - 10; o.jumpPressed = f === tJ - 100 + 0 || f === tJ - 99; } if (dy < -1.5 && !o.mx) { o.crouch = f % 60 > 10; if (f % 60 === 30) o.jumpPressed = o.jump = true; } }
-    let q = null, b = 1e9; const all = w.st && w.st.act ? w.enemies.concat(w.st.act) : w.enemies; for (const e of all) if (e.hp > 0 && !e.ally && !e.inv && isFinite(e.x)) { const d = Math.hypot(e.x - m.x, e.y - m.y); if (d < b) { b = d; q = e; } } if (q && b < 40) { o.aimX = q.x; o.aimY = q.y; } else { o.aimX = m.x + dirX * 30; o.aimY = m.y; }
-    return o; }; }
-function run(id, way) { const w = play(id), T = GM.STAGES[id], drive = pilot(w, WAY[way]), full = w.m.hpMax * 1000; w.m.hp = full; let f = 0, err = '', end = ''; const at = [];
-  try { for (; f < LIM; f++) { const m = w.m; frame(w, drive()); if (m.hp > 0) m.hp = full; if (!isFinite(m.x + m.y + m.th)) { end = '位置が数でない'; break; } if (f % 1800 === 0) at.push(Math.round(m.x) + ',' + Math.round(m.y));
+    if (path && path.length) { let k = 0, d = 1e9; path.forEach((p, n) => { const e = Math.hypot(p[0] * C - m.x, p[1] * C - m.y); if (e < d) { d = e; k = n; } }); const p = path[Math.min(path.length - 1, k + (w.refVx ? 7 : 2))]   /* 勝手に進む画面では、早めに曲がり始める */, air = K && !m.dbg.sup, ease = v => air ? v * 0.4 : 0, dx = p[0] * C - m.x - ease(m.vx - (w.refVx || 0)), dy = p[1] * C - m.y - (S.getG() ? 0 : ease(m.vy)); o.mx = Math.abs(dx) > 0.6 ? Math.sign(dx) : 0; o.my = Math.abs(dy) > 0.6 ? Math.sign(dy) : 0; if (o.mx) dirX = o.mx;
+      const next = path.slice(k, k + 5), hop = K && S.getG() && m.vy < 1 && !m.dbg.sup && !next.some(p => p[1] * C < m.y - 1.5) && !(S.groundAt(m.x + dirX * 3, m.y) > m.y - m.P.hStand - 2);   // hop：谷を渡る間は、落ちないように噴き続ける
+      if (K && S.getG() && m.dbg.sup && path.length - k > 8 && path.slice(k, k + 8).every(p => Math.abs(p[1] * C - m.y) < 1.5 * C)) o.dash = f % 240 > 4;   // 平らな長い道はローラー
+      const apex = K && S.getG() && m.vy > 0 ? m.vy * m.vy / (4 * S.getG()) : 0, up = hop || next.some(p => p[1] * C > m.y + apex + 1.5) || !!apex && path.slice(k, k + 32).some(p => p[1] * C > m.y + 2 * apex + 1.5), stuck = Math.abs(m.vx) < 1 && o.mx; if (K && S.getG()) { if (m.dbg.sup) { tJ = up || stuck && f % 120 < 60 ? tJ + 1 : 0; if (tJ === 6 && m.fuel < 0.95) tJ = 5; o.jump = tJ > 6; o.jumpPressed = tJ === 7; if (tJ > 60) tJ = 0; } else { o.jump = up; tJ = 0; } }   // 立っている間は 6 f 離してから跳び（燃料が満ちる）、空中では上りの間ずっと噴く
+      else if (up || stuck && f % 120 < 60) { if (f > tJ) tJ = f + 100; o.jump = f < tJ - 10; o.jumpPressed = f === tJ - 100 || f === tJ - 99; } if (dy < -1.5 && !o.mx) { o.crouch = f % 60 > 10; if (f % 60 === 30) o.jumpPressed = o.jump = true; } }
+    if (K && !S.getG()) { K.rub = (o.mx || o.my) && Math.hypot(m.vx - (w.refVx || 0), m.vy) < 0.3 ? (K.rub || 0) + 1 : Math.max(0, (K.rub || 0) - 1); if (K.rub > 60) { K.off = f + 40; K.offY = -(K.offY || 1); K.rub = 0; } if (f < K.off) { o.mx = -o.mx || -dirX; o.my = K.offY; } }   // 無重力で角に引っかかって 1 秒動かなければ、いったん離れる
+    let q = null, b = 1e9; if (K && K.foe && Math.hypot(K.at[0] - m.x, K.at[1] - m.y) < 40) q = K.foe, b = 0; else for (const e of foes(w)) if (live(e)) { const d = Math.hypot(e.x - m.x, e.y - m.y); if (d < b) { b = d; q = e; } } if (q && b < 40) { [o.aimX, o.aimY] = mid(q); } else { o.aimX = m.x + dirX * 30; o.aimY = m.y; o.fire = !K; }   // 目的のある面では、的の無い時は撃たない（反動で空中を後ろへ流される）
+    if (K && q && !clear(m.x, m.y, ...mid(q))) o.fire = false;
+    if (K && !K.foe && path && path.shut && Math.hypot(path.shut[0] * C - m.x, path.shut[1] * C - m.y) < 25) { o.fire = true; o.aimX = path.shut[0] * C; o.aimY = path.shut[1] * C; }   // 道をふさぐ物を撃つ
+    else if (K && !K.foe && path && f - K.t > 90 && f % 240 < 120 && !clear(m.x, m.y, ...path[Math.min(path.length - 1, 6)].map(v => v * C))) { const p = path[Math.min(path.length - 1, 6)]; o.aimX = p[0] * C + (p[0] * C - m.x) * 3; o.aimY = p[1] * C + (p[1] * C - m.y) * 3; o.fire = true; }   // 進めない間は、行く先の壁を撃つ（壊せる区画）
+    if (K && o.mx && (m.vx - (w.refVx || 0)) * o.mx < -5) o.fire = false;   // 反動で、行く向きと逆へ流されている間は撃たない
+    return o; }; drive.n = () => K ? K.n : ''; return drive; }
+function run(id, way) { const w = play(id, GOAL[id] && { gear: GEAR }), T = GM.STAGES[id], K = GOAL[id], drive = pilot(w, WAY[way] || WAY.右, K && K()), full = w.m.hpMax * 1000; w.m.hp = full; if (w.m.wv && w.m.wv.lv && +id.slice(2) >= 4) w.m.wv.lv[0] = 3;   /* ヴァルケンの場面 4 からは、バルカンを育て切って来たとする（拾える P はそこまでに足りる） */ let f = 0, err = '', end = ''; const at = [];
+  const A = w.m.wv || {}, res = Object.keys(A.ws || {}).map(k => [A.ws[k], A.ws[k].res ? 'res' : 'mag']), ammo = (A.n && A.n.length ? Array.from(A.n).map((v, i) => [A.n, i]) : res).concat('ms' in A ? [[A, 'ms']] : []).map(([o, k]) => [o, k, o[k]]);   // 弾の残り（レイノスは n、レイノス2 は予備 res か、予備の無い武器は mag、ヴァルケンは ms）
+  try { for (; f < LIM; f++) { const m = w.m; frame(w, drive()); if (m.hp > 0) m.hp = full; for (const [o, k, v] of ammo) o[k] = v; if (!isFinite(m.x + m.y + m.th)) { end = '位置が数でない'; break; } if (f % 1800 === 0) at.push(w.st.mx ? Math.round(w.st.mx(m.x)) + ',' + Math.round(w.st.my(m.y)) + (drive.n ? '#' + drive.n() : '') : '');
     const r = GM.after(w); if (r) { end = r.to ? '次へ ' + r.to : '失敗（' + w.over.why + '）'; break; } if (T.end(w) && w.over && w.over.t > 300) { end = '終わり'; break; } } } catch (e) { end = '例外'; err = String(e.stack).split('\n').slice(0, 3).join(' / '); }
   return [end && !/^失敗|^位置|^例外/.test(end), `| ${id} | ${way} | ${end || '上限'} | ${f} | ${(w.hurtSum / w.m.hpMax).toFixed(1)} | ${end ? '' : at.join(' ')} ${err} |`]; }
 console.log('| 面 | 向き | 終わり方 | f | 回 | 止まった面の道のり（30 秒ごとの位置 m） |\n|---|---|---|---|---|---|');
-const ids = process.argv[2] ? process.argv[2].split(',') : Object.keys(GM.STAGES).filter(n => GM.STAGES[n].game && GM.STAGES[n].has !== false && !GM.STAGES[n].test); for (const id of ids) { const out = []; for (const way in WAY) { const [ok, row] = run(id, way); if (ok) { out.length = 0; out.push(row); break; } out.push(row); } console.log(out.join('\n')); }   // 進めた向きがあればその行だけ、無ければ 4 つとも出す
+const ids = process.argv[2] ? process.argv[2].split(',') : Object.keys(GM.STAGES).filter(n => GM.STAGES[n].game && GM.STAGES[n].has !== false && !GM.STAGES[n].test); for (const id of ids) { const out = []; for (const way of GOAL[id] ? ['目的'] : Object.keys(WAY)) { const [ok, row] = run(id, way); if (ok) { out.length = 0; out.push(row); break; } out.push(row); } console.log(out.join('\n')); }   // 進めた向きがあればその行だけ、無ければ 4 つとも出す
