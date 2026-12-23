@@ -225,11 +225,11 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
 { const { w, s } = mk(21), m = w.m, em = { feet: [{ st: 'ST' }], vy: 0, vx: 0 }, at = (L, ph, kick, pt = 5) => { const e = { ph, pt, d7: 1 }; T.legs(s, e, em, m, 'walk', () => {}, L, kick); return e.ph + ' ' + e.pt; }, G = T.L2LEG;
   const got = [at(G.hv, 'walk', true), at(G.r1, 'walk', true), at(G.w4, 'slide', false, 1), at(G.r1, 'slide', false, 1)].join('・');
   say(got === 'jset 19・jset 8・stop 11・stop 11', '別種と強い機体の足の段：強い機体・R1 の構え、別種・R1 の止まりぎわ ' + got + '（原作 19・8・11・11 f。〔試作 313〕別種の ＋5 は走りながら跳ぶ構えだった。検証 236.1）'); }
-// 35. 跳ぶ上がる長さ（検証 235・236。試作 313）：縦の初速 (乱数 & m)＋a から毎 f 3/16 で ＋1 px／f まで。R1 は立って・走りながら 22〜38 f、強い機体は立って 0〜38・走りながら 0〜27 f。強い機体も走る間に跳ぶ
-{ const { w, s } = mk(21), m = w.m, em = { feet: [{ st: 'ST' }], vy: 0, vx: 0 }, G = T.L2LEG, span = (L, ph) => { let lo = 1e9, hi = -1; for (let i = 0; i < 400; i++) { const e = { ph, pt: 1, d7: 1 }; T.legs(s, e, em, m, 'walk', () => {}, L); lo = Math.min(lo, e.pt); hi = Math.max(hi, e.pt); } return lo + '〜' + hi; };
+// 35. 跳ぶ高さ（検証 235・236・431.1。〔試作 471〕前は上がる長さ f を見ていた）：縦の初速 v ＝ (乱数 & m)＋a、上がる高さ v² ÷ (2×3/16) ＋ v ÷ 2 px。R1 は立って・走りながら 3〜6 px／f ＝ 26・45・69・99 px、強い機体は立って 0〜6・走りながら 0〜4（0 は跳ばずに落ちる段へ）。強い機体も走る間に跳ぶ
+{ const { w, s } = mk(21), m = w.m, em = { feet: [{ st: 'ST' }], vy: 0, vx: 0 }, G = T.L2LEG, span = (L, ph) => { const got = new Set(); for (let i = 0; i < 400; i++) { const e = { ph, pt: 1, d7: 1 }; T.legs(s, e, em, m, 'walk', () => {}, L); got.add(Math.round((e.rise || 0) / S.PXM)); } return [...got].sort((a, b) => a - b).join(','); };
   let rj = 0; for (let i = 0; i < 3000; i++) { const e = { ph: 'run', pt: 99, d7: 1 }; T.legs(s, e, em, m, 'run', () => {}, G.hv); if (e.ph === 'rset') rj++; }
   const got = [span(G.r1, 'jset'), span(G.r1, 'rset'), span(G.hv, 'jset'), span(G.hv, 'rset')].join('・');
-  say(got === '22〜38・22〜38・0〜38・0〜27' && rj > 5 && rj < 60, '跳ぶ上がる長さ：R1 立って・走りながら、強い機体 立って・走りながら ' + got + ' f、強い機体が 3000 拍の走りで跳んだ ' + rj + ' 回（原作 22〜38・22〜38・0〜38・0〜27、1/128）'); }
+  say(got === '26,45,69,99・26,45,69,99・0,3,12,26,45,69,99・0,3,12,26,45' && rj > 5 && rj < 60, '跳ぶ高さ：R1 立って・走りながら、強い機体 立って・走りながら ' + got + ' px、強い機体が 3000 拍の走りで跳んだ ' + rj + ' 回（原作 1/128）'); }
 // 36. 人型の滑りの速め方は行ごと（検証 242。試作 314）：R26 1/16、R32 2/16、試合 1 人目 1/16、5 人目 3/16（1/16 px／f² の何個分）
 { const H = T.HUM, got = ['r26', 'r32', 'd1', 'd3', 'd4', 'd5'].map(k => H[k].dash.a * 16).join('・');
   say(got === '1・2・1・1・1・3', '人型の滑りの速め方：R26・R32・試合 1・3・4・5 人目 ' + got + '/16（原作 R26 1・R32 2・試合 1／4 人目 1・5 人目 3）'); }

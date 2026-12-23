@@ -302,10 +302,14 @@ const VS = (function () {
     //  左へ動いている間だけ止まる所の方を押す。速さが 0 以上になったら押すのをやめ、そのあとはずっと立ったまま（e.halt）。原作はここで速さも 0 にするが、試作は機体が自分で止まる（押さないときのブレーキ）
     0x6C: (w, e, em) => { const s = w.st; if (e.halt || em.vx >= 0) { e.halt = 1; return { mx: 0, jump: false }; } return { mx: s.X(s.camL + e.stopX) >= em.x ? 1 : -1, jump: false }; },
     0x38: (w, e, em) => { if (!e.d7) e.d7 = -1; if (em.x - e.home < -48 * PX) e.d7 = 1; else if (em.x - e.home >= 48 * PX) e.d7 = -1; return { mx: e.d7, jump: false }; },
-    0x30: (w, e, em) => { const s = w.st, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - em.x) / PX; return A.flyPad(em, { mx: e.age < 72 ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, jump: e.age >= 72 && s.my(em.y) >= 249 }); } };
+    // 種類 30（場面 7 の中ボス）：縦 LIFT30.row より下では跳ぶ。宙ではいつも持ち上げ low が効き、跳ぶを押す間は、上向きが up px／f 以下なら全部の力で噴く（$82:B2DF・B347。検証 115.2・431.2。プ＋実）。〔訂正 試作 471〕前は宙で噴くだけで、床から脚で跳ばなかった
+    0x30: (w, e, em) => { const s = w.st, Q = LIFT30, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - em.x) / PX, mx = e.age < 72 ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, up = e.age >= 72 && s.my(em.y) >= Q.row;
+      if (!A.inAir(em)) return { mx, jump: up }; const full = up && em.vy <= Q.up * A.airK(S7.g, PX) * VPF;
+      return { mx: full ? mx : 0, jump: true, throttle: full ? 1 : Q.low }; } };   // 横へ傾けるのは全部の力で噴く間だけ（持ち上げだけの力は弱く、傾いたまま降りると立てない）【案】
+  const LIFT30 = { row: 249, up: 2, low: 0x0800 / 0x3000 };
   const GUN30 = { pivot: [28, 23], a0: 0xA0, range: [0x40, 0xC0], at: [64, 96], r: 48, v: 3 };
   const V12 = { low: 40, hold: 63, half: 1 / 2, dmg: 8 };
-  for (const k of [0x32, 0x36, 0x12, 0x66, 0x68]) P7[k].land = A.VLAND;   // 着くたびに 32 f 止まる（検証 359.1。プ＋実。試作 384）。64・6C・30 の組は持たない。場面 5・6 の敵の段 $D3C1 は長さが分からない【未】
+  for (const k of [0x32, 0x36, 0x12, 0x66, 0x68, 0x30]) P7[k].land = A.VLAND;   // 着くたびに 32 f 止まる（検証 359.1。プ＋実。試作 384）。64・6C の組は持たない。30 は組に無いが、実機で着いてから跳ぶまで 31〜32 f（検証 431.2。実）。場面 5・6 の敵の段 $D3C1 は長さが分からない【未】
   const VAI = { b14: 10, f5: 31, back: 48, dy: 32, mid: [80, 176], stop: [96, 128], v6C: -2, lead64: 256, to64: -80, hy64: 184, half64: 16 };   // 上の P7[0x36]・[102]・[104]・[108] と種類 64 の値（検証 13 章。f5：数え ＋12 の下 5 ビット、back：66 の背中の側の間、dy・mid：68 の跳ぶ縦の差と歩く画面の横、stop：6C の止まる所（96＋乱数 0〜127）、v6C：6C の出る速さ px／f、lead64・to64・hy64・half64：64 の始めの f と、その間の目標の画面の横、寄せる高さ ＋34、体の半分の高さ ＋10）   // 上の P7[0x12]（場面 10 の種類 12）。dmg：弾の傷（種類 10 は 10。検証 12.2）
   // 配置の 52（0x34）の飛ぶ機体（ひな形 $83:A004、処理 $82:B7E3。検証 113.2。プ＋実）：横 vx px／f 一定、重力なし。自機より左にいる間、every f おきに爆弾を n 発（出る所は横 at、縦 down px 下）。落とし終えると上へ up px／f² で去る。
   //  爆弾：耐久 hp＝傷、出た f から重力 S7.g で落ちる。〔訂正〕前の「16 f 止まってから落ちる」（＋12 は絵を替える数え）・間 28 f・出る所 ＋22・＋10・−2。爆弾は撃ち落とせない：自機の弾は通りぬける（検証 116・194。試作も自機にだけ当たる物 w.shots なので自機の弾は当たらない）

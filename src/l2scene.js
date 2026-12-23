@@ -154,13 +154,17 @@
   const LEG_NEXT = { jset: 'jup', jup: 'fall', rset: 'rup', rup: 'rfall', run: 'slide', slide: 'stop' };   // slide の長さは、走り終えた時の速さを原作の減速 slow で割った f〔設計の見直し 81〕前は体が止まるまで待っていて、本物の摩擦では 91〜188 f（原作 40 f まで）かかり、撃つ割合が原作の半分になっていた。体は段が進んだあとも物理のブレーキで止まり続ける（入力 0）
   //  legPick：次の歩く・走るを選ぶ。legs：1 拍進めて入力を返す。first は始めの段（'walk'・'run'）、done は歩く・走る・跳ぶを終えたとき（無ければ legPick）、L は種類の行、kick はこの拍に跳ぶ（撃たれた反応）
   const legPick = (s, e, em, m) => { const L = LEG1, Bt = () => Math.floor(rnd(s) * 256); e.d7 = m.x > em.x ? 1 : -1; e.alt = !e.alt; if (e.alt) { e.ph = 'run'; e.pt = (Bt() & L.run[0]) + L.run[1]; } else { e.ph = 'walk'; e.pt = ((Bt() & L.walk[0]) + 1) * L.walk[1]; } };
-  function legs(s, e, em, m, first, done, L = L2LEG.r1, kick = false) { const up = q => Math.max(0, Math.ceil((1 - ((Math.floor(rnd(s) * 256) & q[0]) + q[1])) / L.rise)), go = (ph, T) => { e.ph = ph; e.pt = T; }, end = done || (() => legPick(s, e, em, m));
+  //  跳ぶ段 jup・rup：縦の初速 v ＝ −((乱数 & q[0]) ＋ q[1]) px／f から出る高さ（v² ÷ (2×重さ rise) ＋ v ÷ 2）を脚の跳びに渡す（step の入力 rise）。噴かない。v が 0 以下なら跳ばずに落ちる段へ。JUP：足が離れるまで待つ長さの限り f（天井などで跳べない時）【案】
+  //   〔訂正 試作 471〕前は上がる長さだけ跳ぶを押し続けて噴いていて、高さが 62〜67 px にそろっていた（原作 26・45・69・99 px。検証 431.1。実）
+  const JUP = 60;
+  function legs(s, e, em, m, first, done, L = L2LEG.r1, kick = false) { const leap = q => { const v = -((Math.floor(rnd(s) * 256) & q[0]) + q[1]); e.rise = Math.max(0, (v * v / 2 / L.rise + v / 2) * PX * Math.sign(v)); return e.rise ? JUP : 0; }, go = (ph, T) => { e.ph = ph; e.pt = T; }, end = done || (() => legPick(s, e, em, m));
     if (!e.ph) { e.alt = first === 'walk'; legPick(s, e, em, m); }
-    else if (--e.pt <= 0 && e.ph !== 'fall' && e.ph !== 'rfall') { const n = LEG_NEXT[e.ph]; if (n) go(n, n === 'jup' ? up(L.jv) : n === 'rup' ? up(L.rv) : n === 'slide' ? Math.ceil(Math.abs(em.vx) / VPF / L.slow) : L[n] || 1); else end(); }
+    else if (--e.pt <= 0 && e.ph !== 'fall' && e.ph !== 'rfall') { const n = LEG_NEXT[e.ph]; if (n) go(n, n === 'jup' ? leap(L.jv) : n === 'rup' ? leap(L.rv) : n === 'slide' ? Math.ceil(Math.abs(em.vx) / VPF / L.slow) : L[n] || 1); else end(); }
+    if ((e.ph === 'jup' || e.ph === 'rup') && A.inAir(em)) e.pt = em.vy > -A.airK(L.rise, PX) * VPF ? 2 : 1;   // 宙に出たら、縦が下向き 1 px／f になるまで（重さ L.rise の空の時間 κ。sim.js の airK）
     if (e.ph === 'walk' && (rnd(s) < L.jump || kick)) go('jset', L.jset); else if (e.ph === 'run' && rnd(s) < L.jump) { e.rr = e.pt; go('rset', L.rset); }   // rr：走りの残り（跳んだあとに戻る）
     const air = e.ph === 'fall' || e.ph === 'rfall', ground = em.feet.some(f => f.st === 'ST' || f.st === 'RL'); if (air) e.fv = Math.max(e.fv || 0, -em.vy);
     if (air && e.pt <= 0 && ground) { const hard = e.fv >= L.hard * VPF; if (e.ph === 'rfall' && !hard) go('run', e.rr); else go('land', L.land[hard ? 1 : 0]); e.fv = 0; }   // 着いた時の縦の速さ（落ちる間のいちばん速い下向き）で強い着地。走りながら跳んで hard をこえなければ走りへ戻る
-    return A.flyPad(em, { mx: e.ph === 'land' || e.ph === 'jset' || e.ph === 'shoot' || e.ph === 'slide' || e.ph === 'stop' ? 0 : e.d7, dash: e.ph === 'run' || e.ph === 'rset' || e.ph === 'rup' || e.ph === 'rfall', jump: e.ph === 'jup' || e.ph === 'rup' }); }   // 上がる段の間は噴く：原作の初速（−3〜−6 px/f）ごとの高さ 24〜96 px は、強さが 1 つの脚だけでは出せない【案】
+    return { mx: e.ph === 'land' || e.ph === 'jset' || e.ph === 'shoot' || e.ph === 'slide' || e.ph === 'stop' ? 0 : e.d7, dash: e.ph === 'run' || e.ph === 'rset' || e.ph === 'rup' || e.ph === 'rfall', jump: e.ph === 'jup' || e.ph === 'rup', rise: e.rise }; }
   const R1B = { every: 8, fwd: 8, mslY: { walk: 34, land: 34, stop: 34, jset: 25, jup: 36, fall: 36, run: 25, rset: 25, rup: 25, rfall: 25, slide: 25 }, hp: 300,
     tab: [[24, 2, 2, 3, 3, 4], [6, 900, 600, 450, 330, 240], [120, 40, 30, 24, 18, 12]] };   // 上の l2w4。列は難しさ 0〜5 で、引くのは列 4・5 だけ（別種は難しさ 4 以上でしか出ない。検証 164。〔試作 294〕前の「24 は使わない【推定】」を外した）
 
