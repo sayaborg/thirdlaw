@@ -412,9 +412,10 @@ const ART = /*ART*/;
   // 地図とは別の割合で動く景色の面：場面の表（ステージ1〜3 は面の表 STAGES）の欄 far（地形の奥）と front（物より手前。レイノス2 の任務 3 の柱）。居る所 → { pic 絵, bands 帯, run 自動の送り, eye 軸の点 }。居る所は面の状態の欄 far、無ければ main。絵は上下左右に繰り返す。
   //  帯 ＝ [画面の始めの行, 横の割合, 足す px, 縦の割合（か折れ線）, 足す px, 横をくり返す長さ]：原作の、行ごとの送りの表と同じ形（tools/make_valken_scenes.py の VFAR）。時計で動く場面は、係が今の帯を面の状態の欄 farAt・frontAt に書く。水の面も空もこの絵の中
   //  軸の点は画面の幅・高さに対する割合（無ければ左上）：その点の地図の px に割合をかけた所が、絵の同じ点に来る。レイノスは tools/make_leynos.py の FAR、レイノス2・ヴァルケンは tools/make_valken_scenes.py の L2FAR・VFAR。絵が無ければ false
-  // 奥の景色の絵が替わる途中（面の状態の欄 farIn ＝ { was 前の居る所, f 始まり, cell 1 ますの [幅, 高さ] px }）：前の絵の上に、新しい絵を 1 f に 1 ますずつ置いた絵を返す。替わり終わっていれば新しい絵そのもの
-  let mixCv = null; const farMix = (tab, im) => { const s = w.st, q = s.farIn; if (!q || !im || !im.width) return im; const [cw, ch] = q.cell, nx = Math.ceil(im.width / cw), n = s.f - q.f + 1, was = IMG['far_' + (tab[q.was] || tab.main).pic]; if (n >= nx * Math.ceil(im.height / ch) || !was || !was.width) return im;
+  // 奥の景色の絵が替わる途中（面の状態の欄 farIn ＝ { was 前の居る所, f 始まり, cell 1 ますの [幅, 高さ] px か len 長さ f }）：前の絵の上に、新しい絵を、cell なら 1 f に 1 ますずつ、len なら len f かけて少しずつ濃く、置いた絵を返す。替わり終わっていれば新しい絵そのもの
+  let mixCv = null; const farMix = (tab, im) => { const s = w.st, q = s.farIn; if (!q || !im || !im.width) return im; const [cw, ch] = q.cell || [im.width, im.height], nx = Math.ceil(im.width / cw), n = s.f - q.f + 1, was = IMG['far_' + (tab[q.was] || tab.main).pic]; if (n >= (q.len || nx * Math.ceil(im.height / ch)) || !was || !was.width) return im;
       const c = (mixCv = paper(mixCv, im.width, im.height)).getContext('2d'); c.clearRect(0, 0, im.width, im.height); for (let y = 0; y < im.height; y += was.height) for (let x = 0; x < im.width; x += was.width) c.drawImage(was, x, y);
+      if (q.len) { c.globalAlpha = n / q.len; c.drawImage(im, 0, 0); c.globalAlpha = 1; return mixCv; }
       for (let i = 0; i < n; i++) { const x = i % nx * cw, y = Math.floor(i / nx) * ch, a = Math.min(cw, im.width - x), b = Math.min(ch, im.height - y); c.clearRect(x, y, a, b); c.drawImage(im, x, y, a, b, x, y, a, b); } return mixCv; };
   function plane(kind, L, T) { const s = w.st, tab = STAGES[stage][kind] || (s.d || {})[kind]; if (!tab) return false; const { pic, bands, run, eye: [px, py] = [0, 0] } = tab[s.far] || tab.main; if (!pic) return true;   // pic の無い居る所：奥の面の無い所（黒。シャトルの発射場）
       const im = kind === 'far' ? farMix(tab, IMG['far_' + pic]) : IMG['far_' + pic], B = s[kind + 'At'] || bands; if (!im || !im.width) return false;
@@ -428,11 +429,15 @@ const ART = /*ART*/;
   // 地図の絵 1 つの道（3 作品で共通。試作 443）：画面の大きさの別の紙に、地図の px のまま put(紙, 左, 上, 右, 下, 絵の引き方) で描き、書きかわったます（field.js の patch。s.patches の順に、そのあと今だけの分 now）を
   //  抜いてから書きかえ後の絵を置き、まとめて画面へ写す。抜けたままの所は、奥の景色が見える（原作と同じ）
   //  物より手前に出る所（木・金網・岩の縁。試作 449、検証 411 章）：型紙 pri_<絵の名前> があれば、同じ put で型紙を並べ、出来上がった地図の絵を抜いて別の紙 front.cv に取っておく。物を描いたあとに frontPut で重ねる。書きかわったますは型紙からも抜く（いつも物の後ろ）
+  // 地図の絵の色を n 段（32 段階）黒へ寄せる（面の状態の欄 shade）：裏返して足して裏返す＝引き算（0 で止まる）。透明な所はそのまま
+  let dimCv = null; const dim = (cv, n) => { const W = cv.width, H = cv.height, q = (dimCv = paper(dimCv, W, H)).getContext('2d'), c = cv.getContext('2d'), fill = (op, v) => { c.globalCompositeOperation = op; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(0, 0, W, H); };
+    q.clearRect(0, 0, W, H); q.drawImage(cv, 0, 0); fill('difference', 255); fill('lighter', 8 * n); fill('difference', 255); c.globalCompositeOperation = 'destination-in'; c.drawImage(dimCv, 0, 0); c.globalCompositeOperation = 'source-over'; };
   let mapCv = null, mapAt = null, frontCv = null, front = null; const picOf = k => IMG[k];
   function mapDraw(L, T, put, now = []) { const X0 = Math.floor(L), Y0 = Math.floor(T), W = Math.ceil(VW) + 1, H = Math.ceil(VH) + 1, at = mapAt = [Math.round((X0 - L) * Z), Math.round((Y0 - T) * Z), W * Z, H * Z];
     const c = (mapCv = paper(mapCv, W, H)).getContext('2d'), ps = [...w.st.patches, ...now].filter(p => p.cells.some(q => q[2] > X0 && q[0] < X0 + W && q[3] > Y0 && q[1] < Y0 + H)), cut = (c, p) => { for (const [x0, y0, x1, y1] of p.cells) c.clearRect(x0 - X0, y0 - Y0, x1 - x0, y1 - y0); };
     put(c, X0, Y0, X0 + W, Y0 + H, picOf);
     for (const p of ps) { cut(c, p); const im = p.pic && IMG[p.pic]; if (im && im.width) { if (p.sx === undefined) c.drawImage(im, p.at[0] - X0, p.at[1] - Y0); else c.drawImage(im, p.sx, 0, 16, 16, p.at[0] - X0, p.at[1] - Y0, 16, 16); } }
+    if (w.st.shade) dim(mapCv, w.st.shade);
     g.drawImage(mapCv, ...at);
     let any = false; const f = (frontCv = paper(frontCv, W, H)).getContext('2d'); put(f, X0, Y0, X0 + W, Y0 + H, k => { const im = IMG['pri_' + k]; any = any || !!im; return im; }); if (!any) return;
     for (const p of ps) cut(f, p); f.globalCompositeOperation = 'source-in'; f.drawImage(mapCv, 0, 0); front = { cv: frontCv, at }; }
@@ -543,6 +548,11 @@ const ART = /*ART*/;
       leynos: { pre: 'ly', hip: [17, 18.5], knee: [19, 23.5], ank: [16, 29], r1: 0.3805, r2: -0.4993, com: [15, 10], sc: 0.19 / PX }, // レイノス自機：順関節。絵の 1 px ＝ 19 cm なので、画面では 19÷14 倍で描く
       walker: { pre: 'e1a', hip: [8.5, 11.5], knee: [2.5, 20.5], ank: [12.5, 28], r1: -0.5880, r2: 0.9273, com: [17, 16], over: ['e1ashield', 25, 11] }, // 盾は胴体に固定、手前の脚より前
     };
+    // レイノス2 の自機 8 機（試作 523。絵と置き場は romtools/leynos2_body_art.py。実）：立ち姿の絵の置き場はどの機体も同じ。奥の脚・（盾）・上半身・手前の脚・武器・腕の順。
+    //  sc【案】：絵の脚（股関節 → 膝 → 足首）の長さが、物理の脚（ヴァルケンの寸法）と同じになる大きさ（1 px ＝ 0.165 m）。全高は 6.4 m になる（ヴァルケンは 6.0 m）
+    //  arm：elb 腕の絵の中の肘、gun 武器の絵の中の肘の位置、back 盾を構える間、手前の腕を引く px。shield：重ねる絵 [名前, 重心の位置（その絵の左上から）]
+    for (const n in L2BODY) MECH_ART['l2b' + n] = { pre: 'l2b' + n, hip: [16, 12], knee: [20.5, 18], ank: [15, 24.5], r1: 0.6435, r2: -0.7023, com: [20, 20.4], sc: 0.165 / PX,
+      arm: { elb: [5.5, 15.5], gun: [11.5, 13.5], back: 12 }, shield: [['l2b' + n + 'armf', -1, 14.4], ['l2plate', -9, 18.4]] };
     const drawSuit = en => {
       const A = MECH_ART[en.type], em = en.w.m, EP = em.P, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
       const leg = (ft, far, side) => {
@@ -551,7 +561,11 @@ const ART = /*ART*/;
         if (showJ) { PL(ax(hj[0] + dz), ay(hj[1]), ax(kx + dz), ay(ky), far ? '#7a5fa8' : '#d7a8ff', 1); PL(ax(kx + dz), ay(ky), ax(ax_ + dz), ay(ay_), far ? '#7a5fa8' : '#d7a8ff', 1); }
       };
       const ord = f2 > 0 ? [1, 0] : [0, 1];
+      const put = (k, x, y, a, px, py) => { const im = IMG[k]; if (im && im.width) spr(im, x, y, a, px, py, mir, A.sc || 1); };
+      if (A.shield && em.shield) for (const [k, px, py] of A.shield) put(k, em.x, em.y, em.th * f2, px, py);
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
+      if (A.arm) { const held = kitOf(em).held, gun = held && held(em.wv), [ex, ey] = A.arm.elb, aim = f2 > 0 ? em.aim : Math.PI - em.aim, x = fr2.elb[0] - ((em.shield ? A.arm.back : 0) + 2) * A.sc * PX * f2;   // 肘から先と武器は照準の向き、肩は肘の上（反動で後ろへ振れる）
+        if (gun) put('l2gun_' + gun, x, fr2.elb[1], aim, ...A.arm.gun); put(A.pre + 'armB', x, fr2.elb[1], aim, ex, ey); put(A.pre + 'armA', x, fr2.elb[1], Math.atan2((fr2.elb[0] - fr2.sho[0]) * f2, fr2.sho[1] - fr2.elb[1]), ex, ey); }
       if (A.over && (em !== w.m || em.shield)) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };
     // 傷を受けたあと、背景だけに赤を足す（表 LOOK の red。ここまでに描いたのは背景と地形。手前の地形にも同じだけ足す）

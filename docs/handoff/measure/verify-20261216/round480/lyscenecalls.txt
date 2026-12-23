@@ -1,0 +1,60 @@
+0A48 8 ['EE8E', 'EEFA', 'F0C2', 'F114'] 文書○ src×
+0AAE 1 ['F210'] 文書○ src○
+87C0 10 ['EBC4', 'EC56', 'ECF8', 'EDA2'] 文書× src×
+88CE 3 ['EE5E', 'F096', 'F1DE'] 文書× src×
+8AF8 21 ['EBCA', 'EBD0', 'EC5C', 'EC62'] 文書× src×
+8C64 8 ['EBFE', 'ECA0', 'ED3C', 'EDB2'] 文書× src×
+97F4 11 ['EBE2', 'EC84', 'ED24', 'EDD2'] 文書× src×
+980E 6 ['EBE6', 'EC88', 'EF9C', 'F03E'] 文書× src×
+A132 1 ['ED28'] 文書○ src○
+A198 1 ['EDD6'] 文書○ src○
+A200 1 ['EEE8'] 文書○ src×
+A24C 2 ['F102', 'F322'] 文書○ src×
+AB06 1 ['F10C'] 文書○ src×
+ABE6 1 ['EBEE'] 文書○ src○
+ACF0 2 ['F198', 'F274'] 文書○ src○
+AD0E 2 ['EC8C', 'F042'] 文書○ src○
+AD94 1 ['EFB2'] 文書○ src○
+AEDE 1 ['EC94'] 文書○ src○
+AF30 1 ['ED2C'] 文書○ src○
+AFA8 1 ['EDDA'] 文書○ src×
+AFCA 1 ['EC90'] 文書○ src×
+C952 1 ['EBF2'] 文書○ src×
+C9A6 1 ['ED30'] 文書○ src○
+C9FA 1 ['EBEA'] 文書○ src×
+CA08 1 ['EEEC'] 文書○ src×
+CCD2 1 ['F058'] 文書○ src○
+CE22 1 ['F218'] 文書○ src○
+D9A2 1 ['EC14'] 文書○ src×
+D9B8 1 ['ECB6'] 文書○ src×
+EA1A 4 ['EB0E', 'EB1A', 'EB2A', 'EB3A'] 文書× src×
+EA42 1 ['EC18'] 文書○ src×
+EA4A 1 ['ECBA'] 文書○ src×
+EA56 1 ['ED58'] 文書○ src×
+EA92 3 ['EDF8', 'EDFC', 'EE0C'] 文書○ src×
+EAC2 1 ['EF06'] 文書○ src×
+EACE 1 ['EFC4'] 文書○ src×
+EADA 1 ['F068'] 文書○ src×
+EAF6 1 ['F12C'] 文書○ src×
+EAFE 1 ['F1C8'] 文書○ src×
+F57E 1 ['F0C6'] 文書○ src×
+F908 3 ['EB06', 'EB1E', 'EB2E'] 文書○ src×
+FB02 8 ['EBD8', 'EC6A', 'ED0C', 'EDBA'] 文書○ src×
+FF2E 1 ['EB0A'] 文書○ src×
+FFB6 1 ['EB16'] 文書× src×
+FFC0 1 ['EB26'] 文書○ src○
+FFCA 1 ['EB36'] 文書○ src×
+1002C 1 ['EB42'] 文書× src×
+101CE 2 ['EB46', 'EB88'] 文書× src×
+10216 9 ['EB90', 'EBF6', 'EC98', 'ED34'] 文書× src×
+1036C 8 ['EBA4', 'EC3C', 'ECDE', 'ED88'] 文書○ src×
+10A5A 3 ['EC0C', 'ECAE', 'ED4A'] 文書× src×
+10A6E 4 ['EDEA', 'F064', 'F1C4', 'F29A'] 文書× src×
+10B06 2 ['EB02', 'EB12'] 文書× src×
+10B0C 1 ['EB22'] 文書× src×
+10B26 1 ['EB32'] 文書× src×
+10B7A 1 ['EB3E'] 文書× src×
+1346A 8 ['EBFA', 'EC9C', 'ED38', 'EDE2'] 文書○ src○
+13F5E 2 ['EB54', 'EB8C'] 文書× src×
+148FA 11 ['EC10', 'ECB2', 'ED4E', 'EDF4'] 文書× src×
+164E6 11 ['EC08', 'ECAA', 'ED46', 'EDE6'] 文書× src×

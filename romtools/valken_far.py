@@ -33,9 +33,9 @@ def seen(e, r):
         sky[y] = (pic[y, :, 3] == 0) & (fore[(y + r0['v'] + 1) % fore.shape[0], (np.arange(256) + r0['h']) % fore.shape[1], 3] == 0)
     return img, pic, sky, np.array(e.img().convert('RGB')), bs
 
-def sky_rows(count, n):
+def sky_rows(count, n, least=40):
     """行ごとの空の色：いちばん多い色を、上下 4 行との中央の値にならす（体力の表示の線を落とす）。画面の上 8 行は映らないので使わない"""
-    rows = {y: c.most_common(1)[0][0] for y, c in count.items() if sum(c.values()) > 40}
+    rows = {y: c.most_common(1)[0][0] for y, c in count.items() if sum(c.values()) > least}
     if not rows: return np.zeros((n, 3), np.uint8)
     near = lambda y: [rows[k] for k in sorted(rows, key=lambda k: abs(k - y))[:9]]
     return np.array([np.median(np.array(near(y)), axis=0) if y in rows else near(y)[0] for y in range(n)], np.uint8)
@@ -79,6 +79,18 @@ def still(e):
         if rock: pic[rock[0]:] = Counter(map(tuple, pic[rock[0] - 1])).most_common(1)[0][0]   # 岩の後ろは、すぐ上の行の色（山のすその暗い緑。実機の岩の上と同じ）
         print(name, '帯', bs); save(name, pic, sky_rows(count, 224))   # 画面の行にそろえる（場面 4 は 3 行ずれている）
 
+def dusk(e):
+    """場面 7 の空が昼から夕焼けに替わる途中の、奥の景色 4 枚 07d1〜07d4（検証 112.2・113.4、試作 525。プ＋実）。画面の横が 2432 に届くと（$82:B6B8）、色の組 5 と空の行ごとの色が 3 段で寄っていく：32 か 34 f おき × 13、33 f おき × 16、41 f おき × 24。
+    撮る f（始まってから）は、段の終わりの 431・959 と、3 段目のまん中と終わりの 1450・1960。自機が傷を受けて画面が赤い間（$196A）は使わない。上の 24 行は、耐久と武器の表示の無い右の端だけを見る"""
+    load(e, 'st_sc07_dusk'); t0 = None; at = dict(zip((431, 959, 1450, 1960), ('07d1', '07d2', '07d3', '07d4'))); t = 0
+    while at:
+        r = ram(e); W(e, 0x14D4, 256)
+        if t0 is None and U(r, 0x19CC) >= 0x980: t0 = t
+        k = min(at)
+        if t0 is not None and t - t0 >= k and not U(r, 0x196A):
+            img, _, sky, s, bs = seen(e, r); sky[:24, :244] = False; count = {y: Counter(map(tuple, s[y][sky[y]])) for y in range(8, 224)}; save(at.pop(k), np.roll(img, -S(bs[0][2]) - 1, 0)[:224, :512].copy(), sky_rows(count, 224, 8))
+        e.step(['RIGHT'] if t < 40 else []); t += 1
+
 def walk(e, runs, frames, parts, kill=None, late=0, fill=False):
     """面の絵が動く場面：動かしながら、画面に見えた所を面の座標へ貼り集める。parts：[名前, 上の端の行, 行の数（1 周り）, 幅, その絵を使う時か（主記憶 → bool）, 左の端の列]。late：始めの暗い f を飛ばす。runs：[状態ファイル, 押すキー] の一覧（順に貼り足す）。kill：この f から、硬い物の耐久力を尽きさせる（面を先へ進めるため）"""
     pics = {q[0]: [np.zeros((q[2], q[3], 4), np.uint8), {y: Counter() for y in range(q[2])}] for q in parts}; near = {q[0]: np.zeros((q[2], q[3]), bool) for q in parts}   # near：画面に見えた所
@@ -105,6 +117,7 @@ if __name__ == '__main__':
     e = emu.Emu('v'); only = sys.argv[1:]
     if not only or 'ship' in only: ship(e)
     if not only or 'still' in only: still(e)
+    if not only or 'dusk' in only: dusk(e)
     if not only or '14' in only: walk(e, [('st_sc14_play', ['UP', 'B', 'RIGHT']), ('st_sc14_play', ['UP', 'B', 'LEFT'])], 1190, [['14', 0, 384, 320, lambda r: r[0x19D0] == 14, -1]], 300)   # 議事堂の広間（場面 15 も同じ絵）
     # ステージ2（小惑星と星。横 1/32・縦は止まる。進みながら面の絵を書き足す）と場面 10（洞窟の奥。横 1/16・縦 1/4。下の端まで 310 行）。検証 410 章
     if not only or '01' in only: walk(e, [(q, ['RIGHT']) for q in ('st_stage2', 'st_stage2_fly', 'st_s2_k28', 'st_s2_gate', 'st_s2_inside', 'st_s2_right_top')], 120, [['01', 0, 224, 624, lambda r: r[0x19D0] == 1, 0]])

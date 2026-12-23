@@ -1,0 +1,14 @@
+l:4 lyboss f 40 {"3":1}
+l:4 lyfall f 960 {"1":4,"7":1}
+l:4 lyhome f 4 {"3":2}
+l:4 lyp_fence f 840 {"1":204}
+l:4 lyp_turB f 2316 {"1":18}
+l:4 lyrock f 6 {"7":3}
+l:6 lymech f 80 {"4":1}
+l:6 lyp_fence f 640 {"1":77}
+l:6 lyp_turA f 720 {"1":9}
+l:6 lyp_turB f 2320 {"1":10}
+l:7 lydrift f 3872 {"1":1}
+l:7 lyp_mine f 236 {"3":2,"5":26}
+l:8 lyp_fence f 360 {"1":86}
+傷の無い種類 l:1 lyship 段0・l:1 lysuit・l:1 lyfly・l:1 lywalk・l:2 lyfly・l:2 lysuit・l:2 lylob・l:2 lywalk・l:3 lyboss・l:3 lyzg・l:3 lydrift・l:4 lyp_turC・l:4 lyp_turD・l:4 lylower 段0・l:4 lylower 段1・l:4 lysuit・l:4 lyfloat・l:4 lylower 段2・l:4 lyp_turA・l:6 lyboss・l:6 lysuit・l:6 lyfloat・l:6 lyfly・l:6 lyp_turD・l:6 lyp_turR・l:6 lylob・l:6 lyhop 段0・l:6 lyp_pop・l:6 lyp_pop 段1・l:6 lyp_pop 段2・l:6 lyp_pop 段3・l:7 lyp_turR・l:7 lyp_target・l:8 lyzg・l:8 lycruE・l:8 lyrival・l:8 lyp_turB・l:8 lyp_turA

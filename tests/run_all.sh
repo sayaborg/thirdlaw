@@ -132,6 +132,7 @@ need vscenes; echo "== ヴァルケン 場面 16 の 7A・78、場面 10 の 60�
 echo "== ヴァルケン ステージ1 の時間で円盤を出す仕掛け（解析 84 の 11 章）"; node valken_saucer.js
 need vscenes; echo "== ヴァルケン 場面 12 の機体の考える処理（検証 13 章。試作 231）"; node valken_pilots.js
 need vscenes; echo "== 全部の面を動かす（例外なし）"; node vscene_smoke.js
+need vscenes; echo "== ヴァルケン 着くまで弾が当たらない敵（場面 7・8・11）"; node valken_afar.js
 need vscenes stage3data; echo "== 物の向き（絵の返し）"; node facing.js
 need vscenes stage3data; echo "== 倒れた時・撃たれた時の見せ方"; node fell.js
 need leynosdata vscenes stage3data; echo "== 音の番号と、途中で替わる曲（検証 401。試作 439）"; node sounds.js
