@@ -4,7 +4,7 @@
 import json, io, base64
 from PIL import Image
 PICK = {  # 試作での名前: (frames の名前, コマの番号)
-    's2turret': ('scene1/k26', 2), 's2mine': ('scene1/fx_AFD9', 0), 's2mineB': ('scene1/fx_AFD9', 1), 's2e28': ('scene1/k28', 0),
+    's2mineB': ('scene1/fx_AFD9', 1), 's2e28': ('scene1/k28', 0),
 }
 ix = json.load(open('assets/original/frames/index.json')); art = json.load(open('assets/original/art.json')); meta = {}
 for name, (lab, i) in PICK.items():

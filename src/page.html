@@ -487,9 +487,9 @@ const ART = /*ART*/;
     g.drawImage(im, k * a[0], 0, a[0], a[1], -a[2], -a[3], a[0], a[1]); g.restore(); return true;
   }
   // 弾の絵（romtools/valken_shots.py・leynos_shots.py・leynos2_shot_art.py）：名前は弾の欄 art。無ければ、敵・味方・仕掛けの弾（out）は飛び方 mv、面（v5 など）、作品（l など）の順。味方と自機の弾は、名前に own の付いた絵があればそちら。
-  //  絵は、高さと同じ幅のコマを横に並べた 1 枚（弾が出てから 1 f に 1 コマ）。名前に _dir の付いた絵は、進む向きで選ぶ 16 コマ（下から反時計回り）。_rot の付いた絵は、右向きの絵を進む向きへ回す。弾の点は、コマのまん中の 1 px 上（$82:8121・$1A76）
+  //  絵は、高さと同じ幅のコマを横に並べた 1 枚（弾が出てから 1 f に 1 コマ）。名前に _dir の付いた絵は、向きで選ぶ 16 コマ（下から反時計回り。原作の 16 向きの表と同じ組。32 コマ以上なら、16 コマずつの組を 1 f に 1 組）。_rot の付いた絵は、右向きの絵を進む向きへ回す。弾の点は、コマのまん中の 1 px 上（$82:8121・$1A76）
   const shotPic = (s, part = '') => { for (const n of s.art ? [s.art] : s.out ? [s.mv, stage.replace(':', ''), stage.split(':')[0]] : []) if (n) for (const k of s.own ? [n + 'own', n] : [n]) for (const way of ['', '_dir', '_rot']) { const q = 'vx_shot_' + k + part + way, im = s.own ? skinOf(q) : IMG[q]; if (im && im.width) return { im, way, n }; } return null; };
-  const shotPut = ({ im, way }, x, y, f, mir, v, zoom = 1) => { const h = im.height, n = im.width / h, a = way && Math.atan2(v[1], v[0]), k = way === '_dir' ? (Math.round((a / Math.PI + 0.5) * n / 2) % n + n) % n : Math.floor(f) % n; if (way) mir = null;
+  const shotPut = ({ im, way }, x, y, f, mir, v, zoom = 1) => { const h = im.height, n = im.width / h, a = way && Math.atan2(v[1], v[0]), k = way === '_dir' ? (Math.round((a / Math.PI + 0.5) * 8) & 15) + 16 * (Math.floor(f) % (n / 16)) : Math.floor(f) % n; if (way) mir = null;
     g.save(); g.translate(Math.round(x) * Z, Math.round(y) * Z); if (way === '_rot') g.rotate(-a); if (mir) g.scale(mir[0] ? -1 : 1, mir[1] ? -1 : 1); if (zoom !== 1) g.scale(zoom, zoom);
     g.drawImage(im, k * h, 0, h, h, -h / 2 * Z, (mir && mir[1] ? -h / 2 - 1 : 1 - h / 2) * Z, h * Z, h * Z); g.restore(); };
   // 弾の跡と爆発の雲（試作 425・426）：出た所に残り、絵を 1 回送ると消える絵 puffs（v・a：px／f・px／f²）。
@@ -513,21 +513,13 @@ const ART = /*ART*/;
   // 機体 em の、いま噴いている噴射口の並び [x, y, 炎の向き, 力 N, 強さ 0〜1]（力の反対向き）
   const jetsOf = em => { const L = []; if ((G === 0 || w.fly) && em.thr && !em.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of em.thr) { const F = Math.hypot(q[2], q[3]); if (F >= 1500) L.push([q[0], q[1], Math.atan2(-q[3], -q[2]), F, F / jetRef(em)]); }
     if (em.boost) { const n = frame(em).noz; L.push([n[0], n[1], em.th + em.gim - Math.PI / 2, em.boost * em.P.thrust * em.P.M * G0, +em.boost]); } return L; };
+  const dirPut = (art, x, y, a) => { const p = shotPic({ art }); if (p) shotPut(p, ax(x), ay(y), clockOf(w), null, [Math.cos(a), Math.sin(a)]); };   // 向きのある絵（_dir）1 枚を、向き a（右が 0、反時計回り）で
   const mjetPut = s => { const k = s.tail || s.art, b = MJET[k], p = b && shotPic({ art: inVac() ? 'l2mjetb' : 'l2mjet' }); if (!p) return; const a = shotAng(w, s), cs = Math.cos(a), sn = Math.sin(a); shotPut(p, ax(s.x - cs * b * PX), ay(s.y - sn * b * PX), Math.floor(s.age === undefined ? clockOf(w) : s.age), null, [cs, sn]); };
   const puffsPut = over => { const c = clockOf(w); puffs = puffs.filter(q => q.w === w && c - q.c < q.p.im.width / q.p.im.height && !(q.on && q.on.n >= q.on.B.n)); for (const q of puffs) { if (over !== (lookOf().over || []).includes(q.p.n)) continue; const t = c - q.c; if (t >= 0 && q.on) shotPut(q.p, ax(q.on.x), ay(q.on.y), t); else if (t >= 0) shotPut(q.p, ax(q.x + (q.vx * t + q.ax * t * t / 2) * PX), ay(q.y + (q.vy * t + q.ay * t * t / 2) * PX), t, q.mir, q.v); } };
   // 光の線（レーザー。試作 425）：絵は始めの _in と、そのあと繰り返す _loop（1 f に 1 コマ）。コマは高さ h・幅 (h＋1)／2 で、左の列は銃口より後ろの端の形、最後の 1 列が線の切り口（線の長さへ伸ばす）。絵が無ければ線
   const beamPut = ({ p, art, t }) => { const A0 = IMG['vx_shot_' + art + '_in'], B0 = IMG['vx_shot_' + art + '_loop'], x = ax(p[0]), y = ay(p[1]), dx = ax(p[2]) - x, dy = ay(p[3]) - y; if (!(A0 && A0.width && B0 && B0.width)) return PL(x, y, x + dx, y + dy, 'rgba(120,220,255,0.9)', 2);
     const h = A0.height, W = (h + 1) / 2, n = A0.width / W, im = t < n ? A0 : B0, k = t < n ? Math.max(0, t) : (t - n) % (B0.width / W);
     g.save(); g.translate(x * Z, y * Z); g.rotate(Math.atan2(dy, dx)); g.drawImage(im, k * W, 0, W - 1, h, (1 - W) * Z, -h / 2 * Z, (W - 1) * Z, h * Z); g.drawImage(im, k * W + W - 1, 0, 1, h, -Z / 2, -h / 2 * Z, (Math.hypot(dx, dy) + 0.5) * Z, h * Z);   /* 継ぎ目が見えないように 0.5 px 重ねる */ g.restore(); };
-  // 向きのある絵（砲身・弾など）：コマの向き（ARTMETA の 6 番目、画面の度）と左右・上下の反転の組み合わせから、いちばん近いものを選ぶ（回さない）
-  function SPD(name, x, y, ang) {
-    const a = AM[name]; if (!a || !a[5]) return SP(name, x, y, 0, false, ang);
-    const axis = a[5].some(v => v >= 0) && a[5].every(v => v >= 0 && v < 180), want = -ang * 180 / Math.PI; let best = null;
-    a[5].forEach((d, i) => { for (const [h, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-      let dd = d; if (h) dd = 180 - dd; if (v) dd = -dd; let e = ((want - dd) % 360 + 540) % 360 - 180; if (axis) e = ((e % 180) + 270) % 180 - 90;
-      if (!best || Math.abs(e) < best[0]) best = [Math.abs(e), i, h, v]; } });
-    return SP(name, x, y, best[1], !!best[2], 0, !!best[3]);
-  }
   function drawBg3() { // ステージ3：奥の景色、手前の面、通路のミサイル（原作は遠景の面に描かれ、手前の面より前に出る）
     const s = w.st, L = s.camL, T = s.camT, out = s.sc === 'out'; backdrop(L, T);
     mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => { const q = pic(out ? 's3outBg1' : 's3inBg1'); if (q && q.width) c.drawImage(q, -X0, -Y0); });
@@ -701,7 +693,7 @@ const ART = /*ART*/;
     const layers = (en, ls) => { g.save(); g.translate(Math.round(ax(en.x)) * Z, Math.round(ay(footY(en))) * Z); g.scale(en.face < 0 ? -Z : Z, Z); for (const [n, x, y, a, back, lean] of ls) { const im = lampPic('vx_l2_' + n); if (!im || !im.width) continue; const at = LAYAT[n] || [-im.width / 2, -im.height / 2]; g.save(); g.translate(x, y); if (back) g.scale(-1, 1); g.rotate(a); if (lean) g.transform(1, 0, -lean, 1, 0, 0); g.drawImage(im, ...at); g.restore(); } g.restore(); };
     const wordPut = en => { const p = shotPic({ art: en.pic }), b = enBox(en), [dx, dy] = en.a8 === undefined && en.th ? [Math.cos(en.th), -Math.sin(en.th)] : e7d3(en.a8 || 0, 2); if (p) shotPut(p, ax(en.x), ay(en.y), en.fr || 0, [en.face > 0, 0], [dx, -dy]); else R(ax(en.x + b[0]), ay(en.y + b[3]), (b[2] - b[0]) / PX, (b[3] - b[1]) / PX, '#b06a3a'); };   // 弾と同じく語 1 つの絵で描く物（romtools/valken_shots.py）：絵の名前 pic、コマ fr、向き face（絵は左向き。1 なら返す）、向き a8（16 向きの絵を持つ物だけ）
     const DRAW = {
-      turret: en => { if (en.rock) sp2('s2rock', en); const d = (en.out || 0) / 2 * PXM; if (en.ang !== undefined) SPD(en.art || 'barrel', en.x + Math.cos(en.ang) * d, en.y + Math.sin(en.ang) * d, en.ang); else if (en.art === 's2turret') SP('s2turret', en.x, en.y, 0); },   // 砲身は自機へ向く。絵は砲台の art（ステージ2 の回る砲台は s2turret、ほかは砲身 barrel）
+      turret: en => { if (en.rock) sp2('s2rock', en); const d = (en.out || 0) / 2 * PXM; if (en.ang !== undefined) dirPut(en.art || 'barrel', en.x + Math.cos(en.ang) * d, en.y + Math.sin(en.ang) * d, en.ang); },   // 砲身は自機へ向く。絵は砲台の art（ステージ2 の回る砲台は s2turret、ほかは砲身 barrel）
       sec: () => {},   // 壊せる区画は手前の面の絵
       wall: en => { for (let k = Math.ceil(en.len / 16) - 1; k >= 0; k--) SP(k ? 's3wall' : 's3wallTip', en.x, en.y - Math.max(8, en.len - 8 - 16 * k) * PX, k ? (en.hp < 36 ? 1 : 0) : ft >> 3 & 1); },   // 隔壁（$82:BF52）：下の端の 1 段から上へ 16 px ずつ積む。残り 36 より少ないと、下の端のほかの段が壊れかけの絵。下の端の赤い所は 8 f ごとに 2 色を行き来する（$82:BF5B。検証 346.5・396.2）
       v16fall: en => { const n = Math.ceil(en.len / 16); for (let k = n - 1; k >= 0; k--) wordPut({ ...en, pic: 'v16col', fr: k ? 0 : 1, y: en.y + (en.len / 2 - Math.max(8, en.len - 8 - 16 * k)) * PX }); },   // 場面 16 の伸びる柱（$82:FA23）：隔壁と同じく、下の端の 1 段から上へ 16 px ずつ積む。en.y は柱のまん中
@@ -746,7 +738,7 @@ const ART = /*ART*/;
     // 物の欄 behind：地形の絵の後ろに居る物。別の紙に描き、地形の絵のある所を抜いてから重ねる（試作 451）
     const behindPut = en => g.drawImage(aside(() => { enPut(en); g.save(); g.globalCompositeOperation = 'destination-out'; g.drawImage(mapCv, ...mapAt); g.restore(); }), 0, 0);
     for (const en of w.deco ? w.enemies.concat(w.deco) : w.enemies) if (en.over) continue; else if (en.behind) behindPut(en); else lit(lookOf().foe, en.hitF, en.hitN, () => enPut(en));   // w.deco：描くだけの飾り（弾も当たりも無い。ヴァルケン場面 10 の兵）
-    if (s3 && s3.fx) for (const q of s3.fx) SPD(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
+    if (s3 && s3.fx) for (const q of s3.fx) dirPut(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
     for (const o of w.loose) if (!o.puff) loose(o);   // 自機から離れた部品。煙・尾・火の粉（trail が置く物。欄 puff）は、爆発と同じく弾のあとに描く
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
     if (light) light();
@@ -754,7 +746,6 @@ const ART = /*ART*/;
     for (const en of w.deco || []) if (en.over) enPut(en);   // 自機より手前の飾り（場面 0 の始まりの戦艦。自機は艦の中から出る）
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
     for (const s of w.shots) { // 弾：原作の絵。自機の主砲は線のまま（原作に同じ武器がない）
-      const va = Math.atan2(s.vy, s.vx);
       if (s.art === 0) continue;   // 絵の無い弾（近くの打撃）
       mjetPut(s); const tail = TRAIL[s.art] && shotPic({ art: TRAIL[s.art].pic }), vi = shotPic(s), age = s.age || 0; if (vi) { shotPut(vi, ax(s.x), ay(s.y), age, s.mir, [Math.cos(shotAng(w, s)), Math.sin(shotAng(w, s))]); const mid = s.tx !== undefined && shotPic(s, 'mid');   // 尾 tx（地図の横 px）を持つ弾＝光線：尾まで 16 px ごとに mid を並べ、尾は頭の絵を左右に返す（$82:A673）
         if (mid) { const xt = s.tx - w.st.camL, d = Math.sign(xt - ax(s.x)); for (let x = xt - 16 * d; (ax(s.x) - x) * d < 0; x -= 16 * d) shotPut(mid, x, ay(s.y), age); shotPut(vi, xt, ay(s.y), age, [!s.mir[0], 0]); }
@@ -762,7 +753,7 @@ const ART = /*ART*/;
       if (tail) continue;   // 跡だけの弾（NAPALM）
       if (s.own) { PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), '#ffe9a6', s.big ? 2 : 1); continue; }
       const nm = s.art || 'shotEn';   // 絵の名前が無く、その面の絵も無い弾
-      if ((nm === 's2bolt' || nm === 's3bolt') ? SPD(nm, s.x, s.y, va) : SP(nm, s.x, s.y, 0)) continue;
+      if (SP(nm, s.x, s.y, 0)) continue;
       PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), '#ff7b62', 1);
     }
     for (const o of w.loose) if (o.puff) loose(o);
