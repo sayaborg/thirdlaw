@@ -8,7 +8,7 @@
  票が 5 より少ないもの、その色の組の票の 2 割に満たないものは使わない（絵なし＝四角のまま）。
  1 つの色の組は 1 つの種類だけに使う。
  自機と計器の色の組（00〜3F、40、45、83、88。どの任務にも出る）は外す。"""
-import json, base64, io
+import json, base64, io, os, re
 from PIL import Image
 from l2kinds import KINDS, NAME
 from art_place import centered
@@ -74,13 +74,14 @@ for k, q in KINDS.items():
         if nm in art: art[nm] = placed(art[nm], k)
 # 小さい物と補給部隊の車（romtools/leynos2_tex_cut.py。どの任務でも同じ絵。撮ったままは右向きで、向きを返さずに描く車と、部品を重ねて描く任務 1 の最後の敵はそのまま。向きで返す物は RIGHT で左向きにそろえる）
 for k in json.load(open(d + 'obj/pos.json')): art['vx_l2_' + k] = png('obj/' + k); n += 1
-# 狙う向きに銃と腕が回る機体（romtools/leynos2_split_art.py の split.json）：体 <名前>body と、銃と腕 <名前>arm。1 枚の絵 vx_l2_<任務>_<種類>（倒れた機体が使う）も、銃を前へ向けて重ねたこの絵にする
-AS = {'r2': [(4, 'r2')], 'd2': [(3, 'r2')], 'r14': [(5, 'r14'), (6, 'r14')], 'r14w': [(5, 'r14w'), (6, 'r14w')]}   # 名前と、使う任務・種類。ここに無い名前は、同じ名前の種類が出る任務の全部
-for k, q in json.load(open(d + 'obj/split.json')).items():
-    C = 100; im = Image.new('RGBA', (2 * C, 2 * C)); at = q.get('at'); part = [('body', q['body'])] + ([('arm', [at[0] + q['arm'][0], at[1] + q['arm'][1]])] if at else [])
-    if k == 'r5': part.reverse()   # 戦車の砲身は車体の奥
-    for p, (x, y) in part: art['vx_l2_' + k + p] = png('obj/' + k + p); n += 1; im.alpha_composite(Image.open(d + 'obj/' + k + p + '.png').convert('RGBA'), (C + x, C + y))
-    im = im.transpose(Image.FLIP_LEFT_RIGHT); bb = im.getbbox(); hw = max(C - bb[0], bb[2] - C); free = k in ('r5', 'r6'); hh = max(C - bb[1], bb[3] - C)   # 横のまん中が置く所。足で立たない物は縦も
+# 狙う向きに銃と腕が回り、脚が動く機体（romtools/leynos2_split_art.py）：部品と姿の絵 <名前><部品>。1 枚の絵 vx_l2_<任務>_<種類>（倒れた機体が使う）は、銃を前へ向けて立った姿に重ねる
+AS = {'r2': [(4, 'r2')], 'd1': [(3, 'r14')], 'd2': [(3, 'r2')], 'r14': [(5, 'r14'), (6, 'r14')], 'r14w': [(5, 'r14w'), (6, 'r14w')]}   # 名前と、使う任務・種類。ここに無い名前は、同じ名前の種類が出る任務の全部
+for k, at in json.load(open(d + 'obj/split.json')).items():
+    C = 100; im = Image.new('RGBA', (2 * C, 2 * C)); P = [f[len(k):-4] for f in sorted(os.listdir(d + 'obj')) if re.fullmatch(k + r'(body|low|arm2?|[fn][abl]|up|dn|hov|go|br|f\d)\.png', f)]; free = 'fa' not in P
+    for p in P: art['vx_l2_' + k + p] = png('obj/' + k + p); n += 1
+    for p in (['arm', 'body'] if k == 'r5' else ['arm2', 'fa', 'body', 'na', 'arm']):   # 奥から。戦車の砲身は車体の奥
+        if p in P: q = Image.open(d + 'obj/' + k + p + '.png').convert('RGBA'); x, y = at[p == 'arm2'] if p[:3] == 'arm' else (0, 0); im.alpha_composite(q, (C + x - q.width // 2, C + y - q.height // 2))
+    im = im.transpose(Image.FLIP_LEFT_RIGHT); bb = im.getbbox(); hw = max(C - bb[0], bb[2] - C); hh = max(C - bb[1], bb[3] - C)   # 横のまん中が置く所。足で立たない物は縦も
     b = io.BytesIO(); im.crop((C - hw, C - hh if free else bb[1], C + hw, C + hh if free else bb[3])).save(b, 'PNG'); u = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
     for m, kind in AS.get(k) or [(m, k) for m in KINDS[k]]: art['vx_l2_%d_%s' % (m, kind)] = u; n += 1
 for k in json.load(open(d + 'obj/qz.json')): art['vx_l2_' + k] = png('obj/' + k); n += 1   # 任務 7 の QZ の体と砲（romtools/leynos2_qz_art.py）
