@@ -43,6 +43,8 @@ sdirs = [os.path.join(root, 'assets', 'original', 'sound', g) for g in ('valken'
 bgmx = 'const BGMLIST = ' + (_json.dumps(bgm) if bgm else 'null') + ';'
 lpf = os.path.join(root, 'assets', 'original', 'sound', 'loops.json')
 bgmx += 'const BGMLOOP = ' + (open(lpf).read() if bgm and os.path.exists(lpf) else 'null') + ';'   # くり返しの切れ目（秒。始め・終わり）   # 音楽の名前の一覧（原作の音。dist/sound/ に写す。リポジトリの dist は入れない）
+mdir = os.path.join(root, 'assets', 'original', 'movie'); films = sorted(f[:-4] for f in os.listdir(mdir) if f.endswith('.mp4')) if use_local and os.path.isdir(mdir) else []
+bgmx += 'const FILMS = ' + _json.dumps(films) + ';'   # 結末の動画の名前（romtools/ending_movie.py。dist/movie/ に写す）
 stage = '\n'.join([bgmx, lytx, vktx, vkdx, *stage_data(), *(rd('src/' + f + '.js') for f in ('data', 'talk', 'cam', 'field', 'vmove', 'ship', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'leynos', 'game')),
                    open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
 out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', stage)
@@ -53,4 +55,8 @@ if bgm:
     import shutil; os.makedirs(os.path.join(root, 'dist', 'sound'), exist_ok=True)
     for b in bgm: shutil.copyfile(bsrc[b], os.path.join(root, 'dist', 'sound', b + '.mp3'))
     print('音楽', len(bgm), '曲を dist/sound/ に写した')
+if films:
+    import shutil; os.makedirs(os.path.join(root, 'dist', 'movie'), exist_ok=True)
+    for f in films: shutil.copyfile(os.path.join(mdir, f + '.mp4'), os.path.join(root, 'dist', 'movie', f + '.mp4'))
+    print('動画', len(films), '本を dist/movie/ に写した')
 print('wrote', dst, len(out), 'bytes')

@@ -1208,7 +1208,7 @@
     duel: s => s.round >= L2DEF[s.n].duel.length, away: s => !!s.foeAway, cut: s => !!s.cut3, drop: s => !!s.dropped, core: s => !!s.qzDone };
   // 任務の終わり（検証 452.3。プ＋実）：どの任務も「終わりの会話と演出 0（寄る） → 会話が閉じると演出 1（引く） → L2END f 後に次の任務」。条件と会話は、任務の台本 seq の最後の段（欄 win）に書く
   const L2END = 141, l2ending = (s, w, d) => { if (s.f === s.endF || l2talking(s)) return; if (!s.endT++) { l2fx(s, w, 1); say(s, s.result === 'cut' ? 'MISSION END　試合打ち切り' : 'MISSION COMPLETE', L2END / FPS); }
-    if (s.endT <= L2END) return; if (!d.last) s.next = s.next || s.n + 1; else if (!s.ending) { s.ending = 1; say(s, 'レイノス2　全任務 終わり', 600); } };
+    if (s.endT <= L2END) return; if (!d.last) s.next = s.next || s.n + 1; else if (!s.ending) { s.ending = 'end'; say(s, 'レイノス2　全任務 終わり', 600); } };
   const l2gate = s => s.todo.some(t => t.o[7] === 'gate' && t.done) && !s.act.some(e => e.h === 'gate');   // 門の敵（任務 2）を出して、壊した
   const l2if = (s, w, c, st) => { const mid = l2mid(s); return (c.cx == null || mid[0] >= l2ox(s, c.cx, 0)) && (c.cxLt == null || mid[0] < l2ox(s, c.cxLt, 0)) && (!c.unflag || !w.carry.flag[c.unflag]) && (c.cy == null || mid[1] >= l2ox(s, c.cy, 1)) && (!c.none || !s.act.length) && (!c.big || !!s.cars && s.cars.some(q => q.role === 'big' && q.hp > 0)) && (!c.idle || !s.movers.some(v => c.idle.includes(v.slot)))
     && (!c.talk || c.talk.includes(s.tk)) && (c.quiet == null || s.f - (s.tkEnd || 0) >= c.quiet) && (!c.calm || !l2talking(s)) && (c.beats == null || s.f - st.f >= c.beats) && (c.clk == null || l2clk(s) >= c.clk) && (!c.gate || l2gate(s)) && (!c.lost || s.mineN && !s.mine.length) && (c.pts == null || s.ep >= c.pts * (s.gl || 3))
