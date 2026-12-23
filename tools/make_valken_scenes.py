@@ -49,9 +49,9 @@ front = lambda n: Image.open(os.path.join(root, 'assets/original/bg/valken_front
 def pri(k, im): b = io.BytesIO(); bits(im, b); art['pri_' + k] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 for n, k in enumerate(('bg1', 's2bg', 's3outBg1', 's3inBg1')): pri(k, front(n))
 def wide7(im):
-    q = Image.new(im.mode, (im.width + 1536, im.height))
-    for k in range(3): q.paste(im.crop((0, 0, 512, im.height)), (512 * k, 0))
-    q.paste(im, (1536, 0)); return q
+    q = Image.new(im.mode, (im.width + 2048, im.height))
+    for k in range(4): q.paste(im.crop((0, 0, 512, im.height)), (512 * k, 0))
+    q.paste(im, (2048, 0)); return q
 for n, name in NAMES.items():
     if os.path.exists(os.path.join(root, 'assets/original/bg/valken_front_%02d.png' % n)): pri('vs%02d' % n, (wide7 if n == 7 else lambda q: q)(front(n)))
     A = np.load(os.path.join(sc, 'scene_%02x_attr.npy' % n)); H, W = A.shape; q = info[str(n)]
@@ -71,11 +71,11 @@ for n, name in NAMES.items():
     if n == 6:   # 場面 6：地図は地面だけで、絵の面には母艦が出る（手前の岩は奥の面。上の VFRONT）。絵は romtools/valken_far.py の ship が、着地して止まった形で組む。母艦の位置（原作の $7A・$7C）は地図の (220, 381)。始めの位置は、母艦が止まった時の自機（母艦の右 205・上 3 px）
         pic = open(os.path.join(root, 'assets/original/bg/valken_s06.png'), 'rb').read(); x, y = 2268 - 2048, 256 + 125; extra = {'ship': {'at': [x, y]}}; st = [x + 205, y - 3]
     if n == 7:   # 場面 7：始めの地面は「横 512 px の地図をくり返す」作り（解析 21 の実測）。原作の座標（配置表・カメラ）は、地図の x に 512、1024、1536、2048 を順に足したもの
-        #  試作では、地図の左の 512 px を 3 回前に足して 1 本に伸ばす。伸ばした地図の x ＝ 原作の座標 − 512。配置表（敵・壊せる物・箱）もこの x にして持つ
-        A = np.concatenate([A[:, :32]] * 3 + [A], axis=1); W = A.shape[1]
+        #  試作では、地図の左の 512 px を 4 回前に足して 1 本に伸ばす。伸ばした地図の x ＝ 原作の座標（配置表・会話の表・カメラの値をそのまま使える。〔訂正 試作 488〕前は 3 回だけ足して、使う所ごとに 512 を引いていた。検証 449.3）
+        A = np.concatenate([A[:, :32]] * 4 + [A], axis=1); W = A.shape[1]
         buf = io.BytesIO(); wide7(Image.open(io.BytesIO(pic))).save(buf, 'PNG'); pic = buf.getvalue()
-        st = [154, 492]   # 自動で飛んで降りたあとの位置（解析 17 の実測）
-        objs = json.load(open(os.path.join(sc, 'objects.json')))['7']; extra = {'objs': [[o[0], o[1] - 512, *o[2:]] for o in objs], 'brkPic': 'v07brk', 'brk': breaks.objs_rows(7, A, objs, (0x00, 0x2E), -512)}   # brk：何番目の物か → 壊れると書きかわるます（樽と斜めの砲。tools/breaks.py）
+        st = [660, 492]   # 自動で飛んで降りたあとの位置（検証 335.1・試作 372 の実測。src/game.js の ENTER と同じ所）
+        objs = json.load(open(os.path.join(sc, 'objects.json')))['7']; extra = {'objs': objs, 'brkPic': 'v07brk', 'brk': breaks.objs_rows(7, A, objs, (0x00, 0x2E))}   # brk：何番目の物か → 壊れると書きかわるます（樽と斜めの砲。tools/breaks.py）
     if n in (9, 10, 11, 12, 13): extra = {'objs': [[o[0], o[1], o[2], o[3]] for o in json.load(open(os.path.join(sc, 'objects.json')))[str(n)]]}   # 配置表（場面 9：敵のアサルトスーツ 4 機。場面 11：壊せる砲台 9 個）
     if n == 11: extra.update(brkPic='v11brk', brk=breaks.objs_rows(11, A, json.load(open(os.path.join(sc, 'objects.json')))['11'], (0x00,)))
     if n == 16:   # 場面 16：走り続ける通路。画面の地図の横 $01BC が表 $83:8721 の行 [横, 処理, 足す横, 足す縦] の横に届くたびに、地図の別の所へ移る（処理 $84:90AE は $01BC ＝ 足す横・縦も足す、$84:90B8 は横だけ）。
