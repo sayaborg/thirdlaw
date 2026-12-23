@@ -79,28 +79,34 @@ def still(e):
         if rock: pic[rock[0]:] = Counter(map(tuple, pic[rock[0] - 1])).most_common(1)[0][0]   # 岩の後ろは、すぐ上の行の色（山のすその暗い緑。実機の岩の上と同じ）
         print(name, '帯', bs); save(name, pic, sky_rows(count, 224))   # 画面の行にそろえる（場面 4 は 3 行ずれている）
 
-def walk(e, state, keys, frames, parts, kill=None):
-    """面の絵が動く場面：動かしながら、画面に見えた所を面の座標へ貼り集める。parts：[名前, 上の端の行, 行の数（1 周り）, 幅, その絵を使う時か（主記憶 → bool）, 左の端の列]。kill：この f から、硬い物の耐久力を尽きさせる（面を先へ進めるため）"""
-    pics = {q[0]: [np.zeros((q[2], q[3], 4), np.uint8), {y: Counter() for y in range(q[2])}] for q in parts}
-    for ks in keys:
+def walk(e, runs, frames, parts, kill=None, late=0, fill=False):
+    """面の絵が動く場面：動かしながら、画面に見えた所を面の座標へ貼り集める。parts：[名前, 上の端の行, 行の数（1 周り）, 幅, その絵を使う時か（主記憶 → bool）, 左の端の列]。late：始めの暗い f を飛ばす。runs：[状態ファイル, 押すキー] の一覧（順に貼り足す）。kill：この f から、硬い物の耐久力を尽きさせる（面を先へ進めるため）"""
+    pics = {q[0]: [np.zeros((q[2], q[3], 4), np.uint8), {y: Counter() for y in range(q[2])}] for q in parts}; near = {q[0]: np.zeros((q[2], q[3]), bool) for q in parts}   # near：画面に見えた所
+    for state, ks in runs:
         load(e, state); last = None
         for t in range(frames):
             r = ram(e); W(e, 0x14D4, 256); at = (S(U(r, 0x1C4)), S(U(r, 0x1C6)))
             if kill and t >= kill:
                 for b in range(0x600, 0x1A00, 2):
                     if U(r, b + 2) in (0x8283, 0x8483) and U(r, b) >= 0x8000 and 300 < S(U(r, b + 10)) < 9000: W(e, b + 10, 0xFFFF)
-            if t % 4 == 0 and (last is None or max(abs(at[0] - last[0]), abs(at[1] - last[1])) >= 12):
+            if t % 4 == 0 and t >= late and (last is None or max(abs(at[0] - last[0]), abs(at[1] - last[1])) >= 12):
                 q = next((q for q in parts if q[4](r)), None)
                 if q:
                     last = at; _, pic, sky, s, _ = seen(e, r); P, C = pics[q[0]]
-                    for y in range(8, 224):
-                        v = (y + at[1] + 1 - q[1]) % q[2]; h = at[0] - q[5]; x0, x1 = max(0, h), min(q[3], h + 256); a = pic[y, x0 - h:x1 - h]; m = a[:, 3] > 0; P[v, x0:x1][m] = a[m]; C[v].update(map(tuple, s[y][sky[y]]))
+                    for y in range(224):
+                        v = (y + at[1] + 1 - q[1]) % q[2]; h = at[0] - q[5]; x0, x1 = max(0, h), min(q[3], h + 256); a = pic[y, x0 - h:x1 - h]; m = a[:, 3] > 0; P[v, x0:x1][m] = a[m]; near[q[0]][v, x0:x1] = True
+                        if y > 7: C[v].update(map(tuple, s[y][sky[y]]))   # 画面の上 8 行は映らないので、色は数えない
             e.step(['B'] if r[0x3CE] == 1 and t % 8 < 4 else ks if t % 60 < 50 else [])
+    if fill:   # 行かなかった所は、いちばん多い色（岩の間の暗い色）
+        for n, (P, C) in pics.items(): k = P[..., 3] > 0; P[~near[n] & ~k] = Counter(map(tuple, P[k])).most_common(1)[0][0]
     for n, (P, C) in pics.items(): save(n, P, sky_rows(C, len(P)), np.array([bool(C[y]) or P[y, :, 3].any() for y in range(len(P))]))
 
 if __name__ == '__main__':
     e = emu.Emu('v'); only = sys.argv[1:]
     if not only or 'ship' in only: ship(e)
     if not only or 'still' in only: still(e)
-    if not only or '14' in only: walk(e, 'st_sc14_play', [['UP', 'B', 'RIGHT'], ['UP', 'B', 'LEFT']], 1190, [['14', 0, 384, 320, lambda r: r[0x19D0] == 14, -1]], 300)   # 議事堂の広間（場面 15 も同じ絵）
-    if not only or '05' in only: walk(e, 'st_s5_play', [[]], 4000, [['05a', -256, 736, 256, lambda r: r[0x19D0] == 5 and U(r, 0x19C2) < 2048, -9], ['05b', 0, 352, 256, lambda r: r[0x19D0] == 5 and U(r, 0x19C2) > 2450, -9]])   # 大気圏突入：地球のふち → 山
+    if not only or '14' in only: walk(e, [('st_sc14_play', ['UP', 'B', 'RIGHT']), ('st_sc14_play', ['UP', 'B', 'LEFT'])], 1190, [['14', 0, 384, 320, lambda r: r[0x19D0] == 14, -1]], 300)   # 議事堂の広間（場面 15 も同じ絵）
+    # ステージ2（小惑星と星。横 1/32・縦は止まる。進みながら面の絵を書き足す）と場面 10（洞窟の奥。横 1/16・縦 1/4。下の端まで 310 行）。検証 410 章
+    if not only or '01' in only: walk(e, [(q, ['RIGHT']) for q in ('st_stage2', 'st_stage2_fly', 'st_s2_k28', 'st_s2_gate', 'st_s2_inside', 'st_s2_right_top')], 120, [['01', 0, 224, 624, lambda r: r[0x19D0] == 1, 0]])
+    if not only or '10' in only: walk(e, [('st_sc10_play', ['RIGHT']), ('st_sc10_tour_end', ['LEFT']), ('st_sc10_tour_end', ['RIGHT'])], 700, [['10', 0, 320, 528, lambda r: r[0x19D0] == 10, 0]], late=60, fill=True)
+    if not only or '05' in only: walk(e, [('st_s5_play', [])], 4000, [['05a', -256, 736, 256, lambda r: r[0x19D0] == 5 and U(r, 0x19C2) < 2048, -9], ['05b', 0, 352, 256, lambda r: r[0x19D0] == 5 and U(r, 0x19C2) > 2450, -9]])   # 大気圏突入：地球のふち → 山

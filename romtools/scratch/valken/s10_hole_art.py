@@ -20,5 +20,4 @@ for k in range(240): e.step([])
 st=e.save(); ram=np.frombuffer(blocks(st)['RAM'],np.uint8); bits=np.unpackbits(ram,bitorder='big'); W=int(ram[0x1A50])|int(ram[0x1A51])<<8
 ids=np.array([[int(ram[0x12B92+y*W+x])|(int(bits[0x11312*8+y*W+x])<<8) for x in range(22,27)] for y in range(16,20)])
 print(ids)
-im=Image.fromarray(M.render(st,ids)); bg=Image.new('RGB',im.size,(40,24,56)); bg.paste(im,(0,0),im)   # 地図の絵（scene_0a.png）と同じく、何も無い所は (40,24,56)
-bg.save('/home/user/thirdlaw/assets/original/sprites/scene10/collapse_after.png')
+Image.fromarray(M.render(st,ids)).save('/home/user/thirdlaw/assets/original/sprites/scene10/collapse_after.png')   # 何も無い所は透明のまま（穴の中は奥の景色が見える。〔訂正 試作 448〕前は (40,24,56) で塗っていた）

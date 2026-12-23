@@ -1,11 +1,11 @@
-# レイノス（MD）：状態から自機まわりのスプライトを 1 枚ずつ描く道具。色は RAM の $FFFA80〜。
+# レイノス（MD）：状態から自機まわりのスプライトを 1 枚ずつ描く道具。色は RAM の $FFF980〜。
 import leynos_lu as lu, mdgfx, numpy as np
 from leynos_lu import e, mem
 from PIL import Image
 def grab():
     m=mem(); P=mdgfx.parse(e.save()); sp=mdgfx.sprites(P,True); pal=[]
     for i in range(64):
-        w=int(m[0xfa80+2*i])<<8|int(m[0xfa81+2*i]); pal.append((((w>>1)&7)*36,((w>>5)&7)*36,((w>>9)&7)*36))
+        w=int(m[0xf980+2*i])<<8|int(m[0xf981+2*i]); pal.append((((w>>1)&7)*36,((w>>5)&7)*36,((w>>9)&7)*36))
     return m,P,sp,pal
 def draw(P,pal,s,img,ox=0,oy=0):
     for tx in range(s['w']):
