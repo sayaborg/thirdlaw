@@ -58,7 +58,7 @@ console.log(out.join('\n'));
   console.log((ok ? 'ok  ' : 'NG  ') + '最後の敵の出る時：上の道では点が画面の横 ' + (hi === null ? 'なし' : hi.toFixed(0)) + '（原作の帯の外の端 304 から）、低い道では' + (lo === null ? '出ない' : '出た')); }
 // 面の終わり（試作 431）：どこで倒しても、本体が床に落ちて穴が空き、自機がそこから宇宙へ出て艦の甲板に立ち、艦が去って成功になる。穴の縁（地図の横 5408〜5584）を通ること・宇宙で重さが 0 になることも見る
 { const { play, frame, put: at } = require('./world.js'), I0 = { mx: 0, my: 0 }, E = S1B.END, P = S.PXM, r = [];
-  for (const [x, y] of [[5380, 640], [5520, 640], [5450, 624], [5250, 288], [5330, 280], [5420, 500], [5580, 344], [5470, 120], [5446, 130], [5488, 440], [5572, 220]]) {
+  for (const [x, y] of [[5380, 640], [5520, 640], [5450, 624], [5250, 288], [5330, 280], [5420, 500], [5580, 344], [5470, 165], [5446, 175], [5488, 440], [5572, 220]]) {
     const w = play('v:0'), s = w.st, m = w.m; w.ghost = true; at(w, S1B.X(5270), S1B.Y(244)); frame(w, I0); at(w, S1B.X(x), S1B.Y(y) + m.P.hStand + 0.2); for (let k = 0; k < 60; k++) frame(w, I0);
     s.boss.ph = 2; s.boss.hp = -1; let f = 0, out = null, hole = -1, v = 0; for (; f < 2400 && !s.clear; f++) { frame(w, I0); if (hole < 0 && s.end && s.end.ship) hole = f; if (!out && s.end && s.end.out) { out = [s.mx(m.x), S.getG()]; v = -m.vy; } }
     const go = s.end.ship.box[0]; for (let k = 0; k < 120; k++) frame(w, I0);

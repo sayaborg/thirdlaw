@@ -1158,6 +1158,9 @@ const PAD0 = { mx: 0, my: 0 };   // 入力の無い欄は「押していない�
 // 無敵（試験用）で、無重力の地形をすり抜けるか。操縦を面の係が持つ間（w.held）は、すり抜けない（甲板に着けなくなる）
 const slips = w => w.ghost && !w.held;
 // 体が倒れているか：股関節の可動範囲を超えて傾き、脚で支えられない
+// 速さで決まる力 −D·v（D は 3×3 の対称な表、W は質量・質量・回りにくさ）を、押したあとの速さ v で働かせた答え：(1 + dt·D/W)·v = v0 を解く
+function dampV(D, W, v0, dt) { const A = [0, 1, 2].map(i => [0, 1, 2].map(j => (i === j ? 1 : 0) + dt * D[i * 3 + j] / W[i])), det = (a, b, c) => a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]), d = det(A[0], A[1], A[2]);
+  return [0, 1, 2].map(k => { const B = A.map((r, i) => r.map((q, j) => j === k ? v0[i] : q)); return det(B[0], B[1], B[2]) / d; }); }
 const lies = m => Math.abs(wrap(m.th)) > 1.25;
 function step(w, inp, dt) {
   inp = Object.assign({}, PAD0, inp);
@@ -1398,12 +1401,17 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     }
   }
   // 胴体が地面に当たったとき（膝をつく・倒れる）
-  const b = P.box; let touch = false;
+  const b = P.box; let touch = false, seat = false;   // touch：体が地形に触れている、seat：そのうち、床の面が胴を下から支えている
   const pts = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [0, P.head], [b[0], 0], [b[2], 0]].map(q => fr.loc(q));
   // 押し返す力：点 wp が、地形 r の面（向き nx・ny）へ dm だけめりこんだ時
+  //  式は、ばね kWall と、速さを減らす力 cWall・滑りを止める力（摩擦の限りまで）。速さで決まる 2 つの力は、押したあとの速さで働くように、まとめて積分の所で解く（表 Dv：機体の速さ [vx, vy, om] から力 [fx, fy, tq] への 3×3。dampV）。
+  //  今の速さで働かせると、胴の角と脚が一緒に当たった時に、止める力が 1 刻みで止めすぎて、1 刻みごとに向きの替わる力が大きくなり続ける（設計の見直し 120）
+  const Dv = [0, 0, 0, 0, 0, 0, 0, 0, 0], damp = (rx, ry, ux, uy, c, vs) => { const J = [ux, uy, rx * uy - ry * ux]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) Dv[i * 3 + j] += c * J[i] * J[j]; fx += c * vs * J[0]; fy += c * vs * J[1]; tq += c * vs * J[2]; };   // 点の、向き (ux, uy) の速さを、相手の速さ vs へ近づける力 c×差
   const press = (wp, r, nx, ny, dm) => { const rx = wp[0] - m.x, ry = wp[1] - m.y, rv = rectV(r), vpx = m.vx - m.om * ry - rv[0], vpy = m.vy + m.om * rx - rv[1], vn = vpx * nx + vpy * ny, fn = Math.max(0, P.M * (P.kWall * dm - P.cWall * vn));   // 当たった箱に対する速さ（動く地形。上の rectV）
-    const vt = vpx * ny - vpy * nx, ft = -clamp(vt * P.M * 20, -0.6 * gripOf(r) * fn, 0.6 * gripOf(r) * fn), Fxp = fn * nx + ft * ny, Fyp = fn * ny - ft * nx;
-    fx += Fxp; fy += Fyp; tq += rx * Fyp - ry * Fxp; touch = true; if (nx) m.wallN = nx; };
+    if (fn > 0) { const push = (ux, uy, F) => { fx += F * ux; fy += F * uy; tq += (rx * uy - ry * ux) * F; }, vt = vpx * ny - vpy * nx, rn = rx * ny - ry * nx, lim = 0.6 * gripOf(r) * fn / (1 + dt * P.M * P.cWall * (1 / P.M + rn * rn / P.I));   // 摩擦の限り：押したあとの速さで見た、押し返す力から
+      push(nx, ny, P.M * P.kWall * dm); damp(rx, ry, nx, ny, P.M * P.cWall, rv[0] * nx + rv[1] * ny);
+      if (Math.abs(vt) * P.M * 20 < lim) damp(rx, ry, ny, -nx, P.M * 20, rv[0] * ny - rv[1] * nx); else push(ny, -nx, -Math.sign(vt) * lim); }
+    touch = true; if (ny > 0) seat = true; if (nx) m.wallN = nx; };
   // すり抜け足場は、足までまるごと上にいた機体の胴だけを支える（上からだけ。設計の見直し 73）。m.over：足場にめりこむ前の、機体のいちばん低い点の高さ（すり抜け足場に坂は無いので、高さ 1 つで足りる）
   if (gM > 0) { const low = Math.min(...pts.map(q => q[1]), feet[0].y, feet[1].y), y0 = Math.max(m.over == null ? low : m.over, low); let on = false;
     for (const wp of pts) { const t = groundRect(wp[0], y0, m.ign); if (!t || !t[4]) continue; const d = topOf(t, wp[0]) - wp[1]; if (d > 0 && d <= P.gProbe) { press(wp, t, 0, 1, d); on = true; } }
@@ -1471,7 +1479,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   // 気流（面の係が w.air ＝ { vx, vy：空気の速さ m/s, k：引く強さ 1/s } を置く）：空気との速さの差に比例して、胴体を空気の速さへ引く（線形の抗力。力 ＝ 質量 × k × 差）。無敵は押されない（pushMe と同じ）。レイノス2 任務 7 の下向きの気流（l2scene.js の L2PULL）
   if (w.air && !w.ghost) { fx += Mb * w.air.k * (w.air.vx - m.vx); fy += Mb * w.air.k * (w.air.vy - m.vy); }
   // ── 積分 ──
-  m.vx += fx / Mb * dt; m.vy += fy / Mb * dt; m.om += tq / P.I * dt;
+  [m.vx, m.vy, m.om] = touch ? dampV(Dv, [Mb, Mb, P.I], [m.vx + fx / Mb * dt, m.vy + fy / Mb * dt, m.om + tq / P.I * dt], dt) : [m.vx + fx / Mb * dt, m.vy + fy / Mb * dt, m.om + tq / P.I * dt];
   m.x += m.vx * dt; m.y += m.vy * dt; m.th += m.om * dt;
   // 力を抜いて振れる足の、関節の範囲の端は、固い当たりにする：胴体と足を動かしたあと、超えていれば、届くいちばん近い所（legReach）へ戻す。止める力積は戻す向きにかけ、足と胴体に同じ大きさで逆向き（足の先の点で。全体の運動量と回る勢いは変わらない。設計の見直し 60・120）
   if (nAir) for (const f of feet) if (f.mass) { const mf = P.mFoot, q = legReach(P, m.facing, frame(m).hip, m.th * m.facing, f.px, f.py + P.ankle), ex = q.ax - f.px, ey = q.ay - P.ankle - f.py, e = Math.hypot(ex, ey);
@@ -1480,7 +1488,8 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     if (vn < 0) { const rn = rx * ny - ry * nx, J = -vn / (1 / mf + 1 / Mb + rn * rn / P.I); f.pvx += J / mf * nx; f.pvy += J / mf * ny; m.vx -= J / Mb * nx; m.vy -= J / Mb * ny; m.om -= J * rn / P.I; } }
 
   m.fallen = gM > 0 && !w.fly && !!touch && lies(m);   // 倒れて、体が地形に触れている。操縦者は起きるまで何もしない（stepSuit）。宙で傾いただけの機体は、噴射で立て直せるので含めない
-  if (gM > 0 && !w.fly && tilt > 0.9 && touch && !sup.length && Math.abs(m.vx) < 0.6 && Math.abs(m.om) < 0.6) {
+  // 起き上がりを始める時：足で支えられずに、体が地形に乗って止まっている。胴が立ったまま床に座りこんだ時（seat）も、足を下に入れられないので同じ（設計の見直し 120）
+  if (gM > 0 && !w.fly && (tilt > 0.9 ? touch : seat) && !sup.length && Math.abs(m.vx) < 0.6 && Math.abs(m.om) < 0.6) {
     m.downT += dt;
     if (m.downT > P.tDown) { m.downT = 0; m.getup = P.tGetup; m.gu = { th: wrap(m.th), y: m.y, x: m.x }; m.ev.push('getup'); }
   } else m.downT = 0;
