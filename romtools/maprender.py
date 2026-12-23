@@ -9,7 +9,7 @@ def decode(st, W=352, rows=58):
     return ids
 def render(st, ids):
     b=blocks(st); ram=b['RAM']; vram=b['VRA']; ppu=b['PPU']; R,_=regs(ppu); r=R[0]; cg=struct.unpack('>256H',ppu[63:63+512])
-    T=blocktable(ram,700); rows,W=ids.shape; img=np.zeros((rows*16,W*16,4),np.uint8); cache={}; bc={}
+    T=blocktable(ram); rows,W=ids.shape; img=np.zeros((rows*16,W*16,4),np.uint8); cache={}; bc={}
     def tile(e_):
         if e_ in cache: return cache[e_]
         tn=e_&0x3ff; pal=(e_>>10)&7; hf=(e_>>14)&1; vf=(e_>>15)&1
@@ -22,7 +22,7 @@ def render(st, ids):
         cache[e_]=out; return out
     for rr in range(rows):
         for cc in range(W):
-            i=int(ids[rr,cc])+34
+            i=int(ids[rr,cc])
             if i not in bc:
                 blk_=np.zeros((16,16,4),np.uint8)
                 if i<len(T):
