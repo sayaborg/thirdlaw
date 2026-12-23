@@ -1116,14 +1116,22 @@ function guardMul(w, x, g) { const m = w.m; return m.shield && kitOf(m).shield.f
 function pushMe(w, px, py, jx, jy, how = impulse) { if (!w.ghost && !aboard(w)) how(w.m, px, py, jx, jy); }
 // 物とのはね返りなしの当たり：点 (px, py) で、押し出す向き (nx, ny)、質量 mo kg・その向きの速さ v m/s の物に当たる。自機の当たった点が近づく速さだけを、運動量の釣り合いで消す。
 //  当たった点の速さには体の回りも入る（v ＋ ω × r）。効く質量は 1 ÷（1/M ＋ (r × n)²/I ＋ 1/mo）。もう v より速く離れていれば何も起きない（引きもどす力は無い）。mo が Infinity なら動かされない物
-function contactMe(w, px, py, nx, ny, mo, v) { const m = w.m, a = (px - m.x) * ny - (py - m.y) * nx, d = v - (m.vx * nx + m.vy * ny + m.om * a); if (d <= 0) return;
-  const J = d / (1 / m.P.M + a * a / m.P.I + 1 / mo); pushMe(w, px, py, J * nx, J * ny); }
+//  q：押す側が機体なら、その機体。同じ力積を同じ点で逆向きに受ける（作用と反作用。設計の見直し 114）。max：力積の上限
+function contactMe(w, px, py, nx, ny, mo, v, q, max = Infinity) { const m = w.m, d = v - alongN(m, px, py, nx, ny); if (d <= 0 || w.ghost || aboard(w)) return;
+  const J = Math.min(d / (yieldN(m, px, py, nx, ny) + 1 / mo), max); pushMe(w, px, py, J * nx, J * ny); if (q) impulse(q, px, py, -J * nx, -J * ny); }
+// 機体 m の点 (px, py) の、向き (nx, ny) への速さと、そこを力積 1 で押した時の速さの変わり
+const armN = (m, px, py, nx, ny) => (px - m.x) * ny - (py - m.y) * nx, alongN = (m, px, py, nx, ny) => m.vx * nx + m.vy * ny + m.om * armN(m, px, py, nx, ny), yieldN = (m, px, py, nx, ny) => { const a = armN(m, px, py, nx, ny); return 1 / m.P.M + a * a / m.P.I; };
 // 重い物と、中心どうしを結ぶ向きでぶつかる：相手の位置 (x, y)、質量 mo kg、速さ (evx, evy) m/s（力の線が重心を通るので、回す力は出ない）
 function bumpMe(w, x, y, mo, evx, evy) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L; contactMe(w, x, y, nx, ny, mo, evx * nx + evy * ny); }
 // 点 (x, y) の物から離れる向きへ、速さ v m/s で押し出される（触れると爆発する物・はじく物。原作の $82:EA28）
 function awayMe(w, x, y, v) { const dx = w.m.x - x, dy = w.m.y - y, L = Math.hypot(dx, dy) || 1; contactMe(w, x, y, dx / L, dy / L, Infinity, v); }
 // 押し出す物に当たる：物の箱 b と自機の胴の箱が重なった面で、向き (nx, ny) へ速さ v m/s で押す。面と面の当たりは、回ると端がめりこむので、力の中心は重なりの中で重心にいちばん近い所になる（重心の高さが重なりの中なら回らず、外れて当たれば払われて回る）。原作の値は当たったあとの速さなので、相手の質量は v に含まれている（mo は Infinity）。原作の自機の速さの書きかえはここへ移した（設計の見直し 54）
-function knockMe(w, b, nx, ny, v) { const q = shapeBox(w.m, w.m.P, b) || bodyBox(w.m, w.m.P), c = (i, u) => clamp(u, Math.max(b[i], q[i]), Math.min(b[i + 2], q[i + 2])); contactMe(w, c(0, w.m.x), c(1, w.m.y), nx, ny, Infinity, v); }
+//  by：押す物が機体の腕などなら、その機体（反作用を受ける。速さ v を出す仕事は、その機体の腕がする）
+function knockAt(w, b) { const q = shapeBox(w.m, w.m.P, b) || bodyBox(w.m, w.m.P), c = (i, u) => clamp(u, Math.max(b[i], q[i]), Math.min(b[i + 2], q[i + 2])); return [c(0, w.m.x), c(1, w.m.y)]; }
+function knockMe(w, b, nx, ny, v, by) { contactMe(w, ...knockAt(w, b), nx, ny, Infinity, v, by); }
+// 機体 q の体（世界の箱 b）が自機にぶつかる（設計の見直し 114）。返り値：ぶつかったか。胴体どうしで見る（先に触れる脚は、押せば逃げる）。自機の当たった点が速さ v になるまで押すが、力積は、はね返りの係数 1（失うエネルギーが無い）のぶつかりの分まで。離れていく時は押さない
+function clashMe(w, b, nx, ny, v, q) { if (!boxMeet(bodyBox(w.m, w.m.P), b)) return false;
+  const [x, y] = knockAt(w, b), k = m => yieldN(m, x, y, nx, ny), u = m => alongN(m, x, y, nx, ny); contactMe(w, x, y, nx, ny, Infinity, v, q, Math.max(0, 2 * (u(q) - u(w.m)) / (k(w.m) + k(q)))); return true; }
 
 // 磁石の靴（無重力のときだけ働く）：足の裏が床を引く。
 //  足が床に着いているあいだ：足は床に吸いついていて、脚は胴体を床へ引き寄せることも押すこともできる（引ける力は磁石の力まで）。
@@ -1789,4 +1797,4 @@ function stepShots(w, fr, dt) {
     if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { clashMe, footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

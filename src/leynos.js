@@ -262,7 +262,7 @@ const LS = (function () {
   function rival2Step(w, s, e) { if (e.await) { if (s.mx(e.x) - s.camL < RIVAL2.go) rival2Go(w, s, e); return; } zgStep(w, s, e); const R = RIVAL2, m = w.m, q = e.duel || (e.duel = { ph: 'near', n: R.first }), f = e.face; e.ring = null; if (e.hp <= 0) return;
     if (e.hp < A.needHp('l', R.smoke[0]) && s.f % R.smoke[1] === 0) w.m.ev.push(['spark', e.x + ((s.f & 16) - 8) * PX, e.y]);
     if (q.ph === 'near') { if (--q.n < 0) { q.ph = 'ring'; q.n = 0; A.seOut(m, '2a'); return; }   // 音は、輪の始め 2a（$B61A）と、殴って当たった時 2f（$B5FE）。プ
-      if (q.n < R.punch && Math.abs(e.x - m.x) < R.near * PX && Math.abs(e.y - m.y) < R.near * PX) { const B = A.boxAt(e, bx(32).hb[0]); if (A.touchMe(w, B)) { A.seOut(m, '2f'); A.hurt(w, R.hit); A.knockMe(w, B, f, 0, R.push * VPF); } } }
+      if (q.n < R.punch && Math.abs(e.x - m.x) < R.near * PX && Math.abs(e.y - m.y) < R.near * PX) { const B = A.boxAt(e, bx(32).hb[0]); if (A.touchMe(w, B)) { A.seOut(m, '2f'); A.hurt(w, R.hit); A.knockMe(w, B, f, 0, R.push * VPF, e.w.m); } } }
     else if (q.ph === 'ring') { e.ring = ringAt(e, Math.floor(q.n / R.ring.per)); for (const p of e.ring) if (p[2] >= 0 && A.touchPt(w, p[0], p[1])) { A.hurt(w, R.ring.hit); m.ev.push(['spark', p[0], p[1]]); } if (++q.n >= R.ring.rows * R.ring.per) { q.ph = 'shot'; q.n = 0; } }
     else if (s.f % R.shot.every === 0) { const S = R.shot; A.foeShot(w, e.x, e.y, -f * S.vx, S.vy[q.n], S.dmg, { art: 'lr2', se: '04', mir: [f < 0, 0], ax: f * S.a[0] * VPF * FPS, axAt: [S.slow, f * S.a[1] * VPF * FPS] }); if (++q.n >= S.vy.length) { q.ph = 'near'; q.n = R.len; } } }
   const GUARD = { x: 16, y: 80, vx: 1.5, dv: 0x5000 / 65536, band: 16, beat: 16 };

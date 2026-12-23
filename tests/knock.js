@@ -8,4 +8,9 @@ const pv = b => m.vx - m.om * (Math.min(b[3], q[3]) - m.y);   // 当たった点
 set(3, 2); S.knockMe(w, low, -1, 0, 5); const om1 = m.om; ok('下の端', Math.abs(pv(low) + 5) < 1e-9 && m.vx > -5 && m.vy === 2 && m.om < 0, '当たった点 ' + pv(low).toFixed(2) + ' m/s、胴の中心 ' + m.vx.toFixed(2) + ' m/s、回り ' + m.om.toFixed(2) + ' rad/s（胴の下を左へ払われて右回り）');
 for (let k = 0; k < 50; k++) S.knockMe(w, low, -1, 0, 5); ok('続けて当たる', m.om === om1, '51 回でも回りは増えない ' + m.om.toFixed(2));
 w.ghost = 1; set(3, 0); S.knockMe(w, mid, -1, 0, 5); ok('無敵', m.vx === 3, '3 のまま ' + m.vx);
+// 機体どうし（clashMe。設計の見直し 114）：運動量と回る勢いの和は変わらず、エネルギーは増えない。離れていく相手には押されない
+w.ghost = 0; { const q2 = play('t:flat').m, E = a => a.P.M * (a.vx ** 2 + a.vy ** 2) / 2 + a.P.I * a.om ** 2 / 2, sum = f => f(m) + f(q2), P = () => sum(a => a.P.M * a.vx), L = () => sum(a => a.P.M * (a.x * a.vy - a.y * a.vx) + a.P.I * a.om);
+  for (const [n, b, v, max] of [['正面', mid, -20, 30], ['下の端', low, -20, 30], ['弱く押す', mid, -20, 6]]) { set(3, 0); q2.x = m.x + 2.4; q2.y = m.y; q2.vx = v; q2.vy = q2.om = 0; const p0 = P(), l0 = L(), e0 = sum(E), hit = S.clashMe(w, b, -1, 0, max, q2);
+    ok('機体どうし・' + n, hit && Math.abs(P() / p0 - 1) < 1e-9 && Math.abs(L() - l0) < 1e-6 * Math.abs(l0) && sum(E) <= e0 * (1 + 1e-9) && m.vx < 0, `自機 3 → ${m.vx.toFixed(1)}、相手 ${v} → ${q2.vx.toFixed(1)} m/s、エネルギー ${(sum(E) / e0).toFixed(3)} 倍`); }
+  set(-8, 0); q2.vx = 5; S.clashMe(w, mid, -1, 0, 30, q2); ok('機体どうし・離れていく', m.vx === -8 && q2.vx === 5, '変わらない'); }
 if (ng) process.exit(1);

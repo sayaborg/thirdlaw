@@ -38,7 +38,7 @@ const GOAL = {
   'l:3': () => [wait(() => [400, 484], s => s.f >= 14100), wait(s => { const h = s.ships.find(e => e.hp > 0); return [s.mx(h.x) + 93, s.my(h.y) - 2]; }, () => false)],
   'l:6b': () => [wait(() => [4240, 420], s => s.open), go(4176, 500)],
   'l:4b': () => [go(2300, 560, 60), go(2412, 700, 8)],
-  'l:8c': () => [kill(type('lyrival'), [1100, 1400]), kill(type('barrier'), [2300, 1379]), kill(type('final'), [2380, 1379])],
+  'l:8c': () => [kill(type('lyrival'), [1380, 1400]), kill(type('barrier'), [2300, 1379]), kill(type('final'), [2380, 1379])],
   'l2:1': () => [go(7000, 500, 60), kill(e => e.hp0 >= 5000 * 0.9), go(7500, 500)],
   'l2:2': () => [kill(type('gate'), [2264, 1300]), go(4100, 400, 60), wait(() => [5500, 400], () => false)],
   'l2:4': (is = ahead(0)) => [wait((s, w) => { const big = s.cars && s.cars.find(c => c.role === 'big'); if (big) big.hp = 600;   /* 守る物も倒れない（自機の耐久と同じ理由）。通りすぎた敵を追うと、車が先に着いてしまう */ return next(w, e => s.mx(w.m.x) > 15000 || is(e, w)) || [15300, 380]; }, () => false)],
