@@ -193,6 +193,12 @@ const VS = (function () {
   const ride6 = (m, r) => { const K = RIDE6; r.vx = Math.max(0, r.vx - K.drag);
     if (r.vy >= 0 && r.vy < 1 / 256) { r.vy = 0; r.run = Math.max(0, r.run - K.brake); } else if (r.y < K.floor + 1) r.vy += K.g; else { r.y = K.floor + r.y % 1; A.seOut(m, '4d'); /* 地面に着くたび（$82:D1B0。プ） */ r.vy = r.vy < K.stop ? 0 : -r.vy / 2; }
     r.cam += r.run; r.x += r.vx; r.y += r.vy; };
+  // 母艦が地面をこする間（画面の縦が below より下で、縦に動いている間）に飛ぶ岩のかけら（描くだけ。$82:D194 → $82:D21C。検証 477.3。プ＋実：v6rock.py）：毎 f 1 つ、画面の横 x・縦 y の範囲から、地面に対して右へ vx・上へ vy px/f の範囲の速さで飛ぶ。
+  //  原作の重力 g は本物より強いので、速さは airK で直す（飛ぶ高さと形は同じで、時間が延びる）。横の速さの減り（0x0B00/65536 px/f²）は、空気の力としては強すぎるので入れない【案】
+  const ROCK6 = { below: 112, x: [0, 165], y: [191, 203], vx: [0, 4], vy: [1, 4.5], g: 0x2600 / 65536 };
+  const rock6 = (w, s, r) => { const Q = ROCK6; if (r.y <= Q.below || !r.vy) return; const [a, b, c] = A.scatter(w), in2 = ([p, q], t) => p + (q - p) * t, k = A.airK(Q.g, PX);
+    // 世界では母艦が止まっているので、地面に対する速さから、母艦の地面に対する速さ（run + vx）を引く
+    A.fleck(w, 'v6rock', [8 * PX, 8 * PX], s.X(s.camL + in2(Q.x, a)), s.Y(s.camT + in2(Q.y, b)), 0, { run: 0.25, vx: (in2(Q.vx, c) * k - r.run - r.vx) * VPF, vy: in2(Q.vy, (a + c) % 1) * k * VPF, lo: 0, hop: 0 }); };
   // 今の母艦の画面の位置から、画面の左上 view（母艦は地図に止まっている）と、地面の帯。止まったら終わり、ふだんの送りと、地図に付いた地面（VFRONT）に戻る
   const board6 = s => { const [x, y] = RIDE6.at, [vx, vy] = RIDE6.v; s.ride = { x, y, vx, vy, cam: 0, run: RIDE6.run }; view6(s); };   // 乗る：面の始まりの動き（w.enter）で入った時だけ。着いた所から始める時は、母艦は止まっている
   const view6 = s => { const r = s.ride, [x, y] = s.d.ship.at; s.view = [x - Math.floor(r.x), y - Math.floor(r.y)]; s.frontAt = [[0, 0, Math.floor(r.cam), 0, 0]]; };
@@ -254,7 +260,7 @@ const VS = (function () {
     //  地面（縦 464）は母艦の足場の 59 px 下で、落ちても歩ける
     cam(w, snap) { const s = w.st; if (snap && w.enter && !s.clock) board6(s); if (s.ride) [s.camL, s.camT] = s.view; else vcam(w, snap); },
     start(s, w) { s.clock = 0; const x = s.X(s.d.ship.at[0] + MATE6.at); s.mate = { type: 'suit', pset: 'v88', vart: 'v6mate0', ally: 1, inv: 1, aboard: 1, x, y: A.groundAt(x, 1e9), hp: 500, hp0: 500, pilot: (w2, e) => ({ mx: e.go ? 1 : 0 }) }; w.enemies.push(s.mate); S6.lim.forEach((x, k) => CV.hold(s, k, x)); say(s, '母艦の上', 3); },
-    tick(s, w) { const m = w.m; s.clock++; if (s.ride) { ride6(m, s.ride); view6(s); if (!s.ride.run) s.ride = s.frontAt = null; } mate6(s, w); skyStep(w, s); arc6(w, s); w.deco = w.deco.filter(e => e.hp > 0); if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
+    tick(s, w) { const m = w.m; s.clock++; if (s.ride) { ride6(m, s.ride); view6(s); rock6(w, s, s.ride); if (!s.ride.run) s.ride = s.frontAt = null; } mate6(s, w); skyStep(w, s); arc6(w, s); w.deco = w.deco.filter(e => e.hp > 0); if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
       if (s.clock === S6.enemy) { const [x, y, x1] = [s.X(s.camL + S6P.at[0]), s.Y(s.camT + S6P.at[1] + FOOT), s.X(s.camL + S6P.down)]; s.duel = { type: 'suit', pset: 'v88' /* 組 $83:BBB9：歩き 1.75・跳ぶ速さ 3.5 px／f（場面 5 の $83:BB87 も同じ） */, vx0: (x1 - x) / Math.sqrt(2 * (y - A.inTerr({}, () => A.groundAt(x1, y))) / A.getG()), vart: 'v6suit' /* 場面 5 と同じ機体の立った姿（検証 394） */, land: { ...A.VLAND, hold: 15 } /* 着地の段 $82:D3C1（検証 360.5。プ） */, after: { quiet: 1, go: (w2, e) => { e.ph = 'leave'; e.inv = 1; say(s, '（通信）敵が退いていく', 5, '954F'); } }, x, y, hp: 1600, hp0: 1600, t: 0, ph: 'enter', pt: 0, pilot: s6pilot }; /* 原作は S6P の 4 組を選び続け、32 px 以内で跳ぶ（検証 91）。飛ぶ間は HOP6 */ w.enemies.push(s.duel); }   // 画面の右の外 at から跳び移ってきて、画面の横 down に降りる（検証 447.1。プ＋実：原作は宙で左へ速まり、84 f で着く）。外に居る間は見えないので、落ちる間に down へ着く横の速さを持って出る（宙で横へ押すには噴射が要り、その分だけ落ちるのが遅れる）【案】
       const e = s.duel; if (e && e.ph === 'enter') e.hp = e.hp0;   // 出てくる間は耐久を保つ（$84:C3AC。試作 379）
       if (e && e.hp > 0 && e.ph !== 'leave') {
@@ -328,10 +334,10 @@ const VS = (function () {
     0x6C: (w, e, em) => { const s = w.st; if (e.halt || em.vx >= 0) { e.halt = 1; return { mx: 0, jump: false }; } return { mx: s.X(s.camL + e.stopX) >= em.x ? 1 : -1, jump: false }; },
     0x38: (w, e, em) => { if (!e.d7) e.d7 = -1; if (em.x - e.home < -48 * PX) e.d7 = 1; else if (em.x - e.home >= 48 * PX) e.d7 = -1; return { mx: e.d7, jump: false }; },
     // 種類 30（場面 7 の中ボス）：縦 LIFT30.row より下では跳ぶ。宙ではいつも持ち上げ low が効き、跳ぶを押す間は、上向きが up px／f 以下なら全部の力で噴く（$82:B2DF・B347。検証 115.2・431.2。プ＋実）
-    0x30: (w, e, em) => { const s = w.st, Q = LIFT30, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - em.x) / PX, mx = e.age < 72 ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, up = e.age >= 72 && s.my(em.y) >= Q.row;
+    0x30: (w, e, em) => { const s = w.st, Q = LIFT30, d = (s.X((s.f >> 10) & 1 ? S7.bossR : S7.bossL) - em.x) / PX, mx = e.age < LIFT30.come ? 0 : d < 0 ? -1 : d < 16 ? 0 : 1, up = e.age >= LIFT30.come && s.my(em.y) >= Q.row;
       if (!A.inAir(em)) return { mx, jump: up }; const full = up && em.vy <= Q.up * A.airK(S7.g, PX) * VPF;
       return { mx: full ? mx : 0, jump: true, throttle: full ? 1 : Q.low }; } };   // 横へ傾けるのは全部の力で噴く間だけ（持ち上げだけの力は弱く、傾いたまま降りると立てない）【案】
-  const LIFT30 = { row: 249, up: 2, low: 0x0800 / 0x3000 };
+  const LIFT30 = { come: 72, row: 249, up: 2, low: 0x0800 / 0x3000 };
   const GUN30 = { lob: [16, 50], pivot: [44, 13], a0: 0xA0, range: [0x40, 0xC0], at: [64, 96], r: 0x30, v: 6 };
   const V12 = { low: 40, hold: 63, half: 1 / 2 };
   for (const k of [0x32, 0x36, 0x12, 0x66, 0x68, 0x30]) P7[k].land = A.VLAND;   // 着くたびに 32 f 止まる（検証 359.1。プ＋実。試作 384）。64・6C の組は持たない。30 は組に無いが、実機で着いてから跳ぶまで 31〜32 f（検証 431.2。実）。場面 5・6 の敵の段 $D3C1 は 15 f（検証 360.5。プ。場面 6 は一騎打ちの敵の欄 land）
@@ -436,7 +442,7 @@ const VS = (function () {
         if (e) { e.k7 = o.k; Object.assign(e, A.vKind(o.k)); s.act.push(e); w.enemies.push(e); } }
       sky7(s, w); fly7(s, w);
       // 中ボス：自機が横を通りすぎると起きる
-      if (s.bossAt && !s.boss && px > s.bossAt.at[0]) { const o = s.bossAt, e = s.boss = { type: 'suit', pset: 'v48', x: s.X(o.at[0]), y: s.Y(o.at[1] + S7.foot[2]), hp: 4450, hp0: 4450, k7: 0x30, ...A.vKind(0x30), age: 0, pilot: P7[0x30], col: '#b05a3a' }; s.act.push(e); w.enemies.push(e); s.song = 'v_sc08';   /* 曲 $08（場面 8 と同じ。$84:AF75。検証 401.4。プ＋実） */ CV.hold(s, 0, s.camL); CV.hold(s, 1, S7.lockR); say(s, '大型のアサルトスーツが出た。倒さないと先へ進めない', 5); }
+      if (s.bossAt && !s.boss && px > s.bossAt.at[0]) { const o = s.bossAt, e = s.boss = { type: 'suit', pset: 'v48', x: s.X(o.at[0]), y: s.Y(o.at[1] + S7.foot[2]), hp: 4450, hp0: 4450, k7: 0x30, ...A.vKind(0x30), age: 0, afar: q => q.age < LIFT30.come /* 姿が現れ終わるまで箱が空（$82:B29A。検証 478.2） */, pilot: P7[0x30], col: '#b05a3a' }; s.act.push(e); w.enemies.push(e); s.song = 'v_sc08';   /* 曲 $08（場面 8 と同じ。$84:AF75。検証 401.4。プ＋実） */ CV.hold(s, 0, s.camL); CV.hold(s, 1, S7.lockR); say(s, '大型のアサルトスーツが出た。倒さないと先へ進めない', 5); }
       for (const e of s.act) { if (e.hp <= 0) continue; e.age = (e.age || 0) + 1; const k = e.k7, ex = e.x, ey = e.y, on = Math.abs(s.mx(ex) - (s.camL + 128)) < 190, side = m.x > ex ? 1 : -1;
         if (k === 0x34) { const F = V7FLY; e.x += F.vx * PX; if (e.n < F.n && e.x < m.x && --e.cd < 0) { bomb7(s, w, e.x + F.at[e.n] * PX, e.y - F.down * PX, 0, 0, F.bomb); e.fr = ++e.n; e.cd = F.every - 1; }
           if (e.n >= F.n) { e.uv += F.up; e.y += e.uv * PX; } if (VM.outBox(VM.BOXA016, s.mx(e.x) - s.camL, s.my(e.y) - s.camT)) e.hp = -1; continue; }   /* 専用の箱 $83:A016 の外で消える（検証 125） */
@@ -480,8 +486,8 @@ const VS = (function () {
   // 奥の景色（$86:EA24、間 $83:F010。プ＋実）：空・雲・雲の下・山の 4 つの帯。シャトルが上がるにつれて、雲は 53 f、山は 32 f に 1 px ずつ下がり、それぞれ 22・55 px で止まる
   const far8 = s => { const c = Math.min(22, Math.floor(s.f / 53)), m = Math.min(55, s.f >> 5); s.farAt = [[0, 0, 0, 0, 0], [13, 0, 0, 0, -c], [123 + c, 0, 256, 0, 0], [131 + m, 0, 0, 0, -m]]; };
   //  at：シャトルの中心（地図の px）。空は横 512・縦 736 px で、自機は地図の下の外から昇ってきて、中心の 136 px 左で止まる（検証 462.3。プ＋実）
-  const S8 = { at: [248, 362], time: 4320, half: 2160, end: 16, off: [384, -512], size: [208, 432], parts: [[-56, [2000, 2000]], [56, [2000, 2000]]],   /* 左右の部品と砲の位置は、表 $83:A820・A830・A7E6・A7EC の値を、つなぎ合わせたシャトルの絵（208×432。中心からのずれ）に合わせた。解析 58 の 7 章 */ core: [2000, 200, 200, 200, 200, 200], esc: { at: [224, 320], fall: 54, wait: 240, dice: 256 } };   // esc 護衛（検証 455.3。プ＋実）：始めに出る f。倒れると、残骸が画面の下（縦 272）へ落ちる fall f（この場面は無重力【案】で残骸が落ちないので、原作の重力で縦 60 から落ちる長さ）、wait f、くじ 0〜dice−1 f のあと、次の 1 機が出る。時間が尽きるまで何度でも
-  const escOut = s => s.add('v8esc', 400, [24, 16], { pts: 100 /* $83:A6D4 */, kc: 1, x: s.X(s.camL + 64 + (Math.floor(A.rnd(s) * 256) & 63)), y: s.Y(s.camT + 272), esc: 1, col: '#7a8a5a', phys: 1, cen: 1, pset: 'suit', onFell: () => s.due.push(s.f + S8.esc.fall + S8.esc.wait + Math.floor(A.rnd(s) * S8.esc.dice)), pilot: (w2, q, em) => ({ mx: q.pmx || 0, my: q.pmy || 0, jump: false, ax: em.x - 1 /* 向きは固定（左。検証 395.1） */ }) });   // 護衛 1 機。試作 192：自機と同じ物理で動く（ユーザーの決定 2026-12-16）。画面の下の外（縦 272）から出る
+  const S8 = { at: [248, 362], time: 4320, half: 2160, end: 16, off: [384, -512], size: [208, 432], parts: [[-56, [2000, 2000]], [56, [2000, 2000]]],   /* 左右の部品と砲の位置は、表 $83:A820・A830・A7E6・A7EC の値を、つなぎ合わせたシャトルの絵（208×432。中心からのずれ）に合わせた。解析 58 の 7 章 */ core: [2000, 200, 200, 200, 200, 200], esc: { at: [224, 320], near: 23, pic: { rise: 5, near: [0, 3, 4] }, fall: 54, wait: 240, dice: 256 } };   // esc 護衛（検証 455.3。プ＋実）：始めに出る f。倒れると、残骸が画面の下（縦 272）へ落ちる fall f（この場面は無重力【案】で残骸が落ちないので、原作の重力で縦 60 から落ちる長さ）、wait f、くじ 0〜dice−1 f のあと、次の 1 機が出る。時間が尽きるまで何度でも
+  const escOut = s => s.add('v8esc', 400, [24, 16], { pts: 100 /* $83:A6D4 */, kc: 1, x: s.X(s.camL + 64 + (Math.floor(A.rnd(s) * 256) & 63)), y: s.Y(s.camT + 272), vy0: 2 * VPF /* 画面の外から、もう昇っている */, esc: 1, near: S8.esc.near, afar: e => e.near > 0 /* 昇る・近づく間（$82:B98B・B99B）は箱が空。検証 477 */, vart: 'shot_v8esc' + S8.esc.pic.rise, col: '#7a8a5a', phys: 1, cen: 1, pset: 'suit', onFell: () => s.due.push(s.f + S8.esc.fall + S8.esc.wait + Math.floor(A.rnd(s) * S8.esc.dice)), pilot: (w2, q, em) => ({ mx: q.pmx || 0, my: q.pmy || 0, jump: false, ax: w2.m.x /* 自機の方を向く（$82:BA12〜BA3F） */ }) });   // 護衛 1 機。試作 192：自機と同じ物理で動く（ユーザーの決定 2026-12-16）。画面の下の外（縦 272）から出る
   SCN[8] = {
     start(s, w) { const m = w.m; w.aMag = 0; m.pack = 'v9pack'; far8(s); s.clock = S8.time; s.left = 11; s.en = []; s.due = [...S8.esc.at];   /* due：護衛が出る f の並び */ [s.sx, s.sy] = [s.X(S8.at[0]), s.Y(S8.at[1])];
       const add = (type, hp, box, o) => { const e = mk(type, hp, box, Object.assign({ ly: 1 }, o)); s.en.push(e); w.enemies.push(e); return e; };
@@ -498,12 +504,14 @@ const VS = (function () {
         if (e.esc) { const ex = s.mx(e.x), ey = s.my(e.y), top = s.camT;   // 護衛（$82:B981〜BA4F。解析 55 の 12 章）：下から 2 px／f で上がり、画面の縦 112 より上に来たら、64 フレームごとに目標を選んで寄る
           // 試作 192：場面 5 の敵（試作 180）と同じ作り。原作の操縦（上がる → 目標の点へ寄せる）を仮のパッドにし、2 px／f をこえる向きには噴かない【案：原作の寄せ方は最高 8 px／f ほどになるが、噴射では追えない】
           const pvx = e.w ? e.w.m.vx / VPF : 0, pvy = e.w ? -e.w.m.vy / VPF : 0;   // 画面の向き（下が＋）の速さ
-          if (!e.up) { e.pmx = 0; e.pmy = pvy > -2 ? 1 : 0; if (ey - top < 112) { e.up = 1; e.tx = ex; e.ty = ey; } continue; }   // 下から 2 px／f で上がる（原作）。画面の縦 112 より上に来たら寄せ始める
+          if (!e.up) { e.pmx = 0; e.pmy = pvy > -2 ? 1 : 0; if (ey - top < 112) { e.up = 1; e.tx = ex; e.ty = ey; } continue; }   // 下から 2 px／f で上がる（原作）。画面の縦 112 より上に来たら近づき始める
+          if (e.near > 0) { e.pmy = pvy > -1 ? 1 : 0; e.vart = 'shot_v8esc' + S8.esc.pic.near[e.near >> 3]; e.near--; e.tx = ex; e.ty = ey; continue; }   // 1 px／f で上がりながら、絵が 8 f ごとに大きくなる（$82:B99B。絵の表 $83:A6EC）
           e.age = (e.age || 0) + 1;   // 護衛の数え（age。e.t は物理の処理も使うので、別に持つ）
           if (e.age % 64 === 0) { e.tx = s.camL + Math.floor(A.rnd(s) * 256); const r = Math.floor(A.rnd(s) * 256) & 0x37; e.ty = r ? top + r + 32 : s.my(m.y) - 8; }   // 横は画面の 0〜255、縦はほとんど画面の上のほう（32〜87）、ときどき自機の少し上
           e.ty++; { const gx = e.tx - ex, gy = e.ty - ey;   // 原作：速さ ＝（速さ ＋ 距離÷32）÷2（$82:E6AF）。ここでは目標の向きへパッドを倒す
             e.pmx = Math.abs(gx) < 6 ? 0 : Math.sign(gx); if (e.pmx * pvx >= 2) e.pmx = 0; let py = Math.abs(gy) < 6 ? 0 : Math.sign(gy); if (py * pvy >= 2) py = 0; e.pmy = -py; }
-          const c = s.f & 127; if (c < 64 && (c & 7) === 2) { const dx = s.mx(m.x) - ex, ad = Math.abs(dx), i = ad >= 64 ? 2 : ad >= 32 ? 1 : 0, sd = dx < 0 ? -1 : 1;   // 弾（$84:B204）：自機との横の差で 3 通り。近い（32 未満）は真下へ 2、中ほどは斜め (1, 1)、遠い（64 以上）は横へ 2 px／f。威力 14
+          const dx = s.mx(m.x) - ex, ad = Math.abs(dx), i = ad >= 64 ? 2 : ad >= 32 ? 1 : 0, sd = dx < 0 ? -1 : 1; e.vart = 'shot_v8esc' + i;   // 体の絵 3 通り（$83:A6E6）。撃つ弾と同じ差で替わる
+          const c = s.f & 127; if (c < 64 && (c & 7) === 2) {   // 弾（$84:B204）：自機との横の差で 3 通り。近い（32 未満）は真下へ 2、中ほどは斜め (1, 1)、遠い（64 以上）は横へ 2 px／f。威力 14
             A.foeShot(w, s.X(ex + sd * [0, 12, 28][i]), s.Y(ey + [29, 27, 8][i]), sd * [0, 1, 2][i], -[2, 1, 0][i], 14, { art: ['v8down', 'v8slant', 'v8side'][i], se: '61', mir: [sd < 0, 0], solidFrom: Infinity }); }   // 地形は見ない（$82:BA96。検証 383.4）
           continue; }
         e.x = s.sx + e.ox * PX; e.y = s.sy - e.oy * PX;
@@ -648,14 +656,14 @@ const VS = (function () {
   const tilt11 = (b, bx) => { if (b.ph === 1 || b.ph === 'rise') return 4; const [v, T] = b.ph === 2 ? [Math.abs(b.vxp), TILT11.fast] : [Math.abs(b.tx - bx), TILT11.near]; return v < T[0] ? 4 : v < T[1] ? 2 : 0; };
   const DROP11 = { n: 3, at: { 0: -10, 2: -8, 4: -6 }, up: 20, dmg: 2, dec: 0x4000 / 65536, g: 0x0800 / 65536, ground: 0x1C0 };
   const OUT11 = {
-    wait(s, w, b) { if (s.f < BOSS11.wait) return; b.ph = 'rise'; b.hide = b.inv = 0; b.x = s.X(s.camL + BOSS11.at[0]); b.y = s.Y(s.camT + BOSS11.at[1]); },
+    wait(s, w, b) { if (s.f < BOSS11.wait) return; b.ph = 'rise'; b.hide = 0; b.x = s.X(s.camL + BOSS11.at[0]); b.y = s.Y(s.camT + BOSS11.at[1]); },
     rise(s, w, b) { b.y += PX; if (s.my(b.y) < BOSS11.top) { Object.assign(b, { ph: 0, pt: 0, vxp: 0, vyp: 0, tx: s.camL + BOSS11.at[0] }); say(s, '機動兵器だ', 4, '9C34'); } },
     fall(s, w, b) { b.vyp += BOSS11.acc; b.vxp += (b.face || 1) * BOSS11.acc; b.x += b.vxp * PX; b.y -= b.vyp * PX; if (s.my(b.y) - s.camT >= BOSS11.out) { b.after = null; b.hp = 0; A.felled(w, b); say(s, '飛ぶ敵が落ちた', 3, '9C61'); } } };
   SCN[11] = {
     start(s, w) { const m = w.m; s.clock = 0; s.harm = 0; s.guns = []; const os = (s.d.objs || []);
       os.forEach((o, i) => { const b = mk('v11bat', 300, [-8, 32, -8, 32], { ...A.vKind(0), x: s.X(o[1]), y: s.Y(o[2]), ly: 1, col: '#7a6a4a', ...brkOf(s, i) }); w.enemies.push(b); });
       for (let k = 0; k < 8; k++) { const g = mk('v11gun', 2000, [-24, 64, -16, 64], { pts: 400 /* $83:F290 */, x: s.X(128 + 192 * k), y: s.Y(416), ly: 1, col: '#9a4a4a' }); s.guns.push(g); w.enemies.push(g); }   // 対空砲 8 門：横 128〜1472 を 192 おき、縦 416（実：状態 st_sc11_play の進行役の並び $7E1012〜。出す処理 $84:F669〜、ひな形 $83:F290。解析 65）
-      s.boss = mk('v11boss', 4500, [-48, 112, -24, 32], { pts: 4000 /* $83:B92D */, x: m.x, y: m.y, ph: 'wait', hide: 1, inv: 1, after: { quiet: 1, go: (w2, e) => { e.ph = 'fall'; e.inv = 1; e.vxp = e.vyp = 0; } }, ly: 1, col: '#5a6a8a' }); w.enemies.push(s.boss); say(s, '対空砲 8 門を壊せ。母艦が撃たれている', 5); },
+      s.boss = mk('v11boss', 4500, [-48, 112, -24, 32], { pts: 4000 /* $83:B92D */, x: m.x, y: m.y, ph: 'wait', hide: 1, afar: e => e.ph === 'wait' || e.ph === 'rise' /* 上がり終わって動き出すまで箱が空（$82:CE2B・CE58。検証 478.3） */, after: { quiet: 1, go: (w2, e) => { e.ph = 'fall'; e.inv = 1; e.vxp = e.vyp = 0; } }, ly: 1, col: '#5a6a8a' }); w.enemies.push(s.boss); say(s, '対空砲 8 門を壊せ。母艦が撃たれている', 5); },
     tick(s, w) { const m = w.m, b = s.boss; if (!s.result) s.clock++;
       if (s.clock >= S11.from && s.f % GUN11.every === 0) for (const g of s.guns) { const Q = GUN11, sx = s.mx(g.x) - s.camL; if (g.hp > 0 && sx >= -Q.see && sx < s.vw + Q.see) A.foeShot(w, g.x + Q.at[0] * PX, g.y + Q.at[1] * PX, -Q.v, Q.v, Q.dmg, { art: 'v11shell', se: null, life: Infinity, solidFrom: Infinity }); }
       const go = b && b.hp > 0 && OUT11[b.ph]; if (go) go(s, w, b);
