@@ -24,6 +24,20 @@ def watch(st):   # 状態 → { 色の番号: 1 周り }
     for f in range(N):
         e.poke8(0x060189A8, 2); e.poke8(0x060189A9, 0xBC); e.step([]); s = e.save(); i = s.find(b'\x04CRAM') + 9; S.append(np.frombuffer(s[i:i + 0x1000], '<u2').copy())   # 自機の耐久を満たんに保つ
     S = np.array(S); return {c: cycle(S[:, c]) for c in np.flatnonzero((S != S[0]).any(0)).tolist()}
+def masks(make, cram, st, out):
+    """物の絵の灯り（検証 492.4）。make(色の表) → { 絵の名前: 絵 }、st：色の替わり方を見る状態 l2_…_m<任務>…。色を 1 つ替えて作り直し、替わった点をその灯りの所とする。
+    フォルダ out に <名前>_lamp.png（点の値が灯りの番号）を、lamps.json に 名前 → { m 任務, cyc 灯りごとの [[[赤, 緑, 青], 続く f]…] } を書く（ほかの道具が書いた名前は残す）。"""
+    p = os.path.join(out, 'lamps.json'); L = json.load(open(p)) if os.path.exists(p) else {}; base = {k: np.array(v) for k, v in make(cram).items()}; M = {k: (np.zeros(v.shape[:2], np.uint8), []) for k, v in base.items()}
+    for c, q in watch(st).items():
+        if not q: continue
+        cr = cram.copy(); cr[c] ^= 0x7FFF
+        for k, v in make(cr).items():
+            d = (np.array(v) != base[k]).any(-1); m, r = M[k]
+            if d.any(): r.append([[[int(x) for x in rgb(p)], f] for p, f in q]); m[d] = len(r); print(k, '色 %X' % c, '点', int(d.sum()))
+    for k, (m, r) in M.items():
+        L.pop(k, None)
+        if r: L[k] = {'m': int(st.split('_m')[1][0]), 'cyc': r}; Image.fromarray(m).save(os.path.join(out, k + '_lamp.png'), optimize=True)
+    json.dump(L, open(p, 'w'), separators=(',', ':'))
 def main():
     sts = [st for q in JOBS.values() for _, st in q]; out = {}
     with Pool(4) as pool: seen = dict(zip(sts, pool.map(watch, sts, 1)))
