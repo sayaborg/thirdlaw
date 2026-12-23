@@ -50,6 +50,10 @@ for name, srcs in dict(r11a=[0x2C2A0, 0x2ECA0], r11b=[0x2A5A0, 0x29220, 0x2A6A0,
 for name, src, n in (('r11head', 0x47960, 109), ('r11gat', 0x50CA0, 110), ('r11tail', 0x504A0, 111)):
     c, p, _ = next(u for u in q if u[0]['src'] == src); x, y = (157 + K * v for v in obj(n)[1:]); ux, uy, vx, vy = p[1][0] - p[0][0], p[1][1] - p[0][1], p[3][0] - p[0][0], p[3][1] - p[0][1]; D = ux * vy - uy * vx; X, Y = x - p[0][0], y - p[0][1]
     save(name, c, v1, cr); pos[name] = [-round((X * vy - Y * vx) / D * c['w']), -round((ux * Y - uy * X) / D * c['h'])]; print('  軸から', pos[name])
+    # 同じ所に出る別の絵（どれも始めから絵のメモリにある）：背の砲の回る絵の続き 3 枚（$060A6684・$060A6710 の絵の台本の順）と、壊れたあとの絵 X（背の砲・尾の砲。左上は壊れた時の絵の位置から）
+    for k, s, wh, at in {'r11gat': (('1', 0x51F60, None, None), ('2', 0x53220, None, None), ('3', 0x544E0, None, None), ('X', 0x557A0, (96, 40), (-17, -18))), 'r11tail': (('X', 0x508A0, (64, 16), (-54, -5)),)}.get(name, ()):
+        save(name + k, dict(c, src=s, **(dict(w=wh[0], h=wh[1]) if wh else {})), v1, cr); pos[name + k] = list(at or pos[name])
+c = next(u[0] for u in q if u[0]['src'] == 0x4A6E0); save('r11rackX', dict(c, src=0x4D7A0, w=120, h=96), v1, cr); pos['r11rackX'] = [-154, -252]   # 誘導弾の箱の壊れたあと（左上は本体から）
 # 任務 2 の落石（$060A9838）：小さい岩（大きさ 5・6・7）は 1 枚ずつ、大きさ 0〜4 は「割れて出る岩」の並びのまま小さい岩を重ねた物（どの大きさも、この 3 枚を拡大せずに回して描く。実）。画面の外の岩を自機の近くへ運んで取る
 ROCK = {0x38A00: 'rock5', 0x39000: 'rock6', 0x38D00: 'rock7'}; pk = lambda a, v: (e.poke8(a, v >> 8 & 255), e.poke8(a + 1, v & 255))
 e.load(open('/home/claude/rom/saturn_save/l2_run_m2_1500.st', 'rb').read())
@@ -77,4 +81,17 @@ for f in range(260):
 way = lambda q: (q[1][0], np.array([(q[1][1] - q[1][0]) / q[0]['w'], (q[1][3] - q[1][0]) / q[0]['h']]).T)   # 絵の px → 画面の点：始めの点と、横・縦 1 px の向き
 (p0, A), (p1, B) = way(see[150][GATE[0]]), way(see[259][GATE[0]]); u = np.linalg.solve(A - B, p1 - p0); save('gateGun', see[150][GATE[0]][0], v1, cr); pos['gateGun'] = [-round(q) for q in u]
 b0, C = way(see[150][GATE[1]]); at = p0 + A @ u - np.array(AXIS) * np.abs(np.diag(A)); save('gateBody', see[150][GATE[1]][0], v1, cr); pos['gateBody'] = [-round(q) for q in np.linalg.solve(C, at - b0)]; print('  門：軸から', pos['gateGun'], '物から', pos['gateBody'])
+# 任務 5・6 の大きい敵（$060A1CA8）：胴（奥から 3 枚）と、撃ち出す腕（2 枚）。腕は飛ぶ間・止まる間（$060A25A8）は胴を離れて 1 枚の絵として回る。
+#  物の点の画面の位置：止まって回る腕（物 117）の 2 つの f で動かない点＝腕の物の点。胴の物（109）はそこからの差。胴に付いた腕も、物の点が軸。任務 5 は同じ絵を任務 5 の色の組で描く
+BODY, ARM = (0x2EC20, 0x2BE40, 0x2CC40), (0x309A0, 0x31D80); see = {}
+for f in frames('l2_run_m6_1500', 461):
+    if f in (449, 460): v1, v2, cr = parse(e.save()); see[f] = [t for t in quads(v1) if t[0]['colr'] == 0x2580]
+last = lambda q, s: [t for t in q if t[0]['src'] == s][-1]
+(p0, A), (p1, B) = (way((c, np.array(p, float))) for c, p, _ in (last(see[f], ARM[1]) for f in (449, 460))); u = np.linalg.solve(A - B, p1 - p0); at = p0 + A @ u + K * (np.array(obj(109)[1:]) - obj(117)[1:]); print('  腕の軸（絵の中）', u)
+flat = [t for t in see[460] if t[1][0][1] == t[1][1][1] and abs(t[2][0] - at[0]) < 200]; col = {6: cr}
+e.load(gzip.open(os.path.join(HERE, '../assets/original/romdata/states/leynos2/l2_boss_m5_go.st.gz')).read()); e.run(1); col[5] = parse(e.save())[2]
+for name, srcs in (('r16body', BODY), ('r16arm', ARM)):
+    t = [last(flat, s) for s in srcs]
+    for m, c5 in col.items():
+        im = draw(t, v1, c5, K); im.save(OUT + name + str(m) + '.png'); pos[name + str(m)] = [round((min(q[2][k] for q in t) - at[k]) / K) for k in (0, 1)]; print(name, m, im.size, pos[name + str(m)])
 json.dump(pos, open(OUT + 'pos.json', 'w'))

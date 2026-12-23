@@ -224,7 +224,7 @@ const ART = /*ART*/;
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });
   let menuOn = true;
   function openMenu(q) { if (q) menuSel = q; menuOn = true; for (const k in keys) keys[k] = false; mdown = false; $('menu').style.display = ''; menuDraw(); }
-  function closeMenu() { try { const AC = window.AudioContext || window.webkitAudioContext; if (AC && typeof BGMLIST !== 'undefined' && BGMLIST && !bgmCtx) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = 0.6; bgmGain.connect(bgmCtx.destination); } } catch (e) {}   /* 音は押したときに始める（スマホの決まり） */
+  function closeMenu() { try { if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); } catch (e) {}   /* 音は押したときに始める（スマホの決まり） */
     menuOn = false; $('menu').style.display = 'none'; cv.focus(); last = 0; }
   function sortie() { startMission(menuSel.id); closeMenu(); }
   $('start').addEventListener('click', sortie); $('mClose').addEventListener('click', closeMenu); $('bMenu').addEventListener('click', () => openMenu()); $('bMenu').addEventListener('pointerdown', e => e.stopPropagation());
@@ -277,7 +277,7 @@ const ART = /*ART*/;
   // ── タッチ：触れた位置が中心になり、そこからのずれ（半径 56 px で最大）が入力。画面の左半分が左手、右半分が右手 ──
   let weapon = 0; const TS = { L: { on: false, id: -1, x: 0, y: 0 }, R: { on: false, id: -1, x: 0, y: 0 }, pj: false }, SR = 56;
   $('bWeapon').addEventListener('click', () => { const a = w && w.m.wv, K = w ? kitOf(w.m) : KITS.none;   // 一式の武器を順に、最後を越えたら主砲（試作で足した武器）。決まりは一式の表 KITS（sim.js）
-    if (weapon === 1) { weapon = 0; K.first(a); } else if (w && nextArm(w.m)) weapon = 1; });   // 表示は描くときに自機の一式から
+    if (weapon === 1) { weapon = 0; K.first(a); } else if (w && nextArm(w.m)) weapon = 1; if (w && weapon !== 1) sfx('swap'); });   // 表示は描くときに自機の一式から
   $('bWeapon').addEventListener('pointerdown', e => e.stopPropagation());
   // 照準を前に固定する切りかえ（原作レイノス2 のボタン。解析 56 の 10 章。試作 230）：押した瞬間に自機の印を反転する（sim.js の lockPressed）。レイノス2 では、固定していないときに倒すと倒した量に 1/4 を足す
   $('bLock').addEventListener('click', () => { edge.lock = true; });   // 表示は描くときに自機の印から（面をやり直すと印も消えるので）
@@ -341,11 +341,11 @@ const ART = /*ART*/;
   function events() {
     const m = w.m;
     for (const e of m.ev) {
-      sfx(Array.isArray(e) ? e[0] : e);   // 出来事の音（表 SND）
+      evSe(e);   // 出来事の音（下の SND）
       if (e === 'cannon') { shake = Math.max(shake, 3); flash = 0.07; }
       else if (e === 'mg') flash = Math.max(flash, 0.03);
       else if (e === 'bottom') { shake = Math.max(shake, 3); puff(m.x, m.dbg.ys || 0, 8, '#8d8674', 8, .5); }
-      else if (e === 'land') { puff(m.x, m.feet[0].y, 5, '#8d8674', 6, .4); shake = Math.max(shake, 1); }
+      else if (e[0] === 'land') { puff(m.x, m.feet[0].y, 5, '#8d8674', 6, .4); shake = Math.max(shake, 1); }
       else if (Array.isArray(e)) {
         if (e[0] === 'spark') { if (flare(e)); else if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); else puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1); }
         if (e[0] === 'hit') { puff(e[1], e[2], 6, '#ff9b5e', 14, .3, 1); if (flare(e)); else if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); shake = Math.max(shake, 3); }
@@ -581,12 +581,13 @@ const ART = /*ART*/;
       lyu_popBase: en => [['lyu_popGun', 0, 16 - (en.rise || 0)]],
     };
     // 何枚もの絵を奥から順に重ねて描く物（レイノス2。右向き）：絵の名前 vart → 重ねる絵 [名前, 物からの横, 縦（下が＋、px）, 回す角（右向きの時、時計回り、ラジアン）] の一覧。回す軸からの左上は表 LAYAT（romtools/leynos2_tex_cut.py の pos.json）
-    const LAYAT = { r11a: [-165, -97], r11b: [-224, -234], r11rack: [-153, -265], r11c: [-194, -222], r11head: [-16, -19], r11gat: [-17, -18], r11tail: [-54, -6], rock5: [-16, -12], rock6: [-16, -12], rock7: [-16, -12], d4hov: [-8, -8], gateGun: [-10, -20], gateBody: [-97, -107] };
+    const LAYAT = { r11a: [-165, -97], r11b: [-224, -234], r11rack: [-153, -265], r11c: [-194, -222], r11head: [-16, -19], r11gat: [-17, -18], r11gat1: [-17, -18], r11gat2: [-17, -18], r11gat3: [-17, -18], r11gatX: [-17, -18], r11tail: [-54, -6], r11tailX: [-54, -5], r11rackX: [-154, -252], rock5: [-16, -12], rock6: [-16, -12], rock7: [-16, -12], d4hov: [-8, -8], gateGun: [-10, -20], gateBody: [-97, -107], r16body5: [-102, -37], r16body6: [-102, -37], r16arm5: [-90, -31], r16arm6: [-90, -31] };
     // 任務 2 の落石：大きさ 5〜7 は 1 枚、0〜4 は割れて出る岩（l2scene.js の ROCK の 4 つ目）をその位置に重ねた物。だから割れると、見えていた岩がそのまま離れる。滑らずに転がる角で全体を回す（見た目だけ。横の位置 ÷ 地面からの高さ）
     const rockPic = (k, x, y, a) => { const S = VS.kit.ROCK[k][3]; return S.length ? S.flatMap(([q, dx, dy]) => rockPic(q, x + dx * Math.cos(a) - dy * Math.sin(a), y + dx * Math.sin(a) + dy * Math.cos(a), a)) : [['rock' + k, x, y, a]]; };
-    const LAYERS = { l2_2_gate: en => [['gateGun', -VS.kit.l2t.R5.gate.at[0], VS.kit.l2t.R5.gate.at[1], (en.arm || 0) * Math.PI / 512], ['gateBody', 0, 0, 0]],   // 任務 2 の門：左に固定。砲身だけが回る
+    const r16arm = m => en => [['r16arm' + m, 0, 0, (en.arm || 0) * Math.PI / 512]], r16pic = m => en => [['r16body' + m, 0, 0, 0], ...(en.kid ? [] : r16arm(m)(en))];   // 任務 5・6 の大きい敵：腕は照準の向きに回り、撃ち出す（kid）と胴を離れて飛ぶ
+    const LAYERS = { l2_5_r16: r16pic(5), l2_6_r16: r16pic(6), l2_5_r16b: r16arm(5), l2_6_r16b: r16arm(6), l2_2_gate: en => [['gateGun', -VS.kit.l2t.R5.gate.at[0], VS.kit.l2t.R5.gate.at[1], (en.arm || 0) * Math.PI / 512], ['gateBody', 0, 0, 0]],   // 任務 2 の門：左に固定。砲身だけが回る
       l2_hov: en => en.arms.map((u, i) => ['d4hov', en.side[i], 0, u * Math.PI / 512]),   // 試合の 4 人目の頭の上に浮く砲：左右の 2 つが別々に回る
-      l2_rock: en => rockPic(en.sz, 0, 0, en.x / PX / VS.kit.ROCK[en.sz][0] % (2 * Math.PI)), l2_1_r11: en => { const [head, gat, tail, rack] = en.parts || [], at = (n, p, k) => p && (p.hp > 0 || p.pass) ? [[n, p.qo[0], p.qo[1], k * (p.arm || 0) * Math.PI / 512]] : [];
+      l2_rock: en => rockPic(en.sz, 0, 0, en.x / PX / VS.kit.ROCK[en.sz][0] % (2 * Math.PI)), l2_1_r11: en => { const [head, gat, tail, rack] = en.parts || [], at = (n, p, k) => { const nm = n + (p && p.hp > 0 && !p.pass ? p.fr || '' : 'X'); return p && LAYAT[nm] ? [[nm, p.qo[0], p.qo[1], k * (p.arm || 0) * Math.PI / 512]] : []; };   // 部品の絵は「名前＋コマ」、壊れたあとは「名前＋X」（X の無い頭の砲は消える）
       return [['r11a', 0, 0, 0], ...at('r11head', head, 1), ...at('r11tail', tail, -1), ['r11b', 0, 0, 0], ...at('r11gat', gat, 1), ...at('r11rack', rack && { ...rack, qo: [0, 0], arm: 0 }, 1), ['r11c', 0, 0, 0]]; } };   // 任務 1 の最後の敵：尾の砲の絵は左向き（後ろ向き）なので、角の符号を返す
     const layers = (en, ls) => { g.save(); g.translate(Math.round(ax(en.x)) * Z, Math.round(ay(en.y)) * Z); g.scale(en.face < 0 ? -Z : Z, Z); for (const [n, x, y, a] of ls) { const im = IMG['vx_l2_' + n]; if (!im || !im.width) continue; g.save(); g.translate(x, y); g.rotate(a); g.drawImage(im, ...LAYAT[n]); g.restore(); } g.restore(); };
     const wordPut = en => { const p = shotPic({ art: en.pic }), b = enBox(en), [dx, dy] = VMOVE.e7d3(en.a8 || 0, 1); if (p) shotPut(p, ax(en.x), ay(en.y), en.fr || 0, [en.face > 0, 0], [dx, -dy]); else R(ax(en.x + b[0]), ay(en.y + b[3]), (b[2] - b[0]) / PX, (b[3] - b[1]) / PX, '#b06a3a'); };   // 弾と同じく語 1 つの絵で描く物（romtools/valken_shots.py）：絵の名前 pic、コマ fr、向き face（絵は左向き。1 なら返す）、向き a8（16 向きの絵を持つ物だけ）
@@ -715,22 +716,30 @@ const ART = /*ART*/;
     if (key === bgmKey) return; bgmKey = key; bgmStop(); if (!key || !BGMLIST.includes(key)) return;
     const lp = typeof BGMLOOP !== 'undefined' && BGMLOOP && BGMLOOP[key], AC = window.AudioContext || window.webkitAudioContext;
     if (lp && AC) {   // くり返しの切れ目が分かっている曲は、Web Audio で切れ目どおりに繰り返す（解析 60）
-      if (!bgmCtx) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = 0.6; bgmGain.connect(bgmCtx.destination); }
-      if (bgmCtx.state === 'suspended') bgmCtx.resume();
+      audio();
       const go = buf => { if (bgmKey !== key) return; const s = bgmCtx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = lp[0]; s.loopEnd = Math.min(lp[1], buf.duration); s.connect(bgmGain); s.start(); bgmSrc = s; };
       if (bgmBuf[key]) go(bgmBuf[key]); else fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { bgmBuf[key] = buf; go(buf); }).catch(() => { bgmKey = null; });
       return; }
     bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = true; bgmEl.volume = 0.6; bgmEl.play().catch(() => { bgmKey = null; }); }
-  // 効果音（ヴァルケンの音を、音楽を止めた状態で一つずつ鳴らして録った物。解析 61）。名前は v_se + 原作の音の番号。間を置かずに同じ音が重ならないよう、音ごとに最短の間を置く
-  // 効果音の表：面の作品（w.game）→ 出来事の名前 → 音の名前。表にない出来事は鳴らさない（設計の見直し 2 回目の h。前は進行の係があるかで 3 つの表を選び、出来事の読みかえも別に書いていた）
-  //  v ヴァルケン（主砲 cannon も機関砲の音、底を打った bottom は着地の音、enShot は敵が撃った）、l レイノス（解析 26）、l2 レイノス2（解析 24。CD の音を消したディスクで、押したときと押さないときの差から取り出した）。やられた dead は爆発の音
-  const SND = { v: { mg: 'v_se40', cannon: 'v_se40', enShot: 'v_se0b', jump: 'v_se78', land: 'v_se66', bottom: 'v_se66', spark: 'v_se20', hit: 'v_se20', boom: 'v_se53', dead: 'v_se53', bump: 'v_se44' },
-    l: { mg: 'l_se01', cannon: 'l_se04', boom: 'l_se1d', dead: 'l_se1d' },
-    l2: { mg: 'l2_se_mg', cannon: 'l2_se_mg', jump: 'l2_se_jump', boom: 'l2_se_boom', dead: 'l2_se_boom' } }, seBuf = {}, seLast = {};
-  function sfx(k, vol) { const key = (SND[w.game] || {})[k]; if (!key || !bgmCtx || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return;
-    const now = bgmCtx.currentTime; if (seLast[k] && now - seLast[k] < 0.06) return; seLast[k] = now;
-    const go = buf => { const s = bgmCtx.createBufferSource(), gn = bgmCtx.createGain(); gn.gain.value = vol || 0.8; s.buffer = buf; s.connect(gn); gn.connect(bgmCtx.destination); s.start(); };
-    if (seBuf[key] && seBuf[key] !== 1) go(seBuf[key]); else if (!seBuf[key]) { seBuf[key] = 1; fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { seBuf[key] = buf; }).catch(() => {}); } }
+  // 効果音：原作の音を、音楽を止めた状態で 1 つずつ録った物（romtools/valken_se.py・leynos_se.py・leynos2_se.py → se_cut.py）。ファイルの名前は「作品_se＋原作の音の番号」。
+  //  武器と爆発の音の番号は、武器の表の欄 se と爆発の行の欄 se が持ち、出来事が番号を運ぶ（検証 401.6 の案。〔試作 439〕前は出来事の名前ごとに作品で 1 つだった）。下の表は、武器によらない出来事の番号：
+  //  cannon 主砲（試作の武器）、enShot 敵が撃った、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）、dead やられた。
+  //  [番号, 強さ] の行は、出来事の強さ（着地の速さ m/s）がそれをこえた時だけ鳴る：レイノスの着地は原作の 2.5 px／f ＝ 落ちた高さ 37 px から（検証 401.2。原作の重力での高さを、本物の重力の速さに直す）
+  const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', enShot: '0b', kick: '78', land: '66', bottom: '66', burn: '06', swap: '00', spark: '20', hit: '7e', boom: '53', dead: '53' },
+    l: { cannon: '04', land: ['05', LAND_L], boom: '1d', dead: '1d' }, l2: { cannon: '8d', kick: '73', land: '86', boom: '06', dead: '06' } }, seBuf = {}, seLast = {};
+  const audio = () => { const AC = window.AudioContext || window.webkitAudioContext; if (!bgmCtx && AC) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = 0.6; bgmGain.connect(bgmCtx.destination); } if (bgmCtx && bgmCtx.state === 'suspended') bgmCtx.resume(); return bgmCtx; };
+  // 番号の音の中身。まだ無ければ読みはじめて null を返す（始めの 1 回は鳴らない）
+  function seGet(id) { const key = w.game + '_se' + id; if (!id || !audio() || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return null;
+    if (seBuf[key] === undefined) { seBuf[key] = null; fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { seBuf[key] = buf; }).catch(() => {}); } return seBuf[key]; }
+  const sePlay = (buf, vol, loop) => { const s = bgmCtx.createBufferSource(), gn = bgmCtx.createGain(); gn.gain.value = vol; s.buffer = buf; if (loop) { s.loop = true; [s.loopStart, s.loopEnd] = loop; } s.connect(gn); gn.connect(bgmCtx.destination); s.start(); return s; };
+  // 出来事の音。id があればその番号、無ければ表 SND の番号。間を置かずに同じ音が重ならないよう、音ごとに最短の間を置く
+  function sfx(k, vol = 0.8, id, str = 0) { if (id === undefined) { const q = (SND[w.game] || {})[k]; id = Array.isArray(q) ? (str > q[1] ? q[0] : '') : q; } const buf = seGet(id); if (!buf) return;
+    const now = bgmCtx.currentTime; if (seLast[id] && now - seLast[id] < 0.06) return; seLast[id] = now; sePlay(buf, vol); }
+  const evSe = e => !Array.isArray(e) ? sfx(e) : e[0] === 'se' ? sfx('se', 0.8, e[1]) : e[0] === 'boom' ? sfx('boom', 0.8, e[6]) : sfx(e[0], 0.8, undefined, e[0] === 'land' ? e[1] : 0);
+  // 鳴り続ける音（レーザー）：自機の一式の欄 hum が返す番号の音を、止まるまで繰り返す（1 秒の周期の音。se_cut.py の ~）
+  const HUM_LOOP = [0.1, 1.1]; let humId = '', humSrc = null;
+  function humTick() { const K = kitOf(w.m), id = (!menuOn && !w.st?.lost && w.m.hp > 0 && K.hum && K.hum(w.m.wv)) || ''; if (id === humId && (humSrc || !id)) return;
+    if (humSrc) { humSrc.stop(); humSrc = null; } humId = id; const buf = id && seGet(id); if (buf) humSrc = sePlay(buf, 0.8, HUM_LOOP); }
   let seShots = new WeakSet();
   function sfxShots() { if (!bgmCtx) return; let en = 0; for (const q of w.shots) if (!seShots.has(q)) { seShots.add(q); if (!q.own) en++; } if (en) sfx('enShot', 0.5); }
   const DT = GM.DT;   // 物理の 1 拍（src/game.js の tick）
@@ -738,6 +747,7 @@ const ART = /*ART*/;
     requestAnimationFrame(tick);
     if (!last) last = t;
     const dtR = Math.min(0.05, (t - last) / 1000); last = t;
+    humTick();
     if (!menuOn) {
       bgmTick(); sfxShots();
       acc += dtR * (slow ? 0.25 : 1); let n = 0;
