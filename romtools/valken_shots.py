@@ -19,7 +19,7 @@ SHOTS = {
     'v17': ('st_sc17_play', (0x3D6C, 0x3D6E), 2), 'v17fly': ('st_sc17_play', (0x3988,), 1),
     'v8side': ('st_sc08_play', (0x25AE, 0xE5AE), 1), 'v8slant': ('st_sc08_play', (0x25CC, 0xE5CC), 1), 'v8down': ('st_sc08_play', (0x25CE, 0xE5CE), 1),
     'mis7': ('st_sc07_11', (0x2D04,), 1), 'fall': ('st_sc07_11', (0x2D2C,), 1), 'falldn': ('st_sc07_11', (0x2D2E,), 1),
-    'v7bat': ('st_sc07_11', (0x314E, 0x316E), 4), 'drop6': ('st_s6_late', X(0x2B46), 1), 'lob30up': ('st_sc07_boss', (0x396E,), 1), 'lob30': ('st_sc07_boss', (0x39A2, 0x39A0, 0x39A0, 0x394E), 4), 'drop11': ('st_sc11_guns_shot', (0x2B6A,), 1),
+    'v7bat': ('st_sc07_11', (0x314E, 0x316E), 4), 'drop6': ('st_s6_late', X(0x2B46), 1), 'lob30up': ('st_sc07_boss', (0x396E,), 1), 'lob30': ('st_sc07_boss', (0x39A2, 0x39A0, 0x39A0, 0x394E), 4), 'drop11': ('st_sc11_guns_shot', (0x2B6A,), 1), 'v11shell': ('st_sc11_play', X(0x354A), 1),
     'v9bolt': ('st_sc09_late', Y(0x250E), 1), 'bounce': ('st_sc09_late', (0x292A, 0x6908, 0x690A, 0xE908, 0xA92A, 0xA908, 0x290A, 0x2908), 2), 'beam32': ('st_sc07_11', Y(0x216A), 1), 'beam32mid': ('st_sc07_11', (0x2168, 0xE168), 1),
 }
 

@@ -63,6 +63,8 @@ v:0 turret
 v:1 e1e
 v:1 e22
 v:1 turret
+v:11 v11boss
+v:11 v11gun
 v:12 suit:66
 v:12 suit:68
 v:12 suit:6c
@@ -72,7 +74,8 @@ v:13 suit:66
 v:13 suit:68
 v:13 v12hover:64
 v:13 v12inf:62
-v:14 suit
+v:14 v14bit:0
+v:14 v14bit:1
 v:16 v16k78:78
 v:17 v17part
 v:2 e3e
@@ -81,7 +84,6 @@ v:2 turret
 v:3 inf
 v:3 suit
 v:5 v5suit:1
-v:5 v5suit:2
 v:7 suit:32
 v:7 suit:36
 v:7 suit:38
