@@ -30,6 +30,7 @@ node fuzz.js 11 | tail -1
 echo "== 無重力（噴射口 3 基）"; node zerog.js
 need stage2data; echo "== ステージ2"; node stage2_test.js | tail -2
 need stage2data; echo "== ステージ2 の物（射出機・回る砲台・近接機雷・ボス。解析 82）"; node valken_s2_kinds.js
+need vscenes; echo "== 面の結果は、先に決まった方（検証 413。設計の見直し 104）"; node outcome.js
 need stage2data; echo "== ヴァルケンの画面の端でやられる決まり（どの面も同じ。検証 371.2。設計の見直し 82）"; node off_screen.js
 need vscenes; echo "== 敵の弾の絵（名ざした絵が全部あるか。試作 422）"; node shot_art.js
 need stage2data; echo "== 面の始まりの動き（跳びこむ・流れて入る・打ち出し。検証 335）"; node stage_enter.js
