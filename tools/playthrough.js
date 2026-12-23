@@ -7,7 +7,7 @@
 //   上限で止まった時の「道のり」の #番号 は、その時の目的の番号。長い面は上限を 36000 f にする。目的のある面では、レイノス2 は装甲の厚い敵を倒せる武器 GEAR、ヴァルケンの場面 4 からは VULCAN のレベル 3 を使う。
 //  耐久は毎 f、満タンの 1000 倍にする（腕前ではなく、面が先へ進むかを見る。1 f に大きな弾が 2 つ当たっても倒れない）。だから「やられた」は、画面の端など、傷と別の決まりのときだけ出る。
 //  弾の残りも毎 f、始めの数に戻す（同じ理由。撃ち切ったあとの戦い方は見ない）。
-//  全部の面は、分けて並行に動かすと早い（1 面ずつ xargs -P4。18000 f で 3 分ほど）。
+//  全部の面は sh tools/play_all.sh（並行。4 CPU で 3〜4 分）。着けなかった面だけを最後に並べる。
 //  表の「回」：耐久を満たさなかったら倒れていた回数（受けた傷の合計 ÷ 耐久）。上限で止まった面は、壊れているとは限らない（操縦が下手なだけのことがある）。そこを人が見る。
 const S = require('../src/sim.js'), { play, frame, GM } = require('../tests/world.js'), C = 2, RAD = 45, LIM = +(process.argv[3] || 18000);
 const free = (x, y, P, wide = 0.9) => { for (const dx of [-P.box[2] * wide, 0, P.box[2] * wide]) for (let h = -P.hStand + P.hip[1] + 0.8; h <= P.head; h += 1.2) if (S.solidAt(x + dx, y + h)) return false; return true; };
@@ -89,10 +89,11 @@ function pilot(w, H, steps) { const m = w.m, K = steps && { n: 0, foe: null, at:
     if (K && K.duck && !K.foe && m.dbg.sup && Math.abs(K.at[0] - m.x) < 15) { o.crouch = true; o.dash = o.jump = o.jumpPressed = false; if (Math.abs(K.at[0] - m.x) < 3) o.mx = 0; }   // やり過ごす所では、床にいる間しゃがむ
     if (K && K.duck && !K.foe) o.fire = false;   // 撃つ反動で、くぼみの外へ流されない
     return o; }; drive.n = () => K ? K.n : ''; return drive; }
-function run(id, way) { const w = play(id, GOAL[id] && { gear: GEAR }), T = GM.STAGES[id], K = GOAL[id], drive = pilot(w, WAY[way] || WAY.右, K && K()), full = w.m.hpMax * 1000; w.m.hp = full; if (w.m.wv && w.m.wv.lv && +id.slice(2) >= 4) w.m.wv.lv[0] = 3;   /* ヴァルケンの場面 4 からは、バルカンを育て切って来たとする（拾える P はそこまでに足りる） */ let f = 0, err = '', end = ''; const at = [];
+function run(id, way, late = 0) { const w = play(id, GOAL[id] && { gear: GEAR }), T = GM.STAGES[id], K = GOAL[id], drive = pilot(w, WAY[way] || WAY.右, K && K()), full = w.m.hpMax * 1000; w.m.hp = full; if (w.m.wv && w.m.wv.lv && +id.slice(2) >= 4) w.m.wv.lv[0] = 3;   /* ヴァルケンの場面 4 からは、バルカンを育て切って来たとする（拾える P はそこまでに足りる） */ let f = 0, err = '', end = ''; const at = [];
   const A = w.m.wv || {}, res = Object.keys(A.ws || {}).map(k => [A.ws[k], A.ws[k].res ? 'res' : 'mag']), ammo = (A.n && A.n.length ? Array.from(A.n).map((v, i) => [A.n, i]) : res).concat('ms' in A ? [[A, 'ms']] : []).map(([o, k]) => [o, k, o[k]]);   // 弾の残り（レイノスは n、レイノス2 は予備 res か、予備の無い武器は mag、ヴァルケンは ms）
-  try { for (; f < LIM; f++) { const m = w.m; frame(w, drive()); if (m.hp > 0) m.hp = full; for (const [o, k, v] of ammo) o[k] = v; if (!isFinite(m.x + m.y + m.th)) { end = '位置が数でない'; break; } if (f % 1800 === 0) at.push(w.st.mx ? Math.round(w.st.mx(m.x)) + ',' + Math.round(w.st.my(m.y)) + (drive.n ? '#' + drive.n() : '') : '');
+  try { for (; f < LIM; f++) { const m = w.m; frame(w, f < late ? {} : drive()); if (m.hp > 0) m.hp = full; for (const [o, k, v] of ammo) o[k] = v; if (!isFinite(m.x + m.y + m.th)) { end = '位置が数でない'; break; } if (f % 1800 === 0) at.push(w.st.mx ? Math.round(w.st.mx(m.x)) + ',' + Math.round(w.st.my(m.y)) + (drive.n ? '#' + drive.n() : '') : '');
     const r = GM.after(w); if (r) { end = r.to ? '次へ ' + r.to : r.end ? '終わり' : '失敗（' + w.over.why + '）'; break; } } } catch (e) { end = '例外'; err = String(e.stack).split('\n').slice(0, 3).join(' / '); }
   return [end && !/^失敗|^位置|^例外/.test(end), `| ${id} | ${way} | ${end || '上限'} | ${f} | ${(w.hurtSum / w.m.hpMax).toFixed(1)} | ${end ? '' : at.join(' ')} ${err} |`]; }
 console.log('| 面 | 向き | 終わり方 | f | 回 | 止まった面の道のり（30 秒ごとの位置 m） |\n|---|---|---|---|---|---|');
-const ids = process.argv[2] ? process.argv[2].split(',') : Object.keys(GM.STAGES).filter(n => GM.STAGES[n].game && GM.STAGES[n].has !== false && !GM.STAGES[n].test); for (const id of ids) { const out = []; for (const way of GOAL[id] ? ['目的'] : Object.keys(WAY)) { const [ok, row] = run(id, way); if (ok) { out.length = 0; out.push(row); break; } out.push(row); } console.log(out.join('\n')); }   // 進めた向きがあればその行だけ、無ければ 4 つとも出す
+const LATE = [0, 37, 74];   // 着けない時の始め方：何もしないで待つ f（拍子と乱数がずれる）。3 回とも着けない面だけを、表に「着けない」と出す
+const ids = process.argv[2] ? process.argv[2].split(',') : Object.keys(GM.STAGES).filter(n => GM.STAGES[n].game && GM.STAGES[n].has !== false && !GM.STAGES[n].test); for (const id of ids) { const out = []; for (const [way, late] of GOAL[id] ? LATE.map(n => ['目的', n]) : Object.keys(WAY).map(k => [k, 0])) { const [ok, row] = run(id, way, late); if (ok) { out.length = 0; out.push(row); break; } out.push(row); } console.log(out.join('\n')); }   // 進めた向きがあればその行だけ、無ければ 4 つとも出す

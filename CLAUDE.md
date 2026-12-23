@@ -38,7 +38,7 @@
 - レイノス2：`src/l2scene.js`（任務 1〜7。場面の表の 21〜27、面の名前 `l2:1`〜`l2:7`。歩く機体の操縦者は表 `P2`）。敵は種類の名前（`r1`・`gate` など。原作の番地から直す表は `tools/l2kinds.py` 1 つ）で見分け、番地では見分けない。敵の誘導弾・爆弾・撃ち出した腕・投げる物は `kidPut` だけで出す（原作の枠 15 個。空きが無ければ出ない）。場面の係（init・cam・step と道具 `VS.kit`）は `src/vscene.js` を使う。場面の作品と面の名前は場面の表の欄 `game`・`id`（段階 3 で分けた。前は `vscene.js` の中で、番号 21 以上で見分けていた）。
 - データは `tools/make_*.py`・`tools/add_*.py` が `assets/original/` に作る。地形のますの形と、当たりの四角へのまとめ方は `tools/tiles.py` 1 つ（3 作品で共通）。原作の値が未確認のまま置いた所には【仮】、こちらで足した決まりには【案】と書く。
 - `src/` の各ファイルは、node では `require('./sim.js')` を `A` にし、ブラウザでは 6〜9 行目の一覧 `{ … }` を `A` にする。sim.js の物を `A.名前` で使ったら、その一覧にも足す（`tests/a_lists.js` が抜けを見つける）。
-- `tests/`：`require('../src/sim.js')`。全部は `sh tests/run_all.sh`（並行。4 CPU で 4 分ほど。最後に動きの物差しと描画の照合の値）。描画の確かめは `tests/page_smoke.js`・`tests/vscene_smoke.js`。測定の出力は `docs/handoff/measure/` に残す。面が最後まで進むかは `tools/playthrough.js`（全部の面を自動の操縦で動かす）。
+- `tests/`：`require('../src/sim.js')`。全部は `sh tests/run_all.sh`（並行。4 CPU で 4 分ほど。最後に動きの物差しと描画の照合の値）。描画の確かめは `tests/page_smoke.js`・`tests/vscene_smoke.js`。測定の出力は `docs/handoff/measure/` に残す。面が最後まで進むかは `sh tools/play_all.sh`（全部の面を自動の操縦 `tools/playthrough.js` で動かし、着けなかった面を並べる。4 CPU で 3〜4 分）。
 - `romtools/`：解析の道具（`emu.py`：SFC・MD、`saturn_emu.py`：サターン、逆アセンブラ `dis65816.py`・`leynos_dis.py`・`sh2dis.py`）。ROM・ディスク・BIOS の場所は各自の環境に合わせる（リポジトリの外に置く）。状態ファイルは `assets/original/romdata/states/`。台本は `st_*.bin` を同じフォルダから読む書き方なので、使うときに場所を合わせる。
 - 文書：入口は `docs/STATUS.md`（今の状態）・`docs/PLAN.md`（計画と、決めていただくこと）・`docs/HANDOFF.md`（決定の経緯と数値）・`docs/INDEX.md`（文書の一覧）。
 
