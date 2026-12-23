@@ -22,7 +22,7 @@
   //   連射の銃 5 つは、弾ごとでなく間をおいて鳴らす：10 個目の欄がその間 f（絵の台本の命令か、銃の処理の数えで頼む。プ＋実：romtools/scratch/verify/l2shotsnd.py）。1B は 7 方向で 1 回 21、S-COBRA（13）は 21。
   //   残る無音の記録（門の 0B・近くの打撃 0E・任務 6 の 1D ほか）は、実機でも、頼む音が見つからない
   // 弾が当たった火花 [体, 地形]（試作 539。検証 222.2。プ：弾を出す処理が番号を書く。体は $060361D4、地形は $06036028 の表。絵は romtools/leynos2_shot_art.py の l2h…）。L2SPKN は記録の順（$060390EC から 20 バイトごと）の番号。8・9・10・16・20・33 番は、出す処理が見つからず、同じ絵の弾に合わせた【推定】
-  const L2SPK = [['l2hs', 'l2ha'], ['l2hz', 'l2hz'], ['l2hs', 'l2hm'], ['l2hb', 'l2hc'], ['', ''], ['l2hr', 'l2hr'], ['l2hk', ''], ['l2hf', 'l2hf']], L2SPKN = '000014320005216004211554000155370045302513257'.split('').map(Number);
+  const L2SPK = [['l2hs', 'l2ha'], ['l2hz', 'l2hz'], ['l2hs', 'l2hm'], ['l2hb', 'l2hc'], ['', ''], ['l2hr', 'l2hr'], ['l2hk', '', 4], ['l2hf', 'l2hf']], L2SPKN = '000014320005216004211554000155370045302513257'.split('').map(Number);
   const l2no = rec => (parseInt(rec, 16) - 0x060390EC) / 20, l2spk = rec => L2SPK[L2SPKN[l2no(rec)]];   // l2no：記録の番号
   // 銃口の光（試作 540。実：romtools/leynos2_foe_light.py。原作の 44 場面で、弾の出た f に銃口の光が描かれたかを数えた）：記録の番号 → [絵, 何 f おき（続けて出る弾だけ）]。数えて光らなかった記録は 5・6・13・19・21・27・28・29・31・34・35・39・40・41・43・44。場面に出なかった 0・1・4・7〜11・14・16・17・20・22〜26・30・32・33・36 は【未】で、光らせない
   const L2LIT = { 2: ['l2f2'], 3: ['l2f2'], 12: ['l2f2'], 15: ['l2f2', 2], 18: ['l2f3'], 37: ['l2f3'], 38: ['l2f3g'], 42: ['l2f3g', 3] };
@@ -465,7 +465,7 @@
     if (!hit(Math.sign(e.hv))) e.x += e.hv * PX; wobble(e, R3M.wob); e.vel = [(e.x - x0) * U * VPF, (e.y - y0) * U * VPF]; };   // vel：この f の速さ（m/s。吊られた機体が写す。sim.js の hangOn）
   // 爆弾（検証 77.2。プ）：当たりは中心の 1 点（hr 0）。茶の爆弾 $060A0464 の爆発は s16（±16・34 f）。緑の爆弾 $060A0158 は地面に着くと燃える段 $060A02B4 に移り、自機に触れると地面の火（crawl。15 f）を出す。
   //  bomb：kid 爆弾の処理、step・cap 落とす数えと落ちる速さの上限、dmg 傷、boom 空中で自機に当たった時と地面での爆発の種類（L2BOOM）、land 地面に着いた時の段（'mine'＝下の R4.mine）、box 撃たれる箱
-  //  緑の爆弾が地面に着いたあと（検証 78.1。プ）：地形の中なら 1 px ずつ上へ寄せ、燃える段 burn f（毎 f sink px 沈む。4 f ごとの火花は飾りで描かない）→ 地雷の段（画面から離れるまで残る。撃たれれば壊れる）。
+  //  緑の爆弾が地面に着いたあと（検証 78.1。プ）：地形の中なら 1 px ずつ上へ寄せ、燃える段 burn f（毎 f sink px 沈む。4 f ごとに煙 l2trail を残す）→ 地雷の段（画面から離れるまで残る。撃たれれば壊れる）。
   //   地雷に自機が触れると（中心 1 点）地面の火 $06036D10 を出して消える：その場に火（crawl）1 つと、左右へ広がる物 $06036D70 を 1 つずつ。広がる物は every f ごとに数え n を 1 減らし、0 でなければ step px 進んで下へ seek px まで地面をさがし、あればそこに火を出す（左右へ 7 つずつ、幅 ±112 px）。
   //   傷があるのは中心の火だけ（威力 100 → 式の値 dmg 7。実：重なっている間 7／f）。広がった 14 個は威力 0 で見た目だけ（子の威力は親の r10＋26 から写り、広がる物では 0。検証 80.2）。広がる様子は実機でも読みどおり（検証 79 章：15 個・16 px おき・8 f おき・±112 px。左右で 1 f ずれるのは原作の枠の順番）。
   // 艇が下げる機体（検証 182.2・216。プ＋実）：艇（行 R4.bomb のある灰 $060A05D4・緑 $060A05D0）の始めの処理が、任務の中で艇すべてが共有する数え（$060A0704 のバイト）に 1 を足し、
@@ -561,7 +561,7 @@
   //  検証 331.1〜331.3（プ＋実）：①強さの段：出た時の任務の時計が early（120。約 2 分）未満なら段 1、以上なら段 0（表 $06039C7C〜。109 の待ち、112 の待ち・発数・曲がる間。下の [段 0, 段 1] の欄）。
   //   2 周目の段 2 は入れない（K の決定 2026-12-19）。②111 は待つ 120 → 自機が前 → 撃つ 240（前に居続けると 363 f おき）。③110 は撃つ前に 22 f 構える。4 つの部品の銃は、どれも撃つ回り l2cyc の行
   const armBox = (q, a) => q.r.map(d => [d * Math.cos(a) - q.hw, 2 * q.hw, d * Math.sin(a) - q.hh, 2 * q.hh]);   // 砲の向き a（ラジアン、下が＋）に沿って並ぶ箱
-  const R11 = { die: { len: 240, parts: [[1, [1, 2, 3]], [180, [0]]] }, seq: ['A', 'stop', 'wait', 'near', 'B', 'stop', 'wait', 'match', 'stop', 'wait', 'wait', 'B', 'near', 'A', 'stop', 'wait', 'wait', 'match'], close: 176, far: 480, early: 120, slow: [1 / 16, 3], fast: [2 / 16, 7.875], tol: 16, wait: 60, rest: 19, se: '28', nearT: 360, nearHp: 100, reach: 640, step: 20,
+  const R11 = { die: { len: 240, parts: [[1, [1, 2, 3]], [180, [0]]] }, seq: ['A', 'stop', 'wait', 'near', 'B', 'stop', 'wait', 'match', 'stop', 'wait', 'wait', 'B', 'near', 'A', 'stop', 'wait', 'wait', 'match'], dust: { x: [124, 96, -96, -124], y: 12 }, close: 176, far: 480, early: 120, slow: [1 / 16, 3], fast: [2 / 16, 7.875], tol: 16, wait: 60, rest: 19, se: '28', nearT: 360, nearHp: 100, reach: 640, step: 20,
     parts: [[71, -77, 5000, { r: [16, 86, 155], hw: 34, hh: 19 }, 9], [140, -157, 1300, { r: [14, 52, 93], hw: 18, hh: 16 }, 10, { r: [14, 52], hw: 18, hh: 16 }], [-182, -166, 800, [[-28, 24, 13, 16], [-16, 24, 34, 16]], 11], [-103, -166, 1800, [-40, 112, -80, 96], 11, [-40, 112, -64, 64]]], wreck: 13,   // 5 つ目は装甲の番号（検証 347.2。プ＋実）、6 つ目は残骸の箱：110 と 112 は壊れると装甲 wreck の残骸になって残り、受けた傷を本体へ渡す（検証 346.6・347.2。プ＋実。sim.js の pass）。4 つ目は撃たれる箱（検証 340.3・341.4）：{ r, hw, hh } は砲の向きに沿って r px の所に ±hw×±hh を並べる（下の armBox。向きは部品の砲の向き arm）
     beam: { x: [90, 500], up: 50, wait: 240, ready: 22, len: 150, sw: 2, rec: '06039164', lim: [-128, 56], turn: [1, 2], at: [42, 0, 4, 1, 16], dy: [-7, 16], spin: { n: 4, up: [9, 7, 5], down: [1, 3, 5, 7, 9, 11, 13, 15] } }, gun: { wait: 120, len: 240, sw: 3, every: 4, rec: '06039178', lim: [-96, 224], turn: 4, at: [48, -1] },   // 111 の範囲は上 96・下 224（原作は求めた向きの符号を返して持つ：$060A6AB6 の neg。実機でも砲 −224 の時に弾は真下寄りの 223 へ出る。プ＋実）
     //  beam の出る所は l2spot の形（前へ 42＋0〜3×16 px）を砲の向きで回し、画面の縦に dy（−7〜＋8 px。回さない）を足す（検証 351.5）。gun（111）は後ろ向きの砲：前の向きを裏返して使い、自機が本体の後ろにいる時だけ撃つ（検証 343.1。プ＋実）
@@ -650,13 +650,13 @@
   // 落ちて地面に着く物の係：艇の爆弾（R4.bomb）と、試合 4 人目の投げる物（TOSS）。行の欄 boom：自機に当たると爆発する（無ければ自機に当たらない）、land：地面に着いた時（mine 地雷・fire すぐ地面の火・無ければ爆発）
   const BOMBS = [...Object.values(R4.bomb), TOSS];
   const r4bomb = (s, w, e) => { const B = BOMBS.find(b => b.kid === e.h), M = R4.mine, foot = (B.foot || 0) * PX; if (e.ph === 'blast') return blastStep(s, w, e);
-    if (e.ph === 'burn') { e.y -= M.sink * PX; if (++e.t >= M.burn) e.ph = 'mine'; return; }
+    if (e.ph === 'burn') { e.y -= M.sink * PX; if (++e.t >= M.burn) { e.ph = 'mine'; e.tail = null; } return; }
     if (e.ph === 'mine') { if (l2out(s, e)) { e.hp = 0; e.gone = 1; } else if (hitMe(s, w, e.x, e.y, R4.hr)) { l2crawl(s, w, e.x, e.y, M.pw); e.hp = 0; e.gone = 1; } return; }
     if (e.vx && !A.solidAt(e.x + e.vx * PX, e.y)) e.x += e.vx * PX;   // 先が地形なら横へは動かない
     e.vy = Math.min(B.cap, e.vy + (B.acc || R4.acc)); e.y -= e.vy * PX;
     if (e.vy < 0) for (let k = 0; k < 16 && A.solidAt(e.x, e.y + foot); k++) e.y -= PX;   // 上がる間に天井へ着いたら、位置だけ戻す（速さは残る。$06032E50）
     const fy = e.y - foot;
-    if (B.boom && hitPw(w, e.x, e.y, R4.hr, 0)) l2blast(e, B.pw, L2BOOM[B.boom]); else if (A.solidAt(e.x, fy)) { if (B.land === 'fire') { e.y = fy; while (A.solidAt(e.x, e.y)) e.y += PX; l2crawl(s, w, e.x, e.y, B.fire); e.hp = 0; e.gone = 1; } else if (B.land) { while (A.solidAt(e.x, e.y - foot)) e.y += PX; e.ph = 'burn'; e.t = 0; e.vy = 0; e.vart = 'l2_mine'; A.seOut(w.m, '36'); } else l2blast(e, B.pw, L2BOOM[B.boom]); } else if (l2out(s, e)) { e.hp = 0; e.gone = 1; } };   /* 〔試作 234〕画面の外の決まりは l2out */   // 上の R4 の爆弾
+    if (B.boom && hitPw(w, e.x, e.y, R4.hr, 0)) l2blast(e, B.pw, L2BOOM[B.boom]); else if (A.solidAt(e.x, fy)) { if (B.land === 'fire') { e.y = fy; while (A.solidAt(e.x, e.y)) e.y += PX; l2crawl(s, w, e.x, e.y, B.fire); e.hp = 0; e.gone = 1; } else if (B.land) { while (A.solidAt(e.x, e.y - foot)) e.y += PX; e.ph = 'burn'; e.tail = 'l2trail'; e.t = 0; e.vy = 0; e.vart = 'l2_mine'; A.seOut(w.m, '36'); } else l2blast(e, B.pw, L2BOOM[B.boom]); } else if (l2out(s, e)) { e.hp = 0; e.gone = 1; } };   /* 〔試作 234〕画面の外の決まりは l2out */   // 上の R4 の爆弾
   const r4spread = (s, w, e) => { const M = R4.mine; if (++e.t % M.every) return; if (--e.n <= 0) { e.hp = 0; e.gone = 1; return; } e.x += e.d * M.step * PX; for (let k = 0; k <= M.seek; k++) if (A.solidAt(e.x, e.y - k * PX)) { e.y -= k * PX; r4fire(s, w, e.x, e.y, 0); break; } };   // 広がる物 $06036D70
   // 任務 6 の 68 機の敵（$060A66C4。レイノス2 解析 40・41・56 の 4 章・58 の 3 章。プ＋実）：待つ（表 $06039FA2 の 3 段目）→ 撃つ（2 段目）をくり返す。撃つ状態は添え値で選ぶ（表 $060A734C）。
   //  砲は毎 f、自機への向きを範囲に収めて、1 段目の量（1/1024 周）ずつ寄せる（$060A688E〜。撃つ間も回る）。範囲は撃つ状態ごとで、副種類の表 $0603A2D0 の語 4・5（耐久力・DP・装甲と同じ行。検証 178.1。添え値 1・2・4 は実と合う）
@@ -721,6 +721,8 @@
       { const c = s.X(l2mid(s)[0]), y = standY(s, 'r11', e.x += e.vx * PX, e.y + Q.step * PX); e.x = A.clamp(e.x, c - Q.reach * PX, c + Q.reach * PX); if (y !== null) e.y += A.clamp(y - e.y, -PX, PX); }   // 画面の中心から reach px より離れない。高さは地面を 1 f に 1 px ずつ追う（上の L2STAND）
       l2face(s, w, e, L2SEE.r11);   // 顔は本体が見える画面を 300 px ずつ広げた枠の外へ出た f に自機の方へ（上の l2face）（検証 213。$0602085E（r1＝$DA80）→ $060332EC）
       for (const p of e.parts) { p.x = e.x + e.face * p.qo[0] * PX; p.y = e.y - p.qo[1] * PX; p.face = e.face; if (p.hp <= 0 && p.qo[5]) { Object.assign(p, { hp: 1, hp0: 1, pass: e, ar: Q.wreck, bx: p.qo[5], hb: p.qo[5].r ? null : A.pxBoxes(p.qo[5], PX), col: '#4a4a40' }); if (!w.enemies.includes(p)) w.enemies.push(p); } }
+      if (S.k !== 'stop') e.roll = S.k !== 'wait';   // 走っているか（r10＋14。走る行で 1、待つ行で 0、止まる行では前のまま。プ）
+      if (e.roll && e.si >= 0 && (e.dn = (e.dn || 0) + 1) % 4 === 0) for (const x of Q.dust.x) A.fleck(w, 'l2tread', [8 * PX, 8 * PX], e.x + x * PX, e.y - Q.dust.y * PX, 20, { run: 1 });   // 車輪の下の砂煙（$060A4B1A → $06036880。4 f ごとに 4 か所。プ。試作 544）
       const [p109, p110, p111, p112] = e.parts, live = p => p.hp > 0 && !p.pass, front = (p, lo, hi) => { const q = (m.x - p.x) / PX * e.face; return q > lo && q < hi; };
       const me = l2me(m), aim = (p, G, f, on = 1, up) => { const want = sight(me, p.x, p.y - (up || 0) * PX, f, G.lim); if (on) p.want = want; p.arm = armTo(p.arm, p.want || 0, G.turn[e.tier] || G.turn); return p.arm === want; };   // 部品の砲を毎 f 回す。返すのは、ねらいに着いたか。on：ねらいを書きかえる f（109 はいつも、110・111 は撃っている間だけ。ほかの間は前のねらいのまま止まる：撃ち始めは前にねらった所へ出る。検証 428.4。プ＋実）
       if (p109.hp > 0) { const G = Q.gun9, dx9 = (m.x - p109.x) / PX * e.face, on = aim(p109, G, e.face, 1, G.up); p109.hp = G.hp;
@@ -1048,7 +1050,7 @@
     const L = H.look, lk = L[q.ph] ?? L.any; if (lk != null && !(e.age & lk)) side();   // 顔（下の HUM0 の注の look）
     if (H.leftAt && l2mid(s)[0] >= l2ox(s, H.leftAt, 0)) q.face = -1;
     const DN = e.down && H.down; if (DN && !q.down) { q.down = 1; if (DN.ph === 'wreck') { q.ph = 'wreck'; q.t = DN.next; q.vy = 0; } }   // 倒された（上の down）
-    if (DN && DN.ph === 'flee' && (q.ph === 'pick' || q.ph === 'rise')) { q.ph = 'thrust'; q.t = DN.len; q.flee = 1; e.noTerr = 1; }   // 逃げる間は天井を見ない（上の down の注）ので、体も地形に当てない（noTerr。設計の見直し 96・101）
+    if (DN && DN.ph === 'flee' && (q.ph === 'pick' || q.ph === 'rise')) { q.ph = 'thrust'; q.t = DN.len; q.flee = 1; e.noTerr = 1; e.tail = 'l2trail'; }   // 逃げる間は天井を見ない（上の down の注）ので、体も地形に当てない（noTerr。設計の見直し 96・101）
     if (q.flee && l2far(s, q)) { e.hp = 0; e.gone = 1; e.done = 1; return; }
     const aim = () => { q.ph = 'shoot'; q.vx = 0; q.vy = 0; q.t = H.shoot.pre; q.shot = 0; A.seOut(w.m, H.shoot.se); };   // 撃つ段に入る（速さは 0。$060A3D4C）
     if (H.fly && l2zg(s) && (q.ph === 'pick' || q.ph === 'rise' || q.ph === 'fall')) { if (q.ph === 'fall') q.vy = 0; q.ph = 'hover'; }   // 無重力では、選ぶ・上がる・落ちるの代わりに飛ぶ段を選び直す（原作も落ちる段の入口 $060A4110 で印を見て 41B0 へ戻す）。【案】飛んでいて下の地形に当たった時、原作は無重力でも重さを足して落ちる段（4124）へ入るが、物理に無い重さなので、地形で縦の速さが 0 になったとして、ここで選び直す。無重力では空の時間の速さ κ が 0 なので、上がる・落ちるの段では動けない（設計の見直し 106）
@@ -1081,7 +1083,7 @@
     else if (q.ph === 'shoot') { q.vx = 0; foot(); if (q.ph !== 'fall' && --q.t > 0) { if (!q.shot) H.shoot.aim(w, e); } else if (q.ph !== 'fall') { if (q.shot) q.ph = 'pick'; else { H.shoot.go(w, e); q.shot = 1; q.t = H.shoot.post; } } }   // 撃つ（上の shoot）
     else if (q.ph === 'burst') { q.vx = 0; foot(); if (q.ph !== 'fall' && --q.t <= 0) q.ph = 'pick'; }   // 撃つ組の間は止まる（銃は R12 の suitGun。2 人目）
     else if (q.ph === 'order') { q.vx = 0; drop(); if (Math.abs(s.mx(m.x) - s.mx(q.x)) < H.near) { l2talk(s, e.par & 255, '味方の機体'); q.ph = H.order[e.par >> 8] ? 'stay' : 'pick'; } }
-    else if (q.ph === 'wreck') { q.vx -= Math.sign(q.vx) * Math.min(Math.abs(q.vx), DN.dec); move(1); if (drop() || q.land) { q.land = 1; if (--q.t <= 0) e.done = 1; } }   // 倒れて残る（上の down）
+    else if (q.ph === 'wreck') { q.vx -= Math.sign(q.vx) * Math.min(Math.abs(q.vx), DN.dec); move(1); e.tail = 'l2trail'; if (drop() || q.land) { q.land = 1; e.tail = null; if (--q.t <= 0) e.done = 1; } }   // 倒れて残る（上の down）
     else if (q.ph === 'stay') { drop(); if (m.x > q.x && l2out(s, e)) { e.hp = 0; e.gone = 1; return; } }
     if (H.guard) e.arNow = q.ph === 'guard' && q.g > 0 ? H.guard.ar : null;
     if (H.gun) allyGun(s, w, e, q, H.gun, q.face);

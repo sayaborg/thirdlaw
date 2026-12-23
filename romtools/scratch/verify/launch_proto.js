@@ -1,0 +1,3 @@
+// 試作：場面 7・8 の始まりの飛び方（画面の位置・地図の位置・速さ px/f・傾き）を 10 f ごとに書く（検証 502 章）。使い方：node launch_proto.js 面 f数 [刻み]
+const { play, frame } = require('../../../tests/world.js'), w = play(process.argv[2]), s = w.st, m = w.m, K = 60 * 0.14, n = (v, d = 2) => v.toFixed(d);
+let hp = m.hp; for (let f = 0; f <= +process.argv[3]; f++) { if (f % (+process.argv[4] || 10) === 0) console.log('f', f, '時計', s.f, w.enter ? '始まり' : '操作', '画面', n(s.mx(m.x) - s.camL, 1), n(s.my(m.y) - s.camT, 1), '地図', n(s.mx(m.x), 1), n(s.my(m.y), 1), '速さ', n((m.vx - (w.refVx || 0)) / K), n(-m.vy / K), '傾き', n(m.th * 57.3, 1), '重さ', n(w.g || 0, 1), '傷', Math.round(hp - m.hp)); frame(w, {}); }
