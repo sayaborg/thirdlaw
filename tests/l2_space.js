@@ -4,7 +4,7 @@
 //  3. 任務 6 の 11 機の敵（$060A62B0）：93 f に 1 発（16 px／f）
 //  4. 任務 6 の最後（R22）：戦わない演出。艦が落ちて消えると終わる
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
-const { play } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
+const { play, frame } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 const run = (w, n, f, k = 1) => { const m = w.m, s = w.st; for (let i = 0; i < n; i++) { for (let j = 0; j < k; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60 / k); VS.cam(w); VS.step(w, 1 / 60 / k); } m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 const near = (n, h, dx, cam) => { const w = play(VS.id(n)), s = w.st; w.ghost = 1; VS.kit.l2t.l2free(s, 1); const o = s.d.l2.sp.find(q => q[7] === h), m = w.m;   /* 限界は開けて運ぶ（試験の操作。試作 249） */
@@ -84,4 +84,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
     out.push({ h: e && e.h, hp: e && e.hp0, tm }); }
   const g4 = out[1].tm, gaps = g4.slice(1).map((t, k) => t - g4[k]);
   say(out[0].h === 'r1' && !out[0].tm.length && out[1].h === 'r1b' && out[1].hp === 300 && gaps.filter(g => g < 100).length >= 2 && gaps.filter(g => g < 100).every(g => g === 8), '歩く機体：GL 3 は ' + out[0].h + '（誘導弾 ' + out[0].tm.length + '）、GL 4 は ' + out[1].h + '・耐久力 ' + out[1].hp + '・誘導弾 ' + g4.length + ' 発、間 ' + gaps.join('・') + ' f'); }
+// 敵の子の物の枠（設計の見直し 105。プ＋実）：任務 5 の終わりの広場に R15 が 4 機いても、同時の誘導弾は 15 発まで（原作の枠 113〜127）。空けば、また撃つ
+{ const w = play('l2:5'), s = w.st, m = w.m; w.ghost = 1; let top = 0, full = 0; for (let i = 0; i < 4200; i++) { frame(w, { mx: 1 }); const n = s.act.filter(e => e.child && e.hp > 0 && e.ph !== 'blast').length; top = Math.max(top, n); full += n === 15; }
+  say(top === 15 && full > 0, '任務 5 の右の端まで：同時の誘導弾などは最大 ' + top + '（原作 15。前の試作は 180 をこえた）、全部埋まった f ' + full); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
