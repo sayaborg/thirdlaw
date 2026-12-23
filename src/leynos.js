@@ -5,13 +5,16 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { airK, felled, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, enBox, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt };
+  const A = node ? require('./sim.js') : { airK, felled, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, enBox, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, fleck, scatter, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt };
   const D = (node ? require('./data.js') : DATA).LEYNOS;
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const K = (node ? require('./leynos1.js') : L1).kit, cam = K.cam, hpL = K.hpL;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）
   const G_ORIG = K.G_ORIG, lob = K.lob;   // 原作の重力と、重力で落ちる弾（共通の道具 kit）
+  // 奥の景色の絵が替わる時の書きかわり方（$7DC8。表 $1F2D4・$1F1D4。プ）：1 f に 1 ます [幅, 高さ] px ずつ、左上から右へ、段ごとに。どちらも 32 f で替わり終わる。描くのは page.html の plane。表に無い所へは 1 度に替わる
+  const FARCELL = { dark: [16, 512], '7a_in': [256, 32] };
+  const farTo = (s, to) => { if ((s.far || null) === to) return; s.farIn = FARCELL[to] ? { was: s.far, f: s.f, cell: FARCELL[to] } : null; s.far = to; };
   const COLONY = [1500, 5118, 0.84];  // 7 面目の居住区の中（画面の横の位置がこの範囲）は重力がある。強さは、ほかの面の 0.84 倍（原作 $1200 ÷ $1587）。向きは原作どおり下向きひとつ（ユーザーの決定 2026-12-16「推奨で」。回る筒なら外向きの遠心力が物理に合うが、機体の物理は下向きの重力を前に作ってあるので、原作どおりにした）
   // ふつうの弾（$E7F8）の威力：面の設定の最後の値 $B76A。4c と 8a〜8c は 2、ほかは 1（プ＋実。解析 04 の訂正・解析 35。面の記録の ＋34 が 2 なのは 8 面目だけで、4c は場面の用意 $EE98 の中の $EED2 が書く。検証 86.1）
   const ND = { '4c': 2, '8a': 2, '8b': 2, '8c': 2 };
@@ -320,7 +323,7 @@ const LS = (function () {
   //   相手が動いている間は、画面の右の限りが back[0]（$F0FA ＝ 736。画面の左端は地図の 1503 まで）に縮み、消えると back[1]（48）に戻る。自機は、その限りで止まった画面の横 299 まで行ける（検証 398.5。値はプ、式と 299 は実）
   const shutR = (s, back, on) => { s.lim[1] = s.W - 1 - back; fence(s, 1, on ? s.lim[1] - 21 : s.W); };
   SC['8c'] = { tick(s, w) { const mk = s.mark && s.mark.rival2, dk = s.mark && s.mark.dark;
-      if (dk && s.camL + VW >= dk[0] && s.camT + VH >= dk[1]) s.far = 'dark';   // 一騎打ちの前に、奥の景色が暗い柄に赤い明かりの絵へ替わる（$1F028 → $7DC8。検証は解析 33 の 11 章。プ＋実）。原作は 32 f で左から順に書きかえる。試作は 1 度に替える【案】
+      if (dk && s.camL + VW >= dk[0] && s.camT + VH >= dk[1]) farTo(s, 'dark');   // 一騎打ちの前に、奥の景色が暗い柄に赤い明かりの絵へ替わる（$1F028 → $7DC8。検証は解析 33 の 11 章。プ＋実）。左から順に書きかわる
       if (mk && !s.rival && mk[0] - s.camL <= RIVAL2.at[0]) s.rival = zg(w, s, { type: 'lyrival', art: 'lyu_rival', stay: 1 /* 画面の外でも消えない（処理 $52A2・$B518 は $BBBC を呼ばない） */, x: s.X(mk[0] + RIVAL2.at[1]), y: s.Y(mk[1] + RIVAL2.at[2]), ...hpL(RIVAL2.hp), await: 1, inv: 1, move: rival2Step, gun: 'none', beat: 32, acc: 0.032, vmax: 1.5, col: '#e04040' });
       if (s.rivalT != null && s.rivalT > 0 && --s.rivalT === 0) { shutR(s, RIVAL2.back[1]); say(s, '（通信）相手が消えた', 5, '1ED56'); }   // 171 f 後、相手が消える時（$5320）の文
       if (s.rival && s.rival.hp <= 0 && s.rivalT == null) { s.rivalT = RIVAL2.wait; say(s, '（通信）相手の機体を倒した', 5, '1ED18'); }   // 2 回目の相手 $5240 を倒した時（$52DC）の文
@@ -381,6 +384,7 @@ const LS = (function () {
   const floatRule = (e, m, vx, vy) => { K.roam(e, m.x - e.x); const dir = e.pd; let nx = A.clamp(vx + 0.025 * dir, -1.5, 1.5), ny = K.under(FLOAT, e.x, e.y) ? Math.max(0, vy) : Math.max(-1, vy - 0.03);
     if (K.under({ under: FLOAT.under - 4 }, e.x, e.y)) ny = 0.5; if (A.solidAt(e.x + nx * PX * 6, e.y)) nx = 0; return [nx, ny, dir]; };
   function floatStep(w, s, e) { const m = w.m, q = planOf(e), r = floatRule(q, m, q.vx, q.vy); follow(e, r); look(e, Math.sign(q.vx)); const dx = (m.x - e.x) / PX, dir = Math.sign(dx), high = m.y - e.y >= FLOAT.up * PX, near = Math.abs(dx) < FLOAT.far; e.fr = Math.abs(q.vx) < FLOAT.slow ? 1 : 0; if (dir) e.top.face = dir; e.top.fr = near ? 2 : high ? 1 : 0;
+    if (e.fr && s.f % 4 === 0) A.fleck(w, 'ldust', [8 * PX, 8 * PX], e.x, e.y - 16 * PX, 11, { run: 1 / 4, vx: (A.scatter(w)[0] * 4 - 2) * VPF });   // ゆっくり浮いている間は、4 f ごとに 16 px 下へ砂ぼこり（飾り。$2F78〜$2F88 → $E8B4。横は乱数で ±2 px／f まで。プ）
     if ((s.f & FLOAT.beat) || !onScreen(s, e, 0) || near || q.vx * dir <= 0) return;
     const [fx, up, vx, vy] = high ? FLOAT.hi : FLOAT.lo; A.foeShot(w, e.x + dir * fx * PX, e.y + up * PX, dir * vx, vy, edmg(s)); }
   // 機体を降ろす物（原作 $A9FC・$AA14 → $31F6。耐久力 2）：横へ加速 0.008（最高速 1.5）で入ってきて、画面の中（左から来たら横 64、右から来たら横 256）で止まり、少しずつ下がって、機体を 1 機降ろす。降ろしたあとは高さを戻し、同じ向きへ加速して去る（解析 24 の 7 章）。降ろす前に倒されると、全体の時計の下 2 ビットが 0 の f（4 回に 1 回）だけ、残骸になって落ち、その場に機体を放す（検証 355.3。プ＋実。試作 382・428）。浮く高さ（＋$17）の保ち方も原作のとおり（解析 33）
@@ -543,7 +547,7 @@ const LS = (function () {
   for (const k in TMSG) if (SC[k]) SC[k].time = (SC[k].time || []).concat(TMSG[k].map(q => [q[0], s => { if (!q[3] || q[3](s)) say(s, q[2], 5, q[1]); }]));
   function tick(w) {
     const s = w.st, m = w.m, sc = SC[s.name]; s.f++;
-    if (s.name === '7a') { const inside = s.camL >= COLONY[0] && s.camL < COLONY[1]; A.setGravity(inside ? s.g0 * COLONY[2] : 0); s.zeroG = !inside; s.far = inside ? '7a_in' : null; }   // 居住区の中だけ重力（原作：$2024C で入り、画面の横 5118 で 0 に戻る）
+    if (s.name === '7a') { const inside = s.camL >= COLONY[0] && s.camL < COLONY[1]; A.setGravity(inside ? s.g0 * COLONY[2] : 0); s.zeroG = !inside; farTo(s, inside ? '7a_in' : null); }   // 居住区の中だけ重力（原作：$2024C で入り、画面の横 5118 で 0 に戻る）
     if (!sc) return;
     for (const q of sc.time || []) if (s.f === q[0]) q[1](s, w);                                  // 時刻表
     for (const q of sc.pos || []) if (!s.done[q[0]] && s.camL >= q[0]) { s.done[q[0]] = s.f; q[1](s, w); }   // 位置の表（画面の横の位置）
