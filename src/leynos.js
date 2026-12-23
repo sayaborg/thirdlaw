@@ -428,7 +428,7 @@ const LS = (function () {
         if (t >= 199) { s.open = 1; openMap(s, '6b'); say(s, '入口が開いた。突っこめ', 5, '1E7DE'); } }
       if (s.open && p[0] >= 4150 && p[1] >= 472) s.next = '6c'; },
     status(s) { return s.open ? '入口が開いた。穴へ降りろ' : '丘の上の入口へ（あと ' + Math.max(0, Math.round(4190 - s.mx(0) - s.camL - 160)) + ' px）'; } };
-  //  6c：建物の中。砲台と光の柵、出てくる砲 3。くじ（原作 $C0A0）：落とされる機体／敵の機体／なし／なし／脚で歩く敵・別／降りてくる味方。出やすさ 480［実測］
+  //  6c：建物の中。砲台と光の柵、出てくる砲 3。くじ（原作 $C0A0）：落とされる機体／敵の機体／なし／なし／脚で歩く敵・別／降りてくる味方。出やすさは 6b から持ちこす 608（検証 456.2。プ＋実）
   //  最後の番人（原作 $3620、耐久力 96）：脚で歩く大きい機体。画面が横 1936 以上・縦 960 以上（wake）になるまで動かない（$FEC2。検証 406.4。プ。〔訂正 試作 442〕前は自機との距離 200×120 px）。自機との横の距離が 112〜128 px のとき跳ぶ（跳ぶ速さ 2.875。LY_JUMP）
   //  同じ脚の物理で歩かせる（ユーザーの決定）。歩きの最高速は原作の 1.375（試作 55。自機より速い）。寸法と加速は敵の機体と同じ暫定値
   //  〔訂正 試作 219〕弾は「32 フレームごとに前へ 2.5」ではなかった。原作は $E908 が出す $6E80：全体の時計 ＆$3F が 0（64 フレームごと）、上 12 px から（±3, 上へ 2.871）、重力で落ちる、威力 3（解析 35 の L25）
@@ -447,7 +447,7 @@ const LS = (function () {
     return { mx: en.pd, jump: en.jnow > 0 }; }
   //  大きい機体の位置は実機の値（地図の横 2192・縦 1153。場面の始めから置かれている）［実測］
   K.UNIT.mech = { name: '建物の番人', type: 'lymech', art: 'lyu_mech', cy: MECH.org * PX, pset: 'lymech', ls: 1, fix: 1, keep: 1, fell: null, shoot: null, land: K.WALK.land, hp: 96, hb: A.pxBoxes([-20, 40, -48, 47], PX), pilot: mechPilot, col: '#b04a2a' };   // 6c の最後の番人（$3620）
-  SC['6c'] = { time: [[1, s => { s.rate = 480; }]],
+  SC['6c'] = { time: [[1, s => { s.rate = 608; }]],
     start(s, w) { const mk = [2192, 1153], x = s.X(mk[0]); s.mech = K.spawn(w, s, 'mech', { x, y: A.groundAt(x, s.Y(mk[1] - 48)) }); },
     lot(s, w, r) { if (!(r & 1)) return K.spawn(w, s, 'drop'); r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'suit'); r >>= 1; if (!(r & 1)) return null; r >>= 1; if (!(r & 1)) return null; r >>= 1; if (!(r & 1)) return K.spawn(w, s, 'walk2'); r >>= 1; if (!(r & 1)) return K.ally(w, 'lyallyd', K.lotPx(s, 'ally'), s); return null; },
     tick(s, w) { const e = s.mech; if (!e) return; if (e.hp > 0 && !e.leave) { const m = w.m, f = e.face || -1; if (!e.awake && s.camL >= MECH.wake[0] && s.camT >= MECH.wake[1]) { e.awake = 1; s.rate = 0; lockL(s); say(s, '大きい機体が動き出した', 5, '1E7F4'); }

@@ -140,6 +140,7 @@ need vscenes; echo "== レイノス2：薬莢と見る物・任務 7 の火花�
 need vscenes; echo "== 場面 12 の機体を吊る敵（試作 496）"; node carry6a.js
 need vscenes; echo "== エースの落ち方・場面 9 の浮く敵・緑の艇の地雷（検証 454。試作 495）"; node round454.js
 need vscenes; echo "== 場面 8 の護衛が戻る・場面 4 の腕が流れる（検証 455。試作 497）"; node round455.js
+need vscenes; echo "== レイノス2 の、倒れた体が残る決まり（検証 457。試作 500）"; node l2_stay.js
 need vscenes leynosdata; echo "== 飾り：集まる火花・橋げた・燃える火・8c の遠景（試作 494）"; node v_deco.js
 need vscenes; echo "== レイノス2 任務 3 の試合の相手 1・3・4・5 人目：足の段・体・1 人目の誘導弾（段階 4-2。検証 203〜210 章）"; node l2_duel.js
 need vscenes; echo "== レイノス2 の傷の式・レイノスの爆発する弾"; node l2_damage.js
