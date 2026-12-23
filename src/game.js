@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { sideFaces, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { sideFaces, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const TK = node ? require('./talk.js') : TALK;   // 会話の係
@@ -40,9 +40,17 @@ const GM = (function () {
   //  自動で飛んで入る { at, fly, up, to, pack }：at から、着く所より up 高い所へ寄りながら横 fly まで飛び、そこで操作が戻って to に落ちる。pack は背負って入り、放す時に切り離す物（表 PACK）
   //  乗って入る { hold }：係が置いた所に立ったまま、hold f は操作が効かない
   //   打ち出しに fly と to があれば（重力のある場面）、放した高さのまま横 fly まで自動で飛び、そこで操作が戻る。打ち出す速さ v は書かず、fly から落ちて to に着く速さにする（上と同じ決め方。原作の速さ × κ に近い）。打ち出しの時間 up は 1/κ 倍
-  // 場面の始めの処理が頼む音（$80:9D7E・$80:9EF9・$80:A00A。プ。場面 6 の $63（$80:9FF4）は鳴り続ける音なので、表 ENTER の欄 hum に置く）
-  const SEIN = { 'v:0': '17', 'v:9': '1b', 'v:12': '1b' };
+  // 場面の始めの処理が頼む音（$80:9EF9・$80:A00A。プ。場面 0 の $17（$80:9D7E）は鳴り続ける音なので表 ENTER の欄 hum。場面 6 の $63（$80:9FF4）は鳴り続ける音なので、表 ENTER の欄 hum に置く）
+  const SEIN = { 'v:9': '1b', 'v:12': '1b' };
+  //  ride（試作 465。ヴァルケン場面 0）：打ち出し機のある艦に乗って入る。艦は way［この f まで, 横 px／f］の速さで進み（ぶつかるたびに遅くなる）、at − 進む長さ の所から出て、着いた所が push の at になる。
+  //   放す前の lift［f, px／f］で床の下から持ち上がり、そのあと push。mates：先に同じ打ち出し機から出る味方の、持ち上がり始める f。ram：先にぶつかる f（大きい爆発）、boom［始め, 終わり, 何 f ごと, 広がり px］：その間の爆発。bow：打ち出し機から見た艦の先 [横, 下 px]。
+  //   hum：続く音（17 とどろき）、se：持ち上がる音（26。押し出すまで続く）。値は実（vopen0.py）とプ（音の番号）。
+  //   fly・to【案】：原作は 1064 で放され、(1308, 204) に着いて 1348 で止まる（空では横の速さが毎 f 減る）。本物の重さと地面の摩擦では、同じ所に着くと足場の右の端 1440 をこえて落ちるので、手前に着いて同じ 1348 のあたりで止まる値にした。
+  //  原作は自機を出すまで描かない。試作は艦の絵の後ろに居る
   const ENTER = {
+    'v:0': { ride: { way: [[91, 3], [188, 2], [315, 1], [478, 0]], lift: [49, 1], mates: [316, 397], ram: [91, 194], boom: [96, 312, 8, 64], bow: [142, 54], se: '26',
+      ship: { vart: 's1ship', artOff: [-242, -5], hb: [-124, 266, 20, 63] }, mate: { vart: 's1mate', artOff: [-14, -14], hb: [-14, 28, -14, 35] } },
+      push: { at: [728, 71], up: 22, len: 161, v: 8, se: '28' }, fly: 1058, to: [1264, 204], hum: '17l' },
     // ステージ2（段階 0。検証 154.3 と、試作 343 で測った実）：原作は 7.33 px／f で打ち出し、放されたあと画面の横 67 から 198 まで前へ出て止まる。原作の止まり方（0.5 px／f²）は本物の噴射の 20 倍なので、同じ速さで打ち出すと止まりきれず画面の右の端に当たる。
     //  v【案】：前へ出る距離（stop。画面の横）を原作に合わせ、速さは自機の噴射で止まれる値にした（〔設計の見直し 66〕後ろへの噴射が強くなったので 5.4 → 6.7）。hold は実（左・右・上を押しつづけても 12 f 同じ動き）
     'v:1': { push: { at: [67, 122], up: 22, len: 266, v: 6.7, se: '28' }, hold: 12, stop: 198 },
@@ -68,19 +76,32 @@ const GM = (function () {
   const packAt = m => { const { at: [u, v], lo } = PACK[m.pack], c = Math.cos(m.th), n = Math.sin(m.th), x = u * m.facing; return { art: m.pack, x: m.x + x * c - v * n, y: m.y + x * n + v * c, vx: m.vx, vy: m.vy, lo, face: m.facing, th: m.th }; };   // 背負っている物を、離れた物体（sim.js の w.loose）の形で。背負う間の絵もこれで描く
   // 打ち出しの 1 拍（w.enter：off は放した印、hold は操作が戻るまでの f）。se は鳴った音の番号を入れる一覧。操作の効かない間は、押していない入力か、自動で飛ぶ操縦（fly）を返す
   function enterTick(w, inp, se) { const q = w.enter, m = w.m; if (!q) return inp; const P = q.E.push;
-    const { px: PX, fps: F } = A.gameUnits(STAGES[w.stage].game); if (!q.off) { if (!q.t) se.push(P.se); q.t += DT * F * q.k; A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) q.off = 1; } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (m.pack) { w.loose.push(packAt(m)); se.push(PACK[m.pack].se); m.pack = null; } return inp; }
+    q.hums = [q.E.hum]; if (q.ride) { rideTick(w, q, se); return { mx: 0, my: 0, jump: false, noBrake: true }; }
+    const { px: PX, fps: F } = A.gameUnits(STAGES[w.stage].game); if (!q.off) { if (!q.t) se.push(P.se); q.t += DT * F * q.k; A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) { q.off = 1; w.st.far = null; } } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (m.pack) { w.loose.push(packAt(m)); se.push(PACK[m.pack].se); m.pack = null; } return inp; }
     if (m.pack) { const { acc } = PACK[m.pack], c = [q.v - m.vx, clamp((q.y - m.y) * PACKK, -q.v, q.v) - m.vy].map(d => d / DT), n = Math.hypot(...c), k = Math.min(1, acc / (n || 1)); A.shiftV(w, c[0] * k * DT, (c[1] * k + A.getG()) * DT); }
     else if (q.off && q.E.fly) return A.chasePad(m, [q.v, 0], [0, q.y - m.y]);
     return { mx: 0, my: 0, jump: false, noBrake: !q.off || inp.noBrake }; }   // 押されている間は、止まろうとする噴射をしない（無重力で体が傾いた）
-  function enterStage(w, E) { if (!E.push && !E.at && !E.to) { w.enter = { E, off: 1, hold: E.hold }; return; }   // 乗って入る
+  // 艦に乗って入る間の 1 拍：艦・自機・味方を、同じ艦の速さで運ぶ。飾り（艦と味方）は描くだけの並び w.deco に置く。終わったら q.ride を消し、次の拍から push
+  function rideTick(w, q, se) { const r = q.ride, R = q.E.ride, S = STAGES[w.stage], { px: PX, fps: F, vpf } = A.gameUnits(S.game), m = w.m, V = f => (R.way.find(b => f < b[0]) || [0, 0])[1], up = f => (f >= 0 && f < R.lift[0] ? R.lift[1] : 0), end = R.way[R.way.length - 1][0], f0 = r.t, f = r.t += DT * F, hit = n => f0 < n && f >= n, v = V(f0), n = DT * F, P = q.E.push;
+    r.ship.x += v * n * PX; A.shiftV(w, v * vpf - m.vx, up(f0 - end) * vpf + A.getG() * DT - m.vy);   // 床が重さを支える
+    const bow = [r.ship.x + R.bow[0] * PX, r.ship.y - R.bow[1] * PX];
+    for (const t of R.ram) if (hit(t)) se.push(['boom', ...bow, 0, 0, 'vcloud', '69']); { const [a, b, k, d] = R.boom; if (f >= a && f <= b && Math.floor(f / k) > Math.floor(f0 / k)) se.push(['boom', ...bow, d * PX, d * PX, null, '53']); }
+    for (const t of R.mates) { if (hit(t)) { const e = rideDeco(R.mate, r.ship.x, r.ship.y - R.lift[0] * R.lift[1] * PX, PX); e.t = t; r.mates.push(e); w.deco.unshift(e); } if (hit(t + R.lift[0])) se.push(P.se); }
+    for (const e of r.mates) { const k = f - e.t - R.lift[0]; e.x += k > 0 ? Math.min(k / P.up, 1) * P.v * n * PX : v * n * PX; e.y += up(f0 - e.t) * n * PX; }
+    w.deco = w.deco.filter(e => !r.mates.includes(e) || w.st.mx(e.x) < w.st.camL + 288); if ([end, ...R.mates].some(t => up(f - t))) q.hums.push(R.se);
+    if (f >= end + R.lift[0]) q.ride = null; }
+  const rideDeco = (q, x, y, PX) => ({ type: q.vart, ...q, hb: A.pxBoxes(q.hb, PX), hp: 1, ly: 1, col: '#8a929c', x, y });
+  function enterStage(w, E, again) { if (!E.push && !E.at && !E.to) { w.enter = { E, off: 1, hold: E.hold, hums: [] }; return; }   // 乗って入る
     const s = w.st, m = w.m, P = m.P, { px: PX, vpf } = A.gameUnits(STAGES[w.stage].game), at = E.push ? E.push.at : E.at, to = at || E.to, h = (E.up || 0) * PX;
     let x = s.X(at ? at[0] : E.x), vx, vy; const y0 = () => A.groundAt(s.X(E.to[0]), s.Y(E.to[1])) + P.hStand - P.hip[1], y = at ? s.Y(at[1]) : y0() + h;   // y0：着く所に立った時の胴の高さ
     for (let k = 0; k < 32 && A.solidAt(x + P.box[0], y); k++) x += PX;   // 壁ぎわ（場面 4 の艦の壁、場面 14 の戸口）から入る所は、体の左の端が壁から出る所まで寄せる
     // 打ち出し（push）と自動で飛ぶ区間（fly）：飛ぶ高さ q.y は、打ち出しなら出た高さ、無ければ着く所から up。飛ぶ速さは、fly で放して着く所 to に落ちる速さ。pack は放す時に切り離す物
-    if (E.push || E.fly) { const yF = E.push ? y : y0() + h, v = E.fly ? throwV((E.to[0] - E.fly) * PX, 0, yF - y0()) : E.push.v * vpf; w.enter = { E, t: 0, k: E.fly ? A.airK(G0V, PX) : 1, x0: x, y: yF, v, hold: E.hold, off: E.push ? 0 : 1 }; m.pack = E.pack || null; vx = E.push ? 0 : v; vy = 0; }
+    if (E.push || E.fly) { const yF = E.push ? y : y0() + h, v = E.fly ? throwV((E.to[0] - E.fly) * PX, 0, yF - y0()) : E.push.v * vpf; w.enter = { E, hums: [], t: 0, k: E.fly ? A.airK(G0V, PX) : 1, x0: x, y: yF, v, hold: E.hold, off: E.push ? 0 : 1 }; m.pack = E.pack || null; vx = E.push ? 0 : v; vy = 0; }
     else if (E.at) { vx = E.v[0] * vpf; vy = E.v[1] * vpf; }
     else { vy = E.vy * vpf * A.airK(G0V, PX); vx = throwV(s.X(to[0]) - x, vy, h); }
-    const dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; f.st = 'AIR'; } A.shiftV(w, vx - m.vx, vy - m.vy); }
+    const dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; f.st = 'AIR'; } A.shiftV(w, vx - m.vx, vy - m.vy);
+    if (E.ride) { const R = E.ride, L = R.way.reduce(([t, l], [b, v]) => [b, l + (b - t) * v], [0, 0])[1] * PX, U = again ? 0 : R.lift[0] * R.lift[1] * PX, l = again ? 0 : L, ship = Object.assign(rideDeco(R.ship, x - l, y, PX), { over: 1 }); (w.deco = w.deco || []).push(ship); w.st.far = 'space';   // やり直し（again）は、着いている艦の上から打ち出される
+      if (!again) { w.enter.ride = { t: 0, ship, mates: [] }; m.x -= l; m.y -= U; for (const f of m.feet) { f.x -= l; f.y -= U; } } } }
   // 倒した数で落ちる箱（ヴァルケン。検証 362.1・363。プ＋実。原作の表 $83:CDEF〜CE87）：行 [何機ごと, 中身（P：武器の強化・H：耐久 ＋64）]。loop：始めへ戻ってずっと。表に無い面では出ない。数えるのは sim.js の dropCount
   const each = (n, s) => [...s].map(q => [n, q]), DROPS = { 'v:0': { rows: each(12, 'PHHH') }, 'v:1': { rows: [[36, 'H'], ...each(12, 'PHP')] }, 'v:2': { rows: each(10, 'PHP') }, 'v:3': { rows: each(12, 'HPH') }, 'v:4': { rows: each(12, 'HPH') },
     'v:5': { rows: each(1, 'P'), loop: 1 }, 'v:6': { rows: each(1, 'P'), loop: 1 }, 'v:7': { rows: each(10, 'PHPP') }, 'v:8': { rows: each(2, 'P'), loop: 1 }, 'v:10': { rows: each(16, 'P') }, 'v:12': { rows: each(6, 'P'), loop: 1 }, 'v:13': { rows: each(6, 'P'), loop: 1 },
@@ -101,8 +122,8 @@ const GM = (function () {
     clear: no, wait: 0, lost: w => w.st && w.st.lost, go: none, next: none, start: none, enter: ENTER[n] || null, se: SEIN[n] || '', drops: DROPS[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 面の始めの曲。戦いの途中で替わる曲は、替わる所が面の状態の欄 song に名前を書く（検証 401.4。〔試作 439〕）。曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
   // far：奥の景色（形は場面の表の欄 far と同じ：居る所 → { pic 絵, bands 帯 }。tools/make_valken_scenes.py の VFAR）。ステージ1〜3 は場面の表を持たないので、面の表に置く（検証 410.2・410.5。プ＋実）。横・縦の割合：1 は 1/64・1/2、2 は 1/32・止まる、3 の外は止まる、中は 1/2・1/2
-  const far = (pic, ...band) => ({ main: { pic, bands: [band] } });
-  defStage('v:0', { look: 's1', far: far('v00', 0, 1 / 64, 0, 1 / 2, -1), marks: S1MARKS, start: c => { c.score = 0; } /* ゲームの始め */, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, wait: 32 + FADE, next: () => s2.has() ? 'v:1' : 'v:0' });
+  const far = (pic, ...band) => { const key = typeof band[band.length - 1] === 'string' ? band.pop() : 'main'; return { [key]: { pic, bands: [band] } }; };
+  defStage('v:0', { look: 's1', far: { ...far('v00', 0, 1 / 64, 0, 1 / 2, -1), ...far('v00s', 0, 0, 0, 0, 0, 'space') }, marks: S1MARKS, start: c => { c.score = 0; } /* ゲームの始め */, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, wait: 32 + FADE, next: () => s2.has() ? 'v:1' : 'v:0' });
   defStage('v:1', { look: 's2', far: far('v01', 0, 1 / 32, 0, 0, 0), start: c => { if (c.score === 280) { const a = GAMES.v.arms(); a.lv[4] = 1; a.p[4] = 0; } } /* 得点がちょうど 280（最後の敵のほかで 1 点も取らない）なら NAPALM を L1 で持つ。残り P は 0 で、まだ育たない（原作 $80:9DC5） */, g: 0, thr: true, zg: true, has: s2.has(), init: nw => s2.init(nw), mod: s2, stopY: [40, 192], clear: w => w.st && w.st.clear, wait: 176 + FADE, next: () => s3.has() ? 'v:2' : 'v:1' });
   defStage('v:2', { look: 's3', far: far('v02', 0, 0, 0, 0, -4), start: c => { if (c.score === 560) GAMES.v.arms().p[4] = 5; } /* ちょうど 560 なら NAPALM の残り P が 5（ここから育つ。原作 $80:9E7D） */, g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'out'), mod: s3, go: w => w.st && w.st.next === 'inn' ? 'v:3' : null });
   defStage('v:3', { look: 's3', far: far('v03', 0, 1 / 2, 0, 1 / 2, 0), g: 1, thr: true, has: s3.has(), init: nw => s3.init(nw, 'inn'), mod: s3, clear: w => w.st && w.st.clear, wait: 2 + FADE, next: () => vs.has() ? 'v:4' : null });   // ステージ3 の艦内を抜けたら、外壁（場面 4）へ（試作 58）。曲は場面 3 の曲（整理 2026-12-16 で直した：前は場面の番号の数え方が 3 で止まっていて、録ってある v_sc03 が鳴らなかった）
@@ -116,13 +137,13 @@ const GM = (function () {
     next: w => ls.after[w.st.name] ? 'l:' + ls.after[w.st.name] : null, end: w => !!(w.st && w.st.clear && !ls.after[w.st.name]) }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
   // 使う機体（機体の表 MECHS の名前）：sel は画面の機体の欄の値。'auto' と知らない値（試験の仮の画面の空の値など。試作 185 で直した：前は耐久力が NaN になっていた）は面の作品の機体。試験場（作品なし）はいつもヴァルケン
   const mechOf = (stage, sel) => { const game = STAGES[stage].game; return sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel; };
-  // 世界を作る（面の表から）。opt：画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき）、enter：false なら始まりの動き（欄 enter）をせず、着いた所から始める（試験で使う） }。自機は機体の値の組の複製を持つ（newWorld。設計の見直し 15：前は全体の P を書きかえ、組の入れかえが newWorld の後になる面があった）
+  // 世界を作る（面の表から）。opt：画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき）、again：やり直しなら 1（艦に乗って入る所を飛ばす【案】。原作は始めから見せる）、enter：false なら始まりの動き（欄 enter）をせず、着いた所から始める（試験で使う） }。自機は機体の値の組の複製を持つ（newWorld。設計の見直し 15：前は全体の P を書きかえ、組の入れかえが newWorld の後になる面があった）
   function makeWorld(stage, opt) {
     const S = STAGES[stage]; S.start(carry);
     A.setWorld(S.g === 'sel' ? A.G0 * opt.g : A.G0); if (S.g === 0) A.setGravity(0);
     A.setEnemies(S.enemies || []); if (S.solids) A.setSolids(S.solids);
     const nw = A.newWorld(A.PSETS[MECHS[mechOf(stage, opt.mech)].pset]); nw.carry = carry; if (S.thr) { nw.m.P.tBack = (opt.tBack || 0) * 1000; nw.m.P.tSho = (opt.tSho || 0) * 1000; }   // 噴射の強さ（画面の入力）は自機の値の組へ
-    nw.stage = stage; nw.drops = S.drops && { ...S.drops, i: 0, n: 0 }; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) { enterStage(nw, S.enter); if (S.mod.view) S.mod.view(nw); } return nw;
+    nw.stage = stage; nw.drops = S.drops && { ...S.drops, i: 0, n: 0 }; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) { enterStage(nw, S.enter, opt.again); if (S.mod.view) S.mod.view(nw); } return nw;
   }
   // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
   //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越し、ミッションの始めに弾と力の残りが満ちる（$80:9CEC。検証 363.2。プ＋実）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）（始めの組。装備の枠で替えられる）で、弾の数はミッションの始めの場面で満タンになり、中の場面へは残りを持ち越す（原作は面の始めの 8 か所だけで満たす。$1346A。プ。試作 361）
@@ -184,7 +205,7 @@ const GM = (function () {
     w.sides = walls.filter((q, i) => W.on[i]); }
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || held(w) || w.over || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
     const x = m.x / PX + (s.X0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
-  function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, md && md.input ? md.input(w, go) : go, DT); for (const n of se) A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); sides(w); offScreen(w); judge(w); if (w.ghost && md && md.ghost) md.ghost(w); }
+  function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, md && md.input ? md.input(w, go) : go, DT); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); sides(w); offScreen(w); judge(w); if (w.ghost && md && md.ghost) md.ghost(w); }
   return { STAGES, MECHS, GAMES, MISSIONS, packAt, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, judge, after, offScreen, range, gearOf, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;

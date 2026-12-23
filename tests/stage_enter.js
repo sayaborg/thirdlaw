@@ -12,3 +12,10 @@ for (const n in GM.STAGES) { const E = GM.STAGES[n].enter; if (!E || E.hold && !
 { // 場面 9 の噴射器（試作 388）：飛ぶ間は背負い、放した時に自機と同じ速さで離れ、重さで落ちて、画面の外で消える
   const w = play('v:9'), m = w.m, had = m.pack; let o = null, dv = 0, n = 0, g = 0; for (let f = 0; f < 900; f++) { frame(w, { mx: 1 }); if (!o && w.loose.length) { o = w.loose[0]; dv = Math.hypot(o.vx - m.vx, o.vy - m.vy); } if (w.loose.length) { n++; if (o.vy === 0) g = 1; } }
   say(had === 'v9pack' && !m.pack && dv < 0.3 && g && !w.loose.length, '場面 9 の噴射器：放した時の自機との速さの差 ' + dv.toFixed(2) + ' m/s、床に着く ' + !!g + '、' + n + ' f で画面の外へ消える'); }
+{ // ステージ1 の始まり（試作 465。原作の値は vopen0.py の実測）：戦艦に載って入り、味方 2 機のあとに自機が打ち出される。やり直しは打ち出しから
+  const w = play('v:0'), s = w.st, m = w.m, X = {}, se = [], big = [], E = GM.STAGES['v:0'].enter; let y = 0, out = 0, small = 0, mates = 0, hums = {};
+  for (let f = 1; f <= 540; f++) { for (let k = 0; k < Math.round(1 / 60 / GM.DT); k++) { GM.tick(w, {}); for (const e of m.ev) { if (e[0] === 'se' && e[1] === '28') se.push(f); if (e[0] === 'boom') e[6] === 'b53' || /53/.test(String(e[6])) ? small++ : big.push(f); } }
+    for (const h of S.humsOf(w)) hums[h] = 1; mates = Math.max(mates, w.deco.filter(e => e.vart === 's1mate').length); if ([91, 188, 315, 478].includes(f)) X[f] = Math.round(s.mx(m.x)); if (f === 526) y = s.my(m.y); if (!out && f > 500 && m.vx > 0.05) out = f; }
+  const w2 = play('v:0', { again: 1 }), x2 = Math.round(w2.st.mx(w2.m.x)), near = (a, b, d) => Math.abs(a - b) <= d;
+  say(near(X[91], 407, 4) && near(X[188], 601, 4) && near(X[315], 728, 2) && X[478] === X[315] && near(y, 71, 2) && se.length === 3 && [365, 446, 527].every((t, i) => near(se[i], t, 2)) && near(out, 527, 3) && mates >= 1 && hums['17l'] && hums['26'] && near(x2, 728, 2) && m.hp === m.hpMax,
+    'v:0 の戦艦：横 ' + Object.values(X).join('・') + '（原作 407・601・728・728）、打ち出しの音 ' + se.join('・') + ' f（原作 365・446・527）、自機が出る ' + out + ' f、小さい爆発 ' + small + '・大きい爆発 ' + big.join('・') + '、やり直しは横 ' + x2 + ' から'); }

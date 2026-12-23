@@ -163,7 +163,7 @@ const ART = /*ART*/;
   const STAGES = GM.STAGES;
   const BG = { s1: () => bgS1(), s2: () => drawBg2(), s3: () => drawBg3(), vs: () => bgVS(), ls: () => bgLS(), zerog: () => bgZeroG(), flat: () => bgFlat() };
   for (const n in STAGES) if (!BG[STAGES[n].look]) throw new Error(n + '：背景の描き方が無い（' + STAGES[n].look + '）');
-  function makeWorld() { return GM.makeWorld(stage, { mech: pick.mech, g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) }); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
+  function makeWorld(again) { return GM.makeWorld(stage, { again, mech: pick.mech, g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) }); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
   let w = null;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false };
   let showJ = false; const bones = [];
@@ -187,7 +187,7 @@ const ART = /*ART*/;
   let mechNow = 'v';
   function applyMech() { mechNow = GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: pick.gear }); }   // 機体を入れる（決まりは src/game.js）
   $('selEnArms').addEventListener('change', () => reset());
-  function reset() { const ly = STAGES[stage].ly; ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; $('msg').textContent = ''; }
+  function reset(again) { const ly = STAGES[stage].ly; ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; $('msg').textContent = ''; }
   w = makeWorld();
   // 面の進行：ステージ1 → 2 → 3（外）→ 3（中）。次の面へ移る時は src/game.js の after
   const MISSIONS = GM.MISSIONS;   // ミッションの表（src/game.js）
@@ -206,7 +206,7 @@ const ART = /*ART*/;
   // 面に入った時に持っていた物（武器・得点・目標）を覚え、やり直すとそこへ戻す（ミッションの決まり 3.3。〔訂正 試作 355〕前は武器だけ）
   const arrive = {};
   function goStage(n) { stage = n; $('selStage').value = n; arrive[n] = GM.keep(); reset(); }
-  function restart() { const n = restartAt(); if (n in arrive) GM.back(arrive[n]); stage = n; $('selStage').value = n; reset(); }
+  function restart() { const n = restartAt(); if (n in arrive) GM.back(arrive[n]); stage = n; $('selStage').value = n; reset(1); }
   // ── ミッション選択の画面（段階 6-4）。中身は表から：MISSIONS（一覧）・MECHS（機体）・GAMES の gear（装備の枠）。開いている間は進まない ──
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {};
   for (const gm in GAMES) { const col = mk('section', $('mList')); mk('h2', col, { textContent: GAMES[gm].name });
@@ -413,7 +413,7 @@ const ART = /*ART*/;
       else for (const r of w.st.d.rects) { const y0 = r.length > 5 ? Math.min(r[5], r[6]) : r[1]; if (r[2] > L && r[0] < L + VW && r[3] > T && y0 < T + VH) R(r[0] - L, y0 - T, r[2] - r[0], r[3] - y0, '#3d4650'); }
       if (w.st.lineY !== undefined) { R(0, w.st.lineY - T, VW, 2, '#ff4040'); R(0, w.st.lineY - T + 2, VW, VH, 'rgba(255,64,64,0.18)'); } }   // 3 面目の危険な線。絵が無い場面は当たりの形を塗る
   function bgS1() { const CL = w.st.camL, CT = w.st.camT; backdrop(CL, CT);   // ステージ1
-    mapDraw(CL, CT, (c, X0, Y0, X1, Y1, pic) => { const q = pic('bg1'); if (q) c.drawImage(q, S1MAP.W - q.width - X0, -Y0); });
+    mapDraw(CL, CT, (c, X0, Y0, X1, Y1, pic) => { const q = pic('bg1'); if (q) c.drawImage(q, -X0, -Y0); });
   }
   function drawBg2() { // ステージ2：マップの絵（前半は左 2048 px を 3 回、そのあと全体）。〔訂正 試作 448〕奥の景色は、前は原作に無い乱数の星だった
     const s2 = w.st, L = s2.camL, T = s2.camT; backdrop(L, T);
@@ -621,12 +621,13 @@ const ART = /*ART*/;
     };
     // 物の欄 behind：地形の絵の後ろに居る物。別の紙に描き、地形の絵のある所を抜いてから重ねる（試作 451）
     const behindPut = en => g.drawImage(aside(() => { enPut(en); g.save(); g.globalCompositeOperation = 'destination-out'; g.drawImage(mapCv, ...mapAt); g.restore(); }), 0, 0);
-    for (const en of w.deco ? w.enemies.concat(w.deco) : w.enemies) if (en.behind) behindPut(en); else lit(lookOf().foe, en.hitF, en.hitN, () => enPut(en));   // w.deco：描くだけの飾り（弾も当たりも無い。ヴァルケン場面 10 の兵）
+    for (const en of w.deco ? w.enemies.concat(w.deco) : w.enemies) if (en.over) continue; else if (en.behind) behindPut(en); else lit(lookOf().foe, en.hitF, en.hitN, () => enPut(en));   // w.deco：描くだけの飾り（弾も当たりも無い。ヴァルケン場面 10 の兵）
     if (s3 && s3.fx) for (const q of s3.fx) SPD(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
     for (const o of w.loose) loose(o);   // 自機から離れた部品
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
     if (light) light();
     drawOwn();
+    for (const en of w.deco || []) if (en.over) enPut(en);   // 自機より手前の飾り（場面 0 の始まりの戦艦。自機は艦の中から出る）
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
     for (const s of w.shots) { // 弾：原作の絵。自機の主砲は線のまま（原作に同じ武器がない）
       const va = Math.atan2(s.vy, s.vx - (s.mis ? (w.refVx || 0) : 0));
