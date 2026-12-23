@@ -236,7 +236,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、153 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、156 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -369,7 +369,10 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-124.md` | 設計の見直し 124 回目（2026-12-23）：尾・煙・火の粉を、行の表と係 1 つで出す |
 | `handoff/design-review-125.md` | 設計の見直し 125 回目（2026-12-23）：レイノスの装備 ARMOR と SHIELD を、耐久と重さの品として入れる |
 | `handoff/design-review-126.md` | 設計の見直し 126 回目（2026-12-23）：全 40 面の通し直しと、装甲を積んだ時の外からの力 |
+| `handoff/design-review-127.md` | 設計の見直し 127 回目（2026-12-23）：計画を追う機体が、要る高さより跳びすぎる |
+| `handoff/design-review-128.md` | 設計の見直し 128 回目（2026-12-23）：機体の動きの値を ROM と突き合わせ直す。坂を上る速さ |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
+| `handoff/full-review-20261223.md` | 全面の突き合わせ：ROM・解析文書・試作（2026-12-23 から） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/handoff-stage5-20261219.md` | 段階 5 の引き継ぎ（2026-12-19。別のプロジェクトで進めた分を、もとの THIRD LAW プロジェクトへ戻す） |
 | `handoff/hitbox-body-20261216.md` | 当たり判定を機体の胴体の形から作る（試作 218、2026-12-16） |
@@ -388,7 +391,6 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/review-2026-12-16.md` | 成果物の再整理（2026-12-16、試作 202 の時点） |
 | `handoff/stage4-5-design.md` | 段階 4・5 の下調べと設計（PLAN 6 章。2026-12-16、コミット cc4119d の時点。【案】） |
 | `handoff/stage6-prep.md` | 段階 6 の下調べ（横断の仕上げ。PLAN 6 章。2026-12-16、コミット 267d7c4 の時点。【案】） |
-| `handoff/full-review-20261223.md` | 全面の突き合わせ：ROM・解析文書・試作の範囲と進み（2026-12-23） |
 | `handoff/stage7-prep.md` | 段階 7 の下調べ：公開版に要る物（2026-12-22） |
 | `handoff/structure-proposal.md` | 作りをそろえる下調べ（PLAN 6 章の段階 3 と 6-2。2026-12-16、コミット 883dd77 の時点。【案】） |
 | `handoff/valken-scenes-proto58-notes.md` | ヴァルケン：場面 4〜6 に進行を入れた（試作 58、2026-12-01） |
