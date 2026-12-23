@@ -15,6 +15,7 @@ l2:6 l2ally:r25(味方)
 l2:6 l2fly:64:r14
 l2:6 l2fly:64:r18
 l2:6 l2mine:r31(味方)
+l2:7 l2fly:64:msl
 l2:7 l2part
 l:1 lyallyd(味方)
 l:1 lyfly
