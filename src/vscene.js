@@ -824,7 +824,7 @@ const VS = (function () {
    
     input(s, w, inp) { const m = w.m; if (!rising(s, m)) return inp; return autoFly(m, risePad(s, m)); },
     start(s, w) { const m = w.m; const x = s.X(ACE14.x); s.drones = []; s.ace = { type: 'suit', pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, kc: 1, pset: ACE14.pset, vart: ACE14.vart, land: { ...A.VLAND, hold: 12 } /* 検証 359.1（実） */, x, y: A.groundAt(x, m.y), hp: ACE14.hp, hp0: ACE14.hp, age: 0, pilot: (w2, e) => acePilot(s, w2.m, e), onFell: (w2, e) => { s.wreck = aceBody(w2, e); } };
-      s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { pts: 400 /* $83:C79A */, x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5);
+      s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { pts: 400 /* $83:C79A */, x, y: m.y, ly: 1, a8: 0, pic: 'v14part', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5);
       w.deco = MEN14.at.map(q => mk('v14man', 1, [-4, 8, -16, 16], { vart: 'v14man0', face: 1 /* 走り出すまでは描いたまま（右） */, x: s.X(q[0]), y: s.Y(q[1]), late: q[2] || 0, ly: 1, col: '#5a7a7a' })); },
     tick(s, w) { const m = w.m, e = s.ace; men14(w, s);
       if (e.hp > 0) { e.age++; const c = e.age & 127, side = m.x > e.x ? 1 : -1, y = e.y + 20 * PX;

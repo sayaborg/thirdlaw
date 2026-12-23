@@ -254,9 +254,11 @@ const S3 = (function () {
   //  レーザーの段（$84:C460 → C493）は部屋の中心へ回り、数えない。弾の向きは (a8 ＋ 8) & 0xF0（16 方向）、出る位置は向きへ off、速さ v（どちらも $82:E7D3 の X。実測 約 12 px・2 px/f）。
   //  first：1 発目までの数え（上・下）。初めの向きはどちらも真上（$84:B534〜$B56D。プ）。数えは、画面が部屋に着く前から、出た時に始まる
   const LAUN = { every: 0x70, first: [0x68, 0xA0], off: 0x18, v: 4, dmg: 10, hold: 16 };
+  //  光の段の間は、口に光の玉が重なる（絵だけ。$82:C460。検証 504.2。プ＋実）：大きさは光の数え t で育ち、光が消え始めると残りの f で縮む。BALL.step f ごとに 1 段、6 段。色と返しは 2 f ごとに 4 通り
+  const BALL = { step: 16, n: 6 }, ballOf = t => ({ pic: 'v3ball', fr: Math.min(BALL.n - 1, Math.floor(Math.max(0, t < BEAM.fade ? t : BEAM.off - t) / BALL.step)) * 4 + (t >> 1 & 3) });
   function launTick(w, e, laser) {
     const s = w.st, m = w.m, cx = s.X(ROOM.cx), cy = s.Y(ROOM.cy);
-    const [tx, ty] = laser ? [cx, cy] : [m.x, m.y]; e.a8 = VM.aim8(e.a8, (tx - e.x) / PX, (ty - e.y) / PX);
+    e.top = laser ? ballOf(s.room.beam ? s.room.beam.t : 0) : null; const [tx, ty] = laser ? [cx, cy] : [m.x, m.y]; e.a8 = VM.aim8(e.a8, (tx - e.x) / PX, (ty - e.y) / PX);
     if (laser || --e.c >= 0) return;
     e.c = LAUN.every; const a = (e.a8 + 8) & 0xF0, [ox, oy] = A.e7d3(a, LAUN.off), [vx, vy] = A.e7d3(a, LAUN.v);   // 画面の差（y は下が正）
     shot(w, e.x + ox * PX, e.y - oy * PX, 0, 0, LAUN.dmg, 's3bolt', { se: '25', mv: 'laun', box: VM.BOX9668, k: LAUN.hold, v0: [vx * VPF, -vy * VPF], life: Infinity, solidFrom: Infinity, guard: 'pass' });
