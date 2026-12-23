@@ -62,3 +62,10 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
 // 5 面目の待つ味方は 64 f ごとに向きを変える（$4298：時計の 6 ビット目。プ。試作 457）
 { const w = play('l:5', { enter: false }), a = w.st.wait, at = []; w.ghost = 1; let p = 0; for (let f = 0; f < 330; f++) { calm(w, w.st); frame(w, {}); if (a.face !== p) { at.push(f); p = a.face; } }
   say(at.join() === '0,64,128,192,256,320', '5 面目の待つ味方が向きを変えた f：' + at.join('・') + '（原作 64 ごと）'); }
+// 6. 5 面目の強い機体：自機が 100 px 上にいる間は、宙に居続けて上へ 0.5〜0.7 px/f で昇る（検証 537.3。実 0.60〜0.69）。自機が同じ高さなら着地する
+{ const up = dy => { const w = play('l:5', { enter: false }), s = w.st; w.ghost = 1; s.met = 1; let e = null, n = 0, y0 = 0, land = 0; for (let f = 0; f < 2000 && n < 700; f++) { if (!e) s.f = Math.max(s.f, 7100); calm(w, s); frame(w, {}); e = s.ace; if (!e) continue; e.hp = e.hp0; put(w, e.x - 150 * PX, e.y + dy * PX); if (++n === 400) y0 = e.y; if (n > 200 && !S.inAir(e.w.m)) land++; }
+    return [land, (e.y - y0) / PX / (n - 400)]; }, a = up(100), b = up(0);
+  say(!a[0] && a[1] > 0.5 && a[1] < 0.7 && b[0] > 0, '5 面目の強い機体：自機が上にいる間に着いていた ' + a[0] + ' f、昇る速さ ' + a[1].toFixed(2) + ' px/f（原作 0.60〜0.69）、同じ高さの時に着いていた ' + b[0] + ' f'); }
+// 7. 6c の番人は、地図の横 1994 px 未満で左、2416 px 以上で右の入力が消える（検証 537.2）。向きは自機の側のまま
+{ const at = (x, me) => { const w = play('l:6c', { enter: false }), s = w.st, e = s.mech; w.ghost = 1; e.awake = 1; run2(w, e, s.X(x), s.X(me)); return [Math.sign(Math.round(e.w.m.vx * 10)), e.pd]; }, run2 = (w, e, x, me) => { for (let f = 0; f < 60; f++) { calm(w, w.st); e.blow = null; e.x = e.w ? e.w.m.x = x : x; put(w, me, S.groundAt(me, w.st.Y(1100)) + 24 * PX); frame(w, {}); } };
+  const R = [at(1980, 1950), at(1980, 2200), at(2430, 2480), at(2430, 2200)]; say(R.map(r => r.join()).join(' ') === '0,-1 1,1 0,1 -1,-1', '6c の番人の［歩く向き, 向き］：左の外で左・右、右の外で右・左 ' + R.map(r => r.join()).join('  ')); }
