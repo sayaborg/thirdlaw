@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { quake, quaking, needHp, hpOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, flyLand, blastAdd, a256, landF, jumpBeat, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { quake, quaking, needHp, hpOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, flyLand, blastAdd, a256, landF, jumpBeat, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap・tlist）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -193,7 +193,7 @@ const VS = (function () {
   // 一騎打ちの敵の操縦者（$84:C370。検証 91）。＋38 が負になったら r & 12 で表 $83:BF59 の 4 組 [すること, 続く f] から次を選ぶ（表の値＋1 f）。
   //  自機の横 near px 未満か、空中なら跳ぶを押す（$84:C3E5）。弾は時計の下 6 ビットが 0（shot f ごと）で、縦 top より上にいるときだけ（$84:C342）。
   //  side：画面の横 64・192（自機の向き $14D8 で決まる。どちらの向きがどちらかは読んでいない【推定】：自機の前）。stop：画面の横へ歩くときに止まる幅（物理の機体が行き過ぎて振れないため【案】）。
-  //  飛ぶ長さ（実 165〜166 f）は決まった時間ではなく、跳んで地面に戻るまでの長さ（検証 93.2）。だから長さは持たず、空中の間は跳ぶを押し続ける。〔訂正 試作 271〕試作 270 は 166 f で跳ぶを離していた
+  //  飛ぶ長さ（実 165〜166 f）は決まった時間ではなく、跳んで地面に戻るまでの長さ（検証 93.2）。だから長さは持たない（下の HOP6）。〔訂正 試作 271〕試作 270 は 166 f で跳ぶを離していた
   // 去る段 leave（検証 361.2・91 章の 4・5。プ $82:D495・$84:C40D。プ＋実。試作 385）：耐久が尽きると爆発も得点も無く、会話 $85:954F を出して右上へ飛び去る。傷は受けない（耐久 16383）。画面の横 out[0] 以上か、縦 out[1] より上へ出たら消えて、文 ENEMY GOT AWAY（$81:862B）。
   //  試作は機体の操縦だけを「右へ・跳ぶを押し続ける」に替える（自分の噴射で上がる）。〔訂正 試作 385〕前はその場で爆発して 200 点が入っていた
   const OUT6 = [320, -32];
@@ -201,13 +201,23 @@ const VS = (function () {
   const S6P = { pick: [['me', 33], ['side', 81], ['stand', 9], ['stand', 7]], near: 32, side: [64, 192], in: 296, stop: 8, shot: 64, top: 136, gun: { every: 172, at: [0, 12] } };   // shot・top：落とす物（下の drop6）の間と高さ。gun：武器の間（検証 133.2）
   //  出てくる段 enter（番号 0。$84:C389）：画面の右の外から左へ、画面の横 in まで。跳ぶは押さないので、そのまま甲板へ落ちる〔試作 379〕
   //  跳ぶを押し続けるのは、自分で跳んだ（自機の近くで押した。e.up）間だけ〔訂正 試作 379〕前は空中ならいつも押していて、落ちて出た所からそのまま飛び上がった
+  //  跳び HOP6（$82:D381。検証 429.1。プ＋実）：縦 −up で始まり、毎 f g ずつ下向きに変わる。速さが vmax を越えた分はゆるく戻る。横は入力の向きへ速める（$82:A1A1）。原作は飛ぶ間に上へ押す力が無く、106 px・166 f。
+  //   機体は自分の脚で跳び、同じ高さ h まで上がる分だけ噴射を足す：上がる間の目標は「今の高さから、重さだけで減って、ちょうど h で止まる速さ」の、差を詰める時間 chaseTau のあとの値（今の値を追うと、重さで減る分だけいつも速すぎて行き過ぎる）。落ちる間は vmax まで。横は原作の決まりの速さ e.hop。
+  //   どれも共通の操縦 chasePad が噴射をしぼって追い、空の時間は κ 倍（airK。同じ高さ・同じ形）。
+  //   高さで決めるのは、時間ごとの位置を追うと、脚で跳んだ遅れを取り戻した分だけ行き過ぎるため（上がる速さを止めるのは重さしか無く、計画も同じ重さで減るので詰められない。126 px まで上がった）
+  //   〔訂正 試作 468〕前は空中で跳ぶを押し続け、試作では噴射し続けることになって 118〜450 px まで上がり、画面の上へ出ていた
+  const HOP6 = { up: 3.5, g: 0x0800 / 65536, vmax: 2 }; HOP6.h = (() => { let v = HOP6.up, y = 0; while (v > 0) { v = VM.padAxis(v, HOP6.vmax, 0) - HOP6.g; y += v; } return y; })();   // h：上の決まりで上がる高さ px
+  const hop6 = (e, em, dir) => { const k = A.airK(HOP6.g, PX), u = k * VPF, h = e.hop || (e.hop = { top: em.y + HOP6.h * PX, vx: em.vx / u });
+    h.vx = VM.padAxis(h.vx, HOP6.vmax, dir, k);
+    return A.chasePad(em, [h.vx * u, em.vy > 0 ? Math.sqrt(2 * A.getG() * Math.max(0, h.top - em.y)) - A.getG() * A.chaseTau(em.P)[1] : -HOP6.vmax * u]); };
   const s6pilot = (w2, e, em, dt) => A.heldPerFrame(e, dt, FPS, () => { const s = w2.st, ex = s.mx(em.x), air = A.inAir(em);
     if (e.ph === 'leave') return { mx: 1, jump: true };
     if (e.ph === 'enter') { if (ex > s.camL + S6P.in) return { mx: -1 }; e.pt = -1; }
     if (--e.pt < 0) { [e.ph, e.pt] = S6P.pick[(Math.floor(A.rnd(s) * 256) & 12) >> 2]; }
     e.up = Math.abs(s.mx(w2.m.x) - ex) < S6P.near || air && e.up;
     const tx = e.ph === 'me' ? s.mx(w2.m.x) : e.ph === 'side' ? s.camL + S6P.side[w2.m.facing > 0 ? 1 : 0] : ex, d = tx - ex;
-    return { mx: e.ph === 'me' ? Math.sign(d) : Math.abs(d) < S6P.stop ? 0 : Math.sign(d), jump: e.up }; });
+    const mx = e.ph === 'me' ? Math.sign(d) : Math.abs(d) < S6P.stop ? 0 : Math.sign(d); if (air && e.up) return hop6(e, em, mx);
+    e.hop = null; return { mx, jump: e.up }; });
   // 空を落ちる物（飾り。$84:C43D、処理 $82:D591。検証 330.3。プ＋実）：ステージ3 のエンジンを壊していない時だけ出る。画面の at から v px/f で life f 進み、破片を chip.every f ごとに 1 つ（まわり ±16 px の乱数の所から左上へ 1 px/f、56 f）、終わりに光（flash f）と、噴煙のとどろき hum［音, 長さ f］（$82:D5C5・$82:D5D0。17 を 71 が止めるまで。実：v6arcsnd.py。一緒に頼む 57 は、録っても聞こえる音にならない）。位置は画面の座標
   const ARC6 = { at: [48, 0], v: [0x1C / 256, 0x18 / 256], life: 948, flash: 34, hum: ['17a', 162], chip: { every: 32, near: 16, v: -1, life: 56 } };
   const arc6 = (w, s) => { const Q = ARC6, C = Q.chip, put = e => { e.x = s.X(s.camL + e.sx); e.y = s.Y(s.camT + e.sy); }, sky = (vart, r, o) => { const e = mk('v6sky', 1, [r, r], { vart, artOff: [-r, -r], ly: 1, col: '#4a6a6a', ...o }); put(e); w.deco.push(e); return e; };
@@ -223,7 +233,7 @@ const VS = (function () {
     cam(w, snap) { const s = w.st; if (snap && w.enter && !s.clock) board6(s); if (s.ride) [s.camL, s.camT] = s.view; else vcam(w, snap); },
     start(s, w) { s.clock = 0; S6.lim.forEach((x, k) => CV.hold(s, k, x)); say(s, '母艦の上', 3); },
     tick(s, w) { const m = w.m; s.clock++; if (s.ride) { ride6(m, s.ride); view6(s); if (!s.ride.run) s.ride = s.frontAt = null; } if (!w.carry.won[4] && (s.clock === 1 || s.arc)) arc6(w, s); if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
-      if (s.clock === S6.enemy) { const x = Math.min(s.X(s.camL + 384), s.X(s.W - 40)); s.duel = { type: 'suit', vart: 'v6suit' /* 場面 5 と同じ機体の立った姿（検証 394） */, land: { ...A.VLAND, hold: 15 } /* 着地の段 $82:D3C1（検証 360.5。プ） */, after: { quiet: 1, go: (w2, e) => { e.ph = 'leave'; e.inv = 1; say(s, '（通信）敵が退いていく', 5, '954F'); } }, x, y: s.Y(s.camT + 64 + FOOT), hp: 1600, hp0: 1600, t: 0, ph: 'enter', pt: 0, pilot: s6pilot }; /* 〔訂正 試作 270〕前は「歩く 48〜399 f と跳んで飛ぶ 166 f を交互、自機の横 40 px 以内で止まる」【推定】だった。原作は S6P の 4 組を選び続け、32 px 以内で跳ぶ（検証 91）。飛ぶ間は跳ぶを押し続ける（同じ脚と噴射の物理） */ w.enemies.push(s.duel); if (!T.has('v')) say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5); }   // 原作は画面の右の外 (384, 64) から落ちてきて、84 フレーム後に横 223 に降りる（実測）
+      if (s.clock === S6.enemy) { const x = Math.min(s.X(s.camL + 384), s.X(s.W - 40)); s.duel = { type: 'suit', vart: 'v6suit' /* 場面 5 と同じ機体の立った姿（検証 394） */, land: { ...A.VLAND, hold: 15 } /* 着地の段 $82:D3C1（検証 360.5。プ） */, after: { quiet: 1, go: (w2, e) => { e.ph = 'leave'; e.inv = 1; say(s, '（通信）敵が退いていく', 5, '954F'); } }, x, y: s.Y(s.camT + 64 + FOOT), hp: 1600, hp0: 1600, t: 0, ph: 'enter', pt: 0, pilot: s6pilot }; /* 〔訂正 試作 270〕前は「歩く 48〜399 f と跳んで飛ぶ 166 f を交互、自機の横 40 px 以内で止まる」【推定】だった。原作は S6P の 4 組を選び続け、32 px 以内で跳ぶ（検証 91）。飛ぶ間は HOP6 */ w.enemies.push(s.duel); if (!T.has('v')) say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5); }   // 原作は画面の右の外 (384, 64) から落ちてきて、84 フレーム後に横 223 に降りる（実測）
       const e = s.duel, age = s.clock - S6.enemy; if (e && e.ph === 'enter') e.hp = e.hp0;   // 出てくる間は耐久を保つ（$84:C3AC。試作 379）
       if (e && e.hp > 0 && e.ph !== 'leave') {
         if (e.ph !== 'enter' && !(s.clock & (S6P.shot - 1)) && s.my(e.y) - s.camT < S6P.top) bomb7(s, w, e.x, e.y, 0, DROP6.vy, DROP6.dmg, 'drop6');   // 飛んでいる間、時計の 64 f ごとに落とす物（$84:C342。検証 133.1・133.2）
@@ -704,11 +714,11 @@ const VS = (function () {
       if (A.touchPt(w, nx, ny)) { A.hurt(w, 8 * A.guardMul(w, nx, 'half')); break; }   /* 盾（前から）なら半分（検証 133.5） */
       if (sxp < 0 || sxp >= 256 || A.solidAt(nx, ny)) break; x = nx; y = ny; } };
   // 場面 16 の種類 78・7A の値（解析 83 の 1・4 章。px／f、フレーム）
-  const K78 = { life: 640, cd0: 63, y: 128, ax: 0x2500 / 65536, back: 0x0F20 / 65536, vmax: 3, ay: 0x1000 / 65536, vy: [-3.125, 2.125], half: 8 }, K7A = { len0: 8, a: 0.375 };   // 78 の値は解析 84 の 7 章（プ＋実）。vy：縦の速さの上限（上へ、下へ）。half：体の半分の高さ px（ひな形の ＋10）
+  const K78 = { life: 640, cd0: 63, y: 128, vmax: 3, ay: 0x1000 / 65536, vy: [-3.125, 2.125], half: 8 }, K7A = { len0: 8, a: 0.375 };   // 78 の値は解析 84 の 7 章（プ＋実）。vy：縦の速さの上限（上へ、下へ）。half：体の半分の高さ px（ひな形の ＋10）
   // 場面 16 の種類ごとの 1 フレームの動き（原作の種類の番号 e.k で引く。dx・dy は自機との差 px。触れているかは物の箱で見る touchEn（設計の見直し 70。前は手書きの ±20×±28 px）。設計の見直し 19：前は場面の係の中の e.k の if の連なり）
   const M16 = {
     0x78(w, s, e, m, dx, dy) { faceMe(w, e); const ex = s.mx(e.x) - s.camL, ey = s.my(e.y) - s.camT, r = Math.floor(A.rnd(s) * 256), tx = --e.life > 0 ? r : -128;   // 考える処理 $82:F97B：横は毎フレーム乱数の目標（640 f のあとは −128 ＝ 左へ去る）へ入力
-        if (Math.abs(e.vxp) >= K78.vmax) e.vxp -= Math.sign(e.vxp) * K78.back; else e.vxp += (tx < ex ? -1 : 1) * K78.ax;   // 機体の共通の処理 $82:A11B（組 $83:F4C6）：3.0 px／f 以上なら毎フレーム 0.0591 ずつ戻し、そうでなければ入力の向きへ 0.1445 px／f²（〔訂正 試作 221〕前は寄せてから戻す【推定】）
+        e.vxp = VM.padAxis(e.vxp, K78.vmax, tx < ex ? -1 : 1);   // 機体の共通の処理 $82:A11B（組 $83:F4C6）：3.0 px／f 以上なら毎フレーム 0.0591 ずつ戻し、そうでなければ入力の向きへ 0.1445 px／f²（〔訂正 試作 221〕前は寄せてから戻す【推定】）
         e.vyp += (ey > K78.y ? -1 : 1) * K78.ay; if (Math.floor(A.rnd(s) * 256) === 0) e.vyp = A.rnd(s) < 0.5 ? -2 : 2; e.vyp = A.clamp(e.vyp, K78.vy[0], K78.vy[1]);   // 縦の速さは組の ＋08・＋0A（上へ 3.125、下へ 2.125）で切る。縦は 128 へ 0.0625 px／f² ずつ（重力の代わり。$82:EA69・EA5B）、256 回に 1 回、縦の速さを ±2
         e.x = s.X(s.mx(e.x) + e.vxp); e.y = s.Y(s.my(e.y) + e.vyp); if (A.flyLand(e, K78.half * PX, PX, e.vxp)) e.vyp = 0;   /* 地形で止まる（$82:A2E6。検証 388.2） */ if (e.life < 0 && ex < -64) { e.hp = 0; e.gone = 1; return; }
         if (--e.cd <= 0) { e.cd = 64; if (Math.abs(dx) >= 40) { const a = Math.round(Math.atan2(m.y - e.y, m.x - e.x) / (Math.PI / 8)) * (Math.PI / 8); A.foeShot(w, e.x, e.y, Math.cos(a) * 2.5, Math.sin(a) * 2.5, 6, { se: '37' }); } }

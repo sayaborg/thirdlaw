@@ -876,7 +876,7 @@
     a.vx = A.clamp(a.vx + a.dvx / 16, -Q.max, Q.max); a.vy = A.clamp(a.vy + a.dvy / 16, -Q.max, Q.max); a.x += a.vx * PX;   // dvx・dvy：加速（1/16 px／f²）
     a.y -= a.vy * PX; a.face = tg ? (tg.x >= a.x ? 1 : -1) : a.left || l2mid(s)[0] >= l2ox(s, Q.back, 0) ? -1 : 1; };   // 縦は原作の向き（下が＋）。向き：的があればその側、無ければ印 left か中心が back 以上で左（$060A69D4。検証 264.3・270）
   // 味方の銃（〔試作 366〕検証 334 章。プ＋実）：足の形と別に毎 f 呼ばれる銃の段は、どの味方も同じ形。種類ごとの行 AGUN と 1 つの決まり allyGun で書く。前は R25・人型・艇がそれぞれ別の式で、R28 と艦の砲台は撃たなかった
-  //  的：自分が画面の中（$06020854）にいる時だけ、いちばん近い敵（l2near）を選び、倒れるまで変えない。的がいない間は撃たず、向きも変えない
+  //  的：自分が画面の中（$06020854）にいる時だけ、いちばん近い敵（l2near）を選び、倒れるまで変えない。的がいない間は撃たず、砲は前（0）へ戻る（$060A6444 など、的を探す段の頭でねらいに 0 を書く。検証 429.2。R25・R26 はプ＋実、R32 はプ）。stay：そのまま（艦の砲台）。〔訂正 試作 468〕前はどれもそのままだった
   //  砲の向き q.gun（前から、下が＋。1024 で 1 周）：自分の点（l2pt）の up px 上から的の当たりの箱の真ん中への向き（$060207E6）を lim に収め、1 f に turn ずつ寄せる。〔訂正 試作 366〕前の人型は胴の中心の 20 px 上から的の位置へ（原作は足もとの 20 px 上）、R25 は寄せずにすぐ向いていた（原作は 24 ずつ。$060A63EC）
   //  数え q.gc：0 で弾を at（砲と一緒に回る [前, 下] px）から 1 つずつ出し、次の間 gaps を入れる。pick は的を選んだ時に入れる数（無い種類は前の数えのまま）
   //  level（R28）：的を持たず、毎回いちばん近い敵を見て、縦の差が level px 未満で前にいる時だけ、水平に撃つ（$060AAC48）
@@ -886,15 +886,14 @@
     r26: { rec: '060390EC', pick: 1, gaps: [6, 6, 6, 67], turn: 2, up: 20, lim: [-168, 168], at: [[12, 0]] },
     r32: { rec: '060392F4', pick: 20, gaps: [20], turn: 8, up: 20, lim: [-168, 168], at: [[12, 0]] },
     r28: { rec: '06039100', gaps: [33], level: 32, at: [[0, -19]] },
-    r33: { rec: '0603936C', pick: 20, gaps: [20], turn: 10, up: 0, lims: [[-424, -168], [-256, 256]], at: [[-4, 4], [-4, -5]], edge: 1 } };   // r28 の at：足もとの 19 px 上
+    r33: { rec: '0603936C', pick: 20, gaps: [20], turn: 10, up: 0, stay: 1, lims: [[-424, -168], [-256, 256]], at: [[-4, 4], [-4, -5]], edge: 1 } };   // r28 の at：足もとの 19 px 上
   const l2pt = e => e.hum ? e.y - humH(e.hum) : e.y;   // 物の原作の位置（足もと）の縦。物理の人型だけ、位置が胴の中心
   const ownShot = (s, w, rec, x, y, a, o) => l2shot(w, rec, x, y, a, { own: 1, ...l2wd(rec), eJ: w.enJ, ...o });   // 味方の弾
   const allyPick = (s, e, q, G) => { if (q.tg && q.tg.hp <= 0) q.tg = null; if (!q.tg && l2see(s, e, 0)) { q.tg = l2near(s, e); if (G.pick != null) { q.gc = G.pick; q.gi = 0; } } };
   const allyGun = (s, w, e, q, G, f) => { const ready = !(q.gc > 0); if (!ready) q.gc--; let t = q.tg;
     if (G.level) { if (!ready) return; t = l2see(s, e, 0) ? l2near(s, e) : null; if (!t || Math.abs(l2pt(t) - l2pt(e)) >= G.level * PX || (t.x >= e.x ? 1 : -1) !== f) return; }
-    if (!t) return;
-    if (G.turn) { const b = A.enBox(t), L = G.lims ? G.lims[e.par >> 8 & 1] : G.lim; q.gun = armTo(q.gun || 0, sight([t.x, t.y + (b[1] + b[3]) / 2], e.x, l2pt(e) + G.up * PX, f, L), G.turn); }
-    if (!ready) return; const u = q.gun || 0; q.gi = q.gi || 0; q.gc = G.gaps[q.gi] - 1; q.gi = (q.gi + 1) % G.gaps.length;
+    if (G.turn) { const g = q.gun || 0, aim = () => { const b = A.enBox(t); return sight([t.x, t.y + (b[1] + b[3]) / 2], e.x, l2pt(e) + G.up * PX, f, G.lims ? G.lims[e.par >> 8 & 1] : G.lim); }; q.gun = armTo(g, t ? aim() : G.stay ? g : 0, G.turn); }
+    if (!t || !ready) return; const u = q.gun || 0; q.gi = q.gi || 0; q.gc = G.gaps[q.gi] - 1; q.gi = (q.gi + 1) % G.gaps.length;
     for (const p of G.at) { const [x, y] = l2muz(e.x, e.y, u, f, p); ownShot(s, w, G.rec, x, y, l2abs(u, f), { solidFrom: G.edge }); } };
   // 味方の部隊（検証 40〜42 章。プ＋実）：配置の記録の物体 12〜18 で、敵と同じ置き場の組の歩きで出る（配置の行の 3 つ目が 'a'。耐久力は種類の値、12 個目は装甲の番号 v22）。
   //  ふだんの決まりは種類によらず 1 つ（mineStep）：遠く（L2PEN.gone の外）に離れたら消える（罰点は足さない）。敵の弾は味方の装甲（armOf）で減らす（自機の状態の倍率はかけない。補給部隊の車 R13 も同じ。sim.js の struck）。
