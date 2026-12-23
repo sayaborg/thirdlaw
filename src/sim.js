@@ -1402,13 +1402,13 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   // 胴体が地面に当たったとき（膝をつく・倒れる）
   const b = P.box; let touch = false, seat = false;   // touch：体が地形に触れている、seat：そのうち、床の面が胴を下から支えている
   const pts = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [0, P.head], [b[0], 0], [b[2], 0]].map(q => fr.loc(q));
-  // 押し返す力：点 wp が、地形 r の面（向き nx・ny）へ dm だけめりこんだ時
+  // 押し返す力：点 wp が、地形 r の面（向き nx・ny）へ dm だけめりこんだ時。n：点の数、cw：速さを減らす力（どちらも、下の w.sides だけ替える）
   //  式は、ばね kWall と、速さを減らす力 cWall・滑りを止める力（摩擦の限りまで）。速さで決まる 2 つの力は、押したあとの速さで働くように、まとめて積分の所で解く（表 Dv：機体の速さ [vx, vy, om] から力 [fx, fy, tq] への 3×3。dampV）。
   //  今の速さで働かせると、胴の角と脚が一緒に当たった時に、止める力が 1 刻みで止めすぎて、1 刻みごとに向きの替わる力が大きくなり続ける（設計の見直し 120）
   const Dv = [0, 0, 0, 0, 0, 0, 0, 0, 0], damp = (rx, ry, ux, uy, c, vs) => { const J = [ux, uy, rx * uy - ry * ux]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) Dv[i * 3 + j] += c * J[i] * J[j]; fx += c * vs * J[0]; fy += c * vs * J[1]; tq += c * vs * J[2]; };   // 点の、向き (ux, uy) の速さを、相手の速さ vs へ近づける力 c×差
-  const press = (wp, r, nx, ny, dm) => { const rx = wp[0] - m.x, ry = wp[1] - m.y, rv = rectV(r), vpx = m.vx - m.om * ry - rv[0], vpy = m.vy + m.om * rx - rv[1], vn = vpx * nx + vpy * ny, fn = Math.max(0, P.M * (P.kWall * dm - P.cWall * vn));   // 当たった箱に対する速さ（動く地形。上の rectV）
-    if (fn > 0) { const push = (ux, uy, F) => { fx += F * ux; fy += F * uy; tq += (rx * uy - ry * ux) * F; }, vt = vpx * ny - vpy * nx, rn = rx * ny - ry * nx, lim = 0.6 * gripOf(r) * fn / (1 + dt * P.M * P.cWall * (1 / P.M + rn * rn / P.I));   // 摩擦の限り：押したあとの速さで見た、押し返す力から
-      push(nx, ny, P.M * P.kWall * dm); damp(rx, ry, nx, ny, P.M * P.cWall, rv[0] * nx + rv[1] * ny);
+  const press = (wp, r, nx, ny, dm, n = 1, cw = P.cWall) => { const K = P.M * n; const rx = wp[0] - m.x, ry = wp[1] - m.y, rv = rectV(r), vpx = m.vx - m.om * ry - rv[0], vpy = m.vy + m.om * rx - rv[1], vn = vpx * nx + vpy * ny, fn = Math.max(0, K * (P.kWall * dm - cw * vn));   // 当たった箱に対する速さ（動く地形。上の rectV）
+    if (fn > 0) { const push = (ux, uy, F) => { fx += F * ux; fy += F * uy; tq += (rx * uy - ry * ux) * F; }, vt = vpx * ny - vpy * nx, rn = rx * ny - ry * nx, lim = 0.6 * gripOf(r) * fn / (1 + dt * K * cw * (1 / P.M + rn * rn / P.I));   // 摩擦の限り：押したあとの速さで見た、押し返す力から
+      push(nx, ny, K * P.kWall * dm); damp(rx, ry, nx, ny, K * cw, rv[0] * nx + rv[1] * ny);
       if (Math.abs(vt) * P.M * 20 < lim) damp(rx, ry, ny, -nx, P.M * 20, rv[0] * ny - rv[1] * nx); else push(ny, -nx, -Math.sign(vt) * lim); }
     touch = true; if (ny > 0) seat = true; if (nx) m.wallN = nx; };
   // すり抜け足場は、足までまるごと上にいた機体の胴だけを支える（上からだけ。設計の見直し 73）。m.over：足場にめりこむ前の、機体のいちばん低い点の高さ（すり抜け足場に坂は無いので、高さ 1 つで足りる）
@@ -1419,7 +1419,8 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   if (sup.length) { pts.push([hip[0] - 0.9, yS + 1.6], [hip[0] + 0.9, yS + 1.6], [hip[0] - 0.9, yS + 2.6], [hip[0] + 0.9, yS + 2.6]); } // 脚の高さでも壁に当たる
   // 自機だけに当たる見えない壁（w.sides。game.js の sides が置く：画面の端・自機を押す壁・動ける範囲）：当たるのは自機の体だけ（弾・足・敵の機体は素通り）。無敵（試験用）でも止まる（無重力の無敵は地形をすり抜けるので、これが無いと地図の外へ飛び続ける。設計の見直し 86）
   //  壁は厚みの無い片側の面：n＝内側を向いた向き [nx, ny]（どちらかが 0）、at＝面の位置（その軸の m）、v＝面の速さ。押し返す深さは gProbe までで頭打ち（遠く外に置かれた体を、はじき飛ばさずに戻す）
-  if (w.sides) for (const { n: [nx, ny], at, v } of w.sides) for (const wp of pts) { const d = nx * (at - wp[0]) + ny * (at - wp[1]); if (d > 0) press(wp, [0, 0, 0, 0, 0, undefined, undefined, v], nx, ny, Math.min(d, P.gProbe)); }
+  //  地形でなく「体の中心がどこまで行けるか」の決まり（原作は位置を止めるだけ）なので、体の傾きによらず、立った体の端（half）が面に触れた時に、重心を押し返す。ばねは、胴の側面の 3 点がまとめて当たった時と同じ。外へ向かう速さを減らす力は地形の 4 倍で、その場で止める（物に毎 f 押されても外へ出ない。傾いた体が 1 点で当たると、回って外へ抜けていた。設計の見直し 120）
+  if (w.sides) for (const { n: [nx, ny], at, v } of w.sides) { const half = nx ? (nx > 0 ? -b[0] : b[2]) : ny > 0 ? -b[1] : P.head, d = nx * (at - m.x) + ny * (at - m.y) + half; if (d > 0) press([m.x, m.y], [0, 0, 0, 0, 0, undefined, undefined, v], nx, ny, Math.min(d, P.gProbe), 3, ((m.vx - (v ? v[0] : 0)) * nx + (m.vy - (v ? v[1] : 0)) * ny < 0 ? 4 : 1) * P.cWall); }
   for (const [i, wp] of pts.entries()) {
     const r = (slips(w) && gM === 0) ? null : solidAt(wp[0], wp[1]); if (!r) continue; // 無敵（試験用）：無重力では地形をすり抜ける
     // 一番近い面へ押し出す

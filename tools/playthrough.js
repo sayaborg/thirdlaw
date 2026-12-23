@@ -1,5 +1,5 @@
 // 通しの確認（設計の見直し 105）：全部の面を、自動の操縦で始めから動かし、終わり（次の面・クリア・失敗）まで進めるかを表にする。
-//  node tools/playthrough.js [面,面,…（既定は全部）] [上限の f（既定 18000 ＝ 5 分）]
+//  node tools/playthrough.js [面,面,…（既定は全部）] [上限の f（既定 18000 ＝ 5 分）] [all]
 //  世界の作り方・1 フレーム・面の結果は、画面と同じ道（tests/world.js の play・frame と GM.after）だけを使い、面の番号や種類の名前では分けない。
 //  操縦（どの面も同じ）：機体の体が入るますを自機からたどり、まだ行っていない所のうち、近くて「目ざす向き」にある所へ向かう。着けない所は一度あきらめて別へ。近い敵をねらって撃ち続ける。
 //  目ざす向きは右・左・下・上の順に試し、先へ進めた所で止める（表の「向き」）。
@@ -98,5 +98,5 @@ function run(id, way, late = 0) { const w = play(id, GOAL[id] && { gear: GEAR })
     const r = GM.after(w); if (r) { end = r.to ? '次へ ' + r.to : r.end ? '終わり' : '失敗（' + w.over.why + '）'; break; } } } catch (e) { end = '例外'; err = String(e.stack).split('\n').slice(0, 3).join(' / '); }
   return [end && !/^失敗|^位置|^例外/.test(end), `| ${id} | ${way} | ${end || '上限'} | ${f} | ${(w.hurtSum / w.m.hpMax).toFixed(1)} | ${end ? '' : at.join(' ')} ${err} |`]; }
 console.log('| 面 | 向き | 終わり方 | f | 回 | 止まった面の道のり（30 秒ごとの位置 m） |\n|---|---|---|---|---|---|');
-const LATE = [0, 37, 74];   // 着けない時の始め方：何もしないで待つ f（拍子と乱数がずれる）。3 回とも着けない面だけを、表に「着けない」と出す
-const ids = process.argv[2] ? process.argv[2].split(',') : Object.keys(GM.STAGES).filter(n => GM.STAGES[n].game && GM.STAGES[n].has !== false && !GM.STAGES[n].test); for (const id of ids) { const out = []; for (const [way, late] of GOAL[id] ? LATE.map(n => ['目的', n]) : Object.keys(WAY).map(k => [k, 0])) { const [ok, row] = run(id, way, late); if (ok) { out.length = 0; out.push(row); break; } out.push(row); } console.log(out.join('\n')); }   // 進めた向きがあればその行だけ、無ければ 4 つとも出す
+const LATE = Array.from({ length: 12 }, (_, i) => i * 37 % 120);   // 目的のある面の始め方：何もしないで待つ f（拍子と乱数がずれる）。着くまで 12 通り試し、12 回とも着けない面だけを「着けない」とする。運で着けないことがあるので、版どうしは、3 つ目の引数 all（12 通りとも動かす）の着いた回数で比べる（検証 492.2）
+const all = process.argv[4] === 'all', ids = process.argv[2] ? process.argv[2].split(',') : Object.keys(GM.STAGES).filter(n => GM.STAGES[n].game && GM.STAGES[n].has !== false && !GM.STAGES[n].test); for (const id of ids) { const out = []; let n = 0, won = 0; for (const [way, late] of GOAL[id] ? LATE.map(n => ['目的', n]) : Object.keys(WAY).map(k => [k, 0])) { const [ok, row] = run(id, way, late); n++; if (ok) won++; if (ok && !all) { out.length = 0; out.push(row); break; } out.push(row); } console.log(out.join('\n')); if (all || !won) console.log(`着いた回数 ${id}：${won}/${n}`); }   // 進めた向きがあればその行だけ、無ければ 4 つとも出す
