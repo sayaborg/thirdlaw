@@ -1,7 +1,7 @@
 """試作 368：レイノス 8c の 2 回目の相手の輪の節（$B6E0）と、最後の相手の小さい敵（$4CB8）の絵を撮る。 python3 lyring_pics.py ring|drone 出力フォルダ
  どちらも、上から時計回りの向きの、上〜右の 1/4 周ぶんだけを撮る（原作の表 $B7AC・$BA46 も、残りの向きは左右・上下を返して使う）。
  ring：輪が出ている間に、表 $B7AC の節 5 枚と先 1 枚のタイルを VRAM から組む → lyu_ring0〜4・lyu_ringE
- drone：物のまわり 32×32 を切る → lyu_drone0〜2（上・右上・右）"""
+ drone：物のまわり 32×32 を切る → lyu_drone0〜2（上・右上・右）。出てから初めて曲がるまでは色の組 2（語 $C20C。緑）なので lyu_droneG0、曲がったあとは表 $BA46 の語（色の組 0）なので、同じ形を組 0 で描いて lyu_drone0（検証 509.3）"""
 import sys, os
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', '..'), os.path.join(HERE, '..', 'leynos')]
 import numpy as np
@@ -21,12 +21,12 @@ kind, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
 e = emu(); e.load(open(D + 'st_scene8c.bin', 'rb').read()); e.run(1); bot = nav('8c', [(73, 128), (1250, 1430), (2400, 1390)], gravity=False, margin=(10, 14)); m = mem(e)
 def put(a, v): e.data.memory.assign(0xFF0000 + a, '|u1', v & 255)
 def word(a, v): e.data.memory.assign(0xFF0000 + a, '>i2', v)
-def crop(x, y, r):
+def crop(x, y, r, group=None):   # group：色の組を替えて描く
     P = mdgfx.parse(e.save()); sp = mdgfx.sprites(P, True); pal = pals()
     img = np.zeros((2 * r, 2 * r, 4), np.uint8)
     for s in reversed(sp):
         cx, cy = s['x'] + s['w'] * 4, s['y'] + s['h'] * 4
-        if abs(cx - x) < r * 0.6 and abs(cy - y) < r * 0.6: draw(P, pal, s, img, x - r, y - r)
+        if abs(cx - x) < r * 0.6 and abs(cy - y) < r * 0.6: draw(P, pal, s if group is None else {**s, 'pal': group}, img, x - r, y - r)
     return Image.fromarray(img)
 RING = {'0': (0x100, 2, 4), '1': (0x108, 3, 4), '2': (0x120, 4, 4), '3': (0x114, 4, 3), '4': (0x130, 4, 2), 'E': (0x138, 3, 3)}   # 名前の終わり：(タイル, 横, 縦)。表 $B7AC と、先の飾り $C138
 DRONE = {4: 0, 3: 1, 2: 2}   # 原作の向き（0 下から反時計回り）→ 絵の番号
@@ -50,7 +50,8 @@ for f in range(20000):
                 if held[a][1] < 8: continue
                 if d not in DRONE or not (20 < x < 300 and 20 < y < 200): continue
                 im = crop(x, y, 16)
+                if d == 4: got.setdefault('G', []).append((int((np.asarray(im)[..., 3] > 0).sum()), len(got.get('G', [])), im)); im = crop(x, y, 16, 0)
                 got.setdefault(d, []).append((int((np.asarray(im)[..., 3] > 0).sum()), len(got.get(d, [])), im))
         if all(len(got.get(d, [])) >= 12 for d in DRONE): break
 if kind == 'drone':   # ほかの物（噴射・火花）が重ならない、いちばん点の少ない 1 枚
-    for d, n in DRONE.items(): min(got[d])[2].save('%s/lyu_drone%d.png' % (out, n)); print(d, min(got[d])[:2])
+    for d, n in {**DRONE, 'G': 'G0'}.items(): min(got[d])[2].save('%s/lyu_drone%s.png' % (out, n)); print(d, min(got[d])[:2])

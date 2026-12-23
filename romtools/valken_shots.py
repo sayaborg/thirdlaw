@@ -23,6 +23,8 @@ SHOTS = {
     'v17tail': ('st_sc17_play', (0x3D0C, 0x3D0C, 0x3D0C, 0x3D2C, 0x3D2C, 0x3D2C, 0x3D0E, 0x3D0E, 0x3D2E, 0x3D2E), 1),   # 芯の弾の残像（$83:CD74 の表 CD86。語 1 つ 2 f）
     # 奥行きのある粒（$82:F433。ひな形 $83:ED40・ED64・ED52。試作 547）：ステージ3 の外と場面 5 の星、場面 11 の雪
     'v0star': ('st_s0_open', (0x21CE,), 1), 'v2star': ('st_sc02_15', (0x218A,), 1), 'v5star': ('st_s5_play', (0x09CC,), 1), 'v11snow': ('st_sc11_play', (0x3D0E,), 1),
+    # 場面 10 の長い敵が岩の中にいる間の土くず（$83:B710・B722・B734。検証 509.6、試作 558）
+    'v10dirtA': ('st_sc10_mid', (0x2DCC,), 1), 'v10dirtB': ('st_sc10_mid', (0x2DCE,), 1),
     # 飾り（試作 494）：ステージ1 の集まる火花（$84:983E）、場面 4 の橋げたの板（$83:AACD。右の端・骨の向き 2 通り）、場面 16 の伸びる柱（$82:FA23。段・下の端）、場面 13 の煙（$83:C576。1 コマ 2 f）
     'vlaunch': ('st_s2_gate', (0x24A8, 0x64A8, 0x24AA, 0x64AA) * 2 + (0x24AC, 0x64AC), 2),   # 打ち出しの煙 $82:B7B7（作る所 $84:8501、コマの表 $83:8B41）
     'v1mote': ('st_v2', (0x24AE,), 16), 'v2glow': ('st_s2_gate', (0x2DC0, 0x2DC2, 0x2DC4, 0x2DC6, 0x2DC8, 0x2DCA, 0x2DCC, 0x2DCC, 0x2DCC), 1), 'v4girder': ('st_s4_at_1112_1656', (0x2D8C, 0x2D6A, 0x6D6A), 1), 'v16col': ('st_sc16_play', (0x394E, 0x396E), 1), 'v13smoke': ('st_sc13_play', (0x3540, 0x3540, 0x3540, 0x3542, 0x3542, 0x3560, 0x3560, 0x3562), 2),
@@ -228,6 +230,34 @@ def esc8(e):
             if b & 0x8000: break
         strip('v8esc%d' % k, [im.transpose(Image.FLIP_LEFT_RIGHT)])   # 組は右向き。左向きにそろえる
 
+def fly17(e):
+    """場面 17 の、飛ぶ弾の絵が VRAM に入った時（砲が壊れてから読みこむ。前の状態ファイルでは、同じ番号の駒に別の絵が入っている）"""
+    ram = lambda a, t='<H': struct.unpack_from(t, bytes(e.ram()[0x7E0000]), a)[0]; put = lambda a, v: e.data.memory.assign(0x7E0000 + a, '<u2', v & 0xFFFF)
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc17_fight.bin'), 'rb').read())
+    for f in range(2200):
+        for a, v in ((0x14D4, 400), (0x14EC, 120), (0x14F0, 100)): put(a, v)
+        if f == 700: put(0x16D4 + 0xA, -1)
+        e.step(['A'] if f % 16 < 3 and ram(0x1B7A, '<h') else [])
+        if any(ram(s) == 0xDFF9 for s in range(0x610, 0x1A00, 0x3A)): return parse2(e.save())
+    raise SystemExit('場面 17 の飛ぶ弾が出なかった')
+
+def turns(e):
+    """向きで絵を選ぶ物（_dir：下から反時計回りの 16 コマ。続けて 16 コマずつ、1 f ごとの色ちがい）。原作の、16 向きの語の表（0 が真上、時計回り）から（検証 509.1・509.2、試作 558）
+    barrel：砲台の砲身（$82:9F94）、s2turret：回る砲台（$82:AE1E）、s2bolt：その火の弾（$84:AB54）、s3trail：追うミサイルの尾（$84:B995）、v17bolt：場面 17 の動き出した弾（$82:DFE8。1 f ごとに語 ^ $0400）
+    s3bolt：丸い部屋の緑の光（$84:B5BE）。語と駒の置き場の組が 8 つ（表 $83:AF6F・AF5F）と、1/4 周ごとの返し（$83:AF57）"""
+    rom = open(ROM['v'], 'rb').read(); W = lambda a, n, t='H': struct.unpack_from('<%d%s' % (n, t), rom, 0x18000 + a - 0x8000)
+    st = lambda n: parse2(open(os.path.join(ROOT, 'romdata', 'states', n + '.bin'), 'rb').read())
+    for name, s, a, n, flips in (('barrel', 'st_bot_4800', 0x930A, 4, (0,)), ('s2turret', 'st_s2_k28', 0x9BB4, 2, (0,)), ('s2bolt', 'st_s2_k28', 0x9BD4, 2, (0,)), ('s3trail', 'st_s3_rail', 0xA9E9, 2, (0,)), ('v17bolt', None, 0xCCC0, 2, (0, 0x400))):
+        P = st(s) if s else fly17(e); T = W(a, 16); strip(name + '_dir', [one(P, T[(8 - i) % 16] ^ c, n) for c in flips for i in range(16)])
+    P = st('st_s3_room'); fr = []
+    for i in range(16):
+        d = (8 - i) % 16; pic, at, turn = W(0xAF6F, 8)[d & 7], W(0xAF5F, 8)[d & 7], W(0xAF57, 4)[d >> 2]; g = Image.new('RGBA', (80, 80)); k = 0
+        while True:
+            (v, q), (x, y) = W(pic + 4 * k, 2), W(at + 4 * k, 2, 'h'); n = 4 if q & 2 else 2; g.alpha_composite(one(P, v, n), (40 + x, 40 + y)); k += 1
+            if q & 0x8000: break
+        fr.append(ImageOps.flip(g) if turn & 0x8000 else g); fr[-1] = ImageOps.mirror(fr[-1]) if turn & 0x4000 else fr[-1]
+    strip('s3bolt_dir', fr)
+
 def groups():
     """何枚かを組んだ飾り（検証 505.3）。v6pillar：場面 6 の落とす物が地形に当たった火の柱（$83:BF7B。下から積む絵 12 段、1 段 2 f。柱の下の端が枠のまん中）。v14muz：場面 14 の銃口の光（$83:C7DC。体のまん中が枠の右の端のまん中）"""
     st = lambda n: parse2(open(os.path.join(ROOT, 'romdata', 'states', n + '.bin'), 'rb').read()); rom = open(ROM['v'], 'rb').read(); W = lambda a, n: struct.unpack_from('<%dH' % n, rom, 0x18000 + a - 0x8000)
@@ -273,11 +303,11 @@ if __name__ == '__main__':
     for name, (st, words, hold) in SHOTS.items():
         if st not in P: e.load(open(os.path.join(ROOT, 'romdata', 'states', st + '.bin'), 'rb').read()); P[st] = parse2(e.save())
         while not any(P[st]['cg'][129:]): e.step(); P[st] = parse2(e.save())   # 暗くしてある状態（場面 8）は、明るくなるまで進める
-        strip(name, [one(P[st], v) for v in words for _ in range(hold)])
+        strip(name, [one(P[st], v ^ (0x4000 if name in RIGHT else 0)) for v in words for _ in range(hold)])
     snow = []   # 場面 9 の雪しぶき（$83:B480・B492 の表 B4C8。1 組 2 f）：下の端がコマの下の端に来る
     for t in ((0x2BA6, 0x2BA4), (0x2BA2, 0x2BA0), (0x2BA6, 0x2BA4), (0x2BAA, 0x2BA8), (0x2BAC,), (0x2BAE,)):
         g = Image.new('RGBA', (32, 32)); [g.paste(one(P['st_sc09_late'], v), (8, 16 - 16 * i)) for i, v in enumerate(t)]; snow.append(g)
-    strip('v9snow', snow)
+    strip('v9snow', snow); strip('v10dirtC', [one(P['st_sc10_mid'], 0x2DC8, 4)])
     strip('v3frag', [one(P['st_s3_k46'], v, 4) for v in FIRE for _ in range(8)])   # ステージ3 の天井から落ちる物のかけら（$82:BF04。同じ表を 1 コマ 8 f）
     #  人（16×16 px、語 1 つずつ 1 コマ。検証 393 章、試作 432）：歩兵 4A（副番号 0・2）と 62 は、組の ＋20 の歩く表と ＋22 の撃つ表（$83:AC4F・AC57、AC61・AC69、C2CC・C2DC）。
     #   歩く人 48（副番号 0・2・4）は始めの語 $83:AB3B と台本 $83:AB45・AB7B・AB97 の語、吹き飛ぶ人（副番号 8）は 2B20 と 2B28。場面 10 の機雷は語 2DEC、うさぎ（種類 5A）は座った 2DE0 と跳んだ 2DE2。場面 7 の発射場から逃げる人は表 $83:9608 の語
@@ -322,4 +352,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups()
+    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups(); turns(e)
