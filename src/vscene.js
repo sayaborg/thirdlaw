@@ -36,7 +36,7 @@ const VS = (function () {
   // 会話の文：id（バンク $85 の会話の番地）を渡すと、原作の絵の版では原作の文（VKTEXT。tools/build.py が入れる）を、話す人ごとの頁で出す（頁の時間は会話の係 src/talk.js）。無い版と試験では、こちらで書いた短い文 t。
   //  【案】原作は文が出ている間ゲームが止まり、ボタンで送る。ここでは止めない（レイノスと同じ）
   // 場面ごとの会話の表（原作 $83:96C8〜。$84:A29F が受けとり、比べる値が次の組の値に届くたびに 1 つ出す。解析 47）。原作の文がある版だけで出す（こちらで書いた文は無いので）
-  //  比べる値：clock＝場面の時計（$19C2。場面の用意 $80:97D9 で 0、毎フレーム $80:9961 で +1、暗転と文でゲームが止まる間だけ止まる。試作は文で止めないので場面の始めからのフレーム数で同じ値。検証 86.2。〔試作 267〕【推定】を外した。文で止める作りにするなら時計も止める）、camX・camY＝画面の位置（$19CC・$19CE。地図の px）
+  //  比べる値：clock＝場面の時計（$19C2。場面の用意 $80:97D9 で 0、毎フレーム $80:9961 で +1、暗転と文でゲームが止まる間だけ止まる。試作は文で止めないので場面の始めからのフレーム数で同じ値。検証 86.2。文で止める作りにするなら時計も止める）、camX・camY＝画面の位置（$19CC・$19CE。地図の px）
   // ステージの始めの説明（題と説明の 2 つの会話。表 $81:C1E2 の順。解析 48）。原作は説明の画面で止まる。【案】ここでは最初の場面の始めに文として出す
   const BRIEF = { 5: ['856C', '8579'], 7: ['85F1', '8600'], 9: ['86A3', '86B4'], 12: ['8746', '8754'] };
   const dlgTick = s => { if (BRIEF[s.n] && s.f >= 2) T.brief(s, 'v', BRIEF[s.n]); T.lists(s, 'v', s.d.dlg, { clock: s.f, camX: s.camL, camY: s.camT }); };
@@ -232,7 +232,7 @@ const VS = (function () {
     cam(w, snap) { const s = w.st; if (snap && w.enter && !s.clock) board6(s); if (s.ride) [s.camL, s.camT] = s.view; else vcam(w, snap); },
     start(s, w) { s.clock = 0; S6.lim.forEach((x, k) => CV.hold(s, k, x)); say(s, '母艦の上', 3); },
     tick(s, w) { const m = w.m; s.clock++; if (s.ride) { ride6(m, s.ride); view6(s); if (!s.ride.run) s.ride = s.frontAt = null; } if (!w.carry.won[4] && (s.clock === 1 || s.arc)) arc6(w, s); if (!T.has('v')) for (const q of S6.talk) if (s.clock === q[0]) say(s, q[1], 5);   /* 同じく表 $83:9734 */
-      if (s.clock === S6.enemy) { const x = Math.min(s.X(s.camL + 384), s.X(s.W - 40)); s.duel = { type: 'suit', vart: 'v6suit' /* 場面 5 と同じ機体の立った姿（検証 394） */, land: { ...A.VLAND, hold: 15 } /* 着地の段 $82:D3C1（検証 360.5。プ） */, after: { quiet: 1, go: (w2, e) => { e.ph = 'leave'; e.inv = 1; say(s, '（通信）敵が退いていく', 5, '954F'); } }, x, y: s.Y(s.camT + 64 + FOOT), hp: 1600, hp0: 1600, t: 0, ph: 'enter', pt: 0, pilot: s6pilot }; /* 〔訂正 試作 270〕前は「歩く 48〜399 f と跳んで飛ぶ 166 f を交互、自機の横 40 px 以内で止まる」【推定】だった。原作は S6P の 4 組を選び続け、32 px 以内で跳ぶ（検証 91）。飛ぶ間は HOP6 */ w.enemies.push(s.duel); if (!T.has('v')) say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5); }   // 原作は画面の右の外 (384, 64) から落ちてきて、84 フレーム後に横 223 に降りる（実測）
+      if (s.clock === S6.enemy) { const x = Math.min(s.X(s.camL + 384), s.X(s.W - 40)); s.duel = { type: 'suit', vart: 'v6suit' /* 場面 5 と同じ機体の立った姿（検証 394） */, land: { ...A.VLAND, hold: 15 } /* 着地の段 $82:D3C1（検証 360.5。プ） */, after: { quiet: 1, go: (w2, e) => { e.ph = 'leave'; e.inv = 1; say(s, '（通信）敵が退いていく', 5, '954F'); } }, x, y: s.Y(s.camT + 64 + FOOT), hp: 1600, hp0: 1600, t: 0, ph: 'enter', pt: 0, pilot: s6pilot }; /* 原作は S6P の 4 組を選び続け、32 px 以内で跳ぶ（検証 91）。飛ぶ間は HOP6 */ w.enemies.push(s.duel); if (!T.has('v')) say(s, '敵のアサルトスーツが乗りこんできた。倒せ', 5); }   // 原作は画面の右の外 (384, 64) から落ちてきて、84 フレーム後に横 223 に降りる（実測）
       const e = s.duel, age = s.clock - S6.enemy; if (e && e.ph === 'enter') e.hp = e.hp0;   // 出てくる間は耐久を保つ（$84:C3AC。試作 379）
       if (e && e.hp > 0 && e.ph !== 'leave') {
         if (e.ph !== 'enter' && !(s.clock & (S6P.shot - 1)) && s.my(e.y) - s.camT < S6P.top) bomb7(s, w, e.x, e.y, 0, DROP6.vy, DROP6.dmg, 'drop6');   // 飛んでいる間、時計の 64 f ごとに落とす物（$84:C342。検証 133.1・133.2）
@@ -716,7 +716,7 @@ const VS = (function () {
   // 場面 16 の種類ごとの 1 フレームの動き（原作の種類の番号 e.k で引く。dx・dy は自機との差 px。触れているかは物の箱で見る touchEn（設計の見直し 70。前は手書きの ±20×±28 px）。設計の見直し 19：前は場面の係の中の e.k の if の連なり）
   const M16 = {
     0x78(w, s, e, m, dx, dy) { faceMe(w, e); const ex = s.mx(e.x) - s.camL, ey = s.my(e.y) - s.camT, r = Math.floor(A.rnd(s) * 256), tx = --e.life > 0 ? r : -128;   // 考える処理 $82:F97B：横は毎フレーム乱数の目標（640 f のあとは −128 ＝ 左へ去る）へ入力
-        e.vxp = VM.padAxis(e.vxp, K78.vmax, tx < ex ? -1 : 1);   // 機体の共通の処理 $82:A11B（組 $83:F4C6）：3.0 px／f 以上なら毎フレーム 0.0591 ずつ戻し、そうでなければ入力の向きへ 0.1445 px／f²（〔訂正 試作 221〕前は寄せてから戻す【推定】）
+        e.vxp = VM.padAxis(e.vxp, K78.vmax, tx < ex ? -1 : 1);   // 機体の共通の処理 $82:A11B（組 $83:F4C6）：3.0 px／f 以上なら毎フレーム 0.0591 ずつ戻し、そうでなければ入力の向きへ 0.1445 px／f²
         e.vyp += (ey > K78.y ? -1 : 1) * K78.ay; if (Math.floor(A.rnd(s) * 256) === 0) e.vyp = A.rnd(s) < 0.5 ? -2 : 2; e.vyp = A.clamp(e.vyp, K78.vy[0], K78.vy[1]);   // 縦の速さは組の ＋08・＋0A（上へ 3.125、下へ 2.125）で切る。縦は 128 へ 0.0625 px／f² ずつ（重力の代わり。$82:EA69・EA5B）、256 回に 1 回、縦の速さを ±2
         e.x = s.X(s.mx(e.x) + e.vxp); e.y = s.Y(s.my(e.y) + e.vyp); if (A.flyLand(e, K78.half * PX, PX, e.vxp)) e.vyp = 0;   /* 地形で止まる（$82:A2E6。検証 388.2） */ if (e.life < 0 && ex < -64) { e.hp = 0; e.gone = 1; return; }
         if (--e.cd <= 0) { e.cd = 64; if (Math.abs(dx) >= 40) { const a = Math.round(Math.atan2(m.y - e.y, m.x - e.x) / (Math.PI / 8)) * (Math.PI / 8); A.foeShot(w, e.x, e.y, Math.cos(a) * 2.5, Math.sin(a) * 2.5, 6, { se: '37' }); } }
