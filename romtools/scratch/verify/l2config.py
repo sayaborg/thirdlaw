@@ -8,7 +8,7 @@ e = Sat(); e.run(2); B = gzip.open(sys.argv[1]).read(); R = 0x06018994
 st = lambda: '%02x %02x %02x %02x 角%5d' % (*[e.peek8(R + i) for i in range(4)], (lambda v: v - 65536 if v > 32767 else v)(e.peek16(R + 12)))
 def hold(k, n, bit):
     for i in range(n): e.poke8(0x060FB7ED, bit); e.step(k)
-print('ボタンの割り当て', [hex(e.peek16(0x060FB7F0 + 2 * i)) for i in range(4)])
+e.load(B); e.run(1); print('ボタンの割り当て', [hex(e.peek16(0x060FB7F0 + 2 * i)) for i in range(4)])
 for bit in (0, 1, 4, 0x20, 8, 0x80):
     print('旗 %02X' % bit)
     for name, pre, k in (('上→横', ['UP'], ['RIGHT']), ('上→離す', ['UP'], []), ('R', None, ['R']), ('L', None, ['L']), ('START', None, ['START']), ('X', None, ['X']), ('Y', None, ['Y']), ('L2', None, ['L2']), ('R2', None, ['R2']), ('SELECT', None, ['SELECT'])):
