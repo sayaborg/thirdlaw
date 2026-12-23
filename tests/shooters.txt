@@ -87,8 +87,9 @@ v:5 v5suit:1
 v:7 suit:32
 v:7 suit:36
 v:7 suit:38
-v:7 v7fly
 v:7 v7fly:34
+v:7 v7gun:2e
+v:7 v7jet
 v:8 v8esc:0
 v:8 v8esc:1
 v:8 v8gun:-1

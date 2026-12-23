@@ -34,7 +34,7 @@ def one(P, v, n=2):
                 a, b = t % n * 8 + x, t // n * 8 + y
                 im.putpixel((W - a if v & 0x4000 else a, W - b if v & 0x8000 else b), (*rgb555(P['cg'][128 + 16 * (v >> 9 & 7) + T[y, x]]), 255))
     return im
-RIGHT = {'v3inf0', 'v3inf2', 'v12inf', 'v10hop'}   # 語の絵が右向きで、向きを返す物。左向きにそろえる（画面は物の向き face だけで返す。試作 434）
+RIGHT = {'v3inf0', 'v3inf2', 'v12inf', 'v10hop', 'v7man'}   # 語の絵が右向きで、向きを返す物。左向きにそろえる（画面は物の向き face だけで返す。試作 434）
 def strip(name, fr):
     """コマを横に並べて 1 枚に。"""
     im = Image.new('RGBA', (sum(f.width for f in fr), fr[0].height)); x = 0
@@ -130,10 +130,10 @@ if __name__ == '__main__':
         strip(name, [one(P[st], v) for v in words for _ in range(hold)])
     strip('v3frag', [one(P['st_s3_k46'], v, 4) for v in FIRE for _ in range(8)])   # ステージ3 の天井から落ちる物のかけら（$82:BF04。同じ表を 1 コマ 8 f）
     #  人（16×16 px、語 1 つずつ 1 コマ。検証 393 章、試作 432）：歩兵 4A（副番号 0・2）と 62 は、組の ＋20 の歩く表と ＋22 の撃つ表（$83:AC4F・AC57、AC61・AC69、C2CC・C2DC）。
-    #   歩く人 48（副番号 0・2・4）は始めの語 $83:AB3B と台本 $83:AB45・AB7B・AB97 の語、吹き飛ぶ人（副番号 8）は 2B20 と 2B28。場面 10 の機雷は語 2DEC、うさぎ（種類 5A）は座った 2DE0 と跳んだ 2DE2
+    #   歩く人 48（副番号 0・2・4）は始めの語 $83:AB3B と台本 $83:AB45・AB7B・AB97 の語、吹き飛ぶ人（副番号 8）は 2B20 と 2B28。場面 10 の機雷は語 2DEC、うさぎ（種類 5A）は座った 2DE0 と跳んだ 2DE2。場面 7 の発射場から逃げる人は表 $83:9608 の語
     for name, st, words in (('v3inf0', 'st_s3_k46', (0x2B0A, 0x2B0C, 0x2B0E, 0x2B0C, 0x2B20, 0x2B2A, 0x2B4E, 0x2B44)), ('v3inf2', 'st_s3_k46', (0x2B48, 0x2B4A, 0x2B4C, 0x2B4A, 0x2B46)),
                             ('v12inf', 'st_sc12_play', (0x2900, 0x2902, 0x2904, 0x2906, 0x2920, 0x2922)), ('v3man0', 'st_s3_k46', (0x2B60, 0x2B62, 0x2B64, 0x2B66)), ('v3man2', 'st_s3_k46', (0x2B40, 0x2B42, 0x2B26)),
-                            ('v3man4', 'st_s3_k46', (0x2B20, 0x2B0A, 0x2B0C, 0x2B0E)), ('v3blow', 'st_s3_k46', (0x2B20, 0x2B28)), ('v10mine', 'st_sc10_mid', (0x2DEC,)), ('v10hop', 'st_sc10_mid', (0x2DE0, 0x2DE2))):
+                            ('v3man4', 'st_s3_k46', (0x2B20, 0x2B0A, 0x2B0C, 0x2B0E)), ('v3blow', 'st_s3_k46', (0x2B20, 0x2B28)), ('v7man', 'st_sc07_silo', (0x21AA, 0x21AC, 0x21AE)), ('v10mine', 'st_sc10_mid', (0x2DEC,)), ('v10hop', 'st_sc10_mid', (0x2DE0, 0x2DE2))):
         if st not in P: e.load(open(os.path.join(ROOT, 'romdata', 'states', st + '.bin'), 'rb').read()); P[st] = parse2(e.save())
         strip(name, [one(P[st], v ^ (0x4000 if name in RIGHT else 0)) for v in words])
     #  天井から落ちる物（$82:BEB8）と、丸い部屋の発射機（$82:C49D。向き 16 の語の表 $83:AEE2、上から右回り）。どちらも 32×32 px の 1 枚（検証 392.1）
@@ -147,4 +147,15 @@ if __name__ == '__main__':
         a = one(Q, v); im.paste((0, 0, 0, 0), (64, y, 80, y + 16), a.split()[3])
     for v, y in ((0x6DEC, 65), (0xEDEC, 81)): im.alpha_composite(one(Q, v), (64, y))
     im.save(os.path.join(ROOT, 'sprites', 'scene4', 'oam_boss_arm1.png'))
+    #  場面 7 の飛ぶ機体。2 種類とも、組の部品（語・左上の点・大きさ）を 1 枚に並べる
+    #   種類 34（$82:B7E3）：胴の点は $83:A01E（語 $83:A04A）、撃ち落とされると $83:A02E。爆弾は残りの数だけ（語 $83:A05A、点 $83:A03E）。コマは、落とした数 0〜3 と、撃ち落とされた形の 0〜3
+    #   画面の上下・時間の表で出る機体（$82:B880）：語 $83:A45A、点 $83:A24B
+    Q = P['st_sc07_silo'] if 'st_sc07_silo' in P else P['st_sc07_11']
+    def parts(n, ps):
+        im = Image.new('RGBA', (n, n))
+        for v, x, y, k in ps: im.alpha_composite(one(Q, v, k), (n // 2 + x, n // 2 + y))
+        return im
+    body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
+    strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
+    strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
     own(e); jet(e)

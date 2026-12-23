@@ -6,7 +6,7 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
   say([3835, 4213, 4715].every((v, k) => Math.abs(r[k] - v) <= 2), '場面 11 の失敗の時計：対空砲を 0・1・2 門壊して ' + r.join('・') + '（原作 3835・4213・4715）'); }
 { // 場面 14：7 人が自機から離れる向きへ走り、全員が画面の外へ出ると印 $7A が立つ。当たりは無い
   const w = play('v:14'), s = w.st; w.ghost = true; const n0 = w.deco.length, hit = w.enemies.some(e => e.type === 'v14man'); let away = true, early = false, at = 0;
-  for (let f = 1; f < 900 && !at; f++) { const p = w.deco.map(e => [e, e.x]); s.ace.calm = 0; frame(w, I); for (const [e, x] of p) if (e.x !== x && (e.x - x) * (x - w.m.x) < 0) away = false; if (s.flag7a && w.deco.length) early = true; if (!w.deco.length) at = f; }
+  for (let f = 1; f < 900 && !at; f++) { const p = w.deco.map(e => [e, e.x]); s.ace.tLand = 0; /* 突進させない：突進の終わりでも同じ印が立つ */ frame(w, I); for (const [e, x] of p) if (e.x !== x && (e.x - x) * (x - w.m.x) < 0) away = false; if (s.flag7a && w.deco.length) early = true; if (!w.deco.length) at = f; }
   say(n0 === 7 && !hit && away && !early && at > 0 && s.flag7a === 1, '場面 14：飾りの人 ' + n0 + '、離れる向き ' + away + '、全員いなくなった f ' + at + ' に印 ' + s.flag7a); }
 { // 場面 14：倒したあと、5 枚の天井を突き抜けて上の階へ出て、右へ歩くと場面 15（検証 334.7。試作 369）。どこで倒しても上がれる
   for (const x of [40, 256, 470]) { const w = play('v:14'), s = w.st, m = w.m; w.enemies = w.enemies.filter(e => e === s.ace); const mv = (x - s.mx(m.x)) * (s.X(1) - s.X(0)); m.x += mv; for (const q of m.feet) q.x += mv; m.hp = m.hpMax; s.ace.hp = 0; const lost = []; let b = 0, up = 0, f = 0;
