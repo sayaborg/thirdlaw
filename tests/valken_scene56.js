@@ -57,7 +57,7 @@ run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.due
 // 場面 5 の敵は倒しても減らない（検証 360.2。試作 385）：1 機目は爆発も得点も無くその場で満タン、ほかは爆発と得点のあと 151 f で右の外から満タンで戻る
 { const w = play('v:5'), m = w.m, s = w.st; w.ghost = 1; const out = [], N = []; let bad = '';
   for (let t = 0; t < 14; t += dt) { m.hp = m.hpMax; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt);
-    if (s.clock === 300 && !N.length) for (const e of s.en) { const x = e.x, sc = w.carry.score, W = e.w; m.ev.length = 0; e.hp = -5; S.felled(w, e); N.push({ e, f: s.clock, sc: (w.carry.score) - sc, boom: m.ev.filter(q => q[0] === 'boom').length, stay: e.x === x && e.w === W });  }
+    if (s.clock === 300 && !N.length) for (const e of s.en) { const x = e.x, sc = w.carry.score, W = e.w; w.blasts.length = 0; e.hp = -5; S.felled(w, e); N.push({ e, f: s.clock, sc: (w.carry.score) - sc, boom: w.blasts.length, stay: e.x === x && e.w === W });  }
     for (const q of N) if (!q.stay && q.back == null && s.clock > q.f && q.e.age > q.e.wait) q.back = s.clock - q.f; }
   for (const [i, q] of N.entries()) { if (q.e.hp !== q.e.hp0 || q.stay !== (i === 0) || q.sc !== (i ? 200 : 0) || q.boom !== (i ? 1 : 0) || (i && Math.abs(q.back - 151) > 2)) bad += ' ' + i; out.push((i + 1) + ' 機目：' + (q.stay ? 'その場' : q.back + ' f で戻る') + '・得点 ' + q.sc + '・爆発 ' + q.boom); }
   const ok = N.length === 3 && !bad; console.log((ok ? 'ok  ' : 'NG  ') + '場面 5 の敵を倒す：' + out.join('、') + '（原作 1 機目はその場で満タン、ほかは約 151 f で戻る）'); if (!ok) process.exitCode = 1; }
@@ -65,13 +65,13 @@ run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.due
 // 場面 6 の一騎打ちの敵は倒れず、右上へ飛び去る（検証 361.2。試作 385）。爆発も得点も無く、画面の外へ出た時に終わる
 { const w = play('v:6'), m = w.m, s = w.st; w.ghost = 1; let t0 = null, out = null, boom = 0, sc = 0;
   for (let t = 0; t < 60 && !out; t += dt) { m.hp = m.hpMax; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); VS.step(w, dt); const e = s.duel;
-    if (t0 == null && e && e.w && e.ph !== 'enter' && s.clock > 1748 + 200) { t0 = s.clock; sc = w.carry.score; m.ev.length = 0; e.hp = 0; S.felled(w, e); boom = m.ev.filter(q => q[0] === 'boom').length; }
+    if (t0 == null && e && e.w && e.ph !== 'enter' && s.clock > 1748 + 200) { t0 = s.clock; sc = w.carry.score; w.blasts.length = 0; e.hp = 0; S.felled(w, e); boom = w.blasts.length; }
     if (s.result) out = { f: s.clock - t0, x: s.mx(e.w.m.x) - s.camL, y: s.my(e.w.m.y) - s.camT, sc: (w.carry.score) - sc }; }
   const ok = out && !boom && !out.sc && out.f < 400; console.log((ok ? 'ok  ' : 'NG  ') + '場面 6 の一騎打ちの敵の耐久が尽きる：' + (out ? out.f + ' f 後に画面の (' + Math.round(out.x) + ', ' + Math.round(out.y) + ') で消えた、爆発 ' + boom + '、得点 ' + out.sc : '去らない ' + t0) + '（原作は約 69 f 後に (323, 45)、爆発も得点も無し）'); if (!ok) process.exitCode = 1; }
 // 場面 12 の浮いて動く機体（種類 64）は、倒すと落ちて床を滑り、もう一度爆発して消える（検証 361.3。試作 385）
 { const w = play('v:12'), m = w.m, s = w.st; w.ghost = 1; let e = null, f0 = null, n = 0, boom = 0, y0 = 0, yf = 0, land = null, x0 = 0, dx = 0, lf = -1;
   for (let t = 0; t < 60 && !(e && e.hp <= 0); t += dt) { m.hp = m.hpMax; m.x += 0.35; m.y = s.Y(100); m.vy = 0; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, dt); m.ev.length = 0; VS.step(w, dt);
-    if (!e && (e = s.act.find(q => q.k7 === 0x64 && q.hp > 0 && (q.age || 0) >= 0 && s.mx(q.x) - s.camL < 220))) { e.hp = 0; S.felled(w, e); boom += m.ev.filter(q => q[0] === 'boom').length; y0 = e.y; x0 = e.x; continue; }
+    if (!e && (e = s.act.find(q => q.k7 === 0x64 && q.hp > 0 && (q.age || 0) >= 0 && s.mx(q.x) - s.camL < 220))) { w.blasts.length = 0; e.hp = 0; S.felled(w, e); boom += w.blasts.length; y0 = e.y; x0 = e.x; continue; }
     if (e) { if (s.f !== lf) n++; lf = s.f; dx = e.x - x0; if (land == null && e.vy === 0) land = n; boom += m.ev.filter(q => q[0] === 'boom' && q[1] === e.x).length; } }
   const px = S.gameUnits('v').px, k64 = S.airK(0x2600 / 65536, px), ok = e && e.hp <= 0 && boom === 2 && Math.abs(n * k64 - 64) <= 2 && land != null && e.y < y0; console.log((ok ? 'ok  ' : 'NG  ') + '種類 64 の残骸：' + (e ? n + ' f で消えた、爆発 ' + boom + ' 回、落ちた高さ ' + ((y0 - e.y) / px).toFixed(0) + ' px、床に着くまで ' + land + ' f、横へ ' + (dx / px).toFixed(0) + ' px' : '出ない') + '（原作 66 f ＝ 今の重さで ' + (64 / k64).toFixed(0) + ' f・爆発 2 回）'); if (!ok) process.exitCode = 1; }
 // 奥の景色の送り（試作 418）：時計で動く場面 5・8 の帯が、実機の表の値と同じ。5 は [時計, 送り $01C6]（＋1 行が絵の行。前半の絵は上の端が −256 行）、8 は雲と山が下がりきる途中（山 46 px）の表の始めの行

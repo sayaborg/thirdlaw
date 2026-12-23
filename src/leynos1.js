@@ -15,9 +15,9 @@ const L1 = (function () {
     FL.ground(s, D, PX); FL.start(w, [D.start[0], 0]);   // 開始の位置：地面の上に立たせる
     cam(w); return s;
   }
-  // 画面の送り（全部の面で共通）：足もと（立ち姿の重心の高さから）を CV.EYE.l に置く。地図の端の 1〜16 px 内側で止まる（地図が画面より小さい面は 0）
+  // 画面の送り（全部の面で共通）：足もと（立ち姿の重心の高さから）を CV.EYE.l に置く。地図の端の 1〜16 px 内側で止まる（地図が画面より小さい面は 0）。s.back：右の限りを、地図の右の端から何 px 手前へ寄せるか（原作 $F0FA。式は $39E46。検証 398.5。プ＋実）
   function cam(w) {
-    const s = w.st, m = w.m, P_ = m.P, r = Math.max(0, s.W - 321), b = Math.max(0, s.H - VH - 1);
+    const s = w.st, m = w.m, P_ = m.P, r = Math.max(0, s.W - 321 - (s.back || 0)), b = Math.max(0, s.H - VH - 1);
     CV.follow(s, m, [s.mx(m.x), s.my(m.y - (P_.hStand - P_.hip[1]))], CV.EYE.l, [Math.min(16, r), r, Math.min(1, b), b]);
   }
   // ── 進行（原作の値。docs/handoff/leynos-code-analysis-03・04）。1/60 秒ごとに tick ──
