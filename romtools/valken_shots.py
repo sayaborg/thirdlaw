@@ -130,4 +130,10 @@ if __name__ == '__main__':
     [strip('vit' + k, [one(P['st_s3_k46'], v ^ c) for c in (0, 0x200) for _ in range(4)]) for k, v in (('H', 0x3084), ('P', 0x3086), ('W', 0x30A6))]
     #  ステージ3 の吹き飛ぶ人（種類 48 副番号 8。解析 85）：立っている間の語 0x2B20（実：st_s3_boss の物の枠）と、飛ばされてからの 0x2B28（ひな形 $83:AC6D）。弾ではないので場面の絵の所へ置く
     [one(P['st_s3_k46'], v).save(os.path.join(ROOT, 'sprites', 'scene3', n + '.png')) for n, v in (('blow48', 0x2B20), ('blow48fly', 0x2B28))]
+    #  場面 4 の大型機の腕（$82:C623・C641）：飛ぶ間は組 $83:B054（前に取った絵 oam_boss_arm0。爪の語 0x2DCC）、待つ・戻る間は $83:B044（爪の語 0x2DEC）。違うのは爪の 2 枚だけなので、そこを替えて作る
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s4_at_1304_920.bin'), 'rb').read()); Q = parse2(e.save()); im = Image.open(os.path.join(ROOT, 'sprites', 'scene4', 'oam_boss_arm0.png')).convert('RGBA')
+    for v, y in ((0x6DCC, 65), (0xEDCC, 81)):
+        a = one(Q, v); im.paste((0, 0, 0, 0), (64, y, 80, y + 16), a.split()[3])
+    for v, y in ((0x6DEC, 65), (0xEDEC, 81)): im.alpha_composite(one(Q, v), (64, y))
+    im.save(os.path.join(ROOT, 'sprites', 'scene4', 'oam_boss_arm1.png'))
     own(e); jet(e)
