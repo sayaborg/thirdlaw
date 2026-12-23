@@ -11,7 +11,7 @@ for (const [nm, on0, off0, use] of [['L-90000', 28, 148, 43.1], ['L-10000', 23, 
 { const { w, m } = mk('L-90000'), a = m.wv.ws['L-90000']; a.mag = 0; m.wv.pow = 0; for (let f = 0; f < 60; f++) frame(w, A(m)); say(a.mag === 0, '機体の力が 0 なら光の力は戻らない：60 f で ' + a.mag); }
 // 2. 突き抜ける・同じ敵には 17〜18 f に 1 回・画面の端で止まる・反動なし・持ちかえられない
 { const { w, m, s } = mk(['L-90000', 'MG-120'], 'l2:1'); for (let i = 0; i < 200; i++) frame(w, A(m)); const F = S.frame(m), a = put(w, F.muz[0] + 60 * PX, F.muz[1]), b = put(w, F.muz[0] + 140 * PX, F.muz[1]), t = [[], []], vx = m.vx; let far = 0, stay = false;
-  for (let f = 0; f < 100; f++) { const h = [a.hp, b.hp]; frame(w, Object.assign({ fire: true }, A(m))); if (a.hp < h[0]) t[0].push(f); if (b.hp < h[1]) t[1].push(f); if (m.beam) { far = Math.max(far, (m.beam[2] - s.X(s.camL + s.vw)) / PX); stay = !S.nextArm(m) && m.wv.cur === 0; } }
+  for (let f = 0; f < 100; f++) { const h = [a.hp, b.hp]; frame(w, Object.assign({ fire: true }, A(m))); if (a.hp < h[0]) t[0].push(f); if (b.hp < h[1]) t[1].push(f); if (m.wv.ws['L-90000'].on) { far = Math.max(far, (m.beam.p[2] - s.X(s.camL + s.vw)) / PX); stay = !S.nextArm(m) && m.wv.cur === 0; } }
   const gap = t[0].slice(1).map((v, i) => v - t[0][i]);
   say(t[0].length >= 4 && t[0].join() === t[1].join() && gap.every(g => g === 17 || g === 18) && far < 0.5 && far > -5 && Math.abs(m.vx - vx) < 1e-3 && stay, 'L-90000：2 つ並んだ敵に当たった f ' + t[0].join('・') + ' と ' + t[1].join('・') + '、線の先と画面の右端の差 ' + far.toFixed(1) + ' px、撃った側の速さ ' + (m.vx - vx).toFixed(3) + '、線の間は持ちかえ ' + (stay ? 'できない' : 'できる')); }
 // 3. 耐久の自然な戻り（原作：任務 1、300 f で 650 → 698、480 → 540、300 → 373、40 → 126。満タン 700 の段で計算すると全部合う）
