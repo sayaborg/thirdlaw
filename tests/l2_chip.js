@@ -6,7 +6,7 @@ const burst = (stage, n) => { const w = play(stage, { enter: false }), out = [];
 { const { w, out } = burst('l2:1', 400), vx = out.map(o => o.vx / V), kinds = new Set(out.map(o => o.fr));
   say(Math.abs(out.length / 400 - 1 / 4) < 0.03, '爆発 400 回でかけら ' + out.length + ' 個（原作 4 回に 1 回）');
   say(Math.max(...vx) > 3 && Math.min(...vx) < -3 && vx.every(v => Math.abs(v) <= 4.01) && kinds.size === 4, '横の速さ ' + Math.min(...vx).toFixed(1) + '〜' + Math.max(...vx).toFixed(1) + ' px／f（原作 ±4）、絵 ' + kinds.size + ' 種'); 
-  for (let i = 0; i < 61; i++) frame(w, {}); say(!w.loose.some(o => o.pic === 'l2chunk'), '60 f で終わる'); }
+  const o = out[out.length - 1], t0 = o.th; for (let i = 0; i < 10; i++) frame(w, {}); const d = (o.th - t0) * 1024 / 2 / Math.PI / 10; say(Math.abs(d + 6) < 0.1, '回る速さ ' + d.toFixed(2) + '／1024 周／f（原作 6。画面で時計回り）'); for (let i = 0; i < 61; i++) frame(w, {}); say(!w.loose.some(o => o.pic === 'l2chunk'), '60 f で終わる'); }
 { const { out } = burst('l2:5', 400), vy = out.map(o => o.vy / V); say(vy.some(v => v < -1), '無重力の任務 5 では下へも飛ぶ：縦 ' + Math.min(...vy).toFixed(1) + '〜' + Math.max(...vy).toFixed(1) + ' px／f'); }
 { const w = play('v:1', { enter: false }); w.ghost = 1; for (let i = 0; i < 40; i++) { S.blastAdd(w, 'one', w.m.x, w.m.y); frame(w, {}); } say(!w.loose.some(o => o.tail === 'l2trail'), 'ヴァルケンの爆発からは出ない'); }
 // 近くの打撃（火花の 6 番）が体に当たると、煙を引かないかけらが 4 つ（試作 544。$0603617C。プ）
