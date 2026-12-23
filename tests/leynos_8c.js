@@ -34,5 +34,5 @@ const go = w => { const m = w.m, hp = S.hpN(w); frame(w, { mx: 0, aimX: m.x + 10
 { // 相手が生きている間は、画面の右の限りが 1503、自機は 1802 まで。消えると 2191 へ戻る（検証 398.5。試作 436）
   const w = play('l:8c'), s = w.st, mk = s.mark.rival2; w.ghost = true; at(w, s.X(mk[0] - 120), s.Y(mk[1] - 40)); go(w); const e = s.rival, run = n => { let c = 0, x = 0; for (let i = 0; i < n; i++) { e.hp = e.hp > 0 ? 65 : e.hp; frame(w, { mx: 1, jump: i % 100 < 60, jumpPressed: i % 100 === 0, aimX: w.m.x + 10, aimY: w.m.y }); c = Math.max(c, s.camL); x = Math.max(x, s.mx(w.m.x)); } return [Math.round(c), Math.round(x)]; };
   const a = run(1200); e.hp = 0; run(200); const b = run(600);
-  say(e.type === 'lyrival' && a[0] === 1503 && Math.abs(a[1] - 1802) <= 6 && b[0] > 1600 && s.back === 48, '2 回目の相手が生きている間：画面の左端は ' + a[0] + '・自機は ' + a[1] + ' まで（原作 1503・1802）、消えたあと 画面 ' + b[0] + '・自機 ' + b[1]); }
+  say(e.type === 'lyrival' && a[0] === 1503 && Math.abs(a[1] - 1802) <= 6 && b[0] > 1600 && s.lim[1] === s.W - 49, '2 回目の相手が生きている間：画面の左端は ' + a[0] + '・自機は ' + a[1] + ' まで（原作 1503・1802）、消えたあと 画面 ' + b[0] + '・自機 ' + b[1]); }
 function VSfix(w, s) { for (let i = 0; i < 400; i++) { s.camL = Math.max(0, Math.min(s.W - LS.VW, s.mx(w.m.x) - 100)); s.camT = Math.max(0, Math.min(s.H - LS.VH, s.my(w.m.y) - 110)); } }
