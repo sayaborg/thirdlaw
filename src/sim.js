@@ -674,13 +674,13 @@ const BLAST = { s: { ...L2BL, r: 16, n: 23, art: 'l2ring', se: '05' }, b: { ...L
 //  組：[行, 横のずれ, 縦のずれ, 横の速さ, 縦の速さ, 遅れ f, 散らばる幅 横, 縦]（px・px／f。上が＋。横のずれは飛んで来た向きが＋。散らばる幅：ずれに 0〜幅 の乱数を足す）の並び
 //   l2die：強い相手と味方が倒れたあと、その場で 180 f のあいだ 16 f ごとに 1 つ（$06034EFC。検証 402.1。プ、r2 は実も）。run10：場面 10 の走る物が燃え尽きるまで 8 f ごとに 12 個（表 $83:B849。検証 402.2。プ＋実）
 //   lygl：GL・MGL の地形（1 f に 1 つ、16 px おきに先へ。検証 321.3。プ＋実。原作は左へ撃つと 3 つ目が 1 つ目の所に戻る。速さを消したあとで向きを見る作りのためなので、左右を同じにした【案】）。ly1・lyw1：上へ跳ねる 1 つ（$7892・$78A8）
-//   ly3：$7834（機雷・破片を出す物・番人の倒れる間）。ly9：$5418（番人・横切る艦が倒れた時。ly3 を 3 か所）。lyd：$77F4（ふつうの敵を倒した時。倒した物の横の速さが加わる。8 回に 1 回は 3 つ目が ember）
+//   ly3：$7834（番人の倒れる間、機雷に触れた時、破片を出す物は lyd といっしょに）。ly9：$5418（番人が倒れた時、運ぶ機体の残骸が地面に着いた時、横切る艦は lyd といっしょに。ly3 を 3 か所。物の ＋8 が縦、＋C が横）。lyd：$77F4（ふつうの敵を倒した時。倒した物の横の速さが加わる。8 回に 1 回は 3 つ目が ember）
 //   v32：砲台・隔壁・足場など、ヴァルケンの据えつけの物（$84:9466。検証 518.2。プ＋実）：32 f のあいだ、±32 px の中に 2 f に 1 つずつ 16 個。vspray：その並びを n 個（音は 2 個に 1 回）
 const vspray = n => [...Array(n)].map((_, i) => [i % 2 ? 'vmute' : 'v53', -32, -32, 0, 0, 2 * i, 64, 64]);
 const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]], BLASTS = { ly1: [['ly16', 0, 0, 0, 1.5]], lyw1: [['ly8', 0, 0, 0, 1.5]], l2big: [[0, 0], [-6, 5], [3, 6], [6, -3], [-5, -4]].map(q => ['l2b', ...q, 0, 0]), l2die: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => ['one', -16, 0, 0, 0, 16 * i, 32, 32]), run10: [...Array(12)].map((_, i) => ['one', 80, -95, 0, 0, 8 * (i + 1), 256, 128]), lygl: [0, 1, 2].map(i => ['ly8', 16 * i, 0, 0, 1.5, i]),
   v17core: [...[...Array(9)].map((_, i) => ['v8', 0, 0, 0, 0, 8 * i]), ...vspray(60)], v32: vspray(16), v17burn: [...Array(320)].map((_, i) => ['vmute', 128, -303, 0, 0, i, 128, 256]),
   plume: w => { const r = rnd(w) * 32; return [['lplume', 16 + rnd(w) * 32, -r, -2.5, (16 - r) / 4]]; },
-  ly3: LY3, ly9: [[0, -50], [-50, -8], [-8, 8]].flatMap(o => LY3.map(q => [q[0], o[0], o[1], q[3], q[4]])), lyd: w => rnd(w) < 1 / 8 ? [...LY3.slice(0, 2), ['ember', 0, 0, ...EMBER[Math.floor(rnd(w) * 8)]]] : LY3 };
+  ly3: LY3, ly9: [[50, 0], [-50, -8], [0, 8]].flatMap(o => LY3.map(q => [q[0], o[0], o[1], q[3], q[4]])), lyd: w => rnd(w) < 1 / 8 ? [...LY3.slice(0, 2), ['ember', 0, 0, ...EMBER[Math.floor(rnd(w) * 8)]]] : LY3 };
 const EMBER = [[2.12, -3.392], [3.913, -0.832], [2.828, 2.828], [1.539, 4.229], [-2.294, 3.277], [-3.759, 1.368], [-2.954, 0.521], [-2.294, 3.277]];   // 破片の速さ（表 $CA92。px／f。上が＋）
 //  v17core：ヴァルケンの最後の敵の芯が倒れた所（$82:E01A。プ＋実）：輪に広がる炎を 8 f おきに 9 回と、120 f のあいだ 2 f に 1 つ（音は 2 回に 1 回）。v17burn：同じ時から、体じゅうに 1 f に 1 つ（$82:DCD1、表 $83:CC52。根もとから横 128〜255・下 48〜303 px）
 //  plume：レイノス 7b の艦が倒れる間に、艦の右から左へ速まりながら流れる雲（$6BFA・$79B8。プ＋実：romtools/scratch/verify/l7bship_die.py。ax：横の加速 px／f²。試作 455）
@@ -782,7 +782,7 @@ const L2K = 18 / 26;
 const GAME_U = {
   v: { at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', roll: '2d', score: 1 },
   l: { at0: 1, se: '01', lit: 'lmuz', warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [37, 182], hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' },
-  l2: { stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one', chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, g: 3 / 16, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+  l2: { roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one', chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, g: 3 / 16, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
 // 欄 se：撃つ音（原作の音の番号）。出すと出来事 ['se', 番号] が 1 つ出る。渡さなければ作品のふつうの弾の音（GAME_U の欄 se。レイノスの 01：弾を作る $E838・$E87E が必ず頼む。検証 417.3。プ＋実）、null は音の無い弾
@@ -811,15 +811,15 @@ const offBox = (v, px, K, x, y) => Math.abs(x - (v[0] + v[1]) / 2) > K[0] * px |
 // 物が、居られる範囲 away の外か。計画を持つ物は計画の位置で見る（体は計画に遅れ、地図の端で止まることもある。試作 349）
 // 噴射の無い物体の 1 拍（機体から離れた部品、倒れた機体の残骸）：重さで落ち、床に着いたら床の摩擦で止まる。lo：位置から下の端まで [m]。摩擦は機体の足と同じ値【案】
 function looseStep(o, lo, dt) { o.vy -= G * dt; o.x += o.vx * dt; o.y += o.vy * dt; const g = groundAt(o.x, o.y - o.vy * dt, o.heavy ? true : null) + lo; if (o.y > g) return false; o.y = g; o.vy = 0; const d = B.mu[1] * G * dt; o.vx = Math.abs(o.vx) < d ? 0 : o.vx - Math.sign(o.vx) * d; return true; }   // 着いている間は true
-// 離れて落ちる物 w.loose（{ art：絵の名前, x, y, vx, vy, lo, face, burst：地面に着くと爆発して消える（無ければそこに残る。down：着いてからの f）, heavy：すり抜け足場では止まらない（足場を突き破る重い物） }。自機から離れた部品と、撃たれて落ちる残骸 wreckOf）：当たりは無い。消えるのは、物が居られる範囲（GAME_U の away）を出た時（欄 keep の物は消えない：面の進み方が待っている体と、自分で行き先を持つ物。検証 464.3）
+// 離れて落ちる物 w.loose（{ art：絵の名前, x, y, vx, vy, lo, face, burst：地面に着くか、命 life が尽きると、この形（BLASTS・BLAST の行の名前）で爆発して消える（無ければそこに残る。down：着いてからの f）, heavy：すり抜け足場では止まらない（足場を突き破る重い物） }。自機から離れた部品と、撃たれて落ちる残骸 wreckOf）：当たりは無い。消えるのは、物が居られる範囲（GAME_U の away）を出た時（欄 keep の物は消えない：面の進み方が待っている体と、自分で行き先を持つ物。検証 464.3）
 //  描くだけの小さい物もここに置く（出すのは fleck 1 つ）。欄：life 残りの秒（尽きると消える）、run 毎 f 次のコマ、hop 初めて床に着いた時に跳ね返る割合（2 度目で消える）、light 軽くて、まわりの空気 w.air といっしょに動く物、fly［横, 上］m/s²：火や煙の絵で、重さの無い演出。決まった加速で進む
 // 水面（世界の欄 w.sea ＝ { y 水面の高さ, at [[左, 右]…] } m。水のある面だけ）：inSea は点が水の中か、splash は水面に上がる水しぶき 1 つ（big：大きい方（爆発する弾と、機体。レイノス $7720・$779A））
 const inSea = (w, x, y) => !!w.sea && y < w.sea.y && w.sea.at.some(q => x > q[0] && x < q[1]);
 function splash(w, x, big) { w.m.ev.push(['pic', x, w.sea.y, big ? 'lsplashb' : 'lsplash']); }
-function stepLoose(w, dt) { w.loose = w.loose.filter(o => { if (o.life != null && (o.life -= dt) <= 0) return false; if (o.run) o.fr = Math.floor((o.age = (o.age || 0) + dt * 60) * o.run);
+function stepLoose(w, dt) { w.loose = w.loose.filter(o => { const end = () => { if (o.burst) blastAdd(w, o.burst, o.x, o.y); return false; }; if (o.life != null && (o.life -= dt) <= 0) return end(); if (o.run) o.fr = Math.floor((o.age = (o.age || 0) + dt * 60) * o.run);
   if (o.spin) o.th += o.spin * dt;   // 回る速さ rad/s（出た時のまま。力を受けないので変わらない）
   if (o.light || o.fly) { const a = w.air, f = o.fly; if (f) { o.vx += f[0] * dt; o.vy += f[1] * dt; } else { o.vx = a ? a.vx : 0; o.vy = a ? a.vy : 0; } o.x += o.vx * dt; o.y += o.vy * dt; return o.keep || !awayGone(w, o); }
-  const v = o.vy, on = looseStep(o, o.lo, dt); if (on) o.down = (o.down || 0) + dt * 60; if (on && o.burst) { w.m.ev.push(['boom', o.x, o.y]); return false; } if (on && o.hop != null) { if (!o.hop) return false; o.vy = -v * o.hop; o.hop = 0; } return o.keep || !awayGone(w, o); }); }
+  const v = o.vy, on = looseStep(o, o.lo, dt); if (on) o.down = (o.down || 0) + dt * 60; if (on && o.burst) return end(); if (on && o.hop != null) { if (!o.hop) return false; o.vy = -v * o.hop; o.hop = 0; } return o.keep || !awayGone(w, o); }); }
 // 描くだけの小さい物を 1 つ出す：絵 pic、[横, 縦] の半分 [m]、位置、命 life f（省くと、居られる範囲を出るまで）、ほかの欄 q。居られる範囲の外では出さない
 //  散らばりは遊びの乱数 rnd を使わず（出しても遊びが変わらないように）、出した数から作る並び scatter（0〜1 の、偏りの少ない数 5 つ）で決める
 //  向き：省くと、絵は描いたまま（face −1。敵の絵と同じ決まり）
@@ -872,7 +872,7 @@ const packAt = (m, art = m.pack) => { const { at: [u, v], lo } = PACK[art], c = 
 function velOf(w, e) { return e.w ? [e.w.m.vx, e.w.m.vy] : e.vel || [(e.vx || 0) * 60 * GAME_U[w.game].px, 0]; }
 // 倒れた体が残る（検証 457.3。プ＋実。試作 500）：作品の表 GAME_U の欄 stay の f だけ、倒れた時の姿 of が見え、倒れた時の速さのまま重力で動く。当たらず、撃たない
 function stayBody(w, e, n) { const o = bodyAs(e, ...velOf(w, e)); o.lo = Math.min(o.lo, o.y - groundAt(o.x, o.y)); w.loose.push({ ...o, of: { ...e, hp: e.hp0 || 1 }, from: [o.x, o.y], life: n / 60 }); }
-function wreckOf(w, e, vx, vy, heavy = false, lo) { const o = { ...bodyAs(e, vx, vy), ...(lo != null && { lo }), art: e.art || e.type, burst: 1, heavy, ...(e.vart && { vart: e.vart }), ...(e.pic && { type: e.type, hb: e.hb, pic: e.pic, fr: e.fr }) }; w.loose.push(o); return o; }   // 物 e が残骸になって落ちる：倒された時の速さ（m/s）のまま、重力で落ちる。語の絵 pic で描く物は、その絵とコマのまま。物理の機体は、位置が胴の中心、下の端が足もと。lo：物の位置から、地面に着いたと見る点まで [m]（省くと箱の下の端）
+function wreckOf(w, e, vx, vy, q = {}) { const o = { ...bodyAs(e, vx, vy), art: e.art || e.type, burst: 'one', ...q, ...(e.vart && { vart: e.vart }), ...(e.pic && { type: e.type, hb: e.hb, pic: e.pic, fr: e.fr }) }; w.loose.push(o); return o; }   // 物 e が残骸になって落ちる：倒された時の速さ（m/s）のまま、重力で落ちる。語の絵 pic で描く物は、その絵とコマのまま。物理の機体は、位置が胴の中心、下の端が足もと。q：残骸の欄（lo 物の位置から、地面に着いたと見る点まで [m]。省くと箱の下の端。burst・life・heavy は上の w.loose の説明）
 function awayGone(w, e) { const v = viewOf(w), q = e.plan || e, u = GAME_U[w.game]; return !!v && offBox(v, u.px, u.away, q.x, q.y); }
 function shotGone(w, q) { if (q.box === null) return false; const v = viewOf(w); if (!v) return false; const { px, keep: K } = GAME_U[w.game];
   if (q.rim != null) { const d = q.rim * px; return q.x < v[0] - d || q.x > v[1] + d || q.y < v[2] - d || q.y > v[3] + d; }
@@ -926,12 +926,12 @@ const L2WPN = {
   'ASR-17': { k: 'gun', se: '8e', z: 192, iA: 2.667, hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, art: 'l2w10', pw: [6000, 4500, 3000], pt: 0, bd: [3, 4], kr: 6, shell: 1, gun: '10', lit: 'l2m10', fx: ['l2hs', 'l2hm'] },
   'ASR-18': { k: 'gun', se: '8e', z: 192, iA: 2.667, hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, art: 'l2w10', pw: [8000, 6000, 4000], pt: 0, bd: [3, 4], kr: 8, shell: 1, gun: '10', lit: 'l2m10', fx: ['l2hs', 'l2hm'] },
   'ASR-19C': { k: 'gun', se: '8e', z: 128, iA: 8, hold: 0, cd: 31, n: 1, mag: 16, res: 4, rel: 212, v: 64, life: 8, art: 'l2w11', pw: [10000, 8000, 5000], pt: 0, bd: [5, 7], kr: 10, shell: 1, gun: '11', lit: 'l2m11', fx: ['l2hb', 'l2hc'] },
-  'MSL.45-A': { k: 'ms', seH: '', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, bank: 'g', life: 255, art: 'l2w18', pw: [5000, -1791, 500], pt: 2, bl: 's', kr: 5 },
-  'MSL.47-A': { k: 'ms', seH: '', hold: 0, cd: 30, n: 2, mag: 48, res: 0, rel: 0, ang: [-256, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, bank: 'g', life: 255, art: 'l2w18', pw: [6000, -1791, 700], pt: 2, bl: 's', kr: 6 },
-  'MSL.48-VP': { k: 'ms', seH: '', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.125, acc: 0.0625, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w19', pw: [8000, -2815, 1000], pt: 2, bl: 's', kr: 8 },
-  'MSL.55-XP': { k: 'ms', seH: '', hold: 0, cd: 60, n: 2, mag: 20, res: 0, rel: 0, ang: [-256, 16], v: 0.25, acc: 0.125, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w19', pw: [10000, -2815, 1200], pt: 2, bl: 's', kr: 10 },
-  'MSL.89-C': { k: 'ms', seH: '', hold: 0, cd: 60, n: 1, mag: 20, res: 0, rel: 0, ang: [-64, 16], v: 0.1875, acc: 0.09375, accAt: 9, homeAt: 21, turn: 12, bank: 'g', life: 255, art: 'l2w1A', pw: [15000, -2303, 1500], pt: 2, bl: 'b', kr: 15 },
-  'MSL.89-C2': { k: 'ms', seH: '', hold: 0, cd: 60, n: 1, mag: 24, res: 0, rel: 0, ang: [-64, 16], v: 0.25, acc: 0.125, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w1A', pw: [20000, -2815, 2000], pt: 2, bl: 'b', kr: 20 },
+  'MSL.45-A': { k: 'ms', se: '8a', seH: '', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, bank: 'g', life: 255, art: 'l2w18', pw: [5000, -1791, 500], pt: 2, bl: 's', kr: 5 },
+  'MSL.47-A': { k: 'ms', se: '8a', seH: '', hold: 0, cd: 30, n: 2, mag: 48, res: 0, rel: 0, ang: [-256, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, bank: 'g', life: 255, art: 'l2w18', pw: [6000, -1791, 700], pt: 2, bl: 's', kr: 6 },
+  'MSL.48-VP': { k: 'ms', se: '8a', seH: '', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.125, acc: 0.0625, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w19', pw: [8000, -2815, 1000], pt: 2, bl: 's', kr: 8 },
+  'MSL.55-XP': { k: 'ms', se: '8a', seH: '', hold: 0, cd: 60, n: 2, mag: 20, res: 0, rel: 0, ang: [-256, 16], v: 0.25, acc: 0.125, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w19', pw: [10000, -2815, 1200], pt: 2, bl: 's', kr: 10 },
+  'MSL.89-C': { k: 'ms', se: '8a', seH: '', hold: 0, cd: 60, n: 1, mag: 20, res: 0, rel: 0, ang: [-64, 16], v: 0.1875, acc: 0.09375, accAt: 9, homeAt: 21, turn: 12, bank: 'g', life: 255, art: 'l2w1A', pw: [15000, -2303, 1500], pt: 2, bl: 'b', kr: 15 },
+  'MSL.89-C2': { k: 'ms', se: '8a', seH: '', hold: 0, cd: 60, n: 1, mag: 24, res: 0, rel: 0, ang: [-64, 16], v: 0.25, acc: 0.125, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w1A', pw: [20000, -2815, 2000], pt: 2, bl: 'b', kr: 20 },
   'PR-AT2': { k: 'gun', se: '8d', z: 144, iA: 2.667, hold: 0, cd: 16, n: 1, mag: 24, pow: 2, res: 4, rel: 62, v: 24, life: 16, art: 'l2w0D', pw: [5000, 3000, 500], pt: 1, bd: [10, 13], kr: 5, gun: '0d', lit: 'l2m0D', fx: ['l2hz', 'l2hz'] },
   'PR-FS1': { k: 'gun', se: '8d', z: 144, iA: 2.667, hold: 0, cd: 16, n: 1, mag: 24, pow: 4, res: 6, rel: 62, v: 24, life: 16, art: 'l2w0D', pw: [8000, 4000, 1000], pt: 1, bd: [10, 13], kr: 8, gun: '0d', lit: 'l2m0D', fx: ['l2hz', 'l2hz'] },
   'PR-5T': { k: 'gun', se: '8d', z: 128, iA: 4, hold: 0, cd: 16, n: 1, mag: 24, pow: 6, res: 6, rel: 77, v: 24, life: 18, art: 'l2w0E', pw: [10000, 5000, 2000], pt: 1, bd: [12, 15], kr: 10, gun: '0e', lit: 'l2m0E', fx: ['l2hz', 'l2hz'] },
@@ -944,8 +944,8 @@ const L2WPN = {
   'NPM-320': { k: 'gun', se: '8c', seGap: 12, seH: '', z: 192, iA: 4, hold: 1, cd: 3, run: 16, n: 1, mag: 1000, res: 0, rel: 0, v: 10, life: 25, art: 'l2w15', pw: [100, 1500, 1250], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1, gun: '15' },
   'NPM-380': { k: 'gun', se: '8c', seGap: 12, seH: '', z: 192, iA: 8, hold: 1, cd: 3, run: 16, n: 1, mag: 1200, res: 0, rel: 0, v: 10, life: 25, art: 'l2w15', pw: [100, 2500, 1250], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1, gun: '15' },
   'NPM-400': { k: 'gun', se: '8c', seGap: 12, seH: '', z: 192, iA: 16, hold: 1, cd: 3, run: 16, n: 1, mag: 1600, res: 0, rel: 0, v: 10, life: 25, art: 'l2w15', pw: [100, 4000, 2000], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1, gun: '15' },
-  'MSL.100-S': { k: 'ms', seH: '', hold: 0, cd: 0, n: 8, mag: 3000, res: 0, rel: 0, ang: [-256, 12], v: 2, acc: 0.03125, accAt: 17, homeAt: 41, turn: 64, turnP: 0.25, life: 255, art: 'l2w18', pw: [500, -4336, 100], pt: 2, bl: 's', kr: 0.5 },
-  'RL-V4': { k: 'ms', seH: '', iA: 64, hold: 0, cd: 60, n: 4, mag: 200, res: 0, rel: 0, ang: [0, 0], gap: 8, v: 0, acc: 1, accAt: 17, vmax: 31, bank: 'g', life: 255, art: 'l2w18', pw: [5000, -4352, 500], pt: 2, bl: 's', kr: 5 },
+  'MSL.100-S': { k: 'ms', se: '8a', seH: '', hold: 0, cd: 0, n: 8, mag: 3000, res: 0, rel: 0, ang: [-256, 12], v: 2, acc: 0.03125, accAt: 17, homeAt: 41, turn: 64, turnP: 0.25, life: 255, art: 'l2w18', pw: [500, -4336, 100], pt: 2, bl: 's', kr: 0.5 },
+  'RL-V4': { k: 'ms', se: '8a', seH: '', iA: 64, hold: 0, cd: 60, n: 4, mag: 200, res: 0, rel: 0, ang: [0, 0], gap: 8, v: 0, acc: 1, accAt: 17, vmax: 31, bank: 'g', life: 255, art: 'l2w18', pw: [5000, -4352, 500], pt: 2, bl: 's', kr: 5 },
   'GL-3B': { k: 'gun', se: '8b', seH: '', z: 192, iA: 64, hold: 1, cd: 9, run: 30, n: 1, mag: 300, res: 0, rel: 0, v: 16, bank: 'g', life: 60, art: 'l2w03', pw: [5000, 4344, 1536], pt: 2, bl: 'b', bd: [21, 64], kr: 5, gun: '03', lit: 'l2m03' },
   'SCREEN_2': { k: 'sc', se: '82', mag: 500, use: 1, fill: 4, pow: 1, arm: 100, rest: 40, res: 0, rel: 0 },
   'G-VIPER': { k: 'gun', se: '8c', seGap: 12, seH: '', z: 288, iA: 64, hold: 1, cd: 3, run: 16, n: 1, mag: 1000, res: 0, rel: 0, v: 4, life: 30, art: 'l2w22', pw: [100, 3000, 1500], pt: 2, stay: 1, bd: [10, 20], kr: 0.1 },
@@ -1093,7 +1093,7 @@ const KITS = {
     let go = trig && room && (!q.pow || A_.pow > 0) && a.mag > 0 && a.cd < HALF_F && a.rel < HALF_F; if (go) { a.cd = q.cd * F; if (q.lead) a.lead = q.lead * F + dt; }
     go = leadOut(a, q, dt, go) && room;
     if (go) { A_.pow = Math.max(0, A_.pow - (q.pow || 0)); l2Volley(w, m, fr, q); if (q.shell) l2Case(w, m, fr); m.ev.push('mg'); a.shotF = clockOf(w); if (!q.seGap) seOut(m, q.se); a.mag = Math.max(0, a.mag - (q.k === 'ms' ? q.n : 1));   // 誘導弾は出た数だけ減る（検証 296.2）
-      if (a.mag <= 0 && a.res > 0) { a.res--; a.mag = q.mag; a.rel = q.rel * F; } }
+      if (a.mag <= 0 && a.res > 0) { a.res--; a.mag = q.mag; a.rel = q.rel * F; if (q.rel) m.ev.push('reload'); } }
     // seGap：連射の間、弾とは別の拍子で鳴る撃つ音の間 f（検証 415.3。実）。無ければ 1 発ごと（上）
     if (q.seGap && a.shotF != null) { const c = clockOf(w); if (c - a.shotF <= q.cd + 1 && c - (a.seF ?? -q.seGap) >= q.seGap) { a.seF = c; seOut(m, q.se); } } },   // 1 回撃つと弾倉が 1 減る（弾が何個出ても。実）。予備の弾倉が尽きたら撃てない（原作どおり）
     zoom: a => L2WPN[a.slots[a.cur]].z,   // 選んでいる武器の画面の倍率（l2scene.js の L2CAM。検証 296.1）
@@ -1151,8 +1151,10 @@ const KITS = {
     pick: (w, m, kind) => { const a = m.wv; if (kind === 'P') { const k = a.cur; note(w, 'chipP'); if (a.p[k] <= 0) return 50; if (--a.p[k] <= 0) { note(w, 'power'); seOut(m, VWPN.up); a.lv[k]++; a.p[k] = a.lv[k] >= 3 ? 0 : VWPN.need[k][a.lv[k] - 1]; } return; }
       if (typeof kind === 'number') { if (a.lv[kind]) return 100; a.lv[kind] = 1; note(w, 'arm', VWPN.name[kind]); } } } };
 const rolls = m => m.feet.every(f => f.st === 'RL');   // 両足ともローラーで床の上
-// 今、鳴り続けている音の番号の並び：一式の欄 hum（レーザー）、面の始まりの動きの欄 hum（game.js の ENTER）、走っている間の作品の欄 roll（ヴァルケン 2D。始まりに頼み、足が離れるか止まると 75 で止める。プ＋実：vplayersnd.py。試作 464）
-function humsOf(w) { const m = w.m, K = kitOf(m); return m.hp > 0 ? [K.hum && K.hum(m.wv), ...(w.enter ? w.enter.hums : []), ...(w.st && w.st.hums || []), rolls(m) && GAME_U[w.game].roll].filter(Boolean) : []; }
+// 力を出している噴射口の並び [横, 縦, 力の横, 力の縦]（無重力か、面の欄 fly の面で、宙にいる間。噴射口ごとの力 m.thr のうち、JET_MIN N 以上）。炎の絵と噴射の音が、同じ並びを見る
+const JET_MIN = 1500, jetsOn = (w, m) => (G === 0 || w.fly) && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL') ? m.thr.filter(q => Math.hypot(q[2], q[3]) >= JET_MIN) : [];
+// 今、鳴り続けている音の番号の並び：一式の欄 hum（レーザー）、面の始まりの動きの欄 hum（game.js の ENTER）、走っている間の作品の欄 roll（ヴァルケン 2D：始まりに頼み、足が離れるか止まると 75 で止める。プ＋実：vplayersnd.py。レイノス2 72：毎 f 頼む。検証 519.2。プ＋実）、噴いている間の欄 burn（レイノス2 71。無重力の A8 も同じ音。録って同じと確かめた）
+function humsOf(w) { const m = w.m, K = kitOf(m); return m.hp > 0 ? [K.hum && K.hum(m.wv), ...(w.enter ? w.enter.hums : []), ...(w.st && w.st.hums || []), rolls(m) && GAME_U[w.game].roll, (m.boost || jetsOn(w, m).length) && GAME_U[w.game].burn].filter(Boolean) : []; }
 function kitOf(m) { return KITS[m.wv ? m.wv.kit : 'none']; }
 function kitJ(m) { return GAME_U[kitOf(m).game].hit * DMGJ; }   // 一式の弾の威力 1 あたりの J
 function boxKind(sub) { return sub & 0x8000 ? (sub & 0x7fff) >> 1 : sub === 0 ? 'H' : 'P'; }   // 箱の副番号：0 は H、2 は P、0x8000 ＋ 2×番号 は武器（解析 73）
@@ -1269,7 +1271,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   if (m.shield) inp = Object.assign({}, inp, { fire: false, cannon: false });
   // 照準を前に固定する（原作レイノス2 の切りかえ。$0602D676 がボタンを押した瞬間に印を反転する。解析 56 の 10 章。試作 222）：
   //  固定している間は、照準を体の前（横）に置く。向きは左右の入力で替える。倒した量の上乗せ（固定していないとき 1/4）は面の側（vscene.js の l2Kill）
-  if (inp.lockPressed) m.aimLock = !m.aimLock;
+  if (inp.lockPressed) { m.aimLock = !m.aimLock; m.ev.push('lock'); }
   const K0 = kitOf(m), level = !!K0.flat && !!K0.flat(m.wv);   // 水平にだけ撃つ武器も、照準を前に置く。向きは照準の側（固定している間だけ左右の入力）
   if ((m.aimLock || level) && inp.aimX != null) { const f = m.aimLock ? (inp.mx ? Math.sign(inp.mx) : m.facing) : inp.aimX < m.x ? -1 : 1; inp = Object.assign({}, inp, { aimX: m.x + f * 30, aimY: m.y + 1 }); }
   // ── 起き上がり（ここだけは物理ではなく、決めた動きで立て直す）──
@@ -1912,7 +1914,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   onBody, inSea, splash, isAfar, clashMe, footAt, e7d3, packPush,
   PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
-  chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, mkOf, hpText,
+  chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
   itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot,

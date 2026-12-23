@@ -95,6 +95,8 @@ const L1 = (function () {
   const lotAt = (s, k) => { const [x, y] = lotPx(s, k); return { x: s.X(s.camL + x), y: s.Y(s.camT + y) }; };   // 世界の m
   const G_ORIG = 0x1587 / 65536;      // 原作の重力（px／フレーム²）
   // 宙に出る機体の初めの速さ：原作の px/f（横は右、縦は上が＋）を、今の重さで原作と同じ形の弧になる速さ（m/s）に直す（弾の lob と同じ直し方。sim.js の airK。決定 A）
+  // 倒れた機体が残骸になって落ちる長さ：原作の n f で、地面に着かなくても爆発する（得点と倒した数は、倒れた時だけ。$57C4 が ＋18 を消す。検証 519.1。プ＋実）。落ちる形を保つよう、時間を airK で直す
+  const wreckL = n => ({ burst: 'lyd', life: n / 60 / A.airK(G_ORIG, PX) });
   const v0 = (vx, vy) => { const k = A.airK(G_ORIG, PX) * VPF; return { vx0: vx * k, vy0: vy * k }; };
   // 機体の銃の表（検証 440.3。プ＋実。原作の値の組の ＋0 撃つ処理・＋4 前のずれ）：at 出る所の並び［前, 上（物の中心から px）, 縦の速さ（上が正 px／f。省くと 0）］、v 速さ（px／f）、
   //  aim 16 方位で相手をねらう（向いている側の前の 3 方位に向いた時だけ。表 $D274。物の数えで 32 f ごと）、rnd 縦に小さな乱数の速さ VYS、o 弾の欄、dmg 威力（省くと面の値 s.nd。検証 160）
@@ -157,10 +159,10 @@ const L1 = (function () {
   const mechs = () => Object.fromEntries(Object.entries(UNIT).filter(([, U]) => U.hp > 0 && !U.fix).map(([k, U]) => ['l_' + k, { game: 'l', name: U.name, pset: U.pset || 'lysuit', hp: A.needHp('l', U.hp), pic: U.art }]));
   function spawn(w, s, kind, o) { const U = UNIT[kind], E = w.enemies, lot = U && U.lot || kind, [lx, ly] = LOT_AT[lot] ? lotPx(s, lot) : [0, 0], xr = s.X(s.camL + lx); let e;
     if (kind === 'fly') { if (E.filter(q => q.hp > 0 && q.type === 'lyfly').length >= 10) return null;   // 飛ぶ敵：耐久力 1
-      e = { type: 'lyfly', ly: 1, ext: true, x: xr, y: s.Y(s.camT + ly), ...hpL(1), hb: A.pxBoxes([25, 10], PX), t: 0, col: '#a05ad0', onFell: () => { if ((s.f & 3) === 0) A.wreckOf(w, e, -2 * VPF, 0); } }; }
+      e = { type: 'lyfly', ly: 1, ext: true, x: xr, y: s.Y(s.camT + ly), ...hpL(1), hb: A.pxBoxes([25, 10], PX), t: 0, col: '#a05ad0', onFell: () => { if ((s.f & 3) === 0) A.wreckOf(w, e, -2 * VPF, 0, wreckL(48)); } }; }
     else if (!foeRoom(w)) return null;
     else if (U) e = suitO({ ...U, x: xr, ...hpL(U.hp) });
-    else if (kind === 'carry') e = { type: 'lycarry', under: 64, ly: 1, ext: true, x: xr, y: s.Y(s.camT + ly), ...hpL(11), hb: A.pxBoxes([63.5, 17], PX), t: 0, col: '#5a8a3a', onFell: () => A.wreckOf(w, e, -VPF, e.rise ? VPF : 0, false, e.under * PX) };   // 運ぶ機体：画面の横 344、縦 48〜111（乱数）。耐久力 11
+    else if (kind === 'carry') e = { type: 'lycarry', under: 64, ly: 1, ext: true, x: xr, y: s.Y(s.camT + ly), ...hpL(11), hb: A.pxBoxes([63.5, 17], PX), t: 0, col: '#5a8a3a', onFell: () => A.wreckOf(w, e, -VPF, e.rise ? VPF : 0, { lo: e.under * PX, burst: 'ly9' }) };   // 運ぶ機体：画面の横 344、縦 48〜111（乱数）。耐久力 11
     else return null;
     if (U) Object.assign(e, { y: s.Y(s.camT + ly) - e.cy }, v0(...((LOT_AT[lot] || [])[3] || [0, 0])));   // 機体：物の中心を表の高さに、初めの速さも表から
     if (o) Object.assign(e, o); E.push(e); return e; }
@@ -240,7 +242,7 @@ const L1 = (function () {
   }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
   const hud = w => { const s = w.st; return { msg: T.shown(s), pos: '　' + (s.ship && !s.ship.sink ? '艦まで あと ' + s.dist + '　艦の耐久 ' + A.hpText(s.ship) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
-  const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { hpL, inFall, wallJump, cam, frame, G_ORIG, BEAT, lob, out, under, hover, pilot, ally, spawn, units, suitO, UNIT, mechs, WALK, v0, roam, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, GT, dir8, dir16, SUITGUN, suitFire, suitGun, stage, sayStep } };
+  const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { hpL, wreckL, inFall, wallJump, cam, frame, G_ORIG, BEAT, lob, out, under, hover, pilot, ally, spawn, units, suitO, UNIT, mechs, WALK, v0, roam, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, GT, dir8, dir16, SUITGUN, suitFire, suitGun, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();
