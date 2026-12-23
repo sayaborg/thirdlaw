@@ -442,7 +442,7 @@ function zgAlloc(P, D, tau, e, prev) {
 }
 
 // 面をまたいで持ち越す物の入れ物：v＝ヴァルケンの武器（原作どおり持ち越す）、won＝結末を分ける目標を果たした場面（vscene.js が書く）
-const newCarry = () => ({ v: null, l: null, hp: 1, score: 0, won: {}, flag: {} });   // v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）
+const newCarry = () => ({ v: null, l: null, hp: 1, score: 0, won: {}, flag: {}, warned: 0 });   // v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合。warned：耐久が少ない警告の会話を、もう出した（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）
 // 積んだ装甲の重さ：機体の重さを、値の組の k 倍にする。力（脚・噴射・車輪・制動）は変わらないので、重さの倍数か加速で書いた値は k で割る。だから重いほど、跳び・走り出し・上昇が鈍る
 //  形は同じとして、慣性も k 倍。姿勢の戻しなどの制御の強さは変えない（出せる力の上限の中で働く）。何度呼んでも、いつも値の組から数えた k 倍（m.load）になる
 const FORCES = ['fLeg1', 'fLeg2', 'fJump', 'thrust', 'rcs', 'aWalk', 'aDrive', 'pw', 'aBrake', 'bWalk', 'drag'];
@@ -518,8 +518,8 @@ function pxBox(b, px, dy = 0) { return [b[0] * px, -(b[2] + b[3] - dy) * px, (b[
 //  boxes：箱の並び（どれかに入れば当たり）。書き方は 原作の 1 行 [横の始め, 幅, 縦の始め, 高さ]・その行の並び・真ん中の箱 [横の半分, 縦の半分]（＝[−a, 2a, −b, 2b]）
 function pxBoxes(q, px, dy) { return !q.length ? [] : (Array.isArray(q[0]) ? q : [q.length === 2 ? [-q[0], 2 * q[0], -q[1], 2 * q[1]] : q]).map(b => pxBox(b, px, dy)); }
 const KINDS = {
-  suit: { form: 'mech', hp: 160, pilot: suitPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], barY: 56 },
-  walker: { form: 'mech', hp: 80, pilot: walkerPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], shield: [13 * PXM, 31 * PXM, 12 * PXM, 44 * PXM], barY: 56 },   // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える
+  suit: { form: 'mech', fell: ['shed', 'v8'] /* 人型の機体の倒れ方 $82:A376・A382 */, hp: 160, pilot: suitPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], barY: 56 },
+  walker: { form: 'mech', fell: ['shed', 'v8'], hp: 80, pilot: walkerPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], shield: [13 * PXM, 31 * PXM, 12 * PXM, 44 * PXM], barY: 56 },   // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える
   saucer: { form: 'body', fell: 'v4' /* $82:A9C7 */, step: stepSaucer, box: pxBox([-16, 32, -16, 32], PXM), barY: 10, v: pxf(1.5, PXM), turn: 3.0, gap: 140, arc: [0x30, 0xCF], len: 0x20, shot: 5, dmg: 6 },   // 円盤（種類 18）：1.5 px/フレーム、140 フレームごとに撃つ（旋回の速さ 3 rad/秒は原作の軌道の半径 約30 px から逆算）。弾 2.5 px/フレーム・威力 6 は原作
   box: { form: 'terrain', step: stepItemBox, box: pxBox([-10, 20, -10, 20], PXM, 9), gives: en => [boxKind(en.sub == null ? 2 : en.sub)], fell: 'one' /* $82:E0CB。検証 518.2 */, barY: 12 },   // 置き場は原作の位置から 9 px 下（stage1・2・3、vscene の itemBox）
   _: { form: 'terrain', step: stepTurret, box: pxBox([-24, 48, -24, 48], PXM), barY: 0, shot: 5, dmg: 14, hp: 72 },   // 固定砲台：間隔・向きの範囲は置き場の副番号ごと（GUN0A）。弾 2.5 px/フレーム、耐久力 72 は原作のプログラムから。弾の傷 14 は原作の実測（設計の見直し 13）
@@ -612,7 +612,7 @@ function gain(w, n) { if (GAME_U[w.game].score) w.carry.score += n; }   // 作�
 function felled(w, en) { if (en.hp > 0) return; const R = en.after; if (R) en.hp = en.hp0; if (!R || !R.quiet) fellShow(w, en); if (en.brk) w.st.breakMap(en.brk); if (R && R.go) R.go(w, en); }
 function fellShow(w, en) { if (!(en.stages && en.stages.length)) { if (en.pts) gain(w, en.pts); if (en.kc) dropCount(w, en); if (!en.ally) w.downs++; } if (en.onFell) en.onFell(w, en); const k = kindOf(en), it = en.gives || k.gives && k.gives(en); if (it) putItem(w, en.x, en.y, ...it); const U = GAME_U[w.game]; if (bang(w, en, en.fell) && U.stay && en.hp <= 0) stayBody(w, en, U.stay); }
 // 物 en の爆発を出す。f：形（BLAST・BLASTS の行の名前）。無ければ種類の表 KINDS の fell、それも無ければ作品のふつうの形。null は出さない
-function bang(w, en, f) { const k = kindOf(en), U = GAME_U[w.game]; if (f === undefined) f = k.fell !== undefined ? k.fell : U && U.fell; if (f) blastAdd(w, f, en.x, en.y + (k.form === 'mech' ? 4 : 0), { vx0: velOf(w, en)[0] / (60 * U.px) }); return !!f; }
+function bang(w, en, f) { const k = kindOf(en), U = GAME_U[w.game]; if (f === undefined) f = k.fell !== undefined ? k.fell : U && U.fell; if (f) blastAdd(w, f, en.x, en.y + (k.form === 'mech' ? 4 : 0), { vx0: velOf(w, en)[0] / (60 * U.px), of: en }); return !!f; }
 // 自機に触れて（または地図の決まりで）壊れて消える：撃って倒したのではないので、得点も倒した数も入らない。形は欄 rammed（無ければ、倒れた時の fell）。原作で、触れた時も倒れた時と同じ道を通る物は、これではなく felled（検証 518.3。プ）
 function crashed(w, en) { en.hp = 0; bang(w, en, en.rammed !== undefined ? en.rammed : en.fell); }
 //  pass（設計の見直し 71。検証 346.6・347。プ＋実）：傷を渡す相手。自分では倒れず、受けた傷をそのまま親へ渡す物（レイノス2 の R11 の残骸、ヴァルケンのステージ1 の最後の敵の付属物）が持つ。傷の量は、当たった物の装甲で決まったあと（enDmg）なので、親の装甲は通らない
@@ -700,12 +700,19 @@ const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]],
 // 倒れた時に爆発といっしょに飛ぶ物（人・樽）。名前は爆発の行と同じ所（欄 fell・rammed の並び）に書く。行の欄は trail と同じで、at：出る点の並び［横, 上］px。重力で落ち、居られる範囲を出ると消える
 //  man72：場面 16 の種類 72（$83:F398）。man78：種類 78 の操縦者（$83:F4FC）。drum：種類 76 の箱に触れた時の樽（$83:F3C8、置き場 $83:F433。5 つ目の縦は表の外の値で、画面に出ない）。man6C：場面 12 の種類 6C の操縦者（$83:C2EA）。検証 504.2・507.5。プ、man6C と drum の絵は実
 const VFALL = { r: 8, a: [0, -0x2600 / 65536], life: 0 }, BITS = { man72: { ...VFALL, pic: 'v16man2', vx: [0, 8], vy: [2, 4] }, man78: { ...VFALL, pic: 'v16man2', vx: 6, vy: 2 }, drum: { ...VFALL, pic: 'v16plank', vx: [0, 8], vy: [3.5, 5.5], run: 0.25, at: [[-8, 8], [-16, 8], [0, 21], [-12, 21]] }, man6C: { ...VFALL, pic: 'v12bit', vy: 3 } };
+// 倒れた物の自分の絵が、16 px 角の切れはしに分かれて飛ぶ（ヴァルケン $84:9392・$82:9AC4。プ＋実：romtools/scratch/verify/vkillfx.py。試作 572）。名前 'shed' を、爆発の行と同じ所（欄 fell・rammed・burst の並び）に書く。
+//  切れはしの速さは、物の位置からのずれ px ÷ part px／f（重さのある面では、上へ up px ずらした分だけ上向き）。重さのある面だけ、原作の重さ a で落ちる。48 f で消える。原作は 1 f おきに描くので、画面は半分の濃さで描く。
+//  原作は物の枠の空きの数だけ出る（足りなければ途中まで）が、試作はいつも全部出す【案】。of：倒れた物、wreck：残骸 w.loose の 1 つなら 1
+const SHED = { cell: 16, part: 8, up: 20, a: 0x2600 / 65536, life: 48 };
+function shedOf(w, of, wreck) { const y = of.w && of.w.m ? of.w.m.y : of.y;   /* 機体は、原作の物の位置に近い胴の中心から */ fleck(w, null, [0, 0], of.x, y, SHED.life, { shed: { of: wreck ? { ...of } : { ...of, hp: of.hp0 || 1 }, wreck, box: shedBox(of, y), up: dropG(w) > 0 ? 1 : 0 }, run: 1, age: 0 }); }
+// 切れはしに分ける範囲 [左, 下, 右, 上]（m。切れはしの元の点 y から）：当たりの箱か、機体なら体の形の外接の箱を、1 つ分だけ広げた物
+const shedBox = (e, y) => { const b = e.w && e.w.m, r = SHED.cell / 2 * GAME_U.v.px, q = b ? bodyBox(b, b.P).map((v, i) => v - (i % 2 ? y : e.x)) : enBox(e); if (b) q[1] = Math.min(q[1], footAt(b) - y); return q.map((v, i) => v + (i < 2 ? -r : r)); };
 const EMBER = [[2.12, -3.392], [3.913, -0.832], [2.828, 2.828], [1.539, 4.229], [-2.294, 3.277], [-3.759, 1.368], [-2.954, 0.521], [-2.294, 3.277]];   // 破片の速さ（表 $CA92。px／f。上が＋）
 //  v17core：ヴァルケンの最後の敵の芯が倒れた所（$82:E01A。プ＋実）：輪に広がる炎を 8 f おきに 9 回と、120 f のあいだ 2 f に 1 つ（音は 2 回に 1 回）。v17burn：同じ時から、体じゅうに 1 f に 1 つ（$82:DCD1、表 $83:CC52。根もとから横 128〜255・下 48〜303 px）
 //  plume：レイノス 7b の艦が倒れる間に、艦の右から左へ速まりながら流れる雲（$6BFA・$79B8。プ＋実：romtools/scratch/verify/l7bship_die.py。ax：横の加速 px／f²。試作 455）
 //  src：元の弾か物。d に使う威力の欄・eJ（威力 1 あたりの J）・向き dir・横の速さ vx0（px／f。爆発が引きつぐ）
 //  name：組か行の名前。並びで渡すと、そのどれも出す（大爆発のあとに続く爆発、など）
-function blastAdd(w, name, x, y, src = {}) { if (Array.isArray(name)) { for (const q of name) blastAdd(w, q, x, y, src); return; } const T = BITS[name]; if (T) { const u = GAME_U[w.game].px; for (const [dx, dy] of T.at || [[0, 0]]) trail(w, T, 0, x + dx * u, y + dy * u); return; } const c = clockOf(w), S = BLASTS[name], F = src.dir || 1;
+function blastAdd(w, name, x, y, src = {}) { if (Array.isArray(name)) { for (const q of name) blastAdd(w, q, x, y, src); return; } if (name === 'shed') { shedOf(w, src.of, src.wreck); return; } const T = BITS[name]; if (T) { const u = GAME_U[w.game].px; for (const [dx, dy] of T.at || [[0, 0]]) trail(w, T, 0, x + dx * u, y + dy * u); return; } const c = clockOf(w), S = BLASTS[name], F = src.dir || 1;
   for (const [row, ox, oy, vx, vy, wait, sx, sy] of S ? (typeof S === 'function' ? S(w) : S) : [[name, 0, 0, 0, 0]]) { const B = BLAST[row], sp = n => n ? rnd(w) * n : 0; const ride = B.ride ? 1 / (B.px * 60) : 0; w.blasts.push({ B, x: x + F * (ox + sp(sx)) * B.px, y: y + (oy + sp(sy)) * B.px, vx: vx + (src.vx0 || 0) + ride * (src.vx || 0), vy: vy + ride * (src.vy || 0), c: c + (wait || 0), t: 0, n: 0, d: Object.assign({ eJ: src.eJ || w.dmgJ }, B.d(src)) }); } }
 //  物（s.hit が立つ）か地形に当たって消えた弾の爆発：傷の続く爆発（弾の欄 bl）か、絵だけ（boom）
 //  並びの欄 bl は［だれかの体, 地形, 盾］。3 つ目は、ヴァルケンの盾が防いだ弾（struck が印 kept を付ける）。敵の弾が欄 bl を持たなければ、作品のふつうの形（GAME_U の欄 bl）
@@ -846,7 +853,7 @@ const inSea = (w, x, y) => !!w.sea && y < w.sea.y && w.sea.at.some(q => x > q[0]
 function splash(w, x, big) { w.m.ev.push(['pic', x, w.sea.y, big ? 'lsplashb' : 'lsplash']); }
 //  dropG：離れて落ちる物・箱の中身・重さで落ちる炎が受ける重さ。面の状態の欄 load は、画面が上へ速め続ける場面での見かけの重さの倍（ヴァルケン場面 8 の 0x7600 ÷ 0x2600 ＝ 3.1。$1958。検証 523。プ＋実）
 const dropG = w => G * ((w.st && w.st.load) || 1);
-function stepLoose(w, dt) { w.loose = w.loose.filter(o => { const end = () => { if (o.burst) blastAdd(w, o.burst, o.x, o.y); return false; }; if (o.life != null && (o.life -= dt) <= 0) return end(); if (o.run) o.fr = Math.floor((o.age = (o.age || 0) + dt * 60) * o.run);
+function stepLoose(w, dt) { w.loose = w.loose.filter(o => { const end = () => { if (o.burst) blastAdd(w, o.burst, o.x, o.y, { of: o, wreck: 1 }); return false; }; if (o.life != null && (o.life -= dt) <= 0) return end(); if (o.run) o.fr = Math.floor((o.age = (o.age || 0) + dt * 60) * o.run);
   if (o.spin) o.th += o.spin * dt;   // 回る速さ rad/s（出た時のまま。力を受けないので変わらない）
   if (o.light || o.fly) { const a = w.air, f = o.fly; if (f) { o.vx += f[0] * dt; o.vy += f[1] * dt; } else { o.vx = a ? a.vx : 0; o.vy = a ? a.vy : 0; } o.x += o.vx * dt; o.y += o.vy * dt; return o.keep || !awayGone(w, o); }
   const v = o.vy, on = looseStep(o, o.lo, dt, dropG(w)); if (on) o.down = (o.down || 0) + dt * 60; if (on && o.burst) return end(); if (on && o.hop != null) { if (!o.hop) return false; o.vy = -v * o.hop; o.hop = 0; } return o.keep || !awayGone(w, o); }); }
@@ -1953,7 +1960,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   onBody, inSea, splash, isAfar, clashMe, footAt, e7d3, packPush,
   PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
-  chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText,
+  SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
   itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot,

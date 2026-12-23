@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：世界の原点は始めの位置（src/stage1.js の S1MAP.at）。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { trail, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
+  const A = node ? require('./sim.js') : { blastAdd, trail, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
@@ -85,7 +85,7 @@ const S1B = (function () {
     if (a.pass && (!b || b.ph === 2)) { a.pass = null; a.inv = 1; a.vy = POD.v * A.airK(POD.g, PX); }
     if (a.pass) { const k = (b.t >> 2 & 63) - 32; a.x = b.x; a.y = b.y - (POD.mid - Math.abs(k)) * PX; return; }
     a.vy -= POD.g * A.airK(POD.g, PX) ** 2; a.y += a.vy * PX;
-    if (a.vy < 0 && A.solidAt(a.x, a.y - POD.low * PX)) { w.m.ev.push(['boom', a.x, a.y]); w.enemies = w.enemies.filter(e => e !== a); s.pod = null; } }
+    if (a.vy < 0 && A.solidAt(a.x, a.y - POD.low * PX)) { A.blastAdd(w, ['shed', 'v8', 'v32'], a.x, a.y, { of: a }); /* $82:ABF5〜ABFD */ w.enemies = w.enemies.filter(e => e !== a); s.pod = null; } }
   // ── 面の終わり（$82:AABC → AB0E → AB6B、自機 $82:8BAE → 8C02。プ＋実：romtools/scratch/verify/vs1end.py。試作 431）──
   //  原作（2 段目が尽きた f を 0）：操縦が自動になり、本体は止まって下へ落ち、f 60 に大きな爆発が始まって（$84:E877 が 4 f おき）、f 132 に床の地図が上の行から書きかわって穴が空く。
   //   自機は横を画面の 96〜176 px へ寄せられ、地形を見ずに穴を通って宇宙へ落ち、f 288 に艦の甲板（画面の縦 179）に着く。艦は 132 f 待って、右へ 1/16 px/f² で速くなりながら、上へ 2/3 px/f で去る。
