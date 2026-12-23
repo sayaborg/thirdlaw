@@ -21,7 +21,7 @@ SHOTS = {
     's2lamp': ('st_s2_k28', (0x6D2C, 0x6D2E), 1),   # 種類 28 が放したミサイルの噴射の光（$83:9C93。検証 504.2）
     'v17tail': ('st_sc17_play', (0x3D0C, 0x3D0C, 0x3D0C, 0x3D2C, 0x3D2C, 0x3D2C, 0x3D0E, 0x3D0E, 0x3D2E, 0x3D2E), 1),   # 芯の弾の残像（$83:CD74 の表 CD86。語 1 つ 2 f）
     # 奥行きのある粒（$82:F433。ひな形 $83:ED40・ED64・ED52。試作 547）：ステージ3 の外と場面 5 の星、場面 11 の雪
-    'v2star': ('st_sc02_15', (0x218A,), 1), 'v5star': ('st_s5_play', (0x09CC,), 1), 'v11snow': ('st_sc11_play', (0x3D0E,), 1),
+    'v0star': ('st_s0_open', (0x21CE,), 1), 'v2star': ('st_sc02_15', (0x218A,), 1), 'v5star': ('st_s5_play', (0x09CC,), 1), 'v11snow': ('st_sc11_play', (0x3D0E,), 1),
     # 飾り（試作 494）：ステージ1 の集まる火花（$84:983E）、場面 4 の橋げたの板（$83:AACD。右の端・骨の向き 2 通り）、場面 16 の伸びる柱（$82:FA23。段・下の端）、場面 13 の煙（$83:C576。1 コマ 2 f）
     'vlaunch': ('st_s2_gate', (0x24A8, 0x64A8, 0x24AA, 0x64AA) * 2 + (0x24AC, 0x64AC), 2),   # 打ち出しの煙 $82:B7B7（作る所 $84:8501、コマの表 $83:8B41）
     'v1mote': ('st_v2', (0x24AE,), 16), 'v2glow': ('st_s2_gate', (0x2DC0, 0x2DC2, 0x2DC4, 0x2DC6, 0x2DC8, 0x2DCA, 0x2DCC, 0x2DCC, 0x2DCC), 1), 'v4girder': ('st_s4_at_1112_1656', (0x2D8C, 0x2D6A, 0x6D6A), 1), 'v16col': ('st_sc16_play', (0x394E, 0x396E), 1), 'v13smoke': ('st_sc13_play', (0x3540, 0x3540, 0x3540, 0x3542, 0x3542, 0x3560, 0x3560, 0x3562), 2),
