@@ -53,7 +53,7 @@ const S1B = (function () {
     const s = w.st, b = { ext: 1, type: 'boss1', ...A.vKind(0x16), ...A.hpOf('v', 1000), hb: A.pxBoxes(BODY, PX), x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
     s.boss = b; s.pod = { ext: 1, type: 'boss1pod', pass: b, hp: 1, hp0: 1, hb: A.pxBoxes(POD.box, PX), x: b.x, y: b.y - POD.mid * PX, fr: 1, art: 's1boss', vx: 0, vy: 0 }; w.enemies.push(s.pod, b);   // 本体が手前
     for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', ...A.vKind(0x0A), ...A.hpOf('v', Q.hp), after: { go: (w2, e) => { e.fall = 1; e.inv = 1; } } /* 壊れたあとは上へ去り（撃たない）、待って戻る */, hb: A.pxBoxes([8, 16], PX), x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, r: Q.r[0], tx: Q.scr[0] + gx, ty: Q.scr[1] + Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
-    s.on = true; say(s, '（通信）敵艦の艦首に大きな反応', 3);
+    s.on = true; say(s, '（通信）敵艦の艦首に大きな反応', 3, '8A59');
   }
   function guns(w) { const s = w.st, Q = GUN, gone = !s.boss, m = w.m;
     for (const g of s.guns) { const x = mxOf(g.x), y = myOf(g.y);

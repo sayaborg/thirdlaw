@@ -57,7 +57,7 @@ function run(sc) {
     for (const e of w.enemies) if (e.hp > 0 && e.type === 'sec' && !tgE) for (let k = pi; k < Math.min(path.length, pi + 30); k++) { const b = STAGE3.out.secs.find(q => q.cells === e.brk[0].rows).box; if (path[k][0] > b[0] - 8 && path[k][0] < b[2] + 8 && path[k][1] > b[1] - 24 && path[k][1] < b[3] + 24) { tgE = [e.x, e.y]; bd = 0; break; } } // 道をふさいでいる区画を先に撃つ
     if (!tgE) for (const e of w.enemies) { if (e.hp <= 0 || e.inv || e.type === 'carrier' || e.type === 'drop') continue; const ex = (e.type === 'wall' ? e.cy || e.y : e.y), dd = Math.hypot(e.x - m.x, ex - m.y); if (dd < bd && dd < (holdRoom ? 40 : 34) && dd > 3) { bd = dd; tgE = [e.x, ex]; } }
     if (tgE) { inp.aimX = tgE[0]; inp.aimY = tgE[1]; inp.fire = true; }
-    if (grav && s.lane && s.lane.on) { // 通路のミサイル：床のくぼみ（深さ 80 px）を渡り歩く。くぼみに入ったら、ミサイルの先端が通り過ぎるまで待つ
+    if (grav && s.lane && s.lane.ph === 'run') { // 通路のミサイル：床のくぼみ（深さ 80 px）を渡り歩く。くぼみに入ったら、ミサイルの先端が通り過ぎるまで待つ
       const lane = [1264, 1488, 1712].find(c => Math.abs(p[1] - 28 - c) < 60), L = s.lane.ms, dir = Math.sign(dx) || 1;
       if (lane) { const REC = { 1264: [600], 1488: [856, 1456], 1712: [624, 856, 1112] }[lane] || [], nose = L ? s.mx(L.x) - 176 : null;
         const LS = w._ls = w._ls || { wait: null, passed: false };
@@ -72,7 +72,7 @@ function run(sc) {
           else if (Math.abs(v) > 2) { inp.mx = -Math.sign(v); inp.dash = false; } else { inp.mx = Math.abs(d) > 6 ? Math.sign(d) : 0; inp.dash = false; }
           inp.jump = false; inp.jumpPressed = false; }
         else inp.dash = true; } }
-    if (process.env.NOLANE && s.lane) s.lane.on = false; // 通路のミサイルを止めて、その先の道を見る
+    if (process.env.NOLANE && s.lane) s.lane.ph = 'end'; // 通路のミサイルを止めて、その先の道を見る
     if (!grav && false) {}
     if (grav && process.env.DASH) inp.dash = Math.abs(dx) > 40;
     w.ghost = false; S.step(w, inp, DT); m.hp = m.hpMax; S3.step(w, DT); t += DT;

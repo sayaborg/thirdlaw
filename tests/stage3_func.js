@@ -54,12 +54,12 @@ const out = [];
   const r = [];
   for (const X of [300, 600]) {
     const w = mkw('inn'), s = w.st, m = w.m; w.god = false; S.fullHp(w, 9999); put(w, X, 1268); run(w, 1, () => ({})); // 立たせてから始める
-    s.lane.on = true; let seen = 0, vmin = 0, f = 0; const hit = [];
+    s.lane.ph = 'run'; let seen = 0, vmin = 0, f = 0; const hit = [];
     for (let t = 0; t < 8; t += 1 / 60, f++) { const h0 = m.hp; run(w, 1 / 60, () => ({})); if (s.lane.ms) seen = 1; vmin = Math.min(vmin, m.vx); if (m.hp < h0) hit.push(f); }
     r.push('x ' + X + '：' + (seen ? '出た' : '出ない') + '、傷 ' + +(9999 - S.hpN(w)).toFixed(6) + '（傷の間 ' + (hit.slice(1).map((v, i) => v - hit[i]).join('・') || '—') + ' f）、押された速さ 最大 ' + vmin.toFixed(1) + ' m/s');
   }
   // 体の箱（$83:B11B）だけが触れている：縦の速さを ±1 px/f（ミサイルの縦から離れる向き）に。傷なし（検証 127。試作 287）
-  for (const dy of [-14, 14]) { const w = mkw('inn'), s = w.st, m = w.m; w.god = false; put(w, 300, 1264 + dy); s.lane.on = true; s.lane.t = 1e9; s.lane.band = 1264;
+  for (const dy of [-14, 14]) { const w = mkw('inn'), s = w.st, m = w.m; w.god = false; put(w, 300, 1264 + dy); s.lane.ph = 'run'; s.lane.t = 1e9; s.lane.band = 1264;
     s.lane.ms = { x: s.X(s.mx(m.x) + 60), y: s.Y(1264) }; const h0 = m.hp; m.vy = 0; run(w, 1 / 60, () => ({}));
     r.push('体の箱（自機が段の ' + (dy < 0 ? '上' : '下') + ' ' + Math.abs(dy) + ' px）：縦の速さ ' + (m.vy / S.gameUnits('v').vpf).toFixed(2) + ' px/f（上が正）、傷 ' + (h0 - m.hp)); }
   out.push('通路のミサイル：' + r.join('／'));
