@@ -18,6 +18,7 @@ const BODY = {   // 胴体座標（重心が原点、x は向きで反転）。�
 };
 const B = {
   M: 5240, gyr: 1.232,    // 胴体の質量 [kg]（脚は質量なし）と、回りの半径 [m]（慣性 I ＝ M × gyr²）
+  leanLead: [7, 1.5], seeT: 0.5,   // 胴の傾きを、実際に出ている加速よりどこまで先に傾けてよいか [m/s²]：歩き、ローラー。seeT：脚を合わせる床を、どれだけ先まで見るか [s]（設計の見直し 128）
   rollLean: 0.9, rollLeanMax: 0.85, rollHalf: 0.8, rollShift: 0.9, rollReach: 0.9,   // ローラー：傾き（釣り合う傾きの倍）と上限 [rad]、両足の間の半分 [m]、加速の時に足を後ろへ置く割合、脚の届く範囲のうち使う割合
   kz: 116.9, cz: 19.34, kzRoll: 38.96, czRoll: 8.058,   // 脚のばね [1/s²] と減衰 [1/s]（質量 1 kg あたり）
   kp: 58.44, kd: 12.89,   // 立っている時の姿勢の戻し [1/s²]・[1/s]
@@ -53,10 +54,10 @@ const CANNON = { j: 24000, v: 95, cd: 1.3, dmg: 40 };
 //  式の掛ける順は 0.5 × 1400 × 8 × 60 × 0.14 ÷ 18（順を変えると最後の桁が変わる）
 const DMGJ = 0.5 * MG.j * 8 * 60 * PXM / MG.dmg;
 const BASE = {};   // 基準の値：setWorld が B から今の縮尺・重力で作る。値の組 PSETS のもと（機体はこれを持たない。設計の見直し 15）
-// レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT, 跳ぶ高さ px, 跳ぶ力, ダッシュから跳ぶ高さ px]）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
+// レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT, 跳ぶ高さ px, 跳ぶ力, ダッシュから跳ぶ高さ px, ダッシュの最高速 px／フレーム]）。ダッシュ：表の欄 [12] ÷ 256 × 1.2（POWER GAIN の初めの配分。実測と一致、解析 05・44）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
 //  跳ぶ高さ：原作で測った [短く押す, 押し続ける]（px。検証 328.2。ダッシュからも同じ形）。跳ぶ力：それに合う [脚の力 fJump, 短く押した時の溜めの深さ m]（tools/fit_jump.js。設計の見直し 65）
-const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, [82.1, 157.9], [19.8, 0.186], [24.1, 78.8]], 1: ['AS-7ES LEYNOS 2', 1.75, 700, [94.4, 183.1], [23, 0.186], [25.8, 85.3]], 2: ['ASX-099 α LEYNOS', 2.00, 700, [100.7, 195.9], [25.2, 0.218], [27.4, 93.2]], 3: ['VRS-19A GALLIVER', 2.00, 450, [71.3, 136.6], [17.3, 0.202], [22.1, 74.1]],
-  4: ['ASS-117A VALKEN', 1.25, 450, [62.7, 118.2], [14.8, 0.218], [18.9, 56.4]], 5: ['AS-633A ZYREC', 1.50, 500, [88.3, 170.8], [21.7, 0.226], [26.8, 86.3]], 6: ['AS-625 PHANTOMA', 1.25, 900, [71.4, 136.2], [17.2, 0.178], [20.9, 64.5]], 7: ['VRS-00X GARWIN', 2.00, 850, [114.4, 223.6], [28.6, 0.142], [30.2, 103]] };
+const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, [82.1, 157.9], [19.8, 0.186], [24.1, 78.8], 6], 1: ['AS-7ES LEYNOS 2', 1.75, 700, [94.4, 183.1], [23, 0.186], [25.8, 85.3], 7.2], 2: ['ASX-099 α LEYNOS', 2.00, 700, [100.7, 195.9], [25.2, 0.218], [27.4, 93.2], 8.4], 3: ['VRS-19A GALLIVER', 2.00, 450, [71.3, 136.6], [17.3, 0.202], [22.1, 74.1], 9.6],
+  4: ['ASS-117A VALKEN', 1.25, 450, [62.7, 118.2], [14.8, 0.218], [18.9, 56.4], 4.2], 5: ['AS-633A ZYREC', 1.50, 500, [88.3, 170.8], [21.7, 0.226], [26.8, 86.3], 6.6], 6: ['AS-625 PHANTOMA', 1.25, 900, [71.4, 136.2], [17.2, 0.178], [20.9, 64.5], 4.8], 7: ['VRS-00X GARWIN', 2.00, 850, [114.4, 223.6], [28.6, 0.142], [30.2, 103], 9] };
 // レイノスの機体の歩きの最高速（px／フレーム。原作の表は解析 08）。寸法はどれも自機と同じ値（絵が 1 枚で関節を決められないので【仮】）。加速は自機と同じ暫定値のまま。跳ぶ力は下の LY_JUMP
 //  lysuit：敵の機体（$D02A）。lysuit2：機体・別の種類（$D072。歩きは同じで、跳ぶ速さだけ違う）。lyally・lyallyd：味方 2 種（$B000、$F200）。lyally3：横から来る味方 $ADE4 の組 $B082
 const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.6953, lywalk2: 1.0, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375, lysuit2: 0.8125, lyaim: 0.8125, lyhop: 0.8125 };
@@ -165,8 +166,8 @@ PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, L2_PX], dash: [126 / 16, L2_PX], ac
 //  ヴァルケン・レイノスは原作の値（検証 304。プ＋実）：力を出すフレームで 101 続き、着地するとすぐ満タン（fuelRe 0）、空中では戻らない（ユーザーの決定 2026-12-22「原作に合わせる」）。燃料は自機だけの決まり：敵と味方の機体は噴射の残りを持たず、尽きない（原作と同じ。検証 324.4・435.4。stepSuit が置く）。敵の機体を自機として使う時は、作品の自機と同じ値。レイノス2 の自機は原作の「熱」（検証 301・302.1。プ＋実）：熱 0〜12544 を 1 − 燃料 と読む。heat：1 f の [増える, 冷める 地上, 空中, 過熱中]（機体の表の欄 [22]・[21]・[20]・[24]）。
 //  速く落ちている間の「力 2 倍・熱 3 倍」は、主噴射の強さに触れるので入れていない（ユーザーの決定待ち）
 const L2HEAT = { max: 12544, 0: [88, 56, 8, 16], 1: [80, 64, 12, 24], 2: [64, 96, 16, 96], 3: [16, 8, 4, 2], 4: [64, 80, 24, 32], 5: [76, 80, 12, 40], 6: [88, 72, 8, 32], 7: [64, 96, 24, 128] };
-PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = [L2BODY[1][5], L2BODY[1][3]];
-for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_PX], jump: L2BODY[n][4], dashJump: [L2BODY[n][5], L2BODY[n][3]], heat: L2HEAT[n], cobra: n === '3' };                    // レイノス2 の機体 8 機（解析 44。試作 194）
+PDEF.l2.dash = [L2BODY[1][6], L2_PX]; PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = [L2BODY[1][5], L2BODY[1][3]];
+for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_PX], dash: [L2BODY[n][6], L2_PX], jump: L2BODY[n][4], dashJump: [L2BODY[n][5], L2BODY[n][3]], heat: L2HEAT[n], cobra: n === '3' };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 // 噴射の強さを原作の加速から決める（段階 4。決定 2026-12-16：機体ごとに原作の加速から。換算は a [m/s²] ＝ a [px／f²] × 1 px の長さ × 60²）。
 //  acc：[横のいちばん大きい加速, 上へのいちばん大きい加速（px／f²）, 1 px の長さ m]。主噴射は真下へしか噴けないので、
 //  横へ a で押しながら浮くには、傾き θ ＝ atan(a ÷ g) と推力 √(g² ＋ a²)。上へ a で昇るには推力 g ＋ a。その大きい方（g は 1 G。機体の値なので面の重力によらない）
@@ -194,7 +195,7 @@ function footMax(P, h) { const a = -P.jAnkle[0], dy = h - P.ankle - P.shin * Mat
 const landOn = (P, vx) => Math.abs(vx) > 1.15 * P.vWalk ? 'RL' : 'ST';
 function rollH(P) { return Math.min(P.hStand, P.ankle + P.shin * Math.cos(P.jAnkle[1]) + P.thigh); }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
-const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK', 'vTrip'], '-0.5': ['kCap', 'tSwing', 'tWalk'], '-1': ['leanK'] };
+const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK', 'vTrip'], '-0.5': ['kCap', 'tSwing', 'tWalk', 'seeT'], '-1': ['leanK'] };
 function setWorld(g) {
   G = g;
   for (const key in BASE) delete BASE[key];   // 前の値を残さない（機体の組だけにある欄が基準へ混ざらないように）
@@ -1386,7 +1387,9 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     }
     const kz = rolling ? P.kzRoll : P.kz, cz = rolling ? P.czRoll : P.cz;
     const fMax = P.M * G0 * (sup.length > 1 ? P.fLeg2 : P.fLeg1);
-    const hipH = hip[1] - yS, cyS = Math.max(0.5, m.y - yC), vyF = m.vy - sF * m.vx;   // vyF：床の面から離れていく速さ（縦）
+    // これから通る床の傾き sA：腰の真下から seeT 先までの床の上がり下がりの平均。長い坂では面に沿い、短い坂や段の終わりでは脚で受け流す（坂の終わりで体を打ち上げない）
+    const go = m.vx * P.seeT, sA = Math.abs(go) > 0.5 ? mean(f => floorAlong(f.x, f.y, hip[0] + go, m.ign) - floorAlong(f.x, f.y, hip[0], m.ign)) / go : sF;
+    const hipH = hip[1] - yS, cyS = Math.max(0.5, m.y - yC), vyF = m.vy - sA * m.vx;   // vyF：これから通る床の面から離れていく速さ（縦）
     // 脚を伸ばす目標の高さ hRef：沈み込んだら、その少し上（0.25 m）までしか目標にしない（着地の衝撃は主に減衰で受け、ばねに溜めない）。そこからゆっくり立ち姿へ戻す。
     // 着地のあと全力で押し返すと、立ち姿を通り過ぎて足が浮き、次の動作ができない時間が増えるため
     // ジャンプの溜め：キーを押したら、まず腰を jPrep だけ落とし（脚の力を抜いて沈む）、沈みきって（jLow）両足が着いてから蹴る。足を運んでいる途中なら、沈んだ高さを保って待つ（溜めの間も歩は続ける。下の足の運び）
@@ -1398,7 +1401,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     let hr = m.hRef === undefined ? hT : m.hRef;
     hr = Math.min(hr + Math.min(P.hRiseV[0], P.hRiseK * (hT - hr) + P.hRiseV[1]) * dt, hT);
     if (vyF < 0) hr = Math.min(hr, hipH + P.hDrop); m.hRef = hr;
-    let Fy = clamp(P.M * (gM + kz * (hr - hipH) - cz * vyF), 0, fMax);
+    let Fy = clamp(P.M * (gM + sA * a + kz * (hr - hipH) - cz * vyF), 0, fMax);   // sA·a：横へ a で加速しながら坂の面に沿うのに要る、縦の加速（設計の見直し 128）
     if (m.jump && !m.jPrep) Fy = Math.min(fMax, P.M * G0 * P.fJump);
     if (m.jump && m.jPrep && !m.jLow) Fy = 0; // 溜め：脚の力を抜いて腰を落とす
     if (hipH < P.hMin && m.vy < 0) { // 底づき（構造の当たり）：落ちてくる勢いを止めるだけで、はね返さない。押し上げるのは脚の力（設計の見直し 100）
@@ -1406,10 +1409,10 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       if (hs > Fy) { Fy = hs; if (m.vy < -1.5) m.ev.push('bottom'); }
     }
     // 姿勢：加速に合わせて前傾、欲しいトルク
-    // ローラー中は加速に合わせて大きく傾ける。傾きは「実際に出ている加速＋少し」までに抑える（滑る路面で前のめりに倒れないため）
-    const aL = rolling ? sgn(a) * Math.min(Math.abs(a), Math.abs(m.aAct) + 1.5) : a;
+    // 歩きもローラーも、傾きは「実際に出ている加速＋leanLead」までに抑える（足が踏ん張れない所で、胴だけ先に傾いて倒れないため）。ローラー中は加速に合わせて大きく傾ける
+    const aL = sgn(a) * Math.min(Math.abs(a), Math.abs(m.aAct) + P.leanLead[rolling ? 1 : 0]);
     let thDes = rolling ? clamp(-Math.atan(aL / gM) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
-      : clamp(-P.leanK * a, -P.leanMax, P.leanMax);
+      : clamp(-P.leanK * aL, -P.leanMax, P.leanMax);
     if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.facing * clamp(m.facing * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
     m.acmd = aL;
     const tqDes = P.I * (P.kp * wrap(thDes - m.th) - P.kd * m.om);

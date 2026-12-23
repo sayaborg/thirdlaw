@@ -29,5 +29,5 @@ if os.path.exists(R2):
     d = open(R2, 'rb').read(); u = b''.join(d[i + 16:i + 2064] for i in range(0, len(d), 2352)); at = u.find(struct.pack('>6H', 1536, 56, 32, 32, 32, 64))
     for i in range(8):
         w = struct.unpack('>40H', u[at + 80 * i:][:80]); a = '$%08X' % (0x0605DE60 + 80 * i)
-        row('機体 %d（L2）' % i, a, '歩き', [w[6] / 256], [T['L2BODY'][str(i)][1]]); row('機体 %d（L2）' % i, a, '熱', [w[22], w[21], w[20], w[24]], T['L2HEAT'][str(i)])
+        row('機体 %d（L2）' % i, a, '歩き', [w[6] / 256], [T['L2BODY'][str(i)][1]]); row('機体 %d（L2）' % i, a, 'ダッシュ', [w[12] / 256 * 1.2], [T['L2BODY'][str(i)][6]]); row('機体 %d（L2）' % i, a, '熱', [w[22], w[21], w[20], w[24]], T['L2HEAT'][str(i)])
 print('\n違う行：%d' % bad); sys.exit(bad > 0)
