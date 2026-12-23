@@ -845,6 +845,7 @@
 - **試作 216**（2026-12-16。解析 82 の 3 章）：ステージ3 の 44・42・48・4A と場面 12 の 62。地形の箱の 5 番目の値 2（降りられないすり抜け足場）、立った足の床が無くなると離れる決まり（sim.js の ST）、弾の `emerge`。歩兵は `S3.INF`・`S3.infStep` を共にする。
 - **試作 217**（2026-12-16。解析 83）：`vscene.js` の `K78`・`K7A`・`K17`、場面 17 の動く部品の動き `tow`（突きと 2 段目が共にする）。
 - **試作 218**（2026-12-16。K の問い「自機の当たり判定は胴体の大きさに合わせるか」→ 胴体の形から作る方針）：`bodyHit`・値の `head`。敵の機体は `EN_BOX` の決まった箱をやめ、自分の値の組の胴体で当たる。`handoff/hitbox-body-20261216.md`。
+- **試作 498**（2026-12-23）：`tools/art_place.py` の `centered`（ヴァルケンとレイノス2 で共通）、`tools/add_leynos2_art.py` の表 `SHIFT`・`placed`、`romtools/leynos2_origin.py`（測る）、`romtools/leynos2_boat_art.py`（緑の艇の水平の絵）、`page.html` の置き場から `mid` を消した、`l2scene.js` の QZ の `artOff` を [−180, −123] に。絵の倍率：`leynos2_sprites.py` の `zoom` は四角の角から測るので、大きい絵で 3〜4 % 小さく見積もる（正しい倍率は `$06018A14`）【未】。
 - **試作 497**（2026-12-23）：検証 455。`vscene.js` の `S8.esc`・`escOut`・並び `s.due`、`varm` の `onFell`。`sim.js` の `wreckOf` は `vart` を持ち、`page.html` の `loose` が物と同じ決まり（左向きの絵を `face` 1 で返す）で描く。場面 8 の重力（ロケットの推力）を決める時は、`S8.esc.fall` を実の落ち方に替える。
 - **試作 496**（2026-12-23）：絵の置き場。`tools/add_vscene_art.py` の `centered`・`FEET`・`RAW`・`PICK`・`AT`、`FILES` に `s1ship`・`s1mate`・`s12ship`（`valken_open0.py`・`valken_open12.py` は PNG だけを書く）。`page.html` の描く決まり `foot`（機体か、箱の下の端が位置以上なら足もと、ほかはまん中）と `DRAW.v16fall`。`vscene.js` の `F6A.hang`・`v12flyE`。
 - **試作 495**（2026-12-23）：検証 454。vscene.js のエースの `onFell` が `e.w.m.vy` を渡す、`S9.half`、l2scene.js の `R4.bomb.r4.foot` と `r4bomb` の `foot`。試験 `tests/round454.js`。
