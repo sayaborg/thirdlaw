@@ -824,9 +824,9 @@ function trail(w, R, n, x, y, q = {}) { if (![].concat(R.on || 0).includes(Math.
   fleck(w, R.pic, [R.r * px, R.r * px], x + dx * px, y + dy * px, life, { puff: 1, ...(R.run && { run: R.run }), ...(R.fr && { fr: Math.floor(u[4] * R.fr) }), ...(R.light && { light: 1 }), ...(R.flip && { face: u[4] < 0.5 ? 1 : -1 }), ...(R.hop !== undefined && { hop: R.hop }), vx: vx * V, vy: vy * V,
     ...(R.lo !== undefined ? { lo: R.lo * px } : !R.light && { fly: [(R.stop ? -vx / life : ax) * V * fps, ay * V * fps] }), ...q }); }
 // 飛びちるかけら（表 GAME_U の欄 chip。レイノス2 $06036E08・$06036E00。プ。試作 543・544）を 1 つ：元の速さに、横は両側へ・縦は上へ v px／f までを足す。無重力では縦も両側へ。
-//  life f で終わり、地面に着いても消える。kinds：絵の種類。tail：引く煙。散り方は飾りなので scatter の数 3 つから
-function chipOf(w, x, y, vx, vy, tail, [a, p, q] = scatter(w)) { const { px, chip: K } = GAME_U[w.game], V = px * 60, up = G === 0 ? 2 * p - 1 : 0, r = K.half * px;
-  fleck(w, K.pic, [r, r], x, y, K.life, { fr: Math.floor(q * K.kinds), lo: r, hop: 0, tail, spin: -K.spin / 1024 * 2 * Math.PI * GAME_U[w.game].fps, vx: vx + (2 * a - 1) * K.v * V, vy: vy + (q * K.kinds % 1 + up) * K.v * V }); }
+//  life f で終わり、地面に着いても消える。kinds：絵の種類。tail：引く煙。row：表とちがう欄だけ（割れた岩のかけら：絵 pic・送る速さ run（コマ／f）など）。散り方は飾りなので scatter の数 3 つから
+function chipOf(w, x, y, vx, vy, tail, [a, p, q] = scatter(w), row) { const { px, chip } = GAME_U[w.game], K = { ...chip, ...row }, V = px * 60, up = G === 0 ? 2 * p - 1 : 0, r = K.half * px;
+  fleck(w, K.pic, [r, r], x, y, K.life, { fr: Math.floor(q * K.kinds), lo: r, hop: 0, tail, run: K.run, spin: -K.spin / 1024 * 2 * Math.PI * GAME_U[w.game].fps, vx: vx + (2 * a - 1) * K.v * V, vy: vy + (q * K.kinds % 1 + up) * K.v * V }); }
 // ふつうの爆発（絵の指定 art の無い行）からは、one 回に 1 回、煙を引いて飛ぶ
 function chipBoom(w, b) { const K = GAME_U[w.game].chip, V = b.B.px * 60; if (!K) return; const [a, p, q] = scatter(w); if (p * K.one < 1) chipOf(w, b.x, b.y, b.vx * V, b.vy * V, K.tail, [a, p * K.one, q]); }
 // 飛ぶ物の尾：弾の絵の名前（弾 w.shots・離れた物 w.loose の art）か、物の欄 tail → 飾りの行。毎 f trails が、いま居る所に置く
@@ -1897,7 +1897,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
-  wreckOf, velOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
+  wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
   itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot,
   vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
