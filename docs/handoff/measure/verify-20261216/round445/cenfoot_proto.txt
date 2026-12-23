@@ -1,0 +1,6 @@
+l:4b lyfloat/lyfloat 7300 f 式 22.5 接地 2836 20.3／20.8／21.7
+l:5 lyhop/lyhop 808 f 式 22.5 接地 327 16.2／18.7／20.0
+l:5 lyflyally/lyflyally 296 f 式 22.5 接地 124 16.0／16.7／18.3
+l:6a lyhop/lyhop 366 f 式 22.5 接地 51 14.3／15.6／18.0
+l:6b lyhop/lyhop 4688 f 式 22.5 接地 1879 18.1／20.3／22.5
+v:8 v8esc/suit 8096 f 式 32.0 接地 0 
