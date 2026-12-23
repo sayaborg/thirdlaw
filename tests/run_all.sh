@@ -144,6 +144,7 @@ need vscenes; echo "== 場面 8 の護衛が戻る・場面 4 の腕が流れる
 need vscenes; echo "== レイノス2 の、倒れた体が残る決まり（検証 457。試作 500）"; node l2_stay.js
 need vscenes leynosdata; echo "== シャトルの絵の置き場・噴射の柱・煙と、4c の番人の爆発（検証 449・452。試作 501）"; node v_shuttle.js
 need vscenes leynosdata; echo "== 相手が画面へ入ってくる動き（検証 458。試作 502）"; node v458.js
+need vscenes; echo "== レイノス2 の縦の揺れと、QZ の出る所（検証 461。試作 506）"; node v461.js
 need vscenes leynosdata; echo "== 飾り：集まる火花・橋げた・燃える火・8c の遠景（試作 494）"; node v_deco.js
 need vscenes; echo "== レイノス2 任務 3 の試合の相手 1・3・4・5 人目：足の段・体・1 人目の誘導弾（段階 4-2。検証 203〜210 章）"; node l2_duel.js
 need vscenes; echo "== レイノス2 の傷の式・レイノスの爆発する弾"; node l2_damage.js
