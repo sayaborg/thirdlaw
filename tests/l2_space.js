@@ -81,9 +81,9 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
 { S.setWorld(S.G0); S.setEnemies([]); const out = [];   // 12. 歩く機体の別種（$060A2BB4）：GL 4 以上では R1 の置き場所から出る。耐久力 300、誘導弾を 8 f おきに組で撃つ
   for (const gl of [3, 4]) { const { w, s } = near(21, 'r1', -150); s.gl = gl; const o = s.d.l2.sp.find(q => q[7] === 'r1'); for (const L of Object.values(s.zn.byG)) for (const t of L) if (t.o !== o) t.done = 1; let e = null; const tm = [];   // 歩く機体だけを出す（任務 1 の味方 R27・R28 を除く。l2_rules 6 の注）。組の中の間が 8 f か（〔段階 5〕前は頭の 2 つの間が 8・8。味方を除くと始めの組が画面の外で切れることがある）
     run(w, 60 * 20, i => { e = e || s.act.find(q => q.k7 === 51); for (const q of s.act) if (q.h === 'msl' && !q.b4) { q.b4 = 1; tm.push(i); } if (e) e.hp = e.hp0; });
-    out.push({ h: e && e.h, hp: e && e.hp0, tm }); }
+    out.push({ h: e && e.h, hp: e && e.hp0, vart: e && e.vart, tm }); }
   const g4 = out[1].tm, gaps = g4.slice(1).map((t, k) => t - g4[k]);
-  say(out[0].h === 'r1' && !out[0].tm.length && out[1].h === 'r1b' && out[1].hp === 300 && gaps.filter(g => g < 100).length >= 2 && gaps.filter(g => g < 100).every(g => g === 8), '歩く機体：GL 3 は ' + out[0].h + '（誘導弾 ' + out[0].tm.length + '）、GL 4 は ' + out[1].h + '・耐久力 ' + out[1].hp + '・誘導弾 ' + g4.length + ' 発、間 ' + gaps.join('・') + ' f'); }
+  say(out[0].h === 'r1' && !out[0].tm.length && out[1].h === 'r1b' && out[1].hp === 300 && out[0].vart === 'l2_1_r1' && out[1].vart === 'l2_1_r1b' && gaps.filter(g => g < 100).length >= 2 && gaps.filter(g => g < 100).every(g => g === 8), '歩く機体：GL 3 は ' + out[0].h + '（誘導弾 ' + out[0].tm.length + '）、GL 4 は ' + out[1].h + '・耐久力 ' + out[1].hp + '・誘導弾 ' + g4.length + ' 発、間 ' + gaps.join('・') + ' f'); }
 // 敵の子の物の枠（設計の見直し 105。プ＋実）：任務 5 の終わりの広場に R15 が 4 機いても、同時の誘導弾は 15 発まで（原作の枠 113〜127）。空けば、また撃つ
 { const w = play('l2:5'), s = w.st, m = w.m; w.ghost = 1; let top = 0, full = 0; for (let i = 0; i < 4200; i++) { frame(w, { mx: 1 }); const n = s.act.filter(e => e.child && e.hp > 0 && e.ph !== 'blast').length; top = Math.max(top, n); full += n === 15; }
   say(top === 15 && full > 0, '任務 5 の右の端まで：同時の誘導弾などは最大 ' + top + '（原作 15。前の試作は 180 をこえた）、全部埋まった f ' + full); }
