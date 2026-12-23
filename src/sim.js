@@ -454,7 +454,9 @@ function clockOf(w) { return Math.floor(w.t * 60 + 1e-6); }
 // 自機の耐久の自然な戻り（作品の表 REGEN。場面の係が原作の 1 f に 1 回呼ぶ）：rate[段]/256 ずつ貯めて、1 をこえた f に作品の単位で 1 戻る。段 ＝ 耐久 ÷ 満タン × 段の数（切り捨て）。hold：傷を受けてから戻り始めるまでの f［ふつう, 会心］。pow：一式の力 m.wv.pow が 0 なら戻らない（力を持たない一式では見ない）
 //  l：レイノス（$10100。128 f に 1）。l2：レイノス2（検証 297.2。プ $06027492・表 $06025535 ＋実：耐久 40 から 300 f で 86 戻る）。強い印は会心の時に付く（$060331B4：24/16 倍にした所で ＋5 ← 4。プ。待ち 115 f は検証 302.2 の実）
 const REGEN = { l: { rate: [2], hold: [0, 0] }, l2: { rate: [75, 71, 67, 64, 59, 53, 47, 41], hold: [64, 112], pow: 1 } };
-function regen(w) { const m = w.m, R = REGEN[w.game]; if (m.hp <= 0 || (w.hurtF != null && clockOf(w) - w.hurtF < R.hold[w.hurtCrit ? 1 : 0]) || (R.pow && m.wv && m.wv.pow <= 0)) return;
+//  hurting：傷を受けて戻りを待つ間か（0 いいえ、1 ふつうの傷、2 会心）。計器の文（src/note.js）も同じ数えで出る（検証 302.2）
+function hurting(w) { const R = REGEN[w.game], c = w.hurtCrit ? 1 : 0; return R && w.hurtF != null && clockOf(w) - w.hurtF < R.hold[c] ? 1 + c : 0; }
+function regen(w) { const m = w.m, R = REGEN[w.game]; if (m.hp <= 0 || hurting(w) || (R.pow && m.wv && m.wv.pow <= 0)) return;
   w.heal = (w.heal || 0) + R.rate[Math.min(R.rate.length - 1, Math.floor(m.hp / m.hpMax * R.rate.length))]; if (w.heal >= 256) { w.heal -= 256; m.hp = Math.min(m.hpMax, m.hp + w.dmgJ); } }
 // aboard：面の始まりに乗り物の中にいる間（game.js の ENTER の ride）。体は乗り物の中なので、傷も押す力も受けない（原作は、自機がまだ出ていない）
 // waiting：面や試合の始まりで、相手も待つ間（w.enter の欄 all）。相手の操縦と、撃つ処理は休む。noIn：始まりの動きをしない世界（試験の enter: false）
@@ -895,7 +897,8 @@ function beamCast(w, m, fr, within, art, t) { const x0 = fr.muz[0], y0 = fr.muz[
 // レイノス2 のレーザー（検証 296.4・297.1。プ＋実）：押して chg f 溜めると線が出て、出ている間 1 f に use ずつ力が減り、0 で切れる（押し続けても戻らない。実：1920 を 146 f で使い切り、離すまで 0 のまま）。
 //  離している間は 1 f に fill ずつ戻り、その f ごとに機体の力 a.pow（画面の計器。満タン L2POW）を pow 使う。機体の力が 0 だと戻らない。線は突き抜け、地形か画面の端（w.view。場面が入れる）で止まる。
 //  傷は毎 f 入れようとし、敵の側が 17 f 受けない（l2harm）。その決まりの無い面でも同じ間になるよう、同じ相手には LA_GAP f に 1 回とする
-const LA_GAP = 17, L2POW = 650;
+const L2POW = 650;
+const LA_GAP = 17;
 // 音を鳴らす出来事 ['se', 番号]：番号は作品ごとの原作の番号（武器の表の欄 se など）。空なら鳴らない。画面が「作品＋番号」の音を鳴らす。
 //  鳴り続ける音（レーザー）は出来事でなく状態：一式の欄 hum が、今鳴っている音の番号を返す（検証 401.6 の案）
 const seOut = (m, n) => { if (n) m.ev.push(['se', n]); };
@@ -1797,4 +1800,4 @@ function stepShots(w, fr, dt) {
     if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = { clashMe, footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };
+if (typeof module !== 'undefined') module.exports = { clashMe, footAt, e7d3, packPush, PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad, chaseTau, humsOf, rolls, quake, quaking, needHp, hpOf, hpText, note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, fleck, scatter, flyLand, itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot, vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe, pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike, felled, blastAdd, shotBurst, BLAST, mapRect, perDue, legPose, viewOf, shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo, chaseWay, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY, B, G0, PXM, LY_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld, setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe, knockMe, struck, touchMe, guardMul, placeEn, airK, VWPN, LWPN, L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick, KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt, groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyHit, bodyBox, setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG, CANNON, DMGJ };

@@ -405,8 +405,12 @@ const ART = /*ART*/;
   // 地図とは別の割合で動く景色の面：場面の表（ステージ1〜3 は面の表 STAGES）の欄 far（地形の奥）と front（物より手前。レイノス2 の任務 3 の柱）。居る所 → { pic 絵, bands 帯, run 自動の送り, eye 軸の点 }。居る所は面の状態の欄 far、無ければ main。絵は上下左右に繰り返す。
   //  帯 ＝ [画面の始めの行, 横の割合, 足す px, 縦の割合（か折れ線）, 足す px, 横をくり返す長さ]：原作の、行ごとの送りの表と同じ形（tools/make_valken_scenes.py の VFAR）。時計で動く場面は、係が今の帯を面の状態の欄 farAt・frontAt に書く。水の面も空もこの絵の中
   //  軸の点は画面の幅・高さに対する割合（無ければ左上）：その点の地図の px に割合をかけた所が、絵の同じ点に来る。レイノスは tools/make_leynos.py の FAR、レイノス2・ヴァルケンは tools/make_valken_scenes.py の L2FAR・VFAR。絵が無ければ false
+  // 奥の景色の絵が替わる途中（面の状態の欄 farIn ＝ { was 前の居る所, f 始まり, cell 1 ますの [幅, 高さ] px }）：前の絵の上に、新しい絵を 1 f に 1 ますずつ置いた絵を返す。替わり終わっていれば新しい絵そのもの
+  let mixCv = null; const farMix = (tab, im) => { const s = w.st, q = s.farIn; if (!q || !im || !im.width) return im; const [cw, ch] = q.cell, nx = Math.ceil(im.width / cw), n = s.f - q.f + 1, was = IMG['far_' + (tab[q.was] || tab.main).pic]; if (n >= nx * Math.ceil(im.height / ch) || !was || !was.width) return im;
+      const c = (mixCv = paper(mixCv, im.width, im.height)).getContext('2d'); c.clearRect(0, 0, im.width, im.height); for (let y = 0; y < im.height; y += was.height) for (let x = 0; x < im.width; x += was.width) c.drawImage(was, x, y);
+      for (let i = 0; i < n; i++) { const x = i % nx * cw, y = Math.floor(i / nx) * ch, a = Math.min(cw, im.width - x), b = Math.min(ch, im.height - y); c.clearRect(x, y, a, b); c.drawImage(im, x, y, a, b, x, y, a, b); } return mixCv; };
   function plane(kind, L, T) { const s = w.st, tab = STAGES[stage][kind] || (s.d || {})[kind]; if (!tab) return false; const { pic, bands, run, eye: [px, py] = [0, 0] } = tab[s.far] || tab.main; if (!pic) return true;   // pic の無い居る所：奥の面の無い所（黒。シャトルの発射場）
-      const im = IMG['far_' + pic], B = s[kind + 'At'] || bands; if (!im || !im.width) return false;
+      const im = kind === 'far' ? farMix(tab, IMG['far_' + pic]) : IMG['far_' + pic], B = s[kind + 'At'] || bands; if (!im || !im.width) return false;
       const n = s.f, up = run ? run[1] / run[0] : 0, auto = !run ? 0 : n < up ? run[0] * n * n / 2 : run[1] * (n - up / 2), at = (v, d) => -(((Math.floor(v) % d) + d) % d), a = VW * px, b = VH * py;   // 自動の送り：速さが 0 から増え、限りで一定になる
       const go = (v, k, c) => { if (!Array.isArray(k)) return (v + c) * k - c; const i = Math.max(1, k.findIndex((q, j) => j && (v < q[0] || j === k.length - 1))), [p, q] = [k[i - 1], k[i]]; return p[1] + (v - p[0]) * (q[1] - p[1]) / (q[0] - p[0]); };   // 割合、または折れ線
       B.forEach(([y1, kx, x0, ky, y0, rep], i) => { const y2 = i + 1 < B.length ? B[i + 1][0] : VH, wide = rep || im.width; if (y2 <= y1) return; g.save(); g.beginPath(); g.rect(0, y1 * Z, VW * Z, (y2 - y1) * Z); g.clip();
