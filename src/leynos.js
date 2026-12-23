@@ -172,7 +172,7 @@ const LS = (function () {
     if (e.move) e.move(w, s, e); } }
   // 5 面目（解析 10 の 4 章［実測］、解析 16 の 1 章）
   //  開始地点の右に味方が立っている。自機が触れると、出やすさ 608・おまけ 256、面の時間を 0 に戻す。32 フレーム後に味方は爆発して消える
-  //  そこから ace f で強い機体（耐久力 24）が出る。倒されるか、出てから hold f たつと、右上へ去り（$503A → $5090）、画面の外で消えると成功（$50A8。検証 330.2。プ＋実）。去る間は撃てない
+  //  そこから ace f で強い機体（耐久力 24）が出る。倒されるか、出てから hold f たつか、宙で居られる範囲の外へ出ると（検証 539.2。地面にいる間の処理 $4F56 は範囲を見ない）、右上へ去り（$503A → $5090）、画面の外で消えると成功（$50A8。検証 330.2。プ＋実）。去る間は撃てない
   //  くじ（原作 $BFE6）：機体・別の種類／なし／跳ねて飛ぶ敵／降りてくる味方／飛ぶ味方／残りは運ぶ機体
   // 倒れずに画面の外へ去る相手（5 面目の強い機体・6c の番人・8b の相手）：耐久が尽きると印 leave（去りはじめてからの f）が立って、そこから傷を受けず撃たない。居られる範囲の外へ出て消えた時に end。1 f に 1 回呼ぶ
   const retreat = (w, s, e, go, end) => { if (e.gone) return; if (e.leave) { e.leave++; if (A.awayGone(w, e)) { Object.assign(e, { gone: 1, keep: 0, hp: 0 }); end(); } } else if (e.hp <= 0) { Object.assign(e, { leave: 1, hp: 1, inv: 1, shoot: null }); go(); } };
@@ -188,7 +188,7 @@ const LS = (function () {
       if (s.met && s.f >= S5.ace && !s.ace) { const old = w.enemies.find(q => q.hp > 0 && q.type === 'lysuit' && !K.foeRoom(w)); if (old) old.hp = 0;   // 枠がいっぱいなら 1 体どかす【案】（原作は枠の空きを待たずに先頭の枠を使う形）
         const e = K.spawn(w, s, 'ace'); if (e) { s.ace = e; e.at = s.f; say(s, '強い機体が来る', 4, '1E5EA'); } }   // 原作 $C36C → $4FCE：画面の横 344・縦 64。耐久力 24、操縦は種類 10、ねらう弾。歩きの最高速は原作の値の組 $D13C の 1.4375（試作 55）。加速と跳ぶ速さは暫定値のまま
       const e = s.ace; if (e && !e.gone) {
-        if (!e.leave && s.f - e.at >= S5.hold) e.hp = 0;
+        if (!e.leave && (s.f - e.at >= S5.hold || e.w && A.inAir(e.w.m) && A.awayGone(w, e))) e.hp = 0;
         retreat(w, s, e, () => { e.ptype = 4; e.pilot = K.pilot; say(s, '強い機体が退いていく', 5, '1E6B2'); }, () => { s.clear = true; }); if (e.leave) e.jnow = 2; } },   // 去る間は別の処理 $5090 に替わる：種類 4（右へ退く）＋跳ぶを押し続ける（＋14 に $40）
     status(s, w) { const e = s.ace, left = t => Math.max(0, Math.ceil(t / 60)) + ' 秒', n = Math.min(99, w.downs); return (n ? '倒した数 ' + n + '　' : '') /* $B736：2 桁まで、0 の間は出ない（検証 466.3。プ＋実） */ + (!s.met ? '右にいる味方の所へ' : e ? '強い機体を倒すか、持ちこたえる　耐久 ' + A.hpText(e) + '　残り ' + left(e.at + S5.hold - s.f) : '持ちこたえる　強い機体まで ' + left(S5.ace - s.f) + '　出やすさ ' + s.rate); },
   };
