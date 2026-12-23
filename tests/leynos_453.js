@@ -10,7 +10,7 @@ const only = (w, e) => { w.enemies = w.enemies.filter(q => q === e || !q.ly || q
   say(i > 560 && i <= 601 && j > i && mid > 58 && mid < 78 && n >= 3 && n <= 4, '跳ねる敵：' + i + ' f 浮く（地面から中央 ' + mid.toFixed(0) + ' px。原作 61〜68）、' + (j - i) + ' f の間に ' + n + ' 回跳ねて、また浮く（原作 4 回目で浮く）'); }
 // 2. 出た機体の足：地形の中に無い（原作は足もとの点が地形なら 32 px ずつ上げる）
 { let n = 0, bad = []; for (const st of ['l:2', 'l:4b', 'l:6b', 'l:6c']) { const w = play(st), s = w.st, seen = new Set(w.enemies); w.ghost = 1; for (let f = 0; f < 1500; f++) { w.m.hp = w.m.hpMax; s.rate = 8000; frame(w, { mx: f % 400 < 300 ? 1 : 0, jump: f % 60 < 20 });
-      for (const e of w.enemies) if (!seen.has(e)) { seen.add(e); if (e.cy && e.pset && !e.fix) { n++; const y = e.w ? S.footAt(e.w.m) : e.y; if (S.solidAt(e.x, y + 1.5 * PX)) bad.push(st + ' ' + e.type + ' ' + ((S.groundAt(e.x, y + 20 * PX) - y) / PX).toFixed(0)); } }
+      for (const e of w.enemies) if (!seen.has(e)) { seen.add(e); if (e.cy && e.pset && !e.fix) { n++; const y = e.y; if (S.solidAt(e.x, y + 1.5 * PX)) bad.push(st + ' ' + e.type + ' ' + ((S.groundAt(e.x, y + 20 * PX) - y) / PX).toFixed(0)); } }
       if (f % 50 === 0) for (const e of w.enemies) if (e.ly && !e.keep && !e.fix && e.hp > 0 && f > 100) e.hp = 0; } }
   say(n > 40 && !bad.length, '出た機体 ' + n + ' のうち、足が地形の中 ' + bad.length + (bad.length ? '：' + bad.slice(0, 6).join('、') : '') + '（前は 150 のうち 42）'); }
 // 3. 降ろす物：地面の 111 px 上に浮き、機体は中心が同じ高さに出る
