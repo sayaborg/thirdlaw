@@ -9,3 +9,8 @@ const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) proce
   const lo = R.filter(q => q[0] < 1), hi = R.filter(q => q[0] >= 1.1), o = w.loose.find(q => q.pic === 'l2spark'), F = S.gameUnits('l2').vpf;
   say(lo.every(q => !q[1]) && hi.length > 50 && hi.every(q => q[1] >= 4 && q[1] <= 7), '火花：流れが 1 px/拍 未満なら 0、こえると ' + Math.min(...hi.map(q => q[1])) + '〜' + Math.max(...hi.map(q => q[1])) + ' 個');
   say(o && Math.abs((w.air.vy - o.vy) / F) < 0.01, '火花は空気と同じ速さで流れる（下へ ' + (-o.vy / F).toFixed(2) + ' px/拍、流れ ' + s.airV.toFixed(2) + '）'); }
+// 任務 7：下へ引く段が進むごとに空が赤く燃える（$06037218〜・$060372CC〜 → $0602FFAC。プ＋実。試作 529）
+{ const w = play('l2:7', { enter: false }), s = w.st, R = []; w.ghost = 1; frame(w, {}); s.clk0 -= 60 * 61; let was = null;
+  for (let f = 0; f < 600 * 15 + 170 && !w.over; f++) { w.m.hp = w.m.hpMax; frame(w, {}); const t = [s.pull, ...(s.burn || [])].join(); if (t !== was) { R.push([s.pull, ...(s.burn || [])]); was = t; } }
+  const at = n => (R.filter(q => q[0] === n).pop() || []).slice(1).join('・');
+  say(at(1) === '8・0' && at(4) === '32・8' && at(9) === '72・16' && at(15) === '120・24' && at(16) === '120・24' && at(17) === '136・32', '空の赤 [奥・物]：段 1 ' + at(1) + '、段 4 ' + at(4) + '、段 9 ' + at(9) + '、段 15 ' + at(15) + '、段 16 ' + at(16) + '（替えない）、段 17 ' + at(17)); }
