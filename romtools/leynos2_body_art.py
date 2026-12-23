@@ -4,6 +4,8 @@
   歩く時の脚は 40×40 の 1 枚なので、立った姿（脚が 32×32 の 2 枚）になるまで進めてから取る。状態は l2_body<番号>_b.st（番号は sim.js の L2BODY）。
   部品の左上（上半身の左上から。倍率 1 の画面で、8 機とも同じ。実）：奥の脚 (9, 14)、腰 (9, 15)、手前の脚 (4, 16)、武器を構えた腕 (10, 10)、武器は腕から (−6, 2)。
   盾を構えると、奥の腕（24×16。$96E0）が前へ伸びて盾の板（24×40。枠 3 の置き場）を持ち、手前の腕は 12 px 後ろへ引く：奥の腕 (21, 6)、板 (29, 2)。
+  機体に付く物（試作 527。検証 480.3、道具 scratch/verify/l2backpart.py。実）：機体 3 の背中の砲（S-COBRA の砲と同じ絵を左右に返す。上半身から (−7, 4)）と、機体 7 の腕の拳（(14, 18)）。
+    拳の色の組 $2270 は手元のどの状態でも黒いまま（61 個を見た）なので、体と同じ組 $2280 で読む【案】。
 武器：56×24 の 1 枚が枠ごとに $A020 ＋ $2000 × 枠、色の組は $20C0 ＋ $10 × 枠（実）。種類は武器の行の 1 バイト目。
   散弾・ミサイル・盾・SCREEN・PUNCH・G-SONIC・S-COBRA は、手に持つ絵が無い（この置き場に、武器の絵ではない物が入っている）。"""
 import json, os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -12,12 +14,15 @@ from saturn_emu import Sat
 from leynos2_vdp1 import parse, cmds, tex
 from leynos2_pack import PACKS, SLOTS, SAVE
 ROOT = os.path.dirname(HERE); OUT = os.path.join(ROOT, 'assets/original/sprites/leynos2/body/'); os.makedirs(OUT, exist_ok=True)
+WEAR = {3: (0x24480, None, True), 7: (0x76A80, 0x2280, False)}   # 機体の番号: (絵, 読む色の組（None は命令のまま）, 左右を返すか)
 PART = {0x8760: 'legf', 0x8B60: 'waist', 0x8020: 'chest', 0x8FE0: 'legn', 0x93E0: 'arm'}
 e = Sat(); e.run(2)
 for n in range(8):
     e.load(open(SAVE + 'l2_body%d_b.st' % n, 'rb').read()); e.run(360); v1, _, cr = parse(e.save())
     got = {PART[c['src']]: c for c in cmds(v1) if c['cmd'] <= 2 and c['src'] in PART}; assert len(got) == 5 and got['legf']['w'] == 32, (n, sorted(got))
     for k, c in got.items(): Image.fromarray(tex(v1, cr, c)).save(OUT + 'b%d_%s.png' % (n, k))
+    if n in WEAR:
+        s, pal, mir = WEAR[n]; c = next(c for c in cmds(v1) if c['cmd'] <= 2 and c['src'] == s); q = Image.fromarray(tex(v1, cr, {**c, 'colr': pal or c['colr']})); (q.transpose(Image.FLIP_LEFT_RIGHT) if mir else q).save(OUT + 'b%d_wear.png' % n)
     e.run(20, ['R']); v1, _, cr = parse(e.save()); got = {c['src']: c for c in cmds(v1) if c['cmd'] <= 2}   # 盾を構える（枠 3 の SHIELD）
     for a, k in ((0x96E0, 'b%d_armf' % n), (0x10020, 'plate')): Image.fromarray(tex(v1, cr, got[a])).save(OUT + k + '.png')
 rows = json.load(open(os.path.join(ROOT, 'assets/original/romdata/leynos2/weapon_rows.json')))
