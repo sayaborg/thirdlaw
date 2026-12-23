@@ -117,7 +117,8 @@ def jet(e):
 def silo(e):
     """場面 7 の終わりのシャトル（試作 501。$82:E431〜E5CB・$84:D8EB）。st_sc07_silo から右へ進めて打ち上げを見る。
     siloup：噴射の柱。面の駒を 1 f に 1 つ（$28 の数え 15〜0）替えて、下へ 8 px ずつ流す。16 f で始めに戻り、絵は縦 120 px のくり返し。画面の、ほかの絵がかぶらない行 20〜150 から、くり返しの同じ行で一番多い色を取る。
-    silopuff：下からわく煙（語は表 $83:8A70 の始めの 1 つに 0x0E00 を足した物。動く間も替わらない。32×32 px）。"""
+    silopuff：下からわく煙（語は表 $83:8A70 の始めの 1 つに 0x0E00 を足した物。動く間も替わらない。32×32 px）。
+    silofrost：機体から下がる白い煙（語の表 $83:8B5F、12 個）。"""
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc07_silo.bin'), 'rb').read()); rd = lambda a: struct.unpack_from('<h', e.ram()[0x7E0000], a)[0]; F = []; P = None
     for f in range(1130):
         e.data.memory.assign(0x7E14D4, '<u2', 400); e.step((['A'] if f % 16 < 3 else []) if rd(0x1B7A) else ['RIGHT'])
@@ -131,6 +132,7 @@ def silo(e):
             c = Counter(tuple(map(int, im[y, x])) for im, s in zip(crop, S) for y in range((q + s) % per, N, per)).most_common(1)[0][0]
             if min(c) > 100: g.putpixel((x, q), (*c, 255))   # 柱は灰と白だけ
     strip('siloup', [g]); rom = open(ROM['v'], 'rb').read(); strip('silopuff', [one(P, struct.unpack_from('<H', rom, 0x18A70)[0] | 0x0E00, 4)])
+    strip('silofrost', [one(P, v) for v in struct.unpack_from('<12H', rom, 0x18B5F)])
 
 def own(e):
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_k46.bin'), 'rb').read()); cg = parse2(e.save())['cg']; [punch(e, lv, cg) for lv in (1, 2, 3)]
