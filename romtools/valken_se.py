@@ -17,15 +17,18 @@ m.assign(0x7E0124,'|u1',1)
 for i in range(400): clear(); e.step(); e.em.get_audio()
 base=e.save()
 rate=int(e.em.get_audio_rate())
-for n in [int(v,16) for v in sys.argv[3:]] or range(0x80):
+# 番号の頭に q を付けると、2 つ目の行列（書く位置 $012B、中身 $012F〜$013E。$85:F94D が入れる）に書く
+for v in sys.argv[3:] or ['%02x'%i for i in range(0x80)]:
+    Q=v[0]=='q'; v,_,N=v.partition(':'); n=int(v.lstrip('q'),16); N=int(N or 180)   # 番号:f で録る長さ（ふつうは 180 f）
+    W,A,Z=(0x12B,0x12F,0x13F) if Q else (0x100,0x104,0x114)
     e.load(base)
     for i in range(30): clear(); e.step(); e.em.get_audio()
-    r=e.ram()[0x7e0000]; x=r[0x100]|r[0x101]<<8; x+=1
-    if x==0x114: x=0x104
-    m.assign(0x7E0000+x,'|u1',n); m.assign(0x7E0100,'|u1',x&255); m.assign(0x7E0101,'|u1',x>>8)
+    r=e.ram()[0x7e0000]; x=r[W]|r[W+1]<<8; x+=1
+    if x==Z: x=A
+    m.assign(0x7E0000+x,'|u1',n); m.assign(0x7E0000+W,'|u1',x&255); m.assign(0x7E0001+W,'|u1',x>>8)
     buf=[]
-    for i in range(180): clear(); e.step(); buf.append(e.em.get_audio())
+    for i in range(N): clear(); e.step(); buf.append(e.em.get_audio())
     a=np.concatenate(buf).astype(np.int16)
     rms=int(np.sqrt((a.astype(float)**2).mean()))
-    print(hex(n),rms,end='; ',flush=True)
-    with wave.open(f'{OUT}/se{n:02x}.wav','wb') as w: w.setnchannels(2);w.setsampwidth(2);w.setframerate(rate);w.writeframes(a.tobytes())
+    print(v,rms,end='; ',flush=True)
+    with wave.open(f'{OUT}/se{v}.wav','wb') as w: w.setnchannels(2);w.setsampwidth(2);w.setframerate(rate);w.writeframes(a.tobytes())
