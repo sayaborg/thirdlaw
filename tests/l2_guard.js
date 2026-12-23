@@ -1,5 +1,5 @@
 // レイノス2 の PUNCH と SCREEN（検証 299.2・299.3。試作 410）
-const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.PXM;
+const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.gameUnits('l2').px;
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + s); };
 const mk = nm => { const w = play('l2:1'), m = w.m, s = w.st; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.act = []; w.enemies.length = 0; m.wv = S.l2Arms([].concat(nm)); for (let i = 0; i < 200; i++) frame(w, {}); return { w, m, s }; };
 const A = m => ({ aimX: m.x + 100 * m.facing, aimY: m.y + 60 });

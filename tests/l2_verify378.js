@@ -1,6 +1,6 @@
 // レイノス2 の砲 R19 と小さい敵 R14 の撃つ回り（検証 378。試作 401）
 const S = require('../src/sim.js'), VS = require('../src/vscene.js'), { play, frame, put } = require('./world.js'); let ng = 0; const say = (ok, t) => { console.log(t + (ok ? '' : '　NG')); if (!ok) ng++; };
-const T = VS.kit.l2t, P = S.PXM;
+const T = VS.kit.l2t, P = S.gameUnits('l2').px;
 const near = (stage, h, par, gl, dx) => { const w = play(stage, { enter: false }), s = w.st; w.ghost = 1; T.l2free(s, 1); s.gl = gl; const o = s.d.l2.sp.find(q => q[7] === h), t = s.todo.find(q => q.o === o); s.todo.forEach(q => { if (q !== t) q.done = 1; }); t.o = o.slice(); t.o[8] = par; put(w, s.X(o[0] + dx), s.Y(o[1])); VS.cam(w, true);
   const mx = w.m.x, my = w.m.y; let e = null, i = 0; const step = () => { frame(w, {}); w.m.hp = w.m.hpMax; w.m.x = mx; w.m.y = my; w.m.vx = w.m.vy = 0; i++; e = e || s.act.find(q => q.h === h); if (e) e.hp = e.hp0; return e; }; return { w, s, step }; };
 { const got = []; for (const [par, len, every, want] of [[1, 60, 7, 9], [3, 40, 10, 5], [4, 20, 10, 3]]) { const gl = par === 1 ? 1 : 2, { w, step } = near('l2:6', 'r19', par, gl, -150); let t0 = null, hits = [], i = 0; for (; i < 900; i++) { const old = new Set(w.shots), e = step(); if (!e) continue; if (t0 === null) t0 = i; if (w.shots.some(b => !b.own && !old.has(b) && !b.cp)) hits.push(i - t0); }

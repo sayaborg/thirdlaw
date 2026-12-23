@@ -6,7 +6,7 @@
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
 const { play } = require('./world.js');
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
-const U = 1 / S.PXM, N = 1800, { R12 } = VS.kit.l2t;
+const U = 1 / S.gameUnits('l2').px, N = 1800, { R12 } = VS.kit.l2t;
 const want = { 0: ['walk', 'dash', 'rise', 'thrust', 'land'], 1: ['walk', 'dash', 'stop', 'burst', 'crouch', 'rise', 'land'], 2: ['dash', 'rise'], 3: ['walk', 'dash', 'slide'], 4: ['walk', 'dash', 'thrust'] };
 for (const r of [0, 1, 2, 3, 4]) {
   const w = play('l2:3', { enter: false }), s = w.st; w.ghost = 1; s.round = r; let e = null, body = 0, vmax = 0, bad = 0, px = 0, msl = [], seen = new Set(); const ph = {}, gaps = [], runs = { crouch: new Set(), land: new Set() }; let cur = null, run = 0;
@@ -36,7 +36,7 @@ for (const r of [0, 1, 2, 3, 4]) {
   let g3 = -1, n3 = -1;   // 3 つ目の区間：離れて撃った拍から近くに寄せ、近くの段に入るまでの拍（検証 222.3・254：銃の数えが 0 になるまで近さを見ない）
   const feet0 = w.m.y - Math.min(...w.m.feet.map(f => f.y));   // 自機の位置（胴）の、足もとからの高さ。計画の位置は足もとなので、足もとをそろえて置く
   for (let i = 0; i < (g3 < 0 ? N1 + 3000 : g3 + 1500) && n3 < 0; i++) { const m = w.m;   // 撃ってから近くの段までは、選ぶ段の巡り合わせ（着地・立つ段の長さ）で変わるので長めに待つ
-    if (e && e.plan) { const p = e.plan, d = p.x + (i < N1 || g3 >= 0 ? 16 : 200) * S.PXM - m.x; m.x += d; for (const f of m.feet) f.x += d; m.vx = 0; if (i < N1 || g3 >= 0) { const dy = p.y + feet0 - m.y; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = 0; } }
+    if (e && e.plan) { const p = e.plan, d = p.x + (i < N1 || g3 >= 0 ? 16 : 200) * S.gameUnits('l2').px - m.x; m.x += d; for (const f of m.feet) f.x += d; m.vx = 0; if (i < N1 || g3 >= 0) { const dy = p.y + feet0 - m.y; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = 0; } }
     for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x - 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
     m.hp = m.hpMax; if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (e && e.plan) { if (e.plan.ph === 'near' && n0 < 0) { n0 = i; if (nf < 0) nf = i; } if (e.plan.ph !== 'near') n0 = -1; }
     for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (q.rec === '06039204') { hit.push(i); if (n0 >= 0) hk.add(i - n0); } if (q.rec === '060391F0') { gun.push(i); if (i >= N1 + 2400 && g3 < 0) g3 = i; } }
@@ -51,7 +51,7 @@ for (const r of [0, 1, 2, 3, 4]) {
 //  原作の道具 l2duel3strike.py と同じく、滑る間は自機を相手の進む側 50 px へ運び、ほかは 200 px 離す
 { const w = play('l2:3', { enter: false }), s = w.st; w.ghost = 1; s.round = 2; let e = null, cur = null; const ent = [];
   for (let i = 0; i < 6000; i++) { const m = w.m;
-    if (e && e.plan) { const q = e.plan, d = e.x + (q.ph === 'dash' ? q.wd * 50 : 200) * S.PXM - m.x, dy = e.y - m.y; m.x += d; m.y += dy; for (const f of m.feet) { f.x += d; f.y += dy; } m.vx = 0; m.vy = 0; }
+    if (e && e.plan) { const q = e.plan, d = e.x + (q.ph === 'dash' ? q.wd * 50 : 200) * S.gameUnits('l2').px - m.x, dy = e.y - m.y; m.x += d; m.y += dy; for (const f of m.feet) { f.x += d; f.y += dy; } m.vx = 0; m.vy = 0; }
     for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x - 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
     m.hp = m.hpMax; if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } w.shots = w.shots.filter(o => o.own);
     const q = e && e.plan; if (!q) continue;
@@ -70,7 +70,7 @@ for (const r of [3, 4]) { const w = play('l2:3', { enter: false }), s = w.st; w.
     if (t0 >= 0 && e.plan.flee && flee < 0) flee = i;
     if (t0 >= 0 && w.shots.some(q => !q.own && !q.dn)) shot++; for (const q of w.shots) q.dn = 1;
     if (t0 >= 0 && s.round > r) t1 = i; }
-  const up = e ? (e.plan.y - y0) / S.PXM : 0, left = e && s.act.includes(e);
+  const up = e ? (e.plan.y - y0) / S.gameUnits('l2').px : 0, left = e && s.act.includes(e);
   say(t1 > 0 && !shot && (r === 3 ? flee >= t0 && up > 400 && !left : left && t1 - t0 >= 258 && t1 - t0 < 400),
     (r + 1) + ' 人目を倒した：次の試合まで ' + (t1 - t0) + ' 拍' + (r === 3 ? '（逃げ始め ' + (flee - t0) + ' 拍後、上へ ' + up.toFixed(0) + ' px、消えた ' + !left + '。原作 逃げ始めから 194 f で消える）' : '（残骸が残る ' + left + '。原作 262 f）') + '、倒れたあとの弾 ' + shot); }
 // 立つ段で撃たれると跳ぶ（検証 211・210。〔試作 339〕）：1・4・5 人目は立つ段の間に撃たれた反応の数え（e.r4）が残っていれば構え（跳ぶ）へ。3 人目の行は持たない
@@ -85,7 +85,7 @@ for (const [gl, T, want] of [[1, 120, 3], [3, 240, 6], [5, 480, 11]]) { const w 
     if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (!e || !e.hov) continue; t = e.hov.n + (e.hov.out ? T : 0) + (up.length > T && !e.hov.out ? 2 * T : 0); up.push(e.hov.up);
     const n = w.shots.filter(q => q.rec === '06039268' && !seen.has(q)); n.forEach(q => seen.add(q)); if (n.length) shots.push([up.length - T, n.length]); }
   const f = shots.map(q => q[0]); say(f.length === want && shots.every(q => q[1] === 2) && f.slice(1).every((v, k) => v - f[k] === 43) && Math.min(...up) === 29 && Math.max(...up) === 53, '4 人目の浮く砲（難しさ ' + gl + '）：' + T + ' f 出ている間に 2 発 × ' + f.length + ' 回（原作 ' + want + '）、出てから ' + f[0] + ' f 目に始まり 43 f おき、高さ ' + Math.min(...up) + '〜' + Math.max(...up) + ' px'); }
-{ const w = play('l2:3', { enter: false }), s = w.st, P = S.PXM; w.ghost = 1; s.round = 3; let e = null, b = null, x0, v0, dx, n = -1, land = -1, fire = 0, wide = 0, amax = 0, h0 = 0, lost = 0;
+{ const w = play('l2:3', { enter: false }), s = w.st, P = S.gameUnits('l2').px; w.ghost = 1; s.round = 3; let e = null, b = null, x0, v0, dx, n = -1, land = -1, fire = 0, wide = 0, amax = 0, h0 = 0, lost = 0;
   for (let i = 0; i < 6000 && !(land >= 0 && i > land + 120); i++) { const m = w.m; for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x - 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); } m.hp = m.hpMax; w.shots = [];
     if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (!e || !e.plan) continue; if (n < 0 && !e.toss) { e.plan.vx = 0; if (e.gc) e.gc[0].k = -1000; e.arm = 0; e.toss = 'up'; } amax = Math.max(amax, e.arm);
     const q = w.enemies.find(o => o.h === 'd4t'); if (q && !b) { b = q; n = i; x0 = q.x; v0 = q.vx; dx = Math.abs(m.x - e.x) / P; h0 = m.hp; } if (b && land < 0 && !w.enemies.includes(b)) { land = i; wide = 0; }

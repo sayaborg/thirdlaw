@@ -1,5 +1,5 @@
 // レイノス2 のレーザー・機体の力・耐久の自然な戻り（検証 296.4・297.1・297.2。試作 345）と、レイノスの自然な戻り
-const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.PXM;
+const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.gameUnits('l2').px;
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + s); };
 const mk = (nm, stage = 'l2:1') => { const w = play(stage), m = w.m, s = w.st; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.act = []; w.enemies.length = 0; m.wv = S.l2Arms([].concat(nm)); for (let i = 0; i < 90; i++) frame(w, {}); return { w, m, s }; };
 const put = (w, x, y) => { const e = { type: 'l2fly', ext: 1, h: 'x', par: 0, hp: 9999, hp0: 9999, hb: S.pxBoxes([10 * PX, 10 * PX], 1), x, y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0 }; w.enemies.push(e); return e; };

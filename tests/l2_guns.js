@@ -1,6 +1,6 @@
 // レイノス2 の味方の銃（試作 366。検証 334 章。プ＋実）：1 つの決まり allyGun と行 AGUN。始めの艦の砲台 R33 と、部隊の味方 R28
 const S = require('../src/sim.js'), VS = require('../src/vscene.js'); require('../src/l2scene.js');
-const { play, frame, fell } = require('./world.js'), T = VS.kit.l2t, PX = S.PXM;
+const { play, frame, fell } = require('./world.js'), T = VS.kit.l2t, PX = S.gameUnits('l2').px;
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: m.x + 10, aimY: m.y }); m.hp = m.hpMax; fell(w, 'r16'); if (f) f(i); } };
 const foeAt = (s, x, y) => { const e = { type: 'l2fly', ext: 1, hb: S.pxBoxes([8 * PX, 8 * PX], 1), x, y, hp: 1e9, hp0: 1e9, age: 0, k7: 100, h: 'gen3b', still: 1 }; s.act.push(e); return e; };
@@ -50,7 +50,7 @@ for (const [n, h, near, out, name] of [[6, 'r16', 120, 280, '大きい敵 R16'],
   run(w, 900, () => { const e = s.act.find(q => q.h === 'r18'); if (e) put(w, e.x + 60 * PX, e.y); shotsOf(w, '06039330', q => { if (q.vx < 0) L++; else R++; }); });
   say(L >= 5 && R === 0, '任務 6 の 11 機：自機が右にいても左へ ' + L + ' 発、右へ ' + R + ' 発'); }
 { // R11（検証 428。試作 467）：行 A の遠い時は自機を通りすぎて反対側 176±16 px で終わる。部品 110 が撃つ高さは部品から 50 px 上まで。110・111 のねらいは撃っている間だけ書きかわる
-  const P = S.PXM, set = dx => { const w = play('l2:1', { enter: false }), s = w.st, m = w.m; w.ghost = 1; VS.kit.l2t.l2free(s); s.todo.forEach(t => { t.done = 1; }); const b = { type: 'l2fly', ext: 1, h: 'r11', par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([22 * P, 14 * P], 1), x: m.x - dx * P, y: m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, big: 1 }; s.act.push(b); w.enemies.push(b); return { w, m, b }; };
+  const P = S.gameUnits('l2').px, set = dx => { const w = play('l2:1', { enter: false }), s = w.st, m = w.m; w.ghost = 1; VS.kit.l2t.l2free(s); s.todo.forEach(t => { t.done = 1; }); const b = { type: 'l2fly', ext: 1, h: 'r11', par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([22 * P, 14 * P], 1), x: m.x - dx * P, y: m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, big: 1 }; s.act.push(b); w.enemies.push(b); return { w, m, b }; };
   const end = [560, -560].map(dx => { const { w, m, b } = set(dx); for (let f = 0; f < 400; f++) { frame(w, {}); if (b.st && b.st.k === 'stop') return Math.round((m.x - b.x) / P * Math.sign(dx)); } return null; });
   const hit = [120, 60, -40, -60].map(dy => { const { w, m, b } = set(-300); frame(w, {}); const p = b.parts[1]; let n = 0, lead = null, a0 = 0; for (let f = 0; f < 420; f++) { m.x = p.x + 300 * b.face * P; m.y = p.y - dy * P; m.vx = m.vy = 0; const c = b.gc[1].k; frame(w, {}); if (lead === null && b.gc[1].k > 22) lead = Math.round(a0); a0 = p.arm; if (b.gc[1].k > 22) n++; } return [n > 0, lead]; });
   say(end.every(v => v <= -160 && v >= -192) && hit.map(q => +q[0]).join('') === '1110' && hit.slice(0, 3).every(q => q[1] === 0), 'R11：遠い時の行 A は反対側 ' + end.join('・') + ' px で終わる（原作 −172）、110 が撃つのは自機が部品の 120・60 px 下と 40 px 上（60 px 上では撃たない）：' + hit.map(q => +q[0]).join('・') + '、撃ち始めの砲の向き ' + hit.slice(0, 3).map(q => q[1]).join('・') + '（前のねらい 0 のまま）'); }

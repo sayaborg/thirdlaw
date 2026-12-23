@@ -9,14 +9,14 @@ for (const [n, h, name] of [[26, 'r14', 'R14'], [24, 'r3', 'R3']]) {
   const w = play(VS.id(n)), s = w.st; w.ghost = 1; let e = null, t = 0;
   for (let k = 0; k < 400 && !e; k++) { const o = (s.d.l2.sp || []).concat(s.d.l2.en || []).find(q => q[7] === h); run(w, 30); e = s.act.find(q => q.h === h && q.hp > 0); if (!e && o && k === 0) { w.m.x = s.X(o[0] - 150); } }
   if (!e) { say(false, name + '：出なかった'); continue; }
-  e.hp = e.hp0 = 1e9; const U = 1 / S.PXM; let vmax = 0, dmax = 0, far = 0, near = 1e9, stops = [], st = 0, px = e.x, pvx = null;
+  e.hp = e.hp0 = 1e9; const U = 1 / S.gameUnits('l2').px; let vmax = 0, dmax = 0, far = 0, near = 1e9, stops = [], st = 0, px = e.x, pvx = null;
   run(w, 1200, () => { const vx = (e.x - px) * U; px = e.x; vmax = Math.max(vmax, Math.abs(vx)); if (pvx !== null) dmax = Math.max(dmax, Math.abs(vx - pvx)); pvx = vx; const d = Math.abs(e.x - w.m.x) * U; far = Math.max(far, d); near = Math.min(near, d);
     if (e.mv === 'stop') st++; else if (st) { stops.push(st); st = 0; } });
   if (name === 'R14') say(vmax <= 3 + 1e-9 && vmax > 2.5 && dmax <= 2 / 16 + 1e-9, name + '：20 秒で横の速さの最大 ' + vmax.toFixed(2) + ' px／f（原作 3）、1 f の変化の最大 ' + dmax.toFixed(3) + '（原作 2/16）、自機からの横 ' + near.toFixed(0) + '〜' + far.toFixed(0) + ' px');
   else say(vmax <= 8 + 1e-9 && stops.length > 0 && stops.every(v => v >= 60 && v <= 240), name + '：20 秒で横の速さの最大 ' + vmax.toFixed(2) + ' px／f（原作 8 まで）、止まった長さ ' + stops.join('・') + ' f（原作 60〜240）、自機からの横 ' + near.toFixed(0) + '〜' + far.toFixed(0) + ' px');
 }
 // 艇の目標の高さと爆弾の数え（検証 373.2。実。試作 394）：止まる段が終わるたびに −64〜＋63 px 選び直し、範囲は置き場の高さから上へ 320 px。緑は横に動いている間だけ爆弾の数えが進む
-for (const [n, h, name] of [[24, 'r3', '灰の艇'], [24, 'r4', '緑の艇']]) { const w = play(VS.id(n)), s = w.st, U = 1 / S.PXM; w.ghost = 1; let e = null;
+for (const [n, h, name] of [[24, 'r3', '灰の艇'], [24, 'r4', '緑の艇']]) { const w = play(VS.id(n)), s = w.st, U = 1 / S.gameUnits('l2').px; w.ghost = 1; let e = null;
   const o = (s.d.l2.sp || []).concat(s.d.l2.en || []).find(q => q[7] === h); if (o) w.m.x = s.X(o[0] - 150); for (let k = 0; k < 100 && !e; k++) { run(w, 5); e = s.act.find(q => q.h === h && q.hp > 0); }
   if (!e) { say(false, name + '：出なかった'); continue; }
   e.hp = e.hp0 = 1e9; run(w, 2); const d = [], hs = []; let hy = e.hy, mv = e.mv, odd = 0, go = 0, still = 0, nb = e.nb;
@@ -33,7 +33,7 @@ for (const [n, h, name] of [[24, 'r3', '灰の艇'], [24, 'r4', '緑の艇']]) {
   if (!e || e.duel !== 1) say(false, '試合の 2 人目が出なかった');
   else { e.hp = e.hp0 = 1e9; e.arm = 0; Object.assign(e.plan, { ph: 'burst', t: 60 }); const pts = [];   // 撃つ組を始めさせる（足の段 burst 60 拍。〔試作 340〕前は操縦者の e.ph）
     const m = w.m; let bad = 0;
-    run(w, 70, () => { for (const b of w.shots) if (!b.own && !b.seen) { b.seen = 1; const f = e.plan.face, th = -e.arm / 1024 * 2 * Math.PI, c = Math.cos(th), sn = Math.sin(th), ox = (b.x - e.x) / S.PXM * f, oy = (b.y - e.y) / S.PXM - 35;   // 腕の付け根（足もとの 35 px 上。検証 441.2）から
+    run(w, 70, () => { for (const b of w.shots) if (!b.own && !b.seen) { b.seen = 1; const f = e.plan.face, th = -e.arm / 1024 * 2 * Math.PI, c = Math.cos(th), sn = Math.sin(th), ox = (b.x - e.x) / S.gameUnits('l2').px * f, oy = (b.y - e.y) / S.gameUnits('l2').px - 35;   // 腕の付け根（足もとの 35 px 上。検証 441.2）から
       const u = ox * c + oy * sn, v = ox * sn - oy * c; pts.push([u, v]); const da = Math.abs(Math.atan2(b.vy, b.vx * f) - th); if (da > 0.05) bad++; } });
     const U = pts.map(p => p[0]), V = pts.map(p => p[1]), r = pts.length >= 30 && Math.min(...U) >= -12.5 && Math.max(...U) <= 19.5 && Math.min(...V) >= 6.5 && Math.max(...V) <= 14.5 && bad === 0;
     say(r, '試合の 2 人目：' + pts.length + ' 発、出る所 前 ' + Math.min(...U).toFixed(1) + '〜' + Math.max(...U).toFixed(1) + ' px・腕の下 ' + Math.min(...V).toFixed(1) + '〜' + Math.max(...V).toFixed(1) + ' px（原作 −12〜＋19・＋7〜＋14）、向きが腕と違う弾 ' + bad); } }

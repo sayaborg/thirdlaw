@@ -1,5 +1,5 @@
 // レイノス2 の誘導弾・続く爆発・武器ごとの画面の倍率（検証 296・297.3。試作 344）を、遊びと同じ道（面 l2:1・l2:7 の世界）で確かめる
-const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.PXM, VPF = PX * 60;
+const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.gameUnits('l2').px, VPF = PX * 60;
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + s); };
 // 敵のいない任務の世界に、選んだ武器 1 つを持って立つ
 const mk = (nm, stage = 'l2:1') => { const w = play(stage), m = w.m, s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.act = []; w.enemies.length = 0; m.wv = S.l2Arms([].concat(nm)); for (let i = 0; i < 90; i++) frame(w, {}); w.shots.length = 0; return { w, m, s }; };
