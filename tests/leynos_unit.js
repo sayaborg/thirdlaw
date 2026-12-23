@@ -47,6 +47,12 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
 { const w = play('l:4a'), s = w.st, seen = new Set(), at = []; w.ghost = 1;
   for (let f = 0; f < 400; f++) { frame(w, {}); calm(w, s); for (const e of w.enemies) if (e.ally && !seen.has(e)) { seen.add(e); at.push(s.f); } }
   say(at.join() === '128,240', '4a の味方 2 機が出る f：' + at.join('・') + '（原作 128・240）'); }
+// 4a の落ちる動き（ly4afall.py。試作 522）：シャトルから押し出し終わった時に始まり、4.084 px／f まで速くなる。景色はその分だけ上へ流れる
+{ const w = play('l:4a'), s = w.st, at = {}; w.ghost = 1; let n = 0, v = 0, y = 0;
+  for (let f = 0; f < 700 && n < 200; f++) { frame(w, {}); calm(w, s); if (s.sink) { n++; if (n === 100) v = s.sink; if (n === 101) v = s.sink - v; y = s.f; } }
+  say(Math.abs(v - 4.084) < .01 && y - 200 > 380 && y - 200 < 392, '4a の落ちる速さ ' + v.toFixed(3) + ' px／f（原作 4.084）、始まる f ' + (y - 200) + '（原作 384）、200 f で深さ ' + s.sink.toFixed(0)); }
+// 始まりの高さ（lyzgstart.py。試作 522）：無重力の 7a・8a は地図の (160, 296)・(160, 280)
+{ const q = ['7a', '8a'].map(k => { const w = play('l:' + k), s = w.st; for (let f = 0; f < 60; f++) { calm(w, s); frame(w, {}); } return Math.round(s.my(w.m.y)); }); say(q.join() === '296,280', '7a・8a の始まりの高さ：' + q.join('・') + '（原作 296・280）'); }
 // 4b の据えつけの砲 2 種（見直し 87）：自機が横 90 px にいる間、300 f に 9 発ずつ撃つ（拍子の表 $5758 と $64C6）。全部の面を回す shooters.js は、4b の砲の前まで行き着かない
 { const n = ['turC', 'turD'].map(k => { const w = play('l:4b', { enter: false }), s = w.st; w.ghost = 1; let e = null, x = 200, c = 0; const seen = new Set();
   for (let f = 0; f < 300 && !e; f++) { calm(w, s); put(w, s.X(x += 8), s.Y(500)); frame(w, {}); e = w.enemies.find(q => q.kind === k); }

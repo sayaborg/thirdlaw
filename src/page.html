@@ -438,7 +438,7 @@ const ART = /*ART*/;
     for (const p of ps) cut(f, p); f.globalCompositeOperation = 'source-in'; f.drawImage(mapCv, 0, 0); front = { cv: frontCv, at }; }
   // 地図の絵 1 枚を地図の (0, 0) から置く。地図の下の外が見える面（レイノス。leynos1.js の CAMB）は、一番下の 1 ますの段を続けて描く
   const mapPic = (c, q, X0, Y0, Y1) => { if (!q || !q.width) return; c.drawImage(q, -X0, -Y0); for (let y = q.height; y < Y1; y += 16) c.drawImage(q, 0, q.height - 16, q.width, 16, -X0, y - Y0, q.width, 16); };
-  function bgLS() { const im = IMG['lyfg_' + w.st.name], L = w.st.camL, T = w.st.camT; backdrop(L, T);
+  function bgLS() { const im = IMG['lyfg_' + w.st.name], L = w.st.camL, T = w.st.camT + (w.st.sink || 0) /* 落ちる場面 4a：景色だけが上へ流れる */; backdrop(L, T);
       // 地図の書きかえ：開いたまま（4b・6b の入口、6a の終わりの壁、7a の壁の栓）は面の係の openMap が s.patches に足す。面の状態の欄 anim は今だけの分（6a の滝、7b の噴射の炎。解析 34）
       const P = w.st.d.pats || {}; mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => mapPic(c, pic('lyfg_' + w.st.name), X0, Y0, Y1), Object.keys(w.st.anim || {}).filter(k => w.st.anim[k] && P[k]).map(k => P[k]));
       { const sa = w.st.strikeAt, io = sa && IMG.lyu_strike, q = sa && LS.art().lyu_strike; if (io && io.width && q) { g.save(); g.translate(Math.round((sa[0] - L) * Z), Math.round((sa[1] - T) * Z)); g.scale(-1, 1); g.drawImage(io, -q[0] * Z, -q[1] * Z, io.width * Z, io.height * Z); g.restore(); } }   // 6b：入口へ突っこむ味方の機体（絵は左向きなので左右を返す）
