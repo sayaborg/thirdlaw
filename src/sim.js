@@ -240,8 +240,8 @@ const closeD = (v, b, tau) => { const n = 16 * tau * tau * b; return v < 4 * tau
 function chasePad(m, tv, dp, foot, win) {
   if (!m) return { mx: Math.sign(tv[0]), my: G === 0 ? Math.sign(tv[1]) : 0, jump: false };
   const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(P, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => { const u = tv[i] + (dp ? k(dp[i], brake(i), i) : 0); return (win ? clamp(u, win[i][0], win[i][1]) : u) - vel[i]; });   // win：出してよい速さの範囲 [[横の下, 上], [縦の下, 上]]（chaseWay が渡す）
-  // 無重力で止める強さは、噴射の半分と見る（chaseWay と同じ）：残りの半分は、計画そのものの加速に付いていく分。全部で見ると、計画が動きを変えるたびに行き過ぎて揺れた（設計の見直し 93）
-  if (G === 0 || foot) { const [ex, ey] = err((d, b) => closeV(d, b / 2, 0)); return { mx: Math.sign(ex), my: G === 0 ? Math.sign(ey) : 0, jump: false }; }
+  // 止める強さは、無重力では噴射の半分と見る（chaseWay と同じ）：残りの半分は、計画そのものの加速に付いていく分。全部で見ると、計画が動きを変えるたびに行き過ぎて揺れた（設計の見直し 93）。地上の段（foot）は脚で止めるので、そのまま
+  if (G === 0 || foot) { const [ex, ey] = err((d, b) => closeV(d, G === 0 ? b / 2 : b, 0)); return { mx: Math.sign(ex), my: G === 0 ? Math.sign(ey) : 0, jump: false }; }
   const tau = chaseTau(P), e = err((d, b, i) => closeV(d, b, tau[i]));
   if (m.dbg.sup) return { mx: Math.sign(e[0]), my: 0, jump: e[1] + m.vy > legV(P) / 2 };
   const T = G0 * P.thrust, Hn = Math.min(Math.abs(e[0] / tau[0]), brakeAcc(P, 0, 1) / 2), U = clamp(G + e[1] / tau[1], 0, Math.sqrt(T * T - Hn * Hn)), hm = Math.min(U * Math.tan(P.boostLean), Math.sqrt(T * T - U * U));
