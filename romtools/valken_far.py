@@ -41,13 +41,14 @@ def sky_rows(count, n, least=40):
     return np.array([np.median(np.array(near(y)), axis=0) if y in rows else near(y)[0] for y in range(n)], np.uint8)
 
 def save(name, pic, sky, had=None):
-    """pic（色のある点）の後ろに、行ごとの空の色を塗って書く"""
+    """pic（色のある点）の後ろに、行ごとの空の色を塗って書く。黒い空は塗らず、透明のままにする：画面は黒の上に描くので見た目は同じで、奥の星（page.html の grainsPut）がそこにだけ見える（試作 547）"""
     if sky is None: Image.fromarray(pic).save(os.path.join(ROOT, 'bg', 'valken_far_%s.png' % name), optimize=True); print(name, pic.shape); return   # 空は別の絵（glow）
     out = np.repeat(sky[:, None], pic.shape[1], 1); m = pic[..., 3] > 0; out[m] = pic[m][:, :3]
     if had is not None:
         ok = np.flatnonzero(had)
         for y in np.flatnonzero(~had): out[y] = out[ok[np.argmin(abs(ok - y))]]   # 一度も見えなかった行は、いちばん近い見えた行
-    Image.fromarray(out).save(os.path.join(ROOT, 'bg', 'valken_far_%s.png' % name), optimize=True); print(name, out.shape)
+    al = np.where(m | out.any(-1), 255, 0).astype(np.uint8)
+    Image.fromarray(out if al.all() else np.dstack([out, al])).save(os.path.join(ROOT, 'bg', 'valken_far_%s.png' % name), optimize=True); print(name, out.shape)
 
 def load(e, state): e.load(open(os.path.join(ROOT, 'romdata', 'states', state + '.bin'), 'rb').read())
 def ram(e): return e.ram()[0x7E0000]
