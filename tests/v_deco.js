@@ -64,6 +64,10 @@ for (const [id, want] of [['v:0', 1], ['v:1', 1], ['v:7', 1], ['v:12', 1], ['l:3
 { const w = play('v:9', { enter: false }), s = w.st, L = []; w.ghost = 1; for (let f = 0; f < 1500 && !(s.kills === 3 && s.boss && !s.boss.rise); f++) { const old = new Set(w.loose); frame(w, { mx: 1 }); w.m.hp = w.m.hpMax; if (s.boss && s.kills < 3) s.boss.hp = 0;
     for (const o of w.loose) if (o.pic === 'v9snowup' && !old.has(o)) L.push([Math.round((o.x - s.boss.x) / PX), Math.round(s.my(o.y))].join('/')); }
   say(L.length === 4 && L.every(q => q === '64/208'), '場面 9 の最後の敵の雪：' + L.join(' ')); }
+// ステージ1 の始まり（試作 575。プ＋実）：自機を置く点は、艦が動き出して 35 f まで画面の横 222、そこから 1 f に 1 px で 80 へ。壁の切れはしは、2 度目に突き破った点から 4 f ごとに 1 つ、1 つも前へは飛ばない
+{ const w = play('v:0'), s = w.st, L = {}, seen = new Set(); let front = 0, n = 0; for (let f = 0; w.enter && w.enter.ride && f < 600; f++) { frame(w, {}); const r = w.enter.ride, t = r ? Math.round(r.t) : -1; if ([20, 34, 100, 200].includes(t)) L[t] = Math.round(s.mx(w.m.x) - s.camL);
+    for (const o of w.loose) if (o.pic === 'v0scrap' && !seen.has(o)) { seen.add(o); if (t >= 200 && t < 400) n++; if (o.vx > -2 * PX * 60 + 1e-6 || o.vx < -6 * PX * 60) front++; } }
+  say(L[20] === 222 && Math.abs(L[34] - 222) <= 1 && Math.abs(L[100] - 157) <= 2 && L[200] === 80 && n === 50 && !front, 'ステージ1 の始まり：自機の画面の横 ' + JSON.stringify(L) + '、壁の切れはし 200 f に ' + n + ' 個（後ろ向きでない物 ' + front + '）'); }
 // 場面 10 の走る物（$84:BFDA）：2288 px までと 3216 px からは土、間は湯気
 { const w = play('v:10', { enter: false }), s = w.st; w.ghost = 1; frame(w, {}); const o = s.todo.find(q => q.k === 0x5C), n = {}; at(w, 2450, 500); for (let f = 0; f < 700; f++) { at(w, Math.min(2450 + Math.max(0, f - 60) * 2, 3500), 500); frame(w, {}); const e = s.act.find(q => q.k === 0x5C); if (!e) continue; const x = s.mx(e.x), z = x < 0x8F0 ? 'a' : x < 0xC90 ? 'b' : 'c'; for (const q of w.loose) if (!q.seen5c && q.pic) { q.seen5c = 1; const k = z + (q.pic === 'silofrost' ? '湯気' : /dirt/.test(q.pic) ? '土' : ''); n[k] = (n[k] || 0) + 1; } }
   say(!!o && n['b湯気'] > 20 && !n['c湯気'] && (n['b土'] || 0) < 2 && n['c土'] > 5, '場面 10 の走る物：' + JSON.stringify(n)); }
