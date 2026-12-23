@@ -60,6 +60,7 @@ need leynosdata; echo "== レイノスの敵の弾と失敗の文（検証 146�
 need leynosdata; echo "== レイノスの光・横切る艦・浮く砲台（検証 313・314）"; node leynos_ray.js
 need leynosdata; echo "== レイノス 8c の 2 回目の相手と最後の相手、7b の噴射（検証 340〜342）"; node leynos_8c.js
 need leynosdata; echo "== レイノスのくじで出る物の、出る所（検証 351。試作 378）"; node leynos_lot.js
+need leynosdata; echo "== レイノス：6a の終わりの壁、左へ戻れなくなる所（検証 406。試作 442）"; node leynos_406.js
 need leynosdata vscenes; echo "== 物理の機体の出方（検証 352。試作 379）"; node suit_enter.js
 need leynosdata vscenes; echo "== 倒されずに消える物の、消える所と時間（検証 353。試作 380）"; node leave.js
 need leynosdata vscenes; echo "== レイノスの機体の種類の表（検証 354・355.4。試作 381）"; node leynos_unit.js
