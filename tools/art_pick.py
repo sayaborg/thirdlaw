@@ -57,7 +57,7 @@ PICK = {
     's3laserW': ('big', 's3_laser_warn', 'beam'),
     's3rocket': ('bg', 's3_missile_bg2', 'alpha'),              # 通路の大きなミサイル（遠景の面から）
     # ステージ3 の背景
-    's3brk': ('strip16', 's3brk'),   # 壊せる区画の、壊れたあとのます（romtools/valken_breaks.py。並びは breaks.json の pics）
+    **{'v%02dbrk' % n: ('strip16', 'v%02dbrk' % n) for n in (0, 2, 4, 7, 11)},   # 壊れると書きかわるますの絵（場面ごと。romtools/valken_breaks.py。並びは breaks.json の pics）
     's3outBg1': ('bgfull', 'scene2_bg1'), 's3outBg2': ('bgfull', 's3_out_bg2'),
     's3inBg1': ('bgfull', 'scene3_bg1'), 's3inBg2': ('bgfull', 's3_in_bg2'),
 }

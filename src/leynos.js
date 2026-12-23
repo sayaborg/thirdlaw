@@ -398,7 +398,7 @@ const LS = (function () {
   // 追う弾（原作 $6846。4c の番人）：操縦の種類 3（自機の側へ）で動く物体。無重力の加速 0.03 で自機を追う。威力 3。地形か自機に当たると消える
   const homing = (w, s, x, y, up) => zg(w, s, { type: 'lyhome', art: 'lyu_home', x, y, vy: up ? 0.94 : -0.94, hp: 1, ...bx(0), acc: 0.03, vmax: 1.5, gun: 'none', beat: 1e9, ram: 3, bl: [null, 'lyw1'], col: '#f0a030' });
   // 地図の書きかえ（原作 $9A6、表 $88E）：当たりがあれば書きかえ、画面はその絵を描く（page.html の bgLS）
-  const openMap = (s, k) => { const q = s.d.rewrite && s.d.rewrite[k]; if (q) s.rewrite(q); (s.opened = s.opened || []).push(k); };
+  const openMap = (s, k) => { const q = (s.d.pats || {})[k]; if (q) s.patch(q); };
   // 進んだあと、左へ戻れなくなる所（検証 406.3）：原作は左の限り $F0F8 に「今の画面の横 − 32」を書き、カメラは限り ＋16 で、自機は限り ＋42 で止まる（自機の 42 は 7a の出口の実）
   const fence = (s, k, x) => { (s.bound = s.bound || [0, s.W, 0, s.H])[k] = x; }, lockL = s => { CV.hold(s, 0, s.camL - 16); fence(s, 0, s.lim[0] + 26); };
   // ── 6 面目（解析 10 の 5 章、解析 11 の 4・5 章）──

@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, pxBoxes, vKind, mapRect, vAim, rnd, airK, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, pxBoxes, vKind, vAim, rnd, airK, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -21,14 +21,12 @@ const S3 = (function () {
   function init(w, sc) {
     const d = D[sc];
     const s = w.st = { sc, d, camL: 0, camT: 0, t: 0, acc: 0, seed: 777, done: new Set(), msg: '', msgT: 0, clear: false, next: null,
-      erase: [], room: null, lane: { t: 0, ms: null, band: -1 }, fx: [] };
+      room: null, lane: { t: 0, ms: null, band: -1 }, fx: [] };
     A.setGame(w, 'v'); FL.ground(s, d, PX);
-    s.secs = (d.secs || []).map(q => ({ ...q, live: q.cells.slice(), walls: q.cells.map(c => c[2].map(r => A.mapRect(r, d.H, PX))), gone: false }));   // 壊せる区画：walls はマス live ごとの当たり
-    s.put(...s.secs.flatMap(q => q.walls.flat()));
     if (sc === 'out') {
       A.setGravity(0); w.aMag = MAG; FL.start(w, [128, 112]);   // 置く所と、射出のあとの流れる速さは面の表の欄 enter（game.js の ENTER）
-      for (const q of s.secs) w.enemies.push(mk('sec', q.hp, [(q.box[2] - q.box[0]) / 2 + 8, (q.box[3] - q.box[1]) / 2 + 16],  // 当たりは、壊れると消える範囲（箱の上下 16 px 広げた範囲）に合わせる
-        { x: s.X((q.box[0] + q.box[2]) / 2), y: s.Y((q.box[1] + q.box[3]) / 2), sec: q, inWall: 1 }));
+      for (const q of d.secs) w.enemies.push(mk('sec', q.hp, [(q.box[2] - q.box[0]) / 2 + 8, (q.box[3] - q.box[1]) / 2 + 16],  // 当たりは、壊れると消える範囲（箱の上下 16 px 広げた範囲）に合わせる
+        { x: s.X((q.box[0] + q.box[2]) / 2), y: s.Y((q.box[1] + q.box[3]) / 2), brk: [{ rows: q.cells, boom: 4 }], inWall: 1 }));
       say(s, 'アーク・ノバに取りつけ（艦の上に足を着けると磁石で立てる）', 4);
     } else {
       FL.start(w, [88, 70]);
@@ -108,7 +106,7 @@ const S3 = (function () {
 
   function spawn(w, o, i) {
     const s = w.st, E = w.enemies, k = o[0], x = s.X(o[1]), y = s.Y(o[2]), n = E.length;
-    if (k === 0x0A) E.push({ type: 'turret', x, y, hp: 72, hp0: 72, sub: o[3], art: 'barrel' });                         // 砲台（ステージ1 と同じ物。間隔と向きの範囲は副番号で決まる）
+    if (k === 0x0A) E.push({ type: 'turret', x, y, hp: 72, hp0: 72, sub: o[3], art: 'barrel', brk: [{ rows: s.d.brk[i] }] });                         // 砲台（ステージ1 と同じ物。間隔と向きの範囲は副番号で決まる）
     else if (k === 0x0E) E.push({ type: 'box', x, y: s.Y(o[2] + 9), hp: 1, hp0: 1, init: s.sc === 'out' ? 1 : 0, sub: o[3] });
     else if (k === 0x3A) E.push(mk('rail', 280, [], { x, y, ph: 0, art: 's3rail', fr: 0 }));                                    // レールの発射機
     else if (k === 0x3E) E.push(mk('e3e', 180, [24, 24], { x, y, art: 's3e3e', tx: x, ty: y }));                                       // 敵機
@@ -208,10 +206,7 @@ const S3 = (function () {
     if (s.room) roomTick(w);
     if (s.lane.on) laneTick(w);
     VM.shotMv(s, w, SHOT3);   // 弾の動き（下の SHOT3）
-    // 壊れた区画：ますを 1 フレームに 1 つずつ、原作の表の順に書きかえる（$82:F690。検証 371.1。〔訂正 試作 393〕前は 2 フレームに 1 つ）
-    for (const q of s.secs) if (q.gone && q.live.length) { const c = q.live.shift(); s.drop(...q.walls.shift()); s.erase.push(c); if (q.live.length % 4 === 0) boom(w, s.X(c[0] + 8), s.Y(c[1] + 8)); }
     for (let i = E.length - 1; i >= 0; i--) if (E[i].ext && E[i].hp <= 0) { const e = E[i];
-      if (e.type === 'sec') { e.sec.gone = true; boom(w, e.x, e.y); }
       if (e.type === 'door' && !e.open) { e.open = 1; e.hp = 1; e.inv = 1; s.drop(e.box); say(s, '扉が開いた', 2); continue; }
       if (e.box) s.drop(e.box);
       E.splice(i, 1); }
@@ -303,7 +298,8 @@ const S3 = (function () {
   function step(w, dt) {
     const s = w.st; s.t += dt; T.step(s, dt); if (s.sc === 'out') dlgTick(s, 2, { clock: s.t * 60, camX: s.camL, camY: s.camT });   // 原作の場面 2 の表（時計と画面の縦。時計は試作の場面の始めからの時間【推定】）
     cam(w, dt * FPS);
-    A.perFrame(s, dt, FPS, () => tick(w));
+    A.perFrame(s, dt, FPS, () => { s.mapStep(w); tick(w); });   // mapStep：壊れた区画と砲台のますを、1 f に 1 つずつ原作の表の順に書きかえる（$82:F690。検証 371.1。〔訂正 試作 393〕前は 2 フレームに 1 つ）
+   
     for (let i = s.fx.length - 1; i >= 0; i--) { s.fx[i].t += dt; if (s.fx[i].t > s.fx[i].life) s.fx.splice(i, 1); }
   }
   // 画面の表示（page.html が出す。msg：言葉、mode・spd：無重力のときの動きの欄、zg：マップの位置と噴いた量）

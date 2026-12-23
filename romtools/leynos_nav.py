@@ -4,7 +4,7 @@ import json, subprocess, os, collections
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OFF = 16
 def rects(scene):
-    js = 'const L=require(%r).LEYNOS; const d=L[%r]; console.log(JSON.stringify([d.rects, Object.values(d.rewrite||{}).flatMap(q=>q.cut)]))' % (os.path.join(ROOT, 'assets/original/leynosdata.js'), scene)
+    js = 'const L=require(%r).LEYNOS; const d=L[%r]; console.log(JSON.stringify([d.rects, Object.values(d.pats||{}).filter(q=>q.cut).flatMap(q=>q.cut)]))' % (os.path.join(ROOT, 'assets/original/leynosdata.js'), scene)
     return json.loads(subprocess.check_output(['node', '-e', js]))
 def route(scene, a, b, margin=(10, 14), cell=8):
     R, CUT = rects(scene)   # CUT：壊すと空く所（地図の書きかえ $9A6 の切るます。撃って開ける前提で通れるとみなす）

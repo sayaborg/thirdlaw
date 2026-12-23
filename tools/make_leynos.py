@@ -46,15 +46,15 @@ for name, title, zg, start in SCENES:
             if key != 'pic' and cells and (key == name or key.startswith(name + '_')):
                 sub = {'attr': [[0] * M['cols'] for _ in range(M['rows'])], 'rows': M['rows'], 'cols': M['cols']}
                 for r, c, v in cells: sub['attr'][r][c] = v
-                d.setdefault('rewrite', {})[key] = {'cut': [[c * T, r * T + OFF, (c + 1) * T, (r + 1) * T + OFF] for r, c, v in cells], 'add': rects_of(sub)[0]}
+                q = [[c * T, r * T + OFF, (c + 1) * T, (r + 1) * T + OFF] for r, c, v in cells]; d.setdefault('pats', {})[key] = {'cut': q, 'add': rects_of(sub)[0], 'cells': q}   # 形は src/field.js の patch
         for key, at in OPEN.get('pic', {}).items():   # 書きかわった所の絵（4b・6b の入口、6a の終わりの壁、7a の壁の栓。書きかわるますだけ。romtools/leynos_map_open.py）
             if key == name or key.startswith(name + '_'):
                 op = os.path.join(root, 'assets/original/bg/leynos_s%s_open.png' % key)
-                if os.path.exists(op): art['lypat_' + key] = 'data:image/png;base64,' + base64.b64encode(open(op, 'rb').read()).decode(); d.setdefault('pats', {})[key] = at
+                if os.path.exists(op): art['lypat_' + key] = 'data:image/png;base64,' + base64.b64encode(open(op, 'rb').read()).decode(); d.setdefault('pats', {}).setdefault(key, {}).update(at, pic='lypat_' + key)
         apos = os.path.join(root, 'assets/original/bg/lymap/pos.json')   # 絵だけが変わる地図の書きかえ（表 $88E の 4・11 番。romtools/leynos_map_anim.py。解析 34）：絵の名前と、位置・書きかわる四角（{at, cells}）
         if os.path.exists(apos):
             for key, at in json.load(open(apos)).items():
-                if key.startswith(name + '_'): art['lypat_' + key] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/lymap', key + '.png'), 'rb').read()).decode(); d.setdefault('pats', {})[key] = at
+                if key.startswith(name + '_'): art['lypat_' + key] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/lymap', key + '.png'), 'rb').read()).decode(); d.setdefault('pats', {})[key] = dict(at, pic='lypat_' + key)
         if start is None: start = [M['start'][0] + 160, M['start'][1] + 144]
     d.update(name=title, zeroG=zg, start=start, placed=placed.get(name, []))
     fg = os.path.join(root, 'assets/original/bg/leynos_s%s_fg.png' % name); d['art'] = os.path.exists(fg)
