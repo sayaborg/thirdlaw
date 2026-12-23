@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, pxBoxes, vKind, rnd, airK, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, pxBoxes, vKind, rnd, airK, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -55,7 +55,7 @@ const S3 = (function () {
   function shot(w, x, y, vsx, vsy, dmg, art, extra) { return A.foeShot(w, x, y, vsx, -vsy, dmg, { art, ...extra }); }
   // 脚の多い敵の操縦（種類 52。考える処理 $82:A3D8・段取り $82:C25A。解析 81。プ＋実）：入力を作って渡し、動きは機体の物理（値の組 s3walk：歩きの最高 0.75 px／f）
   //  歩く 96 f → 止まって撃つ 80 f をくり返す。歩く間：向いている側へ歩く。種類 10 と同じ処理（sim.js の suitPilot。向き・跳ぶ拍子・着地で 0 に戻る数え。検証 367.2 の実）。
-  //  撃つ間：入力 0、自機の側を向き、24・32・40・48 f 目に自機をねらって 1 発ずつ（2.5 px／f、傷 8）。跳び・向きを見るのは歩く段だけとした【推定】
+  //  撃つ間：入力 0、自機の側を向き、24・32・40・48 f 目に自機をねらって 1 発ずつ（2.5 px／f、傷 8）。考える処理 $A3A0 を呼ぶのは歩く段だけなので、撃つ間は跳ばない（$82:C1A0。プ）
   //  段の長さ t7 は宙の間は進まない（宙の段 $82:C204 は $82:C25A を呼ばない。検証 367 の記録で、着地の前後の歩く f の和が 97）。機体の物理は 1 フレームに何回か呼ぶので、t7 は 1 フレームに 1 回だけ進める
   const look = (e, em, o) => ({ ...o, ax: em.x + e.wd });   // 体も絵も、歩く向き wd を向く（種類 52 の向きは ＋0E 1 つ）
   function walkPilot(w, e, em, dt) { const m = w.m; return A.heldPerFrame(e, dt, FPS, () => { e.c++; if (A.inAir(em)) return look(e, em, A.suitPilot(w, e, em)); e.t7++;
@@ -123,8 +123,8 @@ const S3 = (function () {
   }
   function room(w) { // 丸い部屋：発射機 2 基（耐久力 各 2800）、床の扉
     const s = w.st; if (s.room) return;
-    const R = s.room = { a: 0, va: 0, ph: 'laser', t: 0, dir: 8, start: 0, on: false, done: false, open: -1 };
-    R.L = [0, 1].map(j => mk('laun', 2800, [16, 16], { ...A.vKind(0x4E), x: 0, y: 0, j, a8: j ? 0 : 128, c: LAUN.every, pic: 'v3laun' }));   // a8：初めは部屋の中心を向く（R.a ＝ 0 で 0 番が上、1 番が下）
+    const R = s.room = { a: 0, va: 0, ph: 'wait', t: 0, dir: 8, start: 0, on: false, done: false, open: -1, beam: null };
+    R.L = [0, 1].map(j => mk('laun', 2800, [16, 16], { ...A.vKind(0x4E), x: 0, y: 0, j, a8: 0, c: LAUN.first[j], pic: 'v3laun' }));   // R.a ＝ 0 で 0 番が上、1 番が下
     for (const e of R.L) w.enemies.push(e);
     R.hatch = [s.X(HATCH[0]), s.X(HATCH[2]), s.Y(HATCH[1]), s.Y(HATCH[3]), 0]; s.put(R.hatch);
     placeL(s);
@@ -235,8 +235,8 @@ const S3 = (function () {
   };
   // 丸い部屋の発射機（$84:B59C。検証 131.1。プ）：毎 f、数え c を 1 減らし、負になったら every に戻して撃つ（113 フレームごと）。向き a8 は毎 f 2/256 周ずつ自機の向き（32 方向）へ回す（$82:E965 → E8AA。ステージ2 の回る砲台と同じ決まり）。
   //  レーザーの段（$84:C460 → C493）は部屋の中心へ回り、数えない。弾の向きは (a8 ＋ 8) & 0xF0（16 方向）、出る位置は向きへ off px（$82:E7D3 の X＝18、実測 約 12 px）、速さ v px/f（E7D3 の X＝4）。
-  //  初めの向き（部屋の中心）と数え（every）は読んでいない【推定】
-  const LAUN = { every: 0x70, off: 12, v: 2, dmg: 10, hold: 16 };
+  //  first：1 発目までの数え（上・下）。初めの向きはどちらも真上（$84:B534〜$B56D。プ）。数えは、画面が部屋に着く前から、出た時に始まる
+  const LAUN = { every: 0x70, first: [0x68, 0xA0], off: 12, v: 2, dmg: 10, hold: 16 };
   function launTick(w, e, laser) {
     const s = w.st, m = w.m, cx = s.X(ROOM.cx), cy = s.Y(ROOM.cy);
     const [tx, ty] = laser ? [cx, cy] : [m.x, m.y]; e.a8 = VM.aim8(e.a8, (tx - e.x) / PX, (ty - e.y) / PX);
@@ -244,27 +244,34 @@ const S3 = (function () {
     e.c = LAUN.every; const a = (e.a8 + 8) & 0xF0, [ox, oy] = VM.e7d3(a, LAUN.off), [vx, vy] = VM.e7d3(a, LAUN.v);   // 画面の差（y は下が正）
     shot(w, e.x + ox * PX, e.y - oy * PX, 0, 0, LAUN.dmg, 's3bolt', { se: '25', mv: 'laun', box: VM.BOX9668, k: LAUN.hold, v0: [vx * VPF, -vy * VPF], life: Infinity, solidFrom: Infinity, guard: 'pass' });
   }
+  // 丸い部屋の光：on 予告が終わる f、fade 消えはじめる f、off 消える f、end 残った 1 基が壊れる f、w・h 傷を受ける箱の半分（中心から px。$83:AF22）
+  const BEAM = { on: 48, fade: 144, off: 191, end: 95, w: 8, h: 104, dmg: 28 };
   function roomTick(w) { // 丸い部屋（解析 14 の 2.4）
     const s = w.st, R = s.room, m = w.m;
+    placeL(s); if (!R.done) for (const e of R.L) if (e.hp > 0) launTick(w, e, !!R.beam || R.ph === 'last');
     if (!R.on) { if (s.camL >= ROOM.trig - 4 && s.mx(m.x) > ROOM.trig + 20) { R.on = true; A.setGravity(0); say(s, '無重力の部屋', 2); } else return; }
     const live = R.L.filter(e => e.hp > 0);
     if (!live.length) { // 2 基とも壊した：重力が戻り、床の扉が 96 フレームかけて爆発して開く
-      if (!R.done) { R.done = true; A.setGravity(A.G0); R.open = 96; R.ph = 'off'; }
+      if (!R.done) { R.done = true; A.setGravity(A.G0); R.open = 96; R.ph = 'off'; R.beam = null; }
       if (R.open > 0) { R.open--; if (R.open % 8 === 0) boom(w, s.X(HATCH[0] + 32), s.Y(HATCH[1]), 48 * PX); if (R.open === 0) { s.drop(R.hatch); } }
       return;
     }
-    R.t++;
-    if (R.ph === 'laser') { // 予告 48 フレーム → 光 96 フレーム → 消える 47 フレーム。光の中にいると毎フレーム 28（傷のあとの無敵 sim.js の loseJ で、効くのは 25 フレームに 1 回）
-      if (R.t > 48 && R.t <= 48 + 96 + 47 && live.length === 2 && A.touchMe(w, [R.L[0].x - 8 * PX, Math.min(R.L[0].y, R.L[1].y), R.L[0].x + 8 * PX, Math.max(R.L[0].y, R.L[1].y)])) A.hurt(w, 28);
-      if (R.t >= 48 + 96 + 47) { R.ph = 'pick'; R.t = 0; }
-    } else if (R.ph === 'pick') { // 次：上下に並んでいれば半分の確率でレーザー、ほかは 1/8 周まわる（1/8 の確率で逆向き）
-      R.dir = A.rnd(s) < 0.125 ? -8 : 8; if ((R.a & 0x7fff) === 0 && A.rnd(s) < 0.5) { R.ph = 'laser'; R.t = 0; } else { R.ph = 'turn'; R.t = 0; R.start = R.a; R.va = 0; }
-    } else if (R.ph === 'turn') { // 32 フレーム加速、32 フレーム減速して 1/8 周
+    // 部屋の係の段 ph（$82:C2CF の ＋30。プ＋実。道具 romtools/v3one.py）。1 段は R.t f 目を数える
+    //  wait 33 f → pick 次を選ぶ（1 f）→ laser 光（予告 48 f・光 96 f・消える 47 f）か、turn 1/8 周まわる → pick …
+    //  last：1 基だけ残ると、撃つのをやめて真上へ回り（1 f に 1/256 周）、光を出しはじめて end f で自分も壊れる。見るのは pick と laser の間（まわり終えるまでは撃つ）
+    R.t++; const to = ph => { R.ph = ph; R.t = 0; };
+    if (live.length === 1 && (R.ph === 'pick' || R.ph === 'laser')) { R.a = (R.a & 0xff00) + live[0].j * 0x8000 & 0xffff; live[0].j = 0; to('last'); }   // 向きは、残った 1 基の居る所から数える
+    else if (R.ph === 'wait') { if (R.t > 32) to('pick'); }
+    else if (R.ph === 'pick') { const r = Math.floor(A.rnd(s) * 8);   // 上下に並んでいれば半分の確率で光。ほかはまわる（1/8 の確率で逆向き）
+      if (!(r & 1) && (R.a & 0x7fff) === 0) to('laser'); else { R.dir = r ? 8 : -8; R.start = R.a; R.va = 0; to('turn'); } }
+    else if (R.ph === 'laser') { if (R.t >= BEAM.off) { R.a++; to('pick'); } }   // 光のあとは向きが 1 だけずれるので、続けて光は出ない（$82:C397）
+    else if (R.ph === 'turn') { // 32 フレーム加速、32 フレーム減速して 1/8 周
       R.va += R.t <= 32 ? R.dir : -R.dir; R.a = (R.a + R.va) & 0xffff;
-      if (R.t >= 64) { R.a = (R.start + R.dir * 512) & 0xffff; R.a = Math.round(R.a / 0x2000) * 0x2000 & 0xffff; R.ph = 'pick'; R.t = 0; }
-    }
-    placeL(s);
-    for (const e of live) launTick(w, e, R.ph === 'laser');
+      if (R.t >= 64) { R.a = Math.round((R.start + R.dir * 1024) / 0x2000) * 0x2000 & 0xffff; to('pick'); } }
+    else if (R.a) { R.a = (R.a + 0x100) & 0xffff; R.t = 0; }   // last：真上へ
+    R.beam = R.ph === 'laser' || R.ph === 'last' && !R.a ? { t: R.t, on: R.t >= BEAM.on, full: R.t < BEAM.fade, box: [s.X(ROOM.cx - BEAM.w), s.Y(ROOM.cy + BEAM.h), s.X(ROOM.cx + BEAM.w), s.Y(ROOM.cy - BEAM.h)] } : null;
+    if (R.beam && R.beam.on && A.touchMe(w, R.beam.box)) A.hurt(w, BEAM.dmg);   // 光の中にいると毎 f（傷のあとの無敵 sim.js の loseJ で、効くのは 25 f に 1 回）
+    if (R.ph === 'last' && R.t >= BEAM.end) { live[0].hp = 0; A.felled(w, live[0]); }
   }
   // 通路のミサイル（原作の進行役 $82:C879、段の判定 $84:BA10、出す $84:B9C2。プログラムで確かめた）
   //  段：自機の y が 1088〜1375 → 1264、1376〜1599 → 1488、1600〜1791 → 1712（表 $83:B175）。

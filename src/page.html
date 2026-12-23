@@ -558,9 +558,9 @@ const ART = /*ART*/;
     const dot = (x, y, r, col) => R(ax(x) - r, ay(y) - r, 2 * r + 1, 2 * r + 1, col);
     const ft = Math.floor(w.t * 60); // 原作のフレーム数（動きのコマ送り用）
     const s3 = w.st, room = s3 && s3.room;   // 丸い部屋（ステージ3 の係だけが持つ）
-    if (room && room.ph === 'laser' && room.L.every(e => e.hp > 0)) { // 丸い部屋のレーザー：予告（細い緑）→ 光（太い）→ 消える（点滅）。2 基のあいだに縦に張る
-      const t = room.t, top = Math.max(room.L[0].y, room.L[1].y), bot = Math.min(room.L[0].y, room.L[1].y), nm = t <= 48 ? 's3laserW' : 's3laser', a = AM[nm], im = IMG[nm];
-      if (a && im && im.width && (t <= 48 ? ft % 4 < 2 : t <= 144 || ft % 4 < 2)) { const x0 = Math.round(ax(room.L[0].x)) - a[2], y0 = Math.round(ay(top)), hgt = Math.round(ay(bot)) - y0; if (hgt > 0) g.drawImage(im, 0, 0, a[0], a[1], x0 * Z, y0 * Z, a[0] * Z, hgt * Z); } }
+    if (room && room.beam) { // 丸い部屋の光（stage3.js の R.beam）：予告（細い緑）→ 光（太い）→ 消える（点滅）。縦に張る
+      const q = room.beam, nm = q.on ? 's3laser' : 's3laserW', a = AM[nm], im = IMG[nm], top = Math.round(ay(q.box[3]));
+      if (a && im && im.width && (q.on && q.full || ft % 4 < 2)) g.drawImage(im, 0, 0, a[0], a[1], (Math.round(ax((q.box[0] + q.box[2]) / 2)) - a[2]) * Z, top * Z, a[0] * Z, (Math.round(ay(q.box[1])) - top) * Z); }
     if (room && room.hatch && s3.dyn.includes(room.hatch)) SP('s3hatch', s3.X(1664), s3.Y(256), 0);
     // 種類ごとの描き方（段階 3。前は種類の名前の長い if の並び）。表にある種類は表で描く。無い物は、物が持つ絵（ly・vart・art）→ 機体の体、の順
     // 動く部品を持つ物（レイノス）：物の絵の上に重ねる部品 [絵の名前, 物の中心からの横, 縦（下が＋）] の一覧（絵の px）
