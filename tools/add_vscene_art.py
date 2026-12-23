@@ -76,6 +76,9 @@ P0 = cols('st_s3_k46'); SK = {k: [tuple(c) for c in v[128:]] for k, v in json.lo
 for skin, B in {'red': cols('st_s4_at_1304_920'), **{k: SK[k] for k in ('flash', 'fire', 'ember')}}.items():
     assert any(B[1:])
     for name in BODY: reskin(skin, name, P0[group(name):], B[group(name):], name in ME)
+def flat(skin, name, v):
+    """絵 name を、形はそのまま 1 色（赤・緑・青とも v）で塗った絵を足す"""
+    im = Image.open(io.BytesIO(base64.b64decode(art[name].split(',')[1]))).convert('RGBA'); b = io.BytesIO(); Image.merge('RGBA', [Image.new('L', im.size, v)] * 3 + [im.getchannel('A')]).save(b, 'PNG'); art['skin_%s_%s' % (skin, name)] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 def inks(name): im = Image.open(io.BytesIO(base64.b64decode(art[name].split(',')[1]))).convert('RGBA'); return {tuple(v >> 3 for v in c[:3]) for _, c in im.getcolors(1 << 20) if c[3]}
 for name in ['vx_v16k78', 'vx_v16mine', 'vx_v16crate', 'vx_v16haz'] + sorted(k for k in art if k.startswith('vx_shot_v16')):
     G = [g for g in range(4, 8) if inks(name) <= {tuple(v >> 3 for v in c) for c in SK['main'][16 * g + 1:16 * g + 16]}]
@@ -87,7 +90,10 @@ for skin in ('flash', 'fire', 'ember'):
 DK = lambda st: cols(st, 112); hot, cool = DK('st_s5_play'), DK('st_s5_end'); assert inks('vx_vdeck') <= {tuple(c >> 3 for c in v) for v in cool[1:16]}
 for skin in ('red', 'white'): reskin(skin, 'vx_vdeck', cool, hot)
 for name in BODY: k = name + '_me' * (name in ME); art['skin_white_' + k] = art['skin_red_' + k]
-im = Image.open(io.BytesIO(base64.b64decode(art['far_v05b'].split(',')[1]))).convert('RGBA'); b = io.BytesIO(); Image.merge('RGBA', [Image.new('L', im.size, 248)] * 3 + [im.getchannel('A')]).save(b, 'PNG'); art['skin_white_far_v05b'] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+flat('white', 'far_v05b', 248)
+# 場面 6：空を落ちる物が地に着いた時の光（色の台本 $81:878B）：空と山が白、ほかは黒（自機は場面 16 の flash と同じ黒）
+for name in ('far_v06', 'far_v06b'): flat('flash', name, 248)
+for name in ['vs06', 'far_v06r', 'vx_s1mate'] + sorted(k for k in art if k.startswith(('vx_v6', 'vx_shot_v6'))): flat('flash', name, 0)
 json.dump(art, open('assets/original/art.json', 'w'))
 if len(sys.argv) > 1:
     W = sum(i.width + 4 for _, i in picks); H = max(i.height for _, i in picks); S = Image.new('RGB', (W, H), (60, 40, 80)); x = 0
