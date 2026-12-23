@@ -1,0 +1,1 @@
+{"lyu_float 返し=false":547,"lyu_float 返し=true":788,"lyu_guide 返し=false 進む向き=1 mirR=undefined":119} guide=true mx=2305.0274223105052
