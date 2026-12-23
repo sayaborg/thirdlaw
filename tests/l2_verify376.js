@@ -17,3 +17,5 @@ const B = go(60 * 90, 1), ab = B.kids.map(q => Math.round(Math.atan2(q[1], q[0])
 say(ang.length > 0 && ang.every(a => a >= R[0] - 1 && a <= R[1] + 1) && A1.kids.every(q => Math.abs(Math.hypot(q[0], q[1]) - 16) < 0.01), 'R16 の子の物体の向き ' + ang.join('・') + '／1024 周（原作 −340〜284 に切る。速さ 16 px／f）');
 say(ab.length > 0 && ab.every(a => a === R[0] || a === R[1]), '自機が真後ろにいる時の子の物体の向き ' + ab.join('・') + '／1024 周（範囲の端で出る。自機へまっすぐは飛ばない）');
 process.exitCode = ng ? 1 : 0;
+{ const done = A1.kids.filter(q => q[2].hp <= 0), bad = done.filter((q, i) => Math.abs(q[2].arm - Math.atan2(q[1], q[0]) * 1024 / (2 * Math.PI) - 512) > 1.5 || q[2].vart !== 'l2_6_r16b');   // 撃ち出した腕の絵は、飛ぶ向きを向き、止まっている間に半周して戻る（試作 440。$060A26B4）
+  say(done.length > 0 && !bad.length, 'R16 の撃ち出した腕：' + done.length + ' 回、どれも半周して戻った（違う ' + bad.length + '）'); }

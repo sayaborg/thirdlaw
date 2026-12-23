@@ -81,4 +81,17 @@ for f in range(260):
 way = lambda q: (q[1][0], np.array([(q[1][1] - q[1][0]) / q[0]['w'], (q[1][3] - q[1][0]) / q[0]['h']]).T)   # 絵の px → 画面の点：始めの点と、横・縦 1 px の向き
 (p0, A), (p1, B) = way(see[150][GATE[0]]), way(see[259][GATE[0]]); u = np.linalg.solve(A - B, p1 - p0); save('gateGun', see[150][GATE[0]][0], v1, cr); pos['gateGun'] = [-round(q) for q in u]
 b0, C = way(see[150][GATE[1]]); at = p0 + A @ u - np.array(AXIS) * np.abs(np.diag(A)); save('gateBody', see[150][GATE[1]][0], v1, cr); pos['gateBody'] = [-round(q) for q in np.linalg.solve(C, at - b0)]; print('  門：軸から', pos['gateGun'], '物から', pos['gateBody'])
+# 任務 5・6 の大きい敵（$060A1CA8）：胴（奥から 3 枚）と、撃ち出す腕（2 枚）。腕は飛ぶ間・止まる間（$060A25A8）は胴を離れて 1 枚の絵として回る。
+#  物の点の画面の位置：止まって回る腕（物 117）の 2 つの f で動かない点＝腕の物の点。胴の物（109）はそこからの差。胴に付いた腕も、物の点が軸。任務 5 は同じ絵を任務 5 の色の組で描く
+BODY, ARM = (0x2EC20, 0x2BE40, 0x2CC40), (0x309A0, 0x31D80); see = {}
+for f in frames('l2_run_m6_1500', 461):
+    if f in (449, 460): v1, v2, cr = parse(e.save()); see[f] = [t for t in quads(v1) if t[0]['colr'] == 0x2580]
+last = lambda q, s: [t for t in q if t[0]['src'] == s][-1]
+(p0, A), (p1, B) = (way((c, np.array(p, float))) for c, p, _ in (last(see[f], ARM[1]) for f in (449, 460))); u = np.linalg.solve(A - B, p1 - p0); at = p0 + A @ u + K * (np.array(obj(109)[1:]) - obj(117)[1:]); print('  腕の軸（絵の中）', u)
+flat = [t for t in see[460] if t[1][0][1] == t[1][1][1] and abs(t[2][0] - at[0]) < 200]; col = {6: cr}
+e.load(gzip.open(os.path.join(HERE, '../assets/original/romdata/states/leynos2/l2_boss_m5_go.st.gz')).read()); e.run(1); col[5] = parse(e.save())[2]
+for name, srcs in (('r16body', BODY), ('r16arm', ARM)):
+    t = [last(flat, s) for s in srcs]
+    for m, c5 in col.items():
+        im = draw(t, v1, c5, K); im.save(OUT + name + str(m) + '.png'); pos[name + str(m)] = [round((min(q[2][k] for q in t) - at[k]) / K) for k in (0, 1)]; print(name, m, im.size, pos[name + str(m)])
 json.dump(pos, open(OUT + 'pos.json', 'w'))

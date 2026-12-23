@@ -1,5 +1,5 @@
 // レイノスのくじで出る物の、出る所（検証 351。試作 378）。遊びの世界で面を流し（くじの引く割合 rate を上げて）、出た拍の画面の px を見る。node tests/leynos_lot.js
-const S = require('../src/sim.js'), L1 = require('../src/leynos1.js'), { play, frame } = require('./world.js'), { px: PX } = S.gameUnits('l'), K = L1.kit;
+const S = require('../src/sim.js'), L1 = require('../src/leynos1.js'), { play, frame, put } = require('./world.js'), { px: PX } = S.gameUnits('l'), K = L1.kit;
 const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) process.exitCode = 1; };
 // 1. 表の引き方：帯の決まり 0xAF は 4 つの帯だけ、4a の味方は横 2 つの帯。地図の左の端では中に収める
 { const w = play('l:8a'), at = k => { const out = new Set(); for (let i = 0; i < 4000; i++) { const st = w.st; st.camL = 2000; const [x, y] = K.lotPx(st, k); out.add(k === 'ally4a' ? x : y); } return [...out].sort((a, b) => a - b); };
@@ -9,3 +9,9 @@ const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) proce
 for (const [n, sec, rate] of [['l:1', 60, 2000], ['l:5', 60, 2000], ['l:6a', 60, 2000], ['l:8a', 60, 30000]]) { const w = play(n), s = w.st; w.ghost = 1; const seen = new Set(w.enemies), al = [], fl = [];
   for (let f = 0; f < sec * 60; f++) { w.m.hp = w.m.hpMax; if (s.rate != null) s.rate = rate; w.enemies = w.enemies.filter(e => !e.ally || al.length < 1 || al[al.length - 1][1] > f - 200); const L0 = s.camL, T0 = s.camT; frame(w, { mx: 1, jump: f % 200 < 30 }); for (const e of w.enemies) { if (!seen.has(e)) { seen.add(e); const x = s.mx(e.x) - L0; if (e.type === 'lyallyd') al.push([e, f, x]); if (e.type === 'lyfly') fl.push(s.my(e.y) - T0); } } }
   const X = al.map(q => q[2]); say(al.length > 0 && X.every(x => x > -40 && x < 30) && fl.every(y => y > -8 && y < 72), n + '：味方 ' + al.length + ' 機の出た横 ' + (X.length ? Math.min(...X).toFixed(0) + '〜' + Math.max(...X).toFixed(0) : 'なし') + ' px（原作 -24）、飛ぶ敵 ' + fl.length + ' 機の縦 ' + (fl.length ? Math.min(...fl).toFixed(0) + '〜' + Math.max(...fl).toFixed(0) : 'なし') + '（原作 0〜63）'); }
+// 出やすさ（検証 403.1・404.1。試作 440）：7a の居住区の中 536・画面の横 4320 から 0、3 面目の番人を倒すといつでも 480、5 面目の合流のおまけ 256 は次の 256 f ごとの見直しで消える
+{ const at = (n, f, g) => { const w = play(n, { enter: false }), s = w.st; w.ghost = 1; for (let i = 0; i < f; i++) { w.m.hp = w.m.hpMax; g(w, s, i); frame(w); } return s; };
+  const c7 = [1000, 1600, 4400].map(x => at('l:7a', 60, (w, s, i) => { if (i === 40) s.camL = x; if (i > 40) put(w, s.X(x + 176), w.m.y); }).rate);
+  const c3 = [100, 1000].map(f => at('l:3', f + 5, (w, s, i) => { if (i === f) s.bossDead = 1; }).rate);
+  const b5 = []; at('l:5', 700, (w, s, i) => { if (i === 5 && s.wait) put(w, s.wait.x, s.wait.y + 16 * PX); if (s.met && (s.f === 10 || s.f === 260 || s.f === 520)) b5.push(s.rate + s.bonus); });
+  const ok = c7.join() === '608,536,0' && c3.join() === '480,480' && b5[0] === 864 && b5[2] === 608; say(ok, '出やすさ：7a の画面の横 1000・1600・4400 で ' + c7.join('・') + '、3 面目の番人を 100・1000 f に倒すと ' + c3.join('・') + '、5 面目の合流のあと 10・260・520 f で ' + b5.join('・')); }
