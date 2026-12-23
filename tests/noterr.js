@@ -14,4 +14,9 @@ let hv = 0, deep = 0, on = 0; { const w = play('v:12', { enter: false }); w.ghos
   for (let f = 0; f < 3000; f++) { w.m.hp = w.m.hpMax; frame(w, { mx: 1, jump: f % 180 < 60, jumpPressed: f % 180 === 0 }); for (const e of w.enemies) if (e.type === 'v12hover' && e.hp > 0) { hv++; if (S.solidAt(e.x, e.y - 16 * PX)) deep++; if (S.solidAt(e.x, e.y - 17.5 * PX)) on++; } if (w.st.lost || w.st.clear) break; } }
 const ok2 = hv > 1000 && deep === 0 && on > 0;
 console.log((ok2 ? 'OK ' : 'NG ') + `場面 12 の浮く敵：${hv} f のうち、床に沈んだ ${deep} f、床に乗っていた ${on} f`);
-process.exit(ok && ok2 ? 0 : 1);
+// 3. 原作が地形で止まる漂う敵（場面 16 の種類 $78。検証 388.2）：体の中心も下も地形に入らない（設計の見直し 95。前は 1 割弱の f で、深さ 64 px をこえて入ることもあった）
+let fl = 0, inn = 0; { const w = play('v:16', { enter: false }); w.ghost = 1;
+  for (let f = 0; f < 3000; f++) { w.m.hp = w.m.hpMax; frame(w, { mx: 1, jump: f % 180 < 60, jumpPressed: f % 180 === 0 }); for (const e of w.enemies) if (e.type === 'v16k78' && e.hp > 0) { fl++; if (S.solidAt(e.x, e.y) || S.solidAt(e.x, e.y - 8 * PX)) inn++; } if (w.st.lost || w.st.clear) break; } }
+const ok3 = fl > 1000 && inn === 0;
+console.log((ok3 ? 'OK ' : 'NG ') + `場面 16 の漂う敵：${fl} f のうち、地形に入った ${inn} f`);
+process.exit(ok && ok2 && ok3 ? 0 : 1);
