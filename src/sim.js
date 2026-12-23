@@ -681,7 +681,7 @@ const EMBER = [[2.12, -3.392], [3.913, -0.832], [2.828, 2.828], [1.539, 4.229], 
 function blastAdd(w, name, x, y, src = {}) { if (Array.isArray(name)) { for (const q of name) blastAdd(w, q, x, y, src); return; } const c = clockOf(w), S = BLASTS[name], F = src.dir || 1;
   for (const [row, ox, oy, vx, vy, wait, sx, sy] of S ? (typeof S === 'function' ? S(w) : S) : [[name, 0, 0, 0, 0]]) { const B = BLAST[row], sp = n => n ? rnd(w) * n : 0; w.blasts.push({ B, x: x + F * (ox + sp(sx)) * B.px, y: y + (oy + sp(sy)) * B.px, vx: vx + (src.vx0 || 0), vy, c: c + (wait || 0), t: 0, n: 0, d: Object.assign({ eJ: src.eJ || w.dmgJ }, B.d(src)) }); } }
 //  物（s.hit が立つ）か地形に当たって消えた弾の爆発：傷の続く爆発（弾の欄 bl）か、絵だけ（boom）
-function shotBurst(w, s) { const f = Array.isArray(s.bl) ? s.bl[s.hit ? 0 : 1] : s.bl; if (f) blastAdd(w, f, s.x, s.y, { ...s, dir: Math.sign(s.vx) || 1 }); else if (s.boom) w.m.ev.push(['boom', s.x, s.y, 0, 0, null, s.boom === 1 ? undefined : s.boom]); }   // boom：1 か、その爆発の音の番号
+function shotBurst(w, s) { const f = Array.isArray(s.bl) ? s.bl[s.hit ? 0 : 1] : s.bl; if (f) blastAdd(w, f, s.x, s.y, { ...s, dir: Math.sign(s.vx) || 1 }); else if (s.boom) w.m.ev.push(['boom', s.x, s.y, 0, 0, s.hit ? null : s.boomA, s.boom === 1 ? undefined : s.boom]); }   // boom：1 か、その爆発の音の番号。boomA：地形に当たった時だけの爆発の絵（無ければ作品のふつうの爆発）
 //  爆発 1 つの傷：自機 → 味方 → 敵（all の無い行は敵だけ）。真を返すと当たった
 function blastHit(w, b) { const B = b.B, m = w.m, R = B.r * B.px; let hit = false;
   if (B.all && bodyHit(m, m.P, b.x, b.y)) { hurt(w, b.d.wd); if (B.one) return true; hit = true; }
