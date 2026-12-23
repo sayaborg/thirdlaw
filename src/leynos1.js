@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { wreckOf, foeShot, pxBoxes, inAir, walled, landStop, enBox, hitEn, felled, blastAdd, shotBurst, regen, rnd, perFrame, solidAt, clamp, airK, awayGone, gameUnits, setGame, leynosArms, getG: () => G };
+  const A = node ? require('./sim.js') : { wreckOf, foeShot, pxBoxes, inAir, walled, landStop, enBox, felled, blastAdd, regen, rnd, perFrame, solidAt, clamp, airK, awayGone, gameUnits, setGame, leynosArms, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const { LEYNOS1: D, LEYNOS: ALL } = node ? require('./data.js') : DATA, D1 = ALL && ALL['1'];   // D1：絵の置き方（奥の背景など。全部の面で同じ形）
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -161,10 +161,8 @@ const L1 = (function () {
     for (const e of E) { if (e.hp <= 0 || !e.ly) continue;
       if (!e.keep && !e.fix && !e.stay && A.awayGone(w, e)) { e.hp = 0; continue; }   // 居られる範囲の外で消える（$BBBC。原作はどの物も処理の頭で呼ぶ。試作 381 で全部の物に 1 回の形にした）。消えない物：fix 地図に固定・keep 係が終わりを決める・stay 遠くに居てよい（近づいてくる艦など）
       if (e.ls) continue; e.t++;
-      if (e.ally) { // 味方：撃つ（降りてくる味方だけ。原作 $B30E）。敵の弾が当たると耐久力が減る（原作 $4D7E：敵の弾は自機側の枠の物体ぜんぶと当たりを見る）
+      if (e.ally) { // 味方：撃つ（降りてくる味方だけ。原作 $B30E）。弾に当たるのは sim.js の struck（原作 $4D7E：敵の弾は自機側の枠の物体ぜんぶと当たりを見る）
         volley(w, s, e);
-        for (let i = w.shots.length - 1; i >= 0; i--) { const q = w.shots[i]; if (q.own || !A.hitEn(e, q.x, q.y)) continue;
-          w.shots.splice(i, 1); q.hit = 1; A.shotBurst(w, q); e.hp -= q.dmg || 1; m.ev.push(['spark', q.x, q.y]); if (e.hp <= 0) { m.ev.push(['boom', e.x, e.y + 16 * PX]); s.allyLost = (s.allyLost || 0) + 1; break; } }
         continue; }
       volley(w, s, e); const mv = MOVE[e.type]; if (mv) mv(w, e, s, m, E);
     }
