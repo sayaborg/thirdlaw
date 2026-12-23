@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, pxBoxes, vKind, rnd, airK, pushMe, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -184,7 +184,7 @@ const S3 = (function () {
       else { const a = (e.t <= MINE.half ? MINE.a : -MINE.a) * VPF; e.vx += e.ux * a; e.vy += e.uy * a; if (e.t >= 2 * MINE.half) { e.ph = 0; e.t = 0; e.vx = e.vy = 0; e.wait = Math.max(0, e.wait - 2); } }
       e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = MINE.fr[e.ph ? e.t >> 2 & 7 : 0];
       if (A.solidAt(e.x, e.y)) { e.x -= e.vx / FPS; e.y -= e.vy / FPS; e.vx = e.vy = 0; }
-      if (near(w, e, 8, 8)) { const L = Math.hypot(m.x - e.x, m.y - e.y) || 1, J = m.P.M * VM.EA28[7] * VPF; A.pushMe(w, e.x, e.y, J * (m.x - e.x) / L, J * (m.y - e.y) / L); A.hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }   // 触れると離れる向きに 3.5 px／f（$82:C0AE → $82:EA28 の段 7。検証 118。プ＋実）
+      if (near(w, e, 8, 8)) { A.awayMe(w, e.x, e.y, VM.EA28[7] * VPF); A.hurt(w, 20); e.hp = 0; boom(w, e.x, e.y); }   // 触れると離れる向きに 3.5 px／f（$82:C0AE → $82:EA28 の段 7。検証 118。プ＋実）
     },
     inf(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩兵（下の infStep。ヴァルケンの場面 12 の歩兵 62 も同じ）
       const q = infGo(e, Math.sign(dxp || 1));

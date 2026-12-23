@@ -122,7 +122,7 @@ const S1B = (function () {
     b.t++;
     if (b.hp <= 0) {
       if (b.ph === 1) { b.ph = 2; Object.assign(b, A.hpOf('v', 1000)); m.ev.push(['boom', b.x, b.y - 30 * PX]); m.ev.push(['boom', b.x - 2, b.y - 40 * PX]); m.ev.push(['boom', b.x + 2, b.y - 40 * PX]); }
-      else { A.seOut(m, '17'); /* $82:AAED。プ。続けて 03 も頼む（$82:AB08）が、録ると無音なので入れない */ A.wreckOf(w, b, 0, b.vy, true); w.held = 1; s.end = { t: 0, wreck: w.loose[w.loose.length - 1], land: 0 }; for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x, b.y, 10, 12]); w.enemies = w.enemies.filter(e => e !== b); s.boss = null; return; }   // 砲台は残って上へ去る（guns）。続きは ending
+      else { A.seOut(m, '17'); /* $82:AAED。プ。続けて 03 も頼む（$82:AB08）が、録ると無音なので入れない */ w.held = 1; s.end = { t: 0, wreck: Object.assign(A.wreckOf(w, b, 0, b.vy, true), { keep: 1 }), land: 0 }; for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x, b.y, 10, 12]); w.enemies = w.enemies.filter(e => e !== b); s.boss = null; return; }   // 砲台は残って上へ去る（guns）。続きは ending
     }
     b.vy = (b.ph === 1 ? 0.109 : 0.156) * VPF; b.y += b.vy / FPS;
     if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }

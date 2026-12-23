@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { airK, felled, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt };
+  const A = node ? require('./sim.js') : { airK, felled, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, enBox, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt };
   const D = (node ? require('./data.js') : DATA).LEYNOS;
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -178,7 +178,7 @@ const LS = (function () {
       const e = s.ace; if (e && !e.gone) {
         if (!e.leave && s.f - e.at >= S5.hold) e.hp = 0;
         retreat(w, s, e, () => { e.ptype = 4; say(s, '強い機体が退いていく', 5, '1E6B2'); }, () => { s.clear = true; }); if (e.leave) e.jnow = 2; } },   // 去る操縦は種類 4（右へ退く）＋跳ぶを押し続ける（原作 ＋14 に $40）
-    status(s) { const e = s.ace, left = t => Math.max(0, Math.ceil(t / 60)) + ' 秒'; return !s.met ? '右にいる味方の所へ' : e ? '強い機体を倒すか、持ちこたえる　耐久 ' + A.hpText(e) + '　残り ' + left(e.at + S5.hold - s.f) : '持ちこたえる　強い機体まで ' + left(S5.ace - s.f) + '　出やすさ ' + s.rate; },
+    status(s, w) { const e = s.ace, left = t => Math.max(0, Math.ceil(t / 60)) + ' 秒', n = Math.min(99, w.downs); return (n ? '倒した数 ' + n + '　' : '') /* $B736：2 桁まで、0 の間は出ない（検証 466.3。プ＋実） */ + (!s.met ? '右にいる味方の所へ' : e ? '強い機体を倒すか、持ちこたえる　耐久 ' + A.hpText(e) + '　残り ' + left(e.at + S5.hold - s.f) : '持ちこたえる　強い機体まで ' + left(S5.ace - s.f) + '　出やすさ ' + s.rate); },
   };
   const pc = (s, m) => [s.mx(m.x), feetY(s, m) - 16];   // 自機の中心（地図の px）
   // ── 位置で置く物（解析 12 の 1・2 章。出す処理の番地 → 種類）。どれも地図に固定で、画面の中にあるときだけ動く ──
@@ -454,7 +454,7 @@ const LS = (function () {
     tick(s, w) { const e = s.mech; if (!e) return; if (e.hp > 0 && !e.leave) { const m = w.m, f = e.face || -1; if (!e.awake && s.camL >= MECH.wake[0] && s.camT >= MECH.wake[1]) { e.awake = 1; s.rate = 0; lockL(s); say(s, '大きい機体が動き出した', 5, '1E7F4'); }
         if (e.awake && !A.landStop(e) && (s.f & MECH.gun) === 0) lob(w, e.x, e.y + (MECH.org + MECH.up) * PX, f * MECH.v[0], MECH.v[1], MECH.dmg, ['ly1', null], 'lball');
         if (e.blow == null && e.awake && !A.landStop(e) && Math.abs(m.x - e.x) / PX < MECH.near) e.blow = 0;
-        if (e.blow != null) { e.blow++; if (MECH.blow.includes(e.blow + MECH.swing)) A.seOut(m, '1c'); if (MECH.blow.includes(e.blow) && A.touchEn(w, e)) { A.hurt(w, MECH.hit); const sx = m.x > e.x ? 1 : -1; A.pushMe(w, e.x, e.y + e.cy, m.P.M * MECH.push * VPF * sx, m.P.M * MECH.push * VPF); } if (e.blow >= 126) e.blow = null; } }
+        if (e.blow != null) { e.blow++; if (MECH.blow.includes(e.blow + MECH.swing)) A.seOut(m, '1c'); if (MECH.blow.includes(e.blow) && A.touchEn(w, e)) { A.hurt(w, MECH.hit); const b = A.enBox(e), v = MECH.push * VPF; A.knockMe(w, b, m.x > e.x ? 1 : -1, 0, v); A.knockMe(w, b, 0, 1, v); } if (e.blow >= 126) e.blow = null; } }
       retreat(w, s, e, () => { e.land = null; /* 着いて止まる決まりは、歩く処理だけ */ say(s, '大きい機体を倒した', 6, '1E978'); }, () => { s.clear = true; say(s, '建物を制圧した（成功）', 6, '1E990'); }); if (e.leave && !e.gone) { dying(w, s, e, e.leave); if (e.leave > DYING) mechFly(e); } },
     status(s) { const e = s.mech; return e && e.awake && !e.leave ? '大きい機体の耐久 ' + Math.max(0, Math.ceil(e.hp) - 1) + '/96' : '建物の奥へ'; } };
   // ── 4 面目（解析 10 の 3 章、解析 11 の 3 章、解析 13 の 2 章）──
@@ -557,7 +557,7 @@ const LS = (function () {
     w.enemies = w.enemies.filter(e => e.hp > 0 || e.keep);
   }
   function step(w, dt) { const s = w.st; s.t += dt; K.sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
-  const hud = w => { const s = w.st, sc = SC[s.name]; return { msg: K.shown(s), pos: '　' + s.d.name + (s.zeroG ? '（無重力）' : '') + (sc ? '　' + sc.status(s) : '　地形だけ') }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
+  const hud = w => { const s = w.st, sc = SC[s.name]; return { msg: K.shown(s), pos: '　' + s.d.name + (s.zeroG ? '（無重力）' : '') + (sc ? '　' + sc.status(s, w) : '　地形だけ') }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const art = () => { const o = {}; if (D) for (const k in D) Object.assign(o, D[k].pics || {}); return o; };
   const api = { init, view: cam, step, cam, hud, art, scripted: n => !!SC[n], PX, VW, VH, has: () => !!D, list: () => (D ? Object.keys(D).map(k => [k, D[k].name]) : []), names: ['2', '3', '4a', '4b', '4c', '5', '6a', '6b', '6c', '7a', '7b', '8a', '8b', '8c'],
     after: { '2': '3', '3': '4a', '4c': '5', '5': '6a', '6c': '7a', '7b': '8a' },   // 面の最後の場面 → 次の面の最初の場面
