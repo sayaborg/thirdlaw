@@ -9,4 +9,9 @@ for (const go of [1, 0]) { const w = play('v:1', { enter: false }), run = new Ma
       if (Math.hypot(e.w.m.vx, e.w.m.vy) < 3) { const k = run.get(e) + 1; run.set(e, k); if (k === 60) stuck++; } else run.set(e, 0); } } }
 const ok = n > 20 && stuck === 0 && far < all * 0.15;
 console.log((ok ? 'OK ' : 'NG ') + `ステージ2 の飛ぶ敵 ${n} 機：止まったまま ${stuck} 機、計画から 60 px より離れた f ${(100 * far / all).toFixed(0)}%`);
-process.exit(ok ? 0 : 1);
+// 2. 原作が床に乗る浮く敵（ヴァルケン場面 12 の種類 $64。検証 386.3）：体の下が床に沈まない（設計の見直し 94。前は 1 割の f で沈んでいた）
+let hv = 0, deep = 0, on = 0; { const w = play('v:12', { enter: false }); w.ghost = 1;
+  for (let f = 0; f < 3000; f++) { w.m.hp = w.m.hpMax; frame(w, { mx: 1, jump: f % 180 < 60, jumpPressed: f % 180 === 0 }); for (const e of w.enemies) if (e.type === 'v12hover' && e.hp > 0) { hv++; if (S.solidAt(e.x, e.y - 16 * PX)) deep++; if (S.solidAt(e.x, e.y - 17.5 * PX)) on++; } if (w.st.lost || w.st.clear) break; } }
+const ok2 = hv > 1000 && deep === 0 && on > 0;
+console.log((ok2 ? 'OK ' : 'NG ') + `場面 12 の浮く敵：${hv} f のうち、床に沈んだ ${deep} f、床に乗っていた ${on} f`);
+process.exit(ok && ok2 ? 0 : 1);
