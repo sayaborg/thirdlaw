@@ -27,7 +27,7 @@ FAR7 = 1188   # 場面 7 の奥の景色に足す横の px（$7E:1EC2。プ＋�
 VFAR = {4: {'main': {'pic': 'v04', 'bands': [[0, 0, 0, 0, 0]]}}, 5: {'main': {'pic': 'v05a', 'bands': []}, 'low': {'pic': 'v05b', 'bands': []}},
         6: {'main': {'pic': 'v06', 'bands': [[0, 0, 0, 0, 0]]}, 'blast': {'pic': 'v06b', 'bands': [[0, 0, 0, 0, 0]]}}, 7: {**{k: {'pic': p, 'bands': [[0, 0, 0, 0, 0], [100, 1 / 8, FAR7, 1 / 16, 0], [186, 1 / 8, FAR7, 0, 0]]} for k, p in (('main', 'v07'), ('dusk1', 'v07d1'), ('dusk2', 'v07d2'), ('dusk3', 'v07d3'), ('dusk4', 'v07d4'))}, 'silo': {}},
         8: {'main': {'pic': 'v08', 'bands': []}}, 9: {'main': {'pic': 'v09', 'bands': [[0, 1 / 64, 0, 0, 0], [100, 1 / 4, 0, 0, 0]]}}, 10: {'main': {'pic': 'v10', 'bands': [[0, 1 / 16, -1, 1 / 4, 0]]}}, 11: {'main': {'pic': 'v11', 'bands': [[0, 1 / 64, 0, 0, 0], [100, 1 / 4, 0, 0, 0]]}},
-        12: {'main': {'pic': 'v13', 'bands': [[0, 1 / 64, 0, 0, 0], [108, 1 / 2, 0, 0, 0]]}}, 13: {'main': {'pic': 'v13', 'bands': [[0, 1 / 64, 0, 0, 0], [108, 1 / 2, 0, 0, 0]]}},
+        12: {'main': {'pic': 'v13', 'back': 'v13sky', 'bands': [[0, 1 / 64, 0, 0, 0], [108, 1 / 2, 0, 0, 0]]}}, 13: {'main': {'pic': 'v13', 'back': 'v13sky', 'bands': [[0, 1 / 64, 0, 0, 0], [108, 1 / 2, 0, 0, 0]]}},
         14: {'main': {'pic': 'v14', 'bands': [[0, 1 / 4, 0, HALL, 0]]}}, 15: {'main': {'pic': 'v15', 'bands': [[0, 0, 0, 0, 0]]}},
         16: {'main': {'pic': 'v16', 'bands': [[0, 1 / 2, 0, 0, 0], [43, 1 / 3, 0, 0, 0, 48], [59, 1 / 4, 0, 0, 0], [69, 1 / 6, 0, 0, 0], [76, 1 / 8, 0, 0, 0]]}}}
 # 母艦の足場 [左, 幅, 上, 厚さ]（場面 5・6。母艦の位置 $7A・$7C からの px）：表 $83:CEA1＝[168, 240, 16, 16] を $82:E1FF が見る。下からは抜けて、上から落ちた時だけ乗る。支えるのは自機だけ（種類 3。検証 473.1）。
@@ -36,13 +36,17 @@ DECK = [168, 240, 24, 16]
 # 物より手前の景色（形は VFAR と同じ）：場面 6 の岩。母艦が降りてくる間は、係が今の帯を s.frontAt に書く（地図は母艦に付いているので、地面の方が動いて見える）
 # ステージ1〜3 の奥の景色：帯は面の表（src/game.js の STAGES の欄 far）。絵のファイルの名前だけ
 VSTAGE = {'v00': 'valken_far_00', 'v00s': 'valken_far_00s', 'v01': 'valken_far_01', 'v02': 's3_out_bg2', 'v03': 's3_in_bg2'}
+# 地図の絵の上に重ねる、くり返すコマ（romtools/valken_water.py の絵 run_vs<場面>_<コマ>。試作 526）：n コマを every f ごとに順に替える。場面 10 の滝と水たまり（原作は色の組 2 の 5 色を 3 f ごとに回す。実）
+RUN = {10: {'n': 4, 'every': 3}}
 VFRONT = {6: {'main': {'pic': 'v06r', 'bands': [[0, 1, 0, 0, 0]]}}}
 def clear(png):
     """地図の絵の「何も無い所」の色（romtools/extract_all.py が塗った 40,24,56。原作のどの色の表にも無い）を透明にする"""
     a = np.array(Image.open(io.BytesIO(png)).convert('RGBA')); a[(a[..., :3] == (40, 24, 56)).all(-1)] = 0; b = io.BytesIO(); Image.fromarray(a).save(b, 'PNG', optimize=True); return b.getvalue()
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
 for k in [k for k in art if k.startswith('far_v')]: del art[k]
-for k in sorted({*VSTAGE, *(q['pic'] for V in (VFAR, VFRONT) for t in V.values() for q in t.values() if q)}): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/%s.png' % VSTAGE.get(k, 'valken_far_' + k[1:])), 'rb').read()).decode()
+for k in sorted({*VSTAGE, *(q['pic'] for V in (VFAR, VFRONT) for t in V.values() for q in t.values() if q), *(q['back'] for t in VFAR.values() for q in t.values() if q and 'back' in q)}): art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/%s.png' % VSTAGE.get(k, 'valken_far_' + k[1:])), 'rb').read()).decode()
+for n, q in RUN.items():
+    for k in range(q['n']): art['run_vs%02d_%d' % (n, k)] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/valken_run_%02d_%d.png' % (n, k)), 'rb').read()).decode()
 # 物より手前に出る所の型紙（romtools/valken_front.py。検証 411.2）：pri_<地図の絵の名前>。地図の絵を作りかえる場面 7 は、同じ作りかえをする（下の wide7）
 for k in [k for k in art if k.startswith('pri_') and not k.startswith('pri_vs2')]: del art[k]
 front = lambda n: Image.open(os.path.join(root, 'assets/original/bg/valken_front_%02d.png' % n)).convert('RGBA')
@@ -214,6 +218,7 @@ if os.path.exists(dlp):
     for L in json.load(open(dlp)):
         if L['scene'] in out: out[L['scene']].setdefault('dlg', []).append([L['var'], L['pairs']])
 for n, f in VFAR.items(): out[n]['far'] = f
+for n, q in RUN.items(): out[n]['run'] = q
 for n, f in VFRONT.items(): out[n]['front'] = f
 json.dump(art, open(ap, 'w'))
 txt = ('// ヴァルケンの残りの場面（地形だけ）のデータ。tools/make_valken_scenes.py が作る。手で直さない。\n'

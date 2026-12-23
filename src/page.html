@@ -400,7 +400,8 @@ const ART = /*ART*/;
   function bgVS() { const k0 = 'vs' + String(w.st.n).padStart(2, '0'), kz = k0 + 'z' + w.st.zk, key = w.st.zk && (IMG[kz] || IMG[kz + 't']) ? kz : k0, im = IMG[key], L = w.st.camL, T = w.st.camT; backdrop(L, T);
       mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => {
       // 絵の名前：レイノス2 の区域を読みこんだあと（s.zk）はその区域の絵 vs<場面>z<区域>（無ければ地形が同じなので前の絵。検証 75 章。試作 258）
-      if (im && im.width) { if (pic(key)) for (const [a, b, o, , d = 0] of w.st.segs) { const x0 = Math.max(o, X0), x1 = Math.min(o + b - a, X1); if (x1 > x0) for (const [r, y, h] of FLD.bands(w.st, Y0, Y1)) c.drawImage(pic(key), x0 - o + a, r - d, x1 - x0, h, x0 - X0, y - Y0, x1 - x0, h); } }   // 地図の並べ方（vscene.js の s.layout）の区切りごとに描く
+      const R = w.st.d.run, lay = R ? [key, 'run_' + key + '_' + Math.floor(clockOf(w) / R.every) % R.n] : [key];   // 場面の表の欄 run：地図の絵の上に重ねる、くり返すコマ（場面 10 の滝）
+      if (im && im.width) { for (const key of lay) if (pic(key)) for (const [a, b, o, , d = 0] of w.st.segs) { const x0 = Math.max(o, X0), x1 = Math.min(o + b - a, X1); if (x1 > x0) for (const [r, y, h] of FLD.bands(w.st, Y0, Y1)) c.drawImage(pic(key), x0 - o + a, r - d, x1 - x0, h, x0 - X0, y - Y0, x1 - x0, h); } }   // 地図の並べ方（vscene.js の s.layout）の区切りごとに描く
       // 大きい地図（レイノス2 の任務 6 など）：1024 px 四方に分けた絵（名前の後ろに t横_縦）。絵の無い所（空）は入っていない
       else if (IMG[key + 't']) { const k = key + 't'; for (let ty = Math.floor(Y0 / 1024); ty * 1024 < Y1; ty++) for (let tx = Math.floor(X0 / 1024); tx * 1024 < X1; tx++) { const ti = pic(k + tx + '_' + ty); if (ti && ti.width) c.drawImage(ti, tx * 1024 - X0, ty * 1024 - Y0); } }
       else if (pic === picOf && (w.st.d.l2 || w.st.d.fill)) for (const r of w.st.cur) { if (r[2] < X0 || r[0] > X1) continue; const fill = (x, y, ww, h, col) => { c.fillStyle = col; c.fillRect(x - X0, y - Y0, ww, h); };   // 地図の絵がない場面（レイノス2）：当たりをそのまま塗る（仮の絵）
@@ -417,8 +418,9 @@ const ART = /*ART*/;
       const c = (mixCv = paper(mixCv, im.width, im.height)).getContext('2d'); c.clearRect(0, 0, im.width, im.height); for (let y = 0; y < im.height; y += was.height) for (let x = 0; x < im.width; x += was.width) c.drawImage(was, x, y);
       if (q.len) { c.globalAlpha = n / q.len; c.drawImage(im, 0, 0); c.globalAlpha = 1; return mixCv; }
       for (let i = 0; i < n; i++) { const x = i % nx * cw, y = Math.floor(i / nx) * ch, a = Math.min(cw, im.width - x), b = Math.min(ch, im.height - y); c.clearRect(x, y, a, b); c.drawImage(im, x, y, a, b, x, y, a, b); } return mixCv; };
-  function plane(kind, L, T) { const s = w.st, tab = STAGES[stage][kind] || (s.d || {})[kind]; if (!tab) return false; const { pic, bands, run, eye: [px, py] = [0, 0] } = tab[s.far] || tab.main; if (!pic) return true;   // pic の無い居る所：奥の面の無い所（黒。シャトルの発射場）
+  function plane(kind, L, T) { const s = w.st, tab = STAGES[stage][kind] || (s.d || {})[kind]; if (!tab) return false; const { pic, bands, run, back, eye: [px, py] = [0, 0] } = tab[s.far] || tab.main; if (!pic) return true;   // pic の無い居る所：奥の面の無い所（黒。シャトルの発射場）
       const im = kind === 'far' ? farMix(tab, IMG['far_' + pic]) : IMG['far_' + pic], B = s[kind + 'At'] || bands; if (!im || !im.width) return false;
+      const bk = IMG['far_' + back]; if (bk && bk.width) g.drawImage(bk, 0, s.backUp || 0, bk.width, VH, 0, 0, VW * Z, VH * Z);   // その後ろの空の帯（back）：横に一様な絵を、面の状態の欄 backUp px だけ上げて、画面いっぱいに敷く（場面 12・13 の燃える空）
       const n = s.f, up = run ? run[1] / run[0] : 0, auto = !run ? 0 : n < up ? run[0] * n * n / 2 : run[1] * (n - up / 2), at = (v, d) => -(((Math.floor(v) % d) + d) % d), a = VW * px, b = VH * py;   // 自動の送り：速さが 0 から増え、限りで一定になる
       const go = (v, k, c) => { if (!Array.isArray(k)) return (v + c) * k - c; const i = Math.max(1, k.findIndex((q, j) => j && (v < q[0] || j === k.length - 1))), [p, q] = [k[i - 1], k[i]]; return p[1] + (v - p[0]) * (q[1] - p[1]) / (q[0] - p[0]); };   // 割合、または折れ線
       B.forEach(([y1, kx, x0, ky, y0, rep], i) => { const y2 = i + 1 < B.length ? B[i + 1][0] : VH, wide = rep || im.width; if (y2 <= y1) return; g.save(); g.beginPath(); g.rect(0, y1 * Z, VW * Z, (y2 - y1) * Z); g.clip();
