@@ -126,7 +126,8 @@ const GM = (function () {
   const RETRY = 210, FADE = 60;   // RETRY：失敗からやり直しまでの f（ミッションの決まり 3.1）
   function judge(w) { const S = STAGES[w.stage], o = w.over;
     if (o) { if (o.why || !TK.talking(w.st)) o.t += DT * 60; return; }
-    const why = w.m.hp <= 0 ? 'やられた' : S.lost(w) || ''; if (why || S.clear(w) || S.go(w) != null || S.end(w)) w.over = { why, t: 0 }; }
+    const why = w.m.hp <= 0 ? 'やられた' : S.lost(w) || ''; if (why || S.clear(w) || S.go(w) != null || S.end(w)) w.over = { why, t: 0 };
+    const id = w.over && w.m.hp <= 0 && w.st && S.game && GAMES[S.game].dead; if (id) TK.say(w.st, S.game, why, RETRY / 60, id); }   // 自機がやられた時の会話（作品の表の欄 dead。原作 $82:9438：耐久が尽きた f に、どの場面でも。検証 446.3）
   // 今することの返事：{ retry：再開点からやり直す } か { to：移る面 }。まだ何もしないなら null
   function after(w) { const o = w.over, S = STAGES[w.stage]; if (!o) return null; if (o.why) return o.t >= RETRY ? { retry: 1 } : null;
     const go = S.go(w), n = go != null ? go : S.clear(w) && o.t >= S.wait ? S.next(w) : null; return n != null ? { to: n } : null; }
@@ -169,7 +170,7 @@ const GM = (function () {
   //  name：作品の名前。gear：装備の枠（無ければ選ばない。ヴァルケンの武器は面で拾って育つ）。list：選べる武器 [値, 名前]、init：始めの組。選んだ組は opt.gear[作品]（同じ武器は 2 つ持たない。画面が入れかえる）
   //  レイノスの始めの組は得点 0 で持てる品（表 $14188）、レイノス2 は任務 1 の始めの 3 つ（解析 42）。原作は得点や任務で増えるが、ミッションを選んで遊ぶので全部を始めから選べる【案】
   const LGEAR = { list: A.LWPN.name.map((n, id) => [id, n]).filter(q => q[1]), init: [1, 3, 13] }, L2GEAR = { list: Object.keys(A.L2WPN).map(n => [n, n]), init: ['MG-120', 'MSL.45-A', 'SG-V20'] };
-  const GAMES = { v: { name: 'ヴァルケン', arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene' },
+  const GAMES = { v: { name: 'ヴァルケン', arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA' },
     l: { name: 'レイノス', gear: LGEAR, arms: (g, stage) => (carry.l = !carry.l || first(stage) ? A.leynosArms(g.slice()) : carry.l), restart: 'mission' },
     l2: { name: 'レイノス2', gear: L2GEAR, arms: g => A.l2Arms(g.slice()), restart: 'mission' } };
   const gearOf = (game, gear) => { const G = GAMES[game].gear; return G && ((gear || {})[game] || G.init); };   // 作品の装備の組（選んでいなければ始めの組）

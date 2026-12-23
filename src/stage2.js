@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { vShot, vTo, needHp, hpOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { e7d3, vGunAt, vShot, vTo, needHp, hpOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -106,7 +106,8 @@ const S2 = (function () {
   //  原作は枠の使い方が逆で、もとの枠がミサイルになり（絵を 9C76 に替える）、去る機体が子（$84:AA4E、ひな形 $83:9CCC、処理 $82:AEEE）。試作は、機体の体（物理）を持つ物 e28 がそのまま去り、ミサイル e28m を新しく作る（耐久・得点はもとの枠の値を渡す）。
   //  in：出る所（画面の横）・始めの横の速さ px／f・段 0 の目標の横（$84:AA14。検証 154.1。プ）。away：去る機体の耐久・得点・横の加速 px／f²（縦の速さは 0。原作は写さない）。dmg：ミサイルの傷
   const E28 = { in: { x: -16, v: 2, tx: 32 }, wait: 65, v: 3, x: 96, stop: 48, dmg: 10, away: { hp: 80, pts: 400, a: 0.125 } };
-  const ROCK = { hp: 78, dmg: 12, back: 512, sx: 272, sy0: 64, sy1: 128, gun: { near: 16, mask: [0x37, 0x7F], dx: -20, v: 2.5, dmg: 12 } };
+  const TUR26 = { len: 0x18, v: 5, dmg: 12 };
+  const ROCK = { hp: 78, dmg: 12, back: 512, sx: 272, sy0: 64, sy1: 128, gun: { near: 16, mask: [0x37, 0x7F], dx: -20, a: 192, len: 0x18, v: 5, dmg: 12 } };
   // ボスが向かう点（$84:A5A2。検証 90 章。プ＋実）：自機（画面の座標）からの相対で、2 つの状態を交互に。状態 0（$84:A65A）は時計の every（64）f ごとに x ＝ 自機 ＋ 152、状態 1（$84:A66B）は 32 f ごとに x ＝ 自機 ＋ 232 ＋ (r & 63)。
   //  y はどちらも 自機 ＋ (r & 127) − 64。地図の座標が box（x $2D90〜$2E7F・y $90〜$15F）の外なら前の点のまま。始めの点は出た所。どの点も地図に止まる（毎 f 画面の動きを引く。$82:E793・$82:E614）。桁上がり C は 0 とした【推定】。
   //  状態が入れかわるのは ＋10 の段（撃ち方の切りかえ）を終えた時だが、段の中身は読んでいないので、実の長さ len（約 420 f・580 f）で入れかえる【推定】。点へ寄せる動き（$82:E6AB）は読んでいない近似のまま。
@@ -165,9 +166,9 @@ const S2 = (function () {
       const q = sx(s, e.x), r = sy(s, e.y);
       if (e.age % CAT.per === CAT.first && q > -20 && q < 300 && r > -40 && r < 264) { shot(w, { x: e.x - 16 * PX, y: e.y }, -6, 0, 24, { art: 's2gunShot', se: '1b' }); e.fired = e.age; }
     },
-    turret(w, e, s, m, psx, psy) { // 回る砲台（副番号 2 は岩に載っている）：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。2.5 px/f、中心から 24 px 先、傷 12（プ＋実。解析 82 の 2.2）
+    turret(w, e, s, m, psx, psy) { // 回る砲台（副番号 2 は岩に載っている）：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。表 TUR26（銃口までの長さと速さは $82:E7D3 の X。検証 442.2）
       e.a8 = VM.aim8(e.a8, (m.x - e.x) / PX, (m.y - e.y) / PX); e.ang = (64 - e.a8) * Math.PI / 128;
-      if ((e.c & 0x6F) === 0) { const c = Math.cos(e.ang), n = Math.sin(e.ang); shot(w, { x: e.x + c * 24 * PX, y: e.y + n * 24 * PX }, c * 2.5, -n * 2.5, 12, { art: 's2bolt', se: '62' }); }
+      if ((e.c & 0x6F) === 0) A.vGunAt(w, e.x, e.y, e.a8, TUR26.len, TUR26.v, TUR26.dmg, { art: 's2bolt', se: '62' });
       e.c++; if (e.rock) hitRock(w, e, s, m);
     },
     boss: (w, e, s, m, psx, psy) => boss(w, e, psx, psy),
@@ -201,9 +202,9 @@ const S2 = (function () {
     b.cnt++;
     if (b.lay === 'tbl') { const k = (b.cnt >> 8) & 1; if (b.sel !== k) A.seOut(m, '21'); b.sel = k; }   // 表 $9E6E／$9E8E を数えのビット 8 で（$84:A6C3）
     else if (b.lay === 'ring') { b.sel = 'ring'; b.ang = (b.ang + 1) & 255; } }   // 輪：ボスの ＋2A が毎 f ＋1（1/256 周。$84:A70A・$A716）
-  // 岩の向かう点（$82:B239）：ボス ＋ 並び［岩の番号］。輪は表の角度 ＋ b.ang と半径から VM.e7d3（$82:E7D3）
+  // 岩の向かう点（$82:B239）：ボス ＋ 並び［岩の番号］。輪は表の角度 ＋ b.ang と半径から（原作は $82:E7D3 の答えを 2 倍にするので、半径がそのまま出る）
   function rockAt(b, j) { const R = D.boss.rocks; if (b.sel !== 'ring') { const d = R.tbl[b.sel][j]; return [b.sx + d[0], b.sy + d[1]]; }
-    const q = R.ring[j], [dx, dy] = VM.e7d3(q[0] + b.ang, q[1]); return [b.sx + dx, b.sy + dy]; }
+    const q = R.ring[j], [dx, dy] = A.e7d3(q[0] + b.ang, 2 * q[1]); return [b.sx + dx, b.sy + dy]; }
   // 岩が付いていく段（原作はボスの ＋2E ＝ $1776 が岩の処理 $82:B1B4 の間。輪の段 $A6DB が別の処理にし、$A701 が戻す）。輪の段のあいだは壊れた岩は出直さない（検証 152.1）。輪以外の段で $B1B4 なのは【推定】
   //  始まりは、ボスが岩をつかむ段（96 f。$84:A646 が ＋2E を入れる）から（b.held）
   const rockOn = b => b.held && b.lay !== 'ring';
@@ -224,7 +225,7 @@ const S2 = (function () {
       r.sx += r.vx; r.sy += r.vy; place(s, r);
       if (touch(w, r, 14, 14)) { A.bumpMe(w, r.x, r.y, 20000, r.vx * VPF, -r.vy * VPF); A.hurt(w, ROCK.dmg); r.hp = 0; w.m.ev.push(['boom', r.x, r.y, 0, 0, null, '29']); continue; }
       // 〔訂正 試作 221〕触れると岩も壊れて、撃って壊したときと同じく出直す（原作 $82:B1E0 → $82:B1F0。解析 84 の 1 章）。押す力は、ほかの触れて壊れる物（上の 102 行の物）と同じく岩との衝突の物理
-      const G = ROCK.gun; r.c++; if (r.gun && !(r.c & G.mask[Math.abs(r.sy - psy) < G.near ? 0 : 1])) shot(w, { x: r.x + G.dx * PX, y: r.y }, -G.v, 0, G.dmg, { art: 's2bolt', se: '62' });
+      const G = ROCK.gun; r.c++; if (r.gun && !(r.c & G.mask[Math.abs(r.sy - psy) < G.near ? 0 : 1])) A.vGunAt(w, r.x + G.dx * PX, r.y, G.a, G.len, G.v, G.dmg, { art: 's2bolt', se: '62' });
     }
     // 原作に投げる処理は無く、弾は撃つ岩が出す（検証 94 章）
     pod(w, b, psx, psy);
@@ -261,6 +262,7 @@ const S2 = (function () {
     } else { // 後半：カメラは自機を追う（CAM.follow。ほかの面と同じ）。ボスが出てからは、向きによらず自機を横 48 に（型 A。$84:A59A）
       CV.follow(s, m, [s.mx(m.x), s.my(m.y)], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, dt * FPS);
     }
+    if (s.phase && m.rub && !s.wall) { s.wall = 1; say(s, '壁に気をつけろ', 3, '87EF'); }   // 流れる所で初めて壁に触れた時の会話（$82:8C31。原作は足もとの点が壁か地形の下の面に触れた f。試作は体のどこでも【案】。検証 446.3）
     A.perFrame(s, dt, FPS, () => tick(w));
   }
   // 無敵（試験用）のとき：前半（phase 1）で自機が画面の外へ出たら、画面の中（左から 60 px、高さ 112 px）へ戻す。地形と岩もすり抜けるので、外へ流れ出ても進めるように

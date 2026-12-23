@@ -30,12 +30,13 @@ for (const r of [0, 1, 2, 3, 4]) {
     say(msl.length >= 13 && d.every(v => v === 10 || v > 100), '1 人目の誘導弾（R14 の型 2）：' + msl.length + ' 発、間 ' + [...new Set(d)].join('・') + ' f、組の切れ目 ' + sets + '（原作 1 組 13 発・10 f おき、組は 244 f おき）'); }
 }
 // 3 人目の近くの打撃と 2 つ目の銃（検証 222）。打撃は記録 06039204、銃は記録 060391F0
-//  自機は相手の計画の位置（段を選ぶ決まりが見る所。体は計画のまわりで揺れる）から置く。はじめの 1200 拍は横 40 px・同じ高さ：打撃を 27 拍おき（近くの段 26 拍＋選ぶ 1 拍）にくり返し、その間は銃も 2 つ目の銃も数えが止まって撃たない（実：3000 f で 108 回）
+//  自機は相手の計画の位置（段を選ぶ決まりが見る所。体は計画のまわりで揺れる）から置く。はじめの 1200 拍は横 16 px・足もとの高さをそろえて（離すと、坂の所で足もとの差が近さの箱の 24 px を超える）：打撃を 27 拍おき（近くの段 26 拍＋選ぶ 1 拍）にくり返し、その間は銃も 2 つ目の銃も数えが止まって撃たない（実：3000 f で 108 回）
 //  そのあと 2400 拍は横 200 px に離す：銃は 284 拍ごと、誘導弾は 6 発いっしょに 603 拍ごと（どちらも難しさ 2 の値。原作を測った時の難しさ。検証 332.3）、打撃は無い
 { const w = play('l2:3'), s = w.st; w.ghost = 1; s.round = 2; s.gl = 2; let e = null; const hit = [], gun = [], msl = [], seen = new Set(), N1 = 1200, hk = new Set(); let n0 = -1, nf = -1;   // nf：初めて近くの段に入った拍（それまでは立つ・跳ぶの巡り合わせで、銃を撃つこともある）
   let g3 = -1, n3 = -1;   // 3 つ目の区間：離れて撃った拍から近くに寄せ、近くの段に入るまでの拍（検証 222.3・254：銃の数えが 0 になるまで近さを見ない）
+  const feet0 = w.m.y - Math.min(...w.m.feet.map(f => f.y));   // 自機の位置（胴）の、足もとからの高さ。計画の位置は足もとなので、足もとをそろえて置く
   for (let i = 0; i < (g3 < 0 ? N1 + 3000 : g3 + 1500) && n3 < 0; i++) { const m = w.m;   // 撃ってから近くの段までは、選ぶ段の巡り合わせ（着地・立つ段の長さ）で変わるので長めに待つ
-    if (e && e.plan) { const p = e.plan, d = p.x + (i < N1 || g3 >= 0 ? 40 : 200) * S.PXM - m.x; m.x += d; for (const f of m.feet) f.x += d; m.vx = 0; if (i < N1 || g3 >= 0) { const dy = p.y - m.y; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = 0; } }
+    if (e && e.plan) { const p = e.plan, d = p.x + (i < N1 || g3 >= 0 ? 16 : 200) * S.PXM - m.x; m.x += d; for (const f of m.feet) f.x += d; m.vx = 0; if (i < N1 || g3 >= 0) { const dy = p.y + feet0 - m.y; m.y += dy; for (const f of m.feet) f.y += dy; m.vy = 0; } }
     for (let j = 0; j < 4; j++) { S.step(w, { mx: 0, aimX: m.x - 10, aimY: m.y }, 1 / 240); VS.step(w, 1 / 240); }
     m.hp = m.hpMax; if (!e && s.foe) { e = s.foe; e.hp = e.hp0 = 1e9; } if (e && e.plan) { if (e.plan.ph === 'near' && n0 < 0) { n0 = i; if (nf < 0) nf = i; } if (e.plan.ph !== 'near') n0 = -1; }
     for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); if (q.rec === '06039204') { hit.push(i); if (n0 >= 0) hk.add(i - n0); } if (q.rec === '060391F0') { gun.push(i); if (i >= N1 + 2400 && g3 < 0) g3 = i; } }

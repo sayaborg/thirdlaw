@@ -33,7 +33,7 @@ for (const [n, h, name] of [[24, 'r3', '灰の艇'], [24, 'r4', '緑の艇']]) {
   if (!e || e.duel !== 1) say(false, '試合の 2 人目が出なかった');
   else { e.hp = e.hp0 = 1e9; e.arm = 0; Object.assign(e.plan, { ph: 'burst', t: 60 }); const pts = [];   // 撃つ組を始めさせる（足の段 burst 60 拍。〔試作 340〕前は操縦者の e.ph）
     const m = w.m; let bad = 0;
-    run(w, 70, () => { for (const b of w.shots) if (!b.own && !b.seen) { b.seen = 1; const f = e.plan.face, th = -e.arm / 1024 * 2 * Math.PI, c = Math.cos(th), sn = Math.sin(th), ox = (b.x - e.x) / S.PXM * f, oy = (b.y - e.y) / S.PXM;
+    run(w, 70, () => { for (const b of w.shots) if (!b.own && !b.seen) { b.seen = 1; const f = e.plan.face, th = -e.arm / 1024 * 2 * Math.PI, c = Math.cos(th), sn = Math.sin(th), ox = (b.x - e.x) / S.PXM * f, oy = (b.y - e.y) / S.PXM - 35;   // 腕の付け根（足もとの 35 px 上。検証 441.2）から
       const u = ox * c + oy * sn, v = ox * sn - oy * c; pts.push([u, v]); const da = Math.abs(Math.atan2(b.vy, b.vx * f) - th); if (da > 0.05) bad++; } });
     const U = pts.map(p => p[0]), V = pts.map(p => p[1]), r = pts.length >= 30 && Math.min(...U) >= -12.5 && Math.max(...U) <= 19.5 && Math.min(...V) >= 6.5 && Math.max(...V) <= 14.5 && bad === 0;
     say(r, '試合の 2 人目：' + pts.length + ' 発、出る所 前 ' + Math.min(...U).toFixed(1) + '〜' + Math.max(...U).toFixed(1) + ' px・腕の下 ' + Math.min(...V).toFixed(1) + '〜' + Math.max(...V).toFixed(1) + ' px（原作 −12〜＋19・＋7〜＋14）、向きが腕と違う弾 ' + bad); } }

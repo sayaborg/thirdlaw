@@ -2,7 +2,7 @@
 //   node tests/valken_scene7.js
 // 飛ぶ機体は場面の係が「カメラの縦が 240 以上になったあと 192 より上へ戻る」たびに 1 機出す。ミサイルは 1 機 2 発、32 f 漂ってから左へ速め、自機の縦へ寄る。当たると自身の耐久（12）の傷
 const S = require('../src/sim.js'); const VS = require('../src/vscene.js'); const dt = 1 / 240;
-const { play, put } = require('./world.js'); const VPF = S.gameUnits('v').vpf;
+const { play, put, frame: tick } = require('./world.js'); const VPF = S.gameUnits('v').vpf;
 const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0, aimX: w.m.x + 30, aimY: w.m.y }, dt); VS.step(w, dt); if (each) each(); } };   // 原作の 1 フレーム
 // 1. 出る拍子と飛ぶ機体・ミサイルの動き（無敵）
 { const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const log = []; let fly = null, mis = null, misX = 0, f0 = 0, armF = -1, outF = -1; const mv = [];
@@ -105,9 +105,24 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   const ok = got.length === 8 && T.every((r, i) => got[i][0] === r[0] && (r[1] === null || Math.abs(got[i][1] - r[1]) <= 1) && got[i][2] === r[2] && Math.abs(got[i][3] - 286) <= 4);
   console.log((ok ? 'ok  ' : 'NG  ') + '時間の表：' + got.map(g => g[0] + ' f（縦 ' + g[1] + '・' + g[2] + '）').join('、')); }
 // 中ボス 0x30 の腕の砲（$82:B4E9・$84:AF7B。試作 469）：下半分にだけ向き、自機が縦か横に 255 px より遠いと撃たない。近ければ数え 64・96 に 1 発ずつ、速さ 3
-{ const run = (dx, dy) => { const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o; const got = [];
+{ const run = (dx, dy) => { const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o; const got = []; got.lob = [];
     for (let f = 0; f < 900; f++) { const e = s.boss, em = e && e.w && e.w.m; put(w, em ? em.x + dx * S.PXM : s.X(o.x + 5), em ? em.y + dy * S.PXM : s.Y(o.y)); m.hp = m.hpMax; frame(w);
-      for (const q of w.shots) if (!q.own && q.art === 'v7boss' && !q.seen) { q.seen = 1; const v = S.gameUnits('v').vpf; got.push([e.age & 127, q.vx / v, q.vy / v]); } } return got; };
+      for (const q of w.shots) if (!q.own && q.art === 'v7boss' && !q.seen) { q.seen = 1; const v = S.gameUnits('v').vpf; got.push([e.age & 127, q.vx / v, q.vy / v]); } else if (!q.own && q.mv === 'lob30' && !q.seen) { q.seen = 1; got.lob.push([(q.x - e.x) / S.PXM * (e.face || -1), (q.y - (em ? em.y : e.y)) / S.PXM]); } } return got; };
   const near = run(-120, -40), up = run(-60, 120), far = run(-300, 0), sp = near.every(q => Math.abs(Math.hypot(q[1], q[2]) - 3) < 0.05);
+  { const L = near.lob, ok = L.length > 2 && !up.lob.length && L.every(q => Math.abs(q[0] - 16) <= 2 && Math.abs(q[1] - 50) <= 4); console.log((ok ? 'ok  ' : 'NG  ') + '場面 7 の中ボスの山なりの物：' + L.length + ' 発、出る所 前 ' + [...new Set(L.map(q => Math.round(q[0])))].join('・') + '、上 ' + [...new Set(L.map(q => Math.round(q[1])))].join('・') + '（原作 16・44〜50）、口より上の自機へ ' + up.lob.length + ' 発'); if (!ok) process.exitCode = 1; }
   const ok = near.length >= 6 && near.every(q => [64, 96].includes(q[0])) && sp && up.length > 0 && up.every(q => q[2] <= 1e-6) && far.length === 0;
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 7 の中ボスの腕の砲：近い時 ' + near.length + ' 発（数え ' + [...new Set(near.map(q => q[0]))].join('・') + '、速さ 3 ' + sp + '）、自機が上の時 ' + up.length + ' 発・上へ出た ' + up.filter(q => q[2] > 1e-6).length + '、300 px 離れると ' + far.length + ' 発'); if (!ok) process.exitCode = 1; }
+// 弾の出る所［向いた側へ前, 上］px が原作と同じか（検証 442・試作 483）：場面 7 の中ボスの山なりの物、場面 9 の敵の火の玉と投げる物、場面 11 の対空砲（16 f ごと、左上 45° へ 3 px／f、傷 24）
+{ const P = S.PXM, muz = (st, n, src, pick, each) => { const w = play(st, { enter: false }), s = w.st, seen = new Set(), at = {}, t = []; w.ghost = 1; let last = null;
+    for (let f = 0; f < n; f++) { if (each) each(w, s); w.m.hp = w.m.hpMax; tick(w, { aimX: w.m.x + 10, aimY: w.m.y }); for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); const k = pick(q), e = k && src(w, s, q); if (!e) continue; const v = k + ' ' + Math.round((q.x - e.x) / P * (e.face || 1)) + ',' + Math.round((q.y - e.y) / P); at[v] = (at[v] || 0) + 1; t.push(s.f); last = q; } }
+    return { at: Object.keys(at).sort().join(' '), t, last }; };
+  const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) process.exitCode = 1; };
+  const n9 = muz('v:9', 4000, (w, s) => s.boss && Object.assign(s.boss, { hp: s.boss.hp0 }), q => q.mv ? '投げる物' : '火の玉'); say(n9.at === '投げる物 -30,14 火の玉 40,8', '場面 9 の敵の弾の出る所：' + n9.at + '（原作 投げる物は左 30・上 14、火の玉は右 40・上 8）');
+  const n11 = muz('v:11', 900, (w, s, q) => { const g = s.guns.reduce((a, b) => Math.abs(b.x - q.x) < Math.abs(a.x - q.x) ? b : a); return { x: g.x, y: g.y }; }, q => q.art === 'v11shell' && '弾'), l = n11.last, V = S.gameUnits('v').vpf;
+  say(n11.at === '弾 -16,48' && n11.t.every(f => f % 16 === 0) && Math.abs(l.vx / V + 3) + Math.abs(l.vy / V - 3) < 1e-6 && l.dmg === 24, '場面 11 の対空砲：' + n11.t.length + ' 発、出る所 ' + n11.at + '、16 f の拍子、速さ ' + (l.vx / V).toFixed(1) + '・' + (l.vy / V).toFixed(1) + '、傷 ' + l.dmg); }
+// 場面 11 の飛ぶボス（検証 445。試作 483）：突進の前、残り 40 f で行き先が自機の横に決まる。画面の横の外にいる間は行き先を毎 f 引き直す。倒すと、向いている側へ速まりながら落ちる
+{ const w = play('v:11', { enter: false }), s = w.st; w.ghost = 1; const b = s.boss, step = () => { w.m.hp = w.m.hpMax; frame(w); }; let f = 0; while (b.ph !== 0 && f++ < 1500) step();
+  b.ph = 1; b.pt = 80; b.vxp = b.vyp = 0; b.tx = -999; let n = 0; while (b.tx === -999 && n < 80) { step(); n++; }
+  b.ph = 0; b.x = s.X(s.camL - 90); const tx = new Set(); for (let i = 0; i < 10; i++) { step(); tx.add(b.tx); }
+  const face = b.face; b.hp = 0; S.felled(w, b); for (let i = 0; i < 30; i++) step(); const v = b.vxp, ok = n === 40 && tx.size >= 9 && v * face > 0;
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 11 の飛ぶボス：止まって ' + n + ' f 目に行き先を決める（原作 40）、画面の外の 10 f に行き先 ' + tx.size + ' 通り、倒すと向き ' + face + ' へ ' + v.toFixed(2) + ' px／f'); if (!ok) process.exitCode = 1; }
