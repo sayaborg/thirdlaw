@@ -1087,13 +1087,17 @@ function frame(m) {
 // 脚の形（関節の角度。画面の絵と試験が同じこれを使う。設計の見直し 56）：足 ft の位置から、大腿の向き a1・すねの向き a2・足裏の向き foot（どれも機体の向きを ＋ にした角。真下・水平が 0）と、膝 (kx, ky)・足首 (ax, ay)、関節の角 hip・knee・ankle を返す。
 //  足裏は、支えている脚・運ぶ脚では水平、支えの無い空中では力を抜いて下がる（地面が近いと水平へ戻す）。水平だと足首の範囲を超える時と脚が届かない時、支えている脚と車輪で走る脚は、つま先を支点にかかとが上がり（後ろへ超える時はかかとを支点に）、運ぶ脚は足首で足裏が傾く。
 //  足が離れている・倒れている・起き上がりの時は、足の位置より関節の範囲を優先する。それでも範囲に入らない角は、超えたまま返す（守らせるのは物理の側）
+// 力を抜いた脚の足首が、点 (x, y) にいちばん近づける所と、その関節の角。hip 股関節の位置、f 向き、tb 胴の傾き（前が ＋）。股関節と膝の範囲（jHip・jKnee）の外なら：
+//  膝が曲がりきる近さより内なら、股関節から離す。ももが範囲の端を超えるなら、ももを端に止めて、膝だけを点へ向ける。宙の足の動き（step）と脚の絵（legPose）の両方がこれを使う
+function legReach(P, f, hip, tb, x, y) { const L1 = P.thigh, L2 = P.shin, k = P.knee, dx = (x - hip[0]) * f, dy = y - hip[1], d = Math.hypot(dx, dy) || 1e-6, near = Math.sqrt(L1 * L1 + L2 * L2 + 2 * L1 * L2 * Math.cos(P.jKnee[1])), dd = clamp(d, near, L1 + L2 - 0.008);
+  const px = dx / d * dd, py = dy / d * dd, want = wrap(Math.atan2(dx, -dy) + k * Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1)) - tb), a1 = tb + clamp(want, P.jHip[0], P.jHip[1]), kx = L1 * Math.sin(a1), ky = -L1 * Math.cos(a1);
+  const a2 = a1 - k * clamp(k * wrap(a1 - Math.atan2(px - kx, ky - py)), P.jKnee[0], P.jKnee[1]);   // out：関節の範囲の外（伸びきるより遠いだけの時は含めない）
+  return { a1, a2, kx: hip[0] + kx * f, ky: hip[1] + ky, ax: hip[0] + (kx + L2 * Math.sin(a2)) * f, ay: hip[1] + ky - L2 * Math.cos(a2), far: d > L1 + L2 - 0.008, out: d < near || want < P.jHip[0] || want > P.jHip[1] }; }
 function legPose(m, ft) { const P = m.P, f = m.facing, hj = frame(m).hip, L1 = P.thigh, L2 = P.shin, tb = m.th * f, down = m.getup > 0 || Math.abs(wrap(m.th)) >= 0.9, free = ft.st === 'AIR' || down, hung = !m.feet.some(q => q.st === 'ST' || q.st === 'RL');
   const solve = (x, y) => { const dx = x - hj[0], dy = y - hj[1], d = Math.hypot(dx, dy) || 1e-6, dd = clamp(d, Math.abs(L2 - L1) + 0.03, L1 + L2 - 0.008), ax = hj[0] + dx / d * dd, ay = hj[1] + dy / d * dd;
     let a1 = Math.atan2(dx * f, -dy) + P.knee * Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1)), kx = hj[0] + L1 * Math.sin(a1) * f, ky = hj[1] - L1 * Math.cos(a1), a2 = Math.atan2((ax - kx) * f, ky - ay);
-    if (!free) return { a1, a2, kx, ky, ax, ay, far: d > L1 + L2 - 0.008 };
-    a1 = tb + clamp(wrap(a1 - tb), P.jHip[0], P.jHip[1]); a2 = a1 - P.knee * clamp(P.knee * wrap(a1 - a2), P.jKnee[0], P.jKnee[1]); kx = hj[0] + L1 * Math.sin(a1) * f; ky = hj[1] - L1 * Math.cos(a1);
-    return { a1, a2, kx, ky, ax: kx + L2 * Math.sin(a2) * f, ay: ky - L2 * Math.cos(a2), far: d > L1 + L2 - 0.008 }; };
-  let q = solve(ft.x, ft.y + P.ankle), foot = 0; if (ft.st === 'AIR' || hung) foot = clamp((q.ay - P.ankle - groundAt(q.ax, q.ay + 0.1) - 0.15) / 0.9, 0, 1) * (q.a2 + P.ankleRest);
+    return { a1, a2, kx, ky, ax, ay, far: d > L1 + L2 - 0.008 }; };
+  let q = (free ? (x, y) => legReach(P, f, hj, tb, x, y) : solve)(ft.x, ft.y + P.ankle), foot = 0; if (ft.st === 'AIR' || hung) foot = clamp((q.ay - P.ankle - groundAt(q.ax, q.ay + 0.1) - 0.15) / 0.9, 0, 1) * (q.a2 + P.ankleRest);
   const fit = a2 => a2 + clamp(wrap(foot - a2), P.jAnkle[0], P.jAnkle[1]);
   const st = !free && ft.st !== 'SW' && !hung, over = q => { const e = wrap(foot - q.a2); return e > P.jAnkle[1] ? 1 : e < P.jAnkle[0] ? -1 : q.far ? ((hj[0] - ft.x) * f > 0 ? 1 : -1) : 0; }, side = st ? over(q) : 0;
   if (side) { const e = side > 0 ? P.toe : -P.heel, at = t => solve(ft.x + f * (e - e * Math.cos(t) + side * P.ankle * Math.sin(t)), ft.y + Math.abs(e) * Math.sin(t) + P.ankle * Math.cos(t));   // t：足の浮いた角。支点（つま先かかかと）のまわりに足を回した時の、足首の位置
@@ -1436,7 +1440,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       f.L += clamp(P.lAir - f.L, -6 * dt, 6 * dt);                       // 離れた瞬間の長さから、伸ばしきった長さへ
       const dx = f.px - hipP[0], dy = f.py - hipP[1], len = Math.hypot(dx, dy) || 1e-6, ux = dx / len, uy = dy / len;
       const a = Math.atan2(dx, -dy), tx_ = Math.cos(a), ty_ = Math.sin(a); // a：棒の向き（真下が 0、前後に振れる）。(tx_, ty_) は a が増える向き
-      const rvx = f.pvx - hvx, rvy = f.pvy - hvy, wl = (rvx * tx_ + rvy * ty_) / len, wr = wl - m.om, pr = wrap(a - m.th);
+      const rvx = f.pvx - hvx, rvy = f.pvy - hvy, wl = (rvx * tx_ + rvy * ty_) / len, wr = wl - m.om;
       const Il = mf * len * len;
       if (len - f.L > P.footReset) { f.px = hipP[0] + ux * f.L; f.py = hipP[1] + uy * f.L; f.pvx = hvx; f.pvy = hvy; return; } // 胴体が急に移された（起き上がりなど）：足を付け直す
       // 脚は力を抜いているので、引っぱる向きにだけ効く（伸びきったら止まる）。縮む向きには膝が曲がるだけで、押し返さない
@@ -1450,7 +1454,6 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       const aStand = Math.asin(m.facing * P.standX / P.lAir);   // 立つ所（値の組の standX）へ向ける
       const near = (appr && (gM > 0 || magOn)) ? clamp(1.6 - gap / (0.3 * Math.max(0, -m.vy) + P.nearPad), 0, 1) : 0;
       if (near > 0) th_ += Il * (-260 * near * (a - aStand) - 26 * near * wl);
-      if (Math.abs(pr) > P.jHip[1]) th_ += Il * (-400 * (pr - Math.sign(pr) * P.jHip[1]) - 40 * wr); // 股関節の可動域（胴体に対して ±90°）の端
       const Ft = th_ / len, Fx = Fr * ux + Ft * tx_, Fy = Fr * uy + Ft * ty_;
       let gx = 0, gy = 0;                                                   // 足が地面に当たったとき（倒れているときなど）
       // 足が地面に当たったとき（倒れているときなど）。すり抜け足場には乗らない。股関節が足より下にあるとき（足場の縁から落ちたあとなど）も支えない：足だけ引っかかってぶら下がるのを防ぐ
@@ -1458,15 +1461,6 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       if (magN) { const g1 = gnd(f.px, f.py + 0.3), dd = f.py - g1; if (g1 > -1e8 && dd < P.dMag) gy -= 0.5 * P.M * w.aMag * clamp(1 - dd / P.dMag, 0, 1); } // 磁石が足を床へ引く（反作用は床）
       f.pvx += (Fx + gx) / mf * dt; f.pvy += (Fy + gy - mf * gM) / mf * dt; f.px += f.pvx * dt; f.py += f.pvy * dt;
       fx -= Fx; fy -= Fy; tq += -((hipP[0] - m.x) * Fy - (hipP[1] - m.y) * Fx) - th_;  // 胴体への反作用：股関節の位置に逆向きの力、股関節の力は逆向きの回す力
-      // 股関節の可動域の端は、固い当たりにする：超えたら端へ戻し、足を胴体と一緒に回す。止める力積は、足と胴体に同じ大きさで逆向きにかける（足の先の点で。全体の運動量と回る勢いは変わらない。設計の見直し 60）
-      { const dx2 = f.px - hipP[0], dy2 = f.py - hipP[1], len2 = Math.hypot(dx2, dy2) || 1e-6, a2 = Math.atan2(dx2, -dy2), pr2 = wrap(a2 - m.th), sg = Math.sign(pr2);
-        if (Math.abs(pr2) > P.jHip[1]) {
-          const al = m.th + sg * P.jHip[1], tx2 = Math.cos(al), ty2 = Math.sin(al);
-          f.px = hipP[0] + Math.sin(al) * len2; f.py = hipP[1] - Math.cos(al) * len2;
-          const rx = f.px - m.x, ry = f.py - m.y, vt = (f.pvx - m.vx + m.om * ry) * tx2 + (f.pvy - m.vy - m.om * rx) * ty2;   // vt：足の先の点での、胴体に対する足の速さ（可動域の外へ向く向きが sg）
-          if (sg * vt > 0) { const rt = rx * ty2 - ry * tx2, Mt = P.M - mf * feet.filter(q => q.st === 'AIR').length, J = vt / (1 / mf + 1 / Mt + rt * rt / P.I);
-            f.pvx -= J / mf * tx2; f.pvy -= J / mf * ty2; m.vx += J / Mt * tx2; m.vy += J / Mt * ty2; m.om += J * rt / P.I; }
-        } }
       f.phi = clamp(a, -2.6, 2.6); f.om = wl;
     });
     fy += nAir * mf * gM; }                                                  // 空中の足のぶんの重さは、足の側で引いている
@@ -1476,6 +1470,11 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   // ── 積分 ──
   m.vx += fx / Mb * dt; m.vy += fy / Mb * dt; m.om += tq / P.I * dt;
   m.x += m.vx * dt; m.y += m.vy * dt; m.th += m.om * dt;
+  // 力を抜いて振れる足の、関節の範囲の端は、固い当たりにする：胴体と足を動かしたあと、超えていれば、届くいちばん近い所（legReach）へ戻す。止める力積は戻す向きにかけ、足と胴体に同じ大きさで逆向き（足の先の点で。全体の運動量と回る勢いは変わらない。設計の見直し 60・120）
+  if (nAir) for (const f of feet) if (f.mass) { const mf = P.mFoot, q = legReach(P, m.facing, frame(m).hip, m.th * m.facing, f.px, f.py + P.ankle), ex = q.ax - f.px, ey = q.ay - P.ankle - f.py, e = Math.hypot(ex, ey);
+    if (!q.out || e < 1e-6) continue; const nx = ex / e, ny = ey / e; f.px += ex; f.py += ey;
+    const rx = f.px - m.x, ry = f.py - m.y, vn = (f.pvx - m.vx + m.om * ry) * nx + (f.pvy - m.vy - m.om * rx) * ny;   // vn：足の先の点での、胴体に対する足の速さ（範囲の内へ向く向きが ＋）
+    if (vn < 0) { const rn = rx * ny - ry * nx, J = -vn / (1 / mf + 1 / Mb + rn * rn / P.I); f.pvx += J / mf * nx; f.pvy += J / mf * ny; m.vx -= J / Mb * nx; m.vy -= J / Mb * ny; m.om -= J * rn / P.I; } }
 
   m.fallen = gM > 0 && !w.fly && !!touch && lies(m);   // 倒れて、体が地形に触れている。操縦者は起きるまで何もしない（stepSuit）。宙で傾いただけの機体は、噴射で立て直せるので含めない
   if (gM > 0 && !w.fly && tilt > 0.9 && touch && !sup.length && Math.abs(m.vx) < 0.6 && Math.abs(m.om) < 0.6) {
