@@ -48,12 +48,15 @@ const S1B = (function () {
   //  ゲームの始めの語り $85:820F（解析 20 の並びの先頭。解析 50）を、ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）の前に
   const dlgTick = (s, w) => { T.brief(s, 'v', ['820F', '838F', '839E', '8835', '8824']); T.lists(s, 'v', T.listsOf('v', 0), { camX: s.camL }); };
 
+  // 最後の敵が出ると、画面の左の限りがその時の画面の横になり、1 f に 1 px ずつ HOLD（右の限り）まで進んで、1 画面に閉じこめる（$84:A4C7。検証 451.3。プ＋実。原作の値は 5377）。
+  //  原作は画面の横 192 より左にいる自機も 1 px/f で送る。試作は、画面の左の端の壁が押す【案】
+  const HOLD = 5376;
   function spawn(w) {
     w.st.song = 'v_sc07';   // 曲 $0A（場面 7 の始めの曲と同じ。$82:E349。検証 401.4。プ＋実）
     const s = w.st, b = { ext: 1, type: 'boss1', ...A.vKind(0x16), ...A.hpOf('v', 1000), hb: A.pxBoxes(BODY, PX), x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
     s.boss = b; s.pod = { ext: 1, type: 'boss1pod', pass: b, hp: 1, hp0: 1, hb: A.pxBoxes(POD.box, PX), x: b.x, y: b.y - POD.mid * PX, fr: 1, art: 's1boss', vx: 0, vy: 0 }; w.enemies.push(s.pod, b);   // 本体が手前
     for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', ...A.vKind(0x0A), ...A.hpOf('v', Q.hp), after: { go: (w2, e) => { e.fall = 1; e.inv = 1; } } /* 壊れたあとは上へ去り（撃たない）、待って戻る */, hb: A.pxBoxes([8, 16], PX), x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, r: Q.r[0], tx: Q.scr[0] + gx, ty: Q.scr[1] + Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
-    s.on = true; say(s, '（通信）敵艦の艦首に大きな反応', 3, '8A59');
+    s.on = true; CV.hold(s, 0, s.camL); say(s, '（通信）敵艦の艦首に大きな反応', 3, '8A59');
   }
   function guns(w) { const s = w.st, Q = GUN, gone = !s.boss, m = w.m;
     for (const g of s.guns) { const x = mxOf(g.x), y = myOf(g.y);
@@ -91,9 +94,8 @@ const S1B = (function () {
   const footY = m => myOf(Math.min(m.feet[0].y, m.feet[1].y)), stands = m => m.feet.some(f => f.st === 'ST' || f.st === 'RL');
   function ending(w) { const s = w.st, m = w.m, q = s.end; if (w.loose.includes(q.wreck)) return;
     const n = ++q.t; if (n <= END.blast && n % END.every === 1) m.ev.push(['boom', q.wreck.x, q.wreck.y, END.area[0] * PX, END.area[1] * PX]);
-    if (n === 1) say(s, '床が抜けるぞ、急げ', 3, '8A90');
     if (n < END.blast) return;
-    if (n === END.blast) { s.patch(ST.hole); q.ship = SHIP.make(w); q.p = END.ship.slice(); q.v = [0, 0]; q.k = A.airK(VM.G0V, PX); }   // k：空の時間の速さ κ（重さのある所で決めておく）
+    if (n === END.blast) { say(s, '床が抜けるぞ、急げ', 3, '8A90'); s.patch(ST.hole); q.ship = SHIP.make(w); q.p = END.ship.slice(); q.v = [0, 0]; q.k = A.airK(VM.G0V, PX); }   // k：空の時間の速さ κ（重さのある所で決めておく）
     if (!q.out && footY(m) > END.hull) { q.out = 1; A.setGravity(0); w.aMag = END.mag; }
     if (q.out && stands(m) && q.land++ === 0) say(s, 'MISSION COMPLETE', 1e9, '8A9F');
     if (q.land > END.wait) { s.clear = true; const k = q.k, a = END.acc * k * k; q.v[0] += a; q.v[1] = Math.min(END.up * k, q.v[1] + a); q.p[0] += q.v[0]; q.p[1] -= q.v[1]; }
@@ -109,6 +111,7 @@ const S1B = (function () {
     const s = w.st, m = w.m;
     timers(w);
     if (!s.on) { if (FL.band(s, AT)) spawn(w); return; }
+    if (s.lim[0] < HOLD) s.lim[0] = Math.min(HOLD, s.lim[0] + 1);
     guns(w); pod(w); if (s.end) { ending(w); return; }
     const b = s.boss; if (!b || s.lost) return;
     b.t++;
