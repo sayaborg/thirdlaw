@@ -44,6 +44,12 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   for (let f = 1; f < 120; f++) { const h0 = m.hp; fr(w); hold(w, m, X0, Y0); if (first < 0 && w.shots.some(q => !q.own)) first = f; if (m.hp < h0 && !dmg) dmg = Math.round((h0 - m.hp) / w.dmgJ); }
   if (first !== 65 || dmg !== 24) process.exitCode = 1;
   console.log((first === 65 && dmg === 24 ? 'ok  ' : 'NG  ') + '射出機：弾が出た ' + first + ' f、傷 ' + dmg + '（原作：65 f 目、傷 24。押す力は弾の運動量だけ）'); }
+{ // 射出機へ寄る光の粒（飾り。検証 470.3。試作 514）：撃ったあとの 193 f に 8 f ごと、左 33〜97 px・上下 64 px から出て、射出機で消える
+  const { w, s, m } = mk(S2.OFF + 2300, 220), X0 = m.x, Y0 = m.y, PX = S.PXM; w.ghost = true; S2.spawn(w, [0x24, S2.OFF + 2400, 110, 0]); const e = w.enemies[0], seen = new Map(), on = [], fired = [];
+  for (let f = 1; f < 620; f++) { const a0 = e.fired; fr(w); hold(w, m, X0, Y0); if (e.fired !== a0) fired.push(f); for (const o of w.loose) if (o.pic === 'v2glow') { if (!seen.has(o)) { seen.set(o, []); on.push(f - fired[fired.length - 1]); } seen.get(o).push([(o.x - e.x) / PX, (o.y - e.y) / PX]); } }
+  const Q = [...seen.values()].filter(q => q.length > 20), a = Q.map(q => q[0]), z = Q.map(q => q[q.length - 1]), ends = z.slice(0, 40).filter(p => Math.hypot(...p) > 5).length;
+  const ok = fired.join() === '65,322,579' && on.length >= 46 && on.every(n => n < 193) && a.every(p => p[0] > -98 && p[0] < -31 && Math.abs(p[1]) <= 64) && ends === 0;
+  if (!ok) process.exitCode = 1; console.log((ok ? 'ok  ' : 'NG  ') + '射出機へ寄る光の粒：' + on.length + ' 個、出るのは撃ってから ' + Math.min(...on) + '〜' + Math.max(...on) + ' f（原作 193 f の間）、始めの横 ' + a.map(p => p[0]).reduce((x, y) => Math.min(x, y)).toFixed(0) + '〜' + a.map(p => p[0]).reduce((x, y) => Math.max(x, y)).toFixed(0) + ' px、射出機の 5 px より外で消えた物 ' + ends + '、居る長さ ' + Math.min(...Q.map(q => q.length)) + '〜' + Math.max(...Q.map(q => q.length)) + ' f'); }
 { // 種類 $1E の目標の点（検証 88 章。試作 268）：表 D.aim の範囲（区切りと組で y が変わる）に入るか
   const { w, s, m } = mk(S2.OFF + 2300, 120); let bad = 0, n = 0;
   const ys = []; for (const sub of [0, 2]) { S2.spawn(w, [0x1E, 0, 0, sub]); const e = w.enemies[w.enemies.length - 1]; ys.push(Math.round(e.sy) + '・組 ' + e.grp);

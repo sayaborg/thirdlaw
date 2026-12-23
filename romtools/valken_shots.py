@@ -15,7 +15,8 @@ X = lambda v: (v, v ^ 0x4000)   # 毎 f 左右を返す（ふつうの弾の処�
 Y = lambda v: (v, v ^ 0x8000)   # 毎 f 上下を返す（$82:CBA3・A594）
 SHOTS = {
     # 飾り（試作 494）：ステージ1 の集まる火花（$84:983E）、場面 4 の橋げたの板（$83:AACD。右の端・骨の向き 2 通り）、場面 16 の伸びる柱（$82:FA23。段・下の端）、場面 13 の煙（$83:C576。1 コマ 2 f）
-    'v1mote': ('st_v2', (0x24AE,), 16), 'v4girder': ('st_s4_at_1112_1656', (0x2D8C, 0x2D6A, 0x6D6A), 1), 'v16col': ('st_sc16_play', (0x394E, 0x396E), 1), 'v13smoke': ('st_sc13_play', (0x3540, 0x3540, 0x3540, 0x3542, 0x3542, 0x3560, 0x3560, 0x3562), 2),
+    'vlaunch': ('st_s2_gate', (0x24A8, 0x64A8, 0x24AA, 0x64AA) * 2 + (0x24AC, 0x64AC), 2),   # 打ち出しの煙 $82:B7B7（作る所 $84:8501、コマの表 $83:8B41）
+    'v1mote': ('st_v2', (0x24AE,), 16), 'v2glow': ('st_s2_gate', (0x2DC0, 0x2DC2, 0x2DC4, 0x2DC6, 0x2DC8, 0x2DCA, 0x2DCC, 0x2DCC, 0x2DCC), 1), 'v4girder': ('st_s4_at_1112_1656', (0x2D8C, 0x2D6A, 0x6D6A), 1), 'v16col': ('st_sc16_play', (0x394E, 0x396E), 1), 'v13smoke': ('st_sc13_play', (0x3540, 0x3540, 0x3540, 0x3542, 0x3542, 0x3560, 0x3560, 0x3562), 2),
     'v1': ('st_s2_gate', (0x3DC0,), 1), 'v2': ('st_s3_k46', X(0x2B2C), 1), 'v3': ('st_s3_k46', X(0x2B2C), 1), 'v5': ('st_s5_play', X(0x2968), 1), 'v6': ('st_s6_late', X(0x2968), 1), 'v7boss': ('st_sc07_boss', X(0x2900), 1), 'v8': ('st_sc08_play', X(0x2D24), 1),
     'v12': ('st_sc12_play', X(0x298C), 1), 'v13': ('st_sc13_play', X(0x298C), 1), 'v14': ('st_sc14_play', X(0x3B68), 1), 'v14bit': ('st_sc14_play', X(0x3BCC), 1), 'v14dron': ('st_sc14_play', (0x2B08, 0x2B0A, 0x2B2A, 0xAB0A, 0xAB08, 0xEB0A, 0xEB2A, 0x6B0A), 1), 'v16': ('st_sc16_play', X(0x2B26), 1), 'v16man': ('st_sc16_play', (0x3B26,), 1),
     'v17': ('st_sc17_play', (0x3D6C, 0x3D6E), 2), 'v17fly': ('st_sc17_play', (0x3988,), 1),

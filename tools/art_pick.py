@@ -32,7 +32,6 @@ PICK = {
     's2e28m': ('frames', 'scene1/k28', [1], 'anim'),            # 28 が放したミサイル（表 $83:9C76・9C7E）
     's2pod': ('frames', 'scene1/pod', [0], 'anim'),             # ボスの場のミサイル（同じタイルの色違い。romtools/valken_pod.py）
     's2gunShot': ('frames', 'scene1/shot_AD4D', [0], 'anim'),
-    's2gunSmoke': ('frames', 'scene1/fx_AD9D', [1, 2, 3, 4, 5, 6, 7], 'anim'),
     's2turret': ('frames', 'scene1/k26', [0, 1, 2, 3, 4], 'axis'),
     's2bolt': ('frames', 'scene1/shot_AE37', [0, 1, 2, 3, 4], 'axis'),
     's2mis': ('frames', 'scene1/shot_B045', [0], 'anim'),
