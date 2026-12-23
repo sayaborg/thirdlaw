@@ -69,7 +69,7 @@ if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) && has3)
 { const T = vm.runInContext('TL_TEST', ctx), seq = [], want = ['v:0'], end = () => { const from = T.stage(); T.w().st.clear = true; for (let k = 0; k < 60 && T.stage() === from; k++) { T.w().st.pages = null; frames(5); } seq.push(T.stage()); };
   els.selStage.value = 'v:0'; els.selStage._l.change.forEach(f => f({ target: els.selStage })); frames(10); seq.push(T.stage()); want.push(has2 ? 'v:1' : 'v:0');
   end(); if (has2) { end(); want.push(has3 ? 'v:2' : 'v:1'); }
-  if (has3) { T.w().st.next = 'inn'; frames(30); seq.push(T.stage()); end(); want.push('v:3', vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) ? 'v:4' : 'v:3'); }
+  if (has3) { T.w().st.next = 'inn'; frames(65); seq.push(T.stage()); end(); want.push('v:3', vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) ? 'v:4' : 'v:3'); }
   const ok = seq.join() === want.join(); console.log('進行：ステージ ' + seq.join(' → ') + (ok ? '　ok' : '　NG（' + want.join(' → ') + ' のはず）')); if (!ok) process.exitCode = 1; }
 // ミッションの決まり（試作 205。mission-rules-proposal.md、決定 2026-12-16）：失敗の再開点（ヴァルケンは場面、レイノスはミッションの始め）、再開点の武器に戻す、失敗のわけの文
 if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) && has3 && vm.runInContext('typeof LEYNOS !== "undefined" && !!LEYNOS', ctx)) { const T = vm.runInContext('TL_TEST', ctx), r = [];

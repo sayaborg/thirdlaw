@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { fleck, scatter, packAt, bothWait, waiting, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, flyLand, blastAdd, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { fleck, scatter, packAt, footAt, bothWait, waiting, vGunAt, aimDir, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, flyLand, blastAdd, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, chaseWay, fieldY, getG: () => G, enBox, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -704,11 +704,11 @@ const VS = (function () {
     if (s.flag7a && b.n >= (b.hp < A.needHp('v', Q.low) ? Q.every / 2 : Q.every)) { b.n = 0; A.vGunAt(w, b.x, b.y, b.a8, Q.r, Q.v, Q.dmg, { art: 'v14bit', se: '4e' }); }
     b.n++; }
   // 逃げる 7 人（飾り。$84:C635、表 $83:C62A、処理 $82:D961・$82:D946。検証 327.2。プ＋実）：始めは立っていて、自機との縦の差が near px 未満になると（late の人はその late f 後から）、自機から離れる向きへ 1 px/f で走る。
-  //  画面の帯の外（横 −48〜303）へ出ると消える。当たりも傷も無いので w.deco に置く。全員いなくなると印 $7A が立つ（$84:C6A0〜C6A5）。at：[横, 足もとの縦（地図の px）, late]。pose：絵を替える f
+  //  画面の帯の外（横 −48〜303）へ出ると消える。当たりも傷も無いので w.deco に置く。dir のある人（倒したエースの操縦の人）はその向きへ走る。全員いなくなると印 $7A が立つ（$84:C6A0〜C6A5）。at：[横, 足もとの縦（地図の px）, late]。pose：絵を替える f
   const MEN14 = { at: [[128, 931], [136, 928], [152, 928], [168, 928], [192, 928, 33], [208, 928], [232, 928]], near: 48, v: 1, pose: 4, n: 6, out: [-48, 304] };
   const men14 = (w, s) => { const Q = MEN14, px = s.mx(w.m.x), py = s.my(w.m.y);
     for (const e of w.deco) { if (!e.run) { if (s.my(e.y) - 8 - py >= Q.near || e.late-- > 0) continue; e.run = 1; }
-      e.face = px >= s.mx(e.x) ? -1 : 1; e.x += e.face * Q.v * PX; e.vart = 'v14man' + Math.floor(e.t++ / Q.pose) % Q.n; }
+      e.face = e.dir || (px >= s.mx(e.x) ? -1 : 1); e.x += e.face * Q.v * PX; e.vart = 'v14man' + Math.floor(e.t++ / Q.pose) % Q.n; }
     w.deco = w.deco.filter(e => { const x = s.mx(e.x) - s.camL; return x >= Q.out[0] && x < Q.out[1]; });
     if (!w.deco.length && !s.menOut) { s.menOut = 1; s.flag7a = 1; } };
   // 倒したあと、自機は 5 枚の天井を突き抜けて上の階へ出る（$82:8CD2 → $82:8CEC、床の係 $82:DC25、天井の表 $83:C8C6。検証 334.7。プ＋実）：倒して wait f 後に操縦が自動になり、横は世界の at px へ寄って上がる。
@@ -726,11 +726,21 @@ const VS = (function () {
     s.patch({ cut: [[x0, q[1], x1, q[0]]], add: [[x0, q[1], x1, q[1] + 8, 1]], cells: [[x0, q[1] + 8, x1, q[0]]] });
     for (let k = 0; k < 4; k++) m.ev.push(['boom', s.X(x0 + 8 + 16 * k), s.Y(q[0])]); }
   const DASH14 = 104;   // 突進に入るまでの、着地してからの f（$84:C933 の 0x68）
+  // 倒れたエースの体（$82:DA90・DACF、形は $84:C786。プ＋実。試作 505。〔訂正〕検証 454.2 の「着いたあと機体の絵は見えない」は、爆発に隠れた画面を見た誤り）：落ちる形 → 着いてから pose f ごとに、ひざをつき操縦席の扉が開く形 → くずれた形で残る。
+  //  火花は spark f おきに体の中心から ±16 px（着いたあとも続く）、破片は落ちる間だけ ember f おき（表 $83:C854：出る所 ±16 px、速さ 横 ±2・縦 ±1 px/f）。着くと中から操縦の人が out f 後に出て、右へ走る（表 $83:C716、処理 $82:D9AD）。foot：絵のまん中から足もとまで px
+  const FALL14 = { pose: 16, spark: 4, ember: 2, out: 10, foot: 28 };
+  const aceBody = (w, e) => { const m = e.w.m, o = { pic: 'v14fall', fr: 0, face: e.face, th: 0, hb: A.pxBoxes([40, 40], PX), x: e.x, y: A.footAt(m) + FALL14.foot * PX, vx: 0, vy: m.vy, lo: FALL14.foot * PX, n: 0 }; w.loose.push(o); return o; };
+  const aceBurn = (s, w, o) => { const Q = FALL14, ev = w.m.ev, at = () => { const [a, b] = A.scatter(w); return [o.x + (a * 32 - 16) * PX, o.y + (b * 32 - 16) * PX]; };
+    if (++o.n % Q.spark === 0) ev.push(['spark', ...at()]);
+    if (!o.down) { if (o.n % Q.ember === 0) { const [a, b, c] = A.scatter(w); A.fleck(w, 'v14ember', [8 * PX, 8 * PX], ...at(), 0, { fr: Math.floor(c * 6), vx: (a * 4 - 2) * VPF, vy: (b * 2 - 1) * VPF, hop: 0, lo: 0 }); } return; }
+    if (!o.lit) { o.lit = 1; ev.push(['boom', o.x, o.y]); say(s, '敵のエースを倒した', 5, '9F2A'); }
+    o.fr = Math.min(3, Math.floor(o.down / Q.pose));
+    if (!o.exit && o.down >= Q.out) { o.exit = 1; w.deco.push(mk('v14man', 1, [-4, 8, -16, 16], { vart: 'v14man0', x: o.x, y: o.y - (Q.foot - 8) * PX, ly: 1, col: '#5a7a7a', run: 1, dir: 1 })); } };
   const ACE14 = { pset: 'v110', vart: 'v14ace', hp: 5500, x: 400 };   // エースの機体（値の組・絵・耐久力・出る所［地図の横 px。$84:C71D。検証 448.1］）
   SCN[14] = { walkOut: 1,   // 相手を倒したあと、自分で歩いて出る（上の decided）
    
     input(s, w, inp) { const m = w.m; if (!rising(s, m)) return inp; return autoFly(m, risePad(s, m)); },
-    start(s, w) { const m = w.m; const x = s.X(ACE14.x); s.ace = { type: 'suit', pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, kc: 1, pset: ACE14.pset, vart: ACE14.vart, land: { ...A.VLAND, hold: 12 } /* 検証 359.1（実） */, x, y: A.groundAt(x, m.y), hp: ACE14.hp, hp0: ACE14.hp, age: 0, pilot: (w2, e) => acePilot(s, w2.m, e), onFell: (w2, e) => { A.wreckOf(w2, e, 0, e.w.m.vy); s.wreck = w2.loose[w2.loose.length - 1]; } };
+    start(s, w) { const m = w.m; const x = s.X(ACE14.x); s.ace = { type: 'suit', pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, kc: 1, pset: ACE14.pset, vart: ACE14.vart, land: { ...A.VLAND, hold: 12 } /* 検証 359.1（実） */, x, y: A.groundAt(x, m.y), hp: ACE14.hp, hp0: ACE14.hp, age: 0, pilot: (w2, e) => acePilot(s, w2.m, e), onFell: (w2, e) => { s.wreck = aceBody(w2, e); } };
       s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { pts: 400 /* $83:C79A */, x, y: m.y, ly: 1, col: '#c06a3a', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5);
       w.deco = MEN14.at.map(q => mk('v14man', 1, [-4, 8, -16, 16], { vart: 'v14man0', face: 1 /* 走り出すまでは描いたまま（右） */, x: s.X(q[0]), y: s.Y(q[1]), late: q[2] || 0, ly: 1, col: '#5a7a7a' })); },
     tick(s, w) { const m = w.m, e = s.ace; men14(w, s);
@@ -753,7 +763,7 @@ const VS = (function () {
         if (A.touchMe(w, [d.x - 4 * PX, d.y - 2 * PX, d.x + 4 * PX, d.y + 2 * PX])) { A.hurt(w, 8 * A.guardMul(w, d.x, 'stop')); d.hp = 0; m.ev.push(['boom', d.x, d.y]); }   // 盾（前から）なら傷なしで、どちらも消える（$82:DBDD。検証 132.2・133.6）
         if (d.t > 900 || Math.abs(s.mx(d.x) - s.camL - 128) > 400) d.hp = 0; }
       if (s.drones) s.drones = s.drones.filter(d => d.hp > 0);
-      if (e.hp <= 0) { for (const b of s.bits) b.hp = 0; if (!s.result) { s.result = 'win'; s.endT = 0; } if (s.wreck && !w.loose.includes(s.wreck)) { s.wreck = null; say(s, '敵のエースを倒した', 5, '9F2A'); } }   // 倒すと横の速さだけを失い、縦の速さのまま飛んで落ち、下に着くと爆発して会話（$82:DA62 → DA90。検証 451.2・454.2。プ＋実）。原作は着いたあと、機体の絵は消え、爆発と火だけが続く   // 試作 195〜202 は、ここが上の行の else になっていて、相手を倒す前（約 4 秒）に勝ちになっていた（試作 203 で直した。解析 79）
+      if (e.hp <= 0) { for (const b of s.bits) b.hp = 0; if (!s.result) { s.result = 'win'; s.endT = 0; } if (s.wreck) aceBurn(s, w, s.wreck); }   // 倒すと横の速さだけを失い、縦の速さのまま飛んで落ち、下に着くと爆発して会話（$82:DA62 → DA90。検証 451.2・454.2。プ＋実）。体の形と火は上の FALL14   // 試作 195〜202 は、ここが上の行の else になっていて、相手を倒す前（約 4 秒）に勝ちになっていた（試作 203 で直した。解析 79）
       w.enemies = w.enemies.filter(q => q.hp > 0); if (s.result) { s.endT++; if (rising(s, m)) smash14(w, s); else if (s.broke === UP14.plates.length && pastExit(s.mx(m.x), s.W - s.vw) && !s.next) s.next = 15; } },
     status(s) { return s.ace.hp > 0 ? '　敵の耐久 ' + A.hpText(s.ace) : ''; } };
   // ── 場面 15：大統領の部屋（操作なしの会話、約 30 秒）→ 場面 16 ──  会話は時計の表 $83:97C4。次の場面へ移る時：原作の会話はボタンを押すまで止まり、B を 20 フレームごとに押すと 1914 フレームで場面 16 になった（会話の間は時計 $19C2 も止まり、移ったときは 584。実。解析 75）。試作は会話を押して送る作りが無いので 1914 フレームで移る。要約の文（原作の文が無いときだけ）は【案】
