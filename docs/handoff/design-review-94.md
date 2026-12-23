@@ -21,7 +21,7 @@
 | 場面 13 の `$64` | 6367 | 0 |
 | ステージ3 の `$3E`（去る時に扉の壁を通る分） | 233 | 233 |
 
-照合：動き a1970e01（変化なし）、描画 b9bb976883。全部の試験は `measure/run_all_flyland_20261223.txt`。試験は `tests/noterr.js` の 2。
+照合：動き a1970e01（変化なし）、描画 eb66877fac。全部の試験は `measure/run_all_flyland_20261223.txt`。試験は `tests/noterr.js` の 2。
 
 ## 4. 残り
 
