@@ -520,16 +520,16 @@ const LS = (function () {
   //  大気の線（原作 $B732。解析 20）：3 面目の始めから地図の縦 1056（地図の下の端より 32 px 下）にあり、17520 フレームから毎フレーム 1 px ずつ上がる。
   //   無重力の物（自機、敵の機体、浮いている砲台、護衛の味方）は、32 フレームごとに、線より下なら耐久力 −1、線より 64 px より深ければ −5（原作 $BCB2）。艦に乗っている自機と、艦・番人は削られない
   //   17648 フレームから、艦は下へ加速する（毎フレーム 0.0021 px／フレーム²。原作 $8084 ＝ $88）。乗っている自機も一緒に動く
-  // 火の粉 1 つ：物 q の足もと（箱の下の端の 16 px 下。自機は胴の中心から 31 px 下）から上へ up px／f、横は表 vx の 1 つから 16 f で止まるまで遅くなる（原作は 1 f に 1/8 ずつ減る）
+  // 火の粉 1 つ：物 q の中心の 16＋emb px 下（emb：物の欄 ＋$17。番人 8、浮く砲台 −8、ほかは 0。艦は【未】。検証 494。プ、自機は実も）から上へ up px／f、横は表 vx の 1 つから 16 f で止まるまで遅くなる（原作は 1 f に 1/8 ずつ減る）
   const EMBER = { up: 3.75, vx: [-3.25, -1.75, -0.5, -0.25, 0.25, 0.5, 1.75, 3.25], life: 16 };
-  const ember = (w, q, wide) => { const [a, b] = A.scatter(w), E = EMBER, v = E.vx[Math.floor(b * 8)] * VPF; A.fleck(w, 'lember', [4 * PX, 4 * PX], q.x + (2 * a - 1) * wide * PX, q.y + (q.feet ? -15 * PX : A.enBox(q)[1]) - 16 * PX, E.life, { run: 1, vx: v, vy: E.up * VPF, fly: [-v * FPS / E.life, 0] }); };
+  const ember = (w, q, wide) => { const [a, b] = A.scatter(w), E = EMBER, v = E.vx[Math.floor(b * 8)] * VPF; A.fleck(w, 'lember', [4 * PX, 4 * PX], q.x + (2 * a - 1) * wide * PX, q.y + (q.cy || 0) - (16 + (q.emb || 0)) * PX, E.life, { run: 1, vx: v, vy: E.up * VPF, fly: [-v * FPS / E.life, 0] }); };
   const S3 = { door: [14048, 17600], line: 17520, line0: 1056, win: 18304, lineV: 1, far: [-96, 415, -48, 223], wear: 1 / 1024, sink: 17648, sinkA: 0x88 / 65536 };
   SC['3'] = { time: [[528, s => { s.rate = 480; }], [912, s => { s.rate = 768; }], [16288, s => { s.rate = 0; }], [S3.door[0], s => { say(s, '艦の扉が開いた。右の扉へ戻れ', 6); }], [S3.line, s => { say(s, '大気の線が上がってくる。線より下にいると燃える', 5); }]],
     start(s, w) { const mk = (x, y, flag) => { const e = { type: 'lyland', art: 'lyship3', ls: 1, ly: 1, ext: true, ally: 1, fell: null, keep: 1, fix: 1, x: s.X(x), y: s.Y(y), ...hpL(19), stg: 4, ...bx(9), t: 0, flag, col: '#7a7f96' }; w.enemies.push(e); return e; };   // 絵は 3 面目のもの（2 面目の着陸する艦と左右が逆で、機首と扉が右）
       const p0 = pc(s, w.m); s.ships = [mk(802, 113, 0), mk(546, 902, 0), mk(p0[0] - 48, p0[1] - 5, 0)];   // 原作の番号の順（シャトル 1・2・3）。自機が出てくるのはシャトル 3
-      boss(w, s, { art: 'lyboss3', x: s.X(2218), y: s.Y(464), ...hpL(33), ...bx(12), stg: 6, refill: 20, tguns: [{ g: K.GT.g3a }, { g: K.GT.g3b, stg: 2 }, { g: K.GT.g3c, stg: 2 }] }); },
+      boss(w, s, { art: 'lyboss3', x: s.X(2218), y: s.Y(464), ...hpL(33), ...bx(12), stg: 6, refill: 20, emb: 8, tguns: [{ g: K.GT.g3a }, { g: K.GT.g3b, stg: 2 }, { g: K.GT.g3c, stg: 2 }] }); },
     lot(s, w, r) { if (!(r & 1)) return zgSuit(w, s); r >>= 1; if (!(r & 1)) return zgTwo(w, s); r >>= 1; if (!(r & 1)) return guard(w, s); r >>= 1;
-      const tur = () => drift(w, s, { ...K.lotAt(s, 'turret'), dir: 8 });   // $C8AA：左向きで出る
+      const tur = () => drift(w, s, { ...K.lotAt(s, 'turret'), dir: 8, emb: -8 });   // $C8AA：左向きで出る
       if (!(r & 1)) return tur(); r >>= 1; if (!(r & 1)) return zgAlly(w, s); return tur(); },
     tick(s, w) { const m = w.m, p = pc(s, m);
       // 味方の艦の砲（砲の表 $4A5E。試作 54）：16 あけて 2 発・48 休む拍子で、敵の枠で最初に生きている物を 8 方位でねらう、速さ 6。艦が画面の近くにいるときだけ
