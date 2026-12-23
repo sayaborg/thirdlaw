@@ -1,0 +1,21 @@
+$3D08 move 自X, d1 | beq $3d2c | bpl $3d1e | bra $3d28 | bne $3d56 | move 自Y, d0 | bpl $3d46 | cmpi #12, d0 | bmi $3d52 | bra $3d56 | cmpi #1994, d1 | bpl $3d72 | bra $3d7c | cmpi #2416, d1 | bmi $3d7c
+$3DF8 sub 自X, d0 | bne $3e0a | cmpi #144, d0 | bpl $3ea8 | cmpi #40, $2a(a6) | bne $3e7a | cmpi #5, d0 | bne $3e2c | cmpi #2, d0 | bne $3e7a | bne $3e7a | cmpi #$10294, $ffff8000.l | beq $3e7a | cmpi #4, d0 | bne $3e9c | cmpi #20, d1 | beq $3e9c | addi #-32768, $c(a6) | beq $3ebe | bmi $3ed2 | bmi $3ecc | cmpi #352, d0 | bpl $3ed0 | bsr $1ada
+$45BE cmp 自X, d0 | bmi $4602 | cmpi #$10294, $ffff8000.l | beq $4602
+$4F92 move 自Y, d0 | bpl $4f9e | cmpi #16, d0 | bmi $4fb0 | cmpi #4, d0 | bpl $4fc6 | subi #32, $4(a6) | bra $502a | move 自Y, d0 | bpl $502a | btst #1, $804d.w | beq $4ffa | addi #9, d2 | cmpi #$ffff7000, d0 | blt $502a | beq $503a | cmpi #3584, $28(a6) | bmi $5082 | cmpi #$10294, $ffff8000.l | beq $5082
+$50DA move 自Y, d0 | bpl $5124 | btst #1, $804d.w | beq $50f4 | addi #9, d2 | cmpi #$ffff7000, d0 | blt $5124
+$5168 move 自Y, d0 | bpl $5174 | cmpi #16, d0 | bmi $5186 | cmpi #4, d0 | bpl $519c | subi #32, $4(a6)
+$58F0 move 自X, d0 | bpl $585a | move 自Y, d0 | bpl $5908 | cmpi #16, d0 | bpl $585a | bsr $a83e | bra $585a
+$622C move 自Y, d0 | addi #16, d0 | bpl $623c
+$6704 move 自X, d0 | cmpi #-49, d0 | blt $6722 | bra $6730 | bsr $bb18 | beq $6776 | bsr $9a6 | bsr $1a76
+$69F8 move 自X, d0 | bmi $6a16 | move 自Y, d0 | bpl $6a0e | cmpi #16, d0 | bmi $a83e
+$6B0E move 自X, d0 | addi #224, d0 | bpl $6b3c | move 自Y, d0 | addi #48, d0 | bmi $6b3c | cmpi #160, d0 | bpl $6b3c | btst #1, $804d.w | beq $6b3c | bra $6b3e | beq $6b50 | addi #10, d7 | beq $6b8a | movea #-20432, a0 | bsr $4dda | beq $6b8a | subi #18432, $1e(a0) | beq $6b78 | bsr $76ee | bpl $6b9a
+$B170 move 自X, d0 | move 自Y, d1 | cmpi #113, d0 | bgt $b1ec | cmpi #-16, d1 | blt $b1ec | subi #73, d0 | blt $b1ec | bgt $b1ec | bmi $b1ac | cmpi #48, d0 | bpl $b1a8 | bra $b1ac | subq #1, 自X | bmi $b1be | cmpi #2, d1 | bpl $b1ba | bra $b1be | addq #1, 自Y | bne $b1ec | move #8428, $b030.w | addi #24, d0
+$B28C move 自X, d0 | move 自Y, d1 | cmpi #113, d0 | bgt $b30c | cmpi #-16, d1 | blt $b30c | subi #73, d0 | blt $b30c | bgt $b30c | bmi $b2d2 | cmpi #48, d0 | bpl $b2ce | bra $b2d2 | add d5, 自X | bmi $b2e4 | cmpi #2, d1 | bpl $b2e0 | bra $b2e4 | addq #1, 自Y | bne $b30c | move #8438, $b030.w | addi #24, d0
+$B59E sub 自X, d1 | bpl $b5a6 | sub 自Y, d2 | bpl $b5ae | cmpi #64, d1 | bpl $b63e | cmpi #64, d2 | bpl $b63e | cmpi #8, d0 | bpl $b63e | btst #3, d0 | bne $b60a | addi #16, $4(a6) | movea #-20432, a0 | beq $b60a | bne $b5f4 | bra $b63e | bra $b63e | bne $b636 | bsr $b6e0 | bne $b63e | bsr $b644
+$B9D4 move 自X, d1 | move 自Y, d2 | bsr $d8de | bne $b9f4 | bsr $ba66 | bra $ba22 | cmpi #4, d0 | bpl $ba08 | bra $ba0c
+$D4E0 move 自X, d1 | beq $d4fa | bpl $d4f2 | bra $d4f6 | bne $d524 | move 自Y, d0 | bpl $d514 | cmpi #12, d0 | bmi $d520 | bra $d524
+$D5A2 move 自X, d0 | bpl $d5b2 | bra $d5b6 | move 自Y, d0 | bpl $d5c6 | bra $d5ca | bne $d5e4 | bpl $d5da | cmpi #32, d0 | bpl $d5e4
+$D936 move 自X, d1 | move 自Y, d2 | bpl $d950 | bpl $d95a | addi #10, d0 | bne $d95e | bvc $d96a | bcs $d97a
+$FD5C add 自X, d0 | cmpi #2415, d0 | bmi $fdc2 | add 自Y, d0 | cmpi #616, d0 | bmi $fdc2 | bra $10080 | beq $fdf2 | bne $fdf2 | bra $10080 | beq $fe06 | bsr $c36c | beq $fe3a | cmpi #153, $80a0.w | bmi $fe34 | bra $10080 | bra $10080 | add 自X, d0 | cmpi #4150, d0 | bmi $feb8
+$FE60 add 自Y, d0 | cmpi #472, d0 | bmi $feb8 | bra $10080 | bne $ff24 | cmpi #1936, d0 | bmi $ff24 | cmpi #960, d0 | bmi $ff24 | cmpi #$10294, $ffff8000.l | beq $ff20 | bra $10080 | beq $ff62 | cmpi #153, $80a0.w | bmi $ff5c | cmpi #5759, $f096.w | bmi $ffac | cmpi #$10294, $ffff8000.l | beq $ffac
+20

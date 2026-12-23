@@ -9,7 +9,7 @@ u32=lambda p:e.peek16(p)<<16|e.peek16(p+2)
 def rows(p):
     if not 0x06000000<=p<0x06100000: return ()
     o=[]
-    for i in range(6):
+    for i in range(20):   # 〔訂正 536：前は 6 行で打ち切っていて、QZ と任務 6 の艦の 8 行を取りこぼした〕
         v=[s16(e.peek16(p+8*i+2*k)) for k in range(4)]
         if v[0]==-1: break
         o.append(tuple(x/16 for x in v))

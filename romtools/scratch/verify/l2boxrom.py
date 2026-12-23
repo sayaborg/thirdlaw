@@ -4,7 +4,7 @@ import sys,re,subprocess,struct; sys.path[:0]=['tools']
 from l2kinds import KINDS
 def rows(d,p):
     p-=0x06000000; o=[]
-    for i in range(6):
+    for i in range(20):   # 〔訂正 536：前は 6 行で打ち切っていて、QZ と任務 6 の艦の 8 行を取りこぼした〕
         v=struct.unpack('>4h',d[p+8*i:p+8*i+8])
         if v[0]==-1: break
         o.append('横%g±%g 縦%g±%g'%tuple(x/16 for x in v))
