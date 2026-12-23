@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { blastAdd, scatter, crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -81,7 +81,7 @@ const S2 = (function () {
     if (E.length > n) Object.assign(E[n], A.vKind(k));
   }
   function spawnBoss(w) {
-    const s = w.st, b = mk('boss', BOSS_HP[0], [[-64, 144, -64, 48], [16, 64, -16, 32]], { sx: BOSS_IN.x - s.camL, sy: BOSS_IN.y - s.camT, tx: BOSS_IN.x - s.camL, ty: BOSS_IN.y - s.camT, pts: 280 /* 直の値（$82:B0E1） */, cam: [s.camL, s.camT], aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
+    const s = w.st, b = mk('boss', BOSS_HP[0], WOUND.hb[0], { pic: 'v2boss', fr: 0, wound: 0, open: [], sx: BOSS_IN.x - s.camL, sy: BOSS_IN.y - s.camT, tx: BOSS_IN.x - s.camL, ty: BOSS_IN.y - s.camT, pts: 280 /* 直の値（$82:B0E1） */, cam: [s.camL, s.camT], aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = []; CV.hold(s, 0, s.camL);   // 出た時から左へ戻れない（$84:A594）
     for (let j = 0; j < 8; j++) { const r = mk('brock', ROCK.hp, [16, 16], { ...ROCKY, kc: 1, sx: b.sx, sy: BOSS_IN.y, j, c: 0, dn: 1, gun: A.rnd(s) < 0.5 ? 1 : 0 }); r.hp = -1; b.rocks.push(r); }   // 始めは待っている（$82:B17D）。ボスが岩をつかむ段（96 f）で動き出す
     b.pod = mk('bpod', POD.hp, MIS.box, { fell: 'vmute', rammed: 'v8', tail: 'bpod', ph: 0, c: POD.wait });
@@ -92,6 +92,14 @@ const S2 = (function () {
   const BOSS_IN = { x: 0x2EB4, y: 0x129, near: 160, vx: -1, wob: 7 };
   // ボスの耐久力は段に分かれる：負になると（0 では倒れない）次の段の値を入れ直す。試作はどの物も 0 で倒れるので、段も 0 で進む。ひな形の 500 と表 $83:9E26（500・−1・550・550。−1 の段はすぐ次へ進むので数えない）で 4 段・計 2100（プ＋実。解析 82 の 2.4）
   const BOSS_HP = [500, 500, 550, 550];
+  // ボスが壊れていく形（段の表 $83:9E26。$82:B0A6〜B0CA。プ＋実：st_s2_bossarea で耐久を負にして見た。試作 573）：段が 1 つ尽きるごとに、at の傷口［ボスから横, 上］px が開き、その時だけ小さい爆発が出る。
+  //  2 つ目で前の装甲が落ち、撃たれる箱が hb に縮む。開いた傷口は、16 f ごとに ±16 px の中へ火花（表 $83:9221 の 8 つから 1 つ）、128 f のうち始めの 32 f は 8 f ごとに右へ流れる煙（$83:9231）を出し続ける（$84:9514）。
+  //  絵 v2boss のコマ ＝ 尽きた段の数 × 4 ＋ 傷口の赤の明るさ（glow f で 0 → 3 → 0。$82:B06A）
+  const WOUND = { at: [[[40, -8]], [[-24, 32], [-24, 40]], [[8, 32]]], hb: { 0: [[-64, 144, -64, 48], [16, 64, -16, 32]], 2: [[-32, 112, -64, 48], [16, 64, -16, 32]] }, glow: 64,
+    spark: ['vhit', 'vglint', 'vglint', 'vglint', 'vglint', 'vglint', 'vmistail', 'vmistail'].map(pic => ({ pic, r: 8, every: 16, x: [-16, 15], y: [-16, 15], life: { vhit: 16, vglint: 10, vmistail: 12 }[pic], run: 1 })), smoke: { pic: 'vlaunch', r: 8, every: 128, on: [0, 8, 16, 24], vx: 2.25, life: 40, run: 0.5 } };
+  function wound(w, b) { const n = b.wound = (b.wound || 0) + 1; for (const at of WOUND.at[n - 1]) { b.open.push({ at, n: 0 }); A.blastAdd(w, 'one', b.x + at[0] * PX, b.y + at[1] * PX); } if (WOUND.hb[n]) b.hb = A.pxBoxes(WOUND.hb[n], PX); }
+  function woundStep(w, b) { const f = Math.round(w.st.t * 60), g = WOUND.glow, k = f % g; b.fr = b.wound * 4 + Math.floor(Math.min(k, g - 1 - k) / (g / 8));
+    for (const q of b.open) { const x = b.x + q.at[0] * PX, y = b.y + q.at[1] * PX; A.trail(w, WOUND.spark[Math.floor(A.scatter(w)[4] * 8)], q.n++, x, y); A.trail(w, WOUND.smoke, f, x, y); } }
   // 岩：耐久力 78。触れると傷 12 で、岩も壊れる（原作は自機の横の速さも −3 px/f にする。THIRD LAW は岩との衝突の物理で押す）。壊れると 0〜511 フレーム待って、画面の右の外（x 272）・縦 64〜191 から出直す（何度でも）
   // 撃つ岩（検証 94 章。プ＋実）：岩が出てくるたびに ＋16 を 0 と $82:B256 で入れかえる（$82:B22C〜）ので、ほぼ半分が撃つ。
   //  入れかえるのは岩ごとの値 r.gun（検証 152）。ボスが出た時の 8 個の値は岩ごとに乱数で半々（出す処理 $84:A503 が岩ごとに乱数を進め、ビット 7 で撃つ係。検証 282。プ＋実の写し。乱数の式は試作の rnd のまま：K の決定）。
@@ -196,7 +204,7 @@ const S2 = (function () {
       if (o.hom > 0) { o.hom--; o.ang = VM.aim8(o.ang, (m.x - o.x) / PX, (m.y - o.y) / PX); }
       const r = o.ang * Math.PI / 128; o.vx = Math.sin(r) * 2 * VPF + w.refVx; o.vy = Math.cos(r) * 2 * VPF;
     }
-    const b = s.boss; if (b && b.hp <= 0 && b.stages.length) { Object.assign(b, A.hpOf('v', b.stages.shift())); m.ev.push(['boom', b.x, b.y]); }   // 次の段（上の BOSS_HP）
+    const b = s.boss; if (b && b.hp <= 0 && b.stages.length) { Object.assign(b, A.hpOf('v', b.stages.shift())); wound(w, b); } if (b && b.hp > 0) woundStep(w, b);   // 次の段（上の BOSS_HP）
     for (let i = E.length - 1; i >= 0; i--) if (E[i].ext && E[i].hp <= 0) { const e = E[i]; if (e.type === 'boss') win(w); E.splice(i, 1); }
   }
   // ボスの段（検証 93 章。プ＋実）：時刻表 D.boss.tt の行 [時刻, 欄, 値] を、数え b.cnt（原作の ＋12）がその時刻になったら書く。終わりの行のあとは数えを 0 にして loop 番目の行へ。

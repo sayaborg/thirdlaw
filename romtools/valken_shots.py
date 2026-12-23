@@ -192,6 +192,25 @@ def snow9(e):
         return im
     strip('v9boss', [pic(leg, lid) for leg in range(3) for lid in range(7)])
 
+def boss2(e):
+    """ステージ2 のボス（試作 573。処理 $82:B060、段の表 $83:9E26）。壊れるごとに、前の部分の駒を組から外し（$82:B154）、駒の絵を読みかえる（$82:950F）ので、st_s2_bossarea で耐久を負にして段ごとの VRAM を取る。
+    コマ ＝ 壊れた数 0〜3 × 4 ＋ 傷口の赤の明るさ 0〜3（$7E658C：64 f で 0 → 31 → 0。色の組 4 の 2 番）。192×192 px、まん中が物の位置"""
+    rom = open(ROM['v'], 'rb').read(); w = lambda a, f='<H': struct.unpack_from(f, rom, 0x18000 + (a & 0x7FFF))[0]; put = lambda a, v: e.data.memory.assign(0x7E0000 + a, '<u2', v & 0xFFFF); b = 0x1748
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s2_bossarea.bin'), 'rb').read()); L = []; ram = lambda a, f='<h': struct.unpack_from(f, bytes(e.ram()[0x7E0000]), a)[0]
+    for f in range(410):
+        put(0x14D4, 250); n = f - 150
+        if n > 0: put(b + 0x22, 150); put(b + 0x26, 120)   # 画面の中に置いておく
+        if n in (100, 160, 220, 250):
+            P = parse2(e.save()); at, wo, G = ram(b + 4, '<H'), ram(b + 6, '<H'), []
+            while not G or not G[-1][1] & 0x8000: G.append((w(wo), w(wo + 2), w(at, '<h'), w(at + 2, '<h'))); at += 4; wo += 4
+            for r in (4, 12, 20, 28):
+                Q = dict(P); c = list(P['cg']); c[128 + 66] = r; Q['cg'] = c; im = Image.new('RGBA', (192, 192))
+                for v, q, x, y in reversed(G): im.alpha_composite(one(Q, v, 4 if q & 2 else 2), (96 + x, 96 + y))
+                L.append(im)
+            put(b + 0xA, -1)   # 次の段へ
+        e.step(['DOWN'] if ram(b + 0x26) > ram(0x14F0) + 20 else (['A'] if f % 30 < 3 else []))
+    strip('v2boss', L)
+
 def cloud7(P):
     """雲（$82:B716。場面 7 の始めの空と場面 8）：32×32 px の語 2 つを横に。まん中が物の位置"""
     im = Image.new('RGBA', (64, 64)); [im.paste(one(P, v, 4), (x, 16)) for v, x in ((0x2B40, 0), (0x2B44, 32))]; return im
@@ -382,4 +401,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups(); bits(e); turns(e); show16(e)
+    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups(); bits(e); boss2(e); turns(e); show16(e)

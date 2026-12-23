@@ -26,7 +26,8 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   console.log((ok ? 'ok  ' : 'NG  ') + '近接機雷（胴体の右の端 ' + edge.toFixed(1) + ' px との和：動き出す < ' + (48 + edge).toFixed(1) + '、傷 < ' + (32 + edge).toFixed(1) + '。原作は自機の箱 ±10 で 58・42）：' + out.join('、')); if (!ok) process.exitCode = 1; }
 { // ボス：耐久力を −1 にするのを 4 回。段の入れ直しと終わり
   const { w, s, m } = mk(S2.OFF + 5520, 120); toBoss(w);
-  const b = s.boss, got = []; for (let k = 0; k < 4 && b; k++) { b.hp = -1; fr(w); got.push(s.clear ? '終わり' : Math.round(b.hp)); }
+  const b = s.boss, got = [], look = []; for (let k = 0; k < 4 && b; k++) { b.hp = -1; fr(w); got.push(s.clear ? '終わり' : Math.round(b.hp)); if (!s.clear) { const n = {}; for (let f = 0; f < 128; f++) { m.hp = m.hpMax; Object.assign(b, { aim: 'grab', sx: 150, sy: 110 }); const old = new Set(w.loose); fr(w); for (const o of w.loose) if (!old.has(o) && o.puff) n[o.pic === 'vlaunch' ? '煙' : '火花'] = (n[o.pic === 'vlaunch' ? '煙' : '火花'] || 0) + 1; } look.push([b.fr >> 2, Math.round(-b.hb[0][0] / 0.14), n['煙'], n['火花']].join('/')); } }
+  console.log((look.join(' ') === '1/64/4/8 2/32/12/24 3/32/16/32' ? 'ok  ' : 'NG  ') + 'ステージ2 のボスの形（尽きた段/箱の左の端/128 f の煙/火花）：' + look.join('　'));   // 傷口は 1・3・4 か所、1 か所につき 128 f に煙 4 つと火花 8 つ（$83:9231・$84:9514）
   console.log('ボス：耐久力を −1 にするたび ' + got.join(' → ') + '（原作：500 → 550 → 550 → 終わり。はじめは 500、計 2100）'); }
 { // 岩：全部壊して、出直すまでのフレーム
   const { w, s, m } = mk(S2.OFF + 5520, 120); toBoss(w, 1); const b = s.boss; w.ghost = true;
