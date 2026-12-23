@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { foeShot, pxBoxes, inAir, walled, landStop, enBox, hitEn, felled, blastAdd, shotBurst, regen, rnd, perFrame, solidAt, clamp, airK, awayGone, gameUnits, setGame, leynosArms, getG: () => G };
+  const A = node ? require('./sim.js') : { wreckOf, foeShot, pxBoxes, inAir, walled, landStop, enBox, hitEn, felled, blastAdd, shotBurst, regen, rnd, perFrame, solidAt, clamp, airK, awayGone, gameUnits, setGame, leynosArms, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const { LEYNOS1: D, LEYNOS: ALL } = node ? require('./data.js') : DATA, D1 = ALL && ALL['1'];   // D1：絵の置き方（奥の背景など。全部の面で同じ形）
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -136,17 +136,17 @@ const L1 = (function () {
   const mechs = () => Object.fromEntries(Object.entries(UNIT).filter(([, U]) => U.hp > 0 && !U.fix).map(([k, U]) => ['l_' + k, { game: 'l', name: U.name, pset: U.pset || 'lysuit', hp: U.hp + 1, pic: U.art }]));
   function spawn(w, s, kind, o) { const U = UNIT[kind], E = w.enemies, lot = U && U.lot || kind, [lx, ly] = LOT_AT[lot] ? lotPx(s, lot) : [0, 0], xr = s.X(s.camL + lx); let e;
     if (kind === 'fly') { if (E.filter(q => q.hp > 0 && q.type === 'lyfly').length >= 10) return null;   // 飛ぶ敵：耐久力 1
-      e = { type: 'lyfly', ly: 1, ext: true, x: xr, y: s.Y(s.camT + ly), hp: 2, hp0: 2, hb: A.pxBoxes([25, 10], PX), t: 0, col: '#a05ad0' }; }
+      e = { type: 'lyfly', ly: 1, ext: true, x: xr, y: s.Y(s.camT + ly), hp: 2, hp0: 2, hb: A.pxBoxes([25, 10], PX), t: 0, col: '#a05ad0', onFell: () => { if ((s.f & 3) === 0) A.wreckOf(w, e, -2 * VPF, 0); } }; }
     else if (!foeRoom(w)) return null;
     else if (U) e = suitO({ ...U, x: xr, hp: U.hp + 1, hp0: U.hp + 1 });
-    else if (kind === 'carry') e = { type: 'lycarry', ly: 1, ext: true, x: xr, y: s.Y(s.camT + ly), hp: 12, hp0: 12, hb: A.pxBoxes([63.5, 17], PX), t: 0, col: '#5a8a3a' };   // 運ぶ機体：画面の横 344、縦 48〜111（乱数）。耐久力 11
+    else if (kind === 'carry') e = { type: 'lycarry', ly: 1, ext: true, x: xr, y: s.Y(s.camT + ly), hp: 12, hp0: 12, hb: A.pxBoxes([63.5, 17], PX), t: 0, col: '#5a8a3a', onFell: () => A.wreckOf(w, e, -VPF, e.rise ? VPF : 0) };   // 運ぶ機体：画面の横 344、縦 48〜111（乱数）。耐久力 11
     else return null;
     if (U) Object.assign(e, { y: s.Y(s.camT + ly) - e.cy }, v0(...((LOT_AT[lot] || [])[3] || [0, 0])));   // 機体：物の中心を表の高さに、初めの速さも表から
     if (o) Object.assign(e, o); E.push(e); return e; }
   // 種類ごとの 1 フレームの動き（units が e.type で引く。設計の見直し 17：前は units の中の e.type の if の連なり）
   const MOVE = {
-    lycarry(w, e, s, m, E) { // 運ぶ機体（原作 $5368）：毎フレーム 1 px で左へ。64 フレームごとに敵の機体を 1 機落とす。512 フレームたつか、地形に触れると、毎フレーム 1 px で上がっていく。撃破されたあとの斜めに落ちる動きは未実装
-      e.x -= PX; if (e.t >= 512 || A.solidAt(e.x, e.y)) e.y += PX;
+    lycarry(w, e, s, m, E) { // 運ぶ機体（原作 $5368）：毎フレーム 1 px で左へ。64 フレームごとに敵の機体を 1 機落とす。512 フレームたつか、地形に触れると、毎フレーム 1 px で上がっていく。撃破されると残骸になって落ちる（$53C4。試作 428）
+      e.x -= PX; e.rise = e.t >= 512 || A.solidAt(e.x, e.y); if (e.rise) e.y += PX;
       else if (e.t % 64 === 0)   // 落とす機体（原作 $C552）：運ぶ機体の 32 px 右・同じ高さに出る。最初の縦の速さは上向き 1 px／フレーム。耐久力 2、操縦は種類 2
         spawn(w, s, 'fallen', { x: e.x + 32 * PX, y: e.y - 16 * PX, ...v0(0, 1) });
     },

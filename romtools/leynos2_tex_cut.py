@@ -50,4 +50,20 @@ for name, srcs in dict(r11a=[0x2C2A0, 0x2ECA0], r11b=[0x2A5A0, 0x29220, 0x2A6A0,
 for name, src, n in (('r11head', 0x47960, 109), ('r11gat', 0x50CA0, 110), ('r11tail', 0x504A0, 111)):
     c, p, _ = next(u for u in q if u[0]['src'] == src); x, y = (157 + K * v for v in obj(n)[1:]); ux, uy, vx, vy = p[1][0] - p[0][0], p[1][1] - p[0][1], p[3][0] - p[0][0], p[3][1] - p[0][1]; D = ux * vy - uy * vx; X, Y = x - p[0][0], y - p[0][1]
     save(name, c, v1, cr); pos[name] = [-round((X * vy - Y * vx) / D * c['w']), -round((ux * Y - uy * X) / D * c['h'])]; print('  軸から', pos[name])
+# 任務 2 の落石（$060A9838）：小さい岩（大きさ 5・6・7）は 1 枚ずつ、大きさ 0〜4 は「割れて出る岩」の並びのまま小さい岩を重ねた物（どの大きさも、この 3 枚を拡大せずに回して描く。実）。画面の外の岩を自機の近くへ運んで取る
+ROCK = {0x38A00: 'rock5', 0x39000: 'rock6', 0x38D00: 'rock7'}; pk = lambda a, v: (e.poke8(a, v >> 8 & 255), e.poke8(a + 1, v & 255))
+e.load(open('/home/claude/rom/saturn_save/l2_run_m2_1500.st', 'rb').read())
+for f in range(40):
+    pk(0x060189A8, 700)
+    for n in range(81, 113):
+        o = OT + 120 * n
+        if obj(n)[0] == 0x060A9668: pk(o + 0x20, s16(e.peek16(P + 0x20)) + (n % 4 * 50 - 90) * 16); pk(o + 0x22, s16(e.peek16(P + 0x22)) - 960)
+    e.step([])
+    if f % 4 == 3 and any(v not in pos for v in ROCK.values()):
+        v1, v2, cr = parse(e.save())
+        for c, _, _ in quads(v1):
+            if c['src'] in ROCK and ROCK[c['src']] not in pos and c['colr'] == 0x25C0: save(ROCK[c['src']], c, v1, cr)
+# 任務 3 の 4 人目が投げる物（$060A7674）：384 f 目に飛んでいる
+for f in frames('l2_duel_m3_r4', 385): pass
+v1, v2, cr = parse(e.save()); c = next(c for c, _, _ in quads(v1) if c['src'] == 0x396C0); save('d4t', c, v1, cr)
 json.dump(pos, open(OUT + 'pos.json', 'w'))
