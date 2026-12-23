@@ -1,0 +1,10 @@
+// 試作：敵・味方の機体が倒れた（傾き 1.25 ラジアンを超えた）回数を面と種類ごとに数え、倒れる前 60 f に起きたことで分ける（検証 437 章）。使い方：node romtools/scratch/verify/tumble_proto.js 面… [-v]
+const { play, GM } = require('../../../tests/world.js'), S = require('../../../src/sim.js'), D = 180 / Math.PI, V = process.argv.includes('-v');
+for (const id of process.argv.slice(2)) { if (id === '-v') continue; const w = play(id, { enter: false }), m = w.m, K = {}, T = {}; w.ghost = 1;
+  for (let f = 0; f < 7200; f++) { m.hp = m.hpMax; for (let i = 0; i < 4; i++) GM.tick(w, {}); for (const e of w.enemies) { if (!e.w || !e.w.m) continue; const q = e.w.m; if (q.zg || !(e.hp > 0)) continue; const b = e.tb || (e.tb = { h: [], d: 0, born: f }), P = q.P;
+      T[e.type] = (T[e.type] || 0) + 1; const legs = q.feet.map(g => Math.abs(Math.atan2(g.x - q.x, q.y - g.y) * D)), hit = b.hp != null && e.hp < b.hp; b.hp = e.hp;
+      b.h.push({ f, x: q.x, y: q.y, vx: q.vx, vy: q.vy, th: q.th, om: q.om, air: S.inAir(q), leg: Math.max(...legs), hit, sl: q.dbg.slip, b: q.boost, mx: e.dir, jp: q.jump }); if (b.h.length > 60) b.h.shift();
+      const down = Math.abs(q.th) > 1.25; if (down && !b.d) { const H = b.h, air = H.filter(h => h.air).length, k = H.some(h => h.hit) ? '撃たれて' : f - b.born < 90 ? '出てすぐ' : H.some((h, i) => i && h.air && H[i - 1].air && Math.abs(h.vx - H[i - 1].vx) > 1) ? '宙で何かに当たって' : air > 30 && H.some(h => h.air && h.leg > 60) ? '宙で脚が流れて' : air > 5 ? '宙から着いて' : '地上で';
+        const key = e.type + ' ' + k; (K[key] = K[key] || []).push([f, Math.round(q.x / P.PXM || 0)]); if (V && K[key].length <= 2) { console.log('--', id, key, 'f', f, 'x', q.x.toFixed(1), 'y', q.y.toFixed(1)); for (let i = 0; i < H.length; i += 5) { const h = H[i]; console.log('  ', h.f, 'x', h.x.toFixed(1), 'y', h.y.toFixed(1), 'v', h.vx.toFixed(1), h.vy.toFixed(1), 'th', h.th.toFixed(2), 'om', h.om.toFixed(1), h.air ? '宙' : '地', '脚', h.leg.toFixed(0), h.hit ? '傷' : '', h.b ? '噴' : '', 'mx', h.mx); } } }
+      b.d = down; } }
+  console.log(id, Object.keys(T).map(k => k + ' ' + T[k] + 'f').join(' '), '｜', Object.entries(K).map(([k, a]) => k + ' ' + a.length).join(' / ') || '倒れない'); }
