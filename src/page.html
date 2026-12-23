@@ -349,7 +349,7 @@ const ART = /*ART*/;
         if (e[0] === 'hit') { puff(e[1], e[2], 6, '#ff9b5e', 14, .3, 1); if (flare(e)); else if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); shake = Math.max(shake, 3); }
         if (e[0] === 'pickup') puff(e[1], e[2] + 1, 10, '#9ad7ff', 8, .4, 1);
         if (e[0] === 'boom') { const bx = e[1] + (e[3] ? (Math.random() - .5) * e[3] : 0), by = e[2] + (e[4] ? (Math.random() - .5) * e[4] : 0);   /* 散らばる幅（e[3]・e[4]、m）は飾りなので、描く側の乱数で置く。e[5]：爆発の絵の名前（無ければ作品の表 LOOK の boom）。e[7]：動く爆発（sim.js の w.blasts の 1 つ。絵も一緒に動く） */ boomPut(bx, by, { art: e[5], on: e[7] }); shake = Math.max(shake, 4); }
-        if (e[0] === 'dead' && !god) { puff(e[1], e[2], 40, '#ff9b5e', 26, 1.2, 1); for (let k = 0; k < 5; k++) boomPut(e[1] + (Math.random() - .5) * 4, e[2] + (Math.random() - .5) * 5, { wait: 5 * k }); shake = 6; }   // やり直しは、下の「失敗」の 1 つの道だけ（〔訂正 試作 387〕前はここでも 1.5 秒後に今の場面を作り直していて、再開点と武器の戻しが効いていなかった）
+        if (e[0] === 'dead' && !god) { puff(e[1], e[2], 40, '#ff9b5e', 26, 1.2, 1); for (let k = 0; k < 5; k++) boomPut(e[1] + (Math.random() - .5) * 4, e[2] + (Math.random() - .5) * 5, { wait: 5 * k }); shake = 6; }   // やり直しは、下の「失敗」の 1 つの道だけ
       }
     }
     if (m.dbg.slip && m.dbg.sup) for (const f of m.feet) if (f.st !== 'AIR' && f.st !== 'SW' && Math.random() < .25) puff(f.x, f.y, 1, '#b9a98a', 4, .35);
@@ -360,12 +360,12 @@ const ART = /*ART*/;
   const stars = (L, T) => { for (let k = 0; k < 80; k++) { const wrap = (v, n) => (v % n + n) % n; R(wrap((k * 7919 % 997) / 997 * 640 - L / 4, 640) - 160, wrap((k * 104729 % 991) / 991 * 400 - T / 4, 400) - 80, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); } };
   const SKY = {   // 地図の絵の奥の空（場面の表の欄 sky の名前 → 描き方。仮の色）
     dusk(L, T) { const k = Math.max(0, Math.min(1, T / (w.st.H - VH))); g.fillStyle = 'rgb(' + Math.round(20 + 150 * k) + ',' + Math.round(24 + 90 * k) + ',' + Math.round(48 + 60 * k) + ')'; g.fillRect(0, 0, VW * Z, VH * Z); R(0, w.st.H - T, VW, 8, '#3d4650'); },   // 夕暮れ。上へ行くほど暗い
-    space(L, T) { g.fillStyle = '#080a14'; g.fillRect(0, 0, VW * Z, VH * Z); stars(L, T); }   // 宇宙（レイノス2 の任務 5〜7。〔訂正 試作 413〕前は夕暮れの空だった。原作は黒に星）
+    space(L, T) { g.fillStyle = '#080a14'; g.fillRect(0, 0, VW * Z, VH * Z); stars(L, T); }   // 宇宙（レイノス2 の任務 5〜7。原作は黒に星）
   };
   function bgZeroG() { stars(camX / PX, -camY / PX);
       for (const r of FIELD) R(ax(r[0]), ay(r[2]), (r[1] - r[0]) / PX, (r[2] - r[3]) / PX, '#4a5246'); }
   const LIGHT = {   // 画面の明るさの決まり（場面の表の欄 light の名前 → 描き方）
-    aim() { // ヴァルケン場面 10 の暗い画面（解析 45）：窓の表（$7E:6808、行ごとの左右。HDMA で $2126・$2127）の内だけ明るい。自機の銃の向きの扇形：先は自機の 14 px うしろ、軸から 8 px 離れるごとに 19 px 先まで（横向きのときの実機の表）。上下を向くと扇形も上下を向く（実機）。外側は、各色から 128 を引いた色（0 で止まる）。実機の画面で同じ岩の縁が 224 → 96（〔訂正 試作 411〕前は黒を 62% 重ねた【仮】）。canvas に引き算は無いので、128 と明るい方を取ってから差を取る
+    aim() { // ヴァルケン場面 10 の暗い画面（解析 45）：窓の表（$7E:6808、行ごとの左右。HDMA で $2126・$2127）の内だけ明るい。自機の銃の向きの扇形：先は自機の 14 px うしろ、軸から 8 px 離れるごとに 19 px 先まで（横向きのときの実機の表）。上下を向くと扇形も上下を向く（実機）。外側は、各色から 128 を引いた色（0 で止まる）。実機の画面で同じ岩の縁が 224 → 96。canvas に引き算は無いので、128 と明るい方を取ってから差を取る
       const ux = Math.cos(w.m.aim), uy = -Math.sin(w.m.aim), cx = ax(w.m.x) - ux * 14, cy = ay(w.m.y) - uy * 14, wid = h => Math.max(3 * h / 8, 2.375 * h - 24), H = 500, P = [];
       for (let h = -H; h <= H; h += 4) { const t = wid(Math.abs(h)); P.push([cx + ux * t - uy * h, cy + uy * t + ux * h]); }
       P.push([cx + ux * 3000 - uy * H, cy + uy * 3000 + ux * H], [cx + ux * 3000 + uy * H, cy + uy * 3000 - ux * H]);
@@ -444,7 +444,7 @@ const ART = /*ART*/;
   let puffs = []; const tailAt = new WeakMap();
   const shotAng = s => s.pm && s.h !== undefined ? s.h : Math.atan2(s.vy, s.vx - (w.refVx || 0));   // 弾の絵の向き：噴射で進む弾は噴射の向き、ほかは進む向き
   const puffAt = (p, x, y, vx = 0, vy = 0, ax = 0, ay = 0, wait = 0, on) => puffs.push({ p, w, c: clockOf(w) + wait, x, y, vx, vy, ax, ay, on });   // wait：出るまでの f。on：この物（動く爆発）の今の所に描く
-  const boomPut = (x, y, { wait, art = lookOf().boom, on } = {}) => { const q = BOOM[art], p = art && shotPic({ art: q ? q[Math.floor(Math.random() * q.length)] : art }); if (p) for (const c of CLOUD[art] || [[0, 0, 0, 0]]) puffAt(p, x, y, ...c, wait, CLOUD[art] ? null : on); puff(x, y, p ? 8 : 30, '#ff9b5e', p ? 14 : 20, p ? .5 : .8, 1); };   // 爆発 1 つ（ヴァルケン $82:9D80：36 f、その場に残る。検証 391.1。レイノス $7A30、レイノス2 $06036938・$06021FD4・$06036C04。〔訂正 試作 455〕前は 3 作品ともヴァルケンの絵で、動く爆発も絵は出た所に残っていた）
+  const boomPut = (x, y, { wait, art = lookOf().boom, on } = {}) => { const q = BOOM[art], p = art && shotPic({ art: q ? q[Math.floor(Math.random() * q.length)] : art }); if (p) for (const c of CLOUD[art] || [[0, 0, 0, 0]]) puffAt(p, x, y, ...c, wait, CLOUD[art] ? null : on); puff(x, y, p ? 8 : 30, '#ff9b5e', p ? 14 : 20, p ? .5 : .8, 1); };   // 爆発 1 つ（ヴァルケン $82:9D80：36 f、その場に残る。検証 391.1。レイノス $7A30、レイノス2 $06036938・$06021FD4・$06036C04）
   const tailStep = s => { const T = TAIL[s.art], p = T && shotPic({ art: T.pic }); if (!p) return false; const f = s.age === undefined ? clockOf(w) : s.age, c = Math.floor(f); if (tailAt.get(s) === c) return true; tailAt.set(s, c); if (!T.at.includes(c % T.n)) return true;
     const v = T.v || 0, a = shotAng(s), r = () => (Math.random() * 2 - 1) * (T.j || 0) * PX; puffAt(p, s.x + r() + (f & 32 ? T.side || 0 : 0) * PX, s.y + r(), -Math.cos(a) * v, -Math.sin(a) * v); return true; };
   const puffsPut = over => { const c = clockOf(w); puffs = puffs.filter(q => q.w === w && c - q.c < q.p.im.width / q.p.im.height && !(q.on && q.on.n >= q.on.B.n)); for (const q of puffs) { if (over !== (lookOf().over || []).includes(q.p.n)) continue; const t = c - q.c; if (t >= 0 && q.on) shotPut(q.p, ax(q.on.x), ay(q.on.y), t); else if (t >= 0) shotPut(q.p, ax(q.x + (q.vx * t + q.ax * t * t / 2) * PX), ay(q.y + (q.vy * t + q.ay * t * t / 2) * PX), t); } };
@@ -481,7 +481,7 @@ const ART = /*ART*/;
     g.fillStyle = '#000'; g.fillRect(-8 * Z, -8 * Z, (VW + 16) * Z, (VH + 16) * Z);
     // 原作の背景：遠景（BG2）はカメラの 1/64（横）・1/2（縦）で動く。手前（BG1）は世界に固定
     front = null; BG[STAGES[stage].look]();   // 背景：面の表の bg（どの面も持つ）。前は進行の係（w.st・w.st・w.st・w.st・w.st。今は w.st 1 つ）があるかで分けていた
-    const gy = Math.round(ay(D.sup ? D.ys : Math.min(...m.feet.map(f => f.y))));   // 力の表示の基準の高さ：支えている足の高さ。空中では低いほうの足（前は 0 にしていて、地面の高さが 0 でない面で印が離れた所に出た）
+    const gy = Math.round(ay(D.sup ? D.ys : Math.min(...m.feet.map(f => f.y))));   // 力の表示の基準の高さ：支えている足の高さ。空中では低いほうの足
     // ── 機体：部品ごとに位置と回転を高解像度で置く（補間なし）──
     // 向きの数だけ形がある物の絵。k：上から時計回りの向き（1 周 n）。絵は上〜右の 1/4 周ぶん（名前 + 番号）だけを持ち、残りは左右・上下を返して描く（原作の持ち方と同じ）。絵が無ければ false。only：番号の代わりの 1 枚
     const turnPic = (name, k, n, wx, wy, only) => { const r = k > n / 2 ? n - k : k, im = IMG[name + (only || (r > n / 4 ? n / 2 - r : r))]; if (!im || !im.width) return false;
@@ -649,7 +649,7 @@ const ART = /*ART*/;
       p.x += p.vx * dtR; p.y += p.vy * dtR; p.vy -= G * dtR; R(ax(p.x), ay(p.y) - 1, 1, 1, p.col);
     }
     frontPut(); puffsPut(true); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
-    if (showJ && STAGES[stage].marks) { // 開発用：当たりの箱（原作の配置の印を持つ面＝ステージ1 の当たり。前は全部のステージで ステージ1 の箱が出ていた）
+    if (showJ && STAGES[stage].marks) { // 開発用：当たりの箱（原作の配置の印を持つ面＝ステージ1 の当たり）
       for (const r of SOLIDS) { const cT = r[4] ? '#ffe14a' : '#3cff6a'; const x0 = ax(r[0]), x1 = ax(r[1]), y0 = ay(r[2]), y1 = ay(r[3]); if (x1 < -4 || x0 > VW + 4 || y1 < -4 || y0 > VH + 4) continue;
         R(x0, y0, x1 - x0, 1, cT); R(x0, y1, x1 - x0, 1, '#1f8a3a'); R(x0, y0, 1, y1 - y0, '#1f8a3a'); R(x1, y0, 1, y1 - y0, '#1f8a3a'); }
     }
@@ -690,7 +690,7 @@ const ART = /*ART*/;
     if (STAGES[stage].test === 'zerog') { $('hMode').textContent = 'ZERO-G'; $('hSpd').textContent = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; $('hZg').textContent = '噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s'; }
     let say = null; { const md = STAGES[stage].mod, h = md && md.hud ? md.hud(w) : {};   // 面の進行の係が出す表示（msg：言葉、pos：位置の欄に足す文、mode・spd・zg：動きの欄）
       if (md) say = h.msg || ''; if (h.pos) $('hPos').textContent += h.pos; if (h.mode) $('hMode').textContent = h.mode; if (h.spd) $('hSpd').textContent = h.spd; if (h.zg != null) $('hZg').textContent = h.zg; }
-    if (failWhy && !missionMsg) say = '失敗：' + failWhy + '　― ' + STAGES[restartAt()].n + ' の始めからやり直す';   // 失敗とミッションの言葉は、係の言葉より前に出す（前はステージ1 だけ係の言葉が上書きしていた）
+    if (failWhy && !missionMsg) say = '失敗：' + failWhy + '　― ' + STAGES[restartAt()].n + ' の始めからやり直す';   // 失敗とミッションの言葉は、係の言葉より前に出す
     if (missionMsg) say = missionMsg; else if (mission) $('hPos').textContent = '［' + mission.name + '］　' + $('hPos').textContent;
     if (say != null) $('msg').textContent = say;
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%';
@@ -714,7 +714,7 @@ const ART = /*ART*/;
       return; }
     bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = true; bgmEl.volume = 0.6; bgmEl.play().catch(() => { bgmKey = null; }); }
   // 効果音：原作の音を、音楽を止めた状態で 1 つずつ録った物（romtools/valken_se.py・leynos_se.py・leynos2_se.py → se_cut.py）。ファイルの名前は「作品_se＋原作の音の番号」。
-  //  武器と爆発の音の番号は、武器の表の欄 se と爆発の行の欄 se が持ち、出来事が番号を運ぶ（検証 401.6 の案。敵・味方・仕掛けの弾は、出す所の欄 se（sim.js の shotOut）。〔試作 441〕前はヴァルケンの敵の弾がどれも同じ 1 つの音で、ほかの 2 作品は無音だった。〔試作 439〕前は出来事の名前ごとに作品で 1 つだった）。下の表は、武器によらない出来事の番号：
+  //  武器と爆発の音の番号は、武器の表の欄 se と爆発の行の欄 se が持ち、出来事が番号を運ぶ（検証 401.6 の案。敵・味方・仕掛けの弾は、出す所の欄 se（sim.js の shotOut））。下の表は、武器によらない出来事の番号：
   //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、guard 盾を構えた、pickup 箱を取った、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）、dead やられた。
   //  [番号, 強さ] の行は、出来事の強さ（着地の速さ m/s）がそれをこえた時だけ鳴る：レイノスの着地は原作の 2.5 px／f ＝ 落ちた高さ 37 px から（検証 401.2。原作の重力での高さを、本物の重力の速さに直す）
   const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', kick: '78', land: '66', bottom: '66', burn: '06', swap: '00', guard: '31', pickup: '12', spark: '20', hit: '7e', boom: '53', dead: '53' },

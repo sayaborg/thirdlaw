@@ -47,7 +47,7 @@ const L1 = (function () {
   const VYS = [0.0481, 0.0323, 0.0186, 0.0083, 0, -0.0088, -0.0283, -0.0467];   // 敵の機体の弾の縦の速さ（px／フレーム、下が正。原作の表 $D1F8）
   // 操縦の拍子（$F0CE）：操縦が撃つ・跳ぶを決めるのは「物の数え ＋$1B AND $F0CE ＝ 0」の f。$F0CE は面の始めに面の設定から表 $F0CA（4F・3F・1F・2F）の 1 つが入る（$FB28）。
 //  面ごとの値（実、主記憶）：2〜5 面目 $3F（64 f ごと）、6・7 面目 $1F（32 f ごと）、8 面目 $2F（数えの下 8 ビットが 0・16・64・80…＝16 あけて 2 回、48 休む）。検証 14 章。
-//  1 面目の $3F は遊ぶ前の画面の状態（st_stage1）で読んだ値。〔試作 266〕ROM の面の記録（$FB8A から 36 バイトおきに 8 つ、＋30 が表 $F0CA の添え字。面の順に 1,1,1,1,1,2,2,3）でも $3F（検証 85.1。プ）。〔試作 235〕前はどの面も 64 f ごとだった
+//  1 面目の $3F は遊ぶ前の画面の状態（st_stage1）で読んだ値。〔試作 266〕ROM の面の記録（$FB8A から 36 バイトおきに 8 つ、＋30 が表 $F0CA の添え字。面の順に 1,1,1,1,1,2,2,3）でも $3F（検証 85.1。プ）
   const BEAT = { 1: 0x3F, 2: 0x3F, 3: 0x3F, 4: 0x3F, 5: 0x3F, 6: 0x1F, 7: 0x1F, 8: 0x2F };
   // 操縦（原作 $D486 の表。返すのは左右と「跳ぶ」。「撃つ」は en.fire に立てる）。拍子は上の BEAT（面の状態の beat。種類 1・2・3）。種類 9 は 128 f ごとの f でしか相手を選ばないので、拍子の値によらず 128 f ごと（$D6BE・$D6FE）
   //  種類 1（$D4CC、敵の機体）：128 フレームごとに自機のいる側へ向きを決める。拍子ごとに、自機との高さの差が 12 px 未満なら撃ち、それ以上なら跳ぶ。768 フレームで種類 4 へ
@@ -85,7 +85,6 @@ const L1 = (function () {
   //  ふつうの味方（処理 $4058、値の組 $B01E）：耐久力 8、操縦は種類 1（自機の側へ歩く。撃つ処理は空なので撃たない）。332 フレームで種類 5（左へ退く）。最高速 0.6875 px／フレーム
   //  降りてくる味方（処理 $40EC、値の組 $B05E）：耐久力 12、操縦は種類 9。前 12 px の所から、毎フレーム 2 px の弾をまっすぐ撃つ。最高速 0.945 px／フレーム
   // くじで出る物の出る所（画面の px。原作の物の ＋$C・＋8）と初めの速さ：[横, 縦, 地図の中に収めるか, [横の速さ, 上への速さ] px/f（無ければ 0。下の v0）]。横と縦は物の中心。横と縦は、決まった数か [マスク, 足す数]（(乱数 & マスク) ＋ 足す数。穴のあるマスクは、とびとびの帯になる）〔試作 378〕検証 351（プ＋実。ally4a はプだけ）：
-  //  前は出す関数ごとに書いていて、味方 ally は縦と横が逆（画面の上の外から降ろしていた）、飛ぶ敵 fly は 64 px 低く、艦 cruE・cruA と光 ray は一様、無重力の敵 zg・zgTwo・zgAim は縦 32〜191 だった
   const LOT_AT = { suit: [344, 112, 1], walk: [344, 112, 1], zgace: [344, 64, 1, [-0.625, 0]], lob: [344, 144, 1, [-1, 2]], ace: [344, 64, 1], drop: [344, 128, 0, [0, 1]], fly: [344, [63, 0]], carry: [344, [63, 48]], hop: [320, 128], floater: [344, 96], lowerL: [0, 48], lowerR: [320, 32], turret: [344, 80], drone: [[255, 0], [511, 0]],
     zg: [344, [127, 0]], zgTwo: [344, [127, 0]], zgAim: [344, 112], zgAce: [344, 64], cruE: [344, [0xAF, 0]], cruA: [-24, [0xAF, 0], 1], rayE: [352, [0xAF, 0]], rayA: [-32, [0xAF, 0]],
     ally: [-24, 160, 1], allyR: [336, 128], ally2: [0, 144, 1], ally2b: [0, 9, 1], ally4a: [[0x13F, 0], -24], flyAlly: [-24, 16, 1] };
@@ -94,7 +93,7 @@ const L1 = (function () {
   const G_ORIG = 0x1587 / 65536;      // 原作の重力（px／フレーム²）
   // 宙に出る機体の初めの速さ：原作の px/f（横は右、縦は上が＋）を、今の重さで原作と同じ形の弧になる速さ（m/s）に直す（弾の lob と同じ直し方。sim.js の airK。決定 A）〔試作 379〕前は直さずに使っていて、弧が原作の約 6 倍の高さだった
   const v0 = (vx, vy) => { const k = A.airK(G_ORIG, PX) * VPF; return { vx0: vx * k, vy0: vy * k }; };
-  // 味方の 2 種類（値の組の名前で引く）：lyally＝撃たない（耐久力 8）、lyallyd＝撃つ（耐久力 12）。前は印 drop（0・1）で、出し方（地面に立つ・宙に出る）の違いにもなっていた
+  // 味方の 2 種類（値の組の名前で引く）：lyally＝撃たない（耐久力 8）、lyallyd＝撃つ（耐久力 12）
   const ALLY = { lyally: { hb: A.pxBoxes([-12, 24, -24, 23], PX), cy: 12 * PX, ...hpL(8), ptype: 1, pto: [332, 5], col: '#5080d0' }, lyallyd: { hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, ...hpL(12), ptype: 9, shoot: allyShot, col: '#b09050' } };
   function ally(w, kind, [sx, sy], s, opt) {   // [sx, sy]：物の中心（画面の px）。opt：種類ごとに違う値（値の組など）を上書きする
     s = s || w.st; if (w.enemies.filter(e => e.hp > 0 && e.ally).length >= 9) return;   // 自機側の枠は自機のほかに 9 個
@@ -107,7 +106,7 @@ const L1 = (function () {
   const say = (s, t, sec, id) => T.say(s, 'l', t, sec, id), sayStep = T.step;   // 会話の係（src/talk.js）。頁の時間は 3 作品で同じ決まり
   function shot(w, x, y, vsx, vsy, dmg, o) { A.foeShot(w, x, y, vsx, -vsy, dmg, o); }
   // 撃つ処理 shoot(w, s, 機体)：1 f に 1 回呼ばれ、撃つ拍子なら 1 発出す（値の組の「撃つ処理」。操縦の「撃つ」en.fire か、自分の時計を見る）。呼ぶのは volley 1 つ〔試作 383〕：
-  //  原作の機体の共通の処理は、地上 $CF5E では 1 回、空中 $CEFC では続けて 2 回呼ぶ（検証 358.1。プ＋実）。無重力 $CFE4 は 1 回。前は種類ごとに e.fire を見ていて、宙でも 1 発だった
+  //  原作の機体の共通の処理は、地上 $CF5E では 1 回、空中 $CEFC では続けて 2 回呼ぶ（検証 358.1。プ＋実）。無重力 $CFE4 は 1 回
   const inFall = e => !!e.w && A.getG() > 0 && A.inAir(e.w.m);
   function volley(w, s, e) { if (e.shoot && !A.landStop(e)) for (let n = inFall(e) ? 2 : 1; n > 0; n--) e.shoot(w, s, e); e.fire = 0; }
   function suitShot(w, s, e) { if (!e.fire) return; const f = e.face || -1; shot(w, e.x + f * 12 * PX, e.y + 17 * PX, f * 2, VYS[Math.floor(A.rnd(s) * 8)], 1); }   // 敵の機体（原作 $D1B2）：横 2 px／フレーム、縦は 8 通りの小さな値から乱数で選ぶ。威力 1
@@ -116,9 +115,9 @@ const L1 = (function () {
     if (e.fire) { if (s.onWalk) { s.onWalk(); s.onWalk = null; } const f = e.face || -1, o = { se: null, art: 'lshell', mir: [f < 0, 0] }; if (e.w2) shot(w, e.x + f * 22 * PX, e.y + 10 * PX, f * 2, 0, 3, o); else shot(w, e.x + f * 54 * PX, e.y + 16 * PX, f * 2, 0, 3, o); }
     // 上の砲（砲の表 $5758。試作 54）：16 あけて 2 発・48 休む拍子で、自機を 8 方位でねらう、速さ 4。画面の中にいるときだけ。別の種類は砲の表 $35DC（32 フレームごと、速さ 2.5、前から上までの 3 方位）
     const m = w.m; if (s.mx(e.x) > s.camL && s.mx(e.x) < s.camL + VW) { if (e.w2) gun(w, s, e.x, e.y + 16 * PX, GT.walk2, m.x, m.y, 0, 1, e.face || -1); else gun(w, s, e.x, e.y + 16 * PX, GT.top, m.x, m.y, 0, 1); } }
-  // 敵を出す（面に共通。src/leynos.js からも使う）。原作の敵の枠は 10 個。o は上書きする値。機体は表 LOT_AT の高さから落ちてくる（原作と同じ。〔訂正 試作 379〕前は 1 面目だけ最初から地面に置いていた）
+  // 敵を出す（面に共通。src/leynos.js からも使う）。原作の敵の枠は 10 個。o は上書きする値。機体は表 LOT_AT の高さから落ちてくる（原作と同じ）
   const nEn = E => E.filter(e => e.hp > 0 && e.ly && !e.ally && !e.fix).length;   // fix：地図に固定の物（枠の数に入れない）
-  const foeRoom = w => nEn(w.enemies) < 10;   // 敵の枠 10 個（原作 $BB66）に空きがあるか。敵を出す所は全部これを見る（〔試作 377〕前は同じ式を 9 か所に書いていた）
+  const foeRoom = w => nEn(w.enemies) < 10;   // 敵の枠 10 個（原作 $BB66）に空きがあるか。敵を出す所は全部これを見る
   const suitO = o => Object.assign({ type: 'lysuit', pset: 'lysuit', ly: 1, ext: true, hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, t: 0, pt: 0, pd: 0, wallJ: 1, ptype: 1, pilot, shoot: suitShot, col: '#4f9a3a' }, o);
   // 出したあとの押し出し（原作 $BD7E・$BD58。出す処理のほとんどが最後に呼ぶ。解析 35 の 3 章 #7。試作 220）
   //  $BD7E：物の中心（e.y ＋ cy）が地形の中なら 32 px ずつ上へ。画面の上の端より上に出たら消す
@@ -128,7 +127,7 @@ const L1 = (function () {
     while (A.solidAt(e.x, c())) { e.y += 32 * PX; if (row() < 0) { e.hp = 0; return e; } }
     return e; }
   // 機体の種類の表〔試作 381〕：1 行に、出る所と初めの速さ（lot：LOT_AT の行。無ければ種類の名前）・値の組 pset・操縦の種類 ptype（操縦者 pilot）・耐久力 hp（原作の値。負になると倒れる＝世界に出す時に ＋ 1）・箱 hb・絵 art・画面の名前 name・自分の動き move・撃つ処理 shoot（下の volley）・着地で止まる land（sim.js の landHold。脚で歩く敵 $557C・$3594 と 6c の番人 $38FE：縦 2.5 px/f をこえて着くと 32 f。検証 356.2・357.1。プ＋実）。書いていない欄は suitO の既定。
-  //  出す側は種類の名前だけを渡す（検証 354.8 の【案】。前は出す所ごとに書いていて、操縦の種類・跳ぶ速さ・消える決まりが抜けていた）。ほかの面だけの種類は src/leynos.js が足す
+  //  出す側は種類の名前だけを渡す（検証 354.8 の【案】）。ほかの面だけの種類は src/leynos.js が足す
   const WALK = { type: 'lywalk', lot: 'walk', wallJ: 0, hb: A.pxBoxes([-17, 34, -34, 33], PX), ptype: 3, shoot: walkShot, land: { drop: 2.5 ** 2 / 2 / G_ORIG * PX, hold: 32, ground: 1 }, col: '#3a8a5a' };
   const UNIT = {
     suit: { name: '敵の機体', art: 'lysuit', hp: 2 },                       // 敵の機体（$C1CA → $4E46）：操縦は種類 1
@@ -171,7 +170,7 @@ const L1 = (function () {
   function start(w) {
     const s = w.st, m = w.m; Object.assign(s, { f: 0, acc: 0, seed: 20261130, rate: 0, bonus: 0, lastCam: s.camL, base: BASE0, ship: null });
     // 敵の弾の威力は原作の値（ふつうの弾 1、砲弾 3）
-    // 原作は耐久力が「負」になると撃破（$BBBC）なので、倒すのに要る弾は 耐久力 ＋ 1 発（直し方は sim.js の needHp 1 つ。試作 456）。落とされた機体は原作の耐久力 0（1 発）。敵の耐久力は原作の値（レイノスの単位：1 ＝ 原作の LG-GUN 1 発 ＝ バルカン 18。換算は sim.js の GAME_U と enDmg。2026-12-16 案 H。前は × 18 して持っていた）
+    // 原作は耐久力が「負」になると撃破（$BBBC）なので、倒すのに要る弾は 耐久力 ＋ 1 発（直し方は sim.js の needHp 1 つ。試作 456）。落とされた機体は原作の耐久力 0（1 発）。敵の耐久力は原作の値（レイノスの単位：1 ＝ 原作の LG-GUN 1 発 ＝ バルカン 18。換算は sim.js の GAME_U と enDmg。2026-12-16 案 H）
     s.ship = { type: 'lyship', stay: 1, ly: 1, ext: true, x: s.X(SHIP.x0), y: s.Y(s.camT), ...hpL(SHIP.hp), hb: A.pxBoxes(SHIP.box, PX), vx: -SHIP.v, ph: 0, stg: 4, t: 0, col: '#8f5a3a' };
     w.enemies.push(s.ship);
     for (const sx of [256, 224, 48, 336]) ally(w, 'lyally', [sx, 128]);   // 最初から置かれる味方 4 機（原作 $ABE6：画面の横 256・224・48・336、縦 128）
@@ -199,7 +198,7 @@ const L1 = (function () {
       if ((r & 1) === 0) out(s, spawn(w, s, 'suit'));                        // 敵の機体（原作 $C1CA、1/2 の口）
       if ((r & 1) === 1 && (r & 2) === 0) out(s, spawn(w, s, 'fly'));        // 飛ぶ敵（原作 $C69A、1/4 の口）
       if ((r & 7) === 3) out(s, ally(w, 'lyally', lotPx(s, 'allyR')));                       // 味方（原作 $AC04、1/8 の口）：画面の横 336、縦 128
-      if ((r & 15) === 7 || (r & 127) === 63) out(s, ally(w, 'lyallyd', lotPx(s, 'ally')));   // 左の外から歩いてくる味方（原作 $AD42、1/16 と 1/128 の口。〔訂正 試作 378〕前は画面の上の外から落としていた）
+      if ((r & 15) === 7 || (r & 127) === 63) out(s, ally(w, 'lyallyd', lotPx(s, 'ally')));   // 左の外から歩いてくる味方（原作 $AD42、1/16 と 1/128 の口）
       if ((r & 31) === 15) out(s, spawn(w, s, 'walk'));                      // 脚で歩く敵（原作 $C646、1/32 の口）
       if ((r & 63) === 31) out(s, spawn(w, s, 'carry')); }                   // 運ぶ機体（原作 $C4FC、1/64 の口）
     units(w, s);
@@ -212,11 +211,11 @@ const L1 = (function () {
       if (sh.ph === 0 && sx <= 3840 && !sh.said) { sh.said = 1; say(s, '敵の艦が近づいている', 4, '1E076'); }
       if (sx <= SHIP.stopX) { if (sh.ph < 2) { sh.ph = 2; say(s, '敵の艦が基地に着いた。爆撃が始まる', 4, '1E0FE'); } sh.vx = Math.min(0, sh.vx + 0x222 / 65536);   // 減速して止まる
         if (s.f % 16 === 0) { const k = (s.f >> 4) & 3; shot(w, sh.x - 12 * PX, sh.y - 12 * PX, [-1.5, -0.5, 0.5, 1.5][k], 2, 3, { se: null }); s.base--; if (s.base < 0 && !s.lost) { s.lost = '（通信）基地の守りがもたない'; say(s, s.lost, 6, '1E136'); } } }   // 原作は自機をやられた扱いにする（$FCAA）。試作は失敗のわけを出すだけ（ミッションの決まり 3.1。決定 2026-12-16）
-        //  〔訂正 試作 292〕文 $1E136 は基地の残りが負になった時の失敗の知らせ 1 つだけ（$FCAA。検証 146。プ）。前は半分で注意の文 $1E136【推定】、負で別の文「基地が破壊された」を出していた。原作は文が終わってから失敗へ移る。試作はすぐ失敗のわけにする
+        //  〔訂正 試作 292〕文 $1E136 は基地の残りが負になった時の失敗の知らせ 1 つだけ（$FCAA。検証 146。プ）。原作は文が終わってから失敗へ移る。試作はすぐ失敗のわけにする
       const on = sx > s.camL - 80 && sx < s.camL + VW + 80;   // 画面の近くにいるときだけ砲を撃つ
       // 艦の砲 2 門（砲の表 $5D6E・$5D80）：32 フレームごとに交互、自機を 8 方位でねらう、速さ 6。2 門目は段階の数えが 2 以上のあいだ（＝削っていくと 1 門になる。試作 55 で訂正：前は「基地に着いてから」と読み違えていた）
       if (on) { gun(w, s, sh.x, sh.y, GT.ship1a, m.x, m.y, 0, 1); if (sh.stg >= 2) gun(w, s, sh.x, sh.y, GT.ship1b, m.x, m.y, 0, 1); }
-    }   // 〔訂正 試作 454〕次の注の「落とすとすぐ」は誤りで、落ちて跳ねるのが止まった時（sinkStep）。落とすとすぐ成功の旗（原作 $5C9C → $B750）。次の面までの待ちは、どの面も共通の 1 か所（page.html の「面の進行」。原作は $B74E の 128 f）。〔訂正 試作 404〕前は 128 f をここでも待っていて、待ちが二重だった（検証 330.4）
+    }   // 〔訂正 試作 454〕次の注の「落とすとすぐ」は誤りで、落ちて跳ねるのが止まった時（sinkStep）。落とすとすぐ成功の旗（原作 $5C9C → $B750）。次の面までの待ちは、どの面も共通の 1 か所（page.html の「面の進行」。原作は $B74E の 128 f）
     w.enemies = E.filter(e => e.hp > 0 || e === sh);
   }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
