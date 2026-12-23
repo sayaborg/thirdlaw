@@ -585,7 +585,7 @@ const ART = /*ART*/;
       sec: () => {},   // 壊せる区画は手前の面の絵
       wall: en => { for (let k = Math.ceil(en.len / 16) - 1; k >= 0; k--) SP(k ? 's3wall' : 's3wallTip', en.x, en.y - Math.max(8, en.len - 8 - 16 * k) * PX, k ? (en.hp < 36 ? 1 : 0) : ft >> 3 & 1); },   // 隔壁（$82:BF52）：下の端の 1 段から上へ 16 px ずつ積む。残り 36 より少ないと、下の端のほかの段が壊れかけの絵。下の端の赤い所は 8 f ごとに 2 色を行き来する（$82:BF5B。検証 346.5・396.2。〔訂正 試作 371〕前は上から同じ絵を並べ、耐久を見なかった）
       door: en => { SP('s3door', en.x, en.y + 5 * PX, 0); },
-      rail: en => { SP('s3rail', en.x, en.y, en.fr || 0, en.x > w.m.x); },
+      rail: en => { if (en.fr != null) SP('s3rail', en.x, en.y + en.up * PX, en.fr, en.face < 0); },
       rock: en => { sp2('s2rock', en); },
       e1e: en => { SP('s2e1e', en.x, en.y, Math.floor(ft / 4)) || sp2('s2e1e', en); },
       e22: en => { sp2('s2e22', en, true); },   // いつも左を向く（$84:A8D0 が左右反転の絵にする）。〔訂正 試作 408〕前は右向きで、ミサイルを抱えた $28 の絵だった

@@ -43,4 +43,11 @@ const out = [];
     for (let f = 0; f < 1200; f++) { if (f % 200 === 0) side = -side; const q = S3.infGo(e, side); if (q.jump) jf.push(f); if (e.grounded && !jf.length) y0 = e.y; if (y0 !== null) top = Math.max(top, (e.y - y0) / S3.PX); }
     const want = spec.jump * spec.jump / 2 / (9728 / 65536), gaps = jf.slice(1).map((v, k) => v - jf[k]), ok = jf.length >= 2 && gaps.every(g => g > 257) && Math.abs(top - want) < 1.5;
     out.push((ok ? 'ok  ' : 'NG  ') + '歩兵 ' + nm + ' の跳び：' + jf.join('・') + ' f（間 ' + gaps.join('・') + '。原作 0・300・598・887・1185）、高さ ' + top.toFixed(1) + ' px（原作の重さで ' + want.toFixed(1) + '）'); if (!ok) process.exitCode = 1; } }
+{ // 格納庫の大型機（$82:C5D1。試作 479）：操縦者が下りて乗りこみ、待って、横にだけ速まり、画面の外で消えて出口が開く。画面の下の限りも上がる
+  const w = mkw('inn'), s = w.st, m = w.m; w.god = true; put(w, 1640, 2880); const T = {}, H = S3.HANGAR; let c = null, p = null, y0, x0, v = 0, py = 0, low = Infinity;
+  for (let f = 0; f < 900 && !s.exit; f++) { frame(w); m.hp = m.hpMax; if (!c && (c = w.enemies.find(e => e.type === 'carrier'))) { p = c.crew; x0 = c.x; y0 = c.y; py = p.y; }
+    if (!c) continue; if (T.walk === undefined && p.ph) T.walk = f; if (T.on === undefined && p.aboard) { T.on = f; T.drop = (py - p.y) / PX; } if (T.go === undefined && c.x > x0) T.go = f; if (c.hp > 0) v = c.v; else T.end = f; low = Math.min(low, s.lim[3] - s.vh); }
+  const way = Math.sqrt(2 * (448 - (s.mx(x0) - s.camL)) / (0x0E00 / 65536));   // 画面の外までの時間：加速と道のりから
+  const ok = Math.abs(T.on - T.walk - 198) <= 2 && Math.abs(T.drop - 166) <= 1 && Math.abs(T.go - T.on - 30) <= 2 && Math.abs(T.end - T.go - way) <= 2 && Math.abs(c.y - y0) < 1e-9 && low === H.low;
+  out.push((ok ? 'ok  ' : 'NG  ') + '格納庫の大型機：操縦者は ' + (T.on - T.walk) + ' f で ' + T.drop.toFixed(0) + ' px 下りて乗り（原作 198・166）、' + (T.go - T.on) + ' f 後に動き出し（30）、' + (T.end - T.go) + ' f で画面の外（加速から ' + way.toFixed(0) + '）、終わりの速さ ' + v.toFixed(2) + ' px／f、画面の下の限り ' + low + '（2751）'); if (!ok) process.exitCode = 1; }
 console.log(out.join('\n'));
