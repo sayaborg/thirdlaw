@@ -671,7 +671,7 @@ function blastHit(w, b) { const B = b.B, m = w.m, R = B.r * B.px; let hit = fals
     if (ally) harmAlly(w, en, b.d.wd); else { harmEn(w, en, enDmg(w, b.d, en)); } if (B.one) return true; hit = true; }
   return hit; }
 function stepBlasts(w) { const c = clockOf(w), gk = G / G0;
-  for (const b of w.blasts) while (b.c < c && b.n < b.B.n) { const B = b.B; if (!b.t && !B.drop) { w.m.ev.push(['boom', b.x, b.y, 0, 0, B.art, B.se, b]); if (!B.art) chipOf(w, b); } b.c++; b.t++;
+  for (const b of w.blasts) while (b.c < c && b.n < b.B.n) { const B = b.B; if (!b.t && !B.drop) { w.m.ev.push(['boom', b.x, b.y, 0, 0, B.art, B.se, b]); if (!B.art) chipBoom(w, b); } b.c++; b.t++;
     if (b.c % B.beat === 0) b.n++;
     if (B.every && b.c % B.every === 0) blastHit(w, b);
     if (B.drop && b.t % B.drop[0] === 0) blastAdd(w, B.drop[1], b.x, b.y, { eJ: b.d.eJ });
@@ -792,10 +792,12 @@ function stepLoose(w, dt) { w.loose = w.loose.filter(o => { if (o.life != null &
 //  動き：下の端 lo を渡した物は、重さで落ちて床に着く。light は空気といっしょに、fly は決まった加速で。どれも無ければ、出た時の速さのまままっすぐ進む
 function fleck(w, pic, half, x, y, life, q = {}) { const o = { pic, fr: 0, face: 1, th: 0, hb: pxBoxes(half, 1), x, y, vx: 0, vy: 0, ...(life && { life: life / 60 }), ...(q.lo == null && !q.light && { fly: [0, 0] }), ...q }; if (!awayGone(w, o)) w.loose.push(o); }
 function scatter(w) { const n = w.scatN = (w.scatN || 0) + 1; return [0.7548777, 0.5698403, 0.4142136].map(q => n * q % 1); }
-// 作品のふつうの爆発（絵の指定 art の無い行）から、ときどき飛ぶかけら（表 GAME_U の欄 chip。レイノス2 $06036E08。プ。試作 543）：one 回に 1 回、横は両側へ・縦は上へ v px／f までの速さを爆発の速さに足す。無重力では縦も両側へ。
-//  life f で終わり、地面に着いても消える。kinds：絵の種類。出る割合と散り方は飾りなので scatter から
-function chipOf(w, b) { const K = GAME_U[w.game].chip; if (!K) return; const [a, p, q] = scatter(w); if (p * K.one >= 1) return; const n = p * K.one, V = b.B.px * 60, up = G === 0 ? 2 * n - 1 : 0, r = K.half * b.B.px;
-  fleck(w, K.pic, [r, r], b.x, b.y, K.life, { fr: Math.floor(q * K.kinds), lo: r, hop: 0, tail: K.tail, vx: (b.vx + (2 * a - 1) * K.v) * V, vy: (b.vy + (q * K.kinds % 1 + up) * K.v) * V }); }
+// 飛びちるかけら（表 GAME_U の欄 chip。レイノス2 $06036E08・$06036E00。プ。試作 543・544）を 1 つ：元の速さに、横は両側へ・縦は上へ v px／f までを足す。無重力では縦も両側へ。
+//  life f で終わり、地面に着いても消える。kinds：絵の種類。tail：引く煙。散り方は飾りなので scatter の数 3 つから
+function chipOf(w, x, y, vx, vy, tail, [a, p, q] = scatter(w)) { const { px, chip: K } = GAME_U[w.game], V = px * 60, up = G === 0 ? 2 * p - 1 : 0, r = K.half * px;
+  fleck(w, K.pic, [r, r], x, y, K.life, { fr: Math.floor(q * K.kinds), lo: r, hop: 0, tail, vx: vx + (2 * a - 1) * K.v * V, vy: vy + (q * K.kinds % 1 + up) * K.v * V }); }
+// ふつうの爆発（絵の指定 art の無い行）からは、one 回に 1 回、煙を引いて飛ぶ
+function chipBoom(w, b) { const K = GAME_U[w.game].chip, V = b.B.px * 60; if (!K) return; const [a, p, q] = scatter(w); if (p * K.one < 1) chipOf(w, b.x, b.y, b.vx * V, b.vy * V, K.tail, [a, p * K.one, q]); }
 // 物 e を、w.loose の 1 つとして置く時の、体の置き場：位置・下の端・向き
 function bodyAs(e, vx, vy) { const b = e.w && e.w.m, y = b ? b.y : e.y; return { x: e.x, y, th: 0, vx, vy, lo: b ? b.y - footAt(b) : -enBox(e)[1], face: e.face || -1 }; }
 // 背負う噴射器（m.pack。ヴァルケン場面 7 の終わりに付き、場面 8 の間、場面 9 で切り離すまで）
@@ -1762,7 +1764,8 @@ function ricochet(s, r, dt) { const x = s.x - s.vx * dt, y = s.y - s.vy * dt, n 
   if (!n) return false; const d = (s.vx * n[0] + s.vy * n[1]) / (n[0] * n[0] + n[1] * n[1]); if (d >= 0) return false;
   s.vx -= 2 * d * n[0]; s.vy -= 2 * d * n[1]; s.x = x; s.y = y; s.ric--; return true; }
 // 弾 s が当たった所の火花の絵（レイノス2。弾の欄 fx：[体に当たった時, 地形に当たった時] の絵の名前。無い弾は、作品の火花の絵）。v：絵の右を向ける向き。体なら弾の向き、地形なら当たった面の中へ（火の粉は面から離れる側へ散る）。r：当たった地形の四角
-const fxOf = (s, r, dt) => { if (!s.fx) return null; const n = r && faceAt(r, s.x - s.vx * dt, s.y - s.vy * dt); return { art: s.fx[r ? 1 : 0], own: s.own, v: n ? [-n[0], -n[1]] : [s.vx, s.vy] }; };
+//  fx の 3 つ目は、体に当たった時に飛ぶかけらの数（$0603617C。煙は引かない。検証 222.2。プ。試作 544）
+const fxOf = (w, s, r, dt) => { if (!s.fx) return null; if (!r) for (let i = 0; i < (s.fx[2] || 0); i++) chipOf(w, s.x, s.y, 0, 0); const n = r && faceAt(r, s.x - s.vx * dt, s.y - s.vy * dt); return { art: s.fx[r ? 1 : 0], own: s.own, v: n ? [-n[0], -n[1]] : [s.vx, s.vy] }; };
 // ── 敵の攻撃が、だれに当たるか（検証 414。プ＋実。試作 452）。弾・誘導弾・爆発・爆弾・地面の火・落石の全部がここを通る ──
 //  at：当たりを見る点 [x, y] か箱 [左, 下, 右, 上] の並び。q：攻撃。弾そのものか、威力の記録（pw 威力・pt 種類＝レイノス2、dmg＝ほか）。速さ vx・vy を持つ攻撃（弾）だけが、当たった体を押す
 //  味方 → 盾 → 自機の誘導弾 → 自機 の順（レイノス2 $060208E0）に見て、最初の 1 つに傷を入れて返す（無ければ null）。その作品に無い相手の段は空になるだけ。レイノスは自機 → 味方の順（$4D7E）だが、重なっている時だけの差なので 1 つにそろえた【案】
@@ -1771,14 +1774,14 @@ const foeE = (w, q, row) => q.E != null || q.eJ ? shotE(q, row) : (q.pw ? shotDm
 function struck(w, at, q) { const m = w.m, [x, y] = at[0].length > 2 ? [(at[0][0] + at[0][2]) / 2, (at[0][1] + at[0][3]) / 2] : at[0], ev = m.ev, L = q.vx == null ? 0 : Math.hypot(q.vx, q.vy) || 1;
   const push = (E, how) => { if (L) { const J = shotP(q, E, L) / L; how(J * q.vx, J * q.vy); } };   // 当たった弾の運動量を受ける（shotP：反動と同じ。案 A）
   const ally = w.enemies.find(e => e.ally && !e.inv && e.hp > 0 && at.some(b => b.length > 2 ? boxOver(e, b) : hitEn(e, b[0], b[1])));
-  if (ally) { const E = foeE(w, q, armOf(w, ally)); if (ally.w) push(E, (jx, jy) => strike(ally.w.m, x, y, jx, jy)); harmAlly(w, ally, E / w.dmgJ); ev.push(['spark', x, y, '', fxOf(q)]); return ally; }
-  if (at.some(b => onPlate(m, b))) { const h = m.wv.sh, E = foeE(w, q, armOf(w, h)); push(E, (jx, jy) => pushMe(w, x, y, jx, jy, strike)); if (!w.ghost) h.hp -= E / kitJ(m); ev.push(h.hp > 0 ? ['spark', x, y, '', fxOf(q)] : ['boom', x, y, 0, 0, null, L2SHIELD.se]); return h; }
+  if (ally) { const E = foeE(w, q, armOf(w, ally)); if (ally.w) push(E, (jx, jy) => strike(ally.w.m, x, y, jx, jy)); harmAlly(w, ally, E / w.dmgJ); ev.push(['spark', x, y, '', fxOf(w, q)]); return ally; }
+  if (at.some(b => onPlate(m, b))) { const h = m.wv.sh, E = foeE(w, q, armOf(w, h)); push(E, (jx, jy) => pushMe(w, x, y, jx, jy, strike)); if (!w.ghost) h.hp -= E / kitJ(m); ev.push(h.hp > 0 ? ['spark', x, y, '', fxOf(w, q)] : ['boom', x, y, 0, 0, null, L2SHIELD.se]); return h; }
   const own = w.shots.find(o => o.own && o.box0 && o.life > 0 && at.some(b => b.length > 2 ? boxMeet(b, [o.x - o.box0, o.y - o.box0, o.x + o.box0, o.y + o.box0]) : Math.abs(b[0] - o.x) < o.box0 && Math.abs(b[1] - o.y) < o.box0));
   if (own) { own.life = 0; ev.push(['boom', own.x, own.y]); return own; }   // 撃ち落とされた誘導弾は、傷の無い爆発になる（$060368D0）
   if (!at.some(b => b.length > 2 ? touchMe(w, b) : bodyHit(m, m.P, b[0], b[1]))) return null;
   // 自機：無敵でも攻撃は体に当たって止まる（押されず、傷は loseJ が受けない）。ヴァルケンの盾（guardMul）は、前から来た弾だけを弾の欄 guard の決まりで防ぐ。防いだ弾の勢いは機体に伝わる
   const row = armOf(w, m), E = foeE(w, q, row), k = L ? guardMul(w, x, q.guard) : 1; push(E, (jx, jy) => pushMe(w, x, y, jx, jy, strike));
-  if (k === 0) ev.push(['spark', x, y, '', fxOf(q)]); else { ev.push(['hit', x, y, '', fxOf(q)]); if (loseJ(w, thruScreen(w, q, m, E, row) * k) && m.hp <= 0) ev.push(['dead', m.x, m.y]); }
+  if (k === 0) ev.push(['spark', x, y, '', fxOf(w, q)]); else { ev.push(['hit', x, y, '', fxOf(w, q)]); if (loseJ(w, thruScreen(w, q, m, E, row) * k) && m.hp <= 0) ev.push(['dead', m.x, m.y]); }
   return m; }
 const perDue = s => !s.per || !!s.due;
 function stepShots(w, fr, dt) {
@@ -1807,7 +1810,7 @@ function stepShots(w, fr, dt) {
     const sunk = w.sea && s.age >= (s.solidFrom || 0) && inSea(w, s.x, s.y); if (sunk) { splash(w, s.x, s.bl); dead = true; }   // 水に入った弾は、水しぶきを上げて止まる（爆発しない）
     let wall = !sunk && s.age >= (s.solidFrom || 0) && solidAt(s.x, s.y);
     if (wall && s.skid) { s.vx *= s.skid; s.vy = 0; s.grav = 1; s.solidFrom = Infinity; s.skid = 0; wall = false; }
-    if (wall) { m.ev.push(['spark', s.x, s.y, 'wall', fxOf(s, wall, dt)]); const en = s.own && w.enemies.find(en => en.hp > 0 && en.inWall && !en.ally && hitEn(en, s.x, s.y));   // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
+    if (wall) { m.ev.push(['spark', s.x, s.y, 'wall', fxOf(w, s, wall, dt)]); const en = s.own && w.enemies.find(en => en.hp > 0 && en.inWall && !en.ally && hitEn(en, s.x, s.y));   // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
       if (en && !en.inv) harmEn(w, en, enDmg(w, s, en));
       if (s.path === 'dd') { s.x -= s.vx * dt; s.y -= s.vy * dt; s.vx = s.vy = 0; }   // D-D の本体は壁の手前で止まる【案：原作は地形を見ずに通る（プ：$72C8）】
       else if (en || !(s.ric > 0) || !ricochet(s, wall, dt)) dead = true; }
@@ -1815,7 +1818,7 @@ function stepShots(w, fr, dt) {
       if (en.hp <= 0 || en.ally) continue; // 味方には自機側の弾は当たらない
       const sh = kindOf(en).shield; if (sh) { // 盾：前の箱に当たった弾は消える（種類の表の shield）
         const fx = (s.x - en.x) * (en.face || -1);
-        if (fx > sh[0] && fx < sh[1] && s.y > en.y + sh[2] && s.y < en.y + sh[3]) { dead = true; s.hit = 1; m.ev.push(['spark', s.x, s.y, '', fxOf(s)]); break; }
+        if (fx > sh[0] && fx < sh[1] && s.y > en.y + sh[2] && s.y < en.y + sh[3]) { dead = true; s.hit = 1; m.ev.push(['spark', s.x, s.y, '', fxOf(w, s)]); break; }
       }
       const hit = hitShot(en, s) && perDue(s), once = s.grp || (s.pierce && !s.per ? s : null);   // once：同じ相手に 1 回だけ当たる弾（散弾の 1 発の粒の組と、突き抜ける弾）
       if (hit && once && once.hitSet && once.hitSet.has(en)) continue;
@@ -1823,7 +1826,7 @@ function stepShots(w, fr, dt) {
         if (s.punch && en.w) { const L = Math.hypot(s.vx, s.vy) || 1, J = VWPN.puImp; strike(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); if (s.own) impulse(m, s.x, s.y, -J * s.vx / L, -J * s.vy / L); }   // パンチ：腕の重さ × 振る速さで押し、殴った側も同じだけ押し返される（ユーザーの決定 2026-12-16）
         else if (en.w && !s.light) { const L = Math.hypot(s.vx, s.vy) || 1, J = shotP(s, shotE(s, armOf(w, en)), L); strike(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); if (s.per) s.p = 0; } // 物理で立っている敵は、被弾で押される。消えない弾が運動量を渡すのは 1 回だけ
         if (!s.per) { if (once) (once.hitSet = once.hitSet || new Set()).add(en); if (!s.pierce) dead = true; }
-        if (!en.inv) harmEn(w, en, enDmg(w, s, en)); s.hit = 1; m.ev.push(['spark', s.x, s.y, '', fxOf(s)]); if (s.seH == null) m.ev.push('body'); else seOut(m, s.seH);   // seH：武器が当てた音を自分で持つ物（'' は鳴らない）。無ければ 'body'：弾が体に当たるふつうの音（だれの体でも。音は作品の表 SND の 1 行。検証 415.2）。爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
+        if (!en.inv) harmEn(w, en, enDmg(w, s, en)); s.hit = 1; m.ev.push(['spark', s.x, s.y, '', fxOf(w, s)]); if (s.seH == null) m.ev.push('body'); else seOut(m, s.seH);   // seH：武器が当てた音を自分で持つ物（'' は鳴らない）。無ければ 'body'：弾が体に当たるふつうの音（だれの体でも。音は作品の表 SND の 1 行。検証 415.2）。爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
         break;
       }
     }
