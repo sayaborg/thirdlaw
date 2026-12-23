@@ -7,21 +7,20 @@
 - 「加筆修正」：混ざった物を消す（clean）、光の柱だけを切り出す（beam）、遠景から物だけを切り出す（alpha）。
 原作の絵なので、出力は assets/original/ の中だけ。
 """
-import os, json, io, base64, math
+import os, json, io, base64
 import numpy as np
 from PIL import Image
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 O = os.path.join(root, 'assets', 'original')
 IX = json.load(open(os.path.join(O, 'frames', 'index.json')))
 
-# 名前: (元, ラベル, コマ, 扱い)。扱い：'anim' 動き、'dir' 向き（基準点から伸びる物）、'axis' 向き（軸だけ）、'deg' 向き（index.json に書いてある）
+# 名前: (元, ラベル, コマ, 扱い)。扱い：'anim' 動き。向きのある絵は romtools/valken_shots.py の _dir（検証 509.1）
 PICK = {
     # 共通の効果（ステージ1 の色。ほかの場面も同じ絵）。爆発・天井から落ちる物・丸い部屋の発射機は romtools/valken_shots.py が語から描く（試作 432。ここの元の絵は 32×32 px の左上 16×16 px だけだった）
     'fxSpark': ('frames', 'scene0/fx_9DF0', [2, 3, 4, 5], 'anim'),
     'fxDust': ('frames', 'scene0/fx_9DF0', [6, 7, 8], 'anim'),
     'shotEn': ('frames', 'scene0/shot_A550', [0], 'anim'),      # 敵の小さい弾
     'shotShell': ('frames', 'scene0/shot_A531', [0], 'anim'),   # 砲台の弾
-    'barrel': ('frames', 'scene0/barrel', [0, 1, 2, 3, 4], 'deg'),  # 砲台の砲身（ステージ1・3）。romtools/valken_barrel.py が取った絵〔訂正 試作 391〕前の scene0/k0A は、隠れて欠けた切れはしだった
     # ステージ1
     's1boss': ('frames', 'scene0/k16', [0, 1], 'anim'),
     's1bossGun': ('frames', 'scene0/fx_A2C4', [0], 'anim'),     # 最後の敵の砲台（推定）
@@ -32,8 +31,6 @@ PICK = {
     's2e28m': ('frames', 'scene1/k28', [1], 'anim'),            # 28 が放したミサイル（表 $83:9C76・9C7E）
     's2pod': ('frames', 'scene1/pod', [0], 'anim'),             # ボスの場のミサイル（同じタイルの色違い。romtools/valken_pod.py）
     's2gunShot': ('frames', 'scene1/shot_AD4D', [0], 'anim'),
-    's2turret': ('frames', 'scene1/k26', [0, 1, 2, 3, 4], 'axis'),
-    's2bolt': ('frames', 'scene1/shot_AE37', [0, 1, 2, 3, 4], 'axis'),
     's2mine': ('frames', 'scene1/fx_AFD9', [0, 1], 'anim'),
     's2boss': ('frames', 'scene1/k2C', [3, 4], 'anim'),
     # ステージ3 の外
@@ -41,7 +38,6 @@ PICK = {
     's3rail': ('frames', 'scene2/k3A', [2, 1], 'anim'),         # 0：引っ込んだ、1：せり上がった
     's3door': ('frames', 'scene2/k3C', [0], 'anim'),
     's3mis': ('frames', 'scene2/shot_BD42', [0], 'anim'),
-    's3trail': ('frames', 'scene2/fx_BD9C', [0, 1, 2, 3, 4], 'axis'),
     # ステージ3 の中
     's3wall': ('frames', 'scene3/k40', [1, 2], 'anim'),         # 隔壁の 1 段（16 px）。0：ふつう、1：壊れかけ（検証 346.5）。下ろした長さだけ重ねて描く
     's3wallTip': ('frames', 'scene3/k40tip', [0, 1], 'anim'),   # 隔壁の下の端の 1 段（壊れかけでも替わらない。8 f ごとに 2 つの色の組を行き来する。romtools/scratch/verify/vwalltip.py）
@@ -49,7 +45,6 @@ PICK = {
     's3mine': ('frames', 'scene3/k46', [0, 1, 2, 3], 'anim'),
     's3walk': ('frames', 'scene3/k52', list(range(20)), 'anim'),
     's3hatch': ('frames', 'scene3/k4E', [7], 'anim'),           # 丸い部屋の床の扉
-    's3bolt': ('frames', 'scene3/shot_C512', [0, 1, 2, 3, 4], 'axis'),
     's3carrier': ('big', 's3_carrier', 'clean', (68, 64)),                # 格納庫の大型機（近くの歩兵を消す）
     's3laser': ('big', 's3_laser_on', 'beam'),                  # レーザーの光だけ
     's3laserW': ('big', 's3_laser_warn', 'beam'),
@@ -83,19 +78,6 @@ def strip(fs):
     return S, [cw, ch, AX, AY, len(fs)]
 
 
-def direction(im, ax, ay, axis):
-    """コマの向き（画面の座標、y は下向き、度）。dir：基準点から重心へ。axis：形の長い軸"""
-    a = np.array(im)[..., 3] > 0
-    ys, xs = np.nonzero(a)
-    if not axis:
-        return math.degrees(math.atan2(ys.mean() - ay, xs.mean() - ax))
-    x, y = xs - xs.mean(), ys - ys.mean()
-    c = np.cov(np.vstack([x, y]))
-    w, v = np.linalg.eigh(c)
-    d = v[:, 1]
-    return math.degrees(math.atan2(d[1], d[0])) % 180
-
-
 def components(a):
     H, W = a.shape; lab = np.zeros((H, W), int); n = 0; sizes = {}
     for y in range(H):
@@ -123,10 +105,6 @@ for name, spec in PICK.items():
         lab, idx, mode = spec[1], spec[2], spec[3]
         fs = [frame(lab, i) for i in idx]
         S, m = strip(left(name, fs))
-        if mode == 'deg':   # 向きが分かっている絵（index.json の deg）
-            m.append([IX[lab]['frames'][i]['deg'] for i in idx])
-        if mode in ('dir', 'axis'):
-            m.append([round(direction(im, a, b, mode == 'axis'), 1) for im, a, b in fs])
     elif kind == 'big':
         im = Image.open(os.path.join(O, 'frames', 'big', spec[1] + '.png')).convert('RGBA'); a = np.array(im)
         if spec[2] == 'clean':  # いちばん大きなかたまり（大型機）と、それにつながる物だけ残す
@@ -168,8 +146,8 @@ for name, spec in PICK.items():
     S.save('/tmp/pick_%s.png' % name)
 json.dump(art, open(os.path.join(O, 'art.json'), 'w'))
 open(os.path.join(O, 'artmeta.js'), 'w', encoding='utf-8').write(
-    "// 試作で使う原作の絵の大きさ・基準点・コマ数（・向き）。tools/art_pick.py が作る。手で直さない。\n"
-    "// [コマの幅, 高さ, 基準 x, 基準 y, コマ数, (コマごとの向き。度、画面の座標で y は下)]\n"
+    "// 試作で使う原作の絵の大きさ・基準点・コマ数。tools/art_pick.py が作る。手で直さない。\n"
+    "// [コマの幅, 高さ, 基準 x, 基準 y, コマ数]\n"
     "const ARTMETA = %s;\n" % json.dumps(meta, separators=(',', ':')))
 print(json.dumps({k: v[:5] for k, v in meta.items()}, ensure_ascii=False))
 print('art.json', round(os.path.getsize(os.path.join(O, 'art.json')) / 1024), 'KB')
