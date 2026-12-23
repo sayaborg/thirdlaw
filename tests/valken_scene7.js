@@ -5,7 +5,7 @@ const S = require('../src/sim.js'); const VS = require('../src/vscene.js'); cons
 const { play, put, frame: tick } = require('./world.js'); const VPF = S.gameUnits('v').vpf;
 const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0, aimX: w.m.x + 30, aimY: w.m.y }, dt); VS.step(w, dt); if (each) each(); } };   // 原作の 1 フレーム
 // 1. 出る拍子と飛ぶ機体・ミサイルの動き（無敵）
-{ const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const log = []; let fly = null, mis = null, misX = 0, f0 = 0, armF = -1, outF = -1; const mv = [];
+{ const w = play('v:7', { enter: false }), s = w.st, m = w.m; w.ghost = true; const log = []; let fly = null, mis = null, misX = 0, f0 = 0, armF = -1, outF = -1; const mv = [];
   for (let f = 0; f < 900; f++) { frame(w);
     if (armF < 0 && s.flyArm) armF = s.f;
     if (armF >= 0 && !fly && s.f === armF + 30) { m.y = s.Y(s.my(m.y) - 300); m.vy = 0; }   // 自機を上へ運んで、カメラを上げる
@@ -19,14 +19,14 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   console.log((ok ? 'ok  ' : 'NG  ') + '飛ぶ機体：' + log.join('、') + '、終わりの横の速さ ' + sp.toFixed(3) + '（−3.5 まで速める）、残りのミサイル ' + (fly && fly.n) + '、消えた ' + outF + ' f 後');
   console.log((okW && okA ? 'ok  ' : 'NG  ') + 'ミサイル：32 f は横 −0.25・縦 0 のまま（' + wait.length + ' f）、そのあと毎 f 横 −0.1255 ずつ速める（' + acc.length + ' f、最後 横 ' + (acc.length ? acc[acc.length - 1][1].toFixed(2) + '・縦 ' + acc[acc.length - 1][2].toFixed(2) : '-') + ' px／f）'); }
 // 2. 当たり：自機の箱に入ると傷 12。自機の弾は当たらない（敵の弾の枠に居る。検証 116。試作 282）
-{ const w = play('v:7'), s = w.st, m = w.m; frame(w); const h0 = m.hp, q = { x: m.x, y: m.y, vx: 0, vy: 0, life: 10, big: 1, own: 0, dmg: 12, art: 'shotEn', vart: 'v7missile', mv: 'mis7', boom: 1, t: 0 }; w.shots.push(q); frame(w);
+{ const w = play('v:7', { enter: false }), s = w.st, m = w.m; frame(w); const h0 = m.hp, q = { x: m.x, y: m.y, vx: 0, vy: 0, life: 10, big: 1, own: 0, dmg: 12, art: 'shotEn', vart: 'v7missile', mv: 'mis7', boom: 1, t: 0 }; w.shots.push(q); frame(w);
   const hit = Math.round((h0 - m.hp) / w.dmgJ), gone = !w.shots.includes(q);
-  const w2 = play('v:7'), s2 = w2.st; frame(w2); const q2 = { x: w2.m.x + 3, y: w2.m.y + 3, vx: 0, vy: 0, life: 10, big: 1, own: 0, dmg: 12, mv: 'mis7', t: 0 }; w2.shots.push(q2); w2.shots.push({ x: q2.x, y: q2.y, vx: 0, vy: 0, life: 0.05, big: 0, own: 1, wd: 50 }); frame(w2);
+  const w2 = play('v:7', { enter: false }), s2 = w2.st; frame(w2); const q2 = { x: w2.m.x + 3, y: w2.m.y + 3, vx: 0, vy: 0, life: 10, big: 1, own: 0, dmg: 12, mv: 'mis7', t: 0 }; w2.shots.push(q2); w2.shots.push({ x: q2.x, y: q2.y, vx: 0, vy: 0, life: 0.05, big: 0, own: 1, wd: 50 }); frame(w2);
   const keep = w2.shots.includes(q2) && !w2.enemies.includes(q2);
   const ok = hit === 12 && gone && keep;
   console.log((ok ? 'ok  ' : 'NG  ') + '当たり：自機に当たって傷 ' + hit + '・消えた ' + gone + '、自機の弾を重ねても残る ' + keep + '（ミサイルは敵の物でなく敵の弾）'); }
 // 3. 配置の 52（0x34）の飛ぶ機体（$82:B7E3。検証 113.2。試作 280）：横 −1.5 一定、自機より左にいる間 29 f おきに爆弾 3 発（表の ＋14・＋2・−10 に 8 を足した所。試作 489）、爆弾は出た f から落ちる、傷 20
-{ const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const o = s.todo.find(o => o.k === 52 && o.x > 600); s.todo = [o]; m.x = s.X(o.x - 200); let e = null, x0 = 0; const fr = [], dx = [], vx = [], fall = [];
+{ const w = play('v:7', { enter: false }), s = w.st, m = w.m; w.ghost = true; const o = s.todo.find(o => o.k === 52 && o.x > 600); s.todo = [o]; require('./world.js').put(w, s.X(o.x - 160), s.Y(200)); let e = null, x0 = 0; const fr = [], dx = [], vx = [], fall = [];
   for (let f = 0; f < 600 && fr.length < 3; f++) { frame(w); if (!e) { e = s.act.find(q => q.k7 === 52); if (!e) continue; x0 = e.x; } else if (e.hp > 0) vx.push(+(s.mx(e.x) - s.mx(x0)).toFixed(4)); x0 = e.x;
     for (const b of w.shots.filter(b => b.mv === 'fall' && !b.seen)) { b.seen = 1; fr.push(s.f); dx.push(Math.round(s.mx(b.x) - s.mx(e.x))); b.y0 = b.y; fall.push(b); } }
   for (let k = 0; k < 2; k++) frame(w); const last = fall[fall.length - 1], drop = !!last && last.y < last.y0, gap = fr.slice(1).map((f, i) => f - fr[i]), b = fall[0];
@@ -59,7 +59,7 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   const sx = e ? s.mx(e.x) - s.camL : NaN, sy = e ? s.my(e.y) - s.camT : NaN, ok = !!e && ty === o.y + 8 && e.hp === -1 && (sx < -48 || sy < -32) && sx > -52 && sy > -36;
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 12 の 6A：出た地図の縦 ' + o.y + '、目標 ' + ty + '（＋8）、' + f + ' f で画面の (' + sx.toFixed(1) + ', ' + sy.toFixed(1) + ') に出て消えた（箱 BOX9660 の左 −48・上 −32）'); if (!ok) process.exitCode = 1; }
 // 中ボス 0x30 の踏みつけ（$82:B2A1。検証 133.4。設計の見直し 25）：落ちている間、足もとの箱（横 ±24、下 48〜64 px）が自機の胴体と重なると傷 16。1 回の落ちるうちに 1 回、当たったら中ボスの落ちる速さは 0
-{ const w = play('v:7'), s = w.st, m = w.m, PX = S.gameUnits('v').px; w.ghost = true;
+{ const w = play('v:7', { enter: false }), s = w.st, m = w.m, PX = S.gameUnits('v').px; w.ghost = true;
   const mv = (x, y) => { const dx = x - m.x, dy = y - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; m.om = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
   const put = x => { const tx = s.X(x), g = S.groundAt(tx, s.Y(0)); mv(tx, g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))); };
   for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o;   // 中ボスの所まで運ぶ（出る輪の決まりはここでは見ない）
@@ -75,17 +75,17 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
 // 7. 盾（ユーザーの決定 2026-12-17）・山なりの物・種類 32 の弾・場面 6 の落とす物（検証 130.2・132・133。試作 289）
 { const VS2 = VS, P = S.PXM, res = [];
   // 盾：前から来た弾だけ、欄 guard の決まりで防ぐ
-  for (const [g, front] of [['stop', 1], ['pass', 1], ['stop', 0]]) { const w = play('v:7'), m = w.m; frame(w); const h0 = m.hp, f = m.facing || 1;
+  for (const [g, front] of [['stop', 1], ['pass', 1], ['stop', 0]]) { const w = play('v:7', { enter: false }), m = w.m; frame(w); const h0 = m.hp, f = m.facing || 1;
     const q = { x: 0, y: m.y + 3 * P, vx: 0, vy: 0, life: 10, big: 1, own: 0, dmg: 12, art: 'shotEn', guard: g };
     q.x = front ? m.x + f * 3 * P : m.x - f * 3 * P; w.shots.push(q);
     const fs = w2 => { const ff = w2.st.f; while (w2.st.f === ff) { S.step(w2, { mx: 0, shield: true, aimX: m.x + f * 30, aimY: m.y }, dt); VS2.step(w2, dt); } }; fs(w);
     res.push(g + (front ? '・前' : '・後ろ') + ' ' + Math.round((h0 - m.hp) / w.dmgJ)); }
   const okG = res.join('|') === 'stop・前 0|pass・前 12|stop・後ろ 12';
   // 山なりの物 lob30：64 f で横 0、下向きは 2 px／f まで
-  const w = play('v:7'), s = w.st; w.ghost = true; frame(w); const q = { x: w.m.x - 200 * P, y: w.m.y + 100 * P, vx: -1.5 * VPF, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'lob30', box: null, guard: 'stop', t: 0, solidFrom: Infinity }; w.shots.push(q);
+  const w = play('v:7', { enter: false }), s = w.st; w.ghost = true; frame(w); const q = { x: w.m.x - 200 * P, y: w.m.y + 100 * P, vx: -1.5 * VPF, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'lob30', box: null, guard: 'stop', t: 0, solidFrom: Infinity }; w.shots.push(q);
   let vx64 = null, vmin = 0; for (let i = 0; i < 100 && w.shots.includes(q); i++) { frame(w); if (q.t === 64) vx64 = q.vx; vmin = Math.min(vmin, q.vy / VPF); }
   // 種類 32 の弾 beam32：24 f は動かない、そのあと速める
-  const w3 = play('v:7'), s3 = w3.st; w3.ghost = true; frame(w3); const b = { x: w3.m.x + 60 * P, y: w3.m.y + 60 * P, vx: 0, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, mv: 'beam32', guard: 'stop', dir: 1, sp: 2.5, tx: s3.mx(w3.m.x + 48 * P), tv: 1, t: 0, solidFrom: Infinity }; w3.shots.push(b);
+  const w3 = play('v:7', { enter: false }), s3 = w3.st; w3.ghost = true; frame(w3); const b = { x: w3.m.x + 60 * P, y: w3.m.y + 60 * P, vx: 0, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, mv: 'beam32', guard: 'stop', dir: 1, sp: 2.5, tx: s3.mx(w3.m.x + 48 * P), tv: 1, t: 0, solidFrom: Infinity }; w3.shots.push(b);
   const x0 = b.x; let still = 0, v30 = 0; for (let i = 0; i < 30; i++) { frame(w3); if (b.t <= 24 && b.x === x0) still++; if (b.t === 30) v30 = b.vx / VPF; }
   // 場面 6 の落とす物 drop6：上がって、縦の速さが 0 になった f に自機へ速さ 2
   const w6 = play('v:6', { enter: false }); w6.ghost = true; frame(w6); const d = { x: w6.m.x + 80 * P, y: w6.m.y + 40 * P, vx: 0, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'drop6', guard: 'stop', t: 0, solidFrom: Infinity }; w6.shots.push(d);
@@ -95,7 +95,7 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
 // 7b. 盾は前から来た物だけ（K の決定 2026-12-17）：場面 14 の飛ぶ物（$82:DBDD。検証 132.2・133.6）も盾を見る。前なら傷なし、後ろや盾なしは 8。どれも当たると消える（〔試作 320〕前は盾を見ずにいつも 8）
 { const P = S.PXM, res = []; let gone = 1;
   for (const [sh, front] of [[0, 1], [1, 1], [1, 0]]) { const w = play('v:14'), s = w.st, m = w.m; w.ghost = true; frame(w); const f = m.facing || 1; m.hp = m.hpMax; const h0 = m.hp;
-    const d = { x: m.x + (front ? f : -f) * 2 * P, y: m.y, hp: 72, t: 40, ph: 0, fvx: 0, fvy: 0 }; (s.drones = s.drones || []).push(d);
+    const d = { x: m.x + (front ? f : -f) * 2 * P, y: m.y, hp: 72, t: 200, vxp: 0, vyp: 0 }; (s.drones = s.drones || []).push(d);
     w.ghost = false; const ff = s.f; while (s.f === ff) { S.step(w, { mx: 0, shield: !!sh, aimX: m.x + f * 30, aimY: m.y }, dt); VS.step(w, dt); }
     res.push((sh ? '盾' : 'なし') + (front ? '・前 ' : '・後ろ ') + Math.round((h0 - m.hp) / w.dmgJ)); if (d.hp > 0) gone = 0; }
   const ok = res.join('|') === 'なし・前 8|盾・前 0|盾・後ろ 8' && gone;
@@ -107,7 +107,7 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   const ok = got.length === 8 && T.every((r, i) => got[i][0] === r[0] && (r[1] === null || Math.abs(got[i][1] - r[1]) <= 1) && got[i][2] === r[2] && Math.abs(got[i][3] - 286) <= 4);
   console.log((ok ? 'ok  ' : 'NG  ') + '時間の表：' + got.map(g => g[0] + ' f（縦 ' + g[1] + '・' + g[2] + '）').join('、')); }
 // 中ボス 0x30 の腕の砲（$82:B4E9・$84:AF7B。試作 469）：下半分にだけ向き、自機が縦か横に 255 px より遠いと撃たない。近ければ数え 64・96 に 1 発ずつ、速さ 3
-{ const run = (dx, dy) => { const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o; const got = []; got.lob = [];
+{ const run = (dx, dy) => { const w = play('v:7', { enter: false }), s = w.st, m = w.m; w.ghost = true; for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o; const got = []; got.lob = [];
     for (let f = 0; f < 900; f++) { const e = s.boss, em = e && e.w && e.w.m; put(w, em ? em.x + dx * S.PXM : s.X(5424 + 5), em ? em.y + dy * S.PXM : s.Y(o.y)); m.hp = m.hpMax; frame(w);
       for (const q of w.shots) if (!q.own && q.art === 'v7boss' && !q.seen) { q.seen = 1; const v = S.gameUnits('v').vpf; got.push([e.age & 127, q.vx / v, q.vy / v]); } else if (!q.own && q.mv === 'lob30' && !q.seen) { q.seen = 1; got.lob.push([(q.x - e.x) / S.PXM * (e.face || -1), (q.y - (em ? em.y : e.y)) / S.PXM]); } } return got; };
   const near = run(-120, -40), up = run(-60, 120), far = run(-300, 0), sp = near.every(q => Math.abs(Math.hypot(q[1], q[2]) - 3) < 0.05);
