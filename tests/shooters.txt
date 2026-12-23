@@ -23,6 +23,7 @@ l:1 lywalk
 l:2 lyallyd(味方)
 l:2 lyfly
 l:2 lylob
+l:2 lywalk
 l:3 lyboss
 l:3 lydrift
 l:3 lyflyally(味方)
@@ -30,8 +31,10 @@ l:3 lyland(味方)
 l:3 lyzg
 l:4a lyallyd(味方)
 l:4a lyfall
+l:4b lyallyd(味方)
 l:4b lyfloat
-l:4b lylower:95
+l:4b lylob
+l:4b lylower
 l:4b lysuit
 l:4c lyp_turA:turA
 l:4c lyp_turB:turB
@@ -50,6 +53,7 @@ l:6c lyp_turA:turA
 l:6c lyp_turB:turB
 l:6c lysuit
 l:7b lydrift
+l:8a lyallyd(味方)
 l:8a lycruE
 l:8a lyp_beam:beam(味方)
 l:8a lyzg
