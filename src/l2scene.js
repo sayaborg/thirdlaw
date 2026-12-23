@@ -792,7 +792,7 @@
       if (e.ph === 'push') { e.vx -= Math.sign(e.vx) * Math.min(Math.abs(e.vx), MSL.dec); if (e.vx === 0) { e.ph = 'home'; e.k = 0; } }
       else if (e.ph === 'home') { if (e.age > MSL.life) e.ph = 'free'; else if (++e.k > e.turn) { e.k = 0; e.vx = A.clamp(e.vx + Math.sign(dx) * MSL.step, -MSL.max, MSL.max); e.vy = A.clamp(e.vy + (zg ? Math.sign(dy) * MSL.step : dy > 0 ? MSL.stepG[0] : -MSL.stepG[1]), -MSL.max, MSL.max); } }
       else if (e.ph === 'free' && !zg) e.vy = Math.min(6, e.vy + L2GR);
-      e.x += e.vx * PX; e.y -= e.vy * PX; e.artAng = Math.atan2(-e.vy, e.vx);   // 絵（右向き）を進む向きへ回す
+      e.x += e.vx * PX; e.y -= e.vy * PX; e.artAng = Math.atan2(-e.vy, e.vx);   // 絵を進む向きへ回す
       if (l2out(s, e)) { e.hp = 0; e.gone = 1; return; }   // l2out
       if (hitPw(w, e.x, e.y, 0, e.pw[0])) l2blast(e, e.pw[1], L2BOOM[e.pw[2]]); else if (A.solidAt(e.x, e.y)) l2blast(e, e.pw[1], L2BOOM[e.pw[2]]); },   // 飛ぶ間の当たりは点 1 つ（中心。$06036878）   // 自機か地形に当たると爆発に変わる
     r7(s, w, e) { const m = w.m; if (e.sz == null) Object.assign(e, { sz: e.par & 7, vart: 'l2_rock', face: 1 }); const q = ROCK[e.sz]; if (e.vy == null || e.still) rockGo(s, e);
