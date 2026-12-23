@@ -12,6 +12,10 @@ from emu import Emu
 from leynos_bg_all import ram_pal
 D = 'assets/original/romdata/states/leynos/'
 ST = {'3': 'st_stage3_play', '7a_in': 'st_s7_last', '4a': 'st_stage4_play', '4b': 'st_scene4b', '4c': 'st_scene4c', '5': 'st_stage5_play', '6a': 'st_stage6_play', '6b': 'st_scene6b', '6c': 'st_scene6c', '7a': 'st_stage7_play', '7b': 'st_scene7b', '8a': 'st_auto8_EB1A', '8b': 'st_auto8_EB2A', '8c': 'st_scene8c', '8c_dark': 'st_scene8c'}
+# 海で終わる絵（4a・4b）は、下へ海を続ける：原作は画面の下 48 行が計器の板で、絵の下の端（その下は、上の端の空がくり返す）が見えない。試作はそこも見えるので、海の帯（この行から絵の下の端まで）を 48 行分くり返して足す
+SEA, PANEL = {'4a': 480, '4b': 480}, 48
+def seaOn(im, y):
+    band = im[y:]; return np.concatenate([im, np.concatenate([band] * -(-PANEL // len(band)))[:PANEL]])
 def plane(P, base, pal):
     im = np.zeros((512, 512, 4), np.uint8)
     for r in range(64):
@@ -29,7 +33,7 @@ if __name__ == '__main__':
             a = 0xFFA950; [e.data.memory.assign(a + i, '|u1', v) for i, v in [*enumerate(bytes.fromhex('0000001f0001f2d400000003'), 0x18), (0, 0x7D), (1, 0xC8)]]; e.run(40)
         b = e.save(); P = parse(b); r = P['reg']; assert r[16] == 0x11 and not r[11] & 7
         A, B = (r[2] & 0x38) << 10, (r[4] & 7) << 13; scr = np.array(e.img().convert('RGB')).astype(int); pal = np.array(ram_pal(e), np.uint8); far = A if k == '5' else B
-        im = plane(P, far, pal)[:256 if k == '3' else 512]; Image.fromarray(im).save('assets/original/bg/leynos_s%s_far.png' % k)
+        im = plane(P, far, pal)[:256 if k == '3' else 512]; Image.fromarray(seaOn(im, SEA[k]) if k in SEA else im).save('assets/original/bg/leynos_s%s_far.png' % k)
         if len(sys.argv) > 1:
             hb = (r[13] & 0x3f) << 10; hs = w16(P, hb + (0 if far == A else 2), True); q = V0 + 0x10080 + (0 if far == A else 2); vs = b[q] | b[q + 1] << 8
             H, W = scr.shape[:2]; ys = (np.arange(H) + vs) % len(im); xs = (np.arange(W) - hs) % 512; v = im[ys][:, xs]; same = (np.abs(v[..., :3].astype(int) - scr).max(-1) < 40) & (v[..., 3] > 0)
