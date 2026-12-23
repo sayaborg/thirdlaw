@@ -807,7 +807,7 @@
         if (Math.abs(dx) >= Q.far[0] || Math.abs(dy) >= Q.far[1] || solid) e.ph = 'go'; return; }   // 自機が横 400・縦 200 px の外 → A
       if (e.ph === 'flee') { if (!solid) e.y += wob('flee', --e.t); acc(Q.flee.cap); if (e.t <= 0) e.ph = 'gun'; } },   // H 120 f 逃げる（地形の中の f は数えない）→ E → F
     r9(s, w, e) {   // 任務 2 の最後の敵（解析 50 の 4 章・52。耐久力 5000）。〔設計の見直し 38〕足の段は humStep の行 HUM.r9（物理の機体）。ここは逃げ・ひも・銃
-      if (!e.rel && s.base && l2clk(s) > R9.flee) { say(s, '（会話 4）最後の敵が退いていく', 4); l2mark(s, 'foe', { rel: 1 }); }   // 時計 $002FFC4C が R9.flee（60）に着いた時（〔訂正 試作 265〕数えの始めは R9 が出た時。L2CLKR。前は基地に入った時【推定】）。〔訂正 試作 248〕前は 60×60 f。時計の 1 は 61 拍（検証 56.8。L2CLK）
+      if (!e.rel && s.base && l2clk(s) > R9.flee) { say(s, '（会話 4）最後の敵が退いていく', 4, 'l2:4'); l2mark(s, 'foe', { rel: 1 }); }   // 時計 $002FFC4C が R9.flee（60）に着いた時（〔訂正 試作 265〕数えの始めは R9 が出た時。L2CLKR。前は基地に入った時【推定】）。〔訂正 試作 248〕前は 60×60 f。時計の 1 は 61 拍（検証 56.8。L2CLK）
       l2tie(s, e); suitGun(s, w, e, R9.gun); },   // ひも（放す印 rel の間はかけない。検証 249.1：ひもを外すのも同じ印 r9＋6。画面の中心から遠くへ出たら消える＝逃げる本体の決まり L2PEN）と銃（試合 3 人目の 1 つ目の銃と同じ形）
     r21(s, w, e) { const q = e.plan; l2tie(s, e);   // 任務 6 の人型の機体（解析 49 の 4 章・50 の 6-2・52 の 2 章。耐久力 4550）。〔設計の見直し 36〕足の段は人型の決まり humStep の行 HUM.r21（物理の機体）。ここは足と別の銃だけ
       if (!q || q.ph === 'wait') return; const C = GLT.r21.cyc[glOf(w, e)], M = R21P.msl, G = R21P.gun, top = r21top(e), g = glOf(w, e); if (e.cs == null || q.ph === 'shoot') { e.cs = 0; e.set = 1; if (q.ph === 'shoot') return; }   // 上の R21P の 4 つの段。大砲の構え（足の段 shoot）の間は止まり、終わると始めから（検証 291）
@@ -1183,7 +1183,7 @@
   //   原作の会話はボタンで送る（検証 218 前後：40 f ごとに押して 221 f）。試作は止めずに時間で送る（src/talk.js の【案】）ので、会話の長さは文を出す時間 L2TALK とした【案】。quiet は会話が終わってからの拍（前は会話が始まってからの拍）。
   //   全部の段に待たせる形（1 か所の決まり）も試したが、任務 2 の区域の入れかわり（会話 1 の 65 拍後。検証 69）と任務 7 の時間切れ（会話 4 のあとも拍を数える。検証 63）が原作とずれたので、待つ段だけに条件を書く
   const L2TALK = 4;   // 会話の文を出す秒（＝会話中の長さ）【案】
-  const l2talk = (s, n, t) => { s.tk = n; s.tkF = s.f; s.tkEnd = s.f + L2TALK * FPS; say(s, '（会話 ' + n + '）' + (t || ''), L2TALK); };   // 会話の番号 $06018A58 を n にする（段の条件 talk・quiet が見る）
+  const l2talk = (s, n, t) => { s.tk = n; s.tkF = s.f; s.tkEnd = s.f + L2TALK * FPS; say(s, '（会話 ' + n + '）' + (t || ''), L2TALK, 'l2:' + n); };   // 会話の番号 $06018A58 を n にする（段の条件 talk・quiet が見る）
   const l2talking = s => s.f < (s.tkEnd || 0);
   // 任務 4 の会話 1・2 の間（上の R13.big.chip。〔試作 330〕）と、車を削る係（$06037E04〜$06037E88。検証 273）
   const l2chipT = s => R13.big.chip.talk.includes(s.tk) && l2talking(s);

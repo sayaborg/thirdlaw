@@ -13,29 +13,39 @@ const TALK = (function () {
          lists: sc => (typeof VKDLG !== 'undefined' && VKDLG ? VKDLG.filter(L => L.scene === sc).map(L => [L.var, L.pairs]) : []) },   // 場面ごとの会話の表（assets/original/romdata/valken/dlg_lists.json）
     l: { table: () => (typeof LYTEXT !== 'undefined' && LYTEXT) || null, pages: (T, id) => (T[id] || []).map(q => q.text.replace(/〔[^〕]*〕/g, '')) },
   };
+  // 会話の出方と音（作品ごと。プ＋実：romtools/scratch/verify/vtalksnd.py・lytalksnd.py・l2talksnd.py。試作 463）：
+  //  open・close 窓が開く・閉じる音の番号、type [1 文字ごとの f, その音の番号]（無ければ文は一度に出る）。ヴァルケンは 5 f、レイノスは 4 f に 1 文字ずつ出て鳴る。レイノス2 は声で読むので文字の音は無い（声は入れていない）
+  const HEAR = { v: { open: '10', close: '10', type: [5, '20'] }, l: { type: [4, '00'] }, l2: { open: '0c' } };
   const pageSec = t => Math.max(3, t.length / 10);
   // 番地（1 つか並び）から頁の並び。文の表が無い版では空
   function pagesOf(game, ids) { const b = BOOKS[game], T = b && b.table(); if (!T || !ids) return []; return [].concat(ids).reduce((a, id) => a.concat(b.pages(T, id)), []); }
   function put(s, t, sec) { s.msg = t; s.msgT = s.msgL = sec; }   // msgL：この文を出す長さ（下の shown が使う）
+  function begin(s, game, pages) { s.conv = game; s.convN = (s.convN || 0) + 1; if (pages.length) show(s, pages); }   // 原作の会話を始める。conv：会話の作品（こちらで書いた短い知らせの間は無い）、convN：何回目の会話か
   function show(s, pages) { s.pages = pages.slice(1); put(s, pages[0], pageSec(pages[0])); }
-  // 文を出す。ids（原作の文の番地）があり文の表がある版なら原作の文を頁ごとに。無ければ、こちらで書いた文 t を sec 秒
-  function say(s, game, t, sec, ids) { const pg = pagesOf(game, ids); if (pg.length) show(s, pg); else { s.pages = null; put(s, t, sec || 4); } }
+  // 文を出す。ids があれば原作の会話。ids（原作の文の番地）があり文の表がある版なら原作の文を頁ごとに。無ければ、こちらで書いた文 t を sec 秒
+  function say(s, game, t, sec, ids) { const pg = pagesOf(game, ids); s.conv = null; if (ids) begin(s, game, pg); if (!pg.length) { s.pages = null; put(s, t, sec || 4); } }
   // 毎フレーム（物理の 1 歩ごと）：残りの秒を減らし、尽きたら次の頁
   function step(s, dt) { if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) show(s, s.pages); } }
   // 画面に今出す分。遊びは止まらない（ユーザーの決定 2026-12-22）ので、長い頁は文の切れ目で PART 字までの小分けにし、頁の長さの中で字の数に比例して順に出す（頁の時間は変わらない）。
   //  原作の文の字送りの空き（2 つ以上の空白）も切れ目とみなす
   const PART = 64, partsOf = t => t.split(/(?<=[。！？!?」])|[ \u3000]{2,}|\n/).map(q => q.trim()).filter(q => q).reduce((a, q) => { const e = a[a.length - 1]; if (e != null && e.length + q.length <= PART) a[a.length - 1] = e + q; else a.push(q); return a; }, []);
-  function shown(s) { if (!(s.msgT > 0)) return ''; const P = partsOf(s.msg), n = P.reduce((a, q) => a + q.length, 0); let k = (1 - s.msgT / s.msgL) * n; for (const q of P) { if (k < q.length) return q; k -= q.length; } return P[P.length - 1] || ''; }
+  //  会話は、小分けの頭から 1 文字ずつ出す（上の type）。小分けの時間は 10 字に 1 秒より短くならないので、いつも出し終わってから次へ移る
+  function shown(s) { if (!(s.msgT > 0)) return ''; const P = partsOf(s.msg), n = P.reduce((a, q) => a + q.length, 0), K = s.pages && s.conv && HEAR[s.conv].type; let k = (1 - s.msgT / s.msgL) * n, i = 0; while (i < P.length - 1 && k >= P[i].length) k -= P[i++].length;
+    return !P.length ? '' : K ? P[i].slice(0, 1 + Math.floor(k / n * s.msgL * 60 / K[0])) : P[i]; }
+  // 画面に出ている分が前（o）から変わった時に鳴る音の番号。返す { now：次に渡す o, ids }
+  function heard(s, o) { const on = !!(s && s.conv && s.msgT > 0), now = { s, on, n: on ? s.convN : 0, t: on ? shown(s) : '', g: on ? s.conv : null }, H = HEAR[now.g || (o && o.g)] || {}, ids = [];
+    if (on && !(o && o.on && o.s === s && o.n === now.n)) ids.push(H.open); else if (!on && o && o.on && o.s === s) ids.push(H.close);
+    if (on && H.type && now.t && now.t !== (o && o.t)) ids.push(H.type[1]); return { now, ids: ids.filter(q => q) }; }
   // 原作の会話の表（ヴァルケン 解析 47）：表ごとに [比べる値の名前, [[値, 番地], …]]。比べる値 v[名前] が次の組の値に届くたびに 1 つ出す。
   //  L を渡さないときは、作品の表の lists(場面) を使う（ヴァルケン ステージ1〜3）
   const listsOf = (game, sc) => (BOOKS[game] && BOOKS[game].lists ? BOOKS[game].lists(sc) : []);
   function lists(s, game, L, v) { if (!L || !L.length) return; s.dlgI = s.dlgI || L.map(() => 0);
-    L.forEach(([key, pairs], k) => { const q = pairs[s.dlgI[k]]; if (q && v[key] !== undefined && v[key] >= q[0]) { s.dlgI[k]++; const pg = pagesOf(game, q[1]); if (pg.length) show(s, pg); } }); }
+    L.forEach(([key, pairs], k) => { const q = pairs[s.dlgI[k]]; if (q && v[key] !== undefined && v[key] >= q[0]) { s.dlgI[k]++; const pg = pagesOf(game, q[1]); if (pg.length) begin(s, game, pg); } }); }
   // 面の始めの説明（原作は説明の画面で止まる。【案】最初に文として出す）。1 回だけ
-  function brief(s, game, ids) { if (s.brief) return; const pg = pagesOf(game, ids); if (!pg.length) return; s.brief = 1; show(s, pg); }
+  function brief(s, game, ids) { if (s.brief) return; const pg = pagesOf(game, ids); if (!pg.length) return; s.brief = 1; begin(s, game, pg); }
   const talking = s => !!(s && s.pages && s.msgT > 0);   // 原作の会話の文が出ている間（こちらで書いた短い知らせは含めない）
   const has = game => !!(BOOKS[game] && BOOKS[game].table());
-  const api = { say, step, talking, shown, lists, listsOf, brief, has, pagesOf };
+  const api = { HEAR, heard, say, step, talking, shown, lists, listsOf, brief, has, pagesOf };
   if (node) module.exports = api;
   return api;
 })();
