@@ -64,9 +64,11 @@
 "3": "PUNCH",
 "5": "SHIELD",
 "6": "SCREEN",
-"7": "V-SHIELD(?)",
-"8": "S-COBRA(?)",
-"9": "G-SONIC(?)",
-"10": "G-SHOT(?)",
-"73": "SHIELD_3"
+"7": "S-COBRA",
+"8": "G-SONIC",
+"9": "G-SHOT",
+"10": "G-CANNON",
+"73": "SHIELD_3",
+"2": "PUNCH",
+"4": "V-SHIELD"
 }
