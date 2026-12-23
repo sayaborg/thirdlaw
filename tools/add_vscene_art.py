@@ -58,18 +58,31 @@ for name, key in M.items():
 sys.path.insert(0, 'romtools')
 from snesgfx import parse2
 cols = lambda st: [tuple((v >> k & 31) * 8 for k in (0, 5, 10)) for v in parse2(open('assets/original/romdata/states/%s.bin' % st, 'rb').read())['cg'][128:160]]
+#  自機の武器の絵は、敵の弾にも使うので、自機の分の名前には _me を付ける（敵の弾の色の組は替わらない）
+# 場面 16 の終わり近く（試作 559）：景色と物の全部が 3 つの組（flash・fire・ember。romtools/valken_skin16.py）へ替わる。物の絵は、もとの組 12〜15 のうち、絵の色が全部入っている組で引きかえる。地図と奥の絵は、同じ道具が描いた絵を入れる
 for k in [k for k in art if k.startswith('skin_')]: del art[k]
-for skin, st in {'red': 'st_s4_at_1304_920'}.items():
-    A, B = cols('st_s3_k46'), cols(st); assert any(B[1:])
-    for name in ['torso', 'torsoShield', 'armA', 'armB'] + [p + s for p in ('thigh', 'shin', 'foot') for s in 'nf'] + ['vx_shot_vvul%d' % k for k in (1, 2, 3)] + sorted(k for k in art if k.startswith('vx_shot_vpu')):
-        P = 16 if name in ('thighf', 'shinf', 'footf') else 0; to = {}
-        for i in range(1, 16): to.setdefault(tuple(c >> 3 for c in A[P + i]), B[P + i])
-        im = Image.open(io.BytesIO(base64.b64decode(art[name].split(',')[1]))).convert('RGBA'); px = im.load()
-        for y in range(im.height):
-            for x in range(im.width):
-                c = px[x, y]
-                if c[3]: px[x, y] = (*to.get(tuple(v >> 3 for v in c[:3]), c[:3]), c[3])
-        b = io.BytesIO(); im.save(b, 'PNG'); art['skin_%s_%s' % (skin, name)] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+ME = ['vx_shot_vvul%d' % k for k in (1, 2, 3)] + sorted(k for k in art if k.startswith('vx_shot_vpu')); BODY = ['torso', 'torsoShield', 'armA', 'armB'] + [p + s for p in ('thigh', 'shin', 'foot') for s in 'nf'] + ME
+def reskin(skin, name, A, B, me=0):
+    """絵 name の色を、16 色の組 A から同じ番号の B へ引きかえた絵を足す"""
+    to = {}; [to.setdefault(tuple(c >> 3 for c in A[i]), B[i]) for i in range(1, 16)]
+    im = Image.open(io.BytesIO(base64.b64decode(art[name].split(',')[1]))).convert('RGBA'); px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            c = px[x, y]
+            if c[3]: px[x, y] = (*to.get(tuple(v >> 3 for v in c[:3]), c[:3]), c[3])
+    b = io.BytesIO(); im.save(b, 'PNG'); art['skin_%s_%s%s' % (skin, name, '_me' * me)] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+group = lambda name: 16 if name in ('thighf', 'shinf', 'footf') else 0
+P0 = cols('st_s3_k46'); SK = {k: [tuple(c) for c in v[128:]] for k, v in json.load(open('assets/original/romdata/valken_skin16.json')).items()}
+for skin, B in {'red': cols('st_s4_at_1304_920'), **{k: SK[k] for k in ('flash', 'fire', 'ember')}}.items():
+    assert any(B[1:])
+    for name in BODY: reskin(skin, name, P0[group(name):], B[group(name):], name in ME)
+def inks(name): im = Image.open(io.BytesIO(base64.b64decode(art[name].split(',')[1]))).convert('RGBA'); return {tuple(v >> 3 for v in c[:3]) for _, c in im.getcolors(1 << 20) if c[3]}
+for name in ['vx_v16k78', 'vx_v16mine', 'vx_v16crate', 'vx_v16haz'] + sorted(k for k in art if k.startswith('vx_shot_v16')):
+    G = [g for g in range(4, 8) if inks(name) <= {tuple(v >> 3 for v in c) for c in SK['main'][16 * g + 1:16 * g + 16]}]
+    if not G: print('場面 16 の色の組に無い絵：', name); continue
+    for skin in ('flash', 'fire', 'ember'): reskin(skin, name, SK['main'][16 * G[0]:], SK[skin][16 * G[0]:])
+for skin in ('flash', 'fire', 'ember'):
+    for name, f in (('vs16', 'map'), ('far_v16', 'far')): art['skin_%s_%s' % (skin, name)] = 'data:image/png;base64,' + base64.b64encode(open('assets/original/bg/valken_skin_%s_%s.png' % (skin, f), 'rb').read()).decode()
 json.dump(art, open('assets/original/art.json', 'w'))
 if len(sys.argv) > 1:
     W = sum(i.width + 4 for _, i in picks); H = max(i.height for _, i in picks); S = Image.new('RGB', (W, H), (60, 40, 80)); x = 0
