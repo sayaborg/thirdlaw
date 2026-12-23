@@ -301,7 +301,7 @@ const ART = /*ART*/;
     for (let i = 0; i <= n; i++) g.fillRect((Math.round(x0 + (x1 - x0) * i / n) - o) * Z, (Math.round(y0 + (y1 - y0) * i / n) - o) * Z, (wd || 1) * Z, (wd || 1) * Z);
   };
   // 無重力の操作（押したい向きへ噴く）にするか：ステージ2・試験場、ステージ3 の無重力のとき（磁石の靴で立っているあいだは地上と同じ操作）
-  const zgCtl = () => STAGES[stage].zg || (G === 0 && !w.m.feet.some(f => f.st === 'ST' || f.st === 'RL'));   // 重力が 0 になるのは、ステージ2・試験場と、無重力の場面（ステージ3 の外・大気圏突入・レイノスとレイノス2 の宇宙）だけ
+  const zgCtl = () => STAGES[stage].zg || !!w.fly || (G === 0 && !w.m.feet.some(f => f.st === 'ST' || f.st === 'RL'));   // 重力が 0 になるのは、ステージ2・試験場と、無重力の場面（ステージ3 の外・大気圏突入・レイノスとレイノス2 の宇宙）だけ。w.fly：重さのある所を飛んで付いていく間（場面 17）
   function input() {
     const zg = zgCtl();
     const i = {
@@ -374,7 +374,7 @@ const ART = /*ART*/;
   function bgVS() { const k0 = 'vs' + String(w.st.n).padStart(2, '0'), kz = k0 + 'z' + w.st.zk, key = w.st.zk && (IMG[kz] || IMG[kz + 't']) ? kz : k0, im = IMG[key], L = w.st.camL, T = w.st.camT; backdrop(L, T);
       mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => {
       // 絵の名前：レイノス2 の区域を読みこんだあと（s.zk）はその区域の絵 vs<場面>z<区域>（無ければ地形が同じなので前の絵。検証 75 章。試作 258）
-      if (im && im.width) { if (pic(key)) for (const [a, b, o, , d = 0] of w.st.segs) { const x0 = Math.max(o, X0), x1 = Math.min(o + b - a, X1); if (x1 > x0) c.drawImage(pic(key), x0 - o + a, Y0 - d, x1 - x0, Y1 - Y0, x0 - X0, 0, x1 - x0, Y1 - Y0); } }   // 地図の並べ方（vscene.js の s.layout）の区切りごとに描く
+      if (im && im.width) { if (pic(key)) for (const [a, b, o, , d = 0] of w.st.segs) { const x0 = Math.max(o, X0), x1 = Math.min(o + b - a, X1); if (x1 > x0) for (const [r, y, h] of FLD.bands(w.st, Y0, Y1)) c.drawImage(pic(key), x0 - o + a, r - d, x1 - x0, h, x0 - X0, y - Y0, x1 - x0, h); } }   // 地図の並べ方（vscene.js の s.layout）の区切りごとに描く
       // 大きい地図（レイノス2 の任務 6 など）：1024 px 四方に分けた絵（名前の後ろに t横_縦）。絵の無い所（空）は入っていない
       else if (IMG[key + 't']) { const k = key + 't'; for (let ty = Math.floor(Y0 / 1024); ty * 1024 < Y1; ty++) for (let tx = Math.floor(X0 / 1024); tx * 1024 < X1; tx++) { const ti = pic(k + tx + '_' + ty); if (ti && ti.width) c.drawImage(ti, tx * 1024 - X0, ty * 1024 - Y0); } }
       else if (pic === picOf && (w.st.d.l2 || w.st.d.fill)) for (const r of w.st.cur) { if (r[2] < X0 || r[0] > X1) continue; const fill = (x, y, ww, h, col) => { c.fillStyle = col; c.fillRect(x - X0, y - Y0, ww, h); };   // 地図の絵がない場面（レイノス2）：当たりをそのまま塗る（仮の絵）
@@ -535,7 +535,7 @@ const ART = /*ART*/;
       lit(lookOf().me, w.hurtF, w.hurtN, ownPut); };
     const ownPut = () => {
       if (!LY) legArt(m.feet[order[0]], true, 1);
-      if (G === 0 && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of m.thr) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
+      if ((G === 0 || w.fly) && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL')) for (const q of m.thr) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
         const F = Math.hypot(q[2], q[3]); if (F < 1500) continue; const L = (0.5 + 2.6 * F / m.P.tBack) * (0.85 + Math.random() * 0.3), ux = -q[2] / F, uy = -q[3] / F;
         PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L), ay(q[1] + uy * L), '#ffb14a', 3); PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L * .55), ay(q[1] + uy * L * .55), '#fff3c4', 1);
       }

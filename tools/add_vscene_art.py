@@ -11,7 +11,6 @@ M = {
     'v11boss': 'scene11/enemy_CE58', 'v12hover': 'scene12/k64', 'v12fly': 'scene12/k6A', 
     'v14ace': 'scene14/enemy_D9CF', 'v14bit': 'scene14/enemy_DAD7',
     'v16k78': 'scene16/k78', 'v16mine': 'scene16/k72', 'v16fall': 'scene16/k7A', 'v16crate': 'scene16/enemy_F868',
-    'v17part': 'scene17/enemy_DD1D',
     # 試作 109（ヴァルケン解析 53）：前に撮ってあった絵から当てた。v11gun は処理 $82:F71B（対空砲。解析 19 の 11.2）。種類 00（壊せる砲台）の k00 は、会話の顔と火花しか写っていなかったので使わない
     'v11gun': 'scene11/enemy_F71B',
 }
@@ -29,8 +28,18 @@ import glob, os
 FILES.update({'shot_' + os.path.basename(f)[:-4]: 'shots/' + os.path.basename(f)[:-4] for f in sorted(glob.glob('assets/original/sprites/shots/*.png'))})   # 敵の弾（romtools/valken_shots.py）
 for name, key in FILES.items():
     im = left(name, Image.open('assets/original/sprites/%s.png' % key).convert('RGBA')); b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size)
+# 場面 17 の最後の敵（romtools/valken_giant.py）。続きの絵（腕・砲・光線…の「名前＋番号」）は、絵の左上のずれが組で 1 つになるよう、同じ大きさの紙に置き直す。組の左上は src/vscene.js の G17.off と同じ数
+import re
+GI = json.load(open('assets/original/sprites/scene17/giant.json')); grp = {}
+for n in GI: grp.setdefault(re.sub(r'\d+$', '', n), []).append(n)
+for g, ns in grp.items():
+    ims = {n: Image.open('assets/original/sprites/scene17/giant_%s.png' % n).convert('RGBA') for n in ns}
+    x0, y0 = (min(GI[n][i] for n in ns) for i in (0, 1)); x1, y1 = (max(GI[n][i] + ims[n].size[i] for n in ns) for i in (0, 1))
+    for n in ns:
+        im = Image.new('RGBA', (x1 - x0, y1 - y0)); im.paste(ims[n], (GI[n][0] - x0, GI[n][1] - y0)); b = io.BytesIO(); im.save(b, 'PNG'); art['vx_v17' + n] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append(('v17' + n, im))
+    print('v17' + g, len(ns), '枚', [x1 - x0, y1 - y0], '左上', [x0, y0])
 # 地図の絵の一部として描かれる物（種類 00：処理 $82:F5F5 は絵を出さず、壊れると地図を書きかえる。解析 58）。重ねて四角を描かないよう、透明な 1 px を当てる
-for name in ('v7barrel', 'v11bat', 'v8part'):   # v8part：シャトルの部品も BG の一部（解析 58 の 6 章）
+for name in ('v7barrel', 'v11bat', 'v8part', 'v17none'):   # v8part：シャトルの部品も BG の一部（解析 58 の 6 章）。v17none：最後の敵の足と胸の部品（体の絵の一部）
     b = io.BytesIO(); Image.new('RGBA', (1, 1), (0, 0, 0, 0)).save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 for name, key in M.items():
     if key not in ix: print('無い', key); continue
