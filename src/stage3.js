@@ -95,9 +95,9 @@ const S3 = (function () {
   const WALL = { len0: 8, a: 0x30 / 256, box: len => [-12, 24, 0, len + 4] };   // box：撃たれる箱（$83 の表の行 [−12, 24, 0, 長さ]。検証 339）。位置は上の端。〔案〕下へ 4 px 出す：地形にもなるので、下からの弾が地形より先に当たるため
   // 下りる間、出口の口から散る火花（$83:AA46。検証 505.3）
   const WALLPUFF = { pic: 'v3spark', r: 8, every: 8, on: 6, y: -12, vy: -1, life: 28, run: 0.25 };
-  // 大型機の後ろの炎（$83:B0C4）と、通路のミサイルの後ろの煙・炎（$83:B15B・B141。炎は画面の横 64 より左だけ。検証 505.3）
+  // 大型機の後ろの炎（$83:B0C4）と、通路のミサイルの後ろの煙・炎（$83:B15B・B141。炎は画面の横 64 より左だけ。検証 505.3・510.1）
   const JET4C = { pic: 'vnaptail', r: 16, every: 4, on: 3, x: -64, y: -12, vx: -5, vy: -1, life: 16, run: 1 };
-  const LANEPUFF = [{ pic: 'silofrost', r: 8, every: 2, on: 1, x: 176, y: [-32, 31], vx: 4, life: 24, run: 0.5 }, { pic: 'vnaptail', r: 16, every: 2, x: [-176, 79], y: [-32, 31], vx: 4, life: 16, run: 1 }];
+  const LANEPUFF = [{ pic: 'silofrost', r: 8, every: 2, on: 1, x: [-176, 79], y: [-32, 31], vx: 4, life: 24, run: 0.5 }, { pic: 'vnaptail', r: 16, every: 2, x: 176, y: [-32, 31], vx: 4, life: 33, run: 0.5 }];
   // レールの発射機（種類 3A）：watch 見張る → rise v px／f で up px せり上がり、上がりきった f に追うミサイルを 1 発 → hold f 待つ → sink 下りる → rest f 休む → watch（1 周 178 f）
   //  box：せり上がりはじめてから下りきるまでの箱（位置は動かない。$83:A94D）。leg：この高さから脚の見える絵（$83:A966）。絵は up px だけ上に出し、床より下は地形の手前の絵が隠す
   const RAIL = { v: 2, up: 30, hold: 0x70, rest: 0x20, box: [-8, 16, -40, 32], leg: 16 };
