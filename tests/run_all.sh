@@ -138,6 +138,7 @@ need vscenes; echo "== レイノス2 任務 3 の試合の相手 1・3・4・5 �
 need vscenes; echo "== レイノス2 の傷の式・レイノスの爆発する弾"; node l2_damage.js
 echo "== 敵の武器（ヴァルケンの敵メカ：原作／一式）"; node enemy_arms.js
 need vscenes; echo "== レイノス2 の任務 2・6（基地の中・落石・人型の機体）"; node l2_missions.js
+need vscenes; echo "== レイノス2 の任務の終わり方（検証 452.3）"; node l2_endings.js
 need vscenes; echo "== レイノス2 の宇宙の敵・戦車・任務 6 の最後（解析 55）"; node l2_space.js
 echo "== レイノス2 の武器（表の全部。間・込め直し・1 回の弾・40 px の傷・反動）"; node l2_weapons.js
 need vscenes; echo "== レイノス2 の誘導弾・続く爆発・武器ごとの画面の倍率（検証 296・297.3）"; node l2_missiles.js
