@@ -236,7 +236,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、142 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、144 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -358,6 +358,8 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-113.md` | 設計の見直し 113 回目（2026-12-23）：今の版で、全部の面が終わりまで進むか |
 | `handoff/design-review-114.md` | 設計の見直し 114 回目（2026-12-23）：機体どうしのぶつかりに、作用と反作用をそろえる |
 | `handoff/design-review-115.md` | 設計の見直し 115 回目（2026-12-23）：先へ進めなくなる誤りを、1 つの命令でさがす |
+| `handoff/design-review-116.md` | 設計の見直し 116 回目（2026-12-23）：通路のミサイルの待ちを、原作と同じ余りにする |
+| `handoff/design-review-117.md` | 設計の見直し 117 回目（2026-12-23）：母艦の甲板が支えるのは自機だけ |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
 | `handoff/handoff-stage5-20261219.md` | 段階 5 の引き継ぎ（2026-12-19。別のプロジェクトで進めた分を、もとの THIRD LAW プロジェクトへ戻す） |

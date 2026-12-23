@@ -299,7 +299,7 @@ const S3 = (function () {
   //  体の箱（$83:B11B：中心から横 −176〜＋176、縦 ±32）だけが自機に触れている f は、自機の縦の速さを ±1 px/f（ミサイルの縦から離れる向き）にする（傷なし。$82:84F4。検証 127）。試作はその向きへ押し出す物に当たる（knockMe。横の速さは変えない）
   //  箱はどれも [横の始め, 横の幅, 縦の始め, 縦の幅]（ROM の値）。自機は体の形で見る（touchMe）
   const LANE = { nose: [-176, 8, -32, 64], body: [-176, 352, -32, 64], dmg: 16, push: [4, 1], end: 1920 };   // end：画面の縦がここまで下りると、通路のミサイルは終わる（$82:C87C）
-  const LANE_WAIT = 300; // 待ち（フレーム）。原作は 168。ユーザーの決定（2026-11-29、案A）：試作のローラーは原作より加速が遅いので長くする。300 は仮
+  const LANE_WAIT = 168 + 378 - 153;   // 待ち（f）。原作は 168。ユーザーの決定（2026-11-29、案A）で長くする。長さ【案】：いちばん余裕の無い所（2 つ目のくぼみから縦穴まで）で、原作の自機（153 f。実）より試作の自機（378 f。320 通りの操作の速い方から 1 割）が余計にかかる分を足す。余りが原作と同じになる（設計の見直し 116）
   const band = py => py >= 1088 && py < 1376 ? 1264 : py >= 1376 && py < 1600 ? 1488 : py >= 1600 && py < 1792 ? 1712 : 0;
   function laneTick(w) {
     const s = w.st, L = s.lane, m = w.m, py = s.my(m.y);
@@ -330,7 +330,7 @@ const S3 = (function () {
   const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = m.feet.some(q => q.st === 'ST' || q.st === 'RL'), o = { msg: T.shown(s),
     zg: 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.room && s.room.on && !s.room.done ? '　発射機 ' + s.room.L.map(e => Math.max(0, e.hp)).join(' / ') : '') };
     if (zg) { o.mode = att ? 'MAGNET' : 'ZERO-G'; o.spd = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; } return o; };
-  const api = { init, view, step, hud, PX, ROOM, HANGAR, LANES, INF, infStep, infGo, ground, stepX, manStep, PEOPLE, grow, has: () => !!D };   // INF・infGo はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う
+  const api = { init, view, step, hud, PX, ROOM, HANGAR, LANES, LANE_WAIT, INF, infStep, infGo, ground, stepX, manStep, PEOPLE, grow, has: () => !!D };   // INF・infGo はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う
   if (node) module.exports = api;
   return api;
 })();
