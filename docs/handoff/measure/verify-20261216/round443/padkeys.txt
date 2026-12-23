@@ -1,0 +1,12 @@
+読む欄 ['aimX', 'aimY', 'cannon', 'crouch', 'dash', 'fire', 'hit', 'jump', 'jumpPressed', 'lockPressed', 'mx', 'my', 'noBrake', 'rise', 'shield', 'throttle']
+romtools/scratch/verify/l2volley_proto.js {'ax': 1, 'ay': 1}
+romtools/scratch/verify/magbullets_proto.js {'ax': 1, 'ay': 1}
+romtools/scratch/verify/muzzle_proto.js {'right': 1, 'left': 1}
+romtools/scratch/verify/vvulslots_proto.js {'ax': 1, 'ay': 1}
+romtools/scratch/verify/vweapcount_proto.js {'ax': 1, 'ay': 1}
+tests/jump_go.js {'walk': 1}
+tests/leynos1_walk.js {'walk': 1}
+tests/leynos_psets.js {'walk': 1}
+tests/psets_check.js {'walk': 1}
+tests/test.js {'walk': 2}
+tools/goal_table.js {'walk': 1}
