@@ -126,3 +126,7 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   b.ph = 0; b.x = s.X(s.camL - 90); const tx = new Set(); for (let i = 0; i < 10; i++) { step(); tx.add(b.tx); }
   const face = b.face; b.hp = 0; S.felled(w, b); for (let i = 0; i < 30; i++) step(); const v = b.vxp, ok = n === 40 && tx.size >= 9 && v * face > 0;
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 11 の飛ぶボス：止まって ' + n + ' f 目に行き先を決める（原作 40）、画面の外の 10 f に行き先 ' + tx.size + ' 通り、倒すと向き ' + face + ' へ ' + v.toFixed(2) + ' px／f'); if (!ok) process.exitCode = 1; }
+// 場面 6 の相手の入り方（検証 447.1。試作 485）：画面の右の外 (384, 64) から左へ跳び移り、画面の横 223 前後に降りる。会話が出て戦いが始まるのは、地図の横 516（自機を右へ動かして画面が送られても同じ）
+{ const r = [0, 1].map(go => { const w = play('v:6', { enter: false }), s = w.st; w.ghost = 1; let c0 = 0, land = 0, at = 0; for (let f = 0; f < 3000 && !(land && at); f++) { w.m.hp = w.m.hpMax; tick(w, { mx: go && s.camL < 300 ? 1 : 0 }); const e = s.duel; if (!e) continue; c0 = c0 || s.clock;
+    if (!land && e.w && e.w.m.dbg.sup) land = [Math.round(s.mx(e.x) - s.camL), s.clock - c0]; if (!at && e.ph !== 'enter') at = Math.round(s.mx(e.x)); } return [land, at]; }), ok = r.every(([l, at]) => Math.abs(l[0] - 223) <= 8 && at >= 508 && at <= 520);
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 6 の相手の入り方：降りる所は画面の横 ' + r.map(q => q[0][0] + '（' + q[0][1] + ' f）').join('・') + '（原作 223。84 f）、始まる所は地図の横 ' + r.map(q => q[1]).join('・') + '（原作 516）'); if (!ok) process.exitCode = 1; }

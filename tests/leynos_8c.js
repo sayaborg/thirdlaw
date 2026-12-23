@@ -36,3 +36,8 @@ const go = w => { const m = w.m, hp = S.hpN(w); frame(w, { mx: 0, aimX: m.x + 10
   const a = run(1200); e.hp = 0; run(200); const b = run(600);
   say(e.type === 'lyrival' && a[0] === 1503 && Math.abs(a[1] - 1802) <= 6 && b[0] > 1600 && s.lim[1] === s.W - 49, '2 回目の相手が生きている間：画面の左端は ' + a[0] + '・自機は ' + a[1] + ' まで（原作 1503・1802）、消えたあと 画面 ' + b[0] + '・自機 ' + b[1]); }
 function VSfix(w, s) { for (let i = 0; i < 400; i++) { s.camL = Math.max(0, Math.min(s.W - LS.VW, s.mx(w.m.x) - 100)); s.camT = Math.max(0, Math.min(s.H - LS.VH, s.my(w.m.y) - 110)); } }
+{ // 8b の一騎打ちの始まり（検証 448.2。試作 486）：画面の横 4480 で味方が左の端から 2.78 px／f で飛び、40 f 後に相手、80 f 後に味方が爆発して消える
+  const w = play('l:8b', { enter: false }), s = w.st; w.ghost = true; at(w, s.X(4470), w.m.y); let t0 = null, x0 = 0, v = 0, foe = null, gone = null;
+  for (let f = 0; f < 900 && gone === null; f++) { frame(w, { mx: t0 === null ? 1 : 0 }); w.m.hp = w.m.hpMax; if (t0 === null) { if (s.lead) { t0 = s.f; x0 = s.mx(s.lead.x); } continue; }
+    if (s.f - t0 === 60) v = (s.mx(s.lead.x) - x0) / 60; if (s.rival && foe === null) foe = s.f - t0; if (!w.enemies.includes(s.lead)) gone = s.f - t0; }
+  say(foe === 40 && Math.abs(gone - 80) <= 1 && Math.abs(v - 2.78) < 0.1, '8b の始まり：味方の速さ ' + v.toFixed(2) + ' px／f（原作 2.78）、相手が出る ' + foe + ' f、味方が消える ' + gone + ' f（原作 40・80）'); }
