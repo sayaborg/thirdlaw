@@ -168,7 +168,7 @@ const ART = /*ART*/;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false };
   let showJ = false; const bones = [];
   let mouse = null, mdown = false, showF = false, slow = false;
-  let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;   // shake：画面のゆれ。原作でゆれるのはヴァルケンの場面の出来事だけ（縦 ±1 px。検証 398.4）で、撃つ・着地・爆発のゆれはこの試作の演出【案】
+  let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;   // shake：画面のゆれ。原作でゆれるのはヴァルケンの場面の出来事だけ（縦 ±1 px。検証 398.4。sim.js の quake）で、撃つ・着地・爆発のゆれはこの試作の演出【案】
   const parts = [], fxs = []; // fxs：原作の絵の火花（x, y, t）。爆発は puffs（boomPut）
   const setP = (b, v) => b.setAttribute('aria-pressed', v ? 'true' : 'false');
   function fit() { // 表示できる最大の整数倍
@@ -475,7 +475,7 @@ const ART = /*ART*/;
     if (cs) { camX = (cs.camL - cs.X0 + VW / 2) * PX; camY = (cs.H - GY - cs.camT) * PX; }
     else { camX += (tx - camX) * Math.min(1, dtR * 4); camY += (ty - camY) * Math.min(1, dtR * 5); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
-    const sh = shake > 0.3 ? [Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake)] : [0, 0];
+    const sh = shake > 0.3 ? [Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake)] : [0, 0]; if (quaking(w)) sh[1] += Math.floor(clockOf(w)) & 1 ? 1 : -1;
     shake *= Math.pow(0.001, dtR);
     g.translate(sh[0] * Z, sh[1] * Z);
     g.fillStyle = '#000'; g.fillRect(-8 * Z, -8 * Z, (VW + 16) * Z, (VH + 16) * Z);
