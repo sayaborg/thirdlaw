@@ -97,5 +97,5 @@ if (fs.existsSync(root)) {   // ファイル：武器・爆発の行と、画面
   const miss = [...Object.entries(used).flatMap(([g, u]) => [...u].map(n => g + '_se' + n)), ...songs, ...tr].filter(f => !files.has(f));
   say(!miss.length && songs.length > 6, '音 ' + Object.values(used).reduce((a, u) => a + u.size, 0) + ' 個と、途中で替わる曲 ' + (songs.length + 5) + ' 曲のファイルがそろう' + (miss.length ? '：無い物 ' + miss.join(' ') : '')); }
 { const B = w => GM.STAGES[w.stage].bgm(w), run = (w, n) => { w.ghost = 1; for (let f = 0; f < n * PER; f++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); } return B(w); };   // 途中で替わる曲（検証 401.4）
-  const a = play('l2:3', { enter: false }), a1 = run(a, 700); a.st.foe && (a.st.foe.hp = 0); const a2 = run(a, 5); const b = play('v:8', { enter: false }), b0 = B(b); b.st.clock = 2162; const b1 = run(b, 6);
+  const a = play('l2:3', { enter: false }), a1 = run(a, 700); a.st.foe && (a.st.foe.hp = 0); const a2 = run(a, 700);   /* 勝ちの曲は、会話 5 のあと 180 f で出る会話 8 といっしょ（検証 515） */ const b = play('v:8', { enter: false }), b0 = B(b); b.st.clock = 2162; const b1 = run(b, 6);
   say(a1 === 'l2_t10' && a2 === 'l2_t03' && b0 === 'v_sc08' && b1 === 'v_sc03', '曲：試合 1 人目 ' + a1 + ' → 勝つと ' + a2 + '、場面 8 は ' + b0 + ' → 残り 2160 f で ' + b1); }
