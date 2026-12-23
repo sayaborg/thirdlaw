@@ -10,4 +10,6 @@ say(run('v:0', 40, 0x2A) === '', '数に入らない種類（2A）では落ち�
   const up = (top - y0) / S.PXM, g = S.groundAt(it.x, it.y + 0.1); say(Math.abs(up - 30.3) < 1 && Math.abs(it.y - g) < 1e-6 && it.t < 0.1, '落ちた箱：' + up.toFixed(1) + ' px 跳ねて（原作の速さと重さから 30.3 px）床に止まり、時間を数え直す');
   let n = 0; while (w.items.length && n < 400) { w.enemies.length = 0; frame(w, {}); n++; } say(Math.abs(n - 320) <= 2, '床に着いてから ' + n + ' f で消える（原作 320）'); }
 if (GM.STAGES['v:1'].has !== false) { const w = play('v:1'); w.ghost = 1; w.m.fuel = 1; S.felled(w, { type: 'box', x: w.m.x + 12, y: w.m.y, hp: 0, hp0: 1, sub: 0 }); const it = w.items[0], y = it.y; for (let i = 0; i < 30; i++) frame(w, {}); say(it.y === y && it.kind === 'H', '無重力では、出た所にいる'); }
+{ const got = (t, vy) => { const w = play('v:0'), m = w.m; w.ghost = 1; w.items.push({ x: m.x, y: m.y - 0.5, kind: 'H', t: t / 60, vy: vy == null ? null : vy }); w.enemies.length = 0; frame(w, {}); return w.items.length ? 0 : 1; }, r = [10, 126, 129, 133, 137, 141].map(t => got(t)), up = [got(10, 5), got(10, -1)];
+  say(r.join('') === '110101' && up.join('') === '01', '取れる f：10・126・129・133・137・141 f → ' + r.join('') + '（原作 110101。128 f からは 4 f おきに見え、見えない間は取れない）、上へ跳ねる間・落ちる間 → ' + up.join('') + '（原作 01）'); }
 console.log(bad ? 'NG' : 'ok');

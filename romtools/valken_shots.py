@@ -9,7 +9,7 @@ from collections import Counter
 import numpy as np
 from PIL import Image
 from emu import Emu, ROM
-from snesgfx import parse2, tile4, rgb555
+from snesgfx import parse2, tile4, rgb555, obj_list, render2
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original')
 X = lambda v: (v, v ^ 0x4000)   # 毎 f 左右を返す（ふつうの弾の処理 $82:A550・A535・A54B）
 Y = lambda v: (v, v ^ 0x8000)   # 毎 f 上下を返す（$82:CBA3・A594）
@@ -46,6 +46,7 @@ def strip(name, fr):
 #  NAPALM（$82:9946）：弾そのものの絵は無い。炎だけ（$84:8BAA：1 f おき、縦横 ±16 px のくじ、その場に残る。コマの表 $83:8A5A、32×32 px、1 コマ 4 f）
 VUL = {1: 0x2040, 2: 0x2042, 3: 0x2060}
 SMOKE = (0x24A8, 0x64A8, 0x24AA, 0x64AA, 0x24AC, 0x64AC); FIRE = (0x24C0, 0x24C4, 0x24C8, 0x24CC)
+CLOUD = (0x34C0, 0x34C4, 0x34C0, 0x34C4, 0x34C0, 0x34C8, 0x34C4, 0x34C0, 0x34C4, 0x34C0, 0x34C8, 0x34C4, 0x34C8, 0x34CC, 0x34C8, 0x34CC)   # ミサイル L3 の雲の 8 つの炎（$82:9A6E、コマの表 $83:8A38、1 コマ 2 f）
 def arm(e, k, lv):
     """ステージ5 の始めで武器 k（0 VULCAN〜4 NAPALM）をレベル lv で持つ。返す値：1 f 進める step。"""
     put = lambda a, v: [e.data.memory.assign(0x7E0000 + a + i, '|u1', v >> 8 * i & 255) for i in (0, 1)]
@@ -75,12 +76,28 @@ def beam(step, e, lv, n0=24, n1=8):
     def pic(r, c, _):
         g = Image.new('RGBA', (17, 33)); [g.putpixel((x, y), (*c, 255)) for x, d in enumerate((*cap[r], r)) for y in range(16 - d, 17 + d)]; return g
     strip('vla%d_in' % lv, [pic(*q) for q in fr[:n0]]); strip('vla%d_loop' % lv, [pic(*q) for q in fr[-n1:]]); return [2 * q[0] + 1 for q in fr[:n0]], ['%02x%02x%02x' % q[1] for q in fr[-n1:]], cap[fr[-1][0]]
+def punch(e, lv, cg, n=22):
+    """PUNCH（$82:9886・$82:98C6）の、上半身と伸びる腕（物の絵 $000・$008・$00C・$00E）と、こぶしの光の玉。1 f に 1 コマ、横 104・縦 34 px。胴の絵 torso の左上が (0, 1)。
+    光の玉は窓で描く丸で、中心は $1AB0・$1AB2（弾の位置）、半径は $1ABA − 1。弾が消えたあとも、腕を引き終わるまで残る（実）。色は画面から（ふだんの色 cg は、赤くないステージ3 の状態から）。"""
+    step = arm(e, 3, lv); step(['Y']); S = []
+    for f in range(n + 1): step(['Y'] if f < 1 else []); m = e.ram()[0x7E0000]; S.append((parse2(e.save()), [struct.unpack_from('<h', m, a)[0] for a in (0x1AB0, 0x1AB2, 0x1ABA)], np.array(e.em.get_screen())[:, :, :3]))
+    fr = []; c = (248, 248, 56)
+    for (P, (x, y, r), _), (_, _, im) in zip(S, S[1:]):
+        P['cg'] = cg; q = obj_list(P, 3); o = next(o for o in q if o['name'] == 0 and o['size'] == 32 and o['pal'] == 0); ox, oy = o['x'], o['y'] + 1   # 物の絵は、置いた行の 1 行下に出る
+        for C in ((248, 248, 56), (240, 240, 240), (248, 24, 248), (56, 248, 56)):
+            if (im[y - r:y + r + 1, max(x - r, 0):x + r + 1] == C).all(2).sum() > 9: c = C
+        g = Image.new('RGBA', (104, 34)); d = r - 1
+        if x - ox > 16 and r > 0: [g.putpixel((x - ox + i, 1 + y - oy + j), (*c, 255)) for i in range(-d, d + 1) for j in range(-d, d + 1) if i * i + j * j <= (d + 0.5) ** 2 and 0 <= x - ox + i < 104 and 0 <= 1 + y - oy + j < 34]
+        b = Image.fromarray(render2(P, 3, 0x4000, sel=lambda o: o['pal'] == 0 and o['name'] in (0, 8, 0xC, 0xE)), 'RGBA').crop((ox, oy - 1, ox + 104, oy + 33)); g.alpha_composite(b); fr.append(g)
+    strip('vpu%d' % lv, fr[:n])
 def own(e):
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_k46.bin'), 'rb').read()); cg = parse2(e.save())['cg']; [punch(e, lv, cg) for lv in (1, 2, 3)]
     for lv, v in VUL.items():
         step = arm(e, 0, lv); [step(['Y'] if i < 4 else []) for i in range(10)]; P = parse2(e.save()); strip('vvul%d' % lv, [one(P, v), one(P, v ^ 0x200)])
         print('LASER', lv, beam(arm(e, 1, lv), e, lv))
     step = arm(e, 2, 1); [step(['Y'] if i < 4 else []) for i in range(12)]; P = parse2(e.save()); rom = open(ROM['v'], 'rb').read(); T = struct.unpack_from('<16H', rom, 0x1859D)
     strip('vmis_dir', [one(P, T[(8 - i) % 16]) for i in range(16)]); strip('vmistail', [one(P, v) for v in SMOKE for _ in range(2)])
+    strip('vcloud', [one(P, v, 4) for v in CLOUD for _ in range(2)])
     step = arm(e, 4, 1); [step(['Y'] if i < 4 else []) for i in range(12)]; P = parse2(e.save()); strip('vnaptail', [one(P, v, 4) for v in FIRE for _ in range(4)])
 
 if __name__ == '__main__':
@@ -89,4 +106,7 @@ if __name__ == '__main__':
         if st not in P: e.load(open(os.path.join(ROOT, 'romdata', 'states', st + '.bin'), 'rb').read()); P[st] = parse2(e.save())
         while not any(P[st]['cg'][129:]): e.step(); P[st] = parse2(e.save())   # 暗くしてある状態（場面 8）は、明るくなるまで進める
         strip(name, [one(P[st], v) for v in words for _ in range(hold)])
+    strip('v3frag', [one(P['st_s3_k46'], v, 4) for v in FIRE for _ in range(8)])   # ステージ3 の天井から落ちる物のかけら（$82:BF04。同じ表を 1 コマ 8 f）
+    #  箱の中身（$82:E0FC：語は表 $83:CDD9 と、武器 0x30A6。時計の 4 f ごとに色の組を替える。試作 427）
+    [strip('vit' + k, [one(P['st_s3_k46'], v ^ c) for c in (0, 0x200) for _ in range(4)]) for k, v in (('H', 0x3084), ('P', 0x3086), ('W', 0x30A6))]
     own(e)

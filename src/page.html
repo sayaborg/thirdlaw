@@ -424,12 +424,18 @@ const ART = /*ART*/;
   const shotPut = ({ im, way }, x, y, f, mir, v) => { const h = im.height, n = im.width / h, a = way && Math.atan2(v[1], v[0]), k = way === '_dir' ? (Math.round((a / Math.PI + 0.5) * n / 2) % n + n) % n : Math.floor(f) % n; if (way) mir = null;
     g.save(); g.translate(Math.round(x) * Z, Math.round(y) * Z); if (way === '_rot') g.rotate(-a); if (mir) g.scale(mir[0] ? -1 : 1, mir[1] ? -1 : 1);
     g.drawImage(im, k * h, 0, h, h, -h / 2 * Z, (mir && mir[1] ? -h / 2 - 1 : 1 - h / 2) * Z, h * Z, h * Z); g.restore(); };
-  // 弾の跡（試作 425）：絵の名前に tail の付いた絵がある弾は、原作の 1 f おきに跡を 1 つ残す。跡は出た所に残り、絵を 1 回送ると消える。v：弾と反対の向きへ進む速さ px／f（$84:9AAD）、j：出る所の縦横のばらつき ±px（$84:8BAA）
-  const TAIL = { vmis: { v: 3 }, vnap: { j: 16 } }; let tails = [], tailAt = new WeakMap();
+  // 弾の跡と爆発の雲（試作 425・426）：出た所に残り、絵を 1 回送ると消える絵 puffs（v・a：px／f・px／f²）。
+  //  TAIL：弾の絵の名前 → 跡の絵 pic を原作の every f おきに 1 つ。v：弾と反対の向きへ進む速さ（$84:9AAD）、j：出る所の縦横のばらつき ±px（$84:8BAA）。レイノス2 の誘導弾は毎 f、その場に残る（実）。レイノスの MISSILE は煙を出さない（$7072。プ）
+  //  CLOUD：傷の続く爆発（sim.js の BLAST の欄 art）→ 出た時に散る 8 つの炎の [速さ, 減り方]（ミサイル L3。$84:92FC・$82:9A6E、表 $83:8958・$83:8998。上が＋）
+  const L2SMOKE = { pic: 'l2smoke', every: 1 }, TAIL = { vmis: { pic: 'vmistail', every: 2, v: 3 }, vnap: { pic: 'vnaptail', every: 2, j: 16 }, l2w18: L2SMOKE, l2w19: L2SMOKE, l2w1A: L2SMOKE };
+  const CLOUD = { vcloud: [[0.5, 4.738, 0, 1], [4.262, 3.25, 1, 1], [5.375, 0.047, 1, 0], [4, -4, 1, -1], [0, -5.512, 0, -1], [-4, -4, -1, -1], [-4.5, 0, -1, 0], [-2.375, 4, -1, 1]].map(q => [q[0], q[1], -q[2] / 4, -q[3] / 4]) };
+  let puffs = []; const tailAt = new WeakMap(), cloudAt = new WeakSet();
   const shotAng = s => s.pm && s.h !== undefined ? s.h : Math.atan2(s.vy, s.vx - (w.refVx || 0));   // 弾の絵の向き：噴射で進む弾は噴射の向き、ほかは進む向き
-  const tailStep = s => { const c = Math.floor((s.age || 0) / 2), p = tailAt.has(s) ? null : shotPic(s, 'tail'); if (p) tailAt.set(s, { p, c: -1 }); const q = tailAt.get(s); if (!q) return false; if (q.c === c) return true; q.c = c;
-    const { v = 0, j = 0 } = TAIL[s.art], a = shotAng(s), r = () => (Math.random() * 2 - 1) * j * PX; tails.push({ p: q.p, c: clockOf(w), x: s.x + r(), y: s.y + r(), vx: -Math.cos(a) * v * PX, vy: -Math.sin(a) * v * PX }); return true; };
-  const tailsPut = () => { const c = clockOf(w); tails = tails.filter(q => c >= q.c && c - q.c < q.p.im.width / q.p.im.height); for (const q of tails) shotPut(q.p, ax(q.x + q.vx * (c - q.c)), ay(q.y + q.vy * (c - q.c)), c - q.c); };
+  const puffAt = (p, x, y, vx = 0, vy = 0, ax = 0, ay = 0) => puffs.push({ p, c: clockOf(w), x, y, vx, vy, ax, ay });
+  const tailStep = s => { const T = TAIL[s.art], p = T && shotPic({ art: T.pic }); if (!p) return false; const c = Math.floor((s.age || 0) / T.every); if (tailAt.get(s) === c) return true; tailAt.set(s, c);
+    const v = T.v || 0, a = shotAng(s), r = () => (Math.random() * 2 - 1) * (T.j || 0) * PX; puffAt(p, s.x + r(), s.y + r(), -Math.cos(a) * v, -Math.sin(a) * v); return true; };
+  const cloudStep = b => { const p = b.B.art && !cloudAt.has(b) && shotPic({ art: b.B.art }); if (!p) return; cloudAt.add(b); for (const q of CLOUD[b.B.art]) puffAt(p, b.x, b.y, ...q); };
+  const puffsPut = () => { const c = clockOf(w); puffs = puffs.filter(q => c >= q.c && c - q.c < q.p.im.width / q.p.im.height); for (const q of puffs) { const t = c - q.c; shotPut(q.p, ax(q.x + (q.vx * t + q.ax * t * t / 2) * PX), ay(q.y + (q.vy * t + q.ay * t * t / 2) * PX), t); } };
   // 光の線（レーザー。試作 425）：絵は始めの _in と、そのあと繰り返す _loop（1 f に 1 コマ）。コマは高さ h・幅 (h＋1)／2 で、左の列は銃口より後ろの端の形、最後の 1 列が線の切り口（線の長さへ伸ばす）。絵が無ければ線
   const beamPut = ({ p, art, t }) => { const A0 = IMG['vx_shot_' + art + '_in'], B0 = IMG['vx_shot_' + art + '_loop'], x = ax(p[0]), y = ay(p[1]), dx = ax(p[2]) - x, dy = ay(p[3]) - y; if (!(A0 && A0.width && B0 && B0.width)) return PL(x, y, x + dx, y + dy, 'rgba(120,220,255,0.9)', 2);
     const h = A0.height, W = (h + 1) / 2, n = A0.width / W, im = t < n ? A0 : B0, k = t < n ? Math.max(0, t) : (t - n) % (B0.width / W);
@@ -479,7 +485,7 @@ const ART = /*ART*/;
     const turnPic = (name, k, n, wx, wy, only) => { const r = k > n / 2 ? n - k : k, im = IMG[name + (only || (r > n / 4 ? n / 2 - r : r))]; if (!im || !im.width) return false;
       g.save(); g.translate(Math.round(ax(wx)) * Z, Math.round(ay(wy)) * Z); g.scale(k > n / 2 ? -Z : Z, k > n / 4 && k < n * 3 / 4 ? -Z : Z); g.drawImage(im, -im.width / 2, -im.height / 2); g.restore(); return true; };
     const loose = o => { const im = IMG[o.art]; spr(im, o.x, o.y, o.th * o.face, im.width / 2, im.height / 2, o.face < 0, PXM / PX); };   // 離れた部品 1 つ（絵のまん中を位置に。ヴァルケンの絵の 1 px ＝ PXM）
-    const spr = (img, wx, wy, ang, px, py, mirror, sc = 1) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, -px, -py); g.restore(); };
+    const spr = (img, wx, wy, ang, px, py, mirror, sc = 1, cut = [0, img.width]) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, cut[0], 0, cut[1], img.height, -px, -py, cut[1], img.height); g.restore(); };   // cut：絵の中の [左, 幅]（コマを横に並べた絵の 1 コマ）
     const legArt = (ft, far, side) => {
       let hj = fr.hip; const q = legPose(m, ft), k = far ? 'f' : 'n', mir = f < 0;
       const dz = side * 2 * PXM * f; // 擬似3Dの描画規則：手前のものは 2 px 後ろ（右向きなら左）、奥のものは 2 px 前へ
@@ -525,12 +531,13 @@ const ART = /*ART*/;
         PL(ax(n[0]), ay(n[1]), ax(ex), ay(ey), '#ffb14a', 3); PL(ax(n[0]), ay(n[1]), ax(n[0] + Math.sin(a) * L * .55), ay(n[1] - Math.cos(a) * L * .55), '#fff3c4', 1);
         if (Math.random() < .5) parts.push({ x: ex, y: ey, vx: Math.sin(a) * 9, vy: -Math.cos(a) * 9, life: .25, col: '#c9773a' });
       }
-      if (LY) { /* 下で描く */ } else if (m.shield && IMG.torsoShield) sprV(IMG.torsoShield, m.x, m.y, m.th * f, 12, 14, f < 0); else sprV(IMG.torso, m.x, m.y, m.th * f, 14, 14, f < 0); // シールドを構えた上半身（原作の絵は上半身ごと差し替わる）
+      const po = !LY && !m.shield && kitOf(m).pose && kitOf(m).pose(m.wv), pim = po && IMG['vx_shot_' + po[0]], posed = !!(pim && pim.width), pw = posed && pim.width / VWPN.puSwing;   // 武器が上半身ごと絵を替えている間（一式の欄 pose。腕と光の玉まで 1 枚に入っている）
+      if (LY) { /* 下で描く */ } else if (posed) spr(pim, m.x, m.y, m.th * f, 14, 15, f < 0, VSC, [Math.floor(po[1]) * pw, pw]); else if (m.shield && IMG.torsoShield) sprV(IMG.torsoShield, m.x, m.y, m.th * f, 12, 14, f < 0); else sprV(IMG.torso, m.x, m.y, m.th * f, 14, 14, f < 0); // シールドを構えた上半身（原作の絵は上半身ごと差し替わる）
       if (!LY) legArt(m.feet[order[1]], false, -1);
       if (m.pack) loose(GM.packAt(m));   // 背負って入る噴射器（場面 9。面の始まりの間だけ）
       const shd = fr.sho, aArm = f > 0 ? m.aim : Math.PI - m.aim, angA = Math.atan2((fr.elb[0] - shd[0]) * f, -(fr.elb[1] - shd[1])); // 上腕の向き：肩から肘へ
-      if (!m.shield && !LY) sprV(IMG.armB, fr.elb[0] - 2 * PXM * f, fr.elb[1], aArm, 6, 13, f < 0);   // 前腕と砲：肘の位置に、照準の向きで
-      if (!m.shield && !LY) sprV(IMG.armA, shd[0] - 2 * PXM * f, shd[1], angA, 6, 7, f < 0);           // 肩と上腕：下を狙うときは真下のまま。反動で後ろへ振れる
+      if (!m.shield && !LY && !posed) sprV(IMG.armB, fr.elb[0] - 2 * PXM * f, fr.elb[1], aArm, 6, 13, f < 0);   // 前腕と砲：肘の位置に、照準の向きで
+      if (!m.shield && !LY && !posed) sprV(IMG.armA, shd[0] - 2 * PXM * f, shd[1], angA, 6, 7, f < 0);           // 肩と上腕：下を狙うときは真下のまま。反動で後ろへ振れる
       const mz = [fr.muz[0] - 2 * PX * f, fr.muz[1]], ca = Math.cos(m.aim), sa = Math.sin(m.aim);
       if (flash > 0) { flash -= dtR; const s = flash > .04 ? 5 : 3; R(ax(mz[0] + ca * .3) - s / 2, ay(mz[1] + sa * .3) - 1, s, 2, '#fff1b8'); R(ax(mz[0] + ca * .3) - 1, ay(mz[1] + sa * .3) - s / 2, 2, s, '#fff1b8'); }
       if (pic) spr(pic, m.x, m.y, -m.th * f, (LS.art()[own.pic] || L1.art()[own.pic] || [pic.width / 2])[0], pic.height - (m.P.hStand - m.P.hip[1]) / upx, f > 0, upx / PX);   // 1 枚の絵（左向き）：胴の中心を、立った時に足もとが絵の下の端になる所に合わせ、胴の向きに回す
@@ -599,7 +606,7 @@ const ART = /*ART*/;
     }
     if (s3 && s3.fx) for (const q of s3.fx) SPD(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
     for (const o of w.loose) loose(o);   // 自機から離れた部品
-    for (const it of w.items) if (it.t < 128 / 60 || Math.floor(it.t * 15) % 2) { if (it.kind === 'P' || it.kind == null) spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); else { const qx = ax(it.x) * Z, qy = ay(it.y + 1.2) * Z, h = 7 * Z; g.fillStyle = it.kind === 'H' ? '#7fd07f' : '#ffd060'; g.fillRect(qx - h, qy - h, 2 * h, 2 * h); g.fillStyle = '#102010'; g.font = 'bold ' + Math.round(10 * Z) + 'px monospace'; g.textAlign = 'center'; g.fillText(it.kind === 'H' ? 'H' : 'W', qx, qy + 4 * Z); g.textAlign = 'left'; } } // 消える前は点滅。H（耐久力）と武器の箱の中身は仮の絵（文字）
+    for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
     if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);   // 物より手前の景色（弾はその前）
     if (w.st && w.st.light) { LIGHT[w.st.light](); drawOwn(); }   // 画面の明るさ（場面の表の欄 light）
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
@@ -616,8 +623,8 @@ const ART = /*ART*/;
       if ((nm === 's2bolt' || nm === 's3bolt') ? SPD(nm, s.x, s.y, va) : SP(nm, s.x, s.y, 0)) continue;
       PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), '#ff7b62', 1);
     }
-    tailsPut();
-    for (const b of w.blasts) if (b.B.box) for (let k = 0; k < 9; k++) dot(b.x + Math.sin(k * 2.4 + b.t * 0.05) * b.B.r * b.B.px * (k + 1) / 10, b.y + Math.cos(k * 2.4 + b.t * 0.05) * b.B.r * b.B.px * (k + 1) / 10, 1 + (k + b.t) % 3, k % 2 ? '#7a6a5a' : '#c8541e');   // 広い傷の雲（ミサイル L3。仮の絵）
+    for (const b of w.blasts) cloudStep(b);
+    puffsPut();
     for (let k = fxs.length - 1; k >= 0; k--) { const q = fxs[k], a = AM[q.art]; q.t += dtR; if (q.t < 0) continue; const fi = Math.floor(q.t * 60 / q.rate); if (!a || fi >= a[4]) { fxs.splice(k, 1); continue; } SP(q.art, q.x, q.y, fi); } // 爆発・火花
     for (let k = parts.length - 1; k >= 0; k--) {
       const p = parts[k]; p.life -= dtR; if (p.life <= 0) { parts.splice(k, 1); continue; }
