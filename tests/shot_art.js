@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), D = path.join(__dirname, '..'), art = JSON.parse(fs.readFileSync(D + '/assets/original/art.json', 'utf8'));
 const src = ['vscene', 'stage2', 'stage3', 'stage1boss'].map(n => fs.readFileSync(`${D}/src/${n}.js`, 'utf8')).join('\n'); let ok = 1;
 const has = n => art['vx_shot_' + n] || art['vx_shot_' + n + '_dir'] || art['vx_shot_' + n + '_rot'] || art[n], names = new Set();
-for (const [, a] of src.matchAll(/foeShot\([^;]*?art: ('[^']+'|\[[^\]]+\]\[i\])/g)) for (const [, n] of a.matchAll(/'([^']+)'/g)) names.add(n);
+for (const [, a] of src.matchAll(/(?:foeShot|shotH)\([^;]*?art: ('[^']+'|\[[^\]]+\]\[i\])/g)) for (const [, n] of a.matchAll(/'([^']+)'/g)) names.add(n);
 for (const [, n] of src.matchAll(/q\.art = (?:[^;']*)'([^']+)'/g)) names.add(n);
 const mv = [...src.slice(src.indexOf('const SHOTMV'), src.indexOf('const LOB30')).matchAll(/^ {4}([a-z]\w*): \{/gm)].map(q => q[1]); for (const n of mv) names.add(n);
 // レイノス：弾を出す所（leynos.js・leynos1.js）の art と、自機の武器の表 LWPN の art（番号 1〜14 の全部）、無印の弾 l・味方と自機の l・lray
