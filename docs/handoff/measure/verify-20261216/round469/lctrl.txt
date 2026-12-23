@@ -1,0 +1,28 @@
+st_auto3_EA56 処理 2154 f 0 〜 334 見た回数 4 効くボタン なし
+st_auto3_EA56 処理 1D2E f 335 〜 699 見た回数 4 効くボタン DOWN LEFT RIGHT UP
+st_stage3_play 処理 2154 f 0 〜 150 見た回数 4 効くボタン なし
+st_stage3_play 処理 1D2E f 151 〜 699 見た回数 4 効くボタン DOWN LEFT RIGHT UP
+st_auto4_EA92 処理 21E2 f 0 〜 334 見た回数 4 効くボタン なし
+st_auto4_EA92 処理 1BEE f 335 〜 699 見た回数 4 効くボタン LEFT RIGHT
+st_s2_landed 処理 1BEE f 0 〜 69 見た回数 4 効くボタン LEFT RIGHT
+st_s2_landed 処理 1FF6 f 70 〜 85 見た回数 2 効くボタン B LEFT RIGHT
+st_s2_landed 処理 1DDE f 86 〜 699 見た回数 4 効くボタン B LEFT RIGHT
+st_ship_10400 処理 1DDE f 0 〜 145 見た回数 4 効くボタン B LEFT RIGHT
+st_ship_10400 処理 2078 f 146 〜 226 見た回数 4 効くボタン なし
+st_ship_10400 処理 0000 f 227 〜 699 見た回数 4 効くボタン なし
+st_ship_10400 処理 7DC2 f 629 〜 678 見た回数 4 効くボタン A B C
+st_s7_exit 処理 1BEE f 0 〜 0 見た回数 1 効くボタン DOWN LEFT RIGHT UP
+st_s7_exit 処理 1D2E f 1 〜 599 見た回数 4 効くボタン DOWN LEFT RIGHT UP
+st_s7_last 処理 1DDE f 0 〜 599 見た回数 4 効くボタン B LEFT RIGHT
+st_scene8c 処理 1D2E f 0 〜 599 見た回数 4 効くボタン DOWN LEFT RIGHT UP
+st_auto5_EACE 処理 1BEE f 0 〜 24 見た回数 3 効くボタン LEFT RIGHT
+st_auto5_EACE 処理 1FF6 f 25 〜 40 見た回数 2 効くボタン B LEFT RIGHT
+st_auto5_EACE 処理 1DDE f 41 〜 599 見た回数 4 効くボタン B LEFT RIGHT
+st_auto8_EB3A 処理 1D2E f 0 〜 599 見た回数 4 効くボタン DOWN LEFT RIGHT UP
+st_auto6_EADA 処理 1BEE f 0 〜 19 見た回数 2 効くボタン LEFT RIGHT
+st_auto6_EADA 処理 1FF6 f 20 〜 35 見た回数 2 効くボタン B LEFT RIGHT
+st_auto6_EADA 処理 1DDE f 36 〜 599 見た回数 4 効くボタン B LEFT RIGHT
+st_scene6c 処理 1DDE f 0 〜 334 見た回数 4 効くボタン B LEFT RIGHT
+st_scene6c 処理 2078 f 335 〜 414 見た回数 4 効くボタン なし
+st_scene6c 処理 0000 f 415 〜 599 見た回数 4 効くボタン なし
+st_auto2_EA4A 処理 1DDE f 0 〜 599 見た回数 4 効くボタン B LEFT RIGHT
