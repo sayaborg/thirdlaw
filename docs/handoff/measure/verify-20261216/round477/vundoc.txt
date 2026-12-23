@@ -1,0 +1,60 @@
+59
+9AF3 20082 場面 [0, 1] st_boss_real
+9DD4 15555 場面 [7] st_sc07_silo
+98D7 5768 場面 [10] st_sc09_ground
+98E0 5768 場面 [10] st_sc09_ground
+D91D 4707 場面 [15] st_after14
+FEFB 4576 場面 [8] st_sc07_silo
+9F59 3357 場面 [7, 9, 10] st_sc07_19
+C5BD 3326 場面 [3] st_s3_in
+D21C 3219 場面 [6] st_s6_start
+D971 3053 場面 [14] st_sc14_s14
+E0ED 2972 場面 [3, 7, 10, 12, 13, 16, 17, 18, 19] st_s3_corr
+FEB7 2904 場面 [16] st_after14
+C0F8 2500 場面 [3] st_s3_preboss
+C5E1 2264 場面 [3] st_s3_preboss
+D924 1569 場面 [15] st_after14
+D928 1569 場面 [15] st_after14
+DC74 1125 場面 [14, 15] st_after14
+B6C4 824 場面 [8] st_sc07_silo
+D151 780 場面 [6] st_s6_late
+9E58 755 場面 [10] st_sc10_k5C
+FF9F 752 場面 [8] st_sc07_silo
+B8AF 742 場面 [7] st_s6_late
+D919 698 場面 [15] st_after14
+E2E1 695 場面 [0] st_s0_open
+F7D7 652 場面 [11] st_sc11_s10x
+DD53 645 場面 [17, 18, 19] st_sc11_15
+DF40 630 場面 [1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18] st_after14
+C77F 402 場面 [4] st_s4_at_1112_1656
+DCB0 259 場面 [17, 18] st_sc11_15
+9166 257 場面 [1] st_s2_gate
+DE84 244 場面 [17, 18] st_sc11_15
+D938 214 場面 [14] st_sc0d_7
+E445 198 場面 [7] st_sc07_silo
+B62D 186 場面 [7] st_sc07_19
+CD65 172 場面 [10] st_sc10_k5C
+FE7E 165 場面 [16] st_sc16_play
+E469 164 場面 [7, 8] st_sc07_silo
+B98B 161 場面 [8] st_sc07_silo
+BB46 136 場面 [8] st_sc07_silo
+BC7D 130 場面 [2] st_s3_dome
+D931 104 場面 [15] st_after14
+E578 80 場面 [8] st_sc07_silo
+DC5D 74 場面 [14] st_after13
+B29A 71 場面 [7] st_sc07_preboss
+BCAA 62 場面 [2, 3] st_s3_after_hatch
+DEAA 56 場面 [1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18] st_after14
+DEB6 56 場面 [1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18] st_after14
+DECC 56 場面 [1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18] st_after14
+C042 50 場面 [3] st_s3_k44
+FEB0 47 場面 [16] st_after14
+B99B 46 場面 [8] st_sc07_silo
+EAB8 9 場面 [11] st_sc11_s10x
+BCFF 8 場面 [2] st_s3_dome
+8408 6 場面 [2] st_sc02_19
+B199 4 場面 [4] st_s4_at_1112_1656
+951D 4 場面 [1] st_s2_right_top
+B3E3 2 場面 [7] st_sc07_boss
+B316 1 場面 [7] st_sc07_boss
+B808 1 場面 [7] st_sc07_silo
