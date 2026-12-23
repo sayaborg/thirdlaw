@@ -169,7 +169,7 @@ const ART = /*ART*/;
   let showJ = false; const bones = [];
   let mouse = null, mdown = false, showF = false, slow = false;
   let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;
-  const parts = [], fxs = []; // fxs：原作の絵の爆発・火花（art, x, y, t, rate＝1 コマのフレーム数）
+  const parts = [], fxs = []; // fxs：原作の絵の火花（x, y, t）。爆発は puffs（boomPut）
   const setP = (b, v) => b.setAttribute('aria-pressed', v ? 'true' : 'false');
   function fit() { // 表示できる最大の整数倍
     const dpr = window.devicePixelRatio || 1, availW = $('wrap').clientWidth * dpr, availH = (document.body.classList.contains('touch') ? Math.max(180, window.innerHeight - 56) : Math.max(300, window.innerHeight - 150)) * dpr;
@@ -334,11 +334,11 @@ const ART = /*ART*/;
       else if (e === 'bottom') { shake = Math.max(shake, 3); puff(m.x, m.dbg.ys || 0, 8, '#8d8674', 8, .5); }
       else if (e === 'land') { puff(m.x, m.feet[0].y, 5, '#8d8674', 6, .4); shake = Math.max(shake, 1); }
       else if (Array.isArray(e)) {
-        if (e[0] === 'spark') { if (AM.fxSpark) fxs.push({ art: 'fxSpark', x: e[1], y: e[2], t: 0, rate: 3 }); else puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1); }
-        if (e[0] === 'hit') { puff(e[1], e[2], 6, '#ff9b5e', 14, .3, 1); if (AM.fxSpark) fxs.push({ art: 'fxSpark', x: e[1], y: e[2], t: 0, rate: 3 }); shake = Math.max(shake, 3); }
+        if (e[0] === 'spark') { if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); else puff(e[1], e[2], 4, '#ffd27a', 10, .25, 1); }
+        if (e[0] === 'hit') { puff(e[1], e[2], 6, '#ff9b5e', 14, .3, 1); if (AM.fxSpark) fxs.push({ x: e[1], y: e[2], t: 0 }); shake = Math.max(shake, 3); }
         if (e[0] === 'pickup') puff(e[1], e[2] + 1, 10, '#9ad7ff', 8, .4, 1);
-        if (e[0] === 'boom') { const bx = e[1] + (e[3] ? (Math.random() - .5) * e[3] : 0), by = e[2] + (e[4] ? (Math.random() - .5) * e[4] : 0);   /* 散らばる幅（e[3]・e[4]、m）は飾りなので、描く側の乱数で置く */ if (AM.fxBoom) { fxs.push({ art: 'fxBoom', x: bx, y: by, t: 0, rate: 4 }); for (let k = 0; k < 2; k++) fxs.push({ art: 'fxBoom', x: bx + (Math.random() - .5) * 2.4, y: by + (Math.random() - .5) * 2.4, t: -0.05 - k * 0.06, rate: 4 }); puff(bx, by, 8, '#ff9b5e', 14, .5, 1); } else puff(bx, by, 30, '#ff9b5e', 20, .8, 1); shake = Math.max(shake, 4); }
-        if (e[0] === 'dead' && !god) { puff(e[1], e[2], 40, '#ff9b5e', 26, 1.2, 1); for (let k = 0; k < 5; k++) fxs.push({ art: 'fxBoom', x: e[1] + (Math.random() - .5) * 4, y: e[2] + (Math.random() - .5) * 5, t: -k * 0.08, rate: 4 }); shake = 6; }   // やり直しは、下の「失敗」の 1 つの道だけ（〔訂正 試作 387〕前はここでも 1.5 秒後に今の場面を作り直していて、再開点と武器の戻しが効いていなかった）
+        if (e[0] === 'boom') { const bx = e[1] + (e[3] ? (Math.random() - .5) * e[3] : 0), by = e[2] + (e[4] ? (Math.random() - .5) * e[4] : 0);   /* 散らばる幅（e[3]・e[4]、m）は飾りなので、描く側の乱数で置く */ boomPut(bx, by); shake = Math.max(shake, 4); }
+        if (e[0] === 'dead' && !god) { puff(e[1], e[2], 40, '#ff9b5e', 26, 1.2, 1); for (let k = 0; k < 5; k++) boomPut(e[1] + (Math.random() - .5) * 4, e[2] + (Math.random() - .5) * 5, 5 * k); shake = 6; }   // やり直しは、下の「失敗」の 1 つの道だけ（〔訂正 試作 387〕前はここでも 1.5 秒後に今の場面を作り直していて、再開点と武器の戻しが効いていなかった）
       }
     }
     if (m.dbg.slip && m.dbg.sup) for (const f of m.feet) if (f.st !== 'AIR' && f.st !== 'SW' && Math.random() < .25) puff(f.x, f.y, 1, '#b9a98a', 4, .35);
@@ -424,19 +424,20 @@ const ART = /*ART*/;
     g.save(); g.translate(Math.round(x) * Z, Math.round(y) * Z); if (way === '_rot') g.rotate(-a); if (mir) g.scale(mir[0] ? -1 : 1, mir[1] ? -1 : 1);
     g.drawImage(im, k * h, 0, h, h, -h / 2 * Z, (mir && mir[1] ? -h / 2 - 1 : 1 - h / 2) * Z, h * Z, h * Z); g.restore(); };
   // 弾の跡と爆発の雲（試作 425・426）：出た所に残り、絵を 1 回送ると消える絵 puffs（v・a：px／f・px／f²）。
-  //  TAIL：弾の絵の名前 → 跡の絵 pic を原作の every f おきに 1 つ。v：弾と反対の向きへ進む速さ（$84:9AAD）、j：出る所の縦横のばらつき ±px（$84:8BAA）。レイノス2 の誘導弾は毎 f、その場に残る（実）。レイノスの MISSILE は煙を出さない（$7072。プ）
+  //  TAIL：弾の絵の名前 → 跡の絵 pic を、n f の周の中の at の f に 1 つずつ。v：弾と反対の向きへ進む速さ（$84:9AAD）、j：出る所の縦横のばらつき ±px（$84:8BAA）。レイノス2 の誘導弾は 4 f と 3 f を交互に、その場に残る（$06021B0A。検証 391.2。〔訂正 試作 432〕前は毎 f）。レイノスの MISSILE は煙を出さない（$7072。プ）
   //   弾のほか、離れて落ちる物 w.loose も同じ表で煙を出す（試作 428）
   //  CLOUD：傷の続く爆発（sim.js の BLAST の欄 art）→ 出た時に散る 8 つの炎の [速さ, 減り方]（ミサイル L3。$84:92FC・$82:9A6E、表 $83:8958・$83:8998。上が＋）
-  const L2SMOKE = { pic: 'l2smoke', every: 1 }, TAIL = { vmis: { pic: 'vmistail', every: 2, v: 3 }, vnap: { pic: 'vnaptail', every: 2, j: 16 }, l2w18: L2SMOKE, l2w19: L2SMOKE, l2w1A: L2SMOKE,
-    lycarry: { pic: 'lsmoke', every: 8, side: 50 }, lyfly: { pic: 'lsmoke', every: 8, side: 16 }, lyu_lower: { pic: 'lsmoke', every: 8, side: 16 } };   // レイノスの落ちる残骸（$53C4・$57DC・$3376）：煙は 32 f ごとに、まん中と side px 右を行き来する
+  const L2SMOKE = { pic: 'l2smoke', n: 7, at: [0, 4] }, TAIL = { vmis: { pic: 'vmistail', n: 2, at: [0], v: 3 }, vnap: { pic: 'vnaptail', n: 2, at: [0], j: 16 }, l2w18: L2SMOKE, l2w19: L2SMOKE, l2w1A: L2SMOKE,
+    lycarry: { pic: 'lsmoke', n: 8, at: [0], side: 50 }, lyfly: { pic: 'lsmoke', n: 8, at: [0], side: 16 }, lyu_lower: { pic: 'lsmoke', n: 8, at: [0], side: 16 } };   // レイノスの落ちる残骸（$53C4・$57DC・$3376）：煙は 32 f ごとに、まん中と side px 右を行き来する
   const CLOUD = { vcloud: [[0.5, 4.738, 0, 1], [4.262, 3.25, 1, 1], [5.375, 0.047, 1, 0], [4, -4, 1, -1], [0, -5.512, 0, -1], [-4, -4, -1, -1], [-4.5, 0, -1, 0], [-2.375, 4, -1, 1]].map(q => [q[0], q[1], -q[2] / 4, -q[3] / 4]) };
   let puffs = []; const tailAt = new WeakMap(), cloudAt = new WeakSet();
   const shotAng = s => s.pm && s.h !== undefined ? s.h : Math.atan2(s.vy, s.vx - (w.refVx || 0));   // 弾の絵の向き：噴射で進む弾は噴射の向き、ほかは進む向き
-  const puffAt = (p, x, y, vx = 0, vy = 0, ax = 0, ay = 0) => puffs.push({ p, c: clockOf(w), x, y, vx, vy, ax, ay });
-  const tailStep = s => { const T = TAIL[s.art], p = T && shotPic({ art: T.pic }); if (!p) return false; const f = s.age === undefined ? clockOf(w) : s.age, c = Math.floor(f / T.every); if (tailAt.get(s) === c) return true; tailAt.set(s, c);
+  const puffAt = (p, x, y, vx = 0, vy = 0, ax = 0, ay = 0, wait = 0) => puffs.push({ p, w, c: clockOf(w) + wait, x, y, vx, vy, ax, ay });   // wait：出るまでの f
+  const boomPut = (x, y, wait) => { const p = shotPic({ art: 'vboom' }); if (p) puffAt(p, x, y, 0, 0, 0, 0, wait); puff(x, y, p ? 8 : 30, '#ff9b5e', p ? 14 : 20, p ? .5 : .8, 1); };   // 爆発 1 つ（$82:9D80。36 f、その場に残る。検証 391.1）
+  const tailStep = s => { const T = TAIL[s.art], p = T && shotPic({ art: T.pic }); if (!p) return false; const f = s.age === undefined ? clockOf(w) : s.age, c = Math.floor(f); if (tailAt.get(s) === c) return true; tailAt.set(s, c); if (!T.at.includes(c % T.n)) return true;
     const v = T.v || 0, a = shotAng(s), r = () => (Math.random() * 2 - 1) * (T.j || 0) * PX; puffAt(p, s.x + r() + (f & 32 ? T.side || 0 : 0) * PX, s.y + r(), -Math.cos(a) * v, -Math.sin(a) * v); return true; };
   const cloudStep = b => { const p = b.B.art && !cloudAt.has(b) && shotPic({ art: b.B.art }); if (!p) return; cloudAt.add(b); for (const q of CLOUD[b.B.art]) puffAt(p, b.x, b.y, ...q); };
-  const puffsPut = () => { const c = clockOf(w); puffs = puffs.filter(q => c >= q.c && c - q.c < q.p.im.width / q.p.im.height); for (const q of puffs) { const t = c - q.c; shotPut(q.p, ax(q.x + (q.vx * t + q.ax * t * t / 2) * PX), ay(q.y + (q.vy * t + q.ay * t * t / 2) * PX), t); } };
+  const puffsPut = () => { const c = clockOf(w); puffs = puffs.filter(q => q.w === w && c - q.c < q.p.im.width / q.p.im.height); for (const q of puffs) { const t = c - q.c; if (t >= 0) shotPut(q.p, ax(q.x + (q.vx * t + q.ax * t * t / 2) * PX), ay(q.y + (q.vy * t + q.ay * t * t / 2) * PX), t); } };
   // 光の線（レーザー。試作 425）：絵は始めの _in と、そのあと繰り返す _loop（1 f に 1 コマ）。コマは高さ h・幅 (h＋1)／2 で、左の列は銃口より後ろの端の形、最後の 1 列が線の切り口（線の長さへ伸ばす）。絵が無ければ線
   const beamPut = ({ p, art, t }) => { const A0 = IMG['vx_shot_' + art + '_in'], B0 = IMG['vx_shot_' + art + '_loop'], x = ax(p[0]), y = ay(p[1]), dx = ax(p[2]) - x, dy = ay(p[3]) - y; if (!(A0 && A0.width && B0 && B0.width)) return PL(x, y, x + dx, y + dy, 'rgba(120,220,255,0.9)', 2);
     const h = A0.height, W = (h + 1) / 2, n = A0.width / W, im = t < n ? A0 : B0, k = t < n ? Math.max(0, t) : (t - n) % (B0.width / W);
@@ -571,11 +572,11 @@ const ART = /*ART*/;
       l2_rock: en => rockPic(en.sz, 0, 0, en.x / PX / VS.kit.ROCK[en.sz][0] % (2 * Math.PI)), l2_1_r11: en => { const [head, gat, tail, rack] = en.parts || [], at = (n, p, k) => p && (p.hp > 0 || p.pass) ? [[n, p.qo[0], p.qo[1], k * (p.arm || 0) * Math.PI / 512]] : [];
       return [['r11a', 0, 0, 0], ...at('r11head', head, 1), ...at('r11tail', tail, -1), ['r11b', 0, 0, 0], ...at('r11gat', gat, 1), ...at('r11rack', rack && { ...rack, qo: [0, 0], arm: 0 }, 1), ['r11c', 0, 0, 0]]; } };   // 任務 1 の最後の敵：尾の砲の絵は左向き（後ろ向き）なので、角の符号を返す
     const layers = (en, ls) => { g.save(); g.translate(Math.round(ax(en.x)) * Z, Math.round(ay(en.y)) * Z); g.scale(en.face < 0 ? -Z : Z, Z); for (const [n, x, y, a] of ls) { const im = IMG['vx_l2_' + n]; if (!im || !im.width) continue; g.save(); g.translate(x, y); g.rotate(a); g.drawImage(im, ...LAYAT[n]); g.restore(); } g.restore(); };
+    const wordPut = en => { const p = shotPic({ art: en.pic }), b = enBox(en), [dx, dy] = VMOVE.e7d3(en.a8 || 0, 1); if (p) shotPut(p, ax(en.x), ay(en.y), en.fr || 0, [en.mir, 0], [dx, -dy]); else R(ax(en.x + b[0]), ay(en.y + b[3]), (b[2] - b[0]) / PX, (b[3] - b[1]) / PX, '#b06a3a'); };   // 弾と同じく語 1 つの絵で描く物（romtools/valken_shots.py）：絵の名前 pic、コマ fr、左右の返し mir、向き a8（16 向きの絵を持つ物だけ）
     const DRAW = {
       turret: en => { if (en.rock) sp2('s2rock', en); const d = (en.out || 0) / 2 * PXM; if (en.ang !== undefined) SPD(en.art || 'barrel', en.x + Math.cos(en.ang) * d, en.y + Math.sin(en.ang) * d, en.ang); else if (en.art === 's2turret') SP('s2turret', en.x, en.y, 0); },   // 砲身は自機へ向く。絵は砲台の art（ステージ2 の回る砲台は s2turret、ほかは砲身 barrel）
       sec: () => {},   // 壊せる区画は手前の面の絵
       wall: en => { for (let k = Math.ceil(en.len / 16) - 1; k >= 0; k--) SP(k ? 's3wall' : 's3wallTip', en.x, en.y - Math.max(8, en.len - 8 - 16 * k) * PX, k && en.hp < 36 ? 1 : 0); },   // 隔壁（$82:BF52）：下の端の 1 段から上へ 16 px ずつ積む。残り 36 より少ないと、下の端のほかの段が壊れかけの絵（検証 346.5。〔訂正 試作 371〕前は上から同じ絵を並べ、耐久を見なかった）
-      laun: en => { SP('s3laun', en.x, en.y, 0, false, -en.ang + Math.PI); },   // 部屋の中心へ向けて回す（向きは仮）
       door: en => { SP('s3door', en.x, en.y + 5 * PX, 0); },
       rail: en => { SP('s3rail', en.x, en.y, en.fr || 0, en.x > w.m.x); },
       rock: en => { sp2('s2rock', en); },
@@ -587,13 +588,14 @@ const ART = /*ART*/;
       boss: en => { SP('s2boss', en.x, en.y, 0) || sp2('s2boss', en); },
       brock: en => { sp2('s2bossrock', en); },
       mine: en => { const blink = en.fuse >= 0 && Math.floor(en.fuse / 4) % 2; if (!(AM.s2mine && SP('s2mine', en.x, en.y, blink ? 1 : 0))) { dot(en.x, en.y, 3, blink ? '#ffffff' : '#ff5a3c'); dot(en.x, en.y, 1, '#ffd27a'); } },
-      gun: en => { SP('s2gun', en.x, en.y, 0); if (en.fired !== undefined && en.age - en.fired < 192) SP('s2gunSmoke', en.x - 10 * PX, en.y + ((en.age - en.fired) / 192) * 12 * PX, Math.floor((en.age - en.fired) / 28)); },   // 射出機と、撃ったあとの煙
+      gun: en => { if (en.fired !== undefined && en.age - en.fired < 192) SP('s2gunSmoke', en.x - 10 * PX, en.y + ((en.age - en.fired) / 192) * 12 * PX, Math.floor((en.age - en.fired) / 28)); },   // 射出機は自分の絵を描かない（$82:AD22。検証 392.2）。撃ったあとの煙だけ
       box: en => { spr(IMG.itembox, en.x, en.y, 0, 8, 16, false); },
       saucer: en => { spr(IMG.saucer, en.x, en.y, 0, 16, 17, false); },
     };
     for (const en of w.deco ? w.enemies.concat(w.deco) : w.enemies) {   // w.deco：描くだけの飾り（弾も当たりも無い。ヴァルケン場面 10 の兵）
       if (en.hp <= 0) { if (en.mapArt) R(ax(en.x) - 9, ay(en.y) - 9, 18, 16, '#151515'); continue; } // 壊した砲台（ステージ1 は面の絵に描かれている）
       if (en.hide) continue;   // 地図の絵に描かれている物（場面 4 のエンジン）
+      if (en.pic) { wordPut(en); continue; }
       { const dr = DRAW[en.type]; if (dr) { dr(en); continue; } }
       if (en.ring) en.ring.forEach(([x, y, k], i, all) => { const q = all[i + 1]; if (q ? !turnPic('lyu_ring', k, 16, (x + q[0]) / 2, (y + q[1]) / 2) : i && !turnPic('lyu_ring', all[i - 1][2], 16, x, y, 'E')) R(ax(x) - 6, ay(y) - 6, 12, 12, '#e0a050'); });   // 一騎打ちの相手の、つながって回る節（leynos.js の ringAt）。節の絵は次の節との真ん中、先の飾りは最後の節の向き
       if (en.heading && !en.dead && turnPic(en.art, ...en.heading, en.x, en.y + (en.cy || 0))) continue;
@@ -624,14 +626,14 @@ const ART = /*ART*/;
         if (mid) { const xt = s.tx - w.st.camL, d = Math.sign(xt - ax(s.x)); for (let x = xt - 16 * d; (ax(s.x) - x) * d < 0; x -= 16 * d) shotPut(mid, x, ay(s.y), age); shotPut(vi, xt, ay(s.y), age, [!s.mir[0], 0]); }
         continue; }
       if (tail) continue;   // 跡だけの弾（NAPALM）
-      if (s.own) { if (!s.big && SPD('shotMG', s.x, s.y, va)) continue; PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), '#ffe9a6', s.big ? 2 : 1); continue; }
+      if (s.own) { PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), '#ffe9a6', s.big ? 2 : 1); continue; }
       const nm = s.art || 'shotEn';   // 絵の名前が無く、その面の絵も無い弾
       if ((nm === 's2bolt' || nm === 's3bolt') ? SPD(nm, s.x, s.y, va) : SP(nm, s.x, s.y, 0)) continue;
       PL(ax(s.x), ay(s.y), ax(s.x - s.vx * .012), ay(s.y - s.vy * .012), '#ff7b62', 1);
     }
     for (const b of w.blasts) cloudStep(b);
     puffsPut();
-    for (let k = fxs.length - 1; k >= 0; k--) { const q = fxs[k], a = AM[q.art]; q.t += dtR; if (q.t < 0) continue; const fi = Math.floor(q.t * 60 / q.rate); if (!a || fi >= a[4]) { fxs.splice(k, 1); continue; } SP(q.art, q.x, q.y, fi); } // 爆発・火花
+    for (let k = fxs.length - 1; k >= 0; k--) { const q = fxs[k], a = AM.fxSpark; q.t += dtR; const fi = Math.floor(q.t * 60 / 3); if (fi >= a[4]) { fxs.splice(k, 1); continue; } SP('fxSpark', q.x, q.y, fi); } // 火花（1 コマ 3 f）
     for (let k = parts.length - 1; k >= 0; k--) {
       const p = parts[k]; p.life -= dtR; if (p.life <= 0) { parts.splice(k, 1); continue; }
       p.x += p.vx * dtR; p.y += p.vy * dtR; p.vy -= G * dtR; R(ax(p.x), ay(p.y) - 1, 1, 1, p.col);
