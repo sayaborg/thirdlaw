@@ -1,6 +1,6 @@
 // レイノス2 任務 6 の人型の敵 R21（検証 377.1）と砲 R19（377.3）
 const S = require('../src/sim.js'), VS = require('../src/vscene.js'), { play, frame, put } = require('./world.js'); let ng = 0; const say = (ok, t) => { console.log(t + (ok ? '' : '　NG')); if (!ok) ng++; };
-const T = VS.kit.l2t, P = S.PXM, V = P * 60;
+const T = VS.kit.l2t, P = S.gameUnits('l2').px, V = P * 60;
 const r21 = (dx, up = 0) => { const w = play('l2:6', { enter: false }), s = w.st; w.ghost = 1; s.gOn = 1; S.setGravity(S.G0); w.aMag = 0;   /* R21 は要塞の中（重力のある所）。l2_missions.js と同じ */ T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 3; const o = s.d.l2.sp.find(q => q[7] === 'r21'),
   e = T.humMk({ h: o[7], x: w.m.x + dx * P, y: w.m.y + up * P, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e); const mx = w.m.x, step = () => { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; w.m.x = mx; }; for (let i = 0; i < 40; i++) step(); return { w, s, e, q: e.plan, step }; };
 { const { w, e, q, step } = r21(100), to = () => (w.m.x > q.x ? 1 : -1); q.ph = 'walk'; q.t = 60; q.wd = -to(); step(); const back = Math.abs(q.vx); q.ph = 'walk'; q.t = 60; q.wd = to(); step(); const fwd = Math.abs(q.vx); say(back === 0.6875 && fwd === 1.375, 'R21：自機の側へ歩く ' + fwd + '、逆へ歩く ' + back + ' px／f（原作 1.375・0.6875）');
