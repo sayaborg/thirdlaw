@@ -90,6 +90,25 @@ def punch(e, lv, cg, n=22):
         if x - ox > 16 and r > 0: [g.putpixel((x - ox + i, 1 + y - oy + j), (*c, 255)) for i in range(-d, d + 1) for j in range(-d, d + 1) if i * i + j * j <= (d + 0.5) ** 2 and 0 <= x - ox + i < 104 and 0 <= 1 + y - oy + j < 34]
         b = Image.fromarray(render2(P, 3, 0x4000, sel=lambda o: o['pal'] == 0 and o['name'] in (0, 8, 0xC, 0xE)), 'RGBA').crop((ox, oy - 1, ox + 104, oy + 33)); g.alpha_composite(b); fr.append(g)
     strip('vpu%d' % lv, fr[:n])
+def jet(e):
+    """場面 4 のエンジンの噴射の柱（試作 428）。原作は 1 f おきに出して消し、出る f ごとに 4 通りの絵を順に替える。絵は縦 16 px のくり返し。
+    自機をエンジンの右へ運んで画面に柱を入れ、画面から取る（見える柱は幅 77 px で、傷の箱（幅 96）の左の端から 16 px の所に始まる。左の端はまっすぐ切れている。エンジン 2 で実）。粉がかぶる所は、くり返しの中で一番多い色にする。"""
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s4_at_840_216.bin'), 'rb').read()); rd = lambda a: struct.unpack_from('<h', e.ram()[0x7E0000], a)[0]
+    def W(a, v): [e.data.memory.assign(0x7E0000 + a + i, '|u1', v >> 8 * i & 255) for i in (0, 1)]
+    x, y = rd(0x1BC) + rd(0x14EC), rd(0x1BE) + rd(0x14F0); T = []
+    for f in range(96):
+        W(0x14D4, 256); x += max(-3, min(3, 960 - x)); y += max(-3, min(3, 170 - y)); W(0x14EC, x - rd(0x1BC)); W(0x14F0, y - rd(0x1BE)); e.step([])
+        im = np.array(e.em.get_screen())[:, :, :3]
+        if (im > 200).all(2).sum() > 9000: T.append((rd(0x1BC), rd(0x1BE), im))
+    fr = []
+    for cx, cy, im in T[-4:]:
+        g = Image.new('RGBA', (77, 16)); x1 = Counter(int(np.flatnonzero((row == (128, 0, 0)).all(1))[-1]) for row in im[44:150, 1056 - cx:1140 - cx]).most_common(1)[0][0] + 1057 - cx   # 柱の右の端（暗い赤）。送りの値は画面と 1〜2 px ずれることがあるので、絵の端でそろえる
+        for q in range(77):
+            for p in range(16):
+                c = Counter(tuple(int(v) for v in im[r, x1 - 77 + q]) for r in range(44, 210) if (r + cy) % 16 == p).most_common(1)[0][0]
+                if any(c): g.putpixel((q, p), (*c, 255))
+        fr.append(g)
+    strip('v4jet', fr)
 def own(e):
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_k46.bin'), 'rb').read()); cg = parse2(e.save())['cg']; [punch(e, lv, cg) for lv in (1, 2, 3)]
     for lv, v in VUL.items():
@@ -109,4 +128,4 @@ if __name__ == '__main__':
     strip('v3frag', [one(P['st_s3_k46'], v, 4) for v in FIRE for _ in range(8)])   # ステージ3 の天井から落ちる物のかけら（$82:BF04。同じ表を 1 コマ 8 f）
     #  箱の中身（$82:E0FC：語は表 $83:CDD9 と、武器 0x30A6。時計の 4 f ごとに色の組を替える。試作 427）
     [strip('vit' + k, [one(P['st_s3_k46'], v ^ c) for c in (0, 0x200) for _ in range(4)]) for k, v in (('H', 0x3084), ('P', 0x3086), ('W', 0x30A6))]
-    own(e)
+    own(e); jet(e)
