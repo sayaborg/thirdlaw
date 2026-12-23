@@ -2,7 +2,7 @@
 //   node tests/valken_scene7.js
 // 飛ぶ機体は場面の係が「カメラの縦が 240 以上になったあと 192 より上へ戻る」たびに 1 機出す。ミサイルは 1 機 2 発、32 f 漂ってから左へ速め、自機の縦へ寄る。当たると自身の耐久（12）の傷
 const S = require('../src/sim.js'); const VS = require('../src/vscene.js'); const dt = 1 / 240;
-const { play } = require('./world.js'); const VPF = S.gameUnits('v').vpf;
+const { play, put } = require('./world.js'); const VPF = S.gameUnits('v').vpf;
 const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0, aimX: w.m.x + 30, aimY: w.m.y }, dt); VS.step(w, dt); if (each) each(); } };   // 原作の 1 フレーム
 // 1. 出る拍子と飛ぶ機体・ミサイルの動き（無敵）
 { const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; const log = []; let fly = null, mis = null, misX = 0, f0 = 0, armF = -1, outF = -1; const mv = [];
@@ -100,3 +100,10 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   const T = [[161, 128, 0.25], [257, 192, -0.875], [289, null, 0], [385, 64, 0.25], [513, 160, -0.25], [641, 64, 0.125], [897, 128, 0.1875], [961, 176, -0.875]];
   const ok = got.length === 8 && T.every((r, i) => got[i][0] === r[0] && (r[1] === null || Math.abs(got[i][1] - r[1]) <= 1) && got[i][2] === r[2] && Math.abs(got[i][3] - 286) <= 4);
   console.log((ok ? 'ok  ' : 'NG  ') + '時間の表：' + got.map(g => g[0] + ' f（縦 ' + g[1] + '・' + g[2] + '）').join('、')); }
+// 中ボス 0x30 の腕の砲（$82:B4E9・$84:AF7B。試作 469）：下半分にだけ向き、自機が縦か横に 255 px より遠いと撃たない。近ければ数え 64・96 に 1 発ずつ、速さ 3
+{ const run = (dx, dy) => { const w = play('v:7'), s = w.st, m = w.m; w.ghost = true; for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o; const got = [];
+    for (let f = 0; f < 900; f++) { const e = s.boss, em = e && e.w && e.w.m; put(w, em ? em.x + dx * S.PXM : s.X(o.x + 5), em ? em.y + dy * S.PXM : s.Y(o.y)); m.hp = m.hpMax; frame(w);
+      for (const q of w.shots) if (!q.own && q.art === 'v7boss' && !q.seen) { q.seen = 1; const v = S.gameUnits('v').vpf; got.push([e.age & 127, q.vx / v, q.vy / v]); } } return got; };
+  const near = run(-120, -40), up = run(-60, 120), far = run(-300, 0), sp = near.every(q => Math.abs(Math.hypot(q[1], q[2]) - 3) < 0.05);
+  const ok = near.length >= 6 && near.every(q => [64, 96].includes(q[0])) && sp && up.length > 0 && up.every(q => q[2] <= 1e-6) && far.length === 0;
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 7 の中ボスの腕の砲：近い時 ' + near.length + ' 発（数え ' + [...new Set(near.map(q => q[0]))].join('・') + '、速さ 3 ' + sp + '）、自機が上の時 ' + up.length + ' 発・上へ出た ' + up.filter(q => q[2] > 1e-6).length + '、300 px 離れると ' + far.length + ' 発'); if (!ok) process.exitCode = 1; }
