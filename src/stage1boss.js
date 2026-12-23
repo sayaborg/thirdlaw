@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：世界の原点は始めの位置（src/stage1.js の S1MAP.at）。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { needHp, hpOf, seOut, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
+  const A = node ? require('./sim.js') : { needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
@@ -25,7 +25,7 @@ const S1B = (function () {
   //    乱数の桁上がり（検証 150.2：範囲は ＋1 まで）はほかの所と同じく入れていない【推定】。$01FE の間は待つ決まりは入れていない：〔試作 334〕$01FE は「面を終える数え」（検証 284。プ＋実）で、試作は面の終わりを進行の係（クリア）で扱う。
   //    原作は本体が尽きても数えが立つまで（実で 540 f あまり）砲台の待ちが続き、戻ってから上へ去る（画面の外に残る）。試作は本体が無くなるとすぐ消す。見た目に出ない差なので今のまま【案】
   const GUN = { scr: [5376, 396], x: [64, 192], y: [64, 127], y0: 128, pick: 0x5F, cyc: 240, up: 3, fall: -128, back: -32, wait: [160, 63], hp: 72,
-    a0: 0x80, turn: 1, r: [56, 23, 16], v: 2.5, dmg: 14 };
+    a0: 0x80, turn: 1, r: [56, 23, 16], v: 5, dmg: 14 };
   // 付属物（処理 $82:AB87、ひな形 $83:993A。検証 347.3。プ＋実。試作 371）：本体の下に重なる部分。縦は本体の 32〜64 px 下を 256 f で往復する（全体の時計の 4 f ごとに 1 px）。受けた傷は本体へ渡す（sim.js の欄 pass。設計の見直し 71）。
   //  本体の耐久が 1 回尽きると外れる：上へ v px/f で出て重さ g px/f² で落ち、下がりながら箱の下の端（low）が地形に触れたら爆発して消える。速さと重さは空の時間の速さ κ（sim.js の airK。決定 A）を掛ける
   const BODY = [-48, 96, -64, 96], POD = { box: [-32, 64, -32, 80], mid: 64, v: 2, g: 0x0CAA / 65536, low: 48 };
@@ -65,8 +65,7 @@ const S1B = (function () {
         if (gone) g.ty -= Q.up;
         else {
           g.a8 = VM.aim8(g.a8, (m.x - g.x) / PX, (m.y - g.y) / PX, Q.turn);   // 砲の向き（0 が上・64 が右）を自機の向き（32 方向）へ
-          if (g.c >= Q.cyc) { g.c = 0; const [px, py] = VM.e7d3(g.a8, g.r + Q.r[2]), [vx, vy] = VM.e7d3(g.a8, Q.v);   // 画面の差（y は下が正）
-            A.foeShot(w, g.x + px * PX, g.y - py * PX, vx, -vy, Q.dmg, { art: 'shotShell', se: '4e' }); g.r = Math.max(0, g.r - Q.r[1]); }
+          if (g.c >= Q.cyc) { g.c = 0; A.vGunAt(w, g.x, g.y, g.a8, g.r + Q.r[2], Q.v, Q.dmg, { art: 'shotShell', se: '4e' }); g.r = Math.max(0, g.r - Q.r[1]); }
           else if ((g.c & Q.pick) === 0) g.ty = Q.scr[1] + Q.y[0] + (Math.floor(A.rnd(s) * 256) & Q.y[1]);
           g.r = Math.min(Q.r[0], g.r + 1); g.c++;
         }
