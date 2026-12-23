@@ -18,5 +18,5 @@ const go = (w, n, f) => { for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: 
 { // 火の付いた破片：8 回に 1 回。20 f の間 4 f ごとに爆発を残す
   const { w, m } = mk(); let n = 0; for (let i = 0; i < 4000; i++) { w.blasts.length = 0; S.blastAdd(w, 'lyd', 0, 0); if (w.blasts.some(b => b.B.drop)) n++; } w.blasts.length = 0; S.blastAdd(w, 'ember', m.x + 300 * PX, m.y + 60 * PX); w.blasts[0].vx = 2; const all = new Set(); go(w, 30, () => w.blasts.forEach(b => b.B.drop || all.add(b))); say(Math.abs(n / 4000 - 1 / 8) < 0.02 && all.size === 5, '火の付いた破片：' + (n / 40).toFixed(1) + '%（原作 12.5%）、残した爆発 ' + all.size + ' つ（原作 5）'); }
 { // ヴァルケンとレイノス2 では絵だけ
-  const r = ['v', 'l2'].map(g => { const { w } = mk(); S.setGame(w, g); const e = foe(w, w.m.x, w.m.y, { hp: 0 }); S.felled(w, e); return w.blasts.length; }); say(r.join() === '0,0', 'ヴァルケン・レイノス2 の倒した敵の爆発は絵だけ：傷の爆発 ' + r.join('・')); }
+  const r = ['v', 'l2'].map(g => { const { w } = mk(); S.setGame(w, g); const e = foe(w, w.m.x, w.m.y, { hp: 0 }); S.felled(w, e); return w.blasts.length + ':' + w.blasts.filter(b => b.B.every).length; }); say(r.join() === '1:0,1:0', 'ヴァルケン・レイノス2 の倒した敵の爆発は絵だけ（組の数:そのうち傷のある物）：' + r.join('・')); }
 console.log(bad ? 'NG' : 'ok');
