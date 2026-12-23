@@ -51,6 +51,8 @@ if __name__ == '__main__':
         fr = [frame(*C[st], *(q or [shape]), v, f, H) for v, f, *q in words for _ in range(hold)]; im = Image.new('RGBA', (H * len(fr), H))
         for i, f in enumerate(fr): im.paste(f, (H * i, 0))
         im.save(os.path.join(out, name + '.png'))
+    #  SHIELD を付けた自機の板（$2426：形 $2C・絵 $83DC。右向きは左右を返す。試作 557）
+    im = frame(*C[S2], 0x2C, 0x83DC, 1, 48); im.crop(im.getbbox()).save(os.path.join(ROOT, 'sprites', 'leynos', 'player_shield.png'))
     #  自機の噴射の光 $1B92（$804D & 2 で 2 f ごとに替わる 2 枚。体の後ろの下。試作 542）：炎の付け根（絵の左上から (8, 8)）をコマのまん中に置く（描く側が噴射口に合わせて、炎の向きへ回す）
     im = Image.new('RGBA', (48 * 4, 48))
     for i, v in enumerate((0x83DF, 0x83DF, 0x83E8, 0x83E8)): im.paste(frame(*C[S2], 0x2A, v, 0, 32), (48 * i + 16, 16))

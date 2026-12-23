@@ -10,6 +10,10 @@ L = J['leg']
 body = Image.open('assets/original/sprites/leynos/player_stand_body.png').convert('RGBA')
 art = json.load(open('assets/original/art.json'))
 torso = Image.new('RGBA', body.size, (0, 0, 0, 0)); torso.paste(body.crop((0, 0, body.width, J['torso']['bottom'] + 1)), (0, 0)); art['lytorso'] = uri(torso)
+arm = Image.open('assets/original/sprites/leynos/player_stand_arm.png').convert('RGBA')   # 銃を持つ手前の腕（水平に構えた 1 枚。体の絵と同じ枠）。青い上腕と、肘から先＋銃に分ける
+for n, up in (('A', True), ('B', False)):
+    im = Image.new('RGBA', arm.size, (0, 0, 0, 0)); [im.putpixel((x, y), arm.getpixel((x, y))) for x in range(32) for y in range(32) if (x <= 18 and y <= 13 if up else y >= 13 or x > 18)]; art['lyarm' + n] = uri(im)
+art['lywear'] = uri(Image.open('assets/original/sprites/leynos/player_shield.png').convert('RGBA'))   # SHIELD の板（romtools/leynos_shots.py）
 for sfx, k in (('n', 1.0), ('f', 0.6)):   # 奥の脚は暗くする
     for n, im in zip(('thigh', 'shin', 'foot'), cut_leg(body, L)): art['ly' + n + sfx] = uri(Image.merge('RGBA', [c.point(lambda v: int(v * k)) for c in im.split()[:3]] + [im.split()[3]]))
 json.dump(art, open('assets/original/art.json', 'w'))

@@ -764,7 +764,7 @@ function lwBoom(id) { return 16 * Math.cbrt(LWPN.pw[id] / 5); }
 // レイノスの装備：枠に入れた品の番号の並び（0 は空き）。15 SHIELD・16 ARMOR は撃つ武器でなく、耐久の品（解析 02。プ）：耐久の上限 ＝（16 ＋ 4 × ARMOR の数）× （SHIELD があれば 2）、SHIELD は自然回復も 2 倍。弾を防ぐ働きは無い
 //  重さ【案】：耐久 1 につき機体の重さの 1/128。枠を全部装甲にして武器を 1 つだけ持つ時（耐久 64）でも、主噴射で浮いていられる限り（1.5 ÷ 1.375 ＝ 1.09 G）から決めた
 const LARMOR = { shield: 15, armor: 16, base: 16, add: 4, mul: 2, heal: 2, mass: 1 / 128 };
-function leynosFit(gear) { const Q = LARMOR, sh = gear.includes(Q.shield), hp = (Q.base + Q.add * gear.filter(v => v === Q.armor).length) * (sh ? Q.mul : 1); return { hp: hp / Q.base, heal: sh ? Q.heal : 1, load: 1 + (hp - Q.base) * Q.mass }; }
+function leynosFit(gear) { const Q = LARMOR, sh = gear.includes(Q.shield), hp = (Q.base + Q.add * gear.filter(v => v === Q.armor).length) * (sh ? Q.mul : 1); return { plate: sh, hp: hp / Q.base, heal: sh ? Q.heal : 1, load: 1 + (hp - Q.base) * Q.mass }; }
 function leynosArms(gear = [1, 3, 13]) { return { kit: 'l', slots: gear.filter(v => LWPN.name[v]), fit: leynosFit(gear), cur: 0, use: 0, cd: 0, n: LWPN.n.slice(), rel: 0, pf: false }; }   // 始めに選べる品（得点 0 で持つ物。表 $14188）
 // ── レイノス2 の武器（解析 42。任務 1 の始めの装備を原作で撃って測った）。威力は距離（近い・中・遠い）ごと、表の威力から式で出す（解析 43）──
 // レイノス2 の自機の武器（解析 42・43）。pw：敵（装甲 0、種類 0 の弾）への傷 近・中・遠。傷 ＝ 四捨五入((表の威力 × 700 − 20000) ÷ 10000)（プ：$06033088、実：MG-120 で 82・33・12、MSL.45-A で 348）。
