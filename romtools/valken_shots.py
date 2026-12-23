@@ -13,7 +13,9 @@ from snesgfx import parse2, tile4, rgb555, obj_list, render2
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original')
 X = lambda v: (v, v ^ 0x4000)   # 毎 f 左右を返す（ふつうの弾の処理 $82:A550・A535・A54B）
 Y = lambda v: (v, v ^ 0x8000)   # 毎 f 上下を返す（$82:CBA3・A594）
+DARK = {}
 SHOTS = {
+    'v0scrap': ('st_s0_open', (0x39EE, 0x39E8, 0x39EA, 0x39EC, 0x79EE, 0x79E8, 0x79CC, 0x79CA), 1),   # ステージ1 の始まりの、突き破った壁の切れはし（$83:91E1）
     # 画面を下から上へ流れる火の粉（$82:C932。語の表 $83:B199・C089・C093。試作 520）：場面 4 と場面 5
     'v04ember': ('st_s4_at_1304_920', (0x3D8E, 0x3DCE, 0x3DEE, 0x3DCE), 1), 'v05emberA': ('st_s5_play', (0x2DC0, 0x2DC2, 0x2DA6, 0x2D86), 1), 'v05emberB': ('st_s5_play', (0x2DE8, 0x2DC8, 0x2DEA, 0x2DCA), 1),
     # 弾の尾（$83:9D02・9D14 の表 9D32・9D42。語 1 つ 2 f）と、隔壁の火花（$83:AA46 の表 AA58。語 1 つ 4 f）。検証 504.2・505.3、試作 553
@@ -349,12 +351,13 @@ if __name__ == '__main__':
     e = Emu('v'); out = os.path.join(ROOT, 'sprites', 'shots'); os.makedirs(out, exist_ok=True); P = {}
     for name, (st, words, hold) in SHOTS.items():
         if st not in P: e.load(open(os.path.join(ROOT, 'romdata', 'states', st + '.bin'), 'rb').read()); P[st] = parse2(e.save())
-        while not any(P[st]['cg'][129:]): e.step(); P[st] = parse2(e.save())   # 暗くしてある状態（場面 8）は、明るくなるまで進める
+        while not any(P[st]['cg'][129:]) or st in DARK and P[st]['cg'] != DARK[st]: DARK[st] = P[st]['cg']; [e.step() for _ in range(8)]; P[st] = parse2(e.save())   # 暗くしてある状態（場面 0・8）は、明るくなりきるまで（8 f で色が変わらなくなるまで）進める
         strip(name, [one(P[st], v ^ (0x4000 if name in RIGHT else 0)) for v in words for _ in range(hold)])
     snow = []   # 場面 9 の雪しぶき（$83:B480・B492 の表 B4C8。1 組 2 f）：下の端がコマの下の端に来る
     for t in ((0x2BA6, 0x2BA4), (0x2BA2, 0x2BA0), (0x2BA6, 0x2BA4), (0x2BAA, 0x2BA8), (0x2BAC,), (0x2BAE,)):
         g = Image.new('RGBA', (32, 32)); [g.paste(one(P['st_sc09_late'], v), (8, 16 - 16 * i)) for i, v in enumerate(t)]; snow.append(g)
-    strip('v9snow', snow); strip('v10dirtC', [one(P['st_sc10_mid'], 0x2DC8, 4)])
+    strip('v9snow', snow); strip('v9snowup', [snow[i] for i in (5, 4, 4, 3, 3, 2, 2, 1, 1, 2, 2, 3, 3, 4, 4, 5)])   # 最後の敵が跳び上がって出る時の雪（$83:B4B6 の表 B4E2）
+    strip('v10dirtC', [one(P['st_sc10_mid'], 0x2DC8, 4)])
     strip('v3frag', [one(P['st_s3_k46'], v, 4) for v in FIRE for _ in range(8)])   # ステージ3 の天井から落ちる物のかけら（$82:BF04。同じ表を 1 コマ 8 f）
     #  人（16×16 px、語 1 つずつ 1 コマ。検証 393 章、試作 432）：歩兵 4A（副番号 0・2）と 62 は、組の ＋20 の歩く表と ＋22 の撃つ表（$83:AC4F・AC57、AC61・AC69、C2CC・C2DC）。
     #   歩く人 48（副番号 0・2・4）は始めの語 $83:AB3B と台本 $83:AB45・AB7B・AB97 の語、吹き飛ぶ人（副番号 8）は 2B20 と 2B28。場面 10 の機雷は語 2DEC、うさぎ（種類 5A）は座った 2DE0 と跳んだ 2DE2。場面 7 の発射場から逃げる人は表 $83:9608 の語
