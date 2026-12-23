@@ -12,7 +12,7 @@ function census(id, [side0, stay]) { const w = play(id, { enter: false });
   const name = e => id + ' ' + e.type + (e.k7 != null ? ':' + (+e.k7).toString(16) : e.k != null && e.k !== e.type ? ':' + (typeof e.k === 'number' ? e.k.toString(16) : e.k) : '') + (e.kind && e.kind !== e.type ? ':' + e.kind : '') + (e.h ? ':' + e.h : '') + (e.ally ? '(味方)' : '');
   for (; f < N; f++) { w.m.hp = 1e9; const E = w.enemies.filter(e => isFinite(e.x));
     for (const e of E) { if (!st.has(e)) st.set(e, { n: name(e), done: 0 }); }
-    if (tgt && (tgt.hp <= 0 || !w.enemies.includes(tgt) || f - t0 > stay)) { const q = st.get(tgt); if (q) q.done = 1; if (!tgt.ally && !tgt.inv && tgt.hp > 0) tgt.hp = 0; tgt = null; }
+    if (tgt && (tgt.hp <= 0 || !w.enemies.includes(tgt) || f - t0 > stay)) { const q = st.get(tgt); if (q) q.done = 1; if (!tgt.ally && !tgt.inv && !A.isAfar(tgt) && tgt.hp > 0) tgt.hp = 0; tgt = null; }
     if (!tgt) { const L = E.filter(e => e.hp > 0 && !st.get(e).done && Math.abs(e.x - w.m.x) < RG * PX).sort((a, b) => Math.abs(a.x - w.m.x) - Math.abs(b.x - w.m.x)); if (L[0]) { tgt = L[0]; t0 = f; side = -side; } }
     const gx = tgt ? tgt.x + (((f - t0) / 210 | 0) % 2 ? side : -side) * 90 * PX : w.m.x + 200 * PX, gy = tgt ? tgt.y : w.m.y, dx = A.clamp(gx - w.m.x, -SP * PX, SP * PX), dy = A.clamp(gy - w.m.y, -SP * PX, SP * PX);
     put(w, w.m.x + dx, w.m.y + dy); w.m.vx = 0; w.m.vy = 0;
