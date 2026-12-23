@@ -77,7 +77,7 @@ for k in json.load(open(d + 'obj/pos.json')): art['vx_l2_' + k] = png('obj/' + k
 # 狙う向きに銃と腕が回り、脚が動く機体（romtools/leynos2_split_art.py）：部品と姿の絵 <名前><部品>。1 枚の絵 vx_l2_<任務>_<種類>（倒れた機体が使う）は、銃を前へ向けて立った姿に重ねる
 AS = {'r2': [(4, 'r2')], 'd1': [(3, 'r14')], 'd2': [(3, 'r2')], 'r14': [(5, 'r14'), (6, 'r14')], 'r14w': [(5, 'r14w'), (6, 'r14w')]}   # 名前と、使う任務・種類。ここに無い名前は、同じ名前の種類が出る任務の全部
 for k, at in json.load(open(d + 'obj/split.json')).items():
-    C = 100; im = Image.new('RGBA', (2 * C, 2 * C)); P = [f[len(k):-4] for f in sorted(os.listdir(d + 'obj')) if re.fullmatch(k + r'(body|low|arm2?|[fn][abl]|up|dn|hov|go|br|f\d)\.png', f)]; free = 'fa' not in P
+    C = 100; im = Image.new('RGBA', (2 * C, 2 * C)); P = [f[len(k):-4] for f in sorted(os.listdir(d + 'obj')) if re.fullmatch(k + r'(body|low|arm2?|[fn][abl]|up|dn|hov|go|br|f[\du])\.png', f)]; free = 'fa' not in P
     for p in P: art['vx_l2_' + k + p] = png('obj/' + k + p); n += 1
     for p in (['arm', 'body'] if k == 'r5' else ['arm2', 'fa', 'body', 'na', 'arm']):   # 奥から。戦車の砲身は車体の奥
         if p in P: q = Image.open(d + 'obj/' + k + p + '.png').convert('RGBA'); x, y = at[p == 'arm2'] if p[:3] == 'arm' else (0, 0); im.alpha_composite(q, (C + x - q.width // 2, C + y - q.height // 2))

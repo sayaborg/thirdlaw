@@ -400,13 +400,16 @@ const ART = /*ART*/;
   function bgVS() { const k0 = 'vs' + String(w.st.n).padStart(2, '0'), kz = k0 + 'z' + w.st.zk, key = w.st.zk && (IMG[kz] || IMG[kz + 't']) ? kz : k0, im = IMG[key], L = w.st.camL, T = w.st.camT; backdrop(L, T);
       mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => {
       // 絵の名前：レイノス2 の区域を読みこんだあと（s.zk）はその区域の絵 vs<場面>z<区域>（無ければ地形が同じなので前の絵。検証 75 章。試作 258）
-      const R = w.st.d.run, lay = R ? [key, 'run_' + key + '_' + Math.floor(clockOf(w) / R.every) % R.n] : [key];   // 場面の表の欄 run：地図の絵の上に重ねる、くり返すコマ（場面 10 の滝）
+      const R = w.st.d.run, lay = R ? [key, 'run_' + key + '_' + Math.floor(clockOf(w) / R.every) % R.n] : [key], lamps = (w.st.d.lamps || {})[key] || [];   // 場面の表の欄 run：地図の絵の上に重ねる、くり返すコマ（場面 10 の滝）
       if (im && im.width) { for (const key of lay) if (pic(key)) for (const [a, b, o, , d = 0] of w.st.segs) { const x0 = Math.max(o, X0), x1 = Math.min(o + b - a, X1); if (x1 > x0) for (const [r, y, h] of FLD.bands(w.st, Y0, Y1)) c.drawImage(pic(key), x0 - o + a, r - d, x1 - x0, h, x0 - X0, y - Y0, x1 - x0, h); } }   // 地図の並べ方（vscene.js の s.layout）の区切りごとに描く
       // 大きい地図（レイノス2 の任務 6 など）：1024 px 四方に分けた絵（名前の後ろに t横_縦）。絵の無い所（空）は入っていない
       else if (IMG[key + 't']) { const k = key + 't'; for (let ty = Math.floor(Y0 / 1024); ty * 1024 < Y1; ty++) for (let tx = Math.floor(X0 / 1024); tx * 1024 < X1; tx++) { const ti = pic(k + tx + '_' + ty); if (ti && ti.width) c.drawImage(ti, tx * 1024 - X0, ty * 1024 - Y0); } }
       else if (pic === picOf && (w.st.d.l2 || w.st.d.fill)) for (const r of w.st.cur) { if (r[2] < X0 || r[0] > X1) continue; const fill = (x, y, ww, h, col) => { c.fillStyle = col; c.fillRect(x - X0, y - Y0, ww, h); };   // 地図の絵がない場面（レイノス2）：当たりをそのまま塗る（仮の絵）
         if (r.length > 5) { for (let x = Math.max(r[0], X0); x < Math.min(r[2], X1); x += 2) { const k = (x - r[0]) / (r[2] - r[0]), y = r[5] + (r[6] - r[5]) * k, y1 = r.length > 7 ? r[7] + (r[8] - r[7]) * k : r[3]; fill(x, y, 2, y1 - y, '#3d4650'); } }
-        else if (r[3] > Y0 && r[1] < Y1) fill(r[0], r[1], r[2] - r[0], r[3] - r[1], r[4] ? '#6a7480' : '#3d4650'); } });
+        else if (r[3] > Y0 && r[1] < Y1) fill(r[0], r[1], r[2] - r[0], r[3] - r[1], r[4] ? '#6a7480' : '#3d4650'); }
+      // 場面の表の欄 lamps：地図の絵の中で、色だけが決まった拍子で替わる所 { cyc [[色, 続く f]…]（1 周り）, at [[左, 上, 幅, 高さ]…]（地図の px） }（レイノス2 の点滅する灯り。romtools/leynos2_lamps.py。実）
+      if (pic === picOf) for (const { cyc, at } of lamps) { let f = clockOf(w) % cyc.reduce((n, q) => n + q[1], 0), i = 0; while (f >= cyc[i][1]) f -= cyc[i++][1]; c.fillStyle = cyc[i][0];
+        for (const [a, b, o, , d = 0] of w.st.segs) for (const [x, y, ww, h] of at) if (x >= a && x < b && x - a + o < X1 && x - a + o + ww > X0 && y + d < Y1 && y + d + h > Y0) c.fillRect(x - a + o - X0, y + d - Y0, ww, h); } });
       // 場面 4 のエンジン（試作 428）：4 通りの絵を 2 f ごとに替える。原作は 1 f おきに出して消す。画面全体に近い白の点滅は目にきついので、その平均の濃さ（半分）で出し続ける【案】
       for (const e of w.st.eng || []) if (!e.gone) { const c = e.q.col; jetPut({ pic: 'v4jet', n: 4, fr: Math.floor(clockOf(w) / 2) % 4, left: c[0] + 16, top: c[1], end: e.q.top }, L, T, 0.5); }
       if (w.st.jet) jetPut({ ...w.st.jet, flow: w.st.jet.flow * clockOf(w) }, L, T); }
@@ -633,9 +636,9 @@ const ART = /*ART*/;
     const turn2 = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)], armAng = v => (v || 0) * Math.PI / 512;
     const armed = (k, back) => en => { const body = [k + 'body', 0, 0, 0], gun = [k + 'arm', ...ARMED[k][0], armAng(en.arm)]; return back ? [gun, body] : [body, gun]; };   // back：銃は体の奥（戦車だけ）
     // 人型の機体（検証 488。絵の組は実）：地面では、胴を物理の体の位置と傾きに、脚を物理の足に置く（足が胴の真下より後ろなら、後ろへ引いた絵。足の裏は床に平らなまま、上は胴の傾きに沿って斜めにずらす【案】：原作の胴は傾かない）。宙では、胴と脚の 1 枚を体の傾きで回す。
-    //  宙の絵は動きから選ぶ（検証 488・489.2・489.3）：q は v 前への速さ（px／f）・up 上への速さ（px／f）・fall 落ちているか。two：脚が 2 枚の機体、three：腰と脚が 3 枚の機体（滑る・しゃがむ間は前かがみの胴 low と脚 l）、fly6：飛ぶ R14
+    //  宙の絵は動きから選ぶ（検証 488・489.2・489.3・490.1）：q は v 前への速さ（px／f）・up 上への速さ（px／f）・fall 落ちているか。two：脚が 2 枚の機体、three：腰と脚が 3 枚の機体（滑る・しゃがむ間は前かがみの胴 low と脚 l）、five：前と後ろが 1・2 px／f で分かれる 5 つ（浮く R9、飛ぶ R14。R14 は横にほぼ止まって上へ進む時だけ別の fu）
     const FALL = 1.3;   // 落ちる速さがこれ（m/s）を超えたら落ちる姿【案】：1 G で 8 f 落ちた速さ（原作は落ちる段に入って 6〜10 f）
-    const two = { air: q => q.fall ? 'dn' : 'up' }, three = { low: 1, b: 1, air: q => q.fall || q.v <= -1 ? 'br' : q.v < 1 ? 'hov' : 'go' }, fly6 = { air: q => 'f' + (q.v < -2 ? 0 : q.v <= -1 ? 1 : q.v < 1 ? (q.up > 1 ? 3 : 2) : q.v <= 2 ? 4 : 5) };
+    const two = { air: q => q.fall ? 'dn' : 'up' }, three = { low: 1, b: 1, air: q => q.fall || q.v <= -1 ? 'br' : q.v < 1 ? 'hov' : 'go' }, five = u => ({ air: q => q.fall ? 'dn' : u && Math.abs(q.v) < 1 && q.up > 1 ? 'fu' : 'f' + [-2, -1].reduce((n, b) => n - (q.v <= b), 2 + (q.v >= 1) + (q.v >= 2)) });
     const human = (k, F, still, Fly = F) => en => { const m = en.w && en.w.m, f = en.face < 0 ? -1 : 1, fy = footY(en); let L, a = 0, b = [0, 0];
       if (m) { const S = (m.P.hStand - m.P.hip[1]) / PX, u = PX * 60, on = m.feet.some(q => q.st === 'ST' || q.st === 'RL'); a = -m.th * f; const [sx, sy] = turn2(0, S, a); b = [(m.x - en.x) / PX * f + sx, (fy - m.y) / PX + sy];
         if (on) { const low = F.low && (m.feet.some(q => q.st === 'RL') || S - (m.y - footAt(m)) / PX > 3), hx = (m.x - en.x) / PX * f, leg = (c, q) => { const x = (q.x - en.x) / PX * f; return [k + c + (low ? 'l' : F.b && x < hx - 2 ? 'b' : 'a'), x, (fy - q.y) / PX, 0, 0, Math.sin(a)]; }, ord = m.facing > 0 ? [1, 0] : [0, 1];
@@ -645,16 +648,16 @@ const ART = /*ART*/;
       else L = [[k + 'fa', 0, 0, 0], [k + 'body', 0, 0, 0], [k + 'na', 0, 0, 0]];
       const arm = (i, v) => { const [x, y] = turn2(...ARMED[k][i], a); return [k + 'arm' + (i ? 2 : ''), b[0] + x, b[1] + y, still ? a : armAng(v)]; };
       return [...(ARMED[k][1] ? [arm(1, en.armM)] : []), ...L, arm(0, en.arm)]; };
-    // 任務 7 の QZ：砲（部品 104〜112 ＝ 4〜12）が自機の方へ回る。壊れると X の絵に替わり、その時の角のまま（romtools/leynos2_qz_art.py。実）
-    const qzPic = en => { const at = L => L.map(i => en.parts[i]).filter(Boolean).map(p => [p.qg.pic + (p.hp > 0 ? p.fr || '' : 'X'), ...p.qo, (p.arm || 0) * Math.PI / 512, p.qg.face < 0]); return [...at([11, 12]), ['qzBody', 0, 0, 0], ...at([10]), ['qzFront', 0, 0, 0], ...at([4, 5, 6, 7, 8, 9])]; };
+    // 任務 7 の QZ：砲（部品 104〜112 ＝ 4〜12）が自機の方へ回る。壊れると X の絵に替わり、その時の角のまま。X の絵の無い物（誘導弾の部品 101〜103 と、本体 2 つ目 qzCore2）は消える（romtools/leynos2_qz_art.py。検証 491.1。実）
+    const qzPic = en => { const at = L => L.map(i => en.parts[i]).filter(Boolean).map(p => [p.qg.pic + (p.hp > 0 ? p.fr || '' : 'X'), ...p.qo, p.qg.still ? 0 : (p.arm || 0) * Math.PI / 512, p.qg.face < 0]); return [...at([11, 12]), ['qzBody', 0, 0, 0], ...at([10]), ['qzFront', 0, 0, 0], ...at([1, 2, 3, 4, 5, 6, 7, 8, 9])]; };
     const LAYERS = { l2_1_r5: armed('r5', 1), l2_2_r6: armed('r6'), l2_4_r6: armed('r6'),
-      l2_7_r23: en => qzPic(en), l2_7_r23c: en => qzPic(en).map(([n, x, y, ...o]) => [n, x - en.qo[0], y - en.qo[1], ...o]),   // 任務 7 の QZ。r23c は芯が持つ絵（本体が倒れたあと、こわれて沈む間）
+      l2_7_r23: en => [['qzCore2', 0, 0, 0], ...qzPic(en)], l2_7_r23c: en => qzPic(en).map(([n, x, y, ...o]) => [n, x - en.qo[0], y - en.qo[1], ...o]),   // 任務 7 の QZ。r23c は芯が持つ絵（本体が倒れたあと、こわれて沈む間）
       l2_6_r19: en => [['r19g' + en.par, 0, 0, (en.arm || 0) * Math.PI / 512], ...(en.par < 4 ? [['r19base', 0, 0, 0]] : [])],   // 任務 6 の止まった砲：砲身だけが回る。添え値 0〜3 は手前に半円の台、4 は小さい砲だけ（検証 483.1）
       l2_5_r16: r16pic(5), l2_6_r16: r16pic(6), l2_5_r16b: r16arm(5), l2_6_r16b: r16arm(6), l2_2_gate: en => [['gateGun', -VS.kit.l2t.R5.gate.at[0], VS.kit.l2t.R5.gate.at[1], (en.arm || 0) * Math.PI / 512], ['gateBody', 0, 0, 0]],   // 任務 2 の門：左に固定。砲身だけが回る
       l2_hov: en => en.arms.map((u, i) => ['d4hov', en.side[i], 0, u * Math.PI / 512]),   // 試合の 4 人目の頭の上に浮く砲：左右の 2 つが別々に回る
       l2_rock: en => rockPic(en.sz, 0, 0, en.x / PX / VS.kit.ROCK[en.sz][0] % (2 * Math.PI)), l2_1_r11: en => { const [head, gat, tail, rack] = en.parts || [], at = (n, p, k) => { const nm = n + (p && p.hp > 0 && !p.pass ? p.fr || '' : 'X'); return p && LAYAT[nm] ? [[nm, p.qo[0], p.qo[1], k * (p.arm || 0) * Math.PI / 512]] : []; };   // 部品の絵は「名前＋コマ」、壊れたあとは「名前＋X」（X の無い頭の砲は消える）
       return [['r11a', 0, 0, 0], ...at('r11head', head, 1), ...at('r11tail', tail, -1), ['r11b', 0, 0, 0], ...at('r11gat', gat, 1), ...at('r11rack', rack && { ...rack, qo: [0, 0], arm: 0 }, 1), ['r11c', 0, 0, 0]]; } };   // 任務 1 の最後の敵：尾の砲の絵は左向き（後ろ向き）なので、角の符号を返す
-    for (const [k, F, vs, still, Fly] of [['r1', two, '1_r1 2_r1 4_r1'], ['r1b', two, '1_r1b 2_r1b 4_r1b', 1], ['r2', two, '4_r2'], ['r9', two, '2_r9 3_r9'], ['r14', two, '5_r14 6_r14', 0, fly6], ['r14w', two, '5_r14w 6_r14w', 0, fly6], ['r21', three, '5_r21 6_r21'], ['r25', three, '5_r25 6_r25'], ['r26', three, '1_r26 2_r26 4_r26'], ['r32', three, '6_r32'],
+    for (const [k, F, vs, still, Fly] of [['r1', two, '1_r1 2_r1 4_r1'], ['r1b', two, '1_r1b 2_r1b 4_r1b', 1], ['r2', two, '4_r2'], ['r9', five(), '2_r9 3_r9'], ['r14', two, '5_r14 6_r14', 0, five(1)], ['r14w', two, '5_r14w 6_r14w', 0, five(1)], ['r21', three, '5_r21 6_r21'], ['r25', three, '5_r25 6_r25'], ['r26', three, '1_r26 2_r26 4_r26'], ['r32', three, '6_r32'],
       ['d1', two, '3_r14', 1], ['d2', two, '3_r2'], ['d4', three, '3_d4'], ['d5', three, '3_d5']]) for (const v of vs.split(' ')) LAYERS['l2_' + v] = human(k, F, still, Fly);   // still：腕が回らない
     const footY = en => { const c = en.cen && PSETS[en.pset]; return c ? en.y - (c.hStand - c.hip[1]) : en.y; };   // cen の機体（位置は胴の中心）は、立った時の足もとに合わせて描く
     const layers = (en, ls) => { g.save(); g.translate(Math.round(ax(en.x)) * Z, Math.round(ay(footY(en))) * Z); g.scale(en.face < 0 ? -Z : Z, Z); for (const [n, x, y, a, back, lean] of ls) { const im = IMG['vx_l2_' + n]; if (!im || !im.width) continue; const at = LAYAT[n] || [-im.width / 2, -im.height / 2]; g.save(); g.translate(x, y); if (back) g.scale(-1, 1); g.rotate(a); if (lean) g.transform(1, 0, -lean, 1, 0, 0); g.drawImage(im, ...at); g.restore(); } g.restore(); };
