@@ -118,7 +118,7 @@ const L1 = (function () {
     const e = Object.assign({ type: kind, pset: kind, ly: 1, ext: true, ally: 1, under: 16, t: 0, pt: 0, pd: 0, wallJ: 1, pilot }, ALLY[kind], opt);
     e.x = s.X(s.camL + sx); e.y = s.Y(s.camT + sy) - e.cy; w.enemies.push(e); return e; }
   // 重力で落ちる弾（原作 $6FE4・$6E80 など）：原作の速さ（px／フレーム、上が正）を、今の重力で同じ形の放物線になるように直して撃つ
-  function lob(w, x, y, vx, vy, dmg, bl, art = 'lgl') { const k = Math.sqrt(Math.max(1e-6, A.getG() / (PX * 3600)) / G_ORIG); A.foeShot(w, x, y, vx * k, vy * k, dmg, { life: 12, grav: 1, bl, art, se: '04' }); }   // 音 04：山なりの弾を出す処理 $E300・$E908・$6768 がどれも頼む（プ。試作 454）。bl：当たったあとの爆発（sim.js の BLASTS。検証 323.1）
+  function lob(w, x, y, vx, vy, dmg, bl, art = 'lgl') { const k = Math.sqrt(Math.max(1e-6, A.getG() / (PX * 3600)) / G_ORIG); A.foeShot(w, x, y, vx * k, vy * k, dmg, { life: 12, grav: 1, bl, art, se: '04', lit: 'lmuzb' }); }   // 音 04：山なりの弾を出す処理 $E300・$E908・$6768 がどれも頼む（プ。試作 454）。bl：当たったあとの爆発（sim.js の BLASTS。検証 323.1）
   // 通信の文。id（原作の文の番地、または番地の並び。解析 16・18・19）を渡すと、原作の絵の版では原作の文（LYTEXT。tools/build.py が入れる）を出す。無い版と試験では、こちらで書いた短い文 t を出す
   //  頁の送り方（【案】時間で送る）と制御の印（〔…〕）を取り除く決まりは、会話の係 src/talk.js にある
   const say = (s, t, sec, id) => T.say(s, 'l', t, sec, id), sayStep = T.step;   // 会話の係（src/talk.js）。頁の時間は 3 作品で同じ決まり
@@ -128,7 +128,7 @@ const L1 = (function () {
   const inFall = e => !!e.w && A.getG() > 0 && A.inAir(e.w.m);
   function volley(w, s, e) { if (e.shoot && !A.landStop(e)) for (let n = inFall(e) ? 2 : 1; n > 0; n--) e.shoot(w, s, e); e.fire = 0; }
   function walkShot(w, s, e) {   // 脚で歩く敵（原作 $55F4）：前 54 px の所から砲弾（威力 3、毎フレーム 2 px でまっすぐ）。別の種類（原作 $33F0。e.w2）は前 22 px・6 px 下から
-    if (e.fire) { if (s.onWalk) { s.onWalk(); s.onWalk = null; } const f = e.face || -1, o = { se: null, art: 'lshell', mir: [f < 0, 0] }; if (e.w2) shot(w, e.x + f * 22 * PX, e.y + 10 * PX, f * 2, 0, 3, o); else shot(w, e.x + f * 54 * PX, e.y + 16 * PX, f * 2, 0, 3, o); }
+    if (e.fire) { if (s.onWalk) { s.onWalk(); s.onWalk = null; } const f = e.face || -1, o = { se: null, lit: 'lmuzw', art: 'lshell', mir: [f < 0, 0], bl: 'ly1' }; if (e.w2) shot(w, e.x + f * 22 * PX, e.y + 10 * PX, f * 2, 0, 3, o); else shot(w, e.x + f * 54 * PX, e.y + 16 * PX, f * 2, 0, 3, o); }
     // 上の砲（砲の表 $5758。試作 54）：16 あけて 2 発・48 休む拍子で、自機を 8 方位でねらう、速さ 4。画面の中にいるときだけ。別の種類は砲の表 $35DC（32 フレームごと、速さ 2.5、前から上までの 3 方位）
     const m = w.m; if (s.mx(e.x) > s.camL && s.mx(e.x) < s.camL + VW) { if (e.w2) gun(w, s, e.x, e.y + 16 * PX, GT.walk2, m.x, m.y, 0, 1, e.face || -1); else gun(w, s, e.x, e.y + 16 * PX, GT.top, m.x, m.y, 0, 1); } }
   // 敵を出す（面に共通。src/leynos.js からも使う）。原作の敵の枠は 10 個。o は上書きする値。機体は表 LOT_AT の高さから落ちてくる（原作と同じ）

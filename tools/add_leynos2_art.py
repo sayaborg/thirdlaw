@@ -12,6 +12,7 @@ import json, base64, io, os, re
 from PIL import Image
 from l2kinds import KINDS, NAME
 from art_place import centered
+import tiles, numpy as np
 d = 'assets/original/sprites/leynos2/'; ix = json.load(open(d + 'index.json')); art = json.load(open('assets/original/art.json'))
 for k in [k for k in art if k.startswith('vx_l2_')]: del art[k]
 SKIP = {k for k in KINDS if k[:3] == 'gen'} | {'gate'}   # 目に見えない出す物と、部品（下の obj）を重ねて描く任務 2 の門
@@ -40,6 +41,14 @@ def placed(url, kind):
 def png(name):
     if name not in RIGHT: return 'data:image/png;base64,' + base64.b64encode(open(d + name + '.png', 'rb').read()).decode()
     b = io.BytesIO(); Image.open(d + name + '.png').transpose(Image.FLIP_LEFT_RIGHT).save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+# 色だけが替わる灯り（<絵>_lamp.png と lamps.json。romtools/leynos2_lamps.py の masks）：絵と同じ返し・置き直しをして、任務 → art.json の名前 → [{ cyc 色の 1 周り, at 絵の中の四角 }…] を romtools の出力の隣 romdata/leynos2/piclamps.json に書く。場面の表の欄 lamps に入る（tools/make_valken_scenes.py）
+LAMP = {p + k: v for p in ('', 'obj/') for k, v in json.load(open(d + p + 'lamps.json')).items()}; lamps = {}
+def lampOf(key, name, kind=None):
+    if name not in LAMP: return
+    q = LAMP[name]; v = np.array(Image.open(d + name + '_lamp.png')); im = Image.fromarray(np.dstack([v, v * 0, v * 0, v]).astype(np.uint8), 'RGBA')
+    if name in RIGHT: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    if kind in SHIFT: dx, dy = SHIFT[kind]; im = centered(im, im.width // 2 - dx, im.height // 2 - dy)
+    v = np.array(im)[..., 0]; lamps.setdefault(q['m'], {})[key] = [{'cyc': [['#%02x%02x%02x' % tuple(c), f] for c, f in cyc], 'at': tiles.spots(v == i + 1)} for i, cyc in enumerate(q['cyc'])]
 n = 0
 for m in range(1, 8):
     used = {}
@@ -47,7 +56,7 @@ for m in range(1, 8):
         a0 = int(init, 16); best = None
         if (m, init) in MANUAL:
             nm = [k for k in ix if k == MANUAL[(m, init)]] or [k for k in ix if k.startswith(MANUAL[(m, init)])]   # 同じ名前を先に（_wrongcolor などを拾わない）
-            if nm: art['vx_l2_%d_%s' % (m, kind)] = png(nm[0]); n += 1; print('任務 %d 種類 %s ← %s %s（手で決めた）' % (m, init, nm[0], ix[nm[0]]['size'])); continue
+            if nm: art['vx_l2_%d_%s' % (m, kind)] = png(nm[0]); lampOf('vx_l2_%d_%s' % (m, kind), nm[0], kind); n += 1; print('任務 %d 種類 %s ← %s %s（手で決めた）' % (m, init, nm[0], ix[nm[0]]['size'])); continue
         for name, v in ix.items():
             if '_duel_' in name or '_boss_' in name or '_shift_' in name: continue
             mm, pal, h = name.split('_'); p = int(pal[1:], 16)
@@ -84,5 +93,5 @@ for k, at in json.load(open(d + 'obj/split.json')).items():
     im = im.transpose(Image.FLIP_LEFT_RIGHT); bb = im.getbbox(); hw = max(C - bb[0], bb[2] - C); hh = max(C - bb[1], bb[3] - C)   # 横のまん中が置く所。足で立たない物は縦も
     b = io.BytesIO(); im.crop((C - hw, C - hh if free else bb[1], C + hw, C + hh if free else bb[3])).save(b, 'PNG'); u = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
     for m, kind in AS.get(k) or [(m, k) for m in KINDS[k]]: art['vx_l2_%d_%s' % (m, kind)] = u; n += 1
-for k in json.load(open(d + 'obj/qz.json')): art['vx_l2_' + k] = png('obj/' + k); n += 1   # 任務 7 の QZ の体と砲（romtools/leynos2_qz_art.py）
-json.dump(art, open('assets/original/art.json', 'w')); print('入れた絵', n)
+for k in json.load(open(d + 'obj/qz.json')): art['vx_l2_' + k] = png('obj/' + k); lampOf('vx_l2_' + k, 'obj/' + k); n += 1   # 任務 7 の QZ の体と砲（romtools/leynos2_qz_art.py）
+json.dump(lamps, open('assets/original/romdata/leynos2/piclamps.json', 'w'), separators=(',', ':')); json.dump(art, open('assets/original/art.json', 'w')); print('入れた絵', n)
