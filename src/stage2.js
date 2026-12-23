@@ -25,7 +25,6 @@ const S2 = (function () {
     A.setGame(w, 'v'); w.deco = [];
     FL.ground(s, D, PX, { segs: SEGS }); FL.start(w, [128, 112]);   // 画面のまん中に浮かせる
     CV.view(s, 256, 224, [GATE, 0, 0, D.H]); CV.hold(s, 1, BOSS_R);   // 限りは、強制スクロールが終わって自機を追う間だけ効く
-    say(s, 'GOOD LUCK', 3);
     return s;
   }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）

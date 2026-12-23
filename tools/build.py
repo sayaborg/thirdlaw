@@ -36,6 +36,8 @@ def vk_pages():   # 1 行＝1 つの会話。［顔 nn］で話す人が替わ�
         a, s = ln.rstrip('\n').split('\t', 1); pg = [q.replace('／', ' ').strip() for q in _re.split(r'［[^］]*］', s)]; out[a[4:]] = [q for q in pg if q]
     return out
 import json as _json
+vknt = os.path.join(root, 'assets', 'original', 'text', 'valken_notes.json')   # ヴァルケンの計器の下を流れる文（原作の文。romtools/valken_notes.py）
+vknx = 'const VKNOTE = ' + (open(vknt, encoding='utf-8').read() if use_local and os.path.exists(vknt) else 'null') + ';'
 vktx = "const VKTEXT = " + (_json.dumps(vk_pages(), ensure_ascii=False) if use_local and os.path.exists(vktext) else 'null') + ';'
 vkdl = os.path.join(root, 'assets', 'original', 'romdata', 'valken', 'dlg_lists.json')   # ヴァルケンの場面ごとの会話の表（解析 47。ステージ1〜3 の別の作りで使う）
 vkdx = 'const VKDLG = ' + (open(vkdl, encoding='utf-8').read() if use_local and os.path.exists(vkdl) else 'null') + ';'
@@ -45,7 +47,7 @@ lpf = os.path.join(root, 'assets', 'original', 'sound', 'loops.json')
 bgmx += 'const BGMLOOP = ' + (open(lpf).read() if bgm and os.path.exists(lpf) else 'null') + ';'   # くり返しの切れ目（秒。始め・終わり）   # 音楽の名前の一覧（原作の音。dist/sound/ に写す。リポジトリの dist は入れない）
 mdir = os.path.join(root, 'assets', 'original', 'movie'); films = sorted(f[:-4] for f in os.listdir(mdir) if f.endswith('.mp4')) if use_local and os.path.isdir(mdir) else []
 bgmx += 'const FILMS = ' + _json.dumps(films) + ';'   # 結末の動画の名前（romtools/ending_movie.py。dist/movie/ に写す）
-stage = '\n'.join([bgmx, lytx, vktx, vkdx, *stage_data(), *(rd('src/' + f + '.js') for f in ('data', 'talk', 'cam', 'field', 'vmove', 'ship', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'leynos', 'game')),
+stage = '\n'.join([bgmx, lytx, vktx, vkdx, vknx, *stage_data(), *(rd('src/' + f + '.js') for f in ('data', 'talk', 'note', 'cam', 'field', 'vmove', 'ship', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'leynos', 'game')),
                    open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
 out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', stage)
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)
