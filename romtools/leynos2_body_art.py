@@ -7,7 +7,8 @@
   機体に付く物（試作 527。検証 480.3、道具 scratch/verify/l2backpart.py。実）：機体 3 の背中の砲（S-COBRA の砲と同じ絵を左右に返す。上半身から (−7, 4)）と、機体 7 の腕の拳（(14, 18)）。
     拳の色の組 $2270 は手元のどの状態でも黒いまま（61 個を見た）なので、体と同じ組 $2280 で読む【案】。
 武器：56×24 の 1 枚が枠ごとに $A020 ＋ $2000 × 枠、色の組は $20C0 ＋ $10 × 枠（実）。種類は武器の行の 1 バイト目。
-  散弾・ミサイル・盾・SCREEN・PUNCH・G-SONIC・S-COBRA は、手に持つ絵が無い（この置き場に、武器の絵ではない物が入っている）。"""
+  〔訂正 試作 538〕散弾は 32×24 の 1 枚を持つ（置き場は 56×24 の絵の (14, −2)。同じ大きさにそろえて書く）。G-SHOT・G-CANNON・G-VIPER は、絵は読みこまれているが、手の銃の台本 $060D02B0 が描かない（実機の画面でも持たない）。
+  ミサイル・盾・SCREEN・PUNCH・G-SONIC・S-COBRA は、手に持つ絵が無い（この置き場に、武器の絵ではない物が入っている）。"""
 import json, os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from PIL import Image
 from saturn_emu import Sat
@@ -26,12 +27,12 @@ for n in range(8):
     e.run(20, ['R']); v1, _, cr = parse(e.save()); got = {c['src']: c for c in cmds(v1) if c['cmd'] <= 2}   # 盾を構える（枠 3 の SHIELD）
     for a, k in ((0x96E0, 'b%d_armf' % n), (0x10020, 'plate')): Image.fromarray(tex(v1, cr, got[a])).save(OUT + k + '.png')
 rows = json.load(open(os.path.join(ROOT, 'assets/original/romdata/leynos2/weapon_rows.json')))
-GUN = {2, 3, 7, 8, 9, 0xD, 0xE, 0xF, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x1C, 0x1D, 0x1E, 0x20, 0x21, 0x22}   # 手に持つ絵のある種類
+GUN = {2, 3, 6, 7, 8, 9, 0xD, 0xE, 0xF, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x1C, 0x1D, 0x1E}   # 手に持つ絵のある種類
 have = {}
-for st, ids in [('l2_m1_play', {2: 13})] + [('l2_pack_' + p, dict(zip(SLOTS, q))) for p, q in PACKS.items()]:
+for st, ids in [('l2_m1_play', {0: 28, 2: 13})] + [('l2_pack_' + p, dict(zip(SLOTS, q))) for p, q in PACKS.items()]:
     v1, _, cr = parse(open(SAVE + st + '.st', 'rb').read())
     for s, k in ids.items():
         kind = rows[str(k)][0] & 255
         if s < 4 and kind in GUN and kind not in have:   # 枠 5 の色の組はここの式と違うので使わない
-            have[kind] = k; Image.fromarray(tex(v1, cr, dict(cmd=2, flip=0, pmod=0x880, colr=0x20C0 + 16 * s, src=0xA020 + 0x2000 * s, w=56, h=24))).save(OUT + 'gun_%02x.png' % kind)
+            have[kind] = k; W, at = (32, (14, -2)) if kind == 6 else (56, (0, 0)); im = Image.new('RGBA', (56, 24)); im.paste(Image.fromarray(tex(v1, cr, dict(cmd=2, flip=0, pmod=0x880, colr=0x20C0 + 16 * s, src=0xA020 + 0x2000 * s, w=W, h=24))), at); im.save(OUT + 'gun_%02x.png' % kind)
 assert set(have) == GUN, GUN - set(have); print('機体 8、武器', len(have))
