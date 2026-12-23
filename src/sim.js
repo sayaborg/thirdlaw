@@ -132,7 +132,7 @@ for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [
 // 浮く機体（段階 4）：体と脚と噴射は、もとの組のまま【案】。噴射は尽きない（敵と味方の機体はどれも。stepSuit）
 PDEF.lyfloat = { from: 'lysuit', acc: [0x680 / 65536, 0, LY_PX] };   // 浮いて撃つ敵（原作 $A93C・$2EFE。値の組は原作の表に無いので、敵の機体 lysuit の体）
 const TURN16 = 2 * Math.sin(Math.PI / 16) / 16;   // 1 px／f で飛びながら 16 f に 1 段（16 方位）向きを変えるのに要る加速（px／f²）：速さの変わり 2 sin(11.25°) を 16 f で
-Object.assign(PDEF.lyzgace, { acc: [0x0F00 / 65536, 0x1587 / 65536 / 2, LY_PX, 0x1587 / 65536] });   // 無重力でも動く機体：横は組 $D174 の加速、上へは重力の 1.5 倍で噴く（$50E4〜$5112。重さを引いて 0.5 倍）。検証 354.3
+for (const [k, ax] of [['lyzgace', 0x0F00], ['lyace5', 0x0E00]]) PDEF[k].acc = [ax / 65536, 0x1587 / 65536 / 2, LY_PX, 0x1587 / 65536];   // 宙に居続ける機体（無重力でも動く機体と、5 面目の強い機体）：横は組 $D174・$D13C の加速、上へは重力の 1.5 倍で噴く（$50E4〜$5112・$500E〜$5018。重さを引いて 0.5 倍）。検証 354.3・537.3
 PDEF.lydrift = { from: 'lysuit', acc: [TURN16, TURN16, LY_PX] };   // 浮く砲台（原作 $5A6C・$5A34。検証 314.3。leynos.js の DRIFT）
 PDEF.lymech.acc = [0.25, 0.25, LY_PX, 0x1587 / 65536];   // 6c の番人：倒れたあと飛び去る時の噴射（$3C82。検証 452.1。leynos.js の mechFly）。横は、原作では始めから 2 px／f で加速の値が無いので、上と同じにした【案】
 PDEF.lyhop.acc = [0x500 / 65536, 0.125, LY_PX];   // 跳ねる敵の浮く段（$3060。検証 453.2。leynos.js の HOP）
