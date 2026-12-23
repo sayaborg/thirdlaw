@@ -710,7 +710,7 @@ const VFALL = { r: 8, a: [0, -0x2600 / 65536], life: 0 }, BITS = { man72: { ...V
 //  切れはしの速さは、物の位置からのずれ px ÷ part px／f（重さのある面では、上へ up px ずらした分だけ上向き）。重さのある面だけ、原作の重さ a で落ちる。48 f で消える。原作は 1 f おきに描くので、画面は半分の濃さで描く。
 //  原作は物の枠の空きの数だけ出る（足りなければ途中まで）が、試作はいつも全部出す【案】。of：倒れた物、wreck：残骸 w.loose の 1 つなら 1
 const SHED = { cell: 16, part: 8, up: 20, a: 0x2600 / 65536, life: 48 };
-function shedOf(w, of, wreck) { const y = of.w && of.w.m ? of.w.m.y : of.y;   /* 機体は、原作の物の位置に近い胴の中心から */ fleck(w, null, [0, 0], of.x, y, SHED.life, { shed: { of: wreck ? { ...of } : { ...of, hp: of.hp0 || 1 }, wreck, box: shedBox(of, y), up: dropG(w) > 0 ? 1 : 0 }, run: 1, age: 0 }); }
+function shedOf(w, of, wreck) { const y = of.w && of.w.m ? of.w.m.y : of.y;   /* 機体は、原作の物の位置に近い胴の中心から */ fleck(w, null, [0, 0], of.x, y, SHED.life, { shed: { of: wreck ? { ...of } : { ...of, hp: of.hp0 || 1 }, wreck, box: shedBox(of, y), up: G > 0 ? 1 : 0 }, run: 1, age: 0 }); }
 // 切れはしに分ける範囲 [左, 下, 右, 上]（m。切れはしの元の点 y から）：当たりの箱か、機体なら体の形の外接の箱を、1 つ分だけ広げた物
 const shedBox = (e, y) => { const b = e.w && e.w.m, r = SHED.cell / 2 * GAME_U.v.px, q = b ? bodyBox(b, b.P).map((v, i) => v - (i % 2 ? y : e.x)) : enBox(e); if (b) q[1] = Math.min(q[1], footAt(b) - y); return q.map((v, i) => v + (i < 2 ? -r : r)); };
 const EMBER = [[2.12, -3.392], [3.913, -0.832], [2.828, 2.828], [1.539, 4.229], [-2.294, 3.277], [-3.759, 1.368], [-2.954, 0.521], [-2.294, 3.277]];   // 破片の速さ（表 $CA92。px／f。上が＋）
