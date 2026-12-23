@@ -208,13 +208,14 @@ const VS = (function () {
     e.up = Math.abs(s.mx(w2.m.x) - ex) < S6P.near || air && e.up;
     const tx = e.ph === 'me' ? s.mx(w2.m.x) : e.ph === 'side' ? s.camL + S6P.side[w2.m.facing > 0 ? 1 : 0] : ex, d = tx - ex;
     return { mx: e.ph === 'me' ? Math.sign(d) : Math.abs(d) < S6P.stop ? 0 : Math.sign(d), jump: e.up }; });
-  // 空を落ちる物（飾り。$84:C43D、処理 $82:D591。検証 330.3。プ＋実）：ステージ3 のエンジンを壊していない時だけ出る。画面の at から v px/f で life f 進み、破片を chip.every f ごとに 1 つ（まわり ±16 px の乱数の所から左上へ 1 px/f、56 f）、終わりに光（flash f）と音。位置は画面の座標
-  const ARC6 = { at: [48, 0], v: [0x1C / 256, 0x18 / 256], life: 948, flash: 34, chip: { every: 32, near: 16, v: -1, life: 56 } };
+  // 空を落ちる物（飾り。$84:C43D、処理 $82:D591。検証 330.3。プ＋実）：ステージ3 のエンジンを壊していない時だけ出る。画面の at から v px/f で life f 進み、破片を chip.every f ごとに 1 つ（まわり ±16 px の乱数の所から左上へ 1 px/f、56 f）、終わりに光（flash f）と、噴煙のとどろき hum［音, 長さ f］（$82:D5C5・$82:D5D0。17 を 71 が止めるまで。実：v6arcsnd.py。一緒に頼む 57 は、録っても聞こえる音にならない）。位置は画面の座標
+  const ARC6 = { at: [48, 0], v: [0x1C / 256, 0x18 / 256], life: 948, flash: 34, hum: ['17a', 162], chip: { every: 32, near: 16, v: -1, life: 56 } };
   const arc6 = (w, s) => { const Q = ARC6, C = Q.chip, put = e => { e.x = s.X(s.camL + e.sx); e.y = s.Y(s.camT + e.sy); }, sky = (vart, r, o) => { const e = mk('v6sky', 1, [r, r], { vart, artOff: [-r, -r], ly: 1, col: '#4a6a6a', ...o }); put(e); w.deco.push(e); return e; };
     if (s.clock === 1) s.arc = sky('v6arc0', 16, { sx: Q.at[0], sy: Q.at[1], v: Q.v, life: Q.life });
     for (const e of w.deco) { e.t++; e.sx += e.v[0]; e.sy += e.v[1]; put(e); }
     const a = s.arc; if (a.t < Q.life) { a.vart = 'v6arc' + (a.t >> 1 & 1); if (a.t % C.every === 0) { const r = () => (A.rnd(s) * 2 - 1) * C.near; sky('v6chip' + Math.floor(A.rnd(s) * 3), 8, { sx: a.sx + r(), sy: a.sy + r(), v: [C.v, C.v], life: C.life }); } }
-    else if (!s.arcEnd) { s.arcEnd = 1; s.far = 'blast';   /* 噴煙が立つ（実：光のあと、奥の面の絵が替わる） */ w.m.ev.push(['boom', a.x, a.y]); sky('v6flash', 32, { sx: a.sx, sy: a.sy, v: [0, 0], life: Q.flash }); }
+    else if (!s.arcEnd) { s.arcEnd = 1; s.hums = [Q.hum[0]]; s.humT = s.clock + Q.hum[1]; s.far = 'blast';   /* 噴煙が立つ（実：光のあと、奥の面の絵が替わる） */ w.m.ev.push(['boom', a.x, a.y]); sky('v6flash', 32, { sx: a.sx, sy: a.sy, v: [0, 0], life: Q.flash }); }
+    if (s.clock === s.humT) s.hums = [];
     w.deco = w.deco.filter(e => e.t < e.life); };
   SCN[6] = {
     // 地図は、母艦が地面に降りて止まった所（実：母艦の横 2268・画面の送り 2382。画面の左の限界 2254・右 2766。表は地図の横＝原作 − 2048）

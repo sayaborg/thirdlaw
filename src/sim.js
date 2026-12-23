@@ -1014,7 +1014,7 @@ const KITS = {
       if (typeof kind === 'number') { if (a.lv[kind]) return 100; a.lv[kind] = 1; } } } };
 const rolls = m => m.feet.every(f => f.st === 'RL');   // 両足ともローラーで床の上
 // 今、鳴り続けている音の番号の並び：一式の欄 hum（レーザー）、面の始まりの動きの欄 hum（game.js の ENTER）、走っている間の作品の欄 roll（ヴァルケン 2D。始まりに頼み、足が離れるか止まると 75 で止める。プ＋実：vplayersnd.py。試作 464）
-function humsOf(w) { const m = w.m, K = kitOf(m); return m.hp > 0 ? [K.hum && K.hum(m.wv), ...(w.enter ? w.enter.hums : []), rolls(m) && GAME_U[w.game].roll].filter(Boolean) : []; }
+function humsOf(w) { const m = w.m, K = kitOf(m); return m.hp > 0 ? [K.hum && K.hum(m.wv), ...(w.enter ? w.enter.hums : []), ...(w.st && w.st.hums || []), rolls(m) && GAME_U[w.game].roll].filter(Boolean) : []; }
 function kitOf(m) { return KITS[m.wv ? m.wv.kit : 'none']; }
 function kitJ(m) { return GAME_U[kitOf(m).game].hit * DMGJ; }   // 一式の弾の威力 1 あたりの J
 function boxKind(sub) { return sub & 0x8000 ? (sub & 0x7fff) >> 1 : sub === 0 ? 'H' : 'P'; }   // 箱の副番号：0 は H、2 は P、0x8000 ＋ 2×番号 は武器（解析 73）

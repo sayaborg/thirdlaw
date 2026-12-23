@@ -1,6 +1,6 @@
 // 試作：R11 の行 A（遠い時）の止まる所、部品 110 の撃つ高さの限り・待つ間の砲の向きを見る（検証 428 章）。使い方：node romtools/scratch/verify/l2r11line_proto.js
 const { play, GM } = require('../../../tests/world.js'), VS = require('../../../src/vscene.js'), S = require('../../../src/sim.js'), P = S.PXM;
-function set(dx) { const w = play('l2:1'), s = w.st, m = w.m; w.ghost = 1; VS.kit.l2t.l2free(s); s.todo.forEach(t => { t.done = 1; });
+function set(dx) { const w = play('l2:1', { enter: false }), s = w.st, m = w.m; w.ghost = 1; VS.kit.l2t.l2free(s); s.todo.forEach(t => { t.done = 1; });
   const b = { type: 'l2fly', ext: 1, h: 'r11', par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([22 * P, 14 * P], 1), x: m.x - dx * P, y: m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, big: 1 }; s.act.push(b); w.enemies.push(b); return { w, s, m, b }; }
 const f1 = w => { for (let i = 0; i < Math.round(1 / 60 / GM.DT); i++) GM.tick(w, {}); w.m.hp = w.m.hpMax; };
 for (const dx of [560, -560]) { const { w, m, b } = set(dx), out = []; let k = null; for (let f = 0; f < 400; f++) { f1(w); const q = b.st && b.st.k, d = Math.round((m.x - b.x) / P); if (q !== k || f % 40 === 0) out.push([f, q, d, +b.vx.toFixed(1)].join(' ')); k = q; if (q === 'stop' && b.vx === 0) break; } console.log('自機 − 本体', dx, '（f 行 横の差 px 速さ）', out.join(' / ')); }
