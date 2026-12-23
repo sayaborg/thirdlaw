@@ -1133,7 +1133,7 @@ function step(w, inp, dt) {
     else if (Math.abs(wrap(m.th)) < 0.9) magN = m.feet.some(f => { const x = f.mass ? f.px : f.x, y = f.mass ? f.py : f.y, g = groundAt(x, y + 0.3, m.ign); return g > -1e8 && y - g < P.dMag; });
   }
   // 足が床を踏んでいられるのは、床へ引く力（重力か磁石）がある間だけ（検証 381.2・382.2）。無ければ触れていても宙の足にする（噴射は宙の間だけ働くので、立った足のままだと床から離れられない）
-  if (G === 0 && !magOn && !inAir(m)) { m.jump = false; for (const f of m.feet) if (f.st !== 'AIR') { f.st = 'AIR'; f.phi = 0; f.om = 0; } }
+  if ((G === 0 && !magOn || w.fly) && !inAir(m)) { m.jump = false; for (const f of m.feet) if (f.st !== 'AIR') { f.st = 'AIR'; f.phi = 0; f.om = 0; } }
   const F = m.floor && SOLIDS.includes(m.floor.r) && m.feet.some(f => f.st !== 'AIR') ? m.floor : null, vF = F && F.r[7], n0 = w.shots ? w.shots.length : 0;   // 動く床の上：床が動いた分だけ機体を運び、床の座標で 1 拍解いて、速さを戻す（この拍に出た弾の速さも）
   if (F) carry(m, F.r[0] - F.x, F.r[2] - F.y);
   if (vF) { FRAME = vF; shiftV(w, -vF[0], -vF[1]); }
@@ -1329,10 +1329,10 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
     // ── 空中：脚は力を出せない ──
     const rl = P.noz, f = m.facing;
     const alpha = Math.atan2(rl[1], rl[0] * f), d0 = alpha + Math.PI / 2, R = Math.hypot(rl[0], rl[1]);
-    if (gM === 0) {
+    if (gM === 0 || w.fly) {   // w.fly：重さのある所を、無重力と同じ 3 基の噴射で飛ぶ（面の係が立てる。場面 17）。噴射で出せる強さのうち、重さを支える分を先に取り、残りで動く
       // ── 無重力：押したい向き（入力）か、止めにいく向き（入力なし）へ、3 基の噴射で押す。姿勢も噴射だけで戻す ──
-      const rvx = w.refVx || 0, rvy = w.refVy || 0, A = P.zgA, my = inp.my || 0, br = inp.noBrake ? 0 : 1;
-      const axW = inp.mx ? inp.mx * A : br * clamp(-P.zgKb * (m.vx - rvx), -A, A), ayW = my ? my * A : br * clamp(-P.zgKb * (m.vy - rvy), -A, A);
+      const rvx = w.refVx || 0, rvy = w.refVy || 0, A = P.zgA - gM, my = inp.my || 0, br = inp.noBrake ? 0 : 1;
+      const axW = inp.mx ? inp.mx * A : br * clamp(-P.zgKb * (m.vx - rvx), -A, A), ayW = gM + (my ? my * A : br * clamp(-P.zgKb * (m.vy - rvy), -A, A));
       const tauW = P.I * (P.zgKp * wrap(-m.th) - P.zgKd * m.om);
       m.zgN = ((m.zgN || 0) + 1) % 4;
       if (m.zgN === 1 || !m.zg) { // 割り振りは 60 回/秒。そのあいだは機体に対して同じ力を保つ
@@ -1450,8 +1450,8 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   m.vx += fx / Mb * dt; m.vy += fy / Mb * dt; m.om += tq / P.I * dt;
   m.x += m.vx * dt; m.y += m.vy * dt; m.th += m.om * dt;
 
-  m.fallen = gM > 0 && !!touch && lies(m);   // 倒れて、体が地形に触れている。操縦者は起きるまで何もしない（stepSuit）。宙で傾いただけの機体は、噴射で立て直せるので含めない〔試作 472〕
-  if (gM > 0 && tilt > 0.9 && touch && !sup.length && Math.abs(m.vx) < 0.6 && Math.abs(m.om) < 0.6) {
+  m.fallen = gM > 0 && !w.fly && !!touch && lies(m);   // 倒れて、体が地形に触れている。操縦者は起きるまで何もしない（stepSuit）。宙で傾いただけの機体は、噴射で立て直せるので含めない〔試作 472〕
+  if (gM > 0 && !w.fly && tilt > 0.9 && touch && !sup.length && Math.abs(m.vx) < 0.6 && Math.abs(m.om) < 0.6) {
     m.downT += dt;
     if (m.downT > P.tDown) { m.downT = 0; m.getup = P.tGetup; m.gu = { th: wrap(m.th), y: m.y, x: m.x }; m.ev.push('getup'); }
   } else m.downT = 0;
