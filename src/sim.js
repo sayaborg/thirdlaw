@@ -154,20 +154,23 @@ PDEF.v40 = { from: 'suit', acc: [0x2000 / 65536, 0x2800 / 65536, PXM] };
 PDEF.l2hum = { from: 'l2', walk: [22 / 16, L2_PX], dash: [126 / 16, L2_PX], acc: [3 / 16, 1 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
 // 任務 1・2・4 の歩く機体 R1（別種も）と、任務 4 の強い機体 R2：歩き 10/16・12/16、走り 40/16・48/16 px／フレーム（検証 143・144。プ＋実）
 //  寸法【案】：脚の関節が絵から読めない（膝が腿の絵の中に隠れている）ので、形は種類 10 と同じにして、全高を立ち絵 36 px・43 px に合わせる（検証 507.2）
-PDEF.l2r1 = { from: 'suit', o: suitSized(36, L2_PX), walk: [10 / 16, L2_PX], jump: L2_JUMP.l2r1[1], dash: [40 / 16, L2_PX], spike: 1 };
-PDEF.l2r2 = { from: 'suit', o: suitSized(43, L2_PX), walk: [12 / 16, L2_PX], dash: [48 / 16, L2_PX], spike: 1 };
+//  低い姿で滑る（low）：撃たれる箱の上の端が 39 → 32 px に下がるのは、R1・別種・R2（試合の 2 人目も）だけ。ほかの人型は箱が替わらない（検証 531.3。プ＋実）
+const L2LOW = [7, L2_PX];
+PDEF.l2r1 = { from: 'suit', o: suitSized(36, L2_PX), walk: [10 / 16, L2_PX], jump: L2_JUMP.l2r1[1], dash: [40 / 16, L2_PX], low: L2LOW, spike: 1 };
+PDEF.l2r2 = { from: 'suit', o: suitSized(43, L2_PX), walk: [12 / 16, L2_PX], dash: [48 / 16, L2_PX], low: L2LOW, spike: 1 };
 PDEF.l2hum32 = { from: 'l2', walk: [10 / 16, L2_PX], dash: [64 / 16, L2_PX], acc: [3 / 16, 2 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
 // 任務 3 の試合の相手（段階 4-2。検証 208〜210 章）：1 人目（R14 の地面の段）・2 人目・3 人目・5 人目の機体。4 人目は l2hum と同じ値（歩き 22/16、滑り 126/16、噴射の縦 1/16）
 PDEF.l2duel1 = { from: 'l2', walk: [12 / 16, L2_PX], dash: [46 / 16, L2_PX], acc: [3 / 16, 1 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
-PDEF.l2duel2 = { from: 'l2', walk: [12 / 16, L2_PX], dash: [48 / 16, L2_PX], acc: [3 / 16, 1 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };   // 2 人目（検証 31・230：歩き 12/16、速く 3 px／f。噴射は使わない）
+PDEF.l2duel2 = { from: 'l2', walk: [12 / 16, L2_PX], dash: [48 / 16, L2_PX], low: L2LOW, acc: [3 / 16, 1 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };   // 2 人目（検証 31・230：歩き 12/16、速く 3 px／f。噴射は使わない）
 PDEF.l2duel3 = { from: 'l2', walk: [10 / 16, L2_PX], dash: [44 / 16, L2_PX], acc: [3 / 16, 1 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
 PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, L2_PX], dash: [126 / 16, L2_PX], acc: [3 / 16, 3 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
 // 噴射の燃料（1 で満タン）。使い切るまで fuelT 秒・地上で戻る fuelRe 秒・空中で離している間に戻る fuelAir 秒（無限なら戻らない）・fuelHot：使い切ると満タンに戻るまで噴けず、その間に戻る秒（0 ならこの決まり無し）。
 //  ヴァルケン・レイノスは原作の値（検証 304。プ＋実）：力を出すフレームで 101 続き、着地するとすぐ満タン（fuelRe 0）、空中では戻らない（ユーザーの決定 2026-12-22「原作に合わせる」）。燃料は自機だけの決まり：敵と味方の機体は噴射の残りを持たず、尽きない（原作と同じ。検証 324.4・435.4。stepSuit が置く）。敵の機体を自機として使う時は、作品の自機と同じ値。レイノス2 の自機は原作の「熱」（検証 301・302.1。プ＋実）：熱 0〜12544 を 1 − 燃料 と読む。heat：1 f の [増える, 冷める 地上, 空中, 過熱中]（機体の表の欄 [22]・[21]・[20]・[24]）。
 //  速く落ちている間の「力 2 倍・熱 3 倍」は、主噴射の強さに触れるので入れていない（ユーザーの決定待ち）
 const L2HEAT = { max: 12544, 0: [88, 56, 8, 16], 1: [80, 64, 12, 24], 2: [64, 96, 16, 96], 3: [16, 8, 4, 2], 4: [64, 80, 24, 32], 5: [76, 80, 12, 40], 6: [88, 72, 8, 32], 7: [64, 96, 24, 128] };
-PDEF.l2.dash = [L2BODY[1][6], L2_PX]; PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = [L2BODY[1][5], L2BODY[1][3]];
-for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_PX], dash: [L2BODY[n][6], L2_PX], jump: L2BODY[n][4], dashJump: [L2BODY[n][5], L2BODY[n][3]], heat: L2HEAT[n], cobra: n === '3' };                    // レイノス2 の機体 8 機（解析 44。試作 194）
+const L2LOWME = [4, L2_PX];   // 自機のダッシュは箱の上の端が 31 → 27 px（検証 309.1。プ＋実）
+PDEF.l2.low = L2LOWME; PDEF.l2.dash = [L2BODY[1][6], L2_PX]; PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = [L2BODY[1][5], L2BODY[1][3]];
+for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_PX], dash: [L2BODY[n][6], L2_PX], low: L2LOWME, jump: L2BODY[n][4], dashJump: [L2BODY[n][5], L2BODY[n][3]], heat: L2HEAT[n], cobra: n === '3' };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 // 噴射の強さを原作の加速から決める（段階 4。決定 2026-12-16：機体ごとに原作の加速から。換算は a [m/s²] ＝ a [px／f²] × 1 px の長さ × 60²）。
 //  acc：[横のいちばん大きい加速, 上へのいちばん大きい加速（px／f²）, 1 px の長さ m]。主噴射は真下へしか噴けないので、
 //  横へ a で押しながら浮くには、傾き θ ＝ atan(a ÷ g) と推力 √(g² ＋ a²)。上へ a で昇るには推力 g ＋ a。その大きい方（g は 1 G。機体の値なので面の重力によらない）
@@ -184,7 +187,7 @@ const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
     if (d.o) Object.assign(r, d.o()); if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = r.hStand - r.hCrouch; r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
-    r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
+    r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r, d.low); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
 //  これより低いと、後ろへ伸ばす途中で足首の範囲を超え、かかとが浮いて支えが前へ狭まる（加速が落ちる）。立つ高さより高くはしない（設計の見直し 61）
@@ -193,7 +196,8 @@ function buildPsets() {
 function footMax(P, h) { const a = -P.jAnkle[0], dy = h - P.ankle - P.shin * Math.cos(a), q = P.thigh * P.thigh - dy * dy; return P.knee < 0 && q > 0 ? P.shin * Math.sin(a) - Math.sqrt(q) : Infinity; }
 // 床に着く時の足：歩きより速い勢いなら、入力がなくても車輪で受けて全力で止める（足では追いつけない）。着地する時も、床に立って出る敵も同じ（設計の見直し 89）
 const landOn = (P, vx) => Math.abs(vx) > 1.15 * P.vWalk ? 'RL' : 'ST';
-function rollH(P) { return Math.min(P.hStand, P.ankle + P.shin * Math.cos(P.jAnkle[1]) + P.thigh); }
+//  low：[車輪で走る間に頭が下がる px, 1 px の長さ]（表 PDEF の欄。原作の撃たれる箱の上の端の下がり）。しゃがんだ高さより下へは落とさない（残りは前へかがむ分）
+function rollH(P, low) { const h = Math.min(P.hStand, P.ankle + P.shin * Math.cos(P.jAnkle[1]) + P.thigh); return low ? Math.min(h, Math.max(P.hCrouch, P.hStand - low[0] * low[1])) : h; }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
 const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK', 'vTrip', 'vGive'], '-0.5': ['kCap', 'tSwing', 'tWalk', 'seeT'], '-1': ['leanK'] };
 let WORK = 'v';   // 今の世界の作品（GAME_U の行）。重力 G と同じく、全部の世界で 1 つ
