@@ -8,4 +8,7 @@ const go = (w, inp = {}) => { let p = []; for (let k = 0; k < 4; k++) { GM.tick(
 for (const [st, x] of [['l:4b', 1300], ['l:5', 1540]]) { const w = play(st, { enter: false }), s = w.st; w.ghost = 1; put(w, s.X(x), w.sea.y + 6); go(w); const drop = o => { w.enemies.length = w.shots.length = 0; S.foeShot(w, s.X(x - 60), w.sea.y + 0.2, 0, -2, 1, o); return [...go(w), ...go(w), ...go(w)].filter(n => /splash/.test(n)).join(); };
   const a = drop({ se: null }), b = drop({ se: null, bl: 'ly1' }); say(a === 'lsplash' && b === 'lsplashb' && !w.shots.some(q => q.y < w.sea.y), st + '：水に入った弾 ' + a + '、爆発する弾 ' + b);
   let big = 0; for (let i = 0; i < 400 && !big; i++) { big = go(w).includes('lsplashb') && w.m.wet; w.m.hp = w.m.hpMax; } say(!!big, st + '：自機が水に入ると大きい水しぶき'); }
+{ const w = play('l:3', { enter: false }), s = w.st; w.ghost = 1; for (let i = 0; i < 30; i++) go(w); const n0 = w.loose.filter(q => q.pic === 'lember').length; s.f = 18200; let most = 0, bad = 0;   // 3 面目：大気の線（17520 f から上がる）が自機より上まで来た時
+  for (let i = 0; i < 60; i++) { put(w, s.X(600), s.Y(900)); go(w); w.m.hp = w.m.hpMax; const q = w.loose.filter(o => o.pic === 'lember'); most = Math.max(most, q.length); bad += q.some(o => !Number.isFinite(o.x + o.y)); }
+  say(!n0 && most >= 4 && !bad, '3 面目の大気の線より下で火の粉：前 ' + n0 + '、あと 同時に ' + most + ' 個'); }
 process.exit(ok ? 0 : 1);

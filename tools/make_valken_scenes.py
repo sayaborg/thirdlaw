@@ -205,9 +205,9 @@ def L2FAR(i, c):
     q = L2FARS[str(i + 1)]; row = {'main': {'pic': 'l2_' + q['pic'], 'bands': [[0, q['rate'][0], q['rate'][0] * (c['X0'] + 1024), q['rate'][1], q['rate'][1] * (c['Y0'] + 1024)]], 'eye': [160 / 320, 160 / 224]}}
     return {'front': row} if q['front'] else {'far': row, 'sky': 'space' if i >= 4 else 'dusk'}   # sky は絵が無い時（仮の絵）の空
 # 地図の点滅する灯り（romtools/leynos2_lamps.py）：{ 地図の絵の名前（区域は後ろに z<k>）: [{ cyc, at }] }。切り出しは地図の絵（tools/add_leynos2_maps.py）と同じ式
-L2LAMP = json.load(open(os.path.join(l2d, 'lamps.json')))
+L2LAMP, L2PICLAMP = (json.load(open(os.path.join(l2d, n + '.json'))) for n in ('lamps', 'piclamps'))   # 地図の灯りと、物の絵の灯り（tools/add_leynos2_art.py）
 def l2lamps(i, c):
-    out = {}
+    out = dict(L2PICLAMP.get(str(i + 1), {}))
     for z in range(9):
         name = 'map_m%d%s' % (i + 1, '_z%d' % z if z else '')
         if name not in L2LAMP: continue
