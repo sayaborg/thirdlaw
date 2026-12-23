@@ -8,7 +8,7 @@ e = emu(); N, K = [int(a) for a in (sys.argv[2:4] + ['600', '60'][len(sys.argv) 
 for st in sys.argv[1].split(','):
     e.load(open(D + st + '.bin', 'rb').read()); print(st)
     for f in range(N):
-        e.data.memory.assign(0xFFB044, '>i2', 60)
+        e.data.memory.assign(0xFFB044, '|u1', 16)
         if f % K == 0:
             m = mem(e); b = e.save(); P = parse(b); r = P['reg']; hb = (r[13] & 0x3F) << 10; q = V0 + 0x10080
             h = [(-v16(P, hb + i, True)) % 1024 for i in (0, 2)]; v = [(b[q + i] | b[q + i + 1] << 8) % 1024 for i in (0, 2)]
