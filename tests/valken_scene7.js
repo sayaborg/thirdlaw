@@ -40,13 +40,17 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 9 の投げる物：跳ねた ' + bn.length + ' 回（縦の速さ 下が正 ' + bn.slice(0, 3).join('・') + '。跳ねたあと ＝ −（前 ＋ 重さ 0.148））、' + f + ' f で消えた（画面の外か壁）'); }
 // 5. 場面 11 の飛ぶボスが落とす物（$82:CFE9。検証 121。試作 284）：3 つ同じ所、横は 0.25 px/f² で 0 へ、重さ 1/32 px/f²、地図の縦 448 で爆発、傷 2
 { const w = play('v:11'), s = w.st, m = w.m; w.ghost = true; frame(w); const b = s.boss; let got = [], f = 0;
+  // 出る所と落ちる所（$82:CE10・$82:D045。試作 480）：600 f 待ち、画面の (128, 320) から 1 f に 1 px 上がり、地図の縦 416 で動き出す。倒すと落ちて、画面の縦 208 で壊れる
+  let n = 0, t0 = 0, y0 = 0, x0 = 0; for (; n < 1500 && b.ph !== 0; n++) { m.hp = m.hpMax; frame(w); if (!t0 && b.ph === 'rise') { t0 = n; x0 = s.mx(b.x) - s.camL; y0 = s.my(b.y); } }
+  { const okIn = Math.abs(t0 - 600) <= 2 && Math.abs(x0 - 128) < 1 && Math.abs(n - t0 - (y0 - 416)) <= 2; console.log((okIn ? 'ok  ' : 'NG  ') + '場面 11 の飛ぶボスの出方：' + t0 + ' f 後に横 ' + x0.toFixed(0) + '・地図の縦 ' + y0.toFixed(0) + ' から、' + (n - t0) + ' f 上がって動き出す'); if (!okIn) process.exitCode = 1; }
   for (; f < 600 && !got.length; f++) { b.ph = 0; b.vxp = 0; b.tx = s.mx(b.x) + 100; m.x = b.x; m.y = b.y - 60 * S.gameUnits('v').px; m.vx = m.vy = 0; frame(w); got = w.shots.filter(q => q.mv === 'drop11'); }   // 行き先を 100 px 先に保つ（傾き 0。突進に移らない。検証 123）
   const same = got.length === 3 && got.every(q => q.x === got[0].x && q.y === got[0].y), q = got[0], tr = [], d0 = q ? Math.round(s.mx(q.x) - s.mx(b.x)) : '-';
   for (let k = 0; k < 400 && q && w.shots.includes(q) && q.life > 0; k++) { tr.push([q.vx / VPF, -q.vy / VPF, s.my(q.y)]); frame(w); }
   const dv = tr.slice(1).map((t, i) => t[1] - tr[i][1]), xs = tr.map(t => t[0]), g = dv.length > 2 && dv.every(d => Math.abs(d - 1 / 32) < 1e-9);
   const stop = xs.every((v, i) => i === 0 || Math.abs(v) <= Math.abs(xs[i - 1])) && xs[xs.length - 1] === 0, end = tr.length ? tr[tr.length - 1][2] : 0;
   const ok = same && g && stop && q.dmg === 2 && end >= 448 - 8 && Math.abs(d0 + 10) <= 1;
-  console.log((ok ? 'ok  ' : 'NG  ') + '場面 11 の落とす物：' + got.length + ' つ同じ所 ' + same + '、ボスとの横の差 ' + d0 + '（傾き 0 は −10。そのフレームのボスの動きぶんずれる）、初めの速さ ' + (tr[0] ? tr[0][0].toFixed(2) + '・' + tr[0][1].toFixed(2) : '-') + '、縦の増え 1/32 ' + g + '、横は 0 へ ' + stop + '、消えた地図の縦 ' + Math.round(end) + '（448 で爆発）、傷 ' + (q && q.dmg)); }
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 11 の落とす物：' + got.length + ' つ同じ所 ' + same + '、ボスとの横の差 ' + d0 + '（傾き 0 は −10。そのフレームのボスの動きぶんずれる）、初めの速さ ' + (tr[0] ? tr[0][0].toFixed(2) + '・' + tr[0][1].toFixed(2) : '-') + '、縦の増え 1/32 ' + g + '、横は 0 へ ' + stop + '、消えた地図の縦 ' + Math.round(end) + '（448 で爆発）、傷 ' + (q && q.dmg));
+  b.hp = 0; S.felled(w, b); const c0 = b.ph; let k = 0; while (b.hp > 0 && k < 900) { m.hp = m.hpMax; frame(w); k++; } const okF = c0 === 'fall' && k > 20 && b.vyp > 0 && s.my(b.y) - s.camT >= 208 - 1; console.log((okF ? 'ok  ' : 'NG  ') + '場面 11 の飛ぶボスの落ち方：' + k + ' f 落ちて画面の縦 ' + (s.my(b.y) - s.camT).toFixed(0) + ' で壊れる'); if (!okF) process.exitCode = 1; }
 // 6. 場面 12 の種類 6A：目標の高さは出た高さ ＋ 8（$84:C5CE。検証 124）。箱 BOX9660（横 −48〜303）の外で消える（検証 125。試作 286）
 { const w = play('v:12'), s = w.st; w.ghost = true; frame(w); const o = { k: 0x6A, x: Math.round(s.camL) + 290, y: Math.round(s.camT) + 40 }; s.todo = [o]; frame(w);
   const e = s.act.find(q => q.k7 === 0x6A), y0 = e ? Math.round(s.my(e.y)) : NaN, ty = e && e.ty; let f = 0; while (e && e.hp > 0 && f < 2000) { frame(w); f++; }

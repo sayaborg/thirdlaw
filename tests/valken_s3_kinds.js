@@ -43,6 +43,19 @@ const out = [];
     for (let f = 0; f < 1200; f++) { if (f % 200 === 0) side = -side; const q = S3.infGo(e, side); if (q.jump) jf.push(f); if (e.grounded && !jf.length) y0 = e.y; if (y0 !== null) top = Math.max(top, (e.y - y0) / S3.PX); }
     const want = spec.jump * spec.jump / 2 / (9728 / 65536), gaps = jf.slice(1).map((v, k) => v - jf[k]), ok = jf.length >= 2 && gaps.every(g => g > 257) && Math.abs(top - want) < 1.5;
     out.push((ok ? 'ok  ' : 'NG  ') + '歩兵 ' + nm + ' の跳び：' + jf.join('・') + ' f（間 ' + gaps.join('・') + '。原作 0・300・598・887・1185）、高さ ' + top.toFixed(1) + ' px（原作の重さで ' + want.toFixed(1) + '）'); if (!ok) process.exitCode = 1; } }
+{ // 追う機雷（$82:C005。試作 480）：64 f で 64 px 進み、いちばん速い時 2 px／f、終わりは止まる。自機が横 256 px より遠いと待ち直す
+  const w = mkw('inn'), s = w.st, m = w.m; w.god = w.ghost = true; put(w, 500, 630); let e = null; const at = (dx, dy) => { put(w, s.mx(e.x) + dx, s.my(e.y) + dy); m.vx = m.vy = 0; };
+  for (let f = 0; f < 30 && !e; f++) { put(w, 500, 630); frame(w); e = w.enemies.find(q => q.type === 'mine'); }
+  const X0 = e.x, Y0 = e.y; let v = 0, d = 0, n = 0, far = 0; e.wait = 5; e.t = 0; for (let f = 0; f < 200; f++) { w.enemies = [e]; at(300, 0); frame(w); far += e.ph; }
+  for (let f = 0; f < 120 && !(n && !e.ph); f++) { w.enemies = [e]; put(w, s.mx(X0) + 200, s.my(Y0)); m.vx = m.vy = 0; frame(w); if (e.ph) { n = Math.max(n, e.t + 1); v = Math.max(v, Math.hypot(e.vx, e.vy) / PX / 60); } d = Math.hypot(e.x - X0, e.y - Y0) / PX; }
+  const ok = !far && Math.abs(v - 2) < 0.07 && Math.abs(d - 64) < 3 && Math.abs(n - 64) <= 1; out.push((ok ? 'ok  ' : 'NG  ') + '追う機雷：' + n + ' f で ' + d.toFixed(1) + ' px、最高 ' + v.toFixed(2) + ' px／f（原作 64・64・2）、遠い間に動いた ' + far); if (!ok) process.exitCode = 1; }
+{ // 落ちる物：自機が上に居ても、横 24 px 以内なら始まる。落ちはじめると絵が消える（試作 480）
+  const w = mkw('inn'), s = w.st, m = w.m; w.god = w.ghost = true; let e = null; const hold = () => { put(w, 432, 2050); m.vx = m.vy = 0; }; for (let f = 0; f < 60; f++) { hold(); frame(w); e = e || w.enemies.find(q => q.type === 'drop'); }
+  const ok = e && s.my(m.y) < s.my(e.y) && e.ph === 1 && e.hide; out.push((ok ? 'ok  ' : 'NG  ') + '落ちる物：自機が上でも始まり、落ちはじめると絵が消える'); if (!ok) process.exitCode = 1; }
+{ // 入口の扉（$82:BE43）：壊すと当たりが消え、右へ 32 px の所の箱に触れると艦内へ
+  const w = mkw('out'), s = w.st, m = w.m; w.god = true; let d = null; for (let f = 0; f < 60 && !d; f++) { put(w, 1690, 840); m.vx = m.vy = 0; frame(w); d = w.enemies.find(q => q.type === 'door'); }
+  d.hp = 0; frame(w); const g = s.gate, a = s.next; let f = 0; for (; f < 600 && !s.next; f++) frame(w, { mx: 1 }); const ok = g && Math.abs(s.mx(g[0]) - 1766) < 0.01 && !a && s.next === 'inn' && !w.enemies.includes(d);
+  out.push((ok ? 'ok  ' : 'NG  ') + '入口の扉：壊れて消え、' + f + ' f 進んで艦内へ（自機 x ' + s.mx(m.x).toFixed(0) + '）'); if (!ok) process.exitCode = 1; }
 { // 格納庫の大型機（$82:C5D1。試作 479）：操縦者が下りて乗りこみ、待って、横にだけ速まり、画面の外で消えて出口が開く。画面の下の限りも上がる
   const w = mkw('inn'), s = w.st, m = w.m; w.god = true; put(w, 1640, 2880); const T = {}, H = S3.HANGAR; let c = null, p = null, y0, x0, v = 0, py = 0, low = Infinity;
   for (let f = 0; f < 900 && !s.exit; f++) { frame(w); m.hp = m.hpMax; if (!c && (c = w.enemies.find(e => e.type === 'carrier'))) { p = c.crew; x0 = c.x; y0 = c.y; py = p.y; }
