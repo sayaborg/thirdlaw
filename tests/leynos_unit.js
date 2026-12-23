@@ -7,8 +7,8 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
   const bad = Object.keys(want).filter(k => { const U = K.UNIT[k]; return !U || !U.name || !U.art || U.hp !== want[k][0] || (U.ptype || 1) !== want[k][1]; });
   say(!bad.length && Object.keys(K.UNIT).length === Object.keys(want).length, '機体の種類 ' + Object.keys(K.UNIT).length + '（名前・絵・耐久力・操縦の種類）、違う物 ' + (bad.join('・') || 'なし')); }
 // 2. 7a の無重力でも動く機体：重力の中で落ちて着き、跳んで浮かび、768 f で右へ去る（原作の実測：91 f で着地、911 f で消える）
-//  128 f ごとに自機の側を向くので、自機の立つ所によっては、向きを変えきる前に画面の左の外（−48）へ出て消える。立つ所 24 通りで見て、右へ去る物が 6 つ以上あることを確かめる（設計の見直し 90・120。1 通り、8 通りでは当たり外れがあった）
-{ const R = []; for (let k = 0; k < 24; k++) { const w = play('l:7a', { enter: false }), s = w.st; w.ghost = 1; w.m.x = s.X(3300 - k * 4); w.m.y = S.groundAt(w.m.x, s.Y(600)) + 20 * PX; for (let i = 0; i < 200; i++) { calm(w, s); frame(w, {}); }
+//  128 f ごとに自機の側を向くので、自機の立つ所によっては、向きを変えきる前に画面の左の外（−48）へ出て消える。立つ所 24 通りで見て、右へ去る物が 6 つ以上あることを確かめる（設計の見直し 90・120。1 通り、8 通りでは当たり外れがあった）。左へ出るか右へ去るかの境は自機の立つ所で決まり、動きを直すたびに 20 px ほど動くので、立つ所は 8 px おきに 184 px の幅で見る（見直し 128。前は 4 px おき）
+{ const R = []; for (let k = 0; k < 24; k++) { const w = play('l:7a', { enter: false }), s = w.st; w.ghost = 1; w.m.x = s.X(3300 - k * 8); w.m.y = S.groundAt(w.m.x, s.Y(600)) + 20 * PX; for (let i = 0; i < 200; i++) { calm(w, s); frame(w, {}); }
     w.enemies = w.enemies.filter(e => !e.ly || e.fix); const e = K.spawn(w, s, 'zgace'), r = { land: 0, air: 0, lean: 0, end: 0, leave: 0, zg: s.zeroG };
     for (let f = 1; f < 1500 && !r.end; f++) { calm(w, s); if (e.hp > 0) e.hp = e.hp0; frame(w, {}); if (e.hp <= 0) { r.end = f; r.x = s.mx(e.x) - s.camL; } const a = S.inAir(e.w.m); if (!a && !r.land) r.land = f; if (a) r.air++; if (e.leave && !r.leave) r.leave = f; r.lean = Math.max(r.lean, Math.abs(e.w.m.th)); }
     R.push(r); }

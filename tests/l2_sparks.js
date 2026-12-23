@@ -14,7 +14,7 @@ say(b[0] === 'hit' && b[4] && b[4].art === 'l2hr' && b[4].v[0] < 0, '体に当�
 const z = shoot({ x: m.x + 10, y: m.y, vx: -30, vy: 0, fx: ['', ''] }); say(z[4] && z[4].art === '', '火花の無い弾：' + JSON.stringify(z[4]));
 // 敵の銃口の光（試作 540）：表 L2LIT の絵がある。敵が撃った弾の出た所に出来事 pic が出る
 { const src = require('fs').readFileSync(__dirname + '/../src/l2scene.js', 'utf8').match(/const L2LIT = (\{.*?\});/), T = eval('(' + src[1] + ')'), no = Object.values(T).filter(q => !art['vx_shot_' + q[0] + '_rot']);
-  const w = play('l2:1', { enter: false }), m = w.m; w.ghost = 1; let n = 0, at = 0; for (let k = 0; k < 240 * 60 && n < 5; k++) { GM.tick(w, { mx: 1 }); for (const e of m.ev) if (e[0] === 'pic' && /^l2f/.test(e[3])) { n++; at += w.shots.some(s => !s.own && Math.hypot(s.x - e[1], s.y - e[2]) < 1); } }
+  const w = play('l2:1', { enter: false }), m = w.m; w.ghost = 1; let n = 0, at = 0; for (let k = 0; k < 240 * 60 && n < 5; k++) { GM.tick(w, { mx: n ? 0 : 1 });   /* 1 つ目の光を見たら止まる：離れると弾は画面の外で消える */ for (const e of m.ev) if (e[0] === 'pic' && /^l2f/.test(e[3])) { n++; at += w.shots.some(s => !s.own && Math.hypot(s.x - e[1], s.y - e[2]) < 1); } }
   say(!no.length && n >= 5 && at === n, '光る敵の銃 ' + Object.keys(T).length + ' 種類。任務 1 で見た光 ' + n + '、弾の出た所 ' + at); }
 // 体に付く点（検証 496。試作 540）：立っている自機の、足もとの中心から [前, 上] px
 { const w = play('l2:1', { enter: false }), m = w.m, up = m.P.hStand - m.P.hip[1], px = q => { const b = S.onBody(m.P, q); return [b[0] / S.gameUnits('l2').px, (b[1] + up) / S.gameUnits('l2').px]; };
