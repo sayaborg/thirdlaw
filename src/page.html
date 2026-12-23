@@ -341,9 +341,13 @@ const ART = /*ART*/;
   //  foe・me：敵と自機。n(傷)：続く f。col・a：絵の形をその色で a の濃さだけ塗る。see：絵の濃さ。red：背景に足す赤（傷の次の f から n f）。flare：当たった所に出す絵（無ければヴァルケンの火花 fxSpark）
   //  原作は 1 f や 4 f おきの点滅（ヴァルケンの敵：10 f の間 1 f おきに明るい色の組 7。自機：無敵の 24 f の間 1 f おきに消える。レイノス2：数えが 4 の倍数の f だけ水色）。強くちらつくので、点滅の平均の濃さで続けて塗る【案】。ヴァルケンの色の組 7 は、もとの色をどれも明るくした色なので、白を重ねて近づける
   const l2hitN = d => ((VS.kit.l2t.L2HIT.find(q => d >= q[0]) || [0, 0])[1]);
-  const LOOK = { v: { foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, boom: 'vboom', over: ['vboom', 'vcloud'] }, l: { flare: 'lsmoke', boom: 'lboom', dust: { pic: 'ldust', hard: 11.8, n: 3, v: 2 } }, l2: { boom: 'l2boom', foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 }, dust: { pic: 'l2dust', hard: 16.2, n: 1, v: 0, go: [{ pic: 'l2dustgo', n: 3, v: [16.8, 1e9] }, { pic: 'l2rollfire', n: 5, v: [-1, 16.8], roll: 1 }] } } };
+  const LOOK = { v: { foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, boom: 'vboom', over: ['vboom', 'vcloud'] }, l: { flare: 'lsmoke', boom: 'lboom', dust: { pic: 'ldust', hard: 11.8, n: 3, v: 2, jet: { n: 4, len: 16, v: 4, side: 3 } } }, l2: { boom: 'l2boom', foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 }, dust: { pic: 'l2dust', hard: 16.2, n: 1, v: 0, go: [{ pic: 'l2dustgo', n: 3, v: [16.8, 1e9] }, { pic: 'l2rollfire', n: 5, v: [-1, 16.8], roll: 1 }] } } };
   //  dust：足もとの砂ぼこりの絵（無い作品は色の点）。レイノス（$E8B4。検証 471.3。プ）：横へ ±v px／f で散る。着地で出るのは落ちる速さが hard m/s をこえた時だけ（原作 2.5 px／f に当たる高さから、1 G で落ちた速さ）で、n 個。レイノス2（$0602107C。検証 56.2。プ）：強い着地（6 px／f 以上）に 1 つ、go：横の速さが v［から, まで］m/s（境は原作の 2 px／f）で地面に居る間、n f ごとに 1 つ。roll は車輪で立っている間だけ（速く滑れば砂ぼこり、遅いか止まっていれば火花。実：l2spark.py。原作は、滑り出しの 21 f の間は火花を出さない。試作は見分けない【案】）
+  //   jet：主噴射の風が地面に当たった所の砂ぼこり（レイノス $CAD2・$63A2。プ）：噴射している機体（自機も敵も）から n f ごとに、見えない風の粒が噴射の向きへ v px／f・機体の後ろへ乱数で side px／f までで進み、len f の間に地形に当たった所で砂ぼこりが立つ
   let dustC = []; const dustPut = (x, y, n, dots, pic) => { const K = lookOf().dust, p = K && shotPic({ art: pic || K.pic }); if (!p) return dots(); for (let i = 0; i < n; i++) puffAt(p, x, y + PX, (Math.random() * 2 - 1) * K.v); };
+  let jetC = 0; const jetDust = () => { const J = (lookOf().dust || {}).jet, c = J && Math.floor(clockOf(w) / J.n); if (!J || c === jetC) return; jetC = c;
+    for (const m of [w.m, ...w.enemies.filter(e => e.w && !e.dead).map(e => e.w.m)]) if (m.boost) { const a = m.th + m.gim, side = Math.random() * J.side, dx = (Math.sin(a) * J.v - m.facing * side) * PX, dy = -Math.cos(a) * J.v * PX; let [x, y] = frame(m).noz;
+      for (let i = 1; i <= J.len; i++) { x += dx; y += dy; if (solidAt(x, y)) { const p = shotPic({ art: lookOf().dust.pic }); if (p) puffAt(p, x, topOut(x, y) + PX, (Math.random() * 2 - 1) * lookOf().dust.v, 0, 0, 0, i); break; } } } };
   const lookOf = () => LOOK[w.game] || {}, flare = e => { const p = lookOf().flare && shotPic({ art: lookOf().flare }); if (p) puffAt(p, e[1], e[2]); return !!p; };
   //  lit：物 1 つを描く。K の見せ方の間（傷を受けた f が f0、傷 d）なら、別の紙に描いて、塗ってから画面へ重ねる
   const paper = (c, W, H) => { c = c || document.createElement('canvas'); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.imageSmoothingEnabled = false; q.clearRect(0, 0, W, H); return c; };   // きれいな紙 1 枚（c を使い回す）
@@ -369,6 +373,7 @@ const ART = /*ART*/;
     }
     if (m.dbg.slip && m.dbg.sup) for (const f of m.feet) if (f.st !== 'AIR' && f.st !== 'SW' && Math.random() < .25) dustPut(f.x, f.y, 1, () => puff(f.x, f.y, 1, '#b9a98a', 4, .35));
     ((lookOf().dust || {}).go || []).forEach((q, i) => { const c = Math.floor(clockOf(w) / q.n), v = Math.abs(m.vx); if (c === dustC[i]) return; dustC[i] = c; const f = m.feet.find(p => p.st !== 'AIR' && p.st !== 'SW'); if (f && m.dbg.sup && v > q.v[0] && v <= q.v[1] && (!q.roll || f.st === 'RL')) dustPut(f.x, f.y, 1, () => {}, q.pic); });
+    jetDust();
   }
   function bgFlat() { g.fillStyle = '#1b2330'; g.fillRect(0, 0, VW * Z, VH * Z); for (const r of LYGROUND) R(ax(r[0]), ay(r[2]), (r[1] - r[0]) / PX, (r[2] - r[3]) / PX, '#3d4650');
       for (let k = Math.floor((camX - 30) / 5); k <= Math.ceil((camX + 30) / 5); k++) R(ax(k * 5), ay(0), 1, k % 2 ? 3 : 6, '#8a94a3'); } // 平地と 5 m ごとの目盛り
