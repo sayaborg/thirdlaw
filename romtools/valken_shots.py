@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""ヴァルケンの敵の弾の絵を、実機の状態の VRAM と色の表から描く。
+"""ヴァルケンの弾の絵（敵と、自機の武器）を、実機の状態の VRAM と色の表から描く。
 弾は、物の表の欄 ＋06 の語（駒の番号 9 bit・色の組 3 bit・左右上下の返し）が指す 16×16 px の絵 1 枚で、語を替えて動かす（実：語と画面の駒を並べて確かめた。＋04 が 0 と $8005 の物）。
 表 SHOTS：名前 → (状態ファイル, 語の並び, 1 コマの f 数)。語は、ひな形・コマの表・実の記録から（検証の章は docs/handoff/coverage.md の弾の行）。
 絵は 1 f ＝ 16 px のコマを横に並べた 1 枚（描く側は f ごとに次のコマを出す）。名前の決まりは src/page.html の shotPic：面（v5 など）＝その面のふつうの弾、飛び方の名前、または弾の欄 art。
 使い方：python3 -W ignore romtools/valken_shots.py → assets/original/sprites/shots/*.png。そのあと python3 tools/add_vscene_art.py"""
-import os
+import os, struct
+from collections import Counter
+import numpy as np
 from PIL import Image
-from emu import Emu
+from emu import Emu, ROM
 from snesgfx import parse2, tile4, rgb555
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original')
 X = lambda v: (v, v ^ 0x4000)   # 毎 f 左右を返す（ふつうの弾の処理 $82:A550・A535・A54B）
@@ -21,22 +23,70 @@ SHOTS = {
     'bounce': ('st_sc09_late', (0x292A, 0x6908, 0x690A, 0xE908, 0xA92A, 0xA908, 0x290A, 0x2908), 2), 'beam32': ('st_sc07_11', Y(0x216A), 1), 'beam32mid': ('st_sc07_11', (0x2168, 0xE168), 1),
 }
 
-def one(P, v):
-    im = Image.new('RGBA', (16, 16))
-    for t in range(4):
-        T = tile4(P['vram'], 0x8000 + ((v & 0x1FF) + (t & 1) + 16 * (t >> 1)) * 32)
+def one(P, v, n=2):
+    """語 v の絵 1 枚（8×8 px の駒が 横 n × 縦 n）。"""
+    im = Image.new('RGBA', (8 * n, 8 * n)); W = 8 * n - 1
+    for t in range(n * n):
+        T = tile4(P['vram'], 0x8000 + ((v & 0x1FF) + t % n + 16 * (t // n)) * 32)
         for y in range(8):
             for x in range(8):
                 if not T[y, x]: continue
-                a, b = (t & 1) * 8 + x, (t >> 1) * 8 + y
-                im.putpixel((15 - a if v & 0x4000 else a, 15 - b if v & 0x8000 else b), (*rgb555(P['cg'][128 + 16 * (v >> 9 & 7) + T[y, x]]), 255))
+                a, b = t % n * 8 + x, t // n * 8 + y
+                im.putpixel((W - a if v & 0x4000 else a, W - b if v & 0x8000 else b), (*rgb555(P['cg'][128 + 16 * (v >> 9 & 7) + T[y, x]]), 255))
     return im
+def strip(name, fr):
+    """コマを横に並べて 1 枚に。"""
+    im = Image.new('RGBA', (sum(f.width for f in fr), fr[0].height)); x = 0
+    for f in fr: im.paste(f, (x, 0)); x += f.width
+    im.save(os.path.join(ROOT, 'sprites', 'shots', name + '.png'))
+
+# ── 自機の武器（試作 425）。絵は、武器を選んだ時にレベルごとに VRAM へ読みこまれるので、武器を選んで撃った状態から描く ──
+#  VULCAN（$82:9660）：1 f ごとに色の組を替える（語 ^ $0200）。レベルごとに別の絵
+#  MISSILE（$82:976A）：語の表 $83:859D（16 向き。上から右回り）。煙は $84:9AAD：1 f おきに出し、弾と反対の向きへ 3 px／f、コマの表 $83:8B49
+#  NAPALM（$82:9946）：弾そのものの絵は無い。炎だけ（$84:8BAA：1 f おき、縦横 ±16 px のくじ、その場に残る。コマの表 $83:8A5A、32×32 px、1 コマ 4 f）
+VUL = {1: 0x2040, 2: 0x2042, 3: 0x2060}
+SMOKE = (0x24A8, 0x64A8, 0x24AA, 0x64AA, 0x24AC, 0x64AC); FIRE = (0x24C0, 0x24C4, 0x24C8, 0x24CC)
+def arm(e, k, lv):
+    """ステージ5 の始めで武器 k（0 VULCAN〜4 NAPALM）をレベル lv で持つ。返す値：1 f 進める step。"""
+    put = lambda a, v: [e.data.memory.assign(0x7E0000 + a + i, '|u1', v >> 8 * i & 255) for i in (0, 1)]
+    cur = lambda: e.ram()[0x7E0000][0x1F0]
+    def step(keys=()): put(0x14D4, 256); e.step(keys)   # 耐久を保つ
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s5_play.bin'), 'rb').read()); put(0x66 + 2 * k, lv)
+    for n in range(8):
+        if cur() == k: break
+        step(['X']); [step() for _ in range(29)]
+    assert cur() == k; [step() for _ in range(60)]
+    return step
+def beam(step, e, lv, n0=24, n1=8):
+    """LASER（$82:96D7）の太さと色を画面から。コマは横 17・縦 33 px：左の 16 列は銃口より後ろの丸い端、最後の 1 列は線の切り口（描く側が線の長さへ伸ばす）。始めの n0 f と、そのあと繰り返す n1 f。"""
+    fr = []
+    while len(fr) < 80:
+        step(['Y']); im = np.array(e.em.get_screen())[:, :, :3].astype(int); seen = {}
+        for x in range(170, 250, 2):   # 80 px ぶんの縦の列で、いちばん多い太さと色を取る（ほかの物の絵が重なる列がある）
+            c = im[110, x]; r = 0
+            while r < 17 and (im[110 - r - 1, x] == c).all() and (im[110 + r + 1, x] == c).all(): r += 1
+            if c.max() > 200 and r < 17: seen[(r, *c)] = seen.get((r, *c), 0) + 1
+        if not seen: assert not fr; continue
+        r, *c = max(seen, key=seen.get); hit = (im == c).all(2); tip = 160
+        while hit[110, tip - 1]: tip -= 1
+        fr.append((r, tuple(map(int, c)), tuple(max((abs(y - 110) for y in range(110 - r, 111 + r) if hit[y, tip - 16 + x]), default=-1) for x in range(16))))
+    #  端の形は太さだけで決まる：同じ太さの f のうち、いちばん多い形（ほかの物の絵が重なった f を除く。銃と腕に隠れた所は、上下に見えている間を埋める）
+    cap = {r: Counter(q[2] for q in fr if q[0] == r).most_common(1)[0][0] for r in {q[0] for q in fr}}
+    def pic(r, c, _):
+        g = Image.new('RGBA', (17, 33)); [g.putpixel((x, y), (*c, 255)) for x, d in enumerate((*cap[r], r)) for y in range(16 - d, 17 + d)]; return g
+    strip('vla%d_in' % lv, [pic(*q) for q in fr[:n0]]); strip('vla%d_loop' % lv, [pic(*q) for q in fr[-n1:]]); return [2 * q[0] + 1 for q in fr[:n0]], ['%02x%02x%02x' % q[1] for q in fr[-n1:]], cap[fr[-1][0]]
+def own(e):
+    for lv, v in VUL.items():
+        step = arm(e, 0, lv); [step(['Y'] if i < 4 else []) for i in range(10)]; P = parse2(e.save()); strip('vvul%d' % lv, [one(P, v), one(P, v ^ 0x200)])
+        print('LASER', lv, beam(arm(e, 1, lv), e, lv))
+    step = arm(e, 2, 1); [step(['Y'] if i < 4 else []) for i in range(12)]; P = parse2(e.save()); rom = open(ROM['v'], 'rb').read(); T = struct.unpack_from('<16H', rom, 0x1859D)
+    strip('vmis_dir', [one(P, T[(8 - i) % 16]) for i in range(16)]); strip('vmistail', [one(P, v) for v in SMOKE for _ in range(2)])
+    step = arm(e, 4, 1); [step(['Y'] if i < 4 else []) for i in range(12)]; P = parse2(e.save()); strip('vnaptail', [one(P, v, 4) for v in FIRE for _ in range(4)])
 
 if __name__ == '__main__':
     e = Emu('v'); out = os.path.join(ROOT, 'sprites', 'shots'); os.makedirs(out, exist_ok=True); P = {}
     for name, (st, words, hold) in SHOTS.items():
         if st not in P: e.load(open(os.path.join(ROOT, 'romdata', 'states', st + '.bin'), 'rb').read()); P[st] = parse2(e.save())
         while not any(P[st]['cg'][129:]): e.step(); P[st] = parse2(e.save())   # 暗くしてある状態（場面 8）は、明るくなるまで進める
-        fr = [one(P[st], v) for v in words for _ in range(hold)]; im = Image.new('RGBA', (16 * len(fr), 16))
-        for i, f in enumerate(fr): im.paste(f, (16 * i, 0))
-        im.save(os.path.join(out, name + '.png'))
+        strip(name, [one(P[st], v) for v in words for _ in range(hold)])
+    own(e)
