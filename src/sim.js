@@ -119,6 +119,7 @@ const TURN16 = 2 * Math.sin(Math.PI / 16) / 16;   // 1 px／f で飛びながら
 Object.assign(PDEF.lyzgace, { acc: [0x0F00 / 65536, 0x1587 / 65536 / 2, LY_PX, 0x1587 / 65536] });   // 無重力でも動く機体：横は組 $D174 の加速、上へは重力の 1.5 倍で噴く（$50E4〜$5112。重さを引いて 0.5 倍）。検証 354.3
 PDEF.lydrift = { from: 'lysuit', acc: [TURN16, TURN16, LY_PX] };   // 浮く砲台（原作 $5A6C・$5A34。検証 314.3。leynos.js の DRIFT）
 PDEF.lymech.acc = [0.25, 0.25, LY_PX, 0x1587 / 65536];   // 6c の番人：倒れたあと飛び去る時の噴射（$3C82。検証 452.1。leynos.js の mechFly）。横は、原作では始めから 2 px／f で加速の値が無いので、上と同じにした【案】
+PDEF.lyhop.acc = [0x500 / 65536, 0.125, LY_PX];   // 跳ねる敵の浮く段（$3060。検証 453.2。leynos.js の HOP）
 PDEF.lyflyally = { from: 'lyally', acc: [0.043, 0.25, LY_PX] };   // 飛ぶ味方（原作 $A65C。体は味方の機体 lyally）：横 0.043、地形の近くで上へ 0.25 px／f²   // 浮いて撃つ敵（原作 $A93C。値の組は原作の表に無いので、敵の機体 lysuit の体）
 // ヴァルケンのステージ2 の決まった動きの機体（段階 4。種類の番号を 10 進で。体は人型の敵 suit）。噴射は原作の加速から（いちばん大きい横・縦。px／f²）：
 //  30（$1E ミサイルを撃つ敵。同じ寄せる式 $E6AF で動く場面 5 の味方も〔設計の見直し 93〕）：去る時 0.0625（寄せる $E6AF と撃つときの縦 ＋4 は速さを直に置く）。34（$22 回り込んで撃つ敵）：去る時 0.1875、寄る表 $83:9B3A の縦の戻す 0x3000（0.1875）。
@@ -763,7 +764,7 @@ const offBox = (v, px, K, x, y) => Math.abs(x - (v[0] + v[1]) / 2) > K[0] * px |
 function looseStep(o, lo, dt) { o.vy -= G * dt; o.x += o.vx * dt; o.y += o.vy * dt; const g = groundAt(o.x, o.y - o.vy * dt, o.heavy ? true : null) + lo; if (o.y > g) return false; o.y = g; o.vy = 0; const d = B.mu[1] * G * dt; o.vx = Math.abs(o.vx) < d ? 0 : o.vx - Math.sign(o.vx) * d; return true; }   // 着いている間は true
 // 離れて落ちる物 w.loose（{ art：絵の名前, x, y, vx, vy, lo, face, burst：地面に着くと爆発して消える, heavy：すり抜け足場では止まらない（足場を突き破る重い物） }。自機から離れた部品と、撃たれて落ちる残骸 wreckOf）：当たりは無い。消えるのは、物が居られる範囲（GAME_U の away）を出た時
 function stepLoose(w, dt) { w.loose = w.loose.filter(o => { const on = looseStep(o, o.lo, dt); if (on && o.burst) { w.m.ev.push(['boom', o.x, o.y]); return false; } return !awayGone(w, o); }); }
-function wreckOf(w, e, vx, vy, heavy = false) { const b = e.w && e.w.m, y = b ? b.y : e.y; w.loose.push({ art: e.art || e.type, x: e.x, y, th: 0, vx, vy, lo: b ? b.y - footAt(b) : -enBox(e)[1], face: e.face || -1, burst: 1, heavy, ...(e.pic && { type: e.type, hb: e.hb, pic: e.pic, fr: e.fr }) }); }   // 物 e が残骸になって落ちる：倒された時の速さ（m/s）のまま、重力で落ちる。語の絵 pic で描く物は、その絵とコマのまま。物理の機体は、位置が胴の中心、下の端が足もと
+function wreckOf(w, e, vx, vy, heavy = false, lo = -enBox(e)[1]) { const b = e.w && e.w.m, y = b ? b.y : e.y; w.loose.push({ art: e.art || e.type, x: e.x, y, th: 0, vx, vy, lo: b ? b.y - footAt(b) : lo, face: e.face || -1, burst: 1, heavy, ...(e.pic && { type: e.type, hb: e.hb, pic: e.pic, fr: e.fr }) }); }   // 物 e が残骸になって落ちる：倒された時の速さ（m/s）のまま、重力で落ちる。語の絵 pic で描く物は、その絵とコマのまま。物理の機体は、位置が胴の中心、下の端が足もと。lo：物の位置から、地面に着いたと見る点まで [m]（省くと箱の下の端）
 function awayGone(w, e) { const v = viewOf(w), q = e.plan || e, u = GAME_U[w.game]; return !!v && offBox(v, u.px, u.away, q.x, q.y); }
 function shotGone(w, q) { if (q.box === null) return false; const v = viewOf(w); if (!v) return false; const { px, keep: K } = GAME_U[w.game];
   if (q.rim != null) { const d = q.rim * px; return q.x < v[0] - d || q.x > v[1] + d || q.y < v[2] - d || q.y > v[3] + d; }

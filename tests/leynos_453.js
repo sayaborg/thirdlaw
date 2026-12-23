@@ -1,0 +1,20 @@
+// レイノス：地形を見る点（検証 453 章。試作 493）。node tests/leynos_453.js
+const S = require('../src/sim.js'), K = require('../src/leynos1.js').kit, { play, frame, put } = require('./world.js'), PX = S.gameUnits('l').px;
+const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) process.exitCode = 1; };
+const only = (w, e) => { w.enemies = w.enemies.filter(q => q === e || !q.ly || q.keep || q.fix || q.ally); };
+// 1. 跳ねる敵：地面の 61〜68 px 上に浮き（600 f まで）、そのあと 4 回跳ねて、また浮く
+{ const w = play('l:6b'), s = w.st, R = []; let e = null; w.ghost = 1; put(w, s.X(1500), S.groundAt(s.X(1500), s.Y(300)) + 5);
+  for (let f = 0; f < 4000 && R.length < 1500; f++) { w.m.hp = w.m.hpMax; s.rate = e ? 0 : 60000; frame(w, {}); if (!e) { e = w.enemies.find(q => q.type === 'lyhop' && q.hp > 0); only(w, e); continue; }
+    if (e.hp <= 0) break; e.hp = e.hp0; if (e.pt > 700) e.pt = e.pt % 128 + 128; const x = e.x + (s.mx(e.x) > 1500 ? -60 : 60) * PX; put(w, x, S.groundAt(x, e.y + 20 * PX) + w.m.P.hStand - w.m.P.hip[1]); R.push([e.ph, (e.y - S.groundAt(e.x, e.y)) / PX]); }
+  const i = R.findIndex(q => q[0] === 1), j = R.findIndex((q, k) => k > i && q[0] === 0), h = R.slice(200, i).map(q => q[1]).sort((a, b) => a - b), mid = h[h.length >> 1]; let n = 0; for (let k = i + 1; k < j; k++) if (R[k][1] > 24 && R[k - 1][1] <= 24) n++;
+  say(i > 560 && i <= 601 && j > i && mid > 58 && mid < 78 && n >= 3 && n <= 4, '跳ねる敵：' + i + ' f 浮く（地面から中央 ' + mid.toFixed(0) + ' px。原作 61〜68）、' + (j - i) + ' f の間に ' + n + ' 回跳ねて、また浮く（原作 4 回目で浮く）'); }
+// 2. 出た機体の足：地形の中に無い（原作は足もとの点が地形なら 32 px ずつ上げる）
+{ let n = 0, bad = []; for (const st of ['l:2', 'l:4b', 'l:6b', 'l:6c']) { const w = play(st), s = w.st, seen = new Set(w.enemies); w.ghost = 1; for (let f = 0; f < 1500; f++) { w.m.hp = w.m.hpMax; s.rate = 8000; frame(w, { mx: f % 400 < 300 ? 1 : 0, jump: f % 60 < 20 });
+      for (const e of w.enemies) if (!seen.has(e)) { seen.add(e); if (e.cy && e.pset && !e.fix) { n++; const y = e.w ? S.footAt(e.w.m) : e.y; if (S.solidAt(e.x, y + 1.5 * PX)) bad.push(st + ' ' + e.type + ' ' + ((S.groundAt(e.x, y + 20 * PX) - y) / PX).toFixed(0)); } }
+      if (f % 50 === 0) for (const e of w.enemies) if (e.ly && !e.keep && !e.fix && e.hp > 0 && f > 100) e.hp = 0; } }
+  say(n > 40 && !bad.length, '出た機体 ' + n + ' のうち、足が地形の中 ' + bad.length + (bad.length ? '：' + bad.slice(0, 6).join('、') : '') + '（前は 150 のうち 42）'); }
+// 3. 降ろす物：地面の 111 px 上に浮き、機体は中心が同じ高さに出る
+{ const w = play('l:5'), s = w.st; let e = null, y0 = null, up = [], d = null; w.ghost = 1; put(w, s.X(1500), S.groundAt(s.X(1500), s.Y(300)) + 5); const LS = require('../src/leynos.js');
+  e = LS.kit && LS.kit.lowerer ? LS.kit.lowerer(w, s, true) : null; if (!e) for (const st of ['l:4b', 'l:7a', 'l:6b']) { }
+  const all = ['l:2', 'l:3', 'l:4b', 'l:4c', 'l:5', 'l:6a', 'l:6b', 'l:7a']; for (const st of all) { if (e) break; const q = play(st), t = q.st; q.ghost = 1; for (let f = 0; f < 1200 && !e; f++) { q.m.hp = q.m.hpMax; t.rate = 60000; frame(q, {}); const k = q.enemies.find(z => z.type === 'lylower'); if (k) { e = k; t.rate = 0; only(q, e); for (let g = 0; g < 500 && e.ph < 2; g++) { q.m.hp = q.m.hpMax; const had = new Set(q.enemies), yl = e.y; frame(q, {}); if (e.ph === 1) up.push((e.y - S.groundAt(e.x, e.y)) / PX - e.under); const b = q.enemies.find(z => !had.has(z) && z.pset === 'lysuit2'); if (b) d = (b.y + b.cy - yl) / PX; } } else only(q, null); } }
+  say(e && d !== null && Math.abs(d) < 3 && up.length > 20 && Math.abs(up[up.length >> 1]) < 6, '降ろす物：見る点からのずれ ' + (up.length ? up[up.length >> 1].toFixed(1) : '-') + ' px、降ろした機体の中心の差 ' + (d === null ? '-' : d.toFixed(1)) + ' px（原作 0・1）'); }
