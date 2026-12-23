@@ -1124,8 +1124,12 @@
   //  引く強さ k は、段 talk（16。原作の会話 4「落下が止められなくなる」）の流れ 4 px／拍に、自機の噴射のいちばん大きい加速 zgA でちょうど釣り合う値【案】：段 16 までは噴射で止まっていられ、そのあとは流される。
   //  空気は自機の止まる基準（w.refVx・refVy）に対して下へ流れる
   const L2PULL = { steps: [1, ...Array(15).fill(600), ...Array(15).fill(10)], talk: 16, last: 10, v: 1 / 4, a: 1 / 256 };
+  //  火花（$060350B0。検証 450.4。試作 494）：空気の流れが from px／拍 以上の間、毎 f 1 つ、自機の横 x の幅の up px 上から出て、空気といっしょに流れて life f で消える（sim.js の w.loose の light）。絵だけ。
+  //   力と見た目は、どちらも流れの速さ s.airV 1 つから決まる【案】（原作は引く段の目標が 1 px／拍 以上の間出て、上へ 10 px／f で飛び、毎 f 0.5 ずつ遅くなる。原作の動きは、下への気流では起きない向き）
+  const SPARK = { from: 1, life: 5, x: [-15, 16], up: 8 };
   const airStep = (s, w) => { if (!s.pull) return; const P = L2PULL; s.airV = Math.min(s.airV + P.a, s.pull * P.v);
-    w.air = { vx: w.refVx || 0, vy: (w.refVy || 0) - s.airV * VPF, k: w.m.P.zgA / (P.talk * P.v * VPF) }; };
+    w.air = { vx: w.refVx || 0, vy: (w.refVy || 0) - s.airV * VPF, k: w.m.P.zgA / (P.talk * P.v * VPF) };
+    if (s.airV >= SPARK.from && w.m.hp > 0) { const [a, b] = A.scatter(w), S = SPARK; A.fleck(w, 'l2spark', [8 * PX, 8 * PX], w.m.x + (S.x[0] + (S.x[1] - S.x[0]) * a) * PX, w.m.y + S.up * PX, S.life, { run: 1, light: 1, face: b < 0.5 ? 1 : -1 }); } };
   // 任務の段階（原作の段階の処理 $06036F88。表 $06036FD4 の 任務−1 番。検証 59.3・60・61・62 章。プ＋一部実）：
   //  原作は任務ごとの処理が並んだ道（r10＋16〜28 の 4 本）を持ち、道ごとに段を 1 つずつ進める。試作は任務の欄 seq（道の並び。道は段の並び）に持ち、一つの決まりで回す（l2if・l2do）。
   //  段の if（すべてそろうと働く。座標は原作の px＝値/16−1024）：calm（会話が出ていない。会話の番号 0 を待つ段。下の l2talking）・cx（画面の中心の横がその値以上）・cxLt（未満）・cy（中心の縦がその値以上）・none（生きている敵が 0。$06032900）・idle（その番号の寄せる物が空）・

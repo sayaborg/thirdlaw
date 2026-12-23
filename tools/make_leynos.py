@@ -35,7 +35,7 @@ placed = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/place
 Y4, Y6, Y7 = 0x1165 / 65536, 0x665 / 65536, 0x9597 / 65536
 FAR = {'1': {'1': ['3', 1, 0, 1, 0]}, '2': {'2': ['3', 1, 0, 1, 0]}, '3': {'3': ['3', 1, 0, 1, 0]}, '4a': {'4a': ['4a', .25, 0, Y4, 0]}, '4b': {'4b': ['4b', .25, 0, Y4, 0x1100]}, '4c': {'4c': ['4c', .25, 0, .25, 0]}, '5': {'5': ['5', .5, 0, 0, 0]},
        '6a': {'6a': ['6a', .25, 0, Y6, 0]}, '6b': {'6b': ['6b', .25, 0xc30, Y6, 0]}, '6c': {'6c': ['6c', 0, 0, 0, 0]}, '7a': {'7a': ['7a', .25, 0, Y7, 0], '7a_in': ['7a_in', .25, 0, Y7, 0]}, '7b': {'7b': ['7b', .25, 0x165f, Y7, 0, [0x43 / 65536, 3]]},
-       '8a': {'8a': ['8a', .25, 0, Y7, 0]}, '8b': {'8b': ['8b', .25, 0x125f, Y7, 0]}, '8c': {'8c': ['8c', .125, 0, 0, 0]}}
+       '8a': {'8a': ['8a', .25, 0, Y7, 0]}, '8b': {'8b': ['8b', .25, 0x125f, Y7, 0]}, '8c': {'8c': ['8c', .125, 0, 0, 0], 'dark': ['8c_dark', .125, 0, 0, 0]}}
 OPEN = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/map_open.json')))
 ap = os.path.join(root, 'assets', 'original', 'art.json'); art = json.load(open(ap)); out = {}
 for name, title, zg, start in SCENES:

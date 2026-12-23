@@ -113,6 +113,13 @@ if __name__ == '__main__':
     for i in range(7):
         a = 0x06034D30 + 36 * i; sz = u(a + 12); im.alpha_composite(Image.fromarray(tex(v5, c5, dict(src=u(a + 10) * 8, w=(sz >> 8) * 8, h=sz & 255, colr=0x2570, pmod=0, flip=0)), 'RGBA'), (96 * i + 48 + s(u(a + 14)) // 16, 48 + s(u(a + 16)) // 16))
     im.save(OUT + 'l2film.png'); print('l2film', im.size)
+    # 薬莢と見る小さい物 $060214CE（台本 $060243C8。銃の角で 3 通り）と、任務 7 の火花 $060350B0（台本 $06035128。絵は任務 7 の状態にだけある。5 枚を 1 f ずつ）
+    im = Image.new('RGBA', (8 * 3, 8))
+    for i, k in enumerate((0, 1, 3)):
+        for c, t, w, h, v in play(0x060243C8, k, [0, 0, 0], 0): im.alpha_composite(Image.fromarray(tex(v1, cr, dict(src=t, w=w, h=h, colr=c, pmod=0, flip=0)), 'RGBA'), (8 * i + 4 + int(v[0]), 4 + int(v[1])))
+    im.save(OUT + 'l2case.png'); v7, c7 = state('l2_begin_m7'); im = Image.new('RGBA', (16 * 5, 16))
+    for i in range(5): im.paste(Image.fromarray(tex(v7, c7, dict(src=(0x48CC + 16 * i) * 8, w=16, h=16, colr=0x2120, pmod=0, flip=0)), 'RGBA'), (16 * i, 0))
+    im.save(OUT + 'l2spark.png')
     if '--boom' in sys.argv: sys.exit()
     W = 0x060238C2 + 8   # 頭の 2 つの呼び出し（向きと置き場）は飛ばす
     for st, sl in [('l2_m1_play', {0: (0x06, 1), 1: (0x18, 7), 2: (0x02, 1), 5: (0x09, 1)}), ('l2_pack_a', {0: (0x07, 1), 1: (0x08, 1), 2: (0x20, 1), 3: (0x10, 1), 5: (0x11, 1)}), ('l2_pack_b', {0: (0x0D, 1), 1: (0x0E, 1), 2: (0x0F, 1), 3: (0x21, 1), 5: (0x12, 1)}),
