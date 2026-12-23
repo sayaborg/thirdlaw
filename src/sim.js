@@ -273,7 +273,10 @@ function chaseWay(m, v, to, lim) { if (!m) return chasePad(m, v, null);
 //  must：計画が地形の中へ入った時。離れの大きさによらず、縦も横も体の所へ置き直す（体は地形の中へ入れないので、体が正しい。設計の見直し 101）
 //  横に動ける範囲 lo〜hi（胴の中心の x、m）の端で機体を止める 2 つの面（世界の欄 sides の形。step の中の説明）。自機（game.js の sides）と、レイノス2 の回さないひもの機体（l2scene.js の l2tie。設計の見直し 101）が使う
 function sideFaces(P, lo, hi) { const hw = Math.max(-P.box[0], P.box[2]); return [{ n: [1, 0], at: lo - hw }, { n: [-1, 0], at: hi + hw }]; }
-function pullPlan(q, e, m, vpf, sy, foot, must) { if (!m) return false; const y = Math.max(Math.min(m.feet[0].y, m.feet[1].y), groundAt(e.x, e.y)) + m.P.hStand - m.P.hip[1];
+//  無重力：足で立つ高さは無いので、横も縦も同じく、胴の中心どうしで比べて置き直す（設計の見直し 106。足もとから測ると、足の縮んだ体では置き直すたびに計画が上へずれる）
+function pullPlan(q, e, m, vpf, sy, foot, must) { if (!m) return false;
+  if (G === 0) { if (!must && Math.hypot(q.x - e.x, q.y - e.y) <= m.P.hStand) return false; q.x = e.x; q.y = e.y; q.vx = m.vx / vpf; q.vy = sy * m.vy / vpf; return true; }
+  const y = Math.max(Math.min(m.feet[0].y, m.feet[1].y), groundAt(e.x, e.y)) + m.P.hStand - m.P.hip[1];
   if (!must && Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= m.P.hStand) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = 0; } else if (must) { q.y = y; q.vy = sy * m.vy / vpf; }
   const hf = m.P.hStand - m.P.hip[1]; for (let r; (r = solidAt(q.x, q.y - hf + 1e-3)) && r[2] > q.y - hf;) q.y = r[2] + hf;   // 置いた計画の足もとが地形の中なら、その地形の上面へ（計画は地形の外にいる。〔設計の見直し 43〕横だけ置き直した時に、坂の段の中へ入って出られなくなっていた）
   return true; }

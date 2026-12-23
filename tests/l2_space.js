@@ -87,4 +87,11 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
 // 敵の子の物の枠（設計の見直し 105。プ＋実）：任務 5 の終わりの広場に R15 が 4 機いても、同時の誘導弾は 15 発まで（原作の枠 113〜127）。空けば、また撃つ
 { const w = play('l2:5'), s = w.st, m = w.m; w.ghost = 1; let top = 0, full = 0; for (let i = 0; i < 4200; i++) { frame(w, { mx: 1 }); const n = s.act.filter(e => e.child && e.hp > 0 && e.ph !== 'blast').length; top = Math.max(top, n); full += n === 15; }
   say(top === 15 && full > 0, '任務 5 の右の端まで：同時の誘導弾などは最大 ' + top + '（原作 15。前の試作は 180 をこえた）、全部埋まった f ' + full); }
+// 設計の見直し 106：1. 左の壁を押し続けていても、画面の左の限りが開く。2. 無重力の任務 5 の人型 R21 は飛んで追ってくる（前は天井で止まった）。撃たれて流されても、計画が少しずつ上へずれない
+{ const w = play('l2:5', { enter: false }), s = w.st, m = w.m; s.todo.forEach(t => { t.done = 1; }); s.movers = []; m.y += 90 * S.PXM; for (const f of m.feet) f.y += 90 * S.PXM; VS.cam(w); s.lim[0] = Math.round(s.mx(m.x)) - 40; VS.kit.l2t.l2edge(s); const L0 = s.lim[0]; for (let i = 0; i < 300; i++) frame(w, { mx: -1 }); const at = s.mx(m.x);
+  s.movers.push({ k: 0, to: L0 - 512 }); for (let i = 0; i < 300; i++) frame(w, { mx: -1 });
+  say(at < L0 + 40 && s.lim[0] === L0 - 512 && s.mx(m.x) < L0 - 100, '左の壁を押し続ける間に限りを 512 px 開く：自機 ' + at.toFixed(0) + '（限り ' + L0 + '）→ ' + s.mx(m.x).toFixed(0) + '（限り ' + s.lim[0] + '）'); }
+{ const w = play('l2:5', { enter: false }), s = w.st, m = w.m, T = VS.kit.l2t, P = S.PXM; w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); const x0 = m.x, y0 = m.y, e = T.humMk({ h: 'r21', x: x0 + 150 * P, y: y0, hp: 4550, hp0: 4550, age: 0, par: 0 }, T.HUM.r21); s.act.push(e); frame(w, {}); e.plan.ph = 'hover';
+  let far = 0, sum = 0, n = 0, path = 0, px = e.x, py = e.y; for (let i = 0; i < 2400; i++) { frame(w, {}); m.hp = m.hpMax; m.x = x0; m.y = y0; m.vx = m.vy = 0; e.hp = e.hp0; if (e.w && i % 60 === 0) e.w.m.vx += 3; if (i > 300) { far = Math.max(far, Math.hypot(e.x - x0, e.y - y0) / P); sum += (e.y - y0) / P; n++; } path += Math.hypot(e.x - px, e.y - py) / P; px = e.x; py = e.y; }
+  say(e.hp > 0 && s.act.includes(e) && path > 2000 && far < 700 && Math.abs(sum / n) < 150, '任務 5 の R21：40 秒に動いた道のり ' + path.toFixed(0) + ' px、自機からの離れの最大 ' + far.toFixed(0) + ' px、縦のずれの平均 ' + (sum / n).toFixed(0) + ' px（段 ' + e.plan.ph + '）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
