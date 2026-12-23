@@ -1,5 +1,5 @@
 // レイノスの装備 ARMOR・SHIELD（解析 02。設計の見直し 125）：耐久の上限と回復は原作の式。重さは力を変えずに増えるので、跳び・上昇・走り出しが鈍る。枠の入れかえの決まりも見る
-const { play, frame, GM, S } = require('./world.js'), A = S || require('../src/sim.js'); let ok = true; const say = (c, t) => { ok = ok && c; console.log((c ? 'ok  ' : 'NG  ') + t); };
+const { play, frame, put: put0, GM, S } = require('./world.js'), A = S || require('../src/sim.js'); let ok = true; const say = (c, t) => { ok = ok && c; console.log((c ? 'ok  ' : 'NG  ') + t); };
 const SET = { 始め: [1, 3, 13, 0, 0, 0], 'ARMOR 1': [1, 3, 13, 16, 0, 0], SHIELD: [1, 3, 13, 15, 0, 0], 全部: [1, 15, 16, 16, 16, 16] }, HP = { 始め: 16, 'ARMOR 1': 20, SHIELD: 32, 全部: 64 }, R = {};
 for (const k in SET) { const mk = (id = 'l:1') => { const w = play(id, { enter: false, gear: { l: SET[k] } }); w.ghost = 1; return w; }, r = R[k] = {};
   { const w = play('l:1', { enter: false, gear: { l: SET[k] } }), m = w.m; r.hp = m.hpMax / w.dmgJ; r.M = m.P.M; m.hp = m.hpMax / 2; w.enemies = []; const h = m.hp; for (let i = 0; i < 1280; i++) { w.enemies = []; w.shots = []; A.regen(w); } r.heal = (m.hp - h) / w.dmgJ; }
@@ -18,4 +18,6 @@ say(seq.every(k => !R[k].fall), '走って転ばない');
 { const g0 = [1, 3, 13, 0, 0, 0], put = (g, i, v) => GM.gearPut('l', { l: g }, i, v).join(); say(put(g0, 0, 3) === '3,1,13,0,0,0' && put(g0, 3, 16) === '1,3,13,16,0,0' && put([1, 3, 13, 16, 0, 0], 4, 16) === '1,3,13,16,16,0' && put([1, 15, 0, 0, 0, 0], 2, 15) === '1,0,15,0,0,0', '同じ武器と SHIELD は枠を入れかえ、ARMOR はいくつも入る');
   say(put([1, 15, 0, 0, 0, 0], 0, 15) === '1,15,0,0,0,0' && put([1, 15, 0, 0, 0, 0], 1, 1) === '1,15,0,0,0,0' && !GM.gearOk('l', [1, 3, 13]) && !GM.gearOk('l', [16, 1, 0, 0, 0, 0]) && GM.gearOk('l2', GM.GAMES.l2.gear.init), '始めの枠はいつも武器');
   const w = play('l:1', { gear: { l: [1, 0, 3, 16, 0, 0] } }); say(w.m.wv.slots.join() === '1,3', '武器の切りかえは、武器の枠だけを回る：' + w.m.wv.slots.join()); }
+// 外から受ける力（7b の艦の噴射）は、装甲を積んでも同じ力なので、押される速さは重さの分だけ小さい
+{ const dv = g => { const w = play('l:7b', { enter: false, gear: { l: g } }), e = w.st.boss, v0 = w.m.vx; put0(w, e.x - 53, e.y - 6); w.shots = []; w.m.vx = v0; for (let i = 0; i < 4; i++) { w.enemies = w.enemies.filter(q => q === e); w.shots = []; frame(w, {}); } return w.m.vx - v0; }, a = dv(SET.始め), b = dv(SET.全部); say(a < -1 && Math.abs(a / b - 1.375) < 0.05, '艦の噴射で押される速さ m/s：' + a.toFixed(2) + ' → ' + b.toFixed(2)); }
 process.exit(ok ? 0 : 1);
