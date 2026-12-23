@@ -56,7 +56,7 @@ sh tests/run_all.sh > /tmp/ra.txt      # 7 分ほど。前の出力は docs/hand
 - 画面をブラウザなしで動かす道具（`tools/render_shots.js`）には node の `canvas` が要る：リポジトリの外で `mkdir -p /home/claude/nodelib && cd /home/claude/nodelib && npm i canvas`（3.2 系）。
   - 使い方：`TL_NODRAW=1 TL_CANVAS=/home/claude/nodelib/node_modules/canvas node tools/render_shots.js dist/thirdlaw_dev.html /tmp/shots <台本.js>`
   - 台本は `module.exports = ({ T, frames, sel, shot, key }) => { … }`。`T` は試験の入口（`w()`・`stage()`・`fire(v)`・`god(v)`・`mech(v)`・`mission(id)`・`mstate()`・`enArms(v)`）。例は `tools/scratch/`。
-  - 通しの確認：`node tools/playthrough.js`（設計の見直し 105 で作り直した。前の `tools/playthrough_plan.js` は面の番号が古く、消した）。
+  - 通しの確認：`node tools/playthrough.js`（設計の見直し 105 で作り直し、106 で面の目的の表 `GOAL` を足した。前の `tools/playthrough_plan.js` は面の番号が古く、消した）。
 
 ### 3.2 原作を動かす（解析を続けるとき。ROM はユーザーが渡す）
 

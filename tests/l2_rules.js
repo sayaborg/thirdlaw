@@ -188,7 +188,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   for (let i = 1; i <= 260; i++) { run(w, 1); ps.forEach((p, k) => { if (p.hp <= 0 && at[k] == null) at[k] = i; }); if (s.result === 'win' && win < 0) win = i; if (win > 0) break; }
   say(ps.length === 4 && at[1] === at[2] && at[2] === at[3] && at[0] - at[1] === 179 && win - at[1] === 239, 'R11 が倒れた時：部品 109・110・111・112 がこわれた拍 ' + [0, 1, 2, 3].map(k => at[k]).join('・') + '、勝ち ' + win + ' 拍（原作 110〜112 が 1 f 後、109 が 180 f 後、240 f で終わり）'); }
 // 26. ねらう向き（検証 195）：256 方向、象限の中で横の軸の側へ切り捨て（$060045C8）
-{ const VM = require('../src/vmove.js'), U = 2 * Math.PI / 1024, d = (x, y) => Math.round(VM.aimDir(x, y, 256, true) / U);
+{ const U = 2 * Math.PI / 1024, d = (x, y) => Math.round(S.aimDir(x, y, 256, true) / U);
   const got = [d(100, 1), d(100, -1), d(-100, 1), d(-100, -1), d(1, 100), d(100, 100), d(100, 99), d(0, -5)].join(',');
   say(got === '0,0,512,-512,252,128,124,-256', 'ねらう向き（1 周 1024）：' + got + '（横の軸の側へ 4 きざみ。真下 −256・斜め 128）'); }
 // 27. 艇が下げる機体（検証 216。試作 305）：艇 3 つに 1 つが R1 を吊る（後ろ 16・下 48 px）。艇が倒れると離れて落ち、ふつうの R1 になる
@@ -289,10 +289,10 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   say(A1 === 0 && A0 === 0 && B1 === 4 && d9 === 0 && d27 > 0, '任務 4 の会話 1・2 の間：車が先で 400 拍に削った回 ' + A1 + '（会話なし ' + A0 + '）、後ろで罰点が 4 回増えて ' + B1 + '、大きい車の傷 装甲 9 で ' + d9 + '・ふだん ' + d27 + '（原作 先にいる間は削らない＝検証 294・0・増えた拍ごと、装甲 9 は傷 0。〔試作 342〕前は先で 128 拍ごと）'); }
 // 45. 任務 6 の R21 の銃の係（検証 288.2。試作 337・338）：待つ 180 → 誘導弾 4 発（14 拍おき、まっすぐ、爆発 s16）→ 待つ 240 → 弾 5 発（12 拍おき）→ はじめへ。
 //  組の間は実（l2_m6_37a4_go）の 誘導弾の終わり→弾の始め 264・弾の終わり→誘導弾の始め 203・1 回り 557 と同じ
-{ const { w, s } = mk(26); w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 1; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
-  e.hum = Object.assign({}, e.hum, { pick: e.hum.pick.map(p => (p === 'shoot' ? 'stand' : p)) });   // 大砲の構えが入ると係が始めからになる（下の 47）ので、選ぶ表から外して続きの拍だけを見る
+{ const { w, s } = mk(26); w.ghost = 1; s.gOn = 1; S.setGravity(S.G0); w.aMag = 0; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 1; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
+  e.hum = Object.assign({}, e.hum, { pick: e.hum.pick.map(() => 'stand') });   // 撃つ拍だけを見るので、立たせておく：大砲の構えが入ると係が始めからになり（下の 47）、噴射で天井の下まで上がると誘導弾が出た所で天井に当たる
   const seen = new Set(), ms = [], bs = []; let woke = -1; const kind = new Set(), turn = new Set();
-  for (let i = 0; i < 1600; i++) { const sh = new Set(w.shots); frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; if (woke < 0 && e.plan && e.plan.ph !== 'wait') woke = i;
+  for (let i = 0; i < 1600; i++) { const sh = new Set(w.shots); frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; if (woke < 0 && e.plan && e.plan.ph !== 'wait') { woke = i; e.plan.ph = 'pick'; }   /* 起きると噴射で浮く（$060A3C54）ので、地上の段から始める */
     for (const q of s.act) if (q.h === 'msl' && !seen.has(q)) { seen.add(q); ms.push(i - woke); kind.add(q.pw && q.pw[2]); turn.add(q.turn); }
     if (woke >= 0 && w.shots.some(q => !sh.has(q) && q.rec === '06039344')) bs.push(i - woke); }
   const d = a => a.slice(1).map((v, k) => v - a[k]).join();
@@ -304,7 +304,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
     run(w, 3, () => s.round > 0, 1); const r1 = s.round, zt = s.zt; let n = 0; run(w, 800, () => (n++, s.foe), 1);   /* 試合が進んだ拍から数える */ got.push(how + '：試合 ' + r1 + '・罰点 +' + (s.pen - p0) + '・演出 ' + (zt !== z0 ? 0 : '-') + '・次まで ' + n); }
   say(got.join('、') === 'far：試合 1・罰点 +1000・演出 -・次まで 413、down：試合 1・罰点 +0・演出 0・次まで 593', '試合の相手が消えた・倒れた：' + got.join('、') + '（原作 遠くで消えると 413 f・＋1000、倒すと 593 f）'); }
 // 47. 任務 6 の R21 の銃の係は大砲の構えの間は止まり、終わると始めから（検証 291。試作 342）
-{ const { w, s } = mk(26); w.ghost = 1; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 1; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
+{ const { w, s } = mk(26); w.ghost = 1; s.gOn = 1; S.setGravity(S.G0); w.aMag = 0; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 1; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
   let woke = -1, cut = -1, back = -1; const ms = [];
   for (let i = 0; i < 900; i++) { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; const q = e.plan; if (woke < 0 && q && q.ph !== 'wait') woke = i;
     if (woke >= 0 && i - woke === 300 && cut < 0) { cut = i; q.ph = 'shoot'; q.t = 16; q.shot = 0; } if (cut >= 0 && back < 0 && q.ph !== 'shoot') back = i;

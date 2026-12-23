@@ -4,7 +4,7 @@
 const S = require('../src/sim.js'); const dt = 1 / 240;
 function run(kit, distPx, dyPx) { S.setWorld(S.G0); S.setEnemies([]); const w = S.newWorld(), m = w.m; w.enArms = kit;
   for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
-  const g = S.groundAt(m.x + distPx * S.PXM, m.y + 5); w.enemies = [{ type: 'suit', x: m.x + distPx * S.PXM, y: g, hp: 1e9, hp0: 1e9, vgun: 1, pilot: () => ({ mx: 0, jump: false }) }];   // 歩かせない（間合いだけを見るため）
+  const g = S.groundAt(m.x + distPx * S.PXM, m.y + 5); w.enemies = [{ type: 'suit', x: m.x + distPx * S.PXM, y: g, hp: 1e9, hp0: 1e9, vgun: '93D1', pilot: () => ({ mx: 0, jump: false }) }];   // 歩かせない（間合いだけを見るため）
   if (dyPx) { m.y += dyPx * S.PXM; m.feet.forEach(f => { f.y += dyPx * S.PXM; }); }
   const seen = new Set(), t = []; let lost = 0, hits = 0;
   for (let i = 0; i < 240 * 10; i++) { const h0 = m.hp; S.step(w, { aimX: m.x + 30, aimY: m.y }, dt); if (dyPx) { m.vy = 0; }

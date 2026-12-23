@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { needHp, hpOf, hpText, seOut, wreckOf, foeShot, pxBoxes, inAir, walled, landStop, enBox, felled, blastAdd, regen, rnd, perFrame, solidAt, clamp, airK, awayGone, gameUnits, setGame, leynosArms, getG: () => G };
+  const A = node ? require('./sim.js') : { needHp, hpOf, hpText, seOut, wreckOf, foeShot, pxBoxes, inAir, walled, landStop, enBox, felled, blastAdd, regen, rnd, perFrame, solidAt, clamp, airK, awayGone, gameUnits, setGame, leynosArms, LWPN, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const { LEYNOS1: D, LEYNOS: ALL } = node ? require('./data.js') : DATA, D1 = ALL && ALL['1'];   // D1：絵の置き方（奥の背景など。全部の面で同じ形）
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -11,7 +11,7 @@ const L1 = (function () {
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   function init(w) {
     A.setGame(w, 'l');
-    const s = w.st = { name: '1', d: D1, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, beat: BEAT[1] };
+    const s = w.st = { name: '1', d: D1, nd: 1, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, beat: BEAT[1] };
     FL.ground(s, D, PX); FL.start(w, [D.start[0], 0]);   // 開始の位置：地面の上に立たせる
     frame(s); cam(w); s.onWalk = () => say(s, '（通信）敵をこれ以上進ませるな', 4, '1E060'); return s;   // onWalk：脚で歩く敵が初めて撃った時に 1 回（$56FA。検証 334.6・406.2。プ）
   }
@@ -24,7 +24,7 @@ const L1 = (function () {
   // ── 進行（原作の値。docs/handoff/leynos-code-analysis-03・04）。1/60 秒ごとに tick ──
   const RATE = [288, 480];                            // 敵の出やすさ（65536 分のいくつ／フレーム）。難しさの表の 1 番目（何も選ばないときの値。実機で 2 段目が 480 になるのを確かめた）。383 フレームと 768 フレームで切り替わる
   const SHIP = { x0: 5376, v: 0.5, hp: 36, box: [64, 24], stopX: 256, score: 2800 };   // 敵の艦：画面の横 5120 px（開始時の画面の位置 256 を足して地図の横 5376 px）から毎フレーム 0.5 px で左へ。耐久力 36
-  // 砲の表（原作の 18 バイトの形。解析 08・17）：[横のずれ, 縦のずれ（下が正）, フレームの AND の値, 比べる値, 弾の速さ（px／フレーム）, 撃てる向き（8 方位のビット。省くと全部）]
+  // 砲の表（原作の 18 バイトの形。解析 08・17）：[横のずれ, 縦のずれ（下が正）, フレームの AND の値, 比べる値, 弾の速さ（px／フレーム）, 撃てる向き（方位のビット。0 か、省くと全部）, 左向きの時の撃てる向き, 方位の数（省くと 8）]
   //  向きは 8 方位（原作 $D8DE。境は傾き 1/2 と 2 の線＝約 26.6 度と 63.4 度）。0 下、1 右下、2 右、3 右上、4 上、5 左上、6 左、7 左下
   const GT = { ship1a: [-72, 8, 0x1F, 0, 6], ship1b: [-16, 4, 0x1F, 16, 6], land2: [-32, 8, 0x4F, 0, 6], ship3: [32, 8, 0x2F, 0, 6], escort: [-24, -5, 0x2F, 0, 6],
     g3a: [2, 0, 0x1F, 0, 6], g3b: [18, -12, 0x1F, 16, 6], g3c: [-12, -30, 0x4F, 0, 4, 0x7C], g6a: [16, -52, 0x5F, 0, 4], top: [0, -12, 0x2F, 0, 4],
@@ -32,12 +32,14 @@ const L1 = (function () {
     //  lower：機体を降ろす物（$333C）／walk2：脚で歩く敵・別の種類（$35DC）／hop：跳ねて飛ぶ敵（$31E4）／cruA：8 面目の味方の横切る艦（$5918。向きの表が無く、原作は ROM の先頭の値を読んでいる。その結果の向き）
     lower: [16, 0, 0x2F, 0, 2.5, 0x87, 0xF0], walk2: [16, 0, 0x1F, 9, 2.5, 0x1C, 0x70], hop: [0, 4, 0x4F, 0, 4], cruA: [0, 0, 0x2F, 0, 4, 0xC6, 0xCC] };
   const D8T = [0, 1, -1, 2, -1, -1, -1, 3, 7, -1, -1, -1, 6, -1, 5, 4];
+  // 16 方位（原作 $D936。並びは 8 方位と同じで、0 下・4 右・8 上・12 左）。下の物の銃と、砲の表の方位の数 16 の行が使う
+  const dir16 = (dx, dyDown) => (Math.round(Math.atan2(dx, dyDown) / (Math.PI / 8)) + 16) % 16;
   // dx は右が正、dyDown は下が正（画面の向き）
   function dir8(dx, dyDown) { const d2 = -dyDown; return D8T[(d2 >= 2 * dx ? 8 : 0) + (2 * d2 >= dx ? 4 : 0) + (2 * d2 >= -dx ? 2 : 0) + (d2 >= -2 * dx ? 1 : 0)]; }
   // 砲 1 門を 1 フレームぶん動かす。x・y は砲を持つ物の位置、tx・ty は的。撃ったら向き（0〜7）、撃たなければ −1
-  //  face（1 右向き、−1 左向き）を渡すと、横のずれを向きで返し、撃てる向きも向きごとのものを使う
-  function gun(w, s, x, y, g, tx, ty, own, dmg, face) { if ((s.f & g[2]) !== g[3]) return -1; const gx = x + g[0] * (face || 1) * PX, gy = y - g[1] * PX, d = dir8(Math.round((tx - gx) / PX), Math.round((gy - ty) / PX)), mk = face < 0 && g[6] ? g[6] : g[5];
-    if (d < 0 || (mk && !(mk >> d & 1))) return -1; const a = d * Math.PI / 4;
+  //  face（1 右向き、−1 左向き）を渡すと、横のずれを向きで返し、撃てる向きも向きごとのものを使う。t：拍子を見る時計（省くと面の時計。物の数えで撃つ砲台は物の数えを渡す）
+  function gun(w, s, x, y, g, tx, ty, own, dmg, face, t = s.f) { if ((t & g[2]) !== g[3]) return -1; const gx = x + g[0] * (face || 1) * PX, gy = y - g[1] * PX, n = g[7] || 8, d = (n === 16 ? dir16 : dir8)(Math.round((tx - gx) / PX), Math.round((gy - ty) / PX)), mk = face < 0 && g[6] ? g[6] : g[5];
+    if (d < 0 || (mk && !(mk >> d & 1))) return -1; const a = d * 2 * Math.PI / n;
     A.foeShot(w, gx, gy, Math.sin(a) * g[4], -Math.cos(a) * g[4], dmg || 1, { own: own ? 1 : 0 }); return d; }
   // 大きい物の「段階」（原作の +$1A。解析 18）：耐久力が尽きても、段階の数えが 0 以上なら、数えを 1 減らして耐久力を決まった値に戻す（爆発が 1 つ出る）。数えが負のときに尽きると本当の撃破
   //  row：傷のある爆発の名前（番人の $6D2A だけ。無ければ絵だけ）。e.stg：段階の数え、refill：戻す耐久力（原作の値）。戻したら true
@@ -93,8 +95,23 @@ const L1 = (function () {
   const G_ORIG = 0x1587 / 65536;      // 原作の重力（px／フレーム²）
   // 宙に出る機体の初めの速さ：原作の px/f（横は右、縦は上が＋）を、今の重さで原作と同じ形の弧になる速さ（m/s）に直す（弾の lob と同じ直し方。sim.js の airK。決定 A）〔試作 379〕前は直さずに使っていて、弧が原作の約 6 倍の高さだった
   const v0 = (vx, vy) => { const k = A.airK(G_ORIG, PX) * VPF; return { vx0: vx * k, vy0: vy * k }; };
+  // 機体の銃の表（検証 440.3。プ＋実。原作の値の組の ＋0 撃つ処理・＋4 前のずれ）：at 出る所の並び［前, 上（物の中心から px）, 縦の速さ（上が正 px／f。省くと 0）］、v 速さ（px／f）、
+  //  aim 16 方位で相手をねらう（向いている側の前の 3 方位に向いた時だけ。表 $D274。物の数えで 32 f ごと）、rnd 縦に小さな乱数の速さ VYS、o 弾の欄、dmg 威力（省くと面の値 s.nd。検証 160）
+  const E_AS = 11;   // 武器の番号（sim.js の LWPN）
+  const SUITGUN = {
+    suit: { at: [[12, 1]], v: 2, rnd: 1 },                                        // ふつうの機体（$D1B2）
+    drop: { at: [[6, 1]], v: 2, rnd: 1 },                                         // 落とされる機体（値の組 $D08E）
+    aim: { at: [[12, 1]], v: 2.5, aim: 1 },                                       // ねらう機体（$D218）
+    two: { at: [[14, 9, 1], [14, 7], [14, -7], [14, -9, -1]], v: 2, dmg: 1 },     // 前へ 4 発（$D2A8）
+    ally: { at: [[12, 0]], v: 2, dmg: 1 },                                        // 味方の機体（$B30E）
+    guard: { at: [[16, 6]], v: A.LWPN.v[E_AS], dmg: A.LWPN.pw[E_AS], o: { light: 1, pierce: 1, per: A.LWPN.prPer, solidFrom: Infinity, art: A.LWPN.art[E_AS], seH: A.LWPN.seH[E_AS], se: '09' } } };   // 護衛の味方：自機の E-AS と同じ光（$29CC → $AA7A → $E5EA。プ）
+  // 機体が撃つ：操縦の「撃つ」e.fire の f に（aim は自分の拍子で）、行 G のとおりに出す。q：ねらう相手（省くと自機）
+  function suitFire(w, s, e, G, q = w.m) { if (G.aim ? e.t % 32 : !e.fire) return; const f = e.face || (e.ally ? 1 : -1), y = e.y + (e.cy || 0), o = { own: e.ally ? 1 : 0, ...(G.o && { mir: [f < 0, 0], ...G.o }) }; let vx = f * G.v, vy = 0;
+    if (G.aim) { const a = dir16(q.x - e.x, y - q.y) * Math.PI / 8; if (Math.sin(a) * f < Math.cos(Math.PI / 8) - 1e-6) return; vx = Math.sin(a) * G.v; vy = -Math.cos(a) * G.v; }
+    for (const [fr, up, u = 0] of G.at) A.foeShot(w, e.x + f * fr * PX, y + up * PX, vx, vy + u - (G.rnd ? VYS[Math.floor(A.rnd(s) * 8)] : 0), G.dmg || s.nd, o); }
+  const suitGun = G => (w, s, e) => suitFire(w, s, e, G);   // 機体の種類の表の欄 shoot に入れる形
   // 味方の 2 種類（値の組の名前で引く）：lyally＝撃たない（耐久力 8）、lyallyd＝撃つ（耐久力 12）
-  const ALLY = { lyally: { hb: A.pxBoxes([-12, 24, -24, 23], PX), cy: 12 * PX, ...hpL(8), ptype: 1, pto: [332, 5], col: '#5080d0' }, lyallyd: { hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, ...hpL(12), ptype: 9, shoot: allyShot, col: '#b09050' } };
+  const ALLY = { lyally: { hb: A.pxBoxes([-12, 24, -24, 23], PX), cy: 12 * PX, ...hpL(8), ptype: 1, pto: [332, 5], col: '#5080d0' }, lyallyd: { hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, ...hpL(12), ptype: 9, shoot: suitGun(SUITGUN.ally), col: '#b09050' } };
   function ally(w, kind, [sx, sy], s, opt) {   // [sx, sy]：物の中心（画面の px）。opt：種類ごとに違う値（値の組など）を上書きする
     s = s || w.st; if (w.enemies.filter(e => e.hp > 0 && e.ally).length >= 9) return;   // 自機側の枠は自機のほかに 9 個
     const e = Object.assign({ type: kind, pset: kind, ly: 1, ext: true, ally: 1, t: 0, pt: 0, pd: 0, wallJ: 1, pilot }, ALLY[kind], opt);
@@ -109,8 +126,6 @@ const L1 = (function () {
   //  原作の機体の共通の処理は、地上 $CF5E では 1 回、空中 $CEFC では続けて 2 回呼ぶ（検証 358.1。プ＋実）。無重力 $CFE4 は 1 回
   const inFall = e => !!e.w && A.getG() > 0 && A.inAir(e.w.m);
   function volley(w, s, e) { if (e.shoot && !A.landStop(e)) for (let n = inFall(e) ? 2 : 1; n > 0; n--) e.shoot(w, s, e); e.fire = 0; }
-  function suitShot(w, s, e) { if (!e.fire) return; const f = e.face || -1; shot(w, e.x + f * 12 * PX, e.y + 17 * PX, f * 2, VYS[Math.floor(A.rnd(s) * 8)], 1); }   // 敵の機体（原作 $D1B2）：横 2 px／フレーム、縦は 8 通りの小さな値から乱数で選ぶ。威力 1
-  function allyShot(w, s, e) { if (!e.fire) return; const f = e.face || 1; A.foeShot(w, e.x + f * 12 * PX, e.y + 16 * PX, f * 2, 0, undefined, { own: 1 }); }   // 降りてくる味方（原作 $B30E）
   function walkShot(w, s, e) {   // 脚で歩く敵（原作 $55F4）：前 54 px の所から砲弾（威力 3、毎フレーム 2 px でまっすぐ）。別の種類（原作 $33F0。e.w2）は前 22 px・6 px 下から
     if (e.fire) { if (s.onWalk) { s.onWalk(); s.onWalk = null; } const f = e.face || -1, o = { se: null, art: 'lshell', mir: [f < 0, 0] }; if (e.w2) shot(w, e.x + f * 22 * PX, e.y + 10 * PX, f * 2, 0, 3, o); else shot(w, e.x + f * 54 * PX, e.y + 16 * PX, f * 2, 0, 3, o); }
     // 上の砲（砲の表 $5758。試作 54）：16 あけて 2 発・48 休む拍子で、自機を 8 方位でねらう、速さ 4。画面の中にいるときだけ。別の種類は砲の表 $35DC（32 フレームごと、速さ 2.5、前から上までの 3 方位）
@@ -118,7 +133,7 @@ const L1 = (function () {
   // 敵を出す（面に共通。src/leynos.js からも使う）。原作の敵の枠は 10 個。o は上書きする値。機体は表 LOT_AT の高さから落ちてくる（原作と同じ）
   const nEn = E => E.filter(e => e.hp > 0 && e.ly && !e.ally && !e.fix).length;   // fix：地図に固定の物（枠の数に入れない）
   const foeRoom = w => nEn(w.enemies) < 10;   // 敵の枠 10 個（原作 $BB66）に空きがあるか。敵を出す所は全部これを見る
-  const suitO = o => Object.assign({ type: 'lysuit', pset: 'lysuit', ly: 1, ext: true, hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, t: 0, pt: 0, pd: 0, wallJ: 1, ptype: 1, pilot, shoot: suitShot, col: '#4f9a3a' }, o);
+  const suitO = o => Object.assign({ type: 'lysuit', pset: 'lysuit', ly: 1, ext: true, hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, t: 0, pt: 0, pd: 0, wallJ: 1, ptype: 1, pilot, shoot: suitGun(SUITGUN.suit), col: '#4f9a3a' }, o);
   // 出したあとの押し出し（原作 $BD7E・$BD58。出す処理のほとんどが最後に呼ぶ。解析 35 の 3 章 #7。試作 220）
   //  $BD7E：物の中心（e.y ＋ cy）が地形の中なら 32 px ずつ上へ。画面の上の端より上に出たら消す
   //  $BD58（e.down）：先に、中心が地形に入るまで 32 px ずつ下げる（画面の縦 256 に届いたら消す）。それから $BD7E
@@ -131,7 +146,7 @@ const L1 = (function () {
   const WALK = { type: 'lywalk', lot: 'walk', wallJ: 0, hb: A.pxBoxes([-17, 34, -34, 33], PX), ptype: 3, shoot: walkShot, land: { drop: 2.5 ** 2 / 2 / G_ORIG * PX, hold: 32, ground: 1 }, col: '#3a8a5a' };
   const UNIT = {
     suit: { name: '敵の機体', art: 'lysuit', hp: 2 },                       // 敵の機体（$C1CA → $4E46）：操縦は種類 1
-    fallen: { name: '運ばれてくる機体', art: 'lysuit', hp: 0, ptype: 2 },           // 運ぶ機体から落ちる機体（$C552 → $4EA6）。出る所と初めの速さは落とす側が渡す
+    fallen: { name: '運ばれてくる機体', art: 'lysuit', hp: 0, ptype: 2, shoot: suitGun(SUITGUN.drop) },           // 運ぶ機体から落ちる機体（$C552 → $4EA6）。出る所と初めの速さは落とす側が渡す
     walk: { ...WALK, name: '脚で歩く敵', art: 'lywalk', hp: 8 } };            // 脚で歩く敵（$C646 → $544E）。画面の縦 112 に出て地面まで落ちる
   // 人が選んで乗れる機体（段階 6-3。行の形は game.js の MECHS）：表 UNIT のうち、自分で出てくる機体（耐久力 0 の、運ばれて落とされる形は同じ機体なので除く。建物に固定の番人 fix も除く）。耐久力は世界に出す時と同じ ＋1
   const mechs = () => Object.fromEntries(Object.entries(UNIT).filter(([, U]) => U.hp > 0 && !U.fix).map(([k, U]) => ['l_' + k, { game: 'l', name: U.name, pset: U.pset || 'lysuit', hp: A.needHp('l', U.hp), pic: U.art }]));
@@ -220,7 +235,7 @@ const L1 = (function () {
   }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
   const hud = w => { const s = w.st; return { msg: T.shown(s), pos: '　' + (s.ship && !s.ship.sink ? '艦まで あと ' + s.dist + '　艦の耐久 ' + A.hpText(s.ship) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
-  const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { hpL, wallJump, cam, frame, G_ORIG, BEAT, lob, out, pilot, ally, spawn, units, suitO, UNIT, mechs, WALK, v0, roam, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, GT, dir8, stage, sayStep } };
+  const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { hpL, wallJump, cam, frame, G_ORIG, BEAT, lob, out, pilot, ally, spawn, units, suitO, UNIT, mechs, WALK, v0, roam, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, GT, dir8, dir16, SUITGUN, suitFire, suitGun, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();

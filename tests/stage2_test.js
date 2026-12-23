@@ -24,10 +24,10 @@ run('撃ち続ける（前を狙う）', (w) => ({ fire: true, aimX: w.m.x + 20,
   const r = run('耐久力を固定して前半を通す', (w, s, t) => ({ fire: true, aimX: w.m.x + 20, aimY: w.m.y, my: Math.sin(t * 0.7) > 0.6 ? 1 : Math.sin(t * 0.7) < -0.6 ? -1 : 0 }), 49, true);
 }
 { // ボス：手前へ移して、本当に弾を当てて倒す
-  const w = play('v:1'), s = w.st; w.enter = null; s.phase = 2; s.camL = S2.OFF + 5440; s.next = 1e9; w.refVx = 0;
+  const w = play('v:1'), s = w.st; w.enter = null; s.phase = 2; s.camL = S2.OFF + 5440; s.next = require('../src/data.js').STAGE2.objs.length - 1;   /* 残りの配置は、終わりの敵の行だけ */ w.refVx = 0;
   w.m.x = S2.X(S2.OFF + 5520); w.m.y = S2.Y(120); w.m.vx = 0; let t = 0, minHp = 999, shots = 0, tKill = null, rocks0 = null;
   while (t < 240 && !s.clear) {
-    const b = s.boss; const i = inp(b ? { fire: true, aimX: b.x, aimY: b.y } : { mx: 1 });
+    const b = s.boss; const i = inp(b && b.aim !== 'wait' ? { fire: true, aimX: b.x, aimY: b.y, mx: s.mx(w.m.x) < 11700 ? 1 : 0 } : { mx: 1 })   /* 敵は決まった所で待つので、近づいてから戦う。反動で下がったら前へ */;
     GM.tick(w, i); t += DT; minHp = Math.min(minHp, S.hpN(w)); w.m.hp = 256 * w.dmgJ;
     if (b && rocks0 === null) rocks0 = b.rocks.length;
     if (!isFinite(w.m.x)) { console.log('異常'); break; }
