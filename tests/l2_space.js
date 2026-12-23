@@ -34,7 +34,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
 { const got = [];   // 3c. 試作 324（検証 274）：任務 5 の R14・R15 も遠く（画面の中心から横 1000 px の外）で消えて罰点 1000
   for (const h of ['r14', 'r15']) { const { w, s } = near(25, h, -100); let e = null; run(w, 120, () => !!(e = s.act.find(q => q.h === h))); if (!e) { got.push(h + ' -'); continue; } const p0 = s.pen; e.x = s.X(s.camL + s.vw / 2 + 1100); run(w, 1); got.push(h + ' ' + (s.act.includes(e) ? '残る' : '消える') + ' +' + (s.pen - p0)); }
   say(got.join('・') === 'r14 消える +1000・r15 消える +1000', '任務 5 の遠くで消える敵：' + got.join('・') + '（原作 どちらも消えて罰点 1000）'); }
-{ const { w, s } = near(26, 'r22', -150); let t0 = -1, hit = 0;   // 4. 任務 6 の最後（R22）：撃っても減らず、艦が下へ落ちて消えると任務が終わる
+{ const { w, s } = near(26, 'r22', -150); s.seq[1] = { i: 0, f: 0 }; let t0 = -1, hit = 0;   /* 最後の演出の道だけ動かす */   // 4. 任務 6 の最後（R22）：撃っても減らず、艦が下へ落ちて消えると任務が終わる
   s.todo.forEach(t => { if (['r22a', 'r22b', 'r22c'].includes(t.o[7])) t.done = 0; });
   const f = run(w, 60 * 40, i => { const z = s.act.find(q => q.h === 'r22'); if (z && t0 < 0) t0 = i; for (const q of s.act) if (q.inv) hit++; return s.result; });
   say(s.result === 'win' && f - t0 > 180, '任務 6 の最後：艦が出てから ' + ((f - t0) / 60).toFixed(1) + ' 秒で ' + s.result + '（撃てない物として数えた延べ ' + hit + '）'); }
@@ -63,8 +63,8 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.PXM * 60);
     for (const rec of ['060393E4', '06039420']) { const all = nw.filter(q => q.rec === rec); for (let j = 0; j + 1 < all.length; j += 2) { const g = [all[j], all[j + 1]];   /* 始めの待ちがそろうので、左右の部品は同じ f に 2 発ずつ撃つ（検証 379.1） */ pairs++; if (g[0].vx === g[1].vx && g[0].vy === g[1].vy) par++; gap.push(Math.hypot(g[0].x - g[1].x, g[0].y - g[1].y) / S.PXM); } } if (s.qz) s.qz.hp = s.qz.hp0; });
   const msl = seen.size;
   say(sp[7] > 0 && sp[13] > 0 && sp[16] > 0 && msl > 0 && pairs > 0 && par === pairs, 'QZ の部品：20 秒の弾（px／f：数） ' + JSON.stringify(sp) + '、部品 101〜103 の誘導弾 ' + msl + '、2 発の組 ' + pairs + '（平行 ' + par + '、銃口の間 ' + [...new Set(gap.map(g => g.toFixed(0)))].join('・') + ' px。原作は平行で約 5〜6 px）');
-  s.qz.hp = 0; const n0 = s.qzp.filter(e => e.hp > 0).length; let half = -1; const f = run(w, 400, i => { if (half < 0 && s.qzp.filter(e => e.hp > 0).length < n0) half = i; return s.result; });
-  say(s.result === 'win' && f >= 238 && f <= 242 && s.qzp.every(e => e.hp <= 0), 'QZ の本体が倒れたあと：' + (f + 1) + ' f で ' + s.result + '（原作 240）、最初の部品がこわれた ' + half + ' f、残った部品 ' + s.qzp.filter(e => e.hp > 0 && !e.gone).length); }
+  s.qz.hp = 0; const n0 = s.qzp.filter(e => e.hp > 0).length; let half = -1; const f = run(w, 400, i => { if (half < 0 && s.qzp.filter(e => e.hp > 0).length < n0) half = i; return s.qzDone; });
+  say(s.qzDone && f >= 238 && f <= 242 && s.qzp.every(e => e.hp <= 0), 'QZ の本体が倒れたあと：' + (f + 1) + ' f でこわれ終わる（原作 240。そのあとの終わり方は l2_endings.js）、最初の部品がこわれた ' + half + ' f、残った部品 ' + s.qzp.filter(e => e.hp > 0 && !e.gone).length); }
 { const res = [];   // 10. 任務 6 の 68 機（R19）：添え値 0＝誘導弾、1＝3 px／f（曲がる）、2＝8 px／f の 8 発の列、3＝16 px／f、4＝7 px／f の 2 発
   for (let par = 0; par <= 4; par++) { const { w, s } = near(26, 'r19', -150); const o = s.d.l2.sp.find(q => q[7] === 'r19'), t = s.todo.find(q => q.o === o); t.done = 0; t.o = o.slice(); t.o[8] = par; const sp = {}; let turn = 0;
     run(w, 60 * 12, () => { for (const q of w.shots) if (!q.own && !q.r19) { q.r19 = 1; q.a0 = Math.atan2(q.vy, q.vx); const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } else if (q.r19 && q.spin) turn = Math.max(turn, Math.abs(Math.atan2(q.vy, q.vx) - q.a0)); for (const q of s.act) if (q.h === 'msl' && !q.r19) { q.r19 = 1; sp.msl = (sp.msl || 0) + 1; } for (const e of s.act) if (e.h === 'r19') e.hp = e.hp0; });
