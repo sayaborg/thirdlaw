@@ -42,7 +42,10 @@ const VMOVE = (function () {
   const shotMv = (s, w, T) => { for (const q of w.shots) if (q.mv) T[q.mv].step(q, s, w); };
   const EA28 = { 3: 1.5, 5: 2.5, 6: 3, 7: 3.5 };   // $82:EA28 の段 → 自機を相手から離れる向きに動かす速さ px／f（表 $83:E7D7。原作は速さを書く。試作は、その速さで押し出す物に当たる awayMe。検証 118・467.2）
   const G0V = 0x2600 / 65536;   // ヴァルケンの空の重さ px/f²（原作 $82:EA5B に渡す値）
-  const api = { G0V, towAxis, TOW, tow2, seekAxis, flyCap, padAxis, BOX9660, BOX9668, BOX9678, BOXA016, BOXA6C4, outBox, EA28, turn8, aim8, sees8, dir32, shotMv };
+  // 決まった動きの並び way：[[この f まで, [横, 下] の速さ px／f, 速さの変わり方 px／f²（無ければ 0）], …]。wayV：f での速さ、wayLen：全部で進む長さ [横, 下] px（面の始まりの艦 game.js の ENTER、場面 6 の空の物 vscene.js の SKY6）
+  const wayAt = (W, f) => { let t = 0; for (const [b, v, a = [0, 0]] of W) { if (f < b) return { v, a, t: f - t }; t = b; } return { v: [0, 0], a: [0, 0], t: 0 }; }, wayV = (W, f) => { const { v, a, t } = wayAt(W, f); return v.map((q, i) => q + a[i] * t); };
+  const wayLen = W => { let t = 0; const s = [0, 0]; for (const [b, v, a = [0, 0]] of W) { const n = b - t; for (const i of [0, 1]) s[i] += v[i] * n + a[i] * n * n / 2; t = b; } return s; };
+  const api = { wayV, wayLen, G0V, towAxis, TOW, tow2, seekAxis, flyCap, padAxis, BOX9660, BOX9668, BOX9678, BOXA016, BOXA6C4, outBox, EA28, turn8, aim8, sees8, dir32, shotMv };
   if (typeof module !== 'undefined') module.exports = api;
   return api;
 })();
