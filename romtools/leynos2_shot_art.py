@@ -5,33 +5,14 @@
   1001 0101 差 ＝ 味方と自機の弾（物の ＋1 が 1）なら移る、0400 差・0A00 番地 ＝ 移る、0C00 差・0E00 番地 ＝ 呼ぶ（$060242A2 は向きと置き場。ここでは飛ばす）、
   5802・5E02・5C02 絵 大きさ 四すみ（1/16 px）＝ 絵を描く（絵の番地 ＝ 語 × 8）、5E04 ＝ 1 色の四角、5C02 差 0000 ＝ 次の f はそこから（3 コマの繰り返し）。差は、差の語の次から数える。
 実：自機の武器の絵は、積んだ物だけが任務の始めに VDP1 へ読みこまれる。枠 n の絵は、台本の番地 ＋ $2000 × n（l2_m1_play の枠 0 の SG-V20 と枠 2 の MG-120 で、弾の位置にこの番地の絵を見た）。
-  --packs：$0606EA4A の積む物を書きかえて任務 1 を始め、武器 20 種の絵が入った状態 4 つ（l2_pack_a〜d.st）を SAVE に作る（1 つ 40 秒）。"""
+  --packs：$0606EA4A の積む物を書きかえて任務 1 を始め、武器の絵が入った状態（l2_pack_a.st から）を SAVE に作る（leynos2_pack.py。1 つ 40 秒）。"""
 import sys, os, struct; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np
 from PIL import Image
 from saturn_emu import Sat
 from leynos2_vdp1 import parse, tex, rgb
 SAVE = '/home/claude/rom/saturn_save/'; OUT = os.path.join(HERE, '../assets/original/sprites/shots/')
-PACKS = {'a': [14, 20, 9, 38, 40], 'b': [47, 49, 50, 10, 21], 'c': [25, 27, 55, 64, 8], 'd': [61, 65, 69, 3, 35]}; SLOTS = [0, 1, 2, 3, 5]
-def begin(name):
-    """任務 1 を、武器 PACKS[name] を積んで始める（送り方は leynos2_begin.py と同じ）。"""
-    e = Sat(); e.run(2); e.load(open(SAVE + 'l2_main_loaded.st', 'rb').read()); e.run(1); A = 0x0606EA4A; got = [0]
-    def run(n, keys=()):
-        for _ in range(n):
-            if not got[0]:
-                e.poke8(0x0605DE10, 0); e.poke8(0x0605DB5D, 1)
-                if (e.peek8(A + 6), e.peek8(A + 8), e.peek8(A + 9)) == (0, 1, 9): [e.poke8(A + s, k) for s, k in zip(SLOTS, PACKS[name])]
-            e.step(keys)
-            if 0x00200000 <= (e.peek16(0x0602F95C) << 16 | e.peek16(0x0602F95E)) < 0x00300000: got[0] = 1
-    run(300)
-    for _ in range(13): run(6, ['B']); run(110)
-    for _ in range(4): run(6, ['B']); run(150)
-    for _ in range(5): run(4, ['DOWN']); run(14)
-    run(6, ['B']); run(300)
-    for _ in range(10):
-        if got[0]: break
-        run(6, ['B']); run(100)
-    run(400); assert all(e.peek8(0x060FB600 + 64 * s) == k for s, k in zip(SLOTS, PACKS[name])); open(SAVE + 'l2_pack_%s.st' % name, 'wb').write(e.save())
+from leynos2_pack import PACKS, begin
 if '--packs' in sys.argv: [begin(n) for n in PACKS]
 e = Sat(); e.run(2)
 def state(st): e.load(open(SAVE + st + '.st', 'rb').read()); e.run(1); v1, _, cr = parse(e.save()); return v1, cr

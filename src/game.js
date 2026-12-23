@@ -18,9 +18,9 @@ const GM = (function () {
   //  game：機体の作品（武器の一式）。pset：値の組。hpJ：耐久力 [J]（ユーザーの決定 2026-12-04：J でそろえる。weapon-scale-proposal 11 章）：
   //  ヴァルケン 256（威力 1 ＝ バルカンの 1 あたり）＝ 669 kJ、レイノス 16（1 ＝ バルカン 18）＝ 753 kJ、レイノス2 700（傷 1 ＝ L2K）＝ 1266 kJ。別の作品の面では、機体の J ÷ 面の作品の自機の J を倍率にする
   //  name：画面の名前。hp：耐久力（作品の単位。原作）。art：関節で描く部品の絵（page.html の MECH_ART の行）。pic：1 枚の絵（胴の向きに回す）。どちらも無い機体はヴァルケンの自機の部品の絵
-  const MECHS = { v: { game: 'v', name: 'ASS-117A ヴァルケン', pset: 'valken', hp: 256 }, l: { game: 'l', name: 'AS-5E3 レイノス', pset: 'leynos', hp: 16, art: 'leynos' }, l2: { game: 'l2', name: 'AS-7ES レイノス2', pset: 'l2', hp: 700 } };
+  const MECHS = { v: { game: 'v', name: 'ASS-117A ヴァルケン', pset: 'valken', hp: 256 }, l: { game: 'l', name: 'AS-5E3 レイノス', pset: 'leynos', hp: 16, art: 'leynos' }, l2: { game: 'l2', name: 'AS-7ES レイノス2', pset: 'l2', hp: 700, art: 'l2b1' } };
   const mechJ = k => MECHS[k].hp * A.GAME_U[MECHS[k].game].hit * A.DMGJ;   // 機体の耐久力 [J]
-  for (const n in A.L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', name: A.L2BODY[n][0], pset: 'l2b' + n, hp: A.L2BODY[n][2] };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
+  for (const n in A.L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', name: A.L2BODY[n][0], pset: 'l2b' + n, hp: A.L2BODY[n][2], art: 'l2b' + n };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
   // 人型の敵の機体（段階 6-3。決定 2026-12-16「人型の敵の機体も選べる」）。値の組と耐久力は敵として出る時と同じ、武器は機体の作品の一式。行は、その敵を出す所が持つ表から
   Object.assign(MECHS, { suit: { game: 'v', name: '敵メカ 種類 10（ステージ1）', pset: 'suit', hp: A.KINDS.suit.hp, art: 'suit' }, walker: { game: 'v', name: '敵メカ 盾持ち 種類 1A（ステージ1）', pset: 'walker', hp: A.KINDS.walker.hp, art: 'walker' } }, vs.mechs, l1.kit.mechs());
   // ── 面の表（面の名前 → その面の決まり）。面の名前は「作品:場面」（v:0〜v:17 ヴァルケンの場面。ステージ1〜3 は場面 0〜3、l:1〜l:8c レイノスの面、l2:1〜l2:7 レイノス2 の任務、t:zerog・t:flat 試験場。2026-12-16 案 D）。面ごとの違いは、この表と、面の進行の係（S1B・S2・S3・L1・LS・VS）にだけ置く（整理 2026-12-16）──
