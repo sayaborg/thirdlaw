@@ -284,6 +284,19 @@ def groups():
     for v, x, y in ((0x3B24, 1, -7), (0x3B28, 56, -19), (0x3B26, 40, -19)): g.alpha_composite(one(P, v), (x, 40 + y))
     strip('v14muz', [ImageOps.mirror(g)])
 
+def bits(e):
+    """壊れた物のかけらと炎（検証 504.2・507.5。試作 570）。語は $83 番地の表のまま、1 語 1 コマ。
+    v16man2：場面 16 の種類 72・78 が倒れた時（$83:F3B2）。v16plank：種類 76 の箱に触れた時（$83:F3E2、1 コマ 4 f）。v14brick：場面 14 の天井（$83:C8AC の始めの 4 つ。残り 4 つは左右返し）。
+    v12bit：種類 6C が倒れた時（$83:C2EA）。vblaze：落ちる艦の炎（$83:8A70、1 コマ 4 f）"""
+    st = lambda n: parse2(open(os.path.join(ROOT, 'romdata', 'states', n + '.bin'), 'rb').read()); rom = open(ROM['v'], 'rb').read(); W = lambda a, n: struct.unpack_from('<%dH' % n, rom, 0x18000 + a - 0x8000)
+    P = st('st_sc16_play'); strip('v16man2', [one(P, W(0xF3B2, 1)[0])]); strip('v16plank', [one(P, v) for v in W(0xF3E2, 6)])
+    P = st('st_sc12_play'); strip('v12bit', [one(P, W(0xC2F0, 1)[0])]); strip('vblaze', [one(P, v, 4) for v in W(0x8A70, 16)])
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc14_play.bin'), 'rb').read()); w = lambda a: struct.unpack_from('<H', bytes(e.ram()[0x7E0000]), a)[0]
+    for f in range(560):   # エースの耐久を 0 にすると、552 f で最初の天井が割れる
+        if f == 5: e.data.memory.assign(0x7E1582, '<u2', 0xFFFF)
+        e.data.memory.assign(0x7E14D4, '<u2', 400); e.step(['A'] if w(0x1B7A) and f % 16 < 3 else [])
+    P = parse2(e.save()); strip('v14brick', [one(P, v) for v in W(0xC8AC, 4)])
+
 def rock6(e):
     """場面 6 の、母艦が地面をこする間に飛ぶ岩のかけら（$82:D21C。語は 4 f ごと。試作 524。検証 477.3）。絵は、場面の始めの状態から 500 f 進めた、かけらが出ている所の VRAM"""
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s6_start.bin'), 'rb').read()); [e.step(['RIGHT']) for _ in range(500)]; P = parse2(e.save()); strip('v6rock', [one(P, v) for v in (0x2984, 0x2986, 0x29A6, 0x29A4)])
@@ -369,4 +382,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups(); turns(e); show16(e)
+    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups(); bits(e); turns(e); show16(e)
