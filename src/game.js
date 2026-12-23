@@ -60,7 +60,7 @@ const GM = (function () {
   const DECK = { way: [[6, [0, 0]]], lift: [44, 1], mates: [], se: '26', ship: { vart: 's1ship', artOff: [-211, -10], hb: [-93, 266, 15, 63] } };
   //  gust［px／f, 合わせて］：艦の床が上がり始めてから、星が左へ流れる長さ（$1EC2。検証 508.4。実。描くのは page.html の grainPut）
   const ENTER = {
-    'v:0': { note: 'land', ride: { way: [[91, [3, 0]], [188, [2, 0]], [315, [1, 0]], [478, [0, 0]]], lift: [49, 1], mates: [316, 397], ram: { at: [91, 194], art: 'vcloud', se: '69' }, wake: [[96, 312, 'crash', 142, -54]], hit: [142, 54], se: '26', far: 'space',
+    'v:0': { note: 'land', ride: { way: [[91, [3, 0]], [188, [2, 0]], [315, [1, 0]], [478, [0, 0]]], lift: [49, 1], mates: [316, 397], ram: { at: [91, 194], art: 'vcloud', se: '69', scrap: [194, 'hull'] }, eye: [222, 35], wake: [[96, 312, 'crash', 142, -54]], hit: [142, 54], se: '26', far: 'space',
       ship: { vart: 's1ship', artOff: [-242, -5], hb: [-124, 266, 20, 63] }, mate: { vart: 's1mate', artOff: [-14, -14], hb: [-14, 28, -14, 35] } },
       push: { at: [728, 71], up: 22, len: 161, v: 8, se: '28' }, fly: 1058, to: [1264, 204], hum: '17l' },
     // ステージ2（段階 0。検証 154.3 と、試作 343 で測った実）：原作は 7.33 px／f で打ち出し、放されたあと画面の横 67 から 198 まで前へ出て止まる。原作の止まり方（0.5 px／f²）は本物の噴射の 20 倍なので、同じ速さで打ち出すと止まりきれず画面の右の端に当たる。
@@ -123,7 +123,7 @@ const GM = (function () {
   function rideTick(w, q, se) { const r = q.ride, R = q.E.ride, S = STAGES[w.stage], { px: PX, fps: F, vpf } = A.gameUnits(S.game), m = w.m, V = f => wayV(R.way, f), up = f => (f >= 0 && f < R.lift[0] ? R.lift[1] : 0), end = R.way[R.way.length - 1][0], f0 = r.t, f = r.t += DT * F, hit = n => f0 < n && f >= n, v = V(f0), n = DT * F, P = q.E.push;
     r.ship.x += v[0] * n * PX; r.ship.y -= v[1] * n * PX; A.shiftV(w, v[0] * vpf - m.vx, (up(f0 - end) - v[1]) * vpf + A.getG() * DT - m.vy);   // 床が重さを支える
     const at = R.hit && [r.ship.x + R.hit[0] * PX, r.ship.y - R.hit[1] * PX];   // ram の無い乗り物は、止まっているシャトル（レイノス）
-    if (R.ram) for (const t of R.ram.at) if (hit(t)) se.push(R.ram.art ? ['boom', ...at, 0, 0, R.ram.art, R.ram.se] : R.ram.se); for (const [a, b, row, x, y] of R.wake || []) if (f >= a && f <= b && Math.floor(f) > Math.floor(f0)) A.trail(w, A.TRAIL[row], Math.floor(f), r.ship.x + x * PX, r.ship.y + y * PX);   // wake：［始まり f, 終わり f, 飾りの行（sim.js の TRAIL）, 艦からのずれ 横, 上 px］
+    if (R.ram) for (const t of R.ram.at) if (hit(t)) se.push(R.ram.art ? ['boom', ...at, 0, 0, R.ram.art, R.ram.se] : R.ram.se); if (R.ram && R.ram.scrap && hit(R.ram.scrap[0])) A.fleck(w, null, [0, 0], ...at, 0, { tail: R.ram.scrap[1] }); q.eyeX = R.eye && f < R.eye[1] ? R.eye[0] : null; for (const [a, b, row, x, y] of R.wake || []) if (f >= a && f <= b && Math.floor(f) > Math.floor(f0)) A.trail(w, A.TRAIL[row], Math.floor(f), r.ship.x + x * PX, r.ship.y + y * PX);   // wake：［始まり f, 終わり f, 飾りの行（sim.js の TRAIL）, 艦からのずれ 横, 上 px］
     for (const t of R.mates) { if (hit(t)) { const e = rideDeco(R.mate, r.ship.x, r.ship.y - R.lift[0] * R.lift[1] * PX, PX); e.t = t; r.mates.push(e); (w.deco = w.deco || []).unshift(e); } if (P.se && hit(t + R.lift[0])) se.push(P.se); }
     for (const e of r.mates) { const k = f - e.t - R.lift[0]; e.x += k > 0 ? Math.min(k / P.up, 1) * P.v * n * PX : v[0] * n * PX; e.y += up(f0 - e.t) * n * PX; }
     w.deco = (w.deco || []).filter(e => !r.mates.includes(e) || (R.gone ? e.x - r.ship.x < R.gone * PX : w.st.mx(e.x) < w.st.camL + (w.st.vw || 256) + 32)); if ([end, ...R.mates].some(t => up(f - t))) q.hums.push(R.se);
@@ -140,7 +140,7 @@ const GM = (function () {
     if (E.cruise) { s.cruise = E.cruise; s.camL = E.cruise.from; s.camT = 0; }   // 流れる間、画面の縦は地図の上の端のまま
     const dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; f.st = 'AIR'; } A.shiftV(w, vx - m.vx, vy - m.vy);
     if (E.ride) { const R = E.ride, [lx, ly] = again ? [0, 0] : wayLen(R.way).map(l => l * PX), U = again ? 0 : R.lift[0] * R.lift[1] * PX, ship = R.ship ? Object.assign(rideDeco(R.ship, x - lx, y + ly, PX), { over: 1 }) : { x: x - lx, y: y + ly }; if (R.ship) (w.deco = w.deco || []).push(ship); if (R.far) w.st.far = R.far;   // やり直し（again）は、着いている艦の上から打ち出される
-      if (!again) { if (E.note) A.note(w, E.note); w.enter.ride = { t: 0, ship, mates: [] }; m.x -= lx; m.y += ly - U; for (const f of m.feet) { f.x -= lx; f.y += ly - U; } } } }
+      if (!again) { if (E.note) A.note(w, E.note); w.enter.ride = { t: 0, ship, mates: [] }; w.enter.eyeX = R.eye ? R.eye[0] : null; m.x -= lx; m.y += ly - U; for (const f of m.feet) { f.x -= lx; f.y += ly - U; } } } }
   // 倒した数で落ちる箱（ヴァルケン。検証 362.1・363。プ＋実。原作の表 $83:CDEF〜CE87）：行 [何機ごと, 中身（P：武器の強化・H：耐久 ＋64）]。loop：始めへ戻ってずっと。表に無い面では出ない。数えるのは sim.js の dropCount
   const each = (n, s) => [...s].map(q => [n, q]), DROPS = { 'v:0': { rows: each(12, 'PHHH') }, 'v:1': { rows: [[36, 'H'], ...each(12, 'PHP')] }, 'v:2': { rows: each(10, 'PHP') }, 'v:3': { rows: each(12, 'HPH') }, 'v:4': { rows: each(12, 'HPH') },
     'v:5': { rows: each(1, 'P'), loop: 1 }, 'v:6': { rows: each(1, 'P'), loop: 1 }, 'v:7': { rows: each(10, 'PHPP') }, 'v:8': { rows: each(2, 'P'), loop: 1 }, 'v:10': { rows: each(16, 'P') }, 'v:12': { rows: each(6, 'P'), loop: 1 }, 'v:13': { rows: each(6, 'P'), loop: 1 },
