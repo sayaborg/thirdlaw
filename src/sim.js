@@ -662,6 +662,8 @@ const VWPN = { se: ['40', '', '1b', '13', '19'], laHum: '3d', laEnd: '23', puHit
 //   傷は、線が敵の中を通る長さが laPer px·f たまるごとに威力 1 回分（光の束が物に与えるエネルギー。原作は 16 px おきの点が 16 f に 1 回ずつ当たりを見る。同じ量）
 //  PUNCH（検証 320.1。プ＋実）：殴っていない間、1 f に 1 ずつ puCap までたまり、押すと たまり÷2 番目の威力 puTab で殴って 0 に戻る。腕の動く puSwing f はたまらない。肩の puAt px 先から puV px／f で puLife f
 //  msBox・msLife（検証 130.1・348.3。プ）：ミサイルが消える画面の箱（$83:867B）。原作は時間では消えない。msLife（秒）は、画面を持たない試験の面のためだけの長さ。〔訂正 試作 373〕前は 3 秒で消え、箱を見なかった
+//  力の戻り（検証 422.1。プ＋実）：LASER・PUNCH・NAPALM の力は、その武器を持っている間だけ進む。持った時（一式の欄 take）、LASER は満タン、PUNCH は 0 から。NAPALM と MISSILE はそのまま。
+//   〔訂正 試作 462〕前は持っていない間も進み、撃ち切った NAPALM が、ほかの武器で戦う間に満ちていた
 //  msN（検証 420 章。プ＋実）：MISSILE の弾の数。撃ち切りで、途中では増えない。ミッションの始めとやり直しで満ち、場面をまたいで持ち越す（$0060）。dry：残りが無い時に撃つと鳴る音（$84:8937、毎 f。プ＋実：vmisdry.py）。
 //   〔訂正 試作 460〕前は 1 回に 2 発（5 f おき）で、尽きなかった。2 発は、弾 1 つの処理の番地が 5 f 後に替わるのを、新しい弾と数えたまちがい（解析 73）
 //  MISSILE（検証 320.2。プ＋実）：慣性のある噴射（flyShot の 4）。L2・L3 は向きをすぐ的へ。L3 は当たった所に傷の雲（BLAST.ms）
@@ -984,10 +986,10 @@ const KITS = {
   v: { game: 'v', shield: { front: 1 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, k = a.use, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
     const c1 = clockOf(w), tick = c1 !== a.c, lit = () => k === 1 && inp.fire && a.la > 0; a.c = c1;   // tick：原作の 1 f に 1 回数える物（どれも上の VWPN の注）
-    if (tick) { const lv = i => Math.max(1, a.lv[i]) - 1;
+    if (tick) {   // 力が進むのは、今使っている武器だけ（検証 422 章）
       a.laN = lit() ? a.laN + 1 : 0;
-      if (lit()) { a.laT = 0; if (c1 % VWPN.laUse === 0) a.la--; } else if (a.la < VWPN.laE && ++a.laT > VWPN.laBack[lv(1)]) { a.la = VWPN.laE; a.laT = 0; }
-      a.pu = Math.min(VWPN.puCap[lv(3)], a.pu + (k === 3 && a.cd >= HALF_F ? 0 : 1)); if (c1 % VWPN.npBack === 0) a.np = Math.min(VWPN.npE, a.np + 1); }
+      if (lit()) { a.laT = 0; if (c1 % VWPN.laUse === 0) a.la--; } else if (k === 1 && a.la < VWPN.laE && ++a.laT > VWPN.laBack[L]) { a.la = VWPN.laE; a.laT = 0; }
+      if (k === 3) a.pu = Math.min(VWPN.puCap[L], a.pu + (a.cd >= HALF_F ? 0 : 1)); if (k === 4 && c1 % VWPN.npBack === 0) a.np = Math.min(VWPN.npE, a.np + 1); }
     if (k === 0 && inp.fire && a.cd < HALF_F && a.rel < HALF_F && shotRoom(w, true)) {   // バルカン：20 発撃つと、次の 1 発まで間があく（実：48・36・21 フレーム）
       a.cd = VWPN.mgCd[L] * F; fire(MG.j, MG.v, 0, mgDir()); Object.assign(w.shots[w.shots.length - 1], { art: VWPN.art[k][L], wd: VWPN.mgDmg[L], ric: VWPN.ric[L] }); seOut(m, VWPN.se[0]);
       if (--a.mag <= 0) { a.mag = VWPN.mgN; a.rel = VWPN.mgGap[L] * F; } }
@@ -1005,7 +1007,7 @@ const KITS = {
     if (k === 4 && inp.fire && a.cd < HALF_F && a.np > VWPN.npUse && shotRoom(w, true)) { a.np -= VWPN.npUse; a.cd = VWPN.npCd * F; const v = pxf(VWPN.npV, PXM), p = VWPN.kg * v; m.rcv += p / P.gunM; m.ev.push('mg'); seOut(m, VWPN.se[k]);
       w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(m.aim) * v + m.vx, vy: Math.sin(m.aim) * v - pxf(VWPN.npSp[a.npN++ % 3], PXM) + m.vy, life: 3, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.npDmg, p, ric: VWPN.ric[L] }); }
     },
-    first: a => { a.cur = 4; armsNext(a, 1); }, next: a => { const k0 = a.cur; armsNext(a, 1); if (a.cur <= k0) { a.cur = k0; return true; } return false; }, name: a => VWPN.name[a.cur], off: a => VWPN.off[a.use], hum: a => a.laOn ? VWPN.laHum : '', take: a => { a.cd = VWPN.take[a.use] / 60; a.rel = 0; if (a.use === 3) a.pu = 0; }, flat: a => VWPN.flat[a.use], pose: a => a.use === 3 && a.cd > 0 && [VWPN.art[3][Math.max(1, a.lv[3]) - 1], VWPN.puSwing - a.cd * 60],   // pose：武器が上半身ごと絵を替えている間、[絵の名前, 何 f 目か]（PUNCH の腕。試作 427）
+    first: a => { a.cur = 4; armsNext(a, 1); }, next: a => { const k0 = a.cur; armsNext(a, 1); if (a.cur <= k0) { a.cur = k0; return true; } return false; }, name: a => VWPN.name[a.cur], off: a => VWPN.off[a.use], hum: a => a.laOn ? VWPN.laHum : '', take: a => { a.cd = VWPN.take[a.use] / 60; a.rel = 0; if (a.use === 1) { a.la = VWPN.laE; a.laT = 0; } if (a.use === 3) a.pu = 0; }, flat: a => VWPN.flat[a.use], pose: a => a.use === 3 && a.cd > 0 && [VWPN.art[3][Math.max(1, a.lv[3]) - 1], VWPN.puSwing - a.cd * 60],   // pose：武器が上半身ごと絵を替えている間、[絵の名前, 何 f 目か]（PUNCH の腕。試作 427）
     hud: (m, a) => VWPN.name[a.cur] + ' L' + a.lv[a.cur] + (a.lv[a.cur] >= 3 ? ' MAX' : ' あと P' + a.p[a.cur]) + (a.cur === 1 ? ' 力' + a.la : a.cur === 4 ? ' 力' + a.np : a.cur === 2 ? ammoHud({ mag: VWPN.msN }, { mag: a.ms }) : ''),
     //  アイテムを取ったとき（原作 $82:E18E〜）：P は今の武器の残りを 1 減らし、0 でレベルが上がる。残りが 0 の武器（育ち切った武器など）では 50 点。武器の箱は、持っていなければ L1 で持ち、持っていれば 100 点（返す値が点）
     pick: (m, kind) => { const a = m.wv; if (kind === 'P') { const k = a.cur; if (a.p[k] <= 0) return 50; if (--a.p[k] <= 0) { a.lv[k]++; a.p[k] = a.lv[k] >= 3 ? 0 : VWPN.need[k][a.lv[k] - 1]; } return; }
