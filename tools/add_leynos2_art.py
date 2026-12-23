@@ -27,7 +27,7 @@ MANUAL = {(3, '60A013C'): 'm3_duel_r1', (3, '60A457C'): 'm3_duel_r2', (3, '60A1C
           # 味方（試作 389）：任務 2 の人型の絵は 2 機が重なって写っているので、同じ機体の任務 1 の絵。任務 6 の足で歩く形 r32 は、飛ぶ形 r25 と同じ色の組（票 31）で同じ機体
           (2, '60A9F00'): 'm1_p48_060A746C', (6, '60AC5B0'): 'm6_p48_060A9684'}
 # 右向きに撮れた絵（目で見て決めた。試作 389）：art.json の絵は左向きにそろえるので、横を返して入れる
-RIGHT = {'m2_boss_60A5D58', 'm5_boss_60A1CA8', 'm1_p49_060AA8F8', 'm2_p49_060AD414', 'm6_p48_060A9684', 'm6_p49_060AE860'}
+RIGHT = {'m2_boss_60A5D58', 'm5_boss_60A1CA8', 'm1_p49_060AA8F8', 'm2_p49_060AD414', 'm6_p48_060A9684', 'm6_p49_060AE860', 'obj/msl'}
 def png(name):
     if name not in RIGHT: return 'data:image/png;base64,' + base64.b64encode(open(d + name + '.png', 'rb').read()).decode()
     b = io.BytesIO(); Image.open(d + name + '.png').transpose(Image.FLIP_LEFT_RIGHT).save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
@@ -59,6 +59,6 @@ for k, q in KINDS.items():
     have = [m for m in q if 'vx_l2_%d_%s' % (m, k) in art]
     for m in q:
         if have and m not in have: art['vx_l2_%d_%s' % (m, k)] = art['vx_l2_%d_%s' % (have[0], k)]; n += 1; print('任務 %d 種類 %s ← 任務 %d の絵' % (m, k, have[0]))
-# 小さい物と補給部隊の車（romtools/leynos2_tex_cut.py。右向き。どの任務でも同じ絵）
+# 小さい物と補給部隊の車（romtools/leynos2_tex_cut.py。どの任務でも同じ絵。撮ったままは右向きで、向きを返さずに描く車と、部品を重ねて描く任務 1 の最後の敵はそのまま。向きで返す物は RIGHT で左向きにそろえる）
 for k in json.load(open(d + 'obj/pos.json')): art['vx_l2_' + k] = png('obj/' + k); n += 1
 json.dump(art, open('assets/original/art.json', 'w')); print('入れた絵', n)
