@@ -1,5 +1,5 @@
 # 全面の突き合わせ（検証 511）：ROM の中の処理を、呼ぶ所からたどって全部並べ、解析文書と試作（src）に番地が出てくるかを付ける
-#  使い方：python3 rominv.py v|l|l2 [出力.tsv]。主記憶は環境変数 L2MEM（l2 だけ。任務ごとに 1 MB を写したもの）。列：始め、終わり、バイト、呼ぶ所の数、入り方（call＝呼ばれる、state＝物の処理の番地として書かれる、seed＝割り込み・表）、文書の出方（完全＝始めの番地がある、中＝中の番地だけある、無）、src の出方、文書の名前
+#  使い方：python3 rominv.py v|l|l2 [出力.tsv]。主記憶は環境変数 L2MEM（l2 だけ。任務ごとに 1 MB を写したもの）。列：始め、終わり、バイト、呼ぶ所の数、（最後の列「入る所」はその番地か、番地の書かれた所）入り方（call＝呼ばれる、state＝物の処理の番地として書かれる、seed＝割り込み・表）、文書の出方（完全＝始めの番地がある、中＝中の番地だけある、無）、src の出方、文書の名前
 #  たどり方：始めの番地（ベクトル、物の処理の番地として書かれる即値、ひな形の表）から、分かれと呼び出しを全部追う。番地の計算で飛ぶ所（表で飛ぶ JMP など）は、表が読める形のものだけ追う。追えなかった所は「すき間」として終わりに出す
 import sys, re, glob, struct, collections, os
 sys.path[:0] = ['romtools', 'romtools/scratch/verify']
@@ -153,10 +153,10 @@ rows = []
 for i, a in enumerate(E):
     b = E[i + 1] if i + 1 < len(E) else a + 0x1000; j = bisect.bisect_left(ins, a); k = bisect.bisect_left(ins, b); body = ins[j:k]; size = sum(seen[x] for x in body); rng = range(a, (body[-1] if body else a) + 1)
     inner = [x for x in rng if x in hit]; d = '完全' if a in hit else '中' if inner else '弱' if a & 0xFFFF in wk and G == 'v' else '無'; names = sorted({q for x in ([a] if a in hit else inner) for q in hit[x]})
-    rows.append((name(a), name(rng[-1]), size, len(entry[a]), kind[a], d, '有' if a in src else '中' if any(x in src for x in rng) else '無', ' '.join(names)[:120]))
+    rows.append((name(a), name(rng[-1]), size, len(entry[a]), kind[a], d, '有' if a in src else '中' if any(x in src for x in rng) else '無', ' '.join(names)[:120], ' '.join(name(x) for x in sorted(entry[a]) if x)[:80]))
 c = collections.Counter(q[5] for q in rows); z = collections.Counter()
 for q in rows: z[q[5]] += q[2]
 print(G, '処理', len(rows), 'バイト', sum(q[2] for q in rows), '文書：', dict(c), 'バイト', dict(z))
-if out: open(out, 'w', encoding='utf-8').write('始め\t終わり\tバイト\t呼ぶ所\t入り方\t文書\tsrc\t文書の名前\n' + '\n'.join('\t'.join(map(str, q)) for q in rows) + '\n')
+if out: open(out, 'w', encoding='utf-8').write('始め\t終わり\tバイト\t呼ぶ所\t入り方\t文書\tsrc\t文書の名前\t入る所\n' + '\n'.join('\t'.join(map(str, q)) for q in rows) + '\n')
 gap = [(ins[i] + seen[ins[i]], ins[i + 1]) for i in range(len(ins) - 1) if ins[i + 1] - ins[i] - seen[ins[i]] > 24]
 print('たどれなかったすき間（表・絵・使わない処理も入る）', len(gap), '合計', sum(b - a for a, b in gap if b - a < 0x8000)); print(' '.join('%s-%s' % (name(a), name(b)) for a, b in sorted(gap, key=lambda q: q[0] - q[1])[:12]))
