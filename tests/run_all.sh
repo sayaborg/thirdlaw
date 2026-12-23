@@ -80,6 +80,7 @@ echo "== 着地したあと、入力が無ければ止まるか（設計の見�
 echo "== 飛ぶ体が、床と壁に強くぶつからずに計画を追うか（設計の見直し 90）"; node chase_way.js && node chase_hover.js
 echo "== 上がれない段へ歩いて入っても、つまずいて倒れないか（設計の見直し 92）"; node step_trip.js
 echo "== 天井の低い所で跳んでも、頭を強く打たず、倒れないか（設計の見直し 97）"; node low_roof.js
+echo "== 下り坂で、跳ぶ・振り返る・止まるをして、倒れないか（設計の見直し 98）"; node downhill.js
 need stage2data vscenes; echo "== 地形を見ない敵が地形の手前で止まらず、床に乗る敵が沈まないか（設計の見直し 93・94）"; node noterr.js
 need stage2data; echo "== 地形の中に出る機体が弾き飛ばされないか（設計の見直し 88）"; node spawn_clear.js
 need vscenes; echo "== 撃つはずの物が撃つか（全部の面。検証 380・381。試作 405）"; node shooters.js v:
@@ -139,8 +140,8 @@ need leynosdata vscenes; echo "== 敵の弾の居られる範囲と、同時に�
 echo "== 動きの物差し（機体 10 × 重力 6 × 地形 3 の照合の値。変わったら node motion_matrix.js の表を docs/handoff/measure/ の前の表と比べる）"; node motion_matrix.js | tail -1
 if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 描画の照合（全部の面 × 600 フレームの描く命令。変わったら node draw_hash.js --stages を直す前の HTML と比べる）"; node draw_hash.js; fi
 ITEMS
-# 項目は bash -o pipefail で動かす（| tail などを通しても、試験の失敗の値が消えないように）。失敗した項目は最後に並べ、終わりの値を 1 にする
-seq "$n" | xargs -P "${JOBS:-$(nproc)}" -I{} sh -c 'bash -o pipefail "$1/$2.sh" > "$1/$2.out" 2> "$1/$2.err" || echo "$2" >> "$1/fail"' sh "$out" {}
+# 項目は bash -o pipefail で動かす（| tail などを通しても、試験の失敗の値が消えないように）。失敗した項目は最後に並べ、終わりの値を 1 にする。NG で始まるか終わる行を出した項目は、終わりの値が 0 でも失敗に数える（設計の見直し 98。場面 14 の試験が NG のまま通っていた）
+seq "$n" | xargs -P "${JOBS:-$(nproc)}" -I{} sh -c 'bash -o pipefail "$1/$2.sh" > "$1/$2.out" 2> "$1/$2.err" && ! grep -q "^NG\|NG$" "$1/$2.out" || echo "$2" >> "$1/fail"' sh "$out" {}
 for i in $(seq "$n"); do cat "$out/$i.out"; cat "$out/$i.err" >&2; done
 skip=$(ls "$out" | grep -c '\.skip$'); [ "$skip" -eq 0 ] || echo "== 原作の面の中身が無いので飛ばした項目：$skip"
 if [ -f "$out/fail" ]; then echo "== 失敗した項目"; for i in $(sort -n "$out/fail"); do echo "$i: $(tail -n 1 "$out/$i.sh")"; done; exit 1; fi

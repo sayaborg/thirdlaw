@@ -301,6 +301,9 @@ function carry(m, dx, dy) { m.x += dx; m.y += dy; for (const f of m.feet) { f.x 
 function shiftV(w, vx, vy, n0, dt) { const m = w.m; m.vx += vx; m.vy += vy; for (const f of m.feet) if (f.mass) { f.pvx += vx; f.pvy += vy; } if (n0 != null) for (let i = n0; i < w.shots.length; i++) { const s = w.shots[i]; s.vx += vx; s.vy += vy; s.x += vx * dt; s.y += vy * dt; } }   // n0 から後ろ＝この拍に出た弾（床の座標で動いた 1 拍の分も戻す）
 // 上面は傾いていてもよい（r[5], r[6] = 左端・右端の高さ。なければ水平）
 function topOf(r, x) { return r[5] === undefined ? r[2] : r[5] + (r[6] - r[5]) * clamp((x - r[0]) / (r[1] - r[0]), 0, 1); }
+const slopeOf = r => r && r[5] !== undefined ? (r[6] - r[5]) / (r[1] - r[0]) : 0;   // 上の面の傾き
+// 速さ (vx, vy) の点が、床の上の面から離れていく速さ（面に直角でなく縦で測る。坂は床の傾き、動く床は床の速さを引く）
+const offTop = (r, vx, vy) => { const v = rectV(r); return vy - v[1] - (vx - v[0]) * slopeOf(r); };
 function botOf(r, x) { return r[8] === undefined ? r[3] : r[8] + (r[9] - r[8]) * clamp((x - r[0]) / (r[1] - r[0]), 0, 1); }   // 下の面（r[8], r[9] = 左端・右端の高さ。天井の坂。なければ水平 r[3]）
 // 地図の四角（px、y は下が正。[x0, y0, x1, y1, 種類, 左の上, 右の上, 左の下, 右の下]。傾きの欄は傾いた物だけ）を、世界の四角（m）に直す。H：地図の高さ px、px：1 px の長さ。どの面の係もこれを使う
 const mapRect = (r, H, px) => { const y = v => (H - v) * px, o = [r[0] * px, r[2] * px, y(r.length > 5 ? Math.min(r[5], r[6]) : r[1]), y(r[3]), r[4] || 0]; if (r.length > 5) o.push(y(r[5]), y(r[6])); if (r.length > 7) { o[8] = y(r[7]); o[9] = y(r[8]); } return o; };
@@ -1306,7 +1309,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       const Ft = th_ / len, Fx = Fr * ux + Ft * tx_, Fy = Fr * uy + Ft * ty_;
       let gx = 0, gy = 0;                                                   // 足が地面に当たったとき（倒れているときなど）
       // 足が地面に当たったとき（倒れているときなど）。すり抜け足場には乗らない。股関節が足より下にあるとき（足場の縁から落ちたあとなど）も支えない：足だけ引っかかってぶら下がるのを防ぐ
-      if ((gM > 0 || magOn) && hipP[1] > f.py + 0.3 * f.L) { const r0 = groundRect(f.px, f.py + P.gProbe, m.ign), g0 = r0 ? topOf(r0, f.px) : -1e9, rv = rectV(r0); if (g0 > -1e8 && f.py < g0 && !thinAt(f.px, g0)) { gy = Math.max(0, mf * (2000 * (g0 - f.py) - 90 * (f.pvy - rv[1]))); gx = tilt > 0.9 ? -clamp((f.pvx - rv[0]) * mf * 20, -0.8 * gy, 0.8 * gy) : 0; } }   // 速さは床の箱に対して（動く地形）
+      if ((gM > 0 || magOn) && hipP[1] > f.py + 0.3 * f.L) { const r0 = groundRect(f.px, f.py + P.gProbe, m.ign), g0 = r0 ? topOf(r0, f.px) : -1e9, rv = rectV(r0); if (g0 > -1e8 && f.py < g0 && !thinAt(f.px, g0)) { gy = Math.max(0, mf * (2000 * (g0 - f.py) - 90 * offTop(r0, f.pvx, f.pvy))); gx = tilt > 0.9 ? -clamp((f.pvx - rv[0]) * mf * 20, -0.8 * gy, 0.8 * gy) : 0; } }   // 速さは床の箱に対して（動く地形）
       if (magN) { const g1 = gnd(f.px, f.py + 0.3), dd = f.py - g1; if (g1 > -1e8 && dd < P.dMag) gy -= 0.5 * P.M * w.aMag * clamp(1 - dd / P.dMag, 0, 1); } // 磁石が足を床へ引く（反作用は床）
       f.pvx += (Fx + gx) / mf * dt; f.pvy += (Fy + gy - mf * gM) / mf * dt; f.px += f.pvx * dt; f.py += f.pvy * dt;
       fx -= Fx; fy -= Fy; tq += -((hipP[0] - m.x) * Fy - (hipP[1] - m.y) * Fx) - th_;  // 胴体への反作用：股関節の位置に逆向きの力、股関節の力は逆向きの回す力
@@ -1350,7 +1353,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   const at = m.facing * Math.min(m.facing * lead, footMax(P, hNow) + Math.min(0, m.facing * m.vx) * P.tSwing);
   // 機体が、足もとの床の面から離れていく速さ（床の面に直角でなく縦で測る。坂は床の傾き、動く床は床の速さを引く）。これが landV より速い間は、足が床に触れても着地にしない：
   //  力を抜いて伸びた脚が床をかすめるだけで、体を支えない（設計の見直し 64。前は、すり抜け足場でだけ見ていた）
-  const leaving = (f, y) => { const r = groundRect(f.x, y + 0.05, m.ign), v = rectV(r); return m.vy - v[1] - (m.vx - v[0]) * (r && r[5] !== undefined ? (r[6] - r[5]) / (r[1] - r[0]) : 0); };
+  const leaving = (f, y) => offTop(groundRect(f.x, y + 0.05, m.ign), m.vx, m.vy);
   const release = f => { f.st = 'SW'; f.t = 0; f.x0 = f.x; f.y0 = f.y; };
   feet.forEach((f, i) => {
     if (f.st === 'ST') {
