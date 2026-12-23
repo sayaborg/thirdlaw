@@ -236,7 +236,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-57.md` | レイノス2 解析 57：試作へ入れるときに足りなかった値（実装スレッドの問い 1〜8・11・12） |
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、163 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、164 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -378,6 +378,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-133.md` | 設計の見直し 133 回目（2026-12-23）：歩いて止まる長さ |
 | `handoff/design-review-134.md` | 設計の見直し 134 回目（2026-12-23）：試作 580 までの通し直し |
 | `handoff/design-review-135.md` | 設計の見直し 135 回目（2026-12-23）：歩く敵は、止まれる位置を見て向きを決める（検証 539） |
+| `handoff/design-review-136.md` | 設計の見直し 136 回目（2026-12-23）：宙での横の加速は足さない（検証 540・541） |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/full-review-20261223.md` | 全面の突き合わせ：ROM・解析文書・試作（2026-12-23 から） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
