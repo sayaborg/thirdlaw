@@ -9,7 +9,7 @@ M = {
     'v7gun': 'scene7/enemy_B880',
     'v10worm': 'scene10/enemy_CA2A',
     'v11boss': 'scene11/enemy_CE58', 'v12hover': 'scene12/k64', 'v12fly': 'scene12/k6A', 
-    'v14ace': 'scene14/enemy_D9CF', 'v14bit': 'scene14/enemy_DAD7',
+    'v14ace': 'scene14/enemy_D9CF',
     'v16k78': 'scene16/k78', 'v16mine': 'scene16/k72', 'v16crate': 'scene16/enemy_F868',
     # 試作 109（ヴァルケン解析 53）：前に撮ってあった絵から当てた。v11gun は処理 $82:F71B（対空砲。解析 19 の 11.2）。種類 00（壊せる砲台）の k00 は、会話の顔と火花しか写っていなかったので使わない
     'v11gun': 'scene11/enemy_F71B', 'v12flyE': 'scene12/k6A',

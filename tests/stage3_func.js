@@ -113,4 +113,10 @@ const out = [];
   const ok = g > -1e8 && deep === 0 && zero > 0;
   out.push((ok ? 'ok  ' : 'NG  ') + '種類 $3E の床：' + n + ' f のうち床へ沈んだ f ' + deep + '、床の上で縦の速度 0 の f ' + zero + '（原作：沈まず、床の上 −1 px で 0 に戻る）'); if (!ok) process.exitCode = 1;
 }
+{ // 発射機の口に育つ光の玉（$82:C460。検証 504.2。試作 550）：光の数え 16 f ごとに 1 段、6 段。光が消え始めると、残りの f で縮む。光の段の外では出ない
+  const w = mkw('inn'), s = w.st; w.god = true; put(w, 1560, 130); run(w, 0.5, () => ({ mx: 1 })); put(w, 1670, 130); for (let k = 0; k < 600 && !(s.room && s.room.on); k++) run(w, 1 / 60, () => ({}));
+  const R = s.room, at = []; let off = 0; R.a = 0; R.ph = 'laser'; R.t = 0; for (let g = 0; g < 200; g++) { run(w, 1 / 60, () => ({})); const p = R.L[0].top; if (R.beam) at[R.beam.t] = p ? p.fr >> 2 : -1; else if (p) off++; }
+  const got = [8, 40, 60, 76, 100, 140, 160, 172, 188].map(t => at[t + 1]).join(), ok = got === '0,2,3,4,5,5,1,1,0' && off <= 1;
+  out.push((ok ? 'ok  ' : 'NG  ') + '発射機の光の玉の段：' + got + '（原作 0,2,3,4,5,5,1,1,0）、光の外 ' + off + ' f'); if (!ok) process.exitCode = 1;
+}
 console.log(out.join('\n'));
