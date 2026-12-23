@@ -360,7 +360,7 @@ const ART = /*ART*/;
     for (const e of m.ev) {
       evSe(e);   // 出来事の音（下の SND）
       if (e === 'cannon') { shake = Math.max(shake, 3); flash = 0.07; }
-      else if (e === 'mg') { if (!GAME_U[w.game].lit) flash = Math.max(flash, 0.03); }   // 銃口の光の絵がある作品は、下の 'pic' で出る
+      else if (e === 'mg') { if (kitOf(w.m).cross) flash = Math.max(flash, 0.03); }   // cross：銃口の光を十字で描く一式。ほかの一式には光の絵がある（レイノスは下の 'pic'、レイノス2 は一式の欄 glow）
       else if (e === 'bottom') { shake = Math.max(shake, 3); puff(m.x, m.dbg.ys || 0, 8, '#8d8674', 8, .5); }
       else if (e[0] === 'land') { dustPut(m.x, m.feet[0].y, e[1] > (lookOf().dust || {}).hard ? lookOf().dust.n : 0, () => puff(m.x, m.feet[0].y, 5, '#8d8674', 6, .4)); shake = Math.max(shake, 1); }
       else if (Array.isArray(e)) {
@@ -565,9 +565,12 @@ const ART = /*ART*/;
     };
     // レイノス2 の自機 8 機（試作 523。絵と置き場は romtools/leynos2_body_art.py。実）：立ち姿の絵の置き場はどの機体も同じ。奥の脚・（盾）・上半身・手前の脚・武器・腕の順。
     //  sc【案】：絵の脚（股関節 → 膝 → 足首）の長さが、物理の脚（ヴァルケンの寸法）と同じになる大きさ（1 px ＝ 0.165 m）。全高は 6.4 m になる（ヴァルケンは 6.0 m）
-    //  arm：elb 腕の絵の中の肘、gun 武器の絵の中の肘の位置、back 盾を構える間、手前の腕を引く px。shield：重ねる絵 [名前, 重心の位置（その絵の左上から）]
+    //  arm：elb 腕の絵の中の肘、gun 武器の絵の中の肘の位置と銃口（表 L2HOLD）、back 盾を構える間、手前の腕を引く px。shield：重ねる絵 [名前, 重心の位置（その絵の左上から）]
+    //  L2HOLD：武器の種類ごとの [絵の中の肘 px, 絵の中の銃口 px, 体より奥に描くか]。手の銃の台本 $060D02B0 の置き場から（romtools/leynos2_shot_art.py。プ＋実。試作 538）。肩にかつぐ 03・1c・1d は、絵が 12 px 上・2 px 後ろで、体より先に描く。20・21 は武器の絵が無く、銃口だけ
+    const HOLD0 = [[11.5, 13.5], [43.5, 9.5]], HOLDR = [[11.5, 13.5], [45.5, 8.5]], HOLDV = [[11.5, 13.5], [47.5, 8.5]], HOLDC = [[13.5, 25.5], [63.5, 11.5], 1], HOLDG = [[11.5, 13.5], [35.5, 15.5]];
+    const L2HOLD = { '03': [[13.5, 25.5], [64.5, 13.5], 1], '1c': HOLDC, '1d': HOLDC, '09': HOLDR, '0d': HOLDR, '0e': HOLDR, '0f': HOLDR, '10': HOLDR, '11': HOLDR, '12': HOLDV, '13': HOLDV, '14': HOLDV, '20': HOLDG, '21': HOLDG };
     for (const n in L2BODY) MECH_ART['l2b' + n] = { pre: 'l2b' + n, hip: [16, 12], knee: [20.5, 18], ank: [15, 24.5], r1: 0.6435, r2: -0.7023, com: [20, 20.4], sc: 0.165 / PX,
-      arm: { elb: [5.5, 15.5], gun: [11.5, 13.5], back: 12 }, shield: [['l2b' + n + 'armf', -1, 14.4], ['l2plate', -9, 18.4]] };
+      arm: { elb: [5.5, 15.5], gun: k => L2HOLD[k] || HOLD0, back: 12 }, shield: [['l2b' + n + 'armf', -1, 14.4], ['l2plate', -9, 18.4]] };
     //  wear：いつも付けている物（検証 480.3。実）。body 重心の位置（その絵の左上から。手前の脚のあと・武器の前に描く）か、elb 肘の位置（腕と一緒に照準の向きへ回る。いちばん手前）。off 描かない間
     MECH_ART.l2b3.wear = { body: [27, 16.4], off: em => em.pod };   // 背中の砲。S-COBRA として浮いている間は、その砲（w.deco）が出ている
     MECH_ART.l2b7.wear = { elb: [1.5, 7.5] };   // 腕の先の拳
@@ -580,11 +583,15 @@ const ART = /*ART*/;
       };
       const ord = f2 > 0 ? [1, 0] : [0, 1];
       const put = (k, x, y, a, px, py) => { const im = IMG[k]; if (im && im.width) spr(im, x, y, a, px, py, mir, A.sc || 1); };
+      // 腕と武器：肘から先と武器は照準の向き、肩は肘の上（反動で後ろへ振れる）。held：武器の絵の置き方（L2HOLD）
+      const K = kitOf(em), gun = A.arm && K.held && K.held(em.wv), glow = A.arm && K.glow && K.glow(em.wv, clockOf(w)), gp = glow && shotPic({ art: glow[0] }), held = A.arm && A.arm.gun(gun || glow && glow[0].slice(3)), aim = f2 > 0 ? em.aim : Math.PI - em.aim;
+      const armX = A.arm ? fr2.elb[0] - ((em.shield ? A.arm.back : 0) + 2) * A.sc * PX * f2 : 0, armY = fr2.elb[1], gunPut = () => { if (gun) put('l2gun_' + gun, armX, armY, aim, ...held[0]); };
+      if (A.arm && held[2]) gunPut();
       if (A.shield && em.shield) for (const [k, px, py] of A.shield) put(k, em.x, em.y, em.th * f2, px, py);
       leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
       const W = A.wear && !(A.wear.off && A.wear.off(em)) ? A.wear : {}; if (W.body) put(A.pre + 'wear', em.x, em.y, em.th * f2, ...W.body);
-      if (A.arm) { const held = kitOf(em).held, gun = held && held(em.wv), [ex, ey] = A.arm.elb, aim = f2 > 0 ? em.aim : Math.PI - em.aim, x = fr2.elb[0] - ((em.shield ? A.arm.back : 0) + 2) * A.sc * PX * f2;   // 肘から先と武器は照準の向き、肩は肘の上（反動で後ろへ振れる）
-        if (gun) put('l2gun_' + gun, x, fr2.elb[1], aim, ...A.arm.gun); put(A.pre + 'armB', x, fr2.elb[1], aim, ex, ey); put(A.pre + 'armA', x, fr2.elb[1], Math.atan2((fr2.elb[0] - fr2.sho[0]) * f2, fr2.sho[1] - fr2.elb[1]), ex, ey); if (W.elb) put(A.pre + 'wear', x, fr2.elb[1], aim, ...W.elb); }
+      const arm = () => { put(A.pre + 'armB', armX, armY, aim, ...A.arm.elb); put(A.pre + 'armA', armX, armY, Math.atan2((fr2.elb[0] - fr2.sho[0]) * f2, fr2.sho[1] - fr2.elb[1]), ...A.arm.elb); if (W.elb) put(A.pre + 'wear', armX, armY, aim, ...W.elb); };
+      if (A.arm) { if (!held[2]) gunPut(); arm(); if (gp && glow[1] < gp.im.width / gp.im.height) { const u = (held[1][0] - held[0][0]) * A.sc * PX, v = (held[0][1] - held[1][1]) * A.sc * PX * f2, c = Math.cos(em.aim), s = Math.sin(em.aim); shotPut(gp, ax(armX + u * c - v * s), ay(armY + u * s + v * c), glow[1], null, [c, s]); } }   // 銃口の光：武器の絵の中の銃口の所に、照準の向きで
       if (A.over && (em !== w.m || em.shield)) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };
     // 傷を受けたあと、背景だけに赤を足す（表 LOOK の red。ここまでに描いたのは背景と地形。手前の地形にも同じだけ足す）
