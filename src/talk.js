@@ -33,8 +33,9 @@ const TALK = (function () {
     L.forEach(([key, pairs], k) => { const q = pairs[s.dlgI[k]]; if (q && v[key] !== undefined && v[key] >= q[0]) { s.dlgI[k]++; const pg = pagesOf(game, q[1]); if (pg.length) show(s, pg); } }); }
   // 面の始めの説明（原作は説明の画面で止まる。【案】最初に文として出す）。1 回だけ
   function brief(s, game, ids) { if (s.brief) return; const pg = pagesOf(game, ids); if (!pg.length) return; s.brief = 1; show(s, pg); }
+  const talking = s => !!(s && s.pages && s.msgT > 0);   // 原作の会話の文が出ている間（こちらで書いた短い知らせは含めない）
   const has = game => !!(BOOKS[game] && BOOKS[game].table());
-  const api = { say, step, shown, lists, listsOf, brief, has, pagesOf };
+  const api = { say, step, talking, shown, lists, listsOf, brief, has, pagesOf };
   if (node) module.exports = api;
   return api;
 })();

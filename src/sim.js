@@ -422,7 +422,7 @@ function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 
 function setGame(w, g) { w.game = g; w.dmgJ = GAME_U[g].hit * DMGJ; w.enJ = GAME_U[g].en * DMGJ; w.hurtSum = 0; }   // hurtSum：受けた傷の合計 J（loseJ が足す。レイノス2 の画面の DP＝$2FFC40＋$2FFC42。検証 56.1）。hurtK：受ける傷の倍率の決まり（作品の係が入れる。レイノス2 は自機の動きの状態で変わる：vscene.js の L2HURT）
 // 耐久力を満たす：n は面の作品の単位の数。hpK は別の作品の機体で出たときの倍率（機体の耐久力 J ÷ 面の作品の機体の耐久力 J。画面の applyMech が入れる）
 function fullHp(w, n) { const m = w.m; m.hp = m.hpMax = n * w.dmgJ * (w.hpK || 1); }
-// 自機が傷を受ける（n は面の作品の単位）。無敵（w.ghost）は loseJ が受けない
+// 自機が傷を受ける（n は面の作品の単位）。無敵（w.ghost）と、面の成功が決まったあと（w.over。game.js の judge）は loseJ が受けない
 function hurt(w, n) { const m = w.m; if (m.hp <= 0) return; if (!loseJ(w, thruScreen(w, {}, m, n * w.dmgJ))) return; m.ev.push(['hit', m.x, m.y]); if (m.hp <= 0) m.ev.push(['dead', m.x, m.y]); }
 // 耐久力を E [J] 減らす（自機の傷はすべてここを通る）。作品の単位の J は割り切れない数（例 2613.33 J）なので、ちょうど 0 になるはずの残りが計算の丸めで 1e-11 J ほど残ることがある。耐久力の 1e-9 未満の残りは 0 とみなす
 //  傷のあとの無敵：作品の iframe（GAME_U）フレームの間は傷を受けない。同じフレームの傷は足し合わせる（ヴァルケン 24 f：$82:93E9 の数え $7E196A。解析 82 の 1 章。プ＋実）。押す力はこの間も効く（呼ぶ側が別に入れる）
@@ -440,7 +440,7 @@ function clockOf(w) { return Math.floor(w.t * 60 + 1e-6); }
 const REGEN = { l: { rate: [2], hold: [0, 0] }, l2: { rate: [75, 71, 67, 64, 59, 53, 47, 41], hold: [64, 112], pow: 1 } };
 function regen(w) { const m = w.m, R = REGEN[w.game]; if (m.hp <= 0 || (w.hurtF != null && clockOf(w) - w.hurtF < R.hold[w.hurtCrit ? 1 : 0]) || (R.pow && m.wv && m.wv.pow <= 0)) return;
   w.heal = (w.heal || 0) + R.rate[Math.min(R.rate.length - 1, Math.floor(m.hp / m.hpMax * R.rate.length))]; if (w.heal >= 256) { w.heal -= 256; m.hp = Math.min(m.hpMax, m.hp + w.dmgJ); } }
-function loseJ(w, E) { if (w.ghost) return false; const m = w.m, k = GAME_U[w.game].iframe, f = clockOf(w); if (w.hurtK) E = w.hurtK(w, E);
+function loseJ(w, E) { if (w.ghost || w.over && !w.over.why) return false; const m = w.m, k = GAME_U[w.game].iframe, f = clockOf(w); if (w.hurtK) E = w.hurtK(w, E);
   if (k && w.hurtF != null && f !== w.hurtF && f - w.hurtF <= k) return false;
   w.hurtF = f; w.hurtN = E / w.dmgJ; m.hp -= E; w.hurtSum += E; if (m.hp < m.hpMax * 1e-9) m.hp = Math.min(m.hp, 0); return true; }
 const hpN = w => w.m.hp / w.dmgJ;   // 耐久力を面の作品の単位で（表示と試験の出力）

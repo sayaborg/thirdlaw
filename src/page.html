@@ -187,12 +187,11 @@ const ART = /*ART*/;
   let mechNow = 'v';
   function applyMech() { mechNow = GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: pick.gear }); }   // 機体を入れる（決まりは src/game.js）
   $('selEnArms').addEventListener('change', () => reset());
-  function reset() { const ly = STAGES[stage].ly; ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; nextT = 0; $('msg').textContent = ''; }
+  function reset() { const ly = STAGES[stage].ly; ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; $('msg').textContent = ''; }
   w = makeWorld();
-  // 面の進行：ステージ1 → 2 → 3（外）→ 3（中）。クリアの表示から 4 秒で次へ
-  let nextT = 0;
+  // 面の進行：ステージ1 → 2 → 3（外）→ 3（中）。次の面へ移る時は src/game.js の after
   const MISSIONS = GM.MISSIONS;   // ミッションの表（src/game.js）
-  let mission = null, missionMsg = '', failT = 0, failWhy = '';
+  let mission = null, missionMsg = '', failWhy = '';
   const cleared = new Set(load('cleared', []));
   function missionEnd() { return STAGES[stage].end(w); }   // 作品の最後（結末）も、そのミッションのクリア
   // クリア：目標の一部が未達（ヴァルケンのステージ3・5 の「進む失敗」）なら ✓、全部果たせば ★（ミッションの決まり 3.1）。次のミッションは N キー（3.5）
@@ -744,17 +743,10 @@ const ART = /*ART*/;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
       while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = false; events(); acc -= DT; n++; }
       if (n === 16) acc = 0;
-      // 面の進行：クリアの表示から 4 秒で次の面へ。ステージ3 は外の扉から中へ入ったらすぐ。失敗は 3 秒でやり直し
-      const SD = STAGES[stage], clr = SD.clear(w), lost = SD.lost(w);   // lost：失敗のわけの文
-      // 失敗：自機がやられた（わけ「やられた」）か、面が失敗のわけを出したら、3.5 秒で再開点からやり直す（ミッションの決まり 3.1〜3.3。回数の制限は無い 3.4）
-      const why = w.m.hp <= 0 && !god ? 'やられた' : lost; failWhy = why || '';
-      if (why && !missionMsg) { failT += dtR; if (failT > 3.5) { failT = 0; restart(); return; } } else failT = 0;
-      if (mission && missionEnd()) missionClear();
-      if (!missionMsg && !why) {   // ミッションをクリアしたあとは、次の面へ進めない（次のミッションを選ぶのを待つ）
-      const go = SD.go(w);
-      if (go != null) advance(go);   // すぐ次へ（ステージ3 の外の扉から中へ、ヴァルケン・レイノス2 の場面の終わり）
-      else if (clr) { nextT += dtR; if (nextT > 4) { const nx = SD.next(w); if (nx != null) advance(nx); } }
-      }
+      //  結果を決めるのも、いつ移るかも src/game.js（judge・after）。ここは画面を替えるだけ
+      const over = w.over, to = GM.after(w); failWhy = over ? over.why : '';
+      if (mission && over && !over.why && missionEnd()) missionClear();
+      if (to && !missionMsg) { if (to.retry) { restart(); return; } advance(to.to); }   // ミッションをクリアしたあとは、次の面へ進めない（次のミッションを選ぶのを待つ）
       const m = w.m; if (!isFinite(m.x) || !isFinite(m.th)) reset();   // 数が壊れたら、やり直し
     }
     draw(dtR);
