@@ -1,0 +1,18 @@
+f 1136 undefined 49.75 → blast 44.75
+f 1478 undefined 9 → burn 4.75
+f 1510 burn 2.75 → mine 2.75
+f 1704 undefined 50.25 → blast 46
+f 2016 undefined 51 → blast 47.25
+f 2176 undefined 50.75 → blast 46.75
+f 2326 undefined 51 → blast 47
+f 6358 undefined 5.75 → burn 4.75
+f 6390 burn 3 → mine 2.75
+r3 r4b r26 undefined r1u r1 r2 地図の横 8072 {
+  'blast 45': 34,
+  'burn 5': 13,
+  'burn 4': 32,
+  'burn 3': 19,
+  'mine 3': 1102,
+  'blast 46': 34,
+  'blast 47': 102
+}
