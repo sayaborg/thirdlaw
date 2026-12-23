@@ -16,4 +16,7 @@ const fly = (sh, down) => { const { w, m, s, I } = mk(sh); if (down) m.wv.sh.hp 
 { // レイノス：盾も撃ち落とせる誘導弾も無い作品では、味方と自機だけ
   const w = play('l:3'), s = w.st, e = s.ships[0], h = e.hp; frame(w, {}); const r = S.struck(w, [[e.x, e.y]], { dmg: 1 }); say(r === e && h - e.hp === 1, 'レイノスの味方の艦に威力 1：耐久 −' + (h - e.hp));
   for (let n = 0; n < 5; n++) { e.hp = 0.5; S.struck(w, [[e.x, e.y]], { dmg: 1 }); frame(w, {}); } say(!e.dead && e.hp > 0, '艦の段は 5 回まで戻る'); e.hp = 0.5; S.struck(w, [[e.x, e.y]], { dmg: 1 }); frame(w, {}); say(!!e.dead, '6 回目で落ちる'); }
+{ // ヴァルケンの敵の弾の広さ（検証 546。プ＋実）：ステージ2 の射出機の弾 ±12 px と、場面 11 の落とす物 ±8 px は四角で、ほかは点で当たる。当たる幅は、点の弾より四角の分だけ広い
+  const P = S.PXM, wide = r => { let n = 0; for (let d = -50; d <= 50; d++) { const w = play('t:flat'), m = w.m; S.setGame(w, 'v'); m.hp = m.hpMax; const h = m.hp; S.foeShot(w, m.x + d * P, m.y, 0, 0, 1, { solidFrom: Infinity, thick: r * P }); frame(w, {}); if (m.hp < h) n++; } return n; }, a = [0, 8, 12].map(wide);
+  say(Math.abs(a[1] - a[0] - 16) <= 1 && Math.abs(a[2] - a[0] - 24) <= 1 && a[0] > 10, '敵の弾が自機に当たる横の幅：点 ' + a[0] + '、±8 px の四角 ' + a[1] + '、±12 px の四角 ' + a[2] + '（原作 20・36・44）'); }
 process.exit(bad ? 1 : 0);
