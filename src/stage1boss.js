@@ -88,7 +88,7 @@ const S1B = (function () {
   //  原作（2 段目が尽きた f を 0）：操縦が自動になり、本体は止まって下へ落ち、f 60 に大きな爆発が始まって（$84:E877 が 4 f おき）、f 132 に床の地図が上の行から書きかわって穴が空く。
   //   自機は横を画面の 96〜176 px へ寄せられ、地形を見ずに穴を通って宇宙へ落ち、f 288 に艦の甲板（画面の縦 179）に着く。艦は 132 f 待って、右へ 1/16 px/f² で速くなりながら、上へ 2/3 px/f で去る。
   //  試作は、全部を物理で動かす：
-  //   ・本体は昇る力を失った残骸（sim.js の wreckOf）で、重力で落ちて床で爆発する。そこから blast f の爆発のあと、床に穴が空く（FLD.rewrite。中身の欄 hole）。
+  //   ・本体は昇る力を失った残骸（sim.js の wreckOf）で、重力で落ちて床で爆発する。そこから blast f の爆発のあと、床に穴が空く（FLD の patch。中身の欄 hole）。
   //   ・自機は自分の脚と噴射で穴の上へ行き、重力で落ちる。すり抜ける足場の上にいれば降り、壁 wall（穴の左の柱）の向こうにいれば噴いて越える。この間は燃料を減らさない【案】（場面 14 の終わりと同じ）。操縦を係が持つ間（w.held）は、画面の端で止まる・やられる決まりを見ない（game.js の held）。
   //   ・コロニーの重さは回転によるので、床の下の面 hull を抜けたら重さは無い【案】。抜けた速さのまま進み、噴射で甲板に合わせ、磁石の靴（ご決定）で立つ。原作は宇宙でも同じ重さで落ち続ける。
   //   ・艦の加速は、ほかの原作の加速と同じく κ² を掛ける（決定 A）。磁石の靴で立っていられる強さになる。
@@ -98,7 +98,7 @@ const S1B = (function () {
     const n = ++q.t; if (n <= END.blast && n % END.every === 1) m.ev.push(['boom', q.wreck.x, q.wreck.y, END.area[0] * PX, END.area[1] * PX]);
     if (n === 1) say(s, '床が抜けるぞ、急げ', 3, '8A90');
     if (n < END.blast) return;
-    if (n === END.blast) { s.rewrite(ST.hole); q.ship = SHIP.make(w); q.p = END.ship.slice(); q.v = [0, 0]; q.k = A.airK(VM.G0V, PX); }   // k：空の時間の速さ κ（重さのある所で決めておく）
+    if (n === END.blast) { s.patch(ST.hole); q.ship = SHIP.make(w); q.p = END.ship.slice(); q.v = [0, 0]; q.k = A.airK(VM.G0V, PX); }   // k：空の時間の速さ κ（重さのある所で決めておく）
     if (!q.out && footY(m) > END.hull) { q.out = 1; A.setGravity(0); w.aMag = END.mag; }
     if (q.out && stands(m) && q.land++ === 0) say(s, 'MISSION COMPLETE', 1e9, '8A9F');
     if (q.land > END.wait) { s.clear = true; const k = q.k, a = END.acc * k * k; q.v[0] += a; q.v[1] = Math.min(END.up * k, q.v[1] + a); q.p[0] += q.v[0]; q.p[1] -= q.v[1]; }
@@ -124,7 +124,7 @@ const S1B = (function () {
     b.vy = (b.ph === 1 ? 0.109 : 0.156) * VPF; b.y += b.vy / FPS;
     if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
   }
-  function step(w, dt) { const s = w.st; T.step(s, dt); cam(w, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => tick(w)); }
+  function step(w, dt) { const s = w.st; T.step(s, dt); cam(w, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => { s.mapStep(w); tick(w); }); }
   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const hud = w => { const s = w.st; return { msg: T.shown(s), pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
   const api = { init, step, input, hud, X, Y, SAUCER, END };

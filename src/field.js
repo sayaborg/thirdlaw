@@ -1,6 +1,6 @@
 // 面の地図（3 作品で共通。設計の見直し 87）：地図の px と世界の m の直し方、当たり（地形）の渡し方と書きかえ、自機の始めの位置。面の状態 s（w.st）に欄として付ける。
 //  frame：直し方だけ（s.X・s.Y・s.mx・s.my と、地図の大きさ s.W・s.H、世界の横 0 の所の地図の横 s.X0）
-//  ground：地形も持つ面。s.terrain(四角)・s.layout(並べ方)・s.carve(四角)・s.rewrite(行) が地図の地形 s.stat を作り、s.put(箱…)・s.drop(箱…) が動く当たり s.dyn（壊すと消える物・動く床）を足し引きする。どれも、その場で物理へ渡す
+//  ground：地形も持つ面。s.terrain(四角)・s.layout(並べ方)・s.patch(書きかえ…) が地図の地形 s.stat を作り、s.put(箱…)・s.drop(箱…) が動く当たり s.dyn（壊すと消える物・動く床）を足し引きする。どれも、その場で物理へ渡す
 //  start：自機を始めの位置に置く
 // 前は面のファイル 5 つが同じ物を別々に持っていた。ステージ2・3 は画面の近くの地形だけを 0.2 秒おきに渡していて、画面から離れた敵の足もとには地面が無かった
 const FLD = (function () {
@@ -22,8 +22,15 @@ const FLD = (function () {
     const give = () => A.setSolids(s.stat.concat(s.dyn));
     s.terrain = rects => { s.cur = rects; s.stat = A.mapRects(rects, s.W, d.H, px); if (dx || dy) s.stat = s.stat.map(move); if (grip) for (const b of s.stat) b.grip = grip[b[4] ? 1 : 0]; give(); };
     s.layout = q => { s.segs = q; s.W = Math.max(...q.map(([a, b, o]) => o + b - a)); s.terrain(q.flatMap(g => part(d.rects, g))); };
-    s.carve = (...q) => s.terrain(cut(s.cur, q));
-    s.rewrite = q => s.terrain(q.cut.reduce(cut, s.cur).concat(q.add));   // 地図の書きかえ：書きかわる所 cut を抜いて、新しい当たり add を足す
+    // 地図の書きかえ 1 つ ＝ { cut 当たりを抜く四角の並び, add 足す当たり（どちらも無ければ絵だけ）, cells 絵が書きかわる四角の並び, pic 書きかえ後の絵（無ければ空き）, at その左上, sx 横に並んだ絵の中の左（16 px 四方だけ使う時） }。
+    //  書きかえたあとの絵は s.patches の順に重ねる（画面は page.html の mapDraw 1 つ。3 作品で共通。試作 443）
+    s.patches = []; s.jobs = [];
+    s.patch = (...qs) => { const T = qs.filter(q => q.cut || q.add); if (T.length) s.terrain(T.reduce((r, q) => (q.cut || []).reduce(cut, r).concat(q.add || []), s.cur)); s.patches.push(...qs); };
+    // 壊れると少しずつ書きかわる物（物の欄 brk ＝ 仕事の並び。倒れた時に sim.js の felled が渡す）：仕事 ＝ { rows 行の並び（形は tools/breaks.py）, every 何 f ごとか（無ければ 1）, n 1 回の行の数（無ければ 1）, boom 何行ごとに爆発を出すか }
+    const tile = ([x, y, i, add]) => { const box = [[x, y, x + 16, y + 16]]; return { cells: box, ...(add ? { cut: box, add } : null), ...(i >= 0 ? { pic: d.brkPic, at: [x, y], sx: i * 16 } : null) }; };
+    s.breakMap = jobs => { for (const j of jobs) s.jobs.push({ every: 1, n: 1, ...j, rows: j.rows.slice(), t: 0 }); };
+    s.mapStep = w => { if (!s.jobs.length) return; const out = []; for (const j of s.jobs) if (++j.t % j.every === 0) { const q = j.rows.splice(0, j.n); out.push(...q.map(tile)); if (j.boom && j.rows.length % j.boom === 0) w.m.ev.push(['boom', s.X(q[0][0] + 8), s.Y(q[0][1] + 8), 0, 0]); }
+      s.jobs = s.jobs.filter(j => j.rows.length); if (out.length) s.patch(...out); };   // 1 f に 1 回、面の係が呼ぶ
     s.put = (...b) => { s.dyn.push(...b); give(); };
     s.drop = (...b) => { s.dyn = s.dyn.filter(r => !b.includes(r)); give(); };
     s.layout(segs); return s;
