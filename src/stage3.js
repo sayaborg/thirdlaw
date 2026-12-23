@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -70,15 +70,14 @@ const S3 = (function () {
   //  stop：止まる長さ（f）、at：撃つフレーム（止まってから）、gun：銃（sim.js の VARM。撃てる向きの時だけ撃つ）。4A は副番号 0・2 で違う
   //  jump：跳ぶ縦の速さ（px／f、上向き）。歩く間、地面にいる f だけ数え jc を 1 進め、leap（257）になった f に跳んで数えを 0 に戻す（検証 193。実：2 人とも 0・300・598・887・1185 f に跳び、その f の数え ＋12 はいつも 257。
   //  止まって撃つ間は進まない。原作は宙でも進めて着地で 1 に戻すが、着地から次の跳びまで歩く f は 256〜257 で、跳ぶ間は 1 f しか違わない。検証 437.2。実）。
-  //  空の動きは原作の重さ W3 の跳びを、今の重さで同じ高さにする（sim.js の airK。決定 2026-12-16 A「跳ぶ高さを原作に合わせる」）
-  const W3 = 9728 / 65536;   // ステージ3 の重さ（px／f²。$1958）
+  //  空の動きは原作の跳びを、今の重さで同じ高さにする（sim.js の airK。決定 2026-12-16 A「跳ぶ高さを原作に合わせる」）
   const INF = { walk: 96, vmax: 0.75, leap: 257, pace: 8.75, 0x4A: { 0: { stop: 33, at: [24], gun: 'ABEF', jump: 1.5, pic: 'v3inf0', act: [4, 5, 6, 7] }, 2: { stop: 9, at: [0, 8], gun: 'AC1F', jump: 1.1, pic: 'v3inf2', act: [4] } }, 0x62: { stop: 49, at: [40, 48], gun: 'C300', jump: 1.5, pic: 'v12inf', act: [4, 4, 4, 5, 5, 5] } };
   //  絵（試作 432）：歩く間は 4 コマ（0〜3）で、進んだ横の長さ pace px ごとに 1 コマ（左へは逆の順。実：11.7 f に 1 コマ × 0.75 px/f）。止まって撃つ間は act のコマを 8 f ずつ（$82:C1D6）。始めの 1 f は歩きのコマのまま。いつも自機の方を向く（$82:C1A0）
   // 歩く人（種類 48 の副番号 0・2・4）の速さ。実測は 8 人で 0.875〜1.125 px/f。副番号と台本の対応は表 $83:AB31（検証 155.2。プ）
   //  副番号ごとの台本（$83:AB45・$83:AB7B・$83:AB97。解析 84 の 5 章。プ＋実）：[フレーム数, 速さ px／f] の並び。loop から後ろは終わるとくり返す
   //   0：61 止まる → 1.125 を 24 → 0.1875 を 30（足を止めて見回す）→ 1.0 を 47 → 0.1875 と 1.0 をくり返す（くり返しの長さは最初と同じ。検証 155.2 の実）。2：130 止まる → 1.0。4：87 止まる → 0.875
   // 吹き飛ぶ物（種類 48 副番号 8。ヴァルケン解析 85 の 2 章。プ・実）：上へ 1 px／f で出て、ステージ3 の重さ 0.148 px／f²（$1958 ＝ 9728/65536）で落ちる。横は動かない。当たりは無い
-  const BLOW = { up: 1, g: W3 };
+  const BLOW = { up: 1 };
   //  台本は速さだけでなく絵も替える。原作の台本の形のまま持つ：行 [時刻, 欄, 値]（fr：絵のコマ、v：横の速さ、dn：下への速さ、talk：会話の番地。次の f に出る。検証 517.1）。数え c が時刻を過ぎたら 1 f に 1 行ずつ入れる。時刻 0 の行は [0, 飛ぶ先の行, 数え]（$82:9D45）。
   //   副番号 0 はシャトルの上の白衣の人、2 は椅子に座った操縦者（椅子ごと動く）、4 は手ぶらで歩く兵
   const PEOPLE = {
@@ -107,7 +106,7 @@ const S3 = (function () {
     if (e.ph === 0) { const jump = e.grounded && ++e.jc >= INF.leap ? e.spec.jump : 0; if (jump) e.jc = 0; if (++e.it >= INF.walk) { e.ph = 1; e.it = 0; } return { dx: side * INF.vmax, fire: false, jump }; }
     const fire = e.spec.at.includes(e.it); if (++e.it >= e.spec.stop) { e.ph = 0; e.it = 0; } return { dx: 0, fire, jump: 0 }; }
   // 歩兵の 1 フレーム（ステージ3 と場面 12 で共通）：跳び、地面に乗せ（重力は 1 G）、歩く。返す値は infStep のもの
-  function infGo(e, side) { const n = e.it, q = infStep(e, side); if (q.jump) e.vy = A.airK(W3, PX) * q.jump * VPF; ground(e, 8); if (q.dx) { stepX(e, q.dx * PX, 8); e.wk += q.dx; e.fr = (Math.floor(e.wk / INF.pace) % 4 + 4) % 4; } else if (n) e.fr = e.spec.act[(n - 1) >> 3]; e.face = side; return q; }
+  function infGo(e, side) { const n = e.it, q = infStep(e, side); if (q.jump) e.vy = A.airK() * q.jump * VPF; ground(e, 8); if (q.dx) { stepX(e, q.dx * PX, 8); e.wk += q.dx; e.fr = (Math.floor(e.wk / INF.pace) % 4 + 4) % 4; } else if (n) e.fr = e.spec.act[(n - 1) >> 3]; e.face = side; return q; }
   const near = (w, e, hx, hy) => A.touchMe(w, [e.x - hx * PX, e.y - hy * PX, e.x + hx * PX, e.y + hy * PX]);   // 相手の箱 ±hx・±hy px と自機の胴体の形（sim.js の touchMe。設計の見直し 24）
   const boom = (w, x, y, dx, dy) => w.m.ev.push(['boom', x, y, dx || 0, dy || 0]);   // 爆発の飾り。dx・dy は散らばる幅（m）で、どこに出すかは描く側が決める（遊びの乱数を飾りに使わない）
 
@@ -200,7 +199,7 @@ const S3 = (function () {
     },
     blow48(w, e, s, m, E, sx, sy, dxp, dyp) { // 上の BLOW：大型機の横が自分の横以上になると、上へ 1 px／f で飛び出し、重さで落ちて、画面の下で消える
       const c = E.find(q => q.type === 'carrier'); if (e.ph === 0 && c && c.x >= e.x) { e.ph = 1; e.v = BLOW.up; e.fr = 1; }
-      if (e.ph === 1) { e.y += e.v * PX; e.v -= BLOW.g; if (sy - s.camT > 224) e.hp = -1; }
+      if (e.ph === 1) { e.y += e.v * PX; e.v -= A.origG(); if (sy - s.camT > 224) e.hp = -1; }
     },
     laun(w, e, s, m, E, sx, sy, dxp, dyp) { /* 丸い部屋の発射機は room() が動かす */ },
     carrier(w, e, s, m, E, sx, sy, dxp, dyp) { // 大型機（上の HANGAR）

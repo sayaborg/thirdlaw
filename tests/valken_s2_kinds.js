@@ -82,7 +82,7 @@ const { play, frame, GM } = require('./world.js'), flow = w => { w.enter = null;
     for (let f = 0; f < 300; f++) { for (let k = 0; k < F; k++) { GM.tick(w, inp({ mx, my })); w.enemies = []; w.shots = []; }
       const x = S2.sx(s, w.m.x), y = S2.sy(s, w.m.y); lo = [Math.min(lo[0], x), Math.min(lo[1], y)]; hi = [Math.max(hi[0], x), Math.max(hi[1], y)]; }
     return { lo, hi, hp: w.m.hp, lost: s.lost }; };
-  const L = go(-1, 0), R = go(1, 0), U = go(0, 1), D = go(0, -1), E = [...S.GAME_U.v.stop, ...GM.STAGES['v:1'].stopY];
+  const L = go(-1, 0), R = go(1, 0), U = go(0, 1), D = go(0, -1), E = [...S.GAME_U.v.stop, ...S.GAME_U.v.floatY.map(y => y - 31)];
   const ok = [L, R, U, D].every(r => r.hp > 0 && !r.lost) && [L.lo[0], R.hi[0], U.lo[1], D.hi[1]].every((v, i) => Math.abs(v - E[i]) < 4);
   const { w, s, m } = (() => { const w = play('v:1'), s = w.st; s.next = 1e9; w.enemies = []; flow(w); return { w, s, m: w.m }; })();
   m.x = S2.X(s.camL + 12); for (let k = 0; k < F; k++) GM.tick(w, inp({})); const wall = w.sideS.on[0]; let f8 = -1;

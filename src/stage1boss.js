@@ -82,9 +82,9 @@ const S1B = (function () {
       const bx = x - Q.scr[0], by = y - Q.scr[1]; if (gone && VM.outBox(VM.BOX9660, bx, by)) g.out = 1; }
     if (s.guns.some(g => g.out)) { w.enemies = w.enemies.filter(e => !(e.type === 'gun1' && e.out)); s.guns = s.guns.filter(g => !g.out); } }
   function pod(w) { const s = w.st, a = s.pod, b = s.boss; if (!a) return;
-    if (a.pass && (!b || b.ph === 2)) { a.pass = null; a.inv = 1; a.vy = POD.v * A.airK(POD.g, PX); }
+    if (a.pass && (!b || b.ph === 2)) { a.pass = null; a.inv = 1; a.vy = POD.v * A.airK(POD.g); }
     if (a.pass) { const k = (b.t >> 2 & 63) - 32; a.x = b.x; a.y = b.y - (POD.mid - Math.abs(k)) * PX; return; }
-    a.vy -= POD.g * A.airK(POD.g, PX) ** 2; a.y += a.vy * PX;
+    a.vy -= POD.g * A.airK(POD.g) ** 2; a.y += a.vy * PX;
     if (a.vy < 0 && A.solidAt(a.x, a.y - POD.low * PX)) { w.m.ev.push(['boom', a.x, a.y]); w.enemies = w.enemies.filter(e => e !== a); s.pod = null; } }
   // ── 面の終わり（$82:AABC → AB0E → AB6B、自機 $82:8BAE → 8C02。プ＋実：romtools/scratch/verify/vs1end.py。試作 431）──
   //  原作（2 段目が尽きた f を 0）：操縦が自動になり、本体は止まって下へ落ち、f 60 に大きな爆発が始まって（$84:E877 が 4 f おき）、f 132 に床の地図が上の行から書きかわって穴が空く。
@@ -99,7 +99,7 @@ const S1B = (function () {
   function ending(w) { const s = w.st, m = w.m, q = s.end; if (w.loose.includes(q.wreck)) return;
     const n = ++q.t; if (n <= END.blast && n % END.every === 1) m.ev.push(['boom', q.wreck.x, q.wreck.y, END.area[0] * PX, END.area[1] * PX]);
     if (n < END.blast) return;
-    if (n === END.blast) { say(s, '床が抜けるぞ、急げ', 3, '8A90'); s.patch(ST.hole); q.ship = SHIP.make(w); q.p = END.ship.slice(); q.v = [0, 0]; q.k = A.airK(VM.G0V, PX); }   // k：空の時間の速さ κ（重さのある所で決めておく）
+    if (n === END.blast) { say(s, '床が抜けるぞ、急げ', 3, '8A90'); s.patch(ST.hole); q.ship = SHIP.make(w); q.p = END.ship.slice(); q.v = [0, 0]; q.k = A.airK(); }   // k：空の時間の速さ κ（重さのある所で決めておく）
     if (!q.out && footY(m) > END.hull) { q.out = 1; A.setGravity(0); w.aMag = END.mag; }
     if (q.out && stands(m) && q.land++ === 0) say(s, 'MISSION COMPLETE', 1e9, '8A9F');
     if (q.land > END.wait) { s.clear = true; const k = q.k, a = END.acc * k * k; q.v[0] += a; q.v[1] = Math.min(END.up * k, q.v[1] + a); q.p[0] += q.v[0]; q.p[1] -= q.v[1]; }
