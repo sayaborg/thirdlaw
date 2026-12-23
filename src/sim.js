@@ -316,10 +316,12 @@ function thinAt(x, y, k) { for (const r of SOLIDS) if (r[4] && (!k || r[4] === k
 function blockedAhead(m, d, len, ys) { const P = m.P; let g = ys;
   for (let l = 0; l <= len; l += P.stepReach / 4) { const x = m.x + d * l; if (solidAt(x, g + P.stepMax)) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) return false; }
   return false; }
-// 体の無い、決まりで位置を直に進める飛ぶ物が、床に乗る（原作の飛ぶ機体の共通の当たり $82:A2E6。検証 283・386 章。設計の見直し 94）。half：体の半分の高さ（m）、px：1 px の長さ。
-//  体の下が床に入れば、床の上 1 px へ戻して true（呼ぶ側が縦の速さを 0 にする）。横から段に入った時も、下が先に入るので段の上へ上がる（実機でも同じ。設計の見直し 94 の 2 章）。
-//  横の壁は、押し出す側がますの種類ごとに違い、試作の地形はますの種類を持たないので入れていない【未】。上（天井）の細かい決まりも読み切っていない【未】
-function flyLand(e, half, px) { const g = groundAt(e.x, e.y); if (!(g > -1e8 && e.y - half < g)) return false; e.y = g + half + px; return true; }
+// 体の無い、決まりで位置を直に進める飛ぶ物を、地形で止める（原作の飛ぶ機体の共通の当たり $82:A2E6。検証 283・386・388 章。設計の見直し 94・95）。half：体の半分の高さ（m）、px：1 px の長さ、vx：横の速さ（符号だけ見る）
+//  壁（中心が入った）：進んで来た側の面の外 1 px へ押し出す（$82:86F0・$8706）。天井（体の上が入った）：天井の下へ戻す（$82:8736）。床（体の下が入った）：床の上 1 px へ戻し、true を返す（$82:8752。呼ぶ側が縦の速さを 0 にする）。
+//  壁と天井では、原作も速さを変えない（押し続ける）。横から低い段に入った時は、体の下が先に入るので段の上へ上がる（実機でも同じ）
+function flyLand(e, half, px, vx) { const r = solidAt(e.x, e.y); if (r) e.x = vx > 0 ? r[0] - px : r[1] + px;
+  const c = solidAt(e.x, e.y + half); if (c && botOf(c, e.x) > e.y) e.y = botOf(c, e.x) - half;
+  const g = groundAt(e.x, e.y); if (!(g > -1e8 && e.y - half < g)) return false; e.y = g + half + px; return true; }
 function solidAt(x, y) { for (const r of SOLIDS) if (!r[4] && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
 
 
