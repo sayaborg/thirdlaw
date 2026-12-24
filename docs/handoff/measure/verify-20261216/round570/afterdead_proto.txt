@@ -1,0 +1,5 @@
+v:10 v10run hp 2 inv true 当たる点 15 横 -16〜16、上が正の縦 -8〜8
+l2:3 試合 4 倒した直後 suit hp 1 inv true 当たる点 4 横 0〜0、上が正の縦 8〜32
+  ＋60 f suit hp 1 inv true 当たる点 12 横 -8〜16、上が正の縦 0〜32
+  ＋120 f suit hp 1 inv true 当たる点 10 横 -8〜16、上が正の縦 0〜32
+l2:3 試合 5 suit hp 1 inv true 当たる点 4 横 0〜0、上が正の縦 8〜32

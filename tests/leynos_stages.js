@@ -19,7 +19,7 @@ run('2', '着陸地点まで運び、扉の左で跳ぶ', (t, w, s, st) => { con
 run('5', '味方の所へ運び、そのまま待つ', (t, w, s, st) => { if (t > 2 && !st.at) { st.at = 1; move(w, s, 790, s.camT); } }, 215);   // 強い機体が出てから 3584 f 持ちこたえて終わるまで（試作 362）
 // 無重力の場面は、自機をそのまま右へ運ぶ（fly）。敵は「弱らせる」（kill：決まった種類の耐久力を 0 にする）
 const fly = (w, s, x, y) => { const m = w.m, dx = s.X(x) - m.x, dy = (y === undefined ? 0 : s.Y(y) - m.y); m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
-const kill = (w, f) => { for (const e of w.enemies) if (e.hp > 0 && !e.inv && f(e)) e.hp = 0; };
+const kill = (w, f) => { for (const e of w.enemies) if (e.hp > 0 && !e.hard && !S.isThru(e) && f(e)) e.hp = 0; };
 run('8a', '右へ運ぶ → 8b で相手を倒す → 8c で障壁と最後の相手を倒す', (t, w, s, st) => { const k = Math.floor(t * 2); if (k === st.k) return; st.k = k;
   if (s.name === '8c') { kill(w, e => e.type === 'lyrival' || (t > st.t8 + 6 && e.kind === 'barrier') || (t > st.t8 + 8 && e.kind === 'final')); if (!st.t8) { st.t8 = t; fly(w, s, 1100, 1400); } if (t > st.t8 + 4 && !st.t9) { st.t9 = 1; fly(w, s, 2380, 1379); } return; }
   if (s.rival && t > (st.tr = st.tr || t) + 10) kill(w, e => e.type === 'lyrival'); if (!s.rival) fly(w, s, Math.min(s.W - 200, s.mx(w.m.x) + 60)); }, 400);

@@ -12,7 +12,7 @@ const fly = (sh, down) => { const { w, m, s, I } = mk(sh); if (down) m.wv.sh.hp 
   say(!w.shots.includes(b) && !w.shots.includes(e) && m.hp === h && !w.blasts.length, '自機の誘導弾は敵の弾で撃ち落とされ、敵の弾も消える（傷のある爆発は残らない）'); }
 { const { w, m } = mk(false), mark = { type: 'l2mine', hb: S.pxBoxes([8 * PX, 8 * PX], 1), x: m.x, y: m.y, hp: 1e4, hp0: 1e4, ly: 1, ext: 1, ally: 1, ar: 4 }; let fell = 0; mark.onFell = () => fell++; w.enemies.push(mark);
   const h = m.hp, r = S.struck(w, [[m.x, m.y]], { pw: [528], pt: 0 }); say(r === mark && m.hp === h && 1e4 - mark.hp === 35, '味方と重なると、味方だけが受ける：−' + (1e4 - mark.hp) + '（原作 35）');
-  mark.hp = 10; S.struck(w, [[m.x, m.y]], { pw: [528], pt: 0 }); say(fell === 1, '味方が倒れた時の後始末 ' + fell + ' 回'); say(S.struck(w, [[m.x, m.y]], { pw: [528], pt: 0 }) === m, '倒れた味方のあとは自機に当たる'); mark.hp = 1e4; mark.inv = 1; say(S.struck(w, [[m.x, m.y]], { pw: [1], pt: 0 }) === m, '弾に当たらない味方（inv）は通りぬける'); }
+  mark.hp = 10; S.struck(w, [[m.x, m.y]], { pw: [528], pt: 0 }); say(fell === 1, '味方が倒れた時の後始末 ' + fell + ' 回'); say(S.struck(w, [[m.x, m.y]], { pw: [528], pt: 0 }) === m, '倒れた味方のあとは自機に当たる'); mark.hp = 1e4; mark.thru = 1; say(S.struck(w, [[m.x, m.y]], { pw: [1], pt: 0 }) === m, '弾に当たらない味方（thru）は通りぬける'); }
 { // レイノス：盾も撃ち落とせる誘導弾も無い作品では、味方と自機だけ
   const w = play('l:3'), s = w.st, e = s.ships[0], h = e.hp; frame(w, {}); const r = S.struck(w, [[e.x, e.y]], { dmg: 1 }); say(r === e && h - e.hp === 1, 'レイノスの味方の艦に威力 1：耐久 −' + (h - e.hp));
   for (let n = 0; n < 5; n++) { e.hp = 0.5; S.struck(w, [[e.x, e.y]], { dmg: 1 }); frame(w, {}); } say(!e.dead && e.hp > 0, '艦の段は 5 回まで戻る'); e.hp = 0.5; S.struck(w, [[e.x, e.y]], { dmg: 1 }); frame(w, {}); say(!!e.dead, '6 回目で落ちる'); }

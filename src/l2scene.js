@@ -93,7 +93,7 @@
   const L2FILM = { ar: 36, n: 8, se: '17', pic: 'l2film' };
   const filmOn = (s, w, e) => { e.r5 |= 0x80; A.seOut(w.m, L2FILM.se); const q = { type: 'l2film', of: e, n: 0, hp: 1, hide: 1, pic: L2FILM.pic, fr: 0, x: e.x, y: e.y, face: e.face, hb: e.hb }; (s.films = s.films || []).push(q); w.deco.push(q); };
   const filmStep = (s, w) => { if (!s.films) return; s.films = s.films.filter(q => { const e = q.of, on = ++q.n < L2FILM.n && e.hp > 0; if (on) { q.hide = 0; q.fr = q.n - 1; q.x = e.x; q.y = e.y; q.face = e.face; e.r5 |= 0x80; } else { w.deco.splice(w.deco.indexOf(q), 1); e.r5 &= 0x7F; } return on; }); };
-  const l2harm = (s, w) => (e, d) => { if (e.r5 & 0x80) return; e.hp -= d; const k = L2HIT.find(q => d >= q[0]); if (k && !(k[2] && e.r4 > 0)) { e.r4 = k[1]; e.r5 = k[3]; } if (l2arOf(s, e) === L2FILM.ar) filmOn(s, w, e); };   // 傷を受ける（sim.js の harmEn が呼ぶ。場面の表の欄 harm）
+  const l2harm = (s, w) => (e, d) => { if (e.r5 & 0x80) return false; e.hp -= d; const k = L2HIT.find(q => d >= q[0]); if (k && !(k[2] && e.r4 > 0)) { e.r4 = k[1]; e.r5 = k[3]; } if (l2arOf(s, e) === L2FILM.ar) filmOn(s, w, e); };   // 傷を受ける（sim.js の harmEn が呼ぶ。場面の表の欄 harm）
   const l2react = e => { if (e.r4 > 0 && --e.r4 === 0) e.r5 = 0; };   // 撃たれた反応の数え（物の ＋04）を 1 f 進める。すべての物を場面の tick が毎 f
 
   // 機体の操縦者
@@ -387,7 +387,7 @@
   // 爆発（誘導弾と大きな飛ぶ艇の爆弾が変わる物。検証 27.1。プ）：その場に止まり、len f のあいだ、3×3 の点（中心から横・縦 −br・0・＋br px）のどれかが自機の箱に入れば毎 f dmg。
   //  点の間 br は出した物が決める（誘導弾の r11＋2 が 2 なら 16、ほかは 8。MSLPW の 4 つ目。QZ の $060A1BAC の 16 は部品の種類 0 の銃で任務 7 のどの部品も使わず、部品 101〜103 は 8（検証 78.2。プ）。
   //  点の間と長さは爆発の種類（L2BOOM）で決まる。誘導弾は MSLPW の 3 つ目、爆弾は R4.bomb の 5 つ目（茶 s16・緑 crawl。検証 76・77 章）
-  const l2blast = (e, pw, K) => Object.assign(e, { ph: 'blast', t: K.len, bd: pw, bk: K.pt, br: K.br, boom: K, vx: 0, vy: 0, inv: 1, tail: null, jet: null });   // K：爆発の種類（L2BOOM の行）
+  const l2blast = (e, pw, K) => Object.assign(e, { ph: 'blast', t: K.len, bd: pw, bk: K.pt, br: K.br, boom: K, vx: 0, vy: 0, thru: 1 /* 爆発は撃たれる箱を持たない（検証 569.1。実） */, tail: null, jet: null });   // K：爆発の種類（L2BOOM の行）
   const BLAST3 = [-1, 0, 1];
   const blastStep = (s, w, e) => { if (!e.hide) { e.hide = 1; w.m.ev.push(['boom', e.x, e.y, 0, 0, e.boom.art, e.boom.se]); }   /* 爆発の絵は種類の物（L2BOOM の art。試作 455）を出し、元の物の絵は消す */ if (e.bd) A.struck(w, BLAST3.flatMap(i => BLAST3.map(j => [e.x + i * e.br * PX, e.y + j * e.br * PX])), { pw: [e.bd], pt: e.bk }); if (--e.t <= 0) { e.hp = 0; e.gone = 1; } };
   const R15 = { at: [[24, -13], [24, -7], [32, 1], [24, 9], [24, 15]], aim: 3, after: 23, se: ['16', [17, '30']], die: { len: 7, parts: [] }, parts: [[0, 0, 30000, [-16, 48, -20, 40], 9]] };   // parts：前と体を覆う、傷を受けない箱（$060A362C。親が倒れて 7 f 後に消える。検証 534.2。プ＋実）
@@ -651,11 +651,11 @@
     if (ang) { const c = Math.cos(ang * U1024), n = Math.sin(ang * U1024), u = face * e.vx, v = e.vy; e.vx = face * (u * c - v * n); e.vy = u * n + v * c; }
     if (kidPut(s, w, e)) A.seOut(w.m, pw[3]); };
   const l2mslAt = (s, w, x, y, u, f, at, turn, pw) => { const [px, py] = l2muz(x, y, u, f, at || [0, 0]); return l2msl(s, w, px, py, f, turn, pw, u); };   // 誘導弾を砲から撃つ（l2fire と同じ銃口と向き）
-  const r22arm = (w, s, e) => { const q = R22.arm[e.h]; e.inv = 1; if (!e.a22) { e.a22 = 1; e.x += q.off[0] * PX; e.y -= q.off[1] * PX; } if (!s.cut22) return; const t = s.f - s.cut22 - q.wait, v = t < 0 ? null : t < q.n1 ? q.v1 : t < q.n1 + q.n2 ? q.v2 : null; if (!t) A.seOut(w.m, '16'); if (t === q.n1) A.seOut(w.m, '28');
+  const r22arm = (w, s, e) => { const q = R22.arm[e.h]; e.hard = 1; if (!e.a22) { e.a22 = 1; e.x += q.off[0] * PX; e.y -= q.off[1] * PX; } if (!s.cut22) return; const t = s.f - s.cut22 - q.wait, v = t < 0 ? null : t < q.n1 ? q.v1 : t < q.n1 + q.n2 ? q.v2 : null; if (!t) A.seOut(w.m, '16'); if (t === q.n1) A.seOut(w.m, '28');
     if (v) { e.x += v[0] * PX; e.y -= v[1] * PX; } };   // 上の R22（腕）
   //  検証 214・215：原作は種類ごとに自分の処理を持ち、共通のふだんの動きは無い。R19 は置かれた所に止まり（速さを位置に足す所が無い）、flyMove に届く物は今のデータに無い。消した
-  const r4fire = (s, w, x, y, dmg) => { const f = mk('l2fly', 1, [0, 0], { x, y, ly: 1, inv: 1, col: '#e07020', k7: 100, h: 'blast', age: 0, pts: 0, glw: 0 }); l2blast(f, dmg, L2BOOM[R4.mine.fire]); s.act.push(f); w.enemies.push(f); };   // 火 $06036A84
-  const l2crawl = (s, w, x, y, dmg) => { r4fire(s, w, x, y, dmg); for (const d of [-1, 1]) { const q = mk('l2fly', 1, [0, 0], { x, y, ly: 1, inv: 1, hide: 1, k7: 100, h: 'spread', d, n: R4.mine.n, t: 0, age: 0, pts: 0, glw: 0 }); s.act.push(q); w.enemies.push(q); } };   // 地面の火 $06036D10：その場の火 1 つと、左右へ広がる物
+  const r4fire = (s, w, x, y, dmg) => { const f = mk('l2fly', 1, [0, 0], { x, y, ly: 1, thru: 1, col: '#e07020', k7: 100, h: 'blast', age: 0, pts: 0, glw: 0 }); l2blast(f, dmg, L2BOOM[R4.mine.fire]); s.act.push(f); w.enemies.push(f); };   // 火 $06036A84
+  const l2crawl = (s, w, x, y, dmg) => { r4fire(s, w, x, y, dmg); for (const d of [-1, 1]) { const q = mk('l2fly', 1, [0, 0], { x, y, ly: 1, thru: 1, hide: 1, k7: 100, h: 'spread', d, n: R4.mine.n, t: 0, age: 0, pts: 0, glw: 0 }); s.act.push(q); w.enemies.push(q); } };   // 地面の火 $06036D10：その場の火 1 つと、左右へ広がる物
   // 落ちて地面に着く物の係：艇の爆弾（R4.bomb）と、試合 4 人目の投げる物（TOSS）。行の欄 boom：自機に当たると爆発する（無ければ自機に当たらない）、land：地面に着いた時（mine 地雷・fire すぐ地面の火・無ければ爆発）
   const BOMBS = [...Object.values(R4.bomb), TOSS];
   const r4bomb = (s, w, e) => { const B = BOMBS.find(b => b.kid === e.h), M = R4.mine, foot = (B.foot || 0) * PX; if (e.ph === 'blast') return blastStep(s, w, e);
@@ -774,7 +774,7 @@
       const n = Math.ceil(T.len[g] / R5.every), rx = e.x + e.face * R5.root[0] * PX, ry = e.y + R5.root[1] * PX, on = nearP && side === e.face, k = e.gc.k, j = l2cyc(e.gc, { wait: T.wait[g], ready: R5.ready, len: n * R5.every, all: 1 }, () => on);
       if (k >= 0 && on) { if (e.arm === e.aw) { const [tx, ty] = l2me(m), [lo, hi] = L2LIM.tank; e.sway = -e.sway; e.aw = A.clamp(Math.round(l2rel(tx - rx, ty - ry, e.face)) + e.sway, lo, hi); } e.arm = armTo(e.arm, e.aw, R5.turn); }
       if (j >= 0 && j % R5.every === 0) l2fire(w, '06039150', rx, ry, e.arm, e.face, R5.at); },
-    r22(s, w, e) { e.inv = 1; if (!s.cut22) return; const t = s.f - s.cut22 - R22.wait; if (t === 1 - R22.wait) { l2talk(s, 10); A.seOut(w.m, '37'); } if (t < 0) return; if (!t) A.seOut(w.m, '63'); e.y -= R22.down * PX; if (s.my(e.y) - s.camT > s.vh + A.enBox(e)[3] / PX) { e.hp = 0; e.gone = 1; s.dropped = 1; } },   // 上の R22（艦）。画面の下へ出たら消える
+    r22(s, w, e) { e.hard = 1; if (!s.cut22) return; const t = s.f - s.cut22 - R22.wait; if (t === 1 - R22.wait) { l2talk(s, 10); A.seOut(w.m, '37'); } if (t < 0) return; if (!t) A.seOut(w.m, '63'); e.y -= R22.down * PX; if (s.my(e.y) - s.camT > s.vh + A.enBox(e)[3] / PX) { e.hp = 0; e.gone = 1; s.dropped = 1; } },   // 上の R22（艦）。画面の下へ出たら消える
     r22a(s, w, e) { r22arm(w, s, e); },
     r22b(s, w, e) { r22arm(w, s, e); },
     r22c(s, w, e) { r22arm(w, s, e); },
@@ -1000,10 +1000,10 @@
   //   歩くは数えを持たず、足が着いたこまで止まる（walkEnd：物理の体の歩数 m.steps が変わった拍）。跳ぶはこま 7 から 1/8 で浮く。浮くは縦 1/16 ずつ 3 まで、横 8 まで。倒された時に上へ逃げる分かれ（3600 拍）は試作に無い
   //   跳ぶ構えは 1 人目 19・3 人目 14・4／5 人目 10 拍、着地は 1 人目 8／18・3 人目 8／19・4／5 人目は止まらない（実。検証 225・228）。上がる段は最初の拍から 1/8 で浮くへ
   //  5 人目：4 人目と同じに、滑りの速め方 3/16、浮くは縦 3/16 ずつ 5 まで。倒された時の段 $060A7ADC は読んでいない
-  //  倒された時 down（検証 223・224。プ＋実）：耐久が 0 になっても物は残り（試合の決まりが耐久 1・傷を受けない inv にする）、行の down の段へ。試合は e.done の拍に次へ進む。
+  //  倒された時 down（検証 223・224。プ＋実）：耐久が 0 になっても物は残り（試合の決まりが耐久 1・傷を受けない hard にする）、行の down の段へ。試合は e.done の拍に次へ進む。
   //   flee（4 人目 $060A63E8）：今の段を続け、選ぶへ戻った拍か上がる段の拍に、噴いて浮く段（thrust の値）を len 拍、天井を見ずに。画面の中心から L2PEN.gone（横 1000・縦 500 px）の外へ出たら消えて done（実：逃げ始めから 194 f）
   //   wreck（5 人目 $060A7ADC）：すぐに、横は dec ずつ 0 へ、縦は重さで落ち、着いてから next 拍（倒れる絵。実：倒してから 262 f）で done。そのあとも残骸として残る（消えない）。どちらも倒れたあとは撃たない
-  //   残骸と逃げる間の当たりは傷を受けない inv（弾は当たって火花）。原作も、耐久が 0 になった物は印 ＋0D のビット 7 が立ったまま残り、傷の処理が何もせずに戻る（$06033136・$06033096。検証 211.1。プ）
+  //   残骸と逃げる間の当たりは傷を受けない hard（弾は当たって火花）。原作も、耐久が 0 になった物は印 ＋0D のビット 7 が立ったまま残り、傷の処理が何もせずに戻る（$06033136・$06033096。検証 211.1。プ）
   const DUEL0 = { ...HUM0, foe: 'me', look: { pick: 0, stand: 0, walk: 0, rise: 0, fall: 0, thrust: 63, on: ['dash', 'jump'] }, lift: 0, order: {}, gun: null };
   HUM.d1 = { ...DUEL0, seDash: '13', look: { stand: 63, thrust: 63, on: ['walk', 'creep', 'dash', 'jump'] }, pset: 'l2duel1', onHit: { ph: ['stand'], to: 'jump' }, pick: ['stand', 'walk', 'dash', 'jump'], probe: null, stand: [127, 0, 1], walkLen: [127, 0, 1], v: 12 / 16, back: 1, vmax: 46 / 16, dash: { len: [127, 53], a: 1 / 16, dec: 1 / 16, stop: 8 },
     jump: { ...HUM0.jump, crouch: 19 }, toAir: [1 / 8, 1 / 8, 0], thrust: flo('r9', 255), land: [8, 18], landTo: 'stand' };   // 構え 19 拍・着地 8／18 拍（実。検証 225・226）
@@ -1260,7 +1260,7 @@
         s.cars = R13.cars.map(q => { const c = mk('l2conv', q[1], R13.box[q[2]] || R13.box._, { x: s.X(x0 + q[0]), y, ly: 1, mirB: 1, ally: 1, col: q[2] ? '#5a8a6a' : '#6a9a7a', role: q[2] || '', dp: q[3], ar: q[4], gt: 0, vart: 'l2_' + q[5], artOff: R13.art[q[5]] }); w.enemies.push(c); return c; }); say(s, '補給部隊と合流した。シャトル基地まで守れ', 5); }
       if (d.duel) s.dim = A.clamp(L2DUELW.dim * (s.foe ? A.waiting(w) ? w.enter.hold : 0 : s.foeOut && s.tk === 8 && s.round < d.duel.length ? s.f - s.tkEnd : 0), 0, 255);
       if (s.zMark && s.foe && !A.waiting(w)) l2fx(s, w, 3);   // 次の試合の画面が明るくなり終えて、機体が動けるようになった時に印を消す（演出 3。$0603827C：明るくする係 $06034214 が終わるのを待つ。プ）。画面の広さは、そこから武器の値へ   /* 今の試合の相手は s.foe */
-      if (s.foe && s.foe.hp <= 0 && s.foe.hum && s.foe.hum.down && !s.foe.down) Object.assign(s.foe, { down: 1, hp: 1, inv: 1 });   // 倒された時に段のある相手は残す（上の HUM の down）
+      if (s.foe && s.foe.hp <= 0 && s.foe.hum && s.foe.hum.down && !s.foe.down) Object.assign(s.foe, { down: 1, hp: 1, hard: 1 });   // 倒された時に段のある相手は残す（上の HUM の down）
       if (s.foe && (s.foe.hp <= 0 || s.foe.done)) { s.foeOut = s.foe.fled ? 'away' : 'down'; s.foe = null; s.round++; }   // 試合の終わり。遠くで消えた時も次へ（L2DEF[23] の試合の道）
       if (d.cut && s.foe && !s.foe.down && !s.cut3 && l2clk(s) >= d.cut[s.round][0]) { s.cut3 = 1; w.carry.flag.cut3 = 1; if (d.cut[s.round][1]) w.carry.flag.late3 = 1; }   // 任務 3：試合の時計（1＝61 拍。相手が出た時から）が限りに着いても相手が残っていれば時間切れ（上の L2DEF[23].cut。$06038974）
       if (!A.waiting(w)) for (const e of s.act) { if (e.hp <= 0) continue; const dp = (L2PEN.m[s.n] || {})[e.h || e.hk]; if (dp != null && l2far(s, e)) { e.hp = 0; e.gone = 1; e.fled = 1; l2pen(s, dp); continue; }   // 上の L2DP

@@ -29,7 +29,7 @@ const go = (w, inp) => { const m = w.m, fr = S.frame(m); frame(w, Object.assign(
 { // MISSILE：L1 はまっすぐ、毎 f 0.111 px／f² で速くなる。L2 は後ろの的へ一度止まってから戻る。L3 は当たった所に 2×31 の傷の雲
   const v = (() => { const { w } = mk(2, 1); go(w, { fire: true }); const s = w.shots[0], v0 = s.vx; for (let f = 0; f < 30; f++) go(w, {}); return (s.vx - v0) / VPF / 30; })();
   const { w, m } = mk(2, 2); const e = put(w, m.x - 120 * PX, S.frame(m).muz[1]); go(w, { fire: true }); const s = w.shots[0], v1 = s.vx / VPF; let lo = 1, hit = 0; for (let f = 0; f < 170 && !hit; f++) { go(w, {}); lo = Math.min(lo, s.vx / VPF); if (e.hp < 1e6) hit = f; }
-  const c = mk(2, 3), t = put(c.w, c.m.x + 90 * PX, c.m.y), u = put(c.w, c.m.x + 90 * PX, c.m.y + 50 * PX, 6, 6); u.inv = 1; go(c.w, { fire: true }); for (let f = 0; f < 140; f++) { go(c.w, {}); if (t.hp < 1e6) u.inv = 0; }
+  const c = mk(2, 3), t = put(c.w, c.m.x + 90 * PX, c.m.y), u = put(c.w, c.m.x + 90 * PX, c.m.y + 50 * PX, 6, 6); u.hard = 1; go(c.w, { fire: true }); for (let f = 0; f < 140; f++) { go(c.w, {}); if (t.hp < 1e6) u.hard = 0; }
   say(Math.abs(v - 0.111) < 0.002 && v1 > 2.5 && lo < -1 && hit && 1e6 - t.hp === 202 && u.hp < 1e6, 'MISSILE：L1 の加速 ' + v.toFixed(3) + ' px／f²（原作 0.111）、L2 は後ろの的へ（始め ' + v1.toFixed(1) + ' → いちばん後ろ向き ' + lo.toFixed(1) + ' px／f）' + hit + ' f で当たる、L3 の 1 発の傷 ' + (1e6 - t.hp) + '（原作 202）、雲だけに入った敵 ' + (1e6 - u.hp)); }
 { // MISSILE の数（検証 420 章）：1 回に 1 発、600 f で 20・24・32 発（途中で弾の枠が埋まらないよう、出た弾は片づける）。40 発で終わり、押している間は毎 f 撃てない音。場面をまたいで持ち越し、ミッションの始めとやり直しで満ちる
   const { GM } = require('./world.js'), one = [], n = [1, 2, 3].map(L => { const { w, a } = mk(2, L); let c = 0; for (let f = 0; f < 600; f++) { w.shots.length = 0; go(w, { fire: true }); c += w.shots.length; one.push(w.shots.length); } return c; });
