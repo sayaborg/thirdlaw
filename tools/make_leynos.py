@@ -26,8 +26,18 @@ def rects_of(M):
 # 大きい物の絵（背景の A 面から取り出したもの）：名前 → (場面、ファイル、絵の中の物体の中心 横・縦、切る範囲)。
 # 物体の中心は、実機の画面と絵を照らし合わせて求めた（romtools/leynos_anchor.py。色の一致 88〜95 %）。6a は絵に地面と表示の切れ端が混ざるので、艦の所だけ切る（一致は低く、目で確かめた）
 PICS = {'lyescort': ('2', 'leynos_planeA_s2_escort.png', 79, 25, None), 'lyland': ('2', 'leynos_planeA_s2_landing.png', 88, 26, None),
-        'lyship3': ('3', 'leynos_planeA_s3_start.png', 80, 24, None), 'lyboss3': ('3', 'leynos_planeA_s3_boss.png', 95, 48, None),
+        'lyship3': ('3', 'leynos_planeA_s3_start.png', 80, 24, None), 'lyship3_shut': ('3', 'leynos_planeA_s3_start_shut.png', 80, 24, None), 'lyship3_half': ('3', 'leynos_planeA_s3_start_half.png', 80, 24, None),   # 扉の段（romtools/leynos_doors.py）
+        'lyland_shut': ('2', 'leynos_planeA_s2_landing_shut.png', 88, 26, None), 'lyland_half': ('2', 'leynos_planeA_s2_landing_half.png', 88, 26, None), 'lyboss3': ('3', 'leynos_planeA_s3_boss.png', 95, 48, None),
         'lyboss6a': ('6a', 'leynos_planeA_s6a_boss.png', 368, 169, (258, 78, 512, 190))}
+# 4a の地図に描いてあるシャトル（左上 96・64）は、扉が閉じている。原作は始めから扉が開き、砲（$4AAC。3 面目の艦の砲と同じ絵）が付いている。どちらも動かないので、地図の絵に入れる。
+#  2 枚目は物より手前に出る所の型紙：レイノスの地形にはどのますにも手前の印があり、物の側でそれが無いのはシャトルから出て来る機体（$21E2）だけ（検証 411.3）
+def shuttle4a(fg):
+    from PIL import Image; import io as _io
+    url = lambda im: (lambda b: (im.save(b, 'PNG'), 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode())[1])(_io.BytesIO())
+    AT = (96, 64); im = Image.open(fg).convert('RGBA'); ship = Image.open(os.path.join(root, 'assets/original/bg/leynos_planeA_s3_start.png')).convert('RGBA'); gun = Image.open(os.path.join(root, 'assets/original/sprites/shots/lgunland.png')).convert('RGBA'); h = gun.height
+    ship = ship.crop((0, 0, 160, 48))   # 足場の板は、地図のますの終わり（横 256）まで
+    ship.alpha_composite(gun.crop((2 * h, 0, 3 * h, h)), (80 + 32 - h // 2, 24 + 8 - h // 2 + 1)); im.paste(ship, AT)
+    pri = Image.new('RGBA', im.size); pri.paste(ship, AT); return url(im), url(pri)
 placed = json.load(open(os.path.join(root, 'assets/original/romdata/leynos/placed.json')))
 # 奥の背景（romtools/leynos_far.py の絵。上下左右に繰り返す）の送り：場面 → 居る所（ふつうは main。7a_in は 7a の居住区の中）→ [絵の名前, 横の割合, 横に足す px, 縦の割合, 縦に足す px, 自動の送り [速さの増え px/f², 限り px/f]]。
 #  絵の中の位置 ＝（画面の左上 ＋ 足す px）× 割合 ＋ 自動の送り。原作の面ごとの処理 $10A84〜$10B88 の値（プ）と、状態ファイルの送りの値（実）。自動の送りは 7b だけ（$8086 が立っている間。7b は始めから立つ $F216）
@@ -60,6 +70,7 @@ for name, title, zg, start in SCENES:
     d.update(name=title, zeroG=zg, start=start, placed=placed.get(name, []))
     fg = os.path.join(root, 'assets/original/bg/leynos_s%s_fg.png' % name); d['art'] = os.path.exists(fg)
     if d['art']: art['lyfg_' + name] = 'data:image/png;base64,' + base64.b64encode(open(fg, 'rb').read()).decode()
+    if name == '4a': art['lyfg_4a'], art['pri_lyfg_4a'] = shuttle4a(fg)
     d['far'] = {'main' if k == name else k: dict({'pic': v[0], 'bands': [[0, v[1], v[1] * v[2], v[3], v[3] * v[4]]]}, **({'run': v[5]} if len(v) > 5 else {})) for k, v in FAR[name].items()}; d['sky'] = 'space'   # sky は絵が無い時の空
     for k in {q['pic'] for q in d['far'].values()}: art['far_' + k] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(root, 'assets/original/bg/leynos_s%s_far.png' % k), 'rb').read()).decode()
     d['pics'] = {}
