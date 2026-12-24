@@ -1,5 +1,5 @@
 // 音の番号と曲（検証 401 章。試作 439）：武器ごとに撃って、出る音の番号を原作の測った表と比べる。番号と曲の名前のファイルがそろっているかも見る。node tests/sounds.js
-const S = require('../src/sim.js'), fs = require('fs'), path = require('path'), { play, frame, GM, put } = require('./world.js'), PER = Math.round(1 / 60 / GM.DT);
+const S = require('../src/sim.js'), fs = require('fs'), path = require('path'), { play, frame, GM, put, sow } = require('./world.js'), PER = Math.round(1 / 60 / GM.DT);
 const say = (ok, t) => { console.log((ok ? '✓ ' : '✗ ') + t); if (!ok) process.exitCode = 1; };
 const used = { v: new Set(), l: new Set(), l2: new Set() }, root = path.join(__dirname, '..', 'assets', 'original', 'sound');
 // 撃つ：press f だけ押し、n f のあいだに出た音 [f, 番号] と、鳴り続けた音 hum
@@ -30,10 +30,10 @@ const shoot = (stage, arms, press, n = 60, set) => { const w = play(stage, { ent
 const read = f => fs.readFileSync(path.join(__dirname, '../src', f + '.js'), 'utf8'), ids = t => [...t.matchAll(/(?:\bseB?: |seOut\((?:w\.)?m, |null, )'([0-9a-f]{2})'/g)].map(q => q[1]), l2t = read('l2scene');
 const foe = { v: ids(['game', 'stage1boss', 'stage2', 'stage3', 'vscene'].map(read).join('\n')).concat('0b', Object.values(S.PACK).map(q => q.se), Object.values(S.VARM).flatMap(r => r.se || [])),   /* 銃の表 VARM と、その既定の音（sim.js の vShot） */ l: [S.GAME_U.l.se, ...ids(['leynos1', 'leynos'].map(read).join('\n'))], l2: [...l2t.slice(l2t.indexOf('const L2B = '), l2t.indexOf('const l2shot')).matchAll(/, '([0-9a-f]{2})'\]/g), ...l2t.matchAll(/'s(?:8|16)', '([0-9a-f]{2})'\]/g)].map(q => q[1]).concat(ids(l2t)) };
 const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   // レイノス2 の、動きで鳴る音（撃つ音と分けて、下の 2 つで見る）
-{ const want = { 'v:1': ['61', '0b'], 'v:8': ['61', '4e'], 'v:9': ['09', '02'], 'l:1': ['01', '04'], 'l:3': ['01'], 'l:4c': ['01'], 'l:7b': ['09', '27'], 'l2:1': ['18'], 'l2:3': ['2e'], 'l2:5': ['18', '19'] }, bad = [];   // 面を 40 秒進めて、鳴った番号
-  for (const k in want) { const w = play(k, { enter: false }), got = new Set(); w.ghost = 1; for (let f = 0; f < 2400 * PER; f++) { w.m.hp = w.m.hpMax; GM.tick(w, { mx: 1 }); for (const e of w.m.ev) if (e[0] === 'se') got.add(e[1]); }
-    for (const id of Object.values(S.GAME_U[w.game].gait || {}).concat(L2MOVE)) got.delete(id);   // 機体の足まわりの音は下で見る
-    if (want[k].some(n => !got.has(n)) || [...got].some(n => !foe[w.game].includes(n)) || (!want[k].length && got.size)) bad.push(k + ' ' + [...got].join('・')); }
+{ const want = { 'v:1': ['61', '0b'], 'v:8': ['61', '4e'], 'v:9': ['09', '02'], 'l:1': ['01', '04'], 'l:3': ['01'], 'l:4c': ['01'], 'l:7b': ['09', '27'], 'l2:1': ['18'], 'l2:3': ['2e'], 'l2:5': ['18', '19'] }, bad = [];   // 面を 40 秒、くじの種 3 通りで進めて、鳴った番号
+  for (const k in want) { const got = new Set(); for (const seed of [1000, 1077, 1154]) { const w = play(k, { enter: false }); sow(w, seed); w.ghost = 1; for (let f = 0; f < 2400 * PER; f++) { w.m.hp = w.m.hpMax; GM.tick(w, { mx: 1 }); for (const e of w.m.ev) if (e[0] === 'se') got.add(e[1]); } }
+    const g = k.split(':')[0]; for (const id of Object.values(S.GAME_U[g].gait || {}).concat(L2MOVE)) got.delete(id);   // 機体の足まわりの音は下で見る
+    if (want[k].some(n => !got.has(n)) || [...got].some(n => !foe[g].includes(n)) || (!want[k].length && got.size)) bad.push(k + ' ' + [...got].join('・')); }
   say(!bad.length && foe.l2.length > 25, '敵の弾の撃つ音：' + Object.entries(foe).map(([g, u]) => g + ' ' + new Set(u).size + ' 種').join('、') + (bad.length ? '：違う面 ' + bad.join(' ／ ') : '')); }
 // 撃つ音のほかの、出来事の音（ヴァルケン。試作 444。原作のプログラムの COP #n）：面を進めるか、その出来事を起こして、番号が 1 回鳴るのを見る
 { const heard = (w, n, ev) => { const got = []; for (let f = 0; f < n * PER; f++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); if (ev) ev(w); for (const e of w.m.ev) { const id = e[0] === 'se' ? e[1] : e[0] === 'boom' ? e[6] : ''; if (id) got.push(id); } } return got; }, bad = [], cnt = (g, n) => g.filter(q => q === n).length;
