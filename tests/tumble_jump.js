@@ -9,6 +9,7 @@ const world = k => { S.setWorld(9.8); S.setSolids([[-1e6, 1e6, 0, -50]]); return
     for (let i = 0; i < 2400 && !(m.getup > 0); i++) { S.step(w, { mx: 0 }, DT); if (m.feet.every(f => f.st === 'AIR')) top = Math.max(top, Math.abs(m.vx)); }   // 体だけで滑る間を見る。足が着いて踏んばり直す間は、脚と車輪が押すので数えない（試作 549）
    
     n++; if (top - v0 > worst) { worst = top - v0; name = `${k}・${dir > 0 ? '前' : '後ろ'}・${v0} m/s`; } }
-  const good = worst < 3; ok = ok && good;
-  console.log(`${good ? 'ok  ' : 'NG  '}倒れて滑る間の速さの増え：最大 ${worst.toFixed(1)} m/s（${name || 'なし'}。${n} 通り。3 未満）`); }
+  const good = worst < 4;   // 倒す力そのものが 1.5 m/s 足す
+  ok = ok && good;
+  console.log(`${good ? 'ok  ' : 'NG  '}倒れて滑る間の速さの増え：最大 ${worst.toFixed(1)} m/s（${name || 'なし'}。${n} 通り。4 未満）`); }
 if (!ok) process.exitCode = 1;

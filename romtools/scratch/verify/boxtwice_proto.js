@@ -1,0 +1,4 @@
+// 検証 571：試作の、触れる判定の範囲と、弾の当たる範囲を並べる（ステージ2 の岩・ボスの岩、場面 17 の砲、場面 11 の突進）。物を自機のまわりへ置くのではなく、判定が使う数を src から読み、弾の箱（hb）と比べる。使い方：node boxtwice_proto.js
+const fs = require('fs'), P = require('path').join(__dirname, '../../../src/'); const rd = f => fs.readFileSync(P + f, 'utf8');
+const pick = (f, re) => { const t = rd(f); let m; const o = []; re.lastIndex = 0; while ((m = re.exec(t))) o.push(f + ':' + t.slice(0, m.index).split('\n').length + ' ' + m[0].slice(0, 110)); return o; };
+for (const [f, re] of [['stage2.js', /touch\(w, [er], [\d.]+, [\d.]+\)/g], ['stage3.js', /near\(w, e, \d+, \d+\)/g], ['vscene.js', /\[(\w+(\.\w+)?) - \d+ \* PX, \w+(\.\w+)? - \d+ \* PX, [^\]]+\]/g], ['vscene.js', /gunTouch: \[[^\]]+\]/g], ['vscene.js', /arm = \[[^\]]+\]/g], ['stage2.js', /mk\('rock', 12, \[[^\]]+\]/g], ['stage2.js', /ROCK = \{[^}]{0,80}/g]]) console.log(pick(f, re).join('\n'));
