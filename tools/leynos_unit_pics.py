@@ -44,7 +44,7 @@ def cut(handler, pick=None, gap=2, box=None):   # box：物体の中心からの
     return im, a
 # 使う物：絵の名前 → (処理の番地, 見本の番号を決めるとき None 以外, すき間)
 UNITS = {'lyu_hop': ('3060', None, 2), 'lyu_float': ('2EEA', 0, 2), 'lyu_lower': ('31F6', 0, 2), 'lyu_flyally': ('2B1C', None, 2), 'lyu_lob': ('4ED8', None, 2), 'lyu_lob2': ('4EF0', 0, 2),
-         'lyu_ace': ('4FCE', 0, 2), 'lyu_suit2': ('4E8E', None, 2), 'lyu_zgsuit': ('4E5E', 0, 2), 'lyu_two': ('599C', 0, 2), 'lyu_drift': ('5A6C', None, 2), 'lyu_zgace': ('50B8', 2, 2),
+         'lyu_ace': ('4FCE', 0, 2), 'lyu_suit2': ('4E8E', None, 2), 'lyu_aim': ('4E6A', 0, 2), 'lyu_fall16': ('4EC8', 0, 1, (-9, -9, 9, 9)), 'lyu_zgsuit': ('4E5E', 0, 2), 'lyu_two': ('599C', 0, 2), 'lyu_drift': ('5A6C', None, 2), 'lyu_zgace': ('50B8', 2, 2),
          'lyu_fall': ('2A12', None, 2), 'lyu_rock': ('2AB8', None, 2), 'lyu_walk2': ('33F0', 1, 2), 'lyu_wait': ('4298', None, 2),
          'lyu_turA': ('63DC', 0, 2), 'lyu_turB': ('644E', 0, 1, (-12, -8, 12, 8)), 'lyu_turC': ('659A', None, 2), 'lyu_turD': ('64C6', None, 2), 'lyu_turR': ('65AA', None, 2), 'lyu_target': ('6896', 0, 1, (-17, -13, 17, 14)),
          'lyu_mine': ('68A8', None, 2),
@@ -56,8 +56,7 @@ UNITS = {'lyu_hop': ('3060', None, 2), 'lyu_float': ('2EEA', 0, 2), 'lyu_lower':
          'lyu_cruiser': ('582A', 2, 2),
          # 試作 107：光の柵（置く物の枠を書きこんで撮った見本。解析 23）
          'lyu_fence': ('6626', 0, 3),
-         # 試作 108：8c の障壁と最後の相手（最後の部屋へ画面を動かしてから書きこんだ見本。解析 23）
-         'lyu_barrier': ('3D7E', 0, 2), 'lyu_final': ('3DE6', 0, 2)}
+         }
 # 切れなかった物（見本に爆発やほかの物が重なっている）：（横切る艦 $582A と一騎打ちの相手 $51AC は試作 93 で撮り直して切った）、破片を出す物 $68DC、8b の砲 $69C6。見本に無い物：光の柵、出てくる砲、障壁、最後の相手、6c の大きい機体、4c の番人、追う弾
 if __name__ == '__main__':
     from PIL import ImageDraw
