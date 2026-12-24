@@ -59,6 +59,7 @@ for (const r of [0, 1, 2, 3, 4]) {
     if (q.ph === 'near' && !cur) { cur = { to: q.nto, v0: q.vx, vin: q.vx, keep: 1 }; ent.push(cur); }
     else if (q.ph === 'near') { if (q.pull) { cur.v0 = q.vx; cur.pull = (cur.pull || 0) + 1; } else if (q.vx !== cur.v0 && q.vx !== 0) cur.keep = 0; }   // 体から離れて置き直した拍（q.pull）は体の速さになる
     else if (cur) { cur.next = q.ph; cur = null; } }
+  if (cur) ent.pop();   // 測り終えた時にまだ途中の段は数えない
   const sl = ent.filter(c => c.to === 'slide'), pk = ent.filter(c => c.to === 'pick');
   say(sl.some(c => c.vin !== 0) && sl.every(c => c.keep && c.next === 'slide') && pk.every(c => c.vin === 0),   // 速さ 0 で入るのは前が壁の時（原作も壁で横 0）
     '3 人目：滑る途中から近くの段 ' + sl.length + ' 回（入った横の速さ ' + [...new Set(sl.map(c => Math.abs(c.vin).toFixed(3)))].join('・') + ' px／f のまま（置き直し ' + sl.reduce((n, c) => n + (c.pull || 0), 0) + ' 拍）、次の段 ' + [...new Set(sl.map(c => c.next))].join('・') + '）、選ぶから ' + pk.length + ' 回（横 0）（原作：滑りの速さのまま、終わると止まりぎわ 23F4。検証 256）'); }

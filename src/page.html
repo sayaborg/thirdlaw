@@ -578,7 +578,7 @@ const ART = /*ART*/;
       if (hasPic(o)) { wordPut(o); return; } if (o.vart) { const v = skinOf('vx_' + o.vart); if (v && v.width) spr(v, o.x, o.y, o.th * o.face, v.width / 2, v.height / 2, o.face > 0); return; } /* 物の絵 vart は左向き（下の物の描き方と同じ決まり） */ if (lyPic(o.art, o)) return; if (AM[o.art]) { SP(o.art, o.x, o.y, 0); return; } const im = skinOf(o.art); if (im && im.width) spr(im, o.x, o.y, o.th * o.face, im.width / 2, im.height / 2, o.face < 0, PXM / PX); };   // 離れた部品 1 つ（絵のまん中を位置に。ヴァルケンの絵の 1 px ＝ PXM）
     const spr = (img, wx, wy, ang, px, py, mirror, sc = 1, cut = [0, img.width]) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, cut[0], 0, cut[1], img.height, -px, -py, cut[1], img.height); g.restore(); };   // cut：絵の中の [左, 幅]（コマを横に並べた絵の 1 コマ）
     const legArt = (ft, far, side) => {
-      let hj = fr.hip; const q = legPose(m, ft), k = far ? 'f' : 'n', mir = f < 0;
+      let hj = fr.hip; const q = legPose(m, ft), k = far ? 'f' : 'n', mir = m.lf < 0;   // 脚は、胴と逆を向くことがある（sim.js の faceTo）
       const dz = side * 2 * PXM * f; // 擬似3Dの描画規則：手前のものは 2 px 後ろ（右向きなら左）、奥のものは 2 px 前へ
       hj = [hj[0] + dz, hj[1]]; q.kx += dz; q.ax += dz;
       // 関節位置（脚の絵の中）：股関節 (7.5,2)、膝 (12,10)、足首 (8.5,19.5)。原作の立ち姿での傾きを差し引いて回す
@@ -631,8 +631,8 @@ const ART = /*ART*/;
       const A = MECH_ART[en.pset || en.type],
         em = en.w.m, EP = em.P, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
       const leg = (ft, far, side) => {
-        const sc = A.sc || 1, dz = side * 2 * PX * sc * f2, hj = fr2.hip, k = far ? 'f' : 'n', { a1, a2, foot, kx, ky, ax: ax_, ay: ay_ } = legPose(em, ft);
-        if (A.leg) { spr(IMG[A.pre + 'leg' + k], ax_ + dz, ay_, ft.st === 'AIR' ? em.th * f2 : foot, ...A.leg, mir, sc); return; }
+        const sc = A.sc || 1, dz = side * 2 * PX * sc * f2, hj = fr2.hip, mir = em.lf < 0, k = far ? 'f' : 'n', { a1, a2, foot, kx, ky, ax: ax_, ay: ay_ } = legPose(em, ft);
+        if (A.leg) { spr(IMG[A.pre + 'leg' + k], ax_ + dz, ay_, ft.st === 'AIR' ? em.th * em.lf : foot, ...A.leg, mir, sc); return; }
         spr(IMG[A.pre + 'foot' + k], ax_ + dz, ay_, foot, A.ank[0], A.ank[1], mir, sc); spr(IMG[A.pre + 'shin' + k], kx + dz, ky, a2 - A.r2, A.knee[0], A.knee[1], mir, sc); spr(IMG[A.pre + 'thigh' + k], hj[0] + dz, hj[1], a1 - A.r1, A.hip[0], A.hip[1], mir, sc);
         if (showJ) { PL(ax(hj[0] + dz), ay(hj[1]), ax(kx + dz), ay(ky), far ? '#7a5fa8' : '#d7a8ff', 1); PL(ax(kx + dz), ay(ky), ax(ax_ + dz), ay(ay_), far ? '#7a5fa8' : '#d7a8ff', 1); }
       };
@@ -725,7 +725,7 @@ const ART = /*ART*/;
     const two = { air: q => q.fall ? 'dn' : 'up' }, three = { low: 1, b: 1, air: q => q.fall || q.v <= -1 ? 'br' : q.v < 1 ? 'hov' : 'go' }, five = u => ({ air: q => q.fall ? 'dn' : u && Math.abs(q.v) < 1 && q.up > 1 ? 'fu' : 'f' + [-2, -1].reduce((n, b) => n - (q.v <= b), 2 + (q.v >= 1) + (q.v >= 2)) });
     const human = (k, F, still, Fly = F) => en => { const m = en.w && en.w.m, f = en.face < 0 ? -1 : 1, fy = footY(en); let L, a = 0, b = [0, 0];
       if (m) { const S = (m.P.hStand - m.P.hip[1]) / PX, u = PX * 60, on = planted(m); a = -m.th * f; const [sx, sy] = turn2(0, S, a); b = [(m.x - en.x) / PX * f + sx, (fy - m.y) / PX + sy];
-        if (on) { const low = F.low && (m.feet.some(q => q.st === 'RL') || S - (m.y - footAt(m)) / PX > 3), hx = (m.x - en.x) / PX * f, leg = (c, q) => { const x = (q.x - en.x) / PX * f; return [k + c + (low ? 'l' : F.b && x < hx - 2 ? 'b' : 'a'), x, (fy - q.y) / PX, 0, 0, Math.sin(a)]; }, ord = m.facing > 0 ? [1, 0] : [0, 1];
+        if (on) { const low = F.low && (m.feet.some(q => q.st === 'RL') || S - (m.y - footAt(m)) / PX > 3), hx = (m.x - en.x) / PX * f, turn = m.lf * m.facing, leg = (c, q) => { const x = (q.x - en.x) / PX * f; return [k + c + (low ? 'l' : F.b && (x - hx) * turn < -2 ? 'b' : 'a'), x, (fy - q.y) / PX, 0, turn < 0, Math.sin(a) * turn]; }, ord = m.facing > 0 ? [1, 0] : [0, 1];
           L = [leg('f', m.feet[ord[0]]), [k + (low ? 'low' : 'body'), ...b, a], leg('n', m.feet[ord[1]])]; }
         else L = [[k + F.air({ v: m.vx * f / u, up: m.vy / u, fall: m.vy < -FALL }), ...b, a]]; }
       else if (en.vx != null && !en.hum) L = [[k + Fly.air({ v: en.vx * f, up: en.vy }), 0, 0, 0]];   // 物理の体を持たずに飛ぶ物（R14・味方 R25・R32）：速さは動かす係の値
