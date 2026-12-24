@@ -1,0 +1,4 @@
+// 試作：ダッシュ 60 f のあと、向きだけ・両方を離した時の滑り（検証 620 章。実機は combo.py の COMBO を差しかえて測った）。使い方：node dashrelease_proto.js [写しの場所]
+const {play,frame}=require((process.argv[2] || '../../..') + '/tests/world.js');
+for(const id of ['v:10','l2:1'])for(const [nm,k] of [['向きだけ離す',{dash:true}],['両方離す',{}],['向きだけ離して撃つ',{dash:true,fire:true}],['両方離して撃つ',{fire:true}]]){const w=play(id,{enter:false}),s=w.st,m=w.m,st=i=>{for(const e of w.enemies)if(!e.ally)e.hp=0;m.hp=m.hpMax;frame(w,{aimX:m.x+30,aimY:m.y,...i})};
+for(let f=0;f<120;f++)st({});for(let f=0;f<60;f++)st({mx:1,dash:true});const x=s.mx(m.x),T=[];let th=0;for(let f=0;f<360;f++){st({...k,firePressed:f===0&&k.fire});th=Math.max(th,Math.abs(m.th)*57.3);if([14,29,59,119,239,359].includes(f))T.push((s.mx(m.x)-x).toFixed(0))}console.log(id,nm,'15・30・60・120・240・360 f',T.join(' '),'傾き',th.toFixed(0))}
