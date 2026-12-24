@@ -1,0 +1,5 @@
+l st_scene8c わな無し 動く ｜ 1BEE:— 1D2E:f0 E908:— FD34:— 90
+l st_stage4_play わな無し 動く ｜ 1BEE:— 1D2E:— 14CA:— BBE8:— F5E0:— 90
+l st_stage3_play わな無し 動く ｜ 1BEE:— 1D2E:— FD34:f0 1D66C:— F758:— 90
+l st_s7_far わな無し 動く ｜ 1BEE:— 1D2E:— BBE8:— B76C:— 90
+l st_stage2_play わな無し 止まって見える f0 ｜ B27E:f0 ADE4:f0 1BEE:f0 1D66C:f0 90
