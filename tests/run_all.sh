@@ -83,6 +83,7 @@ need leynosdata vscenes; echo "== 倒されずに消える物の、消える所�
 need leynosdata vscenes; echo "== レイノスの機体の種類の表（検証 354・355.4。試作 381）"; node leynos_unit.js
 need leynosdata; echo "== レイノスの敵と味方の姿・建物の砲台の向き（試作 647）"; node leynos_pose.js
 need leynosdata; echo "== レイノスの、飛ぶだけの味方（試作 648）"; node leynos_flyby.js
+need vscenes; echo "== レイノス2 の、1 f に何度も進む弾（試作 649）"; node l2_fastshot.js
 need leynosdata vscenes; echo "== レイノスの機体は、壁に止められたら跳ぶ（検証 368。試作 390）"; node leynos_wall.js
 need leynosdata vscenes; echo "== 着く・出る時に強くはじかれない（検証 431.3。試作 471）"; node no_kick.js
 echo "== 倒れた機体は起きるまで操縦を出さない（検証 435.4。試作 472）"; node fallen.js
@@ -192,6 +193,7 @@ need vscenes; echo "== レイノス2 の置き場の行をいつ使うか（試�
 need stage2data; echo "== ヴァルケンのボスの見た目と動き（試作 645）"; node valken_boss_look.js
 need vscenes; echo "== レイノス2 の宇宙の敵・戦車・任務 6 の最後（解析 55）"; node l2_space.js
 echo "== レイノス2 の武器（表の全部。間・込め直し・1 回の弾・40 px の傷・反動）"; node l2_weapons.js
+need vscenes; echo "== レイノス2 の手に持たない武器（検証 625.1）"; node l2_subarm.js
 need vscenes; echo "== レイノス2 の誘導弾・続く爆発・武器ごとの画面の倍率（検証 296・297.3）"; node l2_missiles.js
 echo "== ヴァルケンの武器（検証 316・319・320。試作 354）"; node valken_weapons.js
 need leynosdata; echo "== レイノスの武器（検証 321。試作 357）"; node leynos_weapons.js
