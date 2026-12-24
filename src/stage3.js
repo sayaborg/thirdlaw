@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, touchEn, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -107,7 +107,6 @@ const S3 = (function () {
     const fire = e.spec.at.includes(e.it); if (++e.it >= e.spec.stop) { e.ph = 0; e.it = 0; } return { dx: 0, fire, jump: 0 }; }
   // 歩兵の 1 フレーム（ステージ3 と場面 12 で共通）：跳び、地面に乗せ（重力は 1 G）、歩く。返す値は infStep のもの
   function infGo(e, side) { const n = e.it, q = infStep(e, side); if (q.jump) e.vy = A.airK() * q.jump * VPF; ground(e, 8); if (q.dx) { stepX(e, q.dx * PX, 8); e.wk += q.dx; e.fr = (Math.floor(e.wk / INF.pace) % 4 + 4) % 4; } else if (n) e.fr = e.spec.act[(n - 1) >> 3]; e.face = side; return q; }
-  const near = (w, e, hx, hy) => A.touchMe(w, [e.x - hx * PX, e.y - hy * PX, e.x + hx * PX, e.y + hy * PX]);   // 相手の箱 ±hx・±hy px と自機の胴体の形（sim.js の touchMe。設計の見直し 24）
   const boom = (w, x, y, dx, dy) => w.m.ev.push(['boom', x, y, dx || 0, dy || 0]);   // 爆発の飾り。dx・dy は散らばる幅（m）で、どこに出すかは描く側が決める（遊びの乱数を飾りに使わない）
 
   const DOOR = { gate: [14, 32, -57, 104] };   // 艦の入口の扉（種類 3C。$82:BE43）が壊れたあと、触れると艦内へ移る箱（扉の箱を右へ 32 px ずらした所。$82:BE80。プ）
@@ -187,7 +186,7 @@ const S3 = (function () {
       else { const a = (e.t <= MINE.half ? MINE.a : -MINE.a) * VPF; e.vx += e.ux * a; e.vy += e.uy * a; if (e.t >= 2 * MINE.half) { e.ph = 0; e.t = 0; e.vx = e.vy = 0; e.wait = Math.max(0, e.wait - 2); } }
       e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = MINE.fr[e.ph ? e.t >> 2 & 7 : 0];
       if (A.solidAt(e.x, e.y)) { e.x -= e.vx / FPS; e.y -= e.vy / FPS; e.vx = e.vy = 0; }
-      if (near(w, e, 8, 8)) { A.awayMe(w, e.x, e.y, VM.EA28[7] * VPF); A.hurt(w, 20); A.crashed(w, e); }   // 触れると離れる向きに 3.5 px／f（$82:C0AE → $82:EA28 の段 7。検証 118。プ＋実）
+      if (A.touchEn(w, e)) { A.awayMe(w, e.x, e.y, VM.EA28[7] * VPF); A.hurt(w, 20); A.crashed(w, e); }   // 触れると離れる向きに 3.5 px／f（$82:C0AE → $82:EA28 の段 7。検証 118。プ＋実）
     },
     inf(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩兵（下の infStep。ヴァルケンの場面 12 の歩兵 62 も同じ）
       const q = infGo(e, Math.sign(dxp || 1));
