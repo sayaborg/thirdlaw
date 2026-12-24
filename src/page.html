@@ -28,7 +28,9 @@
   #msg { display:flex; gap:10px; align-items:center; } #msg canvas { flex:none; width:clamp(24px,5vw,48px); image-rendering:pixelated; } #msg canvas[hidden] { display:none; }   /* 会話の話し手の顔 */
   @media (max-width:600px) { #msg { top:auto; bottom:4px; } }   /* 狭い画面ではボタンと重なるので下に */
   #wrap > button { z-index:1; }
-  #bMenu { position:absolute; left:6px; top:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:var(--ink); }
+  #wrap.chart #msg { display:none; }   /* 一時停止の小さい地図が出ている間は、会話の窓を引っこめる（重なるため） */
+  #bMenu { top:6px; } #bPause { top:46px; }
+  #bMenu, #bPause { position:absolute; left:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:var(--ink); }
   #menu { position:fixed; inset:0; z-index:10; overflow:auto; background:var(--bg); padding:20px 16px 0; }
   #film { position:fixed; inset:0; z-index:11; display:none; background:#000; }
   #film.on { display:flex; align-items:center; justify-content:center; animation:filmIn 1s; }   /* 原作と同じく、約 60 f で暗くなってから始まる */
@@ -74,7 +76,7 @@
 <body>
 <main>
   <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 /*VER*/ ― 原作の権利者とは関係ありません</span></h1>
-  <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bMenu">ミッション選択</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div>
+  <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
     <h1>重装機兵 THIRD LAW</h1>
@@ -132,6 +134,7 @@
         <dt>マウス</dt><dd>照準。左ボタンで選んだ武器、右ボタンか <kbd>E</kbd> で主砲。レイノス2 で誘導弾や S-COBRA を持つ時は、右ボタンと <kbd>E</kbd> がその武器になる（撃ちながらでも、盾を構えていても撃てる。2 つ目からは <kbd>2</kbd> <kbd>3</kbd>。主砲は <kbd>Q</kbd> で選ぶ）</dd>
         <dt><kbd>K</kbd> <kbd>L</kbd></dt><dd>試験用。自機と、動いている敵メカをすべて、前へ（K）・後ろへ（L）倒す</dd>
         <dt><kbd>G</kbd></dt><dd>無敵（試験用）。傷を受けない。ステージ2 では地形と岩もすり抜ける</dd>
+        <dt><kbd>P</kbd></dt><dd>一時停止（画面の「一時停止」ボタンも同じ）。ヴァルケンでは、右上に地形の小さい地図が出る：四角が今の画面、黄の十字が目標（無い場面もある）</dd>
         <dt><kbd>C</kbd></dt><dd>シールド（押しているあいだ構える。撃てない。弾の傷は受けず、勢いは受ける）。<kbd>Q</kbd> で武器の切り替え</dd>
         <dt>タッチ</dt><dd>画面の左半分に触れてずらすと移動（横＝歩く、大きく横＝ローラー、上＝ジャンプと噴射、下＝しゃがむ。無重力では押したい向きと強さ）。右半分に触れるとシールド、ずらすとその向きへ撃つ。右上のボタンで武器を切り替える（キーボードは <kbd>Q</kbd>、シールドは <kbd>C</kbd>）。その下のボタンで照準を前に固定する（キーボードは <kbd>F</kbd>。レイノス2 で誘導弾を持つ時は、さらに下のボタンで撃つ。レイノス2 では固定していないときに倒すと倒した量が 1/4 増える）</dd>
         <dt>ステージ2</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> で押したい向き（噴射口 3 基に割り振る）。離すと画面に対して止めにいく。左端から出ると脱落</dd>
@@ -190,6 +193,7 @@ const ART = /*ART*/;
   let mouse = null, mdown = false, showF = false, slow = false;
   let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;   // shake：画面のゆれ。原作でゆれるのはヴァルケンの場面の出来事だけ（縦 ±1 px。検証 398.4。sim.js の quake）で、撃つ・着地・爆発のゆれはこの試作の演出【案】
   const parts = [];
+  let rest = null, hush = 1;   // rest：止まっている間だけある { t 止まってからの f, chart }。hush：今の曲の大きさ（倍）
   const setP = (b, v) => b.setAttribute('aria-pressed', v ? 'true' : 'false');
   function fit() { // 表示できる最大の整数倍
     const dpr = window.devicePixelRatio || 1, availW = $('wrap').clientWidth * dpr, availH = (document.body.classList.contains('touch') ? Math.max(180, window.innerHeight - 56) : Math.max(300, window.innerHeight - 150)) * dpr;
@@ -207,7 +211,7 @@ const ART = /*ART*/;
   let mechNow = 'v';
   function applyMech() { mechNow = GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: pick.gear }); }   // 機体を入れる（決まりは src/game.js）
   $('selEnArms').addEventListener('change', () => reset());
-  function reset(again) { const ly = STAGES[stage].ly; ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; msgPut('', null); }
+  function reset(again) { const ly = STAGES[stage].ly; ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); rest = null; setP($('bPause'), false); $('wrap').className = ''; parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; msgPut('', null); }
   w = makeWorld();
   // 面の進行：ステージ1 → 2 → 3（外）→ 3（中）。次の面へ移る時は src/game.js の after
   const MISSIONS = GM.MISSIONS;   // ミッションの表（src/game.js）
@@ -249,7 +253,13 @@ const ART = /*ART*/;
     $('mNote').textContent = missionMsg || 'ミッションを選んで出撃してください'; }
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });
   let menuOn = true;
-  function openMenu(q) { if (q) menuSel = q; menuOn = true; for (const k in keys) keys[k] = false; mdown = false; $('menu').style.display = ''; menuDraw(); }
+  function openMenu(q) { if (q) menuSel = q; menuOn = true; noKeys(); $('menu').style.display = ''; menuDraw(); }
+  // 一時停止（原作の START。P キーと画面のボタン）：世界を止め、文字 PAUSE を BLINK f おきに出し、ヴァルケンは小さい地図も出す（中身は GM.chartOf。止まっている間は変わらないので、止めた時に 1 度だけ作る）。作品ごとの違いは表 REST：
+  //  se 止めた時と動かした時の音（ヴァルケン $80:9AA6・9BF0。レイノスは鳴らない。実）、to 止まっている間の曲の大きさ（倍）と fade そこまでの f（実：ヴァルケンは 80 f で消え、レイノスはすぐ消え、レイノス2 は半分ほどで鳴り続ける）。原作のレイノス・レイノス2 は、ここで武器や設定も替えられる（試作は、ふだんの画面とミッション選択で替える）【案】
+  const REST = { v: { se: '2c', to: 0, fade: 80 }, l: { to: 0, fade: 0 }, l2: { to: 0.5, fade: 0 } }, BLINK = 16;
+  const noKeys = () => { for (const k in keys) keys[k] = false; mdown = false; };
+  function setRest(on) { if (!!rest === on) return; rest = on ? { t: 0, chart: GM.chartOf(w) } : null; setP($('bPause'), on); $('wrap').className = rest && rest.chart ? 'chart' : ''; noKeys(); sfx('se', 0.8, (REST[w.game] || {}).se || ''); last = 0; }
+  $('bPause').addEventListener('click', () => { setRest(!rest); cv.focus(); }); $('bPause').addEventListener('pointerdown', e => e.stopPropagation());
   function closeMenu() { try { if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); } catch (e) {}   /* 音は押したときに始める（スマホの決まり） */
     menuOn = false; $('menu').style.display = 'none'; cv.focus(); last = 0; }
   function sortie() { startMission(menuSel.id); closeMenu(); }
@@ -279,6 +289,8 @@ const ART = /*ART*/;
     if (e.code === 'KeyM') { openMenu(); return; }
     if (GAME.includes(e.code)) e.preventDefault();
     if (e.repeat) return;
+    if (e.code === 'KeyP') { $('bPause').click(); return; }
+    if (rest) return;   // 止まっている間は、動かすキー（P）とミッション選択（M）だけが効く
     keys[e.code] = true;
     if (e.code === 'Space') edge.jump = true;
     if (e.code === 'KeyH') edge.hit = true;
@@ -893,7 +905,7 @@ const ART = /*ART*/;
   function bgmStop() { if (bgmEl) { bgmEl.pause(); bgmEl = null; } if (bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc = null; } }
   function bgmTick() { if (typeof BGMLIST === 'undefined' || !BGMLIST || typeof Audio === 'undefined') return;
     const { key, by } = GM.songReq(stage, w);   // 今鳴らす曲は面の表と面の状態から
-    { const v = 0.6 * GM.loud(w); if (bgmEl) bgmEl.volume = v; if (bgmGain) bgmGain.gain.value = v; }
+    { const v = 0.6 * GM.loud(w) * hush; if (bgmEl) bgmEl.volume = v; if (bgmGain) bgmGain.gain.value = v; }
     if (key === bgmKey && (!by || by === bgmBy)) return; bgmKey = key; bgmBy = by; bgmStop(); if (!key || !BGMLIST.includes(key)) return;
     const lp = typeof BGMLOOP !== 'undefined' && BGMLOOP && BGMLOOP[key], AC = window.AudioContext || window.webkitAudioContext;
     if (lp && AC) {   // くり返しの切れ目が分かっている曲は、Web Audio で切れ目どおりに繰り返す（解析 60）
@@ -901,7 +913,7 @@ const ART = /*ART*/;
       const go = buf => { if (bgmKey !== key || bgmBy !== by) return; const s = bgmCtx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = lp[0]; s.loopEnd = Math.min(lp[1], buf.duration); s.connect(bgmGain); s.start(); bgmSrc = s; };
       if (bgmBuf[key]) go(bgmBuf[key]); else fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { bgmBuf[key] = buf; go(buf); }).catch(() => { bgmKey = null; });
       return; }
-    bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = true; bgmEl.volume = 0.6 * GM.loud(w); bgmEl.play().catch(() => { bgmKey = null; }); }
+    bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = true; bgmEl.volume = 0.6 * GM.loud(w) * hush; bgmEl.play().catch(() => { bgmKey = null; }); }
   // 効果音：原作の音を、音楽を止めた状態で 1 つずつ録った物（romtools/valken_se.py・leynos_se.py・leynos2_se.py → se_cut.py）。ファイルの名前は「作品_se＋原作の音の番号」。
   //  武器と爆発の音の番号は、武器の表の欄 se と爆発の行の欄 se が持ち、出来事が番号を運ぶ（検証 401.6 の案。敵・味方・仕掛けの弾は、出す所の欄 se（sim.js の shotOut））。下の表は、武器によらない出来事の番号：
   //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、lock 照準の固定の切りかえ、reload 弾倉の入れ替えの始め、guard 盾を構えた、pickup 箱を取った、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）。
@@ -921,17 +933,25 @@ const ART = /*ART*/;
   const evSe = e => !Array.isArray(e) ? sfx(e) : e[0] === 'se' ? sfx('se', 0.8, e[1]) : e[0] === 'boom' ? sfx('boom', 0.8, e[6]) : sfx(e[0], 0.8, undefined, e[0] === 'land' ? e[1] : 0);
   // 鳴り続ける音（レーザー・ローラー）：sim.js の humsOf が返す番号の音を、それぞれ止まるまで繰り返す（1 秒の周期の音。se_cut.py の ~）
   const HUM_LOOP = [0.1, 1.1]; const humSrc = {};
-  function humTick() { const on = !menuOn && !filmDone && !w.st?.lost ? humsOf(w).map(n => w.game + n) : [];   // 作品が替わると同じ番号でも別の音なので、作品の名前も付けて覚える
+  function humTick() { const on = !menuOn && !filmDone && !rest && !w.st?.lost ? humsOf(w).map(n => w.game + n) : [];   // 作品が替わると同じ番号でも別の音なので、作品の名前も付けて覚える
     for (const k in humSrc) if (!on.includes(k)) { humSrc[k].stop(); delete humSrc[k]; }
     for (const k of on) if (!humSrc[k]) { const buf = seGet(k.slice(w.game.length)); if (buf) humSrc[k] = sePlay(buf, 0.8, HUM_LOOP); } }
+  // 一時停止の画面：文字と小さい地図（右上。広さは地図で変わり、右の端は動かない。単位は原作の画面の px）。今の画面の四角と目標の印は、原作では 4 f おきに入れかわる。ちらつかせずに両方を出す【案】
+  const CHART_AT = [240, 39], CROSS = 3;
+  function restPut() { const u = cv.width / OW, box = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x * u, y * u, a * u, b * u); }, frame = (x, y, a, b, c) => { box(x, y, a, 1, c); box(x, y + b - 1, a, 1, c); box(x, y, 1, b, c); box(x + a - 1, y, 1, b, c); };
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+    if (Math.floor(rest.t / BLINK) % 2 === 0) { g.font = `600 ${Math.round(12 * u)}px ui-monospace,Menlo,Consolas,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3 * u; g.strokeStyle = '#000'; g.strokeText('PAUSE', cv.width / 2, cv.height / 2); g.fillStyle = '#fff'; g.fillText('PAUSE', cv.width / 2, cv.height / 2); }
+    const C = rest.chart; if (C) { const [a, b] = C.n, x0 = CHART_AT[0] - a, y0 = CHART_AT[1]; frame(x0 - 5, y0 - 5, a + 10, b + 10, '#fff'); for (const [x, y] of C.dots) box(x0 + x, y0 + y, 1, 1, '#fff');
+      g.beginPath(); g.rect(x0 * u, y0 * u, a * u, b * u); g.clip(); frame(x0 + C.view[0], y0 + C.view[1], Math.round(VW / 16), Math.round(VH / 16), '#c0c0c0'); if (C.mark) { const [x, y] = [x0 + C.mark[0], y0 + C.mark[1]]; box(x - CROSS, y, 2 * CROSS + 1, 1, '#ffd23c'); box(x, y - CROSS, 1, 2 * CROSS + 1, '#ffd23c'); } }
+    g.restore(); }
   const DT = GM.DT;   // 物理の 1 拍（src/game.js の tick）
   function tick(t) {
     requestAnimationFrame(tick);
     if (!last) last = t;
     const dtR = Math.min(0.05, (t - last) / 1000); last = t;
     humTick();
-    if (!menuOn && !filmDone) {
-      bgmTick();
+    if (!menuOn && !filmDone) { const R = REST[w.game] || REST.l, k = R.fade ? dtR * 60 / R.fade * (1 - R.to) : 1; hush = rest ? Math.max(R.to, hush - k) : Math.min(1, hush + k); bgmTick(); if (rest) rest.t += dtR * 60; }
+    if (!menuOn && !filmDone && !rest) {
       acc += dtR * (slow ? 0.25 : 1) * GM.pace(w); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
       while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = false; events(); acc -= DT; n++; }
@@ -942,7 +962,7 @@ const ART = /*ART*/;
       if (to && !missionMsg) { if (to.retry) { restart(); return; } advance(to.to); }   // ミッションをクリアしたあとは、次の面へ進めない（次のミッションを選ぶのを待つ）
       const m = w.m; if (!isFinite(m.x) || !isFinite(m.th)) reset();   // 数が壊れたら、やり直し
     }
-    draw(dtR);
+    draw(rest ? 0 : dtR); if (rest) restPut();
   }
   openMenu();
   requestAnimationFrame(tick);
