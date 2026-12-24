@@ -38,8 +38,18 @@ def shoot(state, h, hook, at, parts, slots=range(0xB3A0, 0xB710, 0x2C), bot=None
 # 4 面目の番人（$6148）：柱と、まわりを回る板（表 $D81E の 5 通りの絵）。追う弾（$6846）
 shoot('st_scene4c.bin', 0x6148, bring(0x6148, 200, 110), 30, {'lyu_drum': (0x6E, 0x8E, None), 'lyu_panel0': (0x8E, 0x91, 'c'), 'lyu_panel1': (0x91, 0x94, 'c'), 'lyu_panel2': (0x94, 0x97, 'c'), 'lyu_panel3': (0x97, 0x9D, 'c'), 'lyu_panel4': (0x9D, 0xA3, 'c')})
 shoot('st_scene4c.bin', 0x6846, bring(0x6148, 240, 120), 80, {'lyu_home': (0x425, 0x427, 'c')}, range(0xAE78, 0xB710, 0x2C))
-# 6 面目の最後の番人（$3620）
-shoot('st_scene6c.bin', 0x3620, chain(flag, bring(0x3620, 220, 96)), 133, {'lyu_mech': (0x97, 0xEF, None)}, bot=lambda f, m: ['RIGHT'])
+# 6 面目の最後の番人（$3620。描く順 $3704〜$3732：手前の腕 $C0AF・手前の脚 $C0C7・胴・奥の脚 $C0DB・奥の腕 $C0BB。試作 619）：部品ごとに切り、右向きにそろえる
+MECH = {'torso': (0x97, 0xAF, None), 'armn': (0xAF, 0xBB, None), 'armf': (0xBB, 0xC7, None), 'legn': (0xC7, 0xDB, None), 'legf': (0xDB, 0xEF, None)}
+shoot('st_scene6c.bin', 0x3620, chain(flag, bring(0x3620, 220, 96)), 133, {'lyu_mech' + k: v for k, v in MECH.items()}, bot=lambda f, m: ['RIGHT'])
+for k in MECH: q = os.path.join(OUT, 'lyu_mech%s.png' % k); im = Image.open(q); im.transpose(Image.FLIP_LEFT_RIGHT).save(q); POS['lyu_mech' + k][0] = im.width - POS['lyu_mech' + k][0]
+#  倒れたあとの炎（$48F4：語 $83DF・$83E8 を 2 f ずつ）：耐久を負にして $3BB6 に入れてから撮る（右向き）
+def kill(e, m, f):
+    for a in range(0xB3A0, 0xB710, 0x2C):
+        if f >= 135 and 0x3600 <= w16(m, a) < 0x3BB6: e.data.memory.assign(0xFF0000 + a + 0x14, '|u1', 255)
+for f, t in ((300, 0x3DF), (302, 0x3E8)): shoot('st_scene6c.bin', 0x3BB6, chain(flag, bring(0x3620, 220, 96), kill), f, {'jet%d' % f: (t, t + 9, 'c')}, bot=lambda f, m: ['RIGHT'])
+jet = Image.new('RGBA', (48, 24))
+for i, f in enumerate((300, 302)): q = os.path.join(OUT, 'jet%d.png' % f); jet.paste(Image.open(q), (24 * i, 0)); os.remove(q); POS.pop('jet%d' % f)
+jet.save(os.path.join(OUT, 'lyu_mechjet.png')); POS['lyu_mechjet'] = [24, 12]
 # せり出す砲（$2C64）：台と、せり出し切った本体（銃身は表 $2DF8 の 3 通りのうちの 1 つ）
 shoot('st_scene6c.bin', 0x2C64, put(5, [0x2C, 0x64, 0, 0x87, 0, 0, 0, 1, 0, 100, 0, 0, 0, 150, 0, 0, 0xD, 0, 0, 0, None, 1, 0, 0, 3, 0x50]), 45, {'lyu_popBase': (0x220, 0x228, None), 'lyu_popGun': (0x200, 0x220, None)})
 json.dump(POS, open(os.path.join(OUT, 'pos.json'), 'w'))
