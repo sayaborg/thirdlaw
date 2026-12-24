@@ -598,6 +598,10 @@ const ART = /*ART*/;
     const B30GUN = [[14, 0], [12, 6], [9, 9], [6, 13], [0, 15], [-6, 13], [-9, 9], [-12, 6], [-14, 0]];
     MECH_ART.v48 = { pre: 'vx_b30', com: [32, 55], leg: [28, 56], more: en => { const em = en.w.m, a = Math.round(((en.a8 == null ? 0xA0 : en.a8) - 0x40) / 16), g = em.facing > 0 ? a : 8 - a, v = -em.vy / (PXM * 60);
       return { under: [['gun', 44 + B30GUN[g][0], 13 + B30GUN[g][1], g, 16], ['hub', 44, 13, 0, 16]], over: [['jet', -5, -24, v < 0.75 ? 0 : v < 2.25 ? 1 : 2, 16]] }; } };
+    // 場面 7・10・12・13 の歩く機体（romtools/valken_suits.py。試作 603。実）：膝が前の形。関節は脚の絵の px（取り出す道具の表と同じ）、com は体の絵の中の重心、front は手前の脚より前に描く腕と武器（重心から前・下 px）。skirt：手前の脚も体の後ろに描く
+    for (const [k, pic, hip, knee, ank, com, front, skirt] of [[0x12, 12, [9, 1.6], [11.5, 7], [8, 13], [6, 10.7], [4, 1.3, 16]], [0x36, 36, [9, 1.6], [11.5, 7], [8, 13], [6, 10.7], [4, 1.3, 16]], [0x66, 66, [8, 1.6], [10.5, 7], [6.5, 13], [5, 10.7], [5, 1.3, 16]],
+      [0x32, 32, [9, -4.8], [11.5, 3], [6, 11.7], [15, 15.7], null, 1], [0x68, 68, [14, 7], [18, 16.2], [11.5, 26], [12, 18], [5, 5, 32]]])
+      MECH_ART['v' + k] = { pre: 'vx_m' + pic, hip, knee, ank, r1: Math.atan2(knee[0] - hip[0], knee[1] - hip[1]), r2: Math.atan2(ank[0] - knee[0], ank[1] - knee[1]), com, skirt, more: () => ({ front: front && [['front', front[0], front[1], 0, front[2]]] }) };
     const drawSuit = en => {
       const A = MECH_ART[en.pset] && IMG[MECH_ART[en.pset].pre + 'torso'] ? MECH_ART[en.pset] : MECH_ART[en.type],   // 値の組の名前に絵の行があればそれ、無ければ（仮の絵の版も）種類の行
         em = en.w.m, EP = em.P, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
@@ -617,7 +621,8 @@ const ART = /*ART*/;
       const W = A.wear && !(A.wear.off && A.wear.off(em)) ? A.wear : {}, wear = (at, x, y, a) => { if (at) put(A.pre + 'wear', x, y, a, ...at); }; wear(W.under, em.x, em.y, em.th * f2);
       if (A.shield && em.shield) for (const [k, px, py] of A.shield) put(k, em.x, em.y, em.th * f2, px, py);
       const more = A.more ? A.more(en) : {}, adds = L => { for (const [k, x, y, fr, cw] of L || []) { const im = IMG[A.pre + k]; if (im && im.width) spr(im, em.x, em.y, em.th * f2, cw / 2 - x, im.height / 2 - y, mir, A.sc || 1, [fr * cw, cw]); } };
-      leg(em.feet[ord[0]], true, 1); adds(more.under); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); adds(more.over); leg(em.feet[ord[1]], false, -1);
+      const nearLeg = () => leg(em.feet[ord[1]], false, -1);
+      leg(em.feet[ord[0]], true, 1); if (A.skirt) nearLeg(); adds(more.under); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); adds(more.over); if (!A.skirt) nearLeg(); adds(more.front);
       wear(W.body, em.x, em.y, em.th * f2);
       const arm = () => { put(A.pre + 'armB', armX, armY, aim, ...A.arm.elb); put(A.pre + 'armA', armX, armY, Math.atan2((fr2.elb[0] - fr2.sho[0]) * f2, fr2.sho[1] - fr2.elb[1]), ...A.arm.elb); wear(W.elb, armX, armY, aim); };
       if (A.arm) { if (!held[2]) gunPut(); arm(); if (gp && glow[1] < gp.im.width / gp.im.height) { const u = (held[1][0] - held[0][0]) * A.sc * PX, v = (held[0][1] - held[1][1]) * A.sc * PX * f2, c = Math.cos(em.aim), s = Math.sin(em.aim); shotPut(gp, ax(armX + u * c - v * s), ay(armY + u * s + v * c), glow[1], null, [c, s]); } }   // 銃口の光：武器の絵の中の銃口の所に、照準の向きで
