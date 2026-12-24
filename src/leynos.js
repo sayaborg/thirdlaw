@@ -273,7 +273,7 @@ const LS = (function () {
   const ringRow = i => i <= 8 ? Array(Math.min(i, 7)).fill(0) : i <= 40 ? [0, 1, 2, 3, 4, 5, 6].map(n => (16 - Math.floor((i - 8 + (n % 2 ? 0 : 1)) / 2)) % 16) : RING_END[i - 41];
   const ringAt = (e, i) => { let x = e.x, y = e.y; return ringRow(i).map(k => { const p = [x, y, k]; x += RING_DIR[k][0] * PX; y -= RING_DIR[k][1] * PX; return p; }).concat([[x, y, -1]]); };   // [横, 縦, 向き]。向き −1 は先の飾り（当たりは無い）
   // 出方（検証 458.2。プ＋実。試作 502）：at：置き場の点が画面の左から at[0] px に来た時に、点から [横, 下] at[1]・at[2] px の所へ出て、地図に対して止まって待つ（弾は当たらない）。画面の横 go より左に来た f に戦いが始まる（$5240）：曲・文・耐久・画面の右の限り・始めの速さがここで入る
-  const rival2Go = (w, s, e) => { Object.assign(e, { await: 0, vx: -1 }, hpL(RIVAL2.hp)); s.song = 'l_8c2';   /* 曲 5（$5240。検証 401.4。プ） */ shutR(s, RIVAL2.back[0]); lockL(s); say(s, '相手がもう一度来た', 5, '1ECCE'); };
+  const rival2Go = (w, s, e) => { Object.assign(e, { await: 0, vx: -1 }, hpL(RIVAL2.hp)); s.song = { no: '5' };   /* （$5240。検証 401.4。プ） */ shutR(s, RIVAL2.back[0]); lockL(s); say(s, '相手がもう一度来た', 5, '1ECCE'); };
   function rival2Step(w, s, e) { if (e.await) { if (s.mx(e.x) - s.camL < RIVAL2.go) rival2Go(w, s, e); return; } zgStep(w, s, e); const R = RIVAL2, m = w.m, q = e.duel || (e.duel = { ph: 'near', n: R.first }), f = e.face; e.ring = null; if (e.hp <= 0) return;
     if (e.hp < A.needHp('l', R.smoke[0]) && s.f % R.smoke[1] === 0) w.m.ev.push(['spark', e.x + ((s.f & 16) - 8) * PX, e.y]);
     if (q.ph === 'near') { if (--q.n < 0) { q.ph = 'ring'; q.n = 0; A.seOut(m, '2a'); return; }   // 音は、輪の始め 2a（$B61A）と、殴って当たった時 2f（$B5FE）。プ

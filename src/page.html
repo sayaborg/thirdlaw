@@ -870,17 +870,17 @@ const ART = /*ART*/;
   }
   // 画面の上の文 t と、会話の話し手の顔 who（talk.js の faceOf → 絵 face_…）。絵の無い話し手・仮の絵の版では出さない
   let faceNow = null; function msgPut(t, who) { $('msgText').textContent = t; $('msg').hidden = !t; const im = who && IMG['face_' + who], c = $('msgFace'), n = im && im.width ? who : null; if (n === faceNow) return; faceNow = n; c.hidden = !n; if (n) { c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); } }
-  // 音楽（原作の音を録った物。tools/build.py が dist/sound/ に置き、BGMLIST に名前を入れる。仮の絵の版では鳴らない）。ヴァルケンの場面ごと（romtools/valken_bgm.py）
-  let bgmEl = null, bgmKey = null, bgmCtx = null, bgmSrc = null, bgmGain = null; const bgmBuf = {};
+  // 音楽（原作の音を録った物。tools/build.py が dist/sound/ に置き、BGMLIST に名前を入れる。仮の絵の版では鳴らない）。曲の番号ごと（表 SONG。romtools/valken_song.py・leynos_song.py）
+  let bgmEl = null, bgmKey = null, bgmBy = null /* 曲を頼んだ物（GM.songReq） */, bgmCtx = null, bgmSrc = null, bgmGain = null; const bgmBuf = {};
   function bgmStop() { if (bgmEl) { bgmEl.pause(); bgmEl = null; } if (bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc = null; } }
   function bgmTick() { if (typeof BGMLIST === 'undefined' || !BGMLIST || typeof Audio === 'undefined') return;
-    const key = STAGES[stage].bgm(w);   // 曲の名前は面の表から（ヴァルケンは場面ごと、レイノスは面の名前ごと（l_1、l_2、l_4a …）、レイノス2 は任務ごと）
+    const { key, by } = GM.songReq(stage, w);   // 今鳴らす曲は面の表と面の状態から
     { const v = 0.6 * GM.loud(w); if (bgmEl) bgmEl.volume = v; if (bgmGain) bgmGain.gain.value = v; }
-    if (key === bgmKey) return; bgmKey = key; bgmStop(); if (!key || !BGMLIST.includes(key)) return;
+    if (key === bgmKey && (!by || by === bgmBy)) return; bgmKey = key; bgmBy = by; bgmStop(); if (!key || !BGMLIST.includes(key)) return;
     const lp = typeof BGMLOOP !== 'undefined' && BGMLOOP && BGMLOOP[key], AC = window.AudioContext || window.webkitAudioContext;
     if (lp && AC) {   // くり返しの切れ目が分かっている曲は、Web Audio で切れ目どおりに繰り返す（解析 60）
       audio();
-      const go = buf => { if (bgmKey !== key) return; const s = bgmCtx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = lp[0]; s.loopEnd = Math.min(lp[1], buf.duration); s.connect(bgmGain); s.start(); bgmSrc = s; };
+      const go = buf => { if (bgmKey !== key || bgmBy !== by) return; const s = bgmCtx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = lp[0]; s.loopEnd = Math.min(lp[1], buf.duration); s.connect(bgmGain); s.start(); bgmSrc = s; };
       if (bgmBuf[key]) go(bgmBuf[key]); else fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { bgmBuf[key] = buf; go(buf); }).catch(() => { bgmKey = null; });
       return; }
     bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = true; bgmEl.volume = 0.6 * GM.loud(w); bgmEl.play().catch(() => { bgmKey = null; }); }

@@ -468,7 +468,7 @@ const VS = (function () {
         if (e) { e.k7 = o.k; Object.assign(e, A.vKind(o.k)); s.act.push(e); w.enemies.push(e); } }
       sky7(s, w); fly7(s, w); dusk7(s);
       // 中ボス（待っている間は s.bossAt、起きたら s.boss）：自機が横を通りすぎると起きる
-      if (s.bossAt && !s.boss && m.x > s.bossAt.x) { s.boss = s.bossAt; s.boss.age = 0; s.song = 'v_sc08';   /* 曲 $08（場面 8 と同じ。$84:AF75。検証 401.4。プ＋実） */ CV.hold(s, 0, s.camL); CV.hold(s, 1, S7.lockR); say(s, '大型のアサルトスーツが出た。倒さないと先へ進めない', 5); }
+      if (s.bossAt && !s.boss && m.x > s.bossAt.x) { s.boss = s.bossAt; s.boss.age = 0; s.song = { no: '08' };   /* （$84:AF75。検証 401.4。プ＋実） */ CV.hold(s, 0, s.camL); CV.hold(s, 1, S7.lockR); say(s, '大型のアサルトスーツが出た。倒さないと先へ進めない', 5); }
       for (const e of s.act) { if (e.hp <= 0) continue; e.age = (e.age || 0) + 1; const k = e.k7, ex = e.x, ey = e.y, on = Math.abs(s.mx(ex) - (s.camL + 128)) < 190, side = m.x > ex ? 1 : -1;
         if (k === 0x34) { const F = V7FLY; e.x += F.vx * PX; if (e.n < F.n && e.x < m.x && --e.cd < 0) { bomb7(s, w, e.x + F.at[e.n] * PX, e.y - F.down * PX, 0, 0, F.bomb); e.fr = ++e.n; e.cd = F.every - 1; }
           if (e.n >= F.n) { e.uv += F.up; e.y += e.uv * PX; } if (VM.outBox(VM.BOXA016, s.mx(e.x) - s.camL, s.my(e.y) - s.camT)) e.hp = -1; continue; }   /* 専用の箱 $83:A016 の外で消える（検証 125） */
@@ -531,7 +531,7 @@ const VS = (function () {
       for (const q of S8.parts) add('v8part', q[2][0], [20, 96], { glow: Object.values(s.hull) /* 部品を撃つと、シャトルの全身が光る（$82:BB6B。検証 568） */, pts: 1000 /* $83:A804。最後の段で */, fell: null, ox: q[0], oy: -58, piece: q[1], n: 0, burns: q[3], drop: q[4], stages: q[2].slice(1), col: '#a05a3a' });
       for (const k of [-1, 1]) add('v8gun', 1000, [16, 16], { pts: 400 /* $83:A7F2 */, fell: 'v8gun', gives: ['H', 65], ox: -1, oy: k < 0 ? 148 : -124, col: '#9a4a4a', gun: 1, k, gt: 0, bar: 'v8bar', out: 0 });   // 2 門は同じフレームに撃つ（実：st_sc08_play で 64 フレームごとに 2 発が同時に出た。解析 77）
     },
-    tick(s, w) { const m = w.m; far8(s); cloud8(s, w); { const p = A.packAt(m); A.trail(w, S8.puff, s.f, p.x, p.y); } s.jet = jetOf(s, s.sx, s.sy); if (!s.result) { s.clock--; if (s.clock === S8.half) s.song = 'v_sc03';   /* 曲 $0F（場面 3 と同じ。$82:E4DD。検証 401.4。プ） */ if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
+    tick(s, w) { const m = w.m; far8(s); cloud8(s, w); { const p = A.packAt(m); A.trail(w, S8.puff, s.f, p.x, p.y); } s.jet = jetOf(s, s.sx, s.sy); if (!s.result) { s.clock--; if (s.clock === S8.half) s.song = { no: '0F' };   /* （$82:E4DD。検証 401.4。プ） */ if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
       s.fell = s.fell.filter(o => w.loose.includes(o) || void s.due.push(s.f + S8.esc.wait + Math.floor(A.rnd(s) * S8.esc.dice)));   // 残骸が落ちきった護衛の、次の 1 機
       if (!s.result) s.due = s.due.filter(f => s.f < f || void escOut(s));   // 護衛
       if (s.result && !s.gone8) { const n = s.result === 'win' ? 1 : s.msgT > 0 ? 0 : 2;   // 終わりのシャトル（$82:E4FA〜E58B。解析 77）：落とすと 1 フレームに 1 回、下へ 255/65536 px/f² ずつ速くなって動く。逃げられると、知らせの間は止まり、そのあと 1 フレームに 2 回、上へ 64/65536・255/65536 px/f² ずつ速くなっては動く
@@ -745,7 +745,7 @@ const VS = (function () {
         b.face = (b.ph === 2 ? b.vxp : b.tx - bx) >= 0 ? 1 : -1; form11(b, bx); }   // 突進は進む方（$84:BB42）、ほかは目標の側（$84:BB65。検証 395.1）
       w.enemies = w.enemies.filter(q => q.hp > 0); const left = s.guns.filter(g => g.hp > 0).length;
       if (left === 0 && !s.clean) { s.clean = 1; say(s, '（通信）対空砲は全部止まった', 5, '9C0C'); }   // 砲が残り 0 になった f。飛ぶボスが残っていても出る（$84:F647。検証 451.2）
-      if (!s.result) { if (left === 0 && (!b || b.hp <= 0)) { s.result = 'win'; s.endT = 0; s.song = 'v_sc02'; }   // 曲 $0E（場面 2 と同じ。$84:F663。検証 401.4。プ）
+      if (!s.result) { if (left === 0 && (!b || b.hp <= 0)) { s.result = 'win'; s.endT = 0; s.song = { no: '0E' }; }   // （$84:F663。検証 401.4。プ）
         else if (s.clock >= S11.from && left > 0) { const h0 = s.harm; s.harm += left; for (const [h, id] of S11.steps) if (h0 < h && s.harm >= h) say(s, '（通信）母艦に被弾。傷 ' + Math.round(h / S11.fail * 100) + '%', 5, id); }
         if (s.harm >= S11.fail) { s.result = 'fail'; s.endT = 0; s.lost = '母艦が落とされた'; say(s, 'MISSION FAILED　母艦が落とされた', 6, '9BE4'); } }   // 失敗はわけの文（s.lost）を出すだけ。やり直す所は画面の進行が決める（ミッションの決まり 3.1・3.2）
       else { s.endT++; if (s.result === 'win' && s.endT === S11.msg) say(s, 'MISSION COMPLETE', 5, '9C6F'); if (s.endT >= S11.end && !s.next && s.result === 'win') s.next = 12; } },
@@ -1049,7 +1049,7 @@ const VS = (function () {
       lift17(s, w);
       // 壊す順番：砲が壊れて late f 後と、胸の部品が壊れた時に 1 つずつ数える（$84）。数が 0 の間は、胸の部品は傷を受けない。芯は、口が閉じている間は傷を受けない（core17）
       if (!live(s.gun) && s.gun.late == null) { s.gun.late = K.late; s.dome.hp = 0; } if (s.gun.late > 0 && --s.gun.late === 0) { s.low++; s.fly88++; }
-      if (!live(s.lock) && !s.lock.gone) { s.lock.gone = 1; s.low++; s.pic17('body', 'lock', [0, 0], { artOff: K.broke.lock }); s.song = 'v_sc04'; }   // 曲 $10 を頭から（場面 4 と同じ曲。$82:DEFD。検証 401.4。プ）
+      if (!live(s.lock) && !s.lock.gone) { s.lock.gone = 1; s.low++; s.pic17('body', 'lock', [0, 0], { artOff: K.broke.lock }); s.song = { no: '10' }; }   // （$82:DEFD。検証 401.4。プ）
       if (!live(s.foot) && !s.foot.gone) { s.foot.gone = 1; s.pic17('body', 'foot', [0, 0], { artOff: K.broke.foot }); }
       const wait = !s.lift && T.talking(s);   // 始めの会話の間は、巨人は動かない（原作は会話の間すべて止まる。試作は止めない決定なので、攻撃の数えだけを待たせる【案】）
       if (!wait) arm17(s, w); if (live(s.core) && !wait) { s.lock.hard = !s.low; gun17(s, w); core17(s, w); fly17(s, w); }
