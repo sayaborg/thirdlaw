@@ -41,6 +41,7 @@ const B = {
   mu: [1.5, 1.2], // 摩擦 [静止, 動]
   hRiseV: [3.102, 0.2417], hRiseK: 4.835, // 沈んだ腰を立ち姿へ戻す速さ [m/s]：上限、下限（目標に着く時）、残りの高さに比例する分 [1/s]
   jMargin: 0.154, hDrop: 0.231, gProbe: 0.77, floorGone: 0.924, footReset: 3.08, nearPad: 0.462, stepMax: 1.232, stepReach: 1.54, footUp: 0.462, swingLift: 0.462, landTol: 0.308, landV: 1, // 脚の決まりの長さ [m]
+  vStep: 9.45,   // vStep：歩いて止まれる速さ [m/s]（ヴァルケンの歩きの最高速。これより速い機体は、止まる時だけ車輪を使う）【案】
   vTrip: 3, bWalk: 0.7, tWalk: 0.4, tripGap: 1.7, // つまずく段の前の歩き：当たってよい速さ [m/s]（測ると 3.5 までは倒れない）、速さを落とす強さ（重さの倍）と効き始めるまでの間 [s]（歩きから止まる長さを測って決めた）、面から重心までの余り [m]（足が面に届く所）【案】
   rollFootV: 9.24, airFootV: 46.2, vWin: 1.489, // 速さ [m/s]
   kBot: 584.4, cBot: 48.35, kWall: 974, cWall: 48.35, // 底づき・地形の当たりのばね [1/s²]・減衰 [1/s]
@@ -219,11 +220,12 @@ function buildPsets() {
 //  逆関節は膝が後ろにあるので、足を前へ出すほど脛が寝る。かかとだけだと前へ押されて、止まるために前へ出した足が逆に機体を前へ進める（設計の見直し 89）。正関節は膝が前にあり、この限りに届かない（無限）
 function footMax(P, h) { const a = -P.jAnkle[0], dy = h - P.ankle - P.shin * Math.cos(a), q = P.thigh * P.thigh - dy * dy; return P.knee < 0 && q > 0 ? P.shin * Math.sin(a) - Math.sqrt(q) : Infinity; }
 // 床に着く時の足：歩きより速い勢いなら、入力がなくても車輪で受けて全力で止める（足では追いつけない）。着地する時も、床に立って出る敵も同じ（設計の見直し 89）
-const landOn = (P, vx) => Math.abs(vx) > 1.15 * P.vWalk ? 'RL' : 'ST';
+//  足で受け持てる速さ footV：進む向きに押している間は歩きの最高速。止まる（押さない・逆へ押す）間は、歩いて止まれる速さ vStep までで、それより速い機体は車輪に替えて止める（設計の見直し 149）。車輪へ移るのは 1.15 倍から
+const footV = (P, push) => push ? P.vWalk : Math.min(P.vWalk, P.vStep), landOn = (P, vx, push) => Math.abs(vx) > 1.15 * footV(P, push) ? 'RL' : 'ST';
 //  low：[車輪で走る間に頭が下がる px, 1 px の長さ]（表 PDEF の欄。原作の撃たれる箱の上の端の下がり）。しゃがんだ高さより下へは落とさない（残りは前へかがむ分）
 function rollH(P, low) { const h = Math.min(P.hStand, P.ankle + P.shin * Math.cos(P.jAnkle[1]) + P.thigh); return low ? Math.min(h, Math.max(P.hCrouch, P.hStand - low[0] * low[1])) : h; }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
-const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK', 'vTrip', 'vGive'], '-0.5': ['kCap', 'tSwing', 'tWalk', 'seeT'], '-1': ['leanK'] };
+const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK', 'vTrip', 'vStep', 'vGive'], '-0.5': ['kCap', 'tSwing', 'tWalk', 'seeT'], '-1': ['leanK'] };
 let WORK = 'v';   // 今の世界の作品（GAME_U の行）。重力 G と同じく、全部の世界で 1 つ
 function setWorld(g, game = 'v') {
   G = g; WORK = game;
@@ -300,7 +302,8 @@ const closeD = (v, b, tau) => { const n = 16 * tau * tau * b; return v < 4 * tau
 // 今の速さから止まる所の横の位置 haltX（設計の見直し 135）：敵の操縦者が「自分は的のどちら側にいるか」を決める時に、今の位置の代わりに見る。原作の機体は 14〜30 f で止まるので今の位置で決めても行き過ぎないが、2 本の脚で出せる止まる強さは原作の 1/4〜1/10（見直し 133）で、そのままでは画面の外まで行き過ぎる。
 //  床の上は歩いて止まる長さ walkD、宙は噴射で止まる長さ closeD。早めに向きを返すだけで、力は足さない
 const walkD = (P, v, v1 = 0, g = G) => (v * v - v1 * v1) / (2 * P.bWalk * g) + (v - v1) * P.tWalk;   // 歩く速さ v から v1 まで落とすのに要る長さ（重さ g の床）
-const haltX = m => { const v = Math.abs(m.vx); return m.x + sgn(m.vx) * (G === 0 || inAir(m) ? closeD(v, brakeAcc(m.P, 0), chaseTau(m.P)[0]) : walkD(m.P, v)); };
+const haltD = (P, v) => { const f = Math.min(v, footV(P)); return (v * v - f * f) / (2 * P.aBrake) + walkD(P, f); };   // 止まるまでの長さ：足で止まれる速さを超える分は車輪で落とす
+const haltX = m => { const v = Math.abs(m.vx); return m.x + sgn(m.vx) * (G === 0 || inAir(m) ? closeD(v, brakeAcc(m.P, 0), chaseTau(m.P)[0]) : haltD(m.P, v)); };
 function chasePad(m, tv, dp, foot, win) {
   if (!m) return { mx: Math.sign(tv[0]), my: G === 0 ? Math.sign(tv[1]) : 0, jump: false };
   const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(P, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => { const u = tv[i] + (dp ? k(dp[i], brake(i), i) : 0); return (win ? clamp(u, win[i][0], win[i][1]) : u) - vel[i]; });   // win：出してよい速さの範囲 [[横の下, 上], [縦の下, 上]]（chaseWay が渡す）
@@ -1490,7 +1493,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   if (inp.jumpPressed && feet.some(f => f.st !== 'AIR') && !m.jump) {   // 走りの歩と歩の間（両足とも運んでいる途中）に押しても、溜めに入り、次の足が着いてから蹴る（設計の見直し 64）
     if (inp.crouch && sup.length && sup.every(f => thinAt(f.x, f.y, 1))) { // 下＋ジャンプ：すり抜け足場から降りる
       m.ign = sup[0].y; m.ignT = w.t + 1.5; for (const f of feet) f.st = 'AIR'; sup.length = 0; m.ev.push('drop');
-    } else { m.jump = true; m.rise = inp.rise; m.jPrep = true; m.jumpT = 0; m.jD = 0; m.jR = sup.length && sup.every(f => f.st === 'RL') ? P.dashJump : [1, 1]; m.ev.push('jump'); }
+    } else { m.jump = true; m.rise = inp.rise; m.jPrep = true; m.jumpT = 0; m.jD = 0; m.jR = sup.length && sup.every(f => f.st === 'RL') && (inp.dash || landOn(P, m.vx, true) === 'RL') ? P.dashJump : [1, 1]; m.ev.push('jump'); }
   }
 
   const mean = h => sup.length ? sup.reduce((a, f) => a + h(f), 0) / sup.length : 0, yC = mean(f => f.y), yS = mean(f => floorAlong(f.x, f.y, hip[0], m.ign)); D.ys = yS; // yC：足の着いた点の高さ、yS：腰の真下の床の高さ
@@ -1752,6 +1755,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   //  力を抜いて伸びた脚が床をかすめるだけで、体を支えない（設計の見直し 64）
   const leaving = (f, y) => offTop(groundRect(f.x, y + 0.05, m.ign), m.vx, m.vy);
   const release = f => { f.st = 'SW'; f.t = 0; f.x0 = f.x; f.y0 = f.y; };
+  const push = inp.mx * m.vx > 0;
   feet.forEach((f, i) => {
     if (f.st === 'ST') {
       if (!reach(f) && legPose(m, f).far) { release(f); } // かかとを上げても脚が届かない → 足が離れる
@@ -1784,13 +1788,13 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
        // 見る床は、腰より下の床と、足が今まで上にいた床
       f.y = (gM > 0 || magN) ? Math.max(gA, ty) : ty;
       if (!off && (gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(tx - f.x) < P.landTol && Math.abs(ph - Math.asin(m.facing * P.standX / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。設計の見直し 64）
-        f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, alongTop(groundRect(f.x, gA + 0.05, m.ign), m.vx, m.vy)); m.ev.push(['land', -m.vy]);
+        f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, alongTop(groundRect(f.x, gA + 0.05, m.ign), m.vx, m.vy), push); m.ev.push(['land', -m.vy]);
       }
     }
   });
-  const allST = feet.every(f => f.st === 'ST'), allRL = rolls(m);
-  if (allST && inp.dash) { for (const f of feet) f.st = 'RL'; }
-  else if (allRL && !inp.dash && Math.abs(wrap(m.th)) < 0.3 && feet.every(f => Math.abs(alongTop(groundRect(f.x, f.y + 0.05, m.ign), m.vx, m.vy)) < (inp.mx * m.vx > 0 ? 1.08 : 0.95) * P.vWalk)) { for (const f of feet) f.st = 'ST'; }
+  const allST = feet.every(f => f.st === 'ST'), allRL = rolls(m), along = f => alongTop(groundRect(f.x, f.y + 0.05, m.ign), m.vx, m.vy);
+  if (allST && inp.dash || !allRL && !m.jump && feet.every(f => f.st === 'RL' || f.st === 'ST' && landOn(P, along(f), push) === 'RL')) { for (const f of feet) f.st = 'RL'; }
+  else if (allRL && !inp.dash && Math.abs(wrap(m.th)) < 0.3 && feet.every(f => Math.abs(along(f)) < (push ? 1.08 : 0.95) * footV(P, push))) { for (const f of feet) f.st = 'ST'; }
   else if (allST && (!m.jump || (m.jPrep && !m.jLow))) {
     // 進みたい向きへの勢いで届く所 xi（倒立振り子：腰の高さ h から √(h／重さ) 秒ぶん）でも、支えの範囲（D.lo〜D.hi）がまだ前にある間は、床に押し戻されるだけで進めない：離れが小さくても足を運ぶ（設計の見直し 139）
     const dir = sgn(inp.mx), xi = m.x + m.vx * Math.sqrt(Math.max(0, hp[1] - Math.min(feet[0].y, feet[1].y)) / Math.max(gM, 1));

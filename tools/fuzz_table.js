@@ -8,6 +8,7 @@ for (let s=+s0; s<+s1; s++) { let seed=s*7919+13; const rnd=()=>(seed=(seed*1103
   for(let k=0;k<240*T;k++){
     if(k%80===0){ const r=Math.floor(rnd()*6), v=rnd()<.5; if(r===0)st.mx=v?1:0; if(r===1)st.mx=v?-1:0; if(r===2)st.crouch=v; if(r===3)st.jump=v; if(r===4)st.dash=v; if(r===5)st.cannon=v; }
     if(k%180===0){ aim.x=(rnd()-.5)*30; aim.y=rnd()*14-1; st.fire=rnd()<.5; }
+    m.hp=1e9;   // やられると操縦が切れる（設計の見直し 144）ので、耐久は減らさない
     step(w,Object.assign({},st,{jumpPressed:st.jump&&!pj,hit:k%1600===0,aimX:m.x+aim.x,aimY:aim.y}),dt); pj=st.jump; t++;
     if(k%24===0){ H.push([rolls(m)?'R':m.feet.some(f=>f.st!=='AIR'&&f.st!=='SW')?'g':'a', Math.abs(m.vx), st]); if(H.length>12)H.shift(); }
     const th=Math.abs(Math.atan2(Math.sin(m.th),Math.cos(m.th)));
