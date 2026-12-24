@@ -32,5 +32,5 @@ run('ジャンプと着地', t => ({ jump: t % 2.5 < 0.3 }), 8);
 run('噴射して高く飛んで着地', t => ({ jump: t < 2.2, mx: 1 }), 7);
 run('前へ倒す', (t, w, i) => ({ topple: i === 240 ? 1 : 0 }), 6);
 run('後ろへ倒す', (t, w, i) => ({ topple: i === 240 ? -1 : 0 }), 6);
-{ let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; let cur = {};
+{ const luck = { seed: 7 }, rnd = () => S.rnd(luck); let cur = {};
   run('乱れた入力 60 秒', (t, w, i) => { if (i % 60 === 0) cur = { mx: [-1, 0, 1][Math.floor(rnd() * 3)], walk: rnd() < 0.5, dash: rnd() < 0.3, crouch: rnd() < 0.15, jump: rnd() < 0.3 }; return Object.assign({}, cur); }, 60); }

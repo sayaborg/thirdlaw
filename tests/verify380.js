@@ -6,7 +6,7 @@ const S = require('../src/sim.js'), { play, frame, put } = require('./world.js')
   const all = [...T.values()]; say(all.length > 0 && all.some(a => a.length > 1) && all.every(a => a.every(v => (v - 65) % 257 === 0)), 'ステージ2 の射出機 ' + all.length + ' 台が撃った f：' + all.map(a => a.slice(0, 4).join('・')).join(' ／ ') + '（原作 65・322・579・836）'); }
 for (const [name, up, want] of [['自機が 60 px 上', -60, '12,12 2,0.75'], ['自機が 60 px 下', 60, '12,4 2.5,0']]) { // 浮いて撃つ敵：高さの差を決めて置き続け、弾の出る所と速さを見る
   const w = play('l:4b'), s = w.st, { px: PX, vpf: V } = S.gameUnits('l'), seen = new Set(), got = {}; let bad = 0, n = 0; w.ghost = 1;
-  for (let f = 0; f < 2400; f++) { w.m.hp = w.m.hpMax; const E = w.enemies.filter(e => e.type === 'lyfloat' && e.hp > 0); for (const e of E) { const y = w.m.y + up * PX; e.y = y; if (e.plan) e.plan.y = y; if (e.w) e.w.m.y = y; }
+  for (let f = 0; f < 2400; f++) { w.m.hp = w.m.hpMax; w.enemies = w.enemies.filter(e => e.type === 'lyfloat' || !e.ly); /* 並んだほかの敵の弾を数えない */ const E = w.enemies.filter(e => e.type === 'lyfloat' && e.hp > 0); for (const e of E) { const y = w.m.y + up * PX; e.y = y; if (e.plan) e.plan.y = y; if (e.w) e.w.m.y = y; }
     frame(w, {});
     for (const q of w.shots) { if (q.own || seen.has(q)) continue; seen.add(q); const L = E.filter(e => Math.abs(q.x - e.x) < 24 * PX && Math.abs(q.y - e.y) < 24 * PX); if (!L.length) continue; n++;
       const k = [Math.abs(q.vx / V), q.vy / V].map(v => +v.toFixed(2)).join(','); got[k] = (got[k] || 0) + 1; if (!L.some(e => q.vx * e.plan.vx > 0) || (s.f & 0x5F) || q.grav) bad++; } }

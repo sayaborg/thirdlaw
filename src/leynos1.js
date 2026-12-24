@@ -104,7 +104,7 @@ const L1 = (function () {
   const LOT_AT = { suit: [344, 112, 1], walk: [344, 112, 1], zgace: [344, 64, 1, [-0.625, 0]], lob: [344, 144, 1, [-1, 2]], ace: [344, 64, 1, [-0.625, 0]], drop: [344, 128, 0, [0, 1]], fly: [344, [63, 0]], carry: [344, [63, 48]], hop: [320, 128], floater: [344, 96], lowerL: [0, 48], lowerR: [320, 32], turret: [344, 80], drone: [[255, 0], [511, 0]],
     zg: [344, [127, 0]], zgTwo: [344, [127, 0]], zgAim: [344, 112], zgAce: [344, 64], cruE: [344, [0xAF, 0]], cruA: [-24, [0xAF, 0], 1], rayE: [352, [0xAF, 0]], rayA: [-32, [0xAF, 0]],
     ally: [-24, 160, 1], allyR: [336, 128], ally2: [0, 144, 1], ally2b: [0, 9, 1], ally4a: [[0x13F, 0], -24], flyAlly: [-24, 16, 1] };
-  const lotPx = (s, k) => { const Q = LOT_AT[k], v = q => Array.isArray(q) ? (A.dice(s, 65536) & q[0]) + q[1] : q, x = v(Q[0]), y = v(Q[1]); return [Q[2] ? A.clamp(x, 24 - s.camL, s.W - 24 - s.camL) : x, y]; };   // 画面の px
+  const lotPx = (s, k) => { const Q = LOT_AT[k], v = q => Array.isArray(q) ? (A.dice(s.luck, 65536) & q[0]) + q[1] : q, x = v(Q[0]), y = v(Q[1]); return [Q[2] ? A.clamp(x, 24 - s.camL, s.W - 24 - s.camL) : x, y]; };   // 画面の px
   const lotAt = (s, k) => { const [x, y] = lotPx(s, k); return { x: s.X(s.camL + x), y: s.Y(s.camT + y) }; };   // 世界の m
   // 宙に出る機体の初めの速さ：原作の px/f（横は右、縦は上が＋）を、今の重さで原作と同じ形の弧になる速さ（m/s）に直す（弾の lob と同じ直し方。sim.js の airK。決定 A）
   // 倒れた機体が残骸になって落ちる長さ：原作の n f で、地面に着かなくても爆発する（得点と倒した数は、倒れた時だけ。$57C4 が ＋18 を消す。検証 519.1。プ＋実）。落ちる形を保つよう、時間を airK で直す
@@ -123,7 +123,7 @@ const L1 = (function () {
   // 機体が撃つ：操縦の「撃つ」e.fire の f に（aim は自分の拍子で）、行 G のとおりに出す。q：ねらう相手（省くと自機）
   function suitFire(w, s, e, G, q = w.m) { if (G.aim ? e.t % 32 : !e.fire) return; const f = e.face || (e.ally ? 1 : -1), y = e.y + (e.cy || 0), o = { own: e.ally ? 1 : 0, ...(G.o && { mir: [f < 0, 0], ...G.o }) }; let vx = f * G.v, vy = 0;
     if (G.aim) { const a = dir16(q.x - e.x, y - q.y) * Math.PI / 8; if (Math.sin(a) * f < Math.cos(Math.PI / 8) - 1e-6) return; vx = Math.sin(a) * G.v; vy = -Math.cos(a) * G.v; }
-    for (const [fr, up, u = 0] of G.at) A.foeShot(w, e.x + f * fr * PX, y + up * PX, vx, vy + u - (G.rnd ? VYS[A.dice(s, 8)] : 0), G.dmg || s.nd, o); }
+    for (const [fr, up, u = 0] of G.at) A.foeShot(w, e.x + f * fr * PX, y + up * PX, vx, vy + u - (G.rnd ? VYS[A.dice(s.luck, 8)] : 0), G.dmg || s.nd, o); }
   const suitGun = G => (w, s, e) => suitFire(w, s, e, G);   // 機体の種類の表の欄 shoot に入れる形
   // 味方の 2 種類（値の組の名前で引く）：lyally＝撃たない（耐久力 8）、lyallyd＝撃つ（耐久力 12）
   const ALLY = { lyally: { hb: A.pxBoxes([-12, 24, -24, 23], PX), cy: 12 * PX, ...hpL(8), ptype: 1, pto: [332, 5], col: '#5080d0' }, lyallyd: { hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, ...hpL(12), ptype: 9, shoot: suitGun(SUITGUN.ally), col: '#b09050' } };
@@ -134,7 +134,8 @@ const L1 = (function () {
   // 敵を出すくじ（原作 $BEB6。面ごとの表は $BEFA など）：毎 f、乱数が出やすさより小さければ 1 体。種類は 2 つ目の乱数の桁で決まる：表を上から見て、桁 bit が 0 の始めの行に決まる（bit 0 は、いつもその行）。
   //  行は [bit, 出す物]。出す物：機体の種類の名前（spawn）・何も出ない null・出す係 (w, s)・次に見る表。出したあと地形から押し出す（out）
   const pickLot = (T, r) => { const q = T.find(([bit]) => !(r & bit)); return q && Array.isArray(q[1]) ? pickLot(q[1], r) : q && q[1]; };
-  function lots(w, s, T) { if (!s.rate || s.clear || s.lost || A.rnd(s) * 65536 >= s.rate + s.bonus) return; const q = pickLot(T, A.dice(s, 65536)); if (q) out(s, typeof q === 'string' ? spawn(w, s, q) : q(w, s)); }
+  //  乱数は 2 本（検証 600.2。プ＋実）：「いつ出るか」（$88A0、種 $8062）は面の始めに決まった値へ戻る s、「何が・どこに出るか」とほかの全部（$8872、種 $805E）は面が替わっても続く s.luck（＝ w.carry）。だから敵の来る間合いは毎回同じで、来る敵は毎回ちがう
+  function lots(w, s, T) { if (!s.rate || s.clear || s.lost || A.rnd(s) * 65536 >= s.rate + s.bonus) return; const q = pickLot(T, A.dice(s.luck, 65536)); if (q) out(s, typeof q === 'string' ? spawn(w, s, q) : q(w, s)); }
   const lotAlly = (at, kind, opt) => (w, s) => ally(w, kind, lotPx(s, at), s, opt), ALLYD = lotAlly('ally', 'lyallyd');   // 左の外から歩いてくる、撃つ味方（原作 $AD42）
   // 1 面目：敵の機体（$C1CA）・飛ぶ敵（$C69A）・右から来る味方（$AC04。画面の横 336、縦 128）・左から来る味方・脚で歩く敵（$C646）・運ぶ機体（$C4FC）・もう一度、左から来る味方
   const LOT = [[1, 'suit'], [2, 'fly'], [4, lotAlly('allyR', 'lyally')], [8, ALLYD], [16, 'walk'], [32, 'carry'], [64, ALLYD]];
@@ -209,7 +210,7 @@ const L1 = (function () {
     }
   }
   function start(w) {
-    const s = w.st, m = w.m; Object.assign(s, { f: 0, acc: 0, seed: 20261130, rate: 0, bonus: 0, lastCam: s.camL, base: BASE0, ship: null });
+    const s = w.st, m = w.m; Object.assign(s, { f: 0, acc: 0, seed: 20261130, luck: w.carry, rate: 0, bonus: 0, lastCam: s.camL, base: BASE0, ship: null });
     // 敵の弾の威力は原作の値（ふつうの弾 1、砲弾 3）
     // 原作は耐久力が「負」になると撃破（$BBBC）なので、倒すのに要る弾は 耐久力 ＋ 1 発（直し方は sim.js の needHp 1 つ。試作 456）。落とされた機体は原作の耐久力 0（1 発）。敵の耐久力は原作の値（レイノスの単位：1 ＝ 原作の LG-GUN 1 発 ＝ バルカン 18。換算は sim.js の GAME_U と enDmg。2026-12-16 案 H）
     s.ship = { type: 'lyship', stay: 1, ly: 1, ext: true, x: s.X(SHIP.x0), y: s.Y(s.camT), ...hpL(SHIP.hp), hb: A.pxBoxes(SHIP.box, PX), tguns: [tgun('ship1a'), tgun('ship1b', 6, 2)], vx: -SHIP.v, ph: 0, stg: 4, t: 0, col: '#8f5a3a' };
@@ -224,7 +225,7 @@ const L1 = (function () {
     if (e.v >= 0 && A.solidAt(e.x, e.y - SINK.low * PX)) { A.seOut(m, '05'); if (e.v < SINK.rest) end(); e.v = -e.v / 2; return; }
     e.y -= e.v * PX; e.v += SINK.g; e.x += e.vx * PX;
     if (s.f % 8 === 0) m.ev.push(['spark', e.x + (s.f & 32 ? 50 : 0) * PX, e.y]);
-    if (s.f % 16 === 0) { const n = k => A.dice(s, k); m.ev.push(['boom', e.x + (n(128) - 64) * PX, e.y - (n(32) - 16) * PX]); } }
+    if (s.f % 16 === 0) { const n = k => A.dice(s.luck, k); m.ev.push(['boom', e.x + (n(128) - 64) * PX, e.y - (n(32) - 16) * PX]); } }
   // 始めの演出（原作の係 $62BA、降る物 $6368。プ＋実。試作 640）：数え from〜to の間、画面の上の端の外に、横は乱数で、ミサイルが 1 つずつ出て左下へ飛び、地形で爆発する。飛ぶ間は当たらず、爆発（$7892）が近くの物をみな傷つける
   const METEOR = { from: 300, to: 604, at: [128, -8], puff: { pic: 'lmeteor', r: 8, every: 16, x: [0, 255], vx: -3.5, vy: -0.75, a: [0, -0x2000 / 65536], life: 0, lo: 0, burst: 'ly1' } };
   function tick(w) {

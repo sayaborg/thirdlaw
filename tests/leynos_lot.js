@@ -19,3 +19,8 @@ for (const [n, sec, rate] of [['l:1', 60, 2000], ['l:5', 60, 2000], ['l:6a', 60,
 { // 5 面目の味方と合流する所（箱の表 $BDA4 の 21 番：横 ±32。検証 597.2。試作 635）：左から歩いて近づく
   const w = play('l:5', { enter: false }), s = w.st, a = s.wait; w.ghost = 1; frame(w, {}); put(w, a.x - 60 * PX, a.y + 20 * PX);
   let d = null; for (let f = 0; f < 900 && d == null; f++) { w.m.hp = w.m.hpMax; frame(w, { mx: 1 }); if (s.met) d = (w.m.x - a.x) / PX; } say(d != null && Math.abs(d + 32) < 2, '5 面目の味方と合流する横の差 ' + (d == null ? '合流しない' : d.toFixed(1)) + ' px（原作 −32）'); }
+// 乱数（検証 600。試作 642）：長く引いても同じ並びに戻らない。くじの「いつ」の種は面の始めに決まった値へ戻り、「何が」の種は面をまたいで続く
+{ const q = { seed: 20261130 }; let mark = 0, lim = 1, n = 0, back = 0; for (let i = 0; i < 1e6 && !back; i++) { S.rnd(q); if (q.seed === mark) back = i; if (++n === lim) { mark = q.seed; lim *= 2; n = 0; } }
+  const go = (luck, pad) => { const w = play('l:2', { enter: false }), out = []; w.ghost = 1; w.st.luck.seed = luck; let was = new Set(w.enemies); for (let f = 0; f < 1500; f++) { w.m.hp = w.m.hpMax; frame(w, pad(f)); for (const e of w.enemies) if (!was.has(e)) out.push([f, e.type + (e.ptype || '')]); was = new Set(w.enemies); } return { w, out }; };
+  const a = go(1, () => ({})), b = go(5000, () => ({})), T = r => r.out.map(e => e[0]).join(), K2 = r => r.out.map(e => e[1]).join(), last = a.w.st.luck.seed, c = play('l:2', { keep: true });
+  say(!back && a.w.st.seed === b.w.st.seed && T(a).split(',')[0] === T(b).split(',')[0] && K2(a) !== K2(b) && c.st.luck.seed === last && c.st.seed === 20261130, '乱数：100 万回で同じ並びに戻らない、「何が」の種を替えると出た物が替わり（' + a.out.length + '・' + b.out.length + ' 体）、初めに出る f は同じ ' + T(a).split(',')[0] + '・' + T(b).split(',')[0] + '、面をやり直しても「何が」の種は続く'); }

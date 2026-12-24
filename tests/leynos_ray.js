@@ -4,12 +4,12 @@ const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) proce
 const pin = (w, x, y) => { const m = w.m, dx = x - m.x, dy = y - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } m.hp = m.hpMax; };
 { // 8a の光の砲は味方。光は敵に 4 f ごとに 2、当たっても消えない。自機と味方には当たらない
   const w = play('l:8a'), s = w.st; w.ghost = true; const c = w.enemies.filter(e => e.kind === 'beam'), q = c[0], X = q.x + 60 * PX, Y = q.y; pin(w, X, Y); frame(w); pin(w, X, Y);
-  const T = { type: 'lyzg', ly: 1, ext: true, x: q.x + 100 * PX, y: q.y, hp: 1000, hb: S.pxBoxes([11 * PX, 15 * PX], 1), keep: 1, t: 0, move: () => {} }; w.enemies = [q, T]; s.rate = 0; for (let f = 0; f < 200; f++) { frame(w); pin(w, X, Y); } w.enemies = [q, T]; w.shots = []; T.hp = 1000;   // 画面が自機に追いつくまで待つ（画面の外の光は消える。自機は砲と的の間：味方の光は自機に当たらない）
+  const T = { type: 'lyzg', ly: 1, ext: true, x: q.x + 100 * PX, y: q.y, hp: 1000, hb: S.pxBoxes([11 * PX, 15 * PX], 1), keep: 1, t: 0, move: () => {} }; w.enemies = [q, T]; s.bonus = -1e9 /* くじを引かない（出やすさ rate は面の係が毎 f 書く） */; for (let f = 0; f < 200; f++) { frame(w); pin(w, X, Y); } w.enemies = [q, T]; w.shots = []; T.hp = 1000;   // 画面が自機に追いつくまで待つ（画面の外の光は消える。自機は砲と的の間：味方の光は自機に当たらない）
   const h = []; let ray = null, kept = false, own = true; for (let f = 0; f < 80; f++) { const h0 = T.hp; frame(w); pin(w, X, Y); if (T.hp < h0) { h.push([f, h0 - T.hp]); if (ray && w.shots.includes(ray)) kept = true; } if (!ray) ray = w.shots.find(p => p.per === 4); own = own && w.shots.every(p => p.own); }
   const g = h.slice(1).map((v, i) => v[0] - h[i][0]);
   say(c.length === 28 && c.every(e => e.ally) && own && h.length >= 2 && h.every(v => v[1] === 2) && g.every(v => v >= 4) && kept, '8a の光の砲：味方 ' + c.filter(e => e.ally).length + '/' + c.length + '、敵の減り ' + h.map(v => v.join(':')).join(' ') + '（f:威力。原作 威力 2）、当たったあとも残る ' + kept); }
 { // 横切る敵の艦：2 つの弾は中心から速さ 0、横 −0.125・縦 ±0.109 px/f²。前へ撃つのは 8 px/f の光。味方の艦も光を撃つ
-  const w = play('l:8a'), s = w.st; w.ghost = true; frame(w); w.enemies = []; s.rate = 0; const e = LS.cruiser(0)(w, s); w.shots = []; let b = [], r = null, v = null;
+  const w = play('l:8a'), s = w.st; w.ghost = true; frame(w); w.enemies = []; s.bonus = -1e9; const e = LS.cruiser(0)(w, s); w.shots = []; let b = [], r = null, v = null;
   for (let f = 0; f < 110 && (!v || !r); f++) { pin(w, w.m.x, e.y); frame(w); if (!b.length) { b = w.shots.filter(q => Array.isArray(q.acc)); if (b.length) b.t0 = f; } else if (f === b.t0 + 32) v = b.map(q => [q.vx / VPF, q.vy / VPF]); r = r || w.shots.find(q => q.per === 4 && !q.own); }
   const okB = v && v.length === 2 && Math.abs(v[0][0] + 33 * 0.125) < 0.01 && Math.abs(v[0][1] - 33 * 0.109375) < 0.01 && Math.abs(v[0][1] + v[1][1]) < 1e-9, vr = r ? r.vx / VPF : NaN;
   w.enemies = []; w.shots = []; LS.cruiser(1)(w, s); let ra = null; for (let f = 0; f < 80 && !ra; f++) { frame(w); ra = w.shots.find(q => q.per === 4 && q.own); }

@@ -30,7 +30,7 @@ const LS = (function () {
   const weigh = (s, g) => { A.setGravity(g); s.zeroG = !g; };
   function init(w, name) {
     A.setGame(w, 'l');
-    const d = D[name], s = w.st = { name, d, beat: K.BEAT[parseInt(name, 10)], camL: 0, camT: 0, t: 0, f: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, g0: A.getG(), zeroG: !!d.zeroG, seed: 20261130, rate: 0, bonus: 0, lastCam: 0, done: {}, nd: ND[name] || 1 };   // nd：ふつうの弾の威力（下の ND）
+    const d = D[name], s = w.st = { name, d, beat: K.BEAT[parseInt(name, 10)], camL: 0, camT: 0, t: 0, f: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, g0: A.getG(), zeroG: !!d.zeroG, seed: 20261130, luck: w.carry, rate: 0, bonus: 0, lastCam: 0, done: {}, nd: ND[name] || 1 };   // nd：ふつうの弾の威力（下の ND）
     if (s.zeroG) weigh(s, 0);
     FL.ground(s, d, PX);
     FL.start(w, d.start);
@@ -391,7 +391,7 @@ const LS = (function () {
   const driftRule = (q, m, D = DRIFT.turret) => { const N = D.dirs; q.lock = false; if (q.out > 0) q.out--; else if (++q.n % D.beat === 0) { const d = K.dirStep(q.dir, m.x - q.x, m.y - q.y, N); q.lock = d === 0; q.turned = q.turned || !q.lock; q.dir = (q.dir + d + N) % N; }
     const a = q.dir * 2 * Math.PI / N; return [Math.cos(a) * DRIFT.v, Math.sin(a) * DRIFT.v]; };
   function driftStep(w, s, e) { const D = DRIFT[e.dk]; if (!e.plan) Object.assign(planOf(e), { dir: e.dir, out: e.out || 0, n: 0 }); const q = e.plan;
-    if (e.appear > 0) { e.appear--; e.cy = e.appear ? (A.dice(s, 2 * D.shake) - D.shake) * PX : 0; follow(e, [0, 0]); return; }
+    if (e.appear > 0) { e.appear--; e.cy = e.appear ? (A.dice(s.luck, 2 * D.shake) - D.shake) * PX : 0; follow(e, [0, 0]); return; }
     const r = driftRule(q, w.m, D); follow(e, r); e.behind = q.out > 0; if (q.turned) e.art = D.art; e.face = r[0] < 0 ? -1 : 1; Object.assign(e, turnOf(D, q.dir));
     if (q.lock && !(q.n & D.at) && onScreen(s, e, 32)) A.foeShot(w, e.x, e.y, r[0] * D.shot, r[1] * D.shot, D.dmg || edmg(s), { se: '27', lit: null }); }   // 音 27（$BA70。プ）
   // ── 4・6 面目で使う物 ──
@@ -561,7 +561,7 @@ const LS = (function () {
       for (const e of s.ships) { e.art = DOOR[leaf]('lyship3'); e.over = w.enter && !w.enter.off ? 1 : 0; e.sign = leaf === 2 && !s.aboard && !w.enter ? signOf(1, s.f) : null; }
       // 艦（シャトル 1〜3）は 3 隻とも同じ物で、「旗艦」は無い（解析 18。試作 55 で訂正）。やられた艦に自機が乗っていたときだけ、自機も失われる（原作 $4A28）。乗ったあとも艦は弾を受ける
       //  画面の箱 far（px）の外にいる艦は、毎 f 1/1024 で耐久が 1 減る（$49AE → $6CD2。検証 355.3。プ＋実。試作 382）
-      s.ships.forEach((e, i) => { if (e.dead) return; { const x = s.mx(e.x) - s.camL, y = s.my(e.y) - s.camT, F = S3.far; if ((x < F[0] || x > F[1] || y < F[2] || y > F[3]) && K.rnd(s) < S3.wear) e.hp--; } K.stage(w, e, 8);
+      s.ships.forEach((e, i) => { if (e.dead) return; { const x = s.mx(e.x) - s.camL, y = s.my(e.y) - s.camT, F = S3.far; if ((x < F[0] || x > F[1] || y < F[2] || y > F[3]) && K.rnd(s.luck) < S3.wear) e.hp--; } K.stage(w, e, 8);
         if (e.hp <= 0) { e.dead = 1; for (let k = -2; k <= 2; k++) m.ev.push(['boom', e.x + k * 30 * PX, e.y]); const on = s.aboard === e; say(s, 'シャトル ' + (i + 1) + ' がやられた' + (on ? '（失敗）' : ''), 5, ['1E340', '1E35C', '1E37C'][i]); if (on && !s.clear) s.lost = '乗っていたシャトルがやられた'; } });
       if (s.bossDead && !s.bd) { s.bd = 1; s.rate = 480; /* $5F4C。いつ倒しても（検証 404.1） */ say(s, '番人を倒した', 5); }
       const open = s.f >= S3.door[0] && leaf === 2;
