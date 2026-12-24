@@ -673,7 +673,7 @@ function gain(w, n) { if (GAME_U[w.game].score) w.carry.score += n; }   // 作�
 // after（検証 360.2・361・149.1。プ＋実。試作 385）：耐久が尽きても、その場で消えない物の欄 { quiet, go }。耐久を満タンに戻し、爆発と得点のあと go(w, 物) で次の段へ移す。quiet：爆発も得点も無い。go が無ければそのまま動き続ける
 //  段の中身はその物の動きが持つ：戻る（ヴァルケン場面 5 の敵・ステージ1 の砲台）、去る（場面 6 の一騎打ち）、残骸として落ちる（種類 64）
 function felled(w, en) { if (en.hp > 0) return; const R = en.after; if (R) en.hp = en.hp0; if (!R || !R.quiet) fellShow(w, en); if (en.brk) w.st.breakMap(en.brk); if (R && R.go) R.go(w, en); }
-function fellShow(w, en) { if (!(en.stages && en.stages.length)) { if (en.pts) gain(w, en.pts); if (en.kc) dropCount(w, en); if (!en.ally) w.downs++; } if (en.onFell) en.onFell(w, en); const k = kindOf(en), it = en.gives || k.gives && k.gives(en); if (it) putItem(w, en.x, en.y, ...it); const U = GAME_U[w.game]; const n = en.stay ?? U.stay; if (bang(w, en, en.fell) && n && en.hp <= 0) stayBody(w, en, n); }
+function fellShow(w, en) { if (!(en.stages && en.stages.length)) { if (en.pts) gain(w, en.pts); if (en.kc) dropCount(w, en); if (!en.ally) w.downs++; } if (en.onFell) en.onFell(w, en); const k = kindOf(en), it = en.gives || k.gives && k.gives(en); if (it) putItem(w, en.x, en.y, ...it); const U = GAME_U[w.game]; const n = en.stands ?? U.stay; if (bang(w, en, en.fell) && n && en.hp <= 0) stayBody(w, en, n); }
 // 物 en の爆発を出す。f：形（BLAST・BLASTS の行の名前）。無ければ作品の表 GAME_U の fell（種類の名前 → 物の形 form → ふつうの形 _ の順に引く。種類の表 KINDS は 3 作品で使うので、作品の値はそこに書かない。検証 574.3）。null は出さない
 function bang(w, en, f) { const k = kindOf(en), U = GAME_U[w.game]; if (f === undefined) { const T = U && U.fell || {}; f = T[en.type] || T[k.form] || T._; } if (f) blastAdd(w, f, en.x, en.y + (k.form === 'mech' ? 4 : 0), { vx0: velOf(w, en)[0] / (60 * U.px), of: en }); return !!f; }
 // 自機に触れて（または地図の決まりで）壊れて消える：撃って倒したのではないので、得点も倒した数も入らない。形は欄 rammed（無ければ、倒れた時の fell）。原作で、触れた時も倒れた時と同じ道を通る物は、これではなく felled（検証 518.3。プ）
@@ -916,7 +916,7 @@ function foeShot(w, x, y, vx, vy, dmg, o) { const V = gameUnits(w.game).vpf; ret
 //  keep：弾（敵・味方・自機）が居られる範囲 [横, 縦, 縦のずれ]（画面の中心からの px。縦は下が＋。この外に出た f に消える）。3 作品とも原作の決まり（プ）：ヴァルケン 箱 $83:9678（横 −16〜272・縦 −16〜256。$82:A8E2）、
 //   レイノス $749C（横 −32〜352・縦 −32〜208）、レイノス2 $060208A4（中心から 480・336。見える広さが変わっても同じ）。slots：敵の弾が同時に居られる数（埋まっている間に出した弾は出ない）：
 //   ヴァルケン $84:81AE（$1286〜$14CA）、レイノス $BB18（$AE78〜$B030）、レイノス2 は物体 128〜159（検証 299）
-//  stay：倒れた体が残る f（stayBody。物の欄 stay があればその f、その場に立ったまま。無ければ残らない。レイノス2 だけ：$06034EC8・$06034F18 とも数え 6 から。検証 457.3）
+//  stay：倒れた体が残る f（stayBody。物の欄 stands があればその f、その場に立ったまま。無ければ残らない。レイノス2 だけ：$06034EC8・$06034F18 とも数え 6 から。検証 457.3）
 //  away：物（敵・味方）が居られる範囲。形は keep と同じ。この外で消えるのは、原作でこの範囲を見る処理を呼ぶ物だけ（下の awayGone を呼ぶ物）。3 作品とも原作の決まり（プ＋実。レイノスの縦はプ。検証 125・315・353 章）：
 //   ヴァルケン 箱 $83:9660・$83:9670（横 −48〜303・縦 −32〜271）、レイノス $BBBC（横 −48〜367・縦 −288〜463。32 の処理が呼ぶ）、レイノス2 $06032D00（中心から 1000・500）
 // 見えている範囲 [左, 右, 下, 上]（世界の m）。面の進行の係の画面（w.st の camL・camT：地図の px で縦は上から、H：世界の高さ 0 の地図の縦、X0：世界の横 0 の地図の横、vw・vh：倍率で広さが変わる時の広さ）から。画面を持たない世界は null
@@ -1019,7 +1019,7 @@ const packAt = (m, art = m.pack) => { const { at: [u, v], lo } = PACK[art], c = 
 // 物の速さ [横, 上] m/s：物理の機体は体の速さ、乗り物は欄 vel（吊った機体が写すのと同じ値）、ほかは欄 vx（px／f。縦は物ごとに向きがちがうので 0 とする）
 function velOf(w, e) { return e.w ? [e.w.m.vx, e.w.m.vy] : e.vel || [(e.vx || 0) * 60 * GAME_U[w.game].px, 0]; }
 // 倒れた体が残る（検証 457.3。プ＋実。試作 500）：作品の表 GAME_U の欄 stay の f だけ、倒れた時の姿 of が見え、倒れた時の速さのまま重力で動く。当たらず、撃たない
-function stayBody(w, e, n) { const o = bodyAs(e, ...(e.stay ? [0, 0] : velOf(w, e))); const h = o.y - groundAt(o.x, o.y); o.lo = e.stay ? h : Math.min(o.lo, h); w.loose.push({ ...o, of: { ...e, hp: e.hp0 || 1 }, from: [o.x, o.y], life: n / 60 }); }
+function stayBody(w, e, n) { const o = bodyAs(e, ...(e.stands ? [0, 0] : velOf(w, e))); const h = o.y - groundAt(o.x, o.y); o.lo = e.stands ? h : Math.min(o.lo, h); w.loose.push({ ...o, of: { ...e, hp: e.hp0 || 1 }, from: [o.x, o.y], life: n / 60 }); }
 function wreckOf(w, e, vx, vy, q = {}) { const o = { ...bodyAs(e, vx, vy), art: e.art || e.type, burst: 'one', ...q, ...(e.vart && { vart: e.vart }), ...(e.pic && { type: e.type, hb: e.hb, pic: e.pic, fr: e.fr }) }; w.loose.push(o); return o; }   // 物 e が残骸になって落ちる：倒された時の速さ（m/s）のまま、重力で落ちる。語の絵 pic で描く物は、その絵とコマのまま。物理の機体は、位置が胴の中心、下の端が足もと。q：残骸の欄（lo 物の位置から、地面に着いたと見る点まで [m]。省くと箱の下の端。burst・life・heavy は上の w.loose の説明）
 function awayGone(w, e) { const v = viewOf(w), q = e.plan || e, u = GAME_U[w.game]; return !!v && offBox(v, u.px, u.away, q.x, q.y); }
 function shotGone(w, q) { if (q.box === null) return false; const v = viewOf(w); if (!v) return false; const { px, keep: K } = GAME_U[w.game];
