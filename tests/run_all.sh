@@ -161,6 +161,7 @@ need vscenes; echo "== レイノス2 の味方の銃：始めの艦の砲台・�
 need leynosdata vscenes; echo "== 撃たれる箱：原作の箱の行から作る 1 つの仕組み（試作 367。検証 339〜341 章）"; node boxes.js
 need vscenes; echo "== レイノス2 の滑る床：止まり方の倍率と、滑り止めの足（検証 364・365。設計の見直し 80）"; node l2_floor.js
 need vscenes; echo "== レイノス2：薬莢と見る物・任務 7 の火花（検証 450.4。試作 494）"; node l2_deco.js
+need vscenes; echo "== 煙と爆発は、まわりの空気の速さで流れる（検証 595。試作 634）"; node air_flow.js
 need vscenes; echo "== 場面 12 の機体を吊る敵（試作 496）"; node carry6a.js
 need vscenes; echo "== エースの落ち方・場面 9 の浮く敵・緑の艇の地雷（検証 454。試作 495）"; node round454.js
 need vscenes; echo "== 場面 8 の護衛が戻る・場面 4 の腕が流れる（検証 455。試作 497）"; node round455.js
