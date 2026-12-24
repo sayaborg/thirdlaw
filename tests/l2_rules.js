@@ -10,7 +10,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   say(got.join() === '14,7,276,184', '車の装甲：威力 233 → 小さい車 ' + got[0] + '・先頭 ' + got[1] + '、威力 3966 → ' + got[2] + '・' + got[3] + '（原作 14・7・276・184）'); }
 // 2. 爆発の点（検証 27.1）：自機の形の右の端から、点の間 br の手前 0.5 px なら当たり、0.5 px 外なら外れ（〔訂正 設計の見直し 62〕前は原作の箱の半幅 8 px からの距離で見ていた）
 { const { w, s } = mk(21); w.ghost = 0; const m = w.m, res = []; const edgeOf = up => { let e = 0; while (S.bodyHit(m, m.P, m.x + e, m.y - up * P)) e += 0.01; return e; };
-  for (const [br, dx] of [[16, 0], [16, 15.5], [16, 16.5], [8, 7.5], [8, 8.5]]) { const edge = Math.max(edgeOf(0), edgeOf(br), edgeOf(2 * br)), hp = m.hp = m.hpMax, e = { x: m.x + (dx ? edge : 0) + dx * P, y: m.y - br * P, hp: 1 }; T.l2blast(e, 1000, { len: 2, br, pt: 2 }); T.blastStep(s, w, e); res.push(m.hp < hp ? 1 : 0); }
+  for (const [br, dx] of [[16, 0], [16, 15.5], [16, 16.5], [8, 7.5], [8, 8.5]]) { const edge = Math.max(edgeOf(0), edgeOf(br), edgeOf(2 * br)), hp = m.hp = m.hpMax, e = (w.safe = null, 0) || { x: m.x + (dx ? edge : 0) + dx * P, y: m.y - br * P, hp: 1 }; T.l2blast(e, 1000, { len: 2, br, pt: 2 }); T.blastStep(s, w, e); res.push(m.hp < hp ? 1 : 0); }
   say(res.join('') === '11010', '爆発の点：間 16 で体の端から −・15.5・16.5 px ＝ ' + res.slice(0, 3).join('') + '、間 8 で 7.5・8.5 px ＝ ' + res.slice(3).join('') + '（決まり 110・10）'); }
 // 3. 逃げる本体と罰点（検証 30・32・38 章）：画面の中心から横 1000 px より遠い $060A0158 の物（緑の艇が落とす物。〔試作 327〕前は $060A0060。検証 279.2）は消えて罰点 ＋1000。任務 4 の大きい車は罰点が 6500 をこえると毎 f 1 減る
 { const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); const c = [s.camL + s.vw / 2, s.camT + s.vh / 2];
