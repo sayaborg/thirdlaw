@@ -616,6 +616,8 @@
     8: { ...QZB.pair, lim: [-40, 468] }, 9: { ...QZB.pair, face: -1, lim: [-128, 128] },
     10: { ...QZB.spray, len: 50, lim: [-40, 12], turn: [1, 2, 3, 4, 5] }, 11: { ...QZB.spray, face: -1, len: 60, lim: [-424, 256], turn: [2, 3, 4, 5, 6] },
     12: { pic: 'qzLow', wait: 180, len: 2, every: 10, rec: '06039448', right: 48, at: [[24, -2]], lim: [-128, 340], turn: [3, 4, 6, 20, 2] } };
+  // 大きいボスが終わる時（検証 578.1。プ＋実：$06034E48 → $06034E78）：背景（空・地面・木）だけが白くなり、from 段（32 段階）から step f ごとに 1 段ずつ戻る。物・弾・計器は白くならない（page.html の whiteOf）
+  const WHITE = { from: 31, step: 8 }, whiten = (s, wipe) => { s.white = { ...WHITE, at: s.f, wipe }; };   // wipe：1 段戻る拍に、場の敵を片づける（任務 4 の負けだけ。検証 579.1。プ）
   const QZDIE = { len: 240, part: 0x70, boom: 0x30, pick: 15, bx: [240, -112], by: [191, -48], sink: [1 / 16, 2] };   // sink：体が沈む [1 f に速める px／f, 最大 px／f]（横は 0。検証 84.1）   // 上の「こわれる」状態
   // QZ の動き（体＝s.qzp[0] が段を回し、芯とほかの部品は体と一緒に動く。検証 326.4。プ＋実）：前の「自機を横 1.2／0.3・縦 0.4 px／f で追う」は原作に無い動きだった。
   //  段の欄：a・v（横の速さに毎 f 足す量と上限。符号が向き）、x（速さを使わずに毎 f 位置へ足す px）、ay・vy（縦：自機の方へ足す量と上限）、len（[最小, 乱数の幅] f。数えの尽きた次の f に移る）、hold（この任務の時計までは数えが進まない）、
@@ -1131,7 +1133,7 @@
   const L2CLKR = { r9: 1, r21: 1 };
   const L2CLK = 61, l2clk = s => Math.floor((s.f - s.clk0) / L2CLK);
   // 倒された時の種類ごとの処理（倒した時の点の処理のあと。番地 → 処理）
-  const L2DIE = { r9(s) { l2talk(s, 3); }, r16(s, w, e) { if (e === s.boss5) l2talk(s, 16); }, r21(s, w, e) { l2talk(s, R21T.die[e.par & R21T.late ? 0 : 1], '人型の機体を倒した'); } };
+  const L2DIE = { r9(s) { l2talk(s, 3); }, r16(s, w, e) { whiten(s); if (e === s.boss5) l2talk(s, 16); }, r21(s, w, e) { l2talk(s, R21T.die[e.par & R21T.late ? 0 : 1], '人型の機体を倒した'); } };
   // 任務 7 の下へ引く段（$06037218・$060372CC。検証 62.2・63・64.3。プ＋実）：時計 60 の次の拍に段 1、そのあと 600 拍ごとに段 16 まで（そこで会話 4）、10 拍ごとに段 31 まで。段 32 に着く拍（時計 60 から 1＋15×600＋16×10＝9161 拍）に勝っていなければ負け（$060FB7FE＝8、やられたのと同じ道。検証 64.3 の 9160 拍と 1 拍の差は数えの始めの読み方【推定】）
   //  段 n で、自機の縦の速さに足す下向きの速さの目標は n/4 px／拍、そこへ 1/256 px／拍² で上がる（v：目標の割合、a：上がり方）。試作の物理では下向きの気流（ユーザーの決定 2026-12-17、カードで「下向きの気流」）：
   //  空気が下へ s.airV px／拍で流れ（原作の足す速さをそのまま。段 n の目標 n/4 へ 1/256 ずつ上がる）、機体を空気の速さへ引く（sim.js の w.air。線形の抗力）。
@@ -1279,6 +1281,7 @@
         c.arNow = c.role === 'big' && l2chipT(s) ? R13.big.mute : null;   // 大きい車は会話 1・2 の間 装甲 mute（上の R13.big。）。車の装甲で（自機の倍率はかからない。検証 29.2。味方の部隊と同じ。当てるのは sim.js の struck）
         if (c.role === 'lead') { const G = R13.gun, k = c.gt++ % (G.wait * 2 + G.len) - G.wait; if (k >= 0 && k < G.len && k % G.every === 0 && s.act.some(e => e.hp > 0 && e.x > c.x && Math.abs(e.y - c.y) < G.dy * PX)) ownShot(s, w, G.rec, c.x + G.at[0] * PX, c.y - G.at[1] * PX, 0); }
         if (c.role === 'big' && s.mx(c.x) >= l2ox(s, R13.big.goal, 0) && Math.abs(s.mx(c.x) - l2mid(s)[0]) >= R13.big.hide) { c.hp = 0; c.gone = 1; c.arrived = 1; s.arrived = 1; } }   // 着く（上の R13.big）。着くのは負けの道：壊れた時と同じ会話 3・同じ終わりの段（$060A96A0 → $060A9700。検証 271。実でも、着いたあと任務 4 の始めへ戻った：検証 286.1）
+      if (s.white && s.white.wipe && s.f - s.white.at === s.white.step) A.clearField(w);
       const c = s.cars && s.cars.find(q => q.role === 'big' && q.hp <= 0 && (!q.gone || q.arrived));   // 負けは大きい車だけ（上の R13）：壊れたか、先へ行ってしまった（着いた）
       const z = s.qz; if (z && z.hp > 0) { const c = s.qzp[0], live = s.qzp.filter(e => e.hp > 0); qzMove(s, w, c); qzSet(s);   // 上の QZM
         for (const e of live) if (e.qg) qzGun(s, w, e);   // 部品ごとの銃（QZG）
@@ -1288,10 +1291,10 @@
         for (const e of s.qzp.slice(1)) if (e.hp > 0 && e.qg) qzGun(s, w, e);
         if (!(B() & D.part)) { const p = s.qzp[1 + (B() & D.pick)]; if (p && p !== core && p.hp > 0) { p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); } }
         if (!(B() & D.boom)) w.m.ev.push(['boom', core.x + ((B() & D.bx[0]) + D.bx[1]) * PX, core.y - ((B() & D.by[0]) + D.by[1]) * PX]);
-        if (s.qzDie <= 0) { s.qzDone = 1; for (const e of [...s.qzp, ...s.act]) if (e.hp > 0) { e.hp = 0; e.gone = 1; w.m.ev.push(['boom', e.x, e.y]); } } }
+        if (s.qzDie <= 0) { s.qzDone = 1; whiten(s); for (const e of [...s.qzp, ...s.act]) if (e.hp > 0) { e.hp = 0; e.gone = 1; w.m.ev.push(['boom', e.x, e.y]); } } }
       for (const e of s.act.filter(e => e.hp <= 0 && e.h === 'r7' && !e.gone)) rockSplit(s, w, e);   // 落石は割れて小さい岩になる（撃たれても、自機に当たっても）
       for (const e of s.act) if (e.hp <= 0 && e.die && e.dieT == null) { e.dieT = 0; (s.dying = s.dying || []).push(e); }   // 本体が倒れるとこわれる段（上の R11.die）
-      for (const e of s.dying || []) { const D = e.die; e.dieT++; for (const [t, ks] of D.parts) if (e.dieT === t) for (const k of ks) e.parts[k].hp = 0; if (e.dieT >= D.len) { for (const p of e.parts || []) p.hp = 0; e.dieDone = 1; } }
+      for (const e of s.dying || []) { const D = e.die; e.dieT++; for (const [t, ks] of D.parts) if (e.dieT === t) for (const k of ks) e.parts[k].hp = 0; if (e.dieT >= D.len) { for (const p of e.parts || []) p.hp = 0; e.dieDone = 1; whiten(s); } }
       if (s.dying) s.dying = s.dying.filter(e => !e.dieDone);
       for (const e of s.act) if (e.hp <= 0 && !e.gone) { s.ep = Math.min(9999, s.ep + (e.pts || 0) * (s.gl || 3)); s.kg = ((s.kg || 0) + l2Kill(w, e.glw || 0)) % L2KG; if (L2DIE[e.h]) L2DIE[e.h](s, w, e); if (L2CLKR[e.h]) s.clk0 = s.f; }   // 倒したとき（$06032764。プ）：点×GL を EP（上限 9999）へ、倒した量を $002FFC01（1 バイト。上限は無く 256 で回る。検証 76.2）へ。消えただけの敵（e.gone）は数えない
       //  自機の印（$06018994 の +0 の 4）は「照準を前に固定する」切りかえ（解析 56 の 10 章）。固定していない（上下に撃ち分ける）ときに倒すと 1/4 を足す（l2Kill。K の決定 2026-12-16：原作と同じ切りかえを入れ、固定していないときだけ足す）
@@ -1303,7 +1306,7 @@
       if (s.hurtSum >= 250) { if (s.gl > 1) s.gl--; s.hurtSum = 0; }   // 傷の合計が 250 で GL を下げる（実：700 → 476 で 3 → 2、→ 231 で 2 → 1）                                                                   // 倒した敵の点（原作の EP は 点 × そのときの GL。$06032764）。壁は「130 × そのときの GL」で開く（$06038CA0。解析 15）
       s.act = s.act.filter(e => e.hp > 0); s.mine = s.mine.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
       const fail = s.lose || c && (c.arrived ? '補給部隊の大きい車が先へ行ってしまった' : '補給部隊の大きい車がやられた');   // 負け：任務の段階が置いた負け（任務 7 の時間切れ）か、大きい車
-      if (!s.result && fail) { if (c) l2talk(s, R13.big.die); s.result = 'fail'; s.lost = fail; say(s, 'MISSION FAILED　' + fail, 5); }
+      if (!s.result && fail) { if (c) { whiten(s, 1); l2talk(s, R13.big.die); } s.result = 'fail'; s.lost = fail; say(s, 'MISSION FAILED　' + fail, 5); }
       if (s.result === 'win' || s.result === 'cut') l2ending(s, w, d); },
     input(s, w, inp) { return s.hold ? Object.assign({}, inp, HOLD) : inp; },   // 段の欄 hold から先は、操縦が切れる：任務 6 の最後の演出（R22。実）と、任務 7 の成功（最後の敵が尽きて 240 f。プ $0602731A。検証 557.3）
     status(s, w) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.done).length; return '　GL-' + (s.gl || 3) + '　EP' + s.ep + '　DP' + Math.round(w.hurtSum / w.dmgJ) + (d.base ? (s.base ? '　基地の中（出した ' + s.made + '/' + d.base.made + '、残り ' + s.act.length + '）' + (s.boss5 && s.boss5.hp > 0 ? '　最後の敵 ' + Math.ceil(s.boss5.hp) + '/' + s.boss5.hp0 : '') : '　前線基地へ') : d.duel ? '　試合' + (s.foe ? '　相手 ' + Math.max(0, Math.ceil(s.foe.hp)) + '/' + d.duel[Math.min(s.round, d.duel.length - 1)] : '') : d.escort ? (s.cars ? '　補給部隊 ' + s.cars.filter(c => c.hp > 0).length + ' 台（' + s.cars.map(c => Math.max(0, Math.ceil(c.hp))).join('・') + '）' : '　補給部隊と合流せよ') : s.cut22 ? '　艦が離れていく' : s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/10000' : (s.boss5 ? '　大きい敵 ' + Math.max(0, Math.ceil(s.boss5.hp)) + '/' + s.boss5.hp0 : '　先へ進め（敵 残り ' + left + '）')); } });
