@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { dice, planted, clearField, origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, touchEn, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { aim8, dice, planted, clearField, origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, touchEn, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -241,10 +241,10 @@ const S3 = (function () {
   function missile(w, e, side) { shot(w, e.x + side * MIS3.off[0] * PX, e.y + MIS3.off[1] * PX, 0, 0, MIS3.dmg, 's3mis', { se: '27', mv: 'mis3', bl: A.VBL.A825, box: BOX9660, k: -MIS3.wait, a: side > 0 ? 64 : 192, solidFrom: MIS3.wait, life: Infinity }); }
   // 弾の動き（VM.shotMv が欄 mv で引く。画面の外で消えるのは弾の欄 box）。向き a は 256 で 1 周、0 が上・64 が右（原作の $2A）
   const SHOT3 = {
-    // 追うミサイル（レールの発射機）：値は MIS3。箱 $83:9670 の外で消える（$82:A8DD。時間では消えない）。待ったあと、自機のほうへ 1 フレームに 2/256 周ずつ曲がる（VM.aim8）。進む向きは 16 方向
+    // 追うミサイル（レールの発射機）：値は MIS3。箱 $83:9670 の外で消える（$82:A8DD。時間では消えない）。待ったあと、自機のほうへ 1 フレームに 2/256 周ずつ曲がる（A.aim8）。進む向きは 16 方向
     mis3: { step(o, s, w) { const m = w.m;
       const k = o.k++; if (k < 0) return;
-      if (k < MIS3.turn) o.a = VM.aim8(o.a, (m.x - o.x) / PX, (m.y - o.y) / PX);   // $82:BD46（向きは 32 方向）
+      if (k < MIS3.turn) o.a = A.aim8(o.a, (m.x - o.x) / PX, (m.y - o.y) / PX);   // $82:BD46（向きは 32 方向）
       if (k % MIS3.latch) return;
       const q = (o.a + 8) & 0xF0, [vx, vy] = A.e7d3(q, MIS3.v); o.vx = vx * VPF; o.vy = -vy * VPF; o.dir = q * Math.PI / 128;
        s.fx.push({ art: 's3trail', x: o.x, y: o.y, t: 0, life: 0.3, ang: Math.atan2(-o.vy, o.vx) }); } },
@@ -259,7 +259,7 @@ const S3 = (function () {
   const BALL = { step: 16, n: 6 }, ballOf = t => ({ pic: 'v3ball', fr: Math.min(BALL.n - 1, Math.floor(Math.max(0, t < BEAM.fade ? t : BEAM.off - t) / BALL.step)) * 4 + (t >> 1 & 3) });
   function launTick(w, e, laser) {
     const s = w.st, m = w.m, cx = s.X(ROOM.cx), cy = s.Y(ROOM.cy);
-    e.top = laser ? ballOf(s.room.beam ? s.room.beam.t : 0) : null; const [tx, ty] = laser ? [cx, cy] : [m.x, m.y]; e.a8 = VM.aim8(e.a8, (tx - e.x) / PX, (ty - e.y) / PX);
+    e.top = laser ? ballOf(s.room.beam ? s.room.beam.t : 0) : null; const [tx, ty] = laser ? [cx, cy] : [m.x, m.y]; e.a8 = A.aim8(e.a8, (tx - e.x) / PX, (ty - e.y) / PX);
     if (laser || --e.c >= 0) return;
     e.c = LAUN.every; const a = (e.a8 + 8) & 0xF0, [ox, oy] = A.e7d3(a, LAUN.off), [vx, vy] = A.e7d3(a, LAUN.v);   // 画面の差（y は下が正）
     shot(w, e.x + ox * PX, e.y - oy * PX, 0, 0, LAUN.dmg, 's3bolt', { se: '25', mv: 'laun', bl: A.VBL.A82B, box: VM.BOX9668, k: LAUN.hold, v0: [vx * VPF, -vy * VPF], life: Infinity, solidFrom: Infinity, guard: 'pass' });
