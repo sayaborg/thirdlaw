@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { blastAdd, scatter, crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchEn, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { clearField, blastAdd, scatter, crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchEn, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -77,11 +77,11 @@ const S2 = (function () {
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
     if (E.length > n) Object.assign(E[n], A.vKind(k));
   }
-  function spawnBoss(w) {
+  function spawnBoss(w) { A.clearField(w);   // 弾は残る（$84:A503）
     const s = w.st, b = mk('boss', BOSS_HP[0], WOUND.hb[0], { pic: 'v2boss', fr: 0, wound: 0, open: [], sx: BOSS_IN.x - s.camL, sy: BOSS_IN.y - s.camT, tx: BOSS_IN.x - s.camL, ty: BOSS_IN.y - s.camT, pts: 280 /* 直の値（$82:B0E1） */, cam: [s.camL, s.camT], aim: 'wait', lay: null, sel: 0, ang: 0, cnt: 0, row: 0, stages: BOSS_HP.slice(1) }); place(s, b);
     s.boss = b; w.enemies.push(b); b.rocks = []; CV.hold(s, 0, s.camL);   // 出た時から左へ戻れない（$84:A594）
     for (let j = 0; j < 8; j++) { const r = mk('brock', ROCK.hp, [16, 16], { ...ROCKY, kc: 1, sx: b.sx, sy: BOSS_IN.y, j, c: 0, dn: 1, gun: A.rnd(s) < 0.5 ? 1 : 0 }); r.hp = -1; b.rocks.push(r); }   // 始めは待っている（$82:B17D）。ボスが岩をつかむ段（96 f）で動き出す
-    b.pod = mk('bpod', POD.hp, MIS.box, { fell: 'vmute', rammed: 'v8', tail: 'bpod', ph: 0, c: POD.wait });
+    b.pod = mk('bpod', POD.hp, MIS.box, { fell: 'vmute', rammed: 'v8', tail: 'bpod', thru: q => q.ph === 1 /* 降りる間は当たらない */, ph: 0, c: POD.wait });
   }
   // ボスの出てくる段（検証 191。プ＋実：$84:A603〜$A646）。段はボスの欄 aim（原作の ＋28）が持つ：'wait'（$A603）は動かず、ボスと自機の横の差が near 未満になった f に、
   //  数え（＋12）を 0 にして時刻表を始め、会話 $8C9F を出して 'in'（$A62B）へ。'in' は毎 f 左へ 1 px、縦は置いた高さ ＋（乱数 & 7）。時刻表の 96 f の行が 'grab'（$A646）にして止まる。
@@ -240,23 +240,22 @@ const S2 = (function () {
   }
   // ボスの場の物（$82:AF07。検証 120 章。プ）。絵は種類 $28 のミサイルと同じタイルの色違い（試作 408）：ボスと一緒に作られ、数え wait（291）f 待つ。待ちが明けたら毎 f、
   //  ボスが自機より far（368）px 以上右なら、画面の右（横 x・縦は自機）から横 vx px／f で飛ぶ。そうでなく岩の並びが表 0（b.lay 'tbl'・b.sel 0）なら、
-  //  ボスの down（48）px 上から 1 px／f で down f 降り（横はボスに付く。降りる間は当たりの無い飾り w.deco）、そこから横 0 で飛ぶ。
+  //  ボスの down（48）px 上から 1 px／f で down f 降り（横はボスに付く。降りる間は当たらない）、そこから横 0 で飛ぶ。
   //  飛ぶ間は耐久力 hp・箱 MIS.box で敵の並びにいて、横の速さを毎 f acc 減らす（縦は動かない）。画面の横 out 未満へ出る・自機に触れる（傷 dmg。押す力は無い）・壊れる、で待ちへ戻る（数え 0）。
   const POD = { wait: 291, far: 368, x: 272, vx: -2, down: 48, acc: 0.0625, hp: 50, out: -24, dmg: 12 };
-  const podFly = (w, p, x, y, vx) => { Object.assign(p, { ph: 2, sx: x, sy: y, vx, ...A.hpOf('v', POD.hp) }); place(w.st, p); w.enemies.push(p); };
+  const podFly = (w, p, x, y, vx) => { Object.assign(p, { ph: 2, sx: x, sy: y, vx, ...A.hpOf('v', POD.hp) }); place(w.st, p); if (!w.enemies.includes(p)) w.enemies.push(p); };
   const podWait = p => { if (p.hp > 0) p.hp = -1; p.ph = 0; p.c = 0; };   // 敵の並びからは hp ≦ 0 で外れる（tick の最後）
   function pod(w, b, psx, psy) { const s = w.st, p = b.pod, P = POD;
     if (p.ph === 0) { if (p.c > 0) { p.c--; return; }
       if (b.sx - psx >= P.far) podFly(w, p, P.x, psy, P.vx);
-      else if (b.lay === 'tbl' && b.sel === 0) { Object.assign(p, { ph: 1, c: P.down, sx: b.sx, sy: b.sy - P.down }); place(s, p); w.deco.push(p); }
+      else if (b.lay === 'tbl' && b.sel === 0) { Object.assign(p, { ph: 1, c: P.down, sx: b.sx, sy: b.sy - P.down, ...A.hpOf('v', P.hp) }); place(s, p); w.enemies.push(p); }
       return; }
-    if (p.ph === 1) { p.sx = b.sx; p.sy++; place(s, p); if (--p.c <= 0) { w.deco.splice(w.deco.indexOf(p), 1); podFly(w, p, p.sx, p.sy, 0); A.seOut(w.m, '1b'); /* $82:AF5C */ } return; }
+    if (p.ph === 1) { p.sx = b.sx; p.sy++; place(s, p); if (--p.c <= 0) { podFly(w, p, p.sx, p.sy, 0); A.seOut(w.m, '1b'); /* $82:AF5C */ } return; }
     if (p.hp <= 0) return podWait(p);   // 自機の弾で壊れた（爆発は当たりの係が出す）
     p.vx -= P.acc; p.sx += p.vx - b.cd[0]; p.sy -= b.cd[1]; place(s, p);   // 飛ぶ間も地図に対して動く（$82:AF8B）
     if (ram(w, p, P.dmg) || p.sx < P.out) podWait(p);
   }
-  function win(w) { const s = w.st; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); for (const e of w.enemies) if (e.type === 'brock' || e.type === 'bpod') { e.hp = 0; w.m.ev.push(['boom', e.x, e.y]); }
-    const p = s.boss.pod; if (p.ph === 1) { w.deco.splice(w.deco.indexOf(p), 1); w.m.ev.push(['boom', p.x, p.y]); } }   // ボスが倒れたら、ボスの物（岩と場の物）も爆発して消える（$82:B0F1 → $84:9BE7 が枠の物を全部。検証 154.2。プ＋実）
+  function win(w) { const s = w.st; s.clear = true; say(s, 'MISSION COMPLETE', 1e9, '8CAE'); A.clearField(w); }   // 岩と場の物も爆発して消える（$82:B0F1。弾は残る。検証 154.2。プ＋実）
 
   function step(w, dt) {
     const s = w.st, m = w.m; s.t += dt; T.step(s, dt); dlgTick(s, 1, { clock: s.t * 60, camX: s.camL, camY: s.camT || 0 });   // 原作の場面 1 の表（画面の横 $19CC は camL と同じ座標。検証 154.3）

@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：世界の原点は始めの位置（src/stage1.js の S1MAP.at）。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { blastAdd, scatter, trail, TRAIL, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
+  const A = node ? require('./sim.js') : { clearField, blastAdd, scatter, trail, TRAIL, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
@@ -56,7 +56,7 @@ const S1B = (function () {
   // 最後の敵が出ると、画面の左の限りがその時の画面の横になり、1 f に 1 px ずつ HOLD（右の限り）まで進んで、1 画面に閉じこめる（$84:A4C7。検証 451.3。プ＋実。原作の値は 5377）。
   //  原作は画面の横 192 より左にいる自機も 1 px/f で送る。試作は、画面の左の端の壁が押す【案】
   const HOLD = 5376;
-  function spawn(w) {
+  function spawn(w) { A.clearField(w, 1);   // $84:A42D
     w.st.song = 'v_sc07';   // 曲 $0A（場面 7 の始めの曲と同じ。$82:E349。検証 401.4。プ＋実）
     const s = w.st, b = { ext: 1, type: 'boss1', ...A.vKind(0x16), ...A.hpOf('v', 1000), hb: A.pxBoxes(BODY, PX), x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
     s.boss = b; s.pod = { ext: 1, type: 'boss1pod', pass: b, hp: 1, hp0: 1, hb: A.pxBoxes(POD.box, PX), x: b.x, y: b.y - POD.mid * PX, fr: 1, art: 's1boss', vx: 0, vy: 0 }; w.enemies.push(s.pod, b);   // 本体が手前
@@ -83,7 +83,7 @@ const S1B = (function () {
       const bx = x - Q.scr[0], by = y - Q.scr[1]; if (gone && VM.outBox(VM.BOX9660, bx, by)) g.out = 1; }
     if (s.guns.some(g => g.out)) { w.enemies = w.enemies.filter(e => !(e.type === 'gun1' && e.out)); s.guns = s.guns.filter(g => !g.out); } }
   function pod(w) { const s = w.st, a = s.pod, b = s.boss; if (!a) return;
-    if (a.pass && (!b || b.ph === 2)) { a.pass = null; a.hard = 1; a.vy = POD.v * A.airK(POD.g); }
+    if (a.pass && (!b || b.ph === 2)) { a.pass = null; a.hard = 1; a.tail = 'vfire'; a.vy = POD.v * A.airK(POD.g); }
     if (a.pass) { const k = (b.t >> 2 & 63) - 32; a.x = b.x; a.y = b.y - (POD.mid - Math.abs(k)) * PX; return; }
     a.vy -= POD.g * A.airK(POD.g) ** 2; a.y += a.vy * PX;
     if (a.vy < 0 && A.solidAt(a.x, a.y - POD.low * PX)) { A.blastAdd(w, ['shed', 'v8', 'v32'], a.x, a.y, { of: a }); /* $82:ABF5〜ABFD */ w.enemies = w.enemies.filter(e => e !== a); s.pod = null; } }
