@@ -25,6 +25,11 @@ for (const [st, r, t] of [['v:7', 16, 16], ['l:7b', 32, 32], ['l2:1', 16, 16]]) 
   say(far[0][0] <= r + 1 && far[1][0] <= t + 1 && far.every(a => a[1] > 10), '自機の弾 ' + st + '：画面の端から外へ、右 ' + far[0][0].toFixed(0) + '・上 ' + far[1][0].toFixed(0) + ' px まで（原作 ' + r + '・' + t + '）'); }
 { const w = play('v:7', { enter: false }), v = S.viewOf(w), px = S.GAME_U.v.px, m = w.m; w.ghost = 1; m.wv.lv[2] = 1; m.wv.cur = 2; w.enemies = []; frame(w, { mx: 0, my: 0, fire: true }); const q = w.shots.find(o => o.own), at = (x, y) => S.shotGone(w, { ...q, x: v[0] + x * px, y: v[3] - y * px });
   say(!at(-95, 100) && at(-97, 100) && !at(351, 100) && at(353, 100) && !at(100, -63) && at(100, -65) && !at(100, 319) && at(100, 321), 'ヴァルケンのミサイル：横 −96〜352・縦 −64〜320 px の外で消える（原作の箱 $83:867B）'); }
+{ // 重力で落ちる弾は 1/airK 倍の間飛ぶので、枠を airK だけふさぐ。出せる数の割合が原作と同じになる（試作 646）。6a の番人は 16 f に 1 つ、番人の 32 px 上から出し、銃口の光は無い（$66F0・$6736）
+  const w = play('l:6a', { enter: false }), s = w.st, b = s.boss, seen = new Set(); w.ghost = 1; let shot = 0, live = 0, up = 0, lit = 0;
+  for (let f = 0; f < 700; f++) { w.enemies = [b]; require('./world.js').put(w, b.x - 110 * S.GAME_U.l.px, w.m.y); w.shots = w.shots.filter(q => q.art === 'lball'); lit += w.loose.filter(o => o.pic === 'lmuzb').length; frame(w, {});
+    if (f < 400) continue; if (b.t % 16 === 1) shot++; for (const q of w.shots) if (q.art === 'lball' && !seen.has(q)) { seen.add(q); up = Math.max(up, Math.abs((q.y - b.y) / S.GAME_U.l.px)); } }
+  live = seen.size; say(shot > 15 && live >= shot - 1 && up < 38 && !lit, '6a の番人の山なりの弾：300 f に ' + shot + ' 回出し、残って飛んだ ' + live + '、出る所 ' + up.toFixed(0) + ' px 上、銃口の光 ' + lit); }
 { // レイノスの散弾は、空いている枠の数だけ出る（検証 427.2。試作 466）。空きが無ければ撃たず、弾も減らない【案】（原作は減る）
   const out = [0, 1, 2, 3].map(room => { const w = play('l:2', { enter: false }), m = w.m; w.ghost = 1; m.wv = S.leynosArms([3]); for (let i = 0; i < 60; i++) { w.enemies = []; w.shots = []; frame(w, { aimX: m.x + 50, aimY: m.y + 2 }); } const n0 = m.wv.n[3]; for (let i = 0; i < 10 - room; i++) put(w, m.x, m.y + 3, { own: 1, nohit: 1, fill: 1 }); S.step(w, { aimX: m.x + 50, aimY: m.y + 2, fire: true }, 1 / 240); return [w.shots.filter(q => q.own && !q.fill).length, n0 - m.wv.n[3]]; });
   say(out.join(' ') === '0,0 1,1 2,1 3,1', 'レイノスの散弾：枠の空き 0〜3 個で、出た数と減った弾 ' + out.map(q => q.join('・')).join('、')); }

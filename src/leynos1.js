@@ -140,7 +140,7 @@ const L1 = (function () {
   // 1 面目：敵の機体（$C1CA）・飛ぶ敵（$C69A）・右から来る味方（$AC04。画面の横 336、縦 128）・左から来る味方・脚で歩く敵（$C646）・運ぶ機体（$C4FC）・もう一度、左から来る味方
   const LOT = [[1, 'suit'], [2, 'fly'], [4, lotAlly('allyR', 'lyally')], [8, ALLYD], [16, 'walk'], [32, 'carry'], [64, ALLYD]];
   // 重力で落ちる弾（原作 $6FE4・$6E80 など）：原作の速さ（px／フレーム、上が正）を、今の重力で同じ形の放物線になるように直して撃つ
-  function lob(w, x, y, vx, vy, dmg, bl, art = 'lgl') { const k = A.airK(); A.foeShot(w, x, y, vx * k, vy * k, dmg, { life: 12, grav: 1, bl, art, se: '04', lit: 'lmuzb' }); }   // 音 04：山なりの弾を出す処理 $E300・$E908・$6768 がどれも頼む（プ。試作 454）。bl：当たったあとの爆発（sim.js の BLASTS。検証 323.1）
+  function lob(w, x, y, vx, vy, dmg, bl, art = 'lgl', lit = 'lmuzb') { const k = A.airK(); A.foeShot(w, x, y, vx * k, vy * k, dmg, { life: 12, grav: 1, bl, art, se: '04', lit }); }   // 音 04：山なりの弾を出す処理 $E300・$E908・$6768 がどれも頼む（プ。試作 454）。lit：銃口の光（呼ぶのは $E300・$E908 だけ。$6768 は無い。プ＋実）。bl：当たったあとの爆発（sim.js の BLASTS。検証 323.1）
   // 通信の文。id（原作の文の番地、または番地の並び。解析 16・18・19）を渡すと、原作の絵の版では原作の文（LYTEXT。tools/build.py が入れる）を出す。無い版と試験では、こちらで書いた短い文 t を出す
   //  頁の送り方（【案】時間で送る）と制御の印（〔…〕）を取り除く決まりは、会話の係 src/talk.js にある
   const say = (s, t, sec, id) => T.say(s, 'l', t, sec, id), sayStep = T.step;   // 会話の係（src/talk.js）。頁の時間は 3 作品で同じ決まり
