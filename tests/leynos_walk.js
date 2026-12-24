@@ -14,5 +14,5 @@ run('歩く 6 秒', t => ({ mx: t > 2 ? 1 : 0, walk: true }), 8);
 run('歩いて止まる', t => ({ mx: t > 2 && t < 5 ? 1 : 0, walk: true }), 8);
 run('歩いて戻る', t => ({ mx: t > 2 && t < 5 ? 1 : t > 5 && t < 8 ? -1 : 0, walk: true }), 10);
 let ph = 0; run('その場で跳ぶ', t => { const j = t > 2 && t < 2.5; const o = { jump: j, jumpPressed: j && ph === 0 }; if (j) ph = 1; return o; }, 7);
-let seed = 12345; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; let cur = {}, pj = false;
+const luck = { seed: 12345 }, rnd = () => S.rnd(luck); let cur = {}, pj = false;
 run('乱れた入力 120 秒', (t) => { if (Math.floor(t * 240) % 120 === 0) cur = { mx: [-1, 0, 1][Math.floor(rnd() * 3)], walk: true, jump: rnd() < 0.2, crouch: rnd() < 0.1 }; const o = Object.assign({}, cur, { jumpPressed: cur.jump && !pj }); pj = cur.jump; return o; }, 122);
