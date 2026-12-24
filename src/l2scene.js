@@ -1312,8 +1312,8 @@
   // 人が選んで乗れる機体（段階 6-3。行の形は vscene.js の mechs）：任務 3 の試合の相手 5 機。値の組は足の段の行 HUM、耐久力は試合の表、絵は L2ART
   R12.forEach((q, i) => { V.kit.mechs['l2d' + (i + 1)] = { game: 'l2', name: '任務 3 の相手 ' + (i + 1) + ' 人目', pset: HUM[q.hum].pset, hp: L2DEF[23].duel[i], pic: 'vx_l2_3_' + L2ART[23][i] }; });
   // 床の材質（検証 364・365）：L2STOP は、原作で足を離した時の減速が、ふつうの床の何倍か [床（材質 6 など）, 足場（材質 5）]。
-  //  ふつうの床で止まる時、機体は摩擦の限界の半分ほどしか使わない（0.57 G ／ 1.2 G）。だから減速を q 倍にする床の滑りやすさは q/2（等倍の床は 1 のまま）。
+  //  車輪で止まる時は摩擦の限界の近くまで使うので、原作の倍率がそのまま床の滑りやすさ grip になる（測ると 0.58・0.29 倍。tests/l2_floor.js）
   //  原作の歩きの最高速とダッシュの速まり方の倍率は、別の数としては持たない（滑る床で足が押せる力が減る分だけ、物理で遅くなる）
-  const L2STOP = { 3: [1 / 2, 1 / 4] }, l2grip = n => (L2STOP[n - 20] || [1, 1 / 2]).map(q => q < 1 ? q / 2 : 1);
+  const L2STOP = { 3: [1 / 2, 1 / 4] }, l2grip = n => L2STOP[n - 20] || [1, 1 / 2];
   for (let n = 21; n <= 27; n++) SCN[n] = Object.assign(l2(n), { game: 'l2', id: 'l2:' + (n - 20), hurt: l2hurt, harm: l2harm, sight: s => e => !l2out(s, e), arm: l2armOf, cam: l2cam, grip: l2grip(n) });   // 面の名前は「l2:任務」。受ける傷の倍率は L2HURT、的の装甲は l2armOf、カメラは l2cam
 })();
