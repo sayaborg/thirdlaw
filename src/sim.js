@@ -73,7 +73,10 @@ function pxLen(o, px) { const r = {}; for (const k in o) r[k] = !BODY[k] ? o[k] 
 function suitOverrides() { return Object.assign(pxLen({ thigh: 14.21, shin: 10, ankle: 4, legMax: 23.67, lAir: 27.4, hip: [SUIT_HIPX, -13], hStand: 19, hMove: 17.67, hCrouch: 15, hRollB: 14.33, hMin: 12.33,
   toe: 14.5, heel: 12.5, box: [-12.67, -14, 12.67, 12.67] }, PXM), { knee: -1, hLift: BASE.hLift * 0.864 }); }
 // 種類 10 と同じ形で、全高だけが違う機体：立ち絵の全高 tall px・1 px の長さ px に、寸法をまとめて伸び縮みさせる（質量・腕の力などの、寸法でない値はそのまま）
-const suitSized = (tall, px) => () => { const q = { ...cloneP(BASE), ...suitOverrides() }, k = tall * px / (q.hStand - q.hip[1] + q.head), o = { artPx: px }; for (const n in BODY) o[n] = Array.isArray(q[n]) ? q[n].map(v => v * k) : q[n] * k; return o; };
+const sized = (base, tall, px) => { const q = { ...cloneP(BASE), ...base }, k = tall * px / (q.hStand - q.hip[1] + q.head), o = { artPx: px }; for (const n in BODY) o[n] = Array.isArray(q[n]) ? q[n].map(v => v * k) : q[n] * k; return [o, k]; };
+const suitSized = (tall, px) => () => sized(suitOverrides(), tall, px)[0];
+// ヴァルケンの、全高の違う機体：寸法 k 倍、重さは体積と同じ k の 3 乗倍、回りの半径は k 倍、動きの値は下の alike で同じ形の動きになるように【案】。base：もとの形（種類 10 か、膝が前の自機）
+const vSized = (tall, base) => () => { const [o, k] = sized(base(), tall, PXM); return Object.assign(o, alike(k), { M: B.M * k ** 3, mFoot: B.mFoot * k ** 3, gyr: B.gyr * k }); };
 // 盾持ち（種類 1A）：逆関節。寸法は調整画面で決めた関節から：股関節 (8.5,11.5)、膝 (2.5,20.5)、足首 (12.5,28)、足裏 31.5、かかと 4.5、つま先 31。重心→股関節 (-8.5,-18.5) px（原作の絵の配置）。跳ぶ力は VK_JUMP
 function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5, legMax: 23, lAir: 26.23, hip: [-8.5, -18.5], hStand: 20, hMove: 18.67, hCrouch: 16, hRollB: 15.33, hMin: 13.33, hLift: 24, knee: -1,
   toe: 18.5, heel: 8, box: [-16, -16, 16, 16] }, PXM); }
@@ -111,23 +114,26 @@ let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面�
 //  レイノス2 94.4・183.1 px ＝ 15.1・29.3 m（1 px ＝ 0.16 m。検証 328.2）。敵と味方は原作の跳ぶ速さから（VK_JUMP・LY_JUMP）。どれも tools/fit_jump.js で求める
 // 歩きの最高速は、どの組も原作の px／フレーム × 1 px の長さ（walk）。ヴァルケンの自機は 1.125 px／フレーム（表 $83:83C4）＝ 9.45 m/s（2026-12-16 案 C）
 // ヴァルケンの敵の跳ぶ力：[原作の跳ぶ速さ（px／フレーム。値の組の ＋16。検証 115.1。プ＋実）, 試作の跳ぶ力]。LY_JUMP と同じ形（求め方も同じ tools/fit_jump.js）
-const VK_JUMP = { suit: [4.10, 12.2], walker: [4.10, 7.4], s3walk: [3.10, 7.1], v102: [2.10, 3.3], v88: [3.5, 8.9], v110: [3.5, 8.9] };
+//  2 つ目が [跳ぶ力, 溜めの深さ m] の行は、同じ体の機体と同じ力で、浅く沈んで跳ぶ（v102 は v54 と同じ体で、跳ぶ速さが半分。力を弱めると、蹴り終わるまでが 50 f と長い。原作は押した f に浮く）
+const VK_JUMP = { suit: [4.10, 12.2], walker: [4.10, 7.4], s3walk: [3.10, 12.8], v18: [4.10, 9.9], v50: [4.10, 6.8], v54: [4.10, 9.9], v102: [2.10, [9.9, 0.082]], v104: [4.10, 5.9], v88: [3.5, 8.9], v110: [3.5, 8.9] };
 // レイノス2 の歩く敵（R1・別種・強い機体）：[いちばん速い初速 px/f（検証 236.2・431.1。プ＋実）, 跳ぶ力]。低い跳びは、操縦が高さを渡す（step の入力 rise）
 const L2_JUMP = { l2r1: [6, 25.1] };
 // ヴァルケンの人型の敵の歩き（原作の種類の番号。px／フレーム。ROM の型の表の ＋14 の語 ÷256。解析の検証 9 章）：12（場面 10。組 $83:A0C5。耐久力が半分より下で歩くときだけ使う。検証 12.2）・30 中ボス・32・36・38（場面 7。表 $83:A093）、66・68・6C（場面 12・13。表 $83:C342・$83:C3B2・$83:C1E9）。
 //  4 つの数は [平らな所, 坂を上る時：ゆるい坂 1/2, 45 度, 急な坂 2]（組の ＋0E〜＋14 の語 ÷256。`$82:A20D` が、坂を上る向きの時だけ坂の段で選ぶ。下りは平らな所と同じ。検証 113.3、設計の見直し 128）。数 1 つなら坂でも同じ
 const VK_WALK = { 0x10: [0.5, 0.4375, 0.375, 0.3125], 0x1A: [0.375, 0.3125, 0.25, 0.25], 0x52: [0.75, 0.625, 0.5, 0.375], 0x12: [1.125, 1, 0.375, 0.1875], 0x30: [0.625, 1, 0.875, 0.875], 0x32: [0.375, 0.375, 0.375, 0.375],
-  0x36: [0.75, 0.375, 0.1875, 0.1875], 0x38: [0.625, 0.5, 0.4375, 0.375], 0x66: [1.1875, 0.375, 0.1875, 0.1875], 0x68: [1.5, 1.375, 1.1875, 1.1875], 0x6C: [1.0625, 1.125, 0.5, 0.375], 0x58: [1.75, 0.625, 0.5, 0.375], 0x6E: [1.75, 0.4375, 0.375, 0.3125] };   // 鍵は原作の種類の番号を 16 進で書く（文書と同じ見た目。値の組の名前は 10 進のまま：v50 ＝ 0x32。検証 114 の案）
+  0x36: [0.75, 0.375, 0.1875, 0.1875], 0x66: [1.1875, 0.375, 0.1875, 0.1875], 0x68: [1.5, 1.375, 1.1875, 1.1875], 0x58: [1.75, 0.625, 0.5, 0.375], 0x6E: [1.75, 0.4375, 0.375, 0.3125] };   // 鍵は原作の種類の番号を 16 進で書く（文書と同じ見た目。値の組の名前は 10 進のまま：v50 ＝ 0x32。検証 114 の案）
+//  VK_TALL：種類 10 と大きさの違う機体の全高（絵の px。足の裏から頭の上まで。romtools/valken_suits.py・検証 558.1。実）。52 のほかは膝が前なので、形は自機と同じ
+const VK_TALL = { 0x12: 31, 0x36: 31, 0x66: 31, 0x32: 45, 0x68: 52, 0x52: 26 };
 const NAMED = [0x10, 0x1A, 0x52];   // 名前のある行（suit・walker・s3walk）を持つ種類
 const PDEF = {
   valken: { walk: [[1.125, 0.875, 0.75, 0.5], PXM], jump: [10.5, 0.235] },                                           // ASS-117A ヴァルケン（自機）：基準の値。歩きは原作の 1.125 px／フレーム
   suit: { from: 'valken', o: suitOverrides, walk: [VK_WALK[0x10], PXM], jump: VK_JUMP.suit[1] },             // 人型の敵メカ（原作の種類 10）
   walker: { from: 'valken', o: walkerOverrides, walk: [VK_WALK[0x1A], PXM], jump: VK_JUMP.walker[1] },       // 盾持ち（種類 1A）
-  s3walk: { from: 'suit', walk: [VK_WALK[0x52], PXM], jump: VK_JUMP.s3walk[1] },          // ステージ3 の脚の多い敵（種類 52。解析 81）：歩きは原作の 0.75 px／フレーム。体は種類 10 の機体と同じ【案】
+  s3walk: { from: 'suit', o: vSized(VK_TALL[0x52], suitOverrides), walk: [VK_WALK[0x52], PXM], jump: VK_JUMP.s3walk[1] },          // ステージ3 の脚の多い敵（種類 52。解析 81）：歩きは原作の 0.75 px／フレーム。体は種類 10 と同じ形を、絵の高さに合わせる【案】
   leynos: { from: 'valken', o: leynosOverrides, walk: [1.125, LY_PX], jump: [13.0, 0.263], zg: [0xD55 / 65536, LY_PX] },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
   l2: { from: 'valken', o: l2Overrides, walk: [1.75, L2_PX], jump: L2BODY[1][4] },                   // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。寸法は上の l2Overrides
 };
-for (const k in VK_WALK) if (!NAMED.includes(+k)) PDEF['v' + k] = { from: 'suit', walk: [VK_WALK[k], PXM], jump: (VK_JUMP['v' + k] || VK_JUMP.suit)[1] };   // 場面 10 の種類 12 はふだん横に歩かず（考える処理 $84:9A7A が横を押さない）、耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実。検証 12 章・12.2）
+for (const k in VK_WALK) if (!NAMED.includes(+k)) PDEF['v' + k] = { ...(VK_TALL[k] ? { from: 'valken', o: vSized(VK_TALL[k], () => ({})) } : { from: 'suit' }), walk: [VK_WALK[k], PXM], jump: (VK_JUMP['v' + k] || VK_JUMP.suit)[1] };   // 場面 10 の種類 12 はふだん横に歩かず（考える処理 $84:9A7A が横を押さない）、耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実。検証 12 章・12.2）
 for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1] };   // レイノスの敵と味方
 // 浮く機体（段階 4）：体と脚と噴射は、もとの組のまま【案】。噴射は尽きない（敵と味方の機体はどれも。stepSuit）
 PDEF.lyfloat = { from: 'lysuit', acc: [0x680 / 65536, 0, LY_PX] };   // 浮いて撃つ敵（原作 $A93C・$2EFE。値の組は原作の表に無いので、敵の機体 lysuit の体）
@@ -143,7 +149,7 @@ PDEF.lyflyally = { from: 'lyally', acc: [0xB00 / 65536, 0.25, LY_PX] };   // 飛
 //  48（$30 場面 7 の中ボス。検証 115.2・431.2）：宙でいつも効く持ち上げ 0x0800 と、跳ぶを押す間の噴射 0x2800（vscene.js の LIFT30 がしぼりで分ける）。重さ 0x2600 を引いた残りを、原作の重さとの比で
 //   体（試作 600。絵 romtools/valken_boss7.py・箱 $83:A4EA。プ＋実）：ふつうの機体の 2 倍ほどの大型機。物の位置（重心に置く）が足もとから 64 px 上なので、種類 10 の形を 2 倍にし、胴は原作の撃たれる箱（±48・±32 px）、頭の上の端は絵の 55 px 上。
 //    しゃがむ深さは、始めの体の低さ 15 px（表 $83:A530 の縦 ＋5 → −10）。重さと足は体積の比の 8 倍、回りの半径は 2 倍【案】
-const big30 = () => { const k = 2, o = suitSized(k * 48.5, PXM)(), px = pxLen({ box: [-48, -32, 48, 32], head: 55 }, PXM); return Object.assign(o, px, { hCrouch: o.hStand - 15 * PXM, hMin: o.hStand - 17 * PXM, M: B.M * k ** 3, mFoot: B.mFoot * k ** 3, gyr: B.gyr * k }); };   // 48.5：種類 10 の全高（足の裏から腰 19 ＋ 腰から重心 13 ＋ 頭 16.5 px）
+const big30 = () => { const o = vSized(2 * 48.5, suitOverrides)(), px = pxLen({ box: [-48, -32, 48, 32], head: 55 }, PXM); return Object.assign(o, px, { hCrouch: o.hStand - 15 * PXM, hMin: o.hStand - 17 * PXM }); };   // 48.5：種類 10 の全高（足の裏から腰 19 ＋ 腰から重心 13 ＋ 頭 16.5 px）
 Object.assign(PDEF.v48, { o: big30, acc: [null, (0x0800 + 0x2800 - 0x2600) / 65536, PXM, 0x2600 / 65536] });
 // 110（$6E 場面 14 の相手。組 $83:C736）：突進 $82:DA2D の速さの上限 7.5 px／f（$84:C809。解析 34）は車輪で出す
 PDEF.v110.dash = [7.5, PXM];
@@ -187,9 +193,13 @@ function thrustFromAcc(r, acc, both) { const a2 = acc[3] ? G0 / (acc[3] * acc[2]
 // 無重力で押す加速 a [m/s²] と、それを出せる背中と肩の噴射口の推力
 function zgThrust(r, a) { r.zgA = a; const F = r.M * a; r.tBack = F / Math.cos(Math.PI - r.bpHalf); r.tSho = F; }
 const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直す。機体は newWorld(組) で複製を持つ）
+// 大きさだけが k 倍の機体が、同じ重力で同じ形の動きをする値（相似）：長さは k 倍、時間は √(長さ ÷ 重力) なので √k 倍。重力で変わる値（表 BY_G：重力の p 乗）は k の（a − p）乗になる。a は値の長さの次数（表 LEN。無い物は 0）
+//  STEP：脚の決まりの長さ [m]（k 倍）
+const LEN = { aWalk: 1, vWin: 1, hRiseV: 1, vTrip: 1, vGive: 1, leanK: -1 }, STEP = ['jPrep', 'hDip', 'hDipB', 'jMargin', 'hDrop', 'gProbe', 'floorGone', 'footReset', 'nearPad', 'stepMax', 'stepReach', 'footUp', 'swingLift', 'landTol', 'rollHalf'];
+function alike(k) { const o = {}, put = (n, p) => { const u = k ** p, v = BASE[n]; o[n] = Array.isArray(v) ? v.map(q => q * u) : v * u; }; for (const p in BY_G) for (const n of BY_G[p]) put(n, (LEN[n] || 0) - p); for (const n of STEP) put(n, 1); return o; }
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o()); if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = r.hStand - r.hCrouch; r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
+    if (d.o) Object.assign(r, d.o()); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = r.hStand - r.hCrouch; r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
     r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r, d.low); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
@@ -578,6 +588,16 @@ function bodyHit(mm, PS, x, y) { return trunkHit(mm, PS, x, y) || !!legHit(mm, P
 function strike(mm, x, y, jx, jy) { const L = trunkHit(mm, mm.P, x, y) ? null : legHit(mm, mm.P, x, y); if (!L) { impulse(mm, x, y, jx, jy); return; }
   const [f, h, k] = L, u = f.st === 'SW' ? 1 : k; impulse(mm, h[0], h[1], u * jx, u * jy);   // 運んでいる途中の足は動きが決まっていて受けられないので、全部を股関節へ
   if (f.st === 'AIR' && mm.P.mFoot) { f.pvx += (1 - u) * jx / mm.P.mFoot; f.pvy += (1 - u) * jy / mm.P.mFoot; } }
+// 車（脚の無い、地面を走る物。物の欄 car に表 VCAR の行。試作 603）：重さのある 1 つの点として、位置から h px 下で地面に乗る。地面にいる間だけ、床の摩擦 μ×重さ までの力で、走る速さ walk（平らと坂。機体の VK_WALK と同じ並び）× mx へ寄せる。浮いている間は落ちるだけ。前の half px が壁なら止まる
+//  VCAR：tank 場面 7 の種類 38（組 $83:A21B）、jeep 場面 12 の種類 6C（組 $83:C1E9）。h は物の ＋10、half は撃たれる箱、walk は組の ＋0E〜（プ＋実）。M 重さ kg【案】
+const VCAR = { tank: { h: 16, half: 32, walk: [0.625, 0.5, 0.4375, 0.375], M: 30000 }, jeep: { h: 8, half: 12, walk: [1.0625, 1.125, 0.5, 0.375], M: 1500 } };
+const carHalt = e => e.x + e.vx * Math.abs(e.vx) / (2 * B.mu[0] * G);   // 今からブレーキをかけて止まれる所
+function carStep(e, mx, dt) { const C = e.car, h = C.h * PXM, d = 4 * PXM, at = x => groundAt(x, e.y), on = e.y - h <= at(e.x) + PXM / 2;
+  if (on) { const a = at(e.x - d), b = at(e.x + d), up = a > -1e8 && b > -1e8 ? sgn(mx) * (b - a) / (2 * d) : 0, v = mx * pxf(C.walk[0], PXM) * upRate({ upK: C.walk.map(u => u / C.walk[0]) }, up), f = B.mu[0] * G * dt; e.vx += clamp(v - e.vx, -f, f); }
+  e.vy = on && e.vy <= 0 ? 0 : e.vy - G * dt; const nx = e.x + e.vx * dt; if (e.vx && solidAt(nx + Math.sign(e.vx) * C.half * PXM, e.y)) e.vx = 0; else e.x = nx;
+  e.y += e.vy * dt; const g = at(e.x); if (g > -1e8 && (e.y - h < g || on && e.vy <= 0 && e.y - h < g + d)) { e.y = g + h; e.vy = 0; } }   // 坂を下る間も地面から離れない（4 px までの段）
+// 弾と拳が、当たった物を押す：機体は当たった所で受け（strike）、車は重さの中心で受ける
+function shove(en, x, y, jx, jy) { if (en.w) strike(en.w.m, x, y, jx, jy); else { en.vx += jx / en.car.M; en.vy += jy / en.car.M; } }
 // 胴体の箱（頭まで）の、世界での外接の箱 [x0, y0, x1, y1]
 function bodyBox(mm, PS) { const c = Math.cos(mm.th), s = Math.sin(mm.th), b = PS.box, top = Math.max(b[3], PS.head);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -707,7 +727,7 @@ const LYBL = { r: 0, beat: 8, n: 4, every: 16, one: 1, all: 1, g: 0x1587 / 65536
 const VDIE = { r: 0, beat: 1, n: 36, every: 0, px: PXM, d: () => ({ wd: 0 }) };
 //  se：その爆発の音の番号（作品ごとの原作の番号。無ければ作品の爆発の音。検証 401.3。プ）
 const BLAST = { s: { ...L2BL, r: 16, n: 23, art: 'l2ring', se: '05' }, b: { ...L2BL, r: 24, n: 35, art: 'l2ring3', se: '07' }, ms: { r: 48, beat: 2, n: 31, every: 2, box: 1, art: 'vcloud', px: PXM, d: () => ({ wd: 2 }) },
-  one: VDIE, v8: { ...VDIE, art: 'vcloud', se: '69' }, v1: { ...VDIE, se: '69' }, v29: { ...VDIE, se: '29' }, v36: { ...VDIE, se: '36' }, v53: { ...VDIE, se: '53' }, vmute: { ...VDIE, se: '' }, v8shed: { ...VDIE, n: 1, drop: [1, 'v8chip'] }, vdrift: { ...VDIE, se: '', ride: 1 }, vhit: { ...VDIE, n: 16, art: 'vhit', se: '7e' }, vspark: { ...VDIE, n: 16, art: 'vhit', se: '' }, vglint: { ...VDIE, n: 10, art: 'vglint', se: '' }, v6pil: { ...VDIE, art: 'v6pillar', se: '39' }, vfly: { ...VDIE, se: '', g: 0x2600 / 65536 }, l2b: { ...VDIE, se: '08' }, ly16: LYBL, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] },
+  one: VDIE, l2self: { ...VDIE, se: '70' }, v8: { ...VDIE, art: 'vcloud', se: '69' }, v1: { ...VDIE, se: '69' }, v29: { ...VDIE, se: '29' }, v36: { ...VDIE, se: '36' }, v53: { ...VDIE, se: '53' }, vmute: { ...VDIE, se: '' }, v8shed: { ...VDIE, n: 1, drop: [1, 'v8chip'] }, vdrift: { ...VDIE, se: '', ride: 1 }, vhit: { ...VDIE, n: 16, art: 'vhit', se: '7e' }, vspark: { ...VDIE, n: 16, art: 'vhit', se: '' }, vglint: { ...VDIE, n: 10, art: 'vglint', se: '' }, v6pil: { ...VDIE, art: 'v6pillar', se: '39' }, vfly: { ...VDIE, se: '', g: 0x2600 / 65536 }, l2b: { ...VDIE, se: '08' }, ly16: LYBL, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] },
   lplume: { ...VDIE, n: 56, px: LY_PX, ax: -0.25, art: 'lplume' } };
 //  組：[行, 横のずれ, 縦のずれ, 横の速さ, 縦の速さ, 遅れ f, 散らばる幅 横, 縦]（px・px／f。上が＋。横のずれは飛んで来た向きが＋。散らばる幅：ずれに 0〜幅 の乱数を足す）の並び
 //   l2die：強い相手と味方が倒れたあと、その場で 180 f のあいだ 16 f ごとに 1 つ（$06034EFC。検証 402.1。プ、r2 は実も）。run10：場面 10 の走る物が燃え尽きるまで 8 f ごとに 12 個（表 $83:B849。検証 402.2。プ＋実）
@@ -717,7 +737,7 @@ const BLAST = { s: { ...L2BL, r: 16, n: 23, art: 'l2ring', se: '05' }, b: { ...L
 //   v32：砲台・隔壁・足場など、ヴァルケンの据えつけの物（$84:9466。検証 518.2。プ＋実）：32 f のあいだ、±32 px の中に 2 f に 1 つずつ 16 個。vspray：その並びを n 個（音は 2 個に 1 回）
 const vfour = x => [['v1', x, 0, 0, 0], ...[[1.5, 3.988], [-0.738, 3.875], [3.141, 1.047], [-1.5, 1.063]].map(q => ['vfly', x, 0, ...q])];
 const vspray = n => [...Array(n)].map((_, i) => [i % 2 ? 'vmute' : 'v53', -32, -32, 0, 0, 2 * i, 64, 64]);
-const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]], BLASTS = { lydown: [0, 8, 24, 40, 56].flatMap(t => LY3.map(q => [...q, t])), l2down: Array.from({ length: 13 }, (_, k) => ['one', -7, -5, 0, 0, 12 * k, 14, 10]), ly1: [['ly16', 0, 0, 0, 1.5]], lyw1: [['ly8', 0, 0, 0, 1.5]], l2big: [[0, 0], [-6, 5], [3, 6], [6, -3], [-5, -4]].map(q => ['l2b', ...q, 0, 0]), l2die: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => ['one', -16, 0, 0, 0, 16 * i, 32, 32]), run10: [...Array(12)].map((_, i) => ['one', 80, -95, 0, 0, 8 * (i + 1), 256, 128]), lygl: [0, 1, 2].map(i => ['ly8', 16 * i, 0, 0, 1.5, i]),
+const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]], BLASTS = { lydown: LY3, l2down: [['l2self', -7, -5, 0, 0, 0, 14, 10]], ly1: [['ly16', 0, 0, 0, 1.5]], lyw1: [['ly8', 0, 0, 0, 1.5]], l2big: [[0, 0], [-6, 5], [3, 6], [6, -3], [-5, -4]].map(q => ['l2b', ...q, 0, 0]), l2die: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => ['one', -16, 0, 0, 0, 16 * i, 32, 32]), run10: [...Array(12)].map((_, i) => ['one', 80, -95, 0, 0, 8 * (i + 1), 256, 128]), lygl: [0, 1, 2].map(i => ['ly8', 16 * i, 0, 0, 1.5, i]),
   v17core: [...[...Array(9)].map((_, i) => ['v8', 0, 0, 0, 0, 8 * i]), ...vspray(60)], v32: vspray(16), v4: vfour(0), v34: [...vfour(0), ...vfour(16)] /* 場面 7 の飛ぶ機体の残骸が地形に着いた時（$82:B86E・B879） */, v8x6: [0, 1, 2, 3, 4, 5].map(i => ['v8', -32, -32, 0, 0, 4 * i, 64, 64]), v8gun: ['v8', ...Array(8).fill('vmute')].map((q, i) => [q, 0, 0, 0, 0, 8 * i]),
   vburn: w => [...Array(10)].flatMap((_, i, __, [a, b] = scatter(w)) => [['vmute', 0, 0, (a - 0.5) * 8, 0, 16 * i], ['v8shed', 0, 0, 0, 0, 16 * i], ...(!i || b < 0.5 ? [['v8', 0, 0, 0, 0, 16 * i]] : [])]), v17burn: [...Array(320)].map((_, i) => ['vmute', 128, -303, 0, 0, i, 128, 256]),
   plume: w => { const r = rnd(w) * 32; return [['lplume', 16 + rnd(w) * 32, -r, -2.5, (16 - r) / 4]]; },
@@ -846,9 +866,9 @@ const L2K = 18 / 26;
 //   vhit：小さい爆発と音 7E（$84:960A、絵の並び $83:8AAE）、vspark：同じ絵で音なし（$84:9604）、vglint：小さい光（$84:9659、$83:8AC0）、vmute：爆発 1 つ（$84:958A）、vdrift：弾の速さで動く爆発（$84:95A1）、v4：1 つと飛び散る 4 つ（$84:933F）
 const VBL = { A7F1: ['v4', 'v4', 'v4'], A7FF: ['vhit', 'vhit', 'vglint'], A825: ['vmute', 'vmute', 'vhit'], A82B: ['vmute', '', 'vhit'], A831: ['vdrift', '', 'vdrift'], A837: [['vmute', 'v11chip'], '', 'vdrift'] };
 const GAME_U = {
-  v: { g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [71, 223], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', down: { at: 67, blast: ['shed', 'v8'], gone: 67 }, roll: '2d', score: 1 },
-  l: { g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', down: { at: 0, blast: 'lydown', gone: Infinity }, warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [37, 182], hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' },
-  l2: { g0: 3 / 16, down: { at: 0, blast: 'l2down', gone: 144 }, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one', chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+  v: { g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [71, 223], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', down: { at: [67], blast: ['shed', 'v8'], gone: 67, fade: { white: 1, at: 68, n: 64 } }, roll: '2d', score: 1 },
+  l: { g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', down: { at: [0, 8, 24, 40, 56], blast: 'lydown', gone: Infinity }, warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [37, 182], hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' },
+  l2: { g0: 3 / 16, down: { at: Array.from({ length: 13 }, (_, k) => 12 * k), blast: 'l2down', gone: 50, fade: { at: 50, n: 160 } }, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one', chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
 // 欄 se：撃つ音（原作の音の番号）。出すと出来事 ['se', 番号] が 1 つ出る。渡さなければ作品のふつうの弾の音（GAME_U の欄 se。レイノスの 01：弾を作る $E838・$E87E が必ず頼む。検証 417.3。プ＋実）、null は音の無い弾
@@ -940,9 +960,9 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
 const shotAng = (w, s) => s.artAng !== undefined ? s.artAng : s.pm && s.h !== undefined ? s.h : Math.atan2(s.vy, s.vx - (w.refVx || 0));
 // 足もとの煙を 1 つ（作品の欄 foot。無い作品は出さない）。y：足の裏
 function footPuff(w, n, x, y) { const R = TRAIL[GAME_U[w.game].foot]; if (R) trail(w, R, n, x, y + R.r * GAME_U[w.game].px); }
-// 自機がやられたあとの壊れ方（作品の表 GAME_U の欄 down。実：検証 556.1。試作 602）：耐久が尽きてから at f で爆発 blast（敵と同じ行）を出し、gone f から体を描かない（m.gone）。レイノスは残骸の姿で残る。操作が効かないのは game.js の決まり
+// 自機がやられたあとの壊れ方（作品の表 GAME_U の欄 down。実：検証 556.1。試作 602）：耐久が尽きてから、at の並びの f ごとに、その時の体の所へ爆発 blast（敵と同じ行）を 1 組出し、gone f から体を描かない（m.gone）。レイノスは残骸の姿で残る。fade は画面の消え方（game.js の dimOf。検証 560.1）：at f から n f かけて消える。white なら白く。無ければ、面を移る時と同じ消え方。操作が効かないのは game.js の決まり
 function ruin(w) { const m = w.m, D = GAME_U[w.game].down; if (!(m.hp <= 0) || !D) { m.downC = null; m.gone = false; return; }
-  const c = clockOf(w); if (m.downC == null) { m.downC = c; m.ruined = false; } if (!m.ruined && c - m.downC >= D.at) { m.ruined = true; blastAdd(w, D.blast, m.x, m.y, { of: { self: 1, x: m.x, y: m.y, w: { m } } }); } m.gone = c - m.downC >= D.gone; }
+  const c = clockOf(w); if (m.downC == null) { m.downC = c; m.ruined = 0; } for (; c - m.downC >= D.at[m.ruined]; m.ruined++) blastAdd(w, D.blast, m.x, m.y, { vx0: m.vx / (60 * GAME_U[w.game].px), of: { self: 1, x: m.x, y: m.y, w: { m } } }); m.gone = c - m.downC >= D.gone; }
 function trails(w) { const c = clockOf(w); if (w.trailC === c) return; w.trailC = c; const { px, fps } = GAME_U[w.game], vac = w.st && w.st.vac;
   const put = o => { const R = TRAIL[o.tail || o.art || o.mv]; if (!R) return; const n = Math.floor(o.age === undefined ? c : o.age), a = shotAng(w, o), cs = Math.cos(a), sn = Math.sin(a), b = (R.back || 0) * px, v = (R.away || 0) * px * fps;
     trail(w, R, n, o.x - cs * b + (n & 32 ? R.swing || 0 : 0) * px, o.y - sn * b, { ...(vac && R.vac && { pic: R.vac }), ...(v && { vx: -cs * v, vy: -sn * v }) }); };
@@ -1789,9 +1809,9 @@ const VBEAT = { '9293': { t: [5, 112, 12, 12], loop: 1 }, BC0F: { t: [5, 160, 12
 //  keep：撃つ前に向きを直さない（向いている側に自機がいる時だけ撃つ。$84:9FD8 は $84:9FD5 の「向きを直す」を飛ばした入口）。se：撃つ音（既定は 0b）
 const VARM = {
   '93D1': { beat: VBEAT['9293'], at: [8, 10], dmg: 10, keep: 1 },   // 種類 10
-  A093: { beat: VBEAT['9293'], at: [12, 3], dmg: 6 },   // 種類 36
-  A0C5: { beat: VBEAT['9293'], at: [12, 3], dmg: 8 },   // 種類 12
-  C342: { beat: VBEAT.C38D, at: [12, 3], dmg: 18 },   // 種類 66
+  A093: { beat: VBEAT['9293'], at: [12, 3], foot: 16, dmg: 6 },   // 種類 36
+  A0C5: { beat: VBEAT['9293'], at: [12, 3], foot: 16, dmg: 8 },   // 種類 12
+  C342: { beat: VBEAT.C38D, at: [12, 3], foot: 16, dmg: 18 },   // 種類 66
   C3B2: { beat: VBEAT['9293'], at: [12, 3], dmg: 18 },   // 種類 68
   C1E9: { beat: VBEAT['9293'], at: [8, 16], dmg: 18 },   // 種類 6C
   C288: { beat: VBEAT.C38D, at: [32, 10], dmg: 18 },   // 種類 64
@@ -1809,7 +1829,8 @@ function vAim(dx, dy) { const ax = Math.abs(dx) / PXM, ay = Math.abs(dy) / PXM; 
 //  自機への差（m）：機体は胴の中心から、ほかの物はその位置から、自機の胴の中心へ
 const vTo = (w, e) => e.w ? [w.m.x - e.w.m.x, w.m.y - e.w.m.y] : [w.m.x - e.x, w.m.y - e.y];
 //  銃口の所（m）
-const vMuz = (e, R, side) => [e.x + side * (side > 0 && R.atR !== undefined ? R.atR : R.at[0]) * PXM, e.y + (R.at[1] + (e.w && !e.cen ? R.foot || 24 : 0)) * PXM];
+const vFoot = R => R.foot || 24;   // 物の中心の、足もとからの高さ（px。物の ＋10。実）
+const vMuz = (e, R, side) => [e.x + side * (side > 0 && R.atR !== undefined ? R.atR : R.at[0]) * PXM, e.y + (R.at[1] + (e.w && !e.cen ? vFoot(R) : 0)) * PXM];
 //  撃てるか：撃てる向きに自機がいれば [横の差, 縦の差, 側]、いなければ null
 const vSight = (w, e, R) => { const [dx, dy] = vTo(w, e), side = dx > 0 ? 1 : -1; return vAim(dx, dy) && !(R.keep && side !== (e.vFace || e.face || -1)) ? [dx, dy, side] : null; };
 //  (x, y) から、差 (dx, dy) の向き（32 方向）へ v px／f の弾を 1 発
@@ -2011,8 +2032,8 @@ function stepShots(w, fr, dt) {
       const hit = hitShot(en, s) && perDue(s), once = s.grp || (s.pierce && !s.per ? s : null);   // once：同じ相手に 1 回だけ当たる弾（散弾の 1 発の粒の組と、突き抜ける弾）
       if (hit && once && once.hitSet && once.hitSet.has(en)) continue;
       if (hit) {
-        if (s.punch && en.w) { const L = Math.hypot(s.vx, s.vy) || 1, J = VWPN.puImp; strike(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); }   // パンチ：腕の重さ × 振る速さで押す。殴った側の分は下（拳が止まった所）
-        else if (en.w && !s.light) { const L = Math.hypot(s.vx, s.vy) || 1, J = shotP(s, shotE(s, armOf(w, en)), L); strike(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); if (s.per) s.p = 0; } // 物理で立っている敵は、被弾で押される。消えない弾が運動量を渡すのは 1 回だけ
+        if (s.punch && (en.w || en.car)) { const L = Math.hypot(s.vx, s.vy) || 1, J = VWPN.puImp; shove(en, s.x, s.y, J * s.vx / L, J * s.vy / L); }   // パンチ：腕の重さ × 振る速さで押す。殴った側の分は下（拳が止まった所）
+        else if ((en.w || en.car) && !s.light) { const L = Math.hypot(s.vx, s.vy) || 1, J = shotP(s, shotE(s, armOf(w, en)), L); shove(en, s.x, s.y, J * s.vx / L, J * s.vy / L); if (s.per) s.p = 0; } // 物理で立っている敵は、被弾で押される。消えない弾が運動量を渡すのは 1 回だけ
         if (!s.per) { if (once) (once.hitSet = once.hitSet || new Set()).add(en); if (!s.pierce) dead = true; }
         if (!en.inv) harmEn(w, en, enDmg(w, s, en)); s.hit = 1; m.ev.push(['spark', s.x, s.y, '', fxOf(w, s)]); if (s.seH == null) m.ev.push('body'); else seOut(m, s.seH);   // seH：武器が当てた音を自分で持つ物（'' は鳴らない）。無ければ 'body'：弾が体に当たるふつうの音（だれの体でも。音は作品の表 SND の 1 行。検証 415.2）。爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
         break;
@@ -2046,7 +2067,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
   shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo,
   chaseWay, haltX, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
-  armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
+  VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
   setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
   knockMe, struck, touchMe, guardMul, VBL, placeEn, airK, origG, atOrig, VWPN, LWPN,

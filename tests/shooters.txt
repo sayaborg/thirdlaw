@@ -72,9 +72,9 @@ v:11 v11boss
 v:11 v11gun
 v:12 suit:66
 v:12 suit:68
-v:12 suit:6c
 v:12 v12hover:64
 v:12 v12inf:62
+v:12 v12jeep:6c
 v:13 suit:66
 v:13 suit:68
 v:13 v12hover:64
@@ -92,10 +92,10 @@ v:5 v5suit:1
 v:5 v5suit:2
 v:7 suit:32
 v:7 suit:36
-v:7 suit:38
 v:7 v7fly:34
 v:7 v7gun:2e
 v:7 v7jet
+v:7 v7tank:38
 v:8 v8esc
 v:8 v8gun:-1
 v:8 v8gun:1
