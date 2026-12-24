@@ -38,12 +38,25 @@ for (const n of [25, 26]) { const w = play(VS.id(n)), s = w.st; w.ghost = 1; let
 { const pk = (n, h, par) => { const k = VS.init(S.newWorld(), n).d.l2.kill[h] || [], v = par & 255, q = k.find(x => x[0] === v) || k.find(x => x[0] == null); return q ? q[1] + '/' + q[2] : '0/0'; };
   const got = [pk(26, 'r14', 0), pk(26, 'r19', 4), pk(26, 'r19', 1), pk(22, 'r9', 0), pk(22, 'r6', 0), pk(22, 'r7', 0), pk(24, 'r2', 0)].join(' ');
   say(got === '8/2 8/2 40/4 200/10 2/2 0/0 20/4', '点/倒した量：任務 6 の $060A013C・$060A66C4 型 4・型 1、任務 2 の最後の敵・飛ぶ敵・落石、任務 4 の $060A4A84 ＝ ' + got); }
+// ボスの部品と QZ の点・倒した量（検証 586。実機で砲を 101 から順に全部倒すと、点 0 → 6200・GL 1 → 4、体で GL 5。照準は固定）
+{ const w = play('l2:7'), s = w.st, L = []; w.ghost = 1; run(w, 2); w.m.aimLock = 1; s.gl = 1; s.kg = 0; s.ep = 0;
+  for (const p of s.qzp.slice(1)) { p.hp = 0; S.felled(w, p); run(w, 1); L.push(s.ep); run(w, 59); } const g = s.gl; s.qz.hp = 0; S.felled(w, s.qz); run(w, 61);
+  say(L.join() === '100,200,300,500,700,1700,2700,3300,3900,4200,4600,6200' && g === 4 && s.gl === 5 && s.ep === 6240, '任務 7：QZ の砲を順に倒した時の点 ' + L.join('・') + '、難しさ GL 1 → ' + g + '、体を倒して ' + s.gl + '（原作 4・5）、点の合計 ' + s.ep + '（原作 6240）'); }
+{ const PX = S.gameUnits('l2').px, R = [0, 1].map(early => { const w = play('l2:1', { enter: false }), s = w.st, m = w.m; w.ghost = 1; VS.kit.l2t.l2free(s); s.todo.forEach(t => { t.done = 1; }); run(w, 2); if (!early) s.clk0 = s.f - 1e5;
+    const b = { type: 'l2fly', ext: 1, h: 'r11', par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([22 * PX, 14 * PX], 1), x: m.x + 300 * PX, y: m.y, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 100, glw: 10, big: 1 }; s.act.push(b); w.enemies.push(b); run(w, 2); s.ep = 0;
+    b.parts[1].hp = 0; S.felled(w, b.parts[1]); run(w, 2); const one = s.ep; b.hp = 0; S.felled(w, b); run(w, 4); return [one, s.ep - one].map(v => v / s.gl).join('・'); });
+  say(R.join(' ') === '100・200 300・400', '任務 1 の最後の敵：砲 110 を壊した点・本体と、一緒に壊れる残りの部品の点の和（GL を掛ける前）は、遅く着いた時 ' + R[0] + '、早く着いた時 ' + R[1] + '（原作 100・200 と 300・400。早い方は実。原作は残りの部品が本体の 1 f 後）'); }
+// 種類の表の値が物に付いているか（検証 587。プ＋実）：任務 4 の緑の艇は耐久 1000・装甲 0（灰の艇と同じ）、試合の相手 5 人の点・量、倒した量で GL が上がる
+{ const d = play('l2:4', { enter: false }).st, r4 = d.todo.map(t => t.o).filter(o => o[7] === 'r4'); say(r4.length === 6 && r4.every(o => o[3] === 1000) && d.d.l2.ar.r4 === 0, '任務 4 の緑の艇 ' + r4.length + ' 機：耐久 ' + [...new Set(r4.map(o => o[3]))].join('・') + '、装甲 ' + d.d.l2.ar.r4 + '（原作 1000・0）');
+  const w = play('l2:3', { enter: false }), s = w.st, L = []; w.ghost = 1; w.m.aimLock = 1; s.gl = 1; s.kg = 0; let last = null;
+  for (let i = 0; i < 14000 && L.length < 5; i++) { w.m.hp = 1e9; frame(w, {}); const e = s.foe; if (!e || e === last || e.hp <= 0 || !e.w || S.waiting(w)) continue; const g = s.gl, e0 = s.ep, k = s.kg; e.hp = 0; S.felled(w, e); frame(w, {}); L.push((s.ep - e0) / g + '/' + (s.kg - k)); last = e; }
+  say(L.join(' ') === '170/10 200/10 380/10 430/10 600/10' && s.gl > 1, '任務 3 の試合の相手の点/倒した量：' + L.join(' ') + '、GL 1 → ' + s.gl + '（原作 170/10 200/10 380/10 430/10 600/10）'); }
 // 5. 照準を前に固定する切りかえ（解析 56 の 10 章。試作 222。K の決定）：押すたびに印が反転し、固定の間は照準が前（上下の入力を無視）。固定していないときに倒すと倒した量に 1/4 を足す
 { const r = [];
   for (const lock of [0, 1]) { const w = play('l2:1'), s = w.st, m = w.m; w.ghost = 1; run(w, 2);
     if (lock) S.step(w, { mx: 0, lockPressed: true, aimX: m.x + 10, aimY: m.y }, 1 / 60);
     S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y + 30 }, 1 / 60); const up = m.aim;
-    const kg0 = s.kg || 0, e = { type: 'suit', x: m.x + 50, y: m.y, hp: 0, hp0: 1, pts: 0, glw: 8, age: 0 }; s.act.push(e); w.enemies.push(e); run(w, 1);   /* 倒れた敵を 1 機置く（倒した量 8） */ r.push({ lock: !!m.aimLock, up, dk: (s.kg || 0) - kg0 }); }
+    const kg0 = s.kg || 0, e = { type: 'suit', x: m.x + 50, y: m.y, hp: 0, hp0: 1, pts: 0, glw: 8, age: 0 }; s.act.push(e); w.enemies.push(e); S.felled(w, e); run(w, 1);   /* 倒れた敵を 1 機置く（倒した量 8） */ r.push({ lock: !!m.aimLock, up, dk: (s.kg || 0) - kg0 }); }
   say(r[0].lock === false && r[1].lock === true && r[0].dk === 10 && r[1].dk === 8 && Math.abs(r[1].up) < Math.abs(r[0].up), '照準の固定：固定なしで倒した量 8 → +' + r[0].dk + '、固定ありで +' + r[1].dk + '（原作：固定なしは 1/4 を足す）。上へ向けたときの照準の角度 固定なし ' + (r[0].up * 57.3).toFixed(0) + '°・固定あり ' + (r[1].up * 57.3).toFixed(0) + '°'); }
 // 5. 任務 2 の最後の敵 R9（検証 17.4・165・245・246。〔設計の見直し 38〕人型の行 HUM.r9＝試合 3 人目と同じ）：跳ぶ構え 14 拍、着地 重い 19・軽い 8 拍、歩き 10/16（自機の側）、遅い歩き 5/16（自機と逆の側）、滑り 1/16 ずつ 44/16 まで
 { const w = play('l2:2'), s = w.st; w.ghost = 1; VS.kit.l2t.l2free(s); for (const t of s.todo) if (t.o[7] === 'gate') t.done = 1;
