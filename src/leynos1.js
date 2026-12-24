@@ -3,7 +3,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { dice, haltX, needHp, hpOf, hpText, seOut, wreckOf, foeShot, groundAt, pxBoxes, inAir, landF, walled, landStop, enBox, felled, blastAdd, trail, regen, rnd, perFrame, solidAt, clamp, airK, origG, GAME_U, awayGone, gameUnits, setGame, leynosArms, LWPN, getG: () => G };
+  const A = node ? require('./sim.js') : { origY, dice, haltX, needHp, hpOf, hpText, seOut, wreckOf, foeShot, groundAt, pxBoxes, inAir, landF, walled, landStop, enBox, felled, blastAdd, trail, regen, rnd, perFrame, solidAt, clamp, airK, origG, GAME_U, awayGone, gameUnits, setGame, leynosArms, LWPN, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const { LEYNOS1: D, LEYNOS: ALL } = node ? require('./data.js') : DATA, D1 = ALL && ALL['1'];   // D1：絵の置き方（奥の背景など。全部の面で同じ形）
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -15,16 +15,17 @@ const L1 = (function () {
     FL.ground(s, D, PX); FL.start(w, [D.start[0], 0]);   // 開始の位置：地面の上に立たせる
     frame(s); cam(w); s.onWalk = () => say(s, '（通信）敵をこれ以上進ませるな', 4, '1E060'); return s;   // onWalk：脚で歩く敵が初めて撃った時に 1 回（$56FA。検証 334.6・406.2。プ）
   }
-  // 画面の送り（全部の面で共通）：足もと（立ち姿の重心の高さから）を CV.EYE.l に置く。限りは、地図の端の 1〜16 px 内側（地図が画面より小さい面は 0）。右の限りは「地図の右の端から何 px 手前か」（原作 $F0FA。画面の左端は 地図の幅 − 321 − その値。$39E46。検証 398.5。プ＋実）
+  // 画面の送り（全部の面で共通）：自機の原作の点（origY）を CV.EYE の l（FAR の面）か l4（ほかの面）に置く。限りは、地図の端の 1〜16 px 内側（地図が画面より小さい面は 0）。右の限りは「地図の右の端から何 px 手前か」（原作 $F0FA。画面の左端は 地図の幅 − 321 − その値。$39E46。検証 398.5。プ＋実）
   //  下の限りは、画面の上端が 地図の高さ − CAMB（$39DEA〜$39EAA。検証 452.2。プ＋実）。画面は 224 px なので、地図の下の端より 16 px 下まで見える（原作では計器の下に隠れる所。絵は地図の一番下の段を続けて描く）
   const CAMB = 208, frame = s => { const r = Math.max(0, s.W - 321); CV.view(s, VW, VH, [Math.min(16, r), r + VW, 1, s.H]); const [up, low] = VERT[s.name] || [1, CAMB]; s.lim[2] = up; CV.hold(s, 3, s.H - low); shutR(s); };
   //  BACK：その「何 px 手前か」の面ごとの値（検証 526.1。プ＋実。書いていない面は 64）。3 面目は原作の送りが別で、この値を読まない（399.4）。面の出来事で替わる時は shutR(s, 新しい値)（8c）
   //  VERT：画面の上の限りと、下の限りの「何 px 手前か」が違う面（実：3 面目は上 15・下 1088 ＝ 1280 − 192、右は 2271。st_stage3_play で上・下・右を押し続けた。送りの処理は読んでいない）。書いていない面は 1 と CAMB
   const VERT = { '3': [15, 192] };
   const BACK = { '3': 0, '4c': 16 }, shutR = (s, back = BACK[s.name] === undefined ? 64 : BACK[s.name]) => { s.lim[1] = Math.max(VW, s.W - 1 - back); };
+  const FAR = ['1', '2', '3'];   // 自機を画面の縦 120 に置く面（$39D7A）。ほかは 104（$39D82）。検証 650.3。プ＋実
   function cam(w) {
-    const s = w.st, m = w.m, P_ = m.P;
-    CV.follow(s, m, [s.mx(m.x), s.my(m.y - (P_.hStand - P_.hip[1]))], CV.EYE.l);
+    const s = w.st, m = w.m;
+    CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], CV.EYE[FAR.includes(s.name) ? 'l' : 'l4']);
   }
   // ── 進行（原作の値。docs/handoff/leynos-code-analysis-03・04）。1/60 秒ごとに tick ──
   const SHIP = { x0: 5376, v: 0.5, box: [64, 24], stopX: 256 };   // 敵の艦：画面の横 5120 px（開始時の画面の位置 256 を足して地図の横 5376 px）から毎フレーム 0.5 px で左へ。耐久力 36

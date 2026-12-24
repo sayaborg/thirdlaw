@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { aim8, dice, planted, clearField, origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, touchEn, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { origY, aim8, dice, planted, clearField, origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, touchEn, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -52,7 +52,7 @@ const S3 = (function () {
     if (s.sc !== 'out' && !s.hangar) { const f = Number.isFinite(n) ? n : 0; if (R && R.on && s.camT < ROOM.open[0]) L[0] = Math.max(L[0], Math.min(ROOM.lockX, s.camL)); if (s.camT >= ROOM.open[0]) L[0] = Math.max(s.lane.ph === 'shut' ? RAIN.shut : 0, L[0] - 3 * f); if (s.camT >= ROOM.open[1]) L[1] = Math.min(s.W, L[1] + 3 * f); }
     if (s.hangar) L[3] = Math.max(HANGAR.low + s.vh, L[3] - (Number.isFinite(n) ? n : 0));
     const q = w.enter;   // 艦の甲板からせり上がる間（表 ENTER の ride）は、打ち出される所（push.at）を見る。画面は止まっていて、自機が下から上がってくる（実：y 166 → 122）
-    CV.follow(s, m, q && q.ride ? q.E.push.at : [s.mx(m.x), s.my(m.y)], EYE3[s.hangar ? 'hangar' : s.sc], n); }
+    CV.follow(s, m, q && q.ride ? q.E.push.at : [s.mx(m.x), s.my(A.origY(m))], EYE3[s.hangar ? 'hangar' : s.sc], n); }
   // 弾（速度は px/フレーム、画面の向き：y は下）
   function shot(w, x, y, vsx, vsy, dmg, art, extra) { return A.foeShot(w, x, y, vsx, -vsy, dmg, { art, ...extra }); }
   // 脚の多い敵の操縦（種類 52。考える処理 $82:A3D8・段取り $82:C25A。解析 81。プ＋実）：入力を作って渡し、動きは機体の物理（値の組 s3walk：歩きの最高 0.75 px／f）
@@ -209,7 +209,7 @@ const S3 = (function () {
     },
   };
   function tick(w) { // 1/60 秒ごと
-    const s = w.st, m = w.m, E = w.enemies, px = s.mx(m.x), py = s.my(m.y);
+    const s = w.st, m = w.m, E = w.enemies, px = s.mx(m.x), py = s.my(A.origY(m));
     // 配置表：画面の少し外（右 300、下 270、左 −48、上 −48 px）に入ったら出す（原作の実測）
     s.d.objs.forEach((o, i) => { if (s.done.has(i)) return; const qx = o[1] - s.camL, qy = o[2] - s.camT;
       if (qx > -48 && qx < 300 && qy > -48 && qy < 270) { s.done.add(i); if (o[0] !== 0x00) spawn(w, o, i); } });
@@ -313,7 +313,7 @@ const S3 = (function () {
     A.trail(w, down ? K.still : K.row, n, x, y, { vx: (c - (px - s.camL >= s.vw / 2 ? 1 : 0)) * VPF }); if (!down && n % K.ring === 1) w.m.ev.push(['boom', x, y, 0, 0, 'vcloud', '']); }
   const band = py => py >= 1088 && py < 1376 ? 1264 : py >= 1376 && py < 1600 ? 1488 : py >= 1600 && py < 1792 ? 1712 : 0;
   function laneTick(w) {
-    const s = w.st, L = s.lane, m = w.m, py = s.my(m.y);
+    const s = w.st, L = s.lane, m = w.m, py = s.my(A.origY(m));
     if (L.ph !== 'wait' && L.ph !== 'run') return;
     if (L.ph === 'wait') { if (s.camT <= L.from) return; L.ph = 'run'; say(s, '（通信）敵がエンジンを動かした', 4, '9008'); }   // 進行役の置き場が画面の上へ出ると始まる（$82:C856）
     if (s.camT >= LANE.end) { L.ph = 'end'; L.ms = null; say(s, '（通信）艦の中で大きな爆発', 4, '8F59'); return; }   // $82:C8F5

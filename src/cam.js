@@ -7,14 +7,14 @@ const CAM = (function () {
   //   原作のヴァルケン（$19C8・$19CA・$19C4・$19C6）とレイノス（右は $F0FA）は、画面の左上が止まる所で書いているので、その値は hold(s, 番号, 値) で入れる（右と下は画面の大きさを足す）
   //  送り方 E（場面が持つ）：x は 'turn'（右向き 80・左向き 176。型 4）か決まった数（型 0・A）か null（横は場面が決める。型 16・18）。y は決まった数か、'aim'（銃の向きで変わる。型 C・E：真上 184・水平 136・真下 88）か、
   //   [上, 下]（自機がこの帯から出た分だけ動く。型 18・1A）。
-  // レイノス（l。$39DB0）とレイノス2（l2。検証 28・268 章）：決まった点に、遅れなしで置く。at の縦は足もと。レイノスの原作は横 160・物体の中心の縦 128（足もとはその 16 px 下）。
+  // レイノス（l。$39DB0）とレイノス2（l2。検証 28・268 章）：決まった点に、遅れなしで置く。レイノスの縦は 1〜3 面が 120、4〜8 面が 104（$39D7A・$39D82。検証 650.3）。
   //  点は出力の画面の px で持ち、倍率のある作品（レイノス2）では、面の状態の欄 s.k（出力の 1 px が地図の何 px か）をかけて使う
   //  行の欄 from：面の始めの点（無ければ初めから行き先の点）。rate：[横, 縦] を 1 f に寄せる px（数か、残りの px から返す関数。無ければ 1）。
   //  レイノス2 は、どの任務も左上 (0, 0) から始まり、横は（位置は 1/16 px きざみなので、差の 1/256 も 1/16 px に切り捨て）217 f、縦は 54 f で落ち着く（$06020038。検証 28・548 章。プ＋実）。レイノスはすぐ置く
-  const AHEAD = [80, 176], AIMY = [136, 48], EYE = { turn: { x: 'turn', y: 144 }, aim: { x: 'turn', y: 'aim' }, l: { x: 160, y: 144, rate: [Infinity, Infinity] }, l2: { x: 160, y: 160, from: [0, 0], rate: [d => 0.5 + Math.floor(d / 16) / 16, 3] } };
+  const AHEAD = [80, 176], AIMY = [136, 48], EYE = { turn: { x: 'turn', y: 144 }, aim: { x: 'turn', y: 'aim' }, l: { x: 160, y: 120, rate: [Infinity, Infinity] }, l4: { x: 160, y: 104, rate: [Infinity, Infinity] }, l2: { x: 160, y: 160, from: [0, 0], rate: [d => 0.5 + Math.floor(d / 16) / 16, 3] } };
   const lim1 = (v, a, b) => Math.max(a, Math.min(b, v));
   const eyeAt = (E, m) => [E.x === 'turn' ? AHEAD[m.facing > 0 ? 0 : 1] : E.x, E.y === 'aim' ? AIMY[0] + AIMY[1] * Math.asin(Math.sin(m.aim)) * 2 / Math.PI : E.y];   // 'aim'：88 ＋ 1.5 ×（$1000 − 向き $14FA）÷ 64。向きは真上 0・水平 $800・真下 $1000
-  //  follow：n f ぶん進める（0 は面の始め：始めの点に置く。Infinity：行き先の点へすぐ置く）。at：自機の地図の点 [横, 縦]
+  //  follow：n f ぶん進める（0 は面の始め：始めの点に置く。Infinity：行き先の点へすぐ置く）。at：自機の地図の点 [横, 縦]。縦は原作の点（sim.js の origY）
   const hold = (s, k, at) => { s.lim[k] = at + (k === 1 ? s.vw : k === 3 ? s.vh : 0); }, view = (s, vw, vh, lim = [0, s.W, 0, s.H]) => Object.assign(s, { vw, vh, lim });   // view：面の始めに、見える大きさと限り（無ければ地図の端）を置く
   //  やられた自機が流れていく作品（m.adrift。sim.js の ruin）では、画面は動かない
   const follow = (s, m, at, E, n = 1, lim = s.lim) => { if (m.adrift) return; const T = eyeAt(E, m), z = s.k || 1, e = s.eye = n && s.eye && n < Infinity ? s.eye : [...(!n && E.from || T)];

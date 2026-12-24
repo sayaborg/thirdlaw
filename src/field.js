@@ -3,7 +3,7 @@
 //  ground：地形も持つ面。s.terrain(四角)・s.layout(並べ方)・s.patch(書きかえ…) が地図の地形 s.stat を作り、s.put(箱…)・s.drop(箱…) が動く当たり s.dyn（壊すと消える物・動く床）を足し引きする。どれも、その場で物理へ渡す
 //  start：自機を始めの位置に置く
 const FLD = (function () {
-  const A = typeof module !== 'undefined' ? require('./sim.js') : { mapRects, setSolids, solidAt, groundAt, getG: () => G, clamp };
+  const A = typeof module !== 'undefined' ? require('./sim.js') : { origY, mapRects, setSolids, solidAt, groundAt, getG: () => G, clamp };
   const frame = (s, W, H, px, X0 = 0) => Object.assign(s, { W, H, X0, X: x => (x - X0) * px, Y: y => (H - y) * px, mx: x => x / px + X0, my: y => H - y / px });
   // 四角の並びから、地図の四角 [x0, y0, x1, y1] を抜いた残り（坂の当たりは 1 ますずつなので、重なる坂はまるごと落とす。ますにそろえて抜けば、そのますの坂だけが落ちる）
   const cut = (rects, [x0, y0, x1, y1]) => rects.flatMap(r => { if (r[2] <= x0 || r[0] >= x1 || r[3] <= y0 || r[1] >= y1) return [r]; if (r.length > 5) return [];
@@ -38,7 +38,7 @@ const FLD = (function () {
   // 自機（newWorld が横 0 の地面に立たせた形）を、地図の点 at に置く。壁の中なら上へずらし、重力があれば下の地面に立たせる。無重力か、下に地面が無ければ、足を離して浮かせる
   function start(w, at) { const s = w.st, m = w.m, x = s.X(A.clamp(at[0], 32, s.W - 32)); let y = s.Y(A.clamp(at[1], 32, s.H - 32)), k = 0; const up = s.Y(0) - s.Y(16);
     while (A.solidAt(x, y) && k++ < 200) y += up;
-    const g = A.groundAt(x, y), air = !A.getG() || g < -1e8, dx = x - m.x, dy = air ? y - m.y : g;
+    const g = A.groundAt(x, y), air = !A.getG() || g < -1e8, dx = x - m.x, dy = air ? y - A.origY(m) : g;
     m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; if (air) { f.st = 'AIR'; f.mass = false; } } }
   // 原作の出す決まり（ヴァルケンの全部の場面。解析 56 の 6 章）：配置表の物 o（地図の px）は、画面のまわりの幅 32 px の帯に入った時に出る。画面の中にいきなりは出ない
   const band = (s, o) => { const x = o.x - s.camL, y = o.y - s.camT; return x >= -48 && x < 304 && y >= -48 && y < 272 && !(x >= -16 && x < 272 && y >= -16 && y < 240); };

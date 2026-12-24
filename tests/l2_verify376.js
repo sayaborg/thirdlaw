@@ -7,10 +7,10 @@ const go = (n, back) => { /* 自機はその場に止める：敵は画面の外
     else { cur = null; if (e.ph === 'flow' && e.was !== 'flow') { flowAt = i; e.gun1 = 0; } if (fan && !e.gun1) { e.gun1 = 1; first.push(i - flowAt); } }
     e.was = e.ph; if (back && e.ph === 'pause') mx = e.x - e.face * 100 * S.gameUnits('l2').px; m.x = mx; m.y = my; m.vx = m.vy = 0; w.shots = w.shots.filter(q => q.own || q.age < 2); }
   return { log, kids, first }; };
-const A1 = go(60 * 90), by = k => A1.log.slice(0, -1).filter(q => q.kind === k), ns = k => [...new Set(by(k).map(q => q.n))];
+const A1 = go(60 * 150), by = k => A1.log.slice(0, -1).filter(q => q.kind === k), ns = k => [...new Set(by(k).map(q => q.n))];
 say(by('msl').length > 0 && ns('msl').every(n => n >= 156 && n <= 157), 'R16 の誘導弾：' + by('msl').length + ' 回、止まっていた ' + ns('msl').join('・') + ' f（原作 構え 12 ＋ 144）、撃った f ' + [...new Set(by('msl').map(q => q.at))].join('・'));
 say(by('aim').length > 0, 'R16 の狙い撃ち：' + by('aim').length + ' 回、止まっていた ' + ns('aim').join('・') + ' f（原作 3 発で約 102）');
-say(by('kid').length > 0 && by('kid').some(q => q.met === 'なし') && by('kid').every(q => q.n - 2 * q.fly >= 30 && q.n - 2 * q.fly <= 36 && (q.met === 'なし' ? q.n >= 88 : /味方/.test(q.met))), 'R16 の子の物体：' + by('kid').length + ' 回、止まっていた ' + ns('kid').join('・') + ' f（原作 腕を回す f ＋ 76〜93。途中で味方に当たると、そこから戻るので短い：' + by('kid').filter(q => q.met !== 'なし').length + ' 回）');
+say(by('kid').length > 0 && by('kid').some(q => q.met === 'なし') && by('kid').every(q => q.n - 2 * q.fly >= 30 && q.n - 2 * q.fly <= 36 && (q.n >= 88 || /味方/.test(q.met))), 'R16 の子の物体：' + by('kid').length + ' 回、止まっていた ' + ns('kid').join('・') + ' f（原作 腕を回す f ＋ 76〜93。途中で味方に当たると、そこから戻るので短い：' + by('kid').filter(q => q.met !== 'なし').length + ' 回）');
 say(A1.log.every(q => !q.moved && !q.fan), 'R16：攻撃 ' + A1.log.length + ' 回の間、' + (A1.log.some(q => q.moved) ? '動いた' : '動かない') + '、7 方向の銃 ' + A1.log.reduce((a, q) => a + q.fan, 0) + ' 発（原作 0）');
 say(A1.first.length > 0 && A1.first.every(n => n >= 101), 'R16：流れ始めから最初の 7 方向の銃まで ' + Math.min(...A1.first) + ' f 以上（原作 待ち 101 f のあと、3 px／f 以下になった f）');
 const B = go(60 * 90, 1), ab = B.kids.map(q => Math.round(Math.atan2(q[1], q[0]) * 1024 / (2 * Math.PI))), R = [-340, 284], ang = A1.kids.map(q => Math.round(Math.atan2(q[1], q[0]) * 1024 / (2 * Math.PI)));

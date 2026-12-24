@@ -318,8 +318,8 @@
   const l2fx = (s, w, n) => { if (n === 0) s.song = L2SONG.won; if (w.m.hp <= 0 && !L2DEF[s.n].duel) return; if (n <= 2) l2zoom(s, n); if (n !== 1 && n !== 2) s.zMark = n !== 3; };
   const wpnZoom = (s, w) => { const m = w.m, K = A.kitOf(m), z = K.zoom && m.wv.out && m.hp > 0 ? K.zoom(m.wv) : L2CAM.one; if (z && !s.zMark) s.zt = z; };   // 選んでいる武器の倍率。選んだ武器が無い時（任務の始め・やられたあと）は等倍、値の無い武器（誘導弾）は前のまま（検証 552・553）
   const zoomStep = s => { const d = s.zt - s.z; if (!d) return; s.z += Math.sign(d) * Math.min(Math.abs(d), Math.max(1, Math.floor(Math.abs(d) / L2CAM.ease))); l2view(s); };
-  const l2cam = (w, n) => { const s = w.st, m = w.m; const foot = Math.max(...m.feet.map(f => s.my(f.y)));
-    CV.follow(s, m, [s.mx(m.x), foot], CV.EYE.l2, n, l2box(s)); };
+  const l2cam = (w, n) => { const s = w.st, m = w.m;
+    CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], CV.EYE.l2, n, l2box(s)); };
   // 限界の表（$060202E0 の左・右・上・下。検証 58・59 章。プ＋実）：カメラと自機が動ける範囲。任務の始めの値は任務の欄 l2.lim（make_valken_scenes.py の L2LIM0）。地図の外へは出ないので、地図の端と重ねた所 l2box を使う。
   //  限界の四角の外は地形の壁（原作の地形を調べる処理 $060206BE が、限界の外を壁として返す。検証 60 章。プ＋実）。試作は面の状態の欄 bound に入れ、自機とカメラだけを止める（→ 下の訂正）。
   //   端から余りは持たず、体の点で止まる（原作も同じ。実：横 1 px 未満、上 39.3 px（頭）、下 7.1 px（足））
@@ -335,7 +335,7 @@
   //  自機と中心の位置は、横の限界なら横、縦なら縦（原作は自機の ＋24/＋26 にずれ $060189E0 を足した所。試作は自機の中心）
   //   設計の見直し 106：自機の位置は限界の中へ挟んで見る（原作の自機は限界の点で止まり、外には出ない）。試作の自機は押している間、壁へ 1 px 未満めりこむので、挟まないと 1. が「自機をはさむ」と読み、壁を押し続ける間、限界が動かなかった（任務 5 の左の限界）
   const L2MOVE = { near: 16, slow: 832, step: [8, 512] };
-  const moverStep = (s, w, v) => { const a = v.k < 2 ? 0 : 1, c = l2mid(s)[a], M = L2MOVE, me = A.clamp(a ? s.my(w.m.y) : s.mx(w.m.x), s.lim[2 * a], s.lim[2 * a + 1]);
+  const moverStep = (s, w, v) => { const a = v.k < 2 ? 0 : 1, c = l2mid(s)[a], M = L2MOVE, me = A.clamp(a ? s.my(A.origY(w.m)) : s.mx(w.m.x), s.lim[2 * a], s.lim[2 * a + 1]);
     for (;;) { const x = s.lim[v.k]; if (Math.abs(x - me) <= M.near && (x - me) * (v.to - me) < 0) return; if (x === v.to) { v.done = 1; return; }
       const far = Math.abs(c - x) > M.slow && Math.abs(v.to - x) > M.slow, d = Math.min(M.step[far ? 1 : 0], Math.abs(v.to - x)); s.lim[v.k] = x + Math.sign(v.to - x) * d; l2edge(s); if (!far) return; } };
   const L2OFF = { r: A.GAME_U.l2.keep }, l2mid = s => [s.camL + s.vw / 2, s.camT + s.vh / 2], l2out = (s, e) => { const c = l2mid(s); return Math.abs(s.mx(e.x) - c[0]) > L2OFF.r[0] || Math.abs(s.my(e.y) - c[1]) > L2OFF.r[1]; };   // 画面の中心 l2mid ＝ カメラ＋画面の大きさの半分（作品の表 GAME_U の vw・vh。320×224 にして、前の決め打ち (160, 112) をやめた）
@@ -907,7 +907,7 @@
   // 味方の的（$06020B86。R25・人型の味方 HUM が使う）：画面の中心から L2SEE.sel の中にいる敵のうち、いちばん近い物
   const l2near = (s, a) => { const ax = s.mx(a.x), ay = s.my(a.y); let tg = null, bd = 1e9; for (const e of s.act) { if (e.hp <= 0 || !l2see(s, e, L2SEE.sel)) continue; const d = Math.hypot(s.mx(e.x) - ax, s.my(e.y) - ay); if (d < bd) { bd = d; tg = e; } } return tg; };
   const allyStep = (s, w, a) => { const m = w.m, Q = R25, B = () => A.dice(s, 256), ax = s.mx(a.x), ay = s.my(a.y), tg = l2near(s, a);
-    if (--a.t <= 0) { a.t = 1 + A.dice(s, 16); const px = s.mx(m.x), py = s.my(m.y);
+    if (--a.t <= 0) { a.t = 1 + A.dice(s, 16); const px = s.mx(m.x), py = s.my(A.origY(m));
       if (tg) { const ox = ((B() & Q.off[0]) - Q.off[1]) * Q.off[2], oy = ((B() & Q.off[0]) - Q.off[1]) * Q.off[2], dx = s.mx(tg.x) - (ax + ox), dy = s.my(tg.y) - (ay - Q.up + oy), L = Math.hypot(dx, dy) || 1; a.dvx = Math.trunc(dx / L * Q.v); a.dvy = Math.trunc(dy / L * Q.v); }
       else { const dx = px - ax, dy = py - ay; a.dvx = dx >= 320 ? 4 : dx <= -320 ? -4 : 0; a.dvy = dy >= 224 ? 4 : dy <= -224 ? -4 : A.dice(s, 4) - 1; } }
     a.vx = A.clamp(a.vx + a.dvx / 16, -Q.max, Q.max); a.vy = A.clamp(a.vy + a.dvy / 16, -Q.max, Q.max); a.x += a.vx * PX;   // dvx・dvy：加速（1/16 px／f²）
