@@ -17,6 +17,8 @@
   .stick { position:absolute; width:112px; height:112px; margin:-56px 0 0 -56px; border:2px solid rgba(255,255,255,.35); border-radius:50%; display:none; pointer-events:none; }
   .stick i { position:absolute; left:50%; top:50%; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%; background:rgba(255,255,255,.35); }
   #bLock { position:absolute; right:6px; top:46px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:#a6e9ff; }
+  #subs { position:absolute; right:6px; top:86px; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  #subs button { font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:14px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:#ffb59a; }
   #bWeapon { position:absolute; right:6px; top:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:#ffe9a6; }
   body.touch h1, body.touch aside, body.touch .legend, body.touch footer { display:none; }
   body.touch { margin:0; padding:0; }
@@ -72,7 +74,7 @@
 <body>
 <main>
   <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 /*VER*/ ― 原作の権利者とは関係ありません</span></h1>
-  <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bMenu">ミッション選択</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div>
+  <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="bMenu">ミッション選択</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
     <h1>重装機兵 THIRD LAW</h1>
@@ -127,11 +129,11 @@
         <dt><kbd>Shift</kbd></dt><dd>ローラーダッシュ</dd>
         <dt><kbd>Space</kbd></dt><dd>押すとジャンプ、空中で押し続けるとブースト</dd>
         <dt><kbd>S</kbd></dt><dd>しゃがむ（高く跳べる）</dd>
-        <dt>マウス</dt><dd>照準。左ボタンで機関砲、右ボタンか <kbd>E</kbd> で主砲</dd>
+        <dt>マウス</dt><dd>照準。左ボタンで選んだ武器、右ボタンか <kbd>E</kbd> で主砲。レイノス2 で誘導弾や S-COBRA を持つ時は、右ボタンと <kbd>E</kbd> がその武器になる（撃ちながらでも、盾を構えていても撃てる。2 つ目からは <kbd>2</kbd> <kbd>3</kbd>。主砲は <kbd>Q</kbd> で選ぶ）</dd>
         <dt><kbd>K</kbd> <kbd>L</kbd></dt><dd>試験用。自機と、動いている敵メカをすべて、前へ（K）・後ろへ（L）倒す</dd>
         <dt><kbd>G</kbd></dt><dd>無敵（試験用）。傷を受けない。ステージ2 では地形と岩もすり抜ける</dd>
         <dt><kbd>C</kbd></dt><dd>シールド（押しているあいだ構える。撃てない。弾の傷は受けず、勢いは受ける）。<kbd>Q</kbd> で武器の切り替え</dd>
-        <dt>タッチ</dt><dd>画面の左半分に触れてずらすと移動（横＝歩く、大きく横＝ローラー、上＝ジャンプと噴射、下＝しゃがむ。無重力では押したい向きと強さ）。右半分に触れるとシールド、ずらすとその向きへ撃つ。右上のボタンで武器を切り替える（キーボードは <kbd>Q</kbd>、シールドは <kbd>C</kbd>）。その下のボタンで照準を前に固定する（キーボードは <kbd>F</kbd>。レイノス2 では固定していないときに倒すと倒した量が 1/4 増える）</dd>
+        <dt>タッチ</dt><dd>画面の左半分に触れてずらすと移動（横＝歩く、大きく横＝ローラー、上＝ジャンプと噴射、下＝しゃがむ。無重力では押したい向きと強さ）。右半分に触れるとシールド、ずらすとその向きへ撃つ。右上のボタンで武器を切り替える（キーボードは <kbd>Q</kbd>、シールドは <kbd>C</kbd>）。その下のボタンで照準を前に固定する（キーボードは <kbd>F</kbd>。レイノス2 で誘導弾を持つ時は、さらに下のボタンで撃つ。レイノス2 では固定していないときに倒すと倒した量が 1/4 増える）</dd>
         <dt>ステージ2</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> で押したい向き（噴射口 3 基に割り振る）。離すと画面に対して止めにいく。左端から出ると脱落</dd>
       </dl>
     </section>
@@ -307,6 +309,10 @@ const ART = /*ART*/;
   // 照準を前に固定する切りかえ（原作レイノス2 のボタン。解析 56 の 10 章。試作 230）：押した瞬間に自機の印を反転する（sim.js の lockPressed）。レイノス2 では、固定していないときに倒すと倒した量に 1/4 を足す
   $('bLock').addEventListener('click', () => { edge.lock = true; });   // 表示は描くときに自機の印から（面をやり直すと印も消えるので）
   $('bLock').addEventListener('pointerdown', e => e.stopPropagation());
+  // 手に持たない武器のボタン（sim.js の subSlots。検証 625.1）：1 つに 1 つ。押している間、その枠の引き金を引く。キーは n 番目が数字の n、1 番目は E と右ボタンも
+  const subOn = new Set(); let subKey = '';
+  const subShow = () => { const a = w.m.wv, L = subSlots(a), key = L.map(i => a.slots[i]).join(); if (key === subKey) return; subKey = key; subOn.clear();
+    $('subs').textContent = ''; for (const i of L) { const b = mk('button', $('subs'), { textContent: '撃つ：' + a.slots[i] }); b.addEventListener('pointerdown', e => { e.stopPropagation(); subOn.add(i); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => subOn.delete(i)); } };
   const wrapEl = $('wrap'), stickEl = { L: $('stL'), R: $('stR') };
   const tsSet = (k, e, down) => { const t = TS[k], el = stickEl[k], r = wrapEl.getBoundingClientRect();
     if (down) { t.on = true; t.id = e.pointerId; t.ox = e.clientX; t.oy = e.clientY; t.x = t.y = 0; el.style.display = 'block'; el.style.left = (e.clientX - r.left) + 'px'; el.style.top = (e.clientY - r.top) + 'px'; }
@@ -333,8 +339,10 @@ const ART = /*ART*/;
     const i = {
       mx: ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0),
       walk: !!(keys.KeyW || keys.ArrowUp), crouch: !!(keys.KeyS || keys.ArrowDown), jump: !!keys.Space, jumpPressed: edge.jump, lockPressed: edge.lock,
-      dash: !!(keys.ShiftLeft || keys.ShiftRight), fire: mdown && weapon === 0, cannon: !!(keys.KeyE || keys.RMB || edge.cannon || (mdown && weapon === 1)), hit: edge.hit, aimX: null, aimY: null,
+      dash: !!(keys.ShiftLeft || keys.ShiftRight), fire: mdown && weapon === 0, cannon: mdown && weapon === 1, hit: edge.hit, aimX: null, aimY: null,
     };
+    // 2 つ目の引き金（E・右ボタン）：手に持たない武器があればその 1 つ目、無ければ主砲
+    const second = !!(keys.KeyE || keys.RMB || edge.cannon), subs = subSlots(w.m.wv); i.subs = subs.filter((q, n) => subOn.has(q) || !!keys['Digit' + (n + 1)] || (n === 0 && second)); if (second && !subs.length) i.cannon = true;
     // タッチ：左は移動のすべて、右は「触れるとシールド、ずらすとその向きへ撃つ」
     const L = TS.L, Rr = TS.R;
     if (L.on) { const lx = Math.abs(L.x) > 0.15 ? L.x : 0, ly = Math.abs(L.y) > 0.15 ? L.y : 0;
@@ -872,6 +880,7 @@ const ART = /*ART*/;
     if (say != null) msgPut(say, missionMsg ? null : TALK.faceOf(w.st));
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%'; { const K = lookOf().gauge, n = K && w.hurtF != null ? clockOf(w) - w.hurtF : -1; $('bHP').style.background = n >= 0 && n < K.n ? K.col : ''; }
     { const t = '武器：' + (weapon ? '主砲' : kitOf(w.m).name(w.m.wv)); if ($('bWeapon').textContent !== t) $('bWeapon').textContent = t; }
+    subShow();
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
     $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv) + (GAME_U[w.game].score ? '　得点 ' + 10 * GM.carry.score : '');
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mBoost').style.background = m.hot ? 'var(--rd)' : 'var(--cy)';   /* 赤：過熱（満タンに戻るまで噴けない。レイノス2） */ $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%';

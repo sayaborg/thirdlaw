@@ -9,6 +9,7 @@
   mag   弾倉 ＝ 語 4、res 予備の弾倉 ＝ 語 9（プ。1 回撃つと 1 減る。弾が何個出ても 1：実）
   z     画面の倍率の値 ＝ 37 バイト目 × 16（プ＋実。検証 296.1）。255 は「変えない」なので欄を持たない
   v     弾の速さ（px/f）＝ 語 12 ÷ 16（プ）
+  sub：手に持たない武器（誘導弾と S-COBRA。検証 625.1。実：武器 27 種類を同じ枠に入れて確かめた）。手の武器を撃ちながら、別の入力で撃つ（sim.js の subSlots）
   誘導弾（k: 'ms'。プ＋実：検証 296.2・296.3、道具 l2pmsl.py）：押すたびに 1 回（hold 0）。角の単位は 1024 分の 1 周
     n 1 回の弾の数 ＝ 20 バイト目 ÷ 4（弾もこの数だけ減る）、cd ＝ 22 バイト目（符号つきの 1 バイト。負なら待ちなし）
     ang [1 発目, 次の弾ごとに足す角] ＝ 34・35 バイト目（符号つき）× 4。機体の向きの水平から、負が上。gap 弾ごとに下へずらす px ＝ 31 バイト目
@@ -87,13 +88,13 @@ def line(k, o):
     if t in SEH: o['seH'] = SEH[t]
     if t in FX: o['fx'] = FX[t]
     if os.path.exists(os.path.join(ROOT, 'assets/original/sprites/shots/l2m%02X_rot.png' % ART.get(t, 0))): o['lit'] = 'l2m%02X' % ART[t]   # 銃口の光の絵のある種類（romtools/leynos2_shot_art.py --muz。試作 538）
-    keys = ['k', 'se', 'seAt', 'seGap', 'seShot', 'seH', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit', 'fx']
+    keys = ['k', 'sub', 'se', 'seAt', 'seGap', 'seShot', 'seH', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit', 'fx']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (nm, body)
 def row(k):
     w = R[str(k)]; b = b''.join(struct.pack('>H', v) for v in w)
     if k == 2: return line(k, {'k': 'pu', 'seAt': 0, 'lead': 13, 'cd': 36, 'mag': w[4], 'res': 0, 'rel': 0, 'at': 20, 'v': 1, 'life': 12, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 20]]})
-    if b[1] == 27: return line(k, {'k': 'op', 'seShot': '21', 'mag': w[4], 'use': 4, 'fill': w[9], 'rest': 90, 'seek': 32, 'res': 0, 'rel': 0, 'v': 10.0, 'life': 45, 'art': 'l2e5own', 'pw': [5033, 3366, 983], 'pt': 1, 'bd': [3, 41], 'kr': 5.033})   # 弾は敵の弾の記録 19（$06039268）
+    if b[1] == 27: return line(k, {'k': 'op', 'sub': 1, 'seShot': '21', 'mag': w[4], 'use': 4, 'fill': w[9], 'rest': 90, 'seek': 32, 'res': 0, 'rel': 0, 'v': 10.0, 'life': 45, 'art': 'l2e5own', 'pw': [5033, 3366, 983], 'pt': 1, 'bd': [3, 41], 'kr': 5.033})   # 弾は敵の弾の記録 19（$06039268）
     if b[1] == 5: return line(k, {'k': 'pu', 'seAt': 4, 'cd': 36, 'mag': w[4], 'fill': w[9] / 2816, 'pow': w[13] * w[9] / 2816, 'res': 0, 'rel': 0, 'v': 3.2, 'life': 18, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 8]]})
     if b[1] == 12: return line(k, {'k': 'sc', 'mag': w[4], 'use': 1, 'fill': w[9], 'pow': w[13], 'arm': w[19], 'rest': 40, 'res': 0, 'rel': 0})
     m = F[str(k)]['modes']
@@ -106,7 +107,7 @@ def row(k):
         o = {'k': 'la', 'mag': mag, 'use': b[22], 'fill': 16, 'pow': w[13] / 256, 'chg': LASER[k], 'pw': [pw[0]] * 3}
     elif b[1] in MISSILE:
         n = b[20] // 4; S = w[12] / 16; salvo = b[1] == 35
-        o.update({'k': 'ms', 'hold': 0, 'cd': max(0, s8(b[22])), 'n': n, 'ang': [s8(b[34]) * 4, s8(b[35]) * 4], 'v': S * b[41] * 16 / 256, 'acc': S * b[44] / 256, 'accAt': 256 - b[40], 'life': b[32], 'pw': pw})
+        o.update({'k': 'ms', 'sub': 1, 'hold': 0, 'cd': max(0, s8(b[22])), 'n': n, 'ang': [s8(b[34]) * 4, s8(b[35]) * 4], 'v': S * b[41] * 16 / 256, 'acc': S * b[44] / 256, 'accAt': 256 - b[40], 'life': b[32], 'pw': pw})
         if b[31]: o['gap'] = b[31]
         if b[36]: o.update({'homeAt': 256 - b[36], 'turn': 64 if salvo else b[45]})
         if salvo: o['turnP'] = 0.25
