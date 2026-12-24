@@ -14,8 +14,8 @@ const TALK = (function () {
     l2: { table: () => (typeof L2TALKS !== 'undefined' && L2TALKS) || null, pages: (T, id) => { const [k, n] = id.split(':'), m = k.split('.')[0]; return ((T[k] || {})[n] || T[m][n] || []).map(q => ({ text: q.text, who: 'l2_' + m + '_' + q.face, sec: q.f && q.f / 60 })); } },   // id は「組:会話の番号」。組は「任務」か「任務.区域か試合の番号」で、その組に無い会話は任務の組から引く（romtools/leynos2_faces.py の PARTS）。ボタンを待たない頁は、原作の長さ sec を持つ
   };
   // 会話の出方と音（作品ごと。プ＋実：romtools/scratch/verify/vtalksnd.py・lytalksnd.py・l2talksnd.py。試作 463）：
-  //  open・close 窓が開く・閉じる音の番号、type [1 文字ごとの f, その音の番号]（無ければ文は一度に出る）。ヴァルケンは 5 f、レイノスは 4 f に 1 文字ずつ出て鳴る。レイノス2 は行ごとに出て、文字の音は無い（声は入れていない）
-  const HEAR = { v: { open: '10', close: '10', type: [5, '20'] }, l: { type: [4, '00'] }, l2: { open: '0c' } };
+  //  open・close 窓が開く・閉じる音の番号、type [1 文字ごとの f, その音の番号]（無ければ文は一度に出る）。ヴァルケンは 5 f、レイノスは 4 f に 1 文字ずつ出て鳴る。レイノス2 は 1 f に 8 px ＝ 1.5 f に 1 文字（$06033A30。文字の音も声も、原作に無い）
+  const HEAR = { v: { open: '10', close: '10', type: [5, '20'] }, l: { type: [4, '00'] }, l2: { open: '0c', type: [1.5, ''] } };
   const pageSec = p => p.sec || Math.max(3, p.text.length / 10);
   // 番地（1 つか並び）から頁の並び。文の表が無い版では空
   function pagesOf(game, ids) { const b = BOOKS[game], T = b && b.table(); if (!T || !ids) return []; return [].concat(ids).reduce((a, id) => a.concat(b.pages(T, id)), []); }

@@ -349,7 +349,7 @@ const ART = /*ART*/;
   //  foe・me：敵と自機。n(傷)：続く f。col・a：絵の形をその色で a の濃さだけ塗る。see：絵の濃さ。red：背景に足す赤（傷の次の f から n f）。gauge：計器の耐久の板が赤くなる f（レイノス。$100D2。検証 482.1）。flare：当たった所に出す絵（wall：弾が地形に当たった時の絵）
   //  原作は 1 f や 4 f おきの点滅（ヴァルケンの敵：10 f の間 1 f おきに明るい色の組 7。自機：無敵の 24 f の間 1 f おきに消える。レイノス2：数えが 4 の倍数の f だけ水色）。強くちらつくので、点滅の平均の濃さで続けて塗る【案】。ヴァルケンの色の組 7 は、もとの色をどれも明るくした色なので、白を重ねて近づける
   const l2hitN = d => ((VS.kit.l2t.L2HIT.find(q => d >= q[0]) || [0, 0])[1]);
-  const LOOK = { v: { flare: '' /* 当たった所の絵は、弾の爆発の行（sim.js の VBL） */, foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, boom: 'vboom', jet: [['', 'vjet']], over: ['vboom', 'vcloud'] }, l: { gauge: { n: 2, col: 'var(--rd)' }, flare: 'lsmoke', jet: [['', 'ljet']], wall: 'lwall', boom: 'lboom', dust: { pic: 'ldust', hard: 11.8, n: 3, v: 2, jet: { n: 4, len: 16, v: 4, side: 3 } } }, l2: { flare: '', boom: 'l2boom', jet: [['l2jet', 'l2jet'], ['l2jetb', 'l2jetp']], foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 }, dust: { pic: 'l2dust', hard: 16.2, n: 1, v: 0, go: [{ pic: 'l2dustgo', n: 3, v: [16.8, 1e9] }, { pic: 'l2rollfire', n: 5, v: [-1, 16.8], roll: 1 }] } } };
+  const LOOK = { v: { flare: '' /* 当たった所の絵は、弾の爆発の行（sim.js の VBL） */, foe: { n: () => 10, col: '#fff', a: 0.33 }, me: { n: () => 24, see: 0.5 }, red: { n: 4, v: 59 }, boom: 'vboom', jet: [['', 'vjet']], over: ['vboom', 'vcloud'] }, l: { gauge: { n: 2, col: 'var(--rd)' }, flare: 'lsmoke', jet: [['', 'ljet']], wall: 'lwall', boom: 'lboom', dust: { pic: 'ldust', hard: 11.8, n: 3, v: 2, jet: { n: 4, len: 16, v: 4, side: 3 } } }, l2: { flare: '', radar: { at: [8, 174], n: [60, 41], px: 16, grid: 16, dot: 3 }, boom: 'l2boom', jet: [['l2jet', 'l2jet'], ['l2jetb', 'l2jetp']], foe: { n: l2hitN, col: '#00f8f8', a: 0.3 }, me: { n: l2hitN, col: '#00f8f8', a: 0.22 }, dust: { pic: 'l2dust', hard: 16.2, n: 1, v: 0, go: [{ pic: 'l2dustgo', n: 3, v: [16.8, 1e9] }, { pic: 'l2rollfire', n: 5, v: [-1, 16.8], roll: 1 }] } } };
   //  dust：足もとの砂ぼこりの絵（無い作品は色の点）。レイノス（$E8B4。検証 471.3。プ）：横へ ±v px／f で散る。着地で出るのは落ちる速さが hard m/s をこえた時だけ（原作 2.5 px／f に当たる高さから、1 G で落ちた速さ）で、n 個。レイノス2（$0602107C。検証 56.2。プ）：強い着地（6 px／f 以上）に 1 つ、go：横の速さが v［から, まで］m/s（境は原作の 2 px／f）で地面に居る間、n f ごとに 1 つ。roll は車輪で立っている間だけ（速く滑れば砂ぼこり、遅いか止まっていれば火花。実：l2spark.py。原作は、滑り出しの 21 f の間は火花を出さない。試作は見分けない【案】）
   //   jet：主噴射の風が地面に当たった所の砂ぼこり（レイノス $CAD2・$63A2。プ）：噴射している機体（自機も敵も）から n f ごとに、見えない風の粒が噴射の向きへ v px／f・機体の後ろへ乱数で side px／f までで進み、len f の間に地形に当たった所で砂ぼこりが立つ
   let dustC = []; const dustPut = (x, y, n, dots, pic) => { const K = lookOf().dust, p = K && shotPic({ art: pic || K.pic }); if (!p) return dots(); for (let i = 0; i < n; i++) puffAt(p, x, y + PX, (Math.random() * 2 - 1) * K.v); };
@@ -533,6 +533,16 @@ const ART = /*ART*/;
 
     if (s.lane && s.lane.ms) SP('s3rocket', s.lane.ms.x, s.lane.ms.y, 0); // 通路のミサイル：原作は遠景の面（BG2）の優先度の高いタイルで、手前の面より前に出る（推定）。だから手前の面のあとに描く
   }
+  // 小さい地図（レイノス2 の画面の左下。検証 412.2。実）：1 点 ＝ 地図の px 個ぶんで、まん中が画面の中心。at 左上・n 広さ（画面の点）、grid 地図に付いて動く線の間（点）、dot 物の印の大きさ。
+  //  赤い枠が今の画面、水色が自機と味方、赤が敵、黄の 1 点が誘導弾（欄 alert）。弾が抜ける物（爆発・絵だけの物）と隠れている物は出さない
+  function radarPut(R) { const s = w.st; if (!R || !s || s.camL === undefined) return; const u = cv.width / OW, [W, H] = R.n, cx = s.camL + VW / 2, cy = s.camT + VH / 2, X = x => Math.round((x - cx) / R.px + W / 2), Y = y => Math.round((y - cy) / R.px + H / 2);
+    const box = (x, y, a, b, col) => { const x0 = Math.max(x, 0), y0 = Math.max(y, 0), x1 = Math.min(x + a, W), y1 = Math.min(y + b, H); if (x1 > x0 && y1 > y0) { g.fillStyle = col; g.fillRect(x0 * u, y0 * u, (x1 - x0) * u, (y1 - y0) * u); } };
+    const frame = (x, y, a, b, col) => { box(x, y, a, 1, col); box(x, y + b - 1, a, 1, col); box(x, y, 1, b, col); box(x + a - 1, y, 1, b, col); }, at = (x, y, n, col) => box(X(s.mx(x)) - (n >> 1), Y(s.my(y)) - (n >> 1), n, n, col);
+    g.save(); g.setTransform(1, 0, 0, 1, R.at[0] * u, R.at[1] * u); box(0, 0, W, H, 'rgba(0,24,0,0.6)'); const G0 = R.grid * R.px;
+    for (let x = Math.ceil((cx - W / 2 * R.px) / G0) * G0; X(x) < W; x += G0) box(X(x), 0, 1, H, '#005800'); for (let y = Math.ceil((cy - H / 2 * R.px) / G0) * G0; Y(y) < H; y += G0) box(0, Y(y), W, 1, '#005800');
+    frame(X(s.camL), Y(s.camT), Math.round(VW / R.px), Math.round(VH / R.px), '#900000');
+    for (const e of w.enemies) if (e.hp > 0 && !e.hide && !isThru(e)) { const b = e.w ? e.w.m : e; at(b.x, b.y, e.alert ? 1 : R.dot, e.alert ? '#f8f800' : e.ally ? '#00f8f8' : '#f80000'); }
+    if (w.m.hp > 0) at(w.m.x, w.m.y, R.dot, '#00f8f8'); frame(0, 0, W, H, '#38b000'); g.restore(); }
   function draw(dtR) {
     const m = w.m, fr = frame(m), D = m.dbg, f = m.facing;
     const tx = m.x + f * 4 + m.vx * 0.3, ty = m.y - 4 + clamp(m.vy * 0.25, -8, 4);
@@ -788,6 +798,7 @@ const ART = /*ART*/;
     }
     frontPut(); puffsPut(true); motesPut(); grainsPut(2); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
     if (burn[1]) redPut(burn[1]);
+    radarPut(lookOf().radar);
     { const n = missionMsg ? 0 : Math.round(GM.dimOf(w)); if (n > 0) dimPut(n, GM.white(w)); }   // ミッションを終えて止まっている間は消さない
     if (showJ && STAGES[stage].marks) { // 開発用：当たりの箱（原作の配置の印を持つ面＝ステージ1 の当たり）
       for (const r of SOLIDS) { const cT = r[4] ? '#ffe14a' : '#3cff6a'; const x0 = ax(r[0]), x1 = ax(r[1]), y0 = ay(r[2]), y1 = ay(r[3]); if (x1 < -4 || x0 > VW + 4 || y1 < -4 || y0 > VH + 4) continue;
