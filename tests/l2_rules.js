@@ -226,7 +226,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   const v1 = top(120); delete b.kid.hang; const v2 = top(120);
   say(v1 === 4 && v2 === 8, '吊っている間の艇の速さ：吊っている間 ' + v1 + '・離したあと ' + v2 + ' px／f（原作 4・8）'); }
 // 31. カメラの倍率の演出（検証 28・197。試作 309）：任務の成功で目標 576 へ、1 f に差の 1/16（少なくとも 1）ずつ寄る
-{ const { w, s } = mk(21); w.ghost = 1; run(w, 1); const z0 = s.z, k0 = s.k; T.l2fx(s, w, 0); run(w, 1); const z1 = s.z; let n = 1; while (s.z !== 576 && n < 400) { run(w, 1); n++; }
+{ const { w, s } = mk(21); w.ghost = 1; w.m.wv.out = true; run(w, 60); const z0 = s.z, k0 = s.k; T.l2fx(s, w, 0); run(w, 1); const z1 = s.z; let n = 1; while (s.z !== 576 && n < 400) { run(w, 1); n++; }
   say(z0 === 320 && z1 === 336 && s.z === 576 && s.k < k0, 'カメラの倍率の演出：' + z0 + ' → 1 f 目 ' + z1 + '、見える広さ ×' + k0.toFixed(3) + ' → ×' + s.k.toFixed(3) + '、' + n + ' f で ' + s.z + '（原作 差/16 ずつ、少なくとも 1。320 → 576）'); }
 // 32. 〔設計の見直し 38〕R9 の跳ぶ構えと着地（l2jump）の試験は、R9 を人型の行 HUM.r9 にしたので tests/l2_missions.js の R9 の項目へ移した（R21 は見直し 36 で同じ所へ）
 // 33. R1 の着地の 2 つの長さ（検証 233。試作 311）：落ちる間のいちばん速い下向きが 6 px／f 以上なら強い 18 f、未満はふつう 8 f。走りながら跳んだ落ち（rfall）は 6 をこえた時だけ着地、ほかは走りの残りへ戻る（検証 236。試作 313）
@@ -310,8 +310,11 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   { const { w, s } = mk(26); run(w, 3); s.mineN = 1; s.mine = []; run(w, 2); got.push('' + s.tk); }
   { const { w, s } = mk(27); w.ghost = 1; s.clk0 = s.f - 60 * 61; run(w, 3); got.push('' + s.tk + '/' + s.seq[0].i); }
   say(got.join(' ') === '3,6,4,7 3,6,4,7 6/0→1 4 2/2', '抜けていた会話：' + got.join('　')); }
+// 46b2. 自機がやられると、画面は等倍へ戻る（検証 553.2。実：やられた f から 10 f で 295・293、20 f で 281・280、40 f で 261・260、60 f で 256）
+{ const { w, s } = mk(21); w.m.wv.out = true; run(w, 60); const Z = [s.z]; w.m.hp = 0; for (let f = 1; f <= 60; f++) { frame(w, {}); Z.push(s.z); }
+  say(Z[0] === 320 && [[10, 294], [20, 280.5], [40, 260.5], [60, 256]].every(([f, z]) => Math.abs(Z[f] - z) <= 3), 'やられたあとの倍率：' + [0, 10, 20, 40, 60].map(f => Z[f]).join('→') + '（原作 320→294→280→260→256）'); }
 // 46c. 試合の間の画面の広さ（検証 276。$060381BE〜$06038288。試作 581）：勝つと寄り（576）、次の試合の始めに等倍（256）へ。画面が明るくなり終えて動けるようになるまで 256 のまま、そのあと武器の値（320）へ
-{ const w = play(VS.id(23)), s = w.st, L = []; w.ghost = 1; let was = 0, held = 0; const step = () => { w.m.hp = w.m.hpMax; frame(w, {}); const z = s.zt + (s.zMark ? '印' : ''); if (z !== was) { L.push(was = z); } held += s.zt === 256 && S.waiting(w); };
+{ const w = play(VS.id(23)), s = w.st, L = []; w.ghost = 1; let was = 0, held = 0; w.m.wv.out = true; const step = () => { w.m.hp = w.m.hpMax; frame(w, {}); const z = s.zt + (s.zMark ? '印' : ''); if (z !== was) { L.push(was = z); } held += s.zt === 256 && S.waiting(w); };
   for (let i = 0; i < 400 && !s.foe; i++) step(); s.foe.hp = 0; for (let i = 0; i < 1600 && !(s.round === 1 && s.foe && !S.waiting(w)); i++) step(); for (let i = 0; i < 3; i++) step();
   say(L.join('→') === '320→576印→256印→256→320' && Math.abs(held - 130) <= 1, '試合の間の画面の広さ：' + L.join('→') + '、256 で待つ間 ' + held + ' f（暗い画面が明るくなる間と同じ）'); }
 // 47. 任務 6 の R21 の銃の係は大砲の構えの間は止まり、終わると始めから（検証 291。試作 342）
@@ -380,7 +383,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   const foe = r => gl => { const q = mk(23); q.s.round = r; q.s.wait = 1; q.s.gl = gl; return q; }, cyc = (r, gl, rec) => { const a = gun(null, gl, 1000, rec, foe(r)), k = a.findIndex((v, i) => i && v - a[i - 1] > 40); return (a[k] - a[0]) + '/' + k; };
   const d4 = [1, 3, 5].map(gl => cyc(3, gl, 'msl')), d5 = [1, 3, 5].map(gl => cyc(4, gl, '06039290'));
   say(tank.every((q, i) => { const [a, n] = q.split('/').map(Number); return Math.abs(a - [487, 367, 247][i]) <= 2 && n === [5, 13, 20][i]; }) && d4.join() === '244/5,194/6,234/13' && d5.join() === '412/2,274/3,244/4', '難しさ 1・3・5 の撃ち方：戦車 ' + tank.join('・') + '（原作 487/5・367/13・247/20）、試合 4 人目 ' + d4.join('・') + '（原作の表 244/5・194/6・234/13）、5 人目 ' + d5.join('・') + '（412/2・274/3・244/4）'); }
-// 任務の始まりの画面（検証 548。プ＋実）：自機を置く点は (0, 0) から始まり、(160, 160) まで横 217 f・縦 54 f で落ち着く。残りの横のずれは原作の実（任務 1）。始まりの動きをしない世界（enter: false）では、始めから落ち着いている
-{ const w = play('l2:7'), s = w.st, o = [s.eye.slice()]; for (let f = 1; f <= 240; f++) { frame(w, {}); o.push(s.eye.slice()); } const REAL = [[5, 155.7], [35, 125.2], [65, 98], [95, 73.9], [125, 52.4], [155, 33.2], [185, 16.2], [215, 1.2]], end = k => o.findIndex(q => q[k] === 160), q = play('l2:7', { enter: false }).st.eye;
-  say(o[0].join() === '0,0' && REAL.every(([f, d]) => Math.abs(160 - o[f][0] - d) < 1.6) && Math.abs(end(0) - 217) <= 2 && end(1) === 54 && q.join() === '160,160', '任務の始まりの画面：置く点が落ち着くまで横 ' + end(0) + ' f・縦 ' + end(1) + ' f（原作 217・54）'); }
+// 任務の始まりの画面（検証 548・551・552。プ＋実）：自機を置く点は (0, 0) から始まり、(160, 160) まで横 217 f・縦 54 f で落ち着く。残りの横のずれは原作の実（任務 1）。始まりの動きをしない世界（enter: false）では、始めから落ち着いている
+{ const w = play('l2:7'), s = w.st, o = [s.eye.slice()], Z = [s.z]; for (let f = 1; f <= 240; f++) { frame(w, { fire: f > 100 && f < 103 }); o.push(s.eye.slice()); Z.push(s.z); } const REAL = [[5, 155.7], [35, 125.2], [65, 98], [95, 73.9], [125, 52.4], [155, 33.2], [185, 16.2], [215, 1.2]], end = k => o.findIndex(q => q[k] === 160), q = play('l2:7', { enter: false }).st.eye;
+  say(o[0].join() === '0,0' && REAL.every(([f, d]) => Math.abs(160 - o[f][0] - d) < 1.6) && Math.abs(end(0) - 217) <= 2 && end(1) === 54 && q.join() === '160,160' && Z.slice(0, 101).every(z => z === 256) && Z.indexOf(320) - Z.findIndex(z => z !== 256) === 43, '任務の始まりの画面：置く点が落ち着くまで横 ' + end(0) + ' f・縦 ' + end(1) + ' f（原作 217・54）、倍率は撃つまで ' + Z[100] + '、撃ってから 320 まで ' + (Z.indexOf(320) - Z.findIndex(z => z !== 256) + 1) + ' f（原作 256・44）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);

@@ -1,7 +1,7 @@
 // レイノス2 の選んで撃つ特別な武器（検証 298）と、機体ごとの噴射の熱（検証 301・302.1）、会心のあとの待ち（検証 302.2）。試作 346
 const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.gameUnits('l2').px;
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + s); };
-const mk = (nm, stage = 'l2:1') => { const w = play(stage, { enter: false }), m = w.m, s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.act = []; w.enemies.length = 0; m.wv = S.l2Arms([nm]); for (let i = 0; i < 90; i++) frame(w, {}); w.shots.length = 0; return { w, m, s }; };
+const mk = (nm, stage = 'l2:1') => { const w = play(stage, { enter: false }), m = w.m, s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.act = []; w.enemies.length = 0; m.wv = S.l2Arms([nm]); m.wv.out = true; for (let i = 0; i < 90; i++) frame(w, {}); w.shots.length = 0; return { w, m, s }; };
 const A = m => ({ aimX: m.x + 100, aimY: m.y });
 // 1. 2 f だけ押すと続けて出る回数（原作：GG-5714 4、GG-XR1 6、NPM-310 6、G-VIPER 6、GL-3B 4、MG-501 1）
 { const want = { 'GG-5714': 4, 'GG-XR1': 6, 'NPM-310': 6, 'G-VIPER': 6, 'GL-3B': 4, 'MG-501': 1 }, got = {}; for (const nm in want) { const { w, m } = mk(nm); let n = 0; for (let f = 0; f < 60; f++) { const o = new Set(w.shots); frame(w, Object.assign({ fire: f < 2 }, A(m))); if (w.shots.some(b => b.own && !o.has(b))) n++; } got[nm] = n; }

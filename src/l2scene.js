@@ -300,8 +300,8 @@
   //   呼ぶ所の表は検証 276.2（35 か所。引数 0 は任務の成功 → 576）。n 3・4 は印 $060FB7FE（s.zMark）。任務 6・7 の 4 は、印を立てて、そのあと武器を替えても画面の広さが変わらないようにする。576 は見える広さが 256/576 倍に狭まる（寄った画。検証 197.3 の「引いた画」は 28 章の式と逆）
   //  上の「z は任務ごと（任務 5 は 256＝等倍、ほかは 320）」は誤り（検証 296.1。プ＋実）：毎 f、選んでいる武器の値（sim.js の L2WPN の欄 z）が目標になる。欄の無い武器（誘導弾）は前の目標のまま。
   //   働かないのは、演出の印 s.zMark が立っている間（n 0・4 が立て、3 が消す）と、自機がやられている時。
-  //   レイノス2 の一式を持たない機体（ヴァルケン・レイノスの自機で遊ぶ時）は、始めの値 L2CAM.z（MG-120 の値）のまま【案】
-  const L2CAM = { one: 256, z: 320, ease: 16, to: [576, 128, 256] };   // one：等倍の倍率の値。ease：寄せる割合の逆数。to：演出の引数 → 倍率の目標
+  //   倍率の目標は、選んだ武器があればその値、無ければ等倍。任務の始め（撃つか持ちかえるまで）と、自機がやられたあとは「無い」（$0602CA3E。検証 552・553。プ＋実）。レイノス2 の一式を持たない機体の武器には欄 z が無いので、等倍のまま【案】
+  const L2CAM = { one: 256, ease: 16, to: [576, 128, 256] };   // one：等倍の倍率の値。ease：寄せる割合の逆数。to：演出の引数 → 倍率の目標
   const l2view = s => { const U = A.gameUnits('l2'); s.k = L2CAM.one / s.z; s.vw = U.ow * s.k; s.vh = U.oh * s.k; };   // k：出力の 1 px が世界の何 px か
   const l2zoom = (s, n) => { s.zt = L2CAM.to[n]; };   // 演出 $06032918(n) の倍率の目標
   // 演出 $06032918(n)（検証 276。プ）：n 0 寄る（576）・1 引く（128）・2 等倍に戻す（256）・3 は印を消す・4 は印を立てる（0 も立てる。印は s.zMark＝原作 $060FB7FE のビット 7）。自機がやられている時は任務 3 のほかでは働かない。
@@ -309,9 +309,9 @@
   // 戦いの途中で替わる曲（検証 401.4。プ＋実）：l2_t の番号は CD のトラック。試合は 1 人目から 10〜14、演出 0（試合・任務の勝ち）は 3、最後の敵は任務 1 と同じ曲
   const L2SONG = { duel: k => 'l2_t' + (10 + k), won: 'l2_t03', boss: 'l2_m1' };
   const l2fx = (s, w, n) => { if (n === 0) s.song = L2SONG.won; if (w.m.hp <= 0 && s.n !== 23) return; if (n <= 2) l2zoom(s, n); if (n !== 1 && n !== 2) s.zMark = n !== 3; };
-  const wpnZoom = (s, w) => { const m = w.m, K = A.kitOf(m), z = K.zoom && K.zoom(m.wv); if (z && !s.zMark && m.hp > 0) s.zt = z; };   // 選んでいる武器の倍率（上の訂正 試作 344）
+  const wpnZoom = (s, w) => { const m = w.m, K = A.kitOf(m), z = K.zoom && m.wv.out && m.hp > 0 ? K.zoom(m.wv) : L2CAM.one; if (z && !s.zMark) s.zt = z; };   // 選んでいる武器の倍率。選んだ武器が無い時（任務の始め・やられたあと）は等倍、値の無い武器（誘導弾）は前のまま（検証 552・553）
   const zoomStep = s => { const d = s.zt - s.z; if (!d) return; s.z += Math.sign(d) * Math.min(Math.abs(d), Math.max(1, Math.floor(Math.abs(d) / L2CAM.ease))); l2view(s); };
-  const l2cam = (w, n) => { const s = w.st, m = w.m, foot = Math.max(...m.feet.map(f => s.my(f.y)));
+  const l2cam = (w, n) => { const s = w.st, m = w.m; const foot = Math.max(...m.feet.map(f => s.my(f.y)));
     CV.follow(s, m, [s.mx(m.x), foot], CV.EYE.l2, n, l2box(s)); };
   // 限界の表（$060202E0 の左・右・上・下。検証 58・59 章。プ＋実）：カメラと自機が動ける範囲。任務の始めの値は任務の欄 l2.lim（make_valken_scenes.py の L2LIM0）。地図の外へは出ないので、地図の端と重ねた所 l2box を使う。
   //  限界の四角の外は地形の壁（原作の地形を調べる処理 $060206BE が、限界の外を壁として返す。検証 60 章。プ＋実）。試作は面の状態の欄 bound に入れ、自機とカメラだけを止める（→ 下の訂正）。
@@ -1239,7 +1239,7 @@
     if (q.grav) { s.gOn = 1; A.setGravity(A.G0); w.aMag = 0; say(s, '要塞の中に入った。ここからは重力がある', 5); }
     if (q.route) { const y = l2mid(s)[1]; s.route = y <= l2ox(s, q.route[0], 1) ? 1 : y >= l2ox(s, q.route[1], 1) ? 4 : 2; say(s, '要塞へ入る道：' + ['', '上', '中', '', '下'][s.route], 4); } };   // 道の印 $002FFC35：1 上・2 中・4 下（置き場の記録の道の印と合わせて、その道の敵だけを出す）
   const l2 = n => ({
-    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], talk: [] }; s.z = s.zt = L2CAM.z; l2view(s); s.act = []; s.bombs = []; s.vac = n >= 25;   /* 宇宙の任務（5〜7）：噴射の光と誘導弾の尾が青い絵、自機は噴射器を背負う（原作は任務の番号 $002FFC19 が 4 以上で分かれる。要塞の中も同じ。プ＋実） */ const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.slot = {}; s.boatN = 0; s.mine = []; s.mineN = 0; s.gens = []; s.made = 0; l2load(s, q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0; s.pull = 0; s.airV = 0; w.air = null; s.lose = null; s.cut3 = 0; for (const k of d.unset || []) delete w.carry.flag[k];   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.foeOut = null;
+    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], talk: [] }; s.z = s.zt = L2CAM.one; l2view(s); s.act = []; s.bombs = []; s.vac = n >= 25;   /* 宇宙の任務（5〜7）：噴射の光と誘導弾の尾が青い絵、自機は噴射器を背負う（原作は任務の番号 $002FFC19 が 4 以上で分かれる。要塞の中も同じ。プ＋実） */ const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.slot = {}; s.boatN = 0; s.mine = []; s.mineN = 0; s.gens = []; s.made = 0; l2load(s, q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0; s.pull = 0; s.airV = 0; w.air = null; s.lose = null; s.cut3 = 0; for (const k of d.unset || []) delete w.carry.flag[k];   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.foeOut = null;
       if (d.boss) { s.qz = mk('l2qz', d.boss, L2BOX.qz, { x: m.x + QZM.born[0] * PX, y: m.y + QZM.born[1] * PX, ly: 1, ar: 9, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-174, -118] /* 芯 s.qz（物体 100）は、絵の左上から右 174・下 118（romtools/leynos2_origin.py。実） */ }); w.enemies.push(s.qz); s.qzp = s.qz.parts = [];
         for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], q[5], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, ar: q[4], h: q[3] ? 'r23c' : undefined, hide: 1 /* 砲は QZ の体と一緒に描く（page.html の LAYERS）。体は芯 s.qz が持つ絵に写っている */, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]], qg: QZG[s.qzp.length], ...(s.qzp.length ? null : { vart: 'l2_7_r23c', parts: s.qzp }) }); s.qzp.push(e); w.enemies.push(e); } }
       if (d.noMag) w.aMag = 0;
