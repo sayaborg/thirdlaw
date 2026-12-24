@@ -24,6 +24,7 @@ if (!fs.existsSync(tmp) || fs.statSync(tmp).mtimeMs < fs.statSync(src).mtimeMs) 
         __step(1); }
       return { killed, game: TL_TEST.w().game, im: window.__im, se: window.__se }; }, id);
     const own = { l: /^(l(?!2)|ly|far_?l(?!2)|pri_l(?!2)|face_?l(?!2)|skin_?l(?!2))/, l2: /^(l2|far_?l2|pri_l2|face_?l2|skin_?l2)/, v: /^(?!l)/ }[r.game], N = Object.keys(r.im);
+    if (process.env.OUT) fs.writeFileSync(process.env.OUT + '/imu_' + id.replace(':', '_') + '.json', JSON.stringify(r.im));   // OUT=/tmp：面ごとの絵の数を書き出す（palshare.py が読む）
     console.log('== ' + id + ' 倒した ' + r.killed + ' 絵 ' + N.length + '\n  名前の頭が作品と違う絵：' + N.filter(n => !own.test(n.replace(/^(vx_shot_|vx_|s_)/, ''))).map(n => n + '×' + r.im[n]).join(' ') + '\n  音：' + Object.entries(r.se).map(q => q.join('×')).join(' '));
   }
   await b.close(); })();
