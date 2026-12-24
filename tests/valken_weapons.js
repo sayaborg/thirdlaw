@@ -1,5 +1,5 @@
 // ヴァルケンの武器（検証 316.1・319・320。試作 354）を、遊びと同じ道（面 t:flat の世界）で確かめる。node tests/valken_weapons.js
-const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.PXM, VPF = PX * 60; let bad = 0;
+const S = require('../src/sim.js'), { play, frame, GM } = require('./world.js'), PX = S.PXM, VPF = PX * 60; let bad = 0;
 const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) { bad++; process.exitCode = 1; } };
 const mk = (k, lv) => { const w = play('t:flat'), m = w.m; w.ghost = 1; w.enemies.length = 0; m.wv = S.valkenArms(); m.wv.cur = k; m.wv.lv[k] = lv; S.setGame(w, 'v'); for (let f = 0; f < 60; f++) frame(w, { mx: 0, aimX: m.x + 50, aimY: m.y }); return { w, m, a: m.wv }; };
 const put = (w, x, y, hw = 16, hh = 40, hp = 1e6) => { const e = { type: 'fly', ext: 1, hp, hp0: hp, hb: S.pxBoxes([hw * PX, hh * PX], 1), x, y, ly: 1 }; w.enemies.push(e); return e; };
@@ -47,4 +47,12 @@ const go = (w, inp) => { const m = w.m, fr = S.frame(m); frame(w, Object.assign(
 { // NAPALM：17 f に 1 発、力は 33・28・23・18・13・8・4、敵 1 体に 600
   const { w, m, a } = mk(4, 1), e = put(w, m.x + 80 * PX, m.y), np = [], at = []; while (S.clockOf(w) % 8 !== 7) go(w, {}); for (let f = 0; f < 110; f++) { const n0 = a.npN; go(w, { fire: true }); if (a.npN > n0) { np.push(a.np); at.push(f); } }
   const d = at.slice(1).map((v, i) => v - at[i]).slice(0, 6); say(np.slice(0, 7).every((v, i) => Math.abs(v - [33, 28, 23, 18, 13, 8, 4][i]) <= 1) && d.every(v => v === 17) && (1e6 - e.hp) % 600 === 0 && e.hp < 1e6, 'NAPALM：力 ' + np.join('・') + '（原作 33・28・23・18・13・8・4）、間 ' + d.join('・') + ' f（原作 17）、傷 ' + (1e6 - e.hp)); }
+{ // 撃った時の絵（検証 391.3・試作 597。プ＋実）：60 f 押し続けて（LASER は 30 f 押して離して）［銃口の光、薬莢、火花］の数。VULCAN L3 は 5 f に 1 発で 12 回、薬莢は 2 回に 1 つ。PUNCH は 1 回で薬莢 1、L3 だけ球の飛ぶ 1 f ごとに火花。LASER は力が満ちるまで 2 f に 1 つ、まん中へ集まる（$84:9820）（PUNCH の火花は、原作は出た f も数えて 7）
+  const n = (k, lv) => { const { w, m } = mk(k, lv), c = { vmuz: 0, vcase: 0, v1mote: 0 }, seen = new Set(), PER = Math.round(1 / 60 / GM.DT), sy = S.frame(m).sho[1]; w.loose = [];
+    for (let i = 0; i < 60 * PER; i++) { GM.tick(w, { fire: k !== 1 || i < 30 * PER, mx: 0, aimX: m.x + 50, aimY: sy }); for (const e of m.ev) if (e[0] === 'pic' && c[e[3]] !== undefined) c[e[3]]++; for (const o of w.loose) if (!seen.has(o)) { seen.add(o); if (c[o.pic] !== undefined) c[o.pic]++; } } return Object.values(c).join('・'); };
+  const got = [n(0, 3), n(1, 1), n(2, 1), n(3, 1), n(3, 3), n(4, 1)]; say(got.join() === '12・6・0,0・1・14,2・0・0,0・1・0,0・1・6,4・0・0', '撃った時の［光・薬莢・火花］：VULCAN L3 ' + got[0] + '、LASER ' + got[1] + '、MISSILE ' + got[2] + '、PUNCH L1 ' + got[3] + '・L3 ' + got[4] + '、NAPALM ' + got[5]); }
+{ // 噴く間の煙（$84:9AF8。プ＋実：vjetsmoke.py）：4 f に 1 つ、20 f で消え、下へ出て、床に着くと後ろへ 4.5 px/f で流れる
+  const w = play('v:3', { enter: false }), m = w.m, L = new Map(), PER = Math.round(1 / 60 / GM.DT); w.ghost = 1; let on = 0;
+  for (let f = 0; f < 150; f++) for (let k = 0; k < PER; k++) { GM.tick(w, { mx: 0, jump: f > 10, jumpPressed: f === 11 && k === 0, aimX: m.x + 50, aimY: m.y }); if (k === PER - 1) { if (m.boost) on++; for (const o of w.loose) if (o.pic === 'vlaunch') { if (!L.has(o)) L.set(o, []); L.get(o).push([o.vx / VPF, o.vy / VPF]); } } }
+  const a = [...L.values()], q = a[0] || [], z = q[q.length - 1] || []; say(Math.abs(a.length - on / 4) <= 1 && Math.abs(q.length - 20) <= 1 && q[0][1] < -7 && Math.abs(z[0] + 4.5) < 0.01 && z[1] === 0, '噴く間の煙：' + on + ' f 噴いて ' + a.length + ' 個、命 ' + q.length + ' f、出る縦 ' + (q[0] || [])[1] + '、床で横 ' + z[0]); }
 console.log(bad ? 'NG' : 'ok');
