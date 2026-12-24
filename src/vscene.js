@@ -80,7 +80,7 @@ const VS = (function () {
   const GIRDER = { gap: 7, at: 48, v: 0.375, a: 0x900 / 65536, pic: [0, 1, 2, 1, 2, 1, 2, 1] };
   const girders = (s, w) => { for (const o of s.d.bridges || []) w.deco.push(...GIRDER.pic.map((fr, i) => ({ ...mk('v4girder', 1, [8, 8], { x: s.X(o[0] + GIRDER.at - 16 * i), y: s.Y(o[1]), pic: 'v4girder', fr, face: 1, ly: 1, col: '#5a1010' }), o: { x: o[0], y: o[1] }, late: i * GIRDER.gap }))); };
   const girderStep = (s, w) => { w.deco = w.deco.filter(e => { if (!e.o) return true; if (!(e.on = e.on || band(s, e.o)) || e.late-- > 0) return true;
-    A.fleck(w, e.pic, [8 * PX, 8 * PX], e.x, e.y, 0, { fr: e.fr, vx: GIRDER.v * VPF, fly: [0, GIRDER.a * VPF * FPS] }); return false; }); };
+    A.fleck(w, e.pic, [8 * PX, 8 * PX], e.x, e.y, 0, { fxN: 0 /* 橋げたの板そのもの */, fr: e.fr, vx: GIRDER.v * VPF, fly: [0, GIRDER.a * VPF * FPS] }); return false; }); };
   SCN[4] = { quake: 1 /* 始めから終わりまで、画面が縦に 1 px ゆれ続ける（$19A6 ＝ −1。検証 528.1。プ＋実） */, skin: 'red', motes: [['v04ember', 14, -10, 8]],   // 大気圏のそばの赤い光と火の粉（試作 520。プ＋実：$80:9EC1 → $84:B686）
     start(s, w) { const m = w.m; s.clock = 0; s.count = 0; s.eng = []; girders(s, w);
       for (const q of s.d.engines) { const c = q.col, e = mk('vengine', 1400, [64, 64], { fell: 'vball5e', pts: 500 /* 1 基で画面の 5000（実。解析 15） */, x: s.X((c[0] + c[2]) / 2), y: s.Y((q.top + c[3]) / 2), inWall: 1, hide: 1, q, brk: q.brk });
@@ -929,7 +929,7 @@ const VS = (function () {
   const K78 = { life: 640, y: 128, vmax: 3, ay: 0x1000 / 65536, vy: [-3.125, 2.125], half: 8 }, K7A = { len0: 8, a: 0.375, cell: 16, beat: 2 };   // 78 の値は解析 84 の 7 章（プ＋実）。vy：縦の速さの上限（上へ、下へ）。half：体の半分の高さ px（ひな形の ＋10）
   // 種類 7A が壊れる時（$82:FA98。プ）：残った柱が、下の端から beat f ごとに 1 段（cell px）ずつ、爆発 1 つを残して消える。音 29 は始めの 1 つだけ。上の端の段は爆発なしで消える
   const fall7A = (w, e) => { const s = w.st, n = Math.ceil(e.len / K7A.cell), y = k => s.Y(e.top + K7A.cell * k); A.blastAdd(w, 'v29', e.x, y(n));
-    for (let k = 0; k < n; k++) A.fleck(w, 'v16col', [8 * PX, 8 * PX], e.x, y(k), K7A.beat * (n - k), k ? { burst: 'vmute' } : {}); };
+    for (let k = 0; k < n; k++) A.fleck(w, 'v16col', [8 * PX, 8 * PX], e.x, y(k), K7A.beat * (n - k), { fxN: 0 /* 柱の体 */, ...(k && { burst: 'vmute' }) }); };
   // 場面 16 の種類ごとの 1 フレームの動き（原作の種類の番号 e.k で引く。dx・dy は自機との差 px。触れているかは物の箱で見る touchEn）
   const M16 = {
     0x78(w, s, e, m, dx, dy) { faceMe(w, e); const ex = s.mx(e.x) - s.camL, ey = s.my(e.y) - s.camT, r = Math.floor(A.rnd(s) * 256), tx = --e.life > 0 ? r : -128;   // 考える処理 $82:F97B：横は毎フレーム乱数の目標（640 f のあとは −128 ＝ 左へ去る）へ入力

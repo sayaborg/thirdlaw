@@ -802,7 +802,7 @@ function blastHit(w, b) { const B = b.B, m = w.m, R = B.r * b.px; let hit = fals
 //  順番待ちの行（欄 turn）：世界に出ている全部で 1 つの順番を回し、番の来た 1 つだけが、turn f かけて 1 段進む。並びの終わりまで行くと、1 f 空けて始めに戻る。だから数が多いほど長く残る（$1EBE・$85:ED21。絵が見えているのは、5 個で 79〜82 f、少しずつ増えて 8 個で 62〜109 f。検証 573.1・試作 614。実）。at：最後に進んだ時（あとの物ほど手前に描く）
 function stepTurns(w) { const c = clockOf(w), T = w.turn, L = w.blasts.filter(b => b.B.turn && b.t); if (!L.length || c < T.c) return; const i = (L.indexOf(T.b) + 1) % L.length, b = L[i]; b.n++; b.at = c; T.b = b; T.c = c + b.B.turn + (i === L.length - 1 ? 1 : 0); }
 //  飾りの枠（作品の欄 fxN。ヴァルケンの $088E〜$0FCE は 33 個、$84:8169。検証 577.5。プ＋実）：爆発の絵・煙・薬きょう・切れはしが分けあい、空きが無い間に出る物は、絵も音も出ない【案】。
-//   使う数は、爆発の行と離れて動く飾りの欄 fxN（無ければ 1。輪に広がる炎は 8）。傷のある爆発（every）・順番待ちの火の玉（turn。別の枠 $84:8180）・ほかの物を出すだけの行（drop）は数えない
+//   使う数は、爆発の行と離れて動く飾りの欄 fxN（無ければ 1。輪に広がる炎は 8、元からある物の体が離れるだけの物は 0）。傷のある爆発（every）・順番待ちの火の玉（turn。別の枠 $84:8180）・ほかの物を出すだけの行（drop）は数えない
 const fxUse = B => B.every || B.turn || B.drop ? 0 : B.fxN || 1;
 function fxFree(w) { const N = GAME_U[w.game].fxN; if (!N) return Infinity; let n = N; for (const b of w.blasts) if (b.t && b.n < b.B.n) n -= fxUse(b.B); for (const o of w.loose) n -= o.fxN || 0; return Math.max(0, n); }
 function stepBlasts(w) { const c = clockOf(w), gk = G / G0;
@@ -947,7 +947,7 @@ function stepLoose(w, dt) { w.loose = w.loose.filter(o => { const end = () => { 
 //  散らばりは遊びの乱数 rnd を使わず（出しても遊びが変わらないように）、出した数から作る並び scatter（0〜1 の、偏りの少ない数 5 つ）で決める
 //  向き：省くと、絵は描いたまま（face −1。敵の絵と同じ決まり）
 //  動き：下の端 lo を渡した物は、重さで落ちて床に着く。light は空気といっしょに、fly は決まった加速で。どれも無ければ、出た時の速さのまままっすぐ進む
-function fleck(w, pic, half, x, y, life, q = {}) { if (!fxFree(w)) return false; const o = { pic, fxN: pic ? 1 : 0, fr: 0, face: -1, th: 0, hb: pxBoxes(half, 1), x, y, vx: 0, vy: 0, ...(life && { life: life / 60 }), ...(q.lo == null && !q.light && { fly: [0, 0] }), ...q }; if (!awayGone(w, o)) w.loose.push(o); return true; }   // 飾りの枠に空きが無ければ置かず、偽を返す
+function fleck(w, pic, half, x, y, life, q = {}) { const fxN = q.fxN ?? (pic ? 1 : 0); if (fxN && !fxFree(w)) return false; const o = { pic, fxN, fr: 0, face: -1, th: 0, hb: pxBoxes(half, 1), x, y, vx: 0, vy: 0, ...(life && { life: life / 60 }), ...(q.lo == null && !q.light && { fly: [0, 0] }), ...q }; if (!awayGone(w, o)) w.loose.push(o); return true; }   // 飾りの枠に空きが無ければ置かず、偽を返す
 function scatter(w) { const n = w.scatN = (w.scatN || 0) + 1; return [0.7548777, 0.5698403, 0.4142136, 0.6180340, 0.7320508].map(q => n * q % 1); }
 // 決まった間ごとに置く飾り（尾・煙・火の粉）は、行 1 つで書く。原作のヴァルケンの共通の処理 $84:9D33 の行と同じ形（検証 504.3）を、3 作品で使う（設計の見直し 124）。
 //  行の欄（単位は作品の px と f。縦は上が ＋）：pic 絵、every 何 f ごとか（無ければ毎 f）、on その中の何 f 目か（並びなら、そのどれでも。無ければ 0）、r 絵の半分、x・y ずれ、vx・vy 速さ、a［横, 縦］加速、life 命の f（0 は居られる範囲を出るまで）、run 1 f に送るコマ、
