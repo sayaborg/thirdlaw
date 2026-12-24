@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const TK = node ? require('./talk.js') : TALK;   // 会話の係
@@ -68,7 +68,8 @@ const GM = (function () {
       push: { at: [728, 71], up: 22, len: 161, v: 8, se: '28' }, fly: 1058, to: [1264, 204], hum: '17l' },
     // ステージ2（段階 0。検証 154.3 と、試作 343 で測った実）：原作は 7.33 px／f で打ち出し、放されたあと画面の横 67 から 198 まで前へ出て止まる。原作の止まり方（0.5 px／f²）は本物の噴射の 20 倍なので、同じ速さで打ち出すと止まりきれず画面の右の端に当たる。
     //  v【案】：前へ出る距離（stop。画面の横）を原作に合わせ、速さは自機の噴射で止まれる値にした。hold は実（左・右・上を押しつづけても 12 f 同じ動き）
-    'v:1': { ride: DECK, push: { at: [67, 122], up: 22, len: 266, v: 6.7, se: '28' }, hold: 12, stop: 198 },
+    //  pack：場面 7 と同じ噴射器を背負って出て、流れる画面が止まる f に切り離す（$84:9115 → $84:99FB。プ＋実）
+    'v:1': { ride: DECK, push: { at: [67, 122], up: 22, len: 266, v: 6.7, se: '28' }, hold: 12, stop: 198, pack: 'v9pack' },
     // 場面 12：艦の打ち出し機。原作は 286 から 507 まで押し、7.9 px/f で放して、縦 130 のまま 682 まで飛んで操作が戻り、落ちて 864 に着き、915 で止まる（検証 335.1・473.3。実）。試作は摩擦だけで止まり長く滑るので、止まる所が合うように、着く所 to を 825 にする【案】。放してから 682（fly）までは、敵の機体と同じ操縦 chasePad が噴射で高さと速さを保つ
     //  ride（試作 466。実：v12open.py。艦の場所は奥の面の送り $08B0・$08B4）：傷ついた艦が左上から落ちてきて 150 f で床に着き（音 19）、滑って 232 f で止まる。味方 1 機が先に出る。lift【案】：原作は 49 f・49 px。試作の自機は宙で脚が伸び、そこまで下げると艦の下の床に足が着くので、6 px 浅い（出る f は同じ）。試作の 0 f は、原作の画面が明るくなって艦が動き出す所（始まりの処理から 100 f）
     'v:12': { ride: { way: [[150, [2.49, 0], [0, 0.0118]], [232, [2.49, 0], [-0.0063, 0]], [322, [0, 0]]], lift: [43, 1], mates: [241], ram: { at: [150], se: '19' }, wake: [[0, 398, 'shipsmoke', -206, -2], [150, 398, 'shipfire', -206, -2]], hit: [0, 81], se: '26', cam: 51,
@@ -118,7 +119,7 @@ const GM = (function () {
   function enterTick(w, inp, se) { const q = w.enter, m = w.m; if (!q) return inp; const P = q.E.push;
     q.hums = [q.E.hum]; if (q.E.gust && !(q.ride && q.ride.t < q.E.ride.way[q.E.ride.way.length - 1][0])) w.st.gust = Math.min(q.E.gust[1], (w.st.gust || 0) + q.E.gust[0] * DT * A.gameUnits(STAGES[w.stage].game).fps);
     if (q.ride) { rideTick(w, q, se); return still(q.E, inp, true); }
-    const U = A.gameUnits(STAGES[w.stage].game), { px: PX, fps: F } = U; if (!q.off) { if (!q.t) se.push(P.se); const n0 = Math.floor(q.t); q.t += DT * F * q.k; if (Math.floor(q.t) > n0) launchPuff(w, U); A.shiftV(w, q.v * Math.min(q.t / P.up, 1) - m.vx, -m.vy); if (m.x - q.x0 >= P.len * PX) { q.off = 1; if (q.E.ride && q.E.ride.far) w.st.far = null; } } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (q.E.pack && !q.E.cruise) dropPack(w, se); return inp; }
+    const U = A.gameUnits(STAGES[w.stage].game), { px: PX, fps: F } = U; if (!q.off) { if (!q.t) se.push(P.se); const n0 = Math.floor(q.t); q.t += DT * F * q.k; if (Math.floor(q.t) > n0) launchPuff(w, U); const dv = q.v * Math.min(q.t / P.up, 1) - m.vx; if (m.pack) A.packHelp(m, dv / DT); A.shiftV(w, dv, -m.vy); if (m.x - q.x0 >= P.len * PX) { q.off = 1; if (q.E.ride && q.E.ride.far) w.st.far = null; } } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (q.E.pack && !w.st.cruise) dropPack(w, se); return inp; }
     if (q.E.pack && q.E.fly) A.packPush(w, [Infinity, q.y], [q.v, q.v], DT);
     else if (q.off && q.E.fly) return A.chasePad(m, [q.v, 0], [0, q.y - m.y]);
     return still(q.E, inp, !q.off || inp.noBrake); }   // 押されている間は、止まろうとする噴射をしない（無重力で体が傾いた）
