@@ -39,6 +39,7 @@
   #film button { position:absolute; right:12px; top:12px; padding:10px 14px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:var(--ink); font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; }
   #menu > * { max-width:1120px; margin-left:auto; margin-right:auto; }
   #menu h1 { font-size:20px; margin-bottom:2px; }
+  #mTally { white-space:pre-line; line-height:1.7; margin-bottom:12px; font-variant-numeric:tabular-nums; }
   #mNote { color:var(--dim); min-height:1.7em; margin-bottom:12px; }
   #mBrief { white-space:pre-line; line-height:1.8; margin:12px 0 14px; }
   #mList { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
@@ -47,7 +48,7 @@
   .mi:hover { border-color:var(--dim); }
   .mi[aria-pressed="true"] { border-color:var(--acc); background:#2a2415; }
   .mi:disabled { opacity:.4; cursor:default; }
-  .mi i { flex:none; width:1.2em; text-align:center; font-style:normal; color:var(--acc); }
+  .mi i { flex:none; width:2em; text-align:center; font-style:normal; color:var(--acc); }
   #mGear { margin-top:20px; }
   .gr { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:8px; color:var(--dim); }
   .gr select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:8px; font:inherit; max-width:100%; }
@@ -81,6 +82,7 @@
   <div id="menu" role="dialog" aria-label="ミッション選択">
     <h1>重装機兵 THIRD LAW</h1>
     <div id="mNote"></div>
+    <div id="mTally"></div>
     <div id="mList"></div>
     <div id="mBrief"></div>
     <div id="mGear"><h2>機体と装備</h2>
@@ -215,12 +217,14 @@ const ART = /*ART*/;
   w = makeWorld();
   // 面の進行：ステージ1 → 2 → 3（外）→ 3（中）。次の面へ移る時は src/game.js の after
   const MISSIONS = GM.MISSIONS;   // ミッションの表（src/game.js）
-  let mission = null, missionMsg = '', failWhy = '';
+  let mission = null, missionMsg = '', tallyMsg = '', failWhy = '';
+  // 成績（作品の表 GAMES の欄 tally）の文と、ミッションごとの一番よい階級
+  const ranks = load('ranks', {}), tallyText = q => [['倒した点 EP', '＋' + q.ep + ' ×10'], ['受けた傷 DP', q.dp + ' ×10（引く）'], ['ボーナス', '＋' + q.bonus], ['罰点', q.pen + '（引く）'], ['得点', q.score + '　　階級 ' + q.rank], ['時間', Math.floor(q.sec / 60) + ' 分 ' + q.sec % 60 + ' 秒'], ['技術点', q.score + ' ÷ ' + q.sec + ' ＝ ' + q.tech]].map(r => r.join('：')).join('\n');
   const cleared = new Set(load('cleared', []));
   // クリア：目標の一部が未達（ヴァルケンのステージ3・5 の「進む失敗」）なら ✓、全部果たせば ★（ミッションの決まり 3.1）。次のミッションは N キー（3.5）
   function missionClear() { const miss = mission.st.filter(n => STAGES[n].goal() === false), all = !miss.length;
     cleared.add(mission.id); if (all) cleared.add(mission.id + '+'); save('cleared', [...cleared]);
-    const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); mission = null; openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く
+    const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); const T = GAMES[mission.game].tally; if (T) { const q = T(w); tallyMsg = tallyText(q); if (!(ranks[mission.id] <= q.rank)) { ranks[mission.id] = q.rank; save('ranks', ranks); } } mission = null; openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く
   // 動画（結末は面の表の欄 film、始まりは作品の表 GAMES の欄 film の名前。tools/build.py が dist/movie/ に置き、FILMS に名前を入れる）。流れている間はゲームも曲も止まり、終わるか「飛ばす」で done へ。動画が無い版・流せない時は、すぐ done
   const hasFilm = name => typeof FILMS !== 'undefined' && FILMS.includes(name);
   let filmDone = null; function filmEnd() { const f = filmDone; if (!f) return; filmDone = null; $('film').className = ''; $('filmV').pause(); last = 0; f(); }
@@ -229,7 +233,7 @@ const ART = /*ART*/;
   const title = q => GAMES[q.game].name + ' ' + q.name;
   function advance(n) { if (n === GM.FIN) { finish(); return; } if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
   function finish() { filmPlay(STAGES[stage].film(w), () => { if (mission) missionClear(); else { goStage(stage); openMenu(); } }); }   // 作品の最後は、結末の動画を流してから。これも、そのミッションのクリア。面を選んで遊んでいる時は、始めの画面を開く
-  function startMission(id) { mission = MISSIONS.find(q => q.id === id) || null; missionMsg = ''; for (const k in arrive) delete arrive[k]; if (mission) goStage(mission.st[0]); }
+  function startMission(id) { mission = MISSIONS.find(q => q.id === id) || null; missionMsg = tallyMsg = ''; for (const k in arrive) delete arrive[k]; if (mission) goStage(mission.st[0]); }
   // 再開点：ミッションの作品の決まり（GAMES の restart。機体の作品ではない。ミッションの決まり 3.2）。ミッションの外（面を選んで遊ぶ）は今の面
   const restartAt = () => !mission || GAMES[STAGES[mission.st[0]].game].restart === 'scene' ? stage : mission.st[0];
   // 面に入った時に持っていた物（武器・得点・目標）を覚え、やり直すとそこへ戻す（ミッションの決まり 3.3）
@@ -246,11 +250,11 @@ const ART = /*ART*/;
     const G = GAMES[gm].gear, box = gearBox[gm] = mk('span', $('mSlots'), { className: 'gr' }); box.sel = [];
     if (!G) mk('span', box, { textContent: '武器は面で拾って育てる' }); else G.init.forEach((_, i) => { const lb = mk('label', box, { textContent: G.parts && G.parts[i] ? G.parts[i].name + ' ' : (G.items ? '枠 ' : '武器 ') + (i + 1) + ' ' }), se = mk('select', lb); for (const [v, n] of GM.gearList(G, i)) mk('option', se, { value: String(v), textContent: n }); box.sel.push(se);
       se.addEventListener('change', () => { pick.gear[gm] = GM.gearPut(gm, pick.gear, i, GM.gearList(G, i).find(o => String(o[0]) === se.value)[0], pick.mech); save('pick', pick); menuDraw(); }); }); if (G && G.tell) box.tell = mk('span', box); }   // ほかの枠にある武器を選んだら、枠を入れかえる
-  function menuDraw() { for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : ''; }
+  function menuDraw() { for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
     $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
     for (const gm in gearBox) { gearBox[gm].style.display = gm === now ? '' : 'none'; if (GAMES[gm].gear) GM.gearOf(gm, pick.gear, pick.mech).forEach((v, i) => { gearBox[gm].sel[i].value = String(v); }); if (gearBox[gm].tell) gearBox[gm].tell.textContent = GAMES[gm].gear.tell(GM.gearOf(gm, pick.gear, pick.mech), MECHS[pick.mech]); }
     $('mBrief').textContent = TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）
-    $('mNote').textContent = missionMsg || 'ミッションを選んで出撃してください'; }
+    $('mNote').textContent = missionMsg || 'ミッションを選んで出撃してください'; $('mTally').textContent = tallyMsg; }
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });
   let menuOn = true;
   function openMenu(q) { if (q) menuSel = q; menuOn = true; noKeys(); $('menu').style.display = ''; menuDraw(); }
@@ -267,7 +271,7 @@ const ART = /*ART*/;
   // 開発用：場面を直に選ぶ（ミッションの外で遊ぶ）
   for (const [label, L] of [...MISSIONS.map(q => [title(q), q.st.map((n, i) => [n, q.sub ? q.sub[i] : q.st.length > 1 ? '場面 ' + (i + 1) : q.name])]), ['試験場', Object.keys(STAGES).filter(n => STAGES[n].test).map(n => [n, STAGES[n].name])]]) { const og = mk('optgroup', $('selStage'), { label }); for (const [n, t] of L) mk('option', og, { value: n, textContent: t, disabled: STAGES[n].has === false }); }
   globalThis.TL_TEST = { w: () => w, stage: () => stage, go: n => goStage(n), keys, fire: v => { mdown = !!v; }, god: v => { if (god !== !!v) $('bGod').click(); }, mech: v => { pick.mech = v; reset(); }, enArms: v => { $('selEnArms').value = v ? 'kit' : 'orig'; reset(); }, mission: id => startMission(id), menu: () => menuOn, show: (j, f) => { showJ = !!j; showF = !!f; }, mstate: () => ({ mission: mission && mission.id, msg: missionMsg, cleared: [...cleared] }) }; // 試験（tests/page_smoke.js）が進行を確かめるための入口。遊びには使わない
-  $('selStage').addEventListener('change', e => { mission = null; missionMsg = ''; GM.carry.hp = 1; goStage(e.target.value); e.target.blur(); });
+  $('selStage').addEventListener('change', e => { mission = null; missionMsg = tallyMsg = ''; GM.carry.hp = 1; goStage(e.target.value); e.target.blur(); });
   $('bBrake').addEventListener('click', () => { brake = !brake; setP($('bBrake'), brake); });
   $('bGod').addEventListener('click', () => { god = !god; setP($('bGod'), god); });
   // 試験用：自機と、動いている敵メカをすべて倒す（転倒と起き上がりの動きを見る）
