@@ -46,14 +46,14 @@ const VS = (function () {
   // 勝手に進む画面（場面 9・16。原作はどちらも画面が毎フレーム 5 px 進み、自機はダッシュに書きかえられて走りつづける：$82:A7D9。解析 36・57・76）。
   // 速さは、原作の 5 px／f（42 m/s）ではなく、自機の歩きの最高速（値の組の vWalk）にする。原作の速さは試作の脚の約 3 倍で、引きずると脚が地面に埋まって動けなくなった（解析 76 の 5 章）。ユーザーの決定（2026-12-16）
   // 左右のボタンは「画面に対する速さ」を頼む（設計の見直し 145。検証 557.1）：操縦者 keepUp が、画面の速さ ＋ ボタン × PACE（原作の実測 2.2 px／f）で走る。放すと、放した時に止まれる画面の横の位置 s.at を保つ（始めは START）。
-  //  走るのは、いつもの車輪と傾き（sim.js の pacePad）だけで、力は足さない。止まる端とやられる端は、ほかの面と同じ（game.js の sides・offScreen）。端の手前では、止まりきれる速さまで落とす。
+  //  床の上はいつもの車輪（sim.js の pacePad）だけで走り、力は足さない。宙では、ほかの面と同じく左右のボタンが機体の傾きになる（放せば立って、そのままの速さで飛ぶ）。止まる端とやられる端は、ほかの面と同じ（game.js の sides・offScreen）。端の手前では、止まりきれる速さまで落とす。
   //  引っかかって置いていかれることはある（ユーザーの決定 2026-12-02）
   // START：進み始める時に、自機が居る画面の横（原作は 116・128。実）。それより左に居れば、画面をその分だけ左へ置く
   const START = 128, PACE = 2.2;
   const autoScroll = (s, on, m, k = 1) => { s.scroll = on ? k * m.P.vWalk : 0; if (on) { if (!s.auto) { s.camL = Math.min(s.camL, s.mx(m.x) - START); s.at = START; } s.camL += s.scroll / PX / FPS; } s.auto = on ? 1 : 0; };   // k：速さの割合（場面 9 の止まりぎわ）
-  function keepUp(s, w, inp) { const m = w.m; if (!s.auto) return inp;
-    const x = s.mx(m.x) - s.camL, u = m.vx - s.scroll, b = A.paceB(m), tau = A.paceTau(m), to = q => A.closeV((q - x) * PX, b, tau), [l, r] = A.GAME_U.v.stop;
-    if (inp.mx) s.at = null; else if (s.at == null) s.at = A.clamp(x + Math.sign(u) * A.closeD(Math.abs(u), b, tau) / PX, l, r);
+  function keepUp(s, w, inp) { const m = w.m; if (!s.auto) return inp; if (inp.mx) s.at = null; if (A.inAir(m)) return inp;
+    const x = s.mx(m.x) - s.camL, u = m.vx - s.scroll, b = A.paceB(m.P), tau = A.paceTau, to = q => A.closeV((q - x) * PX, b, tau), [l, r] = A.GAME_U.v.stop;
+    if (!inp.mx && s.at == null) s.at = A.clamp(x + Math.sign(u) * A.closeD(Math.abs(u), b, tau) / PX, l, r);
     const v = inp.mx ? A.clamp(inp.mx * PACE * FPS * PX, Math.min(0, to(l)), Math.max(0, to(r))) : to(s.at);
     return { ...inp, ...A.pacePad(m, s.scroll + v) }; }
   // 画面の色の組を、名前 to の組へ寄せていく：色 1 つずつを per f に 1 段（32 段階の 1）。32 段で着く（原作の色の係 $80:C2F0 の形。実）。毎 f stepSkin が進める。rows は [行き先の組, 1 段の f, 着いてから待つ f（無ければ 0）] の並びで、1 つ着くと次へ移る（原作の台本も、終わると次の台本を呼ぶ）
