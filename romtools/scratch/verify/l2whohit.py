@@ -1,34 +1,24 @@
-# レイノス2：敵の誘導弾 $06036528 と敵の弾を、味方（9〜18 番）・自機の誘導弾（20〜32 番）に重ねて、耐久が減るか・誘導弾が爆発に変わるか・爆発が続けて傷を入れるかを見る（検証 414 章）
-# 使い方：python3 romtools/scratch/verify/l2whohit.py 状態 当てる処理（16 進） 的の番号[,…] [f の数]
-#  物 n の先頭 b＝$06018824＋120n：処理 b＋4、耐久 b＋$1C、位置 b＋$20・＋$22、撃たれる箱の表 b＋76（中心の横・半幅・中心の縦・半幅）。当たりを見る処理 $0602095C と同じ読み方
-import sys; sys.path[:0]=['romtools']
+# レイノス2 の実機：sameplay.py の path と同じ入力で、敵の弾（物体 128〜159）が出た時に、いちばん近い物の番号・処理と、当たった傷を並べる（検証 599 章）。使い方：python3 l2whohit.py 状態 [f 数 1800]
+import sys, struct, collections, warnings; sys.path.insert(0, 'romtools')
 from saturn_emu import Sat
-e=Sat(); e.run(2); OT=0x06018824
-st,H=sys.argv[1],int(sys.argv[2],16); TG=[int(x) for x in sys.argv[3].split(',')]; N=int(sys.argv[4]) if len(sys.argv)>4 else 900
-L=lambda a:(e.peek16(a)<<16)|e.peek16(a+2); S=lambda v:v-65536 if v&32768 else v
-def W(a,v): e.poke8(a,v>>8&255); e.poke8(a+1,v&255)
-B=lambda n:OT+120*n
-def center(t):
-    p=L(B(t)+76)
-    if not p: return None
-    c=S(e.peek16(p)); c=-c if e.peek8(B(t)+14)&1 else c
-    return (e.peek16(B(t)+0x20)+c)&65535,(e.peek16(B(t)+0x22)+S(e.peek16(p+4)))&65535
-for t in TG:
-    e.load(open('/home/claude/rom/saturn_save/'+st+'.st','rb').read()); e.run(1); use=None; ph=None; hp=None; log=[]; f0=None
-    for f in range(N):
-        W(0x060189A8,700)
-        if use is None and L(B(t)+4):
-            c=[n for n in range(81,200) if L(B(n)+4)==H]
-            if c: use=c[0]; f0=f; hp=e.peek16(B(t)+0x1C); ph=H; log.append('f%d 当てる物 %d 的 %d の処理 %08X 耐久 %d'%(f,use,t,L(B(t)+4),hp))
-        if use and ph==H:
-            c=center(t)
-            if c is None: log.append('的に箱が無い'); break
-            W(B(use)+0x20,c[0]); W(B(use)+0x22,c[1])
-        e.step(['A'] if e.peek16(0x06018A58)>>8 and f%20<2 else [])
-        if use is None: continue
-        h=L(B(use)+4)
-        if h!=ph: log.append('f%d 当てる物の処理 %08X → %08X'%(f,ph,h)); ph=h
-        v=e.peek16(B(t)+0x1C)
-        if v!=hp: log.append('f%d 的の耐久 %d → %d'%(f,hp,v)); hp=v
-        if f-f0>45 or len(log)>45: break
-    print(st,'的',t,*log,sep='\n   ',flush=True)
+OT = 0x06018824; e = Sat(); e.run(2); e.load(open('/home/claude/rom/saturn_save/' + sys.argv[1], 'rb').read()); e.run(1); N = int(sys.argv[2]) if len(sys.argv) > 2 else 1800
+def mem():
+    b = bytearray(e.ram()[0x100000:0x140000]); b[0::2], b[1::2] = b[1::2], b[0::2]; return bytes(b)
+W = lambda m, a: struct.unpack_from('>H', m, a - 0x06000000)[0]; L = lambda m, a: struct.unpack_from('>I', m, a - 0x06000000)[0]; d = lambda a, b: abs((a / 16 - b / 16 + 2048) % 4096 - 2048)
+f = T = 0; talk = 0; sh = {}; C = collections.defaultdict(lambda: [0, 0]); foe = {}
+while f < N and T < 3 * N:
+    T += 1; e.poke8(0x060189A8, 2); e.poke8(0x060189A9, 0xBC); e.step((['A'] if T % 16 < 4 else []) if talk else ['RIGHT'] + (['A'] if f % 90 < 20 else [])); m = mem(); k = W(m, 0x06018A58); talk = k >> 8 and k & 1
+    if talk: continue
+    f += 1; P = lambda n: (W(m, OT + 120 * n + 0x20), W(m, OT + 120 * n + 0x22)); me = (L(m, 0x060189FC) & 65535, W(m, 0x06018A02))
+    O = {n: L(m, OT + 120 * n + 4) for n in range(9, 113) if 0x060A0000 <= L(m, OT + 120 * n + 4) < 0x060B0000}
+    for n in O:
+        if n not in foe: foe[n] = f; print(f, '物 %d 処理 %08X 自機から %d,%d 耐久 %d' % (n, O[n], (P(n)[0] - me[0] + 98304) % 65536 // 16 - 2048, (P(n)[1] - me[1] + 98304) % 65536 // 16 - 2048, W(m, OT + 120 * n + 0x1C)))
+    for n in list(foe):
+        if n not in O: del foe[n]
+    for n in range(128, 160):
+        if L(m, OT + 120 * n + 4):
+            if n not in sh: q = min(O, key=lambda t: d(P(t)[0], P(n)[0]) + d(P(t)[1], P(n)[1]), default=None); sh[n] = q; C[q][0] += 1
+        else: sh.pop(n, None)
+    hp = W(m, 0x060189A8)
+    if hp < 700: C['傷'][0] += 1; C['傷'][1] += 700 - hp; print(f, '傷', 700 - hp, ' '.join('%d:%d,%d' % (n, (P(n)[0] - me[0] + 98304) % 65536 // 16 - 2048, (P(n)[1] - me[1] + 98304) % 65536 // 16 - 2048) for n in list(O) + [n for n in range(113, 300) if L(m, OT + 120 * n + 4)] if d(P(n)[0], me[0]) < 60 and d(P(n)[1], me[1]) < 80), '処理', ' '.join('%d=%08X' % (n, L(m, OT + 120 * n + 4)) for n in range(113, 300) if L(m, OT + 120 * n + 4) and d(P(n)[0], me[0]) < 60 and d(P(n)[1], me[1]) < 80))
+print(sys.argv[1], '物の番号ごとの弾の数', {k: v[0] for k, v in C.items() if k != '傷'}, '傷 [回, 合計]', C['傷'])
