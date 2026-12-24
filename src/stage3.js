@@ -161,16 +161,17 @@ const S3 = (function () {
       else if (e.t > Q.rest) go('watch');
       const out = e.ph !== 'watch' && e.ph !== 'rest'; if (!out) e.up = 0; e.hb = A.pxBoxes(out ? Q.box : [], PX); e.fr = !out ? null : e.up < Q.leg ? 0 : 1;   // 下りている間は当たらず、絵も出ない
     },
-    e3e(w, e, s, m, E, sx, sy, dxp, dyp) { // 敵機（$82:BDAC。検証 95・96 章）：128 f ごとに画面の中の目標の点を選び、512 f で画面の右の外 x 320 へ去る。動きは towAxis と flyCap（表 E3E）。撃つ間は表 $83:A931
-      const Q = E3E;
-      if (e.t < Q.away[0]) { if (e.t % Q.every === 1) { e.tx = s.X(s.camL + Q.x[m.facing > 0 ? 0 : 1]); e.ty = s.Y(s.camT + Q.y[0] + A.rnd(s) * Q.y[1]); e.face = m.x < e.x ? -1 : 1; } }   // 自機より右にいれば左を向く（＋0E。目標を選ぶときだけ）
-      else if (!e.gone) { e.gone = 1; e.tx = s.X(s.camL + Q.away[1]); e.ty = e.y; }   // 去る（$82:BE2B）：目標を x 320・今の高さに
+    e3e(w, e, s, m, E, sx, sy, dxp, dyp) { // 敵機（$82:BDAC。検証 95・96 章）：2 つの段。戦う間は 128 f ごとに画面の中の点を選んで地図に止め、towAxis と flyCap で寄る（表 E3E）。撃つ間は表 $83:A931。
+      //  512 f からは去る段（$82:BE2B。検証 594.2。プ＋実）：画面に付いた目標（横 320・今の高さ）へ towAxis だけで寄る。速さの限り・銃・床の決まりは無い
+      const Q = E3E; if (e.t >= Q.away[0] && !e.gone) e.gone = [Q.away[1], s.my(e.y) - s.camT];
+      const go = () => { e.vx = e.vxp * VPF; e.vy = -e.vyp * VPF; e.x += e.vx / FPS; e.y += e.vy / FPS; if (outBox(Q.box, s.mx(e.x) - s.camL, s.my(e.y) - s.camT)) e.hp = -1; };   // 進めた直後、画面の箱の外なら消す（$82:A296〜$A2D9、箱は組の ＋18＝$83:9660。検証 97 章）
+      if (e.gone) { VM.tow2(e, s.mx(e.x), s.my(e.y), s.camL + e.gone[0], s.camT + e.gone[1], Q.acc); go(); return; }
+      if (e.t % Q.every === 1) { e.tx = s.X(s.camL + Q.x[m.facing > 0 ? 0 : 1]); e.ty = s.Y(s.camT + Q.y[0] + A.rnd(s) * Q.y[1]); e.face = m.x < e.x ? -1 : 1; }   // 自機より右にいれば左を向く（＋0E。目標を選ぶときだけ）
       e.vxp = flyCap(flyCap(towAxis(e.vxp || 0, s.mx(e.x), s.mx(e.tx), Q.acc.x), Q.vmax), Q.vmax);   // x は flyCap が 1 f に 2 回（$82:A142 のあと、$82:A115 の終わりが A142 の x の部分へ入る。検証 97 章。だから x は 1.1875 で止まり、y は 2.4 まで出る）
-      e.vyp = A.clamp(flyCap(towAxis(e.vyp || 0, s.my(e.y), s.my(e.ty), Q.acc.y), Q.vmax), -Q.vy, Q.vy);
-      e.vx = e.vxp * VPF; e.vy = -e.vyp * VPF;   //  x・y 別々の加速度で、行き過ぎて戻る
+      e.vyp = A.clamp(flyCap(towAxis(e.vyp || 0, s.my(e.y), s.my(e.ty), Q.acc.y), Q.vmax), -Q.vy, Q.vy);   //  x・y 別々の加速度で、行き過ぎて戻る
       A.vArm(w, e, A.VARM.A8FF);   // 出て 5 f 後、そのあと 112 f・12 f を交互。撃つのは自機が前にいて、撃てる向きの時
-      e.x += e.vx / FPS; e.y += e.vy / FPS; const bx = s.mx(e.x) - s.camL, by = s.my(e.y) - s.camT; if (outBox(Q.box, bx, by)) e.hp = -1;
-      if (A.flyLand(e, Q.half * PX, PX, e.vxp)) { e.vyp = 0; e.vy = 0; }   // 床（上の E3E.half。$82:A2E6・$82:874B。検証 283）：体の下が床に入ったら床の上 −1 px へ戻し、縦の速度を 0   // 進めた直後、画面の箱の外なら消す（$82:A296〜$A2D9、箱は組の ＋18＝$83:9660。検証 97 章）
+      go();
+      if (A.flyLand(e, Q.half * PX, PX, e.vxp)) { e.vyp = 0; e.vy = 0; }   // 床（上の E3E.half。$82:A2E6・$82:874B。検証 283）：体の下が床に入ったら床の上 −1 px へ戻し、縦の速度を 0
     },
     wall(w, e, s, m, E, sx, sy, dxp, dyp) { // 隔壁（$82:BF52）：出たらすぐ天井から下りはじめ、床に当たって止まる（解析 84 の 3 章）
       grow(w, e, e.y, WALL.a); if (e.run) A.trail(w, WALLPUFF, e.t, e.x, e.y);
