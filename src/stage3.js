@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { clearField, origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, touchEn, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { dice, planted, clearField, origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, touchEn, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -124,7 +124,7 @@ const S3 = (function () {
     else if (k === 0x44) E.push(mk('drop', 2048, [16, 16], { x, y, hard: 1, ph: 0, pic: 'v3drop' }));                                       // 天井から落ちる物（壊せない。$82:BEB8）
     else if (k === 0x48 && o[3] === 8) E.push(mk('blow48', 1, [0, 0], { x, y, ph: 0, thru: 1, pic: 'v3blow', fr: 0 }));   // 吹き飛ぶ人（副番号 8、$82:C10F。BLOW）。当たりの処理を呼ばない飾り。飛ばされると絵が替わる（試作 429）
     else if (k === 0x48) E.push(man48(x, y, o[3]));                    // 歩く人（副番号 0・2・4。当たりの箱は無い。解析 82 の 3.3）。副番号 8 は上の行
-    else if (k === 0x46) E.push(mk('mine', 120, [8, 8], { x, y, ph: 0, wait: Math.floor(A.rnd(s) * 256) & 127, art: 's3mine' }));           // 追う機雷。最初の待ちは 乱数 & 127＝0〜127（$84:B7B1。検証 89.3。プ＋実）
+    else if (k === 0x46) E.push(mk('mine', 120, [8, 8], { x, y, ph: 0, wait: A.dice(s, 256) & 127, art: 's3mine' }));           // 追う機雷。最初の待ちは 乱数 & 127＝0〜127（$84:B7B1。検証 89.3。プ＋実）
     else if (k === 0x4A) E.push(mk('inf', 1, [8, 8], { at0: 0, fell: null, x, y, ph: 0, it: 0, jc: 0, wk: 0, spec: INF[0x4A][o[3]] || INF[0x4A][0], pic: (INF[0x4A][o[3]] || INF[0x4A][0]).pic }));          // 歩兵（副番号で撃ち方が違う。下の INF）
     else if (k === 0x52) E.push({ type: 'suit', pset: 's3walk', pilot: walkPilot, x, y, hp: 180, hp0: 180, art: 's3walk', cy: 14 * PX, hb: [], c: 0, t7: 0, ph: 0, wd: -1, off: A.vOff(i) });   // 脚の多い敵（ひな形 $83:AC7F）：ほかの機体と同じ物理で動く（ユーザーの決定 2026-12-16）。off は物ごとの目標のずれ（sim.js の vOff）。当たりの箱と絵の位置は前の決まった動きのときと同じ
     else if (k === 0x4E) room(w);
@@ -179,7 +179,7 @@ const S3 = (function () {
     drop(w, e, s, m, E, sx, sy, dxp, dyp) { // 自機との横の差が 24 px 未満になると、16 フレーム待ち、そのあと 4 フレームごとにかけらを出し続ける。かけら（値は下の FRAG）は、自機の箱に入っているフレームごとに傷 16（プ＋実。解析 82 の 3.1）
       if (e.ph === 0 && Math.abs(dxp) < 24) { e.ph = 1; e.t = 0; }   // 縦は見ない。落ちはじめると、物そのものの絵は消える（$82:BEEF は絵を描かない）
       else if (e.ph === 1 && e.t >= 16) e.hide = 1;
-      if (e.hide && (e.t - 16) % 4 === 0) { const F = FRAG, r = () => Math.floor(A.rnd(s) * 65536); shot(w, e.x + ((r() & F.dx[0]) - F.dx[1]) * PX, e.y - ((r() & F.dy[0]) - F.dy[1]) * PX, ((r() & F.vx[0]) - F.vx[1]) / 256, ((r() & F.vy[0]) + F.vy[1]) / 256, 16, 'v3frag', { se: '19', free: 1, per: 1, life: F.life / FPS, solidFrom: F.solid, skid: F.skid }); }   // かけら（解析 84 の 4 章）。per 1：抜けるまで毎フレーム当たる（無敵で 25 フレームに 1 回）
+      if (e.hide && (e.t - 16) % 4 === 0) { const F = FRAG, r = () => A.dice(s, 65536); shot(w, e.x + ((r() & F.dx[0]) - F.dx[1]) * PX, e.y - ((r() & F.dy[0]) - F.dy[1]) * PX, ((r() & F.vx[0]) - F.vx[1]) / 256, ((r() & F.vy[0]) + F.vy[1]) / 256, 16, 'v3frag', { se: '19', free: 1, per: 1, life: F.life / FPS, solidFrom: F.solid, skid: F.skid }); }   // かけら（解析 84 の 4 章）。per 1：抜けるまで毎フレーム当たる（無敵で 25 フレームに 1 回）
     },
     mine(w, e, s, m, E, sx, sy, dxp, dyp) { // 追う機雷（$82:C005。プ＋実）：待って、その時の自機の方へ 64 f 突っ込む（半分は速まり、半分は同じだけ遅くなって止まる。値は MINE）。待ちは毎回 2 f ずつ短くなる。自機が範囲の外なら待ち直す。当たると 20
       if (e.ph === 0) { if (e.t >= e.wait) { e.t = 0; if (Math.abs(dxp) < MINE.near && Math.abs(dyp) < MINE.near) { e.ph = 1; const L = Math.hypot(dxp, dyp) || 1; e.ux = dxp / L; e.uy = -dyp / L; } } }
@@ -282,7 +282,7 @@ const S3 = (function () {
     R.t++; const to = ph => { R.ph = ph; R.t = 0; };
     if (live.length === 1 && (R.ph === 'pick' || R.ph === 'laser')) { R.a = (R.a & 0xff00) + live[0].j * 0x8000 & 0xffff; live[0].j = 0; to('last'); }   // 向きは、残った 1 基の居る所から数える
     else if (R.ph === 'wait') { if (R.t > 32) to('pick'); }
-    else if (R.ph === 'pick') { const r = Math.floor(A.rnd(s) * 8);   // 上下に並んでいれば半分の確率で光。ほかはまわる（1/8 の確率で逆向き）
+    else if (R.ph === 'pick') { const r = A.dice(s, 8);   // 上下に並んでいれば半分の確率で光。ほかはまわる（1/8 の確率で逆向き）
       if (!(r & 1) && (R.a & 0x7fff) === 0) { to('laser'); A.seOut(m, '27'); /* $82:C3F6 */ } else { R.dir = r ? 8 : -8; R.start = R.a; R.va = 0; to('turn'); } }
     else if (R.ph === 'laser') { if (R.t >= BEAM.off) { R.a++; to('pick'); } }   // 光のあとは向きが 1 だけずれるので、続けて光は出ない（$82:C397）
     else if (R.ph === 'turn') { // 32 フレーム加速、32 フレーム減速して 1/8 周
@@ -337,7 +337,7 @@ const S3 = (function () {
     for (let i = s.fx.length - 1; i >= 0; i--) { s.fx[i].t += dt; if (s.fx[i].t > s.fx[i].life) s.fx.splice(i, 1); }
   }
   // 画面の表示（page.html が出す。msg：言葉、mode・spd：無重力のときの動きの欄、zg：マップの位置と噴いた量）
-  const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = m.feet.some(q => q.st === 'ST' || q.st === 'RL'), o = { msg: T.shown(s),
+  const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = A.planted(m), o = { msg: T.shown(s),
     zg: 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.room && s.room.on && !s.room.done ? '　発射機 ' + s.room.L.map(e => Math.max(0, e.hp)).join(' / ') : '') };
     if (zg) { o.mode = att ? 'MAGNET' : 'ZERO-G'; o.spd = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; } return o; };
   const api = { init, view, step, hud, PX, ROOM, HANGAR, LANES, LANE_WAIT, INF, infStep, infGo, ground, stepX, manStep, PEOPLE, grow, has: () => !!D };   // INF・infGo はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う
