@@ -441,7 +441,7 @@ const LS = (function () {
       s.anim = { '6a_4': !e.dead && (s.f & 2) ? 1 : 0 };
       if (e.dead) { if (e.dead === 2) say(s, '陸上の艦を倒した。壁が開くぞ', 5); const n = e.wall || 0; if (n < S6.wall && !(s.f & 7)) { e.wall = n + 1; openMap(s, '6a_' + (S6.open + S6.wall - 1 - n)); A.blastAdd(w, 'ly3', e.x + (n * 16 - 104) * PX, e.y); } return; } if (!onScreen(s, e, 64)) return;
       if (e.t % 64 === 0) K.spawn(w, s, 'fallen', { x: e.x - 60 * PX, y: e.y + 40 * PX, ...K.v0(0, 1) });
-      if (e.t % 16 === 0) { const dx = (m.x - e.x) / PX; lob(w, e.x, e.y + 44 * PX, dx < -49 ? S6.far[(e.t >> 4) & 7] : dx / 109, 4, 5, [null, 'lyw1'], 'lball'); } },
+      if (e.t % 16 === 0) { const dx = (m.x - e.x) / PX; lob(w, e.x, e.y + 32 * PX, dx < -49 ? S6.far[(e.t >> 4) & 7] : dx / 109, 4, 5, [null, 'lyw1'], 'lball', null); } },
     status(s) { const e = s.boss; return '出やすさ ' + s.rate + (e && !e.dead ? '　陸上の艦の耐久 ' + Math.max(0, Math.ceil(e.hp) - 1) + '/64' : ''); } };
   //  6b：丘を登る。砲台 13（うち回る砲台 3）。くじ（原作 $C05E）：敵の機体／飛ぶ敵／跳ねて飛ぶ敵／落とされる機体／脚で歩く敵・別／降りてくる味方／残りは山なりの弾の機体。出やすさ 608［実測］。右の端の入口から 6c へ（下の tick の説明）
   SC['6b'] = { time: [[1, s => { s.rate = 608; say(s, '（通信）崖の下の艦は片付けた', 4, '1E796'); }]],

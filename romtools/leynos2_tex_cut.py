@@ -71,7 +71,7 @@ for f in range(40):
 for f in frames('l2_duel_m3_r4', 385): pass
 v1, v2, cr = parse(e.save()); c = next(c for c, _, _ in quads(v1) if c['src'] == 0x396C0); save('d4t', c, v1, cr)
 # 4 人目の頭の上に浮く砲（$060342B8）：同じ絵 2 枚が別々に回る。軸は球のまん中（絵の左上から 8, 8 px。回った時の絵の位置から）
-c = next(c for c, _, _ in quads(v1) if c['src'] == 0x24480); save('d4hov', c, v1, cr); pos['d4hov'] = [-8, -8]
+c = next(c for c, _, _ in quads(v1) if c['src'] == 0x24480); save('d4pod', c, v1, cr); pos['d4pod'] = [-8, -8]
 # 任務 2 の門（$060A4190。物 81）：砲身と本体の 2 枚。砲身は、会話 7 が出ている間に自機の方へ回る（$060A43A0。軸は物から (−78, −66) px）。軸の画面の点は、回る前と回った後の砲身の絵で動かない点。物の点はそこから決まる
 import gzip, numpy as np
 GATE, AXIS = (0x280A0, 0x292A0), (-78, -66); e.load(gzip.open(os.path.join(HERE, '../assets/original/romdata/states/leynos2/l2_m2_gate.st.gz')).read()); e.run(1); o = OT + 120 * 81; see = {}
