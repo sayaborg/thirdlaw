@@ -1,6 +1,6 @@
-// やられた自機の壊れ方（検証 556.1。試作 602。sim.js の ruin）：ヴァルケンは 67 f 待って 1 度にばらばら、レイノスはすぐから 5 回で残骸が残る、レイノス2 はすぐから 12 f おきに 13 回で、体は 50 f で消える。爆発は 1 回ごとに、その時の体の所に出る（検証 560.1）。耐久が戻れば元の姿。node tests/ruin.js
+// やられた自機の壊れ方（検証 556.1。試作 602。sim.js の ruin）：ヴァルケンは世界の 33 f（半分の速さなので画面の 67 f。検証 566）待って 1 度にばらばら、レイノスはすぐから 5 回で、体は 80 f で消える（検証 564）、レイノス2 はすぐから 12 f おきに 13 回で、体は 50 f で消える。爆発は 1 回ごとに、その時の体の所に出る（検証 560.1）。耐久が戻れば元の姿。node tests/ruin.js
 const S = require('../src/sim.js'), GM = require('../src/game.js'), { play, frame } = require('./world.js'); let ng = 0;
-for (const [id, n, at, last, gone, shed] of [['v:13', 1, 67, 67, 67, 1], ['l:2', 15, 0, 56, null, 0], ['l2:1', 13, 0, 144, 50, 0]]) { const w = play(id, { enter: false }), m = w.m; for (let f = 0; f < 60; f++) frame(w, {});
+for (const [id, n, at, last, gone, shed] of [['v:13', 1, 33, 33, 33, 1], ['l:2', 15, 0, 56, 80, 0], ['l2:1', 13, 0, 144, 50, 0]]) { const w = play(id, { enter: false }), m = w.m; for (let f = 0; f < 60; f++) frame(w, {});
   const old = new Set(w.blasts), C = []; let g = null, s = 0, c0 = null; m.hp = 0;
   for (let f = 0; f < 180; f++) { frame(w, {}); m.hp = 0; if (c0 == null) c0 = m.downC; for (const b of w.blasts) if (!old.has(b) && Math.hypot(b.x - m.x, b.y - m.y) < 8) { old.add(b); C.push(b.c - c0); } if (g == null && m.gone) g = f; if (w.loose.some(o => o.shed && o.shed.of.self)) s = 1; }
   m.hp = m.hpMax; frame(w, {}); const ok = C.length === n && Math.abs(Math.min(...C) - at) <= 1 && Math.max(...C) === last && (gone == null ? g == null : Math.abs(g - gone) <= 2) && s === shed && !m.gone && m.downC == null;
@@ -14,4 +14,8 @@ for (const [id, how, a0, b0, wh, song, c0] of [['v:13', 'dead', 67, 131, true, '
   const w = play(id, { enter: false }), m = w.m, G = GM.STAGES[id], was = G.bgm(w); for (let f = 0; f < 60; f++) { frame(w, {}); m.hp = m.hpMax; } let a = null, b = null, c = null, white = null;
   for (let f = 0; f <= 212 && !(w.over && w.over.t > 210); f++) { if (how === 'dead') m.hp = 0; else { w.st.lost = '試し'; m.hp = m.hpMax; } frame(w, {}); const d = GM.dimOf(w), t = w.over.t; if (d > 0 && a == null) { a = t; white = GM.white(w); } if (d >= 255 && b == null) b = t; if (c == null && G.bgm(w) !== was) { c = t; if (G.bgm(w) !== song) c = -9; } }
   const ok = Math.abs(a - a0) <= 2 && b != null && Math.abs(b - b0) <= 2 && white === wh && c != null && Math.abs(c - c0) <= 2; console.log((ok ? 'ok  ' : 'NG  ') + id + '（' + (how === 'dead' ? 'やられた' : 'ほかの失敗') + '）：画面は ' + Math.round(a) + '〜' + Math.round(b) + ' f で' + (white ? '白く' : '黒く') + 'なる（決まり ' + a0 + '〜' + b0 + '）、曲は ' + (c == null ? '替わらない' : Math.round(c) + ' f で「' + (song || '止まる') + '」')); if (!ok) ng = 1; }
+// レイノス：やられた f から画面が止まり、体は持っていた速さのまま、画面の端でも止まらない（検証 564.1）。ヴァルケン：やられると世界が半分の速さ（検証 566.1）
+for (const [id, still, pace] of [['l:7a', true, 1], ['v:16', false, 0.5], ['l2:7', false, 1]]) { const w = play(id, { enter: false }), m = w.m, s = w.st, U = S.GAME_U[w.game]; for (let f = 0; f < 60; f++) { frame(w, { mx: 1 }); m.hp = m.hpMax; } if (still) m.vx = 200 * U.px; m.hp = 0; frame(w, {}); const L = s.camL, x = s.mx(m.x), v = m.vx / U.px / 60;
+  for (let f = 0; f < 70; f++) { m.hp = 0; frame(w, {}); } const cam = s.camL - L, go = s.mx(m.x) - x, ok = (still ? cam === 0 && Math.abs(go - v * 70) < v * 3.5 && s.mx(m.x) - s.camL > U.stop[1] : cam !== 0) && GM.pace(w) === pace; if (!ok) ng = 1;
+  console.log((ok ? 'ok  ' : 'NG  ') + id + '：やられてから 70 f に、画面は ' + cam.toFixed(0) + ' px、体は ' + go.toFixed(0) + ' px（その時の速さなら ' + (v * 70).toFixed(0) + '）、世界の速さ ' + GM.pace(w)); }
 process.exit(ng);

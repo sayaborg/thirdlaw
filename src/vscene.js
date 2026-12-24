@@ -496,7 +496,7 @@ const VS = (function () {
           if (e.hp < S7.low && !e.said) { e.said = 1; say(s, '（通信）敵の動きが鈍ってきた', 4, '97DE'); /* $84:B03E（検証 451.2） */ } } }
       for (const e of s.act) if (e.hp > 0 && e !== s.boss && s.mx(e.x) < s.lim[0] - 160) e.hp = 0;
       // 中ボスを倒したあと：カメラの右の限界が開く
-      const b = s.boss; if (b && b.hp <= 0) { if (!b.deadT) { b.deadT = 1; fadeSkin(s, S7.skins); say(s, '大型のアサルトスーツを倒した。先へ進め', 5); } else if (++b.deadT > 40) { s.song = null; s.lim[1] = Math.min(s.W, s.lim[1] + 4); } }   // 道が開くと、面の始めの曲へ戻る（$82:B3F6。プ）
+      const b = s.boss; if (b && b.hp <= 0) { if (!b.deadT) { b.deadT = 1; s.pace = 1 / 2; fadeSkin(s, S7.skins); say(s, '大型のアサルトスーツを倒した。先へ進め', 5); } else if (++b.deadT > 40) { s.song = null; s.pace = 1; s.lim[1] = Math.min(s.W, s.lim[1] + 4); } }   // 倒してから 40 回りは世界が半分の速さ（$82:B3BD。検証 566.2。プ＋実）。道が開くと、面の始めの曲へ戻る（$82:B3F6。プ）
       for (const e of s.act) if (e.type === 'v7barrel' && e.hp <= 0 && !e.bq) { e.bq = 1; const B = BARREL;   // 樽が壊れた（上の BARREL）
         for (let k = 0; k < B.booms; k++) s.bq.push([s.f + (k >> 1), e.ox + (k ? (k & 1 ? -1 : 1) * Math.floor(A.rnd(s) * (B.j + 1)) : 0), e.oy + (k ? Math.floor(A.rnd(s) * (B.j + 1)) : 0)]); }
       for (const q of s.bq.filter(q => q[0] <= s.f)) m.ev.push(['boom', s.X(q[1]), s.Y(q[2])]); s.bq = s.bq.filter(q => q[0] > s.f);

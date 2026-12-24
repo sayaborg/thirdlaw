@@ -887,7 +887,7 @@ const ART = /*ART*/;
     humTick();
     if (!menuOn && !filmDone) {
       bgmTick();
-      acc += dtR * (slow ? 0.25 : 1); let n = 0;
+      acc += dtR * (slow ? 0.25 : 1) * GM.pace(w); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
       while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = false; events(); acc -= DT; n++; }
       { const q = TALK.heard(w.st, talkO); talkO = q.now; for (const id of q.ids) sfx('se', 0.5, id); }   // 会話の窓と文字の音

@@ -154,9 +154,12 @@ const GM = (function () {
   //  成功が決まったあとは傷を受けず（sim.js の loseJ）、画面の外でもやられない（offScreen）。原作のレイノスだけは、成功のあとでもやられた方が勝つが、3 作品で 1 つの決まりにする【案】
   //  wait は、原作の会話の文が出ている間は数えない（原作は会話の間止まる。試作は止めない決定なので、文を読み終えてから移る）。go は待たない
   const RETRY = 210;   // 失敗からやり直しまでの f（ミッションの決まり 3.1）
+  // 世界の進む速さ（ふだん 1）。画面の側が、1 f に進める回数に掛ける。1 回の刻み DT は変えないので、力も動きも同じで、ゆっくり見えるだけ。
+  //  わざとゆっくりにするのは、ヴァルケンの 2 か所だけ（検証 566・567。プ＋実）：自機がやられたあと（作品の表 GAME_U の欄 down.pace）と、場面の係が決める間（面の状態の欄 pace。場面 7 の中ボスを倒したあと）
+  const pace = w => (w.m.hp <= 0 && w.game && A.GAME_U[w.game].down.pace) || (w.st && w.st.pace) || 1;
   function judge(w) { const S = STAGES[w.stage], o = w.over;
     const due = S.go(w) != null || S.end(w);   // 移る先か、作品の終わりが決まった
-    if (o) { if (due && !o.due) { o.due = 1; o.t = 0; } if (o.why || due || !TK.talking(w.st)) o.t += DT * 60; return; }   // 結果のあとで決まる面（終わりの演出のある面）は、決まった時から数え直す。結果の時から数えると、消える間が無く急に黒くなる（検証 463.2）
+    if (o) { if (due && !o.due) { o.due = 1; o.t = 0; } if (o.why || due || !TK.talking(w.st)) o.t += DT * 60 / pace(w); return; }   // 結果のあとで決まる面（終わりの演出のある面）は、決まった時から数え直す。結果の時から数えると、消える間が無く急に黒くなる（検証 463.2）
     const why = w.m.hp <= 0 ? 'やられた' : S.lost(w) || ''; if (why || S.clear(w) || due) w.over = { why, t: 0, due };
     const id = w.over && w.m.hp <= 0 && w.st && S.game && GAMES[S.game].dead; if (id) TK.say(w.st, S.game, why, RETRY / 60, id); }   // 自機がやられた時の会話（作品の表の欄 dead。原作 $82:9438：耐久が尽きた f に、どの場面でも。検証 446.3）
   // 耐久が少ない警告の会話（作品の表の欄 low。原作 $82:93B8。検証 527.1。プ＋実）：耐久が 1 以上 below 未満（作品の単位）になると 1 回だけ。印 warned は面をまたいで持ち越し、耐久が満タンに戻る所（ミッションの始めとやり直し）で戻す。
@@ -171,6 +174,7 @@ const GM = (function () {
   //  ミッションの始めの面だけは、黒い画面から、作品の表の欄 up f で明るくなる（試作 509）
   //  失敗の見せ方（作品の表 GAMES の欄 lose。検証 560・561。プ＋実）：どの失敗でも同じ画面の消え方と曲。at：自機がやられた時だけ、始まりが遅れる f（体が壊れるまで）。dim：始まりから [消え始める f, 消えきるまでの f]、white：白く消える（引くのでなく足す）、song：始まりから鳴らす曲（'' は止める）
   //  loseT：始まりからの f。失敗でなければ null、まだ始まらなければ負
+  //  o.t は画面の f で数える（世界がゆっくりでも、画面の消え方とやり直しは同じ長さ）
   const loseT = w => { const o = w.over, S = STAGES[w.stage]; return o && o.why && S.game ? o.t - (w.m.hp <= 0 ? GAMES[S.game].lose.at : 0) : null; };
   const white = w => loseT(w) != null && !!GAMES[STAGES[w.stage].game].lose.white;
   const dimOf = w => { const q = leaving(w), S = STAGES[w.stage], t = loseT(w), up = S.game && first(w.stage) ? GAMES[S.game].fade.up : 0, own = Math.max(w.st && w.st.dim || 0, up ? 255 * (1 - w.t * 60 / up) : 0);
@@ -255,7 +259,7 @@ const GM = (function () {
   const held = w => !!(w.enter || w.held);
   // 倒れて床に着いている間、係の操縦は何もしない（敵の操縦者と同じ決まり。sim.js の stepSuit）。噴きつづけると、寝たまま床を滑って起きられない
   const handsOn = (w, inp) => w.held && w.m.fallen ? {} : inp;
-  function sides(w) { const s = w.st, m = w.m, P = m.P, U = w.game && A.GAME_U[w.game]; if (!U || !s) return; if (w.held) { w.sides = w.sideS = null; return; }
+  function sides(w) { const s = w.st, m = w.m, P = m.P, U = w.game && A.GAME_U[w.game]; if (!U || !s) return; if (w.held || m.adrift) { w.sides = w.sideS = null; return; }
     const px = U.px, X0 = s.X0, hw = Math.max(-P.box[0], P.box[2]), W = w.sideS || (w.sideS = { cam: [], on: [] }), walls = [];
     const L = [1, 0], R = [-1, 0], UP = [0, -1], DN = [0, 1];   // 壁の面の向き（内側を向く）
     const wall = (n, at, v, deep) => walls.push({ n, at, v, deep, inn: A.sideGap(m, { n, at }) });   // at：面の位置（世界の m）、v：速さ、inn：自機が内側にいる深さ（m）、deep：これより深く押しこまれたら消える（m。無ければ消えない）
@@ -271,6 +275,6 @@ const GM = (function () {
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || held(w) || w.over || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
     const x = m.x / PX + (s.X0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
   function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); opening(w); sides(w); offScreen(w); judge(w); lowTalk(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
-  return { STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
+  return { STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;
