@@ -16,3 +16,6 @@ for (const [n, sec, rate] of [['l:1', 60, 2000], ['l:5', 60, 2000], ['l:6a', 60,
   const c6 = [10, 600].map(f => at('l:6c', f, () => {}).rate);   // 検証 456.2（試作 500）
   const b5 = []; at('l:5', 700, (w, s, i) => { if (i === 5 && s.wait) put(w, s.wait.x, s.wait.y + 16 * PX); if (s.met && (s.f === 10 || s.f === 260 || s.f === 520)) b5.push(s.rate + s.bonus); });
   const ok = c7.join() === '608,536,0' && c3.join() === '480,480' && c6.join() === '608,608' && b5[0] === 864 && b5[2] === 608; say(ok, '出やすさ：7a の画面の横 1000・1600・4400 で ' + c7.join('・') + '、3 面目の番人を 100・1000 f に倒すと ' + c3.join('・') + '、6c は ' + c6.join('・') + '、5 面目の合流のあと 10・260・520 f で ' + b5.join('・')); }
+{ // 5 面目の味方と合流する所（箱の表 $BDA4 の 21 番：横 ±32。検証 597.2。試作 635）：左から歩いて近づく
+  const w = play('l:5', { enter: false }), s = w.st, a = s.wait; w.ghost = 1; frame(w, {}); put(w, a.x - 60 * PX, a.y + 20 * PX);
+  let d = null; for (let f = 0; f < 900 && d == null; f++) { w.m.hp = w.m.hpMax; frame(w, { mx: 1 }); if (s.met) d = (w.m.x - a.x) / PX; } say(d != null && Math.abs(d + 32) < 2, '5 面目の味方と合流する横の差 ' + (d == null ? '合流しない' : d.toFixed(1)) + ' px（原作 −32）'); }
