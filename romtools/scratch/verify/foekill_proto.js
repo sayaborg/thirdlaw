@@ -1,0 +1,7 @@
+// 試作：面の本物の敵を、武器で撃ち続けて倒すまでに、敵が何 px 押されたか（検証 616 章）。使い方：node foekill_proto.js 面 値の組 武器,… [近づく px 90]
+const S = require('../../../src/sim.js'), { play, frame, put, GM } = require('../../../tests/world.js'), [id, ps, ws, d] = process.argv.slice(2), g = id.split(':')[0], U = S.gameUnits(g).px;
+for (const nm of ws.split(',')) for (const seed of [1, 2]) { const w = play(id, { enter: false, gear: g === 'l2' ? { l2: [nm, 'MSL.45-A', 'SG-V20'] } : g === 'l' ? { l: [+nm, 3, 13] } : undefined }), m = w.m; w.st.seed = w.carry.seed = seed; let e = null, f = 0;
+  for (; f < 3000 && !e; f++) { m.hp = m.hpMax; frame(w, {}); e = w.enemies.find(q => q.w && q.pset === ps && q.hp > 0 && !q.ally); } if (!e) { console.log(id, nm, '敵が出ない'); continue; }
+  for (let i = 0; i < 240; i++) { m.hp = m.hpMax; frame(w, {}); } const side = Math.sign(e.x - m.x) || 1, x0 = e.x, h0 = e.hp; let hit = 0, last = e.hp, mx = 0, t = 0, down = 0; const y = m.y;
+  for (; t < 1200 && e.hp > 0; t++) { m.hp = m.hpMax; if (Math.abs(e.x - m.x) > (+d || 90) * U) put(w, e.x - side * (+d || 90) * U, y); m.vx = 0; frame(w, { fire: true, firePressed: t % 8 === 0, aimX: e.x, aimY: e.y }); if (e.hp < last) hit++; last = e.hp; mx = Math.max(mx, side * (e.x - x0) / U); if (e.w && Math.cos(e.w.m.th) < 0.62) down++; }
+  console.log(id, ps, nm, '種', seed, e.hp <= 0 ? '倒すまで ' + t + ' f' : '倒れない（残り ' + (e.hp / h0 * 100).toFixed(0) + '%）', '当たり', hit, '押された最大 px', mx.toFixed(0), '終わり', (side * (e.x - x0) / U).toFixed(0), '倒れた f', down); }
