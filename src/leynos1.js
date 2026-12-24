@@ -39,6 +39,9 @@ const L1 = (function () {
   const D8T = [0, 1, -1, 2, -1, -1, -1, 3, 7, -1, -1, -1, 6, -1, 5, 4];
   // 16 方位（原作 $D936。並びは 8 方位と同じで、0 下・4 右・8 上・12 左）。下の物の銃と、砲の表の方位の数 16 の行が使う
   const dir16 = (dx, dyDown) => (Math.round(Math.atan2(dx, dyDown) / (Math.PI / 8)) + 16) % 16;
+  // 回る砲台（$65AA・浮く砲台）の向き dir（0 右から反時計回り、1 周 N）を、的 (dx, dy)（上が正）の方へ回す 1 段：1 か −1。合っていれば 0
+  //  原作の同じ計算 $70E8 は、比べ（$71E2）の書き誤りで、自機の居る側によって 1 段ずれた向きで撃つ。写さない【案】（検証 589.3・589.4）
+  const dirStep = (dir, dx, dy, N) => Math.sign(((Math.round(Math.atan2(dy, dx) * N / 2 / Math.PI) - dir) % N + 1.5 * N) % N - N / 2);
   // dx は右が正、dyDown は下が正（画面の向き）
   function dir8(dx, dyDown) { const d2 = -dyDown; return D8T[(d2 >= 2 * dx ? 8 : 0) + (2 * d2 >= dx ? 4 : 0) + (2 * d2 >= -dx ? 2 : 0) + (d2 >= -2 * dx ? 1 : 0)]; }
   // 砲 1 門を 1 フレームぶん動かす。x・y は砲を持つ物の位置、tx・ty は的。撃ったら向き（0〜7）、撃たなければ −1
@@ -245,7 +248,7 @@ const L1 = (function () {
   }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
   const hud = w => { const s = w.st; return { msg: T.shown(s), pos: '　' + (s.ship && !s.ship.sink ? '艦まで あと ' + s.dist + '　艦の耐久 ' + A.hpText(s.ship) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
-  const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { hpL, wreckL, inFall, wallJump, cam, frame, shutR, BEAT, lob, out, lots, lotAlly, ALLYD, under, hover, pilot, ally, spawn, units, suitO, UNIT, mechs, WALK, v0, roam, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, GT, dir8, dir16, SUITGUN, suitFire, suitGun, stage, sayStep } };
+  const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { dirStep, hpL, wreckL, inFall, wallJump, cam, frame, shutR, BEAT, lob, out, lots, lotAlly, ALLYD, under, hover, pilot, ally, spawn, units, suitO, UNIT, mechs, WALK, v0, roam, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, GT, dir8, dir16, SUITGUN, suitFire, suitGun, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();
