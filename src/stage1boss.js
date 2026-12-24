@@ -95,10 +95,10 @@ const S1B = (function () {
   //   ・自機は自分の脚と噴射で穴の上へ行き、重力で落ちる。すり抜ける足場の上にいれば降り、壁 wall（穴の左の柱）の向こうにいれば噴いて越える。この間は燃料を減らさない【案】（場面 14 の終わりと同じ）。操縦を係が持つ間（w.held）は、画面の端で止まる・やられる決まりを見ない（game.js の held）。
   //   ・コロニーの重さは回転によるので、床の下の面 hull を抜けたら重さは無い【案】。抜けた速さのまま進み、噴射で甲板に合わせ、磁石の靴（ご決定）で立つ。原作も、床が抜けた f に重さを半分ほど（0x2600 → 0x1200）に弱める（$82:AB39。検証 524.2。プ＋実）。
   //   ・艦の加速は、ほかの原作の加速と同じく κ² を掛ける（決定 A）。磁石の靴で立っていられる強さになる。
-  const END = { blast: 72, every: 4, area: [80, 48], at: 5512, half: 40, wall: [5344, 290], floor: ST.hole.cut[0][1], hull: ST.hole.cut[0][3], above: 32, press: 8, ship: [5201, 944], wait: 132, acc: 1 / 16, up: 2 / 3, mag: 9.8 };
+  const END = { blast: 72, every: 7, at: 5512, half: 40, wall: [5344, 290], floor: ST.hole.cut[0][1], hull: ST.hole.cut[0][3], above: 32, press: 8, ship: [5201, 944], wait: 132, acc: 1 / 16, up: 2 / 3, mag: 9.8 };
   const footY = m => myOf(Math.min(m.feet[0].y, m.feet[1].y)), stands = m => m.feet.some(f => f.st === 'ST' || f.st === 'RL');
   function ending(w) { const s = w.st, m = w.m, q = s.end; if (w.loose.includes(q.wreck)) return;
-    const n = ++q.t; if (n <= END.blast && n % END.every === 1) m.ev.push(['boom', q.wreck.x, q.wreck.y, END.area[0] * PX, END.area[1] * PX]);
+    const n = ++q.t; if (n <= END.blast && n % END.every === 0) A.blastAdd(w, 'vball1', q.wreck.x, q.wreck.y);
     if (n < END.blast) return;
     if (n === END.blast) { say(s, '床が抜けるぞ、急げ', 3, '8A90'); s.patch(ST.hole); q.ship = SHIP.make(w); q.p = END.ship.slice(); q.v = [0, 0]; q.k = A.airK(); }   // k：空の時間の速さ κ（重さのある所で決めておく）
     if (!q.out && footY(m) > END.hull) { q.out = 1; A.setGravity(0); w.aMag = END.mag; }
@@ -122,7 +122,7 @@ const S1B = (function () {
     b.t++;
     if (b.hp <= 0) {
       if (b.ph === 1) { b.ph = 2; Object.assign(b, A.hpOf('v', 1000)); m.ev.push(['boom', b.x, b.y - 30 * PX]); m.ev.push(['boom', b.x - 2, b.y - 40 * PX]); m.ev.push(['boom', b.x + 2, b.y - 40 * PX]); }
-      else { A.seOut(m, '17'); /* $82:AAED。プ。続けて 03 も頼む（$82:AB08）が、録ると無音なので入れない */ w.held = 1; s.end = { t: 0, wreck: Object.assign(A.wreckOf(w, b, 0, b.vy, { heavy: true }), { keep: 1 }), land: 0 }; for (let k = 0; k < 8; k++) m.ev.push(['boom', b.x, b.y, 10, 12]); w.enemies = w.enemies.filter(e => e !== b); s.boss = null; return; }   // 砲台は残って上へ去る（guns）。続きは ending
+      else { A.seOut(m, '17'); /* $82:AAED。プ。続けて 03 も頼む（$82:AB08）が、録ると無音なので入れない */ w.held = 1; s.end = { t: 0, wreck: Object.assign(A.wreckOf(w, b, 0, b.vy, { heavy: true }), { keep: 1 }), land: 0 }; A.blastAdd(w, ['vball', 'v32', 'v8'], b.x, b.y);   /* $82:AAE2〜AAF3。続きは ending */ w.enemies = w.enemies.filter(e => e !== b); s.boss = null; return; }   // 砲台は残って上へ去る（guns）。続きは ending
     }
     b.vy = (b.ph === 1 ? 0.109 : 0.156) * VPF; b.y += b.vy / FPS;
     if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
