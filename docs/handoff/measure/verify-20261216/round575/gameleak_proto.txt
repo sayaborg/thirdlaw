@@ -1,0 +1,9 @@
+① KINDS の欄を読んだ所（作品）
+  _.form bang:sim.js:678<crashed:sim.js:680 … l
+  _.form bang:sim.js:678<fellShow:sim.js:676 … l,l2
+  suit.box enBoxes:sim.js:579<enBox:sim.js:580 … l2
+  suit.fell bang:sim.js:678<fellShow:sim.js:676 … l2
+  suit.form bang:sim.js:678<fellShow:sim.js:676 … l2
+② 実行された、ヴァルケンの値を使う行
+  713 MG ×2 return s.wd != null ? s.wd : s.big ? CANNON.dmg : MG.dmg; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
+  862 MG ×3721 const keMG = () => 0.5 * MG.j * MG.v;   // バルカン 1 発の運動エネルギー [J]（47.0 kJ）。3 作の武器のエネルギーの物差し（試作 182）

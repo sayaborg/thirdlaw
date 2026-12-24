@@ -15,6 +15,7 @@ X = lambda v: (v, v ^ 0x4000)   # 毎 f 左右を返す（ふつうの弾の処�
 Y = lambda v: (v, v ^ 0x8000)   # 毎 f 上下を返す（$82:CBA3・A594）
 DARK = {}
 SHOTS = {
+    'v1scrap': ('st_boss_real', (0x39EE, 0x39E8, 0x39EA, 0x39EC, 0x39C8, 0x39CA, 0x79CC, 0x79EC), 1),   # ステージ1 の終わりに、床の穴から吸い出されるがれき（表 $83:91F1。試作 616）
     'v0scrap': ('st_s0_open', (0x39EE, 0x39E8, 0x39EA, 0x39EC, 0x79EE, 0x79E8, 0x79CC, 0x79CA), 1),   # ステージ1 の始まりの、突き破った壁の切れはし（$83:91E1）
     # 画面を下から上へ流れる火の粉（$82:C932。語の表 $83:B199・C089・C093。試作 520）：場面 4 と場面 5
     'v04ember': ('st_s4_at_1304_920', (0x3D8E, 0x3DCE, 0x3DEE, 0x3DCE), 1), 'v05emberA': ('st_s5_play', (0x2DC0, 0x2DC2, 0x2DA6, 0x2D86), 1), 'v05emberB': ('st_s5_play', (0x2DE8, 0x2DC8, 0x2DEA, 0x2DCA), 1),
@@ -319,6 +320,17 @@ def turns(e):
         fr.append(ImageOps.flip(g) if turn & 0x8000 else g); fr[-1] = ImageOps.mirror(fr[-1]) if turn & 0x4000 else fr[-1]
     strip('s3bolt_dir', fr)
 
+def balls():
+    """直径が最大 128 px の火の玉（検証 573.1）。計器と同じ面に、8 px のますを 16×16 並べて描かれる。形 4 通り（表 $81:F1B3）× 7 段。段のますは [回数 << 4 | 値] の並び（0 で終わり。$85:ED3E）で、値 → 1 色のます（表 $81:F203。値 1〜3 と 5〜7 は色の組 5、9〜11 は組 7 の、色 1〜3。ほかは透明）"""
+    from bg import blocks
+    ppu = blocks(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_dome.bin'), 'rb').read())['PPU']; cg = struct.unpack('>256H', ppu[63:575]); rom = open(ROM['v'], 'rb').read(); at = lambda a: 0x8000 + (a & 0x7FFF); W = lambda a: struct.unpack_from('<H', rom, at(a))[0]
+    col = {v: rgb555(cg[(W(0xF203 + 2 * v) >> 10 & 7) * 4 + (v & 3)]) for v in range(12) if v & 3}
+    def ball(a):
+        c = []; a = at(a)
+        while rom[a]: c += [rom[a] & 15] * (rom[a] >> 4); a += 1
+        g = Image.new('RGBA', (16, 16)); g.putdata([(*col[v], 255) if v in col else (0, 0, 0, 0) for v in c]); return g.resize((128, 128), Image.NEAREST)
+    for i, k in enumerate('ABCD'): strip('vball' + k, [ball(W(W(0xF1B3 + 2 * i) + 2 * n)) for n in range(7)])
+
 def groups():
     """何枚かを組んだ飾り（検証 505.3）。v6pillar：場面 6 の落とす物が地形に当たった火の柱（$83:BF7B。下から積む絵 12 段、1 段 2 f。柱の下の端が枠のまん中）。v14muz：場面 14 の銃口の光（$83:C7DC。体のまん中が枠の右の端のまん中）"""
     st = lambda n: parse2(open(os.path.join(ROOT, 'romdata', 'states', n + '.bin'), 'rb').read()); rom = open(ROM['v'], 'rb').read(); W = lambda a, n: struct.unpack_from('<%dH' % n, rom, 0x18000 + a - 0x8000)
@@ -447,4 +459,4 @@ if __name__ == '__main__':
     body = lambda ys: [(v, x, y, k) for (v, x, k), y in zip(((0x2D08, -39, 4), (0x2D0C, -7, 2), (0x2D0C, 9, 2), (0x2D0E, 25, 2)), ys)]; bombs = [(0x2D2C, x, -4, 2) for x in (14, 2, -10)]
     strip('v7fly', [parts(84, body(ys) + bombs[n:]) for ys in ((-16, -12, -12, -13), (-12, -10, -12, -15)) for n in range(4)])
     strip('v7jet', [parts(64, [(0x2D84, 0, -16, 4), (0x2D80, -32, -16, 4)])])
-    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups(); bits(e); boss2(e); worm10(e); turns(e); show16(e)
+    own(e); mechjet(e); packjet(e); jet(e); silo(e); ace_fall(e); snow9(e); sky7(e); room15(e); sky6(e); esc8(e); rock6(e); groups(); balls(); bits(e); boss2(e); worm10(e); turns(e); show16(e)

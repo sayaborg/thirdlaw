@@ -27,8 +27,8 @@ const S3 = (function () {
     A.setGame(w, 'v'); FL.ground(s, d, PX);
     if (sc === 'out') {
       A.setGravity(0); w.aMag = MAG; FL.start(w, [128, 112]);   // 置く所と、射出のあとの流れる速さは面の表の欄 enter（game.js の ENTER）
-      for (const q of d.secs) w.enemies.push(mk('sec', q.hp, [(q.box[2] - q.box[0]) / 2 + 8, (q.box[3] - q.box[1]) / 2 + 16],  // 当たりは、壊れると消える範囲（箱の上下 16 px 広げた範囲）に合わせる
-        { x: s.X((q.box[0] + q.box[2]) / 2), y: s.Y((q.box[1] + q.box[3]) / 2), brk: [{ rows: q.cells, boom: 4 }], inWall: 1 }));
+      for (const q of d.secs) w.enemies.push(mk('sec', q.hp, q.box,  // 当たりは原作の箱の行（$83:EDE8。検証 572.2。プ＋実）
+        { x: s.X(q.x), y: s.Y(q.y), fell: q.sub === 12 ? 'v32x4' : 'vball5', brk: [q.cells, ...(q.edge ? [q.edge] : [])].map(rows => ({ rows })), inWall: 1 }));
     } else {
       FL.start(w, [88, 70]);
     }

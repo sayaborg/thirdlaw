@@ -1,0 +1,14 @@
+// 検証 576：試作で、同じ種類の敵が何通りの出し方（作る関数）で出るかを数え、出し方で違う欄（耐久・得点・絵・倒れ方など）を並べる。 node spawnways_proto.js [面 …]
+const A = require('../../../src/sim.js'), GM = require('../../../src/game.js'), { play, frame, put } = require('../../../tests/world.js');
+const way = new WeakMap(), push = Array.prototype.push; let on = false;
+Array.prototype.push = function (...a) { if (on) for (const e of a) if (e && typeof e === 'object' && e.type && 'hp' in e && !way.has(e)) { on = false; const L = new Error().stack.split('\n').slice(2).map(q => { const m = q.match(/at (?:Object\.|new )?(\S+) \(.*?([^/]+)\.js:(\d+)/) || q.match(/at ()(?:.*?)([^/]+)\.js:(\d+)/); return m ? m[2] + ':' + m[3] + (m[1] ? ' ' + m[1] : '') : ''; }).filter(q => q && !/^(world|spawnways_proto|game):?/.test(q)); way.set(e, L.slice(0, 4).join(' < ')); on = true; } return push.apply(this, a); };
+const F = ['pset', 'hp0', 'pts', 'kc', 'glw', 'fell', 'rammed', 'vart', 'art', 'pic', 'ar', 'par', 'glow', 'hard', 'thru', 'land', 'low', 'arms', 'keep', 'box', 'at0', 'dmg', 'arFire', 'pilot', 'shoot', 'tail', 'chips', 'hk', 'stg', 'ally'];
+const val = v => v === undefined ? '' : typeof v === 'function' ? 'f:' + (v.name || '?') : typeof v === 'object' ? JSON.stringify(v, (k, x) => typeof x === 'function' ? 'f' : k === 'w' ? undefined : x).slice(0, 60) : String(v);
+const all = {}, ids = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(GM.STAGES).filter(q => /^(v|l2?):/.test(q));
+for (const id of ids) { on = true; const w = play(id, { enter: false }), s = w.st, age = new Map(), done = new Set(), g = id.split(':')[0];
+  for (let f = 0; f < 5000; f++) { w.m.hp = w.m.hpMax; if (s) s.lost = null;
+    if (s && s.W && f % 60 === 59) try { put(w, s.X((f * 5) % s.W), s.Y(200 + (f / 60 % 5 | 0) * 80)); } catch (e) {}
+    try { frame(w, { mx: f % 200 < 120 ? 1 : 0, fire: f % 40 < 20, aimX: w.m.x + 30, aimY: w.m.y + 5 }); } catch (e) { console.log('!', id, f, e.message); break; }
+    on = false; for (const e of w.enemies.concat(s && s.act || [])) { if (!done.has(e)) { done.add(e); const k = g + ' ' + [e.type, e.h || '', e.k7 && g !== 'l2' ? 'k' + e.k7 : '', e.k ? 'k' + e.k : ''].join(':'), wy = way.get(e) || '始めから'; const R = (all[k] = all[k] || {})[wy] = (all[k] && all[k][wy]) || { n: 0, at: new Set(), v: {} }; R.n++; R.at.add(id); for (const q of F) (R.v[q] = R.v[q] || new Set()).add(val(e[q])); }
+      if (e.hp > 0 && !e.ally) { const a = (age.get(e) || 0) + 1; age.set(e, a); if (a === 240) { e.hp = 0; try { A.felled(w, e); } catch (q) {} } } } on = true; } on = false; }
+for (const [k, W] of Object.entries(all).sort()) { const L = Object.entries(W); if (L.length < 2) continue; const diff = F.filter(q => new Set(L.map(([, r]) => [...r.v[q]].sort().join('|'))).size > 1); console.log('== ' + k); for (const [y, r] of L) console.log('   ' + y + ' ×' + r.n + ' ' + [...r.at].join(' ') + '\n      ' + diff.map(q => q + '=' + [...r.v[q]].slice(0, 4).join('|')).join('  ')); }

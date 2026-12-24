@@ -1,0 +1,56 @@
+== l2 l2fly:msl::
+   l2scene:375 kidPut < l2scene:652 l2msl < l2scene:653 l2mslAt < l2scene:551 suitGun ×48 l2:3 l2:5 l2:6
+      vart=l2_msl1|l2_msl  tail=l2msl1|l2msl
+   l2scene:375 kidPut < l2scene:652 l2msl < l2scene:709 < l2scene:709 r15 ×30 l2:5 l2:6
+      vart=l2_msl  tail=null
+   l2scene:375 kidPut < l2scene:652 l2msl < l2scene:551 suitGun < l2scene:759 r14 ×15 l2:6
+      vart=l2_msl  tail=null
+== l2 l2fly:r14::
+   l2scene:205 L2F < l2scene:1171 l2group < l2scene:1255 < l2scene:366 l2walk ×38 l2:5 l2:6
+      pset=|l2duel1  vart=l2_5_r14|l2_5_r14w|l2_6_r14|l2_6_r14w  par=0|2  pilot=|f:humPilot
+   l2scene:205 L2F < l2scene:1171 l2group < l2scene:1237 < l2scene:367 l2walk ×1 l2:5
+      pset=  vart=l2_5_r14w  par=0  pilot=
+== l2 l2fly:r15::
+   l2scene:205 L2F < l2scene:1171 l2group < l2scene:1255 < l2scene:366 l2walk ×10 l2:5 l2:6
+      vart=l2_5_r15|l2_6_r15
+   l2scene:205 L2F < l2scene:1171 l2group < l2scene:1237 < l2scene:367 l2walk ×5 l2:5
+      vart=l2_5_r15
+== l2 l2fly:r3::
+   l2scene:205 L2F < l2scene:1171 l2group < l2scene:1255 < l2scene:366 l2walk ×14 l2:1 l2:4
+      vart=l2_1_r3|l2_4_r3  par=1408|3584|4608|3840
+   l2scene:205 L2F < l2scene:876 genStep < l2scene:1258 tick < vscene:1106 ×12 l2:1 l2:2
+      vart=l2_1_r3|l2_2_r3  par=1472|1312|4480|1888
+== l2 l2mine:r26::
+   l2scene:1120 L2MK < l2scene:1171 l2group < l2scene:1255 < l2scene:366 l2walk ×6 l2:1 l2:4
+      vart=l2_1_r26|l2_4_r26  par=0|2309|1799|1800
+   l2scene:1120 L2MK < l2scene:1171 l2group < l2scene:1255 < l2scene:367 l2walk ×3 l2:2
+      vart=l2_2_r26  par=0
+== l2 l2mine:r28::
+   l2scene:1120 L2MK < l2scene:1171 l2group < l2scene:1255 < l2scene:366 l2walk ×4 l2:1
+      vart=l2_1_r28  par=0
+   l2scene:1120 L2MK < l2scene:1171 l2group < l2scene:1255 < l2scene:367 l2walk ×1 l2:2
+      vart=l2_2_r28  par=256
+== l2 l2part:::
+   l2scene:695 < l2scene:695 partsNew < l2scene:718 r11 < l2scene:1269 tick ×4 l2:1
+      hp0=5000|1300|800|1800  ar=9|10|11
+   l2scene:695 < l2scene:695 partsNew < l2scene:705 r15 < l2scene:1269 tick ×15 l2:5 l2:6
+      hp0=30000  ar=9
+   l2scene:1245 start < vscene:26 init ×12 l2:7
+      hp0=2000|1000|7000|8000  ar=56|50|51|52
+== l2 suit:r1::
+   l2scene:194 L2E < l2scene:1171 l2group < l2scene:1255 < l2scene:366 l2walk ×13 l2:1 l2:4
+      vart=l2_1_r1|l2_4_r1
+   l2scene:194 L2E < l2scene:1171 l2group < l2scene:1255 < l2scene:367 l2walk ×7 l2:2
+      vart=l2_2_r1
+== l2 suit:r1b::
+   l2scene:194 L2E < l2scene:1171 l2group < l2scene:1255 < l2scene:366 l2walk ×14 l2:1 l2:4
+      vart=l2_1_r1b|l2_4_r1b
+   l2scene:194 L2E < l2scene:876 genStep < l2scene:1258 tick < vscene:1106 ×11 l2:2
+      vart=l2_2_r1b
+   l2scene:194 L2E < l2scene:1171 l2group < l2scene:1255 < l2scene:367 l2walk ×1 l2:4
+      vart=l2_4_r1b
+== l2 suit:r1u::
+   l2scene:194 L2E < l2scene:482 hangR1 < l2scene:690 boatStep < l2scene:698 r3 ×8 l2:1 l2:2 l2:4
+      hp0=200|300  ar=2|3  pilot=f:l2w|f:l2w4
+   l2scene:194 L2E < l2scene:482 hangR1 < l2scene:690 boatStep < l2scene:699 r4 ×2 l2:4
+      hp0=300  ar=3  pilot=f:l2w4

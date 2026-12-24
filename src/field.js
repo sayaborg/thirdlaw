@@ -25,10 +25,10 @@ const FLD = (function () {
     //  書きかえたあとの絵は s.patches の順に重ねる（画面は page.html の mapDraw 1 つ。3 作品で共通。試作 443）
     s.patches = []; s.jobs = [];
     s.patch = (...qs) => { const T = qs.filter(q => q.cut || q.add); if (T.length) s.terrain(T.reduce((r, q) => (q.cut || []).reduce(cut, r).concat(q.add || []), s.cur)); s.patches.push(...qs); };
-    // 壊れると少しずつ書きかわる物（物の欄 brk ＝ 仕事の並び。倒れた時に sim.js の felled が渡す）：仕事 ＝ { rows 行の並び（形は tools/breaks.py）, every 何 f ごとか（無ければ 1）, n 1 回の行の数（無ければ 1）, boom 何行ごとに爆発を出すか }
+    // 壊れると少しずつ書きかわる物（物の欄 brk ＝ 仕事の並び。倒れた時に sim.js の felled が渡す）：仕事 ＝ { rows 行の並び（形は tools/breaks.py）, every 何 f ごとか（無ければ 1）, n 1 回の行の数（無ければ 1） }
     const tile = ([x, y, i, add]) => { const box = [[x, y, x + 16, y + 16]]; return { cells: box, ...(add ? { cut: box, add } : null), ...(i >= 0 ? { pic: d.brkPic, at: [x, y], sx: i * 16 } : null) }; };
     s.breakMap = jobs => { for (const j of jobs) s.jobs.push({ every: 1, n: 1, ...j, rows: j.rows.slice(), t: 0 }); };
-    s.mapStep = w => { if (!s.jobs.length) return; const out = []; for (const j of s.jobs) if (++j.t % j.every === 0) { const q = j.rows.splice(0, j.n); out.push(...q.map(tile)); if (j.boom && j.rows.length % j.boom === 0) w.m.ev.push(['boom', s.X(q[0][0] + 8), s.Y(q[0][1] + 8), 0, 0]); }
+    s.mapStep = w => { if (!s.jobs.length) return; const out = []; for (const j of s.jobs) if (++j.t % j.every === 0) { const q = j.rows.splice(0, j.n); out.push(...q.map(tile)); }
       s.jobs = s.jobs.filter(j => j.rows.length); if (out.length) s.patch(...out); };   // 1 f に 1 回、面の係が呼ぶ
     s.put = (...b) => { s.dyn.push(...b); give(); };
     s.drop = (...b) => { s.dyn = s.dyn.filter(r => !b.includes(r)); give(); };
