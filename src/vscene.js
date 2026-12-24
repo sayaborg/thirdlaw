@@ -895,7 +895,7 @@ const VS = (function () {
         for (const b of s.bits) if (b.hp > 0) { const q = [[24, -40], [48, -64], [56, -24], [64, 8]][b.k * 2 + ((s.f >> 9) & 1)], tx = e.x + (b.k ? 1 : -1) * q[0] * PX, ty = y - q[1] * PX; b.svx = VM.seekAxis(b.svx || 0, tx - b.x); b.svy = VM.seekAxis(b.svy || 0, ty - b.y); b.x += b.svx; b.y += b.svy; gun14(w, s, b); } }   /* 寄り方は $82:E6AF（速さ ＝（速さ ＋ 目標までの距離÷32）÷2。縦横とも。$82:DB1E。解析 69） */
       drones14(s, w);
       if (e.hp <= 0) { for (const b of s.bits) if (b.hp > 0) A.crashed(w, b); if (!s.result) { s.result = 'win'; s.endT = 0; } if (s.wreck) aceBurn(s, w, s.wreck); }   // 倒すと横の速さだけを失い、縦の速さのまま飛んで落ち、下に着くと爆発して会話（$82:DA62 → DA90。検証 451.2・454.2。プ＋実）。体の形と火は上の FALL14   // 試作 195〜202 は、ここが上の行の else になっていて、相手を倒す前（約 4 秒）に勝ちになっていた（試作 203 で直した。解析 79）
-      w.enemies = w.enemies.filter(q => q.hp > 0); if (s.result) { s.endT++; if (rising(s, m)) smash14(w, s); else if (s.broke === UP14.plates.length && pastExit(s.mx(m.x), s.W - s.vw) && !s.next) s.next = 15; } },
+      w.enemies = w.enemies.filter(q => q.hp > 0); if (s.result) { s.endT++; if (rising(s, m)) { A.trail(w, A.TRAIL.vpuff8, s.f, m.x, m.y); /* 8 f に 1 つの煙（$82:8CEC → $84:9A88。プ） */ smash14(w, s); } else if (s.broke === UP14.plates.length && pastExit(s.mx(m.x), s.W - s.vw) && !s.next) s.next = 15; } },
     status(s) { return s.ace.hp > 0 ? '　敵の耐久 ' + A.hpText(s.ace) : ''; } };
   // ── 場面 15：大統領の部屋（操作なしの会話）→ 場面 16 ──  会話は時計の表 $83:97C4（260・516）。原作は会話の窓が出ている間、場面の時計が止まり、584 で場面 16 へ移る（実。解析 75）。
   //  試作も、場面の時計 s.clock は文が出ている間だけ進めない（自機の操作が無い場面なので、止まるのはこの時計だけ。世界は止めない）。

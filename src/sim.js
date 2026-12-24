@@ -949,7 +949,7 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
   vmote: { pic: 'v1mote', r: 8, every: 2, x: [-32, 32], y: [-32, 32], life: 16, in: 1 },   // まわりから集まる火花（$84:9820）：LASER の力が満ちるまでの間と、ステージ1 の仕掛け
   // 噴く間に、噴射の向きへ出る煙（$84:9AF8・$82:9BE9。プ＋実：romtools/scratch/verify/vjetsmoke.py。試作 598）：4 f に 1 つ。原作は横 4.5・縦 8 px／f で決まった向き、試作は同じ速さで、力の反対へ。床に着くと床にそって流れる
   vjets: { pic: 'vlaunch', r: 8, every: 4, on: 3, jet: 9.2, skid: 4.5, life: 20, run: 1 },
-  // その場に残る小さい煙（ひな形 $83:8B2F。プ＋実。検証 556.3。試作 601）：vfoot 足もと（$84:9A75・9A7A。走る自機・着いて止まる敵・打ち出される味方）、vpuff8 場面 6・14 の、ねらいを付け終えた小さい物（$9A88）、fall 場面 7 の爆弾（$9A88。$82:B8F0）、lob30up 場面 7 の中ボスの山なりの物が上がる間（$9A6C。$82:B5A4）
+  // その場に残る小さい煙（ひな形 $83:8B2F。プ＋実。検証 556.3。試作 601）：vfoot 足もと（$84:9A75・9A7A。走る自機・着いて止まる敵・打ち出される味方）、vpuff8 場面 6・14 の、ねらいを付け終えた小さい物と、場面 14 の終わりに上がる自機（$9A88）、fall 場面 7 の爆弾（$9A88。$82:B8F0）、lob30up 場面 7 の中ボスの山なりの物が上がる間（$9A6C。$82:B5A4）
   vfoot: { pic: 'vdust', r: 8, every: 4, life: 12, run: 1 }, vpuff8: { pic: 'vdust', r: 8, every: 8, life: 12, run: 1 }, fall: { pic: 'vdust', r: 8, every: 8, life: 12, run: 1 }, lob30up: { pic: 'vdust', r: 8, every: 2, life: 12, run: 1 },
   vpun: { pic: 'v1mote', r: 8, vx: [-0.5, 0.4375], vy: [-0.9375, 1], life: 16 },   // 自機の PUNCH のレベル 3 の球が残す火花（VWPN の puTail）
   // 場面 14 の天井が割れたあと 16 f のあいだ落ちるかけら（$83:C888、$82:DC5D。原作は 2 f に 2 つ。プ＋実）
