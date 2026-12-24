@@ -199,6 +199,8 @@ const GM = (function () {
   const songReq = (n, w) => { const { game: gm, sc } = STAGES[n], q = w && w.st && w.st.song, t = gm && w ? loseT(w) : null; if (!gm) return { key: '', by: null };
     const [no, by] = t != null && t >= (GAMES[gm].lose.hush || 0) ? [GAMES[gm].lose.song, w.over] : q ? [q.no, q] : [SONG[gm][sc], GAMES[gm].restart === 'scene' || first(n) ? w : null]; return { key: no ? gm + '_song' + no : '', by }; };
   // ミッション選択の画面で鳴らす曲（作品の表の欄 prep。番号の引き方は上と同じ）：原作の、面の前の画面の曲。ヴァルケンは説明の画面 $09（検証 583.4）、レイノスは武器を選ぶ画面 8（同）、レイノス2 は出撃の準備の画面 set（本体の音源で鳴る。実）。done：成績が出ている間で、欄 sum の曲（レイノスは 3、レイノス2 は res ＝ RESULT の画面の曲。どちらも実。検証 562.4・試作 665）。成績の無いヴァルケンは欄も無い
+  // 曲の大きさ（倍。効果音は 1）：原作の混ざり方。曲も効果音も実機の音をそのままの大きさで録ってあるので、ふつうは 1。レイノス2 のディスクの曲（番号が数字）は、ディスクから取ったファイルの 0.85 倍で鳴る（実。romtools/leynos2_song_vol.py）
+  const songVol = key => /^l2_song\d/.test(key) ? 0.85 : 1;
   const menuSong = (gm, done) => ({ key: gm + '_song' + (done && GAMES[gm].sum || GAMES[gm].prep), by: null });
   // far：奥の景色（形は場面の表の欄 far と同じ：居る所 → { pic 絵, bands 帯 }。tools/make_valken_scenes.py の VFAR）。ステージ1〜3 は場面の表を持たないので、面の表に置く（検証 410.2・410.5。プ＋実）。横・縦の割合：1 は 1/64・1/2、2 は 1/32・止まる、3 の外は止まる、中は 1/2・1/2
   const far = (pic, ...band) => { const key = typeof band[band.length - 1] === 'string' ? band.pop() : 'main'; return { [key]: { pic, bands: [band] } }; };
@@ -312,6 +314,6 @@ const GM = (function () {
   const CHARTS = { 'v:0': [5504, 544], 'v:1': [11956, 297], 'v:2': [1736, 832], 'v:3': [2000, 800], 'v:4': [], 'v:7': [], 'v:9': [], 'v:11': [], 'v:12': [], 'v:13': [], 'v:14': [], 'v:15': [], 'v:16': [], 'v:17': [] };
   const chartOf = w => { const q = CHARTS[w.stage], s = w.st, b = s && (s.boss || s.ace); return q && s ? FL.chart(s, b ? (b.hp > 0 ? [s.mx(b.x), s.my(b.y)] : null) : q.length ? q : null) : null; };
   function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); opening(w); sides(w); offScreen(w); judge(w); lowTalk(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
-  return { FIN, STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, songReq, menuSong, chartOf, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
+  return { FIN, STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, chartOf, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;

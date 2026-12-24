@@ -12,6 +12,9 @@
   h1 { font-size: 15px; letter-spacing: .12em; margin: 0 0 8px; font-weight: 600; }
   h1 span { color: var(--dim); font-weight: 400; letter-spacing: 0; margin-left: .8em; }
   #wrap { position: relative; background:#000; line-height:0; display:flex; justify-content:center; }
+  /* 画面の絵（pic）と、操作のボタン（pad）。ボタンはふだん絵に重ね、縦長の画面でさわって遊ぶ間は、絵の下に親指の場所を取って、そこへ並べる */
+  #pic { position:relative; } #pad { position:absolute; inset:0; pointer-events:none; } #pad button { pointer-events:auto; z-index:1; }
+  @media (orientation:portrait) { body.touch #wrap { flex-direction:column; align-items:center; min-height:72vh; min-height:72dvh; } body.touch #pad { position:relative; inset:auto; flex:1; align-self:stretch; } }
   canvas { display:block; cursor: crosshair; image-rendering: pixelated; }
   #wrap { touch-action: none; user-select: none; -webkit-user-select: none; }
   .stick { position:absolute; width:112px; height:112px; margin:-56px 0 0 -56px; border:2px solid rgba(255,255,255,.35); border-radius:50%; display:none; pointer-events:none; }
@@ -22,14 +25,12 @@
   #arms button { pointer-events:auto; } #arms button[aria-pressed="true"] { border-color:var(--acc); color:var(--acc); }
   #subs button, #arms button { font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:14px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:#ffb59a; }
   #bWeapon { position:absolute; right:6px; top:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:#ffe9a6; }
-  body.touch h1, body.touch aside, body.touch .legend, body.touch footer { display:none; }
-  body.touch { margin:0; padding:0; }
+  body.touch main > h1 { display:none; } body.touch main { padding:0; } body.touch #hud, body.touch #dev, body.touch .cols { margin-left:8px; margin-right:8px; }
   /* 言葉（会話・知らせ）：遊びは止まらないので、画面の上に寄せた幅の狭い箱に小さめに出す。ボタンより下の重なり */
   #msg { position:absolute; left:50%; top:10%; transform:translateX(-50%); width:max-content; max-width:min(34em, calc(100% - 16px)); box-sizing:border-box; padding:6px 12px; border-radius:8px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.7vw,14px)/1.55 ui-monospace,Menlo,Consolas,monospace; color:#ffe9a6; pointer-events:none; }
   #msg[hidden] { display:none; }
   #msg { display:flex; gap:10px; align-items:center; } #msg canvas { flex:none; width:clamp(24px,5vw,48px); image-rendering:pixelated; } #msg canvas[hidden] { display:none; }   /* 会話の話し手の顔 */
   @media (max-width:600px) { #msg { top:auto; bottom:4px; } }   /* 狭い画面ではボタンと重なるので下に */
-  #wrap > button { z-index:1; }
   #wrap.chart #msg { display:none; }   /* 一時停止の小さい地図が出ている間は、会話の窓を引っこめる（重なるため） */
   #bMenu { top:6px; } #bPause { top:46px; }
   #bMenu, #bPause { position:absolute; left:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:var(--ink); }
@@ -53,7 +54,12 @@
   .mi i { flex:none; width:2em; text-align:center; font-style:normal; color:var(--acc); }
   #mGear { margin-top:20px; }
   .gr { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:8px; color:var(--dim); }
-  .gr small { margin-left:6px; }
+  #mSlots { flex:1 1 100%; }
+  #mSlots .gr { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items:start; }
+  #mSlots label { display:grid; grid-template-columns:3.6em 1fr; gap:2px 8px; align-items:center; }
+  #mSlots select { width:100%; }
+  #mSlots small { grid-column:2; margin:0; }
+  #mSlots .gr > span { grid-column:1 / -1; }
   .gr select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:8px; font:inherit; max-width:100%; }
   #mGo { position:sticky; bottom:0; display:flex; gap:12px; align-items:center; background:var(--bg); padding:14px 0; margin-top:12px; border-top:1px solid var(--line); }
   #mGo button { font:inherit; padding:10px 18px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
@@ -80,7 +86,7 @@
 <body>
 <main>
   <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 /*VER*/ ― 原作の権利者とは関係ありません</span></h1>
-  <div id="wrap"><canvas id="cv"></canvas><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div>
+  <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
     <h1>重装機兵 THIRD LAW</h1>
@@ -231,7 +237,7 @@ const ART = /*ART*/;
   // 動画（結末は面の表の欄 film、始まりは作品の表 GAMES の欄 film の名前。tools/build.py が dist/movie/ に置き、FILMS に名前を入れる）。流れている間はゲームも曲も止まり、終わるか「飛ばす」で done へ。動画が無い版・流せない時は、すぐ done
   const hasFilm = name => typeof FILMS !== 'undefined' && FILMS.includes(name);
   let filmDone = null; function filmEnd() { const f = filmDone; if (!f) return; filmDone = null; $('film').className = ''; $('filmV').pause(); last = 0; f(); }
-  function filmPlay(name, done) { if (!hasFilm(name)) { done(); return; } filmDone = done; bgmStop(); bgmKey = null; const v = $('filmV'); v.src = 'movie/' + name + '.mp4'; v.volume = 0.6; $('film').className = 'on'; $('filmX').focus(); v.play().catch(filmEnd); }
+  function filmPlay(name, done) { if (!hasFilm(name)) { done(); return; } filmDone = done; bgmStop(); bgmKey = null; const v = $('filmV'); v.src = 'movie/' + name + '.mp4'; v.volume = VOL; $('film').className = 'on'; $('filmX').focus(); v.play().catch(filmEnd); }
   $('filmV').addEventListener('ended', filmEnd); $('filmV').addEventListener('error', filmEnd); $('filmX').addEventListener('click', filmEnd);
   const title = q => GAMES[q.game].name + ' ' + q.name;
   function advance(n) { if (n === GM.FIN) { finish(); return; } if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
@@ -271,7 +277,7 @@ const ART = /*ART*/;
   // 止まっている間に武器を選ぶ列（検証 637。原作はレイノスが START の計器の列、レイノス2 が SET WEAPON）。持ちかえのボタンで届く物を並べ、選ぶとそのボタンを届くまで押したのと同じにする（決まりは 1 つ）。3 作品で同じ【案】（原作のヴァルケンは、止めている間は選べない）
   function restArms() { $('arms').textContent = ''; if (rest && w) for (const [k, nm] of armList(w.m)) { const b = mk('button', $('arms'), { textContent: nm }); setP(b, weapon === 0 && w.m.wv.cur === k); b.addEventListener('pointerdown', e => e.stopPropagation());
     b.addEventListener('click', () => { for (let n = armList(w.m).length + 1; n-- && (weapon || w.m.wv.cur !== k);) armStep(); sfx('swap'); restArms(); }); } }
-  function setRest(on) { if (!!rest === on) return; rest = on ? { t: 0, chart: GM.chartOf(w) } : null; setP($('bPause'), on); $('wrap').className = rest && rest.chart ? 'chart' : ''; restArms(); noKeys(); sfx('se', 0.8, (REST[w.game] || {}).se || ''); last = 0; }
+  function setRest(on) { if (!!rest === on) return; rest = on ? { t: 0, chart: GM.chartOf(w) } : null; setP($('bPause'), on); $('wrap').className = rest && rest.chart ? 'chart' : ''; restArms(); noKeys(); sfx('se', (REST[w.game] || {}).se || ''); last = 0; }
   $('bPause').addEventListener('click', () => { setRest(!rest); cv.focus(); }); $('bPause').addEventListener('pointerdown', e => e.stopPropagation());
   function closeMenu() { try { if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); } catch (e) {}   /* 音は押したときに始める（スマホの決まり） */
     menuOn = false; $('menu').style.display = 'none'; cv.focus(); last = 0; }
@@ -344,8 +350,9 @@ const ART = /*ART*/;
     if (down) { t.on = true; t.id = e.pointerId; t.ox = e.clientX; t.oy = e.clientY; t.x = t.y = 0; el.style.display = 'block'; el.style.left = (e.clientX - r.left) + 'px'; el.style.top = (e.clientY - r.top) + 'px'; }
     let dx = (e.clientX - t.ox) / SR, dy = (t.oy - e.clientY) / SR; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
     t.x = dx; t.y = dy; el.firstChild.style.transform = 'translate(' + (dx * SR) + 'px,' + (-dy * SR) + 'px)'; };
-  wrapEl.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; e.preventDefault(); document.body.classList.add('touch');
-    const r = wrapEl.getBoundingClientRect(), k = e.clientX < r.left + r.width / 2 ? 'L' : 'R'; if (!TS[k].on) tsSet(k, e, true); fit(); });
+  addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || document.body.classList.contains('touch')) return; document.body.classList.add('touch'); fit(); }, true);   // 一度さわれば（ミッション選択の画面でも）、さわって遊ぶ並べ方にする
+  wrapEl.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; e.preventDefault();
+    const r = wrapEl.getBoundingClientRect(), k = e.clientX < r.left + r.width / 2 ? 'L' : 'R'; if (!TS[k].on) tsSet(k, e, true); });
   const tsMove = e => { for (const k of ['L', 'R']) if (TS[k].on && TS[k].id === e.pointerId) { e.preventDefault(); tsSet(k, e, false); } };
   const tsEnd = e => { for (const k of ['L', 'R']) if (TS[k].on && TS[k].id === e.pointerId) { TS[k].on = false; TS[k].x = TS[k].y = 0; stickEl[k].style.display = 'none'; } };
   addEventListener('pointermove', tsMove, { passive: false }); addEventListener('pointerup', tsEnd); addEventListener('pointercancel', tsEnd);
@@ -915,10 +922,11 @@ const ART = /*ART*/;
   // 画面の上の文 t と、会話の話し手の顔 who（talk.js の faceOf → 絵 face_…）。絵の無い話し手・仮の絵の版では出さない
   let faceNow = null; function msgPut(t, who) { $('msgText').textContent = t; $('msg').hidden = !t; const im = who && IMG['face_' + who], c = $('msgFace'), n = im && im.width ? who : null; if (n === faceNow) return; faceNow = n; c.hidden = !n; if (n) { c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); } }
   // 音楽（原作の音を録った物。tools/build.py が dist/sound/ に置き、BGMLIST に名前を入れる。仮の絵の版では鳴らない）。曲の番号ごと（表 SONG。romtools/valken_song.py・leynos_song.py）
-  let bgmEl = null, bgmKey = null, bgmBy = null /* 曲を頼んだ物（GM.songReq） */, bgmCtx = null, bgmSrc = null, bgmGain = null; const bgmBuf = {};
+  // 全体の大きさは VOL 1 つ：効果音・曲・動画の大きさの比は原作のまま（曲ごとの倍は GM.songVol）
+  const VOL = 0.7; let bgmEl = null, bgmKey = null, bgmBy = null /* 曲を頼んだ物（GM.songReq） */, bgmCtx = null, bgmSrc = null, bgmGain = null; const bgmBuf = {};
   function bgmStop() { if (bgmEl) { bgmEl.pause(); bgmEl = null; } if (bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc = null; } }
   function bgmTick() { if (typeof BGMLIST === 'undefined' || !BGMLIST || typeof Audio === 'undefined') return;
-    const { key, by } = menuOn ? GM.menuSong(doneOf || menuSel.game, doneOf) : GM.songReq(stage, w), v = 0.6 * (menuOn ? 1 : GM.loud(w) * hush);   // 今鳴らす曲は、ミッション選択の間は作品の表（成績が出てから画面に触れるまでは成績の曲、あとは選んでいる作品の、面の前の曲）、ほかは面の表と面の状態から
+    const { key, by } = menuOn ? GM.menuSong(doneOf || menuSel.game, doneOf) : GM.songReq(stage, w), v = VOL * GM.songVol(key) * (menuOn ? 1 : GM.loud(w) * hush);   // 今鳴らす曲は、ミッション選択の間は作品の表（成績が出てから画面に触れるまでは成績の曲、あとは選んでいる作品の、面の前の曲）、ほかは面の表と面の状態から
     if (bgmEl) bgmEl.volume = v; if (bgmGain) bgmGain.gain.value = v;
     if (key === bgmKey && (!by || by === bgmBy)) return; bgmKey = key; bgmBy = by; bgmStop(); if (!key || !BGMLIST.includes(key)) return;
     const lp = typeof BGMLOOP !== 'undefined' && BGMLOOP && BGMLOOP[key], AC = window.AudioContext || window.webkitAudioContext;
@@ -934,22 +942,22 @@ const ART = /*ART*/;
   //  [番号, 強さ] の行は、出来事の強さ（着地の速さ m/s）がそれをこえた時だけ鳴る：レイノスの着地は原作の 2.5 px／f ＝ 落ちた高さ 37 px から（検証 401.2。原作の重力での高さを、本物の重力の速さに直す）
   const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', kick: '78', land: '66', bottom: '66', burn: '06', swap: '00', guard: '31', pickup: '12', boom: '53' },
     l: { cannon: '04', land: ['05', LAND_L], boom: '1d' }, l2: { swap: '84', lock: '80', reload: '81', cannon: '8d', kick: '73', land: '86', boom: '06', body: '04', guard: '82' } }, seBuf = {}, seLast = {};
-  const audio = () => { const AC = window.AudioContext || window.webkitAudioContext; if (!bgmCtx && AC) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = 0.6; bgmGain.connect(bgmCtx.destination); } if (bgmCtx && bgmCtx.state === 'suspended') bgmCtx.resume(); return bgmCtx; };
+  const audio = () => { const AC = window.AudioContext || window.webkitAudioContext; if (!bgmCtx && AC) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = VOL; bgmGain.connect(bgmCtx.destination); } if (bgmCtx && bgmCtx.state === 'suspended') bgmCtx.resume(); return bgmCtx; };
   // 番号の音の中身。まだ無ければ読みはじめて null を返す（始めの 1 回は鳴らない）
   //  ヴァルケンは音の材料を場面ごとに読みこむので、番号が同じでも中身の違う場面がある（検証 584.2）。その場面で録ったファイルには、名前の終わりに _s場面 が付く
   function seGet(id) { const all = w.game + '_se' + id, own = all + '_s' + STAGES[stage].sc, key = typeof BGMLIST !== 'undefined' && BGMLIST && BGMLIST.includes(own) ? own : all; if (!id || !audio() || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return null;
     if (seBuf[key] === undefined) { seBuf[key] = null; fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { seBuf[key] = buf; }).catch(() => {}); } return seBuf[key]; }
-  const sePlay = (buf, vol, loop) => { const s = bgmCtx.createBufferSource(), gn = bgmCtx.createGain(); gn.gain.value = vol; s.buffer = buf; if (loop) { s.loop = true; [s.loopStart, s.loopEnd] = loop; } s.connect(gn); gn.connect(bgmCtx.destination); s.start(); return s; };
+  const sePlay = (buf, loop) => { const s = bgmCtx.createBufferSource(), gn = bgmCtx.createGain(); gn.gain.value = VOL; s.buffer = buf; if (loop) { s.loop = true; [s.loopStart, s.loopEnd] = loop; } s.connect(gn); gn.connect(bgmCtx.destination); s.start(); return s; };
   // 出来事の音。id があればその番号、無ければ表 SND の番号。間を置かずに同じ音が重ならないよう、音ごとに最短の間を置く
-  function sfx(k, vol = 0.8, id, str = 0) { if (id === undefined) { const q = (SND[w.game] || {})[k]; id = Array.isArray(q) ? (str > q[1] ? q[0] : '') : q; } const buf = seGet(id); if (!buf) return;
-    const now = bgmCtx.currentTime; if (seLast[id] && now - seLast[id] < 0.06) return; seLast[id] = now; sePlay(buf, vol); }
+  function sfx(k, id, str = 0) { if (id === undefined) { const q = (SND[w.game] || {})[k]; id = Array.isArray(q) ? (str > q[1] ? q[0] : '') : q; } const buf = seGet(id); if (!buf) return;
+    const now = bgmCtx.currentTime; if (seLast[id] && now - seLast[id] < 0.06) return; seLast[id] = now; sePlay(buf); }
   let talkO = null;   // 前に画面に出ていた会話（会話の音。TALK.heard）
-  const evSe = e => !Array.isArray(e) ? sfx(e) : e[0] === 'se' ? sfx('se', 0.8, e[1]) : e[0] === 'boom' ? sfx('boom', 0.8, e[6]) : sfx(e[0], 0.8, undefined, e[0] === 'land' ? e[1] : 0);
+  const evSe = e => !Array.isArray(e) ? sfx(e) : e[0] === 'se' ? sfx('se', e[1]) : e[0] === 'boom' ? sfx('boom', e[6]) : sfx(e[0], undefined, e[0] === 'land' ? e[1] : 0);
   // 鳴り続ける音（レーザー・ローラー）：sim.js の humsOf が返す番号の音を、それぞれ止まるまで繰り返す（1 秒の周期の音。se_cut.py の ~）
   const HUM_LOOP = [0.1, 1.1]; const humSrc = {};
   function humTick() { const on = !menuOn && !filmDone && !rest && !w.st?.lost ? humsOf(w).map(n => w.game + n) : [];   // 作品が替わると同じ番号でも別の音なので、作品の名前も付けて覚える
     for (const k in humSrc) if (!on.includes(k)) { humSrc[k].stop(); delete humSrc[k]; }
-    for (const k of on) if (!humSrc[k]) { const buf = seGet(k.slice(w.game.length)); if (buf) humSrc[k] = sePlay(buf, 0.8, HUM_LOOP); } }
+    for (const k of on) if (!humSrc[k]) { const buf = seGet(k.slice(w.game.length)); if (buf) humSrc[k] = sePlay(buf, HUM_LOOP); } }
   // 一時停止の画面：文字と小さい地図（右上。広さは地図で変わり、右の端は動かない。単位は原作の画面の px）。今の画面の四角と目標の印は、原作では 4 f おきに入れかわる。ちらつかせずに両方を出す【案】
   const CHART_AT = [240, 39], CROSS = 3;
   function restPut() { const u = cv.width / OW, box = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x * u, y * u, a * u, b * u); }, frame = (x, y, a, b, c) => { box(x, y, a, 1, c); box(x, y + b - 1, a, 1, c); box(x, y, 1, b, c); box(x + a - 1, y, 1, b, c); };
@@ -970,7 +978,7 @@ const ART = /*ART*/;
       acc += dtR * (slow ? 0.25 : 1) * GM.pace(w); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
       while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = false; events(); acc -= DT; n++; }
-      { const q = TALK.heard(w.st, talkO); talkO = q.now; for (const id of q.ids) sfx('se', 0.5, id); }   // 会話の窓と文字の音
+      { const q = TALK.heard(w.st, talkO); talkO = q.now; for (const id of q.ids) sfx('se', id); }   // 会話の窓と文字の音
       if (n === 16) acc = 0;
       //  結果を決めるのも、いつ移るかも src/game.js（judge・after）。ここは画面を替えるだけ
       const over = w.over, to = GM.after(w); failWhy = over ? over.why : '';
