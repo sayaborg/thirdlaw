@@ -1324,8 +1324,8 @@ const KITS = {
 const rolls = m => m.feet.every(f => f.st === 'RL');   // 両足ともローラーで床の上
 // 力を出している噴射口の並び [横, 縦, 力の横, 力の縦]（無重力か、面の欄 fly の面で、宙にいる間。噴射口ごとの力 m.thr のうち、JET_MIN N 以上）。炎の絵と噴射の音が、同じ並びを見る
 const JET_MIN = 1500, jetsOn = (w, m) => (G === 0 || w.fly) && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL') ? m.thr.filter(q => Math.hypot(q[2], q[3]) >= JET_MIN) : [];
-// 今、鳴り続けている音の番号の並び：一式の欄 hum（レーザー）、面の始まりの動きの欄 hum（game.js の ENTER）、走っている間の作品の欄 roll（ヴァルケン 2D：始まりに頼み、足が離れるか止まると 75 で止める。プ＋実：vplayersnd.py。レイノス2 72：毎 f 頼む。検証 519.2。プ＋実）、噴いている間の欄 burn（レイノス2 71。無重力の A8 も同じ音。録って同じと確かめた）
-function humsOf(w) { const m = w.m, K = kitOf(m); return m.hp > 0 ? [K.hum && K.hum(m.wv), ...(w.enter ? w.enter.hums : []), ...(w.st && w.st.hums || []), rolls(m) && GAME_U[w.game].roll, (m.boost || jetsOn(w, m).length) && GAME_U[w.game].burn].filter(Boolean) : []; }
+// 今、鳴り続けている音の番号の並び（敵の構えや突進の間の音は、物の欄 tone。レイノス2 の 20：同じ口の次の音まで鳴る。検証 584.2）：一式の欄 hum（レーザー）、面の始まりの動きの欄 hum（game.js の ENTER）、走っている間の作品の欄 roll（ヴァルケン 2D：始まりに頼み、足が離れるか止まると 75 で止める。プ＋実：vplayersnd.py。レイノス2 72：毎 f 頼む。検証 519.2。プ＋実）、噴いている間の欄 burn（レイノス2 71。無重力の A8 も同じ音。録って同じと確かめた）
+function humsOf(w) { const m = w.m, K = kitOf(m); return m.hp > 0 ? [K.hum && K.hum(m.wv), ...(w.enter ? w.enter.hums : []), ...(w.st && w.st.hums || []), ...w.enemies.map(e => e.hp > 0 && e.tone), rolls(m) && GAME_U[w.game].roll, (m.boost || jetsOn(w, m).length) && GAME_U[w.game].burn].filter(Boolean) : []; }
 function kitOf(m) { return KITS[m.wv ? m.wv.kit : 'none']; }
 function kitJ(m) { return GAME_U[kitOf(m).game].hit * DMGJ; }   // 一式の弾の威力 1 あたりの J
 function boxKind(sub) { return sub & 0x8000 ? (sub & 0x7fff) >> 1 : sub === 0 ? 'H' : 'P'; }   // 箱の副番号：0 は H、2 は P、0x8000 ＋ 2×番号 は武器（解析 73）
