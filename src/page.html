@@ -593,10 +593,17 @@ const ART = /*ART*/;
     MECH_ART.l2b3.wear = { body: [27, 16.4], off: em => em.pod };   // 背中の砲。S-COBRA として浮いている間は、その砲（w.deco）が出ている
     MECH_ART.leynos.wear = { under: [-9, 5], off: em => !(em.wv && em.wv.fit && em.wv.fit.plate) };   // SHIELD の板（$2426：旗 $80A8 の間、形 $2C・絵 $83DC を体の最後＝奥に描く。照準では動かない。試作 557）
     MECH_ART.l2b7.wear = { elb: [1.5, 7.5] };   // 腕の先の拳
+    // 場面 7 の中ボス（種類 30。romtools/valken_boss7.py。試作 600）：脚は腿から足まで 1 枚で、足首に付く（leg：絵の中の足首）。原作の脚は回らないので、床の上では足の向き、宙では体の傾きに合わせる。
+    //  体のずれは立ち姿の (16, −10) px（表 $83:A558 の始め）。more：体の奥（under）と手前（over）に足す絵 [名前, 重心から前・下 px（絵のまん中）, 何コマ目, コマの幅]。砲身は 9 向き（向き a8 の 0x40〜0xC0）、噴射口は縦の速さで 3 枚（$82:B548：0.75・2.25 px／f）
+    const B30GUN = [[14, 0], [12, 6], [9, 9], [6, 13], [0, 15], [-6, 13], [-9, 9], [-12, 6], [-14, 0]];
+    MECH_ART.v48 = { pre: 'vx_b30', com: [32, 55], leg: [28, 56], more: en => { const em = en.w.m, a = Math.round(((en.a8 == null ? 0xA0 : en.a8) - 0x40) / 16), g = em.facing > 0 ? a : 8 - a, v = -em.vy / (PXM * 60);
+      return { under: [['gun', 44 + B30GUN[g][0], 13 + B30GUN[g][1], g, 16], ['hub', 44, 13, 0, 16]], over: [['jet', -5, -24, v < 0.75 ? 0 : v < 2.25 ? 1 : 2, 16]] }; } };
     const drawSuit = en => {
-      const A = MECH_ART[en.type], em = en.w.m, EP = em.P, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
+      const A = MECH_ART[en.pset] && IMG[MECH_ART[en.pset].pre + 'torso'] ? MECH_ART[en.pset] : MECH_ART[en.type],   // 値の組の名前に絵の行があればそれ、無ければ（仮の絵の版も）種類の行
+        em = en.w.m, EP = em.P, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
       const leg = (ft, far, side) => {
         const sc = A.sc || 1, dz = side * 2 * PX * sc * f2, hj = fr2.hip, k = far ? 'f' : 'n', { a1, a2, foot, kx, ky, ax: ax_, ay: ay_ } = legPose(em, ft);
+        if (A.leg) { spr(IMG[A.pre + 'leg' + k], ax_ + dz, ay_, ft.st === 'AIR' ? em.th * f2 : foot, ...A.leg, mir, sc); return; }
         spr(IMG[A.pre + 'foot' + k], ax_ + dz, ay_, foot, A.ank[0], A.ank[1], mir, sc); spr(IMG[A.pre + 'shin' + k], kx + dz, ky, a2 - A.r2, A.knee[0], A.knee[1], mir, sc); spr(IMG[A.pre + 'thigh' + k], hj[0] + dz, hj[1], a1 - A.r1, A.hip[0], A.hip[1], mir, sc);
         if (showJ) { PL(ax(hj[0] + dz), ay(hj[1]), ax(kx + dz), ay(ky), far ? '#7a5fa8' : '#d7a8ff', 1); PL(ax(kx + dz), ay(ky), ax(ax_ + dz), ay(ay_), far ? '#7a5fa8' : '#d7a8ff', 1); }
       };
@@ -609,7 +616,8 @@ const ART = /*ART*/;
       if (A.arm && held[2]) gunPut();
       const W = A.wear && !(A.wear.off && A.wear.off(em)) ? A.wear : {}, wear = (at, x, y, a) => { if (at) put(A.pre + 'wear', x, y, a, ...at); }; wear(W.under, em.x, em.y, em.th * f2);
       if (A.shield && em.shield) for (const [k, px, py] of A.shield) put(k, em.x, em.y, em.th * f2, px, py);
-      leg(em.feet[ord[0]], true, 1); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); leg(em.feet[ord[1]], false, -1);
+      const more = A.more ? A.more(en) : {}, adds = L => { for (const [k, x, y, fr, cw] of L || []) { const im = IMG[A.pre + k]; if (im && im.width) spr(im, em.x, em.y, em.th * f2, cw / 2 - x, im.height / 2 - y, mir, A.sc || 1, [fr * cw, cw]); } };
+      leg(em.feet[ord[0]], true, 1); adds(more.under); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); adds(more.over); leg(em.feet[ord[1]], false, -1);
       wear(W.body, em.x, em.y, em.th * f2);
       const arm = () => { put(A.pre + 'armB', armX, armY, aim, ...A.arm.elb); put(A.pre + 'armA', armX, armY, Math.atan2((fr2.elb[0] - fr2.sho[0]) * f2, fr2.sho[1] - fr2.elb[1]), ...A.arm.elb); wear(W.elb, armX, armY, aim); };
       if (A.arm) { if (!held[2]) gunPut(); arm(); if (gp && glow[1] < gp.im.width / gp.im.height) { const u = (held[1][0] - held[0][0]) * A.sc * PX, v = (held[0][1] - held[1][1]) * A.sc * PX * f2, c = Math.cos(em.aim), s = Math.sin(em.aim); shotPut(gp, ax(armX + u * c - v * s), ay(armY + u * s + v * c), glow[1], null, [c, s]); } }   // 銃口の光：武器の絵の中の銃口の所に、照準の向きで
