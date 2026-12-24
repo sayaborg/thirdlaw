@@ -64,6 +64,11 @@ def box(w, h, b, c):
 def enc(im):
     buf = io.BytesIO(); im.save(buf, 'PNG', optimize=True); return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
 
+# 場面 7・10・12・13 の歩く機体（表 MECH_ART の v18・v50・v54・v102・v104。試作 603）：[体の絵の大きさ, 脚の絵の大きさ, 足の高さ, 前の部品の大きさ（無ければ 0）]
+for k, (tw, th, lg, ft, fr) in {'12': (16, 16, 16, 3, 16), '36': (16, 16, 16, 3, 16), '66': (16, 16, 16, 4, 16), '32': (35, 32, 16, 3, 0), '68': (32, 32, 32, 4, 32)}.items():
+    P = 'vx_m' + k; SPEC[P + 'torso'] = (tw, th, (0, 0, tw, th), ORG)
+    if fr: SPEC[P + 'front'] = (fr, fr, (fr // 4, fr // 4, fr, fr // 2), ORG)
+    for s, col in (('n', ORG), ('f', ORG_F)): SPEC[P + 'thigh' + s] = (lg, lg, (lg // 4, 0, lg * 3 // 4, lg // 2), col); SPEC[P + 'shin' + s] = (lg, lg, (lg // 4, lg // 2, lg * 3 // 4, lg - ft), col); SPEC[P + 'foot' + s] = (lg, lg, (lg // 8, lg - ft, lg, lg), col)
 art = {k: enc(box(*v)) for k, v in SPEC.items()}
 for k, (w, h, n, c) in STRIPS.items():
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); fw = w // n
