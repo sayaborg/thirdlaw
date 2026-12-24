@@ -539,7 +539,7 @@ const KINDS = {
   saucer: { form: 'body', fell: 'v4' /* $82:A9C7 */, step: stepSaucer, box: pxBox([-16, 32, -16, 32], PXM), barY: 10, v: pxf(1.5, PXM), turn: 3.0, gap: 140, arc: [0x30, 0xCF], len: 0x20, shot: 5, dmg: 6 },   // 円盤（種類 18）：1.5 px/フレーム、140 フレームごとに撃つ（旋回の速さ 3 rad/秒は原作の軌道の半径 約30 px から逆算）。弾 2.5 px/フレーム・威力 6 は原作
   box: { form: 'terrain', step: stepItemBox, box: pxBox([-10, 20, -10, 20], PXM, 9), gives: en => [boxKind(en.sub == null ? 2 : en.sub)], fell: 'one' /* $82:E0CB。検証 518.2 */, barY: 12 },   // 置き場は原作の位置から 9 px 下（stage1・2・3、vscene の itemBox）
   _: { form: 'terrain', step: stepTurret, box: pxBox([-24, 48, -24, 48], PXM), barY: 0, shot: 5, dmg: 14, hp: 72 },   // 固定砲台：間隔・向きの範囲は置き場の副番号ごと（GUN0A）。弾 2.5 px/フレーム、耐久力 72 は原作のプログラムから。弾の傷 14 は原作の実測（設計の見直し 13）
-};   // 前の注「箱は【仮】ステージ1 の頃の値、原作の表では未確認」は、検証 190 で円盤・箱・砲台を原作の表にした
+};   // 円盤・箱・砲台の箱は原作の表（検証 190）
 const kindOf = en => KINDS[en.type] || KINDS._;
 const NEAR = { x: 35.5, y: 24.3 };   // 自機が近いとみる範囲（ヴァルケンの画面ほど。砲台は撃つ、眠る操縦者は起きる、円盤はこの 1.3・1.6 倍で動く）
 function enBoxes(en) { const L = en.hb || [kindOf(en).box]; return en.mirB && en.face < 0 ? L.map(b => [-b[2], b[1], -b[0], b[3]]) : L; }

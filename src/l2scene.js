@@ -665,7 +665,7 @@
     e.vy = Math.min(B.cap, e.vy + (B.acc || R4.acc)); e.y -= e.vy * PX;
     if (e.vy < 0) for (let k = 0; k < 16 && A.solidAt(e.x, e.y + foot); k++) e.y -= PX;   // 上がる間に天井へ着いたら、位置だけ戻す（速さは残る。$06032E50）
     const fy = e.y - foot;
-    if (B.boom && hitPw(w, e.x, e.y, R4.hr, 0)) l2blast(e, B.pw, L2BOOM[B.boom]); else if (A.solidAt(e.x, fy)) { if (B.land === 'fire') { e.y = fy; while (A.solidAt(e.x, e.y)) e.y += PX; l2crawl(s, w, e.x, e.y, B.fire); e.hp = 0; e.gone = 1; } else if (B.land) { while (A.solidAt(e.x, e.y - foot)) e.y += PX; e.ph = 'burn'; e.tail = 'l2trail'; e.t = 0; e.vy = 0; e.vart = 'l2_mine'; A.seOut(w.m, '36'); } else l2blast(e, B.pw, L2BOOM[B.boom]); } else if (l2out(s, e)) { e.hp = 0; e.gone = 1; } };   /* 〔試作 234〕画面の外の決まりは l2out */   // 上の R4 の爆弾
+    if (B.boom && hitPw(w, e.x, e.y, R4.hr, 0)) l2blast(e, B.pw, L2BOOM[B.boom]); else if (A.solidAt(e.x, fy)) { if (B.land === 'fire') { e.y = fy; while (A.solidAt(e.x, e.y)) e.y += PX; l2crawl(s, w, e.x, e.y, B.fire); e.hp = 0; e.gone = 1; } else if (B.land) { while (A.solidAt(e.x, e.y - foot)) e.y += PX; e.ph = 'burn'; e.tail = 'l2trail'; e.t = 0; e.vy = 0; e.vart = 'l2_mine'; A.seOut(w.m, '36'); } else l2blast(e, B.pw, L2BOOM[B.boom]); } else if (l2out(s, e)) { e.hp = 0; e.gone = 1; } };   /* 画面の外の決まりは l2out */   // 上の R4 の爆弾
   const r4spread = (s, w, e) => { const M = R4.mine; if (++e.t % M.every) return; if (--e.n <= 0) { e.hp = 0; e.gone = 1; return; } e.x += e.d * M.step * PX; for (let k = 0; k <= M.seek; k++) if (A.solidAt(e.x, e.y - k * PX)) { e.y -= k * PX; r4fire(s, w, e.x, e.y, 0); break; } };   // 広がる物 $06036D70
   // 任務 6 の 68 機の敵（$060A66C4。レイノス2 解析 40・41・56 の 4 章・58 の 3 章。プ＋実）：待つ（表 $06039FA2 の 3 段目）→ 撃つ（2 段目）をくり返す。撃つ状態は添え値で選ぶ（表 $060A734C）。
   //  砲は毎 f、自機への向きを範囲に収めて、1 段目の量（1/1024 周）ずつ寄せる（$060A688E〜。撃つ間も回る）。範囲は撃つ状態ごとで、副種類の表 $0603A2D0 の語 4・5（耐久力・DP・装甲と同じ行。検証 178.1。添え値 1・2・4 は実と合う）
@@ -1280,7 +1280,7 @@
         if (c.role === 'big' && s.mx(c.x) >= l2ox(s, R13.big.goal, 0) && Math.abs(s.mx(c.x) - l2mid(s)[0]) >= R13.big.hide) { c.hp = 0; c.gone = 1; c.arrived = 1; s.arrived = 1; } }   // 着く（上の R13.big）。着くのは負けの道：壊れた時と同じ会話 3・同じ終わりの段（$060A96A0 → $060A9700。検証 271。実でも、着いたあと任務 4 の始めへ戻った：検証 286.1）
       const c = s.cars && s.cars.find(q => q.role === 'big' && q.hp <= 0 && (!q.gone || q.arrived));   // 負けは大きい車だけ（上の R13）：壊れたか、先へ行ってしまった（着いた）
       const z = s.qz; if (z && z.hp > 0) { const c = s.qzp[0], live = s.qzp.filter(e => e.hp > 0); qzMove(s, w, c); qzSet(s);   // 上の QZM
-        for (const e of live) if (e.qg) qzGun(s, w, e);   // 部品ごとの銃（QZG）。前の「110 f ごとに生きている部品から 1 発【仮】」を置きかえた
+        for (const e of live) if (e.qg) qzGun(s, w, e);   // 部品ごとの銃（QZG）
         if (l2clk(s) >= QZM.wake[0]) z.ar = QZM.wake[1];   // 上の QZM.wake。プで、装甲の行 9 が 57 に替わると確かめた（検証 326.4）
         }   // 任務の時間 204 秒の話 4 は、任務 7 の段階の段 16（L2PULL.talk）へ移した
       if (z && z.hp <= 0 && !s.qzDone) { const D = QZDIE, core = s.qzp[0], B = () => Math.floor(rnd(s) * 256); s.qzDie = (s.qzDie ?? D.len) - 1; core.sv = Math.min(D.sink[1], (core.sv || 0) + D.sink[0]); core.y -= core.sv * PX; core.hide = 0; qzSet(s);   // 上の QZDIE。芯が倒れたあとは、体が QZ の絵を持つ（こわれる 240 f のあいだ、体と砲は描かれたまま沈む。実。試作 532）
