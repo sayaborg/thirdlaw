@@ -1,7 +1,8 @@
 // ヴァルケンの原作の「決まった動き」の共通の処理（バンク 82 の共通のルーチン）。速さと位置は画面の px と px／f、縦は下が正。
 // 試作 277 で stage3.js から分けた（ステージ1・2・3 と場面がみな使うので、どれより先に読む）。
 const VMOVE = (function () {
-  const A = typeof module !== 'undefined' && module.exports ? require('./sim.js') : { dir32 };
+  const node = typeof module !== 'undefined';
+  const A = node ? require('./sim.js') : { dir32 };
   //  towAxis（$82:E70F）：位置 p から目標 tp の方へ加速度 T[0]／65536 px／f² を足す。今の速度が目標と逆向きなら T[1]（戻す）。速さの上限は無い。
   //   位置は整数で比べ、同じなら 0 ≦ v ＜ 1 のときだけ止める（$82:E717。検証 101 章）。同じ位置はほかでは「目標より先（右・下）」として扱う。
   //   速さ 0 は正の向きとみる（$82:E739 は符号ビットで分ける）：目標より左で v ＝ 0 なら寄る、右か同じなら戻す（検証 105.4）。

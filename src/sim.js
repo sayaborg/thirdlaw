@@ -1846,7 +1846,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
 // 人型の敵メカ：自機と同じ物理（脚で立ち、歩き、跳ぶ）。考える処理が「左右とジャンプ」の入力を作る（原作と同じ作り）
 // ヴァルケンの敵の銃（武器 $84:9FD5・9FD8 とその仲間。解析 21・40・41・55、検証 12・16・17・98・157.3・438・439）
 // レイノス2 のねらう向き（角度。$060045C8：|縦 × 256 ÷ 横| を表 $06004744＝256·tan(4k/1024 周) と比べ、初めて大きくなる k の 1 つ前）：256 方向に、象限の中で横の軸の側へ切り捨てる（検証 195）。dx・dy は同じ座標の差
-const AIM256 = 256, aimDir = (dx, dy) => { const st = 2 * Math.PI / AIM256;
+const aimDir = (dx, dy) => { const st = 2 * Math.PI / 256;
   const q = Math.floor(Math.atan2(Math.abs(dy), Math.abs(dx)) / st + 1e-9) * st; return Math.atan2(Math.sign(dy) * Math.sin(q), (dx < 0 ? -1 : 1) * Math.cos(q)); };
 // 間合いの表の数え方（$84:A163・$84:A173。検証 98 章）：表 L ＝ { t: 待つ f の並び, loop: 終わりのあと戻る番号 }。1 f に 1 回呼び、値を順に待つたびに true（撃つ）
 const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L.t[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.t.length ? e.tlI + 1 : L.loop; e.tlC = L.t[e.tlI]; return true; };
