@@ -510,7 +510,7 @@ function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 
       dbg: { p: 0, pReq: 0, Fx: 0, Fy: 0, lo: 0, hi: 0, slip: false, cp: 0, sup: 2 },
       ev: [], // このステップで起きた出来事（描画・効果用。物理の 1 刻みごとに消える。原作のフレームの拍子で考える操縦者は見ないで、数え steps を見る）
     },
-    shots: [], blasts: [], items: [], loose: [], note: null, downs: 0, seed: 1,   // blasts：傷の続く爆発（blastAdd）。seed：弾の動きの乱数（rnd）の種
+    shots: [], blasts: [], turn: { c: 0, b: null } /* 順番待ちの爆発（stepTurns） */, items: [], loose: [], note: null, downs: 0, seed: 1,   // blasts：傷の続く爆発（blastAdd）。seed：弾の動きの乱数（rnd）の種
     aMag: 0,   // aMag：磁石の靴が床を引く強さ [m/s²]（場所の値。無重力の床のある場面が入れる。0 で切れている）
     enemies: ENEMIES.map(e => Object.assign({ cd: 1 + (e.x * 7.3 % 2.6), hp0: e.hp }, e)),
   };
@@ -747,17 +747,22 @@ const VDIE = { r: 0, beat: 1, n: 36, every: 0, px: PXM, d: () => ({ wd: 0 }) };
 //  se：その爆発の音の番号（作品ごとの原作の番号。無ければ作品の爆発の音。検証 401.3。プ）
 const BLAST = { s: { ...L2BL, r: 16, n: 23, art: 'l2ring', se: '05' }, b: { ...L2BL, r: 24, n: 35, art: 'l2ring3', se: '07' }, ms: { r: 48, beat: 2, n: 31, every: 2, box: 1, art: 'vcloud', px: PXM, d: () => ({ wd: 2 }) },
   one: VDIE, l2self: { ...VDIE, se: '70' }, v8: { ...VDIE, art: 'vcloud', se: '69' }, v1: { ...VDIE, se: '69' }, v29: { ...VDIE, se: '29' }, v36: { ...VDIE, se: '36' }, v53: { ...VDIE, se: '53' }, vmute: { ...VDIE, se: '' }, v8shed: { ...VDIE, n: 1, drop: [1, 'v8chip'] }, vdrift: { ...VDIE, se: '', ride: 1 }, vhit: { ...VDIE, n: 16, art: 'vhit', se: '7e' }, vspark: { ...VDIE, n: 16, art: 'vhit', se: '' }, vglint: { ...VDIE, n: 10, art: 'vglint', se: '' }, v6pil: { ...VDIE, art: 'v6pillar', se: '39' }, vfly: { ...VDIE, se: '', g: 0x2600 / 65536 }, l2b: { ...VDIE, se: '08' }, ly16: LYBL, ly16q: { ...LYBL, se: '' }, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] },
-  lplume: { ...VDIE, n: 56, px: LY_PX, ax: -0.25, art: 'lplume' } };
+  lplume: { ...VDIE, n: 56, px: LY_PX, ax: -0.25, art: 'lplume' },
+  vball: { ...VDIE, n: 8, turn: 2, art: 'vball', se: '69' } };   // 直径が最大 128 px の火の玉（$84:E877。検証 573.1。プ＋実）。turn：順番待ちで進む行（下の stepTurns）。n は絵の段の数（始めの、まだ出ていない段を入れて 8）
 //  組：[行, 横のずれ, 縦のずれ, 横の速さ, 縦の速さ, 遅れ f, 散らばる幅 横, 縦]（px・px／f。上が＋。横のずれは飛んで来た向きが＋。散らばる幅：ずれに 0〜幅 の乱数を足す）の並び
 //   l2die：強い相手と味方が倒れたあと、その場で 180 f のあいだ 16 f ごとに 1 つ（$06034EFC。検証 402.1。プ、r2 は実も）。run10：場面 10 の走る物が燃え尽きるまで 8 f ごとに 12 個（表 $83:B849。検証 402.2。プ＋実）
 //   lygl：GL・MGL の地形（1 f に 1 つ、16 px おきに先へ。検証 321.3。プ＋実。原作は左へ撃つと 3 つ目が 1 つ目の所に戻る。速さを消したあとで向きを見る作りのためなので、左右を同じにした【案】）。ly1・lyw1：上へ跳ねる 1 つ（$7892・$78A8）
 //   ly3：$7834（番人の倒れる間、機雷に触れた時、破片を出す物は lyd といっしょに）。ly9：$5418（番人が倒れた時、運ぶ機体の残骸が地面に着いた時、横切る艦は lyd といっしょに。ly3 を 3 か所。物の ＋8 が縦、＋C が横）。lyd：$77F4（ふつうの敵を倒した時。倒した物の横の速さが加わる。8 回に 1 回は 3 つ目が ember）
 //   v4：$84:933F（その場の 1 つと、重さで落ちる炎 4 つ。速さは表 $83:89D8。プ）。v8x6：$84:927D（場面 4 の大型機。輪を 4 f おきに 6 回、±32 px の中）。v8gun：場面 8 の砲（輪 1 つのあと、その場に 8 f おきに 8 つ。音は輪だけ）。vburn：場面 8 の部品の段が替わった所（$82:FF1C。160 f、16 f おきに飛ぶ炎 1 つと、くじで輪 1 つと、切れはし 2 つ）。どれも検証 520.2（プ＋実）
+//   vball5：ステージ3 の外の区画と、場面 4 のエンジン：その場に火の玉 1 つと、続く 4 f に四方へ 1 つずつ（$84:EAFD、散らばりの表 $83:ED7E。検証 573.1。プ＋実）
+//   vball1：ステージ1 の最後の敵が燃える間に出る 1 つ（$82:AB17、散らばりの表 $83:9A1E。横 ±64・縦 −111〜＋16 px）
+//   v32x4：原作の種類 00 のうち、樽・場面 11 の砲台・横に細い区画（$84:EAA7。検証 573.2。プ＋実）：v32 を 2 f に 4 つ。2 つ目からは少しずつずれる（ずれは 1 回 0〜7 px の乱数の、まん中の値で置く）
 //   v32：砲台・隔壁・足場など、ヴァルケンの据えつけの物（$84:9466。検証 518.2。プ＋実）：32 f のあいだ、±32 px の中に 2 f に 1 つずつ 16 個。vspray：その並びを n 個（音は 2 個に 1 回）
 const vfour = x => [['v1', x, 0, 0, 0], ...[[1.5, 3.988], [-0.738, 3.875], [3.141, 1.047], [-1.5, 1.063]].map(q => ['vfly', x, 0, ...q])];
 const vspray = n => [...Array(n)].map((_, i) => [i % 2 ? 'vmute' : 'v53', -32, -32, 0, 0, 2 * i, 64, 64]);
-const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]], BLASTS = { lydown: LY3, lydownq: LY3.map(([, ...q]) => ['ly16q', ...q]) /* 音の無い方。倒れたあとの音の頼みは消される（検証 561.2） */, l2down: [['l2self', -7, -5, 0, 0, 0, 14, 10]], ly1: [['ly16', 0, 0, 0, 1.5]], lyw1: [['ly8', 0, 0, 0, 1.5]], l2big: [[0, 0], [-6, 5], [3, 6], [6, -3], [-5, -4]].map(q => ['l2b', ...q, 0, 0]), l2die: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => ['one', -16, 0, 0, 0, 16 * i, 32, 32]), run10: [...Array(12)].map((_, i) => ['one', 80, -95, 0, 0, 8 * (i + 1), 256, 128]), lygl: [0, 1, 2].map(i => ['ly8', 16 * i, 0, 0, 1.5, i]),
-  v17core: [...[...Array(9)].map((_, i) => ['v8', 0, 0, 0, 0, 8 * i]), ...vspray(60)], v32: vspray(16), v4: vfour(0), v34: [...vfour(0), ...vfour(16)] /* 場面 7 の飛ぶ機体の残骸が地形に着いた時（$82:B86E・B879） */, v8x6: [0, 1, 2, 3, 4, 5].map(i => ['v8', -32, -32, 0, 0, 4 * i, 64, 64]), v8gun: ['v8', ...Array(8).fill('vmute')].map((q, i) => [q, 0, 0, 0, 0, 8 * i]),
+const VBALL5 = [[0, 0, 0, 0], [-64, -64, 16, 64], [0, -64, 64, 64], [-64, 49, 16, 16], [0, 49, 64, 16]].map(([x, y, sx, sy], i) => ['vball', x, y, 0, 0, i, sx, sy]);
+const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]], BLASTS = { lydown: LY3, lydownq: LY3.map(([, ...q]) => ['ly16q', ...q]) /* 音の無い方。倒れたあとの音の頼みは消される（検証 561.2） */, l2down: [['l2self', -7, -5, 0, 0, 0, 14, 10]], ly1: [['ly16', 0, 0, 0, 1.5]], lyw1: [['ly8', 0, 0, 0, 1.5]], l2big: [[0, 0], [-6, 5], [3, 6], [6, -3], [-5, -4]].map(q => ['l2b', ...q, 0, 0]), l2die: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => ['one', -16, 0, 0, 0, 16 * i, 32, 32]), run10: [...Array(12)].map((_, i) => ['vball', 80, -95, 0, 0, 8 * (i + 1), 256, 128]), lygl: [0, 1, 2].map(i => ['ly8', 16 * i, 0, 0, 1.5, i]),
+  v17core: [...[...Array(9)].map((_, i) => ['v8', 0, 0, 0, 0, 8 * i]), ...vspray(60)], v32: vspray(16), v32x4: [[0, 0, 0], [-4, -4, 0], [-4, -4, 1], [0, -8, 1]].flatMap(([x, y, t]) => vspray(16).map(([q, a, b, vx, vy, c, ...s]) => [q, a + x, b + y, vx, vy, c + t, ...s])), vball5: VBALL5, vball1: [['vball', -64, -111, 0, 0, 0, 128, 127]], vball5e: VBALL5.map(([q, x, y, ...r]) => [q, x + 8, y - 40, ...r]) /* エンジンは、置いた点の横 ＋16・下 80 px（$84:E9DF）。ここでは、体のまん中から */, v4: vfour(0), v34: [...vfour(0), ...vfour(16)] /* 場面 7 の飛ぶ機体の残骸が地形に着いた時（$82:B86E・B879） */, v8x6: [0, 1, 2, 3, 4, 5].map(i => ['v8', -32, -32, 0, 0, 4 * i, 64, 64]), v8gun: ['v8', ...Array(8).fill('vmute')].map((q, i) => [q, 0, 0, 0, 0, 8 * i]),
   vburn: w => [...Array(10)].flatMap((_, i, __, [a, b] = scatter(w)) => [['vmute', 0, 0, (a - 0.5) * 8, 0, 16 * i], ['v8shed', 0, 0, 0, 0, 16 * i], ...(!i || b < 0.5 ? [['v8', 0, 0, 0, 0, 16 * i]] : [])]), v17burn: [...Array(320)].map((_, i) => ['vmute', 128, -303, 0, 0, i, 128, 256]),
   plume: w => { const r = rnd(w) * 32; return [['lplume', 16 + rnd(w) * 32, -r, -2.5, (16 - r) / 4]]; },
   ly3: LY3, ly9: [[50, 0], [-50, -8], [0, 8]].flatMap(o => LY3.map(q => [q[0], o[0], o[1], q[3], q[4]])), lyd: w => rnd(w) < 1 / 8 ? [...LY3.slice(0, 2), ['ember', 0, 0, ...EMBER[Math.floor(rnd(w) * 8)]]] : LY3 };
@@ -791,13 +796,15 @@ function blastHit(w, b) { const B = b.B, m = w.m, R = B.r * B.px; let hit = fals
   for (const ally of B.all ? [1, 0] : [0]) for (const en of w.enemies) if (en.hp > 0 && !en.ally === !ally && !en.hard && (B.box ? boxOver(en, [b.x - R, b.y - R, b.x + R, b.y + R]) : [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]].some(p => hitEn(en, b.x + p[0], b.y + p[1])))) {
     if (ally) harmAlly(w, en, b.d.wd); else { harmEn(w, en, enDmg(w, b.d, en)); } if (B.one) return true; hit = true; }
   return hit; }
+//  順番待ちの行（欄 turn）：世界に出ている全部で 1 つの順番を回し、番の来た 1 つだけが、turn f かけて 1 段進む。並びの終わりまで行くと、1 f 空けて始めに戻る。だから数が多いほど長く残る（$1EBE・$85:ED21。絵が見えているのは、5 個で 79〜82 f、少しずつ増えて 8 個で 62〜109 f。検証 573.1・試作 614。実）。at：最後に進んだ時（あとの物ほど手前に描く）
+function stepTurns(w) { const c = clockOf(w), T = w.turn, L = w.blasts.filter(b => b.B.turn && b.t); if (!L.length || c < T.c) return; const i = (L.indexOf(T.b) + 1) % L.length, b = L[i]; b.n++; b.at = c; T.b = b; T.c = c + b.B.turn + (i === L.length - 1 ? 1 : 0); }
 function stepBlasts(w) { const c = clockOf(w), gk = G / G0;
   for (const b of w.blasts) while (b.c < c && b.n < b.B.n) { const B = b.B; if (!b.t && !B.drop) { w.m.ev.push(['boom', b.x, b.y, 0, 0, B.art, B.se, b]); if (!B.art) chipBoom(w, b); } b.c++; b.t++;
-    if (b.c % B.beat === 0) b.n++;
+    if (!B.turn && b.c % B.beat === 0) b.n++;
     if (B.every && b.c % B.every === 0) blastHit(w, b);
     if (B.drop && b.t % B.drop[0] === 0) blastAdd(w, B.drop[1], b.x, b.y, { eJ: b.d.eJ });
     if (B.g) b.vy -= B.g * gk; if (B.ax) b.vx += B.ax; b.x += b.vx * B.px; const y = b.y + b.vy * B.px; if (b.vy > 0 || !solidAt(b.x, y)) b.y = y; if (B.air && solidAt(b.x, b.y)) b.n = B.n; }
-  w.blasts = w.blasts.filter(b => b.n < b.B.n); }
+  stepTurns(w); w.blasts = w.blasts.filter(b => b.n < b.B.n); }
 // ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
 //  0 VULCAN 1 LASER 2 MISSILE 3 PUNCH 4 NAPALM。レベルは 1〜3。need：次のレベルまでの P（L1→L2、L2→L3。表 $83:8458）
 //  se：撃つ音の番号（原作の音の頼みの番号。3 作品の武器の表に共通の欄。検証 401.1。実）。LASER は鳴り続ける音 laHum と、離した時の laEnd。PUNCH が敵か地形に当たった音は爆発の行 v36（$82:9915。空振りでは鳴らない。検証 549.1。地形はプ＋実、敵はプ）

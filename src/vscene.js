@@ -83,13 +83,13 @@ const VS = (function () {
     A.fleck(w, e.pic, [8 * PX, 8 * PX], e.x, e.y, 0, { fr: e.fr, vx: GIRDER.v * VPF, fly: [0, GIRDER.a * VPF * FPS] }); return false; }); };
   SCN[4] = { quake: 1 /* 始めから終わりまで、画面が縦に 1 px ゆれ続ける（$19A6 ＝ −1。検証 528.1。プ＋実） */, skin: 'red', motes: [['v04ember', 14, -10, 8]],   // 大気圏のそばの赤い光と火の粉（試作 520。プ＋実：$80:9EC1 → $84:B686）
     start(s, w) { const m = w.m; s.clock = 0; s.count = 0; s.eng = []; girders(s, w);
-      for (const q of s.d.engines) { const c = q.col, e = mk('vengine', 1400, [64, 64], { pts: 500 /* 1 基で画面の 5000（実。解析 15） */, x: s.X((c[0] + c[2]) / 2), y: s.Y((q.top + c[3]) / 2), inWall: 1, hide: 1, q, brk: q.brk });
+      for (const q of s.d.engines) { const c = q.col, e = mk('vengine', 1400, [64, 64], { fell: 'vball5e', pts: 500 /* 1 基で画面の 5000（実。解析 15） */, x: s.X((c[0] + c[2]) / 2), y: s.Y((q.top + c[3]) / 2), inWall: 1, hide: 1, q, brk: q.brk });
         s.eng.push(e); w.enemies.push(e); }
       say(s, '主エンジン 4 基を壊せ（右下から順に）', 5); },
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y); girderStep(s, w);
       // エンジン：壊れたら当たりを消す。噴射の柱に触れたら傷と押し返し
       for (const e of s.eng) { if (e.gone) continue; const c = e.q.col;
-        if (e.hp <= 0) { e.gone = 1; s.count++; fadeSkin(s, S4.skins); for (let k = 0; k < 6; k++) m.ev.push(['boom', s.X(c[0] + 16 + A.rnd(s) * 64), s.Y(e.q.top + A.rnd(s) * 120)]); say(s, 'エンジンを壊した（' + s.count + '/4）', 3); continue; }
+        if (e.hp <= 0) { e.gone = 1; s.count++; fadeSkin(s, S4.skins); say(s, 'エンジンを壊した（' + s.count + '/4）', 3); continue; }
         const jet = [s.X(c[0]), s.Y(e.q.top), s.X(c[2]), Infinity]; if (A.touchMe(w, jet)) { A.hurt(w, 2); A.knockMe(w, jet, 1, 0, S4.jet * VPF); } }   // 噴射の箱（$83:EEDE：エンジンから横 −40・幅 96、縦 −512・高さ 488 ＝ 柱の上の端からエンジンの上まで）に自機の箱が重なるフレームごとに、傷 2 と、自機の横の速さを右へ 2 px／f（$82:F5BC。向きは見ない）
       w.enemies = w.enemies.filter(e => e.hp > 0 || (e.type === 'vboss' && !e.done));
       // 大型機（種類 4C。場面の始めに $80:9EB9 → $84:B462 が出す。解析 55）
@@ -299,8 +299,7 @@ const VS = (function () {
   //   種類 36 の撃てる向きの制限（表 $83:9610 を読み切っていない。ここでは向いている側ならねらう）、中ボスの踏みつけの当たりと間合い、壊せる区画の当たり（地形にしていない）と連なって壊れる動き、
   //   いちばん下に落ちたときの死（y 690 より下）、サイロに着いたと見なす位置（x 7136）と、そこからの台本（文を出して 300 フレーム後に場面 8 へ）。アイテムの箱（種類 0E）も入れた（ほかの場面と同じ itemBox）
   // 場面 7 の樽（種類 00 副番号 0、$82:F5F5。解析 85 の 1 章。プ）：樽は地図の区画で、当たりも地形（vscenes.js の当たりの四角が覆っている）。耐久力が尽きると、書きかえ係が 1 f に 1 区画ずつ、
-  //  樽の位置から横 −16・0・+16 × 縦 0〜48 px の 12 区画を空にする（縦 64 の 3 区画は床の絵になる：当たりはもとのまま）。そのあと爆発を 2 f で 4 つ（2 つ目からは縦 ＋0〜7・横 ∓0〜7 px を左右交互）。区画の順は原作の表のまま（tools/breaks.py）
-  const BARREL = { booms: 4, j: 7 };   // 爆発の数と、散らばり。書きかわるますと順は、原作の表（中身の欄 brk）から引く
+  //  樽の位置から横 −16・0・+16 × 縦 0〜48 px の 12 区画を空にする（縦 64 の 3 区画は床の絵になる：当たりはもとのまま）。爆発は組 v32x4（検証 573.2）。区画の順は原作の表のまま（tools/breaks.py）
   const S7 = { skins: [['flash', 1], [null, 1]],   /* 中ボスが倒れた時の光（$84:A232 → A23D）：地面と自機が黒、空と敵が白くなって、元へ戻る */ top: 64,   /* 画面の縦が一度ここまで下がると、上の限りになる（$82:B684。検証 463.1。プ＋実） */ loop: [512, 4], bossL: 5615, bossR: 6064, lockR: 5888, low: 1483, pit: 690, foot: [24, 48, 64] };   // foot：中ボスの踏みつけの足もとの箱（表 $83:A507：横 ±24、下 48〜64 px。検証 133.4）
   // 終わりのシャトルの打ち上げ（$82:E3F7 → $82:E431・$82:BC31。検証 449.2。プ＋実）。横・縦は地図の px、時間は f、速さは px／f：
   //  カメラの横が on に来るとシャトル（中心 body、先の目印の縦 nose）と n 人（出る所 men）を置く。end（右の端）に来ると画面が止まり、人が 番号×gap ＋（乱数 & 7）待ってから左へ v で走って、画面の横 gone で消える。
@@ -451,7 +450,7 @@ const VS = (function () {
     if (s.mx(o.x) - s.camL >= P.end) { q.lost = 1; m.ev.push(['boom', o.x, o.y]); A.seOut(m, '69'); return gone(); }
     A.trail(w, P.puff, q.next, o.x, o.y); };
   SCN[7] = {
-    start(s, w) { const m = w.m; s.todo = s.d.objs.map(todo); s.act = []; s.fly = []; s.flyArm = 0; s.flyEnd = 0; s.f7 = 0; s.f7i = 0; s.bq = []; say(s, '地上の基地。右の端のサイロへ進め', 5); },
+    start(s, w) { const m = w.m; s.todo = s.d.objs.map(todo); s.act = []; s.fly = []; s.flyArm = 0; s.flyEnd = 0; s.f7 = 0; s.f7i = 0; say(s, '地上の基地。右の端のサイロへ進め', 5); },
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
       // くり返す地面：512 px 進むごとに、カメラの左の限界が進む（4 回まで）
       if (s.camT >= S7.top) CV.hold(s, 2, S7.top);
@@ -461,7 +460,7 @@ const VS = (function () {
         if (o.k === 0x34) e = mk('v7fly', V7FLY.hp, V7FLY.box, { x, y, ly: 1, col: '#8a6a4a', n: 0, cd: 0, uv: 0, pic: 'v7fly', fr: 0, onFell: () => { e.fr = V7FLY.n + 1 + e.n; A.wreckOf(w, e, V7FLY.vx * VPF, (e.uv + 1) * VPF, { burst: ['shed', 'v34'] }); } });
         else if (o.k === 0x2E) e = mk('v7gun', 400, [-12, 38, -12, 38], { x, y, ly: 1, col: '#9a4a4a', ...brkOf(s, o.i) });
         else if (o.k === ITEM) { itemBox(s, w, o); continue; }
-        else if (o.k === 0) e = mk('v7barrel', 280, [-28, 56, -12, 72], { glow: [] /* 検証 568 */, x, y, ly: 1, col: '#2f7a46', inWall: 1, ox: o.x, oy: o.y, ...brkOf(s, o.i) });   // 樽は地図の区画（地形）でもある（BARREL）。地形に当たった弾も効く（inWall）
+        else if (o.k === 0) e = mk('v7barrel', 280, [-28, 56, -12, 72], { glow: [] /* 検証 568 */, x, y, ly: 1, col: '#2f7a46', inWall: 1, fell: 'v32x4', ...brkOf(s, o.i) });   // 樽は地図の区画（地形）でもある。書きかわるますと順は、原作の表（欄 brk）から引く。地形に当たった弾も効く（inWall）
         else if (o.k === 0x30) e = s.bossAt = { type: 'suit', pset: 'v48', x: s.X(o.at[0]), y: s.Y(o.at[1] + S7.foot[2]), hp: 4450, hp0: 4450, smoke: 'vjets', age: 0, face: 1, pilot: P7[0x30], col: '#b05a3a',
           thru: q => s.boss !== q || q.age < LIFT30.come };   // 中ボス：画面に入った時から、足場の上にうずくまって見えている（$82:B27E。実）。立ち上がり終わるまで箱が空（$82:B29A。検証 478.2）
         else if (o.k === 0x38) e = mk('v7tank', 400, [-32, 64, -16, 32], { fell: ['shed', 'v8'], x, y, ly: 1, col: '#6a6a4a', car: A.VCAR.tank, home: x, face: -1, pic: 'v7tank', bn: 2, cd: 16 });
@@ -496,9 +495,6 @@ const VS = (function () {
       for (const e of s.act) if (e.hp > 0 && e !== s.boss && s.mx(e.x) < s.lim[0] - 160) e.hp = 0;
       // 中ボスを倒したあと：カメラの右の限界が開く
       const b = s.boss; if (b && b.hp <= 0) { if (!b.deadT) { b.deadT = 1; s.pace = 1 / 2; fadeSkin(s, S7.skins); say(s, '大型のアサルトスーツを倒した。先へ進め', 5); } else if (++b.deadT > 40) { s.song = null; s.pace = 1; s.lim[1] = Math.min(s.W, s.lim[1] + 4); } }   // 倒してから 40 回りは世界が半分の速さ（$82:B3BD。検証 566.2。プ＋実）。道が開くと、面の始めの曲へ戻る（$82:B3F6。プ）
-      for (const e of s.act) if (e.type === 'v7barrel' && e.hp <= 0 && !e.bq) { e.bq = 1; const B = BARREL;   // 樽が壊れた（上の BARREL）
-        for (let k = 0; k < B.booms; k++) s.bq.push([s.f + (k >> 1), e.ox + (k ? (k & 1 ? -1 : 1) * Math.floor(A.rnd(s) * (B.j + 1)) : 0), e.oy + (k ? Math.floor(A.rnd(s) * (B.j + 1)) : 0)]); }
-      for (const q of s.bq.filter(q => q[0] <= s.f)) m.ev.push(['boom', s.X(q[1]), s.Y(q[2])]); s.bq = s.bq.filter(q => q[0] > s.f);
       s.act = s.act.filter(e => e.hp > 0 || e === s.boss); w.enemies = w.enemies.filter(e => e.hp > 0);
       if (py > S7.pit && m.hp > 0) A.hurt(w, 999);
       silo7(s, w); },
@@ -730,7 +726,7 @@ const VS = (function () {
   SCN[11] = { grains: { pic: 'v11snow', wind: [24, 33], at: 2 },   // 雪（風 $1EC2・$1EC4 が 1 f に 24・33 px。実）
    
     start(s, w) { const m = w.m; s.clock = 0; s.harm = 0; s.guns = []; const os = (s.d.objs || []);
-      os.forEach((o, i) => { const b = mk('v11bat', 300, [-8, 32, -8, 32], { ...A.vKind(0), x: s.X(o[1]), y: s.Y(o[2]), ly: 1, col: '#7a6a4a', ...brkOf(s, i) }); w.enemies.push(b); });
+      os.forEach((o, i) => { const b = mk('v11bat', 300, [-8, 32, -8, 32], { ...A.vKind(0), fell: 'v32x4', x: s.X(o[1]), y: s.Y(o[2]), ly: 1, col: '#7a6a4a', ...brkOf(s, i) }); w.enemies.push(b); });
       for (let k = 0; k < 8; k++) { const g = mk('v11gun', 2000, [-24, 64, -16, 64], { pts: 400 /* $83:F290 */, x: s.X(128 + 192 * k), y: s.Y(416), ly: 1, col: '#9a4a4a' }); s.guns.push(g); w.enemies.push(g); }   // 対空砲 8 門：横 128〜1472 を 192 おき、縦 416（実：状態 st_sc11_play の進行役の並び $7E1012〜。出す処理 $84:F669〜、ひな形 $83:F290。解析 65）
       s.boss = mk('v11boss', 4500, [] /* 箱は form11 */, { fell: ['shed', 'v8'], pts: 4000 /* $83:B92D */, x: m.x, y: m.y, ph: 'wait', hide: 1, thru: e => e.ph === 'wait' || e.ph === 'rise' || e.ph === 'fall' /* 上がり終わって動き出すまでと、倒れて落ちる間は箱が空（$82:CE2B・CE58、$84:BCF6。検証 478.3） */, after: { quiet: 1, go: (w2, e) => { e.ph = 'fall'; e.vxp = e.vyp = 0; } }, ly: 1, col: '#5a6a8a' }); w.enemies.push(s.boss); say(s, '対空砲 8 門を壊せ。母艦が撃たれている', 5); },
     tick(s, w) { const m = w.m, b = s.boss; if (!s.result) s.clock++;
