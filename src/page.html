@@ -377,7 +377,7 @@ const ART = /*ART*/;
         if (e[0] === 'pic') { const o = e[4] || {}, p = shotPic({ art: e[3], own: o.own }); if (p) puffAt(p, e[1], e[2], o.vx, 0, 0, 0, 0, null, o.mir, o.v); }   // その場で 1 回送って消える絵（銃口の光・水しぶき）。vx：流れる速さ px／f
         if (e[0] === 'pickup') puff(e[1], e[2] + 1, 10, '#9ad7ff', 8, .4, 1);
         if (e[0] === 'boom') { const bx = e[1] + (e[3] ? (Math.random() - .5) * e[3] : 0), by = e[2] + (e[4] ? (Math.random() - .5) * e[4] : 0);   /* 散らばる幅（e[3]・e[4]、m）は飾りなので、描く側の乱数で置く。e[5]：爆発の絵の名前（無ければ作品の表 LOOK の boom）。e[7]：動く爆発（sim.js の w.blasts の 1 つ。絵も一緒に動く） */ boomPut(bx, by, { art: e[5], on: e[7] }); shake = Math.max(shake, 4); }
-        if (e[0] === 'dead' && !god) { puff(e[1], e[2], 40, '#ff9b5e', 26, 1.2, 1); for (let k = 0; k < 5; k++) boomPut(e[1] + (Math.random() - .5) * 4, e[2] + (Math.random() - .5) * 5, { wait: 5 * k }); shake = 6; }   // やり直しは、下の「失敗」の 1 つの道だけ
+        if (e[0] === 'dead' && !god) { shake = 6; /* 壊れ方は sim.js の ruin */ }   // やり直しは、下の「失敗」の 1 つの道だけ
       }
     }
     if (m.dbg.slip && m.dbg.sup) for (const f of m.feet) if (f.st !== 'AIR' && f.st !== 'SW' && Math.random() < .25) dustPut(f.x, f.y, 1, () => puff(f.x, f.y, 1, '#b9a98a', 4, .35));
@@ -731,6 +731,7 @@ const ART = /*ART*/;
       saucer: en => { spr(IMG.saucer, en.x, en.y, 0, 16, 17, false); },
     };
     const enPut = en => {
+      if (en.self) { g.save(); g.translate(Math.round(ax(en.x) - ax(m.x)) * Z, Math.round(ay(en.y) - ay(m.y)) * Z); ownPut(); g.restore(); return; }   // ばらばらになる自機（sim.js の ruin）
       if (en.hp <= 0) return;
       if (en.hide) return;   // 地図の絵に描かれている物（場面 4 のエンジン）
       if (en.pic) { wordPut(en); if (en.top) wordPut({ ...en, ...en.top }); return; }   // top：上に重ねる 2 枚目（レイノスの浮く砲台の砲塔）
@@ -760,7 +761,7 @@ const ART = /*ART*/;
     for (const o of w.loose) if (!o.puff) loose(o);   // 自機から離れた部品。煙・尾・火の粉（trail が置く物。欄 puff）は、爆発と同じく弾のあとに描く
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
     if (light) light();
-    if (!(w.enter && w.enter.ride && w.enter.E.ride.inside)) drawOwn();   // inside：シャトルの中にいる間は描かない
+    if (!(w.enter && w.enter.ride && w.enter.E.ride.inside) && !w.m.gone) drawOwn();   // inside：シャトルの中にいる間は描かない
     for (const en of w.deco || []) if (en.over) enPut(en);   // 自機より手前の飾り（場面 0 の始まりの戦艦。自機は艦の中から出る）
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
     for (const s of w.shots) { // 弾：原作の絵。自機の主砲は線のまま（原作に同じ武器がない）
