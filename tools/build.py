@@ -4,7 +4,7 @@
   python3 tools/build.py --placeholder -> dist/thirdlaw.html（仮の絵。assets/placeholder/art.json）
 assets/original/ がなければ、仮の絵で作る。
 """
-import os, sys
+import os, shutil, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def rd(p): return open(os.path.join(root, p), encoding='utf-8').read()
 local_art = os.path.join(root, 'assets', 'original', 'art.json')
@@ -56,12 +56,12 @@ out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)
 dst = os.path.join(root, 'dist', name)
 open(dst, 'w', encoding='utf-8').write(out)
-if bgm:
-    import shutil; os.makedirs(os.path.join(root, 'dist', 'sound'), exist_ok=True)
-    for b in bgm: shutil.copyfile(bsrc[b], os.path.join(root, 'dist', 'sound', b + '.mp3'))
-    print('音楽', len(bgm), '曲を dist/sound/ に写した')
-if films:
-    import shutil; os.makedirs(os.path.join(root, 'dist', 'movie'), exist_ok=True)
-    for f in films: shutil.copyfile(os.path.join(mdir, f + '.mp4'), os.path.join(root, 'dist', 'movie', f + '.mp4'))
-    print('動画', len(films), '本を dist/movie/ に写した')
+def mirror(sub, src):   # dist/sub の中身を src（ファイル名 → 元の道）とちょうど同じにする。前の build が置いた、もう使わない名前のファイルは消す（dist は作り直せる物だけ）
+    d = os.path.join(root, 'dist', sub); shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    for f, p in src.items(): shutil.copyfile(p, os.path.join(d, f))
+    print(len(src), '個を dist/' + sub + '/ に写した')
+if use_local:   # 仮の絵の版は音も動画も持たない
+    mirror('sound', {b + '.mp3': bsrc[b] for b in bgm})
+    mirror('movie', {f + '.mp4': os.path.join(mdir, f + '.mp4') for f in films})
 print('wrote', dst, len(out), 'bytes')
