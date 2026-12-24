@@ -712,7 +712,7 @@ const BLAST = { s: { ...L2BL, r: 16, n: 23, art: 'l2ring', se: '05' }, b: { ...L
 //   v32：砲台・隔壁・足場など、ヴァルケンの据えつけの物（$84:9466。検証 518.2。プ＋実）：32 f のあいだ、±32 px の中に 2 f に 1 つずつ 16 個。vspray：その並びを n 個（音は 2 個に 1 回）
 const vfour = x => [['v1', x, 0, 0, 0], ...[[1.5, 3.988], [-0.738, 3.875], [3.141, 1.047], [-1.5, 1.063]].map(q => ['vfly', x, 0, ...q])];
 const vspray = n => [...Array(n)].map((_, i) => [i % 2 ? 'vmute' : 'v53', -32, -32, 0, 0, 2 * i, 64, 64]);
-const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]], BLASTS = { ly1: [['ly16', 0, 0, 0, 1.5]], lyw1: [['ly8', 0, 0, 0, 1.5]], l2big: [[0, 0], [-6, 5], [3, 6], [6, -3], [-5, -4]].map(q => ['l2b', ...q, 0, 0]), l2die: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => ['one', -16, 0, 0, 0, 16 * i, 32, 32]), run10: [...Array(12)].map((_, i) => ['one', 80, -95, 0, 0, 8 * (i + 1), 256, 128]), lygl: [0, 1, 2].map(i => ['ly8', 16 * i, 0, 0, 1.5, i]),
+const LY3 = [['ly16', 0, 0, 1, 1], ['ly16', 0, 0, -1, 1], ['ly16', 0, 0, 0, 0]], BLASTS = { lydown: [0, 8, 24, 40, 56].flatMap(t => LY3.map(q => [...q, t])), l2down: Array.from({ length: 13 }, (_, k) => ['one', -7, -5, 0, 0, 12 * k, 14, 10]), ly1: [['ly16', 0, 0, 0, 1.5]], lyw1: [['ly8', 0, 0, 0, 1.5]], l2big: [[0, 0], [-6, 5], [3, 6], [6, -3], [-5, -4]].map(q => ['l2b', ...q, 0, 0]), l2die: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => ['one', -16, 0, 0, 0, 16 * i, 32, 32]), run10: [...Array(12)].map((_, i) => ['one', 80, -95, 0, 0, 8 * (i + 1), 256, 128]), lygl: [0, 1, 2].map(i => ['ly8', 16 * i, 0, 0, 1.5, i]),
   v17core: [...[...Array(9)].map((_, i) => ['v8', 0, 0, 0, 0, 8 * i]), ...vspray(60)], v32: vspray(16), v4: vfour(0), v34: [...vfour(0), ...vfour(16)] /* 場面 7 の飛ぶ機体の残骸が地形に着いた時（$82:B86E・B879） */, v8x6: [0, 1, 2, 3, 4, 5].map(i => ['v8', -32, -32, 0, 0, 4 * i, 64, 64]), v8gun: ['v8', ...Array(8).fill('vmute')].map((q, i) => [q, 0, 0, 0, 0, 8 * i]),
   vburn: w => [...Array(10)].flatMap((_, i, __, [a, b] = scatter(w)) => [['vmute', 0, 0, (a - 0.5) * 8, 0, 16 * i], ['v8shed', 0, 0, 0, 0, 16 * i], ...(!i || b < 0.5 ? [['v8', 0, 0, 0, 0, 16 * i]] : [])]), v17burn: [...Array(320)].map((_, i) => ['vmute', 128, -303, 0, 0, i, 128, 256]),
   plume: w => { const r = rnd(w) * 32; return [['lplume', 16 + rnd(w) * 32, -r, -2.5, (16 - r) / 4]]; },
@@ -841,9 +841,9 @@ const L2K = 18 / 26;
 //   vhit：小さい爆発と音 7E（$84:960A、絵の並び $83:8AAE）、vspark：同じ絵で音なし（$84:9604）、vglint：小さい光（$84:9659、$83:8AC0）、vmute：爆発 1 つ（$84:958A）、vdrift：弾の速さで動く爆発（$84:95A1）、v4：1 つと飛び散る 4 つ（$84:933F）
 const VBL = { A7F1: ['v4', 'v4', 'v4'], A7FF: ['vhit', 'vhit', 'vglint'], A825: ['vmute', 'vmute', 'vhit'], A82B: ['vmute', '', 'vhit'], A831: ['vdrift', '', 'vdrift'], A837: [['vmute', 'v11chip'], '', 'vdrift'] };
 const GAME_U = {
-  v: { g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [71, 223], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', roll: '2d', score: 1 },
-  l: { g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [37, 182], hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' },
-  l2: { g0: 3 / 16, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one', chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+  v: { g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [71, 223], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', down: { at: 67, blast: ['shed', 'v8'], gone: 67 }, roll: '2d', score: 1 },
+  l: { g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', down: { at: 0, blast: 'lydown', gone: Infinity }, warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [37, 182], hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' },
+  l2: { g0: 3 / 16, down: { at: 0, blast: 'l2down', gone: 144 }, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one', chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
 // 欄 se：撃つ音（原作の音の番号）。出すと出来事 ['se', 番号] が 1 つ出る。渡さなければ作品のふつうの弾の音（GAME_U の欄 se。レイノスの 01：弾を作る $E838・$E87E が必ず頼む。検証 417.3。プ＋実）、null は音の無い弾
@@ -935,6 +935,9 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
 const shotAng = (w, s) => s.artAng !== undefined ? s.artAng : s.pm && s.h !== undefined ? s.h : Math.atan2(s.vy, s.vx - (w.refVx || 0));
 // 足もとの煙を 1 つ（作品の欄 foot。無い作品は出さない）。y：足の裏
 function footPuff(w, n, x, y) { const R = TRAIL[GAME_U[w.game].foot]; if (R) trail(w, R, n, x, y + R.r * GAME_U[w.game].px); }
+// 自機がやられたあとの壊れ方（作品の表 GAME_U の欄 down。実：検証 556.1。試作 602）：耐久が尽きてから at f で爆発 blast（敵と同じ行）を出し、gone f から体を描かない（m.gone）。レイノスは残骸の姿で残る。操作が効かないのは game.js の決まり
+function ruin(w) { const m = w.m, D = GAME_U[w.game].down; if (!(m.hp <= 0) || !D) { m.downC = null; m.gone = false; return; }
+  const c = clockOf(w); if (m.downC == null) { m.downC = c; m.ruined = false; } if (!m.ruined && c - m.downC >= D.at) { m.ruined = true; blastAdd(w, D.blast, m.x, m.y, { of: { self: 1, x: m.x, y: m.y, w: { m } } }); } m.gone = c - m.downC >= D.gone; }
 function trails(w) { const c = clockOf(w); if (w.trailC === c) return; w.trailC = c; const { px, fps } = GAME_U[w.game], vac = w.st && w.st.vac;
   const put = o => { const R = TRAIL[o.tail || o.art || o.mv]; if (!R) return; const n = Math.floor(o.age === undefined ? c : o.age), a = shotAng(w, o), cs = Math.cos(a), sn = Math.sin(a), b = (R.back || 0) * px, v = (R.away || 0) * px * fps;
     trail(w, R, n, o.x - cs * b + (n & 32 ? R.swing || 0 : 0) * px, o.y - sn * b, { ...(vac && R.vac && { pic: R.vac }), ...(v && { vx: -cs * v, vy: -sn * v }) }); };
@@ -2015,7 +2018,7 @@ function stepShots(w, fr, dt) {
     if (dead && (s.hit || wall)) shotBurst(w, s);   // 命が尽きた弾と画面の外で消えた弾は爆発しない
     if (dead) w.shots.splice(i, 1);
   }
-  stepBlasts(w); stepLoose(w, dt); trails(w);
+  stepBlasts(w); stepLoose(w, dt); trails(w); ruin(w);
   // アイテム：320 フレームで消える。機体が触れると取る。中身は armsPick（ヴァルケンの武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる）
   const footY = Math.min(m.feet[0].y, m.feet[1].y);
   for (let i = w.items.length - 1; i >= 0; i--) { const it = w.items[i]; stepItem(it, dt, G);
