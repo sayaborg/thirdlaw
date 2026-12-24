@@ -291,11 +291,11 @@ function chasePad(m, tv, dp, foot, win) {
   const a = m.th + Math.atan2(P.noz[1], P.noz[0] * m.facing) + Math.PI / 2, throttle = clamp((U * Math.cos(a) - H * Math.sin(a)) / T, 0, 1);   // a：噴射の向きの傾き（噴射口が重心の真下に来る時が 0）
   const up = (m.th - a) / P.boostLean, mx = H === 0 && m.wallN && up * m.wallN < 0 ? up : Math.atan2(H, Math.max(U, P.chaseLeanU * G)) / P.boostLean;   // up：機体が壁に沿ってまっすぐ立つ入力。胴が壁に触れ、横に行く気が無い時に使う。入力 0 だと、噴射の向きに合わせて傾こうとする首振りが、壁で傾けない胴を壁へ押しつけ、摩擦で止まった（設計の見直し 72）
   return { mx: clamp(mx, -1, 1), my: 0, jump: throttle > 0, throttle }; }
-// 横の速さ v（m/s）で進み続ける左右の入力（設計の見直し 145）：床の上は車輪で走り、宙は機体を傾ける（傾きの式は chasePad と同じ）。跳ぶ・しゃがむは、頼む側が別に決める
-//  paceTau：速さの差を詰める時間。paceB：止まる強さ（車輪のブレーキ／宙の傾き）の半分。残りの半分は、画面や坂に付いていく分
-const paceTau = m => inAir(m) ? chaseTau(m.P)[0] : 1 / 3;
-const paceB = m => (inAir(m) ? brakeAcc(m.P, 0) : m.P.aBrake) / 2;
-const pacePad = (m, v) => inAir(m) ? { mx: clamp(Math.atan2((v - m.vx) / paceTau(m), G) / m.P.boostLean, -1, 1), dash: false } : { mx: clamp(v / m.P.vDash, -1, 1), dash: true };
+// 床の上を、横の速さ v（m/s）で車輪で走り続ける入力（設計の見直し 145）
+//  paceTau：車輪が速さの差を詰める時間（stepCore の係数 3 の逆数）。paceB：止まる強さ（車輪のブレーキの半分。残りの半分は、画面や坂に付いていく分）
+const paceTau = 1 / 3;
+const paceB = P => P.aBrake / 2;
+const pacePad = (m, v) => ({ mx: clamp(v / m.P.vDash, -1, 1), dash: true });
 // 飛ぶ体で計画（速さ v m/s、位置 to m）を追う（設計の見直し 90）：計画は点で、床や壁の前でぴたりと止まる。体は止まるのに長さが要るので、行く先のすき間（wayTo）の端までに止まりきれる速さより速くは追わない。
 //  止める強さは噴射の半分ずつ（縦と横を同時に止める分）。見る先は、今の速さから止まるのに要る長さ。縦は、計画の所までの列のすき間に入る。横は、体が入れない列の手前で止まる：計画の所までは、着くまでにその列の高さへ動けるか、その先は、計画の高さで入れるか。すき間の外に出ていれば、範囲の端が逆向きの速さになり、中へ戻る。lim は wayTo と同じ
 function chaseWay(m, v, to, lim) { if (!m) return chasePad(m, v, null);
