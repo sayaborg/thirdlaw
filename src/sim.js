@@ -55,10 +55,10 @@ const CANNON = { j: 24000, v: 95, cd: 1.3, dmg: 40 };
 //  式の掛ける順は 0.5 × 1400 × 8 × 60 × 0.14 ÷ 18（順を変えると最後の桁が変わる）
 const DMGJ = 0.5 * MG.j * 8 * 60 * PXM / MG.dmg;
 const BASE = {};   // 基準の値：setWorld が B から今の縮尺・重力で作る。値の組 PSETS のもと（機体はこれを持たない。設計の見直し 15）
-// レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT, 跳ぶ高さ px, 跳ぶ力, ダッシュから跳ぶ高さ px, ダッシュの最高速 px／フレーム, 機体の力 ENERGY, 装甲の段 [下, 上], 始めの組 { arms: 武器, devs: 装置, fix: 外せない装置 }（表 $0606058C。検証 633.2・634。装甲の段は始めの配分の数なので入れていない）]）。ダッシュ：表の欄 [12] ÷ 256 × 1.2（POWER GAIN の初めの配分。実測と一致、解析 05・44）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
-//  跳ぶ高さ：原作で測った [短く押す, 押し続ける]（px。検証 328.2。ダッシュからも同じ形）。跳ぶ力：それに合う [脚の力 fJump, 短く押した時の溜めの深さ m]（tools/fit_jump.js。設計の見直し 65）
-const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, [82.1, 157.9], [19.8, 0.186], [24.1, 78.8], 6, 500, [5, 20]], 1: ['AS-7ES LEYNOS 2', 1.75, 700, [94.4, 183.1], [23, 0.186], [25.8, 85.3], 7.2, 650, [5, 20]], 2: ['ASX-099 α LEYNOS', 2.00, 700, [100.7, 195.9], [25.2, 0.218], [27.4, 93.2], 8.4, 900, [5, 25], { arms: ['PUNCH_4'] }], 3: ['VRS-19A GALLIVER', 2.00, 450, [71.3, 136.6], [17.3, 0.202], [22.1, 74.1], 9.6, 800, [4, 23], { arms: ['S-COBRA'], devs: ['G-UNIT'] }],
-  4: ['ASS-117A VALKEN', 1.25, 450, [62.7, 118.2], [14.8, 0.218], [18.9, 56.4], 4.2, 800, [1, 25], { arms: ['PUNCH_1'] }], 5: ['AS-633A ZYREC', 1.50, 500, [88.3, 170.8], [21.7, 0.226], [26.8, 86.3], 6.6, 900, [1, 15], { arms: ['PUNCH_2', 'PR-FS1', 'SCREEN_2'] }], 6: ['AS-625 PHANTOMA', 1.25, 900, [71.4, 136.2], [17.2, 0.178], [20.9, 64.5], 4.8, 500, [10, 23], { arms: ['MSL.100-S', 'GG-8015'] }], 7: ['VRS-00X GARWIN', 2.00, 850, [114.4, 223.6], [28.6, 0.142], [30.2, 103], 9, 990, [8, 16], { arms: ['G-CANNON', 'G-SHOT', 'G-SONIC'], fix: ['α-SYSTEM'] }] };
+// レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT, 跳ぶ高さ px, 跳ぶ力, ダッシュから跳ぶ高さ px, [ダッシュの表の値 px／フレーム, 動きの %], 機体の力 ENERGY, 装甲の段 [下, 上], 始めの組 { arms: 武器, devs: 装置, fix: 外せない装置 }（表 $0606058C。検証 633.2・634。装甲の段は始めの配分の数なので入れていない）]）。ダッシュの最高速 ＝ 表の値（欄 [12] ÷ 256）× %。% は、出撃の準備で動きの点 MOBILE を上の限りまで上げた時の値で、跳ぶ速さにも同じ数が掛かる（表 ＋ 実測、検証 633.1）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
+//  跳ぶ高さ：その % の跳ぶ速さで、原作で測った [短く押す, 押し続ける]（px。romtools/scratch/verify/l2jumppct.py。ダッシュからも同じ形）。跳ぶ力：それに合う [脚の力 fJump, 短く押した時の溜めの深さ m]（tools/fit_jump.js。設計の見直し 65）
+const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, [69.8, 132.9], [16.6, 0.218], [20.4, 65.8], [5, 110], 500, [5, 20]], 1: ['AS-7ES LEYNOS 2', 1.75, 700, [94.4, 183.1], [23, 0.186], [25.8, 85.3], [6, 120], 650, [5, 20]], 2: ['ASX-099 α LEYNOS', 2.00, 700, [100.7, 195.9], [25.2, 0.218], [27.4, 93.2], [7, 120], 900, [5, 25], { arms: ['PUNCH_4'] }], 3: ['VRS-19A GALLIVER', 2.00, 450, [82, 158.9], [19.9, 0.202], [25.2, 87.1], [8, 130], 800, [4, 23], { arms: ['S-COBRA'], devs: ['G-UNIT'] }],
+  4: ['ASS-117A VALKEN', 1.25, 450, [53.2, 99.8], [12.7, 0.238], [16, 47.5], [3.5, 110], 800, [1, 25], { arms: ['PUNCH_1'] }], 5: ['AS-633A ZYREC', 1.50, 500, [103.1, 200.8], [25.5, 0.226], [31.1, 101.5], [5.5, 130], 900, [1, 15], { arms: ['PUNCH_2', 'PR-FS1', 'SCREEN_2'] }], 6: ['AS-625 PHANTOMA', 1.25, 900, [83, 160.3], [19.9, 0.186], [24.2, 76.4], [4, 130], 500, [10, 23], { arms: ['MSL.100-S', 'GG-8015'] }], 7: ['VRS-00X GARWIN', 2.00, 850, [133.6, 262.6], [32.9, 0.186], [35.1, 121.3], [7.5, 130], 990, [8, 16], { arms: ['G-CANNON', 'G-SHOT', 'G-SONIC'], fix: ['α-SYSTEM'] }] };
 // レイノスの機体の歩きの最高速（px／フレーム。原作の表は解析 08）。寸法は自機と同じ値（絵が 1 枚で関節を決められないので【仮】）で、大きさか形の違う敵は下の lyHull。加速は自機と同じ暫定値のまま。跳ぶ力は下の LY_JUMP
 //  lysuit：敵の機体（$D02A）。lysuit2：機体・別の種類（$D072。歩きは同じで、跳ぶ速さだけ違う）。lyally・lyallyd：味方 2 種（$B000、$F200）。lyally3：横から来る味方 $ADE4 の組 $B082
 const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.6953, lywalk: 0.8125, lywalk2: 1.0, lylob: 0.8125, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375, lysuit2: 0.8125, lyaim: 0.8125, lyhop: 0.8125 };
@@ -194,8 +194,9 @@ PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, L2_PX], dash: [126 / 16, L2_PX], ac
 //  速く落ちている間の「力 2 倍・熱 3 倍」は、入れない（主噴射の強さを変えない決定）
 const L2HEAT = { max: 12544, 0: [88, 56, 8, 16], 1: [80, 64, 12, 24], 2: [64, 96, 16, 96], 3: [16, 8, 4, 2], 4: [64, 80, 24, 32], 5: [76, 80, 12, 40], 6: [88, 72, 8, 32], 7: [64, 96, 24, 128] };
 const L2LOWME = [4, L2_PX];   // 自機のダッシュは箱の上の端が 31 → 27 px（検証 309.1。プ＋実）
-PDEF.l2.low = L2LOWME; PDEF.l2.dash = [L2BODY[1][6], L2_PX]; PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = [L2BODY[1][5], L2BODY[1][3]];
-for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_PX], dash: [L2BODY[n][6], L2_PX], low: L2LOWME, jump: L2BODY[n][4], dashJump: [L2BODY[n][5], L2BODY[n][3]], heat: L2HEAT[n], cobra: n === '3' };                    // レイノス2 の機体 8 機（解析 44。試作 194）
+const l2Dash = n => L2BODY[n][6][0] * L2BODY[n][6][1] / 100;
+PDEF.l2.low = L2LOWME; PDEF.l2.dash = [l2Dash(1), L2_PX]; PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = [L2BODY[1][5], L2BODY[1][3]];
+for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_PX], dash: [l2Dash(n), L2_PX], low: L2LOWME, jump: L2BODY[n][4], dashJump: [L2BODY[n][5], L2BODY[n][3]], heat: L2HEAT[n], cobra: n === '3' };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 // 噴射の強さを原作の加速から決める（段階 4。決定 2026-12-16：機体ごとに原作の加速から。換算は a [m/s²] ＝ a [px／f²] × 1 px の長さ × 60²）。
 //  acc：[横のいちばん大きい加速, 上へのいちばん大きい加速（px／f²）, 1 px の長さ m]。主噴射は真下へしか噴けないので、
 //  横へ a で押しながら浮くには、傾き θ ＝ atan(a ÷ g) と推力 √(g² ＋ a²)。上へ a で昇るには推力 g ＋ a。その大きい方（g は 1 G。機体の値なので面の重力によらない）
@@ -1307,7 +1308,7 @@ const L2DEVS = {
   'G-UNIT': { kg: 1000, hp: 300, es: 2 },
   'α-SYSTEM': { kg: 1000, cool: 2, dash: 3, load: 3, aim: 2, jump: 1 },
 };
-const L2DEVK = { bay: 4, jump: [0, 10], aim: [0, 4, 6], cool: [100, 80, 60], dash: [0, 5, 10, 20], load: [4, 3, 2, 1], base: 120, top: 999, lvTop: 25 };   // 段 → 熱の増え方 %、ダッシュの百分率に足す数（始めの配分の百分率は base）、込め直しの数えの 1/4 の数、aim：武器の照準の速さの組から引く数。top：耐久と力の上の限り
+const L2DEVK = { bay: 4, jump: [0, 10], aim: [0, 4, 6], cool: [100, 80, 60], dash: [0, 5, 10, 20], load: [4, 3, 2, 1], top: 999, lvTop: 25 };   // 段 → 熱の増え方 %、ダッシュと跳ぶ速さは、機体の % に足す数（% は L2BODY の [6]）、込め直しの数えの 1/4 の数、aim：武器の照準の速さの組から引く数。top：耐久と力の上の限り
 // 機体 n に［装甲, 段, 装置…］を付けた時の値。守り p は傷の式の行 [1000 − 6p, 400p]（armDmg）になる。付かない装甲なら、付く物の始めの 1 つ。段は機体の範囲に収める
 //  重さ：原作の単位 1 を 1 kg とし、始めの装甲（LTM 20 段）との差と装置の重さを、機体の重さに足す【案】。原作は、積める重さの上限があるだけで、動きは重さで変わらない。ここでは重さがそのまま効くので、上限は置かない
 //  tune：機体の値の組に掛ける数（tuneTo）。跳ぶ速さを上げる装置は、脚の力を速さの 2 乗で上げる（跳ぶ勢い legE は、脚の力にほぼ比例する）
@@ -1315,7 +1316,7 @@ const L2DEVK = { bay: 4, jump: [0, 10], aim: [0, 4, 6], cool: [100, 80, 60], das
 const PLATE0 = ['LTM ASSAULT ARMOR', 20];
 function l2Fit(n = 1, [nm, lv, ...dev] = PLATE0) { const Q = L2BODY[n], K = L2DEVK, own = Q[9] && Q[9].fix || [], add = dev.filter(Boolean).slice(0, K.bay - own.length), D = [...own, ...add].map(q => L2DEVS[q]), sum = k => D.reduce((a, q) => a + (q[k] || 0), 0), most = k => Math.max(0, ...D.map(q => q[k] || 0));
   const on = ([a, l], up) => { const ok = q => L2PLATES[q].fits[n] === '1'; return [ok(a) ? a : Object.keys(L2PLATES).find(ok), clamp(l, Q[8][0], Math.min(K.lvTop, Q[8][1] + up))]; }, kg = ([a, l]) => L2PLATES[a].kg * l, q = on([nm, lv], sum('lv')), p = L2PLATES[q[0]].p.map(r => r[q[1]]), more = k => Math.min(K.top, k);
-  const dash = 1 + K.dash[most('dash')] / K.base, leg = (1 + K.jump[most('jump')] / K.base) ** 2;
+  const dash = 1 + K.dash[most('dash')] / Q[6][1], leg = (1 + K.jump[most('jump')] / Q[6][1]) ** 2;
   return { hp: more(Q[2] + sum('hp')) / Q[2], heal: 1, nm: q[0], lv: q[1], p, arm: p.map(v => [1000 - 6 * v, 400 * v]), load: 1 + (kg(q) - kg(on(PLATE0, 0)) + add.reduce((a, q) => a + L2DEVS[q].kg, 0)) / B.M, pow: more(Q[7] + sum('pow')) * 2 ** most('es'), aim: K.aim[most('aim')], quick: K.load[most('load')], own, add, tune: { vDash: dash, aDrive: dash, fJump: leg, fLeg1: leg, fLeg2: leg, fuelT: 100 / K.cool[most('cool')] } }; }
 // 武器 q の込め直しの時間（f）：撃つ間 cd ＋ 数え ＋ 1。装置 HI SPEED RELOADER は、数えを 4 で割って quick 倍にする
 const l2Rel = (a, q) => a.fit.quick < 4 && q.rel ? q.cd + 1 + (q.rel - q.cd - 1 >> 2) * a.fit.quick : q.rel;
