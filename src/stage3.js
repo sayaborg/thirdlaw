@@ -110,7 +110,7 @@ const S3 = (function () {
   const boom = (w, x, y, dx, dy) => w.m.ev.push(['boom', x, y, dx || 0, dy || 0]);   // 爆発の飾り。dx・dy は散らばる幅（m）で、どこに出すかは描く側が決める（遊びの乱数を飾りに使わない）
 
   const DOOR = { gate: [14, 32, -57, 104] };   // 艦の入口の扉（種類 3C。$82:BE43）が壊れたあと、触れると艦内へ移る箱（扉の箱を右へ 32 px ずらした所。$82:BE80。プ）
-  const MINE = { a: 1 / 16, half: 32, near: 256, fr: [2, 3, 1, 0, 0, 1, 3, 2] };   // 追う機雷：加速 px／f²（最高 2 px／f、1 回で 64 px）、速まる f 数、自機をねらう範囲 px、突っ込む間の絵（4 f ごと。$83:AB0F）。待つ間は fr の頭
+  const MINE = { a: 1 / 16, half: 32, near: 256, fr: [2, 3, 1, 0, 0, 1, 3, 2] };   // 追う機雷：加速 px／f²（最高 2 px／f、1 回で 64 px）、速まる f 数、自機をねらう範囲 px、突っ込む間の絵（4 f ごと。$83:AB0F）。待つ間は fr の頭。絵は s3mine（ステージ2 の機雷とは別。検証 585）
   const man48 = (x, y, sub) => { const p = PEOPLE[sub]; return mk('walker48', 1, [0, 0], { x, y, ph: 0, c: 1, row: 0, v: 0, dn: 0, fr: p.fr || 0, face: p.face, p, pic: p.pic, col: '#9a8a6a' }); };
   function spawn(w, o, i) {
     const s = w.st, E = w.enemies, k = o[0], x = s.X(o[1]), y = s.Y(o[2]), n = E.length;
