@@ -118,7 +118,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
 { const { w, s } = mk(25); w.ghost = 1; const m = w.m, o = s.d.l2.o, tk = []; let x = Math.round(s.mx(m.x) + o[0] - 1024);
   const go = x => { const dx = s.X(x - o[0] + 1024) - m.x; m.x += dx; m.vx = m.vy = 0; for (const f of m.feet) { f.x += dx; if (f.pvx != null) f.pvx = f.pvy = 0; } VS.cam(w, Infinity); };
   for (let k = 0; k < 400 && !s.result; k++) { const L = s.lim[0] + o[0] - 1024, R = s.lim[1] + o[0] - 1024, to = s.seq[0].i === 0 ? R - 100 : L + 60; x += Math.sign(to - x) * Math.min(64, Math.abs(to - x)); go(x);
-    run(w, 30, () => { for (const e of s.act) if ((s.tk === 14 || e !== s.boss5) && !(e.h === 'r21' && e.plan && e.plan.ph === 'wait')) e.hp = 0; if (tk[tk.length - 1] !== s.tk) tk.push(s.tk); return s.result; }); }   // 人型は見つけるまで（会話 1）、最後の敵は会話 14 まで倒さない
+    run(w, 30, () => { for (const e of s.act) if ((s.tk === 14 || e !== s.boss5) && !(e.h === 'r21' && e.plan && e.plan.ph === 'wait')) { e.hp = 0; S.felled(w, e); } if (tk[tk.length - 1] !== s.tk) tk.push(s.tk); return s.result; }); }   // 人型は見つけるまで（会話 1）、最後の敵は会話 14 まで倒さない
   say(s.result === 'win' && tk.filter(Boolean).join() === '2,3,4,5,6,1,11,12,9,7,8,13,14,16,17', '任務 5 の通し：会話 ' + tk.join('・') + '、' + s.result + '（原作 1・11・12・7・13・14 の順。3・4・5・6・9・8・17 は段と時計）'); }
 // 20. 任務 4 の終わり（検証 70 章。試作 255）：中心が 15104 以上で敵が 0 なら会話 4、会話が閉じたら左の限界を 14592 へ寄せ、区域を読み直す（k0＝14592）。組 15104 の飛ぶ敵 r6 が 6 機出る（〔訂正 試作 364〕前は戦車としていた。検証 332.2）。添え値 1 の 2 機は 4 f おき、0 の 4 機は 15 f おきに撃つ
 { const { w, s } = mk(24); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.act = []; const m = w.m, d = s.X(15104 - s.d.l2.o[0] + 1024 + 200) - m.x; s.lim[1] = s.W; T.l2edge(s); m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, Infinity);
@@ -188,7 +188,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   for (let i = 1; i <= 400; i++) { run(w, 1); ps.forEach((p, k) => { if (p.hp <= 0 && at[k] == null) at[k] = i; }); if (s.result === 'win' && win < 0) win = i; if (win > 0) break; }
   say(ps.length === 4 && at[1] === at[2] && at[2] === at[3] && at[0] - at[1] === 179 && win - at[1] === 360, 'R11 が倒れた時：部品 109・110・111・112 がこわれた拍 ' + [0, 1, 2, 3].map(k => at[k]).join('・') + '、勝ち ' + win + ' 拍（原作 110〜112 が 1 f 後、109 が 180 f 後、240 f で印、120 f 後に勝ち）'); }
 // 26. ねらう向き（検証 195）：256 方向、象限の中で横の軸の側へ切り捨て（$060045C8）
-{ const U = 2 * Math.PI / 1024, d = (x, y) => Math.round(S.aimDir(x, y, 256, true) / U);
+{ const U = 2 * Math.PI / 1024, d = (x, y) => Math.round(S.aimDir(x, y) / U);
   const got = [d(100, 1), d(100, -1), d(-100, 1), d(-100, -1), d(1, 100), d(100, 100), d(100, 99), d(0, -5)].join(',');
   say(got === '0,0,512,-512,252,128,124,-256', 'ねらう向き（1 周 1024）：' + got + '（横の軸の側へ 4 きざみ。真下 −256・斜め 128）'); }
 // 27. 艇が下げる機体（検証 216。試作 305）：艇 3 つに 1 つが R1 を吊る（後ろ 16・下 48 px）。艇が倒れると離れて落ち、ふつうの R1 になる

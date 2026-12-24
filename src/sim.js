@@ -669,14 +669,16 @@ function putItem(w, x, y, kind, wait = 0) { w.items.push({ x, y, kind, t: -wait 
 //  itemOn：見えているか。128 f を過ぎると 4 f おきに 4 f だけ見える。見えていない間と、上へ跳ねている間は取れない（$82:E11B〜E13E。検証 322.4。プ。試作 427）
 const itemOn = it => { const f = Math.floor(it.t * 60 + 1e-6); return f >= 0 && (f < 128 || !!(f & 4)); };
 function stepItem(it, dt, G) { it.t += dt; if (it.vy == null || it.t < 0) return; const y0 = it.y; it.vy -= G * dt; it.y += it.vy * dt; const g = groundAt(it.x, y0 + 0.01); if (it.vy < 0 && it.y <= g) { it.y = g; it.vy = null; it.t = 0; } }
-function gain(w, n) { if (GAME_U[w.game].score) w.carry.score += n; }   // 作品の欄 score：点を carry に貯める作品（レイノス2 の点は任務ごとの EP で、係が倒れた物をまとめて数える）
+function gain(w, n) { if (GAME_U[w.game].score) w.carry.score += n; }   // 作品の欄 score：点を carry に貯める作品（レイノス2 の点は任務ごとの EP で、面の状態の欄 kill が数える）
 //  brk：倒れると地図が書きかわる物の、書きかえの仕事（field.js の breakMap。試作 443）
 //  onFell：倒れた時に物がすること（部品や中の物を放す。物の欄。試作 382）
 //  倒した物の爆発：物の欄 fell → 作品の欄 GAME_U の fell（爆発の組の名前。どの作品も持つ。null は、何も出さないか、係が自分で出す物）
 // after（検証 360.2・361・149.1。プ＋実。試作 385）：耐久が尽きても、その場で消えない物の欄 { quiet, go }。耐久を満タンに戻し、爆発と得点のあと go(w, 物) で次の段へ移す。quiet：爆発も得点も無い。go が無ければそのまま動き続ける
 //  段の中身はその物の動きが持つ：戻る（ヴァルケン場面 5 の敵・ステージ1 の砲台）、去る（場面 6 の一騎打ち）、残骸として落ちる（種類 64）
 function felled(w, en) { if (en.hp > 0) return; const R = en.after; if (R) en.hp = en.hp0; if (!R || !R.quiet) fellShow(w, en); if (en.brk) w.st.breakMap(en.brk); if (R && R.go) R.go(w, en); }
-function fellShow(w, en) { if (!(en.stages && en.stages.length)) { if (en.pts) gain(w, en.pts); if (en.kc) dropCount(w, en); if (!en.ally) w.downs++; } if (en.onFell) en.onFell(w, en); const k = kindOf(en), it = en.gives || k.gives && k.gives(en); if (it) putItem(w, en.x, en.y, ...it); const U = GAME_U[w.game]; const n = en.stands ?? U.stay; if (bang(w, en, en.fell) && n && en.hp <= 0) stayBody(w, en, n); }
+//  倒れた物 1 つの点と数え。倒れ方によらず、どの一覧の物もここを通る（撃たれた時は felled、ボスと一緒に壊れる部品は dieStep）。面の側の数えは、面の状態の欄 kill（レイノス2 の EP・倒した量。検証 586）
+function reckon(w, en) { if (en.pts) gain(w, en.pts); if (w.st && w.st.kill) w.st.kill(w, en); }
+function fellShow(w, en) { if (!(en.stages && en.stages.length)) { reckon(w, en); if (en.kc) dropCount(w, en); if (!en.ally) w.downs++; } if (en.onFell) en.onFell(w, en); const k = kindOf(en), it = en.gives || k.gives && k.gives(en); if (it) putItem(w, en.x, en.y, ...it); const U = GAME_U[w.game]; const n = en.stands ?? U.stay; if (bang(w, en, en.fell) && n && en.hp <= 0) stayBody(w, en, n); }
 // 物 en の爆発を出す。f：形（BLAST・BLASTS の行の名前）。無ければ作品の表 GAME_U の fell（種類の名前 → 物の形 form → ふつうの形 _ の順に引く。種類の表 KINDS は 3 作品で使うので、作品の値はそこに書かない。検証 574.3）。null は出さない
 function bang(w, en, f) { const k = kindOf(en), U = GAME_U[w.game]; if (f === undefined) { const T = U && U.fell || {}; f = T[en.type] || T[k.form] || T._; } if (f) blastAdd(w, f, en.x, en.y + (k.form === 'mech' ? 4 : 0), { vx0: velOf(w, en)[0] / (60 * U.px), of: en }); return !!f; }
 // 自機に触れて（または地図の決まりで）壊れて消える：撃って倒したのではないので、得点も倒した数も入らない。形は欄 rammed（無ければ、倒れた時の fell）。原作で、触れた時も倒れた時と同じ道を通る物は、これではなく felled（検証 518.3。プ）
@@ -702,7 +704,7 @@ function harmEn(w, en, d) { const t = en.pass || en; if (t.hp <= 0 || en.hard ||
 function harmAlly(w, en, d) { hitMark(w, en, d); en.hp -= d; felled(w, en); }   // 味方が受ける傷（作品の数）。倒れた時の後始末は敵と同じ
 // レイノス2 の傷の式（解析 43、検証 161・162 章。プ：$06033088）：傷 ＝ 四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0。係数と引く値は的の装甲の行 row（弾の種類 ty の列）。
 //  威力 pw を持つ弾（レイノス2 の自機の武器・敵の弾の記録）は、当たった時に的の装甲で数える。
-//  的の装甲の行は世界の係 w.armOf（レイノス2 の任務が入れる。自機は自機の表、敵は種類の装甲の番号）。係の無い世界・番号の無い物は L2ARM_STD
+//  的の装甲の行は世界の係 w.armOf（レイノス2 の任務が入れる。自機は自機の表、敵は種類の装甲の番号）。係の無い世界（ほかの作品の面）は L2ARM_STD
 //  L2ARM_STD：レイノス2 の多くの敵の行 4（damage_tables.json の enemy_armor[4]。どの種類の弾にも [700, 20000]）
 const L2ARM_STD = [[700, 20000], [700, 20000], [700, 20000]];
 function armDmg(pw, ty, row) { return Math.max(0, Math.round((pw * row[ty][0] - row[ty][1]) / 10000)); }
@@ -731,7 +733,7 @@ function seekOf(w, s) { if (!s.own) return w.m; if (s.seek && s.tgt && s.tgt.hp 
   for (const en of w.enemies) { if (!ok(en)) continue; const d = Math.hypot(en.x - s.x + j(), en.y - s.y + j()); if (d < bd) { bd = d; best = en; } }
   return (s.tgt = best); }
 function flyShot(w, s, dt) {
-  if (s.pm & 4) { const c = clockOf(w), t = (s.pm & 2) && c !== s.tc && c % 2 === 0 ? seekOf(w, s) : null; s.tc = c; if (t) s.h = Math.atan2(t.y - s.y, t.x - s.x);
+  if (s.pm & 4) { const c = clockOf(w), t = (s.pm & 2) && c !== s.tc && c % 2 === 0 ? seekOf(w, s) : null; s.tc = c; if (t) s.h = a256(dir32(t.x - s.x, t.y - s.y));
     const j = s.acc * 3600 * PXM * dt; s.vx += Math.cos(s.h) * j; s.vy += Math.sin(s.h) * j; return; }
   const a = (s.age || 0) + 1e-6, b = s.base || [0, 0]; let vx = s.vx - b[0], vy = s.vy - b[1], v = Math.hypot(vx, vy), h = v > 0 ? Math.atan2(vy, vx) : s.h || 0;
   if ((s.pm & 1) && a >= (s.accAt || 0)) { v += s.acc * 3600 * L2_PX * dt; if (s.vmax) v = Math.min(v, s.vmax); }   // レイノス2 の誘導弾
@@ -1028,8 +1030,8 @@ function stayBody(w, e, n) { const o = bodyAs(e, ...(e.stands ? [0, 0] : velOf(w
 //  boom 爆発の行の並び：形 b（BLASTS・BLAST の名前）、出る f（every f ごとか、乱数 & odds が 0 の f）、横 x・縦 y［マスク, 足す px］（縦は下が＋。無ければ体の中心）
 //  body：爆発の基になる体が部品の側にある物の、その番号（無ければ物そのもの）。立ったまま残る体は、物の欄 stands（stayBody）
 function dieStep(w, e, D) { const s = w.st, r = () => dice(s, 256), at = q => (q ? ((r() & q[0]) + q[1]) * GAME_U[w.game].px : 0), P = e.parts || [], c = D.body == null ? e : P[D.body], t = e.dieT = (e.dieT || 0) + 1; if (D.go) D.go(s, w, e);
-  for (const [n, ks] of D.parts || []) if (t === n) for (const k of ks) P[k].hp = 0;
-  if (D.pick && !(r() & D.pick[0])) { const p = P[1 + (r() & D.pick[1])]; if (p && p.hp > 0) { p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); } }
+  for (const [n, ks] of D.parts || []) if (t === n) for (const k of ks) if (P[k].hp > 0) { P[k].hp = 0; reckon(w, P[k]); }
+  if (D.pick && !(r() & D.pick[0])) { const p = P[1 + (r() & D.pick[1])]; if (p && p.hp > 0) { p.hp = 0; reckon(w, p); w.m.ev.push(['boom', p.x, p.y]); } }
   for (const b of D.boom || []) if (b.every ? t % b.every === 0 : !(r() & b.odds)) blastAdd(w, b.b, c.x + at(b.x), c.y + (c.cy || 0) - at(b.y));
   if (t < D.len) return true; e.dieDone = 1; return false; }
 function wreckOf(w, e, vx, vy, q = {}) { const o = { ...bodyAs(e, vx, vy), art: e.art || e.type, burst: 'one', ...q, ...(e.vart && { vart: e.vart }), ...(e.pic && { type: e.type, hb: e.hb, pic: e.pic, fr: e.fr }) }; w.loose.push(o); return o; }   // 物 e が残骸になって落ちる：倒された時の速さ（m/s）のまま、重力で落ちる。語の絵 pic で描く物は、その絵とコマのまま。物理の機体は、位置が胴の中心、下の端が足もと。q：残骸の欄（lo 物の位置から、地面に着いたと見る点まで [m]。省くと箱の下の端。burst・life・heavy は上の w.loose の説明）
@@ -1847,10 +1849,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
 //  suit（種類 10）：自機の近く（前後 ±4.8 m のどこか）へ歩いて寄る（最高 0.5 px/フレーム）。64 フレームごとに向かう先を決め直す
 // 人型の敵メカ：自機と同じ物理（脚で立ち、歩き、跳ぶ）。考える処理が「左右とジャンプ」の入力を作る（原作と同じ作り）
 // ヴァルケンの敵の銃（武器 $84:9FD5・9FD8 とその仲間。解析 21・40・41・55、検証 12・16・17・98・157.3・438・439）
-// 自機をねらう向き（角度）を n 方向に丸める（ヴァルケンの弾は 32 方向）。dx・dy は同じ座標の差。n が 0 なら丸めない。
-//  cut：象限の中で横の軸の側へ切り捨てる（レイノス2 の $060045C8：|縦 × 256 ÷ 横| を表 $06004744＝256·tan(4k/1024 周) と比べ、初めて大きくなる k の 1 つ前。256 方向。検証 195）
-const aimDir = (dx, dy, n = 32, cut = false) => { if (!n) return Math.atan2(dy, dx); const st = 2 * Math.PI / n;
-  if (!cut) return Math.round(Math.atan2(dy, dx) / st) * st;
+// レイノス2 のねらう向き（角度。$060045C8：|縦 × 256 ÷ 横| を表 $06004744＝256·tan(4k/1024 周) と比べ、初めて大きくなる k の 1 つ前）：256 方向に、象限の中で横の軸の側へ切り捨てる（検証 195）。dx・dy は同じ座標の差
+const aimDir = (dx, dy) => { const st = 2 * Math.PI / 256;
   const q = Math.floor(Math.atan2(Math.abs(dy), Math.abs(dx)) / st + 1e-9) * st; return Math.atan2(Math.sign(dy) * Math.sin(q), (dx < 0 ? -1 : 1) * Math.cos(q)); };
 // 間合いの表の数え方（$84:A163・$84:A173。検証 98 章）：表 L ＝ { t: 待つ f の並び, loop: 終わりのあと戻る番号 }。1 f に 1 回呼び、値を順に待つたびに true（撃つ）
 const tlist = (e, L) => { if (e.tlI === undefined) { e.tlI = 0; e.tlC = L.t[0]; } if (--e.tlC > 0) return false; e.tlI = e.tlI + 1 < L.t.length ? e.tlI + 1 : L.loop; e.tlC = L.t[e.tlI]; return true; };
@@ -1887,7 +1887,7 @@ const vMuz = (e, R, side) => [e.x + side * (side > 0 && R.atR !== undefined ? R.
 //  撃てるか：撃てる向きに自機がいれば [横の差, 縦の差, 側]、いなければ null
 const vSight = (w, e, R) => { const [dx, dy] = vTo(w, e), side = dx > 0 ? 1 : -1; return vAim(dx, dy) && !(R.keep && side !== (e.vFace || e.face || -1)) ? [dx, dy, side] : null; };
 //  (x, y) から、差 (dx, dy) の向き（32 方向）へ v px／f の弾を 1 発
-const vShot = (w, x, y, dx, dy, v, dmg, o) => { const a = aimDir(dx, dy); return foeShot(w, x, y, Math.cos(a) * v, Math.sin(a) * v, dmg, { se: '0b', ...o }); };
+const vShot = (w, x, y, dx, dy, v, dmg, o) => { const a = a256(dir32(dx, dy)); return foeShot(w, x, y, Math.cos(a) * v, Math.sin(a) * v, dmg, { se: '0b', ...o }); };
 //  撃つ係：撃てる向きなら、銃口から 2.5 px／f の弾を 1 発。向きは位置どうしの差で決め、弾は銃口からその向きに平行に出る（$84:A120。検証 157.3）
 //  行の欄 lit：銃口の光の絵（作品のふだんの光でない物だけ。右向きに描き、左へ撃つ時は返す）
 const vFire = (w, e, R) => { const q = vSight(w, e, R); return q && vShot(w, ...vMuz(e, R, q[2]), q[0], q[1], 2.5, R.dmg, { art: R.art, ...(R.se && { se: R.se }), ...(R.lit && { lit: R.lit, mir: [q[0] < 0, 0] }) }); };
@@ -1914,8 +1914,12 @@ function walkerPilot(w, en, em) { return { mx: w.m.x - em.x > 0 ? -1 : 1, jump: 
 walkerPilot.sleeps = true; walkerPilot.land = VLAND;
 function stepItemBox(w, en) { if (!en.init) { en.init = 1; const g0 = groundAt(en.x, en.y + 1); if (g0 > -1e8) en.y = g0; } }   // アイテムの箱：地面に置かれて動かない
 // ヴァルケンの砲（砲台 0A と円盤 18 が共に使う。原作 $84:9F35）：角は原作の数え方（0＝上、時計回り、256 で 1 周）。
-//  a256：試作の角（0＝右、反時計回り、rad）へ。to256：自機への角（32 方向。$82:E8AA）。arcIn：角を、時計回りに l から r までの範囲へ収める（外なら近い方の端）
-const a256 = a => Math.PI / 2 - a * Math.PI / 128, to256 = (dx, dy) => Math.round(Math.atan2(dx, dy) / (Math.PI / 16)) * 8 & 255;
+//  a256：試作の角（0＝右、反時計回り、rad）へ。arcIn：角を、時計回りに l から r までの範囲へ収める（外なら近い方の端）
+const a256 = a => Math.PI / 2 - a * Math.PI / 128;
+//  dir32（$82:E8AA）：差 (dx, dy)（y は上が正）の向きを 32 方向で返す。ヴァルケンのねらう向きはどれもこれ。|縦| × 256 ÷ |横| を区切り CUT32 と比べて、横の軸から数えた段を決める。
+//   区切りは段と段のまん中の角だが、7 つ目だけ 79 度（まん中なら 73 度）で、横から 73〜79 度の差は 1 段横寄りになる（原作の値のまま。検証 590.1。プ＋実）
+const CUT32 = [0x19, 0x4D, 0x88, 0xD2, 0x137, 0x1DE, 0x52A, 0xA27];
+const dir32 = (dx, dy) => { const k = CUT32.filter(c => Math.abs(dy) * 256 >= c * Math.abs(dx)).length * 8, q = dx < 0 ? 192 : 64; return (q + (dx < 0 === dy < 0 ? -k : k) + 256) % 256; };
 const arcIn = (a, [l, r]) => { const w = r - l & 255, d = a - l & 255; return d <= w ? a : d - w <= 256 - d ? r : l; };
 //  e7d3（$82:E7D3。検証 442.2）：向き a へ、渡した数 X の半分の長さの、画面の差 [横, 縦] px（縦は下が正）。砲身の長さも弾の速さもこの道具を通るので、表の行には原作の数 X をそのまま書く（X＝5 は 2.5 px）
 //  vGunAt：点 (x, y) から向き a へ長さ len の先（砲身の先）から、向き a へ速さ v の弾を 1 発（len・v とも X）。間の壁は見ない（弾が壁に当たるのに任せる）。向きへ撃つ砲はどれもこれを使う
@@ -1932,7 +1936,7 @@ function stepTurret(w, en, dt) { const m = w.m, K = kindOf(en), R = GUN0A[en.sub
   const dx = m.x - en.x, dy = m.y - en.y;
   if (en.a8 === undefined) { en.a8 = R.a; en.gn = 0; en.out = 0; en.ang = a256(en.a8); }
   if (Math.max(Math.abs(dx), Math.abs(dy)) > GUN_SEE * PXM) return;
-  perFrame(en, dt, 60, () => { const want = to256(dx, dy);
+  perFrame(en, dt, 60, () => { const want = dir32(dx, dy);
     if (want !== en.a8) { const a = en.a8 + ((want - en.a8 & 128) ? -1 : 1) & 255; if (!R.arc || arcIn(a, [R.arc[0] + 1, R.arc[1] - 1]) === a) en.a8 = a; en.ang = a256(en.a8); }
     if (en.gn >= R.gap) { en.gn = 0; vGunOut(w, en, en.a8, en.out + 16, K, 'shotShell'); }
     en.gn++; if (en.out < R.len) en.out++; }, 'gacc'); }
@@ -2010,7 +2014,7 @@ function stepSaucer(w, en, dt) {
   let d = want - en.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); en.hd += clamp(d, -K.turn * dt, K.turn * dt);
   en.x += Math.cos(en.hd) * K.v * dt; en.y += Math.sin(en.hd) * K.v * dt;
   // 140 f ごとに必ず撃つ。ねらう角は、水平より 22.5° 上までに収める（検証 369.2。プ＋実）
-  perFrame(en, dt, 60, () => { if (en.gn >= K.gap) { en.gn = 0; vGunOut(w, en, arcIn(to256(m.x - en.x, m.y - en.y), K.arc), K.len, K); } en.gn++; }, 'gacc');
+  perFrame(en, dt, 60, () => { if (en.gn >= K.gap) { en.gn = 0; vGunOut(w, en, arcIn(dir32(m.x - en.x, m.y - en.y), K.arc), K.len, K); } en.gn++; }, 'gacc');
 }
 // 突き抜けて、per フレームごとに当たりを見る弾（レイノスの BURST と走る光：全体の時計の下 2 ビットが 0 のフレームに $4D1C。当たっても消えない）。全体の時計が per の倍数の f に 1 回だけ見る（due は stepShots が決める）。age は弾が出てからのフレーム数
 // 弾の当たり：ふつうは点 1 つ。fan（[出てからの f まで, 半分の長さ px] の並び）を持つ弾は、進む向きと直角の線（4 px ごとの点。レイノス2 の G-SONIC。プ：$060220E0。試作 446）。wide（[出てからの f まで, 半分の幅 px] の並び）を持つ弾は、中心と四角の角 4 つ（レイノス2 の NPM。検証 298.4）
@@ -2110,7 +2114,7 @@ function stepShots(w, fr, dt) {
 }
 if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
   onBody, inSea, splash, isThru, clashMe, footAt, e7d3, packPush,
-  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, tlist,
+  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,

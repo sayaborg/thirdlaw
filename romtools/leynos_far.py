@@ -1,10 +1,10 @@
 # レイノス（MD）：奥の背景の面（512×512 px。上下左右につながって繰り返す）を 1 枚に描く。タイルと名前の表は状態ファイルの VRAM、色はプレイ中の RAM（$FFFA80〜）から。
 # 使い方：python3 romtools/leynos_far.py [調べる]   出力は assets/original/bg/leynos_s<場面>_far.png だけ。「調べる」を付けると、実機の画面と、送りの式で置いた奥の面が合う点の割合も出す
-# 奥の面：4・6・7・8 面目は B 面（A 面が地図）。5 面目は A 面（B 面が地図）。3 面目は B 面の星（地図は無い。使うのは上の 256 px だけで、下は計器の面の名前の表）。1・2 面目は B 面が地図（星も地図の絵の中）、A 面は大きい物で、奥の面は無い。
+# 奥の面：4・6・7・8 面目は B 面（A 面が地図）。5 面目は A 面（B 面が地図）。3 面目は B 面の星（地図は無い。使うのは上の 256 px だけで、下は計器の面の名前の表）。1・2 面目は奥の面が無い。地図の空いたますに星がまいてある（下の stars）
 #  7a_in は 7 面目の居住区の中（$2024C が入る時に入れかえる街の絵）
 # 送りの式（面ごとの処理 $10A84〜$10B88。$8056 が横、$8052 が縦）：tools/make_leynos.py の FAR
 #  8c_dark は 8c の一騎打ちの前に替わる絵（$1F028 → $7DC8 が 32 f で書きかえる。飾りの枠に同じ物を置いて作る）
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
 from mdgfx import parse, tile, w16, V0
@@ -35,8 +35,27 @@ def air3(e, stars):
         if y < want[0]: continue
         want.pop(0); P = parse(e.save()); y &= ~7; out[y:y + 192] = plane(P, (P['reg'][4] & 7) << 13, np.array(ram_pal(e), np.uint8))[:192]
     out[1280:] = np.concatenate([out[1272:1280]] * (PANEL // 8)); return out
+# 1・2 面目の星（プ＋実）：面の見出しの ＋40 が列の表（8 px の列ごとに、下の ＋44 からのずれ）、＋44 が列のデータ。列は下から上へ 8×8 の絵の語が並び、FF nn は nn ます空き（読む所 $3A2C4〜）。
+#  地図のますの番号が 0 の所にだけ見える（地図と同じ B 面に、同じ名前の表で書く）。絵は地図と同じ大きさ
+SKY = {'1': (0x1FE5A, 'st_ship_9800'), '2': (0x1FE8A, 'st_s2_landed')}
+def stars(e, k):
+    from leynos_map import W, L
+    h, st = SKY[k]; rows, cols = W(h + 2) * 2, W(h + 4) * 2; e.load(open(D + st + '.bin', 'rb').read()); e.run(2)
+    P, pal = parse(e.save()), np.array(ram_pal(e), np.uint8); im = np.zeros((rows * 8, cols * 8, 4), np.uint8)
+    blk = json.load(open('assets/original/romdata/leynos/stage%s_map.json' % k))['block']
+    for c in range(cols):
+        a = L(h + 44) + W(L(h + 40) + 2 * c); y = rows - 1
+        while y >= 0:
+            w = W(a); a += 2
+            if w >= 0xFF00: y -= w & 255; continue
+            if w and blk[y // 2][c // 2] == 0:
+                t = tile(P, w & 0x7ff, True); t = t[:, ::-1] if w & 0x800 else t; t = t[::-1] if w & 0x1000 else t
+                m = t > 0; px = im[y * 8:y * 8 + 8, c * 8:c * 8 + 8]; px[m, :3] = pal[((w >> 13) & 3) * 16 + t[m]]; px[m, 3] = 255
+            y -= 1
+    return im
 if __name__ == '__main__':
     e = Emu('l')
+    for k in SKY: Image.fromarray(stars(e, k)).save('assets/original/bg/leynos_s%s_far.png' % k, optimize=True)
     for k, st in ST.items():
         e.load(open(D + st + '.bin', 'rb').read()); e.run(2)
         if k == '8c_dark':   # 物の欄：＋$18 数え 0、＋$1A 組の数 $1F、＋$1C 表 $1F2D4、＋$20 横 0・縦 3（$1F028 が書く値）
