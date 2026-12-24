@@ -1,5 +1,5 @@
 // 音の番号と曲（検証 401 章。試作 439）：武器ごとに撃って、出る音の番号を原作の測った表と比べる。番号と曲の名前のファイルがそろっているかも見る。node tests/sounds.js
-const S = require('../src/sim.js'), fs = require('fs'), path = require('path'), { play, GM, put } = require('./world.js'), PER = Math.round(1 / 60 / GM.DT);
+const S = require('../src/sim.js'), fs = require('fs'), path = require('path'), { play, frame, GM, put } = require('./world.js'), PER = Math.round(1 / 60 / GM.DT);
 const say = (ok, t) => { console.log((ok ? '✓ ' : '✗ ') + t); if (!ok) process.exitCode = 1; };
 const used = { v: new Set(), l: new Set(), l2: new Set() }, root = path.join(__dirname, '..', 'assets', 'original', 'sound');
 // 撃つ：press f だけ押し、n f のあいだに出た音 [f, 番号] と、鳴り続けた音 hum
@@ -78,14 +78,21 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
   let ha = 0; for (let f = 600; f < 1200; f++) for (let k = 0; k < PER; k++) { v6.m.hp = v6.m.hpMax; GM.tick(v6, {}); ha += S.humsOf(v6).includes('17a') ? 1 / PER : 0; } used.v.add('17a'); say(Math.abs(ha - 162) < 2, '場面 6 の、空を落ちる物が終わるとどろき 17：' + Math.round(ha) + ' f（原作 162）'); }
 // レイノス2：種類ごとの動きの音（絵の台本の中で頼む音。試作 461）：敵を 1 つ置いて、鳴る順と間を見る
 { const P = S.PXM, bad = [], got = {}, one = (st, h, o, F, each) => { const w = play(st, { enter: false }), s = w.st, m = w.m, L = []; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); w.enemies.length = 0; s.act = [];
-    const e = { type: 'l2fly', ext: 1, h, par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([14 * P, 10 * P], 1), x: m.x + 150 * P, y: m.y + 60 * P, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, face: -1, ...o }; s.act.push(e); w.enemies.push(e);
-    for (let f = 0; f < F; f++) for (let k = 0; k < PER; k++) { m.hp = m.hpMax; GM.tick(w, {}); if (each) each(e, f); for (const v of m.ev) if (v[0] === 'se') L.push([f, v[1]]); } return L; };
+    const e = { type: 'l2fly', ext: 1, h, par: 0, hp: 5000, hp0: 5000, hb: S.pxBoxes([14 * P, 10 * P], 1), x: m.x + 150 * P, y: m.y + 60 * P, vx: 0, vy: 0, ly: 1, k7: 100, age: 0, pts: 0, glw: 0, face: -1, ...o }; s.act.push(e); w.enemies.push(e); let tone = 0;
+    for (let f = 0; f < F; f++) for (let k = 0; k < PER; k++) { m.hp = m.hpMax; GM.tick(w, {}); if (each) each(e, f); if (e.tone !== tone) { if (e.tone) L.push([f, e.tone]); else if (tone) L.push([f, '-' + tone]); tone = e.tone; } for (const v of m.ev) if (v[0] === 'se') L.push([f, v[1]]); } return L; };
   const ids = (L, set) => L.filter(q => set.includes(q[1])), gap = (L, a, b) => { const i = L.findIndex(q => q[1] === a), j = L.findIndex((q, k) => k > i && q[1] === b); return i < 0 || j < 0 ? null : L[j][0] - L[i][0]; };
   const A6 = ids(one('l2:1', 'r6', {}, 300), ['37']).length; if (A6 < 2) bad.push('R6 ' + A6);
   const B = one('l2:5', 'r15', {}, 900), b = [gap(B, '16', '2e'), gap(B, '2e', '30')]; if (b.join() !== '3,17') bad.push('R15 ' + b);
-  const C = one('l2:1', 'r11', { x: play('l2:1', { enter: false }).m.x + 200 * P }, 1000), c = [ids(C, ['28']).length > 1, C.some(q => q[1] === '20')]; if (!c[0]) bad.push('R11 ' + c);
-  const D = one('l2:2', 'gate', {}, 1500), d = [gap(D, '20', '2a'), gap(D, '2a', '41')]; if (Math.abs(d[0] - 30) > 1 || !(d[1] > 0)) bad.push('門 ' + d);
+  const C = one('l2:1', 'r11', { x: play('l2:1', { enter: false }).m.x + 200 * P }, 1000), c = [ids(C, ['28']).length > 1, gap(C, '20', '-20')]; if (!c[0] || Math.abs(c[1] - 32) > 1) bad.push('R11 ' + c);
+  const D = one('l2:2', 'gate', {}, 1500), d = [gap(D, '20', '2a'), gap(D, '2a', '41'), gap(D, '20', '-20')]; if (Math.abs(d[0] - 30) > 1 || Math.abs(d[2] - 30) > 1 || !(d[1] > 0)) bad.push('門 ' + d);
   for (const id of L2MOVE) used.l2.add(id); say(!bad.length, 'レイノス2 の種類ごとの動きの音：R6 ' + A6 + ' 回、R15 の構え→撃つ→音 ' + b.join('・') + ' f（原作 3・17）、R11 走り出し ' + ids(C, ['28']).length + ' 回、門の開く→撃つ→閉じる ' + d.join('・') + ' f（原作の開くは 30）' + (bad.length ? '：違う ' + bad.join(' ／ ') : '')); }
+// 鳴り続ける音 20（同じ口の次の音まで鳴る。物の欄 tone。検証 584.2。試作 625）：QZ の突進の間（実機 約 32〜40 f）と、R21 の構えの間（16 f）
+{ const P = S.gameUnits('l2').px, spans = (w, F, who, pre) => { const o = []; let on = null; for (let f = 0; f < F && o.length < 3; f++) { w.m.hp = w.m.hpMax; if (pre) pre(); frame(w, {}); const e = who(), t = e && e.tone; if (t && on == null) on = f; if (!t && on != null) { o.push(f - on); on = null; } if (t && !S.humsOf(w).includes(t)) o.push('音が無い'); } return o; };
+  const a = play('l2:7', { enter: false }), c = () => a.st.qzp && a.st.qzp[0]; a.ghost = 1; const qz = spans(a, 5000, c, () => { const q = c(); if (q && q.ph !== 'charge') put(a, q.x + 110 * P, a.m.y); });
+  const b = play('l2:6', { enter: false }), T = require('../src/vscene.js').kit.l2t; b.ghost = 1; b.st.gOn = 1; S.setGravity(S.G0); b.aMag = 0; T.l2free(b.st, 1); b.st.todo.forEach(t => { t.done = 1; }); frame(b, {}); const o = b.st.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: b.m.x + 100 * P, y: b.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); b.st.act.push(e); if (!b.enemies.includes(e)) b.enemies.push(e);
+  e.hum = { ...e.hum, pick: e.hum.pick.map(() => 'shoot') }; let woke = 0;   // 起きたあとは、大砲の構えだけを選ばせる
+  const r21 = spans(b, 3000, () => e, () => { e.hp = e.hp0; if (!woke && e.plan && e.plan.ph !== 'wait') { woke = 1; e.plan.ph = 'pick'; } });
+  say(qz.length && qz.every(n => n >= 25 && n <= 41) && r21.length && r21.every(n => Math.abs(n - 16) <= 1), 'レイノス2 の鳴り続ける音 20：QZ の突進 ' + qz.join('・') + ' f（実機 約 32〜40）、R21 の構え ' + r21.join('・') + ' f（16）'); }
 // レイノス2：機体の足まわりの音（跳ぶ・着く・強く着く・滑り出す）、噴いて浮く音、連射の銃の音の間、盾が壊れる音（試作 459）
 { const bad = [], Q = S.GAME_U.l2.gait, w = play('l2:3', { enter: false }), n = {}, want = { land: 0, jump: 0, dash: 0, thrust: 0 }; w.ghost = 1; let ph, st = null, t = 0, dash = false, up = false;
   for (let f = 0; f < 4800; f++) for (let k = 0; k < PER; k++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); for (const e of w.m.ev) if (e[0] === 'se') n[e[1]] = (n[e[1]] || 0) + 1;

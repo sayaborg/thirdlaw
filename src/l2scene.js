@@ -637,7 +637,7 @@
     adrift: { x: 1 / 16, len: [300, 256], next: ['charge', 'run'] },
     charge: { a: -3 / 16, v: 9.5, ay: 4 / 16, vy: 5.5, until: (c, m) => (m.x - c.x) / PX >= 192, fire: 1, se: '20', next: ['rest'] },
     rest: { still: 1, len: [120, 1], next: ['run'] } } };
-  const qzMove = (s, w, c) => { const m = w.m, B = n => Math.floor(rnd(s) * n), to = k => { const T = QZM.st[k]; c.ph = k; if (T.se) A.seOut(m, T.se); if (T.len) c.t = T.len[0] + B(T.len[1]); }; if (!c.ph) { c.vx = c.vy = 0; to('run'); }
+  const qzMove = (s, w, c) => { const m = w.m, B = n => Math.floor(rnd(s) * n), to = k => { const T = QZM.st[k]; c.ph = k; c.tone = T.se; if (T.len) c.t = T.len[0] + B(T.len[1]); }; if (!c.ph) { c.vx = c.vy = 0; to('run'); }
     l2tie(s, c); const dy = (c.y - m.y) / PX; if (!l2see(s, c, L2SEE.qz)) c.y -= Math.sign(dy) * QZM.drift * PX;
     const T = QZM.st[c.ph]; if (!T.still) wobble(c, QZM.wob); if (T.until && T.fire && T.until(c, m)) { const K = QZM.slash, grp = {}; for (const p of K.pts) l2shot(w, K.rec, c.x + K.at[0] * PX, c.y - (K.at[1] + p) * PX, 0, { grp }); A.seOut(m, K.se); return to(T.next[0]); }
     if (T.ay) { c.vy = A.clamp(c.vy + (dy >= 0 ? T.ay : -T.ay), -T.vy, T.vy); c.y -= c.vy * PX; } if (T.a) { c.vx = A.clamp(c.vx + T.a, -T.v, T.v); c.x += c.vx * PX; } c.x += (T.x || 0) * PX;
@@ -746,7 +746,7 @@
       const [p109, p110, p111, p112] = e.parts, live = p => p.hp > 0 && !p.pass, front = (p, lo, hi) => { const q = (m.x - p.x) / PX * e.face; return q > lo && q < hi; };
       const me = l2me(m), aim = (p, G, f, on = 1, up) => { const want = sight(me, p.x, p.y - (up || 0) * PX, f, G.lim); if (on) p.want = want; p.arm = armTo(p.arm, p.want || 0, G.turn[e.tier] || G.turn); return p.arm === want; };   // 部品の砲を毎 f 回す。返すのは、ねらいに着いたか。on：ねらいを書きかえる f（109 はいつも、110・111 は撃っている間だけ。ほかの間は前のねらいのまま止まる：撃ち始めは前にねらった所へ出る。検証 428.4。プ＋実）
       if (p109.hp > 0) { const G = Q.gun9, dx9 = (m.x - p109.x) / PX * e.face, on = aim(p109, G, e.face, 1, G.up); p109.hp = G.hp;
-        if (l2cyc(e.gc[0], { wait: G.wait[e.tier] + G.ready, len: G.len, sw: G.sw }, () => on && dx9 >= G.x && m.y <= p109.y) >= 0) l2fire(w, G.rec, p109.x, p109.y, p109.arm, e.face, G.at); if (e.gc[0].k === G.se[0] - G.ready) A.seOut(m, G.se[1]); }   // 構えに入って 5 f 目の音（プ＋実：l2scriptplay.py）
+        if (l2cyc(e.gc[0], { wait: G.wait[e.tier] + G.ready, len: G.len, sw: G.sw }, () => on && dx9 >= G.x && m.y <= p109.y) >= 0) l2fire(w, G.rec, p109.x, p109.y, p109.arm, e.face, G.at); e.tone = e.gc[0].k >= G.se[0] - G.ready && e.gc[0].k < 0 && G.se[1]; }   // 構えに入って 5 f 目から、撃つまで鳴る音（プ＋実：l2scriptplay.py）
       if (live(p110)) { const G = Q.beam, j = l2cyc(e.gc[1], G, k => k > 0 || (front(p110, G.x[0], G.x[1]) && m.y < p110.y + G.up * PX));   // 高さは部品から見る（検証 428.2。プ＋実）
         if (j >= 0) l2fire(w, G.rec, p110.x, p110.y - (G.dy[0] + Math.floor(rnd(s) * G.dy[1])) * PX, p110.arm, e.face, l2spot(s, G.at)); aim(p110, G, e.face, j >= 0); l2spin(p110, e.gc[1], G); }
       if (p111.hp > 0) { const G = Q.gun, j = l2cyc(e.gc[2], G, () => front(p111, -1e9, 0)); if (j >= 0 && j % G.every === 0) l2fire(w, G.rec, p111.x, p111.y, p111.arm, -e.face, G.at); aim(p111, G, -e.face, j >= 0); }
@@ -768,7 +768,7 @@
     gate(s, w, e) { e.face = -1; const m = w.m, R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1));   // 上の R5
       //  砲身（$060A43A0。プ＋実）：会話 7 が出ている間だけ、1 f に turn（/1024 周）ずつ自機の方へ回り、閉じたらその向きのまま撃つ
       const G = R5.gate, ox = e.x + G.at[0] * PX, oy = e.y - G.at[1] * PX, g = glOf(w, e), c0 = e.gc = e.gc || {}, k0 = c0.k, j = l2cyc(c0, { wait: G.wait[g], ready: G.ready, len: G.n[g], sw: G.sw }, k => k > 1 || !l2talking(s));   // 難しさは出た時に 1 回だけ引く
-        if (k0 === 0 && c0.k === 1) { l2talk(s, G.talk, '門の砲が来る'); A.seOut(m, '2d'); }   /* 警報（$060A4388。プ。試作 451） */ const Z = G.se; if (k0 === 1 && c0.k === 2) A.seOut(m, Z.ready); if (j === 0) { A.seOut(m, Z.fire); e.shut = 1; } if (e.shut && c0.k === Z.shut[0] - G.wait[g]) { e.shut = 0; A.seOut(m, Z.shut[1]); }   /* 砲を開く・撃つ段に入る・閉じる音（台本 $060A4592・$060A4618・$060A46C4。前の 2 つは実でも。試作 461） */ if (c0.k === 1 && l2talking(s)) e.arm = armTo(e.arm || 0, sight(l2me(m), ox, oy, e.face, L2LIM.gate), G.turn); if (j === G.n[g] - 1 && !e.told) { e.told = 1; l2talk(s, 5); }   /* 1 回目を撃ち終えた（$060A44E8。検証 515.1） */
+        if (k0 === 0 && c0.k === 1) { l2talk(s, G.talk, '門の砲が来る'); A.seOut(m, '2d'); }   /* 警報（$060A4388。プ。試作 451） */ const Z = G.se; e.tone = c0.k >= 2 && c0.k <= G.ready && Z.ready; if (j === 0) { A.seOut(m, Z.fire); e.shut = 1; } if (e.shut && c0.k === Z.shut[0] - G.wait[g]) { e.shut = 0; A.seOut(m, Z.shut[1]); }   /* 砲を開く・撃つ段に入る・閉じる音（台本 $060A4592・$060A4618・$060A46C4。前の 2 つは実でも。試作 461） */ if (c0.k === 1 && l2talking(s)) e.arm = armTo(e.arm || 0, sight(l2me(m), ox, oy, e.face, L2LIM.gate), G.turn); if (j === G.n[g] - 1 && !e.told) { e.told = 1; l2talk(s, 5); }   /* 1 回目を撃ち終えた（$060A44E8。検証 515.1） */
         if (j >= 0 && G.n[g] - j !== G.skip) l2fire(w, '060391C8', ox, oy, e.arm, e.face, [G.fwd, R(G.side[0], G.side[1])]); },
     r5(s, w, e) { const m = w.m, T = GLT.r5, g = glOf(w, e), dx = m.x - e.x, side = dx > 0 ? 1 : -1, R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1)); l2face(s, w, e, L2SEE.tank);   // 戦車（上の R5）。砲の根元 root と銃口 at（検証 343.2。プ）
       // 前（砲の範囲の基準）は、見える画面を 127 px ずつ広げた枠の外にいる f だけ自機の側へ（検証 261。プ＋一部実。$0602085E（r1＝$F810）→ $060332EC。上の l2face）。実：戦車を自機の後ろ 100〜190 px に置くと前は自機に背を向けたまま、200 px より外で向き直った（検証 287）
@@ -1073,7 +1073,7 @@
     const DN = e.down && H.down; if (DN && !q.down) { q.down = 1; if (DN.ph === 'wreck') { q.ph = 'wreck'; q.t = DN.next; q.vy = 0; } }   // 倒された（上の down）
     if (DN && DN.ph === 'flee' && (q.ph === 'pick' || q.ph === 'rise')) { q.ph = 'thrust'; q.t = DN.len; q.flee = 1; e.noTerr = 1; e.tail = 'l2trail'; }   // 逃げる間は天井を見ない（上の down の注）ので、体も地形に当てない（noTerr。設計の見直し 96・101）
     if (q.flee && l2far(s, q)) { e.hp = 0; e.gone = 1; e.done = 1; return; }
-    const aim = () => { q.ph = 'shoot'; q.vx = 0; q.vy = 0; q.t = H.shoot.pre; q.shot = 0; A.seOut(w.m, H.shoot.se); };   // 撃つ段に入る（速さは 0。$060A3D4C）
+    const aim = () => { q.ph = 'shoot'; q.vx = 0; q.vy = 0; q.t = H.shoot.pre; q.shot = 0; };   // 撃つ段に入る（速さは 0。$060A3D4C）
     if (H.fly && l2zg(s) && (q.ph === 'pick' || q.ph === 'rise' || q.ph === 'fall')) { if (q.ph === 'fall') q.vy = 0; q.ph = 'hover'; }   // 無重力では、選ぶ・上がる・落ちるの代わりに飛ぶ段を選び直す（原作も落ちる段の入口 $060A4110 で印を見て 41B0 へ戻す）。【案】飛んでいて下の地形に当たった時、原作は無重力でも重さを足して落ちる段（4124）へ入るが、物理に無い重さなので、地形で縦の速さが 0 になったとして、ここで選び直す。無重力では空の時間の速さ κ が 0 なので、上がる・落ちるの段では動けない（設計の見直し 106）
     if (q.ph === 'hover') { const F = H.fly; if (!F || !l2zg(s)) { q.ph = 'thrust'; q.t = B() & H.thrust.len; A.seOut(w.m, '37'); }   /* 噴いて浮く段に入る時の噴射の音（$060A6412・$060A0A4E など、どの機体も。プ、試合で実） */
       else { q.ph = 'fly'; q.t = (B() & F.len[0]) + F.len[1]; let a = 0, b = 1; if (q.tg) { q.face = q.tg.x >= q.x ? 1 : -1; const o = () => ((B() & F.off[0]) + F.off[1]) * 16, ox = o(), oy = o(), an = l2dir(s.mx(q.tg.x) - (s.mx(q.x) + ox), s.my(ftY(q.tg)) - (s.my(q.y) + oy)); a = Math.floor(Math.cos(an) * F.n); b = Math.floor(Math.sin(an) * F.n); } else { q.face = 1; a = 1; }
@@ -1273,7 +1273,7 @@
       if (d.cut && s.foe && !s.foe.down && !s.cut3 && l2clk(s) >= d.cut[s.round][0]) { s.cut3 = 1; w.carry.flag.cut3 = 1; if (d.cut[s.round][1]) w.carry.flag.late3 = 1; }   // 任務 3：試合の時計（1＝61 拍。相手が出た時から）が限りに着いても相手が残っていれば時間切れ（上の L2DEF[23].cut。$06038974）
       if (!A.waiting(w)) for (const e of s.act) { if (e.hp <= 0) continue; const dp = (L2PEN.m[s.n] || {})[e.h || e.hk]; if (dp != null && l2far(s, e)) { e.hp = 0; e.gone = 1; e.fled = 1; l2pen(s, dp); continue; }   // 上の L2DP
         e.age++; const side = m.x > e.x ? 1 : -1, sx = s.mx(e.x) - s.camL;
-        l2gnd(s, e); if (e.hum) humStep(s, w, e);   // 人型の行で動く物（試合の相手＝R12 の欄 hum、L2HUME、場の印で地面へ移った L2GND）。人型の味方は L2MK の go
+        l2gnd(s, e); if (e.hum) { humStep(s, w, e); const S = e.hum.shoot, q = e.plan; if (S && S.se) e.tone = q.ph === 'shoot' && !q.shot && S.se; /* 構えの間の音 */ }   // 人型の行で動く物（試合の相手＝R12 の欄 hum、L2HUME、場の印で地面へ移った L2GND）。人型の味方は L2MK の go
         if (L2H[e.h]) L2H[e.h](s, w, e);
         else if (e.duel != null) suitGun(s, w, e, R12[e.duel]);
       }   // 配置の歩く物は R1 と強い機体だけで、どちらも自分の撃ち方を持ち、通る物が無かった（検証 331.5）
