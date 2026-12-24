@@ -7,6 +7,9 @@ for (const [id, o, n, art, t] of [['v:4', {}, 1, 'vcloud', 'ヴァルケンの�
   const w = play(id), b = kill(w, o), hp = w.m.hp; const ok = b.length === n && (!n || b[0].B.art === art) && b.every(q => q.B.every === 0); frame(w, {}); const boom = w.m.ev.filter(e => e[0] === 'boom').length; say(ok && boom >= n && w.m.hp === hp, t + '：' + n + ' 組、傷なし'); }
 { const w = play('l:1'); kill(w, {}); say(w.blasts.length === 3, 'レイノスの敵：雲 3 つ（$7A30）'); }
 { const w = play('v:4'), e = { x: 0, y: 0, hp: 5, hp0: 5, type: 'l2fly' }; S.harmEn(w, e, 2); say(e.hp === 3 && e.hitN === 2 && e.hitF != null, '傷を受けた f と量を物が持つ'); }
+// 光る物の組（検証 568）：シャトルの部品は全身を光らせ、岩・樽・種類 28 は光らない。傷は撃たれた物だけが受ける
+{ const w = play('v:8'), s = w.st, L = w.enemies.filter(e => e.type === 'v8part'), H = Object.values(s.hull), hp = H.map(h => h.hp).join(); S.harmEn(w, L[0], 5); const e = { x: 0, y: 0, hp: 9, type: 'l2fly', glow: [] }; S.harmEn(w, e, 2); const c = { x: 0, y: 0, hp: 9, type: 'l2fly', shut: 1 }; S.harmEn(w, c, 2);
+  say(H.length === 3 && H.every(h => h.hitN === 5) && H.map(h => h.hp).join() === hp && L[0].hp === L[0].hp0 - 5 && e.hp === 7 && e.hitF == null && c.hp === 9 && c.hitF == null, 'シャトルは全身が光り、光らない物は傷だけ、受けない間は傷も光も無し'); }
 { const T = VS.kit.l2t.L2HIT; const n = d => T.find(q => d >= q[0])[1]; say([1, 49, 50, 199, 200].map(n).join() === '5,5,9,9,17,'.slice(0, -1), 'レイノス2 の水色の長さ：傷 1・49・50・199・200 で ' + [1, 49, 50, 199, 200].map(n).join('・') + ' f（原作 5・5・9・9・17）'); }
 // 続く爆発（検証 402 章。試作 439）：強い相手は、倒れたあとその場で 16 f ごとに 11 個。場面 10 の走る物は 8 f ごとに 12 個、物から横 80〜335・下 −32〜95 px
 { const T = VS.kit.l2t, run = (id, name) => { const w = play(id, { enter: false }), x = w.m.x + 5, y = w.m.y, at = [], P = S.PXM; w.ghost = 1; frame(w, {}); w.blasts.length = 0; S.blastAdd(w, name, x, y); for (let f = 0; f < 200; f++) for (let k = 0; k < 4; k++) { w.m.ev = []; GM.tick(w, {}); for (const e of w.m.ev) if (e[0] === 'boom') at.push([f, (e[1] - x) / P, (e[2] - y) / P]); } return at; };
