@@ -56,7 +56,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 
 <!-- LIST -->
 
-### ヴァルケン（SFC）の解析（`docs/handoff/`、71 本）
+### ヴァルケン（SFC）の解析（`docs/handoff/`、72 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -131,6 +131,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/valken-code-analysis-83.md` | ヴァルケン 解析 83：残りの 5 行を「両方」に（場面 10 の 60、場面 11 の 00、場面 16 の 70・72・7A・78、場面 17 の最後の敵） |
 | `handoff/valken-code-analysis-84.md` | ヴァルケン 解析 84：浅かった所を両方で深める（V16・V19・V24・V26・V28・V50・V69・V71） |
 | `handoff/valken-code-analysis-85.md` | ヴァルケン 解析 85：実装スレッドの問い（V46 場面 7 の樽、V28 副番号 8） |
+| `handoff/valken-code-analysis-86.md` | ヴァルケンのプログラム解析 86：一時停止と、小さい地図（2026-12-24） |
 
 ### レイノス（MD）の解析（`docs/handoff/`、36 本）
 
