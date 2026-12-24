@@ -813,12 +813,12 @@ const VS = (function () {
   //  突進の間（$82:DA2D）は入力が 0 で、突進は進行の係が動かす（下の dashT）
   //  back・away：体当たりが当たったあと、自機から away px 離れるまで（長くて back f）ローラーで後ろへ下がる【案】（原作は当たった f に 2 px/f で戻り、次の f に跳ぶ。検証 466.1。無い力を足さずに離れるための操縦）
   const S14 = { mid: [120, 392], to: [64, 192, 128], near: 32, drop: 112, up: 26, back: 90, away: 64 };
-  function acePilot(s, m, e) { if (e.dashT > 0) return { mx: m.x > e.x ? 1 : -1, dash: true, jump: false };
+  const acePilot = (w, e, em, dt) => A.heldPerFrame(e, dt, FPS, () => { const s = w.st, m = w.m; if (e.dashT > 0) return { mx: m.x > e.x ? 1 : -1, dash: true, jump: false };
     if (e.back > 0 && Math.abs(m.x - e.x) < S14.away * PX) { e.back--; return { mx: m.x > e.x ? -1 : 1, dash: true, jump: false }; } e.back = 0;
     const pw = s.mx(m.x), es = s.mx(e.x) - s.camL, ps = pw - s.camL, dy = s.my(m.y) - s.my(e.y);
     const to = pw < S14.mid[0] || pw >= S14.mid[1] ? S14.to[2] : m.facing < 0 ? S14.to[0] : S14.to[1];
-    const em = e.w && e.w.m, up = dy + S14.up < 0;   // up：原作が上を押す（自機が上）
-    const pad = { mx: to < es ? -1 : 1, jump: em && A.inAir(em) ? up : dy >= S14.drop || Math.abs(ps - es) < S14.near || (s.f & 255) === 0 }; return em ? A.flyPad(em, pad) : pad; }
+    const up = dy + S14.up < 0;   // up：原作が上を押す（自機が上）
+    const pad = { mx: to < es ? -1 : 1, jump: A.inAir(em) ? up : dy >= S14.drop || Math.abs(ps - es) < S14.near || (s.f & 255) === 0 }; return A.flyPad(em, pad); });
   // 場面 14 の部品 2 個の砲（処理 $82:DAD7・$82:E955・$84:9F35。検証 134.2・試作 343。プ＋実）：数え b.n は毎 f 進み、印 $7A（突進を 1 回終えたあと）が立っていて every に届いたら 1 発撃って 0 に戻す。
   //  部品の耐久が low 未満になると every は半分。撃つ向きは砲の向き b.a8（始め 0 ＝ 上）で、自機の向き（32 方向）へ毎 f 2/256 周回る。時計の away のビットが 0 の間（128 f のうち 32 f）は、目標が自機と反対の向きになる
   //   （32 方向の番号に ＋16 ＝ 180°。実 1335/1398 f）。自機が遠い間は回らない（VM.aim8）。弾は部品から r 先に、速さ v（どちらも $82:E7D3 の X）・傷 dmg。
@@ -880,7 +880,7 @@ const VS = (function () {
   SCN[14] = { walkOut: 1,   // 相手を倒したあと、自分で歩いて出る（上の decided）
    
     input(s, w, inp) { const m = w.m; if (!rising(s, m)) return inp; return autoFly(m, risePad(s, m)); },
-    start(s, w) { const m = w.m; const x = s.X(ACE14.x); s.drones = []; s.ace = { type: 'suit', pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, fell: ['v8', 'v4'], kc: 1, pset: ACE14.pset, vart: ACE14.vart, land: { ...A.VLAND, hold: 12 } /* 検証 359.1（実） */, x, y: A.groundAt(x, m.y), hp: ACE14.hp, hp0: ACE14.hp, age: 0, pilot: (w2, e) => acePilot(s, w2.m, e), onFell: (w2, e) => { s.wreck = aceBody(w2, e); } };
+    start(s, w) { const m = w.m; const x = s.X(ACE14.x); s.drones = []; s.ace = { type: 'suit', pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, fell: ['v8', 'v4'], kc: 1, pset: ACE14.pset, vart: ACE14.vart, land: { ...A.VLAND, hold: 12 } /* 検証 359.1（実） */, x, y: A.groundAt(x, m.y), hp: ACE14.hp, hp0: ACE14.hp, age: 0, pilot: acePilot, onFell: (w2, e) => { s.wreck = aceBody(w2, e); } };
       s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { pts: 400 /* $83:C79A */, fell: null, gives: ['H'], rammed: 'v53', x, y: m.y, ly: 1, a8: 0, pic: 'v14part', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5);
       w.deco = MEN14.at.map(q => mk('v14man', 1, [-4, 8, -16, 16], { vart: 'v14man0', face: 1 /* 走り出すまでは描いたまま（右） */, x: s.X(q[0]), y: s.Y(q[1]), late: q[2] || 0, ly: 1, col: '#5a7a7a' })); },
     tick(s, w) { const m = w.m, e = s.ace; men14(w, s);
@@ -889,8 +889,8 @@ const VS = (function () {
         if (e.dashT > 0 && 128 - e.dashT >= DUST14.from) A.trail(w, DUST14, s.f, e.x - side * 3 * PX, y, { face: side });
         // 武器（解析 40）：$84:C86A。印 $7A が立っていて（突進を 1 回終えたあと）、自機との縦の差が 32 px より小さいとき、間合いの表 $83:C78A（80・12・12・12・12・32 のくり返し）で、前へ横 3 px／f の弾。出る所は前 48 px・上 13 px。
         // 突進（$82:DA2D、$84:C9C3〜CA27。解析 34）：自機の横へ寄りつづける（原作は 0.125 px／f² の加速）。長くて 128 フレーム。当たると 32 の傷と、はじき飛ばし（自機 4 px／f）。突進が終わると印（$7E007A）が立ち、部品 2 個が撃ちはじめる（gun14）。突進に入る条件（$84:C933。解析 38）：ふつうの状態で 104 フレーム（0x68）たつと突進。耐久力が 1833（0x729）より少ないと、120 フレームごとに前に 5 つ縦に並べて物を出す（$84:C8C1、ひな形 $83:C806。中身は下の解析 75 のとおり）
-        //  突進に入れるのは地上の段だけで、数えるのは着地してからの f（着地で止まる 12 f も入る。検証 366.1。プ＋実）
-        if (!(e.dashT > 0) && !(e.hold > 0) && e.w && !A.inAir(e.w.m) && A.landF(e) >= DASH14) { e.dashT = 128; s.flag7a = 0; A.seOut(m, '06'); }   // 突進に入ると印 $7A は 0 に戻る（$84:C94C。プ）
+        //  突進に入れるのは地上の段だけ（跳び始めたら、足が離れる前の溜めの間も入らない。原作は B を押した f に宙の段へ移る）で、数えるのは着地してからの f（着地で止まる 12 f も入る。検証 366.1。プ＋実）
+        if (!(e.dashT > 0) && !(e.hold > 0) && e.w && !A.inAir(e.w.m) && !e.w.m.jump && A.landF(e) >= DASH14) { e.dashT = 128; s.flag7a = 0; A.seOut(m, '06'); }   // 突進に入ると印 $7A は 0 に戻る（$84:C94C。プ）
         // 耐久 1833 未満：120 フレームごとに 5 つの物（ひな形 $83:C806：耐久力 72）を出す（$84:C8C1）。値と動きは下の DRON14。
         if (e.hp < 1833 && (e.wall = (e.wall || 0) + 1) % DRON14.every === 0) { A.seOut(m, '1b'); /* $84:C92F。プ */ for (let k = 0; k < DRON14.n && s.drones.length < DRON14.room; k++) { const d = mk('v14dron', 72, [8, 8], { pic: 'v14dron', fr: side > 0 ? 2 : 6, pts: 80 /* $83:C806 */, x: e.x, y, ly: 1, col: '#c0a03a', vxp: 0, vyp: 0, tx: s.mx(e.x) + side * DRON14.at[0], ty: s.my(y) + DRON14.at[1] + DRON14.at[2] * k, ph: 'line', t: 0 }); s.drones.push(d); w.enemies.push(d); } }
         const body = [e.x - 16 * PX, y - 16 * PX, e.x + 16 * PX, y + 16 * PX]; let endDash = 0; if (e.dashT > 0 && --e.dashT === 0) endDash = 1;
