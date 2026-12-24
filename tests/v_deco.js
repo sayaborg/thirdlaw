@@ -81,3 +81,6 @@ for (const [id, want] of [['v:0', 1], ['v:1', 1], ['v:7', 1], ['v:12', 1], ['l:3
   const a = run('v:13', 900, { mx: 1 }), b = run('v:1', 900, {}), c = run('v:14', 900, {}), roll = run('v:13', 120, { mx: 1, dash: true }), walk = run('v:13', 120, { mx: 1 });
   say(a.弾 > 10 && a.光 >= a.弾 && a.光 <= a.弾 * 1.1, '敵の銃の光：場面 13 で弾 ' + a.弾 + '・光 ' + a.光);
   say(b.弾 > 5 && b.光 < b.弾, 'ステージ2：弾 ' + b.弾 + '（追う弾を入れる）・光 ' + b.光); say(c.薬莢 > 0, '場面 14 の相手の薬莢 ' + c.薬莢); say(roll.煙 >= 10 && roll.煙 <= 30 && !walk.煙, '足もとの煙：車輪で走る 120 f に ' + roll.煙 + ' 個、歩く 120 f に ' + walk.煙 + ' 個'); }
+// 場面 0 の突入の爆発（$84:D886・$82:9D7C。試作 636）：数え 136〜312 の 8 f ごと 23 個。1 つ 64 f 続き、地図に対して後ろへ 2 px／f で流れる
+{ const w = play('v:0'), seen = new Map(); w.ghost = 1; for (let f = 0; w.enter && w.enter.ride && f < 600; f++) { frame(w, {}); for (const o of w.loose) if (o.pic === 'vcrash') { if (!seen.has(o)) seen.set(o, { t: w.enter.ride.t, x: o.x, n: 0 }); const q = seen.get(o); q.n++; q.v = (o.x - q.x) / PX / Math.max(1, q.n - 1); } }
+  const D = [...seen.values()], T = D.map(q => Math.round(q.t)); say(D.length === 23 && Math.abs(T[0] - 136) <= 1 && Math.abs(T[22] - 312) <= 1 && D.every(q => Math.abs(q.n - 64) <= 1 && Math.abs(q.v + 2) < 0.1), '場面 0 の突入の爆発：' + D.length + ' 個、数え ' + T[0] + '〜' + T[T.length - 1] + '、' + D[0].n + ' f、' + D[0].v.toFixed(2) + ' px／f'); }

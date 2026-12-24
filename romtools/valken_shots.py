@@ -71,6 +71,8 @@ SMOKE = (0x24A8, 0x64A8, 0x24AA, 0x64AA, 0x24AC, 0x64AC); FIRE = (0x24C0, 0x24C4
 CLOUD = (0x34C0, 0x34C4, 0x34C0, 0x34C4, 0x34C0, 0x34C8, 0x34C4, 0x34C0, 0x34C4, 0x34C0, 0x34C8, 0x34C4, 0x34C8, 0x34CC, 0x34C8, 0x34CC)   # ミサイル L3 の雲の 8 つの炎（$82:9A6E、コマの表 $83:8A38、1 コマ 2 f）
 #  爆発 1 つ（$82:9D80。32×32 px、1 コマ 4 f × 9。検証 391.1）
 BOOM = (0x34C0, 0x34C4, 0x34C0, 0x34C8, 0x34C4, 0x34C8, 0x34CC, 0x34C8, 0x34CC)
+#  艦の突入（場面 0 の始まり）の間、艦の先から後ろへ流れる爆発（$84:D886 → $82:9D7C。コマの表 $83:8A70、1 コマ 4 f × 16）
+CRASH = (0x34C0, 0x34C4, 0x34C8, 0x34C4, *(0x34C0, 0x34C4, 0x34C8, 0x34CC) * 3)
 def arm(e, k, lv):
     """ステージ5 の始めで武器 k（0 VULCAN〜4 NAPALM）をレベル lv で持つ。返す値：1 f 進める step。"""
     put = lambda a, v: [e.data.memory.assign(0x7E0000 + a + i, '|u1', v >> 8 * i & 255) for i in (0, 1)]
@@ -394,7 +396,7 @@ def own(e):
         print('LASER', lv, beam(arm(e, 1, lv), e, lv))
     step = arm(e, 2, 1); [step(['Y'] if i < 4 else []) for i in range(12)]; P = parse2(e.save()); rom = open(ROM['v'], 'rb').read(); T = struct.unpack_from('<16H', rom, 0x1859D)
     strip('vmis_dir', [one(P, T[(8 - i) % 16]) for i in range(16)]); strip('vmistail', [one(P, v) for v in SMOKE for _ in range(2)])
-    strip('vcloud', [one(P, v, 4) for v in CLOUD for _ in range(2)]); strip('vboom', [one(P, v, 4) for v in BOOM for _ in range(4)])
+    strip('vcloud', [one(P, v, 4) for v in CLOUD for _ in range(2)]); strip('vboom', [one(P, v, 4) for v in BOOM for _ in range(4)]); strip('vcrash', [one(P, v, 4) for v in CRASH])
     #  弾が当たった所（$84:9DC4 → $82:9DF0：1 コマ 2 f）：小さい爆発（コマの表 $83:8AAE）と、小さい光（$83:8AC0）。検証 521.1
     strip('vhit', [one(P, v) for v in (0x3488, 0x3488, 0x348C, 0xB48C, 0x748C, 0x348A, 0xB48A, 0x748A) for _ in range(2)]); strip('vglint', [one(P, v) for v in (0x2488, 0x2488, 0x24A2, 0xA4A2, 0xA4AC) for _ in range(2)])
     #  打ち上がる光の弾が体に当たった所の火花（$82:B7B1、コマの表 $83:8A9A。試作 599）
