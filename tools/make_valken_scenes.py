@@ -200,10 +200,10 @@ def l2spawns(i, c, d=None):
 L2LIM0 = [[0, 5120, 2560, 3072], [0, 3072, 1408, 3072], [0, 512, 0, 512], [0, 15616, 0, 512], [3584, 10240, 1024, 1536], [512, 5632, 1024, 1536], [0, 522752, 0, 1536]]
 # 任務 5：終点の敵（解析 15）。右の端で敵がいなくなると、会話のあと種類 11（$060A1CA8、耐久力 10000）が出て、倒すと終わる。出る場所は別の区間（横 2240〜2560）だが、試作では右の端に出す【仮】
 # 遠くの景色（romtools/leynos2_far.py。絵は tools/add_leynos2_maps.py が far_l2_m<N> として入れる）：far＝地形の奥、front＝物より手前（任務 3 の柱）。
-#  中身は上の VFAR と同じ形。eye は軸の点（画面の幅・高さに対する割合）。足す px は地図の左上の原作の座標 × 割合、軸は原作の画面 320×224 の横 160・縦 160
+#  中身は上の VFAR と同じ形。eye は、軸が自機を画面に置く点であることの印（検証 548.2）。足す px は地図の左上の原作の座標 × 割合
 L2FARS = json.load(open(os.path.join(root, 'assets/original/romdata/leynos2/far.json')))
 def L2FAR(i, c):
-    q = L2FARS[str(i + 1)]; row = {'main': {'pic': 'l2_' + q['pic'], 'bands': [[0, q['rate'][0], q['rate'][0] * (c['X0'] + 1024), q['rate'][1], q['rate'][1] * (c['Y0'] + 1024)]], 'eye': [160 / 320, 160 / 224]}}
+    q = L2FARS[str(i + 1)]; row = {'main': {'pic': 'l2_' + q['pic'], 'bands': [[0, q['rate'][0], q['rate'][0] * (c['X0'] + 1024), q['rate'][1], q['rate'][1] * (c['Y0'] + 1024)]], 'eye': 1}}
     return {'front': row} if q['front'] else {'far': row, 'sky': 'space' if i >= 4 else 'dusk'}   # sky は絵が無い時（仮の絵）の空
 # 地図の点滅する灯り（romtools/leynos2_lamps.py）：{ 地図の絵の名前（区域は後ろに z<k>）: [{ cyc, at }] }。切り出しは地図の絵（tools/add_leynos2_maps.py）と同じ式
 L2LAMP, L2PICLAMP = (json.load(open(os.path.join(l2d, n + '.json'))) for n in ('lamps', 'piclamps'))   # 地図の灯りと、物の絵の灯り（tools/add_leynos2_art.py）

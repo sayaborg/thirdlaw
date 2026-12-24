@@ -35,7 +35,7 @@ const S3 = (function () {
     CV.view(s, 256, 224); if (sc !== 'out') CV.hold(s, 1, ROOM.lockX); view(w);
     return s;
   }
-  const view = w => cam(w, Infinity);   // 画面を今の自機の所へすぐ合わせる
+  const view = w => cam(w, 0);   // 面の始めの画面
   const make = A.mkOf('v'), mk = (type, hp, box, o) => make(type, hp, box, { cd: 0, ...o });   // 物を作る（sim.js の mkOf）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);   // id：原作の会話の番地
   // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに出す（頁の時間は会話の係 src/talk.js）。原作の文がある版だけ

@@ -130,7 +130,7 @@ const S1B = (function () {
   function step(w, dt) { const s = w.st; T.step(s, dt); cam(w, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => { s.mapStep(w); tick(w); }); }
   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const hud = w => { const s = w.st; return { msg: T.shown(s), pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
-  const api = { init, view: w => cam(w, Infinity), step, input, hud, X, Y, SAUCER, END };
+  const api = { init, view: w => cam(w, 0), step, input, hud, X, Y, SAUCER, END };
   if (node) module.exports = api;
   return api;
 })();
