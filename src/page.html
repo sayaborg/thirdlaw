@@ -262,7 +262,7 @@ const ART = /*ART*/;
     $('mBrief').textContent = TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）
     $('mNote').textContent = missionMsg || 'ミッションを選んで出撃してください'; $('mTally').textContent = tallyMsg; }
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });
-  let menuOn = true;
+  let menuOn = true; $('menu').addEventListener('pointerdown', () => { if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); });
   function openMenu(q) { if (q) menuSel = q; menuOn = true; noKeys(); $('menu').style.display = ''; menuDraw(); }
   // 一時停止（原作の START。P キーと画面のボタン）：世界を止め、文字 PAUSE を BLINK f おきに出し、ヴァルケンは小さい地図も出す（中身は GM.chartOf。止まっている間は変わらないので、止めた時に 1 度だけ作る）。作品ごとの違いは表 REST：
   //  se 止めた時と動かした時の音（ヴァルケン $80:9AA6・9BF0。レイノスは鳴らない。実）、to 止まっている間の曲の大きさ（倍）と fade そこまでの f（実：ヴァルケンは 80 f で消え、レイノスはすぐ消え、レイノス2 は半分ほどで鳴り続ける）。原作のレイノス・レイノス2 は、ここで武器や設定も替えられる（試作は、ふだんの画面とミッション選択で替える）【案】
@@ -918,8 +918,8 @@ const ART = /*ART*/;
   let bgmEl = null, bgmKey = null, bgmBy = null /* 曲を頼んだ物（GM.songReq） */, bgmCtx = null, bgmSrc = null, bgmGain = null; const bgmBuf = {};
   function bgmStop() { if (bgmEl) { bgmEl.pause(); bgmEl = null; } if (bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc = null; } }
   function bgmTick() { if (typeof BGMLIST === 'undefined' || !BGMLIST || typeof Audio === 'undefined') return;
-    const { key, by } = GM.songReq(stage, w);   // 今鳴らす曲は面の表と面の状態から
-    { const v = 0.6 * GM.loud(w) * hush; if (bgmEl) bgmEl.volume = v; if (bgmGain) bgmGain.gain.value = v; }
+    const { key, by } = menuOn ? GM.prepSong(menuSel.game) : GM.songReq(stage, w), v = 0.6 * (menuOn ? 1 : GM.loud(w) * hush);   // 今鳴らす曲は、ミッション選択の間は選んでいる作品の表、ほかは面の表と面の状態から
+    if (bgmEl) bgmEl.volume = v; if (bgmGain) bgmGain.gain.value = v;
     if (key === bgmKey && (!by || by === bgmBy)) return; bgmKey = key; bgmBy = by; bgmStop(); if (!key || !BGMLIST.includes(key)) return;
     const lp = typeof BGMLOOP !== 'undefined' && BGMLOOP && BGMLOOP[key], AC = window.AudioContext || window.webkitAudioContext;
     if (lp && AC) {   // くり返しの切れ目が分かっている曲は、Web Audio で切れ目どおりに繰り返す（解析 60）
@@ -927,7 +927,7 @@ const ART = /*ART*/;
       const go = buf => { if (bgmKey !== key || bgmBy !== by) return; const s = bgmCtx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = lp[0]; s.loopEnd = Math.min(lp[1], buf.duration); s.connect(bgmGain); s.start(); bgmSrc = s; };
       if (bgmBuf[key]) go(bgmBuf[key]); else fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { bgmBuf[key] = buf; go(buf); }).catch(() => { bgmKey = null; });
       return; }
-    bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = true; bgmEl.volume = 0.6 * GM.loud(w) * hush; bgmEl.play().catch(() => { bgmKey = null; }); }
+    bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = true; bgmEl.volume = v; bgmEl.play().catch(() => { bgmKey = null; }); }
   // 効果音：原作の音を、音楽を止めた状態で 1 つずつ録った物（romtools/valken_se.py・leynos_se.py・leynos2_se.py → se_cut.py）。ファイルの名前は「作品_se＋原作の音の番号」。
   //  武器と爆発の音の番号は、武器の表の欄 se と爆発の行の欄 se が持ち、出来事が番号を運ぶ（検証 401.6 の案。敵・味方・仕掛けの弾は、出す所の欄 se（sim.js の shotOut））。下の表は、武器によらない出来事の番号：
   //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、lock 照準の固定の切りかえ、reload 弾倉の入れ替えの始め、guard 盾を構えた、pickup 箱を取った、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）。
@@ -964,6 +964,7 @@ const ART = /*ART*/;
     if (!last) last = t;
     const dtR = Math.min(0.05, (t - last) / 1000); last = t;
     humTick();
+    if (menuOn && bgmCtx && !filmDone) bgmTick();   // 音の口は、始めに押した時に開く（ブラウザの決まり）
     if (!menuOn && !filmDone) { const R = REST[w.game] || REST.l, k = R.fade ? dtR * 60 / R.fade * (1 - R.to) : 1; hush = rest ? Math.max(R.to, hush - k) : Math.min(1, hush + k); bgmTick(); if (rest) rest.t += dtR * 60; }
     if (!menuOn && !filmDone && !rest) {
       acc += dtR * (slow ? 0.25 : 1) * GM.pace(w); let n = 0;
