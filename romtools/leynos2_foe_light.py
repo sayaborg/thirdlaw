@@ -1,5 +1,6 @@
 """レイノス2：敵の弾の記録ごとに、弾の出た f に銃口の光（絵 70EA0・70F20）が描かれるかを数える（試作 540。実）。
   python3 romtools/leynos2_foe_light.py 状態の名前 … -> 記録の番号・弾の数・光った数・光の色・続いた f
+状態の名前に ＋右・＋左（例 l2_begin_m6+RIGHT）を付けると、その向きを押し、40 f ごとに B（跳ぶ）も押して進みながら 900 f 数える。
 画面の中の置き場は任務の画面の送りで変わるので、弾の所と光の所の差のうち一番多い物を、その状態の置き場のずれとする。自機の耐久は満たんに保つ"""
 import sys, os, gzip, glob; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE]
 from collections import defaultdict, Counter
@@ -10,10 +11,10 @@ from leynos2_vdp1 import parse, cmds
 ld = lambda n: gzip.open(glob.glob(os.path.join(HERE, '../assets/original/romdata/states/leynos2/**/%s.st.gz' % n), recursive=True)[0]).read()
 OT, REC, MOVE = 0x06018824, 0x060390EC, {0x06035374, 0x06035380}   # 物の表、弾の記録、敵の弾の動きの処理
 def watch(st, N=400):
-    e = Sat(); e.run(2); e.load(ld(st)); e.run(1); L = lambda p: e.peek16(p) << 16 | e.peek16(p + 2); s16 = lambda v: v - 65536 if v >= 32768 else v
+    st, _, key = st.partition('+'); N = 900 if key else N; e = Sat(); e.run(2); e.load(ld(st)); e.run(1); L = lambda p: e.peek16(p) << 16 | e.peek16(p + 2); s16 = lambda v: v - 65536 if v >= 32768 else v
     prev = {n: L(OT + 120 * n + 4) for n in range(113, 300)}; Q = []; F = []
     for f in range(N):
-        e.poke8(0x060189A8, 2); e.poke8(0x060189A9, 0xBC); e.step([]); z = e.peek16(0x06018A14) / 256
+        e.poke8(0x060189A8, 2); e.poke8(0x060189A9, 0xBC); e.step([key] + ['B'] * (f % 40 < 25) if key else []); z = e.peek16(0x06018A14) / 256
         for n in range(113, 300):
             p = OT + 120 * n; w = L(p + 4)
             if w in MOVE and prev[n] not in MOVE: Q.append((f, (L(p) - REC) // 20, *((s16(e.peek16(p + k)) / 16 - 1024) * z for k in (0x20, 0x22))))
