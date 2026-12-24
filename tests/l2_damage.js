@@ -22,13 +22,13 @@ console.log('歩く機体の弾（式の値 近 24・中 21・遠 4。原作は�
     for (let i = 0; i < 240 * 2; i++) { S.step(w, { fire: i < 2, aimX: en.x, aimY: fr.muz[1] }, dt); } hit = (1000 - en.hp) / S.MG.dmg || null;   // 爆発は続く（〔試作 344〕前は一度に入れていたので、当たった拍だけを見ていた）
     console.log('レイノス ' + nm + '：1 発で的が減った量（威力の単位）' + (hit == null ? '当たらず' : hit.toFixed(1))); } }
 // 4. レイノスの BURST（レイノス 解析 32。プ）：撃った向きに 6 px／f → 下へ 0.5 px／f（48 f）と斜め上へ（±2, −2）px／f をくり返し、10 秒で消える。4 フレームごとに重なった敵 1 つへ威力 1
-{ S.setWorld(S.G0, 'l2'); S.setEnemies([]); const w = S.newWorld(), m = w.m; m.wv = S.leynosArms(); m.wv.slots = [14]; m.wv.cur = 0;
+{ S.setWorld(S.G0, 'l2'); S.setEnemies([]); const w = S.newWorld(), m = w.m; m.wv = S.leynosArms([14]);
   for (let i = 0; i < 240; i++) S.step(w, { aimX: m.x + 30, aimY: m.y }, dt);
   for (let i = 0; i < 120; i++) S.step(w, { aimX: m.x + 30, aimY: m.y + 30 }, dt);   // 斜め上（45°）へ向けてから撃つ（水平に撃つと、下がって床に当たり 0.3 秒ほどで消える。原作も同じ）
   S.step(w, { fire: true, aimX: m.x + 30, aimY: m.y + 30 }, dt); const b = w.shots.find(q => q.path === 'bu'); const tr = []; let n = 0, alive = 0;
   for (let i = 0; i < 240 * 11 && b; i++) { S.step(w, { aimX: m.x + 30, aimY: m.y + 30 }, dt); if (w.shots.includes(b)) alive = i; if (i % 60 === 0 && i < 240 * 2) tr.push(Math.round(b.vx / (60 * S.LY_PX) * 10) / 10 + ',' + Math.round(b.vy / (60 * S.LY_PX) * 10) / 10); }
   console.log('レイノス BURST：斜め上へ撃って 1/4 秒ごとの速さ（px／f、上が＋。2 秒まで）' + tr.join(' ') + '、消えるまで ' + (alive / 240).toFixed(1) + ' 秒（地形に当たると早く消える）');
-  const w2 = S.newWorld(), m2 = w2.m; m2.wv = S.leynosArms(); m2.wv.slots = [14]; m2.wv.cur = 0; for (let i = 0; i < 240; i++) S.step(w2, { aimX: m2.x + 30, aimY: m2.y }, dt);
+  const w2 = S.newWorld(), m2 = w2.m; m2.wv = S.leynosArms([14]); for (let i = 0; i < 240; i++) S.step(w2, { aimX: m2.x + 30, aimY: m2.y }, dt);
   for (let i = 0; i < 120; i++) S.step(w2, { aimX: m2.x + 30, aimY: m2.y + 30 }, dt);
   const fr = S.frame(m2), en = { type: 'tgt', x: fr.muz[0], y: fr.muz[1], hp: 1000, hb: S.pxBoxes([40, 40], 1) }; w2.enemies = [en]; S.step(w2, { fire: true, aimX: m2.x + 30, aimY: m2.y + 30 }, dt); const t = [];
   for (let i = 0; i < 240; i++) { const h0 = en.hp; S.step(w2, { aimX: m2.x + 30, aimY: m2.y + 30 }, dt); if (en.hp < h0) t.push(i / 4); }
