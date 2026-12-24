@@ -20,7 +20,7 @@ const S1B = (function () {
   //  砲台の決まり（検証 149・150）：
   //   ・数えは c 1 つ（＋12）。出た時は目標の横 ÷ 4（16／48）。毎 f、c が cyc（＋2E ＝ 240）以上なら 1 発撃って c ＝ 0、そのあと c を 1 足す（$84:9F35・$82:9FBB）。1 基が 240 f に 1 発、2 基は 32 f ずれる。
   //   ・始めの目標の縦は画面の y0（128）。
-  //   ・砲の向き a8（256 で 1 周、右 64・下 128。始め $80）を毎 f 1/256 周ずつ自機の向き（32 方向）へ回す（$82:9FD9 → E8AA。A.turn8）。弾は向き a8 へ、砲の中心から半径 r＋16（r は砲身の引き：始め 56、撃つと 23 縮み（0 まで）、毎 f 1 ずつ 56 へ戻る）、速さ 2.5 px/f、傷 14。
+  //   ・砲の向き a8（256 で 1 周、右 64・下 128。始め $80）を毎 f 1/256 周ずつ自機の向き（32 方向）へ回す（$82:9FD9 → E8AA。A.turn8）。弾は向き a8 へ、砲の中心から半径 out＋16（out は砲身の引き：始め 56、撃つと 23 縮み（0 まで）、毎 f 1 ずつ 56 へ戻る）、速さ 2.5 px/f、傷 14。
   //   ・壊れて上へ去り、画面の縦 back（−32）より上へ出たら、wait[0]＋(乱数 & wait[1]) f 待って耐久 72 で戻ってくる（目標の縦は画面の y0。$82:A0E2・$82:A00F）。本体がいる間は何度でも。
   //    乱数の桁上がり（検証 150.2：範囲は ＋1 まで）はほかの所と同じく入れていない【推定】。$01FE の間は待つ決まりは入れていない：$01FE は「面を終える数え」（検証 284。プ＋実）で、試作は面の終わりを進行の係（クリア）で扱う。
   //    原作は本体が尽きても数えが立つまで（実で 540 f あまり）砲台の待ちが続き、戻ってから上へ去る（画面の外に残る）。試作は本体が無くなるとすぐ消す。見た目に出ない差なので今のまま【案】
@@ -29,6 +29,8 @@ const S1B = (function () {
   // 付属物（処理 $82:AB87、ひな形 $83:993A。検証 347.3。プ＋実。試作 371）：本体の下に重なる部分。縦は本体の 32〜64 px 下を 256 f で往復する（全体の時計の 4 f ごとに 1 px）。受けた傷は本体へ渡す（sim.js の欄 pass。設計の見直し 71）。
   //  本体の耐久が 1 回尽きると外れる：上へ v px/f で出て重さ g px/f² で落ち、下がりながら箱の下の端（low）が地形に触れたら爆発して消える。速さと重さは空の時間の速さ κ（sim.js の airK。決定 A）を掛ける
   const BODY = [-48, 96, -64, 96], POD = { box: [-32, 64, -32, 80], mid: 64, v: 2, g: 0x0CAA / 65536, low: 48 };
+  // 本体を吊るワイヤー 2 本（$82:AA09。欄の形は page.html の wiresPut）と、本体から下へ出る煙（表 $83:99E0 の 3 行。時計 128 f のうち 32 f ずつ順に、8 f に 1 つ）
+  const WIRES = [[-40, 64, 0.4375], [40, 64, -0.4375]], SMOKE = [[7, -40, 0, -0.25, -1.125], [71, 0, 0, 0, -1.5], [39, 40, -30, 0.25, -1.125]].map(([n, x, y, vx, vy]) => ({ pic: 'vlaunch', r: 8, every: 128, on: [n, n + 8, n + 16, n + 24], x, y, vx, vy, life: 40, run: 0.5 }));
   const TOP = 77;                                // 昇りきる高さ
   // 出る時：配置表の種類 16 の点が、画面のまわりの帯に入った時（FL.band。ほかの場面の物と同じ決まり。実：romtools/scratch/verify/vs1bossin.py）
   const AT = (([, x, y]) => ({ x, y }))(ST.objs.find(o => o[0] === 0x16));
@@ -58,30 +60,31 @@ const S1B = (function () {
   const HOLD = 5376;
   function spawn(w) { A.clearField(w, 1);   // $84:A42D
     w.st.song = { no: '0A' };   // （$82:E349。検証 401.4。プ＋実）
-    const s = w.st, b = { ext: 1, type: 'boss1', ...A.vKind(0x16), ...A.hpOf('v', 1000), hb: A.pxBoxes(BODY, PX), x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
+    const s = w.st, b = { ext: 1, type: 'boss1', ...A.vKind(0x16), ...A.hpOf('v', 1000), hb: A.pxBoxes(BODY, PX), x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', wire: 'v1wire', wires: WIRES, t: 0, vx: 0, vy: 0 };
     s.boss = b; s.pod = { ext: 1, type: 'boss1pod', pass: b, hp: 1, hp0: 1, hb: A.pxBoxes(POD.box, PX), x: b.x, y: b.y - POD.mid * PX, fr: 1, art: 's1boss', vx: 0, vy: 0 }; w.enemies.push(s.pod, b);   // 本体が手前
-    for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', ...A.vKind(0x0A), ...A.hpOf('v', Q.hp), after: { go: (w2, e) => { e.fall = 1; e.hard = 1; } } /* 壊れたあとは上へ去り（撃たない）、待って戻る */, hb: A.pxBoxes([8, 16], PX), x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, r: Q.r[0], sx: gx, sy: Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
+    for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', ...A.vKind(0x0A), ...A.hpOf('v', Q.hp), after: { go: (w2, e) => { e.fall = 1; e.hard = e.hide = 1; e.tail = 'gunup'; } } /* 壊れたあとは上へ去り（撃たない）、待って戻る */, hb: A.pxBoxes([-24, 48, -24, 48], PX) /* $83:9301 */, x: b.x + side * 64 * PX, y: b.y, pic: 'v1gun', bar: 'barrel', wire: 'v1wire', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, out: Q.r[0], gx, sx: gx, sy: Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
     s.on = true; CV.hold(s, 0, s.camL); say(s, '（通信）敵艦の艦首に大きな反応', 3, '8A59');
   }
   function guns(w) { const s = w.st, L = s.camL, U = s.camT, Q = GUN, gone = !s.boss, m = w.m;
     for (const g of s.guns) { const x = mxOf(g.x), y = myOf(g.y);
       if (g.fall) {
-        if (g.fall === 2) { if (gone) g.out = 1; else if (--g.c < 0) { g.fall = 0; g.hard = 0; g.sy = Q.y0; } continue; }   // 画面の上の外で待ち、戻ってくる（$82:A00F）
+        if (g.fall === 2) { if (gone) g.left = 1; else if (--g.c < 0) { g.fall = g.hard = g.hide = 0; g.tail = null; g.sy = Q.y0; } continue; }   // 画面の上の外で待ち、戻ってくる（$82:A00F）
         g.sy = Q.fall; g.vxp = VM.seekAxis(g.vxp, L + g.sx - x); g.vyp = VM.seekAxis(g.vyp, U + g.sy - y);
         if (!gone && y - U < Q.back) { g.fall = 2; g.c = Q.wait[0] + (A.dice(s, 256) & Q.wait[1]); g.vxp = g.vyp = 0; }   // $82:A0E2
       } else {
         if (gone) g.sy -= Q.up;
         else {
           g.a8 = A.aim8(g.a8, (m.x - g.x) / PX, (m.y - g.y) / PX, Q.turn);   // 砲の向き（0 が上・64 が右）を自機の向き（32 方向）へ
-          if (g.c >= Q.cyc) { g.c = 0; A.vGunAt(w, g.x, g.y, g.a8, g.r + Q.r[2], Q.v, Q.dmg, { art: 'shotShell', se: '4e' }); g.r = Math.max(0, g.r - Q.r[1]); }
+          if (g.c >= Q.cyc) { g.c = 0; A.vGunAt(w, g.x, g.y, g.a8, g.out + Q.r[2], Q.v, Q.dmg, { art: 'shotShell', se: '4e' }); g.out = Math.max(0, g.out - Q.r[1]); }
           else if ((g.c & Q.pick) === 0) g.sy = Q.y[0] + (A.dice(s, 256) & Q.y[1]);
-          g.r = Math.min(Q.r[0], g.r + 1); g.c++;
+          g.out = Math.min(Q.r[0], g.out + 1); g.c++;
         }
         VM.tow2(g, x, y, L + g.sx, U + g.sy, VM.TOW['932A']); if (U >= Q.floor[1]) g.vyp = -A.offFloor(-g.vyp, X(x + g.vxp), Y(y + g.vyp + Q.floor[0]));
       }
       g.x = X(x + g.vxp); g.y = Y(y + g.vyp);
-      const bx = x - L, by = y - U; if (gone && VM.outBox(VM.BOX9660, bx, by)) g.out = 1; }
-    if (s.guns.some(g => g.out)) { w.enemies = w.enemies.filter(e => !(e.type === 'gun1' && e.out)); s.guns = s.guns.filter(g => !g.out); } }
+      const bx = x - L, by = y - U; g.wires = [[0, 0, -8 * A.clamp(bx - g.gx, -255, 255) / A.clamp(by + 32, 1, 255)]];   // 吊る所 gx の方へ傾く（上の端で、ずれの半分）
+      if (gone && VM.outBox(VM.BOX9660, bx, by)) g.left = 1; }
+    if (s.guns.some(g => g.left)) { w.enemies = w.enemies.filter(e => !(e.type === 'gun1' && e.left)); s.guns = s.guns.filter(g => !g.left); } }
   function pod(w) { const s = w.st, a = s.pod, b = s.boss; if (!a) return;
     if (a.pass && (!b || b.ph === 2)) { a.pass = null; a.hard = 1; a.tail = 'vfire'; a.vy = POD.v * A.airK(POD.g); }
     if (a.pass) { const k = (b.t >> 2 & 63) - 32; a.x = b.x; a.y = b.y - (POD.mid - Math.abs(k)) * PX; return; }
@@ -128,7 +131,7 @@ const S1B = (function () {
     if (s.lim[0] < HOLD) s.lim[0] = Math.min(HOLD, s.lim[0] + 1);
     guns(w); pod(w); if (s.end) { ending(w); return; }
     const b = s.boss; if (!b || s.lost) return;
-    b.t++;
+    b.t++; for (const R of SMOKE) A.trail(w, R, b.t, b.x, b.y);
     if (b.hp <= 0) {
       if (b.ph === 1) { b.ph = 2; Object.assign(b, A.hpOf('v', 1000)); m.ev.push(['boom', b.x, b.y - 30 * PX]); m.ev.push(['boom', b.x - 2, b.y - 40 * PX]); m.ev.push(['boom', b.x + 2, b.y - 40 * PX]); }
       else { w.held = 1; s.end = { t: 0, wreck: A.wreckOf(w, b, 0, b.vy, { heavy: true, keep: 1, tail: 'bossfall', burst: ['vball', 'v32', 'v8'] }), land: 0 }; w.enemies = w.enemies.filter(e => e !== b); s.boss = null; return; }   // 砲台は残って上へ去る（guns）。続きは ending

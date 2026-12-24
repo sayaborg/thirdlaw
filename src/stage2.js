@@ -218,7 +218,7 @@ const S2 = (function () {
   // 壊れた岩が出直せるのは、ボスが岩をつかんだあと（96 f。$84:A646 が ＋2E ＝ $1776 に $82:B1B4 を入れ、岩の $82:B181 がそれを見る。輪の段でも変わらない。プ＋実：romtools/scratch/verify/vrockgate.py）：b.held
   function bossAim(s, b, psx, psy) { if (typeof b.aim !== 'number') return; const T = B2T, M = T.mode[b.aim], B = () => A.dice(s, 256), clk = Math.round(s.t * 60);
     if (clk % M.every) return; const x = psx + M.x[0] + (B() & M.x[1]), y = psy + (B() & T.y[1]) + T.y[0], mx = s.camL + x, my = s.camT + y;
-    if (mx >= T.box[0][0] && mx <= T.box[0][1] && my >= T.box[1][0] && my <= T.box[1][1]) { b.tx = x; b.ty = y; } }
+    if (mx >= T.box[0][0] && mx <= T.box[0][1]) b.tx = x; if (my >= T.box[1][0] && my <= T.box[1][1]) b.ty = y; }   // 横と縦は別々に見る（$84:A68A・A6AD。プ＋実）：片方が枠の外でも、もう片方は替わる
   function boss(w, b, psx, psy) {
     const s = w.st, m = w.m, [dx, dy] = b.cd = [s.camL - b.cam[0], s.camT - b.cam[1]]; b.cam = [s.camL, s.camT]; b.sx -= dx; b.sy -= dy; b.tx -= dx; b.ty -= dy; for (const r of b.rocks) if (r.hp > 0) { r.sx -= dx; r.sy -= dy; }   // 計画の位置と目標は画面の px で持つが、地図に止まる（$82:E614・$82:E793）。cam：前の f の画面の左上、cd：この f に動いた px
     if (b.aim === 'wait') { if (b.sx - psx < BOSS_IN.near) { b.aim = 'in'; b.cnt = 0; b.row = 0; CV.hold(s, 0, BOSS_L); say(s, '機動兵器だ！', 3, '8C9F'); } }
