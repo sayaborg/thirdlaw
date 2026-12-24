@@ -1147,7 +1147,7 @@ const KITS = {
     first: () => {}, next: () => true, name: () => 'バルカン', hud: m => 'L' + m.lv + ' P' + m.chips + '/4',
     pick: (w, m, kind) => { m.chips++; if (m.chips >= 4) { m.chips = 0; m.lv++; } } },   // 武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる
   l2: { game: 'l2', shield: { plate: L2SHIELD.plate }, iA: m => L2WPN[m.wv.slots[m.wv.cur]].iA || 1,
-    fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const A_ = m.wv, nm = A_.slots[A_.use], q = L2WPN[nm], F = 1 / 60, press = inp.fire && !A_.pf; A_.pf = !!inp.fire; for (const k in A_.ws) A_.ws[k].cd -= dt; const a = A_.ws[nm]; a.rel -= dt;
+    fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const A_ = m.wv, nm = A_.slots[A_.use], q = L2WPN[nm], F = 1 / 60, press = inp.fire && !A_.pf; A_.pf = !!inp.fire; if (press && q.z) A_.out = true; for (const k in A_.ws) A_.ws[k].cd -= dt; const a = A_.ws[nm]; a.rel -= dt;
     for (const k of A_.slots) { const g = L2WPN[k]; if (g.k === 'op') cobraArm(w, m, A_.ws[k], g, k === nm && press); else if (g.fill) (g.k === 'la' ? laserStep(w, m, fr, A_.ws[k], g, k === nm && !!inp.fire) : fillStep(w, m, A_.ws[k], g, k === nm && !!inp.fire)); }   // 選んでいない武器も力は戻る
     if (q.k === 'pu') { const go = press && a.cd < HALF_F && a.mag >= 1; if (go) { a.cd = q.cd * F; if (q.lead) a.lead = q.lead * F + dt; } if (leadOut(a, q, dt, go)) { a.mag--; l2Punch(w, m, fr, q); seOut(m, q.se); } return; }
     if (q.k === 'sc' && press && a.on) seOut(m, q.se);
@@ -1162,10 +1162,10 @@ const KITS = {
       if (a.mag <= 0 && a.res > 0) { a.res--; a.mag = q.mag; a.rel = q.rel * F; if (q.rel) m.ev.push('reload'); } }
     // seGap：連射の間、弾とは別の拍子で鳴る撃つ音の間 f（検証 415.3。実）。無ければ 1 発ごと（上）
     if (q.seGap && a.shotF != null) { const c = clockOf(w); if (c - a.shotF <= q.cd + 1 && c - (a.seF ?? -q.seGap) >= q.seGap) { a.seF = c; seOut(m, q.se); } } },   // 1 回撃つと弾倉が 1 減る（弾が何個出ても。実）。予備の弾倉が尽きたら撃てない（原作どおり）
-    zoom: a => L2WPN[a.slots[a.cur]].z,   // 選んでいる武器の画面の倍率（l2scene.js の L2CAM。検証 296.1）
+    zoom: a => L2WPN[a.slots[a.cur]].z,   // 選んでいる武器の画面の倍率（l2scene.js の L2CAM。検証 296.1）。欄 out：倍率のある武器を撃つか、持ちかえたら立つ（それまでは、どの武器も選んでいない。検証 552）
     glow: (a, now) => { const nm = a.slots[a.use], t = a.ws[nm].shotF; return L2WPN[nm].lit && t != null ? [L2WPN[nm].lit, now - t] : null; },   // 銃口の光：[絵の名前, 撃ってからの f]。絵のコマが尽きたら描かない。銃に付いて動き、次を撃つと始めのコマに戻る（$060D1880。プ＋実。試作 538）
     held: a => L2WPN[a.slots[a.cur]].gun,   // 手に持つ武器の絵（原作の種類の番号。無い武器は、手に何も持たない。試作 523）
-    first: a => { a.cur = 0; }, next: a => slotNext(a, nm => (a.ws[nm].mag > 0 || a.ws[nm].res > 0 || L2WPN[nm].fill) && !(a.ws[nm].rest > 0)) /* 弾も予備も無い武器は飛ばす（$0602DBCE。検証 375.2。プ） */, name: a => a.slots[a.cur], take: a => { const nm = a.slots[a.use], q = a.ws[nm]; if (q.rel > 0) q.rel = L2WPN[nm].rel / 60; q.lead = 0; }, off: a => L2WPN[a.slots[a.use]].k === 'la' ? 'hold' : 'keep', lit: a => a.ws[a.slots[a.use]].on, hum: a => { const nm = a.slots[a.use]; return L2WPN[nm].k === 'la' && a.ws[nm].on ? L2WPN[nm].se : ''; }, flat: a => L2WPN[a.slots[a.use]].flat,
+    first: a => { a.cur = 0; }, next: a => { a.out = true; return slotNext(a, nm => (a.ws[nm].mag > 0 || a.ws[nm].res > 0 || L2WPN[nm].fill) && !(a.ws[nm].rest > 0)) /* 弾も予備も無い武器は飛ばす（$0602DBCE。検証 375.2。プ） */; }, name: a => a.slots[a.cur], take: a => { const nm = a.slots[a.use], q = a.ws[nm]; if (q.rel > 0) q.rel = L2WPN[nm].rel / 60; q.lead = 0; }, off: a => L2WPN[a.slots[a.use]].k === 'la' ? 'hold' : 'keep', lit: a => a.ws[a.slots[a.use]].on, hum: a => { const nm = a.slots[a.use]; return L2WPN[nm].k === 'la' && a.ws[nm].on ? L2WPN[nm].se : ''; }, flat: a => L2WPN[a.slots[a.use]].flat,
     hud: (m, a) => { const nm = a.slots[a.cur], q = L2WPN[nm]; return slotHud(KITS.l2, a) + (q.k === 'op' && !m.P.cobra ? ' この機体では使えない' : ammoHud(q, a.ws[nm])) + ' 力 ' + Math.ceil(a.pow) + '/' + L2POW + ' 盾 ' + Math.ceil(a.sh.hp); }, pick: () => {} },   // 原作レイノス2 に箱は無い
   l: { game: 'l', shield: null, iA: m => LWPN.turn[1] / (LWPN.turn[m.wv.slots[m.wv.cur]] || LWPN.turn[1]),   // 弾を防ぐ盾は無い（原作の SHIELD は耐久力の品。レイノス 解析 02）
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, id = a.slots[a.use], K = LWPN.k[id], F = 1 / 60, LP = 60 * LY_PX, pw = LWPN.pw[id]; a.cd -= dt; if (LWPN.rel[id]) { a.rel -= dt; if (a.n[id] <= 0 && a.rel < HALF_F) a.n[id] = LWPN.n[id]; }   // 込め直しの数えは、込め直せる銃を持っている間だけ進む
