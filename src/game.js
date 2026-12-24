@@ -164,15 +164,18 @@ const GM = (function () {
   function lowTalk(w) { const q = w.game && GAMES[w.game].low; if (!q || w.carry.warned || w.over || !w.st || !(w.m.hp > 0) || A.hpN(w) >= q.below || TK.talking(w.st)) return; w.carry.warned = 1; TK.say(w.st, w.game, q.t, 4, q.id); }
   // 今することの返事：{ retry：再開点からやり直す } か { to：移る面 } か { end：作品の最後 }。まだ何もしないなら null
   //  leaving：移る先と、移るまでの残り n（f）。after は残りが無くなった時の返事。dimOf：移る前に画面が消えていく分（色の値から引く量 0〜255。面の係が決める分 w.st.dim と、大きい方）。消える間も遊びは動いている（実：ヴァルケン場面 7 → 8 は 32 f で暗くなり、黒いまま次へ。試作 504）
-  const leaving = w => { const o = w.over, S = STAGES[w.stage], F = S.game ? GAMES[S.game].fade : { dim: 0, all: 0 }; if (!o) return null; if (o.why) return { retry: 1, n: RETRY - o.t, F };
+  const leaving = w => { const o = w.over, S = STAGES[w.stage], F = S.game ? GAMES[S.game].fade : { dim: 0, all: 0 }; if (!o) return null; if (o.why) return { retry: 1, n: RETRY - o.t, F: { dim: 0, all: 0 } };
     if (S.end(w)) return { end: 1, n: F.all - o.t, F };
     const go = S.go(w), n = go != null ? go : S.clear(w) ? S.next(w) : null; return n != null ? { to: n, n: (go != null ? 0 : S.wait) + F.all - o.t, F } : null; };
   const after = w => { const q = leaving(w); return !q || q.n > 0 ? null : q.retry ? { retry: 1 } : q.end ? { end: 1 } : { to: q.to }; };
   //  ミッションの始めの面だけは、黒い画面から、作品の表の欄 up f で明るくなる（試作 509）
-  //  自機がやられた時は、作品の表 GAME_U の欄 down.fade（始まる f と長さ。検証 560.1）。white は、その時に白く消えるか（引くのでなく足す）
-  const downFade = w => w.over && w.over.why && w.m.hp <= 0 && w.game ? (A.GAME_U[w.game].down || {}).fade : null, white = w => !!(downFade(w) || {}).white;
-  const dimOf = w => { const q = leaving(w), D = downFade(w), S = STAGES[w.stage], up = S.game && first(w.stage) ? GAMES[S.game].fade.up : 0, own = Math.max(w.st && w.st.dim || 0, up ? 255 * (1 - w.t * 60 / up) : 0); return D ? Math.max(own, clamp(255 * (w.over.t - D.at) / D.n, 0, 255)) : q && q.F.dim ? Math.max(own, clamp(255 * (q.F.all - q.n) / q.F.dim, 0, 255)) : own; };
-  const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? w => (w && w.st && w.st.song) || BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, marks: null,
+  //  失敗の見せ方（作品の表 GAMES の欄 lose。検証 560・561。プ＋実）：どの失敗でも同じ画面の消え方と曲。at：自機がやられた時だけ、始まりが遅れる f（体が壊れるまで）。dim：始まりから [消え始める f, 消えきるまでの f]、white：白く消える（引くのでなく足す）、song：始まりから鳴らす曲（'' は止める）
+  //  loseT：始まりからの f。失敗でなければ null、まだ始まらなければ負
+  const loseT = w => { const o = w.over, S = STAGES[w.stage]; return o && o.why && S.game ? o.t - (w.m.hp <= 0 ? GAMES[S.game].lose.at : 0) : null; };
+  const white = w => loseT(w) != null && !!GAMES[STAGES[w.stage].game].lose.white;
+  const dimOf = w => { const q = leaving(w), S = STAGES[w.stage], t = loseT(w), up = S.game && first(w.stage) ? GAMES[S.game].fade.up : 0, own = Math.max(w.st && w.st.dim || 0, up ? 255 * (1 - w.t * 60 / up) : 0);
+    const [from, len] = t != null ? GAMES[S.game].lose.dim : q ? [q.F.all, q.F.dim] : [0, 0], n = t != null ? t - from : q ? from - q.n : 0; return len ? Math.max(own, clamp(255 * n / len, 0, 255)) : own; };
+  const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? w => w && loseT(w) >= 0 && loseT(w) != null ? GAMES[gm].lose.song : (w && w.st && w.st.song) || BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, marks: null,
     clear: no, wait: 0, lost: w => w.st && w.st.lost, go: none, next: none, film: none, start: none, enter: ENTER[n] || null, warned: WARNED.includes(n), se: SEIN[n] || '', talk: OPEN[n] || null, drops: DROPS[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 面の始めの曲。戦いの途中で替わる曲は、替わる所が面の状態の欄 song に名前を書く（検証 401.4。）。曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
   // far：奥の景色（形は場面の表の欄 far と同じ：居る所 → { pic 絵, bands 帯 }。tools/make_valken_scenes.py の VFAR）。ステージ1〜3 は場面の表を持たないので、面の表に置く（検証 410.2・410.5。プ＋実）。横・縦の割合：1 は 1/64・1/2、2 は 1/32・止まる、3 の外は止まる、中は 1/2・1/2
@@ -213,9 +216,9 @@ const GM = (function () {
   //  始めの枠は武器だけ。ほかの枠には、武器でない品 items も入る（many：いくつも入る品、tell：組の効き目を画面に出す文）。レイノスの枠は原作の 6 つ（解析 02。プ）で、始めは 3 つが空き
   const LGEAR = { list: A.LWPN.name.map((n, id) => [id, n]).filter(q => q[1]), items: [[0, '（空き）'], [A.LARMOR.armor, 'ARMOR'], [A.LARMOR.shield, 'SHIELD']], many: [0, A.LARMOR.armor], init: [1, 3, 13, 0, 0, 0],
     tell: g => { const q = A.leynosFit(g); return '耐久 ' + q.hp * A.LARMOR.base + '　重さ ' + q.load.toFixed(2) + ' 倍'; } }, L2GEAR = { list: Object.keys(A.L2WPN).map(n => [n, n]), init: ['MG-120', 'MSL.45-A', 'SG-V20'] };
-  const GAMES = { v: { name: 'ヴァルケン', arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', low: { below: 64, id: '8805', t: '（通信）機体の損傷が大きい' }, launch: { pic: 'vlaunch', x: 16, v: [1, 4], a: 0.25, life: 20 }, fade: { dim: 32, all: 60, up: 32 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）
-    l: { name: 'レイノス', gear: LGEAR, arms: (g, stage) => (carry.l = !carry.l || first(stage) ? A.leynosArms(g.slice()) : carry.l), restart: 'mission', fade: { dim: 16, all: 16, up: 16 } },
-    l2: { name: 'レイノス2', gear: L2GEAR, arms: g => A.l2Arms(g.slice()), restart: 'mission', fade: { dim: 62, all: 141, up: 16 } } };   // up：ヴァルケン 実（場面 5・7 の始め 32 f。場面 8・10 は明るくならない）、レイノス 実（2・3 面目の始め 16 f。lyfade.py）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
+  const GAMES = { v: { name: 'ヴァルケン', lose: { at: 67, dim: [0, 64], white: 1, song: '' }, arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', low: { below: 64, id: '8805', t: '（通信）機体の損傷が大きい' }, launch: { pic: 'vlaunch', x: 16, v: [1, 4], a: 0.25, life: 20 }, fade: { dim: 32, all: 60, up: 32 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）
+    l: { name: 'レイノス', lose: { at: 0, dim: [RETRY - 16, 16], song: 'l_lose' }, gear: LGEAR, arms: (g, stage) => (carry.l = !carry.l || first(stage) ? A.leynosArms(g.slice()) : carry.l), restart: 'mission', fade: { dim: 16, all: 16, up: 16 } },
+    l2: { name: 'レイノス2', lose: { at: 0, dim: [50, 160] /* 原作は 190 f。やり直しまでに消えきる長さ【案】 */, song: '' }, gear: L2GEAR, arms: g => A.l2Arms(g.slice()), restart: 'mission', fade: { dim: 62, all: 141, up: 16 } } };   // up：ヴァルケン 実（場面 5・7 の始め 32 f。場面 8・10 は明るくならない）、レイノス 実（2・3 面目の始め 16 f。lyfade.py）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
   const gearOf = (game, gear) => { const G = GAMES[game].gear; return G && ((gear || {})[game] || G.init); };   // 作品の装備の組（選んでいなければ始めの組）
   // ── ミッション（ユーザーの目標 2026-12-04：ミッションを選んでクリアする）。原作の面・任務 1 つ ＝ 1 ミッション。中の場面は続けて進む ──
   const MISSIONS = [
