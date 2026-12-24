@@ -221,7 +221,7 @@ const ART = /*ART*/;
   function filmPlay(name, done) { if (!hasFilm(name)) { done(); return; } filmDone = done; bgmStop(); bgmKey = null; const v = $('filmV'); v.src = 'movie/' + name + '.mp4'; v.volume = 0.6; $('film').className = 'on'; $('filmX').focus(); v.play().catch(filmEnd); }
   $('filmV').addEventListener('ended', filmEnd); $('filmV').addEventListener('error', filmEnd); $('filmX').addEventListener('click', filmEnd);
   const title = q => GAMES[q.game].name + ' ' + q.name;
-  function advance(n) { if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
+  function advance(n) { if (n === GM.FIN) { finish(); return; } if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
   function finish() { filmPlay(STAGES[stage].film(w), () => { if (mission) missionClear(); else { goStage(stage); openMenu(); } }); }   // 作品の最後は、結末の動画を流してから。これも、そのミッションのクリア。面を選んで遊んでいる時は、始めの画面を開く
   function startMission(id) { mission = MISSIONS.find(q => q.id === id) || null; missionMsg = ''; for (const k in arrive) delete arrive[k]; if (mission) goStage(mission.st[0]); }
   // 再開点：ミッションの作品の決まり（GAMES の restart。機体の作品ではない。ミッションの決まり 3.2）。ミッションの外（面を選んで遊ぶ）は今の面
@@ -920,7 +920,7 @@ const ART = /*ART*/;
       if (n === 16) acc = 0;
       //  結果を決めるのも、いつ移るかも src/game.js（judge・after）。ここは画面を替えるだけ
       const over = w.over, to = GM.after(w); failWhy = over ? over.why : '';
-      if (to && !missionMsg) { if (to.retry) { restart(); return; } if (to.end) finish(); else advance(to.to); }   // ミッションをクリアしたあとは、次の面へ進めない（次のミッションを選ぶのを待つ）
+      if (to && !missionMsg) { if (to.retry) { restart(); return; } advance(to.to); }   // ミッションをクリアしたあとは、次の面へ進めない（次のミッションを選ぶのを待つ）
       const m = w.m; if (!isFinite(m.x) || !isFinite(m.th)) reset();   // 数が壊れたら、やり直し
     }
     draw(dtR);
