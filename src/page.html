@@ -368,7 +368,7 @@ const ART = /*ART*/;
     for (const e of m.ev) {
       evSe(e);   // 出来事の音（下の SND）
       if (e === 'cannon') { shake = Math.max(shake, 3); flash = 0.07; }
-      else if (e === 'mg') { if (kitOf(w.m).cross) flash = Math.max(flash, 0.03); }   // cross：銃口の光を十字で描く一式。ほかの一式には光の絵がある（レイノスは下の 'pic'、レイノス2 は一式の欄 glow）
+      else if (e === 'mg') { if (kitOf(w.m).cross) flash = Math.max(flash, 0.03); }   // cross：銃口の光を十字で描く一式（武器を持たない機体 none）。ほかの一式には光の絵がある（ヴァルケンとレイノスは下の 'pic'、レイノス2 は一式の欄 glow）
       else if (e === 'bottom') { shake = Math.max(shake, 3); puff(m.x, m.dbg.ys || 0, 8, '#8d8674', 8, .5); }
       else if (e[0] === 'land') { dustPut(m.x, m.feet[0].y, e[1] > (lookOf().dust || {}).hard ? lookOf().dust.n : 0, () => puff(m.x, m.feet[0].y, 5, '#8d8674', 6, .4)); shake = Math.max(shake, 1); }
       else if (Array.isArray(e)) {
