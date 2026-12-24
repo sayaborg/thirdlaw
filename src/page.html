@@ -941,16 +941,20 @@ const ART = /*ART*/;
   //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、lock 照準の固定の切りかえ、reload 弾倉の入れ替えの始め、guard 盾を構えた、pickup 箱を取った、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）。
   //  [番号, 強さ] の行は、出来事の強さ（着地の速さ m/s）がそれをこえた時だけ鳴る：レイノスの着地は原作の 2.5 px／f ＝ 落ちた高さ 37 px から（検証 401.2。原作の重力での高さを、本物の重力の速さに直す）
   const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', kick: '78', land: '66', bottom: '66', burn: '06', swap: '00', guard: '31', pickup: '12', boom: '53' },
-    l: { cannon: '04', land: ['05', LAND_L], boom: '1d' }, l2: { swap: '84', lock: '80', reload: '81', cannon: '8d', kick: '73', land: '86', boom: '06', body: '04', guard: '82' } }, seBuf = {}, seLast = {};
+    l: { cannon: '04', land: ['05', LAND_L], boom: '1d' }, l2: { swap: '84', lock: '80', reload: '81', cannon: '8d', kick: '73', land: '86', boom: '06', body: '04', guard: '82' } }, seBuf = {}, seOn = {}, seSrc = {};   // seOn・seSrc：鳴っている口 → 優先・音（口の決まりは src/game.js の seTake）
   const audio = () => { const AC = window.AudioContext || window.webkitAudioContext; if (!bgmCtx && AC) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = VOL; bgmGain.connect(bgmCtx.destination); } if (bgmCtx && bgmCtx.state === 'suspended') bgmCtx.resume(); return bgmCtx; };
-  // 番号の音の中身。まだ無ければ読みはじめて null を返す（始めの 1 回は鳴らない）
+  const seLoad = key => { if (seBuf[key] !== undefined) return; seBuf[key] = null; fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { seBuf[key] = buf; }).catch(() => {}); };
+  // 作品の音は、作品を選んだ時（音の口が開いてから）に全部読んでおく。読みおわる前に頼まれた音は鳴らない
+  let seFor = ''; function sePrep(game) { if (!bgmCtx || seFor === game || typeof BGMLIST === 'undefined' || !BGMLIST) return; seFor = game; for (const k of BGMLIST) if (k.startsWith(game + '_se')) seLoad(k); }
+  // 番号の音の中身。まだ無ければ null を返す
   //  ヴァルケンは音の材料を場面ごとに読みこむので、番号が同じでも中身の違う場面がある（検証 584.2）。その場面で録ったファイルには、名前の終わりに _s場面 が付く
   function seGet(id) { const all = w.game + '_se' + id, own = all + '_s' + STAGES[stage].sc, key = typeof BGMLIST !== 'undefined' && BGMLIST && BGMLIST.includes(own) ? own : all; if (!id || !audio() || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return null;
-    if (seBuf[key] === undefined) { seBuf[key] = null; fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { seBuf[key] = buf; }).catch(() => {}); } return seBuf[key]; }
+    seLoad(key); return seBuf[key]; }
   const sePlay = (buf, loop) => { const s = bgmCtx.createBufferSource(), gn = bgmCtx.createGain(); gn.gain.value = VOL; s.buffer = buf; if (loop) { s.loop = true; [s.loopStart, s.loopEnd] = loop; } s.connect(gn); gn.connect(bgmCtx.destination); s.start(); return s; };
-  // 出来事の音。id があればその番号、無ければ表 SND の番号。間を置かずに同じ音が重ならないよう、音ごとに最短の間を置く
+  // 出来事の音。id があればその番号、無ければ表 SND の番号。どの口で鳴り、どの音を切るかは GM.seTake
   function sfx(k, id, str = 0) { if (id === undefined) { const q = (SND[w.game] || {})[k]; id = Array.isArray(q) ? (str > q[1] ? q[0] : '') : q; } const buf = seGet(id); if (!buf) return;
-    const now = bgmCtx.currentTime; if (seLast[id] && now - seLast[id] < 0.06) return; seLast[id] = now; sePlay(buf); }
+    const q = GM.seTake(seOn, w.game, id); if (!q) return;
+    if (seSrc[q.at]) seSrc[q.at].stop(); const s = seSrc[q.at] = sePlay(buf); seOn[q.at] = q.p; s.onended = () => { if (seSrc[q.at] === s) { delete seSrc[q.at]; delete seOn[q.at]; } }; }
   let talkO = null;   // 前に画面に出ていた会話（会話の音。TALK.heard）
   const evSe = e => !Array.isArray(e) ? sfx(e) : e[0] === 'se' ? sfx('se', e[1]) : e[0] === 'boom' ? sfx('boom', e[6]) : sfx(e[0], undefined, e[0] === 'land' ? e[1] : 0);
   // 鳴り続ける音（レーザー・ローラー）：sim.js の humsOf が返す番号の音を、それぞれ止まるまで繰り返す（1 秒の周期の音。se_cut.py の ~）
@@ -972,6 +976,7 @@ const ART = /*ART*/;
     if (!last) last = t;
     const dtR = Math.min(0.05, (t - last) / 1000); last = t;
     humTick();
+    sePrep(menuOn ? menuSel.game : w.game);
     if (menuOn && bgmCtx && !filmDone) bgmTick();   // 音の口は、始めに押した時に開く（ブラウザの決まり）
     if (!menuOn && !filmDone) { const R = REST[w.game] || REST.l, k = R.fade ? dtR * 60 / R.fade * (1 - R.to) : 1; hush = rest ? Math.max(R.to, hush - k) : Math.min(1, hush + k); bgmTick(); if (rest) rest.t += dtR * 60; }
     if (!menuOn && !filmDone && !rest) {

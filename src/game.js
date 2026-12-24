@@ -200,6 +200,15 @@ const GM = (function () {
     const [no, by] = t != null && t >= (GAMES[gm].lose.hush || 0) ? [GAMES[gm].lose.song, w.over] : q ? [q.no, q] : [SONG[gm][sc], GAMES[gm].restart === 'scene' || first(n) ? w : null]; return { key: no ? gm + '_song' + no : '', by }; };
   // ミッション選択の画面で鳴らす曲（作品の表の欄 prep。番号の引き方は上と同じ）：原作の、面の前の画面の曲。ヴァルケンは説明の画面 $09（検証 583.4）、レイノスは武器を選ぶ画面 8（同）、レイノス2 は出撃の準備の画面 set（本体の音源で鳴る。実）。done：成績が出ている間で、欄 sum の曲（レイノスは 3、レイノス2 は res ＝ RESULT の画面の曲。どちらも実。検証 562.4・試作 665）。成績の無いヴァルケンは欄も無い
   // 曲の大きさ（倍。効果音は 1）：原作の混ざり方。曲も効果音も実機の音をそのままの大きさで録ってあるので、ふつうは 1。レイノス2 のディスクの曲（番号が数字）は、ディスクから取ったファイルの 0.85 倍で鳴る（実。romtools/leynos2_song_vol.py）
+  // 効果音の口：同時に鳴る音の決まりは、作品の音の係のとおり（試作 668）。口が同じ音は、前の音を切って鳴る
+  //  VOICE[作品](番号) → { at: 使える口の並び, p: 優先（小さいほど強い。書かなければ、いつも後の音が勝つ） }
+  //   v：番号ごとに 1 つ。同じ番号だけが前を切り、ほかの番号とは重なる（実。romtools/valken_voice.py。原作は合わせて 8 声までで、曲の声を借りる。その限りは入れない【案】）
+  //   l：口は 2 つ。会話の字・銃・着地が 1 つ目、ほかは全部 2 つ目（実。romtools/leynos_voice.py）
+  //   l2：表 $06005344（プ。tools/make_l2voice.py が作る。[優先, 口]。口の無い行は口 4〜7 のどれか。表に無い番号は、口を使わない別の命令で鳴る）
+  const L2VOICE = { '04': [16], '05': [6], '06': [6], '07': [4], '08': [2], '0c': [30, 7], '10': [18], '11': [18], '12': [18], '13': [30, 3], '16': [8], '17': [16], '18': [16], '19': [16], '1b': [16], '1e': [16], '20': [29, 3], '21': [16], '22': [16], '23': [16], '27': [8], '28': [30, 3], '29': [30, 3], '2a': [30, 3], '2b': [16], '2d': [30, 3], '2e': [16], '2f': [30, 3], '30': [8], '31': [18], '36': [18], '37': [18], '39': [16], '70': [1, 0], '71': [14, 2], '72': [14, 2], '73': [8], '74': [8, 1], '75': [8, 1], '80': [8, 7], '81': [15, 1], '82': [8, 1], '83': [8, 1], '84': [1, 1], '86': [8], '89': [14, 1], '8a': [14, 1], '8b': [14, 1], '8c': [14, 1], '8d': [14, 1], '8e': [14, 1], '8f': [14, 1], '90': [14, 1], '92': [15], 'a4': [8, 7] };
+  const VOICE = { v: n => ({ at: [n] }), l: n => ({ at: [['00', '01', '04', '05'].includes(n) ? 0 : 1] }), l2: n => { const [p, v = null] = L2VOICE[n] || [0, n]; return { p, at: v === null ? [4, 5, 6, 7] : [v] }; } };
+  // seTake：番号 id の音を鳴らす口（on は、鳴っている口 → その音の優先）。空いた口、無ければ優先が同じか弱い音の口。どれも無ければ null（鳴らない。$060050B2）
+  const seTake = (on, game, id) => { const { at, p = 0 } = VOICE[game](id.slice(0, 2)), k = at.map(v => game + ':' + v), i = k.find(v => !(v in on)) ?? k.find(v => p <= on[v]); return i === undefined ? null : { at: i, p }; };
   const songVol = key => /^l2_song\d/.test(key) ? 0.85 : 1;
   const menuSong = (gm, done) => ({ key: gm + '_song' + (done && GAMES[gm].sum || GAMES[gm].prep), by: null });
   // far：奥の景色（形は場面の表の欄 far と同じ：居る所 → { pic 絵, bands 帯 }。tools/make_valken_scenes.py の VFAR）。ステージ1〜3 は場面の表を持たないので、面の表に置く（検証 410.2・410.5。プ＋実）。横・縦の割合：1 は 1/64・1/2、2 は 1/32・止まる、3 の外は止まる、中は 1/2・1/2
@@ -314,6 +323,6 @@ const GM = (function () {
   const CHARTS = { 'v:0': [5504, 544], 'v:1': [11956, 297], 'v:2': [1736, 832], 'v:3': [2000, 800], 'v:4': [], 'v:7': [], 'v:9': [], 'v:11': [], 'v:12': [], 'v:13': [], 'v:14': [], 'v:15': [], 'v:16': [], 'v:17': [] };
   const chartOf = w => { const q = CHARTS[w.stage], s = w.st, b = s && (s.boss || s.ace); return q && s ? FL.chart(s, b ? (b.hp > 0 ? [s.mx(b.x), s.my(b.y)] : null) : q.length ? q : null) : null; };
   function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); opening(w); sides(w); offScreen(w); judge(w); lowTalk(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
-  return { FIN, STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, chartOf, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
+  return { FIN, STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, seTake, chartOf, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;
