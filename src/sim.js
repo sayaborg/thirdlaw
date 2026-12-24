@@ -141,7 +141,10 @@ PDEF.lyflyally = { from: 'lyally', acc: [0xB00 / 65536, 0.25, LY_PX] };   // 飛
 //  30（$1E ミサイルを撃つ敵。同じ寄せる式 $E6AF で動く場面 5 の味方も）：去る時 0.0625（寄せる $E6AF と撃つときの縦 ＋4 は速さを直に置く）。34（$22 回り込んで撃つ敵）：去る時 0.1875、寄る表 $83:9B3A の縦の戻す 0x3000（0.1875）。
 //  40（$28 後ろから体当たりする敵）：横は去る時 0x2000（$82:AEEE。表 $83:9CC4 の戻す 0x1800 より大きい）、縦は同じ表の戻す 0x2800
 //  48（$30 場面 7 の中ボス。検証 115.2・431.2）：宙でいつも効く持ち上げ 0x0800 と、跳ぶを押す間の噴射 0x2800（vscene.js の LIFT30 がしぼりで分ける）。重さ 0x2600 を引いた残りを、原作の重さとの比で
-Object.assign(PDEF.v48, { acc: [null, (0x0800 + 0x2800 - 0x2600) / 65536, PXM, 0x2600 / 65536] });
+//   体（試作 600。絵 romtools/valken_boss7.py・箱 $83:A4EA。プ＋実）：ふつうの機体の 2 倍ほどの大型機。物の位置（重心に置く）が足もとから 64 px 上なので、種類 10 の形を 2 倍にし、胴は原作の撃たれる箱（±48・±32 px）、頭の上の端は絵の 55 px 上。
+//    しゃがむ深さは、始めの体の低さ 15 px（表 $83:A530 の縦 ＋5 → −10）。重さと足は体積の比の 8 倍、回りの半径は 2 倍【案】
+const big30 = () => { const k = 2, o = suitSized(k * 48.5, PXM)(), px = pxLen({ box: [-48, -32, 48, 32], head: 55 }, PXM); return Object.assign(o, px, { hCrouch: o.hStand - 15 * PXM, hMin: o.hStand - 17 * PXM, M: B.M * k ** 3, mFoot: B.mFoot * k ** 3, gyr: B.gyr * k }); };   // 48.5：種類 10 の全高（足の裏から腰 19 ＋ 腰から重心 13 ＋ 頭 16.5 px）
+Object.assign(PDEF.v48, { o: big30, acc: [null, (0x0800 + 0x2800 - 0x2600) / 65536, PXM, 0x2600 / 65536] });
 // 110（$6E 場面 14 の相手。組 $83:C736）：突進 $82:DA2D の速さの上限 7.5 px／f（$84:C809。解析 34）は車輪で出す
 PDEF.v110.dash = [7.5, PXM];
 PDEF.v30 = { from: 'suit', acc: [0.0625, 0.0625, PXM] };
@@ -1470,7 +1473,7 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       a = clamp(P.kv * (vdes - m.vx), -P.aWalk, P.aWalk);
     }
     // 脚の伸縮（ばね・減衰）→ 欲しい垂直力。脚の出力で頭打ち
-    let hT = inp.crouch ? P.hCrouch : rolling ? P.hRoll : P.hStand - (P.hStand - P.hMove) * clamp(Math.abs(m.vcmd) / (0.5 * P.vWalk), 0, 1); // 動くときは腰を落とす
+    let hT = inp.crouch ? P.hStand - (P.hStand - P.hCrouch) * inp.crouch : rolling ? P.hRoll : P.hStand - (P.hStand - P.hMove) * clamp(Math.abs(m.vcmd) / (0.5 * P.vWalk), 0, 1); // 動くときは腰を落とす
     // 加速・減速のあいだは腰を落とす：重心が下がり、足を遠くへ置けるので、倒れずに強く蹴れる（踏ん張れる）
     //  速さの差を、今の速さを減らす分 cut と、足す分 add に分ける。減らす時は前の足を遠くへ置くので深く、足す時は後ろの足のかかとが浮かないように浅く落とす（設計の見直し 58）
     //  ローラーも同じ式：減らす時だけ、走る高さ hRoll から止まる高さ hRollB へ落とす（設計の見直し 61）
@@ -1898,7 +1901,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     perFrame(en, dt, 60, () => { if (!en.arms) vArm(w, en, R); else if (tlist(en, R.beat) && vSight(w, en, R)) { kf = true; kax = pm.x; kay = pm.y; } }, 'gAcc'); }
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
-  step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, jump: wantJump && !(leg && inAir(em)), throttle: o.throttle, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
+  step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, crouch: o.crouch, jump: wantJump && !(leg && inAir(em)), throttle: o.throttle, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
   if (em.wv) { const eJ = kitJ(em); for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; s.bank = null; s.out = 1; w.shots.push(s); } en.w.shots.length = 0; w.loose.push(...en.w.loose.splice(0)); for (const q of em.ev) if (q[0] === 'se') w.m.ev.push(q); }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）   // bank：機体の撃った弾は、自機の弾の置き場を使わない（原作は 128〜159 番）
   gaitSe(w, en, em, !!o.dash, dt);
   en.x = em.x + EP.hip[0]; en.y = en.cen ? em.y : em.dbg.sup ? footAt(em) : em.y + EP.hip[1] - EP.hStand; en.face = em.facing;   // cen：絵と当たりの中心を胴の位置にする物（無重力の機体）
