@@ -953,7 +953,9 @@ function viewOf(w) { const s = w.st, u = GAME_U[w.game]; if (!s || !u || s.camL 
   const L = (s.camL - s.X0) * u.px, T = (s.H - s.camT) * u.px; return [L, L + (s.vw || u.ow) * u.px, T - (s.vh || u.oh) * u.px, T]; }
 // 弾の枠。敵の側（own 偽）は slots、自機の側（own 真。レイノスの味方の弾と光も同じ枠）は mine：ヴァルケン 6（$112A〜$1285。$84:8197）、レイノス 10（$ACC0〜$AE77。検証 321.1）。埋まっている間は撃てず、弾も力も減らない（プ）。
 //  レイノス2 の自機の弾は、武器の行の置き場 bank ごと（下の L2BANK）。free：原作で別の枠に居る物（数えない）。画面の無い試験場は、弾が画面の外で消えない（shotGone）ので枠も無い。shotFree：空きの数。shotRoom：空きがあるか（敵の機体は、空きが無い間は引き金を引かない。反動だけが残らないように）
-const inSlot = own => q => !!q.own === own && !q.free, shotSlots = (w, own) => viewOf(w) && GAME_U[w.game][own ? 'mine' : 'slots'] || Infinity, shotFree = (w, own) => Math.max(0, shotSlots(w, own) - w.shots.filter(inSlot(own)).length), shotRoom = (w, own) => shotFree(w, own) > 0;
+//  shotLoad：弾の並びがふさぐ枠の数。重力で落ちる弾は、本物の重力では原作の 1/airK 倍の間飛ぶ。同じ間で出しても枠が原作より先に埋まらないように、1 つを airK 枠と数える（出せる数の割合が原作と同じになる。試作 645）
+const shotLoad = L => L.reduce((n, q) => n + (q.grav ? airK() : 1), 0);
+const inSlot = own => q => !!q.own === own && !q.free, shotSlots = (w, own) => viewOf(w) && GAME_U[w.game][own ? 'mine' : 'slots'] || Infinity, shotFree = (w, own) => Math.max(0, shotSlots(w, own) - shotLoad(w.shots.filter(inSlot(own)))), shotRoom = (w, own) => shotFree(w, own) > 0;
 // 弾の居られる範囲の外か。弾の欄 box：ほかの箱を使う弾（画面の px [左, 右, 上, 下]。右と下の端は含まない）。null は画面では消えない弾。
 //  rim：見えている範囲の外へこの px だけ出ると消える弾（範囲は倍率で変わる）。レイノス2 の自機の弾（L2RIM）
 const offBox = (v, px, K, x, y) => Math.abs(x - (v[0] + v[1]) / 2) > K[0] * px || Math.abs((v[2] + v[3]) / 2 - y - K[2] * px) > K[1] * px;   // 画面の中心からの範囲 K（keep・away の形）の外か
@@ -1011,6 +1013,7 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
   // 傷ついた艦が落ちる間の煙と炎（$83:C59A・C5BC。$82:D1F6・D864・D88E。検証 504.2・505.3。プ＋実）。速さは地面に対するもの。乗り物の表 ENTER の欄 wake と、場面 6（src/vscene.js の ride6）が置く。
   shipsmoke: { pic: 'silofrost', r: 8, every: 2, on: 1, x: [80, 335], y: [-79, -16], vx: [-3.4, 0.6], vy: [0, 2], life: 24, run: 0.5, ride: 1 }, shipfire: { pic: 'vblaze', r: 16, every: 22, x: [80, 335], y: -79, vx: [-3.4, 0.6], vy: [0, 2], life: 64, run: 0.25, ride: 1 }, crash: { pic: 'vcrash', r: 16, every: 8, x: [-32, 31], y: [-32, 31], vx: -2, life: 64, run: 0.25, se: '53' } /* 地図に対して後ろへ 2 px／f で流れる（$82:9D7C。プ＋実） */,
   // ステージ1 の最後の敵が、床へ落ちる間（$82:AABC：時計 8 回りごとに、32 f で 16 個散る組 $84:9466。検証 576。プ＋実）。原作は物の枠が空いた時だけ出て、実機の画面では一度に 10 個ほど → 3 f に 1 つ【案】
+  gunup: { pic: 'vboom', r: 16, every: 8, life: 36, run: 1 },   // ステージ1 の最後の敵の砲台が、壊れて上へ去る間（$82:A0BF → $84:958A。プ＋実）
   bossfall: { pic: 'vboom', r: 16, every: 3, x: [-32, 31], y: [-32, 31], life: 36, run: 1, se: '53' },
   // ステージ1 の始まりで、艦が突き破った壁の切れはし（$84:9CF1・96A6。絵の表 $83:91E1。プ＋実。試作 575）：突き破った点から 4 f ごとに 1 つ、重さは受けずに後ろへ飛ぶ
   hull: { pic: 'v0scrap', r: 8, every: 4, on: 3, y: [-31, 32], vx: [-6, -2], vy: [-2, 2], fr: 8, flip: 2, life: 0 },
@@ -2101,7 +2104,7 @@ function stepShots(w, fr, dt) {
     if (pilot) stepSuit(w, en, pilot, dt);   // 脚のある機体は自機と同じ物理（en.pilot：操縦を外から渡された機体。レイノスの敵の機体・脚で歩く敵・味方など）
     else if (!en.ext) k.step(w, en, dt);
   }
-  for (const own of [false, true]) { const at = inSlot(own); let n = shotSlots(w, own); w.shots = w.shots.filter(q => !at(q) || n-- > 0); }   // 枠が埋まっている間に出した弾（並びの後ろ）は出ない
+  for (const own of [false, true]) { const at = inSlot(own); const n = shotSlots(w, own); let k = 0; w.shots = w.shots.filter(q => !at(q) || k < n && (k += shotLoad([q]), true)); }   // 枠が埋まっている間に出した弾（並びの後ろ）は出ない
   for (let i = w.shots.length - 1; i >= 0; i--) {
     const s = w.shots[i];
     if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾（レイノスの山なりの弾）。本物の放物線

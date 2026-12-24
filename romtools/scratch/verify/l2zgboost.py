@@ -1,0 +1,23 @@
+# レイノス2 任務 7：下へ引く段 n の中で、上だけ・上＋跳ぶを押した時に上がれるか（検証 623 章）。使い方：python3 romtools/scratch/verify/l2zgboost.py 段…
+# 段は gbr＋206・上がり終えた値 gbr＋208 に「段×64」を、保存データの中で 1 度だけ書く（l2energy.off）。位置は 1/16 px、下が＋。熱は gbr＋178。
+import sys; sys.path[:0] = ['romtools', 'romtools/scratch/verify']
+import l2energy as G
+e = G.e
+raw = open('/home/claude/rom/saturn_save/l2_begin_m7.st', 'rb').read(); s16 = lambda a: (e.peek16(a) ^ 0x8000) - 0x8000
+def word(s, a): return s[G.off(a)] << 8 | s[G.off(a + 1)]
+for n in map(int, sys.argv[1:]):
+    for name, k in (('離す', []), ('上', ['UP']), ('上＋跳ぶ', ['UP', 'A']), ('右＋跳ぶ', ['RIGHT', 'A'])):
+        e.load(raw); e.run(2); s = bytearray(e.save())
+        for a in (206, 208):
+            s[G.off(a)] = n * 64 >> 8; s[G.off(a + 1)] = n * 64 & 255
+        e.load(bytes(s)); e.run(1); h0 = word(e.save(), 178); y = [s16(0x06018A02) / 16]
+        for f in range(50): e.poke8(0x060189A8, 2); e.poke8(0x060189A9, 0xBC); e.step(k); y.append(s16(0x06018A02) / 16)
+        t = bytes(e.save()); print('段', n, name, '動いた縦', round(y[-1] - y[0]), '縦の速さ', [round(y[i + 5] - y[i], 1) / 5 for i in (0, 10, 20, 30, 45)], '熱', h0, '→', word(t, 178), '段の値', word(t, 206), word(t, 208), flush=True)
+if len(sys.argv) == 1:   # 段を書かない時：過熱（状態 gbr＋176 ＝ 3）まで跳ぶ＋方向を押し、そのあと方向だけ・跳ぶ＋方向で動けるか
+    e.load(raw); e.run(2); f = 0
+    while bytes(e.save())[G.off(176)] != 3 and f < 400: e.step([('RIGHT', 'LEFT')[f // 15 % 2], 'A']); f += 1
+    print('過熱になった f', f); e.step([])
+    for lab, k in (('離す', []), ('上', ['UP']), ('下', ['DOWN']), ('左', ['LEFT']), ('右', ['RIGHT']), ('右＋跳ぶ', ['RIGHT', 'A']), ('撃つ', ['B'])) * 3:
+        x, y = e.peek16(0x060189FC) + 0, s16(0x06018A02); x1 = lambda: (e.peek16(0x060189FC) << 16 | e.peek16(0x060189FE)); x = x1()
+        for _ in range(30): e.poke8(0x060189A8, 2); e.poke8(0x060189A9, 0xBC); e.step(k); f += 1
+        s = bytes(e.save()); print('f', f, lab, '30 f で 横', round((x1() - x) / 16, 1), '縦', round((s16(0x06018A02) - y) / 16, 1), '熱', word(s, 178), '状態', s[G.off(176)], '止まり %04X' % e.peek16(0x06018A58), flush=True)

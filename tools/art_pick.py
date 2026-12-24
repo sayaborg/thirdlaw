@@ -21,7 +21,6 @@ PICK = {
     'shotShell': ('frames', 'scene0/shot_A531', [0], 'anim'),   # 砲台の弾
     # ステージ1
     's1boss': ('frames', 'scene0/k16', [0, 1], 'anim'),
-    's1bossGun': ('frames', 'scene0/fx_A2C4', [0], 'anim'),     # 最後の敵の砲台（推定）
     # ステージ2
     's2e1e': ('frames', 'scene1/k1E', [0, 1, 2], 'anim'),
     's2e22': ('frames', 'scene1/obj_AEEE', [0], 'anim'),        # 種類 22 と、ミサイルを放したあとの 28（表 $83:9B02・9B2A。22 は左右反転の表 9B12）

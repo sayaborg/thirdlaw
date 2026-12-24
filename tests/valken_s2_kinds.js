@@ -56,10 +56,10 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
   const ys = []; for (const sub of [0, 2]) { S2.spawn(w, [0x1E, 0, 0, sub]); const e = w.enemies[w.enemies.length - 1]; ys.push(Math.round(e.sy) + '・組 ' + e.grp);
     let last = e.tx + ',' + e.ty; /* 始めの目標は表でなく出た高さから決まり、横は 184〜199（検証 89.1） */ for (let f = 0; f < 200; f++) { fr(w); const k = e.tx + ',' + e.ty; if (e.tx != null && k !== last) { last = k; n++; const T = S2.aim(), g = T.y[e.seg][e.grp]; if (e.tx < 128 || e.tx > 191 || e.ty < g[0] || e.ty > g[0] + g[1]) bad++; } } }
   console.log('種類 $1E：出た高さ ' + ys.join('、') + '（原作 64〜128、組は副番号のビット 1）、目標の点：選んだ ' + n + ' 回のうち範囲の外 ' + bad + '（上の組・下の組の y の例 ' + [0, 1].map(k => S2.aim().y[8][k].join('+')).join('・') + '。原作の表 $83:9F0A）'); if (bad || !ys.every(v => +v.split('・')[0] >= 64 && +v.split('・')[0] <= 127)) process.exitCode = 1; }
-{ // ボスが向かう点（検証 90 章。試作 269）：自機からの相対で、状態 0 は x ＋152、状態 1 は ＋232〜295。y は ±64。地図の範囲の外なら前の点のまま
+{ // ボスが向かう点（検証 90 章。試作 269）：自機からの相対で、状態 0 は x ＋152、状態 1 は ＋232〜295。y は ±64。地図の範囲の外なら前の点のまま。横と縦は別々に替わる（$84:A68A・A6AD。試作 645）ので、替わった方だけを見る
   const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; toBoss(w);
   const b = s.boss, dx = new Set(); let bad = 0, n = 0, last = null;   // 地図に止まる点なので、選んだ f（地図の点が変わった f）だけを見る
-  for (let f = 0; f < 2600; f++) { fr(w); hold(w, m, X0, Y0); const k = Math.round(s.camL + b.tx) + ',' + Math.round(s.camT + b.ty), was = last; last = k; if (typeof b.aim === 'number' && was && k !== was) { n++; const d = Math.round(b.tx - S2.sx(s, m.x)), e = Math.round(b.ty - S2.sy(s, m.y)); dx.add(d >= 232 ? '232〜' : d); if (!(d === 152 || (d >= 232 && d <= 295)) || e < -64 || e > 63) bad++; } }
+  for (let f = 0; f < 2600; f++) { fr(w); hold(w, m, X0, Y0); const k = [Math.round(s.camL + b.tx), Math.round(s.camT + b.ty)], was = last; last = k; if (typeof b.aim === 'number' && was && (k[0] !== was[0] || k[1] !== was[1])) { n++; const d = Math.round(b.tx - S2.sx(s, m.x)), e = Math.round(b.ty - S2.sy(s, m.y)); const X = k[0] !== was[0], Y = k[1] !== was[1]; if (X) dx.add(d >= 232 ? '232〜' : d); if (X && !(d === 152 || (d >= 232 && d <= 295)) || Y && (e < -64 || e > 63)) bad++; } }
   console.log('ボスの向かう点：選んだ ' + n + ' 回、自機との横の差 ' + [...dx].join('・') + '、外れ ' + bad + '（原作 152 か 232〜295、縦 −64〜＋63）'); if (bad || !n) process.exitCode = 1; }
 { // ボスの段の時刻表と岩の並び（検証 92・93 章。試作 271）：段の変わり目（数えが 0 からのフレーム）、輪の半径と回る速さ
   const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; toBoss(w);

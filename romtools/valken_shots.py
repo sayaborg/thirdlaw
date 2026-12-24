@@ -346,6 +346,7 @@ def groups():
     P = st('st_sc14_play'); g = Image.new('RGBA', (80, 80))
     for v, x, y in ((0x3B24, 1, -7), (0x3B28, 56, -19), (0x3B26, 40, -19)): g.alpha_composite(one(P, v), (x, 40 + y))
     strip('v14muz', [ImageOps.mirror(g)])
+    P = st('st_boss_real'); strip('v1gun', [one(P, 0x2944, 4)]); strip('v1wire', [one(P, 0x2148)])   # ステージ1 のボスの砲台の体（$82:A082）と、本体と砲台を吊るワイヤー（$82:9D1A。16 px ごとに 1 枚）。試作 645
     P = st('st_sc11_play')   # 場面 11 の対空砲（$82:F71B。駒の並び $83:F2BC・置き方 $83:F2D0。実：画面の物の絵の並び）：台 v11gun と、撃つと右下へ下がる砲身 v11barrel。まん中が物の位置。試作 639
     for name, ps in (('v11gun', ((0x29C4, -16, -16, 4), (0x29E8, 16, 0, 2), (0x29CC, -16, 16, 4), (0x29C8, 16, 16, 2), (0x29CA, 20, -16, 2))), ('v11barrel', ((0x29C0, -16, -48, 4),))):
         g = Image.new('RGBA', (96, 96)); [g.alpha_composite(one(P, v, n), (48 + x, 48 + y)) for v, x, y, n in ps]; strip(name, [g])

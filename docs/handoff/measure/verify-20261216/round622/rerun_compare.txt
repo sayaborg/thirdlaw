@@ -1,0 +1,94 @@
+# 引数の要らない *_proto.js を、試作 646 の版で回し直した結果と、残してある最後の出力の比べ（検証 622 章）
+同じ 9
+9 acefirst_proto round523 行の数 3→53
+9 boxtwice_proto round571 行の数 11→5
+9 ceilhop_proto round611 行の数 20→9
+9 fellwhich_proto round574 行の数 88→89
+9 flashlock_proto round568 行の数 5→8
+9 humtop_proto round531 行の数 23→24
+9 l2duelpts_proto round590 行の数 19→16
+9 lyacejump_proto round537 行の数 3→6
+9 lymeteor_proto round604 行の数 32→31
+9 rival2pass_proto round398 行の数 13→14
+9 v14cling_proto round605 行の数 25→4
+9 v14hittilt_proto round605 行の数 43→57
+9 v1endtalk_proto round455 行の数 4→6
+9 v1hold_proto round454 行の数 15→19
+9 v4arm_proto round455 行の数 5→9
+9 v6floor_proto round473 行の数 7→3
+9 v8escback_proto round455 行の数 5→25
+9 v8escrise_proto round477 行の数 1→0
+9 vwallfire_proto round605 行の数 24→18
+1.0 afterdead_proto round570 文の違う行 5/5、数の違う行 5
+1.0 flashlock_proto round568 文の違う行 5/5、数の違う行 5
+1.0 humtop_proto round531 文の違う行 23/23、数の違う行 23
+1.0 lowwarn_proto round527 文の違う行 1/1、数の違う行 1
+1.0 ly6aend_proto round406 文の違う行 2/2、数の違う行 2
+1.0 lyguide_proto round396 文の違う行 1/1、数の違う行 1
+1.0 punchsnd_proto round549 文の違う行 3/3、数の違う行 3
+1.0 secboom_proto round573 文の違う行 5/5、数の違う行 5
+1.0 turface_proto round440 文の違う行 5/5、数の違う行 5
+1.0 v1endtalk_proto round455 文の違う行 4/4、数の違う行 4
+1.0 vgunmap_proto round407 文の違う行 10/10、数の違う行 10
+1.0 vlaclose_proto round544 文の違う行 3/3、数の違う行 3
+0.96875 sndev_proto round401 文の違う行 31/32、数の違う行 31
+0.8 appear8c_proto round569 文の違う行 4/5、数の違う行 4
+0.8 l2torso_proto round443 文の違う行 4/5、数の違う行 5
+0.7391304347826086 qzwhere_proto round535 文の違う行 17/23、数の違う行 17
+0.6666666666666666 acefirst_proto round523 文の違う行 2/3、数の違う行 2
+0.6666666666666666 lyacejump_proto round537 文の違う行 2/3、数の違う行 3
+0.6666666666666666 rabbit_proto round394 文の違う行 2/3、数の違う行 2
+0.6 endwait_proto round581 文の違う行 3/5、数の違う行 3
+0.6 l2whohit_proto round414 文の違う行 3/5、数の違う行 5
+0.5161290322580645 ly4acrew_proto round497 文の違う行 16/31、数の違う行 22
+0.5 arm17drop_proto round531 文の違う行 1/2、数の違う行 1
+0.5 fellwhich_proto round574 文の違う行 44/88、数の違う行 44
+0.5 l2fell_proto round574 文の違う行 3/6、数の違う行 3
+0.5 lyace_proto round447 文の違う行 1/2、数の違う行 1
+0.5 shieldlag_proto round550 文の違う行 1/2、数の違う行 2
+0.45454545454545453 boxtwice_proto round571 文の違う行 5/11、数の違う行 5
+0.4186046511627907 v14hittilt_proto round605 文の違う行 18/43、数の違う行 42
+0.4 v14fall_proto round454 文の違う行 4/10、数の違う行 9
+0.3333333333333333 magbullets_proto round419 文の違う行 1/3、数の違う行 3
+0.3333333333333333 selfdeath_proto round560 文の違う行 1/3、数の違う行 3
+0.3 ceilhop_proto round611 文の違う行 6/20、数の違う行 9
+0.26666666666666666 v1hold_proto round454 文の違う行 4/15、数の違う行 15
+0.25 vemptybox_proto round478 文の違う行 1/4、数の違う行 3
+0.25 vwallfire_proto round605 文の違う行 6/24、数の違う行 11
+0.21875 lymeteor_proto round604 文の違う行 7/32、数の違う行 31
+0.2 lyenter8b_proto round448 文の違う行 2/10、数の違う行 10
+0.2 v4arm_proto round455 文の違う行 1/5、数の違う行 4
+0.2 v8escback_proto round455 文の違う行 1/5、数の違う行 3
+0.16 v14cling_proto round605 文の違う行 4/25、数の違う行 4
+0.15789473684210525 l2duelpts_proto round590 文の違う行 3/19、数の違う行 5
+0.15384615384615385 rival2pass_proto round398 文の違う行 2/13、数の違う行 13
+0.1111111111111111 camlim_proto round400 文の違う行 1/9、数の違う行 8
+0.1 l2mslar_proto round588 文の違う行 1/10、数の違う行 1
+0.058823529411764705 l2hangv_proto round432 文の違う行 1/17、数の違う行 15
+0.0 deadfade_proto round560 文の違う行 0/3、数の違う行 2
+0.0 edgey_proto round525 文の違う行 0/42、数の違う行 23
+0.0 foepush_proto round616 文の違う行 0/16、数の違う行 4
+0.0 l2edge_proto round526 文の違う行 0/14、数の違う行 14
+0.0 l2volley_proto round421 文の違う行 0/5、数の違う行 1
+0.0 lieidle_proto round435 文の違う行 0/3、数の違う行 3
+0.0 lyblock_proto round400 文の違う行 0/3、数の違う行 3
+0.0 lybonus_proto round404 文の違う行 0/7、数の違う行 5
+0.0 lyguardrange_proto round537 文の違う行 0/2、数の違う行 2
+0.0 lyleftlim_proto round406 文の違う行 0/4、数の違う行 4
+0.0 lyrightlim_proto round526 文の違う行 0/14、数の違う行 13
+0.0 m4escort_proto round551 文の違う行 0/1、数の違う行 1
+0.0 punchwall_proto round547 文の違う行 0/3、数の違う行 2
+0.0 punchwide_proto round545 文の違う行 0/2、数の違う行 1
+0.0 r15front_proto round534 文の違う行 0/3、数の違う行 3
+0.0 v3outbox_proto round572 文の違う行 0/7、数の違う行 6
+0.0 v5edrift_proto round450 文の違う行 0/11、数の違う行 10
+0.0 v6floor_proto round473 文の違う行 0/7、数の違う行 3
+0.0 v7land_proto round472 文の違う行 0/5、数の違う行 5
+0.0 v8escrise_proto round477 文の違う行 0/1、数の違う行 0
+0.0 v9rest_proto round454 文の違う行 0/7、数の違う行 5
+0.0 vcamtalk7_proto round449 文の違う行 0/5、数の違う行 1
+0.0 vcatapult_proto round380 文の違う行 0/3、数の違う行 3
+0.0 vflyin_proto round445 文の違う行 0/18、数の違う行 12
+0.0 vwallpass_proto round474 文の違う行 0/21、数の違う行 19
+0.0 weight_proto round524 文の違う行 0/4、数の違う行 2
+0.0 wormcount_proto round532 文の違う行 0/3、数の違う行 3

@@ -1,0 +1,19 @@
+--- src/sim.js	2026-12-24 09:38:28.583375070 +0000
++++ 写し/src/sim.js	2026-12-24 09:46:38.632562432 +0000
+@@ -1460,6 +1460,7 @@
+ function step(w, inp, dt) {
+   const m = w.m, P = m.P, off = spent(m), aMag = w.aMag || 0, magOn = G === 0 && aMag > 0 && !slips(w) && !off; let gM = G, magN = false;
+   inp = Object.assign({}, PAD0, off ? {} : inp); if (off) { m.getup = 0; m.thr = []; }
++  if (!inp.mx) inp.dash = false;   // ダッシュは、向きを押している間だけ
+   if (m.pack) { m.packF = m.packA || [0, 0]; m.packA = null; }
+   if (magOn) {
+     if (planted(m)) gM = aMag;
+@@ -1573,7 +1574,7 @@
+       a = (inp.dash || keep ? 3 : 8) * (vdes - m.vx);
+       const drive = Math.min(P.aDrive, P.pw / Math.max(1, Math.abs(m.vx)));
+       let lim = (a * m.vx > 0 || Math.abs(m.vx) < 0.5) ? drive : P.aBrake;
+-      const roll = 1.2, coast = (inp.dash && inp.mx === 0) || keep; if (coast) lim = roll; // 惰行（転がりの抵抗だけ）
++      const roll = 1.2, coast = keep; if (coast) lim = roll; // 惰行（転がりの抵抗だけ）
+       if (keep) lim = Math.min(P.aBrake, roll + Math.max(0, -gM * sB * dir));   // 歩きへ移るまでの惰行は、下り坂でも平らな所と同じだけ遅くなる：坂が押す分はブレーキで受ける（受けないと、歩きの速さまで落ちずに転がり続ける。設計の見直し 159）
+       // 面に沿う力 q（1 kg あたり）で出る横の加速 ＝ cosβ（q − g sinβ）。狙う加速は、駆動・制動・惰行の強さ lim と、滑り出す手前の、弱い方まで
+       const q1 = Math.min(lim, P.mu[0] * gM * cB); a = clamp(a, cB * (-q1 - gM * sB), cB * (q1 - gM * sB));

@@ -663,6 +663,8 @@ const ART = /*ART*/;
     bgPut(); const frontPut = () => { if (!front) return; const p = () => g.drawImage(front.cv, ...front.at); if (!redOn && !light && !whiteN) p(); else g.drawImage(aside(() => { p(); bgPut(); if (light) light(); g.save(); g.globalCompositeOperation = 'destination-in'; p(); g.restore(); }), 0, 0); };   // 地形のうち物より手前の所。背景と同じ赤・白・暗さを受ける
     // 描く順（3 作品で共通。検証 411 章）：奥の景色 → 地形 → 敵・飾り・箱 → 暗さ → 自機 → 弾・爆発 → 地形の手前 → 手前に出る爆発（表 LOOK の over）→ 手前の景色
     // 体の後ろの絵（場面 8・11 の砲身、レイノス 3 面目で打ち出される機体の炎）：絵の名前 bar、コマ barF、ずれ out（[右, 下] px か、向き a8 への伸び。÷2 px 先に置く）
+    // 物を吊るワイヤー（ステージ1 の最後の敵。$82:9C43・9CC5）：絵 wire を、物の点から 16 px ごとに画面の上の外まで積む。欄 wires の行は [右, 上（物の点から px）, 1 枚ごとに右へずれる px]
+    const wiresPut = en => { if (!en.wires) return; const p = shotPic({ art: en.wire }); if (p) for (const [x, up, lean] of en.wires) for (let k = 0, X = ax(en.x) + x, Y = ay(en.y) - up; Y >= -16; k++, Y -= 16) shotPut(p, X + lean * k, Y, 0); };
     const barPut = en => { if (!en.bar) return; const p = shotPic({ art: en.bar }), [dx, dy] = Array.isArray(en.out) ? en.out : e7d3(en.a8 || 0, en.out); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, en.barF || 0, null, [dx, -dy]); };
     const drawOwn = () => { barPut(w.m); if (w.m.beam) beamPut(w.m.beam);   // 光の線は、撃つ機体の後ろ（原作の画面）
       lit(lookOf().me, w.hurtF, w.hurtN, ownPut); };
@@ -708,7 +710,7 @@ const ART = /*ART*/;
       lyu_popBase: en => [['lyu_popGun', 0, 16 - (en.rise || 0)]],
     };
     // 何枚もの絵を奥から順に重ねて描く物（レイノス2。右向き）：絵の名前 vart → 重ねる絵 [名前, 物からの横, 縦（下が＋、px）, 回す角（右向きの時、時計回り、ラジアン）, 横を返すか（反対向きに付いた砲。角も反対に回る）, 斜めにずらす量（置く所の高さは動かさず、1 px 上がるごとに前へ）] の一覧。回す軸からの左上は表 LAYAT（romtools/leynos2_tex_cut.py の pos.json）。無い絵は、まん中が置く所
-    const LAYAT = { r11a: [-165, -97], r11b: [-224, -234], r11rack: [-153, -265], r11c: [-194, -222], r11head: [-16, -19], r11gat: [-17, -18], r11gat1: [-17, -18], r11gat2: [-17, -18], r11gat3: [-17, -18], r11gatX: [-17, -18], r11tail: [-54, -6], r11tailX: [-54, -5], r11rackX: [-154, -252], rock5: [-16, -12], rock6: [-16, -12], rock7: [-16, -12], d4hov: [-8, -8], gateGun: [-10, -20], r19g0: [10, -13], r19g1: [7, -13], r19g2: [11, -17], r19g3: [3, -14], r19g4: [-12, -8], r19base: [-42, -20], gateBody: [-97, -107], r16body5: [-102, -37], r16body6: [-102, -37], r16arm5: [-90, -31], r16arm6: [-90, -31] };
+    const LAYAT = { r11a: [-165, -97], r11b: [-224, -234], r11rack: [-153, -265], r11c: [-194, -222], r11head: [-16, -19], r11gat: [-17, -18], r11gat1: [-17, -18], r11gat2: [-17, -18], r11gat3: [-17, -18], r11gatX: [-17, -18], r11tail: [-54, -6], r11tailX: [-54, -5], r11rackX: [-154, -252], rock5: [-16, -12], rock6: [-16, -12], rock7: [-16, -12], d4pod: [-8, -8], gateGun: [-10, -20], r19g0: [10, -13], r19g1: [7, -13], r19g2: [11, -17], r19g3: [3, -14], r19g4: [-12, -8], r19base: [-42, -20], gateBody: [-97, -107], r16body5: [-102, -37], r16body6: [-102, -37], r16arm5: [-90, -31], r16arm6: [-90, -31] };
     // 任務 2 の落石：大きさ 5〜7 は 1 枚、0〜4 は割れて出る岩（l2scene.js の ROCK の 4 つ目）をその位置に重ねた物。だから割れると、見えていた岩がそのまま離れる。滑らずに転がる角で全体を回す（見た目だけ。横の位置 ÷ 地面からの高さ）
     const rockPic = (k, x, y, a) => { const S = VS.kit.ROCK[k][3]; return S.length ? S.flatMap(([q, dx, dy]) => rockPic(q, x + dx * Math.cos(a) - dy * Math.sin(a), y + dx * Math.sin(a) + dy * Math.cos(a), a)) : [['rock' + k, x, y, a]]; };
     const r16arm = m => en => [['r16arm' + m, 0, 0, (en.arm || 0) * Math.PI / 512]], r16pic = m => en => [['r16body' + m, 0, 0, 0], ...(en.kid ? [] : r16arm(m)(en))];   // 任務 5・6 の大きい敵：腕は照準の向きに回り、撃ち出す（kid）と胴を離れて飛ぶ
@@ -736,7 +738,7 @@ const ART = /*ART*/;
       l2_7_r23: en => [['qzCore2', 0, 0, 0], ...qzPic(en)], l2_7_r23c: en => qzPic(en).map(([n, x, y, ...o]) => [n, x - en.qo[0], y - en.qo[1], ...o]),   // 任務 7 の QZ。r23c は体（物体 99）が持つ絵（本体が倒れたあと、こわれて沈む間）
       l2_6_r19: en => [['r19g' + en.par, 0, 0, (en.arm || 0) * Math.PI / 512], ...(en.par < 4 ? [['r19base', 0, 0, 0]] : [])],   // 任務 6 の止まった砲：砲身だけが回る。添え値 0〜3 は手前に半円の台、4 は小さい砲だけ（検証 483.1）
       l2_5_r16: r16pic(5), l2_6_r16: r16pic(6), l2_5_r16b: r16arm(5), l2_6_r16b: r16arm(6), l2_2_gate: en => [['gateGun', -VS.kit.l2t.R5.gate.at[0], VS.kit.l2t.R5.gate.at[1], (en.arm || 0) * Math.PI / 512], ['gateBody', 0, 0, 0]],   // 任務 2 の門：左に固定。砲身だけが回る
-      l2_hov: en => en.arms.map((u, i) => ['d4hov', en.side[i], 0, u * Math.PI / 512]),   // 試合の 4 人目の頭の上に浮く砲：左右の 2 つが別々に回る
+      l2_hov: en => en.arms.map((u, i) => ['d4pod', en.side[i], 0, u * Math.PI / 512]),   // 試合の 4 人目の頭の上に浮く砲：左右の 2 つが別々に回る
       l2_rock: en => rockPic(en.sz, 0, 0, en.x / PX / VS.kit.ROCK[en.sz][0] % (2 * Math.PI)), l2_1_r11: en => { const [head, gat, tail, rack] = en.parts || [], at = (n, p, k) => { const nm = n + (p && p.hp > 0 && !p.pass ? p.fr || '' : 'X'); return p && LAYAT[nm] ? [[nm, p.qo[0], p.qo[1], k * (p.arm || 0) * Math.PI / 512]] : []; };   // 部品の絵は「名前＋コマ」、壊れたあとは「名前＋X」（X の無い頭の砲は消える）
       return [['r11a', 0, 0, 0], ...at('r11head', head, 1), ...at('r11tail', tail, -1), ['r11b', 0, 0, 0], ...at('r11gat', gat, 1), ...at('r11rack', rack && { ...rack, qo: [0, 0], arm: 0 }, 1), ['r11c', 0, 0, 0]]; } };   // 任務 1 の最後の敵：尾の砲の絵は左向き（後ろ向き）なので、角の符号を返す
     for (const [k, F, vs, still, Fly] of [['r1', two, '1_r1 2_r1 4_r1'], ['r1b', two, '1_r1b 2_r1b 4_r1b', 1], ['r2', two, '4_r2'], ['r9', five(), '2_r9 3_r9'], ['r14', two, '5_r14 6_r14', 0, five(1)], ['r14w', two, '5_r14w 6_r14w', 0, five(1)], ['r21', three, '5_r21 6_r21'], ['r25', three, '5_r25 6_r25'], ['r26', three, '1_r26 2_r26 4_r26'], ['r32', three, '6_r32'],
@@ -765,12 +767,12 @@ const ART = /*ART*/;
     const enPut = en => {
       if (en.self) { g.save(); g.translate(Math.round(ax(en.x) - ax(m.x)) * Z, Math.round(ay(en.y) - ay(m.y)) * Z); ownPut(); g.restore(); return; }   // ばらばらになる自機（sim.js の ruin）
       if (en.hp <= 0) return;
-      if (en.hide) return;   // 地図の絵に描かれている物（場面 4 のエンジン）
+      wiresPut(en); if (en.hide) return; barPut(en);   // hide：体の絵を出さない物（地図の絵に描かれている場面 4 のエンジン、壊れて上がる砲台）
       if (en.pic) { wordPut(en); if (en.top) wordPut({ ...en, ...en.top }); return; }   // top：上に重ねる 2 枚目（レイノスの浮く砲台の砲塔）
       { const dr = DRAW[en.type]; if (dr) { dr(en); return; } }
       if (en.ring) en.ring.forEach(([x, y, k], i, all) => { const q = all[i + 1]; if (q ? !turnPic('lyu_ring', k, 16, (x + q[0]) / 2, (y + q[1]) / 2) : i && !turnPic('lyu_ring', all[i - 1][2], 16, x, y, 'E')) R(ax(x) - 6, ay(y) - 6, 12, 12, '#e0a050'); });   // 一騎打ちの相手の、つながって回る節（leynos.js の ringAt）。節の絵は次の節との真ん中、先の飾りは最後の節の向き
       if (en.heading && !en.dead && turnPic(en.art, ...en.heading, en.x, en.y + (en.cy || 0))) return;
-      barPut(en); const at = en.art || en.type; if (en.ly && !en.dead && lyPic(at, en)) { const cy = ay(en.y + (en.cy || 0));
+      const at = en.art || en.type; if (en.ly && !en.dead && lyPic(at, en)) { const cy = ay(en.y + (en.cy || 0));
         if (PARTS[at]) for (const [name, dx, dy] of PARTS[at](en)) { const p = IMG[name], o = LS.art()[name]; if (p && p.width && o) g.drawImage(p, Math.round(ax(en.x) + dx - o[0]) * Z, Math.round(cy + dy - o[1]) * Z, p.width * Z, p.height * Z); }
         for (const T of en.tguns || []) { const p = !T.off && T.pic && shotPic({ art: T.pic }); if (p) shotPut(p, ax(en.x) + T.g[0], ay(en.y) + T.g[1], T.d); }
         if (en.sign) { const [n, dx, dy, mir] = en.sign, p = shotPic({ art: n }); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, 0, mir); } return; } // レイノスの敵：取り出した絵があればそれを描く

@@ -1,0 +1,5 @@
+// 試作 場面 5：甲板が来る前から画面の (横, 縦) に居て、時計 2800 まで何もせず、そのあと下を押す。甲板に立てるか（検証 619 章。実機は deckgrid.py）。使い方：node deckgrid_proto.js 横,… 縦,…
+const A = require('../../../src/sim.js'), { play, frame, put } = require('../../../tests/world.js'), [Xs, Ys] = process.argv.slice(2).map(a => a.split(',').map(Number));
+for (const X of Xs) { const o = []; for (const Y of Ys) { const w = play('v:5', { enter: false }), s = w.st, m = w.m, step = i => { for (const e of w.enemies) if (e !== s.deck) e.cd = 999; m.hp = m.hpMax; frame(w, { aimX: m.x + 30, aimY: m.y, ...i }); };
+  let n = 0; while (s.clock < 2400 && n++ < 6000) step({}); put(w, s.X(s.camL + X), s.Y(s.camT + Y)); m.vx = m.vy = 0; while (s.clock < 2800 && !s.next && n++ < 6000) step({}); const c0 = s.next; for (let f = 0; f < 300 && !s.next; f++) step({ my: process.argv[4] && f < 30 ? 1 : -1 });
+  o.push(`${Y}:${c0 ? '放して立つ' : s.next ? '下で立つ' : '立てない'}(${(s.mx(m.x) - s.camL).toFixed(0)},${(s.my(m.y) - s.camT).toFixed(0)})`); } console.log('横', X, o.join(' ')); }

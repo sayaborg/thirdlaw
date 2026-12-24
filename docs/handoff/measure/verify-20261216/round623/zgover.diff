@@ -1,0 +1,58 @@
+--- src/sim.js	2026-12-24 09:50:34.600522626 +0000
++++ src/sim.js	2026-12-24 10:02:23.614072616 +0000
+@@ -472,13 +472,13 @@
+ function zgProj(o, x, y, s) { // 点 (x, y) を、扇 s（向き c ± h・大きさ T 以下）へ射影して o に入れる
+   if (s.ax * y - s.ay * x > 0 || s.bx * y - s.by * x < 0) { const up = s.cx * y - s.cy * x > 0, ex = up ? s.ax : s.bx, ey = up ? s.ay : s.by, d = Math.max(0, x * ex + y * ey); x = d * ex; y = d * ey; }   // 扇の外：近い方の縁へ
+   const r = Math.sqrt(x * x + y * y), k = r > s.T ? s.T / r : 1; o[0] = x * k; o[1] = y * k; }
+-function zgThrusters(P, e) { // 照準の上げ角 e（機体の座標で）での 3 基の位置・扇・上限
++function zgThrusters(P, e, over = 1) { // 照準の上げ角 e（機体の座標で）での 3 基の位置・扇・上限
+   const mc = Math.atan2(-P.noz[1], -P.noz[0]); // 主噴射：噴射口から重心へ向かう向きが中心（今の試作と同じ）、±gimbal
+   const ce = Math.cos(e), se = Math.sin(e), ox = P.st[0] - P.sho[0], oy = P.st[1] - P.sho[1];
+   return [
+     { p: P.noz, c: mc, h: P.gimbal, T: P.M * G0 * P.thrust },
+-    { p: P.bp, c: 0, h: P.bpHalf, T: P.tBack },
+-    { p: [P.sho[0] + ce * ox - se * oy, P.sho[1] + se * ox + ce * oy], c: -Math.PI / 2 + e, h: Math.PI / 2, T: P.tSho },
++    { p: P.bp, c: 0, h: P.bpHalf, T: P.tBack * over },
++    { p: [P.sho[0] + ce * ox - se * oy, P.sho[1] + se * ox + ce * oy], c: -Math.PI / 2 + e, h: Math.PI / 2, T: P.tSho * over },
+   ];
+ }
+ const ZG_IT = 80, ZG_EPS = 0.01;   // 繰り返しの上限と、止める変化（N。3 基とも 1 回の変化がこれより小さければ解けている）
+@@ -499,8 +499,8 @@
+   return { F, eF: Math.hypot(ex, ey), eT: Math.abs(et) };
+ }
+ // 返す値：{ F: 3 基の力, s: 欲しい力のうち出せた割合, half }。prev は前回の結果（続きから解くと速く、向きが飛ばない）
+-function zgAlloc(P, D, tau, e, prev) {
+-  const TH = zgThrusters(P, e), Dm = Math.hypot(D[0], D[1]);
++function zgAlloc(P, D, tau, e, prev, over) {
++  const TH = zgThrusters(P, e, over), Dm = Math.hypot(D[0], D[1]);
+   const ok = r => r.eF <= Math.max(300, 0.02 * Dm) && r.eT <= 400;
+   const F0 = prev && prev.F ? prev.F : [[0, 0], [0, 0], [0, 0]];
+   let best = null;
+@@ -1670,7 +1670,8 @@
+     }
+     else if (gM === 0 || w.fly) {   // w.fly：重さのある所を、無重力と同じ 3 基の噴射で飛ぶ（面の係が立てる。場面 17）。噴射で出せる強さのうち、重さを支える分 hold を先に取り、残りで動く。背負う噴射器（m.pack）があれば、重さはそれが支える（力は重心を通る。表 PACK）
+       // ── 無重力：押したい向き（入力）か、止めにいく向き（入力なし）へ、3 基の噴射で押す。姿勢も噴射だけで戻す ──
+-      const rvx = w.refVx || 0, rvy = w.refVy || 0, hold = m.pack ? 0 : gM, A = P.zgA - hold, my = inp.my || 0, br = inp.noBrake ? 0 : 1;
++      const rvx = w.refVx || 0, rvy = w.refVy || 0, hold = m.pack ? 0 : gM, my = inp.my || 0, br = inp.noBrake ? 0 : 1;
++      const over = P.fuelHot && inp.jump && (inp.mx || my) && m.fuel > 0 && !m.hot ? 2 : 1, A = P.zgA * over - hold;
+       const axW = inp.mx ? inp.mx * A : br * clamp(-P.zgKb * (m.vx - rvx), -A, A), ayW = hold + (my ? my * A : br * clamp(-P.zgKb * (m.vy - rvy), -A, A));
+       if (m.pack) { fy += P.M * gM; m.packF[1] += gM; }
+       const tauW = P.I * (P.zgKp * wrap(-m.th) - P.zgKd * m.om);
+@@ -1678,7 +1679,7 @@
+       if (m.zgN === 1 || !m.zg) { // 割り振りは 60 回/秒。そのあいだは機体に対して同じ力を保つ
+         const c = Math.cos(m.th), s = Math.sin(m.th), Dx = (c * axW + s * ayW) * f * P.M, Dy = (-s * axW + c * ayW) * P.M;
+         const e = clamp(wrap((f > 0 ? m.aim : Math.PI - m.aim) - m.th * f), 0, Math.PI / 2);
+-        m.zg = zgAlloc(P, [Dx, Dy], tauW * f, e, m.zg); m.zg.TH = zgThrusters(P, e);
++        m.zg = zgAlloc(P, [Dx, Dy], tauW * f, e, m.zg, over); m.zg.TH = zgThrusters(P, e, over);
+       }
+       m.thr = [];
+       for (let i = 0; i < 3; i++) { // 力は、その時点の噴射口の位置にかける。回す力はここから自然に出る（別に足さない）
+@@ -1686,7 +1687,7 @@
+         fx += Fx; fy += Fy; tq += (q[0] - m.x) * Fy - (q[1] - m.y) * Fx;
+         m.thr.push([q[0], q[1], Fx, Fy]); m.zgImp = (m.zgImp || 0) + Math.hypot(Fx, Fy) * dt;
+       }
+-      m.boost = false;
++      fuelStep(m, P, dt, over > 1 ? 1 : 0, P.fuelAir); m.boost = false;
+     } else if (inp.jump && m.fuel > 0 && !m.hot) {
+       // ブースト：ノズル位置に推力。重心からずれているのでトルクが出る。首振りで釣り合わせる
+       const thr = inp.throttle == null ? 1 : inp.throttle, T = P.M * G0 * P.thrust * thr;   // thr：主噴射のしぼり（0〜1）。省けば 1（自機はいつも 1。K の決定 2026-12-20、設計の見直し 52）
