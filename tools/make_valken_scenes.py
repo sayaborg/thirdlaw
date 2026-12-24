@@ -116,7 +116,7 @@ L2K = {'r1': ('g', 200, 2.5), 'r2': ('g', 2000, 3), 'r3': ('f', 1000, 2), 'r4': 
 #  〔試作 253〕任務 5 は左の限界が 1024 まで動く（段階の処理。検証 60.2）ので、地図を左へ広げた（前は X0＝3392、W＝6976）。地形は同じ表 l2grid をたどる
 #  任務 7 は地形の無い空：広さは動ける範囲そのもの（右の限界 522752、下は時計 60 で開く 31712。検証 59.1・346.3）。QZ は右へ進み続けるので、追って右へ回れる〔訂正 試作 578：前は 2400×960【仮】で、QZ だけが右の端の外へ出て、右から撃てなかった〕
 L2M = [dict(X0=0, Y0=2432, W=7680, H=640, st=(320, 2975)), dict(X0=0, Y0=0, W=6656, H=3072, st=(80, 2975)), dict(X0=0, Y0=0, W=512, H=400, st=(200, 95)),
-       dict(X0=0, Y0=0, W=15808, H=480, st=(72, 399)), dict(X0=512, Y0=896, W=10368 - 512, H=720, st=(3765, 1280)), dict(X0=400, Y0=400, W=15872 - 400, H=2912, st=(693, 1280)), dict(X0=-300, Y0=-240, W=522752 + 300, H=31712 + 240, st=(181, 265))]
+       dict(X0=0, Y0=0, W=15808, H=480, st=(72, 399)), dict(X0=512, Y0=896, W=10368 - 512, H=720, st=(3765, 1296)), dict(X0=400, Y0=400, W=15872 - 400, H=2912, st=(693, 1296)), dict(X0=-300, Y0=-240, W=522752 + 300, H=31712 + 240, st=(181, 265))]
 L2C = json.load(open(os.path.join(l2d, 'col.json')))
 L2SUB = json.load(open(os.path.join(l2d, 'subtypes.json')))   # 副種類（添え値）で引く種類の表：[逃げた時の DP, 耐久力, 装甲]（romtools/leynos2_subtab.py。検証 49 章）
 L2Z = json.load(open(os.path.join(l2d, 'place_zones.json')))   # 任務の途中で読みこむ区域の置き場の表（任務 2 の基地の中。romtools/leynos2_m2_zone.py。検証 53・56 章）
@@ -222,7 +222,7 @@ def l2lamps(i, c):
     return {'lamps': out} if out else {}
 for i, title in enumerate(L2):
     c = L2M[i]; sp = l2spawns(i, c); Y, SUB = l2types(i)
-    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0'] - 20], 'zeroG': i >= 4, **L2FAR(i, c), **l2lamps(i, c), 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'k0': L2P[str(i + 1)]['k0'] - c['Y0' if L2KAX[i] else 'X0'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'k0': z['k0'] - c['Y0' if z['kax'] else 'X0'], 'rects': l2rects(i, c, k + 1), 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for k, z in enumerate(L2Z.get(str(i + 1), []))], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])],
+    out[21 + i] = {'name': 'レイノス2 任務 %d' % (i + 1), 'title': title, 'W': c['W'], 'H': c['H'], 'start': [c['st'][0] - c['X0'], c['st'][1] - c['Y0']], 'zeroG': i >= 4, **L2FAR(i, c), **l2lamps(i, c), 'rects': l2rects(i, c), 'l2': {'o': [c['X0'] + 1024, c['Y0'] + 1024], 'kax': L2KAX[i], 'k0': L2P[str(i + 1)]['k0'] - c['Y0' if L2KAX[i] else 'X0'], 'keys': [g['key'] // 16 - 1024 - c['Y0' if L2KAX[i] else 'X0'] for g in L2P[str(i + 1)]['groups']], 'sp': sp, 'zones': [{'kax': z['kax'], 'k0': z['k0'] - c['Y0' if z['kax'] else 'X0'], 'rects': l2rects(i, c, k + 1), 'keys': [g['key'] // 16 - 1024 - c['Y0' if z['kax'] else 'X0'] for g in z['groups']], 'sp': l2spawns(i, c, z)} for k, z in enumerate(L2Z.get(str(i + 1), []))], 'lim': [v - c['X0' if k < 2 else 'Y0'] for k, v in enumerate(L2LIM0[i])],
         'kill': {h: v['kill'] for h, v in Y.items() if v.get('kill')},
         'hp': {h: v['hp'] for h, v in Y.items() if v.get('hp') is not None},   # 耐久力（物体 ＋1C。types.json。置き場に無く後から作る物が使う：艇が下げる R1。検証 216）   # 倒したときの [型, 点, 倒した量] の行（romtools/leynos2_types.py。型 null はほかの型すべて）
         'ar': dict({h: v['v22'] for h, v in Y.items() if v.get('v22') is not None}, **{h: [r[2] for r in q] for h, q in SUB.items()})}}   # 装甲の番号（物体 ＋1E。types.json の v22、副種類のある物は添え値で選ぶ列。検証 162 章。〔試作 297〕）

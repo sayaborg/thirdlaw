@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { aim8, dice, clearField, blastAdd, scatter, crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchEn, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { origY, aim8, dice, clearField, blastAdd, scatter, crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchEn, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -188,7 +188,7 @@ const S2 = (function () {
   const OUT2 = { rock: { box: VM.BOX9660 }, e1e: { box: VM.BOX9660, when: e => e.age >= 240 }, e22: { box: VM.BOX9660, when: e => e.ph !== 1 }, e28: { box: VM.BOX9660, when: e => e.ph === 1 }, e28m: { box: VM.BOX9660, when: e => e.ph === 3 } };
   const outOf = (s, e) => { const O = OUT2[e.type], at = e.plan || e; return !!O && (!O.when || O.when(e)) && VM.outBox(O.box, sx(s, at.x), sy(s, at.y)); };
   function tick(w) { // 1/60 秒ごと。敵の規則は原作と同じくフレーム単位
-    const s = w.st, m = w.m, E = w.enemies, psx = sx(s, m.x), psy = sy(s, m.y);
+    const s = w.st, m = w.m, E = w.enemies, psx = sx(s, m.x), psy = sy(s, A.origY(m));
     const pc = s.pcam || [s.camL, s.camT]; s.cv = [(s.camL - pc[0]) * VPF, -(s.camT - pc[1]) * VPF]; s.pcam = [s.camL, s.camT];   // 画面の動く速さ（m/s、上が正）：物理の機体の目標の速さに足す
     for (const o of D.objs.slice(s.next)) { if (o[1] - 297 > s.camL) break; s.next++; if (o[0] === 0x2C) spawnBoss(w); else spawn(w, o); }
     for (const e of E) {
@@ -264,7 +264,7 @@ const S2 = (function () {
     } else if (s.phase === 1) { // 強制スクロール（画面を流すのは src/game.js の cruise）。終わりは一定の減速で止める（原作は、いったん止まってからゆっくり進む）
       if (!s.cruise) { s.phase = 2; s.song = { no: '0D' }; /* （$84:9122。検証 401.4。プ＋実） */ say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
     } else { // 後半：カメラは自機を追う（CAM.follow。ほかの面と同じ）。ボスが出てからは、向きによらず自機を横 48 に（型 A。$84:A59A）
-      CV.follow(s, m, [s.mx(m.x), s.my(m.y)], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, dt * FPS);
+      CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, dt * FPS);
     }
     if (s.phase && m.rub && !s.wall) { s.wall = 1; say(s, '壁に気をつけろ', 3, '87EF'); }   // 流れる所で初めて壁に触れた時の会話（$82:8C31。原作は足もとの点が壁か地形の下の面に触れた f。試作は体のどこでも【案】。検証 446.3）
     A.perFrame(s, dt, FPS, () => tick(w));

@@ -59,7 +59,7 @@ const hold = (w, m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; m.th = m.om = 
 { // ボスが向かう点（検証 90 章。試作 269）：自機からの相対で、状態 0 は x ＋152、状態 1 は ＋232〜295。y は ±64。地図の範囲の外なら前の点のまま。横と縦は別々に替わる（$84:A68A・A6AD。試作 645）ので、替わった方だけを見る
   const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; toBoss(w);
   const b = s.boss, dx = new Set(); let bad = 0, n = 0, last = null;   // 地図に止まる点なので、選んだ f（地図の点が変わった f）だけを見る
-  for (let f = 0; f < 2600; f++) { fr(w); hold(w, m, X0, Y0); const k = [Math.round(s.camL + b.tx), Math.round(s.camT + b.ty)], was = last; last = k; if (typeof b.aim === 'number' && was && (k[0] !== was[0] || k[1] !== was[1])) { n++; const d = Math.round(b.tx - S2.sx(s, m.x)), e = Math.round(b.ty - S2.sy(s, m.y)); const X = k[0] !== was[0], Y = k[1] !== was[1]; if (X) dx.add(d >= 232 ? '232〜' : d); if (X && !(d === 152 || (d >= 232 && d <= 295)) || Y && (e < -64 || e > 63)) bad++; } }
+  for (let f = 0; f < 2600; f++) { fr(w); hold(w, m, X0, Y0); const k = [Math.round(s.camL + b.tx), Math.round(s.camT + b.ty)], was = last; last = k; if (typeof b.aim === 'number' && was && (k[0] !== was[0] || k[1] !== was[1])) { n++; const d = Math.round(b.tx - S2.sx(s, m.x)), e = Math.round(b.ty - S2.sy(s, S.origY(m))); const X = k[0] !== was[0], Y = k[1] !== was[1]; if (X) dx.add(d >= 232 ? '232〜' : d); if (X && !(d === 152 || (d >= 232 && d <= 295)) || Y && (e < -64 || e > 63)) bad++; } }
   console.log('ボスの向かう点：選んだ ' + n + ' 回、自機との横の差 ' + [...dx].join('・') + '、外れ ' + bad + '（原作 152 か 232〜295、縦 −64〜＋63）'); if (bad || !n) process.exitCode = 1; }
 { // ボスの段の時刻表と岩の並び（検証 92・93 章。試作 271）：段の変わり目（数えが 0 からのフレーム）、輪の半径と回る速さ
   const { w, s, m } = mk(S2.OFF + 5520, 120), X0 = m.x, Y0 = m.y; toBoss(w);
@@ -81,9 +81,9 @@ const { play, frame, GM } = require('./world.js'), flow = w => { w.enter = null;
 { // 画面の端（検証 192。試作 301）：画面送りの間、自機は横 16〜240・縦 40〜192 の見えない壁で止まり、やられない。置いていかれて横 8 未満でやられる
   const go = (mx, my) => { const w = play('v:1'), s = w.st; s.next = 1e9; w.enemies = []; flow(w); S.setSolids([]); let lo = [1e9, 1e9], hi = [-1e9, -1e9];   // 地形を外して壁だけを見る（次に init した時に作り直される）
     for (let f = 0; f < 300; f++) { for (let k = 0; k < F; k++) { GM.tick(w, inp({ mx, my })); w.enemies = []; w.shots = []; }
-      const x = S2.sx(s, w.m.x), y = S2.sy(s, w.m.y); lo = [Math.min(lo[0], x), Math.min(lo[1], y)]; hi = [Math.max(hi[0], x), Math.max(hi[1], y)]; }
+      const x = S2.sx(s, w.m.x), y = S2.sy(s, S.origY(w.m)); lo = [Math.min(lo[0], x), Math.min(lo[1], y)]; hi = [Math.max(hi[0], x), Math.max(hi[1], y)]; }
     return { lo, hi, hp: w.m.hp, lost: s.lost }; };
-  const L = go(-1, 0), R = go(1, 0), U = go(0, 1), D = go(0, -1), E = [...S.GAME_U.v.stop, ...S.GAME_U.v.floatY.map(y => y - 31)];
+  const L = go(-1, 0), R = go(1, 0), U = go(0, 1), D = go(0, -1), E = [...S.GAME_U.v.stop, ...S.GAME_U.v.floatY];
   const ok = [L, R, U, D].every(r => r.hp > 0 && !r.lost) && [L.lo[0], R.hi[0], U.lo[1], D.hi[1]].every((v, i) => Math.abs(v - E[i]) < 4);
   const { w, s, m } = (() => { const w = play('v:1'), s = w.st; s.next = 1e9; w.enemies = []; flow(w); return { w, s, m: w.m }; })();
   m.x = S2.X(s.camL + 12); for (let k = 0; k < F; k++) GM.tick(w, inp({})); const wall = w.sideS.on[0]; let f8 = -1;

@@ -3,7 +3,7 @@
 const A = require('../src/sim.js'), S = require('../src/stage1boss.js'), ST = require('../src/stage1.js').STAGE1;
 const t0 = ST.objs.find(o => o[0] === S.SAUCER.kind);
 if (!t0) { console.log('仕掛けが無い（仮の地形）。とばす'); process.exit(0); }
-const w = { m: { x: S.X(t0[1] + 128), y: S.Y(t0[2] + 112), vx: 0, vy: 0, facing: 1, ev: [] }, enemies: [], shots: [] }; S.init(w);
+const w = { m: { P: A.PSETS.valken, x: S.X(t0[1] + 128), y: S.Y(t0[2] + 112), vx: 0, vy: 0, facing: 1, ev: [] }, enemies: [], shots: [] }; S.init(w);
 let first = 0;
 for (let f = 1; f <= 2 * 32768 + 2; f++) { S.step(w, 1 / 60); if (!first && w.enemies.some(e => e.type === 'saucer')) first = f; }
 // 1 回の呼び出しで原作の 1 フレーム（前は拍子の端数 acc を秒で書きこんでいた。段階 3 で拍子はフレームで数える）
