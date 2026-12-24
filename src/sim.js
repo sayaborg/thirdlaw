@@ -1392,9 +1392,9 @@ function legReach(P, f, hip, tb, x, y) { const L1 = P.thigh, L2 = P.shin, k = P.
 // 脚の向き m.lf（右 1・左 −1。膝・足首・足の裏・足を置く所。胴・腕・武器の向き m.facing とは別）。向きを決めるのは faceTo 1 つ：
 //  床の上で、胴の向きと逆へ進んでいる間、脚は、膝が進む向きへ曲がる方を向く。そのほかの時は胴と同じ。宙では床を踏みかえられないので、離れた時のまま。胴が向きを変えたら一緒に回る
 //  膝の曲がる側へは足を遠くまで出せるので、よく止まれる（設計の見直し 163・検証 612・613）
-//  rockV：立ったまま後ろへ押された時、足を運ばずに、かかとまでの間で踏みとどまれる速さ（倒立振子の、腰の真下からかかとまでの長さ × √(重力 ÷ 腰の高さ)）。これより遅いのは「進んでいる」に数えない（撃つ反動でよろめくたびに脚が裏返らないように）
-const rockV = P => P.heel * Math.sqrt(G / P.hStand);
-function faceTo(m, f) { if (planted(m)) m.lf = m.vx * f < -rockV(m.P) ? sgn(m.vx) * m.P.knee : f; else if (f !== m.facing) m.lf = f; m.facing = f; }
+//  rockV：立ったまま後ろへ押された時、足を運ばずに、かかとまでの間で踏みとどまれる速さ（倒立振子の、腰の真下からかかとまでの長さ × √(重力 ÷ 腰の高さ)）。gM は足が床へ引かれる重力（無重力では磁石の分）。これより遅いのは「進んでいる」に数えない（撃つ反動でよろめくたびに脚が裏返らないように）
+const rockV = (P, gM) => P.heel * Math.sqrt(gM / P.hStand);
+function faceTo(m, f, gM) { if (planted(m)) m.lf = m.vx * f < -rockV(m.P, gM) ? sgn(m.vx) * m.P.knee : f; else if (f !== m.facing) m.lf = f; m.facing = f; }
 function legPose(m, ft) { const P = m.P, f = m.lf, hj = frame(m).hip, L1 = P.thigh, L2 = P.shin, tb = m.th * f, down = m.getup > 0 || Math.abs(wrap(m.th)) >= 0.9, free = ft.st === 'AIR' || down, hung = !planted(m);
   const solve = (x, y) => { const dx = x - hj[0], dy = y - hj[1], d = Math.hypot(dx, dy) || 1e-6, dd = clamp(d, Math.abs(L2 - L1) + 0.03, L1 + L2 - 0.008), ax = hj[0] + dx / d * dd, ay = hj[1] + dy / d * dd;
     let a1 = Math.atan2(dx * f, -dy) + P.knee * Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1)), kx = hj[0] + L1 * Math.sin(a1) * f, ky = hj[1] - L1 * Math.cos(a1), a2 = Math.atan2((ax - kx) * f, ky - ay);
@@ -1502,7 +1502,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   if (off || lies(m)) { m.jump = false; for (const f of m.feet) f.st = 'AIR'; } // 股関節の可動範囲を超えた → 脚は支えられない
   // ── 向きと照準 ──
   if (inp.aimX != null) {
-    faceTo(m, inp.aimX >= m.x ? 1 : -1);
+    faceTo(m, inp.aimX >= m.x ? 1 : -1, gM);
     const g0 = frame(m).sho, ddx = inp.aimX - g0[0], ddy = inp.aimY - g0[1];
     // 前腕の線（肩から上腕の長さだけずれている）が照準点を通る角度
     // 砲身の線は肩を通らない（肘ぶん下、砲身の軸ぶん上にずれる）ので、そのぶん向きを補正する
