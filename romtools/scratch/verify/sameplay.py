@@ -20,22 +20,22 @@ if g == 'l2':
         m = mem(); px, py = L(m, 0x060189FC) / 16, W(m, 0x06018A02) / 16; foes = 0; near = lambda a, b, r: abs((a / 16 - b + 2048) % 4096 - 2048) < r
         for n in range(19, 113):   # 物体 9〜18 は味方
             a = OT + 120 * n; h = L(m, a + 4)
-            if 0x060A0000 <= h < 0x060B0000 and 0 < s16(W(m, a + 0x1C)) and near(W(m, a + 0x20), px, 200) and near(W(m, a + 0x22), py, 150): foes += 1
+            if 0x060A0000 <= h < 0x060B0000 and 0 < s16(W(m, a + 0x1C)) and near(W(m, a + 0x20), 1024, 200) and near(W(m, a + 0x22), 1024, 150): foes += 1
         sh = sum(1 for n in range(128, 160) if L(m, OT + 120 * n + 4)); k = W(m, 0x06018A58); talk[0] = k >> 8 and k & 1   # 世界が止まる条件（検証 336.2）
         return foes, sh, s16(W(m, 0x060189A8)), px, L(m, OT + 360 + 4), px, py
 else:
     from emu import Emu
     e = Emu(g); e.load(open('assets/original/romdata/states/' + ('leynos/' if g == 'l' else '') + st, 'rb').read()); e.data.update_ram()
     if g == 'v':
-        HP = 256; SRC = int(os.environ.get('SRC', '1BC'), 16); CL = [None, 0, False]   # 前の f の時計・始めの時計・傷を受けて無敵がまだ始まっていない印
+        HP = 256; SRC = int(os.environ.get('SRC', '1BC'), 16); CL = [None, 0]   # 前の f の時計・始めの時計
         def setHp():   # 傷のあとの無敵 $196A が始まってから（$14FE が追いついてから）戻す。毎 f 戻すと無敵が働かない（検証 416）
             m = e.data.memory; q = e.ram()[0x7E0000]
-            if q[0x14D4:0x14D6] == q[0x14FE:0x1500] or not CL[0]:
+            if q[0x14D4:0x14D6] == q[0x14FE:0x1500] and q[0x196A:0x196C] == b'\0\0' or not CL[0]:   # 数えの間の減りは $14FE から書き戻されて無かったことになるので、傷は $14FE の減りだけを数える（$82:93E9〜。検証 608.1）
                 for a in (0x7E14D4, 0x7E14FE): m.assign(a, '|u1', HP & 255); m.assign(a + 1, '|u1', HP >> 8)
         def read():
             r = e.ram()[0x7E0000]; w = lambda a: struct.unpack_from('<H', r, a)[0]; talk[0] = CL[0] is not None and w(0x19C2) == CL[0]; CL[0] = w(0x19C2); CL.__setitem__(1, CL[1] or CL[0])   # 面の時計 $19C2 は会話の間止まる
             foes = sum(1 for s in range(0x1578, 0x17F6, 0x3A) if w(s) and -8 <= s16(w(s + 0x22)) < 264 and -8 <= s16(w(s + 0x26)) < 232)
-            sh = sum(1 for s in range(0x1286, 0x14CA, 0x3A) if w(s)); hit = w(0x14D4) < HP and not CL[2]; CL[2] = w(0x14D4) < HP and w(0x14FE) != w(0x14D4); return foes, sh, s16(w(0x14D4)) if hit else HP, s16(w(0x1998)), w(0x14CA), w(SRC) + s16(w(0x14EC)), w(SRC + 2) + s16(w(0x14F0))
+            sh = sum(1 for s in range(0x1286, 0x14CA, 0x3A) if w(s)); return foes, sh, s16(w(0x14FE)), s16(w(0x1998)), w(0x14CA), w(SRC) + s16(w(0x14EC)), w(SRC + 2) + s16(w(0x14F0))
     else:
         HP = 16; CL = [None]; C = None   # 画面の左上は、毎 f の送り $B766・$B768 を足して持つ（$8058 は背景の折り返しで戻る）
         def setHp(): e.data.memory.assign(0xFF0000 + 0xB044, '|u1', HP)
@@ -54,7 +54,7 @@ f = T = 0; last2 = HP
 while f < N and T < 3 * N:
     T += 1; e.step(keys(f)); fo, sh, hp, x, h, mx, my = read()
     if talk[0]: setHp(); lastx = x; continue
-    d = max(0, (min(HP, last2 if g == 'l2' else HP)) - hp); last2 = hp   # レイノス2 は、書き戻した耐久が効かない f があるので、前の f からの減りを数える（検証 601）
+    d = max(0, (min(HP, last2 if g != 'l' else HP)) - hp); last2 = hp   # レイノス2 は、書き戻した耐久が効かない f があるので、前の f からの減りを数える（検証 601）
     if f: big = max(big, d)
     acc[0] += fo; acc[1] += sh; acc[2] += d; acc[4] += d > 0
     if g == 'l2': acc[3] += (x - lastx) if lastx is not None and abs(x - lastx) < 60 else 0; lastx = x
