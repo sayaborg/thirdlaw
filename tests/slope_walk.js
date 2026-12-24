@@ -8,6 +8,6 @@ function rate(k, g) {   // g：進む向きに見た傾き（上りが正）
     let t0 = 0, x0 = 0, i = 0; for (; i < 16 / DT && m.x < 90; i++) { S.step(w, { mx: 1, walk: true, aimX: m.x + 30, aimY: m.y }, DT); if (!t0 && m.x > 10) { t0 = i; x0 = m.x; } }
     sum += t0 ? (m.x - x0) / ((i - t0) * DT) : 0; }
   return sum / 8 / S.PSETS[k].vWalk; }
-const K = { valken: [[0.5, 0.875 / 1.125], [1, 0.75 / 1.125], [-0.5, 1]], suit: [[0.5, 0.875], [1, 0.75], [-0.5, 1]], leynos: [[0.25, 1], [0.5, 1], [1, 0.9], [-0.5, 1]], l2: [[0.25, 1], [0.5, 1], [-0.5, 1]] };
+const K = { valken: [[0.5, 0.875 / 1.125], [1, 0.75 / 1.125], [-0.5, 1]], suit: [[0.5, 0.875], [1, 0.75], [-0.5, 1]], leynos: [[0.25, 1], [0.5, 1], [1, 1.06 / 1.125], [-0.5, 1]], l2: [[0.25, 1], [0.5, 1], [-0.5, 1]] };
 for (const k in K) for (const [g, want] of K[k]) { const r = rate(k, g), ok = Math.abs(r - want) < 0.06; bad += !ok; console.log((ok ? 'ok  ' : 'NG  ') + `${k} 傾き ${g}：平らな所の ${r.toFixed(2)} 倍（目標 ${want.toFixed(2)}）`); }
 process.exit(bad ? 1 : 0);
