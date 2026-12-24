@@ -282,6 +282,7 @@ function heldPerFrame(o, dt, fps, think) { o.pacc = (o.pacc || 0) + dt * fps; if
 //   1. 欲しい加速 ＝（目標の速さ − 今の速さ）÷ τ。τ は chaseTau（横と縦で別）：姿勢が変わるより早くは力の向きを変えられない
 //   2. 上：U ＝ G ＋ 縦の加速（0〜推力）。横：H は、傾き boostLean で U に足りる分（U・tan boostLean）と推力の残り（√(推力² − U²)）まで。縦が先で、横のために余分に上へ飛ばない。
 //      ただし横に要る分 Hn（傾き boostLean で出せる加速の半分まで）は残す：縦が推力を全部使うと、壁の前で横に止まれない（設計の見直し 90）
+//      下の側も同じ：止まりきれる速さの範囲 win の中を追う時（chaseWay）は、落ちながらでも Hn に足りる分 Hn ÷ tan boostLean は噴く。0 まで落とすと、体が計画より上に居る間は横の力が出ず、折り返せない（設計の見直し 166）。win の無い追い方は床の手前で止まらないので、傾いたまま床に触れて転ぶ。だから入れない
 //   3. 傾き：atan(H ÷ U)。U が小さい時（落ちている時）は B.chaseLeanU × G で割る：出せる力が小さいのに大きく傾けない（U が 0 へ近づくとまっすぐへ戻る）
 //   4. しぼり throttle：欲しい力の、今の噴射の向きの成分 ÷ 推力（0〜1）。傾きすぎて噴射の向きが外れていれば 0（逆さで下へ噴かない）
 //   胴が横から壁に当たっている時は、その壁の側へは傾けない（見直し 44・50）
@@ -345,7 +346,7 @@ function chasePad(m, tv, dp, foot, win) {
   const fly = free(P); if (fly || foot) { const [ex, ey] = err((d, b) => closeV(d, fly ? b / 2 : b, 0)); return { mx: Math.sign(ex), my: fly ? Math.sign(ey) : 0, jump: false }; }
   const tau = chaseTau(P), e = err((d, b, i) => closeV(d, b, tau[i]));
   if (m.dbg.sup) { const u = e[1] + m.vy; return { mx: Math.sign(e[0]), my: 0, jump: u > legV(P) / 2, rise: u * u / (2 * G) }; }
-  const T = G0 * P.thrust, Hn = Math.min(Math.abs(e[0] / tau[0]), brakeAcc(P, 0, 1) / 2), U = clamp(G + e[1] / tau[1], 0, Math.sqrt(T * T - Hn * Hn)), hm = Math.min(U * Math.tan(P.boostLean), Math.sqrt(T * T - U * U));
+  const T = G0 * P.thrust, Hn = Math.min(Math.abs(e[0] / tau[0]), brakeAcc(P, 0, 1) / 2), U = clamp(G + e[1] / tau[1], win ? Hn / Math.tan(P.boostLean) : 0, Math.sqrt(T * T - Hn * Hn)), hm = Math.min(U * Math.tan(P.boostLean), Math.sqrt(T * T - U * U));
   let H = clamp(e[0] / tau[0], -hm, hm); if (m.wallN && (e[0] + m.vx) * m.wallN <= 0) H = 0;   // 壁に触れていて、目標の速さが壁から離れる向きでない（今の速さとの差で見ると、触れている間のごく小さな速さで決まりが転ぶ。設計の見直し 90）
  
   const a = m.th + Math.atan2(P.noz[1], P.noz[0] * m.facing) + Math.PI / 2, throttle = clamp((U * Math.cos(a) - H * Math.sin(a)) / T, 0, 1);   // a：噴射の向きの傾き（噴射口が重心の真下に来る時が 0）
@@ -365,7 +366,8 @@ function chaseWay(m, v, to, lim) { if (!m) return chasePad(m, v, null);
   const xr = wayTo(m, ahead, lim, (l, h, g) => rise(l, h) && (l <= near || y >= g[0] && y <= g[1]))[2], vx = sx * (ahead - xr) > 1e-6 ? closeV(xr - m.x, b(0, sx), tau[0]) : sx * Infinity;
   return chasePad(m, v, [to[0] - m.x, to[1] - m.y], false, [sx > 0 ? [-Infinity, vx] : [vx, Infinity], [closeV(lo - m.y, b(1, -1), tau[1]), closeV(hi - m.y, b(1, 1), tau[1])]]); }
 // 計画を体の近くに留める（段階 5。K の決定待ちのカードのおすすめ A【案】、設計の見直し 33）：原作の横の速め方（滑りは重さの 3〜10 倍）は 1 G の世界の車輪では出せず、計画だけが先へ行く。
-//  計画と体の離れが体の腰の高さ hStand をこえたら、計画の位置と速さを体のものに置き直す（計画の段と数えはそのまま。原作の決まりは置き直した所から続く）。力は足さない
+//  計画と体の離れが体の腰の高さ hStand をこえたら、計画の位置を体の所へ置き直す（計画の段と数えはそのまま。原作の決まりは置き直した所から続く）。力は足さない
+//   速さも体の値にするのは、地上の段と、下の must の時と、無重力。重さの中の宙では計画の速さを残す：原作の決まりは速さを少しずつ変えて折り返すので、体の速さに戻すと、いつまでも折り返せない（検証 630.2）
 //  縦は計画が地上の段（foot。chasePad と同じ）のときだけ置き直す：空の段の縦は決定 A で原作の高さに合っていて、離れるのは跳び始めの一時だけ（置き直すと上がる段が体の遅れで切れる）
 //  体の側は、立った体の高さ（足もと＋hStand − hip[1]）で比べて置く（しゃがんだ体の胴の中心に置くと計画の足が地形に入る）。
 //   足もとは下の footAt と、体の下の地面の上面の、高い方（足は地面に少しめりこむことがある）
@@ -386,7 +388,7 @@ const footAt = m => { const on = m.feet.filter(onLeg); return Math.min(...(on.le
 function pullPlan(q, e, m, vpf, sy, foot, must) { if (!m) return false; const hf = m.P.hStand - m.P.hip[1], up = e.cen ? 0 : hf, far = Math.max(m.P.hStand, m.P.box[2]);   // far：離れてよい長さは体の大きさ（脚の長さか、胴の幅の半分の大きい方）
   if (free(m.P)) { if (!must && Math.hypot(q.x - e.x, q.y + up - m.y) <= far) return false; q.x = e.x; q.y = m.y - up; q.vx = m.vx / vpf; q.vy = sy * m.vy / vpf; return true; }
   const y = Math.max(footAt(m), groundAt(e.x, m.y)) + hf - up;
-  if (!must && Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= far) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = 0; } else if (must) { q.y = y; q.vy = sy * m.vy / vpf; }
+  if (!must && Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= far) return false; q.x = e.x; if (foot || must) q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = 0; } else if (must) { q.y = y; q.vy = sy * m.vy / vpf; }
   for (let r; (r = solidAt(q.x, q.y + up - hf + 1e-3)) && r[2] > q.y + up - hf;) q.y = r[2] + hf - up;   // 置いた計画の足もとが地形の中なら、その地形の上面へ（計画は地形の外にいる。横だけ置き直すと、坂の段の中へ入ることがある）
   return true; }
 const rnd = s => (s.seed = (Math.imul(s.seed, 1103515245) + 12345) & 0x7fffffff) / 0x80000000;   // 掛け算は整数のまま（Math.imul）。ふつうの掛け算では下の桁が落ち、約 1 万回で同じ並びに戻る（検証 600.1）
