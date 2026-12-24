@@ -2,7 +2,7 @@
 const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX = S.gameUnits('l2').px, VPF = PX * 60;
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + s); };
 // 敵のいない任務の世界に、選んだ武器 1 つを持って立つ
-const mk = (nm, stage = 'l2:1') => { const w = play(stage), m = w.m, s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.act = []; w.enemies.length = 0; m.wv = S.l2Arms([].concat(nm)); for (let i = 0; i < 90; i++) frame(w, {}); w.shots.length = 0; return { w, m, s }; };
+const mk = (nm, stage = 'l2:1') => { const w = play(stage), m = w.m, s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.act = []; w.enemies.length = 0; m.wv = S.l2Arms([].concat(nm)); m.wv.out = true; for (let i = 0; i < 90; i++) frame(w, {}); w.shots.length = 0; return { w, m, s }; };
 const mine = w => w.shots.filter(b => b.own), foot = m => Math.min(...m.feet.map(f => f.y)), r2 = v => Math.round(v * 100) / 100;
 const put = (w, x, y, hp = 9999, hr = 10) => { const e = { type: 'l2fly', ext: 1, h: 'x', par: 0, hp, hp0: hp, hb: S.pxBoxes([hr * PX, hr * PX], 1), x, y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0 }; w.enemies.push(e); return e; };
 // 1. 出る数・所・向き・減り（原作：検証 296.2 の表。道具 l2pmsl.py で 41・42・59・60 を撃ち直して同じ）。押し続けても 1 回
@@ -26,7 +26,7 @@ for (const [nm, want] of [['MSL.45-A', [0.5, 1.13, 1.75]], ['RL-V4', [4, 24, 31]
   w.shots.push({ x: a.x - 14 * PX, y: a.y + 2 * PX, vx: 4 * VPF, vy: 0, life: 2, big: 0, own: 1, pw: q.pw, pt: q.pt, bl: q.bl, eJ: S.kitJ(m), E: 1 });
   for (let f = 0; f < 60; f++) { const h = [a.hp, b.hp]; w.enemies = [a, b]; frame(w, {}); if (a.hp < h[0]) hitA.push(Math.round(h[0] - a.hp)); if (b.hp < h[1]) hitB.push(Math.round(h[1] - b.hp)); }
   say(hitA[0] > 200 && hitA.length >= 5 && hitA.length <= 8 && hitB.length === 23, 'MSL.45-A の爆発：直撃した敵 ' + hitA.join('・') + '、隣の敵 ' + hitB[0] + ' が ' + hitB.length + ' 回（原作 直撃のあと 5〜6 回、隣は 23 回。試作は拍の順のちがいで 1 回多い）'); }
-// 6. 画面の倍率は、選んでいる武器の値へ寄る。誘導弾は前のまま。演出 0 の間は変わらず、3 で武器の値へ戻る。装備の無い機体は 320
+// 6. 画面の倍率は、選んでいる武器の値へ寄る。誘導弾は前のまま。演出 0 の間は変わらず、3 で武器の値へ戻る。装備の無い機体は 320（武器を選んだあと＝欄 out。検証 552）
 { const T = require('../src/vscene.js').kit.l2t, { w, m, s } = mk(['MG-100', 'MSL.45-A', 'ASR-15']), out = [], go = n => { for (let i = 0; i < 250; i++) frame(w, {}); out.push(n + ' ' + s.z); };
   go('MG-100'); m.wv.cur = 1; go('MSL.45-A'); m.wv.cur = 2; go('ASR-15'); T.l2fx(s, w, 0); go('演出 0'); T.l2fx(s, w, 3); go('演出 3');
   say(out.join('、') === 'MG-100 384、MSL.45-A 384、ASR-15 128、演出 0 576、演出 3 128', '画面の倍率：' + out.join('、')); }
