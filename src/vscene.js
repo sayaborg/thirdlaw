@@ -595,8 +595,8 @@ const VS = (function () {
         else if (e.rise) { e.rise--; e.x = s.X(s.camL + S9.from[3]); e.uv -= S9.rise.g; e.y += e.uv * PX; if (s.my(e.y) > S9.burst.from) A.trail(w, S9.burst, s.f, e.x, s.Y(S9.top)); }
         else { e.t++; while (e.ph < e.sc.length && e.t >= e.sc[e.ph][0]) { const q = e.sc[e.ph++]; if (q[1] === 'x') e.gx = q[2]; else if (q[1] === 'j') { const vs = -e.uv; e.uv = q[2] - (vs - Math.floor(vs)); } else { e.sc = S9.scr[Math.floor(A.rnd(s) * 4)]; e.ph = 0; e.t = 0; } }
           e.vxp = ((e.vxp || 0) + (s.camL + e.gx - s.mx(e.x)) / 32) / 2; e.x += e.vxp * PX;   /* 横：速さ ＝（速さ ＋ 目標までの距離÷32）÷2（$82:E6B2。解析 55） */ e.uv -= S9.g; e.y += e.uv * PX; e.grounded = A.flyLand(e, S9.half * PX, PX, e.vxp); if (e.grounded) e.uv = 0; A.trail(w, S9.snow[e.grounded ? 1 : 2], s.f, e.x, e.y);   /* 地形で止まる（体の下は中心の 16 px 下。検証 454.3。プ＋実） */
-          // 右へ速い弾：自機が 64 px 以上右にいて、敵が自機より 64 px 以上下でない時（3.5 px／f、傷 12＝弾のひな形 $83:B354 の ＋0A。$84:BE1B〜）。間合いの表は $83:B388（5 のあと 32・32・56・72・32・12・12 のくり返し。解析 67）。撃つ f は、ふたが 1 段閉じる
-          const L = e.lid, B = S9.bolt, Q = S9.toss; if (A.tlist(e, TLB388) && m.x - e.x >= 64 * PX && e.y >= m.y - 64 * PX) { lid9(L, -1); shotH(w, e.x + B[0] * PX, e.y + B[1] * PX, 1, 3.5, 12, { art: 'v9bolt', se: '02' }); }
+          // 右へ速い弾：自機が 64 px 以上右にいて、敵が自機より 64 px 以上下でない時（3.5 px／f、傷 12＝弾のひな形 $83:B354 の ＋0A。$84:BE1B〜）。間合いの表は $83:B388（5 のあと 32・32・56・72・32・12・12 のくり返し。解析 67）。銃口の光はこの機体だけの絵（コマの表 $83:B39C、12 f）。撃つ f は、ふたが 1 段閉じる
+          const L = e.lid, B = S9.bolt, Q = S9.toss; if (A.tlist(e, TLB388) && m.x - e.x >= 64 * PX && e.y >= m.y - 64 * PX) { lid9(L, -1); shotH(w, e.x + B[0] * PX, e.y + B[1] * PX, 1, 3.5, 12, { art: 'v9bolt', se: '02', lit: 'v9muz' }); }
           // ふた（$84:BE5C〜）：開きかけの Q.c に来た f に、傷 20 の物を左上へ投げる（横 −1.125、縦 −1.75 px／f）。画面の左の端（横 64 より左）では閉じるだけ
           if (s.mx(e.x) - s.camL < 64 || L.n & 1) lid9(L, -1); else { lid9(L, 1); if (L.c === Q.c) bomb7(s, w, e.x + Q.at[0] * PX, e.y + Q.at[1] * PX, -1.125, 1.75, 20, 'bounce'); }
           pose9(s, e); } }

@@ -40,6 +40,7 @@ SHOTS = {
     'v8side': ('st_sc08_play', (0x25AE, 0xE5AE), 1), 'v8slant': ('st_sc08_play', (0x25CC, 0xE5CC), 1), 'v8down': ('st_sc08_play', (0x25CE, 0xE5CE), 1),
     'mis7': ('st_sc07_11', (0x2D04,), 1), 'fall': ('st_sc07_11', (0x2D2C,), 1), 'falldn': ('st_sc07_11', (0x2D2E,), 1),
     'v7bat': ('st_sc07_11', (0x314E, 0x316E), 4), 'drop6': ('st_s6_late', X(0x2B46), 1), 'lob30up': ('st_sc07_boss', (0x396E,), 1), 'lob30': ('st_sc07_boss', (0x39A2, 0x39A0, 0x39A0, 0x394E), 4), 'drop11': ('st_sc11_guns_shot', (0x2B6A,), 1), 'v11shell': ('st_sc11_play', X(0x354A), 1),
+    'v9muz': ('st_sc09_late', (0x250C, 0x252C, 0x252E), 4),   # 場面 9 の浮いて来る機体の銃口の光（コマの表 $83:B39C。1 コマ 2 f で 2 つずつ）
     'v9bolt': ('st_sc09_late', Y(0x250E), 1), 'bounce': ('st_sc09_late', (0x292A, 0x6908, 0x690A, 0xE908, 0xA92A, 0xA908, 0x290A, 0x2908), 2), 'beam32': ('st_sc07_11', Y(0x216A), 1), 'beam32mid': ('st_sc07_11', (0x2168, 0xE168), 1),
 }
 
@@ -293,13 +294,13 @@ def fly17(e):
 
 def show16(e):
     """場面 16 の決まった時刻の出来事の、描くだけの物（試作 559）。st_sc16_play の VRAM。まん中が物の位置。
-    v16suit：漂う機体（組 $83:F64F・F657 を 1 f おき）、v16shot：その弾（語 0x2B26）、v16wreck：落ちる残骸（$82:FB1F）、v16spark：炎の粒 4 コマ（$82:FB80）、v16bit：かけら 2 種（$82:FBCC）、v16beam：光の柱の 5 つの幅（$83:F6C1〜。縦にくり返す 16 px）"""
+    v16suit：漂う機体（組 $83:F64F・F657 を 1 f おき）、v16shot：その弾（語 0x2B26）、v16muz：種類 78 の銃口の光（語 0x2B46 が 6 f。コマの表 $83:F49E）、v16wreck：落ちる残骸（$82:FB1F）、v16spark：炎の粒 4 コマ（$82:FB80）、v16bit：かけら 2 種（$82:FBCC）、v16beam：光の柱の 5 つの幅（$83:F6C1〜。縦にくり返す 16 px）"""
     P = parse2(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc16_play.bin'), 'rb').read())
     def pic(N, ps, H=None):
         im = Image.new('RGBA', (N, H or N))
         for v, x, y, k in ps: im.alpha_composite(one(P, v, k), (N // 2 + x, (H or N) // 2 + y))
         return im
-    strip('v16suit', [pic(48, [(0x2980, -10, -10, 2), (v, x, y, 2)]) for v, x, y in ((0x2B84, 0, -12), (0x2B82, 2, -8))]); strip('v16shot', [one(P, 0x2B26)]); strip('v16spark', [one(P, 0x2D88 + 2 * k) for k in range(4)]); strip('v16bit', [one(P, v) for v in (0x2DC4, 0x2DC6)])
+    strip('v16suit', [pic(48, [(0x2980, -10, -10, 2), (v, x, y, 2)]) for v, x, y in ((0x2B84, 0, -12), (0x2B82, 2, -8))]); strip('v16shot', [one(P, 0x2B26)]); strip('v16muz', [one(P, 0x2B46)] * 6); strip('v16spark', [one(P, 0x2D88 + 2 * k) for k in range(4)]); strip('v16bit', [one(P, v) for v in (0x2DC4, 0x2DC6)])
     strip('v16wreck', [pic(64, [(0x2DA8, -32, -8, 4), (0x2DAC, 0, -24, 4)])])
     strip('v16beam', [pic(32, [(0x6DC2, -16, -8, 2), (0x2DC2, 0, -8, 2)], 16)] + [pic(32, [(v, -8, -8, 2)], 16) for v in (0x2DC0, 0x2DA6, 0x2DA4, 0x2DA2)])
 
