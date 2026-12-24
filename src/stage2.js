@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { clearField, blastAdd, scatter, crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchEn, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { dice, clearField, blastAdd, scatter, crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchEn, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -45,7 +45,7 @@ const S2 = (function () {
   //  選び直すのは区切りが変わった時と every（64）f ごと。地形は見ない。乱数の足し算の桁上がり C（0 か 1）は 0 とした【推定：原作は前の計算の残り】。組は配置の副番号 o[3] のビット 1（検証 89。プ）
   //  地図の x は試作の地図の並べ方から：OFF より前はくり返しの地図（loopW ごと）、OFF からは本当の地図（OFF からの距離）。原作の $01BC が地図の x（検証 151.2。実）
   const mapX = x => x < OFF ? x % D.loopW : x - OFF, aimSeg = (s, e) => Math.floor(Math.min(mapX(s.camL + e.sx), 0x800) / 256);
-  function target(w, e) { const s = w.st, T = D.aim, B = () => Math.floor(A.rnd(s) * 256), g = T.y[e.seg = aimSeg(s, e)][e.grp];
+  function target(w, e) { const s = w.st, T = D.aim, B = () => A.dice(s, 256), g = T.y[e.seg = aimSeg(s, e)][e.grp];
     e.tx = T.x[0] + (B() & T.x[1]); e.ty = g[0] + (B() & g[1]); }
   const aimStep = (w, e) => { if (aimSeg(w.st, e) !== e.seg || e.age % D.aim.every === 0) target(w, e); };
   // 種類 $22 の目標の選び方は、種類 $1E と同じ $84:A87D（target・aimStep。検証 105.2）
@@ -68,9 +68,9 @@ const S2 = (function () {
   function spawn(w, o) {
     const s = w.st, k = o[0], E = w.enemies, n = E.length;
     if (k === 0x1C) E.push(mk('rock', 12, [16, 16], { ...ROCKY, glow: [] /* 撃たれても光らない（検証 568） */, x: X(o[1]), y: Y(o[2]) }));
-    else if (k === 0x1E) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]), e = suit(s, 'e1e', 80, { fell: 'v1', sx: 272, sy: y, grp: (o[3] >> 1) & 1, tx: (y & 15) + S2IN.tx, ty: y }); e.seg = aimSeg(s, e); E.push(e); }
+    else if (k === 0x1E) { const y = S2IN.y[0] + (A.dice(s, 256) & S2IN.y[1]), e = suit(s, 'e1e', 80, { fell: 'v1', sx: 272, sy: y, grp: (o[3] >> 1) & 1, tx: (y & 15) + S2IN.tx, ty: y }); e.seg = aimSeg(s, e); E.push(e); }
     else if (k === 0x22) E.push(suit(s, 'e22', 120, { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0, grp: 0 }));
-    else if (k === 0x28) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]); E.push(suit(s, 'e28', 80, { glow: [] /* 光の色を消してから描く（$82:801A。検証 568） */, fell: 'v1', sx: E28.in.x, sy: y, ph: 0, vx: E28.in.v, tx: E28.in.tx, ty: y })); }
+    else if (k === 0x28) { const y = S2IN.y[0] + (A.dice(s, 256) & S2IN.y[1]); E.push(suit(s, 'e28', 80, { glow: [] /* 光の色を消してから描く（$82:801A。検証 568） */, fell: 'v1', sx: E28.in.x, sy: y, ph: 0, vx: E28.in.v, tx: E28.in.tx, ty: y })); }
     else if (k === 0x26) E.push(mk('turret', 60, GUN26[o[3]].box, { x: X(o[1]), y: Y(o[2]), a8: 128, c: 0, art: 's2turret', rock: GUN26[o[3]].rock, ...(GUN26[o[3]].rock ? ROCKY : { fell: 'v32' }) }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、0 が上・64 が右・128 が下。ほかの砲と同じ数え方。試作 469）。絵の角度は ang
     else if (k === 0x2A) E.push(mk('mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1, tb: NEAR2A.sense, art: 's2mine', fr: 0 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
     else if (k === 0x24) E.push(mk('gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), thru: 1 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）。撃たれる箱は空（ひな形 $83:9B42）
@@ -216,17 +216,17 @@ const S2 = (function () {
   function rockAt(b, j) { const R = D.boss.rocks; if (b.sel !== 'ring') { const d = R.tbl[b.sel][j]; return [b.sx + d[0], b.sy + d[1]]; }
     const q = R.ring[j], [dx, dy] = A.e7d3(q[0] + b.ang, 2 * q[1]); return [b.sx + dx, b.sy + dy]; }
   // 壊れた岩が出直せるのは、ボスが岩をつかんだあと（96 f。$84:A646 が ＋2E ＝ $1776 に $82:B1B4 を入れ、岩の $82:B181 がそれを見る。輪の段でも変わらない。プ＋実：romtools/scratch/verify/vrockgate.py）：b.held
-  function bossAim(s, b, psx, psy) { if (typeof b.aim !== 'number') return; const T = B2T, M = T.mode[b.aim], B = () => Math.floor(A.rnd(s) * 256), clk = Math.round(s.t * 60);
+  function bossAim(s, b, psx, psy) { if (typeof b.aim !== 'number') return; const T = B2T, M = T.mode[b.aim], B = () => A.dice(s, 256), clk = Math.round(s.t * 60);
     if (clk % M.every) return; const x = psx + M.x[0] + (B() & M.x[1]), y = psy + (B() & T.y[1]) + T.y[0], mx = s.camL + x, my = s.camT + y;
     if (mx >= T.box[0][0] && mx <= T.box[0][1] && my >= T.box[1][0] && my <= T.box[1][1]) { b.tx = x; b.ty = y; } }
   function boss(w, b, psx, psy) {
     const s = w.st, m = w.m, [dx, dy] = b.cd = [s.camL - b.cam[0], s.camT - b.cam[1]]; b.cam = [s.camL, s.camT]; b.sx -= dx; b.sy -= dy; b.tx -= dx; b.ty -= dy; for (const r of b.rocks) if (r.hp > 0) { r.sx -= dx; r.sy -= dy; }   // 計画の位置と目標は画面の px で持つが、地図に止まる（$82:E614・$82:E793）。cam：前の f の画面の左上、cd：この f に動いた px
     if (b.aim === 'wait') { if (b.sx - psx < BOSS_IN.near) { b.aim = 'in'; b.cnt = 0; b.row = 0; CV.hold(s, 0, BOSS_L); say(s, '機動兵器だ！', 3, '8C9F'); } }
     else { bossTT(m, b); bossAim(s, b, psx, psy);
-      if (b.aim === 'in') { b.sx += BOSS_IN.vx; b.sy = b.ty + (Math.floor(A.rnd(s) * 256) & BOSS_IN.wob); }
+      if (b.aim === 'in') { b.sx += BOSS_IN.vx; b.sy = b.ty + (A.dice(s, 256) & BOSS_IN.wob); }
       else if (b.aim !== 'grab') { seek(b); b.sx += b.vx; b.sy += b.vy; } }   // 'grab'（96〜128 f）は止まる
     place(s, b);
-    for (const r of b.rocks) if (r.hp <= 0 && !s.clear) { if (!r.dn) Object.assign(r, { dn: 1, c: Math.floor(A.rnd(s) * ROCK.back), gun: r.gun ^ 1, vx: 0, vy: 0, sx: ROCK.sx, sy: ROCK.sy0 + Math.floor(A.rnd(s) * ROCK.sy1) }); else if (--r.c < 0 && b.held) { Object.assign(r, { ...A.hpOf('v', ROCK.hp), dn: 0 }); place(s, r); w.enemies.push(r); } }   // 出直す（r.c は負のまま撃つ数えになる）
+    for (const r of b.rocks) if (r.hp <= 0 && !s.clear) { if (!r.dn) Object.assign(r, { dn: 1, c: A.dice(s, ROCK.back), gun: r.gun ^ 1, vx: 0, vy: 0, sx: ROCK.sx, sy: ROCK.sy0 + A.dice(s, ROCK.sy1) }); else if (--r.c < 0 && b.held) { Object.assign(r, { ...A.hpOf('v', ROCK.hp), dn: 0 }); place(s, r); w.enemies.push(r); } }   // 出直す（r.c は負のまま撃つ数えになる）
     const live = b.rocks.filter(r => r.hp > 0);
     for (const r of live) { // 岩 8 個：ボスの段の並び（rockAt）へ向かう。並びは表 2 つと半径 127・1/256 周/f の輪（検証 92 章）。向かう速さの決まりは下の seek
       [r.tx, r.ty] = rockAt(b, r.j); seek(r);   // 向かう速さは seek（$82:E6AF。上限なし。検証 94 章）

@@ -327,7 +327,7 @@ const ART = /*ART*/;
     for (let i = 0; i <= n; i++) g.fillRect((Math.round(x0 + (x1 - x0) * i / n) - o) * Z, (Math.round(y0 + (y1 - y0) * i / n) - o) * Z, (wd || 1) * Z, (wd || 1) * Z);
   };
   // 無重力の操作（押したい向きへ噴く）にするか：ステージ2・試験場、ステージ3 の無重力のとき（磁石の靴で立っているあいだは地上と同じ操作）
-  const zgCtl = () => STAGES[stage].zg || !!w.fly || (G === 0 && !w.m.feet.some(f => f.st === 'ST' || f.st === 'RL'));   // 重力が 0 になるのは、ステージ2・試験場と、無重力の場面（ステージ3 の外・大気圏突入・レイノスとレイノス2 の宇宙）だけ。w.fly：重さのある所を飛んで付いていく間（場面 17）
+  const zgCtl = () => STAGES[stage].zg || !!w.fly || (G === 0 && !planted(w.m));   // 重力が 0 になるのは、ステージ2・試験場と、無重力の場面（ステージ3 の外・大気圏突入・レイノスとレイノス2 の宇宙）だけ。w.fly：重さのある所を飛んで付いていく間（場面 17）
   function input() {
     const zg = zgCtl();
     const i = {
@@ -717,7 +717,7 @@ const ART = /*ART*/;
     const FALL = 1.3;   // 落ちる速さがこれ（m/s）を超えたら落ちる姿【案】：1 G で 8 f 落ちた速さ（原作は落ちる段に入って 6〜10 f）
     const two = { air: q => q.fall ? 'dn' : 'up' }, three = { low: 1, b: 1, air: q => q.fall || q.v <= -1 ? 'br' : q.v < 1 ? 'hov' : 'go' }, five = u => ({ air: q => q.fall ? 'dn' : u && Math.abs(q.v) < 1 && q.up > 1 ? 'fu' : 'f' + [-2, -1].reduce((n, b) => n - (q.v <= b), 2 + (q.v >= 1) + (q.v >= 2)) });
     const human = (k, F, still, Fly = F) => en => { const m = en.w && en.w.m, f = en.face < 0 ? -1 : 1, fy = footY(en); let L, a = 0, b = [0, 0];
-      if (m) { const S = (m.P.hStand - m.P.hip[1]) / PX, u = PX * 60, on = m.feet.some(q => q.st === 'ST' || q.st === 'RL'); a = -m.th * f; const [sx, sy] = turn2(0, S, a); b = [(m.x - en.x) / PX * f + sx, (fy - m.y) / PX + sy];
+      if (m) { const S = (m.P.hStand - m.P.hip[1]) / PX, u = PX * 60, on = planted(m); a = -m.th * f; const [sx, sy] = turn2(0, S, a); b = [(m.x - en.x) / PX * f + sx, (fy - m.y) / PX + sy];
         if (on) { const low = F.low && (m.feet.some(q => q.st === 'RL') || S - (m.y - footAt(m)) / PX > 3), hx = (m.x - en.x) / PX * f, leg = (c, q) => { const x = (q.x - en.x) / PX * f; return [k + c + (low ? 'l' : F.b && x < hx - 2 ? 'b' : 'a'), x, (fy - q.y) / PX, 0, 0, Math.sin(a)]; }, ord = m.facing > 0 ? [1, 0] : [0, 1];
           L = [leg('f', m.feet[ord[0]]), [k + (low ? 'low' : 'body'), ...b, a], leg('n', m.feet[ord[1]])]; }
         else L = [[k + F.air({ v: m.vx * f / u, up: m.vy / u, fall: m.vy < -FALL }), ...b, a]]; }
@@ -778,7 +778,7 @@ const ART = /*ART*/;
           g.drawImage(vi, -Math.round(vi.width / 2) * Z, top * Z, vi.width * Z, vi.height * Z); g.restore(); return; } }
       if (en.ly && en.dead) return;
       if (en.ly && en.w && MECH_ART[en.pset]) { drawSuit(en); return; }
-      if (en.ly) { boxPut(en); if (en.type === 'lyship') for (const q of [[-72, 8], [-16, 4]]) R(ax(en.x) + q[0] - 3, ay(en.y) + q[1] - 3, 6, 6, '#e0c060'); return; } // レイノスの敵：絵をまだ取り出していないので、当たりの大きさの四角（仮）
+      if (en.ly) { boxPut(en); return; } // 絵の無い物（仮の絵の版）：当たりの大きさの四角
       if (en.art && AM[en.art]) { const mov = en.fr !== undefined ? en.fr : (AM[en.art][4] > 1 ? Math.floor(ft / 6) : 0); SP(en.art, en.x, en.y + (en.cy || 0), mov, en.face > 0); return; } // ステージ1 の最後の敵、ステージ3 の敵
       if (kindOf(en).form === 'mech' && en.w) { if (MECH_ART[en.pset || en.type]) drawSuit(en); else boxPut(en); }   // 機体は物理の体から描く（種類の表の形 mech。絵を持つ機体は上の決まりで描いた）
     };
@@ -863,7 +863,7 @@ const ART = /*ART*/;
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%'; { const K = lookOf().gauge, n = K && w.hurtF != null ? clockOf(w) - w.hurtF : -1; $('bHP').style.background = n >= 0 && n < K.n ? K.col : ''; }
     { const t = '武器：' + (weapon ? '主砲' : kitOf(w.m).name(w.m.wv)); if ($('bWeapon').textContent !== t) $('bWeapon').textContent = t; }
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
-    $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv) + (STAGES[stage].game === 'v' ? '　得点 ' + 10 * GM.carry.score : '');
+    $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv) + (GAME_U[w.game].score ? '　得点 ' + 10 * GM.carry.score : '');
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mBoost').style.background = m.hot ? 'var(--rd)' : 'var(--cy)';   /* 赤：過熱（満タンに戻るまで噴けない。レイノス2） */ $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%';
     $('mLoad').style.width = (clamp(D.Fy / (m.P.M * G0 * m.P.fLeg2), 0, 1) * 100) + '%'; { const q = NOTE.shown(w); $('hSlip').textContent = D.slip ? 'SLIP' : ''; $('hNote').textContent = q ? q.t : ''; $('hNote').style.color = q && q.bad ? 'var(--rd)' : 'var(--ok)'; $('mHP').style.background = w.m.hp <= w.m.hpMax * GAME_U[w.game].warn ? 'var(--rd)' : 'var(--ok)'; }   // 知らせ（src/note.js）。耐久の棒は、少ない間だけ赤（原作の 4 f ごとの点滅は目にきついので、色を替えるだけ【案】）
   }

@@ -345,7 +345,9 @@ const sideGap = (m, { n: [nx, ny], at }) => { const { box: b, head } = m.P; retu
 function sideFaces(P, lo, hi) { const hw = Math.max(-P.box[0], P.box[2]); return [{ n: [1, 0], at: lo - hw }, { n: [-1, 0], at: hi + hw }]; }
 //  無重力：足で立つ高さは無いので、横も縦も同じく、胴の中心どうしで比べて置き直す（設計の見直し 106。足もとから測ると、足の縮んだ体では置き直すたびに計画が上へずれる）
 // 体の足もとの縦：体を支えている足（支える足が無ければ両足）の低い方。段の角から外へ垂れた足や振り出した足は、足もとではない
-const footAt = m => { const on = m.feet.filter(f => f.st === 'ST' || f.st === 'RL'); return Math.min(...(on.length ? on : m.feet).map(f => f.y)); };
+const onLeg = f => f.st === 'ST' || f.st === 'RL';   // 床に着いている足か
+const planted = m => m.feet.some(onLeg);   // どちらかの足が床に着いているか
+const footAt = m => { const on = m.feet.filter(onLeg); return Math.min(...(on.length ? on : m.feet).map(f => f.y)); };
 //  計画の位置は、物の位置と同じ点（cen の物は胴の中心、ほかは足もと）。up は、その点から立った体の胴の中心までの高さ
 function pullPlan(q, e, m, vpf, sy, foot, must) { if (!m) return false; const hf = m.P.hStand - m.P.hip[1], up = e.cen ? 0 : hf, far = Math.max(m.P.hStand, m.P.box[2]);   // far：離れてよい長さは体の大きさ（脚の長さか、胴の幅の半分の大きい方）
   if (free(m.P)) { if (!must && Math.hypot(q.x - e.x, q.y + up - m.y) <= far) return false; q.x = e.x; q.y = m.y - up; q.vx = m.vx / vpf; q.vy = sy * m.vy / vpf; return true; }
@@ -354,6 +356,7 @@ function pullPlan(q, e, m, vpf, sy, foot, must) { if (!m) return false; const hf
   for (let r; (r = solidAt(q.x, q.y + up - hf + 1e-3)) && r[2] > q.y + up - hf;) q.y = r[2] + hf - up;   // 置いた計画の足もとが地形の中なら、その地形の上面へ（計画は地形の外にいる。横だけ置き直すと、坂の段の中へ入ることがある）
   return true; }
 const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+const dice = (s, n) => Math.floor(rnd(s) * n);   // 0〜n−1 の整数のくじ
 const sgn = v => v < 0 ? -1 : 1;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // 地形：水平な上面を持つ箱の集まり [x0, x1, 上面y, 下面y]（m、y は上向き）
@@ -389,7 +392,7 @@ const rectV = r => [(r && r[7] ? r[7][0] : 0) - FRAME[0], (r && r[7] ? r[7][1] :
 // 床の滑りやすさ：箱の欄 grip（無ければ 1）を摩擦に掛ける。値は面の表の欄 grip から（設計の見直し 80。レイノス2 の床の材質：検証 364・365）
 const gripOf = r => r && r.grip || 1;
 function floorOf(m) {   // 立っている足（ST・RL）の下の動く床。踏みかえ（SW）だけの拍は前の床のまま（step）（r[7] のある箱）と、その時の箱の位置。次の拍に、箱が動いた分だけ機体を運ぶ（拍の刻みが面の拍より細かくても、運ぶのは箱が本当に動いた分）
-  for (const f of m.feet) if (f.st === 'ST' || f.st === 'RL') { const r = groundRect(f.x, f.y + 0.05, m.ign); if (r && r[7]) return { r, x: r[0], y: r[2] }; }
+  for (const f of m.feet) if (onLeg(f)) { const r = groundRect(f.x, f.y + 0.05, m.ign); if (r && r[7]) return { r, x: r[0], y: r[2] }; }
   return null; }
 function carry(m, dx, dy) { m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; if (f.x0 != null) { f.x0 += dx; f.y0 += dy; } if (f.mass) { f.px += dx; f.py += dy; } } if (m.gu) { m.gu.x += dx; m.gu.y += dy; } }
 function shiftV(w, vx, vy, n0, dt) { const m = w.m; m.vx += vx; m.vy += vy; for (const f of m.feet) if (f.mass) { f.pvx += vx; f.pvy += vy; } if (n0 != null) for (let i = n0; i < w.shots.length; i++) { const s = w.shots[i]; s.vx += vx; s.vy += vy; s.x += vx * dt; s.y += vy * dt; } }   // n0 から後ろ＝この拍に出た弾（床の座標で動いた 1 拍の分も戻す）
@@ -1004,7 +1007,7 @@ function trails(w) { const c = clockOf(w); if (w.trailC === c) return; w.trailC 
   const jet = (m, name) => { const R = m.boost && TRAIL[name], a = m.th + m.gim; if (R) trail(w, R, c, ...frame(m).noz, { vx: Math.sin(a) * R.jet * px * fps, vy: -Math.cos(a) * R.jet * px * fps, skid: R.skid * px * fps, lo: R.r * px }); };
   jet(w.m, GAME_U[w.game].smoke); for (const e of w.enemies) if (e.smoke && e.w && !e.dead) jet(e.w.m, e.smoke);
   // 足もとの煙：車輪で原作の 1 px／f 以上で走る自機と、着いて止まっている敵（landHold）
-  const foot = (m, on) => { const f = on && m.feet.find(p => p.st === 'ST' || p.st === 'RL'); if (f) footPuff(w, c, m.x, f.y); };
+  const foot = (m, on) => { const f = on && m.feet.find(onLeg); if (f) footPuff(w, c, m.x, f.y); };
   foot(w.m, w.m.feet.some(p => p.st === 'RL') && Math.abs(w.m.vx) >= px * fps); for (const e of w.enemies) if (e.hold > 0 && e.w && !e.dead) foot(e.w.m, true);
   w.shots.forEach(put); w.loose.slice().forEach(put); for (const e of w.enemies) if (e.tail && !e.dead) put(e); }
 // 物 e を、w.loose の 1 つとして置く時の、体の置き場：位置・下の端・向き
@@ -1024,7 +1027,7 @@ function stayBody(w, e, n) { const o = bodyAs(e, ...(e.stands ? [0, 0] : velOf(w
 //  len 長さ f、parts［何 f 目か, こわす部品の番号の並び］、pick［乱数のマスク, 番号のマスク］：乱数 & 前 が 0 の f に、部品 1＋(乱数 & 後ろ) をこわす（部品の外の番号は何も起きない）、go その間の動き
 //  boom 爆発の行の並び：形 b（BLASTS・BLAST の名前）、出る f（every f ごとか、乱数 & odds が 0 の f）、横 x・縦 y［マスク, 足す px］（縦は下が＋。無ければ体の中心）
 //  body：爆発の基になる体が部品の側にある物の、その番号（無ければ物そのもの）。立ったまま残る体は、物の欄 stands（stayBody）
-function dieStep(w, e, D) { const s = w.st, r = () => Math.floor(rnd(s) * 256), at = q => (q ? ((r() & q[0]) + q[1]) * GAME_U[w.game].px : 0), P = e.parts || [], c = D.body == null ? e : P[D.body], t = e.dieT = (e.dieT || 0) + 1; if (D.go) D.go(s, w, e);
+function dieStep(w, e, D) { const s = w.st, r = () => dice(s, 256), at = q => (q ? ((r() & q[0]) + q[1]) * GAME_U[w.game].px : 0), P = e.parts || [], c = D.body == null ? e : P[D.body], t = e.dieT = (e.dieT || 0) + 1; if (D.go) D.go(s, w, e);
   for (const [n, ks] of D.parts || []) if (t === n) for (const k of ks) P[k].hp = 0;
   if (D.pick && !(r() & D.pick[0])) { const p = P[1 + (r() & D.pick[1])]; if (p && p.hp > 0) { p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); } }
   for (const b of D.boom || []) if (b.every ? t % b.every === 0 : !(r() & b.odds)) blastAdd(w, b.b, c.x + at(b.x), c.y + (c.cy || 0) - at(b.y));
@@ -1323,7 +1326,7 @@ const KITS = {
       if (typeof kind === 'number') { if (a.lv[kind]) return 100; a.lv[kind] = 1; note(w, 'arm', VWPN.name[kind]); } } } };
 const rolls = m => m.feet.every(f => f.st === 'RL');   // 両足ともローラーで床の上
 // 力を出している噴射口の並び [横, 縦, 力の横, 力の縦]（無重力か、面の欄 fly の面で、宙にいる間。噴射口ごとの力 m.thr のうち、JET_MIN N 以上）。炎の絵と噴射の音が、同じ並びを見る
-const JET_MIN = 1500, jetsOn = (w, m) => (G === 0 || w.fly) && m.thr && !m.feet.some(q => q.st === 'ST' || q.st === 'RL') ? m.thr.filter(q => Math.hypot(q[2], q[3]) >= JET_MIN) : [];
+const JET_MIN = 1500, jetsOn = (w, m) => (G === 0 || w.fly) && m.thr && !planted(m) ? m.thr.filter(q => Math.hypot(q[2], q[3]) >= JET_MIN) : [];
 // 今、鳴り続けている音の番号の並び（敵の構えや突進の間の音は、物の欄 tone。レイノス2 の 20：同じ口の次の音まで鳴る。検証 584.2）：一式の欄 hum（レーザー）、面の始まりの動きの欄 hum（game.js の ENTER）、走っている間の作品の欄 roll（ヴァルケン 2D：始まりに頼み、足が離れるか止まると 75 で止める。プ＋実：vplayersnd.py。レイノス2 72：毎 f 頼む。検証 519.2。プ＋実）、噴いている間の欄 burn（レイノス2 71。無重力の A8 も同じ音。録って同じと確かめた）
 function humsOf(w) { const m = w.m, K = kitOf(m); return m.hp > 0 ? [K.hum && K.hum(m.wv), ...(w.enter ? w.enter.hums : []), ...(w.st && w.st.hums || []), ...w.enemies.map(e => e.hp > 0 && e.tone), rolls(m) && GAME_U[w.game].roll, (m.boost || jetsOn(w, m).length) && GAME_U[w.game].burn].filter(Boolean) : []; }
 function kitOf(m) { return KITS[m.wv ? m.wv.kit : 'none']; }
@@ -1351,7 +1354,7 @@ function legReach(P, f, hip, tb, x, y) { const L1 = P.thigh, L2 = P.shin, k = P.
   const px = dx / d * dd, py = dy / d * dd, want = wrap(Math.atan2(dx, -dy) + k * Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1)) - tb), a1 = tb + clamp(want, P.jHip[0], P.jHip[1]), kx = L1 * Math.sin(a1), ky = -L1 * Math.cos(a1);
   const a2 = a1 - k * clamp(k * wrap(a1 - Math.atan2(px - kx, ky - py)), P.jKnee[0], P.jKnee[1]);   // out：関節の範囲の外（伸びきるより遠いだけの時は含めない）
   return { a1, a2, kx: hip[0] + kx * f, ky: hip[1] + ky, ax: hip[0] + (kx + L2 * Math.sin(a2)) * f, ay: hip[1] + ky - L2 * Math.cos(a2), far: d > L1 + L2 - 0.008, out: d < near || want < P.jHip[0] || want > P.jHip[1] }; }
-function legPose(m, ft) { const P = m.P, f = m.facing, hj = frame(m).hip, L1 = P.thigh, L2 = P.shin, tb = m.th * f, down = m.getup > 0 || Math.abs(wrap(m.th)) >= 0.9, free = ft.st === 'AIR' || down, hung = !m.feet.some(q => q.st === 'ST' || q.st === 'RL');
+function legPose(m, ft) { const P = m.P, f = m.facing, hj = frame(m).hip, L1 = P.thigh, L2 = P.shin, tb = m.th * f, down = m.getup > 0 || Math.abs(wrap(m.th)) >= 0.9, free = ft.st === 'AIR' || down, hung = !planted(m);
   const solve = (x, y) => { const dx = x - hj[0], dy = y - hj[1], d = Math.hypot(dx, dy) || 1e-6, dd = clamp(d, Math.abs(L2 - L1) + 0.03, L1 + L2 - 0.008), ax = hj[0] + dx / d * dd, ay = hj[1] + dy / d * dd;
     let a1 = Math.atan2(dx * f, -dy) + P.knee * Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1)), kx = hj[0] + L1 * Math.sin(a1) * f, ky = hj[1] - L1 * Math.cos(a1), a2 = Math.atan2((ax - kx) * f, ky - ay);
     return { a1, a2, kx, ky, ax, ay, far: d > L1 + L2 - 0.008 }; };
@@ -1424,7 +1427,7 @@ function step(w, inp, dt) {
   inp = Object.assign({}, PAD0, off ? {} : inp); if (off) { m.getup = 0; m.thr = []; }
   if (m.pack) { m.packF = m.packA || [0, 0]; m.packA = null; }
   if (magOn && !(m.getup > 0)) {
-    if (m.feet.some(f => f.st === 'ST' || f.st === 'RL')) gM = aMag;
+    if (planted(m)) gM = aMag;
     else if (Math.abs(wrap(m.th)) < 0.9) magN = m.feet.some(f => { const x = f.mass ? f.px : f.x, y = f.mass ? f.py : f.y, g = groundAt(x, y + 0.3, m.ign); return g > -1e8 && y - g < P.dMag; });
   }
   // 足が床を踏んでいられるのは、床へ引く力（重力か磁石）がある間だけ（検証 381.2・382.2）。無ければ触れていても宙の足にする（噴射は宙の間だけ働くので、立った足のままだと床から離れられない）
@@ -1509,7 +1512,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   // ── 力の集計 ──
   let fx = 0, fy = -P.M * gM, tq = 0; m.wallN = 0; m.rub = false;   // m.rub：この拍に体が地形の横の面か下の面に当たったか（床と、自機だけの見えない壁は含めない）。m.wallN：この拍に胴か脚が横から当たった壁の向き（押し返す向き ±1。足が上がれない段も。操縦者が見る。力ではない。設計の見直し 50）
   const feet = m.feet;
-  const sup = feet.filter(f => f.st === 'ST' || f.st === 'RL');
+  const sup = feet.filter(onLeg);
   const rolling = sup.length > 0 && sup.every(f => f.st === 'RL');
   const D = m.dbg; D.sup = sup.length; D.slip = false; D.Fx = 0; D.Fy = 0;
   D.cp = m.x + m.vx / Math.sqrt(gM / Math.max(0.5, m.y - (m.dbg.ys || 0)));
@@ -2120,7 +2123,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   knockMe, struck, touchMe, guardMul, VBL, placeEn, airK, origG, atOrig, VWPN, LWPN,
   L2WPN, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
   KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt,
-  groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd,
+  groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, dice, onLeg, planted,
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
