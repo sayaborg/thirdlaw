@@ -1,0 +1,9 @@
+l:6b NORMAL 出た数 平均 36.1 範囲 31〜41 同時の数 平均 18.5 最大 24 {"lyp_turD":80,"lyp_turR":24,"lysuit":118,"lyfly":39,"lyhop":19,"lylob":4,"lywalk":5}
+l:5 NORMAL 出た数 平均 16.6 範囲 15〜20 同時の数 平均 5.7 最大 10 {"lysuit":110,"lyhop":17,"lycarry":6}
+l:2 NORMAL 出た数 平均 16.6 範囲 12〜19 同時の数 平均 5.1 最大 11 {"lysuit":44,"lylob":53,"lyfly":23,"lywalk":13}
+l:6b HARD 出た数 平均 43.0 範囲 35〜47 同時の数 平均 19.3 最大 27 {"lyp_turD":80,"lyp_turR":24,"lysuit":134,"lyfly":71,"lyhop":22,"lylob":6,"lywalk":7}
+l:5 HARD 出た数 平均 19.1 範囲 17〜22 同時の数 平均 7.1 最大 10 {"lysuit":132,"lyhop":13,"lycarry":8}
+l:6b HYPER 出た数 平均 49.5 範囲 46〜59 同時の数 平均 20.5 最大 26 {"lyp_turD":80,"lyp_turR":24,"lysuit":145,"lyfly":92,"lywalk":10,"lyhop":39,"lylob":6}
+l:2 HARD 出た数 平均 20.4 範囲 17〜24 同時の数 平均 6.2 最大 12 {"lysuit":50,"lylob":67,"lywalk":18,"lyfly":28}
+l:5 HYPER 出た数 平均 21.9 範囲 18〜25 同時の数 平均 7.5 最大 10 {"lysuit":137,"lyhop":26,"lycarry":12}
+l:2 HYPER 出た数 平均 22.3 範囲 19〜25 同時の数 平均 7.8 最大 12 {"lysuit":50,"lylob":69,"lyfly":45,"lywalk":14}
