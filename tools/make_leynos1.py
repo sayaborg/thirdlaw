@@ -22,7 +22,7 @@ def pic(path, cx, cy, box=None, right=False):
     x0, y0 = int(xs.min()), int(ys.min()); im = im.crop((x0, y0, int(xs.max()) + 1, int(ys.max()) + 1)); b = io.BytesIO(); im.save(b, 'PNG')
     return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(), [cx - bx - x0, cy - by - y0]
 # [絵のファイル, 物体の中心（None は絵の中央）, 切る範囲, 右向きに撮れた絵か]。艦：物体の中心は絵の左上から (79, 12)（実機の画面で、物体の位置と絵の位置を突き合わせた値）
-PICS = {'lysuit': ('esuit_03.png', None, None), 'lyfly': ('flyer_00.png', None, None), 'lyship': ('ship_body.png', (79, 12), None),
+PICS = {'lysuit': ('esuit_03.png', None, None), 'lyfly': ('flyer_00.png', None, None), 'lyship': ('ship_body.png', (79, 23), None),
         'lywalk': ('walker_00.png', None, (0, 18, 66, 50)), 'lycarry': ('carrier_02.png', None, (14, 18, 144, 54)),
         'lyally': ('ally_06.png', None, (0, 0, 44, 56)), 'lyallyd': ('allyDrop_00.png', None, None, True)}
 ARTP, ANCH = {}, {}

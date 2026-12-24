@@ -4,7 +4,8 @@
 const A = require('../../../src/sim.js'), { play, frame, GM } = require('../../../tests/world.js');
 const [id, how] = process.argv.slice(2), N = +process.argv[4] || 2400, SK0 = +process.argv[5] || 0;
 // 道のファイル（sameplay.py の path）を渡すと、毎 f 自機をその道（地図の px）に置く。縦は始めの高さの差だけずらす（環境変数 DX・DY で、道から試作の地図への差を px で決められる。レイノス2 の道の縦は足の裏）
-const J = /json$/.test(how) ? require(how) : null, T0 = J ? +(process.env.T0 || J.t0) : 0, path = J && [...Array(T0).fill(J.path[0]), ...J.path], { put } = require('../../../tests/world.js');
+const J = /json$/.test(how) ? { ...require(how) } : null; if (J && process.env.JOIN) J.path = J.path.slice(J.path.findIndex(q => q[0] >= +process.env.JOIN));   // JOIN=横の px：道のうち、そこへ来てからを使う
+const T0 = J ? +(process.env.T0 || J.t0) : 0, path = J && [...Array(T0).fill(J.path[0]), ...J.path], { put } = require('../../../tests/world.js');
 const SK = J ? T0 : SK0;   // 道の始めは、実機の面の時計が t0 の所
 const w = play(id, { enter: process.env.ENTER === '1' ? undefined : false }), s = w.st, m = w.m, U = A.gameUnits(w.game).px ? A.gameUnits(w.game) : { px: 1 }; let acc = [0, 0, 0, 0, 0], out = [], big = 0, camT = 0;
 const inp = f => path ? {} : how === 'still' ? {} : { mx: 1, fire: true, firePressed: f % 90 === 0, jump: f % 90 < 20, jumpPressed: f % 90 === 0 };

@@ -14,7 +14,7 @@ const PX = S.LY_PX, stand = () => { const w = play('t:flat'), m = w.m; w.enemies
   say(!a && b && Math.abs(b[0] - (e.x + 60 * PX)) < 1e-9, '触れる箱 tb：hb に重なる時 ' + !!a + '、tb に重なる時 ' + !!b); }
 if (require('../src/data.js').VSCENES) { // ヴァルケン場面 11 の飛ぶボスの突進（検証 571.2）：鼻先（進む先 48〜80 px）で当たり、ボスの向きへ押される。体のまん中では当たらない
   const V = S.PXM, res = [64, 0].map(d => [1, -1].map(f => { const w = play('v:11'), s = w.st, m = w.m, b = s.boss; for (let i = 0; i < 30; i++) frame(w, {}); Object.assign(b, { ph: 2, pt: 100, face: f, vxp: 2 * f, vyp: 0, tx: s.mx(m.x) + 400 * f, ty: s.my(m.y), x: m.x - f * (d + 200) * V, y: m.y }); m.vx = 0; s.f = 1; require('../src/vscene.js').step(w, 1 / 60);
-    Object.assign(b, { x: m.x - f * d * V, y: m.y }); const h0 = m.hp; m.vx = 0; w.hurtF = null; require('../src/vscene.js').step(w, 1 / 60); return [Math.round(S.hpN({ m: { hp: h0 - m.hp }, dmgJ: w.dmgJ })), Math.sign(Math.round(m.vx * f))].join(':'); }).join('・'));
+    Object.assign(b, { x: m.x - f * d * V, y: m.y }); const h0 = m.hp; m.vx = 0; w.safe = null; require('../src/vscene.js').step(w, 1 / 60); return [Math.round(S.hpN({ m: { hp: h0 - m.hp }, dmgJ: w.dmgJ })), Math.sign(Math.round(m.vx * f))].join(':'); }).join('・'));
   say(res[0] === '24:1・24:1' && res[1] === '0:0・0:0', '場面 11 の突進（傷:押す向き。右向き・左向き）：鼻先 ' + res[0] + '、体のまん中 ' + res[1]); }
 if (require('../src/data.js').VSCENES) { // ヴァルケン場面 16 の小さい物（種類 72・76・7A）：触れると砕ける。箱のすぐ外では砕けない
   const V = S.PXM, res = [[0x72, 8], [0x76, 16], [0x7A, 12]].map(([k, hx]) => [1.2, -0.3].map(gap => { const w = play('v:16'), s = w.st, m = w.m; for (let i = 0; i < 30; i++) frame(w, {}); s.todo.forEach(o => { o.done = 1; }); s.act.length = 0; w.enemies.length = 0; const b = S.bodyBox(m, m.P);

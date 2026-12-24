@@ -23,6 +23,8 @@
   //   残る無音の記録（門の 0B・近くの打撃 0E・任務 6 の 1D ほか）は、実機でも、頼む音が見つからない
   // 弾が当たった火花 [体, 地形]（試作 539。検証 222.2。プ：弾を出す処理が番号を書く。体は $060361D4、地形は $06036028 の表。絵は romtools/leynos2_shot_art.py の l2h…）。L2SPKN は記録の順（$060390EC から 20 バイトごと）の番号。8・9・10・16・20・33 番は、どの任務の処理からも撃たれない（プ）
   const L2SPK = [['l2hs', 'l2ha'], ['l2hz', 'l2hz'], ['l2hs', 'l2hm'], ['l2hb', 'l2hc'], ['', ''], ['l2hr', 'l2hr'], ['l2hk', '', 4], ['l2hf', 'l2hf']], L2SPKN = '000014320005216004211554000155370045302513257'.split('').map(Number);
+  // 当たっても消えない弾（記録の ＋17 が 1。当てたあとも命の数えへ戻り、重なる間は毎 f 当たる。$060353C4〜。検証 599.2。プ＋実）：L2SPKN と同じ並び。大きい傷は、傷のあとの無敵（GAME_U の iframe）が間をあける
+  const L2THRU = '000001000001001001000111000011010011000000011';
   const l2no = rec => (parseInt(rec, 16) - 0x060390EC) / 20, l2spk = rec => L2SPK[L2SPKN[l2no(rec)]];   // l2no：記録の番号
   // 銃口の光（実：romtools/leynos2_foe_light.py。原作の 44 場面で、弾の出た f に銃口の光が描かれたかを数えた。プ：光る銃の物だけが、光の絵の台本（語 E1D4・E1E4）を持つ。romtools/leynos2_lit_scan.py）：記録の番号 → [絵, 何 f おき（続けて出る弾だけ）]。数えて光らなかった記録は 5・6・13・19・21・27・28・29・31・34・35・36・39・40・41・43・44。プで決めた物：味方の銃 0・1 は 2 f、24〜26・32 は 3 f（24 は実でも）、4・7・11・14・17・22・23・30 は光らない（23 は 12 と同じ物の別の銃で、光らせる印を立てない）
   const L2LIT = { 0: ['l2f2'], 1: ['l2f2'], 2: ['l2f2'], 3: ['l2f2'], 12: ['l2f2'], 15: ['l2f2', 2], 18: ['l2f3'], 24: ['l2f3'], 25: ['l2f3'], 26: ['l2f3'], 32: ['l2f3b'], 37: ['l2f3'], 38: ['l2f3g'], 42: ['l2f3g', 3] };
@@ -53,7 +55,7 @@
   const L2HURT = { k: { stop: 24, walk: 16, dash: 16, air: 20 }, crit: { stop: 0, walk: 3, dash: 22, air: 5 }, critK: 24, die: 128 };
   const l2state = m => A.inAir(m) ? 'air' : m.feet.some(f => f.st === 'RL') ? 'dash' : m.feet.some(f => f.st === 'SW') ? 'walk' : 'stop';
   const l2hurt = s => (w, E) => { const st = l2state(w.m), H = L2HURT; w.hurtCrit = A.dice(s, H.die) < H.crit[st]; return E * (w.hurtCrit ? H.critK : H.k[st]) / 16; };   // hurtCrit：会心だったか（耐久が戻り始めるまでの待ちが変わる。sim.js の REGEN）
-  const l2b = (q, rec) => { const b = L2B[rec]; if (b) { q.rec = rec; Object.assign(q, l2wd(rec), q.spk != null && { fx: L2SPK[q.spk] }); } if (b && b[5]) q.col = b[5]; if (b) q.art = b[7] ? 'l2e' + b[7] : 0; return q; };   // 8 つ目の欄：絵の番号（記録の 18 バイト目。$060354D4 の表。プ＋実。romtools/leynos2_shot_art.py）。0 は絵の無い弾（近くの打撃）
+  const l2b = (q, rec) => { const b = L2B[rec]; if (b) { q.rec = rec; Object.assign(q, l2wd(rec), q.spk != null && { fx: L2SPK[q.spk] }); } if (b && L2THRU[l2no(rec)] === '1') q.per = 1; if (b && b[5]) q.col = b[5]; if (b) q.art = b[7] ? 'l2e' + b[7] : 0; return q; };   // 8 つ目の欄：絵の番号（記録の 18 バイト目。$060354D4 の表。プ＋実。romtools/leynos2_shot_art.py）。0 は絵の無い弾（近くの打撃）
   // 傷はレイノス2 の単位（耐久力 700）のまま。試作 207 までは 256 の単位に直していて、案 H（耐久力を作品の単位に）のあと 256/700 倍に弱くなっていた（訂正。STATUS 12 章）
 
   // 難しさ（GL 1〜5）で変わる値の表：種類ごとの行。引くのは glOf で、物が出た時の GL を 1 回だけ取って持つ（原作はどれも始めの処理で引く。検証 332.3。プ＋実）。原作の表は 6 列で、始めの列は前の行の 6 列目（2 周目の難しさ 6）
@@ -1065,7 +1067,7 @@
       nearTo = b => q.tg && Math.abs(s.mx(q.tg.x) - s.mx(q.x)) < b[0] && Math.abs(s.my(ftY(q.tg)) - s.my(q.y)) < b[1],
       front = () => (q.tg.x - q.x) * q.face * tw >= 0, side = () => { if (q.tg) q.face = (q.tg.x >= q.x ? 1 : -1) * tw; };
     const nearGo = to => { q.ph = 'near'; q.t = H.nearPh.len; q.nk = 0; q.nto = to; if (to === 'pick') q.vx = 0; },   // 近くの打撃の段（打撃は下の nearHit）。to＝終わって戻る段：選ぶから入れば止まって選ぶへ、滑る途中から入れば滑りの速さのまま続け、終わると滑りの続き（減る段）へ（原作 21C4 の r10＋3＝1・2。検証 256）
-      nearHit = () => { const N = H.nearPh; q.nk++; if (q.nk === N.se[0]) A.seOut(w.m, N.se[1]); if (N.hit && q.nk === N.hit.f) l2shot(w, N.hit.rec, e.x, e.y + N.hit.up * PX, q.face > 0 ? 0 : Math.PI, { per: L2B[N.hit.rec][4] / FPS }); },   // 打撃は段に入った拍から f 拍目（per：当たっても消えず、命の間に 1 回）
+      nearHit = () => { const N = H.nearPh; q.nk++; if (q.nk === N.se[0]) A.seOut(w.m, N.se[1]); if (N.hit && q.nk === N.hit.f) l2shot(w, N.hit.rec, e.x, e.y + N.hit.up * PX, q.face > 0 ? 0 : Math.PI); },   // 打撃は段に入った拍から f 拍目（per：当たっても消えず、命の間に 1 回）
       nearOk = b => H.nearPh && !(q.cool > 0) && nearTo(b) && front();   // 前にいる時だけ（原作 $06032A74。検証 345.2）。近さを見るのは銃の数え cool が 0 の時だけ（撃ってから 123 拍は見ない。検証 222.3）
     if (q.cool > 0) q.cool--;
     const foot = () => { drop(); if (q.vy >= H.fall) q.ph = 'fall'; };   // 地上の段：足もとへ落とし、縦が fall 以上なら落ちる段
@@ -1315,7 +1317,7 @@
     status(s, w) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.done).length; return '　GL-' + (s.gl || 3) + '　EP' + s.ep + '　DP' + Math.round(w.hurtSum / w.dmgJ) + (d.base ? (s.base ? '　基地の中（出した ' + s.made + '/' + d.base.made + '、残り ' + s.act.length + '）' + (s.boss5 && s.boss5.hp > 0 ? '　最後の敵 ' + Math.ceil(s.boss5.hp) + '/' + s.boss5.hp0 : '') : '　前線基地へ') : d.duel ? '　試合' + (s.foe ? '　相手 ' + Math.max(0, Math.ceil(s.foe.hp)) + '/' + d.duel[Math.min(s.round, d.duel.length - 1)] : '') : d.escort ? (s.cars ? '　補給部隊 ' + s.cars.filter(c => c.hp > 0).length + ' 台（' + s.cars.map(c => Math.max(0, Math.ceil(c.hp))).join('・') + '）' : '　補給部隊と合流せよ') : s.cut22 ? '　艦が離れていく' : s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/10000' : (s.boss5 ? '　大きい敵 ' + Math.max(0, Math.ceil(s.boss5.hp)) + '/' + s.boss5.hp0 : '　先へ進め（敵 残り ' + left + '）')); } });
   // 試験の操作：限界を地図の端まで開け、置き場の命令 −5〜−8 も済んだことにする（自機を先の所へ運ぶ試験は、そこまでの組を一度に越えるので、原作では先に済んでいる限界の変化が運んだ所で起きるため）。遊びの決まりには使わない
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
-  V.kit.l2t = { L2HIT, r14Move, L2H, L2TIE, l2tie, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, L2MK, AGUN, l2see, l2near, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2spin, l2talking, l2msl, MSLPW };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
+  V.kit.l2t = { L2HIT, l2b, r14Move, L2H, L2TIE, l2tie, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, L2MK, AGUN, l2see, l2near, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2spin, l2talking, l2msl, MSLPW };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
   // 人が選んで乗れる機体（段階 6-3。行の形は vscene.js の mechs）：任務 3 の試合の相手 5 機。値の組は足の段の行 HUM、耐久力は試合の表、絵は L2ART
   R12.forEach((q, i) => { V.kit.mechs['l2d' + (i + 1)] = { game: 'l2', name: '任務 3 の相手 ' + (i + 1) + ' 人目', pset: HUM[q.hum].pset, hp: L2DEF[23].duel[i], pic: 'vx_l2_3_' + L2ART[23][i] }; });
   // 床の材質（検証 364・365）：L2STOP は、原作で足を離した時の減速が、ふつうの床の何倍か [床（材質 6 など）, 足場（材質 5）]。
