@@ -21,4 +21,11 @@ function meet(w, o) { const s = w.st; let at = o.x - 200;
   for (let f = 0; f < 30 && !o.done; f++) frame(w, {}); if (!o.done) throw new Error('meet：物が出ない（種類 ' + o.k + '）'); }
 // 画面と同じ道で次の場面へ（page.html の advance）：面の表の欄 go が次の面を返したら、持ち越す物を入れて、新しい世界を作る。まだなら同じ世界を返す
 function cross(w, opt) { const n = GM.STAGES[w.stage].go(w); if (n == null) return w; GM.leave(w); return play(n, { ...opt, keep: true }); }
-module.exports = { play, cross, frame, fell, put, meet, GM };
+// 自機を近くの物の左右へ順に運び、傷を受ける物は stay f で倒して次へ進みながら、面を N f 動かす。毎 f、進める前に see(w) を呼ぶ（面に出る物を拾う試験の共通の歩き方）
+const ROAM = { N: 6000, stay: 90, sp: 10, rg: 700 };
+function roam(id, see) { const w = play(id, { enter: false }), R = ROAM, PX = S.gameUnits(GM.STAGES[id].game).px, at = new Map(); let tgt = null, side = 1; w.ghost = true;
+  for (let f = 0; f < R.N && !(w.st && w.st.clear); f++) { w.m.hp = 1e9; if (w.st) w.st.lost = null; see(w);
+    if (!tgt || tgt.hp <= 0 || !w.enemies.includes(tgt) || f - at.get(tgt) > R.stay) { if (tgt && tgt.hp > 0 && !tgt.ally && !tgt.hard && !S.isThru(tgt)) tgt.hp = 0;
+      tgt = w.enemies.filter(e => isFinite(e.x) && e.hp > 0 && !at.has(e) && Math.abs(e.x - w.m.x) < R.rg * PX).sort((a, b) => Math.abs(a.x - w.m.x) - Math.abs(b.x - w.m.x))[0]; if (tgt) { at.set(tgt, f); side = -side; } }
+    const q = tgt || { x: w.m.x + 200 * PX, y: w.m.y }, c = (d) => S.clamp(d, -R.sp * PX, R.sp * PX); put(w, w.m.x + c(q.x + (tgt ? side * 90 * PX : 0) - w.m.x), w.m.y + c(q.y - w.m.y)); w.m.vx = w.m.vy = 0; frame(w, {}); } }
+module.exports = { play, cross, frame, fell, put, meet, roam, GM };

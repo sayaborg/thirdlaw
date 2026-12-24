@@ -704,7 +704,7 @@ function harmEn(w, en, d) { const t = en.pass || en; if (t.hp <= 0 || en.hard ||
 function harmAlly(w, en, d) { hitMark(w, en, d); en.hp -= d; felled(w, en); }   // 味方が受ける傷（作品の数）。倒れた時の後始末は敵と同じ
 // レイノス2 の傷の式（解析 43、検証 161・162 章。プ：$06033088）：傷 ＝ 四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0。係数と引く値は的の装甲の行 row（弾の種類 ty の列）。
 //  威力 pw を持つ弾（レイノス2 の自機の武器・敵の弾の記録）は、当たった時に的の装甲で数える。
-//  的の装甲の行は世界の係 w.armOf（レイノス2 の任務が入れる。自機は自機の表、敵は種類の装甲の番号）。係の無い世界・番号の無い物は L2ARM_STD
+//  的の装甲の行は世界の係 w.armOf（レイノス2 の任務が入れる。自機は自機の表、敵は種類の装甲の番号）。係の無い世界（ほかの作品の面）は L2ARM_STD
 //  L2ARM_STD：レイノス2 の多くの敵の行 4（damage_tables.json の enemy_armor[4]。どの種類の弾にも [700, 20000]）
 const L2ARM_STD = [[700, 20000], [700, 20000], [700, 20000]];
 function armDmg(pw, ty, row) { return Math.max(0, Math.round((pw * row[ty][0] - row[ty][1]) / 10000)); }

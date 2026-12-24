@@ -11,7 +11,7 @@
   //  傷 ＝ 四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0（sim.js の armDmg）。係数と引く値は的の装甲の表の行（装甲の番号）の、弾の種類の列。弾は威力 pw・種類 pt・境 wdB を持ち、傷は当たった時に数える。近・中・遠は弾が出てからのフレーム数で決まる
   //  装甲の表：assets/original/vscenes.js の L2ARMOR（damage_tables.json。en＝敵の表 $06039470 の 58 行、me＝自機の表 $0602527C）。
   //   的の装甲の行は armOf（場面の表の欄 arm が世界の係 w.armOf に入れる。sim.js の armOf・armDmg・shotDmg）：自機は me。ほかの物は装甲の番号 e.ar（味方・補給の車は配置・表の値）、
-  //   無ければ種類の値（任務ごとの表 s.d.l2.ar：types.json の v22、副種類のある物は添え値で選ぶ列。検証 162 章）。番号の無い物は sim.js の L2ARM_STD（行 4）。QZ の部品は番号を持ち、部品自身が副種類の表 $0603A2D0 の行 5〜16 の語 7 から装甲 50〜56 を写す（検証 275。プ。試作は QZP の 5 つ目の欄）
+  //   無ければ種類の値（任務ごとの表 s.d.l2.ar：types.json の v22、副種類のある物は添え値で選ぶ列。検証 162 章）。どの物も番号を持つ（tests/rows.js が見る）。QZ の部品は番号を持ち、部品自身が副種類の表 $0603A2D0 の行 5〜16 の語 7 から装甲 50〜56 を写す（検証 275。プ。試作は QZP の 5 つ目の欄）
   const L2AR = (node ? require('./data.js') : DATA).L2ARMOR;
   const l2arN = (s, h, par) => { const v = s.d.l2.ar[h]; return Array.isArray(v) ? v[Math.min((par || 0) & 255, v.length - 1)] : v; };
   const l2arOf = (s, e) => e.arNow ?? e.ar ?? l2arN(s, e.h, e.par), l2armOf = (s, w) => e => e === w.m ? L2AR.me : L2AR.en[l2arOf(s, e)];   // arNow：今の段の装甲（段が装甲を書きかえる物。その段を動かす係が毎 f 入れ、段の外では null。検証 355.6）
@@ -267,7 +267,7 @@
   const HOP = { along: 2 / 3, min: 15 / 16 }, rockHop = (e, th) => { const c = Math.cos(th), sn = Math.sin(th), vt = (e.vx * c + e.vy * sn) * HOP.along, vn = Math.abs(e.vx * sn - e.vy * c); e.vx = Math.min(vt * c + vn * sn, -HOP.min); e.vy = vt * sn - vn * c; };
   const rockGo = (s, e) => { const B = () => A.dice(s, 256), V = ROCKV; e.vx = -(B() & V.x) / V.d; e.vy = ((B() & V.y[0]) - V.y[1]) / V.d; const q = ROCK[e.sz]; e.hb = A.pxBoxes([q[4], q[4]], PX); e.still = 0; };
   //  かけら $060A97C0（検証 506.3。プ＋実）：割れるたびに 1 つ、岩の速さに散り方（sim.js の chipOf）を足して飛び、煙を引く。割れた岩の大きさで絵が 3 組、4 枚を 29 f ずつ送って終わる
-  const rockSplit = (s, w, e) => { A.seOut(w.m, '29'); const c = ROCK[e.sz][3].length ? 7 : e.sz; A.chipOf(w, e.x, e.y, e.vx || 0, e.vy || 0, 'l2trail', undefined, { pic: 'l2rockchip' + c, kinds: 1, life: 4 * 29, run: 1 / 29, half: c === 7 ? 8 : 4 }); for (const [k, dx, dy] of ROCK[e.sz][3]) { const c = mk('l2fly', 1, [8, 8], { x: e.x + dx * PX, y: e.y - dy * PX, ly: 1, col: '#8a8a7a', k7: 100, h: 'r7', vart: 'l2_rock', face: 1, sz: k, age: 0 }); rockGo(s, c); s.act.push(c); w.enemies.push(c); } };   // 割れて出る岩は、割れた所から同じ乱数の速さで出す（出る所は ROCK の 4 つ目のずれ）
+  const rockSplit = (s, w, e) => { A.seOut(w.m, '29'); const c = ROCK[e.sz][3].length ? 7 : e.sz; A.chipOf(w, e.x, e.y, e.vx || 0, e.vy || 0, 'l2trail', undefined, { pic: 'l2rockchip' + c, kinds: 1, life: 4 * 29, run: 1 / 29, half: c === 7 ? 8 : 4 }); for (const [k, dx, dy] of ROCK[e.sz][3]) { const c = mk('l2fly', 1, [8, 8], { x: e.x + dx * PX, y: e.y - dy * PX, ly: 1, col: '#8a8a7a', k7: 100, h: 'r7', ...L2K(s, 'r7', 0), vart: 'l2_rock', face: 1, sz: k, age: 0 }); rockGo(s, c); s.act.push(c); w.enemies.push(c); } };   // 割れて出る岩は、割れた所から同じ乱数の速さで出す（出る所は ROCK の 4 つ目のずれ）
   // 任務 6 の人型 R21 が次の動きを選ぶ（$060A3C80。検証 82 章。プ＋実）：向いている側 probe[0] px 先・probe[1] px 上が地形なら、乱数 & jump が立てば跳ぶ。それ以外は乱数 & 7 で表 pick（立つ 1・歩く 2・速い移動 2・跳ぶ 2・撃つ 1）から選ぶ。
   //  立つ 30×(1〜4) f、歩く walk.v px／f で walk.len f（壁で向きを返す）、速い移動 (乱数 & 127)＋53 f（1 f に dash.a ずつ dash.v まで速める）、跳ぶ R9.jump（l2jump）、撃つ aim[0] f 構えて 1 発、aim[1] f 待つ。
   //  表 pick の並びは原作の表 $060A3D2C の順（立つ・歩く・速い移動・跳ぶ・歩く・速い移動・撃つ・跳ぶ。検証 167.1）。原点の高さ：原作の物の位置は足もと（検証 167.2）。R21P.foot の 24 px は試作の機体の胴の位置から足もとへ直す試作の決め
@@ -375,7 +375,7 @@
   //  当たって爆発に変わった物は、爆発の枠（$06020DE4）へ移るので数えない。kidPut：出せたらその物、出せなければ null。音は出せた時だけ呼ぶ側が鳴らす
   const KID = 15, kidRoom = s => s.act.filter(e => e.child && e.hp > 0 && e.ph !== 'blast').length < KID;
   const kidPut = (s, w, e) => { if (!kidRoom(s)) return null; e.child = 1; s.act.push(e); w.enemies.push(e); return e; };
-  const MSL = { hp: 1, life: 480, vx: [16, 72], vyZ: [-31, 32], vyG: [-31, 0], dec: 1 / 16, step: 4 / 16, stepG: [2 / 16, 6 / 16], max: 4, box: 8 };   // box：撃たれる箱 ±8 px（検証 340.3）
+  const MSL = { hp: 1, ar: 8 /* 装甲の番号（検証 588.2。プ） */, life: 480, vx: [16, 72], vyZ: [-31, 32], vyG: [-31, 0], dec: 1 / 16, step: 4 / 16, stepG: [2 / 16, 6 / 16], max: 4, box: 8 };   // box：撃たれる箱 ±8 px（検証 340.3）
   // 爆発の種類（検証 76 章。プ＋実）：長さ len f と点の間 br px は爆発の種類で決まる。s8＝$060369AC（点の間 ±8、22 f）、s16＝$06036A10（±16、34 f）、crawl＝$06036A84（地面を這う火：±16、15 f。$06036D70 が地面沿いに ±16 px 先へ写しを出す。任務 6 で自機の武器から出る。緑の爆弾 R4 も出す。試作は地面沿いの写しを出さず、その場の 3×3 の点だけ。自機の武器の火は無い）
   //  地面の火を出すのは、緑の爆弾の地雷（任務 1・2・4）と、試合 4 人目の子の物 $060A7674 が地面に当たった時だけ（検証 293。プ＋実）。4 人目の子の火も入っている
   //  se：爆発の音の番号（出す処理が 1 回頼む：$060369AC は 5、$06036A10 と $06036A84 は 7。試作 458。プ、音は番号ごとに録った）
@@ -656,7 +656,7 @@
   //  段と、尾・噴射の光（$06036528。検証 508.2 の続き、道具 romtools/scratch/verify/l2mslphase.py。プ＋実）：押し出される間（push）はどちらも無く、ねらって飛ぶ間（home）は煙と光、まっすぐ飛ぶ物（line）と、ねらい終えて落ちる間（free。$0603669A）は煙だけ。光は r11＋1 が 1 の時だけ（台本 $0603677C）。爆発（l2blast）に変わると、どちらも無くなる
   const mslPh = (e, ph) => { const n = 'l2msl' + (e.pw[4] || ''); e.ph = ph; e.tail = ph === 'push' ? null : n; e.jet = ph === 'home' ? n : null; };
   const l2msl = (s, w, x, y, face, turn, pw, ang) => { const zg = l2zg(s), R = (a, b) => a + A.dice(s, b - a + 1), vy = zg ? MSL.vyZ : MSL.vyG;
-    const e = mk('l2fly', MSL.hp, [MSL.box, MSL.box], { x, y, ly: 1, col: '#c0a060', k7: 100, h: 'msl', vart: 'l2_msl' + (pw[4] || ''), alert: 1, age: 0, pts: 0, glw: 0, turn, face, pw,
+    const e = mk('l2fly', MSL.hp, [MSL.box, MSL.box], { ar: MSL.ar, x, y, ly: 1, col: '#c0a060', k7: 100, h: 'msl', vart: 'l2_msl' + (pw[4] || ''), alert: 1, age: 0, pts: 0, glw: 0, turn, face, pw,
       vx: turn < 0 ? face * -turn : face * R(MSL.vx[0], MSL.vx[1]) / 16, vy: turn < 0 ? 0 : R(vy[0], vy[1]) / 16 }); mslPh(e, turn < 0 ? 'line' : 'push');
     if (ang) { const c = Math.cos(ang * U1024), n = Math.sin(ang * U1024), u = face * e.vx, v = e.vy; e.vx = face * (u * c - v * n); e.vy = u * n + v * c; }
     if (kidPut(s, w, e)) A.seOut(w.m, pw[3]); };
