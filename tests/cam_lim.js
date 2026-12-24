@@ -16,3 +16,4 @@ const say = (ok, t) => { console.log((ok ? '✓ ' : '✗ ') + t); if (!ok) proce
   let e = null, over = 0, go = 0, stop = 0, xs = 0, end = 0, lead = 0; for (let f = 0; f < 3000 && !end; f++) { frame(w, { mx: 1 }); e = e || s.act.find(q => q.k === 0x5C); if (s.camL > s.lim[1] - s.vw + 0.01) over++; if (e && e.go) go++; if (e && e.v > 0) lead = Math.max(lead, s.camL - s.mx(e.x)); if (e && e.v === 0 && !stop) { stop = go; xs = s.mx(e.x); } if (e && e.hp <= 0) end = go; }
   const l0 = s.lim[0]; say(r0 === 2744 && l0 === 2304 && !over && lead <= 480 && Math.abs(xs - 3280) <= 4 && end - stop >= 96 && s.lim[1] === s.W,
     '場面 10 の走る物：始めの右の限り ' + r0 + '・出たあとの左 ' + l0 + '、限りを越えた f ' + over + '、止まった所 ' + xs.toFixed(0) + '（原作 約 3280）、' + (end - stop) + ' f 後に終わって右が ' + (s.lim[1] - s.vw) + ' まで開く（原作 4352）'); }
+{ const s = play('v:9').st; say(s.lim[3] === 256, '場面 9：画面の下の限りは、地図の絵のある行まで（' + s.lim[3] + '。原作の画面は縦 0 で止まる）'); }
