@@ -1,0 +1,10 @@
+--- src/sim.js	2026-12-24 08:35:55.525037233 +0000
++++ 写し/src/sim.js	2026-12-24 09:27:49.592479448 +0000
+@@ -1625,6 +1625,7 @@
+       : clamp(-P.leanK * aL * gM / gL, -P.leanMax, P.leanMax);
+     if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.facing * clamp(m.facing * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
+     m.acmd = aL;
++    if (process.env.PRE && m.jump && inp.jump && !rolling && gM > 0) { const D0 = Math.atan2(P.noz[1], P.noz[0] * m.facing) + Math.PI / 2; thDes = (-D0 - inp.mx * P.boostLean * (process.env.PRE > 1 ? 1 : 0)) * 1; }
+     const tqDes = P.I * (P.kp * wrap(thDes - m.th) - P.kd * m.om);
+     // 支持範囲（接地している足のかかと〜つま先。足の裏は床に沿うので cos で縮む）。歩きで足首の範囲の端に来て足が傾いた脚（legPose）は、床に残っているつま先（かかと）の 1 点だけで支える（設計の見直し 58）。車輪の脚も同じ（設計の見直し 61）
+     let lo = 1e9, hi = -1e9;
