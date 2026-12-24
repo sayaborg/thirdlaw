@@ -677,7 +677,7 @@ function bang(w, en, f) { const k = kindOf(en), U = GAME_U[w.game]; if (f === un
 // 自機に触れて（または地図の決まりで）壊れて消える：撃って倒したのではないので、得点も倒した数も入らない。形は欄 rammed（無ければ、倒れた時の fell）。原作で、触れた時も倒れた時と同じ道を通る物は、これではなく felled（検証 518.3。プ）
 function crashed(w, en) { en.hp = 0; bang(w, en, en.rammed !== undefined ? en.rammed : en.fell); }
 //  pass（設計の見直し 71。検証 346.6・347。プ＋実）：傷を渡す相手。自分では倒れず、受けた傷をそのまま親へ渡す物（レイノス2 の R11 の残骸、ヴァルケンのステージ1 の最後の敵の付属物）が持つ。傷の量は、当たった物の装甲で決まったあと（enDmg）なので、親の装甲は通らない
-//  hitF・hitN：最後に傷を受けた f と、その傷（作品の数）。撃たれた時の見せ方（page.html の表 LOOK）だけが読む
+//  hitF・hitN：最後に傷を受けた f と、その傷（作品の数）。物の欄 glow：撃たれた時に一緒に光る物の並び（無ければ自分だけ、空なら光らない）。欄 shut：立っている間は傷を受けず、光りもしない（弾は当たる。検証 568）。撃たれた時の見せ方（page.html の表 LOOK）だけが読む
 // 敵の耐久の持ち方（検証 416.3・416.4。プ＋実。試作 456）：hp は「倒れるまでに要る傷」で、どの物も 0 以下で倒れる。原作の値から作る所は needHp 1 つ。
 //  at0：原作で、耐久がちょうど 0 の時に生きているか（1 なら、負になるまで倒れないので 1 多く要る）。作品の既定は GAME_U の欄 at0。ヴァルケンの機体（人型と、その共通の動かし方を使う物）は 0 で倒れるので、出す所が 0 を渡すか、原作の値のまま持つ
 //  境目と比べる値（この値より減ったら、など）も needHp を通す。hpOf：物の欄 { hp, hp0 }
@@ -689,8 +689,9 @@ const mkOf = game => (type, hp, box, { at0, ...o } = {}) => Object.assign({ ext:
 const quaking = w => w.quake > clockOf(w);
 const quake = (w, n = 48) => { w.quake = clockOf(w) + n; };
 const hpText = e => Math.ceil(e.hp) + '/' + e.hp0;   // 画面の「耐久」の表示
-function harmEn(w, en, d) { const t = en.pass || en; if (t.hp <= 0) return; t.hitF = clockOf(w); t.hitN = d; if (w.harm) w.harm(t, d); else t.hp -= d; felled(w, t); }
-function harmAlly(w, en, d) { en.hitF = clockOf(w); en.hitN = d; en.hp -= d; felled(w, en); }   // 味方が受ける傷（作品の数）。倒れた時の後始末は敵と同じ
+function hitMark(w, t, d) { for (const q of t.glow || [t]) { q.hitF = clockOf(w); q.hitN = d; } }
+function harmEn(w, en, d) { const t = en.pass || en; if (t.hp <= 0 || t.shut) return; hitMark(w, t, d); if (w.harm) w.harm(t, d); else t.hp -= d; felled(w, t); }
+function harmAlly(w, en, d) { hitMark(w, en, d); en.hp -= d; felled(w, en); }   // 味方が受ける傷（作品の数）。倒れた時の後始末は敵と同じ
 // レイノス2 の傷の式（解析 43、検証 161・162 章。プ：$06033088）：傷 ＝ 四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0。係数と引く値は的の装甲の行 row（弾の種類 ty の列）。
 //  威力 pw を持つ弾（レイノス2 の自機の武器・敵の弾の記録）は、当たった時に的の装甲で数える。
 //  的の装甲の行は世界の係 w.armOf（レイノス2 の任務が入れる。自機は自機の表、敵は種類の装甲の番号）。係の無い世界・番号の無い物は L2ARM_STD
@@ -882,8 +883,8 @@ const L2K = 18 / 26;
 //   vhit：小さい爆発と音 7E（$84:960A、絵の並び $83:8AAE）、vspark：同じ絵で音なし（$84:9604）、vglint：小さい光（$84:9659、$83:8AC0）、vmute：爆発 1 つ（$84:958A）、vdrift：弾の速さで動く爆発（$84:95A1）、v4：1 つと飛び散る 4 つ（$84:933F）
 const VBL = { A7F1: ['v4', 'v4', 'v4'], A7FF: ['vhit', 'vhit', 'vglint'], A825: ['vmute', 'vmute', 'vhit'], A82B: ['vmute', '', 'vhit'], A831: ['vdrift', '', 'vdrift'], A837: [['vmute', 'v11chip'], '', 'vdrift'] };
 const GAME_U = {
-  v: { g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [71, 223], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', down: { blasts: [[67, ['shed', 'v8']]], gone: 67 }, roll: '2d', score: 1 },
-  l: { g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', down: { blasts: [[0, 'lydown'], ...[8, 24, 40, 56].map(f => [f, 'lydownq'])], gone: Infinity }, warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [37, 182], hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' },
+  v: { g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [71, 223], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', down: { blasts: [[33, ['shed', 'v8']]], gone: 33, pace: 1 / 2 }, roll: '2d', score: 1 },
+  l: { g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', down: { blasts: [[0, 'lydown'], ...[8, 24, 40, 56].map(f => [f, 'lydownq'])], gone: 80, still: 1 }, warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [37, 182], hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' },
   l2: { g0: 3 / 16, down: { blasts: Array.from({ length: 13 }, (_, k) => [12 * k, 'l2down']), gone: 50 }, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one', chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
@@ -976,9 +977,9 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
 const shotAng = (w, s) => s.artAng !== undefined ? s.artAng : s.pm && s.h !== undefined ? s.h : Math.atan2(s.vy, s.vx - (w.refVx || 0));
 // 足もとの煙を 1 つ（作品の欄 foot。無い作品は出さない）。y：足の裏
 function footPuff(w, n, x, y) { const R = TRAIL[GAME_U[w.game].foot]; if (R) trail(w, R, n, x, y + R.r * GAME_U[w.game].px); }
-// 自機がやられたあとの壊れ方（作品の表 GAME_U の欄 down。実：検証 556.1。試作 602）：耐久が尽きてから、並び blasts の行 [f, 爆発の行の名前]（敵と同じ行）ごとに、その時の体の所へ 1 組出し、gone f から体を描かない（m.gone）。レイノスは残骸の姿で残る。画面の消え方と曲は、どの失敗でも同じなので game.js の GAMES の欄 lose。操作が効かないのは game.js の決まり
-function ruin(w) { const m = w.m, D = GAME_U[w.game].down; if (!(m.hp <= 0) || !D) { m.downC = null; m.gone = false; return; }
-  const c = clockOf(w); if (m.downC == null) { m.downC = c; m.ruined = 0; } for (; m.ruined < D.blasts.length && c - m.downC >= D.blasts[m.ruined][0]; m.ruined++) blastAdd(w, D.blasts[m.ruined][1], m.x, m.y, { vx0: m.vx / (60 * GAME_U[w.game].px), of: { self: 1, x: m.x, y: m.y, w: { m } } }); m.gone = c - m.downC >= D.gone; }
+// 自機がやられたあとの壊れ方（作品の表 GAME_U の欄 down。実：検証 556.1。試作 602）：耐久が尽きてから、並び blasts の行 [f, 爆発の行の名前]（敵と同じ行）ごとに、その時の体の所へ 1 組出し、gone f から体を描かない（m.gone）。f は世界の時計で数える。still：画面の送りが止まり、体は画面の端でも止まらずに流れていく（m.adrift。レイノス。プ＋実：検証 564）。pace：世界の進む速さ（game.js の pace）。画面の消え方と曲は、どの失敗でも同じなので game.js の GAMES の欄 lose。操作が効かないのは game.js の決まり
+function ruin(w) { const m = w.m, D = GAME_U[w.game].down; if (!(m.hp <= 0) || !D) { m.downC = null; m.gone = m.adrift = false; return; }
+  const c = clockOf(w); if (m.downC == null) { m.downC = c; m.ruined = 0; } for (; m.ruined < D.blasts.length && c - m.downC >= D.blasts[m.ruined][0]; m.ruined++) blastAdd(w, D.blasts[m.ruined][1], m.x, m.y, { vx0: m.vx / (60 * GAME_U[w.game].px), of: { self: 1, x: m.x, y: m.y, w: { m } } }); m.gone = c - m.downC >= D.gone; m.adrift = !!D.still; }
 function trails(w) { const c = clockOf(w); if (w.trailC === c) return; w.trailC = c; const { px, fps } = GAME_U[w.game], vac = w.st && w.st.vac;
   const put = o => { const R = TRAIL[o.tail || o.art || o.mv]; if (!R) return; const n = Math.floor(o.age === undefined ? c : o.age), a = shotAng(w, o), cs = Math.cos(a), sn = Math.sin(a), b = (R.back || 0) * px, v = (R.away || 0) * px * fps;
     trail(w, R, n, o.x - cs * b + (n & 32 ? R.swing || 0 : 0) * px, o.y - sn * b, { ...(vac && R.vac && { pic: R.vac }), ...(v && { vx: -cs * v, vy: -sn * v }) }); };

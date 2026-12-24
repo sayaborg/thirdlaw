@@ -16,7 +16,8 @@ const CAM = (function () {
   const eyeAt = (E, m) => [E.x === 'turn' ? AHEAD[m.facing > 0 ? 0 : 1] : E.x, E.y === 'aim' ? AIMY[0] + AIMY[1] * Math.asin(Math.sin(m.aim)) * 2 / Math.PI : E.y];   // 'aim'：88 ＋ 1.5 ×（$1000 − 向き $14FA）÷ 64。向きは真上 0・水平 $800・真下 $1000
   //  follow：n f ぶん進める（0 は面の始め：始めの点に置く。Infinity：行き先の点へすぐ置く）。at：自機の地図の点 [横, 縦]
   const hold = (s, k, at) => { s.lim[k] = at + (k === 1 ? s.vw : k === 3 ? s.vh : 0); }, view = (s, vw, vh, lim = [0, s.W, 0, s.H]) => Object.assign(s, { vw, vh, lim });   // view：面の始めに、見える大きさと限り（無ければ地図の端）を置く
-  const follow = (s, m, at, E, n = 1, lim = s.lim) => { const T = eyeAt(E, m), z = s.k || 1, e = s.eye = n && s.eye && n < Infinity ? s.eye : [...(!n && E.from || T)];
+  //  やられた自機が流れていく作品（m.adrift。sim.js の ruin）では、画面は動かない
+  const follow = (s, m, at, E, n = 1, lim = s.lim) => { if (m.adrift) return; const T = eyeAt(E, m), z = s.k || 1, e = s.eye = n && s.eye && n < Infinity ? s.eye : [...(!n && E.from || T)];
     const go = k => { if (typeof T[k] !== 'number') return; if (typeof e[k] !== 'number') e[k] = T[k]; const d = T[k] - e[k], r = E.rate ? E.rate[k] : 1, v = (typeof r === 'function' ? r(Math.abs(d)) : r) * n; e[k] += lim1(d, -v, v); }; go(0); go(1);
     if (E.x !== null) s.camL = lim1(at[0] - e[0] * z, lim[0], lim[1] - s.vw); else e[0] = (at[0] - s.camL) / z;   // 勝手に進む間は、点は自機の今の所（止まると、そこから 1 f に 1 px で送り方の点へ移る。$84:913B）
     s.camT = lim1(Array.isArray(E.y) ? lim1(s.camT, at[1] - E.y[1], at[1] - E.y[0]) : at[1] - e[1] * z, lim[2], lim[3] - s.vh); };
