@@ -72,7 +72,7 @@ const S2 = (function () {
     else if (k === 0x22) E.push(suit(s, 'e22', 120, { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0, grp: 0 }));
     else if (k === 0x28) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]); E.push(suit(s, 'e28', 80, { glow: [] /* 光の色を消してから描く（$82:801A。検証 568） */, fell: 'v1', sx: E28.in.x, sy: y, ph: 0, vx: E28.in.v, tx: E28.in.tx, ty: y })); }
     else if (k === 0x26) E.push(mk('turret', 60, GUN26[o[3]].box, { x: X(o[1]), y: Y(o[2]), a8: 128, c: 0, art: 's2turret', rock: GUN26[o[3]].rock, ...(GUN26[o[3]].rock ? ROCKY : { fell: 'v32' }) }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、0 が上・64 が右・128 が下。ほかの砲と同じ数え方。試作 469）。絵の角度は ang
-    else if (k === 0x2A) E.push(mk('mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1, tb: NEAR2A.sense }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
+    else if (k === 0x2A) E.push(mk('mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1, tb: NEAR2A.sense, art: 's2mine', fr: 0 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
     else if (k === 0x24) E.push(mk('gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), thru: 1 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）。撃たれる箱は空（ひな形 $83:9B42）
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
     if (E.length > n) Object.assign(E[n], A.vKind(k));
@@ -167,7 +167,7 @@ const S2 = (function () {
       if (e.ph === 3 && !ram(w, e, E28.dmg) && A.solidAt(e.x, e.y)) { e.hp = 0; A.felled(w, e); }   // 地形で爆発した時は、撃って壊した時と同じ道（$82:AED4）
     },
     mine(w, e, s, m, psx, psy) { // 近接機雷：正方形 ±48 px と自機の箱（原作は横 ±10・縦 ±20。試作は胴体の形）が重なると動き出し、48 フレーム目に ±32 px と重なっていれば傷 24。押す力は無い（プ＋実。解析 82 の 2.3）
-      if (e.fuse < 0 && A.touchEn(w, e)) e.fuse = 48;
+      if (e.fuse < 0 && A.touchEn(w, e)) e.fuse = 48; e.fr = e.fuse >= 0 ? e.fuse >> 2 & 1 : 0;   // 点滅（4 f ごと）
       if (e.fuse >= 0 && --e.fuse < 0) { e.tb = NEAR2A.blast; e.hp = 0; A.felled(w, e); /* 撃たれた時と同じ道（$82:B01C） */ if (A.touchEn(w, e)) A.hurt(w, 24); }
     },
     gun(w, e, s, m, psx, psy) { // 射出機：出て 65 f で最初、そのあと 257 f（待つ段 64 と煙の段 193）ごとに、射出機の 16 px 左から左へ 6 px/f の弾。傷 24（プ＋実。解析 82 の 2.1、検証 380.2）
