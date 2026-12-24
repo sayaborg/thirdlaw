@@ -186,6 +186,7 @@ need vscenes; echo "== レイノス2 の銃口の光（試作 538）"; node l2_g
 need vscenes; echo "== レイノス2 の弾が当たった火花・敵の銃口の光・体に付く点（試作 539・540）"; node l2_sparks.js
 need vscenes; echo "== レイノス2 の地図の点滅する灯り（試作 534）"; node l2_lamps.js
 need vscenes; echo "== レイノス2 の小さい地図に出る形（試作 643）"; node l2_blip.js
+need vscenes; echo "== レイノス2 の置き場の行をいつ使うか（試作 644）"; node l2_use.js
 need vscenes; echo "== レイノス2 の宇宙の敵・戦車・任務 6 の最後（解析 55）"; node l2_space.js
 echo "== レイノス2 の武器（表の全部。間・込め直し・1 回の弾・40 px の傷・反動）"; node l2_weapons.js
 need vscenes; echo "== レイノス2 の誘導弾・続く爆発・武器ごとの画面の倍率（検証 296・297.3）"; node l2_missiles.js
