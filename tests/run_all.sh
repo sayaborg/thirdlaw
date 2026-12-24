@@ -160,6 +160,7 @@ need vscenes leynosdata; echo "== シャトルの絵の置き場・噴射の柱�
 need vscenes leynosdata; echo "== 相手が画面へ入ってくる動き（検証 458。試作 502）"; node v458.js
 need vscenes; echo "== レイノス2 の縦の揺れと、QZ の出る所（検証 461。試作 506）"; node v461.js
 need vscenes leynosdata; echo "== 飾り：集まる火花・橋げた・燃える火・8c の遠景（試作 494）"; node v_deco.js
+need vscenes leynosdata; echo "== やられた自機の壊れ方（試作 602）"; node ruin.js
 need vscenes; echo "== レイノス2 任務 3 の試合の相手 1・3・4・5 人目：足の段・体・1 人目の誘導弾（段階 4-2。検証 203〜210 章）"; node l2_duel.js
 need vscenes; echo "== レイノス2 の傷の式・レイノスの爆発する弾"; node l2_damage.js
 echo "== 敵の武器（ヴァルケンの敵メカ：原作／一式）"; node enemy_arms.js
