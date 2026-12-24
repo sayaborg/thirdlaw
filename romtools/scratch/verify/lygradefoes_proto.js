@@ -1,0 +1,5 @@
+// 試作：難しさごとに、新しく出た敵の数と、同時にいる敵の数（検証 643 章。実機は lygradefoes.py）。使い方：node lygradefoes_proto.js 面 [f 数 2700]   出やすさは 4 段目を毎 f 置く。種 8 通り
+const { play, frame, sow } = require('../../../tests/world.js'), { kit: K } = require('../../../src/leynos1.js'), [, , id, N = 2700] = process.argv, avg = a => a.reduce((p, q) => p + q, 0) / a.length;
+for (const g of [0, 1, 2]) { const c = [], live = [], kinds = {}; let mx = 0; for (let i = 0; i < 8; i++) { const w = play(id, { enter: false, grade: g }), seen = new Set(); sow(w, i + 1); w.ghost = 1; let L = 0;
+    for (let f = 0; f < N; f++) { K.setRate(w, 4); w.m.hp = w.m.hpMax; frame(w, {}); const E = w.enemies.filter(e => !e.ally && e.hp > 0); L += E.length; mx = Math.max(mx, E.length); for (const e of E) if (!seen.has(e)) { seen.add(e); kinds[e.type] = (kinds[e.type] || 0) + 1; } } c.push(seen.size); live.push(L / N); }
+  console.log(id, ['NORMAL', 'HARD', 'HYPER'][g], '出た数 平均', avg(c).toFixed(1), '範囲', Math.min(...c) + '〜' + Math.max(...c), '同時の数 平均', avg(live).toFixed(1), '最大', mx, JSON.stringify(kinds)); }
