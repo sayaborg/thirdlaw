@@ -11,4 +11,9 @@ for (const nm in L) { const w = play('l2:1', { enter: false }), m = w.m, a = m.w
   if (!g || g[0] !== L[nm].lit || g[1] > 1) { bad.push(nm + ' ' + g); continue; }
   w.enemies.length = 0; go(w, {}); const h = K.glow(a, S.clockOf(w)); if (!(h[1] > g[1]) || L[nm].k !== 'gun') bad.push(nm + ' 進まない ' + g + '→' + h); }
 say(!bad.length, '銃口の光のある武器 ' + n.lit + '、無い武器 ' + n.dark + (bad.length ? '。違い：' + bad.join('、') : ''));
+// 撃つ間が 4 f より短い武器（欄 litGap）は、光を 4 f の間は出し直さない（検証 628.3）
+{ const r = Object.keys(L).filter(nm => L[nm].litGap).map(nm => { const w = play('l2:1', { enter: false }), m = w.m, a = m.wv = S.l2Arms([nm]); w.ghost = 1; const st = new Set(), sh = new Set();
+    for (let f = 0; f < 30; f++) { w.enemies.length = 0; m.wv.pow = 650; go(w, { fire: true, aimX: m.x + 50, aimY: m.y }); const q = a.ws[nm]; if (q.shotF != null) { sh.add(q.shotF); st.add(q.litF); } }
+    const v = [...st], gap = Math.min(...v.slice(1).map((t, i) => t - v[i])); return [nm, sh.size, v.length, gap >= L[nm].litGap - 1e-6 && (v.length < sh.size || sh.size === 1)]; });
+  say(r.length > 0 && r.every(q => q[3]), '光を撃つたびには出し直さない武器：' + r.map(q => q[0] + ' ' + q[1] + ' 発で ' + q[2] + ' 回').join('、')); }
 process.exit(ok ? 0 : 1);
