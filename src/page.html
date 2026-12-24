@@ -498,9 +498,9 @@ const ART = /*ART*/;
     g.save(); g.translate(Math.round(ax(x)) * Z, Math.round(ay(y)) * Z); g.scale(Z * (mir ? -1 : 1), Z * (vflip ? -1 : 1)); if (ang) g.rotate(-ang);
     g.drawImage(im, k * a[0], 0, a[0], a[1], -a[2], -a[3], a[0], a[1]); g.restore(); return true;
   }
-  // 弾の絵（romtools/valken_shots.py・leynos_shots.py・leynos2_shot_art.py）：名前は弾の欄 art。無ければ、敵・味方・仕掛けの弾（out）は飛び方 mv、面（v5 など）、作品（l など）の順。味方と自機の弾は、名前に own の付いた絵があればそちら。
+  // 弾の絵（romtools/valken_shots.py・leynos_shots.py・leynos2_shot_art.py）：名前は弾の欄 art。無ければ、敵・味方・仕掛けの弾（out）は飛び方 mv、作品（l など）の順（どちらの絵も無ければ shotEn）。味方と自機の弾は、名前に own の付いた絵があればそちら。
   //  絵は、高さと同じ幅のコマを横に並べた 1 枚（弾が出てから 1 f に 1 コマ）。名前に _dir の付いた絵は、向きで選ぶ 16 コマ（下から反時計回り。原作の 16 向きの表と同じ組。32 コマ以上なら、16 コマずつの組を 1 f に 1 組）。_rot の付いた絵は、右向きの絵を進む向きへ回す。弾の点は、コマのまん中の 1 px 上（$82:8121・$1A76）
-  const shotPic = (s, part = '') => { for (const n of s.art ? [s.art] : s.out ? [s.mv, stage.replace(':', ''), stage.split(':')[0]] : []) if (n) for (const k of s.own ? [n + 'own', n] : [n]) for (const way of ['', '_dir', '_rot']) { const q = 'vx_shot_' + k + part + way, im = skinOf(q, s.own); if (im && im.width) return { im, way, n }; } return null; };
+  const shotPic = (s, part = '') => { for (const n of s.art ? [s.art] : s.out ? [s.mv, stage.split(':')[0]] : []) if (n) for (const k of s.own ? [n + 'own', n] : [n]) for (const way of ['', '_dir', '_rot']) { const q = 'vx_shot_' + k + part + way, im = skinOf(q, s.own); if (im && im.width) return { im, way, n }; } return null; };
   const shotPut = ({ im, way }, x, y, f, mir, v, zoom = 1) => { const h = im.height, n = im.width / h, a = way && Math.atan2(v[1], v[0]), k = way === '_dir' ? (Math.round((a / Math.PI + 0.5) * 8) & 15) + 16 * (Math.floor(f) % (n / 16)) : Math.floor(f) % n; if (way) mir = null;
     g.save(); g.translate(Math.round(x) * Z, Math.round(y) * Z); if (way === '_rot') g.rotate(-a); if (mir) g.scale(mir[0] ? -1 : 1, mir[1] ? -1 : 1); if (zoom !== 1) g.scale(zoom, zoom);
     g.drawImage(im, k * h, 0, h, h, -h / 2 * Z, (mir && mir[1] ? -h / 2 - 1 : 1 - h / 2) * Z, h * Z, h * Z); g.restore(); };
