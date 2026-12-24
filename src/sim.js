@@ -762,7 +762,7 @@ const VWPN = { se: ['40', '', '1b', '13', '19'], up: '01' /* レベルが上が�
   mgCd: [7, 6, 5], mgDmg: [18, 24, 30], mgN: 19, mgGap: [48, 36, 21],
   ric: [0, 2, 3], mgBl: ['vhit', 'vglint'],
   laDmg: [42, 52, 62], laE: 40, laUse: 4, laBack: [35, 25, 15], laPer: 256, laW: [[2, 3, 4, 4, 2], [2, 4, 6, 8, 10, 10, 9, 8, 7], [4, 7, 10, 12, 14, 15, 15, 16, 16, 16, 16, 15, 14, 13, 13, 12, 12, 11]], laMin: 4,
-  lit: ['vmuz', , 'vmuz', , 'vmuz'], shell: [2, 1, , 1],
+  lit: ['vmuz', , , , 'vmuz'], shell: [2, , , 1],
   msCd: [31, 25, 19], msN: 40, dry: '24', msLife: 10, msBox: [-96, 352, -64, 320], msDmg: 140, msV: 3, msAcc: 0.111, kg: 40,
   puSwing: 22, puCap: [20, 34, 40], puTab: [10, 12, 14, 16, 18, 20, 30, 40, 50, 60, 80, 100, 120, 140, 160, 180, 200, 240, 280, 320, 400], puV: 10, puAt: 10, puLife: [3, 5, 6], puBox: 16, puTail: [, , 'vpun'],
   npCd: 17, npE: 40, npUse: 7, npBack: 8, npDmg: 600, npV: 8, npSp: [0, -0.78, 0.78] };
@@ -841,15 +841,16 @@ const L2K = 18 / 26;
 //   vhit：小さい爆発と音 7E（$84:960A、絵の並び $83:8AAE）、vspark：同じ絵で音なし（$84:9604）、vglint：小さい光（$84:9659、$83:8AC0）、vmute：爆発 1 つ（$84:958A）、vdrift：弾の速さで動く爆発（$84:95A1）、v4：1 つと飛び散る 4 つ（$84:933F）
 const VBL = { A7F1: ['v4', 'v4', 'v4'], A7FF: ['vhit', 'vhit', 'vglint'], A825: ['vmute', 'vmute', 'vhit'], A82B: ['vmute', '', 'vhit'], A831: ['vdrift', '', 'vdrift'], A837: [['vmute', 'v11chip'], '', 'vdrift'] };
 const GAME_U = {
-  v: { g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [71, 223], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', bl: VBL.A7FF, smoke: 'vjets', roll: '2d', score: 1 },
+  v: { g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [71, 223], hit: 1, en: 1, iframe: 24, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 6, fell: 'v8', bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', roll: '2d', score: 1 },
   l: { g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [37, 182], hit: 18, en: 18, iframe: 0, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: 'lyd' },
   l2: { g0: 3 / 16, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: 0, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: 'one', chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵のフレーム数（loseJ。レイノス・レイノス2 は 0：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
 // 欄 se：撃つ音（原作の音の番号）。出すと出来事 ['se', 番号] が 1 つ出る。渡さなければ作品のふつうの弾の音（GAME_U の欄 se。レイノスの 01：弾を作る $E838・$E87E が必ず頼む。検証 417.3。プ＋実）、null は音の無い弾
-// 欄 lit：銃口の光の絵（その場に 1 回出て消える飾り。出来事 ['pic', x, y, 絵の名前, 欄]）。渡さなければ、音と同じく、ふつうの弾（se を渡さない弾）だけが作品のふつうの光（GAME_U の欄 lit。レイノス $E9AE）を出す
+// 欄 lit：銃口の光の絵（その場に 1 回出て消える飾り。出来事 ['pic', x, y, 絵の名前, 欄]）。渡さなければ、まっすぐ飛ぶ銃の弾（gunShot。自分で動く物・落とす物・はねる物でない弾）が作品のふつうの光（GAME_U の欄 lit。レイノス $E9AE、ヴァルケン $84:961C。検証 555.3。プ＋実）を出す。音とは別（試作 601）
+const gunShot = o => !(o.mv || o.hom || o.grav || o.acc || o.ax || o.bnc || o.free);
 const muzLit = (w, x, y, lit, o) => { if (lit) w.m.ev.push(['pic', x, y, lit, o]); };
-function shotOut(w, x, y, vx, vy, dmg, o) { const { se, lit = se === undefined ? GAME_U[w.game].lit : null, ...q } = Object.assign({ x, y, vx, vy, life: 8, own: 0, dmg, out: 1 }, o); w.shots.push(q); muzLit(w, x, y, lit, { mir: q.mir, own: q.own, v: [vx, vy] }); seOut(w.m, se === undefined ? GAME_U[w.game].se : se); return q; }
+function shotOut(w, x, y, vx, vy, dmg, o) { const { se, lit = gunShot(o || {}) ? GAME_U[w.game].lit : null, ...q } = Object.assign({ x, y, vx, vy, life: 8, own: 0, dmg, out: 1 }, o); w.shots.push(q); muzLit(w, x, y, lit, { mir: q.mir, own: q.own, v: [vx, vy] }); seOut(w.m, se === undefined ? GAME_U[w.game].se : se); return q; }
 function foeShot(w, x, y, vx, vy, dmg, o) { const V = gameUnits(w.game).vpf; return shotOut(w, x, y, vx * V + (w.refVx || 0), vy * V, dmg, o); }
 // 作品の単位の表から、原作の値（px・フレーム）を物理の値へ直す数を作る（段階 3-3。換算の元はこの表だけ）。px：1 px の長さ [m]、fps：原作の 1 秒のフレーム数、vpf：1 px／フレーム ＝ 何 m/s。
 //  ow・oh：原作の出力の画面の大きさ（px）。page.html の画面（OW・OH）はここから引く。見える世界の広さ（各作品の進行の係の vw・vh。page.html の VW・VH）は、ヴァルケン・レイノスは出力と同じ、レイノス2 は任務ごとの倍率で決まる（l2scene.js の L2CAM。検証 17.2・22・28 章。試作 240）
@@ -923,6 +924,8 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
   vmote: { pic: 'v1mote', r: 8, every: 2, x: [-32, 32], y: [-32, 32], life: 16, in: 1 },   // まわりから集まる火花（$84:9820）：LASER の力が満ちるまでの間と、ステージ1 の仕掛け
   // 噴く間に、噴射の向きへ出る煙（$84:9AF8・$82:9BE9。プ＋実：romtools/scratch/verify/vjetsmoke.py。試作 598）：4 f に 1 つ。原作は横 4.5・縦 8 px／f で決まった向き、試作は同じ速さで、力の反対へ。床に着くと床にそって流れる
   vjets: { pic: 'vlaunch', r: 8, every: 4, on: 3, jet: 9.2, skid: 4.5, life: 20, run: 1 },
+  // その場に残る小さい煙（ひな形 $83:8B2F。プ＋実。検証 556.3。試作 601）：vfoot 足もと（$84:9A75・9A7A。走る自機・着いて止まる敵・打ち出される味方）、vpuff8 場面 6・14 の、ねらいを付け終えた小さい物（$9A88）、fall 場面 7 の爆弾（$9A88。$82:B8F0）、lob30up 場面 7 の中ボスの山なりの物が上がる間（$9A6C。$82:B5A4）
+  vfoot: { pic: 'vdust', r: 8, every: 4, life: 12, run: 1 }, vpuff8: { pic: 'vdust', r: 8, every: 8, life: 12, run: 1 }, fall: { pic: 'vdust', r: 8, every: 8, life: 12, run: 1 }, lob30up: { pic: 'vdust', r: 8, every: 2, life: 12, run: 1 },
   vpun: { pic: 'v1mote', r: 8, vx: [-0.5, 0.4375], vy: [-0.9375, 1], life: 16 },   // 自機の PUNCH のレベル 3 の球が残す火花（VWPN の puTail）
   // 場面 14 の天井が割れたあと 16 f のあいだ落ちるかけら（$83:C888、$82:DC5D。原作は 2 f に 2 つ。プ＋実）
   v14roof: { pic: 'v14brick', r: 8, x: [-16, 15], y: 16, vx: [-4, 4], vy: [3, 5], a: [0, -0x2600 / 65536], fr: 4, flip: 1, life: 128 },
@@ -930,11 +933,16 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
   lycarry: { ...LSMOKE, swing: 50 }, lyfly: { ...LSMOKE, swing: 16 }, lyu_lower: { ...LSMOKE, swing: 16 } };
 // 弾の絵の向き：噴射で進む弾は噴射の向き、ほかは進む向き
 const shotAng = (w, s) => s.artAng !== undefined ? s.artAng : s.pm && s.h !== undefined ? s.h : Math.atan2(s.vy, s.vx - (w.refVx || 0));
+// 足もとの煙を 1 つ（作品の欄 foot。無い作品は出さない）。y：足の裏
+function footPuff(w, n, x, y) { const R = TRAIL[GAME_U[w.game].foot]; if (R) trail(w, R, n, x, y + R.r * GAME_U[w.game].px); }
 function trails(w) { const c = clockOf(w); if (w.trailC === c) return; w.trailC = c; const { px, fps } = GAME_U[w.game], vac = w.st && w.st.vac;
   const put = o => { const R = TRAIL[o.tail || o.art || o.mv]; if (!R) return; const n = Math.floor(o.age === undefined ? c : o.age), a = shotAng(w, o), cs = Math.cos(a), sn = Math.sin(a), b = (R.back || 0) * px, v = (R.away || 0) * px * fps;
     trail(w, R, n, o.x - cs * b + (n & 32 ? R.swing || 0 : 0) * px, o.y - sn * b, { ...(vac && R.vac && { pic: R.vac }), ...(v && { vx: -cs * v, vy: -sn * v }) }); };
   const jet = (m, name) => { const R = m.boost && TRAIL[name], a = m.th + m.gim; if (R) trail(w, R, c, ...frame(m).noz, { vx: Math.sin(a) * R.jet * px * fps, vy: -Math.cos(a) * R.jet * px * fps, skid: R.skid * px * fps, lo: R.r * px }); };
   jet(w.m, GAME_U[w.game].smoke); for (const e of w.enemies) if (e.smoke && e.w && !e.dead) jet(e.w.m, e.smoke);
+  // 足もとの煙：車輪で原作の 1 px／f 以上で走る自機と、着いて止まっている敵（landHold）
+  const foot = (m, on) => { const f = on && m.feet.find(p => p.st === 'ST' || p.st === 'RL'); if (f) footPuff(w, c, m.x, f.y); };
+  foot(w.m, w.m.feet.some(p => p.st === 'RL') && Math.abs(w.m.vx) >= px * fps); for (const e of w.enemies) if (e.hold > 0 && e.w && !e.dead) foot(e.w.m, true);
   w.shots.forEach(put); w.loose.slice().forEach(put); for (const e of w.enemies) if (e.tail && !e.dead) put(e); }
 // 物 e を、w.loose の 1 つとして置く時の、体の置き場：位置・下の端・向き
 function bodyAs(e, vx, vy) { const b = e.w && e.w.m, y = b ? b.y : e.y; return { x: e.x, y, th: 0, vx, vy, lo: b ? b.y - footAt(b) : -enBox(e)[1], face: e.face || -1 }; }
@@ -1122,7 +1130,7 @@ function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q)
 //   ヴァルケン（$82:9E2B、$84:8B6F。検証 391.3。試作 597）：機体のまん中から。VWPN の欄 shell の数（撃つ何回に 1 つか）。後ろへの速さが 1 f に 0.04 px／f ずつ落ちるのは入れていない
 //  飛び方は、原作と同じ形の弧になる時間 airK で進め、出た時の機体の速さを足す【案】（原作は機体の速さを足さない）。無重力ではまっすぐ飛ぶ。ヴァルケンの物は、原作では重さを受けずに画面の上へ出ていくが、本物の重さで落とす【案】
 const CASE = { v: { pic: 'vcase', half: [3, 3], v: [4, 4, 3, 3] }, l2: { pic: 'l2case', half: [4, 1.5], v: [0.375, 0.75, 0.75, 1.5], life: 30 } };
-function casing(w, m, x, y, q) { const g = kitOf(m).game, { px } = GAME_U[g], C = CASE[g], k = airK(), [a, b] = scatter(w), V = k * pxf(1, px);
+function casing(w, m, x, y, q) { const g = kitOf(m).game || w.game, { px } = GAME_U[g], C = CASE[g], k = airK(), [a, b] = scatter(w), V = k * pxf(1, px);
   fleck(w, C.pic, C.half.map(r => r * px), x, y, C.life && C.life / k, { lo: C.half[1] * px, hop: 0.25, vx: m.vx - m.facing * V * (C.v[0] + (C.v[1] - C.v[0]) * a), vy: m.vy + V * (C.v[2] + (C.v[3] - C.v[2]) * b), ...q }); }
 const L2CASE = { at: [-13, 2], pic: [29.5, 60.5] };
 function l2Case(w, m, fr) { const C = L2CASE, c = Math.cos(m.aim), s_ = Math.sin(m.aim), f = m.facing, tilt = Math.asin(Math.min(1, Math.abs(s_))) * 180 / Math.PI;
@@ -2037,5 +2045,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  LY_WALK, L2HEAT,
+  LY_WALK, L2HEAT, casing, footPuff,
 };
