@@ -169,7 +169,9 @@ const GM = (function () {
     const go = S.go(w), n = go != null ? go : S.clear(w) ? S.next(w) : null; return n != null ? { to: n, n: (go != null ? 0 : S.wait) + F.all - o.t, F } : null; };
   const after = w => { const q = leaving(w); return !q || q.n > 0 ? null : q.retry ? { retry: 1 } : q.end ? { end: 1 } : { to: q.to }; };
   //  ミッションの始めの面だけは、黒い画面から、作品の表の欄 up f で明るくなる（試作 509）
-  const dimOf = w => { const q = leaving(w), S = STAGES[w.stage], up = S.game && first(w.stage) ? GAMES[S.game].fade.up : 0, own = Math.max(w.st && w.st.dim || 0, up ? 255 * (1 - w.t * 60 / up) : 0); return q && q.F.dim ? Math.max(own, clamp(255 * (q.F.all - q.n) / q.F.dim, 0, 255)) : own; };
+  //  自機がやられた時は、作品の表 GAME_U の欄 down.fade（始まる f と長さ。検証 560.1）。white は、その時に白く消えるか（引くのでなく足す）
+  const downFade = w => w.over && w.over.why && w.m.hp <= 0 && w.game ? (A.GAME_U[w.game].down || {}).fade : null, white = w => !!(downFade(w) || {}).white;
+  const dimOf = w => { const q = leaving(w), D = downFade(w), S = STAGES[w.stage], up = S.game && first(w.stage) ? GAMES[S.game].fade.up : 0, own = Math.max(w.st && w.st.dim || 0, up ? 255 * (1 - w.t * 60 / up) : 0); return D ? Math.max(own, clamp(255 * (w.over.t - D.at) / D.n, 0, 255)) : q && q.F.dim ? Math.max(own, clamp(255 * (q.F.all - q.n) / q.F.dim, 0, 255)) : own; };
   const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? w => (w && w.st && w.st.song) || BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, marks: null,
     clear: no, wait: 0, lost: w => w.st && w.st.lost, go: none, next: none, film: none, start: none, enter: ENTER[n] || null, warned: WARNED.includes(n), se: SEIN[n] || '', talk: OPEN[n] || null, drops: DROPS[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 面の始めの曲。戦いの途中で替わる曲は、替わる所が面の状態の欄 song に名前を書く（検証 401.4。）。曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
@@ -266,6 +268,6 @@ const GM = (function () {
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || held(w) || w.over || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
     const x = m.x / PX + (s.X0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
   function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); opening(w); sides(w); offScreen(w); judge(w); lowTalk(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
-  return { STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
+  return { STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;
