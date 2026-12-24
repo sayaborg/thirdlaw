@@ -972,7 +972,7 @@ const VS = (function () {
   const S16 = { floor: 4000, at: 17913, hold: 17920, open: 4, end: 18176 };
   SCN[16] = {
     input: keepUp,
-    start(s, w) { const m = w.m; s.act = []; s.todo = (s.d.objs || []).map(todo); s.big = null; s.bigDead = 0; s.k16 = 1; CV.hold(s, 1, S16.hold); say(s, '（最後の戦い）', 5); },
+    start(s, w) { const m = w.m; s.act = []; s.todo = (s.d.objs || []).map(todo); s.big = null; s.bigDead = 0; s.k16 = 1; CV.hold(s, 1, S16.hold); s.scroll = m.P.vWalk; /* 始めから画面が進む。自機も同じ速さで入る（game.js の enterStage） */ say(s, '（最後の戦い）', 5); },
     tick(s, w) { const m = w.m;
       // 勝手に進む画面（解析 36・37。実機：カメラの横＝時計×5）。原作は自機の位置を画面に合わせて決めている。
       // ユーザーの決定（2026-12-02）：「あくまで試作なので自機が進めなくてもよい」。斜めの通り道の段の天井に体が引っかかると、自機は置いていかれる（壁は自機をすりぬけて先へ行く）。
