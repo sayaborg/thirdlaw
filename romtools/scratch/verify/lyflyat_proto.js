@@ -1,0 +1,7 @@
+// 試作：山なりの弾（art lgl）を 1 発ずつ追い、出した物・出た高さ（画面 px）・居た f・下りた px を並べる（検証 600 章）。使い方：node lyflyat_proto.js 面 道.json [種の数]
+const A = require('../../../src/sim.js'), { play, frame, put } = require('../../../tests/world.js'), id = process.argv[2], J = require(process.argv[3]), K = +process.argv[4] || 3, px = A.gameUnits('l').px, G = {};
+for (let sd = 1; sd <= K; sd++) { const w = play(id, { enter: false }), s = w.st, m = w.m, dy = s.my(m.y) - J.path[0][1], T = new Map(); s.seed = sd * 7919;
+  for (let f = 0; f < 1800; f++) { const q = J.path[Math.min(J.path.length - 1, Math.max(0, f - J.t0))]; put(w, s.X(q[0]), s.Y(q[1] + dy)); m.vx = m.vy = 0; m.hp = m.hpMax; frame(w, {}); const v = A.viewOf(w), now = new Set(w.shots);
+    for (const b of w.shots) { if (b.own || b.art !== 'lgl') continue; if (!T.has(b)) { const e = w.enemies.filter(e => !e.ally && isFinite(e.x)).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))[0]; T.set(b, { k: e ? e.type : '-', sy: (v[3] - b.y) / px, y: b.y, f, vx: b.vx / px / 60, vy: b.vy / px / 60 }); } const t = T.get(b); t.y1 = b.y; t.f1 = f; }
+    for (const [b, t] of T) if (!now.has(b)) { T.delete(b); (G[t.k] = G[t.k] || []).push(t); } } }
+const med = a => a.sort((p, q) => p - q)[a.length >> 1]; for (const k in G) console.log(id, k, G[k].length, '発。中央値：画面の高さ', med(G[k].map(t => t.sy)).toFixed(0), '居た f', med(G[k].map(t => t.f1 - t.f + 1)), '下りた px', med(G[k].map(t => (t.y - t.y1) / px)).toFixed(0), '速さ px/f', med(G[k].map(t => t.vx)).toFixed(2), med(G[k].map(t => t.vy)).toFixed(2));

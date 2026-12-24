@@ -1,0 +1,4 @@
+// 試作：面ごとに、乱数の種 w.st.seed が 1 f に何回進むかを数え、約 1 万回のくり返しに何秒で入るかを並べる（検証 600 章）。使い方：node rndrate_proto.js [f 数 1200]
+const A = require('../../../src/sim.js'), { play, frame } = require('../../../tests/world.js'), GM = require('../../../src/game.js'), N = +process.argv[2] || 1200;
+for (const id of Object.keys(GM.STAGES)) { let w; try { w = play(id, { enter: false }); } catch (e) { continue; } const s = w.st; if (!s || s.seed === undefined) { console.log(id, '種なし'); continue; } let n = 0, v = s.seed; const s0 = v; Object.defineProperty(s, 'seed', { get: () => v, set: q => { v = q; n++; }, configurable: true, enumerable: true });
+  try { for (let f = 0; f < N; f++) { w.m.hp = w.m.hpMax; frame(w, { right: f % 200 < 120 }); } } catch (e) { console.log(id, '止まった', e.message); continue; } console.log(id, '始めの種', s0, '1 f に', (n / N).toFixed(2), '回。1 周', n ? (10466 / (n / N) / 60).toFixed(0) + ' 秒' : '—'); }
