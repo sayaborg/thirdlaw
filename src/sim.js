@@ -531,7 +531,7 @@ function zgAlloc(P, D, tau, e, prev) {
 }
 
 // 面をまたいで持ち越す物の入れ物：v＝ヴァルケンの武器（原作どおり持ち越す）、won＝結末を分ける目標を果たした場面（vscene.js が書く）
-const newCarry = () => ({ v: null, l: null, hp: 1, score: 0, won: {}, flag: {}, warned: 0, seed: 20261130 });   // v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合。warned：耐久が少ない警告の会話を、もう出した（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）。seed：レイノスの、面が替わっても続く乱数の種（面の状態の欄 luck から引く）
+const newCarry = () => ({ v: null, l: null, hp: 1, score: { v: 0, l: 0 }, count: 0, won: {}, flag: {}, warned: 0, seed: 20261130 });   // v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合。warned：耐久が少ない警告の会話を、もう出した（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）。seed：レイノスの、面が替わっても続く乱数の種（面の状態の欄 luck から引く）
 // 積んだ装甲の重さ：機体の重さを、値の組の k 倍にする。力（脚・噴射・車輪・制動）は変わらないので、重さの倍数か加速で書いた値は k で割る。だから重いほど、跳び・走り出し・上昇が鈍る
 //  形は同じとして、慣性も k 倍。姿勢の戻しなどの制御の強さは変えない（出せる力の上限の中で働く）。何度呼んでも、いつも値の組から数えた k 倍（m.load）になる
 const FORCES = ['fLeg1', 'fLeg2', 'fJump', 'thrust', 'rcs', 'aWalk', 'aDrive', 'pw', 'aBrake', 'bWalk', 'drag'];
@@ -711,7 +711,7 @@ function putItem(w, x, y, kind, wait = 0) { w.items.push({ x, y, kind, t: -wait 
 //  itemOn：見えているか。128 f を過ぎると 4 f おきに 4 f だけ見える。見えていない間と、上へ跳ねている間は取れない（$82:E11B〜E13E。検証 322.4。プ。試作 427）
 const itemOn = it => { const f = Math.floor(it.t * 60 + 1e-6); return f >= 0 && (f < 128 || !!(f & 4)); };
 function stepItem(it, dt, G) { it.t += dt; if (it.vy == null || it.t < 0) return; const y0 = it.y; it.vy -= G * dt; it.y += it.vy * dt; const g = groundAt(it.x, y0 + 0.01); if (it.vy < 0 && it.y <= g) { it.y = g; it.vy = null; it.t = 0; } }
-function gain(w, n) { if (GAME_U[w.game].score) w.carry.score += n; }   // 作品の欄 score：点を carry に貯める作品（レイノス2 の点は任務ごとの EP で、面の状態の欄 kill が数える）
+function gain(w, n) { if (GAME_U[w.game].score) w.carry.score[w.game] += n; }   // 作品の欄 score：点を carry.score に貯める作品で、画面に出す時の倍（レイノス2 の点は任務ごとの EP で、面の状態の欄 kill が数える）
 //  brk：倒れると地図が書きかわる物の、書きかえの仕事（field.js の breakMap。試作 443）
 //  onFell：倒れた時に物がすること（部品や中の物を放す。物の欄。試作 382）
 //  倒した物の爆発：物の欄 fell → 作品の欄 GAME_U の fell（爆発の組の名前。どの作品も持つ。null は、何も出さないか、係が自分で出す物）
@@ -947,8 +947,8 @@ const L2K = 18 / 26;
 //   vhit：小さい爆発と音 7E（$84:960A、絵の並び $83:8AAE）、vspark：同じ絵で音なし（$84:9604）、vglint：小さい光（$84:9659、$83:8AC0）、vmute：爆発 1 つ（$84:958A）、vdrift：弾の速さで動く爆発（$84:95A1）、v4：1 つと飛び散る 4 つ（$84:933F）
 const VBL = { A7F1: ['v4', 'v4', 'v4'], A7FF: ['vhit', 'vhit', 'vglint'], A825: ['vmute', 'vmute', 'vhit'], A82B: ['vmute', '', 'vhit'], A831: ['vdrift', '', 'vdrift'], A837: [['vmute', 'v11chip'], '', 'vdrift'] };
 const GAME_U = {
-  v: { g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [71, 223], hit: 1, en: 1, iframe: { rows: [[0, 24]], sum: 1 }, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, fxN: 33, mine: 6, fell: { _: 'v8', mech: ['shed', 'v8'] /* 人型 $82:A376・A382 */, saucer: 'v4' /* $82:A9C7 */, box: 'one' /* $82:E0CB。検証 518.2 */ }, bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', down: { blasts: [[33, ['shed', 'v8', 'lostarm']]], gone: 33, pace: 1 / 2 }, roll: '2d', score: 1 },
-  l: { g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', down: { blasts: [[0, 'lydown'], ...[8, 24, 40, 56].map(f => [f, 'lydownq'])], gone: 80, still: 1 }, warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [37, 182], hit: 18, en: 18, iframe: { rows: [] }, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: { _: 'lyd' } },
+  v: { g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [71, 223], hit: 1, en: 1, iframe: { rows: [[0, 24]], sum: 1 }, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, fxN: 33, mine: 6, fell: { _: 'v8', mech: ['shed', 'v8'] /* 人型 $82:A376・A382 */, saucer: 'v4' /* $82:A9C7 */, box: 'one' /* $82:E0CB。検証 518.2 */ }, bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', down: { blasts: [[33, ['shed', 'v8', 'lostarm']]], gone: 33, pace: 1 / 2 }, roll: '2d', score: 10 },
+  l: { score: 1, g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', down: { blasts: [[0, 'lydown'], ...[8, 24, 40, 56].map(f => [f, 'lydownq'])], gone: 80, still: 1 }, warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [37, 182], hit: 18, en: 18, iframe: { rows: [] }, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: { _: 'lyd' } },
   l2: { g0: 3 / 16, down: { blasts: Array.from({ length: 13 }, (_, k) => [12 * k, 'l2down']), gone: 50 }, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: { rows: [[200, 17], [50, 9]] }, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: { _: 'one' }, chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵の行（loseJ。レイノスは無し：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）

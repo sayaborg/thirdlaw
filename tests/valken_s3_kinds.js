@@ -64,6 +64,6 @@ const out = [];
   const ok = Math.abs(T.on - T.walk - 198) <= 2 && Math.abs(T.drop - 166) <= 1 && Math.abs(T.go - T.on - 30) <= 2 && Math.abs(T.end - T.go - way) <= 2 && Math.abs(c.y - y0) < 1e-9 && low === H.low;
   out.push((ok ? 'ok  ' : 'NG  ') + '格納庫の大型機：操縦者は ' + (T.on - T.walk) + ' f で ' + T.drop.toFixed(0) + ' px 下りて乗り（原作 198・166）、' + (T.go - T.on) + ' f 後に動き出し（30）、' + (T.end - T.go) + ' f で画面の外（加速から ' + way.toFixed(0) + '）、終わりの速さ ' + v.toFixed(2) + ' px／f、画面の下の限り ' + low + '（2751）'); if (!ok) process.exitCode = 1; }
 // 外の壊せる区画 19 個の得点（表 $83:EE30。検証 587.3。200・80・60・100 は実、120 は表だけ）
-{ const { play } = require('./world.js'), w = play('v:2', { enter: false }), T = { 2: 200, 4: 120, 6: 80, 8: 80, 10: 60, 12: 100 }, D = require('../src/data.js').STAGE3.out, L = w.enemies.filter(e => e.type === 'sec'), sum = () => w.carry.score, a = sum(); for (const e of L) { e.hp = 0; S.felled(w, e); } const want = D.secs.reduce((n, q) => n + T[q.sub], 0);
+{ const { play } = require('./world.js'), w = play('v:2', { enter: false }), T = { 2: 200, 4: 120, 6: 80, 8: 80, 10: 60, 12: 100 }, D = require('../src/data.js').STAGE3.out, L = w.enemies.filter(e => e.type === 'sec'), sum = () => w.carry.score.v, a = sum(); for (const e of L) { e.hp = 0; S.felled(w, e); } const want = D.secs.reduce((n, q) => n + T[q.sub], 0);
   out.push((L.length === 19 && sum() - a === want ? 'ok  ' : 'NG  ') + '外の壊せる区画 ' + L.length + ' 個を全部壊した得点 ' + (sum() - a) + '（原作の表から ' + want + '）'); }
 console.log(out.join('\n'));
