@@ -150,6 +150,7 @@ need vscenes stage3data; echo "== 倒れた時・撃たれた時の見せ方"; n
 need leynosdata vscenes stage3data; echo "== 音の番号と、途中で替わる曲（検証 401。試作 439）"; node sounds.js
 echo "== 会話の文に、字に直せない符号が残っていないか（試作 608）"; node talk_text.js
 echo "== 傷を受けない物（欄 hard）は、原作で撃たれる箱を持つ物だけか"; node hard.js
+echo "== 壊せる物が、得点と装甲の番号を持つか"; node rows.js
 need vscenes stage3data; echo "== 画面の限り"; node cam_lim.js
 need vscenes; echo "== レイノス2 の飛ぶ敵の動き R14・R3・R4、試合の 2 人目の弾の出る所（検証 15・20・23 章。試作 237・238）"; node l2_fly.js
 need vscenes; echo "== レイノス2 の爆発と打撃から飛ぶかけら、任務 1 の最後の敵の砂煙（試作 543・544）"; node l2_chip.js
