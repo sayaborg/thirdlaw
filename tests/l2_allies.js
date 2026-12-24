@@ -45,7 +45,7 @@ const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < 
   const d = L.slice(1).map((f, j) => f - L[j]);
   say(d.length >= 5 && d.every(v => v === 20), 'R32 の銃（的が居続ける）：弾の間 ' + d.join('・') + ' f（原作 20 拍ごと）'); }
 // 任務 5・6 の味方は、画面の中心が世界の横 10944 px（中心 0x2EC00）以上なら、的のない時に左を向く（$060A63C6／$060A9712。検証 270。〔試作 319〕）。足の形 R32 の leftAt も同じ世界の横（前は 11968 を地図の px と比べ、任務 6 で 1424 px 遅かった）
-{ const face = wx => { const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; VS.kit.l2t.l2free(s, 1); const dx = s.X(wx - s.d.l2.o[0] + 1024) - m.x; m.x += dx; for (const f of m.feet || []) f.x += dx; VS.cam(w, true);
+{ const face = wx => { const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; VS.kit.l2t.l2free(s, 1); const dx = s.X(wx - s.d.l2.o[0] + 1024) - m.x; m.x += dx; for (const f of m.feet || []) f.x += dx; VS.cam(w, Infinity);
     run(w, 120); for (const e of s.act) e.hp = 0; s.act.length = 0; run(w, 60); return { mid: Math.round(s.camL + s.vw / 2) + s.d.l2.o[0] - 1024, f: s.allies.map(a => a.face) }; };
   const a = face(10800), b = face(11100), H = VS.kit.l2t.HUM.r32;
   say(a.mid < 10944 && b.mid >= 10944 && a.f.every(v => v === 1) && b.f.every(v => v === -1) && H.leftAt === 10944, '任務 6 の味方（飛ぶ形・的なし）の向き：中心 ' + a.mid + ' px で ' + a.f.join('・') + '、' + b.mid + ' px で ' + b.f.join('・') + '、R32 の leftAt ' + H.leftAt + '（原作：10944 px 以上で左。検証 270）'); }

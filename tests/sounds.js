@@ -86,9 +86,10 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
 { const bad = [], Q = S.GAME_U.l2.gait, w = play('l2:3', { enter: false }), n = {}, want = { land: 0, jump: 0, dash: 0, thrust: 0 }; w.ghost = 1; let ph, st = null, t = 0, dash = false, up = false;
   for (let f = 0; f < 4800; f++) for (let k = 0; k < PER; k++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); for (const e of w.m.ev) if (e[0] === 'se') n[e[1]] = (n[e[1]] || 0) + 1;
     const e = w.enemies.find(q => q.plan && q.w); if (!e) continue; const m = e.w.m, air = S.inAir(m);   // 体が実際にした事を、別に数える
-    if (e.plan.ph === 'thrust' && ph !== 'thrust') want.thrust++; ph = e.plan.ph; if (air) { if (!st) { t = 0; up = false; } t++; if (!up && m.vy > Q.up) { up = true; want.jump++; } } else if (st && t > Q.min * 60 * PER) want.land++;
+    if (ph === 'hover' && e.plan.ph !== 'hover') want.thrust++; ph = e.plan.ph;   /* 噴く長さのくじが 0 なら、噴く段は同じ拍に終わって次の段になる。それも 1 回 */
+    if (air) { if (!st) { t = 0; up = false; } t++; if (!up && m.vy > Q.up) { up = true; want.jump++; } } else if (st && t > Q.min * 60 * PER) want.land++;
     if (e.pad.dash && !dash && !air && st !== null) want.dash++; dash = e.pad.dash; st = air; }
-  const got = { land: (n[Q.land] || 0) + (n[Q.hard] || 0), jump: n[Q.jump] || 0, dash: (n[Q.dash] || 0) + (n['13'] || 0), thrust: n['37'] || 0 }; for (const k in want) if (!want[k] || Math.abs(got[k] - want[k]) > (k === 'thrust' ? 1 : 0)) bad.push(k + ' ' + got[k] + '/' + want[k]);
+  const got = { land: (n[Q.land] || 0) + (n[Q.hard] || 0), jump: n[Q.jump] || 0, dash: (n[Q.dash] || 0) + (n['13'] || 0), thrust: n['37'] || 0 }; for (const k in want) if (!want[k] || got[k] !== want[k]) bad.push(k + ' ' + got[k] + '/' + want[k]);
   const v = play('l2:1', { enter: false }), m = v.m, P = S.PXM; v.ghost = 0; for (let f = 0; f < 60; f++) for (let k = 0; k < PER; k++) GM.tick(v, { shield: true }); v.st.act = []; v.enemies.length = 0; m.wv.sh.hp = 5; let broke = '';
   v.shots = [{ x: m.x + m.facing * 20 * P, y: m.y - 5 * P, vx: 0.01, vy: 0, life: 0.05, big: 0, own: 0, dmg: 10, box: null }]; for (let k = 0; k < 2 * PER; k++) { GM.tick(v, { shield: true }); for (const e of m.ev) if (e[0] === 'boom') broke = e[6]; }
   if (broke !== '08') bad.push('盾の壊れる音 ' + broke); for (const id of [Q.jump, Q.land, Q.hard, Q.dash]) used.l2.add(id);

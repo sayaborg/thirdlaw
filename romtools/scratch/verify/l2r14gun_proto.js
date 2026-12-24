@@ -3,7 +3,7 @@ const S = require('../../../src/sim.js'), VS = require('../../../src/vscene.js')
 const w = play('l2:5'), s = w.st, m = w.m; w.ghost = 1; s.gl = +process.argv[2];
 const step = () => { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; };
 step(); VS.kit.l2t.l2free(s, 1);
-const o = s.d.l2.sp.find(q => q[7] === 'r14'), X = s.X(o[0] - 120) - m.x, Y = s.Y(o[1] + 60) - m.y; m.x += X; m.y += Y; for (const f of m.feet) { f.x += X; f.y += Y; } m.vx = m.vy = 0; VS.cam(w, true);
+const o = s.d.l2.sp.find(q => q[7] === 'r14'), X = s.X(o[0] - 120) - m.x, Y = s.Y(o[1] + 60) - m.y; m.x += X; m.y += Y; for (const f of m.feet) { f.x += X; f.y += Y; } m.vx = m.vy = 0; VS.cam(w, Infinity);
 const U = 512 / Math.PI, seen = new Set(); let n = 0;
 for (let i = 0; i < 900 && n < 14; i++) { step(); const G = s.act.filter(e => e.h === 'r14'); if (!G.length) continue;
   for (const q of [...w.shots.filter(q => !q.own), ...s.act.filter(e => e.h === 'msl')]) { if (seen.has(q)) continue; seen.add(q);
