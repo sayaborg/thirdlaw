@@ -23,7 +23,7 @@ def like(L):   # 1 秒ごとに、続く 4 秒の音の高さの並びが、L �
 for k in range(1, 9):
     L = base * k; o = like(L); usual = float(np.percentile(o[len(o) // 2:], 10)); bad = np.nonzero(o[:60] < 0.75 * usual)[0]   # usual：後ろ半分の、9 割の所がこれより似る値。くり返しの始めは、頭の 60 秒の中で探す
     s = float(bad[-1] + 5 if len(bad) else 0)   # 合わない最後の所の後ろから
-    if usual > 0.5 and L < 170 and s + L + 14 < dur: break
+    if usual > 0.5 and s + L + 14 < dur: break
 else: sys.exit('%s 切れ目が分からない（L %.3f、合う数 %d/%d）' % (sys.argv[1], base, fits(base), len(lags)))
 best = (-1,)
 for t in np.arange(s + 0.5, s + 12, 0.25):
