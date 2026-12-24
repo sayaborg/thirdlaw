@@ -1,0 +1,4 @@
+// 試作：レイノス2 の自機がダッシュで滑る間、体の上の端が何 px 下がるか（検証 652 章）。使い方：node dashtop_proto.js 版の置き場
+const R=process.argv[2],A=require(R+'/src/sim.js'),{play,frame}=require(R+'/tests/world.js');const w=play('t:flat',{enter:false,mech:'l2'}),m=w.m,P=m.P,px=A.gameUnits('l2').px,g=m.feet[0].y;
+const top=()=>{const b=P.box,c=Math.cos(m.th),s=Math.sin(m.th);const pts=[[b[0],b[3]],[b[2],b[3]],[(b[0]+b[2])/2,P.head||b[3]]];return Math.max(...pts.map(([x,y])=>m.y+x*s+y*c))-g};
+for(let f=0;f<90;f++)frame(w,{aimX:m.x+30,aimY:m.y});const T0=top();const o=[];for(let f=0;f<=480;f++){frame(w,{mx:1,dash:true,aimX:m.x+30,aimY:m.y});if([30,60,120,240,480].includes(f))o.push(f+' f '+((top()-T0)/px).toFixed(1)+' px 傾き'+(m.th*57.3).toFixed(0))}console.log(R.split('/').pop(),'立つ高さ',(T0/px).toFixed(1),'px。滑る間の上の端の下がり',o.join(' | '),'箱',P.box.map(v=>v.toFixed(1)).join(),P.head)
