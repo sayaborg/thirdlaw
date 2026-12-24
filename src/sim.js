@@ -435,9 +435,16 @@ function shiftV(w, vx, vy, n0, dt) { const m = w.m; m.vx += vx; m.vy += vy; for 
 // 上面は傾いていてもよい（r[5], r[6] = 左端・右端の高さ。なければ水平）
 function topOf(r, x) { return r[5] === undefined ? r[2] : r[5] + (r[6] - r[5]) * clamp((x - r[0]) / (r[1] - r[0]), 0, 1); }
 // 足もとの床を x0 から x1 まで、つながった上の面をたどった高さ（坂の続きも、坂から平らへも）。段や穴で面がとぎれたら、そこの高さのまま。体を支える高さは「足の着いた点」でなく、この腰の真下の床で測る（坂で、足を踏みかえるたびに高さがとばない）
-function floorAlong(x0, y0, x1, ign) { let r = groundRect(x0, y0 + 0.05, ign), h = y0; const d = Math.sign(x1 - x0);
-  for (let i = 0; r && d && i < 8; i++) { if (x1 >= r[0] && x1 <= r[1]) return topOf(r, x1); const e = d > 0 ? r[1] : r[0], q = groundRect(e + d * 1e-3, (h = topOf(r, e)) + 0.05, ign); if (!q || q === r || topOf(q, e) < h - 0.05) return h; r = q; }
-  return r && !d ? topOf(r, x1) : h; }
+//  地図の箱は重なっている（平らな長い床の上に、坂の箱が載る）ので、今の箱の途中から上がり始める箱があれば、そちらへ移る
+function floorAlong(x0, y0, x1, ign) { let r = groundRect(x0, y0 + 0.05, ign), x = x0, h = y0; const d = Math.sign(x1 - x0);
+  for (let i = 0; r && d && i < 16; i++) { const end = d > 0 ? Math.min(r[1], x1) : Math.max(r[0], x1); let q = null, at = end;
+    for (let c = x; ; c += d * COL) { const u = (end - c) * d > 0 ? c : end;
+      for (const t of rectsAt(u)) { const e = d > 0 ? t[0] : t[1], hr = topOf(r, e); if (t !== r && (e - x) * d >= 0 && (at - e) * d > 0 && Math.abs(topOf(t, e) - hr) < 0.05 && topOf(t, e + d * 0.1) > topOf(r, e + d * 0.1) + 1e-3 && !(t[4] && ign !== null && (ign === true || Math.abs(hr - ign) < 0.05))) { q = t; at = e; } }
+      if (q || u === end) break; }
+    h = topOf(r, at); if (q) { r = q; x = at; continue; }
+    if (end === x1) return h;
+    q = groundRect(end + d * 1e-3, h + 0.05, ign); if (!q || q === r || topOf(q, end) < h - 0.05) return h; r = q; x = end; }
+  return h; }
 // 坂を上る時の歩く速さの、平らな所との比：機体の表 upK（坂の傾き 0・1/2・1・2 での比。間はまっすぐつなぐ）を、進む向きに見た傾き u で引く。下りと、1 つの数の機体は 1
 const UP_AT = [0, 0.5, 1, 2];
 function upRate(P, u) { const K = P.upK; if (!(u > 0) || K.length < 2) return 1; let i = 1; while (i < 3 && u > UP_AT[i]) i++; return K[i - 1] + (K[i] - K[i - 1]) * clamp((u - UP_AT[i - 1]) / (UP_AT[i] - UP_AT[i - 1]), 0, 1); }
