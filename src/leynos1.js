@@ -1,9 +1,9 @@
 // レイノス 1 面目（ガニメデ基地）。データ（当たり）は LEYNOS1（assets/original/leynos1data.js）から読む。
-// 規則と数値は原作のプログラムから（docs/handoff/leynos-code-analysis-01〜04）。入っているもの：地形、画面の送り、自機、敵の出方（敵の機体・飛ぶ敵・脚で歩く敵・運ぶ機体）、敵の艦、成功と失敗。未実装：最初の演出、艦と運ぶ機体が落ちる動き。
+// 規則と数値は原作のプログラムから（docs/handoff/leynos-code-analysis-01〜04）。入っているもの：地形、画面の送り、自機、敵の出方（敵の機体・飛ぶ敵・脚で歩く敵・運ぶ機体）、敵の艦、成功と失敗。最初の演出（会話・味方 4 機・降るミサイル）。未実装：艦と運ぶ機体が落ちる動き。
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { dice, haltX, needHp, hpOf, hpText, seOut, wreckOf, foeShot, groundAt, pxBoxes, inAir, walled, landStop, enBox, felled, blastAdd, regen, rnd, perFrame, solidAt, clamp, airK, origG, GAME_U, awayGone, gameUnits, setGame, leynosArms, LWPN, getG: () => G };
+  const A = node ? require('./sim.js') : { dice, haltX, needHp, hpOf, hpText, seOut, wreckOf, foeShot, groundAt, pxBoxes, inAir, walled, landStop, enBox, felled, blastAdd, trail, regen, rnd, perFrame, solidAt, clamp, airK, origG, GAME_U, awayGone, gameUnits, setGame, leynosArms, LWPN, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const { LEYNOS1: D, LEYNOS: ALL } = node ? require('./data.js') : DATA, D1 = ALL && ALL['1'];   // D1：絵の置き方（奥の背景など。全部の面で同じ形）
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -219,8 +219,11 @@ const L1 = (function () {
     e.y -= e.v * PX; e.v += SINK.g; e.x += e.vx * PX;
     if (s.f % 8 === 0) m.ev.push(['spark', e.x + (s.f & 32 ? 50 : 0) * PX, e.y]);
     if (s.f % 16 === 0) { const n = k => A.dice(s, k); m.ev.push(['boom', e.x + (n(128) - 64) * PX, e.y - (n(32) - 16) * PX]); } }
+  // 始めの演出（原作の係 $62BA、降る物 $6368。プ＋実。試作 640）：数え from〜to の間、画面の上の端の外に、横は乱数で、ミサイルが 1 つずつ出て左下へ飛び、地形で爆発する。飛ぶ間は当たらず、爆発（$7892）が近くの物をみな傷つける
+  const METEOR = { from: 300, to: 604, at: [128, -8], puff: { pic: 'lmeteor', r: 8, every: 16, x: [0, 255], vx: -3.5, vy: -0.75, a: [0, -0x2000 / 65536], life: 0, lo: 0, burst: 'ly1' } };
   function tick(w) {
     const s = w.st, m = w.m, E = w.enemies, sh = s.ship; s.f++;
+    if (s.f >= METEOR.from && s.f < METEOR.to) A.trail(w, METEOR.puff, s.f, s.X(s.camL + METEOR.at[0]), s.Y(s.camT + METEOR.at[1]));
     // 時刻表（原作 $F420）：383 フレームで出やすさ 1 段目、768 フレームで 2 段目
     if (s.f === 332) say(s, '（通信）上から何かが降りてくる', 5, ['1DFF2', '1E04A']);   // 面の始めの演出（原作 $62BA）が 332 フレーム（0x14C）に出す 2 部の文（$62E6。解析 21）
     if (s.f === 383) s.rate = RATE[0]; if (s.f === 768) s.rate = RATE[1];

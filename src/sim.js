@@ -953,6 +953,7 @@ function stepLoose(w, dt) { w.loose = w.loose.filter(o => { const end = () => { 
   if (o.spin) o.th += o.spin * dt;   // 回る速さ rad/s（出た時のまま。力を受けないので変わらない）
   if (o.light || o.fly) { const a = w.air, f = o.fly; if (f) { o.vx += f[0] * dt; o.vy += f[1] * dt; } else { o.vx = a ? a.vx : 0; o.vy = a ? a.vy : 0; } o.x += o.vx * dt; o.y += o.vy * dt;
     if (o.skid && o.vy <= 0) { const g = groundAt(o.x, o.y - o.vy * dt + o.skid * dt) + o.lo; if (o.y < g) { o.y = g; o.vy = 0; o.vx = (o.vx < 0 ? -1 : 1) * o.skid; } }   // 床に着いた煙は、来た側へ床にそって流れる
+    if (o.burst && o.lo != null && solidAt(o.x, o.y - o.lo)) return end();
     return o.keep || !awayGone(w, o); }
   const v = o.vy, on = looseStep(o, o.lo, dt, G); if (on) o.down = (o.down || 0) + dt * 60; if (on && o.burst) return end(); if (on && o.hop != null) { if (!o.hop) return false; o.vy = -v * o.hop; o.hop = 0; } return o.keep || !awayGone(w, o); }); }
 // 描くだけの小さい物を 1 つ出す：絵 pic、[横, 縦] の半分 [m]、位置、命 life f（省くと、居られる範囲を出るまで）、ほかの欄 q。居られる範囲の外では出さない
@@ -964,7 +965,7 @@ function scatter(w) { const n = w.scatN = (w.scatN || 0) + 1; return [0.7548777,
 // 決まった間ごとに置く飾り（尾・煙・火の粉）は、行 1 つで書く。原作のヴァルケンの共通の処理 $84:9D33 の行と同じ形（検証 504.3）を、3 作品で使う（設計の見直し 124）。
 //  行の欄（単位は作品の px と f。縦は上が ＋）：pic 絵、every 何 f ごとか（無ければ毎 f）、on その中の何 f 目か（並びなら、そのどれでも。無ければ 0）、r 絵の半分、x・y ずれ、vx・vy 速さ、a［横, 縦］加速、life 命の f（0 は居られる範囲を出るまで）、run 1 f に送るコマ、
 //   a 加速［横, 上］px／f²、g 1：今の場面の原作の重さで落ちる（a の代わり）、
-//   fr 絵の種類の数（散らばりで 1 つ選ぶ）、flip 1：左右を散らばりで返す・2：上下も返す、in 1：ずれた所から元の点へ集まって消える、stop 1：横の速さが命の終わりに 0 になる、ride 1：勝手に進む画面といっしょに動く（速さは画面に対するもの。面の状態の欄 scroll m/s を足す）、tail 引く尾（TRAIL の行の名前）、se 置く時の音、ほかの欄（lo 下の端 px・hop・light）は fleck と同じ意味
+//   fr 絵の種類の数（散らばりで 1 つ選ぶ）、flip 1：左右を散らばりで返す・2：上下も返す、in 1：ずれた所から元の点へ集まって消える、stop 1：横の速さが命の終わりに 0 になる、ride 1：勝手に進む画面といっしょに動く（速さは画面に対するもの。面の状態の欄 scroll m/s を足す）、tail 引く尾（TRAIL の行の名前）、se 置く時の音、ほかの欄（lo 下の端 px（a といっしょに書くと、床では止まらず、burst があれば当たって爆発する）・burst・hop・light）は fleck と同じ意味
 //   x・y・vx・vy は、数 1 つ（決まった値）・[下, 上]（その間で散る）・{ of: [値…] }（並びの 1 つ）
 //  trail(w, 行, n, x, y, q)：数え n が行の間に当たれば、点 (x, y) [m] から 1 つ置く。q：fleck へ渡す、その時だけの欄
 //  煙と火は空気の中の物なので、出た時の速さに空気の速さ w.air を足す（画面といっしょに進む ride、点へ集まる in、重さで落ちる物 lo は別）
@@ -972,7 +973,7 @@ const airOn = (w, o, V = 1) => { if (w.air) { o.vx += w.air.vx / V; o.vy += w.ai
 function trail(w, R, n, x, y, q = {}) { if (![].concat(R.on || 0).includes(Math.floor(n) % (R.every || 1))) return; const { px, fps } = GAME_U[w.game], V = px * fps, u = scatter(w), at = (v, t) => v === undefined ? 0 : typeof v === 'number' ? v : v.of ? v.of[Math.floor(t * v.of.length)] : v[0] + (v[1] - v[0]) * t;
   const dx = at(R.x, u[0]), dy = at(R.y, u[1]), [ax, ay] = R.g ? [0, -origG()] : R.a || [0, 0], life = R.in && ax ? Math.sqrt(-2 * dx / ax) : R.life, h = u[4] * (R.fr || 1) % 1 /* 絵の種類と別に散る向き */; let vx = at(R.vx, u[2]), vy = at(R.vy, u[3]); if (R.in) { vx = ax ? 0 : -dx / life; vy = -dy / life; }
   const o = { puff: 1, ...(R.tail && { tail: R.tail }), ...(R.run && { run: R.run }), ...(R.fr && { fr: Math.floor(u[4] * R.fr) }), ...(R.light && { light: 1 }), ...(R.flip && { face: h < 0.5 ? 1 : -1, ...(R.flip === 2 && h * 2 % 1 < 0.5 && { th: Math.PI }) }), ...(R.hop !== undefined && { hop: R.hop }), vx: vx * V + (R.ride ? w.st.scroll || 0 : 0), vy: vy * V,
-    ...(R.lo !== undefined ? { lo: R.lo * px } : !R.light && { fly: [(R.stop ? -vx / life : ax) * V * fps, ay * V * fps] }), ...q }; if (!R.ride && !R.in && o.lo == null) airOn(w, o);
+    ...(R.burst && { burst: R.burst }), ...(R.lo !== undefined && { lo: R.lo * px }), ...((R.lo === undefined || R.a) && !R.light && { fly: [(R.stop ? -vx / life : ax) * V * fps, ay * V * fps] }), ...q }; if (!R.ride && !R.in && o.lo == null) airOn(w, o);
   if (fleck(w, R.pic, [R.r * px, R.r * px], x + dx * px, y + dy * px, life, o) && R.se) seOut(w.m, R.se); }
 // 飛びちるかけら（表 GAME_U の欄 chip。レイノス2 $06036E08・$06036E00。プ。試作 543・544）を 1 つ：元の速さに、横は両側へ・縦は上へ v px／f までを足す。無重力では縦も両側へ。
 //  life f で終わり、地面に着いても消える。kinds：絵の種類。tail：引く煙。row：表とちがう欄だけ（割れた岩のかけら：絵 pic・送る速さ run（コマ／f）など）。散り方は飾りなので scatter の数 3 つから

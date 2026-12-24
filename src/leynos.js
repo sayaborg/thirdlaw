@@ -62,13 +62,16 @@ const LS = (function () {
   //  ally2（撃つ味方）：原作 $ADE4。画面の左の端（原作は long の $FFFFFFE8 を 16.16 で読むので −0.0004 px。解析 35 の 3 章 #8）・縦 144。耐久力 12、操縦は種類 9（敵の方へ向かって撃つ）。機体の値の組は $B082（歩きの最高速 0.6953。加速は自機と同じ暫定値、跳ぶ力は sim.js の LY_JUMP）
   //  ally2b（撃たない味方）：原作 $AC56。画面の左の外。耐久力 8、操縦は種類 10（自機の側へ歩く。時間で退かない）
   const LOT2 = k => [[k, 'lob'], [2 * k, K.lotAlly('ally2', 'lyallyd', { pset: 'lyally3' })], [4 * k, 'walk'], [0, K.lotAlly('ally2b', 'lyally', { ptype: 10, pto: null })]];
+  // 面の始めにいる味方 3 機（画面の px）。drop：降りてくる味方（原作 $AD0E。2・6a）、zero：無重力の味方（$ACF0。7a・8a）。呼ぶ面は実機の始めの状態で確かめた（試作 640）
+  const ALLY3 = { drop: [[256, 104], [192, 104], [128, 104]], zero: [[112, 64], [112, 144], [208, 104]] };
+  const crewIn = (w, s, at) => { for (const q of at) if (at === ALLY3.drop) K.ally(w, 'lyallyd', q, s); else { const e = zgAlly(w, s); if (e) { e.x = s.X(s.camL + q[0]); e.y = s.Y(s.camT + q[1]); e.vy = 0; } } };
   SC['2'] = {
     time: [[144, rate(288)], [895, rate(480)], [1663, s => { s.rate += 16; }], [14400, s => { s.landGo = 1; }]],
     pos: [[1136, (s, w) => { s.escort = { type: 'lyescort', stay: 1, hull: S2.ram[0], ...bx(9), ls: 1, ly: 1, ext: true, ally: 1, fell: null, x: s.X(s.camL - 100), y: s.Y(s.camT + 64), ...hpL(65), stg: 4, t: 0, col: '#5f6f9a' }; w.enemies.push(s.escort); say(s, '味方の艦が付いてくる', 4, '1E226'); }],
       [2816, rate(0)],
       [3072, (s, w) => { s.rate = 608; w.enemies.push({ type: 'lykami', art: 'lyu_kami', ls: 1, ly: 1, ext: true, x: s.X(s.camL + 344), y: s.Y(s.camT + 64), ...hpL(6), ...bx(1), vx: -0.625, vy: 0, t: 0, col: '#d04040' }); say(s, '体当たりの機体が味方の艦をねらっている'); }],   // 原作 $C312：画面の横 344・縦 64、横の速さ −0.625、耐久力 6
       [4608, s => { s.landGo = 1; }]],
-    start(s, w) { s.land = { type: 'lyland', ls: 1, ly: 1, ext: true, ally: 1, thru: 1, keep: 1, x: s.X(S2.landX), y: s.Y(S2.landY - 400), ...hpL(19), hb: A.pxBoxes([84, 24], PX), t: 0, ph: 0, col: '#7a7f96' }; w.enemies.push(s.land); },
+    start(s, w) { s.land = { type: 'lyland', ls: 1, ly: 1, ext: true, ally: 1, thru: 1, keep: 1, x: s.X(S2.landX), y: s.Y(S2.landY - 400), ...hpL(19), hb: A.pxBoxes([84, 24], PX), t: 0, ph: 0, col: '#7a7f96' }; w.enemies.push(s.land); crewIn(w, s, ALLY3.drop); },
     // くじ（原作 $BEFA）：乱数の桁 8 が 1 のときだけ、敵の機体／飛ぶ敵 が先に付く。残りの行は表 LOT2
     lot: [[256, LOT2(1)], [1, 'suit'], [2, 'fly'], ...LOT2(4)],
     tick(s, w) { const m = w.m, E = w.enemies, es = s.escort, ld = s.land;
@@ -319,7 +322,7 @@ const LS = (function () {
   //   走る光（$A8C2・$A89C → $2E3A）［プログラムのみ。試作 53 で読んだ］：画面の右の外（横 352）または左の外（横 −32）、縦は乱数（0〜175）から、横へ毎フレーム 8 px。突き抜けて、4 フレームごとに当たりを見る。威力 2（解析 33。プ）
   const beam8 = own => (w, s) => { const q = K.lotAt(s, own ? 'rayA' : 'rayE'); ray(w, q.x, q.y, own ? 1 : -1, own, null); return null; };   // 撃つ物がいないので、砲口の光の玉は無い（検証 506）。突き抜けて 4 フレームごとに威力 2（$2E3A。出す処理 $A8F2 が ＋$13 に 2。$4D1C が ＋$13 を引く。解析 33）
   const LOT8 = [[1, beam8(0)], [2, zgAim], [4, zgAce], [8, zgTwo], [16, cruiser(0)], [32, beam8(1)], [64, cruiser(1)], [0, zgAlly]];
-  SC['8a'] = { start(s, w) { for (const q of [[112, 64], [112, 144], [208, 104]]) { const e = zgAlly(w, s); if (e) { e.x = s.X(s.camL + q[0]); e.y = s.Y(s.camT + q[1]); e.vy = 0; } } },   // 最初にいる味方 3 機（原作 $ACF0 の位置）
+  SC['8a'] = { start(s, w) { crewIn(w, s, ALLY3.zero); },
     time: [[32, rate(608)]], pos: [[4352, rate(0)], [4735, (s, w) => { s.next = '8b'; }]], lot: LOT8,
     status(s) { return '出やすさ ' + s.rate + '　右の端へ（あと ' + Math.max(0, Math.round(4735 - s.camL)) + ' px）'; } };
   //  8b：画面の横 80 で出やすさ 608、4480 で 0。そこで一騎打ちの相手（耐久力 40、自機を追い続ける。ねらう弾）が出る。耐久力が尽きると右へ退き、画面の外へ出ると 8c へ
@@ -347,7 +350,7 @@ const LS = (function () {
   //  7a：宇宙 → 居住区の中（重力あり）→ 宇宙。置かれる物：機雷 27、的 19（壊した数を数える）、回る砲台 2、破片を出す物 3。32 フレームで出やすさ 608。居住区の中（画面の横 1494 から）でくじ $C0DA が入る。画面の横 5759 で 7b へ
   //  くじ（原作 $C0DA）：（下の位が 0 の半分：そのうち 1/4 で降りてくる味方、3/4 は出ない。解析 24 の 8 章）／ねらう機体／山なりの弾の機体／無重力でも動く機体／脚で歩く敵・別／脚で歩く敵／残りは降りてくる味方。居住区の中は重力があるので、脚の物理で歩く機体を出す
   const LOT7 = [[1, [[2, null], [8, null], [0, K.ALLYD]]], [2, 'aim'], [4, 'lob2'], [8, 'zgace'], [16, 'walk2'], [32, 'walk'], [0, K.ALLYD]];   // 7a のくじ（居住区の中で、重さのある間だけ）
-  SC['7a'] = { time: [[32, rate(608)]], pos: [[1494, s => { s.in7 = 1; lockL(s); say(s, '（通信）居住区に入る。重力に気をつけろ', 4, '1EA6A'); }], [1495, rate(536)], [4320, rate(0)], [5118, s => { s.in7 = 0; lockL(s); }], [5759, s => { s.next = '7b'; }]],
+  SC['7a'] = { start(s, w) { crewIn(w, s, ALLY3.zero); }, time: [[32, rate(608)]], pos: [[1494, s => { s.in7 = 1; lockL(s); say(s, '（通信）居住区に入る。重力に気をつけろ', 4, '1EA6A'); }], [1495, rate(536)], [4320, rate(0)], [5118, s => { s.in7 = 0; lockL(s); }], [5759, s => { s.next = '7b'; }]],
     lot: s => s.in7 && !s.zeroG ? LOT7 : [],
     status(s) { return '壊した的 ' + (s.count || 0) + '/19　右の端へ（あと ' + Math.max(0, Math.round(5759 - s.camL)) + ' px）'; } };
   //  7b：宇宙の大きい艦（耐久力 116。動かない）。光の砲 4 つ（自機が右で同じ高さのとき、右へ 8 px／f）、別の 3 か所からねらう弾（速さ 2.5）。拍子は全体の時計（$804C）。噴射：自機が箱 24（艦の中心から横 −528〜−224・縦 −8〜88 px。検証 341.3。プ＋実）にいる間、4 フレームに 1 回、左向きの速さが 0.28 px／フレーム増え、耐久力が 1 減る。撃破から 384 フレームで成功
@@ -425,7 +428,7 @@ const LS = (function () {
   //  くじ（原作 $C028）：敵の機体／飛ぶ敵／浮いて撃つ敵／降りてくる味方／残りは跳ねて飛ぶ敵。番人の位置は地図の横 2928・縦 1464（原作 $CCD2。実機でも同じ［両方］）。最初に、降りてくる味方が 3 機いる（原作 $AD0E：画面の横 256・192・128、縦 104）
   const S6 = { bossX: 2928, bossY: 1464, wall: 16, open: 12, far: [-0.5, -1, -1.5, -2, -2.5, -3, -3.5, -4] };
   SC['6a'] = { time: [[272, rate(288)], [528, rate(480)], [1296, rate(608)]], pos: [[2560, rate(0)], [3120, s => { s.next = '6b'; }]],
-    start(s, w) { boss(w, s, { art: 'lyboss6a', x: s.X(S6.bossX), y: s.Y(S6.bossY), ...hpL(64), die: S6.wall * 8 + 8, ...bx(9), tguns: [{ g: K.GT.g6a }], col: '#4a7a3a' }); for (const sx of [256, 192, 128]) K.ally(w, 'lyallyd', [sx, 104], s); },
+    start(s, w) { boss(w, s, { art: 'lyboss6a', x: s.X(S6.bossX), y: s.Y(S6.bossY), ...hpL(64), die: S6.wall * 8 + 8, ...bx(9), tguns: [{ g: K.GT.g6a }], col: '#4a7a3a' }); crewIn(w, s, ALLY3.drop); },
     lot: [[1, 'suit'], [2, 'fly'], [4, floater], [8, K.ALLYD], [0, hopper]],
     tick(s, w) { const e = s.boss, m = w.m;
       //  地図の絵だけの書きかえ（表 $88E。解析 34。プ＋実）：番人が生きている間は滝の 2 コマ（全体の時計の 2 の位で 3 番＝元の絵／4 番）。倒れたあとは、全体の時計が 8 の倍数の f に 1 列ずつ、左から右へ（27 番 → 12 番）書きかえ、その列に爆発を 1 つ。当たりが変わるのは 14〜16 番
