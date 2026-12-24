@@ -69,6 +69,10 @@ def ship(e):
     F = np.roll(rock, -1, 0)[:224].copy(); F[:167] = 0; out('valken_far_06r.png', F)               # 手前の岩（帯 167〜。横はカメラと同じ割合＝地面）
     out('valken_s06.png', M); print('母艦', full.shape)
 
+def screen(img, bs):
+    """面の絵を、画面の 224 行にそろえる。いちばん下の行は画面に出ず（実機の画面の最後の 2 行は同じ絵。5 場面で差 0）、地図のそこはごみのことがあるので、すぐ上の行を写す"""
+    pic = np.roll(img, -S(bs[0][2]) - 1, 0)[:224].copy(); pic[223] = pic[222]; return pic
+
 def still(e):
     """面の絵が動かない場面：面の地図をそのまま使う"""
     for name, (state, n, wide, *rock) in FROM.items():
@@ -77,7 +81,7 @@ def still(e):
         for f in range(8):
             e.run(6, ['RIGHT'] if f else []); img, _, sky, s, bs = seen(e, ram(e))
             for y in count: count[y].update(map(tuple, s[y][sky[y]]))
-        pic = np.roll(img, -S(bs[0][2]) - 1, 0)[:224, :wide].copy()
+        pic = screen(img, bs)[:, :wide]
         if rock: pic[rock[0]:] = Counter(map(tuple, pic[rock[0] - 1])).most_common(1)[0][0]   # 岩の後ろは、すぐ上の行の色（山のすその暗い緑。実機の岩の上と同じ）
         print(name, '帯', bs); save(name, pic, None if name == GLOW else sky_rows(count, 224))   # 画面の行にそろえる（場面 4 は 3 行ずれている）
 
@@ -98,7 +102,7 @@ def dusk(e):
         if t0 is None and U(r, 0x19CC) >= 0x980: t0 = t
         k = min(at)
         if t0 is not None and t - t0 >= k and not U(r, 0x196A):
-            img, _, sky, s, bs = seen(e, r); sky[:24, :244] = False; count = {y: Counter(map(tuple, s[y][sky[y]])) for y in range(8, 224)}; save(at.pop(k), np.roll(img, -S(bs[0][2]) - 1, 0)[:224, :512].copy(), sky_rows(count, 224, 8))
+            img, _, sky, s, bs = seen(e, r); sky[:24, :244] = False; count = {y: Counter(map(tuple, s[y][sky[y]])) for y in range(8, 224)}; save(at.pop(k), screen(img, bs)[:, :512], sky_rows(count, 224, 8))
         e.step(['RIGHT'] if t < 40 else []); t += 1
 
 def walk(e, runs, frames, parts, kill=None, late=0, fill=False):
