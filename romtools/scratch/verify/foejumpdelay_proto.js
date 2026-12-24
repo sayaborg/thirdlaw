@@ -1,0 +1,4 @@
+// 試作：全部の値の組で、跳ぶを短く押してから足が離れるまでの f と高さ（検証 654 章）。使い方：node foejumpdelay_proto.js 版の置き場 [組,…]
+const R=process.argv[2],S=require(R+'/src/sim.js');S.setWorld(9.8);S.setSolids([[-1e6,1e6,0,-50]]);const o=[];
+for(const k of Object.keys(S.PSETS)){if(process.argv[3]&&!process.argv[3].split(',').includes(k))continue;const w=S.newWorld(S.PSETS[k]),m=w.m;if(m.P.flies)continue;m.hp=m.hpMax=1e9;m.y+=.5;for(let i=0;i<720;i++)S.step(w,{aimX:m.x+30,aimY:m.y},1/240);const y=m.y;let off=0,h=0;for(let i=1;i<1200;i++){S.step(w,{aimX:m.x+30,aimY:m.y,jump:i<12,jumpPressed:i===1},1/240);h=Math.max(h,m.y-y);if(!off&&m.feet.every(f=>f.st==='AIR'||f.st==='SW'))off=i}o.push([k,+(off/4).toFixed(0),+h.toFixed(1),m.P.fJump,+(m.P.jPrep||0).toFixed(2),+(m.P.jDeep||0).toFixed(2)])}
+o.sort((a,b)=>b[1]-a[1]);console.log('組 離れるまで f 高さ m 力 溜め短 溜め深');for(const r of o)console.log(r.join(' '))
