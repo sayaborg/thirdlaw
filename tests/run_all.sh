@@ -34,6 +34,7 @@ need stage2data; echo "== ステージ2 の物（射出機・回る砲台・近�
 need vscenes; echo "== 面の結果は、先に決まった方（検証 413。設計の見直し 104）"; node outcome.js
 need stage2data; echo "== ヴァルケンの画面の端でやられる決まり（どの面も同じ。検証 371.2。設計の見直し 82）"; node off_screen.js
 need stage2data vscenes; echo "== 操縦が切れる所と、勝手に進む画面での操縦（検証 556・557。設計の見直し 144・145）"; node hands_off.js
+need vscenes stage1data stage2data; echo "== 体の大きさと絵（検証 559）"; node body_size.js | grep -v "^ok  "
 need vscenes; echo "== 敵の弾の絵（名ざした絵が全部あるか。試作 422）"; node shot_art.js
 need stage2data; echo "== 面の始まりの動き（跳びこむ・流れて入る・打ち出し。検証 335）"; node stage_enter.js
 need stage2data vscenes stage3data; echo "== ヴァルケンの面の始めの会話（検証 517.1。試作 564）"; node v_opening.js

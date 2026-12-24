@@ -58,14 +58,14 @@ const BASE = {};   // 基準の値：setWorld が B から今の縮尺・重力�
 //  跳ぶ高さ：原作で測った [短く押す, 押し続ける]（px。検証 328.2。ダッシュからも同じ形）。跳ぶ力：それに合う [脚の力 fJump, 短く押した時の溜めの深さ m]（tools/fit_jump.js。設計の見直し 65）
 const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, [82.1, 157.9], [19.8, 0.186], [24.1, 78.8], 6], 1: ['AS-7ES LEYNOS 2', 1.75, 700, [94.4, 183.1], [23, 0.186], [25.8, 85.3], 7.2], 2: ['ASX-099 α LEYNOS', 2.00, 700, [100.7, 195.9], [25.2, 0.218], [27.4, 93.2], 8.4], 3: ['VRS-19A GALLIVER', 2.00, 450, [71.3, 136.6], [17.3, 0.202], [22.1, 74.1], 9.6],
   4: ['ASS-117A VALKEN', 1.25, 450, [62.7, 118.2], [14.8, 0.218], [18.9, 56.4], 4.2], 5: ['AS-633A ZYREC', 1.50, 500, [88.3, 170.8], [21.7, 0.226], [26.8, 86.3], 6.6], 6: ['AS-625 PHANTOMA', 1.25, 900, [71.4, 136.2], [17.2, 0.178], [20.9, 64.5], 4.8], 7: ['VRS-00X GARWIN', 2.00, 850, [114.4, 223.6], [28.6, 0.142], [30.2, 103], 9] };
-// レイノスの機体の歩きの最高速（px／フレーム。原作の表は解析 08）。寸法はどれも自機と同じ値（絵が 1 枚で関節を決められないので【仮】）。加速は自機と同じ暫定値のまま。跳ぶ力は下の LY_JUMP
+// レイノスの機体の歩きの最高速（px／フレーム。原作の表は解析 08）。寸法は自機と同じ値（絵が 1 枚で関節を決められないので【仮】）で、大きさか形の違う敵は下の lyHull。加速は自機と同じ暫定値のまま。跳ぶ力は下の LY_JUMP
 //  lysuit：敵の機体（$D02A）。lysuit2：機体・別の種類（$D072。歩きは同じで、跳ぶ速さだけ違う）。lyally・lyallyd：味方 2 種（$B000、$F200）。lyally3：横から来る味方 $ADE4 の組 $B082
-const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.6953, lywalk2: 1.0, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375, lysuit2: 0.8125, lyaim: 0.8125, lyhop: 0.8125 };
+const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.6953, lywalk: 0.8125, lywalk2: 1.0, lylob: 0.8125, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375, lysuit2: 0.8125, lyaim: 0.8125, lyhop: 0.8125 };
 // レイノスの敵と味方の跳ぶ力（試作 203。PLAN 3 章の 1 の決定「跳ぶ力も原作の比で」を機体ごとに広げた【案】。解析 33 の 10 章）
 //  [原作の跳ぶ速さ（px／フレーム。値の組の表、解析 08）, 試作の跳ぶ力 fJump]。原作は初速だけで跳ぶ。その高さ（px × 1 px の長さ）に届く、いちばん小さい跳ぶ力（0.1 刻み）を tools/fit_jump.js で求めた（設計の見直し 65）。
 //  lywalk2（脚で歩く敵・別の種類 $33F0）は跳ぶ速さ 2.875 をプログラムで読んだ（解析 36）。lymech（6c の最後の番人 $3620）は跳ぶ速さ 2.875 をプログラムで読んだ（解析 35 の L25。試作 219）
 //  lyaim（7a のねらう機体 $4E6A の組 $D04E）は 3.484、lyzgace（無重力でも動く機体 $50B8）は 2.875：$5126 がじかに書く
-const LY_JUMP = { lysuit: [2.875, 9.3], lyally: [2.035, 4.8], lyallyd: [3.859, 16.8], lyally3: [2.035, 4.8], lydrop: [1.625, 3.1], lylob2: [2.883, 9.3], lyace5: [2.875, 9.3], lyace5b: [2.875, 9.3], lyzgace: [2.875, 9.3], lysuit2: [3.75, 15.2], lyaim: [3.484, 13.8], lymech: [2.875, 9.3], lywalk2: [2.875, 9.3], lyhop: [2.0, 4.6] };
+const LY_JUMP = { lysuit: [2.875, 9.3], lyally: [2.035, 4.8], lyallyd: [3.859, 16.8], lyally3: [2.035, 4.8], lydrop: [1.625, 3.1], lylob: [2.875, 11.1], lylob2: [2.883, 11.8], lyace5: [2.875, 9.3], lyace5b: [2.875, 9.3], lyzgace: [2.875, 9.3], lysuit2: [3.75, 15.2], lyaim: [3.484, 13.8], lymech: [2.875, 6.3], lywalk: [2.875, 9.2], lywalk2: [2.875, 9.2], lyhop: [2.0, 8.4] };
 const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; };
 // 人型の敵メカ（原作の種類 10）：脚の寸法は原作の絵から。股関節 → 膝 11.4 px、膝 → 足首 11.4 px、足首の高さ 11.5 px、股関節の高さ 19 px
 // 絵の px で書いた寸法を m へ（px：1 px の長さ）
@@ -75,8 +75,12 @@ function suitOverrides() { return Object.assign(pxLen({ thigh: 14.21, shin: 10, 
 // 種類 10 と同じ形で、全高だけが違う機体：立ち絵の全高 tall px・1 px の長さ px に、寸法をまとめて伸び縮みさせる（質量・腕の力などの、寸法でない値はそのまま）
 const sized = (base, tall, px) => { const q = { ...cloneP(BASE), ...base }, k = tall * px / (q.hStand - q.hip[1] + q.head), o = { artPx: px }; for (const n in BODY) o[n] = Array.isArray(q[n]) ? q[n].map(v => v * k) : q[n] * k; return [o, k]; };
 const suitSized = (tall, px) => () => sized(suitOverrides(), tall, px)[0];
-// ヴァルケンの、全高の違う機体：寸法 k 倍、重さは体積と同じ k の 3 乗倍、回りの半径は k 倍、動きの値は下の alike で同じ形の動きになるように【案】。base：もとの形（種類 10 か、膝が前の自機）
-const vSized = (tall, base) => () => { const [o, k] = sized(base(), tall, PXM); return Object.assign(o, alike(k), { M: B.M * k ** 3, mFoot: B.mFoot * k ** 3, gyr: B.gyr * k }); };
+// 全高の違う機体（vSized はヴァルケンの物）：寸法 k 倍、重さは体積と同じ k の 3 乗倍、回りの半径は k 倍、動きの値は下の alike で同じ形の動きになるように【案】。base：もとの形（種類 10 か、膝が前の自機）
+const grown = (tall, base, px) => { const q = base(), [o, k] = sized(q, tall, px); return Object.assign(o, alike(k, q), { M: B.M * k ** 3, mFoot: B.mFoot * k ** 3, gyr: B.gyr * k }); }, vSized = (tall, base) => () => grown(tall, base, PXM);
+// レイノスの、人型でない敵の体（検証 559 章）：胴の箱は原作の撃たれる箱 box［左, 下, 右, 上］（重心から px）そのまま。脚は、足の裏が重心の foot px 下に来る大きさの自機と同じ形（床に着く・跳ぶ・歩くのは、どの機体とも同じ脚。床に着かない物では箱の中に収まる）。
+//  重さと回りの半径は、足の裏から箱の上までの高さの比から【案】
+const lyHull = (foot, box) => () => { const q = leynosOverrides(), own = (q.hStand - q.hip[1]) / LY_PX, tall = own + q.head / LY_PX, v = (foot + box[3]) / tall;
+  return Object.assign(grown(tall * foot / own, leynosOverrides, LY_PX), pxLen({ box, head: box[3] }, LY_PX), { M: B.M * v ** 3, gyr: B.gyr * v }); };
 // 盾持ち（種類 1A）：逆関節。寸法は調整画面で決めた関節から：股関節 (8.5,11.5)、膝 (2.5,20.5)、足首 (12.5,28)、足裏 31.5、かかと 4.5、つま先 31。重心→股関節 (-8.5,-18.5) px（原作の絵の配置）。跳ぶ力は VK_JUMP
 function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5, legMax: 23, lAir: 26.23, hip: [-8.5, -18.5], hStand: 20, hMove: 18.67, hCrouch: 16, hRollB: 15.33, hMin: 13.33, hLift: 24, knee: -1,
   toe: 18.5, heel: 8, box: [-16, -16, 16, 16] }, PXM); }
@@ -135,14 +139,21 @@ const PDEF = {
 };
 for (const k in VK_WALK) if (!NAMED.includes(+k)) PDEF['v' + k] = { ...(VK_TALL[k] ? { from: 'valken', o: vSized(VK_TALL[k], () => ({})) } : { from: 'suit' }), walk: [VK_WALK[k], PXM], jump: (VK_JUMP['v' + k] || VK_JUMP.suit)[1] };   // 場面 10 の種類 12 はふだん横に歩かず（考える処理 $84:9A7A が横を押さない）、耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実。検証 12 章・12.2）
 for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1] };   // レイノスの敵と味方
-// 浮く機体（段階 4）：体と脚と噴射は、もとの組のまま【案】。噴射は尽きない（敵と味方の機体はどれも。stepSuit）
-PDEF.lyfloat = { from: 'lysuit', acc: [0x680 / 65536, 0, LY_PX] };   // 浮いて撃つ敵（原作 $A93C・$2EFE。値の組は原作の表に無いので、敵の機体 lysuit の体）
+//   flies：重さのある所を、無重力と同じ 3 基の噴射で水平のまま飛ぶ機体（世界の欄 fly と同じ）。噴射の強さは、acc に重さを支える分を足す
+// 浮く機体（段階 4）：噴射は尽きない（敵と味方の機体はどれも。stepSuit）
+PDEF.lyfloat = { from: 'lysuit', flies: 1, o: lyHull(16, [-15, -14, 15, 8]), acc: [0x680 / 65536, 0, LY_PX] };   // 浮いて撃つ敵（原作 $A93C・$2EFE。箱 $BDA4 の 14 番。床を見る点は中心の 16 px 下。leynos.js の FLOAT）
 const TURN16 = 2 * Math.sin(Math.PI / 16) / 16;   // 1 px／f で飛びながら 16 f に 1 段（16 方位）向きを変えるのに要る加速（px／f²）：速さの変わり 2 sin(11.25°) を 16 f で
 for (const [k, ax] of [['lyzgace', 0x0F00], ['lyace5', 0x0E00]]) PDEF[k].acc = [ax / 65536, 0x1587 / 65536 / 2, LY_PX, 0x1587 / 65536];   // 宙に居続ける機体（無重力でも動く機体と、5 面目の強い機体）：横は組 $D174・$D13C の加速、上へは重力の 1.5 倍で噴く（$50E4〜$5112・$500E〜$5018。重さを引いて 0.5 倍）。検証 354.3・537.3
-PDEF.lydrift = { from: 'lysuit', acc: [TURN16, TURN16, LY_PX] };   // 浮く砲台（原作 $5A6C・$5A34。検証 314.3。leynos.js の DRIFT）
+PDEF.lydrift = { from: 'lysuit', o: lyHull(8, [-8, -8, 8, 8]), acc: [TURN16, TURN16, LY_PX] };   // 浮く砲台（原作 $5A6C・$5A34。検証 314.3。leynos.js の DRIFT）
 PDEF.lymech.acc = [0.25, 0.25, LY_PX, 0x1587 / 65536];   // 6c の番人：倒れたあと飛び去る時の噴射（$3C82。検証 452.1。leynos.js の mechFly）。横は、原作では始めから 2 px／f で加速の値が無いので、上と同じにした【案】
+PDEF.lyguard = { from: 'lysuit', o: lyHull(8, [-16, -8, 16, 8]) };   // 3 面目の護衛（箱は 8 番）
+PDEF.lyhop.o = lyHull(12, [-16, -8, 16, 8]);   // 跳ねる敵（箱は 8 番。床に触れるのは中心の 12 px 下。leynos.js の HOP）
+PDEF.lymech.o = lyHull(33, [-20, -14, 20, 15]);   // 6c の番人：箱は足もとから 48 px・横 ±20 px（$3620）。脚で立つので、胴は箱の上の 29 px
+PDEF.lylob.o = lyHull(19, [-12, -13, 12, 9]);   // 山なりの弾の機体：箱は足もとから 28 px・横 ±12 px。別の型は 26 px・±16 px
+PDEF.lylob2.o = lyHull(18, [-16, -12, 16, 8]);
+PDEF.lywalk.o = PDEF.lywalk2.o = lyHull(23, [-17, -10, 17, 11]);   // 脚で歩く敵（$544E）：箱は足もとから 34 px・横 ±17 px
 PDEF.lyhop.acc = [0x500 / 65536, 0.125, LY_PX];   // 跳ねる敵の浮く段（$3060。検証 453.2。leynos.js の HOP）
-PDEF.lyflyally = { from: 'lyally', acc: [0xB00 / 65536, 0.25, LY_PX] };   // 飛ぶ味方（原作 $A65C。体は味方の機体 lyally）：横 0.043（$2B52）、地形の近くで上へ 0.25 px／f²（$2BFA）
+PDEF.lyflyally = { from: 'lyally', o: lyHull(10, [-10, -10, 10, 10]), acc: [0xB00 / 65536, 0.25, LY_PX] };   // 飛ぶ味方（原作 $A65C。箱は 10 番）：横 0.043（$2B52）、地形の近くで上へ 0.25 px／f²（$2BFA）
 // ヴァルケンのステージ2 の決まった動きの機体（段階 4。種類の番号を 10 進で。体は人型の敵 suit）。噴射は原作の加速から（いちばん大きい横・縦。px／f²）：
 //  30（$1E ミサイルを撃つ敵。同じ寄せる式 $E6AF で動く場面 5 の味方も）：去る時 0.0625（寄せる $E6AF と撃つときの縦 ＋4 は速さを直に置く）。34（$22 回り込んで撃つ敵）：去る時 0.1875、寄る表 $83:9B3A の縦の戻す 0x3000（0.1875）。
 //  40（$28 後ろから体当たりする敵）：横は去る時 0x2000（$82:AEEE。表 $83:9CC4 の戻す 0x1800 より大きい）、縦は同じ表の戻す 0x2800
@@ -175,7 +186,7 @@ PDEF.l2duel3 = { from: 'l2', walk: [10 / 16, L2_PX], dash: [44 / 16, L2_PX], acc
 PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, L2_PX], dash: [126 / 16, L2_PX], acc: [3 / 16, 3 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
 // 噴射の燃料（1 で満タン）。使い切るまで fuelT 秒・地上で戻る fuelRe 秒・空中で離している間に戻る fuelAir 秒（無限なら戻らない）・fuelHot：使い切ると満タンに戻るまで噴けず、その間に戻る秒（0 ならこの決まり無し）。
 //  ヴァルケン・レイノスは原作の値（検証 304。プ＋実）：力を出すフレームで 101 続き、着地するとすぐ満タン（fuelRe 0）、空中では戻らない（ユーザーの決定 2026-12-22「原作に合わせる」）。燃料は自機だけの決まり：敵と味方の機体は噴射の残りを持たず、尽きない（原作と同じ。検証 324.4・435.4。stepSuit が置く）。敵の機体を自機として使う時は、作品の自機と同じ値。レイノス2 の自機は原作の「熱」（検証 301・302.1。プ＋実）：熱 0〜12544 を 1 − 燃料 と読む。heat：1 f の [増える, 冷める 地上, 空中, 過熱中]（機体の表の欄 [22]・[21]・[20]・[24]）。
-//  速く落ちている間の「力 2 倍・熱 3 倍」は、主噴射の強さに触れるので入れていない（ユーザーの決定待ち）
+//  速く落ちている間の「力 2 倍・熱 3 倍」は、入れない（主噴射の強さを変えない決定）
 const L2HEAT = { max: 12544, 0: [88, 56, 8, 16], 1: [80, 64, 12, 24], 2: [64, 96, 16, 96], 3: [16, 8, 4, 2], 4: [64, 80, 24, 32], 5: [76, 80, 12, 40], 6: [88, 72, 8, 32], 7: [64, 96, 24, 128] };
 const L2LOWME = [4, L2_PX];   // 自機のダッシュは箱の上の端が 31 → 27 px（検証 309.1。プ＋実）
 PDEF.l2.low = L2LOWME; PDEF.l2.dash = [L2BODY[1][6], L2_PX]; PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = [L2BODY[1][5], L2BODY[1][3]];
@@ -194,12 +205,12 @@ function thrustFromAcc(r, acc, both) { const a2 = acc[3] ? G0 / (acc[3] * acc[2]
 function zgThrust(r, a) { r.zgA = a; const F = r.M * a; r.tBack = F / Math.cos(Math.PI - r.bpHalf); r.tSho = F; }
 const PSETS = {};   // 機体ごとの値の組（setWorld のたびに作り直す。機体は newWorld(組) で複製を持つ）
 // 大きさだけが k 倍の機体が、同じ重力で同じ形の動きをする値（相似）：長さは k 倍、時間は √(長さ ÷ 重力) なので √k 倍。重力で変わる値（表 BY_G：重力の p 乗）は k の（a − p）乗になる。a は値の長さの次数（表 LEN。無い物は 0）
-//  STEP：脚の決まりの長さ [m]（k 倍）
+//  STEP：脚の決まりの長さ [m]（k 倍）。base：もとの形が自分で書いている値（無い物は基準の値）
 const LEN = { aWalk: 1, vWin: 1, hRiseV: 1, vTrip: 1, vGive: 1, leanK: -1 }, STEP = ['jPrep', 'hDip', 'hDipB', 'jMargin', 'hDrop', 'gProbe', 'floorGone', 'footReset', 'nearPad', 'stepMax', 'stepReach', 'footUp', 'swingLift', 'landTol', 'rollHalf'];
-function alike(k) { const o = {}, put = (n, p) => { const u = k ** p, v = BASE[n]; o[n] = Array.isArray(v) ? v.map(q => q * u) : v * u; }; for (const p in BY_G) for (const n of BY_G[p]) put(n, (LEN[n] || 0) - p); for (const n of STEP) put(n, 1); return o; }
+function alike(k, base) { const o = {}, put = (n, p) => { const u = k ** p, v = base[n] || BASE[n]; o[n] = Array.isArray(v) ? v.map(q => q * u) : v * u; }; for (const p in BY_G) for (const n of BY_G[p]) put(n, (LEN[n] || 0) - p); for (const n of STEP) put(n, 1); return o; }
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o()); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = r.hStand - r.hCrouch; r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
+    if (d.o) Object.assign(r, d.o()); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = r.hStand - r.hCrouch; r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); r.flies = d.flies ? 1 : 0; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
     r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r, d.low); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
@@ -247,7 +258,9 @@ function heldPerFrame(o, dt, fps, think) { o.pacc = (o.pacc || 0) + dt * fps; if
 //  m が無い（機体がまだ作られていない最初の 1 歩）ときは止まっていると見て、噴かない
 //  brakeAcc：差を詰める向き d（±1）へ動いているのを止める加速。無重力は押す加速 zgA。重力の中の横は浮いたまま傾いて出せる g・tan(傾き)、
 //  縦は上へ動くのを止めるのが重力 g、下へ動くのを止めるのが噴射の余り（推力 − g）
-const brakeAcc = (P, axis, d) => G === 0 ? P.zgA : axis === 0 ? G * Math.tan(P.boostLean) : d > 0 ? G : G0 * P.thrust - G;
+//   free：どの向きへも噴いて動ける体（無重力か、重さのある所を 3 基の噴射で飛ぶ機体。表 PDEF の欄 flies）。重さを支える分は先に取る
+const free = P => G === 0 || !!P.flies;
+const brakeAcc = (P, axis, d) => free(P) ? P.zgA - G : axis === 0 ? G * Math.tan(P.boostLean) : d > 0 ? G : G0 * P.thrust - G;
 // 空の時間の速さ κ（段階 4-1。決定 2026-12-16 A「跳ぶ高さを原作に合わせる」から）：原作の重さ g0 px／f²（1 px の長さ px m）の空の動きを、今の重さ G の世界で同じ高さ・同じ形にするには、
 //  原作の時間を κ ＝ √(G ÷ g0) 倍の速さで進める（速さは κ 倍、加速は κ² 倍。原作の重さは本物の 6〜13 倍なので κ は 0.3 ほど）。原作の決まりで空を動く計画が使う
 //  場面の原作の重さ（px／f²）は 1 つの値：作品のふつうの重さ GAME_U の欄 g0 と、世界の重さとの比で決まる（ご決定 2026-12-16「作品のふつうの重力を 1 G とし、ほかは原作の比」）。設計の見直し 130
@@ -279,7 +292,7 @@ const legE = (P, d) => legV(P, d) ** 2 + 2 * G * (P.hLift - P.hStand);
 // 速さの差を詰める時間 [横, 縦]：縦は、しぼりがすぐ効くので姿勢の戻しの固有の時間。横は、機体を傾けてから力が出るので、傾きの遅れ（姿勢の戻しの 減衰 ÷ ばね）の 4 倍より速く詰めると行き過ぎる
 //  （遅れ T の力で速さを時間 τ で詰める動きは T·s² ＋ s ＋ 1/τ ＝ 0。τ ＝ 4T が行き過ぎない一番速い値。位置の差を詰める 1 ÷ 4τ と同じ決まり）
 //  無重力は、姿勢によらずどの向きへも噴けるので、遅れは無い（0）
-const chaseTau = P => G === 0 ? [0, 0] : [4 * P.airKd / P.airKp, 1 / Math.sqrt(P.airKp)];
+const chaseTau = P => free(P) ? [0, 0] : [4 * P.airKd / P.airKp, 1 / Math.sqrt(P.airKp)];
 // 残り a を詰める速さ（止める加速 b、速さの差を詰める時間 tau）：近い所は残りに比例（1 ÷ 4τ は行き過ぎない一番速い値）、遠い所は止まりきれる速さ √(2b・残り)。2 つは傾きも同じになる所でつなぐ
 //  closeD はその逆：速さ v から止まるのに要る長さ
 const closeV = (a, b, tau) => { const n = 16 * tau * tau * b, l = Math.abs(a); return Math.sign(a) * (l < n ? l / (4 * tau) : Math.sqrt(2 * b * (l - n / 2))); };
@@ -292,7 +305,7 @@ function chasePad(m, tv, dp, foot, win) {
   if (!m) return { mx: Math.sign(tv[0]), my: G === 0 ? Math.sign(tv[1]) : 0, jump: false };
   const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(P, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => { const u = tv[i] + (dp ? k(dp[i], brake(i), i) : 0); return (win ? clamp(u, win[i][0], win[i][1]) : u) - vel[i]; });   // win：出してよい速さの範囲 [[横の下, 上], [縦の下, 上]]（chaseWay が渡す）
   // 止める強さは、無重力では噴射の半分と見る（chaseWay と同じ）：残りの半分は、計画そのものの加速に付いていく分。全部で見ると、計画が動きを変えるたびに行き過ぎて揺れた（設計の見直し 93）。地上の段（foot）は脚で止めるので、そのまま
-  if (G === 0 || foot) { const [ex, ey] = err((d, b) => closeV(d, G === 0 ? b / 2 : b, 0)); return { mx: Math.sign(ex), my: G === 0 ? Math.sign(ey) : 0, jump: false }; }
+  const fly = free(P); if (fly || foot) { const [ex, ey] = err((d, b) => closeV(d, fly ? b / 2 : b, 0)); return { mx: Math.sign(ex), my: fly ? Math.sign(ey) : 0, jump: false }; }
   const tau = chaseTau(P), e = err((d, b, i) => closeV(d, b, tau[i]));
   if (m.dbg.sup) { const u = e[1] + m.vy; return { mx: Math.sign(e[0]), my: 0, jump: u > legV(P) / 2, rise: u * u / (2 * G) }; }
   const T = G0 * P.thrust, Hn = Math.min(Math.abs(e[0] / tau[0]), brakeAcc(P, 0, 1) / 2), U = clamp(G + e[1] / tau[1], 0, Math.sqrt(T * T - Hn * Hn)), hm = Math.min(U * Math.tan(P.boostLean), Math.sqrt(T * T - U * U));
@@ -307,12 +320,12 @@ const paceTau = 1 / 3;
 const paceB = P => P.aBrake / 2;
 const pacePad = (m, v) => ({ mx: clamp(v / m.P.vDash, -1, 1), dash: true });
 // 飛ぶ体で計画（速さ v m/s、位置 to m）を追う（設計の見直し 90）：計画は点で、床や壁の前でぴたりと止まる。体は止まるのに長さが要るので、行く先のすき間（wayTo）の端までに止まりきれる速さより速くは追わない。
-//  止める強さは噴射の半分ずつ（縦と横を同時に止める分）。見る先は、今の速さから止まるのに要る長さ。縦は、計画の所までの列のすき間に入る。横は、体が入れない列の手前で止まる：計画の所までは、着くまでにその列の高さへ動けるか、その先は、計画の高さで入れるか。すき間の外に出ていれば、範囲の端が逆向きの速さになり、中へ戻る。lim は wayTo と同じ
+//  止める強さは噴射の半分ずつ（縦と横を同時に止める分）。見る先は、今の速さから止まるのに要る長さ。縦は、計画の所までの列のすき間に入る。横は、体が入れない列の手前で止まる：着くまでにその列の高さへ動けるか。計画の所より先では、計画の高さで入れるかも。すき間の外に出ていれば、範囲の端が逆向きの速さになり、中へ戻る。lim は wayTo と同じ
 function chaseWay(m, v, to, lim) { if (!m) return chasePad(m, v, null);
   const P = m.P, tau = chaseTau(P), b = (i, d) => brakeAcc(P, i, d) / 2, sx = Math.sign(m.vx || v[0]) || 1, ahead = m.x + sx * (closeD(Math.abs(m.vx), b(0, sx), tau[0]) + P.box[2]);
   const near = sx * (to[0] - m.x), [lo, hi] = wayTo(m, m.x + sx * clamp(near, 0, sx * (ahead - m.x)), lim), y = clamp(to[1], lo, hi);
   const rise = (l, h) => { const a = b(0, sx), u = Math.abs(m.vx), t = a > 0 ? (Math.sqrt(u * u + 2 * a * l) - u) / a : 0, d = Math.sign(h); return d * m.vy * t + b(1, -d) * t * t / 2 >= d * h; };   // 横に l 進む間（今の速さから速めながら）に、縦に h 動けるか
-  const xr = wayTo(m, ahead, lim, (l, h, g) => l <= near ? rise(l, h) : y >= g[0] && y <= g[1])[2], vx = sx * (ahead - xr) > 1e-6 ? closeV(xr - m.x, b(0, sx), tau[0]) : sx * Infinity;
+  const xr = wayTo(m, ahead, lim, (l, h, g) => rise(l, h) && (l <= near || y >= g[0] && y <= g[1]))[2], vx = sx * (ahead - xr) > 1e-6 ? closeV(xr - m.x, b(0, sx), tau[0]) : sx * Infinity;
   return chasePad(m, v, [to[0] - m.x, to[1] - m.y], false, [sx > 0 ? [-Infinity, vx] : [vx, Infinity], [closeV(lo - m.y, b(1, -1), tau[1]), closeV(hi - m.y, b(1, 1), tau[1])]]); }
 // 計画を体の近くに留める（段階 5。K の決定待ちのカードのおすすめ A【案】、設計の見直し 33）：原作の横の速め方（滑りは重さの 3〜10 倍）は 1 G の世界の車輪では出せず、計画だけが先へ行く。
 //  計画と体の離れが体の腰の高さ hStand をこえたら、計画の位置と速さを体のものに置き直す（計画の段と数えはそのまま。原作の決まりは置き直した所から続く）。力は足さない
@@ -331,10 +344,10 @@ function sideFaces(P, lo, hi) { const hw = Math.max(-P.box[0], P.box[2]); return
 // 体の足もとの縦：体を支えている足（支える足が無ければ両足）の低い方。段の角から外へ垂れた足や振り出した足は、足もとではない
 const footAt = m => { const on = m.feet.filter(f => f.st === 'ST' || f.st === 'RL'); return Math.min(...(on.length ? on : m.feet).map(f => f.y)); };
 //  計画の位置は、物の位置と同じ点（cen の物は胴の中心、ほかは足もと）。up は、その点から立った体の胴の中心までの高さ
-function pullPlan(q, e, m, vpf, sy, foot, must) { if (!m) return false; const hf = m.P.hStand - m.P.hip[1], up = e.cen ? 0 : hf;
-  if (G === 0) { if (!must && Math.hypot(q.x - e.x, q.y + up - m.y) <= m.P.hStand) return false; q.x = e.x; q.y = m.y - up; q.vx = m.vx / vpf; q.vy = sy * m.vy / vpf; return true; }
+function pullPlan(q, e, m, vpf, sy, foot, must) { if (!m) return false; const hf = m.P.hStand - m.P.hip[1], up = e.cen ? 0 : hf, far = Math.max(m.P.hStand, m.P.box[2]);   // far：離れてよい長さは体の大きさ（脚の長さか、胴の幅の半分の大きい方）
+  if (free(m.P)) { if (!must && Math.hypot(q.x - e.x, q.y + up - m.y) <= far) return false; q.x = e.x; q.y = m.y - up; q.vx = m.vx / vpf; q.vy = sy * m.vy / vpf; return true; }
   const y = Math.max(footAt(m), groundAt(e.x, m.y)) + hf - up;
-  if (!must && Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= m.P.hStand) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = 0; } else if (must) { q.y = y; q.vy = sy * m.vy / vpf; }
+  if (!must && Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= far) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = 0; } else if (must) { q.y = y; q.vy = sy * m.vy / vpf; }
   for (let r; (r = solidAt(q.x, q.y + up - hf + 1e-3)) && r[2] > q.y + up - hf;) q.y = r[2] + hf - up;   // 置いた計画の足もとが地形の中なら、その地形の上面へ（計画は地形の外にいる。横だけ置き直すと、坂の段の中へ入ることがある）
   return true; }
 const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
@@ -1920,7 +1933,7 @@ function stepSuit(w, en, pilot, dt) { inTerr(en, () => suitStep(w, en, pilot, dt
 function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
   if (!en.w) {
-    const sw = newWorld(PS), EP = sw.m.P; sw.fly = en.flies ? 1 : 0; sw.m.pack = en.pack || null; sw.enemies = []; sw.items = []; EP.fuelT = Infinity;   // 噴射は尽きない（燃料は自機だけの決まり）
+    const sw = newWorld(PS), EP = sw.m.P; sw.fly = en.flies || PS.flies ? 1 : 0; sw.m.pack = en.pack || null; sw.enemies = []; sw.items = []; EP.fuelT = Infinity;   // 噴射は尽きない（燃料は自機だけの決まり）
     // 出し方の決まり 1 つ：出す側は位置と速さ（vx0・vy0 m/s、上が＋）だけを渡す。足もとが地面より上にあれば宙に、地面に着いているか埋まっていれば地面に立って出る（検証 352.6）。床へ引く力が無い所では、step の決まりで足がすぐ宙になる。
     //  cen の物の en.y は胴の中心、ほかは足もと
     const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, em = sw.m, fx = en.x + em.facing * EP.standX, g = groundAt(fx, topOut(fx, f0 + up)), on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：足を置く所 fx の、胴の中心の高さから見下ろした地面（中心が地形の中なら、上へ抜けた面。検証 431.3）
