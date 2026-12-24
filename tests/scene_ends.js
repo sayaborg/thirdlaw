@@ -4,6 +4,9 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
 { // ヴァルケン場面 11：母艦の傷は、残っている対空砲の数だけ毎 f たまる
   const r = [0, 1, 2].map(kill => { const w = play('v:11'), s = w.st; w.ghost = true; for (let f = 0; f < 6000 && !s.lost; f++) { frame(w, I); if (s.clock === 1193) for (let k = 0; k < kill; k++) s.guns[k].hp = 0; } return s.clock; });
   say([3835, 4213, 4715].every((v, k) => Math.abs(r[k] - v) <= 2), '場面 11 の失敗の時計：対空砲を 0・1・2 門壊して ' + r.join('・') + '（原作 3835・4213・4715）'); }
+{ // 場面 11：対空砲の列は左から走って来て、時計 534 で止まる。それまでは撃たず、母艦の傷もたまらない（$84:F5C4。試作 639。実：先頭の横）
+  const w = play('v:11'), s = w.st, at = {}; w.ghost = true; let early = 0; for (let f = 0; f < 700 && s.clock < 560; f++) { frame(w, I); at[s.clock] = Math.round(s.mx(s.guns[7].x)); if (at[s.clock] < 1472 && (s.harm > 0 || w.shots.some(q => q.art === 'v11shell'))) early++; }
+  const got = [20, 200, 400, 500, 535, 550].map(c => at[c]); say([1044, 1223, 1392, 1454, 1472, 1472].every((v, k) => Math.abs(got[k] - v) <= 1) && early === 0, '場面 11 の対空砲の列の先頭：時計 20・200・400・500・535・550 で横 ' + got.join('・') + '（原作 1044・1223・1392・1454・1472・1472）'); }
 { // 場面 14：7 人が自機から離れる向きへ走り、全員が画面の外へ出ると印 $7A が立つ。当たりは無い
   const w = play('v:14'), s = w.st; w.ghost = true; const n0 = w.deco.length, hit = w.enemies.some(e => e.type === 'v14man'); let away = true, early = false, at = 0;
   for (let f = 1; f < 900 && !at; f++) { const p = w.deco.map(e => [e, e.x]); s.ace.tLand = 0; /* 突進させない：突進の終わりでも同じ印が立つ */ frame(w, I); for (const [e, x] of p) if (e.x !== x && (e.x - x) * (x - w.m.x) < 0) away = false; if (s.flag7a && w.deco.length) early = true; if (!w.deco.length) at = f; }
