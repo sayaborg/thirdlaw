@@ -46,11 +46,11 @@ const FLD = (function () {
   const bands = (s, Y0, Y1) => { if (!s.lift) return [[Y0, Y0, Y1 - Y0]]; const { e, loop: [a, b] } = s.lift, d = Math.floor(e), out = [];
     for (let y = Y0; y < Y1;) { const r = y - d, q = r < b ? a + ((r - a) % (b - a) + b - a) % (b - a) : r, h = Math.min(Y1 - y, r < b ? b - q : Infinity); out.push([q, y, h]); y += h; } return out; };
   // 一時停止の間の小さい地図（ヴァルケン。原作 $80:C1F0〜C6A1、解析 86。プ＋実）：地形の 1 ます（16 px）が 1 点で、広さは横 80・縦 48 点まで（地図がそれより小さければ地図の大きさ）。今の画面がまん中に来るように置き、地図の端で止まる。
-  //  下から抜けられる足場は、地図の横の奇数の列だけに点を置く。mark：目標の位置（地図の px。無ければ null）。返す値の単位はどれも点で、小さい地図の左上から
+  //  下から抜けられる足場は、地図の横の奇数の列だけに点を置く。原作の地図は page 単位で、画面に出ないいちばん下の行も地形を持つので、地図の底に届く地形は page の端まで延ばす（検証 635.2。実）。mark：目標の位置（地図の px。無ければ null）。返す値の単位はどれも点で、小さい地図の左上から
   const CHART = { cell: 16, n: [80, 48], lead: [512, 256], page: 256 };   // lead：今の画面の左上から、小さい地図の左上まで。page：原作の地図の大きさの単位（地図の px）
   function chart(s, mark) { if (!s.cur) return null; const C = CHART.cell, [W, H] = [s.W, s.tall].map(v => Math.ceil(v / CHART.page) * CHART.page), n = [Math.min(CHART.n[0], W / C), Math.min(CHART.n[1], H / C)];
     const org = (cam, lead, k, size) => Math.floor(A.clamp(cam - lead, 0, Math.max(0, size - k * C)) / C), ox = org(s.camL, CHART.lead[0], n[0], W), oy = org(s.camT, CHART.lead[1], n[1], H), on = new Set();
-    for (const r of s.cur) for (let y = Math.max(oy, Math.floor(r[1] / C)); y < Math.min(oy + n[1], Math.ceil(r[3] / C)); y++) for (let x = Math.max(ox, Math.floor(r[0] / C)); x < Math.min(ox + n[0], Math.ceil(r[2] / C)); x++) if (!r[4] || x & 1) on.add((y - oy) * n[0] + x - ox);
+    for (const r of s.cur) for (let y = Math.max(oy, Math.floor(r[1] / C)); y < Math.min(oy + n[1], Math.ceil((r[3] >= s.tall ? H : r[3]) / C)); y++) for (let x = Math.max(ox, Math.floor(r[0] / C)); x < Math.min(ox + n[0], Math.ceil(r[2] / C)); x++) if (!r[4] || x & 1) on.add((y - oy) * n[0] + x - ox);
     const at = (x, y) => [Math.floor(x / C) - ox, Math.floor(y / C) - oy], q = mark && at(...mark);
     return { n, dots: [...on].map(i => [i % n[0], Math.floor(i / n[0])]), view: at(s.camL, s.camT), mark: q && q[0] >= 0 && q[0] < n[0] && q[1] >= 0 && q[1] < n[1] ? q : null }; }
   const api = { chart, bands, frame, ground, start, cut, band };

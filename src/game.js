@@ -3,9 +3,10 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, l2Fit, tuneTo, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, l2Fit, tuneTo, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
+  const AR = (node ? require('./data.js') : DATA).L2ARMOR;   // レイノス2 の装甲の表（l2scene.js の頭の注。盾の行は表 L2SHIELD の番号。守り p の行は [1000 − 6p, 400p]）
   const TK = node ? require('./talk.js') : TALK;   // 会話の係
   const NT = node ? require('./note.js') : NOTE;   // 知らせの係
   const { wayV, wayLen } = node ? require('./vmove.js') : VMOVE;   // ヴァルケンの空の重さ px/f²（原作の値）
@@ -230,17 +231,20 @@ const GM = (function () {
   // 面に着いた時の持ち越す物を写しておき（keep）、やり直しで戻す（back）。ヴァルケンの武器は持ち越す分だけ（ミッションの決まり 3.3）。耐久は、原作のやり直しと同じく満タン【案】（着いた時の耐久に戻すと、少ない耐久で着いた場面から進めなくなる）
   const keep = () => JSON.parse(JSON.stringify({ v: carry.v && { cur: carry.v.cur, lv: carry.v.lv, p: carry.v.p }, l: carry.l, score: carry.score, won: carry.won, flag: carry.flag }));
   const back = q => { const c = JSON.parse(JSON.stringify(q)); Object.assign(carry, c, { v: c.v && A.valkenArms(c.v), hp: 1, warned: 0 }); };
-  //  name：作品の名前。gear：装備の枠（無ければ選ばない。ヴァルケンの武器は面で拾って育つ）。list：選べる武器 [値, 名前]、init：始めの組。選んだ組は opt.gear[作品]（同じ品は 2 つ持たない。入れかえは gearPut）
+  //  name：作品の名前。gear：装備の枠（無ければ選ばない。ヴァルケンの武器は面で拾って育つ）。list：選べる武器 [値, 名前]、init：始めの組（of があれば機体ごと）。選んだ組は opt.gear[作品]（同じ品は 2 つ持たない。入れかえは gearPut）
   //  レイノスの始めの組は得点 0 で持てる品（表 $14188）、レイノス2 は任務 1 の始めの 3 つ（解析 42）。原作は得点や任務で増えるが、ミッションを選んで遊ぶので全部を始めから選べる【案】
   //  始めの枠は武器だけ。ほかの枠には、武器でない品 items も入る（many：いくつも入る品、tell：組の効き目を画面に出す文）。レイノスの枠は原作の 6 つ（解析 02。プ）で、始めは 3 つが空き
+  const L2FIX = Object.values(A.L2BODY).flatMap(b => b[9] && b[9].fix || []);   // 機体に付いたままで、選べない装置
   const LGEAR = { list: A.LWPN.name.map((n, id) => [id, n]).filter(q => q[1]), items: [[0, '（空き）'], [A.LARMOR.armor, 'ARMOR'], [A.LARMOR.shield, 'SHIELD']], many: [0, A.LARMOR.armor], init: [1, 3, 13, 0, 0, 0],
-    tell: g => { const q = A.leynosFit(g); return '耐久 ' + q.hp * A.LARMOR.base + '　重さ ' + q.load.toFixed(2) + ' 倍'; } }, L2GEAR = { list: Object.keys(A.L2WPN).map(n => [n, n]), init: ['MG-120', 'MSL.45-A', 'SG-V20', 'LTM ASSAULT ARMOR', 20, '', '', '', ''], many: [''],
-    parts: { 3: { name: '装甲', list: Object.keys(A.L2PLATES).map(n => [n, n]) }, 4: { name: '段', list: Array.from({ length: 26 }, (_, n) => [n, String(n)]) }, ...Object.fromEntries([5, 6, 7, 8].map(i => [i, { name: '装置', list: [['', '（なし）'], ...Object.keys(A.L2DEVS).map(n => [n, n])] }])) },
-    tell: (g, mech) => { const q = A.l2Fit(mech && mech.body, g.slice(3)); return (q.nm !== g[3] || q.lv !== g[4] ? 'この機体に付くのは ' + q.nm + ' ' + q.lv + ' 段　' : '') + '守り A' + q.p[0] + '・B' + q.p[1] + '・C' + q.p[2] + '　耐久 ' + q.hp.toFixed(2) + ' 倍　力 ' + q.pow + '　重さ ' + q.load.toFixed(2) + ' 倍'; } };
+    tell: g => { const q = A.leynosFit(g); return '耐久 ' + q.hp * A.LARMOR.base + '　重さ ' + q.load.toFixed(2) + ' 倍'; } }, L2GEAR = { list: Object.keys(A.L2WPN).map(n => [n, n]), init: ['MG-120', 'MSL.45-A', 'SG-V20', 'LTM ASSAULT ARMOR', 20, '', '', '', '', 'SHIELD'], many: [''],
+    of: q => { const h = A.L2BODY[q && q.body] && A.L2BODY[q.body][9], g = L2GEAR.init.slice(); if (h) { const own = h.arms || [], a = [...g.slice(0, 3).filter(n => !own.includes(n)).slice(0, 3 - own.length), ...own]; g.splice(0, 3, ...a); (h.devs || []).forEach((n, i) => { g[5 + i] = n; }); } return g; },   // 機体の始めの組：武器の枠の後ろから機体の武器、残りは始めの 3 つの頭から【案】
+    parts: { 3: { name: '装甲', list: Object.keys(A.L2PLATES).map(n => [n, n]) }, 4: { name: '段', list: Array.from({ length: 26 }, (_, n) => [n, String(n)]) }, ...Object.fromEntries([5, 6, 7, 8].map(i => [i, { name: '装置', list: [['', '（なし）'], ...Object.keys(A.L2DEVS).filter(n => !L2FIX.includes(n)).map(n => [n, n])] }])), 9: { name: '盾', list: Object.keys(A.L2SHIELD.kind).map(n => [n, n]) } },
+    tell: (g, mech) => { const q = A.l2Fit(mech && mech.body, g.slice(3, 9)), h = AR && AR.en[(A.L2SHIELD.kind[g[9]] || [])[0]]; return (q.nm !== g[3] || q.lv !== g[4] ? 'この機体に付くのは ' + q.nm + ' ' + q.lv + ' 段　' : '') + (q.own.length ? '外せない装置：' + q.own.join('・') + '（装置はあと ' + (A.L2DEVK.bay - q.own.length) + ' つ）　' : '') + '守り A' + q.p[0] + '・B' + q.p[1] + '・C' + q.p[2] + '　耐久 ' + q.hp.toFixed(2) + ' 倍　力 ' + q.pow + '　重さ ' + q.load.toFixed(2) + ' 倍' + (h ? '　盾の守り ' + h.map((r, i) => 'ABC'[i] + r[1] / 400).join('・') : ''); } };
+  //  tally：ミッションのあとの成績（ある作品だけ。画面はミッション選択の上に出す）
   const GAMES = { v: { name: 'ヴァルケン', film: 'v_open', lose: { at: 67, dim: [0, 64], white: 1, song: '', hush: 160 - 67 }, arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', low: { below: 64, id: '8805', t: '（通信）機体の損傷が大きい' }, launch: { pic: 'vlaunch', x: 16, v: [1, 4], a: 0.25, life: 20 }, fade: { dim: 32, all: 60, up: 0 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）
     l: { name: 'レイノス', film: 'l_open', lose: { at: 0, dim: [RETRY - 16, 16], song: '4' }, gear: LGEAR, arms: (g, stage) => (carry.l = !carry.l || first(stage) ? A.leynosArms(g.slice()) : carry.l), restart: 'mission', fade: { dim: 16, all: 16, up: 16 } },
-    l2: { name: 'レイノス2', film: 'l2_open', lose: { at: 0, dim: [50, 160] /* 原作は 190 f。やり直しまでに消えきる長さ【案】 */, song: '' }, gear: L2GEAR, arms: (g, stage, mech) => A.l2Arms(g.slice(0, 3), undefined, A.l2Fit(mech.body, g.slice(3))), restart: 'mission', fade: { dim: 62, all: 141, up: 16 } } };   // up：ヴァルケン 実（どの場面も、始めから 2〜4 f でふつうの明るさ。検証 582.1。前の 32 f は、面の前の説明の画面の長さだった）、レイノス 実（2・3 面目の始め 16 f。lyfade.py）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
-  const gearOf = (game, gear) => { const G = GAMES[game].gear; return G && ((gear || {})[game] || G.init); };   // 作品の装備の組（選んでいなければ始めの組）
+    l2: { name: 'レイノス2', film: 'l2_open', lose: { at: 0, dim: [50, 160] /* 原作は 190 f。やり直しまでに消えきる長さ【案】 */, song: '' }, gear: L2GEAR, tally: w => M.VS.tally(w), arms: (g, stage, mech) => A.l2Arms(g.slice(0, 3), g[9], A.l2Fit(mech.body, g.slice(3, 9))), restart: 'mission', fade: { dim: 62, all: 141, up: 16 } } };   // up：ヴァルケン 実（どの場面も、始めから 2〜4 f でふつうの明るさ。検証 582.1。前の 32 f は、面の前の説明の画面の長さだった）、レイノス 実（2・3 面目の始め 16 f。lyfade.py）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
+  const gearOf = (game, gear, mech) => { const G = GAMES[game].gear; return G && ((gear || {})[game] || (G.of ? G.of(MECHS[mech]) : G.init)); };   // 作品の装備の組（選んでいなければ始めの組）
   // ── ミッション（ユーザーの目標 2026-12-04：ミッションを選んでクリアする）。原作の面・任務 1 つ ＝ 1 ミッション。中の場面は続けて進む ──
   // ミッションの説明の文の番地（原作の、面の前の説明の画面。ヴァルケンは表 $81:C1E2（解析 48）、レイノス2 は題と、ディスクの絵 S1〜S7.TXT の文（試作 613）。レイノスの画面は面の番号だけで、文が無い）：ミッションを選ぶ画面に出す
   const BRIEF = { V1: '839E', V2: '8428', V3: '84A4', V4: '8579', V5: '8600', V6: '86B4', V7: '8754', R1: 'brief:1', R2: 'brief:2', R3: 'brief:3', R4: 'brief:4', R5: 'brief:5', R6: 'brief:6', R7: 'brief:7' };
@@ -254,11 +258,11 @@ const GM = (function () {
   //  parts：武器でない枠（枠の番号 → 名前と、入る品の一覧。レイノス2 の装甲・段・装置）
   const gearList = (G, i) => G.parts && G.parts[i] ? G.parts[i].list : i && G.items ? G.items.concat(G.list) : G.list;   // 枠 i に入る品
   // 枠 i に品 v を入れた組。ほかの枠に同じ品があれば、枠を入れかえる（入れかえると始めの枠が武器でなくなる時は、入れない）
-  function gearPut(game, gear, i, v) { const G = GAMES[game].gear, a = gearOf(game, gear).slice(), j = (G.many || []).includes(v) ? -1 : a.indexOf(v); if (j >= 0) a[j] = a[i]; a[i] = v; return gearOk(game, a) ? a : gearOf(game, gear); }
+  function gearPut(game, gear, i, v, mech) { const G = GAMES[game].gear, a = gearOf(game, gear, mech).slice(), j = (G.many || []).includes(v) ? -1 : a.indexOf(v); if (j >= 0) a[j] = a[i]; a[i] = v; return gearOk(game, a) ? a : gearOf(game, gear, mech); }
   const gearOk = (game, a) => { const G = GAMES[game] && GAMES[game].gear; return !!G && a.length === G.init.length && a.every((v, i) => gearList(G, i).some(q => q[0] === v)); };   // 表に合う組か（覚えていた組を使う前にも見る）
   // 機体を入れる（面の作品と、画面で選んだ機体から）。opt：{ mech：機体の欄の値（'auto' は面の作品の機体）、enArms：敵も一式の武器を使うか、gear：作品ごとの装備の組 { l、l2 } }。返す値は使う機体の名前
   function applyMech(w, stage, opt) { const game = STAGES[stage].game, mech = mechOf(stage, opt.mech);   // 機体の値の組は makeWorld が入れた（同じ mechOf）
-    w.m.wv = GAMES[MECHS[mech].game].arms(gearOf(MECHS[mech].game, opt.gear), stage, MECHS[mech]); A.setGame(w, game || 'v');   // 面の作品の単位（sim.js の GAME_U）
+    w.m.wv = GAMES[MECHS[mech].game].arms(gearOf(MECHS[mech].game, opt.gear, mech), stage, MECHS[mech]); A.setGame(w, game || 'v');   // 面の作品の単位（sim.js の GAME_U）
     w.enArms = !!opt.enArms;   /* 敵の武器：原作どおりの弾か、自機と同じ一式の武器か（計画 C の残り。試作 185。試作 191 から、ヴァルケンの敵メカ・レイノスの敵の機体と脚で歩く敵・レイノス2 の歩く機体と強い機体にも） */
     w.hpK = game && mech !== game ? mechJ(mech) / mechJ(game) : 1; if (first(stage)) { carry.hp = 1; carry.warned = 0; } if (STAGES[stage].warned) carry.warned = 1; const fit = w.m.wv && w.m.wv.fit || { hp: 1, load: 1 }; A.setLoad(w.m, fit.load); A.tuneTo(w.m, fit.tune); A.fullHp(w, MECHS[game || 'v'].hp * fit.hp); w.m.hp *= carry.hp; return mech; }   // 耐久力を入れる所はここ 1 つ：面の作品の自機の値 × 装甲の品の倍 fit.hp × 選んだ機体の J の比 hpK × 持ち越した割合。装甲の重さ fit.load もここで入れる
   // 1 拍（DT 秒）進める：物理（sim.js の step）と、面の進行の係（面の欄 mod：入力の手直し input・進める step・すり抜けの ghost）。
