@@ -1,0 +1,18 @@
+0 体 false dieT 1 done false 部品 1 talk 8 result undefined
+1 体 false dieT 2 done false 部品 1 talk 8 result undefined
+5 体 false dieT 6 done false 部品 1 talk 8 result undefined
+60 体 false dieT 61 done false 部品 1 talk 8 result undefined
+179 体 false dieT 180 done false 部品 0 talk 8 result undefined
+181 体 false dieT 182 done false 部品 0 talk 8 result undefined
+245 体 false dieT 240 done true 部品 0 talk 8 result undefined
+400 体 false dieT 240 done true 部品 0 talk 9 result win
+l2:1 爆発 1 0:0 shots blasts items loose enemies deco sides
+0 体 false dieT 1 done false 部品 0 talk 16 result undefined
+1 体 false dieT 2 done false 部品 0 talk 16 result undefined
+5 体 false dieT 6 done false 部品 0 talk 16 result undefined
+60 体 false dieT 61 done false 部品 0 talk 16 result undefined
+179 体 false dieT 180 done true 部品 0 talk 16 result undefined
+181 体 false dieT 180 done true 部品 0 talk 17 result win
+245 体 false dieT 180 done true 部品 0 talk 17 result win
+400 体 false dieT 180 done true 部品 0 talk 17 result win
+l2:5 爆発 16 0:0 0:0 0:0 0:0 0:0 0:0 0:0 0:0 0:0 0:0 0:0 0:0 0:0 0:0 0:0 0:0 shots blasts items loose enemies deco sides
