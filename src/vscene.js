@@ -865,6 +865,8 @@ const VS = (function () {
     if (!o.lit) { o.lit = 1; A.blastAdd(w, 'v4', o.x, o.y); say(s, '敵のエースを倒した', 5, '9F2A'); }
     o.fr = Math.min(3, Math.floor(o.down / Q.pose));
     if (!o.exit && o.down >= Q.out) { o.exit = 1; w.deco.push(mk('v14man', 1, [-4, 8, -16, 16], { vart: 'v14man0', x: o.x, y: o.y - (Q.foot - 8) * PX, ly: 1, col: '#5a7a7a', run: 1, dir: 1 })); } };
+  // 自機が壁を破って飛びこんだ所から噴き出す炎（場面 14・15 で共通。$82:D938、行 $83:C6BC。プ＋実。場面 14 は、1 か所から始めの n f の間）。at 地図の px
+  const BURST = { pic: 'vnaptail', r: 16, every: 4, on: 3, y: [-16, 16], vx: 3.125, vy: [-0.06, 1.94], a: [0, -0x2600 / 65536], life: 16, run: 1 }, BURST14 = { at: [15, 740], n: 24 };
   const ACE14 = { pset: 'v110', vart: 'v14ace', hp: 5500, x: 400 };   // エースの機体（値の組・絵・耐久力・出る所［地図の横 px。$84:C71D。検証 448.1］）
   // 相手が出す飛ぶ小さい物（小さなミサイル。$84:C8C1、ひな形 $83:C806、処理 $82:DB76 → DB8A → DBBC。検証 468.1。プ＋実：v14drone.py）：every f ごとに n 個（枠は全部で room 個。空きが無ければ出ない）。
   //  line f かけて、出た時の相手の後ろ at[0] px・上 40 px から 18 px おきの点へ寄り（seekAxis）、dive f の間は毎 f 自機をねらい直して acc で速まり、そのあとはまっすぐ。ねらう間に自機が横か縦に far px 以上離れていれば消える。地形と自機（傷 8）に触れると破裂する
@@ -886,7 +888,7 @@ const VS = (function () {
     start(s, w) { const m = w.m; const x = s.X(ACE14.x); s.drones = []; s.ace = { type: 'suit', pts: 4000 /* $83:C724。画面の 40000（実。解析 18） */, fell: ['v8', 'v4'], kc: 1, pset: ACE14.pset, vart: ACE14.vart, land: { ...A.VLAND, hold: 12 } /* 検証 359.1（実） */, x, y: A.groundAt(x, m.y), hp: ACE14.hp, hp0: ACE14.hp, age: 0, pilot: acePilot, onFell: (w2, e) => { s.wreck = aceBody(w2, e); } };
       s.bits = [0, 1].map(k => mk('v14bit', 1000, [8, 8], { pts: 400 /* $83:C79A */, fell: null, gives: ['H'], rammed: 'v53', x, y: m.y, ly: 1, a8: 0, pic: 'v14part', k })); w.enemies.push(s.ace, ...s.bits); say(s, '敵のエースを倒せ', 5);
       w.deco = MEN14.at.map(q => mk('v14man', 1, [-4, 8, -16, 16], { vart: 'v14man0', face: 1 /* 走り出すまでは描いたまま（右） */, x: s.X(q[0]), y: s.Y(q[1]), late: q[2] || 0, ly: 1, col: '#5a7a7a' })); },
-    tick(s, w) { const m = w.m, e = s.ace; men14(w, s);
+    tick(s, w) { const m = w.m, e = s.ace; men14(w, s); if (s.f < BURST14.n) A.trail(w, BURST, s.f, s.X(BURST14.at[0]), s.Y(BURST14.at[1]));
       if (e.hp > 0) { e.age++; const c = e.age & 127, side = m.x > e.x ? 1 : -1, y = e.y + 20 * PX;
         if (A.tlist(e, A.VARM.C736.beat) && s.flag7a && Math.abs(A.vTo(w, e)[1]) < 32 * PX) { shotH(w, ...A.vMuz(e, A.VARM.C736, side), side, 3, 6, { art: A.VARM.C736.art, se: '02', lit: null }); A.casing(w, e.w.m, e.x, e.y); /* 薬莢（$84:C8B5。検証 555.4。プ＋実） */ A.trail(w, GLOW14, 0, e.x + side * GLOW14.r * PX, y, { face: side }); }
         if (e.dashT > 0 && 128 - e.dashT >= DUST14.from) A.trail(w, DUST14, s.f, e.x - side * 3 * PX, y, { face: side });
@@ -912,7 +914,7 @@ const VS = (function () {
   //   破片（$82:9E2B）は、原作では床も通りぬけて落ちるが、試作では本物の重さで落ち、床で 1 度はねて消える【案】
   const ROOM15 = { talk: [[260, '（大統領の声）……'], [516, '（通信）……']], end: 584, man: { at: [208, 151], from: 257, turn: [32, 8], shot: 5, n: 9, se: '29' },
     set: [['v15lamp', 8, [84, 87]], ['v15lamp', 8, [156, 87]], ['v15lamp', 8, [228, 87]], ['v15rubA', 8, [8, 117]], ['v15rubB', 16, [16, 143]]],
-    burst: { n: 24, puffs: [[{ pic: 'vnaptail', r: 16, every: 4, on: 3, y: [-16, 16], vx: 3.125, vy: [-0.06, 1.94], a: [0, -0x2600 / 65536], life: 16, run: 1 }, [[1, 139], [15, 128]]], [{ pic: 'v15frag', r: 8, every: 4, on: 2, y: [-16, 16], vx: 4.125, vy: [-1, 1], life: 0, hop: 0.3, lo: 4 }, [[1, 139]]]] } };
+    burst: { n: 24, puffs: [[BURST, [[1, 139], [15, 128]]], [{ pic: 'v15frag', r: 8, every: 4, on: 2, y: [-16, 16], vx: 4.125, vy: [-1, 1], life: 0, hop: 0.3, lo: 4 }, [[1, 139]]]] } };
   SCN[15] = { clock: s => s.clock, start(s, w) { const Q = ROOM15, put = (pic, h, at, o) => mk(pic, 1, [h, h], { pic, x: s.X(at[0]), y: s.Y(at[1]), ly: 1, col: '#6a4a30', ...o }); s.clock = 0; s.man = put('v15man', 16, Q.man.at, { fr: 0 }); w.deco = [...Q.set.map(q => put(...q)), s.man]; },
     tick(s, w) { if (s.msgT > 0) return; s.clock++; const Q = ROOM15, M = Q.man, B = Q.burst, c = s.clock - M.from, hold = M.shot * M.turn[0], k = c < 0 ? 0 : c < hold ? Math.floor(c / M.turn[0]) : M.shot + Math.floor((c - hold) / M.turn[1]);
       if (!T.has('v')) for (const q of Q.talk) if (s.clock === q[0]) say(s, q[1], 8);   // 原作の文があるときは、時計の表の会話（dlgTick）が出る
