@@ -3,11 +3,15 @@ const S = require('../src/sim.js'), fs = require('fs'), path = require('path'), 
 const say = (ok, t) => { console.log((ok ? '✓ ' : '✗ ') + t); if (!ok) process.exitCode = 1; };
 const used = { v: new Set(), l: new Set(), l2: new Set() }, root = path.join(__dirname, '..', 'assets', 'original', 'sound');
 // 撃つ：press f だけ押し、n f のあいだに出た音 [f, 番号] と、鳴り続けた音 hum
-const shoot = (stage, arms, press, n = 60) => { const w = play(stage, { enter: false }), m = w.m, g = w.game; w.ghost = 1; w.enemies.length = 0; if (w.st && w.st.todo) w.st.todo.forEach(t => { t.done = 1; }); m.wv = arms(m.wv) || m.wv; const out = []; let hum = '';
-  for (let f = 0; f < n; f++) for (let k = 0; k < PER; k++) { GM.tick(w, { fire: f < press, mx: 0, aimX: m.x + 50, aimY: m.y }); for (const e of m.ev) if (e[0] === 'se') { out.push([f, e[1]]); used[g].add(e[1]); } hum = S.kitOf(m).hum && S.kitOf(m).hum(m.wv) || hum; }
+const shoot = (stage, arms, press, n = 60, set) => { const w = play(stage, { enter: false }), m = w.m, g = w.game; w.ghost = 1; w.enemies.length = 0; if (w.st && w.st.todo) w.st.todo.forEach(t => { t.done = 1; }); m.wv = arms(m.wv) || m.wv; if (set) set(w); const out = []; let hum = '';
+  for (let f = 0; f < n; f++) for (let k = 0; k < PER; k++) { GM.tick(w, { fire: f < press, mx: 0, aimX: m.x + 50, aimY: m.y }); for (const e of m.ev) if (e[0] === 'se') { out.push([f, e[1]]); used[g].add(e[1]); } else if (set && e[0] === 'boom' && e[6]) { out.push([f, e[6]]); used[g].add(e[6]); } hum = S.kitOf(m).hum && S.kitOf(m).hum(m.wv) || hum; }
   if (hum) used[g].add(hum); return { ids: [...new Set(out.map(q => q[1]))].join('・'), at: out.map(q => q[0]), hum }; };
-{ const want = ['40', '23', '1b', '13・36', '19'], got = want.map((_, k) => shoot('v:3', a => { a.lv = a.lv.map(() => 1); a.cur = a.use = k; }, 30));
-  say(got.every((r, k) => r.ids === want[k]) && got[1].hum === '3d' && [3, 4].includes(got[3].at[1] - got[3].at[0]) /* 4 f（拍の境で 3.75） */ && got[2].at.length <= 2, 'ヴァルケン：' + got.map((r, k) => S.VWPN.name[k] + ' ' + r.ids + (r.hum ? '（光る間 ' + r.hum + '）' : '')).join('、')); }
+{ const want = ['40', '23', '1b', '13', '19'], got = want.map((_, k) => shoot('v:3', a => { a.lv = a.lv.map(() => 1); a.cur = a.use = k; }, 30));
+  say(got.every((r, k) => r.ids === want[k]) && got[1].hum === '3d' && got[2].at.length <= 2, 'ヴァルケン：' + got.map((r, k) => S.VWPN.name[k] + ' ' + r.ids + (r.hum ? '（光る間 ' + r.hum + '）' : '')).join('、')); }
+// PUNCH の当たった音 36 は、拳が敵か地形に当たった時だけ（検証 549.1）
+{ const PX = S.PXM, hit = (set = () => {}) => shoot('t:zerog', () => { const a = S.valkenArms(); a.cur = a.use = 3; return a; }, 30, 30, set).ids, at = w => S.frame(w.m).sho;
+  const got = [hit(), hit(w => S.setSolids([[w.m.x + 30 * PX, w.m.x + 145 * PX, w.m.y + 300 * PX, w.m.y - 300 * PX]])), hit(w => w.enemies.push({ type: 'fly', ext: 1, hp: 1e6, hp0: 1e6, hb: S.pxBoxes([16 * PX, 40 * PX], 1), x: at(w)[0] + 40 * PX, y: at(w)[1], ly: 1 }))];
+  say(got.join() === '13,13・36,13・36', 'PUNCH の音：空振り ' + got[0] + '、壁 ' + got[1] + '、敵 ' + got[2]); }
 { const want = [, '01', '01', '01', '01', '04', '04', '04', '04', '04', '04', '09', '09', '04', '04'], got = want.map((_, id) => shoot('l:1', () => S.leynosArms([id]), 30));
   say(want.every((v, k) => got[k].ids === v), 'レイノス：' + want.map((_, k) => S.LWPN.name[k] + ' ' + got[k].ids).filter(Boolean).join('、')); }
 { const want = { 'MG-100': '90', 'GG-5714': '89', 'SG-V20': '8f', 'ASR-15': '8e', 'PR-AT2': '8d', 'NPM-310': '8c', 'GL-3B': '8b', PUNCH: '83', PUNCH_1: 'a4', SCREEN: '82', 'MSL.45-A': '8a' }, got = {}; for (const nm in want) got[nm] = shoot('l2:1', () => S.l2Arms([nm]), 30).ids; const la = shoot('l2:1', () => S.l2Arms(['L-10000']), 60);

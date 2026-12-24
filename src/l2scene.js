@@ -24,7 +24,7 @@
   // 弾が当たった火花 [体, 地形]（試作 539。検証 222.2。プ：弾を出す処理が番号を書く。体は $060361D4、地形は $06036028 の表。絵は romtools/leynos2_shot_art.py の l2h…）。L2SPKN は記録の順（$060390EC から 20 バイトごと）の番号。8・9・10・16・20・33 番は、出す処理が見つからず、同じ絵の弾に合わせた【推定】
   const L2SPK = [['l2hs', 'l2ha'], ['l2hz', 'l2hz'], ['l2hs', 'l2hm'], ['l2hb', 'l2hc'], ['', ''], ['l2hr', 'l2hr'], ['l2hk', '', 4], ['l2hf', 'l2hf']], L2SPKN = '000014320005216004211554000155370045302513257'.split('').map(Number);
   const l2no = rec => (parseInt(rec, 16) - 0x060390EC) / 20, l2spk = rec => L2SPK[L2SPKN[l2no(rec)]];   // l2no：記録の番号
-  // 銃口の光（試作 540。実：romtools/leynos2_foe_light.py。原作の 44 場面で、弾の出た f に銃口の光が描かれたかを数えた）：記録の番号 → [絵, 何 f おき（続けて出る弾だけ）]。数えて光らなかった記録は 5・6・13・19・21・27・28・29・31・34・35・39・40・41・43・44。場面に出なかった 0・1・4・7〜11・14・16・17・20・22〜26・30・32・33・36 は【未】で、光らせない
+  // 銃口の光（試作 540。実：romtools/leynos2_foe_light.py。原作の 44 場面で、弾の出た f に銃口の光が描かれたかを数えた）：記録の番号 → [絵, 何 f おき（続けて出る弾だけ）]。数えて光らなかった記録は 5・6・13・19・21・27・28・29・31・34・35・36・39・40・41・43・44。場面に出なかった 0・1・4・7〜11・14・16・17・20・22〜26・30・32・33 は【未】で、光らせない
   const L2LIT = { 2: ['l2f2'], 3: ['l2f2'], 12: ['l2f2'], 15: ['l2f2', 2], 18: ['l2f3'], 37: ['l2f3'], 38: ['l2f3g'], 42: ['l2f3g', 3] };
   const l2lit = (rec, f) => { const q = L2LIT[l2no(rec)]; return q && !(q[1] && f % q[1]) ? q[0] : null; };
   const l2shot = (w, rec, x, y, a, o) => { const b = L2B[rec], T = w.st.seAt || (w.st.seAt = {}), due = !b[9] || !(w.st.f - T[rec] < b[9]); if (due) T[rec] = w.st.f; l2b(A.foeShot(w, x, y, Math.cos(a) * b[3], Math.sin(a) * b[3], undefined, { life: b[4] / FPS, se: due ? b[8] : null, lit: l2lit(rec, w.st.f), ...o }), rec); };   // 敵の弾を記録どおりに撃つ（a：向き。y は上が正）
@@ -378,7 +378,7 @@
   //  地面の火を出すのは、緑の爆弾の地雷（任務 1・2・4）と、試合 4 人目の子の物 $060A7674 が地面に当たった時だけ（検証 293。プ＋実）。4 人目の子の火は試作に無い（実では見ていない）
   //  se：爆発の音の番号（出す処理が 1 回頼む：$060369AC は 5、$06036A10 と $06036A84 は 7。試作 458。プ、音は番号ごとに録った）
   const L2BOOM = { s8: { len: 22, br: 8, pt: 2, art: 'l2ring', se: '05' }, s16: { len: 34, br: 16, pt: 2, art: 'l2ring3', se: '07' }, crawl: { len: 15, br: 16, pt: 1, art: 'l2fire', se: '07' } };
-  const MSLPW = { r14: [528, 78, 's8', '2e'], r14line: [233, 150, 's8', '23'], duel4: [233, 283, 's8', '2e', 1], big: [528, 42, 's8', '2e'], r16: [528, 42, 's8', '2e', 1], r11: [866, 200, 's16', '2e', 2], r19: [200, 116, 's16', '23', 2] };   // 5 つ目は絵の大きさ（原作の ＋0A。検証 27.1 の表。無ければ小さい絵）。[当たりの威力, 爆発の 1 f の威力, 爆発の種類 L2BOOM, 撃つ音]。威力そのまま（解析 57 の 1 章。傷は当たった相手の装甲で数える）。r14：当たり 528・爆発 78（R14 の型 2・試合の 1・3 人目）、r14line：233・150（R14 の型 1）。r19：R19 添え値 0（当たり 200・爆発 116 → 式の傷 9・6。解析 58 の 3 章。爆発の長さは 22 f【推定】）
+  const MSLPW = { r14: [528, 78, 's8', '2e'], r14line: [233, 150, 's8', '23'], duel4: [233, 283, 's8', '2e', 1], big: [528, 42, 's8', '2e'], r16: [528, 42, 's8', '2e', 1], r11: [866, 200, 's16', '2e', 2], r19: [200, 116, 's16', '23', 2] };   // 5 つ目は絵の大きさ（原作の ＋0A。検証 27.1 の表。無ければ小さい絵）。[当たりの威力, 爆発の 1 f の威力, 爆発の種類 L2BOOM, 撃つ音]。威力そのまま（解析 57 の 1 章。傷は当たった相手の装甲で数える）。r14：当たり 528・爆発 78（R14 の型 2・試合の 1・3 人目）、r14line：233・150（R14 の型 1）。r19：R19 添え値 0（当たり 200・爆発 116 → 式の傷 9・6。解析 58 の 3 章）。爆発の種類は大きさで決まる：いちばん大きい絵（2）は s16、ほかは s8（$060365A0。プ）
   //  off：画面の外の決まりは L2OFF（画面の中心から横 480・縦 336 px。検証 76 章）
   // 物の点（大きさ r px なら各辺 r 広げた箱）が自機の形に触れたか：ほかの当たりと同じ機体の形（sim.js の touchMe）で見る。r は物の当たりの点の表の広がりで、物の表（ROCK・R4・R16.kid）がそれぞれ持つ（誘導弾と爆弾は点 1 つで 0、R16 の子の物は 16。検証 77.3）
   // 物の点（大きさ r px なら箱）が当たったか。だれに当たるかと傷は sim.js の struck。pw：威力（傷は相手の装甲で）、pt：種類（誘導弾・落石などの当たりは 0。解析 57）
@@ -387,7 +387,7 @@
   // 爆発（誘導弾と大きな飛ぶ艇の爆弾が変わる物。検証 27.1。プ）：その場に止まり、len f のあいだ、3×3 の点（中心から横・縦 −br・0・＋br px）のどれかが自機の箱に入れば毎 f dmg。
   //  点の間 br は出した物が決める（誘導弾の r11＋2 が 2 なら 16、ほかは 8。MSLPW の 4 つ目。QZ の $060A1BAC の 16 は部品の種類 0 の銃で任務 7 のどの部品も使わず、部品 101〜103 は 8（検証 78.2。プ）。
   //  点の間と長さは爆発の種類（L2BOOM）で決まる。誘導弾は MSLPW の 3 つ目、爆弾は R4.bomb の 5 つ目（茶 s16・緑 crawl。検証 76・77 章）
-  const l2blast = (e, pw, K) => Object.assign(e, { ph: 'blast', t: K.len, bd: pw, bk: K.pt, br: K.br, boom: K, vx: 0, vy: 0, inv: 1 });   // K：爆発の種類（L2BOOM の行）
+  const l2blast = (e, pw, K) => Object.assign(e, { ph: 'blast', t: K.len, bd: pw, bk: K.pt, br: K.br, boom: K, vx: 0, vy: 0, inv: 1, tail: null, jet: null });   // K：爆発の種類（L2BOOM の行）
   const BLAST3 = [-1, 0, 1];
   const blastStep = (s, w, e) => { if (!e.hide) { e.hide = 1; w.m.ev.push(['boom', e.x, e.y, 0, 0, e.boom.art, e.boom.se]); }   /* 爆発の絵は種類の物（L2BOOM の art。試作 455）を出し、元の物の絵は消す */ if (e.bd) A.struck(w, BLAST3.flatMap(i => BLAST3.map(j => [e.x + i * e.br * PX, e.y + j * e.br * PX])), { pw: [e.bd], pt: e.bk }); if (--e.t <= 0) { e.hp = 0; e.gone = 1; } };
   const R15 = { at: [[24, -13], [24, -7], [32, 1], [24, 9], [24, 15]], aim: 3, after: 23, se: ['16', [17, '30']], die: { len: 7, parts: [] }, parts: [[0, 0, 30000, [-16, 48, -20, 40], 9]] };   // parts：前と体を覆う、傷を受けない箱（$060A362C。親が倒れて 7 f 後に消える。検証 534.2。プ＋実）
@@ -643,9 +643,11 @@
     (q.spot ? [l2spot(s, q.spot)] : q.at).forEach((p, i) => l2fire(w, q.rec, e.x, e.y, e.arm, f, p, q.spk && { spk: q.spk[i] })); };
   const l2zg = s => !!s.d.zeroG && !s.gOn;   // 今いる所が無重力か（任務 6 は要塞の中から重力あり）
   //  ang（プ：始めの処理 $06036454 の終わり）：始めの速さを、撃った腕の向き（前が 0、下が＋、/1024 周）で回す
+  //  段と、尾・噴射の光（$06036528。検証 508.2 の続き、道具 romtools/scratch/verify/l2mslphase.py。プ＋実）：押し出される間（push）はどちらも無く、ねらって飛ぶ間（home）は煙と光、まっすぐ飛ぶ物（line）と、ねらい終えて落ちる間（free。$0603669A）は煙だけ。光は r11＋1 が 1 の時だけ（台本 $0603677C）。爆発（l2blast）に変わると、どちらも無くなる
+  const mslPh = (e, ph) => { const n = 'l2msl' + (e.pw[4] || ''); e.ph = ph; e.tail = ph === 'push' ? null : n; e.jet = ph === 'home' ? n : null; };
   const l2msl = (s, w, x, y, face, turn, pw, ang) => { const zg = l2zg(s), R = (a, b) => a + Math.floor(rnd(s) * (b - a + 1)), vy = zg ? MSL.vyZ : MSL.vyG;
-    const e = mk('l2fly', MSL.hp, [MSL.box, MSL.box], { x, y, ly: 1, col: '#c0a060', k7: 100, h: 'msl', vart: 'l2_msl' + (pw[4] || ''), tail: 'l2msl' + (pw[4] || ''), alert: 1, age: 0, pts: 0, glw: 0, turn, face, pw,
-      vx: turn < 0 ? face * -turn : face * R(MSL.vx[0], MSL.vx[1]) / 16, vy: turn < 0 ? 0 : R(vy[0], vy[1]) / 16, ph: turn < 0 ? 'line' : 'push' });
+    const e = mk('l2fly', MSL.hp, [MSL.box, MSL.box], { x, y, ly: 1, col: '#c0a060', k7: 100, h: 'msl', vart: 'l2_msl' + (pw[4] || ''), alert: 1, age: 0, pts: 0, glw: 0, turn, face, pw,
+      vx: turn < 0 ? face * -turn : face * R(MSL.vx[0], MSL.vx[1]) / 16, vy: turn < 0 ? 0 : R(vy[0], vy[1]) / 16 }); mslPh(e, turn < 0 ? 'line' : 'push');
     if (ang) { const c = Math.cos(ang * U1024), n = Math.sin(ang * U1024), u = face * e.vx, v = e.vy; e.vx = face * (u * c - v * n); e.vy = u * n + v * c; }
     if (kidPut(s, w, e)) A.seOut(w.m, pw[3]); };
   const l2mslAt = (s, w, x, y, u, f, at, turn, pw) => { const [px, py] = l2muz(x, y, u, f, at || [0, 0]); return l2msl(s, w, px, py, f, turn, pw, u); };   // 誘導弾を砲から撃つ（l2fire と同じ銃口と向き）
@@ -682,7 +684,7 @@
   //   A 寄る始め：自機の側を向き、横・縦の加速を自機の側の符号で ±a0 に決める（1 回だけ。a0 は難しさの表。解析 37 の GLT.r15.acc×3/16）。B 寄る：加速ずつ ±cap（3 px／f）まで、揺れ、地形に入るか自機との横の差が near（16 px）未満で C。
   //   C・D 上がる：縦を上向き、縦の加速 2×a0、rise.n（30）f、上限 横 4・縦 127/16。C で縦の速さを、大きさはそのまま下向きにそろえる（$060A89EC：正なら符号を返す。検証 374.1。プ＋実）ので、いったん下がってから上がる。E 銃を入れる。F 浮く：位置は動かさず縦に揺れるだけ（自機を追わない）。自機が横 far[0]（400）・縦 far[1]（200）px の外か地形の中で A へ。
   //   撃たれた枝（180 章）：F の間に ＋0D（L2HIT の 4 つ目。傷を受けると立つ）が立つと G：顔の向きへ横の加速、自機の縦の側へ縦の加速、H 120 f（上限 横 3・縦 2 px／f）→ E → F。
-  //   揺れ（$06032CD4）：位相を毎 f wob[段][0]（B・F は ＋8、H は −1。1024 で 1 周）進め、正弦の表を wob[段][1] 回右へずらした量を縦に足す。ずらす回数から振れを出すのは上の bob。「地形に入る」は $06030064（地形を見る道具）と読んだ【推定】
+  //   揺れ（$06032CD4）：位相を毎 f wob[段][0]（B・F は ＋8、H は −1。1024 で 1 周）進め、正弦の表を wob[段][1] 回右へずらした量を縦に足す。ずらす回数から振れを出すのは上の bob。「地形に入る」は $06030064（地形を見る道具。誘導弾 $0603656C も同じ物で地形に当たる）
   const R2F = { se: '37', cap: [3, 3], near: 16, far: [400, 200], ahead: 32, first: 2, rise: { n: 30, cap: [4, 127 / 16] }, flee: { n: 120, cap: [3, 2] }, wob: { seek: 3, hover: 6, rise: 3, flee: 3 }, step: 8, gun: [['060391DC', 15], ['060392B8', 4]], at: [20, 6], lim: [-256, 256], rest: 28 };   // gun：銃 [記録, 撃つ間 f]。置き場の添え値で選ぶ。腕（e.arm）は毎 f、難しさの表 GLT.r6.turn/1024 周まで寄る：浮く間は自機への向き（範囲 lim）、ほかは rest。弾は腕の向きへ、点 at（前・下 px）を回した所から出る（$060A8784・$060A8778。プ）（検証 332.2。プ＋実。型 1 は任務 4 の 2 機だけ）
   // 飛ぶ大きい敵 R3（灰）・R4（緑）（$060A05D4。解析 32）：180 f 待って、60 f の間 8 f おきに 7 発（6 px／f、自機へ）。これをくり返す。画面の外でも撃つ（実）。緑（$060A05D0）も同じ銃（解析 55 の 2 章：GL 5 で 150 f 待ち・120 f に 14 発、組の間 270 f。プ＋実）。撃つのは数えの 8・16・…（0 と終わりの時は撃たない）。下の L2H の r3・r4
   const boatStep = (s, w, e) => { const m = w.m; hangR1(s, w, e); r3Move(s, w, e); l2face(s, w, e, L2SEE.boat);   // 枠の外にいる f だけ自機の側へ（検証 344.2。プ＋実）。吊った機体は向きの後ろ（hangOn）
@@ -799,8 +801,8 @@
       e.arm = armTo(e.arm, e.aw, R16.armTurn[g]); },   // 腕は毎 f 目標へ回る（$060332A4）
     msl(s, w, e) { const m = w.m, zg = l2zg(s), dx = m.x - e.x, dy = -(m.y - e.y);   // 誘導弾（上の MSL）。縦は原作の向き（下が正）
       if (e.ph === 'blast') return blastStep(s, w, e);
-      if (e.ph === 'push') { e.vx -= Math.sign(e.vx) * Math.min(Math.abs(e.vx), MSL.dec); if (e.vx === 0) { e.ph = 'home'; e.k = 0; } }
-      else if (e.ph === 'home') { if (e.age > MSL.life) e.ph = 'free'; else if (++e.k > e.turn) { e.k = 0; e.vx = A.clamp(e.vx + Math.sign(dx) * MSL.step, -MSL.max, MSL.max); e.vy = A.clamp(e.vy + (zg ? Math.sign(dy) * MSL.step : dy > 0 ? MSL.stepG[0] : -MSL.stepG[1]), -MSL.max, MSL.max); } }
+      if (e.ph === 'push') { e.vx -= Math.sign(e.vx) * Math.min(Math.abs(e.vx), MSL.dec); if (e.vx === 0) { mslPh(e, 'home'); e.k = 0; } }
+      else if (e.ph === 'home') { if (e.age > MSL.life) mslPh(e, 'free'); else if (++e.k > e.turn) { e.k = 0; e.vx = A.clamp(e.vx + Math.sign(dx) * MSL.step, -MSL.max, MSL.max); e.vy = A.clamp(e.vy + (zg ? Math.sign(dy) * MSL.step : dy > 0 ? MSL.stepG[0] : -MSL.stepG[1]), -MSL.max, MSL.max); } }
       else if (e.ph === 'free' && !zg) e.vy = Math.min(6, e.vy + L2GR);
       e.x += e.vx * PX; e.y -= e.vy * PX; e.artAng = Math.atan2(-e.vy, e.vx);   // 絵を進む向きへ回す
       if (l2out(s, e)) { e.hp = 0; e.gone = 1; return; }   // l2out
