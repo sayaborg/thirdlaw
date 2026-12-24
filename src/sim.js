@@ -705,7 +705,7 @@ function shotE(s, row) { return s.E != null ? s.E : shotDmg(s, row) * (s.eJ || D
 // ヴァルケンの得点（原作 $01F2:$01F4。画面にはこの 10 倍が出る）：物が倒れた時に、その物の点 en.pts を足す（原作 $82:A916 が物の枠の ＋0C を足す。＋0C はひな形の ＋0C。プ。道具 romtools/valken_score.py）。
 //  段のある物（en.stages：次の段の耐久力）は最後の段で足す。表 VPTS は配置表の種類 → 点。表に無い種類は 0。箱の点は KITS の pick、得点で決まる武器は面の表の start（game.js）。検証 315.1
 const VPTS = { 0x00: 100, 0x0A: 100, 0x0E: 1, 0x10: 100, 0x12: 100, 0x16: 140, 0x18: 40, 0x1A: 80, 0x1C: 40, 0x1E: 60, 0x20: 60, 0x22: 80, 0x26: 60, 0x2A: 60, 0x2E: 120, 0x30: 2000, 0x32: 200, 0x34: 100, 0x36: 80, 0x38: 120, 0x3A: 150, 0x3C: 500, 0x3E: 80, 0x40: 100, 0x42: 100,
-  0x4C: 1000, 0x4E: 800, 0x52: 80, 0x58: 4000, 0x60: 40, 0x64: 400, 0x66: 200, 0x68: 500, 0x6A: 400, 0x6C: 100, 0x76: 40, 0x78: 100, 0x7A: 100, 0x7E: 2000 };
+  0x4C: 1000, 0x4E: 800, 0x52: 80, 0x58: 4000, 0x60: 40, 0x64: 400, 0x66: 200, 0x68: 500, 0x6A: 400, 0x6C: 100, 0x76: 100, 0x78: 100, 0x7A: 100, 0x7E: 2000 };
 //  24・28・44・46 はひな形に点の値があるが、倒しても入らない
 // 倒した数に入る種類（検証 362.2。プ＋実）：数が貯まると、倒した所に箱が落ちる（下の dropCount）。vKind(k)：配置表の種類 k の物が持つ欄（点 pts と、数に入る印 kc）
 const VCOUNT = new Set([0x0A, 0x0C, 0x10, 0x12, 0x18, 0x1A, 0x1C, 0x1E, 0x20, 0x22, 0x26, 0x2E, 0x32, 0x34, 0x36, 0x38, 0x3A, 0x3C, 0x3E, 0x52, 0x58, 0x64, 0x66, 0x68, 0x6A, 0x6C, 0x78]);
@@ -777,8 +777,12 @@ function shotDmg(s, row) { if (s.pw) return armDmg(s.pw[shotStage(s)], s.pt || 0
 //  的：敵の弾は自機。自機の弾は近い敵 1 つ（倒した物・味方・傷を受けない物・箱を除く）。seek を持つ弾は、画面の中（w.sight。場面が入れる）の敵を、縦横それぞれ ±jit px の乱数を足した距離で選び、その敵がいなくなるまで替えない（レイノス2 $06020C4C。検証 296.2）
 //   v（ヴァルケンのミサイル L2・L3。検証 320.2。プ $82:97BD）：近い順でなく、発ごとの順ぐり（s.k 発目は、縦横とも reach px の中にいる敵を並び順に数えた k 番目）。その敵がいなくなるまで替えない
 const SEEK = { l2: { jit: 128 }, v: { ring: 1, reach: 255 } };
+const preyOf = en => en.hp > 0 && !en.ally && !en.hard && !isThru(en) && !kindOf(en).gives;   // 自機がねらう相手になる物
+// 照準の先の敵（装置 ENEMY D-ANALYZER）：画面の中で、銃の向きから 32 方向の 1 つ分（11.25 度）の中にいる、いちばん近い物。原作は自動の照準がねらっている敵。試作の照準は手で動かすので、銃の向きで決める【案】
+function aimedAt(w) { const m = w.m, off = en => { const d = Math.atan2(en.y - m.y, en.x - m.x) - m.aim; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); }, far = en => Math.hypot(en.x - m.x, en.y - m.y);
+  return w.enemies.filter(en => preyOf(en) && !(w.sight && !w.sight(en)) && off(en) <= Math.PI / 16).reduce((a, en) => a && far(a) <= far(en) ? a : en, null); }
 function seekOf(w, s) { if (!s.own) return w.m; if (s.seek && s.tgt && s.tgt.hp > 0 && w.enemies.includes(s.tgt)) return s.tgt;
-  const ok = en => en.hp > 0 && !en.ally && !en.hard && !isThru(en) && !kindOf(en).gives && !(s.seek && w.sight && !w.sight(en));
+  const ok = en => preyOf(en) && !(s.seek && w.sight && !w.sight(en));
   if (s.seek && s.seek.ring) { const R = s.seek.reach * PXM, q = w.enemies.filter(en => ok(en) && Math.abs(en.x - s.x) <= R && Math.abs(en.y - s.y) <= R); return (s.tgt = q.length ? q[s.k % q.length] : null); }
   const J = s.seek ? s.seek.jit * L2_PX : 0, j = () => J ? (rnd(w) * 2 - 1) * J : 0; let best = null, bd = Infinity;
   for (const en of w.enemies) { if (!ok(en)) continue; const d = Math.hypot(en.x - s.x + j(), en.y - s.y + j()); if (d < bd) { bd = d; best = en; } }
@@ -1315,6 +1319,7 @@ const L2DEVS = {
   'ADVANCED AIM UNIT 2': { kg: 150, aim: 2 },
   'ES-SYSTEM 1': { kg: 500, es: 1 },
   'ES-SYSTEM 2': { kg: 800, es: 2 },
+  'ENEMY D-ANALYZER': { kg: 100, ana: 1 },
   'EXTRA WEAPON BAY 1': { kg: 500, bay: 1 },
   'EXTRA WEAPON BAY 2': { kg: 500, bay: 1 },
   'G-UNIT': { kg: 1000, hp: 300, es: 2 },
@@ -1336,7 +1341,7 @@ function l2Set(n, g) { const Q = L2BODY[n], K = L2DEVK, own = ownOf(n).fix || []
 //  tune：機体の値の組に掛ける数（tuneTo）。跳ぶ速さを上げる装置は、脚の力を速さの 2 乗で上げる（跳ぶ勢い legE は、脚の力にほぼ比例する）
 function l2Fit(n = 1, g = l2Start(n)) { const Q = L2BODY[n], K = L2DEVK, { D, sum, kg, ...set } = l2Set(n, g), most = k => Math.max(0, ...D.map(q => q[k] || 0)), p = L2PLATES[set.nm].p.map(r => r[set.lv]), more = k => Math.min(K.top, k);
   const dash = 1 + K.dash[most('dash')] / Q[6][1], leg = (1 + K.jump[most('jump')] / Q[6][1]) ** 2;
-  return { ...set, hp: more(Q[2] + sum('hp')) / Q[2], heal: 1, p, arm: p.map(v => [1000 - 6 * v, 400 * v]), load: 1 + (kg - l2Set(n, l2Start(n)).kg) / B.M, pow: more(Q[7] + sum('pow')) * 2 ** most('es'), aim: K.aim[most('aim')], quick: K.load[most('load')], tune: { vDash: dash, aDrive: dash, fJump: leg, fLeg1: leg, fLeg2: leg, fuelT: 100 / K.cool[most('cool')] } }; }
+  return { ...set, hp: more(Q[2] + sum('hp')) / Q[2], heal: 1, p, arm: p.map(v => [1000 - 6 * v, 400 * v]), load: 1 + (kg - l2Set(n, l2Start(n)).kg) / B.M, pow: more(Q[7] + sum('pow')) * 2 ** most('es'), aim: K.aim[most('aim')], quick: K.load[most('load')], ana: most('ana'), tune: { vDash: dash, aDrive: dash, fJump: leg, fLeg1: leg, fLeg2: leg, fuelT: 100 / K.cool[most('cool')] } }; }
 // 武器 q の込め直しの時間（f）：撃つ間 cd ＋ 数え ＋ 1。装置 HI SPEED RELOADER は、数えを 4 で割って quick 倍にする
 const l2Rel = (a, q) => a.fit.quick < 4 && q.rel ? q.cd + 1 + (q.rel - q.cd - 1 >> 2) * a.fit.quick : q.rel;
 //  手に持つ武器と持たない武器（行の欄 sub。検証 625.1。実）：手に持つ武器どうしは持ちかえ（cur・use）、撃つ入力 fire で撃つ。持たない武器（誘導弾・S-COBRA）は、手の武器を撃ちながらでも盾を構えていても、
@@ -1409,7 +1414,7 @@ const KITS = {
     glow: (a, now) => { const nm = a.slots[a.use], t = a.ws[nm].litF; return L2WPN[nm].lit && t != null ? [L2WPN[nm].lit, now - t] : null; },   // 銃口の光：[絵の名前, 撃ってからの f]。絵のコマが尽きたら描かない。銃に付いて動き、次を撃つと始めのコマに戻る（$060D1880。プ＋実。試作 538）
     held: a => L2WPN[a.slots[a.cur]].gun,   // 手に持つ武器の絵（原作の種類の番号。無い武器は、手に何も持たない。試作 523）
     first: a => { a.cur = Math.max(0, a.slots.findIndex(nm => !L2WPN[nm].sub)); }, next: a => { a.out = true; return slotNext(a, nm => !L2WPN[nm].sub && (a.ws[nm].mag > 0 || a.ws[nm].res > 0 || L2WPN[nm].fill) && !(a.ws[nm].rest > 0)) /* 弾も予備も無い武器は飛ばす（$0602DBCE。検証 375.2。プ） */; }, name: a => a.slots[a.cur], take: a => { const nm = a.slots[a.use], q = a.ws[nm]; if (q.rel > 0) q.rel = l2Rel(a, L2WPN[nm]) / 60; q.lead = 0; }, off: a => L2WPN[a.slots[a.use]].k === 'la' ? 'hold' : 'keep', lit: a => a.ws[a.slots[a.use]].on, hum: a => { const nm = a.slots[a.use]; return L2WPN[nm].k === 'la' && a.ws[nm].on ? L2WPN[nm].se : ''; }, flat: a => L2WPN[a.slots[a.use]].flat,
-    hud: (m, a) => { const left = i => { const nm = a.slots[i], q = L2WPN[nm]; return q.k === 'op' && !m.P.cobra ? ' この機体では使えない' : ammoHud(q, a.ws[nm]); }; return slotHud(KITS.l2, a) + left(a.cur) + subSlots(a).map(i => '　副 ' + a.slots[i] + left(i)).join('') + ' 力 ' + Math.ceil(a.pow) + '/' + a.fit.pow + ' 盾 ' + Math.ceil(a.sh.hp); }, pick: () => {} },   // 原作レイノス2 に箱は無い
+    hud: (m, a, w) => { const e = a.fit.ana && w ? aimedAt(w) : null, left = i => { const nm = a.slots[i], q = L2WPN[nm]; return q.k === 'op' && !m.P.cobra ? ' この機体では使えない' : ammoHud(q, a.ws[nm]); }; return slotHud(KITS.l2, a) + left(a.cur) + subSlots(a).map(i => '　副 ' + a.slots[i] + left(i)).join('') + ' 力 ' + Math.ceil(a.pow) + '/' + a.fit.pow + ' 盾 ' + Math.ceil(a.sh.hp) + (e ? '　敵の耐久 ' + hpText(e) : ''); }, pick: () => {} },   // 原作レイノス2 に箱は無い
   l: { game: 'l', shield: null, iA: m => LWPN.turn[1] / (LWPN.turn[m.wv.slots[m.wv.cur]] || LWPN.turn[1]),   // 弾を防ぐ盾は無い（原作の SHIELD は耐久力の品。レイノス 解析 02）
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, id = a.slots[a.use], K = LWPN.k[id], F = 1 / 60, LP = 60 * LY_PX, pw = LWPN.pw[id]; a.cd -= dt; if (LWPN.rel[id]) { a.rel -= dt; if (a.n[a.use] <= 0 && a.rel < HALF_F) a.n[a.use] = LWPN.n[id]; }   // 込め直しの数えは、込め直せる銃を持っている間だけ進む
     if (inp.fire && a.n[a.use] > 0 && a.cd < HALF_F && shotRoom(w, true)) {   /* BURST も撃つ */ a.cd = LWPN.cd[id] * F;
@@ -2285,7 +2290,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   onBody, inSea, splash, isThru, clashMe, footAt, e7d3, packPush, packHelp,
   PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
-  SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText,
+  SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText, aimedAt,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
   itemOn, thruScreen, nextArm, armList, a256, walled, landF, jumpBeat, suitPilot,

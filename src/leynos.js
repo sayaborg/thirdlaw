@@ -223,17 +223,17 @@ const LS = (function () {
   const PL = { CB1A: 'turA', CB44: 'turB', CB56: 'turB', CB9E: 'turD', CBAA: 'turD', CC92: 'fence', CC46: 'turR', CBFC: 'turC', CD5E: 'mine', CD24: 'target', CD98: 'frag', CD9E: 'frag', CDA2: 'frag', CDDA: 'beam', CDEE: 'beam2', A616: 'pop', AB5E: 'barrier', AB9E: 'final', C49E: 'rival2', '1F0B6': 'boss6c', '1F028': 'dark' };
   // 建物の砲台（検証 440.1・440.2。プ＋実）：置く処理ごとに、砲の表の行 g（撃てる向きの並びは、付く面で決まる）・拍子を物の数えで見るか own・動く間 every・向きごとの絵 pic と始めの向き d（番人の砲と同じ形。leynos1.js の tguns。絵は撃てる向きにだけ替わる）
   //  向きは 0 下から右回り（16 方位なら 4 右・8 上・12 左）。CB1A・CB9E・CBAA は上の半分（真横を含む）、CB44・CC46 は左の半分（真上・真下を含む）、CB56 は右の半分（真上・真下を含まない）
-  const TUR = { CB1A: { g: [0, 0, 0x5F, 0, 4, 0x1FF0, 0, 16], own: 1, every: 8, pic: 'lturA', d: 12 }, CB44: { g: [0, 0, 0x1F, 0, 2.5, 0xFF01, 0, 16], own: 1, every: 8, pic: 'lturB', d: 12 }, CB56: { g: [0, 0, 0x1F, 0, 2.5, 0x00FE, 0, 16], own: 1, every: 8, pic: 'lturB', d: 4, pts: 8 /* ほかの向きの組は 12（$CB62） */ },
+  const TUR = { CB1A: { g: [0, 0, 0x5F, 0, 4, 0x1FF0, 0, 16], own: 1, every: 8, pic: 'lturA', d: 12 }, CB44: { g: [0, 0, 0x1F, 0, 2.5, 0xFF01, 0, 16], own: 1, every: 8, pic: 'lturB', d: 12 }, CB56: { g: [0, 0, 0x1F, 0, 2.5, 0x00FE, 0, 16], own: 1, every: 8, pic: 'lturB', d: 4 },
     CB9E: { g: [0, 0, 0x2F, 0, 2.5, 0x7C], pic: 'lturD', d: 6 }, CBAA: { g: [0, 0, 0x2F, 0, 4, 0x7C], pic: 'lturD', d: 6 }, CBFC: { g: K.GT.top }, CC46: { g: [0, 0, 0x17, 0, 2.5, 0xFF01, 0, 16], spin: 1, pic: 'lturR', d: 12 } };
   const PLA = { fence: 'lyu_fence', turA: 'lyu_turA', turB: 'lyu_turB', turR: 'lyu_turR', turC: 'lyu_turC', turD: 'lyu_turD', target: 'lyu_target', mine: 'lyu_mine', pop: 'lyu_popBase' };   // 絵（切れた物だけ。ほかは色の四角）。$64C6 の砲台（4b・6b）は別の絵
   // 耐久力（原作の値 ＋1）：的 0、光の砲 7（8a の $69DA も 8b の $69C6 と同じ。8a の $69DA は味方：原作は自機側の枠に入り、光は敵にだけ当たる。検証 313.2）、出てくる砲 12（解析 35）
   const PLP = { barrier: 'lbarrier', final: 'lfinal' };   // コマのある絵（romtools/leynos_shots.py）。コマは物の欄 fr
-  const PLV = { turA: ['tur', 2, '#c8a040'], turB: ['tur', 2, '#c88a40'], turD: ['turD', 2, '#c88a40'], turR: ['tur', 2, '#c86a40'], turC: ['turC', 8, '#a06a3a'], fence: ['fence', 19, '#e04040'], mine: ['mine', 2, '#b0b0b0'], target: ['target', 17, '#40c0c0'], frag: ['frag', 20, '#909090'], beam: [7, 22, '#8040c0'], beam2: ['beam2', 22, '#a050d0'], pop: ['pop', 13, '#c0c060'], barrier: ['barrier', 30, '#40a0e0', 1], final: ['final', 31, '#e0e0e0', 1] };   // [耐久力, 箱の番号, 色, 敵の枠を使うか（1 なら数える。検証 341.2）]。検証 339.2：的 17・栓 20・4b の砲 8・出てくる砲 13。final は障壁が壊れると 31（$3EB0。プ）
+  const PLV = { turA: ['tur', 2, '#c8a040'], turB: ['tur', 2, '#c88a40'], turD: ['turD', 2, '#c88a40'], turR: ['turR', 2, '#c86a40'], turC: ['turC', 8, '#a06a3a'], fence: ['fence', 19, '#e04040'], mine: ['mine', 2, '#b0b0b0'], target: ['target', 17, '#40c0c0'], frag: ['frag', 20, '#909090'], beam: [7, 22, '#8040c0'], beam2: ['beam2', 22, '#a050d0'], pop: ['pop', 13, '#c0c060'], barrier: ['barrier', 30, '#40a0e0', 1], final: ['final', 31, '#e0e0e0', 1] };   // [耐久力, 箱の番号, 色, 敵の枠を使うか（1 なら数える。検証 341.2）]。検証 339.2：的 17・栓 20・4b の砲 8・出てくる砲 13。final は障壁が壊れると 31（$3EB0。プ）
   function placeAll(w, s) { for (const q of s.d.placed || []) { const k = PL[q[2]]; if (!k) continue;
       if (k === 'boss6c' || k === 'rival2' || k === 'dark') { s.mark = s.mark || {}; s.mark[k] = [q[0], q[1]]; continue; }
       const v = PLV[k], x = s.X(q[0]), y = s.Y(q[1]), e = { type: 'lyp_' + k, kind: k, move: placedStep, fragL: q[2] === 'CD98' ? 1 : 0, ls: 1, ly: 1, ext: true, keep: 1, fix: v[3] ? 0 : 1, inWall: 1, x, y, ...(v[0] === null ? { hp: 1 } : hpL(w, v[0])), ...bx(v[1]), t: 0, col: v[2], hard: v[0] === null ? 1 : 0, ang: Math.PI, dir: 8 };   // v：[耐久力（原作の値。null は壊れない）, 箱の半分の大きさ, 色, 箱の番号（表 $BDA4。あればこちら）]
       e.hp0 = e.hp; if (k === 'frag') e.fell = ['lyd', 'ly3']; if (k === 'mine') e.rammed = 'ly3';   // 検証 519.1（$68DC・$68A8。プ＋実）
-      const T = TUR[q[2]]; if (T) { e.tur = T; if (T.pts) e.pts = T.pts; e.tguns = [{ stg: 0, ...T }]; }
+      const T = TUR[q[2]]; if (T) { e.tur = T; e.tguns = [{ stg: 0, ...T }]; }
       if (k === 'frag' && s.name === '7a') e.hide = 1;   // 7a の栓は地図の絵に描かれている（白い柱。解析 22）。物の絵は描かない（原作も、置く処理 $CDB6 が絵の番号を 0 にする。プ）
       if (k === 'beam' || k === 'beam2') e.hide = 1;   // 光の砲は艦の絵の一部で、地図に描かれている（置く処理 $CDDA・$CDEE は絵の番号を 0 にする。プ。試作 415）
       if (k === 'beam') e.ally = 1; if (k === 'final') Object.assign(e, { thru: () => !s.barrier, stands: DYING.len });   /* 倒れても DYING の間、絵が残る（$3F68。検証 581.1）。 障壁が壊れるまで箱が空（番号 $0B → $1F。$3EB0。検証 569.1。プ） */ e.art = PLA[k] || e.type; e.pic = PLP[k]; if (T && T.pic) { e.pic = T.pic; e.fr = T.d; }
@@ -380,7 +380,7 @@ const LS = (function () {
     tick(s, w) { const e = s.boss, m = w.m; if (!e) return; s.anim = { '7b_11': !e.dead && (s.f & 2) ? 1 : 0 };   // 噴射の炎の絵（表 $88E の 11 番。全体の時計の 2 の位が立っている間。解析 34）
       if (!e.dead) { const at = q => [e.x + q[0] * PX, e.y - q[1] * PX], f = s.f;   // 艦の処理 $6A18（解析 24）。ずれは艦の中心から（横、縦は下が＋）
         if ((f & 0x2F) === 0) for (const q of [[-4, -16], [92, -8], [-88, 20], [12, 60]]) { const [x, y] = at(q); if (m.x >= x && Math.abs(m.y - y) < 16 * PX) ray(w, x, y, 1, 0); }   // 光の砲 4 つ（$69F2 → $A83E）：自機が右にいて高さの差が 16 px 未満なら、右へ光（ray）
-        if ((f & 0x7F) === 0) drift(w, s, { x: e.x, y: e.y - 64 * PX, dir: 0, out: DRIFT.turret.out, stay: 1, pts: 4 });   // 浮く砲台を 1 つ出す（$C8F8）
+        if ((f & 0x7F) === 0) drift(w, s, { x: e.x, y: e.y - 64 * PX, dir: 0, out: DRIFT.turret.out, stay: 1 });   // 浮く砲台を 1 つ出す（$C8F8）
         if ((f & 0x2F) === 0) { const [x, y] = at([-100, -56]); aim16(w, x, y, 2.5, edmg(s), m.x, m.y); } if ((f & 0x2F) === 0x0F) { const [x, y] = at([156, 12]); aim16(w, x, y, 2.5, edmg(s), m.x, m.y); } if ((f & 0x1F) === 0) { const [x, y] = at([12, 60]); aim16(w, x, y, 2.5, edmg(s), m.x, m.y); }   // ねらう弾 3 か所（$6B9C）
         if (s.f % 4 === 1 && inBox(m, e.x, e.y, 24)) {   // $6B06。奇数の f
           A.pushMe(w, m.x, m.y, -0.28 * VPF * A.bareM(m), 0); A.hurt(w, 1); m.ev.push(['spark', m.x + 2, m.y]); } }   // 噴射（本物の力：無重力なので、押された速さはそのまま残る）

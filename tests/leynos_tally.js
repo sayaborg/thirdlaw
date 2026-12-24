@@ -11,5 +11,8 @@ const go = id => { const w = play(id, { enter: false }); w.ghost = 1; return w; 
 { const w = go('l:4c'); w.carry.score.l = 0; for (let i = 0; i < 600; i++) frame(w, {}); const X = w.st.extra, n = X[2](w.st, w); say(n === 89 && T(w).score === w.carry.score.l + 89 * 600, '4c（10 秒後）：' + row(w)); }
 { const w = go('l:7a'), n0 = w.carry.count, es = w.enemies.filter(e => e.kind === 'target').slice(0, 3); for (const e of es) { w.m.x = e.x - 3; w.m.y = e.y; e.hp = 0; S.felled(w, e); for (let i = 0; i < 3; i++) frame(w, {}); }
   const p = w.carry.score.l, w2 = play('l:7b', { enter: false, keep: true }); say(n0 === 0 && w2.carry.count === 3 && p >= 7500 && T(w2).score === w2.carry.score.l + 1200, '7 面目：7a で壊した的を 7b の終わりに数える：' + row(w2)); }
+{ // 点を倒れる時に書く砲台と、点の入らない相手（検証 645）
+  const got = {}; for (const id of ['l:6c', 'l:7a', 'l:7b', 'l:8c']) { const w = go(id); for (const e of w.enemies.slice()) { const k = e.kind || (e.type === 'lyboss' && id); if (!k || got[k] !== undefined || !(e.pts >= 0)) continue; const a = w.carry.score.l; e.stg = -1; e.hp = 0; S.felled(w, e); got[k] = w.carry.score.l - a; } }
+  say(got.turB === 280 && got.turR === 1080 && got.barrier === 0, '置いてある相手の点：' + JSON.stringify(got)); }
 say(!T(go('l:2')).rows.some(r => /×/.test(r[1])) && GM.GAMES.v.tally === undefined, '2 面目に加点は無い');
 process.exitCode = bad ? 1 : 0;
