@@ -55,10 +55,10 @@ const CANNON = { j: 24000, v: 95, cd: 1.3, dmg: 40 };
 //  式の掛ける順は 0.5 × 1400 × 8 × 60 × 0.14 ÷ 18（順を変えると最後の桁が変わる）
 const DMGJ = 0.5 * MG.j * 8 * 60 * PXM / MG.dmg;
 const BASE = {};   // 基準の値：setWorld が B から今の縮尺・重力で作る。値の組 PSETS のもと（機体はこれを持たない。設計の見直し 15）
-// レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT, 跳ぶ高さ px, 跳ぶ力, ダッシュから跳ぶ高さ px, ダッシュの最高速 px／フレーム]）。ダッシュ：表の欄 [12] ÷ 256 × 1.2（POWER GAIN の初めの配分。実測と一致、解析 05・44）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
+// レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT, 跳ぶ高さ px, 跳ぶ力, ダッシュから跳ぶ高さ px, ダッシュの最高速 px／フレーム, 機体の力 ENERGY, 装甲の段 [下, 上]]）。ダッシュ：表の欄 [12] ÷ 256 × 1.2（POWER GAIN の初めの配分。実測と一致、解析 05・44）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
 //  跳ぶ高さ：原作で測った [短く押す, 押し続ける]（px。検証 328.2。ダッシュからも同じ形）。跳ぶ力：それに合う [脚の力 fJump, 短く押した時の溜めの深さ m]（tools/fit_jump.js。設計の見直し 65）
-const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, [82.1, 157.9], [19.8, 0.186], [24.1, 78.8], 6], 1: ['AS-7ES LEYNOS 2', 1.75, 700, [94.4, 183.1], [23, 0.186], [25.8, 85.3], 7.2], 2: ['ASX-099 α LEYNOS', 2.00, 700, [100.7, 195.9], [25.2, 0.218], [27.4, 93.2], 8.4], 3: ['VRS-19A GALLIVER', 2.00, 450, [71.3, 136.6], [17.3, 0.202], [22.1, 74.1], 9.6],
-  4: ['ASS-117A VALKEN', 1.25, 450, [62.7, 118.2], [14.8, 0.218], [18.9, 56.4], 4.2], 5: ['AS-633A ZYREC', 1.50, 500, [88.3, 170.8], [21.7, 0.226], [26.8, 86.3], 6.6], 6: ['AS-625 PHANTOMA', 1.25, 900, [71.4, 136.2], [17.2, 0.178], [20.9, 64.5], 4.8], 7: ['VRS-00X GARWIN', 2.00, 850, [114.4, 223.6], [28.6, 0.142], [30.2, 103], 9] };
+const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, [82.1, 157.9], [19.8, 0.186], [24.1, 78.8], 6, 500, [5, 20]], 1: ['AS-7ES LEYNOS 2', 1.75, 700, [94.4, 183.1], [23, 0.186], [25.8, 85.3], 7.2, 650, [5, 20]], 2: ['ASX-099 α LEYNOS', 2.00, 700, [100.7, 195.9], [25.2, 0.218], [27.4, 93.2], 8.4, 900, [5, 25]], 3: ['VRS-19A GALLIVER', 2.00, 450, [71.3, 136.6], [17.3, 0.202], [22.1, 74.1], 9.6, 800, [4, 23]],
+  4: ['ASS-117A VALKEN', 1.25, 450, [62.7, 118.2], [14.8, 0.218], [18.9, 56.4], 4.2, 800, [1, 25]], 5: ['AS-633A ZYREC', 1.50, 500, [88.3, 170.8], [21.7, 0.226], [26.8, 86.3], 6.6, 900, [1, 15]], 6: ['AS-625 PHANTOMA', 1.25, 900, [71.4, 136.2], [17.2, 0.178], [20.9, 64.5], 4.8, 500, [0, 23]], 7: ['VRS-00X GARWIN', 2.00, 850, [114.4, 223.6], [28.6, 0.142], [30.2, 103], 9, 990, [8, 16]] };
 // レイノスの機体の歩きの最高速（px／フレーム。原作の表は解析 08）。寸法は自機と同じ値（絵が 1 枚で関節を決められないので【仮】）で、大きさか形の違う敵は下の lyHull。加速は自機と同じ暫定値のまま。跳ぶ力は下の LY_JUMP
 //  lysuit：敵の機体（$D02A）。lysuit2：機体・別の種類（$D072。歩きは同じで、跳ぶ速さだけ違う）。lyally・lyallyd：味方 2 種（$B000、$F200）。lyally3：横から来る味方 $ADE4 の組 $B082
 const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.6953, lywalk: 0.8125, lywalk2: 1.0, lylob: 0.8125, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375, lysuit2: 0.8125, lyaim: 0.8125, lyhop: 0.8125 };
@@ -523,6 +523,8 @@ const newCarry = () => ({ v: null, l: null, hp: 1, score: 0, won: {}, flag: {}, 
 //  形は同じとして、慣性も k 倍。姿勢の戻しなどの制御の強さは変えない（出せる力の上限の中で働く）。何度呼んでも、いつも値の組から数えた k 倍（m.load）になる
 const FORCES = ['fLeg1', 'fLeg2', 'fJump', 'thrust', 'rcs', 'aWalk', 'aDrive', 'pw', 'aBrake', 'bWalk', 'drag'];
 const bareM = m => m.P.M / (m.load || 1);   // 積んだ装甲を除いた重さ：外から受ける力を「自機の重さの何倍」で書いた所が使う（重くなっても、受ける力は同じ）
+// 機体の値の組に数を掛ける（t：欄の名前 → 倍）。何度呼んでも、いつも元の値から数えた倍になる
+function tuneTo(m, t = {}) { const was = m.tuned || {}; for (const k in { ...was, ...t }) m.P[k] *= (t[k] || 1) / (was[k] || 1); m.tuned = t; }
 function setLoad(m, k) { const r = k / (m.load || 1), P = m.P; m.load = k; P.M *= r; P.I *= r; for (const f of FORCES) P[f] /= r; }
 function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 1 つ）。機体は組の複製を持つ（自機の値を画面や試験が書きかえても組は変わらない）。無ければ基準の機体ヴァルケン
   const mp = cloneP(ps), w = {
@@ -1186,9 +1188,8 @@ function laserW(a, held, want, W) { if (!held) { a.laR = a.laN = 0; a.laOut = fa
   if (a.laOut) { if (--a.laR <= 0) { a.laN = 0; a.laOut = false; } return; }
   if (!a.laR && !want) return; a.laOut = !want && a.laN >= VWPN.laMin; a.laR = W[Math.min(a.laN++, W.length - 1)]; }
 // レイノス2 のレーザー（検証 296.4・297.1。プ＋実）：押して chg f 溜めると線が出て、出ている間 1 f に use ずつ力が減り、0 で切れる（押し続けても戻らない。実：1920 を 146 f で使い切り、離すまで 0 のまま）。
-//  離している間は 1 f に fill ずつ戻り、その f ごとに機体の力 a.pow（画面の計器。満タン L2POW）を pow 使う。機体の力が 0 だと戻らない。線は突き抜け、地形か画面の端（w.view。場面が入れる）で止まる。
+//  離している間は 1 f に fill ずつ戻り、その f ごとに機体の力 a.pow（画面の計器。満タンは機体ごと：fit.pow）を pow 使う。機体の力が 0 だと戻らない。線は突き抜け、地形か画面の端（w.view。場面が入れる）で止まる。
 //  傷は毎 f 入れようとし、敵の側が 17 f 受けない（l2harm）。その決まりの無い面でも同じ間になるよう、同じ相手には LA_GAP f に 1 回とする
-const L2POW = 650;
 const LA_GAP = 17;
 // 音を鳴らす出来事 ['se', 番号]：番号は作品ごとの原作の番号（武器の表の欄 se など）。空なら鳴らない。画面が「作品＋番号」の音を鳴らす。
 //  鳴り続ける音（レーザー）は出来事でなく状態：一式の欄 hum が、今鳴っている音の番号を返す（検証 401.6 の案）
@@ -1256,11 +1257,54 @@ function l2Case(w, m, fr) { const C = L2CASE, c = Math.cos(m.aim), s_ = Math.sin
 //  kind：盾の [装甲の表の行, 耐久]。傷は体と同じ式（armDmg）で、防ぐのが得意な弾の種類が盾ごとに違う。尽きると下りて、もう構えられない（自然には戻らない）。持つのは SHIELD（任務 1 の装備）。ほかの 2 つは装備の画面ができるまで l2Arms の引数だけ
 //  se：壊れた時の音（原作は 91。大爆発 08 と同じ音で、優先の順だけ違う。プ＋実：romtools/scratch/verify/l2shieldbreak.py。試作 459）
 const L2SHIELD = { se: '08', plate: [[10, 16, 26, 32], [0, 28, 10, 36]], kind: { SHIELD: [19, 5000], SHIELD_2: [20, 5000], SHIELD_3: [21, 5000] } };
+// レイノス2 の装甲（検証 625.2。プ＋実。試作 651）：kg 1 段の重さ、fits 付けられる機体（番号 0〜7）、p 弾の種類 A・B・C ごとの守り（段 0〜25）。行は tools/make_l2plates.py が作る（手で書きかえない）
+const L2PLATES = {
+  'LTM ASSAULT ARMOR': { kg: 103, fits: '11101110', p: [[0, 8, 20, 28, 33, 37, 41, 44, 47, 50, 53, 55, 57, 59, 61, 63, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74], [0, 3, 7, 10, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], [0, 20, 24, 27, 30, 32, 34, 36, 38, 39, 41, 43, 44, 45, 46, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58]] },
+  'XRM ASSAULT ARMOR': { kg: 120, fits: '11101010', p: [[0, 3, 21, 34, 43, 50, 55, 59, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 96], [0, 30, 31, 32, 32, 33, 34, 35, 35, 36, 37, 38, 38, 39, 40, 41, 41, 42, 43, 44, 45, 47, 50, 54, 61, 71], [0, 45, 53, 58, 62, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86]] },
+  'SOLID-L': { kg: 158, fits: '01110111', p: [[0, 25, 29, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55], [0, 1, 16, 26, 33, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71, 73, 75, 77], [0, 2, 7, 12, 15, 17, 18, 19, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 28, 29, 32, 38]] },
+  'HYBRYX PRO 800': { kg: 164, fits: '11110001', p: [[0, 10, 11, 12, 14, 15, 17, 19, 21, 24, 26, 29, 32, 35, 39, 42, 46, 50, 54, 59, 63, 68, 73, 78, 84, 89], [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26], [0, 20, 21, 23, 26, 30, 36, 44, 54, 69, 77, 82, 85, 87, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100]] },
+  'SOLID-MAX ES COAT': { kg: 185, fits: '01110111', p: [[0, 40, 44, 47, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70], [0, 10, 30, 45, 57, 64, 69, 73, 76, 78, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95], [0, 5, 10, 15, 18, 20, 21, 22, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 30, 31, 32, 35, 41]] },
+  'FORCE-1': { kg: 201, fits: '10001100', p: [[0, 4, 20, 35, 43, 48, 51, 54, 56, 58, 59, 39, 44, 49, 54, 59, 64, 69, 74, 59, 65, 71, 77, 83, 89, 95], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 20, 35, 75, 90, 95, 97, 98, 99, 100], [0, 3, 4, 5, 7, 9, 11, 13, 15, 20, 30, 70, 78, 82, 84, 85, 86, 86, 85, 80, 76, 73, 71, 70, 69, 68]] },
+  'BRONTIC 3758': { kg: 223, fits: '00110011', p: [[0, 43, 55, 63, 69, 73, 76, 78, 80, 82, 83, 84, 85, 86, 86, 87, 87, 88, 88, 89, 89, 90, 90, 91, 91, 92], [0, 30, 31, 31, 32, 32, 33, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 50, 53, 57, 65], [0, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 40, 45, 52, 62, 68, 72, 75, 76]] },
+  'HVM ASSAULT ARMOR': { kg: 244, fits: '11101110', p: [[0, 35, 42, 48, 53, 57, 61, 64, 67, 70, 73, 75, 77, 79, 81, 83, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94], [0, 17, 21, 24, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], [0, 30, 34, 37, 40, 42, 44, 46, 48, 49, 51, 53, 54, 55, 56, 58, 59, 60, 61, 62, 62, 63, 63, 64, 64, 65]] },
+  'HYPER BRONTIC 9000': { kg: 250, fits: '00110001', p: [[0, 45, 57, 65, 71, 75, 78, 80, 82, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100], [0, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 83, 85, 88, 92, 100], [0, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 52, 59, 67, 76, 96, 100]] },
+  'DYNANIUM HG': { kg: 340, fits: '01101111', p: [[0, 75, 76, 76, 77, 77, 78, 78, 79, 79, 80, 80, 81, 82, 83, 84, 85, 86, 88, 89, 91, 92, 94, 96, 98, 100], [0, 1, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27, 30, 33, 40, 55, 62, 66, 70, 74, 78, 82, 86, 90, 94, 98], [0, 20, 22, 23, 25, 26, 28, 29, 31, 32, 34, 35, 37, 38, 40, 41, 43, 44, 47, 53, 63, 69, 72, 73, 74, 75]] },
+};
+// レイノス2 の装置（4 つまで。検証 625.2。プ、名前と重さは実。試作 651）：kg 重さ、hp・pow・lv 耐久・力・装甲の段の上の限りに足す数（付けた数だけ足す）、cool・dash・load 噴射の冷やし・ダッシュ・込め直しの段（いちばん大きい 1 つだけ効く）。行は tools/make_l2plates.py が作る
+const L2DEVS = {
+  'HIT CAPACITY +50': { kg: 200, hp: 50 },
+  'HIT CAPACITY +100': { kg: 250, hp: 100 },
+  'HIT CAPACITY +200': { kg: 400, hp: 200 },
+  'E-PACK +50': { kg: 200, pow: 50 },
+  'E-PACK +100': { kg: 300, pow: 100 },
+  'E-PACK +200': { kg: 500, pow: 200 },
+  'ARMOR LEVEL EX +2': { kg: 400, lv: 2 },
+  'ARMOR LEVEL EX +5': { kg: 800, lv: 5 },
+  'HYPER BOOSTER 1': { kg: 400, cool: 1 },
+  'HYPER BOOSTER 2': { kg: 600, cool: 2 },
+  'POWERED DASH 1': { kg: 400, dash: 1 },
+  'POWERED DASH 2': { kg: 600, dash: 2 },
+  'POWERED DASH 3': { kg: 800, dash: 3 },
+  'HI SPEED RELOADER 1': { kg: 100, load: 1 },
+  'HI SPEED RELOADER 2': { kg: 150, load: 2 },
+  'HI SPEED RELOADER 3': { kg: 200, load: 3 },
+};
+const L2DEVK = { cool: [100, 80, 60], dash: [0, 5, 10, 20], load: [4, 3, 2, 1], base: 120, top: 999, lvTop: 25 };   // 段 → 熱の増え方 %、ダッシュの百分率に足す数（始めの配分の百分率は base）、込め直しの数えの 1/4 の数。top：耐久と力の上の限り
+// 機体 n に［装甲, 段, 装置…］を付けた時の値。守り p は傷の式の行 [1000 − 6p, 400p]（armDmg）になる。付かない装甲なら、付く物の始めの 1 つ。段は機体の範囲に収める
+//  重さ：原作の単位 1 を 1 kg とし、始めの装甲（LTM 20 段）との差と装置の重さを、機体の重さに足す【案】。原作は、積める重さの上限があるだけで、動きは重さで変わらない。ここでは重さがそのまま効くので、上限は置かない
+//  tune：機体の値の組に掛ける数（tuneTo）
+const PLATE0 = ['LTM ASSAULT ARMOR', 20];
+function l2Fit(n = 1, [nm, lv, ...dev] = PLATE0) { const Q = L2BODY[n], K = L2DEVK, D = dev.map(q => L2DEVS[q]).filter(Boolean), sum = k => D.reduce((a, q) => a + (q[k] || 0), 0), most = k => Math.max(0, ...D.map(q => q[k] || 0));
+  const on = ([a, l], up) => { const ok = q => L2PLATES[q].fits[n] === '1'; return [ok(a) ? a : Object.keys(L2PLATES).find(ok), clamp(l, Q[8][0], Math.min(K.lvTop, Q[8][1] + up))]; }, kg = ([a, l]) => L2PLATES[a].kg * l, q = on([nm, lv], sum('lv')), p = L2PLATES[q[0]].p.map(r => r[q[1]]), more = k => Math.min(K.top, k);
+  const dash = 1 + K.dash[most('dash')] / K.base;
+  return { hp: more(Q[2] + sum('hp')) / Q[2], heal: 1, nm: q[0], lv: q[1], p, arm: p.map(v => [1000 - 6 * v, 400 * v]), load: 1 + (kg(q) - kg(on(PLATE0, 0)) + sum('kg')) / B.M, pow: more(Q[7] + sum('pow')), quick: K.load[most('load')], tune: { vDash: dash, aDrive: dash, fuelT: 100 / K.cool[most('cool')] } }; }
+// 武器 q の込め直しの時間（f）：撃つ間 cd ＋ 数え ＋ 1。装置 HI SPEED RELOADER は、数えを 4 で割って quick 倍にする
+const l2Rel = (a, q) => a.fit.quick < 4 && q.rel ? q.cd + 1 + (q.rel - q.cd - 1 >> 2) * a.fit.quick : q.rel;
 //  手に持つ武器と持たない武器（行の欄 sub。検証 625.1。実）：手に持つ武器どうしは持ちかえ（cur・use）、撃つ入力 fire で撃つ。持たない武器（誘導弾・S-COBRA）は、手の武器を撃ちながらでも盾を構えていても、
 //   入力 subs（押している枠の番号の並び）で撃つ。手に持つ武器が 1 つも無ければ、始めの枠を選んだままにする（fire で撃つ）
 //   原作は、ほかの枠の武器を持ちかえるのも同じボタン（枠ごとに 1 つ）。2 つを同じ f に押すと両方出ない決まりは、読み取りの都合と見て入れない【案】
 const subSlots = a => a && a.kit === 'l2' ? a.slots.map((_, i) => i).filter(i => i !== a.use && L2WPN[a.slots[i]].sub) : [];
-function l2Arms(slots, sh = 'SHIELD') { slots = slots || ['MG-120', 'MSL.45-A', 'SG-V20']; const ws = {}, i0 = Math.max(0, slots.findIndex(nm => !L2WPN[nm].sub)); for (const nm of slots) ws[nm] = Object.assign({ cd: 0, mag: L2WPN[nm].mag, res: L2WPN[nm].res, rel: 0 }, L2WPN[nm].fill ? { t: 0, on: false, hit: new Map() } : {}); return { kit: 'l2', slots, sh: { nm: sh, ar: L2SHIELD.kind[sh][0], hp: L2SHIELD.kind[sh][1] }, cur: i0, use: i0, ws, pf: [], pow: L2POW }; }   // 間・弾倉・込め直しは武器ごと（ws）
+function l2Arms(slots, sh = 'SHIELD', fit = l2Fit()) { slots = slots || ['MG-120', 'MSL.45-A', 'SG-V20']; const ws = {}, i0 = Math.max(0, slots.findIndex(nm => !L2WPN[nm].sub)); for (const nm of slots) ws[nm] = Object.assign({ cd: 0, mag: L2WPN[nm].mag, res: L2WPN[nm].res, rel: 0 }, L2WPN[nm].fill ? { t: 0, on: false, hit: new Map() } : {}); return { kit: 'l2', slots, sh: { nm: sh, ar: L2SHIELD.kind[sh][0], hp: L2SHIELD.kind[sh][1] }, cur: i0, use: i0, ws, pf: [], fit, pow: fit.pow }; }   // 間・弾倉・込め直しは武器ごと（ws）
 // held：持ち越す分（今の武器・レベル・残り P）。無ければゲームの始め
 function valkenArms(held) { const h = held || { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }; return { kit: 'v', cur: h.cur, use: h.cur, lv: h.lv.slice(), p: h.p.slice(), mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laN: 0, laR: 0, laOut: false, laOn: false, laIn: new WeakMap(), ms: VWPN.msN, msK: 0, pu: Infinity, np: VWPN.npE, npN: 0, c: null, pf: false }; }
 function armsNext(a, dir) { for (let i = 1; i <= 5; i++) { const k = (a.cur + i * (dir || 1) + 10) % 5; if (a.lv[k]) { a.cur = k; return k; } } return a.cur; }
@@ -1315,14 +1359,14 @@ const KITS = {
     let go = trig && room && (!q.pow || A_.pow > 0) && a.mag > 0 && a.cd < HALF_F && a.rel < HALF_F; if (go) { a.cd = q.cd * F; if (q.lead) a.lead = q.lead * F + dt; }
     go = leadOut(a, q, dt, go) && room;
     if (go) { A_.pow = Math.max(0, A_.pow - (q.pow || 0)); l2Volley(w, m, fr, q); if (q.shell) l2Case(w, m, fr); m.ev.push('mg'); a.shotF = clockOf(w); if (!q.seGap) seOut(m, q.se); a.mag = Math.max(0, a.mag - (q.k === 'ms' ? q.n : 1));   // 誘導弾は出た数だけ減る（検証 296.2）
-      if (a.mag <= 0 && a.res > 0) { a.res--; a.mag = q.mag; a.rel = q.rel * F; if (q.rel) m.ev.push('reload'); } }
+      if (a.mag <= 0 && a.res > 0) { a.res--; a.mag = q.mag; a.rel = l2Rel(A_, q) * F; if (q.rel) m.ev.push('reload'); } }
     // seGap：連射の間、弾とは別の拍子で鳴る撃つ音の間 f（検証 415.3。実）。無ければ 1 発ごと（上）
     if (q.seGap && a.shotF != null) { const c = clockOf(w); if (c - a.shotF <= q.cd + 1 && c - (a.seF ?? -q.seGap) >= q.seGap) { a.seF = c; seOut(m, q.se); } } },   // 1 回撃つと弾倉が 1 減る（弾が何個出ても。実）。予備の弾倉が尽きたら撃てない（原作どおり）
     zoom: a => L2WPN[a.slots[a.cur]].z,   // 選んでいる武器の画面の倍率（l2scene.js の L2CAM。検証 296.1）。欄 out：倍率のある武器を撃つか、持ちかえたら立つ（それまでは、どの武器も選んでいない。検証 552）
     glow: (a, now) => { const nm = a.slots[a.use], t = a.ws[nm].shotF; return L2WPN[nm].lit && t != null ? [L2WPN[nm].lit, now - t] : null; },   // 銃口の光：[絵の名前, 撃ってからの f]。絵のコマが尽きたら描かない。銃に付いて動き、次を撃つと始めのコマに戻る（$060D1880。プ＋実。試作 538）
     held: a => L2WPN[a.slots[a.cur]].gun,   // 手に持つ武器の絵（原作の種類の番号。無い武器は、手に何も持たない。試作 523）
-    first: a => { a.cur = Math.max(0, a.slots.findIndex(nm => !L2WPN[nm].sub)); }, next: a => { a.out = true; return slotNext(a, nm => !L2WPN[nm].sub && (a.ws[nm].mag > 0 || a.ws[nm].res > 0 || L2WPN[nm].fill) && !(a.ws[nm].rest > 0)) /* 弾も予備も無い武器は飛ばす（$0602DBCE。検証 375.2。プ） */; }, name: a => a.slots[a.cur], take: a => { const nm = a.slots[a.use], q = a.ws[nm]; if (q.rel > 0) q.rel = L2WPN[nm].rel / 60; q.lead = 0; }, off: a => L2WPN[a.slots[a.use]].k === 'la' ? 'hold' : 'keep', lit: a => a.ws[a.slots[a.use]].on, hum: a => { const nm = a.slots[a.use]; return L2WPN[nm].k === 'la' && a.ws[nm].on ? L2WPN[nm].se : ''; }, flat: a => L2WPN[a.slots[a.use]].flat,
-    hud: (m, a) => { const left = i => { const nm = a.slots[i], q = L2WPN[nm]; return q.k === 'op' && !m.P.cobra ? ' この機体では使えない' : ammoHud(q, a.ws[nm]); }; return slotHud(KITS.l2, a) + left(a.cur) + subSlots(a).map(i => '　副 ' + a.slots[i] + left(i)).join('') + ' 力 ' + Math.ceil(a.pow) + '/' + L2POW + ' 盾 ' + Math.ceil(a.sh.hp); }, pick: () => {} },   // 原作レイノス2 に箱は無い
+    first: a => { a.cur = Math.max(0, a.slots.findIndex(nm => !L2WPN[nm].sub)); }, next: a => { a.out = true; return slotNext(a, nm => !L2WPN[nm].sub && (a.ws[nm].mag > 0 || a.ws[nm].res > 0 || L2WPN[nm].fill) && !(a.ws[nm].rest > 0)) /* 弾も予備も無い武器は飛ばす（$0602DBCE。検証 375.2。プ） */; }, name: a => a.slots[a.cur], take: a => { const nm = a.slots[a.use], q = a.ws[nm]; if (q.rel > 0) q.rel = l2Rel(a, L2WPN[nm]) / 60; q.lead = 0; }, off: a => L2WPN[a.slots[a.use]].k === 'la' ? 'hold' : 'keep', lit: a => a.ws[a.slots[a.use]].on, hum: a => { const nm = a.slots[a.use]; return L2WPN[nm].k === 'la' && a.ws[nm].on ? L2WPN[nm].se : ''; }, flat: a => L2WPN[a.slots[a.use]].flat,
+    hud: (m, a) => { const left = i => { const nm = a.slots[i], q = L2WPN[nm]; return q.k === 'op' && !m.P.cobra ? ' この機体では使えない' : ammoHud(q, a.ws[nm]); }; return slotHud(KITS.l2, a) + left(a.cur) + subSlots(a).map(i => '　副 ' + a.slots[i] + left(i)).join('') + ' 力 ' + Math.ceil(a.pow) + '/' + a.fit.pow + ' 盾 ' + Math.ceil(a.sh.hp); }, pick: () => {} },   // 原作レイノス2 に箱は無い
   l: { game: 'l', shield: null, iA: m => LWPN.turn[1] / (LWPN.turn[m.wv.slots[m.wv.cur]] || LWPN.turn[1]),   // 弾を防ぐ盾は無い（原作の SHIELD は耐久力の品。レイノス 解析 02）
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, id = a.slots[a.use], K = LWPN.k[id], F = 1 / 60, LP = 60 * LY_PX, pw = LWPN.pw[id]; a.cd -= dt; if (LWPN.rel[id]) { a.rel -= dt; if (a.n[id] <= 0 && a.rel < HALF_F) a.n[id] = LWPN.n[id]; }   // 込め直しの数えは、込め直せる銃を持っている間だけ進む
     if (inp.fire && a.n[id] > 0 && a.cd < HALF_F && shotRoom(w, true)) {   /* BURST も撃つ */ a.cd = LWPN.cd[id] * F;
@@ -2189,7 +2233,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
-  shotGone, awayGone, mapRects, regen, hurting, L2POW, bodyAt, wayTo,
+  shotGone, awayGone, mapRects, regen, hurting, L2PLATES, L2DEVS, l2Fit, tuneTo, bodyAt, wayTo,
   chaseWay, haltX, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
