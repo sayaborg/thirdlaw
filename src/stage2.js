@@ -32,7 +32,7 @@ const S2 = (function () {
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);   // id：原作の会話の番地
   // 原作の会話の表（解析 47）：場面 SC の表で、比べる値（get が返す {clock, camX, camY}）が次の組に届くと、原作の文（VKTEXT）を頁ごとに出す（頁の時間は会話の係 src/talk.js）。原作の文がある版だけ
   //  ステージの始めの説明（題と説明。表 $81:C1E2。解析 48）と、場面 SC の会話の表（比べる値 v は {clock, camX, camY}）
-  const dlgTick = (s, SC, v) => { T.brief(s, 'v', ['8419', '8428']); T.lists(s, 'v', T.listsOf('v', SC), v); };
+  const dlgTick = (s, SC, v) => { T.lists(s, 'v', T.listsOf('v', SC), v); };
 
   // 画面の座標（px）と世界の座標（m）
   const sx = (s, x) => s.mx(x) - s.camL, sy = (s, y) => s.my(y) - s.camT;
