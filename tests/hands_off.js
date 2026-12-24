@@ -14,5 +14,5 @@ for (const n of ['v:9', 'v:16']) for (const [name, mx, at] of [['なし', 0, 128
 // 面の始まりの、操作が効かない間（場面 14・15 は 13 f）
 for (const n of ['v:14', 'v:15']) { const w = play(n); let f = 0, shot = 0; for (; f < 60 && w.enter; f++) { w.enemies = []; frame(w, { fire: true, jump: true, aimX: w.m.x + 30, aimY: w.m.y }); if (w.enter && w.shots.some(b => b.own)) shot = 1; } say(Math.abs(f - 13) <= 1 && !shot, `${n}：${f} f で操作が効きはじめる（原作 13）`); }
 // レイノス2 任務 7：最後の敵が尽きて 240 f で操縦が切れ、止まる
-{ const w = play('l2:7', { enter: false }), s = w.st, m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.qz.hp = 0; s.qzDie = 1; let f = 0; for (; f < 900 && !s.hold; f++) frame(w, { mx: 1 }); const v0 = m.vx; for (let i = 0; i < 400; i++) frame(w, { mx: 1 }); say(f > 240 && f < 420 && Math.abs(m.vx) < 0.5 && v0 > 1, `l2:7：${f} f で操縦が切れ、右を押したままでも速さ ${v0.toFixed(1)} → ${m.vx.toFixed(1)} m/s`); }
+{ const w = play('l2:7', { enter: false }), s = w.st, m = w.m; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.qz.hp = 0; s.qz.die = { ...s.qz.die, len: 1 }; let f = 0; for (; f < 900 && !s.hold; f++) frame(w, { mx: 1 }); const v0 = m.vx; for (let i = 0; i < 400; i++) frame(w, { mx: 1 }); say(f > 240 && f < 420 && Math.abs(m.vx) < 0.5 && v0 > 1, `l2:7：${f} f で操縦が切れ、右を押したままでも速さ ${v0.toFixed(1)} → ${m.vx.toFixed(1)} m/s`); }
 process.exit(bad);
