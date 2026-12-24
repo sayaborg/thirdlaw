@@ -1,0 +1,13 @@
+// 試作：武器ごとに、撃ちながら 立つ・歩く・引き返す・跳ぶ・噴射する 時の横の動きと傾き（検証 615 章）。平らな床。弾は毎 f 満たす。使い方：node armmove_proto.js v|l|l2
+//  数は原作の 1 f の px。「流れ」は 300 f で動いた px、「逆 0」は歩いてから後ろへ撃ちながら逆を押して速さが 0 になる f、「傾」は一番大きい傾き（rad）、倒＝倒れた
+const A = require('../../../src/sim.js'), { play, GM } = require('../../../tests/world.js'), g = process.argv[2], U = A.gameUnits(g), PER = Math.round(1 / 60 / GM.DT);
+const L = g === 'v' ? [0, 1, 2, 3, 4].map(i => [i, ['VULCAN', 'PUNCH', 'MISSILE', 'LASER', 'NAPALM'][i]]) : GM.gearList(GM.GAMES[g].gear, 0);
+for (const [id, nm] of L) { const init = GM.GAMES[g].gear ? GM.GAMES[g].gear.init.slice() : null, o = [];
+  const mk = () => { const w = play('t:flat', { mech: g, gear: init && { [g]: [id, ...init.slice(1).map((v, i) => v === id ? init[0] : v)] } }), m = w.m; w.ghost = true; if (g === 'v') { m.wv.lv = m.wv.lv.map(() => 3); m.wv.cur = m.wv.use = id; } const full = JSON.stringify(m.wv); let mt = 0, down = false, sh = new Set(), n = 0;
+    const st = (i, F) => { m.hp = m.hpMax; const k0 = JSON.parse(full), wv = m.wv; if (wv.mag != null && wv.mag < 3) wv.mag = k0.mag; if (wv.n) wv.n = k0.n; if (wv.ws) for (const q in wv.ws) if (wv.ws[q].mag < 2 && !wv.ws[q].rel) { wv.ws[q].mag = k0.ws[q].mag; wv.ws[q].res = k0.ws[q].res; }
+      for (let k = 0; k < PER; k++) GM.tick(w, { ...i, firePressed: !!i.fire && k === 0 && (st.t = (st.t || 0) + 1) % 8 === 1, jumpPressed: !!i.jump && !st.pj && k === 0, aimX: m.x + F * 30, aimY: m.y }); st.pj = !!i.jump; for (const s of w.shots) if (s.own && !sh.has(s)) { sh.add(s); n++; } mt = Math.max(mt, Math.abs(m.th)); down = down || !!m.down; };
+    for (let f = 0; f < 60; f++) st({}, 1); return { m, st, end: () => (down ? '倒' : '') + ' 傾' + mt.toFixed(1), n: () => n }; };
+  const run = (name, pre, inp, N, F, val) => { const q = mk(); for (let f = 0; f < pre; f++) q.st({ mx: 1 }, 1); const x = q.m.x; let z = null; for (let f = 0; f < N; f++) { q.st(typeof inp === 'function' ? inp(f) : inp, F); if (z === null && q.m.vx <= 0.02 * U.vpf) z = f; } o.push(name + ' ' + val(q, x, z) + q.end()); return q; };
+  const px = (q, x) => Math.round((q.m.x - x) / U.px); const a = run('立つ：流れ', 0, { fire: true }, 300, 1, (q, x) => px(q, x) + '（弾 ' + q.n() + '）');
+  run('歩く', 240, { mx: 1, fire: true }, 300, 1, (q, x) => (px(q, x) / 300).toFixed(2)); run('逆 0', 240, { mx: -1, fire: true }, 600, -1, (q, x, z) => z === null ? '止まらない' : z); run('跳ぶ', 240, f => ({ mx: 1, fire: true, jump: f < 4 }), 60, 1, (q, x) => px(q, x)); run('噴射', 240, { mx: 1, fire: true, jump: true }, 90, 1, (q, x) => px(q, x));
+  console.log(g, String(nm).padEnd(10), o.join(' | ')); }
