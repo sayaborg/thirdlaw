@@ -194,9 +194,9 @@
     s.act.push(e); w.enemies.push(e); return e; };
   // 撃たれる箱（原作の行 [横の左, 幅, 縦の上, 高さ] px。位置から、縦は下が＋、右を向いた形。2 つの数だけなら ±幅・±高さ。検証 339・340.3・341.4。プ、大きい車と R16 などは実も）：
   //  見える絵より小さい物（艇・門）も、大きい物もある。左を向くと横を返す（mirB。原作の当たりの処理 $06020944）
-  //  man：歩く人型・地上の部隊・R25 で同じ行（位置は足もと）。r5 の位置は地面の 17 px 上。r22c の箱は、形の表 $060A8746 の四隅（−112, −15）〜（111, 14）から（プ。試作 529）
+  //  man：歩く人型・地上の部隊・R25 で同じ行（位置は足もと）。r5 の位置は地面の 17 px 上。r22c は撃たれる箱が無い（＋76 が 0。実。弾は抜ける）。形の表 $060A8746 の四隅は（−112, −15）〜（111, 14）（プ。試作 529）
   const L2MAN = [-8, 16, -39, 38], L2BOX = { r3: [48, 24], r4: [48, 24], r5: [48, 32], gate: [[-40, 80, -112, 112], [-80, 160, -88, 48]], r6: [14, 14], r14: [-12, 24, -39, 38], r9: L2MAN, r21: L2MAN, r15: [-36, 32, -16, 32] /* 効くのは後ろ（噴射口の側）だけ。前と体は R15.parts が覆う */, r16: [[-64, 96, -24, 48], [-32, 48, -16, 64]], r18: [16, 8],
-    r11: [-160, 320, -192, 128], r19: o => o[8] === 4 ? [6, 6] : [26, 16], r7: o => [ROCK[o[8]][4], ROCK[o[8]][4]], r22a: [16, 104], r22b: [[-112, 224, 0, 32], [64, 32, -96, 96]], r22c: [112, 15] };
+    r11: [-160, 320, -192, 128], r19: o => o[8] === 4 ? [6, 6] : [26, 16], r7: o => [ROCK[o[8]][4], ROCK[o[8]][4]], r22a: [16, 104], r22b: [[-112, 224, 0, 32], [64, 32, -96, 96]], r22c: [] };
   L2BOX.r22 = L2BOX.qzBody = [[-64, 64, -80, 168], [-40, 128, -48, 48], [-120, 120, -56, 24], [-88, 128, 0, 32], [56, 24, 0, 24], [0, 64, 56, 32], [16, 48, 88, 16], [-48, 40, 72, 56]]; L2BOX.qz = [16, 16];   // 艦（任務 6 の終わり）と QZ の本体は同じ 8 つ（検証 536.1）
   const L2STAND = { r5: 17, r11: 3.5 };   // 地面に立って出る物の、位置の地面からの高さ px。戦車（検証 339）、任務 1 の最後の敵（試作 416。原作は 4 px 下が地形でなければ 1 px 下げ、3 px 下が地形なら 1 px 上げる：$060A4A96〜$060A4AC8。プ＋実）
   const standY = (s, h, x, y) => { const g = A.groundAt(A.clamp(x, s.X(0), s.X(s.W) - PX), y); return g > -1e8 ? g + L2STAND[h] * PX : null; };   // 種類 h が横 x で立つ高さ（m）。高さ y より下の地面を見る（無ければ null）。地図の外は端の地面が続くと見る【推定】
@@ -1014,8 +1014,8 @@
     hop: 1 / 128, after: 'burst', burst: GLT.r2.shoot, toAir: [0, 0, 0], landTo: null };
   HUM.d3 = { ...HUM.d1, seDash: null, pset: 'l2duel3', onHit: { ph: ['stand', 'walk', 'creep'], to: 'guard' }, guard: { in: 7, out: 23, ar: 9, se: '17' }, jump: { ...HUM.d1.jump, crouch: 14 }, land: [8, 19], pick: ['walk', 'jump', 'creep', 'dash'], v: 10 / 16, creep: 5 / 16, vmax: 44 / 16, nearPh: { se: [4, '17'], box: [56, 24], len: 26, at: 12, box2: [80, 24], hit: { rec: '06039204', up: 28, f: 10 } } };   // hit：近くの打撃（記録 14。足もとから up px 上から前へ、当たっても消えず 1 回だけ。検証 222.2）
   HUM.d4 = { ...DUEL0, pset: 'l2hum', onHit: { ph: ['stand'], to: 'jump' }, pick: ['stand', 'walk', 'walk', 'walk', 'dash', 'dash', 'jump', 'jump'], v: 22 / 16, vmax: 126 / 16, dash: { len: [127, 53], a: 1 / 16, dec: 1 / 16, stop: 8 }, walkEnd: 'step',
-    jump: HUM0.jump, toAir: [1 / 8, 1 / 8, 0], thrust: flo('r26', 240), land: [0, 0], down: { ph: 'flee', len: 3600 } };   // 構え 10 拍、着地で止まらない（land 0。実。検証 228）。down：倒された時（下の注）
-  HUM.d5 = { ...HUM.d4, pset: 'l2duel5', down: { ph: 'wreck', dec: 1 / 16, next: 258 }, dash: { ...HUM.d4.dash, a: 3 / 16 }, thrust: flo('d5', 240) };   // R32 の銃の出る所は表 $060AC898 の (12, 0) px
+    jump: HUM0.jump, toAir: [1 / 8, 1 / 8, 0], thrust: flo('r26', 240), land: [0, 0], down: { ph: 'flee', len: 3600, mark: { hard: 1 } } };   // 構え 10 拍、着地で止まらない（land 0。実。検証 228）。down：倒された時（下の注）
+  HUM.d5 = { ...HUM.d4, pset: 'l2duel5', down: { ph: 'wreck', dec: 1 / 16, next: 258, mark: { thru: 1 } } /* mark：4 人目は去る間も撃たれる箱が残り、5 人目の残骸は箱が空（検証 570。実） */, dash: { ...HUM.d4.dash, a: 3 / 16 }, thrust: flo('d5', 240) };   // R32 の銃の出る所は表 $060AC898 の (12, 0) px
   // 任務 6 の人型の機体 R21（$060A37A4。検証 82・181・232。プ＋実）：人型の味方・試合の相手と同じ組み立てで値は R26 系（HUM0）と同じ（立つ 30×(1〜4)・構え 10・着地 9／26・前を見て跳ぶ・落ちる 4・跳ぶ速さの表）。違いは次の欄。
   //  足の段をこの行にして物理の機体で動かす。銃（足と別）は上の L2H の R21
   //  pick：表 $060A3D2C（立つ・歩く・速い移動・跳ぶ・歩く・速い移動・撃つ・跳ぶ）。顔の向け方は行の look。歩く：22/16、長さは立つと同じ数え（$060A3E66）、
@@ -1260,7 +1260,7 @@
         s.cars = R13.cars.map(q => { const c = mk('l2conv', q[1], R13.box[q[2]] || R13.box._, { x: s.X(x0 + q[0]), y, ly: 1, mirB: 1, ally: 1, col: q[2] ? '#5a8a6a' : '#6a9a7a', role: q[2] || '', dp: q[3], ar: q[4], gt: 0, vart: 'l2_' + q[5], artOff: R13.art[q[5]] }); w.enemies.push(c); return c; }); say(s, '補給部隊と合流した。シャトル基地まで守れ', 5); }
       if (d.duel) s.dim = A.clamp(L2DUELW.dim * (s.foe ? A.waiting(w) ? w.enter.hold : 0 : s.foeOut && s.tk === 8 && s.round < d.duel.length ? s.f - s.tkEnd : 0), 0, 255);
       if (s.zMark && s.foe && !A.waiting(w)) l2fx(s, w, 3);   // 次の試合の画面が明るくなり終えて、機体が動けるようになった時に印を消す（演出 3。$0603827C：明るくする係 $06034214 が終わるのを待つ。プ）。画面の広さは、そこから武器の値へ   /* 今の試合の相手は s.foe */
-      if (s.foe && s.foe.hp <= 0 && s.foe.hum && s.foe.hum.down && !s.foe.down) Object.assign(s.foe, { down: 1, hp: 1, hard: 1 });   // 倒された時に段のある相手は残す（上の HUM の down）
+      if (s.foe && s.foe.hp <= 0 && s.foe.hum && s.foe.hum.down && !s.foe.down) Object.assign(s.foe, { down: 1, hp: 1, ...s.foe.hum.down.mark });   // 倒された時に段のある相手は残す（上の HUM の down）
       if (s.foe && (s.foe.hp <= 0 || s.foe.done)) { s.foeOut = s.foe.fled ? 'away' : 'down'; s.foe = null; s.round++; }   // 試合の終わり。遠くで消えた時も次へ（L2DEF[23] の試合の道）
       if (d.cut && s.foe && !s.foe.down && !s.cut3 && l2clk(s) >= d.cut[s.round][0]) { s.cut3 = 1; w.carry.flag.cut3 = 1; if (d.cut[s.round][1]) w.carry.flag.late3 = 1; }   // 任務 3：試合の時計（1＝61 拍。相手が出た時から）が限りに着いても相手が残っていれば時間切れ（上の L2DEF[23].cut。$06038974）
       if (!A.waiting(w)) for (const e of s.act) { if (e.hp <= 0) continue; const dp = (L2PEN.m[s.n] || {})[e.h || e.hk]; if (dp != null && l2far(s, e)) { e.hp = 0; e.gone = 1; e.fled = 1; l2pen(s, dp); continue; }   // 上の L2DP
