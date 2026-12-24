@@ -1,0 +1,5 @@
+// 試作：同じ面を 2 回、違う動かし方で始めて、出た敵の種類と f の並びがどれだけ同じかを見る（検証 600 章。種が面の始めに決まった値へ戻るので、くじの面は毎回同じ並びになるか）。使い方：node replaysame_proto.js [f 数 3600] [面 …]
+const { play, frame } = require('../../../tests/world.js'), N = +process.argv[2] || 3600, ids = process.argv.slice(3);
+const run = (id, pad) => { const w = play(id, { enter: false }), seen = new Set(), L = []; for (let f = 0; f < N; f++) { w.m.hp = w.m.hpMax; frame(w, pad(f)); for (const e of w.enemies) if (!seen.has(e)) { seen.add(e); L.push(f + ' ' + e.type + (e.ally ? '+' : '')); } } return L; };
+const P = [f => ({ mx: f % 200 < 120 ? 1 : 0 }), f => ({ mx: f % 200 < 121 ? 1 : 0, my: f % 170 < 15 ? 1 : 0 }), f => ({ mx: f % 300 < 60 ? -1 : 0 }), f => ({ mx: 1, fire: f % 8 < 4 })];
+for (const id of ids) { const R = P.map(p => run(id, p)); const same = (a, b) => { let n = 0; const B = new Set(b); for (const x of a) n += B.has(x); return n; }; console.log(id, '出た数', R.map(r => r.length).join(' '), '0 と同じ f・同じ種類', R.slice(1).map(r => same(R[0], r)).join(' '), '始めの 6 つ', R.map(r => r.slice(0, 6).join('・')).join(' ｜ ')); }

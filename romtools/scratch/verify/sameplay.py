@@ -44,7 +44,7 @@ else:
             talk[0] = CL[0] is not None and w(0x8076) == CL[0]; CL[0] = w(0x8076); CL.append(CL[0]) if len(CL) < 2 else 0   # 面の時計 $8076 は会話の間止まる
             C = C or [w(0x8058) - s16(w(0xB766)), 0]; C[0] += s16(w(0xB766)); C[1] += s16(w(0xB768))
             foes = sum(1 for s in range(0xB1E8, 0xB710, 0x2C) if w(s) and -8 <= s16(w(s + 0xC)) < 328 and -8 <= s16(w(s + 8)) < 232)
-            sh = sum(1 for s in range(0xAE78, 0xB030, 0x2C) if w(s)); return foes, sh, b[0xB044], s16(w(0xB766)), w(0xB030), C[0] + s16(w(0xB03C)), C[1] + s16(w(0xB038))
+            sh = sum(1 for s in range(0xACC0, 0xB030, 0x2C) if (w(s) if s >= 0xAE78 else w(s) == 0x6FE4)); return foes, sh, b[0xB044], s16(w(0xB766)), w(0xB030), C[0] + s16(w(0xB03C)), C[1] + s16(w(0xB038))
 import os, json
 if os.environ.get('SEED') and g == 'l':   # レイノスのくじの種（$805E・$8062）を替える
     for a in (0x805E, 0x8062): e.data.memory.assign(0xFF0000 + a, '>u4', int(os.environ['SEED']) * 0x9E3779B1 & 0xFFFFFFFF)
