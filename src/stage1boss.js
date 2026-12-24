@@ -106,7 +106,8 @@ const S1B = (function () {
     A.trail(w, K.row, 0, X(x), Y(y), { vx: (K.mid[0] + (c - 0.5) * K.mid[1] - x) / 16 * V, vy: -(K.y - y) / 32 * V }); }
   const footY = m => myOf(Math.min(m.feet[0].y, m.feet[1].y)), stands = m => m.feet.some(f => f.st === 'ST' || f.st === 'RL');
   function ending(w) { const s = w.st, m = w.m, q = s.end; if (w.loose.includes(q.wreck)) return;
-    const n = ++q.t; if (n <= END.blast && n % END.every === 0) A.blastAdd(w, 'vball1', q.wreck.x, q.wreck.y);
+    const n = ++q.t; if (n === 1) A.seOut(m, '17');   // $82:AAED。プ。続けて 03 も頼む（$82:AB08）が、録ると無音なので入れない
+    if (n <= END.blast && n % END.every === 0) A.blastAdd(w, 'vball1', q.wreck.x, q.wreck.y);
     if (n < END.blast) return; scraps(w);
     if (n === END.blast) { say(s, '床が抜けるぞ、急げ', 3, '8A90'); s.patch(ST.hole); q.ship = SHIP.make(w); q.p = END.ship.slice(); q.v = [0, 0]; q.k = A.airK(); }   // k：空の時間の速さ κ（重さのある所で決めておく）
     if (!q.out && footY(m) > END.hull) { q.out = 1; A.setGravity(0); w.aMag = END.mag; }
@@ -130,7 +131,7 @@ const S1B = (function () {
     b.t++;
     if (b.hp <= 0) {
       if (b.ph === 1) { b.ph = 2; Object.assign(b, A.hpOf('v', 1000)); m.ev.push(['boom', b.x, b.y - 30 * PX]); m.ev.push(['boom', b.x - 2, b.y - 40 * PX]); m.ev.push(['boom', b.x + 2, b.y - 40 * PX]); }
-      else { A.seOut(m, '17'); /* $82:AAED。プ。続けて 03 も頼む（$82:AB08）が、録ると無音なので入れない */ w.held = 1; s.end = { t: 0, wreck: Object.assign(A.wreckOf(w, b, 0, b.vy, { heavy: true }), { keep: 1 }), land: 0 }; A.blastAdd(w, ['vball', 'v32', 'v8'], b.x, b.y);   /* $82:AAE2〜AAF3。続きは ending */ w.enemies = w.enemies.filter(e => e !== b); s.boss = null; return; }   // 砲台は残って上へ去る（guns）。続きは ending
+      else { w.held = 1; s.end = { t: 0, wreck: A.wreckOf(w, b, 0, b.vy, { heavy: true, keep: 1, tail: 'bossfall', burst: ['vball', 'v32', 'v8'] }), land: 0 }; w.enemies = w.enemies.filter(e => e !== b); s.boss = null; return; }   // 砲台は残って上へ去る（guns）。続きは ending
     }
     b.vy = (b.ph === 1 ? 0.109 : 0.156) * VPF; b.y += b.vy / FPS;
     if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
