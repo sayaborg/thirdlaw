@@ -893,7 +893,8 @@ VWPN.puImp = 500 * 10;   // パンチの押す力 [N·s] ＝ 腕の重さ 500 kg
 // ── レイノスの武器（解析 02・08。原作の表 $E05E。速さは px／f、間隔はフレーム、威力は原作の値（レイノスの単位。J へは一式の作品の GAME_U.l.hit × DMGJ：kitJ。見直し 08 の 2.2）──
 //  k：mg 機関砲、sc 3 方向、gl 落ちる擲弾（爆発）、bz まっすぐ（小さい爆発）、hm 追う、pr 突き抜ける光、dd 減速して止まり爆発
 //  照準は 9〜12 番が水平に固定（原作 $A294）。反動は弾の運動量から（下の lwRecoil）。前にあった欄 jk（反動をバルカンの何発ぶんかで書いた【案】）と jr は、試作 182 で運動量に替えてから使っていなかったので消した（段階 3、設計の見直し 6 回目）
-const LWPN = { name: [, 'LG-GUN', 'HG-GUN', '25-SC', '40-SC', 'GL', 'MGL', '150BZ', '203BZ', 'MISSILE', 'M.POD', 'E-AS', 'E-CN', 'D-D', 'BURST'],
+//  own：持てる数（得点の表 $14188 に出る回数。解析 30。プ）
+const LWPN = { own: [, 1, 1, 2, 3, 2, 2, 2, 2, 2, 3, 2, 1, 2, 1], name: [, 'LG-GUN', 'HG-GUN', '25-SC', '40-SC', 'GL', 'MGL', '150BZ', '203BZ', 'MISSILE', 'M.POD', 'E-AS', 'E-CN', 'D-D', 'BURST'],
   cd: [, 8, 11, 20, 20, 43, 43, 17, 15, 50, 20, 8, 8, 180, 10], pw: [, 1, 2, 1, 2, 5, 5, 5, 7, 4, 6, 1, 2, 5, 1], v: [, 10, 6, 6, 6, 2.5, 2.5, 6, 6, 2.5, 2.5, 6, 6, 6, 6],
   se: [, '01', '01', '01', '01', '04', '04', '04', '04', '04', '04', '09', '09', '04', '04'], seH: [, '13', '', '', '', '', '', '', '', '', '', '13', '13', '13', '13'],   // se：撃つ音、seH：敵に当たった音（検証 401.1・401.3。実）
   k: [, 'mg', 'mg', 'sc', 'sc', 'gl', 'gl', 'bz', 'bz', 'hm', 'hm', 'pr', 'pr', 'dd', 'bu'], flat: [, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0],
@@ -932,9 +933,9 @@ function lwRecoil(id) { const KE1 = keMG(), v = pxf(LWPN.v[id], LY_PX), k = LWPN
 function lwBoom(id) { return 16 * Math.cbrt(LWPN.pw[id] / 5); }
 // レイノスの装備：枠に入れた品の番号の並び（0 は空き）。15 SHIELD・16 ARMOR は撃つ武器でなく、耐久の品（解析 02。プ）：耐久の上限 ＝（16 ＋ 4 × ARMOR の数）× （SHIELD があれば 2）、SHIELD は自然回復も 2 倍。弾を防ぐ働きは無い
 //  重さ【案】：耐久 1 につき機体の重さの 1/128。枠を全部装甲にして武器を 1 つだけ持つ時（耐久 64）でも、主噴射で浮いていられる限り（1.5 ÷ 1.375 ＝ 1.09 G）から決めた
-const LARMOR = { shield: 15, armor: 16, base: 16, add: 4, mul: 2, heal: 2, mass: 1 / 128 };
+const LARMOR = { shield: 15, armor: 16, own: 4 /* ARMOR を持てる数（表 $14188） */, base: 16, add: 4, mul: 2, heal: 2, mass: 1 / 128 };
 function leynosFit(gear) { const Q = LARMOR, sh = gear.includes(Q.shield), hp = (Q.base + Q.add * gear.filter(v => v === Q.armor).length) * (sh ? Q.mul : 1); return { plate: sh, hp: hp / Q.base, heal: sh ? Q.heal : 1, load: 1 + (hp - Q.base) * Q.mass }; }
-function leynosArms(gear = [1, 3, 13]) { return { kit: 'l', slots: gear.filter(v => LWPN.name[v]), fit: leynosFit(gear), cur: 0, use: 0, cd: 0, n: LWPN.n.slice(), rel: 0, pf: false }; }   // 始めに選べる品（得点 0 で持つ物。表 $14188）
+function leynosArms(gear = [1, 3, 13]) { const slots = gear.filter(v => LWPN.name[v]); return { kit: 'l', slots, fit: leynosFit(gear), cur: 0, use: 0, cd: 0, n: slots.map(id => LWPN.n[id]), rel: 0, pf: false }; }   // n：残りの弾は枠ごと（$D09A ＋ 2 × 枠。$02346。プ＋実。検証 637.1）。同じ武器を 2 つの枠に積めば、弾は 2 倍   // 始めに選べる品（得点 0 で持つ物。表 $14188）
 // ── レイノス2 の武器（解析 42。任務 1 の始めの装備を原作で撃って測った）。威力は距離（近い・中・遠い）ごと、表の威力から式で出す（解析 43）──
 // レイノス2 の自機の武器（解析 42・43）。pw：敵（装甲 0、種類 0 の弾）への傷 近・中・遠。傷 ＝ 四捨五入((表の威力 × 700 − 20000) ÷ 10000)（プ：$06033088、実：MG-120 で 82・33・12、MSL.45-A で 348）。
 // bd：近・中の境（弾が出てからのフレーム数。a < bd[0] で近、a < bd[1] で中）。kr：反動の倍率 ＝ 表の近の威力 ÷ MG-100 の 1000（運動エネルギーの比。試作 182）
@@ -1400,9 +1401,9 @@ const KITS = {
     first: a => { a.cur = Math.max(0, a.slots.findIndex(nm => !L2WPN[nm].sub)); }, next: a => { a.out = true; return slotNext(a, nm => !L2WPN[nm].sub && (a.ws[nm].mag > 0 || a.ws[nm].res > 0 || L2WPN[nm].fill) && !(a.ws[nm].rest > 0)) /* 弾も予備も無い武器は飛ばす（$0602DBCE。検証 375.2。プ） */; }, name: a => a.slots[a.cur], take: a => { const nm = a.slots[a.use], q = a.ws[nm]; if (q.rel > 0) q.rel = l2Rel(a, L2WPN[nm]) / 60; q.lead = 0; }, off: a => L2WPN[a.slots[a.use]].k === 'la' ? 'hold' : 'keep', lit: a => a.ws[a.slots[a.use]].on, hum: a => { const nm = a.slots[a.use]; return L2WPN[nm].k === 'la' && a.ws[nm].on ? L2WPN[nm].se : ''; }, flat: a => L2WPN[a.slots[a.use]].flat,
     hud: (m, a) => { const left = i => { const nm = a.slots[i], q = L2WPN[nm]; return q.k === 'op' && !m.P.cobra ? ' この機体では使えない' : ammoHud(q, a.ws[nm]); }; return slotHud(KITS.l2, a) + left(a.cur) + subSlots(a).map(i => '　副 ' + a.slots[i] + left(i)).join('') + ' 力 ' + Math.ceil(a.pow) + '/' + a.fit.pow + ' 盾 ' + Math.ceil(a.sh.hp); }, pick: () => {} },   // 原作レイノス2 に箱は無い
   l: { game: 'l', shield: null, iA: m => LWPN.turn[1] / (LWPN.turn[m.wv.slots[m.wv.cur]] || LWPN.turn[1]),   // 弾を防ぐ盾は無い（原作の SHIELD は耐久力の品。レイノス 解析 02）
-    fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, id = a.slots[a.use], K = LWPN.k[id], F = 1 / 60, LP = 60 * LY_PX, pw = LWPN.pw[id]; a.cd -= dt; if (LWPN.rel[id]) { a.rel -= dt; if (a.n[id] <= 0 && a.rel < HALF_F) a.n[id] = LWPN.n[id]; }   // 込め直しの数えは、込め直せる銃を持っている間だけ進む
-    if (inp.fire && a.n[id] > 0 && a.cd < HALF_F && shotRoom(w, true)) {   /* BURST も撃つ */ a.cd = LWPN.cd[id] * F;
-      if (--a.n[id] <= 0 && LWPN.rel[id]) a.rel = LWPN.rel[id] * F;   // LWPN の n・rel
+    fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, id = a.slots[a.use], K = LWPN.k[id], F = 1 / 60, LP = 60 * LY_PX, pw = LWPN.pw[id]; a.cd -= dt; if (LWPN.rel[id]) { a.rel -= dt; if (a.n[a.use] <= 0 && a.rel < HALF_F) a.n[a.use] = LWPN.n[id]; }   // 込め直しの数えは、込め直せる銃を持っている間だけ進む
+    if (inp.fire && a.n[a.use] > 0 && a.cd < HALF_F && shotRoom(w, true)) {   /* BURST も撃つ */ a.cd = LWPN.cd[id] * F;
+      if (--a.n[a.use] <= 0 && LWPN.rel[id]) a.rel = LWPN.rel[id] * F;   // LWPN の n・rel
       const base = gunDir(m, LWPN.flat[id]), v = LWPN.v[id] * LP;
       const one = (ang, extra) => { const c = Math.cos(ang), s_ = Math.sin(ang); const q = Object.assign({ x: fr.muz[0], y: fr.muz[1], vx: c * v + m.vx, vy: s_ * v + m.vy, life: 3, big: 0, own: 1, wd: pw, seH: LWPN.seH[id], art: LWPN.art[id], skip: LWPN.skip[id], mir: [c < 0, 0] }, J ? { p: J / nShot } : {}, extra); w.shots.push(q); };
       // dirs：弾の向き。散弾の、真下より後ろへ（間の角の半分をこえて）向く 1 発は出ない（真下で 2 発。検証 321.3。実）
@@ -1418,7 +1419,7 @@ const KITS = {
       else if (K === 'bu') one(base, { path: 'bu', per: 4, bmode: 0, bf: Math.cos(base) >= 0 ? 1 : -1, life: 600 / 60 });   // BURST（レイノス 解析 32。プ：$E728・$743C・$755A）：威力 1（表は 0 だが、弾を作る処理が 1 を入れる）。動きは LYPATH   // D-D 本体は当たりを見ない（$72C8 は当たりの処理を呼ばない）
       m.ev.push('mg'); muzLit(w, fr.muz[0], fr.muz[1], LWPN.lit[id], K === 'hm' ? { vx: -Math.cos(base) * LWPN.v[id] } : {}); seOut(m, LWPN.se[id]); } },
     first: a => { a.cur = 0; }, next: slotNext, name: a => LWPN.name[a.slots[a.cur]], off: () => 'keep', flat: a => LWPN.flat[a.slots[a.use]],
-    hud: (m, a) => { const id = a.slots[a.cur]; return slotHud(KITS.l, a) + ammoHud({ mag: LWPN.n[id] }, { mag: a.n[id], rel: a.n[id] > 0 ? 0 : LWPN.rel[id] && a.rel }); }, pick: () => {} },   // 原作レイノスに箱は無い
+    hud: (m, a) => { const id = a.slots[a.cur]; return slotHud(KITS.l, a) + ammoHud({ mag: LWPN.n[id] }, { mag: a.n[a.cur], rel: a.n[a.cur] > 0 ? 0 : LWPN.rel[id] && a.rel }); }, pick: () => {} },   // 原作レイノスに箱は無い
   v: { game: 'v', shield: { front: 1, down: 4 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, k = a.use, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
       const shot = n => { muzLit(w, fr.muz[0], fr.muz[1], VWPN.lit[k]); if (VWPN.shell[k] && n % VWPN.shell[k] === 0) casing(w, m, m.x, m.y); };   // 撃った時の光と薬莢。n：何回目か（0 から）

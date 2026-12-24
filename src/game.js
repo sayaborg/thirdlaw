@@ -231,13 +231,13 @@ const GM = (function () {
   // 面に着いた時の持ち越す物を写しておき（keep）、やり直しで戻す（back）。ヴァルケンの武器は持ち越す分だけ（ミッションの決まり 3.3）。耐久は、原作のやり直しと同じく満タン【案】（着いた時の耐久に戻すと、少ない耐久で着いた場面から進めなくなる）
   const keep = () => JSON.parse(JSON.stringify({ v: carry.v && { cur: carry.v.cur, lv: carry.v.lv, p: carry.v.p }, l: carry.l, score: carry.score, won: carry.won, flag: carry.flag }));
   const back = q => { const c = JSON.parse(JSON.stringify(q)); Object.assign(carry, c, { v: c.v && A.valkenArms(c.v), hp: 1, warned: 0 }); };
-  //  name：作品の名前。gear：装備の枠（無ければ選ばない。ヴァルケンの武器は面で拾って育つ）。list：選べる武器 [値, 名前]、init：始めの組（of があれば機体ごと）。選んだ組は opt.gear[作品]（同じ品は 2 つ持たない。入れかえは gearPut）
+  //  name：作品の名前。gear：装備の枠（無ければ選ばない。ヴァルケンの武器は面で拾って育つ）。list：選べる武器 [値, 名前]、init：始めの組（of があれば機体ごと）。選んだ組は opt.gear[作品]（同じ品を持てる数は most。入れかえは gearPut）
   //  レイノスの始めの組は得点 0 で持てる品（表 $14188）、レイノス2 は sim.js の l2Start。原作は得点や任務で増えるが、ミッションを選んで遊ぶので全部を始めから選べる【案】
-  //  始めの枠は武器だけ。ほかの枠には、武器でない品 items も入る（many：いくつも入る品、cell：枠の名前（無ければ「武器」）、room(組, 機体)：その機体で使える枠か（無ければ全部）、tell：組の効き目を画面に出す文）。レイノスの枠は原作の 6 つ（解析 02。プ）で、始めは 3 つが空き
+  //  始めの枠は武器だけ。ほかの枠には、武器でない品 items も入る（most(品)：その品を入れられる枠の数、cell：枠の名前（無ければ「武器」）、room(組, 機体)：その機体で使える枠か（無ければ全部）、tell：組の効き目を画面に出す文）。レイノスの枠は原作の 6 つ（解析 02。プ）で、始めは 3 つが空き
   const L2FIX = Object.values(A.L2BODY).flatMap(b => b[10] && b[10].fix || []);   // 機体に付いたままで、選べない装置
-  const LGEAR = { list: A.LWPN.name.map((n, id) => [id, n]).filter(q => q[1]), items: [[0, '（空き）'], [A.LARMOR.armor, 'ARMOR'], [A.LARMOR.shield, 'SHIELD']], many: [0, A.LARMOR.armor], init: [1, 3, 13, 0, 0, 0], cell: '枠 ',
+  const LGEAR = { list: A.LWPN.name.map((n, id) => [id, n]).filter(q => q[1]), items: [[0, '（空き）'], [A.LARMOR.armor, 'ARMOR'], [A.LARMOR.shield, 'SHIELD']], most: v => v ? v === A.LARMOR.armor ? A.LARMOR.own : A.LWPN.own[v] || 1 : Infinity, init: [1, 3, 13, 0, 0, 0], cell: '枠 ',
     tell: g => { const q = A.leynosFit(g); return '耐久 ' + q.hp * A.LARMOR.base + '　重さ ' + q.load.toFixed(2) + ' 倍'; } }, EMPTY = [['', '（なし）']], cells = ([i, j], o) => Object.fromEntries(Array.from({ length: j - i }, (_, k) => [i + k, o])), rowsOf = o => Object.keys(o).map(n => [n, n]);
-  const L2GEAR = { list: rowsOf(A.L2WPN), items: EMPTY, init: A.l2Start(), many: [''], of: q => A.l2Start(q && q.body), room: (g, q) => { const f = A.l2Fit(q && q.body, g); return i => i < A.L2AT.arms[1] ? i < f.room : i < A.L2AT.devs[0] || i >= A.L2AT.devs[1] || i < A.L2AT.devs[1] - f.own.length; },
+  const L2GEAR = { list: rowsOf(A.L2WPN), items: EMPTY, init: A.l2Start(), most: v => v ? 1 : Infinity, of: q => A.l2Start(q && q.body), room: (g, q) => { const f = A.l2Fit(q && q.body, g); return i => i < A.L2AT.arms[1] ? i < f.room : i < A.L2AT.devs[0] || i >= A.L2AT.devs[1] || i < A.L2AT.devs[1] - f.own.length; },
     parts: { [A.L2AT.plate]: { name: '装甲', list: rowsOf(A.L2PLATES) }, [A.L2AT.lv]: { name: '段', list: Array.from({ length: 26 }, (_, n) => [n, String(n)]) }, ...cells(A.L2AT.devs, { name: '装置', list: EMPTY.concat(rowsOf(A.L2DEVS).filter(q => !L2FIX.includes(q[0]))) }), [A.L2AT.sh]: { name: '盾', list: rowsOf(A.L2SHIELD.kind).map(q => q[0] ? q : EMPTY[0]) } },
     tell: (g, mech) => { const q = A.l2Fit(mech && mech.body, g), h = q.sh && AR && AR.en[A.L2SHIELD.kind[q.sh][0]]; return (q.nm !== g[A.L2AT.plate] || q.lv !== g[A.L2AT.lv] ? 'この機体に付くのは ' + q.nm + ' ' + q.lv + ' 段　' : '') + '武器は' + (q.sh ? '盾のほかに ' : ' ') + q.room + ' つまで　' + (q.own.length ? '外せない装置：' + q.own.join('・') + '　' : '') + '守り A' + q.p[0] + '・B' + q.p[1] + '・C' + q.p[2] + '　耐久 ' + q.hp.toFixed(2) + ' 倍　力 ' + q.pow + '　重さ ' + q.load.toFixed(2) + ' 倍' + (h ? '　盾の守り ' + h.map((r, i) => 'ABC'[i] + r[1] / 400).join('・') : ''); } };
   //  tally：ミッションのあとの成績（ある作品だけ。画面はミッション選択の上に出す）
@@ -257,9 +257,9 @@ const GM = (function () {
     ['R5', '任務 5　攻略ポイント', ['l2:5']], ['R6', '任務 6　宇宙要塞', ['l2:6']], ['R7', '任務 7　機動兵器 QZ', ['l2:7']]].map(([id, name, st, sub]) => ({ id, name, st, sub, game: STAGES[st[0]].game, brief: BRIEF[id] || null }));
   //  parts：武器でない枠（枠の番号 → 名前と、入る品の一覧。レイノス2 の装甲・段・装置）
   const gearList = (G, i) => G.parts && G.parts[i] ? G.parts[i].list : i && G.items ? G.items.concat(G.list) : G.list;   // 枠 i に入る品
-  // 枠 i に品 v を入れた組。ほかの枠に同じ品があれば、枠を入れかえる（入れかえると始めの枠が武器でなくなる時は、入れない）
-  function gearPut(game, gear, i, v, mech) { const G = GAMES[game].gear, a = gearOf(game, gear, mech).slice(), j = (G.many || []).includes(v) ? -1 : a.indexOf(v); if (j >= 0) a[j] = a[i]; a[i] = v; return gearOk(game, a) ? a : gearOf(game, gear, mech); }
-  const gearOk = (game, a) => { const G = GAMES[game] && GAMES[game].gear; return !!G && a.length === G.init.length && a.every((v, i) => gearList(G, i).some(q => q[0] === v)); };   // 表に合う組か（覚えていた組を使う前にも見る）
+  // 枠 i に品 v を入れた組。ほかの枠に同じ品を持てる数だけ入れてあれば、その始めの 1 つと枠を入れかえる（入れかえると始めの枠が武器でなくなる時は、入れない）
+  function gearPut(game, gear, i, v, mech) { const G = GAMES[game].gear, a = gearOf(game, gear, mech).slice(), same = a.flatMap((q, k) => k !== i && q === v ? [k] : []); if (same.length >= G.most(v)) a[same[0]] = a[i]; a[i] = v; return gearOk(game, a) ? a : gearOf(game, gear, mech); }
+  const gearOk = (game, a) => { const G = GAMES[game] && GAMES[game].gear; return !!G && a.length === G.init.length && a.every((v, i) => gearList(G, i).some(q => q[0] === v) && a.filter(q => q === v).length <= G.most(v)); };   // 表に合う組か（覚えていた組を使う前にも見る）
   // 機体を入れる（面の作品と、画面で選んだ機体から）。opt：{ mech：機体の欄の値（'auto' は面の作品の機体）、enArms：敵も一式の武器を使うか、gear：作品ごとの装備の組 { l、l2 } }。返す値は使う機体の名前
   function applyMech(w, stage, opt) { const game = STAGES[stage].game, mech = mechOf(stage, opt.mech);   // 機体の値の組は makeWorld が入れた（同じ mechOf）
     w.m.wv = GAMES[MECHS[mech].game].arms(gearOf(MECHS[mech].game, opt.gear, mech), stage, MECHS[mech]); A.setGame(w, game || 'v');   // 面の作品の単位（sim.js の GAME_U）
