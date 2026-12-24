@@ -12,4 +12,7 @@ for (const [rec, v, len, a, b, name] of [['06039164', 64, 10, 96, 144, '任務 1
 // 地形：skim の弾は地面を抜けて進み、入る所と出る所で火花。ふつうの弾は地面で止まる
 { const fly = o => { w.shots = []; let sp = 0; V.l2shot(w, '060391C8', w.m.x + 60 * PX, w.m.y + 20 * PX, -Math.PI / 2, o); const q = w.shots[0]; for (let k = 0; k < 4; k++) { GM.tick(w, {}); sp += w.m.ev.filter(e => e[0] === 'spark' && e[3] === 'wall').length; } return [w.shots.includes(q), sp]; };
   const [a, n] = fly({ solidFrom: Infinity, skim: 1 }), [b] = fly({}); ok(a && n >= 1 && !b, '門の弾は地形をすり抜け、出入りで火花（' + n + ' 個）。すり抜けの欄が無ければ地形で止まる'); }
+// 画面の外でも消えない（検証 628.1）：横 984・縦 960 px 離れた門からの弾が自機に届く
+{ const far = o => { w.shots = []; w.ghost = 0; w.m.hp = w.m.hpMax; w.m.iframe = 0; const dx = 984 * PX, dy = 960 * PX; V.l2shot(w, '060391C8', w.m.x - dx, w.m.y + dy, -Math.atan2(dy, dx), { solidFrom: Infinity, ...o }); let hit = false; for (let f = 0; f < 7; f++) { frame(w, {}); if (w.m.hp < w.m.hpMax) hit = true; } w.ghost = 1; return hit; };
+  const a = far({ box: null }), b = far({}); ok(a && !b, '遠くの門（横 984・縦 960 px）からの弾：' + (a ? '届く' : '届かない') + '（画面の外で消える弾なら ' + (b ? '届く' : '届かない') + '）'); }
 process.exit(bad ? 1 : 0);
