@@ -9,6 +9,7 @@
   mag   弾倉 ＝ 語 4、res 予備の弾倉 ＝ 語 9（プ。1 回撃つと 1 減る。弾が何個出ても 1：実）
   z     画面の倍率の値 ＝ 37 バイト目 × 16（プ＋実。検証 296.1）。255 は「変えない」なので欄を持たない
   v     弾の速さ（px/f）＝ 語 12 ÷ 16（プ）
+  sub：手に持たない武器（誘導弾と S-COBRA。検証 625.1。実：武器 27 種類を同じ枠に入れて確かめた）。手の武器を撃ちながら、別の入力で撃つ（sim.js の subSlots）
   誘導弾（k: 'ms'。プ＋実：検証 296.2・296.3、道具 l2pmsl.py）：押すたびに 1 回（hold 0）。角の単位は 1024 分の 1 周
     n 1 回の弾の数 ＝ 20 バイト目 ÷ 4（弾もこの数だけ減る）、cd ＝ 22 バイト目（符号つきの 1 バイト。負なら待ちなし）
     ang [1 発目, 次の弾ごとに足す角] ＝ 34・35 バイト目（符号つき）× 4。機体の向きの水平から、負が上。gap 弾ごとに下へずらす px ＝ 31 バイト目
@@ -29,7 +30,7 @@
         誘導弾は境 bd を持たないので、じかに当たった時はいつも近（実：MSL.45-A で 348）。〔試作 297〕前は装甲の行 4（700・20000）で数えた傷を持っていた
   pt    弾の種類（装甲の表の列）＝ 4 バイト目の下 2 ビット（プ：解析 43、romtools/leynos2_damage.py）
   bd    近・中の境（弾が出てからのフレーム数）＝ 44・45 バイト目（プ）
-  iA    銃の回しにくさ（いちばん軽い組を 1 とした慣性の比）＝ 自動の照準の速さの比の逆数（検証 310.2。1 の武器は欄を持たない）
+  grpA  照準の速さの組 0〜31 ＝ 6 バイト目の下 5 ビット（0 の武器は欄を持たない）。組の速さは表 L2TURN（検証 310.2・632.2）。銃の回しにくさは sim.js の KITS.l2.iA が、組 0 との速さの比から出す
   kr    運動エネルギーの比 ＝ 語 19（近の威力）÷ MG-100 の 1000
   hold  押し続けて撃てるか（実。表のどの値かは読んでいない）
   n     1 回に出る弾の数（実）
@@ -56,7 +57,6 @@ LEAD = {8: (18, 35)}   # 番号 → 押してから弾が出るまで・次に�
 THRU = {31: [[2, 8], [8, 20], [999, 32]]}   # 種類 → 当たりの線の半分の長さ
 NAME = {2: 'PUNCH', 3: 'PUNCH_1', 7: 'S-COBRA', 8: 'G-SONIC', 9: 'G-SHOT', 10: 'G-CANNON', 70: 'PUNCH_2', 71: 'PUNCH_3', 72: 'PUNCH_4'}
 MISSILE = {24, 25, 26, 35}   # 誘導弾の種類（行の 1 バイト目。撃つ処理 $0602E790 が選びかえずに出す種類。検証 296.2）
-TURN = {0: 64, 8: 46, 16: 24, 20: 16, 24: 8, 28: 4, 31: 1}   # 照準の速さの組（行の 6 バイト目の下 5 ビット）→ 自動の速さ（1024 分の 1 周／f。表 $06025563 の各組の 1 つ目。検証 310.2）
 SHELL = {2, 6, 7, 8, 9, 16, 17, 18, 19, 20, 32}   # 撃つと薬莢と見る小さい物を出す種類（表 $06021438。プ。sim.js の L2CASE）
 STAY = {21: [[6, 10], [12, 12], [999, 16]], 34: None}   # 消えない弾：種類 → 当たりの広がり（検証 298.4）
 LASER = {51: 22, 52: 27, 53: 27, 54: 27}   # レーザー：番号 → 押してから線が出るまでの f（実。検証 296.4。表のどの値かは読んでいない）
@@ -87,13 +87,13 @@ def line(k, o):
     if t in SEH: o['seH'] = SEH[t]
     if t in FX: o['fx'] = FX[t]
     if os.path.exists(os.path.join(ROOT, 'assets/original/sprites/shots/l2m%02X_rot.png' % ART.get(t, 0))): o['lit'] = 'l2m%02X' % ART[t]   # 銃口の光の絵のある種類（romtools/leynos2_shot_art.py --muz。試作 538）
-    keys = ['k', 'se', 'seAt', 'seGap', 'seShot', 'seH', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit', 'fx']
+    keys = ['k', 'sub', 'se', 'seAt', 'seGap', 'seShot', 'seH', 'z', 'grpA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit', 'litGap', 'fx']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (nm, body)
 def row(k):
     w = R[str(k)]; b = b''.join(struct.pack('>H', v) for v in w)
     if k == 2: return line(k, {'k': 'pu', 'seAt': 0, 'lead': 13, 'cd': 36, 'mag': w[4], 'res': 0, 'rel': 0, 'at': 20, 'v': 1, 'life': 12, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 20]]})
-    if b[1] == 27: return line(k, {'k': 'op', 'seShot': '21', 'mag': w[4], 'use': 4, 'fill': w[9], 'rest': 90, 'seek': 32, 'res': 0, 'rel': 0, 'v': 10.0, 'life': 45, 'art': 'l2e5own', 'pw': [5033, 3366, 983], 'pt': 1, 'bd': [3, 41], 'kr': 5.033})   # 弾は敵の弾の記録 19（$06039268）
+    if b[1] == 27: return line(k, {'k': 'op', 'sub': 1, 'seShot': '21', 'mag': w[4], 'use': 4, 'fill': w[9], 'rest': 90, 'seek': 32, 'res': 0, 'rel': 0, 'v': 10.0, 'life': 45, 'art': 'l2e5own', 'pw': [5033, 3366, 983], 'pt': 1, 'bd': [3, 41], 'kr': 5.033})   # 弾は敵の弾の記録 19（$06039268）
     if b[1] == 5: return line(k, {'k': 'pu', 'seAt': 4, 'cd': 36, 'mag': w[4], 'fill': w[9] / 2816, 'pow': w[13] * w[9] / 2816, 'res': 0, 'rel': 0, 'v': 3.2, 'life': 18, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 8]]})
     if b[1] == 12: return line(k, {'k': 'sc', 'mag': w[4], 'use': 1, 'fill': w[9], 'pow': w[13], 'arm': w[19], 'rest': 40, 'res': 0, 'rel': 0})
     m = F[str(k)]['modes']
@@ -106,7 +106,7 @@ def row(k):
         o = {'k': 'la', 'mag': mag, 'use': b[22], 'fill': 16, 'pow': w[13] / 256, 'chg': LASER[k], 'pw': [pw[0]] * 3}
     elif b[1] in MISSILE:
         n = b[20] // 4; S = w[12] / 16; salvo = b[1] == 35
-        o.update({'k': 'ms', 'hold': 0, 'cd': max(0, s8(b[22])), 'n': n, 'ang': [s8(b[34]) * 4, s8(b[35]) * 4], 'v': S * b[41] * 16 / 256, 'acc': S * b[44] / 256, 'accAt': 256 - b[40], 'life': b[32], 'pw': pw})
+        o.update({'k': 'ms', 'sub': 1, 'hold': 0, 'cd': max(0, s8(b[22])), 'n': n, 'ang': [s8(b[34]) * 4, s8(b[35]) * 4], 'v': S * b[41] * 16 / 256, 'acc': S * b[44] / 256, 'accAt': 256 - b[40], 'life': b[32], 'pw': pw})
         if b[31]: o['gap'] = b[31]
         if b[36]: o.update({'homeAt': 256 - b[36], 'turn': 64 if salvo else b[45]})
         if salvo: o['turnP'] = 0.25
@@ -132,8 +132,9 @@ def row(k):
     if b[1] in ART: o['art'] = 'l2w%02X' % ART[b[1]]
     if k in BEAM: o['art'] = 'l2la%02d' % BEAM[k]
     if b[1] in BANK: o['bank'] = 'g'
+    if b[5] > cd: o['litGap'] = b[5]   # 銃口の光を出し直すまでの f（撃つ間より長い武器だけ。検証 628.3。プ）
     if b[37] != 255: o['z'] = b[37] * 16
-    if TURN[b[6] & 31] < TURN[0]: o['iA'] = round(TURN[0] / TURN[b[6] & 31], 3)
+    if b[6] & 31: o['grpA'] = b[6] & 31
     o['pt'] = b[4] & 3
     if o['k'] != 'la': o['kr'] = round(sgn(w[19]) / 1000, 4)
     return line(k, o)

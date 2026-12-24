@@ -386,4 +386,8 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
 // 任務の始まりの画面（検証 548・551・552。プ＋実）：自機を置く点は (0, 0) から始まり、(160, 160) まで横 217 f・縦 54 f で落ち着く。残りの横のずれは原作の実（任務 1）。始まりの動きをしない世界（enter: false）では、始めから落ち着いている
 { const w = play('l2:7'), s = w.st, o = [s.eye.slice()], Z = [s.z]; for (let f = 1; f <= 240; f++) { frame(w, { fire: f > 100 && f < 103 }); o.push(s.eye.slice()); Z.push(s.z); } const REAL = [[5, 155.7], [35, 125.2], [65, 98], [95, 73.9], [125, 52.4], [155, 33.2], [185, 16.2], [215, 1.2]], end = k => o.findIndex(q => q[k] === 160), q = play('l2:7', { enter: false }).st.eye;
   say(o[0].join() === '0,0' && REAL.every(([f, d]) => Math.abs(160 - o[f][0] - d) < 1.6) && Math.abs(end(0) - 217) <= 2 && end(1) === 54 && q.join() === '160,160' && Z.slice(0, 101).every(z => z === 256) && Z.indexOf(320) - Z.findIndex(z => z !== 256) === 43, '任務の始まりの画面：置く点が落ち着くまで横 ' + end(0) + ' f・縦 ' + end(1) + ' f（原作 217・54）、倍率は撃つまで ' + Z[100] + '、撃ってから 320 まで ' + (Z.indexOf(320) - Z.findIndex(z => z !== 256) + 1) + ' f（原作 256・44）'); }
-console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
+console.log(ok ? 'ok' : 'NG'); { // 任務 1 の会話 5：難しさ 5 のまま 4500 f（検証 515.1。段の表の条件 glFor）
+  const w = play('l2:1', { enter: false }), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); s.f = 10000; s.gl = 5; s.glAt = s.f; let at = 0; const f0 = s.f; const run = (n, g) => { for (let i = 0; i < n && !at; i++) { if (g) { s.gl = g; } frame(w, {}); if (s.tk === 5) at = s.f - f0; } };
+  run(3000); const early = at; s.hurtSum = 250; run(2); const gl = s.gl, t1 = s.f; s.kg = 1e3; run(62); const up = s.glAt - f0; run(4600);
+  say(!early && gl === 4 && s.glAt - t1 <= 60 && at - up === 4500, '難しさ 5 のままの会話：途中で 4 に下がると数え直し、戻ってから ' + (at - up) + ' f（原作 4500）'); }
+process.exit(ok ? 0 : 1);

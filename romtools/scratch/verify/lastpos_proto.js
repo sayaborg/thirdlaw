@@ -10,4 +10,4 @@ for (const st of sts) { const w = play(st, { enter: false }), s = w.st, T = new 
     if (s.lost || s.clear) break; }
   const r = a => { const u = [...new Set(a)].sort((x, y) => x - y); return u.length > 5 ? u[0] + '〜' + u[u.length - 1] : u.join(','); }, old = {};
   for (const [e, t] of T) if (t.born > 0) old[t.k] = Math.max(old[t.k] || 0, f - t.born);
-  for (const k of new Set([...Object.keys(R), ...Object.keys(old)])) { const l = R[k] || []; console.log(st, k, '消えた', l.length, '横', r(l.map(q => q[0])), '縦', r(l.map(q => q[1])), 'f', r(l.map(q => q[2])), old[k] ? '残り中 最長 ' + old[k] : ''); } }
+  for (const k of new Set([...Object.keys(R), ...Object.keys(old)])) { const l = R[k] || []; console.log(st, k, '消えた', l.length, '横', r(l.map(q => q[0])), '縦', r(l.map(q => q[1])), 'f', r(l.map(q => q[2])), '中央', l.length ? l.map(q => q[2]).sort((x, y) => x - y)[l.length >> 1] : '-', old[k] ? '残り中 最長 ' + old[k] : ''); } }

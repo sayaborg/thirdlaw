@@ -40,7 +40,7 @@ need stage2data; echo "== 面の始まりの動き（跳びこむ・流れて入
 need stage2data vscenes stage3data; echo "== ヴァルケンの面の始めの会話（検証 517.1。試作 564）"; node v_opening.js
 need stage2data vscenes stage3data; echo "== ヴァルケンの爆発の形と音（検証 518。試作 566）"; node v_booms.js
 need stage2data vscenes stage3data; echo "== ヴァルケンの弾が当たった時の形（検証 521。試作 569）"; node v_hitform.js
-if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 起動（ブラウザなし）"; node page_smoke.js | grep -v '^進行' | tail -4; fi
+if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 起動（ブラウザなし）"; node page_smoke.js | grep -v '^進行' | tail -5; fi
 echo "== 関節の動いた範囲（自機）"; node joint_range.js
 echo "== 起き上がり（倒れた機体が、床の形・重さ・滑りやすさを変えても、手足で床を押して立てる。設計の見直し 156）"; node getup.js
 echo "== 運動量と回る勢いの釣り合い（重さも噴射も無い所で、機体・弾・当たりの合計が変わらない。設計の見直し 158）"; node balance.js
@@ -83,6 +83,7 @@ need leynosdata vscenes; echo "== 倒されずに消える物の、消える所�
 need leynosdata vscenes; echo "== レイノスの機体の種類の表（検証 354・355.4。試作 381）"; node leynos_unit.js
 need leynosdata; echo "== レイノスの敵と味方の姿・建物の砲台の向き（試作 647）"; node leynos_pose.js
 need leynosdata; echo "== レイノスの、飛ぶだけの味方（試作 648）"; node leynos_flyby.js
+need vscenes; echo "== レイノス2 の、1 f に何度も進む弾（試作 649）"; node l2_fastshot.js
 need leynosdata vscenes; echo "== レイノスの機体は、壁に止められたら跳ぶ（検証 368。試作 390）"; node leynos_wall.js
 need leynosdata vscenes; echo "== 着く・出る時に強くはじかれない（検証 431.3。試作 471）"; node no_kick.js
 echo "== 倒れた機体は起きるまで操縦を出さない（検証 435.4。試作 472）"; node fallen.js
@@ -175,6 +176,7 @@ need vscenes; echo "== レイノス2 の、倒れた体が残る決まり（検�
 need vscenes leynosdata; echo "== シャトルの絵の置き場・噴射の柱・煙と、4c の番人の爆発（検証 449・452。試作 501）"; node v_shuttle.js
 need vscenes leynosdata; echo "== 相手が画面へ入ってくる動き（検証 458。試作 502）"; node v458.js
 need vscenes; echo "== レイノス2 の縦の揺れと、QZ の出る所（検証 461。試作 506）"; node v461.js
+need vscenes leynosdata leynos2data; echo "== 一時停止の小さい地図（試作 654）"; node v_chart.js
 need vscenes leynosdata; echo "== 飾り：集まる火花・橋げた・燃える火・8c の遠景（試作 494）"; node v_deco.js
 need vscenes leynosdata; echo "== やられた自機の壊れ方（試作 602）"; node ruin.js
 need vscenes; echo "== レイノス2 任務 3 の試合の相手 1・3・4・5 人目：足の段・体・1 人目の誘導弾（段階 4-2。検証 203〜210 章）"; node l2_duel.js
@@ -192,6 +194,8 @@ need vscenes; echo "== レイノス2 の置き場の行をいつ使うか（試�
 need stage2data; echo "== ヴァルケンのボスの見た目と動き（試作 645）"; node valken_boss_look.js
 need vscenes; echo "== レイノス2 の宇宙の敵・戦車・任務 6 の最後（解析 55）"; node l2_space.js
 echo "== レイノス2 の武器（表の全部。間・込め直し・1 回の弾・40 px の傷・反動）"; node l2_weapons.js
+need vscenes; echo "== レイノス2 の装甲（検証 625.2）"; node l2_plates.js
+need vscenes; echo "== レイノス2 の手に持たない武器（検証 625.1）"; node l2_subarm.js
 need vscenes; echo "== レイノス2 の誘導弾・続く爆発・武器ごとの画面の倍率（検証 296・297.3）"; node l2_missiles.js
 echo "== ヴァルケンの武器（検証 316・319・320。試作 354）"; node valken_weapons.js
 need leynosdata; echo "== レイノスの武器（検証 321。試作 357）"; node leynos_weapons.js
