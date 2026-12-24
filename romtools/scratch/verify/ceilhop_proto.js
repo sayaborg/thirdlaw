@@ -1,0 +1,6 @@
+// 試作：広い所と、天井の低い通路（高さ px）で、歩く・撃つ・跳ぶの 60 f ごとの進み px（検証 611 章）。使い方：RUN=1（助走つき） EV=60 HO=20（EV f ごとに HO f 跳ぶを押す） node ceilhop_proto.js
+const A=require('../../../src/sim.js'),{play,frame}=require('../../../tests/world.js');
+for(const [st,hs] of [['v:3',[0,64,48]],['l:1',[0,40,32]],['l2:1',[0,48,38]]])for(const h of hs){const out=[];for(const [n,inp] of [['歩く',()=>({})],['撃つ',f=>({fire:true,firePressed:f===0})],['跳ぶ',f=>({jump:f%(+process.env.EV||60)<(+process.env.HO||20),jumpPressed:f%(+process.env.EV||60)===0})]]){
+const w0=play(st,{enter:false}),m=w0.m,px=A.gameUnits(st.split(':')[0]).px;const up=m.y-A.groundAt(m.x,m.y);A.setWorld(9.8);const S=[[-100,400,0,-50]];if(h)S.push([-100,400,h*px+30,h*px]);A.setSolids(S);const w=A.newWorld(m.P),q=w.m;q.kit=m.kit;q.wv=m.wv&&JSON.parse(JSON.stringify(m.wv));w.kit=w0.kit;q.hp=q.hpMax=1e9;q.x=0;q.y=up;for(const f of q.feet){f.y=0}
+const st1=i=>{for(let k=0;k<4;k++)A.step(w,{aimX:q.x+30,aimY:q.y,...i},1/240)};for(let f=0;f<60;f++)st1({});if(process.env.RUN)for(let f=0;f<240;f++)st1({mx:1});const v0=q.vx;const a=q.x,T=[];let th=0;for(let f=0;f<240;f++){st1({mx:1,...inp(f)});th=Math.max(th,Math.abs(q.th));if(f%60===59)T.push(((q.x-a)/px).toFixed(0))}out.push(n+' '+T.join(' ')+' (傾き'+th.toFixed(2)+')')}
+console.log(st,h||'広い',out.join('｜'))}

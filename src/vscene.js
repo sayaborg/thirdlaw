@@ -226,7 +226,6 @@ const VS = (function () {
   //   どれも共通の操縦 chasePad が噴射をしぼって追い、空の時間は κ 倍（airK。同じ高さ・同じ形）。
   //   高さで決めるのは、時間ごとの位置を追うと、脚で跳んだ遅れを取り戻した分だけ行き過ぎるため（上がる速さを止めるのは重さしか無く、計画も同じ重さで減るので詰められない。126 px まで上がった）
   const HOP6 = { up: 3.5, g: 0x0800 / 65536, vmax: 2 }; HOP6.h = (() => { let v = HOP6.up, y = 0; while (v > 0) { v = VM.padAxis(v, HOP6.vmax, 0) - HOP6.g; y += v; } return y; })();   // h：上の決まりで上がる高さ px
-  HOP6.t = () => 2 * Math.sqrt(2 * HOP6.h * PX / A.getG());   // その高さまで上がって降りる間 s（脚だけで跳んだ時）
   const hop6 = (e, em, dir) => { const k = A.airK(HOP6.g), u = k * VPF, h = e.hop || (e.hop = { top: em.y + HOP6.h * PX, vx: em.vx / u });
     h.vx = VM.padAxis(h.vx, HOP6.vmax, dir, k);
     return A.chasePad(em, [h.vx * u, em.vy > 0 ? Math.sqrt(2 * A.getG() * Math.max(0, h.top - em.y)) - A.getG() * A.chaseTau(em.P)[1] : -HOP6.vmax * u]); };
@@ -236,10 +235,10 @@ const VS = (function () {
     if (--e.pt < 0) { [e.ph, e.pt] = S6P.pick[(A.dice(s, 256) & 12) >> 2]; }
     const px = s.mx(w2.m.x), tx = e.ph === 'me' ? px : e.ph === 'side' ? s.camL + S6P.side[w2.m.facing > 0 ? 1 : 0] : hx, d = tx - hx;
     const mx = e.ph === 'me' ? Math.sign(d) : Math.abs(d) < S6P.stop ? 0 : Math.sign(d); if (air) { if (e.up) return hop6(e, em, mx); return { mx }; }
-    // 地上：自機の近くで跳ぶ。宙では横の向きをほとんど返せない（原作は宙でも 1 f に 0.066 px/f ずつ返せる）ので、今の速さで跳ぶと降りる所の、行きたい所からの離れ over が near に収まる速さにしてから跳ぶ（設計の見直し 135）【案】
+    // 地上：自機の近くで跳ぶ（原作の決まり）。宙では横の向きをほとんど返せないので、床の上の勢いのまま飛ぶ
     //  e.up：跳ぶと決めた。脚で溜めて床を離れるまで押し続け、降りて跳び終わるまで立てておく
-    const over = s.mx(em.x + em.vx * HOP6.t()) - tx, far = Math.abs(over) >= S6P.near; if (e.hop) { e.hop = null; e.up = 0; } if (Math.abs(px - ex) < S6P.near && !far) e.up = 1;
-    return { mx: !e.up && far && over * em.vx > 0 && Math.abs(px - hx) < S6P.near ? 0 : mx, jump: !!e.up }; });
+    if (e.hop) { e.hop = null; e.up = 0; } if (Math.abs(px - ex) < S6P.near) e.up = 1;
+    return { mx, jump: !!e.up }; });
   // 空を落ちる物（飾り。$84:C43D、処理 $82:D591。検証 330.3。プ＋実）：ステージ3 のエンジンを壊していない時だけ出る。画面の at から way の速さで life f 進み、破片を chip.every f ごとに 1 つ（まわり ±16 px の乱数の所から左上へ 1 px/f、56 f）、終わりに光（flash f）と、画面の色の移り変わり skins［行き先, 1 段の f］（空が白・ほかが黒へ、着くと噴煙の立つ景色と会話に替わり、元の色へ。色の台本 $81:878B・$81:8BAB。実：始めの 1 段は時計 952、着くのは 1014、戻りは 1018〜1108）と、噴煙のとどろき hum［音, 長さ f］（$82:D5C5・$82:D5D0。17 を 71 が止めるまで。実：v6arcsnd.py。一緒に頼む 57 は、録っても聞こえる音にならない）。位置は画面の座標
   const ARC6 = { life: 948, flash: 34, skins: [['flash', 2], [null, 3]], hum: ['17a', 162], chip: { every: 32, near: 16, v: -1, life: 56 }, row: { on: 1, key: 'arc', when: w => !w.carry.won[4], vart: 'v6arc0', r: 16, at: [48, 0], par: 0, way: [[Infinity, [0x1C / 256, 0x18 / 256]]], life: 948 } };
   // 場面 6 の空の、描くだけの物（検証 475。プ＋実：v6launch.py・試作 521）：on 時計のこの f に出る、at 画面の［横, 下］px（ship なら母艦の位置から）、way 動き（vmove.js の wayV）、par 画面が動いた分のうち、ずれる割合（1 は地図に固定、0 は画面に固定）、
@@ -822,13 +821,14 @@ const VS = (function () {
   //  跳ぶ（B）：自機が 112 px 以上下にいるとき（下も押す。床を抜ける）、横の差が 32 px より小さいとき、場面の時計の下 8 ビットが 0 のとき。上下（自機の縦 − 相手の縦 ＋26 が負なら上、ほかは下）も毎 f 押す。原作が上下を読むのは空中の処理だけ（検証 137）：地上ではしゃがまず、床を抜ける決まりも無い。空中の B は読まない。空中の上下は縦の推力（下＝下向き 0.1445 px/f²、重力の代わり。上＝上向き 0.1445）なので、物理の機体では「空中で自機が上にいる間だけ噴く」（跳ぶのボタンを押し続ける＝噴射）。
   //  突進の間（$82:DA2D）は入力が 0 で、突進は進行の係が動かす（下の dashT）
   //  back・away：体当たりが当たったあと、自機から away px 離れるまで（長くて back f）ローラーで後ろへ下がる【案】（原作は当たった f に 2 px/f で戻り、次の f に跳ぶ。検証 466.1。無い力を足さずに離れるための操縦）
-  const S14 = { mid: [120, 392], to: [64, 192, 128], near: 32, drop: 112, up: 26, back: 90, away: 64 };
+  //  go：横の差が near より小さい時は、行き先の向きへ go px/f の勢いがついてから跳ぶ【案】（原作は宙で横へ速まって離れる。機体には宙で横へ押す力が無いので、床の上で勢いをつける。検証 604・605）
+  const S14 = { mid: [120, 392], to: [64, 192, 128], near: 32, go: 1, drop: 112, up: 26, back: 90, away: 64 };
   const acePilot = (w, e, em, dt) => A.heldPerFrame(e, dt, FPS, () => { const s = w.st, m = w.m; if (e.dashT > 0) return { mx: m.x > e.x ? 1 : -1, dash: true, jump: false };
     if (e.back > 0 && Math.abs(m.x - e.x) < S14.away * PX) { e.back--; return { mx: m.x > e.x ? -1 : 1, dash: true, jump: false }; } e.back = 0;
     const pw = s.mx(m.x), es = s.mx(e.x) - s.camL, ps = pw - s.camL, dy = s.my(m.y) - s.my(e.y);
     const to = pw < S14.mid[0] || pw >= S14.mid[1] ? S14.to[2] : m.facing < 0 ? S14.to[0] : S14.to[1];
     const up = dy + S14.up < 0;   // up：原作が上を押す（自機が上）
-    const pad = { mx: to < es ? -1 : 1, jump: A.inAir(em) ? up : dy >= S14.drop || Math.abs(ps - es) < S14.near || (s.f & 255) === 0 }; return A.flyPad(em, pad); });
+    const mx = to < es ? -1 : 1, pad = { mx, jump: A.inAir(em) ? up : dy >= S14.drop || Math.abs(ps - es) < S14.near && em.vx * mx >= S14.go * VPF || (s.f & 255) === 0 }; return A.flyPad(em, pad); });
   // 場面 14 の部品 2 個の砲（処理 $82:DAD7・$82:E955・$84:9F35。検証 134.2・試作 343。プ＋実）：数え b.n は毎 f 進み、印 $7A（突進を 1 回終えたあと）が立っていて every に届いたら 1 発撃って 0 に戻す。
   //  部品の耐久が low 未満になると every は半分。撃つ向きは砲の向き b.a8（始め 0 ＝ 上）で、自機の向き（32 方向）へ毎 f 2/256 周回る。128 f のうち 32 f は、目標が自機と反対の向きになる（sway8）
   //   （32 方向の番号に ＋16 ＝ 180°。実 1335/1398 f）。自機が遠い間は回らない（A.aim8）。弾は部品から r 先に、速さ v（どちらも $82:E7D3 の X）・傷 dmg。

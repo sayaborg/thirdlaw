@@ -1,0 +1,9 @@
+// 試作：combo.py と同じ操作の組み合わせを平らな床で動かし、横（px）を 15 f ごとに並べる（検証 612 章）。使い方：node combo_proto.js v|l|l2 [助走の f 240]。AIM=1 で、撃つ向きを前に留める（既定は進む向き）
+const A = require('../../../src/sim.js'), { play, GM } = require('../../../tests/world.js'), g = process.argv[2], WK = +process.argv[3] || 240, U = A.gameUnits(g), dt = GM.DT, PER = Math.round(1 / 60 / dt);
+const F = 1, B = -1, tap = f => f < 4, C = [['歩く→逆', {}, () => ({ mx: B })], ['歩く→撃ちながら逆', {}, () => ({ mx: B, fire: true })], ['歩く→跳ぶ', {}, f => ({ mx: F, jump: tap(f) })], ['歩く→跳んで宙で逆', {}, f => ({ mx: tap(f) ? F : B, jump: tap(f) })], ['歩く→跳んで離す', {}, f => ({ jump: tap(f) })],
+  ['歩く→噴射して逆', {}, f => ({ mx: tap(f) ? F : B, jump: true })], ['止まる→後ろへ跳ぶ', null, f => ({ mx: B, jump: tap(f) })], ['止まる→後ろへ噴射', null, () => ({ mx: B, jump: true })], ['ダッシュ→逆', { dash: true }, () => ({ mx: B })], ['ダッシュ→跳ぶ', { dash: true }, f => ({ mx: F, jump: tap(f) })], ['ダッシュ→離す', { dash: true }, () => ({})], ['止まる→後ろへダッシュ', null, () => ({ mx: B, dash: true })]];
+for (const [name, ex, fn] of C) { const w = play('t:flat', { mech: g }), m = w.m; w.ghost = true; let pj = false, face = 1;
+  const st = i => { if (i.mx && !process.env.AIM) face = i.mx; m.hp = m.hpMax; for (let k = 0; k < PER; k++) GM.tick(w, { ...i, firePressed: !!i.fire && k === 0, jumpPressed: !!i.jump && !pj && k === 0, aimX: m.x + face * 30, aimY: m.y }); pj = !!i.jump; };
+  for (let f = 0; f < 60; f++) st({}); for (let f = 0; f < WK; f++) st({ mx: 1, ...ex }); if (!ex) for (let f = 0; f < 240; f++) st({});
+  const x = m.x, y = m.y, v0 = m.vx, T = []; let up = 0, th = 0; for (let f = 0; f < 240; f++) { st(fn(f)); up = Math.max(up, m.y - y); th = Math.max(th, Math.abs(m.th)); if (f % 15 === 14 && f < 120 || f % 60 === 59 && f >= 120) T.push(Math.round((m.x - x) / U.px)); }
+  console.log(g, name, '始めの速さ', (v0 / U.vpf).toFixed(2), '横', T.slice(0, 8).join(' '), '…180・240 f', T.slice(8).join(' '), '上がり', Math.round(up / U.px), '傾き最大', th.toFixed(2)); }
