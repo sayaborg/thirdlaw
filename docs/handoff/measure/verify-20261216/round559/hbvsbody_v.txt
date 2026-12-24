@@ -1,0 +1,5 @@
+v5suit/v30/ v:5 n20 箱だけ 23% 体だけ 45%
+v8esc/suit/shot_v8esc5 v:8 n6 箱だけ NaN% 体だけ NaN%
+v8esc/suit/shot_v8esc2 v:8 n20 箱だけ 48% 体だけ 37%
+v8esc/suit/shot_v8esc0 v:8 n20 箱だけ 47% 体だけ 36%
+v8esc/suit/shot_v8esc1 v:8 n20 箱だけ 45% 体だけ 42%

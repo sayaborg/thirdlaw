@@ -1,0 +1,18 @@
+v:0 walker// 当たる高さ -4〜54 横 -21〜16 絵 vx_walker  
+v:0 suit// 当たる高さ -1〜48 横 -19〜17 絵 vx_suit  
+v:1 e1e/v30/ 当たる高さ -6〜46 横 -12〜23 絵 vx_e1e  
+v:1 e22/v34/ 当たる高さ -10〜49 横 -12〜23 絵 vx_e22  
+v:1 e28/v40/ 当たる高さ -4〜48 横 -21〜14 絵 vx_e28  
+v:3 suit/s3walk/s3walk 当たる高さ -1〜47 横 -16〜27 絵 vx_suit  1040×28
+v:5 v5suit/v30/ 当たる高さ 0〜51 横 -42〜14 絵 vx_v5suit  
+v:6 suit/v88/v6mate0 当たる高さ -2〜48 横 -21〜16 絵 vx_v6mate0 54×36 
+v:7 suit/v54/ 当たる高さ -1〜47 横 -19〜19 絵 vx_suit  
+v:7 suit/v56/ 当たる高さ -1〜47 横 -16〜21 絵 vx_suit  
+v:7 suit/v50/ 当たる高さ -1〜48 横 -19〜16 絵 vx_suit  
+v:8 v8esc/suit/shot_v8esc2 当たる高さ -10〜38 横 -39〜15 絵 vx_shot_v8esc2 64×64 
+v:8 v8esc/suit/shot_v8esc0 当たる高さ -10〜57 横 -20〜14 絵 vx_shot_v8esc0 64×64 
+v:8 v8esc/suit/shot_v8esc1 当たる高さ -10〜50 横 -27〜13 絵 vx_shot_v8esc1 64×64 
+v:12 suit/v108/ 当たる高さ -5〜41 横 -49〜20 絵 vx_suit  
+v:12 suit/v104/ 当たる高さ -1〜48 横 -18〜19 絵 vx_suit  
+v:12 suit/v102/ 当たる高さ 0〜48 横 -16〜32 絵 vx_suit  
+v:14 suit/v110/v14ace 当たる高さ -2〜48 横 -21〜16 絵 vx_v14ace 96×48 
