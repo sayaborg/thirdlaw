@@ -11,20 +11,19 @@ const TALK = (function () {
     v: { table: () => (typeof VKTEXT !== 'undefined' && VKTEXT) || null, pages: (T, id) => (T[id] || []).map(q => ({ text: q.text, who: q.face && 'v_' + q.face })),
          lists: sc => (typeof VKDLG !== 'undefined' && VKDLG ? VKDLG.filter(L => L.scene === sc).map(L => [L.var, L.pairs]) : []) },   // 場面ごとの会話の表（assets/original/romdata/valken/dlg_lists.json）
     l: { table: () => (typeof LYTEXT !== 'undefined' && LYTEXT) || null, pages: (T, id) => (T[id] || []).filter(q => !q.equip /* 装備を選ぶ窓を開くページ。試作は面の途中で装備を選ばない */).map(q => ({ text: q.text.replace(/〔[^〕]*〕/g, ''), who: 'l_' + q.speaker })) },
-    l2: { table: () => (typeof L2TALKS !== 'undefined' && L2TALKS) || null, pages: () => [] /* 原作の文は入れていない（声で読む） */, who: (T, id) => { const [q, n] = id.split(':'), W = T[q] && T[q][n]; return W ? 'l2_' + q + '_' + W[0] : null; } },   // id は「任務:会話の番号」。T は会話ごとの話し手の順（romtools/leynos2_faces.py）で、顔ははじめの話し手
+    l2: { table: () => (typeof L2TALKS !== 'undefined' && L2TALKS) || null, pages: (T, id) => { const [k, n] = id.split(':'), m = k.split('.')[0]; return ((T[k] || {})[n] || T[m][n] || []).map(q => ({ text: q.text, who: 'l2_' + m + '_' + q.face, sec: q.f && q.f / 60 })); } },   // id は「組:会話の番号」。組は「任務」か「任務.区域か試合の番号」で、その組に無い会話は任務の組から引く（romtools/leynos2_faces.py の PARTS）。ボタンを待たない頁は、原作の長さ sec を持つ
   };
   // 会話の出方と音（作品ごと。プ＋実：romtools/scratch/verify/vtalksnd.py・lytalksnd.py・l2talksnd.py。試作 463）：
-  //  open・close 窓が開く・閉じる音の番号、type [1 文字ごとの f, その音の番号]（無ければ文は一度に出る）。ヴァルケンは 5 f、レイノスは 4 f に 1 文字ずつ出て鳴る。レイノス2 は声で読むので文字の音は無い（声は入れていない）
+  //  open・close 窓が開く・閉じる音の番号、type [1 文字ごとの f, その音の番号]（無ければ文は一度に出る）。ヴァルケンは 5 f、レイノスは 4 f に 1 文字ずつ出て鳴る。レイノス2 は行ごとに出て、文字の音は無い（声は入れていない）
   const HEAR = { v: { open: '10', close: '10', type: [5, '20'] }, l: { type: [4, '00'] }, l2: { open: '0c' } };
-  const pageSec = t => Math.max(3, t.length / 10);
+  const pageSec = p => p.sec || Math.max(3, p.text.length / 10);
   // 番地（1 つか並び）から頁の並び。文の表が無い版では空
   function pagesOf(game, ids) { const b = BOOKS[game], T = b && b.table(); if (!T || !ids) return []; return [].concat(ids).reduce((a, id) => a.concat(b.pages(T, id)), []); }
   function put(s, t, sec, who) { s.msg = t; s.msgT = s.msgL = sec; s.who = who || null; }   // msgL：この文を出す長さ（下の shown が使う）
   function begin(s, game, pages) { s.conv = game; s.convN = (s.convN || 0) + 1; if (pages.length) show(s, pages); }   // 原作の会話を始める。conv：会話の作品（こちらで書いた短い知らせの間は無い）、convN：何回目の会話か
-  function show(s, pages) { s.pages = pages.slice(1); put(s, pages[0].text, pageSec(pages[0].text), pages[0].who); }
+  function show(s, pages) { s.pages = pages.slice(1); put(s, pages[0].text, pageSec(pages[0]), pages[0].who); }
   // 文を出す。ids があれば原作の会話。ids（原作の文の番地）があり文の表がある版なら原作の文を頁ごとに。無ければ、こちらで書いた文 t を sec 秒
-  const whoOf = (game, id) => { const b = BOOKS[game], T = b && b.who && b.table(); return T && id ? b.who(T, id) : null; };   // 文の無い会話（レイノス2）の話し手
-  function say(s, game, t, sec, ids) { const pg = pagesOf(game, ids); s.conv = null; if (ids) begin(s, game, pg); if (!pg.length) { s.pages = null; put(s, t, sec || 4, whoOf(game, ids)); } }
+  function say(s, game, t, sec, ids) { const pg = pagesOf(game, ids); if (!ids && talking(s)) return 0; s.conv = null; if (ids) begin(s, game, pg); if (pg.length) return pg.reduce((a, p) => a + pageSec(p), 0); s.pages = null; put(s, t, sec || 4); return s.msgL; }   // 返すのは、全部の頁を出し終わるまでの秒。原作の会話が出ている間は、こちらで書いた知らせは出さない（会話を途中で切らない）
   // 毎フレーム（物理の 1 歩ごと）：残りの秒を減らし、尽きたら次の頁
   function step(s, dt) { if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) show(s, s.pages); } }
   // 画面に今出す分。遊びは止まらない（ユーザーの決定 2026-12-22）ので、長い頁は文の切れ目で PART 字までの小分けにし、頁の長さの中で字の数に比例して順に出す（頁の時間は変わらない）。
