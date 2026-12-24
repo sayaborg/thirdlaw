@@ -56,6 +56,7 @@ const GM = (function () {
   //   hum：続く音（17 とどろき）、se：持ち上がる音（26。押し出すまで続く）。値は実（vopen0.py）とプ（音の番号）。
   //   fly・to【案】：原作は 1064 で放され、(1308, 204) に着いて 1348 で止まる（空では横の速さが毎 f 減る）。本物の重さと地面の摩擦では、同じ所に着くと足場の右の端 1440 をこえて落ちるので、手前に着いて同じ 1348 のあたりで止まる値にした。
   //  原作は自機を出すまで描かない。試作は艦の絵の後ろに居る
+  //  噴いて出る間（3 面目だけ。残り 64〜32 f）は、体の後ろに噴射の炎（$219A。2 f ごとの 2 枚）
   const LYMATE = { type: 'lyallyd', art: 'lyallyd', ls: 1, cy: 0, hb: [-8, 16, -8, 16] };   // レイノスの味方（飾り）
   // ステージ2・ステージ3・場面 7 の始まり（同じ処理 $82:8AC9 → $82:8ADC。プ＋実：vship23.py）：飛んでいる艦（ステージ1 と同じ艦）の甲板から、時計 6〜50 にせり上がり、右へ打ち出される
   const DECK = { way: [[6, [0, 0]]], lift: [44, 1], mates: [], se: '26', ship: { vart: 's1ship', artOff: [-211, -10], hb: [-93, 266, 15, 63] } };
@@ -79,7 +80,7 @@ const GM = (function () {
     //  押し出される物が押す間に遅くなるのは変なので、放す時の速さまで速くして押す【案】。原作の自機は味方 2 機のあとに出る（3 面目 288 f・4a 336 f 待つ）。
     //  ride（試作 470。検証 335.2。プ＋実：lylaunch.py）：止まっているシャトルから味方 2 機が先に出る。inside：出るまで自機を描かない（シャトルの中）。gone：味方の飾りを消すまでに進む長さ（4a は本物の味方 CREW4（src/leynos.js）に替わる所）。無ければ画面の外まで。
     //  待つのは始めの 1 回だけで、やり直しではすぐ出る（場面 0・12 の艦と同じ決まり）
-    'l:3': { ride: { way: [[288, [0, 0]]], lift: [0, 0], mates: [32, 144], inside: 1, mate: LYMATE }, push: { at: [320, 488], up: 8, len: 160, v: 2 }, hold: 0 }, 'l:4a': { ride: { way: [[336, [0, 0]]], lift: [0, 0], mates: [80, 192], inside: 1, gone: 44, mate: LYMATE }, push: { at: [219, 91], up: 8, len: 48, v: 1 }, hold: 0 },
+    'l:3': { ride: { way: [[288, [0, 0]]], lift: [0, 0], mates: [32, 144], inside: 1, mate: LYMATE }, push: { at: [320, 488], up: 8, len: 160, v: 2, fire: ['ljetout', 32] }, hold: 0 }, 'l:4a': { ride: { way: [[336, [0, 0]]], lift: [0, 0], mates: [80, 192], inside: 1, gone: 44, mate: LYMATE }, push: { at: [219, 91], up: 8, len: 48, v: 1 }, hold: 0 },
     // 場面 7（検証 468.2。プ＋実：v7sky.py）：飛んでいる艦の甲板（ステージ1 と同じ艦）から打ち出され、勝手に流れる画面（cruise）の中を約 1100 f 自分で飛び、噴射器を切り離して落ちる。
     //  原作は、画面の横を 263 に止めたまま、奥の景色と敵だけを 4 px/f で流す。試作は本当に 4 px/f で飛んで、地図の左の外から来る。
     //  to【案】：原作の 263 より 1100 px 手前で切り離す。原作は 90 f で落ちて地図の横 657 に着き 666 で止まるが、本物の重力では長く落ち、着いてからも滑る（検証 472.2）。着く所を手前にして、敵の置き場を通りすぎないようにする（ステージ1 の打ち出しと同じ考え方）。from ＝ to − 4 × 1121 f（放してから切り離すまで。時計 90〜1211。原作が放すのは 85）− 183（押す間に画面が進む分）。push.at は画面の横 67。
@@ -119,17 +120,18 @@ const GM = (function () {
   function enterTick(w, inp, se) { const q = w.enter, m = w.m; if (!q) return inp; const P = q.E.push;
     q.hums = [q.E.hum]; if (q.E.gust && !(q.ride && q.ride.t < q.E.ride.way[q.E.ride.way.length - 1][0])) w.st.gust = Math.min(q.E.gust[1], (w.st.gust || 0) + q.E.gust[0] * DT * A.gameUnits(STAGES[w.stage].game).fps);
     if (q.ride) { rideTick(w, q, se); return still(q.E, inp, true); }
-    const U = A.gameUnits(STAGES[w.stage].game), { px: PX, fps: F } = U; if (!q.off) { if (!q.t) se.push(P.se); const n0 = Math.floor(q.t); q.t += DT * F * q.k; if (Math.floor(q.t) > n0) launchPuff(w, U); const dv = q.v * Math.min(q.t / P.up, 1) - m.vx; if (m.pack) A.packHelp(m, dv / DT); A.shiftV(w, dv, -m.vy); if (m.x - q.x0 >= P.len * PX) { q.off = 1; if (q.E.ride && q.E.ride.far) w.st.far = null; } } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (q.E.pack && !w.st.cruise) dropPack(w, se); return inp; }
+    const U = A.gameUnits(STAGES[w.stage].game), { px: PX, fps: F } = U; if (!q.off) { if (!q.t) se.push(P.se); const n0 = Math.floor(q.t); q.t += DT * F * q.k; if (Math.floor(q.t) > n0) launchPuff(w, U); fireOut(m, P, q.t); const dv = q.v * Math.min(q.t / P.up, 1) - m.vx; if (m.pack) A.packHelp(m, dv / DT); A.shiftV(w, dv, -m.vy); if (m.x - q.x0 >= P.len * PX) { q.off = 1; if (q.E.ride && q.E.ride.far) w.st.far = null; } } else if (q.E.fly ? w.st.mx(m.x) >= q.E.fly : (q.hold -= DT * F) <= 0) { w.enter = null; if (q.E.pack && !w.st.cruise) dropPack(w, se); return inp; }
     if (q.E.pack && q.E.fly) A.packPush(w, [Infinity, q.y], [q.v, q.v], DT);
     else if (q.off && q.E.fly) return A.chasePad(m, [q.v, 0], [0, q.y - m.y]);
     return still(q.E, inp, !q.off || inp.noBrake); }   // 押されている間は、止まろうとする噴射をしない（無重力で体が傾いた）
+  const fireOut = (e, P, k) => { if (P.fire) Object.assign(e, { bar: k > 0 && k < P.fire[1] ? P.fire[0] : null, barF: Math.floor(k), out: [0, 0] }); };   // 打ち出しの炎（欄 fire：[絵, 何 f の間]）
   // 艦に乗って入る間の 1 拍：艦・自機・味方を、同じ艦の速さで運ぶ。飾り（艦と味方）は描くだけの並び w.deco に置く。終わったら q.ride を消し、次の拍から push
   function rideTick(w, q, se) { const r = q.ride, R = q.E.ride, S = STAGES[w.stage], { px: PX, fps: F, vpf } = A.gameUnits(S.game), m = w.m, V = f => wayV(R.way, f), up = f => (f >= 0 && f < R.lift[0] ? R.lift[1] : 0), end = R.way[R.way.length - 1][0], f0 = r.t, f = r.t += DT * F, hit = n => f0 < n && f >= n, v = V(f0), n = DT * F, P = q.E.push;
     r.ship.x += v[0] * n * PX; r.ship.y -= v[1] * n * PX; A.shiftV(w, v[0] * vpf - m.vx, (up(f0 - end) - v[1]) * vpf + A.getG() * DT - m.vy);   // 床が重さを支える
     const at = R.hit && [r.ship.x + R.hit[0] * PX, r.ship.y - R.hit[1] * PX];   // ram の無い乗り物は、止まっているシャトル（レイノス）
     if (R.ram) for (const t of R.ram.at) if (hit(t)) se.push(R.ram.art ? ['boom', ...at, 0, 0, R.ram.art, R.ram.se] : R.ram.se); if (R.ram && R.ram.scrap && hit(R.ram.scrap[0])) A.fleck(w, null, [0, 0], ...at, 0, { tail: R.ram.scrap[1] }); q.eyeX = R.eye && f < R.eye[1] ? R.eye[0] : null; for (const [a, b, row, x, y] of R.wake || []) if (f >= a && f <= b && Math.floor(f) > Math.floor(f0)) A.trail(w, A.TRAIL[row], Math.floor(f), r.ship.x + x * PX, r.ship.y + y * PX);   // wake：［始まり f, 終わり f, 飾りの行（sim.js の TRAIL）, 艦からのずれ 横, 上 px］
     for (const t of R.mates) { if (hit(t)) { const e = rideDeco(R.mate, r.ship.x, r.ship.y - R.lift[0] * R.lift[1] * PX, PX); e.t = t; r.mates.push(e); (w.deco = w.deco || []).unshift(e); } if (P.se && hit(t + R.lift[0])) se.push(P.se); }
-    for (const e of r.mates) { const k = f - e.t - R.lift[0]; e.x += k > 0 ? Math.min(k / P.up, 1) * P.v * n * PX : v[0] * n * PX; e.y += up(f0 - e.t) * n * PX; if (k > 0 && Math.floor(f) > Math.floor(f0)) A.footPuff(w, Math.floor(f), e.x, e.y - 28 * PX); }   /* 打ち出される味方の足もとの煙（$82:99DC） */
+    for (const e of r.mates) { const k = f - e.t - R.lift[0]; e.x += k > 0 ? Math.min(k / P.up, 1) * P.v * n * PX : v[0] * n * PX; e.y += up(f0 - e.t) * n * PX; fireOut(e, P, k); if (k > 0 && Math.floor(f) > Math.floor(f0)) A.footPuff(w, Math.floor(f), e.x, e.y - 28 * PX); }   /* 打ち出される味方の足もとの煙（$82:99DC） */
     w.deco = (w.deco || []).filter(e => !r.mates.includes(e) || (R.gone ? e.x - r.ship.x < R.gone * PX : w.st.mx(e.x) < w.st.camL + (w.st.vw || 256) + 32)); if ([end, ...R.mates].some(t => up(f - t))) q.hums.push(R.se);
     q.cam = f < R.mates[0] ? R.cam : null; if (f >= end + R.lift[0]) q.ride = null; }
   const rideDeco = (q, x, y, PX) => ({ type: q.vart, ...q, hb: A.pxBoxes(q.hb, PX), hp: 1, ly: 1, col: '#8a929c', x, y });
