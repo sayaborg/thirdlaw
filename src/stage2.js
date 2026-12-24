@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { blastAdd, scatter, crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchMe, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { blastAdd, scatter, crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchEn, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -51,9 +51,6 @@ const S2 = (function () {
   // 種類 $22 の目標の選び方は、種類 $1E と同じ $84:A87D（target・aimStep。検証 105.2）
   const seek = e => { e.vx = VM.seekAxis(e.vx, e.tx - e.sx); e.vy = VM.seekAxis(e.vy, e.ty - e.sy); }; // 原作 $82:E6AF：速度 ←（速度 ＋ 差 ÷ 32）÷ 2
   const tow = (e, T) => { e.vx = VM.towAxis(e.vx, e.sx, e.tx, T.x); e.vy = VM.towAxis(e.vy, e.sy, e.ty, T.y); };   // 原作 $82:E70F（表は VM.TOW）
-  // 触れる物：相手の箱（中心から横 ±hx・縦 ±hy px）と自機の胴体の形が重なるか（sim.js の touchMe。設計の見直し 24）
-  const box = (e, hx, hy) => [e.x - hx * PX, e.y - hy * PX, e.x + hx * PX, e.y + hy * PX];
-  const touch = (w, e, hx, hy) => A.touchMe(w, box(e, hx, hy));
   const make = A.mkOf('v'), mk = (type, hp, box, o) => make(type, hp, box, { age: 0, x: 0, y: 0, cd: 0, ...o });
   // 物理の機体（段階 4）：種類 $1E・$22・$28 は、原作の決まり（MOVE の行）で動く画面の位置と速さ（e.sx・e.sy・e.vx・e.vy。px と px／f、縦は下が正）をそのまま計画として進め、
   //  機体はその計画の位置と速さ（画面の動く速さ s.cv を足した世界の値）を、共通の操縦 chasePad で追う（自機と同じ無重力の噴射口。値の組 v30・v34・v40 は噴射が原作の加速から）。
@@ -75,7 +72,7 @@ const S2 = (function () {
     else if (k === 0x22) E.push(suit(s, 'e22', 120, { sx: 297, sy: o[2] - (s.phase === 2 ? s.camT : 0), ph: 0, grp: 0 }));
     else if (k === 0x28) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]); E.push(suit(s, 'e28', 80, { glow: [] /* 光の色を消してから描く（$82:801A。検証 568） */, fell: 'v1', sx: E28.in.x, sy: y, ph: 0, vx: E28.in.v, tx: E28.in.tx, ty: y })); }
     else if (k === 0x26) E.push(mk('turret', 60, GUN26[o[3]].box, { x: X(o[1]), y: Y(o[2]), a8: 128, c: 0, art: 's2turret', rock: GUN26[o[3]].rock, ...(GUN26[o[3]].rock ? ROCKY : { fell: 'v32' }) }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、0 が上・64 が右・128 が下。ほかの砲と同じ数え方。試作 469）。絵の角度は ang
-    else if (k === 0x2A) E.push(mk('mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
+    else if (k === 0x2A) E.push(mk('mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1, tb: NEAR2A.sense }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
     else if (k === 0x24) E.push(mk('gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), thru: 1 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）。撃たれる箱は空（ひな形 $83:9B42）
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
     if (E.length > n) Object.assign(E[n], A.vKind(k));
@@ -108,7 +105,8 @@ const S2 = (function () {
   //  撃つのは岩の数え（＋12）が、自機と縦の差が near px 未満なら & 0x37 ＝ 0（128 f に 4 回）、ほかは & 0x7F ＝ 0（128 f に 1 回）のとき。弾は 20 px 左から、左へ 2.5 px/f・威力 12（$84:AAD9・$82:AE37）
   // ミサイル（絵 $83:9C76。種類 $28 が放す物と、ボスの場の物 POD）：撃たれる箱も触れる箱も box（$83:9C6D ＝ 横 ±16・縦 ±8）。自機に触れると傷を渡して爆発する。押す力は無い（原作も無い）
   const MIS = { box: [16, 8] };
-  const ram = (w, e, dmg) => { if (!touch(w, e, MIS.box[0], MIS.box[1])) return false; A.hurt(w, dmg); A.crashed(w, e); return true; };
+  const NEAR2A = { sense: A.pxBoxes([48, 48], PX), blast: A.pxBoxes([32, 32], PX) };   // 近接機雷の触れる箱（欄 tb）：動き出す範囲と、爆発の範囲
+  const ram = (w, e, dmg) => { if (!A.touchEn(w, e)) return false; A.hurt(w, dmg); A.crashed(w, e); return true; };
   // 岩（種類 1C・岩に載った砲台・ボスの岩）が壊れた時（触れた時も同じ道。$84:958A・A78C・A7C1。プ）：その場の爆発 1 つと音 29、かけら 5 つ。かけらは ±16 px から、左へ 2〜5・上 2〜下 1 px／f で、落ちずに飛んでいく
   const RUBBLE = { pic: 'v2rubble', r: 8, x: [-16, 16], y: [-16, 16], vx: { of: [-5, -4, -3, -2] }, vy: { of: [2, 1, 0, -1] }, fr: 2, life: 128 }, ROCKY = { fell: 'v29', onFell: (w, e) => { for (let i = 0; i < 5; i++) A.trail(w, RUBBLE, 0, e.x, e.y); } };
   const CAT = { first: 65, per: 257, thick: 12 };   // 射出機（種類 $24）が撃つ f：出てから first、そのあと per ごと（検証 380.2。プ＋実）。弾は ±thick px の四角で当たる（$83:9B54。検証 546。プ＋実）
@@ -127,7 +125,7 @@ const S2 = (function () {
   const B2T = { mode: [{ every: 64, x: [152, 0] }, { every: 32, x: [232, 63] }], y: [-64, 127], box: [[0x2D90, 0x2E7F], [0x90, 0x15F]] };
 
   // 岩に触れた（$82:AC20。岩と、岩に載った砲台）：傷 16、岩は砲台ごと壊れる。原作は自機の横の速さを −3 px／f にする。THIRD LAW は岩との衝突の物理で押す（岩は世界に止まっている。重さ 20 t は仮）
-  function hitRock(w, e, s, m) { if (touch(w, e, 12, 12)) { A.bumpMe(w, e.x, e.y, 20000, 0, 0); A.hurt(w, 16); e.hp = 0; A.felled(w, e); } }
+  function hitRock(w, e, s, m) { if (A.touchEn(w, e)) { A.bumpMe(w, e.x, e.y, 20000, 0, 0); A.hurt(w, 16); e.hp = 0; A.felled(w, e); } }
   // 種類ごとの 1 フレームの動き（tick が e.type で引く）
   const MOVE = {
     rock: hitRock,
@@ -169,9 +167,8 @@ const S2 = (function () {
       if (e.ph === 3 && !ram(w, e, E28.dmg) && A.solidAt(e.x, e.y)) { e.hp = 0; A.felled(w, e); }   // 地形で爆発した時は、撃って壊した時と同じ道（$82:AED4）
     },
     mine(w, e, s, m, psx, psy) { // 近接機雷：正方形 ±48 px と自機の箱（原作は横 ±10・縦 ±20。試作は胴体の形）が重なると動き出し、48 フレーム目に ±32 px と重なっていれば傷 24。押す力は無い（プ＋実。解析 82 の 2.3）
-      const over = r => A.touchMe(w, box(e, r, r));
-      if (e.fuse < 0 && over(48)) e.fuse = 48;
-      if (e.fuse >= 0 && --e.fuse < 0) { e.hp = 0; A.felled(w, e); /* 撃たれた時と同じ道（$82:B01C） */ if (over(32)) A.hurt(w, 24); }
+      if (e.fuse < 0 && A.touchEn(w, e)) e.fuse = 48;
+      if (e.fuse >= 0 && --e.fuse < 0) { e.tb = NEAR2A.blast; e.hp = 0; A.felled(w, e); /* 撃たれた時と同じ道（$82:B01C） */ if (A.touchEn(w, e)) A.hurt(w, 24); }
     },
     gun(w, e, s, m, psx, psy) { // 射出機：出て 65 f で最初、そのあと 257 f（待つ段 64 と煙の段 193）ごとに、射出機の 16 px 左から左へ 6 px/f の弾。傷 24（プ＋実。解析 82 の 2.1、検証 380.2）
       //  原作は当たると自機の横の速さを −4 px/f にする。THIRD LAW は弾の運動量（エネルギーから。sim.js の shotP）で押すので、その押しは小さい（運動量で −4 px/f を出すには弾のエネルギーが 70 倍いる。物理で嘘をつかない）
@@ -234,7 +231,7 @@ const S2 = (function () {
     for (const r of live) { // 岩 8 個：ボスの段の並び（rockAt）へ向かう。並びは表 2 つと半径 127・1/256 周/f の輪（検証 92 章）。向かう速さの決まりは下の seek
       [r.tx, r.ty] = rockAt(b, r.j); seek(r);   // 向かう速さは seek（$82:E6AF。上限なし。検証 94 章）
       r.sx += r.vx; r.sy += r.vy; place(s, r);
-      if (touch(w, r, 14, 14)) { A.bumpMe(w, r.x, r.y, 20000, r.vx * VPF, -r.vy * VPF); A.hurt(w, ROCK.dmg); r.hp = 0; A.felled(w, r); continue; }
+      if (A.touchEn(w, r)) { A.bumpMe(w, r.x, r.y, 20000, r.vx * VPF, -r.vy * VPF); A.hurt(w, ROCK.dmg); r.hp = 0; A.felled(w, r); continue; }
       // 触れると岩も壊れて、撃って壊したときと同じく出直す（原作 $82:B1E0 → $82:B1F0。解析 84 の 1 章）。押す力は、ほかの触れて壊れる物（上の 102 行の物）と同じく岩との衝突の物理
       const G = ROCK.gun; r.c++; if (r.gun && !(r.c & G.mask[Math.abs(r.sy - psy) < G.near ? 0 : 1])) A.vGunAt(w, r.x + G.dx * PX, r.y, G.a, G.len, G.v, G.dmg, { art: 's2bolt', se: '62' });
     }

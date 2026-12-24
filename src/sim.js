@@ -576,7 +576,7 @@ const KINDS = {
 };   // 円盤・箱・砲台の箱は原作の表（検証 190）
 const kindOf = en => KINDS[en.type] || KINDS._;
 const NEAR = { x: 35.5, y: 24.3 };   // 自機が近いとみる範囲（ヴァルケンの画面ほど。砲台は撃つ、眠る操縦者は起きる、円盤はこの 1.3・1.6 倍で動く）
-function enBoxes(en) { const L = en.hb || [kindOf(en).box]; return en.mirB && en.face < 0 ? L.map(b => [-b[2], b[1], -b[0], b[3]]) : L; }
+function enBoxes(en, L = en.hb || [kindOf(en).box]) { return en.mirB && en.face < 0 ? L.map(b => [-b[2], b[1], -b[0], b[3]]) : L; }
 const enBox = en => { const L = enBoxes(en); return L.length ? L.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) : [0, 0, 0, 0]; };   // 箱の並びを全部囲む 1 つ
 // 絵の下の端が物の位置に来る物か（位置が足もと）：機体と、箱が位置から上だけにある物。ほかの物と、箱の無い物（絵だけのシャトルなど）は、絵のまん中が位置
 function onFeet(e) { const b = enBox(e); return kindOf(e).form === 'mech' || (b[1] >= 0 && b[3] > b[1]); }
@@ -634,8 +634,9 @@ function shapeBox(mm, PS, b) { const q = bodyBox(mm, PS); if (boxMeet(q, b)) ret
 function touchMe(w, b) { return !!shapeBox(w.m, w.m.P, b); }
 const spotOf = (x, y, r) => r ? [x - r, y - r, x + r, y + r] : [x, y];   // 攻撃の当たる所：広さ（縦横の半分 m）があれば世界の箱、無ければ点（struck の at の 1 つ）
 const boxAt = (e, b = enBox(e)) => [e.x + b[0], e.y + b[1], e.x + b[2], e.y + b[3]];   // 物の箱（位置からの差）を世界の箱に。b を渡さなければ、箱の並びを囲む 1 つ
-// 物が自機に触れているか（設計の見直し 70）：物の箱（hb。弾に撃たれる箱と同じ原作の行）のどれかで見る。原作が点で見る物は touchPt
-const touchEn = (w, e) => !isThru(e) && enBoxes(e).some(b => touchMe(w, boxAt(e, b)));
+// 物が自機に触れているか（設計の見直し 70・150）：触れた世界の箱を返す（押す係 knockMe に渡す）。触れていなければ null。見るのは撃たれる箱 hb。
+//  原作が触れる判定だけに別の箱を使う物は、欄 tb（箱の並び。hb と同じく原作の行から pxBoxes で作る）を持つ。原作が点で見る物は touchPt
+const touchEn = (w, e) => { if (isThru(e)) return null; for (const b of enBoxes(e, e.tb)) { const q = boxAt(e, b); if (touchMe(w, q)) return q; } return null; };
 const touchPt = (w, x, y) => touchMe(w, [x, y, x, y]);
 // 弾が当たって相手を押す運動量 [N·s]（2026-12-16 案 A：作用・反作用）。砲から撃ち出す弾は、撃つときに撃った側が受けた反動と同じ運動量 p を持つ（fire・散弾・レイノスの武器が入れる）。
 // 撃つ側に反動を残さない弾（自分で飛ぶバズーカ・ミサイル、敵の砲台の弾など）は、弾のエネルギー E から 2E ÷ 速さ。光は押さない。傷（減る耐久力）は別に E で数える
