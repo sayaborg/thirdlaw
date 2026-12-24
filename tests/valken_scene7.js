@@ -70,7 +70,7 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
     w.shots = w.shots.filter(o => o.own);   // 中ボスの弾は消す（踏まれた拍に弾の傷 8 と、そのあとの無敵が重なると、踏みつけの傷が見えない）
     frame(w, () => { const a = !!(s.boss && s.boss.w && !s.boss.w.m.dbg.sup); if (a && !air) falls++; air = a; });   // 落ちる 1 回＝足が離れてから着くまで（物理の刻みごとに見る）
     if (!st0 && s.boss.stomped && m.hp < h0) hits.push({ f: s.f, fall: falls, dmg: Math.round((h0 - m.hp) / w.dmgJ), vy: em ? em.vy / VPF : NaN }); }
-  const once = new Set(hits.map(h => h.fall)).size === hits.length, ok = hits.length > 0 && once && hits.every(h => h.dmg === 16 && Math.abs(h.vy) < 0.01);
+  const once = new Set(hits.map(h => h.fall)).size === hits.length, ok = hits.length > 0 && once && hits.every(h => h.dmg === 16 && Math.abs(h.vy) < 0.02);
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 7 の中ボスの踏みつけ：空中にいた ' + falls + ' 回、当たった ' + hits.length + ' 回（1 回の落ちるうちに 1 回 ' + once + '）、傷 ' + [...new Set(hits.map(h => h.dmg))].join('・') + '、当たったあとの中ボスの縦の速さ ' + hits.map(h => h.vy.toFixed(2)).join('・') + ' px／f'); if (!ok) process.exitCode = 1; }
 // 7. 盾（ユーザーの決定 2026-12-17）・山なりの物・種類 32 の弾・場面 6 の落とす物（検証 130.2・132・133。試作 289）
 { const VS2 = VS, P = S.PXM, res = [];

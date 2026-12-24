@@ -27,10 +27,10 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
 { const w = play('l:4b', { enter: false }), s = w.st; w.ghost = 1; let j = 0; const e = K.spawn(w, s, 'lob2'); let was = false;
   for (let f = 0; f < 700 && e.hp > 0; f++) { calm(w, s); e.hp = e.hp0; frame(w, {}); const a = S.inAir(e.w.m); if (f > 120 && a && !was) j++; was = a; }
   say(j > 0 && Math.abs(S.PSETS.lyaim.vWalk / S.PSETS.lysuit.vWalk - 1) < 1e-9, '山なりの弾の機体（別の型）が跳んだ回数 ' + j + '、ねらう機体の歩きは敵の機体と同じ 0.8125 px／f'); }
-// 5. 6c の番人：跳ぶ間は撃たず、着くと 32 f 止まる（検証 356.2。試作 382）
-{ const w = play('l:6c', { enter: false }), s = w.st, e = s.mech; w.ghost = 1; let was = false, n = 0, x0 = 0, bad = 0, R = [], shots = 0, mv = 0; w.m.x = e.x - 120 * PX; w.m.y = S.groundAt(w.m.x, e.y + 60 * PX) + 24 * PX; e.awake = 1;
-  for (let f = 0; f < 40 * 60; f++) { calm(w, s); e.hp = e.hp0; if (!e.w || !S.inAir(e.w.m)) { w.m.x = e.x - 120 * PX; w.m.vx = 0; } const k0 = w.shots.length; frame(w, {}); const a = S.inAir(e.w.m), fired = w.shots.some(q => !q.own && !q.dn && q.dmg === 3); for (const q of w.shots) q.dn = 1;
-    if (a && fired) shots++; if (was && !a) { n = 1; x0 = e.x; } else if (n && !a && e.hold > 0) n++; else if (n) { if (n > 5) { R.push(n); mv = Math.max(mv, Math.abs(e.x - x0) / PX); } n = 0; } was = a; }
+// 5. 6c の番人：跳ぶ間は撃たず、着くと 32 f 止まる（検証 356.2。試作 382）。続けて跳ぶ時の高さは足の運びしだいで変わり、低いと止まらない（落ちた高さの決まり）ので、自機との間を変えた 4 回を合わせて見る（設計の見直し 159）
+{ const R = []; let shots = 0, mv = 0; for (const gap of [110, 115, 120, 125]) { const w = play('l:6c', { enter: false }), s = w.st, e = s.mech; w.ghost = 1; let was = false, n = 0, x0 = 0; w.m.x = e.x - gap * PX; w.m.y = S.groundAt(w.m.x, e.y + 60 * PX) + 24 * PX; e.awake = 1;
+  for (let f = 0; f < 20 * 60; f++) { calm(w, s); e.hp = e.hp0; if (!e.w || !S.inAir(e.w.m)) { w.m.x = e.x - gap * PX; w.m.vx = 0; } const k0 = w.shots.length; frame(w, {}); const a = S.inAir(e.w.m), fired = w.shots.some(q => !q.own && !q.dn && q.dmg === 3); for (const q of w.shots) q.dn = 1;
+    if (a && fired) shots++; if (was && !a) { n = 1; x0 = e.x; } else if (n && !a && e.hold > 0) n++; else if (n) { if (n > 5) { R.push(n); mv = Math.max(mv, Math.abs(e.x - x0) / PX); } n = 0; } was = a; } }
   say(R.length > 5 && R.every(v => v >= 30 && v <= 34) && !shots, '6c の番人：跳んで着いた ' + R.length + ' 回、止まった ' + Math.min(...R) + '〜' + Math.max(...R) + ' f（原作 32）、その間に動いた横 ' + mv.toFixed(1) + ' px まで、宙で撃った弾 ' + shots); }
 // 6. 機体を降ろす物：降ろす前に倒すと、時計の下 2 ビットが 0 の f だけ機体を放す（検証 355.3。試作 382）
 { const out = []; for (let k = 0; k < 4; k++) { const w = play('l:4b', { enter: false }), s = w.st; w.ghost = 1; s.rate = 0; w.enemies = w.enemies.filter(e => e.fix); const e = LS.lowerer(1)(w, s); while (s.f < 40 + k) { calm(w, s); frame(w, {}); } e.hp = 1; S.harmEn(w, e, 5); out.push(w.enemies.filter(q => q.pset === 'lysuit2').length); }

@@ -221,6 +221,23 @@ function buildPsets() {
 // 足を置いてよい、いちばん前の所（股関節から、向いている側へ m）：腰の高さ h で、それより前だと足首が範囲を超え、足裏を平らに置けない（かかとだけで立つ）。
 //  逆関節は膝が後ろにあるので、足を前へ出すほど脛が寝る。かかとだけだと前へ押されて、止まるために前へ出した足が逆に機体を前へ進める（設計の見直し 89）。正関節は膝が前にあり、この限りに届かない（無限）
 function footMax(P, h) { const a = -P.jAnkle[0], dy = h - P.ankle - P.shin * Math.cos(a), q = P.thigh * P.thigh - dy * dy; return P.knee < 0 && q > 0 ? P.shin * Math.sin(a) - Math.sqrt(q) : Infinity; }
+// 着いている足の裏の角（つま先上がりが ＋。up：向いている側へ見た床の傾き）。膝の曲がる側と逆へ下がる床では、足の裏を床の面に沿わせる。
+//  膝の曲がる側へ上がる床では水平のままつま先（逆関節はかかと）で立つ：沿わせると脛が膝の側へ寝て、足首が範囲を超え、足を体の後ろに残せない
+const soleAng = (P, up) => P.knee * Math.min(0, P.knee * Math.atan(up));
+// 足を、膝の逆の側へ踏み出す時に置く所（股関節から、膝の逆の側へ m）。lead：釣り合いのための歩幅（この限りまで）、h：腰の高さ、go：足が着いている間に体が膝の逆の側へ進む長さ、need：床の力の点を置きたい所。
+//  着いた時・半ば・離れる時の 3 点で、膝の逆の側へどこまで床を押せるか sup を足し、それがいちばん大きい所を選ぶ。遠くへ出すほどよいのではない：遠すぎると足首が範囲の端に来て、つま先（かかと）だけで立ち、押せる所が逆に手前になる
+function stepAt(P, h, up, lead, go, need) {
+  const k = P.knee, fo = soleAng(P, up), S = Math.sin(fo), C = Math.cos(fo), lim = Math.abs(P.jAnkle[k < 0 ? 0 : 1]), end = k * (k < 0 ? P.heel : P.toe), other = k < 0 ? P.toe : P.heel, U = {};
+  // 股関節から (ax, −dy) の足首に脚が届き、足の裏の角 fi で足首が範囲の中か
+  const ok = (ax, dy, fi) => { const d = Math.hypot(ax, dy); if (d > P.legMax) return false; const a1 = Math.atan2(ax, dy) + k * Math.acos(Math.min(1, (P.thigh * P.thigh + d * d - P.shin * P.shin) / (2 * P.thigh * d))); return k * (fi - Math.atan2(ax - P.thigh * Math.sin(a1), dy - P.thigh * Math.cos(a1))) <= lim; };
+  // 足が股関節から膝の逆の側へ n / 10 m の時に押せる、いちばん先：足の裏が全部着くか、端だけで立つか、届かないか
+  const sup = n => { if (n in U) return U[n]; const x = n / 10, X = -k * x, Y = h - X * up;
+    if (ok(X - P.ankle * S, Y - P.ankle * C, fo)) return U[n] = x + other * C;
+    for (let t = 0.1; t < 1.3; t += 0.15) { const fi = fo - k * t; if (ok(X + end * (C - Math.cos(fi)) - P.ankle * Math.sin(fi), Y - end * (S - Math.sin(fi)) - P.ankle * Math.cos(fi), fi)) return U[n] = x - k * end * C; }
+    return U[n] = -P.legMax; };
+  const N = Math.round(lead * 10), g = Math.round(go * 5); let best = -Infinity, at = lead;
+  for (let n = N; n > -10 && n > N - 40; n--) { const u = Math.min(need, sup(n)) + Math.min(need, sup(n + g)) + Math.min(need, sup(n + 2 * g)); if (u > best + 1e-6) { best = u; at = n === N ? lead : n / 10; } }
+  return at; }
 // 床に着く時の足：歩きより速い勢いなら、入力がなくても車輪で受けて全力で止める（足では追いつけない）。着地する時も、床に立って出る敵も同じ（設計の見直し 89）
 //  足で受け持てる速さ footV：進む向きに押している間は歩きの最高速。止まる（押さない・逆へ押す）間は、歩いて止まれる速さ vStep までで、それより速い機体は車輪に替えて止める（設計の見直し 149）。車輪へ移るのは 1.15 倍から
 const footV = (P, push) => push ? P.vWalk : Math.min(P.vWalk, P.vStep), landOn = (P, vx, push) => Math.abs(vx) > 1.15 * footV(P, push) ? 'RL' : 'ST';
@@ -1371,13 +1388,13 @@ function legPose(m, ft) { const P = m.P, f = m.facing, hj = frame(m).hip, L1 = P
   const solve = (x, y) => { const dx = x - hj[0], dy = y - hj[1], d = Math.hypot(dx, dy) || 1e-6, dd = clamp(d, Math.abs(L2 - L1) + 0.03, L1 + L2 - 0.008), ax = hj[0] + dx / d * dd, ay = hj[1] + dy / d * dd;
     let a1 = Math.atan2(dx * f, -dy) + P.knee * Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1)), kx = hj[0] + L1 * Math.sin(a1) * f, ky = hj[1] - L1 * Math.cos(a1), a2 = Math.atan2((ax - kx) * f, ky - ay);
     return { a1, a2, kx, ky, ax, ay, far: d > L1 + L2 - 0.008 }; };
-  let q = (free ? (x, y) => legReach(P, f, hj, tb, x, y) : solve)(ft.x, ft.y + P.ankle), foot = 0; if (ft.st === 'AIR' || hung) foot = clamp((q.ay - P.ankle - groundAt(q.ax, q.ay + 0.1) - 0.15) / 0.9, 0, 1) * (q.a2 + P.ankleRest);
+  // 着いている足の裏は、床の面に沿う（fo：床の傾きの角。つま先上がりが ＋）。at(e, t)：足裏の、足の真ん中から e m の点を支点に、つま先側へ t だけ回した時の、足首の位置
+  const st = !free && ft.st !== 'SW' && !hung, fo = st ? soleAng(P, slopeOf(groundRect(ft.x, ft.y + 0.05, m.ign)) * f) : 0, at = (e, t) => solve(ft.x + f * (e * (Math.cos(fo) - Math.cos(fo - t)) - P.ankle * Math.sin(fo - t)), ft.y + e * (Math.sin(fo) - Math.sin(fo - t)) + P.ankle * Math.cos(fo - t));
+  let q = free ? legReach(P, f, hj, tb, ft.x, ft.y + P.ankle) : at(0, 0), foot = fo, tip = 0; if (ft.st === 'AIR' || hung) foot = clamp((q.ay - P.ankle - groundAt(q.ax, q.ay + 0.1) - 0.15) / 0.9, 0, 1) * (q.a2 + P.ankleRest);
   const fit = a2 => a2 + clamp(wrap(foot - a2), P.jAnkle[0], P.jAnkle[1]);
-  const st = !free && ft.st !== 'SW' && !hung, over = q => { const e = wrap(foot - q.a2); return e > P.jAnkle[1] ? 1 : e < P.jAnkle[0] ? -1 : q.far ? ((hj[0] - ft.x) * f > 0 ? 1 : -1) : 0; }, side = st ? over(q) : 0;
-  if (side) { const e = side > 0 ? P.toe : -P.heel, at = t => solve(ft.x + f * (e - e * Math.cos(t) + side * P.ankle * Math.sin(t)), ft.y + Math.abs(e) * Math.sin(t) + P.ankle * Math.cos(t));   // t：足の浮いた角。支点（つま先かかかと）のまわりに足を回した時の、足首の位置
-    for (let t = 0.05; t < 1.3; t += 0.05) { const z = at(t); if (P.knee * wrap(z.a1 - z.a2) > P.jKnee[1]) break; if (!z.far && side * wrap(-side * t - z.a2) <= side * P.jAnkle[side > 0 ? 1 : 0]) { q = z; foot = -side * t; break; } }
-  }
-  q.foot = st ? foot : fit(q.a2); q.hip = wrap(q.a1 - tb); q.knee = P.knee * wrap(q.a1 - q.a2); q.ankle = wrap(q.foot - q.a2);
+  const over = q => { const e = wrap(foot - q.a2); return e > P.jAnkle[1] ? 1 : e < P.jAnkle[0] ? -1 : q.far ? ((hj[0] - ft.x) * f > 0 ? 1 : -1) : 0; }, side = st ? over(q) : 0;
+  if (side) for (let t = 0.05; t < 1.3; t += 0.05) { const z = at(side > 0 ? P.toe : -P.heel, side * t); if (P.knee * wrap(z.a1 - z.a2) > P.jKnee[1]) break; if (!z.far && side * wrap(fo - side * t - z.a2) <= side * P.jAnkle[side > 0 ? 1 : 0]) { q = z; tip = -side * t; foot = fo + tip; break; } }   // 足首の範囲の端か、脚が伸びきった所では、つま先かかかとを支点に足が浮く
+  q.tip = tip; q.fo = fo; q.foot = st ? foot : fit(q.a2); q.hip = wrap(q.a1 - tb); q.knee = P.knee * wrap(q.a1 - q.a2); q.ankle = wrap(q.foot - q.a2);
   q.sole = u => [q.ax + f * (u * Math.cos(q.foot) + P.ankle * Math.sin(q.foot)), q.ay + u * Math.sin(q.foot) - P.ankle * Math.cos(q.foot)]; return q; }   // sole(u)：足裏の、足首の真下から前へ u m の点
 
 // 試験用：機体を倒す。向いている側へ（dir = +1）か、背中側へ（dir = -1）、回る速さと横の速さを足す
@@ -1547,17 +1564,18 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const want = inp.mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), goal = slow ? dir * Math.min(P.vTrip, Math.abs(want)) : want;
     if (rolling) {
       // ダッシュ入力なしで車輪に乗っているのは、勢いよく着地したときとダッシュをやめたとき。
-      // 進んでいる向きへ入力していれば、ブレーキをかけずに勢いのまま転がり、歩きの速さまで落ちたら歩きに移る。入力がなければ全力で止める
+      // 進んでいる向きへ入力していれば、勢いのまま転がり、歩きの速さまで落ちたら歩きに移る。入力がなければ全力で止める
       const keep = !inp.dash && inp.mx !== 0 && inp.mx * m.vx > 0;
       vdes = inp.dash ? inp.mx * P.vDash : keep ? inp.mx * P.vWalk : 0;
       a = (inp.dash || keep ? 3 : 8) * (vdes - m.vx);
       const drive = Math.min(P.aDrive, P.pw / Math.max(1, Math.abs(m.vx)));
       let lim = (a * m.vx > 0 || Math.abs(m.vx) < 0.5) ? drive : P.aBrake;
-      const coast = (inp.dash && inp.mx === 0) || keep; if (coast) lim = 1.2; // 惰行（転がりの抵抗だけ）
+      const roll = 1.2, coast = (inp.dash && inp.mx === 0) || keep; if (coast) lim = roll; // 惰行（転がりの抵抗だけ）
+      if (keep) lim = Math.min(P.aBrake, roll + Math.max(0, -gM * sB * dir));   // 歩きへ移るまでの惰行は、下り坂でも平らな所と同じだけ遅くなる：坂が押す分はブレーキで受ける（受けないと、歩きの速さまで落ちずに転がり続ける。設計の見直し 159）
       // 面に沿う力 q（1 kg あたり）で出る横の加速 ＝ cosβ（q − g sinβ）。狙う加速は、駆動・制動・惰行の強さ lim と、滑り出す手前の、弱い方まで
       const q1 = Math.min(lim, P.mu[0] * gM * cB); a = clamp(a, cB * (-q1 - gM * sB), cB * (q1 - gM * sB));
       // 実際に出る力の限り wheel：進む向きへは駆動まで、逆の向きへは車輪を止められるので摩擦まで（着地の勢いを受ける時も。止まっている時は両方）
-      const push = P.M * (coast ? lim : drive); wheel = Math.abs(m.vx) < 0.5 ? null : m.vx > 0 ? [-Infinity, push] : [-push, Infinity];
+      const push = P.M * (coast ? roll : drive); wheel = Math.abs(m.vx) < 0.5 ? null : m.vx > 0 ? [-Infinity, push] : [-push, Infinity];
       fx -= P.M * P.drag * m.vx * Math.abs(m.vx); m.vcmd = m.vx;
     } else {
       // 脚の送り速度 vcmd は入力へ向かう。滑りを検知したら機体速度へ戻す（トラクション制御）
@@ -1606,10 +1624,10 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.facing * clamp(m.facing * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
     m.acmd = aL;
     const tqDes = P.I * (P.kp * wrap(thDes - m.th) - P.kd * m.om);
-    // 支持範囲（接地している足のかかと〜つま先）。歩きで足首の範囲の端に来て足が傾いた脚（legPose）は、床に残っているつま先（かかと）の 1 点だけで支える（設計の見直し 58）。車輪の脚も同じ（設計の見直し 61）
+    // 支持範囲（接地している足のかかと〜つま先。足の裏は床に沿うので cos で縮む）。歩きで足首の範囲の端に来て足が傾いた脚（legPose）は、床に残っているつま先（かかと）の 1 点だけで支える（設計の見直し 58）。車輪の脚も同じ（設計の見直し 61）
     let lo = 1e9, hi = -1e9;
     for (const f of sup) {
-      const tip = legPose(m, f).foot, back = f.x + m.facing * (tip < 0 ? P.toe : -P.heel), front = f.x + m.facing * (tip > 0 ? -P.heel : P.toe);
+      const { tip, fo } = legPose(m, f), c = Math.cos(fo) * m.facing, back = f.x + c * (tip < 0 ? P.toe : -P.heel), front = f.x + c * (tip > 0 ? -P.heel : P.toe);
       lo = Math.min(lo, back, front); hi = Math.max(hi, back, front);
     }
     if (Fy > 1) {
@@ -1753,7 +1771,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       // 試作 189：磁石の届く床があって、ほとんど止まっているとき（離れる速さ 0.5 m/s 未満）も構える
       const appr = m.vy < 0 || (magN && m.vy < 0.5);
       const aStand = Math.asin(m.facing * P.standX / P.lAir);   // 立つ所（値の組の standX）へ向ける
-      const near = (!off && appr && (gM > 0 || magOn)) ? clamp(1.6 - gap / (0.3 * Math.max(0, -m.vy) + P.nearPad), 0, 1) : 0;
+      const near = (!off && appr && tilt < 0.9 && (gM > 0 || magOn)) ?   // 足を着けられる傾き（下の着く決まりと同じ 0.9 rad）の間だけ：倒れた機体が構えると、脚が関節の端を押し続け、その反動で胴が床を這う（設計の見直し 159）
+        clamp(1.6 - gap / (0.3 * Math.max(0, -m.vy) + P.nearPad), 0, 1) : 0;
       if (!off) th_ -= Il * P.legHome * Math.max(0, G0 - gM) / len * Math.sin(a - m.th - aStand);   // 内力なので、反作用は下で胴体が受ける
       if (near > 0) th_ += Il * (-260 * near * (a - aStand) - 26 * near * wl);
       const Ft = th_ / len, Fx = Fr * ux + Ft * tx_, Fy = Fr * uy + Ft * ty_;
@@ -1773,7 +1792,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   [m.vx, m.vy, m.om] = touch ? dampV(Dv, [Mb, Mb, P.I], [m.vx + fx / Mb * dt, m.vy + fy / Mb * dt, m.om + tq / P.I * dt], dt) : [m.vx + fx / Mb * dt, m.vy + fy / Mb * dt, m.om + tq / P.I * dt];
   m.x += m.vx * dt; m.y += m.vy * dt; m.th += m.om * dt;
   // 力を抜いて振れる足の、関節の範囲の端は、固い当たりにする：胴体と足を動かしたあと、超えていれば、届くいちばん近い所（legReach）へ戻す。止める力積は戻す向きにかけ、足と胴体に同じ大きさで逆向き（足の先の点で。全体の運動量と回る勢いは変わらない。設計の見直し 60・120）
-  //  位置も、重い方ほど動かない同じ割り合いで両方を戻す（全体の重心は動かない。設計の見直し 158）。胴体が回ると届く範囲も回るので、収まるまでくり返す
+  //  位置は足だけを戻す（胴体も動かす形は、転倒が増えたのでやめた。設計の見直し 158）
   if (nAir) for (const f of feet) if (f.mass) { const mf = P.mFoot, q = legReach(P, m.facing, frame(m).hip, m.th * m.facing, f.px, f.py + P.ankle), ex = q.ax - f.px, ey = q.ay - P.ankle - f.py, e = Math.hypot(ex, ey);
     if (!q.out || e < 1e-6) continue; const nx = ex / e, ny = ey / e; f.px += ex; f.py += ey;
     const rx = f.px - m.x, ry = f.py - m.y, vn = (f.pvx - m.vx + m.om * ry) * nx + (f.pvy - m.vy - m.om * rx) * ny;   // vn：足の先の点での、胴体に対する足の速さ（範囲の内へ向く向きが ＋）
@@ -1797,9 +1816,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   }
   // 蹴り出し：加速したいときは足を後ろへ引いて置き、止まりたいときは前へ出して置く。
   // 地面を押せるのは足裏の中だけなので、重心より後ろに支えがないと強く蹴れない（前へ出せば強く踏ん張れる）
-  //  足を置く所 at（股関節から）は、足裏を平らに置ける所まで（上の footMax。設計の見直し 89）。後ろ向きに進む時は、着いている間に体が下がった分だけ足が前に残るので、その分も引く
+  //  足を置く所 at（股関節から）：膝の曲がる側へ踏み出す時は歩幅のまま、逆の側へは、着いている間に床を押せる所がいちばん先になる所（上の stepAt。設計の見直し 159）
   const lead = clamp(m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes), -P.leadMax, P.leadMax), hNow = clamp(hp[1] - (sup.length ? D.ys : gnd(hp[0], hp[1])), P.hCrouch, P.hStand);
-  const at = m.facing * Math.min(m.facing * lead, footMax(P, hNow) + Math.min(0, m.facing * m.vx) * P.tSwing);
+  const slope = slopeOf(groundRect(hp[0] + lead, hp[1], m.ign)), kn = -P.knee * m.facing, at = kn * lead > 0 ? kn * stepAt(P, hNow, slope * m.facing, kn * lead, -kn * m.vx * P.tSwing, Math.max(0, kn * ((sup.length ? D.pReq : m.x) - hp[0]))) : lead;
   // 機体が、足もとの床の面から離れていく速さ（床の面に直角でなく縦で測る。坂は床の傾き、動く床は床の速さを引く）。これが landV より速い間は、足が床に触れても着地にしない：
   //  力を抜いて伸びた脚が床をかすめるだけで、体を支えない（設計の見直し 64）
   const leaving = (f, y) => offTop(groundRect(f.x, y + 0.05, m.ign), m.vx, m.vy);
