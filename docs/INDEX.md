@@ -238,7 +238,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 | `handoff/leynos2-analysis-59.md` | レイノス2 解析 59：任務のあとの成績の画面（RESULT） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、189 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、190 本）
 
 | 文書 | 見出し |
 |---|---|
@@ -406,6 +406,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/design-review-166.md` | 設計の見直し 166 回目（2026-12-24）：飛ぶ敵が折り返せずに去ってしまう（検証 630.2） |
 | `handoff/design-review-167.md` | 設計の見直し 167 回目（2026-12-24）：坂へ走りこむと倒れる（検証 644 章） |
 | `handoff/design-review-168.md` | 設計の見直し 168 回目（2026-12-24）：自機を見る点を、原作の点 1 つにそろえる（検証 650.1・650.3） |
+| `handoff/design-review-169.md` | 設計の見直し 169 回目（2026-12-24）：最近の直しで悪くなった 3 つを戻す（検証 652.1・653.2・654.1） |
 | `handoff/enemy-arms.md` | 敵を自機と同じ物理と武器へ（計画 2026-12-12 の段階 3。試作 191） |
 | `handoff/full-review-20261223.md` | 全面の突き合わせ：ROM・解析文書・試作（2026-12-23 から） |
 | `handoff/handoff-proto61-next-thread.md` | 次のスレッドへの引き継ぎ（試作 61、2026-12-01） |
