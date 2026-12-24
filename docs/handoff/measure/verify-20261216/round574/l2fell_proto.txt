@@ -1,0 +1,6 @@
+l2:1 suit:r1 種類=["shed","v8"] | l2fly:r5 作品="" | l2fly:r3 物="l2big" | suit:r1u 種類=["shed","v8"]
+l2:2 suit:r1 種類=["shed","v8"] | l2fly:gate 物="l2big" | l2fly:r6 作品=""
+l2:3 suit:l2duel1(1 人目) 物=["one","l2die"] | l2fly:msl 作品=""
+l2:4 l2fly:r3 物="l2big" | suit:r1u 種類=["shed","v8"] | suit:r1 種類=["shed","v8"] | suit:r2 物=["one","l2die"] | l2fly:r4 物="l2big"
+l2:5 l2fly:r14 作品="" | l2fly:r15 作品="" | l2part: 作品="" | l2fly:msl 作品="" | l2fly:r21 物=["one","l2die"]
+l2:6 l2fly:r18 作品="" | l2fly:r14 作品="" | l2fly:r16 物=["l2big","l2die"] | l2fly:r15 作品="" | l2part: 作品="" | l2fly:r19 作品="" | l2fly:msl 作品=""
