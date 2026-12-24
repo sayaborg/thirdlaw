@@ -8,6 +8,9 @@ const shoot = (stage, arms, press, n = 60, set) => { const w = play(stage, { ent
   if (hum) used[g].add(hum); return { ids: [...new Set(out.map(q => q[1]))].join('・'), at: out.map(q => q[0]), hum }; };
 { const want = ['40', '23', '1b', '13', '19'], got = want.map((_, k) => shoot('v:3', a => { a.lv = a.lv.map(() => 1); a.cur = a.use = k; }, 30));
   say(got.every((r, k) => r.ids === want[k]) && got[1].hum === '3d' && got[2].at.length <= 2, 'ヴァルケン：' + got.map((r, k) => S.VWPN.name[k] + ' ' + r.ids + (r.hum ? '（光る間 ' + r.hum + '）' : '')).join('、')); }
+// レイノス2 の PUNCH の音は、押してから 0 f 目（番号 2。拳は 13 f 目）と 4 f 目（PUNCH_1〜4。拳はすぐ出る。実測：romtools/scratch/verify/l2weaponsnd.py）
+{ const nm = ['PUNCH', 'PUNCH_1', 'PUNCH_2', 'PUNCH_3', 'PUNCH_4'], got = nm.map(k => shoot('l2:1', () => S.l2Arms([k]), 30, 30).at.join('・'));
+  say(got.join() === '0,4,4,4,4', 'レイノス2 の PUNCH の音が出る f：' + nm.map((k, i) => k + ' ' + got[i]).join('、')); }
 // PUNCH の当たった音 36 は、拳が敵か地形に当たった時だけ（検証 549.1）
 { const PX = S.PXM, hit = (set = () => {}) => shoot('t:zerog', () => { const a = S.valkenArms(); a.cur = a.use = 3; return a; }, 30, 30, set).ids, at = w => S.frame(w.m).sho;
   const got = [hit(), hit(w => S.setSolids([[w.m.x + 30 * PX, w.m.x + 145 * PX, w.m.y + 300 * PX, w.m.y - 300 * PX]])), hit(w => w.enemies.push({ type: 'fly', ext: 1, hp: 1e6, hp0: 1e6, hb: S.pxBoxes([16 * PX, 40 * PX], 1), x: at(w)[0] + 40 * PX, y: at(w)[1], ly: 1 }))];
