@@ -141,7 +141,7 @@ const GM = (function () {
     else { vy = E.vy * vpf * A.airK(); vx = throwV(s.X(to[0]) - x, vy, h); }
     if (E.hold && !w.enter) w.enter = { E, off: 1, hold: E.hold, hums: [] };   // 放りこまれて始まる面の、操作が効かない間
     if (E.cruise) { s.cruise = E.cruise; s.camL = E.cruise.from; s.camT = 0; }   // 流れる間、画面の縦は地図の上の端のまま
-    const dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; f.st = 'AIR'; } A.shiftV(w, vx - m.vx, vy - m.vy);
+    const dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; f.st = 'AIR'; } A.shiftV(w, vx + (s.scroll || 0) - m.vx, vy - m.vy);   // 画面が始めから勝手に進む面では、画面と同じ速さを足して入る（原作の自機は画面の横 128 のまま。解析 36。プ＋実）
     if (E.ride) { const R = E.ride, [lx, ly] = again ? [0, 0] : wayLen(R.way).map(l => l * PX), U = again ? 0 : R.lift[0] * R.lift[1] * PX, ship = R.ship ? Object.assign(rideDeco(R.ship, x - lx, y + ly, PX), { over: 1 }) : { x: x - lx, y: y + ly }; if (R.ship) (w.deco = w.deco || []).push(ship); if (R.far) w.st.far = R.far;   // やり直し（again）は、着いている艦の上から打ち出される
       if (!again) { if (E.note) A.note(w, E.note); w.enter.ride = { t: 0, ship, mates: [] }; w.enter.eyeX = R.eye ? R.eye[0] : null; m.x -= lx; m.y += ly - U; for (const f of m.feet) { f.x -= lx; f.y += ly - U; } } } }
   // 倒した数で落ちる箱（ヴァルケン。検証 362.1・363。プ＋実。原作の表 $83:CDEF〜CE87）：行 [何機ごと, 中身（P：武器の強化・H：耐久 ＋64）]。loop：始めへ戻ってずっと。表に無い面では出ない。数えるのは sim.js の dropCount
