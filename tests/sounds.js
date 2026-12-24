@@ -54,7 +54,7 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
 { const PX = S.PXM, bad = [], hear = (nm, want) => { const w = play('l2:1'), m = w.m; w.st.todo.forEach(t => { t.done = 1; }); w.ghost = 1; w.st.act = []; w.enemies.length = 0; m.wv = S.l2Arms([nm]); w.enemies.push({ type: 'fly', ext: 1, hp: 1e6, hp0: 1e6, hb: S.pxBoxes([24 * PX, 60 * PX], 1), x: m.x + (/^PUNCH/.test(nm) ? 40 : 80) * PX, y: m.y, ly: 1 });
     const got = new Set(); for (let f = 0; f < 150; f++) for (let k = 0; k < PER; k++) { GM.tick(w, { fire: f === 5, mx: 0, aimX: m.x + 50, aimY: S.frame(m).sho[1] }); for (const e of m.ev) { const id = e === 'body' ? e : e[0] === 'se' ? e[1] : e[0] === 'boom' ? e[6] || 'boom' : ''; if (id && id !== S.L2WPN[nm].se) got.add(id); } }
     const g = [...got].sort().join('・'); if (g !== want) bad.push(nm + '：' + (g || '無し') + '（' + (want || '無し') + '）'); };
-  for (const [nm, q] of [['MG-120', 'body'], ['SG-V20', 'body'], ['PUNCH_1', '92'], ['MSL.45-A', '05'], ['MSL.89-C', '07'], ['GL-3B', '07'], ['A101-EZ', '05'], ['G-SONIC', '']]) hear(nm, q);
+  for (const [nm, q] of [['MG-120', 'body'], ['SG-V20', 'body'], ['PUNCH_1', '92'], ['MSL.45-A', '05'], ['MSL.89-C', '07'], ['GL-3B', '07'], ['A101-BZ', '05'], ['G-SONIC', '']]) hear(nm, q);
   const src = read('l2scene'), T = ['s8', 's16', 'crawl'].map(k => (src.match(new RegExp('\\b' + k + ": \\{[^}]*se: '(\\w+)'")) || [])[1]); if (T.join() !== '05,07,07') bad.push('爆発の行 ' + T); used.l2.add('05'); used.l2.add('07'); used.l2.add('92');
   say(!bad.length, 'レイノス2 の当てた音と爆発の音' + (bad.length ? '：違う ' + bad.join(' ／ ') : '：機関砲・散弾はふつう、拳 92、小さい爆発 05、大きい爆発 07')); }
 // 会話の窓と文字の音（talk.js の HEAR）、場面の始めの音（試作 463）
