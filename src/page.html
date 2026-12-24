@@ -88,7 +88,7 @@
     <div id="mList"></div>
     <div id="mBrief"></div>
     <div id="mGear"><h2>機体と装備</h2>
-      <div class="gr"><label>機体 <select id="selMech"><option value="auto">作品の主人公機</option></select></label><span id="mSlots"></span></div></div>
+      <div class="gr"><label>機体 <select id="selMech"><option value="auto">作品の主人公機</option></select></label><span id="mSlots"></span></div><div class="gr" id="mGrade"></div></div>
     <div id="mGo"><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
   <div id="hud">
@@ -190,7 +190,7 @@ const ART = /*ART*/;
   const STAGES = GM.STAGES;
   const BG = { s1: () => bgS1(), s2: () => drawBg2(), s3: () => drawBg3(), vs: () => bgVS(), ls: () => bgLS(), zerog: () => bgZeroG(), flat: () => bgFlat() };
   for (const n in STAGES) if (!BG[STAGES[n].look]) throw new Error(n + '：背景の描き方が無い（' + STAGES[n].look + '）');
-  function makeWorld(again) { return GM.makeWorld(stage, { again, mech: pick.mech, g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) }); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
+  function makeWorld(again) { return GM.makeWorld(stage, { again, mech: pick.mech, grade: (pick.grade || {})[STAGES[stage].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) }); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
   let w = null;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false };
   let showJ = false; const bones = [];
@@ -221,12 +221,12 @@ const ART = /*ART*/;
   const MISSIONS = GM.MISSIONS;   // ミッションの表（src/game.js）
   let mission = null, missionMsg = '', tallyMsg = '', failWhy = '';
   // 成績（作品の表 GAMES の欄 tally）の文と、ミッションごとの一番よい階級
-  const ranks = load('ranks', {}), tallyText = q => [['倒した点 EP', '＋' + q.ep + ' ×10'], ['受けた傷 DP', q.dp + ' ×10（引く）'], ['ボーナス', '＋' + q.bonus], ['罰点', q.pen + '（引く）'], ['得点', q.score + '　　階級 ' + q.rank], ['時間', Math.floor(q.sec / 60) + ' 分 ' + q.sec % 60 + ' 秒'], ['技術点', q.score + ' ÷ ' + q.sec + ' ＝ ' + q.tech]].map(r => r.join('：')).join('\n');
+  const ranks = load('ranks', {}), tallyText = q => q.rows.map(r => r.join('：')).join('\n');
   const cleared = new Set(load('cleared', []));
   // クリア：目標の一部が未達（ヴァルケンのステージ3・5 の「進む失敗」）なら ✓、全部果たせば ★（ミッションの決まり 3.1）。次のミッションは N キー（3.5）
   function missionClear() { const miss = mission.st.filter(n => STAGES[n].goal() === false), all = !miss.length;
     cleared.add(mission.id); if (all) cleared.add(mission.id + '+'); save('cleared', [...cleared]);
-    const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); const T = GAMES[mission.game].tally; if (T) { const q = T(w); tallyMsg = tallyText(q); if (!(ranks[mission.id] <= q.rank)) { ranks[mission.id] = q.rank; save('ranks', ranks); } } mission = null; openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く
+    const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); const T = GAMES[mission.game].tally; if (T) { const q = T(w); tallyMsg = tallyText(q); if (q.rank && !(ranks[mission.id] <= q.rank)) { ranks[mission.id] = q.rank; save('ranks', ranks); } } mission = null; openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く
   // 動画（結末は面の表の欄 film、始まりは作品の表 GAMES の欄 film の名前。tools/build.py が dist/movie/ に置き、FILMS に名前を入れる）。流れている間はゲームも曲も止まり、終わるか「飛ばす」で done へ。動画が無い版・流せない時は、すぐ done
   const hasFilm = name => typeof FILMS !== 'undefined' && FILMS.includes(name);
   let filmDone = null; function filmEnd() { const f = filmDone; if (!f) return; filmDone = null; $('film').className = ''; $('filmV').pause(); last = 0; f(); }
@@ -243,18 +243,21 @@ const ART = /*ART*/;
   function goStage(n) { stage = n; $('selStage').value = n; arrive[n] = GM.keep(); reset(); }
   function restart() { const n = restartAt(); if (n in arrive) GM.back(arrive[n]); stage = n; $('selStage').value = n; reset(1); }
   // ── ミッション選択の画面（段階 6-4）。中身は表から：MISSIONS（一覧）・MECHS（機体）・GAMES の gear（装備の枠）。開いている間は進まない ──
-  let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {};
+  let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {}, gradeBox = {};
   for (const gm in GAMES) { const col = mk('section', $('mList')); mk('h2', col, { textContent: GAMES[gm].name });
     if (hasFilm(GAMES[gm].film)) mk('button', col, { className: 'mi', textContent: '▶ 始まりの動画' }).addEventListener('click', () => filmPlay(GAMES[gm].film, () => {}));   // 題字とデモ（原作では、題字の画面で待つと流れる）
     for (const q of MISSIONS.filter(o => o.game === gm)) { const b = mk('button', col, { className: 'mi', disabled: STAGES[q.st[0]].has === false }); mBtn[q.id] = [b, mk('i', b), mk('span', b, { textContent: q.name })];   // 原作のデータがない版（仮の絵の版）では選べない
       b.addEventListener('click', () => { menuSel = q; menuDraw(); }); b.addEventListener('dblclick', sortie); }
     const og = mk('optgroup', $('selMech'), { label: GAMES[gm].name }); for (const k in MECHS) if (MECHS[k].game === gm) mk('option', og, { value: k, textContent: MECHS[k].name });
+    if (GAMES[gm].grade) { const lb = gradeBox[gm] = mk('label', $('mGrade'), { textContent: '難しさ ' }), se = lb.sel = mk('select', lb); GAMES[gm].grade.forEach((n, i) => mk('option', se, { value: String(i), textContent: n }));
+      se.addEventListener('change', () => { pick.grade = { ...pick.grade, [gm]: +se.value }; save('pick', pick); }); }   // 難しさは面の作品で決まる（機体の作品によらない）
     const G = GAMES[gm].gear, box = gearBox[gm] = mk('span', $('mSlots'), { className: 'gr' }); box.sel = []; box.lab = [];
     if (!G) mk('span', box, { textContent: '武器は面で拾って育てる' }); else G.init.forEach((_, i) => { const lb = mk('label', box, { textContent: G.parts && G.parts[i] ? G.parts[i].name + ' ' : (G.cell || '武器 ') + (i + 1) + ' ' }), se = mk('select', lb); for (const [v, n] of GM.gearList(G, i)) mk('option', se, { value: String(v), textContent: n }); box.sel.push(se); box.lab.push(lb);
       se.addEventListener('change', () => { pick.gear[gm] = GM.gearPut(gm, pick.gear, i, GM.gearList(G, i).find(o => String(o[0]) === se.value)[0], pick.mech); save('pick', pick); menuDraw(); }); }); if (G && G.tell) box.tell = mk('span', box); }   // ほかの枠にある武器を選んだら、枠を入れかえる
   function menuDraw() { for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
     $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
     for (const gm in gearBox) { gearBox[gm].style.display = gm === now ? '' : 'none'; if (GAMES[gm].gear) { const g = GM.gearOf(gm, pick.gear, pick.mech), R = GAMES[gm].gear.room, on = R ? R(g, MECHS[pick.mech]) : () => true; g.forEach((v, i) => { const se = gearBox[gm].sel[i]; se.value = String(v); gearBox[gm].lab[i].style.display = on(i) ? '' : 'none'; }); } if (gearBox[gm].tell) gearBox[gm].tell.textContent = GAMES[gm].gear.tell(GM.gearOf(gm, pick.gear, pick.mech), MECHS[pick.mech]); }
+    for (const gm in gradeBox) { gradeBox[gm].style.display = gm === menuSel.game ? '' : 'none'; gradeBox[gm].sel.value = String((pick.grade || {})[gm] || 0); }
     $('mBrief').textContent = TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）
     $('mNote').textContent = missionMsg || 'ミッションを選んで出撃してください'; $('mTally').textContent = tallyMsg; }
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });
@@ -904,7 +907,7 @@ const ART = /*ART*/;
     { const t = '武器：' + (weapon ? '主砲' : kitOf(w.m).name(w.m.wv)); if ($('bWeapon').textContent !== t) $('bWeapon').textContent = t; }
     subShow();
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
-    $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv) + (GAME_U[w.game].score ? '　得点 ' + 10 * GM.carry.score : '');
+    $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv) + (GAME_U[w.game].score ? '　得点 ' + GAME_U[w.game].score * GM.carry.score[w.game] : '');
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mBoost').style.background = m.hot ? 'var(--rd)' : 'var(--cy)';   /* 赤：過熱（満タンに戻るまで噴けない。レイノス2） */ $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%';
     $('mLoad').style.width = (clamp(D.Fy / (m.P.M * G0 * m.P.fLeg2), 0, 1) * 100) + '%'; { const q = NOTE.shown(w); $('hSlip').textContent = D.slip ? 'SLIP' : ''; $('hNote').textContent = q ? q.t : ''; $('hNote').style.color = q && q.bad ? 'var(--rd)' : 'var(--ok)'; $('mHP').style.background = w.m.hp <= w.m.hpMax * GAME_U[w.game].warn ? 'var(--rd)' : 'var(--ok)'; }   // 知らせ（src/note.js）。耐久の棒は、少ない間だけ赤（原作の 4 f ごとの点滅は目にきついので、色を替えるだけ【案】）
   }
