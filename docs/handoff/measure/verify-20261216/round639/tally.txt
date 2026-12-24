@@ -1,0 +1,12 @@
+ふつう l2:1 成績 {"over":"成功","gl":2,"ep":1461,"dp":16202,"bonus":7500,"pen":12900,"score":-152810,"sec":452,"tech":-338,"rank":"E"} 1 秒の EP 3.2
+KILL=40 l2:1 成績 {"over":"成功","gl":5,"ep":4312,"dp":0,"bonus":15000,"pen":2500,"score":55620,"sec":88,"tech":632,"rank":"A"} 1 秒の EP 49.0
+ふつう l2:2 成績 {"over":"成功","gl":4,"ep":600,"dp":732,"bonus":12500,"pen":15400,"score":-4220,"sec":531,"tech":-7,"rank":"E"} 1 秒の EP 1.1
+KILL=40 l2:2 成績 {"over":"成功","gl":3,"ep":1170,"dp":0,"bonus":10000,"pen":7900,"score":13800,"sec":688,"tech":20,"rank":"C"} 1 秒の EP 1.7
+ふつう l2:3 成績 {"over":"成功","gl":2,"won":1,"ep":510,"dp":1696,"bonus":0,"pen":0,"score":-11860,"sec":176,"tech":-67,"rank":"D"} 1 秒の EP 2.9
+KILL=40 l2:3 成績 {"over":"成功","gl":5,"won":5,"ep":7350,"dp":0,"bonus":0,"pen":0,"score":73500,"sec":78,"tech":942,"rank":"A"} 1 秒の EP 94.2
+ふつう l2:4 成績 {"over":"成功","gl":4,"ep":1320,"dp":2095,"bonus":12500,"pen":2500,"score":2250,"sec":174,"tech":12,"rank":"E"} 1 秒の EP 7.6
+KILL=40 l2:4 成績 {"over":"成功","gl":5,"ep":1619,"dp":0,"bonus":15000,"pen":1000,"score":30190,"sec":145,"tech":208,"rank":"B"} 1 秒の EP 11.2
+ふつう l2:5 成績 {"over":"成功","gl":1,"ep":3342,"dp":3715,"bonus":5000,"pen":0,"score":1270,"sec":473,"tech":2,"rank":"E"} 1 秒の EP 7.1
+KILL=40 l2:5 成績 {"over":"成功","gl":5,"ep":5326,"dp":0,"bonus":15000,"pen":0,"score":68260,"sec":355,"tech":192,"rank":"A"} 1 秒の EP 15.0
+ふつう l2:7 成績 {"over":"成功","gl":3,"ep":3420,"dp":11717,"bonus":10000,"pen":0,"score":-72970,"sec":103,"tech":-708,"rank":"E"} 1 秒の EP 33.2
+KILL=40 l2:7 成績 {"over":"成功","gl":4,"ep":6230,"dp":0,"bonus":12500,"pen":0,"score":74800,"sec":17,"tech":4400,"rank":"D"} 1 秒の EP 366.5
