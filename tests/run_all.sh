@@ -52,6 +52,7 @@ need leynos1data stage1data vscenes; echo "== 場面の出来事で画面がゆ�
 need leynos1data stage1data; echo "== 倒すのに要る弾の数（検証 416.3。試作 456）"; node need_hits.js
 need leynos1data vscenes; echo "== 照準の回る速さと武器の重さ（設計の見直し 63）"; node aim_weight.js
 echo "== 走りながら跳ぶ（設計の見直し 64）"; node jump_go.js
+echo "== 方向を押して跳ぶ・離して止まる（設計の見直し 164）"; node jump_side.js
 echo "== 坂を歩く速さ（設計の見直し 128）"; node slope_walk.js
 echo "== 崖から歩いて出る・壁ぎわを噴いて上がる（設計の見直し 72）"; node ledge.js
 echo "== すり抜け足場（設計の見直し 73）"; node thin_floor.js
