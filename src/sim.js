@@ -674,7 +674,7 @@ function bang(w, en, f) { const k = kindOf(en), U = GAME_U[w.game]; if (f === un
 // 自機に触れて（または地図の決まりで）壊れて消える：撃って倒したのではないので、得点も倒した数も入らない。形は欄 rammed（無ければ、倒れた時の fell）。原作で、触れた時も倒れた時と同じ道を通る物は、これではなく felled（検証 518.3。プ）
 function crashed(w, en) { en.hp = 0; bang(w, en, en.rammed !== undefined ? en.rammed : en.fell); }
 //  pass（設計の見直し 71。検証 346.6・347。プ＋実）：傷を渡す相手。自分では倒れず、受けた傷をそのまま親へ渡す物（レイノス2 の R11 の残骸、ヴァルケンのステージ1 の最後の敵の付属物）が持つ。傷の量は、当たった物の装甲で決まったあと（enDmg）なので、親の装甲は通らない
-//  hitF・hitN：最後に傷を受けた f と、その傷（作品の数）。撃たれた時の見せ方（page.html の表 LOOK）だけが読む
+//  hitF・hitN：最後に傷を受けた f と、その傷（作品の数）。物の欄 glow：撃たれた時に一緒に光る物の並び（無ければ自分だけ、空なら光らない）。欄 shut：立っている間は傷を受けず、光りもしない（弾は当たる。検証 568）。撃たれた時の見せ方（page.html の表 LOOK）だけが読む
 // 敵の耐久の持ち方（検証 416.3・416.4。プ＋実。試作 456）：hp は「倒れるまでに要る傷」で、どの物も 0 以下で倒れる。原作の値から作る所は needHp 1 つ。
 //  at0：原作で、耐久がちょうど 0 の時に生きているか（1 なら、負になるまで倒れないので 1 多く要る）。作品の既定は GAME_U の欄 at0。ヴァルケンの機体（人型と、その共通の動かし方を使う物）は 0 で倒れるので、出す所が 0 を渡すか、原作の値のまま持つ
 //  境目と比べる値（この値より減ったら、など）も needHp を通す。hpOf：物の欄 { hp, hp0 }
@@ -686,8 +686,9 @@ const mkOf = game => (type, hp, box, { at0, ...o } = {}) => Object.assign({ ext:
 const quaking = w => w.quake > clockOf(w);
 const quake = (w, n = 48) => { w.quake = clockOf(w) + n; };
 const hpText = e => Math.ceil(e.hp) + '/' + e.hp0;   // 画面の「耐久」の表示
-function harmEn(w, en, d) { const t = en.pass || en; if (t.hp <= 0) return; t.hitF = clockOf(w); t.hitN = d; if (w.harm) w.harm(t, d); else t.hp -= d; felled(w, t); }
-function harmAlly(w, en, d) { en.hitF = clockOf(w); en.hitN = d; en.hp -= d; felled(w, en); }   // 味方が受ける傷（作品の数）。倒れた時の後始末は敵と同じ
+function hitMark(w, t, d) { for (const q of t.glow || [t]) { q.hitF = clockOf(w); q.hitN = d; } }
+function harmEn(w, en, d) { const t = en.pass || en; if (t.hp <= 0 || t.shut) return; hitMark(w, t, d); if (w.harm) w.harm(t, d); else t.hp -= d; felled(w, t); }
+function harmAlly(w, en, d) { hitMark(w, en, d); en.hp -= d; felled(w, en); }   // 味方が受ける傷（作品の数）。倒れた時の後始末は敵と同じ
 // レイノス2 の傷の式（解析 43、検証 161・162 章。プ：$06033088）：傷 ＝ 四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0。係数と引く値は的の装甲の行 row（弾の種類 ty の列）。
 //  威力 pw を持つ弾（レイノス2 の自機の武器・敵の弾の記録）は、当たった時に的の装甲で数える。
 //  的の装甲の行は世界の係 w.armOf（レイノス2 の任務が入れる。自機は自機の表、敵は種類の装甲の番号）。係の無い世界・番号の無い物は L2ARM_STD

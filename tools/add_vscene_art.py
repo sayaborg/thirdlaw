@@ -41,7 +41,7 @@ for g, ns in grp.items():
         im = Image.new('RGBA', (x1 - x0, y1 - y0)); im.paste(ims[n], (GI[n][0] - x0, GI[n][1] - y0)); b = io.BytesIO(); im.save(b, 'PNG'); art['vx_v17' + n] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append(('v17' + n, im))
     print('v17' + g, len(ns), '枚', [x1 - x0, y1 - y0], '左上', [x0, y0])
 # 地図の絵の一部として描かれる物（種類 00：処理 $82:F5F5 は絵を出さず、壊れると地図を書きかえる。解析 58）。重ねて四角を描かないよう、透明な 1 px を当てる
-for name in ('v7barrel', 'v11bat', 'v8part', 'v17none'):   # v8part：シャトルの部品も BG の一部（解析 58 の 6 章）。v17none：最後の敵の足と胸の部品（体の絵の一部）
+for name in ('v7barrel', 'v11bat', 'v8part'):   # v8part：シャトルの部品も BG の一部（解析 58 の 6 章）
     b = io.BytesIO(); Image.new('RGBA', (1, 1), (0, 0, 0, 0)).save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 # 絵の置き場（試作 496）：画面は「絵のまん中 ＝ 物の位置」で描く。画面から切り出した絵は、まん中が物の位置とは限らない（いちばん違う物で 16 px）ので、index.json の基準点（物の位置）がまん中に来るまで、透明な所を足す。
 #  FEET：足もとで置く機体（縦は絵の下の端で合わせるので、横だけ足す）

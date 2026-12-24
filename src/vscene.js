@@ -462,7 +462,7 @@ const VS = (function () {
         if (o.k === 0x34) e = mk('v7fly', V7FLY.hp, V7FLY.box, { x, y, ly: 1, col: '#8a6a4a', n: 0, cd: 0, uv: 0, pic: 'v7fly', fr: 0, onFell: () => { e.fr = V7FLY.n + 1 + e.n; A.wreckOf(w, e, V7FLY.vx * VPF, (e.uv + 1) * VPF, { burst: ['shed', 'v34'] }); } });
         else if (o.k === 0x2E) e = mk('v7gun', 400, [-12, 38, -12, 38], { x, y, ly: 1, col: '#9a4a4a', ...brkOf(s, o.i) });
         else if (o.k === ITEM) { itemBox(s, w, o); continue; }
-        else if (o.k === 0) e = mk('v7barrel', 280, [-28, 56, -12, 72], { x, y, ly: 1, col: '#2f7a46', inWall: 1, ox: o.x, oy: o.y, ...brkOf(s, o.i) });   // 樽は地図の区画（地形）でもある（BARREL）。地形に当たった弾も効く（inWall）
+        else if (o.k === 0) e = mk('v7barrel', 280, [-28, 56, -12, 72], { glow: [] /* 検証 568 */, x, y, ly: 1, col: '#2f7a46', inWall: 1, ox: o.x, oy: o.y, ...brkOf(s, o.i) });   // 樽は地図の区画（地形）でもある（BARREL）。地形に当たった弾も効く（inWall）
         else if (o.k === 0x30) e = s.bossAt = { type: 'suit', pset: 'v48', x: s.X(o.at[0]), y: s.Y(o.at[1] + S7.foot[2]), hp: 4450, hp0: 4450, smoke: 'vjets', age: 0, face: 1, pilot: P7[0x30], col: '#b05a3a',
           afar: q => s.boss !== q || q.age < LIFT30.come };   // 中ボス：画面に入った時から、足場の上にうずくまって見えている（$82:B27E。実）。立ち上がり終わるまで箱が空（$82:B29A。検証 478.2）
         else if (o.k === 0x38) e = mk('v7tank', 400, [-32, 64, -16, 32], { fell: ['shed', 'v8'], x, y, ly: 1, col: '#6a6a4a', car: A.VCAR.tank, home: x, face: -1, pic: 'v7tank', bn: 2, cd: 16 });
@@ -533,7 +533,7 @@ const VS = (function () {
     start(s, w) { const m = w.m; m.pack = 'v9pack'; far8(s); s.clock = S8.time; s.left = 11; s.en = []; s.due = [...S8.esc.at]; s.fell = [];   /* due：護衛が出る f の並び、fell：落ちている護衛の残骸 */ [s.sx, s.sy] = [s.X(S8.at[0]), s.Y(S8.at[1])];
       const add = (type, hp, box, o) => { const e = mk(type, hp, box, Object.assign({ ly: 1 }, o)); s.en.push(e); w.enemies.push(e); return e; };
       s.add = add; s.hull = Object.fromEntries(Object.entries(S8.hull).map(([k, [ox, oy]]) => [k, add('v8hull', 1, [0, 0], { vart: k + 0, ox, oy, inv: 1, col: '#c8c8d0' })]));   // 本体は絵（BG）だけで、敵の枠を持たない。当たりの箱は無い（弾は抜ける。解析 77）
-      for (const q of S8.parts) add('v8part', q[2][0], [20, 96], { pts: 1000 /* $83:A804。最後の段で */, fell: null, ox: q[0], oy: -58, piece: q[1], n: 0, burns: q[3], drop: q[4], stages: q[2].slice(1), col: '#a05a3a' });
+      for (const q of S8.parts) add('v8part', q[2][0], [20, 96], { glow: Object.values(s.hull) /* 部品を撃つと、シャトルの全身が光る（$82:BB6B。検証 568） */, pts: 1000 /* $83:A804。最後の段で */, fell: null, ox: q[0], oy: -58, piece: q[1], n: 0, burns: q[3], drop: q[4], stages: q[2].slice(1), col: '#a05a3a' });
       for (const k of [-1, 1]) add('v8gun', 1000, [16, 16], { pts: 400 /* $83:A7F2 */, fell: 'v8gun', gives: ['H', 65], ox: -1, oy: k < 0 ? 148 : -124, col: '#9a4a4a', gun: 1, k, gt: 0, bar: 'v8bar', out: 0 });   // 2 門は同じフレームに撃つ（実：st_sc08_play で 64 フレームごとに 2 発が同時に出た。解析 77）
     },
     tick(s, w) { const m = w.m; far8(s); cloud8(s, w); { const p = A.packAt(m); A.trail(w, S8.puff, s.f, p.x, p.y); } s.jet = jetOf(s, s.sx, s.sy); if (!s.result) { s.clock--; if (s.clock === S8.half) s.song = 'v_sc03';   /* 曲 $0F（場面 3 と同じ。$82:E4DD。検証 401.4。プ） */ if (s.clock === S8.half) say(s, '（通信）シャトルの速さが上がっている。急げ', 4); }
@@ -561,7 +561,7 @@ const VS = (function () {
           if (++e.gt >= 64) { e.gt = 0; A.vGunAt(w, e.x, e.y, e.a8, e.out + 16, 5, 14, { se: '4e', bl: A.VBL.A7F1 }); } }   // 砲身は出てから 1 f に 1 ずつ 36（18 px）まで伸びる（out。$82:BB26）。64 フレームごと（$2E ＝ 0x40。$84:AE77）、砲の向きへ、砲身 ＋16 の先から X＝5、威力 14（$84:9F35・9FAE。検証 442.3）
         if (e.stages && e.hp <= 0) { s.left--; stage8(s, w, e);
           if (e.stages.length) Object.assign(e, A.hpOf('v', e.stages.shift())); else { e.stages = null; if (e.drop) drop8(s, w, e); }
-          if (s.left === 7) s.add('v8part', S8.core[0][0], [-16, 32, -40, 56], { ox: 0, oy: 34, fell: null, piece: 'v8top', n: 0, burns: S8.core[1], stages: S8.core[0].slice(1), col: '#d0a040' });
+          if (s.left === 7) s.add('v8part', S8.core[0][0], [-16, 32, -40, 56], { glow: Object.values(s.hull), ox: 0, oy: 34, fell: null, piece: 'v8top', n: 0, burns: S8.core[1], stages: S8.core[0].slice(1), col: '#d0a040' });
           say(s, 'シャトルの部品を壊した（残り ' + (s.left - 1) + ' 段）', 3); } }
       s.en = s.en.filter(e => e.hp > 0 || e.stages); w.enemies = w.enemies.filter(e => e.hp > 0 || e.stages);
       if (!s.result) { if (s.left <= 1) { s.result = 'win'; s.endT = 0; say(s, 'MISSION COMPLETE　シャトルを落とした', 6, ['98C0', '98E9']); }
@@ -1022,7 +1022,7 @@ const VS = (function () {
   const FIRE17 = { pic: 'vblaze', r: 16, every: 2, x: [-16, 15], y: [17, 48], vx: [-2, 2], vy: [2, 4], life: 64, run: 0.25 };   // 噴射の炎の中にいる間、自機のまわりに出る炎（$83:CC30。プ）
   const G17 = { root: [64, 1312], core: [160, 28], lock: [152, 112], gun: [152, 248], foot: [192, 360],
     // 絵の左上（body・broke は root から、ほかは物の位置から。tools/add_vscene_art.py が出す組の左上）。broke：壊れたあとに体の絵へ重ねる絵
-    off: { body: [-7, -2], arm: [-10, -19], arm_cut: [16, -15], head: [-32, -19], dome: [-21, -14], gun: [-39, -32], joint: [-16, -16], glow: [-12, -12], cap: [-8, -8], mid: [-8, -8] }, broke: { foot: [169, 304], lock: [119, 82] },
+    off: { body: [-7, -2], chest: [-31, -32], leg: [-23, -40], arm: [-10, -19], arm_cut: [16, -15], head: [-32, -19], dome: [-21, -14], gun: [-39, -32], joint: [-16, -16], glow: [-12, -12], cap: [-8, -8], mid: [-8, -8] }, broke: { foot: [169, 304], lock: [119, 82] },
     joint: { sum: [0x158, 0x40], pic: [-16, -8, 24, 40] },   // 肩の玉 $84:D4EB：根もとと腕の位置の和 ＋ sum の半分。絵は、根もととの縦の差が pic をこえるごとに 1 つ進む
     arm: { first: 160, wait: [120, 144], up: [176, 48], cut: [176, 144], tilt: 63 },   // first：最初に突くまでの待ち f（検証 460.2。プ）。腕の目標（$83:C9C8〜。待つ・構え・2 段目の待ち）と、手を握る数え $30 の上限（8 で割った数が絵の番号）
     burn: { y: 456, dmg: 12 },   // 噴射の炎（絵は FIRE17）：自機の中心が root からこれより下なら傷（傷を受けない間 25 f があるので、効くのは 25 f に 1 回。実）。頭の右の箱（$82 の [224, 32, 360, 128]）は、体の向こうで自機が入れないので入れていない
@@ -1040,19 +1040,19 @@ const VS = (function () {
     start(s, w) { const [rx, ry] = G17.root, at = q => ({ x: s.X(rx + q[0]), y: s.Y(ry + q[1]) }), P = (name, vart, hp, box, o) => { const e = mk('v17part', hp, box, { pts: 1000, vart: 'v17' + vart, artOff: G17.off[name], ly: 1, col: '#8a4a4a', ...o }); w.enemies.push(e); return e; };
       const pic = (name, vart, q, o) => P(name, vart, 1, [4, 4], { inv: 1, ...at(q), ...o });   // 絵だけの部品（弾は当たらない）
       s.bound = [0, G17.lift.floor[1], G17.bound[2], null];   /* 上がり始めるまでは、左の入口（地図の左の端）から床の端まで【案】（走って入ってきた勢いで、穴へ落ちないように） */ s.pic17 = pic; pic('body', 'body', [0, 0]);
-      s.foot = P('body', 'none', 3000, B17.foot, at(G17.foot)); s.lock = P('body', 'none', 3200, B17.lock, at(G17.lock));   // この 2 つの絵は体の絵の一部（壊れたら broke の絵を重ねる）
+      s.foot = P('leg', 'leg', 3000, B17.foot, at(G17.foot)); s.lock = P('chest', 'chest', 3200, B17.lock, { ...at(G17.lock), shut: 1 });   // この 2 つの絵は、体の絵のうち、撃たれると光る所（検証 568。壊れたら broke の絵を重ねる）
       s.jnt = pic('joint', 'joint2', [0, 0]); s.gun = P('gun', 'gun1', 3000, B17.gun, { ...at(G17.gun), a: 144, k: 0, cd: G17.shot.at }); s.dome = pic('dome', 'dome', G17.gun);
-      s.core = P('head', 'head', 4800, B17.core, { ...at(G17.core), pts: 5000 /* $83:C94A。ほかの部品は 1000（$83:C965〜C9EF） */, col: '#d0a040', ph: 0 }); s.core.keep = s.core.hp; s.core.fell = 'v17core'; s.arm = P('arm', 'arm0', 3200, B17.arm, { ...at(G17.arm.wait), kc: 1 /* 倒した数に入り、H が落ちる（$82:DD21。検証 531） */, ph: 0, t: G17.arm.first, tilt: 0 });
+      s.core = P('head', 'head', 4800, B17.core, { ...at(G17.core), pts: 5000 /* $83:C94A。ほかの部品は 1000（$83:C965〜C9EF） */, col: '#d0a040', ph: 0 }); s.core.shut = 1; s.core.fell = 'v17core'; s.arm = P('arm', 'arm0', 3200, B17.arm, { ...at(G17.arm.wait), kc: 1 /* 倒した数に入り、H が落ちる（$82:DD21。検証 531） */, ph: 0, t: G17.arm.first, tilt: 0 });
       s.low = 0; s.fly88 = 0; s.flyT = K17.fly[0]; s.core.wait = G17.mouth.first; s.lim = [0, s.vw, ...G17.view]; s.lim[3] = s.H; say(s, '最終機動兵器。芯を壊せ', 5); },
     tick(s, w) { const m = w.m, [rx, ry] = G17.root, K = G17, live = e => e.hp > 0, off = (e, dx, dy) => { e.x += dx * PX; e.y -= dy * PX; };
       if (s.lim[0] < K.pan) { s.lim[0]++; s.lim[1]++; }
       lift17(s, w);
-      // 壊す順番：砲が壊れて late f 後と、胸の部品が壊れた時に 1 つずつ数える（$84）。数が 0 の間は胸の部品の、毎 f 満タンに戻る。芯は、口が閉じている間に受けた傷が残らない（core17）
+      // 壊す順番：砲が壊れて late f 後と、胸の部品が壊れた時に 1 つずつ数える（$84）。数が 0 の間は、胸の部品は傷を受けない。芯は、口が閉じている間は傷を受けない（core17）
       if (!live(s.gun) && s.gun.late == null) { s.gun.late = K.late; s.dome.hp = 0; } if (s.gun.late > 0 && --s.gun.late === 0) { s.low++; s.fly88++; }
       if (!live(s.lock) && !s.lock.gone) { s.lock.gone = 1; s.low++; s.pic17('body', 'lock', [0, 0], { artOff: K.broke.lock }); s.song = 'v_sc04'; }   // 曲 $10 を頭から（場面 4 と同じ曲。$82:DEFD。検証 401.4。プ）
       if (!live(s.foot) && !s.foot.gone) { s.foot.gone = 1; s.pic17('body', 'foot', [0, 0], { artOff: K.broke.foot }); }
       const wait = !s.lift && T.talking(s);   // 始めの会話の間は、巨人は動かない（原作は会話の間すべて止まる。試作は止めない決定なので、攻撃の数えだけを待たせる【案】）
-      if (!wait) arm17(s, w); if (live(s.core) && !wait) { if (!s.low) s.lock.hp = s.lock.hp && s.lock.hp0; gun17(s, w); core17(s, w); fly17(s, w); }
+      if (!wait) arm17(s, w); if (live(s.core) && !wait) { s.lock.shut = !s.low; gun17(s, w); core17(s, w); fly17(s, w); }
       if (m.hp > 0 && s.my(m.y) >= ry + K.burn.y) { A.hurt(w, K.burn.dmg); A.trail(w, FIRE17, s.f, m.x, m.y); }
       for (const [e, dn] of [[s.gun, 1], [s.foot, 0]]) if (live(e)) { const b = e === s.gun ? at17(e, B17.gunTouch) : at17(e, B17.foot); if (A.touchMe(w, b)) { A.knockMe(w, b, -1, 0, 2 * VPF); if (dn) A.knockMe(w, b, 0, -1, 2 * VPF); } }   // 触れると左へ 2 px／f、砲は下へも 2 px／f（$82:DE9B・$82:DE21。解析 28）
       if (!live(s.core) && !s.result) { s.result = 'win'; s.endT = 0; s.beam = null; w.deco = []; s.pic17('head', 'head', [s.mx(s.core.x) - rx, s.my(s.core.y) - ry]); A.blastAdd(w, 'v17burn', s.X(rx), s.Y(ry)); /* 体と腕と頭は、終わりまで残って燃える（$82:DE16・$82:DCD1。プ＋実） */ say(s, '最終機動兵器を倒した', 5, 'A268'); }
@@ -1082,11 +1082,12 @@ const VS = (function () {
   function gun17(s, w) { const m = w.m, e = s.gun, S = G17.shot; if (e.hp <= 0) return; e.a = A.clamp(VM.aim8(e.a, s.mx(m.x) - s.mx(e.x), s.my(e.y) - s.my(m.y), 1), S.from, S.to); const k = Math.min(7, (e.a - S.from) >> 4); e.vart = 'v17gun' + k;
     if (--e.cd > 0) return; e.cd = S.gap[e.k++ % S.gap.length]; const x = s.mx(e.x) + S.muz[k][0], y = s.my(e.y) + S.muz[k][1], q = Math.atan2(s.my(m.y) - y, s.mx(m.x) - x); A.foeShot(w, s.X(x), s.Y(y), S.v * Math.cos(q), -S.v * Math.sin(q), S.dmg, { se: '4e', bl: 'v4' /* $82:DF9D */, tail: 'v17gun' }); }
   // 芯 ph：0 閉じて待つ、1 前へ出る、2 開いて光線を出す、3 戻る
-  function core17(s, w) { const e = s.core, M = G17.mouth, slide = d => { e.x += d * PX; e.y += d * PX; }; if (e.ph) e.keep = e.hp; else e.hp = e.keep;   // 閉じている間に受けた傷は残らない（$84:D3CB・$84:D3D1）。口が動いている間に減った分は、閉じても残る
+  function core17(s, w) { const e = s.core, M = G17.mouth, slide = d => { e.x += d * PX; e.y += d * PX; };   // 口が閉じている間（ph 0）は傷を受けず、光らない（$84:D3CB・$84:D3D1）
     if (e.ph === 0) { if (s.low < 2) return; if (e.wait == null) e.wait = M.wait[0] + Math.floor(A.rnd(s) * M.wait[1]); if (--e.wait <= 0) { e.wait = null; e.ph = 1; e.t = M.slide; s.fly88 = 0; } }
     else if (e.ph === 1) { slide(1); if (--e.t <= 0) { e.ph = 2; e.t = M.open; s.beam = { d: 12, n: 0, L: 0, v: 0 }; } }
     else if (e.ph === 2) { beam17(s, w); if (--e.t <= 0) { e.ph = 3; e.t = M.slide; s.beam = null; w.deco = []; } }
-    else { slide(-1); if (--e.t <= 0) { e.ph = 0; s.fly88 = 1; } } }
+    else { slide(-1); if (--e.t <= 0) { e.ph = 0; s.fly88 = 1; } }
+    e.shut = !e.ph; }
   // 光線：ねらう間は光の玉だけ。そのあと向きは変えず、伸びて縮む。地形で止まる（火花）。当たると縮んで、また伸びる
   function beam17(s, w) { const m = w.m, B = G17.beam, q = s.beam, e = s.core, x0 = s.mx(e.x) + B.at[0], y0 = s.my(e.y) + B.at[1], n = G17.mouth.open - e.t, put = (name, k, x, y) => w.deco.push(mk('v17beam', 1, [4, 4], { vart: 'v17' + name + k, artOff: G17.off[name], x: s.X(x), y: s.Y(y), ly: 1, col: '#e0e060' })); w.deco = [];
     const dx0 = s.mx(m.x) - x0, dy0 = y0 - s.my(m.y); if (n < B.aim && VM.sees8(dx0, dy0)) q.d = VM.dir32(dx0, dy0) >> 4; put('glow', n & 1, x0, y0); if (n < B.aim) return;

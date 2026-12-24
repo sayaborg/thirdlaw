@@ -1,5 +1,5 @@
 # レイノス（MD）：通信の文を ROM から取り出して、字に直す。出力は assets/original/text/leynos_dialog.json（原作の文。外へ出さない）。
-# 形（解析 04・16）：1 ページ＝話し手の番号（1 バイト）＋字の符号（1 バイト 1 字）＋ $FF。文の終わりは $FE。$80 は続く 2 バイトが引数、$81 は入力待ち。
+# 形（解析 04・16）：1 ページ＝話し手の番号（1 バイト）＋字の符号（1 バイト 1 字）＋ $FF。文の終わりは $FE。ページの頭に来る $80 は続く 2 バイトが引数、$81 は入力待ち。文の途中の $80・$81 は、字の「ぱ」「ぁ」（試作 608。前は途中でも制御の符号と読み、字を 1〜3 個落としていた）。
 # 字の絵：符号ごとに 2 バイト（上半分と下半分の絵の番号）の表 $168D2、絵は $8CB2 から 8 バイトずつ（1 ビット 1 点、8×8）。1 字は 8×16。
 import json, os, sys
 R = open(os.environ.get('LEYNOS_ROM', '/home/claude/rom/leynos/Juusou Kihei Leynos (Japan).md'), 'rb').read()
@@ -23,9 +23,7 @@ def text_at(a):
         sp = R[a]; a += 1; s = pre
         while R[a] not in (0xFF, 0xFE):
             c = R[a]; a += 1
-            if c == 0x80: s += '〔80:%02X%02X〕' % (R[a], R[a + 1]); a += 2
-            elif c == 0x81: s += '〔待ち〕'
-            else: s += CH.get(c, '〔%02X〕' % c)
+            s += CH.get(c, '〔%02X〕' % c)
         if R[a] == 0xFF: a += 1
         pages.append(dict(speaker=sp, text=s, **({'equip': 1} if equip else {})))
     return pages, a + 1

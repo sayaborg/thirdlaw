@@ -24,6 +24,8 @@ def crop(name, im, x, y):
 #  下の噴射は色の表を回して光らせているので、色の表は始めの 1 つ（CG）にそろえる
 def still(st): i = st.index(blocks(st)['PPU']) + CG_OFF; return st[:i] + CG + st[i + 512:]
 e.load(S); tick(); CG = blocks(e.save())['PPU'][CG_OFF:CG_OFF + 512]
+def view(cg=still):   # 今の画面に映っている奥の面（224 行 × 256）。cg：色の表の決め方
+    im = bgmap(cg(e.save()), 1)[0]; return im[(np.arange(224) + r(0x1C6) + 1) % im.shape[0]][:, (np.arange(256) + r(0x1C4)) % im.shape[1]]
 def body(kill):
     e.load(S)
     for a in kill:
@@ -32,17 +34,29 @@ def body(kill):
     for _ in range(200): tick(['UP', 'LEFT'])
     pic = np.zeros((600, 256, 4), np.uint8); got = np.zeros(600, bool)
     for _ in range(420):
-        tick(['DOWN', 'LEFT']); im = bgmap(still(e.save()), 1)[0] if r(0x19CE) % 8 == 0 or r(0x19CE) == 352 else None
-        if im is None: continue
-        h, v, cam = r(0x1C4), r(0x1C6), r(0x19CE); x = (np.arange(256) + h) % im.shape[1]
+        tick(['DOWN', 'LEFT']); cam = r(0x19CE)
+        if cam % 8 and cam != 352: continue
+        now = view()
         for y in range(224):
-            if not got[cam + y]: pic[cam + y] = im[(y + v + 1) % im.shape[0], x]; got[cam + y] = True
+            if not got[cam + y]: pic[cam + y] = now[y]; got[cam + y] = True
         if cam == 352: break
     return pic[:576]
 whole = body([]); im = Image.fromarray(whole); crop('body', im, 16, 32)
 for name, kill in (('foot', [FOOT]), ('lock', [GUN, LOCK])):
     q = body(kill); d = np.any(q != whole, axis=2)
     ys, xs = np.flatnonzero(d.any(1)), np.flatnonzero(d.any(0)); box = (xs[0], ys[0], xs[-1] + 1, ys[-1] + 1); Image.fromarray(q).crop(box).save(OUT + name + '.png'); at[name] = [int(box[0]) - 16, int(box[1]) - 32]; print(name, box)
+
+# 胸と足は、撃たれると自分の色（胸は 68〜6E 番、足は 71〜7F 番）だけを明るい色に替える（$82:DF07 → $80:FDF1。検証 568）。色の替わる所を、体の絵から切り分ける（chest・leg）。位置は、その部品の中心から。
+#  送りを cam で止め、撃たれた数え ＋14 を書いた時と書かない時を比べる（$84 が 0 の間は胸は光らない）
+for name, a, cam, (x, y) in (('chest', LOCK, 40, (152, 112)), ('leg', FOOT, 352, (192, 360))):
+    V = []
+    for hit in (0, 10):
+        e.load(S)
+        for _ in range(200): tick(['UP', 'LEFT'])
+        while r(0x19CE) < cam: tick(['DOWN', 'LEFT'])
+        for _ in range(40): W(0x84, 1); W(a + 0x14, hit); tick()
+        V.append((r(0x19CE), view(), view(lambda st: st)))
+    (top, p, a0), (t1, _, a1) = V; assert top == t1; crop(name, Image.fromarray(np.where(np.any(a0 != a1, axis=2)[..., None], p, 0).astype(np.uint8)), 16 + x, 32 + y - top)
 
 # ── 物。base：巨人の元を置く画面の点、arm：動く腕を置く点。撮らない物は、画面の右の外（横 256〜511）か左の外へ置く。put：毎フレームの書きこみ
 def objs(base, arm, put=lambda: None, n=4, pre=S, pal=4):
