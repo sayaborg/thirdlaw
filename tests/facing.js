@@ -16,7 +16,7 @@ const toward = (w, e) => Math.abs(w.m.x - e.x) < 3 || Math.sign(w.m.x - e.x) ===
   run('v:16', 600, (w, e) => { if (e.k === 0x7E && (e.c36 & 127) < 0x5F && e.c36) add(big, toward(w, e)); }, last(0x7E)); line('場面 16：種類 7E は自機の側を見る（向きを変えない 33 f のほか）', big); }
 { const h = tally(); run('v:12', 1500, (w, e) => { if (e.type === 'v12hover') add(h, toward(w, e)); }); line('場面 12：種類 64 は自機の側を見る', h); }
 { const r = tally(); run('v:14', 2400, (w, e, dx) => { if (e.type === 'v14man' && e.run && dx) add(r, Math.sign(dx) === e.face); }); line('場面 14：走る人は走る方を向く', r); }
-{ const c = tally(), a = tally(); run('v:11', 2400, (w, e, dx) => { if (e.type !== 'v11boss' || !dx) return; if (e.ph === 2) add(c, Math.sign(dx) === e.face); else if (e.face) add(a, true); }); line('場面 11：ボスの突進は進む方を向く', c); line('場面 11：ボスは向きを持つ', a); }
+{ const c = tally(), a = tally(); run('v:11', 4800, (w, e, dx) => { if (e.type !== 'v11boss' || !dx) return; if (e.ph === 2) add(c, Math.sign(dx) === e.face); else if (e.face) add(a, true); }); line('場面 11：ボスの突進は進む方を向く', c); line('場面 11：ボスは向きを持つ', a); }
 { const s = tally(); run('v:8', 2400, (w, e) => { if (e.type === 'v8esc' && e.face !== undefined) add(s, toward(w, e)); }); line('場面 8：護衛は自機の側を見る', s); }
 { const k = tally(); run('v:3', 1200, (w, e) => { if (e.type === 'suit' && e.art === 's3walk' && e.wd && e.face !== undefined) add(k, e.face === e.wd); }); line('ステージ3：脚の多い敵は歩く方を向く', k); }
 // レイノス（検証 396.3）：4b の案内役と、浮いて撃つ敵（車体は進む方、砲塔は自機の側）
