@@ -145,6 +145,8 @@ for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [
 PDEF.lyfloat = { from: 'lysuit', flies: 1, o: lyHull(16, [-15, -14, 15, 8]), acc: [0x680 / 65536, 0, LY_PX] };   // 浮いて撃つ敵（原作 $A93C・$2EFE。箱 $BDA4 の 14 番。床を見る点は中心の 16 px 下。leynos.js の FLOAT）
 const TURN16 = 2 * Math.sin(Math.PI / 16) / 16;   // 1 px／f で飛びながら 16 f に 1 段（16 方位）向きを変えるのに要る加速（px／f²）：速さの変わり 2 sin(11.25°) を 16 f で
 for (const [k, ax] of [['lyzgace', 0x0F00], ['lyace5', 0x0E00]]) PDEF[k].acc = [ax / 65536, 0x1587 / 65536 / 2, LY_PX, 0x1587 / 65536];   // 宙に居続ける機体（無重力でも動く機体と、5 面目の強い機体）：横は組 $D174・$D13C の加速、上へは重力の 1.5 倍で噴く（$50E4〜$5112・$500E〜$5018。重さを引いて 0.5 倍）。検証 354.3・537.3
+// 無重力で推進器で動く機体（leynos.js の zg）：縦横の加速は、原作の値の組の ＋$20（px／f²。検証 599.1。プ＋実）。lyzg 敵の機体、lyzgally 味方、lyzgfast 無重力でも動く機体と隊長の機体、lyzgrival 8b の隊長の機体
+for (const [k, a] of [['lyzg', 0x700], ['lyzgally', 0x320], ['lyzgfast', 0x900], ['lyzgrival', 0x850]]) PDEF[k] = { from: 'lysuit', zg: [a / 65536, LY_PX] };
 PDEF.lydrift = { from: 'lysuit', o: lyHull(8, [-8, -8, 8, 8]), acc: [TURN16, TURN16, LY_PX] };   // 浮く砲台（原作 $5A6C・$5A34。検証 314.3。leynos.js の DRIFT）
 PDEF.lymech.acc = [0.25, 0.25, LY_PX, 0x1587 / 65536];   // 6c の番人：倒れたあと飛び去る時の噴射（$3C82。検証 452.1。leynos.js の mechFly）。横は、原作では始めから 2 px／f で加速の値が無いので、上と同じにした【案】
 PDEF.lyguard = { from: 'lysuit', o: lyHull(8, [-16, -8, 16, 8]) };   // 3 面目の護衛（箱は 8 番）
@@ -607,10 +609,12 @@ function legHit(mm, PS, x, y) { if (legFar(mm, x, y)) return null;
     if (Math.hypot(x - x0 - dx * t, y - y0 - dy * t) < PS.legR) { const ux = h[0] - a[0], uy = h[1] - a[1]; return [ft, h, clamp(((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1e-9), 0, 1)]; } }
   return null; }
 function bodyHit(mm, PS, x, y) { return trunkHit(mm, PS, x, y) || !!legHit(mm, PS, x, y); }
-// 当たった弾の力積：胴体なら当たった点へ。脚は重さの無い棒なので、てこの割合で両端に分かれる：股関節の側 u は胴体へ、足の側 1 − u は、着いた足なら床が受け、浮いた足なら足の質量が受ける
+// 当たった弾の力積：胴体なら当たった点へ。脚は重さの無い棒なので、両端（股関節 h と足 a）に分かれる：棒の上のてこの割合 k で分け、線 a–h から外れて当たった分の回す力は、両端の横向きの力の組 c で釣り合わせる（全体の運動量と回る勢いは変わらない。設計の見直し 158）。
+//  足の側の分は、床に着いた足なら床が、宙で振れる足（f.mass）なら足の重さが受ける。運んでいる途中の足など、動きが決まっている足は受けられないので、全部を股関節へ
 function strike(mm, x, y, jx, jy) { const L = trunkHit(mm, mm.P, x, y) ? null : legHit(mm, mm.P, x, y); if (!L) { impulse(mm, x, y, jx, jy); return; }
-  const [f, h, k] = L, u = f.st === 'SW' ? 1 : k; impulse(mm, h[0], h[1], u * jx, u * jy);   // 運んでいる途中の足は動きが決まっていて受けられないので、全部を股関節へ
-  if (f.st === 'AIR' && mm.P.mFoot) { f.pvx += (1 - u) * jx / mm.P.mFoot; f.pvy += (1 - u) * jy / mm.P.mFoot; } }
+  const [f, h, k] = L; if (f.st !== 'ST' && !f.mass) { impulse(mm, ...h, jx, jy); return; }
+  const a = f.mass ? [f.px, f.py] : [f.x, f.y + mm.P.ankle], X = h[0] - a[0], Y = h[1] - a[1], l = Math.hypot(X, Y) || 1e-6, c = ((x - a[0] - k * X) * jy - (y - a[1] - k * Y) * jx) / l, qx = k * jx - c * Y / l, qy = k * jy + c * X / l;   // (qx, qy)：股関節の側の力積
+  impulse(mm, ...h, qx, qy); if (f.mass) { f.pvx += (jx - qx) / mm.P.mFoot; f.pvy += (jy - qy) / mm.P.mFoot; } }
 // 車（脚の無い、地面を走る物。物の欄 car に表 VCAR の行。試作 603）：重さのある 1 つの点として、位置から h px 下で地面に乗る。地面にいる間だけ、床の摩擦 μ×重さ までの力で、走る速さ walk（平らと坂。機体の VK_WALK と同じ並び）× mx へ寄せる。浮いている間は落ちるだけ。前の half px が壁なら止まる
 //  VCAR：tank 場面 7 の種類 38（組 $83:A21B）、jeep 場面 12 の種類 6C（組 $83:C1E9）。h は物の ＋10、half は撃たれる箱、walk は組の ＋0E〜（プ＋実）。M 重さ kg【案】
 const VCAR = { tank: { h: 16, half: 32, walk: [0.625, 0.5, 0.4375, 0.375], M: 30000 }, jeep: { h: 8, half: 12, walk: [1.0625, 1.125, 0.5, 0.375], M: 1500 } };
@@ -1379,8 +1383,10 @@ function legPose(m, ft) { const P = m.P, f = m.facing, hj = frame(m).hip, L1 = P
 
 // 試験用：機体を倒す。向いている側へ（dir = +1）か、背中側へ（dir = -1）、回る速さと横の速さを足す
 function topple(m, dir) { const d = dir * m.facing; m.om -= d * 3.6; m.vx += d * 1.5; }
+// 胴体の重さ：宙で振れている足（f.mass。別の重さのある点として動く）の分を除く。じかに押されるのは胴体で、足は脚の棒に引かれてあとから付いてくる（設計の見直し 158）
+const trunkM = m => m.P.M - m.P.mFoot * m.feet.filter(f => f.mass).length;
 function impulse(m, px, py, jx, jy) {
-  m.vx += jx / m.P.M; m.vy += jy / m.P.M;
+  const M = trunkM(m); m.vx += jx / M; m.vy += jy / M;
   m.om += ((px - m.x) * jy - (py - m.y) * jx) / m.P.I;
 }
 // 自機を押す道は pushMe 1 つ（設計の見直し 23）。無敵（w.ghost）は押されない（傷を受けないのは loseJ）。力積 (jx, jy) N·s を点 (px, py) にかける
@@ -1401,7 +1407,7 @@ function pushMe(w, px, py, jx, jy, how = impulse) { if (!w.ghost && !aboard(w)) 
 function contactMe(w, px, py, nx, ny, mo, v, q, max = Infinity) { const m = w.m, d = v - alongN(m, px, py, nx, ny); if (d <= 0 || w.ghost || aboard(w)) return;
   const J = Math.min(d / (yieldN(m, px, py, nx, ny) + 1 / mo), max); pushMe(w, px, py, J * nx, J * ny); if (q) impulse(q, px, py, -J * nx, -J * ny); }
 // 機体 m の点 (px, py) の、向き (nx, ny) への速さと、そこを力積 1 で押した時の速さの変わり
-const armN = (m, px, py, nx, ny) => (px - m.x) * ny - (py - m.y) * nx, alongN = (m, px, py, nx, ny) => m.vx * nx + m.vy * ny + m.om * armN(m, px, py, nx, ny), yieldN = (m, px, py, nx, ny) => { const a = armN(m, px, py, nx, ny); return 1 / m.P.M + a * a / m.P.I; };
+const armN = (m, px, py, nx, ny) => (px - m.x) * ny - (py - m.y) * nx, alongN = (m, px, py, nx, ny) => m.vx * nx + m.vy * ny + m.om * armN(m, px, py, nx, ny), yieldN = (m, px, py, nx, ny) => { const a = armN(m, px, py, nx, ny); return 1 / trunkM(m) + a * a / m.P.I; };
 // 重い物と、中心どうしを結ぶ向きでぶつかる：相手の位置 (x, y)、質量 mo kg、速さ (evx, evy) m/s（力の線が重心を通るので、回す力は出ない）
 function bumpMe(w, x, y, mo, evx, evy) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L; contactMe(w, x, y, nx, ny, mo, evx * nx + evy * ny); }
 // 点 (x, y) の物から離れる向きへ、速さ v m/s で押し出される（触れると爆発する物・はじく物。原作の $82:EA28）
@@ -1506,7 +1512,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     m.rcv -= F / P.gunM * dt; m.rc += m.rcv * dt;
     if (m.rc > P.rcMax) { m.rc = P.rcMax; if (m.rcv > 0) { J += P.gunM * m.rcv; m.rcv = 0; m.ev.push('rcstop'); } }
     if (m.rc < 0) { m.rc = 0; if (m.rcv < 0) { J += P.gunM * m.rcv; m.rcv = 0; } }
-    impulse(m, fr.gun[0], fr.gun[1], -J * ax_, -J * ay_);
+    impulse(m, fr.muz[0], fr.muz[1], -J * ax_, -J * ay_);   // 力の線は砲身の線（弾の通る線）。点は線の上のどこでも同じ
     m.dbg.rcF = F;
   }
   if (inp.hit) { // 試験用の被弾：正面から胸へ
@@ -1768,6 +1774,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   [m.vx, m.vy, m.om] = touch ? dampV(Dv, [Mb, Mb, P.I], [m.vx + fx / Mb * dt, m.vy + fy / Mb * dt, m.om + tq / P.I * dt], dt) : [m.vx + fx / Mb * dt, m.vy + fy / Mb * dt, m.om + tq / P.I * dt];
   m.x += m.vx * dt; m.y += m.vy * dt; m.th += m.om * dt;
   // 力を抜いて振れる足の、関節の範囲の端は、固い当たりにする：胴体と足を動かしたあと、超えていれば、届くいちばん近い所（legReach）へ戻す。止める力積は戻す向きにかけ、足と胴体に同じ大きさで逆向き（足の先の点で。全体の運動量と回る勢いは変わらない。設計の見直し 60・120）
+  //  位置も、重い方ほど動かない同じ割り合いで両方を戻す（全体の重心は動かない。設計の見直し 158）。胴体が回ると届く範囲も回るので、収まるまでくり返す
   if (nAir) for (const f of feet) if (f.mass) { const mf = P.mFoot, q = legReach(P, m.facing, frame(m).hip, m.th * m.facing, f.px, f.py + P.ankle), ex = q.ax - f.px, ey = q.ay - P.ankle - f.py, e = Math.hypot(ex, ey);
     if (!q.out || e < 1e-6) continue; const nx = ex / e, ny = ey / e; f.px += ex; f.py += ey;
     const rx = f.px - m.x, ry = f.py - m.y, vn = (f.pvx - m.vx + m.om * ry) * nx + (f.pvy - m.vy - m.om * rx) * ny;   // vn：足の先の点での、胴体に対する足の速さ（範囲の内へ向く向きが ＋）
@@ -2150,5 +2157,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  LY_WALK, L2HEAT, casing, footPuff, clearField, dieStep,
+  LY_WALK, L2HEAT, casing, footPuff, clearField, dieStep, trunkM,
 };
