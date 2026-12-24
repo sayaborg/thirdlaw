@@ -57,7 +57,7 @@ const S1B = (function () {
   //  原作は画面の横 192 より左にいる自機も 1 px/f で送る。試作は、画面の左の端の壁が押す【案】
   const HOLD = 5376;
   function spawn(w) { A.clearField(w, 1);   // $84:A42D
-    w.st.song = 'v_sc07';   // 曲 $0A（場面 7 の始めの曲と同じ。$82:E349。検証 401.4。プ＋実）
+    w.st.song = { no: '0A' };   // （$82:E349。検証 401.4。プ＋実）
     const s = w.st, b = { ext: 1, type: 'boss1', ...A.vKind(0x16), ...A.hpOf('v', 1000), hb: A.pxBoxes(BODY, PX), x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
     s.boss = b; s.pod = { ext: 1, type: 'boss1pod', pass: b, hp: 1, hp0: 1, hb: A.pxBoxes(POD.box, PX), x: b.x, y: b.y - POD.mid * PX, fr: 1, art: 's1boss', vx: 0, vy: 0 }; w.enemies.push(s.pod, b);   // 本体が手前
     for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', ...A.vKind(0x0A), ...A.hpOf('v', Q.hp), after: { go: (w2, e) => { e.fall = 1; e.hard = 1; } } /* 壊れたあとは上へ去り（撃たない）、待って戻る */, hb: A.pxBoxes([8, 16], PX), x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, r: Q.r[0], tx: Q.scr[0] + gx, ty: Q.scr[1] + Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
