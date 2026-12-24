@@ -1020,6 +1020,15 @@ const packAt = (m, art = m.pack) => { const { at: [u, v], lo } = PACK[art], c = 
 function velOf(w, e) { return e.w ? [e.w.m.vx, e.w.m.vy] : e.vel || [(e.vx || 0) * 60 * GAME_U[w.game].px, 0]; }
 // 倒れた体が残る（検証 457.3。プ＋実。試作 500）：作品の表 GAME_U の欄 stay の f だけ、倒れた時の姿 of が見え、倒れた時の速さのまま重力で動く。当たらず、撃たない
 function stayBody(w, e, n) { const o = bodyAs(e, ...(e.stands ? [0, 0] : velOf(w, e))); const h = o.y - groundAt(o.x, o.y); o.lo = e.stands ? h : Math.min(o.lo, h); w.loose.push({ ...o, of: { ...e, hp: e.hp0 || 1 }, from: [o.x, o.y], life: n / 60 }); }
+// 「こわれる段」（検証 83・84.1・184・580・581。プ＋実）：耐久が尽きた物 e が、消えるまでの間。毎 f 1 回呼ぶ。続く間は真、終わる f に偽（印 dieDone）。行 D の欄：
+//  len 長さ f、parts［何 f 目か, こわす部品の番号の並び］、pick［乱数のマスク, 番号のマスク］：乱数 & 前 が 0 の f に、部品 1＋(乱数 & 後ろ) をこわす（部品の外の番号は何も起きない）、go その間の動き
+//  boom 爆発の行の並び：形 b（BLASTS・BLAST の名前）、出る f（every f ごとか、乱数 & odds が 0 の f）、横 x・縦 y［マスク, 足す px］（縦は下が＋。無ければ体の中心）
+//  body：爆発の基になる体が部品の側にある物の、その番号（無ければ物そのもの）。立ったまま残る体は、物の欄 stands（stayBody）
+function dieStep(w, e, D) { const s = w.st, r = () => Math.floor(rnd(s) * 256), at = q => (q ? ((r() & q[0]) + q[1]) * GAME_U[w.game].px : 0), P = e.parts || [], c = D.body == null ? e : P[D.body], t = e.dieT = (e.dieT || 0) + 1; if (D.go) D.go(s, w, e);
+  for (const [n, ks] of D.parts || []) if (t === n) for (const k of ks) P[k].hp = 0;
+  if (D.pick && !(r() & D.pick[0])) { const p = P[1 + (r() & D.pick[1])]; if (p && p.hp > 0) { p.hp = 0; w.m.ev.push(['boom', p.x, p.y]); } }
+  for (const b of D.boom || []) if (b.every ? t % b.every === 0 : !(r() & b.odds)) blastAdd(w, b.b, c.x + at(b.x), c.y + (c.cy || 0) - at(b.y));
+  if (t < D.len) return true; e.dieDone = 1; return false; }
 function wreckOf(w, e, vx, vy, q = {}) { const o = { ...bodyAs(e, vx, vy), art: e.art || e.type, burst: 'one', ...q, ...(e.vart && { vart: e.vart }), ...(e.pic && { type: e.type, hb: e.hb, pic: e.pic, fr: e.fr }) }; w.loose.push(o); return o; }   // 物 e が残骸になって落ちる：倒された時の速さ（m/s）のまま、重力で落ちる。語の絵 pic で描く物は、その絵とコマのまま。物理の機体は、位置が胴の中心、下の端が足もと。q：残骸の欄（lo 物の位置から、地面に着いたと見る点まで [m]。省くと箱の下の端。burst・life・heavy は上の w.loose の説明）
 function awayGone(w, e) { const v = viewOf(w), q = e.plan || e, u = GAME_U[w.game]; return !!v && offBox(v, u.px, u.away, q.x, q.y); }
 function shotGone(w, q) { if (q.box === null) return false; const v = viewOf(w); if (!v) return false; const { px, keep: K } = GAME_U[w.game];
@@ -2113,5 +2122,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  LY_WALK, L2HEAT, casing, footPuff, clearField,
+  LY_WALK, L2HEAT, casing, footPuff, clearField, dieStep,
 };

@@ -17,7 +17,6 @@ IX = json.load(open(os.path.join(O, 'frames', 'index.json')))
 # 名前: (元, ラベル, コマ, 扱い)。扱い：'anim' 動き。向きのある絵は romtools/valken_shots.py の _dir（検証 509.1）
 PICK = {
     # 共通の効果（ステージ1 の色。ほかの場面も同じ絵）。爆発・天井から落ちる物・丸い部屋の発射機は romtools/valken_shots.py が語から描く（試作 432。ここの元の絵は 32×32 px の左上 16×16 px だけだった）
-    'fxDust': ('frames', 'scene0/fx_9DF0', [6, 7, 8], 'anim'),
     'shotEn': ('frames', 'scene0/shot_A550', [0], 'anim'),      # 敵の小さい弾
     'shotShell': ('frames', 'scene0/shot_A531', [0], 'anim'),   # 砲台の弾
     # ステージ1

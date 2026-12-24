@@ -151,27 +151,28 @@ const GM = (function () {
     'v:15': { rows: each(1, 'H') }, 'v:16': { rows: each(4, 'HHP') }, 'v:17': { rows: each(1, 'H') } };
   const no = () => false, none = () => null;
   // 面の結果（設計の見直し 104。検証 413）：成功か失敗か、先に決まった方を w.over に 1 度だけ書き、あとは変えない。over ＝ { why：失敗のわけの文（成功なら空）, t：決まってからの原作の f }
-  //  面の表の欄：lost 失敗のわけ、clear 成功が決まった、go 次の面へ移る（待ち wait は無い）、end 作品の最後、next 成功のあとの次の面、wait 成功から、画面が消え始めるまでの f（原作の値。検証 413.2）。消える長さは作品の表 GAMES の欄 fade
+  //  面の表の欄：lost 失敗のわけ、clear 成功が決まった、go 次の面へ移る（待ち wait は無い）、next 成功のあとの次の面、wait 成功から、画面が消え始めるまでの f（原作の値。検証 413.2）。消える長さは作品の表 GAMES の欄 fade
   //  成功が決まったあとは傷を受けず（sim.js の loseJ）、画面の外でもやられない（offScreen）。原作のレイノスだけは、成功のあとでもやられた方が勝つが、3 作品で 1 つの決まりにする【案】
   //  wait は、原作の会話の文が出ている間は数えない（原作は会話の間止まる。試作は止めない決定なので、文を読み終えてから移る）。go は待たない
+  //  作品の最後も「次の面」の 1 つで、名前は FIN（結末。画面は、面の表の欄 film の動画を流す）。成功のあとに移る面は next、演出が済んで移る面は go に書く。待ち・会話・暗転は、ほかの面と同じ（検証 581。プ＋実）
+  const FIN = 'fin';
   const RETRY = 210;   // 失敗からやり直しまでの f（ミッションの決まり 3.1）
   // 世界の進む速さ（ふだん 1）。画面の側が、1 f に進める回数に掛ける。1 回の刻み DT は変えないので、力も動きも同じで、ゆっくり見えるだけ。
   //  わざとゆっくりにするのは、ヴァルケンの 2 か所だけ（検証 566・567。プ＋実）：自機がやられたあと（作品の表 GAME_U の欄 down.pace）と、場面の係が決める間（面の状態の欄 pace。場面 7 の中ボスを倒したあと）
   const pace = w => (w.m.hp <= 0 && w.game && A.GAME_U[w.game].down.pace) || (w.st && w.st.pace) || 1;
   function judge(w) { const S = STAGES[w.stage], o = w.over;
-    const due = S.go(w) != null || S.end(w);   // 移る先か、作品の終わりが決まった
+    const due = S.go(w) != null;   // 移る先が決まった
     if (o) { if (due && !o.due) { o.due = 1; o.t = 0; } if (o.why || due || !TK.talking(w.st)) o.t += DT * 60 / pace(w); return; }   // 結果のあとで決まる面（終わりの演出のある面）は、決まった時から数え直す。結果の時から数えると、消える間が無く急に黒くなる（検証 463.2）
     const why = w.m.hp <= 0 ? 'やられた' : S.lost(w) || ''; if (why || S.clear(w) || due) w.over = { why, t: 0, due };
     const id = w.over && w.m.hp <= 0 && w.st && S.game && GAMES[S.game].dead; if (id) TK.say(w.st, S.game, why, RETRY / 60, id); }   // 自機がやられた時の会話（作品の表の欄 dead。原作 $82:9438：耐久が尽きた f に、どの場面でも。検証 446.3）
   // 耐久が少ない警告の会話（作品の表の欄 low。原作 $82:93B8。検証 527.1。プ＋実）：耐久が 1 以上 below 未満（作品の単位）になると 1 回だけ。印 warned は面をまたいで持ち越し、耐久が満タンに戻る所（ミッションの始めとやり直し）で戻す。
   //  原作は会話の間止まるので、この会話は前の会話のあとに出る。試作は止めないので、前の会話が終わるのを待つ
   function lowTalk(w) { const q = w.game && GAMES[w.game].low; if (!q || w.carry.warned || w.over || !w.st || !(w.m.hp > 0) || A.hpN(w) >= q.below || TK.talking(w.st)) return; w.carry.warned = 1; TK.say(w.st, w.game, q.t, 4, q.id); }
-  // 今することの返事：{ retry：再開点からやり直す } か { to：移る面 } か { end：作品の最後 }。まだ何もしないなら null
+  // 今することの返事：{ retry：再開点からやり直す } か { to：移る面 }。まだ何もしないなら null
   //  leaving：移る先と、移るまでの残り n（f）。after は残りが無くなった時の返事。dimOf：移る前に画面が消えていく分（色の値から引く量 0〜255。面の係が決める分 w.st.dim と、大きい方）。消える間も遊びは動いている（実：ヴァルケン場面 7 → 8 は 32 f で暗くなり、黒いまま次へ。試作 504）
   const leaving = w => { const o = w.over, S = STAGES[w.stage], F = S.game ? GAMES[S.game].fade : { dim: 0, all: 0 }; if (!o) return null; if (o.why) return { retry: 1, n: RETRY - o.t, F: { dim: 0, all: 0 } };
-    if (S.end(w)) return { end: 1, n: F.all - o.t, F };
     const go = S.go(w), n = go != null ? go : S.clear(w) ? S.next(w) : null; return n != null ? { to: n, n: (go != null ? 0 : S.wait) + F.all - o.t, F } : null; };
-  const after = w => { const q = leaving(w); return !q || q.n > 0 ? null : q.retry ? { retry: 1 } : q.end ? { end: 1 } : { to: q.to }; };
+  const after = w => { const q = leaving(w); return !q || q.n > 0 ? null : q.retry ? { retry: 1 } : { to: q.to }; };
   //  ミッションの始めの面だけは、黒い画面から、作品の表の欄 up f で明るくなる（試作 509）
   //  失敗の見せ方（作品の表 GAMES の欄 lose。検証 560・561。プ＋実）：どの失敗でも同じ画面の消え方と曲。at：自機がやられた時だけ、始まりが遅れる f（体が壊れるまで）。dim：始まりから [消え始める f, 消えきるまでの f]、white：白く消える（引くのでなく足す）、song：始まりから鳴らす曲（'' は止める）
   //  loseT：始まりからの f。失敗でなければ null、まだ始まらなければ負
@@ -183,7 +184,7 @@ const GM = (function () {
   const dimOf = w => { const q = leaving(w), S = STAGES[w.stage], t = loseT(w), up = S.game && first(w.stage) ? GAMES[S.game].fade.up : 0, own = Math.max(w.st && w.st.dim || 0, up ? 255 * (1 - w.t * 60 / up) : 0);
     const [from, len] = t != null ? GAMES[S.game].lose.dim : q ? [q.F.all, q.F.dim] : [0, 0], n = t != null ? t - from : q ? from - q.n : 0; return len ? Math.max(own, clamp(255 * n / len, 0, 255)) : own; };
   const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? w => w && loseT(w) != null && loseT(w) >= (GAMES[gm].lose.hush || 0) ? GAMES[gm].lose.song : (w && w.st && w.st.song) || BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, marks: null,
-    clear: no, wait: 0, lost: w => w.st && w.st.lost, go: none, next: none, film: none, start: none, enter: ENTER[n] || null, warned: WARNED.includes(n), se: SEIN[n] || '', talk: OPEN[n] || [], drops: DROPS[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
+    clear: no, wait: 0, lost: w => w.st && w.st.lost, go: none, next: none, film: none, start: none, enter: ENTER[n] || null, warned: WARNED.includes(n), se: SEIN[n] || '', talk: OPEN[n] || [], drops: DROPS[n] || null, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 面の始めの曲。戦いの途中で替わる曲は、替わる所が面の状態の欄 song に名前を書く（検証 401.4。）。曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
   // far：奥の景色（形は場面の表の欄 far と同じ：居る所 → { pic 絵, bands 帯 }。tools/make_valken_scenes.py の VFAR）。ステージ1〜3 は場面の表を持たないので、面の表に置く（検証 410.2・410.5。プ＋実）。横・縦の割合：1 は 1/64・1/2、2 は 1/32・止まる、3 の外は止まる、中は 1/2・1/2
   const far = (pic, ...band) => { const key = typeof band[band.length - 1] === 'string' ? band.pop() : 'main'; return { [key]: { pic, bands: [band] } }; };
@@ -195,10 +196,10 @@ const GM = (function () {
   defStage('t:flat', { name: '平地の試験場', test: 'flat', look: 'flat', game: 'l', solids: LYGROUND });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
   defStage('l:1', { look: 'ls', has: l1.has(), init: nw => l1.init(nw), mod: l1, clear: w => w.st && w.st.clear, wait: 128, next: () => ls.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
   // VS の場面（場面の番号 → 面の名前 id と作品 game は場面の表が持つ。ヴァルケンの場面は vscene.js、レイノス2 の任務は l2scene.js）
-  const vsDef = (n, id) => defStage(id, { look: 'vs', thr: true, has: vs.has(), init: nw => vs.init(nw, n), mod: vs, go: w => w.st && w.st.next ? vs.id(w.st.next) : null, clear: w => vs.decided(w.st), end: w => !!(w.st && w.st.ending), film: w => vs.film(w.st), goal: () => vs.goal(n, carry) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
+  const vsDef = (n, id) => defStage(id, { look: 'vs', thr: true, has: vs.has(), init: nw => vs.init(nw, n), mod: vs, go: w => !w.st ? null : w.st.ending ? FIN : w.st.next ? vs.id(w.st.next) : null, clear: w => vs.decided(w.st), film: w => vs.film(w.st), goal: () => vs.goal(n, carry) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
   for (const [n, id] of vs.scenes()) vsDef(n, id);
   ls.names.forEach(nm => defStage('l:' + nm, { look: 'ls', has: ls.has(), init: nw => ls.init(nw, nm), mod: ls, go: w => w.st && w.st.next ? 'l:' + w.st.next : null, clear: w => w.st && w.st.clear, wait: 128,
-    next: w => ls.after[w.st.name] ? 'l:' + ls.after[w.st.name] : null, end: w => !!(w.st && w.st.clear && !ls.after[w.st.name]), film: () => 'l_end' }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56。8 面目の終わりは、そのまま）
+    next: w => ls.after[w.st.name] ? 'l:' + ls.after[w.st.name] : FIN, film: () => 'l_end' }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56）。無ければ結末
   // 使う機体（機体の表 MECHS の名前）：sel は画面の機体の欄の値。'auto' と知らない値（試験の仮の画面の空の値など）は面の作品の機体。試験場（作品なし）はいつもヴァルケン
   const mechOf = (stage, sel) => { const game = STAGES[stage].game; return sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel; };
   // 世界を作る（面の表から）。opt：画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき）、again：やり直しなら 1（艦に乗って入る所を飛ばす【案】。原作は始めから見せる）、enter：false なら始まりの動き（欄 enter）をせず、着いた所から始める（試験で使う） }。自機は機体の値の組の複製を持つ（newWorld）
@@ -223,9 +224,9 @@ const GM = (function () {
   //  始めの枠は武器だけ。ほかの枠には、武器でない品 items も入る（many：いくつも入る品、tell：組の効き目を画面に出す文）。レイノスの枠は原作の 6 つ（解析 02。プ）で、始めは 3 つが空き
   const LGEAR = { list: A.LWPN.name.map((n, id) => [id, n]).filter(q => q[1]), items: [[0, '（空き）'], [A.LARMOR.armor, 'ARMOR'], [A.LARMOR.shield, 'SHIELD']], many: [0, A.LARMOR.armor], init: [1, 3, 13, 0, 0, 0],
     tell: g => { const q = A.leynosFit(g); return '耐久 ' + q.hp * A.LARMOR.base + '　重さ ' + q.load.toFixed(2) + ' 倍'; } }, L2GEAR = { list: Object.keys(A.L2WPN).map(n => [n, n]), init: ['MG-120', 'MSL.45-A', 'SG-V20'] };
-  const GAMES = { v: { name: 'ヴァルケン', film: 'v_open', lose: { at: 67, dim: [0, 64], white: 1, song: '', hush: 160 - 67 }, arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', low: { below: 64, id: '8805', t: '（通信）機体の損傷が大きい' }, launch: { pic: 'vlaunch', x: 16, v: [1, 4], a: 0.25, life: 20 }, fade: { dim: 32, all: 60, up: 32 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）
+  const GAMES = { v: { name: 'ヴァルケン', film: 'v_open', lose: { at: 67, dim: [0, 64], white: 1, song: '', hush: 160 - 67 }, arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', low: { below: 64, id: '8805', t: '（通信）機体の損傷が大きい' }, launch: { pic: 'vlaunch', x: 16, v: [1, 4], a: 0.25, life: 20 }, fade: { dim: 32, all: 60, up: 0 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）
     l: { name: 'レイノス', film: 'l_open', lose: { at: 0, dim: [RETRY - 16, 16], song: 'l_lose' }, gear: LGEAR, arms: (g, stage) => (carry.l = !carry.l || first(stage) ? A.leynosArms(g.slice()) : carry.l), restart: 'mission', fade: { dim: 16, all: 16, up: 16 } },
-    l2: { name: 'レイノス2', film: 'l2_open', lose: { at: 0, dim: [50, 160] /* 原作は 190 f。やり直しまでに消えきる長さ【案】 */, song: '' }, gear: L2GEAR, arms: g => A.l2Arms(g.slice()), restart: 'mission', fade: { dim: 62, all: 141, up: 16 } } };   // up：ヴァルケン 実（場面 5・7 の始め 32 f。場面 8・10 は明るくならない）、レイノス 実（2・3 面目の始め 16 f。lyfade.py）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
+    l2: { name: 'レイノス2', film: 'l2_open', lose: { at: 0, dim: [50, 160] /* 原作は 190 f。やり直しまでに消えきる長さ【案】 */, song: '' }, gear: L2GEAR, arms: g => A.l2Arms(g.slice()), restart: 'mission', fade: { dim: 62, all: 141, up: 16 } } };   // up：ヴァルケン 実（どの場面も、始めから 2〜4 f でふつうの明るさ。検証 582.1。前の 32 f は、面の前の説明の画面の長さだった）、レイノス 実（2・3 面目の始め 16 f。lyfade.py）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
   const gearOf = (game, gear) => { const G = GAMES[game].gear; return G && ((gear || {})[game] || G.init); };   // 作品の装備の組（選んでいなければ始めの組）
   // ── ミッション（ユーザーの目標 2026-12-04：ミッションを選んでクリアする）。原作の面・任務 1 つ ＝ 1 ミッション。中の場面は続けて進む ──
   // ミッションの説明の文の番地（原作の、面の前の説明の画面。ヴァルケンは表 $81:C1E2（解析 48）、レイノス2 は題と、ディスクの絵 S1〜S7.TXT の文（試作 613）。レイノスの画面は面の番号だけで、文が無い）：ミッションを選ぶ画面に出す
@@ -280,6 +281,6 @@ const GM = (function () {
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || held(w) || w.over || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
     const x = m.x / PX + (s.X0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
   function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); opening(w); sides(w); offScreen(w); judge(w); lowTalk(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
-  return { STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
+  return { FIN, STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;
