@@ -362,8 +362,20 @@ def room15(e):
     a, b = (np.array(one(P, v)).astype(int) for v in (0x2928, 0x292A)); on = a[..., 3:] + b[..., 3:]; c = (a[..., :3] * a[..., 3:] + b[..., :3] * b[..., 3:]) // np.maximum(on, 1)
     strip('v15man', M); strip('v15lamp', [Image.fromarray(np.dstack([c, np.minimum(on, 255)]).astype(np.uint8))]); strip('v15rubA', [one(P, 0x2940)]); strip('v15rubB', [one(P, 0x2924, 4)]); strip('v15frag', [one(P, 0x292C)])
 
+def lostarm(e, cg):
+    """やられた自機が壊れる時に、上へ飛び出して回る腕（$84:84C2 → $82:9622。16 コマで 1 回り、$7E19C2 の下 4 bit がコマ）。1 コマ 64×64 px、まん中が物の位置。画面の駒は、数えより 1 つ前のコマ。"""
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc13_play.bin'), 'rb').read()); e.run(2); e.data.memory.assign(0x7E14D4, '<u2', 0); fr = {}; was = None
+    for _ in range(140):
+        e.step(); m = e.ram()[0x7E0000]; r = lambda a: struct.unpack_from('<h', m, a)[0]; s = next((s for s in range(0x600, 0x1A00, 2) if r(s) & 0xFFFF == 0x9622 and r(s + 2) & 0xFFFF == 0x8283), None)
+        if s is None: was = None; continue
+        now = (r(0x19C2), r(s + 0x22), r(s + 0x26))
+        if was and now[0] == was[0] + 1:
+            P = parse2(e.save()); P['cg'] = cg; o = next(o for o in obj_list(P, 3) if (o['name'], o['size'], o['pal']) == (8, 32, 0)); g = Image.new('RGBA', (64, 64))
+            g.paste(one(P, 8 | o['hf'] << 14, 4), (32 + o['x'] - was[1], 32 + o['y'] + 1 - was[2])); fr[was[0] & 15] = g   # 出た f は VRAM がまだ前の絵なので、2 回り目で上書きする
+        was = now
+    strip('vlostarm', [fr[i] for i in range(16)])
 def own(e):
-    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_k46.bin'), 'rb').read()); cg = parse2(e.save())['cg']; [punch(e, lv, cg) for lv in (1, 2, 3)]
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_s3_k46.bin'), 'rb').read()); cg = parse2(e.save())['cg']; lostarm(e, cg); [punch(e, lv, cg) for lv in (1, 2, 3)]
     for lv, v in VUL.items():
         step = arm(e, 0, lv); [step(['Y'] if i < 4 else []) for i in range(10)]; P = parse2(e.save()); strip('vvul%d' % lv, [one(P, v), one(P, v ^ 0x200)])
         print('LASER', lv, beam(arm(e, 1, lv), e, lv))
