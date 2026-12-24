@@ -587,6 +587,7 @@ function shapeBox(mm, PS, b) { const q = bodyBox(mm, PS); if (boxMeet(q, b)) ret
   for (const L of legLines(mm)) for (const l of L[3]) { const k = lineBox(l, b, PS.legR); if (k) return k; } return null; }
 // 自機の形が世界の箱と重なるか。触れる物の当たりは全部これを通る（設計の見直し 24）
 function touchMe(w, b) { return !!shapeBox(w.m, w.m.P, b); }
+const spotOf = (x, y, r) => r ? [x - r, y - r, x + r, y + r] : [x, y];   // 攻撃の当たる所：広さ（縦横の半分 m）があれば世界の箱、無ければ点（struck の at の 1 つ）
 const boxAt = (e, b = enBox(e)) => [e.x + b[0], e.y + b[1], e.x + b[2], e.y + b[3]];   // 物の箱（位置からの差）を世界の箱に。b を渡さなければ、箱の並びを囲む 1 つ
 // 物が自機に触れているか（設計の見直し 70）：物の箱（hb。弾に撃たれる箱と同じ原作の行）のどれかで見る。原作が点で見る物は touchPt
 const touchEn = (w, e) => !isAfar(e) && enBoxes(e).some(b => touchMe(w, boxAt(e, b)));
@@ -1028,7 +1029,7 @@ const onBody = (P, q) => { const c = P.artCom || [0, (P.hStand - P.hip[1]) / P.a
 //  誘導弾の出し方（検証 296.2。プ＋実）：照準によらず、機体に付いた発射口から、機体の向きの水平に対して決まった角で出る。
 //   発射口は体に付く点 MSL_AT（足もとの中心から前・上 px。実：自機 (1024, 1024) のとき (1021, 990) に出た）。
 //   発射口は機体に付いているので、機体が傾けば出る所も向きも一緒に傾く（原作の機体は傾かない）。出たあとの速さは、撃った時の機体の速さ（base）に、弾の向き h の速さを足したもの（原作も自機からの相対で動く）。飛び方は flyShot
-const MSL_BOX = 8 * L2_PX;   // 撃ち落とされる箱の半分の幅：敵の誘導弾と同じ ±8 px（検証 340.3）とした【推定】。耐久は 1（検証 414.2。実）
+const MSL_BOX = 2 * L2_PX;   // 撃ち落とされる箱の半分の幅：4 種類とも ±2 px（箱の表 $06021A60。プ＋実：romtools/scratch/verify/l2msybox.py。敵の誘導弾は ±8 px）。原作の箱の中心は弾の 1 px 後ろ上で、ここでは弾の位置とした。耐久は 1（検証 414.2。実）
 const MSL_AT = [-3, 34], U1024 = 2 * Math.PI / 1024;
 function mslVolley(w, m, fr, q) { const F = 1 / 60, E = q.kr * keMG(), f = m.facing;
   for (let k = 0; k < q.n; k++) { const a = -(q.ang[0] + q.ang[1] * k) * U1024, dx = Math.cos(a) * f, dy = Math.sin(a), h = Math.atan2(fr.s * dx + fr.c * dy, fr.c * dx - fr.s * dy), v = pxf(q.v, L2_PX), at = fr.loc(onBody(m.P, [MSL_AT[0], MSL_AT[1] - (q.gap || 0) * k]));
@@ -1895,8 +1896,8 @@ function stepSaucer(w, en, dt) {
 }
 // 突き抜けて、per フレームごとに当たりを見る弾（レイノスの BURST と走る光：全体の時計の下 2 ビットが 0 のフレームに $4D1C。当たっても消えない）。全体の時計が per の倍数の f に 1 回だけ見る（due は stepShots が決める）。age は弾が出てからのフレーム数
 // 弾の当たり：ふつうは点 1 つ。fan（[出てからの f まで, 半分の長さ px] の並び）を持つ弾は、進む向きと直角の線（4 px ごとの点。レイノス2 の G-SONIC。プ：$060220E0。試作 446）。wide（[出てからの f まで, 半分の幅 px] の並び）を持つ弾は、中心と四角の角 4 つ（レイノス2 の NPM。検証 298.4）
-//  thick（縦横の半分 m）を持つ弾は、その四角と敵の形の重なり（ヴァルケンの PUNCH。$82:84FC。検証 545。光の線 beamCast と同じ道具 hitThick）
-const hitThick = (en, x, y, r) => r ? boxOver(en, [x - r, y - r, x + r, y + r]) : hitEn(en, x, y);
+//  thick（縦横の半分 m）を持つ弾は、その四角と相手の形の重なり：自機の弾はヴァルケンの PUNCH（$82:84FC。検証 545）、敵の弾はステージ2 の射出機の弾と場面 11 の落とす物（$82:84F4。検証 546）。光の線 beamCast も同じ hitThick
+const hitThick = (en, x, y, r) => r ? boxOver(en, spotOf(x, y, r)) : hitEn(en, x, y);
 const spanOf = (s, T) => T.find(q => (s.age || 0) <= q[0])[1];
 const hitShot = (en, s) => { if (hitThick(en, s.x, s.y, s.thick)) return true;
   if (s.fan) { const v = Math.hypot(s.vx, s.vy) || 1, nx = -s.vy / v * L2_PX, ny = s.vx / v * L2_PX; for (let d = spanOf(s, s.fan); d > 0; d -= 4) if (hitEn(en, s.x + nx * d, s.y + ny * d) || hitEn(en, s.x - nx * d, s.y - ny * d)) return true; }
@@ -1967,17 +1968,18 @@ function stepShots(w, fr, dt) {
       const hit = hitShot(en, s) && perDue(s), once = s.grp || (s.pierce && !s.per ? s : null);   // once：同じ相手に 1 回だけ当たる弾（散弾の 1 発の粒の組と、突き抜ける弾）
       if (hit && once && once.hitSet && once.hitSet.has(en)) continue;
       if (hit) {
-        if (s.punch && en.w) { const L = Math.hypot(s.vx, s.vy) || 1, J = VWPN.puImp; strike(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); if (s.own) impulse(m, s.x, s.y, -J * s.vx / L, -J * s.vy / L); }   // パンチ：腕の重さ × 振る速さで押し、殴った側も同じだけ押し返される（ユーザーの決定 2026-12-16）
+        if (s.punch && en.w) { const L = Math.hypot(s.vx, s.vy) || 1, J = VWPN.puImp; strike(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); }   // パンチ：腕の重さ × 振る速さで押す。殴った側の分は下（拳が止まった所）
         else if (en.w && !s.light) { const L = Math.hypot(s.vx, s.vy) || 1, J = shotP(s, shotE(s, armOf(w, en)), L); strike(en.w.m, s.x, s.y, J * s.vx / L, J * s.vy / L); if (s.per) s.p = 0; } // 物理で立っている敵は、被弾で押される。消えない弾が運動量を渡すのは 1 回だけ
         if (!s.per) { if (once) (once.hitSet = once.hitSet || new Set()).add(en); if (!s.pierce) dead = true; }
         if (!en.inv) harmEn(w, en, enDmg(w, s, en)); s.hit = 1; m.ev.push(['spark', s.x, s.y, '', fxOf(w, s)]); if (s.seH == null) m.ev.push('body'); else seOut(m, s.seH);   // seH：武器が当てた音を自分で持つ物（'' は鳴らない）。無ければ 'body'：弾が体に当たるふつうの音（だれの体でも。音は作品の表 SND の 1 行。検証 415.2）。爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
         break;
       }
     }
-    if (!dead && !s.own && perDue(s) && !(s.grp && s.grp.hitMe) && struck(w, [[s.x, s.y]], s)) { m.ev.push('body'); if (s.grp) s.grp.hitMe = 1; if (!s.per) dead = true; s.hit = 1; }   // だれに当たるかと傷は struck。散弾の 1 発（grp）は 1 回だけ
+    if (!dead && !s.own && perDue(s) && !(s.grp && s.grp.hitMe) && struck(w, [spotOf(s.x, s.y, s.thick)], s)) { m.ev.push('body'); if (s.grp) s.grp.hitMe = 1; if (!s.per) dead = true; s.hit = 1; }   // だれに当たるかと傷は struck。散弾の 1 発（grp）は 1 回だけ
     if (dead && s.path === 'dd') { const V = 60 * LY_PX, X = LY_PX;   // D-D：4 つの子（出る所のずれ px と速さ px／f。威力 2、dcPer f に 1 回、敵では消えず地形で消える。原作 $7B6E → $E7C4 → $7364。検証 321.3）
       for (const [x, y, vy, side] of [[2, 0, 1, 1], [6, 4, 1.375, -1], [-2, 0, 1, -1], [-6, 4, 1.375, 1]]) w.shots.push({ path: 'dc', art: 'ldc', x: s.x + x * X, y: s.y - y * X, vx: Math.sign(x) * 2 * V, vy: -vy * V, side: -side, life: 10, big: 0, own: s.own, wd: 2, seH: s.seH, eJ: s.eJ, pierce: 1, per: LWPN.dcPer });
       m.ev.push(['boom', s.x, s.y, 0, 0, null, '']); }   // 分かれる時に音は無い（検証 401.1。実）
+    if (dead && s.punch && s.own && (s.hit || wall)) { const L = Math.hypot(s.vx, s.vy) || 1, J = VWPN.puImp; impulse(m, s.x, s.y, -J * s.vx / L, -J * s.vy / L); }   // 拳が何かに当たって止まると、殴った側も同じだけ押し返される（ユーザーの決定 2026-12-16。体・砲台・壁の区別は無い。原作の壁は $82:98C8。検証 547。プ＋実）
     if (dead && (s.hit || wall)) shotBurst(w, s);   // 命が尽きた弾と画面の外で消えた弾は爆発しない
     if (dead) w.shots.splice(i, 1);
   }
@@ -1990,7 +1992,7 @@ function stepShots(w, fr, dt) {
 }
 if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
   onBody, inSea, splash, isAfar, clashMe, footAt, e7d3, packPush,
-  PACK, packAt, onFeet, waiting, bothWait, vGunAt, aimDir, tlist,
+  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
