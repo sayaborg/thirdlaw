@@ -33,7 +33,7 @@ for (const v of [0.3, 1, 3, 6, 10]) { const w = play('v:5'), m = w.m, s = w.st; 
   const ok = placed && on > 0 && maxGap / 240 < 0.2 && moved > 1;
   console.log((ok ? 'ok' : 'NG') + '  場面 5 の動く甲板（段階 4-3）：時計 2560 に動いている甲板の上へ置いた。立っていた割合 ' + (on / Math.max(1, tot) * 100).toFixed(0) + '%、着いたあといちばん長く離れた時間 ' + (maxGap / 240).toFixed(2) + ' 秒、甲板が動いた道のり ' + moved.toFixed(1) + ' m、甲板との 1 拍の動きの差の最大 ' + dd.toFixed(3) + ' m'); if (!ok) process.exitCode = 1; }
 run(6, '何もしない（無敵）', () => {}, 40, true);
-run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.duel && s.duel.w && !s.duel.inv && s.clock > 1748 + 300) { s.duel.hp = 0; S.felled(w, s.duel); } }, 45, true);
+run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.duel && s.duel.w && !s.duel.hard && s.clock > 1748 + 300) { s.duel.hp = 0; S.felled(w, s.duel); } }, 45, true);
 { const r = run(6, '置いたまま 30 秒（被弾あり）', () => {}, 30, false); const e = r.s.duel; console.log('  敵の位置（地図の px）' + (e ? Math.round(r.s.mx(e.x)) + ',' + Math.round(r.s.my(e.y)) : 'なし') + '、自機 ' + Math.round(r.s.mx(r.w.m.x))); }
 // 一騎打ちの敵の操縦者（検証 91。試作 270）：表の 4 組を選び続ける・跳び始めは自機の横 32 px 未満・落とす物は時計の 64 f ごと、武器の弾は動き出しから 5・165・177・337・349… f（表 $83:BC0F。検証 437.3。試作 475）
 { const w = play('v:6'), m = w.m, s = w.st; w.ghost = 1; const picks = {}, jd = [], flies = [], clk = [], gun = []; let air = 0, fl = 0, go = 0, seen = new Set();
@@ -93,7 +93,7 @@ run(6, '敵が出たら 5 秒後に倒す（無敵）', (t, w, s) => { if (s.due
 // 場面 6 の甲板の傷ついた味方（検証 469.3。試作 514）：始めから甲板でひざをつき、弾に当たらず、敵が乗りこんで来たら立って右へ歩き、画面の右で消える
 { const w = play('v:6', { enter: false }), s = w.st, e = s.mate, sx = () => s.mx(e.x) - s.camL; w.ghost = 1; frame(w, {}); const x0 = sx(), y0 = e.y; for (let f = 0; f < 1600; f++) { frame(w, {}); w.m.hp = w.m.hpMax; } const x1 = sx(), k = e.vart, y1 = e.y;
   let go = null, out = null, fast = 0, px = 0; for (let f = 0; f < 700 && out == null; f++) { frame(w, {}); w.m.hp = w.m.hpMax; if (e.hp <= 0) { out = s.clock; break; } if (e.go && go == null) go = s.clock; if (go != null) fast = Math.max(fast, sx() - px); px = sx(); }
-  const ok = Math.abs(x0 - 171) < 4 && Math.abs(x1 - 171) < 4 && Math.abs(y1 - y0) < 0.5 && k === 'v6mate0' && e.vart === 'v6mate1' && go != null && out > go && e.inv && fast > 1.2 && fast < 1.9;
+  const ok = Math.abs(x0 - 171) < 4 && Math.abs(x1 - 171) < 4 && Math.abs(y1 - y0) < 0.5 && k === 'v6mate0' && e.vart === 'v6mate1' && go != null && out > go && e.thru && fast > 1.2 && fast < 1.9;
   console.log((ok ? 'ok  ' : 'NG  ') + '場面 6 の傷ついた味方：画面の横 ' + x1.toFixed(0) + '（原作 171）、立つ時計 ' + go + '（原作 1887）、消える時計 ' + out + '（原作 1968。手前の地面へ落ちる 80 f と、歩き出しの分だけ遅い）、歩き ' + fast.toFixed(2) + ' px/f（原作 1.75。物理で速まる途中）'); if (!ok) process.exitCode = 1; }
 // 場面 6 の甲板が支えるのは自機だけ（検証 473.1。設計の見直し 117）：自機は甲板に立ち続け、一騎打ちの敵は 1 度も甲板に立たず、味方は動き出したら手前の地面（甲板の 56 px 下）を行く
 { const w = play('v:6', { enter: false }), s = w.st, deck = s.d.rects.find(r => r[4] === 3)[1], C = { 自機: new Set(), 敵: new Set(), 味方: new Set() }; w.ghost = true;

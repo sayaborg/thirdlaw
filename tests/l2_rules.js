@@ -134,7 +134,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   say(m1[0] && m1[1] === 2 && m1[2] && m2[0] && !m2[1] && t6(0).every(v => v === 6) && t6(1).every(v => v === 12) && t4.join() === '9',
     '印 lost1：任務 1 で部隊が全部やられて会話 ' + m1[1] + '・印 ' + m1[2] + '、任務 2 の R29 と会話 2 印なし ' + m2[0] + '・印あり ' + m2[1] + '、任務 6 の会話 印なし ' + t6(0) + '・印あり ' + t6(1) + '、任務 4 の会話 ' + t4 + '（原作 2・立つ、出る・出ない（会話 2 も。検証 80.4）、6・12、9）'); }
 // 22. 緑の爆弾の地面の段（検証 78.1。試作 260）：地面に着くと 32 拍燃え、地雷になって残る。自機が触れると火 1 つと、左右へ 8 拍おき・16 px おきに 7 つずつ広がる火（合わせて 15、幅 ±112 px）
-{ const { w, s } = mk(24); w.ghost = 1; run(w, 2); const m = w.m, foot = Math.min(...m.feet.map(f => f.y)), b = { h: 'r4b', k7: 100, x: m.x + 300 * P, y: foot + 30 * P, vx: 0, vy: 0, cap: 6, pw: [5, 's16'], hp: 1, hp0: 1, hb: S.pxBoxes([0, 0], 1), ly: 1, inv: 1, age: 0, pts: 0, glw: 0 };
+{ const { w, s } = mk(24); w.ghost = 1; run(w, 2); const m = w.m, foot = Math.min(...m.feet.map(f => f.y)), b = { h: 'r4b', k7: 100, x: m.x + 300 * P, y: foot + 30 * P, vx: 0, vy: 0, cap: 6, pw: [5, 's16'], hp: 1, hp0: 1, hb: S.pxBoxes([0, 0], 1), ly: 1, hard: 1, age: 0, pts: 0, glw: 0 };
   s.act.push(b); w.enemies.push(b); let land = -1, mine = -1; run(w, 300, i => { if (land < 0 && b.ph === 'burn') land = i; if (b.ph === 'mine') { mine = i; return 1; } });
   const d = m.x - b.x, e = m.y - b.y; m.x -= d; m.y -= e; for (const f of m.feet) { f.x -= d; f.y -= e; } w.ghost = 0; const x0 = b.x, xs = new Set();
   const hurt = []; run(w, 70, () => { for (const q of s.act) if (q.h === 'blast') { xs.add(Math.round((q.x - x0) / P)); if (q.bd) hurt.push(Math.round((q.x - x0) / P)); } }); const v = [...xs].sort((a, c) => a - c), hv = [...new Set(hurt)];

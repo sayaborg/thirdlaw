@@ -60,13 +60,13 @@ const S1B = (function () {
     w.st.song = 'v_sc07';   // 曲 $0A（場面 7 の始めの曲と同じ。$82:E349。検証 401.4。プ＋実）
     const s = w.st, b = { ext: 1, type: 'boss1', ...A.vKind(0x16), ...A.hpOf('v', 1000), hb: A.pxBoxes(BODY, PX), x: X(5504), y: Y(549), ph: 1, fr: 0, art: 's1boss', t: 0, vx: 0, vy: 0 };
     s.boss = b; s.pod = { ext: 1, type: 'boss1pod', pass: b, hp: 1, hp0: 1, hb: A.pxBoxes(POD.box, PX), x: b.x, y: b.y - POD.mid * PX, fr: 1, art: 's1boss', vx: 0, vy: 0 }; w.enemies.push(s.pod, b);   // 本体が手前
-    for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', ...A.vKind(0x0A), ...A.hpOf('v', Q.hp), after: { go: (w2, e) => { e.fall = 1; e.inv = 1; } } /* 壊れたあとは上へ去り（撃たない）、待って戻る */, hb: A.pxBoxes([8, 16], PX), x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, r: Q.r[0], tx: Q.scr[0] + gx, ty: Q.scr[1] + Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
+    for (const side of [-1, 1]) { const Q = GUN, gx = Q.x[side > 0 ? 1 : 0], g = { side, ext: 1, type: 'gun1', ...A.vKind(0x0A), ...A.hpOf('v', Q.hp), after: { go: (w2, e) => { e.fall = 1; e.hard = 1; } } /* 壊れたあとは上へ去り（撃たない）、待って戻る */, hb: A.pxBoxes([8, 16], PX), x: b.x + side * 64 * PX, y: b.y, art: 's1bossGun', vx: 0, vy: 0, vxp: 0, vyp: 0, c: gx / 4, a8: Q.a0, r: Q.r[0], tx: Q.scr[0] + gx, ty: Q.scr[1] + Q.y0 }; s.guns.push(g); w.enemies.push(g); }   // c：数えの始めは目標の横 ÷ 4（$84:9ECC）
     s.on = true; CV.hold(s, 0, s.camL); say(s, '（通信）敵艦の艦首に大きな反応', 3, '8A59');
   }
   function guns(w) { const s = w.st, Q = GUN, gone = !s.boss, m = w.m;
     for (const g of s.guns) { const x = mxOf(g.x), y = myOf(g.y);
       if (g.fall) {
-        if (g.fall === 2) { if (gone) g.out = 1; else if (--g.c < 0) { g.fall = 0; g.inv = 0; g.ty = Q.scr[1] + Q.y0; } continue; }   // 画面の上の外で待ち、戻ってくる（$82:A00F）
+        if (g.fall === 2) { if (gone) g.out = 1; else if (--g.c < 0) { g.fall = 0; g.hard = 0; g.ty = Q.scr[1] + Q.y0; } continue; }   // 画面の上の外で待ち、戻ってくる（$82:A00F）
         g.ty = Q.scr[1] + Q.fall; g.vxp = VM.seekAxis(g.vxp, g.tx - x); g.vyp = VM.seekAxis(g.vyp, g.ty - y);
         if (!gone && y - Q.scr[1] < Q.back) { g.fall = 2; g.c = Q.wait[0] + (Math.floor(A.rnd(s) * 256) & Q.wait[1]); g.vxp = g.vyp = 0; }   // $82:A0E2
       } else {
@@ -83,7 +83,7 @@ const S1B = (function () {
       const bx = x - Q.scr[0], by = y - Q.scr[1]; if (gone && VM.outBox(VM.BOX9660, bx, by)) g.out = 1; }
     if (s.guns.some(g => g.out)) { w.enemies = w.enemies.filter(e => !(e.type === 'gun1' && e.out)); s.guns = s.guns.filter(g => !g.out); } }
   function pod(w) { const s = w.st, a = s.pod, b = s.boss; if (!a) return;
-    if (a.pass && (!b || b.ph === 2)) { a.pass = null; a.inv = 1; a.vy = POD.v * A.airK(POD.g); }
+    if (a.pass && (!b || b.ph === 2)) { a.pass = null; a.hard = 1; a.vy = POD.v * A.airK(POD.g); }
     if (a.pass) { const k = (b.t >> 2 & 63) - 32; a.x = b.x; a.y = b.y - (POD.mid - Math.abs(k)) * PX; return; }
     a.vy -= POD.g * A.airK(POD.g) ** 2; a.y += a.vy * PX;
     if (a.vy < 0 && A.solidAt(a.x, a.y - POD.low * PX)) { A.blastAdd(w, ['shed', 'v8', 'v32'], a.x, a.y, { of: a }); /* $82:ABF5〜ABFD */ w.enemies = w.enemies.filter(e => e !== a); s.pod = null; } }
