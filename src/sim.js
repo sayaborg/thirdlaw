@@ -145,6 +145,8 @@ for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [
 PDEF.lyfloat = { from: 'lysuit', flies: 1, o: lyHull(16, [-15, -14, 15, 8]), acc: [0x680 / 65536, 0, LY_PX] };   // 浮いて撃つ敵（原作 $A93C・$2EFE。箱 $BDA4 の 14 番。床を見る点は中心の 16 px 下。leynos.js の FLOAT）
 const TURN16 = 2 * Math.sin(Math.PI / 16) / 16;   // 1 px／f で飛びながら 16 f に 1 段（16 方位）向きを変えるのに要る加速（px／f²）：速さの変わり 2 sin(11.25°) を 16 f で
 for (const [k, ax] of [['lyzgace', 0x0F00], ['lyace5', 0x0E00]]) PDEF[k].acc = [ax / 65536, 0x1587 / 65536 / 2, LY_PX, 0x1587 / 65536];   // 宙に居続ける機体（無重力でも動く機体と、5 面目の強い機体）：横は組 $D174・$D13C の加速、上へは重力の 1.5 倍で噴く（$50E4〜$5112・$500E〜$5018。重さを引いて 0.5 倍）。検証 354.3・537.3
+// 無重力で推進器で動く機体（leynos.js の zg）：縦横の加速は、原作の値の組の ＋$20（px／f²。検証 599.1。プ＋実）。lyzg 敵の機体、lyzgally 味方、lyzgfast 無重力でも動く機体と隊長の機体、lyzgrival 8b の隊長の機体
+for (const [k, a] of [['lyzg', 0x700], ['lyzgally', 0x320], ['lyzgfast', 0x900], ['lyzgrival', 0x850]]) PDEF[k] = { from: 'lysuit', zg: [a / 65536, LY_PX] };
 PDEF.lydrift = { from: 'lysuit', o: lyHull(8, [-8, -8, 8, 8]), acc: [TURN16, TURN16, LY_PX] };   // 浮く砲台（原作 $5A6C・$5A34。検証 314.3。leynos.js の DRIFT）
 PDEF.lymech.acc = [0.25, 0.25, LY_PX, 0x1587 / 65536];   // 6c の番人：倒れたあと飛び去る時の噴射（$3C82。検証 452.1。leynos.js の mechFly）。横は、原作では始めから 2 px／f で加速の値が無いので、上と同じにした【案】
 PDEF.lyguard = { from: 'lysuit', o: lyHull(8, [-16, -8, 16, 8]) };   // 3 面目の護衛（箱は 8 番）

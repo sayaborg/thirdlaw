@@ -239,7 +239,7 @@ const LS = (function () {
   // ── 無重力の機体（推進器で動く。速さを直に動かす）。原作の「操縦のとおりに加速、上下の入力は 8 フレームのうち半分だけ通す」（$599C）を、無重力の敵・味方に共通で使う ──
   //  gun：機体の銃の表 SUITGUN（src/leynos1.js）の行の名前。ほかに 'none' 撃たない／'dir' 進む向きへ速くなる弾
   function zg(w, s, o) { if (!o.ally && !K.foeRoom(w)) return null; if (o.ally && nAlly(w, s) >= 9) return null;
-    const e = Object.assign({ type: 'lyzg', move: zgStep, art: 'lyu_zgsuit', ls: 1, ly: 1, ext: true, ...K.lotAt(s, o.lot || 'zg'), ...hpL(2), hb: A.pxBoxes([11, 15], PX), vx: 0, vy: 0, t: 0, acc: 0x700 / 65536, vmax: 0x1D000 / 65536, gun: o.ally ? 'ally' : 'suit', beat: 64, col: '#4f9a3a' }, o); if (e.type !== 'lyzg' && !o.art) e.art = e.type; e.hp0 = e.hp; if (!e.ram && !e.flee && !o.kin) Object.assign(e, { phys: 1, cen: 1, pset: e.pset || 'lysuit', pilot: (w2, q) => { const f = q.pf; q.pf = 0; return { mx: q.pmx || 0, my: q.pmy || 0, jump: false, fire: f, ax: q.pax, ay: q.pay }; } }); if (e.phys) { e.vx0 = e.vx * VPF; e.vy0 = e.vy * VPF; } if (e.phys && w.enArms && !e.ally && e.gun !== 'none' && e.gun !== 'dir') e.arms = A.leynosArms([1]); w.enemies.push(e); return e; }   /* 試作 179：無重力の機体を、自機と同じ物理（脚と噴射口）で動かす。操縦は下の zgStep が原作の決まりで出す（計画 C） */
+    const e = Object.assign({ type: 'lyzg', move: zgStep, art: 'lyu_zgsuit', ls: 1, ly: 1, ext: true, ...K.lotAt(s, o.lot || 'zg'), ...hpL(2), hb: A.pxBoxes([11, 15], PX), vx: 0, vy: 0, t: 0, vmax: 0x1D000 / 65536, gun: o.ally ? 'ally' : 'suit', beat: 64, col: '#4f9a3a' }, o); if (e.type !== 'lyzg' && !o.art) e.art = e.type; e.hp0 = e.hp; if (!e.ram && !e.flee && !o.kin) Object.assign(e, { phys: 1, cen: 1, pset: e.pset || 'lyzg', pilot: (w2, q) => { const f = q.pf; q.pf = 0; return { mx: q.pmx || 0, my: q.pmy || 0, jump: false, fire: f, ax: q.pax, ay: q.pay }; } }); if (e.phys) { e.vx0 = e.vx * VPF; e.vy0 = e.vy * VPF; } if (e.phys && w.enArms && !e.ally && e.gun !== 'none' && e.gun !== 'dir') e.arms = A.leynosArms([1]); w.enemies.push(e); return e; }   /* 試作 179：無重力の機体を、自機と同じ物理（脚と噴射口）で動かす。操縦は下の zgStep が原作の決まりで出す（計画 C） */
   // いっしょに落ちている面（4a）の物の速さは、空の中での速さ sky [横, 下への速さ, 下への加速] px/f で書き、画面へは枠（自機と画面）の落ちる速さ（＝ まわりの空気 w.air が上へ流れる速さ）を引いて出す（検証 498.2・498.3。プ＋実）。返すのは [横, 上への速さ]
   const airUp = w => w.air ? w.air.vy / VPF : 0, inFrame = (w, q) => { q[1] += q[2] || 0; return [q[0], airUp(w) - q[1]]; };
   function zgStep(w, s, e) { const m = w.m; let tx = m.x, ty = m.y; e.t++; if (e.sky) e.ov = inFrame(w, e.sky);
@@ -290,11 +290,11 @@ const LS = (function () {
     else if (d < -GUARD.band) { const v = e.ov[1] + GUARD.dv; e.ov[1] = v <= 0 ? v : fr(v); } }   // 相手より下：原作は縦 −0.3125、負になったら −1〜0 に回す
   const zgSuit = (w, s) => zg(w, s, {});                                                                    // 敵の機体・無重力（原作 $C1B6。高さは乱数）。耐久力 2
   const zgAim = (w, s) => zg(w, s, { lot: 'zgAim', ...hpL(5), gun: 'aim', beat: 32, col: '#3a7a9a' });                // 原作 $C224（耐久力 5、ねらう弾）
-  const zgAce = (w, s) => zg(w, s, { lot: 'zgAce', ...hpL(7), gun: 'aim', beat: 32, acc: 0x900 / 65536, vx: -0.625, art: 'lyu_zgace', col: '#9a3a7a' });   // 原作 $C44A → $50B8（耐久力 7。無重力でも動く機体。値の組 $D174）
+  const zgAce = (w, s) => zg(w, s, { lot: 'zgAce', ...hpL(7), gun: 'aim', beat: 32, pset: 'lyzgfast', vx: -0.625, art: 'lyu_zgace', col: '#9a3a7a' });   // 原作 $C44A → $50B8（耐久力 7。無重力でも動く機体。値の組 $D174）
   // 前へ撃つ機体 L35 の弾（$599C → $D2A8。検証 160.3。プ＋実）：前 14 px から、縦（上が正）と縦の速さ px/f の 4 発。上下に対称
   //  原作は敵の弾の枠が 10 個で、空きが無いと出さない（$BB18）。数は sim.js の GAME_U の slots
   const zgTwo = (w, s) => zg(w, s, { lot: 'zgTwo', ...hpL(4), gun: 'two', art: 'lyu_two', col: '#7a9a3a' });                          // 原作 $C7B2 → $599C（耐久力 4、前へ 2 発）
-  const zgAlly = (w, s, o) => zg(w, s, { lot: 'ally', ally: 1, type: 'lyallyd', art: 'lyallyd', ...hpL(12), acc: 0x320 / 65536, cy: 0, col: '#b09050', ...o });   // 左の外から来る味方・無重力（原作は操縦の種類 14：敵の枠の最初の 1 機へ縦横とも寄り、高さの差が 16 px 未満なら撃つ）。試作 202：横切る味方の艦と同じく、出た順でいちばん前の敵（firstEnemy）へ寄る（原作 $D5E6 は敵の枠 $B3A0〜 を前から見て最初の物。画面の外の敵も含むが、敵は画面から離れると消えるので差は小さい。敵がいなければ右へ。解析 33）
+  const zgAlly = (w, s, o) => zg(w, s, { lot: 'ally', ally: 1, type: 'lyallyd', art: 'lyallyd', ...hpL(12), pset: 'lyzgally', cy: 0, col: '#b09050', ...o });   // 左の外から来る味方・無重力（原作は操縦の種類 14：敵の枠の最初の 1 機へ縦横とも寄り、高さの差が 16 px 未満なら撃つ）。試作 202：横切る味方の艦と同じく、出た順でいちばん前の敵（firstEnemy）へ寄る（原作 $D5E6 は敵の枠 $B3A0〜 を前から見て最初の物。画面の外の敵も含むが、敵は画面から離れると消えるので差は小さい。敵がいなければ右へ。解析 33）
   // 横切る艦（原作 $582A。8a・8b）：右から来るものは敵（耐久力 16）、左から来るものは味方（耐久力 12、横 1.09。敵をねらう砲の表 $5918 も持つ）。検証 313.3（プ＋実）
   //  敵：64 f ごとに、自分で進む物（$592A、威力 3）を中心から速さ 0 で 2 つ。左へ加速しながら、1 つは上、1 つは下へ曲がる。32 f ごとに、自機が左にいて高さの差が 16 px 未満なら光（ray）を前へ。味方：全体の時計 & 0x2F が 0 の時に光を前へ
   const CRU = { bomb: [-0x2000 / 65536, 0x1C00 / 65536], ray: [[-40, 4], [68, 5]] };   // bomb：加速 [横, 縦]（px／f²。横は左、縦は ±）。ray：光の出る所（敵・味方。中心から [横, 下]）
@@ -328,7 +328,7 @@ const LS = (function () {
   const LEAD8 = { at: [-1, 112], vx: 0x2C800 / 65536, puff: 16 };
   const leadStep = (w, s, e) => { planOf(e); follow(e, [LEAD8.vx, 0]); e.pmx = e.pad.mx; e.pmy = e.pad.my; e.face = 1; e.pax = e.x + 200 * PX; e.pay = e.y; if (s.f % LEAD8.puff === 0) A.blastAdd(w, 'ly1', e.x, e.y); };
   SC['8b'] = { pos: [[80, rate(608)], [4480, (s, w) => { s.rate = 0; lockL(s); s.lead = zgAlly(w, s, { move: leadStep, gun: 'none', keep: 1, fell: 'ly3', after: { quiet: 1 }, x: s.X(s.camL + LEAD8.at[0]), y: s.Y(s.camT + LEAD8.at[1]), vx: LEAD8.vx }); }, [
-      [40, (s, w) => { s.rival = zg(w, s, { type: 'lyrival', art: 'lyu_rival', keep: 1, ...hpL(40), fell: null, gun: 'aim', beat: 32, acc: 0.0352, y: s.Y(s.camT + 96), vx: -1, col: '#e04040' }); say(s, '（通信）隊長の機体だ', 3, '1EBF4'); }],
+      [40, (s, w) => { s.rival = zg(w, s, { type: 'lyrival', art: 'lyu_rival', keep: 1, ...hpL(40), fell: null, gun: 'aim', beat: 32, pset: 'lyzgfast', y: s.Y(s.camT + 96), vx: -1, col: '#e04040' }); say(s, '（通信）隊長の機体だ', 3, '1EBF4'); }],
       [70, s => say(s, '（通信）隊長が後を託した。一騎打ちの相手が来た', 5, '1EBFE')],
       [80, (s, w) => { const e = s.lead; if (e) { Object.assign(e, { after: null, keep: 0, hp: 0 }); A.felled(w, e); } }]]]], lot: LOT8,
     tick(s, w) { const e = s.rival; if (!e) return; retreat(w, s, e, () => { say(s, '相手は退いた。追え', 5, '1ECC0'); A.blastAdd(w, 'ly3', e.x, e.y); }, () => { s.next = '8c'; }); },
@@ -337,7 +337,7 @@ const LS = (function () {
   //   相手が動いている間は、画面の右の限りが back[0]（$F0FA ＝ 736。画面の左端は地図の 1503 まで）に縮み、消えると back[1]（48）に戻る。自機は、その限りで止まった画面の横 299 まで行ける（検証 398.5。値はプ、式と 299 は実）
   SC['8c'] = { tick(s, w) { const mk = s.mark && s.mark.rival2, dk = s.mark && s.mark.dark;
       if (dk && s.camL + VW >= dk[0] && s.camT + VH >= dk[1]) farTo(s, 'dark');   // 一騎打ちの前に、奥の景色が暗い柄に赤い明かりの絵へ替わる（$1F028 → $7DC8。検証は解析 33 の 11 章。プ＋実）。左から順に書きかわる
-      if (mk && !s.rival && mk[0] - s.camL <= RIVAL2.at[0]) s.rival = zg(w, s, { type: 'lyrival', art: 'lyu_rival', stay: 1 /* 画面の外でも消えない（処理 $52A2・$B518 は $BBBC を呼ばない） */, x: s.X(mk[0] + RIVAL2.at[1]), y: s.Y(mk[1] + RIVAL2.at[2]), ...hpL(RIVAL2.hp), tb: bx(32).hb /* 殴る箱 */, await: 1, thru: e => !!e.await, move: rival2Step, gun: 'none', beat: 32, acc: 0x850 / 65536, col: '#e04040' });
+      if (mk && !s.rival && mk[0] - s.camL <= RIVAL2.at[0]) s.rival = zg(w, s, { type: 'lyrival', art: 'lyu_rival', stay: 1 /* 画面の外でも消えない（処理 $52A2・$B518 は $BBBC を呼ばない） */, x: s.X(mk[0] + RIVAL2.at[1]), y: s.Y(mk[1] + RIVAL2.at[2]), ...hpL(RIVAL2.hp), tb: bx(32).hb /* 殴る箱 */, await: 1, thru: e => !!e.await, move: rival2Step, gun: 'none', beat: 32, pset: 'lyzgrival', col: '#e04040' });
       if (s.rivalT != null && s.rivalT > 0 && --s.rivalT === 0) { shutR(s, RIVAL2.back[1]); say(s, '（通信）相手が消えた', 5, '1ED56'); }   // 171 f 後、相手が消える時（$5320）の文
       if (s.rival && s.rival.hp <= 0 && s.rivalT == null) { s.rivalT = RIVAL2.wait; say(s, '（通信）相手の機体を倒した', 5, '1ED18'); }   // 2 回目の相手 $5240 を倒した時（$52DC）の文
       // 文 $1ED8C は最後の相手の段で出す（上の FINAL）
