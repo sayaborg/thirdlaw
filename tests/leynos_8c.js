@@ -41,3 +41,6 @@ function VSfix(w, s) { for (let i = 0; i < 400; i++) { s.camL = Math.max(0, Math
   for (let f = 0; f < 900 && gone === null; f++) { frame(w, { mx: t0 === null ? 1 : 0 }); w.m.hp = w.m.hpMax; if (t0 === null) { if (s.lead) { t0 = s.f; x0 = s.mx(s.lead.x); } continue; }
     if (s.f - t0 === 60) v = (s.mx(s.lead.x) - x0) / 60; if (s.rival && foe === null) foe = s.f - t0; if (!w.enemies.includes(s.lead)) gone = s.f - t0; }
   say(foe === 40 && Math.abs(gone - 80) <= 1 && Math.abs(v - 2.78) < 0.1, '8b の始まり：味方の速さ ' + v.toFixed(2) + ' px／f（原作 2.78）、相手が出る ' + foe + ' f、味方が消える ' + gone + ' f（原作 40・80）'); }
+{ const w = play('l:8c'), s = w.st, F = w.enemies.find(e => e.kind === 'final'), B = w.enemies.find(e => e.kind === 'barrier'), log = [], bar = new Set(); s.rival = { hp: 1 }; w.enemies = [F, B]; const x = F.x - 100 * PX, y = F.y;   // 試作 647：最後の相手の姿と、障壁のコマ（検証では $3D86・$3F6C。プ＋実）
+  for (let f = 0; f < 220; f++) { at(w, x, y); w.enemies = [F, B]; w.shots = []; go(w); bar.add(B.fr & 2); if (!log.length || log[log.length - 1][0] !== F.fr) log.push([F.fr, 0]); log[log.length - 1][1]++; }
+  say(log.map(q => q[0] || 0).join() === '0,1,2,1,0' && log.slice(1, 4).every(q => q[1] === 40) && bar.size === 2, '最後の相手の姿：座る → 立つ → 手を上げる → 立つ → 座る（' + log.map(q => q[1]).join('・') + ' f。原作は 40 f ごと）、障壁は 2 f ごとに明滅'); }
