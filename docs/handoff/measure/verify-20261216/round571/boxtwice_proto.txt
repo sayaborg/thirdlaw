@@ -1,0 +1,11 @@
+stage2.js:130 touch(w, e, 12, 12)
+stage2.js:237 touch(w, r, 14, 14)
+stage3.js:190 near(w, e, 8, 8)
+vscene.js:645 [x - 16 * PX, y - 16 * PX, x + 16 * PX, y + 16 * PX]
+vscene.js:741 [b.x - 14 * PX, b.y - 4 * PX, b.x + 14 * PX, b.y + 4 * PX]
+vscene.js:872 [d.x - 4 * PX, d.y - 2 * PX, d.x + 4 * PX, d.y + 2 * PX]
+vscene.js:892 [e.x - 16 * PX, y - 16 * PX, e.x + 16 * PX, y + 16 * PX]
+vscene.js:1019 gunTouch: [-20, 40, -10, 40]
+vscene.js:693 arm = [e.x + 208 * PX, e.y - 112 * PX, e.x + 304 * PX, e.y]
+stage2.js:73 mk('rock', 12, [16, 16]
+stage2.js:123 ROCK = { hp: 78, dmg: 12, back: 512, sx: 272, sy0: 64, sy1: 128, gun: { near: 16, mask: 
