@@ -438,6 +438,8 @@ function headRoom(m, fr) { const b = m.P.box; return Math.min(...[[0, m.P.head],
 //  flyPad：脚で跳び、そのまま噴き続ける操縦（自機が跳ぶを押し続けるのと同じ）。原作で噴く敵がこれを通す。天井が近い間は放す（下の roofNear）
 const flyPad = (m, o) => o.jump && inAir(m) ? { ...o, jump: !roofNear(m), throttle: 1 } : o;
 const roofNear = m => G > 0 && inAir(m) && m.vy > 0 && m.vy * m.vy >= 2 * G * headRoom(m, frame(m));   // 宙で、噴かなくても勢いだけで頭が天井に届く。敵の操縦者はこの間、跳ぶのボタンを放す（噴き足すと秒速 9 m で頭を打って倒れた。設計の見直し 99）
+// 床で縦の速さ vy（上が正）を返す（$82:E9AA。検証 593.2。プ＋実）：下へ動いていて点 (x, y) が地形の中なら、符号を反対にした速さ。使うのは場面 9 の投げる物とステージ1 の最後の敵の砲台
+const offFloor = (vy, x, y) => vy < 0 && solidAt(x, y) ? -vy : vy;
 function solidAt(x, y) { for (const r of rectsAt(x)) if (!r[4] && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
 
 
@@ -794,7 +796,7 @@ const EMBER = [[2.12, -3.392], [3.913, -0.832], [2.828, 2.828], [1.539, 4.229], 
 //  src：元の弾か物。d に使う威力の欄・eJ（威力 1 あたりの J）・向き dir・横の速さ vx0（px／f。爆発が引きつぐ）
 //  name：組か行の名前。並びで渡すと、そのどれも出す（大爆発のあとに続く爆発、など）
 function blastAdd(w, name, x, y, src = {}) { if (Array.isArray(name)) { for (const q of name) blastAdd(w, q, x, y, src); return; } if (name === 'shed') { shedOf(w, src.of, src.wreck); return; } const T = BITS[name]; if (T) { const u = GAME_U[w.game].px; for (const [dx, dy] of T.at || [[0, 0]]) trail(w, T, 0, x + dx * u, y + dy * u); return; } const c = clockOf(w), S = BLASTS[name], F = src.dir || 1;
-  for (const [row, ox, oy, vx, vy, wait, sx, sy] of S ? (typeof S === 'function' ? S(w) : S) : [[name, 0, 0, 0, 0]]) { const B = BLAST[row], px = B.px || GAME_U[w.game].px, sp = n => n ? rnd(w) * n : 0; const ride = B.ride ? 1 / (px * 60) : 0; w.blasts.push({ B, px, x: x + F * (ox + sp(sx)) * px, y: y + (oy + sp(sy)) * px, vx: vx + (src.vx0 || 0) + ride * (src.vx || 0), vy: vy + ride * (src.vy || 0), c: c + (wait || 0), t: 0, n: 0, d: Object.assign({ eJ: src.eJ || w.dmgJ }, B.d(src)) }); } }
+  for (const [row, ox, oy, vx, vy, wait, sx, sy] of S ? (typeof S === 'function' ? S(w) : S) : [[name, 0, 0, 0, 0]]) { const B = BLAST[row], px = B.px || GAME_U[w.game].px, sp = n => n ? rnd(w) * n : 0; const ride = B.ride ? 1 / (px * 60) : 0; const b = { B, px, x: x + F * (ox + sp(sx)) * px, y: y + (oy + sp(sy)) * px, vx: vx + (src.vx0 || 0) + ride * (src.vx || 0), vy: vy + ride * (src.vy || 0), c: c + (wait || 0), t: 0, n: 0, d: Object.assign({ eJ: src.eJ || w.dmgJ }, B.d(src)) }; w.blasts.push(B.ride ? b : airOn(w, b, px * 60)); } }
 //  物（s.hit が立つ）か地形に当たって消えた弾の爆発：傷の続く爆発（弾の欄 bl）か、絵だけ（boom）
 //  並びの欄 bl は［だれかの体, 地形, 盾］。3 つ目は、ヴァルケンの盾が防いだ弾（struck が印 kept を付ける）。敵の弾が欄 bl を持たなければ、作品のふつうの形（GAME_U の欄 bl）
 //  欄 skip（px／f）：体に当たると 2 回に 1 回、弾の絵が来た方へ、±45° に散って飛んで行く。当たりは見ない（レイノスの LG-GUN。$6F28〜6F98。向きは 32 向きのくじ。検証 522.2。プ）
@@ -962,10 +964,13 @@ function scatter(w) { const n = w.scatN = (w.scatN || 0) + 1; return [0.7548777,
 //   fr 絵の種類の数（散らばりで 1 つ選ぶ）、flip 1：左右を散らばりで返す・2：上下も返す、in 1：ずれた所から元の点へ集まって消える、stop 1：横の速さが命の終わりに 0 になる、ride 1：勝手に進む画面といっしょに動く（速さは画面に対するもの。面の状態の欄 scroll m/s を足す）、tail 引く尾（TRAIL の行の名前）、se 置く時の音、ほかの欄（lo 下の端 px・hop・light）は fleck と同じ意味
 //   x・y・vx・vy は、数 1 つ（決まった値）・[下, 上]（その間で散る）・{ of: [値…] }（並びの 1 つ）
 //  trail(w, 行, n, x, y, q)：数え n が行の間に当たれば、点 (x, y) [m] から 1 つ置く。q：fleck へ渡す、その時だけの欄
+//  煙と火は空気の中の物なので、出た時の速さに空気の速さ w.air を足す（画面といっしょに進む ride、点へ集まる in、重さで落ちる物 lo は別）
+const airOn = (w, o, V = 1) => { if (w.air) { o.vx += w.air.vx / V; o.vy += w.air.vy / V; } return o; };
 function trail(w, R, n, x, y, q = {}) { if (![].concat(R.on || 0).includes(Math.floor(n) % (R.every || 1))) return; const { px, fps } = GAME_U[w.game], V = px * fps, u = scatter(w), at = (v, t) => v === undefined ? 0 : typeof v === 'number' ? v : v.of ? v.of[Math.floor(t * v.of.length)] : v[0] + (v[1] - v[0]) * t;
   const dx = at(R.x, u[0]), dy = at(R.y, u[1]), [ax, ay] = R.g ? [0, -origG()] : R.a || [0, 0], life = R.in && ax ? Math.sqrt(-2 * dx / ax) : R.life, h = u[4] * (R.fr || 1) % 1 /* 絵の種類と別に散る向き */; let vx = at(R.vx, u[2]), vy = at(R.vy, u[3]); if (R.in) { vx = ax ? 0 : -dx / life; vy = -dy / life; }
-  const put = fleck(w, R.pic, [R.r * px, R.r * px], x + dx * px, y + dy * px, life, { puff: 1, ...(R.tail && { tail: R.tail }), ...(R.run && { run: R.run }), ...(R.fr && { fr: Math.floor(u[4] * R.fr) }), ...(R.light && { light: 1 }), ...(R.flip && { face: h < 0.5 ? 1 : -1, ...(R.flip === 2 && h * 2 % 1 < 0.5 && { th: Math.PI }) }), ...(R.hop !== undefined && { hop: R.hop }), vx: vx * V + (R.ride ? w.st.scroll || 0 : 0), vy: vy * V,
-    ...(R.lo !== undefined ? { lo: R.lo * px } : !R.light && { fly: [(R.stop ? -vx / life : ax) * V * fps, ay * V * fps] }), ...q }); if (put && R.se) seOut(w.m, R.se); }
+  const o = { puff: 1, ...(R.tail && { tail: R.tail }), ...(R.run && { run: R.run }), ...(R.fr && { fr: Math.floor(u[4] * R.fr) }), ...(R.light && { light: 1 }), ...(R.flip && { face: h < 0.5 ? 1 : -1, ...(R.flip === 2 && h * 2 % 1 < 0.5 && { th: Math.PI }) }), ...(R.hop !== undefined && { hop: R.hop }), vx: vx * V + (R.ride ? w.st.scroll || 0 : 0), vy: vy * V,
+    ...(R.lo !== undefined ? { lo: R.lo * px } : !R.light && { fly: [(R.stop ? -vx / life : ax) * V * fps, ay * V * fps] }), ...q }; if (!R.ride && !R.in && o.lo == null) airOn(w, o);
+  if (fleck(w, R.pic, [R.r * px, R.r * px], x + dx * px, y + dy * px, life, o) && R.se) seOut(w.m, R.se); }
 // 飛びちるかけら（表 GAME_U の欄 chip。レイノス2 $06036E08・$06036E00。プ。試作 543・544）を 1 つ：元の速さに、横は両側へ・縦は上へ v px／f までを足す。無重力では縦も両側へ。
 //  life f で終わり、地面に着いても消える。kinds：絵の種類。tail：引く煙。row：表とちがう欄だけ（割れた岩のかけら：絵 pic・送る速さ run（コマ／f）など）。散り方は飾りなので scatter の数 3 つから
 function chipOf(w, x, y, vx, vy, tail, [a, p, q] = scatter(w), row) { const { px, chip } = GAME_U[w.game], K = { ...chip, ...row }, V = px * 60, up = G === 0 ? 2 * p - 1 : 0, r = K.half * px;
@@ -1758,8 +1763,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     });
     fy += nAir * mf * gM; }                                                  // 空中の足のぶんの重さは、足の側で引いている
   const Mb = P.M - nAir * P.mFoot;
-  // 気流（面の係が w.air ＝ { vx, vy：空気の速さ m/s, k：引く強さ 1/s } を置く）：空気との速さの差に比例して、胴体を空気の速さへ引く（線形の抗力。力 ＝ 質量 × k × 差）。無敵は押されない（pushMe と同じ）。レイノス2 任務 7 の下向きの気流（l2scene.js の L2PULL）
-  if (w.air && !w.ghost) { fx += Mb * w.air.k * (w.air.vx - m.vx); fy += Mb * w.air.k * (w.air.vy - m.vy); }
+  // 気流（面の係が w.air ＝ { vx, vy：空気の速さ m/s, k：引く強さ 1/s。無ければ機体は流されない } を置く。煙と爆発は、いつも空気の速さで流れる：trail・blastAdd。検証 595）：空気との速さの差に比例して、胴体を空気の速さへ引く（線形の抗力。力 ＝ 質量 × k × 差）。無敵は押されない（pushMe と同じ）。レイノス2 任務 7 の下向きの気流（l2scene.js の L2PULL）
+  if (w.air && w.air.k && !w.ghost) { fx += Mb * w.air.k * (w.air.vx - m.vx); fy += Mb * w.air.k * (w.air.vy - m.vy); }
   // ── 積分 ──
   [m.vx, m.vy, m.om] = touch ? dampV(Dv, [Mb, Mb, P.I], [m.vx + fx / Mb * dt, m.vy + fy / Mb * dt, m.om + tq / P.I * dt], dt) : [m.vx + fx / Mb * dt, m.vy + fy / Mb * dt, m.om + tq / P.I * dt];
   m.x += m.vx * dt; m.y += m.vy * dt; m.th += m.om * dt;
@@ -2126,7 +2131,7 @@ function stepShots(w, fr, dt) {
 }
 if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
   onBody, inSea, splash, isThru, clashMe, footAt, e7d3, packPush,
-  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, turn8, aim8, sees8, sway8, tlist,
+  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
