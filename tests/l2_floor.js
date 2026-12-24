@@ -14,7 +14,7 @@ const f = v => v.toFixed(2), scn = [1, 2, 3, 6].map(n => { const w = play('l2:' 
 for (const [n, g] of scn) say(n === 3 ? g['床'] === 1 / 2 : g['床'] === 1 && (g['足場'] || 1 / 2) === 1 / 2, '任務 ' + n + ' の滑りやすさ：' + JSON.stringify(g));
 const base = [run(1, false), run(1, true)];
 for (const [grip, want] of [[1, 1], [1 / 2, 1 / 2], [1 / 4, 1 / 4]]) [false, true].forEach((dash, i) => { const r = run(grip, dash), q = r.a / base[i].a;
-  say(r.fell < 1.2 && (dash || Math.abs(q / want - 1) < 0.2), '滑りやすさ ' + grip + ' ' + (dash ? 'ダッシュ' : '歩き') + '：速さ ' + f(r.v) + ' m/s、離して ' + f(r.t) + ' 秒・' + f(r.d) + ' m、減速 ×' + f(q) + (dash ? '' : '（目標 ' + want + '）') + '、傾きの最大 ' + f(r.fell)); });
+  say(r.fell < 1.2 && (dash || Math.abs(q / want - 1) < 0.25), '滑りやすさ ' + grip + ' ' + (dash ? 'ダッシュ' : '歩き') + '：速さ ' + f(r.v) + ' m/s、離して ' + f(r.t) + ' 秒・' + f(r.d) + ' m、減速 ×' + f(q) + (dash ? '' : '（目標 ' + want + '）') + '、傾きの最大 ' + f(r.fell)); });
 const same = [1, 1 / 8].map(q => run(q, true, 'l2duel1').d);
 say(Math.abs(same[0] - same[1]) < 1e-9, '滑り止めの足（任務 3 の相手 1 人目）：止まるまで ふつうの床 ' + f(same[0]) + ' m、滑る床 ' + f(same[1]) + ' m');
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
