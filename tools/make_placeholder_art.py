@@ -42,7 +42,6 @@ SPEC = {
   'lyescort': (160, 40, (0, 8, 160, 32), (110, 120, 170)), 'lyland': (168, 48, (0, 6, 168, 48), (130, 135, 160)),
   'lywalk': (62, 32, (10, 4, 50, 32), (90, 150, 120)), 'lycarry': (128, 34, (0, 6, 128, 28), (120, 150, 90)), 'lyally': (26, 24, (4, 0, 22, 24), (90, 130, 210)), 'lyallyd': (26, 32, (4, 0, 22, 32), (180, 150, 90)),
   'e1ashield': (16, 32, (0, 0, 16, 32), (230, 206, 110)),
-  'enemy1a': (44, 55, (0, 0, 44, 55), RED),
   'itembox': (16, 16, (0, 0, 16, 16), (110, 190, 120)), 'itemP': (16, 16, (2, 2, 14, 14), (240, 240, 150)),
   'v9pack': (32, 16, (0, 2, 32, 14), (170, 170, 140)),
   'saucer': (31, 32, (0, 8, 31, 24), (176, 130, 210)),
@@ -56,7 +55,6 @@ for i, c in enumerate([(150, 170, 150), (120, 130, 130), (140, 150, 170), (90, 1
     SPEC['l2b%d%s' % (i, k)] = v + (c,)
     if k[-1] == 'n': SPEC['l2b%d%sf' % (i, k[:-1])] = v + (tuple(q * 2 // 3 for q in c),)
 SPEC['l2plate'] = (24, 40, (4, 2, 20, 38), (150, 160, 170))
-STRIPS = {'enemy10Walk': (1200, 49, 24, ORG), 'enemy1aWalk': (1056, 55, 24, RED)}   # 幅, 高さ, コマ数, 色
 
 def dark(c, k=0.55): return tuple(int(v * k) for v in c)
 def box(w, h, b, c):
@@ -71,10 +69,6 @@ for k, (tw, th, lg, ft, fr) in {'12': (16, 16, 16, 3, 16), '36': (16, 16, 16, 3,
     if fr: SPEC[P + 'front'] = (fr, fr, (fr // 4, fr // 4, fr, fr // 2), ORG)
     for s, col in (('n', ORG), ('f', ORG_F)): SPEC[P + 'thigh' + s] = (lg, lg, (lg // 4, 0, lg * 3 // 4, lg // 2), col); SPEC[P + 'shin' + s] = (lg, lg, (lg // 4, lg // 2, lg * 3 // 4, lg - ft), col); SPEC[P + 'foot' + s] = (lg, lg, (lg // 8, lg - ft, lg, lg), col)
 art = {k: enc(box(*v)) for k, v in SPEC.items()}
-for k, (w, h, n, c) in STRIPS.items():
-    im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); fw = w // n
-    for i in range(n): d.rectangle([i * fw + 4, 4, (i + 1) * fw - 5, h - 1], fill=c + (255,), outline=dark(c) + (255,))
-    art[k] = enc(im)
 
 # 切り分けて使う絵（コマを横に並べた帯）。値は [1 コマの幅, 高さ, 基準点 x, y, コマ数]。
 # 数値（大きさ・基準点）だけを決め、形は単純な図形で新しく描く。
