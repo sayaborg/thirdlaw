@@ -958,7 +958,7 @@ const VS = (function () {
     0x7A(w, s, e, m) { if (e.run) { ST3.grow(w, e, s.Y(e.top), K7A.a); e.hb = A.pxBoxes([12, e.len / 2], PX); e.y = s.Y(e.top + e.len / 2); }   // 下の端の速さは 0 から毎フレーム 0.375 ずつ速くなり、地形に着くと止まる（ステージ3 の隔壁と同じ grow。加速だけ違う）
         if (A.touchEn(w, e)) { A.hurt(w, 4); e.hp = 0; A.felled(w, e); }
     },
-    0x76(w, s, e, m) { if (A.touchEn(w, e)) { e.hp = 0; e.fell = e.rammed; A.felled(w, e); } },   // 触れた時も得点が入る（$82:F8B2）。形だけ違う
+    0x76(w, s, e, m) { if (A.touchEn(w, e)) { e.hp = 0; e.fell = e.rammed; e.pts = 40; A.felled(w, e); } },   // 触れた時も得点が入る（$82:F8B2）。形と点が違う（撃つと 100：表 VPTS。検証 646.1）
     0x70(w, s, e, m, dx, dy) { if (dx < 0 && dx >= -27 && Math.abs(dy) < 28 && s.mx(m.x) - s.camL < START + 4) { A.hurt(w, 8); A.crashed(w, e); } },
     0x7E(w, s, e, m) { const ex = s.mx(e.x) - s.camL, ey = s.my(e.y) - s.camT; e.c36 = (e.c36 || 0) + 1; if (e.vxp == null) { e.vxp = -2; e.vyp = 0; }
         if ((e.c36 & 127) < 0x5F) faceMe(w, e);   // 終わりの 33 f は向きを変えない（$82:FBF3。検証 395.1）

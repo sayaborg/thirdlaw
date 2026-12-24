@@ -45,4 +45,7 @@ const W = ['MG-120', 'MSL.45-A', 'SG-V20'], NO = ['', '', '', ''], gear = (nm, l
 { // 品の値の文（試作 663）：どの品でも数が抜けない。威力は原作の準備の画面の字（実）と同じ
   const all = ['l', 'l2'].flatMap(k => { const G = GM.GAMES[k].gear; return G.init.flatMap((_, i) => GM.gearList(G, i).map(q => G.spec(q[0]))); }), pw = Object.entries({ 'MG-100': '25・10・2', 'SG-V20': '75・25・12', 'ASR-15': '100・75・37', 'ASR-18': '200・150・100', 'PR-AT2': '125・75・12', 'MSL.48-VP': '200', 'L-10000': '250', 'MSL.100-S': '12', PUNCH: '250' });
   say(all.every(t => typeof t === 'string' && !/undefined|NaN|null/.test(t)) && pw.every(([n, v]) => GM.GAMES.l2.gear.spec(n).startsWith('威力 ' + v + '（')), '品の値の文 ' + all.filter(Boolean).length + ' 個、威力 ' + pw.map(q => q.join(' ')).join('、')); }
+{ // 敵の耐久を出す装置（試作 665）：銃の先の、いちばん近い敵。装置が無ければ出ない
+  const see = (dev, k) => { const w = play('l2:1', { enter: false, gear: { l2: gear('LTM ASSAULT ARMOR', 20, [dev, '', '', '']) } }), m = w.m; w.enemies.length = 0; m.aim = 0; const at = (dx, dy, hp, o) => w.enemies.push({ type: 'l2fly', ext: 1, x: m.x + dx, y: m.y + dy, hp, hp0: 90, ...o }); at(12, 0, 40); at(8, 0, 30); at(5, 5, 20); at(3, 0, 10, { ally: 1 }); if (k) w.enemies.splice(0, 2); return (/敵の耐久 (.*)/.exec(S.kitOf(m).hud(m, m.wv, w)) || [0, '―'])[1]; };
+  const D = 'ENEMY D-ANALYZER', r = [see(D), see(D, 1), see('')]; say(r.join() === '30/90,―,―', '敵の耐久の装置：銃の先に 2 つ・銃の先に無い・装置なしで ' + r.join('、')); }
 process.exitCode = bad ? 1 : 0;
