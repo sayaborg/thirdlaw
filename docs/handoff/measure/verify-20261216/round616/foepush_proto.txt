@@ -1,0 +1,16 @@
+v18      M 1457 なし 18 | VULCAN -40
+v48      M 41920 なし 13 | VULCAN 12
+v54      M 1457 なし 14 | VULCAN -39
+v88      M 5240 なし 28 | VULCAN 18
+v102     M 1457 なし 19 | VULCAN -39
+v104     M 6875 なし 21 | VULCAN 11
+v110     M 5240 なし 28 | VULCAN 18
+lysuit   M 5240 なし 20 | LG-GUN 17 | HG-GUN 13 | 25-SC 14 | 40-SC 4
+lyaim    M 5240 なし 20 | LG-GUN 17 | HG-GUN 13 | 25-SC 14 | 40-SC 4
+lyace5   M 5240 なし 23 | LG-GUN 18 | HG-GUN 13 | 25-SC 14 | 40-SC 4
+lymech   M 16881 なし 23 | LG-GUN 21 | HG-GUN 19 | 25-SC 20 | 40-SC 17
+l2r1     M 5240 なし 15 | MG-120 14 | MGX-1000 -12 | GG-8014 -21 | GG-XR1 -79 | G-SHOT -35
+l2r2     M 5240 なし 17 | MG-120 16 | MGX-1000 -14 | GG-8014 -25 | GG-XR1 -79 | G-SHOT -37
+l2hum    M 5240 なし 18 | MG-120 10 | MGX-1000 -32 | GG-8014 -44 | GG-XR1 -106 | G-SHOT -61
+l2duel1  M 5240 なし 16 | MG-120 12 | MGX-1000 -30 | GG-8014 -44 | GG-XR1 -104 | G-SHOT -60
+l2duel3  M 5240 なし 14 | MG-120 12 | MGX-1000 -31 | GG-8014 -45 | GG-XR1 -104 | G-SHOT -60

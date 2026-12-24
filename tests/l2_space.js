@@ -7,7 +7,7 @@ const S = require('../src/sim.js'), VS = require('../src/vscene.js');
 const { play, frame, put } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 const run = (w, n, f, k = 1) => { const m = w.m, s = w.st; for (let i = 0; i < n; i++) { for (let j = 0; j < k; j++) { S.step(w, { mx: 0, aimX: m.x + 10, aimY: m.y }, 1 / 60 / k); VS.cam(w); VS.step(w, 1 / 60 / k); } m.hp = m.hpMax; if (f && f(i)) return i; } return -1; };
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
-const near = (n, h, dx, cam) => { const w = play(VS.id(n)), s = w.st; w.ghost = 1; VS.kit.l2t.l2free(s, 1); const o = s.d.l2.sp.find(q => q[7] === h), m = w.m;   /* 限界は開けて運ぶ（試験の操作。試作 249） */
+const near = (n, h, dx, cam) => { const w = play(VS.id(n)), s = w.st; w.ghost = 1; VS.kit.l2t.l2free(s, 1); const o = s.d.l2.sp.find(q => q[7] === h && !(q[9] && q[9].gl)), m = w.m;   /* 限界は開けて運ぶ（試験の操作。試作 249） */
   const tx = s.X(o[0] + dx), g = s.d.zeroG ? -1e9 : S.groundAt(tx, s.Y(o[1])), ty = g > -1e8 ? g + (m.y - Math.min(m.feet[0].y, m.feet[1].y)) : s.Y(o[1]), ddx = tx - m.x, ddy = ty - m.y; m.x += ddx; m.y += ddy; for (const f of m.feet) { f.x += ddx; f.y += ddy; } m.vx = m.vy = 0;   // 重力のある所は足を地面に置く（〔試作 249〕前は胴を敵の高さに置き、足が地面の下に入っていた。限界の外が壁になり、地図の下の壁に入った足が押し出されるため）
   VS.cam(w, Infinity); s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); return { w, s, o }; };
 const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
@@ -90,7 +90,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
   a.x = w.m.x; a.vx = 2.1; a.t = 1; run(w, 20, () => { if (a.dvx === 0 && Math.abs(a.vx - 2.1) < 1e-9) held++; });
   say([...dv].every(d => d <= 4) && vmax <= 4 && held > 0, '任務 5 の味方の動き：横の速さの 1 f の変わり ' + [...dv].sort().join('・') + '/16、いちばん速い ' + vmax.toFixed(2) + ' px／f、加速 0 で途中の速さのまま ' + held + ' f（原作 1〜4/16、4 px／f で切る、加速 0 なら残る）'); }
 { S.setWorld(S.G0); S.setEnemies([]); const out = [];   // 12. 歩く機体の別種（$060A2BB4）：GL 4 以上では R1 の置き場所から出る。耐久力 300、誘導弾を 8 f おきに組で撃つ
-  for (const gl of [3, 4]) { const { w, s } = near(21, 'r1', -150); s.gl = gl; const o = s.d.l2.sp.find(q => q[7] === 'r1'); for (const L of Object.values(s.zn.byG)) for (const t of L) if (t.o !== o) t.done = 1; let e = null; const tm = [];   // 歩く機体だけを出す（任務 1 の味方 R27・R28 を除く。l2_rules 6 の注）。組の中の間が 8 f か（〔段階 5〕前は頭の 2 つの間が 8・8。味方を除くと始めの組が画面の外で切れることがある）
+  for (const gl of [3, 4]) { const { w, s } = near(21, 'r1', -150); s.gl = gl; const o = s.d.l2.sp.find(q => q[7] === 'r1' && !q[9]); for (const L of Object.values(s.zn.byG)) for (const t of L) if (t.o !== o) t.done = 1; let e = null; const tm = [];   // 歩く機体だけを出す（任務 1 の味方 R27・R28 を除く。l2_rules 6 の注）。組の中の間が 8 f か（〔段階 5〕前は頭の 2 つの間が 8・8。味方を除くと始めの組が画面の外で切れることがある）
     run(w, 60 * 20, i => { e = e || s.act.find(q => q.k7 === 51); for (const q of s.act) if (q.h === 'msl' && !q.b4) { q.b4 = 1; tm.push(i); } if (e) e.hp = e.hp0; });
     out.push({ h: e && e.h, hp: e && e.hp0, vart: e && e.vart, tm }); }
   const g4 = out[1].tm, gaps = g4.slice(1).map((t, k) => t - g4[k]);
