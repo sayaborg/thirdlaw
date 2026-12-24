@@ -438,6 +438,8 @@ function headRoom(m, fr) { const b = m.P.box; return Math.min(...[[0, m.P.head],
 //  flyPad：脚で跳び、そのまま噴き続ける操縦（自機が跳ぶを押し続けるのと同じ）。原作で噴く敵がこれを通す。天井が近い間は放す（下の roofNear）
 const flyPad = (m, o) => o.jump && inAir(m) ? { ...o, jump: !roofNear(m), throttle: 1 } : o;
 const roofNear = m => G > 0 && inAir(m) && m.vy > 0 && m.vy * m.vy >= 2 * G * headRoom(m, frame(m));   // 宙で、噴かなくても勢いだけで頭が天井に届く。敵の操縦者はこの間、跳ぶのボタンを放す（噴き足すと秒速 9 m で頭を打って倒れた。設計の見直し 99）
+// 床で縦の速さ vy（上が正）を返す（$82:E9AA。検証 593.2。プ＋実）：下へ動いていて点 (x, y) が地形の中なら、符号を反対にした速さ。使うのは場面 9 の投げる物とステージ1 の最後の敵の砲台
+const offFloor = (vy, x, y) => vy < 0 && solidAt(x, y) ? -vy : vy;
 function solidAt(x, y) { for (const r of rectsAt(x)) if (!r[4] && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
 
 
@@ -2121,7 +2123,7 @@ function stepShots(w, fr, dt) {
 }
 if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
   onBody, inSea, splash, isThru, clashMe, footAt, e7d3, packPush,
-  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, turn8, aim8, sees8, sway8, tlist,
+  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,

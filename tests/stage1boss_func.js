@@ -25,13 +25,13 @@ const out = [];
   let t = 0; for (; t < 200 && !s.lost; t += 0.5) run(w, 0.5, () => ({}));
   out.push('撃たないとき：' + (s.lost ? t.toFixed(0) + ' 秒で昇りきって「' + s.msg + '」' : '失敗にならない'));
 }
-{ // 砲台の動き（検証 104・106 章。試作 277）：目標の縦は地図の 460〜587（画面の縦 64〜191）、横は 5440／5568。本体を倒すと上へ去って消える
-  const w = mk(), m = w.m, s = w.st; w.god = true; meet(w); run(w, 0.5, () => ({})); const ty = new Set(), tx = new Set(); let vmax = 0;
-  for (let t = 0; t < 30; t += 1 / 60) { run(w, 1 / 60, () => ({})); for (const g of s.guns) { ty.add(Math.round(g.ty)); tx.add(g.tx); vmax = Math.max(vmax, Math.abs(g.vyp)); } }
-  const ys = [...ty], inY = ys.every(y => y >= 460 && y <= 587) || ys.length <= 2; s.boss.ph = 2; s.boss.hp = -1; let gone = -1;
+{ // 砲台の動き（検証 104・106 章。試作 277）：目標は画面の横 64／192・縦 64〜191。本体を倒すと上へ去って消える。床に立つ自機とほぼ同じ高さまで降り、床で跳ね返る（検証 593。プ＋実：床で縦 499〜634、中央は自機の 23 px 上）
+  const w = mk(), m = w.m, s = w.st; w.god = true; meet(w); run(w, 0.5, () => ({})); const ty = new Set(), tx = new Set(); let vmax = 0; const gy = [];
+  for (let t = 0; t < 30; t += 1 / 60) { run(w, 1 / 60, () => ({})); for (const g of s.guns) { ty.add(g.sy); tx.add(g.sx); if (t > 4) gy.push(s.my(g.y)); vmax = Math.max(vmax, Math.abs(g.vyp)); } }
+  const ys = [...ty], dy = s.my(m.y); gy.sort((a, b) => a - b); const [lo, mid, hi] = [gy[0], gy[gy.length >> 1], gy[gy.length - 1]].map(y => y - dy); s.boss.ph = 2; s.boss.hp = -1; let gone = -1;
   for (let t = 0; t < 20 && gone < 0; t += 1 / 60) { run(w, 1 / 60, () => ({})); if (!s.guns.length) gone = t; }
-  const ok = ys.length >= 3 && ys.slice(1).every(y => y >= 460 && y <= 587) && [...tx].sort().join() === '5440,5568' && gone >= 0;
-  out.push((ok ? 'ok  ' : 'NG  ') + '砲台：目標の縦 ' + ys.length + ' 通り（' + Math.min(...ys.slice(1)) + '〜' + Math.max(...ys.slice(1)) + '。原作 460〜587）、横 ' + [...tx].join('・') + '、縦の速さの最大 ' + vmax.toFixed(2) + ' px/f（原作の実 4.22）、本体を倒したあと ' + (gone >= 0 ? gone.toFixed(1) + ' 秒で消えた' : '消えない')); if (!ok) process.exitCode = 1;
+  const ok = ys.length >= 3 && ys.every(y => y >= 64 && y <= 191) && [...tx].sort().join() === '192,64' && gone >= 0 && hi < 20 && hi > 5 && mid > -50 && mid < -5;
+  out.push((ok ? 'ok  ' : 'NG  ') + '砲台：目標の縦 ' + ys.length + ' 通り（画面の ' + Math.min(...ys) + '〜' + Math.max(...ys) + '。原作 64〜191）、自機からの縦 ' + [lo, mid, hi].map(v => v.toFixed(0)).join('・') + '（いちばん上・中央・いちばん下。原作 −121・−23・14）、横 ' + [...tx].join('・') + '、縦の速さの最大 ' + vmax.toFixed(2) + ' px/f（原作の実 4.22）、本体を倒したあと ' + (gone >= 0 ? gone.toFixed(1) + ' 秒で消えた' : '消えない')); if (!ok) process.exitCode = 1;
 }
 console.log(out.join('\n'));
 // ステージ1 の砲台（種類 0x0A）の耐久力：画面と同じ道（play）で作った世界で、原作の 72（KINDS._.hp）が入っているか（検証 114。試作 281。前は undefined で壊せなかった）

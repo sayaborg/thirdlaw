@@ -96,12 +96,12 @@ const out = [];
   const s = mkw('out').st, N = {}; for (const q of s.d.secs) (N[q.sub] = N[q.sub] || new Set()).add(q.cells.filter(c => c[3]).length); const got = Object.entries(N).map(([k, v]) => (+k).toString(16) + ':' + Math.max(...v)).join(' '), all = new Set(s.d.secs.flatMap(q => q.cells.filter(c => c[3]).map(c => c[0] + ',' + c[1]))).size, ok = got === '2:48 4:36 6:15 8:26 a:19 c:0' && all === 476;
   out.push((ok ? 'ok  ' : 'NG  ') + '壊せる区画で消える当たり：副番号ごとに ' + got + '、計 ' + all + '（原作 48・36・15・26・19・0、計 476）'); if (!ok) process.exitCode = 1;
 }
-{ // 種類 $3E（敵機。検証 95・96 章。試作 273）：撃つのは出て 5 f 後、そのあと 112 f・12 f の交互。512 f で去り、行き先 x 320 で消える
+{ // 種類 $3E（敵機。検証 95・96 章。試作 273）：撃つのは出て 5 f 後、そのあと 112 f・12 f の交互。512 f で去り（検証 594.2：速さの限り無し・撃たない）、画面の右へ 45 f で消える（原作 508 f から 45 f、消える時 約 4.9 px/f）
   const w = mkw('out'), s = w.st, m = w.m; w.ghost = true; const x = 136, y = 952; let e = null, vmx = 0; const at = [], seen = new Set();
   for (let f = 0; f < 4 * 700; f++) { m.hp = m.hpMax; s.camL = x - 120; s.camT = y - 144; m.x = s.X(x - 60); m.y = s.Y(y); m.vx = m.vy = 0; S.step(w, I({}), DT); S3.step(w, DT);
-    if (!e) e = w.enemies.find(q => q.type === 'e3e'); if (e) { if (e.hp > 0) vmx = Math.max(vmx, Math.abs(e.vxp || 0)); for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); at.push(e.t); } } }
-  const gaps = at.slice(1).map((v, k) => v - at[k]), ok = e && at[0] === 5 && gaps.every((g, k) => g === (k % 2 ? 12 : 112)) && e.hp < 0 && vmx < 1.1875 + 0.1;
-  out.push((ok ? 'ok  ' : 'NG  ') + '種類 $3E：撃った時 ' + at.join('・') + '（原作 5、そのあと 112・12 の交互）、x の速さの最大 ' + vmx.toFixed(3) + '（原作 1.1875）、' + (e && e.hp < 0 ? '去って消えた（' + e.t + ' f）' : '消えない')); if (!ok) process.exitCode = 1;
+    if (!e) e = w.enemies.find(q => q.type === 'e3e'); if (e) { if (e.hp > 0 && !e.gone) vmx = Math.max(vmx, Math.abs(e.vxp || 0)); if (e.gone && !e.w0) e.w0 = [e.t, at.length]; for (const q of w.shots) if (!q.own && !seen.has(q)) { seen.add(q); at.push(e.t); } } }
+  const gaps = at.slice(1).map((v, k) => v - at[k]), ok = e && at[0] === 5 && gaps.every((g, k) => g === (k % 2 ? 12 : 112)) && e.hp < 0 && vmx < 1.1875 + 0.1 && at.length === e.w0[1] && Math.abs(e.t - e.w0[0] - 45) < 15 && e.vxp > 3.5;
+  out.push((ok ? 'ok  ' : 'NG  ') + '種類 $3E：撃った時 ' + at.join('・') + '（原作 5、そのあと 112・12 の交互）、x の速さの最大 ' + vmx.toFixed(3) + '（原作 1.1875）、' + (e && e.hp < 0 ? '去り始めて ' + (e.t - e.w0[0]) + ' f で消えた（速さ ' + e.vxp.toFixed(1) + '）' : '消えない')); if (!ok) process.exitCode = 1;
 }
 { // 種類 $3E の床（検証 283。試作 333）：目標が床より下でも、体の下（＋28 px）が床の上 −1 px で止まり、縦の速度が 0 に戻される（原作 $82:A2E6）
   const w = mkw('out'), s = w.st, m = w.m; w.ghost = true; const x = 136, y = 952; s.put([s.X(0), s.X(s.W), s.Y(s.H), s.Y(s.H + 64), 0]);   /* 確かめる床を地図の下の端に置く */
