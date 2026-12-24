@@ -122,6 +122,10 @@ if (fs.existsSync(root)) {   // ファイル：武器・爆発の行と、画面
   // 曲の大きさ：効果音を 1 として、レイノス2 のディスクの曲だけ 0.85（実。romtools/leynos2_song_vol.py）。画面の側は全体の大きさ VOL 1 つだけを持つ
   const page = require('fs').readFileSync(__dirname + '/../src/page.html', 'utf8'), disc = songs.filter(k => GM.songVol(k) !== 1);
   say(disc.length > 0 && disc.every(k => k.startsWith('l2_song') && GM.songVol(k) === 0.85) && GM.songVol('l2_songm2') === 1 && GM.songVol('l2_songres') === 1 && !/(gain\.value|volume) = [\d.]/.test(page), '曲の大きさ：ディスクの曲 ' + disc.length + ' 曲だけ 0.85 倍、ほかは効果音と同じ 1 倍'); }
+{ // 効果音の口（試作 668。決まりは game.js の VOICE・seTake）：頼んだ順に、鳴る口を並べる（鳴り終わりは無しとして）
+  const seq = (g, ids) => { const on = {}; return ids.map(i => { const q = GM.seTake(on, g, i); if (q) on[q.at] = q.p; return q ? q.at.split(':')[1] : '-'; }).join(); };
+  const l = seq('l', ['01', '1d', '04', '09']), v = seq('v', ['40', '53', '40']), gun = seq('l2', ['8d', '8e']), full = seq('l2', ['04', '05', '05', '05', '05', '04']);
+  say(l === '0,1,0,1' && v === '40,53,40' && gun === '1,1' && full === '4,5,6,7,4,-', '効果音の口：レイノス ' + l + '、ヴァルケン ' + v + '（同じ番号だけが切る）、レイノス2 の銃 ' + gun + '、口 4 つの物 ' + full + '（弱い音は、強い音で埋まると鳴らない）'); }
 { const B = w => GM.STAGES[w.stage].bgm(w), run = (w, n) => { w.ghost = 1; for (let f = 0; f < n * PER; f++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); } return B(w); };   // 途中で替わる曲（検証 401.4）
   const a = play('l2:3', { enter: false }), a1 = run(a, 700); a.st.foe && (a.st.foe.hp = 0); const a2 = run(a, 700);   /* 勝ちの曲は、会話 5 のあと 180 f で出る会話 8 といっしょ（検証 515） */ const b = play('v:8', { enter: false }), b0 = B(b); b.st.clock = 2162; const b1 = run(b, 6);
   const by = (n, w) => GM.songReq(n, w).by, l4 = play('l:4b', { enter: false }), v13 = play('v:13', { enter: false });   // 頼み直し：ヴァルケンは場面ごと（12・13 は同じ曲でも頭から）、レイノスの 4a → 4b は鳴り続ける

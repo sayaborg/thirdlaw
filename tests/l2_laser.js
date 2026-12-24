@@ -17,6 +17,9 @@ for (const [nm, on0, off0, use] of [['L-90000', 28, 148, 43.1], ['L-10000', 23, 
 // 3. 耐久の自然な戻り（原作：任務 1、300 f で 650 → 698、480 → 540、300 → 373、40 → 126。満タン 700 の段で計算すると全部合う）
 { const out = []; let ok = true; for (const [h, want] of [[650, 48], [480, 60], [300, 73], [40, 86]]) { const { w, m } = mk('MG-120'); m.hp = h * w.dmgJ; w.st.hp0 = m.hp; for (let f = 0; f < 300; f++) frame(w, {}); const d = Math.round(m.hp / w.dmgJ - h); ok = ok && Math.abs(d - want) <= 1; out.push(h + ' → +' + d + '（原作 +' + want + '）'); }
   say(ok, 'レイノス2 の自然な戻り、300 f：' + out.join('、')); }
+// 機体ごとの速さ（検証 651.2。実機で 300 f に戻った量。番号と 1 回の量は表 L2BODY の行の終わり）
+{ const fit = n => S.l2Fit(n), pace = (n, q) => { const w = play('l2:1'), m = w.m; m.wv = S.l2Arms(['MG-120'], '', fit(n)); w.enemies = []; w.hurtF = null; w.heal = 0; m.hp = m.hpMax * (q + 0.02) / 8; const h = m.hp; for (let i = 0; i < 16; i++) S.regen(w); return (m.hp - h) / w.dmgJ; };
+  const got = [0, 1, 2, 3, 4, 5, 6, 7].map(n => pace(n, 0)), want = [142, 75, 233, 183, 80, 85, 183, 233 * 4].map(v => Math.floor(v * 16 / 256)); say(got.every((v, i) => Math.abs(v - want[i]) < 1e-6), '耐久の戻り 16 f（ほぼ空から。LEYNOS EX・LEYNOS 2・α・GALLIVER・VALKEN・ZYREC・PHANTOMA・GARWIN）：' + got.map(v => v.toFixed(0)).join('・') + '（原作の表 ' + want.join('・') + '）'); }
 { const { w, m } = mk('MG-120'); S.hurt(w, 200); const h0 = m.hp; let n = 0; while (m.hp <= h0 && n < 200) { frame(w, {}); n++; } say(n >= 64 && n <= 69, '傷のあと戻り始めるまで ' + n + ' f（原作 64〜68）'); m.wv.pow = 0; const h1 = m.hp; for (let f = 0; f < 200; f++) frame(w, {}); say(m.hp === h1, '機体の力が 0 なら耐久は戻らない'); }
 { const w = play('l:1'), m = w.m; for (let i = 0; i < 5; i++) frame(w, {}); m.hp = 5 * w.dmgJ; const at = []; for (let f = 0; f < 300 && at.length < 2; f++) { const h = m.hp; frame(w, {}); if (m.hp > h) at.push(f); } say(at[1] - at[0] === 128, 'レイノスの自然な戻り：' + (at[1] - at[0]) + ' f に 1（原作 128）'); }
 process.exit(bad ? 1 : 0);
