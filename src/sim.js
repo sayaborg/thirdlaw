@@ -38,7 +38,7 @@ const B = {
   gunM: 600, rcMax: 0.75, rcW: 20,     // 反動の受け：砲と前腕 600 kg が上腕の振りで後ろへ下がり、ばねと減衰（臨界減衰、固有角振動数 20 rad/s）で胴体へ力を伝える。行程の上限 0.75 m
   aimRate: 11.28, leanK: 0.035, leanMax: 0.3, leadMax: 2.156, airKp: 38.96, airKd: 10.48, boostLean: 0.45, // 砲台・円盤・盾持ちの決まりは種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ、バルカンと主砲の値は表 MG・CANNON へ移した（設計の見直し 12）
   chaseLeanU: 0.5, // 計画を追う操縦（chasePad）が傾きを決める時の、上への力の下限（G の倍。設計の見直し 52【案】）
-  mu: [1.5, 1.2], // 摩擦 [静止, 動]
+  mu: [1.5, 1.2], // 摩擦 [静止, 動]。足と車輪は滑らせないので静止だけを使う。動は、滑る残骸など（looseStep）
   hRiseV: [3.102, 0.2417], hRiseK: 4.835, // 沈んだ腰を立ち姿へ戻す速さ [m/s]：上限、下限（目標に着く時）、残りの高さに比例する分 [1/s]
   jMargin: 0.154, hDrop: 0.231, gProbe: 0.77, floorGone: 0.924, footReset: 3.08, nearPad: 0.462, stepMax: 1.232, stepReach: 1.54, footUp: 0.462, swingLift: 0.462, landTol: 0.308, landV: 1, // 脚の決まりの長さ [m]
   vStep: 9.45,   // vStep：歩いて止まれる速さ [m/s]（ヴァルケンの歩きの最高速。これより速い機体は、止まる時だけ車輪を使う）【案】
@@ -1580,7 +1580,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const push = P.M * (coast ? roll : drive); wheel = Math.abs(m.vx) < 0.5 ? null : m.vx > 0 ? [-Infinity, push] : [-push, Infinity];
       fx -= P.M * P.drag * m.vx * Math.abs(m.vx); m.vcmd = m.vx;
     } else {
-      // 脚の送り速度 vcmd は入力へ向かう。滑りを検知したら機体速度へ戻す（トラクション制御）
+      // 脚の送り速度 vcmd は入力へ向かう。機体の速さから vWin より離さない
       m.vcmd += clamp(goal - m.vcmd, -12 * gM / G0 * dt, 12 * gM / G0 * dt);
       m.vcmd = clamp(m.vcmd, m.vx - P.vWin, m.vx + P.vWin);
       vdes = m.vcmd;
@@ -1638,18 +1638,11 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       let p = m.x + (tqDes - cyS * Fx) / Fy;
       D.pReq = p;
       if (p < lo || p > hi) { p = clamp(p, lo, hi); Fx = (tqDes - (p - m.x) * Fy) / cyS; } // 姿勢を優先し、水平力を譲る
-      const mk = sup.reduce((q, f) => q + (P.spike ? 1 : gripOf(groundRect(f.x, f.y + 0.05, m.ign))), 0) / sup.length, mu = [P.mu[0] * mk, P.mu[1] * mk];   // 摩擦は機体の足の値 × 立っている床の滑りやすさ（両足の床が違えば平均）。滑り止めの足（P.spike）は床によらない
+      const grip = sup.reduce((q, f) => q + (P.spike ? 1 : gripOf(groundRect(f.x, f.y + 0.05, m.ign))), 0) / sup.length;   // 摩擦は機体の足の値 × 立っている床の滑りやすさ（両足の床が違えば平均）。滑り止めの足（P.spike）は床によらない
       // 力は床の面で分ける：面に直角の押す力 Fn と、面に沿う力 Ft。Ft は摩擦と、車輪なら車輪の力までしか出ない。Fn は変えない（面からの高さの動きは Fn だけで決まる。設計の見直し 139）
       const Fn = Math.max(0, Fy * cB - Fx * sB), Ft0 = Fx * cB + Fy * sB;
-      let Ft = wheel ? clamp(Ft0, ...wheel) : Ft0; if (rolling) Ft = clamp(Ft, -mu[0] * Fn, mu[0] * Fn);   // 車輪は、滑り出す手前で力を止める（回る力を操縦で決められる）
-      if (Math.abs(Ft) > mu[0] * Fn) { // 摩擦の限界を超えた → 滑る
-        // 滑る足に床がかける力（動摩擦）は、踏んばろうとした向きのまま弱くなる。足は「機体速度 − 脚の送り速度」vs で、その力と逆の向きへだけ滑る
-        const vs = m.vx - vdes, go = vs * Ft < 0 ? vs : 0;
-        Ft = sgn(Ft) * mu[1] * Fn;
-        D.slip = true;
-        for (const f of sup) f.x += go * dt;   // 足は地面に対して滑る（脚は速度指令どおりに動こうとする）
-        m.vcmd += clamp(m.vx - m.vcmd, -30 * dt, 30 * dt);
-      }
+      // 足も車輪も、滑り出す手前で力を止める（脚と車輪の力は操縦で決められる。滑らせても、動く摩擦に落ちて弱くなるだけ。設計の見直し 162）。D.slip：止めている間（表示と砂ぼこり）
+      const lim = P.mu[0] * grip * Fn, Ft = clamp(wheel ? clamp(Ft0, ...wheel) : Ft0, -lim, lim); D.slip = Math.abs(Ft0) > lim;
       if (Ft !== Ft0) { Fx = Ft * cB - Fn * sB; Fy = Fn * cB + Ft * sB; p = clamp(m.x + (tqDes - cyS * Fx) / Math.max(1, Fy), lo, hi); }
       fx += Fx; fy += Fy; tq += (p - m.x) * Fy + cyS * Fx;
       m.aAct += (Fx / P.M - m.aAct) * Math.min(1, dt * 8);
