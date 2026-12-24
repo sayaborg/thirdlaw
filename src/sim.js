@@ -40,7 +40,7 @@ const B = {
   chaseLeanU: 0.5, // 計画を追う操縦（chasePad）が傾きを決める時の、上への力の下限（G の倍。設計の見直し 52【案】）
   mu: [1.5, 1.2], // 摩擦 [静止, 動]。足と車輪は滑らせないので静止だけを使う。動は、滑る残骸など（looseStep）
   hRiseV: [3.102, 0.2417], hRiseK: 4.835, // 沈んだ腰を立ち姿へ戻す速さ [m/s]：上限、下限（目標に着く時）、残りの高さに比例する分 [1/s]
-  jMargin: 0.154, hDrop: 0.231, gProbe: 0.77, floorGone: 0.924, footReset: 3.08, nearPad: 0.462, stepMax: 1.232, stepReach: 1.54, footUp: 0.462, swingLift: 0.462, landTol: 0.308, landV: 1, // 脚の決まりの長さ [m]
+  jMargin: 0.154, roofGap: 0.3, hDrop: 0.231, gProbe: 0.77, floorGone: 0.924, footReset: 3.08, nearPad: 0.462, stepMax: 1.232, stepReach: 1.54, footUp: 0.462, swingLift: 0.462, landTol: 0.308, landV: 1, // 脚の決まりの長さ [m]
   vStep: 9.45,   // vStep：歩いて止まれる速さ [m/s]（ヴァルケンの歩きの最高速。これより速い機体は、止まる時だけ車輪を使う）【案】
   vTrip: 3, bWalk: 0.7, tWalk: 0.4, tripGap: 1.7, // つまずく段の前の歩き：当たってよい速さ [m/s]（測ると 3.5 までは倒れない）、速さを落とす強さ（重さの倍）と効き始めるまでの間 [s]（歩きから止まる長さを測って決めた）、面から重心までの余り [m]（足が面に届く所）【案】
   rollFootV: 9.24, airFootV: 46.2, vWin: 1.489, // 速さ [m/s]
@@ -55,10 +55,10 @@ const CANNON = { j: 24000, v: 95, cd: 1.3, dmg: 40 };
 //  式の掛ける順は 0.5 × 1400 × 8 × 60 × 0.14 ÷ 18（順を変えると最後の桁が変わる）
 const DMGJ = 0.5 * MG.j * 8 * 60 * PXM / MG.dmg;
 const BASE = {};   // 基準の値：setWorld が B から今の縮尺・重力で作る。値の組 PSETS のもと（機体はこれを持たない。設計の見直し 15）
-// レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT, 跳ぶ高さ px, 跳ぶ力, ダッシュから跳ぶ高さ px, ダッシュの最高速 px／フレーム, 機体の力 ENERGY, 装甲の段 [下, 上], 始めの組 { arms: 武器, devs: 装置, fix: 外せない装置 }（表 $0606058C。検証 633.2・634。装甲の段は始めの配分の数なので入れていない）]）。ダッシュ：表の欄 [12] ÷ 256 × 1.2（POWER GAIN の初めの配分。実測と一致、解析 05・44）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
+// レイノス2 の機体 8 機（番号：[名前, 歩きの最高速 px／フレーム, 耐久力 HIT POINT, 跳ぶ高さ px, 跳ぶ力, ダッシュから跳ぶ高さ px, ダッシュの最高速 px／フレーム, 機体の力 ENERGY, 装甲の段 [下, 上], 持てる武器の数（盾も入れて。画面の WEAPON PAYLOAD。解析 04）, 始めの組 { arms: 武器, devs: 装置, fix: 外せない装置 }（表 $0606058C。検証 633.2・634。装甲の段は始めの配分の数なので入れていない）]）。ダッシュ：表の欄 [12] ÷ 256 × 1.2（POWER GAIN の初めの配分。実測と一致、解析 05・44）。プ：機体の表 $0605DE60（解析 02・04）、実：1 面目で測った（解析 44）
 //  跳ぶ高さ：原作で測った [短く押す, 押し続ける]（px。検証 328.2。ダッシュからも同じ形）。跳ぶ力：それに合う [脚の力 fJump, 短く押した時の溜めの深さ m]（tools/fit_jump.js。設計の見直し 65）
-const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, [82.1, 157.9], [19.8, 0.186], [24.1, 78.8], 6, 500, [5, 20]], 1: ['AS-7ES LEYNOS 2', 1.75, 700, [94.4, 183.1], [23, 0.186], [25.8, 85.3], 7.2, 650, [5, 20]], 2: ['ASX-099 α LEYNOS', 2.00, 700, [100.7, 195.9], [25.2, 0.218], [27.4, 93.2], 8.4, 900, [5, 25], { arms: ['PUNCH_4'] }], 3: ['VRS-19A GALLIVER', 2.00, 450, [71.3, 136.6], [17.3, 0.202], [22.1, 74.1], 9.6, 800, [4, 23], { arms: ['S-COBRA'], devs: ['G-UNIT'] }],
-  4: ['ASS-117A VALKEN', 1.25, 450, [62.7, 118.2], [14.8, 0.218], [18.9, 56.4], 4.2, 800, [1, 25], { arms: ['PUNCH_1'] }], 5: ['AS-633A ZYREC', 1.50, 500, [88.3, 170.8], [21.7, 0.226], [26.8, 86.3], 6.6, 900, [1, 15], { arms: ['PUNCH_2', 'PR-FS1', 'SCREEN_2'] }], 6: ['AS-625 PHANTOMA', 1.25, 900, [71.4, 136.2], [17.2, 0.178], [20.9, 64.5], 4.8, 500, [10, 23], { arms: ['MSL.100-S', 'GG-8015'] }], 7: ['VRS-00X GARWIN', 2.00, 850, [114.4, 223.6], [28.6, 0.142], [30.2, 103], 9, 990, [8, 16], { arms: ['G-CANNON', 'G-SHOT', 'G-SONIC'], fix: ['α-SYSTEM'] }] };
+const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, [82.1, 157.9], [19.8, 0.186], [24.1, 78.8], 6, 500, [5, 20], 6, { arms: ['MG-100', 'ASR-15'] }], 1: ['AS-7ES LEYNOS 2', 1.75, 700, [94.4, 183.1], [23, 0.186], [25.8, 85.3], 7.2, 650, [5, 20], 6, { arms: ['PUNCH', 'ASR-15'] }], 2: ['ASX-099 α LEYNOS', 2.00, 700, [100.7, 195.9], [25.2, 0.218], [27.4, 93.2], 8.4, 900, [5, 25], 7, { arms: ['PUNCH_4'] }], 3: ['VRS-19A GALLIVER', 2.00, 450, [71.3, 136.6], [17.3, 0.202], [22.1, 74.1], 9.6, 800, [4, 23], 6, { arms: ['S-COBRA'], devs: ['G-UNIT'] }],
+  4: ['ASS-117A VALKEN', 1.25, 450, [62.7, 118.2], [14.8, 0.218], [18.9, 56.4], 4.2, 800, [1, 25], 6, { arms: ['PUNCH_1'] }], 5: ['AS-633A ZYREC', 1.50, 500, [88.3, 170.8], [21.7, 0.226], [26.8, 86.3], 6.6, 900, [1, 15], 7, { arms: ['PUNCH_2', 'PR-FS1', 'SCREEN_2'] }], 6: ['AS-625 PHANTOMA', 1.25, 900, [71.4, 136.2], [17.2, 0.178], [20.9, 64.5], 4.8, 500, [10, 23], 5, { arms: ['MSL.100-S', 'GG-8015'] }], 7: ['VRS-00X GARWIN', 2.00, 850, [114.4, 223.6], [28.6, 0.142], [30.2, 103], 9, 990, [8, 16], 4, { arms: ['G-CANNON', 'G-SHOT', 'G-SONIC', 'G-VIPER'], fix: ['α-SYSTEM'] }] };
 // レイノスの機体の歩きの最高速（px／フレーム。原作の表は解析 08）。寸法は自機と同じ値（絵が 1 枚で関節を決められないので【仮】）で、大きさか形の違う敵は下の lyHull。加速は自機と同じ暫定値のまま。跳ぶ力は下の LY_JUMP
 //  lysuit：敵の機体（$D02A）。lysuit2：機体・別の種類（$D072。歩きは同じで、跳ぶ速さだけ違う）。lyally・lyallyd：味方 2 種（$B000、$F200）。lyally3：横から来る味方 $ADE4 の組 $B082
 const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.6953, lywalk: 0.8125, lywalk2: 1.0, lylob: 0.8125, lydrop: 0.8164, lylob2: 0.8945, lyace5: 1.4375, lyace5b: 2.0, lyzgace: 1.5625, lymech: 1.375, lysuit2: 0.8125, lyaim: 0.8125, lyhop: 0.8125 };
@@ -120,7 +120,7 @@ let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面�
 // 歩きの最高速は、どの組も原作の px／フレーム × 1 px の長さ（walk）。ヴァルケンの自機は 1.125 px／フレーム（表 $83:83C4）＝ 9.45 m/s（2026-12-16 案 C）
 // ヴァルケンの敵の跳ぶ力：[原作の跳ぶ速さ（px／フレーム。値の組の ＋16。検証 115.1。プ＋実）, 試作の跳ぶ力]。LY_JUMP と同じ形（求め方も同じ tools/fit_jump.js）
 //  2 つ目が [跳ぶ力, 溜めの深さ m] の行は、同じ体の機体と同じ力で、浅く沈んで跳ぶ（v102 は v54 と同じ体で、跳ぶ速さが半分。力を弱めると、蹴り終わるまでが 50 f と長い。原作は押した f に浮く）
-const VK_JUMP = { suit: [4.10, 12.2], walker: [4.10, 7.4], s3walk: [3.10, 12.8], v18: [4.10, 9.9], v50: [4.10, 6.8], v54: [4.10, 9.9], v102: [2.10, [9.9, 0.082]], v104: [4.10, 5.9], v88: [3.5, 8.9], v110: [3.5, 4.6] };
+const VK_JUMP = { suit: [4.10, 11.3], walker: [4.10, 7.4], s3walk: [3.10, 12.8], v18: [4.10, 9.9], v50: [4.10, 6.8], v54: [4.10, 9.9], v102: [2.10, [9.9, 0.082]], v104: [4.10, 5.9], v88: [3.5, 8.2], v110: [3.5, 4.6] };
 // レイノス2 の歩く敵（R1・別種・強い機体）：[いちばん速い初速 px/f（検証 236.2・431.1。プ＋実）, 跳ぶ力]。低い跳びは、操縦が高さを渡す（step の入力 rise）
 const L2_JUMP = { l2r1: [6, 25.1] };
 // ヴァルケンの人型の敵の歩き（原作の種類の番号。px／フレーム。ROM の型の表の ＋14 の語 ÷256。解析の検証 9 章）：12（場面 10。組 $83:A0C5。耐久力が半分より下で歩くときだけ使う。検証 12.2）・30 中ボス・32・36・38（場面 7。表 $83:A093）、66・68・6C（場面 12・13。表 $83:C342・$83:C3B2・$83:C1E9）。
@@ -226,17 +226,24 @@ function footMax(P, h) { const a = -P.jAnkle[0], dy = h - P.ankle - P.shin * Mat
 // 着いている足の裏の角（つま先上がりが ＋。up：向いている側へ見た床の傾き）。膝の曲がる側と逆へ下がる床では、足の裏を床の面に沿わせる。
 //  膝の曲がる側へ上がる床では水平のままつま先（逆関節はかかと）で立つ：沿わせると脛が膝の側へ寝て、足首が範囲を超え、足を体の後ろに残せない
 const soleAng = (P, up) => P.knee * Math.min(0, P.knee * Math.atan(up));
+// 高さ h の腰から、向いている側へ X m の所に置いた足（床の傾き up）で立てるか：1 足の裏が全部着く、2 端（腰の後ろの足はつま先、前の足はかかと）だけで立つ、0 脚が届かないか足首が範囲の外
+//  bend：膝の範囲も見る。深く沈む跳びの溜めで使う。歩く足を置く所 stepAt では見ない（見ると、逆関節の大きい機体の歩き出しが 1 秒遅れる。設計の見直し 164）
+function stands(P, h, up, X, bend) {
+  const s = X > 0 ? -1 : 1, fo = soleAng(P, up), S = Math.sin(fo), C = Math.cos(fo), end = s < 0 ? -P.heel : P.toe, Y = h - X * up;
+  // 股関節から (ax, −dy) の足首に脚が届き、膝と、足の裏の角 fi での足首が範囲の中か
+  const ok = (ax, dy, fi) => { const d = Math.hypot(ax, dy); if (d > P.legMax) return false; const a1 = Math.atan2(ax, dy) + P.knee * Math.acos(Math.min(1, (P.thigh * P.thigh + d * d - P.shin * P.shin) / (2 * P.thigh * d))); const a2 = Math.atan2(ax - P.thigh * Math.sin(a1), dy - P.thigh * Math.cos(a1)); return (!bend || P.knee * wrap(a1 - a2) <= P.jKnee[1]) && fi - a2 >= P.jAnkle[0] && fi - a2 <= P.jAnkle[1]; };
+  if (ok(X - P.ankle * S, Y - P.ankle * C, fo)) return 1;
+  for (let t = 0.1; t < 1.3; t += 0.15) { const fi = fo - s * t; if (ok(X + end * (C - Math.cos(fi)) - P.ankle * Math.sin(fi), Y - end * (S - Math.sin(fi)) - P.ankle * Math.cos(fi), fi)) return 2; }
+  return 0;
+}
+// 高さ h の腰から、側 d（向いている側が 1）へ、足がいちばん遠くで立てる所 [m]
+const footFar = (P, h, d) => { let n = 0; while (n < 40 && stands(P, h, 0, d * (n + 1) / 10, true)) n++; return n / 10; };
 // 足を、膝の逆の側へ踏み出す時に置く所（股関節から、膝の逆の側へ m）。lead：釣り合いのための歩幅（この限りまで）、h：腰の高さ、go：足が着いている間に体が膝の逆の側へ進む長さ、need：床の力の点を置きたい所。
 //  着いた時・半ば・離れる時の 3 点で、膝の逆の側へどこまで床を押せるか sup を足し、それがいちばん大きい所を選ぶ。遠くへ出すほどよいのではない：遠すぎると足首が範囲の端に来て、つま先（かかと）だけで立ち、押せる所が逆に手前になる
 function stepAt(P, h, up, lead, go, need) {
-  const k = P.knee, fo = soleAng(P, up), S = Math.sin(fo), C = Math.cos(fo), lim = Math.abs(P.jAnkle[k < 0 ? 0 : 1]), end = k * (k < 0 ? P.heel : P.toe), other = k < 0 ? P.toe : P.heel, U = {};
-  // 股関節から (ax, −dy) の足首に脚が届き、足の裏の角 fi で足首が範囲の中か
-  const ok = (ax, dy, fi) => { const d = Math.hypot(ax, dy); if (d > P.legMax) return false; const a1 = Math.atan2(ax, dy) + k * Math.acos(Math.min(1, (P.thigh * P.thigh + d * d - P.shin * P.shin) / (2 * P.thigh * d))); return k * (fi - Math.atan2(ax - P.thigh * Math.sin(a1), dy - P.thigh * Math.cos(a1))) <= lim; };
+  const k = P.knee, C = Math.cos(soleAng(P, up)), end = k < 0 ? P.heel : P.toe, other = k < 0 ? P.toe : P.heel, U = {};
   // 足が股関節から膝の逆の側へ n / 10 m の時に押せる、いちばん先：足の裏が全部着くか、端だけで立つか、届かないか
-  const sup = n => { if (n in U) return U[n]; const x = n / 10, X = -k * x, Y = h - X * up;
-    if (ok(X - P.ankle * S, Y - P.ankle * C, fo)) return U[n] = x + other * C;
-    for (let t = 0.1; t < 1.3; t += 0.15) { const fi = fo - k * t; if (ok(X + end * (C - Math.cos(fi)) - P.ankle * Math.sin(fi), Y - end * (S - Math.sin(fi)) - P.ankle * Math.cos(fi), fi)) return U[n] = x - k * end * C; }
-    return U[n] = -P.legMax; };
+  const sup = n => { if (n in U) return U[n]; const x = n / 10, q = stands(P, h, up, -k * x); return U[n] = q === 1 ? x + other * C : q === 2 ? x - end * C : -P.legMax; };
   const N = Math.round(lead * 10), g = Math.round(go * 5); let best = -Infinity, at = lead;
   for (let n = N; n > -10 && n > N - 40; n--) { const u = Math.min(need, sup(n)) + Math.min(need, sup(n + g)) + Math.min(need, sup(n + 2 * g)); if (u > best + 1e-6) { best = u; at = n === N ? lead : n / 10; } }
   return at; }
@@ -309,6 +316,11 @@ function wayTo(m, x1, lim = [-Infinity, Infinity], can = () => true) { const P =
     const g = gaps.map(g => [Math.max(lo, g[0]), Math.min(hi, g[1])]).filter(g => g[0] < g[1]).sort((a, b) => off(a) - off(b))[0];
     if (!g || i && !can(i * r, off(g) * (g[0] > y ? 1 : -1), g)) break; [lo, hi] = g; xr = x; if (!i) y = clamp(y, lo, hi); }   // y：今いる列のすき間に収めた今の縦（腰が沈んだ分を、段と数えない）
   return [lo, hi, xr]; }
+// 跳ぶ蹴りの、残りの長さ [s]：上がる速さ v から、足が離れる速さ vE まで、重さを引いた脚の力 fJump で速くなる間（終わりの直前は 0.03 秒で止める：割る数が 0 に近づくため）
+const kickT = (P, gM, v, vE) => Math.max(0.03, (vE - v) / (P.fJump * G0 - gM));
+// 噴いて上がる時の胴の傾き：主噴射の力が重心を通る向き（噴射の口は重心の後ろ下にあるので、少し反る）から、入力の向きへ boostLean
+const boostTh = (m, mx) => -(Math.atan2(m.P.noz[1], m.P.noz[0] * m.facing) + Math.PI / 2) - mx * m.P.boostLean;
+const canBoost = (m, inp) => inp.jump && inp.throttle !== 0 && m.fuel > 0 && !m.hot;   // しぼり 0 は、噴かずに脚だけで跳ぶ（敵）
 const legV = (P, d = P.jPrep) => Math.sqrt(2 * Math.max(0, P.fJump * G0 - G) * (P.hLift - P.hStand + d) + 2 * G * d);   // 立ち姿から脚で跳んだ時に足が離れる速さ：重さを引いた脚の力 × 蹴る長さ（しゃがみ jPrep から伸びきり hLift まで）＋溜めで沈んだ速さの分。歩き・車輪から跳ぶ時も、この速さに達したら蹴り終える（原作の跳ぶ速さは機体ごとに 1 つ。設計の見直し 59）
 // 跳ぶ勢い（重さ 1 kg あたりのエネルギー × 2。1 G では、立った高さからの跳ぶ高さ × 2G）：立ち姿から溜めの深さ d で跳んだ時に、脚が伸びきった所で持つ量。蹴りは、今の速さと高さがこの量に達したら終える（歩き・車輪から跳んでも同じ高さになる。設計の見直し 73）
 const legE = (P, d) => legV(P, d) ** 2 + 2 * G * (P.hLift - P.hStand);
@@ -976,7 +988,7 @@ function splash(w, x, big) { w.m.ev.push(['pic', x, w.sea.y, big ? 'lsplashb' : 
 function stepLoose(w, dt) { w.loose = w.loose.filter(o => { const end = () => { if (o.burst) blastAdd(w, o.burst, o.x, o.y, { of: o, wreck: 1 }); return false; }; if (o.life != null && (o.life -= dt) <= 0) return end(); if (o.run) o.fr = Math.floor((o.age = (o.age || 0) + dt * 60) * o.run);
   if (o.spin) o.th += o.spin * dt;   // 回る速さ rad/s（出た時のまま。力を受けないので変わらない）
   if (o.light || o.fly) { const a = w.air, f = o.fly; if (f) { o.vx += f[0] * dt; o.vy += f[1] * dt; } else { o.vx = a ? a.vx : 0; o.vy = a ? a.vy : 0; } o.x += o.vx * dt; o.y += o.vy * dt;
-    if (o.skid && o.vy <= 0) { const g = groundAt(o.x, o.y - o.vy * dt + o.skid * dt) + o.lo; if (o.y < g) { o.y = g; o.vy = 0; o.vx = (o.vx < 0 ? -1 : 1) * o.skid; } }   // 床に着いた煙は、来た側へ床にそって流れる
+    if (o.skid && o.vy <= 0) { const g = groundAt(o.x, o.y - o.vy * dt + Math.abs(o.skid) * dt) + o.lo; if (o.y < g) { o.y = g; o.vy = 0; o.vx = o.skid; } }   // 床に着いた煙は、床にそって流れる
     if (o.burst && o.lo != null && solidAt(o.x, o.y - o.lo)) return end();
     return o.keep || !awayGone(w, o); }
   const v = o.vy, on = looseStep(o, o.lo, dt, G); if (on) o.down = (o.down || 0) + dt * 60; if (on && o.burst) return end(); if (on && o.hop != null) { if (!o.hop) return false; o.vy = -v * o.hop; o.hop = 0; } return o.keep || !awayGone(w, o); }); }
@@ -1006,7 +1018,7 @@ function chipOf(w, x, y, vx, vy, tail, [a, p, q] = scatter(w), row) { const { px
 // ふつうの爆発（絵の指定 art の無い行）からは、one 回に 1 回、煙を引いて飛ぶ
 function chipBoom(w, b) { const K = GAME_U[w.game].chip, V = b.px * 60; if (!K) return; const [a, p, q] = scatter(w); if (p * K.one < 1) chipOf(w, b.x, b.y, b.vx * V, b.vy * V, K.tail, [a, p * K.one, q]); }
 // 飛ぶ物の尾：弾の絵の名前（弾 w.shots・離れた物 w.loose の art。無い弾は飛び方 mv）か、物の欄 tail → 飾りの行。毎 f trails が、いま居る所に置く
-//  行の欄（上のほかに）：back 出る所を、進む向きの何 px 後ろに置くか、away 進む向きと反対へ動く速さ、jet 噴く機体（自機は作品の欄 smoke、敵は物の欄 smoke）の主噴射の口から噴射の向きへ出る速さ、skid 床に着いてから床にそって流れる速さ、vac 宇宙の任務（面の状態の欄 vac）での絵、swing 32 f ごとに横へ行き来する px
+//  行の欄（上のほかに）：back 出る所を、進む向きの何 px 後ろに置くか、away 進む向きと反対へ動く速さ、jet 噴く機体（自機は作品の欄 smoke、敵は物の欄 smoke）の主噴射の口から噴射の向きへ出る速さ、skid 床に着いてから、機体の後ろへ床にそって流れる速さ、vac 宇宙の任務（面の状態の欄 vac）での絵、swing 32 f ごとに横へ行き来する px
 //  ヴァルケンの跡は $84:9AAD・$84:8BAA。レイノス2 の誘導弾の煙はその場に残る：自機（l2w18〜1A。$06021B0A。検証 391.2）は 4 f と 3 f を交互に、敵（l2msl〜l2msl2。$06036660）は 4 f ごとに置く。敵の後ろの長さは、絵を置く台本 $0603677C が、物の位置（煙の出る所）から絵を前へ出す px（どれもプ＋実）。レイノスの落ちる残骸（$53C4・$57DC・$3376）は、まん中と swing px 右を行き来する。レイノスの MISSILE は煙を出さない（$7072。プ）
 const L2SMOKE = { pic: 'l2smoke', vac: 'l2smokeb', r: 8, every: 7, on: [0, 4], life: 14, run: 1 }, L2SMOKE4 = { ...L2SMOKE, every: 4, on: 0 }, LSMOKE = { pic: 'lsmoke', r: 16, every: 8, life: 12, run: 1 };
 //  ヴァルケンの敵の弾と護衛の行は $83:9D02・9D14・A474・CD74・9CB2・A7B6（検証 504.2・505.3。数えは場面の時計）。護衛 v8esc は、時計 128 f のうち前の 64 f だけ引く
@@ -1044,7 +1056,7 @@ function ruin(w) { const m = w.m, D = GAME_U[w.game].down; if (!(m.hp <= 0) || !
 function trails(w) { const c = clockOf(w); if (w.trailC === c) return; w.trailC = c; const { px, fps } = GAME_U[w.game], vac = w.st && w.st.vac;
   const put = o => { const R = TRAIL[o.tail || o.art || o.mv]; if (!R) return; const n = Math.floor(o.age === undefined ? c : o.age), a = shotAng(w, o), cs = Math.cos(a), sn = Math.sin(a), b = (R.back || 0) * px, v = (R.away || 0) * px * fps;
     trail(w, R, n, o.x - cs * b + (n & 32 ? R.swing || 0 : 0) * px, o.y - sn * b, { ...(vac && R.vac && { pic: R.vac }), ...(v && { vx: -cs * v, vy: -sn * v }) }); };
-  const jet = (m, name) => { const R = m.boost && TRAIL[name], a = m.th + m.gim; if (R) trail(w, R, c, ...frame(m).noz, { vx: Math.sin(a) * R.jet * px * fps, vy: -Math.cos(a) * R.jet * px * fps, skid: R.skid * px * fps, lo: R.r * px }); };
+  const jet = (m, name) => { const R = m.boost && TRAIL[name], a = m.th + m.gim; if (R) trail(w, R, c, ...frame(m).noz, { vx: Math.sin(a) * R.jet * px * fps, vy: -Math.cos(a) * R.jet * px * fps, skid: -m.facing * R.skid * px * fps, lo: R.r * px }); };
   jet(w.m, GAME_U[w.game].smoke); for (const e of w.enemies) if (e.smoke && e.w && !e.dead) jet(e.w.m, e.smoke);
   // 足もとの煙：車輪で原作の 1 px／f 以上で走る自機と、着いて止まっている敵（landHold）
   const foot = (m, on) => { const f = on && m.feet.find(onLeg); if (f) footPuff(w, c, m.x, f.y); };
@@ -1091,74 +1103,74 @@ function gameUnits(g) { const u = GAME_U[g]; return { px: u.px, fps: u.fps, vpf:
 //  レーザー（k: 'la'）：chg 溜め（f）、mag 力の満タン・use 1 f に減る・fill 離すと 1 f に戻る・pow 戻る 1 f に使う機体の力（下の laserStep）
 const L2WPN = {
 // L2WPN の行（tools/make_l2wpn.py が作る）
-  'PUNCH': { k: 'pu', se: '83', seAt: 0, seH: '92', lead: 13, cd: 36, mag: 40, res: 0, rel: 0, at: 20, v: 1, life: 12, flat: 1, pw: [10000, 10000, 10000], pt: 0, wide: [[999, 20]] },
-  'PUNCH_1': { k: 'pu', se: 'a4', seAt: 4, seH: '92', cd: 36, mag: 1, fill: 0.00568, pow: 0.05682, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
-  'SCREEN': { k: 'sc', se: '82', mag: 500, use: 1, fill: 2, pow: 1, arm: 100, rest: 40, res: 0, rel: 0 },
-  'S-COBRA': { k: 'op', sub: 1, se: '16', seShot: '21', mag: 3000, use: 4, fill: 39, rest: 90, seek: 32, res: 0, rel: 0, v: 10, life: 45, art: 'l2e5own', pw: [5033, 3366, 983], pt: 1, bd: [3, 41], kr: 5.033 },
-  'G-SONIC': { k: 'gun', se: '75', seH: '', z: 192, grpA: 8, hold: 1, lead: 18, cd: 35, n: 1, mag: 100, pow: 4, res: 0, rel: 0, v: 16, life: 19, art: 'l2w1F', pw: [10000, 8000, 5000], pt: 1, thru: 1, fan: [[2, 8], [8, 20], [999, 32]], bd: [10, 15], kr: 10, litGap: 4, fx: ['l2hq', 'l2hq'] },
-  'G-SHOT': { k: 'gun', se: '90', z: 256, grpA: 16, hold: 1, cd: 5, n: 3, mag: 500, res: 10, rel: 36, v: 24, life: 30, art: 'l2w20', pw: [6000, 5500, 3000], pt: 0, bd: [20, 25], kr: 6, sp: ['p', 4.125], shell: 1, lit: 'l2m20', fx: ['l2hb', 'l2hc'] },
-  'G-CANNON': { k: 'gun', se: '8d', z: 128, grpA: 20, hold: 0, cd: 31, n: 16, mag: 50, pow: 8, res: 8, rel: 92, v: 24, life: 30, art: 'l2w21', pw: [8000, 7000, 5000], pt: 1, bd: [20, 25], kr: 8, sp: ['r', 22.5], grp: 1, lit: 'l2m21', fx: ['l2hz', 'l2hz'] },
-  'MG-100': { k: 'gun', se: '90', z: 384, hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 8, art: 'l2w02', pw: [1000, 400, 100], pt: 0, bd: [4, 6], kr: 1, shell: 1, gun: '02', lit: 'l2m02', fx: ['l2hs', 'l2ha'] },
-  'MG-101': { k: 'gun', se: '90', z: 320, hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 10, art: 'l2w02', pw: [1000, 400, 100], pt: 0, bd: [5, 8], kr: 1, shell: 1, gun: '02', lit: 'l2m02', fx: ['l2hs', 'l2ha'] },
-  'MG-120': { k: 'gun', se: '90', z: 320, hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 10, art: 'l2w02', pw: [1200, 500, 200], pt: 0, bd: [5, 8], kr: 1.2, shell: 1, gun: '02', lit: 'l2m02', fx: ['l2hs', 'l2ha'] },
-  'MG-247A': { k: 'gun', se: '90', z: 320, grpA: 8, hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 10, art: 'l2w07', pw: [1500, 1000, 400], pt: 0, bd: [5, 8], kr: 1.5, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
-  'MG-248': { k: 'gun', se: '90', z: 256, grpA: 8, hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 13, art: 'l2w07', pw: [1500, 1000, 400], pt: 0, bd: [6, 10], kr: 1.5, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
-  'MG-250S': { k: 'gun', se: '90', z: 240, grpA: 8, hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 13, art: 'l2w07', pw: [1800, 1200, 500], pt: 0, bd: [5, 10], kr: 1.8, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
-  'MG-501': { k: 'gun', se: '90', z: 240, grpA: 16, hold: 1, cd: 5, n: 2, mag: 50, res: 24, rel: 36, v: 16, life: 13, art: 'l2w07', pw: [2000, 1500, 1000], pt: 0, bd: [5, 10], kr: 2, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
-  'MG-551': { k: 'gun', se: '90', z: 208, grpA: 16, hold: 1, cd: 5, n: 2, mag: 50, res: 24, rel: 36, v: 16, life: 16, art: 'l2w07', pw: [2200, 1800, 1232], pt: 0, bd: [6, 12], kr: 2.2, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
-  'MG-800': { k: 'gun', se: '90', z: 240, grpA: 20, hold: 1, cd: 5, n: 2, mag: 50, res: 48, rel: 36, v: 16, life: 13, art: 'l2w07', pw: [2500, 2000, 1500], pt: 0, bd: [5, 10], kr: 2.5, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
-  'MGX-1000': { k: 'gun', se: '90', z: 176, grpA: 24, hold: 1, cd: 5, n: 3, mag: 50, res: 48, rel: 36, v: 20, life: 18, art: 'l2w08', pw: [3000, 2500, 2000], pt: 0, bd: [10, 16], kr: 3, shell: 1, gun: '08', lit: 'l2m08', fx: ['l2hb', 'l2hc'] },
-  'GG-5714': { k: 'gun', se: '89', z: 176, grpA: 16, hold: 1, cd: 5, run: 16, n: 3, mag: 1000, res: 0, rel: 0, v: 16, life: 22, art: 'l2w12', pw: [1500, 1000, 500], pt: 0, bd: [8, 16], kr: 1.5, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
-  'GG-7714': { k: 'gun', se: '89', z: 176, grpA: 16, hold: 1, cd: 5, run: 16, n: 3, mag: 1500, res: 0, rel: 0, v: 16, life: 22, art: 'l2w12', pw: [2000, 1232, 800], pt: 0, bd: [8, 16], kr: 2, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
-  'GG-8014': { k: 'gun', se: '89', z: 144, grpA: 20, hold: 1, cd: 4, run: 16, n: 3, mag: 2000, res: 0, rel: 0, v: 16, life: 24, art: 'l2w12', pw: [2500, 1500, 1000], pt: 0, bd: [8, 16], kr: 2.5, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
-  'GG-8015': { k: 'gun', se: '89', z: 176, grpA: 20, hold: 1, cd: 4, run: 16, n: 3, mag: 2000, res: 0, rel: 0, v: 16, life: 22, art: 'l2w12', pw: [2500, 1500, 1000], pt: 0, bd: [8, 16], kr: 2.5, sp: ['p', 2.125], shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
-  'GG-9044': { k: 'gun', se: '89', seGap: 5, z: 128, grpA: 24, hold: 1, cd: 4, run: 16, n: 3, mag: 2500, res: 0, rel: 0, v: 16, life: 26, art: 'l2w13', pw: [3000, 1800, 1200], pt: 0, bd: [10, 20], kr: 3, shell: 1, gun: '13', lit: 'l2m13', fx: ['l2hs', 'l2hm'] },
-  'GG-9144F': { k: 'gun', se: '89', seGap: 5, z: 128, grpA: 28, hold: 1, cd: 4, run: 16, n: 3, mag: 1000, res: 0, rel: 0, v: 16, life: 26, art: 'l2w13', pw: [3000, 2008, 1500], pt: 0, bd: [10, 20], kr: 3, shell: 1, gun: '13', lit: 'l2m13', fx: ['l2hs', 'l2hm'] },
-  'GG-XR1': { k: 'gun', se: '89', seGap: 5, z: 144, grpA: 31, hold: 1, cd: 3, run: 16, n: 3, mag: 3000, res: 0, rel: 0, v: 16, life: 24, art: 'l2w14', pw: [4000, 2200, 1800], pt: 0, bd: [8, 16], kr: 4, shell: 1, gun: '14', lit: 'l2m14', litGap: 4, fx: ['l2hb', 'l2hc'] },
-  'SG-V20': { k: 'gun', se: '8f', z: 208, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 12, rel: 77, v: 16, life: 16, art: 'l2w06', pw: [3000, 1000, 500], pt: 0, bd: [10, 15], kr: 3, sp: ['p', 5.625], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'SG-V21': { k: 'gun', se: '8f', z: 192, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 47, v: 16, life: 18, art: 'l2w06', pw: [3000, 1000, 500], pt: 0, bd: [10, 15], kr: 3, sp: ['p', 5.625], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'SG-V30': { k: 'gun', se: '8f', z: 208, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 62, v: 16, life: 16, art: 'l2w06', pw: [3500, 1500, 800], pt: 0, bd: [8, 16], kr: 3.5, sp: ['p', 2.75], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'SG-V35': { k: 'gun', se: '8f', z: 208, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 62, v: 16, life: 16, art: 'l2w06', pw: [4000, 2000, 1000], pt: 0, bd: [10, 14], kr: 4, sp: ['p', 5.625], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'SG-V4L': { k: 'gun', se: '8f', z: 160, grpA: 16, hold: 0, cd: 16, n: 16, mag: 8, res: 12, rel: 47, v: 16, life: 26, art: 'l2w06', pw: [4500, 2200, 1200], pt: 0, bd: [10, 15], kr: 4.5, sp: ['p', 2.75], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'SG-V57': { k: 'gun', se: '8f', z: 256, grpA: 8, hold: 0, cd: 16, n: 16, mag: 15, res: 10, rel: 77, v: 16, life: 13, art: 'l2w06', pw: [5000, 2500, 1500], pt: 0, bd: [10, 14], kr: 5, sp: ['p', 5.625], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'SG-V6S': { k: 'gun', se: '8f', z: 320, grpA: 20, hold: 0, cd: 16, n: 16, mag: 12, res: 12, rel: 62, v: 16, life: 10, art: 'l2w06', pw: [10000, 5000, 2000], pt: 0, bd: [8, 16], kr: 10, sp: ['p', 6.25], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'ASR-15': { k: 'gun', se: '8e', z: 128, grpA: 8, hold: 0, cd: 31, n: 1, mag: 24, res: 2, rel: 152, v: 64, life: 7, art: 'l2w09', pw: [4000, 3000, 1500], pt: 0, bd: [4, 6], kr: 4, shell: 1, gun: '09', lit: 'l2m09', fx: ['l2hs', 'l2ha'] },
-  'ASR-16': { k: 'gun', se: '8e', z: 144, grpA: 8, hold: 0, cd: 31, n: 1, mag: 24, res: 2, rel: 92, v: 64, life: 6, art: 'l2w09', pw: [4000, 3500, 2000], pt: 0, bd: [4, 5], kr: 4, shell: 1, gun: '09', lit: 'l2m09', fx: ['l2hs', 'l2ha'] },
-  'ASR-16B': { k: 'gun', se: '8e', z: 144, grpA: 8, hold: 0, cd: 31, n: 1, mag: 28, res: 2, rel: 122, v: 64, life: 6, art: 'l2w09', pw: [5000, 4000, 2500], pt: 0, bd: [4, 5], kr: 5, shell: 1, gun: '09', lit: 'l2m09', fx: ['l2hs', 'l2ha'] },
-  'ASR-17': { k: 'gun', se: '8e', z: 192, grpA: 16, hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, art: 'l2w10', pw: [6000, 4500, 3000], pt: 0, bd: [3, 4], kr: 6, shell: 1, gun: '10', lit: 'l2m10', fx: ['l2hs', 'l2hm'] },
-  'ASR-18': { k: 'gun', se: '8e', z: 192, grpA: 16, hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, art: 'l2w10', pw: [8000, 6000, 4000], pt: 0, bd: [3, 4], kr: 8, shell: 1, gun: '10', lit: 'l2m10', fx: ['l2hs', 'l2hm'] },
-  'ASR-19C': { k: 'gun', se: '8e', z: 128, grpA: 24, hold: 0, cd: 31, n: 1, mag: 16, res: 4, rel: 212, v: 64, life: 8, art: 'l2w11', pw: [10000, 8000, 5000], pt: 0, bd: [5, 7], kr: 10, shell: 1, gun: '11', lit: 'l2m11', fx: ['l2hb', 'l2hc'] },
-  'MSL.45-A': { k: 'ms', sub: 1, se: '8a', seH: '', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, bank: 'g', life: 255, art: 'l2w18', pw: [5000, -1791, 500], pt: 2, bl: 's', kr: 5 },
-  'MSL.47-A': { k: 'ms', sub: 1, se: '8a', seH: '', hold: 0, cd: 30, n: 2, mag: 48, res: 0, rel: 0, ang: [-256, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, bank: 'g', life: 255, art: 'l2w18', pw: [6000, -1791, 700], pt: 2, bl: 's', kr: 6 },
-  'MSL.48-VP': { k: 'ms', sub: 1, se: '8a', seH: '', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.125, acc: 0.0625, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w19', pw: [8000, -2815, 1000], pt: 2, bl: 's', kr: 8 },
-  'MSL.55-XP': { k: 'ms', sub: 1, se: '8a', seH: '', hold: 0, cd: 60, n: 2, mag: 20, res: 0, rel: 0, ang: [-256, 16], v: 0.25, acc: 0.125, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w19', pw: [10000, -2815, 1200], pt: 2, bl: 's', kr: 10 },
-  'MSL.89-C': { k: 'ms', sub: 1, se: '8a', seH: '', hold: 0, cd: 60, n: 1, mag: 20, res: 0, rel: 0, ang: [-64, 16], v: 0.1875, acc: 0.09375, accAt: 9, homeAt: 21, turn: 12, bank: 'g', life: 255, art: 'l2w1A', pw: [15000, -2303, 1500], pt: 2, bl: 'b', kr: 15 },
-  'MSL.89-C2': { k: 'ms', sub: 1, se: '8a', seH: '', hold: 0, cd: 60, n: 1, mag: 24, res: 0, rel: 0, ang: [-64, 16], v: 0.25, acc: 0.125, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w1A', pw: [20000, -2815, 2000], pt: 2, bl: 'b', kr: 20 },
-  'PR-AT2': { k: 'gun', se: '8d', z: 144, grpA: 16, hold: 0, cd: 16, n: 1, mag: 24, pow: 2, res: 4, rel: 62, v: 24, life: 16, art: 'l2w0D', pw: [5000, 3000, 500], pt: 1, bd: [10, 13], kr: 5, gun: '0d', lit: 'l2m0D', fx: ['l2hz', 'l2hz'] },
-  'PR-FS1': { k: 'gun', se: '8d', z: 144, grpA: 16, hold: 0, cd: 16, n: 1, mag: 24, pow: 4, res: 6, rel: 62, v: 24, life: 16, art: 'l2w0D', pw: [8000, 4000, 1000], pt: 1, bd: [10, 13], kr: 8, gun: '0d', lit: 'l2m0D', fx: ['l2hz', 'l2hz'] },
-  'PR-5T': { k: 'gun', se: '8d', z: 128, grpA: 20, hold: 0, cd: 16, n: 1, mag: 24, pow: 6, res: 6, rel: 77, v: 24, life: 18, art: 'l2w0E', pw: [10000, 5000, 2000], pt: 1, bd: [12, 15], kr: 10, gun: '0e', lit: 'l2m0E', fx: ['l2hz', 'l2hz'] },
-  'PR-EX70': { k: 'gun', se: '8d', z: 128, grpA: 24, hold: 0, cd: 16, n: 1, mag: 24, pow: 8, res: 6, rel: 77, v: 24, life: 18, art: 'l2w0F', pw: [12000, 6000, 3000], pt: 1, bd: [12, 15], kr: 12, gun: '0f', lit: 'l2m0F', fx: ['l2hz', 'l2hz'] },
-  'L-10000': { k: 'la', se: '74', z: 192, grpA: 24, chg: 22, mag: 7680, use: 32, fill: 16, pow: 0.17969, art: 'l2la10', pw: [10000, 10000, 10000], pt: 1, gun: '16' },
-  'L-20000': { k: 'la', se: '74', z: 160, grpA: 8, chg: 27, mag: 4800, use: 16, fill: 16, pow: 0.35938, art: 'l2la20', pw: [12000, 12000, 12000], pt: 1, gun: '1e' },
-  'L-90000': { k: 'la', se: '74', z: 128, grpA: 16, chg: 27, mag: 1920, use: 16, fill: 16, pow: 0.35938, art: 'l2la90', pw: [28000, 28000, 28000], pt: 1, gun: '17' },
-  'L-90000X': { k: 'la', se: '74', z: 128, grpA: 24, chg: 27, mag: 2880, use: 6, fill: 16, pow: 0.95312, art: 'l2la90', pw: [32000, 32000, 32000], pt: 1, gun: '17' },
-  'NPM-310': { k: 'gun', se: '8c', seGap: 12, seH: '', z: 192, grpA: 16, hold: 1, cd: 3, run: 16, n: 1, mag: 800, res: 0, rel: 0, v: 10, life: 25, art: 'l2w15', pw: [100, 1500, 500], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1, gun: '15', litGap: 4 },
-  'NPM-320': { k: 'gun', se: '8c', seGap: 12, seH: '', z: 192, grpA: 20, hold: 1, cd: 3, run: 16, n: 1, mag: 1000, res: 0, rel: 0, v: 10, life: 25, art: 'l2w15', pw: [100, 1500, 1250], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1, gun: '15', litGap: 4 },
-  'NPM-380': { k: 'gun', se: '8c', seGap: 12, seH: '', z: 192, grpA: 24, hold: 1, cd: 3, run: 16, n: 1, mag: 1200, res: 0, rel: 0, v: 10, life: 25, art: 'l2w15', pw: [100, 2500, 1250], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1, gun: '15', litGap: 4 },
-  'NPM-400': { k: 'gun', se: '8c', seGap: 12, seH: '', z: 192, grpA: 28, hold: 1, cd: 3, run: 16, n: 1, mag: 1600, res: 0, rel: 0, v: 10, life: 25, art: 'l2w15', pw: [100, 4000, 2000], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1, gun: '15', litGap: 4 },
-  'MSL.100-S': { k: 'ms', sub: 1, se: '8a', seH: '', hold: 0, cd: 0, n: 8, mag: 3000, res: 0, rel: 0, ang: [-256, 12], v: 2, acc: 0.03125, accAt: 17, homeAt: 41, turn: 64, turnP: 0.25, life: 255, art: 'l2w18', pw: [500, -4336, 100], pt: 2, bl: 's', kr: 0.5 },
-  'RL-V4': { k: 'ms', sub: 1, se: '8a', seH: '', grpA: 31, hold: 0, cd: 60, n: 4, mag: 200, res: 0, rel: 0, ang: [0, 0], gap: 8, v: 0, acc: 1, accAt: 17, vmax: 31, bank: 'g', life: 255, art: 'l2w18', pw: [5000, -4352, 500], pt: 2, bl: 's', kr: 5 },
-  'GL-3B': { k: 'gun', se: '8b', seH: '', z: 192, grpA: 31, hold: 1, cd: 9, run: 30, n: 1, mag: 300, res: 0, rel: 0, v: 16, bank: 'g', life: 60, art: 'l2w03', pw: [5000, 4344, 1536], pt: 2, bl: 'b', bd: [21, 64], kr: 5, gun: '03', lit: 'l2m03' },
-  'SCREEN_2': { k: 'sc', se: '82', mag: 500, use: 1, fill: 4, pow: 1, arm: 100, rest: 40, res: 0, rel: 0 },
-  'G-VIPER': { k: 'gun', se: '8c', seGap: 12, seH: '', z: 288, grpA: 31, hold: 1, cd: 3, run: 16, n: 1, mag: 1000, res: 0, rel: 0, v: 4, life: 30, art: 'l2w22', pw: [100, 3000, 1500], pt: 2, stay: 1, bd: [10, 20], kr: 0.1, litGap: 4 },
-  'A101-EZ': { k: 'gun', se: '8b', seH: '', z: 192, grpA: 16, hold: 0, cd: 31, n: 1, mag: 20, res: 0, rel: 0, v: 24, bank: 'g', life: 10, art: 'l2w03', pw: [5000, 5000, 300], pt: 2, bl: 's', bd: [2, 29], kr: 5, gun: '1c', lit: 'l2m03' },
-  'A112-EZ': { k: 'gun', se: '8b', seH: '', z: 192, grpA: 20, hold: 0, cd: 31, n: 1, mag: 24, res: 0, rel: 0, v: 24, bank: 'g', life: 10, art: 'l2w03', pw: [6000, 6000, 300], pt: 2, bl: 's', bd: [2, 29], kr: 6, gun: '1c', lit: 'l2m03' },
-  'C108-EZ': { k: 'gun', se: '8b', seH: '', z: 192, grpA: 24, hold: 0, cd: 31, n: 1, mag: 24, res: 0, rel: 0, v: 24, bank: 'g', life: 10, art: 'l2w03', pw: [8000, 8000, 500], pt: 2, bl: 's', bd: [2, 29], kr: 8, gun: '1c', lit: 'l2m03' },
-  'C208-EZ': { k: 'gun', se: '8b', seH: '', z: 160, grpA: 28, hold: 0, cd: 31, n: 1, mag: 32, res: 0, rel: 0, v: 24, bank: 'g', life: 10, art: 'l2w03', pw: [10000, 10000, 500], pt: 2, bl: 's', bd: [2, 29], kr: 10, gun: '1c', lit: 'l2m03' },
-  'D440-EZ': { k: 'gun', se: '8b', seH: '', z: 160, grpA: 31, hold: 0, cd: 31, n: 1, mag: 28, res: 0, rel: 0, v: 24, bank: 'g', life: 10, art: 'l2w03', pw: [15000, 15000, 1000], pt: 2, bl: 'b', bd: [2, 29], kr: 15, gun: '1d', lit: 'l2m03' },
-  'PUNCH_2': { k: 'pu', se: 'a4', seAt: 4, seH: '92', cd: 36, mag: 2, fill: 0.02273, pow: 0.22727, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
-  'PUNCH_3': { k: 'pu', se: 'a4', seAt: 4, seH: '92', cd: 36, mag: 3, fill: 0.02273, pow: 0.22727, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
-  'PUNCH_4': { k: 'pu', se: 'a4', seAt: 4, seH: '92', cd: 36, mag: 4, fill: 0.02273, pow: 0.22727, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
+  'PUNCH': { k: 'pu', kg: 5, se: '83', seAt: 0, seH: '92', lead: 13, cd: 36, mag: 40, res: 0, rel: 0, at: 20, v: 1, life: 12, flat: 1, pw: [10000, 10000, 10000], pt: 0, wide: [[999, 20]] },
+  'PUNCH_1': { k: 'pu', kg: 5, se: 'a4', seAt: 4, seH: '92', cd: 36, mag: 1, fill: 0.00568, pow: 0.05682, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
+  'SCREEN': { k: 'sc', kg: 200, se: '82', mag: 500, use: 1, fill: 2, pow: 1, arm: 100, rest: 40, res: 0, rel: 0 },
+  'S-COBRA': { k: 'op', kg: 100, sub: 1, se: '16', seShot: '21', mag: 3000, use: 4, fill: 39, rest: 90, seek: 32, res: 0, rel: 0, v: 10, life: 45, art: 'l2e5own', pw: [5033, 3366, 983], pt: 1, bd: [3, 41], kr: 5.033 },
+  'G-SONIC': { k: 'gun', kg: 450, se: '75', seH: '', z: 192, grpA: 8, hold: 1, lead: 18, cd: 35, n: 1, mag: 100, pow: 4, res: 0, rel: 0, v: 16, life: 19, art: 'l2w1F', pw: [10000, 8000, 5000], pt: 1, thru: 1, fan: [[2, 8], [8, 20], [999, 32]], bd: [10, 15], kr: 10, litGap: 4, fx: ['l2hq', 'l2hq'] },
+  'G-SHOT': { k: 'gun', kg: 400, se: '90', z: 256, grpA: 16, hold: 1, cd: 5, n: 3, mag: 500, res: 10, rel: 36, v: 24, life: 30, art: 'l2w20', pw: [6000, 5500, 3000], pt: 0, bd: [20, 25], kr: 6, sp: ['p', 4.125], shell: 1, lit: 'l2m20', fx: ['l2hb', 'l2hc'] },
+  'G-CANNON': { k: 'gun', kg: 400, se: '8d', z: 128, grpA: 20, hold: 0, cd: 31, n: 16, mag: 50, pow: 8, res: 8, rel: 92, v: 24, life: 30, art: 'l2w21', pw: [8000, 7000, 5000], pt: 1, bd: [20, 25], kr: 8, sp: ['r', 22.5], grp: 1, lit: 'l2m21', fx: ['l2hz', 'l2hz'] },
+  'MG-100': { k: 'gun', kg: 50, se: '90', z: 384, hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 8, art: 'l2w02', pw: [1000, 400, 100], pt: 0, bd: [4, 6], kr: 1, shell: 1, gun: '02', lit: 'l2m02', fx: ['l2hs', 'l2ha'] },
+  'MG-101': { k: 'gun', kg: 50, se: '90', z: 320, hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 10, art: 'l2w02', pw: [1000, 400, 100], pt: 0, bd: [5, 8], kr: 1, shell: 1, gun: '02', lit: 'l2m02', fx: ['l2hs', 'l2ha'] },
+  'MG-120': { k: 'gun', kg: 75, se: '90', z: 320, hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 10, art: 'l2w02', pw: [1200, 500, 200], pt: 0, bd: [5, 8], kr: 1.2, shell: 1, gun: '02', lit: 'l2m02', fx: ['l2hs', 'l2ha'] },
+  'MG-247A': { k: 'gun', kg: 100, se: '90', z: 320, grpA: 8, hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 10, art: 'l2w07', pw: [1500, 1000, 400], pt: 0, bd: [5, 8], kr: 1.5, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
+  'MG-248': { k: 'gun', kg: 110, se: '90', z: 256, grpA: 8, hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 13, art: 'l2w07', pw: [1500, 1000, 400], pt: 0, bd: [6, 10], kr: 1.5, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
+  'MG-250S': { k: 'gun', kg: 125, se: '90', z: 240, grpA: 8, hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 13, art: 'l2w07', pw: [1800, 1200, 500], pt: 0, bd: [5, 10], kr: 1.8, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
+  'MG-501': { k: 'gun', kg: 150, se: '90', z: 240, grpA: 16, hold: 1, cd: 5, n: 2, mag: 50, res: 24, rel: 36, v: 16, life: 13, art: 'l2w07', pw: [2000, 1500, 1000], pt: 0, bd: [5, 10], kr: 2, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
+  'MG-551': { k: 'gun', kg: 160, se: '90', z: 208, grpA: 16, hold: 1, cd: 5, n: 2, mag: 50, res: 24, rel: 36, v: 16, life: 16, art: 'l2w07', pw: [2200, 1800, 1232], pt: 0, bd: [6, 12], kr: 2.2, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
+  'MG-800': { k: 'gun', kg: 175, se: '90', z: 240, grpA: 20, hold: 1, cd: 5, n: 2, mag: 50, res: 48, rel: 36, v: 16, life: 13, art: 'l2w07', pw: [2500, 2000, 1500], pt: 0, bd: [5, 10], kr: 2.5, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
+  'MGX-1000': { k: 'gun', kg: 200, se: '90', z: 176, grpA: 24, hold: 1, cd: 5, n: 3, mag: 50, res: 48, rel: 36, v: 20, life: 18, art: 'l2w08', pw: [3000, 2500, 2000], pt: 0, bd: [10, 16], kr: 3, shell: 1, gun: '08', lit: 'l2m08', fx: ['l2hb', 'l2hc'] },
+  'GG-5714': { k: 'gun', kg: 500, se: '89', z: 176, grpA: 16, hold: 1, cd: 5, run: 16, n: 3, mag: 1000, res: 0, rel: 0, v: 16, life: 22, art: 'l2w12', pw: [1500, 1000, 500], pt: 0, bd: [8, 16], kr: 1.5, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
+  'GG-7714': { k: 'gun', kg: 550, se: '89', z: 176, grpA: 16, hold: 1, cd: 5, run: 16, n: 3, mag: 1500, res: 0, rel: 0, v: 16, life: 22, art: 'l2w12', pw: [2000, 1232, 800], pt: 0, bd: [8, 16], kr: 2, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
+  'GG-8014': { k: 'gun', kg: 600, se: '89', z: 144, grpA: 20, hold: 1, cd: 4, run: 16, n: 3, mag: 2000, res: 0, rel: 0, v: 16, life: 24, art: 'l2w12', pw: [2500, 1500, 1000], pt: 0, bd: [8, 16], kr: 2.5, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
+  'GG-8015': { k: 'gun', kg: 600, se: '89', z: 176, grpA: 20, hold: 1, cd: 4, run: 16, n: 3, mag: 2000, res: 0, rel: 0, v: 16, life: 22, art: 'l2w12', pw: [2500, 1500, 1000], pt: 0, bd: [8, 16], kr: 2.5, sp: ['p', 2.125], shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
+  'GG-9044': { k: 'gun', kg: 650, se: '89', seGap: 5, z: 128, grpA: 24, hold: 1, cd: 4, run: 16, n: 3, mag: 2500, res: 0, rel: 0, v: 16, life: 26, art: 'l2w13', pw: [3000, 1800, 1200], pt: 0, bd: [10, 20], kr: 3, shell: 1, gun: '13', lit: 'l2m13', fx: ['l2hs', 'l2hm'] },
+  'GG-9144F': { k: 'gun', kg: 675, se: '89', seGap: 5, z: 128, grpA: 28, hold: 1, cd: 4, run: 16, n: 3, mag: 1000, res: 0, rel: 0, v: 16, life: 26, art: 'l2w13', pw: [3000, 2008, 1500], pt: 0, bd: [10, 20], kr: 3, shell: 1, gun: '13', lit: 'l2m13', fx: ['l2hs', 'l2hm'] },
+  'GG-XR1': { k: 'gun', kg: 700, se: '89', seGap: 5, z: 144, grpA: 31, hold: 1, cd: 3, run: 16, n: 3, mag: 3000, res: 0, rel: 0, v: 16, life: 24, art: 'l2w14', pw: [4000, 2200, 1800], pt: 0, bd: [8, 16], kr: 4, shell: 1, gun: '14', lit: 'l2m14', litGap: 4, fx: ['l2hb', 'l2hc'] },
+  'SG-V20': { k: 'gun', kg: 100, se: '8f', z: 208, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 12, rel: 77, v: 16, life: 16, art: 'l2w06', pw: [3000, 1000, 500], pt: 0, bd: [10, 15], kr: 3, sp: ['p', 5.625], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'SG-V21': { k: 'gun', kg: 120, se: '8f', z: 192, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 47, v: 16, life: 18, art: 'l2w06', pw: [3000, 1000, 500], pt: 0, bd: [10, 15], kr: 3, sp: ['p', 5.625], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'SG-V30': { k: 'gun', kg: 150, se: '8f', z: 208, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 62, v: 16, life: 16, art: 'l2w06', pw: [3500, 1500, 800], pt: 0, bd: [8, 16], kr: 3.5, sp: ['p', 2.75], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'SG-V35': { k: 'gun', kg: 175, se: '8f', z: 208, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 62, v: 16, life: 16, art: 'l2w06', pw: [4000, 2000, 1000], pt: 0, bd: [10, 14], kr: 4, sp: ['p', 5.625], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'SG-V4L': { k: 'gun', kg: 200, se: '8f', z: 160, grpA: 16, hold: 0, cd: 16, n: 16, mag: 8, res: 12, rel: 47, v: 16, life: 26, art: 'l2w06', pw: [4500, 2200, 1200], pt: 0, bd: [10, 15], kr: 4.5, sp: ['p', 2.75], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'SG-V57': { k: 'gun', kg: 250, se: '8f', z: 256, grpA: 8, hold: 0, cd: 16, n: 16, mag: 15, res: 10, rel: 77, v: 16, life: 13, art: 'l2w06', pw: [5000, 2500, 1500], pt: 0, bd: [10, 14], kr: 5, sp: ['p', 5.625], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'SG-V6S': { k: 'gun', kg: 300, se: '8f', z: 320, grpA: 20, hold: 0, cd: 16, n: 16, mag: 12, res: 12, rel: 62, v: 16, life: 10, art: 'l2w06', pw: [10000, 5000, 2000], pt: 0, bd: [8, 16], kr: 10, sp: ['p', 6.25], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'ASR-15': { k: 'gun', kg: 100, se: '8e', z: 128, grpA: 8, hold: 0, cd: 31, n: 1, mag: 24, res: 2, rel: 152, v: 64, life: 7, art: 'l2w09', pw: [4000, 3000, 1500], pt: 0, bd: [4, 6], kr: 4, shell: 1, gun: '09', lit: 'l2m09', fx: ['l2hs', 'l2ha'] },
+  'ASR-16': { k: 'gun', kg: 120, se: '8e', z: 144, grpA: 8, hold: 0, cd: 31, n: 1, mag: 24, res: 2, rel: 92, v: 64, life: 6, art: 'l2w09', pw: [4000, 3500, 2000], pt: 0, bd: [4, 5], kr: 4, shell: 1, gun: '09', lit: 'l2m09', fx: ['l2hs', 'l2ha'] },
+  'ASR-16B': { k: 'gun', kg: 125, se: '8e', z: 144, grpA: 8, hold: 0, cd: 31, n: 1, mag: 28, res: 2, rel: 122, v: 64, life: 6, art: 'l2w09', pw: [5000, 4000, 2500], pt: 0, bd: [4, 5], kr: 5, shell: 1, gun: '09', lit: 'l2m09', fx: ['l2hs', 'l2ha'] },
+  'ASR-17': { k: 'gun', kg: 150, se: '8e', z: 192, grpA: 16, hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, art: 'l2w10', pw: [6000, 4500, 3000], pt: 0, bd: [3, 4], kr: 6, shell: 1, gun: '10', lit: 'l2m10', fx: ['l2hs', 'l2hm'] },
+  'ASR-18': { k: 'gun', kg: 175, se: '8e', z: 192, grpA: 16, hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, art: 'l2w10', pw: [8000, 6000, 4000], pt: 0, bd: [3, 4], kr: 8, shell: 1, gun: '10', lit: 'l2m10', fx: ['l2hs', 'l2hm'] },
+  'ASR-19C': { k: 'gun', kg: 200, se: '8e', z: 128, grpA: 24, hold: 0, cd: 31, n: 1, mag: 16, res: 4, rel: 212, v: 64, life: 8, art: 'l2w11', pw: [10000, 8000, 5000], pt: 0, bd: [5, 7], kr: 10, shell: 1, gun: '11', lit: 'l2m11', fx: ['l2hb', 'l2hc'] },
+  'MSL.45-A': { k: 'ms', kg: 250, sub: 1, se: '8a', seH: '', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, bank: 'g', life: 255, art: 'l2w18', pw: [5000, -1791, 500], pt: 2, bl: 's', kr: 5 },
+  'MSL.47-A': { k: 'ms', kg: 700, sub: 1, se: '8a', seH: '', hold: 0, cd: 30, n: 2, mag: 48, res: 0, rel: 0, ang: [-256, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, bank: 'g', life: 255, art: 'l2w18', pw: [6000, -1791, 700], pt: 2, bl: 's', kr: 6 },
+  'MSL.48-VP': { k: 'ms', kg: 350, sub: 1, se: '8a', seH: '', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.125, acc: 0.0625, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w19', pw: [8000, -2815, 1000], pt: 2, bl: 's', kr: 8 },
+  'MSL.55-XP': { k: 'ms', kg: 500, sub: 1, se: '8a', seH: '', hold: 0, cd: 60, n: 2, mag: 20, res: 0, rel: 0, ang: [-256, 16], v: 0.25, acc: 0.125, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w19', pw: [10000, -2815, 1200], pt: 2, bl: 's', kr: 10 },
+  'MSL.89-C': { k: 'ms', kg: 1000, sub: 1, se: '8a', seH: '', hold: 0, cd: 60, n: 1, mag: 20, res: 0, rel: 0, ang: [-64, 16], v: 0.1875, acc: 0.09375, accAt: 9, homeAt: 21, turn: 12, bank: 'g', life: 255, art: 'l2w1A', pw: [15000, -2303, 1500], pt: 2, bl: 'b', kr: 15 },
+  'MSL.89-C2': { k: 'ms', kg: 1200, sub: 1, se: '8a', seH: '', hold: 0, cd: 60, n: 1, mag: 24, res: 0, rel: 0, ang: [-64, 16], v: 0.25, acc: 0.125, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w1A', pw: [20000, -2815, 2000], pt: 2, bl: 'b', kr: 20 },
+  'PR-AT2': { k: 'gun', kg: 200, se: '8d', z: 144, grpA: 16, hold: 0, cd: 16, n: 1, mag: 24, pow: 2, res: 4, rel: 62, v: 24, life: 16, art: 'l2w0D', pw: [5000, 3000, 500], pt: 1, bd: [10, 13], kr: 5, gun: '0d', lit: 'l2m0D', fx: ['l2hz', 'l2hz'] },
+  'PR-FS1': { k: 'gun', kg: 250, se: '8d', z: 144, grpA: 16, hold: 0, cd: 16, n: 1, mag: 24, pow: 4, res: 6, rel: 62, v: 24, life: 16, art: 'l2w0D', pw: [8000, 4000, 1000], pt: 1, bd: [10, 13], kr: 8, gun: '0d', lit: 'l2m0D', fx: ['l2hz', 'l2hz'] },
+  'PR-5T': { k: 'gun', kg: 350, se: '8d', z: 128, grpA: 20, hold: 0, cd: 16, n: 1, mag: 24, pow: 6, res: 6, rel: 77, v: 24, life: 18, art: 'l2w0E', pw: [10000, 5000, 2000], pt: 1, bd: [12, 15], kr: 10, gun: '0e', lit: 'l2m0E', fx: ['l2hz', 'l2hz'] },
+  'PR-EX70': { k: 'gun', kg: 500, se: '8d', z: 128, grpA: 24, hold: 0, cd: 16, n: 1, mag: 24, pow: 8, res: 6, rel: 77, v: 24, life: 18, art: 'l2w0F', pw: [12000, 6000, 3000], pt: 1, bd: [12, 15], kr: 12, gun: '0f', lit: 'l2m0F', fx: ['l2hz', 'l2hz'] },
+  'L-10000': { k: 'la', kg: 300, se: '74', z: 192, grpA: 24, chg: 22, mag: 7680, use: 32, fill: 16, pow: 0.17969, art: 'l2la10', pw: [10000, 10000, 10000], pt: 1, gun: '16' },
+  'L-20000': { k: 'la', kg: 350, se: '74', z: 160, grpA: 8, chg: 27, mag: 4800, use: 16, fill: 16, pow: 0.35938, art: 'l2la20', pw: [12000, 12000, 12000], pt: 1, gun: '1e' },
+  'L-90000': { k: 'la', kg: 500, se: '74', z: 128, grpA: 16, chg: 27, mag: 1920, use: 16, fill: 16, pow: 0.35938, art: 'l2la90', pw: [28000, 28000, 28000], pt: 1, gun: '17' },
+  'L-90000X': { k: 'la', kg: 750, se: '74', z: 128, grpA: 24, chg: 27, mag: 2880, use: 6, fill: 16, pow: 0.95312, art: 'l2la90', pw: [32000, 32000, 32000], pt: 1, gun: '17' },
+  'NPM-310': { k: 'gun', kg: 100, se: '8c', seGap: 12, seH: '', z: 192, grpA: 16, hold: 1, cd: 3, run: 16, n: 1, mag: 800, res: 0, rel: 0, v: 10, life: 25, art: 'l2w15', pw: [100, 1500, 500], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1, gun: '15', litGap: 4 },
+  'NPM-320': { k: 'gun', kg: 150, se: '8c', seGap: 12, seH: '', z: 192, grpA: 20, hold: 1, cd: 3, run: 16, n: 1, mag: 1000, res: 0, rel: 0, v: 10, life: 25, art: 'l2w15', pw: [100, 1500, 1250], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1, gun: '15', litGap: 4 },
+  'NPM-380': { k: 'gun', kg: 200, se: '8c', seGap: 12, seH: '', z: 192, grpA: 24, hold: 1, cd: 3, run: 16, n: 1, mag: 1200, res: 0, rel: 0, v: 10, life: 25, art: 'l2w15', pw: [100, 2500, 1250], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1, gun: '15', litGap: 4 },
+  'NPM-400': { k: 'gun', kg: 300, se: '8c', seGap: 12, seH: '', z: 192, grpA: 28, hold: 1, cd: 3, run: 16, n: 1, mag: 1600, res: 0, rel: 0, v: 10, life: 25, art: 'l2w15', pw: [100, 4000, 2000], pt: 2, stay: 1, wide: [[6, 10], [12, 12], [999, 16]], bd: [10, 20], kr: 0.1, gun: '15', litGap: 4 },
+  'MSL.100-S': { k: 'ms', kg: 2000, sub: 1, se: '8a', seH: '', hold: 0, cd: 0, n: 8, mag: 3000, res: 0, rel: 0, ang: [-256, 12], v: 2, acc: 0.03125, accAt: 17, homeAt: 41, turn: 64, turnP: 0.25, life: 255, art: 'l2w18', pw: [500, -4336, 100], pt: 2, bl: 's', kr: 0.5 },
+  'RL-V4': { k: 'ms', kg: 1500, sub: 1, se: '8a', seH: '', grpA: 31, hold: 0, cd: 60, n: 4, mag: 200, res: 0, rel: 0, ang: [0, 0], gap: 8, v: 0, acc: 1, accAt: 17, vmax: 31, bank: 'g', life: 255, art: 'l2w18', pw: [5000, -4352, 500], pt: 2, bl: 's', kr: 5 },
+  'GL-3B': { k: 'gun', kg: 1500, se: '8b', seH: '', z: 192, grpA: 31, hold: 1, cd: 9, run: 30, n: 1, mag: 300, res: 0, rel: 0, v: 16, bank: 'g', life: 60, art: 'l2w03', pw: [5000, 4344, 1536], pt: 2, bl: 'b', bd: [21, 64], kr: 5, gun: '03', lit: 'l2m03' },
+  'SCREEN_2': { k: 'sc', kg: 200, se: '82', mag: 500, use: 1, fill: 4, pow: 1, arm: 100, rest: 40, res: 0, rel: 0 },
+  'G-VIPER': { k: 'gun', kg: 400, se: '8c', seGap: 12, seH: '', z: 288, grpA: 31, hold: 1, cd: 3, run: 16, n: 1, mag: 1000, res: 0, rel: 0, v: 4, life: 30, art: 'l2w22', pw: [100, 3000, 1500], pt: 2, stay: 1, bd: [10, 20], kr: 0.1, litGap: 4 },
+  'A101-EZ': { k: 'gun', kg: 400, se: '8b', seH: '', z: 192, grpA: 16, hold: 0, cd: 31, n: 1, mag: 20, res: 0, rel: 0, v: 24, bank: 'g', life: 10, art: 'l2w03', pw: [5000, 5000, 300], pt: 2, bl: 's', bd: [2, 29], kr: 5, gun: '1c', lit: 'l2m03' },
+  'A112-EZ': { k: 'gun', kg: 450, se: '8b', seH: '', z: 192, grpA: 20, hold: 0, cd: 31, n: 1, mag: 24, res: 0, rel: 0, v: 24, bank: 'g', life: 10, art: 'l2w03', pw: [6000, 6000, 300], pt: 2, bl: 's', bd: [2, 29], kr: 6, gun: '1c', lit: 'l2m03' },
+  'C108-EZ': { k: 'gun', kg: 500, se: '8b', seH: '', z: 192, grpA: 24, hold: 0, cd: 31, n: 1, mag: 24, res: 0, rel: 0, v: 24, bank: 'g', life: 10, art: 'l2w03', pw: [8000, 8000, 500], pt: 2, bl: 's', bd: [2, 29], kr: 8, gun: '1c', lit: 'l2m03' },
+  'C208-EZ': { k: 'gun', kg: 600, se: '8b', seH: '', z: 160, grpA: 28, hold: 0, cd: 31, n: 1, mag: 32, res: 0, rel: 0, v: 24, bank: 'g', life: 10, art: 'l2w03', pw: [10000, 10000, 500], pt: 2, bl: 's', bd: [2, 29], kr: 10, gun: '1c', lit: 'l2m03' },
+  'D440-EZ': { k: 'gun', kg: 800, se: '8b', seH: '', z: 160, grpA: 31, hold: 0, cd: 31, n: 1, mag: 28, res: 0, rel: 0, v: 24, bank: 'g', life: 10, art: 'l2w03', pw: [15000, 15000, 1000], pt: 2, bl: 'b', bd: [2, 29], kr: 15, gun: '1d', lit: 'l2m03' },
+  'PUNCH_2': { k: 'pu', kg: 5, se: 'a4', seAt: 4, seH: '92', cd: 36, mag: 2, fill: 0.02273, pow: 0.22727, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
+  'PUNCH_3': { k: 'pu', kg: 5, se: 'a4', seAt: 4, seH: '92', cd: 36, mag: 3, fill: 0.02273, pow: 0.22727, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
+  'PUNCH_4': { k: 'pu', kg: 5, se: 'a4', seAt: 4, seH: '92', cd: 36, mag: 4, fill: 0.02273, pow: 0.22727, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
 // L2WPN の行ここまで
 };
 // レイノス2 の武器を 1 回撃つ（弾 q.n 個）。運動エネルギー E ＝ kr × バルカン 1 発（試作 182）。反動 ＝ 2E／v を、同じ相手に 1 回だけ当たる組（grp）は 1 回ぶん、そうでなければ弾の数ぶん。弾はそれを等しく分けた運動量 p を持つ（案 A・B）
@@ -1256,7 +1268,7 @@ function l2Case(w, m, fr) { const C = L2CASE, c = Math.cos(m.aim), s_ = Math.sin
 //  plate：板の四角 [後ろ, 下, 前, 上]（足もとの中心から px。体に付く点 onBody）。原作の盾の点（足もとの 32 px 上）から前へ 10〜26・下へ 0〜16 px と、前へ 0〜10・上下 4 px の 2 つ。脚・頭・背中は守らない
 //  kind：盾の [装甲の表の行, 耐久]。傷は体と同じ式（armDmg）で、防ぐのが得意な弾の種類が盾ごとに違う。尽きると下りて、もう構えられない（自然には戻らない）。持つのは SHIELD（任務 1 の装備）。ほかの 2 つは装備の枠で選ぶ（game.js の L2GEAR）
 //  se：壊れた時の音（原作は 91。大爆発 08 と同じ音で、優先の順だけ違う。プ＋実：romtools/scratch/verify/l2shieldbreak.py。試作 459）
-const L2SHIELD = { se: '08', plate: [[10, 16, 26, 32], [0, 28, 10, 36]], kind: { SHIELD: [19, 5000], SHIELD_2: [20, 5000], SHIELD_3: [21, 5000] } };
+const L2SHIELD = { se: '08', plate: [[10, 16, 26, 32], [0, 28, 10, 36]], kind: { SHIELD: [19, 5000, 200], SHIELD_2: [20, 5000, 200], SHIELD_3: [21, 5000, 200], '': [19, 0, 0] } };
 // レイノス2 の装甲（検証 625.2。プ＋実。試作 651）：kg 1 段の重さ、fits 付けられる機体（番号 0〜7）、p 弾の種類 A・B・C ごとの守り（段 0〜25）。行は tools/make_l2plates.py が作る（手で書きかえない）
 const L2PLATES = {
   'LTM ASSAULT ARMOR': { kg: 103, fits: '11101110', p: [[0, 8, 20, 28, 33, 37, 41, 44, 47, 50, 53, 55, 57, 59, 61, 63, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74], [0, 3, 7, 10, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], [0, 20, 24, 27, 30, 32, 34, 36, 38, 39, 41, 43, 44, 45, 46, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58]] },
@@ -1292,26 +1304,35 @@ const L2DEVS = {
   'ADVANCED AIM UNIT 2': { kg: 150, aim: 2 },
   'ES-SYSTEM 1': { kg: 500, es: 1 },
   'ES-SYSTEM 2': { kg: 800, es: 2 },
+  'EXTRA WEAPON BAY 1': { kg: 500, bay: 1 },
+  'EXTRA WEAPON BAY 2': { kg: 500, bay: 1 },
   'G-UNIT': { kg: 1000, hp: 300, es: 2 },
   'α-SYSTEM': { kg: 1000, cool: 2, dash: 3, load: 3, aim: 2, jump: 1 },
 };
 const L2DEVK = { bay: 4, jump: [0, 10], aim: [0, 4, 6], cool: [100, 80, 60], dash: [0, 5, 10, 20], load: [4, 3, 2, 1], base: 120, top: 999, lvTop: 25 };   // 段 → 熱の増え方 %、ダッシュの百分率に足す数（始めの配分の百分率は base）、込め直しの数えの 1/4 の数、aim：武器の照準の速さの組から引く数。top：耐久と力の上の限り
-// 機体 n に［装甲, 段, 装置…］を付けた時の値。守り p は傷の式の行 [1000 − 6p, 400p]（armDmg）になる。付かない装甲なら、付く物の始めの 1 つ。段は機体の範囲に収める
-//  重さ：原作の単位 1 を 1 kg とし、始めの装甲（LTM 20 段）との差と装置の重さを、機体の重さに足す【案】。原作は、積める重さの上限があるだけで、動きは重さで変わらない。ここでは重さがそのまま効くので、上限は置かない
+// 自機の装備の組 g（1 本の並び）：武器 7・装甲・段・装置 4・盾。枠の番号は L2AT。空きは ''。武器の 7 は原作の置き場の数（$0606EA4A）
+const L2AT = { arms: [0, 7], plate: 7, lv: 8, devs: [9, 13], sh: 13 }, L2ARMS0 = ['MG-120', 'MSL.45-A', 'SG-V20'], PLATE0 = ['LTM ASSAULT ARMOR', 20];
+const padTo = (a, n) => [...a, ...Array(n).fill('')].slice(0, n), ownOf = n => L2BODY[n][10] || {};
+// 機体 n の始めの組：機体の武器（後ろ）の前を、任務 1 の始めの 3 つの頭から、盾と合わせて持てる数まで埋める【案】（原作の機体 2〜7 は、機体の武器のほかが空き）。機体の武器だけで一杯なら（GARWIN）、盾は無い
+function l2Start(n = 1) { const h = ownOf(n), own = h.arms || [], free = Math.max(0, L2BODY[n][9] - 1 - own.length); return [...padTo([...L2ARMS0.slice(0, free), ...own], L2AT.arms[1]), ...PLATE0, ...padTo(h.devs || [], L2DEVK.bay), own.length < L2BODY[n][9] ? 'SHIELD' : '']; }
+// 機体 n に組 g を付けた物：付かない装甲なら、付く物の始めの 1 つ。段は機体の範囲に収める。持てる数 room をこえた枠の武器（盾も 1 つに数える。装置 EXTRA WEAPON BAY は 1 つずつ足す）と装置は付かない
+//  外せない装置 own（機体の行の fix）は、装置の枠 K.bay の 1 つを使う。kg：付けた物の重さの合計（原作の単位 1 を 1 kg とする【案】）
+function l2Set(n, g) { const Q = L2BODY[n], K = L2DEVK, own = ownOf(n).fix || [], add = g.slice(...L2AT.devs).slice(0, K.bay - own.length).filter(Boolean), D = [...own, ...add].map(q => L2DEVS[q]), sum = k => D.reduce((a, q) => a + (q[k] || 0), 0);
+  const ok = q => L2PLATES[q].fits[n] === '1', nm = g[L2AT.plate], plate = ok(nm) ? nm : Object.keys(L2PLATES).find(ok), lv = clamp(g[L2AT.lv], Q[8][0], Math.min(K.lvTop, Q[8][1] + sum('lv'))), sh = g[L2AT.sh], room = Math.min(L2AT.arms[1], Q[9] + sum('bay')) - (sh ? 1 : 0), arms = g.slice(0, room).filter(Boolean);
+  return { own, add, D, sum, nm: plate, lv, sh, room, arms, kg: L2PLATES[plate].kg * lv + sum('kg') + L2SHIELD.kind[sh][2] + arms.reduce((a, q) => a + L2WPN[q].kg, 0) }; }
+// 機体 n に組 g を付けた時の値。守り p は傷の式の行 [1000 − 6p, 400p]（armDmg）になる
+//  重さ：機体の重さは始めの組を付けた重さとみて、そこからの差をそのまま足す【案】。原作は、積める重さの上限があるだけで、動きは重さで変わらない。ここでは重さがそのまま効くので、上限は置かない
 //  tune：機体の値の組に掛ける数（tuneTo）。跳ぶ速さを上げる装置は、脚の力を速さの 2 乗で上げる（跳ぶ勢い legE は、脚の力にほぼ比例する）
-//  外せない装置 own（機体の行の fix）は、装置の枠 K.bay の 1 つを使う。いつも付いているので、重さは機体の重さに入っているとみて足さない【案】
-const PLATE0 = ['LTM ASSAULT ARMOR', 20];
-function l2Fit(n = 1, [nm, lv, ...dev] = PLATE0) { const Q = L2BODY[n], K = L2DEVK, own = Q[9] && Q[9].fix || [], add = dev.filter(Boolean).slice(0, K.bay - own.length), D = [...own, ...add].map(q => L2DEVS[q]), sum = k => D.reduce((a, q) => a + (q[k] || 0), 0), most = k => Math.max(0, ...D.map(q => q[k] || 0));
-  const on = ([a, l], up) => { const ok = q => L2PLATES[q].fits[n] === '1'; return [ok(a) ? a : Object.keys(L2PLATES).find(ok), clamp(l, Q[8][0], Math.min(K.lvTop, Q[8][1] + up))]; }, kg = ([a, l]) => L2PLATES[a].kg * l, q = on([nm, lv], sum('lv')), p = L2PLATES[q[0]].p.map(r => r[q[1]]), more = k => Math.min(K.top, k);
+function l2Fit(n = 1, g = l2Start(n)) { const Q = L2BODY[n], K = L2DEVK, { D, sum, kg, ...set } = l2Set(n, g), most = k => Math.max(0, ...D.map(q => q[k] || 0)), p = L2PLATES[set.nm].p.map(r => r[set.lv]), more = k => Math.min(K.top, k);
   const dash = 1 + K.dash[most('dash')] / K.base, leg = (1 + K.jump[most('jump')] / K.base) ** 2;
-  return { hp: more(Q[2] + sum('hp')) / Q[2], heal: 1, nm: q[0], lv: q[1], p, arm: p.map(v => [1000 - 6 * v, 400 * v]), load: 1 + (kg(q) - kg(on(PLATE0, 0)) + add.reduce((a, q) => a + L2DEVS[q].kg, 0)) / B.M, pow: more(Q[7] + sum('pow')) * 2 ** most('es'), aim: K.aim[most('aim')], quick: K.load[most('load')], own, add, tune: { vDash: dash, aDrive: dash, fJump: leg, fLeg1: leg, fLeg2: leg, fuelT: 100 / K.cool[most('cool')] } }; }
+  return { ...set, hp: more(Q[2] + sum('hp')) / Q[2], heal: 1, p, arm: p.map(v => [1000 - 6 * v, 400 * v]), load: 1 + (kg - l2Set(n, l2Start(n)).kg) / B.M, pow: more(Q[7] + sum('pow')) * 2 ** most('es'), aim: K.aim[most('aim')], quick: K.load[most('load')], tune: { vDash: dash, aDrive: dash, fJump: leg, fLeg1: leg, fLeg2: leg, fuelT: 100 / K.cool[most('cool')] } }; }
 // 武器 q の込め直しの時間（f）：撃つ間 cd ＋ 数え ＋ 1。装置 HI SPEED RELOADER は、数えを 4 で割って quick 倍にする
 const l2Rel = (a, q) => a.fit.quick < 4 && q.rel ? q.cd + 1 + (q.rel - q.cd - 1 >> 2) * a.fit.quick : q.rel;
 //  手に持つ武器と持たない武器（行の欄 sub。検証 625.1。実）：手に持つ武器どうしは持ちかえ（cur・use）、撃つ入力 fire で撃つ。持たない武器（誘導弾・S-COBRA）は、手の武器を撃ちながらでも盾を構えていても、
 //   入力 subs（押している枠の番号の並び）で撃つ。手に持つ武器が 1 つも無ければ、始めの枠を選んだままにする（fire で撃つ）
 //   原作は、ほかの枠の武器を持ちかえるのも同じボタン（枠ごとに 1 つ）。2 つを同じ f に押すと両方出ない決まりは、読み取りの都合と見て入れない【案】
 const subSlots = a => a && a.kit === 'l2' ? a.slots.map((_, i) => i).filter(i => i !== a.use && L2WPN[a.slots[i]].sub) : [];
-function l2Arms(slots, sh = 'SHIELD', fit = l2Fit()) { slots = slots || ['MG-120', 'MSL.45-A', 'SG-V20']; const ws = {}, i0 = Math.max(0, slots.findIndex(nm => !L2WPN[nm].sub)); for (const nm of slots) ws[nm] = Object.assign({ cd: 0, mag: L2WPN[nm].mag, res: L2WPN[nm].res, rel: 0 }, L2WPN[nm].fill ? { t: 0, on: false, hit: new Map() } : {}); return { kit: 'l2', slots, sh: { nm: sh, ar: L2SHIELD.kind[sh][0], hp: L2SHIELD.kind[sh][1] }, cur: i0, use: i0, ws, pf: [], fit, pow: fit.pow }; }   // 間・弾倉・込め直しは武器ごと（ws）
+function l2Arms(slots = L2ARMS0, sh = 'SHIELD', fit = l2Fit()) { const ws = {}, i0 = Math.max(0, slots.findIndex(nm => !L2WPN[nm].sub)); for (const nm of slots) ws[nm] = Object.assign({ cd: 0, mag: L2WPN[nm].mag, res: L2WPN[nm].res, rel: 0 }, L2WPN[nm].fill ? { t: 0, on: false, hit: new Map() } : {}); return { kit: 'l2', slots, sh: { nm: sh, ar: L2SHIELD.kind[sh][0], hp: L2SHIELD.kind[sh][1] }, cur: i0, use: i0, ws, pf: [], fit, pow: fit.pow }; }   // 間・弾倉・込め直しは武器ごと（ws）
 // held：持ち越す分（今の武器・レベル・残り P）。無ければゲームの始め
 function valkenArms(held) { const h = held || { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }; return { kit: 'v', cur: h.cur, use: h.cur, lv: h.lv.slice(), p: h.p.slice(), mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laN: 0, laR: 0, laOut: false, laOn: false, laIn: new WeakMap(), ms: VWPN.msN, msK: 0, pu: Infinity, np: VWPN.npE, npN: 0, c: null, pf: false }; }
 function armsNext(a, dir) { for (let i = 1; i <= 5; i++) { const k = (a.cur + i * (dir || 1) + 10) % 5; if (a.lv[k]) { a.cur = k; return k; } } return a.cur; }
@@ -1337,6 +1358,8 @@ const ammoHud = (q, s) => ' 弾 ' + Math.max(0, Math.ceil(s.mag)) + '/' + q.mag 
 const gunDir = (m, flat) => flat ? (m.facing > 0 ? 0 : Math.PI) : m.aim;   // 弾を出す向き：水平にだけ撃つ武器は前、ほかは照準
 const SWAP = { keep: {}, wait: { done: w => !w.shots.some(inSlot(true)) }, gone: { done: w => { w.shots = w.shots.filter(q => !inSlot(true)(q)); return true; } }, hold: { may: (K, a) => !K.lit(a) } };
 function nextArm(m) { const K = kitOf(m), a = m.wv, q = a && SWAP[K.off(a)]; return q && q.may && !q.may(K, a) ? false : K.next(a); }   // 次の武器を選ぶ（画面のボタン）。返す値は一式の next と同じ
+// 持ちかえのボタンで順に届く武器の並び [選んでいる印 cur, 名前]（一時停止の間に選ぶ列。検証 637）
+function armList(m) { const K = kitOf(m), out = []; if (!m.wv) return out; const a = Object.assign({}, m.wv); K.first(a); do out.push([a.cur, K.name(a)]); while (!K.next(a)); return out; }
 function armReady(w, m) { const a = m.wv; if (!a || a.use === a.cur) return true; const q = SWAP[kitOf(m).off(a)]; if (q.done && !q.done(w)) return false; a.use = a.cur; if (kitOf(m).take) kitOf(m).take(a); return true; }   // 一式の欄 take：替わった拍に、新しい武器の数えを始めの値にする
 // 欄 lead の武器：押した f（go）から lead f 目に true（弾や拳が出る拍）。欄が無ければその場
 // 照準の速さの組 0〜31 → 自動の照準の速さ（1024 分の 1 周／f。BANK00.BIN の $06025563 から 5 バイトおき。検証 310.2・632.2。プ）
@@ -1536,6 +1559,7 @@ const spent = m => m.hpMax > 0 && m.hp <= 0;
 function step(w, inp, dt) {
   const m = w.m, P = m.P, off = spent(m), aMag = w.aMag || 0, magOn = G === 0 && aMag > 0 && !slips(w) && !off; let gM = G, magN = false;
   inp = Object.assign({}, PAD0, off ? {} : inp); if (off) { m.getup = 0; m.thr = []; }
+  if (!inp.mx) inp.dash = false;   // ダッシュは、向きを押している間だけ（検証 620.1。プ＋実）
   if (m.pack) { m.packF = m.packA || [0, 0]; m.packA = null; }
   if (magOn) {
     if (planted(m)) gM = aMag;
@@ -1649,7 +1673,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       a = (inp.dash || keep ? 3 : 8) * (vdes - m.vx);
       const drive = Math.min(P.aDrive, P.pw / Math.max(1, Math.abs(m.vx)));
       let lim = (a * m.vx > 0 || Math.abs(m.vx) < 0.5) ? drive : P.aBrake;
-      const roll = 1.2, coast = (inp.dash && inp.mx === 0) || keep; if (coast) lim = roll; // 惰行（転がりの抵抗だけ）
+      const roll = 1.2, coast = keep; if (coast) lim = roll; // 惰行（転がりの抵抗だけ）
       if (keep) lim = Math.min(P.aBrake, roll + Math.max(0, -gM * sB * dir));   // 歩きへ移るまでの惰行は、下り坂でも平らな所と同じだけ遅くなる：坂が押す分はブレーキで受ける（受けないと、歩きの速さまで落ちずに転がり続ける。設計の見直し 159）
       // 面に沿う力 q（1 kg あたり）で出る横の加速 ＝ cosβ（q − g sinβ）。狙う加速は、駆動・制動・惰行の強さ lim と、滑り出す手前の、弱い方まで
       const q1 = Math.min(lim, P.mu[0] * gM * cB); a = clamp(a, cB * (-q1 - gM * sB), cB * (q1 - gM * sB));
@@ -1662,6 +1686,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       m.vcmd = clamp(m.vcmd, m.vx - P.vWin, m.vx + P.vWin);
       vdes = m.vcmd;
       a = clamp(P.kv * (vdes - m.vx), -P.aWalk, P.aWalk);
+      // 跳ぶ蹴り：蹴り終わりに進みたい速さになるよう、横へも蹴る。上へ蹴る力は減らさない（跳ぶ高さは同じ）。床を強く押している間なので、摩擦の限りも歩く時の fJump 倍ある（設計の見直し 164）
+      if (m.jump && !m.jPrep) { const q = P.mu[0] * P.fJump * G0; a = clamp((goal - m.vx) / kickT(P, gM, m.vy, Math.sqrt(Math.max(0, m.jE - 2 * gM * (hip[1] - yS - P.hStand)))), -q, q); }
     }
     // 脚の伸縮（ばね・減衰）→ 欲しい垂直力。脚の出力で頭打ち
     let hT = inp.crouch ? P.hStand - (P.hStand - P.hCrouch) * inp.crouch : rolling ? P.hRoll : P.hStand - (P.hStand - P.hMove) * clamp(Math.abs(m.vcmd) / (0.5 * P.vWalk), 0, 1); // 動くときは腰を落とす
@@ -1682,9 +1708,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // ジャンプの溜め：キーを押したら、まず腰を jPrep だけ落とし（脚の力を抜いて沈む）、沈みきって（jLow）両足が着いてから蹴る。足を運んでいる途中なら、沈んだ高さを保って待つ（溜めの間も歩は続ける。下の足の運び）
     //  深さ：短く押せば jPrep、押している間は jDeep（しゃがんだ姿勢の深さ）まで沈み続ける。離した所で蹴る（jD：押している間に、jPrep より深く沈んだ分。離したあとの行き過ぎは数えない）。もう腰が低くて jDeep まで沈めない時（車輪で滑る間）は、沈める分をいっぱいに沈めれば jDeep と同じに数える。蹴る力はどちらも同じ fJump で、深いほど長く蹴るので高く跳ぶ（設計の見直し 65）
     //  高さを選ぶ跳び（入力の欄 rise：立った高さから重心が上がる m。無ければいつもの高さ）：蹴る力は同じで、その高さの勢いに達したら蹴り終える（レイノス2 の歩く敵は初速が 4 通り。検証 431.1。試作 471）
-    //  天井が低い所では、跳ぶ勢いを頭が天井に届く分までにする（headRoom。設計の見直し 97）。届く高さは同じ
+    //  天井が低い所では、跳ぶ勢いを、頭が天井の roofGap 手前に届く分までにする（headRoom。設計の見直し 97・164：横へ進みながらかすると、頭が天井に引かれて体が回る）
     if (m.jump && m.jPrep) { const low = d => Math.max(P.hMin + P.jMargin, hT - d), tap = low(P.jPrep), deep = low(P.jDeep); hT = inp.jump ? deep : tap; if (inp.jump) m.jD = clamp((tap - hipH) / Math.max(tap - deep, 1e-6), 0, 1) * (P.jDeep - P.jPrep); m.jLow = hipH <= hT;
-      if ((m.jLow && m.feet.every(f => f.st !== 'SW')) || m.jumpT > sinkT + P.jWait) { m.jE = (m.jR[0] + (m.jR[1] - m.jR[0]) * m.jD / Math.max(P.jDeep - P.jPrep, 1e-6)) * legE(P, P.jPrep + m.jD); if (gM > 0) m.jE = Math.min(m.jE, 2 * gM * Math.max(0, hipH + headRoom(m, fr) - P.hStand)); if (m.rise != null) m.jE = Math.min(m.jE, 2 * gM * m.rise);   /* 操縦が高さを選んだ跳び */ m.jPrep = false; m.jumpT = 0; m.ev.push('kick'); } }
+      if ((m.jLow && m.feet.every(f => f.st !== 'SW')) || m.jumpT > sinkT + P.jWait) { m.jE = (m.jR[0] + (m.jR[1] - m.jR[0]) * m.jD / Math.max(P.jDeep - P.jPrep, 1e-6)) * legE(P, P.jPrep + m.jD); if (gM > 0) m.jE = Math.min(m.jE, 2 * gM * Math.max(0, hipH + headRoom(m, fr) - P.roofGap - P.hStand)); if (m.rise != null) m.jE = Math.min(m.jE, 2 * gM * m.rise);   /* 操縦が高さを選んだ跳び */ m.jPrep = false; m.jumpT = 0; m.ev.push('kick'); } }
     let hr = m.hRef === undefined ? hT : m.hRef;
     hr = Math.min(hr + Math.min(P.hRiseV[0], P.hRiseK * (hT - hr) + P.hRiseV[1]) * dt, hT);
     if (vyF < 0) hr = Math.min(hr, hipH + P.hDrop); m.hRef = hr;
@@ -1701,6 +1727,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     let thDes = rolling ? clamp(-Math.atan(aL / gL) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
       : clamp(-P.leanK * aL * gM / gL, -P.leanMax, P.leanMax);
     if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.lf * clamp(m.lf * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
+    if (m.jump && !rolling) thDes = canBoost(m, inp) ? boostTh(m, inp.mx) : 0;   // 跳ぶ溜めと蹴りの間に、離れたあとの姿勢を作っておく（噴くなら噴く姿勢、噴かないならまっすぐ。設計の見直し 164）
     m.acmd = aL;
     const tqDes = P.I * (P.kp * wrap(thDes - m.th) - P.kd * m.om);
     // 支持範囲（接地している足のかかと〜つま先。足の裏は床に沿うので cos で縮む）。歩きで足首の範囲の端に来て足が傾いた脚（legPose）は、床に残っているつま先（かかと）の 1 点だけで支える（設計の見直し 58）。車輪の脚も同じ（設計の見直し 61）
@@ -1761,10 +1788,10 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
         m.thr.push([q[0], q[1], Fx, Fy]); m.zgImp = (m.zgImp || 0) + Math.hypot(Fx, Fy) * dt;
       }
       m.boost = false;
-    } else if (inp.jump && m.fuel > 0 && !m.hot) {
+    } else if (canBoost(m, inp)) {
       // ブースト：ノズル位置に推力。重心からずれているのでトルクが出る。首振りで釣り合わせる
       const thr = inp.throttle == null ? 1 : inp.throttle, T = P.M * G0 * P.thrust * thr;   // thr：主噴射のしぼり（0〜1）。省けば 1（自機はいつも 1。K の決定 2026-12-20、設計の見直し 52）
-      const thDes = -d0 - inp.mx * P.boostLean;
+      const thDes = boostTh(m, inp.mx);
       const tqDes = P.I * (P.airKp * wrap(thDes - m.th) - P.airKd * m.om);
       const dl = clamp(-Math.asin(clamp(tqDes / (T * R), -1, 1)), -P.gimbal, P.gimbal);
       const ang = m.th + d0 + dl, ux = -Math.sin(ang), uy = Math.cos(ang);
@@ -1889,8 +1916,20 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   // 蹴り出し：加速したいときは足を後ろへ引いて置き、止まりたいときは前へ出して置く。
   // 地面を押せるのは足裏の中だけなので、重心より後ろに支えがないと強く蹴れない（前へ出せば強く踏ん張れる）
   //  足を置く所 at（股関節から）：膝の曲がる側へ踏み出す時は歩幅のまま、逆の側へは、着いている間に床を押せる所がいちばん先になる所（上の stepAt。設計の見直し 159）
-  const lead = clamp(m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes), -P.leadMax, P.leadMax), hNow = clamp(hp[1] - (sup.length ? D.ys : gnd(hp[0], hp[1])), P.hCrouch, P.hStand);
-  const slope = slopeOf(groundRect(hp[0] + lead, hp[1], m.ign)), kn = -P.knee * m.lf, at = kn * lead > 0 ? kn * stepAt(P, hNow, slope * m.lf, kn * lead, -kn * m.vx * P.tSwing, Math.max(0, kn * ((sup.length ? D.pReq : m.x) - hp[0]))) : lead;
+  const hNow = clamp(hp[1] - (sup.length ? D.ys : gnd(hp[0], hp[1])), P.hCrouch, P.hStand);
+  const span = (h, s = 0) => { const H = h - P.ankle; return P.rollReach * Math.max(0.1, (Math.sqrt(Math.max(0, P.legMax * P.legMax * (1 + s * s) - H * H)) - s * H) / (1 + s * s)); };   // 腰の高さ h から、足の裏を着けて届く長さ。s：その側へ 1 m 進むと床が下がる m
+  // lead：足を置く所（腰から）。跳ぶ溜めの間は、蹴る力の線が重心を通る所：横へ蹴る強さの分だけ、進む向きの後ろ（設計の見直し 164）
+  //  重心は蹴る間に平均 T·(vx/3 ＋ v/6) 進み、高さは沈んだ所から伸びきるまでの半ば：そこを、力の線（横と縦の比 (v − vx)/T ÷ fJump·G0）が通る。蹴り始めから終わりまでの 5 点で、足が床を押せる範囲の中で
+  const leadJ = () => { const d = inp.jump ? P.jDeep : P.jPrep + m.jD, T = kickT(P, gM, -Math.sqrt(2 * gM * d), legV(P, d)), v = inp.mx * P.vWalk, h0 = Math.max(P.hMin, P.hStand - d);
+    let at = T * (m.vx / 3 + v / 6) - ((h0 + P.hLift) / 2 - P.hip[1]) * clamp((v - m.vx) / T / (P.fJump * G0), -P.mu[0], P.mu[0]);
+    for (const q of [0, 0.25, 0.5, 0.75, 1]) { const go = T * q * (m.vx + (v - m.vx) * q / 2), h = h0 + (P.hLift - h0) * q * q; at = clamp(at, go - footFar(P, h, -m.lf), go + footFar(P, h, m.lf)); }
+    return at; };
+  const squat = m.jump && m.jPrep && !rolling, lead = clamp(squat ? leadJ() : m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes), -P.leadMax, P.leadMax);
+  const slope = slopeOf(groundRect(hp[0] + lead, hp[1], m.ign)), kn = -P.knee * m.lf, at = squat ? lead + m.lf * P.standX : kn * lead > 0 ? kn * stepAt(P, hNow, slope * m.lf, kn * lead, -kn * m.vx * P.tSwing, Math.max(0, kn * ((sup.length ? D.pReq : m.x) - hp[0]))) : lead;
+  const dirJ = squat && inp.mx !== 0, stray = dirJ ? P.landTol : P.stepThr;   // stray：足がねらいからこれより離れていたら、置き直す（横へ跳ぶ溜めの間は、ねらいどおりに置く）
+  // spot：足 i が今から rem 秒後にあってほしい所（腰から）。溜めの間は、蹴り始めに at に来る所：それまで（沈みきるか、もう片方の足が着くまで left 秒）体が進む分だけ前
+  const near0 = Math.max(0, sinkT - m.jumpT), left = q => q.st === 'SW' ? (1 - q.t) * P.tSwing : q.st === 'ST' && Math.abs(q.x - hp[0] - at - m.vx * near0) > stray ? P.tSwing : 0;
+  const spot = (i, rem) => squat ? clamp(at + m.vx * Math.max(0, near0 - rem, left(feet[1 - i]) - (feet[1 - i].st === 'SW' ? rem : 0)), -span(hNow, slope), span(hNow, -slope)) : at;
   // 機体が、足もとの床の面から離れていく速さ（床の面に直角でなく縦で測る。坂は床の傾き、動く床は床の速さを引く）。これが landV より速い間は、足が床に触れても着地にしない：
   //  力を抜いて伸びた脚が床をかすめるだけで、体を支えない（設計の見直し 64）
   const leaving = (f, y) => offTop(groundRect(f.x, y + 0.05, m.ign), m.vx, m.vy);
@@ -1903,7 +1942,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       else if (gnd(f.x, f.y + P.gProbe) < f.y - P.floorGone) f.st = 'AIR';   // 足の下の床が無くなった（壊れた足場など。車輪の「足場が切れた」と同じ決まり。試作 216）
     } else if (f.st === 'RL') {
       // 車輪の位置：必要な圧力中心（加速するほど重心の後ろ）を前後の車輪で挟む。脚の届く範囲に収める
-      const hh_ = hp[1] - f.y - P.ankle, rH = P.rollReach * Math.sqrt(Math.max(0.01, P.legMax * P.legMax - hh_ * hh_));
+      const rH = span(hp[1] - f.y);
       const xc = clamp(-P.rollShift * (m.acmd || 0) / gM * m.y, -rH + P.rollHalf, rH - P.rollHalf);
       const tx = hp[0] + clamp(xc + (i ? 1 : -1) * P.rollHalf, -rH, rH);
       const nx_ = f.x + m.vx * dt + clamp(tx - f.x, -P.rollFootV * dt, P.rollFootV * dt), g = gnd(nx_, f.y + P.gProbe);
@@ -1913,7 +1952,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     } else if (f.st === 'SW') {
       const rem = (1 - f.t) * P.tSwing; // 着地までの残り時間
       f.t = rem <= dt ? 1 : f.t + (1 - f.t) * dt / rem;
-      const xt = clamp(hp[0] + m.vx * rem + at, hp[0] - P.stepReach, hp[0] + P.stepReach);
+      const xt = clamp(hp[0] + m.vx * rem + spot(i, rem), hp[0] - P.stepReach, hp[0] + P.stepReach);
       const k = f.t * f.t * (3 - 2 * f.t);
       let gT = Math.max(gnd(xt, hp[1] - P.footUp), hp[1] - P.lAir - 1), xT = xt;   // 足場が無いか、脚の届かない下にある時は、届かない深さで止める（着けずに宙へ離れる）
       if (gT > f.y0 + stepMax && blockedAhead(m, f.x0, Math.sign(xt - f.x0), Math.abs(xt - f.x0), f.y0)) { if (sup.length) m.wallN = -Math.sign(xt - f.x0); xT = f.x0; gT = f.y0; }         // 段差が高すぎる → その場に下ろす。足だけが当たる段も、進めない壁として同じ印に出す（試作 390）
@@ -1941,8 +1980,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // 進みたい向きへの勢いで届く所 xi（倒立振り子：腰の高さ h から √(h／重さ) 秒ぶん）でも、支えの範囲（D.lo〜D.hi）がまだ前にある間は、床に押し戻されるだけで進めない：離れが小さくても足を運ぶ（設計の見直し 139）
     const dir = sgn(inp.mx), xi = m.x + m.vx * Math.sqrt(Math.max(0, hp[1] - Math.min(feet[0].y, feet[1].y)) / Math.max(gM, 1));
     const stuck = dir && D.Fy > 0 && !m.jump && Math.min((D.lo - xi) * dir, (D.hi - xi) * dir) > 0;
-    let worst = -1, we = stuck ? 0 : P.stepThr;
-    feet.forEach((f, i) => { const e = Math.abs(f.x - (hp[0] + at)); if (e > we) { we = e; worst = i; } });
+    let worst = -1, we = stuck ? 0 : stray;
+    feet.forEach((f, i) => { const e = Math.abs(f.x - (hp[0] + spot(i, 0))); if (e > we) { we = e; worst = i; } });
     if (worst >= 0) release(feet[worst], worst);
   }
 
@@ -2113,7 +2152,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     perFrame(en, dt, 60, () => { if (!en.arms) vArm(w, en, R); else if (tlist(en, R.beat) && vSight(w, en, R)) { kf = true; kax = pm.x; kay = pm.y; } }, 'gAcc'); }
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
-  step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, crouch: o.crouch, jump: wantJump && !(leg && inAir(em)), throttle: o.throttle, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
+  step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, crouch: o.crouch, jump: wantJump, throttle: leg ? 0 : o.throttle, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
   if (em.wv) { const eJ = kitJ(em); for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; s.bank = null; s.out = 1; w.shots.push(s); } en.w.shots.length = 0; w.loose.push(...en.w.loose.splice(0)); for (const q of em.ev) if (q[0] === 'se') w.m.ev.push(q); }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）   // bank：機体の撃った弾は、自機の弾の置き場を使わない（原作は 128〜159 番）
   gaitSe(w, en, em, !!o.dash, dt);
   en.x = em.x + EP.hip[0]; en.y = en.cen ? em.y : em.dbg.sup ? footAt(em) : em.y + EP.hip[1] - EP.hStand; en.face = em.facing;   // cen：絵と当たりの中心を胴の位置にする物（無重力の機体）
@@ -2238,11 +2277,11 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
-  itemOn, thruScreen, nextArm, a256, walled, landF, jumpBeat, suitPilot,
+  itemOn, thruScreen, nextArm, armList, a256, walled, landF, jumpBeat, suitPilot,
   vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
-  shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, l2Fit, tuneTo, bodyAt, wayTo,
+  shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, l2Start, l2Fit, tuneTo, bodyAt, wayTo,
   chaseWay, haltX, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
