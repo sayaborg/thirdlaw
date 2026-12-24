@@ -43,10 +43,11 @@ const GM = (function () {
   //  乗って入る { hold }：係が置いた所に立ったまま、hold f は操作が効かない
   //   打ち出しに fly と to があれば（重力のある場面）、放した高さのまま横 fly まで自動で飛び、そこで操作が戻る。打ち出す速さ v は書かず、fly から落ちて to に着く速さにする（上と同じ決め方。原作の速さ × κ に近い）。打ち出しの時間 up は 1/κ 倍
   // 場面の始めの処理が頼む音（$80:9EF9・$80:A00A。プ。場面 0 の $17（$80:9D7E）は鳴り続ける音なので表 ENTER の欄 hum。場面 6 の $63（$80:9FF4）は鳴り続ける音なので、表 ENTER の欄 hum に置く）
-  // 面の始めの会話 [待つ f, 文の番地, 文の無い版の文, その秒]（$84:A285 を呼ぶ 4 場面。検証 517.1。プ＋実）：面の始めの説明（会話の係の brief）が出ている間は、終わるのを待つ（原作の説明は面の前の画面）
-  const OPEN = { 'v:1': [4, '8ADF', '全機発進。岩は目で見て避けろ', 4], 'v:2': [10, '8CDC', 'アーク・ノバに取りつけ（艦の上に足を着けると磁石で立てる）', 4], 'v:3': [144, '8E38', 'そこをどけ！', 3], 'v:8': [128, '9853', 'シャトルを壊せ。相手は 1 機だけだ', 5] };
-  function opening(w) { const s = w.st, S = STAGES[w.stage], q = S.talk; if (!s || !q || s.opened || !(w.m.hp > 0)) return; A.perFrame(s, DT, A.gameUnits(S.game).fps, () => { s.openF = (s.openF || 0) + 1; }, 'openAcc');
-    if (s.openF >= q[0] && !TK.talking(s)) { s.opened = 1; TK.say(s, S.game, q[2], q[3], q[1]); } }
+  // 面の始めの会話の行 [待つ f, 文の番地, 文の無い版の文, その秒] の並び（$84:A285 を呼ぶ 4 場面。検証 517.1。プ＋実）：前の会話が出ている間は、終わるのを待つ（原作は会話の間、時計が止まる）
+  //  場面 0（試作 612。プ）：艦の艦長が 32 f（$82:E2CB）、自機が、味方 2 機のあと自分の番でせり上がり始める時（$82:8AB2。表 ENTER の way の終わり）
+  const OPEN = { 'v:0': [[32, '8835', 'コロニーへ突入する。目標は、中で造られている戦艦だ', 5], [478, '8824', '出るぞ！', 3]], 'v:1': [[4, '8ADF', '全機発進。岩は目で見て避けろ', 4]], 'v:2': [[10, '8CDC', 'アーク・ノバに取りつけ（艦の上に足を着けると磁石で立てる）', 4]], 'v:3': [[144, '8E38', 'そこをどけ！', 3]], 'v:8': [[128, '9853', 'シャトルを壊せ。相手は 1 機だけだ', 5]] };
+  function opening(w) { const s = w.st, S = STAGES[w.stage], q = S.talk[s && s.opened || 0]; if (!s || !q || !(w.m.hp > 0)) return; A.perFrame(s, DT, A.gameUnits(S.game).fps, () => { s.openF = (s.openF || 0) + 1; }, 'openAcc');
+    if (s.openF >= q[0] && !TK.talking(s)) { s.opened = (s.opened || 0) + 1; TK.say(s, S.game, q[2], q[3], q[1]); } }
   const SEIN = { 'v:9': '1b', 'v:12': '1b' };
   const WARNED = ['v:13', 'v:14', 'v:15', 'v:16', 'v:17'];   // 面の表の欄 warned：耐久が少ない警告の会話を「もう出した」印を、始めから立てておく面（原作 $80:A020〜A0CB。検証 527.1。プ＋実）
   //  ride（試作 465。ヴァルケン場面 0）：打ち出し機のある艦に乗って入る。艦は way［この f まで, 速さ [横, 下] px／f, その間の加速 [横, 下] px／f²（無ければ 0）］で進み、at − 進む長さ の所から出て、着いた所が push の at になる。far：乗っている間だけの奥の景色（面の表の欄 far の名前）。
@@ -182,7 +183,7 @@ const GM = (function () {
   const dimOf = w => { const q = leaving(w), S = STAGES[w.stage], t = loseT(w), up = S.game && first(w.stage) ? GAMES[S.game].fade.up : 0, own = Math.max(w.st && w.st.dim || 0, up ? 255 * (1 - w.t * 60 / up) : 0);
     const [from, len] = t != null ? GAMES[S.game].lose.dim : q ? [q.F.all, q.F.dim] : [0, 0], n = t != null ? t - from : q ? from - q.n : 0; return len ? Math.max(own, clamp(255 * n / len, 0, 255)) : own; };
   const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: BGM[gm] ? w => w && loseT(w) != null && loseT(w) >= (GAMES[gm].lose.hush || 0) ? GAMES[gm].lose.song : (w && w.st && w.st.song) || BGM[gm](sc) : none, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, marks: null,
-    clear: no, wait: 0, lost: w => w.st && w.st.lost, go: none, next: none, film: none, start: none, enter: ENTER[n] || null, warned: WARNED.includes(n), se: SEIN[n] || '', talk: OPEN[n] || null, drops: DROPS[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
+    clear: no, wait: 0, lost: w => w.st && w.st.lost, go: none, next: none, film: none, start: none, enter: ENTER[n] || null, warned: WARNED.includes(n), se: SEIN[n] || '', talk: OPEN[n] || [], drops: DROPS[n] || null, end: no, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
   const BGM = { v: sc => 'v_sc' + sc.padStart(2, '0'), l: sc => 'l_' + sc, l2: sc => 'l2_m' + sc };   // 面の始めの曲。戦いの途中で替わる曲は、替わる所が面の状態の欄 song に名前を書く（検証 401.4。）。曲の名前：ヴァルケンは場面の番号ごと（romtools/valken_bgm.py）、レイノスは面の名前ごと、レイノス2 は任務ごと
   // far：奥の景色（形は場面の表の欄 far と同じ：居る所 → { pic 絵, bands 帯 }。tools/make_valken_scenes.py の VFAR）。ステージ1〜3 は場面の表を持たないので、面の表に置く（検証 410.2・410.5。プ＋実）。横・縦の割合：1 は 1/64・1/2、2 は 1/32・止まる、3 の外は止まる、中は 1/2・1/2
   const far = (pic, ...band) => { const key = typeof band[band.length - 1] === 'string' ? band.pop() : 'main'; return { [key]: { pic, bands: [band] } }; };
@@ -222,18 +223,20 @@ const GM = (function () {
   //  始めの枠は武器だけ。ほかの枠には、武器でない品 items も入る（many：いくつも入る品、tell：組の効き目を画面に出す文）。レイノスの枠は原作の 6 つ（解析 02。プ）で、始めは 3 つが空き
   const LGEAR = { list: A.LWPN.name.map((n, id) => [id, n]).filter(q => q[1]), items: [[0, '（空き）'], [A.LARMOR.armor, 'ARMOR'], [A.LARMOR.shield, 'SHIELD']], many: [0, A.LARMOR.armor], init: [1, 3, 13, 0, 0, 0],
     tell: g => { const q = A.leynosFit(g); return '耐久 ' + q.hp * A.LARMOR.base + '　重さ ' + q.load.toFixed(2) + ' 倍'; } }, L2GEAR = { list: Object.keys(A.L2WPN).map(n => [n, n]), init: ['MG-120', 'MSL.45-A', 'SG-V20'] };
-  const GAMES = { v: { name: 'ヴァルケン', lose: { at: 67, dim: [0, 64], white: 1, song: '', hush: 160 - 67 }, arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', low: { below: 64, id: '8805', t: '（通信）機体の損傷が大きい' }, launch: { pic: 'vlaunch', x: 16, v: [1, 4], a: 0.25, life: 20 }, fade: { dim: 32, all: 60, up: 32 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）
-    l: { name: 'レイノス', lose: { at: 0, dim: [RETRY - 16, 16], song: 'l_lose' }, gear: LGEAR, arms: (g, stage) => (carry.l = !carry.l || first(stage) ? A.leynosArms(g.slice()) : carry.l), restart: 'mission', fade: { dim: 16, all: 16, up: 16 } },
-    l2: { name: 'レイノス2', lose: { at: 0, dim: [50, 160] /* 原作は 190 f。やり直しまでに消えきる長さ【案】 */, song: '' }, gear: L2GEAR, arms: g => A.l2Arms(g.slice()), restart: 'mission', fade: { dim: 62, all: 141, up: 16 } } };   // up：ヴァルケン 実（場面 5・7 の始め 32 f。場面 8・10 は明るくならない）、レイノス 実（2・3 面目の始め 16 f。lyfade.py）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
+  const GAMES = { v: { name: 'ヴァルケン', film: 'v_open', lose: { at: 67, dim: [0, 64], white: 1, song: '', hush: 160 - 67 }, arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', low: { below: 64, id: '8805', t: '（通信）機体の損傷が大きい' }, launch: { pic: 'vlaunch', x: 16, v: [1, 4], a: 0.25, life: 20 }, fade: { dim: 32, all: 60, up: 32 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）
+    l: { name: 'レイノス', film: 'l_open', lose: { at: 0, dim: [RETRY - 16, 16], song: 'l_lose' }, gear: LGEAR, arms: (g, stage) => (carry.l = !carry.l || first(stage) ? A.leynosArms(g.slice()) : carry.l), restart: 'mission', fade: { dim: 16, all: 16, up: 16 } },
+    l2: { name: 'レイノス2', film: 'l2_open', lose: { at: 0, dim: [50, 160] /* 原作は 190 f。やり直しまでに消えきる長さ【案】 */, song: '' }, gear: L2GEAR, arms: g => A.l2Arms(g.slice()), restart: 'mission', fade: { dim: 62, all: 141, up: 16 } } };   // up：ヴァルケン 実（場面 5・7 の始め 32 f。場面 8・10 は明るくならない）、レイノス 実（2・3 面目の始め 16 f。lyfade.py）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
   const gearOf = (game, gear) => { const G = GAMES[game].gear; return G && ((gear || {})[game] || G.init); };   // 作品の装備の組（選んでいなければ始めの組）
   // ── ミッション（ユーザーの目標 2026-12-04：ミッションを選んでクリアする）。原作の面・任務 1 つ ＝ 1 ミッション。中の場面は続けて進む ──
+  // ミッションの説明の文の番地（ヴァルケン。原作は面の前の説明の画面。表 $81:C1E2。解析 48）：ミッションを選ぶ画面に出す
+  const BRIEF = { V1: '839E', V2: '8428', V3: '84A4', V4: '8579', V5: '8600', V6: '86B4', V7: '8754' };
   const MISSIONS = [
     ['V1', '1　コロニー強襲', ['v:0']], ['V2', '2　軌道の巣窟', ['v:1']], ['V3', '3　アーク・ノバ', ['v:2', 'v:3', 'v:4'], ['外（無重力）', '中', '外壁・エンジン']], ['V4', '4　大気圏突入', ['v:5', 'v:6'], ['前', '後']],
     ['V5', '5　黄昏の追撃', ['v:7', 'v:8'], ['基地', 'シャトルを追う']], ['V6', '6　銃火山脈', ['v:9', 'v:10', 'v:11']], ['V7', '7　兵士達の終幕', ['v:12', 'v:13', 'v:14', 'v:15', 'v:16', 'v:17']],
     ['L1', '1　ガニメデ基地', ['l:1']], ['L2', '2　丘を下って着陸地点へ', ['l:2']], ['L3', '3　宇宙', ['l:3']], ['L4', '4　落ちる・森・縦の通路', ['l:4a', 'l:4b', 'l:4c'], ['落ちる', '森と水辺', '縦の通路']],
     ['L5', '5　水の上の基地', ['l:5']], ['L6', '6　崖・丘・建物', ['l:6a', 'l:6b', 'l:6c'], ['崖を下る', '丘を登る', '建物の中']], ['L7', '7　居住区・宇宙の艦', ['l:7a', 'l:7b'], ['居住区', '宇宙の艦']], ['L8', '8　最後の戦い', ['l:8a', 'l:8b', 'l:8c'], ['宇宙', '一騎打ち', '建物の中']],
     ['R1', '任務 1　森林地帯', ['l2:1']], ['R2', '任務 2　山岳地帯と前線基地', ['l2:2']], ['R3', '任務 3　トーナメント', ['l2:3']], ['R4', '任務 4　補給部隊の護衛', ['l2:4']],
-    ['R5', '任務 5　攻略ポイント', ['l2:5']], ['R6', '任務 6　宇宙要塞', ['l2:6']], ['R7', '任務 7　機動兵器 QZ', ['l2:7']]].map(([id, name, st, sub]) => ({ id, name, st, sub, game: STAGES[st[0]].game }));
+    ['R5', '任務 5　攻略ポイント', ['l2:5']], ['R6', '任務 6　宇宙要塞', ['l2:6']], ['R7', '任務 7　機動兵器 QZ', ['l2:7']]].map(([id, name, st, sub]) => ({ id, name, st, sub, game: STAGES[st[0]].game, brief: BRIEF[id] || null }));
   const gearList = (G, i) => i && G.items ? G.items.concat(G.list) : G.list;   // 枠 i に入る品
   // 枠 i に品 v を入れた組。ほかの枠に同じ品があれば、枠を入れかえる（入れかえると始めの枠が武器でなくなる時は、入れない）
   function gearPut(game, gear, i, v) { const G = GAMES[game].gear, a = gearOf(game, gear).slice(), j = (G.many || []).includes(v) ? -1 : a.indexOf(v); if (j >= 0) a[j] = a[i]; a[i] = v; return gearOk(game, a) ? a : gearOf(game, gear); }

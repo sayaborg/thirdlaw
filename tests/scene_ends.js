@@ -39,7 +39,7 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
   const w = play('l:7b'), s = w.st; w.ghost = true; let e; while (!(e = s.boss)) frame(w, I); e.stg = -1; e.hp = 0; let n = 0, most = 0, t = 0; for (; t < 600 && !s.clear; t++) { const old = new Set(w.blasts); frame(w, I); n += w.blasts.filter(b => !old.has(b) && b.B.art === 'lplume').length; most = Math.max(most, w.blasts.length); }
   say(t >= 384 && t < 390 && n > 500 && n < 620 && most < 100, 'レイノス 7b の艦：倒れてから ' + t + ' f で成功、流れる雲 ' + n + ' 個（原作の実測 386・549）、一度に ' + most); }
 { // 会話 8805（耐久が 1〜63 になると 1 回だけ。検証 527.1）：場面 0〜12 で出て、最後の戦い（13〜17）とほかの作品では出ない。場面が替わっても、もう出ない
-  const LOW = require('../src/game.js').GAMES.v.low.t, low = (st, o) => { const w = play(st, { enter: false, ...o }); w.ghost = false; let n = 0, was = 0; for (let f = 0; f < 30; f++) frame(w, {});
+  const LOW = require('../src/game.js').GAMES.v.low.t, low = (st, o) => { const w = play(st, { enter: false, ...o }); w.ghost = false; let n = 0, was = 0; for (let f = 0; f < 40; f++) frame(w, {});   // 面の始めの会話（場面 0 は 32 f）のあとから見る
     for (let f = 0; f < 900 && !w.over; f++) { frame(w, {}); w.m.hp = 40 * w.dmgJ; const q = w.st.msg === LOW && w.st.msgT > 0 ? 1 : 0; if (q && !was) n++; was = q; } return n; };
   const on = ['v:0', 'v:1', 'v:2', 'v:3', 'v:5', 'v:8', 'v:12'].map(q => low(q)), again = low('v:4', { keep: true }), off = ['v:13', 'v:14', 'v:16', 'v:17', 'l:1'].map(q => low(q));
   say(on.every(q => q === 1) && again === 0 && off.every(q => q === 0), '耐久が少ない時の会話 8805：出る場面 ' + on.join('') + '、次の場面では ' + again + '、最後の戦いなど ' + off.join(''));
