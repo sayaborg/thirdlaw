@@ -1,0 +1,6 @@
+// 試作：l2duelpos.py と同じ並べ（検証 601 章）。使い方：node duelpos_proto.js 道.json [種の数 3]
+const A = require('../../../src/sim.js'), { play, frame, put } = require('../../../tests/world.js'), P = require(process.argv[2]).path, K = +process.argv[3] || 3, px = A.gameUnits('l2').px, med = a => a.sort((p, q) => p - q)[a.length >> 1];
+for (let sd = 1; sd <= K; sd++) { const w = play('l2:3', { enter: false }), s = w.st, m = w.m, pos = [], end = []; let M = new Map(); s.seed = sd * 7919; const rel = e => [Math.round((e.x - m.x) / px), Math.round((m.y - e.y) / px)];
+  for (let f = 0; f < 1920; f++) { const q = P[Math.min(P.length - 1, Math.max(0, f - 119))]; put(w, s.X(q[0]), s.Y(q[1] - 19)); m.vx = m.vy = 0; m.hp = m.hpMax; frame(w, {}); const o = w.enemies.find(e => e.type === 'suit'); if (o && f % 60 === 0) pos.push(rel(o));
+    const now = new Map(); for (const e of w.enemies) if (e.type === 'l2fly') now.set(e, [rel(e), (M.get(e) || [0, 0])[1] + 1]); for (const [e, v] of M) if (!now.has(e)) end.push([...v[0], v[1]]); M = now; }
+  console.log('試作 種', sd, '相手（自機から）', JSON.stringify(pos)); console.log('  誘導弾', end.length, '自機から 40 px 以内で終わり', end.filter(([x, y]) => Math.abs(x) < 40 && Math.abs(y) < 40).length, '居た f の中央', med(end.map(q => q[2])), '終わった所', JSON.stringify(end.slice(0, 40).map(q => q.slice(0, 2)))); }
