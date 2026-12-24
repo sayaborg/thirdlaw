@@ -986,7 +986,7 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
   vmis: { pic: 'vmistail', r: 8, every: 2, away: 3, life: 12, run: 1 }, vnap: { pic: 'vnaptail', r: 16, every: 2, x: [-16, 16], y: [-16, 16], life: 16, run: 1 },
   v16suit: { pic: 'v16shot', r: 8, every: 32, vx: -4, life: 0, ride: 1, se: '37' }, v16fire: { pic: 'v16spark', r: 8, every: 4, x: [-32, 31], y: [-32, 31], vx: -2, life: 16, run: 0.25, ride: 1 },   // 場面 16 の、漂う機体の弾（$84:F8BF）と、落ちる残骸の炎（$82:FB80。原作は 1 f に 1 つずつ頼み、物の枠が空いた時だけ出る。実機で 1 つの炎のまわりに 3〜4 つ → 4 f に 1 つ）
   // 傷ついた艦が落ちる間の煙と炎（$83:C59A・C5BC。$82:D1F6・D864・D88E。検証 504.2・505.3。プ＋実）。速さは地面に対するもの。乗り物の表 ENTER の欄 wake と、場面 6（src/vscene.js の ride6）が置く。
-  shipsmoke: { pic: 'silofrost', r: 8, every: 2, on: 1, x: [80, 335], y: [-79, -16], vx: [-3.4, 0.6], vy: [0, 2], life: 24, run: 0.5, ride: 1 }, shipfire: { pic: 'vblaze', r: 16, every: 22, x: [80, 335], y: -79, vx: [-3.4, 0.6], vy: [0, 2], life: 64, run: 0.25, ride: 1 }, crash: { pic: 'vboom', r: 16, every: 8, x: [-32, 31], y: [-32, 31], life: 36, run: 1, se: '53' },
+  shipsmoke: { pic: 'silofrost', r: 8, every: 2, on: 1, x: [80, 335], y: [-79, -16], vx: [-3.4, 0.6], vy: [0, 2], life: 24, run: 0.5, ride: 1 }, shipfire: { pic: 'vblaze', r: 16, every: 22, x: [80, 335], y: -79, vx: [-3.4, 0.6], vy: [0, 2], life: 64, run: 0.25, ride: 1 }, crash: { pic: 'vcrash', r: 16, every: 8, x: [-32, 31], y: [-32, 31], vx: -2, life: 64, run: 0.25, se: '53' } /* 地図に対して後ろへ 2 px／f で流れる（$82:9D7C。プ＋実） */,
   // ステージ1 の最後の敵が、床へ落ちる間（$82:AABC：時計 8 回りごとに、32 f で 16 個散る組 $84:9466。検証 576。プ＋実）。原作は物の枠が空いた時だけ出て、実機の画面では一度に 10 個ほど → 3 f に 1 つ【案】
   bossfall: { pic: 'vboom', r: 16, every: 3, x: [-32, 31], y: [-32, 31], life: 36, run: 1, se: '53' },
   // ステージ1 の始まりで、艦が突き破った壁の切れはし（$84:9CF1・96A6。絵の表 $83:91E1。プ＋実。試作 575）：突き破った点から 4 f ごとに 1 つ、重さは受けずに後ろへ飛ぶ
@@ -1019,12 +1019,14 @@ function trails(w) { const c = clockOf(w); if (w.trailC === c) return; w.trailC 
   w.shots.forEach(put); w.loose.slice().forEach(put); for (const e of w.enemies) if (e.tail && !e.dead) put(e); }
 // 物 e を、w.loose の 1 つとして置く時の、体の置き場：位置・下の端・向き
 function bodyAs(e, vx, vy) { const b = e.w && e.w.m, y = b ? b.y : e.y; return { x: e.x, y, th: 0, vx, vy, lo: b ? b.y - footAt(b) : -enBox(e)[1], face: e.face || -1 }; }
-// 背負う噴射器（m.pack。ヴァルケン場面 7 の終わりに付き、場面 8 の間、場面 9 で切り離すまで）
+// 背負う噴射器（m.pack。ヴァルケンのステージ2 と場面 7 は、始めから流れる画面の終わりまで。場面 7 の終わりにまた付き、場面 8 の間、場面 9 で切り離すまで）
 const PACK = { v9pack: { at: [-22 * PXM, 8 * PXM], lo: 7 * PXM, acc: 20, se: '2f', jet: { art: 'vpackjet', at: [-12 * PXM, 4 * PXM] } } };
 //  acc：重さを支えたうえで出せる加速 [m/s²]【案】（場面 7 の終わりに、止まっている自機を 1 秒ほどで 2.5 px/f まで上げる値）。噴射器の力は重心を通るとする【案】（体を回さない）。運ばない間も、噴射で飛ぶ所（w.fly）では重さを支える（検証 498.1）。自機の噴射だけでは燃料が 5 秒ほどで尽きるので、背負う噴射器が実際に押す
 //  m.packF：今の拍に噴射器が出した加速 [右, 上] m/s²（炎の絵が使う。step が 1 拍ごとに、packPush の分 m.packA と重さを支える分から作る）
 //  packPush：背負う噴射器が、点 to [m] へ、横・縦それぞれ v [m/s] までの速さで運ぶ 1 拍。点の前で止まりきれる速さ closeV まで落とす（横と縦を同時に止める分、止める力は半分ずつ）
 function packPush(w, to, v, dt) { const m = w.m, { acc } = PACK[m.pack], go = i => clamp(closeV(to[i] - [m.x, m.y][i], acc / 2, 0.1), -v[i], v[i]), c = [go(0) - m.vx, go(1) - m.vy].map(d => d / dt), k = Math.min(1, acc / (Math.hypot(...c) || 1)); m.packA = [c[0] * k, c[1] * k + G]; shiftV(w, m.packA[0] * dt, m.packA[1] * dt); }
+//  packHelp：艦の打ち出し機が横の加速 a [m/s²] で押す間、噴射器も出せるいっぱいまで押す（速さは打ち出しの決まりが決め、ここでは噴射器の受け持ちだけを書く）
+function packHelp(m, a) { m.packA = [clamp(a, 0, PACK[m.pack].acc), G]; }
 const packAt = (m, art = m.pack) => { const { at: [u, v], lo } = PACK[art], c = Math.cos(m.th), n = Math.sin(m.th), x = u * m.facing; return { art, x: m.x + x * c - v * n, y: m.y + x * n + v * c, vx: m.vx, vy: m.vy, lo, face: m.facing, th: m.th }; };   // 背負っている物を、離れた物体（sim.js の w.loose）の形で。背負う間の絵もこれで描く
 // 物の速さ [横, 上] m/s：物理の機体は体の速さ、乗り物は欄 vel（吊った機体が写すのと同じ値）、ほかは欄 vx（px／f。縦は物ごとに向きがちがうので 0 とする）
 function velOf(w, e) { return e.w ? [e.w.m.vx, e.w.m.vy] : e.vel || [(e.vx || 0) * 60 * GAME_U[w.game].px, 0]; }
@@ -2125,7 +2127,7 @@ function stepShots(w, fr, dt) {
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
 if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
-  onBody, inSea, splash, isThru, clashMe, footAt, e7d3, packPush,
+  onBody, inSea, splash, isThru, clashMe, footAt, e7d3, packPush, packHelp,
   PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText,
