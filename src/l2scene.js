@@ -1208,10 +1208,11 @@
   //  noMag＝無重力の床が吸いつかない、last＝最後の任務（勝つと全任務の終わり）、seq＝任務の段階（上）
   const l2ox = (s, v, a) => v - s.d.l2.o[a] + 1024;   // 原作の px（値/16−1024）を地図の px へ（a：0 横・1 縦）
   //  会話の終わりを待つ段（段の条件 calm。検証 70.1・265：原作の段のいくつかは会話の番号が 0 に戻るのを待つ。任務 1 の会話 8 は 6528 px でなく、会話 7 の終わりを待って 6669 px で出た）。
-  //   原作の会話はボタンで送る（検証 218 前後：40 f ごとに押して 221 f）。試作は止めずに時間で送る（src/talk.js の【案】）ので、会話の長さは文を出す時間 L2TALK とした【案】。quiet は会話が終わってからの拍。
+  //   原作の会話はボタンで送る（検証 218 前後：40 f ごとに押して 221 f）。試作は止めずに時間で送る（src/talk.js の【案】）ので、会話の長さは全部の頁を出し終わるまで（ボタンを待たない頁は原作の長さ）とした【案】。quiet は会話が終わってからの拍。
   //   全部の段に待たせる形（1 か所の決まり）も試したが、任務 2 の区域の入れかわり（会話 1 の 65 拍後。検証 69）と任務 7 の時間切れ（会話 4 のあとも拍を数える。検証 63）が原作とずれたので、待つ段だけに条件を書く
-  const L2TALK = 4;   // 会話の文を出す秒（＝会話中の長さ）【案】
-  const l2talk = (s, n, t) => { s.tk = n; s.tkF = s.f; s.tkEnd = s.f + L2TALK * FPS; say(s, '（会話 ' + n + '）' + (t || ''), L2TALK, s.n - 20 + ':' + n); };   // 会話の番号 $06018A58 を n にする（段の条件 talk・quiet が見る）
+  const L2TALK = 4;   // 原作の文が無い版で、会話の代わりの文を出す秒
+  const l2part = s => L2DEF[s.n].duel ? s.round - (s.foeOut ? 1 : 0) : s.zk;   // 文の組：任務 3 は今の試合（倒したあとの会話は、倒した相手の試合）、ほかは読みこんだ区域の数。同じ番号の会話でも文が違う（試作 606）
+  const l2talk = (s, n, t) => { s.tk = n; s.tkF = s.f; const p = l2part(s); s.tkEnd = s.f + Math.round(say(s, '（会話 ' + n + '）' + (t || ''), L2TALK, s.n - 20 + (p ? '.' + p : '') + ':' + n) * FPS); };   // 会話の番号 $06018A58 を n にする（段の条件 talk・quiet が見る）
   const l2talking = s => s.f < (s.tkEnd || 0);
   // 任務 4 の会話 1・2 の間（上の R13.big.chip。）と、車を削る係（$06037E04〜$06037E88。検証 273）
   const l2chipT = s => R13.big.chip.talk.includes(s.tk) && l2talking(s);
@@ -1239,14 +1240,13 @@
     if (q.grav) { s.gOn = 1; A.setGravity(A.G0); w.aMag = 0; say(s, '要塞の中に入った。ここからは重力がある', 5); }
     if (q.route) { const y = l2mid(s)[1]; s.route = y <= l2ox(s, q.route[0], 1) ? 1 : y >= l2ox(s, q.route[1], 1) ? 4 : 2; say(s, '要塞へ入る道：' + ['', '上', '中', '', '下'][s.route], 4); } };   // 道の印 $002FFC35：1 上・2 中・4 下（置き場の記録の道の印と合わせて、その道の敵だけを出す）
   const l2 = n => ({
-    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [], talk: [] }; s.z = s.zt = L2CAM.one; l2view(s); s.act = []; s.bombs = []; s.vac = n >= 25;   /* 宇宙の任務（5〜7）：噴射の光と誘導弾の尾が青い絵、自機は噴射器を背負う（原作は任務の番号 $002FFC19 が 4 以上で分かれる。要塞の中も同じ。プ＋実） */ const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.slot = {}; s.boatN = 0; s.mine = []; s.mineN = 0; s.gens = []; s.made = 0; l2load(s, q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0; s.pull = 0; s.airV = 0; w.air = null; s.lose = null; s.cut3 = 0; for (const k of d.unset || []) delete w.carry.flag[k];   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.talk = (q.talk || []).map(q => ({ x: q[0], t: q[1] })); s.round = 0; s.foeOut = null;
+    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [] }; s.z = s.zt = L2CAM.one; l2view(s); s.act = []; s.bombs = []; s.vac = n >= 25;   /* 宇宙の任務（5〜7）：噴射の光と誘導弾の尾が青い絵、自機は噴射器を背負う（原作は任務の番号 $002FFC19 が 4 以上で分かれる。要塞の中も同じ。プ＋実） */ const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.slot = {}; s.boatN = 0; s.mine = []; s.mineN = 0; s.gens = []; s.made = 0; l2load(s, q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0; s.pull = 0; s.airV = 0; w.air = null; s.lose = null; s.cut3 = 0; for (const k of d.unset || []) delete w.carry.flag[k];   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.round = 0; s.foeOut = null;
       if (d.boss) { s.qz = mk('l2qz', d.boss, L2BOX.qz, { x: m.x + QZM.born[0] * PX, y: m.y + QZM.born[1] * PX, ly: 1, ar: 9, col: '#5a6a5a', vart: 'l2_7_' + L2ART[27], artOff: [-174, -118] /* 芯 s.qz（物体 100）は、絵の左上から右 174・下 118（romtools/leynos2_origin.py。実） */ }); w.enemies.push(s.qz); s.qzp = s.qz.parts = [];
         for (const q of QZP) { const e = mk(q[3] ? 'l2qzc' : 'l2part', q[2], q[5], { x: s.qz.x + q[0] * PX, y: s.qz.y - q[1] * PX, ly: 1, ar: q[4], h: q[3] ? 'r23c' : undefined, hide: 1 /* 砲は QZ の体と一緒に描く（page.html の LAYERS）。体は芯 s.qz が持つ絵に写っている */, col: q[3] ? '#6a5a5a' : '#7a7a6a', qo: [q[0], q[1]], qg: QZG[s.qzp.length], ...(s.qzp.length ? null : { vart: 'l2_7_r23c', parts: s.qzp }) }); s.qzp.push(e); w.enemies.push(e); } }
       if (d.noMag) w.aMag = 0;
       s.allies = (ALLY[n] || []).map(r => { const a = mk('l2ally', 30000, L2MAN, { x: m.x + r[0] * PX, y: m.y - r[1] * PX, ly: 1, ally: 1, col: '#5a7aa0', vx: 0, vy: 0, dvx: 0, dvy: 0, t: 1, h: 'r25', mirB: 1, vart: 'l2_' + (n - 20) + '_r25' }); w.enemies.push(a); return a; });
       say(s, 'MISSION ' + (n - 20) + '　' + s.d.title, 6); },
-    tick(s, w) { const m = w.m, d = L2DEF[n], px = s.mx(m.x); airStep(s, w); wpnZoom(s, w); zoomStep(s); filmStep(s, w); for (const e of w.enemies) l2react(e);
-      for (const q of s.talk) if (!q.done && px >= q.x) { q.done = 1; say(s, q.t, 6); }
+    tick(s, w) { const m = w.m, d = L2DEF[n]; airStep(s, w); wpnZoom(s, w); zoomStep(s); filmStep(s, w); for (const e of w.enemies) l2react(e);
       for (const a of s.allies) { if (a.rel && l2far(s, a)) { a.hp = 0; a.gone = 1; continue; } l2tie(s, a); l2gnd(s, a); if (a.hum) humStep(s, w, a); else { allyStep(s, w, a); allyPick(s, a, a, AGUN.r25); allyGun(s, w, a, a, AGUN.r25, a.face); } a.hp = a.hp0; }   // 放す印 rel の味方は遠くで消える（上の l2mark）。放す前はひも（R9 と同じ 640・448 px。$06032A2C／$060329E4。検証 264.3）   // 足の形（場の印が地面。L2GND）は人型の決まり、飛ぶ形は allyStep。銃は形によらず同じ（任務 6 の $060A9684 は動きの段のあといつも銃の段を呼び、銃の段は任務 5 と同じ処理。検証 270。プ）
       for (const a of s.mine) if (a.hp > 0) { if (a.rel && l2far(s, a)) { a.hp = 0; a.gone = 1; } else mineStep(s, w, a); }   // 上の L2MINE。放す印 rel の味方は遠くで消える（上の l2mark）
       // 出る（検証 32・34 章。プ＋実）：画面の中心（横か縦。kax）が置き場の組の鍵を越えた f に、その組の記録のうち中心から横・縦 L2SPAWN px 以内（両端を含む）の物を出す。範囲の外の記録は残り、同じ組をまた越えた時に出る
