@@ -1,0 +1,7 @@
+// 試作：面を右へ進みながら、敵・味方・物が生まれた f の画面の中での位置を種類ごとに並べる。画面の中で生まれた物だけ「中」と数える（検証 561。実機は popin.py）。使い方：node popin_proto.js 面,… [f 数]
+const { play, GM } = require('../../../tests/world.js'), A = require('../../../src/sim.js'); const N = +(process.argv[3] || 3600), PER = Math.round(1 / 60 / GM.DT);
+const ids = process.argv[2].includes(':') && process.argv[2].length > 3 ? process.argv[2].split(',') : Object.keys(GM.STAGES).filter(k => k.startsWith(process.argv[2]));
+for (const id of ids) { let w; try { w = play(id, { enter: false }); } catch (e) { continue; } const m = w.m, seen = new WeakSet(w.enemies), U = A.gameUnits ? A.gameUnits(w.game || id.split(':')[0]) : null, T = {}; w.ghost = 1; let done = 0;
+  for (let f = 0; f < N; f++) { m.hp = m.hpMax; const q = f % 480, s = w.st; for (let i = 0; i < PER; i++) GM.tick(w, { mx: q < 330 ? 1 : q < 400 ? 0 : 1, dash: q > 100 && q < 300, jump: f % 100 < 40, fire: f % 40 < 30, aimX: m.x + 50, aimY: m.y + (f % 200 < 100 ? 0 : 10) });
+    if (!s || !s.mx) break; for (const e of w.enemies) { if (seen.has(e)) continue; seen.add(e); const x = s.mx(e.x) - s.camL, y = s.my(e.y) - s.camT, k = e.kind || e.h || e.type || e.mv || e.art || e.pset || '?', c = T[k] = T[k] || { n: 0, in: [] }; c.n++; if (x > 0 && x < U.ow && y > 0 && y < U.oh) c.in.push([Math.round(x), Math.round(y), f]); } }
+  console.log(id, '送り', Math.round(w.st ? w.st.camL : 0), Object.entries(T).map(([k, c]) => k + ' ' + c.in.length + '/' + c.n + (c.in.length ? ' ' + JSON.stringify(c.in.slice(0, 4)) : '')).join('  ')); }
