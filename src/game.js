@@ -94,7 +94,7 @@ const GM = (function () {
     'l2:1': { x: 320, up: 352, vy: 0, to: [320, 520] }, 'l2:4': { x: 72, up: 256, vy: 0, to: [72, 376] },
     // ステージ3 の外：原作は 7.6 px/f で放され、地図の横 526 で 1.46 px/f まで遅くなり、あとはその速さで流れる（$82:88E5 は 2 px/f より下では減らさない）。試作は止まるまで噴くので、同じ所で止まれる速さで打ち出す【案】。hold は実（時計 85〜109）
     'v:2': { gust: [3, 255], ride: DECK, push: { at: [67, 122], up: 25, len: 183, v: 5.4, se: '28' }, hold: 24 }, 'v:3': { x: 9, up: 16, vy: 0, to: [69, 75] }, 'v:4': { at: [992, 1904], v: [2, 0] }, 'v:10': { x: 128, up: 115, vy: 0, to: [128, 235] }, 'v:11': { x: 16, up: 48, vy: 0, to: [62, 443] },
-    'v:13': { x: 16, up: 48, vy: 0, to: [62, 187] }, 'v:14': { x: 16, up: 149, vy: 2, to: [177, 907] }, 'v:15': { x: 16, up: 0, vy: 2, to: [104, 139] }, 'v:16': { x: 128, up: 19, vy: 0, to: [128, 395] }, 'v:17': { x: 16, up: 32, vy: 2, to: [133, 1451] } };
+    'v:13': { x: 16, up: 48, vy: 0, to: [62, 187] }, 'v:14': { x: 16, up: 149, vy: 2, to: [177, 907], hold: 13 }, 'v:15': { x: 16, up: 0, vy: 2, to: [104, 139], hold: 13 }, 'v:16': { x: 128, up: 19, vy: 0, to: [128, 395] }, 'v:17': { x: 16, up: 32, vy: 2, to: [133, 1451] } };
   const throwV = (dx, vy, h) => { const G = A.getG(); return dx * G / (vy + Math.sqrt(vy * vy + 2 * G * h)) || 0; };   // 縦の速さ vy で h m 高い所から放して、dx m 先に着く横の速さ。G：この面の重さ
   // 自機が背負って入り、放す時に切り離す物（欄 pack。絵の名前）：at は胴の位置から絵のまん中まで [m]（前, 上。実：自機の絵の中の部品の置き場）、lo は絵のまん中から下の端まで [m]。
   //  背負う噴射器が押す（sim.js の packPush）
@@ -137,8 +137,9 @@ const GM = (function () {
     for (let k = 0; k < 32 && A.solidAt(x + P.box[0], y); k++) x += PX;   // 壁ぎわ（場面 4 の艦の壁、場面 14 の戸口）から入る所は、体の左の端が壁から出る所まで寄せる
     // 打ち出し（push）と自動で飛ぶ区間（fly）：飛ぶ高さ q.y は、打ち出しなら出た高さ、無ければ着く所から up。飛ぶ速さは、fly で放して着く所 to に落ちる速さ。pack は放す時に切り離す物
     if (E.push || E.fly) { const yF = E.push ? y : y0() + h, v = E.fly ? throwV((E.to[0] - E.fly) * PX, 0, yF - y0()) : E.push.v * vpf; w.enter = { E, hums: [], t: 0, k: E.fly ? A.airK() : 1, x0: x, y: yF, v, hold: E.hold, off: E.push ? 0 : 1 }; m.pack = E.pack || null; vx = E.push ? 0 : v; vy = 0; }
-    else if (E.at) { vx = E.v[0] * vpf; vy = E.v[1] * vpf; if (E.hold) w.enter = { E, off: 1, hold: E.hold, hums: [] }; }
+    else if (E.at) { vx = E.v[0] * vpf; vy = E.v[1] * vpf; }
     else { vy = E.vy * vpf * A.airK(); vx = throwV(s.X(to[0]) - x, vy, h); }
+    if (E.hold && !w.enter) w.enter = { E, off: 1, hold: E.hold, hums: [] };   // 放りこまれて始まる面の、操作が効かない間
     if (E.cruise) { s.cruise = E.cruise; s.camL = E.cruise.from; s.camT = 0; }   // 流れる間、画面の縦は地図の上の端のまま
     const dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; f.st = 'AIR'; } A.shiftV(w, vx - m.vx, vy - m.vy);
     if (E.ride) { const R = E.ride, [lx, ly] = again ? [0, 0] : wayLen(R.way).map(l => l * PX), U = again ? 0 : R.lift[0] * R.lift[1] * PX, ship = R.ship ? Object.assign(rideDeco(R.ship, x - lx, y + ly, PX), { over: 1 }) : { x: x - lx, y: y + ly }; if (R.ship) (w.deco = w.deco || []).push(ship); if (R.far) w.st.far = R.far;   // やり直し（again）は、着いている艦の上から打ち出される
@@ -256,9 +257,8 @@ const GM = (function () {
     if (U.stop) { const cx = (s.camL - X0) * px, cy = (s.H - s.camT) * px, deep = U.die && (U.stop[0] - U.die[0]) * px;
       W.cam.push([cx, cy]); if (W.cam.length > PER + 1) W.cam.shift();
       const T = Math.max(1, W.cam.length - 1) * DT, v = [(cx - W.cam[0][0]) / T, (cy - W.cam[0][1]) / T];   // 画面の速さは、原作の 1 フレーム（PER 拍）の平均（画面を 1 f ごとに送る面と、拍ごとに送る面がある）
-      const left = q => wall(L, cx + q * px - hw, v, deep); left(U.stop[0]); wall(R, cx + U.stop[1] * px + hw, v, deep);
-      const Y = U.floatY && (w.fly || !A.getG()) && U.floatY.map(y => y - (P.hStand - P.hip[1]) / px); if (Y) { const u = cy - Y[0] * px, d = cy - Y[1] * px; wall(UP, u + P.head, v, deep); wall(DN, d + P.box[1], v, deep); }
-      if (s.pushX != null) left(s.pushX); }   // 自機を押す壁（勝手に進む画面。vscene.js の autoScroll）
+      wall(L, cx + U.stop[0] * px - hw, v, deep); wall(R, cx + U.stop[1] * px + hw, v, deep);
+      const Y = U.floatY && (w.fly || !A.getG()) && U.floatY.map(y => y - (P.hStand - P.hip[1]) / px); if (Y) { const u = cy - Y[0] * px, d = cy - Y[1] * px; wall(UP, u + P.head, v, deep); wall(DN, d + P.box[1], v, deep); } }
     const B = range(w); if (B) { const [l, r, u, d] = B; const [x0, x1] = [l, r].map(x => (x - X0) * px), [y0, y1] = [u, d].map(y => (s.H - y) * px), [fl, fr] = A.sideFaces(P, x0, x1); wall(fl.n, fl.at); wall(fr.n, fr.at);
       wall(UP, y0); if (d != null) wall(DN, y1 + P.hStand - P.hip[1] + P.box[1]); }
     W.on = walls.map((q, i) => (q.deep == null && !w.enter) || q.inn >= (W.on[i] ? -(q.deep ?? Infinity) : 0));   // 画面の壁は、自機が内側に入った時にでき、deep より深く押しこまれたら消える。動ける範囲の壁はいつもあり、外に居れば中へ戻す。ただし面の始まりの動きの間だけは、内側に入った時にできる（外から入ってくる。場面 8 は地図の下から）
