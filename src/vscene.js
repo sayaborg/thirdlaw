@@ -489,8 +489,8 @@ const VS = (function () {
           // 踏みつけ（$82:B2A1。検証 133.4）：落ちている間、足もとの箱（表 $83:A507：横 ±24、下 48〜64 px）が自機に重なると、1 回の落ちるうちに 1 回だけ。盾なら傷も押しも無い（盾は前から来た物だけ：K の決定 2026-12-17。sim.js の guardMul）。
           //  盾でなければ傷 16、自機を離れる向きへ横 2 px／f（knockMe）、中ボスは落ちるのが止まる：原作は縦の速さを 0 に書く。試作は止まる分の運動量を中ボスと自機がやりとりする（作用・反作用）
           const foot = [ex - S7.foot[0] * PX, by - S7.foot[2] * PX, ex + S7.foot[0] * PX, by - S7.foot[1] * PX]; if (em && em.dbg.sup) e.stomped = 0;   // 落ちる状態は、足が着くまで
-          else if (em && em.vy < 0 && !e.stomped && A.touchMe(w, foot)) { e.stomped = 1; A.seOut(m, '04');
-            if (A.guardMul(w, ex, 'stop')) { const J = -em.vy * em.P.M; A.impulse(em, em.x, em.y, 0, J); A.pushMe(w, m.x, m.y, 0, -J); A.knockMe(w, foot, side, 0, 2 * VPF); A.hurt(w, 16); } }
+          else if (em && em.vy < 0 && !e.stomped && A.touchMe(w, foot)) { e.stomped = 1;
+            if (A.guardMul(w, ex, 'stop')) { A.seOut(m, '04'); /* 盾で受けた時は鳴らない（$82:B2B3） */ const J = -em.vy * em.P.M; A.impulse(em, em.x, em.y, 0, J); A.pushMe(w, m.x, m.y, 0, -J); A.knockMe(w, foot, side, 0, 2 * VPF); A.hurt(w, 16); } }
           if (e.hp < S7.low && !e.said) { e.said = 1; say(s, '（通信）敵の動きが鈍ってきた', 4, '97DE'); /* $84:B03E（検証 451.2） */ } } }
       for (const e of s.act) if (e.hp > 0 && e !== s.boss && s.mx(e.x) < s.lim[0] - 160) e.hp = 0;
       // 中ボスを倒したあと：カメラの右の限界が開く
@@ -1082,7 +1082,7 @@ const VS = (function () {
     if (--e.cd > 0) return; e.cd = S.gap[e.k++ % S.gap.length]; const x = s.mx(e.x) + S.muz[k][0], y = s.my(e.y) + S.muz[k][1], q = Math.atan2(s.my(m.y) - y, s.mx(m.x) - x); A.foeShot(w, s.X(x), s.Y(y), S.v * Math.cos(q), -S.v * Math.sin(q), S.dmg, { se: '4e', bl: 'v4' /* $82:DF9D */, tail: 'v17gun' }); }
   // 芯 ph：0 閉じて待つ、1 前へ出る、2 開いて光線を出す、3 戻る
   function core17(s, w) { const e = s.core, M = G17.mouth, slide = d => { e.x += d * PX; e.y += d * PX; };   // 口が閉じている間（ph 0）は傷を受けず、光らない（$84:D3CB・$84:D3D1）
-    if (e.ph === 0) { if (s.low < 2) return; if (e.wait == null) e.wait = M.wait[0] + Math.floor(A.rnd(s) * M.wait[1]); if (--e.wait <= 0) { e.wait = null; e.ph = 1; e.t = M.slide; s.fly88 = 0; } }
+    if (e.ph === 0) { if (s.low < 2) return; if (e.wait == null) e.wait = M.wait[0] + Math.floor(A.rnd(s) * M.wait[1]); if (--e.wait <= 0) { e.wait = null; e.ph = 1; A.seOut(w.m, '54'); /* 口が前へ出始める時の音（$84:D389。プ、音は実） */ e.t = M.slide; s.fly88 = 0; } }
     else if (e.ph === 1) { slide(1); if (--e.t <= 0) { e.ph = 2; e.t = M.open; s.beam = { d: 12, n: 0, L: 0, v: 0 }; } }
     else if (e.ph === 2) { beam17(s, w); if (--e.t <= 0) { e.ph = 3; e.t = M.slide; s.beam = null; w.deco = []; } }
     else { slide(-1); if (--e.t <= 0) { e.ph = 0; s.fly88 = 1; } }
