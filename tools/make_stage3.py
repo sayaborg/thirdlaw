@@ -20,8 +20,9 @@ rects_of = lambda A: tiles.rects(*A.shape, tiles.valken_map(A))
 # 壊れると地図のますが書きかわる（tools/breaks.py。検証 371.1。プ＋実）。書きかえ後のますに当たりは無い（値 0）。
 #  〔訂正 試作 443〕前は、書きかわるますを始めから地形より抜き、別の箱で持っていた。今はほかの面と同じく、壊れた時に地形を書きかえる
 #  〔訂正 試作 393〕前は「箱を上下に 16 px 広げた中の当たりが消える」とみなしていて【仮】、1 段多く消え、副番号 C は床まで消えていた
-SEC = {0: (280, -28, 56, -12, 72), 2: (200, -56, 112, -72, 96), 4: (200, -60, 120, -56, 80), 6: (200, -60, 120, -8, 32), 8: (200, -60, 120, -8, 48),
-       10: (200, -60, 120, -8, 32), 12: (120, -24, 64, -8, 16), 14: (1400, -56, 128, -24, 128), 16: (300, -8, 32, -8, 32)}
+#  箱は 1 つの物に 1〜3 行ある（次の行の始めの語が奇数なら終わり。検証 572.2。プ＋実）
+SEC = {2: (200, [[-56, 112, -72, 96], [-40, 80, -88, 16], [-40, 80, 24, 16]]), 4: (200, [[-60, 120, -56, 80], [-40, 80, 22, 20]]), 6: (200, [[-60, 120, -8, 32], [-40, 80, 22, 20]]),
+       8: (200, [[-60, 120, -8, 48], [-42, 84, -26, 20]]), 10: (200, [[-60, 120, -8, 32], [-42, 84, -26, 20]]), 12: (120, [[-24, 64, -8, 16]])}
 out = {}
 for key, scene in (('out', 2), ('inn', 3)):
     A = np.load(os.path.join(sc, 'scene_%02d_attr.npy' % scene))
@@ -31,14 +32,14 @@ for key, scene in (('out', 2), ('inn', 3)):
         for i, o in enumerate(objs_all[str(scene)]):
             if o[0] != 0x00:
                 continue
-            hp, bx, bw, by, bh = SEC[o[3]]
-            secs.append(dict(i=i, x=o[1], y=o[2], sub=o[3], hp=hp, box=[o[1] + bx, o[2] + by, o[1] + bx + bw, o[2] + by + bh], cells=breaks.rows(scene, A, *o)))
+            hp, box = SEC[o[3]]
+            secs.append(dict(i=i, x=o[1], y=o[2], sub=o[3], hp=hp, box=box, cells=breaks.rows(scene, A, *o), edge=breaks.rows(scene, A, *o, key='edge')))
     out[key] = dict(W=W * 16, H=H * 16, rects=rects_of(A), objs=objs_all[str(scene)], secs=secs, **({'brkPic': 'v02brk', 'brk': breaks.objs_rows(scene, A, objs_all[str(scene)], (0x0A,))} if key == 'out' else {}))
     print(key, 'rects', len(out[key]['rects']), 'objs', len(out[key]['objs']))
 dump = lambda o: json.dumps(o, separators=(',', ':'))
 txt = ("// ステージ3（アーク・ノバ）のデータ。tools/make_stage3.py が作る。手で直さない。\n"
        "// out：艦の外（原作の場面 2）、inn：艦内（場面 3）。rects：当たりの四角（形は tools/tiles.py）。\n"
-       "// objs：原作の配置表 [種類, x, y, 副番号]（マップの px）。secs：壊せる区画（box は当たり、cells は壊れると書きかわるます。形は tools/breaks.py）。brk：配置表の何番目か → 壊れると書きかわるます。brkPic：書きかえ後の絵\n"
+       "// objs：原作の配置表 [種類, x, y, 副番号]（マップの px）。secs：壊せる区画（box は置いた点 x・y からの当たりの箱の行、cells は壊れると書きかわるます、edge は同時に書きかわる、つながっていた壁の縁。形は tools/breaks.py）。brk：配置表の何番目か → 壊れると書きかわるます。brkPic：書きかえ後の絵\n"
        "const STAGE3 = %s;\n"
        "if (typeof module !== 'undefined') module.exports = { STAGE3 };\n") % dump(out)
 # 原作から取り出したデータなので、assets/original/ の中に置く（src/ には写さない）
