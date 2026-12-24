@@ -39,7 +39,7 @@ SHOTS = {
     'v17': ('st_sc17_play', (0x3D6C, 0x3D6E), 2), 'v17fly': ('st_sc17_play', (0x3988,), 1),
     'v8side': ('st_sc08_play', (0x25AE, 0xE5AE), 1), 'v8slant': ('st_sc08_play', (0x25CC, 0xE5CC), 1), 'v8down': ('st_sc08_play', (0x25CE, 0xE5CE), 1),
     'mis7': ('st_sc07_11', (0x2D04,), 1), 'fall': ('st_sc07_11', (0x2D2C,), 1), 'falldn': ('st_sc07_11', (0x2D2E,), 1),
-    'v7bat': ('st_sc07_11', (0x314E, 0x316E), 4), 'drop6': ('st_s6_late', X(0x2B46), 1), 'lob30up': ('st_sc07_boss', (0x396E,), 1), 'lob30': ('st_sc07_boss', (0x39A2, 0x39A0, 0x39A0, 0x394E), 4), 'drop11': ('st_sc11_guns_shot', (0x2B6A,), 1), 'v11shell': ('st_sc11_play', X(0x354A), 1),
+    'v7bat': ('st_sc07_11', (0x314E, 0x316E), 4), 'drop6': ('st_s6_late', X(0x2B46), 1), 'lob30up': ('st_sc07_boss', (0x396E,), 1), 'lob30': ('st_sc07_boss', (0x39A2, 0x39A0, 0x39A0, 0x394E), 4), 'drop11': ('st_sc11_guns_shot', (0x2B6A,), 1), 'v11shell': ('st_sc11_play', (0x354A, 0xF54A), 1),
     'v9muz': ('st_sc09_late', (0x250C, 0x252C, 0x252E), 4),   # 場面 9 の浮いて来る機体の銃口の光（コマの表 $83:B39C。1 コマ 2 f で 2 つずつ）
     'v9bolt': ('st_sc09_late', Y(0x250E), 1), 'bounce': ('st_sc09_late', (0x292A, 0x6908, 0x690A, 0xE908, 0xA92A, 0xA908, 0x290A, 0x2908), 2), 'beam32': ('st_sc07_11', Y(0x216A), 1), 'beam32mid': ('st_sc07_11', (0x2168, 0xE168), 1),
 }
@@ -346,6 +346,9 @@ def groups():
     P = st('st_sc14_play'); g = Image.new('RGBA', (80, 80))
     for v, x, y in ((0x3B24, 1, -7), (0x3B28, 56, -19), (0x3B26, 40, -19)): g.alpha_composite(one(P, v), (x, 40 + y))
     strip('v14muz', [ImageOps.mirror(g)])
+    P = st('st_sc11_play')   # 場面 11 の対空砲（$82:F71B。駒の並び $83:F2BC・置き方 $83:F2D0。実：画面の物の絵の並び）：台 v11gun と、撃つと右下へ下がる砲身 v11barrel。まん中が物の位置。試作 639
+    for name, ps in (('v11gun', ((0x29C4, -16, -16, 4), (0x29E8, 16, 0, 2), (0x29CC, -16, 16, 4), (0x29C8, 16, 16, 2), (0x29CA, 20, -16, 2))), ('v11barrel', ((0x29C0, -16, -48, 4),))):
+        g = Image.new('RGBA', (96, 96)); [g.alpha_composite(one(P, v, n), (48 + x, 48 + y)) for v, x, y, n in ps]; strip(name, [g])
 
 def bits(e):
     """壊れた物のかけらと炎（検証 504.2・507.5。試作 570）。語は $83 番地の表のまま、1 語 1 コマ。
