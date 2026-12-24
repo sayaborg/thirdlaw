@@ -1497,11 +1497,11 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
       const Fn = Math.max(0, Fy * cB - Fx * sB), Ft0 = Fx * cB + Fy * sB;
       let Ft = wheel ? clamp(Ft0, ...wheel) : Ft0; if (rolling) Ft = clamp(Ft, -mu[0] * Fn, mu[0] * Fn);   // 車輪は、滑り出す手前で力を止める（回る力を操縦で決められる）
       if (Math.abs(Ft) > mu[0] * Fn) { // 摩擦の限界を超えた → 滑る
-        // 歩行中の足は「機体速度 − 脚の送り速度」で地面を滑り、動摩擦はその逆向きにかかる
-        const vs = m.vx - vdes;
-        Ft = (Math.abs(vs) > 0.05 ? -sgn(vs) : sgn(Ft)) * mu[1] * Fn;
+        // 滑る足に床がかける力（動摩擦）は、踏んばろうとした向きのまま弱くなる。足は「機体速度 − 脚の送り速度」vs で、その力と逆の向きへだけ滑る
+        const vs = m.vx - vdes, go = vs * Ft < 0 ? vs : 0;
+        Ft = sgn(Ft) * mu[1] * Fn;
         D.slip = true;
-        for (const f of sup) f.x += vs * dt;   // 足は地面に対して滑る（脚は速度指令どおりに動こうとする）
+        for (const f of sup) f.x += go * dt;   // 足は地面に対して滑る（脚は速度指令どおりに動こうとする）
         m.vcmd += clamp(m.vx - m.vcmd, -30 * dt, 30 * dt);
       }
       if (Ft !== Ft0) { Fx = Ft * cB - Fn * sB; Fy = Fn * cB + Ft * sB; p = clamp(m.x + (tqDes - cyS * Fx) / Math.max(1, Fy), lo, hi); }
@@ -1708,7 +1708,10 @@ function stepCore(w, inp, dt, gM, magN, magOn) {   // gM：この機体が感じ
   if (allST && inp.dash) { for (const f of feet) f.st = 'RL'; }
   else if (allRL && !inp.dash && Math.abs(wrap(m.th)) < 0.3 && feet.every(f => Math.abs(alongTop(groundRect(f.x, f.y + 0.05, m.ign), m.vx, m.vy)) < (inp.mx * m.vx > 0 ? 1.08 : 0.95) * P.vWalk)) { for (const f of feet) f.st = 'ST'; }
   else if (allST && (!m.jump || (m.jPrep && !m.jLow))) {
-    let worst = -1, we = P.stepThr;
+    // 進みたい向きへの勢いで届く所 xi（倒立振り子：腰の高さ h から √(h／重さ) 秒ぶん）でも、支えの範囲（D.lo〜D.hi）がまだ前にある間は、床に押し戻されるだけで進めない：離れが小さくても足を運ぶ（設計の見直し 139）
+    const dir = sgn(inp.mx), xi = m.x + m.vx * Math.sqrt(Math.max(0, hp[1] - Math.min(feet[0].y, feet[1].y)) / Math.max(gM, 1));
+    const stuck = dir && D.Fy > 0 && !m.jump && Math.min((D.lo - xi) * dir, (D.hi - xi) * dir) > 0;
+    let worst = -1, we = stuck ? 0 : P.stepThr;
     feet.forEach((f, i) => { const e = Math.abs(f.x - (hp[0] + at)); if (e > we) { we = e; worst = i; } });
     if (worst >= 0) release(feet[worst], worst);
   }
