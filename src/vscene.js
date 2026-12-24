@@ -467,7 +467,7 @@ const VS = (function () {
         const facing = (e.face || -1) === side;
         if (k === 0x32) { if (--e.cd < 0 && facing) { const B = BEAM32; A.foeShot(w, ...A.vMuz(e, A.VARM.A2AD, side), 0, 0, B.dmg, { life: Infinity, mv: 'beam32', se: '62', box: null, guard: 'stop', dir: side, sp: B.v, tx: s.mx(ex), tv: B.tv, t: 0, bl: SHOTMV.beam32.bl, mir: [side < 0, 0] }); e.cd = 80 + Math.floor(A.rnd(s) * 32); } }
         else if (k === 0x36) { flee36(e);
-          A.vArm(w, e, A.VARM.A093); }   // 武器 $84:9FD5 は先頭（$84:A104）で毎 f 自機の方へ向き直すので、逃げている間も撃つ（検証 16 章。前は向いている側だけ）
+          A.vArm(w, e, A.VARM.A093); }   // 武器 $84:9FD5 は先頭（$84:A104）で毎 f 自機の方へ向き直すので、逃げている間も撃つ（検証 16 章）
         else if (k === 0x38) { if (Math.abs(s.mx(ex) - 32 - px) >= 24 && --e.cd < 0) { shotH(w, ...A.vMuz(e, A.VARM.A21B, side), side, 2, 6, { se: '4e' }); if (++e.bn >= 3) { e.bn = 0; e.cd = 80; } else e.cd = 6; } }
         else if (k === 0x30 && e.age >= 72) { const c = e.age & 127, em = e.w && e.w.m, by = em ? em.y : ey;
           // 腕の砲 GUN30（$82:B4E9・$84:AF7B。プ）：腕の根元は中心から前・下へ pivot px（原作は歩く姿勢の点の表 $83:A558 ＋ (28, 23)。姿勢の表は無いので、立ち姿の値【案】。検証 442.3）。向きは始め a0 で、毎 f 1/256 周ずつ自機へ（VM.aim8）、range（右・下・左の下半分）から出る回し方はしない。数えの下 7 ビットが at の f に、腕の先 r から速さ v で撃つ（どちらも $82:E7D3 の X）。自機が遠くて向きを返さない間は、撃つ所も通らない（$82:B4FD）
@@ -755,7 +755,7 @@ const VS = (function () {
   const M12 = {
     0x62(w, s, e, m, k, side, sx) { const q = ST3.infGo(e, side); if (q.fire) A.vFire(w, e, A.VARM[e.spec.gun]); },
     0x64(w, s, e, m, k, side, sx) { faceMe(w, e); if (--e.lead >= 0) e.dir = sx > VAI.to64 ? -1 : 1; else if (sx < 64) e.dir = 1; else if (sx > 192) e.dir = -1; e.x += e.dir * 0.625 * PX; if (A.rnd(s) < 1 / 256) e.uv = 3; e.uv += e.y > e.hy ? -0.0625 : 0.0625; e.y += e.uv * PX; if (A.flyLand(e, VAI.half64 * PX, PX, e.dir)) { e.uv = 0; A.trail(w, PUFF64, s.f, e.x, e.y); } A.vArm(w, e, A.VARM.C288); },   // 地形で止まる（$82:A2E6。検証 386.3）
-    0x6A(w, s, e, m, k, side, sx) { e.hv = Math.max(-1.125, e.hv - 0.086); e.x += e.hv * PX; if (!e.drop && (sx < 128 || e.hp <= 0)) { e.drop = 1; e.vart = 'v12flyE'; const d = { type: 'suit', pset: 'v104', x: e.x + F6A.hang[0] * PX, y: e.y - (F6A.hang[1] + FOOT) * PX, hp: HP12[0x68], hp0: HP12[0x68], age: 0, pilot: P7[0x68], cd: 16, k7: 0x68, ...A.vKind(0x68), face: -1, once: 1 }; s.act.push(d); w.enemies.push(d); }   /* 落とす物は種類 68 の敵のアサルトスーツ（$84:C5A3 → $84:C57A：ひな形 $83:C397、組 $83:C3B2、処理 $82:9EE1、耐久力 600、左向き。解析 64） */ if (e.ty === undefined) e.ty = s.my(e.y) + F6A.ty; if (e.drop === 1) { e.drop = 2; e.uv += 4; } e.uv += s.my(e.y) > e.ty ? 0.0625 : -0.0625; e.y += e.uv * PX;   /* 高さ：出たときの高さ ＋ F6A.ty（8。＋34。$84:C5CE、実で 64→72・80→88。検証 124）へ毎フレーム 0.0625 ずつ寄せる（$82:D6EE。減衰なし）。落としたとき縦の速さを上へ 4（DEC $1E ×4）。原作は目標を 0x60 上げる計算をしているが書き戻していない（$82:D760〜D766）ので、上へはねてから元の高さへ戻る。解析 70 */ },   /* 箱 BOX9660 の外で消える（検証 125。〔訂正 試作 286〕前は左 80・上 80） */
+    0x6A(w, s, e, m, k, side, sx) { e.hv = Math.max(-1.125, e.hv - 0.086); e.x += e.hv * PX; if (!e.drop && (sx < 128 || e.hp <= 0)) { e.drop = 1; e.vart = 'v12flyE'; const d = { type: 'suit', pset: 'v104', x: e.x + F6A.hang[0] * PX, y: e.y - (F6A.hang[1] + FOOT) * PX, hp: HP12[0x68], hp0: HP12[0x68], age: 0, pilot: P7[0x68], cd: 16, k7: 0x68, ...A.vKind(0x68), face: -1, once: 1 }; s.act.push(d); w.enemies.push(d); }   /* 落とす物は種類 68 の敵のアサルトスーツ（$84:C5A3 → $84:C57A：ひな形 $83:C397、組 $83:C3B2、処理 $82:9EE1、耐久力 600、左向き。解析 64） */ if (e.ty === undefined) e.ty = s.my(e.y) + F6A.ty; if (e.drop === 1) { e.drop = 2; e.uv += 4; } e.uv += s.my(e.y) > e.ty ? 0.0625 : -0.0625; e.y += e.uv * PX;   /* 高さ：出たときの高さ ＋ F6A.ty（8。＋34。$84:C5CE、実で 64→72・80→88。検証 124）へ毎フレーム 0.0625 ずつ寄せる（$82:D6EE。減衰なし）。落としたとき縦の速さを上へ 4（DEC $1E ×4）。原作は目標を 0x60 上げる計算をしているが書き戻していない（$82:D760〜D766）ので、上へはねてから元の高さへ戻る。解析 70 */ },   /* 箱 BOX9660 の外で消える（検証 125） */
     0x6E(w, s, e) { const F = FIRE13; e.fr = Math.floor(e.age / F.n) & 3; A.trail(w, F.puff, e.age, e.x, e.y); },
     0x12(w, s, e, m, k, side, sx) { A.vArm(w, e, A.VARM.A0C5); },   // 種類 12：撃つ前に自機の方を向く（武器 $84:9FD5 → $84:A104 → $84:9FD8）ので、向きを問わず撃つ。間合いの表と弾は種類 10 と同じ（検証 12.2）
     suit(w, s, e, m, k, side, sx) { A.vArm(w, e, A.VARM[{ 0x66: 'C342', 0x68: 'C3B2', 0x6C: 'C1E9' }[k]]); },   /* 威力 18（組 $83:C342・C3B2・C1E9 の ＋2C。解析 55 の 11 章） */   // 種類 66・68・6C：武器 $84:9FD5（自機をねらう。先頭 $84:A104 で毎 f 自機の方へ向き直すので、動く向きによらず撃つ）。間合いの表は 66 が $83:C38D、68・6C が $83:9293（解析 41）
@@ -845,7 +845,7 @@ const VS = (function () {
   const ACE14 = { pset: 'v110', vart: 'v14ace', hp: 5500, x: 400 };   // エースの機体（値の組・絵・耐久力・出る所［地図の横 px。$84:C71D。検証 448.1］）
   // 相手が出す飛ぶ小さい物（小さなミサイル。$84:C8C1、ひな形 $83:C806、処理 $82:DB76 → DB8A → DBBC。検証 468.1。プ＋実：v14drone.py）：every f ごとに n 個（枠は全部で room 個。空きが無ければ出ない）。
   //  line f かけて、出た時の相手の後ろ at[0] px・上 40 px から 18 px おきの点へ寄り（seekAxis）、dive f の間は毎 f 自機をねらい直して acc で速まり、そのあとはまっすぐ。ねらう間に自機が横か縦に far px 以上離れていれば消える。地形と自機（傷 8）に触れると破裂する
-  //  〔訂正 試作 513〕前は「前 64 px へ 32 f で寄り、1 px/f でまっすぐ」と読み違えていた。コマは 8 向き（上から右回り。$83:C818）
+  //  コマは 8 向き（上から右回り。$83:C818）
   const DRON14 = { every: 121, n: 5, room: 7, at: [-64, -40, 18], line: 145, dive: 33, acc: 0.125, far: 256 };
   const drones14 = (s, w) => { const m = w.m, B = DRON14;
     for (const d of s.drones) { if (d.hp <= 0) continue; d.t++; const x = s.mx(d.x), y = s.my(d.y), dx = s.mx(m.x) - x, dy = s.my(m.y) - y;
