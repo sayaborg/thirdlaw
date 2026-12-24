@@ -1,0 +1,19 @@
+st_sc14_s14 処理 8907 f 0 〜 0 見た回数 1 効くボタン なし
+st_sc14_s14 処理 0000 f 10 〜 100 見た回数 4 効くボタン なし
+st_sc14_s14 処理 8882 f 110 〜 212 見た回数 4 効くボタン なし
+st_sc14_s14 処理 88B8 f 220 〜 260 見た回数 4 効くボタン B LEFT RIGHT Y
+st_sc15_s15 処理 8907 f 0 〜 399 見た回数 4 効くボタン A B LEFT R RIGHT Y
+st_sc15_s15 処理 0000 f 10 〜 79 見た回数 4 効くボタン なし
+st_sc15_s15 処理 8882 f 80 〜 173 見た回数 4 効くボタン なし
+st_sc15_s15 処理 88B8 f 180 〜 185 見た回数 1 効くボタン B LEFT R RIGHT Y
+st_sc10_start 処理 8907 f 0 〜 399 見た回数 4 効くボタン A B LEFT R RIGHT Y
+st_sc10_start 処理 0000 f 10 〜 108 見た回数 4 効くボタン なし
+st_sc10_start 処理 8882 f 110 〜 111 見た回数 1 効くボタン なし
+st_sc10_start 処理 88B8 f 120 〜 246 見た回数 4 効くボタン なし
+st_sc10_start 処理 8930 f 250 〜 270 見た回数 3 効くボタン LEFT R RIGHT Y
+st_sc16_play 処理 895B f 0 〜 244 見た回数 4 効くボタン B LEFT RIGHT Y
+st_sc16_play 処理 88B8 f 250 〜 309 見た回数 4 効くボタン B LEFT RIGHT Y
+st_sc11_s10x 処理 8907 f 0 〜 499 見た回数 4 効くボタン A B LEFT R RIGHT Y
+st_sc11_s10x 処理 0000 f 10 〜 102 見た回数 4 効くボタン なし
+st_sc11_s10x 処理 88B8 f 110 〜 233 見た回数 4 効くボタン なし
+st_sc11_s10x 処理 8930 f 240 〜 257 見た回数 2 効くボタン LEFT R RIGHT Y
