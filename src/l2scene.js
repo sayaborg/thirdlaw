@@ -1116,7 +1116,7 @@
   const L2MINE = { r28: { fell: L2STAY, dp: 600, box: L2MAN, go: r28Step, gun: AGUN.r28, idle: e => e.par >> 8 === 1 }, r31: { dp: 0, box: [16, 8], go: r31Step }, r33: { dp: 0, box: [16, 16], far: 1, gun: AGUN.r33, spin: 1 } };
   L2MINE.r26 = { dp: 0, box: L2MAN, go: humStep, hum: HUM.r26, full: 1 };   // 任務 1 の R27・任務 2 の R26・任務 4 の R30（同じ処理。番地のずれだけ。46 章）
   L2MINE.r32 = { dp: 1000, box: L2MAN, go: humStep, hum: HUM.r32 };   // 任務 6 の R32（耐久力 300、倒れると罰点 ＋1000。収め方は R28 と同じ置き場の印。140.2）
-  const L2MK = (s, w, o) => { const K = L2MINE[o[7]], e = mk('l2mine', o[3], K.box, { x: s.X(o[0]), y: s.Y(o[1]), ly: 1, mirB: 1, ally: 1, col: '#5a8aa0', h: o[7], par: o[8], ar: o[11], ...(K.fell ? { fell: K.fell } : null), onFell: () => l2pen(s, K.dp), go: K.go, age: 0 });
+  const L2MK = (s, w, o) => { const K = L2MINE[o[7]], e = mk('l2mine', o[3], K.box, { x: s.X(o[0]), y: s.Y(o[1]), ly: 1, mirB: 1, ally: 1, col: '#5a8aa0', h: o[7], par: o[8], ar: o[11], ...(K.fell ? { fell: K.fell } : null), onFell: () => l2pen(s, K.dp), go: K.go, age: 0 }); picOf(s, e);
     if (K.hum) humMk(e, K.hum);   // 人型の味方は物理の機体
     s.mine.push(e); s.mineN++; w.enemies.push(e); return e; };
   const mineStep = (s, w, a) => { const K = L2MINE[a.h], T = L2TIE.by[a.h]; if (K.full) a.hp = a.hp0; if ((T && T.all) || !(a.par & (K.far || L2MINEGO << 8))) l2tie(s, a); else if (l2far(s, a)) { a.hp = 0; a.gone = 1; return; }
