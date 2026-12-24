@@ -1,0 +1,197 @@
+任務 1
+  060A0158 —      耐久 1 装甲 8 ｜ types.json 行なし
+  060A03E0 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A03E4 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A03F0 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A03F8 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A0402 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A0464 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A0578 —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05B8 —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05BC —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05C8 —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05D0 —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05D4 —      耐久 1000 装甲 0 ｜ types.json (1000, 0)
+  060A2B18 —      耐久 300 装甲 None ｜ types.json 行なし
+  060A2B58 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060A2B98 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060A2B9C —      耐久 300 装甲 3 ｜ types.json 行なし
+  060A2BA8 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060A2BB4 —      耐久 300 装甲 3 ｜ types.json (300, 3)
+  060A4190 —      耐久 2000 装甲 1 ｜ types.json (2000, 1)
+  060A4914 —      耐久 5000 装甲 6 ｜ types.json 行なし
+  060A4918 —      耐久 5000 装甲 6 ｜ types.json 行なし
+  060A4924 —      耐久 5000 装甲 6 ｜ types.json (5000, 6)
+  060A5948 —      耐久 5000 装甲 9 ｜ types.json 行なし
+  060A594C —      耐久 5000 装甲 9 ｜ types.json 行なし
+  060A5958 —      耐久 5000 装甲 9 ｜ types.json 行なし
+  060A6248 —      耐久 1300 装甲 10 ｜ types.json 行なし
+  060A6258 —      耐久 1300 装甲 10 ｜ types.json 行なし
+  060A625C —      耐久 1300 装甲 10 ｜ types.json 行なし
+  060A6278 —      耐久 1300 装甲 10 ｜ types.json 行なし
+  060A65C4 —      耐久 5000 装甲 13 ｜ types.json 行なし
+  060A65C8 —      耐久 5000 装甲 13 ｜ types.json 行なし
+  060A65FC —      耐久 5000 装甲 None ｜ types.json 行なし
+  060A6890 —      耐久 800 装甲 11 ｜ types.json 行なし
+  060A6898 —      耐久 800 装甲 11 ｜ types.json 行なし
+  060A68A8 —      耐久 800 装甲 11 ｜ types.json 行なし
+  060A68AC —      耐久 800 装甲 11 ｜ types.json 行なし
+  060A68B4 —      耐久 800 装甲 11 ｜ types.json 行なし
+  060A68C8 —      耐久 800 装甲 11 ｜ types.json 行なし
+  060A6D04 —      耐久 1800 装甲 11 ｜ types.json 行なし
+  060A6D14 —      耐久 1800 装甲 11 ｜ types.json 行なし
+  060A6D18 —      耐久 1800 装甲 11 ｜ types.json 行なし
+  060A6D2C —      耐久 1800 装甲 11 ｜ types.json 行なし
+  060A6F64 —      耐久 5000 装甲 13 ｜ types.json 行なし
+  060A6F98 —      耐久 5000 装甲 None ｜ types.json 行なし
+  060A73E4 —      耐久 30000 装甲 4 ｜ types.json (30000, 4)
+  060AA868 —      耐久 300 装甲 5 ｜ types.json 行なし
+  060AA86C —      耐久 300 装甲 5 ｜ types.json 行なし
+  060AA878 —      耐久 300 装甲 5 ｜ types.json (300, 5)
+任務 2
+  060A0158 —      耐久 1 装甲 8 ｜ types.json 行なし
+  060A03E0 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A03E4 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A03F0 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A03F8 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A0402 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A0464 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A0578 —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05B8 —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05BC —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05C8 —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05D4 —      耐久 1000 装甲 0 ｜ types.json (1000, 0)
+  060A2B18 —      耐久 300 装甲 None ｜ types.json 行なし
+  060A2B58 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060A2B98 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060A2B9C —      耐久 300 装甲 3 ｜ types.json 行なし
+  060A2BA8 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060A2BB4 —      耐久 300 装甲 3 ｜ types.json (300, 3)
+  060A4190 —      耐久 5000 装甲 14 ｜ types.json (5000, 14)
+  060A5D3C —      耐久 5000 装甲 17 ｜ types.json 行なし
+  060A5D40 —      耐久 5000 装甲 17 ｜ types.json 行なし
+  060A5D44 —      耐久 5000 装甲 17 ｜ types.json 行なし
+  060A5D58 —      耐久 5000 装甲 17 ｜ types.json (5000, 17)
+  060A862C —      耐久 200 装甲 18 ｜ types.json (200, 18)
+  060A9584 —      耐久 1 装甲 16 ｜ types.json (1, 16)
+  060A9F00 —      耐久 30000 装甲 4 ｜ types.json (30000, 4)
+  060AD384 —      耐久 300 装甲 5 ｜ types.json 行なし
+  060AD388 —      耐久 300 装甲 5 ｜ types.json 行なし
+  060AD394 —      耐久 300 装甲 5 ｜ types.json (300, 5)
+任務 3
+  060A013C —      耐久 200 装甲 35 ｜ types.json (200, 35)
+  060A1CA8 —      耐久 5000 装甲 17 ｜ types.json (5000, 17)
+  060A457C —      耐久 2000 装甲 31 ｜ types.json (2000, 31)
+  060A5BBC —      耐久 4000 装甲 32 ｜ types.json (4000, 32)
+  060A7634 —      耐久 1 装甲 8 ｜ types.json 行なし
+  060A77F8 —      耐久 5000 装甲 36 ｜ types.json 行なし
+  060A77FC —      耐久 5000 装甲 36 ｜ types.json 行なし
+  060A7808 —      耐久 5000 装甲 36 ｜ types.json 行なし
+  060A7810 —      耐久 5000 装甲 36 ｜ types.json (5000, 36)
+  060A8810 —      耐久 300 装甲 38 ｜ types.json 行なし
+  060AAA50 —      耐久 20000 装甲 33 ｜ types.json (20000, 33)
+  060AC720 —      耐久 300 装甲 None ｜ types.json 行なし
+  060AC760 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060AC7A0 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060AC7A4 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060AC7B0 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060AC7BC —      耐久 300 装甲 3 ｜ types.json (300, 3)
+任務 4
+  060A0158 —      耐久 1 装甲 8 ｜ types.json 行なし
+  060A03E0 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A03E4 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A03F0 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A03F8 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A0402 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A0464 —      耐久 1 装甲 7 ｜ types.json 行なし
+  060A0578 —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05B8 —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05BC —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05C8 —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05D0 —      耐久 1000 装甲 0 ｜ types.json 行なし
+  060A05D4 —      耐久 1000 装甲 0 ｜ types.json (1000, 0)
+  060A2B18 —      耐久 300 装甲 None ｜ types.json 行なし
+  060A2B58 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060A2B98 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060A2B9C —      耐久 300 装甲 3 ｜ types.json 行なし
+  060A2BA8 —      耐久 300 装甲 3 ｜ types.json 行なし
+  060A2BB4 —      耐久 300 装甲 3 ｜ types.json (300, 3)
+  060A4190 —      耐久 200 装甲 18 ｜ types.json (200, 18)
+  060A4A84 —      耐久 2000 装甲 31 ｜ types.json (2000, 31)
+  060A60C4 —      耐久 30000 装甲 4 ｜ types.json (30000, 4)
+  060A9548 —      耐久 600 装甲 27 ｜ types.json 行なし
+  060A954C —      耐久 600 装甲 27 ｜ types.json 行なし
+  060A9558 —      耐久 600 装甲 27 ｜ types.json (600, 27)
+  060A95D4 —      耐久 読む値 装甲 27 ｜ types.json 行なし
+  060A9E74 —      耐久 200 装甲 28 ｜ types.json (200, 28)
+  060AA298 —      耐久 100 装甲 29 ｜ types.json (100, 29)
+  060AA3F8 —      耐久 500 装甲 30 ｜ types.json 行なし
+  060AA3FC —      耐久 500 装甲 30 ｜ types.json 行なし
+  060AA430 —      耐久 500 装甲 30 ｜ types.json 行なし
+  060AA440 —      耐久 500 装甲 30 ｜ types.json (500, 30)
+任務 5
+  060A013C —      耐久 200 装甲 35 ｜ types.json (200, 35)
+  060A1CA8 —      耐久 10000 装甲 39 ｜ types.json (10000, 39)
+  060A25A8 —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A3108 —      耐久 1000 装甲 40 ｜ types.json (1000, 40)
+  060A35BC —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A35C0 —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A35CC —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A35D6 —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A3606 —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A362C —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A37A4 —      耐久 4550 装甲 9 ｜ types.json (4550, 9)
+  060A6278 —      耐久 30000 装甲 37 ｜ types.json 行なし
+  060A6288 —      耐久 30000 装甲 37 ｜ types.json 行なし
+  060A6298 —      耐久 30000 装甲 37 ｜ types.json 行なし
+  060A62B0 —      耐久 30000 装甲 37 ｜ types.json (30000, 37)
+  060A822C —      耐久 200 装甲 44 ｜ types.json (200, 44)
+任務 6
+  060A013C —      耐久 200 装甲 35 ｜ types.json (200, 35)
+  060A1CA8 —      耐久 10000 装甲 39 ｜ types.json (10000, 39)
+  060A25A8 —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A3108 —      耐久 1000 装甲 40 ｜ types.json (1000, 40)
+  060A35BC —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A35C0 —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A35CC —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A35D6 —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A3606 —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A362C —      耐久 30000 装甲 9 ｜ types.json 行なし
+  060A37A4 —      耐久 4550 装甲 9 ｜ types.json (4550, 9)
+  060A6278 —      耐久 300 装甲 41 ｜ types.json 行なし
+  060A6288 —      耐久 300 装甲 41 ｜ types.json 行なし
+  060A6298 —      耐久 300 装甲 41 ｜ types.json 行なし
+  060A62B0 —      耐久 300 装甲 41 ｜ types.json (300, 41)
+  060A66C4 —      耐久 読む値 装甲 読む値 ｜ types.json (None, None)
+  060A83C0 —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A8448 —      耐久 10000 装甲 9 ｜ types.json (10000, 9)
+  060A85C4 —      耐久 10000 装甲 9 ｜ types.json (10000, 9)
+  060A865C —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A8688 —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A869A —      耐久 10000 装甲 9 ｜ types.json (10000, 9)
+  060A872C —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A8764 —      耐久 10000 装甲 9 ｜ types.json (10000, 9)
+  060A8858 —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A889C —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A898C —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A8990 —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A899C —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A95E4 —      耐久 30000 装甲 37 ｜ types.json 行なし
+  060A95FC —      耐久 30000 装甲 37 ｜ types.json (30000, 37)
+  060AC578 —      耐久 300 装甲 38 ｜ types.json 行なし
+  060AC5B0 —      耐久 300 装甲 38 ｜ types.json (300, 38)
+  060AE7B8 —      耐久 300 装甲 42 ｜ types.json (300, 42)
+  060AEBF8 —      耐久 200 装甲 44 ｜ types.json (200, 44)
+任務 7
+  060A0274 —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A02A0 —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A0344 —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A0470 —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A04B4 —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A04C4 —      耐久 10000 装甲 9 ｜ types.json (10000, 9)
+  060A05A4 —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A05A8 —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A05B4 —      耐久 10000 装甲 9 ｜ types.json 行なし
+  060A05C4 —      耐久 10000 装甲 9 ｜ types.json (10000, 9)
+  060A1210 —      耐久 読む値 装甲 読む値 ｜ types.json 行なし
+  060A1228 —      耐久 読む値 装甲 読む値 ｜ types.json (None, None)
