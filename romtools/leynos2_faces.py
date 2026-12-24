@@ -68,6 +68,7 @@ if __name__ == '__main__':
     for f in glob.glob(os.path.join(dst, 'l2_*.png')): os.remove(f)
     for (q, n), L in faces.items():
         for i, im in enumerate(L): im.save(os.path.join(dst, 'l2_%s_%d%s.png' % (q, n, ' bcdefgh'[i].strip())))
+    out['brief'] = {n: [{'face': '', 'text': q} for q in P] for n, P in json.load(open(os.path.join(ROOT, 'text', 'leynos2_brief.json'), encoding='utf-8')).items()}   # 任務の説明の画面の文（題と段落。leynos2_brief.py）
     json.dump(out, open(os.path.join(ROOT, 'text', 'leynos2_talk.json'), 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     print('会話', sum(map(len, out.values())), '頁', sum(len(v) for T in out.values() for v in T.values()), '顔', sum(map(len, faces.values())), '読んでいない行', len(new))
     if new:

@@ -41,12 +41,10 @@ const TALK = (function () {
   const listsOf = (game, sc) => (BOOKS[game] && BOOKS[game].lists ? BOOKS[game].lists(sc) : []);
   function lists(s, game, L, v) { if (!L || !L.length) return; s.dlgI = s.dlgI || L.map(() => 0);
     L.forEach(([key, pairs], k) => { const q = pairs[s.dlgI[k]]; if (q && v[key] !== undefined && v[key] >= q[0]) { s.dlgI[k]++; const pg = pagesOf(game, q[1]); if (pg.length) begin(s, game, pg); } }); }
-  // 面の始めの説明（原作は説明の画面で止まる。【案】最初に文として出す）。1 回だけ
-  function brief(s, game, ids) { if (s.brief) return; const pg = pagesOf(game, ids); if (!pg.length) return; s.brief = 1; begin(s, game, pg); }
   const faceOf = s => (s && s.msgT > 0 && s.who) || null;   // 今の頁の話し手の顔の絵の名前。ヴァルケンは絵の資源の番号（会話の印 FA・FF）、レイノスは頁の頭の話し手の番号、レイノス2 は任務ごとの話し手の番号
   const talking = s => !!(s && s.pages && s.msgT > 0);   // 原作の会話の文が出ている間（こちらで書いた短い知らせは含めない）
   const has = game => !!(BOOKS[game] && BOOKS[game].table());
-  const api = { HEAR, heard, say, step, talking, faceOf, shown, lists, listsOf, brief, has, pagesOf };
+  const api = { HEAR, heard, say, step, talking, faceOf, shown, lists, listsOf, has, pagesOf };
   if (node) module.exports = api;
   return api;
 })();

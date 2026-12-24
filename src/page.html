@@ -28,7 +28,7 @@
   #wrap > button { z-index:1; }
   #bMenu { position:absolute; left:6px; top:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:var(--ink); }
   #menu { position:fixed; inset:0; z-index:10; overflow:auto; background:var(--bg); padding:20px 16px 0; }
-  #film { position:fixed; inset:0; z-index:9; display:none; background:#000; }
+  #film { position:fixed; inset:0; z-index:11; display:none; background:#000; }
   #film.on { display:flex; align-items:center; justify-content:center; animation:filmIn 1s; }   /* 原作と同じく、約 60 f で暗くなってから始まる */
   @keyframes filmIn { from { opacity:0; } }
   #film video { width:100vw; height:100vh; object-fit:contain; image-rendering:pixelated; }
@@ -36,6 +36,7 @@
   #menu > * { max-width:1120px; margin-left:auto; margin-right:auto; }
   #menu h1 { font-size:20px; margin-bottom:2px; }
   #mNote { color:var(--dim); min-height:1.7em; margin-bottom:12px; }
+  #mBrief { white-space:pre-line; line-height:1.8; margin:12px 0 14px; }
   #mList { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
   #mList h2, #mGear h2 { font-size:14px; border-bottom:1px solid var(--line); padding-bottom:4px; }
   .mi { display:flex; gap:8px; width:100%; text-align:left; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:8px 10px; margin:6px 0 0; font:inherit; line-height:1.5; cursor:pointer; }
@@ -77,6 +78,7 @@
     <h1>重装機兵 THIRD LAW</h1>
     <div id="mNote"></div>
     <div id="mList"></div>
+    <div id="mBrief"></div>
     <div id="mGear"><h2>機体と装備</h2>
       <div class="gr"><label>機体 <select id="selMech"><option value="auto">作品の主人公機</option></select></label><span id="mSlots"></span></div></div>
     <div id="mGo"><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
@@ -213,9 +215,10 @@ const ART = /*ART*/;
   function missionClear() { const miss = mission.st.filter(n => STAGES[n].goal() === false), all = !miss.length;
     cleared.add(mission.id); if (all) cleared.add(mission.id + '+'); save('cleared', [...cleared]);
     const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); mission = null; openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く
-  // 結末の動画（面の表の欄 film の名前。tools/build.py が dist/movie/ に置き、FILMS に名前を入れる）。流れている間はゲームも曲も止まり、終わるか「飛ばす」で done へ。動画が無い版・流せない時は、すぐ done
+  // 動画（結末は面の表の欄 film、始まりは作品の表 GAMES の欄 film の名前。tools/build.py が dist/movie/ に置き、FILMS に名前を入れる）。流れている間はゲームも曲も止まり、終わるか「飛ばす」で done へ。動画が無い版・流せない時は、すぐ done
+  const hasFilm = name => typeof FILMS !== 'undefined' && FILMS.includes(name);
   let filmDone = null; function filmEnd() { const f = filmDone; if (!f) return; filmDone = null; $('film').className = ''; $('filmV').pause(); last = 0; f(); }
-  function filmPlay(name, done) { if (typeof FILMS === 'undefined' || !FILMS.includes(name)) { done(); return; } filmDone = done; bgmStop(); bgmKey = null; const v = $('filmV'); v.src = 'movie/' + name + '.mp4'; v.volume = 0.6; $('film').className = 'on'; $('filmX').focus(); v.play().catch(filmEnd); }
+  function filmPlay(name, done) { if (!hasFilm(name)) { done(); return; } filmDone = done; bgmStop(); bgmKey = null; const v = $('filmV'); v.src = 'movie/' + name + '.mp4'; v.volume = 0.6; $('film').className = 'on'; $('filmX').focus(); v.play().catch(filmEnd); }
   $('filmV').addEventListener('ended', filmEnd); $('filmV').addEventListener('error', filmEnd); $('filmX').addEventListener('click', filmEnd);
   const title = q => GAMES[q.game].name + ' ' + q.name;
   function advance(n) { if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
@@ -230,6 +233,7 @@ const ART = /*ART*/;
   // ── ミッション選択の画面（段階 6-4）。中身は表から：MISSIONS（一覧）・MECHS（機体）・GAMES の gear（装備の枠）。開いている間は進まない ──
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {};
   for (const gm in GAMES) { const col = mk('section', $('mList')); mk('h2', col, { textContent: GAMES[gm].name });
+    if (hasFilm(GAMES[gm].film)) mk('button', col, { className: 'mi', textContent: '▶ 始まりの動画' }).addEventListener('click', () => filmPlay(GAMES[gm].film, () => {}));   // 題字とデモ（原作では、題字の画面で待つと流れる）
     for (const q of MISSIONS.filter(o => o.game === gm)) { const b = mk('button', col, { className: 'mi', disabled: STAGES[q.st[0]].has === false }); mBtn[q.id] = [b, mk('i', b), mk('span', b, { textContent: q.name })];   // 原作のデータがない版（仮の絵の版）では選べない
       b.addEventListener('click', () => { menuSel = q; menuDraw(); }); b.addEventListener('dblclick', sortie); }
     const og = mk('optgroup', $('selMech'), { label: GAMES[gm].name }); for (const k in MECHS) if (MECHS[k].game === gm) mk('option', og, { value: k, textContent: MECHS[k].name });
@@ -239,6 +243,7 @@ const ART = /*ART*/;
   function menuDraw() { for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : ''; }
     $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
     for (const gm in gearBox) { gearBox[gm].style.display = gm === now ? '' : 'none'; if (GAMES[gm].gear) GM.gearOf(gm, pick.gear).forEach((v, i) => { gearBox[gm].sel[i].value = String(v); }); if (gearBox[gm].tell) gearBox[gm].tell.textContent = GAMES[gm].gear.tell(GM.gearOf(gm, pick.gear)); }
+    $('mBrief').textContent = TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）
     $('mNote').textContent = missionMsg || 'ミッションを選んで出撃してください'; }
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });
   let menuOn = true;
