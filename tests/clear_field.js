@@ -2,8 +2,8 @@
 const S = require('../src/sim.js'), S2 = require('../src/stage2.js'), { play, frame, put, meet, GM } = require('./world.js'); let bad = 0;
 const say = (ok, t) => { if (!ok) bad = 1; console.log((ok ? 'ok  ' : 'NG  ') + t); };
 const org = S.clearField; let log = [];
-S.clearField = (w, shots) => { w.enemies.push({ type: 'l2fly', x: w.m.x + 9, y: w.m.y, hp: 5, hp0: 5, pts: 100 }); w.shots.push({ x: w.m.x + 9, y: w.m.y, vx: 0, vy: 0, life: 1 }); const e = w.enemies.at(-1), q = w.shots.at(-1), n = w.carry.score, d = w.downs, b = w.blasts.length;
-  org(w, shots); log.push((e.hp <= 0 ? '敵' : '') + (w.shots.includes(q) ? '' : '弾') + (w.carry.score === n && w.downs === d ? '' : '得点') + (w.blasts.length > b ? '' : '爆発なし')); };
+S.clearField = (w, shots) => { w.enemies.push({ type: 'l2fly', x: w.m.x + 9, y: w.m.y, hp: 5, hp0: 5, pts: 100 }); w.shots.push({ x: w.m.x + 9, y: w.m.y, vx: 0, vy: 0, life: 1 }); const e = w.enemies.at(-1), q = w.shots.at(-1), n = w.carry.score.v, d = w.downs, b = w.blasts.length;
+  org(w, shots); log.push((e.hp <= 0 ? '敵' : '') + (w.shots.includes(q) ? '' : '弾') + (w.carry.score.v === n && w.downs === d ? '' : '得点') + (w.blasts.length > b ? '' : '爆発なし')); };
 const go = (w, n, at, until) => { const s = w.st; for (let f = 0; f < n && !(until && until(s)); f++) { w.m.hp = w.m.hpMax; if (at) put(w, s.X(at[0]), s.Y(at[1])); frame(w, {}); } return w.st; };
 const T = [
   ['ステージ1 の最後の敵が出る', '敵弾', () => { const w = play('v:0', { enter: false }); w.ghost = 1; go(w, 9, [5270, 244], s => s.boss); }],
@@ -16,8 +16,8 @@ for (const [n, want, run] of T) { log = []; run(); say(log.join() === want, n + 
 // 場面 4：腕は、本体が倒れて 64 f 後に倒れる
 { const w = play('v:4', { enter: false }), s = w.st; w.ghost = 1; go(w, 60); const a = s.arm; s.boss.hp = 0; S.felled(w, s.boss); let n = 0; for (; n < 200 && a.hp > 0; n++) go(w, 1); say(Math.abs(n - 65) <= 2, '場面 4 の腕：本体のあと ' + n + ' f（原作 66）'); }
 // 場面 11：落ちる間は火に包まれ、輪も得点も出ない
-{ const w = play('v:11', { enter: false }), s = w.st, b = s.boss; w.ghost = 1; go(w, 700); go(w, 200, null, () => b.ph === 0); const n0 = w.carry.score; b.hp = 0; S.felled(w, b); let fire = 0, ring = 0, n = 0; for (; n < 600 && b.hp > 0; n++) { go(w, 1); fire = Math.max(fire, w.loose.filter(o => o.pic === 'vnaptail').length); } go(w, 3); ring = w.blasts.filter(q => q.B.art === 'vcloud').length;
-  say(fire >= 5 && !ring && w.carry.score === n0 && w.loose.some(o => o.shed), '場面 11 の飛ぶボス：' + n + ' f で落ち、炎は一度に ' + fire + '、輪 ' + ring + '、得点 ' + (w.carry.score - n0) + '（原作 198 f・輪なし・0）'); }
+{ const w = play('v:11', { enter: false }), s = w.st, b = s.boss; w.ghost = 1; go(w, 700); go(w, 200, null, () => b.ph === 0); const n0 = w.carry.score.v; b.hp = 0; S.felled(w, b); let fire = 0, ring = 0, n = 0; for (; n < 600 && b.hp > 0; n++) { go(w, 1); fire = Math.max(fire, w.loose.filter(o => o.pic === 'vnaptail').length); } go(w, 3); ring = w.blasts.filter(q => q.B.art === 'vcloud').length;
+  say(fire >= 5 && !ring && w.carry.score.v === n0 && w.loose.some(o => o.shed), '場面 11 の飛ぶボス：' + n + ' f で落ち、炎は一度に ' + fire + '、輪 ' + ring + '、得点 ' + (w.carry.score.v - n0) + '（原作 198 f・輪なし・0）'); }
 // 飾りの数：ヴァルケンだけ 33 まで
 { const most = id => { const w = play(id, { enter: false }); w.ghost = 1; w.enemies = []; for (let i = 0; i < 6; i++) S.blastAdd(w, 'v8', w.m.x + i, w.m.y); for (let i = 0; i < 40; i++) S.blastAdd(w, 'vmute', w.m.x, w.m.y); frame(w, {}); frame(w, {}); return w.blasts.filter(b => b.t).length; }; const a = most('v:4'), c = most('l2:1'); say(a === 5 && c === 46, 'いっぺんに輪 6 つと小さい爆発 40 を頼む：ヴァルケン ' + a + '（輪 4 つで 32、残り 1）、レイノス2 ' + c); }
 process.exit(bad);

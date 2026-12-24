@@ -203,6 +203,7 @@ echo "== ヴァルケンの武器（検証 316・319・320。試作 354）"; nod
 need leynosdata; echo "== レイノスの武器（検証 321。試作 357）"; node leynos_weapons.js
 need leynosdata; echo "== レイノスの装備 ARMOR・SHIELD の耐久と重さ（設計の見直し 125）"; node leynos_gear.js
 need leynosdata; echo "== レイノスの難しさ（検証 332.4・403.2。試作 661）"; node leynos_grade.js
+need leynosdata; echo "== レイノスのミッションのあとの成績（検証 512。試作 662）"; node leynos_tally.js
 echo "== レイノスの爆発の傷（検証 322・323。試作 359）"; node leynos_blast.js
 need vscenes leynosdata; echo "== 敵の攻撃が、だれに当たるか：味方・盾・自機の誘導弾・自機（検証 414。試作 452）"; node who_hit.js
 echo "== 触れる判定：物の箱・点と、自機の体の形（設計の見直し 70）"; node touch.js
