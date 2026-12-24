@@ -153,7 +153,7 @@ const L1 = (function () {
     return e; }
   // 機体の種類の表：1 行に、出る所と初めの速さ（lot：LOT_AT の行。無ければ種類の名前）・値の組 pset・操縦の種類 ptype（操縦者 pilot）・耐久力 hp（原作の値。負になると倒れる＝世界に出す時に ＋ 1）・箱 hb・絵 art・画面の名前 name・自分の動き move・撃つ処理 shoot（下の volley）・着地で止まる land（sim.js の landHold。脚で歩く敵 $557C・$3594 と 6c の番人 $38FE：縦 2.5 px/f をこえて着くと 32 f。検証 356.2・357.1。プ＋実）。書いていない欄は suitO の既定。
   //  出す側は種類の名前だけを渡す（検証 354.8 の【案】）。ほかの面だけの種類は src/leynos.js が足す
-  const WALK = { type: 'lywalk', lot: 'walk', wallJ: 0, hb: A.pxBoxes([-17, 34, -34, 33], PX), ptype: 3, shoot: walkShot, land: { drop: 2.5 ** 2 / 2 / A.GAME_U.l.g0 * PX, hold: 32, ground: 1 }, col: '#3a8a5a' };
+  const WALK = { type: 'lywalk', lot: 'walk', pset: 'lywalk', wallJ: 0, hb: A.pxBoxes([-17, 34, -34, 33], PX), ptype: 3, shoot: walkShot, land: { drop: 2.5 ** 2 / 2 / A.GAME_U.l.g0 * PX, hold: 32, ground: 1 }, col: '#3a8a5a' };
   const UNIT = {
     suit: { name: '敵の機体', art: 'lysuit', hp: 2 },                       // 敵の機体（$C1CA → $4E46）：操縦は種類 1
     fallen: { name: '運ばれてくる機体', art: 'lysuit', under: 8, hp: 0, ptype: 2, shoot: suitGun(SUITGUN.drop) },           // 運ぶ機体から落ちる機体（$C552 → $4EA6）。出る所と初めの速さは落とす側が渡す

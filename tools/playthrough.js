@@ -14,7 +14,8 @@ const S = require('../src/sim.js'), { LANE_WAIT } = require('../src/stage3.js'),
 const free = (x, y, P, wide = 0.9) => { for (const dx of [-P.box[2] * wide, 0, P.box[2] * wide]) for (let h = -P.hStand + P.hip[1] + 0.8; h <= P.head; h += 1.2) if (S.solidAt(x + dx, y + h)) return false; return true; };
 // 面の目的の表：操縦だけでは分からない、行く所と倒す物を順に書く（地図の px）。段の中身は w を受け、向かう所 [横, 縦]（欄 aim があれば、そこからねらう敵）・倒す物（敵）・null（その場で待つ）を返し、済んだら true を返す。
 //  go：そこまで行く、kill：その敵がいる間は寄って倒す（1 度見て、いなくなったら済み）、wait：条件が立つまで at にいる
-const mid = e => { const b = S.enBox(e); return [e.x + (b[0] + b[2]) / 2, e.y + (b[1] + b[3]) / 2]; };   // 撃たれる箱の真ん中
+const mid = e => { const b = S.enBox(e), at = (u, v) => [e.x + b[0] + (b[2] - b[0]) * u, e.y + b[1] + (b[3] - b[1]) * v], c = at(0.5, 0.5); if (e.inWall || !S.solidAt(...c)) return c;   // 撃たれる箱の真ん中。そこが地形の中なら（壁に半分うまった敵）、箱の中で真ん中にいちばん近い、地形の外の点
+  let q = c, d = 1e9; for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++) { const p = at(i / 8, j / 8), r = Math.hypot(p[0] - c[0], p[1] - c[1]); if (r < d && !S.solidAt(...p)) { d = r; q = p; } } return q; };
 const near = (w, x, y, r = 24) => Math.hypot(w.st.mx(w.m.x) - x, w.st.my(w.m.y) - y) < r, foes = w => w.st.act ? w.enemies.concat(w.st.act) : w.enemies, live = e => e.hp > 0 && !e.ally && !e.inv && !e.child && isFinite(e.x);
 const later = new Map(), miss = new Map(), next = (w, is = () => true) => foes(w).filter(e => live(e) && is(e, w) && !(miss.get(e) > 4)).sort((a, b) => (later.get(a) > later.now) - (later.get(b) > later.now) || Math.hypot(a.x - w.m.x, a.y - w.m.y) - Math.hypot(b.x - w.m.x, b.y - w.m.y))[0];   // いちばん近い、（is に当たる）倒せる敵。近くで 5 回撃っても減らない物（岩の中に出て動けない機体など）は外す
 const grav = w => w.fly ? 0 : S.getG();   // 噴射で飛ぶ間（w.fly。場面 17）は、無重力の面と同じ操縦
