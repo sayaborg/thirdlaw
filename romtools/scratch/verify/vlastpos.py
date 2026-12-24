@@ -19,6 +19,6 @@ for f in range(F):
         if not t: t = T[a] = {'born': f, 'h': h, 'hp0': s(a + 0xA)}
         t.update(x=s(a + 0x22), y=s(a + 0x26), hp=s(a + 0xA), now=h)
 r = lambda l: (lambda u: ','.join('%g' % x for x in u) if len(u) < 5 else '%g〜%g' % (u[0], u[-1]))(sorted(set(l)))
-for h in sorted({*R, *X}): l = R[h]; print(S, '%04X' % h, '消えた', len(l), '倒れた', X[h], '横', r([q[0] for q in l]), '縦', r([q[1] for q in l]), 'f', r([q[2] for q in l]), '終わり', ','.join(sorted({'%04X' % q[3] for q in l}))[:40])
+for h in sorted({*R, *X}): l = R[h]; print(S, '%04X' % h, '消えた', len(l), '倒れた', X[h], '横', r([q[0] for q in l]), '縦', r([q[1] for q in l]), 'f', r([q[2] for q in l]), '中央', sorted(q[2] for q in l)[len(l) // 2] if l else '-', '終わり', ','.join(sorted({'%04X' % q[3] for q in l}))[:40])
 for a, t in T.items():
     if t['born'] > 0 and F - t['born'] > 600: print(S, '残り中 %04X' % t['h'], F - t['born'], 'f 横', t['x'], '縦', t['y'])
