@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：世界の原点は始めの位置（src/stage1.js の S1MAP.at）。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { dice, planted, clearField, blastAdd, scatter, trail, TRAIL, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
+  const A = node ? require('./sim.js') : { turn8, aim8, dice, planted, clearField, blastAdd, scatter, trail, TRAIL, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
@@ -20,7 +20,7 @@ const S1B = (function () {
   //  砲台の決まり（検証 149・150）：
   //   ・数えは c 1 つ（＋12）。出た時は目標の横 ÷ 4（16／48）。毎 f、c が cyc（＋2E ＝ 240）以上なら 1 発撃って c ＝ 0、そのあと c を 1 足す（$84:9F35・$82:9FBB）。1 基が 240 f に 1 発、2 基は 32 f ずれる。
   //   ・始めの目標の縦は画面の y0（128）。
-  //   ・砲の向き a8（256 で 1 周、右 64・下 128。始め $80）を毎 f 1/256 周ずつ自機の向き（32 方向）へ回す（$82:9FD9 → E8AA。VM.turn8）。弾は向き a8 へ、砲の中心から半径 r＋16（r は砲身の引き：始め 56、撃つと 23 縮み（0 まで）、毎 f 1 ずつ 56 へ戻る）、速さ 2.5 px/f、傷 14。
+  //   ・砲の向き a8（256 で 1 周、右 64・下 128。始め $80）を毎 f 1/256 周ずつ自機の向き（32 方向）へ回す（$82:9FD9 → E8AA。A.turn8）。弾は向き a8 へ、砲の中心から半径 r＋16（r は砲身の引き：始め 56、撃つと 23 縮み（0 まで）、毎 f 1 ずつ 56 へ戻る）、速さ 2.5 px/f、傷 14。
   //   ・壊れて上へ去り、画面の縦 back（−32）より上へ出たら、wait[0]＋(乱数 & wait[1]) f 待って耐久 72 で戻ってくる（目標の縦は画面の y0。$82:A0E2・$82:A00F）。本体がいる間は何度でも。
   //    乱数の桁上がり（検証 150.2：範囲は ＋1 まで）はほかの所と同じく入れていない【推定】。$01FE の間は待つ決まりは入れていない：$01FE は「面を終える数え」（検証 284。プ＋実）で、試作は面の終わりを進行の係（クリア）で扱う。
   //    原作は本体が尽きても数えが立つまで（実で 540 f あまり）砲台の待ちが続き、戻ってから上へ去る（画面の外に残る）。試作は本体が無くなるとすぐ消す。見た目に出ない差なので今のまま【案】
@@ -72,7 +72,7 @@ const S1B = (function () {
       } else {
         if (gone) g.ty -= Q.up;
         else {
-          g.a8 = VM.aim8(g.a8, (m.x - g.x) / PX, (m.y - g.y) / PX, Q.turn);   // 砲の向き（0 が上・64 が右）を自機の向き（32 方向）へ
+          g.a8 = A.aim8(g.a8, (m.x - g.x) / PX, (m.y - g.y) / PX, Q.turn);   // 砲の向き（0 が上・64 が右）を自機の向き（32 方向）へ
           if (g.c >= Q.cyc) { g.c = 0; A.vGunAt(w, g.x, g.y, g.a8, g.r + Q.r[2], Q.v, Q.dmg, { art: 'shotShell', se: '4e' }); g.r = Math.max(0, g.r - Q.r[1]); }
           else if ((g.c & Q.pick) === 0) g.ty = Q.scr[1] + Q.y[0] + (A.dice(s, 256) & Q.y[1]);
           g.r = Math.min(Q.r[0], g.r + 1); g.c++;

@@ -6,7 +6,7 @@
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { dice, clearField, blastAdd, scatter, crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchEn, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : { aim8, dice, clearField, blastAdd, scatter, crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchEn, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -177,7 +177,7 @@ const S2 = (function () {
       if (e.fired != null && e.age - e.fired < GLOW.gather) A.trail(w, GLOW.puff, e.age, e.x, e.y);
     },
     turret(w, e, s, m, psx, psy) { // 回る砲台（副番号 2 は岩に載っている）：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。表 TUR26（銃口までの長さと速さは $82:E7D3 の X。検証 442.2）
-      e.a8 = VM.aim8(e.a8, (m.x - e.x) / PX, (m.y - e.y) / PX); e.ang = (64 - e.a8) * Math.PI / 128;
+      e.a8 = A.aim8(e.a8, (m.x - e.x) / PX, (m.y - e.y) / PX); e.ang = (64 - e.a8) * Math.PI / 128;
       if ((e.c & 0x6F) === 0) A.vGunAt(w, e.x, e.y, e.a8, TUR26.len, TUR26.v, TUR26.dmg, { art: 's2bolt', se: '62' });
       e.c++; if (e.rock) hitRock(w, e, s, m);
     },
@@ -198,7 +198,7 @@ const S2 = (function () {
     }
     // ミサイル：最初の 64 フレームは、自機のほうへ毎フレーム 2/256 周ずつ曲がる。速さは 2 px/フレームで一定
     for (const o of w.shots) if (o.hom != null) {
-      if (o.hom > 0) { o.hom--; o.ang = VM.aim8(o.ang, (m.x - o.x) / PX, (m.y - o.y) / PX); }
+      if (o.hom > 0) { o.hom--; o.ang = A.aim8(o.ang, (m.x - o.x) / PX, (m.y - o.y) / PX); }
       const r = o.ang * Math.PI / 128; o.vx = Math.sin(r) * 2 * VPF + w.refVx; o.vy = Math.cos(r) * 2 * VPF;
     }
     const b = s.boss; if (b && b.hp <= 0 && b.stages.length) { Object.assign(b, A.hpOf('v', b.stages.shift())); wound(w, b); } if (b && b.hp > 0) woundStep(w, b);   // 次の段（上の BOSS_HP）
