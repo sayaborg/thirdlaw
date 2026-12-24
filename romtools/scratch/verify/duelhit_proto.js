@@ -1,0 +1,6 @@
+// 試作：l2duelhit.py と同じ数え（任務 3 の 1 人目。道は sameplay.py の path の json）。傷を 5 以下・6〜12・13 以上に分け、その f に近くにある誘導弾・爆発も数える（検証 601 章）。使い方：node duelhit_proto.js 道.json [種の数 6] [並べる数 0]
+const A = require('../../../src/sim.js'), { play, frame, put } = require('../../../tests/world.js'), P = require(process.argv[2]).path, K = +process.argv[3] || 6, SHOW = +process.argv[4] || 0;
+for (let sd = 1; sd <= K; sd++) { const w = play('l2:3', { enter: false }), s = w.st, m = w.m, C = [0, 0, 0], S = [0, 0, 0], H = {}; s.seed = sd * 7919; let n = 0;
+  for (let f = 0; f < 1920; f++) { const q = P[Math.min(P.length - 1, Math.max(0, f - 119))]; put(w, s.X(q[0]), s.Y(q[1] - 19)); m.vx = m.vy = 0; m.hp = m.hpMax; frame(w, {}); const d = Math.round((m.hpMax - m.hp) / w.dmgJ * 10) / 10; if (d <= 0) continue; const i = d < 5.5 ? 0 : d < 12.5 ? 1 : 2; C[i]++; S[i] += d; H[d] = (H[d] || 0) + 1;
+    if (n++ < SHOW) console.log(f, '傷', d, '爆発', w.blasts.map(b => [Math.round((b.x - m.x) / A.gameUnits('l2').px), Math.round((b.y - m.y) / A.gameUnits('l2').px), JSON.stringify(b).slice(0, 160)].join(',')).slice(0, 3).join(' | ')); }
+  console.log('種', sd, '傷の回数', C, '合計', S.map(Math.round), Math.round(S[0] + S[1] + S[2]), '多い傷', Object.entries(H).sort((a, b) => b[1] - a[1]).slice(0, 8).map(q => q.join('×')).join(' ')); }
