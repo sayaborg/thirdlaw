@@ -1,0 +1,72 @@
+型/絵/種類/役 | 点 耐久 装甲 触れる 倒れた時 印 品 | 面
+box/// | 1 1 - - -   - | 0,10
+e1e/// | 60 81 - - v1   - | 1
+rock/// | 40 13 - - v29   - | 1
+saucer/// | 40 1 - - -   - | 0
+sec/// | - 201 - - vball5   - ; - 121 - - v32x4   - | 2
+suit/// | 100 160 - - -   - | 0
+suit/s3walk// | 80 180 - - -   - | 3
+suit/v14ace// | 4000 5500 - - obj   - | 14
+turret/// | 100 73 - - -   - | 0
+v11bat/// | 100 301 - - v32x4   - | 11
+v11boss/// | - 4501 - - shed  thru - ; - 4501 - - shed   - | 11
+v11gun/// | 400 2001 - - -   - | 11
+v12jeep/// | 100 301 - - obj   - | 12
+v14bit/// | 400 1001 - - null   - | 14
+v16crate/// | 40 2 - - obj   - | 16
+v16fall/// | 100 2 - - null   - | 16
+v16k78/// | 100 300 - - obj   - | 16
+v17part/v17arm0// | 1000 3201 - - -   - | 17
+v17part/v17arm1// | 1000 3201 - - -   - | 17
+v17part/v17arm2// | 1000 3201 - - -   - | 17
+v17part/v17arm3// | 1000 3201 - - -   - | 17
+v17part/v17arm4// | 1000 3201 - - -   - | 17
+v17part/v17arm5// | 1000 3201 - - -   - | 17
+v17part/v17arm6// | 1000 3201 - - -   - | 17
+v17part/v17arm7// | 1000 3201 - - -   - | 17
+v17part/v17arm_cut// | 1000 3201 - - - hard  - | 17
+v17part/v17body// | 1000 2 - - -  thru - | 17
+v17part/v17chest// | 1000 3201 - - - hard  - ; 1000 3201 - - -   - | 17
+v17part/v17dome// | 1000 2 - - -  thru - | 17
+v17part/v17foot// | 1000 2 - - -  thru - | 17
+v17part/v17gun1// | 1000 3001 - - -   - | 17
+v17part/v17gun2// | 1000 3001 - - -   - | 17
+v17part/v17gun3// | 1000 3001 - - -   - | 17
+v17part/v17gun4// | 1000 3001 - - -   - | 17
+v17part/v17gun5// | 1000 3001 - - -   - | 17
+v17part/v17gun6// | 1000 3001 - - -   - | 17
+v17part/v17head// | 5000 4801 - - v17core hard  - ; 5000 4801 - - v17core   - ; 1000 2 - - -  thru - | 17
+v17part/v17joint3// | 1000 2 - - -  thru - | 17
+v17part/v17joint4// | 1000 2 - - -  thru - | 17
+v17part/v17leg// | 1000 3001 - - -   - | 17
+v17part/v17lock// | 1000 2 - - -  thru - | 17
+v5suit/// | 200 500 - - -   - | 5
+v7fly/// | 100 361 - - -   - | 7
+v7jet/// | 100 181 - - -   - | 7
+v8esc/shot_v8esc0// | 100 401 - - -  thru - ; 100 401 - - -   - | 8
+v8esc/shot_v8esc1// | 100 401 - - -   - | 8
+v8esc/shot_v8esc2// | 100 401 - - -   - | 8
+v8esc/shot_v8esc3// | 100 401 - - -  thru - | 8
+v8esc/shot_v8esc4// | 100 401 - - -  thru - | 8
+v8esc/shot_v8esc5// | 100 401 - - -  thru - | 8
+v8gun/// | 400 1001 - - v8gun   - | 8
+v8hull/v8left0// | - 2 - - -  thru - | 8
+v8hull/v8left1// | - 2 - - -  thru - | 8
+v8hull/v8left2// | - 2 - - -  thru - | 8
+v8hull/v8right0// | - 2 - - -  thru - | 8
+v8hull/v8right1// | - 2 - - -  thru - | 8
+v8hull/v8right2// | - 2 - - -  thru - | 8
+v8hull/v8top0// | - 2 - - -  thru - | 8
+v8hull/v8top1// | - 2 - - -  thru - | 8
+v8hull/v8top2// | - 2 - - -  thru - | 8
+v8hull/v8top3// | - 2 - - -  thru - | 8
+v8hull/v8top4// | - 2 - - -  thru - | 8
+v8hull/v8top5// | - 2 - - -  thru - | 8
+v8hull/v8top6// | - 2 - - -  thru - | 8
+v8part/// | 1000 2001 - - null   obj ; - 2001 - - null   - ; - 201 - - null   - | 8
+v9boss/// | 300 2001 - - -   - | 9
+varm/varm// | 1000 1001 - - -   - | 4
+varm/varmfly// | 1000 1001 - - -   - | 4
+vboss/// | 2000 4001 - - v8x6   - | 4
+vengine/// | 500 1401 - - vball5e   - | 4
+walker/// | 80 80 - - -   - | 0
