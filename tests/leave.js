@@ -18,3 +18,8 @@ for (const [st, type, at] of [['l:4b', 'lyfloat', 1000], ['l:5', 'lyhop', 1500]]
 { const w = play('v:12', { enter: false }), s = w.st, T = new Map(), G = []; w.ghost = 1;
   for (let f = 0; f < 60 * 60 && !s.next; f++) { w.m.hp = w.m.hpMax; frame(w, { mx: 1 }); for (const e of s.act) if (e.once && e.pset === 'v104') T.set(e, s.mx(e.x) - s.camL); for (const [e, x] of T) if (e.hp <= 0) { G.push(x); T.delete(e); } }
   say(G.length > 0 && G.every(x => x < -40 || x > 296), '場面 12 の落とされた機体：消えた ' + G.length + ' 機の画面の横 ' + G.map(x => x.toFixed(0)).join('・') + '（原作 −48・303 の外）、残り ' + T.size); }
+// 5. 跳ねて飛ぶ敵と飛ぶ味方は、折り返して画面に長く居る（検証 630.2。原作 1038・1033 f。設計の見直し 166）：撃たれず、自機は動かない。種 4 つの全部の機体の中央の値で見る。前は 250 f ほどで反対側へ抜けていた
+for (const type of ['lyhop', 'lyflyally']) { const L = []; for (let z = 1; z <= 4; z++) { const w = play('l:5', { enter: false }), s = w.st, born = new Map(); s.seed = z * 7919; if (s.luck) s.luck.seed = z * 7919; if (s.wait) put(w, s.wait.x, w.m.y);
+    for (let f = 0; f < 3600; f++) { w.m.hp = w.m.hpMax; frame(w, {}); for (const e of w.enemies) if (e.type === type && e.hp > 0) { if (!born.has(e)) born.set(e, f); e.hp = Math.max(e.hp, e.hp0 || 0); }
+      for (const [e, b] of born) if (!w.enemies.includes(e) || e.gone) { born.delete(e); L.push(f - b); } } }
+  L.sort((a, b) => a - b); const mid = L[L.length >> 1]; say(L.length >= 2 && mid > 700, '5 面目の ' + type + '：' + L.length + ' 機、居た長さの中央 ' + mid + ' f'); }
