@@ -697,7 +697,7 @@ const LYBL = { r: 0, beat: 8, n: 4, every: 16, one: 1, all: 1, g: 0x1587 / 65536
 const VDIE = { r: 0, beat: 1, n: 36, every: 0, px: PXM, d: () => ({ wd: 0 }) };
 //  se：その爆発の音の番号（作品ごとの原作の番号。無ければ作品の爆発の音。検証 401.3。プ）
 const BLAST = { s: { ...L2BL, r: 16, n: 23, art: 'l2ring', se: '05' }, b: { ...L2BL, r: 24, n: 35, art: 'l2ring3', se: '07' }, ms: { r: 48, beat: 2, n: 31, every: 2, box: 1, art: 'vcloud', px: PXM, d: () => ({ wd: 2 }) },
-  one: VDIE, v8: { ...VDIE, art: 'vcloud', se: '69' }, v1: { ...VDIE, se: '69' }, v29: { ...VDIE, se: '29' }, v53: { ...VDIE, se: '53' }, vmute: { ...VDIE, se: '' }, vdrift: { ...VDIE, se: '', ride: 1 }, vhit: { ...VDIE, n: 16, art: 'vhit', se: '7e' }, vspark: { ...VDIE, n: 16, art: 'vhit', se: '' }, vglint: { ...VDIE, n: 10, art: 'vglint', se: '' }, v6pil: { ...VDIE, art: 'v6pillar', se: '39' }, vfly: { ...VDIE, se: '', g: 0x2600 / 65536 }, l2b: { ...VDIE, se: '08' }, ly16: LYBL, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] },
+  one: VDIE, v8: { ...VDIE, art: 'vcloud', se: '69' }, v1: { ...VDIE, se: '69' }, v29: { ...VDIE, se: '29' }, v36: { ...VDIE, se: '36' }, v53: { ...VDIE, se: '53' }, vmute: { ...VDIE, se: '' }, vdrift: { ...VDIE, se: '', ride: 1 }, vhit: { ...VDIE, n: 16, art: 'vhit', se: '7e' }, vspark: { ...VDIE, n: 16, art: 'vhit', se: '' }, vglint: { ...VDIE, n: 10, art: 'vglint', se: '' }, v6pil: { ...VDIE, art: 'v6pillar', se: '39' }, vfly: { ...VDIE, se: '', g: 0x2600 / 65536 }, l2b: { ...VDIE, se: '08' }, ly16: LYBL, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] },
   lplume: { ...VDIE, n: 56, px: LY_PX, ax: -0.25, art: 'lplume' } };
 //  組：[行, 横のずれ, 縦のずれ, 横の速さ, 縦の速さ, 遅れ f, 散らばる幅 横, 縦]（px・px／f。上が＋。横のずれは飛んで来た向きが＋。散らばる幅：ずれに 0〜幅 の乱数を足す）の並び
 //   l2die：強い相手と味方が倒れたあと、その場で 180 f のあいだ 16 f ごとに 1 つ（$06034EFC。検証 402.1。プ、r2 は実も）。run10：場面 10 の走る物が燃え尽きるまで 8 f ごとに 12 個（表 $83:B849。検証 402.2。プ＋実）
@@ -749,8 +749,8 @@ function stepBlasts(w) { const c = clockOf(w), gk = G / G0;
   w.blasts = w.blasts.filter(b => b.n < b.B.n); }
 // ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
 //  0 VULCAN 1 LASER 2 MISSILE 3 PUNCH 4 NAPALM。レベルは 1〜3。need：次のレベルまでの P（L1→L2、L2→L3。表 $83:8458）
-//  se：撃つ音の番号（原作の音の頼みの番号。3 作品の武器の表に共通の欄。検証 401.1。実）。LASER は鳴り続ける音 laHum と、離した時の laEnd。PUNCH は押して puHit[0] f 目に 2 つ目の音
-const VWPN = { se: ['40', '', '1b', '13', '19'], up: '01' /* レベルが上がった（$82:E1AF） */, laHum: '3d', laEnd: '23', puHit: [4, '36'], name: ['VULCAN', 'LASER', 'MISSILE', 'PUNCH', 'NAPALM'], need: [[4, 8], [3, 6], [4, 6], [5, 6], [5, 8]], off: ['wait', 'keep', 'gone', 'wait', 'keep'], take: [16, 0, 0, 0, 0], flat: [0, 0, 0, 1, 0],
+//  se：撃つ音の番号（原作の音の頼みの番号。3 作品の武器の表に共通の欄。検証 401.1。実）。LASER は鳴り続ける音 laHum と、離した時の laEnd。PUNCH が敵か地形に当たった音は爆発の行 v36（$82:9915。空振りでは鳴らない。検証 549.1。地形はプ＋実、敵はプ）
+const VWPN = { se: ['40', '', '1b', '13', '19'], up: '01' /* レベルが上がった（$82:E1AF） */, laHum: '3d', laEnd: '23', name: ['VULCAN', 'LASER', 'MISSILE', 'PUNCH', 'NAPALM'], need: [[4, 8], [3, 6], [4, 6], [5, 6], [5, 8]], off: ['wait', 'keep', 'gone', 'wait', 'keep'], take: [16, 0, 0, 0, 0], flat: [0, 0, 0, 1, 0],
   art: [['vvul1', 'vvul2', 'vvul3'], ['vla1', 'vla2', 'vla3'], ['vmis', 'vmis', 'vmis'], ['vpu1', 'vpu2', 'vpu3'], ['vnap', 'vnap', 'vnap']],
   mgCd: [7, 6, 5], mgDmg: [18, 24, 30], mgN: 19, mgGap: [48, 36, 21],
   ric: [0, 2, 3], mgBl: ['vhit', 'vglint'],
@@ -896,8 +896,8 @@ function chipOf(w, x, y, vx, vy, tail, [a, p, q] = scatter(w), row) { const { px
 function chipBoom(w, b) { const K = GAME_U[w.game].chip, V = b.B.px * 60; if (!K) return; const [a, p, q] = scatter(w); if (p * K.one < 1) chipOf(w, b.x, b.y, b.vx * V, b.vy * V, K.tail, [a, p * K.one, q]); }
 // 飛ぶ物の尾：弾の絵の名前（弾 w.shots・離れた物 w.loose の art。無い弾は飛び方 mv）か、物の欄 tail → 飾りの行。毎 f trails が、いま居る所に置く
 //  行の欄（上のほかに）：back 出る所を、進む向きの何 px 後ろに置くか、away 進む向きと反対へ動く速さ、vac 宇宙の任務（面の状態の欄 vac）での絵、swing 32 f ごとに横へ行き来する px
-//  ヴァルケンの跡は $84:9AAD・$84:8BAA。レイノス2 の誘導弾は 4 f と 3 f を交互に、その場に残る（$06021B0A。検証 391.2。l2w18〜1A は自機、l2msl〜l2msl2 は敵。敵の大きい 2 つの後ろの長さは【推定】）。レイノスの落ちる残骸（$53C4・$57DC・$3376）は、まん中と swing px 右を行き来する。レイノスの MISSILE は煙を出さない（$7072。プ）
-const L2SMOKE = { pic: 'l2smoke', vac: 'l2smokeb', r: 8, every: 7, on: [0, 4], life: 14, run: 1 }, LSMOKE = { pic: 'lsmoke', r: 16, every: 8, life: 12, run: 1 };
+//  ヴァルケンの跡は $84:9AAD・$84:8BAA。レイノス2 の誘導弾の煙はその場に残る：自機（l2w18〜1A。$06021B0A。検証 391.2）は 4 f と 3 f を交互に、敵（l2msl〜l2msl2。$06036660）は 4 f ごとに置く。敵の後ろの長さは、絵を置く台本 $0603677C が、物の位置（煙の出る所）から絵を前へ出す px（どれもプ＋実）。レイノスの落ちる残骸（$53C4・$57DC・$3376）は、まん中と swing px 右を行き来する。レイノスの MISSILE は煙を出さない（$7072。プ）
+const L2SMOKE = { pic: 'l2smoke', vac: 'l2smokeb', r: 8, every: 7, on: [0, 4], life: 14, run: 1 }, L2SMOKE4 = { ...L2SMOKE, every: 4, on: 0 }, LSMOKE = { pic: 'lsmoke', r: 16, every: 8, life: 12, run: 1 };
 //  ヴァルケンの敵の弾と護衛の行は $83:9D02・9D14・A474・CD74・9CB2・A7B6（検証 504.2・505.3。数えは場面の時計）。護衛 v8esc は、時計 128 f のうち前の 64 f だけ引く
 const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }, v1aim: { pic: 'v1aimtail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }, mis7: { pic: 'vlaunch', r: 8, every: 8, on: 3, x: 10, vx: 1, life: 40, run: 0.5 }, v17gun: { pic: 'v17tail', r: 8, every: 16, on: 5, life: 20, run: 0.5 },
   bpod: { pic: 'vlaunch', r: 8, every: 4, on: 1, x: 33, vx: 2.8125, life: 40, run: 0.5 }, v8esc: { pic: 'vlaunch', r: 8, every: 128, on: [2, 10, 18, 26, 34, 42, 50, 58], y: -10, vy: -2, life: 20, run: 1 },
@@ -910,7 +910,7 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
   hull: { pic: 'v0scrap', r: 8, every: 4, on: 3, y: [-31, 32], vx: [-6, -2], vy: [-2, 2], fr: 8, flip: 2, life: 0 },
   // 場面 14 の天井が割れたあと 16 f のあいだ落ちるかけら（$83:C888、$82:DC5D。原作は 2 f に 2 つ。プ＋実）
   v14roof: { pic: 'v14brick', r: 8, x: [-16, 15], y: 16, vx: [-4, 4], vy: [3, 5], a: [0, -0x2600 / 65536], fr: 4, flip: 1, life: 128 },
-  l2w18: { ...L2SMOKE, back: 8 }, l2w19: { ...L2SMOKE, back: 12 }, l2w1A: { ...L2SMOKE, back: 16 }, l2msl: { ...L2SMOKE, back: 8 }, l2msl1: { ...L2SMOKE, back: 15 }, l2msl2: { ...L2SMOKE, back: 16 }, l2trail: { ...L2SMOKE, every: 4, on: 0 },
+  l2w18: { ...L2SMOKE, back: 8 }, l2w19: { ...L2SMOKE, back: 12 }, l2w1A: { ...L2SMOKE, back: 16 }, l2trail: L2SMOKE4, l2msl: { ...L2SMOKE4, back: 8 }, l2msl1: { ...L2SMOKE4, back: 14 }, l2msl2: { ...L2SMOKE4, back: 16 },
   lycarry: { ...LSMOKE, swing: 50 }, lyfly: { ...LSMOKE, swing: 16 }, lyu_lower: { ...LSMOKE, swing: 16 } };
 // 弾の絵の向き：噴射で進む弾は噴射の向き、ほかは進む向き
 const shotAng = (w, s) => s.artAng !== undefined ? s.artAng : s.pm && s.h !== undefined ? s.h : Math.atan2(s.vy, s.vx - (w.refVx || 0));
@@ -1203,10 +1203,9 @@ const KITS = {
     if (k === 2 && inp.fire && a.cd < HALF_F) {   // ミサイル：1 回に 1 発。反動はない（自分で飛ぶ）。残りが無ければ、押している間、撃てない音を頼み続ける
       if (a.ms <= 0) { if (tick) seOut(m, VWPN.dry); if (!a.told) { a.told = 1; note(w, 'dry'); } }   /* told：武器を持ちかえるまで、文は 1 回（$1990） */
       else if (shotRoom(w, true)) { a.cd = VWPN.msCd[L] * F; a.ms--; const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = pxf(VWPN.msV, PXM); w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.msLife, box: VWPN.msBox, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.msDmg, pm: L ? 6 : 4, h: m.aim, acc: VWPN.msAcc, seek: SEEK.v, k: a.msK++, kg: VWPN.kg, bl: L === 2 ? 'ms' : undefined }); m.ev.push('mg'); seOut(m, VWPN.se[k]); } }
-    if (tick && a.puT != null && ++a.puT === VWPN.puHit[0]) { a.puT = null; seOut(m, VWPN.puHit[1]); }
     if (k === 3 && press && a.cd < HALF_F) {   // パンチ：押すたびに 1 回。【案：腕は動かさず、短い当たりで表す】
       a.cd = VWPN.puSwing * F; const at = VWPN.puAt * PXM, g = gunDir(m, VWPN.flat[k]), ca = Math.cos(g), sa = Math.sin(g), v = pxf(VWPN.puV, PXM);
-      w.shots.push({ x: fr.sho[0] + ca * at, y: fr.sho[1] + sa * at, vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.puLife[L] * F, big: 0, own: 1, art: 0, wd: VWPN.puTab[a.pu >> 1], thick: VWPN.puBox * PXM, punch: 1, bl: ['vmute', ''] }); a.pu = 0; a.puT = 0; seOut(m, VWPN.se[k]); }
+      w.shots.push({ x: fr.sho[0] + ca * at, y: fr.sho[1] + sa * at, vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.puLife[L] * F, big: 0, own: 1, art: 0, wd: VWPN.puTab[a.pu >> 1], thick: VWPN.puBox * PXM, punch: 1, bl: 'v36' }); a.pu = 0; seOut(m, VWPN.se[k]); }
     if (k === 4 && inp.fire && a.cd < HALF_F && a.np > VWPN.npUse && shotRoom(w, true)) { a.np -= VWPN.npUse; a.cd = VWPN.npCd * F; const v = pxf(VWPN.npV, PXM), p = VWPN.kg * v; m.rcv += p / P.gunM; m.ev.push('mg'); seOut(m, VWPN.se[k]);
       w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(m.aim) * v + m.vx, vy: Math.sin(m.aim) * v - pxf(VWPN.npSp[a.npN++ % 3], PXM) + m.vy, life: 3, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.npDmg, p, ric: VWPN.ric[L] }); }
     },
