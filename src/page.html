@@ -221,12 +221,12 @@ const ART = /*ART*/;
   const MISSIONS = GM.MISSIONS;   // ミッションの表（src/game.js）
   let mission = null, missionMsg = '', tallyMsg = '', failWhy = '';
   // 成績（作品の表 GAMES の欄 tally）の文と、ミッションごとの一番よい階級
-  const ranks = load('ranks', {}), tallyText = q => [['倒した点 EP', '＋' + q.ep + ' ×10'], ['受けた傷 DP', q.dp + ' ×10（引く）'], ['ボーナス', '＋' + q.bonus], ['罰点', q.pen + '（引く）'], ['得点', q.score + '　　階級 ' + q.rank], ['時間', Math.floor(q.sec / 60) + ' 分 ' + q.sec % 60 + ' 秒'], ['技術点', q.score + ' ÷ ' + q.sec + ' ＝ ' + q.tech]].map(r => r.join('：')).join('\n');
+  const ranks = load('ranks', {}), tallyText = q => q.rows.map(r => r.join('：')).join('\n');
   const cleared = new Set(load('cleared', []));
   // クリア：目標の一部が未達（ヴァルケンのステージ3・5 の「進む失敗」）なら ✓、全部果たせば ★（ミッションの決まり 3.1）。次のミッションは N キー（3.5）
   function missionClear() { const miss = mission.st.filter(n => STAGES[n].goal() === false), all = !miss.length;
     cleared.add(mission.id); if (all) cleared.add(mission.id + '+'); save('cleared', [...cleared]);
-    const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); const T = GAMES[mission.game].tally; if (T) { const q = T(w); tallyMsg = tallyText(q); if (!(ranks[mission.id] <= q.rank)) { ranks[mission.id] = q.rank; save('ranks', ranks); } } mission = null; openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く
+    const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); const T = GAMES[mission.game].tally; if (T) { const q = T(w); tallyMsg = tallyText(q); if (q.rank && !(ranks[mission.id] <= q.rank)) { ranks[mission.id] = q.rank; save('ranks', ranks); } } mission = null; openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く
   // 動画（結末は面の表の欄 film、始まりは作品の表 GAMES の欄 film の名前。tools/build.py が dist/movie/ に置き、FILMS に名前を入れる）。流れている間はゲームも曲も止まり、終わるか「飛ばす」で done へ。動画が無い版・流せない時は、すぐ done
   const hasFilm = name => typeof FILMS !== 'undefined' && FILMS.includes(name);
   let filmDone = null; function filmEnd() { const f = filmDone; if (!f) return; filmDone = null; $('film').className = ''; $('filmV').pause(); last = 0; f(); }
@@ -907,7 +907,7 @@ const ART = /*ART*/;
     { const t = '武器：' + (weapon ? '主砲' : kitOf(w.m).name(w.m.wv)); if ($('bWeapon').textContent !== t) $('bWeapon').textContent = t; }
     subShow();
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
-    $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv) + (GAME_U[w.game].score ? '　得点 ' + 10 * GM.carry.score : '');
+    $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv) + (GAME_U[w.game].score ? '　得点 ' + GAME_U[w.game].score * GM.carry.score[w.game] : '');
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mBoost').style.background = m.hot ? 'var(--rd)' : 'var(--cy)';   /* 赤：過熱（満タンに戻るまで噴けない。レイノス2） */ $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%';
     $('mLoad').style.width = (clamp(D.Fy / (m.P.M * G0 * m.P.fLeg2), 0, 1) * 100) + '%'; { const q = NOTE.shown(w); $('hSlip').textContent = D.slip ? 'SLIP' : ''; $('hNote').textContent = q ? q.t : ''; $('hNote').style.color = q && q.bad ? 'var(--rd)' : 'var(--ok)'; $('mHP').style.background = w.m.hp <= w.m.hpMax * GAME_U[w.game].warn ? 'var(--rd)' : 'var(--ok)'; }   // 知らせ（src/note.js）。耐久の棒は、少ない間だけ赤（原作の 4 f ごとの点滅は目にきついので、色を替えるだけ【案】）
   }

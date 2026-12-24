@@ -11,7 +11,7 @@ const L1 = (function () {
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   function init(w) {
     A.setGame(w, 'l');
-    const s = w.st = { name: '1', d: D1, nd: 1, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, beat: GRADE[w.grade].beat[BEAT[1]] };
+    const s = w.st = { name: '1', d: D1, nd: 1, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, beat: GRADE[w.grade].beat[BEAT[1]], extra: ['敵の艦までの残り', 500, s => s.dist || 0] };
     FL.ground(s, D, PX); FL.start(w, [D.start[0], 0]);   // 開始の位置：地面の上に立たせる
     frame(s); cam(w); s.onWalk = () => say(s, '（通信）敵をこれ以上進ませるな', 4, '1E060'); return s;   // onWalk：脚で歩く敵が初めて撃った時に 1 回（$56FA。検証 334.6・406.2。プ）
   }
@@ -27,7 +27,7 @@ const L1 = (function () {
     CV.follow(s, m, [s.mx(m.x), s.my(m.y - (P_.hStand - P_.hip[1]))], CV.EYE.l);
   }
   // ── 進行（原作の値。docs/handoff/leynos-code-analysis-03・04）。1/60 秒ごとに tick ──
-  const SHIP = { x0: 5376, v: 0.5, box: [64, 24], stopX: 256, score: 2800 };   // 敵の艦：画面の横 5120 px（開始時の画面の位置 256 を足して地図の横 5376 px）から毎フレーム 0.5 px で左へ。耐久力 36
+  const SHIP = { x0: 5376, v: 0.5, box: [64, 24], stopX: 256 };   // 敵の艦：画面の横 5120 px（開始時の画面の位置 256 を足して地図の横 5376 px）から毎フレーム 0.5 px で左へ。耐久力 36
   // 砲の表（原作の 18 バイトの形。解析 08・17）：[横のずれ, 縦のずれ（下が正）, フレームの AND の値, 比べる値, 弾の速さ（px／フレーム）, 撃てる向き（方位のビット。0 か、省くと全部）, 左向きの時の撃てる向き, 方位の数（省くと 8）]
   //  向きは 8 方位（原作 $D8DE。境は傾き 1/2 と 2 の線＝約 26.6 度と 63.4 度）。0 下、1 右下、2 右、3 右上、4 上、5 左上、6 左、7 左下
   const GT = { ship1a: [-72, 8, 0x1F, 0, 6], ship1b: [-16, 4, 0x1F, 16, 6], land2: [-32, 8, 0x4F, 0, 6], ship3: [32, 8, 0x2F, 0, 6], escort: [-24, -5, 0x2F, 0, 6],
@@ -58,13 +58,16 @@ const L1 = (function () {
   // 大きい物の「段階」（原作の +$1A。解析 18）：耐久力が尽きても、段階の数えが 0 以上なら、数えを 1 減らして耐久力を決まった値に戻す（爆発が 1 つ出る）。数えが負のときに尽きると本当の撃破
   //  row：傷のある爆発の名前（番人の $6D2A だけ。無ければ絵だけ）。e.stg：段階の数え、refill：戻す耐久力（原作の値）。戻したら true
   // 難しさ（設定の画面の NORMAL・HARD・HYPER。検証 332.4・403.2。プ＋実）：原作は面の始めに 46 バイトの表（$1FB10・$1FB3E・$1FB6C）を主記憶 $F0C0〜 へ写し、変わるのはこの 3 つだけ。段は世界の欄 w.grade（0〜2）
-  //  rate：敵の出やすさ（65536 分のいくつ／f）。1〜5 段目（0 は出ない）。beat：撃つ拍子（AND の印）4 つ。hp：耐久の表 $F0D0〜 を名前で引く（注は表の番号。表に無い物は、出す所に数で書く）
+  //  rate：敵の出やすさ（65536 分のいくつ／f）。1〜5 段目（0 は出ない）。beat：撃つ拍子（AND の印）4 つ。
+  // 敵の表 FOE：名前 → [耐久, 点]。耐久は表 $F0D0〜 の 3 段（注は表の番号）か、段で変わらない数。点は、出す処理が物の ＋$18 に書く値（10 進。検証 512・試作 662。プ）。味方は点が無いので、出す所に耐久を数で書く
   const GRADE = [[0, 288, 480, 536, 608, 768], [0, 360, 512, 640, 768, 896], [0, 400, 560, 800, 1152, 1280]].map((rate, i) => ({ rate, beat: [[79, 63, 31, 47], [79, 63, 47, 31], [79, 47, 31, 15]][i] }));
-  const HP = { fall4: [1, 1, 2] /* 0 */, rock4: [0, 0, 1] /* 1 */, pop: [12, 12, 13] /* 3 */, suit: [2, 2, 4] /* 4 */, carry: [11, 11, 21] /* 5 */, fall: [0, 0, 2] /* 6 */, walk: [8, 8, 10] /* 7 */, fly: [1, 1, 3] /* 8 */, lob: [2, 2, 5] /* 9 */, lob2: [5, 5, 8] /* 9 に 3 を足す（$C786） */, two: [4, 4, 6] /* 10 */, drift: [0, 0, 1] /* 11 */,
-    ship1: [36, 36, 46] /* 12 */, boss3: [33, 33, 49] /* 13 */, boss4: [43, 43, 73] /* 14 */, kami: [6, 6, 7] /* 15 */, suit2: [3, 3, 6] /* 16 */, floater: [4, 4, 8] /* 17 */, hop: [3, 3, 5] /* 18 */, lower: [2, 2, 4] /* 19 */, walk2: [3, 3, 6] /* 20 */, turC: [12, 12, 14] /* 21 */, fence: [4, 4, 7] /* 22 */, boss6a: [64, 64, 80] /* 23 */,
-    tur: [1, 1, 4] /* 24 */, aim: [5, 5, 7] /* 25 */, cruiser: [16, 16, 24] /* 26 */, mech: [96, 96, 112] /* 27 */, zgace: [7, 7, 11] /* 28 */, boss7b: [116, 116, 116] /* 29 */, drone: [2, 2, 4] /* 30 */ };
-  const hpN = (w, v) => typeof v === 'string' ? HP[v][w ? w.grade : 0] : v, setRate = (w, k) => { w.st.rate = GRADE[w.grade].rate[k]; };   // 耐久の原作の値（世界が無ければ初期設定の段）と、出やすさの段
-  const hpL = (w, v) => A.hpOf('l', hpN(w, v));   // 物の耐久の欄。n は原作の値（負になると倒れる）
+  const FOE = { fall4: [[1, 1, 2], 750] /* 0 */, rock4: [[0, 0, 1], 1000] /* 1 */, pop: [[12, 12, 13], 350] /* 3 */, suit: [[2, 2, 4], 400] /* 4 */, carry: [[11, 11, 21], 1500] /* 5 */, fall: [[0, 0, 2], 120] /* 6 */, walk: [[8, 8, 10], 650] /* 7 */, fly: [[1, 1, 3], 350] /* 8 */, lob: [[2, 2, 5], 370] /* 9 */, lob2: [[5, 5, 8], 1824] /* 9 に 3 を足す（$C786） */, two: [[4, 4, 6], 570] /* 10 */, drift: [[0, 0, 1], 12] /* 11 */,
+    ship1: [[36, 36, 46], 2800] /* 12 */, boss3: [[33, 33, 49], 9200] /* 13 */, boss4: [[43, 43, 73], 7800] /* 14 */, kami: [[6, 6, 7], 400] /* 15 */, suit2: [[3, 3, 6], 500] /* 16 */, floater: [[4, 4, 8], 350] /* 17 */, hop: [[3, 3, 5], 350] /* 18 */, lower: [[2, 2, 4], 200] /* 19 */, walk2: [[3, 3, 6], 400] /* 20 */, turC: [[12, 12, 14], 2390] /* 21 */, fence: [[4, 4, 7], 500] /* 22 */, boss6a: [[64, 64, 80], 8500] /* 23 */,
+    tur: [[1, 1, 4], 12] /* 24 */, aim: [[5, 5, 7], 2730] /* 25 */, cruiser: [[16, 16, 24], 1800] /* 26 */, mech: [[96, 96, 112], 350] /* 27 */, zgace: [[7, 7, 11], 3230] /* 28 */, boss7b: [[116, 116, 116], 8500] /* 29 */, drone: [[2, 2, 4], 2000] /* 30 */,
+    // 耐久が段で変わらない物
+    ace: [24, 50], rival: [40, 30], rival2: [64, 40], barrier: [64, 350], final: [16, 9550], home: [0, 1], target: [0, 2500], mine: [0, 425], frag: [5, 1500], beam2: [7, 670], turD: [[1, 1, 4], 390] /* 24 */ };
+  const hpN = (w, v) => { const h = typeof v === 'string' ? FOE[v][0] : v; return Array.isArray(h) ? h[w ? w.grade : 0] : h; }, setRate = (w, k) => { w.st.rate = GRADE[w.grade].rate[k]; };   // 耐久の原作の値（世界が無ければ初期設定の段）と、出やすさの段
+  const hpL = (w, v) => ({ ...A.hpOf('l', hpN(w, v)), pts: FOE[v] ? FOE[v][1] : 0 });   // 物の耐久の欄。n は原作の値（負になると倒れる）
   function stage(w, e, refill, row) { if (e.hp > 0 || !(e.stg >= 0)) return false; e.stg--; e.hp = A.needHp('l', refill); const b = A.enBox(e), x = e.x + (b[0] + b[2]) / 2, y = e.y + (b[1] + b[3]) / 2; if (row) A.blastAdd(w, row, x, y); else w.m.ev.push(['boom', x, y]); return true; }
   const BASE0 = 48;                                   // 基地の残り。艦が着いてから爆弾 1 発ごとに 1 減り、負になると失敗
   const VYS = [0.0481, 0.0323, 0.0186, 0.0083, 0, -0.0088, -0.0283, -0.0467];   // 敵の機体の弾の縦の速さ（px／フレーム、下が正。原作の表 $D1F8）
@@ -274,7 +277,10 @@ const L1 = (function () {
   }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
   const hud = w => { const s = w.st; return { msg: T.shown(s), pos: '　' + (s.ship && !s.ship.sink ? '艦まで あと ' + s.dist + '　艦の耐久 ' + A.hpText(s.ship) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
-  const api = { init, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { dirStep, hpL, hpN, setRate, GRADE, wreckL, inFall, wallJump, cam, frame, shutR, BEAT, lob, out, lots, lotAlly, ALLYD, under, hover, pilot, ally, spawn, units, suitO, UNIT, FALL, POSE, pose, going, suitFr, legFr, mechs, WALK, v0, roam, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, tgun, tguns, GT, dir8, dir16, SUITGUN, suitFire, suitGun, stage, sayStep } };
+  // ミッションのあとの成績（画面 $13A7E。検証 512・試作 662。プ）：倒した点に、面ごとの加点（数 × 1 つの点。表 $14158・$14148）を足す。加点は面の状態の欄 extra［名前, 1 つの点, 数(s, w)］。2・3・6・8 面目には無い
+  //  〔訂正〕3 面目の秒も表にはあるが、数を写す命令（$FDEE）は 4c にしか無く、いつも 0（$FD12〜。プ）
+  function tally(w) { const s = w.st, X = s.extra, n = X ? X[2](s, w) : 0, got = w.carry.score.l, score = got + (X ? n * X[1] : 0); return { score, rows: [['倒した点', got], ...(X ? [[X[0], n + ' × ' + X[1]]] : []), ['得点', score]] }; }
+  const api = { init, tally, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { dirStep, hpL, hpN, setRate, GRADE, wreckL, inFall, wallJump, cam, frame, shutR, BEAT, lob, out, lots, lotAlly, ALLYD, under, hover, pilot, ally, spawn, units, suitO, UNIT, FALL, POSE, pose, going, suitFr, legFr, mechs, WALK, v0, roam, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, tgun, tguns, GT, dir8, dir16, SUITGUN, suitFire, suitGun, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();
