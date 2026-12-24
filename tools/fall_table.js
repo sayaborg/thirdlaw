@@ -3,13 +3,13 @@
 //  様子：胴の傾きが 0.9 rad をこえた時に、壁＝胴が壁に触れていた、着地＝足が着いてから 0.5 秒以内、宙＝足が浮いて 0.2 秒より長い、床＝ほか。頭＝前の 1.5 秒の間に、昇る速さが 1 f で 3 m/s より多く落ちた（天井に頭を打った。設計の見直し 152）。最近 1 秒に弾か爆発を受けていれば「傷」を付ける
 //  n=：通りの数。種が動きに効かない面では 8 通りより増やしても同じ動きになるので、9 通り目からは自機の始めの位置を 2.3 m ずつずらす（設計の見直し 99）
 //  使い方：node tools/fall_table.js 面 [面 …] [f=3600] [n=8] [detail]。全部の面は、面の名前を xargs -P で分けて渡す。版を比べる時は ROOT=版の根（絶対の道）
-const R = process.env.ROOT || require('path').resolve(__dirname, '..'), { play, frame, put } = require(R + '/tests/world.js'), S = require(R + '/src/sim.js');
+const R = process.env.ROOT || require('path').resolve(__dirname, '..'), { sow, play, frame, put } = require(R + '/tests/world.js'), S = require(R + '/src/sim.js');
 const a = process.argv.slice(2), N = +(a.find(q => q.startsWith('f=')) || 'f=3600').slice(2), runs = +(a.find(q => q.startsWith('n=')) || 'n=8').slice(2), detail = a.includes('detail'), ids = a.filter(q => q.includes(':'));
 // 出た時に、横の速さ（±0.6 m/s）と回る速さ（±0.05 rad/s）を、通りごとに少しずらす：同じ所に出る機体が、どの通りでも同じ動きをして、1 つの転倒を何度も数えるのを防ぐ（設計の見直し 120）
 const nudge = (m, r, f, k) => { const h = Math.sin(r * 12.9898 + f * 78.233 + k * 37.7) * 43758.5453, u = h - Math.floor(h) - 0.5; m.vx += u * 1.2; m.om += (u * 7 % 1) * 0.1; };
 const PAD = [() => 1, () => -1, () => 0, f => (f / 300 | 0) % 2 ? -1 : 1];
 for (const id of ids) { const T = {}, D = [];
-  for (let r = 0; r < runs; r++) { const w = play(id, { enter: false }), M = new Map(); w.ghost = 1; if (r >= 8) put(w, w.m.x + (r >> 3) * 2.3, w.m.y); w.st.seed = 1000 + 7919 * r;
+  for (let r = 0; r < runs; r++) { const w = play(id, { enter: false }), M = new Map(); w.ghost = 1; if (r >= 8) put(w, w.m.x + (r >> 3) * 2.3, w.m.y); sow(w, 1000 + 7919 * r);
     for (let f = 0; f < N; f++) { w.m.hp = w.m.hpMax; const j = r % 8 < 4; frame(w, { mx: PAD[r % 4](f), jump: j && f % 180 < 40, jumpPressed: j && f % 180 === 0 });
       for (const e of w.enemies) { const m = e.w && e.w.m; if (!m || e.hp <= 0) continue;
         let q = M.get(e); if (!q) nudge(m, r, f, M.size); if (!q) M.set(e, q = { air: 0, gnd: 0, g: 0, hp: e.hp, hit: -99, x: e.x }); const k = (e.type || '?') + '/' + (e.pset || e.type) + (e.ally ? '（味方）' : ''), t = T[k] || (T[k] = { n: 0, f: 0, fall: 0, why: {} });

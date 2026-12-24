@@ -28,4 +28,6 @@ function roam(id, see) { const w = play(id, { enter: false }), R = ROAM, PX = S.
     if (!tgt || tgt.hp <= 0 || !w.enemies.includes(tgt) || f - at.get(tgt) > R.stay) { if (tgt && tgt.hp > 0 && !tgt.ally && !tgt.hard && !S.isThru(tgt)) tgt.hp = 0;
       tgt = w.enemies.filter(e => isFinite(e.x) && e.hp > 0 && !at.has(e) && Math.abs(e.x - w.m.x) < R.rg * PX).sort((a, b) => Math.abs(a.x - w.m.x) - Math.abs(b.x - w.m.x))[0]; if (tgt) { at.set(tgt, f); side = -side; } }
     const q = tgt || { x: w.m.x + 200 * PX, y: w.m.y }, c = (d) => S.clamp(d, -R.sp * PX, R.sp * PX); put(w, w.m.x + c(q.x + (tgt ? side * 90 * PX : 0) - w.m.x), w.m.y + c(q.y - w.m.y)); w.m.vx = w.m.vy = 0; frame(w, {}); } }
-module.exports = { play, cross, frame, fell, put, meet, roam, GM };
+// 乱数の種を替えて同じ面を何通りも流す時：面の種と、面をまたいで続く種（レイノスの s.luck）の両方
+const sow = (w, n) => { w.st.seed = w.carry.seed = n; };
+module.exports = { sow, play, cross, frame, fell, put, meet, roam, GM };
