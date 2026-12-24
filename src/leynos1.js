@@ -227,10 +227,10 @@ const L1 = (function () {
     if (s.f % 8 === 0) m.ev.push(['spark', e.x + (s.f & 32 ? 50 : 0) * PX, e.y]);
     if (s.f % 16 === 0) { const n = k => A.dice(s.luck, k); m.ev.push(['boom', e.x + (n(128) - 64) * PX, e.y - (n(32) - 16) * PX]); } }
   // 始めの演出（原作の係 $62BA、降る物 $6368。プ＋実。試作 640）：数え from〜to の間、画面の上の端の外に、横は乱数で、ミサイルが 1 つずつ出て左下へ飛び、地形で爆発する。飛ぶ間は当たらず、爆発（$7892）が近くの物をみな傷つける
-  const METEOR = { from: 300, to: 604, at: [128, -8], puff: { pic: 'lmeteor', r: 8, every: 16, x: [0, 255], vx: -3.5, vy: -0.75, a: [0, -0x2000 / 65536], life: 0, lo: 0, burst: 'ly1' } };
+  const METEOR = { from: 300, to: 604, at: [128, -8], every: 16, dx: 256 /* 落ちる所は自機の傷を決めるので、飾りの散らしでなく面の乱数で（検証 604.3。プ $8872） */, puff: { pic: 'lmeteor', r: 8, vx: -3.5, vy: -0.75, a: [0, -0x2000 / 65536], life: 0, lo: 0, burst: 'ly1' } };
   function tick(w) {
     const s = w.st, m = w.m, E = w.enemies, sh = s.ship; s.f++;
-    if (s.f >= METEOR.from && s.f < METEOR.to) A.trail(w, METEOR.puff, s.f, s.X(s.camL + METEOR.at[0]), s.Y(s.camT + METEOR.at[1]));
+    if (s.f >= METEOR.from && s.f < METEOR.to && s.f % METEOR.every === 0) A.trail(w, METEOR.puff, 0, s.X(s.camL + METEOR.at[0] + A.dice(s.luck, METEOR.dx)), s.Y(s.camT + METEOR.at[1]));
     // 時刻表（原作 $F420）：383 フレームで出やすさ 1 段目、768 フレームで 2 段目
     if (s.f === 332) say(s, '（通信）上から何かが降りてくる', 5, ['1DFF2', '1E04A']);   // 面の始めの演出（原作 $62BA）が 332 フレーム（0x14C）に出す 2 部の文（$62E6。解析 21）
     if (s.f === 383) s.rate = RATE[0]; if (s.f === 768) s.rate = RATE[1];
