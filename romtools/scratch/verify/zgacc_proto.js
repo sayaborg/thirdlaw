@@ -1,0 +1,6 @@
+// 試作：無重力の面に出る機体の、書いてある加速（欄 acc。原作の値の組の ＋$20）と、実際に出た横の加速を並べる（検証 599 章）。使い方：node zgacc_proto.js [面 l:8a] [f 数 3000]
+const A = require('../../../src/sim.js'), { play, frame, put } = require('../../../tests/world.js'); const id = process.argv[2] || 'l:8a', N = +process.argv[3] || 3000, U = A.gameUnits(id.split(':')[0]), R = {};
+for (const sd of [1, 2, 3]) { const w = play(id, { enter: false }), s = w.st, L = new Map(); s.seed = sd * 7919; const y0 = w.m.y;
+  for (let f = 0; f < N; f++) { put(w, w.m.x + 1.45 * U.px, y0); w.m.vx = w.m.vy = 0; frame(w, {}); w.m.hp = w.m.hpMax; if (s.next || s.clear || s.lost) break;
+    for (const e of w.enemies) { if (!e.phys || !e.w || e.acc == null) continue; const v = e.w.m.vx / U.vpf, q = L.get(e) || { v: [] }; L.set(e, q); q.v.push(v); const n = q.v.length; if (n < 21) continue; const a = Math.abs(v - q.v[n - 21]) / 20, k = e.type + ' ' + e.art + ' 組 ' + e.pset + ' 書いてある加速 ' + e.acc.toFixed(4); const r = R[k] = R[k] || []; if (e.pmx) r.push(a); } } }
+for (const k in R) { const a = R[k].sort((x, y) => x - y); if (a.length > 50) console.log(id, k, '実際（押している 20 f の平均。中央・上位 1 割）', a[a.length >> 1].toFixed(4), a[Math.floor(a.length * 0.9)].toFixed(4), '数', a.length); }
