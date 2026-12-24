@@ -88,7 +88,7 @@ def line(k, o):
     if t in SEH: o['seH'] = SEH[t]
     if t in FX: o['fx'] = FX[t]
     if os.path.exists(os.path.join(ROOT, 'assets/original/sprites/shots/l2m%02X_rot.png' % ART.get(t, 0))): o['lit'] = 'l2m%02X' % ART[t]   # 銃口の光の絵のある種類（romtools/leynos2_shot_art.py --muz。試作 538）
-    keys = ['k', 'sub', 'se', 'seAt', 'seGap', 'seShot', 'seH', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit', 'fx']
+    keys = ['k', 'sub', 'se', 'seAt', 'seGap', 'seShot', 'seH', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit', 'litGap', 'fx']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (nm, body)
 def row(k):
@@ -133,6 +133,7 @@ def row(k):
     if b[1] in ART: o['art'] = 'l2w%02X' % ART[b[1]]
     if k in BEAM: o['art'] = 'l2la%02d' % BEAM[k]
     if b[1] in BANK: o['bank'] = 'g'
+    if b[5] > cd: o['litGap'] = b[5]   # 銃口の光を出し直すまでの f（撃つ間より長い武器だけ。検証 628.3。プ）
     if b[37] != 255: o['z'] = b[37] * 16
     if TURN[b[6] & 31] < TURN[0]: o['iA'] = round(TURN[0] / TURN[b[6] & 31], 3)
     o['pt'] = b[4] & 3

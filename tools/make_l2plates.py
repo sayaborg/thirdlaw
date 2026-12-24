@@ -9,7 +9,7 @@
 装置（39 個。4 つまで）：重さ $0605E33E（番号 0 は空き）、中身 $0605E390（1 件 32 バイト、16 ビットの欄 16 個）。欄の番号と処理（プ）、名前と重さは装置の画面（実）：
   1 HIT CAPACITY（耐久に足す。$060538F8）、2 E-PACK（力に足す。$060538B8）、6 ARMOR LEVEL EX（段の上の限りに足す。25 まで。$06053722）：付けた数だけ足す
   8 HYPER BOOSTER（噴射の熱の増え方 100・80・60 %。$06053A36）、9 POWERED DASH（ダッシュの値の百分率に 0・5・10・20 を足す。$06053AEA）、10 HI SPEED RELOADER（込め直しの数え ÷ 4 × 4・3・2。$06053E3A）：いちばん大きい段 1 つだけが効く
-  入れていない物：0・3・4・5（力の配り方の装置。配り方が試作に無い）、7 EXTRA WEAPON BAY（武器の枠）、11 ADVANCED AIM UNIT（自動の照準。試作の照準は手で動かす）、12 ES-SYSTEM・13 ENEMY D-ANALYZER（効き目を読んでいない）と、名前を見ていない 36〜39"""
+  入れていない物：0・3・4・5（力の配り方の装置。配り方で変わるのは動きの値だけで、WEAPON・REPAIR は任務で読まれない。解析 06 の 8 章）、7 EXTRA WEAPON BAY（武器の枠）、11 ADVANCED AIM UNIT（自動の照準。試作の照準は手で動かす）、12 ES-SYSTEM・13 ENEMY D-ANALYZER（効き目を読んでいない）と、名前を見ていない 36〜39"""
 import os, sys
 NAMES = ['LTM ASSAULT ARMOR', 'XRM ASSAULT ARMOR', 'SOLID-L', 'HYBRYX PRO 800', 'SOLID-MAX ES COAT', 'FORCE-1', 'BRONTIC 3758', 'HVM ASSAULT ARMOR', 'HYPER BRONTIC 9000', 'DYNANIUM HG']
 DEVS = [('HIT CAPACITY +50', 5, 'hp', 1), ('HIT CAPACITY +100', 6, 'hp', 1), ('HIT CAPACITY +200', 7, 'hp', 1), ('E-PACK +50', 19, 'pow', 2), ('E-PACK +100', 20, 'pow', 2), ('E-PACK +200', 21, 'pow', 2),
