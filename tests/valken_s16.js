@@ -1,6 +1,6 @@
 // ヴァルケン 場面 16 の種類 70・72・76（解析 81。試作 211）
 // 70：通路の塊。横からは壁、上に乗れる。画面に押されて塊と画面の左の端に挟まれる（自機が画面の左 32 px）と、傷 8 で砕ける。72・76：触れると砕ける。傷は無い
-const S = require('../src/sim.js'), VS = require('../src/vscene.js');
+const S = require('../src/sim.js'), VS = require('../src/vscene.js'), GM = require('../src/game.js');
 const { play, frame, put } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 function mkw() { const w = play('v:16'), s = w.st; s.todo = []; return { w, s }; }
 const go = (w, n) => { for (let f = 0; f < n; f++) frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); };   // 1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 46）
@@ -16,9 +16,9 @@ const out = []; let ok = true;
   const top = S.groundAt(b.x, s.Y(gy - 80)); const onTop = top > -1e8 ? s.my(top) : null;
   const r = onTop !== null && Math.abs(onTop - (gy - 40)) < 1; ok = ok && r; out.push('70：上の面の縦 ' + (onTop === null ? 'なし' : onTop.toFixed(1)) + '（床 ' + gy.toFixed(1) + ' から 40 px 上なら乗れる）' + (r ? '' : '　NG')); }
 for (const k of [0x72, 0x76]) { const { w, s } = mkw(), m = w.m; go(w, 60); const px = s.mx(m.x), py = s.my(m.y);
-  s.todo.push({ k, x: s.camL + 290, y: py }); const hp0 = S.hpN(w); let gone = null, e = null; for (let f = 0; f < 900 && gone === null; f++) { go(w, 1); e = e || s.act.find(q => q.k === k); w.shots = w.shots.filter(o => o.own); /* 72 の弾は除いて、触れたときだけを見る */ if (e && e.hp <= 0) gone = f; }
-  const dmg = +(hp0 - S.hpN(w)).toFixed(3), r = gone !== null && dmg === 0; ok = ok && r;
-  out.push(k.toString(16) + '：触れて ' + (gone === null ? '砕けない' : gone + ' f で砕けた') + '、傷 ' + dmg + (r ? '' : '　NG')); }
+  s.todo.push({ k, x: s.camL + 290, y: py }); const hp0 = S.hpN(w); let gone = null, e = null; const c0 = GM.carry.score.v; for (let f = 0; f < 900 && gone === null; f++) { go(w, 1); e = e || s.act.find(q => q.k === k); w.shots = w.shots.filter(o => o.own); /* 72 の弾は除いて、触れたときだけを見る */ if (e && e.hp <= 0) gone = f; }
+  const dmg = +(hp0 - S.hpN(w)).toFixed(3), pt = GM.carry.score.v - c0, r = gone !== null && dmg === 0 && (k !== 0x76 || pt === 40); ok = ok && r;
+  out.push(k.toString(16) + '：触れて ' + (gone === null ? '砕けない' : gone + ' f で砕けた') + '、傷 ' + dmg + '、' + pt + ' 点' + (r ? '' : '　NG')); }
 { // 決まった時刻の出来事（台本 $83:F525。試作 559）：画面の横 8340 から始まり、物の数と、色の組が替わる f が原作の台本と合う
   const { w, s } = mkw(); w.ghost = true; go(w, 30); const early = s.show; s.camL = 8339; const n = {}, seen = new Set(), skins = []; let was = null, jets = 0, lost = null;
   for (let f = 0; f < 330; f++) { w.m.hp = w.m.hpMax; put(w, s.X(s.camL + 100), s.Y(s.camT + 110)); go(w, 1); if (s.skin !== was) { was = s.skin; skins.push([s.show, was].join(' ')); } if (s.jets && s.jets.length) jets++; for (const o of w.loose) if (!seen.has(o)) { seen.add(o); n[o.pic] = (n[o.pic] || 0) + 1; } if (s.show === 98) lost = w.loose.filter(o => o.pic === 'v16suit').length; }

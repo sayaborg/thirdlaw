@@ -2,11 +2,19 @@
 1. いくつもの所の 8 秒を切り出し、同じ形が次に出る所を相関で探す。その隔たりのどれもが整数倍になる長さ L を、多数決で選ぶ。
 2. 音の高さの並び（0.25 秒ごとに 12 個の強さ）が、L だけ後ろとどこでも合うかを見る。合わなければ 2L、3L… と延ばす。合い始める所が、くり返しの始め。
 3. つなぎ目は、始めの所から 12 秒の中で波の形がいちばん合う所にし、20 ms で混ぜてつなぐ。
-  python3 romtools/song_loop.py 入力.wav [出力.mp3 名前]   名前を書くと assets/original/sound/loops.json の行も書く"""
+  python3 romtools/song_loop.py 入力.wav [出力.mp3 名前]   名前を書くと assets/original/sound/loops.json の行も書く
+  python3 romtools/song_loop.py 入力.wav 出力.mp3 名前 once   くり返さずに終わる曲（レイノスの曲 3・4）：音が消えるまでを切り出し、loops.json には 0 と書く"""
 import sys, os, wave, json, subprocess, tempfile
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); LP = os.path.join(HERE, '../assets/original/sound/loops.json')
-w = wave.open(sys.argv[1]); r = w.getframerate(); a = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(float); q = len(a) // 4 * 4; d = a[:q].mean(1).reshape(-1, 4).mean(1); R = r / 4; dur = len(d) / R   # d：4 点の平均で約 1/4 に間引いた音
+w = wave.open(sys.argv[1]); r = w.getframerate(); a = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(float); q = len(a) // 4 * 4
+def put(b, row):   # mp3 と loops.json の行を書く
+    with tempfile.NamedTemporaryFile(suffix='.wav') as t:
+        with wave.open(t.name, 'wb') as v: v.setnchannels(2); v.setsampwidth(2); v.setframerate(r); v.writeframes(b.astype(np.int16).tobytes())
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', t.name, '-b:a', '64k', sys.argv[2]], check=True)
+    J = json.load(open(LP)); J[sys.argv[3]] = row; json.dump(dict(sorted(J.items())), open(LP, 'w'), indent=1); print('→', sys.argv[2], row)
+if sys.argv[4:] == ['once']: put(a[:np.nonzero(np.abs(a).max(1) > 8)[0][-1] + 1], 0); sys.exit()
+d = a[:q].mean(1).reshape(-1, 4).mean(1); R = r / 4; dur = len(d) / R   # d：4 点の平均で約 1/4 に間引いた音
 def corr(seg, x):   # seg を x の上でずらした時の相関
     L = len(seg); s = seg - seg.mean(); N = 1 << (len(x) + L).bit_length(); c = np.fft.irfft(np.fft.rfft(x, N) * np.fft.rfft(s[::-1], N), N)[L - 1:len(x)]
     z = np.cumsum(np.r_[0, x ** 2]); m = np.cumsum(np.r_[0, x]); return c / np.sqrt(np.maximum((z[L:] - z[:-L]) - (m[L:] - m[:-L]) ** 2 / L, 1e-9)) / (np.linalg.norm(s) + 1e-9)
@@ -32,7 +40,4 @@ s0, end = best[1], best[1] + L + best[2]
 print(os.path.basename(sys.argv[1]), '元の長さ %.3f（合う数 %d/%d）× %d' % (base, fits(base), len(lags), k), 'くり返し %.3f〜%.3f 秒' % (s0, end), '音の高さの似方 %.2f〜%.2f' % (o[int(s):].min(), o[int(s):].max()), 'つなぎ目の波の相関 %.2f' % best[0])
 if len(sys.argv) > 3:
     i, j, n = int(s0 * r), int(end * r), int(0.02 * r); g = np.linspace(0, 1, n)[:, None]; b = a[:j + r].copy(); b[j - n:j] = a[j - n:j] * (1 - g) + a[i - n:i] * g; b[j:] = a[i:i + len(b) - j]   # 終わりの後ろにも始めの続きを置く（mp3 の区切りのため）
-    with tempfile.NamedTemporaryFile(suffix='.wav') as t:
-        with wave.open(t.name, 'wb') as v: v.setnchannels(2); v.setsampwidth(2); v.setframerate(r); v.writeframes(b.astype(np.int16).tobytes())
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', t.name, '-b:a', '64k', sys.argv[2]], check=True)
-    J = json.load(open(LP)); J[sys.argv[3]] = [round(i / r, 4), round(j / r, 4)]; json.dump(dict(sorted(J.items())), open(LP, 'w'), indent=1); print('→', sys.argv[2], J[sys.argv[3]])
+    put(b, [round(i / r, 4), round(j / r, 4)])
