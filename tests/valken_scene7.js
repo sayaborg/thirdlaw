@@ -2,7 +2,7 @@
 //   node tests/valken_scene7.js
 // 飛ぶ機体は場面の係が「カメラの縦が 240 以上になったあと 192 より上へ戻る」たびに 1 機出す。ミサイルは 1 機 2 発、32 f 漂ってから左へ速め、自機の縦へ寄る。当たると自身の耐久（12）の傷
 const S = require('../src/sim.js'); const VS = require('../src/vscene.js'); const dt = 1 / 240;
-const { play, put, frame: tick } = require('./world.js'); const VPF = S.gameUnits('v').vpf;
+const { play, put, meet, frame: tick } = require('./world.js'); const VPF = S.gameUnits('v').vpf;
 const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, { mx: 0, aimX: w.m.x + 30, aimY: w.m.y }, dt); VS.step(w, dt); if (each) each(); } };   // 原作の 1 フレーム
 // 1. 出る拍子と飛ぶ機体・ミサイルの動き（無敵）
 { const w = play('v:7', { enter: false }), s = w.st, m = w.m; w.ghost = true; const log = []; let fly = null, mis = null, misX = 0, f0 = 0, armF = -1, outF = -1; const mv = [];
@@ -62,7 +62,7 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
 { const w = play('v:7', { enter: false }), s = w.st, m = w.m, PX = S.gameUnits('v').px; w.ghost = true;
   const mv = (x, y) => { const dx = x - m.x, dy = y - m.y; m.x += dx; m.y += dy; m.vx = m.vy = 0; m.om = 0; for (const f of m.feet) { f.x += dx; f.y += dy; } };
   const put = x => { const tx = s.X(x), g = S.groundAt(tx, s.Y(0)); mv(tx, g + (m.y - Math.min(m.feet[0].y, m.feet[1].y))); };
-  for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o;   // 中ボスの所まで運ぶ（出る輪の決まりはここでは見ない）
+  for (let f = 0; f < 2; f++) frame(w); meet(w, s.todo.find(q => q.k === 0x30));   // 中ボスを出す
   for (let k = 0; k < 40 && !s.boss; k++) { put(5424 - 100 + k * 10); for (let f = 0; f < 10; f++) frame(w); }
   w.ghost = false; const hits = []; let falls = 0, air = false;   // 踏んだかは中ボスの欄 stomped で見る（自機の耐久だけだと、中ボスの弾の傷も数えてしまう。〔訂正 試作 348〕）
   for (let f = 0; f < 3000 && s.boss && s.boss.hp > 0; f++) { const em = s.boss.w && s.boss.w.m, st0 = s.boss.stomped; m.hp = m.hpMax; const h0 = m.hp;
@@ -107,7 +107,7 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   const ok = got.length === 8 && T.every((r, i) => got[i][0] === r[0] && (r[1] === null || Math.abs(got[i][1] - r[1]) <= 1) && got[i][2] === r[2] && Math.abs(got[i][3] - 286) <= 4);
   console.log((ok ? 'ok  ' : 'NG  ') + '時間の表：' + got.map(g => g[0] + ' f（縦 ' + g[1] + '・' + g[2] + '）').join('、')); }
 // 中ボス 0x30 の腕の砲（$82:B4E9・$84:AF7B。試作 469）：下半分にだけ向き、自機が縦か横に 255 px より遠いと撃たない。近ければ数え 64・96 に 1 発ずつ、速さ 3
-{ const run = (dx, dy) => { const w = play('v:7', { enter: false }), s = w.st, m = w.m; w.ghost = true; for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); o.done = 1; s.bossAt = o; const got = []; got.lob = [];
+{ const run = (dx, dy) => { const w = play('v:7', { enter: false }), s = w.st, m = w.m; w.ghost = true; for (let f = 0; f < 2; f++) frame(w); const o = s.todo.find(q => q.k === 0x30); meet(w, o); const got = []; got.lob = [];
     for (let f = 0; f < 900; f++) { const e = s.boss, em = e && e.w && e.w.m; put(w, em ? em.x + dx * S.PXM : s.X(5424 + 5), em ? em.y + dy * S.PXM : s.Y(o.y)); m.hp = m.hpMax; frame(w);
       for (const q of w.shots) if (!q.own && q.art === 'v7boss' && !q.seen) { q.seen = 1; const v = S.gameUnits('v').vpf; got.push([e.age & 127, q.vx / v, q.vy / v]); } else if (!q.own && q.mv === 'lob30' && !q.seen) { q.seen = 1; got.lob.push([(q.x - e.x) / S.PXM * (e.face || -1), (q.y - (em ? em.y : e.y)) / S.PXM]); } } return got; };
   const near = run(-120, -40), up = run(-60, 120), far = run(-300, 0), sp = near.every(q => Math.abs(Math.hypot(q[1], q[2]) - 3) < 0.05);
