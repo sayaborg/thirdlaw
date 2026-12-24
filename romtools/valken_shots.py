@@ -15,6 +15,7 @@ X = lambda v: (v, v ^ 0x4000)   # 毎 f 左右を返す（ふつうの弾の処�
 Y = lambda v: (v, v ^ 0x8000)   # 毎 f 上下を返す（$82:CBA3・A594）
 DARK = {}
 SHOTS = {
+    'v1scrap': ('st_boss_real', (0x39EE, 0x39E8, 0x39EA, 0x39EC, 0x39C8, 0x39CA, 0x79CC, 0x79EC), 1),   # ステージ1 の終わりに、床の穴から吸い出されるがれき（表 $83:91F1。試作 616）
     'v0scrap': ('st_s0_open', (0x39EE, 0x39E8, 0x39EA, 0x39EC, 0x79EE, 0x79E8, 0x79CC, 0x79CA), 1),   # ステージ1 の始まりの、突き破った壁の切れはし（$83:91E1）
     # 画面を下から上へ流れる火の粉（$82:C932。語の表 $83:B199・C089・C093。試作 520）：場面 4 と場面 5
     'v04ember': ('st_s4_at_1304_920', (0x3D8E, 0x3DCE, 0x3DEE, 0x3DCE), 1), 'v05emberA': ('st_s5_play', (0x2DC0, 0x2DC2, 0x2DA6, 0x2D86), 1), 'v05emberB': ('st_s5_play', (0x2DE8, 0x2DC8, 0x2DEA, 0x2DCA), 1),
