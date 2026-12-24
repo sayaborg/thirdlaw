@@ -1,0 +1,29 @@
+# l2draw.py l2_begin_m1・m3・m6・m7
+l2_begin_m1.st B を 200 f 押し続ける 始め 00FF 構えた f 11 1 発目の f None
+l2_begin_m1.st B 押し始め 10 f 目・離す 22 f 目・2 f あと B を押し続ける 始め 00FF 構えた f 11 1 発目の f 26
+l2_begin_m1.st B 押し始め 10 f 目・離す 26 f 目・2 f あと B を押し続ける 始め 00FF 構えた f 11 1 発目の f 30
+l2_begin_m1.st B 押し始め 10 f 目・離す 30 f 目・2 f あと B を押し続ける 始め 00FF 構えた f 11 1 発目の f 34
+l2_begin_m1.st B 押し始め 10 f 目・離す 40 f 目・2 f あと B を押し続ける 始め 00FF 構えた f 11 1 発目の f 44
+l2_begin_m1.st B 押し始め 10 f 目・離す 55 f 目・2 f あと B を押し続ける 始め 00FF 構えた f 11 1 発目の f 59
+l2_begin_m1.st 連打（4 f 押す・4 f 離す） 始め 00FF 構えた f 11 1 発目の f 20
+l2_begin_m3.st B を 200 f 押し続ける 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m3.st B 押し始め 10 f 目・離す 22 f 目・2 f あと B を押し続ける 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m3.st B 押し始め 10 f 目・離す 26 f 目・2 f あと B を押し続ける 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m3.st B 押し始め 10 f 目・離す 30 f 目・2 f あと B を押し続ける 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m3.st B 押し始め 10 f 目・離す 40 f 目・2 f あと B を押し続ける 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m3.st B 押し始め 10 f 目・離す 55 f 目・2 f あと B を押し続ける 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m3.st 連打（4 f 押す・4 f 離す） 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m6.st B を 200 f 押し続ける 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m6.st B 押し始め 10 f 目・離す 22 f 目・2 f あと B を押し続ける 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m6.st B 押し始め 10 f 目・離す 26 f 目・2 f あと B を押し続ける 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m6.st B 押し始め 10 f 目・離す 30 f 目・2 f あと B を押し続ける 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m6.st B 押し始め 10 f 目・離す 40 f 目・2 f あと B を押し続ける 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m6.st B 押し始め 10 f 目・離す 55 f 目・2 f あと B を押し続ける 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m6.st 連打（4 f 押す・4 f 離す） 始め 00FF 構えた f None 1 発目の f None
+l2_begin_m7.st B を 200 f 押し続ける 始め 00FF 構えた f 11 1 発目の f None
+l2_begin_m7.st B 押し始め 10 f 目・離す 22 f 目・2 f あと B を押し続ける 始め 00FF 構えた f 11 1 発目の f 26
+l2_begin_m7.st B 押し始め 10 f 目・離す 26 f 目・2 f あと B を押し続ける 始め 00FF 構えた f 11 1 発目の f 30
+l2_begin_m7.st B 押し始め 10 f 目・離す 30 f 目・2 f あと B を押し続ける 始め 00FF 構えた f 11 1 発目の f 34
+l2_begin_m7.st B 押し始め 10 f 目・離す 40 f 目・2 f あと B を押し続ける 始め 00FF 構えた f 11 1 発目の f 44
+l2_begin_m7.st B 押し始め 10 f 目・離す 55 f 目・2 f あと B を押し続ける 始め 00FF 構えた f 11 1 発目の f 59
+l2_begin_m7.st 連打（4 f 押す・4 f 離す） 始め 00FF 構えた f 11 1 発目の f 20
