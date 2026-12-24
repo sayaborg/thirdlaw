@@ -1,0 +1,14 @@
+v:0 弾／undefined 14/14、shotShell／undefined 5/5 弾の無い光 16
+v:1 v1／v30 0/28、v1aim／v34 9/9 弾の無い光 0
+v:2 弾／undefined 6/6 弾の無い光 0
+v:3 弾／s3walk 23/23、弾／undefined 9/9 弾の無い光 1
+v:7 弾／undefined 3/30、弾／v54 44/44、弾／v56 14/14、弾／? 0/1 弾の無い光 0
+v:8 弾／undefined 44/44、v8side／suit 0/110、弾／suit 2/2、v8slant／suit 0/7、v8down／suit 0/8、v8side／undefined 0/14 弾の無い光 0
+v:9 弾／undefined 0/11、v9bolt／undefined 20/20 弾の無い光 0
+v:10  弾の無い光 0
+v:11 v11shell／undefined 0/101、弾／undefined 0/12 弾の無い光 0
+v:12 弾／v108 8/8、弾／undefined 67/67、弾／v104 10/10、弾／v102 7/7 弾の無い光 0
+v:13 弾／v102 52/52、弾／v104 28/28、弾／undefined 92/92 弾の無い光 0
+v:14 v14bit／undefined 33/33、弾／undefined 0/30、弾／v110 0/5、v14bit／v110 1/1 弾の無い光 0
+v:16 弾／undefined 20/20 弾の無い光 0
+v:17 弾／undefined 36/36 弾の無い光 0
