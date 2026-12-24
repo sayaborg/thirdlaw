@@ -7,13 +7,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from emu import Emu, ROM
 from PIL import Image
 from valken_shots import one, parse2, ROOT
-rom = open(ROM['v'], 'rb').read()[3 * 0x8000:4 * 0x8000]
-S = lambda a, n=1: struct.unpack_from('<%dh' % n, rom, a & 0x7FFF)
-def words(at, tab):
-    """部品の並び（$82:82BB）：語・大きさの印（& 0xFF が 0 でなければ 32 px、0 なら 16 px。0x8000 で終わり）と、左上の置き場"""
+bank = lambda n: open(ROM['v'], 'rb').read()[n * 0x8000:(n + 1) * 0x8000]
+rom = bank(3)
+S = lambda a, n=1, r=rom: struct.unpack_from('<%dh' % n, r, a & 0x7FFF)
+def words(at, tab, r=rom):
+    """部品の並び（$82:82BB）：語・大きさの印（& 0xFF が 0 でなければ 32 px、0 なら 16 px。0x8000 で終わり）と、左上の置き場。r：表のあるバンク（ふつう $83）"""
     L = []; i = 0
     while True:
-        v, f = (x & 0xFFFF for x in S(tab + 4 * i, 2)); L.append((v, 4 if f & 0xFF else 2, *S(at + 4 * i, 2))); i += 1
+        v, f = (x & 0xFFFF for x in S(tab + 4 * i, 2, r)); L.append((v, 4 if f & 0xFF else 2, *S(at + 4 * i, 2, r))); i += 1
         if f & 0x8000: return L
 def sheet(P, L, xor=0):
     x0, y0 = min(q[2] for q in L), min(q[3] for q in L); im = Image.new('RGBA', (max(q[2] + 8 * q[1] for q in L) - x0, max(q[3] + 8 * q[1] for q in L) - y0))

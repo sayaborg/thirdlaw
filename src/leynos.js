@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { dice, dieStep, LY_WALK, haltX, bareM, trail, airK, origG, atOrig, felled, crashed, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, isThru, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, enBox, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, fleck, scatter, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt, inSea, splash, footAt };
+  const A = node ? require('./sim.js') : { dice, dieStep, LY_WALK, haltX, bareM, trail, airK, origG, atOrig, felled, crashed, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, isThru, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, enBox, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, fleck, TRAIL, scatter, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt, inSea, splash, footAt };
   const D = (node ? require('./data.js') : DATA).LEYNOS;
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -159,6 +159,8 @@ const LS = (function () {
     if (q.pt < 768 && q.pt % 64 === 0 && Math.abs(m.y - e.y) < 12 * PX) A.foeShot(w, e.x, e.y, dir * 2, 0, 1, { own: 1 }); }
   // 機体・別の種類（原作 $C27A → $4E8E。値の組 $D072）：敵の機体と同じ撃ち方。耐久力 3。跳ぶ速さが大きい（−3.75。値の組 lysuit2。試作 203）
   K.UNIT.suit2 = { name: '敵の機体（別の型）', lot: 'suit', art: 'lyu_suit2', pset: 'lysuit2', hp: 3, col: '#3a9a7a' };
+  // 決まった道を飛ぶだけの味方（飾り。当たりは無い）を 1 つ出す：絵 pic（コマ fr）・地図の点 at px・速さ v［右, 下］と加速 a px／f・命 life f・終わりの爆発 burst・尾 tail・向き face
+  const flyBy = (w, s, R, [x, y] = R.at) => A.fleck(w, R.pic, [16 * PX, 16 * PX], s.X(x), s.Y(y), R.life, { vx: R.v[0] * VPF, vy: -R.v[1] * VPF, fly: R.a ? [R.a[0] * VPF * FPS, -R.a[1] * VPF * FPS] : [0, 0], fr: R.fr || 0, face: R.face, tail: R.tail, burst: R.burst, keep: 1 });
   // 面に共通の物の 1 フレーム
   // 物の動かし方は、作るときに欄 move に入れる
   const lobShot = (w, s, e) => { if (e.fire) lob(w, e.x, e.y + 38 * PX, (e.face || -1) * 2, 2.5, 2, 'ly1'); };   // 山なりの弾の機体：頭の 7 px 上から、横 ±2・上向き 2.5（原作の値。速さは lob が直す）。威力 2（原作 $E300：moveq #2,d7 → 弾の ＋$12。自機の GL は同じ形で威力 5。レイノス解析 27）
@@ -211,7 +213,7 @@ const LS = (function () {
         const e = K.spawn(w, s, 'ace'); if (e) { s.ace = e; e.at = s.f; say(s, '強い機体が来る', 4, '1E5EA'); } }   // 原作 $C36C → $4FCE：画面の横 344・縦 64。耐久力 24、操縦は種類 10、ねらう弾。歩きの最高速は原作の値の組 $D13C の 1.4375（試作 55）。跳ぶ力は sim.js の LY_JUMP
       const e = s.ace; if (e && !e.gone) {
         if (!e.leave && (s.f - e.at >= S5.hold || e.w && A.inAir(e.w.m) && A.awayGone(w, e))) e.hp = 0;
-        retreat(w, s, e, () => { e.ptype = 4; e.pilot = K.pilot; say(s, '強い機体が退いていく', 5, '1E6B2'); }, () => { s.clear = true; }); if (e.leave) e.jnow = 2; } },   // 去る間は別の処理 $5090 に替わる：種類 4（右へ退く）＋跳ぶを押し続ける（＋14 に $40）
+        retreat(w, s, e, () => { e.ptype = 4; e.pilot = K.pilot; say(s, '強い機体が退いていく', 5, '1E6B2'); }, () => { s.clear = true; }); if (e.leave) { e.jnow = 2; A.trail(w, A.TRAIL.lypass, s.f, s.X(s.camL), s.Y(s.camT), { face: 1 }); } } },   // 去る間は別の処理 $5090 に替わる：種類 4（右へ退く）＋跳ぶを押し続ける（＋14 に $40）
     status(s, w) { const e = s.ace, left = t => Math.max(0, Math.ceil(t / 60)) + ' 秒', n = Math.min(99, w.downs); return (n ? '倒した数 ' + n + '　' : '') /* $B736：2 桁まで、0 の間は出ない（検証 466.3。プ＋実） */ + (!s.met ? '右にいる味方の所へ' : e ? '強い機体を倒すか、持ちこたえる　耐久 ' + A.hpText(e) + '　残り ' + left(e.at + S5.hold - s.f) : '持ちこたえる　強い機体まで ' + left(S5.ace - s.f) + '　出やすさ ' + s.rate); },
   };
   const pc = (s, m) => [s.mx(m.x), feetY(s, m) - 16];   // 自機の中心（地図の px）
@@ -454,17 +456,17 @@ const LS = (function () {
       if ((s.f & 63) === 0) K.spawn(w, s, 'fallen', { x: e.x - 16 * PX, y: e.y + 8 * PX - K.FALL.cy });   // 全体の時計で 64 f ごとに、番人の 16 px 左・8 px 上から、速さ 0 で落とす（$66CC〜$66E4 → $C5A2。プ）
       if (e.t % 16 === 0) { const dx = (m.x - e.x) / PX; lob(w, e.x, e.y + 32 * PX, dx < -49 ? S6.far[(e.t >> 4) & 7] : dx / 109, 4, 5, [null, 'lyw1'], 'lball', null); } },
     status(s) { const e = s.boss; return '出やすさ ' + s.rate + (e && !e.dead ? '　陸上の艦の耐久 ' + Math.max(0, Math.ceil(e.hp) - 1) + '/64' : ''); } };
+  const STRIKE = { cue: 3848, pic: 'lstrike', at: [3798, 272], v: [2, 1], life: 192, burst: 'ly3', tail: 'lystrike', face: 1 };
   //  6b：丘を登る。砲台 13（うち回る砲台 3）。くじ（原作 $C05E）：敵の機体／飛ぶ敵／跳ねて飛ぶ敵／落とされる機体／脚で歩く敵・別／降りてくる味方／残りは山なりの弾の機体。出やすさ 608［実測］。右の端の入口から 6c へ（下の tick の説明）
   SC['6b'] = { time: [[1, s => { s.rate = 608; say(s, '（通信）崖の下の艦は片付けた', 4, '1E796'); }]],
     lot: [[1, 'suit'], [2, 'fly'], [4, hopper], [8, 'drop'], [16, 'walk2'], [32, K.ALLYD], [0, 'lob2']],
     // 6c への入り方（解析 18。プログラムのみ）：入口に置かれた印（原作 $B0CA。地図の横 4198）が画面に入ると、味方の機体（$3F76）が地図の (3798, 272) から毎フレーム（＋2, ＋1）px で 192 フレーム飛んで、入口（4182, 464）に突っこむ。
     //  爆発の 7 フレーム後に、原作は地図の 2 列（横 4160〜4191）を書きかえて、深さ 3 ますの穴を開ける。自機が「横 4150・縦 472 以上」に来ると 6c へ。
-    //  飛んでくる機体は絵だけを描く（s.strikeAt。当たりは無い）。印（地図の横 4198）は画面の横の位置が 3848 になったフレームに働く（実：st_scene6b で右へ進み、$3F76 が出たフレームの画面の位置。印の 350 px 手前。解析 33）
+    //  飛んでくる機体は飾りの物（当たりは無い。面の状態の欄 strike は飛びはじめてからの f）。印（地図の横 4198）は画面の横の位置が 3848 になったフレームに働く（実：st_scene6b で右へ進み、$3F76 が出たフレームの画面の位置。印の 350 px 手前。解析 33）
     tick(s, w) { const p = pc(s, w.m);
-      if (!s.strike && s.camL >= 3848) { s.strike = 1; }
-      if (s.strike && !s.open) { const t = s.strike++; s.strikeAt = t <= 192 ? [3798 + 2 * t, 272 + t] : null; if (t <= 192 && t % 16 === 0) w.m.ev.push(['spark', s.X(3798 + 2 * t - 20), s.Y(272 + t - 8)]); if (t === 64) say(s, '味方の機体が入口へ突っこむ。どけ', 4, '1E7AC');
-        if (t === 192) for (const d of [-16, 0, 16]) w.m.ev.push(['boom', s.X(4182 + d), s.Y(464)]);
-        if (t >= 199) { s.open = 1; openMap(s, '6b'); say(s, '入口が開いた。突っこめ', 5, '1E7DE'); } }
+      if (!s.strike && s.camL >= STRIKE.cue) { s.strike = 1; flyBy(w, s, STRIKE); }
+      if (s.strike && !s.open) { const t = s.strike++; if (t === 64) say(s, '味方の機体が入口へ突っこむ。どけ', 4, '1E7AC');
+        if (t >= STRIKE.life + 7) { s.open = 1; openMap(s, '6b'); say(s, '入口が開いた。突っこめ', 5, '1E7DE'); } }
       if (s.open && p[0] >= 4150 && p[1] >= 472) s.next = '6c'; },
     status(s) { return s.open ? '入口が開いた。穴へ降りろ' : '丘の上の入口へ（あと ' + Math.max(0, Math.round(4190 - s.mx(0) - s.camL - 160)) + ' px）'; } };
   //  6c：建物の中。砲台と光の柵、出てくる砲 3。くじ（原作 $C0A0）：落とされる機体／敵の機体／なし／なし／脚で歩く敵・別／降りてくる味方。出やすさは 6b から持ちこす 608（検証 456.2。プ＋実）
@@ -558,8 +560,10 @@ const LS = (function () {
   const EMBER = { pic: 'lember', r: 4, every: 4, y: -16, vx: { of: [-3.25, -1.75, -0.5, -0.25, 0.25, 0.5, 1.75, 3.25] }, vy: 3.75, stop: 1, life: 16, run: 1 }, EMBERS = { ...EMBER, every: 2, x: [-64, 64] };   // EMBERS：艦と番人（横 128 px のどこか）
   const ember = (w, s, q, R) => A.trail(w, R, s.f, q.x, q.y + ((q.cy || 0) - (q.emb || 0) * PX));
   const S3 = { leaf: [[24, 1], [28, 2], [384, 1], [399, 0], [14048, 1], [14064, 2], [17600, 1], [17624, 0]] /* 扉の段（時刻表 $F622・$F62E） */, door: [14048, 17600], line: 17520, line0: 1056, win: 18304, lineV: 1, far: [-96, 415, -48, 223], wear: 1 / 1024, sink: 17648, sinkA: 0x88 / 65536 };
+  // 艦に戻っている時だけ、外に残った味方が燃えながら落ちて来る（時刻表の $AE8C → $41F0。検証 626.1。プ＋実）：画面の右上から、噴いて落ちるのを止めようとし、縦の速さが無くなる 91 f で爆発する
+  const FALLEN = { at: [304, -16], pic: 'lally', fr: 3, face: -1, v: [-0xECD8 / 65536, 0x44480 / 65536], a: [0, -0xC12 / 65536], life: 91, burst: 'lyd', tail: 'lyfallen' };
   const turret3 = (w, s) => drift(w, s, { ...K.lotAt(s, 'turret'), dir: 8, emb: -8 });   // 浮く砲台（原作 $C8AA）：左向きで出る
-  SC['3'] = { time: [[528, rate(480)], [912, rate(768)], [16288, rate(0)], [S3.door[0], s => { say(s, '艦の扉が開いた。右の扉へ戻れ', 6); }], [S3.line, s => { say(s, '大気の線が上がってくる。線より下にいると燃える', 5); }]],
+  SC['3'] = { time: [[528, rate(480)], [912, rate(768)], [16288, rate(0)], [S3.door[0], s => { say(s, '艦の扉が開いた。右の扉へ戻れ', 6); }], [18032, (s, w) => { if (s.aboard) s.fallen = flyBy(w, s, FALLEN, [s.camL + FALLEN.at[0], s.camT + FALLEN.at[1]]); }], [S3.line, s => { say(s, '大気の線が上がってくる。線より下にいると燃える', 5); }]],
     start(s, w) { const mk = (x, y, flag) => { const e = { type: 'lyland', art: 'lyship3', tguns: [K.tgun('ship3', 2)], ls: 1, ly: 1, ext: true, ally: 1, fell: null, keep: 1, fix: 1, x: s.X(x), y: s.Y(y), ...hpL(19), stg: 4, emb: 8, ...bx(9), t: 0, flag, col: '#7a7f96' }; w.enemies.push(e); return e; };   // 絵は 3 面目のもの（2 面目の着陸する艦と左右が逆で、機首と扉が右）
       const p0 = pc(s, w.m); s.ships = [mk(802, 113, 0), mk(546, 902, 0), mk(p0[0] - 48, p0[1] - 5, 0)];   // 原作の番号の順（シャトル 1・2・3）。自機が出てくるのはシャトル 3
       boss(w, s, { art: 'lyboss3', x: s.X(2218), y: s.Y(464), ...hpL(33), ...bx(12), stg: 6, refill: 20, emb: 8, tguns: [K.tgun('g3a'), K.tgun('g3b', 6, 2), K.tgun('g3c', 6, 2)] }); },
@@ -582,7 +586,7 @@ const LS = (function () {
       s.lineY = S3.line0 - Math.max(0, s.f - S3.line) * S3.lineV;
       // 線より下にいる間は燃える：火の粉（飾り。体は 4 f に 1 つ、艦と番人は 2 f に 1 つ、横 ±64 px のどこか。$BCB2・$BD1E → $7A50）と、32 f ごとの傷
       const fuel = w.enemies.filter(e => e.hp > 0 && (e.vmax || e.type === 'lydrift' || e.type === 'lyflyally')), low = q => s.my(q.y) >= s.lineY;
-      for (const q of [...(s.aboard ? [] : [m]), ...fuel]) if (low(q)) ember(w, s, q, EMBER);
+      for (const q of [...(s.aboard ? [] : [m]), ...fuel, ...w.loose.filter(o => o === s.fallen)]) if (low(q)) ember(w, s, q, EMBER);
       for (const e of [...s.ships, s.boss]) if (e.hp > 0 && low(e)) ember(w, s, e, EMBERS);
       if (s.f % 32 === 0) { const burn = y => y >= s.lineY + 64 ? 5 : y >= s.lineY ? 1 : 0; if (!s.aboard) { const n = burn(p[1]); if (n) A.hurt(w, n); }
         for (const e of fuel) { const n = burn(s.my(e.y)); if (n) { e.hp -= n; if (e.hp <= 0) m.ev.push(['boom', e.x, e.y]); } } }
