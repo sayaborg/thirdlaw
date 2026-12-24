@@ -1,0 +1,3 @@
+// 試作：場面 14 の相手の突進ごとの f・進み px・15 f ごとの位置（検証 653 章）。使い方：node v14rush_proto.js 版の置き場
+const R=process.argv[2],{play,frame}=require(R+'/tests/world.js'),PX=0.14;
+for(const mv of [0,1]){const w=play('v:14',{enter:false}),s=w.st;w.ghost=true;let p=false,o=[],x0=0,mx=0,t=0,tr=[];for(let f=0;f<3600;f++){w.m.hp=1e9;frame(w,{mx:mv?(f%360<180?-1:1):0});const e=s.ace;if(!e||e.hp<=0)break;const d=e.dashT>0;if(d&&!p){x0=e.x;mx=0;t=f;tr=[]}if(d){mx=Math.max(mx,Math.abs(e.w.m.vx));if((f-t)%15==14)tr.push((Math.abs(e.x-x0)/PX).toFixed(0))}if(!d&&p)o.push((f-t)+'f '+((e.x-x0)/PX).toFixed(0)+'px 最高'+(mx/PX/60).toFixed(1)+' ['+tr.slice(0,4)+']');p=d}console.log(R.split('/').pop(),mv?'動く':'止まる',o.join(' | '))}
