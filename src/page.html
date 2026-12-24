@@ -53,6 +53,7 @@
   .mi i { flex:none; width:2em; text-align:center; font-style:normal; color:var(--acc); }
   #mGear { margin-top:20px; }
   .gr { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:8px; color:var(--dim); }
+  .gr small { margin-left:6px; }
   .gr select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:8px; font:inherit; max-width:100%; }
   #mGo { position:sticky; bottom:0; display:flex; gap:12px; align-items:center; background:var(--bg); padding:14px 0; margin-top:12px; border-top:1px solid var(--line); }
   #mGo button { font:inherit; padding:10px 18px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
@@ -251,12 +252,12 @@ const ART = /*ART*/;
     const og = mk('optgroup', $('selMech'), { label: GAMES[gm].name }); for (const k in MECHS) if (MECHS[k].game === gm) mk('option', og, { value: k, textContent: MECHS[k].name });
     if (GAMES[gm].grade) { const lb = gradeBox[gm] = mk('label', $('mGrade'), { textContent: '難しさ ' }), se = lb.sel = mk('select', lb); GAMES[gm].grade.forEach((n, i) => mk('option', se, { value: String(i), textContent: n }));
       se.addEventListener('change', () => { pick.grade = { ...pick.grade, [gm]: +se.value }; save('pick', pick); }); }   // 難しさは面の作品で決まる（機体の作品によらない）
-    const G = GAMES[gm].gear, box = gearBox[gm] = mk('span', $('mSlots'), { className: 'gr' }); box.sel = []; box.lab = [];
-    if (!G) mk('span', box, { textContent: '武器は面で拾って育てる' }); else G.init.forEach((_, i) => { const lb = mk('label', box, { textContent: G.parts && G.parts[i] ? G.parts[i].name + ' ' : (G.cell || '武器 ') + (i + 1) + ' ' }), se = mk('select', lb); for (const [v, n] of GM.gearList(G, i)) mk('option', se, { value: String(v), textContent: n }); box.sel.push(se); box.lab.push(lb);
+    const G = GAMES[gm].gear, box = gearBox[gm] = mk('span', $('mSlots'), { className: 'gr' }); box.sel = []; box.lab = []; box.say = [];
+    if (!G) mk('span', box, { textContent: '武器は面で拾って育てる' }); else G.init.forEach((_, i) => { const lb = mk('label', box, { textContent: G.parts && G.parts[i] ? G.parts[i].name + ' ' : (G.cell || '武器 ') + (i + 1) + ' ' }), se = mk('select', lb); for (const [v, n] of GM.gearList(G, i)) mk('option', se, { value: String(v), textContent: n }); box.sel.push(se); box.lab.push(lb); box.say.push(mk('small', lb));
       se.addEventListener('change', () => { pick.gear[gm] = GM.gearPut(gm, pick.gear, i, GM.gearList(G, i).find(o => String(o[0]) === se.value)[0], pick.mech); save('pick', pick); menuDraw(); }); }); if (G && G.tell) box.tell = mk('span', box); }   // ほかの枠にある武器を選んだら、枠を入れかえる
   function menuDraw() { for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
     $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
-    for (const gm in gearBox) { gearBox[gm].style.display = gm === now ? '' : 'none'; if (GAMES[gm].gear) { const g = GM.gearOf(gm, pick.gear, pick.mech), R = GAMES[gm].gear.room, on = R ? R(g, MECHS[pick.mech]) : () => true; g.forEach((v, i) => { const se = gearBox[gm].sel[i]; se.value = String(v); gearBox[gm].lab[i].style.display = on(i) ? '' : 'none'; }); } if (gearBox[gm].tell) gearBox[gm].tell.textContent = GAMES[gm].gear.tell(GM.gearOf(gm, pick.gear, pick.mech), MECHS[pick.mech]); }
+    for (const gm in gearBox) { gearBox[gm].style.display = gm === now ? '' : 'none'; if (GAMES[gm].gear) { const g = GM.gearOf(gm, pick.gear, pick.mech), R = GAMES[gm].gear.room, on = R ? R(g, MECHS[pick.mech]) : () => true; g.forEach((v, i) => { const se = gearBox[gm].sel[i]; se.value = String(v); gearBox[gm].lab[i].style.display = on(i) ? '' : 'none'; gearBox[gm].say[i].textContent = GAMES[gm].gear.spec(v); }); } if (gearBox[gm].tell) gearBox[gm].tell.textContent = GAMES[gm].gear.tell(GM.gearOf(gm, pick.gear, pick.mech), MECHS[pick.mech]); }
     for (const gm in gradeBox) { gradeBox[gm].style.display = gm === menuSel.game ? '' : 'none'; gradeBox[gm].sel.value = String((pick.grade || {})[gm] || 0); }
     $('mBrief').textContent = TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）
     $('mNote').textContent = missionMsg || 'ミッションを選んで出撃してください'; $('mTally').textContent = tallyMsg; }
