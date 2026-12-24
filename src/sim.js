@@ -573,7 +573,7 @@ function pxBoxes(q, px, dy) { return !q.length ? [] : (Array.isArray(q[0]) ? q :
 const KINDS = {
   suit: { form: 'mech', hp: 160, pilot: suitPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], barY: 56 },
   walker: { form: 'mech', hp: 80, pilot: walkerPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], shield: [13 * PXM, 31 * PXM, 12 * PXM, 44 * PXM], barY: 56 },   // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える
-  saucer: { form: 'body', step: stepSaucer, box: pxBox([-16, 32, -16, 32], PXM), barY: 10, v: pxf(1.5, PXM), turn: 3.0, gap: 140, arc: [0x30, 0xCF], len: 0x20, shot: 5, dmg: 6 },   // 円盤（種類 18）：1.5 px/フレーム、140 フレームごとに撃つ（旋回の速さ 3 rad/秒は原作の軌道の半径 約30 px から逆算）。弾 2.5 px/フレーム・威力 6 は原作
+  saucer: { form: 'body', step: stepSaucer, box: pxBox([-16, 32, -16, 32], PXM), barY: 10, v: pxf(1.5, PXM), up: 48, gap: 140, arc: [0x30, 0xCF], len: 0x20, shot: 5, dmg: 6 },   // 円盤（種類 18）：1.5 px/フレーム、140 フレームごとに撃つ。弾 2.5 px/フレーム・威力 6 は原作
   box: { form: 'terrain', step: stepItemBox, box: pxBox([-10, 20, -10, 20], PXM, 9), gives: en => [boxKind(en.sub == null ? 2 : en.sub)], barY: 12 },   // 置き場は原作の位置から 9 px 下（stage1・2・3、vscene の itemBox）
   _: { form: 'terrain', step: stepTurret, box: pxBox([-24, 48, -24, 48], PXM), barY: 0, shot: 5, dmg: 14, hp: 72 },   // 固定砲台：間隔・向きの範囲は置き場の副番号ごと（GUN0A）。弾 2.5 px/フレーム、耐久力 72 は原作のプログラムから。弾の傷 14 は原作の実測（設計の見直し 13）
 };   // 円盤・箱・砲台の箱は原作の表（検証 190）
@@ -1920,6 +1920,15 @@ const a256 = a => Math.PI / 2 - a * Math.PI / 128;
 //   区切りは段と段のまん中の角だが、7 つ目だけ 79 度（まん中なら 73 度）で、横から 73〜79 度の差は 1 段横寄りになる（原作の値のまま。検証 590.1。プ＋実）
 const CUT32 = [0x19, 0x4D, 0x88, 0xD2, 0x137, 0x1DE, 0x52A, 0xA27];
 const dir32 = (dx, dy) => { const k = CUT32.filter(c => Math.abs(dy) * 256 >= c * Math.abs(dx)).length * 8, q = dx < 0 ? 192 : 64; return (q + (dx < 0 === dy < 0 ? -k : k) + 256) % 256; };
+//  turn8（$82:E8AA）：向き a（256 で 1 周）を目標 want へ、近い側へ 1 フレームに st（既定 2/256 周）ずつ回す
+const turn8 = (a, want, st = 2) => { const d = ((want - a + 128) % 256 + 256) % 256 - 128; return ((a + Math.max(-st, Math.min(st, d))) % 256 + 256) % 256; };
+//  aim8（$82:E8AA → $82:E965）：向き a を、差 (dx, dy)（px。y は上が正）の向き（32 方向 ＋ add）へ 1 フレームに st ずつ回す。差が横か縦に SEE8 px を越えると回らない（$82:E8C8・$82:E8EC：1 バイトに収まらなければ向きを返さない。プ）。
+//   自機をねらって回る砲と追うミサイルはどれもこの 1 つを通る（検証 429.2）
+const SEE8 = 255;
+const sees8 = (dx, dy) => Math.abs(dx) <= SEE8 && Math.abs(dy) <= SEE8;
+const aim8 = (a, dx, dy, st = 2, add = 0) => sees8(dx, dy) ? turn8(a, (dir32(dx, dy) + add) % 256, st) : a;
+//  sway8（$82:E955）：aim8 の目標を、時計 f の 0x60 のビットが 0 の間（128 f のうち 32 f）だけ反対の向きにする。使うのは円盤と場面 14 の部品の砲（検証 592.1）
+const sway8 = (a, dx, dy, f) => aim8(a, dx, dy, 2, f & 0x60 ? 0 : 128);
 const arcIn = (a, [l, r]) => { const w = r - l & 255, d = a - l & 255; return d <= w ? a : d - w <= 256 - d ? r : l; };
 //  e7d3（$82:E7D3。検証 442.2）：向き a へ、渡した数 X の半分の長さの、画面の差 [横, 縦] px（縦は下が正）。砲身の長さも弾の速さもこの道具を通るので、表の行には原作の数 X をそのまま書く（X＝5 は 2.5 px）
 //  vGunAt：点 (x, y) から向き a へ長さ len の先（砲身の先）から、向き a へ速さ v の弾を 1 発（len・v とも X）。間の壁は見ない（弾が壁に当たるのに任せる）。向きへ撃つ砲はどれもこれを使う
@@ -2005,16 +2014,14 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
   en.x = em.x + EP.hip[0]; en.y = en.cen ? em.y : em.dbg.sup ? footAt(em) : em.y + EP.hip[1] - EP.hStand; en.face = em.facing;   // cen：絵と当たりの中心を胴の位置にする物（無重力の機体）
   if (em.y < -400 || !isFinite(em.x)) en.hp = 0;
 }
-// 円盤（種類 18）：自機の 48 px 上をめざして 1.5 px/フレームで飛び、向きを少しずつ変えるので周りを回る。140 フレームごとに自機へ撃つ
+// 円盤（種類 18）：自機の up px 上をめざし、向き a8（始めは上）を sway8 で回しながら 1.5 px/フレームで飛ぶので、周りを回り、128 f に 1 度外へふくらむ（$82:A92B。検証 592.1。プ＋実）。140 フレームごとに自機へ撃つ
 function stepSaucer(w, en, dt) {
   const m = w.m, K = kindOf(en);
-  if (en.hd === undefined) { en.hd = Math.PI; en.gn = 0; }
+  if (en.a8 === undefined) { en.a8 = 0; en.gn = 0; }
   if (Math.abs(m.x - en.x) > NEAR.x * 1.3 || Math.abs(m.y - en.y) > NEAR.y * 1.6) return;
-  const tx = m.x, ty = m.y + 48 * PXM, want = Math.atan2(ty - en.y, tx - en.x);
-  let d = want - en.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); en.hd += clamp(d, -K.turn * dt, K.turn * dt);
-  en.x += Math.cos(en.hd) * K.v * dt; en.y += Math.sin(en.hd) * K.v * dt;
+  const a = a256(en.a8); en.x += Math.cos(a) * K.v * dt; en.y += Math.sin(a) * K.v * dt;
   // 140 f ごとに必ず撃つ。ねらう角は、水平より 22.5° 上までに収める（検証 369.2。プ＋実）
-  perFrame(en, dt, 60, () => { if (en.gn >= K.gap) { en.gn = 0; vGunOut(w, en, arcIn(dir32(m.x - en.x, m.y - en.y), K.arc), K.len, K); } en.gn++; }, 'gacc');
+  perFrame(en, dt, 60, () => { en.a8 = sway8(en.a8, (m.x - en.x) / PXM, (m.y - en.y) / PXM + K.up, clockOf(w)); if (en.gn >= K.gap) { en.gn = 0; vGunOut(w, en, arcIn(dir32(m.x - en.x, m.y - en.y), K.arc), K.len, K); } en.gn++; }, 'gacc');
 }
 // 突き抜けて、per フレームごとに当たりを見る弾（レイノスの BURST と走る光：全体の時計の下 2 ビットが 0 のフレームに $4D1C。当たっても消えない）。全体の時計が per の倍数の f に 1 回だけ見る（due は stepShots が決める）。age は弾が出てからのフレーム数
 // 弾の当たり：ふつうは点 1 つ。fan（[出てからの f まで, 半分の長さ px] の並び）を持つ弾は、進む向きと直角の線（4 px ごとの点。レイノス2 の G-SONIC。プ：$060220E0。試作 446）。wide（[出てからの f まで, 半分の幅 px] の並び）を持つ弾は、中心と四角の角 4 つ（レイノス2 の NPM。検証 298.4）
@@ -2114,7 +2121,7 @@ function stepShots(w, fr, dt) {
 }
 if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
   onBody, inSea, splash, isThru, clashMe, footAt, e7d3, packPush,
-  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, tlist,
+  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
