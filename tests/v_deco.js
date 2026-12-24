@@ -74,3 +74,10 @@ for (const [id, want] of [['v:0', 1], ['v:1', 1], ['v:7', 1], ['v:12', 1], ['l:3
 // 場面 10 の走る物（$84:BFDA）：2288 px までと 3216 px からは土、間は湯気
 { const w = play('v:10', { enter: false }), s = w.st; w.ghost = 1; frame(w, {}); const o = s.todo.find(q => q.k === 0x5C), n = {}; at(w, 2450, 500); for (let f = 0; f < 700; f++) { at(w, Math.min(2450 + Math.max(0, f - 60) * 2, 3500), 500); frame(w, {}); const e = s.act.find(q => q.k === 0x5C); if (!e) continue; const x = s.mx(e.x), z = x < 0x8F0 ? 'a' : x < 0xC90 ? 'b' : 'c'; for (const q of w.loose) if (!q.seen5c && q.pic) { q.seen5c = 1; const k = z + (q.pic === 'silofrost' ? '湯気' : /dirt/.test(q.pic) ? '土' : ''); n[k] = (n[k] || 0) + 1; } }
   say(!!o && n['b湯気'] > 20 && !n['c湯気'] && (n['b土'] || 0) < 2 && n['c土'] > 5, '場面 10 の走る物：' + JSON.stringify(n)); }
+// 銃口の光と足もとの煙（検証 555.3・555.4・556.3。試作 601）：場面 13 は、まっすぐ飛ぶ敵の弾 1 発に光 1 つ。ステージ2 の追う弾・場面 8 の落とす物は光らない。車輪で走る間は 4 f に 1 つの煙、歩く間は出ない。場面 14 の相手は撃つたびに薬莢 1 つ
+{ const run = (id, F, inp) => { const w = play(id, { enter: false }), n = { 弾: 0, 光: 0, 煙: 0, 薬莢: 0, 幅: 0 }, seen = new Set(w.shots.concat(w.loose)); w.ghost = 1; for (let f = 0; f < F; f++) { w.m.hp = w.m.hpMax;
+    for (let k = 0; k < 4; k++) { require('./world.js').GM.tick(w, { aimX: w.m.x + 30, aimY: w.m.y, ...inp }); for (const e of w.m.ev) if (e[0] === 'pic' && e[3] === 'vmuz') n.光++; for (const q of w.shots) if (!seen.has(q)) { seen.add(q); if (!q.own) n.弾++; } }
+    for (const o of w.loose) if (!seen.has(o)) { seen.add(o); if (o.pic === 'vcase') n.薬莢++; if (o.pic === 'vdust' && Math.abs(o.x - w.m.x) < 12 * PX) n.煙++; } } return n; };
+  const a = run('v:13', 900, { mx: 1 }), b = run('v:1', 900, {}), c = run('v:14', 900, {}), roll = run('v:13', 120, { mx: 1, dash: true }), walk = run('v:13', 120, { mx: 1 });
+  say(a.弾 > 10 && a.光 >= a.弾 && a.光 <= a.弾 * 1.1, '敵の銃の光：場面 13 で弾 ' + a.弾 + '・光 ' + a.光);
+  say(b.弾 > 5 && b.光 < b.弾, 'ステージ2：弾 ' + b.弾 + '（追う弾を入れる）・光 ' + b.光); say(c.薬莢 > 0, '場面 14 の相手の薬莢 ' + c.薬莢); say(roll.煙 >= 10 && roll.煙 <= 30 && !walk.煙, '足もとの煙：車輪で走る 120 f に ' + roll.煙 + ' 個、歩く 120 f に ' + walk.煙 + ' 個'); }

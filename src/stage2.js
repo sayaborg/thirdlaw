@@ -176,7 +176,7 @@ const S2 = (function () {
     gun(w, e, s, m, psx, psy) { // 射出機：出て 65 f で最初、そのあと 257 f（待つ段 64 と煙の段 193）ごとに、射出機の 16 px 左から左へ 6 px/f の弾。傷 24（プ＋実。解析 82 の 2.1、検証 380.2）
       //  原作は当たると自機の横の速さを −4 px/f にする。THIRD LAW は弾の運動量（エネルギーから。sim.js の shotP）で押すので、その押しは小さい（運動量で −4 px/f を出すには弾のエネルギーが 70 倍いる。物理で嘘をつかない）
       const q = sx(s, e.x), r = sy(s, e.y);
-      if (e.age % CAT.per === CAT.first && q > -20 && q < 300 && r > -40 && r < 264) { shot(w, { x: e.x - 16 * PX, y: e.y }, -6, 0, 24, { art: 's2gunShot', thick: CAT.thick * PX, se: '1b', bl: A.VBL.A7F1 }); e.fired = e.age; }
+      if (e.age % CAT.per === CAT.first && q > -20 && q < 300 && r > -40 && r < 264) { shot(w, { x: e.x - 16 * PX, y: e.y }, -6, 0, 24, { lit: null /* 射出機の弾 $82:B026 の仲間は光を出さない（検証 555.3） */, art: 's2gunShot', thick: CAT.thick * PX, se: '1b', bl: A.VBL.A7F1 }); e.fired = e.age; }
       if (e.fired != null && e.age - e.fired < GLOW.gather) A.trail(w, GLOW.puff, e.age, e.x, e.y);
     },
     turret(w, e, s, m, psx, psy) { // 回る砲台（副番号 2 は岩に載っている）：向きを自機の向き（32 方向に丸める）へ 1 フレーム 2/256 周ずつ回す。数え＆0x6F が 0 で撃つ ＝ 128 フレームごとに 16 フレームあけて 2 発。表 TUR26（銃口までの長さと速さは $82:E7D3 の X。検証 442.2）

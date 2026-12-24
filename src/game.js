@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const TK = node ? require('./talk.js') : TALK;   // 会話の係
@@ -127,7 +127,7 @@ const GM = (function () {
     const at = R.hit && [r.ship.x + R.hit[0] * PX, r.ship.y - R.hit[1] * PX];   // ram の無い乗り物は、止まっているシャトル（レイノス）
     if (R.ram) for (const t of R.ram.at) if (hit(t)) se.push(R.ram.art ? ['boom', ...at, 0, 0, R.ram.art, R.ram.se] : R.ram.se); if (R.ram && R.ram.scrap && hit(R.ram.scrap[0])) A.fleck(w, null, [0, 0], ...at, 0, { tail: R.ram.scrap[1] }); q.eyeX = R.eye && f < R.eye[1] ? R.eye[0] : null; for (const [a, b, row, x, y] of R.wake || []) if (f >= a && f <= b && Math.floor(f) > Math.floor(f0)) A.trail(w, A.TRAIL[row], Math.floor(f), r.ship.x + x * PX, r.ship.y + y * PX);   // wake：［始まり f, 終わり f, 飾りの行（sim.js の TRAIL）, 艦からのずれ 横, 上 px］
     for (const t of R.mates) { if (hit(t)) { const e = rideDeco(R.mate, r.ship.x, r.ship.y - R.lift[0] * R.lift[1] * PX, PX); e.t = t; r.mates.push(e); (w.deco = w.deco || []).unshift(e); } if (P.se && hit(t + R.lift[0])) se.push(P.se); }
-    for (const e of r.mates) { const k = f - e.t - R.lift[0]; e.x += k > 0 ? Math.min(k / P.up, 1) * P.v * n * PX : v[0] * n * PX; e.y += up(f0 - e.t) * n * PX; }
+    for (const e of r.mates) { const k = f - e.t - R.lift[0]; e.x += k > 0 ? Math.min(k / P.up, 1) * P.v * n * PX : v[0] * n * PX; e.y += up(f0 - e.t) * n * PX; if (k > 0 && Math.floor(f) > Math.floor(f0)) A.footPuff(w, Math.floor(f), e.x, e.y - 28 * PX); }   /* 打ち出される味方の足もとの煙（$82:99DC） */
     w.deco = (w.deco || []).filter(e => !r.mates.includes(e) || (R.gone ? e.x - r.ship.x < R.gone * PX : w.st.mx(e.x) < w.st.camL + (w.st.vw || 256) + 32)); if ([end, ...R.mates].some(t => up(f - t))) q.hums.push(R.se);
     q.cam = f < R.mates[0] ? R.cam : null; if (f >= end + R.lift[0]) q.ride = null; }
   const rideDeco = (q, x, y, PX) => ({ type: q.vart, ...q, hb: A.pxBoxes(q.hb, PX), hp: 1, ly: 1, col: '#8a929c', x, y });
