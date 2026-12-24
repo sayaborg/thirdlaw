@@ -307,8 +307,8 @@
   const l2zoom = (s, n) => { s.zt = L2CAM.to[n]; };   // 演出 $06032918(n) の倍率の目標
   // 演出 $06032918(n)（検証 276。プ）：n 0 寄る（576）・1 引く（128）・2 等倍に戻す（256）・3 は印を消す・4 は印を立てる（0 も立てる。印は s.zMark＝原作 $060FB7FE のビット 7）。自機がやられている時は任務 3 のほかでは働かない。
   //  どの任務も勝ちは「0 → 会話 → 1」で終わる（試作は勝った拍に 0、会話が閉じたら 1。下の結果の所）。任務 3 の試合は 1 組ごとに 0（勝った拍）→ 2（次の試合が始まる時）→ 3（画面が明るくなり終えた時。$060381BE〜$06038288。プ）。
-  // 戦いの途中で替わる曲（検証 401.4。プ＋実）：l2_t の番号は CD のトラック。試合は 1 人目から 10〜14、演出 0（試合・任務の勝ち）は 3、最後の敵は任務 1 と同じ曲
-  const L2SONG = { duel: k => 'l2_t' + (10 + k), won: 'l2_t03', boss: 'l2_m1' };
+  // 戦いの途中で替わる曲（検証 401.4。プ＋実）：番号は CD のトラック。試合は 1 人目から 10〜14、演出 0（試合・任務の勝ち）は 3、最後の敵は任務 1 と同じ曲
+  const L2SONG = { duel: k => ({ no: '' + (10 + k) }), won: { no: '03' }, boss: { no: '08' } };
   const l2fx = (s, w, n) => { if (n === 0) s.song = L2SONG.won; if (w.m.hp <= 0 && s.n !== 23) return; if (n <= 2) l2zoom(s, n); if (n !== 1 && n !== 2) s.zMark = n !== 3; };
   const wpnZoom = (s, w) => { const m = w.m, K = A.kitOf(m), z = K.zoom && m.wv.out && m.hp > 0 ? K.zoom(m.wv) : L2CAM.one; if (z && !s.zMark) s.zt = z; };   // 選んでいる武器の倍率。選んだ武器が無い時（任務の始め・やられたあと）は等倍、値の無い武器（誘導弾）は前のまま（検証 552・553）
   const zoomStep = s => { const d = s.zt - s.z; if (!d) return; s.z += Math.sign(d) * Math.min(Math.abs(d), Math.max(1, Math.floor(Math.abs(d) / L2CAM.ease))); l2view(s); };

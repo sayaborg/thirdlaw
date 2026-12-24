@@ -262,7 +262,7 @@ const S2 = (function () {
     if (s.phase === 0) { // 打ち出し
       const q = w.enter; if (!q || q.off) s.phase = 1;
     } else if (s.phase === 1) { // 強制スクロール（画面を流すのは src/game.js の cruise）。終わりは一定の減速で止める（原作は、いったん止まってからゆっくり進む）
-      if (!s.cruise) { s.phase = 2; s.song = 'v_sc05'; /* 曲 $0D（場面 5 と同じ。$84:9122。検証 401.4。プ＋実） */ say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
+      if (!s.cruise) { s.phase = 2; s.song = { no: '0D' }; /* （$84:9122。検証 401.4。プ＋実） */ say(s, '設備の入口。ここからは流れ続ける（キーを離しても止まらない設定にもできる）', 4); }
     } else { // 後半：カメラは自機を追う（CAM.follow。ほかの面と同じ）。ボスが出てからは、向きによらず自機を横 48 に（型 A。$84:A59A）
       CV.follow(s, m, [s.mx(m.x), s.my(m.y)], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, dt * FPS);
     }
