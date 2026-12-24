@@ -5,8 +5,8 @@ for (const k in GM.MECHS) { const M = GM.MECHS[k], err = []; n++;
   if (!M.name || seen[M.game + M.name]) err.push('名前が無いか重なる'); seen[M.game + M.name] = 1;
   if (M.pic && ART && !ART[M.pic]) err.push('絵 ' + M.pic + ' が無い');
   if (!S.PSETS[M.pset]) { console.log('NG  ' + k + '：値の組 ' + M.pset + ' が無い'); bad++; continue; }
-  // 耐久力 [J] は、どの作品の面でも機体の値のまま（面の始めの耐久力が違うヴァルケンのステージ1 は別）
-  for (const st of ['v:3', 'l:1', 'l2:1']) { if (GM.STAGES[st].has === false) continue; const q = play(st, { mech: k }).m.hpMax; if (Math.abs(q / GM.mechJ(k) - 1) > 1e-9) err.push(st + ' の耐久力 ' + q + '（機体は ' + GM.mechJ(k) + '）'); }
+  // 耐久力 [J] は、どの作品の面でも機体の値 × 始めの装備の倍（レイノス2 の装置 G-UNIT は +300）のまま（面の始めの耐久力が違うヴァルケンのステージ1 は別）
+  for (const st of ['v:3', 'l:1', 'l2:1']) { if (GM.STAGES[st].has === false) continue; const m = play(st, { mech: k }).m, q = m.hpMax, to = GM.mechJ(k) * (m.wv && m.wv.fit ? m.wv.fit.hp : 1); if (Math.abs(q / to - 1) > 1e-9) err.push(st + ' の耐久力 ' + q + '（機体と装備からは ' + to + '）'); }
   const w = play('t:flat', { mech: k }), m = w.m; w.enemies.length = 0;   // 地形と重力は全部の世界で 1 つなので、ほかの面を作った後で作る
   const go = (f, o) => { let top = -1e9, v = 0; for (let i = 0; i < f; i++) { frame(w, Object.assign({ mx: 0, aimX: m.x + 50, aimY: m.y }, o)); w.enemies.length = 0; top = Math.max(top, m.y); v = Math.max(v, m.vx); } return [top, v]; };
   go(60); const y0 = m.y, [, v] = go(360, { mx: 1 }); go(240); const x = m.y; go(1, { jump: true, jumpPressed: true }); go(25, { jump: true }); const [top] = go(600); const s0 = w.shots.length; let shot = 0; for (let i = 0; i < 60 && !shot; i++) { go(1, { fire: true }); shot = w.shots.some(q => q.own); }
