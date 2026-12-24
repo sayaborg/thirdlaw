@@ -1,0 +1,10 @@
+// 試作：体（値の組）を持つヴァルケンの敵に、弾の点がどこまで当たるか（足の裏から上・横の幅 px）と、描く絵の大きさ（検証 558）。使い方：node suithit_proto.js [面…]
+const S = require('../../../src/sim.js'), { play, frame, meet } = require('../../../tests/world.js'), { STAGES } = require('../../../src/game.js');
+const fs = require('fs'), art = JSON.parse(fs.readFileSync(__dirname + '/../../../assets/original/art.json')), px = S.GAME_U.v.px, seen = {};
+const png = n => { const u = art[n] || art.vx && art.vx[n]; const s = typeof u === 'string' ? u : u && (u.src || u.png || u[0]); if (typeof s !== 'string') return null; const b = Buffer.from(s.split(',').pop(), 'base64'); return b.readUInt32BE(16) + '×' + b.readUInt32BE(20); };
+const look = (w, id) => { for (const e of w.enemies) { const m = e.w && e.w.m, k = [e.type, e.pset, e.vart || e.art || ''].join('/'); if (!m || !m.onGround && !m.grounded && seen[k] || (seen[k] || 0) >= 1 || Math.abs(m.vy || 0) > .3) continue;
+  const foot = Math.min(...m.feet.map(f => f.y)); let top = -1e9, bot = 1e9, l = 1e9, r = -1e9; for (let y = -10; y < 90; y++) for (let x = -50; x < 50; x++) if (S.hitEn(e, m.x + x * px, foot + y * px)) { top = Math.max(top, y); bot = Math.min(bot, y); l = Math.min(l, x); r = Math.max(r, x); }
+  if (top < 0) continue; seen[k] = 1; console.log(id, k, '当たる高さ', bot + '〜' + top, '横', l + '〜' + r, '絵', 'vx_' + (e.vart || e.type), png('vx_' + (e.vart || e.type)) || '', png(e.art) || ''); } };
+for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(STAGES).filter(i => i.startsWith('v:'))) { let w; try { w = play(id, { enter: false }); } catch (x) { continue; }
+  for (let f = 0; f < 1500; f++) { w.m.hp = 1e9; try { frame(w, { mx: 1 }); } catch (x) { break; } if (f % 7 === 0) look(w, id); }
+  const s = new Set(); for (const o of (w.st.todo || [])) { if (s.has(o.k)) continue; s.add(o.k); try { const v = play(id, { enter: false }), q = v.st.todo.find(z => z.k === o.k); meet(v, q); for (let f = 0; f < 200; f++) { v.m.hp = 1e9; frame(v, {}); if (f % 7 === 0) look(v, id); } } catch (x) { } } }
