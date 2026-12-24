@@ -511,7 +511,7 @@ const VS = (function () {
   const far8 = s => { const c = Math.min(22, Math.floor(s.f / 53)), m = Math.min(55, s.f >> 5); s.farAt = [[0, 0, 0, 0, 0], [13, 0, 0, 0, -c], [123 + c, 0, 256, 0, 0], [131 + m, 0, 0, 0, -m]]; };
   //  at：シャトルの中心（地図の px）。空は横 512・縦 736 px で、自機は地図の下の外から昇ってきて、中心の 141 px 左（地図の横 112）で止まる（検証 462.3。プ＋実）
   //  puff：背負う噴射器の下から出る煙（$83:8422。検証 505.3。自機の 10 px 下 ＝ 噴射器の 18 px 下）
-  const S8 = { climb: 3 /* シャトルと昇る速さ px/f。まわりの空気は、この速さで下へ流れる（$199E。検証 595。プ＋実） */, puff: { pic: 'vlaunch', r: 8, every: 4, on: 1, y: -18, vy: -2, life: 20, run: 1 }, at: [253, 368], time: 4320, half: 2160, end: 16, off: [384, -512], size: [208, 440], parts: [[-56, 'v8left', [2000, 2000], [[0, -64], [0, 0]], [4, -56, -1]], [56, 'v8right', [2000, 2000], [[10, -64], [10, 0]], [4, -60, 1]]],   /* 左右の部品と砲の位置は、表 $83:A820・A830・A7E6・A7EC の値を、つなぎ合わせたシャトルの絵（208×440。中心からのずれ）に合わせた。解析 58 の 7 章。絵と砲の位置は検証 481.3（絵の左上から上の砲まで (103, 96) px。実） */ core: [[2000, 200, 200, 200, 200, 200], [[-32, 104], [32, 104], [6, 88], [-32, 32], [32, 32], [0, 0]]], hull: { v8top: [0, -121], v8left: [-52, 99], v8right: [52, 99] }, esc: { at: [224, 320], near: 23, pic: { rise: 5, near: [0, 3, 4] }, wait: 240, dice: 256 } };   // esc 護衛（検証 455.3。プ＋実）：始めに出る f。倒れると残骸になって落ち、画面の下へ出てから wait f、くじ 0〜dice−1 f のあと、次の 1 機が出る。時間が尽きるまで何度でも
+  const S8 = { climb: 3 /* シャトルと昇る速さ px/f。まわりの空気は、この速さで下へ流れる（$199E。検証 595。プ＋実） */, puff: { pic: 'vlaunch', r: 8, every: 4, on: 1, y: -18, vy: -2, life: 20, run: 1 }, at: [253, 368], time: 4320, half: 2160, end: 16, off: [384, -512], size: [208, 440], parts: [[-56, 'v8left', [2000, 2000], [[0, -64], [0, 0]], [4, -56, -1]], [56, 'v8right', [2000, 2000], [[10, -64], [10, 0]], [4, -60, 1]]],   /* 左右の部品と砲の位置は、表 $83:A820・A830・A7E6・A7EC の値を、つなぎ合わせたシャトルの絵（208×440。中心からのずれ）に合わせた。解析 58 の 7 章。絵と砲の位置は検証 481.3（絵の左上から上の砲まで (103, 96) px。実） */ core: [[2000, 200, 200, 200, 200, 200], [[-32, 104], [32, 104], [6, 88], [-32, 32], [32, 32], [0, 0]]], hull: { v8top: [0, -121], v8left: [-52, 99], v8right: [52, 99] }, esc: { at: [224, 320], near: 23, beat: 68, pic: { rise: 5, near: [0, 3, 4] }, wait: 240, dice: 256 } };   // esc 護衛（検証 455.3。プ＋実）：始めに出る f。倒れると残骸になって落ち、画面の下へ出てから wait f、くじ 0〜dice−1 f のあと、次の 1 機が出る。時間が尽きるまで何度でも
   //  parts：[横, 体のどの絵を替えるか, 段ごとの耐久, 段が替わった時に燃える所［横, 下 px］, 外れて落ちる小さい絵［横, 上 px, 向き］]。core も段の並びは同じ（段の表 $83:CFB4・CFC4・CF8C、落ちる絵 $83:A82A・A83A。検証 520.2。プ＋実）
   //  hull：シャトルの体は 3 枚（先頭と胴の上・左の下・右の下。絵のまん中のずれ px、部品と同じく下が＋）で、段が替わるたびに壊れた形へ替わる（原作は背景の面を書きかえる。$82:BC02 → $80:FDA1。絵は romtools/valken_shuttle.py。試作 568）
   const stage8 = (s, w, e) => { const [bx, by] = e.burns[e.n], h = s.hull[e.piece]; A.blastAdd(w, 'vburn', e.x + bx * PX, e.y - by * PX); h.vart = e.piece + (++e.n); };
@@ -549,7 +549,7 @@ const VS = (function () {
           e.ty++; { const gx = e.tx - ex, gy = e.ty - ey;   // 原作：速さ ＝（速さ ＋ 距離÷32）÷2（$82:E6AF）。ここでは目標の向きへパッドを倒す
             e.pmx = Math.abs(gx) < 6 ? 0 : Math.sign(gx); if (e.pmx * pvx >= 2) e.pmx = 0; let py = Math.abs(gy) < 6 ? 0 : Math.sign(gy); if (py * pvy >= 2) py = 0; e.pmy = -py; }
           const dx = s.mx(m.x) - ex, ad = Math.abs(dx), i = ad >= 64 ? 2 : ad >= 32 ? 1 : 0, sd = dx < 0 ? -1 : 1; e.vart = 'shot_v8esc' + i;   // 体の絵 3 通り（$83:A6E6）。撃つ弾と同じ差で替わる
-          const c = s.f & 127; if (c < 64 && (c & 7) === 2) {   // 弾（$84:B204）：自機との横の差で 3 通り。近い（32 未満）は真下へ 2、中ほどは斜め (1, 1)、遠い（64 以上）は横へ 2 px／f。威力 14
+          if (e.age % S8.esc.beat === 1) {   // 弾（$84:B204）：戦う段に入ってから、1 機ずつの数えで 68 f に 1 発（＋2A に 0x43 を入れて減らす。検証 601.1。プ＋実）。自機との横の差で 3 通り。近い（32 未満）は真下へ 2、中ほどは斜め (1, 1)、遠い（64 以上）は横へ 2 px／f。威力 14
             A.foeShot(w, s.X(ex + sd * [0, 12, 28][i]), s.Y(ey + [29, 27, 8][i]), sd * [0, 1, 2][i], -[2, 1, 0][i], 14, { art: ['v8down', 'v8slant', 'v8side'][i], se: '61', lit: null /* 落とす物 */, bl: A.VBL.A831, mir: [sd < 0, 0], solidFrom: Infinity }); }   // 地形は見ない（$82:BA96。検証 383.4）
           continue; }
         e.x = s.sx + e.ox * PX; e.y = s.sy - e.oy * PX;
@@ -624,11 +624,21 @@ const VS = (function () {
   // 場面 10 の長い敵（種類 58）の穴の行（表 $83:984E を副番号で引く。検証 370.3。プ＋実）。穴は壁の向きに合わせて置かれ、敵は壁から真っすぐ飛び出す。
   //  box：自機が入ると出る箱（穴から px：左・右・上・下）、a：始めの向き（0＝上、時計回り、256 で 1 周）、wait：入ってから出るまでの f、turn：回る速さ（1/65536 周／f）、v：速さ px／f、gap：体の間 f
   // 長い敵が岩の中にいる間の土くず（$84:C2C2。表 $83:B708 ＝ 行 B710・B710・B722・B734 から、くじで 1 つ。検証 509.6。プ＋実）：頭は毎 f、体は時計の 4 f おきの半分の間に引く。上へ飛びちって、重さで落ちる（地形は通りぬける。飾り）
-  const DIRTROW = { r: 8, every: 4, on: 3, x: [-16, 16], y: [-16, 16], vx: [-0.5, 0.5], vy: [0, 4], a: [0, -0x2600 / 65536], life: 128 }, DIRT10 = [{ ...DIRTROW, pic: 'v10dirtA' }, { ...DIRTROW, pic: 'v10dirtA' }, { ...DIRTROW, pic: 'v10dirtB', every: 2, on: 1 }, { ...DIRTROW, pic: 'v10dirtC', r: 16 }];
+  const DIRTROW = { r: 8, every: 4, on: 3, x: [-16, 16], y: [-16, 16], vx: [-0.5, 0.5], vy: [0, 4], a: [0, -0x2600 / 65536], life: 128 }, DIRT10 = [{ ...DIRTROW, pic: 'v10dirtA' }, { ...DIRTROW, pic: 'v10dirtA' }, { ...DIRTROW, pic: 'v10dirtB', every: 2, on: 1 }, { ...DIRTROW, pic: 'v10dirtC', r: 16 }], dirt10 = w => DIRT10[Math.floor(A.scatter(w)[0] * 4)];
   const WORM = { 0: { box: [-48, 48, -128, 0], a: 0x00, wait: 32, turn: 400, v: 2, gap: 17 }, 2: { box: [16, 128, -128, -16], a: 0x20, wait: 8, turn: 144, v: 2, gap: 17 },
     4: { box: [0, 128, -48, 48], a: 0x40, wait: 64, turn: 144, v: 2, gap: 17 }, 6: { box: [16, 128, 16, 128], a: 0x60, wait: 8, turn: 144, v: 2, gap: 17 },
     8: { box: [-48, 48, 0, 128], a: 0x80, wait: 8, turn: 144, v: 2, gap: 17 }, 10: { box: [-128, -16, 16, 128], a: 0xA0, wait: 7, turn: 144, v: 2, gap: 17 },
     12: { box: [-128, 0, -48, 48], a: 0xC0, wait: 6, turn: 144, v: 2, gap: 17 }, 14: { box: [-128, -16, -128, -16], a: 0xE0, wait: 16, turn: 160, v: 0.875, gap: 21 } };
+  // 長い敵の穴（種類 58。$82:C981。検証 601.2。プ＋実）：1 匹の長い敵を、16 個の穴が順に出す。穴はほかの物と同じ帯で置かれ、画面から離れると消える（置き直すと待ちも始めから）。
+  //  敵が外に居ない間だけ、穴ごとに待ち wait を数え、0 のあと自機が箱に触れると、土を飛ばしながら WORM の wait f 数えて（n）出す。戻った穴だけが、待ちをくじで入れ直す
+  const HOLE = { come: 60, back: 64 };
+  const holes10 = (s, w) => { const out = h => h.n !== null; let busy = !!s.worm || s.holes.some(out);
+    for (const h of s.holes) { const R = WORM[h.o.sub];
+      if (out(h)) { A.trail(w, dirt10(w), s.f, h.x, h.y); if (h.n-- > 0) continue; h.n = null; wormOut(s, w, h, R); continue; }
+      h.gone = A.awayGone(w, h); if (busy || h.wait-- > 0) continue; h.wait = 0;
+      if (A.touchMe(w, [h.x + R.box[0] * PX, h.y - R.box[3] * PX, h.x + R.box[1] * PX, h.y - R.box[2] * PX])) { h.gone = false; h.n = R.wait; busy = true; } }
+    s.holes = s.holes.filter(h => { if (h.gone) h.o.done = 0; return !h.gone; }); };
+  const wormOut = (s, w, h, R) => { const hd = mk('v10worm', s.wormHp ?? 1600, [16, 16], { ...A.vKind(0x58), x: h.x, y: h.y, ly: 1, col: '#6a7a4a', ang: A.a256(R.a), hole: h.o.sub, from: h, trail: [], life: 0, pic: 'v10wormH', fr: 0 }); hd.k = 88; s.worm = hd; A.quake(w); /* $84:C0F5 */ A.seOut(w.m, '5d'); /* 出る時と、穴へ戻る時（$82:C9A2・$84:C2A2。プ。原作は節ごと、試作は頭で 1 回【案】） */ s.act.push(hd); w.enemies.push(hd); if (!s.wormSaid) { s.wormSaid = 1; say(s, '穴から何かが出てくる', 3, '9A77'); } };
   // 長い敵の体（検証 342.2・532.2。プ＋実）：節 WORMN 個が gap f おきに穴から出て、頭の通った道 e.trail［横, 縦, 向き］を 1 f に 1 つずつたどる。奇数番目は長い節、偶数番目は丸い節（絵は 16 向き。上から右回り）。
   //  節（頭も）ごとに、出てから 8 f に 1 回、箱 ±16（$83:8014）に触れていれば傷 16、自機を節から離れる向きの 1.5 px／f にする（$82:CA2A・$82:CA85）。
   //  頭がいなくなると、道に終わりの印が付き、印に着いた節が消える。穴へ戻った時（back）の印は道の先で動かない。倒れた時の印は、頭の側から 1 f に 1 つずつ道を戻ってくる：節は爆発し、倒した数に 1 つずつ入る（$84:C257・C248）。
@@ -638,7 +648,7 @@ const VS = (function () {
     for (let k = (e.cut || 0) + 1; k <= WORMN && at(k) >= 0; k++) { const q = e.trail[Math.min(at(k), T - 1)]; if (at(k) < end) { on.push([k, ...q]); continue; } e.cut = k; if (!e.back) { A.blastAdd(w, 'v4', q[0], q[1]); A.dropCount(w, { x: q[0], y: q[1] }); } }
     const segs = on.map(([k, x, y, fr]) => [k, mk('v10wormB', 1, [16, 16], { x, y, pic: k % 2 ? 'v10wormA' : 'v10wormB', fr: k % 2 ? fr : 0, ly: 1, col: '#6a7a4a', worm: 1 })]);
     w.deco = w.deco.filter(q => !q.worm).concat(segs.map(q => q[1]).reverse());
-    for (const [k, q] of live ? [[0, e], ...segs] : segs) { const { x, y } = q; if (A.solidAt(x, y) && (!k || s.f & 4)) A.trail(w, DIRT10[Math.floor(A.scatter(w)[0] * 4)], s.f, x, y);
+    for (const [k, q] of live ? [[0, e], ...segs] : segs) { const { x, y } = q; if (A.solidAt(x, y) && (!k || s.f & 4)) A.trail(w, dirt10(w), s.f, x, y);
       if ((L - gap * k) % 8 === 0 && A.touchEn(w, q)) { A.hurt(w, 16); A.awayMe(w, x, y, VM.EA28[3] * VPF); } }
     return !live && !on.length; };
   // うさぎ（種類 5A）：組 $83:B7FC の ＋14 ＝ 跳ぶ縦の速さ up、＋0C ＝ 横の上限 vmax。a：横の加速 $2500。sit：座る f（数え 0x20 が負になるまで）。g：場面の重さ px／f²（跳ぶ高さを今の重さで同じにする）
@@ -657,14 +667,11 @@ const VS = (function () {
   const HP10 = { 0x12: 280 };   // 人型の機体の耐久力（ひな形 $83:A081）
   SCN[10] = {
     light: 'aim',   // 暗い画面で、自機の銃の向きの扇形だけ明るい（解析 45。描き方は page.html の LIGHT.aim）
-    start(s, w) { const m = w.m; s.act = []; s.todo = (s.d.objs || []).map(todo); s.flag12 = 0; CV.hold(s, 1, RUN10.lim[1]); say(s, '洞くつと基地。右上の出口へ', 5); },   // 印 $7E19D4 は場面 10 の始めで 0（実機の状態ファイル st_sc10_play。解析 42）
+    start(s, w) { const m = w.m; s.act = []; s.holes = []; s.todo = (s.d.objs || []).map(todo); s.flag12 = 0; CV.hold(s, 1, RUN10.lim[1]); say(s, '洞くつと基地。右上の出口へ', 5); },   // 印 $7E19D4 は場面 10 の始めで 0（実機の状態ファイル st_sc10_play。解析 42）
     tick(s, w) { const m = w.m, px = s.mx(m.x), py = s.my(m.y);
-      for (const o of s.todo) { if (o.done || (o.k !== 0x58 && !band(s, o))) continue; let e = null;   // 出す決まりはどの場面も共通の帯 band（検証 329.2。プ＋実）。種類 58 だけは、自機が穴に触れる所を自分で見る
+      for (const o of s.todo) { if (o.done || !band(s, o)) continue; let e = null;   // 出す決まりはどの場面も共通の帯 band（検証 329.2。プ＋実）
         if (o.k === 0x60) e = mk('v10mine', 160, [8, 8], { x: s.X(o.x), y: s.Y(o.y), pic: 'v10mine' });
-        else if (o.k === 0x58) { const R = WORM[o.sub]; if (s.wormDead || s.worm || s.wormWait > 0) continue;   // 種類 58：16 個の穴にひそむ「1 匹」の長い敵（解析 32）。自機が穴の箱に入ると、数えのあと、その穴から出る（$82:C981）。同時に出るのは 1 匹だけ
-          if (!s.wormHole) { if (A.touchMe(w, [s.X(o.x + R.box[0]), s.Y(o.y + R.box[3]), s.X(o.x + R.box[1]), s.Y(o.y + R.box[2])])) s.wormHole = { o, n: R.wait }; continue; }
-          if (s.wormHole.o !== o || s.wormHole.n-- > 0) continue; s.wormHole = null;
-          const hd = mk('v10worm', s.wormHp ?? 1600, [16, 16], { ...A.vKind(0x58), x: s.X(o.x), y: s.Y(o.y), ly: 1, col: '#6a7a4a', ang: A.a256(R.a), hole: o.sub, trail: [], life: 0, pic: 'v10wormH', fr: 0 }); hd.k = 88; s.worm = hd; A.quake(w); /* $84:C0F5 */ A.seOut(m, '5d'); /* 出る時と、穴へ戻る時（$82:C9A2・$84:C2A2。プ。原作は節ごと、試作は頭で 1 回【案】） */ s.act.push(hd); w.enemies.push(hd); if (!s.wormSaid) { s.wormSaid = 1; say(s, '穴から何かが出てくる', 3, '9A77'); } continue; }
+        else if (o.k === 0x58) { o.done = 1; if (!s.wormDead) s.holes.push({ o, x: s.X(o.x), y: s.Y(o.y), wait: HOLE.come, n: null }); continue; }
         else if (o.k === 0x5C) { A.clearField(w, 1); /* $84:BF92 */ e = mk('v10run', 1, [208, 96, 0, 112] /* 腕の箱 $83:B840。解析 66・検証 569.5 */, { x: s.X(o.at[0]), y: s.Y(o.at[1]), ly: 1, hard: 1, col: '#a07030', artOff: [195, 0], v: RUN10.v, n: RUN10.fire }); s.flag12 = 0; CV.hold(s, 0, RUN10.lim[0]); }   // 腕は BG の 2 枚目の面に描かれ、物の位置から右へ 195〜319 px・下へ 0〜108 px（実。解析 62）   // 5C を出すとき印 $7E19D4 を 0 にする（$84:BFD1。解析 39）
         // 種類 12（耐久力は下の HP10。解析 39）：敵のアサルトスーツ（ステージ1 と同じ処理 $82:9EE1、ひな形 $83:A081、耐久力 280）。印 $7E19D4 が 0 でないときだけ出る（$84:C080）。
         // 印は場面の中の出来事で立つ（$82:CA10 など）。試作も始めは 0 で、長い敵のあとの崩れる岩の出来事で立ち（解析 42・74）、5C が出ると消える
@@ -689,7 +696,7 @@ const VS = (function () {
           if (A.solidAt(e.x, e.y)) { if (e.air) e.inT = (e.inT || 0) + 1; } else { e.air = 1; e.inT = 0; } if (e.inT >= 16 || e.life > 1800) { s.wormHp = e.hp - A.needHp('v', 0); e.hp = 0; e.back = 1; A.seOut(m, '5d'); } }   // 一度空中に出たあと、地形の中に 16 フレームいると穴へ戻る（$84:C286）。耐久力は持ちこす。1800 フレームは試作の安全弁
         else if (e.k === 0x5C) { if (!e.go && py >= 472 && py <= 524) { e.go = 1; A.seOut(m, '19'); say(s, '何かが走ってくる', 3); fadeSkin(s, RUN10.come); } if (e.go) runStep(s, w, e); if (e.go && e.v > 0) { const arm = A.touchEn(w, e); if (arm) { A.hurt(w, 24); A.knockMe(w, arm, 1, 0, 4 * VPF); }   /* 触れているフレームごとに傷 24、自機の横の速さを ＋4 px／f にする（$82:CC84〜CC99。解析 75。プ） */ } } }
       s.act = s.act.filter(e => e.hp > 0); w.enemies = w.enemies.filter(e => e.hp > 0);
-      if (s.worm && wormBody(w, s, s.worm)) { if (!s.worm.back) { s.wormDead = 1; say(s, '長い敵を倒した', 3, '9A87'); } s.worm = null; s.wormWait = A.dice(s, 64); } if (s.wormWait > 0) s.wormWait--;
+      holes10(s, w); if (s.worm && wormBody(w, s, s.worm)) { if (s.worm.back) s.worm.from.wait = A.dice(s, HOLE.back); else { s.wormDead = 1; s.holes = []; say(s, '長い敵を倒した', 3, '9A87'); } s.worm = null; }
       if (s.wormDead && !s.ev392 && 392 - s.camL >= 48 && 392 - s.camL < 208) { s.ev392 = 1; s.flag12 = 1; A.quake(w); /* $82:CA0D */ m.ev.push(['boom', s.X(392), s.Y(280)]); s.patch({ cut: [[368, 256, 416, 304]], cells: [[352, 256, 432, 320]], pic: 'vx_v10hole', at: [352, 256] }); say(s, '奥で岩が崩れて、下への穴が開いた', 3); }   // 長い敵がいなくなると、穴の物は「横 392・縦 280 が画面のまん中（横 48〜207）に来るのを待つ」状態（$82:C9E5）になり、来たら物を出し（$85:81CE）、揺れ 48 f（$19A6）、印 $7E19D4 と $19F6 を 1 増やし、音を出し、$81:8AE7 で色の組 12 を替える。物（$82:F6BB）が地図のブロック 5×4（横 22〜26・縦 16〜19 ＝ 地図の横 352〜432・縦 256〜320）を 1 フレームに 1 つずつ書きかえ、横 368〜416・縦 256〜304 の岩が抜けて、上の洞くつと下の通路がつながる（解析 74。プ＋実）。崩れたあとの絵は、書きかえ後のブロックで描いた原作の地図の一部（vx_v10hole。romtools/scratch/valken/s10_hole_art.py。解析 79）。言葉は、ほかの出来事と同じく試作の案内（原作は揺れと音だけ）   // 戻ったあとは 0〜63 フレームの乱数の待ち（$82:C9D0）。頭を倒すと、もう出ない（$7E007C）
       if (s.src5e && pastExit(px, s.W - s.vw) && !s.next) s.next = 11; },   // 右の限界は地図の幅 − 256（実：4352）
     status(s) { return ''; } };

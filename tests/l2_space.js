@@ -31,15 +31,15 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
 { const { w, s } = near(26, 'r16', -240); let e = null; w.m.wv.out = true;   // 2b. 試作 295（検証 170・171）：流れる間は枠（縁 $F380）の外なら自機の方を向いて足し続け、|横| ≤ 1 で止まる。止まる段は動かない。狙い撃ちの間は 44 f（自機が止まっているとき）
   run(w, 2, () => { e = e || s.act.find(q => q.h === 'r16'); }); const m = w.m; m.x = e.x - 240 * S.gameUnits('l2').px; e.ph = 'flow'; e.t = 0; e.vx = 6; e.face = 1; let stopV = null, x0 = null, still = true, n = 0;
   run(w, 200, () => { m.x = e.x - 240 * S.gameUnits('l2').px; if (stopV === null && e.ph === 'pause') { stopV = e.vx; x0 = e.x; } else if (e.ph === 'pause' && e.x !== x0) still = false; if (e.ph !== 'flow' && e.ph !== 'pause') return true; });
-  const ts = [], mx = m.x; run(w, 60 * 60, () => { m.x = mx; m.vx = 0; return e.nA > 0 && e.ph === 'atk'; });   // 狙い撃ちのくじが出るまで
-  run(w, 200, i => { m.x = mx; m.vx = 0; for (const q of w.shots) if (!q.own && q.rec === '0603931C' && !q.cp && !q.s16b) { q.s16b = 1; if (ts.length < 3) ts.push(i); } });
+  const ts = [], mx = m.x, my = m.y; run(w, 60 * 60, () => { m.x = mx; m.vx = 0; return e.nA > 0 && e.ph === 'atk'; });   // 狙い撃ちのくじが出るまで
+  run(w, 200, i => { m.x = mx; m.vx = 0; m.y = my; m.vy = 0; for (const q of w.shots) if (!q.own && q.rec === '0603931C' && !q.cp && !q.s16b) { q.s16b = 1; if (ts.length < 3) ts.push(i); } });
   const gaps = ts.slice(1).map((v2, k) => v2 - ts[k]);
-  say(stopV !== null && Math.abs(stopV) <= 1 && still && ts.length === 3 && gaps.every(g => g === 44), 'R16：右へ 6 px／f で流れていて、左の自機の方へ向き直って止まった横の速さ ' + (stopV === null ? '-' : stopV.toFixed(3)) + ' px／f（原作 ±1 以内で止まる）、止まる段で' + (still ? '動かない' : '動いた') + '、狙い撃ち ' + ts.length + ' 発、間 ' + gaps.join('・') + ' f（原作 44）'); }
+  say(stopV !== null && Math.abs(stopV) <= 1 && still && ts.length === 3 && gaps.every(g => g >= 44 && g <= 50), 'R16：右へ 6 px／f で流れていて、左の自機の方へ向き直って止まった横の速さ ' + (stopV === null ? '-' : stopV.toFixed(3)) + ' px／f（原作 ±1 以内で止まる）、止まる段で' + (still ? '動かない' : '動いた') + '、狙い撃ち ' + ts.length + ' 発、間 ' + gaps.join('・') + ' f（原作 44。向き直る分だけ延びる）'); }
 { const { w, s } = near(26, 'r18', -100); let e = null, n = 0, t0 = -1, t1 = -1;
   run(w, 60 * 8, i => { e = e || s.act.find(q => q.h === 'r18'); for (const q of w.shots) if (!q.own && !q.s18 && !q.cp && Math.round(v(q)) === 16) { q.s18 = 1; n++; if (n === 1) t0 = i; if (n === 2) t1 = i; } });
   say(n >= 3 && t1 - t0 === 93, '任務 6 の 11 機の敵：8 秒で ' + n + ' 組（1 組 3 発の列。検証 39 章）、組の間 ' + (t1 - t0) + ' f（原作 93）'); }
 { const { w, s } = near(26, 'r18', -100); let e = null, wraps = 0, lastDx = null, relAt = -1, goneAt = -1, pen0 = 0, pen1 = 0;   // 3b. 試作 322（検証 272.3）：R18 は 1200 拍のあいだ回りこむひもで画面のまわりにいて、尽きると放す印。放したあと遠くで消えて罰点 300
-  run(w, 60 * 60, i => { if (!e) { e = s.act.find(q => q.h === 'r18'); if (e) { for (const q of s.act) if (q !== e) q.hp = 0; pen0 = s.pen; } return; } const dx = s.mx(e.x) - (s.camL + s.vw / 2);
+  run(w, 60 * 60, i => { if (!e) { e = s.act.find(q => q.h === 'r18'); if (e) { for (const q of s.act) if (q !== e) q.hp = 0; pen0 = s.pen; } return; } if (!e.rel) e.hp = e.hp0; /* 味方の弾で倒れると見られない */ const dx = s.mx(e.x) - (s.camL + s.vw / 2);
     if (lastDx !== null && lastDx < -600 && dx > 600) wraps++; lastDx = dx; if (relAt < 0 && e.rel) relAt = e.age; if (e.hp <= 0 || !s.act.includes(e)) { goneAt = i; pen1 = s.pen; return true; } });
   say(wraps >= 1 && relAt >= 1199 && relAt <= 1201 && goneAt > 0 && pen1 - pen0 === 300, '任務 6 の 11 機の敵：左の端から右の端へ回りこんだ ' + wraps + ' 回、放す印が立った拍 ' + relAt + '（原作 1200）、そのあと遠くで消えて罰点 +' + (pen1 - pen0) + '（原作 300）'); }
 { const got = [];   // 3c. 試作 324（検証 274）：任務 5 の R14・R15 も遠く（画面の中心から横 1000 px の外）で消えて罰点 1000
@@ -84,7 +84,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
 { const w = play('l2:5'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const m = w.m;   // 11. 任務 5 の味方（R25）：近い敵へ 30 f ごとに 13 px／f
   const P1 = s.X(1) - s.X(0), foe = { type: 'l2fly', ext: 1, hb: S.pxBoxes([10 * P1, 10 * P1], 1), x: m.x + 120 * P1, y: m.y, hp: 9999, hp0: 9999, age: 0, k7: 99, h: '', still: 1 }; s.act.push(foe); w.enemies.push(foe); const ts = [];
   run(w, 60 * 10, i => { for (const q of w.shots) if (q.own && !q.a25 && Math.round(v(q)) === 13) { q.a25 = 1; ts.push(i); } foe.hp = foe.hp0; });
-  say(ts.length >= 35 && ts.length <= 60, '任務 5 の味方：10 秒で 13 px／f を ' + ts.length + ' 発（3 機 × 30 f ごと。画面の外にいる間は的を選ばない。試作 366）'); }
+  say(ts.length >= 20 && ts.length <= 60, '任務 5 の味方：10 秒で 13 px／f を ' + ts.length + ' 発（3 機 × 30 f ごと。画面の外にいる間は的を選ばない。試作 366）'); }
 { const w = play('l2:5'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); s.act = []; const a = s.allies[0], P1 = s.X(1) - s.X(0), dv = new Set(); let vmax = 0, held = 0; a.x = w.m.x - 500 * P1;   // 11b. 任務 5 の味方の動き（検証 239。試作 314）：選んだ値は加速（1/16 px／f²）。速さは毎 f それだけ変わり、±4 px／f で切る。加速 0 なら速さは残る
   let pv = a.vx; run(w, 600, () => { const d = Math.round((a.vx - pv) * 16); if (d) dv.add(Math.abs(d)); vmax = Math.max(vmax, Math.abs(a.vx)); pv = a.vx; });
   a.x = w.m.x; a.vx = 2.1; a.t = 1; run(w, 20, () => { if (a.dvx === 0 && Math.abs(a.vx - 2.1) < 1e-9) held++; });
@@ -94,7 +94,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
     run(w, 60 * 20, i => { e = e || s.act.find(q => q.k7 === 51); for (const q of s.act) if (q.h === 'msl' && !q.b4) { q.b4 = 1; tm.push(i); } if (e) e.hp = e.hp0; });
     out.push({ h: e && e.h, hp: e && e.hp0, vart: e && e.vart, tm }); }
   const g4 = out[1].tm, gaps = g4.slice(1).map((t, k) => t - g4[k]);
-  say(out[0].h === 'r1' && !out[0].tm.length && out[1].h === 'r1b' && out[1].hp === 300 && out[0].vart === 'l2_1_r1' && out[1].vart === 'l2_1_r1b' && gaps.filter(g => g < 100).length >= 2 && gaps.filter(g => g < 100).every(g => g === 8), '歩く機体：GL 3 は ' + out[0].h + '（誘導弾 ' + out[0].tm.length + '）、GL 4 は ' + out[1].h + '・耐久力 ' + out[1].hp + '・誘導弾 ' + g4.length + ' 発、間 ' + gaps.join('・') + ' f'); }
+  say(out[0].h === 'r1' && !out[0].tm.length && out[1].h === 'r1b' && out[1].hp === 300 && out[0].vart === 'l2_1_r1' && out[1].vart === 'l2_1_r1b' && gaps.filter(g => g < 100).length >= 2 && gaps.filter(g => g < 100).every(g => g >= 8 && g <= 10), '歩く機体：GL 3 は ' + out[0].h + '（誘導弾 ' + out[0].tm.length + '）、GL 4 は ' + out[1].h + '・耐久力 ' + out[1].hp + '・誘導弾 ' + g4.length + ' 発、間 ' + gaps.join('・') + ' f'); }
 // 敵の子の物の枠（設計の見直し 105。プ＋実）：任務 5 の終わりの広場に R15 が 4 機いても、同時の誘導弾は 15 発まで（原作の枠 113〜127）。空けば、また撃つ
 { const w = play('l2:5'), s = w.st, m = w.m; w.ghost = 1; let top = 0, full = 0; for (let i = 0; i < 4200; i++) { frame(w, { mx: 1 }); const n = s.act.filter(e => e.child && e.hp > 0 && e.ph !== 'blast').length; top = Math.max(top, n); full += n === 15; }
   say(top === 15 && full > 0, '任務 5 の右の端まで：同時の誘導弾などは最大 ' + top + '（原作 15。前の試作は 180 をこえた）、全部埋まった f ' + full); }

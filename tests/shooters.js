@@ -2,12 +2,13 @@
 //  自機を物の左右 90 px へ順に運び（STAY f とどまって次へ）、弾を、出た f に NEAR px 以内にいる種類の物と数える。1 種類しかいなければ確か（sure）、何種類かいればどれかの物（may）。表に入れるのは確かな物だけ、NG にするのは may も 0 の物。もとは検証の道具 romtools/scratch/verify/census_proto.js
 //  表 tests/shooters.txt の種類（面と種類の名前）が、どれも 1 発以上撃つこと。種類を足した・名前を変えた時は node tests/shooters.js 作品: --write で表の行を作り直す
 //   node tests/shooters.js v:｜l:｜l2: [--write]
-const fs = require('fs'), A = require('../src/sim.js'), { play, frame, put, GM } = require('./world.js');
+const fs = require('fs'), A = require('../src/sim.js'), { sow, play, frame, put, GM } = require('./world.js');
 const P = process.argv[2], N = 5000, SP = 3, RG = 600, STAY = 420, NEAR = 60, SURE = 3, R = {}, FILE = __dirname + '/shooters.txt';   // SURE：表に入れる弾の数の下限（1〜2 発の種類は、偶然がありうる）
 const L = fs.existsSync(FILE) ? fs.readFileSync(FILE, 'utf8').split('\n').filter(Boolean) : [], mine = L.filter(k => k.startsWith(P));
-// 弾の出方は、わずかな位置の違いで変わる（敵がねらう向き・味方の弾が当たる順）。1 回で撃たなかった種類が残る面は、近づく側とそばにいる長さを変えて、もう 3 回まで動かして数を足す
-const WAYS = [[1, STAY], [-1, STAY], [1, STAY / 2], [1, STAY / 3]];
-function census(id, [side0, stay]) { const w = play(id, { enter: false });
+// 弾の出方は、わずかな位置の違いで変わる（敵がねらう向き・味方の弾が当たる順）。1 回で撃たなかった種類が残る面は、近づく側とそばにいる長さを変えて、もう 11 回まで動かして数を足す
+//  乱数の種も回ごとに替える（くじで出る種類は、1 通りの種では来ないことがある）
+const WAYS = [0, 1, 2].flatMap(k => [[1, STAY], [-1, STAY], [1, STAY / 2], [1, STAY / 3]].map((q, i) => [...q, 4 * k + i]));
+function census(id, [side0, stay, n]) { const w = play(id, { enter: false }); if (n && w.st) sow(w, 1000 + 7919 * n);
   const PX = A.gameUnits(GM.STAGES[id].game).px, st = new Map(), seen = new WeakSet(); let tgt = null, t0 = 0, side = side0, f = 0; w.ghost = true;
   const name = e => id + ' ' + e.type + (e.k7 != null ? ':' + (+e.k7).toString(16) : e.k != null && e.k !== e.type ? ':' + (typeof e.k === 'number' ? e.k.toString(16) : e.k) : '') + (e.kind && e.kind !== e.type ? ':' + e.kind : '') + (e.h ? ':' + e.h : '') + (e.ally ? '(味方)' : '');
   for (; f < N; f++) { w.m.hp = 1e9; const E = w.enemies.filter(e => isFinite(e.x));

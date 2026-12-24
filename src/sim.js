@@ -374,7 +374,7 @@ function pullPlan(q, e, m, vpf, sy, foot, must) { if (!m) return false; const hf
   if (!must && Math.hypot(q.x - e.x, foot ? q.y - y : 0) <= far) return false; q.x = e.x; q.vx = m.vx / vpf; if (foot) { q.y = y; q.vy = 0; } else if (must) { q.y = y; q.vy = sy * m.vy / vpf; }
   for (let r; (r = solidAt(q.x, q.y + up - hf + 1e-3)) && r[2] > q.y + up - hf;) q.y = r[2] + hf - up;   // 置いた計画の足もとが地形の中なら、その地形の上面へ（計画は地形の外にいる。横だけ置き直すと、坂の段の中へ入ることがある）
   return true; }
-const rnd = s => (s.seed = (s.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+const rnd = s => (s.seed = (Math.imul(s.seed, 1103515245) + 12345) & 0x7fffffff) / 0x80000000;   // 掛け算は整数のまま（Math.imul）。ふつうの掛け算では下の桁が落ち、約 1 万回で同じ並びに戻る（検証 600.1）
 const dice = (s, n) => Math.floor(rnd(s) * n);   // 0〜n−1 の整数のくじ
 const sgn = v => v < 0 ? -1 : 1;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -516,7 +516,7 @@ function zgAlloc(P, D, tau, e, prev) {
 }
 
 // 面をまたいで持ち越す物の入れ物：v＝ヴァルケンの武器（原作どおり持ち越す）、won＝結末を分ける目標を果たした場面（vscene.js が書く）
-const newCarry = () => ({ v: null, l: null, hp: 1, score: 0, won: {}, flag: {}, warned: 0 });   // v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合。warned：耐久が少ない警告の会話を、もう出した（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）
+const newCarry = () => ({ v: null, l: null, hp: 1, score: 0, won: {}, flag: {}, warned: 0, seed: 20261130 });   // v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合。warned：耐久が少ない警告の会話を、もう出した（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）。seed：レイノスの、面が替わっても続く乱数の種（面の状態の欄 luck から引く）
 // 積んだ装甲の重さ：機体の重さを、値の組の k 倍にする。力（脚・噴射・車輪・制動）は変わらないので、重さの倍数か加速で書いた値は k で割る。だから重いほど、跳び・走り出し・上昇が鈍る
 //  形は同じとして、慣性も k 倍。姿勢の戻しなどの制御の強さは変えない（出せる力の上限の中で働く）。何度呼んでも、いつも値の組から数えた k 倍（m.load）になる
 const FORCES = ['fLeg1', 'fLeg2', 'fJump', 'thrust', 'rcs', 'aWalk', 'aDrive', 'pw', 'aBrake', 'bWalk', 'drag'];
@@ -1059,7 +1059,7 @@ function stayBody(w, e, n) { const o = bodyAs(e, ...(e.stands ? [0, 0] : velOf(w
 //  len 長さ f、parts［何 f 目か, こわす部品の番号の並び］、pick［乱数のマスク, 番号のマスク］：乱数 & 前 が 0 の f に、部品 1＋(乱数 & 後ろ) をこわす（部品の外の番号は何も起きない）、go その間の動き
 //  boom 爆発の行の並び：形 b（BLASTS・BLAST の名前）、出る f（every f ごとか、乱数 & odds が 0 の f）、横 x・縦 y［マスク, 足す px］（縦は下が＋。無ければ体の中心）
 //  body：爆発の基になる体が部品の側にある物の、その番号（無ければ物そのもの）。立ったまま残る体は、物の欄 stands（stayBody）
-function dieStep(w, e, D) { const s = w.st, r = () => dice(s, 256), at = q => (q ? ((r() & q[0]) + q[1]) * GAME_U[w.game].px : 0), P = e.parts || [], c = D.body == null ? e : P[D.body], t = e.dieT = (e.dieT || 0) + 1; if (D.go) D.go(s, w, e);
+function dieStep(w, e, D) { const s = w.st, r = () => dice(s.luck || s, 256), at = q => (q ? ((r() & q[0]) + q[1]) * GAME_U[w.game].px : 0), P = e.parts || [], c = D.body == null ? e : P[D.body], t = e.dieT = (e.dieT || 0) + 1; if (D.go) D.go(s, w, e);
   for (const [n, ks] of D.parts || []) if (t === n) for (const k of ks) if (P[k].hp > 0) { P[k].hp = 0; reckon(w, P[k]); }
   if (D.pick && !(r() & D.pick[0])) { const p = P[1 + (r() & D.pick[1])]; if (p && p.hp > 0) { p.hp = 0; reckon(w, p); w.m.ev.push(['boom', p.x, p.y]); } }
   for (const b of D.boom || []) if (b.every ? t % b.every === 0 : !(r() & b.odds)) blastAdd(w, b.b, c.x + at(b.x), c.y + (c.cy || 0) - at(b.y));

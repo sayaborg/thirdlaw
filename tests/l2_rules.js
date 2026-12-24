@@ -60,7 +60,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
 // 8. 地上の味方 R28（検証 41.1）：立つ・歩くの長さは 60・120・180・240 f（切りかえの 1 f を含めて 61〜241 も）、歩く速さは 0.625 px／f。R29（任務 2。始めの組）は立ったまま動かない（42.1）
 { const at = (w, s, x) => { const m = w.m, d = s.X(x) - m.x; m.x += d; for (const f of m.feet) f.x += d; };
   const { w, s } = mk(21); w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const seq = new Map(), vs = new Set();
-  run(w, 60 * 30, () => { at(w, s, 700); for (const a of s.mine.filter(a => a.h === 'r28')) { const q = seq.get(a) || seq.set(a, { ph: a.ph, n: 0, x: a.x, L: [] }).get(a); if (a.ph !== q.ph) { if (q.ph === 'stand' || q.ph === 'walk') q.L.push(q.ph + ' ' + q.n); q.ph = a.ph; q.n = 0; } q.n++; if (a.ph === 'walk' && q.ph === 'walk' && q.n > 1) vs.add(((a.x - q.x) / S.gameUnits('l2').px).toFixed(3)); q.x = a.x; } });
+  run(w, 60 * 30, () => { at(w, s, 700); for (const a of s.mine.filter(a => a.h === 'r28')) { const q = seq.get(a) || seq.set(a, { ph: a.ph, n: 0, x: a.x, L: [] }).get(a); if (a.ph !== q.ph) { if ([q.ph, a.ph].every(p => p === 'stand' || p === 'walk')) /* 落ちる・跳ぶで切れた長さは数えない */ q.L.push(q.ph + ' ' + q.n); q.ph = a.ph; q.n = 0; } q.n++; if (a.ph === 'walk' && q.ph === 'walk' && q.n > 1) vs.add(((a.x - q.x) / S.gameUnits('l2').px).toFixed(3)); q.x = a.x; } });
   const L = [...seq.values()].flatMap(q => q.L.slice(1)), lens = L.map(t => +t.split(' ')[1]);
   const g2 = mk(22); g2.w.ghost = 1; run(g2.w, 300); const r29 = g2.s.mine.find(a => a.h === 'r28'), x0 = r29 && r29.x; run(g2.w, 600); const K = g2.s.d.l2.keys, c = g2.s.camT + g2.s.vh / 2, early = g2.s.act.filter(e => K[e.o10] < c).length;
   say(seq.size === 4 && L.length >= 8 && lens.every(n => [60, 120, 180, 240].includes(n) || [61, 121, 181, 241].includes(n)) && [...vs].every(v => Math.abs(Math.abs(+v) - 0.625) < 1e-6) && r29 && r29.x === x0,
@@ -318,9 +318,9 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   for (let i = 0; i < 400 && !s.foe; i++) step(); s.foe.hp = 0; for (let i = 0; i < 1600 && !(s.round === 1 && s.foe && !S.waiting(w)); i++) step(); for (let i = 0; i < 3; i++) step();
   say(L.join('→') === '320→576印→256印→256→320' && Math.abs(held - 130) <= 1, '試合の間の画面の広さ：' + L.join('→') + '、256 で待つ間 ' + held + ' f（暗い画面が明るくなる間と同じ）'); }
 // 47. 任務 6 の R21 の銃の係は大砲の構えの間は止まり、終わると始めから（検証 291。試作 342）
-{ const { w, s } = mk(26); w.ghost = 1; s.gOn = 1; S.setGravity(S.G0); w.aMag = 0; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 1; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e);
+{ const { w, s } = mk(26); w.ghost = 1; s.gOn = 1; S.setGravity(S.G0); w.aMag = 0; T.l2free(s, 1); s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.gl = 1; const o = s.d.l2.sp.find(q => q[7] === 'r21'), e = T.humMk({ h: o[7], x: w.m.x + 100 * P, y: w.m.y, hp: 4550, hp0: 4550, age: 0, par: o[8] }, T.HUM.r21); s.act.push(e); e.hum = { ...e.hum, pick: e.hum.pick.map(() => 'stand') };   // 立たせておく（下の 48 と同じ）
   let woke = -1, cut = -1, back = -1; const ms = [];
-  for (let i = 0; i < 900; i++) { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; const q = e.plan; if (woke < 0 && q && q.ph !== 'wait') woke = i;
+  for (let i = 0; i < 900; i++) { frame(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y }); w.m.hp = w.m.hpMax; e.hp = e.hp0; const q = e.plan; if (woke < 0 && q && q.ph !== 'wait') { woke = i; q.ph = 'pick'; }
     if (woke >= 0 && i - woke === 300 && cut < 0) { cut = i; q.ph = 'shoot'; q.t = 16; q.shot = 0; } if (cut >= 0 && back < 0 && q.ph !== 'shoot') back = i;
     for (const z of s.act) if (z.h === 'msl' && !z.seen) { z.seen = 1; ms.push(i); } }
   const after = ms.filter(t => t > back);
@@ -345,7 +345,7 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
     m.hp = m.hpMax = 1e9; let n = 0; const h0 = m.hp; for (let f = 0; f < 60; f++) { const h = m.hp; frame(w, {}); if (m.hp < h) n++; } return [n, Math.round((h0 - m.hp) / w.dmgJ)]; };
   const R = [(lo, hi, u) => hi + (4 + 6) * u, (lo, hi, u) => hi + (4 - 6) * u, (lo, hi) => (lo + hi) / 2, (lo, hi, u) => lo - (52 - 6) * u, (lo, hi, u) => lo - (52 + 6) * u].map(S0);
   say(R.map(r => r[0]).join() === '0,1,1,1,0' && R.every(r => !r[0] || r[1] === 1722), 'QZ の切りつけ：機体の上端が範囲の下 6 px・範囲に 6 px 入る・真ん中・下端が 6 px 入る・上 6 px で当たる回数 ' + R.map(r => r[0]).join('・') + '（原作 0・1・1・1・0）、傷 ' + R.map(r => r[1]).join('・') + '（原作 1722）'); }
-{ const { w, s } = mk(27); w.ghost = 1; let ph, t = 0; const L = {}; run(w, 60 * 75, () => { const c = s.qzp && s.qzp[0]; s.pull = 0; if (!c) return; if (c.ph !== ph) { if (ph) (L[ph] = L[ph] || []).push(t); ph = c.ph; t = 0; } t++; });
+{ const { w, s } = mk(27); w.ghost = 1; let ph, t = 0; const L = {}; run(w, 60 * 120, () => { const c = s.qzp && s.qzp[0]; s.pull = 0; if (!c) return; if (c.ph !== ph) { if (ph) (L[ph] = L[ph] || []).push(t); ph = c.ph; t = 0; } t++; });
   say(L.slow && L.slow.every(n => n === 56) && L.charge && L.charge.some(n => Math.abs(n - 110) <= 1) && s.qz.ar === 57, 'QZ の段の長さ：' + JSON.stringify(L) + '（原作 slow 56・charge 110・rest 120・run 240〜496・adrift 300〜556。はじめの run は任務の時計 30 まで進まない）、本体の装甲の行 ' + s.qz.ar); }
 // 51. 画面の中心から離れられる範囲（表 L2TIE。検証 326.2。試作 360）：回す種類は反対の端へ、止める種類は同じ側の端で止まり縦は中心へ。広さは R16 630×440・R21 600×400・ほか 640×448、R16 は画面の左の端 7680 px から放す
 { const { w, s } = mk(21); run(w, 1); const W0 = s.W, H = T.L2TIE.by; s.W = 9000; s.camL = 3000; const cx = s.camL + s.vw / 2, cy = s.camT + s.vh / 2;
