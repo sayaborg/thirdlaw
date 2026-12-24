@@ -228,7 +228,7 @@ const L1 = (function () {
       if ((r & 63) === 31) out(s, spawn(w, s, 'carry')); }                   // 運ぶ機体（原作 $C4FC、1/64 の口）
     units(w, s);
     // 艦の段階：数えは 4 から。尽きるたびに耐久力 8 に戻る（実機で確かめた）。＝ 36 ＋ 8 × 5 を削りきると落ちる
-    if (sh && !sh.sink && !stage(w, sh, 8) && sh.hp <= 0) Object.assign(sh, { sink: 1, inv: 1, hp: 1, v: 0 });   // 削りきると沈む（下の sinkStep）
+    if (sh && !sh.sink && !stage(w, sh, 8) && sh.hp <= 0) Object.assign(sh, { sink: 1, hard: 1, hp: 1, v: 0 });   // 削りきると沈む（下の sinkStep）
     if (sh && sh.sink) sinkStep(w, s, sh);
     else if (sh) { // 敵の艦（原作 $5B0E）
       const sx = s.mx(sh.x); sh.x += sh.vx * PX; sh.y = s.Y(s.camT);   // 艦の中心は画面の上端（実機で、近づいてくる間ずっと画面の縦 0 だった。見えるのは下半分）

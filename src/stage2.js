@@ -76,7 +76,7 @@ const S2 = (function () {
     else if (k === 0x28) { const y = S2IN.y[0] + (Math.floor(A.rnd(s) * 256) & S2IN.y[1]); E.push(suit(s, 'e28', 80, { glow: [] /* 光の色を消してから描く（$82:801A。検証 568） */, fell: 'v1', sx: E28.in.x, sy: y, ph: 0, vx: E28.in.v, tx: E28.in.tx, ty: y })); }
     else if (k === 0x26) E.push(mk('turret', 60, GUN26[o[3]].box, { x: X(o[1]), y: Y(o[2]), a8: 128, c: 0, art: 's2turret', rock: GUN26[o[3]].rock, ...(GUN26[o[3]].rock ? ROCKY : { fell: 'v32' }) }));                               // 回る砲台（$82:AE00。耐久力 60、箱 24×24。解析 82 の 2.2）。a8 は向き（256 で 1 周、0 が上・64 が右・128 が下。ほかの砲と同じ数え方。試作 469）。絵の角度は ang
     else if (k === 0x2A) E.push(mk('mine', 1, [8, 8], { x: X(o[1]), y: Y(o[2]), fuse: -1 }));                                         // 近接機雷（$82:AFD9。解析 82 の 2.3）
-    else if (k === 0x24) E.push(mk('gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), inv: 1 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）
+    else if (k === 0x24) E.push(mk('gun', 1, [1, 1], { x: X(o[1]), y: Y(o[2]), thru: 1 }));                           // 壊せない射出機（$82:AD22。解析 82 の 2.1）。撃たれる箱は空（ひな形 $83:9B42）
     else if (k === 0x0E) E.push({ type: 'box', x: X(o[1]), y: Y(o[2] + 9), hp: 1, hp0: 1, init: 1, sub: o[3] });
     if (E.length > n) Object.assign(E[n], A.vKind(k));
   }

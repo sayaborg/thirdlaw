@@ -47,7 +47,7 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
   say(got.join('・') === 'r14 消える +1000・r15 消える +1000', '任務 5 の遠くで消える敵：' + got.join('・') + '（原作 どちらも消えて罰点 1000）'); }
 { const { w, s } = near(26, 'r22', -150); s.seq[1] = { i: 0, f: 0 }; let t0 = -1, hit = 0;   /* 最後の演出の道だけ動かす */   // 4. 任務 6 の最後（R22）：撃っても減らず、艦が下へ落ちて消えると任務が終わる
   s.todo.forEach(t => { if (['r22a', 'r22b', 'r22c'].includes(t.o[7])) t.done = 0; });
-  const f = run(w, 60 * 40, i => { const z = s.act.find(q => q.h === 'r22'); if (z && t0 < 0) t0 = i; for (const q of s.act) if (q.inv) hit++; return s.result; });
+  const f = run(w, 60 * 40, i => { const z = s.act.find(q => q.h === 'r22'); if (z && t0 < 0) t0 = i; for (const q of s.act) if (q.hard) hit++; return s.result; });
   say(s.result === 'win' && f - t0 > 180, '任務 6 の最後：艦が出てから ' + ((f - t0) / 60).toFixed(1) + ' 秒で ' + s.result + '（撃てない物として数えた延べ ' + hit + '）'); }
 { const { w, s } = near(21, 'r5', -150); let e = null, n = 0, t = [], x0 = null;   // 5. 任務 1 の戦車（R5）：13 発を 8 f おき（3 px／f）、走る・止まる
   run(w, 60 * 12, i => { e = e || s.act.find(q => q.h === 'r5'); if (e) { const d = e.x + (e.face || -1) * 150 * S.gameUnits('l2').px - w.m.x; w.m.x += d; for (const q of w.m.feet) q.x += d; }   /* 自機を前 150 px に置き続ける（〔試作 396〕後ろへ回ると撃つのをやめる） */ if (e && x0 == null) x0 = s.mx(e.x); for (const q of w.shots) if (!q.own && !q.s5 && Math.round(v(q)) === 3) { q.s5 = 1; n++; t.push(i); } });

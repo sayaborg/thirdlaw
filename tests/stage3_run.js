@@ -55,7 +55,7 @@ function run(sc) {
     // 一番近い敵（壊せる区画・扉・隔壁・足場・発射機を含む）を撃つ
     let tgE = null, bd = 1e9;
     for (const e of w.enemies) if (e.hp > 0 && e.type === 'sec' && !tgE) for (let k = pi; k < Math.min(path.length, pi + 30); k++) { const b = STAGE3.out.secs.find(q => q.cells === e.brk[0].rows).box; if (path[k][0] > b[0] - 8 && path[k][0] < b[2] + 8 && path[k][1] > b[1] - 24 && path[k][1] < b[3] + 24) { tgE = [e.x, e.y]; bd = 0; break; } } // 道をふさいでいる区画を先に撃つ
-    if (!tgE) for (const e of w.enemies) { if (e.hp <= 0 || e.inv || e.type === 'carrier' || e.type === 'drop') continue; const ex = (e.type === 'wall' ? e.cy || e.y : e.y), dd = Math.hypot(e.x - m.x, ex - m.y); if (dd < bd && dd < (holdRoom ? 40 : 34) && dd > 3) { bd = dd; tgE = [e.x, ex]; } }
+    if (!tgE) for (const e of w.enemies) { if (e.hp <= 0 || e.hard || S.isThru(e) || e.type === 'carrier' || e.type === 'drop') continue; const ex = (e.type === 'wall' ? e.cy || e.y : e.y), dd = Math.hypot(e.x - m.x, ex - m.y); if (dd < bd && dd < (holdRoom ? 40 : 34) && dd > 3) { bd = dd; tgE = [e.x, ex]; } }
     if (tgE) { inp.aimX = tgE[0]; inp.aimY = tgE[1]; inp.fire = true; }
     if (grav && s.lane && s.lane.ph === 'run') { // 通路のミサイル：床のくぼみ（深さ 80 px）を渡り歩く。くぼみに入ったら、ミサイルの先端が通り過ぎるまで待つ
       const lane = [1264, 1488, 1712].find(c => Math.abs(p[1] - 28 - c) < 60), L = s.lane.ms, dir = Math.sign(dx) || 1;
