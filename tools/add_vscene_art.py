@@ -8,7 +8,6 @@ from PIL import Image
 M = {
     'v7gun': 'scene7/enemy_B880',
     'v11boss': 'scene11/enemy_CE58', 'v12hover': 'scene12/k64', 'v12fly': 'scene12/k6A', 
-    'v14ace': 'scene14/enemy_D9CF',
     'v16k78': 'scene16/k78', 'v16mine': 'scene16/k72', 'v16crate': 'scene16/enemy_F868',
     # 試作 109（ヴァルケン解析 53）：前に撮ってあった絵から当てた。種類 00（壊せる砲台）の k00 は、会話の顔と火花しか写っていなかったので使わない
     'v12flyE': 'scene12/k6A',
@@ -44,15 +43,13 @@ for g, ns in grp.items():
 for name in ('v7barrel', 'v11bat', 'v8part'):   # v8part：シャトルの部品も BG の一部（解析 58 の 6 章）
     b = io.BytesIO(); Image.new('RGBA', (1, 1), (0, 0, 0, 0)).save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 # 絵の置き場（試作 496）：画面は「絵のまん中 ＝ 物の位置」で描く。画面から切り出した絵は、まん中が物の位置とは限らない（いちばん違う物で 16 px）ので、index.json の基準点（物の位置）がまん中に来るまで、透明な所を足す。
-#  FEET：足もとで置く機体（縦は絵の下の端で合わせるので、横だけ足す）
-FEET = {'v14ace'}
 from art_place import centered   # 物の位置を絵のまん中に
 for name, key in M.items():
     if key not in ix: print('無い', key); continue
     fr = ix[key]['frames']; amax = max(f[2] * f[3] for f in fr); hm = HMAX.get(name); fr = [f for f in fr if not hm or f[3] < hm]; amax = max(f[2] * f[3] for f in fr); c = [f for f in fr if f[2] * f[3] >= 0.6 * amax]; f = max(c, key=lambda f: (f[6], f[2] * f[3]))
     if name in PICK: f = fr[PICK[name]]
     im = Image.open('assets/original/sprites/%s.png' % key).convert('RGBA').crop((f[0], f[1], f[0] + f[2], f[1] + f[3])); ox, oy = AT.get(name, f[4:6])
-    im = left(name, centered(im, ox, oy, name in FEET))
+    im = left(name, centered(im, ox, oy))
     b = io.BytesIO(); im.save(b, 'PNG'); art['vx_' + name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); picks.append((name, im)); print(name, key, im.size, '見た回数', f[6])
 # 自機の色の組が替わる場面（試作 520）：場面 4・5・17（大気圏のそばの戦い）は、自機の色の組 0（手前）と 1（奥の脚）が、どちらも赤い組に替わる（実機の CGRAM）。替えた絵を skin_<場面の表の欄 skin>_<もとの名前> で足す（画面は、あればそちらを描く）
 sys.path.insert(0, 'romtools')
