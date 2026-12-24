@@ -9,10 +9,10 @@ const pin = (w, x, y) => { const m = w.m, dx = x - m.x, dy = y - m.y; m.x += dx;
   const g = h.slice(1).map((v, i) => v[0] - h[i][0]);
   say(c.length === 28 && c.every(e => e.ally) && own && h.length >= 2 && h.every(v => v[1] === 2) && g.every(v => v >= 4) && kept, '8a の光の砲：味方 ' + c.filter(e => e.ally).length + '/' + c.length + '、敵の減り ' + h.map(v => v.join(':')).join(' ') + '（f:威力。原作 威力 2）、当たったあとも残る ' + kept); }
 { // 横切る敵の艦：2 つの弾は中心から速さ 0、横 −0.125・縦 ±0.109 px/f²。前へ撃つのは 8 px/f の光。味方の艦も光を撃つ
-  const w = play('l:8a'), s = w.st; w.ghost = true; frame(w); w.enemies = []; s.rate = 0; const e = LS.cruiser(w, s, 0); w.shots = []; let b = [], r = null, v = null;
+  const w = play('l:8a'), s = w.st; w.ghost = true; frame(w); w.enemies = []; s.rate = 0; const e = LS.cruiser(0)(w, s); w.shots = []; let b = [], r = null, v = null;
   for (let f = 0; f < 110 && (!v || !r); f++) { pin(w, w.m.x, e.y); frame(w); if (!b.length) { b = w.shots.filter(q => Array.isArray(q.acc)); if (b.length) b.t0 = f; } else if (f === b.t0 + 32) v = b.map(q => [q.vx / VPF, q.vy / VPF]); r = r || w.shots.find(q => q.per === 4 && !q.own); }
   const okB = v && v.length === 2 && Math.abs(v[0][0] + 33 * 0.125) < 0.01 && Math.abs(v[0][1] - 33 * 0.109375) < 0.01 && Math.abs(v[0][1] + v[1][1]) < 1e-9, vr = r ? r.vx / VPF : NaN;
-  w.enemies = []; w.shots = []; LS.cruiser(w, s, 1); let ra = null; for (let f = 0; f < 80 && !ra; f++) { frame(w); ra = w.shots.find(q => q.per === 4 && q.own); }
+  w.enemies = []; w.shots = []; LS.cruiser(1)(w, s); let ra = null; for (let f = 0; f < 80 && !ra; f++) { frame(w); ra = w.shots.find(q => q.per === 4 && q.own); }
   say(okB && Math.abs(vr + 8) < 0.01 && ra && Math.abs(ra.vx / VPF - 8) < 0.01, '横切る艦：33 f 目の弾の速さ ' + (v || []).map(q => q.map(z => z.toFixed(2)).join(',')).join(' ／ ') + '（原作 横 −4・縦 ±3.5）、敵の光 ' + vr.toFixed(1) + '、味方の光 ' + (ra ? (ra.vx / VPF).toFixed(1) : '-') + ' px／f'); }
 { // 光の砲が撃つ時の光の玉（検証 506。試作 552）：撃つ物の所に 1 つ。くじで画面の外から走る光には無い
   const w = play('l:8a'), n = { muz: 0, ray: 0, off: 0 }; w.ghost = true; const seen = new Set();

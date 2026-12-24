@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：世界の原点は始めの位置（src/stage1.js の S1MAP.at）。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { clearField, blastAdd, scatter, trail, TRAIL, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
+  const A = node ? require('./sim.js') : { dice, planted, clearField, blastAdd, scatter, trail, TRAIL, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
@@ -41,7 +41,7 @@ const S1B = (function () {
   const cam = (w, dt) => { const s = w.st, m = w.m, x = w.enter && w.enter.eyeX, [, ...rest] = s.lim; CV.follow(s, m, [mxOf(m.x), myOf(m.y)], x ? { ...CV.EYE.turn, x } : CV.EYE.turn, dt * FPS, x ? [-Infinity, ...rest] : s.lim); };
   function timers(w) { const s = w.st, L = s.camL, T = s.camT, q = SAUCER.win;
     for (const c of s.tm) { const x = c.o[1] - L, y = c.o[2] - T; if (x < q[0] || x >= q[1] || y < q[2] || y >= q[3]) { c.n = 0; continue; }
-      if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', ...A.vKind(0x18), x: X(L + p[0]), y: Y(T + p[1] + Math.floor(A.rnd(s) * (p[2] + 1))), hp: 1 }); } } }
+      if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', ...A.vKind(0x18), x: X(L + p[0]), y: Y(T + p[1] + A.dice(s, p[2] + 1)), hp: 1 }); } } }
   // 火花を集める仕掛け（種類 14 が 2 つ。飾り。$82:AC0C → $84:9820。解析 82 の 4.2。プ＋実）：画面にいる間、2 f に 1 つ、縦横 ±32 px のどこかに火花が出て、life f で仕掛けの所へ集まって消える
   const MOTE = { kind: 0x14 };   // 火花の行は TRAIL.vmote（自機の LASER が力をためる間と同じ処理）
   const motes = w => { const s = w.st; s.moteT = (s.moteT || 0) + 1;
@@ -68,13 +68,13 @@ const S1B = (function () {
       if (g.fall) {
         if (g.fall === 2) { if (gone) g.out = 1; else if (--g.c < 0) { g.fall = 0; g.hard = 0; g.ty = Q.scr[1] + Q.y0; } continue; }   // 画面の上の外で待ち、戻ってくる（$82:A00F）
         g.ty = Q.scr[1] + Q.fall; g.vxp = VM.seekAxis(g.vxp, g.tx - x); g.vyp = VM.seekAxis(g.vyp, g.ty - y);
-        if (!gone && y - Q.scr[1] < Q.back) { g.fall = 2; g.c = Q.wait[0] + (Math.floor(A.rnd(s) * 256) & Q.wait[1]); g.vxp = g.vyp = 0; }   // $82:A0E2
+        if (!gone && y - Q.scr[1] < Q.back) { g.fall = 2; g.c = Q.wait[0] + (A.dice(s, 256) & Q.wait[1]); g.vxp = g.vyp = 0; }   // $82:A0E2
       } else {
         if (gone) g.ty -= Q.up;
         else {
           g.a8 = VM.aim8(g.a8, (m.x - g.x) / PX, (m.y - g.y) / PX, Q.turn);   // 砲の向き（0 が上・64 が右）を自機の向き（32 方向）へ
           if (g.c >= Q.cyc) { g.c = 0; A.vGunAt(w, g.x, g.y, g.a8, g.r + Q.r[2], Q.v, Q.dmg, { art: 'shotShell', se: '4e' }); g.r = Math.max(0, g.r - Q.r[1]); }
-          else if ((g.c & Q.pick) === 0) g.ty = Q.scr[1] + Q.y[0] + (Math.floor(A.rnd(s) * 256) & Q.y[1]);
+          else if ((g.c & Q.pick) === 0) g.ty = Q.scr[1] + Q.y[0] + (A.dice(s, 256) & Q.y[1]);
           g.r = Math.min(Q.r[0], g.r + 1); g.c++;
         }
         VM.tow2(g, x, y, g.tx, g.ty, VM.TOW['932A']);
@@ -104,7 +104,7 @@ const S1B = (function () {
     w.loose = w.loose.filter(o => o.pic !== K.row.pic || myOf(o.y) - s.camT < 224);
     for (const o of w.loose) if (o.pic === K.row.pic) { const X0 = mxOf(o.x), inn = X0 >= K.wide[0] && X0 < K.wide[1]; o.fly = [inn ? -Math.sign(o.vx) * K.damp * V * FPS : 0, -K.g[myOf(o.y) < K.sink ? 0 : 1] * V * FPS]; }
     A.trail(w, K.row, 0, X(x), Y(y), { vx: (K.mid[0] + (c - 0.5) * K.mid[1] - x) / 16 * V, vy: -(K.y - y) / 32 * V }); }
-  const footY = m => myOf(Math.min(m.feet[0].y, m.feet[1].y)), stands = m => m.feet.some(f => f.st === 'ST' || f.st === 'RL');
+  const footY = m => myOf(Math.min(m.feet[0].y, m.feet[1].y)), stands = A.planted;
   function ending(w) { const s = w.st, m = w.m, q = s.end; if (w.loose.includes(q.wreck)) return;
     const n = ++q.t; if (n === 1) A.seOut(m, '17');   // $82:AAED。プ。続けて 03 も頼む（$82:AB08）が、録ると無音なので入れない
     if (n <= END.blast && n % END.every === 0) A.blastAdd(w, 'vball1', q.wreck.x, q.wreck.y);
