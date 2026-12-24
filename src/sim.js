@@ -587,14 +587,14 @@ function hurt(w, n) { const m = w.m; if (m.hp <= 0) return; if (!loseJ(w, thruSc
 //  原作は段 0 が 1〜17 f（平均約 5）、1 回目の段 1・段 2 は時計に合わせて短くなりうる
 const BURST = { mark: 0x10, down: 12 };
 function clockOf(w) { return Math.floor(w.t * 60 + 1e-6); }
-// 自機の耐久の自然な戻り（作品の表 REGEN。場面の係が原作の 1 f に 1 回呼ぶ）：rate[番号 − from − 2 × 段]/256 × 1 回の量 ずつ貯めて、1 をこえた分だけ作品の単位で戻る。段 ＝ 耐久 ÷ 満タン × 段の数 steps（切り捨て）。番号と 1 回の量は一式の欄 fit の mend・heal（無い一式は no と 1）。hold：傷を受けてから戻り始めるまでの f［ふつう, 会心］。pow：一式の力 m.wv.pow が 0 なら戻らない（力を持たない一式では見ない）
+// 自機の耐久の自然な戻り（作品の表 REGEN。場面の係が原作の 1 f に 1 回呼ぶ）：rate[番号 − from − 2 × 段]/256 × 1 回の量 ずつ貯めて、1 をこえた分だけ作品の単位で戻る。段 ＝ 耐久 ÷ 満タン × 段の数 steps（切り捨て）。番号は no(一式の fit)：機体の番号 mend で引くのはレイノス2 の表だけ（ほかの作品の機体は LEYNOS 2 の番号）。1 回の量は fit の heal（無ければ 1）。hold：傷を受けてから戻り始めるまでの f［ふつう, 会心］。pow：一式の力 m.wv.pow が 0 なら戻らない（力を持たない一式では見ない）
 //  l：レイノス（$10100。128 f に 1）。l2：レイノス2（検証 297.2。プ $06027492・表 $06025535 ＋実：耐久 40 から 300 f で 86 戻る）。強い印は会心の時に付く（$060331B4：24/16 倍にした所で ＋5 ← 4。プ。待ち 115 f は検証 302.2 の実）
-const REGEN = { l: { rate: [2], from: 0, no: 0, steps: 1, hold: [0, 0] }, l2: { rate: [41, 44, 47, 50, 53, 56, 59, 62, 64, 66, 67, 69, 71, 73, 75, 78, 80, 83, 85, 88, 91, 95, 98, 102, 107, 111, 116, 122, 128, 135, 142, 151, 160, 171, 183, 197, 213, 233], from: 6, no: 20, steps: 8, hold: [64, 112], pow: 1 } };
+const REGEN = { l: { rate: [2], from: 0, no: () => 0, steps: 1, hold: [0, 0] }, l2: { rate: [41, 44, 47, 50, 53, 56, 59, 62, 64, 66, 67, 69, 71, 73, 75, 78, 80, 83, 85, 88, 91, 95, 98, 102, 107, 111, 116, 122, 128, 135, 142, 151, 160, 171, 183, 197, 213, 233], from: 6, no: f => f.mend ?? 20, steps: 8, hold: [64, 112], pow: 1 } };
 //  hurting：傷を受けて戻りを待つ間か（0 いいえ、1 ふつうの傷、2 会心）。計器の文（src/note.js）も同じ数えで出る（検証 302.2）
 function hurting(w) { const R = REGEN[w.game], c = w.hurtCrit ? 1 : 0; return R && w.hurtF != null && clockOf(w) - w.hurtF < R.hold[c] ? 1 + c : 0; }
 function regen(w) { const m = w.m, R = REGEN[w.game]; if (m.hp <= 0 || hurting(w) || (R.pow && m.wv && m.wv.pow <= 0)) return;
   const F = m.wv && m.wv.fit || {}, q = Math.min(R.steps - 1, Math.floor(m.hp / m.hpMax * R.steps));
-  w.heal = (w.heal || 0) + (F.heal ?? 1) * R.rate[(F.mend ?? R.no) - R.from - 2 * q]; const up = Math.floor(w.heal / 256); w.heal -= up * 256; m.hp = Math.min(m.hpMax, m.hp + up * w.dmgJ); }
+  w.heal = (w.heal || 0) + (F.heal ?? 1) * R.rate[R.no(F) - R.from - 2 * q]; const up = Math.floor(w.heal / 256); w.heal -= up * 256; m.hp = Math.min(m.hpMax, m.hp + up * w.dmgJ); }
 // aboard：面の始まりに乗り物の中にいる間（game.js の ENTER の ride）。体は乗り物の中なので、傷も押す力も受けない（原作は、自機がまだ出ていない）
 // waiting：面や試合の始まりで、相手も待つ間（w.enter の欄 all）。相手の操縦と、撃つ処理は休む。noIn：始まりの動きをしない世界（試験の enter: false）
 const waiting = w => !!(w.enter && w.enter.all);
