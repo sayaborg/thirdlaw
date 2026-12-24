@@ -93,7 +93,7 @@ for name in BODY: k = name + '_me' * (name in ME); art['skin_white_' + k] = art[
 flat('white', 'far_v05b', 248)
 # 場面 6：空を落ちる物が地に着いた時の光（色の台本 $81:878B）：空と山が白、ほかは黒（自機は場面 16 の flash と同じ黒）
 for name in ('far_v06', 'far_v06b'): flat('flash', name, 248)
-for name in ['vs06', 'far_v06r', 'vx_s1mate'] + sorted(k for k in art if k.startswith(('vx_v6', 'vx_shot_v6'))): flat('flash', name, 0)
+for name in ['vs06', 'far_v06r', 'vx_s1mate'] + sorted(k for k in art if k.startswith(('vx_v6', 'vx_shot_v5'))): flat('flash', name, 0)
 # 場面 4：エンジンが壊れた時（色の台本 $85:F458）。どの色の組も白（組 11・15 は替わらないが、この場面の絵は使っていない。実機の CGRAM と照合）
 some = lambda *heads: sorted(k for k in art if k.startswith(heads))
 for name in ['vs04', 'v04brk', 'far_v04', 'vx_vboss', 'vx_varm', 'vx_varmfly'] + BODY + some('vx_shot_v4', 'vx_shot_v04'): flat('glare', name, 248, name in ME)

@@ -1855,21 +1855,22 @@ const VBEAT = { '9293': { t: [5, 112, 12, 12], loop: 1 }, BC0F: { t: [5, 160, 12
 // 銃の表：1 行が原作の「組」1 つ（バンク 83 の番地。組の ＋26〜＋30。検証 439.2・439.3。プ＋実）
 //  beat：間合いの表（無い行は、撃つ f を操縦の側が決める）。at：銃口［前, 上］（原作の物の位置から px。機体の位置は足もとの 24 px 上：検証 352）。atR：右を向いた時だけ違う「前」。dmg：弾の傷
 //  keep：撃つ前に向きを直さない（向いている側に自機がいる時だけ撃つ。$84:9FD8 は $84:9FD5 の「向きを直す」を飛ばした入口）。se：撃つ音（既定は 0b）
+//  art：弾の絵（原作の組の欄 ＋2E の語。表は romtools/valken_shots.py）。無い行は、どの場面にもある弾（語 $216C）
 const VARM = {
   '93D1': { beat: VBEAT['9293'], at: [8, 10], dmg: 10, keep: 1 },   // 種類 10
   A093: { beat: VBEAT['9293'], at: [12, 3], foot: 16, dmg: 6 },   // 種類 36
   A0C5: { beat: VBEAT['9293'], at: [12, 3], foot: 16, dmg: 8 },   // 種類 12
-  C342: { beat: VBEAT.C38D, at: [12, 3], foot: 16, dmg: 18 },   // 種類 66
-  C3B2: { beat: VBEAT['9293'], at: [12, 3], dmg: 18 },   // 種類 68
-  C1E9: { beat: VBEAT['9293'], at: [8, 16], dmg: 18 },   // 種類 6C
-  C288: { beat: VBEAT.C38D, at: [32, 10], dmg: 18 },   // 種類 64
-  BBB9: { beat: VBEAT.BC0F, at: [28, 0], dmg: 8 },   // 場面 5 の 3 機・場面 6 の一騎打ち
+  C342: { beat: VBEAT.C38D, at: [12, 3], foot: 16, dmg: 18, art: 'v12' },   // 種類 66
+  C3B2: { beat: VBEAT['9293'], at: [12, 3], dmg: 18, art: 'v12' },   // 種類 68
+  C1E9: { beat: VBEAT['9293'], at: [8, 16], dmg: 18, art: 'v12' },   // 種類 6C
+  C288: { beat: VBEAT.C38D, at: [32, 10], dmg: 18, art: 'v12' },   // 種類 64
+  BBB9: { beat: VBEAT.BC0F, at: [28, 0], dmg: 8, art: 'v5' },   // 場面 5 の 3 機・場面 6 の一騎打ち
   A8FF: { beat: VBEAT.A931, at: [28, 0], dmg: 8, keep: 1 },   // 種類 3E（ステージ3 の敵機）
-  ABEF: { at: [8, 0], dmg: 2 }, AC1F: { at: [8, 0], dmg: 2 }, C300: { at: [8, 0], dmg: 18 },   // 歩兵：4A の副番号 0・2、62
-  AC9A: { at: [0, 8], foot: 16, dmg: 8 },   // 種類 52（$84:B87B。検証 442.3）。撃つ f は操縦者の段が決める
-  F4C6: { beat: { t: [63, 64], loop: 1 }, at: [16, -8], dmg: 6, se: '37', lit: 'v16muz' },   // 種類 78。銃口の光は、この種類だけの絵（コマの表 $83:F49E・F4A6）
+  ABEF: { at: [8, 0], dmg: 2, art: 'v3' }, AC1F: { at: [8, 0], dmg: 2, art: 'v3' }, C300: { at: [8, 0], dmg: 18, art: 'v12s' },   // 歩兵：4A の副番号 0・2、62
+  AC9A: { at: [0, 8], foot: 16, dmg: 8, art: 'v3' },   // 種類 52（$84:B87B。検証 442.3）。撃つ f は操縦者の段が決める
+  F4C6: { beat: { t: [63, 64], loop: 1 }, at: [16, -8], dmg: 6, art: 'v16', se: '37', lit: 'v16muz' },   // 種類 78。銃口の光は、この種類だけの絵（コマの表 $83:F49E・F4A6）
   // ねらわずに撃つ物（撃てる向きも見ない）。ここから引くのは銃口と間合いだけで、弾は種類ごと
-  A2AD: { at: [12, 8] }, A21B: { at: [24, 20], atR: 0 }, C736: { beat: VBEAT.C78A, at: [48, 13] },   // 種類 32・38、場面 14 の相手
+  A2AD: { at: [12, 8] }, A21B: { at: [24, 20], atR: 0 }, C736: { beat: VBEAT.C78A, at: [48, 13], art: 'v14' },   // 種類 32・38、場面 14 の相手
 };
 //  撃てる向き（$84:A190 → $82:E8AA）：横・縦の差が r px 未満で、角度が横から 9 段のうち 0〜4 段（表 $83:9610）＝ |dy|×256÷|dx|（切り捨て）が k（50.5°）未満
 const VAIM = { r: 256, k: 0x137 };
@@ -1885,7 +1886,7 @@ const vSight = (w, e, R) => { const [dx, dy] = vTo(w, e), side = dx > 0 ? 1 : -1
 const vShot = (w, x, y, dx, dy, v, dmg, o) => { const a = aimDir(dx, dy); return foeShot(w, x, y, Math.cos(a) * v, Math.sin(a) * v, dmg, { se: '0b', ...o }); };
 //  撃つ係：撃てる向きなら、銃口から 2.5 px／f の弾を 1 発。向きは位置どうしの差で決め、弾は銃口からその向きに平行に出る（$84:A120。検証 157.3）
 //  行の欄 lit：銃口の光の絵（作品のふだんの光でない物だけ。右向きに描き、左へ撃つ時は返す）
-const vFire = (w, e, R) => { const q = vSight(w, e, R); return q && vShot(w, ...vMuz(e, R, q[2]), q[0], q[1], 2.5, R.dmg, { ...(R.se && { se: R.se }), ...(R.lit && { lit: R.lit, mir: [q[0] < 0, 0] }) }); };
+const vFire = (w, e, R) => { const q = vSight(w, e, R); return q && vShot(w, ...vMuz(e, R, q[2]), q[0], q[1], 2.5, R.dmg, { art: R.art, ...(R.se && { se: R.se }), ...(R.lit && { lit: R.lit, mir: [q[0] < 0, 0] }) }); };
 //  間合いを 1 f 進め、撃つ f なら撃つ。ok が偽の間は、数えるだけで撃たない
 const vArm = (w, e, R, ok = true) => tlist(e, R.beat) && ok ? vFire(w, e, R) : null;
 // 種類の表の既定の操縦者

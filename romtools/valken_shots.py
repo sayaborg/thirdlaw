@@ -2,7 +2,7 @@
 """ヴァルケンの弾の絵（敵と、自機の武器）を、実機の状態の VRAM と色の表から描く。
 弾は、物の表の欄 ＋06 の語（駒の番号 9 bit・色の組 3 bit・左右上下の返し）が指す 16×16 px の絵 1 枚で、語を替えて動かす（実：語と画面の駒を並べて確かめた。＋04 が 0 と $8005 の物）。
 表 SHOTS：名前 → (状態ファイル, 語の並び, 1 コマの f 数)。語は、ひな形・コマの表・実の記録から（検証の章は docs/handoff/coverage.md の弾の行）。
-絵は 1 f ＝ 16 px のコマを横に並べた 1 枚（描く側は f ごとに次のコマを出す）。名前の決まりは src/page.html の shotPic：面（v5 など）＝その面のふつうの弾（無い面は、どの場面にもある弾 語 $216C＝shotEn）、飛び方の名前、または弾の欄 art。
+絵は 1 f ＝ 16 px のコマを横に並べた 1 枚（描く側は f ごとに次のコマを出す）。名前の決まりは src/page.html の shotPic：弾の欄 art（ふつうの弾は、銃の表 VARM の欄 art ＝ 組の ＋2E の語。無ければ、どの場面にもある弾 語 $216C＝shotEn）か、飛び方の名前。面では決めない（試作 627）。
 使い方：python3 -W ignore romtools/valken_shots.py → assets/original/sprites/shots/*.png。そのあと python3 tools/add_vscene_art.py"""
 import os, struct
 from collections import Counter
@@ -34,8 +34,8 @@ SHOTS = {
     'vlaunch': ('st_s2_gate', (0x24A8, 0x64A8, 0x24AA, 0x64AA) * 2 + (0x24AC, 0x64AC), 2),   # 打ち出しの煙 $82:B7B7（作る所 $84:8501、コマの表 $83:8B41）
     'v1mote': ('st_v2', (0x24AE,), 16), 'v2glow': ('st_s2_gate', (0x2DC0, 0x2DC2, 0x2DC4, 0x2DC6, 0x2DC8, 0x2DCA, 0x2DCC, 0x2DCC, 0x2DCC), 1), 'v4girder': ('st_s4_at_1112_1656', (0x2D8C, 0x2D6A, 0x6D6A), 1), 'v16col': ('st_sc16_play', (0x394E, 0x396E), 1), 'v13smoke': ('st_sc13_play', (0x3540, 0x3540, 0x3540, 0x3542, 0x3542, 0x3560, 0x3560, 0x3562), 2),
     'v1': ('st_s2_gate', (0x3DC0,), 1), 'v1aim': ('st_s2_gate', (0x3BC0,), 1),   # v1aim：狙って撃つ弾（$84:A9F2 が色の組を 1 つ下げる。検証 504.2）
-    'v2': ('st_s3_k46', X(0x2B2C), 1), 'v3': ('st_s3_k46', X(0x2B2C), 1), 'v5': ('st_s5_play', X(0x2968), 1), 'v6': ('st_s6_late', X(0x2968), 1), 'v7boss': ('st_sc07_boss', X(0x2900), 1), 'v8': ('st_sc08_play', X(0x2D24), 1),
-    'v12': ('st_sc12_play', X(0x298C), 1), 'v13': ('st_sc13_play', X(0x298C), 1), 'v14': ('st_sc14_play', X(0x3B68), 1), 'v14bit': ('st_sc14_play', X(0x3BCC), 1), 'v14dron': ('st_sc14_play', (0x2B08, 0x2B0A, 0x2B2A, 0xAB0A, 0xAB08, 0xEB0A, 0xEB2A, 0x6B0A), 1), 'v16': ('st_sc16_play', X(0x2B26), 1), 'v16man': ('st_sc16_play', (0x3B26,), 1),
+    'v3': ('st_s3_k46', X(0x2B2C), 1), 'v5': ('st_s5_play', X(0x2968), 1), 'v7boss': ('st_sc07_boss', X(0x2900), 1), 'v8': ('st_sc08_play', X(0x2D24), 1),
+    'v12': ('st_sc12_play', X(0x298C), 1), 'v12s': ('st_sc12_play', X(0x2B26), 1), 'v14': ('st_sc14_play', X(0x3B68), 1), 'v14bit': ('st_sc14_play', X(0x3BCC), 1), 'v14dron': ('st_sc14_play', (0x2B08, 0x2B0A, 0x2B2A, 0xAB0A, 0xAB08, 0xEB0A, 0xEB2A, 0x6B0A), 1), 'v16': ('st_sc16_play', X(0x2B26), 1), 'v16man': ('st_sc16_play', (0x3B26,), 1),
     'v17': ('st_sc17_play', (0x3D6C, 0x3D6E), 2), 'v17fly': ('st_sc17_play', (0x3988,), 1),
     'v8side': ('st_sc08_play', (0x25AE, 0xE5AE), 1), 'v8slant': ('st_sc08_play', (0x25CC, 0xE5CC), 1), 'v8down': ('st_sc08_play', (0x25CE, 0xE5CE), 1),
     'mis7': ('st_sc07_11', (0x2D04,), 1), 'fall': ('st_sc07_11', (0x2D2C,), 1), 'falldn': ('st_sc07_11', (0x2D2E,), 1),
