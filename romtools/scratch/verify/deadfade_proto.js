@@ -1,0 +1,3 @@
+// 試作：自機がやられてからやり直しまでの、画面の暗さ（GM.dimOf）を 10 f ごとに出す（検証 560 章。実機は deathsnd.py の「明るさ」）
+const { play, GM } = require('../../../tests/world.js'), PER = Math.round(1 / 60 / GM.DT);
+for (const id of ['v:13', 'l:2', 'l2:1']) { const w = play(id, { enter: false }), m = w.m; for (let i = 0; i < 90 * PER; i++) GM.tick(w, {}); w.enemies.length = 0; m.hp = 0; const o = [], X = []; let y0 = m.y; for (let f = 0; f < 209; f++) { for (let i = 0; i < PER; i++) GM.tick(w, {}); const d = GM.dimOf ? GM.dimOf(w) : null; if (f % 10 === 0) o.push(f + ':' + (d === null ? '-' : Math.round(d))); } console.log(id, '画面の暗さ（255 で真っ黒）', o.join(' ')); }
