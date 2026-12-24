@@ -1,5 +1,5 @@
 // 敵の攻撃が、だれに当たるか（検証 414。試作 452）：味方 → 盾 → 自機の誘導弾 → 自機 の順に、最初の 1 つ（sim.js の struck）
-const S = require('../src/sim.js'), { play, frame, put } = require('./world.js'), VS = require('../src/vscene.js'), T = VS.kit.l2t, PX = S.L2_PX;
+const S = require('../src/sim.js'), { play, frame, put, GM } = require('./world.js'), VS = require('../src/vscene.js'), T = VS.kit.l2t, PX = S.L2_PX;
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + s); };
 const mk = sh => { const w = play('l2:1', { enter: false }), m = w.m, s = w.st, I = () => ({ shield: sh, aimX: m.x + m.facing * 14, aimY: m.y }); s.todo.forEach(t => { t.done = 1; }); for (let i = 0; i < 120; i++) { s.act = []; w.enemies.length = 0; w.shots.length = 0; frame(w, I()); } return { w, m, s, I }; };
 // 敵の誘導弾（当たり 528・爆発 42）を、前から高さ 25 px に水平に飛ばす
@@ -19,4 +19,9 @@ const fly = (sh, down) => { const { w, m, s, I } = mk(sh); if (down) m.wv.sh.hp 
 { // ヴァルケンの敵の弾の広さ（検証 546。プ＋実）：ステージ2 の射出機の弾 ±12 px と、場面 11 の落とす物 ±8 px は四角で、ほかは点で当たる。当たる幅は、点の弾より四角の分だけ広い
   const P = S.PXM, wide = r => { let n = 0; for (let d = -50; d <= 50; d++) { const w = play('t:flat'), m = w.m; S.setGame(w, 'v'); m.hp = m.hpMax; const h = m.hp; S.foeShot(w, m.x + d * P, m.y, 0, 0, 1, { solidFrom: Infinity, thick: r * P }); frame(w, {}); if (m.hp < h) n++; } return n; }, a = [0, 8, 12].map(wide);
   say(Math.abs(a[1] - a[0] - 16) <= 1 && Math.abs(a[2] - a[0] - 24) <= 1 && a[0] > 10, '敵の弾が自機に当たる横の幅：点 ' + a[0] + '、±8 px の四角 ' + a[1] + '、±12 px の四角 ' + a[2] + '（原作 20・36・44）'); }
+{ // 盾は、離してから下ろしきるまで（一式の欄 shield.down）構えたままで、撃てない（検証 550.2。プ＋実）。短く押しても同じ
+  const PER = Math.round(1 / 60 / GM.DT), lag = (st, len) => { const w = play(st, { enter: false }), m = w.m; w.ghost = 1; w.st.todo && w.st.todo.forEach(t => { t.done = 1; }); let off = -1, shot = -1;
+    for (let f = -30; f < 20; f++) for (let k = 0; k < PER; k++) { GM.tick(w, { shield: f >= -len && f < 0, fire: f >= -1, aimX: m.x + 50, aimY: m.y }); if (f < 0) { if (f >= -len && !m.shield) off = -9; continue; } if (off === -1 && !m.shield) off = f; if (shot === -1 && w.shots.some(q => q.own)) shot = f; }
+    return off + '・' + shot; }, got = [['v:1', 1], ['v:1', 20], ['l2:1', 1], ['l2:1', 20]].map(q => lag(...q));
+  say(got.join() === '4・4,4・4,6・6,6・6', '盾を離してから、守りが切れる f・弾が出る f：ヴァルケン ' + got[0] + '、' + got[1] + '、レイノス2 ' + got[2] + '、' + got[3]); }
 process.exit(bad ? 1 : 0);

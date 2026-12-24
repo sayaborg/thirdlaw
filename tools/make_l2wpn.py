@@ -39,7 +39,7 @@
   back  粒の出る所が向きに沿ってばらける幅（px。実：SG-V20、解析 45）。同じ形の散弾にも同じ値【推定】
   PUNCH（k: 'pu'。プ＋実：検証 299.3・道具 l2punch2.py）：1 回押すと 1 回殴る。mag 回数の満タン ＝ 語 4、cd 腕を振る f、v 拳の進む速さ・life 拳の当たりの f・wide 当たりの広がり、fill 振っていない 1 f に戻る回数 ＝ 語 9 ÷ 2816（実：64 で 44 f に 1 回）、
     pow 戻る 1 f に使う機体の力 ＝ 語 13 × fill（1 回戻るのに語 13）、flat 水平にだけ出る
-  始めから持つ PUNCH（番号 2。種類 4。プ＋実：romtools/scratch/verify/l2vshield.py と同じ状態で測った。試作 447）：40 回きりで戻らない。押して lead f 目に拳が出て life f 続く。at 肩から前へ px、wide 当たりの半分の幅。番号 3 は PUNCH_1（前の名前は PUNCH）
+  seAt 音は押してから何 f 目か（実：番号 2 は 0、ほかは 4。romtools/scratch/verify/l2weaponsnd.py）。始めから持つ PUNCH（番号 2。種類 4。プ＋実：romtools/scratch/verify/l2vshield.py と同じ状態で測った。試作 447）：40 回きりで戻らない。押して lead f 目に拳が出て life f 続く。at 肩から前へ px、wide 当たりの半分の幅。番号 3 は PUNCH_1（前の名前は PUNCH）
   S-COBRA（k: 'op'。番号 7、種類 27。検証 299.4）：押すたびに出し入れする、機体の上に浮く 2 門の砲（sim.js の cobraArm）。use 出している 1 f に減る量、fill しまっている 1 f に戻る量 ＝ 語 9、rest 使い切ったあと待つ f、seek 的を選び直す f、seShot 砲の撃つ音
   SCREEN（k: 'sc'。プ＋実：検証 299.2）：押している間だけ装甲を上げる。mag 満タン ＝ 語 4、use 1 f に減る量、fill 使っていない 1 f に戻る量 ＝ 語 9、pow その f に使う機体の力 ＝ 語 13、arm 上げる装甲の番号 ＝ 語 19、rest 使い切ったあと選べない f（$0602E78C）
   lead  押してから弾が出るまでの f、その cd は次に押せるまでの f（G-SONIC。腕を振って衝撃波を飛ばす。実：18・35。表の式ではなく、腕を振る動きの長さ）
@@ -87,14 +87,14 @@ def line(k, o):
     if t in SEH: o['seH'] = SEH[t]
     if t in FX: o['fx'] = FX[t]
     if os.path.exists(os.path.join(ROOT, 'assets/original/sprites/shots/l2m%02X_rot.png' % ART.get(t, 0))): o['lit'] = 'l2m%02X' % ART[t]   # 銃口の光の絵のある種類（romtools/leynos2_shot_art.py --muz。試作 538）
-    keys = ['k', 'se', 'seGap', 'seShot', 'seH', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit', 'fx']
+    keys = ['k', 'se', 'seAt', 'seGap', 'seShot', 'seH', 'z', 'iA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit', 'fx']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (nm, body)
 def row(k):
     w = R[str(k)]; b = b''.join(struct.pack('>H', v) for v in w)
-    if k == 2: return line(k, {'k': 'pu', 'lead': 13, 'cd': 36, 'mag': w[4], 'res': 0, 'rel': 0, 'at': 20, 'v': 1, 'life': 12, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 20]]})
+    if k == 2: return line(k, {'k': 'pu', 'seAt': 0, 'lead': 13, 'cd': 36, 'mag': w[4], 'res': 0, 'rel': 0, 'at': 20, 'v': 1, 'life': 12, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 20]]})
     if b[1] == 27: return line(k, {'k': 'op', 'seShot': '21', 'mag': w[4], 'use': 4, 'fill': w[9], 'rest': 90, 'seek': 32, 'res': 0, 'rel': 0, 'v': 10.0, 'life': 45, 'art': 'l2e5own', 'pw': [5033, 3366, 983], 'pt': 1, 'bd': [3, 41], 'kr': 5.033})   # 弾は敵の弾の記録 19（$06039268）
-    if b[1] == 5: return line(k, {'k': 'pu', 'cd': 36, 'mag': w[4], 'fill': w[9] / 2816, 'pow': w[13] * w[9] / 2816, 'res': 0, 'rel': 0, 'v': 3.2, 'life': 18, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 8]]})
+    if b[1] == 5: return line(k, {'k': 'pu', 'seAt': 4, 'cd': 36, 'mag': w[4], 'fill': w[9] / 2816, 'pow': w[13] * w[9] / 2816, 'res': 0, 'rel': 0, 'v': 3.2, 'life': 18, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 8]]})
     if b[1] == 12: return line(k, {'k': 'sc', 'mag': w[4], 'use': 1, 'fill': w[9], 'pow': w[13], 'arm': w[19], 'rest': 40, 'res': 0, 'rel': 0})
     m = F[str(k)]['modes']
     hold = m['hold']['shots'] >= 3; src = m['hold'] if hold else m['(4, 2)']
