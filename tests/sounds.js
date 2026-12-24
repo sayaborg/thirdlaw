@@ -119,6 +119,9 @@ if (fs.existsSync(root)) {   // ファイル：武器・爆発の行と、画面
   const songs = [...new Set([...Object.values(GM.STAGES).map(q => q.bgm(null)), ...mid, ...Object.keys(GM.GAMES).flatMap(g => [GM.menuSong(g).key, GM.menuSong(g, 1).key]), ...Object.keys(GM.GAMES).map(g => GM.GAMES[g].lose.song && g + '_song' + GM.GAMES[g].lose.song), ...[0, 1, 2, 3, 4].map(k => 'l2_song' + (10 + k))].filter(q => q))];
   const miss = [...Object.entries(used).flatMap(([g, u]) => [...u].map(n => g + '_se' + n)), ...songs].filter(f => !files.has(f));
   say(!miss.length && mid.length === 9 && songs.length === 31, '音 ' + Object.values(used).reduce((a, u) => a + u.size, 0) + ' 個と、曲 ' + songs.length + '（途中で替わる所 ' + mid.length + '）のファイルがそろう' + (miss.length ? '：無い物 ' + miss.join(' ') : '')); }
+  // 曲の大きさ：効果音を 1 として、レイノス2 のディスクの曲だけ 0.85（実。romtools/leynos2_song_vol.py）。画面の側は全体の大きさ VOL 1 つだけを持つ
+  const page = require('fs').readFileSync(__dirname + '/../src/page.html', 'utf8'), disc = songs.filter(k => GM.songVol(k) !== 1);
+  say(disc.length > 0 && disc.every(k => k.startsWith('l2_song') && GM.songVol(k) === 0.85) && GM.songVol('l2_songm2') === 1 && GM.songVol('l2_songres') === 1 && !/(gain\.value|volume) = [\d.]/.test(page), '曲の大きさ：ディスクの曲 ' + disc.length + ' 曲だけ 0.85 倍、ほかは効果音と同じ 1 倍');
 { const B = w => GM.STAGES[w.stage].bgm(w), run = (w, n) => { w.ghost = 1; for (let f = 0; f < n * PER; f++) { w.m.hp = w.m.hpMax; GM.tick(w, {}); } return B(w); };   // 途中で替わる曲（検証 401.4）
   const a = play('l2:3', { enter: false }), a1 = run(a, 700); a.st.foe && (a.st.foe.hp = 0); const a2 = run(a, 700);   /* 勝ちの曲は、会話 5 のあと 180 f で出る会話 8 といっしょ（検証 515） */ const b = play('v:8', { enter: false }), b0 = B(b); b.st.clock = 2162; const b1 = run(b, 6);
   const by = (n, w) => GM.songReq(n, w).by, l4 = play('l:4b', { enter: false }), v13 = play('v:13', { enter: false });   // 頼み直し：ヴァルケンは場面ごと（12・13 は同じ曲でも頭から）、レイノスの 4a → 4b は鳴り続ける
