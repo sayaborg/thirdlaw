@@ -4,7 +4,7 @@ const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); if (!ok) proce
 const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
 // 1. 表の値：耐久力と操縦の種類（原作の出す処理の書く値）
 { const want = { suit: [2, 1], fallen: [0, 2], walk: [8, 3], suit2: [3, 1], ace: [24, 10], aim: [5, 1], zgace: [7, 1], drop: [0, 2], lob: [2, 2], lob2: [5, 1], walk2: [3, 3], mech: [96, 1] };
-  const bad = Object.keys(want).filter(k => { const U = K.UNIT[k]; return !U || !U.name || !U.art || U.hp !== want[k][0] || (U.ptype || 1) !== want[k][1]; });
+  const bad = Object.keys(want).filter(k => { const U = K.UNIT[k]; return !U || !U.name || !U.art && !U.pset /* 絵の無い種類は、値の組の名前で部品の絵を引く（page.html の MECH_ART） */ || U.hp !== want[k][0] || (U.ptype || 1) !== want[k][1]; });
   say(!bad.length && Object.keys(K.UNIT).length === Object.keys(want).length, '機体の種類 ' + Object.keys(K.UNIT).length + '（名前・絵・耐久力・操縦の種類）、違う物 ' + (bad.join('・') || 'なし')); }
 // 2. 7a の無重力でも動く機体：重力の中で落ちて着き、跳んで浮かび、768 f で右へ去る（原作の実測：91 f で着地、911 f で消える）
 //  128 f ごとに自機の側を向くので、自機の立つ所によっては、向きを変えきる前に画面の左の外（−48）へ出て消える。立つ所 24 通りで見て、右へ去る物が 6 つ以上あることを確かめる（設計の見直し 90・120。1 通り、8 通りでは当たり外れがあった）。左へ出るか右へ去るかの境は自機の立つ所で決まり、動きを直すたびに 20 px ほど動くので、立つ所は 8 px おきに 184 px の幅で見る（見直し 128。前は 4 px おき）。傾きが 1.2 rad を越える（転ぶ）のは 1 通りまで許す：宙で向きを返す時に、脚の振れが首振りの限りを越えて倒れることがある（90 通りで 3 通り。設計の見直し 135）
