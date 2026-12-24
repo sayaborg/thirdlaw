@@ -107,6 +107,7 @@ echo "== 着地したあと、入力が無ければ止まるか（設計の見�
 echo "== 飛ぶ体が、床と壁に強くぶつからずに計画を追うか（設計の見直し 90）"; node chase_way.js && node chase_hover.js
 echo "== 上がれない段へ歩いて入っても、つまずいて倒れないか（設計の見直し 92）"; node step_trip.js
 echo "== 天井の低い所で跳んでも、頭を強く打たず、倒れないか（設計の見直し 97）"; node low_roof.js
+echo "== 坂へ走りこんで倒れないか（設計の見直し 167）"; node slope_run.js
 echo "== 下り坂で、跳ぶ・振り返る・止まるをして、倒れないか（設計の見直し 98）"; node downhill.js
 echo "== 縮みきった脚の当たりがはね返さないか（設計の見直し 100）"; node bottom.js
 need vscenes; echo "== ヴァルケンの最後の敵と、動かない場面 5 の画面（設計の見直し 110）"; node valken_giant.js
