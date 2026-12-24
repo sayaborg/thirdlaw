@@ -5,7 +5,7 @@
 //  原作の文は assets/original/text/valken_notes.json（番地 → 文。romtools/valken_notes.py）から引く。無い版と試験では、こちらで書いた文 t を出す。
 const NOTE = (function () {
   const node = typeof module !== 'undefined' && module.exports;
-  const A = node ? require('./sim.js') : { GAME_U, hpN, note, clockOf, hurting, L2POW };
+  const A = node ? require('./sim.js') : { GAME_U, hpN, note, clockOf, hurting };
   // 行の欄：
   //  key 原作の文の番地。t こちらで書いた文。bad 警告（赤で出す）
   //  n 出ている f。無ければ、窓 WIN 字の中を右から左へ送る文（下の life）
@@ -15,7 +15,7 @@ const NOTE = (function () {
   const low = { t: '耐久が少ない', bad: 1, n: 1, idle: 1, when: w => w.m.hp > 0 && w.m.hp <= w.m.hpMax * A.GAME_U[w.game].warn };
   const ALL = { low, hot: { t: '噴射が過熱', bad: 1, n: 47, when: w => w.m.hot && w.m.jump },   // 過熱している間に、噴射を押すと出る
     msl: { t: '誘導弾が来る', bad: 1, n: 28, when: w => w.enemies.some(e => e.alert && e.hp > 0) } };   // 物の欄 alert
-  const powBar = w => Math.floor((w.m.wv ? w.m.wv.pow : NaN) / A.L2POW * 64);
+  const powBar = w => { const a = w.m.wv || {}; return Math.floor(a.pow / (a.fit || {}).pow * 64); };
   const ROWS = {
     // ヴァルケン（出す道具 $84:E22A、処理 $82:EC2D。プ＋実）
     v: { ...ALL, low: { key: 'A796', t: low.t, bad: 1, idle: 1, every: 256, when: w => w.m.hp > 0 && A.hpN(w) < 64 },   // $82:93B8：耐久 1〜63
