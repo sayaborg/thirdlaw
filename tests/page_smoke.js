@@ -84,4 +84,6 @@ if (vm.runInContext('typeof VSCENES !== "undefined" && !!VSCENES', ctx) && has3 
   T.mission('V3'); frames(5); T.go('v:4'); frames(5); T.w().st.next = 5; frames(65); r.push('V3 を終えた：' + T.mstate().msg.slice(0, 40));
   const ok = r[0].includes('→ v:3') && !r[0].includes('NG') && r[1].endsWith('l:4a') && r[2].includes('未達') && T.menu();
   console.log('ミッションの決まり：' + r.join('／') + (ok ? '　ok' : '　NG')); if (!ok) process.exitCode = 1; T.mission(''); els.mClose.click(); }
+{ const T = vm.runInContext('TL_TEST', ctx), run = []; for (const id of ['v:0', 'l:1', 'l2:1']) { T.go(id); frames(5); const a = T.w().t; key('KeyP', true); key('KeyP', false); frames(40); const b = T.w().t; els.bPause.click(); frames(5); run.push(a === b && T.w().t > b); }   // 一時停止：キーで止まり、ボタンで動く（試作 654）
+  console.log('一時停止（ヴァルケン・レイノス・レイノス2）：' + run.map(q => q ? '止まって動いた' : 'NG').join('／') + (run.every(q => q) ? '　ok' : '　NG')); if (!run.every(q => q)) process.exitCode = 1; }
 console.log('ok（描画の呼び出し ' + calls + ' 回、例外なし）');
