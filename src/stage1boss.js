@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：世界の原点は始めの位置（src/stage1.js の S1MAP.at）。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { offFloor, turn8, aim8, dice, planted, clearField, blastAdd, scatter, trail, TRAIL, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
+  const A = node ? require('./sim.js') : { origY, offFloor, turn8, aim8, dice, planted, clearField, blastAdd, scatter, trail, TRAIL, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
@@ -40,7 +40,7 @@ const S1B = (function () {
   // 画面の左上 s.camL・s.camT（原作の地図の px。$19CC・$19CE）：送り方はほかの面と同じ（CAM.follow。検証 148）。page.html もこれに従う（X0：世界の横 0 の地図の横、H：世界の高さ 0 の地図の縦）。
   const LIM = [0, MAP.W, 0, 768 + 224];   // 下の限り 768（$19C4。面の終わりに、穴の下の宇宙まで送る。実）
   //  艦に乗って入る始めの間は、自機を置く点が画面の右寄り（表 ENTER の ride の欄 eye）で、艦の橋を見せる。放すと、いつもの点へ 1 f に 1 px で移り、画面が艦の先へ進む。この間は、地図の左の外（宇宙）も見える
-  const cam = (w, dt) => { const s = w.st, m = w.m, x = w.enter && w.enter.eyeX, [, ...rest] = s.lim; CV.follow(s, m, [mxOf(m.x), myOf(m.y)], x ? { ...CV.EYE.turn, x } : CV.EYE.turn, dt * FPS, x ? [-Infinity, ...rest] : s.lim); };
+  const cam = (w, dt) => { const s = w.st, m = w.m, x = w.enter && w.enter.eyeX, [, ...rest] = s.lim; CV.follow(s, m, [mxOf(m.x), myOf(A.origY(m))], x ? { ...CV.EYE.turn, x } : CV.EYE.turn, dt * FPS, x ? [-Infinity, ...rest] : s.lim); };
   function timers(w) { const s = w.st, L = s.camL, T = s.camT, q = SAUCER.win;
     for (const c of s.tm) { const x = c.o[1] - L, y = c.o[2] - T; if (x < q[0] || x >= q[1] || y < q[2] || y >= q[3]) { c.n = 0; continue; }
       if (++c.n > SAUCER.at) { c.n = 0; const p = SAUCER.pos; w.enemies.push({ type: 'saucer', ...A.vKind(0x18), x: X(L + p[0]), y: Y(T + p[1] + A.dice(s, p[2] + 1)), hp: 1 }); } } }

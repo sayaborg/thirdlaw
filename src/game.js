@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, l2Start, l2Fit, tuneTo, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { origY, footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, l2Start, l2Fit, tuneTo, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const AR = (node ? require('./data.js') : DATA).L2ARMOR;   // レイノス2 の装甲の表（l2scene.js の頭の注。盾の行は表 L2SHIELD の番号。守り p の行は [1000 − 6p, 400p]）
@@ -138,8 +138,8 @@ const GM = (function () {
     q.cam = f < R.mates[0] ? R.cam : null; if (f >= end + R.lift[0]) q.ride = null; }
   const rideDeco = (q, x, y, PX) => ({ type: q.vart, ...q, hb: A.pxBoxes(q.hb, PX), hp: 1, ly: 1, col: '#8a929c', x, y });
   function enterStage(w, E, again) { if (!E.push && !E.at && !E.to) { w.enter = { E, off: 1, hold: E.hold, hums: [] }; return; }   // 乗って入る
-    const s = w.st, m = w.m, P = m.P, { px: PX, vpf } = A.gameUnits(STAGES[w.stage].game), at = E.push ? E.push.at : E.at, to = at || E.to, h = (E.up || 0) * PX;
-    let x = s.X(at ? at[0] : E.x), vx, vy; const y0 = () => A.groundAt(s.X(E.to[0]), s.Y(E.to[1])) + P.hStand - P.hip[1], y = at ? s.Y(at[1]) : y0() + h;   // y0：着く所に立った時の胴の高さ
+    const s = w.st, m = w.m, P = m.P, { px: PX, vpf } = A.gameUnits(STAGES[w.stage].game), at = E.push ? E.push.at : E.at, to = at || E.to, h = (E.up || 0) * PX, dO = m.y - A.origY(m);   // dO：原作の点から重心までの高さ（at の縦は原作の点）
+    let x = s.X(at ? at[0] : E.x), vx, vy; const y0 = () => A.groundAt(s.X(E.to[0]), s.Y(E.to[1])) + P.hStand - P.hip[1], y = at ? s.Y(at[1]) + dO : y0() + h;   // y0：着く所に立った時の胴の高さ
     for (let k = 0; k < 32 && A.solidAt(x + P.box[0], y); k++) x += PX;   // 壁ぎわ（場面 4 の艦の壁、場面 14 の戸口）から入る所は、体の左の端が壁から出る所まで寄せる
     // 打ち出し（push）と自動で飛ぶ区間（fly）：飛ぶ高さ q.y は、打ち出しなら出た高さ、無ければ着く所から up。飛ぶ速さは、fly で放して着く所 to に落ちる速さ。pack は放す時に切り離す物
     if (E.push || E.fly) { const yF = E.push ? y : y0() + h, v = E.fly ? throwV((E.to[0] - E.fly) * PX, 0, yF - y0()) : E.push.v * vpf; w.enter = { E, hums: [], t: 0, k: E.fly ? A.airK() : 1, x0: x, y: yF, v, hold: E.hold, off: E.push ? 0 : 1 }; m.pack = E.pack || null; vx = E.push ? 0 : v; vy = 0; }
@@ -148,7 +148,7 @@ const GM = (function () {
     if (E.hold && !w.enter) w.enter = { E, off: 1, hold: E.hold, hums: [] };   // 放りこまれて始まる面の、操作が効かない間
     if (E.cruise) { s.cruise = E.cruise; s.camL = E.cruise.from; s.camT = 0; }   // 流れる間、画面の縦は地図の上の端のまま
     const dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; f.st = 'AIR'; } A.shiftV(w, vx + (s.scroll || 0) - m.vx, vy - m.vy);   // 画面が始めから勝手に進む面では、画面と同じ速さを足して入る（原作の自機は画面の横 128 のまま。解析 36。プ＋実）
-    if (E.ride) { const R = E.ride, [lx, ly] = again ? [0, 0] : wayLen(R.way).map(l => l * PX), U = again ? 0 : R.lift[0] * R.lift[1] * PX, ship = R.ship ? Object.assign(rideDeco(R.ship, x - lx, y + ly, PX), { over: 1 }) : { x: x - lx, y: y + ly }; if (R.ship) (w.deco = w.deco || []).push(ship); if (R.far) w.st.far = R.far;   // やり直し（again）は、着いている艦の上から打ち出される
+    if (E.ride) { const R = E.ride, [lx, ly] = again ? [0, 0] : wayLen(R.way).map(l => l * PX), U = again ? 0 : R.lift[0] * R.lift[1] * PX, ship = R.ship ? Object.assign(rideDeco(R.ship, x - lx, y - dO + ly, PX), { over: 1 }) : { x: x - lx, y: y - dO + ly }; if (R.ship) (w.deco = w.deco || []).push(ship); if (R.far) w.st.far = R.far;   // やり直し（again）は、着いている艦の上から打ち出される
       if (!again) { if (E.note) A.note(w, E.note); w.enter.ride = { t: 0, ship, mates: [] }; w.enter.eyeX = R.eye ? R.eye[0] : null; m.x -= lx; m.y += ly - U; for (const f of m.feet) { f.x -= lx; f.y += ly - U; } } } }
   // 倒した数で落ちる箱（ヴァルケン。検証 362.1・363。プ＋実。原作の表 $83:CDEF〜CE87）：行 [何機ごと, 中身（P：武器の強化・H：耐久 ＋64）]。loop：始めへ戻ってずっと。表に無い面では出ない。数えるのは sim.js の dropCount
   const each = (n, s) => [...s].map(q => [n, q]), DROPS = { 'v:0': { rows: each(12, 'PHHH') }, 'v:1': { rows: [[36, 'H'], ...each(12, 'PHP')] }, 'v:2': { rows: each(10, 'PHP') }, 'v:3': { rows: each(12, 'HPH') }, 'v:4': { rows: each(12, 'HPH') },
@@ -281,7 +281,7 @@ const GM = (function () {
   const DT = 1 / 240;   // 物理の刻み（地形の当たりのばねは 1/60 秒の刻みでは強すぎる。見直し 33・43）
   // 画面の端でやられる（設計の見直し 82。検証 371.2・解析 19 の 13.1。プ＋実）：自機の胴の中心が、画面の横 die[0] px より左か、縦 die[1] px 以下（下の外）に出たら、耐久が 0 になる。作品の決まり GAME_U の欄 die（ヴァルケンだけ。無い作品は見ない）で、どの面も同じ。
   //  底なしの穴に落ちる・勝手に進む画面に置いていかれる、はどちらもこれ。無敵のときは除く
-  //  画面の端で止まる：横 stop と縦 floatY（どちらも作品の決まり。縦は足もとで、重さの無い所と、噴射で飛ぶ面 w.fly だけ）。止めるのは、画面といっしょに動く見えない壁（w.sides。v は画面の速さ）で、自機の体だけに当たる（弾は素通り。sim.js の step）。
+  //  画面の端で止まる：横 stop と縦 floatY（どちらも作品の決まり。縦は原作の点 origY で、重さの無い所と、噴射で飛ぶ面 w.fly だけ）。止めるのは、画面といっしょに動く見えない壁（w.sides。v は画面の速さ）で、自機の体だけに当たる（弾は素通り。sim.js の step）。
   //   ヴァルケン（検証 192・525.2。プ＋実）：飛ぶ場面はどれも、胴の中心で縦 40〜192。足もとは、立ち姿の 31 px 下とした。レイノス（検証 499.2。プ＋実）：横は 26〜299、縦は原作の物体の中心 21〜166 の 16 px 下。重さのある所では、落ちる速さと跳ぶ高さがこちらの物理なので、空中の見えない床になってしまう【案】
   //   壁の面は、胴の中心が原作の値で止まるように、胴の箱の分だけ外に置く。壁は自機がその内側に入った時にでき、止まる端とやられる端の差（8 px）より深く押しこまれたら消える（止まる間は少しめりこむ）。やられる端 die の無い作品では消えない。
   //   原作の縦 40（上の限り）はほかの面にもあるが、入れない【案】：跳ぶ高さを原作に合わせた（ご決定）ので、本物の重さでも画面の送りが追いつき、天井は要らない
@@ -302,13 +302,13 @@ const GM = (function () {
       W.cam.push([cx, cy]); if (W.cam.length > PER + 1) W.cam.shift();
       const T = Math.max(1, W.cam.length - 1) * DT, v = [(cx - W.cam[0][0]) / T, (cy - W.cam[0][1]) / T];   // 画面の速さは、原作の 1 フレーム（PER 拍）の平均（画面を 1 f ごとに送る面と、拍ごとに送る面がある）
       wall(L, cx + U.stop[0] * px - hw, v, deep); wall(R, cx + U.stop[1] * px + hw, v, deep);
-      const Y = U.floatY && (w.fly || !A.getG()) && U.floatY.map(y => y - (P.hStand - P.hip[1]) / px); if (Y) { const u = cy - Y[0] * px, d = cy - Y[1] * px; wall(UP, u + P.head, v, deep); wall(DN, d + P.box[1], v, deep); } }
+      const Y = U.floatY && (w.fly || !A.getG()) && U.floatY.map(y => y - (m.y - A.origY(m)) / px); if (Y) { const u = cy - Y[0] * px, d = cy - Y[1] * px; wall(UP, u + P.head, v, deep); wall(DN, d + P.box[1], v, deep); } }
     const B = range(w); if (B) { const [l, r, u, d] = B; const [x0, x1] = [l, r].map(x => (x - X0) * px), [y0, y1] = [u, d].map(y => (s.H - y) * px), [fl, fr] = A.sideFaces(P, x0, x1); wall(fl.n, fl.at); wall(fr.n, fr.at);
       wall(UP, y0); if (d != null) wall(DN, y1 + P.hStand - P.hip[1] + P.box[1]); }
     W.on = walls.map((q, i) => (q.deep == null && !w.enter) || q.inn >= (W.on[i] ? -(q.deep ?? Infinity) : 0));   // 画面の壁は、自機が内側に入った時にでき、deep より深く押しこまれたら消える。動ける範囲の壁はいつもあり、外に居れば中へ戻す。ただし面の始まりの動きの間だけは、内側に入った時にできる（外から入ってくる。場面 8 は地図の下から）
     w.sides = walls.filter((q, i) => W.on[i]); }
   function offScreen(w) { const s = w.st, m = w.m, die = w.game && A.GAME_U[w.game].die; if (!die || !s || w.ghost || held(w) || w.over || !(m.hp > 0)) return;   // 面の始まりの、操作が効かない間は見ない（画面の外から入ってくる）
-    const x = m.x / PX + (s.X0) - s.camL, y = s.H - m.y / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
+    const x = m.x / PX + (s.X0) - s.camL, y = s.H - A.origY(m) / PX - s.camT; if (x < die[0] || y >= die[1]) { m.hp = 0; s.lost = '画面の外に出た'; m.ev.push(['dead', m.x, m.y]); } }
   // 一時停止の間の小さい地図（field.js の chart）を出す面と、始めの目標 [横, 縦]（地図の px。無ければ空）。場面の表 $80:A0CF の欄 ＋04（$FFFF は小さい地図なし）と ＋38・＋3A（検証 363.1。プ）。場面 10 は、表にはあるが出さない（$80:C1FB。プ）
   //  ボスのいる間は、目標はボスに付いて動き、倒れると消える（$84:DAC3・DAD6。プ）。場面 3 の途中で書きかわる所（$82:C96B）は、原作が横の欄に縦の値を書く誤りで、入れていない【案】
   const CHARTS = { 'v:0': [5504, 544], 'v:1': [11956, 297], 'v:2': [1736, 832], 'v:3': [2000, 800], 'v:4': [], 'v:7': [], 'v:9': [], 'v:11': [], 'v:12': [], 'v:13': [], 'v:14': [], 'v:15': [], 'v:16': [], 'v:17': [] };

@@ -34,8 +34,9 @@ run('6a', '陸上の艦を倒す → 6b を入口まで運ぶ → 6c で大き�
 run('4a', '落ちる → 4b を入口まで運ぶ → 4c の底で番人を倒す', (t, w, s, st) => { const k = Math.floor(t * 2); if (k === st.k) return; st.k = k;
   if (s.name === '4b') { st.b = (st.b || 0) + 1; if (st.b === 8) move(w, s, 2000, 600); if (st.b === 16) move(w, s, 2440, 600); if (s.open && !st.in4) { st.in4 = 1; move(w, s, 2419, 600); } return; }   // 入口が開く（案内役の味方が爆破する）のを右で待ってから、開いた所へ
   if (s.name === '4c') { st.c = (st.c || 0) + 1; if (st.c === 4) fly(w, s, 256, 3560); if (st.c > 24) kill(w, e => e.type === 'lyboss'); } }, 200);
+const back3 = (w, s, dx, dy) => fly(w, s, s.d.start[0] + 45 + dx, s.d.start[1] - 1 + dy - (w.m.y - S.origY(w.m)) / S.gameUnits('l').px);   // 始めの位置は原作の点（origY）
 const hold3 = s => { for (const q of s.ships) if (q.hp > 0) q.hp = q.hp0; };   // 扉へ戻る決まりだけを見るので、艦の耐久力は満ちたままにする（〔訂正 試作 349〕自機が戦わない台本なので、艦が残るかは敵の弾の当たり方しだいだった）
-run('3', '艦から離れて待ち（横 1200）、扉が開いたら艦の右の扉へ戻る', (t, w, s, st) => { hold3(s); if (!st.o) { st.o = 1; fly(w, s, 1200, 300); } if (s.f >= 14100 && !st.a) { st.a = 1; fly(w, s, s.d.start[0] + 45, s.d.start[1] - 1); } }, 320);   // 扉は、出てきた所（艦の中心の右 48 px）より 45 px 右
+run('3', '艦から離れて待ち（横 1200）、扉が開いたら艦の右の扉へ戻る', (t, w, s, st) => { hold3(s); if (!st.o) { st.o = 1; fly(w, s, 1200, 300); } if (s.f >= 14100 && !st.a) { st.a = 1; back3(w, s, 0, 0); } }, 320);   // 扉は、出てきた所（艦の中心の右 48 px）より 45 px 右
 run('3', '艦から離れたまま戻らない', (t, w, s, st) => { if (!st.o) { st.o = 1; fly(w, s, 1200, 300); } }, 320, '失敗');
 run('3', '艦のそばで何もしない', () => ({}), 320, '失敗');
-run('3', '艦から離れて待ち、扉が開いたらシャトル 2（出てきた艦とは別の艦）に戻る', (t, w, s, st) => { hold3(s); if (!st.o) { st.o = 1; fly(w, s, 1200, 300); } if (s.f >= 14100 && !st.a) { st.a = 1; const h = s.ships[2], q = s.ships[1]; fly(w, s, s.d.start[0] + 45 + (s.mx(q.x) - s.mx(h.x)), s.d.start[1] - 1 + (s.my(q.y) - s.my(h.y))); } }, 320);   // 出てきた艦（シャトル 3）の扉と同じ所を、シャトル 2 に当てはめる
+run('3', '艦から離れて待ち、扉が開いたらシャトル 2（出てきた艦とは別の艦）に戻る', (t, w, s, st) => { hold3(s); if (!st.o) { st.o = 1; fly(w, s, 1200, 300); } if (s.f >= 14100 && !st.a) { st.a = 1; const h = s.ships[2], q = s.ships[1]; back3(w, s, s.mx(q.x) - s.mx(h.x), s.my(q.y) - s.my(h.y)); } }, 320);   // 出てきた艦（シャトル 3）の扉と同じ所を、シャトル 2 に当てはめる

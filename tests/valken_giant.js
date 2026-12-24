@@ -19,6 +19,6 @@ const kill = (w, e) => { e.hp = 0; S.felled(w, e); }, Y = w => w.st.my(w.m.y) - 
   ok(`上がる力が切れる：重さ ${S.getG()}、下がり始め ${turn} f、260 f の縦のずれ ${(Y(w)).toFixed(0)} px`, S.getG() === 0 && (turn > 0 || s.lift.v < 1)); }
 { const w = flying(), m = w.m, s = w.st; for (const e of [s.arm, s.gun]) e.hard = 1; s.arm.ph = 0; s.arm.t = 1e9; s.gun.cd = 1e9; run(w, 300, () => ({ my: -1 })); while (Y(w) < 500) run(w, 1, () => ({ my: -1 })); run(w, 60); w.ghost = 0; m.hp = m.hpMax; run(w, 101); const h = (m.hpMax - m.hp) / w.dmgJ;
   ok(`噴射の炎：100 f で傷 ${h.toFixed(0)}（原作 25 f に 12 ＝ 48〜60）`, h >= 48 && h <= 60); }
-{ const w = play('v:5'), s = w.st; w.ghost = 1; const L = s.camL, T = s.camT, at = []; let moved = 0; for (const [mx, my] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) { run(w, 200, () => ({ mx, my }), () => { moved = Math.max(moved, Math.abs(s.camL - L) + Math.abs(s.camT - T)); }); at.push(Math.round(mx ? s.mx(w.m.x) - L : s.my(w.m.y) - T)); }
+{ const w = play('v:5'), s = w.st; w.ghost = 1; const L = s.camL, T = s.camT, at = []; let moved = 0; for (const [mx, my] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) { run(w, 200, () => ({ mx, my }), () => { moved = Math.max(moved, Math.abs(s.camL - L) + Math.abs(s.camT - T)); }); at.push(Math.round(mx ? s.mx(w.m.x) - L : s.my(S.origY(w.m)) - T)); }
   ok(`場面 5 の画面は動かない：動いた ${moved} px、自機の端 ${at.join('・')}（原作 15・240・40・192）`, moved === 0 && [16, 240, 40, 192].every((v, i) => Math.abs(v - at[i]) < 4)); }
 process.exit(bad);
