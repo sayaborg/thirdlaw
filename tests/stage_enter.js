@@ -34,3 +34,6 @@ for (const n in GM.STAGES) { const E = GM.STAGES[n].enter; if (!E || E.hold && !
     for (let f = 1; f <= me + 20; f++) { if (f === 60) { S.loseJ(w, 1e5); hurt = m.hp < hp; } frame(w, {}); const k = (w.deco || []).length; if (k > was) got.push(f); was = k; if (!out && m.x > x0 + 0.01) out = f; }
     const w2 = play(n, { again: 1 }); let o2 = 0; for (let f = 1; f < 30 && !o2; f++) { const x = w2.m.x; frame(w2, {}); if (w2.m.x > x + 0.001) o2 = f; }
     say(got.length === 2 && got.every((f, i) => Math.abs(f - at[i]) <= 2) && Math.abs(out - me) <= 4 && !hurt && o2 > 0 && o2 < 5, n + ' の始まり：味方が ' + got.join('・') + ' f に出て（原作 ' + at.join('・') + '）、自機は ' + out + ' f（原作 ' + me + '）、待つ間の傷 ' + hurt + '、やり直しは ' + o2 + ' f で出る'); } }
+{ // ステージ2 の噴射器（試作 637。$84:9115 → $84:99FB）：背負って打ち出され、押される間は噴射器も押し（炎が出る）、流れる画面が止まる f に、自機と同じ速さで離れる
+  const w = play('v:1'), s = w.st, m = w.m, had = m.pack; w.ghost = true; let jet = 0, late = 0, o = null; for (let f = 0; f < 4000 && !o; f++) { const on = w.enter && !w.enter.off; frame(w, {}); if (m.packF && Math.hypot(...m.packF) > 1) on ? jet++ : late++; o = w.loose.find(q => q.art === 'v9pack'); }
+  say(had === 'v9pack' && !m.pack && !s.cruise && jet > 15 && late <= 1 && Math.hypot(o.vx - m.vx, o.vy - m.vy) < 0.3, 'ステージ2 の噴射器：打ち出しの間 ' + jet + ' f 押し、流れる画面が止まる f に切り離す'); }
