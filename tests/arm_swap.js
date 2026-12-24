@@ -23,4 +23,7 @@ for (let k = 0; k < 5; k++) { const to = k === 0 ? 4 : 0, w = mk(k, to), a = w.m
 { const w = play('l2:1', { enter: false }), m = w.m, a = m.wv, nm = a.slots[0], q = a.ws[nm], R = S.L2WPN[nm].rel, go = (n, fire) => { for (let f = 0; f < n; f++) { m.hp = m.hpMax; frame(w, { mx: 0, my: 0, aimX: m.x + 10, aimY: m.y, fire }); } };
   w.ghost = 1; go(30, false); q.mag = 1; let f = 0; while (q.rel < 1 / 60 && f++ < 60) go(1, f % 4 < 2); go(Math.floor(R / 2), false); const r0 = q.rel * 60; a.cur = 1; go(40, false); const r1 = q.rel * 60; a.cur = 0; go(1, false); const r2 = q.rel * 60;
   a.ws[a.slots[1]].mag = a.ws[a.slots[1]].res = 0; S.nextArm(m); say(Math.abs(r1 - r0) < 1.5 && Math.abs(r2 - R) < 1.5 && a.cur === 2, 'レイノス2 の込め直し（' + R + ' f）：途中 ' + r0.toFixed(0) + '、別の武器を持つ間 ' + r1.toFixed(0) + '、戻すと ' + r2.toFixed(0) + '（原作 始めから）、弾の無い 2 番目は飛ばして ' + (a.cur + 1) + ' 番目'); }
+{ // 一時停止の間に選ぶ列（検証 637）：持ちかえのボタンで届く物と同じ
+  const r = [['v:0', {}, 'バルカン'], ['l:1', { l: [1, 3, 13, 9, 0, 0] }], ['l2:1', {}]].map(([id, gear]) => { const w = play(id, { enter: false, gear }), a = w.m.wv, L = S.armList(w.m), cur = a.cur, seen = []; S.kitOf(w.m).first(a); do seen.push(a.cur); while (!S.nextArm(w.m)); a.cur = cur; return [L.map(q => q[1]).join('・'), L.map(q => q[0]).join() === seen.join()]; });
+  say(r.every(q => q[1]) && r[1][0].split('・').length === 4 && r[2][0] === 'MG-120・SG-V20・PUNCH・ASR-15', '止めている間の武器の列：' + r.map(q => q[0]).join('｜')); }
 console.log(bad ? 'NG' : 'ok'); process.exit(bad ? 1 : 0);
