@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, touchEn, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { clearField, origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, touchEn, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -133,7 +133,7 @@ const S3 = (function () {
     if (E.length > n && k !== 0x4E) Object.assign(E[n], A.vKind(k));
   }
   function room(w) { // 丸い部屋：発射機 2 基（耐久力 各 2800）、床の扉
-    const s = w.st; if (s.room) return;
+    const s = w.st; if (s.room) return; A.clearField(w, 1);   // $84:B501
     const R = s.room = { a: 0, va: 0, ph: 'wait', t: 0, dir: 8, start: 0, on: false, done: false, open: -1, beam: null };
     R.L = [0, 1].map(j => mk('laun', 2800, [16, 16], { ...A.vKind(0x4E), x: 0, y: 0, j, a8: 0, c: LAUN.first[j], fell: 'v32', pic: 'v3laun' }));   // R.a ＝ 0 で 0 番が上、1 番が下
     for (const e of R.L) w.enemies.push(e);

@@ -144,6 +144,7 @@ need vscenes; echo "== ヴァルケン 大きさの違う機体と車（試作 6
 need vscenes; echo "== 全部の面を動かす（例外なし）"; node vscene_smoke.js
 need vscenes; echo "== ヴァルケン 着くまで弾が当たらない敵（場面 7・8・11）"; node valken_afar.js
 need vscenes stage3data; echo "== 物の向き（絵の返し）"; node facing.js
+need stage1data stage2data vscenes stage3data; echo "== 場を片づける係と、飾りの数の限り"; node clear_field.js
 need vscenes stage3data; echo "== 倒れた時・撃たれた時の見せ方"; node fell.js
 need leynosdata vscenes stage3data; echo "== 音の番号と、途中で替わる曲（検証 401。試作 439）"; node sounds.js
 echo "== 会話の文に、字に直せない符号が残っていないか（試作 608）"; node talk_text.js
