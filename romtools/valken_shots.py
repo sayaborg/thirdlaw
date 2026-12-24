@@ -269,6 +269,7 @@ def esc8(e):
     """場面 8 の護衛の絵 6 枚（試作 524。検証 477.2）：0〜2 は戦う時（自機との横の差が 32 px 未満・64 px 未満・64 px 以上。$83:A6E6・A6F2 の並び）、3・4 は近づく間（A74A・A742）、5 は昇る間（A732）。組は [横, 縦] の並びと [語, 大きさ（2：32 px）と終わりの印] の並び"""
     e.load(open(os.path.join(ROOT, 'romdata', 'states', 'st_sc08_play.bin'), 'rb').read()); P = parse2(e.save())
     while max(sum(rgb555(c)) for c in P['cg'][193:208]) < 600: e.step(); P = parse2(e.save())   # 場面の始めは暗い。護衛の色の組 4 が明るくなるまで進める
+    strip('v8chip', [one(P, v) for v in (0x390C, 0x392C, 0x392E, 0x390E)])   # シャトルの体が壊れた所の切れはし（$83:FA9F、コマの表 $83:FAB9。色は護衛と同じ組）
     rom = open(ROM['v'], 'rb').read()[3 * 0x8000:4 * 0x8000]; rd = lambda a, f: struct.unpack_from('<' + f, rom, a & 0x7FFF)
     for k, (at, tl) in enumerate(((0xA6FE, 0xA75A), (0xA70E, 0xA76A), (0xA722, 0xA77E), (0xA74A, 0xA7A6), (0xA742, 0xA79E), (0xA732, 0xA78E))):
         im = Image.new('RGBA', (64, 64)); i = 0
@@ -370,6 +371,8 @@ def own(e):
     strip('vcloud', [one(P, v, 4) for v in CLOUD for _ in range(2)]); strip('vboom', [one(P, v, 4) for v in BOOM for _ in range(4)])
     #  弾が当たった所（$84:9DC4 → $82:9DF0：1 コマ 2 f）：小さい爆発（コマの表 $83:8AAE）と、小さい光（$83:8AC0）。検証 521.1
     strip('vhit', [one(P, v) for v in (0x3488, 0x3488, 0x348C, 0xB48C, 0x748C, 0x348A, 0xB48A, 0x748A) for _ in range(2)]); strip('vglint', [one(P, v) for v in (0x2488, 0x2488, 0x24A2, 0xA4A2, 0xA4AC) for _ in range(2)])
+    #  打ち上がる光の弾が体に当たった所の火花（$82:B7B1、コマの表 $83:8A9A。試作 599）
+    strip('v11chip', [one(P, v) for v in (0x7488, 0x748A, 0xB48A, 0x3488, 0x3488, 0x3488, 0x348A, 0xB48A, 0x348A) for _ in range(2)])
     #  撃った時に出る物（検証 391.3）：銃口の光（$82:9DF0。語は実機の並び）、薬莢（$82:9E2B）。PUNCH L3 の火花（$82:9B40）は v1mote と同じ語
     strip('vmuz', [one(P, v) for v in (0x248C, 0x248E, 0xA48C) for _ in range(2)]); strip('vcase', [one(P, 0x202E)])
     step = arm(e, 4, 1); [step(['Y'] if i < 4 else []) for i in range(12)]; P = parse2(e.save()); strip('vnaptail', [one(P, v, 4) for v in FIRE for _ in range(4)])

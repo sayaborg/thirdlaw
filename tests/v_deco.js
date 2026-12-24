@@ -52,6 +52,9 @@ for (const [id, want] of [['v:0', 1], ['v:1', 1], ['v:7', 1], ['v:12', 1], ['l:3
 { const want = { man72: ['v16man2', 1], man78: ['v16man2', 1], drum: ['v16plank', 4], man6C: ['v12bit', 1] }, w = play('v:16', { enter: false }), out = []; let bad = 0; frame(w, {});
   for (const [k, [pic, n]] of Object.entries(want)) { w.loose = []; S.blastAdd(w, k, w.m.x, w.m.y + 40 * PX); const L = w.loose.filter(o => o.pic === pic), up = L.every(o => o.vy > 0); for (let f = 0; f < 90; f++) frame(w, {}); const dn = L.every(o => o.vy < 0); out.push(k + ' ' + L.length); if (L.length !== n || !up || !dn) bad++; }
   say(!bad, '倒れた時に飛ぶ物：' + out.join('、')); }
+// 試作 599：打ち上がる光の弾が体に当たると、弾の行く左上へ 8 つ散る（$84:AE0E）。場面 8 のシャトルの体が燃える所から、16 f ごとに 2 つずつ切れはしが落ちる（$82:FF77）
+{ const n = (id, name, pic, F) => { const w = play(id, { enter: false }), L = new Set(); let bad = 0; w.ghost = 1; frame(w, {}); w.loose = []; S.blastAdd(w, name, w.m.x, w.m.y + 40 * PX); for (let f = 0; f < F; f++) { frame(w, {}); w.m.hp = w.m.hpMax; for (const o of w.loose) if (o.pic === pic && !L.has(o)) { L.add(o); if (pic === 'v11chip' ? o.vx > 0 || o.vy < 0 : Math.abs(o.vx) > 1.01 * PX * 60) bad++; } } return bad ? -bad : L.size; };
+  const a = n('v:11', S.VBL.A837[0], 'v11chip', 30), b = n('v:8', 'vburn', 'v8chip', 200); say(a === 8 && b === 20, '光の弾の火花 ' + a + '、シャトルの切れはし ' + b); }
 // 場面 14 の天井のかけら（$82:DC5D）：割れてから 16 f で 16 個
 { const w = play('v:14', { enter: false }); w.ghost = 1; frame(w, {}); w.loose = []; S.fleck(w, null, [0, 0], w.m.x, w.m.y, 16, { tail: 'v14roof', age: 0 }); const L = new Set(); for (let f = 0; f < 40; f++) { frame(w, {}); for (const o of w.loose) if (o.pic === 'v14brick') L.add(o); } say(L.size >= 15 && L.size <= 17, '場面 14 の天井のかけら：' + L.size + ' 個（原作 16）'); }
 // 倒れた物の絵の切れはし（$84:9392。試作 572）：人型の機体・種類 78・扉・ステージ1 の付属物・場面 7 の残骸で 1 つ出て 48 f で消える。3 作品のほかの敵と、砲台では出ない
