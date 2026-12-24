@@ -5,7 +5,7 @@
 // 座標はステージ1 の試作と同じ：世界の原点は始めの位置（src/stage1.js の S1MAP.at）。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { blastAdd, trail, TRAIL, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
+  const A = node ? require('./sim.js') : { blastAdd, scatter, trail, TRAIL, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
@@ -96,10 +96,18 @@ const S1B = (function () {
   //   ・コロニーの重さは回転によるので、床の下の面 hull を抜けたら重さは無い【案】。抜けた速さのまま進み、噴射で甲板に合わせ、磁石の靴（ご決定）で立つ。原作も、床が抜けた f に重さを半分ほど（0x2600 → 0x1200）に弱める（$82:AB39。検証 524.2。プ＋実）。
   //   ・艦の加速は、ほかの原作の加速と同じく κ² を掛ける（決定 A）。磁石の靴で立っていられる強さになる。
   const END = { blast: 72, every: 7, at: 5512, half: 40, wall: [5344, 290], floor: ST.hole.cut[0][1], hull: ST.hole.cut[0][3], above: 32, press: 8, ship: [5201, 944], wait: 132, acc: 1 / 16, up: 2 / 3, mag: 9.8 };
+  // 床に穴が空いたあと、毎 f 1 つ、穴のまわりから出て穴へ吸いこまれるがれき（$82:AB7F → $84:9726・$82:9AF3。試作 616。プ＋実：romtools/scratch/fireball/scrap.py）。飾りで、だれにも当たらない。
+  //  原作は地図の横を 1024 px 左に書いてある（4488 ＝ 穴のまん中 5512 − 1024）が、絵は 1024 px で一回りするので、画面では穴の上に出る。
+  //  at：出る点 [横, 縦, 横の散らばり, 縦の散らばり]（左右の床の上と、穴の中。表 $83:9201）。始めの速さは、横は穴のまん中 ±64 px へ 16 f で、縦は床 y へ 32 f で着く速さ。穴の幅 wide の中では横の速さを damp ずつ 0 の方へ、縦は下へ g[0]、床を過ぎたら g[1]（px／f²）。画面の下へ出ると消える
+  const SCRAP = { row: { pic: 'v1scrap', r: 8, fr: 8, flip: 2, life: 0 }, at: [[5392, 572, 0, 64], [5624, 572, 0, 64], [5496, 640, 128, 0], [5536, 640, 128, 0]], mid: [5512, 128], y: 616, sink: 632, wide: [5424, 5600], damp: 0x4130 / 65536, g: [1 / 8, 1 / 4] };
+  function scraps(w) { const s = w.st, K = SCRAP, V = PX * FPS, [a, b, c] = A.scatter(w), [ax, ay, dx, dy] = K.at[Math.floor(a * 4)], x = ax + (b - 0.5) * dx, y = ay + (b - 0.5) * dy;
+    w.loose = w.loose.filter(o => o.pic !== K.row.pic || myOf(o.y) - s.camT < 224);
+    for (const o of w.loose) if (o.pic === K.row.pic) { const X0 = mxOf(o.x), inn = X0 >= K.wide[0] && X0 < K.wide[1]; o.fly = [inn ? -Math.sign(o.vx) * K.damp * V * FPS : 0, -K.g[myOf(o.y) < K.sink ? 0 : 1] * V * FPS]; }
+    A.trail(w, K.row, 0, X(x), Y(y), { vx: (K.mid[0] + (c - 0.5) * K.mid[1] - x) / 16 * V, vy: -(K.y - y) / 32 * V }); }
   const footY = m => myOf(Math.min(m.feet[0].y, m.feet[1].y)), stands = m => m.feet.some(f => f.st === 'ST' || f.st === 'RL');
   function ending(w) { const s = w.st, m = w.m, q = s.end; if (w.loose.includes(q.wreck)) return;
     const n = ++q.t; if (n <= END.blast && n % END.every === 0) A.blastAdd(w, 'vball1', q.wreck.x, q.wreck.y);
-    if (n < END.blast) return;
+    if (n < END.blast) return; scraps(w);
     if (n === END.blast) { say(s, '床が抜けるぞ、急げ', 3, '8A90'); s.patch(ST.hole); q.ship = SHIP.make(w); q.p = END.ship.slice(); q.v = [0, 0]; q.k = A.airK(); }   // k：空の時間の速さ κ（重さのある所で決めておく）
     if (!q.out && footY(m) > END.hull) { q.out = 1; A.setGravity(0); w.aMag = END.mag; }
     if (q.out && stands(m) && q.land++ === 0) say(s, 'MISSION COMPLETE', 1e9, '8A9F');

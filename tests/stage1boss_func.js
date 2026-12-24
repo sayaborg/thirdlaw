@@ -57,10 +57,11 @@ console.log(out.join('\n'));
   const hi = go(244, 5000, 5350), lo = go(540, 5000, 5215), ok = hi > 296 && hi < 304 && lo === null;
   console.log((ok ? 'ok  ' : 'NG  ') + '最後の敵の出る時：上の道では点が画面の横 ' + (hi === null ? 'なし' : hi.toFixed(0)) + '（原作の帯の外の端 304 から）、低い道では' + (lo === null ? '出ない' : '出た')); }
 // 面の終わり（試作 431）：どこで倒しても、本体が床に落ちて穴が空き、自機がそこから宇宙へ出て艦の甲板に立ち、艦が去って成功になる。穴の縁（地図の横 5408〜5584）を通ること・宇宙で重さが 0 になることも見る
-{ const { play, frame, put: at } = require('./world.js'), I0 = { mx: 0, my: 0 }, E = S1B.END, P = S.PXM, r = [];
+{ const { play, frame, put: at } = require('./world.js'), I0 = { mx: 0, my: 0 }, E = S1B.END, P = S.PXM, r = [], scr = [], mids = [];
   for (const [x, y] of [[5380, 640], [5520, 640], [5450, 624], [5250, 288], [5330, 280], [5420, 500], [5580, 344], [5470, 165], [5446, 175], [5488, 440], [5572, 220]]) {
     const w = play('v:0', { enter: false }), s = w.st, m = w.m; w.ghost = true; at(w, S1B.X(5270), S1B.Y(244)); frame(w, I0); at(w, S1B.X(x), S1B.Y(y) + m.P.hStand + 0.2); for (let k = 0; k < 60; k++) frame(w, I0);
-    s.boss.ph = 2; s.boss.hp = -1; let f = 0, out = null, hole = -1, v = 0; for (; f < 2400 && !s.clear; f++) { frame(w, I0); if (hole < 0 && s.end && s.end.ship) hole = f; if (!out && s.end && s.end.out) { out = [s.mx(m.x), S.getG()]; v = -m.vy; } }
+    s.boss.ph = 2; s.boss.hp = -1; let f = 0, out = null, hole = -1, v = 0; for (; f < 2400 && !s.clear; f++) { frame(w, I0); if (hole > 0 && f === hole + 60 && s.camT > 616 - 224 + 80) { const L = w.loose.filter(o => o.pic === 'v1scrap'); scr.push(L.length); mids.push(L.filter(o => Math.abs(s.mx(o.x) - 5512) < 140).length / L.length); } if (hole < 0 && s.end && s.end.ship) hole = f; if (!out && s.end && s.end.out) { out = [s.mx(m.x), S.getG()]; v = -m.vy; } }
     const go = s.end.ship.box[0]; for (let k = 0; k < 120; k++) frame(w, I0);
     r.push([s.clear && !s.lost && out && out[0] > 5408 && out[0] < 5584 && out[1] === 0 && hole >= E.blast && s.end.ship.box[0] - go > 20 * P && m.feet.some(q => q.st !== 'AIR'), x + '・' + y + ' は ' + f + ' f（穴 ' + hole + ' f、抜ける速さ ' + v.toFixed(0) + ' m/s）']); }
+  { const good = scr.length && scr.every(n => n >= 20 && n <= 60) && mids.every(q => q > 0.9); console.log((good ? 'ok  ' : 'NG  ') + '穴へ吸いこまれるがれき（試作 616）：穴が画面に入っている時の、空いて 60 f 後の数 ' + scr.join('・') + '（原作 28〜31）、穴のまん中から 140 px の内 ' + mids.map(q => (q * 100).toFixed(0) + '%').join('・')); if (!good) process.exitCode = 1; }
   const ok = r.every(q => q[0]); console.log((ok ? 'ok  ' : 'NG  ') + '面の終わり：倒した所（地図 px）ごとの、成功まで：' + r.map(q => (q[0] ? '' : '×') + q[1]).join('、') + '。原作は 420 f（穴 132 f）'); process.exitCode = ok ? process.exitCode : 1; }
