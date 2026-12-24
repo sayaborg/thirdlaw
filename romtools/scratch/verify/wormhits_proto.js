@@ -1,0 +1,6 @@
+// 試作：vwormhits.py と同じ欄を、実機の道（sameplay.py の path の json）の上で出す（検証 608 章）。使い方：node wormhits_proto.js 道.json [f 数 2300]
+const A = require('../../../src/sim.js'), { play, frame, put } = require('../../../tests/world.js'), P = require(process.argv[2]).path, N = +process.argv[3] || 2300, IF = process.env.IF;
+const w = play('v:10', { enter: false }), s = w.st, m = w.m, dy = s.my(m.y) - P[0][1], ev = []; let old = null;
+for (let f = 0; f < N + 60; f++) { const q = P[Math.min(P.length - 1, Math.max(0, f - 60))]; put(w, s.X(q[0]), s.Y(q[1] + dy)); m.vx = m.vy = 0; if (!IF || !(m.inv > 0)) m.hp = m.hpMax; const h0 = m.hp; if (!IF) m.inv = 0; frame(w, {}); const d = Math.max(0, h0 - m.hp) / w.dmgJ, e = s.worm;
+  if (e && !old) ev.push([f - 60, 0, 0, null, [], [s.mx(e.x), s.my(e.y)]]); const E = ev[ev.length - 1]; if (E) { if (d > 0) { E[1]++; E[2] += d; } if (e) { E[3] = f - 60; if ((f - 60 - E[0]) % 20 === 0) E[4].push([s.mx(e.x), s.my(e.y), s.mx(m.x), s.my(m.y), w.deco.filter(q => q.worm).length].map(Math.round)); } } old = e; }
+for (const [a, n, d, z, p, o] of ev) { console.log('出た', a, '穴', o.map(Math.round).join(','), '戻った', z, '当たり', n, '傷', Math.round(d)); console.log('   ', p.map(q => `${q[0]},${q[1]}/${q[2]},${q[3]}/${q[4]}`).join(' ').slice(0, 600)); }
