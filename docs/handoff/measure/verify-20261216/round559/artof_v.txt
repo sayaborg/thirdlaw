@@ -1,0 +1,137 @@
+box/// → 四角か専用の描き方 ｜ 0,3,7,10
+e1e//v30/ → 四角か専用の描き方 ｜ 1
+e22//v34/ → 四角か専用の描き方 ｜ 1
+e28//v40/ → 体の絵 ｜ 1
+e28m/// → 四角か専用の描き方 ｜ 1
+e3e///s3e3e → s3e3e 59×49 ｜ 2
+inf/// → 四角か専用の描き方 ｜ 3
+laun/// → 四角か専用の描き方 ｜ 3
+rock/// → 四角か専用の描き方 ｜ 1
+saucer/// → saucer 31×32 ｜ 0
+sec/// → 四角か専用の描き方 ｜ 2
+suit/// → 体の絵 ｜ 0
+suit//s3walk/s3walk → s3walk 1040×28 ｜ 3
+suit//v110/v14ace → vx_v14ace 96×48 ｜ 14
+suit//v88/v6mate0 → vx_v6mate0 54×36 ｜ 6
+suit//v88/v6suit → vx_v6suit 45×53 ｜ 6
+suit/102/v102/ → 体の絵 ｜ 12,13
+suit/104/v104/ → 体の絵 ｜ 12,13
+suit/108/v108/ → 四角か専用の描き方 ｜ 12
+suit/48/v48/ → 体の絵 ｜ 7
+suit/50/v50/ → 体の絵 ｜ 7
+suit/54/v54/ → 体の絵 ｜ 7
+suit/56/v56/ → 体の絵 ｜ 7
+turret/// → 四角か専用の描き方 ｜ 0
+v10mine/96// → 四角か専用の描き方 ｜ 10
+v10run/92// → vx_v10run 125×109 ｜ 10
+v11bat/// → vx_v11bat 1×1 ｜ 11
+v11boss/// → vx_v11boss 122×52 ｜ 11
+v11gun/// → vx_v11gun 74×98 ｜ 11
+v12fly/106// → vx_v12fly 106×82 ｜ 12
+v12fly/106//v12flyE → vx_v12flyE 106×34 ｜ 12
+v12hover/100// → vx_v12hover 66×48 ｜ 12,13
+v12inf/98// → 四角か専用の描き方 ｜ 12,13
+v14bit/// → 四角か専用の描き方 ｜ 14
+v14bit/1// → 四角か専用の描き方 ｜ 14
+v16crate/118// → vx_v16crate 34×28 ｜ 16
+v16fall/122// → 四角か専用の描き方 ｜ 16
+v16k78/120// → vx_v16k78 34×20 ｜ 16
+v17part///v17arm0 → vx_v17arm0 138×58 ｜ 17
+v17part///v17arm1 → vx_v17arm1 138×58 ｜ 17
+v17part///v17arm2 → vx_v17arm2 138×58 ｜ 17
+v17part///v17arm3 → vx_v17arm3 138×58 ｜ 17
+v17part///v17arm4 → vx_v17arm4 138×58 ｜ 17
+v17part///v17arm5 → vx_v17arm5 138×58 ｜ 17
+v17part///v17arm6 → vx_v17arm6 138×58 ｜ 17
+v17part///v17arm7 → vx_v17arm7 138×58 ｜ 17
+v17part///v17body → vx_v17body 247×546 ｜ 17
+v17part///v17dome → vx_v17dome 32×32 ｜ 17
+v17part///v17gun1 → vx_v17gun1 43×70 ｜ 17
+v17part///v17gun2 → vx_v17gun2 43×70 ｜ 17
+v17part///v17gun3 → vx_v17gun3 43×70 ｜ 17
+v17part///v17gun4 → vx_v17gun4 43×70 ｜ 17
+v17part///v17gun5 → vx_v17gun5 43×70 ｜ 17
+v17part///v17gun6 → vx_v17gun6 43×70 ｜ 17
+v17part///v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part///v17head → vx_v17head 64×32 ｜ 17
+v17part///v17joint3 → vx_v17joint3 33×33 ｜ 17
+v17part///v17joint4 → vx_v17joint4 33×33 ｜ 17
+v17part///v17none → vx_v17none 1×1 ｜ 17
+v17part/1//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/10//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/11//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/12//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/13//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/14//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/15//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/16//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/17//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/18//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/19//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/2//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/20//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/21//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/22//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/23//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/24//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/25//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/26//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/27//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/28//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/29//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/3//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/30//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/31//v17gun6 → vx_v17gun6 43×70 ｜ 17
+v17part/32//v17gun6 → vx_v17gun6 43×70 ｜ 17
+v17part/32//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/33//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/34//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/35//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/36//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/37//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/38//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/39//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/4//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/40//v17gun6 → vx_v17gun6 43×70 ｜ 17
+v17part/40//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/41//v17gun6 → vx_v17gun6 43×70 ｜ 17
+v17part/42//v17gun6 → vx_v17gun6 43×70 ｜ 17
+v17part/43//v17gun6 → vx_v17gun6 43×70 ｜ 17
+v17part/44//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/45//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/46//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/47//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/48//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/5//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/6//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/7//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/8//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v17part/9//v17gun7 → vx_v17gun7 43×70 ｜ 17
+v5suit/// → 四角か専用の描き方 ｜ 5
+v5suit//v30/ → 四角か専用の描き方 ｜ 5
+v5suit/1// → 四角か専用の描き方 ｜ 5
+v5suit/1/v30/ → 体の絵 ｜ 5
+v5suit/2// → 四角か専用の描き方 ｜ 5
+v5suit/2/v30/ → 四角か専用の描き方 ｜ 5
+v7barrel/// → vx_v7barrel 1×1 ｜ 7
+v7fly/52// → 四角か専用の描き方 ｜ 7
+v7jet/// → 四角か専用の描き方 ｜ 7
+v8esc//suit/shot_v8esc0 → vx_shot_v8esc0 64×64 ｜ 8
+v8esc//suit/shot_v8esc1 → vx_shot_v8esc1 64×64 ｜ 8
+v8esc//suit/shot_v8esc2 → vx_shot_v8esc2 64×64 ｜ 8
+v8esc//suit/shot_v8esc3 → vx_shot_v8esc3 64×64 ｜ 8
+v8esc//suit/shot_v8esc4 → vx_shot_v8esc4 64×64 ｜ 8
+v8esc//suit/shot_v8esc5 → vx_shot_v8esc5 64×64 ｜ 8
+v8gun/-1// → vx_v8gun 32×31 ｜ 8
+v8gun/1// → vx_v8gun 32×31 ｜ 8
+v8hull///v8left0 → vx_v8left0 104×242 ｜ 8
+v8hull///v8right0 → vx_v8right0 104×242 ｜ 8
+v8hull///v8top0 → vx_v8top0 208×198 ｜ 8
+v8part/// → vx_v8part 1×1 ｜ 8
+v9boss/// → 四角か専用の描き方 ｜ 9
+varm///varm → vx_varm 224×160 ｜ 4
+varm///varmfly → vx_varmfly 224×160 ｜ 4
+vboss/// → vx_vboss 224×160 ｜ 4
+vengine/// → 四角か専用の描き方 ｜ 4
+walker/// → 体の絵 ｜ 0
+wall///s3wall → s3wall 32×16 ｜ 3

@@ -1,0 +1,32 @@
+l2ally/r25//l2_5_r25 → vx_l2_5_r25 46×37 ｜ 5
+l2ally/r25//l2_6_r25 → vx_l2_6_r25 46×37 ｜ 6
+l2conv///l2_car → vx_l2_car 42×20 ｜ 4
+l2conv///l2_carBig → vx_l2_carBig 289×55 ｜ 4
+l2conv///l2_carLead → vx_l2_carLead 58×29 ｜ 4
+l2conv///l2_carRear → vx_l2_carRear 42×26 ｜ 4
+l2fly/msl//l2_msl → vx_l2_msl 16×8 ｜ 3,5
+l2fly/msl//l2_msl1 → vx_l2_msl1 24×8 ｜ 6
+l2fly/r14//l2_5_r14 → vx_l2_5_r14 44×38 ｜ 5
+l2fly/r14//l2_6_r14 → vx_l2_6_r14 44×38 ｜ 6
+l2fly/r15//l2_5_r15 → vx_l2_5_r15 70×46 ｜ 5
+l2fly/r16//l2_6_r16 → vx_l2_6_r16 144×115 ｜ 6
+l2fly/r16b//l2_6_r16b → 四角か専用の描き方 ｜ 6
+l2fly/r18//l2_6_r18 → vx_l2_6_r18 54×22 ｜ 6
+l2fly/r3//l2_1_r3 → vx_l2_1_r3 138×46 ｜ 1
+l2fly/r3//l2_4_r3 → vx_l2_4_r3 138×46 ｜ 4
+l2fly/r3b//l2_r3b → vx_l2_r3b 16×8 ｜ 4
+l2fly/r5//l2_1_r5 → vx_l2_1_r5 128×42 ｜ 1
+l2mine/r26/l2hum/l2_1_r26 → vx_l2_1_r26 54×35 ｜ 1
+l2mine/r26/l2hum/l2_2_r26 → vx_l2_2_r26 54×35 ｜ 2
+l2mine/r26/l2hum/l2_4_r26 → vx_l2_4_r26 54×35 ｜ 4
+l2mine/r28//l2_1_r28 → vx_l2_1_r28 30×36 ｜ 1
+l2mine/r28//l2_2_r28 → vx_l2_2_r28 33×35 ｜ 2
+l2mine/r31//l2_6_r31 → vx_l2_6_r31 66×28 ｜ 6
+l2mine/r33//l2_5_r33 → vx_l2_5_r33 24×16 ｜ 5
+l2mine/r33//l2_6_r33 → vx_l2_6_r33 24×16 ｜ 6
+l2part/// → 四角か専用の描き方 ｜ 5,7
+l2qz///l2_7_r23 → vx_l2_7_r23 270×240 ｜ 7
+l2qzc/r23c//l2_7_r23c → 四角か専用の描き方 ｜ 7
+suit/50/l2duel1/l2_3_r14 → vx_l2_3_r14 42×76 ｜ 3
+suit/r1/l2r1/l2_1_r1 → vx_l2_1_r1 34×36 ｜ 1
+suit/r1u/l2r1/ → 四角か専用の描き方 ｜ 1
