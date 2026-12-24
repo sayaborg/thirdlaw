@@ -660,7 +660,9 @@ const ART = /*ART*/;
     const dimPut = (n, white) => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgb(' + n + ',' + n + ',' + n + ')'; for (const op of white ? ['lighter'] : ['lighten', 'difference']) { g.globalCompositeOperation = op; g.fillRect(0, 0, cv.width, cv.height); } g.restore(); };
     bgPut(); const frontPut = () => { if (!front) return; const p = () => g.drawImage(front.cv, ...front.at); if (!redOn && !light && !whiteN) p(); else g.drawImage(aside(() => { p(); bgPut(); if (light) light(); g.save(); g.globalCompositeOperation = 'destination-in'; p(); g.restore(); }), 0, 0); };   // 地形のうち物より手前の所。背景と同じ赤・白・暗さを受ける
     // 描く順（3 作品で共通。検証 411 章）：奥の景色 → 地形 → 敵・飾り・箱 → 暗さ → 自機 → 弾・爆発 → 地形の手前 → 手前に出る爆発（表 LOOK の over）→ 手前の景色
-    const drawOwn = () => { if (w.m.beam) beamPut(w.m.beam);   // 光の線は、撃つ機体の後ろ（原作の画面）
+    // 体の後ろの絵（場面 8・11 の砲身、レイノス 3 面目で打ち出される機体の炎）：絵の名前 bar、コマ barF、ずれ out（[右, 下] px か、向き a8 への伸び。÷2 px 先に置く）
+    const barPut = en => { if (!en.bar) return; const p = shotPic({ art: en.bar }), [dx, dy] = Array.isArray(en.out) ? en.out : e7d3(en.a8 || 0, en.out); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, en.barF || 0, null, [dx, -dy]); };
+    const drawOwn = () => { barPut(w.m); if (w.m.beam) beamPut(w.m.beam);   // 光の線は、撃つ機体の後ろ（原作の画面）
       lit(lookOf().me, w.hurtF, w.hurtN, ownPut); };
     const ownPut = () => {
       if (!LY) legArt(m.feet[order[0]], true, 1);
@@ -766,13 +768,14 @@ const ART = /*ART*/;
       { const dr = DRAW[en.type]; if (dr) { dr(en); return; } }
       if (en.ring) en.ring.forEach(([x, y, k], i, all) => { const q = all[i + 1]; if (q ? !turnPic('lyu_ring', k, 16, (x + q[0]) / 2, (y + q[1]) / 2) : i && !turnPic('lyu_ring', all[i - 1][2], 16, x, y, 'E')) R(ax(x) - 6, ay(y) - 6, 12, 12, '#e0a050'); });   // 一騎打ちの相手の、つながって回る節（leynos.js の ringAt）。節の絵は次の節との真ん中、先の飾りは最後の節の向き
       if (en.heading && !en.dead && turnPic(en.art, ...en.heading, en.x, en.y + (en.cy || 0))) return;
-      const at = en.art || en.type; if (en.ly && !en.dead && lyPic(at, en)) { const cy = ay(en.y + (en.cy || 0));
-        if (PARTS[at]) for (const [name, dx, dy] of PARTS[at](en)) { const p = IMG[name], o = LS.art()[name]; if (p && p.width && o) g.drawImage(p, Math.round(ax(en.x) + dx - o[0]) * Z, Math.round(cy + dy - o[1]) * Z, p.width * Z, p.height * Z); } return; } // レイノスの敵：取り出した絵があればそれを描く
+      barPut(en); const at = en.art || en.type; if (en.ly && !en.dead && lyPic(at, en)) { const cy = ay(en.y + (en.cy || 0));
+        if (PARTS[at]) for (const [name, dx, dy] of PARTS[at](en)) { const p = IMG[name], o = LS.art()[name]; if (p && p.width && o) g.drawImage(p, Math.round(ax(en.x) + dx - o[0]) * Z, Math.round(cy + dy - o[1]) * Z, p.width * Z, p.height * Z); }
+        for (const T of en.tguns || []) { const p = !T.off && T.pic && shotPic({ art: T.pic }); if (p) shotPut(p, ax(en.x) + T.g[0], ay(en.y) + T.g[1], T.d); }
+        if (en.sign) { const [n, dx, dy, mir] = en.sign, p = shotPic({ art: n }); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, 0, mir); } return; } // レイノスの敵：取り出した絵があればそれを描く
       // ヴァルケンの場面 4〜17 の敵：取り出した絵（vx_名前）があれば描く。絵はどれも左向きで、物の向き face が右（1）なら左右を返す。face を持たない物は、いつも描いたまま（検証 394.2・395）。置き場の決まりは 3 作品で 1 つ（下の foot）。無ければ下の四角
       if (en.jet && !en.dead) mjetPut(en);
       if (en.w && !en.dead && jetPic(0)) for (const q of jetsOf(en.w.m)) flame(en, jetPic(0), ...q.slice(0, 3), q[4]);
       if (LAYERS[en.vart] && !en.dead && IMG.vx_l2_r11c && IMG.vx_l2_rock5) { layers(en, LAYERS[en.vart](en)); return; }
-      if (en.bar) { const p = shotPic({ art: en.bar }), [dx, dy] = Array.isArray(en.out) ? en.out : e7d3(en.a8 || 0, en.out); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, 0, null, [dx, -dy]); }   // 体の後ろの砲身（場面 8・11 の砲）：絵の名前 bar、ずれ out（[右, 下] px か、向き a8 への伸び。÷2 px 先に置く）
       { const vi = (en.ly || en.vart) && !en.dead && lampPic('vx_' + (en.vart || en.type)); if (vi && vi.width && en.artOff) { g.drawImage(vi, (Math.round(ax(en.x)) + en.artOff[0]) * Z, (Math.round(ay(en.y)) + en.artOff[1]) * Z, vi.width * Z, vi.height * Z); return; }   /* 絵の左上を物の位置からずらして、向きを返さずに描く（場面 10 の腕） */
         if (vi && vi.width && en.artAng !== undefined) { spr(vi, en.x, en.y, -en.artAng, vi.width / 2, vi.height / 2, true); return; }   // 左向きの絵を右向きに返して、物の角 artAng（0 が右、反時計回りが＋）に回して描く（レイノス2 の艦の砲台と敵の誘導弾）
         if (vi && vi.width) { const cx = Math.round(ax(en.x)), fy = footY(en), foot = onFeet(en), top = Math.round(foot ? ay(fy) - vi.height : ay(en.y) - vi.height / 2);   /* foot：位置が足もとの物（機体と、箱が位置から上だけにある物）は絵の下の端を、ほかは絵のまん中を、物の位置に置く */ g.save(); g.translate(cx * Z, 0); if (en.tilt) { const oy = ay(en.y) * Z; g.translate(0, oy); g.rotate(en.face * en.tilt * Math.PI / 512); g.translate(0, -oy); } if (en.face > 0) g.scale(-1, 1);   /* tilt：体の傾き（1024 で 1 周、前下がりが＋） */

@@ -136,6 +136,7 @@ need vscenes; echo "== ヴァルケン 場面 7（地上の基地）の飛ぶ機
 need vscenes; echo "== ヴァルケン 場面 10 を抜ける所（終わりの物体）"; node valken_exits.js
 need vscenes; echo "== 面の終わり方（検証 327・329・330。試作 362）"; node scene_ends.js
 need leynosdata; echo "== レイノスの面の始め：1 面目に降るミサイルと、いる味方（試作 640）"; node ly_open.js
+need leynosdata; echo "== レイノスの艦：向きで替わる砲、扉の段、シャトルから出る機体（試作 641）"; node ly_ship.js
 need vscenes; echo "== ヴァルケン 場面 10 の触れる物：走ってくる腕・長い敵（検証 342.2）"; node valken_sc10.js
 need vscenes; echo "== ヴァルケンの、倒した時・画面の位置で出る会話と、画面の左の限り（検証 451）"; node valken_events.js
 need vscenes; echo "== ヴァルケン 場面 14 の部品の砲・画面の送り（検証 134・148）"; node valken_sc14.js
