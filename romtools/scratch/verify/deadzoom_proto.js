@@ -1,0 +1,2 @@
+// 検証 553：試作で自機がやられたあとの画面の倍率（s.z）と目標（s.zt）
+const W = require('../../../tests/world.js'); for (const id of ['l2:1', 'l2:3', 'l2:6']) { const w = W.play(id), s = w.st; for (let f = 0; f < 200; f++) W.frame(w, {}); w.m.hp = 0; const o = []; for (let f = 0; f < 100; f++) { if ([0, 1, 10, 40, 99].includes(f)) o.push('f' + f + ' ' + s.z + '→' + s.zt); W.frame(w, {}); } console.log(id, o.join(' / '), 'over', w.over); }
