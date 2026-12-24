@@ -74,7 +74,7 @@ art = {k: enc(box(*v)) for k, v in SPEC.items()}
 # 数値（大きさ・基準点）だけを決め、形は単純な図形で新しく描く。
 META = {
   'shotEn': [6, 6, 3, 3, 1], 'shotShell': [16, 16, 8, 8, 1],
-  's1boss': [96, 116, 48, 64, 2], 's1bossGun': [16, 32, 8, 16, 1],
+  's1boss': [96, 116, 48, 64, 2], 'vx_shot_v1gun': [32, 32, 16, 16, 1], 'vx_shot_v1wire': [16, 16, 8, 8, 1],
   's2gunShot': [48, 16, 24, 8, 1],
   's2e28m': [32, 14, 16, 7, 1], 's2pod': [32, 14, 16, 7, 1],
   's3e3e': [59, 49, 27, 24, 1], 's3rail': [32, 32, 8, 8, 2], 'v00brk': [16, 16, 0, 0, 10], 'v02brk': [16, 16, 0, 0, 80], 'v04brk': [16, 16, 0, 0, 48], 'v07brk': [16, 16, 0, 0, 7], 'v11brk': [16, 16, 0, 0, 2], 's3door': [32, 106, 16, 48, 1], 's3mis': [8, 8, 4, 4, 1],
@@ -84,7 +84,7 @@ META = {
   's3rocket': [351, 56, 175, 28, 1],
 }
 YEL, GRY, CYA = (240, 220, 120), (160, 166, 176), (120, 220, 220)
-COL = {'fx': YEL, 'shot': YEL, 's1boss': RED, 's1bossGun': ORG, 's3wall': GRY, 's3wallTip': GRY, 's3plat': GRY, 's3door': GRY, 's3hatch': GRY, 's3rail': GRY, 'v00brk': GRY, 'v02brk': GRY, 'v04brk': GRY, 'v07brk': GRY, 'v11brk': GRY, 's3laser': CYA, 's3laserW': (255, 255, 255), 's3rocket': GRY, 's3carrier': (190, 170, 130)}
+COL = {'fx': YEL, 'shot': YEL, 's1boss': RED, 'vx_shot_v1gun': ORG, 'vx_shot_v1wire': GRY, 's3wall': GRY, 's3wallTip': GRY, 's3plat': GRY, 's3door': GRY, 's3hatch': GRY, 's3rail': GRY, 'v00brk': GRY, 'v02brk': GRY, 'v04brk': GRY, 'v07brk': GRY, 'v11brk': GRY, 's3laser': CYA, 's3laserW': (255, 255, 255), 's3rocket': GRY, 's3carrier': (190, 170, 130)}
 import math
 def strip(k, cw, ch, ax, ay, n):
     c = next((v for p, v in COL.items() if k.startswith(p)), ORG)

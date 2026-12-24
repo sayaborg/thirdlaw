@@ -663,6 +663,8 @@ const ART = /*ART*/;
     bgPut(); const frontPut = () => { if (!front) return; const p = () => g.drawImage(front.cv, ...front.at); if (!redOn && !light && !whiteN) p(); else g.drawImage(aside(() => { p(); bgPut(); if (light) light(); g.save(); g.globalCompositeOperation = 'destination-in'; p(); g.restore(); }), 0, 0); };   // 地形のうち物より手前の所。背景と同じ赤・白・暗さを受ける
     // 描く順（3 作品で共通。検証 411 章）：奥の景色 → 地形 → 敵・飾り・箱 → 暗さ → 自機 → 弾・爆発 → 地形の手前 → 手前に出る爆発（表 LOOK の over）→ 手前の景色
     // 体の後ろの絵（場面 8・11 の砲身、レイノス 3 面目で打ち出される機体の炎）：絵の名前 bar、コマ barF、ずれ out（[右, 下] px か、向き a8 への伸び。÷2 px 先に置く）
+    // 物を吊るワイヤー（ステージ1 の最後の敵。$82:9C43・9CC5）：絵 wire を、物の点から 16 px ごとに画面の上の外まで積む。欄 wires の行は [右, 上（物の点から px）, 1 枚ごとに右へずれる px]
+    const wiresPut = en => { if (!en.wires) return; const p = shotPic({ art: en.wire }); if (p) for (const [x, up, lean] of en.wires) for (let k = 0, X = ax(en.x) + x, Y = ay(en.y) - up; Y >= -16; k++, Y -= 16) shotPut(p, X + lean * k, Y, 0); };
     const barPut = en => { if (!en.bar) return; const p = shotPic({ art: en.bar }), [dx, dy] = Array.isArray(en.out) ? en.out : e7d3(en.a8 || 0, en.out); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, en.barF || 0, null, [dx, -dy]); };
     const drawOwn = () => { barPut(w.m); if (w.m.beam) beamPut(w.m.beam);   // 光の線は、撃つ機体の後ろ（原作の画面）
       lit(lookOf().me, w.hurtF, w.hurtN, ownPut); };
@@ -765,12 +767,12 @@ const ART = /*ART*/;
     const enPut = en => {
       if (en.self) { g.save(); g.translate(Math.round(ax(en.x) - ax(m.x)) * Z, Math.round(ay(en.y) - ay(m.y)) * Z); ownPut(); g.restore(); return; }   // ばらばらになる自機（sim.js の ruin）
       if (en.hp <= 0) return;
-      if (en.hide) return;   // 地図の絵に描かれている物（場面 4 のエンジン）
+      wiresPut(en); if (en.hide) return; barPut(en);   // hide：体の絵を出さない物（地図の絵に描かれている場面 4 のエンジン、壊れて上がる砲台）
       if (en.pic) { wordPut(en); if (en.top) wordPut({ ...en, ...en.top }); return; }   // top：上に重ねる 2 枚目（レイノスの浮く砲台の砲塔）
       { const dr = DRAW[en.type]; if (dr) { dr(en); return; } }
       if (en.ring) en.ring.forEach(([x, y, k], i, all) => { const q = all[i + 1]; if (q ? !turnPic('lyu_ring', k, 16, (x + q[0]) / 2, (y + q[1]) / 2) : i && !turnPic('lyu_ring', all[i - 1][2], 16, x, y, 'E')) R(ax(x) - 6, ay(y) - 6, 12, 12, '#e0a050'); });   // 一騎打ちの相手の、つながって回る節（leynos.js の ringAt）。節の絵は次の節との真ん中、先の飾りは最後の節の向き
       if (en.heading && !en.dead && turnPic(en.art, ...en.heading, en.x, en.y + (en.cy || 0))) return;
-      barPut(en); const at = en.art || en.type; if (en.ly && !en.dead && lyPic(at, en)) { const cy = ay(en.y + (en.cy || 0));
+      const at = en.art || en.type; if (en.ly && !en.dead && lyPic(at, en)) { const cy = ay(en.y + (en.cy || 0));
         if (PARTS[at]) for (const [name, dx, dy] of PARTS[at](en)) { const p = IMG[name], o = LS.art()[name]; if (p && p.width && o) g.drawImage(p, Math.round(ax(en.x) + dx - o[0]) * Z, Math.round(cy + dy - o[1]) * Z, p.width * Z, p.height * Z); }
         for (const T of en.tguns || []) { const p = !T.off && T.pic && shotPic({ art: T.pic }); if (p) shotPut(p, ax(en.x) + T.g[0], ay(en.y) + T.g[1], T.d); }
         if (en.sign) { const [n, dx, dy, mir] = en.sign, p = shotPic({ art: n }); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, 0, mir); } return; } // レイノスの敵：取り出した絵があればそれを描く
