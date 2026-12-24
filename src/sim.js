@@ -732,12 +732,12 @@ function seekOf(w, s) { if (!s.own) return w.m; if (s.seek && s.tgt && s.tgt.hp 
   const J = s.seek ? s.seek.jit * L2_PX : 0, j = () => J ? (rnd(w) * 2 - 1) * J : 0; let best = null, bd = Infinity;
   for (const en of w.enemies) { if (!ok(en)) continue; const d = Math.hypot(en.x - s.x + j(), en.y - s.y + j()); if (d < bd) { bd = d; best = en; } }
   return (s.tgt = best); }
-function flyShot(w, s, dt) {
-  if (s.pm & 4) { const c = clockOf(w), t = (s.pm & 2) && c !== s.tc && c % 2 === 0 ? seekOf(w, s) : null; s.tc = c; if (t) s.h = a256(dir32(t.x - s.x, t.y - s.y));
-    const j = s.acc * 3600 * PXM * dt; s.vx += Math.cos(s.h) * j; s.vy += Math.sin(s.h) * j; return; }
-  const a = (s.age || 0) + 1e-6, b = s.base || [0, 0]; let vx = s.vx - b[0], vy = s.vy - b[1], v = Math.hypot(vx, vy), h = v > 0 ? Math.atan2(vy, vx) : s.h || 0;
-  if ((s.pm & 1) && a >= (s.accAt || 0)) { v += s.acc * 3600 * L2_PX * dt; if (s.vmax) v = Math.min(v, s.vmax); }   // レイノス2 の誘導弾
-  if ((s.pm & 2) && a >= (s.homeAt || 0)) { const c = clockOf(w); if (s.turnP && c !== s.tc) { s.tc = c; s.on = rnd(w) < s.turnP; }
+function flyShot(w, s, dt) { const a = (s.age || 0) + 1e-6, go = a >= (s.accAt || 0), seek = (s.pm & 2) && a >= (s.homeAt || 0);
+  if (s.pm & 4) { const c = clockOf(w), t = seek && c !== s.tc && c % 2 === 0 ? seekOf(w, s) : null; s.tc = c; if (t) s.h = a256(dir32(t.x - s.x, t.y - s.y));
+    const j = go ? s.acc * 3600 * PXM * dt : 0; s.vx += Math.cos(s.h) * j; s.vy += Math.sin(s.h) * j; return; }
+  const b = s.base || [0, 0]; let vx = s.vx - b[0], vy = s.vy - b[1], v = Math.hypot(vx, vy), h = v > 0 ? Math.atan2(vy, vx) : s.h || 0;
+  if ((s.pm & 1) && go) { v += s.acc * 3600 * L2_PX * dt; if (s.vmax) v = Math.min(v, s.vmax); }   // レイノス2 の誘導弾
+  if (seek) { const c = clockOf(w); if (s.turnP && c !== s.tc) { s.tc = c; s.on = rnd(w) < s.turnP; }
     const t = !s.turnP || s.on ? seekOf(w, s) : null; if (t) { const d = Math.atan2(t.y - s.y, t.x - s.x) - h, tr = s.turn * 60 * dt; h += clamp(Math.atan2(Math.sin(d), Math.cos(d)), -tr, tr); } }   // レイノスの MISSILE・M.POD、レイノス2 の誘導弾
   s.h = h; s.vx = b[0] + Math.cos(h) * v; s.vy = b[1] + Math.sin(h) * v; }
 // ── 傷の続く爆発（自機の弾）。3 作で 1 つ ──
@@ -826,7 +826,7 @@ const VWPN = { se: ['40', '', '1b', '13', '19'], up: '01' /* レベルが上が�
   ric: [0, 2, 3], mgBl: ['vhit', 'vglint'],
   laDmg: [42, 52, 62], laE: 40, laUse: 4, laBack: [35, 25, 15], laPer: 256, laW: [[2, 3, 4, 4, 2], [2, 4, 6, 8, 10, 10, 9, 8, 7], [4, 7, 10, 12, 14, 15, 15, 16, 16, 16, 16, 15, 14, 13, 13, 12, 12, 11]], laMin: 4,
   lit: ['vmuz', , , , 'vmuz'], shell: [2, , , 1],
-  msCd: [31, 25, 19], msN: 40, dry: '24', msLife: 10, msBox: [-96, 352, -64, 320], msDmg: 140, msV: 3, msAcc: 0.111, kg: 40,
+  msCd: [31, 25, 19], msN: 40, dry: '24', msLife: 10, msBox: [-96, 352, -64, 320], msDmg: 140, msV: 3, msAcc: 0x2000 / 65536, msWait: 6, kg: 40,
   puSwing: 22, puCap: [20, 34, 40], puTab: [10, 12, 14, 16, 18, 20, 30, 40, 50, 60, 80, 100, 120, 140, 160, 180, 200, 240, 280, 320, 400], puV: 10, puAt: 10, puLife: [3, 5, 6], puBox: 16, puTail: [, , 'vpun'],
   npCd: 17, npE: 40, npUse: 7, npBack: 8, npDmg: 600, npV: 8, npSp: [0, -0.78, 0.78] };
 //  mgN：弾倉 1 つで出る弾。原作の数え $005C は 40 から 2 ずつ減り、0 になる 20 回目は弾を出さずに込め直しへ移るので 19 発（$84:8726。検証 419.1。プ＋実）
@@ -1314,7 +1314,7 @@ const KITS = {
       const [, , bx, by] = m.beam.p; if (tick && a.laN % 8 === 0 && solidAt(bx, by)) blastAdd(w, 'vglint', bx, by); }   // 地形に当たった先で 8 f おき（$82:973A）
     if (k === 2 && inp.fire && a.cd < HALF_F) {   // ミサイル：1 回に 1 発。反動はない（自分で飛ぶ）。残りが無ければ、押している間、撃てない音を頼み続ける
       if (a.ms <= 0) { if (tick) seOut(m, VWPN.dry); if (!a.told) { a.told = 1; note(w, 'dry'); } }   /* told：武器を持ちかえるまで、文は 1 回（$1990） */
-      else if (shotRoom(w, true)) { a.cd = VWPN.msCd[L] * F; a.ms--; const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = pxf(VWPN.msV, PXM); w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.msLife, box: VWPN.msBox, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.msDmg, pm: L ? 6 : 4, h: m.aim, acc: VWPN.msAcc, seek: SEEK.v, k: a.msK++, kg: VWPN.kg, bl: L === 2 ? 'ms' : undefined }); m.ev.push('mg'); shot(0); seOut(m, VWPN.se[k]); } }
+      else if (shotRoom(w, true)) { a.cd = VWPN.msCd[L] * F; a.ms--; const ca = Math.cos(m.aim), sa = Math.sin(m.aim), v = pxf(VWPN.msV, PXM); w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.msLife, box: VWPN.msBox, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.msDmg, pm: L ? 6 : 4, h: m.aim, acc: VWPN.msAcc, accAt: VWPN.msWait, homeAt: VWPN.msWait, seek: SEEK.v, k: a.msK++, kg: VWPN.kg, bl: L === 2 ? 'ms' : undefined }); m.ev.push('mg'); shot(0); seOut(m, VWPN.se[k]); } }
     if (k === 3 && press && a.cd < HALF_F) {   // パンチ：押すたびに 1 回。【案：腕は動かさず、短い当たりで表す】
       a.cd = VWPN.puSwing * F; const at = VWPN.puAt * PXM, g = gunDir(m, VWPN.flat[k]), ca = Math.cos(g), sa = Math.sin(g), v = pxf(VWPN.puV, PXM);
       w.shots.push({ x: fr.sho[0] + ca * at, y: fr.sho[1] + sa * at, vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.puLife[L] * F, big: 0, own: 1, art: 0, wd: VWPN.puTab[a.pu >> 1], thick: VWPN.puBox * PXM, punch: 1, bl: 'v36', tail: VWPN.puTail[L] }); a.pu = 0; shot(0); seOut(m, VWPN.se[k]); }
