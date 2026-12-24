@@ -17,4 +17,4 @@ for f in range(F):
         if not t: t = T[a] = {'born': f, 'h': h}
         t.update(x=s32(m, a + 12), y=s32(m, a + 8), vx=s32(m, a + 0x1E), vy=s32(m, a + 0x22), hp=int(m[a + 0x14]) if m[a + 0x14] is not None else 0, now=h)
 r = lambda l: (lambda u: ','.join('%g' % x for x in u) if len(u) < 5 else '%g〜%g' % (u[0], u[-1]))(sorted(set(round(v, 1) for v in l)))
-for h, l in sorted(R.items()): print(S, '%X' % h, '消えた', len(l), '倒れた', K[h], '横', r([q[0] for q in l]), '縦', r([q[1] for q in l]), '速さ', r([q[2] for q in l]), r([q[3] for q in l]), 'f', r([q[4] for q in l]), '終わりの処理', ','.join(sorted({'%X' % q[5] for q in l}))[:40])
+for h, l in sorted(R.items()): print(S, '%X' % h, '消えた', len(l), '倒れた', K[h], '横', r([q[0] for q in l]), '縦', r([q[1] for q in l]), '速さ', r([q[2] for q in l]), r([q[3] for q in l]), 'f', r([q[4] for q in l]), '中央', sorted(q[4] for q in l)[len(l) // 2] if l else '-', '終わりの処理', ','.join(sorted({'%X' % q[5] for q in l}))[:40])
