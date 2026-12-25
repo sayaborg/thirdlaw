@@ -1,4 +1,30 @@
-// 試作：敵の跳ぶ力を強くし、溜めを浅くして同じ高さに合わせた時の、離れるまでの f（検証 654 章）。使い方：node foejumpfit_proto.js（リポジトリの頭で）
-const S=require('../../../src/sim.js'),F=require('../../../tools/fit_jump.js');
-function delay(k,f,d){S.setWorld(S.G0);S.setSolids([[-1e4,1e4,0,-50]]);const w=S.newWorld(Object.assign({},S.PSETS[k],{fJump:f,fLeg2:Math.max(S.PSETS[k].fLeg2,f),jPrep:d})),m=w.m;m.hp=m.hpMax=1e9;m.y+=.5;let up=0;for(let i=0;i<720;i++)S.step(w,{aimX:m.x+30,aimY:m.y},1/240);for(let i=1;i<600&&!up;i++){S.step(w,{jump:i<2,jumpPressed:i===1,aimX:m.x+30,aimY:m.y},1/240);if(m.ev.includes('liftoff'))up=i}return up/4}
-for(const k of ['v110','v104','v50','v18','suit','walker','lymech','lyally','lysuit','lylob'].filter(k=>F.FOE[k])){const goal=F.FOE[k],o=[];for(const f of [S.PSETS[k].fJump,11.3,16,20]){let b=0,g=1e9;for(let d=.03;d<=S.PSETS[k].jDeep;d+=.02){const h=F.height(k,false,f,d);if(Math.abs(h-goal)<g){g=Math.abs(h-goal);b=d}}o.push(`力${f} 深さ${b.toFixed(2)} 誤差${g.toFixed(1)} ${delay(k,f,b).toFixed(0)}f`)}console.log(k,'目標',goal.toFixed(1),'|',o.join(' | '))}
+// 固定の高さで跳ぶ機体を平地で比較する。node romtools/scratch/verify/foejumpfit_proto.js [機体名 …]
+const { PSETS } = require('../../../src/sim.js');
+const { FOE, measure } = require('../../../tools/fit_jump.js');
+
+function fit(name, force) {
+  const goal = FOE[name];
+  let lo = 0, hi = PSETS[name].jDeep, best;
+  while (hi - lo > 0.001) {
+    const tap = Math.round((lo + hi) * 500) / 1000;
+    if (tap <= lo || tap >= hi) break;
+    const settings = { force, tap, deep: tap };
+    const short = measure(name, settings);
+    const gap = Math.abs(short.height - goal);
+    if (!best || gap < best.gap) best = { settings, short, gap };
+    if (short.height < goal) lo = tap;
+    else hi = tap;
+  }
+  return best;
+}
+
+const names = process.argv.slice(2);
+const show = r => r.delay == null ? '離陸せず' : `${r.delay.toFixed(2)} f / ${r.height.toFixed(2)} m`;
+for (const name of names.length ? names : ['v110', 'v104', 'lymech', 'lyally', 'v50', 'lyhop']) {
+  const p = PSETS[name];
+  if (!FOE[name] || p.jPrep !== p.jDeep) throw Error('固定跳躍の機体を指定してください ' + name);
+  const { settings, short } = fit(name, PSETS.suit.fJump);
+  const long = measure(name, { ...settings, hold: true });
+  console.log(name, '目標', FOE[name].toFixed(2), 'm　現状', show(measure(name)),
+    '力', settings.force, '深さ', settings.tap, 'm　短押し', show(short), '長押し', show(long));
+}
