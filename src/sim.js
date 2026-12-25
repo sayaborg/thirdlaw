@@ -1732,7 +1732,10 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       // 面に沿う力 q（1 kg あたり）で出る横の加速 ＝ cosβ（q − g sinβ）。狙う加速は、駆動・制動・惰行の強さ lim と、滑り出す手前の、弱い方まで
       const q1 = Math.min(lim, P.mu[0] * gM * cB); a = clamp(a, cB * (-q1 - gM * sB), cB * (q1 - gM * sB));
       // 実際に出る力の限り wheel：進む向きへは駆動まで、逆の向きへは車輪を止められるので摩擦まで（着地の勢いを受ける時も。止まっている時は両方）
-      const push = P.M * (coast ? roll : drive); wheel = Math.abs(m.vx) < 0.5 ? null : m.vx > 0 ? [-Infinity, push] : [-push, Infinity];
+      // 両輪で止まる時は姿勢を戻すために前へ駆動しない。片足で段を越える間は支えを優先。
+      const braking = !inp.mx && sup.length === 2;
+      const push = P.M * (braking ? 0 : coast ? roll : drive);
+      wheel = Math.abs(m.vx) < 0.5 ? null : m.vx > 0 ? [-Infinity, push] : [-push, Infinity];
       fx -= P.M * P.drag * m.vx * Math.abs(m.vx); m.vcmd = m.vx;
     } else {
       // 脚の送り速度 vcmd は入力へ向かう。機体の速さから vWin より離さない

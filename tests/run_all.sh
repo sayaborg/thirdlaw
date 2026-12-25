@@ -20,6 +20,7 @@ echo "== 注の中に入った文"; node comment_code.js
 echo "== ジャンプ"; node jumph.js
 echo "== 着地"; node jumpland.js
 echo "== 着地で止まる"; node landstop.js | head -4
+echo "== ダッシュからの制動"; node roll_brake.js
 echo "== ステージ1"; node stage_test3.js | tail -2
 echo "== 敵"; node enemy_test.js | tail -1
 echo "== 転倒（乱数入力）"

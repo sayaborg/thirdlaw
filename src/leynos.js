@@ -150,10 +150,14 @@ const LS = (function () {
     follow(e, [vx, q.vy]);
     q.vy = vy;
   }
+  // 物理の各刻みで離陸を拾う。段差で両足が浮いただけでは跳躍を数えない。
+  function hopPilot(w, e, body) {
+    if (e.ph && body.vy > 0 && body.ev.includes('liftoff')) e.n--;
+    return e.pad;
+  }
   //  砲（表 $31E4）：自機をねらう、速さ 4、256 フレームに 8 回（0,16,32,48,128,144,160,176）
-  const hopper = (w, s) => { if (!K.foeRoom(w)) return null; const e = { type: 'lyhop', move: hopMove, art: 'lyu_hop', ls: 1, ly: 1, ext: true, under: HOP.under, ...K.lotAt(s, 'hop'), ...hpL(w, 'hop'), ...bx(8), vx: -1.5, vy: 0.03, vx0: -1.5 * VPF, vy0: 0.03 * VPF, pad: { mx: 0, my: 0, jump: false }, t: 0, ph: 0, col: '#c07a30', phys: 1, cen: 1, pset: 'lyhop', pilot: (w2, q) => q.pad }; w.enemies.push(e); return e; };   /* 試作 181：自機と同じ物理（脚と噴射）で動く（計画 C） */
-  //  床では跳ぶ（跳ぶの指図は pj）。跳ぶ高さは原作の 2.0 から（LY_JUMP）。
-  //   宙では向きを変える横の力が無いので、勢いが向きと逆の間は、脚で止めてから跳ぶ【案】
+  const hopper = (w, s) => { if (!K.foeRoom(w)) return null; const e = { type: 'lyhop', move: hopMove, art: 'lyu_hop', ls: 1, ly: 1, ext: true, under: HOP.under, ...K.lotAt(s, 'hop'), ...hpL(w, 'hop'), ...bx(8), vx: -1.5, vy: 0.03, vx0: -1.5 * VPF, vy0: 0.03 * VPF, pad: { mx: 0, my: 0, jump: false }, t: 0, ph: 0, col: '#c07a30', phys: 1, cen: 1, pset: 'lyhop', pilot: hopPilot }; w.enemies.push(e); return e; };   /* 試作 181：自機と同じ物理（脚と噴射）で動く（計画 C） */
+  // 傾斜で逆向きに滑っていても、接地したら次の跳躍を始める。
   function hopStep(w, s, e) {
     const m = w.m, body = e.w && e.w.m, gnd = !!body && A.planted(body);
     // 着地先が決まったら、脚で止まれる位置を見て進路を決める。
@@ -166,9 +170,9 @@ const LS = (function () {
       look(e, dir);
       // 接地した位置と速さで、次の操縦時に向きを選び直す。
       if (gnd) e.pd = 0;
-      if (gnd || e.fh >= HOP.hold) Object.assign(e, { ph: 1, n: HOP.n, plan: null, gnd }); }
-    else { const vx = e.w ? e.w.m.vx / VPF : 0; if (e.gnd && !gnd) e.n--; e.gnd = gnd;   // 跳ねる段：脚で跳ぶ。数えるのは足が離れた時
-      e.pad = { mx: dir * vx >= HOP.vmax ? 0 : dir, my: 0, jump: gnd && dir * vx >= 0 };
+      if (gnd || e.fh >= HOP.hold) Object.assign(e, { ph: 1, n: HOP.n, plan: null }); }
+    else { const vx = e.w ? e.w.m.vx / VPF : 0;
+      e.pad = { mx: dir * vx >= HOP.vmax ? 0 : dir, my: 0, jump: gnd };
       if (!e.n) Object.assign(e, { ph: 0, fh: 0, vx, vy: e.w.m.vy / VPF }); }
     if (onScreen(s, e, 0)) K.gun(w, s, e.x, e.y, K.GT.hop, m.x, m.y, 0, edmg(s)); }
   // 計画を追う（段階 4）：原作の決まり（RULES の行。次のフレームの速さ px／f を返す）で動く計画 e.plan（位置 m・速さ px／f。決まりの数えもここに持つ）を 1 フレーム進め、
