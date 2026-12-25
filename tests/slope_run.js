@@ -8,4 +8,33 @@ for (const [set, dash, k, h, most] of [['valken', 0, 1, 4.5, 0], ['valken', 1, 1
     for (let t = 0; t < 8 * 240 && !m.fallen; t++) S.step(w, { mx: 1, dash: !!dash, aimX: m.x + 50, aimY: m.y }, 1 / 240);
     if (m.fallen) bad++; else far += m.x; }
   const ok = bad <= most; if (!ok) ng++; console.log(ok ? 'ok ' : 'NG ', set, dash ? 'ダッシュ' : '歩き', '傾き', k, '倒れた', bad, '/ 10（', most, 'まで） 着いた所の平均', (far / Math.max(1, 10 - bad)).toFixed(0), 'm'); }
+
+// 建物の番人。平地から15度の上りに入る。地図全体を上下に動かしても、足場に対する動きは同じ。
+function climb(dir, floor, jump) {
+  S.setWorld(S.G0);
+  S.setEnemies([]);
+  const top = floor + 197 * Math.tan(Math.PI / 12);
+  const slope = dir > 0 ? [3, 200, top, floor - 100, 0, floor, top] : [-200, -3, top, floor - 100, 0, top, floor];
+  S.setSolids([[dir > 0 ? -200 : -3, dir > 0 ? 3 : 200, floor, floor - 100], slope]);
+  const w = S.newWorld(S.PSETS.lymech), m = w.m;
+  m.y += floor;
+  for (const foot of m.feet) foot.y += floor;
+  let flew = false;
+  for (let i = 0; i < 4 * 200; i++) {
+    const press = jump && i === 4 * 120;
+    S.step(w, { mx: dir, dash: true, jump: press, jumpPressed: press, aimX: m.x + 30 * dir, aimY: m.y }, 1 / 240);
+    if (m.fallen || m.getup) throw Error('上り坂で転倒 ' + (i + 1) / 4 + ' f');
+    if (m.ev.includes('liftoff')) flew = true;
+  }
+  if (flew !== jump || !(dir * m.x > 20)) throw Error('上り坂で前進・跳躍できません');
+  return [m.x, m.y - floor, m.vx, m.vy, m.th];
+}
+for (const dir of [-1, 1]) for (const jump of [false, true]) {
+  const reference = climb(dir, 0, jump);
+  for (const y of [-50, 500]) {
+    const moved = climb(dir, y, jump);
+    if (!moved.every((v, i) => Math.abs(v - reference[i]) < 1e-5)) throw Error('地図の高さで走り方が変わりました');
+  }
+}
+console.log('ok  建物の番人が左右の上り坂で転ばず、地図の高さによらず走って跳べる');
 process.exit(ng ? 1 : 0);
