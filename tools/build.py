@@ -62,6 +62,7 @@ def mirror(sub, src):   # dist/sub の中身を src（ファイル名 → 元の
     for f, p in src.items(): shutil.copyfile(p, os.path.join(d, f))
     print(len(src), '個を dist/' + sub + '/ に写した')
 if use_local:   # 仮の絵の版は音も動画も持たない
+    shutil.copyfile(os.path.join(root, "pages", "index.html"), os.path.join(root, "dist", "index.html"))
     mirror('sound', {b + '.mp3': bsrc[b] for b in bgm})
     mirror('movie', {f + '.mp4': os.path.join(mdir, f + '.mp4') for f in films})
 print('wrote', dst, len(out), 'bytes')

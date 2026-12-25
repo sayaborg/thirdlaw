@@ -17,3 +17,9 @@ GitHub Pages の `/?dev=1` で開発版を開き、実ブラウザで挙動を�
 ## 旧方針からの変更
 
 持ち主限定の配布、公開前の素材削除、履歴の書き換え、新しいリポジトリへの移行は不要。開発版の切り替えには URL のクエリを使う。
+
+## GitHub Pages への反映
+
+公開元は「Deploy from a branch」の `gh-pages`、フォルダは `/ (root)`。通常の URL では準備中の案内を表示する。`?dev=1` を付けると同じディレクトリの開発版を読み込む。
+
+`stage2-zero-g` で `python3 tools/build.py` を実行すると、`dist/` に入口の `index.html`、`thirdlaw_dev.html`、`sound/`、`movie/` がそろう。この4点を配信用ブランチのルートに同期し、古い音声・動画を残さず、`.nojekyll` は維持する。配信用ブランチに push した後、Pages のデプロイ結果を確認する。作業ブランチの更新だけでは配信内容は変わらない。
