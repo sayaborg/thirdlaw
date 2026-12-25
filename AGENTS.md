@@ -28,7 +28,8 @@ python3 romtools/scratch/verify/l2repairbody.py --steps
 python3 romtools/scratch/verify/l2repairbody.py --allocation --steps 120
 python3 romtools/scratch/verify/l2weaponpower.py
 python3 romtools/scratch/verify/l2allocation.py > /tmp/thirdlaw-power.txt
-node tests/l2_power.js /tmp/thirdlaw-power.txt
+python3 romtools/scratch/verify/l2prepkeys.py --all > /tmp/thirdlaw-gear.txt
+node tests/l2_power.js /tmp/thirdlaw-power.txt /tmp/thirdlaw-gear.txt
 python3 romtools/scratch/verify/l2vshieldtiming.py --launch
 python3 romtools/scratch/verify/l2mobile.py --bodies > /tmp/thirdlaw-mobile.txt
 python3 romtools/scratch/verify/l2mobile.py --expanded > /tmp/thirdlaw-expanded.txt

@@ -44,7 +44,7 @@
   #menu h1 { font-size:20px; margin-bottom:2px; }
   #mTally { white-space:pre-line; line-height:1.7; margin-bottom:12px; font-variant-numeric:tabular-nums; }
   #mNote { color:var(--dim); min-height:1.7em; margin-bottom:12px; }
-  #mBrief { white-space:pre-line; line-height:1.8; margin:12px 0 14px; }
+  #mBrief { white-space:pre-line; line-height:1.8; margin-block:12px 14px; }
   #mList { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
   #mList h2, #mGear h2 { font-size:14px; border-bottom:1px solid var(--line); padding-bottom:4px; }
   .mi { display:flex; gap:8px; width:100%; text-align:left; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:8px 10px; margin:6px 0 0; font:inherit; line-height:1.5; cursor:pointer; }
@@ -54,10 +54,13 @@
   .mi i { flex:none; width:2em; text-align:center; font-style:normal; color:var(--acc); }
   #mGear { margin-top:20px; }
   .gr { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:8px; color:var(--dim); }
+  #mOriginal { padding:8px 0; color:var(--ink); cursor:pointer; }
+  #mOriginal input { accent-color:var(--acc); vertical-align:middle; margin:0 6px 0 0; width:18px; height:18px; }
   #mSlots { flex:1 1 100%; }
   #mSlots .gr { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items:start; }
   #mSlots label { display:grid; grid-template-columns:4.6em minmax(0, 1fr); gap:2px 8px; align-items:center; }
   #mSlots select { width:100%; }
+  #mSlots select:disabled { appearance:none; opacity:1; background:transparent; color:var(--ink); }
   #mSlots small { grid-column:2; margin:0; }
   #mSlots .gr > span { grid-column:1 / -1; }
   .gr select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:8px; font:inherit; max-width:100%; }
@@ -95,7 +98,9 @@
     <div id="mList"></div>
     <div id="mBrief"></div>
     <div id="mGear"><h2>機体と装備</h2>
-      <div class="gr"><label>機体 <select id="selMech"><option value="auto">作品の主人公機</option></select></label><span id="mSlots"></span></div><div class="gr" id="mGrade"></div></div>
+      <div class="gr"><label>機体 <select id="selMech"><option value="auto">作品の主人公機</option></select></label>
+        <label id="mOriginal" hidden><input type="checkbox" id="useOriginal">原作の初期装備で試す</label>
+        <span id="mSlots"></span></div><div class="gr" id="mGrade"></div></div>
     <div id="mGo"><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
   <div id="hud">
@@ -223,8 +228,10 @@ const ART = /*ART*/;
     while (pick.gear.l2.length < GAMES.l2.gear.init.length) pick.gear.l2.push('');
   }
   for (const k in pick.gear) if (!GM.gearOk(k, pick.gear[k])) delete pick.gear[k];   // 表に無い武器を覚えていたら始めの組へ
+  // 原作の装備を試す間も、自分で選んだ装備は書き換えない。
+  const activeGear = () => pick.original ? { ...pick.gear, l2: l2Original(MECHS[pick.mech]?.body) } : pick.gear;
   let mechNow = 'v';
-  function applyMech() { mechNow = GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: pick.gear }); }   // 機体を入れる（決まりは src/game.js）
+  function applyMech() { mechNow = GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: activeGear() }); }   // 機体を入れる（決まりは src/game.js）
   $('selEnArms').addEventListener('change', () => reset());
   function reset(again) { const ly = STAGES[stage].ly; ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); rest = null; setP($('bPause'), false); $('wrap').className = ''; parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; msgPut('', null); }
   w = makeWorld();
@@ -267,11 +274,13 @@ const ART = /*ART*/;
       se.addEventListener('change', () => { pick.gear[gm] = GM.gearPut(gm, pick.gear, i, GM.gearList(G, i).find(o => String(o[0]) === se.value)[0], pick.mech); save('pick', pick); menuDraw(); }); }); if (G && G.tell) box.tell = mk('span', box); }   // ほかの枠にある武器を選んだら、枠を入れかえる
   function menuDraw() { for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
     $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
+    $('mOriginal').hidden = now !== 'l2';
+    $('useOriginal').checked = !!pick.original;
     for (const gm in gearBox) {
       const box = gearBox[gm], gear = GAMES[gm].gear, mech = MECHS[pick.mech];
       box.style.display = gm === now ? '' : 'none';
       if (!gear || gm !== now) continue;
-      const g = GM.gearOf(gm, pick.gear, pick.mech), fit = gear.fit?.(g, mech);
+      const g = GM.gearOf(gm, activeGear(), pick.mech), fit = gear.fit?.(g, mech);
       const on = gear.room ? gear.room(g, mech, fit) : () => true;
       g.forEach((v, i) => {
         const se = box.sel[i], part = gear.parts?.[i];
@@ -279,9 +288,10 @@ const ART = /*ART*/;
           se.textContent = '';
           for (const [value, textContent] of part.forMech(mech, fit)) mk('option', se, { value, textContent });
         }
+        se.disabled = gm === 'l2' && !!pick.original;
         se.value = String(v);
         if (se.selectedIndex < 0) se.selectedIndex = 0;
-        box.lab[i].style.display = on(i) ? '' : 'none';
+        box.lab[i].style.display = on(i) && !(se.disabled && v === '') ? '' : 'none';
         box.say[i].textContent = part?.hint ? part.hint(fit) : gear.spec(v);
       });
       if (box.tell) box.tell.textContent = gear.tell(g, mech, fit);
@@ -289,6 +299,7 @@ const ART = /*ART*/;
     for (const gm in gradeBox) { gradeBox[gm].style.display = gm === menuSel.game ? '' : 'none'; gradeBox[gm].sel.value = String((pick.grade || {})[gm] || 0); }
     $('mBrief').textContent = TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）
     $('mNote').textContent = missionMsg || 'ミッションを選んで出撃してください'; $('mTally').textContent = tallyMsg; }
+  $('useOriginal').addEventListener('change', e => { pick.original = e.target.checked; save('pick', pick); menuDraw(); });
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });
   let menuOn = true; $('menu').addEventListener('pointerdown', () => { doneOf = ''; if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); });
   function openMenu(q) { if (q) menuSel = q; menuOn = true; noKeys(); $('menu').style.display = ''; menuDraw(); }

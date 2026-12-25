@@ -120,3 +120,38 @@ if (process.argv[2]) {
   assert.equal(seen.size, 32);
   console.log('ok 原作 8 機の出撃時の配分を 32 通り照合');
 }
+
+// 原作の機体選択直後の構成も、通常の装備と同じ経路で出撃できる。
+const { play, frame } = require('./world.js');
+for (let n = 0; n < 8; n++) {
+  const g = S.l2Original(n);
+  assert.ok(GM.gearOk('l2', g));
+  const w = play('l2:1', { enter: false, mech: n === 1 ? 'l2' : 'l2b' + n, gear: { l2: g } });
+  const a = w.m.wv, p = a.fit.power;
+  assert.deepEqual(a.slots, g.slice(...S.L2AT.arms).filter(Boolean));
+  assert.deepEqual([p.mob.value, p.wp.value, p.repair.value], g.slice(mob));
+  assert.equal(p.shortage, [0, 0, 0, 0, 0, 8, 0, 14][n]);
+  for (let f = 0; f < 12; f++) frame(w, { fire: true, cannon: true, aimX: w.m.x + 20, aimY: w.m.y });
+  assert.ok(Number.isFinite(w.m.x + w.m.y));
+}
+console.log('ok 原作の初期装備で 8 機出撃');
+
+if (process.argv[3]) {
+  // l2prepkeys.py --all の番号を名前に直す。重複する PUNCH は機体ごとに区別する。
+  const weapons = { ...require('../assets/original/romdata/leynos2/weapon_names.json'),
+    3: 'PUNCH_1', 70: 'PUNCH_2', 72: 'PUNCH_4' };
+  const devices = { 1: 'POWER GX +5', 8: 'MOBILE EX +2', 38: 'G-UNIT', 39: 'α-SYSTEM' };
+  const rows = require('node:fs').readFileSync(process.argv[3], 'utf8').trim().split(/\r?\n/);
+  assert.equal(rows.length, 8);
+  rows.forEach((row, n) => {
+    const values = row.split(/\s+/).map(Number), arms = values.slice(1, 8);
+    assert.equal(values[0], n);
+    const f = S.l2Fit(n, S.l2Original(n));
+    assert.deepEqual(f.arms, arms.filter(id => id > 1 && id !== 5).map(id => weapons[id]));
+    assert.equal(f.sh, arms.includes(5) ? 'SHIELD' : '');
+    assert.deepEqual([...f.own, ...f.add], values.slice(8, 12).filter(Boolean).map(id => devices[id]));
+    assert.equal(f.nm, Object.keys(S.L2PLATES)[values[12] - 1]);
+    assert.deepEqual([f.lv, f.power.mob.value, f.power.wp.value, f.power.repair.value], values.slice(13));
+  });
+  console.log('ok 原作 8 機の武器・盾・装置・装甲・配分と照合');
+}

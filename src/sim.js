@@ -1427,6 +1427,22 @@ const L2AT = { arms: [0, 7], plate: 7, lv: 8, devs: [9, 13], sh: 13, mob: 14, wp
 const padTo = (a, n) => [...a, ...Array(n).fill('')].slice(0, n), ownOf = n => L2BODY[n][10] || {};
 // 機体 n の始めの組：機体の武器（後ろ）の前を、任務 1 の始めの 3 つの頭から、盾と合わせて持てる数まで埋める【案】（原作の機体 2〜7 は、機体の武器のほかが空き）。機体の武器だけで一杯なら（GARWIN）、盾は無い
 function l2Start(n = 1) { const h = ownOf(n), own = h.arms || [], free = Math.max(0, L2BODY[n][9] - 1 - own.length); return [...padTo([...L2ARMS0.slice(0, free), ...own], L2AT.arms[1]), ...PLATE0, ...padTo(h.devs || [], L2DEVK.bay), own.length < L2BODY[n][9] ? 'SHIELD' : '', '', '', '']; }
+// 任務 1 の準備画面で機体を選んだ直後。武器、装甲、段、装置、盾、MOBILE、WEAPON、REPAIR。
+// 空き枠は末尾に寄せる。SHIELD は専用欄、V-SHIELD は武器欄。固定装置は l2Set が加える。
+const L2ORIGINAL = [
+  [['SG-V20', 'MSL.45-A', 'MG-120', 'MG-100', 'ASR-15'], 'LTM ASSAULT ARMOR', 12, ['POWER GX +5', 'MOBILE EX +2'], 'SHIELD', 20, 15, 16],
+  [['SG-V20', 'MSL.45-A', 'MG-120', 'PUNCH', 'ASR-15'], 'LTM ASSAULT ARMOR', 20, ['POWER GX +5', 'MOBILE EX +2'], 'SHIELD', 22, 21, 22],
+  [['PUNCH_4'], 'XRM ASSAULT ARMOR', 6, [], '', 10, 6, 14],
+  [['S-COBRA'], 'BRONTIC 3758', 5, ['G-UNIT'], '', 10, 12, 20],
+  [['PUNCH_1', 'V-SHIELD'], 'FORCE-1', 2, [], '', 5, 10, 1],
+  [['PUNCH_2', 'PR-FS1', 'SCREEN_2'], 'SOLID-L', 2, [], '', 12, 4, 8],
+  [['MSL.100-S', 'GG-8015'], 'SOLID-L', 11, [], '', 12, 8, 3],
+  [['G-CANNON', 'G-SHOT', 'G-SONIC', 'G-VIPER'], 'HYPER BRONTIC 9000', 9, [], '', 20, 12, 15],
+];
+function l2Original(n = 1) {
+  const [arms, plate, lv, devs, ...rest] = L2ORIGINAL[n];
+  return [...padTo(arms, L2AT.arms[1]), plate, lv, ...padTo(devs, L2DEVK.bay), ...rest];
+}
 // 機体 n に組 g を付けた物：付かない装甲なら、付く物の始めの 1 つ。段は機体の範囲に収める。持てる数 room をこえた枠の武器（盾も 1 つに数える。装置 EXTRA WEAPON BAY は 1 つずつ足す）と装置は付かない
 //  外せない装置 own（機体の行の fix）は、装置の枠 K.bay の 1 つを使う。kg：付けた物の重さの合計（原作の単位 1 を 1 kg とする【案】）
 function l2Set(n, g) { const Q = L2BODY[n], K = L2DEVK, own = ownOf(n).fix || [], add = g.slice(...L2AT.devs).slice(0, K.bay - own.length).filter(Boolean), D = [...own, ...add].map(q => L2DEVS[q]), sum = k => D.reduce((a, q) => a + (q[k] || 0), 0);
@@ -2514,7 +2530,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
-  shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, bodyAt, wayTo,
+  shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Original, l2Fit, tuneTo, bodyAt, wayTo,
   chaseWay, haltX, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,

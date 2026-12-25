@@ -279,10 +279,35 @@ def check_missions(browser, touch):
     }''')
     if actual != [20, 21, 17, 2]:
         raise RuntimeError(f'装置を外した後の配分が原作と違います {actual}')
+
+    # 原作の初期装備を試しても、手動で選んだ武器と配分が残る。
+    action('#bMenu', 'm')
+    original = game.locator('#useOriginal')
+    def toggle_gear():
+        if touch:
+            original.tap()
+        else:
+            original.press('Space')
+
+    toggle_gear()
+    mech.select_option('l2b4')
+    expect(slots.locator('select').first).to_be_disabled()
+    expect(slots.locator('select').nth(1)).to_have_value('V-SHIELD')
+    if not touch:
+        game.locator('#start').focus()
+    action('#start', 'Enter')
+    expect(game.locator('#menu')).to_be_hidden()
+    frame.wait_for_function("() => TL_TEST.w()?.m.wv?.slots?.[1] === 'V-SHIELD'")
+    action('#bMenu', 'm')
+    mech.select_option('l2')
+    toggle_gear()
+    expect(mobile).to_be_enabled()
+    expect(mobile).to_have_value('22')
+    expect(slots.locator('select').first).to_have_value('G-SONIC')
     if errors:
         raise RuntimeError(errors)
     page.close()
-    print('タッチ' if touch else 'キーボード', len(order), 'ミッションの出撃・一時停止・再開、装備の保存・必要点・出撃時の配分を確認')
+    print('タッチ' if touch else 'キーボード', len(order), 'ミッションの出撃・一時停止・再開、装備の保存・必要点・出撃時の配分・初期装備の切り替えを確認')
 
 
 def check(browser):
