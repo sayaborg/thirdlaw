@@ -12,6 +12,7 @@ parser.add_argument('--hop', action='store_true', help='第6面の敵が甲板�
 parser.add_argument('--guard', action='store_true', help='第6面の建物の番人が最初に跳ぶ高さと距離を測る')
 parser.add_argument('--coast', action='store_true', help='任務7で過熱後の無風時の減速を測る')
 parser.add_argument('--climb', action='store_true', help='任務7で気流に逆らって上昇し、マウスで照準を戻す')
+parser.add_argument('--missions', action='store_true', help='全ミッションの出撃・一時停止・再開と機体設定の保存を確認する')
 args = parser.parse_args()
 base = args.url.removesuffix('?dev=1').rstrip('/') + '/'
 build = Path(__file__).with_name('build.py').read_text(encoding='utf-8')
@@ -171,6 +172,60 @@ def check_climb(page):
     print('任務7の気流で上昇し、加速中に照準を手動に切り替え', r['frames'], 'f', round(r['height'], 1), 'px')
 
 
+def check_missions(browser, touch):
+    size = {'width': 390, 'height': 844} if touch else {'width': 1440, 'height': 900}
+    page = browser.new_page(viewport=size, has_touch=touch, is_mobile=touch)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(base + '?dev=1')
+    game = page.frame_locator('iframe')
+    expect(game.locator('main > h1')).to_contain_text('試作 ' + version, timeout=45000)
+    frame = page.locator('iframe').element_handle().content_frame()
+    missions = game.locator('.mi').filter(has_not_text='始まりの動画')
+    order = frame.evaluate('() => GM.MISSIONS.map(q => [q.name, q.st[0]])')
+    expect(missions).to_have_count(22)
+    if len(order) != missions.count():
+        raise RuntimeError('ミッションの表とボタンの数が違います')
+
+    def action(button, key):
+        if touch:
+            game.locator(button).tap()
+        else:
+            page.keyboard.press(key)
+
+    for i, (name, stage) in enumerate(order):
+        button = missions.nth(i)
+        expect(button).to_contain_text(name)
+        if touch:
+            button.tap()
+        else:
+            button.press('Space')
+        expect(button).to_have_attribute('aria-pressed', 'true')
+        action('#start', 'Enter')
+        expect(game.locator('#menu')).to_be_hidden()
+        frame.wait_for_function('(s) => TL_TEST.stage() === s && TL_TEST.w().t > .2', arg=stage)
+        action('#bPause', 'p')
+        expect(game.locator('#bPause')).to_have_attribute('aria-pressed', 'true')
+        t = frame.evaluate('() => TL_TEST.w().t')
+        after = frame.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(TL_TEST.w().t))))')
+        if after != t:
+            raise RuntimeError(f'{name} の一時停止中に時間が進みました')
+        action('#bPause', 'p')
+        frame.wait_for_function('(t) => TL_TEST.w().t > t + .1', arg=t)
+        action('#bMenu', 'm')
+        expect(game.locator('#menu')).to_be_visible()
+
+    # 専用のブラウザ環境で設定を変更し、再読み込みして表示を確認する。
+    mech = game.locator('#selMech')
+    mech.select_option('l2b0')
+    page.reload()
+    expect(mech).to_have_value('l2b0', timeout=45000)
+    if errors:
+        raise RuntimeError(errors)
+    page.close()
+    print('タッチ' if touch else 'キーボード', len(order), 'ミッションの出撃・一時停止・再開と機体設定の保存を確認')
+
+
 def check(browser):
     page = browser.new_page(viewport={'width': 1440, 'height': 900}, has_touch=True)
     errors, sounds = [], []
@@ -257,4 +312,7 @@ def check(browser):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
     check(browser)
+    if args.missions:
+        for touch in (False, True):
+            check_missions(browser, touch)
     browser.close()
