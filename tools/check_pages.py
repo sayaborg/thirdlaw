@@ -1,15 +1,53 @@
 """GitHub Pages またはローカルサーバーで配信中の開発版を Chromium で確認する。"""
+import argparse
 import re
 import shutil
-import sys
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-base = sys.argv[1] if len(sys.argv) > 1 else 'https://sayaborg.github.io/thirdlaw/'
-base = base.removesuffix('?dev=1').rstrip('/') + '/'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('url', nargs='?', default='https://sayaborg.github.io/thirdlaw/')
+parser.add_argument('--hop', action='store_true', help='第6面の敵が甲板で跳び、画面外へ出るまで測る')
+args = parser.parse_args()
+base = args.url.removesuffix('?dev=1').rstrip('/') + '/'
 build = Path(__file__).with_name('build.py').read_text(encoding='utf-8')
 version = re.search(r'^VER = (\d+)$', build, re.M)[1]
+
+
+def check_hop(page):
+    frame = page.locator('iframe').element_handle().content_frame()
+    frame.evaluate("""() => {
+        TL_TEST.go('l:6a');
+        TL_TEST.god(true);
+        const w = TL_TEST.w(), s = w.st;
+        s.seed = w.carry.seed = 7919;
+        if (s.luck) s.luck.seed = 7919;
+        let enemy, born;
+        const trace = window.hopTrace = {};
+        function watch() {
+            if (!enemy) {
+                enemy = w.enemies.find(e => e.type === 'lyhop');
+                born = s.f;
+            }
+            if (enemy) {
+                const age = s.f - born;
+                if (!w.enemies.includes(enemy)) {
+                    trace.exit = age;
+                    return;
+                }
+                if (enemy.ph && enemy.n === 4) trace.land ??= age;
+                if (enemy.ph && enemy.n === 3) trace.jump ??= age;
+            }
+            requestAnimationFrame(watch);
+        }
+        watch();
+    }""")
+    frame.wait_for_function('() => hopTrace.exit != null', timeout=300000)
+    trace = frame.evaluate('() => hopTrace')
+    if not 0 < trace.get('land', 0) < trace.get('jump', 0) < trace['exit']:
+        raise RuntimeError(f'第6面で着地・跳躍・退場を確認できませんでした {trace}')
+    print('第6面の敵（種7919）出現からのフレーム数', trace)
 
 
 def check(browser):
@@ -80,6 +118,10 @@ def check(browser):
     cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
     expect(mode).not_to_have_text('BOOST')
     print('キーボード・タッチ加速と冷却を確認。音声の読み込み', len(sounds), '件')
+    if args.hop:
+        page.keyboard.press('m')
+        start('崖・丘・建物')
+        check_hop(page)
     if errors or not sounds:
         raise RuntimeError(errors or '音声を読み込めませんでした')
 

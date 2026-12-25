@@ -48,12 +48,11 @@ const LS = (function () {
   const BOX = { 0: [-4, 8, -4, 8], 1: [-11, 22, -15, 30], 2: [-8, 16, -8, 16], 3: [-64, 127, -16, 34], 4: [-17, 34, -17, 34], 5: [-25, 50, -10, 20], 6: [-12, 24, -12, 24], 7: [-64, 127, -24, 48], 8: [-16, 32, -8, 16], 9: [-64, 127, -24, 48], 10: [-10, 20, -10, 20], 11: [127, -10, 127, -10],
     12: [-48, 127, -24, 38], 13: [-24, 64, -24, 16], 14: [-15, 30, -8, 22], 17: [-8, 16, -12, 24], 18: [-16, 32, -32, 32], 20: [-4, 30, -32, 64], 22: [-16, 32, -4, 8], 23: [-208, 272, -16, 88], 27: [-58, 120, -18, 44], 28: [-66, 120, -14, 28], 29: [-16, 32, -10, 20], 31: [-8, 16, -8, 16], 32: [-20, 40, -20, 40], 24: [-528, 304, -8, 96], 19: [-32, 64, -8, 16], 21: [-32, 64, -32, 48], 30: [-2, 16, -24, 48] };   // 19：光の柵、21：5 面目で待つ味方（触れる判定）、30：障壁（解析 35・検証 597）
   const bx = i => ({ hb: A.pxBoxes(BOX[i], PX) });
+  // 自機の原作基準点。接地中は膝を曲げても足元からの高さを変えない。
+  const playerY = m => A.origY(m, A.planted(m) ? Math.max(A.footAt(m), A.groundAt(m.x, m.y)) : undefined);
   // $4DDA は自機の原作基準点と箱の四辺を比較する。境界を含む。
   const inBox = (m, x, y, i) => {
-    const [x0, y0, x1, y1] = bx(i).hb[0];
-    // 接地中は足元を基準にする。膝を曲げても、原作の足元と判定点の間隔は変わらない。
-    const sole = A.planted(m) ? Math.max(A.footAt(m), A.groundAt(m.x, m.y)) : undefined;
-    const my = A.origY(m, sole);
+    const [x0, y0, x1, y1] = bx(i).hb[0], my = playerY(m);
     return m.x >= x + x0 && m.x <= x + x1 && my >= y + y0 && my <= y + y1;
   };
   const SC = {};
@@ -126,23 +125,45 @@ const LS = (function () {
   const firstEnemy = (w, s) => { const ok = q => q.hp > 0 && q.ly && !q.ally && !q.hard && !A.isThru(q), b = s.boss; return w.enemies.find(q => q !== b && ok(q) && onScreen(s, q, 32)) || (b && ok(b) ? b : undefined); };
   const foeAt = (w, s) => { const q = firstEnemy(w, s); return q && [q.x, q.y + (q.cy || 0)]; };
   // 跳ねて飛ぶ敵（原作 $A99A → $3060／$3148。5・6 面目）：画面の横 320・縦 128 に、速さ（−1.5, −0.03）で出る。耐久力 3
-  //  浮く段（HOP.up など。$3060。検証 453.2。プ＋実）：見る点が地形なら上へ、無ければ重力の半分で沈む（hover）ので、地面の 61〜68 px 上に浮く。自機より low px をこえて下にいる間は、さらに上へ lift ずつ。左右へ acc（最高 vmax）。hold f たつか、足が床に着くと跳ねる段へ
-  //  跳ねる段（$3148）：床を n 回蹴ると（上向き 2.0）、浮く段へ戻る
-  const HOP = { under: 63, up: 0.125, top: 0.5, low: 48, lift: 0xC00 / 65536, acc: 0x500 / 65536, vmax: 1.5, hold: 600, n: 4 };
+  // $3060 は浮遊。着地か時間切れで $3148 に移り、床を4回蹴ると浮遊に戻る。
+  const HOP = { under: 63, up: 0.125, top: 0.5, above: 48, lift: 0xC00 / 65536, acc: 0x500 / 65536, vmax: A.LY_WALK.lyhop, hold: 600, n: 4 };
+  function hopFloat(e, body, dir, player) {
+    const q = planOf(e), vx = A.clamp(q.vx + HOP.acc * dir, -HOP.vmax, HOP.vmax);
+    const x = q.x + vx * PX, y = q.y + q.vy * PX;
+    // 計画の足が床に届いたら、その床へ降りる。跳躍を始めるのは機体が実際に接地してから。
+    if (body && q.deck == null) {
+      const deck = A.groundAt(x, q.y, body.ign);
+      if (q.y - (body.P.hStand - body.P.hip[1]) <= deck) q.deck = deck;
+    }
+    if (q.deck != null) {
+      q.y = q.deck;
+      follow(e, [vx, 0]);
+      return;
+    }
+    // $30AA の上昇補正は自機の48 px上まで。重力を足してから、床がなければ切り捨てた半分を引く。
+    // 縦の速さは空中の時間に合わせ、胴の前端でも段差を見る。
+    const k = A.airK(), g = A.origG(), lift = q.y <= playerY(player) + HOP.above * PX ? HOP.lift : 0;
+    const floor = K.under(HOP, x, y) || K.under(HOP, x + dir * e.hb[0][2], y);
+    const v = q.vy + lift * k * k, half = Math.floor(g * 32768) / 65536;
+    const vy = floor ? Math.min(HOP.top * k, v + (HOP.up - g) * k * k) : v - (g - half) * k * k;
+    // 原作は今の速度で位置を更新し、補正した速度を次のフレームに使う。
+    follow(e, [vx, q.vy]);
+    q.vy = vy;
+  }
   //  砲（表 $31E4）：自機をねらう、速さ 4、256 フレームに 8 回（0,16,32,48,128,144,160,176）
   const hopper = (w, s) => { if (!K.foeRoom(w)) return null; const e = { type: 'lyhop', move: hopMove, art: 'lyu_hop', ls: 1, ly: 1, ext: true, under: HOP.under, ...K.lotAt(s, 'hop'), ...hpL(w, 'hop'), ...bx(8), vx: -1.5, vy: 0.03, vx0: -1.5 * VPF, vy0: 0.03 * VPF, pad: { mx: 0, my: 0, jump: false }, t: 0, ph: 0, col: '#c07a30', phys: 1, cen: 1, pset: 'lyhop', pilot: (w2, q) => q.pad }; w.enemies.push(e); return e; };   /* 試作 181：自機と同じ物理（脚と噴射）で動く（計画 C） */
   //  床では跳ぶ（跳ぶの指図は pj）。跳ぶ高さは原作の 2.0 から（LY_JUMP）。
   //   宙では向きを変える横の力が無いので、勢いが向きと逆の間は、脚で止めてから跳ぶ【案】
   function hopStep(w, s, e) {
     const m = w.m, body = e.w && e.w.m, gnd = !!body && A.planted(body);
-    // 目標が真下の床より低いときは、着地後の制動距離で向きを選ぶ。接地の判定は足で行う。
-    const landing = body && e.plan && e.plan.y <= A.groundAt(body.x, body.y, body.ign);
-    K.roam(e, m.x - (body ? A.haltX(body, landing) : e.x));
+    // 着地先が決まったら、脚で止まれる位置を見て進路を決める。
+    K.roam(e, m.x - (body ? A.haltX(body, e.plan?.deck != null) : e.x));
     const dir = e.pd;
     e.face = dir;
     e.fh = (e.fh || 0) + 1;
-    if (e.ph === 0) { const q = planOf(e);   // 浮く段：決まりは計画にかけ、機体は噴射で追う（follow）
-      follow(e, [A.clamp(q.vx + HOP.acc * dir, -HOP.vmax, HOP.vmax), K.hover(HOP, q) + (m.y - q.y > HOP.low * PX ? HOP.lift : 0)]); look(e, dir);
+    if (e.ph === 0) {
+      hopFloat(e, body, dir, m);
+      look(e, dir);
       // 接地した位置と速さで、次の操縦時に向きを選び直す。
       if (gnd) e.pd = 0;
       if (gnd || e.fh >= HOP.hold) Object.assign(e, { ph: 1, n: HOP.n, plan: null, gnd }); }
