@@ -1622,6 +1622,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const K0 = kitOf(m), level = !!K0.flat && !!K0.flat(m.wv);   // 水平にだけ撃つ武器も、照準を前に置く。向きは照準の側（固定している間だけ左右の入力）
   // 熱を持つ機体は無重力で方向＋ジャンプを押すと加速する。肩の噴射口は上腕と一緒に向きを変える。
   const zgHeat = gM === 0 && P.fuelHot > 0;
+  let coastX = 0, coastY = 0;
   const directed = !!(inp.mx || inp.my);
   const boost = zgHeat && !off && !m.hot && !!inp.jump && directed;
   if (boost && inp.my > 0 && inp.aimX == null && !m.aimLock && !level && !inp.fire && !inp.cannon) {
@@ -1800,8 +1801,11 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const alpha = Math.atan2(rl[1], rl[0] * f), d0 = alpha + Math.PI / 2, R = Math.hypot(rl[0], rl[1]);
     if (off) { /* 噴射もバーニアも出ない */ }
     else if (zgHeat && m.hot) {
-      // 過熱中は操縦できず、慣性と外力だけで動く。
+      // 過熱中は噴射できない。基準に対して縦横に毎フレーム 4/256 px/f ずつ減速する（l2coast.py）。
       m.thr = []; m.zg = null;
+      const a = 4 / 256 * L2_PX * 3600;
+      coastX = clamp(((w.refVx || 0) - m.vx) / dt, -a, a);
+      coastY = clamp(((w.refVy || 0) - m.vy) / dt, -a, a);
       fuelStep(m, P, dt, 0, P.fuelHot);
     }
     else if (up) {
@@ -1930,12 +1934,14 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       // 足が地面に当たったとき（倒れているときなど）。すり抜け足場には乗らない。股関節が足より下にあるとき（足場の縁から落ちたあとなど）も支えない：足だけ引っかかってぶら下がるのを防ぐ
       if ((gM > 0 || magOn) && hipP[1] > f.py + 0.3 * f.L) { const r0 = groundRect(f.px, f.py + P.gProbe, m.ign), g0 = r0 ? topOf(r0, f.px) : -1e9, rv = rectV(r0); if (g0 > -1e8 && f.py < g0 && !thinAt(f.px, g0)) { gy = Math.max(0, mf * (2000 * (g0 - f.py) - 90 * offTop(r0, f.pvx, f.pvy))); gx = tilt > 0.9 ? -clamp((f.pvx - rv[0]) * mf * 20, -0.8 * gy, 0.8 * gy) : 0; } }   // 速さは床の箱に対して（動く地形）
       if (magN) { const g1 = gnd(f.px, f.py + 0.3), dd = f.py - g1; if (g1 > -1e8 && dd < P.dMag) gy -= 0.5 * P.M * w.aMag * clamp(1 - dd / P.dMag, 0, 1); } // 磁石が足を床へ引く（反作用は床）
-      f.pvx += (Fx + gx) / mf * dt; f.pvy += (Fy + gy - mf * gM) / mf * dt; f.px += f.pvx * dt; f.py += f.pvy * dt;
+      f.pvx += ((Fx + gx) / mf + coastX) * dt; f.pvy += ((Fy + gy - mf * gM) / mf + coastY) * dt; f.px += f.pvx * dt; f.py += f.pvy * dt;
       fx -= Fx; fy -= Fy; tq += -((hipP[0] - m.x) * Fy - (hipP[1] - m.y) * Fx) - th_;  // 胴体への反作用：股関節の位置に逆向きの力、股関節の力は逆向きの回す力
       f.phi = clamp(a, -2.6, 2.6); f.om = wl;
     });
     fy += nAir * mf * gM; }                                                  // 空中の足のぶんの重さは、足の側で引いている
   const Mb = P.M - nAir * P.mFoot;
+  // 胴と足先に同じ減速をかけ、姿勢を変えない。気流は別に作用する。
+  fx += Mb * coastX; fy += Mb * coastY;
   // 気流（面の係が w.air ＝ { vx, vy：空気の速さ m/s, k：引く強さ 1/s。無ければ機体は流されない } を置く。煙と爆発は、いつも空気の速さで流れる：trail・blastAdd。検証 595）：空気との速さの差に比例して、胴体を空気の速さへ引く（線形の抗力。力 ＝ 質量 × k × 差）。無敵は押されない（pushMe と同じ）。レイノス2 任務 7 の下向きの気流（l2scene.js の L2PULL）
   if (w.air && w.air.k && !w.ghost) { fx += Mb * w.air.k * (w.air.vx - m.vx); fy += Mb * w.air.k * (w.air.vy - m.vy); }
   // ── 積分 ──

@@ -9,6 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('url', nargs='?', default='https://sayaborg.github.io/thirdlaw/')
 parser.add_argument('--hop', action='store_true', help='第6面の敵が甲板で跳び、画面外へ出るまで測る')
+parser.add_argument('--coast', action='store_true', help='任務7で過熱後の無風時の減速を測る')
 args = parser.parse_args()
 base = args.url.removesuffix('?dev=1').rstrip('/') + '/'
 build = Path(__file__).with_name('build.py').read_text(encoding='utf-8')
@@ -48,6 +49,43 @@ def check_hop(page):
     if not 0 < trace.get('land', 0) < trace.get('jump', 0) < trace['exit']:
         raise RuntimeError(f'第6面で着地・跳躍・退場を確認できませんでした {trace}')
     print('第6面の敵（種7919）出現からのフレーム数', trace)
+
+
+def check_coast(page):
+    frame = page.locator('iframe').element_handle().content_frame()
+    frame.evaluate("""() => {
+        TL_TEST.go('l2:7');
+        TL_TEST.god(true);  // 気流と被弾の影響を除く。
+        const w = TL_TEST.w(), m = w.m, trace = window.coast = {};
+        // 姿勢の変化で胴と足に速度差が出るため、全体の重心で比較する。
+        const speed = () => m.vx + m.feet.reduce((dv, f) =>
+            dv + (f.mass ? (f.pvx - m.vx) * m.P.mFoot / m.P.M : 0), 0);
+        function watch() {
+            if (m.zgBoost) trace.boost = true;
+            if (m.hot) {
+                trace.start ??= { f: w.st.f, vx: speed() };
+                const frames = w.st.f - trace.start.f;
+                if (frames >= 20) {
+                    trace.thrust = m.thr.length;
+                    trace.rate = (trace.start.vx - speed()) / (frames * 60 * 0.16);
+                    return;
+                }
+            }
+            requestAnimationFrame(watch);
+        }
+        watch();
+    }""")
+    page.keyboard.down('d')
+    page.keyboard.down('Space')
+    try:
+        frame.wait_for_function('() => coast.rate != null', timeout=90000)
+        result = frame.evaluate('() => coast')
+    finally:
+        page.keyboard.up('Space')
+        page.keyboard.up('d')
+    if not result.get('boost') or result['thrust'] or abs(result['rate'] - 4 / 256) > .001:
+        raise RuntimeError(f'任務7の過熱後の動きが想定と異なります {result}')
+    print('任務7で加速・過熱・噴射停止を確認。重心の減速', round(result['rate'], 5), 'px/f²')
 
 
 def check(browser):
@@ -122,6 +160,8 @@ def check(browser):
         page.keyboard.press('m')
         start('崖・丘・建物')
         check_hop(page)
+    if args.coast:
+        check_coast(page)
     if errors or not sounds:
         raise RuntimeError(errors or '音声を読み込めませんでした')
 
