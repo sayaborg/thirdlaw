@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 677）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 678）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -85,7 +85,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 677 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 678 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -140,7 +140,7 @@
         <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>歩く（空中ブースト中は機体を傾ける）</dd>
         <dt><kbd>S</kbd>＋<kbd>Space</kbd></dt><dd>すり抜け足場から下へ降りる</dd>
         <dt><kbd>Shift</kbd></dt><dd>ローラーダッシュ</dd>
-        <dt><kbd>Space</kbd></dt><dd>押すとジャンプ、空中で押し続けるとブースト。レイノス2 の無重力では方向キーと同時に押して加速。過熱中は冷えるまで噴射できません</dd>
+        <dt><kbd>Space</kbd></dt><dd>押すとジャンプ、空中で押し続けるとブースト。レイノス2 の無重力では方向キーと同時に押して加速。上昇加速で肩を上げます。マウス操作・射撃・<kbd>F</kbd> での照準固定を優先します。過熱中は冷えるまで噴射できません</dd>
         <dt><kbd>S</kbd></dt><dd>しゃがむ（高く跳べる）</dd>
         <dt>マウス</dt><dd>照準。左ボタンで選んだ武器、右ボタンか <kbd>E</kbd> で主砲。レイノス2 で誘導弾や S-COBRA を持つ時は、右ボタンと <kbd>E</kbd> がその武器になる（撃ちながらでも、盾を構えていても撃てる。2 つ目からは <kbd>2</kbd> <kbd>3</kbd>。主砲は <kbd>Q</kbd> で選ぶ）</dd>
         <dt><kbd>K</kbd> <kbd>L</kbd></dt><dd>試験用。自機と、動いている敵メカをすべて、前へ（K）・後ろへ（L）倒す</dd>
@@ -1805,10 +1805,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   let coastX = 0, coastY = 0;
   const directed = !!(inp.mx || inp.my);
   const boost = zgHeat && !off && !m.hot && !!inp.jump && directed;
-  if (boost && inp.my > 0 && inp.aimX == null && !m.aimLock && !level && !inp.fire && !inp.cannon) {
+  if (!off && (m.aimLock || level && inp.aimX != null)) {
+    const f = m.aimLock ? Math.sign(inp.mx) || m.facing : inp.aimX < m.x ? -1 : 1;
+    inp = { ...inp, aimX: m.x + f * 30, aimY: m.y + 1 };
+  } else if (boost && inp.my > 0 && !level && (inp.aimX == null || inp.idleAim) && !inp.fire && !inp.cannon && !inp.subs?.length) {
     inp = { ...inp, aimX: m.x + m.facing * P.uArm, aimY: m.y + 30 };
   }
-  if ((m.aimLock || level) && inp.aimX != null) { const f = m.aimLock ? (inp.mx ? Math.sign(inp.mx) : m.facing) : inp.aimX < m.x ? -1 : 1; inp = Object.assign({}, inp, { aimX: m.x + f * 30, aimY: m.y + 1 }); }
   const tilt = Math.abs(wrap(m.th));
   if (off || lies(m)) { m.jump = false; for (const f of m.feet) f.st = 'AIR'; } // 股関節の可動範囲を超えた → 脚は支えられない
   // ── 向きと照準 ──
@@ -8760,7 +8762,7 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
   let w = null;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false };
   let showJ = false; const bones = [];
-  let mouse = null, mdown = false, showF = false, slow = false;
+  let mouse = null, idleMouse = null, mdown = false, showF = false, slow = false;
   let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;   // shake：画面のゆれ。原作でゆれるのはヴァルケンの場面の出来事だけ（縦 ±1 px。検証 398.4。sim.js の quake）で、撃つ・着地・爆発のゆれはこの試作の演出【案】
   const parts = [];
   let rest = null, hush = 1;   // rest：止まっている間だけある { t 止まってからの f, chart }。hush：今の曲の大きさ（倍）
@@ -8942,7 +8944,12 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
       else { i.mx = Math.abs(lx) > 0.25 ? Math.sign(lx) : 0; i.dash = Math.abs(lx) > 0.8; i.crouch = ly < -0.5; i.jump = ly > 0.5; i.jumpPressed = i.jump && !TS.pj; }
       TS.pj = !zg && ly > 0.5; } else TS.pj = false;
     if (zg) { i.my = i.tmy !== undefined ? i.tmy : ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0); i.crouch = false; i.walk = false; i.jump = i.jump && G === 0 && w.m.P.fuelHot > 0; i.jumpPressed = false; i.dash = false; i.noBrake = !brake; }
-    if (mouse) { i.aimX = (mouse[0] - VW / 2) * PX + camX; i.aimY = (GY - mouse[1]) * PX + camY; }
+    // 上昇加速を始める前のマウス位置を覚える。動かすかクリックすれば mpos が新しい座標を渡す。
+    if (!zg || !i.jump || i.my <= 0) idleMouse = mouse;
+    if (mouse) {
+      i.aimX = (mouse[0] - VW / 2) * PX + camX; i.aimY = (GY - mouse[1]) * PX + camY;
+      i.idleAim = mouse === idleMouse;
+    }
     if (Rr.on) { const mag = Math.hypot(Rr.x, Rr.y);
       if (mag > 0.3) { i.aimX = w.m.x + Rr.x / mag * 30; i.aimY = w.m.y + 1 + Rr.y / mag * 30; i.fire = weapon === 0; i.cannon = weapon === 1; }
       else i.shield = true; }
