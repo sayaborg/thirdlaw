@@ -140,7 +140,7 @@
         <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>歩く（空中ブースト中は機体を傾ける）</dd>
         <dt><kbd>S</kbd>＋<kbd>Space</kbd></dt><dd>すり抜け足場から下へ降りる</dd>
         <dt><kbd>Shift</kbd></dt><dd>ローラーダッシュ</dd>
-        <dt><kbd>Space</kbd></dt><dd>押すとジャンプ、空中で押し続けるとブースト。レイノス2 の無重力では方向キーと同時に押して加速。過熱中は冷えるまで噴射できません</dd>
+        <dt><kbd>Space</kbd></dt><dd>押すとジャンプ、空中で押し続けるとブースト。レイノス2 の無重力では方向キーと同時に押して加速。上昇加速で肩を上げます。マウス操作・射撃・<kbd>F</kbd> での照準固定を優先します。過熱中は冷えるまで噴射できません</dd>
         <dt><kbd>S</kbd></dt><dd>しゃがむ（高く跳べる）</dd>
         <dt>マウス</dt><dd>照準。左ボタンで選んだ武器、右ボタンか <kbd>E</kbd> で主砲。レイノス2 で誘導弾や S-COBRA を持つ時は、右ボタンと <kbd>E</kbd> がその武器になる（撃ちながらでも、盾を構えていても撃てる。2 つ目からは <kbd>2</kbd> <kbd>3</kbd>。主砲は <kbd>Q</kbd> で選ぶ）</dd>
         <dt><kbd>K</kbd> <kbd>L</kbd></dt><dd>試験用。自機と、動いている敵メカをすべて、前へ（K）・後ろへ（L）倒す</dd>
@@ -201,7 +201,7 @@ const ART = /*ART*/;
   let w = null;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false };
   let showJ = false; const bones = [];
-  let mouse = null, mdown = false, showF = false, slow = false;
+  let mouse = null, idleMouse = null, mdown = false, showF = false, slow = false;
   let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;   // shake：画面のゆれ。原作でゆれるのはヴァルケンの場面の出来事だけ（縦 ±1 px。検証 398.4。sim.js の quake）で、撃つ・着地・爆発のゆれはこの試作の演出【案】
   const parts = [];
   let rest = null, hush = 1;   // rest：止まっている間だけある { t 止まってからの f, chart }。hush：今の曲の大きさ（倍）
@@ -383,7 +383,12 @@ const ART = /*ART*/;
       else { i.mx = Math.abs(lx) > 0.25 ? Math.sign(lx) : 0; i.dash = Math.abs(lx) > 0.8; i.crouch = ly < -0.5; i.jump = ly > 0.5; i.jumpPressed = i.jump && !TS.pj; }
       TS.pj = !zg && ly > 0.5; } else TS.pj = false;
     if (zg) { i.my = i.tmy !== undefined ? i.tmy : ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0); i.crouch = false; i.walk = false; i.jump = i.jump && G === 0 && w.m.P.fuelHot > 0; i.jumpPressed = false; i.dash = false; i.noBrake = !brake; }
-    if (mouse) { i.aimX = (mouse[0] - VW / 2) * PX + camX; i.aimY = (GY - mouse[1]) * PX + camY; }
+    // 上昇加速を始める前のマウス位置を覚える。動かすかクリックすれば mpos が新しい座標を渡す。
+    if (!zg || !i.jump || i.my <= 0) idleMouse = mouse;
+    if (mouse) {
+      i.aimX = (mouse[0] - VW / 2) * PX + camX; i.aimY = (GY - mouse[1]) * PX + camY;
+      i.idleAim = mouse === idleMouse;
+    }
     if (Rr.on) { const mag = Math.hypot(Rr.x, Rr.y);
       if (mag > 0.3) { i.aimX = w.m.x + Rr.x / mag * 30; i.aimY = w.m.y + 1 + Rr.y / mag * 30; i.fire = weapon === 0; i.cannon = weapon === 1; }
       else i.shield = true; }

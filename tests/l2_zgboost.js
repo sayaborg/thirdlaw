@@ -68,3 +68,32 @@ for (const speed of [2040, -2040, 1024, -1024, 256, -256, 16, -16, 8, -8, 4, -4,
   if (speed === 2040) assert.ok(Math.abs((m.x - x) * 60 / vpf - 448.125) < 2, '無風で60フレーム進む距離');
 }
 console.log('ok  過熱中の慣性・停止・冷却');
+
+// 上昇加速の直前から動いていないマウス。照準が水平のままだと肩の噴射で上向きの力を出せない。
+for (const side of [-1, 1]) {
+  for (const mode of ['停止中', '手動', '射撃', '主砲', '副武器', '固定']) {
+    const { m, run } = space(4);
+    const aim = { aimX: side * 1000, aimY: m.y };
+    run(aim, 60);
+    m.aimLock = mode === '固定';
+    run({ ...aim, my: 1, jump: true, idleAim: mode !== '手動',
+      fire: mode === '射撃', cannon: mode === '主砲', subs: mode === '副武器' ? [1] : [] }, 60);
+    assert.ok(m.zgBoost && m.facing === side, mode);
+    if (mode === '停止中') assert.ok(m.vy > 0 && Math.sin(m.aim) > .95, '肩を上げて段16の気流を上昇');
+    else assert.ok(Math.abs(Math.sin(m.aim)) < .2, mode + 'では水平照準を維持');
+  }
+}
+{
+  const { m, run } = space(4);
+  const up = { my: 1, jump: true };
+  const toggle = () => run({ ...up, lockPressed: true }, 1 / 4); // 押した瞬間の物理更新1回だけ
+  run(up, 40);
+  assert.ok(Math.sin(m.aim) > .95);
+  toggle();
+  run(up, 35);
+  assert.ok(m.aimLock && Math.abs(Math.sin(m.aim)) < .1, 'マウスなしでも照準固定で肩を下げる');
+  toggle();
+  run(up, 35);
+  assert.ok(!m.aimLock && Math.sin(m.aim) > .95, '固定を解除すると上昇用の姿勢に戻る');
+}
+console.log('ok  上昇加速中の自動照準と手動操作の優先');

@@ -24,7 +24,8 @@ if sys.argv[1:] == ['--cooling']:
 
 for n in map(int, sys.argv[1:]):
     for name, k in (('離す', []), ('上', ['UP']), ('上＋跳ぶ', ['UP', 'A']), ('右＋跳ぶ', ['RIGHT', 'A'])):
-        e.load(raw); e.run(2); s = bytearray(e.save())
+        # 開始直後は入力を受け付けない。加速50フレームで熱が4000増える時点から測る。
+        e.load(raw); e.run(20); s = bytearray(e.save())
         for a in (206, 208):
             s[G.off(a)] = n * 64 >> 8; s[G.off(a + 1)] = n * 64 & 255
         e.load(bytes(s)); e.run(1); h0 = word(e.save(), 178); y = [s16(0x06018A02) / 16]

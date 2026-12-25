@@ -1638,10 +1638,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   let coastX = 0, coastY = 0;
   const directed = !!(inp.mx || inp.my);
   const boost = zgHeat && !off && !m.hot && !!inp.jump && directed;
-  if (boost && inp.my > 0 && inp.aimX == null && !m.aimLock && !level && !inp.fire && !inp.cannon) {
+  if (!off && (m.aimLock || level && inp.aimX != null)) {
+    const f = m.aimLock ? Math.sign(inp.mx) || m.facing : inp.aimX < m.x ? -1 : 1;
+    inp = { ...inp, aimX: m.x + f * 30, aimY: m.y + 1 };
+  } else if (boost && inp.my > 0 && !level && (inp.aimX == null || inp.idleAim) && !inp.fire && !inp.cannon && !inp.subs?.length) {
     inp = { ...inp, aimX: m.x + m.facing * P.uArm, aimY: m.y + 30 };
   }
-  if ((m.aimLock || level) && inp.aimX != null) { const f = m.aimLock ? (inp.mx ? Math.sign(inp.mx) : m.facing) : inp.aimX < m.x ? -1 : 1; inp = Object.assign({}, inp, { aimX: m.x + f * 30, aimY: m.y + 1 }); }
   const tilt = Math.abs(wrap(m.th));
   if (off || lies(m)) { m.jump = false; for (const f of m.feet) f.st = 'AIR'; } // 股関節の可動範囲を超えた → 脚は支えられない
   // ── 向きと照準 ──

@@ -33,4 +33,4 @@ python3 romtools/scratch/verify/l2repairbody.py --steps
 
 開発用素材の公開範囲は限定しない。ROM はリポジトリ外に置き、それ以外のプロジェクトファイルはリポジトリで管理する。
 
-配信時はビルドした `dist/` の `index.html`、`thirdlaw_dev.html`、`sound/`、`movie/` を `gh-pages` のルートに同期し、`.nojekyll` を残す。Pages のデプロイ成功後、`python3 tools/check_pages.py` で[開発版](https://sayaborg.github.io/thirdlaw/?dev=1) の版・出撃・移動・射撃・加速・音声の読み込みを確認する。第 6 面の敵の着地・跳躍・退場は `--hop`、建物の番人の初回跳躍は `--guard`、任務 7 の過熱後の慣性は `--coast` で測る。ローカル版は引数に `http://127.0.0.1:8124/` を指定する。Python の `playwright` と Chromium が必要。
+配信時はビルドした `dist/` の `index.html`、`thirdlaw_dev.html`、`sound/`、`movie/` を `gh-pages` のルートに同期し、`.nojekyll` を残す。Pages のデプロイ成功後、`python3 tools/check_pages.py` で[開発版](https://sayaborg.github.io/thirdlaw/?dev=1) の版・出撃・移動・射撃・加速・音声の読み込みを確認する。第 6 面の敵の着地・跳躍・退場は `--hop`、建物の番人の初回跳躍は `--guard`、任務 7 の気流中の上昇は `--climb`、過熱後の慣性は `--coast` で測る。ローカル版は引数に `http://127.0.0.1:8124/` を指定する。Python の `playwright` と Chromium が必要。

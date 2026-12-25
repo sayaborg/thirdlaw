@@ -11,6 +11,7 @@ parser.add_argument('url', nargs='?', default='https://sayaborg.github.io/thirdl
 parser.add_argument('--hop', action='store_true', help='第6面の敵が甲板で跳び、画面外へ出るまで測る')
 parser.add_argument('--guard', action='store_true', help='第6面の建物の番人が最初に跳ぶ高さと距離を測る')
 parser.add_argument('--coast', action='store_true', help='任務7で過熱後の無風時の減速を測る')
+parser.add_argument('--climb', action='store_true', help='任務7で気流に逆らって上昇し、マウスで照準を戻す')
 args = parser.parse_args()
 base = args.url.removesuffix('?dev=1').rstrip('/') + '/'
 build = Path(__file__).with_name('build.py').read_text(encoding='utf-8')
@@ -138,6 +139,38 @@ def check_coast(page):
     print('任務7で加速・過熱・噴射停止を確認。重心の減速', round(result['rate'], 5), 'px/f²')
 
 
+def check_climb(page):
+    frame = page.locator('iframe').element_handle().content_frame()
+    frame.evaluate("() => { TL_TEST.go('l2:7'); TL_TEST.god(false); }")
+    box = frame.locator('#cv').bounding_box()
+    page.mouse.move(box['x'] + .88 * box['width'], box['y'] + .71 * box['height'])
+    frame.wait_for_function('() => TL_TEST.w().st.f > 32 && TL_TEST.w().m.aim < 0')
+    # 段16の気流。照準の下にマウスを置いたまま上昇加速する。
+    frame.evaluate("""() => {
+        const s = TL_TEST.w().st;
+        s.pull = 16;
+        s.airV = 4;
+    }""")
+    page.keyboard.down('w')
+    page.keyboard.down('Space')
+    try:
+        frame.wait_for_function('() => TL_TEST.w().m.zgBoost')
+        t, y = frame.evaluate('() => [TL_TEST.w().st.f, TL_TEST.w().m.y]')
+        frame.wait_for_function('(t) => TL_TEST.w().st.f >= t + 50', arg=t)
+        r = frame.evaluate("""([t, y]) => {
+            const {m, st} = TL_TEST.w();
+            return {frames: st.f - t, height: (m.y - y) / .16, aim: m.aim, wind: st.airV};
+        }""", [t, y])
+        if r['wind'] != 4 or r['height'] <= 0 or r['aim'] < 1.4:
+            raise RuntimeError(f'任務7で上昇できません {r}')
+        page.mouse.move(box['x'] + .85 * box['width'], box['y'] + .82 * box['height'])
+        frame.wait_for_function('() => TL_TEST.w().m.zgBoost && TL_TEST.w().m.aim < 0')
+    finally:
+        page.keyboard.up('Space')
+        page.keyboard.up('w')
+    print('任務7の気流で上昇し、加速中に照準を手動に切り替え', r['frames'], 'f', round(r['height'], 1), 'px')
+
+
 def check(browser):
     page = browser.new_page(viewport={'width': 1440, 'height': 900}, has_touch=True)
     errors, sounds = [], []
@@ -213,6 +246,8 @@ def check(browser):
         check_hop(page)
     if args.guard:
         check_guard(page)
+    if args.climb:
+        check_climb(page)
     if args.coast:
         check_coast(page)
     if errors or not sounds:
