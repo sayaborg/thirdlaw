@@ -1,27 +1,78 @@
-"""検証 652：レイノス2 の機体ごとに、歩き・ダッシュの出だし（最高速の半分・9 割に届く f、60 f で進む px）と、離したあとの滑りを測る（実）。
-  python3 l2dashaccel.py [保存状態 …]　省略時は任務 1 の 8 機を測る。"""
-import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-from saturn_emu import Sat
+"""レイノス2 任務 1 の歩き・ダッシュを測る。比較先は l2dashaccel_proto.js。
+python3 l2dashaccel.py [保存状態 …]　省略時は 8 機の l2_body*_b.st。
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from rom_paths import SATURN_SAVE
-e = Sat(); e.run(2); s = lambda a: (lambda v: v - 65536 if v > 32767 else v)(e.peek16(a)); X = lambda: ((e.peek16(0x060189FC) << 16) | e.peek16(0x060189FE)) / 16
-for p in sys.argv[1:] or [SATURN_SAVE / f'l2_body{n}_b.st' for n in range(8)]:
-    B = open(p, 'rb').read()
-    for nm, k in (('歩き', ['RIGHT']), ('ダッシュ', ['RIGHT', 'R2']), ('最高速の 95 % で離す', None)):
-        e.load(B); e.run(30)
-        if k is None:
-            f, v = 0, 0
-            while f < 70 and (f < 5 or v < .95 * dash): e.step(['RIGHT', 'R2']); v = s(0x0601899C) / 256; f += 1
-            x0 = X(); S = []
-            for g in range(420): e.step([]); S.append(s(0x0601899C) / 256)
-            z = next((i for i, q in enumerate(S) if q <= 0), 420); e.load(B); e.run(30)
-            for g in range(f): e.step(['RIGHT', 'R2'])
-            x0 = X()
-            for g in range(z): e.step([])
-            print(os.path.basename(p), nm, '助走', f, 'f 速さ %.2f' % v, '止まるまで', z, 'f 滑り %.0f px' % (X() - x0), '始めの減り %.3f px/f²' % (S[4] - S[5]), flush=True); continue
-        x0 = X(); V = []; P = []; st = set()
-        for f in range(90): e.step(k); V.append(abs(s(0x0601899C)) / 256); P.append(abs(X() - x0)); st.add(e.peek8(0x06018976))
-        top = max(V); dash = top; x1 = X(); S = []
-        for f in range(90): e.step([]); S.append(abs(s(0x0601899C)) / 256)
-        t = lambda u: next(i + 1 for i, v in enumerate(V) if v >= u * top)
-        print(os.path.basename(p), nm, '最高 %.2f px/f' % top, '半分', t(.5), 'f 9 割', t(.9), 'f 30 f で %.0f px 60 f で %.0f px' % (P[29], P[59]), '離して止まるまで', next((i + 1 for i, v in enumerate(S) if v == 0), None), 'f 滑り %.0f px' % abs(X() - x1), '状態', sorted(st), '向き', e.peek8(0x06018968), flush=True)
+from saturn_emu import Sat
+
+
+def speed(e):
+    v = e.peek16(0x0601899C)
+    return (v if v < 32768 else v - 65536) / 256
+
+
+def position(e):
+    return ((e.peek16(0x060189FC) << 16) | e.peek16(0x060189FE)) / 16
+
+
+def braking(e, state):
+    # 両版とも横速度の絶対値が 0.05 px/f 未満になる最初のフレームまで。
+    e.load(state)
+    x, v = position(e), speed(e)
+    rate = ''
+    for f in range(1, 421):
+        e.step()
+        if f == 5:
+            before = speed(e)
+        if f == 6:
+            rate = f' 減速 {before - speed(e):.3f} px/f²'
+        if abs(speed(e)) < .05:
+            return f'{v:.2f} px/f → 停止 {f} f 滑り {position(e) - x:.1f} px{rate}'
+    return f'{v:.2f} px/f → 420 f 以内に停止せず'
+
+
+def measure(e, path):
+    e.load(path.read_bytes())
+    # 出撃直後の着地待ちを加速時間に含めない。
+    e.run(90)
+    if e.peek8(0x06018976) or speed(e) != 0:
+        raise ValueError(f'{path.name} は 90 f 後も静止待機していません')
+    start = e.save()
+    for label, keys, address in [('歩き', ['RIGHT'], 0x0602536A),
+                                 ('ダッシュ', ['RIGHT', 'R2'], 0x0602537A)]:
+        e.load(start)
+        dash = 'R2' in keys
+        goal = e.peek16(address) / 256
+        x = position(e)
+        speeds, distances = [], []
+        fast = None
+        for f in range(1, 91):
+            e.step(keys)
+            speeds.append(speed(e))
+            distances.append(position(e) - x)
+            # 90 f 押し続けると途中で進行が止まる機体がある。制動は手前で分けて測る。
+            if f == 30:
+                short = e.save()
+            if dash and fast is None and speed(e) >= .95 * goal:
+                fast = (f, e.save())
+
+        def reach(ratio):
+            return next((i for i, v in enumerate(speeds, 1) if v >= ratio * goal), '未到達')
+
+        print(path.name, label, f'目標 {goal:.3f} px/f 最高 {max(speeds):.2f} px/f',
+              f'半分 {reach(.5)} 9 割 {reach(.9)}（f）',
+              f'30 f で {distances[29]:.1f} px 60 f で {distances[59]:.1f} px',
+              '30 f で離す', braking(e, short), flush=True)
+        if dash:
+            result = f'助走 {fast[0]} f {braking(e, fast[1])}' if fast else '90 f 以内に未到達'
+            print(path.name, '目標の 95 % で離す', result, flush=True)
+
+
+if __name__ == '__main__':
+    emu = Sat()
+    emu.run(2)
+    for p in sys.argv[1:] or [SATURN_SAVE / f'l2_body{n}_b.st' for n in range(8)]:
+        measure(emu, Path(p))
