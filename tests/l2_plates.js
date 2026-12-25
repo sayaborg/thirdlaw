@@ -1,7 +1,7 @@
 // レイノス2 の装甲：守り・重さ・付けられる機体と段（検証 625.2。試作 651）
 const S = require('../src/sim.js'), GM = require('../src/game.js'), { play, frame } = require('./world.js');
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + s); };
-const W = ['MG-120', 'MSL.45-A', 'SG-V20'], NO = ['', '', '', ''], gear = (nm, lv, dev = NO, sh = 'SHIELD', arms = [...W, 'PUNCH', 'ASR-15']) => [...arms, ...Array(7 - arms.length).fill(''), nm, lv, ...dev, sh], mk = (nm, lv, mech = 'auto', id = 'l2:1', dev = NO) => play(id, { enter: false, mech, gear: { l2: gear(nm, lv, dev) } });
+const W = ['MG-120', 'MSL.45-A', 'SG-V20'], NO = ['', '', '', ''], gear = (nm, lv, dev = NO, sh = 'SHIELD', arms = [...W, 'PUNCH', 'ASR-15']) => [...arms, ...Array(7 - arms.length).fill(''), nm, lv, ...dev, sh, ''], mk = (nm, lv, mech = 'auto', id = 'l2:1', dev = NO) => play(id, { enter: false, mech, gear: { l2: gear(nm, lv, dev) } });
 { const me = require('../src/data.js').L2ARMOR.me, a = S.l2Fit().arm; say(JSON.stringify(a) === JSON.stringify(me), '始めの装甲 LTM 20 段の守りの行は、任務の中の表 $0602527C と同じ：' + a.join('｜')); }
 { // 原作の装甲の画面（段 20）で読んだ守り A・B・C（実）
   const want = { 'LTM ASSAULT ARMOR': '69,29,53', 'XRM ASSAULT ARMOR': '86,45,81', 'SOLID-L': '50,67,26', 'HYBRYX PRO 800': '63,21,95', 'SOLID-MAX ES COAT': '65,90,29', 'HVM ASSAULT ARMOR': '89,43,62', 'DYNANIUM HG': '91,78,63' };

@@ -6,7 +6,7 @@
 //  高さは足が離れる直前（立った高さ）からの重心の上がり。噴射が混じらないよう、足が離れたらキーを離す
 const S = require('../src/sim.js'), dt = 1 / 240;
 const GOAL = { valken: [34.0, 96.2, S.PXM], leynos: [26.3, 71.3, S.LY_PX] }; GOAL.l2 = [...S.L2BODY[1][3], S.L2_PX]; for (const n in S.L2BODY) if (n !== '1') GOAL['l2b' + n] = [...S.L2BODY[n][3], S.L2_PX];
-function measure(set, { hold, force, tap, deep, dash } = {}) {
+function measure(set, { hold, force, tap, deep, dash, tune } = {}) {
   S.setWorld(S.G0);
   S.setSolids([[-1e4, 1e4, 0, -50]]);
   const p = { ...S.PSETS[set] };
@@ -14,6 +14,7 @@ function measure(set, { hold, force, tap, deep, dash } = {}) {
   if (tap) p.jPrep = tap;
   if (deep) p.jDeep = deep;
   const w = S.newWorld(p), m = w.m, y0 = m.P.hStand - m.P.hip[1];
+  if (tune) S.tuneTo(m, tune);
   let top = 0, delay = null;
   for (let i = 0; i < 8 / dt; i++) {
     const t = i * dt, jump = t >= 2 && delay === null && (hold || t < 2 + dt);

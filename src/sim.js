@@ -1354,11 +1354,28 @@ const L2DEVS = {
   'α-SYSTEM': { kg: 1000, cool: 2, dash: 3, load: 3, aim: 2, jump: 1 },
 };
 const L2DEVK = { bay: 4, jump: [0, 10], aim: [0, 4, 6], cool: [100, 80, 60], dash: [0, 5, 10, 20], load: [4, 3, 2, 1], top: 999, lvTop: 25 };   // 段 → 熱の増え方 %、ダッシュと跳ぶ速さは、機体の % に足す数（% は L2BODY の [6]）、込め直しの数えの 1/4 の数、aim：武器の照準の速さの組から引く数。top：耐久と力の上の限り
-// 自機の装備の組 g（1 本の並び）：武器 7・装甲・段・装置 4・盾。枠の番号は L2AT。空きは ''。武器の 7 は原作の置き場の数（$0606EA4A）
-const L2AT = { arms: [0, 7], plate: 7, lv: 8, devs: [9, 13], sh: 13 }, L2ARMS0 = ['MG-120', 'MSL.45-A', 'SG-V20'], PLATE0 = ['LTM ASSAULT ARMOR', 20];
+// MOBILE の設定範囲と、ダッシュ・跳躍の初速の倍率が変わる点（l2mobile.py --bodies）。
+// 装置の補正を加える前の数値。PHANTOMA は 29 点で最高、30 点で最低に戻る。
+function mobileRates(max, starts) {
+  const rates = {};
+  for (let i = Math.min(...Object.keys(starts)); i <= max; i++) rates[i] = starts[i] ?? rates[i - 1];
+  return rates;
+}
+const L2MOBILE = [
+  mobileRates(20, { 10: 100, 17: 110, 20: 120 }),
+  mobileRates(22, { 10: 100, 15: 110, 19: 120 }),
+  mobileRates(22, { 10: 100, 17: 110, 21: 120 }),
+  mobileRates(25, { 10: 90, 12: 100, 18: 110, 21: 120, 24: 130 }),
+  mobileRates(21, { 5: 90, 9: 100, 19: 110 }),
+  mobileRates(26, { 12: 90, 16: 100, 20: 110, 23: 120, 25: 130 }),
+  mobileRates(30, { 12: 90, 17: 100, 21: 110, 25: 120, 29: 130, 30: 90 }),
+  mobileRates(28, { 20: 100, 24: 110, 26: 120, 28: 130 }),
+];
+// 自機の装備の組 g（1 本の並び）：武器 7・装甲・段・装置 4・盾・機動力。枠の番号は L2AT。空きは ''。武器の 7 は原作の置き場の数（$0606EA4A）
+const L2AT = { arms: [0, 7], plate: 7, lv: 8, devs: [9, 13], sh: 13, mob: 14 }, L2ARMS0 = ['MG-120', 'MSL.45-A', 'SG-V20'], PLATE0 = ['LTM ASSAULT ARMOR', 20];
 const padTo = (a, n) => [...a, ...Array(n).fill('')].slice(0, n), ownOf = n => L2BODY[n][10] || {};
 // 機体 n の始めの組：機体の武器（後ろ）の前を、任務 1 の始めの 3 つの頭から、盾と合わせて持てる数まで埋める【案】（原作の機体 2〜7 は、機体の武器のほかが空き）。機体の武器だけで一杯なら（GARWIN）、盾は無い
-function l2Start(n = 1) { const h = ownOf(n), own = h.arms || [], free = Math.max(0, L2BODY[n][9] - 1 - own.length); return [...padTo([...L2ARMS0.slice(0, free), ...own], L2AT.arms[1]), ...PLATE0, ...padTo(h.devs || [], L2DEVK.bay), own.length < L2BODY[n][9] ? 'SHIELD' : '']; }
+function l2Start(n = 1) { const h = ownOf(n), own = h.arms || [], free = Math.max(0, L2BODY[n][9] - 1 - own.length); return [...padTo([...L2ARMS0.slice(0, free), ...own], L2AT.arms[1]), ...PLATE0, ...padTo(h.devs || [], L2DEVK.bay), own.length < L2BODY[n][9] ? 'SHIELD' : '', '']; }
 // 機体 n に組 g を付けた物：付かない装甲なら、付く物の始めの 1 つ。段は機体の範囲に収める。持てる数 room をこえた枠の武器（盾も 1 つに数える。装置 EXTRA WEAPON BAY は 1 つずつ足す）と装置は付かない
 //  外せない装置 own（機体の行の fix）は、装置の枠 K.bay の 1 つを使う。kg：付けた物の重さの合計（原作の単位 1 を 1 kg とする【案】）
 function l2Set(n, g) { const Q = L2BODY[n], K = L2DEVK, own = ownOf(n).fix || [], add = g.slice(...L2AT.devs).slice(0, K.bay - own.length).filter(Boolean), D = [...own, ...add].map(q => L2DEVS[q]), sum = k => D.reduce((a, q) => a + (q[k] || 0), 0);
@@ -1368,8 +1385,9 @@ function l2Set(n, g) { const Q = L2BODY[n], K = L2DEVK, own = ownOf(n).fix || []
 //  重さ：機体の重さは始めの組を付けた重さとみて、そこからの差をそのまま足す【案】。原作は、積める重さの上限があるだけで、動きは重さで変わらない。ここでは重さがそのまま効くので、上限は置かない
 //  tune：機体の値の組に掛ける数（tuneTo）。跳ぶ速さを上げる装置は、脚の力を速さの 2 乗で上げる（跳ぶ勢い legE は、脚の力にほぼ比例する）
 function l2Fit(n = 1, g = l2Start(n)) { const Q = L2BODY[n], K = L2DEVK, { D, sum, kg, ...set } = l2Set(n, g), most = k => Math.max(0, ...D.map(q => q[k] || 0)), p = L2PLATES[set.nm].p.map(r => r[set.lv]), more = k => Math.min(K.top, k);
-  const dash = 1 + K.dash[most('dash')] / Q[6][1], leg = (1 + K.jump[most('jump')] / Q[6][1]) ** 2;
-  return { ...set, hp: more(Q[2] + sum('hp')) / Q[2], mend: Q[11][0], heal: Q[11][1], p, arm: p.map(v => [1000 - 6 * v, 400 * v]), load: 1 + (kg - l2Set(n, l2Start(n)).kg) / B.M, pow: more(Q[7] + sum('pow')) * 2 ** most('es'), aim: K.aim[most('aim')], quick: K.load[most('load')], ana: most('ana'), tune: { vDash: dash, aDrive: dash, fJump: leg, fLeg1: leg, fLeg2: leg, fuelT: 100 / K.cool[most('cool')] } }; }
+  const top = Q[6][1], mobile = L2MOBILE[n][g[L2AT.mob]] ?? top;
+  const dash = (mobile + K.dash[most('dash')]) / top, leg = ((mobile + K.jump[most('jump')]) / top) ** 2;
+  return { ...set, mobile, hp: more(Q[2] + sum('hp')) / Q[2], mend: Q[11][0], heal: Q[11][1], p, arm: p.map(v => [1000 - 6 * v, 400 * v]), load: 1 + (kg - l2Set(n, l2Start(n)).kg) / B.M, pow: more(Q[7] + sum('pow')) * 2 ** most('es'), aim: K.aim[most('aim')], quick: K.load[most('load')], ana: most('ana'), tune: { vDash: dash, aDrive: dash, fJump: leg, fLeg1: leg, fLeg2: leg, fuelT: 100 / K.cool[most('cool')] } }; }
 // 武器 q の込め直しの時間（f）：撃つ間 cd ＋ 数え ＋ 1。装置 HI SPEED RELOADER は、数えを 4 で割って quick 倍にする
 const l2Rel = (a, q) => a.fit.quick < 4 && q.rel ? q.cd + 1 + (q.rel - q.cd - 1 >> 2) * a.fit.quick : q.rel;
 //  手に持つ武器と持たない武器（行の欄 sub。検証 625.1。実）：手に持つ武器どうしは持ちかえ（cur・use）、撃つ入力 fire で撃つ。持たない武器（誘導弾・S-COBRA）は、手の武器を撃ちながらでも盾を構えていても、
@@ -2391,7 +2409,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
-  shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, l2Start, l2Fit, tuneTo, bodyAt, wayTo,
+  shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, bodyAt, wayTo,
   chaseWay, haltX, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,

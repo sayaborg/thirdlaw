@@ -25,6 +25,8 @@ python3 romtools/leynos_verify.py L59
 python3 romtools/scratch/verify/l2zgboost.py 0 16
 python3 romtools/scratch/verify/lregen.py --shield
 python3 romtools/scratch/verify/l2repairbody.py --steps
+python3 romtools/scratch/verify/l2mobile.py --bodies > /tmp/thirdlaw-mobile.txt
+node tests/l2_mobile.js /tmp/thirdlaw-mobile.txt
 ```
 
 展開先は `../local-rom/`（変更は `THIRDLAW_ROM_DIR`）。起動の再確認は `python3 tools/check_env.py`。個別のパスは `romtools/rom_paths.py` を参照。補助実験の一部には固定パスが残る。
