@@ -1,7 +1,7 @@
 # このリポジトリで作業するときの決まり
 
 製品：**重装機兵 THIRD LAW**（非公式のファンゲーム）。メサイヤの重装機兵シリーズ 3 作品を一つの物理で再現する。
-まず `docs/HANDOFF.md` を読むこと。決定の経緯と数値はそこにある。
+**まず `docs/NEXT_THREAD.md`（引き継ぎ書）を読むこと。** 読む順番、環境の作り方、残りの作業はそこにある。K さん（持ち主）の決定は `docs/DECISIONS.md`。
 
 ## 絶対に守ること
 
@@ -44,10 +44,9 @@
 - `src/` の各ファイルは、node では `require('./sim.js')` を `A` にし、ブラウザでは 6〜9 行目の一覧 `{ … }` を `A` にする。sim.js の物を `A.名前` で使ったら、その一覧にも足す（`tests/a_lists.js` が抜けを見つける）。
 - `tests/`：`require('../src/sim.js')`。全部は `sh tests/run_all.sh`（並行。4 CPU で 4 分ほど。最後に動きの物差しと描画の照合の値）。描画の確かめは `tests/page_smoke.js`・`tests/vscene_smoke.js`。測定の出力は `docs/handoff/measure/` に残す。面が最後まで進むかは `sh tools/play_all.sh`（全部の面を自動の操縦 `tools/playthrough.js` で動かし、着けなかった面を並べる。4 CPU で 5〜15 分）。
 - `romtools/`：解析の道具（`emu.py`：SFC・MD、`saturn_emu.py`：サターン、逆アセンブラ `dis65816.py`・`leynos_dis.py`・`sh2dis.py`）。ROM・ディスク・BIOS の場所は各自の環境に合わせる（リポジトリの外に置く）。状態ファイルは `assets/original/romdata/states/`。台本は `st_*.bin` を同じフォルダから読む書き方なので、使うときに場所を合わせる。
-- 文書：入口は `docs/STATUS.md`（今の状態）・`docs/PLAN.md`（計画と、決めていただくこと）・`docs/HANDOFF.md`（決定の経緯と数値）・`docs/INDEX.md`（文書の一覧）。
+- 文書：`docs/NEXT_THREAD.md`（引き継ぎ書）・`docs/DECISIONS.md`（K さんの決定と、答え待ちの事）・`docs/STATUS.md`（今の状態）・`docs/PLAN.md`（残りの作業）・`docs/LESSONS.md`（失敗と測り方のこつ）は、いつも今の形に書き直す。`docs/PROTO_LOG.md`（試作の記録。画面の試作の番号はここから）・`docs/HANDOFF.md`（試作 203 までの記録）・`docs/handoff/` は、足していく記録。一覧は `docs/INDEX.md`。
+- 環境：`sh tools/setup_env.sh`（試作だけ）、`sh tools/setup_env.sh <ROM のフォルダ>`（原作の解析も）。確かめは `tools/check_env.py`。
 
 ## 段階
 
-今の計画は `docs/PLAN.md` の 6 章（解析のあとの計画。2026-12-16）。
-1 試作へ入れ終える → 2 PR #1（`main` へ。済み、印 `analysis-complete`）→ 3 作りをそろえる（動きは変えない。済み）→ 4 決まった動きを物理へ → 5 動きの調整 → 6 横断の仕上げ（今ここ：検証の違いを入れ、見直しをくり返す）→ 7 公開版は作らず、手元で遊ぶ（決定 2026-12-23）。
-前の計画（PLAN 2 章の段階 1〜7、`docs/HANDOFF.md` 7 章の A〜H）は記録として残してある。
+原作の解析、作りをそろえる段階、決まった動きを物理へ移す段階、動きの調整は済み。**今は横断の仕上げ**：原作との違いを見つけて直し、設計の見直しをくり返す。公開版は作らず、手元で遊ぶ（決定 2026-12-23）。残りと順番は `docs/PLAN.md`。前の計画は記録（`docs/handoff/plan-2026-12-24.md`）。

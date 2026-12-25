@@ -1,54 +1,50 @@
-# 文書と成果物の索引（2026-12-12）
+# 文書と成果物の索引
 
-## 1. まず読む物
+## 1. いつも今の形に書き直す文書
 
 | 文書 | 中身 |
 |---|---|
-| `CLAUDE.md`（リポジトリの一番上） | このリポジトリで作業するときの決まり。**絶対に守ること 5 つ** |
-| `docs/NEXT_THREAD.md` | 新しいスレッドへの引き継ぎ：最初のメッセージ、環境の作り方、作業の型 |
-| `docs/STATUS.md` | 今の状態のまとめ：目標ごとの進み具合、遊べる中身、決定の一覧、決まっていないこと、リポジトリの中と外 |
-| `docs/PLAN.md` | これからの計画：精査で分かったこと、順番、決めていただくこと |
-| `docs/HANDOFF.md` | 試作ごとの記録（試作 1〜188）。数値と経緯。1〜9 章は 2026-11-28 の時点のまとめで、古い所がある。食い違うときは `STATUS.md` と、HANDOFF の後ろの記録が正しい |
+| `CLAUDE.md`（リポジトリの一番上） | 作業の決まり（**絶対に守ること 5 つ**）と、コードの作り |
+| `docs/NEXT_THREAD.md` | **引き継ぎ書**：読む順番、環境の作り方、作業の進め方、再開したらすること |
+| `docs/DECISIONS.md` | K さんの決定の全部と、答え待ちの事 |
+| `docs/STATUS.md` | 今の状態 |
+| `docs/PLAN.md` | 残りの作業と順番 |
+| `docs/LESSONS.md` | くり返した失敗と、測り方のこつ |
 
-## 2. 題ごとの入口
+## 2. 足していく記録
+
+| 文書 | 中身 |
+|---|---|
+| `docs/PROTO_LOG.md` | 試作 204 からの記録（画面の試作の番号の出どころ） |
+| `docs/HANDOFF.md` | 試作 203 までの記録。1〜9 章は 2026-11-28 の時点のまとめ |
+| `docs/handoff/verify-20261216.md` | 原作と試作の違いを探した検証（1〜655 章）。2.7 MB あるので、章の番号か言葉で検索する |
+| `docs/handoff/design-review-NN.md` | 設計の見直し（1〜169） |
+| `docs/handoff/proposals-list.md` | エージェントが足した決まり【案】の一覧（1〜71） |
+| `docs/handoff/coverage.md` | 原作の敵・仕掛けの種類ごとの、解析と試作の進み |
+| `docs/handoff/measure/` | 測った出力。上の記録が名前で指す |
+
+## 3. 題ごとの入口
 
 | 知りたいこと | 文書 |
 |---|---|
-| 武器の強さを J でそろえる考え方と値 | `docs/handoff/weapon-scale-proposal.md`（1〜13 章） |
-| 全部の面を自動で流した結果 | `docs/handoff/playthrough-1.md` |
-| 前の計画（終わった物） | `docs/handoff/plan-2026-12-03.md`、`plan-2026-12-04.md`、`plan-2026-12-04b.md`、`plan-2026-12-12.md`（2026-12-12 の計画と、2026-12-16 までの PLAN の全文） |
-| ヴァルケンの武器 | `valken-code-analysis-73.md` |
-| レイノスの武器 13 種 | `leynos-code-analysis-02.md`、`-30.md` |
-| レイノス2 の機体 8 機の名前と値 | `leynos2-analysis-04.md`、`-05.md` |
-| レイノス2 の武器の名前と表 | `leynos2-analysis-07.md`、`-42.md` |
-| レイノス2 を実機で動かす道具 | `docs/HANDOFF.md` の「レイノス2 が実機で動くようになった」、`romtools/saturn_emu.py` |
-| 公開するときにすること | `docs/handoff/PREPARATION.md` |
+| 武器の強さを J でそろえる考え方と値 | `docs/handoff/weapon-scale-proposal.md` |
+| 失敗・やり直し・再開点の決まり | `docs/handoff/mission-rules-proposal.md` |
+| 決まった動きの敵を物理で動かす形（計画と操縦者） | `docs/handoff/stage4-5-design.md` |
+| K さんが原作と変えた点と、ROM との全面の見直し | `docs/handoff/full-review-20261223.md` |
+| 人の手で遊ぶ確認の表 | `docs/handoff/playtest-sheet.md` |
+| ヴァルケンの武器 | `docs/handoff/valken-code-analysis-73.md` |
+| レイノスの武器 | `docs/handoff/leynos-code-analysis-02.md`、`-30.md` |
+| レイノス2 の機体 8 機 | `docs/handoff/leynos2-analysis-04.md`、`-05.md` |
+| レイノス2 の武器の名前と表 | `docs/handoff/leynos2-analysis-07.md`、`-42.md` |
+| 前の計画・状態・引き継ぎ（終わった物） | `docs/handoff/plan-*.md`、`status-2026-12-24.md`、`NEXT_THREAD-*.md`、`handoff-*.md` |
+| もし公開するなら要る事 | `docs/handoff/PREPARATION.md`、`stage7-prep.md` |
 | 最初の設計（2026-11-28） | `docs/project-archive/design-00-overview.md` |
-| 測定の出力 | `docs/handoff/measure/`（縮尺を変えた前後、試作 188） |
 
-## 3. 文書のほかの成果物
+古い文書に「STATUS N 章」「PLAN N 章」とある時は、`handoff/status-2026-12-24.md`、`handoff/plan-2026-12-24.md`（6 章）、`handoff/plan-2026-12-12.md`（1〜5 章）の章のこと。「STATUS 12 章」は `docs/PROTO_LOG.md`。
 
-| 物 | 場所 |
-|---|---|
-| 試作の本体 | `src/`（組み立ては `python3 tools/build.py`。できる物は `dist/thirdlaw_dev.html`、仮の絵の版は `--placeholder` で `dist/thirdlaw.html`） |
-| 測定と試験 | `tests/`（`sh tests/run_all.sh`） |
-| 絵とデータを作る道具 | `tools/make_*.py`、`tools/add_*_art.py`、`tools/art_pick.py` |
-| 画面をブラウザなしで動かす道具 | `tools/render_shots.js`、通しの確認は `tools/playthrough_plan.js` |
-| 関節と噴射口の位置を決める画面 | `tools/tuner/`、調整に使った台本は `tools/scratch/tuning/`（試作 23 のころの書き捨て。今の値の組の形には当てはまらない） |
-| 文書の索引を作り直す道具 | `tools/make_docs_index.py` |
-| 原作の解析の道具 | `romtools/`（説明は各ファイルの先頭。書き捨ては `romtools/scratch/`） |
-| 原作から取り出した物 | `assets/original/`（絵 `art.json`・`sprites/`・`frames/`・`cells/`・`bg/`、音 `sound/`、文 `text/`、面のデータ `*.js`、解析の途中の結果と状態ファイル `romdata/`） |
-| 仮の絵 | `assets/placeholder/` |
-| dev 版（原作の絵入り） | claude.ai のアーティファクト（持ち主だけが見られる） |
+## 4. 前のプロジェクトの文書
 
-## 4. プロジェクトの文書との対応
-
-claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 199 本あった（2026-12-12。2026-12-16 にプロジェクトを新しい形へ移したあとは、プロジェクトのファイル `knowledge/claude/` に 201 本）。**今は全部がリポジトリにある。リポジトリが正本。**
-
-- そのうち 138 本は、同じ名前で `docs/handoff/` にある（解析の 3 つの組、計画、通しの確認、武器の物差し、試作 58・61 の記録など）。いくつかはリポジトリの方が新しい（`docs/project-archive/README.md`）。
-- `status-2026-12-12.md`・`plan-2026-12-12.md` の 2 本は、`docs/STATUS.md`・`docs/PLAN.md` の 2026-12-12 の版（今はリポジトリの方が新しい）。
-- 残りの 61 本は、リポジトリを作る前の文書（2026-11-27〜28）、ヴァルケンの解析 01〜14、同じ中身を HANDOFF にまとめ直した文書。`docs/project-archive/` に写した（2026-12-12 に 18 本、2026-12-16 に 42 本。1 本は `docs/handoff/proto35-notes.md` と同じ）。**一覧は、そのフォルダの `README.md`。**
-- リポジトリにだけある文書：`docs/STATUS.md`、`docs/PLAN.md`、この索引、`docs/HANDOFF.md`、`docs/NEXT_THREAD.md`、`docs/handoff/NEXT_THREAD-2026-11-28.md`・`PREPARATION.md`・`CODE_INSTRUCTIONS.md`・`proto35-notes.md`、`docs/handoff/measure/`。
+claude.ai のプロジェクトにあった文書 201 本は、全部リポジトリにある（`docs/handoff/` と `docs/project-archive/`。対応は `docs/project-archive/README.md`）。**リポジトリが正本。**
 
 ## 5. 一覧
 
@@ -238,12 +234,13 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/leynos2-analysis-58.md` | レイノス2 解析 58：実装スレッドの問い 13〜17（QZ の部品、任務 1 の最後の敵、任務 6 の 68 機、任務 5・6 の味方） |
 | `handoff/leynos2-analysis-59.md` | レイノス2 解析 59：任務のあとの成績の画面（RESULT） |
 
-### 計画・引き継ぎ・そのほか（`docs/handoff/`、190 本）
+### 計画・引き継ぎ・そのほか（`docs/handoff/`、193 本）
 
 | 文書 | 見出し |
 |---|---|
 | `handoff/CODE_INSTRUCTIONS.md` | Claude Code に渡す指示文 |
 | `handoff/NEXT_THREAD-2026-11-28.md` | 次のスレッドに渡す文（2026-11-28 の版。古い。今の版は docs/NEXT_THREAD.md） |
+| `handoff/NEXT_THREAD-2026-12-12.md` | 新しいスレッドへの引き継ぎ（2026-12-12、試作 188 の時点。2026-12-16 の整理で、今の形に合わない所を直した） |
 | `handoff/PREPARATION.md` | 準備（リポジトリで制作を続けるために） |
 | `handoff/coverage.md` | 解析の進み具合の表（coverage。2026-12-16、試作 203・コミット a9a1dab の時点） |
 | `handoff/design-review-01.md` | 設計の見直し 1 回目（2026-12-16、コミット 0f30820 の時点。【案】） |
@@ -419,6 +416,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/plan-2026-12-04.md` | これからの計画（2026-12-04、試作 166 の時点）【案】 |
 | `handoff/plan-2026-12-04b.md` | これからの計画（2026-12-04 の 2 つ目、試作 176 の時点） |
 | `handoff/plan-2026-12-12.md` | これからの計画（2026-12-12、試作 188 の時点。段階 1 の進みは試作 189、段階 2 は 190、段階 3 は 191。2026-12-16 に精査して 5 章（分担）を足した） |
+| `handoff/plan-2026-12-24.md` | 2026-12-24 までの PLAN の全文（6 章の計画と、設計の見直し 1〜169 の要約。記録） |
 | `handoff/playtest-sheet.md` | 人の手で遊ぶ確認の表（playtest sheet。2026-12-23、試作 573 の時点。始めの版は 2026-12-16、試作 202） |
 | `handoff/playthrough-1.md` | 通しの確認 1 回目（計画 2026-12-04 の 1 番。試作 167） |
 | `handoff/playthrough-2.md` | 通しの確認 2 回目（計画 2026-12-12 の 1-3。試作 189） |
@@ -428,6 +426,7 @@ claude.ai のプロジェクト「ASSAULT SUITS: THIRD LAW」には、文書が 
 | `handoff/stage4-5-design.md` | 段階 4・5 の下調べと設計（PLAN 6 章。2026-12-16、コミット cc4119d の時点。【案】） |
 | `handoff/stage6-prep.md` | 段階 6 の下調べ（横断の仕上げ。PLAN 6 章。2026-12-16、コミット 267d7c4 の時点。【案】） |
 | `handoff/stage7-prep.md` | 段階 7 の下調べ：公開版に要る物（2026-12-22） |
+| `handoff/status-2026-12-24.md` | 2026-12-24 までの STATUS の全文（1〜11 章。記録） |
 | `handoff/structure-proposal.md` | 作りをそろえる下調べ（PLAN 6 章の段階 3 と 6-2。2026-12-16、コミット 883dd77 の時点。【案】） |
 | `handoff/valken-scenes-proto58-notes.md` | ヴァルケン：場面 4〜6 に進行を入れた（試作 58、2026-12-01） |
 | `handoff/verify-20261216.md` | 解析の検証（2026-12-16 の 2 回目） |

@@ -9,19 +9,14 @@
 
 ## 状態
 
-試作の段階（試作 202、2026-12-16）。公開はしていません。
+3 作品の 40 面が全部入り、22 のミッションとして選んで遊べます。機体は、主人公機 3 機、レイノス2 の機体 8 機、人型の敵の機体から選べます。どの面にも、どの機体でも出られます。敵も自機と同じ物理で動き、武器の強さは 3 作品とも弾のエネルギー（J）で数えます。公開はしていません（手元で遊ぶための物です）。
 
-- 3 作品の面 40（ヴァルケン 18、レイノス 15、レイノス2 7）を、22 のミッションとして選べます。
-- 機体は主人公機 3 機（ヴァルケン、レイノス、レイノス2）と、レイノス2 の機体 8 機から選べます。どの面にも、どの機体でも出られます。
-- 人型の敵の多くは、自機と同じ物理と脚で動きます。
-- 武器の強さは、弾のエネルギー（J）で 3 作をそろえる途中です。
-- 人の手で通して遊んだ確認は、まだありません。
-
-今の状態のまとめは `docs/STATUS.md`、これからの計画は `docs/PLAN.md`、文書の一覧は `docs/INDEX.md`。
+くわしい状態は `docs/STATUS.md`、残りの作業は `docs/PLAN.md`。
 
 ## 動かし方
 
 ```
+sh tools/setup_env.sh                  # 始めに 1 回（Node.js 22、Python 3.13）
 python3 tools/build.py                 # dist/thirdlaw_dev.html（原作の絵）
 python3 tools/build.py --placeholder   # dist/thirdlaw.html（仮の絵）
 sh tests/run_all.sh                    # 物理のテスト（Node.js）
@@ -35,16 +30,12 @@ python3 tools/make_placeholder_art.py  # 仮の絵を作り直す（地形を変
 
 | 場所 | 内容 |
 |---|---|
-| `src/sim.js` | 物理（機体、脚、噴射、反動、敵）。Node.js でもブラウザでも動く |
-| `src/page.html` | 画面の雛形（描画、入力、HUD） |
-| `src/stage1.js`・`stage1boss.js`・`stage2.js`・`stage3.js` | ヴァルケン ステージ1〜3（ステージ1 の当たりと配置は `assets/original/stage1data.js`、仮の地形は `assets/placeholder/stage1data.js`） |
-| `src/vscene.js` | ヴァルケンの場面 4〜17 と、レイノス2 の任務 1〜7 |
-| `src/leynos1.js`・`src/leynos.js` | レイノスの 1 面目と共通の道具、残りの面 |
-| `assets/original/` | 原作から取り出した絵とデータ（`art.json`、マップ画像、部品の絵、エミュレータの状態ファイル）。**公開前に取り除く** |
+| `src/` | 遊びの本体。`sim.js`（物理）、`game.js`（面・機体・ミッションの決まり）、`page.html`（描画・入力・表示）と、作品ごとの面。ファイルごとの役は `CLAUDE.md` の「構成」 |
+| `assets/original/` | 原作から取り出した絵とデータ（絵、音、動画、文、面のデータ、エミュレータの状態ファイル）。**公開前に取り除く** |
 | `assets/placeholder/` | 仮の絵（`tools/make_placeholder_art.py` が作る） |
 | `tests/` | 測定とテスト |
-| `tools/` | 組み立て、調整画面、調整に使った台本 |
+| `tools/` | 組み立て、環境を作る道具、絵とデータを作る道具、測る道具 |
 | `romtools/` | 原作の解析に使った自作の道具（逆アセンブラ、RAM への書き込みなど）。ROM は含まない |
 | `docs/` | 設計と引き継ぎ |
 
-作業を続けるときは、`CLAUDE.md`（決まり）→ `docs/NEXT_THREAD.md`（引き継ぎと環境の作り方）→ `docs/STATUS.md` → `docs/PLAN.md` の順に読みます。試作ごとの記録と数値は `docs/HANDOFF.md`。
+作業を続けるときは、**`CLAUDE.md`（決まり）→ `docs/NEXT_THREAD.md`（引き継ぎ書）** の順に読みます。
