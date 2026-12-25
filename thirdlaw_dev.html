@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 679）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 682）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -85,7 +85,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 679 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 682 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -1521,11 +1521,28 @@ const L2DEVS = {
   'α-SYSTEM': { kg: 1000, cool: 2, dash: 3, load: 3, aim: 2, jump: 1 },
 };
 const L2DEVK = { bay: 4, jump: [0, 10], aim: [0, 4, 6], cool: [100, 80, 60], dash: [0, 5, 10, 20], load: [4, 3, 2, 1], top: 999, lvTop: 25 };   // 段 → 熱の増え方 %、ダッシュと跳ぶ速さは、機体の % に足す数（% は L2BODY の [6]）、込め直しの数えの 1/4 の数、aim：武器の照準の速さの組から引く数。top：耐久と力の上の限り
-// 自機の装備の組 g（1 本の並び）：武器 7・装甲・段・装置 4・盾。枠の番号は L2AT。空きは ''。武器の 7 は原作の置き場の数（$0606EA4A）
-const L2AT = { arms: [0, 7], plate: 7, lv: 8, devs: [9, 13], sh: 13 }, L2ARMS0 = ['MG-120', 'MSL.45-A', 'SG-V20'], PLATE0 = ['LTM ASSAULT ARMOR', 20];
+// MOBILE の設定範囲と、ダッシュ・跳躍の初速の倍率が変わる点（l2mobile.py --bodies）。
+// 装置の補正を加える前の数値。PHANTOMA は 29 点で最高、30 点で最低に戻る。
+function mobileRates(max, starts) {
+  const rates = {};
+  for (let i = Math.min(...Object.keys(starts)); i <= max; i++) rates[i] = starts[i] ?? rates[i - 1];
+  return rates;
+}
+const L2MOBILE = [
+  mobileRates(20, { 10: 100, 17: 110, 20: 120 }),
+  mobileRates(22, { 10: 100, 15: 110, 19: 120 }),
+  mobileRates(22, { 10: 100, 17: 110, 21: 120 }),
+  mobileRates(25, { 10: 90, 12: 100, 18: 110, 21: 120, 24: 130 }),
+  mobileRates(21, { 5: 90, 9: 100, 19: 110 }),
+  mobileRates(26, { 12: 90, 16: 100, 20: 110, 23: 120, 25: 130 }),
+  mobileRates(30, { 12: 90, 17: 100, 21: 110, 25: 120, 29: 130, 30: 90 }),
+  mobileRates(28, { 20: 100, 24: 110, 26: 120, 28: 130 }),
+];
+// 自機の装備の組 g（1 本の並び）：武器 7・装甲・段・装置 4・盾・機動力。枠の番号は L2AT。空きは ''。武器の 7 は原作の置き場の数（$0606EA4A）
+const L2AT = { arms: [0, 7], plate: 7, lv: 8, devs: [9, 13], sh: 13, mob: 14 }, L2ARMS0 = ['MG-120', 'MSL.45-A', 'SG-V20'], PLATE0 = ['LTM ASSAULT ARMOR', 20];
 const padTo = (a, n) => [...a, ...Array(n).fill('')].slice(0, n), ownOf = n => L2BODY[n][10] || {};
 // 機体 n の始めの組：機体の武器（後ろ）の前を、任務 1 の始めの 3 つの頭から、盾と合わせて持てる数まで埋める【案】（原作の機体 2〜7 は、機体の武器のほかが空き）。機体の武器だけで一杯なら（GARWIN）、盾は無い
-function l2Start(n = 1) { const h = ownOf(n), own = h.arms || [], free = Math.max(0, L2BODY[n][9] - 1 - own.length); return [...padTo([...L2ARMS0.slice(0, free), ...own], L2AT.arms[1]), ...PLATE0, ...padTo(h.devs || [], L2DEVK.bay), own.length < L2BODY[n][9] ? 'SHIELD' : '']; }
+function l2Start(n = 1) { const h = ownOf(n), own = h.arms || [], free = Math.max(0, L2BODY[n][9] - 1 - own.length); return [...padTo([...L2ARMS0.slice(0, free), ...own], L2AT.arms[1]), ...PLATE0, ...padTo(h.devs || [], L2DEVK.bay), own.length < L2BODY[n][9] ? 'SHIELD' : '', '']; }
 // 機体 n に組 g を付けた物：付かない装甲なら、付く物の始めの 1 つ。段は機体の範囲に収める。持てる数 room をこえた枠の武器（盾も 1 つに数える。装置 EXTRA WEAPON BAY は 1 つずつ足す）と装置は付かない
 //  外せない装置 own（機体の行の fix）は、装置の枠 K.bay の 1 つを使う。kg：付けた物の重さの合計（原作の単位 1 を 1 kg とする【案】）
 function l2Set(n, g) { const Q = L2BODY[n], K = L2DEVK, own = ownOf(n).fix || [], add = g.slice(...L2AT.devs).slice(0, K.bay - own.length).filter(Boolean), D = [...own, ...add].map(q => L2DEVS[q]), sum = k => D.reduce((a, q) => a + (q[k] || 0), 0);
@@ -1535,8 +1552,9 @@ function l2Set(n, g) { const Q = L2BODY[n], K = L2DEVK, own = ownOf(n).fix || []
 //  重さ：機体の重さは始めの組を付けた重さとみて、そこからの差をそのまま足す【案】。原作は、積める重さの上限があるだけで、動きは重さで変わらない。ここでは重さがそのまま効くので、上限は置かない
 //  tune：機体の値の組に掛ける数（tuneTo）。跳ぶ速さを上げる装置は、脚の力を速さの 2 乗で上げる（跳ぶ勢い legE は、脚の力にほぼ比例する）
 function l2Fit(n = 1, g = l2Start(n)) { const Q = L2BODY[n], K = L2DEVK, { D, sum, kg, ...set } = l2Set(n, g), most = k => Math.max(0, ...D.map(q => q[k] || 0)), p = L2PLATES[set.nm].p.map(r => r[set.lv]), more = k => Math.min(K.top, k);
-  const dash = 1 + K.dash[most('dash')] / Q[6][1], leg = (1 + K.jump[most('jump')] / Q[6][1]) ** 2;
-  return { ...set, hp: more(Q[2] + sum('hp')) / Q[2], mend: Q[11][0], heal: Q[11][1], p, arm: p.map(v => [1000 - 6 * v, 400 * v]), load: 1 + (kg - l2Set(n, l2Start(n)).kg) / B.M, pow: more(Q[7] + sum('pow')) * 2 ** most('es'), aim: K.aim[most('aim')], quick: K.load[most('load')], ana: most('ana'), tune: { vDash: dash, aDrive: dash, fJump: leg, fLeg1: leg, fLeg2: leg, fuelT: 100 / K.cool[most('cool')] } }; }
+  const top = Q[6][1], mobile = L2MOBILE[n][g[L2AT.mob]] ?? top;
+  const dash = (mobile + K.dash[most('dash')]) / top, leg = ((mobile + K.jump[most('jump')]) / top) ** 2;
+  return { ...set, mobile, hp: more(Q[2] + sum('hp')) / Q[2], mend: Q[11][0], heal: Q[11][1], p, arm: p.map(v => [1000 - 6 * v, 400 * v]), load: 1 + (kg - l2Set(n, l2Start(n)).kg) / B.M, pow: more(Q[7] + sum('pow')) * 2 ** most('es'), aim: K.aim[most('aim')], quick: K.load[most('load')], ana: most('ana'), tune: { vDash: dash, aDrive: dash, fJump: leg, fLeg1: leg, fLeg2: leg, fuelT: 100 / K.cool[most('cool')] } }; }
 // 武器 q の込め直しの時間（f）：撃つ間 cd ＋ 数え ＋ 1。装置 HI SPEED RELOADER は、数えを 4 で割って quick 倍にする
 const l2Rel = (a, q) => a.fit.quick < 4 && q.rel ? q.cd + 1 + (q.rel - q.cd - 1 >> 2) * a.fit.quick : q.rel;
 //  手に持つ武器と持たない武器（行の欄 sub。検証 625.1。実）：手に持つ武器どうしは持ちかえ（cur・use）、撃つ入力 fire で撃つ。持たない武器（誘導弾・S-COBRA）は、手の武器を撃ちながらでも盾を構えていても、
@@ -1789,7 +1807,13 @@ function step(w, inp, dt) {
 //  体のいちばん低い角が、伸ばした脚の長さより床から離れていれば、手足は届かない（null）
 const riseOn = (m, fr, gnd) => { const P = m.P, b = P.box, q = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map(v => fr.loc(v)), xs = q.map(v => v[0]), low = m.y - Math.min(...q.map(v => v[1]));
   const [x, y] = [m.x, ...xs].map(u => [u, gnd(u, m.y)]).reduce((a, c) => c[1] > a[1] ? c : a);
-  return m.y - y - low > P.legMax + P.ankle - P.hip[1] + b[1] ? null : { y, r: groundRect(x, m.y, m.ign), lo: Math.min(...xs), hi: Math.max(...xs), top: Math.max(gnd(fr.hip[0], m.y) + P.hStand - P.hip[1], y + low + P.upGap) }; };
+  const reach = P.legMax + P.ankle - P.hip[1];
+  if (m.y - y - low > reach + b[1]) return null;
+  const floor = gnd(fr.hip[0], m.y), top = Math.max(floor + P.hStand - P.hip[1], y + low + P.upGap);
+  // 胴の端が坂に乗り、腰の真下へ脚が届かない時は、高い側から離れて足を下ろす。
+  const gap = y > floor ? Math.max(0, top - floor - reach) : 0;
+  return { y, r: groundRect(x, m.y, m.ign), lo: Math.min(...xs), hi: Math.max(...xs), top, gap, dir: Math.sign(m.x - x) };
+};
 function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が感じる重力、magN・magOn：磁石、off：力を出す物が全部止まっている（上の step）
   const m = w.m, P = m.P, gnd = (x, y) => groundAt(x, y, m.ign); m.ev.length = 0; w.t += dt;
   // シールド（原作：R ボタン）：構えているあいだは撃てない。弾の傷は受けないが、勢いは受ける。
@@ -1814,8 +1838,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const tilt = Math.abs(wrap(m.th));
   if (off || lies(m)) { m.jump = false; for (const f of m.feet) f.st = 'AIR'; } // 股関節の可動範囲を超えた → 脚は支えられない
   // ── 向きと照準 ──
+  // 照準入力がなくても脚は速度に合わせて踏み替える。胴の向きは保つ。
+  faceTo(m, inp.aimX == null ? m.facing : inp.aimX >= m.x ? 1 : -1, gM);
   if (inp.aimX != null) {
-    faceTo(m, inp.aimX >= m.x ? 1 : -1, gM);
     const g0 = frame(m).sho, ddx = inp.aimX - g0[0], ddy = inp.aimY - g0[1];
     // 前腕の線（肩から上腕の長さだけずれている）が照準点を通る角度
     // 砲身の線は肩を通らない（肘ぶん下、砲身の軸ぶん上にずれる）ので、そのぶん向きを補正する
@@ -1899,7 +1924,10 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       // 面に沿う力 q（1 kg あたり）で出る横の加速 ＝ cosβ（q − g sinβ）。狙う加速は、駆動・制動・惰行の強さ lim と、滑り出す手前の、弱い方まで
       const q1 = Math.min(lim, P.mu[0] * gM * cB); a = clamp(a, cB * (-q1 - gM * sB), cB * (q1 - gM * sB));
       // 実際に出る力の限り wheel：進む向きへは駆動まで、逆の向きへは車輪を止められるので摩擦まで（着地の勢いを受ける時も。止まっている時は両方）
-      const push = P.M * (coast ? roll : drive); wheel = Math.abs(m.vx) < 0.5 ? null : m.vx > 0 ? [-Infinity, push] : [-push, Infinity];
+      // 両輪で止まる時は姿勢を戻すために前へ駆動しない。片足で段を越える間は支えを優先。
+      const braking = !inp.mx && sup.length === 2;
+      const push = P.M * (braking ? 0 : coast ? roll : drive);
+      wheel = Math.abs(m.vx) < 0.5 ? null : m.vx > 0 ? [-Infinity, push] : [-push, Infinity];
       fx -= P.M * P.drag * m.vx * Math.abs(m.vx); m.vcmd = m.vx;
     } else {
       // 脚の送り速度 vcmd は入力へ向かう。機体の速さから vWin より離さない
@@ -1995,7 +2023,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       // ── 起き上がり：手足で床を押す ── 床の力は、立っている時と同じ決まり（支えの範囲の中の 1 点に、摩擦の限りの中で、両脚の力まで）。体を真っすぐに戻すのを優先し、横の力を譲る。足が床に着いたら（下の足の運び）、立つ脚に代わる
       //  上がる速さは upV まで。上げる高さの手前では、重さの半分の強さで止まれる速さまで（床は体を引けないので、止めるのは重さだけ）
       const h = m.y - up.y, d = up.top - m.y, Fy = clamp(P.M * (gM + P.upC * (sgn(d) * Math.min(P.upV, Math.sqrt(gM * Math.abs(d))) - m.vy)), 0, P.M * G0 * P.fLeg2);
-      const tqDes = P.I * (P.kp * wrap(-m.th) - P.kd * m.om), lim = P.mu[0] * gripOf(up.r) * Fy, p = clamp(m.x + (tqDes - h * clamp(-P.M * P.kv * m.vx, -lim, lim)) / Math.max(1, Fy), up.lo, up.hi);
+      const vx = Math.abs(wrap(m.th)) < P.upTilt ? up.dir * Math.min(P.upV, Math.sqrt(gM * up.gap)) : 0;
+      const tqDes = P.I * (P.kp * wrap(-m.th) - P.kd * m.om), lim = P.mu[0] * gripOf(up.r) * Fy, p = clamp(m.x + (tqDes - h * clamp(P.M * P.kv * (vx - m.vx), -lim, lim)) / Math.max(1, Fy), up.lo, up.hi);
       const Fx = clamp((tqDes - (p - m.x) * Fy) / Math.max(0.5, h), -lim, lim);
       fx += Fx; fy += Fy; tq += (p - m.x) * Fy + h * Fx;
     }
@@ -2374,7 +2403,13 @@ function hangOn(en, em, EP) { const H = en.hang, p = H.to;
 const IDLE = { mx: 0, jump: false };   // 倒れている間と、面の時計が 1 になる前（原作で物が最初に考える時の時計は 1。検証 448.1）は、操縦者を呼ばずにこれを渡す（stepSuit。検証 435.4）
 function landHold(w, en, em, L, dt) { if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
   if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) { en.hold = L.hold / 60; en.tLand = 0; seOut(w.m, L.se); } en.vDown = null; }
-  if (en.hold > 0) { en.hold -= dt; en.held = null; return true; } return false; }   // held：宙で考えた入力（heldPerFrame）は捨て、止まり終えたら考え直す。残すと、宙で押し続けていた跳ぶを、止まり終えた時に押し直したことになる（設計の見直し 89）
+  if (en.hold <= 0 || en.hold == null) return false;
+  en.hold -= dt;
+  en.held = null;
+  // 蹴る前に足場が途切れた場合、空中に持ち越した跳躍の準備も着地時に取り消す。
+  em.jump = false;
+  return true;
+}
 // 足が着いた直後、landHold が落下速度を判定するまでの間も空中と同じ扱い。
 const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.vDown != null || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
 // 物の欄 noTerr：原作の処理が地形の当たりを呼ばない種類（地形の手前か奥を飛ぶ）。体も操縦も、地形を無いものとして見る（設計の見直し 93・96。検証 385.3・389.2）
@@ -2542,7 +2577,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
-  shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, l2Start, l2Fit, tuneTo, bodyAt, wayTo,
+  shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, bodyAt, wayTo,
   chaseWay, haltX, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
@@ -7483,11 +7518,12 @@ const VS = (function () {
     else if (q.ph === 'stay') { drop(); if (m.x > q.x && l2out(s, e)) { e.hp = 0; e.gone = 1; return; } }
     if (H.guard) e.arNow = q.ph === 'guard' && q.g > 0 ? H.guard.ar : null;
     if (H.gun) allyGun(s, w, e, q, H.gun, q.face);
-    let inT = !e.noTerr && [1, h0 / PX, H.head].some(u => at(0, u)); if (inT && e.w && !l2out(s, e)) { A.pullPlan(q, e, e.w.m, VPF, -1, humFoot(s, q.ph), true); inT = false; }   // 画面の近くでは、計画を体の所へ戻す
-    e.pilot = inT ? null : humPilot; if (!e.w) { e.x = q.x; e.y = q.y; } if (!e.pilot) e.w = null;   // 物理の体は、計画の体（足もとの 1 px 上・胴・頭）が地形の外にいる間だけ持つ（地形の中へは置けない。画面の外へ置き直された時など）。体の無い間、物は計画の所にいて、出られたらその所で出し直す
+    const inT = !e.noTerr && [1, h0 / PX, H.head].some(u => at(0, u));
+    const recover = inT && e.w && !l2out(s, e);   // 画面内で計画が地形に入ったら機体の位置へ戻す
+    e.pilot = inT && !recover ? null : humPilot; if (!e.w) { e.x = q.x; e.y = q.y; } if (!e.pilot) e.w = null;   // 物理の体は、計画の体（足もとの 1 px 上・胴・頭）が地形の外にいる間だけ持つ（地形の中へは置けない。画面の外へ置き直された時など）。体の無い間、物は計画の所にいて、出られたらその所で出し直す
     //  計画の体の点は 足もとの 1 px 上・胴の中心・頭 head（原作の頭の点 40 px。上がる段の天井と同じ）
     const ga = q.gun / 1024 * 2 * Math.PI, r = HUMAIR[q.ph] ? k : 1;
-    q.pull = !!e.w && A.pullPlan(q, e, e.w.m, VPF, -1, humFoot(s, q.ph));   // 計画を体の近くに留める（sim.js の pullPlan。設計の見直し 33）。pull：この拍に置き直した（計画の速さが体の速さになっている）
+    q.pull = !!e.w && A.pullPlan(q, e, e.w.m, VPF, -1, humFoot(s, q.ph), recover);   // 計画を体の近くに留める（sim.js の pullPlan。設計の見直し 33）。pull：この拍に置き直した（計画の速さが体の速さになっている）
     const em = e.w && e.w.m, v = [q.vx * r * VPF, -q.vy * r * VPF], cy = q.y + h0, at0 = em ? A.bodyAt(em, q.x, cy) : [q.x, cy], y0 = em ? em.y : e.y + h0;   // cy：計画の胴の中心、y0：体の胴の中心
     e.pad = Object.assign(!humFoot(s, q.ph) ? A.chaseWay(em, v, [q.x, cy], A.fieldY(s)) : A.chasePad(em, v, [at0[0] - e.x, cy - y0], true), { dash: q.ph === 'dash', ax: e.x + q.face * Math.cos(ga), ay: y0 - Math.sin(ga) }); };   // 照準は砲の向き
   const L2MINEGO = 1;
@@ -7862,10 +7898,14 @@ const LS = (function () {
     follow(e, [vx, q.vy]);
     q.vy = vy;
   }
+  // 物理の各刻みで離陸を拾う。段差で両足が浮いただけでは跳躍を数えない。
+  function hopPilot(w, e, body) {
+    if (e.ph && body.vy > 0 && body.ev.includes('liftoff')) e.n--;
+    return e.pad;
+  }
   //  砲（表 $31E4）：自機をねらう、速さ 4、256 フレームに 8 回（0,16,32,48,128,144,160,176）
-  const hopper = (w, s) => { if (!K.foeRoom(w)) return null; const e = { type: 'lyhop', move: hopMove, art: 'lyu_hop', ls: 1, ly: 1, ext: true, under: HOP.under, ...K.lotAt(s, 'hop'), ...hpL(w, 'hop'), ...bx(8), vx: -1.5, vy: 0.03, vx0: -1.5 * VPF, vy0: 0.03 * VPF, pad: { mx: 0, my: 0, jump: false }, t: 0, ph: 0, col: '#c07a30', phys: 1, cen: 1, pset: 'lyhop', pilot: (w2, q) => q.pad }; w.enemies.push(e); return e; };   /* 試作 181：自機と同じ物理（脚と噴射）で動く（計画 C） */
-  //  床では跳ぶ（跳ぶの指図は pj）。跳ぶ高さは原作の 2.0 から（LY_JUMP）。
-  //   宙では向きを変える横の力が無いので、勢いが向きと逆の間は、脚で止めてから跳ぶ【案】
+  const hopper = (w, s) => { if (!K.foeRoom(w)) return null; const e = { type: 'lyhop', move: hopMove, art: 'lyu_hop', ls: 1, ly: 1, ext: true, under: HOP.under, ...K.lotAt(s, 'hop'), ...hpL(w, 'hop'), ...bx(8), vx: -1.5, vy: 0.03, vx0: -1.5 * VPF, vy0: 0.03 * VPF, pad: { mx: 0, my: 0, jump: false }, t: 0, ph: 0, col: '#c07a30', phys: 1, cen: 1, pset: 'lyhop', pilot: hopPilot }; w.enemies.push(e); return e; };   /* 試作 181：自機と同じ物理（脚と噴射）で動く（計画 C） */
+  // 傾斜で逆向きに滑っていても、接地したら次の跳躍を始める。
   function hopStep(w, s, e) {
     const m = w.m, body = e.w && e.w.m, gnd = !!body && A.planted(body);
     // 着地先が決まったら、脚で止まれる位置を見て進路を決める。
@@ -7878,9 +7918,9 @@ const LS = (function () {
       look(e, dir);
       // 接地した位置と速さで、次の操縦時に向きを選び直す。
       if (gnd) e.pd = 0;
-      if (gnd || e.fh >= HOP.hold) Object.assign(e, { ph: 1, n: HOP.n, plan: null, gnd }); }
-    else { const vx = e.w ? e.w.m.vx / VPF : 0; if (e.gnd && !gnd) e.n--; e.gnd = gnd;   // 跳ねる段：脚で跳ぶ。数えるのは足が離れた時
-      e.pad = { mx: dir * vx >= HOP.vmax ? 0 : dir, my: 0, jump: gnd && dir * vx >= 0 };
+      if (gnd || e.fh >= HOP.hold) Object.assign(e, { ph: 1, n: HOP.n, plan: null }); }
+    else { const vx = e.w ? e.w.m.vx / VPF : 0;
+      e.pad = { mx: dir * vx >= HOP.vmax ? 0 : dir, my: 0, jump: gnd };
       if (!e.n) Object.assign(e, { ph: 0, fh: 0, vx, vy: e.w.m.vy / VPF }); }
     if (onScreen(s, e, 0)) K.gun(w, s, e.x, e.y, K.GT.hop, m.x, m.y, 0, edmg(s)); }
   // 計画を追う（段階 4）：原作の決まり（RULES の行。次のフレームの速さ px／f を返す）で動く計画 e.plan（位置 m・速さ px／f。決まりの数えもここに持つ）を 1 フレーム進め、
@@ -8414,7 +8454,7 @@ const LS = (function () {
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, l2Start, l2Fit, tuneTo, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { origY, footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const AR = (node ? require('./data.js') : DATA).L2ARMOR;   // レイノス2 の装甲の表（l2scene.js の頭の注。盾の行は表 L2SHIELD の番号。守り p の行は [1000 − 6p, 400p]）
@@ -8667,8 +8707,10 @@ const GM = (function () {
     return q ? (q.pw ? shot((q.bd ? q.pw.map(one).join('・') : one(q.pw[0])) + '（種類 ' + 'ABC'[q.pt] + '）', q.fill ? 0 : q.mag, q.res && '予備 ' + q.res + ' 回', q.cd) : '押している間、守りが上がる') + kg : d ? Object.keys(DEVSAY).filter(k => d[k]).map(k => DEVSAY[k](d[k])).join('・') + kg : ''; };
   const LGEAR = { list: A.LWPN.name.map((n, id) => [id, n]).filter(q => q[1]), items: [[0, '（空き）'], [A.LARMOR.armor, 'ARMOR'], [A.LARMOR.shield, 'SHIELD']], most: v => v ? v === A.LARMOR.armor ? A.LARMOR.own : A.LWPN.own[v] || 1 : Infinity, init: [1, 3, 13, 0, 0, 0], cell: '枠 ', spec: v => A.LWPN.name[v] ? shot(A.LWPN.pw[v], A.LWPN.n[v], A.LWPN.rel[v] && (A.LWPN.rel[v] / 60).toFixed(2) + ' 秒で込め直し', A.LWPN.cd[v]) : '',
     tell: g => { const q = A.leynosFit(g); return '耐久 ' + q.hp * A.LARMOR.base + '　重さ ' + q.load.toFixed(2) + ' 倍'; } }, EMPTY = [['', '（なし）']], cells = ([i, j], o) => Object.fromEntries(Array.from({ length: j - i }, (_, k) => [i + k, o])), rowsOf = o => Object.keys(o).map(n => [n, n]);
-  const L2GEAR = { spec: l2Say, list: rowsOf(A.L2WPN), items: EMPTY, init: A.l2Start(), most: v => v ? 1 : Infinity, of: q => A.l2Start(q && q.body), room: (g, q) => { const f = A.l2Fit(q && q.body, g); return i => i < A.L2AT.arms[1] ? i < f.room : i < A.L2AT.devs[0] || i >= A.L2AT.devs[1] || i < A.L2AT.devs[1] - f.own.length; },
-    parts: { [A.L2AT.plate]: { name: '装甲', list: rowsOf(A.L2PLATES) }, [A.L2AT.lv]: { name: '段', list: Array.from({ length: 26 }, (_, n) => [n, String(n)]) }, ...cells(A.L2AT.devs, { name: '装置', list: EMPTY.concat(rowsOf(A.L2DEVS).filter(q => !L2FIX.includes(q[0]))) }), [A.L2AT.sh]: { name: '盾', list: rowsOf(A.L2SHIELD.kind).map(q => q[0] ? q : EMPTY[0]) } },
+  const mobileList = (n = 1) => [['', '標準（' + A.L2BODY[n][6][1] + '%）'], ...Object.entries(A.L2MOBILE[n]).map(([p, percent]) => [+p, p + '（' + percent + '%）'])];
+  const L2GEAR = { spec: l2Say, list: rowsOf(A.L2WPN), items: EMPTY, init: A.l2Start(), most: v => v && typeof v !== 'number' ? 1 : Infinity, of: q => A.l2Start(q && q.body), room: (g, q) => { const f = A.l2Fit(q && q.body, g); return i => i < A.L2AT.arms[1] ? i < f.room : i < A.L2AT.devs[0] || i >= A.L2AT.devs[1] || i < A.L2AT.devs[1] - f.own.length; },
+    parts: { [A.L2AT.plate]: { name: '装甲', list: rowsOf(A.L2PLATES) }, [A.L2AT.lv]: { name: '段', list: Array.from({ length: 26 }, (_, n) => [n, String(n)]) }, ...cells(A.L2AT.devs, { name: '装置', list: EMPTY.concat(rowsOf(A.L2DEVS).filter(q => !L2FIX.includes(q[0]))) }), [A.L2AT.sh]: { name: '盾', list: rowsOf(A.L2SHIELD.kind).map(q => q[0] ? q : EMPTY[0]) },
+      [A.L2AT.mob]: { name: '機動力 MOBILE', list: [['', '標準'], ...Object.keys(Object.assign({}, ...A.L2MOBILE)).map(p => [+p, p])], forMech: mech => mobileList(mech?.body) } },
     tell: (g, mech) => { const q = A.l2Fit(mech && mech.body, g), h = q.sh && AR && AR.en[A.L2SHIELD.kind[q.sh][0]]; return (q.nm !== g[A.L2AT.plate] || q.lv !== g[A.L2AT.lv] ? 'この機体に付くのは ' + q.nm + ' ' + q.lv + ' 段　' : '') + '武器は' + (q.sh ? '盾のほかに ' : ' ') + q.room + ' つまで　' + (q.own.length ? '外せない装置：' + q.own.join('・') + '　' : '') + '守り A' + q.p[0] + '・B' + q.p[1] + '・C' + q.p[2] + '　耐久 ' + q.hp.toFixed(2) + ' 倍　力 ' + q.pow + '　重さ ' + q.load.toFixed(2) + ' 倍' + (h ? '　盾の守り ' + h.map((r, i) => 'ABC'[i] + r[1] / 400).join('・') : ''); } };
   //  grade：難しさの名前（ある作品だけ。選んだ番号 opt.grade が世界の欄 w.grade。0 が原作の初期設定。レイノスの中身は leynos1.js の表 GRADE・HP）
   //  tally：ミッションのあとの成績（ある作品だけ。画面はミッション選択の上に出す。rows：[名前, 値] の行、rank：階級（あれば、一番よい物を残す））。ある作品の点は、ミッションごとに 0 から数える【案】（原作のレイノスは 8 面を通して足し、品を増やすのに使う。ここではミッションも品も始めから選べる）
@@ -8791,6 +8833,7 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
   // 覚えておく物（このブラウザの記録）：クリアの印（ミッションの決まり 3.5）と、選んだ機体・装備
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('thirdlaw.' + k)) || d; } catch (e) { return d; } }, save = (k, v) => { try { localStorage.setItem('thirdlaw.' + k, JSON.stringify(v)); } catch (e) {} };
   const pick = Object.assign({ mech: 'auto', gear: {} }, load('pick', {})); if (!MECHS[pick.mech]) pick.mech = 'auto';
+  if (Array.isArray(pick.gear.l2) && pick.gear.l2.length === L2AT.mob) pick.gear.l2.push('');   // 機動力を保存していない装備は標準
   for (const k in pick.gear) if (!GM.gearOk(k, pick.gear[k])) delete pick.gear[k];   // 表に無い武器を覚えていたら始めの組へ
   let mechNow = 'v';
   function applyMech() { mechNow = GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: pick.gear }); }   // 機体を入れる（決まりは src/game.js）
@@ -8836,7 +8879,14 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
       se.addEventListener('change', () => { pick.gear[gm] = GM.gearPut(gm, pick.gear, i, GM.gearList(G, i).find(o => String(o[0]) === se.value)[0], pick.mech); save('pick', pick); menuDraw(); }); }); if (G && G.tell) box.tell = mk('span', box); }   // ほかの枠にある武器を選んだら、枠を入れかえる
   function menuDraw() { for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
     $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
-    for (const gm in gearBox) { gearBox[gm].style.display = gm === now ? '' : 'none'; if (GAMES[gm].gear) { const g = GM.gearOf(gm, pick.gear, pick.mech), R = GAMES[gm].gear.room, on = R ? R(g, MECHS[pick.mech]) : () => true; g.forEach((v, i) => { const se = gearBox[gm].sel[i]; se.value = String(v); gearBox[gm].lab[i].style.display = on(i) ? '' : 'none'; gearBox[gm].say[i].textContent = GAMES[gm].gear.spec(v); }); } if (gearBox[gm].tell) gearBox[gm].tell.textContent = GAMES[gm].gear.tell(GM.gearOf(gm, pick.gear, pick.mech), MECHS[pick.mech]); }
+    for (const gm in gearBox) { gearBox[gm].style.display = gm === now ? '' : 'none'; if (GAMES[gm].gear) { const g = GM.gearOf(gm, pick.gear, pick.mech), R = GAMES[gm].gear.room, on = R ? R(g, MECHS[pick.mech]) : () => true; g.forEach((v, i) => { const se = gearBox[gm].sel[i], part = GAMES[gm].gear.parts?.[i];
+        if (part?.forMech) {
+          se.textContent = '';
+          for (const [value, textContent] of part.forMech(MECHS[pick.mech])) mk('option', se, { value, textContent });
+        }
+        se.value = String(v);
+        if (se.selectedIndex < 0) se.selectedIndex = 0;
+        gearBox[gm].lab[i].style.display = on(i) ? '' : 'none'; gearBox[gm].say[i].textContent = GAMES[gm].gear.spec(v); }); } if (gearBox[gm].tell) gearBox[gm].tell.textContent = GAMES[gm].gear.tell(GM.gearOf(gm, pick.gear, pick.mech), MECHS[pick.mech]); }
     for (const gm in gradeBox) { gradeBox[gm].style.display = gm === menuSel.game ? '' : 'none'; gradeBox[gm].sel.value = String((pick.grade || {})[gm] || 0); }
     $('mBrief').textContent = TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）
     $('mNote').textContent = missionMsg || 'ミッションを選んで出撃してください'; $('mTally').textContent = tallyMsg; }
