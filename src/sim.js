@@ -496,13 +496,13 @@ function zgSec(p, c, h, T) { return { p, T, cx: Math.cos(c), cy: Math.sin(c), ax
 function zgProj(o, x, y, s) { // 点 (x, y) を、扇 s（向き c ± h・大きさ T 以下）へ射影して o に入れる
   if (s.ax * y - s.ay * x > 0 || s.bx * y - s.by * x < 0) { const up = s.cx * y - s.cy * x > 0, ex = up ? s.ax : s.bx, ey = up ? s.ay : s.by, d = Math.max(0, x * ex + y * ey); x = d * ex; y = d * ey; }   // 扇の外：近い方の縁へ
   const r = Math.sqrt(x * x + y * y), k = r > s.T ? s.T / r : 1; o[0] = x * k; o[1] = y * k; }
-function zgThrusters(P, e) { // 照準の上げ角 e（機体の座標で）での 3 基の位置・扇・上限
+function zgThrusters(P, e, gain = 1) { // 照準の上げ角 e（機体の座標で）での 3 基の位置・扇・上限
   const mc = Math.atan2(-P.noz[1], -P.noz[0]); // 主噴射：噴射口から重心へ向かう向きが中心（今の試作と同じ）、±gimbal
   const ce = Math.cos(e), se = Math.sin(e), ox = P.st[0] - P.sho[0], oy = P.st[1] - P.sho[1];
   return [
     { p: P.noz, c: mc, h: P.gimbal, T: P.M * G0 * P.thrust },
-    { p: P.bp, c: 0, h: P.bpHalf, T: P.tBack },
-    { p: [P.sho[0] + ce * ox - se * oy, P.sho[1] + se * ox + ce * oy], c: -Math.PI / 2 + e, h: Math.PI / 2, T: P.tSho },
+    { p: P.bp, c: 0, h: P.bpHalf, T: P.tBack * gain },
+    { p: [P.sho[0] + ce * ox - se * oy, P.sho[1] + se * ox + ce * oy], c: -Math.PI / 2 + e, h: Math.PI / 2, T: P.tSho * gain },
   ];
 }
 const ZG_IT = 80, ZG_EPS = 0.01;   // 繰り返しの上限と、止める変化（N。3 基とも 1 回の変化がこれより小さければ解けている）
@@ -523,8 +523,8 @@ function zgSolve(TH, D, tau, F0, half) { // half: 背中の扇の上半分（+1�
   return { F, eF: Math.hypot(ex, ey), eT: Math.abs(et) };
 }
 // 返す値：{ F: 3 基の力, s: 欲しい力のうち出せた割合, half }。prev は前回の結果（続きから解くと速く、向きが飛ばない）
-function zgAlloc(P, D, tau, e, prev) {
-  const TH = zgThrusters(P, e), Dm = Math.hypot(D[0], D[1]);
+function zgAlloc(P, D, tau, e, prev, gain = 1) {
+  const TH = zgThrusters(P, e, gain), Dm = Math.hypot(D[0], D[1]);
   const ok = r => r.eF <= Math.max(300, 0.02 * Dm) && r.eT <= 400;
   const F0 = prev && prev.F ? prev.F : [[0, 0], [0, 0], [0, 0]];
   let best = null;
@@ -536,6 +536,7 @@ function zgAlloc(P, D, tau, e, prev) {
     if (!got) { r = zgSolve(TH, [0, 0], tau, F0, half); got = { F: r.F, s: 0, half }; } // 力は出せない。回す力だけ、出せるぶんを出す
     if (!best || got.s > best.s) best = got;
   }
+  best.TH = TH;
   return best;
 }
 
@@ -966,7 +967,7 @@ const GAME_U = {
   l2: { org: 0, g0: 3 / 16, down: { blasts: Array.from({ length: 13 }, (_, k) => [12 * k, 'l2down']), gone: 50 }, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: { rows: [[200, 17], [50, 9]] }, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: { _: 'one' }, chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵の行（loseJ。レイノスは無し：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 原作の自機の位置の、世界での高さ：立ち姿の足の裏から、作品の欄 org（px）だけ上の点（ヴァルケンの $14F0 は床の 21 px 上、レイノスの物の中心は 16 px 上、レイノス2 の物の位置は足もと）。
 //  試作の体の点 m.y は重心で、機体ごとに高さが違う。画面の送り・始めの位置・自機の縦を見る原作の決まりは、どれもこの点を使う（設計の見直し 168）
-const origY = m => { const U = GAME_U[WORK]; return m.y - (m.P.hStand - m.P.hip[1]) + U.org * U.px; };
+const origY = (m, sole = m.y - (m.P.hStand - m.P.hip[1])) => { const U = GAME_U[WORK]; return sole + U.org * U.px; };
 // 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
 // 欄 se：撃つ音（原作の音の番号）。出すと出来事 ['se', 番号] が 1 つ出る。渡さなければ作品のふつうの弾の音（GAME_U の欄 se。レイノスの 01：弾を作る $E838・$E87E が必ず頼む。検証 417.3。プ＋実）、null は音の無い弾
@@ -1609,6 +1610,13 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   //  固定している間は、照準を体の前（横）に置く。向きは左右の入力で替える。倒した量の上乗せ（固定していないとき 1/4）は面の側（vscene.js の l2Kill）
   if (inp.lockPressed) { m.aimLock = !m.aimLock; m.ev.push('lock'); }
   const K0 = kitOf(m), level = !!K0.flat && !!K0.flat(m.wv);   // 水平にだけ撃つ武器も、照準を前に置く。向きは照準の側（固定している間だけ左右の入力）
+  // 熱を持つ機体は無重力で方向＋ジャンプを押すと加速する。肩の噴射口は上腕と一緒に向きを変える。
+  const zgHeat = gM === 0 && P.fuelHot > 0;
+  const directed = !!(inp.mx || inp.my);
+  const boost = zgHeat && !off && !m.hot && !!inp.jump && directed;
+  if (boost && inp.my > 0 && inp.aimX == null && !m.aimLock && !level && !inp.fire && !inp.cannon) {
+    inp = { ...inp, aimX: m.x + m.facing * P.uArm, aimY: m.y + 30 };
+  }
   if ((m.aimLock || level) && inp.aimX != null) { const f = m.aimLock ? (inp.mx ? Math.sign(inp.mx) : m.facing) : inp.aimX < m.x ? -1 : 1; inp = Object.assign({}, inp, { aimX: m.x + f * 30, aimY: m.y + 1 }); }
   const tilt = Math.abs(wrap(m.th));
   if (off || lies(m)) { m.jump = false; for (const f of m.feet) f.st = 'AIR'; } // 股関節の可動範囲を超えた → 脚は支えられない
@@ -1666,7 +1674,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const D = m.dbg; D.sup = sup.length; D.slip = false; D.Fx = 0; D.Fy = 0;
   D.cp = m.x + m.vx / Math.sqrt(gM / Math.max(0.5, m.y - (m.dbg.ys || 0)));
   let vdes = 0; if (!inp.jump) m.lit = false;   // lit：今の押している間に、もう噴いたか（噴き始めの音は、新しく押してから 1 回だけ。ヴァルケン $82:9372。検証 542.2。プ＋実）
-  m.boost = false;
+  m.boost = m.zgBoost = false;
   const sinkT = Math.sqrt(2 * (inp.jump ? P.jDeep : P.jPrep) / Math.max(gM, 0.1));   // 脚の力を抜いて、溜めの深さまで沈むのにかかる時間
 
   if (m.ign !== null && ((hip[1] < m.ign - 0.5 && !(m.over >= m.ign)) || w.t > m.ignT)) m.ign = null; // 足場の下へ抜けた
@@ -1781,6 +1789,11 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const rl = P.noz, f = m.facing, up = m.getup ? riseOn(m, fr, gnd) : null; if (!up) m.getup = 0;
     const alpha = Math.atan2(rl[1], rl[0] * f), d0 = alpha + Math.PI / 2, R = Math.hypot(rl[0], rl[1]);
     if (off) { /* 噴射もバーニアも出ない */ }
+    else if (zgHeat && m.hot) {
+      // 過熱中は操縦できず、慣性と外力だけで動く。
+      m.thr = []; m.zg = null;
+      fuelStep(m, P, dt, 0, P.fuelHot);
+    }
     else if (up) {
       // ── 起き上がり：手足で床を押す ── 床の力は、立っている時と同じ決まり（支えの範囲の中の 1 点に、摩擦の限りの中で、両脚の力まで）。体を真っすぐに戻すのを優先し、横の力を譲る。足が床に着いたら（下の足の運び）、立つ脚に代わる
       //  上がる速さは upV まで。上げる高さの手前では、重さの半分の強さで止まれる速さまで（床は体を引けないので、止めるのは重さだけ）
@@ -1791,7 +1804,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     }
     else if (gM === 0 || w.fly) {   // w.fly：重さのある所を、無重力と同じ 3 基の噴射で飛ぶ（面の係が立てる。場面 17）。噴射で出せる強さのうち、重さを支える分 hold を先に取り、残りで動く。背負う噴射器（m.pack）があれば、重さはそれが支える（力は重心を通る。表 PACK）
       // ── 無重力：押したい向き（入力）か、止めにいく向き（入力なし）へ、3 基の噴射で押す。姿勢も噴射だけで戻す ──
-      const rvx = w.refVx || 0, rvy = w.refVy || 0, hold = m.pack ? 0 : gM, A = P.zgA - hold, my = inp.my || 0, br = inp.noBrake ? 0 : 1;
+      // 原作は方向＋ジャンプで速さが倍。背中と肩の上限を上げ、主噴射・姿勢制御はそのまま使う。
+      const gain = boost ? 2 : 1;
+      const rvx = w.refVx || 0, rvy = w.refVy || 0, hold = m.pack ? 0 : gM, A = P.zgA * gain - hold, my = inp.my || 0, br = inp.noBrake ? 0 : 1;
       const axW = inp.mx ? inp.mx * A : br * clamp(-P.zgKb * (m.vx - rvx), -A, A), ayW = hold + (my ? my * A : br * clamp(-P.zgKb * (m.vy - rvy), -A, A));
       if (m.pack) { fy += P.M * gM; m.packF[1] += gM; }
       const tauW = P.I * (P.zgKp * wrap(-m.th) - P.zgKd * m.om);
@@ -1799,7 +1814,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       if (m.zgN === 1 || !m.zg) { // 割り振りは 60 回/秒。そのあいだは機体に対して同じ力を保つ
         const c = Math.cos(m.th), s = Math.sin(m.th), Dx = (c * axW + s * ayW) * f * P.M, Dy = (-s * axW + c * ayW) * P.M;
         const e = clamp(wrap((f > 0 ? m.aim : Math.PI - m.aim) - m.th * f), 0, Math.PI / 2);
-        m.zg = zgAlloc(P, [Dx, Dy], tauW * f, e, m.zg); m.zg.TH = zgThrusters(P, e);
+        m.zg = zgAlloc(P, [Dx, Dy], tauW * f, e, m.zg, gain);
       }
       m.thr = [];
       for (let i = 0; i < 3; i++) { // 力は、その時点の噴射口の位置にかける。回す力はここから自然に出る（別に足さない）
@@ -1807,7 +1822,13 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
         fx += Fx; fy += Fy; tq += (q[0] - m.x) * Fy - (q[1] - m.y) * Fx;
         m.thr.push([q[0], q[1], Fx, Fy]); m.zgImp = (m.zgImp || 0) + Math.hypot(Fx, Fy) * dt;
       }
-      m.boost = false;
+      if (zgHeat) {
+        // gbr+176/178。加速をやめた次の 1 フレームは熱を保つ。方向だけなら空中、無入力なら地上と同じ速さで冷える。
+        m.zgBoost = boost;
+        if (boost) m.zgWait = 1 / 60;
+        if (!boost && m.zgWait > dt / 2) m.zgWait -= dt;
+        else fuelStep(m, P, dt, boost ? 1 : 0, directed ? P.fuelAir : P.fuelRe);
+      }
     } else if (canBoost(m, inp)) {
       // ブースト：ノズル位置に推力。重心からずれているのでトルクが出る。首振りで釣り合わせる
       const thr = inp.throttle == null ? 1 : inp.throttle, T = P.M * G0 * P.thrust * thr;   // thr：主噴射のしぼり（0〜1）。省けば 1（自機はいつも 1。K の決定 2026-12-20、設計の見直し 52）

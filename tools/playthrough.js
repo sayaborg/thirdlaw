@@ -47,8 +47,9 @@ const GOAL = {
   'l2:5': () => [wait((s, w) => next(w) || [9500, 360], s => s.tk >= 4), wait((s, w) => next(w) || [1650, 360], () => false)],
   'l2:6': (is = ahead(20)) => [go(4900, 860, 60), wait((s, w) => next(w) || [5000, 860], s => s.seq[0].i >= 2), wait((s, w) => next(w, is) || [11000, 1400], s => s.seq[0].i >= 9), wait((s, w) => next(w, e => e.h !== 'r22') || (s.tk < 3 && s.seq[0].i < 14 ? [13800, 2560] : [15300, 2540]), () => false)],   // 左の要塞を抜けると、道は斜めの穴を下へ折れ、底の広間で人型 R21 と会う
   'l2:7': () => [wait(s => Object.assign([s.mx(s.qz.x) + 90, s.my(s.qz.y) + 8], { aim: live(s.qzp[4]) ? s.qzp[4] : s.qz }), () => false)],   // QZ は小さい芯にだけ傷が入り、左・上・下は体が、右は部品 104 がふさぐ（検証 535.2）：右へ回って、部品、芯の順に撃つ
-  'l:7b': () => [kill(type('lyboss'), [560, 384])],
+  'l:7b': () => [go(200, 304, 24), go(600, 304, 40), kill(type('lyboss'), [560, 384])],   // 艦の噴射を上に避けてから近づく
   'l:4c': () => [kill(type('lyboss'), [256, 3560])],
+  'l:5': () => [wait(s => [s.mx(s.wait.x), s.my(s.wait.y + s.wait.cy)], s => s.met)],
   'l:6c': () => [go(2050, 1100, 60), kill(type('lymech'))],
 };
 const clear = (x, y, X, Y) => ![1, 2, 3, 4, 5, 6, 7].some(k => S.solidAt(x + (X - x) * k / 8, y + (Y - y) * k / 8));   // 間に地形が無いか
@@ -101,6 +102,6 @@ function run(id, way, late = 0) { const w = play(id, { mech: process.env.MECH ||
   try { for (; f < LIM; f++) { const m = w.m; frame(w, f < late ? {} : drive()); if (m.hp > 0) m.hp = full; for (const [o, k, v] of ammo) o[k] = v; if (!isFinite(m.x + m.y + m.th)) { end = '位置が数でない'; break; } if (f % 1800 === 0) at.push(w.st.mx ? Math.round(w.st.mx(m.x)) + ',' + Math.round(w.st.my(m.y)) + (drive.n ? '#' + drive.n() : '') : '');
     const r = GM.after(w); if (r) { end = r.to ? '次へ ' + r.to : r.end ? '終わり' : '失敗（' + w.over.why + '）'; break; } } } catch (e) { end = '例外'; err = String(e.stack).split('\n').slice(0, 3).join(' / '); }
   return [end && !/^失敗|^位置|^例外/.test(end), `| ${id} | ${way} | ${end || '上限'} | ${f} | ${(w.hurtSum / w.m.hpMax).toFixed(1)} | ${end ? '' : at.join(' ')} ${err} |`]; }
-console.log('| 面 | 向き | 終わり方 | f | 回 | 止まった面の道のり（30 秒ごとの位置 m） |\n|---|---|---|---|---|---|');
+console.log('| 面 | 向き | 終わり方 | f | 回 | 止まった面の道のり（30 秒ごとの地図位置 px） |\n|---|---|---|---|---|---|');
 const LATE = Array.from({ length: 12 }, (_, i) => i * 37 % 120);   // 目的のある面の始め方：何もしないで待つ f（拍子と乱数がずれる）。着くまで 12 通り試し、12 回とも着けない面だけを「着けない」とする。運で着けないことがあるので、版どうしは、3 つ目の引数 all（12 通りとも動かす）の着いた回数で比べる（検証 492.2）
 const all = process.argv[4] === 'all', ids = process.argv[2] ? process.argv[2].split(',') : Object.keys(GM.STAGES).filter(n => GM.STAGES[n].game && GM.STAGES[n].has !== false && !GM.STAGES[n].test); for (const id of ids) { const out = []; let n = 0, won = 0; for (const [way, late] of GOAL[id] ? LATE.map(n => ['目的', n]) : Object.keys(WAY).map(k => [k, 0])) { const [ok, row] = run(id, way, late); n++; if (ok) won++; if (ok && !all) { out.length = 0; out.push(row); break; } out.push(row); } console.log(out.join('\n')); if (all || !won) console.log(`着いた回数 ${id}：${won}/${n}`); }   // 進めた向きがあればその行だけ、無ければ 4 つとも出す

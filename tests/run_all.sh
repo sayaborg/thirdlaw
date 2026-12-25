@@ -78,6 +78,7 @@ need leynosdata; echo "== レイノス 8c の 2 回目の相手と最後の相�
 need leynosdata; echo "== レイノスのくじで出る物の、出る所（検証 351。試作 378）"; node leynos_lot.js
 need leynosdata; echo "== レイノス：6a の終わりの壁、左へ戻れなくなる所（検証 406。試作 442）"; node leynos_406.js
 need leynosdata; echo "== レイノス：地形を見る点（検証 453。試作 493）"; node leynos_453.js
+need leynosdata; node leynos_contact.js
 need leynosdata; echo "== レイノス 4a：いっしょに落ちている間の物の動き（検証 497・498。試作 541）"; node leynos_fall.js
 need leynosdata vscenes; echo "== 物理の機体の出方（検証 352。試作 379）"; node suit_enter.js
 need leynosdata vscenes; echo "== 倒されずに消える物の、消える所と時間（検証 353。試作 380）"; node leave.js
@@ -178,7 +179,7 @@ need vscenes; echo "== レイノス2 の、倒れた体が残る決まり（検�
 need vscenes leynosdata; echo "== シャトルの絵の置き場・噴射の柱・煙と、4c の番人の爆発（検証 449・452。試作 501）"; node v_shuttle.js
 need vscenes leynosdata; echo "== 相手が画面へ入ってくる動き（検証 458。試作 502）"; node v458.js
 need vscenes; echo "== レイノス2 の縦の揺れと、QZ の出る所（検証 461。試作 506）"; node v461.js
-need vscenes leynosdata leynos2data; echo "== 一時停止の小さい地図（試作 654）"; node v_chart.js
+need vscenes leynosdata; echo "== 一時停止の小さい地図（試作 654）"; node v_chart.js
 need vscenes leynosdata; echo "== 飾り：集まる火花・橋げた・燃える火・8c の遠景（試作 494）"; node v_deco.js
 need vscenes leynosdata; echo "== やられた自機の壊れ方（試作 602）"; node ruin.js
 need vscenes; echo "== レイノス2 任務 3 の試合の相手 1・3・4・5 人目：足の段・体・1 人目の誘導弾（段階 4-2。検証 203〜210 章）"; node l2_duel.js
@@ -213,6 +214,7 @@ need leynos1data vscenes; echo "== レイノス2 のレーザー・機体の力�
 need vscenes; echo "== レイノス2 の PUNCH と SCREEN（検証 299.2・299.3）"; node l2_guard.js
 echo "== 押し出す物に当たる（近づく分だけ、重なった面に。設計の見直し 54）"; node knock.js
 need vscenes; echo "== レイノス2 の特別な武器・噴射の熱（検証 298・301・302）"; node l2_special.js
+need vscenes; echo "== 無重力の方向入力・加速・過熱と冷却"; node l2_zgboost.js
 need leynosdata vscenes; echo "== 敵の弾の居られる範囲と、同時に居られる数（3 作品。試作 347）"; node shot_slots.js
 echo "== 動きの物差し（機体 10 × 重力 6 × 地形 3 の照合の値。変わったら node motion_matrix.js の表を変更前後で比べる）"; node motion_matrix.js | tail -1
 if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 描画の照合（全部の面 × 600 フレームの描く命令。変わったら node draw_hash.js --stages を直す前の HTML と比べる）"; node draw_hash.js; fi

@@ -5,7 +5,7 @@
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { dice, dieStep, LY_WALK, haltX, bareM, trail, airK, origG, atOrig, felled, crashed, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, isThru, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, enBox, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, fleck, TRAIL, scatter, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt, inSea, splash, footAt };
+  const A = node ? require('./sim.js') : { origY, planted, dice, dieStep, LY_WALK, haltX, bareM, trail, airK, origG, atOrig, felled, crashed, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, isThru, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, enBox, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, fleck, TRAIL, scatter, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt, inSea, splash, footAt };
   const D = (node ? require('./data.js') : DATA).LEYNOS;
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -48,8 +48,14 @@ const LS = (function () {
   const BOX = { 0: [-4, 8, -4, 8], 1: [-11, 22, -15, 30], 2: [-8, 16, -8, 16], 3: [-64, 127, -16, 34], 4: [-17, 34, -17, 34], 5: [-25, 50, -10, 20], 6: [-12, 24, -12, 24], 7: [-64, 127, -24, 48], 8: [-16, 32, -8, 16], 9: [-64, 127, -24, 48], 10: [-10, 20, -10, 20], 11: [127, -10, 127, -10],
     12: [-48, 127, -24, 38], 13: [-24, 64, -24, 16], 14: [-15, 30, -8, 22], 17: [-8, 16, -12, 24], 18: [-16, 32, -32, 32], 20: [-4, 30, -32, 64], 22: [-16, 32, -4, 8], 23: [-208, 272, -16, 88], 27: [-58, 120, -18, 44], 28: [-66, 120, -14, 28], 29: [-16, 32, -10, 20], 31: [-8, 16, -8, 16], 32: [-20, 40, -20, 40], 24: [-528, 304, -8, 96], 19: [-32, 64, -8, 16], 21: [-32, 64, -32, 48], 30: [-2, 16, -24, 48] };   // 19：光の柵、21：5 面目で待つ味方（触れる判定）、30：障壁（解析 35・検証 597）
   const bx = i => ({ hb: A.pxBoxes(BOX[i], PX) });
-  // 自機の点が、点 (x, y) [m] のまわりの i 番の箱の中か（$4DDA。原作は自機を点で見る。検証 597.2。プ＋実）
-  const inBox = (m, x, y, i) => { const [x0, y0, x1, y1] = bx(i).hb[0]; return m.x >= x + x0 && m.x <= x + x1 && m.y >= y + y0 && m.y <= y + y1; };
+  // $4DDA は自機の原作基準点と箱の四辺を比較する。境界を含む。
+  const inBox = (m, x, y, i) => {
+    const [x0, y0, x1, y1] = bx(i).hb[0];
+    // 接地中は足元を基準にする。膝を曲げても、原作の足元と判定点の間隔は変わらない。
+    const sole = A.planted(m) ? Math.max(A.footAt(m), A.groundAt(m.x, m.y)) : undefined;
+    const my = A.origY(m, sole);
+    return m.x >= x + x0 && m.x <= x + x1 && my >= y + y0 && my <= y + y1;
+  };
   const SC = {};
   // 2 面目（解析 05・06・07・10。流れと乗りこみの条件は実機でも確かめた）
   //  時刻表：144 フレームで出やすさ 288、895 で 480、1663 で ＋16。14400 で右の端の艦が降り始める。20488 で艦が飛び立つ（乗っていなければ失敗）
@@ -120,17 +126,20 @@ const LS = (function () {
   const firstEnemy = (w, s) => { const ok = q => q.hp > 0 && q.ly && !q.ally && !q.hard && !A.isThru(q), b = s.boss; return w.enemies.find(q => q !== b && ok(q) && onScreen(s, q, 32)) || (b && ok(b) ? b : undefined); };
   const foeAt = (w, s) => { const q = firstEnemy(w, s); return q && [q.x, q.y + (q.cy || 0)]; };
   // 跳ねて飛ぶ敵（原作 $A99A → $3060／$3148。5・6 面目）：画面の横 320・縦 128 に、速さ（−1.5, −0.03）で出る。耐久力 3
-  //  浮く段（HOP.up など。$3060。検証 453.2。プ＋実）：見る点が地形なら上へ、無ければ重力の半分で沈む（hover）ので、地面の 61〜68 px 上に浮く。自機より low px をこえて下にいる間は、さらに上へ lift ずつ。左右へ acc（最高 vmax）。hold f たつか、床（中心の floor px 下）に触れると跳ねる段へ
+  //  浮く段（HOP.up など。$3060。検証 453.2。プ＋実）：見る点が地形なら上へ、無ければ重力の半分で沈む（hover）ので、地面の 61〜68 px 上に浮く。自機より low px をこえて下にいる間は、さらに上へ lift ずつ。左右へ acc（最高 vmax）。hold f たつか、足が床に着くと跳ねる段へ
   //  跳ねる段（$3148）：床を n 回蹴ると（上向き 2.0）、浮く段へ戻る
-  const HOP = { under: 63, up: 0.125, top: 0.5, low: 48, lift: 0xC00 / 65536, acc: 0x500 / 65536, vmax: 1.5, floor: 12, hold: 600, n: 4 };
+  const HOP = { under: 63, up: 0.125, top: 0.5, low: 48, lift: 0xC00 / 65536, acc: 0x500 / 65536, vmax: 1.5, hold: 600, n: 4 };
   //  砲（表 $31E4）：自機をねらう、速さ 4、256 フレームに 8 回（0,16,32,48,128,144,160,176）
   const hopper = (w, s) => { if (!K.foeRoom(w)) return null; const e = { type: 'lyhop', move: hopMove, art: 'lyu_hop', ls: 1, ly: 1, ext: true, under: HOP.under, ...K.lotAt(s, 'hop'), ...hpL(w, 'hop'), ...bx(8), vx: -1.5, vy: 0.03, vx0: -1.5 * VPF, vy0: 0.03 * VPF, pad: { mx: 0, my: 0, jump: false }, t: 0, ph: 0, col: '#c07a30', phys: 1, cen: 1, pset: 'lyhop', pilot: (w2, q) => q.pad }; w.enemies.push(e); return e; };   /* 試作 181：自機と同じ物理（脚と噴射）で動く（計画 C） */
   //  床では跳ぶ（跳ぶの指図は pj）。跳ぶ高さは原作の 2.0 から（LY_JUMP）。
   //   宙では向きを変える横の力が無いので、勢いが向きと逆の間は、脚で止めてから跳ぶ【案】
-  function hopStep(w, s, e) { const m = w.m; K.roam(e, m.x - (e.w ? A.haltX(e.w.m) : e.x)); const dir = e.pd, gnd = !!e.w && e.w.m.feet.some(f => f.st !== 'AIR'); e.face = dir; e.fh = (e.fh || 0) + 1;   // 向きは操縦の種類 1
+  function hopStep(w, s, e) { const m = w.m; K.roam(e, m.x - (e.w ? A.haltX(e.w.m) : e.x)); const dir = e.pd, gnd = !!e.w && A.planted(e.w.m); e.face = dir; e.fh = (e.fh || 0) + 1;   // 向きは操縦の種類 1
     if (e.ph === 0) { const q = planOf(e);   // 浮く段：決まりは計画にかけ、機体は噴射で追う（follow）
       follow(e, [A.clamp(q.vx + HOP.acc * dir, -HOP.vmax, HOP.vmax), K.hover(HOP, q) + (m.y - q.y > HOP.low * PX ? HOP.lift : 0)]); look(e, dir);
-      if (e.fh >= HOP.hold || K.under({ under: HOP.floor }, q.x, q.y)) Object.assign(e, { ph: 1, n: HOP.n, plan: null, gnd }); }
+      // 壁で機体が止まると目標軌道は地面の下に進み得る。接地は機体の足で判定する。
+      // 着地でブレーキが噴射から脚に変わるため、次の操縦で停止位置から向きを選び直す。
+      if (gnd) e.pd = 0;
+      if (gnd || e.fh >= HOP.hold) Object.assign(e, { ph: 1, n: HOP.n, plan: null, gnd }); }
     else { const vx = e.w ? e.w.m.vx / VPF : 0; if (e.gnd && !gnd) e.n--; e.gnd = gnd;   // 跳ねる段：脚で跳ぶ。数えるのは足が離れた時
       e.pad = { mx: dir * vx >= HOP.vmax ? 0 : dir, my: 0, jump: gnd && dir * vx >= 0 };
       if (!e.n) Object.assign(e, { ph: 0, fh: 0, vx, vy: e.w.m.vy / VPF }); }
@@ -201,7 +210,7 @@ const LS = (function () {
   //  くじ（原作 $BFE6）：機体・別の種類／なし／跳ねて飛ぶ敵／降りてくる味方／飛ぶ味方／残りは運ぶ機体
   // 倒れずに画面の外へ去る相手（5 面目の強い機体・6c の番人・8b の相手）：耐久が尽きると印 leave（去りはじめてからの f）が立って、そこから傷を受けず撃たない。居られる範囲の外へ出て消えた時に end。1 f に 1 回呼ぶ
   const retreat = (w, s, e, go, end) => { if (e.gone) return; if (e.leave) { e.leave++; if (A.awayGone(w, e)) { Object.assign(e, { gone: 1, keep: 0, hp: 0 }); end(); } } else if (e.hp <= 0) { Object.assign(e, { leave: 1, hp: 1, hard: 1, shoot: null }); go(); } };
-  const S5 = { allyX: 808, box: 21, ace: 7168, hold: 3584 };   // 味方の位置：地図の横 808・縦 672（原作 $AD94 ［プログラムのみ］。実測の「画面が横 616 まで進むと触れる」と合う）
+  const S5 = { allyX: 808, box: 21, ace: 7168, hold: 3584 };   // 味方の位置：地図の横 808・縦 672（$AD94、状態 st_stage5_play）
   const DOWN5 = (s, w) => Math.min(99, w.downs);   // 倒した数（$B736 → $80A0）
   SC['5'] = { extra: ['倒した数', 400, DOWN5],
     start(s, w) { const x = s.X(S5.allyX); s.wait = K.suitO({ type: 'lyallyd', art: 'lyu_wait', pset: 'lyallyd', ally: 1, thru: 1, ls: 1, fix: 1, x, y: A.groundAt(x, s.Y(s.camT)), ...hpL(w, 12), ptype: 11, face: 1, col: '#b09050',
