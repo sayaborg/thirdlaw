@@ -271,24 +271,24 @@ const GM = (function () {
       return min + '〜' + max + ' 点　配分 ' + value + extra;
     }
     return { name, list, hint, forMech(mech, fit) {
-      const { min, max, standard, value } = fit.power[key];
+      const { min, max, standard, requested } = fit.power[key];
       const rates = A.L2MOBILE[mech?.body ?? 1];
       const label = p => p + (key === 'mob' ? '（' + rates[p] + '%）' : ' 点');
       const items = [['', key === 'mob' ? '標準 ' + label(standard) : '自動']];
       for (let p = min; p <= max; p++) items.push([p, label(p)]);
       // 機体や装置の変更前に選んだ値が上限を超えたら、その旨を表示する。
-      if (value > max) items.push([value, label(value) + ' 上限超過']);
+      if (requested > max) items.push([requested, label(requested) + ' 上限超過']);
       return items;
     } };
   }
-  function powerText({ power, weaponPoints }) {
-    const { total, mob, wp, repair, left } = power;
-    const warnings = [];
-    if (left < 0) warnings.push('総量が ' + -left + ' 点不足');
-    if (wp.value < weaponPoints) warnings.push('武器に ' + (weaponPoints - wp.value) + ' 点不足');
-    if ([mob, wp, repair].some(p => p.value > p.max)) warnings.push('配分上限を超過');
-    const status = warnings.length ? '（' + warnings.join('・') + '。開発版では出撃可）' : '　残り ' + left + ' 点';
-    return '配分 ' + (total - left) + ' / ' + total + status;
+  function powerText({ power }) {
+    const { total, mob, wp, repair, left, excess, shortage } = power;
+    const notes = [];
+    if (excess) notes.push('総量が ' + excess + ' 点不足のため自動調整');
+    if ([mob, wp, repair].some(p => p.requested > p.max)) notes.push('配分上限を超過した分を調整');
+    if (shortage) notes.push('武器に ' + shortage + ' 点不足。原作では出撃不可。開発版では出撃可');
+    return '配分 ' + (total - left) + ' / ' + total + '　残り ' + left + ' 点' +
+      (notes.length ? '（' + notes.join('・') + '）' : '');
   }
   const L2GEAR = { spec: l2Say, list: rowsOf(A.L2WPN), items: EMPTY, init: A.l2Start(), most: v => v && typeof v !== 'number' ? 1 : Infinity, of: q => A.l2Start(q && q.body), room: (g, q, f = A.l2Fit(q?.body, g)) => { return i => i < A.L2AT.arms[1] ? i < f.room : i < A.L2AT.devs[0] || i >= A.L2AT.devs[1] || i < A.L2AT.devs[1] - f.own.length; },
     parts: { [A.L2AT.plate]: { name: '装甲', list: rowsOf(A.L2PLATES) }, [A.L2AT.lv]: { name: '段', list: Array.from({ length: 26 }, (_, n) => [n, String(n)]) }, ...cells(A.L2AT.devs, { name: '装置', list: EMPTY.concat(rowsOf(A.L2DEVS).filter(q => !L2FIX.includes(q[0]))) }), [A.L2AT.sh]: { name: '盾', list: rowsOf(A.L2SHIELD.kind).map(q => q[0] ? q : EMPTY[0]) },

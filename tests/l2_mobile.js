@@ -2,7 +2,15 @@
 const assert = require('node:assert/strict');
 const S = require('../src/sim.js'), GM = require('../src/game.js'), { measure } = require('../tools/fit_jump.js');
 const { mob, lv } = S.L2AT;
-const gear = (n, points) => GM.gearPut('l2', { l2: S.l2Start(n) }, mob, points);
+// 上限を超える段は原作の --expanded と同じ装置で測る。
+function equipment(n, points) {
+  const g = S.l2Start(n);
+  if (points > S.l2Fit(n, g).power.mob.max) {
+    g.splice(S.L2AT.devs[0], 3, 'MOBILE EX +8', 'MOBILE EX +5', 'POWER GX +20');
+  }
+  return g;
+}
+const gear = (n, points) => GM.gearPut('l2', { l2: equipment(n, points) }, mob, points);
 let count = 0;
 for (const [n, table] of S.L2MOBILE.entries()) {
   const initial = S.l2Start(n), normal = S.l2Fit(n);
@@ -13,7 +21,7 @@ for (const [n, table] of S.L2MOBILE.entries()) {
     assert.equal(g[lv], initial[lv]);
     assert.equal(g[mob], +key);
     assert.equal(S.l2Fit(n, g).mobile, table[key]);
-    assert.deepEqual(GM.gearPut('l2', { l2: g }, mob, ''), initial);
+    assert.deepEqual(GM.gearPut('l2', { l2: g }, mob, ''), equipment(n, +key));
     count++;
   }
 }

@@ -78,3 +78,45 @@ assert.match(gear.tell(explicit), /総量が 4 点不足/);
 explicit[devs[0] + 1] = '';
 assert.match(gear.tell(explicit), /上限を超過/);
 console.log('ok 機体・装置ごとの上限、配分の保存、修理と回復速度の区別、不足の表示');
+
+// G-SONIC を含む同じ装備でも、自動調整後に 1 点足りなければ原作は出撃できない。
+function allocation(n, g, points) {
+  const input = g.slice();
+  input.splice(mob, 3, ...points);
+  const p = S.l2Fit(n, input).power;
+  const result = [p.mob.value, p.wp.value, p.repair.value];
+  assert.deepEqual(input.slice(mob), points, '選択した点は保存する');
+  assert.equal(p.left, p.total - result.reduce((a, b) => a + b));
+  assert.ok(p.left >= 0);
+  return result;
+}
+const sonic = full.slice();
+sonic[0] = 'G-SONIC';
+for (const points of [13, 14]) {
+  sonic[wp] = points;
+  const p = S.l2Fit(1, sonic).power;
+  assert.equal(p.shortage, 14 - points);
+  assert.equal(gear.tell(sonic).includes('原作では出撃不可'), points === 13);
+}
+assert.deepEqual(allocation(1, full, [22, 25, 22]), [22, 25, 18]);
+assert.deepEqual(allocation(1, full, [30, 30, 30]), [22, 21, 14]);
+// POWER GX と MOBILE EX を外す。総量を先に調整し、上限による余りは 2 点。
+assert.deepEqual(allocation(1, initial, [22, 21, 22]), [20, 21, 17]);
+assert.deepEqual(allocation(1, initial, [22, 25, 22]), [20, 24, 14]);
+console.log('ok 総量と個別上限の調整順、必要点ちょうどと 1 点不足の出撃判定');
+
+if (process.argv[2]) {
+  const rows = require('node:fs').readFileSync(process.argv[2], 'utf8').trim().split(/\r?\n/);
+  const seen = new Set();
+  for (const row of rows) {
+    const [n, m, w, r, ...expected] = row.split(/\s+/).map(Number);
+    const g = S.l2Start(n);
+    g.fill('', ...devs).fill('', ...S.L2AT.arms);
+    g[0] = 'PUNCH';
+    g[sh] = '';
+    assert.deepEqual(allocation(n, g, [m, w, r]), expected, row);
+    seen.add([n, m, w, r].join());
+  }
+  assert.equal(seen.size, 32);
+  console.log('ok 原作 8 機の出撃時の配分を 32 通り照合');
+}

@@ -248,10 +248,41 @@ def check_missions(browser, touch):
     frame.wait_for_function('() => TL_TEST.w()?.m.wv?.fit?.mobile === 90')
     if frame.evaluate('() => TL_TEST.w().m.wv.fit.weaponPoints') != 14:
         raise RuntimeError('画面と出撃時の WEAPON が一致しません')
+
+    # AS-7ES。武器点の境界と、装置を外したときの調整順を表示と出撃の両方で確認。
+    action('#bMenu', 'm')
+    mech.select_option('l2')
+    slots.locator('select').nth(3).select_option('PUNCH')
+    devices.nth(1).select_option('POWER GX +5')
+    mobile.select_option('22')
+    weapon = slots.locator('label').filter(has_text='武器点 WEAPON').locator('select')
+    repair = slots.locator('label').filter(has_text='修理 REPAIR').locator('select')
+    repair.select_option('22')
+    weapon.select_option('13')
+    expect(info).to_contain_text('武器に 1 点不足')
+    weapon.select_option('14')
+    expect(info).not_to_contain_text('不足')
+    weapon.select_option('21')
+    expect(info).to_contain_text('配分 65 / 65')
+    devices.nth(1).select_option('')
+    devices.nth(0).select_option('')
+    expect(info).to_contain_text('配分 58 / 60')
+    expect(mobile).to_have_value('22')
+    if not touch:
+        game.locator('#start').focus()
+    action('#start', 'Enter')
+    expect(game.locator('#menu')).to_be_hidden()
+    frame.wait_for_function('() => TL_TEST.w()?.m.wv?.fit?.power?.total === 60')
+    actual = frame.evaluate('''() => {
+        const p = TL_TEST.w().m.wv.fit.power;
+        return [p.mob.value, p.wp.value, p.repair.value, p.left];
+    }''')
+    if actual != [20, 21, 17, 2]:
+        raise RuntimeError(f'装置を外した後の配分が原作と違います {actual}')
     if errors:
         raise RuntimeError(errors)
     page.close()
-    print('タッチ' if touch else 'キーボード', len(order), 'ミッションの出撃・一時停止・再開、機体・機動力・武器の保存と必要点を確認')
+    print('タッチ' if touch else 'キーボード', len(order), 'ミッションの出撃・一時停止・再開、装備の保存・必要点・出撃時の配分を確認')
 
 
 def check(browser):

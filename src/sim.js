@@ -1436,8 +1436,8 @@ function l2Set(n, g) { const Q = L2BODY[n], K = L2DEVK, own = ownOf(n).fix || []
   const weaponPoints = L2SHIELD.kind[sh][3] + carried('points');
   return { own, add, D, sum, nm: plate, lv, sh, room, arms, kg, weaponPoints };
 }
-// 配分は準備画面の点数。武器は必要点を先に確保し、残りを修理、武器の順に配る【案】。
-// 開発版は不足を表示して出撃を許す。REPAIR は任務中の回復速度を変えない。
+// 自動の枠は必要な武器点を先に確保し、残りを修理、武器の順に配る。
+// 機体・装置を変更しても選択は保存し、出撃時の配分だけを補正する。
 function l2Power(n, g, sum, need) {
   const base = L2POWER[n], total = Math.min(90, base.total + sum('total'));
   function range(key) {
@@ -1454,7 +1454,18 @@ function l2Power(n, g, sum, need) {
   const reserve = wp.value ?? clamp(need, wp.min, wp.max);
   repair.value ??= clamp(remaining - reserve, repair.min, repair.max);
   wp.value ??= clamp(remaining - repair.value, reserve, wp.max);
-  return { total, mob, wp, repair, left: remaining - wp.value - repair.value };
+
+  // 原作は総量を超えた分を先に減らす。個別の上限で余った点は配り直さない。
+  const excess = Math.max(0, wp.value + repair.value - remaining);
+  let rest = excess;
+  for (const p of [repair, wp, mob]) {
+    p.requested = p.value;
+    const cut = Math.min(rest, p.value - p.min);
+    rest -= cut;
+    p.value = Math.min(p.max, p.value - cut);
+  }
+  const left = total - mob.value - wp.value - repair.value;
+  return { total, mob, wp, repair, left, excess, shortage: Math.max(0, need - wp.value) };
 }
 // 機体 n に組 g を付けた時の値。守り p は傷の式の行 [1000 − 6p, 400p]（armDmg）になる
 //  重さ：機体の重さは始めの組を付けた重さとみて、そこからの差をそのまま足す【案】。原作は、積める重さの上限があるだけで、動きは重さで変わらない。ここでは重さがそのまま効くので、上限は置かない
