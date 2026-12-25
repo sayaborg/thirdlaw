@@ -1622,7 +1622,13 @@ function step(w, inp, dt) {
 //  体のいちばん低い角が、伸ばした脚の長さより床から離れていれば、手足は届かない（null）
 const riseOn = (m, fr, gnd) => { const P = m.P, b = P.box, q = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map(v => fr.loc(v)), xs = q.map(v => v[0]), low = m.y - Math.min(...q.map(v => v[1]));
   const [x, y] = [m.x, ...xs].map(u => [u, gnd(u, m.y)]).reduce((a, c) => c[1] > a[1] ? c : a);
-  return m.y - y - low > P.legMax + P.ankle - P.hip[1] + b[1] ? null : { y, r: groundRect(x, m.y, m.ign), lo: Math.min(...xs), hi: Math.max(...xs), top: Math.max(gnd(fr.hip[0], m.y) + P.hStand - P.hip[1], y + low + P.upGap) }; };
+  const reach = P.legMax + P.ankle - P.hip[1];
+  if (m.y - y - low > reach + b[1]) return null;
+  const floor = gnd(fr.hip[0], m.y), top = Math.max(floor + P.hStand - P.hip[1], y + low + P.upGap);
+  // 胴の端が坂に乗り、腰の真下へ脚が届かない時は、高い側から離れて足を下ろす。
+  const gap = y > floor ? Math.max(0, top - floor - reach) : 0;
+  return { y, r: groundRect(x, m.y, m.ign), lo: Math.min(...xs), hi: Math.max(...xs), top, gap, dir: Math.sign(m.x - x) };
+};
 function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が感じる重力、magN・magOn：磁石、off：力を出す物が全部止まっている（上の step）
   const m = w.m, P = m.P, gnd = (x, y) => groundAt(x, y, m.ign); m.ev.length = 0; w.t += dt;
   // シールド（原作：R ボタン）：構えているあいだは撃てない。弾の傷は受けないが、勢いは受ける。
@@ -1831,7 +1837,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       // ── 起き上がり：手足で床を押す ── 床の力は、立っている時と同じ決まり（支えの範囲の中の 1 点に、摩擦の限りの中で、両脚の力まで）。体を真っすぐに戻すのを優先し、横の力を譲る。足が床に着いたら（下の足の運び）、立つ脚に代わる
       //  上がる速さは upV まで。上げる高さの手前では、重さの半分の強さで止まれる速さまで（床は体を引けないので、止めるのは重さだけ）
       const h = m.y - up.y, d = up.top - m.y, Fy = clamp(P.M * (gM + P.upC * (sgn(d) * Math.min(P.upV, Math.sqrt(gM * Math.abs(d))) - m.vy)), 0, P.M * G0 * P.fLeg2);
-      const tqDes = P.I * (P.kp * wrap(-m.th) - P.kd * m.om), lim = P.mu[0] * gripOf(up.r) * Fy, p = clamp(m.x + (tqDes - h * clamp(-P.M * P.kv * m.vx, -lim, lim)) / Math.max(1, Fy), up.lo, up.hi);
+      const vx = Math.abs(wrap(m.th)) < P.upTilt ? up.dir * Math.min(P.upV, Math.sqrt(gM * up.gap)) : 0;
+      const tqDes = P.I * (P.kp * wrap(-m.th) - P.kd * m.om), lim = P.mu[0] * gripOf(up.r) * Fy, p = clamp(m.x + (tqDes - h * clamp(P.M * P.kv * (vx - m.vx), -lim, lim)) / Math.max(1, Fy), up.lo, up.hi);
       const Fx = clamp((tqDes - (p - m.x) * Fy) / Math.max(0.5, h), -lim, lim);
       fx += Fx; fy += Fy; tq += (p - m.x) * Fy + h * Fx;
     }
