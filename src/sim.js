@@ -2012,9 +2012,17 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       else if (gnd(f.x, f.y + P.gProbe) < f.y - P.floorGone) f.st = 'AIR';   // 足の下の床が無くなった（壊れた足場など。車輪の「足場が切れた」と同じ決まり。試作 216）
     } else if (f.st === 'RL') {
       // 車輪の位置：必要な圧力中心（加速するほど重心の後ろ）を前後の車輪で挟む。脚の届く範囲に収める
-      const rH = span(hp[1] - f.y);
+      const h = hp[1] - f.y, side = i ? 1 : -1;
+      let rH = span(h);
+      // 下りで腰の真下より高い所にある足首が曲がり切る時は、足裏全体が着くなら脚を伸ばす。
+      if (side * m.acmd < 0 && f.y > D.ys && h < P.hRoll) {
+        const slope = slopeOf(groundRect(f.x, f.y + 0.05, m.ign));
+        const flat = r => stands(P, h + (f.x - hp[0]) * slope, m.lf * slope, m.lf * side * r, true) === 1;
+        const farther = rH / P.rollReach;
+        if (!flat(rH) && flat(farther)) rH = farther;
+      }
       const xc = clamp(-P.rollShift * (m.acmd || 0) / gM * (m.y - yC), -rH + P.rollHalf, rH - P.rollHalf);
-      const tx = hp[0] + clamp(xc + (i ? 1 : -1) * P.rollHalf, -rH, rH);
+      const tx = hp[0] + clamp(xc + side * P.rollHalf, -rH, rH);
       const nx_ = f.x + m.vx * dt + clamp(tx - f.x, -P.rollFootV * dt, P.rollFootV * dt), g = gnd(nx_, f.y + P.gProbe);
       if (g < f.y - P.floorGone) { f.x = nx_; f.st = 'AIR'; }       // 足場が切れた
       else { f.x = nx_; f.y = g; }

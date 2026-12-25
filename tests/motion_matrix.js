@@ -1,5 +1,5 @@
 'use strict';
-// 動きの物差し（PLAN 5 章のまとまり B、段階 6）。node tests/motion_matrix.js [機体の組の名前 …]
+// 動きの物差し。node tests/motion_matrix.js [機体の組の名前 …]
 // 機体 × 重力 × 地形 の 1 マスごとに、同じ入力で動かして、歩き・止まる・跳ぶ・着地・転倒・関節の範囲を 1 行に書く。
 // 物理の値はどこも変えない（src/ を読むだけ）。乱数は種を決めてあるので、同じ版なら何度動かしても同じ表になる（最後の行の照合の値で比べる）。
 //
@@ -18,7 +18,7 @@
 //     高さ：離陸した時の重心から、着地までの一番上までの上がり。滞空：離陸から、どちらかの足が地面に着く（ST か RL）まで。
 //     着地のあと 2 秒まで動かす（上限 30 秒。着かなければ「着かず」）。着地のあと倒れたら「倒」。
 //   乱れた入力：30 秒（種は固定。歩く・ダッシュ・しゃがむ・跳ぶを 0.25 秒ごとに選び直す。fuzz.js と同じ作り方）。
-//   転倒：上のどの入力でも、起き上がり（getup）が起きた回数の合計。
+//   転倒：入力ごとに最初に胴を地面に倒した時刻（fallen）。起き上がり動作の開始回数（getup）は別に数える。
 //   関節：上のどの入力でも、各フレーム・各脚の股関節・膝・足首の角度が、ユーザーの定義の範囲の外にあった割合（joint_range.js と同じ式）。
 //
 // 出力：1 行 1 マス。最後に、全部の行から作った照合の値（同じ表なら同じ値）。run_all.sh はこの最後の行だけを出す。
@@ -51,13 +51,14 @@ function world(mech, g, terr) {
   const w = S.newWorld(S.PSETS[mech]); if (g === 0) w.aMag = MAG; return w;
 }
 // script(t, m) → 入力。each(t, m) を毎ステップ呼ぶ。数えた物（転倒・関節）は acc に足す
-function run(mech, g, terr, T, script, each, acc) {
+function run(mech, g, terr, name, T, script, each, acc) {
   const w = world(mech, g, terr), m = w.m; let pj = false;
   for (let i = 0; i < Math.round(T / DT); i++) {
     const t = i * DT, o = Object.assign({}, IN0, { aimX: m.x + 30 * m.facing, aimY: m.y }, script(t, m));
     o.jumpPressed = o.jumpPressed || (!!o.jump && !pj); pj = !!o.jump;
     S.step(w, o, DT);
     if (!isFinite(m.x) || !isFinite(m.y) || !isFinite(m.th)) { acc.bad++; break; }
+    if (m.fallen) acc.falls[name] ??= t;
     if (m.ev.includes('getup')) acc.down++;
     for (const ft of m.feet) { const a = legAngles(m, ft); acc.n++; for (const k in LIM) if (a[k] < LIM[k][0] - 0.5 || a[k] > LIM[k][1] + 0.5) acc.over[k]++; }
     if (each(t, m)) break;
@@ -66,10 +67,10 @@ function run(mech, g, terr, T, script, each, acc) {
 }
 
 function cell(mech, g, terr) {
-  const acc = { n: 0, over: { hip: 0, knee: 0, ankle: 0 }, down: 0, bad: 0 }, r = {};
+  const acc = { n: 0, over: { hip: 0, knee: 0, ankle: 0 }, falls: {}, down: 0, bad: 0 }, r = {};
   // 歩く・止まる
   { let vmax = 0, xr = null, still = 0, xs = null;
-    run(mech, g, terr, 12, t => ({ mx: t >= 1 && t < 7 ? 1 : 0, walk: true }), (t, m) => {
+    run(mech, g, terr, '歩行', 12, t => ({ mx: t >= 1 && t < 7 ? 1 : 0, walk: true }), (t, m) => {
       if (t >= 1 && t < 7) vmax = Math.max(vmax, Math.abs(m.vx));
       if (t >= 7 && xr === null) xr = m.x;
       if (t >= 7 && xs === null) { still = Math.abs(m.vx) < 0.05 ? still + DT : 0; if (still >= 0.5) xs = m.x; }
@@ -79,7 +80,7 @@ function cell(mech, g, terr) {
   for (const [key, hold] of [['j1', 0.05], ['j2', 0.5]]) {
     let tj = null, y0 = null, ymax = -1e9, tl = null, tland = null, downAfter = false;
     let go = false;
-    run(mech, g, terr, TJ, (t, m) => { go = go || m.x >= XJ; return { mx: t >= 1 ? 1 : 0, walk: true, jump: go && (tj === null || t < tj + hold), jumpPressed: go && tj === null }; }, (t, m) => {
+    run(mech, g, terr, key === 'j1' ? '短押し' : '長押し', TJ, (t, m) => { go = go || m.x >= XJ; return { mx: t >= 1 ? 1 : 0, walk: true, jump: go && (tj === null || t < tj + hold), jumpPressed: go && tj === null }; }, (t, m) => {
       if (tj === null && m.ev.includes('jump')) tj = t;
       if (tl === null && m.ev.includes('liftoff')) { tl = t; y0 = m.y; }
       else if (tl !== null && tland === null) { ymax = Math.max(ymax, m.y); if (m.feet.some(f => f.st === 'ST' || f.st === 'RL')) tland = t; }
@@ -90,7 +91,8 @@ function cell(mech, g, terr) {
   }
   // 乱れた入力 30 秒（fuzz.js と同じ作り方、種は固定）
   { const luck = { seed: 7 }, rnd = () => S.rnd(luck); let cur = {};
-    run(mech, g, terr, 30, (t) => { const i = Math.round(t / DT); if (i % 60 === 0) cur = { mx: [-1, 0, 1][Math.floor(rnd() * 3)], walk: rnd() < 0.5, dash: rnd() < 0.3, crouch: rnd() < 0.15, jump: rnd() < 0.3 }; return cur; }, () => {}, acc); }
+    run(mech, g, terr, '乱数', 30, (t) => { const i = Math.round(t / DT); if (i % 60 === 0) cur = { mx: [-1, 0, 1][Math.floor(rnd() * 3)], walk: rnd() < 0.5, dash: rnd() < 0.3, crouch: rnd() < 0.15, jump: rnd() < 0.3 }; return cur; }, () => {}, acc); }
+  r.falls = Object.entries(acc.falls).map(([name, t]) => name + ' ' + t.toFixed(2)).join('、') || '—';
   r.down = acc.down; r.bad = acc.bad;
   r.over = Object.fromEntries(Object.keys(LIM).map(k => [k, 100 * acc.over[k] / Math.max(1, acc.n)]));
   return r;
@@ -100,12 +102,12 @@ function cell(mech, g, terr) {
 const f1 = (v, d = 1) => v === null || v === undefined ? '—' : v.toFixed(d);
 const jstr = j => !j.reach ? '届かず' : !j.lift ? '跳べず' : `${f1(j.h, 2)}m/${j.air === null ? '着かず' : f1(j.air, 2) + 's'}${j.air !== null && !j.ok ? '倒' : ''}`;
 const only = process.argv.slice(2), lines = [];
-console.log('機体 | 重力 | 地形 | 歩き最高 m/s | 進んだ m | 止まる m | 軽く跳ぶ 高さ/滞空 | 押し続け 高さ/滞空 | 転倒 回 | 関節の範囲外 % 股/膝/足首 | 異常');
+console.log('機体 | 重力 | 地形 | 歩き最高 m/s | 進んだ m | 止まる m | 軽く跳ぶ 高さ/滞空 | 押し続け 高さ/滞空 | 起き上がり 回 | 関節の範囲外 % 股/膝/足首 | 異常 | 初回転倒 秒');
 for (const mech of MECHS) {
   if (only.length && !only.includes(mech)) continue;
   for (const [gn, g] of GRAV) for (const terr of Object.keys(TERRAIN)) {
     const r = cell(mech, g, terr);
-    const line = [mech, gn, terr, f1(r.vmax, 2), f1(r.xr), f1(r.stop, 2), jstr(r.j1), jstr(r.j2), r.down, ['hip', 'knee', 'ankle'].map(k => f1(r.over[k])).join('/'), r.bad].join(' | ');
+    const line = [mech, gn, terr, f1(r.vmax, 2), f1(r.xr), f1(r.stop, 2), jstr(r.j1), jstr(r.j2), r.down, ['hip', 'knee', 'ankle'].map(k => f1(r.over[k])).join('/'), r.bad, r.falls].join(' | ');
     lines.push(line); console.log(line);
   }
 }
