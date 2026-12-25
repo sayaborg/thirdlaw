@@ -4,13 +4,14 @@
   確かめ：120 % の値を書くと、検証 328.2 の立って跳ぶ高さと 8 機とも同じになる。ダッシュからの高さは地面の傾きで 0〜2 px 違うので、試作の表には、その差を引いた値を入れた"""
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+from rom_paths import SATURN_SAVE
 from saturn_emu import Sat
 s16 = lambda v: v - 65536 if v >= 32768 else v
 G = [56, 52, 52, 48, 64, 52, 56, 52]   # 重さ（検証 633 の bodyvals.txt）
 P120 = [(1535, 2150, 6), (1535, 2227, 7.2), (1612, 2303, 8.4), (1382, 1843, 9.6), (1382, 1996, 4.2), (1535, 2150, 6.6), (1382, 1996, 4.8), (1689, 2457, 9)]
 PMAX = [(1407, 1971, 5.496), (1535, 2227, 7.199), (1612, 2303, 8.398), (1497, 1996, 10.398), (1267, 1830, 3.848), (1663, 2329, 7.148), (1497, 2163, 5.199), (1830, 2662, 9.746)]
 def poke16(a, v): e.poke8(a, v >> 8 & 255); e.poke8(a + 1, v & 255)
-e = Sat(); e.run(2); e.load(open(sys.argv[2] if len(sys.argv) > 2 else '/home/claude/rom/saturn_save/l2_boss_m1_go.st', 'rb').read()); e.run(30); base = e.save()
+e = Sat(); e.run(2); e.load(open(sys.argv[2] if len(sys.argv) > 2 else SATURN_SAVE / 'l2_boss_m1_go.st', 'rb').read()); e.run(30); base = e.save()
 for n in map(int, sys.argv[1].split(',')):
     for tag, (a, b, d) in (('120 %', P120[n]), ('上の限り', PMAX[n])):
         r = []

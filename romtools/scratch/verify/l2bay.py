@@ -1,9 +1,13 @@
 # レイノス2：装置 EXTRA WEAPON BAY（番号 22・23）を付けると、武器の枠がいくつ増えるか（検証 638 章）。
 # 使い方：python3 -W ignore romtools/scratch/verify/l2bay.py "装置 4 つ" [画面を置く所.png（リポジトリの外）] [武器 7 つ]
-import sys; sys.path.insert(0, 'romtools')
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from rom_paths import SATURN_SAVE
 from saturn_emu import Sat
 from PIL import Image
-e = Sat(); e.run(2); e.load(open('/home/claude/rom/saturn_save/l2_setup2.st', 'rb').read()); e.run(2)
+e = Sat(); e.run(2); e.load((SATURN_SAVE / 'l2_setup2.st').read_bytes()); e.run(2)
 def put():
     for i, d in enumerate(sys.argv[1].split(',')): e.poke8(0x606EA5A + i, int(d))
     if len(sys.argv) > 3:

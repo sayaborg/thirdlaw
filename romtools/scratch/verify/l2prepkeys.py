@@ -1,24 +1,46 @@
 # レイノス2：出撃の準備の画面を、機体を選んでから決まったボタンで動かし、装備の組の変化を出す（検証 634 章）。
-# 使い方：python3 -W ignore romtools/scratch/verify/l2prepkeys.py 機体の番号(1〜7) "DOWN*3 B LEFT B" [画面を置く所.png（リポジトリの外）]
+# 使い方：python3 -W ignore romtools/scratch/verify/l2prepkeys.py 機体の番号(0〜7) "DOWN*3 B LEFT B" [画面を置く所.png（リポジトリの外）]
 #   決めるのは B、もどるのは A（実機の並び）。1 つ押すごとに、装置 4 つ・武器 7 つ・[装甲の種類, 段, MOBILE, WEAPON, REPAIR] を出す。
-import sys; sys.path.insert(0, 'romtools')
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from rom_paths import SATURN_SAVE
 from saturn_emu import Sat
 from PIL import Image
-body, keys = int(sys.argv[1]), sys.argv[2].split()
-e = Sat(); e.run(2); e.load(open('/home/claude/rom/saturn_save/l2_setup2.st', 'rb').read()); e.run(1)
-row = lambda a, n: [e.peek8(a + k) for k in range(n)]
-def press(k):
-    e.run(6, [k]); e.run({'B': 120, 'A': 80}.get(k, 40))
-for i in range(8): e.poke8(0x0605DE19 + i, 1)          # 機体 8 つの使える印
-for k in ['DOWN'] * 4 + ['B'] + ['RIGHT'] * (body - 1) + ['B']: press(k)
-e.run(100); shots = []
-def show(k): print('%-6s 装置 %s 武器 %s 装甲と点 %s' % (k, row(0x606EA5A, 4), row(0x606EA4A, 7), row(0x605DE09, 5))); shots.append(e.img().copy())
-show('始め')
-for k in keys:
-    k, _, n = k.partition('*')
-    for _ in range(int(n or 1)): press(k)
-    show(k)
-if len(sys.argv) > 3:
-    w, h = shots[0].size; im = Image.new('RGB', (w * 3, h * ((len(shots) + 2) // 3)))
-    for i, s in enumerate(shots): im.paste(s, (i % 3 * w, i // 3 * h))
-    im.save(sys.argv[3])
+
+
+def press(e, key):
+    e.run(6, [key])
+    e.run({'B': 120, 'A': 80}.get(key, 40))
+
+
+def pick_body(e, body):
+    if body not in range(8):
+        raise ValueError('機体の番号は 0〜7')
+    for i in range(8):
+        e.poke8(0x0605DE19 + i, 1)  # 機体選択を解放
+    move = ['LEFT'] if body == 0 else ['RIGHT'] * (body - 1)
+    for key in ['DOWN'] * 4 + ['B'] + move + ['B']:
+        press(e, key)
+    e.run(100)
+    if e.peek8(0x0605DE08) != body:
+        raise RuntimeError('選んだ機体と一致しません')
+
+
+if __name__ == '__main__':
+    body, keys = int(sys.argv[1]), sys.argv[2].split()
+    e = Sat(); e.run(2); e.load((SATURN_SAVE / 'l2_setup2.st').read_bytes()); e.run(1)
+    row = lambda a, n: [e.peek8(a + k) for k in range(n)]
+    pick_body(e, body)
+    shots = []
+    def show(k): print('%-6s 装置 %s 武器 %s 装甲と点 %s' % (k, row(0x606EA5A, 4), row(0x606EA4A, 7), row(0x605DE09, 5))); shots.append(e.img().copy())
+    show('始め')
+    for k in keys:
+        k, _, n = k.partition('*')
+        for _ in range(int(n or 1)): press(e, k)
+        show(k)
+    if len(sys.argv) > 3:
+        w, h = shots[0].size; im = Image.new('RGB', (w * 3, h * ((len(shots) + 2) // 3)))
+        for i, s in enumerate(shots): im.paste(s, (i % 3 * w, i // 3 * h))
+        im.save(sys.argv[3])
