@@ -96,6 +96,8 @@ function pilot(w, H, steps) { const m = w.m, K = steps && { n: 0, foe: null, at:
     if (K && K.rush) { const n = K.rushN = (K.rushN || 0) + 1; o.mx = Math.sign(K.at[0] - m.x); o.jump = n > 4 && n < K.rush; o.jumpPressed = n === 5; o.dash = n >= K.rush && !!m.dbg.sup; o.crouch = o.fire = false; } else if (K) K.rushN = 0;   // 急ぐ所：跳んだまま rush f まで噴き続け、着いたらローラーで走りきる
     if (K && K.duck && !K.foe && m.dbg.sup && Math.abs(K.at[0] - m.x) < 15) { const dv = (K.at[0] - m.x) * 0.6 - m.vx, slip = Math.abs(dv) > 4; o.crouch = !slip; o.dash = o.jump = o.jumpPressed = false; if (slip) o.mx = Math.sign(dv); else if (Math.abs(K.at[0] - m.x) < 3) o.mx = 0; }   // やり過ごす所では、床にいる間しゃがむ（速すぎる間は、立って逆へ入れて止まる）
     if (K && K.duck && !K.foe) o.fire = false;   // 撃つ反動で、くぼみの外へ流されない
+    // 無重力の熱管理機ではジャンプが加速になる。段差を探す入力で過熱させない。
+    if (!grav(w) && m.P.fuelHot) o.jump = o.jumpPressed = false;
     return o; }; drive.n = () => K ? K.n : ''; return drive; }
 function run(id, way, late = 0) { const w = play(id, { mech: process.env.MECH || 'auto', grade: +process.env.GRADE || 0, ...((GOAL[id] || process.env.GEAR_L) && { gear: GEAR }) }), T = GM.STAGES[id], K = GOAL[id], drive = pilot(w, WAY[way] || WAY.右, K && K()), full = w.m.hpMax * 1000; w.m.hp = full; if (w.m.wv && w.m.wv.lv && +id.slice(2) >= 4) w.m.wv.lv[0] = 3;   /* ヴァルケンの場面 4 からは、バルカンを育て切って来たとする（拾える P はそこまでに足りる） */ let f = 0, err = '', end = ''; const at = [];
   const A = w.m.wv || {}, res = Object.keys(A.ws || {}).map(k => [A.ws[k], A.ws[k].res ? 'res' : 'mag']), ammo = (A.n && A.n.length ? Array.from(A.n).map((v, i) => [A.n, i]) : res).concat('ms' in A ? [[A, 'ms']] : []).map(([o, k]) => [o, k, o[k]]);   // 弾の残り（レイノスは n、レイノス2 は予備 res か、予備の無い武器は mag、ヴァルケンは ms）

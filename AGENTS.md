@@ -23,6 +23,8 @@ python3 -m pip install stable-retro==1.0.2 capstone py7zr numpy Pillow
 sh tools/setup_env.sh /path/to/archives
 python3 romtools/leynos_verify.py L59
 python3 romtools/scratch/verify/l2zgboost.py 0 16
+python3 romtools/scratch/verify/lregen.py --shield
+python3 romtools/scratch/verify/l2repairbody.py --steps
 ```
 
 展開先は `../local-rom/`（変更は `THIRDLAW_ROM_DIR`）。起動の再確認は `python3 tools/check_env.py`。個別のパスは `romtools/rom_paths.py` を参照。補助実験の一部には固定パスが残る。
@@ -31,4 +33,4 @@ python3 romtools/scratch/verify/l2zgboost.py 0 16
 
 開発用素材の公開範囲は限定しない。ROM はリポジトリ外に置き、それ以外のプロジェクトファイルはリポジトリで管理する。
 
-配信時はビルドした `dist/` の `index.html`、`thirdlaw_dev.html`、`sound/`、`movie/` を `gh-pages` のルートに同期し、`.nojekyll` を残す。Pages のデプロイ成功後、[開発版](https://sayaborg.github.io/thirdlaw/?dev=1) で選択・出撃・移動・射撃・音声の読み込みを実ブラウザで確認する。
+配信時はビルドした `dist/` の `index.html`、`thirdlaw_dev.html`、`sound/`、`movie/` を `gh-pages` のルートに同期し、`.nojekyll` を残す。Pages のデプロイ成功後、`python3 tools/check_pages.py` で[開発版](https://sayaborg.github.io/thirdlaw/?dev=1) の版・出撃・移動・射撃・加速・音声の読み込みを確認する。ローカル版は引数に `http://127.0.0.1:8124/` を指定する。Python の `playwright` と Chromium が必要。
