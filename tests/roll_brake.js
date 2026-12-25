@@ -5,11 +5,11 @@ S.setWorld(S.G0);
 S.setSolids([[-500, 500, 0, -50, 0]]);
 S.setEnemies([]);
 
-function brake(mech, dir, hold) {
+function brake(mech, dir, hold, aim) {
   const w = S.newWorld(S.PSETS[mech]), m = w.m;
   function frame(dash) {
     for (let i = 0; i < 4; i++) {
-      S.step(w, { mx: dash ? dir : 0, my: 0, dash, aimX: m.x + 30, aimY: m.y }, 1 / 240);
+      S.step(w, { mx: dash ? dir : 0, my: 0, dash, aimX: aim ? m.x + 30 : null, aimY: aim ? m.y : null }, 1 / 240);
       assert(!m.fallen && !m.getup, mech + ' が転倒');
     }
   }
@@ -17,20 +17,24 @@ function brake(mech, dir, hold) {
   for (let f = 0; f < hold; f++) frame(true);
   const release = dir * m.vx;
   assert(release > 0 && m.feet.every(f => f.st === 'RL'), mech + ' がダッシュできなかった');
+  const x = m.x;
   let peak = release;
   for (let f = 0; f < 180; f++) {
     frame(false);
     peak = Math.max(peak, dir * m.vx);
   }
   assert(Math.abs(m.vx) < .05, mech + ' が停止しなかった');
-  return peak - release;
+  assert.equal(m.lf, m.facing, mech + ' が止まっても脚の向きが戻らない');
+  return { surge: peak - release, distance: dir * (m.x - x) };
 }
 
 let max = 0, count = 0;
 for (const mech of ['valken', 'leynos', 'l2']) {
   for (const dir of [-1, 1]) for (const hold of [30, 60, 90]) {
-    max = Math.max(max, brake(mech, dir, hold));
-    count++;
+    const a = brake(mech, dir, hold, true), b = brake(mech, dir, hold, false);
+    assert(Math.abs(a.distance - b.distance) < 1e-6, mech + ' の照準入力の有無で制動距離が変わる');
+    max = Math.max(max, a.surge, b.surge);
+    count += 2;
   }
 }
 console.log('平地のダッシュ解除 ' + count + ' 通り、離した後の速度の増加 最大 ' + max.toFixed(3) + ' m/s');

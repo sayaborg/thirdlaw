@@ -1118,11 +1118,12 @@
     else if (q.ph === 'stay') { drop(); if (m.x > q.x && l2out(s, e)) { e.hp = 0; e.gone = 1; return; } }
     if (H.guard) e.arNow = q.ph === 'guard' && q.g > 0 ? H.guard.ar : null;
     if (H.gun) allyGun(s, w, e, q, H.gun, q.face);
-    let inT = !e.noTerr && [1, h0 / PX, H.head].some(u => at(0, u)); if (inT && e.w && !l2out(s, e)) { A.pullPlan(q, e, e.w.m, VPF, -1, humFoot(s, q.ph), true); inT = false; }   // 画面の近くでは、計画を体の所へ戻す
-    e.pilot = inT ? null : humPilot; if (!e.w) { e.x = q.x; e.y = q.y; } if (!e.pilot) e.w = null;   // 物理の体は、計画の体（足もとの 1 px 上・胴・頭）が地形の外にいる間だけ持つ（地形の中へは置けない。画面の外へ置き直された時など）。体の無い間、物は計画の所にいて、出られたらその所で出し直す
+    const inT = !e.noTerr && [1, h0 / PX, H.head].some(u => at(0, u));
+    const recover = inT && e.w && !l2out(s, e);   // 画面内で計画が地形に入ったら機体の位置へ戻す
+    e.pilot = inT && !recover ? null : humPilot; if (!e.w) { e.x = q.x; e.y = q.y; } if (!e.pilot) e.w = null;   // 物理の体は、計画の体（足もとの 1 px 上・胴・頭）が地形の外にいる間だけ持つ（地形の中へは置けない。画面の外へ置き直された時など）。体の無い間、物は計画の所にいて、出られたらその所で出し直す
     //  計画の体の点は 足もとの 1 px 上・胴の中心・頭 head（原作の頭の点 40 px。上がる段の天井と同じ）
     const ga = q.gun / 1024 * 2 * Math.PI, r = HUMAIR[q.ph] ? k : 1;
-    q.pull = !!e.w && A.pullPlan(q, e, e.w.m, VPF, -1, humFoot(s, q.ph));   // 計画を体の近くに留める（sim.js の pullPlan。設計の見直し 33）。pull：この拍に置き直した（計画の速さが体の速さになっている）
+    q.pull = !!e.w && A.pullPlan(q, e, e.w.m, VPF, -1, humFoot(s, q.ph), recover);   // 計画を体の近くに留める（sim.js の pullPlan。設計の見直し 33）。pull：この拍に置き直した（計画の速さが体の速さになっている）
     const em = e.w && e.w.m, v = [q.vx * r * VPF, -q.vy * r * VPF], cy = q.y + h0, at0 = em ? A.bodyAt(em, q.x, cy) : [q.x, cy], y0 = em ? em.y : e.y + h0;   // cy：計画の胴の中心、y0：体の胴の中心
     e.pad = Object.assign(!humFoot(s, q.ph) ? A.chaseWay(em, v, [q.x, cy], A.fieldY(s)) : A.chasePad(em, v, [at0[0] - e.x, cy - y0], true), { dash: q.ph === 'dash', ax: e.x + q.face * Math.cos(ga), ay: y0 - Math.sin(ga) }); };   // 照準は砲の向き
   const L2MINEGO = 1;

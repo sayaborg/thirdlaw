@@ -1671,8 +1671,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const tilt = Math.abs(wrap(m.th));
   if (off || lies(m)) { m.jump = false; for (const f of m.feet) f.st = 'AIR'; } // 股関節の可動範囲を超えた → 脚は支えられない
   // ── 向きと照準 ──
+  // 照準入力がなくても脚は速度に合わせて踏み替える。胴の向きは保つ。
+  faceTo(m, inp.aimX == null ? m.facing : inp.aimX >= m.x ? 1 : -1, gM);
   if (inp.aimX != null) {
-    faceTo(m, inp.aimX >= m.x ? 1 : -1, gM);
     const g0 = frame(m).sho, ddx = inp.aimX - g0[0], ddy = inp.aimY - g0[1];
     // 前腕の線（肩から上腕の長さだけずれている）が照準点を通る角度
     // 砲身の線は肩を通らない（肘ぶん下、砲身の軸ぶん上にずれる）ので、そのぶん向きを補正する
