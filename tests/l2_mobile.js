@@ -1,4 +1,4 @@
-// node tests/l2_mobile.js [l2mobile.py --bodies の出力ファイル]
+// node tests/l2_mobile.js [l2mobile.py --bodies の出力] [--expanded の出力]
 const assert = require('node:assert/strict');
 const S = require('../src/sim.js'), GM = require('../src/game.js'), { measure } = require('../tools/fit_jump.js');
 const { mob, lv } = S.L2AT;
@@ -17,7 +17,7 @@ for (const [n, table] of S.L2MOBILE.entries()) {
     count++;
   }
 }
-assert.equal(count, 113);
+assert.equal(count, 159);
 console.log('ok 8 機の機動力', count, '通り。装甲の段を保ち、標準に戻せる');
 
 // 原作で 90 f 押し続けた高さと比較。開発版は離陸後の噴射を含めない。
@@ -29,7 +29,7 @@ for (const [n, points, goal] of [[1, 10, 126.6], [1, 16, 153.9], [1, 22, 183.1],
 }
 
 if (process.argv[2]) {
-  const rows = require('node:fs').readFileSync(process.argv[2], 'utf8').trim().split(/\r?\n/).slice(1);
+  const rows = process.argv.slice(2).flatMap(path => require('node:fs').readFileSync(path, 'utf8').trim().split(/\r?\n/).slice(1));
   const seen = new Set();
   for (const row of rows) {
     const [n, points, raw] = row.split(/\s+/).map(Number);
@@ -39,6 +39,6 @@ if (process.argv[2]) {
     assert.ok(Math.abs(target * 256 - raw) <= 1.001, row);
     seen.add(n + ':' + points);
   }
-  assert.equal(seen.size, count);
+  assert.equal(seen.size, process.argv[3] ? count : 113);
   console.log('ok 原作のダッシュ上限と', seen.size, '通りを照合');
 }

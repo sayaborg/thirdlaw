@@ -56,7 +56,7 @@
   .gr { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:8px; color:var(--dim); }
   #mSlots { flex:1 1 100%; }
   #mSlots .gr { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items:start; }
-  #mSlots label { display:grid; grid-template-columns:3.6em 1fr; gap:2px 8px; align-items:center; }
+  #mSlots label { display:grid; grid-template-columns:4.6em minmax(0, 1fr); gap:2px 8px; align-items:center; }
   #mSlots select { width:100%; }
   #mSlots small { grid-column:2; margin:0; }
   #mSlots .gr > span { grid-column:1 / -1; }
@@ -218,7 +218,10 @@ const ART = /*ART*/;
   // 覚えておく物（このブラウザの記録）：クリアの印（ミッションの決まり 3.5）と、選んだ機体・装備
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('thirdlaw.' + k)) || d; } catch (e) { return d; } }, save = (k, v) => { try { localStorage.setItem('thirdlaw.' + k, JSON.stringify(v)); } catch (e) {} };
   const pick = Object.assign({ mech: 'auto', gear: {} }, load('pick', {})); if (!MECHS[pick.mech]) pick.mech = 'auto';
-  if (Array.isArray(pick.gear.l2) && pick.gear.l2.length === L2AT.mob) pick.gear.l2.push('');   // 機動力を保存していない装備は標準
+  // 配分欄を持たない保存データでは、欠けている項目を標準・自動にする。
+  if (Array.isArray(pick.gear.l2) && pick.gear.l2.length >= L2AT.mob) {
+    while (pick.gear.l2.length < GAMES.l2.gear.init.length) pick.gear.l2.push('');
+  }
   for (const k in pick.gear) if (!GM.gearOk(k, pick.gear[k])) delete pick.gear[k];   // 表に無い武器を覚えていたら始めの組へ
   let mechNow = 'v';
   function applyMech() { mechNow = GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: pick.gear }); }   // 機体を入れる（決まりは src/game.js）
@@ -264,14 +267,25 @@ const ART = /*ART*/;
       se.addEventListener('change', () => { pick.gear[gm] = GM.gearPut(gm, pick.gear, i, GM.gearList(G, i).find(o => String(o[0]) === se.value)[0], pick.mech); save('pick', pick); menuDraw(); }); }); if (G && G.tell) box.tell = mk('span', box); }   // ほかの枠にある武器を選んだら、枠を入れかえる
   function menuDraw() { for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
     $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
-    for (const gm in gearBox) { gearBox[gm].style.display = gm === now ? '' : 'none'; if (GAMES[gm].gear) { const g = GM.gearOf(gm, pick.gear, pick.mech), R = GAMES[gm].gear.room, on = R ? R(g, MECHS[pick.mech]) : () => true; g.forEach((v, i) => { const se = gearBox[gm].sel[i], part = GAMES[gm].gear.parts?.[i];
+    for (const gm in gearBox) {
+      const box = gearBox[gm], gear = GAMES[gm].gear, mech = MECHS[pick.mech];
+      box.style.display = gm === now ? '' : 'none';
+      if (!gear || gm !== now) continue;
+      const g = GM.gearOf(gm, pick.gear, pick.mech), fit = gear.fit?.(g, mech);
+      const on = gear.room ? gear.room(g, mech, fit) : () => true;
+      g.forEach((v, i) => {
+        const se = box.sel[i], part = gear.parts?.[i];
         if (part?.forMech) {
           se.textContent = '';
-          for (const [value, textContent] of part.forMech(MECHS[pick.mech])) mk('option', se, { value, textContent });
+          for (const [value, textContent] of part.forMech(mech, fit)) mk('option', se, { value, textContent });
         }
         se.value = String(v);
         if (se.selectedIndex < 0) se.selectedIndex = 0;
-        gearBox[gm].lab[i].style.display = on(i) ? '' : 'none'; gearBox[gm].say[i].textContent = GAMES[gm].gear.spec(v); }); } if (gearBox[gm].tell) gearBox[gm].tell.textContent = GAMES[gm].gear.tell(GM.gearOf(gm, pick.gear, pick.mech), MECHS[pick.mech]); }
+        box.lab[i].style.display = on(i) ? '' : 'none';
+        box.say[i].textContent = part?.hint ? part.hint(fit) : gear.spec(v);
+      });
+      if (box.tell) box.tell.textContent = gear.tell(g, mech, fit);
+    }
     for (const gm in gradeBox) { gradeBox[gm].style.display = gm === menuSel.game ? '' : 'none'; gradeBox[gm].sel.value = String((pick.grade || {})[gm] || 0); }
     $('mBrief').textContent = TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）
     $('mNote').textContent = missionMsg || 'ミッションを選んで出撃してください'; $('mTally').textContent = tallyMsg; }

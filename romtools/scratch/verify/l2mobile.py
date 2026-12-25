@@ -1,6 +1,7 @@
 """レイノス2 任務 1 で AS-7ES の MOBILE だけをボタンで変え、出撃時の値を読む。
   python3 romtools/scratch/verify/l2mobile.py                 全 13 段
   python3 romtools/scratch/verify/l2mobile.py --bodies       8 機の出撃時の表（配分はメモリで指定）
+  python3 romtools/scratch/verify/l2mobile.py --expanded     装置で MOBILE の上限を 30 にした場合の追加分
   python3 romtools/scratch/verify/l2mobile.py --play 10 22    着地後の動きも比較
   python3 romtools/scratch/verify/l2mobile.py --phantoma --play 29 30  機体選択を解放して PHANTOMA で比較
 """
@@ -46,18 +47,29 @@ def bodies():
     print('機体 MOBILE ダッシュ上限 加速 ダッシュ跳躍初速 直立跳躍初速（1/256 単位）')
     for body in range(8):
         e.load(start)
-        pick_body(e, body)
-        # 初期武器を使える WEAPON の下限。GARWIN は装置 1 で配分できる点を 5 増やす。
-        if body in (5, 7):
-            e.poke8(0x0605DE0C, 12 if body == 5 else 26)
-        if body == 7:
-            e.poke8(0x0606EA5B, 1)
+        base = 0x0605E0E0 + 34 * body
+        low, high = e.peek16(base + 22), e.peek16(base + 24)
+        if args.expanded:
+            # MOBILE EX +8・+5 と POWER GX +20。武器は PUNCH のみ、WEAPON と REPAIR は最低値。
+            e.poke8(0x0605DE08, body)
+            for i, device in enumerate([10, 9, 4, 39 if body == 7 else 0]):
+                e.poke8(0x0606EA5A + i, device)
+            for i in range(7):
+                e.poke8(0x0606EA4A + i, 2 if i == 0 else 1)
+            e.poke8(0x0605DE0C, e.peek16(base + 26))
+            e.poke8(0x0605DE0D, e.peek16(base + 30))
+            low, high = high, 30
+        else:
+            pick_body(e, body)
+            # 初期武器を使える WEAPON の下限。GARWIN は装置 1 で配分できる点を 5 増やす。
+            if body in (5, 7):
+                e.poke8(0x0605DE0C, 12 if body == 5 else 26)
+            if body == 7:
+                e.poke8(0x0606EA5B, 1)
+            if e.peek8(0x0606EA5B) == 8:
+                high += 2
         to_start()
         ready = e.save()
-        # 機体の表は 17 語ずつ。装置 8 がある 2 機は上限が 2 点増える。
-        base = 0x0605E0E0 + 34 * body
-        extra = 2 if e.peek8(0x0606EA5B) == 8 else 0
-        low, high = e.peek16(base + 22), e.peek16(base + 24) + extra
         for n in range(low, high + 1):
             e.load(ready)
             e.poke8(0x0605DE0B, n)
@@ -99,11 +111,12 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--play', action='store_true')
     mode.add_argument('--bodies', action='store_true')
+    mode.add_argument('--expanded', action='store_true')
     parser.add_argument('--phantoma', action='store_true')
     parser.add_argument('points', type=int, nargs='*')
     args = parser.parse_args()
-    if args.bodies and (args.points or args.phantoma):
-        parser.error('--bodies は全機体の全段を比較します')
+    if (args.bodies or args.expanded) and (args.points or args.phantoma):
+        parser.error('--bodies と --expanded は全機体を比較します')
     low, high = (12, 30) if args.phantoma else (10, 22)
     if any(n < low or n > high for n in args.points):
         parser.error(f'MOBILE は {low}〜{high}')
@@ -114,7 +127,7 @@ if __name__ == '__main__':
     if args.phantoma:
         pick_body(e, 6)
     start = e.save()
-    if args.bodies:
+    if args.bodies or args.expanded:
         bodies()
         sys.exit(0)
     print('MOBILE  ダッシュ上限  加速  ダッシュ跳躍初速  直立跳躍初速（速度 1/256 px/f、加速 1/256 px/f²）')
