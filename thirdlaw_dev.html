@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 669）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 670）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -85,7 +85,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 669 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 670 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -140,14 +140,14 @@
         <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>歩く（空中ブースト中は機体を傾ける）</dd>
         <dt><kbd>S</kbd>＋<kbd>Space</kbd></dt><dd>すり抜け足場から下へ降りる</dd>
         <dt><kbd>Shift</kbd></dt><dd>ローラーダッシュ</dd>
-        <dt><kbd>Space</kbd></dt><dd>押すとジャンプ、空中で押し続けるとブースト</dd>
+        <dt><kbd>Space</kbd></dt><dd>押すとジャンプ、空中で押し続けるとブースト。レイノス2 の無重力では方向キーと同時に押して加速。過熱中は冷えるまで噴射できません</dd>
         <dt><kbd>S</kbd></dt><dd>しゃがむ（高く跳べる）</dd>
         <dt>マウス</dt><dd>照準。左ボタンで選んだ武器、右ボタンか <kbd>E</kbd> で主砲。レイノス2 で誘導弾や S-COBRA を持つ時は、右ボタンと <kbd>E</kbd> がその武器になる（撃ちながらでも、盾を構えていても撃てる。2 つ目からは <kbd>2</kbd> <kbd>3</kbd>。主砲は <kbd>Q</kbd> で選ぶ）</dd>
         <dt><kbd>K</kbd> <kbd>L</kbd></dt><dd>試験用。自機と、動いている敵メカをすべて、前へ（K）・後ろへ（L）倒す</dd>
         <dt><kbd>G</kbd></dt><dd>無敵（試験用）。傷を受けない。ステージ2 では地形と岩もすり抜ける</dd>
         <dt><kbd>P</kbd></dt><dd>一時停止（画面の「一時停止」ボタンも同じ）。ヴァルケンでは、右上に地形の小さい地図が出る：四角が今の画面、黄の十字が目標（無い場面もある）</dd>
         <dt><kbd>C</kbd></dt><dd>シールド（押しているあいだ構える。撃てない。弾の傷は受けず、勢いは受ける）。<kbd>Q</kbd> で武器の切り替え</dd>
-        <dt>タッチ</dt><dd>画面の左半分に触れてずらすと移動（横＝歩く、大きく横＝ローラー、上＝ジャンプと噴射、下＝しゃがむ。無重力では押したい向きと強さ）。右半分に触れるとシールド、ずらすとその向きへ撃つ。右上のボタンで武器を切り替える（キーボードは <kbd>Q</kbd>、シールドは <kbd>C</kbd>）。その下のボタンで照準を前に固定する（キーボードは <kbd>F</kbd>。レイノス2 で誘導弾を持つ時は、さらに下のボタンで撃つ。レイノス2 では固定していないときに倒すと倒した量が 1/4 増える）</dd>
+        <dt>タッチ</dt><dd>画面の左半分に触れてずらすと移動（横＝歩く、大きく横＝ローラー、上＝ジャンプと噴射、下＝しゃがむ。無重力では押したい向きと強さ。レイノス2 は最大まで倒すと加速）。右半分に触れるとシールド、ずらすとその向きへ撃つ。右上のボタンで武器を切り替える（キーボードは <kbd>Q</kbd>、シールドは <kbd>C</kbd>）。その下のボタンで照準を前に固定する（キーボードは <kbd>F</kbd>。レイノス2 で誘導弾を持つ時は、さらに下のボタンで撃つ。レイノス2 では固定していないときに倒すと倒した量が 1/4 増える）</dd>
         <dt>ステージ2</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> で押したい向き（噴射口 3 基に割り振る）。離すと画面に対して止めにいく。左端から出ると脱落</dd>
       </dl>
     </section>
@@ -159,7 +159,7 @@
         <li>1 px の長さは、ヴァルケンが 14 cm、レイノスが 19 cm、レイノス2 が 16 cm。跳ぶ高さと歩く速さは原作に合わせた</li>
         <li>武器の傷と耐久力は、3 作品とも J（運動エネルギー）で数える。どの作品の機体でも、どの面にも出られる</li>
         <li>クリアしたミッションには ✓、目標も全部果たすと ★ が付く（このブラウザに残る）</li>
-        <li>原作と違う決まりは、文書 <code>docs/handoff/proposals-list.md</code> にまとめてある</li>
+        <li><a href="https://github.com/sayaborg/thirdlaw/blob/stage2-zero-g/docs/DESIGN.md" target="_blank" rel="noopener">機体の動きと設計</a></li>
       </ul>
     </section>
   </div>
@@ -663,13 +663,13 @@ function zgSec(p, c, h, T) { return { p, T, cx: Math.cos(c), cy: Math.sin(c), ax
 function zgProj(o, x, y, s) { // 点 (x, y) を、扇 s（向き c ± h・大きさ T 以下）へ射影して o に入れる
   if (s.ax * y - s.ay * x > 0 || s.bx * y - s.by * x < 0) { const up = s.cx * y - s.cy * x > 0, ex = up ? s.ax : s.bx, ey = up ? s.ay : s.by, d = Math.max(0, x * ex + y * ey); x = d * ex; y = d * ey; }   // 扇の外：近い方の縁へ
   const r = Math.sqrt(x * x + y * y), k = r > s.T ? s.T / r : 1; o[0] = x * k; o[1] = y * k; }
-function zgThrusters(P, e) { // 照準の上げ角 e（機体の座標で）での 3 基の位置・扇・上限
+function zgThrusters(P, e, gain = 1) { // 照準の上げ角 e（機体の座標で）での 3 基の位置・扇・上限
   const mc = Math.atan2(-P.noz[1], -P.noz[0]); // 主噴射：噴射口から重心へ向かう向きが中心（今の試作と同じ）、±gimbal
   const ce = Math.cos(e), se = Math.sin(e), ox = P.st[0] - P.sho[0], oy = P.st[1] - P.sho[1];
   return [
     { p: P.noz, c: mc, h: P.gimbal, T: P.M * G0 * P.thrust },
-    { p: P.bp, c: 0, h: P.bpHalf, T: P.tBack },
-    { p: [P.sho[0] + ce * ox - se * oy, P.sho[1] + se * ox + ce * oy], c: -Math.PI / 2 + e, h: Math.PI / 2, T: P.tSho },
+    { p: P.bp, c: 0, h: P.bpHalf, T: P.tBack * gain },
+    { p: [P.sho[0] + ce * ox - se * oy, P.sho[1] + se * ox + ce * oy], c: -Math.PI / 2 + e, h: Math.PI / 2, T: P.tSho * gain },
   ];
 }
 const ZG_IT = 80, ZG_EPS = 0.01;   // 繰り返しの上限と、止める変化（N。3 基とも 1 回の変化がこれより小さければ解けている）
@@ -690,8 +690,8 @@ function zgSolve(TH, D, tau, F0, half) { // half: 背中の扇の上半分（+1�
   return { F, eF: Math.hypot(ex, ey), eT: Math.abs(et) };
 }
 // 返す値：{ F: 3 基の力, s: 欲しい力のうち出せた割合, half }。prev は前回の結果（続きから解くと速く、向きが飛ばない）
-function zgAlloc(P, D, tau, e, prev) {
-  const TH = zgThrusters(P, e), Dm = Math.hypot(D[0], D[1]);
+function zgAlloc(P, D, tau, e, prev, gain = 1) {
+  const TH = zgThrusters(P, e, gain), Dm = Math.hypot(D[0], D[1]);
   const ok = r => r.eF <= Math.max(300, 0.02 * Dm) && r.eT <= 400;
   const F0 = prev && prev.F ? prev.F : [[0, 0], [0, 0], [0, 0]];
   let best = null;
@@ -703,6 +703,7 @@ function zgAlloc(P, D, tau, e, prev) {
     if (!got) { r = zgSolve(TH, [0, 0], tau, F0, half); got = { F: r.F, s: 0, half }; } // 力は出せない。回す力だけ、出せるぶんを出す
     if (!best || got.s > best.s) best = got;
   }
+  best.TH = TH;
   return best;
 }
 
@@ -1133,7 +1134,7 @@ const GAME_U = {
   l2: { org: 0, g0: 3 / 16, down: { blasts: Array.from({ length: 13 }, (_, k) => [12 * k, 'l2down']), gone: 50 }, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: { rows: [[200, 17], [50, 9]] }, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: { _: 'one' }, chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵の行（loseJ。レイノスは無し：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 原作の自機の位置の、世界での高さ：立ち姿の足の裏から、作品の欄 org（px）だけ上の点（ヴァルケンの $14F0 は床の 21 px 上、レイノスの物の中心は 16 px 上、レイノス2 の物の位置は足もと）。
 //  試作の体の点 m.y は重心で、機体ごとに高さが違う。画面の送り・始めの位置・自機の縦を見る原作の決まりは、どれもこの点を使う（設計の見直し 168）
-const origY = m => { const U = GAME_U[WORK]; return m.y - (m.P.hStand - m.P.hip[1]) + U.org * U.px; };
+const origY = (m, sole = m.y - (m.P.hStand - m.P.hip[1])) => { const U = GAME_U[WORK]; return sole + U.org * U.px; };
 // 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
 // 欄 se：撃つ音（原作の音の番号）。出すと出来事 ['se', 番号] が 1 つ出る。渡さなければ作品のふつうの弾の音（GAME_U の欄 se。レイノスの 01：弾を作る $E838・$E87E が必ず頼む。検証 417.3。プ＋実）、null は音の無い弾
@@ -1776,6 +1777,13 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   //  固定している間は、照準を体の前（横）に置く。向きは左右の入力で替える。倒した量の上乗せ（固定していないとき 1/4）は面の側（vscene.js の l2Kill）
   if (inp.lockPressed) { m.aimLock = !m.aimLock; m.ev.push('lock'); }
   const K0 = kitOf(m), level = !!K0.flat && !!K0.flat(m.wv);   // 水平にだけ撃つ武器も、照準を前に置く。向きは照準の側（固定している間だけ左右の入力）
+  // 熱を持つ機体は無重力で方向＋ジャンプを押すと加速する。肩の噴射口は上腕と一緒に向きを変える。
+  const zgHeat = gM === 0 && P.fuelHot > 0;
+  const directed = !!(inp.mx || inp.my);
+  const boost = zgHeat && !off && !m.hot && !!inp.jump && directed;
+  if (boost && inp.my > 0 && inp.aimX == null && !m.aimLock && !level && !inp.fire && !inp.cannon) {
+    inp = { ...inp, aimX: m.x + m.facing * P.uArm, aimY: m.y + 30 };
+  }
   if ((m.aimLock || level) && inp.aimX != null) { const f = m.aimLock ? (inp.mx ? Math.sign(inp.mx) : m.facing) : inp.aimX < m.x ? -1 : 1; inp = Object.assign({}, inp, { aimX: m.x + f * 30, aimY: m.y + 1 }); }
   const tilt = Math.abs(wrap(m.th));
   if (off || lies(m)) { m.jump = false; for (const f of m.feet) f.st = 'AIR'; } // 股関節の可動範囲を超えた → 脚は支えられない
@@ -1833,7 +1841,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const D = m.dbg; D.sup = sup.length; D.slip = false; D.Fx = 0; D.Fy = 0;
   D.cp = m.x + m.vx / Math.sqrt(gM / Math.max(0.5, m.y - (m.dbg.ys || 0)));
   let vdes = 0; if (!inp.jump) m.lit = false;   // lit：今の押している間に、もう噴いたか（噴き始めの音は、新しく押してから 1 回だけ。ヴァルケン $82:9372。検証 542.2。プ＋実）
-  m.boost = false;
+  m.boost = m.zgBoost = false;
   const sinkT = Math.sqrt(2 * (inp.jump ? P.jDeep : P.jPrep) / Math.max(gM, 0.1));   // 脚の力を抜いて、溜めの深さまで沈むのにかかる時間
 
   if (m.ign !== null && ((hip[1] < m.ign - 0.5 && !(m.over >= m.ign)) || w.t > m.ignT)) m.ign = null; // 足場の下へ抜けた
@@ -1948,6 +1956,11 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const rl = P.noz, f = m.facing, up = m.getup ? riseOn(m, fr, gnd) : null; if (!up) m.getup = 0;
     const alpha = Math.atan2(rl[1], rl[0] * f), d0 = alpha + Math.PI / 2, R = Math.hypot(rl[0], rl[1]);
     if (off) { /* 噴射もバーニアも出ない */ }
+    else if (zgHeat && m.hot) {
+      // 過熱中は操縦できず、慣性と外力だけで動く。
+      m.thr = []; m.zg = null;
+      fuelStep(m, P, dt, 0, P.fuelHot);
+    }
     else if (up) {
       // ── 起き上がり：手足で床を押す ── 床の力は、立っている時と同じ決まり（支えの範囲の中の 1 点に、摩擦の限りの中で、両脚の力まで）。体を真っすぐに戻すのを優先し、横の力を譲る。足が床に着いたら（下の足の運び）、立つ脚に代わる
       //  上がる速さは upV まで。上げる高さの手前では、重さの半分の強さで止まれる速さまで（床は体を引けないので、止めるのは重さだけ）
@@ -1958,7 +1971,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     }
     else if (gM === 0 || w.fly) {   // w.fly：重さのある所を、無重力と同じ 3 基の噴射で飛ぶ（面の係が立てる。場面 17）。噴射で出せる強さのうち、重さを支える分 hold を先に取り、残りで動く。背負う噴射器（m.pack）があれば、重さはそれが支える（力は重心を通る。表 PACK）
       // ── 無重力：押したい向き（入力）か、止めにいく向き（入力なし）へ、3 基の噴射で押す。姿勢も噴射だけで戻す ──
-      const rvx = w.refVx || 0, rvy = w.refVy || 0, hold = m.pack ? 0 : gM, A = P.zgA - hold, my = inp.my || 0, br = inp.noBrake ? 0 : 1;
+      // 原作は方向＋ジャンプで速さが倍。背中と肩の上限を上げ、主噴射・姿勢制御はそのまま使う。
+      const gain = boost ? 2 : 1;
+      const rvx = w.refVx || 0, rvy = w.refVy || 0, hold = m.pack ? 0 : gM, A = P.zgA * gain - hold, my = inp.my || 0, br = inp.noBrake ? 0 : 1;
       const axW = inp.mx ? inp.mx * A : br * clamp(-P.zgKb * (m.vx - rvx), -A, A), ayW = hold + (my ? my * A : br * clamp(-P.zgKb * (m.vy - rvy), -A, A));
       if (m.pack) { fy += P.M * gM; m.packF[1] += gM; }
       const tauW = P.I * (P.zgKp * wrap(-m.th) - P.zgKd * m.om);
@@ -1966,7 +1981,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       if (m.zgN === 1 || !m.zg) { // 割り振りは 60 回/秒。そのあいだは機体に対して同じ力を保つ
         const c = Math.cos(m.th), s = Math.sin(m.th), Dx = (c * axW + s * ayW) * f * P.M, Dy = (-s * axW + c * ayW) * P.M;
         const e = clamp(wrap((f > 0 ? m.aim : Math.PI - m.aim) - m.th * f), 0, Math.PI / 2);
-        m.zg = zgAlloc(P, [Dx, Dy], tauW * f, e, m.zg); m.zg.TH = zgThrusters(P, e);
+        m.zg = zgAlloc(P, [Dx, Dy], tauW * f, e, m.zg, gain);
       }
       m.thr = [];
       for (let i = 0; i < 3; i++) { // 力は、その時点の噴射口の位置にかける。回す力はここから自然に出る（別に足さない）
@@ -1974,7 +1989,13 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
         fx += Fx; fy += Fy; tq += (q[0] - m.x) * Fy - (q[1] - m.y) * Fx;
         m.thr.push([q[0], q[1], Fx, Fy]); m.zgImp = (m.zgImp || 0) + Math.hypot(Fx, Fy) * dt;
       }
-      m.boost = false;
+      if (zgHeat) {
+        // gbr+176/178。加速をやめた次の 1 フレームは熱を保つ。方向だけなら空中、無入力なら地上と同じ速さで冷える。
+        m.zgBoost = boost;
+        if (boost) m.zgWait = 1 / 60;
+        if (!boost && m.zgWait > dt / 2) m.zgWait -= dt;
+        else fuelStep(m, P, dt, boost ? 1 : 0, directed ? P.fuelAir : P.fuelRe);
+      }
     } else if (canBoost(m, inp)) {
       // ブースト：ノズル位置に推力。重心からずれているのでトルクが出る。首振りで釣り合わせる
       const thr = inp.throttle == null ? 1 : inp.throttle, T = P.M * G0 * P.thrust * thr;   // thr：主噴射のしぼり（0〜1）。省けば 1（自機はいつも 1。K の決定 2026-12-20、設計の見直し 52）
@@ -3819,7 +3840,7 @@ const DATA = (function () {
 if (typeof module !== 'undefined') module.exports = DATA;
 
 'use strict';
-// 会話の係（段階 3。docs/handoff/structure-proposal.md 2.3 の最後の行）。ヴァルケン・レイノス・レイノス2 の係が共通に使う。
+// 会話の係。ヴァルケン・レイノス・レイノス2 の係が共通に使う。
 // 進行の係の状態 s に msg（今の文）・msgT（残りの秒）・pages（このあとの頁）を持たせる。画面は msgT > 0 の間 msg を出す。原作の会話の頁は、話し手の顔の絵の名前 who も持つ（faceOf。無ければ顔なし。画面には 1 つの文に顔 1 つ）。
 //  原作は文が出ている間ゲームが止まり、ボタンで送る（検証 336）。試作は止めずに時間で送る（ユーザーの決定 2026-12-22「止めないまま」）：原作の文は 1 頁 3 秒（長い頁は 10 字に 1 秒）、
 //  こちらで書いた短い文（原作の文が無い版と試験）は呼ぶ側が決めた秒。
@@ -4087,7 +4108,7 @@ const stage1Marks = PX => S1DATA.objs.map(o => [(o[1] - S1MAP.at[0]) * PX, (S1DA
 if (typeof module !== 'undefined') module.exports = { STAGE1: S1DATA, S1MAP, stage1Ground, stage1Solids, stage1Enemies, stage1Marks };
 
 // ステージ2（軌道の巣窟）の進行と敵。データ（当たり・配置）は STAGE2（assets/original/stage2data.js）から読む。
-// 自機は本物の物理（sim.js の無重力）。敵・弾・岩の動きの規則と数値は、原作のプログラムと実測から（docs/project の解析 10〜13）。
+// 自機は本物の物理（sim.js の無重力）。敵・弾・岩の動きの規則と数値は、原作のプログラムと実測から。
 // 「仮」と書いた値は、原作で確かめていない。
 //
 // 座標：進んだ距離（原作の $7E19CC と同じ px）を x、マップの上からの px を y とし、m に直す：X = x × PXM、Y = (H − y) × PXM（H はマップの高さ。ほかの面と同じく高さ 0 はマップの下端。2026-12-16 案 E）。
@@ -4370,7 +4391,7 @@ const S2 = (function () {
 // ステージ3（アーク・ノバ）の進行と敵。データ（当たり・配置・壊せる区画）は STAGE3（assets/original/stage3data.js）から読む。
 // 艦の外（out）：無重力。噴射口 3 基で動き、磁石の靴で艦の上に立てる（ユーザーの決定。強さ 51 kN も決定。届く距離と切り方は仮）。
 // 艦内（inn）：重力あり。丸い部屋だけ無重力になる。
-// 敵・弾・仕掛けの規則と数値は、原作のプログラムと実測から（docs/project の解析 14）。「仮」と書いた値は原作で確かめていない。
+// 敵・弾・仕掛けの規則と数値は、原作のプログラムと実測から。「仮」と書いた値は原作で確かめていない。
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
@@ -4715,7 +4736,7 @@ const S3 = (function () {
   return api;
 })();
 
-// ステージ1 の最後の敵（原作の種類 16）。規則と数値は docs/HANDOFF.md 5 章「最後の敵」（実測）から。
+// ステージ1 の最後の敵（原作の種類 16）。
 //  世界 (5504, 549) に出て、上へ昇り続ける。2 段階：耐久力 1000・昇る速さ 0.109 px/f → 尽きると耐久力 1000 に戻り、付属物が外れて 0.156 px/f。
 //  砲台 2 基（耐久力 72。処理 $82:A019）：表 GUN。240 フレーム周期で 2 発（32 フレーム間隔）。弾は威力 14、2.5 px/f。
 //  世界 y 77 まで昇りきると失敗。2 段階目が尽きると、本体が落ちて床に穴が空き、自機がそこから出て成功（表 END）。
@@ -4865,7 +4886,6 @@ const S1B = (function () {
 })();
 
 // レイノス 1 面目（ガニメデ基地）。データ（当たり）は LEYNOS1（assets/original/leynos1data.js）から読む。
-// 規則と数値は原作のプログラムから（docs/handoff/leynos-code-analysis-01〜04）。入っているもの：地形、画面の送り、自機、敵の出方（敵の機体・飛ぶ敵・脚で歩く敵・運ぶ機体）、敵の艦、成功と失敗。最初の演出（会話・味方 4 機・降るミサイル）。未実装：艦と運ぶ機体が落ちる動き。
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
@@ -4893,7 +4913,7 @@ const L1 = (function () {
     const s = w.st, m = w.m;
     CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], CV.EYE[FAR.includes(s.name) ? 'l' : 'l4']);
   }
-  // ── 進行（原作の値。docs/handoff/leynos-code-analysis-03・04）。1/60 秒ごとに tick ──
+  // ── 進行。1/60 秒ごとに tick ──
   const SHIP = { x0: 5376, v: 0.5, box: [64, 24], stopX: 256 };   // 敵の艦：画面の横 5120 px（開始時の画面の位置 256 を足して地図の横 5376 px）から毎フレーム 0.5 px で左へ。耐久力 36
   // 砲の表（原作の 18 バイトの形。解析 08・17）：[横のずれ, 縦のずれ（下が正）, フレームの AND の値, 比べる値, 弾の速さ（px／フレーム）, 撃てる向き（方位のビット。0 か、省くと全部）, 左向きの時の撃てる向き, 方位の数（省くと 8）]
   //  向きは 8 方位（原作 $D8DE。境は傾き 1/2 と 2 の線＝約 26.6 度と 63.4 度）。0 下、1 右下、2 右、3 右上、4 上、5 左上、6 左、7 左下
@@ -7640,11 +7660,11 @@ const VS = (function () {
 // レイノスの場面の入れ物（全部の面）。データは LEYNOS（assets/original/leynosdata.js。tools/make_leynos.py が作る）。
 // いま入っているもの：地形、自機（レイノスの値の組）、画面の送り、無重力の場面、7 面目の居住区の中の重力、面ごとの進行（下の SC。入っている面は SC の見出しを見る）。
 // 敵と味方の共通の道具（操縦・出す・動かす）は src/leynos1.js の kit を使う。
-// 1 面目は src/leynos1.js が別に持つ（こちらへ移すのは後）。規則と数値の出どころは docs/handoff/leynos-code-analysis-01〜16。
+// 1 面目は src/leynos1.js が別に持つ。
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { dice, dieStep, LY_WALK, haltX, bareM, trail, airK, origG, atOrig, felled, crashed, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, isThru, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, enBox, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, fleck, TRAIL, scatter, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt, inSea, splash, footAt };
+  const A = node ? require('./sim.js') : { origY, planted, dice, dieStep, LY_WALK, haltX, bareM, trail, airK, origG, atOrig, felled, crashed, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, isThru, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, enBox, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, fleck, TRAIL, scatter, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt, inSea, splash, footAt };
   const D = (node ? require('./data.js') : DATA).LEYNOS;
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -7687,8 +7707,14 @@ const LS = (function () {
   const BOX = { 0: [-4, 8, -4, 8], 1: [-11, 22, -15, 30], 2: [-8, 16, -8, 16], 3: [-64, 127, -16, 34], 4: [-17, 34, -17, 34], 5: [-25, 50, -10, 20], 6: [-12, 24, -12, 24], 7: [-64, 127, -24, 48], 8: [-16, 32, -8, 16], 9: [-64, 127, -24, 48], 10: [-10, 20, -10, 20], 11: [127, -10, 127, -10],
     12: [-48, 127, -24, 38], 13: [-24, 64, -24, 16], 14: [-15, 30, -8, 22], 17: [-8, 16, -12, 24], 18: [-16, 32, -32, 32], 20: [-4, 30, -32, 64], 22: [-16, 32, -4, 8], 23: [-208, 272, -16, 88], 27: [-58, 120, -18, 44], 28: [-66, 120, -14, 28], 29: [-16, 32, -10, 20], 31: [-8, 16, -8, 16], 32: [-20, 40, -20, 40], 24: [-528, 304, -8, 96], 19: [-32, 64, -8, 16], 21: [-32, 64, -32, 48], 30: [-2, 16, -24, 48] };   // 19：光の柵、21：5 面目で待つ味方（触れる判定）、30：障壁（解析 35・検証 597）
   const bx = i => ({ hb: A.pxBoxes(BOX[i], PX) });
-  // 自機の点が、点 (x, y) [m] のまわりの i 番の箱の中か（$4DDA。原作は自機を点で見る。検証 597.2。プ＋実）
-  const inBox = (m, x, y, i) => { const [x0, y0, x1, y1] = bx(i).hb[0]; return m.x >= x + x0 && m.x <= x + x1 && m.y >= y + y0 && m.y <= y + y1; };
+  // $4DDA は自機の原作基準点と箱の四辺を比較する。境界を含む。
+  const inBox = (m, x, y, i) => {
+    const [x0, y0, x1, y1] = bx(i).hb[0];
+    // 接地中は足元を基準にする。膝を曲げても、原作の足元と判定点の間隔は変わらない。
+    const sole = A.planted(m) ? Math.max(A.footAt(m), A.groundAt(m.x, m.y)) : undefined;
+    const my = A.origY(m, sole);
+    return m.x >= x + x0 && m.x <= x + x1 && my >= y + y0 && my <= y + y1;
+  };
   const SC = {};
   // 2 面目（解析 05・06・07・10。流れと乗りこみの条件は実機でも確かめた）
   //  時刻表：144 フレームで出やすさ 288、895 で 480、1663 で ＋16。14400 で右の端の艦が降り始める。20488 で艦が飛び立つ（乗っていなければ失敗）
@@ -7759,17 +7785,20 @@ const LS = (function () {
   const firstEnemy = (w, s) => { const ok = q => q.hp > 0 && q.ly && !q.ally && !q.hard && !A.isThru(q), b = s.boss; return w.enemies.find(q => q !== b && ok(q) && onScreen(s, q, 32)) || (b && ok(b) ? b : undefined); };
   const foeAt = (w, s) => { const q = firstEnemy(w, s); return q && [q.x, q.y + (q.cy || 0)]; };
   // 跳ねて飛ぶ敵（原作 $A99A → $3060／$3148。5・6 面目）：画面の横 320・縦 128 に、速さ（−1.5, −0.03）で出る。耐久力 3
-  //  浮く段（HOP.up など。$3060。検証 453.2。プ＋実）：見る点が地形なら上へ、無ければ重力の半分で沈む（hover）ので、地面の 61〜68 px 上に浮く。自機より low px をこえて下にいる間は、さらに上へ lift ずつ。左右へ acc（最高 vmax）。hold f たつか、床（中心の floor px 下）に触れると跳ねる段へ
+  //  浮く段（HOP.up など。$3060。検証 453.2。プ＋実）：見る点が地形なら上へ、無ければ重力の半分で沈む（hover）ので、地面の 61〜68 px 上に浮く。自機より low px をこえて下にいる間は、さらに上へ lift ずつ。左右へ acc（最高 vmax）。hold f たつか、足が床に着くと跳ねる段へ
   //  跳ねる段（$3148）：床を n 回蹴ると（上向き 2.0）、浮く段へ戻る
-  const HOP = { under: 63, up: 0.125, top: 0.5, low: 48, lift: 0xC00 / 65536, acc: 0x500 / 65536, vmax: 1.5, floor: 12, hold: 600, n: 4 };
+  const HOP = { under: 63, up: 0.125, top: 0.5, low: 48, lift: 0xC00 / 65536, acc: 0x500 / 65536, vmax: 1.5, hold: 600, n: 4 };
   //  砲（表 $31E4）：自機をねらう、速さ 4、256 フレームに 8 回（0,16,32,48,128,144,160,176）
   const hopper = (w, s) => { if (!K.foeRoom(w)) return null; const e = { type: 'lyhop', move: hopMove, art: 'lyu_hop', ls: 1, ly: 1, ext: true, under: HOP.under, ...K.lotAt(s, 'hop'), ...hpL(w, 'hop'), ...bx(8), vx: -1.5, vy: 0.03, vx0: -1.5 * VPF, vy0: 0.03 * VPF, pad: { mx: 0, my: 0, jump: false }, t: 0, ph: 0, col: '#c07a30', phys: 1, cen: 1, pset: 'lyhop', pilot: (w2, q) => q.pad }; w.enemies.push(e); return e; };   /* 試作 181：自機と同じ物理（脚と噴射）で動く（計画 C） */
   //  床では跳ぶ（跳ぶの指図は pj）。跳ぶ高さは原作の 2.0 から（LY_JUMP）。
   //   宙では向きを変える横の力が無いので、勢いが向きと逆の間は、脚で止めてから跳ぶ【案】
-  function hopStep(w, s, e) { const m = w.m; K.roam(e, m.x - (e.w ? A.haltX(e.w.m) : e.x)); const dir = e.pd, gnd = !!e.w && e.w.m.feet.some(f => f.st !== 'AIR'); e.face = dir; e.fh = (e.fh || 0) + 1;   // 向きは操縦の種類 1
+  function hopStep(w, s, e) { const m = w.m; K.roam(e, m.x - (e.w ? A.haltX(e.w.m) : e.x)); const dir = e.pd, gnd = !!e.w && A.planted(e.w.m); e.face = dir; e.fh = (e.fh || 0) + 1;   // 向きは操縦の種類 1
     if (e.ph === 0) { const q = planOf(e);   // 浮く段：決まりは計画にかけ、機体は噴射で追う（follow）
       follow(e, [A.clamp(q.vx + HOP.acc * dir, -HOP.vmax, HOP.vmax), K.hover(HOP, q) + (m.y - q.y > HOP.low * PX ? HOP.lift : 0)]); look(e, dir);
-      if (e.fh >= HOP.hold || K.under({ under: HOP.floor }, q.x, q.y)) Object.assign(e, { ph: 1, n: HOP.n, plan: null, gnd }); }
+      // 壁で機体が止まると目標軌道は地面の下に進み得る。接地は機体の足で判定する。
+      // 着地でブレーキが噴射から脚に変わるため、次の操縦で停止位置から向きを選び直す。
+      if (gnd) e.pd = 0;
+      if (gnd || e.fh >= HOP.hold) Object.assign(e, { ph: 1, n: HOP.n, plan: null, gnd }); }
     else { const vx = e.w ? e.w.m.vx / VPF : 0; if (e.gnd && !gnd) e.n--; e.gnd = gnd;   // 跳ねる段：脚で跳ぶ。数えるのは足が離れた時
       e.pad = { mx: dir * vx >= HOP.vmax ? 0 : dir, my: 0, jump: gnd && dir * vx >= 0 };
       if (!e.n) Object.assign(e, { ph: 0, fh: 0, vx, vy: e.w.m.vy / VPF }); }
@@ -7840,7 +7869,7 @@ const LS = (function () {
   //  くじ（原作 $BFE6）：機体・別の種類／なし／跳ねて飛ぶ敵／降りてくる味方／飛ぶ味方／残りは運ぶ機体
   // 倒れずに画面の外へ去る相手（5 面目の強い機体・6c の番人・8b の相手）：耐久が尽きると印 leave（去りはじめてからの f）が立って、そこから傷を受けず撃たない。居られる範囲の外へ出て消えた時に end。1 f に 1 回呼ぶ
   const retreat = (w, s, e, go, end) => { if (e.gone) return; if (e.leave) { e.leave++; if (A.awayGone(w, e)) { Object.assign(e, { gone: 1, keep: 0, hp: 0 }); end(); } } else if (e.hp <= 0) { Object.assign(e, { leave: 1, hp: 1, hard: 1, shoot: null }); go(); } };
-  const S5 = { allyX: 808, box: 21, ace: 7168, hold: 3584 };   // 味方の位置：地図の横 808・縦 672（原作 $AD94 ［プログラムのみ］。実測の「画面が横 616 まで進むと触れる」と合う）
+  const S5 = { allyX: 808, box: 21, ace: 7168, hold: 3584 };   // 味方の位置：地図の横 808・縦 672（$AD94、状態 st_stage5_play）
   const DOWN5 = (s, w) => Math.min(99, w.downs);   // 倒した数（$B736 → $80A0）
   SC['5'] = { extra: ['倒した数', 400, DOWN5],
     start(s, w) { const x = s.X(S5.allyX); s.wait = K.suitO({ type: 'lyallyd', art: 'lyu_wait', pset: 'lyallyd', ally: 1, thru: 1, ls: 1, fix: 1, x, y: A.groundAt(x, s.Y(s.camT)), ...hpL(w, 12), ptype: 11, face: 1, col: '#b09050',
@@ -8301,7 +8330,7 @@ const GM = (function () {
   //  clear(w)：クリア（4 秒後に next(w) の面へ）。lost(w)：失敗のわけの文（無ければ偽。自機がやられたのは「やられた」として同じ道へ。3.5 秒後に再開点からやり直し）。go(w)：すぐ進む面。end(w)：作品の最後（ミッションのクリア）
   //  film(w)：作品の最後（after の返事 end）に流す結末の動画の名前（画面の filmPlay。無ければ流さない）
   //  start(c)：面に入った時の決まり（c は持ち越す物 carry。世界を作る前に 1 回）。ヴァルケンの得点で決まる武器（検証 315.1。プ＋実）はここ
-  //  goal()：結末を分ける目標の場面なら、果たしたか（真偽）。ほかは null。bgm(w)：曲の名前。ミッションの決まり（mission-rules-proposal.md、決定 2026-12-16「全て案のとおり」）
+  //  goal()：結末を分ける目標の場面なら、果たしたか（真偽）。ほかは null。bgm(w)：曲の名前。ミッションの決まり
   //  se：面の始めに鳴る音の番号（表 SEIN）、talk：面の始めの会話（表 OPEN）
   //  enter：面の始まりに自機が入ってくる動き（検証 335。表 ENTER。無ければ係が置いた所に止まって立つ）
   const STAGES = {};
@@ -8810,10 +8839,10 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
     // タッチ：左は移動のすべて、右は「触れるとシールド、ずらすとその向きへ撃つ」
     const L = TS.L, Rr = TS.R;
     if (L.on) { const lx = Math.abs(L.x) > 0.15 ? L.x : 0, ly = Math.abs(L.y) > 0.15 ? L.y : 0;
-      if (zg) { i.mx = lx; i.tmy = ly; }
+      if (zg) { i.mx = lx; i.tmy = ly; i.jump = Math.hypot(lx, ly) >= 0.98; }
       else { i.mx = Math.abs(lx) > 0.25 ? Math.sign(lx) : 0; i.dash = Math.abs(lx) > 0.8; i.crouch = ly < -0.5; i.jump = ly > 0.5; i.jumpPressed = i.jump && !TS.pj; }
       TS.pj = !zg && ly > 0.5; } else TS.pj = false;
-    if (zg) { i.my = i.tmy !== undefined ? i.tmy : ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0); i.crouch = false; i.walk = false; i.jump = false; i.jumpPressed = false; i.dash = false; i.noBrake = !brake; }
+    if (zg) { i.my = i.tmy !== undefined ? i.tmy : ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0); i.crouch = false; i.walk = false; i.jump = i.jump && G === 0 && w.m.P.fuelHot > 0; i.jumpPressed = false; i.dash = false; i.noBrake = !brake; }
     if (mouse) { i.aimX = (mouse[0] - VW / 2) * PX + camX; i.aimY = (GY - mouse[1]) * PX + camY; }
     if (Rr.on) { const mag = Math.hypot(Rr.x, Rr.y);
       if (mag > 0.3) { i.aimX = w.m.x + Rr.x / mag * 30; i.aimY = w.m.y + 1 + Rr.y / mag * 30; i.fire = weapon === 0; i.cannon = weapon === 1; }
@@ -9334,7 +9363,7 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
     // HUD（キャンバスの外）
     const rl = m.feet.every(q => q.st === 'RL');
     $('hSpd').textContent = Math.abs(m.vx).toFixed(1) + ' m/s（' + (Math.abs(m.vx) * 3.6).toFixed(0) + ' km/h）';
-    $('hMode').textContent = m.boost ? 'BOOST' : rl ? 'ROLLER' : !D.sup ? 'AIR' : 'WALK';
+    $('hMode').textContent = m.hot ? 'HOT' : m.boost || m.zgBoost ? 'BOOST' : rl ? 'ROLLER' : !D.sup ? 'AIR' : 'WALK';
     $('hPos').textContent = m.x.toFixed(0) + ' m';
     if (STAGES[stage].test === 'zerog') { $('hMode').textContent = 'ZERO-G'; $('hSpd').textContent = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; $('hZg').textContent = '噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s'; }
     let say = null; { const md = STAGES[stage].mod, h = md && md.hud ? md.hud(w) : {};   // 面の進行の係が出す表示（msg：言葉、pos：位置の欄に足す文、mode・spd・zg：動きの欄）
