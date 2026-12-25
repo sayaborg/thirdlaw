@@ -1,19 +1,48 @@
-# 実：ヴァルケン場面 14 の相手の突進（段 $DA2D）の長さと、15 f ごとの横の位置（検証 653 章）。使い方：python3 v14rush.py st_sc14_play.bin
-import sys,struct; sys.path.insert(0,'romtools')
+"""ヴァルケン場面14。突進ごとの時間・地図上の移動・最高速・15 f ごとの変位を測る。"""
+import struct
+import sys
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(TOOLS))
 from emu import Emu
-e=Emu('v'); rd=lambda r,a:struct.unpack_from('<H',r,a)[0]
-for mv in (0,1):
-    e.load(open('assets/original/romdata/states/'+sys.argv[1],'rb').read()); S=None; o=[]; P=[]; on=False; w=None
+
+STATES = TOOLS.parent / 'assets/original/romdata/states'
+
+
+def read(ram, address, fmt='H'):
+    return struct.unpack_from('<' + fmt, ram, address)[0]
+
+
+def measure(e, state, move):
+    e.load(state)
+    runs, xs, speeds = [], [], []
     for f in range(3000):
-        e.data.memory.assign(0x7E14D4,'|u1',0); e.data.memory.assign(0x7E14D5,'|u1',1)
-        e.step(['A'] if f%16<4 and f<200 else ((['LEFT'] if f%360<180 else ['RIGHT']) if mv and f>=200 else [])); r=e.ram()[0x7E0000]
-        if S is None: S=next((s for s in range(0x600,0x1A00,2) if rd(r,s+2) in(0x8283,0x8483) and rd(r,s) in(0xD9EA,0xDA2D)),None)
-        if S is None: continue
-        if w is None: w=[a for a in range(S,S+0x40,2)]
-        d=rd(r,S)==0xDA2D
-        if d: P.append([rd(r,a) for a in w])
-        elif on:
-            # 横の座標：毎 f なめらかに変わり、いちばん大きく動く欄
-            c=[(abs(P[-1][i]-P[0][i]),hex(w[i]-S),[abs(p[i]-P[0][i]) for p in P[14:75:15]]) for i in range(len(w)) if all(abs(a[i]-b[i])<12 for a,b in zip(P,P[1:]))]; o.append((len(P),sorted(c)[::-1][:2])); P=[]
-        on=d
-    print('動く' if mv else '止まる',o[:7],flush=True)
+        e.data.memory.assign(0x7E14D4, '|u1', 0)
+        e.data.memory.assign(0x7E14D5, '|u1', 1)
+        if f < 200:
+            keys = ['A'] if f % 16 < 4 else []
+        else:
+            keys = ['LEFT' if f % 360 < 180 else 'RIGHT'] if move else []
+        e.step(keys)
+        ram = e.ram()[0x7E0000]
+        ace = next((a for a in range(0x1578, 0x17BC, 0x3A)
+                    if read(ram, a) == 0xDA2D and read(ram, a + 0x2A) == 0xC736), None)
+        if ace is not None:
+            # +$20 は画面内の16.16固定小数点座標。カメラが動いても地図上の距離で比べる。
+            xs.append(read(ram, ace + 0x20, 'i') / 65536 + read(ram, 0x19CC))
+            speeds.append(abs(read(ram, ace + 0x18, 'i')) / 65536)
+        elif xs:
+            distances = [round(abs(x - xs[0])) for x in xs[14:60:15]]
+            runs.append(f'{len(xs)}f {xs[-1] - xs[0]:.0f}px 最高{max(speeds):.2f} {distances}')
+            xs, speeds = [], []
+    if not runs:
+        raise ValueError('完了した突進がありません')
+    return runs
+
+
+if __name__ == '__main__':
+    emu = Emu('v')
+    state = (STATES / (sys.argv[1] if len(sys.argv) > 1 else 'st_sc14_play.bin')).read_bytes()
+    for move in (False, True):
+        print('動く' if move else '止まる', ' | '.join(measure(emu, state, move)))

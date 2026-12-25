@@ -24,11 +24,12 @@ function run(mode, frames) {
     down = fallen;
     if (ace.dashT > 0) {
       dash ??= { x: ace.x, start: f, max: 0, distance: [] };
+      dash.last = ace.x;
       dash.max = Math.max(dash.max, Math.abs(body.vx) / (px * 60));
       if ((f - dash.start) % 15 === 14) dash.distance.push(Math.round(Math.abs(ace.x - dash.x) / px));
     } else if (dash) {
-      runs.push((f - dash.start) + 'f ' + Math.round((ace.x - dash.x) / px) + 'px 最高' +
-        dash.max.toFixed(1) + ' [' + dash.distance.slice(0, 4) + ']');
+      runs.push((f - dash.start) + 'f ' + Math.round((dash.last - dash.x) / px) + 'px 最高' +
+        dash.max.toFixed(2) + ' [' + dash.distance.slice(0, 4) + ']');
       dash = null;
     }
   }
