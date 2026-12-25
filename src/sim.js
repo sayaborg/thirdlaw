@@ -605,7 +605,7 @@ function hurt(w, n) { const m = w.m; if (m.hp <= 0) return; if (!loseJ(w, thruSc
 // BURST の段（検証 186）：印は始め $10、次からは表 $7680（10 12 11 13 14 10 11 12）の 1 つだが、どれも $10 を含み、段 1 が時計の 4 の倍数で終わるので下の桁は効かない（時計 256 通りで同じ。2 回目からの段 2 はいつも 16 f）。
 //  原作は段 0 が 1〜17 f（平均約 5）、1 回目の段 1・段 2 は時計に合わせて短くなりうる
 const BURST = { mark: 0x10, down: 12 };
-function clockOf(w) { return Math.floor(w.t * 60 + 1e-6); }
+function clockOf(w, offset = 0) { return Math.floor((w.t - offset) * 60 + 1e-6); }
 // 自機の耐久の自然な戻り（作品の表 REGEN。場面の係が原作の 1 f に 1 回呼ぶ）：rate[番号 − from − 2 × 段] を貯め、256 に達するたびに 1 回分の耐久を戻す。段 ＝ 耐久 ÷ 満タン × 段の数 steps（切り捨て）。番号は no(一式の fit)：機体の番号 mend で引くのはレイノス2 の表だけ（ほかの作品の機体は LEYNOS 2 の番号）。1 回の量は fit の heal（無ければ 1）。hold：傷を受けてから戻り始めるまでの f［ふつう, 会心］。pow：一式の力 m.wv.pow が 0 なら戻らない（力を持たない一式では見ない）
 //  l：レイノス（$10100。128 f に 1）。l2：レイノス2（検証 297.2。プ $06027492・表 $06025535 ＋実：耐久 40 から 300 f で 86 戻る）。強い印は会心の時に付く（$060331B4：24/16 倍にした所で ＋5 ← 4。プ。待ち 115 f は検証 302.2 の実）
 const REGEN = { l: { rate: [2], from: 0, no: () => 0, steps: 1, hold: [0, 0] }, l2: { rate: [41, 44, 47, 50, 53, 56, 59, 62, 64, 66, 67, 69, 71, 73, 75, 78, 80, 83, 85, 88, 91, 95, 98, 102, 107, 111, 116, 122, 128, 135, 142, 151, 160, 171, 183, 197, 213, 233], from: 6, no: f => f.mend ?? 20, steps: 8, hold: [64, 112], pow: 1 } };
@@ -788,8 +788,16 @@ function armOf(w, t) { return (w.armOf && w.armOf(t)) || L2ARM_STD; }
 // レイノス2 の SCREEN（検証 299.2。プ＋実）：押している間、体の装甲の番号を上げる。装甲の番号 a の行は 係数 1000 − 6a・引く値 400a（$06025254）なので、n 上げるとその差だけ動く。
 //  上げる量 ＝ 欄 arm ×（7 ＋ 残り ÷ 50。上限 16）÷ 16（表 $0602EE80）。係数が 0 より下になれば傷は無い。弾の勢いはそのまま機体に伝わる（減るのは傷だけ）。盾の板には効かない（盾は自分の装甲を持つ）
 //  威力 pw を持たない傷（ヴァルケン・レイノスの弾、触れた傷と爆発の hurt）は、係数の比で減らす【案】。原作の自機の傷は、弾も触れた傷も爆発も同じ式 $06033088 と自機の装甲の表 $06025294 を通る（プ）
-function screenUp(t) { const a = t.wv || t.arms; if (!a || a.kit !== 'l2') return 0; const nm = a.slots[a.use], q = L2WPN[nm]; return q.k === 'sc' && a.ws[nm].on ? Math.floor(q.arm * (7 + Math.min(9, Math.floor(a.ws[nm].mag / 50))) / 16) : 0; }
-function thruScreen(w, s, t, E, row) { const n = screenUp(t); return !n ? E : s.pw && s.E == null ? shotDmg(s, row.map(q => [q[0] - 6 * n, q[1] + 400 * n])) * (s.eJ || w.dmgJ) : E * Math.max(0, 1 - 6 * n / (row || armOf(w, t))[0][0]); }   // 弾 s が的 t に入れる傷 [J]：E は SCREEN が無い時の傷、row は的の装甲
+function thruScreen(w, s, t, E, row) {
+  const a = t.wv || t.arms;
+  if (!a || a.kit !== 'l2') return E;
+  const name = a.slots[a.use], state = a.ws[name], q = L2WPN[name];
+  if (!state?.on) return E;
+  if (q.k === 'vs') return 0;   // V-SHIELD は体の装甲係数を全て 0 にする。衝撃は受ける。
+  if (q.k !== 'sc') return E;
+  const n = Math.floor(q.arm * (7 + Math.min(9, Math.floor(state.mag / 50))) / 16);
+  return s.pw && s.E == null ? shotDmg(s, row.map(r => [r[0] - 6 * n, r[1] + 400 * n])) * (s.eJ || w.dmgJ) : E * Math.max(0, 1 - 6 * n / (row || armOf(w, t))[0][0]);
+}
 // 近・中・遠（0・1・2）：弾が出てからのフレーム数 age が境 wdB[0] より小さければ近、wdB[1] より小さければ中（自機の武器：行の 44・45 バイト目。敵の弾の記録は ≤ なので記録の値 ＋1）
 function shotStage(s) { const a = s.age || 0, b = s.wdB || [Infinity, Infinity]; return a < b[0] ? 0 : a < b[1] ? 1 : 2; }
 function enDmg(w, s, en) { const row = armOf(w, en); return Math.round(thruScreen(w, s, en, s.pw ? shotDmg(s, row) * (s.eJ || w.dmgJ) : shotE(s), row) / w.enJ * 1e9) / 1e9; }   // 敵に与える威力（レイノス2 の弾は、原作の近・中・遠の傷を面の作品の単位に直す。試作 190）：エネルギー ÷ 面の作品の敵の耐久 1 あたりの J（ユーザーの決定 2026-12-04：J でそろえる）。主砲も E（1140 kJ。ヴァルケンの単位で 436）で（ユーザーの決定 2026-12-04：原作に無い武器だが、120mm 滑腔砲のような物として残す）
@@ -1148,6 +1156,7 @@ const L2WPN = {
 // L2WPN の行（tools/make_l2wpn.py が作る）
   'PUNCH': { k: 'pu', kg: 5, points: 0, se: '83', seAt: 0, seH: '92', lead: 13, cd: 36, mag: 40, res: 0, rel: 0, at: 20, v: 1, life: 12, flat: 1, pw: [10000, 10000, 10000], pt: 0, wide: [[999, 20]] },
   'PUNCH_1': { k: 'pu', kg: 5, points: 1, se: 'a4', seAt: 4, seH: '92', cd: 36, mag: 1, fill: 0.00568, pow: 0.05682, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
+  'V-SHIELD': { k: 'vs', kg: 400, points: 1, se: '82', duration: 9, rest: 5 },
   'SCREEN': { k: 'sc', kg: 200, points: 1, se: '82', mag: 500, use: 1, fill: 2, pow: 1, arm: 100, rest: 40, res: 0, rel: 0 },
   'S-COBRA': { k: 'op', kg: 100, points: 3, sub: 1, se: '16', seShot: '21', mag: 3000, use: 4, fill: 39, rest: 90, seek: 32, res: 0, rel: 0, v: 10, life: 45, art: 'l2e5own', pw: [5033, 3366, 983], pt: 1, bd: [3, 41], kr: 5.033 },
   'G-SONIC': { k: 'gun', kg: 450, points: 10, se: '75', seH: '', z: 192, grpA: 8, hold: 1, lead: 18, cd: 35, n: 1, mag: 100, pow: 4, res: 0, rel: 0, v: 16, life: 19, art: 'l2w1F', pw: [10000, 8000, 5000], pt: 1, thru: 1, fan: [[2, 8], [8, 20], [999, 32]], bd: [10, 15], kr: 10, litGap: 4, fx: ['l2hq', 'l2hq'] },
@@ -1251,7 +1260,27 @@ const LA_GAP = 17;
 const seOut = (m, n) => { if (n) m.ev.push(['se', n]); };
 // 使っていない間に戻る武器（欄 fill：レーザー・SCREEN・PUNCH）：1 f に fill ずつ満タン mag まで戻り、その f ごとに機体の力を pow 使う。力が 0 だと戻らない
 function fillUp(P, a, q) { const p = q.pow || 0; if (a.mag < q.mag && (!p || P.pow > 0)) { a.mag = Math.min(q.mag, a.mag + q.fill); P.pow = Math.max(0, P.pow - p); } }
-// SCREEN と PUNCH の 1 f。SCREEN：引き金を引いている間 on（装甲を上げるのは screenUp）で use ずつ減り、使い切ると rest f は選べない。PUNCH：腕を振っている間（cd）は戻らない
+// 装備して出撃した V-SHIELD。最低 9 f、長押しなら離した 1 f 後まで防ぐ。
+// 終了後 5 f は再起動できない。機体の力が必要だが、発動や防御だけでは減らない。
+function vShieldStep(w, m, a, q, held, dt) {
+  const f = clockOf(w, dt);   // この拍の始めに入力された 1 f を数える
+  if (a.c === f) return;
+  a.c = f;
+  const power = m.wv.pow > 0;
+  if (a.on && (f >= a.end || (!power && f >= a.start + q.duration))) {
+    a.on = false;
+    a.ready = f + q.rest;
+  }
+  if (!held || !power || f < a.ready) return;
+  if (!a.on) {
+    a.on = true;
+    a.start = f;
+    a.end = f + q.duration;
+    seOut(m, q.se);
+  }
+  a.end = Math.max(a.end, f + 2);
+}
+// SCREEN と PUNCH の 1 f。SCREEN：引き金を引いている間 on（装甲を上げるのは thruScreen）で use ずつ減り、使い切ると rest f は選べない。PUNCH：腕を振っている間（cd）は戻らない
 function fillStep(w, m, a, q, on) { const c = clockOf(w); if (a.c === c) return; a.c = c; if (a.rest > 0) a.rest--;
   a.on = q.k === 'sc' && on && a.mag > 0 && !(a.rest > 0); if (a.on) { a.mag = Math.max(0, a.mag - q.use); if (!a.mag) a.rest = q.rest; } else if (a.cd < 1 / 120) fillUp(m.wv, a, q); }
 // レイノス2 の PUNCH：肩から前へ水平に出る短い当たり。押す力はヴァルケンの PUNCH と同じ（欄 punch → VWPN.puImp）。原作は振っている 36 f の間、傷を受けない（検証 299.3）が、物理で説明できないので入れない【案】
@@ -1441,7 +1470,7 @@ const l2Rel = (a, q) => a.fit.quick < 4 && q.rel ? q.cd + 1 + (q.rel - q.cd - 1 
 //   入力 subs（押している枠の番号の並び）で撃つ。手に持つ武器が 1 つも無ければ、始めの枠を選んだままにする（fire で撃つ）
 //   原作は、ほかの枠の武器を持ちかえるのも同じボタン（枠ごとに 1 つ）。2 つを同じ f に押すと両方出ない決まりは、読み取りの都合と見て入れない【案】
 const subSlots = a => a && a.kit === 'l2' ? a.slots.map((_, i) => i).filter(i => i !== a.use && L2WPN[a.slots[i]].sub) : [];
-function l2Arms(slots = L2ARMS0, sh = 'SHIELD', fit = l2Fit()) { const ws = {}, i0 = Math.max(0, slots.findIndex(nm => !L2WPN[nm].sub)); for (const nm of slots) ws[nm] = Object.assign({ cd: 0, mag: L2WPN[nm].mag, res: L2WPN[nm].res, rel: 0 }, L2WPN[nm].fill ? { t: 0, on: false, hit: new Map() } : {}); return { kit: 'l2', slots, sh: { nm: sh, ar: L2SHIELD.kind[sh][0], hp: L2SHIELD.kind[sh][1] }, cur: i0, use: i0, ws, pf: [], fit, pow: fit.pow }; }   // 間・弾倉・込め直しは武器ごと（ws）
+function l2Arms(slots = L2ARMS0, sh = 'SHIELD', fit = l2Fit()) { const ws = {}, i0 = Math.max(0, slots.findIndex(nm => !L2WPN[nm].sub)); for (const nm of slots) ws[nm] = Object.assign({ cd: 0, mag: L2WPN[nm].mag ?? 0, res: L2WPN[nm].res ?? 0, rel: 0 }, L2WPN[nm].fill ? { t: 0, on: false, hit: new Map() } : {}); return { kit: 'l2', slots, sh: { nm: sh, ar: L2SHIELD.kind[sh][0], hp: L2SHIELD.kind[sh][1] }, cur: i0, use: i0, ws, pf: [], fit, pow: fit.pow }; }   // 間・弾倉・込め直しは武器ごと（ws）
 // held：持ち越す分（今の武器・レベル・残り P）。無ければゲームの始め
 function valkenArms(held) { const h = held || { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }; return { kit: 'v', cur: h.cur, use: h.cur, lv: h.lv.slice(), p: h.p.slice(), mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laN: 0, laR: 0, laOut: false, laOn: false, laIn: new WeakMap(), ms: VWPN.msN, msK: 0, pu: Infinity, np: VWPN.npE, npN: 0, c: null, pf: false }; }
 function armsNext(a, dir) { for (let i = 1; i <= 5; i++) { const k = (a.cur + i * (dir || 1) + 10) % 5; if (a.lv[k]) { a.cur = k; return k; } } return a.cur; }
@@ -1486,13 +1515,20 @@ const KITS = {
     // 枠 i の引き金 on と、押した瞬間 press。前の拍の押し具合 pf は、手の武器どうしで 1 つ（押したまま持ちかえても、押した瞬間にはならない）、持たない武器は枠ごと
     const on = i => i === hand ? !!inp.fire : subs.includes(i) && !!inp.subs && inp.subs.includes(i), was = A_.pf, press = i => on(i) && !was[i === hand ? 'hand' : i]; A_.pf = Object.assign([], { hand: on(hand) }); for (const i of subs) A_.pf[i] = on(i);
     if (press(hand) && L2WPN[A_.slots[hand]].z) A_.out = true; for (const k in A_.ws) A_.ws[k].cd -= dt;
-    A_.slots.forEach((k, i) => { const g = L2WPN[k]; if (g.k === 'op') cobraArm(w, m, A_.ws[k], g, press(i)); else if (g.fill) (g.k === 'la' ? laserStep(w, m, fr, A_.ws[k], g, on(i)) : fillStep(w, m, A_.ws[k], g, on(i))); });   // 選んでいない武器も力は戻る
+    // 選んでいない武器の充填や再起動待ちも進める。
+    A_.slots.forEach((k, i) => {
+      const g = L2WPN[k], state = A_.ws[k];
+      if (g.k === 'op') cobraArm(w, m, state, g, press(i));
+      else if (g.k === 'vs') vShieldStep(w, m, state, g, on(i), dt);
+      else if (g.k === 'la') laserStep(w, m, fr, state, g, on(i));
+      else if (g.fill) fillStep(w, m, state, g, on(i));
+    });
     for (const i of [hand, ...subs]) KITS.l2.shoot(c, A_.slots[i], on(i), press(i)); },
     // 武器 nm を 1 拍進めて撃つ（on 引き金、press 押した瞬間）
     shoot: (c, nm, on, press) => { const { w, m, dt, fr, HALF_F } = c, A_ = m.wv, q = L2WPN[nm], F = 1 / 60, a = A_.ws[nm]; a.rel -= dt;
     if (q.k === 'pu') { const go = press && a.cd < HALF_F && a.mag >= 1; if (go) { a.cd = q.cd * F; a.seT = q.seAt * F + dt; if (q.lead) a.lead = q.lead * F + dt; } if (dueOut(a, 'seT', dt)) seOut(m, q.se); if (leadOut(a, q, dt, go)) { a.mag--; l2Punch(w, m, fr, q); } return; }
     if (q.k === 'sc' && press && a.on) seOut(m, q.se);
-    if (q.fill) return;
+    if (q.fill || q.k === 'vs') return;
     if (press && q.run) a.run = q.run * F; const trig = (q.hold ? on : press) || a.run > HALF_F; a.run = (a.run || 0) - dt;   // run：1 回押すと、離してもこの長さだけ続けて出る（検証 298.2）
     const bk = q.bank || 'b', room = w.shots.filter(s => s.bank === bk).length + q.n <= L2BANK[bk];   // 弾の置き場に、1 回分の空きがある時だけ撃てる
     // lead：押すと腕を振りはじめ、lead f 目に弾が出る（弾と力が減るのも、その時）。振りはじめたら、離しても出る
@@ -1506,8 +1542,18 @@ const KITS = {
     zoom: a => L2WPN[a.slots[a.cur]].z,   // 選んでいる武器の画面の倍率（l2scene.js の L2CAM。検証 296.1）。欄 out：倍率のある武器を撃つか、持ちかえたら立つ（それまでは、どの武器も選んでいない。検証 552）
     glow: (a, now) => { const nm = a.slots[a.use], t = a.ws[nm].litF; return L2WPN[nm].lit && t != null ? [L2WPN[nm].lit, now - t] : null; },   // 銃口の光：[絵の名前, 撃ってからの f]。絵のコマが尽きたら描かない。銃に付いて動き、次を撃つと始めのコマに戻る（$060D1880。プ＋実。試作 538）
     held: a => L2WPN[a.slots[a.cur]].gun,   // 手に持つ武器の絵（原作の種類の番号。無い武器は、手に何も持たない。試作 523）
-    first: a => { a.cur = Math.max(0, a.slots.findIndex(nm => !L2WPN[nm].sub)); }, next: a => { a.out = true; return slotNext(a, nm => !L2WPN[nm].sub && (a.ws[nm].mag > 0 || a.ws[nm].res > 0 || L2WPN[nm].fill) && !(a.ws[nm].rest > 0)) /* 弾も予備も無い武器は飛ばす（$0602DBCE。検証 375.2。プ） */; }, name: a => a.slots[a.cur], take: a => { const nm = a.slots[a.use], q = a.ws[nm]; if (q.rel > 0) q.rel = l2Rel(a, L2WPN[nm]) / 60; q.lead = 0; }, off: a => L2WPN[a.slots[a.use]].k === 'la' ? 'hold' : 'keep', lit: a => a.ws[a.slots[a.use]].on, hum: a => { const nm = a.slots[a.use]; return L2WPN[nm].k === 'la' && a.ws[nm].on ? L2WPN[nm].se : ''; }, flat: a => L2WPN[a.slots[a.use]].flat,
-    hud: (m, a, w) => { const e = a.fit.ana && w ? aimedAt(w) : null, left = i => { const nm = a.slots[i], q = L2WPN[nm]; return q.k === 'op' && !m.P.cobra ? ' この機体では使えない' : ammoHud(q, a.ws[nm]); }; return slotHud(KITS.l2, a) + left(a.cur) + subSlots(a).map(i => '　副 ' + a.slots[i] + left(i)).join('') + ' 力 ' + Math.ceil(a.pow) + '/' + a.fit.pow + ' 盾 ' + Math.ceil(a.sh.hp) + (e ? '　敵の耐久 ' + hpText(e) : ''); }, pick: () => {} },   // 原作レイノス2 に箱は無い
+    first: a => { a.cur = Math.max(0, a.slots.findIndex(nm => !L2WPN[nm].sub)); }, next: a => { a.out = true; return slotNext(a, nm => !L2WPN[nm].sub && (a.ws[nm].mag > 0 || a.ws[nm].res > 0 || L2WPN[nm].fill || L2WPN[nm].k === 'vs') && !(a.ws[nm].rest > 0)) /* 弾も予備も無い武器は飛ばす（$0602DBCE。検証 375.2。プ） */; }, name: a => a.slots[a.cur], take: a => { const nm = a.slots[a.use], q = a.ws[nm]; if (q.rel > 0) q.rel = l2Rel(a, L2WPN[nm]) / 60; q.lead = 0; }, off: a => L2WPN[a.slots[a.use]].k === 'la' ? 'hold' : 'keep', lit: a => a.ws[a.slots[a.use]].on, hum: a => { const nm = a.slots[a.use]; return L2WPN[nm].k === 'la' && a.ws[nm].on ? L2WPN[nm].se : ''; }, flat: a => L2WPN[a.slots[a.use]].flat,
+    hud: (m, a, w) => {
+      const e = a.fit.ana && w ? aimedAt(w) : null;
+      const left = i => {
+        const nm = a.slots[i], q = L2WPN[nm], state = a.ws[nm];
+        if (q.k === 'op' && !m.P.cobra) return ' この機体では使えない';
+        if (q.k !== 'vs') return ammoHud(q, state);
+        return state.on ? ' 防御中' : !a.pow ? ' 力切れ' : state.c < state.ready ? ' 再起動待ち' : ' 待機';
+      };
+      return slotHud(KITS.l2, a) + left(a.cur) + subSlots(a).map(i => '　副 ' + a.slots[i] + left(i)).join('')
+        + ' 力 ' + Math.ceil(a.pow) + '/' + a.fit.pow + ' 盾 ' + Math.ceil(a.sh.hp) + (e ? '　敵の耐久 ' + hpText(e) : '');
+    }, pick: () => {} },
   l: { game: 'l', shield: null, iA: m => LWPN.turn[1] / (LWPN.turn[m.wv.slots[m.wv.cur]] || LWPN.turn[1]),   // 弾を防ぐ盾は無い（原作の SHIELD は耐久力の品。レイノス 解析 02）
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, id = a.slots[a.use], K = LWPN.k[id], F = 1 / 60, LP = 60 * LY_PX, pw = LWPN.pw[id]; a.cd -= dt; if (LWPN.rel[id]) { a.rel -= dt; if (a.n[a.use] <= 0 && a.rel < HALF_F) a.n[a.use] = LWPN.n[id]; }   // 込め直しの数えは、込め直せる銃を持っている間だけ進む
     if (inp.fire && a.n[a.use] > 0 && a.cd < HALF_F && shotRoom(w, true)) {   /* BURST も撃つ */ a.cd = LWPN.cd[id] * F;

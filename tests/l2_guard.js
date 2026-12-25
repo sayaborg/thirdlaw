@@ -19,4 +19,55 @@ const A = m => ({ aimX: m.x + 100 * m.facing, aimY: m.y + 60 });
   let hits = 0, n = 0, h = e.hp; frame(w, { fire: true, ...A(m) }); const c1 = a.mag; for (let i = 0; i < 34; i++) { frame(w, { fire: true, ...A(m) }); if (e.hp < h) { hits++; h = e.hp; } }
   say(c1 === 3 && hits === 1, '押し続けて 1 回だけ殴る：敵に ' + hits + ' 度、傷 ' + (9999 - e.hp) + '、残り ' + c1 + '/4'); while (a.mag < 4 && n < 200) { frame(w, A(m)); n++; } say(Math.abs(n - 44) <= 3, '振り終えてから 1 回戻るまで ' + n + ' f（原作 44）');
   a.mag = 0.5; const q = w.shots.length; frame(w, { fire: true, ...A(m) }); say(w.shots.length === q, '回数が無ければ殴れない'); }
+{ // 準備画面で装備した V-SHIELD（l2vshieldtiming.py --launch）
+  const name = 'V-SHIELD', { w, m } = mk(name);
+  const active = (power, pressed, frames) => {
+    m.wv = S.l2Arms([name, 'MG-120']);
+    m.wv.pow = power;
+    const times = [], sounds = [];
+    for (let f = 0; f < frames; f++) {
+      for (let i = 0; i < 4; i++) {
+        S.step(w, { fire: pressed(f), ...A(m) }, 1 / 240);
+        for (const ev of m.ev) if (ev[0] === 'se' && ev[1] === '82') sounds.push(f);
+      }
+      if (m.wv.ws[name].on) times.push(f);
+    }
+    return [times, sounds];
+  };
+  for (const [hold, power, expected] of [[1, 650, 9], [7, 650, 9], [8, 650, 9], [19, 650, 20], [23, 1, 24], [23, 0, 0]]) {
+    const [on, sounds] = active(power, f => f < hold, hold + 14);
+    say(on.length === expected && on.every((f, i) => f === i) && sounds.join() === (power ? '0' : '') && m.wv.pow === power,
+      'V-SHIELD 押す ' + hold + ' f、力 ' + power + ' → ' + m.wv.pow + '、防御 ' + on.length + ' f、音 ' + sounds.join());
+  }
+  for (const f of [12, 13, 14]) {
+    const [on, sounds] = active(650, i => i === 0 || i === f, 30);
+    say(on.length === (f === 14 ? 18 : 9) && sounds.join() === (f === 14 ? '0,14' : '0'),
+      'V-SHIELD 再入力 ' + f + ' f、防御 ' + on.length + ' f、音 ' + sounds.join());
+  }
+  const swap = mk(['MG-120', name]);
+  S.nextArm(swap.m);
+  frame(swap.w, { fire: true, ...A(swap.m) });
+  const started = swap.m.wv.ws[name].on;
+  swap.m.wv.cur = 0;
+  frame(swap.w, A(swap.m));
+  const hp = swap.m.hp;
+  S.hurt(swap.w, 20);
+  say(started && swap.m.hp < hp, 'V-SHIELD を選んで発動し、別の武器に戻すと防御が切れる');
+  const impact = power => {
+    const { w, m } = mk(name), h = m.hp;
+    m.wv.pow = power;
+    const fire = { fire: true, ...A(m) };
+    frame(w, fire);
+    const v = m.vx;
+    // 次の接地や転倒処理に進む前に、被弾直後の運動量を比べる。
+    S.struck(w, [[m.x, m.y]], { vx: -200, vy: 0, pw: [10000, 10000, 10000], pt: 2, age: 0 });
+    const hit = h - m.hp;
+    w.safe = null;
+    S.hurt(w, 20);
+    return { hit, total: h - m.hp, dv: m.vx - v, power: m.wv.pow };
+  };
+  const open = impact(0), guard = impact(1);
+  say(open.hit > 0 && guard.total === 0 && guard.power === 1 && guard.dv < 0 && Math.abs(open.dv - guard.dv) < .001,
+    'V-SHIELD 力 1 で防御、0 で被弾。衝撃 ' + open.dv.toFixed(3) + ' / ' + guard.dv.toFixed(3));
+}
 process.exit(bad ? 1 : 0);

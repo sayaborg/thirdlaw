@@ -259,6 +259,7 @@ const GM = (function () {
     const points = n => 'WEAPON ' + n + ' 点';
     if (shield) return points(shield[3]) + '　重さ ' + shield[2];
     const one = v => Math.trunc(v / 40), kg = '　重さ ' + (q || d || {}).kg;
+    if (q?.k === 'vs') return '力がある間、機体へのダメージを防ぐ　' + points(q.points) + kg;
     return q ? (q.pw ? shot((q.bd ? q.pw.map(one).join('・') : one(q.pw[0])) + '（種類 ' + 'ABC'[q.pt] + '）', q.fill ? 0 : q.mag, q.res && '予備 ' + q.res + ' 回', q.cd) : '押している間、守りが上がる') + '　' + points(q.points) + kg : d ? Object.keys(DEVSAY).filter(k => d[k]).map(k => DEVSAY[k](d[k])).join('・') + kg : ''; };
   const LGEAR = { list: A.LWPN.name.map((n, id) => [id, n]).filter(q => q[1]), items: [[0, '（空き）'], [A.LARMOR.armor, 'ARMOR'], [A.LARMOR.shield, 'SHIELD']], most: v => v ? v === A.LARMOR.armor ? A.LARMOR.own : A.LWPN.own[v] || 1 : Infinity, init: [1, 3, 13, 0, 0, 0], cell: '枠 ', spec: v => A.LWPN.name[v] ? shot(A.LWPN.pw[v], A.LWPN.n[v], A.LWPN.rel[v] && (A.LWPN.rel[v] / 60).toFixed(2) + ' 秒で込め直し', A.LWPN.cd[v]) : '',
     tell: g => { const q = A.leynosFit(g); return '耐久 ' + q.hp * A.LARMOR.base + '　重さ ' + q.load.toFixed(2) + ' 倍'; } }, EMPTY = [['', '（なし）']], cells = ([i, j], o) => Object.fromEntries(Array.from({ length: j - i }, (_, k) => [i + k, o])), rowsOf = o => Object.keys(o).map(n => [n, n]);
