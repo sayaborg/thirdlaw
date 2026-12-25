@@ -1,3 +1,40 @@
-// 試作：場面 14 の相手の突進ごとの f・進み px・15 f ごとの位置（検証 653 章）。使い方：node v14rush_proto.js 版の置き場
-const R=process.argv[2],{play,frame}=require(R+'/tests/world.js'),PX=0.14;
-for(const mv of [0,1]){const w=play('v:14',{enter:false}),s=w.st;w.ghost=true;let p=false,o=[],x0=0,mx=0,t=0,tr=[];for(let f=0;f<3600;f++){w.m.hp=1e9;frame(w,{mx:mv?(f%360<180?-1:1):0});const e=s.ace;if(!e||e.hp<=0)break;const d=e.dashT>0;if(d&&!p){x0=e.x;mx=0;t=f;tr=[]}if(d){mx=Math.max(mx,Math.abs(e.w.m.vx));if((f-t)%15==14)tr.push((Math.abs(e.x-x0)/PX).toFixed(0))}if(!d&&p)o.push((f-t)+'f '+((e.x-x0)/PX).toFixed(0)+'px 最高'+(mx/PX/60).toFixed(1)+' ['+tr.slice(0,4)+']');p=d}console.log(R.split('/').pop(),mv?'動く':'止まる',o.join(' | '))}
+// node romtools/scratch/verify/v14rush_proto.js [比較するリポジトリ] [--jump]
+// v14rush.py と同じく突進中の 15 f ごとの変位を出す。--jump で自機が跳び続ける場合も調べる。
+const path = require('node:path');
+const args = process.argv.slice(2);
+const root = path.resolve(args.find(a => a !== '--jump') || path.join(__dirname, '../../..'));
+const { play, frame } = require(path.join(root, 'tests/world.js'));
+const S = require(path.join(root, 'src/sim.js')), px = S.gameUnits('v').px;
+
+function run(mode, frames) {
+  const w = play('v:14', { enter: false }), ace = w.st.ace;
+  w.ghost = true;
+  const runs = [];
+  let dash, down = false, falls = 0, downFrames = 0;
+  for (let f = 0; f < frames; f++) {
+    w.m.hp = w.m.hpMax;
+    const jump = mode === '跳ぶ' && f % 97 < 40;
+    frame(w, { mx: mode === '動く' ? (f % 360 < 180 ? -1 : 1) : 0, jump, jumpPressed: jump && f % 97 === 0 });
+    if (ace.hp <= 0) break;
+    const body = ace.w?.m;
+    if (!body) continue;
+    const fallen = !!(body.fallen || body.getup);
+    if (fallen && !down) falls++;
+    if (fallen) downFrames++;
+    down = fallen;
+    if (ace.dashT > 0) {
+      dash ??= { x: ace.x, start: f, max: 0, distance: [] };
+      dash.max = Math.max(dash.max, Math.abs(body.vx) / (px * 60));
+      if ((f - dash.start) % 15 === 14) dash.distance.push(Math.round(Math.abs(ace.x - dash.x) / px));
+    } else if (dash) {
+      runs.push((f - dash.start) + 'f ' + Math.round((ace.x - dash.x) / px) + 'px 最高' +
+        dash.max.toFixed(1) + ' [' + dash.distance.slice(0, 4) + ']');
+      dash = null;
+    }
+  }
+  console.log(path.basename(root), mode, '転倒', falls, '回', downFrames, 'f', runs.join(' | '));
+}
+
+run('止まる', 3600);
+run('動く', 3600);
+if (args.includes('--jump')) run('跳ぶ', 3200);
