@@ -1,17 +1,38 @@
-# レイノス：自然回復（$10100）の上限 $8099・倍の旗 $80A8 と、回復が起きるかを面ごとに
-import sys,struct; sys.path.insert(0,'/home/user/thirdlaw/romtools')
+"""レイノスの耐久回復（$10100）。--shield で SHIELD の有無を同じ状態から比べる。"""
+import argparse
+import sys
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(TOOLS))
 from emu import Emu
-S='/home/user/thirdlaw/assets/original/romdata/states/leynos/'
-e=Emu('l')
-def rd(a,n=1):
-    v=e.data.memory.extract(0xFF0000+(a^1) if n==1 else 0xFF0000+a,'|u1' if n==1 else '>u2'); return v
-def blk():
-    b=bytearray(e.data.memory.blocks[0xFF0000]); b[0::2],b[1::2]=b[1::2],b[0::2]; return bytes(b)
-for st in sys.argv[1:]:
-    e.load(open(S+st,'rb').read()); r=blk()
-    print(st,'HP',r[0xB044],'max$8099',r[0x8099],'dbl$80A8',struct.unpack_from('>H',r,0x80A8)[0],'f$804C',struct.unpack_from('>H',r,0x804C)[0])
-    e.data.memory.assign(0xFF0000+0xB044,'|u1',4); ev=[]
-    for f in range(1500):
-        h=blk()[0xB044]; e.step([]); h2=blk()[0xB044]
-        if h2!=h: ev.append((f,h,h2))
-    print('  changes',ev[:12])
+
+STATES = TOOLS.parent / 'assets/original/romdata/states/leynos'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--shield', action='store_true')
+parser.add_argument('states', nargs='*', default=['st_stage4_play.bin'])
+args = parser.parse_args()
+e = Emu('l')
+ram = e.data.memory
+
+
+def hp():
+    # 68k のメモリブロックでは 16 ビット内の上下のバイトが逆順。
+    return ram.blocks[0xFF0000][0xB044 ^ 1]
+
+
+for name in args.states:
+    raw = (STATES / name).read_bytes()
+    for shield in ([0, 1] if args.shield else [None]):
+        e.load(raw)
+        if args.shield:
+            e.run(8)
+            ram.assign(0xFF80A8, '>u2', shield)
+        ram.assign(0xFFB044, '|u1', 4)
+        changes = []
+        for f in range(1, 391 if args.shield else 1501):
+            h = hp()
+            e.step([])
+            if hp() != h:
+                changes.append((f, hp() - h))
+        print(name, 'SHIELD', shield if args.shield else '保存時の装備', '[フレーム, 増減]', changes[:12])

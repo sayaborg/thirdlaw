@@ -1,17 +1,51 @@
-"""検証 651：レイノス2 の自機の耐久の自然な戻りを、機体ごとに測る（実）。l2equip.py が残した状態（機体ごと）で、耐久を割合で書きかえて何も押さずに待つ。
-  python3 -W ignore l2repairbody.py f 状態の道 …　戻りの番号 $06025535 と、表から計算した値も並べる"""
-import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+"""レイノス2 の耐久を減らし、入力しないときの回復量を測る。
+
+  l2repairbody.py --steps       全 8 機のフレーム別の回復量（tests/l2_laser.js と比較）
+  l2repairbody.py 300 状態…     耐久 4 段階での合計と 1 回の回復量
+"""
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from rom_paths import SATURN_SAVE
 from saturn_emu import Sat
-e = Sat(); e.run(2); N = int(sys.argv[1])
-for p in sys.argv[2:]:
-    e.load(open(p, 'rb').read()); e.run(400, []); k = e.peek8(0x06025535); o = []
-    M = e.peek16(0x060189A8)
-    for q8 in (0.2, 1.5, 3.5, 5.5):
-        h = int(M * q8 / 8)
-        for a in (0x060189A8,): e.poke8(a, h >> 8); e.poke8(a + 1, h & 255)
-        e.run(2); h0 = e.peek16(0x060189A8); e.run(N); got = e.peek16(0x060189A8) - h0
-        x, c = float(h0), 0
-        for _ in range(N): x += e.peek8(0x06025537 + k - 2 * min(7, int(x * 8 // M))) / 256
-        o.append(f'{h0}→＋{got}（計算 ＋{x - h0:.0f}）')
-    print(os.path.basename(p), '満タン', M, '番号', k, f'{N} f で', '  '.join(o), flush=True)
+
+HP = 0x060189A8
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--steps', action='store_true')
+parser.add_argument('frames', type=int, nargs='?', default=32)
+parser.add_argument('states', type=Path, nargs='*')
+args = parser.parse_args()
+states = args.states or [SATURN_SAVE / f'l2_body{i}_b.st' for i in range(8)]
+e = Sat()
+e.run(2)
+
+
+def measure(hp):
+    e.poke8(HP, hp >> 8)
+    e.poke8(HP + 1, hp & 255)
+    changes = []
+    for _ in range(args.frames):
+        e.step([])
+        current = e.peek16(HP)
+        changes.append(current - hp)
+        hp = current
+    return changes
+
+
+for path in states:
+    e.load(path.read_bytes())
+    e.run(400)
+    full = e.peek16(HP)
+    print(path.name, '満タン', full, '番号', e.peek8(0x06025535), end=' ')
+    if args.steps:
+        print(''.join(map(str, measure(full // 40))), flush=True)
+    else:
+        start = e.save()
+        for q in (0.2, 1.5, 3.5, 5.5):
+            e.load(start)
+            hp = int(full * q / 8)
+            delta = measure(hp)
+            print(f'{hp}→{hp + sum(delta)}（増減 {sorted(set(delta) - {0})}）', end=' ')
+        print(flush=True)
