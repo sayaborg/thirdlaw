@@ -1,34 +1,104 @@
-# 敵の機体が跳んだ高さ px・長さ f・離れた時の速さを、実機で物ごとに集める（検証 430 章。ヴァルケン・レイノス）
-#  使い方：python3 romtools/scratch/verify/foehop.py v|l f数 状態 [状態 …]   自機は 97 f ごとに 40 f 跳ぶを押す。1 回の跳び：縦の速さが 0 に近い所から −1.5 px/f より速く上がり、また 0 に近い値で止まるまで
-import os, sys, struct, collections; H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(H, '..', '..'), H]
-G, N, ST = sys.argv[1], int(sys.argv[2]), sys.argv[3:]; R = collections.defaultdict(list); SD = os.path.join(H, '..', '..', '..', 'assets', 'original', 'romdata', 'states')
-if G == 'v':
-    from emu import Emu; e = Emu('v')
-else:
-    from leynos_watch import emu, mem, w16, s32, D; e = emu()
-def rows():
-    if G == 'v':
-        r = e.ram()[0x7E0000]; u = lambda a: struct.unpack_from('<H', r, a)[0]
-        for a in range(0x1578, 0x17BC, 0x3A):
-            if u(a): yield a, '組 %04X' % u(a + 0x2A), struct.unpack_from('<h', r, a + 0x26)[0], struct.unpack_from('<i', r, a + 0x1C)[0] / 65536, 0
+"""敵の離陸から着地までの最高到達点と滞空時間を原作で測る。自機は 97 f ごとに 40 f 跳ぶ。
+
+python3 romtools/scratch/verify/foehop.py v 3200 st_sc14_play
+python3 romtools/scratch/verify/foehop.py l 2800 st_scene6c
+"""
+import argparse
+import struct
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(TOOLS))
+
+
+def valken(e):
+    ram = e.ram()[0x7E0000]
+    def read(fmt, a):
+        return struct.unpack_from('<' + fmt, ram, a)[0]
+    scroll = read('h', 0x19CE)
+    for a in range(0x1578, 0x17BC, 0x3A):
+        if read('H', a):
+            kind = f"組 {read('H', a + 0x2A):04X}"
+            yield a, kind, read('h', a + 0x26) + scroll, read('i', a + 0x1C) / 65536, ''
+
+
+def leynos(e):
+    from leynos_watch import mem, w16, s16, s32
+    ram = mem(e)
+    scroll = s16(w16(ram, 0xF098))
+    for a in range(0xB05C, 0xB710, 0x2C):
+        code = w16(ram, a)
+        if code:
+            kind = f'種類 {int(ram[a + 0x15])}'
+            yield a, kind, s32(ram, a + 8) + scroll, s32(ram, a + 0x22), f'{code:X}'
+
+
+def jumps(frames):
+    previous, airborne = {}, {}
+    for f, rows in enumerate(frames):
+        current = {}
+        for slot, kind, y, vy, code in rows:
+            current[slot] = kind, vy
+            if slot not in previous or previous[slot][0] != kind:
+                airborne.pop(slot, None)
+                continue
+            last_vy = previous[slot][1]
+            launch = vy < -1.5 and last_vy > -0.6
+            if slot in airborne:
+                start, y0, peak, initial, handler = airborne[slot]
+                # 地図の縦座標は下向きが正。空中で何度噴き直しても、最高点までの差だけを測る。
+                peak = min(peak, y)
+                if launch or (abs(vy) < 0.05 and last_vy > 1):
+                    yield (kind, handler), (round(y0 - peak), f - start, round(initial, 2))
+                    del airborne[slot]
+                else:
+                    airborne[slot] = start, y0, peak, initial, handler
+            if launch:  # 着地と同時に跳び直す場合も別の跳躍として記録する。
+                airborne[slot] = f, y, y, vy, code
+        for slot in previous.keys() - current.keys():
+            airborne.pop(slot, None)
+        previous = current
+
+
+def sample(e, game, count):
+    for f in range(count):
+        keys = ['B'] if f % 97 < 40 else []
+        if game == 'v':
+            e.data.memory.assign(0x7E14D4, '<u2', 256)
+            if f % 40 < 3:
+                keys.append('A')
+        else:
+            e.data.memory.assign(0xFFB044, '|u1', 16)
+        e.step(keys)
+        yield valken(e) if game == 'v' else leynos(e)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('game', choices=['v', 'l'])
+    parser.add_argument('frames', type=int)
+    parser.add_argument('states', nargs='+')
+    args = parser.parse_args()
+    states = TOOLS.parent / 'assets/original/romdata/states'
+    if args.game == 'v':
+        from emu import Emu
+        e = Emu('v')
     else:
-        m = mem(e); cy = w16(m, 0x805C)
-        for a in range(0xB05C, 0xB710, 0x2C):
-            if w16(m, a): yield a, '種類 %d' % int(m[a + 0x15]), s32(m, a + 8) + cy, s32(m, a + 0x22), w16(m, a)
-for S in ST:
-    e.load(open(os.path.join(SD, S + '.bin') if G == 'v' else D + S + '.bin', 'rb').read()); P = {}; J = {}
-    for f in range(N):
-        if G == 'v': e.data.memory.assign(0x7E14D4, '<u2', 256)
-        else: e.data.memory.assign(0xFF0000 + 0xB044, '|u1', 16)
-        e.step((['B'] if f % 97 < 40 else []) + (['A'] if G == 'v' and f % 40 < 3 else [])); cam = struct.unpack_from('<h', e.ram()[0x7E0000], 0x199A)[0] if G == 'v' else 0; live = set()
-        for a, k, y, vy, h in rows():
-            live.add(a); q = P.get(a); P[a] = (k, y, vy)
-            if q is None or q[0] != k: J.pop(a, None); continue
-            j = J.get(a)
-            if j is None and vy < -1.5 and q[2] > -0.6: J[a] = [f, q[1], y, vy, -vy, h]   # 離れた
-            elif j is not None:
-                j[4] += max(0, -vy)   # 高さは上向きの速さの和（画面の送りに左右されない）
-                if abs(vy) < 0.05 and q[2] > 1: R[(k, '%X' % j[5] if G == 'l' else '')].append((round(j[4]), f - j[0], round(j[3], 2), S)); del J[a]
-        for a in list(P):
-            if a not in live: P.pop(a); J.pop(a, None)
-for k, v in sorted(R.items()): print(k[0], k[1], '回', len(v), '高さ px', sorted({q[0] for q in v}), '長さ f', sorted({q[1] for q in v})[:12], '離れた速さ', sorted({q[2] for q in v}), '状態', sorted({q[3] for q in v}))
+        from leynos_watch import emu
+        e = emu()
+        states /= 'leynos'
+    result = defaultdict(list)
+    for name in args.states:
+        e.load((states / (name + '.bin')).read_bytes())
+        for key, data in jumps(sample(e, args.game, args.frames)):
+            result[key].append((*data, name))
+    for (kind, code), values in sorted(result.items()):
+        heights, durations, speeds, sources = [sorted(set(col)) for col in zip(*values)]
+        print(kind, code, '回', len(values), '高さ px', heights, '長さ f', durations[:12],
+              '離れた速さ', speeds, '状態', sources)
+
+
+if __name__ == '__main__':
+    main()
