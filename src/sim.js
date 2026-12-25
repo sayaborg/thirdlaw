@@ -68,7 +68,7 @@ const LY_WALK = { lysuit: 0.8125, lyally: 0.6875, lyallyd: 0.9453, lyally3: 0.69
 //  [原作の跳ぶ速さ（px／フレーム。値の組の表、解析 08）, 試作の跳ぶ力 fJump]。原作は初速だけで跳ぶ。その高さ（px × 1 px の長さ）に届く、いちばん小さい跳ぶ力（0.1 刻み）を tools/fit_jump.js で求めた（設計の見直し 65）。
 //  lywalk2（脚で歩く敵・別の種類 $33F0）は跳ぶ速さ 2.875 をプログラムで読んだ（解析 36）。lymech（6c の最後の番人 $3620）は跳ぶ速さ 2.875 をプログラムで読んだ（解析 35 の L25。試作 219）
 //  lyaim（7a のねらう機体 $4E6A の組 $D04E）は 3.484、lyzgace（無重力でも動く機体 $50B8）は 2.875：$5126 がじかに書く
-const LY_JUMP = { lysuit: [2.875, 9.3], lyally: [2.035, 4.8], lyallyd: [3.859, 16.8], lyally3: [2.035, 4.8], lydrop: [1.625, 6.1], lylob: [2.875, 11.1], lylob2: [2.883, 11.8], lyace5: [2.875, 9.3], lyace5b: [2.875, 9.3], lyzgace: [2.875, 9.3], lysuit2: [3.75, 15.2], lyaim: [3.484, 13.8], lymech: [2.875, 6.3], lywalk: [2.875, 9.2], lywalk2: [2.875, 9.2], lyhop: [2.0, 8.4] };
+const LY_JUMP = { lysuit: [2.875, 9.3], lyally: [2.035, 4.8], lyallyd: [3.859, 16.8], lyally3: [2.035, 4.8], lydrop: [1.625, 6.1], lylob: [2.875, 11.1], lylob2: [2.883, 11.8], lyace5: [2.875, 9.3], lyace5b: [2.875, 9.3], lyzgace: [2.875, 9.3], lysuit2: [3.75, 15.2], lyaim: [3.484, 13.8], lymech: [2.875, 10], lywalk: [2.875, 9.2], lywalk2: [2.875, 9.2], lyhop: [2.0, 8.4] };
 const cloneP = o => { const r = {}; for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; };
 // 人型の敵メカ（原作の種類 10）：脚の寸法は原作の絵から。股関節 → 膝 11.4 px、膝 → 足首 11.4 px、足首の高さ 11.5 px、股関節の高さ 19 px
 // 絵の px で書いた寸法を m へ（px：1 px の長さ）
@@ -152,6 +152,7 @@ for (const [k, ax] of [['lyzgace', 0x0F00], ['lyace5', 0x0E00]]) PDEF[k].acc = [
 // 無重力で推進器で動く機体（leynos.js の zg）：縦横の加速は、原作の値の組の ＋$20（px／f²。検証 599.1。プ＋実）。lyzg 敵の機体、lyzgally 味方、lyzgfast 無重力でも動く機体と隊長の機体、lyzgrival 8b の隊長の機体
 for (const [k, a] of [['lyzg', 0x700], ['lyzgally', 0x320], ['lyzgfast', 0x900], ['lyzgrival', 0x850]]) PDEF[k] = { from: 'lysuit', zg: [a / 65536, LY_PX] };
 PDEF.lydrift = { from: 'lysuit', o: lyHull(8, [-8, -8, 8, 8]), acc: [TURN16, TURN16, LY_PX] };   // 浮く砲台（原作 $5A6C・$5A34。検証 314.3。leynos.js の DRIFT）
+PDEF.lymech.dip = 0.807;   // 両脚の出力内で原作の高さ 50.6 px に届く溜め [m]（foejumpfit_proto.js）
 PDEF.lymech.acc = [0.25, 0.25, LY_PX, 0x1587 / 65536];   // 6c の番人：倒れたあと飛び去る時の噴射（$3C82。検証 452.1。leynos.js の mechFly）。横は、原作では始めから 2 px／f で加速の値が無いので、上と同じにした【案】
 PDEF.lyguard = { from: 'lysuit', o: lyHull(8, [-16, -8, 16, 8]) };   // 3 面目の護衛（箱は 8 番）
 PDEF.lyhop.o = lyHull(12, [-16, -8, 16, 8]);   // 跳ねる敵（箱は 8 番。床に触れるのは中心の 12 px 下。leynos.js の HOP）
@@ -217,7 +218,7 @@ const LEN = { aWalk: 1, vWin: 1, hRiseV: 1, vTrip: 1, vGive: 1, leanK: -1 }, STE
 function alike(k, base) { const o = {}, put = (n, p) => { const u = k ** p, v = base[n] || BASE[n]; o[n] = Array.isArray(v) ? v.map(q => q * u) : v * u; }; for (const p in BY_G) for (const n of BY_G[p]) put(n, (LEN[n] || 0) - p); for (const n of STEP) put(n, 1); return o; }
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o()); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = r.hStand - r.hCrouch; r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); r.flies = d.flies ? 1 : 0; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
+    if (d.o) Object.assign(r, d.o()); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = d.dip ?? (r.hStand - r.hCrouch); r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); r.flies = d.flies ? 1 : 0; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
     r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r, d.low); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
@@ -2193,7 +2194,8 @@ const IDLE = { mx: 0, jump: false };   // 倒れている間と、面の時計�
 function landHold(w, en, em, L, dt) { if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
   if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) { en.hold = L.hold / 60; en.tLand = 0; seOut(w.m, L.se); } en.vDown = null; }
   if (en.hold > 0) { en.hold -= dt; en.held = null; return true; } return false; }   // held：宙で考えた入力（heldPerFrame）は捨て、止まり終えたら考え直す。残すと、宙で押し続けていた跳ぶを、止まり終えた時に押し直したことになる（設計の見直し 89）
-const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
+// 足が着いた直後、landHold が落下速度を判定するまでの間も空中と同じ扱い。
+const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.vDown != null || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
 // 物の欄 noTerr：原作の処理が地形の当たりを呼ばない種類（地形の手前か奥を飛ぶ）。体も操縦も、地形を無いものとして見る（設計の見直し 93・96。検証 385.3・389.2）
 //  inTerr：その物から見える地形の中で fn をする（その間だけ地形の一覧を入れかえる。noTerr の物なら空）。機体の 1 歩と、計画を追う操縦（道さがし・計画の置き直し）が使う
 //   種類 3 の足場（奥にある物の上）は、自機と、いまその上に乗っている物（欄 aboard）だけに見える。ほかの物は手前の地形だけを見る（検証 473.1。設計の見直し 117）

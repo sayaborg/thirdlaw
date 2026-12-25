@@ -512,24 +512,57 @@ const LS = (function () {
   //  弾は $E908 が出す $6E80：全体の時計 ＆$3F が 0（64 フレームごと）、上 12 px から（±3, 上へ 2.871）、重力で落ちる、威力 3（解析 35 の L25）
   //   近づいたときの打撃（$3976 → $3AFA）：自機の耐久力 −4、自機を（離れる向きへ 2、上へ 2 px／フレーム）にする。THIRD LAW はその速さの差だけの力積で押す
   //   打撃は（解析 36 の 4 章） 2 回：48 f 構える → 15 f 打つ（9 f 目に 1 回だけ当たりを見る）→ 48 f → 9 f 目にもう 1 回。
-  //   構えに入るのは自機との横の差が near（56 px。$38）未満のとき。縦の差は見ない（$36CA〜。検証 85.2。プ）。跳ぶのは横の差が jump（112〜128 px）のとき。打つ間は歩かない（操縦の入力 0）
+  //   構えに入るのは自機との横の差が near（56 px。$38）未満のとき。縦の差は見ない（$36CA〜。検証 85.2。プ）。起動後は横の差が 112 px 以上、128 px 未満のときに跳ぶ。打つ間は歩かない（操縦の入力 0）
   //   弾の出る位置（検証 147。プ＋実）：原作の物の位置は床から org（47）px 上の点で、弾はそこから up（12）px 上＝足もと（e.y。sim.js の stepSuit が足の位置にする）から 59 px 上
-  const MECH = { die: { ...DYING, boom: [...DYING.boom, { b: 'lyember', every: 16 }] /* 火の付いた破片（$3C30。検証 578.2） */ }, gun: 0x3F, org: 47, up: 12, v: [3, 2.871], dmg: 3, hit: 4, push: 2, blow: [56, 119], swing: 8 /* 当たりを見る 8 f 前に、振る音 1c（$39F0・$3AB2。プ） */, near: 56, jump: [112, 128], range: [1994, 2416] /* 地図の横 px。この外では、外へ出る向きの入力を消す（$3D56〜$3D7C。検証 537.2。左の端はプ＋実、右はプ） */, wake: [1936, 960] };   // 着いて止まる間（種類の欄 land）と跳ぶ間は、撃たず・打たず・歩かず・跳ばない（$38FE。検証 356.2。プ＋実）   // blow：打撃の当たりを見るフレーム（構え 48 ＋ 9 目、そのあと 15 ＋ 48 ＋ 9 目）。打撃の長さは 48 ＋ 15 ＋ 48 ＋ 15
+  const MECH = { die: { ...DYING, boom: [...DYING.boom, { b: 'lyember', every: 16 }] /* 火の付いた破片（$3C30。検証 578.2） */ }, gun: 0x3F, org: 47, up: 12, v: [3, 2.871], dmg: 3, hit: 4, push: 2, blow: [56, 119], swing: 8 /* 当たりを見る 8 f 前に、振る音 1c（$39F0・$3AB2。プ） */, near: 56, jump: [112, 128], press: 6, range: [1994, 2416] /* 地図の横 px。この外では、外へ出る向きの入力を消す（$3D56〜$3D7C。検証 537.2。左の端はプ＋実、右はプ） */, wake: [1936, 960] };   // 着いて止まる間（種類の欄 land）と跳ぶ間は、撃たず・打たず・歩かず・跳ばない（$38FE。検証 356.2。プ＋実）   // blow：打撃の当たりを見るフレーム（構え 48 ＋ 9 目、そのあと 15 ＋ 48 ＋ 9 目）。打撃の長さは 48 ＋ 15 ＋ 48 ＋ 15
   //  倒れると DYING の間その場で爆発し、そのあと右へ飛んで去る（$3BB6〜$3CAC。検証 452.1。プ＋実）：横は v px/f のまま、縦は、中心の under px 下に地形がある間 up px/f² で上限 top まで昇り、無ければ重力の半分で落ちる。
   //   この決まりは計画にだけかけ、機体は噴射でそれを追う（follow）
   const FLY6 = { v: 2, under: 80, up: 0.25, top: 0.875 };
   const mechFly = e => { const q = planOf(e), k = A.airK(), on = K.under(FLY6, q.x, q.y + e.cy); follow(e, [FLY6.v * k, K.hover(FLY6, q, on, k)]); };
-  function mechPilot(w, en, em, dt) { const pm = w.m; if (en.leave) return en.dieDone && en.pad || { mx: 0, jump: false }; A.perFrame(en, dt, FPS, () => { const d = Math.abs(pm.x - em.x) / PX;
-      if (!en.awake) { en.pd = 0; return; } if (en.blow != null) { en.pd = 0; en.jnow = 0; return; } en.pt++; en.pd = pm.x > A.haltX(em) ? 1 : -1; if (d >= MECH.jump[0] && d <= MECH.jump[1]) en.jnow = 6; else if (en.jnow > 0) en.jnow--; }, 'pacc'); K.wallJump(en, em);
-    const x = w.st.mx(A.haltX(em)), out = x < MECH.range[0] ? -1 : x >= MECH.range[1] ? 1 : 0; return { mx: en.pd === out ? 0 : en.pd, jump: en.jnow > 0 }; }
-  //  大きい機体の位置は実機の値（地図の横 2192・縦 1153。場面の始めから置かれている）［実測］
+  function mechPilot(w, en, em, dt) {
+    if (en.leave) return en.dieDone && en.pad || { mx: 0, jump: false };
+    A.perFrame(en, dt, FPS, () => {
+      if (!en.awake || en.blow != null) { en.pd = 0; en.jnow = 0; return; }
+      en.pt++;
+      en.pd = w.m.x > A.haltX(em) ? 1 : -1;
+      const d = Math.abs(w.m.x - em.x) / PX;
+      if (d >= MECH.jump[0] && d < MECH.jump[1]) en.jnow = MECH.press;
+      else if (en.jnow > 0) en.jnow--;
+    }, 'pacc');
+    K.wallJump(en, em);
+    const x = w.st.mx(A.haltX(em)), out = x < MECH.range[0] ? -1 : x >= MECH.range[1] ? 1 : 0;
+    // 同じ高さでも空中にいる時間は原作より長い。蹴り出す時の横入力をその分だけ抑える。
+    const jump = en.jnow > 0;
+    let pace = 1;
+    if (jump || em.jump) {
+      const target = A.airK();
+      // 蹴っている間だけ、目標と実際の横速度の差を入力に足す。
+      const error = target - en.pd * em.vx / em.P.vWalk;
+      pace = em.jump && !em.jPrep ? A.clamp(target + error, 0, 1) : target;
+    }
+    return { mx: en.pd === out ? 0 : en.pd * pace, jump };
+  }
   K.UNIT.mech = { name: '建物の番人', type: 'lymech', cy: MECH.org * PX, pset: 'lymech', ls: 1, fix: 1, keep: 1, fell: null, shoot: null, land: K.WALK.land, hp: 'mech', hb: A.pxBoxes([-20, 40, -48, 47], PX), pilot: mechPilot, col: '#b04a2a' };   // 6c の最後の番人（$3620）
   SC['6c'] = { time: [[1, rate(4)]],
+    // 画面外でも最初から地図の (2192, 1153) にいる。
     start(s, w) { const mk = [2192, 1153], x = s.X(mk[0]); s.mech = K.spawn(w, s, 'mech', { x, y: A.groundAt(x, s.Y(mk[1] - 48)) }); },
     lot: [[1, 'drop'], [2, 'suit'], [4, null], [8, null], [16, 'walk2'], [32, K.ALLYD], [0, null]],
-    tick(s, w) { const e = s.mech; if (!e) return; if (e.hp > 0 && !e.leave) { const m = w.m, f = e.face || -1; if (!e.awake && s.camL >= MECH.wake[0] && s.camT >= MECH.wake[1]) { e.awake = 1; s.rate = 0; lockL(s); say(s, '大きい機体が動き出した', 5, '1E7F4'); }
-        if (e.awake && !A.landStop(e) && (s.f & MECH.gun) === 0) lob(w, e.x, e.y + (MECH.org + MECH.up) * PX, f * MECH.v[0], MECH.v[1], MECH.dmg, ['ly1', null], 'lball');
-        if (e.blow == null && e.awake && !A.landStop(e) && Math.abs(m.x - e.x) / PX < MECH.near) e.blow = 0;
+    tick(s, w) {
+      const e = s.mech;
+      if (!e) return;
+      if (e.hp > 0 && !e.leave) {
+        const m = w.m, f = e.face || -1;
+        if (!e.awake && s.camL >= MECH.wake[0] && s.camT >= MECH.wake[1]) {
+          // 原作では足が床に 1 px 重なり、起動直後に壁判定で跳ぶ（$3684）。立っている機体に同じ入力を出す。
+          e.awake = 1;
+          e.jnow = MECH.press;
+          s.rate = 0;
+          lockL(s);
+          say(s, '大きい機体が動き出した', 5, '1E7F4');
+        }
+        const ready = e.awake && !(e.jnow > 0) && !e.w?.m.jump && !A.landStop(e);
+        if (ready && (s.f & MECH.gun) === 0) lob(w, e.x, e.y + (MECH.org + MECH.up) * PX, f * MECH.v[0], MECH.v[1], MECH.dmg, ['ly1', null], 'lball');
+        if (e.blow == null && ready && Math.abs(m.x - e.x) / PX < MECH.near) e.blow = 0;
         if (e.blow != null) { e.blow++; if (MECH.blow.includes(e.blow + MECH.swing)) A.seOut(m, '1c'); const b = MECH.blow.includes(e.blow) && A.touchEn(w, e); if (b) { A.hurt(w, MECH.hit); const v = MECH.push * VPF; A.knockMe(w, b, m.x > e.x ? 1 : -1, 0, v); A.knockMe(w, b, 0, 1, v); } if (e.blow >= 126) e.blow = null; } }
       retreat(w, s, e, () => { e.land = null; /* 着いて止まる決まりは、歩く処理だけ */ A.blastAdd(w, 'lyd', e.x, e.y + e.cy); /* $3B4A */ say(s, '大きい機体を倒した', 6, '1E978'); }, () => { s.clear = true; say(s, '建物を制圧した（成功）', 6, '1E990'); }); if (e.leave && !e.gone) { if (!e.dieDone) A.dieStep(w, e, MECH.die); else { e.bare = 1; /* 胴だけになって飛ぶ */ mechFly(e); } } },
     status(s) { const e = s.mech; return e && e.awake && !e.leave ? '大きい機体の耐久 ' + Math.max(0, Math.ceil(e.hp) - 1) + '/' + (e.hp0 - 1) : '建物の奥へ'; } };

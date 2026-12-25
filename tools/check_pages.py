@@ -9,6 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('url', nargs='?', default='https://sayaborg.github.io/thirdlaw/')
 parser.add_argument('--hop', action='store_true', help='第6面の敵が甲板で跳び、画面外へ出るまで測る')
+parser.add_argument('--guard', action='store_true', help='第6面の建物の番人が最初に跳ぶ高さと距離を測る')
 parser.add_argument('--coast', action='store_true', help='任務7で過熱後の無風時の減速を測る')
 args = parser.parse_args()
 base = args.url.removesuffix('?dev=1').rstrip('/') + '/'
@@ -49,6 +50,55 @@ def check_hop(page):
     if not 0 < trace.get('land', 0) < trace.get('jump', 0) < trace['exit']:
         raise RuntimeError(f'第6面で着地・跳躍・退場を確認できませんでした {trace}')
     print('第6面の敵（種7919）出現からのフレーム数', trace)
+
+
+def check_guard(page):
+    frame = page.locator('iframe').element_handle().content_frame()
+    frame.evaluate("""() => {
+        TL_TEST.go('l:6c');
+        TL_TEST.god(true);
+        const w = TL_TEST.w(), s = w.st, m = w.m, e = s.mech, px = gameUnits('l').px;
+        // 自機だけを番人の手前へ運び、歩いて部屋に入る。
+        const dx = e.x - 160 * px - m.x;
+        const dy = groundAt(m.x + dx, s.Y(1100)) + m.P.hStand - m.P.hip[1] - m.y;
+        for (const p of [m, ...m.feet]) { p.x += dx; p.y += dy; }
+        w.sides = w.sideS = null;
+        TL_TEST.keys.KeyD = true;
+        const trace = window.guardTrace = {height: 0};
+        let wake, x0, y0;
+        function watch() {
+            if (e.awake && e.w) {
+                TL_TEST.keys.KeyD = false;
+                const body = e.w.m;
+                wake ??= s.f;
+                y0 ??= body.y;
+                if (body.fallen || e.blow != null && trace.jump == null) {
+                    trace.error = body.fallen ? '転倒' : '跳ぶ前に打撃';
+                    return;
+                }
+                if (trace.jump == null && !planted(body) && body.vy > 0) {
+                    trace.jump = s.f - wake;
+                    x0 = body.x;
+                }
+                if (trace.jump != null) {
+                    trace.height = Math.max(trace.height, Math.round((body.y - y0) / px));
+                    if (planted(body)) {
+                        trace.air = s.f - wake - trace.jump;
+                        trace.dx = Math.round((x0 - body.x) / px);
+                        return;
+                    }
+                }
+            }
+            requestAnimationFrame(watch);
+        }
+        watch();
+    }""")
+    frame.wait_for_function('() => guardTrace.error || guardTrace.air != null', timeout=90000)
+    r = frame.evaluate('() => guardTrace')
+    if r.get('error') or not (0 < r['jump'] < 50 and r['air'] > 0
+                              and abs(r['height'] - 50.6) < 4 and abs(r['dx'] - 94) < 8):
+        raise RuntimeError(f'第6面の番人の初回跳躍が想定外です {r}')
+    print('第6面の番人（離陸まで・滞空はフレーム、高さ・横移動はpx）', r)
 
 
 def check_coast(page):
@@ -156,10 +206,13 @@ def check(browser):
     cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
     expect(mode).not_to_have_text('BOOST')
     print('キーボード・タッチ加速と冷却を確認。音声の読み込み', len(sounds), '件')
-    if args.hop:
+    if args.hop or args.guard:
         page.keyboard.press('m')
         start('崖・丘・建物')
+    if args.hop:
         check_hop(page)
+    if args.guard:
+        check_guard(page)
     if args.coast:
         check_coast(page)
     if errors or not sounds:
