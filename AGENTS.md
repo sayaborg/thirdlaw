@@ -4,9 +4,9 @@
 
 ## 変更と確認
 
-1. `stage2-zero-g` の最新から作業する。`main` は節目の版、`gh-pages` は配信専用。
+1. `stage2-zero-g` の最新から作業する。`main` は節目の版、`gh-pages` は配信専用。引き継ぎ時は資料と環境構築ツールのある枝 [`claude/project-thread-qcc016`](https://github.com/sayaborg/thirdlaw/tree/claude/project-thread-qcc016) も伝える。
 2. 不具合を再現し、同じ条件で変更前後を測る。共通の仕組みで直し、面ごとの例外を増やさない。
-3. ソースを変えたら先にビルドする。リポジトリ直下で以下を実行する（Python 3、Node.js、Bash、GNU coreutils）。
+3. ソースを変えたら先にビルドする。リポジトリ直下で以下を実行する（Python 3、Node.js 22 以上、Bash、GNU coreutils）。
    ```sh
    python3 tools/build.py
    sh tests/run_all.sh
@@ -16,9 +16,16 @@
 
 ## ROM と照合する場合
 
-- 解析用の Python 環境に `stable-retro==1.0.2`、`capstone`、`Pillow` を入れる。環境変数 `LEYNOS_ROM` と `VALKEN_ROM` は展開済み ROM の絶対パス。通常のビルド・テストには不要。
-- 静的な値とエミュレータの挙動を照合する。例として `python3 romtools/leynos_dis.py 4298 34` で合流処理を読み、`romtools/leynos_watch.py` で状態を追う。状態ファイルは `assets/original/romdata/states/`。補助実験は `romtools/scratch/verify/` にあり、個別のパス指定が必要なものもある。
-- レイノス2 は `romtools/saturn_emu.py` にコア・BIOS・ディスク・保存先を設定する。状態は使うファイルだけを作業先で展開する。
+通常のビルドに ROM は不要。解析時は 3 作品の ZIP（レイノス2 は分割のままでも可）と `Saturn.7z.zip` を同じフォルダに置く。Linux の Python 仮想環境で実行する。
+
+```sh
+python3 -m pip install stable-retro==1.0.2 capstone py7zr numpy Pillow
+sh tools/setup_env.sh /path/to/archives
+python3 romtools/leynos_verify.py L59
+python3 romtools/scratch/verify/l2zgboost.py 0 16
+```
+
+展開先は `../local-rom/`（変更は `THIRDLAW_ROM_DIR`）。起動の再確認は `python3 tools/check_env.py`。個別のパスは `romtools/rom_paths.py` を参照。補助実験の一部には固定パスが残る。
 
 ## 配信
 

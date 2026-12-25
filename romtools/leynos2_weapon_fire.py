@@ -12,11 +12,12 @@
 import sys, os, json, math
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from saturn_emu import Sat
+from rom_paths import SATURN_SAVE
 ROOT = os.path.dirname(HERE)
 R = json.load(open(os.path.join(ROOT, 'assets/original/romdata/leynos2/weapon_rows.json')))
 N = json.load(open(os.path.join(ROOT, 'assets/original/romdata/leynos2/weapon_names.json')))
 OUT = os.environ.get('L2W_OUT') or os.path.join(ROOT, 'assets/original/romdata/leynos2/weapon_fire.json')
-SAVE = '/home/claude/rom/saturn_save/'
+SAVE = str(SATURN_SAVE) + os.sep
 OT = 0x06018824; SLOT = 0x060FB600
 e = Sat(); e.run(2); _st = {}
 def load(name):

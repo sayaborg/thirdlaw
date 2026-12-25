@@ -1,10 +1,27 @@
-# レイノス2 任務 7：下へ引く段 n の中で、上だけ・上＋跳ぶを押した時に上がれるか（検証 623 章）。使い方：python3 romtools/scratch/verify/l2zgboost.py 段…
+# レイノス2 任務 7：下へ引く段 n の中で、上だけ・上＋跳ぶを押した時に上がれるか。引数は気流の段、または --cooling（加速をやめた直後の熱）。
 # 段は gbr＋206・上がり終えた値 gbr＋208 に「段×64」を、保存データの中で 1 度だけ書く（l2energy.off）。位置は 1/16 px、下が＋。熱は gbr＋178。
 import sys; sys.path[:0] = ['romtools', 'romtools/scratch/verify']
 import l2energy as G
 e = G.e
-raw = open('/home/claude/rom/saturn_save/l2_begin_m7.st', 'rb').read(); s16 = lambda a: (e.peek16(a) ^ 0x8000) - 0x8000
+from rom_paths import SATURN_SAVE
+raw = (SATURN_SAVE / 'l2_begin_m7.st').read_bytes(); s16 = lambda a: (e.peek16(a) ^ 0x8000) - 0x8000
 def word(s, a): return s[G.off(a)] << 8 | s[G.off(a + 1)]
+
+if sys.argv[1:] == ['--cooling']:
+    # 方向だけ残した場合と、方向を離した場合を同じ状態から比べる。
+    e.load(raw)
+    e.run(20)
+    e.run(20, ['RIGHT', 'A'])
+    base = e.save()
+    for keys in ([], ['A'], ['RIGHT'], ['RIGHT', 'A']):
+        e.load(base)
+        heat = [word(base, 178)]
+        for _ in range(5):
+            e.step(keys)
+            heat.append(word(e.save(), 178))
+        print('+'.join(keys) or '無入力', *heat)
+    sys.exit(0)
+
 for n in map(int, sys.argv[1:]):
     for name, k in (('離す', []), ('上', ['UP']), ('上＋跳ぶ', ['UP', 'A']), ('右＋跳ぶ', ['RIGHT', 'A'])):
         e.load(raw); e.run(2); s = bytearray(e.save())

@@ -396,9 +396,41 @@ def _():
 def _():
     R = run('st_stage5_play.bin', frames=9500, bot=nav('5', [(160, 680), (808, 672)], margin=(8, 14)), key='5_ace')
     return all([c_spawn(R, 0xC36C), c_vfield(R, 0x4FCE, '歩きの最高速（値の組 $D13C ＋$0A）', want_x=1.4375)])
+@row('L59', '第5面の合流（$4298 → $4332、判定 $4DDA）')
+def verify_meeting():
+    e = emu()
+    with open(D + 'st_stage5_play.bin', 'rb') as state:
+        e.load(state.read())
+    e.run(12)
+    m = mem(e)
+    ally = next(a for a in SLOTS if w16(m, a) == 0x4298)
+    base = e.save()
+    left, width, top, height = struct.unpack_from('>4h', ROMB, 0xBDA4 + 21 * 8)
+    right, bottom = left + width, top + height
+    inside = [(0, 0), (left, 0), (right, 0), (0, top), (0, bottom)]
+    outside = [(left - 1, 0), (right + 1, 0), (0, top - 1), (0, bottom + 1)]
+    hits = []
+    for dx, dy in inside + outside:
+        e.load(base)
+        # 自機から見た相対位置を保ちながら、味方の処理が切り替わるかを見る。
+        for _ in range(10):
+            m = mem(e)
+            stages.poke16(e, ally + 12, w16(m, 0xB03C) - dx)
+            stages.poke16(e, ally + 8, w16(m, 0xB038) - dy)
+            e.step()
+            handler = w16(mem(e), ally)
+            if handler != 0x4298:
+                break
+        if handler == 0x4332:
+            hits.append((dx, dy))
+        elif handler != 0x4298:
+            raise RuntimeError(f'想定外の処理 ${handler:04X}')
+    return c_val('合流する自機の相対位置 (px)', inside, hits)
+
 if __name__ == '__main__':
     names = sys.argv[1:] or sorted(ROWS, key=lambda k: int(k[1:]))
     res = {}
     for n in names:
         say('== %s %s' % (n, ROWS[n][0])); res[n] = ROWS[n][1]()
     say(''); say('まとめ：合う %d 行／%d 行。違う行：%s' % (sum(res.values()), len(res), ' '.join(n for n in names if not res[n]) or 'なし'))
+    sys.exit(0 if all(res.values()) else 1)

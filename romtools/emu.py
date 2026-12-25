@@ -2,12 +2,9 @@ import os
 import warnings; warnings.filterwarnings('ignore')
 import stable_retro as retro, numpy as np
 from PIL import Image
+from rom_paths import ROM
 GEN=["B","A","MODE","START","UP","DOWN","LEFT","RIGHT","C","Y","X","Z"]
 SNES=["B","Y","SELECT","START","UP","DOWN","LEFT","RIGHT","A","X","L","R"]
-ROM = {
-    'l': os.environ.get('LEYNOS_ROM', '/home/claude/rom/leynos/Juusou Kihei Leynos (Japan).md'),
-    'v': os.environ.get('VALKEN_ROM', '/home/claude/rom/valken/Juusou Kihei Valken (Japan).sfc'),
-}
 class Emu:
     def __init__(s,which):
         s.which=which; s.em=retro.RetroEmulator(ROM[which]); s.btn=GEN if which=='l' else SNES

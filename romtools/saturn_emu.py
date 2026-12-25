@@ -1,12 +1,17 @@
 """サターンの実機の道具（レイノス2 用）。libretro の本体（Beetle Saturn）を ctypes で直接動かす小さな入れ物。
 stable-retro に入っている本体（mednafen_saturn_libretro.so）を使うが、stable-retro の読み込みはこの本体で落ちる（コントローラの情報の扱い）ので、自前で呼ぶ。
-BIOS とディスクはリポジトリの外に置く（SYS・DISC を各自の環境に合わせる）。BIOS のファイル名は本体の決まりで sega_101.bin。
+BIOS とディスクはリポジトリの外に置く（rom_paths.py）。BIOS のファイル名は本体の決まりで sega_101.bin。
   from saturn_emu import Sat; e = Sat(); e.run(600); e.img().save('/tmp/a.png'); ram = e.ram()   # ram：主記憶の高位側 1 MB（$06000000〜）"""
-import ctypes as C, os, glob, numpy as np
+import ctypes as C, os, numpy as np
+from importlib.util import find_spec
+from pathlib import Path
 from PIL import Image
-CORE = glob.glob('/usr/local/lib/python3*/site-packages/stable_retro/cores/mednafen_saturn_libretro.so')[0]
-SYS = b'/home/claude/rom/saturn_sys'; SAVE = b'/home/claude/rom/saturn_save'
-DISC = '/home/claude/rom/leynos2/Assault Suit Leynos 2 (Japan).cue'
+from rom_paths import ROOT, SATURN_SAVE
+
+CORE = str(Path(find_spec('stable_retro').origin).parent / 'cores/mednafen_saturn_libretro.so')
+SYS = os.fsencode(ROOT / 'saturn_sys')
+SAVE = os.fsencode(SATURN_SAVE)
+DISC = str(ROOT / 'leynos2/Assault Suit Leynos 2 (Japan).cue')
 BTN = ['B', 'Y', 'SELECT', 'START', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'A', 'X', 'L', 'R', 'L2', 'R2']   # libretro のパッドの番号の順。サターンの A/B/C/X/Y/Z との対応は本体の決まり（下の KEYS で確かめる）
 class GameInfo(C.Structure): _fields_ = [('path', C.c_char_p), ('data', C.c_void_p), ('size', C.c_size_t), ('meta', C.c_char_p)]
 class Var(C.Structure): _fields_ = [('key', C.c_char_p), ('value', C.c_char_p)]
