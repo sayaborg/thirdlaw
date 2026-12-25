@@ -37,7 +37,7 @@
 | レイノス2 の機体 8 機 | `docs/handoff/leynos2-analysis-04.md`、`-05.md` |
 | レイノス2 の武器の名前と表 | `docs/handoff/leynos2-analysis-07.md`、`-42.md` |
 | 前の計画・状態・引き継ぎ（終わった物） | `docs/handoff/plan-*.md`、`status-2026-12-24.md`、`NEXT_THREAD-*.md`、`handoff-*.md` |
-| もし公開するなら要る事 | `docs/handoff/PREPARATION.md`、`stage7-prep.md` |
+| 開発版の確認と公開方針 | `docs/handoff/PREPARATION.md`（前の下調べは `docs/handoff/stage7-prep.md`） |
 | 最初の設計（2026-11-28） | `docs/project-archive/design-00-overview.md` |
 
 古い文書に「STATUS N 章」「PLAN N 章」とある時は、`handoff/status-2026-12-24.md`、`handoff/plan-2026-12-24.md`（6 章）、`handoff/plan-2026-12-12.md`（1〜5 章）の章のこと。「STATUS 12 章」は `docs/PROTO_LOG.md`。
@@ -241,7 +241,7 @@ claude.ai のプロジェクトにあった文書 201 本は、全部リポジ�
 | `handoff/CODE_INSTRUCTIONS.md` | Claude Code に渡す指示文 |
 | `handoff/NEXT_THREAD-2026-11-28.md` | 次のスレッドに渡す文（2026-11-28 の版。古い。今の版は docs/NEXT_THREAD.md） |
 | `handoff/NEXT_THREAD-2026-12-12.md` | 新しいスレッドへの引き継ぎ（2026-12-12、試作 188 の時点。2026-12-16 の整理で、今の形に合わない所を直した） |
-| `handoff/PREPARATION.md` | 準備（リポジトリで制作を続けるために） |
+| `handoff/PREPARATION.md` | 開発版の確認と公開準備 |
 | `handoff/coverage.md` | 解析の進み具合の表（coverage。2026-12-16、試作 203・コミット a9a1dab の時点） |
 | `handoff/design-review-01.md` | 設計の見直し 1 回目（2026-12-16、コミット 0f30820 の時点。【案】） |
 | `handoff/design-review-02.md` | 設計の見直し 2 回目（2026-12-16、コミット 42fec95 の時点。【案】） |
