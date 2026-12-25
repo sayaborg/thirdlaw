@@ -1,10 +1,11 @@
 """検証 652：レイノス2 の機体ごとに、歩き・ダッシュの出だし（最高速の半分・9 割に届く f、60 f で進む px）と、離したあとの滑りを測る（実）。
-  python3 -W ignore l2dashaccel.py 状態の道 …　（状態は l2equip.py の BODY=0〜7）"""
+  python3 l2dashaccel.py [保存状態 …]　省略時は任務 1 の 8 機を測る。"""
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 from saturn_emu import Sat
+from rom_paths import SATURN_SAVE
 e = Sat(); e.run(2); s = lambda a: (lambda v: v - 65536 if v > 32767 else v)(e.peek16(a)); X = lambda: ((e.peek16(0x060189FC) << 16) | e.peek16(0x060189FE)) / 16
-for p in sys.argv[1:]:
+for p in sys.argv[1:] or [SATURN_SAVE / f'l2_body{n}_b.st' for n in range(8)]:
     B = open(p, 'rb').read()
     for nm, k in (('歩き', ['RIGHT']), ('ダッシュ', ['RIGHT', 'R2']), ('最高速の 95 % で離す', None)):
         e.load(B); e.run(30)

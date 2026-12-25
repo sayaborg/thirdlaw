@@ -1,12 +1,66 @@
-# レイノス：1 つの物の道すじ（処理・画面の横・縦・縦の速さ・＋17・＋2A・真下の地面まで）を実機で書く（検証 453 章）。使い方：python3 -W ignore lyhoptrack.py 状態 処理,処理… f [間]
-import sys; sys.path[:0] = ['romtools', 'romtools/scratch/verify']
+"""レイノスの敵を追跡する。引数なしで第 6 面前半の跳躍を lyhop6a_proto.js と同じ形式で出力。
+詳細な軌道を表示する場合は lyhoptrack.py 保存状態 処理番号,処理番号… フレーム数 [間隔]。
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from leynos_watch import emu, mem, w16, D
 from lygap import solid, s
-e = emu(); e.load(open(D + sys.argv[1] + '.bin', 'rb').read()); H = [int(h, 16) for h in sys.argv[2].split(',')]; T = None; ev = int(sys.argv[4]) if len(sys.argv) > 4 else 8
-for f in range(int(sys.argv[3])):
-    e.data.memory.assign(0xFF0000 + 0xB044, '|u1', 16); m = mem(e); txt = w16(m, 0xDA1A) | w16(m, 0xDA1C); e.step(['A'] if txt and f % 16 < 3 else []); m = mem(e); u = lambda a: w16(m, a) & 0xFFFF
-    if T is None: T = next((a for a in range(0xB3A0, 0xB558, 0x2C) if u(a) in H), None)
-    if T is None: continue
-    if u(T) not in H: print('f', f, '処理 %04X で終わり' % u(T)); break
-    x, y = s(u(T + 0xC)), s(u(T + 8)); g = next((((y + u(0xF098) + 16 * k) & ~15) + 16 - u(0xF098) - y for k in range(0, 16) if solid(m, x, y + 16 * k)), None)
-    if f % ev == 0: print('f', f, '%04X' % u(T), '横', x, '縦', y, '速さ %.2f %.2f' % (s(u(T + 0x1E)) + u(T + 0x20) / 65536, s(u(T + 0x22)) + u(T + 0x24) / 65536), '＋17', u(T + 0x16) & 255, '＋2A', u(T + 0x2A), '地面まで', g)
+
+
+def word(offset):
+    return w16(m, offset) & 0xFFFF
+
+
+def velocity(offset):
+    return s(word(offset)) + word(offset + 2) / 65536
+
+
+def ground_gap(x, y):
+    scroll = word(0xF098)
+    for dy in range(0, 256, 16):
+        if solid(m, x, y + dy):
+            return ((y + scroll + dy) & ~15) + 16 - scroll - y
+
+
+if len(sys.argv) not in (1, 4, 5):
+    raise SystemExit(__doc__)
+events = len(sys.argv) == 1
+state, handlers, limit = ('st_stage6_play', '3060,3148', '1540') if events else sys.argv[1:4]
+codes = {int(h, 16) for h in handlers.split(',')}
+interval = int(sys.argv[4]) if len(sys.argv) == 5 else 8
+enemy = previous = None
+e = emu()
+e.load((Path(D) / (state + '.bin')).read_bytes())
+
+for f in range(int(limit)):
+    e.data.memory.assign(0xFFB044, '|u1', 16)
+    m = mem(e)
+    dialogue = word(0xDA1A) | word(0xDA1C)
+    e.step(['A'] if dialogue and f % 16 < 3 else [])
+    m = mem(e)
+    if enemy is None:
+        enemy = next((a for a in range(0xB3A0, 0xB558, 0x2C) if word(a) in codes), None)
+        if enemy is None:
+            continue
+        born = f
+    code = word(enemy)
+    if code not in codes:
+        if events:
+            print(f - born, '退場')
+        else:
+            print('f', f, f'処理 {code:04X} で終わり')
+        break
+    x, y = s(word(enemy + 0xC)), s(word(enemy + 8))
+    vx = velocity(enemy + 0x1E)
+    counter = word(enemy + 0x2A)
+    if events:
+        phase = '浮遊' if code == 0x3060 else f'跳躍 残り{counter}'
+        if phase != previous:
+            print(f - born, phase, '横', x, '縦', y, '横速度', f'{vx:.2f}')
+        previous = phase
+    elif f % interval == 0:
+        vy = velocity(enemy + 0x22)
+        print('f', f, f'{code:04X}', '横', x, '縦', y, f'速さ {vx:.2f} {vy:.2f}',
+              '＋17', word(enemy + 0x16) & 255, '＋2A', counter, '地面まで', ground_gap(x, y))
