@@ -217,14 +217,25 @@ def check_missions(browser, touch):
 
     # 専用のブラウザ環境で設定を変更し、再読み込みして表示を確認する。
     mech = game.locator('#selMech')
+    slots = game.locator('#mSlots .gr').filter(has_text='機動力 MOBILE')
+    info = slots.locator(':scope > span')
+    mech.select_option('l2b7')
+    expect(info).to_contain_text('必要な WEAPON 26 点')
+    mech.select_option('l2')
+    expect(info).to_contain_text('必要な WEAPON 5 点')
     mech.select_option('l2b0')
     mobile = game.locator('label').filter(has_text='機動力 MOBILE').locator('select')
     mobile.select_option('20')
+    slots.locator('select').first.select_option('G-SONIC')
+    expect(info).to_contain_text('必要な WEAPON 15 点')
     page.reload()
     expect(mech).to_have_value('l2b0', timeout=45000)
     expect(mobile).to_have_value('20')
+    expect(info).to_contain_text('必要な WEAPON 15 点')
     mech.select_option('l2b6')
     mobile.select_option('30')
+    # PHANTOMA は武器枠が 1 つ少ない。入らない武器は合計から外す。
+    expect(info).to_contain_text('必要な WEAPON 14 点')
     if not touch:
         game.locator('#start').focus()
     # PHANTOMA は 30 点で倍率が 90% に戻る。機体変更後の出撃にも設定が届くか確認する。
@@ -232,10 +243,12 @@ def check_missions(browser, touch):
     expect(game.locator('#menu')).to_be_hidden()
     frame = page.locator('iframe').element_handle().content_frame()
     frame.wait_for_function('() => TL_TEST.w()?.m.wv?.fit?.mobile === 90')
+    if frame.evaluate('() => TL_TEST.w().m.wv.fit.weaponPoints') != 14:
+        raise RuntimeError('画面と出撃時の WEAPON が一致しません')
     if errors:
         raise RuntimeError(errors)
     page.close()
-    print('タッチ' if touch else 'キーボード', len(order), 'ミッションの出撃・一時停止・再開、機体と機動力の保存・反映を確認')
+    print('タッチ' if touch else 'キーボード', len(order), 'ミッションの出撃・一時停止・再開、機体・機動力・武器の保存と必要点を確認')
 
 
 def check(browser):

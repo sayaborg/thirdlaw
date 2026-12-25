@@ -202,6 +202,7 @@ need vscenes; echo "== レイノス2 の宇宙の敵・戦車・任務 6 の最�
 echo "== レイノス2 の武器（表の全部。間・込め直し・1 回の弾・40 px の傷・反動）"; node l2_weapons.js
 need vscenes; echo "== レイノス2 の装甲（検証 625.2）"; node l2_plates.js
 echo "== レイノス2 の機動力と跳躍高"; node l2_mobile.js
+echo "== レイノス2 の武器と盾の必要点"; node l2_power.js
 need vscenes; echo "== レイノス2 の成績（解析 59）"; node l2_tally.js
 need vscenes; echo "== レイノス2 の手に持たない武器（検証 625.1）"; node l2_subarm.js
 need vscenes; echo "== レイノス2 の誘導弾・続く爆発・武器ごとの画面の倍率（検証 296・297.3）"; node l2_missiles.js
