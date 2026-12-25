@@ -64,9 +64,40 @@ console.log(ok ? 'OK' : 'NG'); // 4. 艇の銃口は体の傾きで回り、弾�
   say(up.length >= 20 && Math.min(...up) > 17 && Math.max(...up) < 32, '強い機体の弾：ほぼ水平の ' + up.length + ' 発は足もとの ' + Math.min(...up).toFixed(0) + '〜' + Math.max(...up).toFixed(0) + ' px 上から（原作 21〜28）'); }
 // 5. 試合の相手の位置は足もと（物理の体の低い方の足）で、ほぼ水平の弾は行の root から出る（検証 443・444。プ＋実）：[人目, 記録か物, 上の範囲 px]。4 人目の msl は、立つ間 21〜23、速い移動の間は付け根が 3 px 低い（ARMROOT。l2armroot.py）。5 人目の下の端 21 も速い移動の間の物（付け根 22 px、銃口はその 1 px 下）。幅 1.5 px は、銃口が 12 px 先にあって傾き 0.12 までを水平と数える分。原作の範囲は地上の段で測った物なので、噴いて上がる・宙に居る・下りる段と、そのあと 10 f の弾は数えない（5 人目の弾は 1 発が 10 f 続けて同じ所から出る）（設計の見直し 139）
 const AIRPH = ['thrust', 'rise', 'hover', 'fall'];
-for (const [r, rec, lo, hi] of [[2, '06039218', 20, 29], [4, 'msl', 18, 23], [4, '06039268', 52, 55], [5, "06039290", 21, 26]]) { const up = []; let off = 0, high = 0;   // 歩く段のまま床の段から落ちた時も宙なので、体が宙にいたか（inAir）も見る（設計の見直し 159）。数がそろうまで、くじの種を替えて 8 回まで
- for (let k = 0; k < 8 && up.length < 12; k++) { const w = play('l2:3', { enter: false }), s = w.st, seen = new Set(); w.ghost = 1; s.round = r - 1; s.seed += k * 97;
-  for (let i = 0; i < 6000 && up.length < 12; i++) { const m = w.m; frame(w, { mx: i >> 7 & 1 ? 1 : -1, aimX: m.x + 10, aimY: m.y }); m.hp = m.hpMax; const e = s.foe; if (!e || !e.w) continue; high = AIRPH.includes(e.plan.ph) || S.inAir(e.w.m) ? 10 : high - 1; const fs = e.w.m.feet, on = fs.filter(q => q.st === 'ST' || q.st === 'RL'), f = Math.min(...(on.length ? on : fs).map(q => q.y)), sup = e.w.m.dbg.sup; if (sup) off = Math.max(off, Math.abs(e.y - f) / PX);
-    for (const q of w.shots.concat(w.enemies)) if (!q.own && q !== e && !seen.has(q)) { seen.add(q); if (high < 0 && (q.rec || q.h) === rec && sup && Math.abs(q.vy) < Math.abs(q.vx) * 0.12) up.push((q.y - e.y) / PX); } } }
-  say(up.length >= 3 && off < 0.01 && Math.min(...up) >= lo - 1.5 && Math.max(...up) <= hi + 1.5, '試合の ' + r + ' 人目：位置と足の差 ' + off.toFixed(2) + ' px、水平の ' + rec + ' は足もとの ' + Math.min(...up).toFixed(0) + '〜' + Math.max(...up).toFixed(0) + ' px 上から（原作 ' + lo + '〜' + hi + '）'); }
+// 近距離では頭上の砲が下を向く。通常の8通りに、長く走って距離を取る場合も加える。
+const runs = Array.from({ length: 8 }, (_, i) => ({ seed: i * 97, period: 128 }));
+runs.push({ seed: 0, period: 512 });
+for (const [r, rec, lo, hi] of [[2, '06039218', 20, 29], [4, 'msl', 18, 23], [4, '06039268', 52, 55], [5, '06039290', 21, 26]]) {
+  const up = [];
+  let off = 0;
+  for (const { seed, period } of runs) {
+    if (up.length >= 12) break;
+    const w = play('l2:3', { enter: false }), s = w.st, seen = new Set();
+    w.ghost = 1;
+    s.round = r - 1;
+    s.seed += seed;
+    let high = 0;
+    for (let i = 0; i < 6000 && up.length < 12; i++) {
+      const m = w.m;
+      frame(w, { mx: Math.floor(i / period) % 2 ? 1 : -1, aimX: m.x + 10, aimY: m.y });
+      m.hp = m.hpMax;
+      const e = s.foe;
+      if (!e?.w) continue;
+      const body = e.w.m, sup = body.dbg.sup;
+      high = AIRPH.includes(e.plan.ph) || S.inAir(body) ? 10 : high - 1;
+      const on = body.feet.filter(S.onLeg);
+      const foot = Math.min(...(on.length ? on : body.feet).map(q => q.y));
+      if (sup) off = Math.max(off, Math.abs(e.y - foot) / PX);
+      for (const q of w.shots.concat(w.enemies)) {
+        if (q.own || q === e || seen.has(q)) continue;
+        seen.add(q);
+        if (high < 0 && (q.rec || q.h) === rec && sup && Math.abs(q.vy) < Math.abs(q.vx) * 0.12) up.push((q.y - e.y) / PX);
+      }
+    }
+  }
+  const min = Math.min(...up), max = Math.max(...up);
+  const msg = up.length ? `足もとの ${min.toFixed(0)}〜${max.toFixed(0)} px 上から` : '発射位置を測れず';
+  say(up.length >= 3 && off < 0.01 && min >= lo - 1.5 && max <= hi + 1.5,
+    `試合の ${r} 人目：位置と足の差 ${off.toFixed(2)} px、水平の ${rec} は ${up.length} 発、${msg}（原作 ${lo}〜${hi}）`);
+}
 process.exit(ok ? 0 : 1);
