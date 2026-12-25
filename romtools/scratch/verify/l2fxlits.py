@@ -3,7 +3,7 @@
 import sys, gzip, struct, re, glob, collections; sys.path[:0] = ['romtools', 'tools']
 from saturn_emu import Sat
 F = {0x06036880: '砂煙', 0x060368A8: '煙', 0x060368D0: '煙2', 0x06036F34: '火花・煙', 0x06036C04: '爆発', 0x06036F58: '爆発2', 0x0603617C: 'かけら', 0x06036E00: 'かけら4', 0x06036E8C: 'かけらの煙', 0x060369AC: '爆発3', 0x06036A84: '爆発4', 0x06036938: 'かけらを出す'}
-T = {n: ''.join(open(f).read() for f in g) for n, g in (('src', glob.glob('src/*.js')), ('文', glob.glob('docs/handoff/*.md')))}
+T = {n: ''.join(open(f).read() for f in g) for n, g in (('src', glob.glob('src/*.js')), ('文', glob.glob('docs/*.md')))}
 e = Sat(); e.run(2)
 def near(a):   # a の前で、文書に出てくるいちばん近い番地（0x200 まで）
     for b in range(a, a - 0x200, -2):

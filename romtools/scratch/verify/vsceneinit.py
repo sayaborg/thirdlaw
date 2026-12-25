@@ -1,6 +1,6 @@
 # ヴァルケン：場面の始めの処理（$80:9D60〜$A0FF、RTL で区切る）が呼ぶ先を並べ、番地が文書と src に有るかを付ける（検証 476 章）。使い方：python3 vsceneinit.py
 import re, glob, subprocess
-T = '\n'.join(open(f, encoding='utf8').read() for f in glob.glob('docs/handoff/*.md') + glob.glob('docs/*.md')).upper(); C = '\n'.join(open(f, encoding='utf8').read() for f in glob.glob('src/*.js')).upper()
+T = '\n'.join(open(f, encoding='utf8').read() for f in glob.glob('docs/*.md')).upper(); C = '\n'.join(open(f, encoding='utf8').read() for f in glob.glob('src/*.js')).upper()
 o = subprocess.run(['python3', 'romtools/dis65816.py', '80', '9D60', '420', 'go'], capture_output=True, text=True).stdout.splitlines(); cur = []; top = None
 for l in o:
     a = l.split()[0]; top = top or a; m = re.search(r'JSL \$(\w\w)(\w{4})|JSR \$(\w{4})|LDA #\$(9\w{3})|COP #\$(\w\w)', l)

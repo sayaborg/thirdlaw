@@ -1,7 +1,7 @@
 """検証 357：ヴァルケンの物の段のつながり。バンク 82 で LDA #番地 → STA $00 を全部拾い、書かれる段が文書・試作に出るか、書く所がどの段の中かを出す。 python3 vstates.py"""
 import glob, bisect, re
 r = open('/home/claude/rom/valken/Juusou Kihei Valken (Japan).sfc', 'rb').read()
-doc = ' '.join(open(f, errors='replace').read() for f in glob.glob('docs/handoff/valken*.md') + ['docs/handoff/coverage.md', 'docs/handoff/verify-20261216.md'])
+doc = ' '.join(open(f, errors='replace').read() for f in glob.glob('docs/*.md'))
 src = ' '.join(open(f).read() for f in glob.glob('src/*.js'))
 n = lambda t, s: len(re.findall(r'(?<![0-9A-Fa-f])%X(?![0-9A-Fa-f])' % t, s))
 for b in (2, 4):

@@ -4,7 +4,7 @@ import sys,re,glob,collections; sys.path[:0]=['romtools']
 import emu
 r=open(emu.ROM['v'],'rb').read(); r=r[len(r)%0x8000:]
 O={0xEE:'INC',0xCE:'DEC',0x0C:'TSB',0x1C:'TRB',0x0E:'ASL',0x4E:'LSR'}
-txt=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/handoff/*.md')+glob.glob('src/*.js'))
+txt=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/*.md')+glob.glob('src/*.js'))
 seen=collections.defaultdict(set)
 for m in re.finditer(r'\$(8[0-6]):([89A-F][0-9A-F]{3})',txt): seen[int(m[1],16)].add(int(m[2],16))
 ab=set(int(m,16) for m in re.findall(r'(?<![0-9A-Fa-f])[89A-F][0-9A-F]{3}(?![0-9A-Fa-f])',txt))

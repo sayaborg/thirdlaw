@@ -10,7 +10,7 @@ for a in range(0x200, 0x20000, 2):
     elif w in (0x4EB9, 0x4EF9): t = W(a + 2) << 16 | W(a + 4)
     if t: C.setdefault(t, []).append((a, w >> 8 in (0x61,) or w in (0x4EB8, 0x4EB9)))
 src = ''.join(open(f).read() for f in glob.glob('src/*.js') + glob.glob('romtools/leynos*.py') + glob.glob('tools/*.py'))
-doc = ''.join(open(f).read() for f in glob.glob('docs/handoff/*.md'))
+doc = ''.join(open(f).read() for f in glob.glob('docs/*.md'))
 has = lambda a: ('src' if re.search(r'\$%X\b' % a, src) else '') + ('文' if re.search(r'\$%X\b' % a, doc) else '')
 starts = sorted(C)
 for a, _ in C[0xBB9A]:

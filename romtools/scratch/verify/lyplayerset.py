@@ -3,7 +3,7 @@ import sys; sys.path[:0]=['romtools']
 import leynos_spawners as S
 R=S.R; w=lambda a:(R[a]<<8)|R[a+1]
 import glob
-src=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/handoff/leynos*.md')).upper()
+src=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/*.md')).upper()
 for a in range(0x200,0x40000,2):
     o=w(a)
     if o==0x31FC and w(a+4)==0xB030: print('%05X'%a,'処理 %04X'%w(a+2),'文書' if '%04X'%w(a+2) in src else '文書に無い')

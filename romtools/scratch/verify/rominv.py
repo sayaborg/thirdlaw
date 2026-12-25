@@ -38,7 +38,7 @@ if G == 'v':
         ok = lambda t: (t >> 16 | 0x80) in B and t & 0x8000
         return d['n'], n, st2, [t | 0x800000 for t in go if ok(t)], [t | 0x800000 for t in call if ok(t)], end
     name = lambda a: '%02X:%04X' % (a >> 16, a & 0xFFFF); pats = lambda s: [int(m[1] + m[2], 16) | 0x800000 for m in re.finditer(r'\$?([089][0-6]):([89A-F][0-9A-F]{3})\b', s)]; weak = lambda s: {int(m, 16) for m in re.findall(r'(?<![0-9A-Za-z:$])\$?([89A-F][0-9A-F]{3})(?![0-9A-Za-z:])', s)}
-    DOC = glob.glob('docs/handoff/valken*.md') + glob.glob('docs/project-archive/**/*.md', recursive=True); st0 = (0, 0); LIM = [(b << 16 | 0x8000, b << 16 | 0xFFFF) for b in B]
+    st0 = (0, 0); LIM = [(b << 16 | 0x8000, b << 16 | 0xFFFF) for b in B]
 elif G == 'l':
     import capstone; md68 = capstone.Cs(capstone.CS_ARCH_M68K, capstone.CS_MODE_M68K_000); r = open('/home/claude/rom/leynos/Juusou Kihei Leynos (Japan).md', 'rb').read(); flags = {}; at = lambda a: a
     for i in range(1, 64):
@@ -66,7 +66,7 @@ elif G == 'l':
             elif mn[0] == 'b' and mn.split('.')[0] not in ('btst', 'bset', 'bclr', 'bchg') or mn[:2] == 'db' or mn.startswith('jmp'): go.append(t)
         return i.size, a + i.size, st, [q for q in go if 0x200 <= q < 0x20000], [q for q in call if 0x200 <= q < 0x20000], end
     name = lambda a: '%04X' % a; pats = lambda s: [int(m, 16) for m in re.findall(r'\$(1?[0-9A-F]{4})\b', s)]; weak = lambda s: set()
-    DOC = glob.glob('docs/handoff/leynos-*.md') + glob.glob('docs/handoff/leynos1*.md'); st0 = 0; LIM = [(0x200, 0x1FFFF)]
+    st0 = 0; LIM = [(0x200, 0x1FFFF)]
 else:
     import capstone; mdS = capstone.Cs(capstone.CS_ARCH_SH, capstone.CS_MODE_SH2 | capstone.CS_MODE_BIG_ENDIAN); mem = open(os.environ.get('L2MEM', '/tmp/l2wram1.bin'), 'rb').read(); BASE = 0x06000000; flags = {}
     CODE = [(0x06004000, 0x06040000), (0x060A0000, 0x060B0000)]; ok = lambda t: any(l <= t < h for l, h in CODE) and not t & 1
@@ -91,7 +91,7 @@ else:
         if end or call and w & 0xF0FF == 0x400B or hi == 0xB: pass
         return 2, a + 2, st, [q for q in go if ok(q)], [q for q in call if ok(q)], end
     name = lambda a: '%08X' % a; pats = lambda s: [int(m, 16) for m in re.findall(r'\$?(06[01][0-9A-F]{5})\b', s)] ; weak = lambda s: set()
-    DOC = glob.glob('docs/handoff/leynos2*.md'); st0 = {}; LIM = CODE
+    st0 = {}; LIM = CODE
 def run():
     while todo:
         a = todo.pop(); st = flags.get(a, st0)
@@ -141,8 +141,8 @@ while 1:   # 表で飛ぶ先・使われない処理：終わりの命令のす�
     if not new: break
     for q in new: add(q, 0, 'gap')
     run()
-DOC += ['docs/handoff/coverage.md', 'docs/handoff/verify-20261216.md'] + glob.glob('docs/handoff/design-review*.md'); hit = collections.defaultdict(set); wk = collections.defaultdict(set)
-for p in DOC:
+hit = collections.defaultdict(set); wk = collections.defaultdict(set)
+for p in glob.glob("docs/*.md"):
     s = open(p, encoding='utf-8').read(); q = os.path.basename(p)
     for t in pats(s): hit[t].add(q)
     if not q.startswith(('verify', 'design', 'coverage')):

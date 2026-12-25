@@ -15,7 +15,7 @@ for a in range(0x200,0x20000,2):
     elif w in(0x4EB8,0x4EF8): t=W(a+2); j='' if w==0x4EB8 else '*'
     elif w in(0x4EB9,0x4EF9): t=W(a+2)<<16|W(a+4); j='' if w==0x4EB9 else '*'
     if t in T: C.setdefault(t,[]).append((a,j))
-src=''.join(open(f).read() for f in glob.glob('src/*.js')); doc=''.join(open(f).read() for f in glob.glob('docs/handoff/leynos*.md'))
+src=''.join(open(f).read() for f in glob.glob('src/*.js')); doc=''.join(open(f).read() for f in glob.glob('docs/*.md'))
 has=lambda a:('試' if re.search(r'\$%X\b'%a,src) else '')+('文' if re.search(r'\$%X\b'%a,doc) else '')
 HS=sorted(h for h in H if 0x1000<h<0xF000)
 for t in T:

@@ -1,6 +1,0 @@
-倒して 0 上がる速さ 5.427 残る部品 v17body,v17none,v17joint4,v17head,v17arm0,v17lock 爆発 0
-倒して 60 上がる速さ 5.427 残る部品 v17body,v17lock,v17foot 爆発 0
-倒して 120 上がる速さ 5.427 残る部品 v17body,v17lock,v17foot 爆発 0
-倒して 180 上がる速さ 5.427 残る部品 v17body,v17lock,v17foot 爆発 0
-倒して 240 上がる速さ 5.427 残る部品 v17body,v17lock,v17foot 爆発 0
-倒して 300 上がる速さ 5.427 残る部品 v17body,v17lock,v17foot 爆発 0

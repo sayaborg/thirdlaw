@@ -1,7 +1,7 @@
 # 3 作品：「先に調べてから 1 減らす」所（LDA 欄→分かれ→DEC 欄）を拾う。419 章の countscan.py は「減らしてから分かれる」形だけ（検証 533 章）
 # 使い方：python3 prescan.py v|l|l2  出力：調べる番地・欄・分かれ・減らす番地・その番地が文書か src に出るか（±12）
 import sys,glob,re; G=sys.argv[1]
-txt=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/handoff/*.md')+glob.glob('src/*.js'))
+txt=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/*.md')+glob.glob('src/*.js'))
 ab=set(int(m,16) for m in re.findall(r'(?<![0-9A-Fa-f])([0-9A-F]{4})(?![0-9A-Fa-f])',txt)); near=lambda a:'文書あり' if any((a+d)&0xFFFF in ab for d in range(-12,13)) else '文書なし'
 if G=='v':
     r=open(glob.glob('/home/claude/rom/valken/*.sfc')[0],'rb').read(); r=r[len(r)%0x8000:]

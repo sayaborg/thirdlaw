@@ -1,4 +1,4 @@
-# レイノス（MD）：実機で物の値と動きを測る共通の道具（coverage.md の「プ」の行を「プ＋実」にするため。レイノス解析 34）。
+# レイノス（MD）：実機で物の値と動きを測る共通の道具。
 # 状態ファイルから面を動かし、物体の枠（$A950〜$B710、80 個、1 個 0x2C）を毎フレーム読んで、物ごとの一生を記録する。
 #   出たとき：フレーム、枠、処理の番地、画面の位置、画面の送り、速さ（＋$1E／＋$22）、耐久力（＋$14）、操縦（＋$15）、箱（＋$10）、威力（＋$13）、得点（＋$18）
 #   一生の間：処理の番地の移りかわり、位置の動き（地図の座標＝画面の位置＋画面の送り $F096／$F098）
@@ -9,6 +9,7 @@
 # 状態ファイルは assets/original/romdata/states/leynos/ から読む。ROM の場所は emu.py の ROM。
 import os, sys, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from emu import ROM
 from leynos_stages import mem, w16, Emu
 import leynos_stages as stages
 D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets/original/romdata/states/leynos/')
@@ -123,7 +124,7 @@ if __name__ == '__main__':
 # 出す処理は「空きの枠を取る（$BB66 など）→ a0 に順に値を書く（move.? #値,(a0)+ ／ clr.? (a0)+）→ $BD7E（地形の中なら 32 px ずつ上へ）」の形。
 # 書く値を枠の位置ごとに返す。即値は数、RAM から写す物は ('RAM', 番地, 大きさ)、レジスタは ('reg', 名前)。
 import capstone, re
-ROMB = open('/home/claude/rom/leynos/Juusou Kihei Leynos (Japan).md', 'rb').read()
+ROMB = open(ROM['l'], 'rb').read()
 _md = capstone.Cs(capstone.CS_ARCH_M68K, capstone.CS_MODE_M68K_000)
 SZ = {'b': 1, 'w': 2, 'l': 4}
 def prog_spawn(addr, limit=80):

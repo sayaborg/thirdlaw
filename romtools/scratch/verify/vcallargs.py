@@ -3,7 +3,7 @@
 import sys, re, glob, collections; sys.path[:0] = ['romtools']
 from emu import ROM
 r = open(ROM['v'], 'rb').read()
-txt = ' '.join(open(f, errors='replace').read() for f in glob.glob('docs/handoff/*.md') + glob.glob('src/*.js') + glob.glob('romtools/*.py') + glob.glob('tools/*.py'))
+txt = ' '.join(open(f, errors='replace').read() for f in glob.glob('docs/*.md') + glob.glob('src/*.js') + glob.glob('romtools/*.py') + glob.glob('tools/*.py'))
 seen = set(re.findall(r'(?<![0-9A-Fa-f])[0-9A-F]{4}(?![0-9A-Fa-f])', txt))
 C = collections.defaultdict(lambda: collections.defaultdict(list))
 OP = {0xA9: 'A', 0xA2: 'X', 0xA0: 'Y'}

@@ -1,6 +1,6 @@
 # 番地（プログラム）のすぐ前後が、文書か試作のどこに出てくるかを並べる（検証 610 章）。使い方：python3 addrnear.py 頭 番地… [幅 0x40]（頭：V は 82: など、L は - 。W=0x40 で幅を変える）
 import sys, re, glob, os
-P = sorted(glob.glob('docs/handoff/*.md') + glob.glob('src/*.js')); W = int(os.environ.get('W', '0x40'), 16); h = sys.argv[1]; H = '' if h == '-' else h
+P = sorted(glob.glob('docs/*.md') + glob.glob('src/*.js')); W = int(os.environ.get('W', '0x40'), 16); h = sys.argv[1]; H = '' if h == '-' else h
 for a in sys.argv[2:]:
     a = int(a, 16); best = []
     for p in P:

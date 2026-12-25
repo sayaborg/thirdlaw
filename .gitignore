@@ -9,3 +9,9 @@ node_modules/
 __pycache__/
 *.pyc
 .DS_Store
+# メガドライブでは .md が ROM の拡張子にもなる
+*.gen
+*.smd
+*Leynos*Japan*.md
+*Leynos*.zip
+*Valken*.zip

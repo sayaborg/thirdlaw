@@ -13,8 +13,7 @@ use_local = os.path.exists(local_art) and '--placeholder' not in sys.argv
 art_path = local_art if use_local else placeholder
 name = 'thirdlaw_dev.html' if use_local else 'thirdlaw.html'
 page = rd('src/page.html')
-import re as _re0
-VER = max(int(n) for n in _re0.findall(r'^- \*\*試作 (\d+)', rd('docs/STATUS.md'), _re0.M))   # 試作の番号の出どころは docs/STATUS.md の記録だけ（いちばん新しい項）。〔試作 343〕前は page.html に手で書いていて、316 のまま 342 まで進んだ
+VER = 669
 assert page.count('/*VER*/') == 2; page = page.replace('/*VER*/', str(VER))
 for key in ('/*ART*/', '/*SIM*/', '/*STAGE*/'):
     assert page.count(key) == 1, key
@@ -47,7 +46,7 @@ vkdx = 'const VKDLG = ' + (open(vkdl, encoding='utf-8').read() if use_local and 
 sdirs = [os.path.join(root, 'assets', 'original', 'sound', g) for g in ('valken', 'leynos', 'leynos2', 'se')]; bsrc = {f[:-4]: os.path.join(d, f) for d in sdirs if use_local and os.path.isdir(d) for f in os.listdir(d) if f.endswith('.mp3')}; bgm = sorted(bsrc)
 bgmx = 'const BGMLIST = ' + (_json.dumps(bgm) if bgm else 'null') + ';'
 lpf = os.path.join(root, 'assets', 'original', 'sound', 'loops.json')
-bgmx += 'const BGMLOOP = ' + (open(lpf).read() if bgm and os.path.exists(lpf) else 'null') + ';'   # くり返しの切れ目（秒。始め・終わり）   # 音楽の名前の一覧（原作の音。dist/sound/ に写す。リポジトリの dist は入れない）
+bgmx += 'const BGMLOOP = ' + (open(lpf).read() if bgm and os.path.exists(lpf) else 'null') + ';'   # くり返しの切れ目（秒。始め・終わり）
 mdir = os.path.join(root, 'assets', 'original', 'movie'); films = sorted(f[:-4] for f in os.listdir(mdir) if f.endswith('.mp4')) if use_local and os.path.isdir(mdir) else []
 bgmx += 'const FILMS = ' + _json.dumps(films) + ';'   # 結末の動画の名前（romtools/movies.py。dist/movie/ に写す）
 stage = '\n'.join([bgmx, lytx, l2tx, vktx, vkdx, vknx, *stage_data(), *(rd('src/' + f + '.js') for f in ('data', 'talk', 'note', 'cam', 'field', 'vmove', 'ship', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'leynos', 'game')),

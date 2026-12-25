@@ -1,4 +1,0 @@
-何もしない ：立つ ST・ST → 重力 0 で 60 f ST・ST → 180 f 入れて 横 0.0 m 縦 0.0 m 足 ST・ST
-上 ：立つ ST・ST → 重力 0 で 60 f ST・ST → 180 f 入れて 横 0.0 m 縦 0.0 m 足 ST・ST
-右 ：立つ ST・ST → 重力 0 で 60 f ST・ST → 180 f 入れて 横 0.0 m 縦 0.0 m 足 ST・ST
-跳ぶ ：立つ ST・ST → 重力 0 で 60 f ST・ST → 180 f 入れて 横 0.0 m 縦 0.0 m 足 ST・ST

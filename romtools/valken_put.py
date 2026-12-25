@@ -11,11 +11,11 @@ LDX/LDY/LDA の即値と $00xx、LDA long,X、STA/STZ の直接、LDA $xxxx,Y（
 """
 import struct, json, os
 
-ROMD = '/home/claude/rom/valken/'
+from emu import ROM
 _rom = None
 def rom():
     global _rom
-    if _rom is None: _rom = open(ROMD + [f for f in os.listdir(ROMD) if f.endswith('.sfc') or f.endswith('.smc')][0], 'rb').read()
+    if _rom is None: _rom = open(ROM['v'], 'rb').read()
     return _rom
 lo = lambda b, a: ((b & 0x7f) << 15) | (a & 0x7fff)
 rb = lambda b, a: rom()[lo(b, a)]

@@ -1,7 +1,7 @@
-# レイノス（MD）：coverage.md の「プ」の行を、実機で確かめる台本（レイノス解析 34）。
+# レイノス（MD）：出現時の値と動きを ROM とエミュレータで比較する。
 # 行ごとに、(1) 出す処理が枠に書く値（プログラム。leynos_watch.prog_fields が逆アセンブルから読む）と、実機で出た物の値を比べ、
 # (2) 動き・撃ち方（プログラムを読んだ値。番地は各行の注）を、実機で測った値と比べる。
-# 使い方：python3 leynos_verify.py [行の番号 …]（省くと全部）。出力は docs/handoff/measure/leynos_verify_*.txt に残す。
+# 使い方：python3 leynos_verify.py [行の番号 …]（省くと全部）。出力は標準出力。
 # ROM の場所は emu.py・leynos_watch.py の ROM。状態ファイルは assets/original/romdata/states/leynos/。
 import sys, os, re, math, struct, statistics
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,13 +12,12 @@ def run(state, frames=8000, shoot=False, cy=None, pre=None, bot=None, key=None, 
     k = key or (state, frames, shoot, cy)
     if k not in _cache: _cache[k] = watch(state, frames, bot or bot_right(shoot=shoot, cy=cy), pre=pre, hook=hook)
     return _cache[k]
-OUT = []
 def seed(addr, v):
     """乱数の種（long）を毎フレーム v に書く hook（くじの当たりを固定して、めったに出ない物を出させる）"""
     def hk(e, m, f):
         for i in range(4): e.data.memory.assign(0xFF0000 + addr + i, '|u1', (v >> (24 - 8 * i)) & 255)
     return hk
-def say(*a): s = ' '.join(str(x) for x in a); print(s); OUT.append(s)
+say = print
 def ok(b): return '合う' if b else '【違う】'
 # ── 確かめ方の部品 ──
 def c_spawn(R, addr):
@@ -398,12 +397,8 @@ def _():
     R = run('st_stage5_play.bin', frames=9500, bot=nav('5', [(160, 680), (808, 672)], margin=(8, 14)), key='5_ace')
     return all([c_spawn(R, 0xC36C), c_vfield(R, 0x4FCE, '歩きの最高速（値の組 $D13C ＋$0A）', want_x=1.4375)])
 if __name__ == '__main__':
-    import time
     names = sys.argv[1:] or sorted(ROWS, key=lambda k: int(k[1:]))
     res = {}
     for n in names:
         say('== %s %s' % (n, ROWS[n][0])); res[n] = ROWS[n][1]()
     say(''); say('まとめ：合う %d 行／%d 行。違う行：%s' % (sum(res.values()), len(res), ' '.join(n for n in names if not res[n]) or 'なし'))
-    if not sys.argv[1:]:
-        out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs/handoff/measure/leynos_verify_%s.txt' % time.strftime('%Y%m%d'))
-        open(out, 'w').write('\n'.join(OUT) + '\n'); print('→', out)

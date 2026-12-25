@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ヴァルケンの弾の絵（敵と、自機の武器）を、実機の状態の VRAM と色の表から描く。
 弾は、物の表の欄 ＋06 の語（駒の番号 9 bit・色の組 3 bit・左右上下の返し）が指す 16×16 px の絵 1 枚で、語を替えて動かす（実：語と画面の駒を並べて確かめた。＋04 が 0 と $8005 の物）。
-表 SHOTS：名前 → (状態ファイル, 語の並び, 1 コマの f 数)。語は、ひな形・コマの表・実の記録から（検証の章は docs/handoff/coverage.md の弾の行）。
+表 SHOTS：名前 → (状態ファイル, 語の並び, 1 コマの f 数)。語は、ひな形・コマの表・実の記録から。
 絵は 1 f ＝ 16 px のコマを横に並べた 1 枚（描く側は f ごとに次のコマを出す）。名前の決まりは src/page.html の shotPic：弾の欄 art（ふつうの弾は、銃の表 VARM の欄 art ＝ 組の ＋2E の語。無ければ、どの場面にもある弾 語 $216C＝shotEn）か、飛び方の名前。面では決めない（試作 627）。
 使い方：python3 -W ignore romtools/valken_shots.py → assets/original/sprites/shots/*.png。そのあと python3 tools/add_vscene_art.py"""
 import os, struct

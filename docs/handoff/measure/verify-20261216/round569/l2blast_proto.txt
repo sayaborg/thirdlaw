@@ -1,4 +1,0 @@
-f 248 爆発 l2fly 残り 22 inv 1 まん中の点は当たる true
-f 252 爆発 l2fly 残り 22 inv 1 まん中の点は当たる true
-f 260 爆発 l2fly 残り 22 inv 1 まん中の点は当たる true
-f 320 爆発 l2fly 残り 22 inv 1 まん中の点は当たる true

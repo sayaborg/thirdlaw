@@ -3,7 +3,7 @@
 import sys,glob; sys.path[:0]=['romtools/scratch/verify']
 import vchild as V; R,o,w=V.R,V.o,V.w
 import collections
-src=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/handoff/*.md')+glob.glob('docs/project-archive/**/*.md',recursive=True)).upper(); code=''.join(open(f,errors='ignore').read() for f in glob.glob('src/*.js')).upper()
+src=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/*.md')).upper(); code=''.join(open(f,errors='ignore').read() for f in glob.glob('src/*.js')).upper()
 H=collections.defaultdict(list)
 for bank in range(0x80,0x88):
     for a in range(0x8000,0xFFF0):

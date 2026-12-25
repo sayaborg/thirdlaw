@@ -1,7 +1,7 @@
 // レイノスの場面の入れ物（全部の面）。データは LEYNOS（assets/original/leynosdata.js。tools/make_leynos.py が作る）。
 // いま入っているもの：地形、自機（レイノスの値の組）、画面の送り、無重力の場面、7 面目の居住区の中の重力、面ごとの進行（下の SC。入っている面は SC の見出しを見る）。
 // 敵と味方の共通の道具（操縦・出す・動かす）は src/leynos1.js の kit を使う。
-// 1 面目は src/leynos1.js が別に持つ（こちらへ移すのは後）。規則と数値の出どころは docs/handoff/leynos-code-analysis-01〜16。
+// 1 面目は src/leynos1.js が別に持つ。
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';

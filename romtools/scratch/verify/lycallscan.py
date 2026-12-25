@@ -9,7 +9,7 @@ H=set()
 for a in range(0x1000,0x20000,2):
     w=W(a)
     if w in(0x30FC,0x30BC,0x3CBC,0x32BC,0x32FC) and 0x1A00<=W(a+2)<0x9000 and W(a+2)%2==0: H.add(W(a+2))
-doc=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/handoff/*.md')+glob.glob('docs/project-archive/*.md')+glob.glob('src/*.js')).upper()
+doc=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/*.md')+glob.glob('src/*.js')).upper()
 known=lambda a: bool(re.search(r'(?<![0-9A-F])0?%X(?![0-9A-F])'%a,doc))
 def walk(h):
     seen=set(); st=[h]; sub=set(); ev=[]

@@ -3,7 +3,7 @@
 import glob,collections,struct
 R=open('/home/claude/rom/valken/Juusou Kihei Valken (Japan).sfc','rb').read()
 w=lambda p:struct.unpack_from('<H',R,p)[0]
-src=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/handoff/*.md')).upper()
+src=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/*.md')).upper()
 H=collections.defaultdict(list)
 for p in range(0,0x40000-8):
     a='%02X:%04X'%((p>>15)|0x80,(p&0x7FFF)|0x8000)

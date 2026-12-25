@@ -1,5 +1,4 @@
 """ヴァルケン：状態ファイルから動かし、物（処理の番地で選ぶ）の位置・耐久力・当たりの箱と、自機の耐久力の減りを毎フレーム記録する。
-coverage.md の行を「両方」にするための共通の道具（解析 82）。
 
   python3 romtools/valken_watch.py <状態ファイル名> <フレーム数> [--h=AD22,AE00] [--keys=RIGHT,B] [--every=8]
                                   [--god] [--px=X --py=Y（自機の画面の位置を毎フレーム置く）] [--all] [--shot=名前]
@@ -13,14 +12,13 @@ coverage.md の行を「両方」にするための共通の道具（解析 82�
 """
 import sys, struct, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from emu import Emu
+from emu import Emu, ROM
 from valken_put import put
 
 A = dict(a.split('=', 1) if '=' in a else (a, '1') for a in sys.argv[3:])
-ROMD = '/home/claude/rom/valken/'
-rom = open(ROMD + [f for f in os.listdir(ROMD) if f.endswith('.sfc') or f.endswith('.smc')][0], 'rb').read()
+rom = open(ROM['v'], 'rb').read()
 lo = lambda b, a: ((b & 0x7f) << 15) | (a & 0x7fff)
-ST = '/home/user/thirdlaw/assets/original/romdata/states/'
+ST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../assets/original/romdata/states/')
 e = Emu('v'); e.load(open(ST + sys.argv[1], 'rb').read())
 R = lambda: e.ram()[0x7e0000]
 rd = lambda r, a: struct.unpack_from('<H', r, a)[0]

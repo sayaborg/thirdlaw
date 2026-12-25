@@ -1,7 +1,7 @@
 # レイノス：面の準備（$EB00〜$F41F）が呼ぶ処理を全部並べ、番地が文書と src に有るかを付ける（検証 480 章）。使い方：python3 romtools/scratch/verify/lyscenecalls.py
 import struct, glob, re, collections
 r = open('/home/claude/rom/leynos/Juusou Kihei Leynos (Japan).md', 'rb').read()
-D = '\n'.join(open(f, encoding='utf8').read() for f in glob.glob('docs/handoff/*.md') + glob.glob('docs/*.md')).upper(); C = '\n'.join(open(f, encoding='utf8').read() for f in glob.glob('src/*.js')).upper()
+D = '\n'.join(open(f, encoding='utf8').read() for f in glob.glob('docs/*.md')).upper(); C = '\n'.join(open(f, encoding='utf8').read() for f in glob.glob('src/*.js')).upper()
 Q = collections.defaultdict(list); W = lambda o: struct.unpack_from('>H', r, o)[0]
 for o in range(0xEB00, 0xF420, 2):
     w = W(o); t = None

@@ -22,7 +22,7 @@ else:
     load = lambda s: e.load(open('/home/claude/rom/saturn_save/' + s + '.st', 'rb').read()); key = lambda f: pads(f, 'B', 'A') + (['A'] if f % 16 < 4 else [])
 idx = np.concatenate([np.arange(a, b) for a, b in RNG]); cut = lambda: ram()[idx].copy()
 name = (lambda a: '%08X' % (a - 0x100000 + 0x6000000 if a >= 0x100000 else a + 0x200000)) if g == 'l2' else (lambda a: '%04X' % a)
-docs = ''.join(open(p).read() for p in glob.glob('docs/handoff/*.md') + glob.glob('src/*.js') + glob.glob('tools/*.py')).upper()
+docs = ''.join(open(p).read() for p in glob.glob('docs/*.md') + glob.glob('src/*.js') + glob.glob('tools/*.py')).upper()
 known = set(re.findall(r'(?<![0-9A-F])(?:0?6[0-9A-F]{6}|002F[0-9A-F]{4}|(?:FFFF)?[0-9A-F]{4})(?![0-9A-F])', docs)); known |= {k[-4:] for k in known if len(k) == 8 and k.startswith('FFFF')}; known |= {'0' + k for k in known if len(k) == 7}
 isknown = lambda a: any(name(b) in known for b in (a, a & ~1, a & ~3 if g == 'l2' else a))
 A = collections.defaultdict(list)

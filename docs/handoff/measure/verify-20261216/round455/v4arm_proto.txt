@@ -1,5 +1,0 @@
-腕 varm 1248 1928
-+ 1 絵の一覧に居る false 残骸 0
-+ 2 絵の一覧に居る false 残骸 0
-+ 3 絵の一覧に居る false 残骸 0
-k 0 vengine,vengine,vengine,vengine,vboss

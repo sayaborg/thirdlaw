@@ -3,7 +3,7 @@
 import sys,re,glob,collections,capstone; sys.path[:0]=['romtools']
 import emu
 r=open(emu.ROM['l'],'rb').read(); C=capstone.Cs(capstone.CS_ARCH_M68K,capstone.CS_MODE_BIG_ENDIAN|capstone.CS_MODE_M68K_000)
-txt=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/handoff/*.md')+glob.glob('src/leynos*.js')+['src/sim.js','src/game.js'])
+txt=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/*.md')+glob.glob('src/leynos*.js')+['src/sim.js','src/game.js'])
 ab=sorted(set(int(m,16) for m in re.findall(r'\$([0-9A-Fa-f]{3,5})(?![0-9A-Fa-f])',txt)))
 W=('addq','subq','clr','bset','bclr','bchg','neg','not','st','sf','or','and','add','sub','abcd','sbcd','addi','subi','ori','andi')
 H=collections.defaultdict(list); T=collections.Counter()

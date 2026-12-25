@@ -16,7 +16,7 @@ def callers(ts):
         if t in ts: out.append((a,t))
     return out
 if __name__=='__main__':
-    src=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/handoff/leynos*.md')+['docs/handoff/verify-20261216.md','docs/handoff/coverage.md']).upper(); code=''.join(open(f,errors='ignore').read() for f in glob.glob('src/*.js')+['assets/original/leynosdata.js']).upper()
+    src=''.join(open(f,errors='ignore').read() for f in glob.glob('docs/*.md')).upper(); code=''.join(open(f,errors='ignore').read() for f in glob.glob('src/*.js')+['assets/original/leynosdata.js']).upper()
     H=collections.defaultdict(list); un=[]
     for a,t in callers(T):
         f=S.rec(a); h=f.get(0) if f else None

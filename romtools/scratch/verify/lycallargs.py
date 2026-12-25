@@ -4,7 +4,7 @@ import sys, re, glob, collections; sys.path[:0] = ['romtools']
 from capstone import Cs, CS_ARCH_M68K, CS_MODE_M68K_000
 from emu import ROM
 r = open(ROM['l'], 'rb').read(); md = Cs(CS_ARCH_M68K, CS_MODE_M68K_000); W = lambda a: r[a] << 8 | r[a + 1]
-seen = set(re.findall(r'(?<![0-9A-Fa-f])[0-9A-F]{4,5}(?![0-9A-Fa-f])', ' '.join(open(f, errors='replace').read() for f in glob.glob('docs/handoff/*.md') + glob.glob('src/*.js') + glob.glob('romtools/*.py') + glob.glob('tools/*.py'))))
+seen = set(re.findall(r'(?<![0-9A-Fa-f])[0-9A-F]{4,5}(?![0-9A-Fa-f])', ' '.join(open(f, errors='replace').read() for f in glob.glob('docs/*.md') + glob.glob('src/*.js') + glob.glob('romtools/*.py') + glob.glob('tools/*.py'))))
 C = collections.defaultdict(list); a = 0x1C00; prev = []
 while a < 0x11800:
     i = next(md.disasm(r[a:a + 10], a), None)

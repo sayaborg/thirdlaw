@@ -1,4 +1,4 @@
-// 値の抜けの検査（CLAUDE.md の 5 番）：全部の値の組（PSETS）を、重力を替えて見る。undefined・NaN・基準の値（B）にある名前の抜け。
+// 値の抜けの検査：全部の値の組（PSETS）を、重力を替えて見る。undefined・NaN・基準の値（B）にある名前の抜け。
 //  無限大は値として認める（2026-12-17、段階 4：浮く機体の組 lyfloat の燃料 fuelT は限り無し＝Infinity。コメントで値が消える事故は undefined か NaN になり、無限大にはならない）
 //   node tests/psets_check.js        → 1 行ずつ「名前 ok」、最後に ok／NG
 // 機体を選んだあとの値（newWorld(組) で機体が持つ複製）も見る。画面の側（耐久力・威力 1 あたりの J）は tests/page_smoke.js が見る。

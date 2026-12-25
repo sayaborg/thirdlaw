@@ -1,6 +1,0 @@
-v:8 v8gun 倒したあと 120 f に増えたアイテム 1
-v:14 v14bit 倒したあと 120 f に増えたアイテム 1
-部品 [ 1001, 1001 ]
-f 0 boom: boom: boom: boom: boom: boom: 部品 0,0 爆発 8 アイテム 0
-f 1 boom: boom: 部品 0,0 爆発 13 アイテム 0
-f 2 boom: boom: boom: boom: boom: 部品 0,0 爆発 13 アイテム 0
