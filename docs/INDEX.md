@@ -22,7 +22,7 @@
 | レイノス2 の機体 8 機の名前と値 | `leynos2-analysis-04.md`、`-05.md` |
 | レイノス2 の武器の名前と表 | `leynos2-analysis-07.md`、`-42.md` |
 | レイノス2 を実機で動かす道具 | `docs/HANDOFF.md` の「レイノス2 が実機で動くようになった」、`romtools/saturn_emu.py` |
-| 公開するときにすること | `docs/handoff/PREPARATION.md` |
+| 開発版の確認と公開方針 | `docs/handoff/PREPARATION.md` |
 | 最初の設計（2026-11-28） | `docs/project-archive/design-00-overview.md` |
 | 測定の出力 | `docs/handoff/measure/`（縮尺を変えた前後、試作 188） |
 
@@ -39,7 +39,7 @@
 | 原作の解析の道具 | `romtools/`（説明は各ファイルの先頭。書き捨ては `romtools/scratch/`） |
 | 原作から取り出した物 | `assets/original/`（絵 `art.json`・`sprites/`・`frames/`・`cells/`・`bg/`、音 `sound/`、文 `text/`、面のデータ `*.js`、解析の途中の結果と状態ファイル `romdata/`） |
 | 仮の絵 | `assets/placeholder/` |
-| dev 版（原作の絵入り） | claude.ai のアーティファクト（持ち主だけが見られる） |
+| dev 版（原作の絵入り） | GitHub Pages の `/thirdlaw/?dev=1`（確認先の仕様） |
 
 ## 4. プロジェクトの文書との対応
 
