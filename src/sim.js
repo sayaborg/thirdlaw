@@ -2217,7 +2217,13 @@ function hangOn(en, em, EP) { const H = en.hang, p = H.to;
 const IDLE = { mx: 0, jump: false };   // 倒れている間と、面の時計が 1 になる前（原作で物が最初に考える時の時計は 1。検証 448.1）は、操縦者を呼ばずにこれを渡す（stepSuit。検証 435.4）
 function landHold(w, en, em, L, dt) { if (G === 0) return false; if (inAir(em)) { en.vDown = Math.max(en.vDown || 0, -em.vy); return !!L.ground; }
   if (en.vDown != null) { const P = em.P, up = Math.max(0, em.y - (Math.min(em.feet[0].y, em.feet[1].y) + P.hStand - P.hip[1])); if (en.vDown > 0 && en.vDown ** 2 / 2 / G + up > L.drop) { en.hold = L.hold / 60; en.tLand = 0; seOut(w.m, L.se); } en.vDown = null; }
-  if (en.hold > 0) { en.hold -= dt; en.held = null; return true; } return false; }   // held：宙で考えた入力（heldPerFrame）は捨て、止まり終えたら考え直す。残すと、宙で押し続けていた跳ぶを、止まり終えた時に押し直したことになる（設計の見直し 89）
+  if (en.hold <= 0 || en.hold == null) return false;
+  en.hold -= dt;
+  en.held = null;
+  // 蹴る前に足場が途切れた場合、空中に持ち越した跳躍の準備も着地時に取り消す。
+  em.jump = false;
+  return true;
+}
 // 足が着いた直後、landHold が落下速度を判定するまでの間も空中と同じ扱い。
 const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w && G > 0 && (inAir(en.w.m) || en.vDown != null || en.hold > 0); };   // 地上の段でだけ武器を撃つ機体が、宙か、着いて止まっている
 // 物の欄 noTerr：原作の処理が地形の当たりを呼ばない種類（地形の手前か奥を飛ぶ）。体も操縦も、地形を無いものとして見る（設計の見直し 93・96。検証 385.3・389.2）
