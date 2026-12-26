@@ -2,7 +2,8 @@
 # 使い方：python3 romtools/scratch/verify/l2shipgun.py 状態 [f の数] [的の横 px]
 import sys,collections; sys.path[:0]=['romtools']
 from saturn_emu import Sat
-OT=0x06018824; e=Sat(); e.run(2); e.load(open('/home/claude/rom/saturn_save/'+sys.argv[1]+'.st','rb').read()); e.run(1); N=int(sys.argv[2]) if len(sys.argv)>2 else 1200
+from rom_paths import SATURN_SAVE
+OT=0x06018824; e=Sat(); e.run(2); e.load((SATURN_SAVE / (sys.argv[1] + '.st')).read_bytes()); e.run(1); N=int(sys.argv[2]) if len(sys.argv)>2 else 1200
 L=lambda a:(e.peek16(a)<<16)|e.peek16(a+2)
 s16=lambda v:v-65536 if v&32768 else v
 isg=lambda h:0x060A822C<=h<0x060A8500 if m==5 else 0x060AEBF8<=h<0x060AEE80

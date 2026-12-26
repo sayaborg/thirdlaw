@@ -16,7 +16,7 @@ function compare(before, after, face, shot, dx, dy, h, nextH) {
     const fire = launch(body, pivot, rate);
     return (x, y, kg, ux, uy) => {
       assert.equal(body, a.w.m);
-      const err = Math.hypot((x - a.x) / px - dx / 16, (a.y - y) / px - dy / 16 + h);
+      const err = Math.hypot((x - a.x) / px - dx / 16, (a.y - y) / px - dy / 16);
       worst = Math.max(worst, err);
       assert.ok(err < 0.09);
       assert.ok(Math.abs(Math.atan2(-uy, face * ux) * 512 / Math.PI - shot) < 1e-7);
@@ -39,13 +39,44 @@ function compare(before, after, face, shot, dx, dy, h, nextH) {
 }
 try {
   if (rows) {
-    for (const row of rows) compare(...row.slice(4));
+    assert.equal(rows.length, 305);
+    for (const row of rows) if (row[0] === 'r25') compare(...row.slice(4));
     assert.equal(count, 44);
     assert.equal(changed, 21);
   } else {
-    for (const f of [-1, 1]) for (const d of [-1, 1]) compare(0, d * 24, f, 0, f * 192, 0, 31, 30);
+    for (const f of [-1, 1]) for (const d of [-1, 1]) compare(0, d * 24, f, 0, f * 192, -496, 31, 30);
   }
 } finally {
   S.launcher = launch;
 }
 console.log('R25 の射出', count, '発、直後に回転', changed, '回、最大位置誤差', worst.toFixed(4), 'px');
+
+// R26・R28・R32・艦の砲台。発射直前の姿勢を与えて、射出点と射出角を測る。
+if (rows) {
+  const s = w.st;
+  w.refVx = 0;
+  const counts = {}, error = {}, barrels = [0, 0];
+  for (const [h, state, f, slot, u, , face, angle, dx, dy, height] of rows) {
+    if (h === 'r25') continue;
+    const gun = T.AGUN[h], x = s.X(s.camL + s.vw/2), y = s.Y(s.camT + s.vh/2);
+    const e = {x, y, h, face, par: 0, hp: 200, hum: h === 'r26' || h === 'r32'};
+    const tg = {x: x + 40 * face * px, y, hp: 200, hb: [[-px, -px, px, px]]};
+    s.act = [tg];
+    const q = {tg, gun: u, fireRoot: height, ph: h === 'r26' ? 'stand' : 'fly'};
+    w.shots.length = 0;
+    T.allyGun(s, w, e, q, gun, face);
+    const desc = [h, state, f, slot].join(' ');
+    assert.equal(w.shots.length, gun.at.length, desc);
+    // 艦の砲台は二門。各弾を近い側の射出点と照合する。
+    const err = w.shots.map(b => Math.hypot((b.x-x)/px - dx/16, (y-b.y)/px - dy/16));
+    const hit = err.indexOf(Math.min(...err)), b = w.shots[hit];
+    const a = Math.atan2(-b.vy, face*b.vx) * 512 / Math.PI;
+    assert.ok(Math.abs(a - angle) < 1e-6 && err[hit] < .2, desc + ' ' + [a, angle, err[hit]]);
+    if (h === 'r33') barrels[hit]++;
+    counts[h] = (counts[h] || 0) + 1;
+    error[h] = Math.max(error[h] || 0, err[hit]);
+  }
+  assert.deepEqual(counts, {r26: 12, r28: 4, r32: 21, r33: 224});
+  assert.deepEqual(barrels, [112, 112]);
+  console.log('味方の射出数', counts, '最大位置誤差 px', error);
+}
