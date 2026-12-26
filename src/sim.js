@@ -786,6 +786,7 @@ const boxAt = (e, b = enBox(e)) => [e.x + b[0], e.y + b[1], e.x + b[2], e.y + b[
 //  原作が触れる判定だけに別の箱を使う物は、欄 tb（箱の並び。hb と同じく原作の行から pxBoxes で作る）を持つ。原作が点で見る物は touchPt
 const touchEn = (w, e) => { if (isThru(e)) return null; for (const b of enBoxes(e, e.tb)) { const q = boxAt(e, b); if (touchMe(w, q)) return q; } return null; };
 const touchPt = (w, x, y) => touchMe(w, [x, y, x, y]);
+const l2RoundEnergy = pw => keMG() * pw[0] / L2WPN['MG-100'].pw[0];
 // 弾が渡す運動量 [N·s]。発射時の反動、弾の質量、運動エネルギーの順に使う。
 // レイノス2 の弾で運動エネルギーが未設定なら、自機の武器と同じく近距離威力を MG-100 比で換算する。
 // 距離別の損傷や相手の装甲は入射運動量を変えない。
@@ -793,7 +794,7 @@ function shotP(w, s, speed) {
   if (s.light || !speed) return 0;
   if (s.p != null) return s.p;
   if (s.kg != null) return s.kg * speed;
-  const E = s.E ?? (s.pw ? keMG() * s.pw[0] / L2WPN['MG-100'].pw[0] : s.own ? shotE(s) : foeE(w, s));
+  const E = s.E ?? (s.pw ? l2RoundEnergy(s.pw) : s.own ? shotE(s) : foeE(w, s));
   return 2 * E / speed;
 }
 function shotE(s) { return s.E ?? shotDmg(s) * (s.eJ || DMGJ); }
@@ -2943,7 +2944,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
   itemOn, nextArm, armList, a256, walled, landF, jumpBeat, suitPilot,
-  vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe,
+  vOff, looseStep, vKind, foeShot, l2RoundEnergy, VLAND, landStop, harmEn, contactMe,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
   shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Original, l2Fit, tuneTo, bodyAt, wayTo,

@@ -31,7 +31,19 @@
   const L2LIT = { 0: ['l2f2'], 1: ['l2f2'], 2: ['l2f2'], 3: ['l2f2'], 12: ['l2f2'], 15: ['l2f2', 2], 18: ['l2f3'], 24: ['l2f3'], 25: ['l2f3'], 26: ['l2f3'], 32: ['l2f3b'], 37: ['l2f3'], 38: ['l2f3g'], 42: ['l2f3g', 3] };
   const l2lit = (rec, f) => { const q = L2LIT[l2no(rec)]; return q && !(q[1] && f % q[1]) ? q[0] : null; };
   const l2n = rec => L2B[rec][10] || 1;
-  const l2shot = (w, rec, x, y, a, o) => { const b = L2B[rec], n = l2n(rec), T = w.st.seAt || (w.st.seAt = {}), due = !b[9] || !(w.st.f - T[rec] < b[9]); if (due) T[rec] = w.st.f; l2b(A.foeShot(w, x, y, Math.cos(a) * b[3] * n, Math.sin(a) * b[3] * n, undefined, { life: b[4] / n / FPS, se: due ? b[8] : null, lit: l2lit(rec, w.st.f), ...o }), rec); };   // 敵の弾を記録どおりに撃つ（a：向き。y は上が正）
+  // 敵と味方の通常弾。射出速度から質量を決める。背景の移動速度は質量に含めない。
+  const l2shot = (w, rec, x, y, a, o) => {
+    const b = L2B[rec], n = l2n(rec), v = b[3] * n, T = w.st.seAt || (w.st.seAt = {});
+    const due = !b[9] || !(w.st.f - T[rec] < b[9]);
+    if (due) T[rec] = w.st.f;
+    const q = l2b(A.foeShot(w, x, y, Math.cos(a) * v, Math.sin(a) * v, undefined,
+      { life: b[4] / n / FPS, se: due ? b[8] : null, lit: l2lit(rec, w.st.f), ...o }), rec);
+    // A 型のうち、弾の絵があり、貫通しない物を実弾と仮定する。
+    if (q.pt === 0 && q.art && !q.per && !q.pierce && !q.light && v > 0) {
+      q.E = A.l2RoundEnergy(q.pw);
+      q.kg = 2 * q.E / (v * VPF) ** 2;
+    }
+  };
   // 原作の向き（1/1024 周。機体の前が 0、下が＋）と、試作の向き（ラジアン、右が 0、上が＋）の換え。f は機体の前の向き（右 1・左 −1）。銃の向きの範囲（原作の値）はこの単位で収める
   const U1024 = 2 * Math.PI / 1024, l2rel = (dx, dy, f) => -l2dir(f * dx, dy) / U1024, l2abs = (u, f) => Math.atan2(-Math.sin(u * U1024), f * Math.cos(u * U1024));
   //  l2muz（$06033254 で回す銃口）：物の位置 (x, y) に、銃口の点 p＝[前, 下] px を砲の向き u（原作の向き：前が 0、下が＋、1/1024 周）と前の向き f で回して足した点。R11 の 109・QZ の部品が使う

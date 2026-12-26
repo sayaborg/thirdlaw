@@ -50,6 +50,8 @@ node tests/l2_incoming.js
 python3 romtools/scratch/verify/l2hitgap.py
 node tests/l2_hitgap.js
 node tests/l2_impact.js
+python3 romtools/scratch/verify/l2shotstep.py l2_run_m1_12000 240
+node tests/l2_enemy_impact.js
 node romtools/scratch/verify/l2mass_proto.js
 python3 romtools/scratch/verify/l2launchkick.py l2_go_m7 --weapon 60 --right --trace
 python3 romtools/scratch/verify/l2launchkick.py l2_go_m7 --weapon 11 --right --fixed --trace
