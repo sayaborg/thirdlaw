@@ -2648,15 +2648,50 @@ const perDue = s => !(s.per >= 1) || !!s.due;   // per が 1 より小さい弾�
 const SHOT_HOP = 16, shotHops = (w, s, dt) => Math.max(1, Math.ceil(Math.hypot(s.vx, s.vy) * dt / (SHOT_HOP * GAME_U[w.game].px) - 1e-6));
 // 弾 s を 1 刻み進め、消えたら真を返す。k：この拍の何刻み目か
 // 弾が渡す力積は命中前に決める。盾は取り付け先の胴体で受ける。
-function pushTarget(w, en, s, shield) {
+function pushTarget(w, s, { en, point, guard }) {
   if (!en.w && !en.car) return;
   const speed = Math.hypot(s.vx, s.vy);
   if (!speed) return;
   const J = s.punch ? VWPN.puImp : shotP(w, s, speed);
   const jx = J * s.vx / speed, jy = J * s.vy / speed;
-  if (shield) impulse(en.w.m, shield[0], shield[1], jx, jy);
-  else shove(en, s.x, s.y, jx, jy);
+  if (guard) impulse(en.w.m, point[0], point[1], jx, jy);
+  else shove(en, point[0], point[1], jx, jy);
   if (s.per) s.p = 0;
+}
+// 弾の進路上で最初に当たる相手と位置。登録順には依存させない。
+function firstShotContact(w, s, from, once) {
+  const [x, y] = from, dx = s.x - x, dy = s.y - y, r = thickOf(s) || 0;
+  const due = perDue(s);
+  let first = null, best = Infinity;
+  const take = (en, point, guard = false) => {
+    if (!point) return;
+    const d = (point[0] - x) ** 2 + (point[1] - y) ** 2;
+    if (d < best || (d === best && guard && !first?.guard)) {
+      first = { en, point, guard };
+      best = d;
+    }
+  };
+  for (const en of w.enemies) {
+    if (en.hp <= 0 || en.ally || isThru(en)) continue;
+    const body = en.w?.m;
+    if (body?.P?.guardBox) take(en, panelContact(body, [spotOf(s.x, s.y, r)], [body.P.guardBox], from), true);
+    if (!due || once?.hitSet?.has(en)) continue;
+    if (body?.P) {
+      if (!r) take(en, crossTrunk(body, from, s.x, s.y));
+    } else {
+      // 物体の座標系で線分を切り取り、弾が入ってきた側の端を選ぶ。
+      const ox = x - en.x, oy = y - en.y;
+      for (const b of enBoxes(en)) {
+        if (Math.max(ox, ox + dx) <= b[0] - r || Math.min(ox, ox + dx) >= b[2] + r ||
+            Math.max(oy, oy + dy) <= b[1] - r || Math.min(oy, oy + dy) >= b[3] + r) continue;
+        const part = lineBox([ox, oy, ox + dx, oy + dy], b, r);
+        if (part) take(en, [en.x + clamp(ox, part[0] + r, part[2] - r), en.y + clamp(oy, part[1] + r, part[3] - r)]);
+      }
+    }
+    // 脚や広がる弾の当たりは、今の形で調べる。
+    if ((body || s.fan || s.wide) && hitShot(en, s)) take(en, [s.x, s.y]);
+  }
+  return first;
 }
 function hopShot(w, s, dt, k) { const m = w.m;
   if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾（レイノスの山なりの弾）。本物の放物線
@@ -2692,28 +2727,21 @@ function hopShot(w, s, dt, k) { const m = w.m;
     if (en) harmEn(w, en, enDmg(w, s, en));
     if (s.path === 'dd') { s.x -= s.vx * dt; s.y -= s.vy * dt; s.vx = s.vy = 0; }   // D-D の本体は壁の手前で止まる【案：原作は地形を見ずに通る（プ：$72C8）】
     else if (en || !(s.ric > 0) || !ricochet(s, wall, dt)) dead = true; }
-  if (!dead && s.own && !s.nohit) for (const en of w.enemies) {
-    if (en.hp <= 0 || en.ally) continue; // 味方には自機側の弾は当たらない
-    const body = en.w?.m;
-    if (body?.P?.guardBox) {
-      const point = panelContact(body, [spotOf(s.x, s.y, thickOf(s))], [body.P.guardBox], from);
-      if (point) {
-        pushTarget(w, en, s, point);
-        [s.x, s.y] = point;
-        dead = true; s.hit = 1;
-        m.ev.push(['spark', ...point, '', fxOf(w, s)]);
-        break;
+  if (!dead && s.own && !s.nohit) {
+    const once = s.grp || (s.pierce && !s.per ? s : null);
+    const target = firstShotContact(w, s, from, once);
+    if (target) {
+      const { en, point, guard } = target;
+      dead = guard || (!s.per && !s.pierce);
+      if (dead) [s.x, s.y] = point;
+      pushTarget(w, s, target);
+      s.hit = 1;
+      m.ev.push(['spark', ...point, '', fxOf(w, s)]);
+      if (!guard) {
+        if (!s.per && once) (once.hitSet ??= new Set()).add(en);
+        harmEn(w, en, enDmg(w, s, en));
+        if (s.seH == null) m.ev.push('body'); else seOut(m, s.seH);
       }
-    }
-    const contact = body && !thickOf(s) && !isThru(en) && crossTrunk(body, from, s.x, s.y);
-    const hit = (contact || hitShot(en, s)) && perDue(s), once = s.grp || (s.pierce && !s.per ? s : null);   // once：同じ相手に 1 回だけ当たる弾（散弾の 1 発の粒の組と、突き抜ける弾）
-    if (hit && once && once.hitSet && once.hitSet.has(en)) continue;
-    if (hit) {
-      if (contact && !s.per && !s.pierce) [s.x, s.y] = contact;
-      pushTarget(w, en, s);
-      if (!s.per) { if (once) (once.hitSet = once.hitSet || new Set()).add(en); if (!s.pierce) dead = true; }
-      harmEn(w, en, enDmg(w, s, en)); s.hit = 1; m.ev.push(['spark', s.x, s.y, '', fxOf(w, s)]); if (s.seH == null) m.ev.push('body'); else seOut(m, s.seH);   // seH：武器が当てた音を自分で持つ物（'' は鳴らない）。無ければ 'body'：弾が体に当たるふつうの音（だれの体でも。音は作品の表 SND の 1 行。検証 415.2）。爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
-      break;
     }
   }
   if (!dead && !s.own && perDue(s) && !(s.grp && s.grp.hitMe) && struck(w, [spotOf(s.x, s.y, thickOf(s))], s, from)) { m.ev.push('body'); if (s.per) s.p = 0; if (s.grp) s.grp.hitMe = 1; if (!s.per) dead = true; s.hit = 1; }   // だれに当たるかと傷は struck。散弾の 1 発（grp）は 1 回だけ

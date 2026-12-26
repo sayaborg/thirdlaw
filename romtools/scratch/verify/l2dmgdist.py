@@ -1,5 +1,5 @@
 """レイノス2 任務 3 の原作 ROM をエミュレーターで測る。比較先は dmgdist_proto.js。
-python3 romtools/scratch/verify/l2dmgdist.py 11,13,35,47 [-40,-70,-100,-130,-160] [--trace] [--no-missiles]
+python3 romtools/scratch/verify/l2dmgdist.py 11,13,35,47 [-40,-70,-100,-130,-160] [--trace] [--no-missiles] [--omit=物体番号,フレーム]
 """
 import collections
 import sys
@@ -27,13 +27,16 @@ def write16(a, v):
 def trace(f, target, loss):
     box = read32(target + 76)
     rect = [W.s16(e.peek16(box + 2 * i)) / 16 for i in range(4)] if box else []
-    shots = [(n, life, x - 1024, y - 1024) for n, (proc, life, x, y) in W.objs().items()
+    objects = W.objs()
+    missiles = [(n, x - 1024, y - 1024) for n, (proc, _, x, y) in objects.items()
+                if proc in (0x06036454, 0x06036528)]
+    shots = [(n, life, x - 1024, y - 1024) for n, (proc, life, x, y) in objects.items()
              if proc == 0x06021AF0]
     print('発射入力から', f, '敵の箱（中心・半幅の順で横、縦）', rect,
-          '損傷', loss, '弾（番号・残り・横・下）', shots)
+          '損傷', loss, '弾（番号・残り・横・下）', shots, '誘導弾（番号・横・下）', missiles)
 
 
-def measure(gun, distance, verbose, no_missiles):
+def measure(gun, distance, verbose, no_missiles, omit):
     W.load('l2_duel_m3_r1.st')
     e.run(2)
     W.setslot(2, gun)
@@ -55,8 +58,8 @@ def measure(gun, distance, verbose, no_missiles):
         write16(target + 28, 5601)
         keys = ['RIGHT' if distance > 0 else 'LEFT'] if f < 3 else []
         # 比較実験でだけ、射線に入る敵の誘導弾を退避。元の保存状態は変えない。
-        if no_missiles:
-            for slot in range(113, 128):
+        if no_missiles or (omit and f + 1 - AIM == omit[1]):
+            for slot in range(113, 128) if no_missiles else [omit[0]]:
                 a = W.OT + 120 * slot
                 if read32(a + 4) in (0x06036454, 0x06036528):
                     write16(a + 32, (1024 + 420) * 16)
@@ -80,8 +83,11 @@ def measure(gun, distance, verbose, no_missiles):
 
 
 if __name__ == '__main__':
-    args = [v for v in sys.argv[1:] if v not in ('--trace', '--no-missiles')]
+    args = [v for v in sys.argv[1:] if not v.startswith('--')]
+    omit = next((tuple(map(int, v[7:].split(','))) for v in sys.argv if v.startswith('--omit=')), None)
+    if omit and (len(omit) != 2 or not 113 <= omit[0] <= 127 or not 1 <= omit[1] <= FIRE):
+        raise SystemExit('--omit=物体番号,フレーム（物体 113〜127、発射入力から 1〜50）')
     distances = list(map(int, args[1].split(','))) if len(args) > 1 else DISTANCES
     for gun in map(int, args[0].split(',')):
         for distance in distances:
-            measure(gun, distance, '--trace' in sys.argv, '--no-missiles' in sys.argv)
+            measure(gun, distance, '--trace' in sys.argv, '--no-missiles' in sys.argv, omit)

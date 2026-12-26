@@ -224,6 +224,7 @@ echo "== 押し出す物に当たる（近づく分だけ、重なった面に�
 need vscenes; echo "== レイノス2 の特別な武器・噴射の熱（検証 298・301・302）"; node l2_special.js
 need vscenes; echo "== 無重力の方向入力・加速・過熱と冷却"; node l2_zgboost.js
 need leynosdata vscenes; echo "== 敵の弾の居られる範囲と、同時に居られる数（3 作品。試作 347）"; node shot_slots.js
+need vscenes; echo "== 弾が誘導弾と機体に当たる順序"; node shot_order.js
 echo "== 動きの物差し（機体 10 × 重力 6 × 地形 3 の照合の値。変わったら node motion_matrix.js の表を変更前後で比べる）"; node motion_matrix.js | tail -1
 if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 描画の照合（全部の面 × 600 フレームの描く命令。変わったら node draw_hash.js --stages を直す前の HTML と比べる）"; node draw_hash.js; fi
 if [ -f ../dist/thirdlaw_dev.html ]; then need vscenes; echo "== 面が描く絵と頼む音は、その作品の物だけ（検証 575。試作 617）"; node own_art.js; fi
