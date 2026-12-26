@@ -20,11 +20,14 @@ for (const height of [28, 1.5]) for (const [name, harm] of Object.entries(damage
   assert.equal(pellets.length, 16);
   for (let i = 0; i < 24; i++) S.step(w, {}, 1 / 240);
   const caught = [0, 0], passed = [0, 0];
-  for (const b of pellets) {
-    const speed = Math.hypot(b.vx, b.vy);
+  // 同じ刻みでは後から登録した粒から判定する。台車は一粒当たるたびに加速する。
+  const tick = b => Math.ceil(b.age * 4 - 1e-8);
+  for (const b of pellets.reverse().sort((a, b) => tick(a) - tick(b))) {
     const blocked = Math.abs(10 * b.vy / b.vx) < height;
     const j = blocked ? caught : passed;
-    j[0] += b.p * b.vx / speed; j[1] += b.p * b.vy / speed;
+    const M = (blocked ? near : far).car.M;
+    j[0] += (M * b.vx - j[0]) * b.kg / (M + b.kg);
+    j[1] += (M * b.vy - j[1]) * b.kg / (M + b.kg);
     assert.ok(!w.shots.includes(b) && b.hit);
     close((b.x - x) / px, face * (blocked ? 10 : 56));
   }

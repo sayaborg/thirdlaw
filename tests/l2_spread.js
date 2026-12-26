@@ -25,11 +25,12 @@ for (const [name, q] of Object.entries(S.L2WPN)) {
       for (const b of w.shots) {
         const ux = b.vx + 7, uy = b.vy - 3, speed = Math.hypot(ux, uy);
         close(speed, q.v * vpf);
-        close(b.E, b.p * speed / 2);
+        const p = b.kg != null ? b.kg * speed : b.p;
+        close(b.E, p * speed / 2);
         energy += b.E;
         const slope = -face * (uy * ca - ux * sa) / (ux * ca + uy * sa);
         slopes.add(Math.round(slope * 1e8));
-        jx += b.p * ux / speed; jy += b.p * uy / speed;
+        jx += p * ux / speed; jy += p * uy / speed;
       }
       // 散弾銃は一射で定格、連装砲は一発ごとに定格を消費する。
       close(energy, S.MG.j * S.MG.v / 2 * q.kr * (q.grp ? 1 : q.n));

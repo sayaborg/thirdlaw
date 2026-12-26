@@ -43,6 +43,8 @@ python3 romtools/scratch/verify/l2gunspread.py > /tmp/thirdlaw-spread.txt
 node tests/l2_spread.js /tmp/thirdlaw-spread.txt
 for k in 10 28 29 30 31 32 33 34; do python3 romtools/scratch/verify/l2gguns.py "$k" 30 16; done
 node tests/l2_pellets.js
+node tests/l2_impact.js
+node romtools/scratch/verify/l2mass_proto.js
 python3 romtools/scratch/verify/l2launchkick.py l2_go_m7 --weapon 60 --right --trace
 python3 romtools/scratch/verify/l2launchkick.py l2_go_m7 --weapon 11 --right --fixed --trace
 node tests/l2_muzzle_speed.js

@@ -46,8 +46,12 @@ const A = m => ({ aimX: m.x + 100 * m.facing, aimY: m.y + 60 });
     frame(w, { fire: true, aimX: w.m.x + 20, aimY: w.m.y });
     const s = w.shots.find(q => q.own);
     const rows = shields.map(name => [0, ...s.wdB].map(age => {
-      const r = hit(name, 1, 0, 28, s.pt, { ...s, own: 0, age, vx: -Math.hypot(s.vx, s.vy), vy: 0 });
-      return r.stopped && close(r.j, -s.p) && close(r.torque, (r.point[1] - r.m.y) * s.p) ? r.loss : null;
+      const vx = -Math.hypot(s.vx, s.vy);
+      const r = hit(name, 1, 0, 28, s.pt, { ...s, own: 0, age, vx, vy: 0 });
+      const dx = r.point[0] - r.m.x, dy = r.point[1] - r.m.y;
+      const ux = r.m.vx - r.m.om * dy, uy = r.m.vy + r.m.om * dx;
+      return r.stopped && close(r.j, s.kg * (vx - ux)) && close(r.vertical, -s.kg * uy) &&
+        close(r.torque, dx * r.vertical - dy * r.j) ? r.loss : null;
     }));
     const values = rows.map(r => r.join('/')).join(' ');
     say(rows.flat().every(Number.isFinite) && (gun !== 'MG-100' || values === '81/32/7 7/0/0 80/31/7'),
