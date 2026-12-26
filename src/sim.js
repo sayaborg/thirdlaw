@@ -506,6 +506,11 @@ function thinAt(x, y, k) { for (const r of rectsAt(x)) if (r[4] && (!k || r[4] =
 function blockedAhead(m, x0, d, len, ys) { const P = m.P; let g = ys;
   for (let l = 0; l <= len; l += P.stepReach / 4) { const x = x0 + d * l; if (solidAt(x, g + P.stepMax)) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) return false; }
   return false; }
+// x0 から len 先までの間で、床 ys から一段で上れる最初の段（無ければ null）。段は、縁のすぐ手前の床より高い平らな面（坂を上りきった先の平地は段ではない）。
+//  速いほど先まで見るので、途中の段を飛ばさないよう歩幅より細かくたどる
+function nextStep(P, x0, len, ys, ign) { const n = Math.ceil(Math.abs(len) / (P.stepReach / 4)), top = ys + P.stepMax;
+  for (let i = 1; i <= n; i++) { const r = groundRect(x0 + len * i / n, top, ign); if (r && !r[4] && r[5] === undefined && r[2] > ys + 0.05 && r[2] > groundAt(len > 0 ? r[0] - 1e-6 : r[1] + 1e-6, top, ign) + 0.05) return r; }
+  return null; }
 // 体の無い、決まりで位置を直に進める飛ぶ物を、地形で止める（原作の飛ぶ機体の共通の当たり $82:A2E6。検証 283・386・388 章。設計の見直し 94・95）。half：体の半分の高さ（m）、px：1 px の長さ、vx：横の速さ（符号だけ見る）
 //  壁（中心が入った）：進んで来た側の面の外 1 px へ押し出す（$82:86F0・$8706）。天井（体の上が入った）：天井の下へ戻す（$82:8736）。床（体の下が入った）：床の上 1 px へ戻し、true を返す（$82:8752。呼ぶ側が縦の速さを 0 にする）。
 //  壁と天井では、原作も速さを変えない（押し続ける）。横から低い段に入った時は、体の下が先に入るので段の上へ上がる（実機でも同じ）
@@ -1125,7 +1130,7 @@ function viewOf(w) { const s = w.st, u = GAME_U[w.game]; if (!s || !u || s.camL 
 // 弾の枠。敵の側（own 偽）は slots、自機の側（own 真。レイノスの味方の弾と光も同じ枠）は mine：ヴァルケン 6（$112A〜$1285。$84:8197）、レイノス 10（$ACC0〜$AE77。検証 321.1）。埋まっている間は撃てず、弾も力も減らない（プ）。
 //  レイノス2 の自機の弾は、武器の行の置き場 bank ごと（下の L2BANK）。free：原作で別の枠に居る物（数えない）。画面の無い試験場は、弾が画面の外で消えない（shotGone）ので枠も無い。shotFree：空きの数。shotRoom：空きがあるか（敵の機体は、空きが無い間は引き金を引かない。反動だけが残らないように）
 //  shotLoad：弾の並びがふさぐ枠の数。重力で落ちる弾は、本物の重力では原作の 1/airK 倍の間飛ぶ。同じ間で出しても枠が原作より先に埋まらないように、1 つを airK 枠と数える（出せる数の割合が原作と同じになる。試作 645）
-const shotLoad = L => L.reduce((n, q) => n + (q.grav ? airK() : 1), 0);
+const shotLoad = L => L.reduce((n, q) => n + (q.grav ? airK(q.g0) : 1), 0);
 const inSlot = own => q => !!q.own === own && !q.free, shotSlots = (w, own) => viewOf(w) && GAME_U[w.game][own ? 'mine' : 'slots'] || Infinity, shotFree = (w, own) => Math.max(0, shotSlots(w, own) - shotLoad(w.shots.filter(inSlot(own)))), shotRoom = (w, own) => shotFree(w, own) > 0;
 // 弾の居られる範囲の外か。弾の欄 box：ほかの箱を使う弾（画面の px [左, 右, 上, 下]。右と下の端は含まない）。null は画面では消えない弾。
 //  rim：見えている範囲の外へこの px だけ出ると消える弾（範囲は倍率で変わる）。レイノス2 の自機の弾（L2RIM）
@@ -1134,6 +1139,46 @@ const offBox = (v, px, K, x, y) => Math.abs(x - (v[0] + v[1]) / 2) > K[0] * px |
 // 噴射の無い物体の 1 拍（機体から離れた部品、倒れた機体の残骸）：重さで落ち、床に着いたら床の摩擦で止まる。lo：位置から下の端まで [m]。摩擦は機体の足と同じ値【案】
 //  g0：落ちる重さ（m/s²）
 function looseStep(o, lo, dt, g0 = G) { o.vy -= g0 * dt; o.x += o.vx * dt; o.y += o.vy * dt; const g = groundAt(o.x, o.y - o.vy * dt, o.heavy ? true : null) + lo; if (o.y > g) return false; o.y = g; o.vy = 0; const d = B.mu[1] * G * dt; o.vx = Math.abs(o.vx) < d ? 0 : o.vx - Math.sign(o.vx) * d; return true; }   // 着いている間は true
+// 点 (x, y) からいちばん近い、地形の表面までの距離と、そこから点へ向かう法線：[距離, 横, 上]（中に入っていれば距離は負）。near より遠ければ null。すり抜け足場は見ない
+function nearTerr(x, y, near) {
+  let best = null;
+  for (const r of near < COL ? rectsAt(x) : SOLIDS.concat(MAP)) {
+    if (r[4] || x < r[0] - near || x > r[1] + near || y > r[2] + near || y < Math.min(r[3], r[8] ?? r[3], r[9] ?? r[3]) - near) continue;
+    const c = [[r[0], topOf(r, r[0])], [r[1], topOf(r, r[1])], [r[1], botOf(r, r[1])], [r[0], botOf(r, r[0])]];
+    let q = null, out = false;
+    c.forEach(([ax, ay], i) => {   // 時計回りの 4 辺。外向きの法線は進む向きの左
+      const [bx, by] = c[(i + 1) % 4], L = Math.hypot(bx - ax, by - ay); if (!L) return;
+      const ux = (bx - ax) / L, uy = (by - ay) / L, side = (y - ay) * ux - (x - ax) * uy, t = clamp((x - ax) * ux + (y - ay) * uy, 0, L);
+      const dx = x - ax - ux * t, dy = y - ay - uy * t, d = Math.hypot(dx, dy);
+      if (side > 0) out = true;
+      if (!q || d < q[0]) q = d > 1e-9 && side > 0 ? [d, dx / d, dy / d] : [d, -uy, ux];
+    });
+    if (!q) continue;
+    if (!out) q[0] = -q[0];
+    if (q[0] < near && (!best || q[0] < best[0])) best = q;
+  }
+  return best;
+}
+// 転がる丸い物の 1 拍。o.om は左回りを正とする角速度。b：{ r 半径 m, e 反発係数, mu 摩擦係数, k 慣性モーメント ÷ mr²（省くと一様な円板の ½） }
+//  触れるまで放物線で進め、触れた時に面から力積を受け、残りの時間を続ける。力は重さと面からの力だけなので、力学的エネルギーは増えない。
+//  触れる速さが 1 拍の重さで付く速さより遅ければ跳ねず、残りの時間は面に載って転がる（滑る）。跳ね返った回数を返す
+function ballStep(o, dt, b) {
+  const k = b.k ?? 0.5; let ax = 0, ay = -G, al = 0, hits = 0;
+  const at = t => [o.x + (o.vx + ax * t / 2) * t, o.y + (o.vy + ay * t / 2) * t];
+  const hit = t => { const n = nearTerr(...at(t), b.r); return n && (o.vx + ax * t) * n[1] + (o.vy + ay * t) * n[2] < -1e-6 ? n : null; };
+  for (let left = dt, i = 0; left > 1e-9 && i < 8; i++) {
+    let t = left, n = hit(t);
+    if (n) for (let lo = 0, j = 0; j < 16; j++) { const mid = (lo + t) / 2, q = hit(mid); if (q) { t = mid; n = q; } else lo = mid; }
+    [o.x, o.y] = at(t); o.vx += ax * t; o.vy += ay * t; o.om += al * t; left -= t; ax = al = 0; ay = -G;
+    if (!n) break;
+    const [, nx, ny] = n, tx = ny, ty = -nx, vn = o.vx * nx + o.vy * ny, slip = o.vx * tx + o.vy * ty + o.om * b.r;
+    const push = (jn, js) => { const jt = clamp(-js / (1 + 1 / k), -b.mu * jn, b.mu * jn); return [jn * nx + jt * tx, jn * ny + jt * ty, jt / (k * b.r)]; };   // 面に垂直な力積 jn と、滑り js を止める摩擦（質量で割った値）
+    if (-vn > G * dt) { const [jx, jy, jo] = push(-(1 + b.e) * vn, slip); o.vx += jx; o.vy += jy; o.om += jo; hits++; continue; }
+    o.vx -= vn * nx; o.vy -= vn * ny;
+    if (left > 1e-9 && ny > 0) { const [jx, jy, jo] = push(G * ny * left, slip - G * ty * left); ax = jx / left; ay += jy / left; al = jo / left; }
+  }
+  return hits;
+}
 // 離れて落ちる物 w.loose（{ art：絵の名前, x, y, vx, vy, lo, face, burst：地面に着くか、命 life が尽きると、この形（BLASTS・BLAST の行の名前）で爆発して消える（無ければそこに残る。down：着いてからの f）, heavy：すり抜け足場では止まらない（足場を突き破る重い物） }。自機から離れた部品と、撃たれて落ちる残骸 wreckOf）：当たりは無い。消えるのは、物が居られる範囲（GAME_U の away）を出た時（欄 keep の物は消えない：面の進み方が待っている体と、自分で行き先を持つ物。検証 464.3）
 //  描くだけの小さい物もここに置く（出すのは fleck 1 つ）。欄：life 残りの秒（尽きると消える）、run 毎 f 次のコマ、hop 初めて床に着いた時に跳ね返る割合（2 度目で消える）、light 軽くて、まわりの空気 w.air といっしょに動く物、skid 床に着いてから流れる速さ m/s（fly の物だけ）、fly［横, 上］m/s²：火や煙の絵で、重さの無い演出。決まった加速で進む
 // 水面（世界の欄 w.sea ＝ { y 水面の高さ, at [[左, 右]…] } m。水のある面だけ）：inSea は点が水の中か、splash は水面に上がる水しぶき 1 つ（big：大きい方（爆発する弾と、機体。レイノス $7720・$779A））
@@ -2262,14 +2307,14 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     hr = Math.min(hr + Math.min(P.hRiseV[0], P.hRiseK * (hT - hr) + P.hRiseV[1]) * dt, hT);
     if (vyF < 0) hr = Math.min(hr, hipH + P.hDrop); m.hRef = hr;
     let Fy = clamp(P.M * (gM + sA * a + kz * (hr - hipH) - cz * vyF), 0, fMax);   // sA·a：横へ a で加速しながら坂の面に沿うのに要る、縦の加速（設計の見直し 128）
-    // 着地で腰が沈んだまま次の段に進むと、足より先に胴の下端が角に当たる。
-    // 一歩先までに上れる段があれば、角までの時間と胴の回転から必要な脚の力を求める。
-    if (m.vx && !rolling && !m.jump && !inp.crouch && !free(P)) {
-      const [x, y] = fr.loc([m.vx * m.facing > 0 ? P.box[2] : P.box[0], P.box[1]]);
-      const r = groundRect(x + m.vx * P.tSwing, yS + P.stepMax, m.ign);
-      if (r && !r[4] && r[5] === undefined && r[2] > yS + 0.05) {
+    // 着地で腰が沈んだまま次の段に進むと、足より先に胴の下端が角に当たるか、足を段に上げられない。
+    // 一歩先までに上れる段があれば、胴の下端と腰が段に来るまでの時間と胴の回転から、必要な脚の力を求める。
+    if (m.vx && gM > 0 && !m.jump && !inp.crouch) {
+      const nose = fr.loc([m.vx * m.facing > 0 ? P.box[2] : P.box[0], P.box[1]]);
+      const r = nextStep(P, hip[0], nose[0] - hip[0] + m.vx * P.tSwing, yS, m.ign);
+      if (r) for (const [[x, y], gap] of [[nose, P.upGap], [hip, P.footUp]]) {
         const t = (r[m.vx > 0 ? 0 : 1] - x) / m.vx;
-        const vy = m.vy + m.om * (x - m.x), rise = r[2] + P.upGap - y - vy * t;
+        const vy = m.vy + m.om * (x - m.x), rise = r[2] + gap - y - vy * t;
         if (t > 0 && rise > 0) Fy = Math.max(Fy, Math.min(fMax, P.M * (gM + 2 * rise / (t * t))));
       }
     }
@@ -2993,7 +3038,7 @@ function hopShot(w, s, dt, k) { const m = w.m;
     s.launchWait -= wait; dt -= wait;
     if (dt < 1e-12) return false;
   }
-  if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾（レイノスの山なりの弾）。本物の放物線
+  if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾。本物の放物線。g0：原作で、場面とは別の自分の重さ（px／f²）で落ちる物だけが持つ
   if (s.axAt && (s.age || 0) >= s.axAt[0]) { s.ax = s.axAt[1]; s.axAt = null; }   // axAt [f, 加速]：出てから f 目に横の加速を替える
   if (s.ax) s.vx += s.ax * dt;
   // レイノス2 の誘導弾は点火まで自由落下。点火後の推力は重力を補うが、得た落下速度は残る。
@@ -3091,7 +3136,7 @@ function stepShots(w, fr, dt) {
 }
 if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
   onBody, inSea, splash, isThru, clashMe, footAt, e7d3, packPush, packHelp,
-  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, turn8, aim8, sees8, sway8, tlist,
+  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, ballStep, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText, aimedAt,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,

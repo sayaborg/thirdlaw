@@ -197,9 +197,9 @@ const S3 = (function () {
       if (!e.p.hung) ground(e, 8); if (e.ph === 0 && sx - s.camL < 208) e.ph = 1;
       if (e.ph === 1) { if (e.talk) { say(s, '（通信）全員退避だ。この基地を落とす', 4, e.talk); e.talk = null; } manStep(e); e.x += e.v * PX; e.y -= e.dn * PX; if (sx - s.camL > 280) e.hp = -1; }   // 数え c は画面の x が 208 未満になってから進める（$82:C0D0）
     },
-    blow48(w, e, s, m, E, sx, sy, dxp, dyp) { // 上の BLOW：大型機の横が自分の横以上になると、上へ 1 px／f で飛び出し、重さで落ちて、画面の下で消える
+    blow48(w, e, s, m, E, sx, sy, dxp, dyp) { // 上の BLOW：大型機の横が自分の横以上になると、上へ 1 px／f で飛び出し、重さで落ちて、画面の下で消える（宙の時間は airK 倍で進める）
       const c = E.find(q => q.type === 'carrier'); if (e.ph === 0 && c && c.x >= e.x) { e.ph = 1; e.v = BLOW.up; e.fr = 1; }
-      if (e.ph === 1) { e.y += e.v * PX; e.v -= A.origG(); if (sy - s.camT > 224) e.hp = -1; }
+      if (e.ph === 1) { const k = A.airK(); e.y += e.v * k * PX; e.v -= A.origG() * k; if (sy - s.camT > 224) e.hp = -1; }
     },
     laun(w, e, s, m, E, sx, sy, dxp, dyp) { /* 丸い部屋の発射機は room() が動かす */ },
     carrier(w, e, s, m, E, sx, sy, dxp, dyp) { // 大型機（上の HANGAR）
