@@ -498,7 +498,16 @@ function flyLand(e, half, px, vx) { const r = solidAt(e.x, e.y); if (r) e.x = vx
   const g = groundAt(e.x, e.y); if (!(g > -1e8 && e.y - half < g)) return false; e.y = g + half + px; return true; }
 // 頭の上のすき間（m）：胴の上の当たりの点（頭と両肩。当たりの点の並びと同じ）から、まっすぐ上の天井まで。いちばん狭い所。壁に触れて地形に入っている点は見ない。すり抜け足場は天井でない
 function roofAt(x, y) { let h = Infinity; for (const r of rectsAt(x)) if (!r[4] && x > r[0] && x < r[1] && topOf(r, x) > y) h = Math.min(h, botOf(r, x)); return h; }   // 点の上の、いちばん低い下の面（点を含む地形があれば、点より下の値になる）
-function headRoom(m, fr) { const b = m.P.box; return Math.min(...[[0, m.P.head], [b[0], b[3]], [b[2], b[3]]].map(q => { const [x, y] = fr.loc(q), h = roofAt(x, y) - y; return h < 0 ? Infinity : h; })); }
+function headRoom(m, fr) {
+  const b = m.P.box, head = fr.loc([0, m.P.head]);
+  const room = ([x, y]) => {
+    // 先に肩が低い天井の下に入るとき、続いて通る頭の高さも見込む。
+    const top = (x - m.x) * m.vx > 0 ? Math.max(y, head[1]) : y;
+    const gap = roofAt(x, y) - top;
+    return gap < 0 ? Infinity : gap;
+  };
+  return Math.min(room(head), room(fr.loc([b[0], b[3]])), room(fr.loc([b[2], b[3]])));
+}
 // 敵の操縦者の「跳ぶ」は脚だけ（stepSuit）。足が離れたあとも噴くのは、しぼり throttle を付けた時だけ（検証 430）。
 // 脚で跳び、そのまま噴き続ける敵。落下を止める距離に姿勢を戻す間の降下を足し、床が近いほど横入力を弱める。
 function flyPad(m, o, targetX) {
@@ -1989,12 +1998,16 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     //  高さを選ぶ跳び（入力の欄 rise：立った高さから重心が上がる m。無ければいつもの高さ）：蹴る力は同じで、その高さの勢いに達したら蹴り終える（レイノス2 の歩く敵は初速が 4 通り。検証 431.1。試作 471）
     //  天井が低い所では、跳ぶ勢いを、頭が天井の roofGap 手前に届く分までにする（headRoom。設計の見直し 97・164：横へ進みながらかすると、頭が天井に引かれて体が回る）
     if (m.jump && m.jPrep) { const low = d => Math.max(P.hMin + P.jMargin, hT - d), tap = low(P.jPrep), deep = low(P.jDeep); hT = inp.jump ? deep : tap; if (inp.jump) m.jD = clamp((tap - hipH) / Math.max(tap - deep, 1e-6), 0, 1) * (P.jDeep - P.jPrep); m.jLow = hipH <= hT;
-      if ((m.jLow && m.feet.every(f => f.st !== 'SW')) || m.jumpT > sinkT + P.jWait) { m.jE = (m.jR[0] + (m.jR[1] - m.jR[0]) * m.jD / Math.max(P.jDeep - P.jPrep, 1e-6)) * legE(P, P.jPrep + m.jD); if (gM > 0) m.jE = Math.min(m.jE, 2 * gM * Math.max(0, hipH + headRoom(m, fr) - P.roofGap - P.hStand)); if (m.rise != null) m.jE = Math.min(m.jE, 2 * gM * m.rise);   /* 操縦が高さを選んだ跳び */ m.jPrep = false; m.jumpT = 0; m.ev.push('kick'); } }
+      if ((m.jLow && m.feet.every(f => f.st !== 'SW')) || m.jumpT > sinkT + P.jWait) { m.jE = (m.jR[0] + (m.jR[1] - m.jR[0]) * m.jD / Math.max(P.jDeep - P.jPrep, 1e-6)) * legE(P, P.jPrep + m.jD); if (m.rise != null) m.jE = Math.min(m.jE, 2 * gM * m.rise);   /* 操縦が高さを選んだ跳び */ m.jPrep = false; m.jumpT = 0; m.ev.push('kick'); } }
     let hr = m.hRef === undefined ? hT : m.hRef;
     hr = Math.min(hr + Math.min(P.hRiseV[0], P.hRiseK * (hT - hr) + P.hRiseV[1]) * dt, hT);
     if (vyF < 0) hr = Math.min(hr, hipH + P.hDrop); m.hRef = hr;
     let Fy = clamp(P.M * (gM + sA * a + kz * (hr - hipH) - cz * vyF), 0, fMax);   // sA·a：横へ a で加速しながら坂の面に沿うのに要る、縦の加速（設計の見直し 128）
-    if (m.jump && !m.jPrep) Fy = Math.min(fMax, P.M * G0 * P.fJump);
+    if (m.jump && !m.jPrep) {
+      // 蹴り始めた後にも頭上の地形は変わる。足が離れるまでは蹴り終える高さを下げられる。
+      if (gM > 0) m.jE = Math.min(m.jE, 2 * gM * Math.max(0, hipH + headRoom(m, fr) - P.roofGap - P.hStand));
+      Fy = Math.min(fMax, P.M * G0 * P.fJump);
+    }
     if (m.jump && m.jPrep && !m.jLow) Fy = 0; // 溜め：脚の力を抜いて腰を落とす
     if (hipH < P.hMin && m.vy < 0) { // 底づき（構造の当たり）：落ちてくる勢いを止めるだけで、はね返さない。押し上げるのは脚の力（設計の見直し 100）
       const hs = P.M * (gM + P.kBot * (P.hMin - hipH) - P.cBot * m.vy);

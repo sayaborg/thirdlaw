@@ -11,6 +11,36 @@ for (const set of ['valken', 'leynos', 'l2', 'suit', 'lysuit', 'lyallyd']) { let
   for (const gap of [0.5, 1, 1.5, 2, 3, 4]) for (const hold of [0.05, 0.25]) for (const [k, inp, wall] of [['立つ', {}], ['歩く', { mx: 1 }], ['壁へ', { mx: 1 }, 1], ['ローラー', { mx: 1, dash: true }]]) { const r = go(set, gap, hold, inp, wall); n++; hit = Math.max(hit, r.hit); if (r.fell) { fell++; at.push(k + gap); } }
   const a = go(set, 1e9, 0.05, {}).top, b = go(set, 30, 0.05, {}).top;
   ok(at.every(q => q.startsWith('ローラー')) && fell <= 2 && hit < 7 && Math.abs(a - b) < 1e-9, `${set}：倒れた ${fell}/${n} 回 ${at.join(' ')}、天井に当たる速さの最大 ${hit.toFixed(1)} m/s、天井が高い時の跳ぶ高さは同じ（${a.toFixed(2)}・${b.toFixed(2)} m）`); }
+// 蹴り始めた時に肩の 10 cm 先から天井が続く。足が離れるまでに肩が入り、後から頭が通る。
+for (const set of ['valken', 'v110', 'suit', 'leynos']) {
+  let cases = 0, entered = 0, fell = 0, hit = 0;
+  for (const gap of [1, 2]) for (const mx of [-1, 1]) for (const dash of [false, true]) {
+    S.setWorld(S.G0);
+    const ground = [-1e4, 1e4, 0, -50];
+    S.setSolids([ground]);
+    const w = S.newWorld(S.PSETS[set]), m = w.m, P = m.P, roof = P.hStand - P.hip[1] + P.head + gap;
+    let edge, inside = false, fallen = false;
+    for (let i = -720; i < 780; i++) {
+      S.step(w, { mx, dash, aimX: m.x + mx * 50, aimY: m.y, jump: i >= 0 && i < 12, jumpPressed: i === 0 }, 1 / 240);
+      const pose = S.frame(m);
+      if (m.jump && !m.jPrep) {
+        const front = mx * pose.loc([P.box[2], P.box[3]])[0];
+        if (edge == null) {
+          edge = front + 0.1;
+          S.setSolids([ground, mx > 0 ? [edge, 1e4, 1e3, roof] : [-1e4, -edge, 1e3, roof]]);
+        }
+        if (front > edge) inside = true;
+      }
+      const [x, y] = pose.loc([0, P.head]);
+      if (mx * x > edge && y > roof - 0.05) hit = Math.max(hit, m.vy);
+      if (m.fallen || m.getup) fallen = true;
+    }
+    cases++;
+    if (inside) entered++;
+    if (fallen) fell++;
+  }
+  ok(entered === cases && !fell && hit < 3, `${set}：踏み切り中に天井の下へ入った ${entered}/${cases} 回、転倒 ${fell} 回、頭が当たる速さの最大 ${hit.toFixed(1)} m/s`);
+}
 // 敵の操縦者が跳ぶのボタンを押し続けても（宙では噴射になる）、勢いだけで天井に届く間は噴かない（sim.js の roofNear。設計の見直し 99。前は噴き足した勢いで頭を打った）。30 秒ずつ
 //  〔試作 472〕敵の噴射は尽きないので、30 秒噴き続ける。s3walk は遊びでは噴かない（試作 469 から脚だけ）ので、脚だけで跳び続ける
 for (const [set, fly] of [['suit', 1], ['s3walk', 0], ['lysuit', 1]]) { let hit = 0, fell = 0, n = 0; const E = S.PSETS[set];
