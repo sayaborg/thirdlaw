@@ -906,9 +906,12 @@ function enDmg(w, s, en) { return Math.round(impactE(w, s, armOf(w, en)) / w.enJ
 function shotDmg(s, row) { if (s.pw) return armDmg(s.pw[shotStage(s)], s.pt || 0, row || L2ARM_STD);   // レイノス2：弾が出てからのフレーム数で、近・中・遠の威力を選ぶ（解析 43。プ：$06021DBA、武器の行の 44・45 バイト目。試作 173〜189 は撃った所からの距離で、境目は【仮】だった）
   return s.wd != null ? s.wd : s.big ? CANNON.dmg : MG.dmg; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
 // ── 自分で飛ぶ弾（ミサイル・誘導弾）の飛び方。3 作で 1 つ ──
-//  pm はビット：1 速くなる（向きのまま毎 f acc px／f² ずつ、vmax まで。出てから accAt f 目から）、2 追う（毎 f turn rad ずつ的の向きへ。homeAt f 目から。turnP があれば 1 f ごとにその割合の時だけ）。
+//  pm はビット：1 速くなる（向きのまま毎 f acc px／f² ずつ、vmax まで。出てから accAt f 目から）、2 追う（弾の体を毎 f turn rad ずつ回す。homeAt f 目から。turnP があれば 1 f ごとにその割合の時だけ）。
 //   4 噴く（ヴァルケンのミサイル。検証 320.2。プ＋実）：向き h の方へ毎 f acc を速度に足す（慣性のある噴射。向きと進む方は別で、行き過ぎると戻ってくる）。追う（2）が付けば、時計が 2 の倍数の拍に h をそのまま的の方へ。速さの上限は無い
-//  速さは base（撃った時の機体の速さ。無ければ 0）からの相対で数える。h は速さ 0 の間の向き。
+//  曲がる力は、どれも噴射から来る。
+//   1 と 2（レイノス2 の自機の誘導弾）：向き h へ噴いた分だけ速度が変わる。原作は速さの向きだけを回すが、それに要る加速は噴射の 3〜60 倍になる。試作は比例航法（homeDir）で噴射の向きを決める
+//   2 だけ（レイノスの MISSILE・M.POD）：速さを保って曲がる。進む向きに直角な噴射の分で、加速は 速さ × 曲がる速さ ＝ 17 G
+//  base：撃った時の機体の速さ。vmax はこれとの差で数える。h は弾の体の向き
 //  的：敵の弾は自機。自機の弾は近い敵 1 つ（倒した物・味方・傷を受けない物・箱を除く）。seek を持つ弾は、画面の中（w.sight。場面が入れる）の敵を、縦横それぞれ ±jit px の乱数を足した距離で選び、その敵がいなくなるまで替えない（レイノス2 $06020C4C。検証 296.2）
 //   v（ヴァルケンのミサイル L2・L3。検証 320.2。プ $82:97BD）：近い順でなく、発ごとの順ぐり（s.k 発目は、縦横とも reach px の中にいる敵を並び順に数えた k 番目）。その敵がいなくなるまで替えない
 const SEEK = { l2: { jit: 128 }, v: { ring: 1, reach: 255 } };
@@ -922,14 +925,26 @@ function seekOf(w, s) { if (!s.own) return w.m; if (s.seek && s.tgt && s.tgt.hp 
   const J = s.seek ? s.seek.jit * L2_PX : 0, j = () => J ? (rnd(w) * 2 - 1) * J : 0; let best = null, bd = Infinity;
   for (const en of w.enemies) { if (!ok(en)) continue; const d = Math.hypot(en.x - s.x + j(), en.y - s.y + j()); if (d < bd) { bd = d; best = en; } }
   return (s.tgt = best); }
-function flyShot(w, s, dt) { const a = (s.age || 0) + 1e-6, go = a >= (s.accAt || 0), seek = (s.pm & 2) && a >= (s.homeAt || 0);
-  if (s.pm & 4) { const c = clockOf(w), t = seek && c !== s.tc && c % 2 === 0 ? seekOf(w, s) : null; s.tc = c; if (t) s.h = a256(dir32(t.x - s.x, t.y - s.y));
+// 噴射の強さ A を、進みたい向き (ux, uy) と、その左横の加速 need に割り振った加速 [横, 上]。横へ使った残りが前へ進む力になり、合わせた強さはいつも A
+function splitPush(A, ux, uy, need) { const a = clamp(need, -A, A), f = Math.sqrt(A * A - a * a); return [f * ux - a * uy, f * uy + a * ux]; }
+// 的 t へ当てるための噴射の向き。見える向きが回る速さ rate を打ち消す（比例航法）。前の拍に見た的 s.eye があれば、その間の変化から、無ければ止まった的として自分の速さから求める
+function homeDir(s, t, A) {
+  const dx = t.x - s.x, dy = t.y - s.y, L = Math.hypot(dx, dy) || 1e-9, a = Math.atan2(dy, dx), e = s.eye && s.eye.t === t ? s.eye : null;
+  const rate = e ? wrap(a - e.a) * 60 : (dy * s.vx - dx * s.vy) / (L * L), near = e ? (e.L - L) * 60 : (dx * s.vx + dy * s.vy) / L;
+  s.eye = { t, a, L };
+  const [px, py] = splitPush(A, dx / L, dy / L, rate * L / clamp(L / Math.max(near, 1e-9), HOME_T[0], HOME_T[1]));
+  return Math.atan2(py, px);
+}
+const HOME_T = [0.1, 0.5];   // 横のずれを消すのにかける秒数の下限と上限。その間は、着くまでの時間を使う
+function flyShot(w, s, dt) { const a = (s.age || 0) + 1e-6, go = a >= (s.accAt || 0), seek = (s.pm & 2) && a >= (s.homeAt || 0), c = clockOf(w), tick = c !== s.tc; s.tc = c;
+  if (s.pm & 4) { const t = seek && tick && c % 2 === 0 ? seekOf(w, s) : null; if (t) s.h = a256(dir32(t.x - s.x, t.y - s.y));
     const j = go ? s.acc * 3600 * PXM * dt : 0; s.vx += Math.cos(s.h) * j; s.vy += Math.sin(s.h) * j; return; }
-  const b = s.base || [0, 0]; let vx = s.vx - b[0], vy = s.vy - b[1], v = Math.hypot(vx, vy), h = v > 0 ? Math.atan2(vy, vx) : s.h || 0;
-  if ((s.pm & 1) && go) { v += s.acc * 3600 * L2_PX * dt; if (s.vmax) v = Math.min(v, s.vmax); }   // レイノス2 の誘導弾
-  if (seek) { const c = clockOf(w); if (s.turnP && c !== s.tc) { s.tc = c; s.on = rnd(w) < s.turnP; }
-    const t = !s.turnP || s.on ? seekOf(w, s) : null; if (t) { const d = Math.atan2(t.y - s.y, t.x - s.x) - h, tr = s.turn * 60 * dt; h += clamp(Math.atan2(Math.sin(d), Math.cos(d)), -tr, tr); } }   // レイノスの MISSILE・M.POD、レイノス2 の誘導弾
-  s.h = h; s.vx = b[0] + Math.cos(h) * v; s.vy = b[1] + Math.sin(h) * v; }
+  if (s.pm & 1) {   // レイノス2 の誘導弾。的が見えている間（s.eye）は accH、ほかは acc で噴く。弾の体が噴射したい向きへ回りきるまでは、向きの合った分（s.gas）だけ噴く
+    if (seek && tick) { const t = seekOf(w, s), to = t && homeDir(s, t, s.accH * 3600 * L2_PX); if (!t) s.eye = null; else { if (!s.turnP || rnd(w) < s.turnP) s.h += clamp(wrap(to - s.h), -s.turn, s.turn); s.gas = Math.max(0, Math.cos(to - s.h)); } }
+    const j = go ? Math.min((s.eye ? s.accH * s.gas : s.acc) * 3600 * L2_PX * dt, s.vmax ? s.vmax - Math.hypot(s.vx - s.base[0], s.vy - s.base[1]) : Infinity) : 0; s.vx += Math.cos(s.h) * j; s.vy += Math.sin(s.h) * j; return; }
+  const v = Math.hypot(s.vx, s.vy); let h = v > 0 ? Math.atan2(s.vy, s.vx) : s.h || 0;   // レイノスの MISSILE・M.POD
+  if (seek) { const t = seekOf(w, s); if (t) h += clamp(wrap(Math.atan2(t.y - s.y, t.x - s.x) - h), -s.turn * 60 * dt, s.turn * 60 * dt); }
+  s.h = h; s.vx = Math.cos(h) * v; s.vy = Math.sin(h) * v; }
 // ── 傷の続く爆発（自機の弾）。3 作で 1 つ ──
 //  弾が敵か地形に当たった所に残り、世界の時計 clockOf の拍ごとに当たりを見る。r：当たりの点（中心と、上下左右 r px。0 なら中心だけ）。beat・n：時計が beat の倍数の拍を n 回またぐと消える。
 //  every：時計がこの倍数の拍に傷を入れる。one：点を含む物 1 つだけ。g：重さで落ちる行の、原作の重さ（px／f²）。世界の重力で落ち、出る速さは airK 倍（傷の拍と長さは変えない。地形は見ない：レイノス $243A・$749C、ヴァルケン $82:9DA8。検証 574.1）。air：地形の中では消える
@@ -1404,6 +1419,8 @@ function launcher(m, pivot, spin) {
     return [vx - om * (ay - m.y) - rate * (y - ay), vy + om * (ax - m.x) + rate * (x - ax)];
   };
 }
+// 追う間の噴射の加速 px／f²：まっすぐ進む時の acc か、追い始める時の速さで原作の曲がり方をするのに要る加速（速さ × 曲がる速さの平均）の大きい方
+const homeAcc = q => q.homeAt ? Math.max(q.acc, (q.v + q.acc * Math.max(0, q.homeAt - q.accAt)) * (q.turnP ? (1 + q.turn) / 2 * q.turnP : q.turn) * U1024) : 0;
 function mslVolley(w, m, fr, q) { const F = 1 / 60, f = m.facing;
   const kg = Math.min(L2MSL_KG[q.size], q.kg / q.mag);
   const eject = launcher(m);
@@ -1411,7 +1428,7 @@ function mslVolley(w, m, fr, q) { const F = 1 / 60, f = m.facing;
     const ux = Math.cos(h) * v, uy = Math.sin(h) * v;
     const base = eject(at[0], at[1], kg, ux, uy);
     w.shots.push({ x: at[0], y: at[1], h, base, vx: base[0] + ux, vy: base[1] + uy, life: q.life * F, big: 0, own: 1, box0: MSL_BOX, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, bl: q.bl, kg, eJ: kitJ(m),
-      pm: q.homeAt ? 3 : 1, acc: q.acc, accAt: q.accAt, vmax: q.vmax && pxf(q.vmax, L2_PX), homeAt: q.homeAt, seek: SEEK.l2, turn: (q.turnP ? 1 + Math.floor(rnd(w) * q.turn) : q.turn) * U1024, turnP: q.turnP, bank: q.bank || 'b' }); } }
+      pm: q.homeAt ? 3 : 1, acc: q.acc, accH: homeAcc(q), accAt: q.accAt, vmax: q.vmax && pxf(q.vmax, L2_PX), homeAt: q.homeAt, seek: SEEK.l2, turn: (q.turnP ? 1 + Math.floor(rnd(w) * q.turn) : q.turn) * U1024, turnP: q.turnP, bank: q.bank || 'b' }); } }
 // ── 光の線（レーザー）。3 作で 1 つ ── 銃口から照準の向きへ原作の 4 px きざみで進み、地形か、within(x, y, 進んだ長さ) が偽になる所で止まる。敵は突き抜ける（ヴァルケンもレイノス2 も。検証 319.1・296.4）。返す値：敵 → 線がその中を通る長さ [m]。光なので反動も押す力も無い。
 //  r は線の太さの半分 [m]：線の点を中心にした、縦横の半分が r の四角で当たりを見る（地形で止まる所は点のまま）。無ければ点。
 //  線は m.beam に残す：p ＝ [始め, 先]、art ＝ 絵の名前、t ＝ 絵のコマ（原作の f）、out ＝ 閉じている間の太さの半分（px。閉じていなければ無し）。絵は src/page.html の beamPut
@@ -3138,7 +3155,7 @@ function stepShots(w, fr, dt) {
 }
 if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
   onBody, inSea, splash, isThru, clashMe, footAt, e7d3, packPush, packHelp,
-  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, ballStep, BOUNCE, shotOut, turn8, aim8, sees8, sway8, tlist,
+  PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, ballStep, BOUNCE, shotOut, splitPush, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText, aimedAt,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,

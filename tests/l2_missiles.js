@@ -13,11 +13,16 @@ for (const [nm, n, deg] of [['MSL.45-A', 1, '22.5'], ['MSL.47-A', 2, '90・84.4'
 // 2. 速さ：出てから f 目の速さの語（原作は px/f × 256 ÷ 倍率）。MSL.45-A は 0.0625 から 7 f 目より 1 f に 1/32、RL-V4 は 17 f 目より 1 で 31 まで
 for (const [nm, want] of [['MSL.45-A', [0.5, 1.13, 1.75]], ['RL-V4', [4, 24, 31]]]) { const { w } = mk(nm); frame(w, { fire: true }); const b = mine(w)[0], v = []; for (let f = 1; f <= 60; f++) { frame(w, {}); if (f % 20 === 0) v.push(r2(Math.hypot(b.vx - b.base[0], b.vy - b.base[1]) / VPF)); }
   say(v.every((x, i) => Math.abs(x - want[i]) < 0.04 + (nm === 'RL-V4' ? 1 : 0)), nm + '：20・40・60 f の速さ ' + v.join('・') + ' px／f（原作 ' + want.join('・') + '）'); }
-// 3. 追う：MSL.45-A は 31 f 目から 1 f に 8/1024 周ずつ敵へ回る。敵がいなければまっすぐ。画面から遠い敵（横 480 px の外）は追わない
-{ const got = {}; for (const [k, dx] of [['いる', -100], ['いない', null], ['遠い', -900]]) { const { w, m } = mk('MSL.45-A'); frame(w, { fire: true }); const b = mine(w)[0]; if (dx != null) put(w, m.x + dx * PX * m.facing, m.y);
-    const a = []; for (let f = 1; f <= 60; f++) { const h0 = Math.atan2(b.vy - b.base[1], b.vx - b.base[0]); frame(w, {}); const d = Math.atan2(b.vy - b.base[1], b.vx - b.base[0]) - h0; a.push(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 512 / Math.PI); }
+// 3. 追う：MSL.45-A は 31 f 目から弾の体を 1 f に 8/1024 周まで回し、速度は噴射の分だけ変わる。敵がいなければまっすぐ。画面から遠い敵（横 480 px の外）は追わない
+{ const got = {}; let over = 0; for (const [k, dx] of [['いる', -100], ['いない', null], ['遠い', -900]]) { const { w, m } = mk('MSL.45-A'); frame(w, { fire: true }); const b = mine(w)[0]; if (dx != null) put(w, m.x + dx * PX * m.facing, m.y);
+    const a = []; for (let f = 1; f <= 60; f++) { const h0 = b.h, v0 = [b.vx, b.vy]; frame(w, {}); const d = b.h - h0; a.push(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 512 / Math.PI); if (f > 8) over = Math.max(over, Math.hypot(b.vx - v0[0], b.vy - v0[1]) * 60 / (b.accH * 3600 * PX)); }
     const on = a.findIndex(x => x > 0.5) + 1; got[k] = on ? on + ' f 目から ' + r2(Math.max(...a)) + '/1024 周' : 'まっすぐ'; }
-  say(/^3[0-3] f 目から 8\//.test(got['いる']) && got['いない'] === 'まっすぐ' && got['遠い'] === 'まっすぐ', 'MSL.45-A の追い方：敵がいる ' + got['いる'] + '、いない ' + got['いない'] + '、遠い ' + got['遠い'] + '（原作 31 f 目から 8）'); }
+  say(/^3[0-3] f 目から 8\//.test(got['いる']) && got['いない'] === 'まっすぐ' && got['遠い'] === 'まっすぐ' && over < 1.001, 'MSL.45-A の追い方：敵がいる ' + got['いる'] + '、いない ' + got['いない'] + '、遠い ' + got['遠い'] + '（原作 31 f 目から 8）。速度の変わり方は噴射の ' + r2(over) + ' 倍まで'); }
+// 3b. 重力のある任務と無重力の任務で、止まった的と動く的 24 通りのうち 22 通り以上に、噴射だけで曲がって当たる
+for (const stage of ['l2:1', 'l2:5']) for (const nm of ['MSL.45-A', 'MSL.55-XP', 'MSL.100-S']) { let n = 0, all = 0;
+  for (const X of [-160, -80, 80, 160]) for (const Y of [30, 80]) for (const v of [-1, 0, 1]) { const { w, m } = mk(nm, stage), e = put(w, m.x + X * PX * m.facing, foot(m) + (30 + Y) * PX, 1e7, 12); all++; const seen = new Set();
+    for (let f = 0; f < 270; f++) { e.x += v * PX; w.enemies = [e]; frame(w, { fire: f === 0 }); mine(w).forEach(q => seen.add(q)); if ([...seen].some(q => q.hit)) { n++; break; } if (f > 5 && !mine(w).length) break; } }
+  say(n >= 22, stage + ' ' + nm + '：' + n + '/' + all + ' 回で 1 発以上当たる'); }
 // 4. MSL.100-S：同時に 48 発まで。4 f おきに押すと 6 回で止まる（原作：f 1・5・9・13・17・21 の 6 回）
 { const { w } = mk('MSL.100-S'), fr = []; let n0 = 0; for (let f = 0; f < 60; f++) { const a = new Set(w.shots); frame(w, { fire: f % 4 < 2 }); if (w.shots.some(b => b.own && !a.has(b))) fr.push(f); n0 = Math.max(n0, mine(w).length); }
   say(fr.join() === '0,4,8,12,16,20' && n0 === 48, 'MSL.100-S の斉射：撃った f ' + fr.join('・') + '、同時に ' + n0 + ' 発'); }
