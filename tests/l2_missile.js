@@ -92,3 +92,36 @@ console.log('ok 自機の誘導弾 8 種。発射直後の直撃で質量と速�
   }
 }
 console.log('ok 空中での直撃 35 と、爆発の重なる 4 フレームで合計 39');
+
+// 発射器が弾に与えた力積を、胴が同じ作用点で逆向きに受ける。足先の独立した質量は除く。
+let launches = 0;
+for (const [name, q] of Object.entries(S.L2WPN)) {
+  if (q.k !== 'ms') continue;
+  for (const face of [-1, 1]) for (const [vx, vy, om, th] of [[0, 0, 0, 0], [10, -7, 0, -.4], [-14, 6, 2, .6]]) {
+    const w = play('l2:7', { enter: false }), m = w.m;
+    Object.assign(m, { vx, vy, om, th, facing: face, wv: S.l2Arms(['MG-120', name]) });
+    const shoot = press => S.KITS.l2.shoot({ w, m, dt: 1 / 240, fr: S.frame(m), HALF_F: 1 / 120 }, name, true, press);
+    const body = m.P.M - m.P.mFoot * m.feet.filter(f => f.mass).length;
+    shoot(true);
+    assert.equal(w.shots.length, q.n);
+    let jx = 0, jy = 0, spin = 0;
+    for (const b of w.shots) {
+      const x = b.x - m.x, y = b.y - m.y;
+      close(b.base[0], vx - om * y);
+      close(b.base[1], vy + om * x);
+      const dx = b.kg * (b.vx - b.base[0]), dy = b.kg * (b.vy - b.base[1]);
+      close(Math.hypot(dx, dy), b.kg * q.v * vpf);
+      jx += dx; jy += dy; spin += x * dy - y * dx;
+    }
+    close((m.vx - vx) * body, -jx);
+    close((m.vy - vy) * body, -jy);
+    close((m.om - om) * m.P.I, -spin);
+    const after = [m.vx, m.vy, m.om];
+    shoot(q.cd > 0); // 冷却中に再入力。待ち時間のない MSL.100-S は押し続け、再入力しない。
+    assert.equal(w.shots.length, q.n);
+    assert.deepEqual([m.vx, m.vy, m.om], after);
+    launches++;
+  }
+}
+assert.equal(launches, 48);
+console.log('ok 発射時の力積と角運動量、同時射出、連射制限を ' + launches + ' 条件で確認');
