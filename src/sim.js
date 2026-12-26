@@ -85,7 +85,9 @@ const grown = (tall, base, px) => { const q = base(), [o, k] = sized(q, tall, px
 const lyHull = (foot, box) => () => { const q = leynosOverrides(), own = (q.hStand - q.hip[1]) / LY_PX, tall = own + q.head / LY_PX, v = (foot + box[3]) / tall;
   return Object.assign(grown(tall * foot / own, leynosOverrides, LY_PX), pxLen({ box, head: box[3] }, LY_PX), { M: B.M * v ** 3, gyr: B.gyr * v }); };
 // 盾持ち（種類 1A）：逆関節。寸法は調整画面で決めた関節から：股関節 (8.5,11.5)、膝 (2.5,20.5)、足首 (12.5,28)、足裏 31.5、かかと 4.5、つま先 31。重心→股関節 (-8.5,-18.5) px（原作の絵の配置）。跳ぶ力は VK_JUMP
-function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5, legMax: 23, lAir: 26.23, hip: [-8.5, -18.5], hStand: 20, hMove: 18.67, hCrouch: 16, hRollB: 15.33, hMin: 13.33, hLift: 24, knee: -1,
+// 種類 1A の盾は胴体に固定。e1ashield の左上は重心から前 8・上 5 px。
+// 16×32 px のうち後ろ半分は取り付け部。胴体の外に出た板だけで弾を受ける。
+function walkerOverrides() { return pxLen({ guardBox: [16, -27, 24, 5].map(v => v * PXM), thigh: 10.81, shin: 12.5, ankle: 3.5, legMax: 23, lAir: 26.23, hip: [-8.5, -18.5], hStand: 20, hMove: 18.67, hCrouch: 16, hRollB: 15.33, hMin: 13.33, hLift: 24, knee: -1,
   toe: 18.5, heel: 8, box: [-16, -16, 16, 16] }, PXM); }
 // レイノス自機（AS-5E3）：絵の 1 px ＝ 19 cm（ヴァルケンの絵とは別の縮尺。ユーザーの決定 2026-11-30）。値は m で書く（PXM では動かさない）。
 // 関節は調整画面の値（体の絵の中の座標）：股関節 (17,18.5)、膝 (19,23.5)、足首 (16,29)、足裏 32、かかと 10、つま先 25、重心 (15,10)、重心→股関節 (−1,−9)。「一応これで」＝歩かせてから見直す前提
@@ -673,7 +675,7 @@ const hpN = w => w.m.hp / w.dmgJ;   // 耐久力を面の作品の単位で（�
 //  物理の体を持つ機体は、箱でなく体の形で当たる（hitEn）
 // ── 物の種類の表 KINDS（段階 3。structure-proposal 2.2）。物理が自分で動かす種類の行。表に無い種類は '_'（固定砲台）──
 //  form：PLAN 6.2 の 3 形（mech＝脚のある機体・body＝剛体・terrain＝地形に付く物）。pilot：機体の操縦者（既定。物が en.pilot を持てばそちら）
-//  step：mech 以外を 1 歩動かす関数。box：当たりの箱 [左, 下, 右, 上]（m。前の EN_BOX）。円盤・箱・砲台は原作の表の箱（pxBox。検証 190：砲台 $83:9301 は 48×48、箱 $83:CDD0 は 20×20、円盤 $83:8014 は 32×32、どれも位置が中心）。suit・walker の box は物理の体を持つ機体では使わない（hitEn は胴体の形）。shield：盾の箱 [前の近い端, 遠い端, 足元から下, 上]（m）
+//  step：mech 以外を 1 歩動かす関数。box：当たりの箱 [左, 下, 右, 上]（m。前の EN_BOX）。円盤・箱・砲台は原作の表の箱（pxBox。検証 190：砲台 $83:9301 は 48×48、箱 $83:CDD0 は 20×20、円盤 $83:8014 は 32×32、どれも位置が中心）。suit・walker の box は物理の体を持つ機体では使わない（hitEn は胴体の形）
 //  item：アイテムの箱（壊すとアイテムを出す。誘導弾はねらわない）。barY：開発用の耐久力の表示を上げる量（絵の px）
 //  ext な物（面の係が自分で動かす物）は、操縦者が無ければ物理は動かさない
 // 原作の当たりの箱（横の始め, 幅, 縦の始め, 高さ。物の位置からの px、縦は下が＋。ヴァルケン $82:84F4 の表の 1 行。検証 190）を、試作の箱 [左, 下, 右, 上]（m、上が＋）へ。
@@ -683,7 +685,7 @@ function pxBox(b, px, dy = 0) { return [b[0] * px, -(b[2] + b[3] - dy) * px, (b[
 function pxBoxes(q, px, dy) { return !q.length ? [] : (Array.isArray(q[0]) ? q : [q.length === 2 ? [-q[0], 2 * q[0], -q[1], 2 * q[1]] : q]).map(b => pxBox(b, px, dy)); }
 const KINDS = {
   suit: { form: 'mech', hp: 160, pilot: suitPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], barY: 56 },
-  walker: { form: 'mech', hp: 80, pilot: walkerPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], shield: [13 * PXM, 31 * PXM, 12 * PXM, 44 * PXM], barY: 56 },   // 盾（原作の箱）：前方 13〜31 px、足元から 12〜44 px の高さ。当たった弾は消える
+  walker: { form: 'mech', hp: 80, pilot: walkerPilot, box: [-16 * PXM, -5 * PXM, 16 * PXM, 45 * PXM], barY: 56 },
   saucer: { form: 'body', step: stepSaucer, box: pxBox([-16, 32, -16, 32], PXM), barY: 10, v: pxf(1.5, PXM), up: 48, gap: 140, arc: [0x30, 0xCF], len: 0x20, shot: 5, dmg: 6 },   // 円盤（種類 18）：1.5 px/フレーム、140 フレームごとに撃つ。弾 2.5 px/フレーム・威力 6 は原作
   box: { form: 'terrain', step: stepItemBox, box: pxBox([-10, 20, -10, 20], PXM, 9), gives: en => [boxKind(en.sub == null ? 2 : en.sub)], barY: 12 },   // 置き場は原作の位置から 9 px 下（stage1・2・3、vscene の itemBox）
   _: { form: 'terrain', step: stepTurret, box: pxBox([-24, 48, -24, 48], PXM), barY: 0, shot: 5, dmg: 14, hp: 72 },   // 固定砲台：間隔・向きの範囲は置き場の副番号ごと（GUN0A）。弾 2.5 px/フレーム、耐久力 72 は原作のプログラムから。弾の傷 14 は原作の実測（設計の見直し 13）
@@ -1713,16 +1715,31 @@ function impulse(m, px, py, jx, jy) {
 //  前から（点 x が自機の向きの側）で盾を構えているときだけ、決まり g の倍率：stop 0（止まる）・half 0.5（半分。ヴァルケン場面 16 の 7E の光線）・pass 1（止まらない。体当たり・落とす物・投げる物など）。既定は stop。
 //  ヴァルケンの盾が見る物は 11 か所（検証 132・133.6。プ＋実）で、そこに無い物は pass。レイノス2 は板の盾（L2SHIELD・plateContact。K の決定 2026-12-22）、レイノスに盾は無い
 const GUARD = { stop: 0, half: 0.5, pass: 1 };
-// 盾の座標で弾の四角形を板の縁で切り、実際に重なる部分の内側に作用点を取る。
-function plateContact(m, at) {
+function plateContact(m, at, from) {
   const plate = m.shield && kitOf(m).shield?.plate;
   if (!plate || !(m.wv.sh.hp > 0)) return null;
+  return panelContact(m, at, plate.map(r => [...onBody(m.P, r), ...onBody(m.P, r.slice(2))]), from);
+}
+// 胴体に固定した板と、弾の点または箱が重なる位置。板は重心からの距離（m）。
+function panelContact(m, at, panels, from) {
+  // 点の弾は更新前からの線分で調べる。薄い板を 1 回の更新で通り越す場合もある。
+  if (from && at.length === 1 && at[0].length === 2) {
+    const start = toBody(m, ...from), line = [...start, ...toBody(m, ...at[0])];
+    let first = null, best = Infinity;
+    for (const panel of panels) {
+      const box = lineBox(line, panel, 0);
+      if (!box) continue;
+      const point = [0, 1].map(i => clamp(start[i], box[i], box[i + 2]));
+      const distance = Math.hypot(point[0] - start[0], point[1] - start[1]);
+      if (distance < best) { first = point; best = distance; }
+    }
+    return first && frame(m).loc(first);
+  }
   for (const b of at) {
     const [x, y, right, top] = b;
     const corners = b.length === 2 ? [toBody(m, x, y)] :
       [[x, y], [right, y], [right, top], [x, top]].map(([u, v]) => toBody(m, u, v));
-    for (const rect of plate) {
-      const [x0, y0] = onBody(m.P, rect), [x1, y1] = onBody(m.P, rect.slice(2));
+    for (const [x0, y0, x1, y1] of panels) {
       if (b.length === 2) {
         const [u, v] = corners[0];
         if (u > x0 && u < x1 && v > y0 && v < y1) return b;
@@ -1749,7 +1766,12 @@ function plateContact(m, at) {
   }
   return null;
 }
-function guardMul(w, x, g) { const m = w.m; return m.shield && kitOf(m).shield.front && (x - m.x) * m.facing > 0 ? GUARD[g || 'stop'] : 1; }
+function frontContact(m, x, at, from) {
+  if (!m.shield || !kitOf(m).shield.front) return null;
+  if (m.P.guardBox) return panelContact(m, at, [m.P.guardBox], from);
+  return (x - m.x) * m.facing > 0 ? at[0] : null;
+}
+function guardMul(w, x, g, at) { return frontContact(w.m, x, at) ? GUARD[g] : 1; }
 //  how：力の伝わり方。弾は strike（脚に当たれば股関節と足に分かれる）、触れる物は impulse（体を 1 つの物とみる）
 function pushMe(w, px, py, jx, jy, how = impulse) { if (!w.ghost && !aboard(w)) how(w.m, px, py, jx, jy); }
 // 物とのはね返りなしの当たり：点 (px, py) で、押し出す向き (nx, ny)、質量 mo kg・その向きの速さ v m/s の物に当たる。自機の当たった点が近づく速さだけを、運動量の釣り合いで消す。
@@ -2555,11 +2577,11 @@ const fxOf = (w, s, r, dt) => { if (!s.fx) return null; if (!r) for (let i = 0; 
 //  味方 → 盾 → 自機の誘導弾 → 自機 の順（レイノス2 $060208E0）に見て、最初の 1 つに傷を入れて返す（無ければ null）。その作品に無い相手の段は空になるだけ。レイノスは自機 → 味方の順（$4D7E）だが、重なっている時だけの差なので 1 つにそろえた【案】
 //  弾に当たらない味方（道案内など）は欄 thru。撃ち落とせる自機の誘導弾は欄 box0（撃たれる箱の半分の幅 m）
 const foeE = (w, q, row) => q.E != null || q.eJ ? shotE(q, row) : (q.pw ? shotDmg(q, row) : q.dmg || 0) * w.dmgJ;   // 敵の攻撃のエネルギー [J]：威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）。一式の武器の弾は E のまま
-function struck(w, at, q) { const m = w.m, [x, y] = at[0].length > 2 ? [(at[0][0] + at[0][2]) / 2, (at[0][1] + at[0][3]) / 2] : at[0], ev = m.ev, L = q.vx == null ? 0 : Math.hypot(q.vx, q.vy);
+function struck(w, at, q, from) { const m = w.m, [x, y] = at[0].length > 2 ? [(at[0][0] + at[0][2]) / 2, (at[0][1] + at[0][3]) / 2] : at[0], ev = m.ev, L = q.vx == null ? 0 : Math.hypot(q.vx, q.vy);
   const push = how => { if (L) { const J = shotP(w, q, L) / L; how(J * q.vx, J * q.vy); } };   // 当たった弾の運動量を受ける（shotP：反動と同じ。案 A）
   const ally = w.enemies.find(e => e.ally && e.hp > 0 && at.some(b => b.length > 2 ? boxOver(e, b) : hitEn(e, b[0], b[1])));
   if (ally) { const E = foeE(w, q, armOf(w, ally)); if (ally.w) push((jx, jy) => strike(ally.w.m, x, y, jx, jy)); harmAlly(w, ally, E / w.dmgJ); ev.push(['spark', x, y, '', fxOf(w, q)]); return ally; }
-  const plate = plateContact(m, at);
+  const plate = plateContact(m, at, from);
   if (plate) {
     const h = m.wv.sh, E = foeE(w, q, armOf(w, h));
     push((jx, jy) => pushMe(w, plate[0], plate[1], jx, jy));
@@ -2570,15 +2592,30 @@ function struck(w, at, q) { const m = w.m, [x, y] = at[0].length > 2 ? [(at[0][0
   }
   const own = w.shots.find(o => o.own && o.box0 && o.life > 0 && at.some(b => b.length > 2 ? boxMeet(b, [o.x - o.box0, o.y - o.box0, o.x + o.box0, o.y + o.box0]) : Math.abs(b[0] - o.x) < o.box0 && Math.abs(b[1] - o.y) < o.box0));
   if (own) { own.life = 0; ev.push(['boom', own.x, own.y]); return own; }   // 撃ち落とされた誘導弾は、傷の無い爆発になる（$060368D0）
-  if (!at.some(b => b.length > 2 ? touchMe(w, b) : bodyHit(m, m.P, b[0], b[1]))) return null;
-  // 自機：無敵でも攻撃は体に当たって止まる（押されず、傷は loseJ が受けない）。ヴァルケンの盾（guardMul）は、前から来た弾だけを弾の欄 guard の決まりで防ぐ。防いだ弾の勢いは機体に伝わる
-  const row = armOf(w, m), E = foeE(w, q, row), k = L ? guardMul(w, x, q.guard) : 1; push((jx, jy) => pushMe(w, x, y, jx, jy, strike));
-  if (k === 0) { q.kept = 1; ev.push(['spark', x, y, '', fxOf(w, q)]); } else { ev.push(['hit', x, y, '', fxOf(w, q)]); if (loseJ(w, E * k) && m.hp <= 0) ev.push(['dead', m.x, m.y]); }
+  const guard = q.vx != null && frontContact(m, x, at, from);
+  const k = guard ? GUARD[q.guard || 'stop'] : 1;
+  const point = k < 1 && m.P.guardBox ? guard : null;
+  if (!point && !at.some(b => b.length > 2 ? touchMe(w, b) : bodyHit(m, m.P, b[0], b[1]))) return null;
+  const row = armOf(w, m), E = foeE(w, q, row);
+  const [hx, hy] = point || [x, y];
+  push((jx, jy) => pushMe(w, hx, hy, jx, jy, k < 1 ? impulse : strike));
+  if (k === 0) { q.kept = 1; ev.push(['spark', hx, hy, '', fxOf(w, q)]); } else { ev.push(['hit', x, y, '', fxOf(w, q)]); if (loseJ(w, E * k) && m.hp <= 0) ev.push(['dead', m.x, m.y]); }
   return m; }
 const perDue = s => !(s.per >= 1) || !!s.due;   // per が 1 より小さい弾（1 f に何度も進む弾）は、進むたびに見る
 // 弾の刻み（検証 627.1。試作 649）：物理の 1 拍に進む距離が hop px より長い弾は、その長さごとに分けて進め、そのたびに地形と相手を見る（原作の速い弾と同じ。間にいる物を飛びこさない）。3 作品のどの弾にも同じ
 const SHOT_HOP = 16, shotHops = (w, s, dt) => Math.max(1, Math.ceil(Math.hypot(s.vx, s.vy) * dt / (SHOT_HOP * GAME_U[w.game].px) - 1e-6));
 // 弾 s を 1 刻み進め、消えたら真を返す。k：この拍の何刻み目か
+// 弾が渡す力積は命中前に決める。盾は取り付け先の胴体で受ける。
+function pushTarget(w, en, s, shield) {
+  if (!en.w && !en.car) return;
+  const speed = Math.hypot(s.vx, s.vy);
+  if (!speed) return;
+  const J = s.punch ? VWPN.puImp : shotP(w, s, speed);
+  const jx = J * s.vx / speed, jy = J * s.vy / speed;
+  if (shield) impulse(en.w.m, shield[0], shield[1], jx, jy);
+  else shove(en, s.x, s.y, jx, jy);
+  if (s.per) s.p = 0;
+}
 function hopShot(w, s, dt, k) { const m = w.m;
   if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾（レイノスの山なりの弾）。本物の放物線
   if (s.axAt && (s.age || 0) >= s.axAt[0]) { s.ax = s.axAt[1]; s.axAt = null; }   // axAt [f, 加速]：出てから f 目に横の加速を替える
@@ -2586,6 +2623,7 @@ function hopShot(w, s, dt, k) { const m = w.m;
   if (s.pm) flyShot(w, s, dt);   // 自分で飛ぶ弾（ミサイル・誘導弾）
   const clk = clockOf(w), tick = clk !== s.clk, first = s.clk == null; s.clk = clk; if (!k) s.due = tick && !(clk % s.per);   // due：per を持つ弾が当たりを見る f（刻みに分けた弾は、その拍の間ずっと）
   const ended = tick && !first && s.path && LYPATH[s.path](s, clk, 60 * LY_PX);
+  const from = [s.x, s.y];
   s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; s.age = (s.age || 0) + dt * 60;   // age：出てからのフレーム数（レイノス2 の威力の近・中・遠はこれで決まる。解析 43）
   if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
   let dead = ended || s.life <= 0 || shotGone(w, s);   // 弾は、自機の弾も画面から離れると消える（GAME_U の keep。検証 348.3）
@@ -2601,21 +2639,27 @@ function hopShot(w, s, dt, k) { const m = w.m;
     else if (en || !(s.ric > 0) || !ricochet(s, wall, dt)) dead = true; }
   if (!dead && s.own && !s.nohit) for (const en of w.enemies) {
     if (en.hp <= 0 || en.ally) continue; // 味方には自機側の弾は当たらない
-    const sh = kindOf(en).shield; if (sh) { // 盾：前の箱に当たった弾は消える（種類の表の shield）
-      const fx = (s.x - en.x) * (en.face || -1);
-      if (fx > sh[0] && fx < sh[1] && s.y > en.y + sh[2] && s.y < en.y + sh[3]) { dead = true; s.hit = 1; m.ev.push(['spark', s.x, s.y, '', fxOf(w, s)]); break; }
+    const body = en.w?.m;
+    if (body?.P?.guardBox) {
+      const point = panelContact(body, [spotOf(s.x, s.y, thickOf(s))], [body.P.guardBox], from);
+      if (point) {
+        pushTarget(w, en, s, point);
+        [s.x, s.y] = point;
+        dead = true; s.hit = 1;
+        m.ev.push(['spark', ...point, '', fxOf(w, s)]);
+        break;
+      }
     }
     const hit = hitShot(en, s) && perDue(s), once = s.grp || (s.pierce && !s.per ? s : null);   // once：同じ相手に 1 回だけ当たる弾（散弾の 1 発の粒の組と、突き抜ける弾）
     if (hit && once && once.hitSet && once.hitSet.has(en)) continue;
     if (hit) {
-      if (s.punch && (en.w || en.car)) { const L = Math.hypot(s.vx, s.vy) || 1, J = VWPN.puImp; shove(en, s.x, s.y, J * s.vx / L, J * s.vy / L); }   // パンチ：腕の重さ × 振る速さで押す。殴った側の分は下（拳が止まった所）
-      else if ((en.w || en.car) && !s.light) { const L = Math.hypot(s.vx, s.vy) || 1, J = shotP(w, s, L); shove(en, s.x, s.y, J * s.vx / L, J * s.vy / L); if (s.per) s.p = 0; } // 物理で立っている敵は、被弾で押される。消えない弾が運動量を渡すのは 1 回だけ
+      pushTarget(w, en, s);
       if (!s.per) { if (once) (once.hitSet = once.hitSet || new Set()).add(en); if (!s.pierce) dead = true; }
       harmEn(w, en, enDmg(w, s, en)); s.hit = 1; m.ev.push(['spark', s.x, s.y, '', fxOf(w, s)]); if (s.seH == null) m.ev.push('body'); else seOut(m, s.seH);   // seH：武器が当てた音を自分で持つ物（'' は鳴らない）。無ければ 'body'：弾が体に当たるふつうの音（だれの体でも。音は作品の表 SND の 1 行。検証 415.2）。爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）
       break;
     }
   }
-  if (!dead && !s.own && perDue(s) && !(s.grp && s.grp.hitMe) && struck(w, [spotOf(s.x, s.y, thickOf(s))], s)) { m.ev.push('body'); if (s.per) s.p = 0; if (s.grp) s.grp.hitMe = 1; if (!s.per) dead = true; s.hit = 1; }   // だれに当たるかと傷は struck。散弾の 1 発（grp）は 1 回だけ
+  if (!dead && !s.own && perDue(s) && !(s.grp && s.grp.hitMe) && struck(w, [spotOf(s.x, s.y, thickOf(s))], s, from)) { m.ev.push('body'); if (s.per) s.p = 0; if (s.grp) s.grp.hitMe = 1; if (!s.per) dead = true; s.hit = 1; }   // だれに当たるかと傷は struck。散弾の 1 発（grp）は 1 回だけ
   if (dead && s.path === 'dd') { const V = 60 * LY_PX, X = LY_PX;   // D-D：4 つの子（出る所のずれ px と速さ px／f。威力 2、dcPer f に 1 回、敵では消えず地形で消える。原作 $7B6E → $E7C4 → $7364。検証 321.3）
     for (const [x, y, vy, side] of [[2, 0, 1, 1], [6, 4, 1.375, -1], [-2, 0, 1, -1], [-6, 4, 1.375, 1]]) w.shots.push({ path: 'dc', art: 'ldc', x: s.x + x * X, y: s.y - y * X, vx: Math.sign(x) * 2 * V, vy: -vy * V, side: -side, life: 10, big: 0, own: s.own, wd: 2, seH: s.seH, eJ: s.eJ, pierce: 1, per: LWPN.dcPer });
     m.ev.push(['boom', s.x, s.y, 0, 0, null, '']); }   // 分かれる時に音は無い（検証 401.1。実）

@@ -47,6 +47,7 @@ echo "== 起き上がり（倒れた機体が、床の形・重さ・滑りや�
 echo "== 運動量と回る勢いの釣り合い（重さも噴射も無い所で、機体・弾・当たりの合計が変わらない。設計の見直し 158）"; node balance.js
 echo "== 転倒と跳びの速さ（倒れて滑る間に速くならない・ダッシュから跳ぶ速さの比。設計の見直し 60）"; node tumble_jump.js
 echo "== 弾の当たりの形（脚まで。設計の見直し 62）"; node leg_hit.js
+echo "== ヴァルケンの盾持ちの被弾と衝撃"; node v_walker_guard.js
 echo "== 低重力での段差への着地"; node step_landing.js
 echo "== 宙の脚が関節の範囲の中だけを動くか（設計の見直し 120）"; node leg_air.js
 need stage3data; echo "== 画面の端に押しつけられても外へ抜けない（設計の見直し 120）"; node edge_push.js

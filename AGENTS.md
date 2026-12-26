@@ -22,6 +22,8 @@
 python3 -m pip install stable-retro==1.0.2 capstone py7zr numpy Pillow
 sh tools/setup_env.sh /path/to/archives
 python3 romtools/leynos_verify.py L59
+python3 romtools/scratch/verify/vwalkershield.py
+node tests/v_walker_guard.js
 python3 romtools/scratch/verify/v14rush.py --profile
 node romtools/scratch/verify/v14rush_proto.js --profile
 python3 romtools/scratch/verify/l2zgboost.py 0 16 24

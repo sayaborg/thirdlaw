@@ -489,7 +489,7 @@ const VS = (function () {
           //  盾でなければ傷 16、自機を離れる向きへ横 2 px／f（knockMe）、中ボスは落ちるのが止まる：原作は縦の速さを 0 に書く。試作は止まる分の運動量を中ボスと自機がやりとりする（作用・反作用）
           const foot = [ex - S7.foot[0] * PX, by - S7.foot[2] * PX, ex + S7.foot[0] * PX, by - S7.foot[1] * PX]; if (em && em.dbg.sup) e.stomped = 0;   // 落ちる状態は、足が着くまで
           else if (em && em.vy < 0 && !e.stomped && A.touchMe(w, foot)) { e.stomped = 1;
-            if (A.guardMul(w, ex, 'stop')) { A.seOut(m, '04'); /* 盾で受けた時は鳴らない（$82:B2B3） */ const J = -em.vy * em.P.M; A.impulse(em, em.x, em.y, 0, J); A.pushMe(w, m.x, m.y, 0, -J); A.knockMe(w, foot, side, 0, 2 * VPF); A.hurt(w, 16); } }
+            if (A.guardMul(w, ex, 'stop', [foot])) { A.seOut(m, '04'); /* 盾で受けた時は鳴らない（$82:B2B3） */ const J = -em.vy * em.P.M; A.impulse(em, em.x, em.y, 0, J); A.pushMe(w, m.x, m.y, 0, -J); A.knockMe(w, foot, side, 0, 2 * VPF); A.hurt(w, 16); } }
           if (e.hp < S7.low && !e.said) { e.said = 1; say(s, '（通信）敵の動きが鈍ってきた', 4, '97DE'); /* $84:B03E（検証 451.2） */ } } }
       for (const e of s.act) if (e.hp > 0 && e !== s.boss && s.mx(e.x) < s.lim[0] - 160) e.hp = 0;
       // 中ボスを倒したあと：カメラの右の限界が開く
@@ -889,7 +889,7 @@ const VS = (function () {
       else if (A.awayGone(w, d)) { d.hp = 0; continue; }
       d.x += d.vxp * PX; d.y -= d.vyp * PX; if (d.t > B.line + B.dive) A.trail(w, A.TRAIL.vpuff8, s.f, d.x, d.y);
       const hit = A.touchPt(w, d.x, d.y);   // 点で見る（$82:84B8）
-      if (hit) { const g = A.guardMul(w, d.x, 'stop'); if (g) { A.hurt(w, 8 * g); A.awayMe(w, d.x, d.y, VM.EA28[6] * VPF); } }   // 触れると傷 8 と、離れる向きに 3 px/f（$82:DBEF・DBF2。検証 467.3）。盾（前から）なら傷も押しも無しで、消える（$82:DBDD。検証 132.2・133.6）
+      if (hit) { const g = A.guardMul(w, d.x, 'stop', [[d.x, d.y]]); if (g) { A.hurt(w, 8 * g); A.awayMe(w, d.x, d.y, VM.EA28[6] * VPF); } }   // 触れると傷 8 と、離れる向きに 3 px/f（$82:DBEF・DBF2。検証 467.3）。盾（前から）なら傷も押しも無しで、消える（$82:DBDD。検証 132.2・133.6）
       if (hit || A.solidAt(d.x, d.y)) { d.hp = 0; m.ev.push(['boom', d.x, d.y, 0, 0, null, '69']); } }
     s.drones = s.drones.filter(d => d.hp > 0); };
   SCN[14] = { walkOut: 1,   // 相手を倒したあと、自分で歩いて出る（上の decided）
@@ -942,7 +942,7 @@ const VS = (function () {
     if (c & 1) return; const i = e.bd, sd = e.bs; let x = e.x + sd * B7E.sx[i] * PX, y = e.y + B7E.sy[i] * PX;
     for (let k = 0; k < 40; k++) { const nx = x + sd * B7E.dx[i] / 2 * PX, ny = y + B7E.dy[i] / 2 * PX, sxp = s.mx(nx) - s.camL;
       w.beams.push([x, y, nx, ny]);
-      if (A.touchPt(w, nx, ny)) { A.hurt(w, 8 * A.guardMul(w, nx, 'half')); break; }   /* 盾（前から）なら半分（検証 133.5） */
+      if (A.touchPt(w, nx, ny)) { A.hurt(w, 8 * A.guardMul(w, nx, 'half', [[nx, ny]])); break; }   /* 盾（前から）なら半分（検証 133.5） */
       if (sxp < 0 || sxp >= 256 || A.solidAt(nx, ny)) break; x = nx; y = ny; } };
   // 場面 16 の種類 78・7A の値（解析 83 の 1・4 章。px／f、フレーム）
   const K78 = { life: 640, y: 128, vmax: 3, ay: 0x1000 / 65536, vy: [-3.125, 2.125], half: 8 }, K7A = { len0: 8, a: 0.375, cell: 16, beat: 2 };   // 78 の値は解析 84 の 7 章（プ＋実）。vy：縦の速さの上限（上へ、下へ）。half：体の半分の高さ px（ひな形の ＋10）
