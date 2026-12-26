@@ -220,18 +220,46 @@ for (const n of [5, 6]) for (const mx of [0, -1, 1]) {
 }
 console.log('ok  甲板での噴射停止と離床直後の再計算');
 
+const momentum = m => S.trunkM(m)*m.vx + m.feet.reduce((p, f) => p + (f.mass ? f.pvx*m.P.mFoot : 0), 0);
 // 1 フレームの途中で照準だけを反転。機体座標を左右反転しても、進行方向に噴射する指令を保つ。
 for (const dir of [-1, 1]) for (const flip of [1, 2, 3]) {
   const {m, run} = space();
   run({aimX: 30*dir, aimY: .5}, 60);
-  const momentum = () => S.trunkM(m)*m.vx + m.feet.reduce((p, f) => p + (f.mass ? f.pvx*m.P.mFoot : 0), 0);
   for (let i = 0; i < 4; i++) {
-    const face = i < flip ? dir : -dir, p = momentum();
+    const face = i < flip ? dir : -dir, p = momentum(m);
     run({mx: dir, aimX: m.x + 30*face, aimY: m.y + .5}, .25);
     const force = m.thr.reduce((sum, q) => sum + q[2], 0);
     assert.equal(m.facing, face);
     assert.ok(force * dir > 0, '向きが替わっても移動入力は同じ');
-    assert.ok(Math.abs(momentum()-p - force*GM.DT) < 1e-6);
+    assert.ok(Math.abs(momentum(m)-p - force*GM.DT) < 1e-6);
   }
 }
 console.log('ok  振り向き直後の推力と運動量 6 条件');
+
+// 加速の開始と解除を 1 フレーム内の各時点で試す。熱・出力・実際の力積を同じ刻みで測る。
+for (const direction of [-1, 1]) for (const on of [false, true]) for (const at of [1, 2, 3]) {
+  const {m, run} = space(), aim = {aimX: 100*direction, aimY: .5};
+  run(aim, 60);
+  const jets = S.zgThrusters(m.P, 0);
+  let gain;
+  for (let i = 0; i < 4; i++) {
+    const jump = i < at ? !on : on, fuel = m.fuel, p = momentum(m);
+    if (i === 0 || i === at) {
+      // 横は原作の最大加速、縦はわずかな上下動への制動。
+      const ay = Math.min(Math.abs(m.vy)/vpf, 4/256);
+      gain = Math.hypot(jump ? 1.5 : .375, ay)*vpf*60/m.P.zgA;
+    }
+    run({...aim, mx: direction, jump}, .25);
+    assert.equal(m.zgBoost, jump);
+    assert.ok(Math.abs((fuel-m.fuel)*12544 - (jump ? 20 : 0)) < 1e-6);
+    for (const [j, q] of m.thr.entries()) {
+      const limit = jets[j].T * (j ? gain : 1);
+      assert.ok(Math.abs(m.zg.TH[j].T - limit) < 1e-6);
+      assert.ok(Math.hypot(q[2],q[3]) <= limit + 1e-6);
+    }
+    const fx = m.thr.reduce((sum, q) => sum + q[2], 0);
+    assert.ok(fx * direction > 0);
+    assert.ok(Math.abs(momentum(m) - p - fx*GM.DT) < 1e-6);
+  }
+}
+console.log('ok  加速の開始・解除と熱の変化 12 条件');

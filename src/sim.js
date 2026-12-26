@@ -2339,8 +2339,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       if (m.pack) { fy += P.M * gM; m.packF[1] += gM; }
       jets = true;
       m.zgN = ((m.zgN || 0) + 1) % 4;
-      // 推力は機体座標で 1 フレーム保つ。振り向いた時は軸の向きが変わるため、その場で配分し直す。
-      const prev = m.zg?.face === f ? m.zg : null;
+      // 機体座標で最大 1 フレーム保つ。振り向きで軸が変わる時と、加速の切り替えで
+      // 背中と肩の出力範囲が変わる時は、熱を計上する物理ステップで配分し直す。
+      const prev = m.zg?.face === f && m.zg.boost === boost ? m.zg : null;
       if (m.zgN === 1 || !prev) {
         const hold = m.pack ? 0 : gM;
         const A = P.zgA - hold, br = inp.noBrake ? 0 : 1;
@@ -2367,7 +2368,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
         const c = Math.cos(m.th), s = Math.sin(m.th), Dx = (c * axW + s * ayW) * f * P.M, Dy = (-s * axW + c * ayW) * P.M;
         const e = clamp(wrap((f > 0 ? m.aim : Math.PI - m.aim) - m.th * f), 0, Math.PI / 2);
         m.zg = zgAlloc(P, [Dx, Dy], tauW * f, e, prev, gain);
-        m.zg.face = f;
+        m.zg.face = f; m.zg.boost = boost;
       }
       m.thr = [];
       for (let i = 0; i < 3; i++) { // 力は、その時点の噴射口の位置にかける。回す力はここから自然に出る（別に足さない）
