@@ -34,6 +34,7 @@ def measure(e, state, move, profile=False):
     e.load(state)
     runs, xs, speeds = [], [], []
     clock = 0
+    previous = None
     for f in range(3000):
         e.data.memory.assign(0x7E14D4, '|u1', 0)
         e.data.memory.assign(0x7E14D5, '|u1', 1)
@@ -48,6 +49,14 @@ def measure(e, state, move, profile=False):
         ram = e.ram()[0x7E0000]
         if read(ram, 0x1578 + 0x2A) == 0xC736:
             clock = read(ram, 0x19C2)
+            if profile:
+                # 入口の落下から着地へ。$14EA は自機、$1598 は敵の横位置。
+                action = read(ram, 0x14CA)
+                if previous == 0x88B8 and action == 0x8930:
+                    x = read(ram, 0x14EA, 'i') / 65536 + read(ram, 0x19CC)
+                    other = read(ram, 0x1598, 'i') / 65536 + read(ram, 0x19CC)
+                    print(f'着地 時計 {clock} 自機 {x:.1f} 相手 {other:.1f} px')
+                previous = action
         ace = next((a for a in range(0x1578, 0x17BC, 0x3A)
                     if read(ram, a) == 0xDA2D and read(ram, a + 0x2A) == 0xC736), None)
         if ace is not None:

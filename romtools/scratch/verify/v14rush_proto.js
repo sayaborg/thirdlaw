@@ -11,7 +11,7 @@ function run(mode, frames, period = 0) {
   const w = play('v:14', { enter: profile }), ace = w.st.ace;
   w.ghost = true;
   const runs = [];
-  let dash, down = false, falls = 0, downFrames = 0;
+  let dash, landed = false, down = false, falls = 0, downFrames = 0;
   for (let f = 0; f < frames; f++) {
     w.m.hp = w.m.hpMax;
     const jump = period > 0 && f % period < 40;
@@ -19,6 +19,11 @@ function run(mode, frames, period = 0) {
     if (ace.hp <= 0) break;
     const body = ace.w?.m;
     if (!body) continue;
+    if (profile && !landed && !S.inAir(w.m)) {
+      landed = true;
+      const s = w.st;
+      console.log('着地 時計', s.f, '自機', s.mx(w.m.x).toFixed(1), '相手', s.mx(ace.x).toFixed(1), 'px');
+    }
     const fallen = !!(body.fallen || body.getup);
     if (fallen && !down) falls++;
     if (fallen) downFrames++;

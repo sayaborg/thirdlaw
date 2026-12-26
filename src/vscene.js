@@ -828,7 +828,10 @@ const VS = (function () {
     const pw = s.mx(m.x), es = s.mx(e.x) - s.camL, ps = pw - s.camL, dy = s.my(m.y) - s.my(e.y);
     const to = pw < S14.mid[0] || pw >= S14.mid[1] ? S14.to[2] : m.facing < 0 ? S14.to[0] : S14.to[1];
     const up = dy + S14.up < 0;   // up：原作が上を押す（自機が上）
-    const mx = to < es ? -1 : 1, pad = { mx, jump: A.inAir(em) ? up : dy >= S14.drop || Math.abs(ps - es) < S14.near && em.vx * mx >= S14.go * VPF || (s.f & 255) === 0 }; return A.flyPad(em, pad); });
+    const mx = to < es ? -1 : 1;
+    const jump = A.inAir(em) ? up : dy >= S14.drop || Math.abs(ps - es) < S14.near && em.vx * mx >= S14.go * VPF || (s.f & 255) === 0;
+    return A.flyPad(em, { mx, jump }, s.X(to + s.camL));
+  });
   // 場面 14 の部品 2 個の砲（処理 $82:DAD7・$82:E955・$84:9F35。検証 134.2・試作 343。プ＋実）：数え b.n は毎 f 進み、印 $7A（突進を 1 回終えたあと）が立っていて every に届いたら 1 発撃って 0 に戻す。
   //  部品の耐久が low 未満になると every は半分。撃つ向きは砲の向き b.a8（始め 0 ＝ 上）で、自機の向き（32 方向）へ毎 f 2/256 周回る。128 f のうち 32 f は、目標が自機と反対の向きになる（sway8）
   //   （32 方向の番号に ＋16 ＝ 180°。実 1335/1398 f）。自機が遠い間は回らない（A.aim8）。弾は部品から r 先に、速さ v（どちらも $82:E7D3 の X）・傷 dmg。

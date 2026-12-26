@@ -501,11 +501,16 @@ function roofAt(x, y) { let h = Infinity; for (const r of rectsAt(x)) if (!r[4] 
 function headRoom(m, fr) { const b = m.P.box; return Math.min(...[[0, m.P.head], [b[0], b[3]], [b[2], b[3]]].map(q => { const [x, y] = fr.loc(q), h = roofAt(x, y) - y; return h < 0 ? Infinity : h; })); }
 // 敵の操縦者の「跳ぶ」は脚だけ（stepSuit）。足が離れたあとも噴くのは、しぼり throttle を付けた時だけ（検証 430）。
 // 脚で跳び、そのまま噴き続ける敵。落下を止める距離に姿勢を戻す間の降下を足し、床が近いほど横入力を弱める。
-function flyPad(m, o) {
+function flyPad(m, o, targetX) {
   if (!o.jump || !inAir(m)) return o;
   const P = m.P, down = -m.vy, pad = { ...o, throttle: 1 };
-  if (down > 0 && o.mx && !free(P)) {
-    const h = m.y - groundAt(m.x, m.y, m.ign) - (P.hStand - P.hip[1]);
+  const h = m.y - groundAt(m.x, m.y, m.ign) - (P.hStand - P.hip[1]);
+  if (targetX != null && h > 0) {
+    // 立った高さを越えたら、今から制動したときの停止位置を基準に切り返す。
+    const stopX = haltX(m);
+    pad.mx = clamp((targetX - stopX) / Math.max(Math.abs(stopX - m.x), PXM), -1, 1);
+  }
+  if (down > 0 && pad.mx && !free(P)) {
     const a = brakeAcc(P, 1, -1), stop = a > 0 ? down * (down / (2 * a) + chaseTau(P)[0]) : Infinity;
     pad.mx *= clamp(h / stop, 0, 1);
   }

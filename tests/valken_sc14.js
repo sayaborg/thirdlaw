@@ -45,19 +45,21 @@ for (const mx of [-1, 1]) {
   say(!fell && m.P.vDash / VPF === 3.5 && peak > 3.4 && peak <= 3.5,
     '場面 14 の相手の平地での突進 ' + (mx > 0 ? '右' : '左') + ' 最高 ' + peak.toFixed(2) + ' px/f');
 }
-// 自機を繰り返し跳ばせ、敵が段差を飛び降りて追う間の姿勢も見る。
-for (const period of [97, 104]) {
+// 自機が往復するときと繰り返し跳ぶときに、追いかける敵が段差で倒れないか調べる。
+for (const period of [70, 90, 97, 104, null]) {
   const w = play('v:14', { enter: false }), ace = w.st.ace;
   w.ghost = true;
   let fallen = 0, pursuit = 0;
-  for (let f = 0; f < 3200; f++) {
+  const frames = period ? 3200 : 3600;
+  for (let f = 0; f < frames; f++) {
     w.m.hp = w.m.hpMax;
-    frame(w, { mx: 0, jump: f % period < 40, jumpPressed: f % period === 0 });
+    frame(w, period ? { mx: 0, jump: f % period < 40, jumpPressed: f % period === 0 } : { mx: f % 360 < 180 ? -1 : 1 });
     const m = ace.w?.m;
     if (!m) continue;
     if (m.fallen || m.getup) fallen++;
     if (m.boost && m.vy < 0) pursuit++;
   }
-  say(ace.hp > 0 && pursuit > 0 && !fallen, '場面 14 自機の跳躍周期 ' + period + ' f：敵の降下中の噴射 ' + pursuit + ' f、転倒 ' + fallen + ' f');
+  const motion = period ? '跳躍周期 ' + period + ' f' : '左右へ往復';
+  say(ace.hp > 0 && pursuit > 0 && !fallen, '場面 14 自機の' + motion + '：敵の降下中の噴射 ' + pursuit + ' f、転倒 ' + fallen + ' f');
 }
 process.exit(bad ? 1 : 0);
