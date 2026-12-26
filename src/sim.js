@@ -1286,14 +1286,20 @@ const L2MSL_KG = [
   massPerRound(L2WPN['MSL.48-VP'], L2WPN['MSL.55-XP']),
   massPerRound(L2WPN['MSL.89-C'], L2WPN['MSL.89-C2'])
 ];
+// 同時発射の全弾で射出直前の速度を共有。発射口で射出の反作用を受け、分離後の推力は受けない。
+function mslLauncher(m) {
+  const { vx, vy, om } = m;
+  return (x, y, kg, ux, uy) => {
+    impulse(m, x, y, -kg * ux, -kg * uy);
+    return [vx - om * (y - m.y), vy + om * (x - m.x)];
+  };
+}
 function mslVolley(w, m, fr, q) { const F = 1 / 60, f = m.facing;
   const kg = Math.min(L2MSL_KG[q.size], q.kg / q.mag);
-  // 同時発射は全弾が射出直前の発射口の速度を引き継ぐ。射出後のロケット推力は機体に作用しない。
-  const { vx, vy, om } = m;
+  const eject = mslLauncher(m);
   for (let k = 0; k < q.n; k++) { const a = -(q.ang[0] + q.ang[1] * k) * U1024, dx = Math.cos(a) * f, dy = Math.sin(a), h = Math.atan2(fr.s * dx + fr.c * dy, fr.c * dx - fr.s * dy), v = pxf(q.v, L2_PX), at = fr.loc(onBody(m.P, [MSL_AT[0], MSL_AT[1] - (q.gap || 0) * k]));
-    const base = [vx - om * (at[1] - m.y), vy + om * (at[0] - m.x)];
     const ux = Math.cos(h) * v, uy = Math.sin(h) * v;
-    impulse(m, at[0], at[1], -kg * ux, -kg * uy);
+    const base = eject(at[0], at[1], kg, ux, uy);
     w.shots.push({ x: at[0], y: at[1], h, base, vx: base[0] + ux, vy: base[1] + uy, life: q.life * F, big: 0, own: 1, box0: MSL_BOX, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, bl: q.bl, kg, eJ: kitJ(m),
       pm: q.homeAt ? 3 : 1, acc: q.acc, accAt: q.accAt, vmax: q.vmax && pxf(q.vmax, L2_PX), homeAt: q.homeAt, seek: SEEK.l2, turn: (q.turnP ? 1 + Math.floor(rnd(w) * q.turn) : q.turn) * U1024, turnP: q.turnP, bank: q.bank || 'b' }); } }
 // ── 光の線（レーザー）。3 作で 1 つ ── 銃口から照準の向きへ原作の 4 px きざみで進み、地形か、within(x, y, 進んだ長さ) が偽になる所で止まる。敵は突き抜ける（ヴァルケンもレイノス2 も。検証 319.1・296.4）。返す値：敵 → 線がその中を通る長さ [m]。光なので反動も押す力も無い。
@@ -2813,7 +2819,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
   setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
   knockMe, struck, touchMe, guardMul, VBL, placeEn, airK, origG, atOrig, VWPN, LWPN,
-  L2WPN, L2MSL_KG, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
+  L2WPN, L2MSL_KG, mslLauncher, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
   KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt,
   groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, dice, onLeg, planted,
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,

@@ -65,11 +65,50 @@ for (const [i, turn] of [30, 22, 18, 12, 8].entries()) {
   }
   assert.equal(q.age, 0);
   assert.equal(q.turn, turn);
-  assert.ok(near((q.x - foe.x) / px, q.face * 10) && near((q.y - foe.y) / px, 18));
+  // 絵と同じように重心を中心に姿勢を戻すと、発射口は足元から前10・上18 px。
+  const c = Math.cos(hull.th), t = Math.sin(hull.th), dx = q.x - hull.x, dy = q.y - hull.y;
+  assert.ok(near((dx * c + dy * t) / px, q.face * 10));
+  assert.ok(near((dy * c - dx * t + hull.P.hStand - hull.P.hip[1]) / px, 18));
   const { x, y, vx, vy } = q;
   tick(w, {});
   assert.ok(near(q.x, x + vx * px) && near(q.y, y - vy * px));
 }
+
+// 地上の R14。弾を受け付けた場合だけ、発射口での運動量の増分が機体の並進・回転と釣り合う。
+let fired = 0;
+for (const face of [-1, 1]) for (const par of [1, 2, 3]) {
+  for (const [vx, vy, om, th] of [[0, 0, 0, 0], [4, 2, -.7, .15], [-7, -5, 1, -.4]]) {
+    for (const full of [false, true]) {
+      const w = play('l2:3', { enter: false }), s = w.st, m = w.m;
+      Object.assign(m, { facing: face, vx, vy, om, th });
+      const mass = m.P.M - m.P.mFoot * m.feet.filter(f => f.mass).length;
+      const e = { x: m.x, y: m.y + m.P.hip[1] - m.P.hStand, w, face, h: 'r14', hum: 'd1', hp: 200, par, gc: [{ k: 0 }, {}] };
+      s.gl = 3; s.seed = 7919;
+      if (full) s.act = Array.from({ length: 15 }, () => ({ child: 1, hp: 1 }));
+      T.L2H.r14(s, w, e);
+      const b = s.act.find(o => o.h === 'msl');
+      assert.equal(!!b, !full);
+      let jx = 0, jy = 0, spin = 0;
+      if (b) {
+        const x = b.x - m.x, y = b.y - m.y, kg = 12.5, vpf = px * 60;
+        const ux = b.vx * vpf - vx + om * y, uy = -b.vy * vpf - vy - om * x;
+        if (par === 1) assert.ok(near(Math.hypot(ux, uy), 3 * vpf));
+        else { // 乱数の種 7919 の初速を機体の軸に戻す。
+          assert.ok(near((ux * Math.cos(th) + uy * Math.sin(th)) / vpf, 2 * face));
+          assert.ok(near((uy * Math.cos(th) - ux * Math.sin(th)) / vpf, 5 / 16));
+        }
+        jx = ux * kg; jy = uy * kg;
+        spin = x * jy - y * jx;
+      }
+      assert.ok(near((m.vx - vx) * mass, -jx));
+      assert.ok(near((m.vy - vy) * mass, -jy));
+      assert.ok(near((m.om - om) * m.P.I, -spin));
+      fired++;
+    }
+  }
+}
+assert.equal(fired, 36);
+console.log('R14 の発射速度・反作用・発射枠の上限を', fired, '条件で確認');
 
 // 銃口を水平に固定して初速を測る。地上と無重力で横は同じ8段階、縦は32・64段階。
 for (const [stage, n] of [['l2:3', 32], ['l2:7', 64]]) {
