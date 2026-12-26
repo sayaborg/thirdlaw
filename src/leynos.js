@@ -538,8 +538,13 @@ const LS = (function () {
   const mechFly = e => { const q = planOf(e), k = A.airK(), on = K.under(FLY6, q.x, q.y + e.cy); follow(e, [FLY6.v * k, K.hover(FLY6, q, on, k)]); };
   function mechPilot(w, en, em, dt) {
     if (en.leave) return en.dieDone && en.pad || { mx: 0, jump: false };
+    if (!en.awake) {
+      // 動き出すと同時に跳べるよう、歩く高さから腰を落として片足を引いておく。
+      const P = em.P, crouch = A.clamp((P.hStand - P.hMove + P.jPrep) / (P.hStand - P.hCrouch), 0, 1);
+      return { mx: 0, jump: false, crouch, readyJump: Math.sign(w.m.x - em.x) * A.airK() };
+    }
     A.perFrame(en, dt, FPS, () => {
-      if (!en.awake || en.blow != null) { en.pd = 0; en.jnow = 0; return; }
+      if (en.blow != null) { en.pd = 0; en.jnow = 0; return; }
       en.pt++;
       en.pd = w.m.x > A.haltX(em) ? 1 : -1;
       const d = Math.abs(w.m.x - em.x) / PX;

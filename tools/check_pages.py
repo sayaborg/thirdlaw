@@ -95,14 +95,17 @@ def check_guard(page):
         for (const p of [m, ...m.feet]) { p.x += dx; p.y += dy; }
         w.sides = w.sideS = null;
         TL_TEST.keys.KeyD = true;
-        const trace = window.guardTrace = {height: 0};
+        const trace = window.guardTrace = {height: 0}, home = e.x;
         let wake, x0, y0;
         function watch() {
+            if (!e.awake && Math.abs(e.x - home) >= px) {
+                trace.error = '待機中に移動';
+                return;
+            }
             if (e.awake && e.w) {
                 TL_TEST.keys.KeyD = false;
                 const body = e.w.m;
                 wake ??= s.f;
-                y0 ??= body.y;
                 if (body.fallen || e.blow != null && trace.jump == null) {
                     trace.error = body.fallen ? '転倒' : '跳ぶ前に打撃';
                     return;
@@ -110,6 +113,7 @@ def check_guard(page):
                 if (trace.jump == null && !planted(body) && body.vy > 0) {
                     trace.jump = s.f - wake;
                     x0 = body.x;
+                    y0 = body.y;
                 }
                 if (trace.jump != null) {
                     trace.height = Math.max(trace.height, Math.round((body.y - y0) / px));
@@ -126,8 +130,8 @@ def check_guard(page):
     }""")
     frame.wait_for_function('() => guardTrace.error || guardTrace.air != null', timeout=90000)
     r = frame.evaluate('() => guardTrace')
-    if r.get('error') or not (0 < r['jump'] < 50 and r['air'] > 0
-                              and abs(r['height'] - 50.6) < 4 and abs(r['dx'] - 94) < 8):
+    if r.get('error') or not (0 < r['jump'] <= 13 and r['air'] > 0
+                              and abs(r['height'] - 50.6) < 3 and abs(r['dx'] - 94) < 5):
         raise RuntimeError(f'第6面の番人の初回跳躍が想定外です {r}')
     print('第6面の番人（離陸まで・滞空はフレーム、高さ・横移動はpx）', r)
 

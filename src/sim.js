@@ -2233,16 +2233,25 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const span = (h, s = 0) => { const H = h - P.ankle; return P.rollReach * Math.max(0.1, (Math.sqrt(Math.max(0, P.legMax * P.legMax * (1 + s * s) - H * H)) - s * H) / (1 + s * s)); };   // 腰の高さ h から、足の裏を着けて届く長さ。s：その側へ 1 m 進むと床が下がる m
   // lead：足を置く所（腰から）。撃っている間は、反動を受けて釣り合う分だけ、反動の向きへずらす。跳ぶ溜めの間は、蹴る力の線が重心を通る所：横へ蹴る強さの分だけ、進む向きの後ろ（設計の見直し 164）
   //  重心は蹴る間に平均 T·(vx/3 ＋ v/6) 進み、高さは沈んだ所から伸びきるまでの半ば：そこを、力の線（横と縦の比 (v − vx)/T ÷ fJump·G0）が通る。蹴り始めから終わりまでの 5 点で、足が床を押せる範囲の中で
-  const leadJ = () => { const d = inp.jump ? P.jDeep : P.jPrep + m.jD, T = kickT(P, gM, -Math.sqrt(2 * gM * d), legV(P, d)), v = inp.mx * P.vWalk, h0 = Math.max(P.hMin, P.hStand - d);
+  // readyJump は待機中の跳躍方向。腰を落とした状態から蹴るので沈む速さは 0。
+  const ready = !m.jump && !rolling && inp.readyJump;
+  const leadJ = () => {
+    const d = ready ? P.jPrep : inp.jump ? P.jDeep : P.jPrep + m.jD;
+    const T = kickT(P, gM, ready ? 0 : -Math.sqrt(2 * gM * d), legV(P, d)), v = (ready || inp.mx) * P.vWalk, h0 = Math.max(P.hMin, P.hStand - d);
     let at = T * (m.vx / 3 + v / 6) - ((h0 + P.hLift) / 2 - P.hip[1]) * clamp((v - m.vx) / T / (P.fJump * G0), -P.mu[0], P.mu[0]);
     for (const q of [0, 0.25, 0.5, 0.75, 1]) { const go = T * q * (m.vx + (v - m.vx) * q / 2), h = h0 + (P.hLift - h0) * q * q; at = clamp(at, go - footFar(P, h, -m.lf), go + footFar(P, h, m.lf)); }
     return at; };
-  const squat = m.jump && m.jPrep && !rolling, lead = clamp(squat ? leadJ() : m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes) - m.aRc * hNow / Math.max(gM, 1), -P.leadMax, P.leadMax);
+  const squat = ready || m.jump && m.jPrep && !rolling, lead = clamp(squat ? leadJ() : m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes) - m.aRc * hNow / Math.max(gM, 1), -P.leadMax, P.leadMax);
   const slope = slopeOf(groundRect(hp[0] + lead, hp[1], m.ign)), kn = -P.knee * m.lf, at = squat ? lead + m.lf * P.standX : kn * lead > 0 ? kn * stepAt(P, hNow, slope * m.lf, kn * lead, -kn * m.vx * P.tSwing, Math.max(0, kn * ((sup.length ? D.pReq : m.x) - hp[0]))) : lead;
-  const dirJ = squat && inp.mx !== 0, stray = dirJ ? P.landTol : P.stepThr;   // stray：足がねらいからこれより離れていたら、置き直す（横へ跳ぶ溜めの間は、ねらいどおりに置く）
+  const dirJ = ready || squat && inp.mx !== 0, stray = dirJ ? P.landTol : P.stepThr;   // stray：足がねらいからこれより離れていたら、置き直す（横へ跳ぶ溜めの間は、ねらいどおりに置く）
   // spot：足 i が今から rem 秒後にあってほしい所（腰から）。溜めの間は、蹴り始めに at に来る所：それまで（沈みきるか、もう片方の足が着くまで left 秒）体が進む分だけ前
-  const near0 = Math.max(0, sinkT - m.jumpT), left = q => q.st === 'SW' ? (1 - q.t) * P.tSwing : q.st === 'ST' && Math.abs(q.x - hp[0] - at - m.vx * near0) > stray ? P.tSwing : 0;
-  const spot = (i, rem) => squat ? clamp(at + m.vx * Math.max(0, near0 - rem, left(feet[1 - i]) - (feet[1 - i].st === 'SW' ? rem : 0)), -span(hNow, slope), span(hNow, -slope)) : at;
+  const near0 = ready ? 0 : Math.max(0, sinkT - m.jumpT), left = q => q.st === 'SW' ? (1 - q.t) * P.tSwing : q.st === 'ST' && Math.abs(q.x - hp[0] - at - m.vx * near0) > stray ? P.tSwing : 0;
+  const spot = (i, rem) => {
+    if (!squat) return at;
+    if (ready && i === 1) return m.lf * P.standX;   // 軸足は腰の下に残す。両足を引くと待機中に動き出す。
+    const other = feet[1 - i], wait = Math.max(0, near0 - rem, left(other) - (other.st === 'SW' ? rem : 0));
+    return clamp(at + m.vx * wait, -span(hNow, slope), span(hNow, -slope));
+  };
   // 機体が、足もとの床の面から離れていく速さ（床の面に直角でなく縦で測る。坂は床の傾き、動く床は床の速さを引く）。これが landV より速い間は、足が床に触れても着地にしない：
   //  力を抜いて伸びた脚が床をかすめるだけで、体を支えない（設計の見直し 64）
   const leaving = (f, y) => offTop(groundRect(f.x, y + 0.05, m.ign), m.vx, m.vy);
@@ -2480,7 +2489,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     perFrame(en, dt, 60, () => { if (!en.arms) vArm(w, en, R); else if (tlist(en, R.beat) && vSight(w, en, R)) { kf = true; kax = pm.x; kay = pm.y; } }, 'gAcc'); }
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
-  step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, crouch: o.crouch, jump: wantJump, throttle: leg ? 0 : o.throttle, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
+  step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, crouch: o.crouch, readyJump: o.readyJump, jump: wantJump, throttle: leg ? 0 : o.throttle, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
   if (em.wv) { const eJ = kitJ(em); for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; s.bank = null; s.out = 1; w.shots.push(s); } en.w.shots.length = 0; w.loose.push(...en.w.loose.splice(0)); for (const q of em.ev) if (q[0] === 'se') w.m.ev.push(q); }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）   // bank：機体の撃った弾は、自機の弾の置き場を使わない（原作は 128〜159 番）
   gaitSe(w, en, em, !!o.dash, dt);
   en.x = em.x + EP.hip[0]; en.y = en.cen ? em.y : em.dbg.sup ? footAt(em) : em.y + EP.hip[1] - EP.hStand; en.face = em.facing;   // cen：絵と当たりの中心を胴の位置にする物（無重力の機体）
