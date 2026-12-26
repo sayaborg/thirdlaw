@@ -61,13 +61,30 @@ function pilot(w, H, steps) { const m = w.m, K = steps && { n: 0, foe: null, at:
     for (let c = 0; c < q.length; c++) for (const [i, j] of q[c] || []) { const k = key(i, j), s = seen.get(k) || 0; if (!s && !(bad.get(k) > f) && (i !== i0 || j !== j0)) { const v = c - 2.5 * ((i - i0) * H[0] + (j - j0) * H[1]); if (v < bs) { bs = v; best = [i, j]; } }
       for (const [di, dj, cost] of [[dirX, 0, 1], [-dirX, 0, 2], [0, -1, 2], [0, 1, 3]]) { const a = i + di, b = j + dj, kk = key(a, b); if (Math.abs(a - i0) > R || Math.abs(b - j0) > R || prev.has(kk) || !ok(a, b)) continue; prev.set(kk, [i, j]); (q[c + cost] = q[c + cost] || []).push([a, b]); } }
     path = null; tgt = best; since = f; if (best) { path = []; for (let p = best; p; p = prev.get(key(p[0], p[1]))) path.unshift(p); } else { seen.clear(); bad.clear(); dirX = -dirX; } };
+  // 地図・探索範囲・機体の形が同じ間は通れる幅と床の高さを使い回す。動く地形は毎回調べる。
+  let grid;
+  const terrain = (s, P, i, j, w, h) => {
+    const key = [s.stat, i, j, w, h, P.box[2], P.hStand, P.hip[1], P.head];
+    const fixed = s.stat?.length && s.dyn?.length === 0;
+    if (fixed && grid && key.every((v, k) => v === grid.key[k])) return grid;
+    const map = { key, width: new Uint8Array(w * h), floor: new Uint8Array(w * h) };
+    if (fixed) grid = map;
+    return map;
+  };
   // 目的のある面：行く所までの道を、地図の全部のますから取る。上り・壁ぎわ・（重さのある面で）足場の無い所・底の無い穴の上は高く、体の入らないますはうんと高くつく（20：壊せる物でふさがれた所。WALL：ほかに道が無い時だけ通る ＝ 壊す壁・開く戸。そこで止まって撃つ）
   const WALL = 200, far = at => { const s = w.st, around = (u, v) => [Math.min(u, v) - 400, Math.max(u, v) + 400], B = s.cur && s.cur.length ? GM.range(w) || [0, s.W, 0, s.H] : [...around(s.mx(m.x), s.mx(at[0])), ...around(s.my(m.y), s.my(at[1]))],   /* 地形の無い空は果てが無いので、自機と行く所のまわりだけを見る */ [L0, R0, T0] = s.cur && s.cur.length ? [0, s.W, 0] : B, low = K.low ? s.Y(K.low) + 5 * C : B[3] != null ? s.Y(B[3]) + 5 * C : s.Y(Math.max(s.H, s.lim ? s.lim[3] : 0)),   /* 地図の下の端があれば、体が入る高さから */
       i0 = ix(s.X(L0)), j0 = ix(low) - 4, W = ix(s.X(R0)) - i0 + 1, Hh = ix(s.Y(T0)) - j0 + 8, n = W * Hh, cap = v => Math.max(0, v), at0 = (x, y) => Math.min(Hh - 1, cap(ix(y) - j0)) * W + Math.min(W - 1, cap(ix(x) - i0));
     const from = new Int32Array(n).fill(-1), dist = new Int32Array(n).fill(1e9), shut = new Uint8Array(n), q = [[]], P = m.P, G = grav(w), plug = foes(w).filter(e => live(e) && e.inWall).map(e => S.enBox(e).map((v, i) => v + (i % 2 ? e.y : e.x))), pit = s.Y(Math.max(s.H, s.lim ? s.lim[3] : 0)) + P.hStand / 2, land = (x, y) => { const g = S.groundAt(x, y); return g > y - P.hStand - 1.5 * C ? 2 : g > -1e8 ? 1 : 0; }, a = at0(m.x, m.y), to = at0(...at); dist[a] = 0; q[0].push(a);
+    const cells = terrain(s, P, i0, j0, W, Hh);   // 0 は未調査。床の区分は 1 を足して保存する。
     for (let c = 0; c < q.length && dist[to] > c; c++) for (const p of q[c] || []) { if (dist[p] !== c) continue; const i = p % W, j = Math.floor(p / W);
       for (const [di, dj, cost] of [[1, 0, 1], [-1, 0, 1], [0, -1, 1], [0, 1, 2]]) { const x = i + di, y = j + dj, k = y * W + x; if (x < 0 || y < 0 || x >= W || y >= Hh || dist[k] <= c) continue; const X = (i0 + x) * C, Y = (j0 + y) * C;
-        if (!shut[k]) shut[k] = free(X, Y, P, 1.8) ? 1 : free(X, Y, P) ? 2 : plug.some(b => X > b[0] - 2 && X < b[2] + 2 && Y > b[1] - 3 && Y < b[3] + 3) ? 4 : 3; const d = c + cost + [0, 0, 3, WALL, 20][shut[k]] + (!G ? 0 : Y < pit ? WALL : [6, 2, 0][land(X, Y)]) + (bad.get(k) > f ? WALL * 5 : 0); if (d < dist[k]) { dist[k] = d; from[k] = p; (q[d] = q[d] || []).push(k); } } }
+        if (!shut[k]) {
+          const width = cells.width[k] ||= free(X, Y, P, 1.8) ? 1 : free(X, Y, P) ? 2 : 3;
+          shut[k] = width === 3 && plug.some(b => X > b[0] - 2 && X < b[2] + 2 && Y > b[1] - 3 && Y < b[3] + 3) ? 4 : width;
+        }
+        const floor = !G ? 0 : Y < pit ? WALL : [6, 2, 0][(cells.floor[k] ||= land(X, Y) + 1) - 1];
+        const d = c + cost + [0, 0, 3, WALL, 20][shut[k]] + floor + (bad.get(k) > f ? WALL * 5 : 0);
+        if (d < dist[k]) { dist[k] = d; from[k] = p; (q[d] = q[d] || []).push(k); } } }
     const out = []; out.wall = -1; for (let p = to; p >= 0; p = from[p]) { if (shut[p] === 3) out.wall = p; if (shut[p] > 2) out.shut = [i0 + p % W, j0 + Math.floor(p / W)]; out.unshift([i0 + p % W, j0 + Math.floor(p / W)]); } out.push([at[0] / C, at[1] / C]); return out; };
   // 今の段の行く所。1200 f 近づかなければ、道をふさぐ壁を 3600 f 避けて、別の道を取る
   const lead = () => { let g; while (K.n < steps.length && (g = steps[K.n](w)) === true) { K.n++; K.d = 1e9; } const was = K.foe; K.foe = null; if (K.n >= steps.length) return false; const s = w.st; if (g && !Array.isArray(g)) { K.foe = g; K.at = mid(g); if (g !== was) { K.hp = g.hp; K.hitT = f; K.reach = K.reach || 25; } else if (f - K.hitT > 300) { if (K.hp - g.hp < 0.03 * (g.hp0 || K.hp)) { K.reach = K.reach > 5 ? K.reach * 0.7 : 25; later.set(g, f + 1800); if (Math.hypot(K.at[0] - m.x, K.at[1] - m.y) < 40) miss.set(g, (miss.get(g) || 0) + 1); } K.hitT = f; K.hp = g.hp; } }   /* 5 秒撃ってほとんど減らなければ、もっと寄り（弾の届く長さ・画面の外・ほかの物の陰）、30 秒は別の敵を先にする */ else { K.at = g ? [s.X(g[0]), s.Y(g[1])] : null; K.low = g && g[2]; K.duck = g && g.duck; K.halt = g && g.halt; K.rush = g && g.rush; K.slide = g && g.slide; } K.aim = Array.isArray(g) && g.aim;   // 倒す敵 g の欄 aim は、敵の砲の向きなので読まない
