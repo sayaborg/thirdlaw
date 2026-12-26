@@ -1,8 +1,9 @@
 // レイノス2 任務 3。l2dmgdist.py と命中時の損傷を比べる。開発版は平地・水平照準のため命中回数は比較しない。
-// node romtools/scratch/verify/dmgdist_proto.js MG-100,MG-120 [-40,-70,-100,-130,-160] [--trace]
+// node romtools/scratch/verify/dmgdist_proto.js MG-100,MG-120 [-40,-70,-100,-130,-160] [--trace] [--no-missiles]
 const S = require('../../../src/sim.js'), { play, frame, put } = require('../../../tests/world.js');
 const aim = 40, fire = 50;
-const px = S.gameUnits('l2').px, distances = (process.argv.slice(3).find(arg => arg !== '--trace') || '-40,-70,-100,-130,-160').split(',').map(Number);
+const noMissiles = process.argv.includes('--no-missiles');
+const px = S.gameUnits('l2').px, distances = (process.argv.slice(3).find(arg => !arg.startsWith('--')) || '-40,-70,-100,-130,-160').split(',').map(Number);
 function hold(w, x, y) {
   put(w, x, y);
   w.m.vx = w.m.vy = w.m.th = w.m.om = 0;
@@ -18,8 +19,11 @@ for (const gun of process.argv[2].split(',')) for (const d of distances) {
     enemy = w.enemies.find(q => q.w && q.pset === 'l2duel1' && q.hp > 0);
   }
   if (!enemy) throw Error('任務 3 の最初の相手が出現しない');
+  m.wv.out = true;
   for (let f = 0; f < 60; f++) { m.hp = m.hpMax; frame(w, {}); }
-  const {x, y} = m, floor = S.groundAt(x, y), hp = enemy.hp, hits = [], counts = {};
+  // l2_duel_m3_r1.st の足元。画面端で弾が消えるため、競技場での位置と倍率も合わせる。
+  const x = w.st.X(439.125), floor = w.st.Y(381.5);
+  const y = m.y + floor - S.groundAt(m.x, m.y), hp = enemy.hp, hits = [], counts = {};
   S.setSolids([[-1e4, 1e4, floor, floor - 50]]);
   let total = 0;
   for (let f = 0; f < aim + fire; f++) {
@@ -29,6 +33,10 @@ for (const gun of process.argv[2].split(',')) for (const d of distances) {
     enemy.x = enemy.w.m.x;
     enemy.y = y;
     enemy.hp = hp;
+    if (noMissiles) for (const q of w.enemies) if (q.h === 'msl') {
+      q.x = x + 420 * px;
+      q.y = y + 200 * px;
+    }
     frame(w, { fire: f >= aim, firePressed: f === aim, aimX: x + 30 * Math.sign(d), aimY: y });
     if (f < aim) continue;
     const loss = Math.round((hp - enemy.hp) * 10) / 10;

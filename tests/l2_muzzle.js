@@ -1,0 +1,47 @@
+// 描画に使う肘から銃口までの距離（原作の武器画像の px）と、弾・反動が生じる位置を照合する。
+const assert = require('node:assert/strict');
+const S = require('../src/sim.js'), { play, frame: tick } = require('./world.js');
+const px = S.gameUnits('l2').px;
+const close = (a, b, name) => assert.ok(Math.abs(a - b) < 1e-7, name + ' ' + a + ' ≠ ' + b);
+let n = 0;
+for (const [weapon, forward, up] of [
+  ['MG-100', 32, 4], ['MG-120', 32, 4], ['ASR-15', 34, 5], ['PR-AT2', 34, 5],
+  ['GG-5714', 36, 5], ['GL-3B', 51, 12], ['A101-BZ', 50, 14], ['L-10000', 32, 4]
+]) {
+  const w = play('l2:1', {enter: false}), m = w.m;
+  m.wv = S.l2Arms([weapon]);
+  for (const f of [-1, 1]) for (const angle of [-0.7, 0, 0.85]) for (const shield of [false, true]) {
+    Object.assign(m, { facing: f, aim: f > 0 ? angle : Math.PI - angle, shield, th: 0.15, rc: 0.26 });
+    const { elb, muz } = S.frame(m), back = shield ? 14 : 2;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    close((muz[0] - elb[0]) / px, f * (c * forward - s * up - back), weapon + ' 横');
+    close((muz[1] - elb[1]) / px, s * forward + c * up, weapon + ' 縦');
+    n++;
+  }
+}
+console.log('左右・上下・盾・反動を含む銃口位置', n, '条件');
+for (const weapon of ['MG-100', 'MG-120', 'ASR-15', 'PR-AT2']) {
+  const w = play('l2:1', {enter: false}), m = w.m;
+  m.wv = S.l2Arms([weapon]);
+  const muzzle = S.frame(m).muz;
+  tick(w, {fire: true, aimX: m.x + 20, aimY: muzzle[1]});
+  const bullet = w.shots.find(q => q.own);
+  assert.ok(bullet, weapon);
+  close(bullet.x - bullet.vx * (bullet.age - bullet.releaseF) / 60, muzzle[0], weapon + ' 発射位置 横');
+  close(bullet.y - bullet.vy * (bullet.age - bullet.releaseF) / 60, muzzle[1], weapon + ' 発射位置 縦');
+}
+console.log('4 種の弾を銃口から発射');
+// ASR-15 は 1/240 秒に 16 px 進む。両端が胴の外でも、途中で横切れば運動量を渡す。
+for (const f of [-1, 1]) for (const angle of [-0.5, 0, 0.35]) {
+  const w = play('l2:1', {enter: false}), m = w.m;
+  Object.assign(m, {facing: f, th: angle, shield: false});
+  const loc = S.frame(m).loc, start = loc([8 * px, 4 * px]), end = loc([-8 * px, 4 * px]);
+  const shot = {vx: (end[0] - start[0]) * 240, vy: (end[1] - start[1]) * 240, pw: [4000], p: 612.5};
+  const vx = m.vx, vy = m.vy, hp = m.hp;
+  const target = S.struck(w, [end], shot, start);
+  const mass = m.P.M - m.P.mFoot * m.feet.filter(q => q.mass).length;
+  assert.ok(target === m && m.hp < hp, '胴体への直撃');
+  close(Math.hypot(m.vx - vx, m.vy - vy) * mass, shot.p, '胴体で受けた力積');
+  assert.ok(!S.struck(w, [loc([-8 * px, 30 * px])], shot, loc([8 * px, 30 * px])), '頭上を通過');
+}
+console.log('高速弾による胴体の直撃と頭上の通過を 6 姿勢で確認');

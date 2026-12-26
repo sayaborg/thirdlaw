@@ -1,5 +1,5 @@
 """レイノス2 任務 3 の原作 ROM をエミュレーターで測る。比較先は dmgdist_proto.js。
-python3 romtools/scratch/verify/l2dmgdist.py 11,13,35,47 [-40,-70,-100,-130,-160] [--trace]
+python3 romtools/scratch/verify/l2dmgdist.py 11,13,35,47 [-40,-70,-100,-130,-160] [--trace] [--no-missiles]
 """
 import collections
 import sys
@@ -33,7 +33,7 @@ def trace(f, target, loss):
           '損傷', loss, '弾（番号・残り・横・下）', shots)
 
 
-def measure(gun, distance, verbose):
+def measure(gun, distance, verbose, no_missiles):
     W.load('l2_duel_m3_r1.st')
     e.run(2)
     W.setslot(2, gun)
@@ -54,6 +54,13 @@ def measure(gun, distance, verbose):
         write16(target + 34, 1024 * 16)
         write16(target + 28, 5601)
         keys = ['RIGHT' if distance > 0 else 'LEFT'] if f < 3 else []
+        # 比較実験でだけ、射線に入る敵の誘導弾を退避。元の保存状態は変えない。
+        if no_missiles:
+            for slot in range(113, 128):
+                a = W.OT + 120 * slot
+                if read32(a + 4) in (0x06036454, 0x06036528):
+                    write16(a + 32, (1024 + 420) * 16)
+                    write16(a + 34, (1024 - 200) * 16)
         e.step(keys + (['B'] if f >= AIM else []))
         f += 1
         if f <= AIM:
@@ -73,8 +80,8 @@ def measure(gun, distance, verbose):
 
 
 if __name__ == '__main__':
-    args = [v for v in sys.argv[1:] if v != '--trace']
+    args = [v for v in sys.argv[1:] if v not in ('--trace', '--no-missiles')]
     distances = list(map(int, args[1].split(','))) if len(args) > 1 else DISTANCES
     for gun in map(int, args[0].split(',')):
         for distance in distances:
-            measure(gun, distance, '--trace' in sys.argv)
+            measure(gun, distance, '--trace' in sys.argv, '--no-missiles' in sys.argv)

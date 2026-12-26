@@ -105,7 +105,7 @@ const L2_COAST = 4 / 256 * L2_PX * 3600; // 無重力で方向を離した軸の
 function l2Overrides() {
   const px = L2_PX, th = Math.hypot(4.5, 6) * px, sh = Math.hypot(5.5, 7.6) * px, r = (th + sh) / (BASE.thigh + BASE.shin), o = {};
   for (const k of ['hMove', 'hCrouch', 'hRollB', 'hMin', 'hLift', 'lAir', 'stepThr', 'jPrep', 'hDip', 'hDipB', 'rollHalf', 'legR']) o[k] = BASE[k] * r;
-  return Object.assign(o, pxLen({ ankle: 4, hip: [0, -7.6], hStand: 17.6, head: 12.4 }, px), { thigh: th, shin: sh, legMax: (th + sh) * 0.992, artPx: px, artCom: [-1.6, 25.2] });
+  return Object.assign(o, pxLen({ ankle: 4, hip: [0, -7.6], hStand: 17.6, head: 12.4 }, px), { thigh: th, shin: sh, legMax: (th + sh) * 0.992, artPx: px, artCom: [-1.6, 25.2], l2Arm: true });
 }
 function leynosOverrides() {
   const px = LY_PX, th = Math.hypot(2, 5) * px, sh = Math.hypot(3, 5.5) * px, r = (th + sh) / (BASE.thigh + BASE.shin), o = {};
@@ -833,7 +833,12 @@ const L2ARM_STD = [[700, 20000], [700, 20000], [700, 20000]];
 function armDmg(pw, ty, row) { return Math.max(0, Math.round((pw * row[ty][0] - row[ty][1]) / 10000)); }
 function armOf(w, t) { return (w.armOf && w.armOf(t)) || L2ARM_STD; }
 // 近・中・遠（0・1・2）：弾が出てからのフレーム数 age が境 wdB[0] より小さければ近、wdB[1] より小さければ中（自機の武器：行の 44・45 バイト目。敵の弾の記録は ≤ なので記録の値 ＋1）
-function shotStage(s) { const a = s.age || 0, b = s.wdB || [Infinity, Infinity]; return a < b[0] ? 0 : a < b[1] ? 1 : 2; }
+function shotStage(s) {
+  // 自機用の銃は原作の更新単位で判定する。例えば 4 回目の移動中に当たれば 4。
+  const age = s.age || 0, a = s.releaseF == null ? age : Math.ceil(age - 1e-9);
+  const b = s.wdB || [Infinity, Infinity];
+  return a < b[0] ? 0 : a < b[1] ? 1 : 2;
+}
 // 射手の陣営によらず、レイノス2 の弾は飛行時間と命中した装甲で損傷を決める。
 // 弾の運動エネルギー E は力積に使い、装甲を通した損傷とは分ける。
 function impactE(w, s, row) { return s.pw ? shotDmg(s, row) * (s.eJ || w.dmgJ) : shotE(s); }
@@ -1197,36 +1202,36 @@ const L2WPN = {
   'G-SONIC': { k: 'gun', kg: 450, points: 10, se: '75', seH: '', z: 192, grpA: 8, hold: 1, lead: 18, cd: 35, n: 1, mag: 100, pow: 4, res: 0, rel: 0, v: 16, life: 19, art: 'l2w1F', pw: [10000, 8000, 5000], pt: 1, thru: 1, fan: [[2, 8], [8, 20], [999, 32]], bd: [10, 15], kr: 10, litGap: 4, fx: ['l2hq', 'l2hq'] },
   'G-SHOT': { k: 'gun', kg: 400, points: 10, se: '90', z: 256, grpA: 16, hold: 1, cd: 5, n: 3, mag: 500, res: 10, rel: 36, v: 24, life: 30, art: 'l2w20', pw: [6000, 5500, 3000], pt: 0, bd: [20, 25], kr: 6, sp: ['p', 4.125], shell: 1, lit: 'l2m20', fx: ['l2hb', 'l2hc'] },
   'G-CANNON': { k: 'gun', kg: 400, points: 2, se: '8d', z: 128, grpA: 20, hold: 0, cd: 31, n: 16, mag: 50, pow: 8, res: 8, rel: 92, v: 24, life: 30, art: 'l2w21', pw: [8000, 7000, 5000], pt: 1, bd: [20, 25], kr: 8, sp: ['r', 22.5], grp: 1, lit: 'l2m21', fx: ['l2hz', 'l2hz'] },
-  'MG-100': { k: 'gun', kg: 50, points: 1, se: '90', z: 384, hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 8, art: 'l2w02', pw: [1000, 400, 100], pt: 0, bd: [4, 6], kr: 1, shell: 1, gun: '02', lit: 'l2m02', fx: ['l2hs', 'l2ha'] },
-  'MG-101': { k: 'gun', kg: 50, points: 1, se: '90', z: 320, hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 10, art: 'l2w02', pw: [1000, 400, 100], pt: 0, bd: [5, 8], kr: 1, shell: 1, gun: '02', lit: 'l2m02', fx: ['l2hs', 'l2ha'] },
-  'MG-120': { k: 'gun', kg: 75, points: 1, se: '90', z: 320, hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 10, art: 'l2w02', pw: [1200, 500, 200], pt: 0, bd: [5, 8], kr: 1.2, shell: 1, gun: '02', lit: 'l2m02', fx: ['l2hs', 'l2ha'] },
-  'MG-247A': { k: 'gun', kg: 100, points: 1, se: '90', z: 320, grpA: 8, hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 10, art: 'l2w07', pw: [1500, 1000, 400], pt: 0, bd: [5, 8], kr: 1.5, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
-  'MG-248': { k: 'gun', kg: 110, points: 1, se: '90', z: 256, grpA: 8, hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 13, art: 'l2w07', pw: [1500, 1000, 400], pt: 0, bd: [6, 10], kr: 1.5, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
-  'MG-250S': { k: 'gun', kg: 125, points: 1, se: '90', z: 240, grpA: 8, hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 13, art: 'l2w07', pw: [1800, 1200, 500], pt: 0, bd: [5, 10], kr: 1.8, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
-  'MG-501': { k: 'gun', kg: 150, points: 1, se: '90', z: 240, grpA: 16, hold: 1, cd: 5, n: 2, mag: 50, res: 24, rel: 36, v: 16, life: 13, art: 'l2w07', pw: [2000, 1500, 1000], pt: 0, bd: [5, 10], kr: 2, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
-  'MG-551': { k: 'gun', kg: 160, points: 1, se: '90', z: 208, grpA: 16, hold: 1, cd: 5, n: 2, mag: 50, res: 24, rel: 36, v: 16, life: 16, art: 'l2w07', pw: [2200, 1800, 1232], pt: 0, bd: [6, 12], kr: 2.2, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
-  'MG-800': { k: 'gun', kg: 175, points: 1, se: '90', z: 240, grpA: 20, hold: 1, cd: 5, n: 2, mag: 50, res: 48, rel: 36, v: 16, life: 13, art: 'l2w07', pw: [2500, 2000, 1500], pt: 0, bd: [5, 10], kr: 2.5, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
-  'MGX-1000': { k: 'gun', kg: 200, points: 1, se: '90', z: 176, grpA: 24, hold: 1, cd: 5, n: 3, mag: 50, res: 48, rel: 36, v: 20, life: 18, art: 'l2w08', pw: [3000, 2500, 2000], pt: 0, bd: [10, 16], kr: 3, shell: 1, gun: '08', lit: 'l2m08', fx: ['l2hb', 'l2hc'] },
-  'GG-5714': { k: 'gun', kg: 500, points: 1, se: '89', z: 176, grpA: 16, hold: 1, cd: 5, run: 16, n: 3, mag: 1000, res: 0, rel: 0, v: 16, life: 22, art: 'l2w12', pw: [1500, 1000, 500], pt: 0, bd: [8, 16], kr: 1.5, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
-  'GG-7714': { k: 'gun', kg: 550, points: 1, se: '89', z: 176, grpA: 16, hold: 1, cd: 5, run: 16, n: 3, mag: 1500, res: 0, rel: 0, v: 16, life: 22, art: 'l2w12', pw: [2000, 1232, 800], pt: 0, bd: [8, 16], kr: 2, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
-  'GG-8014': { k: 'gun', kg: 600, points: 1, se: '89', z: 144, grpA: 20, hold: 1, cd: 4, run: 16, n: 3, mag: 2000, res: 0, rel: 0, v: 16, life: 24, art: 'l2w12', pw: [2500, 1500, 1000], pt: 0, bd: [8, 16], kr: 2.5, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
-  'GG-8015': { k: 'gun', kg: 600, points: 1, se: '89', z: 176, grpA: 20, hold: 1, cd: 4, run: 16, n: 3, mag: 2000, res: 0, rel: 0, v: 16, life: 22, art: 'l2w12', pw: [2500, 1500, 1000], pt: 0, bd: [8, 16], kr: 2.5, sp: ['p', 2.125], shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
-  'GG-9044': { k: 'gun', kg: 650, points: 1, se: '89', seGap: 5, z: 128, grpA: 24, hold: 1, cd: 4, run: 16, n: 3, mag: 2500, res: 0, rel: 0, v: 16, life: 26, art: 'l2w13', pw: [3000, 1800, 1200], pt: 0, bd: [10, 20], kr: 3, shell: 1, gun: '13', lit: 'l2m13', fx: ['l2hs', 'l2hm'] },
-  'GG-9144F': { k: 'gun', kg: 675, points: 1, se: '89', seGap: 5, z: 128, grpA: 28, hold: 1, cd: 4, run: 16, n: 3, mag: 1000, res: 0, rel: 0, v: 16, life: 26, art: 'l2w13', pw: [3000, 2008, 1500], pt: 0, bd: [10, 20], kr: 3, shell: 1, gun: '13', lit: 'l2m13', fx: ['l2hs', 'l2hm'] },
-  'GG-XR1': { k: 'gun', kg: 700, points: 1, se: '89', seGap: 5, z: 144, grpA: 31, hold: 1, cd: 3, run: 16, n: 3, mag: 3000, res: 0, rel: 0, v: 16, life: 24, art: 'l2w14', pw: [4000, 2200, 1800], pt: 0, bd: [8, 16], kr: 4, shell: 1, gun: '14', lit: 'l2m14', litGap: 4, fx: ['l2hb', 'l2hc'] },
-  'SG-V20': { k: 'gun', kg: 100, points: 1, se: '8f', z: 208, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 12, rel: 77, v: 16, life: 16, art: 'l2w06', pw: [3000, 1000, 500], pt: 0, bd: [10, 15], kr: 3, sp: ['p', 5.625], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'SG-V21': { k: 'gun', kg: 120, points: 1, se: '8f', z: 192, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 47, v: 16, life: 18, art: 'l2w06', pw: [3000, 1000, 500], pt: 0, bd: [10, 15], kr: 3, sp: ['p', 5.625], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'SG-V30': { k: 'gun', kg: 150, points: 1, se: '8f', z: 208, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 62, v: 16, life: 16, art: 'l2w06', pw: [3500, 1500, 800], pt: 0, bd: [8, 16], kr: 3.5, sp: ['p', 2.75], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'SG-V35': { k: 'gun', kg: 175, points: 1, se: '8f', z: 208, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 62, v: 16, life: 16, art: 'l2w06', pw: [4000, 2000, 1000], pt: 0, bd: [10, 14], kr: 4, sp: ['p', 5.625], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'SG-V4L': { k: 'gun', kg: 200, points: 1, se: '8f', z: 160, grpA: 16, hold: 0, cd: 16, n: 16, mag: 8, res: 12, rel: 47, v: 16, life: 26, art: 'l2w06', pw: [4500, 2200, 1200], pt: 0, bd: [10, 15], kr: 4.5, sp: ['p', 2.75], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'SG-V57': { k: 'gun', kg: 250, points: 1, se: '8f', z: 256, grpA: 8, hold: 0, cd: 16, n: 16, mag: 15, res: 10, rel: 77, v: 16, life: 13, art: 'l2w06', pw: [5000, 2500, 1500], pt: 0, bd: [10, 14], kr: 5, sp: ['p', 5.625], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'SG-V6S': { k: 'gun', kg: 300, points: 1, se: '8f', z: 320, grpA: 20, hold: 0, cd: 16, n: 16, mag: 12, res: 12, rel: 62, v: 16, life: 10, art: 'l2w06', pw: [10000, 5000, 2000], pt: 0, bd: [8, 16], kr: 10, sp: ['p', 6.25], grp: 1, back: 15, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
-  'ASR-15': { k: 'gun', kg: 100, points: 1, se: '8e', z: 128, grpA: 8, hold: 0, cd: 31, n: 1, mag: 24, res: 2, rel: 152, v: 64, life: 7, art: 'l2w09', pw: [4000, 3000, 1500], pt: 0, bd: [4, 6], kr: 4, shell: 1, gun: '09', lit: 'l2m09', fx: ['l2hs', 'l2ha'] },
-  'ASR-16': { k: 'gun', kg: 120, points: 1, se: '8e', z: 144, grpA: 8, hold: 0, cd: 31, n: 1, mag: 24, res: 2, rel: 92, v: 64, life: 6, art: 'l2w09', pw: [4000, 3500, 2000], pt: 0, bd: [4, 5], kr: 4, shell: 1, gun: '09', lit: 'l2m09', fx: ['l2hs', 'l2ha'] },
-  'ASR-16B': { k: 'gun', kg: 125, points: 1, se: '8e', z: 144, grpA: 8, hold: 0, cd: 31, n: 1, mag: 28, res: 2, rel: 122, v: 64, life: 6, art: 'l2w09', pw: [5000, 4000, 2500], pt: 0, bd: [4, 5], kr: 5, shell: 1, gun: '09', lit: 'l2m09', fx: ['l2hs', 'l2ha'] },
-  'ASR-17': { k: 'gun', kg: 150, points: 1, se: '8e', z: 192, grpA: 16, hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, art: 'l2w10', pw: [6000, 4500, 3000], pt: 0, bd: [3, 4], kr: 6, shell: 1, gun: '10', lit: 'l2m10', fx: ['l2hs', 'l2hm'] },
-  'ASR-18': { k: 'gun', kg: 175, points: 1, se: '8e', z: 192, grpA: 16, hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, art: 'l2w10', pw: [8000, 6000, 4000], pt: 0, bd: [3, 4], kr: 8, shell: 1, gun: '10', lit: 'l2m10', fx: ['l2hs', 'l2hm'] },
-  'ASR-19C': { k: 'gun', kg: 200, points: 1, se: '8e', z: 128, grpA: 24, hold: 0, cd: 31, n: 1, mag: 16, res: 4, rel: 212, v: 64, life: 8, art: 'l2w11', pw: [10000, 8000, 5000], pt: 0, bd: [5, 7], kr: 10, shell: 1, gun: '11', lit: 'l2m11', fx: ['l2hb', 'l2hc'] },
+  'MG-100': { k: 'gun', kg: 50, points: 1, se: '90', z: 384, hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 8, art: 'l2w02', pw: [1000, 400, 100], pt: 0, bd: [4, 6], kr: 1, back: 16, shell: 1, gun: '02', lit: 'l2m02', fx: ['l2hs', 'l2ha'] },
+  'MG-101': { k: 'gun', kg: 50, points: 1, se: '90', z: 320, hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 10, art: 'l2w02', pw: [1000, 400, 100], pt: 0, bd: [5, 8], kr: 1, back: 16, shell: 1, gun: '02', lit: 'l2m02', fx: ['l2hs', 'l2ha'] },
+  'MG-120': { k: 'gun', kg: 75, points: 1, se: '90', z: 320, hold: 1, cd: 5, n: 1, mag: 25, res: 24, rel: 21, v: 16, life: 10, art: 'l2w02', pw: [1200, 500, 200], pt: 0, bd: [5, 8], kr: 1.2, back: 16, shell: 1, gun: '02', lit: 'l2m02', fx: ['l2hs', 'l2ha'] },
+  'MG-247A': { k: 'gun', kg: 100, points: 1, se: '90', z: 320, grpA: 8, hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 10, art: 'l2w07', pw: [1500, 1000, 400], pt: 0, bd: [5, 8], kr: 1.5, back: 16, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
+  'MG-248': { k: 'gun', kg: 110, points: 1, se: '90', z: 256, grpA: 8, hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 13, art: 'l2w07', pw: [1500, 1000, 400], pt: 0, bd: [6, 10], kr: 1.5, back: 16, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
+  'MG-250S': { k: 'gun', kg: 125, points: 1, se: '90', z: 240, grpA: 8, hold: 1, cd: 7, n: 1, mag: 25, res: 48, rel: 23, v: 16, life: 13, art: 'l2w07', pw: [1800, 1200, 500], pt: 0, bd: [5, 10], kr: 1.8, back: 16, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
+  'MG-501': { k: 'gun', kg: 150, points: 1, se: '90', z: 240, grpA: 16, hold: 1, cd: 5, n: 2, mag: 50, res: 24, rel: 36, v: 16, life: 13, art: 'l2w07', pw: [2000, 1500, 1000], pt: 0, bd: [5, 10], kr: 2, back: 16, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
+  'MG-551': { k: 'gun', kg: 160, points: 1, se: '90', z: 208, grpA: 16, hold: 1, cd: 5, n: 2, mag: 50, res: 24, rel: 36, v: 16, life: 16, art: 'l2w07', pw: [2200, 1800, 1232], pt: 0, bd: [6, 12], kr: 2.2, back: 16, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
+  'MG-800': { k: 'gun', kg: 175, points: 1, se: '90', z: 240, grpA: 20, hold: 1, cd: 5, n: 2, mag: 50, res: 48, rel: 36, v: 16, life: 13, art: 'l2w07', pw: [2500, 2000, 1500], pt: 0, bd: [5, 10], kr: 2.5, back: 16, shell: 1, gun: '07', lit: 'l2m07', fx: ['l2hs', 'l2hm'] },
+  'MGX-1000': { k: 'gun', kg: 200, points: 1, se: '90', z: 176, grpA: 24, hold: 1, cd: 5, n: 3, mag: 50, res: 48, rel: 36, v: 20, life: 18, art: 'l2w08', pw: [3000, 2500, 2000], pt: 0, bd: [10, 16], kr: 3, back: 16, shell: 1, gun: '08', lit: 'l2m08', fx: ['l2hb', 'l2hc'] },
+  'GG-5714': { k: 'gun', kg: 500, points: 1, se: '89', z: 176, grpA: 16, hold: 1, cd: 5, run: 16, n: 3, mag: 1000, res: 0, rel: 0, v: 16, life: 22, art: 'l2w12', pw: [1500, 1000, 500], pt: 0, bd: [8, 16], kr: 1.5, back: 32, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
+  'GG-7714': { k: 'gun', kg: 550, points: 1, se: '89', z: 176, grpA: 16, hold: 1, cd: 5, run: 16, n: 3, mag: 1500, res: 0, rel: 0, v: 16, life: 22, art: 'l2w12', pw: [2000, 1232, 800], pt: 0, bd: [8, 16], kr: 2, back: 32, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
+  'GG-8014': { k: 'gun', kg: 600, points: 1, se: '89', z: 144, grpA: 20, hold: 1, cd: 4, run: 16, n: 3, mag: 2000, res: 0, rel: 0, v: 16, life: 24, art: 'l2w12', pw: [2500, 1500, 1000], pt: 0, bd: [8, 16], kr: 2.5, back: 32, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
+  'GG-8015': { k: 'gun', kg: 600, points: 1, se: '89', z: 176, grpA: 20, hold: 1, cd: 4, run: 16, n: 3, mag: 2000, res: 0, rel: 0, v: 16, life: 22, art: 'l2w12', pw: [2500, 1500, 1000], pt: 0, bd: [8, 16], kr: 2.5, sp: ['p', 2.125], back: 32, shell: 1, gun: '12', lit: 'l2m12', fx: ['l2hs', 'l2ha'] },
+  'GG-9044': { k: 'gun', kg: 650, points: 1, se: '89', seGap: 5, z: 128, grpA: 24, hold: 1, cd: 4, run: 16, n: 3, mag: 2500, res: 0, rel: 0, v: 16, life: 26, art: 'l2w13', pw: [3000, 1800, 1200], pt: 0, bd: [10, 20], kr: 3, back: 32, shell: 1, gun: '13', lit: 'l2m13', fx: ['l2hs', 'l2hm'] },
+  'GG-9144F': { k: 'gun', kg: 675, points: 1, se: '89', seGap: 5, z: 128, grpA: 28, hold: 1, cd: 4, run: 16, n: 3, mag: 1000, res: 0, rel: 0, v: 16, life: 26, art: 'l2w13', pw: [3000, 2008, 1500], pt: 0, bd: [10, 20], kr: 3, back: 32, shell: 1, gun: '13', lit: 'l2m13', fx: ['l2hs', 'l2hm'] },
+  'GG-XR1': { k: 'gun', kg: 700, points: 1, se: '89', seGap: 5, z: 144, grpA: 31, hold: 1, cd: 3, run: 16, n: 3, mag: 3000, res: 0, rel: 0, v: 16, life: 24, art: 'l2w14', pw: [4000, 2200, 1800], pt: 0, bd: [8, 16], kr: 4, back: 32, shell: 1, gun: '14', lit: 'l2m14', litGap: 4, fx: ['l2hb', 'l2hc'] },
+  'SG-V20': { k: 'gun', kg: 100, points: 1, se: '8f', z: 208, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 12, rel: 77, v: 16, life: 16, art: 'l2w06', pw: [3000, 1000, 500], pt: 0, bd: [10, 15], kr: 3, sp: ['p', 5.625], grp: 1, back: 16, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'SG-V21': { k: 'gun', kg: 120, points: 1, se: '8f', z: 192, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 47, v: 16, life: 18, art: 'l2w06', pw: [3000, 1000, 500], pt: 0, bd: [10, 15], kr: 3, sp: ['p', 5.625], grp: 1, back: 16, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'SG-V30': { k: 'gun', kg: 150, points: 1, se: '8f', z: 208, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 62, v: 16, life: 16, art: 'l2w06', pw: [3500, 1500, 800], pt: 0, bd: [8, 16], kr: 3.5, sp: ['p', 2.75], grp: 1, back: 16, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'SG-V35': { k: 'gun', kg: 175, points: 1, se: '8f', z: 208, grpA: 8, hold: 0, cd: 16, n: 16, mag: 12, res: 10, rel: 62, v: 16, life: 16, art: 'l2w06', pw: [4000, 2000, 1000], pt: 0, bd: [10, 14], kr: 4, sp: ['p', 5.625], grp: 1, back: 16, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'SG-V4L': { k: 'gun', kg: 200, points: 1, se: '8f', z: 160, grpA: 16, hold: 0, cd: 16, n: 16, mag: 8, res: 12, rel: 47, v: 16, life: 26, art: 'l2w06', pw: [4500, 2200, 1200], pt: 0, bd: [10, 15], kr: 4.5, sp: ['p', 2.75], grp: 1, back: 16, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'SG-V57': { k: 'gun', kg: 250, points: 1, se: '8f', z: 256, grpA: 8, hold: 0, cd: 16, n: 16, mag: 15, res: 10, rel: 77, v: 16, life: 13, art: 'l2w06', pw: [5000, 2500, 1500], pt: 0, bd: [10, 14], kr: 5, sp: ['p', 5.625], grp: 1, back: 16, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'SG-V6S': { k: 'gun', kg: 300, points: 1, se: '8f', z: 320, grpA: 20, hold: 0, cd: 16, n: 16, mag: 12, res: 12, rel: 62, v: 16, life: 10, art: 'l2w06', pw: [10000, 5000, 2000], pt: 0, bd: [8, 16], kr: 10, sp: ['p', 6.25], grp: 1, back: 16, shell: 1, gun: '06', lit: 'l2m06', fx: ['l2hs', 'l2ha'] },
+  'ASR-15': { k: 'gun', kg: 100, points: 1, se: '8e', z: 128, grpA: 8, hold: 0, cd: 31, n: 1, mag: 24, res: 2, rel: 152, v: 64, life: 7, art: 'l2w09', pw: [4000, 3000, 1500], pt: 0, bd: [4, 6], kr: 4, back: 16, shell: 1, gun: '09', lit: 'l2m09', fx: ['l2hs', 'l2ha'] },
+  'ASR-16': { k: 'gun', kg: 120, points: 1, se: '8e', z: 144, grpA: 8, hold: 0, cd: 31, n: 1, mag: 24, res: 2, rel: 92, v: 64, life: 6, art: 'l2w09', pw: [4000, 3500, 2000], pt: 0, bd: [4, 5], kr: 4, back: 16, shell: 1, gun: '09', lit: 'l2m09', fx: ['l2hs', 'l2ha'] },
+  'ASR-16B': { k: 'gun', kg: 125, points: 1, se: '8e', z: 144, grpA: 8, hold: 0, cd: 31, n: 1, mag: 28, res: 2, rel: 122, v: 64, life: 6, art: 'l2w09', pw: [5000, 4000, 2500], pt: 0, bd: [4, 5], kr: 5, back: 16, shell: 1, gun: '09', lit: 'l2m09', fx: ['l2hs', 'l2ha'] },
+  'ASR-17': { k: 'gun', kg: 150, points: 1, se: '8e', z: 192, grpA: 16, hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, art: 'l2w10', pw: [6000, 4500, 3000], pt: 0, bd: [3, 4], kr: 6, back: 16, shell: 1, gun: '10', lit: 'l2m10', fx: ['l2hs', 'l2hm'] },
+  'ASR-18': { k: 'gun', kg: 175, points: 1, se: '8e', z: 192, grpA: 16, hold: 0, cd: 31, n: 1, mag: 12, res: 4, rel: 152, v: 64, life: 5, art: 'l2w10', pw: [8000, 6000, 4000], pt: 0, bd: [3, 4], kr: 8, back: 16, shell: 1, gun: '10', lit: 'l2m10', fx: ['l2hs', 'l2hm'] },
+  'ASR-19C': { k: 'gun', kg: 200, points: 1, se: '8e', z: 128, grpA: 24, hold: 0, cd: 31, n: 1, mag: 16, res: 4, rel: 212, v: 64, life: 8, art: 'l2w11', pw: [10000, 8000, 5000], pt: 0, bd: [5, 7], kr: 10, back: 16, shell: 1, gun: '11', lit: 'l2m11', fx: ['l2hb', 'l2hc'] },
   'MSL.45-A': { k: 'ms', kg: 250, size: 0, points: 1, sub: 1, se: '8a', seH: '', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, bank: 'g', life: 255, art: 'l2w18', pw: [5000, -1791, 500], pt: 2, bl: 's', kr: 5 },
   'MSL.47-A': { k: 'ms', kg: 700, size: 0, points: 1, sub: 1, se: '8a', seH: '', hold: 0, cd: 30, n: 2, mag: 48, res: 0, rel: 0, ang: [-256, 16], v: 0.0625, acc: 0.03125, accAt: 7, homeAt: 31, turn: 8, bank: 'g', life: 255, art: 'l2w18', pw: [6000, -1791, 700], pt: 2, bl: 's', kr: 6 },
   'MSL.48-VP': { k: 'ms', kg: 350, size: 1, points: 1, sub: 1, se: '8a', seH: '', hold: 0, cd: 30, n: 1, mag: 12, res: 0, rel: 0, ang: [-64, 16], v: 0.125, acc: 0.0625, accAt: 11, homeAt: 11, turn: 16, bank: 'g', life: 255, art: 'l2w19', pw: [8000, -2815, 1000], pt: 2, bl: 's', kr: 8 },
@@ -1341,16 +1346,21 @@ function laserStep(w, m, fr, a, q, on) { const c = clockOf(w), cast = () => beam
   for (const en of cast().keys()) { if (en.hard || c - (a.hit.get(en) ?? -LA_GAP) < LA_GAP) continue; a.hit.set(en, c); harmEn(w, en, enDmg(w, { pw: q.pw, pt: q.pt, eJ: kitJ(m) }, en)); m.ev.push(['spark', en.x, en.y]); } }
 // 線の端：画面の端。画面を持たない世界（試験）では、始めの倍率の画面の幅の半分 128 px まで
 const laserEnd = w => { const v = viewOf(w); return v ? (x, y) => x > v[0] && x < v[1] && y > v[2] && y < v[3] : (x, y, d) => d < 128 * PXM; };
-// レイノス2 の自機の弾（誘導弾のほか）が消える所：見えている画面の端から 16 px 外（$06021BCC：$0602085E に縁 $FE00。両側あわせて 32 px。検証 348.3。プ＋実）。
+// レイノス2 の自機の銃弾は、移動前に画面の端から 16 px を超えていたら消える（$06021BCC：$0602085E に縁 $FE00。両側あわせて 32 px。検証 348.3。プ＋実）。
 //  誘導弾（種類 24・25・26・35）は $06021BC2 で $060208A4 を呼ぶ＝作品の決まり GAME_U の keep（試作 373 で読んだ。プ）
 const L2RIM = 16;
 // 自機の弾の置き場（同時に出ていられる数。プ。検証 295・296.3・298.1。試作 386）：g 誘導弾・爆発する弾（物 20〜32 番）、b ほかの弾（33〜80 番。実：MSL.100-S は 8 発ずつ 6 回で止まり、8 個空くと次が出る）。どの武器で撃った弾も同じ置き場を分けあう
 const L2BANK = { g: 13, b: 48 };
 function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q);
-  const F = 1 / 60, E = q.kr * keMG(), n = q.n, c = Math.cos(m.aim), s_ = Math.sin(m.aim), v = pxf(q.v, L2_PX), J = 2 * E / v * (q.grp ? 1 : n), grp = q.grp ? {} : undefined; m.rcv += J / m.P.gunM;
-  for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, u = 2 * f - 1, b = q.back ? scatter(w)[0] * q.back * L2_PX : 0;   // 前後のずれは粒ごとにばらばらで、上下の角とつながらない（検証 495.2。実）
+  const F = 1 / 60, E = q.kr * keMG(), n = q.n, v = pxf(q.v, L2_PX), J = 2 * E / v * (q.grp ? 1 : n), grp = q.grp ? {} : undefined;
+  m.rcv += J / m.P.gunM;
+  for (let k = 0; k < n; k++) {
+    const u = (k + 0.5) * 2 / n - 1;
+    // 原作の初期位置のずれを発射時刻の差に換算。銃身の内側に当たりを作らない。
+    // 乱数は薬莢や火花の出方と独立させる。
+    const releaseF = q.back ? dice(w.firing ??= { seed: w.carry?.seed ?? 1 }, 256) / 256 * q.back / q.v : 0;
     const da = q.sp && q.sp[0] === 'r' ? u * q.sp[1] * Math.PI / 180 : 0, p = q.sp && q.sp[0] === 'p' ? u * pxf(q.sp[1], L2_PX) : 0, ca = Math.cos(m.aim + da), sa = Math.sin(m.aim + da);
-    w.shots.push({ x: fr.muz[0] - c * b, y: fr.muz[1] - s_ * b, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, fx: q.fx, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay || q.thru ? { pierce: 1, per: 1, wide: q.wide, fan: q.fan } : {}), ...(q.stay ? { solidFrom: Infinity } : {}) }); } }
+    w.shots.push({ x: fr.muz[0] + m.vx * releaseF * F, y: fr.muz[1] + m.vy * releaseF * F, releaseF, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, fx: q.fx, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay || q.thru ? { pierce: 1, per: 1, wide: q.wide, fan: q.fan } : {}), ...(q.stay ? { solidFrom: Infinity } : {}) }); } }
 // 撃つと後ろ上へ飛ぶ小さい物（薬莢と見る【推定】）。絵だけで、当たりは無い。軽いので反動は数えない
 //  表 CASE（武器の一式の作品ごと。機体を選ぶと、面の作品とは別になる。プ＋実）：pic 絵、half 絵の半分 px、v：[後ろの最小, 最大, 上の最小, 最大] px／f、life 命 f（無ければ、居られる範囲を出るか、床で 1 度はねて次に着くまで）
 //   レイノス2（$060214CE。検証 450.4）：武器の欄 shell を持つ物が 1 回撃つごとに 1 つ。l2Case の at：銃口から [前, 上] px、pic：水平からの銃の角（度）でコマを選ぶ境
@@ -1673,6 +1683,9 @@ function humsOf(w) { const m = w.m, K = kitOf(m); return m.hp > 0 ? [K.hum && K.
 function kitOf(m) { return KITS[m.wv ? m.wv.kit : 'none']; }
 function kitJ(m) { return GAME_U[kitOf(m).game].hit * DMGJ; }   // 一式の弾の威力 1 あたりの J
 function boxKind(sub) { return sub & 0x8000 ? (sub & 0x7fff) >> 1 : sub === 0 ? 'H' : 'P'; }   // 箱の副番号：0 は H、2 は P、0x8000 ＋ 2×番号 は武器（解析 73）
+// レイノス2 の武器画像の肘・銃口の座標 [px] と、胴の奥に描く印。原作の配置表 $060D02B0。
+const HOLD0 = [[11.5, 13.5], [43.5, 9.5]], HOLDR = [[11.5, 13.5], [45.5, 8.5]], HOLDV = [[11.5, 13.5], [47.5, 8.5]], HOLDC = [[13.5, 25.5], [63.5, 11.5], 1], HOLDG = [[11.5, 13.5], [35.5, 15.5]];
+const L2HOLD = { '03': [[13.5, 25.5], [64.5, 13.5], 1], '1c': HOLDC, '1d': HOLDC, '09': HOLDR, '0d': HOLDR, '0e': HOLDR, '0f': HOLDR, '10': HOLDR, '11': HOLDR, '12': HOLDV, '13': HOLDV, '14': HOLDV, '20': HOLDG, '21': HOLDG };
 function frame(m) {
   const P = m.P;
   const c = Math.cos(m.th), s = Math.sin(m.th), f = m.facing;
@@ -1684,7 +1697,14 @@ function frame(m) {
   // 反動で砲が後ろへ下がるぶん（m.rc）、肘が砲身の線に沿って後ろへ動く
   const up = sa >= 0, ux = up ? sa * f : 0, uy = up ? -ca * f : -1, rc = m.rc || 0;
   const elb = [sho[0] + P.uArm * ux - rc * ca, sho[1] + P.uArm * uy - rc * sa];
-  return { c, s, loc, hip: loc(P.hip), sho, elb, gun: elb, muz: [elb[0] + ca * P.fArm - sa * f * P.gunUp, elb[1] + sa * P.fArm + ca * f * P.gunUp], noz: loc(P.noz) };
+  const id = P.l2Arm && m.wv?.kit === 'l2' && KITS.l2.held(m.wv);
+  const hold = id && (L2HOLD[id] || HOLD0);
+  const back = hold ? (m.shield ? 14 : 2) * P.artPx : 0;
+  const gun = hold ? [elb[0] - f * back, elb[1]] : elb;
+  const length = hold ? (hold[1][0] - hold[0][0]) * P.artPx : P.fArm;
+  const rise = hold ? (hold[0][1] - hold[1][1]) * P.artPx : P.gunUp;
+  const muz = [gun[0] + ca * length - sa * f * rise, gun[1] + sa * length + ca * f * rise];
+  return { c, s, loc, hip: loc(P.hip), sho, elb, gun, hold, back, rise, muz, noz: loc(P.noz) };
 }
 // 脚の形（関節の角度。画面の絵と試験が同じこれを使う。設計の見直し 56）：足 ft の位置から、大腿の向き a1・すねの向き a2・足裏の向き foot（どれも機体の向きを ＋ にした角。真下・水平が 0）と、膝 (kx, ky)・足首 (ax, ay)、関節の角 hip・knee・ankle を返す。
 //  足裏は、支えている脚・運ぶ脚では水平、支えの無い空中では力を抜いて下がる（地面が近いと水平へ戻す）。水平だと足首の範囲を超える時と脚が届かない時、支えている脚と車輪で走る脚は、つま先を支点にかかとが上がり（後ろへ超える時はかかとを支点に）、運ぶ脚は足首で足裏が傾く。
@@ -1727,6 +1747,14 @@ function impulse(m, px, py, jx, jy) {
 //  前から（点 x が自機の向きの側）で盾を構えているときだけ、決まり g の倍率：stop 0（止まる）・half 0.5（半分。ヴァルケン場面 16 の 7E の光線）・pass 1（止まらない。体当たり・落とす物・投げる物など）。既定は stop。
 //  ヴァルケンの盾が見る物は 11 か所（検証 132・133.6。プ＋実）で、そこに無い物は pass。レイノス2 は板の盾（L2SHIELD・plateContact。K の決定 2026-12-22）、レイノスに盾は無い
 const GUARD = { stop: 0, half: 0.5, pass: 1 };
+// 1 拍で胴体を通過する点の弾にも、盾と同じ線分の判定を使う。
+function crossTrunk(m, from, x, y) {
+  if (!from) return null;
+  const b = m.P.box, top = Math.max(b[3], m.P.head);
+  const r = Math.max(-b[0], b[2]) + Math.max(-b[1], top);
+  if (Math.abs(x - m.x) > r + Math.abs(x - from[0]) || Math.abs(y - m.y) > r + Math.abs(y - from[1])) return null;
+  return panelContact(m, [[x, y]], [[b[0], b[1], b[2], top]], from);
+}
 function plateContact(m, at, from) {
   const plate = m.shield && kitOf(m).shield?.plate;
   if (!plate || !(m.wv.sh.hp > 0)) return null;
@@ -1907,13 +1935,14 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   // 照準入力がなくても脚は速度に合わせて踏み替える。胴の向きは保つ。
   faceTo(m, inp.aimX == null ? m.facing : inp.aimX >= m.x ? 1 : -1, gM);
   if (inp.aimX != null) {
-    const g0 = frame(m).sho, ddx = inp.aimX - g0[0], ddy = inp.aimY - g0[1];
+    const { sho, back, rise } = frame(m);
+    const ddx = inp.aimX - sho[0] + m.facing * back, ddy = inp.aimY - sho[1];
     // 前腕の線（肩から上腕の長さだけずれている）が照準点を通る角度
     // 砲身の線は肩を通らない（肘ぶん下、砲身の軸ぶん上にずれる）ので、そのぶん向きを補正する
-    let want = Math.atan2(ddy, ddx) + m.facing * Math.asin(clamp((P.uArm - P.gunUp) / Math.max(0.01, Math.hypot(ddx, ddy)), -1, 1));
+    let want = Math.atan2(ddy, ddx) + m.facing * Math.asin(clamp((P.uArm - rise) / Math.max(0.01, Math.hypot(ddx, ddy)), -1, 1));
     if (Math.sin(want) < 0) { // 水平より下：上腕は真下のまま、肘を伸ばして狙う。肘（肩の真下）から的への向き
       const ex = ddx, ey = ddy + P.uArm, L = Math.max(0.01, Math.hypot(ex, ey));
-      const w2 = Math.atan2(ey, ex) - m.facing * Math.asin(clamp(P.gunUp / L, -1, 1));
+      const w2 = Math.atan2(ey, ex) - m.facing * Math.asin(clamp(rise / L, -1, 1));
       if (Math.sin(w2) < 0) want = w2; else want = m.facing > 0 ? 0 : Math.PI;
     }
     let d = want - m.aim;
@@ -2606,7 +2635,8 @@ function struck(w, at, q, from) { const m = w.m, [x, y] = at[0].length > 2 ? [(a
   if (own) { own.life = 0; ev.push(['boom', own.x, own.y]); return own; }   // 撃ち落とされた誘導弾は、傷の無い爆発になる（$060368D0）
   const guard = q.vx != null && frontContact(m, x, at, from);
   const k = guard ? GUARD[q.guard || 'stop'] : 1;
-  const point = k < 1 && m.P.guardBox ? guard : null;
+  const point = k < 1 && m.P.guardBox ? guard :
+    at.length === 1 && at[0].length === 2 ? crossTrunk(m, from, x, y) : null;
   if (!point && !at.some(b => b.length > 2 ? touchMe(w, b) : bodyHit(m, m.P, b[0], b[1]))) return null;
   const row = armOf(w, m), E = foeE(w, q, row);
   const [hx, hy] = point || [x, y];
@@ -2635,10 +2665,23 @@ function hopShot(w, s, dt, k) { const m = w.m;
   if (s.pm) flyShot(w, s, dt);   // 自分で飛ぶ弾（ミサイル・誘導弾）
   const clk = clockOf(w), tick = clk !== s.clk, first = s.clk == null; s.clk = clk; if (!k) s.due = tick && !(clk % s.per);   // due：per を持つ弾が当たりを見る f（刻みに分けた弾は、その拍の間ずっと）
   const ended = tick && !first && s.path && LYPATH[s.path](s, clk, 60 * LY_PX);
+  // $06021BCC はその弾が 1 フレーム分進む直前に画面外を調べる。
+  const age = s.age || 0;
+  if (s.rim != null) {
+    const f = Math.floor(age + 1e-9);
+    if (s.life <= 1e-9 || (f !== s.rimF && shotGone(w, s))) return true;
+    s.rimF = f;
+  }
+  s.life -= dt;
+  s.age = age + dt * 60;
+  if (s.releaseF > age) {
+    if (s.releaseF >= s.age) return false;
+    dt = (s.age - s.releaseF) / 60;
+  }
   const from = [s.x, s.y];
-  s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; s.age = (s.age || 0) + dt * 60;   // age：出てからのフレーム数（レイノス2 の威力の近・中・遠はこれで決まる。解析 43）
+  s.x += s.vx * dt; s.y += s.vy * dt;
   if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
-  let dead = ended || s.life <= 0 || shotGone(w, s);   // 弾は、自機の弾も画面から離れると消える（GAME_U の keep。検証 348.3）
+  let dead = ended || (s.rim == null ? s.life <= 0 || shotGone(w, s) : s.life < -1e-9);   // 弾は、自機の弾も画面から離れると消える（GAME_U の keep。検証 348.3）
   // solidFrom：地形を見始めるフレーム（出てからの数）。無ければ初めから、Infinity は見ない。例：天井から落ちるかけら。ヴァルケン 44 は 6 フレーム目から。解析 84 の 4 章）
   // skid：地形に当たったら消えずに、横の速さをこの倍にし、縦を 0 にして、重力で落ちる（そのあとは地形を見ない。原作 $82:BF19 → $82:E661）
   const sunk = w.sea && s.age >= (s.solidFrom || 0) && inSea(w, s.x, s.y); if (sunk) { splash(w, s.x, s.bl); dead = true; }   // 水に入った弾は、水しぶきを上げて止まる（爆発しない）
@@ -2662,9 +2705,11 @@ function hopShot(w, s, dt, k) { const m = w.m;
         break;
       }
     }
-    const hit = hitShot(en, s) && perDue(s), once = s.grp || (s.pierce && !s.per ? s : null);   // once：同じ相手に 1 回だけ当たる弾（散弾の 1 発の粒の組と、突き抜ける弾）
+    const contact = body && !thickOf(s) && !isThru(en) && crossTrunk(body, from, s.x, s.y);
+    const hit = (contact || hitShot(en, s)) && perDue(s), once = s.grp || (s.pierce && !s.per ? s : null);   // once：同じ相手に 1 回だけ当たる弾（散弾の 1 発の粒の組と、突き抜ける弾）
     if (hit && once && once.hitSet && once.hitSet.has(en)) continue;
     if (hit) {
+      if (contact && !s.per && !s.pierce) [s.x, s.y] = contact;
       pushTarget(w, en, s);
       if (!s.per) { if (once) (once.hitSet = once.hitSet || new Set()).add(en); if (!s.pierce) dead = true; }
       harmEn(w, en, enDmg(w, s, en)); s.hit = 1; m.ev.push(['spark', s.x, s.y, '', fxOf(w, s)]); if (s.seH == null) m.ev.push('body'); else seOut(m, s.seH);   // seH：武器が当てた音を自分で持つ物（'' は鳴らない）。無ければ 'body'：弾が体に当たるふつうの音（だれの体でも。音は作品の表 SND の 1 行。検証 415.2）。爆発する弾も、直に当たった相手には威力そのまま（レイノス：$4D1C が弾の +$13 を引く。解析 31。試作 186〜189 は爆風の分だけ【案】だった）

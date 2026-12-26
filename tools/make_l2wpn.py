@@ -37,7 +37,7 @@
   sp    弾のばらつき：['p', 幅] は向きと直角の速さ ±幅 px/f（向きの速さが変わらない武器）、['r', 幅] は向きを ±幅 度（実。測った最大。原作は乱数、試作は等しい間隔）
   shell 1 回撃つごとに、薬莢と見る小さい物を 1 つ出す（表 $06021438。検証 450.4。プ）
   grp   1 回の弾は同じ相手に 1 回だけ（散弾。実：SG-V20 の傷は 1 発で 1 回。解析 51）。同じ形の散弾（SG-V*）にも同じ決まりを使う【推定】
-  back  粒の出る所が向きに沿ってばらける幅（px。実：SG-V20、解析 45）。同じ形の散弾にも同じ値【推定】
+  back  原作の発射方向の初期位置に加える後方のずれの上限 [px]。開発版は弾速で割り、銃口を出る時刻の差として扱う。
   PUNCH（k: 'pu'。プ＋実：検証 299.3・道具 l2punch2.py）：1 回押すと 1 回殴る。mag 回数の満タン ＝ 語 4、cd 腕を振る f、v 拳の進む速さ・life 拳の当たりの f・wide 当たりの広がり、fill 振っていない 1 f に戻る回数 ＝ 語 9 ÷ 2816（実：64 で 44 f に 1 回）、
     pow 戻る 1 f に使う機体の力 ＝ 語 13 × fill（1 回戻るのに語 13）、flat 水平にだけ出る
   seAt 音は押してから何 f 目か（実：番号 2 は 0、ほかは 4。romtools/scratch/verify/l2weaponsnd.py）。始めから持つ PUNCH（番号 2。種類 4。プ＋実：romtools/scratch/verify/l2vshield.py と同じ状態で測った。試作 447）：40 回きりで戻らない。押して lead f 目に拳が出て life f 続く。at 肩から前へ px、wide 当たりの半分の幅。番号 3 は PUNCH_1（前の名前は PUNCH）
@@ -129,7 +129,9 @@ def row(k):
             if vy > 1:   # 1 px/f より小さい上下は、照準（AUTO）が近くの敵へ向けたぶん（解析 49 の 2-1）。ばらつきではない
                 if max(vx) - min(vx) < 0.01: o['sp'] = ['p', vy]
                 else: o['sp'] = ['r', round(max(abs(x['deg0']) for x in fs), 1)]
-        if F[str(k)]['name'].startswith('SG-'): o.update({'grp': 1, 'back': 15})
+        # $060216AE・$06021814。発射時の $060213D8 のベクトルは MG・SG・ASR で 16 px、GG で 32 px。
+        if 11 <= k <= 40: o['back'] = 32 if 21 <= k <= 27 else 16
+        if F[str(k)]['name'].startswith('SG-'): o['grp'] = 1
         if k == 10: o['grp'] = 1   # 実：同じ f に 6 粒が当たっても、傷は 1 粒分（l2gguns.py）
     if b[1] in BLAST: o['bl'] = BLAST[b[1]]
     if b[1] in ART: o['art'] = 'l2w%02X' % ART[b[1]]
