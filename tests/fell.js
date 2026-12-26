@@ -8,8 +8,8 @@ for (const [id, o, n, art, t] of [['v:4', {}, 1, 'vcloud', 'ヴァルケンの�
 // 作品の形は、その作品の物だけが引く（検証 574.2）：人型・盾の機体も、ヴァルケンの外では作品のふつうの形
 { const T = ['v:4', 'l:1', 'l2:4'].map(id => { const w = play(id), n0 = w.loose.length; return ['suit', 'walker', 'l2fly'].map(type => { const n = w.loose.length, b = kill(w, { type }); return b.length + (b[0].B.art || '') + (w.loose.slice(n).some(o => o.shed) ? '片' : ''); }).join(); }), want = ['1vcloud片,1vcloud片,1vcloud', '3,3,3', '1,1,1'];
   say(T.every((t, i) => t === want[i] || i === 1 && t.split(',').every(q => q[0] === '3' && !/片/.test(q))), '人型・盾の機体・ほか の倒れ方：ヴァルケン ' + T[0] + '、レイノス ' + T[1] + '、レイノス2 ' + T[2]); }
-// 雲は地形を見ずに落ちる（検証 574.1。プ＋実：28 f で 34 px）
-{ const w = play('l:1'), P = S.GAME_U.l.px; w.ghost = 1; for (let i = 0; i < 90; i++) frame(w, {}); w.blasts.length = 0; const y0 = w.m.y - 4; S.blastAdd(w, 'ly16', w.m.x + 5, y0); const b = w.blasts[0]; let y = 0; for (let f = 0; f < 28; f++) { frame(w, {}); if (w.blasts.includes(b)) y = (y0 - b.y) / P; } say(Math.abs(y - 34) <= 4, 'レイノスの雲：28 f で ' + y.toFixed(0) + ' px 下がる（原作 34）'); }
+// 雲は地形を見ずに、面の重力で落ちる（検証 574.1。原作は 28 f で 34 px）
+{ const w = play('l:1'), P = S.GAME_U.l.px; w.ghost = 1; for (let i = 0; i < 90; i++) frame(w, {}); w.blasts.length = 0; const y0 = w.m.y - 4; S.blastAdd(w, 'ly16', w.m.x + 5, y0); const b = w.blasts[0]; let y = 0; for (let f = 0; f < 28; f++) { frame(w, {}); if (w.blasts.includes(b)) y = (y0 - b.y) / P; } const want = S.getG() * (28 / 60) ** 2 / 2 / P; say(Math.abs(y - want) <= 1, 'レイノスの雲：28 f で ' + y.toFixed(1) + ' px 下がる（面の重力で ' + want.toFixed(1) + '）'); }
 { const w = play('l:1'); kill(w, {}); say(w.blasts.length === 3, 'レイノスの敵：雲 3 つ（$7A30）'); }
 { const w = play('v:4'), e = { x: 0, y: 0, hp: 5, hp0: 5, type: 'l2fly' }; S.harmEn(w, e, 2); say(e.hp === 3 && e.hitN === 2 && e.hitF != null, '傷を受けた f と量を物が持つ'); }
 // 光る物の組（検証 568）：シャトルの部品は全身を光らせ、岩・樽・種類 28 は光らない。傷は撃たれた物だけが受ける
