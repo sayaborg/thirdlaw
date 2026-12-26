@@ -629,7 +629,7 @@ const ART = /*ART*/;
   // 絵の炎の力 N：宇宙の任務の絵は背負う噴射器の炎、ほかは主噴射の炎なので、それぞれの一番強い力で絵の大きさになる
   const jetRef = em => inVac() ? em.P.tBack : em.P.thrust * em.P.M * G0;
   // 機体 em の、いま噴いている噴射口の並び [x, y, 炎の向き, 力 N, 強さ 0〜1]（力の反対向き）
-  const jetsOf = em => { const L = []; for (const q of jetsOn(w, em)) { const F = Math.hypot(q[2], q[3]); L.push([q[0], q[1], Math.atan2(-q[3], -q[2]), F, F / jetRef(em)]); }
+  const jetsOf = em => { const L = []; for (const q of jetsOn(em)) { const F = Math.hypot(q[2], q[3]); L.push([q[0], q[1], Math.atan2(-q[3], -q[2]), F, F / jetRef(em)]); }
     if (em.boost) { const n = frame(em).noz; L.push([n[0], n[1], em.th + em.gim - Math.PI / 2, em.boost * em.P.thrust * em.P.M * G0, +em.boost]); } return L; };
   const dirPut = (art, x, y, a) => { const p = shotPic({ art }); if (p) shotPut(p, ax(x), ay(y), clockOf(w), null, [Math.cos(a), Math.sin(a)]); };   // 向きのある絵（_dir）1 枚を、向き a（右が 0、反時計回り）で
   const mjetPut = s => { const b = MJET[s.jet || s.art], p = b && shotPic({ art: inVac() ? 'l2mjetb' : 'l2mjet' }); if (!p) return; const a = shotAng(w, s), cs = Math.cos(a), sn = Math.sin(a); shotPut(p, ax(s.x - cs * b * PX), ay(s.y - sn * b * PX), Math.floor(s.age === undefined ? clockOf(w) : s.age), null, [cs, sn]); };
@@ -797,7 +797,7 @@ const ART = /*ART*/;
       const jp = jetPic(1), back = jp && inVac() && MECH_ART[LY] && MECH_ART[LY].back, jets = jp ? jetsOf(m) : [];   // 絵のある作品：噴射口ごとの炎。背負う噴射器がある間は、力の合計の反対向きの炎を、その 2 つの口に出す（炎の出る所は絵。力は物理の噴射口のまま）
       if (back) { const F = jets.reduce((s, q) => [s[0] + q[3] * Math.cos(q[2]), s[1] + q[3] * Math.sin(q[2])], [0, 0]); if (Math.hypot(...F) >= JET_MIN) for (const [u, v] of back.tips) { const [bx, by] = [u * m.P.artPx, v * m.P.artPx], c = Math.cos(m.th), n = Math.sin(m.th); flame(m, jp, m.x + bx * f * c - by * n, m.y + bx * f * n + by * c, Math.atan2(F[1], F[0]), Math.hypot(...F) / jetRef(m)); } }
       else for (const q of jets) flame(m, jp, ...q.slice(0, 3), q[4]);
-      if (!jp) for (const q of jetsOn(w, m)) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
+      if (!jp) for (const q of jetsOn(m)) { // 噴射口ごとの炎：力の反対向きに、強さに比例した長さ
         const F = Math.hypot(q[2], q[3]), L = (0.5 + 2.6 * F / m.P.tBack) * (0.85 + Math.random() * 0.3), ux = -q[2] / F, uy = -q[3] / F;
         PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L), ay(q[1] + uy * L), '#ffb14a', 3); PL(ax(q[0]), ay(q[1]), ax(q[0] + ux * L * .55), ay(q[1] + uy * L * .55), '#fff3c4', 1);
       }

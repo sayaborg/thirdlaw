@@ -19,7 +19,7 @@ function brake(mech, dir, hold, aim) {
   assert(release > 0 && m.feet.every(f => f.st === 'RL'), mech + ' がダッシュできなかった');
   const x = m.x;
   let peak = release;
-  for (let f = 0; f < 180; f++) {
+  for (let f = 0; f < Math.max(180, release / 8 * 60); f++) {   // 3 秒か、8 m/s² で止まれる時間の長い方まで
     frame(false);
     peak = Math.max(peak, dir * m.vx);
   }
