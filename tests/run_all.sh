@@ -235,6 +235,7 @@ need vscenes; echo "== 無重力の方向入力・加速・過熱と冷却"; nod
 need leynosdata vscenes; echo "== 敵の弾の居られる範囲と、同時に居られる数（3 作品。試作 347）"; node shot_slots.js
 need vscenes; echo "== 倍率と通常弾の消える位置"; node l2_shot_edge.js
 echo "== 飛行中の機体どうしの接触"; node l2_suit_contact.js
+need vscenes; echo "== 味方の射出順と反動"; node l2_ally_fire.js
 need vscenes; echo "== R25 の発進"; node l2_sortie.js
 need vscenes; echo "== R25 の目標選択・噴射・反動"; node l2_r25_motion.js
 need vscenes; echo "== R14 の速度指令と重力復帰"; node l2_r14_motion.js

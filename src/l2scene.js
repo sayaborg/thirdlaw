@@ -1215,15 +1215,32 @@
   const allyPick = (s, e, q, G) => { if (q.tg && q.tg.hp <= 0) q.tg = null; if (!q.tg && l2see(s, e, 0)) { q.tg = l2near(s, e); if (G.pick != null) { q.gc = G.pick; q.gi = 0; } } };
   const allyGun = (s, w, e, q, G, f) => { const ready = !(q.gc > 0); if (!ready) q.gc--; let t = q.tg;
     if (G.level) { if (!ready) return; t = l2see(s, e, 0) ? l2near(s, e) : null; if (!t || Math.abs(t.y - e.y) >= G.level * PX || (t.x >= e.x ? 1 : -1) !== f) return; }
-    const prev = q.gun || 0;
-    if (G.turn) { const g = prev, aim = () => { const b = A.enBox(t); return sight([t.x, t.y + (b[1] + b[3]) / 2], e.x, e.y + G.up * PX, f, G.lims ? G.lims[e.par >> 8 & 1] : G.lim); }; q.gun = armTo(g, t ? aim() : G.stay ? g : 0, G.turn); e.arm = q.gun; }
-    if (e.armHeight != null) e.armMount = armPivot(s, e, e.hum ? G.root : e.armHeight, q.ph);
-    if (!t || !ready) return; const u = q.gun || 0; q.gi = q.gi || 0; q.gc = G.gaps[q.gi] - 1; q.gi = (q.gi + 1) % G.gaps.length;
-    const pivot = e.armMount || armPivot(s, e, G.root, q.ph), eject = armLauncher(e, pivot, f, u - prev);
-    for (const p of G.at) {
-      const [x, y] = l2muz(...pivot, u, f, p);
-      ownShot(s, w, G.rec, x, y, l2abs(u, f), G.ghost && { solidFrom: Infinity }, eject);
+    // $060A63DE、$060A74EC、$060AC704、$060AECAE。移動後、腕を回す前の角度と高さで撃つ。
+    const u = q.gun || 0;
+    const height = e.armHeight != null && !e.hum ? e.armHeight : rootOf(s, e, G.root, q.ph);
+    if (t && ready) {
+      q.gi = q.gi || 0;
+      q.gc = G.gaps[q.gi] - 1;
+      q.gi = (q.gi + 1) % G.gaps.length;
+      const pivot = armPivot(s, e, q.fireRoot ?? height);
+      const eject = armLauncher(e, pivot, f, q.gunRate || 0);
+      for (const p of G.at) {
+        const [x, y] = l2muz(...pivot, u, f, p);
+        ownShot(s, w, G.rec, x, y, l2abs(u, f), G.ghost && { solidFrom: Infinity }, eject);
+      }
     }
+    if (G.turn) {
+      let aim = G.stay ? u : 0;
+      if (t) {
+        const b = A.enBox(t), limit = G.lims ? G.lims[e.par >> 8 & 1] : G.lim;
+        aim = sight([t.x, t.y + (b[1] + b[3]) / 2], e.x, e.y + G.up * PX, f, limit);
+      }
+      q.gun = armTo(u, aim, G.turn);
+      q.gunRate = q.gun - u;
+      e.arm = q.gun;
+    }
+    q.fireRoot = height;
+    if (e.armHeight != null) e.armMount = armPivot(s, e, height);
   };
   // 味方の部隊（検証 40〜42 章。プ＋実）：配置の記録の物体 12〜18 で、敵と同じ置き場の組の歩きで出る（配置の行の 3 つ目が 'a'。耐久力は種類の値、12 個目は装甲の番号 v22）。
   //  ふだんの決まりは種類によらず 1 つ（mineStep）：遠く（L2PEN.gone の外）に離れたら消える（罰点は足さない）。敵の弾は味方の装甲（armOf）で減らす（自機の状態の倍率はかけない。補給部隊の車 R13 も同じ。sim.js の struck）。

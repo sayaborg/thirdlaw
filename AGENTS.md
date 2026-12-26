@@ -53,6 +53,8 @@ node tests/l2_formation.js
 python3 romtools/scratch/verify/l2r25fly.py > /tmp/thirdlaw-r25.json
 node tests/l2_r25_motion.js /tmp/thirdlaw-r25.json
 node tests/l2_sortie.js /tmp/thirdlaw-r25.json
+python3 romtools/scratch/verify/l2allyfire.py > /tmp/thirdlaw-ally.json
+node tests/l2_ally_fire.js /tmp/thirdlaw-ally.json
 python3 romtools/scratch/verify/l2r14fly.py --motion > /tmp/thirdlaw-r14.json
 node tests/l2_r14_motion.js /tmp/thirdlaw-r14.json
 node tests/l2_fly.js
@@ -108,4 +110,4 @@ G-SONIC の絵の再抽出には `l2sonic.py --export` を使う。その後に 
 
 開発用素材の公開範囲は限定しない。ROM はリポジトリ外に置き、それ以外のプロジェクトファイルはリポジトリで管理する。
 
-配信時はビルドした `dist/` の `index.html`、`thirdlaw_dev.html`、`sound/`、`movie/` を `gh-pages` のルートに同期し、`.nojekyll` を残す。Pages のデプロイ成功後、`python3 tools/check_pages.py` で[開発版](https://sayaborg.github.io/thirdlaw/?dev=1) の版・出撃・移動・射撃・加速・音声の読み込みを確認する。全 22 ミッションの出撃・一時停止・再開と機体設定の保存は `--missions`、ヴァルケン場面 14 の初回突進は `--rush`、レイノス第 6 面の敵の着地・跳躍・退場は `--hop`、建物の番人の初回跳躍は `--guard`、任務 7 の気流中の上昇は `--climb`、通常速度と制動・過熱後の慣性・気流中の落下は `--coast`、任務 1・7 の MG-100 の初弾は `--gun`、任務 5・6 の R25 の腕の描画と射出位置は `--r25` で測る。ローカル版は引数に `http://127.0.0.1:8124/` を指定する。Python の `playwright` と Chromium が必要。
+配信時はビルドした `dist/` の `index.html`、`thirdlaw_dev.html`、`sound/`、`movie/` を `gh-pages` のルートに同期し、`.nojekyll` を残す。Pages のデプロイ成功後、`python3 tools/check_pages.py` で[開発版](https://sayaborg.github.io/thirdlaw/?dev=1) の版・出撃・移動・射撃・加速・音声の読み込みを確認する。全 22 ミッションの出撃・一時停止・再開と機体設定の保存は `--missions`、ヴァルケン場面 14 の初回突進は `--rush`、レイノス第 6 面の敵の着地・跳躍・退場は `--hop`、建物の番人の初回跳躍は `--guard`、任務 7 の気流中の上昇は `--climb`、通常速度と制動・過熱後の慣性・気流中の落下は `--coast`、任務 1・7 の MG-100 の初弾は `--gun`、任務 5・6 の R25 の腕の描画・射出位置・反動は `--r25` で測る。ローカル版は引数に `http://127.0.0.1:8124/` を指定する。Python の `playwright` と Chromium が必要。

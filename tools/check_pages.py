@@ -159,13 +159,21 @@ def check_r25(page):
                 A.launcher = (body, pivot, spin) => {
                     const fire = launch(body, pivot, spin), a = s.allies.find(e => e.w?.m === body);
                     if (!a) return fire;
-                    return (x, y, ...args) => {
-                        const t = a.arm * Math.PI / 512;
-                        const dx = (x - a.armMount[0])/px - a.face * 12 * Math.cos(t);
-                        const dy = (y - a.armMount[1])/px + 12 * Math.sin(t);
-                        if (pivot !== a.armMount || Math.hypot(dx, dy) > 1e-7) throw Error('R25 の射出位置');
+                    return (x, y, kg, ux, uy) => {
+                        // 移動後の機体に対し、腕の回転前の角度と高さで発射する。
+                        const t = (a.arm || 0) * Math.PI / 512;
+                        const dx = (x - pivot[0])/px - a.face * 12 * Math.cos(t);
+                        const dy = (y - pivot[1])/px + 12 * Math.sin(t);
+                        const [bx, by] = VS.kit.l2t.armPivot(s, a, a.fireRoot ?? a.armHeight);
+                        if (Math.hypot(dx, dy, bx-pivot[0], by-pivot[1]) > 1e-7) throw Error('R25 の射出位置');
+                        const {vx, vy, om} = body, mass = trunkM(body);
+                        const v = fire(x, y, kg, ux, uy);
+                        const jx = mass * (body.vx-vx) + kg * ux;
+                        const jy = mass * (body.vy-vy) + kg * uy;
+                        const angular = body.P.I * (body.om-om) + kg * ((x-body.x)*uy - (y-body.y)*ux);
+                        if (!(Math.hypot(jx, jy) < 1e-7 && Math.abs(angular) < 1e-7)) throw Error('R25 の反動');
                         checks.shots++;
-                        return fire(x, y, ...args);
+                        return v;
                     };
                 };
                 for (let i = 0; i < 520; i++) {
@@ -192,7 +200,7 @@ def check_r25(page):
             }
             return checks;
         }""", stage)
-        print(stage, 'R25 の腕と射出位置', checks)
+        print(stage, 'R25 の腕・射出位置・反動', checks)
         if not all(checks[k] for k in ('deck', 'flight', 'shots')):
             raise RuntimeError(f'{stage} の R25 を測れませんでした {checks}')
 

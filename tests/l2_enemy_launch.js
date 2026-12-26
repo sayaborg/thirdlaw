@@ -14,19 +14,22 @@ for (const ally of [false, true]) for (const face of [-1, 1]) for (const start o
       const e = { x: m.x, y: m.y + m.P.hip[1] - m.P.hStand, w, face, h: ally ? 'r26' : 'r14', hum: ally ? 'r26' : 'd1',
         hp: 200, par: 0, gc: [{ k: 0 }, {}], arm: start };
       s.gl = 3;
+      // 味方は腕を回す前に撃つ。射出時の角速度は直前の拍のもの。ここでは的と逆向きに回っていたとする。
+      const prior = Math.sign(start) * 2;
       if (ally) {
         const tg = { x: e.x + face * 64 * px, y: e.y + 20 * px, hb: [[-px, -px, px, px]], hp: 200 };
-        T.allyGun(s, w, e, { tg, gun: start, ph: 'stand' }, T.AGUN.r26, face);
+        T.allyGun(s, w, e, { tg, gun: start, gunRate: prior, ph: 'stand' }, T.AGUN.r26, face);
       } else T.L2H.r14(s, w, e);
       assert.equal(w.shots.length, 1);
-      const b = w.shots[0], angle = e.arm * Math.PI / 512;
+      const b = w.shots[0], angle = (ally ? start : e.arm) * Math.PI / 512;
+      if (ally) close(e.arm, start - prior);
       assert.equal(!!b.own, ally);
       assert.equal(b.rec, ally ? '060390EC' : '06039254');
       const ax = e.x, ay = e.y + (ally ? 25 : 26) * px, down = ally ? 0 : 8;
       const c = Math.cos(angle), sn = Math.sin(angle), speed = (ally ? 16 : 9) * vpf;
       close(b.x, ax + face * (12 * c - down * sn) * px);
       close(b.y, ay - (12 * sn + down * c) * px);
-      const rate = -face * (e.arm - start) * Math.PI / 512 * 60;
+      const rate = -face * (ally ? prior : e.arm - start) * Math.PI / 512 * 60;
       const ux = b.vx - vx + om * (ay - m.y) + rate * (b.y - ay);
       const uy = b.vy - vy - om * (ax - m.x) - rate * (b.x - ax);
       close(ux, speed * face * c);

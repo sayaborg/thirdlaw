@@ -29,8 +29,26 @@ assert.equal(r25Speed(4, 2), 4);
 // 任務 5 の発進後 20 秒。被弾を除外し、機体間の力積は 3 機の合計で相殺する。
 const {GM, launchTeam} = require('./world.js');
 const S = require('../src/sim.js');
-function flight(move) {
+// 追突の初期条件を固定する。長時間の追従だけでは、丸めや射撃で経路が変わって接触しないことがある。
+function approachPair(w) {
+  const [leader, rear] = w.st.allies, a = leader.w.m, b = rear.w.m, {px, vpf} = S.gameUnits('l2');
+  const dx = a.x + a.P.box[0] - b.P.box[2] - px / 4 - b.x, dy = a.y - b.y;
+  rear.x += dx; rear.y += dy;
+  b.x += dx; b.y += dy;
+  for (const f of b.feet) {
+    f.x += dx; f.y += dy;
+    if (f.mass) { f.px += dx; f.py += dy; }
+  }
+  // 後続は 4 px/f、先頭は 3 px/f。すき間は 1/4 px。
+  for (const [body, speed] of [[a, 3], [b, 4]]) {
+    const dv = speed * vpf - body.vx;
+    body.vx += dv;
+    for (const f of body.feet) if (f.mass) f.pvx += dv;
+  }
+}
+function flight(move, approach = false) {
   const w = launchTeam(5), {vpf} = S.gameUnits('l2');
+  if (approach) approachPair(w);
   const launch = S.launcher;
   const states = new Map(w.st.allies.map(a => [a.w.m, {shots:0, speed:0, thrust:0}]));
   let residual = 0, contacts = 0;
@@ -47,7 +65,7 @@ function flight(move) {
     };
   };
   try {
-    for (let i = 0; i < 1200; i++) {
+    for (let i = 0; i < (approach ? 2 : 1200); i++) {
       for (const [b, s] of states) {
         s.p = momentum(b); s.kick = [0, 0]; s.jet = [0, 0];
       }
@@ -80,7 +98,7 @@ function flight(move) {
     S.launcher = launch;
   }
   assert.equal(states.size, 3);
-  for (const s of states.values()) {
+  if (!approach) for (const s of states.values()) {
     assert.ok(s.shots > 0);
     assert.ok(Math.abs(s.speed - 4) < 1/16 && Math.abs(s.thrust - 4/16) < 1/16);
     console.log('R25 の接触前の重心の最大速度 ' + s.speed.toFixed(4) + ' px/f、噴射による最大速度変化 ' + s.thrust.toFixed(4)
@@ -88,10 +106,10 @@ function flight(move) {
   }
   console.log('3 機で力積を交換した更新 ' + contacts + ' 回、運動量収支の最大誤差 ' + residual.toExponential(2) + ' N·s');
   assert.ok(residual < 1e-7);
-  return {states, contacts, residual};
+  return contacts;
 }
 // 静止した場合と、4 秒ごとに右入力と惰性飛行を切り替えた場合を比較する。
-// 接触の有無は経路による。両方で収支を確認し、少なくとも一方で接触を測る。
-const idle = flight(() => 0);
-const moving = flight(i => i % 480 < 240 ? 1 : 0);
-assert.ok(idle.contacts + moving.contacts > 0);
+// いずれも運動量の収支を調べ、追突の条件では力積の交換も確認する。
+flight(() => 0);
+flight(i => i % 480 < 240 ? 1 : 0);
+assert.ok(flight(() => 0, true) > 0);
