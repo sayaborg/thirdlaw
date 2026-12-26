@@ -386,12 +386,23 @@ const paceB = P => P.aBrake / 2;
 const pacePad = (m, v) => ({ mx: clamp(v / m.P.vDash, -1, 1), dash: true });
 // 飛ぶ体で計画（速さ v m/s、位置 to m）を追う（設計の見直し 90）：計画は点で、床や壁の前でぴたりと止まる。体は止まるのに長さが要るので、行く先のすき間（wayTo）の端までに止まりきれる速さより速くは追わない。
 //  止める強さは噴射の半分ずつ（縦と横を同時に止める分）。見る先は、今の速さから止まるのに要る長さ。縦は、計画の所までの列のすき間に入る。横は、体が入れない列の手前で止まる：着くまでにその列の高さへ動けるか。計画の所より先では、計画の高さで入れるかも。すき間の外に出ていれば、範囲の端が逆向きの速さになり、中へ戻る。lim は wayTo と同じ
-function chaseWay(m, v, to, lim) { if (!m) return chasePad(m, v, null);
-  const P = m.P, tau = chaseTau(P), b = (i, d) => brakeAcc(P, i, d) / 2, sx = Math.sign(m.vx || v[0]) || 1, ahead = m.x + sx * (closeD(Math.abs(m.vx), b(0, sx), tau[0]) + P.box[2]);
+// flight がある機体は軸ごとの速度上限 max [m/s] と加速度 acc [m/s²] を使う。
+function chaseWay(m, v, to, lim, flight) {
+  if (!m) {
+    const pad = chasePad(m, v, null);
+    if (flight) pad.flight = { target: v, acc: flight.acc };
+    return pad;
+  }
+  const P = m.P, tau = chaseTau(P), b = (i, d) => (flight ? flight.acc : brakeAcc(P, i, d)) / 2, sx = Math.sign(m.vx || v[0]) || 1, ahead = m.x + sx * (closeD(Math.abs(m.vx), b(0, sx), tau[0]) + P.box[2]);
   const near = sx * (to[0] - m.x), [lo, hi] = wayTo(m, m.x + sx * clamp(near, 0, sx * (ahead - m.x)), lim), y = clamp(to[1], lo, hi);
   const rise = (l, h) => { const a = b(0, sx), u = Math.abs(m.vx), t = a > 0 ? (Math.sqrt(u * u + 2 * a * l) - u) / a : 0, d = Math.sign(h); return d * m.vy * t + b(1, -d) * t * t / 2 >= d * h; };   // 横に l 進む間（今の速さから速めながら）に、縦に h 動けるか
   const xr = wayTo(m, ahead, lim, (l, h, g) => rise(l, h) && (l <= near || y >= g[0] && y <= g[1]))[2], vx = sx * (ahead - xr) > 1e-6 ? closeV(xr - m.x, b(0, sx), tau[0]) : sx * Infinity;
-  return chasePad(m, v, [to[0] - m.x, to[1] - m.y], false, [sx > 0 ? [-Infinity, vx] : [vx, Infinity], [closeV(lo - m.y, b(1, -1), tau[1]), closeV(hi - m.y, b(1, 1), tau[1])]]); }
+  const win = [sx > 0 ? [-Infinity, vx] : [vx, Infinity], [closeV(lo - m.y, b(1, -1), tau[1]), closeV(hi - m.y, b(1, 1), tau[1])]];
+  if (flight) {
+    const target = v.map((speed, i) => clamp(clamp(speed, ...win[i]), -flight.max, flight.max));
+    return { mx: Math.sign(target[0] - m.vx), my: Math.sign(target[1] - m.vy), flight: { target, acc: flight.acc } };
+  }
+  return chasePad(m, v, [to[0] - m.x, to[1] - m.y], false, win); }
 // 計画を体の近くに留める（段階 5。K の決定待ちのカードのおすすめ A【案】、設計の見直し 33）：原作の横の速め方（滑りは重さの 3〜10 倍）は 1 G の世界の車輪では出せず、計画だけが先へ行く。
 //  計画と体の離れが体の腰の高さ hStand をこえたら、計画の位置を体の所へ置き直す（計画の段と数えはそのまま。原作の決まりは置き直した所から続く）。力は足さない
 //   速さも体の値にするのは、地上の段と、下の must の時と、無重力。重さの中の宙では計画の速さを残す：原作の決まりは速さを少しずつ変えて折り返すので、体の速さに戻すと、いつまでも折り返せない（検証 630.2）
@@ -2250,6 +2261,13 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
         const hold = m.pack ? 0 : gM;
         const A = P.zgA - hold, br = inp.noBrake ? 0 : 1;
         const drive = (input, v, ref, horizontal) => {
+          if (inp.flight && zgHeat) {
+            const { target, acc } = inp.flight;
+            // 脚が動く時も機体全体の運動量を基準にする。胴だけの揺れに噴射で対抗しない。
+            let center = v;
+            for (const foot of m.feet) if (foot.mass) center += ((horizontal ? foot.pvx : foot.pvy) - v) * P.mFoot / P.M;
+            return clamp((target[horizontal ? 0 : 1] - center) * 60, -acc, acc);
+          }
           if (!input) {
             if (zgHeat) return br * clamp((ref - v) * 60, -L2_COAST, L2_COAST);
             return br * clamp((ref - v) * P.zgKb, -A, A);
@@ -2685,7 +2703,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     perFrame(en, dt, 60, () => { if (!en.arms) vArm(w, en, R); else if (tlist(en, R.beat) && vSight(w, en, R)) { kf = true; kax = pm.x; kay = pm.y; } }, 'gAcc'); }
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
-  step(en.w, { mx: en.dir, my: en.my || 0, dash: !!o.dash, crouch: o.crouch, readyJump: o.readyJump, jump: wantJump, throttle: leg ? 0 : o.throttle, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
+  step(en.w, { mx: en.dir, my: en.my || 0, flight: o.flight, dash: !!o.dash, crouch: o.crouch, readyJump: o.readyJump, jump: wantJump, throttle: leg ? 0 : o.throttle, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
   if (em.wv) { const eJ = kitJ(em); for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; s.bank = null; s.out = 1; w.shots.push(s); } en.w.shots.length = 0; w.loose.push(...en.w.loose.splice(0)); for (const q of em.ev) if (q[0] === 'se') w.m.ev.push(q); }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）   // bank：機体の撃った弾は、自機の弾の置き場を使わない（原作は 128〜159 番）
   gaitSe(w, en, em, !!o.dash, dt);
   en.x = em.x + EP.hip[0]; en.y = en.cen ? em.y : em.dbg.sup ? footAt(em) : em.y + EP.hip[1] - EP.hStand; en.face = em.facing;   // cen：絵と当たりの中心を胴の位置にする物（無重力の機体）

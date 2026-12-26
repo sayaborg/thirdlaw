@@ -1,19 +1,63 @@
 // レイノス2 の飛ぶ敵の動き（検証 15・20 章。試作 237）
-//  R14 宇宙の小さい敵：各軸 3 px／f で止まり、1 f の速さの変化は各軸 2/16 以下、自機のまわりを回りこむ
+//  R14 宇宙の小さい敵：各軸の指示速度は 3 px/f まで。加速は 2/16 px/f² まで。重心と反動を確認
 //  R3・R4 大きな飛ぶ艇：自機の方へ 0.25 px／f² で寄り、8 px／f で止まり、通りこしてから止まって 60〜240 f 待つ
 const S = require('../src/sim.js'), VS = require('../src/vscene.js');
 const { play, frame, fell } = require('./world.js');   // 画面と同じ道で世界を作る（設計の見直し 10）
 const run = (w, n, f) => { const m = w.m; for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: m.x + 10, aimY: m.y }); m.hp = m.hpMax; fell(w, 'r16'); if (f) f(i); w.shots = w.shots.filter(o => o.own); } };   // 敵の弾は見たあとで消す。1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 43）
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
+// 同じ 20 秒間で、指示速度、胴の変位、両脚を含む重心の移動、噴射と射撃の反作用を測る。
+function checkMotion(w, e) {
+  const {GM} = require('./world.js'), {px, vpf} = S.gameUnits('l2');
+  const b = e.w.m, M = b.P.M;
+  const momentum = () => S.trunkM(b) * b.vx + b.feet.reduce((p, f) => p + (f.mass ? b.P.mFoot * f.pvx : 0), 0);
+  const launch = S.launcher;
+  let kick = 0, shots = 0, command = 0, change = 0, speed = 0, center = 0, residual = 0;
+  S.launcher = (body, ...args) => {
+    const fire = launch(body, ...args);
+    if (body !== b) return fire;
+    return (x, y, kg, ux, uy) => {
+      kick -= kg * ux;
+      shots++;
+      return fire(x, y, kg, ux, uy);
+    };
+  };
+  try {
+    for (let i = 0; i < 1200; i++) {
+      const p = momentum(), x = b.x, old = e.vx;
+      let jets = 0;
+      kick = 0;
+      for (let j = 0; j < 4; j++) {
+        GM.tick(w, { mx: 0, aimX: w.m.x + 10, aimY: w.m.y });
+        for (const thr of b.thr) jets += thr[2] * GM.DT;
+      }
+      command = Math.max(command, Math.abs(e.vx));
+      change = Math.max(change, Math.abs(e.vx - old));
+      speed = Math.max(speed, Math.abs(b.x - x) / px);
+      center = Math.max(center, Math.abs(momentum()) / M / vpf);
+      residual = Math.max(residual, Math.abs(momentum() - p - jets - kick));
+      w.m.hp = w.m.hpMax;
+      fell(w, 'r16');
+      // 噴射・反動だけを測るため、他機の弾が次の更新で当たらないようにする。
+      w.shots.length = 0;
+    }
+  } finally {
+    S.launcher = launch;
+  }
+  say(command === 3 && change === 2/16, 'R14 の指示速度 ' + command + ' px/f、加速 ' + change + ' px/f²');
+  say(shots > 0 && residual < 1e-7, 'R14 の 1200 f の噴射と ' + shots + ' 発の反作用、横の運動量収支の最大誤差 ' + residual.toExponential(2) + ' N·s');
+  // 胴は脚の運動でも揺れる。重心の速度を原作の速度の最小単位 1/16 px/f で比較する。
+  say(Math.abs(center - 3) <= 1/16, 'R14 の最大横速度は重心 ' + center.toFixed(4) + ' px/f、胴 ' + speed.toFixed(4) + ' px/f');
+}
 for (const [n, h, name] of [[26, 'r14', 'R14'], [24, 'r3', 'R3']]) {
   const w = play(VS.id(n)), s = w.st; w.ghost = 1; let e = null, t = 0;
   for (let k = 0; k < 400 && !e; k++) { const o = (s.d.l2.sp || []).concat(s.d.l2.en || []).find(q => q[7] === h); run(w, 30); e = s.act.find(q => q.h === h && q.hp > 0); if (!e && o && k === 0) { w.m.x = s.X(o[0] - 150); } }
   if (!e) { say(false, name + '：出なかった'); continue; }
-  e.hp = e.hp0 = 1e9; const U = 1 / S.gameUnits('l2').px; let vmax = 0, dmax = 0, far = 0, near = 1e9, stops = [], st = 0, px = e.x, pvx = null;
+  e.hp = e.hp0 = 1e9;
+  if (h === 'r14') { checkMotion(w, e); continue; }
+  const U = 1 / S.gameUnits('l2').px; let vmax = 0, dmax = 0, far = 0, near = 1e9, stops = [], st = 0, px = e.x, pvx = null;
   run(w, 1200, () => { const vx = (e.x - px) * U; px = e.x; vmax = Math.max(vmax, Math.abs(vx)); if (pvx !== null) dmax = Math.max(dmax, Math.abs(vx - pvx)); pvx = vx; const d = Math.abs(e.x - w.m.x) * U; far = Math.max(far, d); near = Math.min(near, d);
     if (e.mv === 'stop') st++; else if (st) { stops.push(st); st = 0; } });
-  if (name === 'R14') say(vmax <= 3 + 1e-9 && vmax > 2.5 && dmax <= 2 / 16 + 1e-9, name + '：20 秒で横の速さの最大 ' + vmax.toFixed(2) + ' px／f（原作 3）、1 f の変化の最大 ' + dmax.toFixed(3) + '（原作 2/16）、自機からの横 ' + near.toFixed(0) + '〜' + far.toFixed(0) + ' px');
-  else say(vmax <= 8 + 1e-9 && stops.length > 0 && stops.every(v => v >= 60 && v <= 240), name + '：20 秒で横の速さの最大 ' + vmax.toFixed(2) + ' px／f（原作 8 まで）、止まった長さ ' + stops.join('・') + ' f（原作 60〜240）、自機からの横 ' + near.toFixed(0) + '〜' + far.toFixed(0) + ' px');
+  say(vmax <= 8 + 1e-9 && stops.length > 0 && stops.every(v => v >= 60 && v <= 240), name + '：20 秒で横の速さの最大 ' + vmax.toFixed(2) + ' px／f（原作 8 まで）、止まった長さ ' + stops.join('・') + ' f（原作 60〜240）、自機からの横 ' + near.toFixed(0) + '〜' + far.toFixed(0) + ' px');
 }
 // 艇の目標の高さと爆弾の数え（検証 373.2。実。試作 394）：止まる段が終わるたびに −64〜＋63 px 選び直し、範囲は置き場の高さから上へ 320 px。緑は横に動いている間だけ爆弾の数えが進む
 for (const [n, h, name] of [[24, 'r3', '灰の艇'], [24, 'r4', '緑の艇']]) { const w = play(VS.id(n)), s = w.st, U = 1 / S.gameUnits('l2').px; w.ghost = 1; let e = null;

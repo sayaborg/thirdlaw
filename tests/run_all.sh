@@ -234,6 +234,7 @@ need vscenes; echo "== レイノス2 の特別な武器・噴射の熱（検証 
 need vscenes; echo "== 無重力の方向入力・加速・過熱と冷却"; node l2_zgboost.js
 need leynosdata vscenes; echo "== 敵の弾の居られる範囲と、同時に居られる数（3 作品。試作 347）"; node shot_slots.js
 need vscenes; echo "== 倍率と通常弾の消える位置"; node l2_shot_edge.js
+need vscenes; echo "== R14 の速度指令と重力復帰"; node l2_r14_motion.js
 need vscenes; echo "== 画面外での艇の折り返しと歩兵の位置"; node l2_patrol.js
 need vscenes; echo "== QZ の突進軌道と制動"; node l2_qz_motion.js
 need vscenes; echo "== 弾が誘導弾と機体に当たる順序"; node shot_order.js

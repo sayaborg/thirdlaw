@@ -48,6 +48,9 @@ python3 romtools/scratch/verify/l2gunedge.py
 node tests/l2_shot_edge.js
 python3 romtools/scratch/verify/l2sortie.py
 node tests/l2_allies.js
+python3 romtools/scratch/verify/l2r14fly.py --motion > /tmp/thirdlaw-r14.json
+node tests/l2_r14_motion.js /tmp/thirdlaw-r14.json
+node tests/l2_fly.js
 python3 romtools/scratch/verify/l2r16.py l2_run_m6_6000 60 --trace 105 > /tmp/thirdlaw-r16.json
 node tests/l2_patrol.js /tmp/thirdlaw-r16.json
 python3 romtools/scratch/verify/l2qzcharge.py --motion > /tmp/thirdlaw-qz.json

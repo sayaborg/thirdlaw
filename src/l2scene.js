@@ -475,16 +475,62 @@
   //  爆弾（解析 57 の 3 章。プ＋実）：灰は自機との横の差が 80 px 以内の f に数えへ 1、緑は動いている f に 2 を足し、組の 1 発目は first・2・3 発目は next（GL 1〜5）に届くと落とす。
   //   爆弾は縦に 1/16 px／f² で 灰 3・緑 6 px／f まで落ち、自機か地形に当たると爆発（毎 f 式の値で灰 2・緑 5 の傷を 34・15 f。止まった自機では 3・7）。爆弾そのものは傷を与えない
   //   爆弾は撃ち落とせる（茶 $060A0158 ほか。検証 172）：耐久 1、撃たれる箱は欄 box、装甲（茶 行 7・緑 行 8。r11＋22）は欄 ar（当たった時に数える。緑は力の 1/10 がそのまま傷なので弱い弾でも落ちる）。撃ち落とされた爆弾は当たらない爆発（$060368D0。見た目の boom だけ）
-  // 宇宙の小さい敵の動き（$060A0234 の 0A44・0AB4。検証 15.1・20 章。プ＋実。単位は px／f）：0A44 で残り時間を 16＋（乱数 & 48）f に、的を自機の位置から各軸 ((乱数 & 7) − 3)×16 px ずらした所に決め、
-  //  的への向きに大きさ acc の加速を持つ。0AB4 は毎 f その加速を速さに足し、各軸 ±max で止める。残り時間が尽きたら 0A44 へ。
-  //  縦で地形に当たって縦の速さが下向きなら着く段 09AC へ移る（重力のある所の道）。任務 6 の要塞の中の R14 は地面の段で歩き跳ぶ（検証 206・208：場の印 $002A0026 のビット 0 で飛ぶ／地面が分かれる。試合の 1 人目と同じ処理）。
-  //   試作は、無重力でない拍に飛ぶ R14 を地面の段の物理の機体へ切りかえる（行 HUM.d1、位置は足もとのまま。そのあと落ちて着く）。重力のある所から無重力へ戻る道は原作の配置に無いので持たない
-  const R14M = { t: [16, 48], off: [7, 3, 16], acc: 2 / 16, max: 3, look: 63, lookPick: 3, wall: [24, 20] };   // wall：前・上のこの点（px）が地形に入る動きは、その軸だけ止める（検証 378.2。プ）。look・lookPick：顔を自機の側へ向ける拍の印（飛ぶ間 64 f ごと、行き先を選ぶ f は 4 の倍数の時だけ。検証 378.2。プ＋実）
-  const r14Move = (s, w, e) => { const m = w.m, side = () => { e.face = m.x > e.x ? 1 : -1; }; if (e.vx == null) { e.vx = 0; e.vy = 0; side(); } if (!(e.age & R14M.look)) side();
-    if (!(e.t14 > 0)) { if (!(e.age & R14M.lookPick)) side(); const B = () => A.dice(s, 256), O = R14M.off, tx = m.x + ((B() & O[0]) - O[1]) * O[2] * PX, ty = m.y + ((B() & O[0]) - O[1]) * O[2] * PX, L = Math.hypot(tx - e.x, ty - e.y) || 1;
-      e.t14 = R14M.t[0] + (B() & R14M.t[1]); e.ax = (tx - e.x) / L * R14M.acc; e.ay = (ty - e.y) / L * R14M.acc; }
-    e.t14--; e.vx = A.clamp(e.vx + e.ax, -R14M.max, R14M.max); e.vy = A.clamp(e.vy + e.ay, -R14M.max, R14M.max);
-    const [fx, up] = R14M.wall, hit = (x, y) => A.solidAt(x + e.face * fx * PX, y + up * PX), nx = e.x + e.vx * PX, ny = e.y + e.vy * PX; if (!hit(nx, e.y)) e.x = nx; if (!hit(e.x, ny)) e.y = ny; };
+  // 無重力の人型は原作の指示速度で進む目標点を噴射で追う。座標は m、速さは上が正の px/f。
+  const flySuit = (s, e, vx, vy, up, flight) => {
+    const em = e.w && e.w.m;
+    // 目標点を引き戻した時もブレーキの指示は保つ。
+    const q = e.flight || (e.flight = { x: e.x, y: e.y });
+    q.x += vx * PX; q.y += vy * PX;
+    if (em) A.pullPlan(q, e, em, VPF, 1, false, !!A.solidAt(q.x, q.y + up));
+    e.pad = Object.assign(A.chaseWay(em, [vx * VPF, vy * VPF], [q.x, q.y + up], A.fieldY(s), flight),
+      { ax: e.x + e.face, ay: e.y + up });
+  };
+  // R14 ($060A0A44)。タイマーを引いてから、自機の周囲に次の目標を選ぶ。
+  // SH-2 は下向きが正。積の下位 8 ビットを落とすので負の値も小さい側に丸める。
+  const R14M = { acc: 2 / 16, max: 3, front: 24, up: 20, vertical: 36 };
+  const R14FLIGHT = { max: R14M.max * VPF, acc: R14M.acc * VPF * 60 };
+  const r14Speed = (v, a) => A.clamp(v + a, -R14M.max, R14M.max);
+  // $060327E0 は機体側にずれを足す。照準の角度は $06004744 の丸めた正接を使う。
+  const R14TAN = Array.from({ length: 64 }, (_, i) => i === 63 ? 32767 : Math.round(256 * Math.tan((i + 1) * Math.PI / 128)));
+  const r14Aim = (dx, dy, seed) => {
+    // $06003400 の連続 3 回。使うのは下位 8 ビットだけ。
+    const draw = () => seed = (5 * seed + 1) & 255;
+    const frames = 16 + (draw() & 48);
+    const x = dx - ((draw() & 7) - 3) * 16, y = dy - ((draw() & 7) - 3) * 16;
+    const slope = x ? Math.floor(Math.abs(256 * y / x)) : Infinity;
+    let k = 0;
+    while (k < R14TAN.length && R14TAN[k] <= slope) k++;
+    const a = k * Math.PI / 128;
+    const accel = v => Math.floor(Math.round(v * 256) * R14M.acc * 16 / 256) / 16;
+    return [frames, accel(Math.sign(x) * Math.cos(a)), accel(Math.sign(y) * Math.sin(a))];
+  };
+  // $06032BD8・$06032C38 の接触点は速度の向きで決まる。先の障害物までに逆噴射で止まる。
+  const r14Brake = (v, hit) => {
+    // 縦横同時に制動する余裕を見て半分の加速で見積もる。1 px 刻みで探し、1 px 手前で止める。
+    const a = R14M.acc / 2, dir = Math.sign(v);
+    for (let d = 0; d <= Math.ceil(v * v / (2 * a) + Math.abs(v)); d++) {
+      if (hit(dir * d)) return dir * Math.min(Math.abs(v), stopSpeed(Math.max(0, d - 2), a));
+    }
+    return v;
+  };
+  const r14Move = (s, w, e) => {
+    const m = w.m, side = () => { e.face = m.x > e.x ? 1 : -1; };
+    if (!e.face || !(e.age & 63)) side();
+    if (!(e.t14 > 0)) {
+      if (!(e.age & 3)) side();
+      const dx = (m.x - e.x) / PX, dy = (e.y - A.origY(m)) / PX;
+      const [frames, ax, ay] = r14Aim(dx, dy, A.dice(s, 256));
+      e.t14 = frames; e.ax = ax; e.ay = -ay;
+    }
+    e.t14--;
+    e.vx = r14Speed(e.vx ?? 0, e.ax);
+    e.vy = r14Speed(e.vy ?? 0, e.ay);
+    const fx = Math.sign(e.vx) * R14M.front, fy = Math.sign(e.vy) * R14M.vertical;
+    const vx = r14Brake(e.vx, d => A.solidAt(e.x + (fx + d) * PX, e.y + R14M.up * PX));
+    const vy = r14Brake(e.vy, d => A.solidAt(e.x + vx * PX, e.y + (fy + d) * PX));
+    e.pilot = humPilot; e.pset = HUM.d1.pset;
+    flySuit(s, e, vx, vy, humH(HUM.d1), R14FLIGHT);
+  };
   // 大きな飛ぶ艇の動き（物の ＋80 の状態。動く $060A08D8・止まる $060A0A10。検証 15.4・21 章。プ。単位は px／f）：動く間は、自機との横の差が far px より大きければ自機の方へ acc、
   //  far 以内なら逆向きに dec を足す（速いまま通りこし、向こう側でゆっくり止まる）。速さは max まで。速さが stop 以内になるか、前後 probe[0] px・縦 ±probe[1] px の 2 点が地形に当たったら止まる状態へ。
   //  縦は動く間だけ、目標の高さ（始めは出た高さ。置き場の縦 e.hy0 は下の限りで、艇は置き場の値 r10＋16＝配置の記録の 3 つ目の数 e.par、1/16 px だけ上に出る。検証 374.3。実。検証 27.3）へ vy ずつ寄せる。
@@ -883,7 +929,7 @@
     d4t(s, w, e) { r4bomb(s, w, e); },
     blast(s, w, e) { blastStep(s, w, e); },
     spread(s, w, e) { r4spread(s, w, e); },
-    r14(s, w, e) { const g = glOf(w, e);   // 上の R14。重力のある所では地面の段（下の L2GND。試合の 1 人目と同じ行 HUM.d1。物理の機体）
+    r14(s, w, e) { mapSides(s, e);   // 上の R14。重力のある所では地面の段（下の L2GND。試合の 1 人目と同じ行 HUM.d1。物理の機体）
       if (!e.hum) r14Move(s, w, e); suitGun(s, w, e, R14GUN[r14type(w.st, e)]); },
     gate(s, w, e) { e.face = -1; const m = w.m, R = (a, b) => a + A.dice(s, b - a + 1);   // 上の R5
       //  砲身（$060A43A0。プ＋実）：会話 7 が出ている間だけ、1 f に turn（/1024 周）ずつ自機の方へ回り、閉じたらその向きのまま撃つ
@@ -1092,13 +1138,8 @@
       vy = A.clamp(vy, min, max);
     }
     a.vy = approach(a.vy, A.clamp(vy, -Q.max, Q.max), acc);
-    // 目標点を引き戻した時もブレーキの指示は保つ。
-    const q = a.flight || (a.flight = { x: a.x, y: a.y });
-    q.x += a.vx * PX; q.y -= a.vy * PX;
-    if (em) A.pullPlan(q, a, em, VPF, -1, false, !!A.solidAt(q.x, q.y + up));
     a.face = tg ? (tg.x >= a.x ? 1 : -1) : a.left || l2mid(s)[0] >= l2ox(s, Q.back, 0) ? -1 : 1;
-    a.pad = Object.assign(A.chaseWay(em, [a.vx * VPF, -a.vy * VPF], [q.x, q.y + up], A.fieldY(s)),
-      { ax: a.x + a.face, ay: a.y + up });
+    flySuit(s, a, a.vx, -a.vy, up);
   };
   // 味方の銃（検証 334 章。プ＋実）：足の形と別に毎 f 呼ばれる銃の段は、どの味方も同じ形。種類ごとの行 AGUN と 1 つの決まり allyGun で書く
   //  的：自分が画面の中（$06020854）にいる時だけ、いちばん近い敵（l2near）を選び、倒れるまで変えない。的がいない間は撃たず、砲は前（0）へ戻る（$060A6444 など、的を探す段の頭でねらいに 0 を書く。検証 429.2。R25・R26 はプ＋実、R32 はプ）。stay：そのまま（艦の砲台）
@@ -1548,7 +1589,7 @@
   // 試験の操作：限界を地図の端まで開け、置き場の命令 −5〜−8 も済んだことにする（自機を先の所へ運ぶ試験は、そこまでの組を一度に越えるので、原作では先に済んでいる限界の変化が運んだ所で起きるため）。遊びの決まりには使わない
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
   V.tally = tally;
-  V.kit.l2t = { L2HIT, l2shot, l2b, r14Move, L2H, mapSides, qzMove, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, L2MK, AGUN, allyGun, l2see, l2near, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2spin, l2talking, l2msl, MSLPW };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
+  V.kit.l2t = { L2HIT, l2shot, l2b, armPivot, r14Move, r14Speed, r14Aim, L2H, mapSides, qzMove, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, L2MK, AGUN, allyGun, l2see, l2near, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2spin, l2talking, l2msl, MSLPW };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
   // 人が選んで乗れる機体（段階 6-3。行の形は vscene.js の mechs）：任務 3 の試合の相手 5 機。値の組は足の段の行 HUM、耐久力は試合の表、絵は L2ART
   R12.forEach((q, i) => { V.kit.mechs['l2d' + (i + 1)] = { game: 'l2', name: '任務 3 の相手 ' + (i + 1) + ' 人目', pset: HUM[q.hum].pset, hp: L2DEF[23].duel[i], pic: 'vx_l2_3_' + L2ART[23][i] }; });
   // 床の材質（検証 364・365）：L2STOP は、原作で足を離した時の減速が、ふつうの床の何倍か [床（材質 6 など）, 足場（材質 5）]。
