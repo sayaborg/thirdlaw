@@ -55,6 +55,7 @@ for i, c in enumerate([(150, 170, 150), (120, 130, 130), (140, 150, 170), (90, 1
     SPEC['l2b%d%s' % (i, k)] = v + (c,)
     if k[-1] == 'n': SPEC['l2b%d%sf' % (i, k[:-1])] = v + (tuple(q * 2 // 3 for q in c),)
 SPEC['l2plate'] = (24, 40, (4, 2, 20, 38), (150, 160, 170))
+SPEC['l2vplate'] = (24, 40, (6, 3, 19, 37), (125, 176, 132))
 
 def dark(c, k=0.55): return tuple(int(v * k) for v in c)
 def box(w, h, b, c):

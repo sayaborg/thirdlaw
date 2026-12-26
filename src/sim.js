@@ -1156,7 +1156,7 @@ const L2WPN = {
 // L2WPN の行（tools/make_l2wpn.py が作る）
   'PUNCH': { k: 'pu', kg: 5, points: 0, se: '83', seAt: 0, seH: '92', lead: 13, cd: 36, mag: 40, res: 0, rel: 0, at: 20, v: 1, life: 12, flat: 1, pw: [10000, 10000, 10000], pt: 0, wide: [[999, 20]] },
   'PUNCH_1': { k: 'pu', kg: 5, points: 1, se: 'a4', seAt: 4, seH: '92', cd: 36, mag: 1, fill: 0.00568, pow: 0.05682, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
-  'V-SHIELD': { k: 'vs', kg: 400, points: 1, se: '82', duration: 9, rest: 5 },
+  'V-SHIELD': { k: 'vs', kg: 400, points: 1, se: '82', duration: 9, rest: 5, show: 7 },
   'SCREEN': { k: 'sc', kg: 200, points: 1, se: '82', mag: 500, use: 1, fill: 2, pow: 1, arm: 100, rest: 40, res: 0, rel: 0 },
   'S-COBRA': { k: 'op', kg: 100, points: 3, sub: 1, se: '16', seShot: '21', mag: 3000, use: 4, fill: 39, rest: 90, seek: 32, res: 0, rel: 0, v: 10, life: 45, art: 'l2e5own', pw: [5033, 3366, 983], pt: 1, bd: [3, 41], kr: 5.033 },
   'G-SONIC': { k: 'gun', kg: 450, points: 10, se: '75', seH: '', z: 192, grpA: 8, hold: 1, lead: 18, cd: 35, n: 1, mag: 100, pow: 4, res: 0, rel: 0, v: 16, life: 19, art: 'l2w1F', pw: [10000, 8000, 5000], pt: 1, thru: 1, fan: [[2, 8], [8, 20], [999, 32]], bd: [10, 15], kr: 10, litGap: 4, fx: ['l2hq', 'l2hq'] },
@@ -1568,6 +1568,11 @@ const KITS = {
     if (q.seGap && a.shotF != null) { const c = clockOf(w); if (c - a.shotF <= q.cd + 1 && c - (a.seF ?? -q.seGap) >= q.seGap) { a.seF = c; seOut(m, q.se); } } },   // 1 回撃つと弾倉が 1 減る（弾が何個出ても。実）。予備の弾倉が尽きたら撃てない（原作どおり）
     zoom: a => L2WPN[a.slots[a.cur]].z,   // 選んでいる武器の画面の倍率（l2scene.js の L2CAM。検証 296.1）。欄 out：倍率のある武器を撃つか、持ちかえたら立つ（それまでは、どの武器も選んでいない。検証 552）
     glow: (a, now) => { const nm = a.slots[a.use], t = a.ws[nm].litF; return L2WPN[nm].lit && t != null ? [L2WPN[nm].lit, now - t] : null; },   // 銃口の光：[絵の名前, 撃ってからの f]。絵のコマが尽きたら描かない。銃に付いて動き、次を撃つと始めのコマに戻る（$060D1880。プ＋実。試作 538）
+    // VDP1 は 8 f 目から再起動待ちの最終フレームまで盾を描く。通常の盾の当たり判定とは独立。
+    guardPic: a => {
+      const name = a.slots[a.use], q = L2WPN[name], s = a.ws[name];
+      return q?.k === 'vs' && s.c >= s.start + q.show && (s.on || s.c < s.ready) ? 'l2vplate' : null;
+    },
     held: a => L2WPN[a.slots[a.cur]].gun,   // 手に持つ武器の絵（原作の種類の番号。無い武器は、手に何も持たない。試作 523）
     first: a => { a.cur = Math.max(0, a.slots.findIndex(nm => !L2WPN[nm].sub)); }, next: a => { a.out = true; return slotNext(a, nm => !L2WPN[nm].sub && (a.ws[nm].mag > 0 || a.ws[nm].res > 0 || L2WPN[nm].fill || L2WPN[nm].k === 'vs') && !(a.ws[nm].rest > 0)) /* 弾も予備も無い武器は飛ばす（$0602DBCE。検証 375.2。プ） */; }, name: a => a.slots[a.cur], take: a => { const nm = a.slots[a.use], q = a.ws[nm]; if (q.rel > 0) q.rel = l2Rel(a, L2WPN[nm]) / 60; q.lead = 0; }, off: a => L2WPN[a.slots[a.use]].k === 'la' ? 'hold' : 'keep', lit: a => a.ws[a.slots[a.use]].on, hum: a => { const nm = a.slots[a.use]; return L2WPN[nm].k === 'la' && a.ws[nm].on ? L2WPN[nm].se : ''; }, flat: a => L2WPN[a.slots[a.use]].flat,
     hud: (m, a, w) => {

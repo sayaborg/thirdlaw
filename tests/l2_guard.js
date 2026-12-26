@@ -21,26 +21,36 @@ const A = m => ({ aimX: m.x + 100 * m.facing, aimY: m.y + 60 });
   a.mag = 0.5; const q = w.shots.length; frame(w, { fire: true, ...A(m) }); say(w.shots.length === q, '回数が無ければ殴れない'); }
 { // 準備画面で装備した V-SHIELD（l2vshieldtiming.py --launch）
   const name = 'V-SHIELD', { w, m } = mk(name);
+  for (const dir of ['original', 'placeholder']) {
+    const art = require('../assets/' + dir + '/art.json');
+    say(art.l2vplate && art.l2plate && art.l2vplate !== art.l2plate, dir + ' の通常盾と V-SHIELD の絵');
+  }
   const active = (power, pressed, frames) => {
     m.wv = S.l2Arms([name, 'MG-120']);
     m.wv.pow = power;
-    const times = [], sounds = [];
+    const times = [], sounds = [], plates = [];
     for (let f = 0; f < frames; f++) {
       for (let i = 0; i < 4; i++) {
         S.step(w, { fire: pressed(f), ...A(m) }, 1 / 240);
         for (const ev of m.ev) if (ev[0] === 'se' && ev[1] === '82') sounds.push(f);
       }
       if (m.wv.ws[name].on) times.push(f);
+      if (S.KITS.l2.guardPic(m.wv) === 'l2vplate') plates.push(f);
     }
-    return [times, sounds];
+    return [times, sounds, plates];
   };
   for (const [hold, power, expected] of [[1, 650, 9], [7, 650, 9], [8, 650, 9], [19, 650, 20], [23, 1, 24], [23, 0, 0]]) {
-    const [on, sounds] = active(power, f => f < hold, hold + 14);
+    const [on, sounds, plates] = active(power, f => f < hold, hold + 14);
+    const drawn = expected ? expected - 2 : 0;
+    say(plates.length === drawn && plates.every((f, i) => f === i + 7) && !m.shield,
+      'V-SHIELD の表示 ' + plates.length + ' f、通常の盾は使わない');
     say(on.length === expected && on.every((f, i) => f === i) && sounds.join() === (power ? '0' : '') && m.wv.pow === power,
       'V-SHIELD 押す ' + hold + ' f、力 ' + power + ' → ' + m.wv.pow + '、防御 ' + on.length + ' f、音 ' + sounds.join());
   }
   for (const f of [12, 13, 14]) {
-    const [on, sounds] = active(650, i => i === 0 || i === f, 30);
+    const [on, sounds, plates] = active(650, i => i === 0 || i === f, 30);
+    say(plates.join() === (f === 14 ? '7,8,9,10,11,12,13,21,22,23,24,25,26,27' : '7,8,9,10,11,12,13'),
+      '再入力 ' + f + ' f、盾の表示期間を確認');
     say(on.length === (f === 14 ? 18 : 9) && sounds.join() === (f === 14 ? '0,14' : '0'),
       'V-SHIELD 再入力 ' + f + ' f、防御 ' + on.length + ' f、音 ' + sounds.join());
   }

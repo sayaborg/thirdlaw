@@ -36,6 +36,8 @@ python3 romtools/scratch/verify/l2mobile.py --expanded > /tmp/thirdlaw-expanded.
 node tests/l2_mobile.js /tmp/thirdlaw-mobile.txt /tmp/thirdlaw-expanded.txt
 ```
 
+V-SHIELD の絵を再抽出する場合は `l2vshieldtiming.py --export-plate` の後に `python3 tools/add_leynos2_body.py` を実行する。
+
 展開先は `../local-rom/`（変更は `THIRDLAW_ROM_DIR`）。起動の再確認は `python3 tools/check_env.py`。個別のパスは `romtools/rom_paths.py` を参照。補助実験の一部には固定パスが残る。
 
 ## 配信

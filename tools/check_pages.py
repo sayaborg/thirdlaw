@@ -298,6 +298,15 @@ def check_missions(browser, touch):
     action('#start', 'Enter')
     expect(game.locator('#menu')).to_be_hidden()
     frame.wait_for_function("() => TL_TEST.w()?.m.wv?.slots?.[1] === 'V-SHIELD'")
+    action('#bWeapon', 'q')
+    expect(game.locator('#hLv')).to_contain_text('V-SHIELD')
+    frame.evaluate('() => TL_TEST.fire(true)')
+    frame.wait_for_function('''() => {
+        const m = TL_TEST.w().m, pic = KITS.l2.guardPic(m.wv);
+        return !m.shield && pic === 'l2vplate' && ART[pic] && ART[pic] !== ART.l2plate;
+    }''')
+    frame.evaluate('() => TL_TEST.fire(false)')
+    frame.wait_for_function('() => !KITS.l2.guardPic(TL_TEST.w().m.wv)')
     action('#bMenu', 'm')
     mech.select_option('l2')
     toggle_gear()
