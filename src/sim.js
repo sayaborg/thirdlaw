@@ -2701,7 +2701,7 @@ function pushTarget(w, s, { en, point, guard }) {
   if (s.per) s.p = 0;
 }
 // 弾の進路上で最初に当たる相手と位置。登録順には依存させない。
-function firstShotContact(w, s, from, once) {
+function firstShotContact(w, s, from) {
   const [x, y] = from, dx = s.x - x, dy = s.y - y, r = thickOf(s) || 0;
   const due = perDue(s);
   let first = null, best = Infinity;
@@ -2717,7 +2717,8 @@ function firstShotContact(w, s, from, once) {
     if (en.hp <= 0 || en.ally || isThru(en)) continue;
     const body = en.w?.m;
     if (body?.P?.guardBox) take(en, panelContact(body, [spotOf(s.x, s.y, r)], [body.P.guardBox], from), true);
-    if (!due || once?.hitSet?.has(en)) continue;
+    // 貫通弾自身が通過した物だけを除く。別の粒が先に当たっていても、その物で止まる。
+    if (!due || s.hitSet?.has(en)) continue;
     if (body?.P) {
       if (!r) take(en, crossTrunk(body, from, s.x, s.y));
     } else {
@@ -2779,8 +2780,7 @@ function hopShot(w, s, dt, k) { const m = w.m;
     if (s.path === 'dd') { s.x -= s.vx * dt; s.y -= s.vy * dt; s.vx = s.vy = 0; }   // D-D の本体は壁の手前で止まる【案：原作は地形を見ずに通る（プ：$72C8）】
     else if (en || !(s.ric > 0) || !ricochet(s, wall, dt)) dead = true; }
   if (!dead && s.own && !s.nohit) {
-    const once = s.grp || (s.pierce && !s.per ? s : null);
-    const target = firstShotContact(w, s, from, once);
+    const target = firstShotContact(w, s, from);
     if (target) {
       const { en, point, guard } = target;
       dead = guard || (!s.per && !s.pierce);
@@ -2788,8 +2788,11 @@ function hopShot(w, s, dt, k) { const m = w.m;
       pushTarget(w, s, target);
       s.hit = 1;
       m.ev.push(['spark', ...point, '', fxOf(w, s)]);
-      if (!guard) {
-        if (!s.per && once) (once.hitSet ??= new Set()).add(en);
+      // 散弾の力積は一粒ずつ伝え、同じ機体の損傷だけを一射で一度にまとめる。
+      const body = en.pass || en;
+      if (!guard && !s.grp?.hitSet?.has(body)) {
+        if (s.grp) (s.grp.hitSet ??= new Set()).add(body);
+        if (s.pierce && !s.per) (s.hitSet ??= new Set()).add(en);
         harmEn(w, en, enDmg(w, s, en));
         if (s.seH == null) m.ev.push('body'); else seOut(m, s.seH);
       }

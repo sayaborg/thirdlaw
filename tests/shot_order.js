@@ -23,10 +23,10 @@ function fire(front, reverse, face, angle, skip) {
   w.enemies = reverse ? [far, near] : [near, far];
   w.shots = [s];
   S.step(w, {}, 1 / 240);
-  const blocked = !skip || skip === 'thin';
+  const blocked = !skip || skip === 'thin' || skip === 'group';
   const [hit, safe] = blocked ? [near, far] : [far, near];
   assert.equal(safe.hp, safe.hp0, '手前で止まった弾は奥に届かない');
-  assert.equal(hit.hp0 - hit.hp, hit.h === 'msl' ? 400 : 266);
+  assert.equal(hit.hp0 - hit.hp, skip === 'group' ? 0 : hit.h === 'msl' ? 400 : 266);
   assert.ok(!w.shots.includes(s));
   const entry = (blocked ? (skip === 'thin' ? 5 : 12) : 22) - (skip === 'thin' ? 1 : 8) / Math.max(Math.abs(dx), Math.abs(dy));
   assert.ok(Math.abs((s.x - x) / px - dx * entry) < 1e-7 && Math.abs((s.y - y) / px - dy * entry) < 1e-7,
