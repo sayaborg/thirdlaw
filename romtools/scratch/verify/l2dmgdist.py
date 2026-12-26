@@ -1,5 +1,6 @@
 """レイノス2 任務 3 の原作 ROM をエミュレーターで測る。比較先は dmgdist_proto.js。
-python3 romtools/scratch/verify/l2dmgdist.py 11,13,35,47 [-40,-70,-100,-130,-160] [--trace] [--compare] [--no-missiles] [--fixed] [--level] [--omit=物体番号,フレーム]
+python3 romtools/scratch/verify/l2dmgdist.py 11,13,35,47 [-40,-70,-100,-130,-160] [--trace] [--compare] [--no-missiles | --sync-missiles] [--fixed] [--level] [--no-spread] [--omit=物体番号,フレーム]
+--sync-missiles は保存時の誘導弾とその後に出る弾の初期条件だけを開発版に渡す。
 """
 import collections
 import json
@@ -42,12 +43,44 @@ def trace(f, target, loss):
           '損傷', loss, '弾（番号・残り・横・下・横速度・下速度）', shots, '誘導弾（番号・横・下）', missiles)
 
 
-def measure(gun, distance, verbose, no_missiles, omit, fixed, level):
+def missile_starts(frame, previous, launches):
+    """$06036454 は初期化中。発射口にはすでに弾がある。$06036528 で初速が確定する。"""
+    current = {}
+    for n in range(113, 128):
+        b = W.OT + n * 120
+        proc = read32(b + 4)
+        if proc == 0x06036454:
+            start = previous.get(n)
+            current[n] = frame if start is None else start
+            continue
+        if proc != 0x06036528:
+            continue
+        current[n] = None
+        start = previous.get(n, frame)
+        if start is None:
+            continue
+        # r10 = b - 36。誘導の間隔・次の補正までの残り・燃焼時間は +18/+20/+24。
+        def word(offset):
+            return W.s16(e.peek16(b + offset))
+
+        phase = {0x06036620: 'push', 0x06036660: 'home'}[read32(b)]
+        if phase == 'home' and word(-12) < 0:
+            phase = 'free'
+        launches.append(dict(frame=start, ready=frame, slot=n, ph=phase,
+                             x=word(32) / 16 - 1024, y=word(34) / 16 - 1024,
+                             vx=word(16) / 16, vy=word(18) / 16,
+                             turn=word(-18), k=word(-16), fuel=word(-12)))
+    return current
+
+
+def measure(gun, distance, verbose, no_missiles, omit, fixed, level, launches=None, no_spread=False):
     W.load('l2_duel_m3_r1.st')
     e.run(2)
     W.setslot(2, gun)
     if fixed:
         W.fix_launch_offset()
+    if no_spread:
+        W.fix_launch_spread()
     e.run(4)
     enemies = [W.OT + 120 * n for n in range(81, 113)]
     target = max((a for a in enemies if 0x060A0000 <= read32(a + 4) < 0x060C0000
@@ -55,6 +88,8 @@ def measure(gun, distance, verbose, no_missiles, omit, fixed, level):
     counts = collections.Counter()
     hits = []
     f = 0
+    if launches is not None:
+        previous = missile_starts(0, {}, launches)
     for tick in range(1, 501):
         talk = e.peek16(0x06018A58)
         write16(0x060189A8, 700)
@@ -78,6 +113,8 @@ def measure(gun, distance, verbose, no_missiles, omit, fixed, level):
                     write16(a + 34, (1024 - 200) * 16)
         e.step(keys + (['B'] if f >= AIM else []))
         f += 1
+        if launches is not None:
+            previous = missile_starts(f, previous, launches)
         if f <= AIM:
             continue
         loss = 5601 - e.peek16(target + 28)
@@ -93,13 +130,18 @@ def measure(gun, distance, verbose, no_missiles, omit, fixed, level):
     return dict(counts), hits
 
 
-def prototype(guns, distances):
+def prototype(guns, distances, launches=None):
     """同条件を開発版で実行し、各距離での損傷ごとの回数と命中時刻を読む。"""
     args = ['node', str(Path(__file__).with_name('dmgdist_proto.js')),
             ','.join(W.N[str(g)] for g in guns), ','.join(map(str, distances)), '--json']
-    args.extend(k for k in ('--no-missiles', '--fixed', '--level') if k in sys.argv)
+    args.extend(k for k in ('--no-missiles', '--fixed', '--level', '--no-spread') if k in sys.argv)
+    if launches is not None:
+        args.append('--sync-missiles')
+    if '--trace' in sys.argv:
+        args.append('--trace')
     out = {}
-    for row in subprocess.check_output(args, text=True).splitlines():
+    data_in = json.dumps(launches) if launches is not None else None
+    for row in subprocess.check_output(args, input=data_in, text=True).splitlines():
         data = json.loads(row)
         out[data['gun'], data['distance']] = ({int(k): v for k, v in data['counts'].items()}, data['hits'])
     return out
@@ -119,12 +161,19 @@ if __name__ == '__main__':
     guns = list(map(int, args[0].split(',')))
     if omit and '--compare' in sys.argv:
         raise SystemExit('--omit は原作の物体番号を使うため、開発版との同時比較には使えません')
-    dev = prototype(guns, distances) if '--compare' in sys.argv else None
+    sync = '--sync-missiles' in sys.argv
+    if sync and ('--compare' not in sys.argv or '--no-missiles' in sys.argv):
+        raise SystemExit('--sync-missiles は --compare と一緒に使い、--no-missiles は外してください')
+    dev = prototype(guns, distances) if '--compare' in sys.argv and not sync else None
     same_damage = same_time = same_first = same_total = 0
     for gun in guns:
         for distance in distances:
+            launches = [] if sync else None
             counts, hits = measure(gun, distance, '--trace' in sys.argv, '--no-missiles' in sys.argv,
-                                   omit, '--fixed' in sys.argv, '--level' in sys.argv)
+                                   omit, '--fixed' in sys.argv, '--level' in sys.argv, launches,
+                                   '--no-spread' in sys.argv)
+            if sync:
+                dev = prototype([gun], [distance], launches)
             name = W.N[str(gun)]
             print(gun, name, '距離', distance, '傷', counts,
                   '合計', total(counts), '当たった f', *hits, flush=True)

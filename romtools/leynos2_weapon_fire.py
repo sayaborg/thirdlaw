@@ -31,6 +31,15 @@ def fix_launch_offset():
     e.poke8(0x0602181D, 0)
 
 
+def fix_launch_spread():
+    """比較用。通常弾の散布を決める 2 回の乱数を、回数を保ったまま 0 にする。"""
+    # AND #255,R0 の即値だけを変える。次の load で元に戻る。
+    for address in (0x060218E0, 0x060218F4):
+        if e.peek16(address) != 0xC9FF:
+            raise RuntimeError('散布の処理が想定と異なる')
+        e.poke8(address + 1, 0)
+
+
 def setslot(s, k):
     for i, v in enumerate(R[str(k)]):
         if i == 0: v = (k << 8) | (v & 255)

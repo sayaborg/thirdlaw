@@ -39,7 +39,9 @@ python3 romtools/scratch/verify/l2shieldmsl.py
 python3 romtools/scratch/verify/l2shieldmsl.py l2_run_m1_4500 体 -
 python3 romtools/scratch/verify/l2gunorigin.py --fixed
 python3 romtools/scratch/verify/l2launchkick.py l2_go_m7 --weapon 60 --right --trace
-python3 romtools/scratch/verify/l2dmgdist.py 47,11,13,35 --compare --no-missiles --fixed --level
+# --sync-missiles は既存の誘導弾と新たな発射の初期値だけを渡す。射線から外す比較は --no-missiles。
+# --fixed は初期位置、--level は照準、--no-spread は弾道の散らばりを固定。各フレームは --trace。
+python3 romtools/scratch/verify/l2dmgdist.py 47,11,13,35 --compare --sync-missiles --fixed --level --no-spread
 node tests/l2_muzzle.js
 node tests/l2_missile.js
 python3 romtools/scratch/verify/l2duel1msl.py --trace > /tmp/thirdlaw-launch.txt
