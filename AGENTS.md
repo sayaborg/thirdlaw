@@ -48,6 +48,8 @@ python3 romtools/scratch/verify/l2gunedge.py
 node tests/l2_shot_edge.js
 python3 romtools/scratch/verify/l2sortie.py
 node tests/l2_allies.js
+node tests/l2_suit_contact.js
+node tests/l2_formation.js
 python3 romtools/scratch/verify/l2r25fly.py > /tmp/thirdlaw-r25.json
 node tests/l2_r25_motion.js /tmp/thirdlaw-r25.json
 python3 romtools/scratch/verify/l2r14fly.py --motion > /tmp/thirdlaw-r14.json

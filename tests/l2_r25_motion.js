@@ -26,12 +26,13 @@ assert.deepEqual(r25Aim(-8.3125, 29.1875, true, 103), [4, 2, -4]);
 assert.equal(r25Speed(-4, -3), -4);
 assert.equal(r25Speed(4, 2), 4);
 
-// 任務 5 の発進後 20 秒。被弾を除外し、胴と両脚の運動量の変化を噴射と反動で説明できるか調べる。
+// 任務 5 の発進後 20 秒。被弾を除外し、機体間の力積は 3 機の合計で相殺する。
 const {GM, launchTeam} = require('./world.js');
 const S = require('../src/sim.js');
 const w = launchTeam(5), {vpf} = S.gameUnits('l2');
 const launch = S.launcher;
-const states = new Map(w.st.allies.map(a => [a.w.m, {shots:0, residual:0, speed:0, thrust:0}]));
+const states = new Map(w.st.allies.map(a => [a.w.m, {shots:0, speed:0, thrust:0}]));
+let residual = 0, contacts = 0;
 const momentum = b => [0, 1].map(i => S.trunkM(b) * (i ? b.vy : b.vx)
     + b.feet.reduce((p, f) => p + (f.mass ? b.P.mFoot * (i ? f.pvy : f.pvx) : 0), 0));
 S.launcher = (body, ...args) => {
@@ -56,13 +57,21 @@ try {
         s.jet[1] += t[3] * GM.DT;
       }
     }
+    const sum = [0, 0];
+    let contact = false;
     for (const [b, s] of states) for (const [k, p] of momentum(b).entries()) {
       const unit = b.P.M * vpf;
-      s.speed = Math.max(s.speed, Math.abs(p) / unit);
-      s.thrust = Math.max(s.thrust, Math.abs(s.jet[k]) / unit);
-      const r = Math.abs(p - s.p[k] - s.jet[k] - s.kick[k]);
-      s.residual = Math.max(s.residual, r);
+      const transfer = p - s.p[k] - s.jet[k] - s.kick[k];
+      sum[k] += transfer;
+      if (Math.abs(transfer) > 1e-7) contact = true;
+      // 追突後は他機からの力積で目標速度を超え得る。接触前の飛行を比較する。
+      if (!contact && !contacts) {
+        s.speed = Math.max(s.speed, Math.abs(p) / unit);
+        s.thrust = Math.max(s.thrust, Math.abs(s.jet[k]) / unit);
+      }
     }
+    if (contact) contacts++;
+    residual = Math.max(residual, Math.hypot(...sum));
     w.m.hp = w.m.hpMax;
     w.shots.length = 0;
   }
@@ -71,8 +80,10 @@ try {
 }
 assert.equal(states.size, 3);
 for (const s of states.values()) {
-  assert.ok(s.shots > 0 && s.residual < 1e-7);
+  assert.ok(s.shots > 0);
   assert.ok(Math.abs(s.speed - 4) < 1/16 && Math.abs(s.thrust - 4/16) < 1/16);
-  console.log('R25 の重心の最大速度 ' + s.speed.toFixed(4) + ' px/f、噴射による最大速度変化 ' + s.thrust.toFixed(4)
-      + ' px/f、' + s.shots + ' 発の反動を含む運動量収支の最大誤差 ' + s.residual.toExponential(2) + ' N·s');
+  console.log('R25 の接触前の重心の最大速度 ' + s.speed.toFixed(4) + ' px/f、噴射による最大速度変化 ' + s.thrust.toFixed(4)
+      + ' px/f、20 秒間で ' + s.shots + ' 発');
 }
+console.log('3 機で力積を交換した更新 ' + contacts + ' 回、運動量収支の最大誤差 ' + residual.toExponential(2) + ' N·s');
+assert.ok(contacts > 0 && residual < 1e-7);

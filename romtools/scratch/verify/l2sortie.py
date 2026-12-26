@@ -46,6 +46,37 @@ def sortie(n, handler, bay):
     assert seen == [11, 10, 9] and all(b - a == 4 for a, b in zip(frames, frames[1:])), frames
 
 
+def overlap(n, handler):
+    """発進後の R25 同士。足元の位置で幅 16、高さ 38 px の矩形の重なりを調べる。"""
+    W.load(f'l2_try_m{n}.st')
+    e.run(1)
+    prev = {}
+    counts = [0, 0, 0, 0]
+    for _ in range(1200):
+        e.step(['RIGHT'])
+        positions = {}
+        for slot in (11, 10, 9):
+            if not active(slot, handler):
+                continue
+            o = address(slot)
+            x, y = (e.peek16(o + k) for k in (32, 34))
+            vx, vy = ((e.peek16(o + k) + 32768) % 65536 - 32768 for k in (16, 18))
+            for other, (xx, yy, ux, uy) in positions.items():
+                pair = (other, slot)
+                dx, dy = x - xx, y - yy
+                if abs(dx) < 16 * 16 and abs(dy) < 38 * 16:
+                    counts[0] += 1
+                    counts[1] += dx * dx + dy * dy < (6 * 16) ** 2
+                    if pair in prev and prev[pair] != (dx, dy):
+                        counts[2] += 1
+                        counts[3] += (dx - prev[pair][0], dy - prev[pair][1]) == (vx - ux, vy - uy)
+                prev[pair] = (dx, dy)
+            positions[slot] = (x, y, vx, vy)
+    print(n, '重なり・足元の距離が 6 px 未満・相対位置を更新・相対速度と一致', *counts)
+
+
 if __name__ == '__main__':
     sortie(5, 0x060A6338, (3734, 1296))
     sortie(6, 0x060A9684, (662, 1296))
+    overlap(5, 0x060A6338)
+    overlap(6, 0x060A9684)

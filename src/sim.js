@@ -1868,6 +1868,24 @@ function plateContact(m, at, from) {
   return panelContact(m, at, plate.map(r => [...onBody(m.P, r), ...onBody(m.P, r.slice(2))]), from);
 }
 // 胴体に固定した板と、弾の点または箱が重なる位置。板は重心からの距離（m）。
+function clipPanel(poly, [x0, y0, x1, y1]) {
+  for (const [axis, edge, sign] of [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]]) {
+    const clipped = [];
+    let a = poly[poly.length - 1];
+    for (const c of poly) {
+      const u = (a[axis] - edge) * sign, v = (c[axis] - edge) * sign;
+      if ((u > 0) !== (v > 0)) {
+        const t = u / (u - v);
+        clipped.push([a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t]);
+      }
+      if (v > 0) clipped.push(c);
+      a = c;
+    }
+    poly = clipped;
+    if (!poly.length) break;
+  }
+  return poly;
+}
 function panelContact(m, at, panels, from) {
   // 点の弾は更新前からの線分で調べる。薄い板を 1 回の更新で通り越す場合もある。
   if (from && at.length === 1 && at[0].length === 2) {
@@ -1892,22 +1910,7 @@ function panelContact(m, at, panels, from) {
         if (u > x0 && u < x1 && v > y0 && v < y1) return b;
         continue;
       }
-      let poly = corners;
-      for (const [axis, edge, sign] of [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]]) {
-        const clipped = [];
-        let a = poly[poly.length - 1];
-        for (const c of poly) {
-          const u = (a[axis] - edge) * sign, v = (c[axis] - edge) * sign;
-          if ((u > 0) !== (v > 0)) {
-            const t = u / (u - v);
-            clipped.push([a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t]);
-          }
-          if (v > 0) clipped.push(c);
-          a = c;
-        }
-        poly = clipped;
-        if (!poly.length) break;
-      }
+      const poly = clipPanel(corners, [x0, y0, x1, y1]);
       if (poly.length) return frame(m).loc([0, 1].map(i => poly.reduce((n, p) => n + p[i], 0) / poly.length));
     }
   }
@@ -1928,6 +1931,64 @@ function contactMe(w, px, py, nx, ny, mo, v, q, max = Infinity) { const m = w.m,
   const J = Math.min(d / (yieldN(m, px, py, nx, ny) + 1 / mo), max); pushMe(w, px, py, J * nx, J * ny); if (q) impulse(q, px, py, -J * nx, -J * ny); }
 // 機体 m の点 (px, py) の、向き (nx, ny) への速さと、そこを力積 1 で押した時の速さの変わり
 const armN = (m, px, py, nx, ny) => (px - m.x) * ny - (py - m.y) * nx, alongN = (m, px, py, nx, ny) => m.vx * nx + m.vy * ny + m.om * armN(m, px, py, nx, ny), yieldN = (m, px, py, nx, ny) => { const a = armN(m, px, py, nx, ny); return 1 / trunkM(m) + a * a / m.P.I; };
+// 頭と胴の向きつきの箱。脚は独立して動くので含めない。
+function hullOf(m) {
+  const [l, b, r, t] = m.P.box, h = Math.max(t, m.P.head), c = Math.cos(m.th), s = Math.sin(m.th);
+  const points = [[l, b], [r, b], [r, h], [l, h]].map(([x, y]) =>
+    [m.x + c * m.facing * x - s * y, m.y + s * m.facing * x + c * y]);
+  return { points, axes: [[c, s], [-s, c]], box: [l, b, r, h] };
+}
+// 2 機の胴の接触。両方の箱の辺に垂直な 4 軸のうち、重なりが最小の軸で押し合う。
+function suitContact(a, b) {
+  if (!boxMeet(bodyBox(a, a.P), bodyBox(b, b.P))) return 0;
+  const u = hullOf(a), v = hullOf(b);
+  let depth = Infinity, nx, ny;
+  for (const [x, y] of [...u.axes, ...v.axes]) {
+    const project = ([px, py]) => px * x + py * y;
+    const p = u.points.map(project), q = v.points.map(project);
+    const left = Math.max(...p) - Math.min(...q), right = Math.max(...q) - Math.min(...p);
+    const d = Math.min(left, right);
+    if (d <= 0) return 0;
+    if (d < depth) {
+      depth = d;
+      const sign = left <= right ? 1 : -1;
+      nx = sign * x; ny = sign * y;
+    }
+  }
+  const polygon = clipPanel(v.points.map(point => toBody(a, ...point)), u.box);
+  if (!polygon.length) return 0;
+  // 接触面の両端で回転を含む法線速度をそろえる。各点は押すことだけができる。
+  const {loc} = frame(a);
+  const points = polygon.map(loc).sort(([x,y], [u,v]) => (x-u) * ny - (y-v) * nx);
+  const ends = [points[0], points[points.length - 1]];
+  const [u0, u1] = ends.map(([x,y]) => alongN(a, x, y, nx, ny) - alongN(b, x, y, nx, ny));
+  if (u0 <= 0 && u1 <= 0) return 0;
+  // Kij は j 端を単位力積で押したときの i 端の相対速度の変化。
+  const [k00, k11] = ends.map(([x,y]) => yieldN(a, x, y, nx, ny) + yieldN(b, x, y, nx, ny));
+  const coupling = m => 1 / trunkM(m) + armN(m, ...ends[0], nx, ny) * armN(m, ...ends[1], nx, ny) / m.P.I;
+  const k01 = coupling(a) + coupling(b), det = k00 * k11 - k01 * k01;
+  let j0, j1;
+  if (u0 > 0 && u1 <= u0 * k01 / k00) { j0 = u0 / k00; j1 = 0; }
+  else if (u1 > 0 && u0 <= u1 * k01 / k11) { j0 = 0; j1 = u1 / k11; }
+  else if (det > 1e-12 * k00 * k11) {
+    j0 = (k11 * u0 - k01 * u1) / det;
+    j1 = (k00 * u1 - k01 * u0) / det;
+  } else { j0 = Math.max(0, u0 / k00); j1 = 0; }
+  for (const [i, j] of [j0, j1].entries()) {
+    impulse(a, ...ends[i], -j * nx, -j * ny);
+    impulse(b, ...ends[i], j * nx, j * ny);
+  }
+  return j0 + j1;
+}
+function formationContacts(w) {
+  const team = w.st?.allies;
+  if (!team?.length || w.st.gOn) return;
+  const bodies = w.ghost || aboard(w) ? [] : [w.m];
+  for (const a of team) if (a.hp > 0 && a.w?.m) {
+    for (const other of bodies) suitContact(other, a.w.m);
+    bodies.push(a.w.m);
+  }
+}
 // 重い物と、中心どうしを結ぶ向きでぶつかる：相手の位置 (x, y)、質量 mo kg、速さ (evx, evy) m/s（力の線が重心を通るので、回す力は出ない）
 function bumpMe(w, x, y, mo, evx, evy) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L; contactMe(w, x, y, nx, ny, mo, evx * nx + evy * ny); }
 // 点 (x, y) の物から離れる向きへ、速さ v m/s で押し出される（触れると爆発する物・はじく物。原作の $82:EA28）
@@ -2978,6 +3039,7 @@ function stepShots(w, fr, dt) {
     if (pilot) stepSuit(w, en, pilot, dt);   // 脚のある機体は自機と同じ物理（en.pilot：操縦を外から渡された機体。レイノスの敵の機体・脚で歩く敵・味方など）
     else if (!en.ext) k.step(w, en, dt);
   }
+  formationContacts(w);
   for (const own of [false, true]) { const at = inSlot(own); const n = shotSlots(w, own); let k = 0; w.shots = w.shots.filter(q => !at(q) || k < n && (k += shotLoad([q]), true)); }   // 枠が埋まっている間に出した弾（並びの後ろ）は出ない
   for (let i = w.shots.length - 1; i >= 0; i--) {
     const s = w.shots[i], n = shotHops(w, s, dt); let dead = false;
@@ -2999,7 +3061,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
   itemOn, nextArm, armList, a256, walled, landF, jumpBeat, suitPilot,
-  vOff, looseStep, vKind, foeShot, l2RoundEnergy, VLAND, landStop, harmEn, contactMe,
+  vOff, looseStep, vKind, foeShot, l2RoundEnergy, VLAND, landStop, harmEn, contactMe, suitContact,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
   shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Original, l2Fit, tuneTo, bodyAt, wayTo,
