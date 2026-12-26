@@ -30,4 +30,15 @@ function roam(id, see) { const w = play(id, { enter: false }), R = ROAM, PX = S.
     const q = tgt || { x: w.m.x + 200 * PX, y: w.m.y }, c = (d) => S.clamp(d, -R.sp * PX, R.sp * PX); put(w, w.m.x + c(q.x + (tgt ? side * 90 * PX : 0) - w.m.x), w.m.y + c(q.y - w.m.y)); w.m.vx = w.m.vy = 0; frame(w, {}); } }
 // 乱数の種を替えて同じ面を何通りも流す時：面の種と、面をまたいで続く種（レイノスの s.luck）の両方
 const sow = (w, n) => { w.st.seed = w.carry.seed = n; };
-module.exports = { sow, play, cross, frame, fell, put, meet, roam, GM };
+// 任務 5・6 の発進指示はカメラの進行で出る。3 機目が艦を離れるまで進む。
+function launchTeam(n) {
+  const w = play('l2:' + n, { enter: false });
+  w.ghost = 1;
+  for (let i = 0; i < 360; i++) {
+    frame(w, { mx: 1, aimX: w.m.x + 10, aimY: w.m.y });
+    w.m.hp = w.m.hpMax;
+    if (w.st.allies.length === 3 && w.st.allies.every(a => a.exitX == null)) return w;
+  }
+  throw Error('任務 ' + n + ' の味方が発進できない');
+}
+module.exports = { launchTeam, sow, play, cross, frame, fell, put, meet, roam, GM };

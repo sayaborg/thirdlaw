@@ -2,7 +2,7 @@
 //  1. 任務 2 の 3 機：倒れない（耐久力 30000 のまま）、物理の体で計画を追う、撃つのは記録 $060390EC を 4 発・6 拍おき、組は 85 拍ごと
 //  2. 任務 4 の指図 9：止まって待ち、自機が横 64 px の中に来ると会話 5、そのまま残り、自機が右へ通りこして画面の外になると消える
 const S = require('../src/sim.js'), VS = require('../src/vscene.js'); require('../src/l2scene.js');
-const { play, frame, fell } = require('./world.js');
+const { play, frame, fell, launchTeam } = require('./world.js');
 let ok = 1; const say = (good, t) => { ok &= good; console.log(t + (good ? '' : '　NG')); };
 const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < n; i++) { frame(w, { mx: 0, aimX: m.x + 10, aimY: m.y, ...pad(i) }); m.hp = m.hpMax; fell(w, 'r16'); if (f && f(i)) return i; } return -1; };   // 1 フレーム＝画面と同じ 1/240 秒 4 回（world.js の frame。見直し 43）
 { const w = play('l2:2'), s = w.st; w.ghost = 1; const hum = new Set(), at = new Map(), gaps = [], phs = new Set(); let minHp = Infinity;
@@ -64,11 +64,65 @@ const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < 
   }
   say(R.size >= 3 && phs.has('無重力:fly') && phs.has('重力:walk') && [...acc].every(v => [-1, 0, 1].includes(v)) && vmax <= 5.5 && walk.size > 0 && [...walk].every(v => [0, 5, 10].includes(v)) && s.pen - pen === 1000,
     '任務 6 の R32：' + R.size + ' 機、重力が入った拍 ' + gOn + '、段 ' + [...phs].join('・') + '、飛ぶ加速 ' + [...acc].sort().join('・') + '/16・速さの最大 ' + vmax.toFixed(2) + ' px／f、歩きの速さ ' + [...walk].sort((a, b) => a - b).join('・') + '/16、倒した時の罰点 ＋' + (s.pen - pen)); }
-// 3c. 任務 6 の味方の機体 R25（検証 240・241。設計の見直し 37）：無重力の間は飛ぶ形（allyStep）、重力が入ると人型の足の形（行 HUM.r25g：r26 と同じ値で、滑りの加速だけ 4/16）。物理の機体なので 1/240 秒ずつ
+// 3c. R25 の発進と重力復帰。
+const {px, vpf} = S.gameUnits('l2');
+// 発進の指示は画面中心が配置表の鍵を通った時。発進口の空きは実際の機体で判定する。
+for (const [n, keys, x, y] of [[5, [3925, 3941, 3957], 3734, 1296], [6, [544, 869, 885], 662, 1296]]) {
+  const w = play('l2:' + n, { enter: false }), s = w.st, [ox, oy] = s.d.l2.o;
+  w.ghost = 1;
+  const rows = Object.values(s.zn.byG).flat().filter(t => t.o[7] === 'r25');
+  const orders = [], starts = [];
+  let correct = s.allies.length === 0 && rows.length === 3, prev = -Infinity;
+  for (let i = 1; i <= 180; i++) {
+    frame(w, { mx: 1, aimX: w.m.x + 10, aimY: w.m.y });
+    w.m.hp = w.m.hpMax;
+    const center = s.zn.gx + ox - 1024;
+    for (let j = 0; j < rows.length; j++) {
+      if (!rows[j].used || orders[j]) continue;
+      correct &&= prev < keys[j] && center >= keys[j];
+      orders[j] = i;
+    }
+    for (const a of s.allies.slice(starts.length)) {
+      correct &&= orders[starts.length] <= i && s.mx(a.x) + ox - 1024 === x && s.my(a.y) + oy - 1024 === y;
+      const clear = (bx, by) => Math.abs(a.x - bx) >= 16 * px || Math.abs(a.y - by) >= 38 * px;
+      correct &&= clear(w.m.x, S.origY(w.m)) && s.allies.every(b => a === b || clear(b.x, b.y));
+      starts.push(i);
+    }
+    prev = center;
+  }
+  say(correct && starts.length === 3 && orders.length === 3 && !s.departures.length,
+    '任務 ' + n + ' の発進口 (' + x + ', ' + y + ')、指示 ' + orders + ' f、重なりを避けて発進 ' + starts + ' f');
+}
 { const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; let air = 0, gnd = 0, all = 0, pv = null; const ph = new Set(), da = new Set();
-  for (let i = 0; i < 5000; i++) { for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240); VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; fell(w, 'r16');
+  const bodies = new Map();
+  let transition = 0, matched = 0, buried = 0, drift = 0, dv = 0, continuous = true;
+  for (let i = 0; i < 5000; i++) {
+    for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240);
+    // 重力を切り替える面の更新と、その前後で力を積分する物理の更新を分けて測る。
+    const before = [];
+    if (transition < 2) for (const unit of s.allies) {
+      const b = unit.w?.m;
+      if (!b) continue;
+      if (!bodies.has(unit)) bodies.set(unit, b);
+      if (bodies.get(unit) !== b) continuous = false;
+      if (!s.gOn && S.solidAt(b.x, b.y)) buried++;
+      before.push({unit, x: b.x, y: b.y, vx: b.vx, vy: b.vy});
+    }
+    VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; fell(w, 'r16');
+    if (s.gOn && transition < 2) {
+      for (const old of before) {
+        const b = old.unit.w.m;
+        continuous &&= bodies.get(old.unit) === b;
+        drift = Math.max(drift, Math.hypot(b.x - old.x, b.y - old.y) / px);
+        dv = Math.max(dv, Math.hypot(b.vx - old.vx, b.vy - old.vy) / vpf);
+        matched++;
+      }
+      transition++;
+    }
     const a = s.allies[0]; if (!a) continue; if (!s.gOn) { if (a.hum) air++; continue; } all++; const q = a.plan; if (!q) continue; gnd++; ph.add(q.ph);
     if (q.ph === 'dash' && !q.pull && pv != null && Math.abs(q.vx) > Math.abs(pv) && Math.abs(q.vx) < 128 / 16) da.add(Math.round(Math.abs(q.vx - pv) * 16)); pv = q.ph === 'dash' && !q.pull ? q.vx : null; }
+  say(continuous && matched === 6 && buried === 0 && drift === 0 && dv === 0,
+    '任務 6 の同じ 3 機で重力復帰前後を比較。地形内の胴 ' + buried + ' 回、面の処理による移動は最大 ' + drift.toFixed(3) + ' px、速度変化 ' + dv.toFixed(3) + ' px/f');
   say(s.allies.length === 3 && air === 0 && all > 0 && gnd >= all - 1 && ph.has('walk') && [...da].every(v => v === 4), '任務 6 の味方の機体：無重力の所で足の形 ' + air + ' 拍、重力のある所で足の形 ' + gnd + '／' + all + ' 拍、段 ' + [...ph].join('・') + '、滑りの 1 f の速め ' + ([...da].join('・') || 'なし') + '/16（原作 4/16）'); }
 // 3b. R32 の銃：始めの画面の真ん中に 1 機だけ出し、動かない的を置くと 20 拍ごとに 1 発（記録 $060392F4）。画面の外の味方は的を選ばないので、画面の中に出す（試作 366）
 { const w = play('l2:6'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 2); for (const q of s.mine) { q.hp = 0; q.gone = 1; } const o = s.d.l2.sp.find(q => q[7] === 'r32').slice(), L = [];
@@ -78,11 +132,11 @@ const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < 
   const d = L.slice(1).map((f, j) => f - L[j]);
   say(d.length >= 5 && d.every(v => v === 20), 'R32 の銃（的が居続ける）：弾の間 ' + d.join('・') + ' f（原作 20 拍ごと）'); }
 // 任務 5・6 の味方は、画面の中心が世界の横 10944 px（中心 0x2EC00）以上なら、的のない時に左を向く（$060A63C6／$060A9712。検証 270。〔試作 319〕）。足の形 R32 の leftAt も同じ世界の横（前は 11968 を地図の px と比べ、任務 6 で 1424 px 遅かった）
-{ const face = wx => { const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; VS.kit.l2t.l2free(s, 1); const dx = s.X(wx - s.d.l2.o[0] + 1024) - m.x; m.x += dx; for (const f of m.feet || []) f.x += dx; VS.cam(w, Infinity);
+{ const face = wx => { const w = launchTeam(6), s = w.st, m = w.m; w.ghost = 1; VS.kit.l2t.l2free(s, 1); const dx = s.X(wx - s.d.l2.o[0] + 1024) - m.x; m.x += dx; for (const f of m.feet || []) f.x += dx; VS.cam(w, Infinity);
     run(w, 120); for (const e of s.act) e.hp = 0; s.act.length = 0; run(w, 60); return { mid: Math.round(s.camL + s.vw / 2) + s.d.l2.o[0] - 1024, f: s.allies.map(a => a.face) }; };
   const a = face(10800), b = face(11100), H = VS.kit.l2t.HUM.r32;
-  say(a.mid < 10944 && b.mid >= 10944 && a.f.every(v => v === 1) && b.f.every(v => v === -1) && H.leftAt === 10944, '任務 6 の味方（飛ぶ形・的なし）の向き：中心 ' + a.mid + ' px で ' + a.f.join('・') + '、' + b.mid + ' px で ' + b.f.join('・') + '、R32 の leftAt ' + H.leftAt + '（原作：10944 px 以上で左。検証 270）'); }
+  say(a.f.length === 3 && b.f.length === 3 && a.mid < 10944 && b.mid >= 10944 && a.f.every(v => v === 1) && b.f.every(v => v === -1) && H.leftAt === 10944, '任務 6 の味方（飛ぶ形・的なし）の向き：中心 ' + a.mid + ' px で ' + a.f.join('・') + '、' + b.mid + ' px で ' + b.f.join('・') + '、R32 の leftAt ' + H.leftAt + '（原作：10944 px 以上で左。検証 270）'); }
 // 味方の銃：的がいない間は前（0）へ 1 f に 24 ずつ戻る（検証 429.2。プ＋実。試作 468）
-{ let arm = true; const w = play('l2:5'), s = w.st; w.ghost = 1; run(w, 60, null); const a = s.allies.filter(e => e.hp > 0), q = []; for (const e of a) { e.gun = -200; e.tg = null; }
-  run(w, 10, i => { for (const e of s.act) if (!a.includes(e)) e.hp = 0; if (i < 3) q.push(a[0].gun); arm = arm && a.every(e => e.arm === e.gun); }); say(a.length > 0 && q.join() === '-176,-152,-128' && arm /* 絵の腕も同じ角（試作 531） */ && a.every(e => Math.round(e.gun) === 0), '味方の銃は的がいない間に前へ戻る：−200 から ' + q.join('・') + '、10 f 後 ' + a.map(e => e.gun).join('・') + '（原作 1 f に 24）'); }
+{ let arm = true; const w = launchTeam(5), s = w.st; w.ghost = 1; run(w, 60, null); const a = s.allies.filter(e => e.hp > 0), q = []; for (const e of a) { e.gun = -200; e.tg = null; }
+  run(w, 10, i => { for (const e of s.act) if (!a.includes(e)) e.hp = 0; if (i < 3) q.push(a[0].gun); arm = arm && a.every(e => e.arm === e.gun); }); say(a.length === 3 && q.join() === '-176,-152,-128' && arm /* 絵の腕も同じ角（試作 531） */ && a.every(e => Math.round(e.gun) === 0), '味方の銃は的がいない間に前へ戻る：−200 から ' + q.join('・') + '、10 f 後 ' + a.map(e => e.gun).join('・') + '（原作 1 f に 24）'); }
 console.log(ok ? 'ok' : 'NG'); process.exit(ok ? 0 : 1);
