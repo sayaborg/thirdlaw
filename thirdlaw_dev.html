@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 718）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 719）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 718 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 719 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -1448,7 +1448,7 @@ const L2WPN = {
 const onBody = (P, q) => { const c = P.artCom || [0, (P.hStand - P.hip[1]) / P.artPx]; return [(q[0] - c[0]) * P.artPx, (q[1] - c[1]) * P.artPx]; };
 //  誘導弾の出し方（検証 296.2。プ＋実）：照準によらず、機体に付いた発射口から、機体の向きの水平に対して決まった角で出る。
 //   発射口は体に付く点 MSL_AT（足もとの中心から前・上 px。実：自機 (1024, 1024) のとき (1021, 990) に出た）。
-//   発射口は機体に付いているので、機体が傾けば出る所も向きも一緒に傾く（原作の機体は傾かない）。出たあとの速さは、撃った時の機体の速さ（base）に、弾の向き h の速さを足したもの（原作も自機からの相対で動く）。飛び方は flyShot
+//   発射口は機体に付いているので、機体が傾けば出る所も向きも一緒に傾く（原作の機体は傾かない）。分離時には発射口の速度を引き継ぐ。原作のように移動中も弾がその場に残ると、運動量が失われる。
 const MSL_BOX = 2 * L2_PX;   // 撃ち落とされる箱の半分の幅：4 種類とも ±2 px（箱の表 $06021A60。プ＋実：romtools/scratch/verify/l2msybox.py。敵の誘導弾は ±8 px）。原作の箱の中心は弾の 1 px 後ろ上で、ここでは弾の位置とした。耐久は 1（検証 414.2。実）
 const MSL_AT = [-3, 34], U1024 = 2 * Math.PI / 1024;
 // 誘導弾の質量は推定値。大きさが同じ 2 機種の発射器を同じ重さと仮定し、装備の重量差を弾数差で割る。
@@ -2889,7 +2889,10 @@ function hopShot(w, s, dt, k) { const m = w.m;
   if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾（レイノスの山なりの弾）。本物の放物線
   if (s.axAt && (s.age || 0) >= s.axAt[0]) { s.ax = s.axAt[1]; s.axAt = null; }   // axAt [f, 加速]：出てから f 目に横の加速を替える
   if (s.ax) s.vx += s.ax * dt;
-  if (s.pm) flyShot(w, s, dt);   // 自分で飛ぶ弾（ミサイル・誘導弾）
+  // レイノス2 の誘導弾は点火まで自由落下。点火後の推力は重力を補うが、得た落下速度は残る。
+  const coast = (s.pm & 1) && (s.age || 0) + 1e-6 < s.accAt;
+  if (coast) { s.base[1] -= G * dt; s.vy -= G * dt; }
+  else if (s.pm) flyShot(w, s, dt);
   const clk = clockOf(w), tick = clk !== s.clk, first = s.clk == null; s.clk = clk; if (!k) s.due = tick && !(clk % s.per);   // due：per を持つ弾が当たりを見る f（刻みに分けた弾は、その拍の間ずっと）
   const ended = tick && !first && s.path && LYPATH[s.path](s, clk, 60 * LY_PX);
   // $06021BCC はその弾が 1 フレーム分進む直前に画面外を調べる。
@@ -2906,7 +2909,8 @@ function hopShot(w, s, dt, k) { const m = w.m;
     dt = (s.age - s.releaseF) / 60;
   }
   const from = [s.x, s.y];
-  s.x += s.vx * dt; s.y += s.vy * dt;
+  s.x += s.vx * dt;
+  s.y += (coast ? s.vy + G * dt / 2 : s.vy) * dt;   // 等加速度区間は平均速度で進む
   if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
   let dead = ended || (s.rim == null ? s.life <= 0 || shotGone(w, s) : s.life < -1e-9);   // 弾は、自機の弾も画面から離れると消える（GAME_U の keep。検証 348.3）
   // solidFrom：地形を見始めるフレーム（出てからの数）。無ければ初めから、Infinity は見ない。例：天井から落ちるかけら。ヴァルケン 44 は 6 フレーム目から。解析 84 の 4 章）
