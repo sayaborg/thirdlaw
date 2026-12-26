@@ -11,6 +11,7 @@ parser.add_argument('url', nargs='?', default='https://sayaborg.github.io/thirdl
 parser.add_argument('--hop', action='store_true', help='第6面の敵が甲板で跳び、画面外へ出るまで測る')
 parser.add_argument('--rush', action='store_true', help='ヴァルケン場面14で敵の初回突進と目標速度を測る')
 parser.add_argument('--guard', action='store_true', help='第6面の建物の番人が最初に跳ぶ高さと距離を測る')
+parser.add_argument('--r25', action='store_true', help='任務 5・6 で味方の腕の描画と射出位置を照合する')
 parser.add_argument('--gun', action='store_true', help='任務 1・7 で MG-100 の消費・移動・描画を測る')
 parser.add_argument('--coast', action='store_true', help='任務7で通常時と過熱時の減速と気流中の落下を測る')
 parser.add_argument('--climb', action='store_true', help='任務7で気流に逆らって上昇し、マウスで照準を戻す')
@@ -135,6 +136,65 @@ def check_guard(page):
                               and abs(r['height'] - 50.6) < 3 and abs(r['dx'] - 94) < 5):
         raise RuntimeError(f'第6面の番人の初回跳躍が想定外です {r}')
     print('第6面の番人（離陸まで・滞空はフレーム、高さ・横移動はpx）', r)
+
+
+def check_r25(page):
+    frame = page.locator('iframe').element_handle().content_frame()
+    for stage in ('l2:5', 'l2:6'):
+        checks = frame.evaluate("""stage => {
+            TL_TEST.go(stage);
+            const w = TL_TEST.w(), s = w.st, m = w.m, {px} = gameUnits('l2');
+            const canvas = CanvasRenderingContext2D.prototype, draw = canvas.drawImage;
+            const A = VS.kit.A, launch = A.launcher, rows = [];
+            const checks = {deck: 0, flight: 0, shots: 0, error: 0};
+            w.ghost = 1;
+            try {
+                canvas.drawImage = function(img, ...args) {
+                    if (img.src && img.src === ART.vx_l2_r25arm) {
+                        const t = this.getTransform(), z = Math.hypot(t.a, t.b);
+                        rows.push([t.e/z, t.f/z, t.a/z, t.b/z]);
+                    }
+                    return draw.call(this, img, ...args);
+                };
+                A.launcher = (body, pivot, spin) => {
+                    const fire = launch(body, pivot, spin), a = s.allies.find(e => e.w?.m === body);
+                    if (!a) return fire;
+                    return (x, y, ...args) => {
+                        const t = a.arm * Math.PI / 512;
+                        const dx = (x - a.armMount[0])/px - a.face * 12 * Math.cos(t);
+                        const dy = (y - a.armMount[1])/px + 12 * Math.sin(t);
+                        if (pivot !== a.armMount || Math.hypot(dx, dy) > 1e-7) throw Error('R25 の射出位置');
+                        checks.shots++;
+                        return fire(x, y, ...args);
+                    };
+                };
+                for (let i = 0; i < 520; i++) {
+                    for (let k = 0; k < 4; k++) GM.tick(w, {mx: i < 230 ? 1 : 0, aimX: m.x + 10, aimY: m.y});
+                    if (i % 5) continue;
+                    rows.length = 0;
+                    TL_TEST.draw();
+                    for (const a of s.allies) {
+                        const [x, y] = a.armMount, t = (a.arm || 0) * Math.PI / 512;
+                        // 描画は足元を整数 px に丸めてから腕を置く。描画順には依存しない。
+                        const bx = Math.round(s.mx(a.x) - s.camL) + (x - a.x)/px;
+                        const by = Math.round(s.my(a.y) - s.camT) - (y - a.y)/px;
+                        const error = rows.map(([u,v,c,d]) => Math.hypot(u-bx, v-by, c-(a.face < 0 ? -1 : 1)*Math.cos(t), d-Math.sin(t)));
+                        const best = Math.min(...error);
+                        if (!(best < 1e-5)) throw Error(stage + ' R25 の腕 ' + i + ' f ' + best);
+                        rows.splice(error.indexOf(best), 1);
+                        checks.error = Math.max(checks.error, best);
+                        checks[a.onDeck ? 'deck' : 'flight']++;
+                    }
+                }
+            } finally {
+                canvas.drawImage = draw;
+                A.launcher = launch;
+            }
+            return checks;
+        }""", stage)
+        print(stage, 'R25 の腕と射出位置', checks)
+        if not all(checks[k] for k in ('deck', 'flight', 'shots')):
+            raise RuntimeError(f'{stage} の R25 を測れませんでした {checks}')
 
 
 def check_gun(page):
@@ -551,6 +611,8 @@ def check(browser):
         check_drift(page)
     if args.gun:
         check_gun(page)
+    if args.r25:
+        check_r25(page)
     if errors or not sounds:
         raise RuntimeError(errors or '音声を読み込めませんでした')
 

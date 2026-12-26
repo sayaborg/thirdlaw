@@ -22,10 +22,17 @@ for (const n of [5, 6]) {
       const b = a.w?.m;
       const feet = b?.feet.reduce((sum, z) => sum + (z.mass ? b.P.mFoot * z.pvx : 0), 0);
       const vx = b ? (S.trunkM(b) * b.vx + feet) / b.P.M / vpf : 0;
-      path.push([(a.x - x) / px, (y - a.y) / px, vx]);
+      const height = (a.armMount[1] - a.y) / px;
+      path.push([(a.x - x) / px, (y - a.y) / px, vx, height]);
+      if (f) {
+        assert.ok(Math.abs(height - path[f - 1][3]) < 1.001, '腕が一度に上がり過ぎる');
+        const [sx, sy] = S.frame(b).sho;
+        assert.ok(Math.hypot(sx - a.armMount[0], sy - a.armMount[1]) <= b.P.uArm + 1e-8);
+      }
       if (f === 1) assert.ok(b && Math.abs(vx) < 1e-6 && Math.abs(a.x - x) < 1e-6, '噴射前に壁から押し出される');
       if (f && f <= 45) assert.ok(Math.abs(vx - path[f - 1][2]) < 0.251, '発進中の重心速度が急変');
-      if (f === 60) assert.equal(a.exitX, null);
+      if (f === 20) assert.ok(a.onDeck && Math.abs(height - 22) < 1e-6);
+      if (f === 60) assert.ok(!a.onDeck && a.exitX == null && Math.abs(height - 31) < 1e-6);
     }
   }
   assert.equal(starts.size, 3);
@@ -38,9 +45,13 @@ for (const path of paths) {
 }
 if (raw) {
   const rows = raw.launch.flat();
-  const delta = paths.flat().map((p, i) => p.map((x, k) => x - rows[i][k]));
+  const delta = paths.flat().map(([x, y, vx, h], i) => {
+    const [rx, ry, rv, , rh] = rows[i];
+    return [x - rx, y - ry, vx - rv, h - rh, (y - h) - (ry - rh)];
+  });
   assert.equal(rows.length, delta.length);
-  const rms = [0, 1, 2].map(k => Math.sqrt(delta.reduce((q, d) => q + d[k] ** 2, 0) / delta.length));
-  console.log('R25 発進', rows.length, '点の二乗平均平方根誤差（横 px、縦 px、横速度 px/f）', rms);
-  assert.ok(rms[0] < 10 && rms[1] < 12 && rms[2] < 0.85);
+  const rms = [0, 1, 2, 3, 4].map(k => Math.sqrt(delta.reduce((q, d) => q + d[k] ** 2, 0) / delta.length));
+  console.log('R25 発進', rows.length, '点の二乗平均平方根誤差（横 px、縦 px、横速度 px/f、腕の高さ px、腕の縦位置 px）', rms);
+  assert.ok(rms[3] < 3 && rms[4] < 5);
+  assert.ok(rms[0] < 10 && rms[1] < 6 && rms[2] < 0.85);
 }

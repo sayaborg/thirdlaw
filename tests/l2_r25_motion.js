@@ -29,61 +29,69 @@ assert.equal(r25Speed(4, 2), 4);
 // 任務 5 の発進後 20 秒。被弾を除外し、機体間の力積は 3 機の合計で相殺する。
 const {GM, launchTeam} = require('./world.js');
 const S = require('../src/sim.js');
-const w = launchTeam(5), {vpf} = S.gameUnits('l2');
-const launch = S.launcher;
-const states = new Map(w.st.allies.map(a => [a.w.m, {shots:0, speed:0, thrust:0}]));
-let residual = 0, contacts = 0;
-const momentum = b => [0, 1].map(i => S.trunkM(b) * (i ? b.vy : b.vx)
-    + b.feet.reduce((p, f) => p + (f.mass ? b.P.mFoot * (i ? f.pvy : f.pvx) : 0), 0));
-S.launcher = (body, ...args) => {
-  const fire = launch(body, ...args), state = states.get(body);
-  if (!state) return fire;
-  return (x, y, kg, ux, uy) => {
-    state.shots++;
-    state.kick[0] -= kg * ux;
-    state.kick[1] -= kg * uy;
-    return fire(x, y, kg, ux, uy);
+function flight(move) {
+  const w = launchTeam(5), {vpf} = S.gameUnits('l2');
+  const launch = S.launcher;
+  const states = new Map(w.st.allies.map(a => [a.w.m, {shots:0, speed:0, thrust:0}]));
+  let residual = 0, contacts = 0;
+  const momentum = b => [0, 1].map(i => S.trunkM(b) * (i ? b.vy : b.vx)
+      + b.feet.reduce((p, f) => p + (f.mass ? b.P.mFoot * (i ? f.pvy : f.pvx) : 0), 0));
+  S.launcher = (body, ...args) => {
+    const fire = launch(body, ...args), state = states.get(body);
+    if (!state) return fire;
+    return (x, y, kg, ux, uy) => {
+      state.shots++;
+      state.kick[0] -= kg * ux;
+      state.kick[1] -= kg * uy;
+      return fire(x, y, kg, ux, uy);
+    };
   };
-};
-try {
-  for (let i = 0; i < 1200; i++) {
-    for (const [b, s] of states) {
-      s.p = momentum(b); s.kick = [0, 0]; s.jet = [0, 0];
-    }
-    for (let j = 0; j < 4; j++) {
-      GM.tick(w, {mx:0, aimX:w.m.x+10, aimY:w.m.y});
-      for (const [b, s] of states) for (const t of b.thr) {
-        s.jet[0] += t[2] * GM.DT;
-        s.jet[1] += t[3] * GM.DT;
+  try {
+    for (let i = 0; i < 1200; i++) {
+      for (const [b, s] of states) {
+        s.p = momentum(b); s.kick = [0, 0]; s.jet = [0, 0];
       }
-    }
-    const sum = [0, 0];
-    let contact = false;
-    for (const [b, s] of states) for (const [k, p] of momentum(b).entries()) {
-      const unit = b.P.M * vpf;
-      const transfer = p - s.p[k] - s.jet[k] - s.kick[k];
-      sum[k] += transfer;
-      if (Math.abs(transfer) > 1e-7) contact = true;
-      // 追突後は他機からの力積で目標速度を超え得る。接触前の飛行を比較する。
-      if (!contact && !contacts) {
-        s.speed = Math.max(s.speed, Math.abs(p) / unit);
-        s.thrust = Math.max(s.thrust, Math.abs(s.jet[k]) / unit);
+      for (let j = 0; j < 4; j++) {
+        GM.tick(w, {mx:move(i), aimX:w.m.x+10, aimY:w.m.y});
+        for (const [b, s] of states) for (const t of b.thr) {
+          s.jet[0] += t[2] * GM.DT;
+          s.jet[1] += t[3] * GM.DT;
+        }
       }
+      const sum = [0, 0];
+      let contact = false;
+      for (const [b, s] of states) for (const [k, p] of momentum(b).entries()) {
+        const unit = b.P.M * vpf;
+        const transfer = p - s.p[k] - s.jet[k] - s.kick[k];
+        sum[k] += transfer;
+        if (Math.abs(transfer) > 1e-7) contact = true;
+        // 追突後は他機からの力積で目標速度を超え得る。接触前の飛行を比較する。
+        if (!contact && !contacts) {
+          s.speed = Math.max(s.speed, Math.abs(p) / unit);
+          s.thrust = Math.max(s.thrust, Math.abs(s.jet[k]) / unit);
+        }
+      }
+      if (contact) contacts++;
+      residual = Math.max(residual, Math.hypot(...sum));
+      w.m.hp = w.m.hpMax;
+      w.shots.length = 0;
     }
-    if (contact) contacts++;
-    residual = Math.max(residual, Math.hypot(...sum));
-    w.m.hp = w.m.hpMax;
-    w.shots.length = 0;
+  } finally {
+    S.launcher = launch;
   }
-} finally {
-  S.launcher = launch;
+  assert.equal(states.size, 3);
+  for (const s of states.values()) {
+    assert.ok(s.shots > 0);
+    assert.ok(Math.abs(s.speed - 4) < 1/16 && Math.abs(s.thrust - 4/16) < 1/16);
+    console.log('R25 の接触前の重心の最大速度 ' + s.speed.toFixed(4) + ' px/f、噴射による最大速度変化 ' + s.thrust.toFixed(4)
+        + ' px/f、20 秒間で ' + s.shots + ' 発');
+  }
+  console.log('3 機で力積を交換した更新 ' + contacts + ' 回、運動量収支の最大誤差 ' + residual.toExponential(2) + ' N·s');
+  assert.ok(residual < 1e-7);
+  return {states, contacts, residual};
 }
-assert.equal(states.size, 3);
-for (const s of states.values()) {
-  assert.ok(s.shots > 0);
-  assert.ok(Math.abs(s.speed - 4) < 1/16 && Math.abs(s.thrust - 4/16) < 1/16);
-  console.log('R25 の接触前の重心の最大速度 ' + s.speed.toFixed(4) + ' px/f、噴射による最大速度変化 ' + s.thrust.toFixed(4)
-      + ' px/f、20 秒間で ' + s.shots + ' 発');
-}
-console.log('3 機で力積を交換した更新 ' + contacts + ' 回、運動量収支の最大誤差 ' + residual.toExponential(2) + ' N·s');
-assert.ok(contacts > 0 && residual < 1e-7);
+// 静止した場合と、4 秒ごとに右入力と惰性飛行を切り替えた場合を比較する。
+// 接触の有無は経路による。両方で収支を確認し、少なくとも一方で接触を測る。
+const idle = flight(() => 0);
+const moving = flight(i => i % 480 < 240 ? 1 : 0);
+assert.ok(idle.contacts + moving.contacts > 0);

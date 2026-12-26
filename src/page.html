@@ -849,11 +849,21 @@ const ART = /*ART*/;
     const two = { air: q => q.fall ? 'dn' : 'up' }, three = { low: 1, b: 1, air: q => q.fall || q.v <= -1 ? 'br' : q.v < 1 ? 'hov' : 'go' }, five = u => ({ air: q => q.fall ? 'dn' : u && Math.abs(q.v) < 1 && q.up > 1 ? 'fu' : 'f' + [-2, -1].reduce((n, b) => n - (q.v <= b), 2 + (q.v >= 1) + (q.v >= 2)) });
     const human = (k, F, still, Fly = F) => en => { const m = en.w && en.w.m, f = en.face < 0 ? -1 : 1, fy = footY(en); let L, a = 0, b = [0, 0];
       if (m) { const S = (m.P.hStand - m.P.hip[1]) / PX, u = PX * 60, on = planted(m); a = -m.th * f; const [sx, sy] = turn2(0, S, a); b = [(m.x - en.x) / PX * f + sx, (fy - m.y) / PX + sy];
-        if (on) { const low = F.low && (m.feet.some(q => q.st === 'RL') || S - (m.y - footAt(m)) / PX > 3), hx = (m.x - en.x) / PX * f, turn = m.lf * m.facing, leg = (c, q) => { const x = (q.x - en.x) / PX * f; return [k + c + (low ? 'l' : F.b && (x - hx) * turn < -2 ? 'b' : 'a'), x, (fy - q.y) / PX, 0, turn < 0, Math.sin(a) * turn]; }, ord = m.facing > 0 ? [1, 0] : [0, 1];
+        if (en.armHeight != null && !en.hum) {
+          // R25 の胴の中心は元絵で (-5, -29)。原作の描画命令は甲板上 (+3, -25)、飛行中 (+1, -33)。
+          const t = Math.max(0, Math.min(1, (en.armHeight - 22) / 9));
+          const [dx, dy] = turn2(8 - 2 * t, 4 - 8 * t, a);
+          b[0] += dx; b[1] += dy;
+        }
+        if (en.onDeck) L = [[k + 'fl', b[0], 0, 0], [k + 'low', ...b, a], [k + 'nl', b[0], 0, 0]];
+        else if (on) { const low = F.low && (m.feet.some(q => q.st === 'RL') || S - (m.y - footAt(m)) / PX > 3), hx = (m.x - en.x) / PX * f, turn = m.lf * m.facing, leg = (c, q) => { const x = (q.x - en.x) / PX * f; return [k + c + (low ? 'l' : F.b && (x - hx) * turn < -2 ? 'b' : 'a'), x, (fy - q.y) / PX, 0, turn < 0, Math.sin(a) * turn]; }, ord = m.facing > 0 ? [1, 0] : [0, 1];
           L = [leg('f', m.feet[ord[0]]), [k + (low ? 'low' : 'body'), ...b, a], leg('n', m.feet[ord[1]])]; }
         else L = [[k + F.air({ v: m.vx * f / u, up: m.vy / u, fall: m.vy < -FALL }), ...b, a]]; }
+      else if (en.onDeck) L = [[k + 'fl', 8, 0, 0], [k + 'low', 8, 4, 0], [k + 'nl', 8, 0, 0]];
       else if (en.vx != null && !en.hum) L = [[k + Fly.air({ v: en.vx * f, up: en.vy }), 0, 0, 0]];   // 物理の体を持たずに飛ぶ物（R14・味方 R25・R32）：速さは動かす係の値
       else L = [[k + 'fa', 0, 0, 0], [k + 'body', 0, 0, 0], [k + 'na', 0, 0, 0]];
+      // 腕の絵を回す軸と射撃・反動の支点を一致させる。
+      if (en.armMount) return [...L, [k + 'arm', f * (en.armMount[0] - en.x) / PX, (fy - en.armMount[1]) / PX, armAng(en.arm)]];
       const arm = (i, v) => { const [x, y] = turn2(...ARMED[k][i], a); return [k + 'arm' + (i ? 2 : ''), b[0] + x, b[1] + y, still ? a : armAng(v)]; };
       return [...(ARMED[k][1] ? [arm(1, en.armM)] : []), ...L, arm(0, en.arm)]; };
     // 任務 7 の QZ：砲（部品 104〜112 ＝ 4〜12）が自機の方へ回る。壊れると X の絵に替わり、その時の角のまま。X の絵の無い物（誘導弾の部品 101〜103 と、本体 2 つ目 qzCore2）は消える（romtools/leynos2_qz_art.py。検証 491.1。実）

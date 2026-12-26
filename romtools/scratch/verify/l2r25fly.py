@@ -1,4 +1,4 @@
-"""レイノス2 任務 5・6 の R25。エミュレーターの目標選択と速度指令を照合用に出力。"""
+"""レイノス2 任務 5・6 の R25。エミュレーターの発進・腕の支点・目標選択・速度指令を照合用に出力。"""
 import json
 
 from l2energy import W, e, gb
@@ -73,7 +73,9 @@ def launch(n, handler):
             x, y = location(slot)
             x0, y0 = start.setdefault(slot, (x, y))
             o = address(slot)
-            rows[slot].append([x - x0, y - y0, signed(o + 16) / 16, signed(o + 18) / 16])
+            # 最後は足元から腕の回転軸までの高さ。位置の差は下向きが正。
+            rows[slot].append([x - x0, y - y0, signed(o + 16) / 16, signed(o + 18) / 16,
+                               -signed(o + 22) / 16])
         if all(len(path) == 61 for path in rows.values()):
             break
         e.step(['RIGHT'])

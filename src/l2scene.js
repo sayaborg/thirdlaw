@@ -1091,7 +1091,7 @@
     const o = p.o, k = o[11], c = G.mid && l2mid(s), sg = () => (rnd(s) < 0.5 ? -1 : 1), at = G.at != null ? [l2mid(s)[0] + G.at, o[1]] : G.mid ? [c[0] + sg() * G.mid[0], c[1] + sg() * G.mid[1]] : [o[0], o[1] + (G.dy[0] + (G.dy[1] > 1 ? A.dice(s, G.dy[1]) : 0)) * G.dy[2] + G.dy[3]], up = G.alt ? ((A.dice(s, 256) & G.alt[0]) + G.alt[1]) * G.alt[2] : 0, r = [at[0], at[1] + (G.low ? up / 16 : 0), k[0], o[3], 0, o[5], 0, k[1], up], e = k[0] === 'g' ? L2E(s, w, r) : L2F(s, w, r);
     p.kids.push(e); p.n++; s.made++; if (G.se) A.seOut(w.m, G.se); for (let i = 0; i < (G.pair ? 2 : G.span || 0); i++) s.slot[at0 + i] = e; };
   // 任務 5・6 の味方 R25。選択した拍にも加速し、残りが 0 以下なら次の拍に選び直す。
-  const R25 = { up: 16, v: 4, max: 4, back: 10944, launch: 8, exit: 148, coast: 37 };
+  const R25 = { up: 16, v: 4, max: 4, back: 10944, launch: 8, exit: 148, drop: 9, coast: 37, lift: 1 };
   const r25Speed = (v, dv) => A.clamp(v + dv / 16, -R25.max, R25.max);
   const R25FLIGHT = { max: R25.max * VPF, acc: R25.v / 16 * VPF * 60 };
   // $060A696C・$060A9CB8。敵がいれば照準点どうし、いなければ自機との足元の差（下向きが正）。
@@ -1112,10 +1112,12 @@
   const R25LAUNCH = { max: R25.launch * VPF, acc: R25FLIGHT.acc };
   const launchAlly = (s, w, o, x, y) => {
     const a = mk('l2ally', o[3], L2MAN, {
-      h: o[7], x, y, ar: o[11], ly: 1, ally: 1, mirB: 1, exitX: s.X(o[0] + R25.exit), launchF: 0,
+      h: o[7], x, y, ar: o[11], ly: 1, ally: 1, mirB: 1, exitX: s.X(o[0] + R25.exit), exitY: y - R25.drop * PX, launchF: 0,
+      armHeight: ARMROOT.r26[0], onDeck: true,
       glow: [], col: '#5a7aa0', vart: 'l2_' + (s.n - 20) + '_r25',
       pilot: humPilot, pset: HUM.r25g.pset, vx: 0, vy: 0, dvx: 0, dvy: 0, t: 1
     });
+    a.armMount = armPivot(s, a, a.armHeight);
     s.allies.push(a); w.enemies.push(a);
   };
   // 原作の出撃指示は順番に受け、前の機体が射出口を空けるまで次を待たせる。
@@ -1137,8 +1139,12 @@
   };
   const allyStep = (s, w, a) => {
     const m = w.m, Q = R25, tg = a.tg?.hp > 0 ? a.tg : null;
+    // 艦上では低い姿勢。原作の腕の支点は縁を出ると足元から 22 → 31 px に切り替わる。
+    // 発進時に測った速さ（1 px/f）で腕を上げ、胴の位置や速度には加えない。
+    a.onDeck = a.exitX != null && a.x < a.exitX;
+    a.armHeight = approach(a.armHeight, ARMROOT.r26[a.onDeck ? 1 : 3], Q.lift);
     if (a.exitX != null) {
-      if (a.x < a.exitX || a.vx > Q.max) {
+      if (a.onDeck || a.vx > Q.max) {
         const acc = Q.v / 16;
         // 原作は 37 f で 148 px、次の拍で 8 → 4 px/f。巡航に入る位置と速度を目標に逆噴射する。
         a.launchF++;
@@ -1146,7 +1152,12 @@
         const limit = Q.max + stopSpeed(Math.max(0, (ref - a.x) / PX), acc);
         a.vx = approach(a.vx, Math.min(Q.launch, limit), acc);
         a.face = 1;
-        flySuit(s, a, a.vx, 0, humH(HUM.r25g), R25LAUNCH);
+        if (!a.onDeck) {
+          // 原作の足元は 9 px 下がる。腕を上げる速さを上限として、噴射で降りる。
+          const rate = Math.min(Q.lift, stopSpeed(Math.max(0, (a.y - a.exitY) / PX), acc));
+          a.vy = approach(a.vy, rate, acc);
+        }
+        flySuit(s, a, a.vx, -a.vy, humH(HUM.r25g), R25LAUNCH);
         return;
       }
       a.exitX = null;
@@ -1206,8 +1217,9 @@
     if (G.level) { if (!ready) return; t = l2see(s, e, 0) ? l2near(s, e) : null; if (!t || Math.abs(t.y - e.y) >= G.level * PX || (t.x >= e.x ? 1 : -1) !== f) return; }
     const prev = q.gun || 0;
     if (G.turn) { const g = prev, aim = () => { const b = A.enBox(t); return sight([t.x, t.y + (b[1] + b[3]) / 2], e.x, e.y + G.up * PX, f, G.lims ? G.lims[e.par >> 8 & 1] : G.lim); }; q.gun = armTo(g, t ? aim() : G.stay ? g : 0, G.turn); e.arm = q.gun; }
+    if (e.armHeight != null) e.armMount = armPivot(s, e, e.hum ? G.root : e.armHeight, q.ph);
     if (!t || !ready) return; const u = q.gun || 0; q.gi = q.gi || 0; q.gc = G.gaps[q.gi] - 1; q.gi = (q.gi + 1) % G.gaps.length;
-    const pivot = armPivot(s, e, G.root, q.ph), eject = armLauncher(e, pivot, f, u - prev);
+    const pivot = e.armMount || armPivot(s, e, G.root, q.ph), eject = armLauncher(e, pivot, f, u - prev);
     for (const p of G.at) {
       const [x, y] = l2muz(...pivot, u, f, p);
       ownShot(s, w, G.rec, x, y, l2abs(u, f), G.ghost && { solidFrom: Infinity }, eject);
