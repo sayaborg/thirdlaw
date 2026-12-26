@@ -36,4 +36,30 @@ for (const [name, [g, solids]] of Object.entries(FLOORS)) { const T = []; let ba
   console.log((failures ? 'NG  ' : 'ok  ') + '第6面の坂の下端からの起き上がり ' + total + ' 条件、失敗 ' + failures);
   if (failures) ok = false;
 }
+// 段の上下に胴の両端を乗せた状態。左右どちらを向いていても、下りへ走り出さず両足で立ち止まる。
+{
+  S.setWorld(S.G0, 'l');
+  S.setEnemies([]);
+  const h = 0.5, failures = [];
+  let total = 0, slowest = 0;
+  for (const side of [1, -1]) {
+    S.setSolids([[-100, 0, side > 0 ? 0 : h, -30, 0], [0, 100, side > 0 ? h : 0, -30, 0]]);
+    for (const k of ['lyguard', 'lydrift', 'lyflyally']) for (const face of [1, -1]) for (const ratio of [0.25, 0.5, 0.75]) {
+      const w = S.newWorld(S.PSETS[k]), m = w.m, b = m.P.box;
+      const th = side * Math.asin(h / (b[2] - b[0])), x = -side * b[2] * ratio;
+      Object.assign(m, { x, y: h / 2 - b[1] * Math.cos(th), th, facing: face, lf: face, getup: 1 });
+      for (const foot of m.feet) Object.assign(foot, { x, y: 0, st: 'AIR' });
+      let stood = 0;
+      for (let i = 1; i <= 3 / DT; i++) {
+        S.step(w, { aimX: m.x + face * 30, aimY: m.y }, DT);
+        if (!stood && !m.getup && m.feet.every(f => f.st === 'ST') && Math.abs(S.wrap(m.th)) < 0.2 && Math.abs(m.vx) < 0.6) stood = i * DT;
+      }
+      total++;
+      slowest = Math.max(slowest, stood);
+      if (!stood || stood > 2 || m.getup || m.fallen || !S.planted(m) || !(Math.abs(m.vx) < 0.1)) failures.push([k, side, face, ratio].join('/'));
+    }
+  }
+  console.log((failures.length ? 'NG  ' : 'ok  ') + '段をまたいだ起き上がり ' + total + ' 条件、最長 ' + slowest.toFixed(2) + ' 秒、失敗 ' + failures.length, failures.slice(0, 4).join(' '));
+  if (failures.length) ok = false;
+}
 if (!ok) process.exitCode = 1;

@@ -258,9 +258,9 @@ function stepAt(P, h, up, lead, go, need) {
 const footV = (P, push) => push ? P.vWalk : Math.min(P.vWalk, P.vStep), landOn = (P, vx, push) => Math.abs(vx) > 1.15 * footV(P, push) ? 'RL' : 'ST';
 //  low：[車輪で走る間に頭が下がる px, 1 px の長さ]（表 PDEF の欄。原作の撃たれる箱の上の端の下がり）。しゃがんだ高さより下へは落とさない（残りは前へかがむ分）
 function rollH(P, low) { const h = Math.min(P.hStand, P.ankle + P.shin * Math.cos(P.jAnkle[1]) + P.thigh); return low ? Math.min(h, Math.max(P.hCrouch, P.hStand - low[0] * low[1])) : h; }
-// 車輪で走る時は、進む先の坂に胴の下端が触れる手前までしか傾けない。
+// 床に胴の下端が触れる手前までしか傾けない。
 // 股関節から坂までの垂直距離と、股関節から胴の角までの長さで限界を求める。
-function rollTilt(m, angle, slope, height) {
+function floorTilt(m, angle, slope, height) {
   if (!angle) return 0;
   const P = m.P, dir = -Math.sign(angle), beta = Math.atan(slope);
   const side = dir * m.facing > 0 ? P.box[2] : P.box[0];
@@ -1829,13 +1829,21 @@ function step(w, inp, dt) {
   if (vF) { shiftV(w, vF[0], vF[1], w.shots ? n0 : null, dt); FRAME = [0, 0]; }
   m.floor = floorOf(m) || (F && m.feet.some(f => f.st === 'SW') ? { r: F.r, x: F.r[0], y: F.r[2] } : null);   // 両足とも踏みかえの途中（SW）でも、歩いている間は同じ床の上
 }
-// 起き上がりで手足が押す床（設計の見直し 156）：y・r は体の下でいちばん高い床の高さと箱（重心と体の 4 つの角の下で見る）、lo〜hi は押せる範囲（体の端から端まで）、top は重心を上げる高さ（腰の真下の床に立った高さ。体の角が床につかえて回れない間は、つかえなくなる高さ）。
-//  体のいちばん低い角が、伸ばした脚の長さより床から離れていれば、手足は届かない（null）
-const riseOn = (m, fr, gnd) => { const P = m.P, b = P.box, q = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map(v => fr.loc(v)), xs = q.map(v => v[0]), low = m.y - Math.min(...q.map(v => v[1]));
-  const [x, y] = [m.x, ...xs].map(u => [u, gnd(u, m.y)]).reduce((a, c) => c[1] > a[1] ? c : a);
+// 起き上がりで手足が押す床。支える位置は胴の幅に収める。
+const riseOn = (m, fr, gnd) => {
+  const P = m.P, b = P.box, corners = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map(v => fr.loc(v));
+  const xs = corners.map(v => v[0]), low = m.y - Math.min(...corners.map(v => v[1]));
+  const center = gnd(m.x, m.y);
+  let x = m.x, y = center, clear = center + low;
+  for (const [u, v] of corners) {
+    const ground = gnd(u, m.y);
+    if (ground > y) { x = u; y = ground; }
+    // 高い段の真上にある角だけをその段から浮かせる。低い側の角に段の高さを足さない。
+    clear = Math.max(clear, ground + m.y - v);
+  }
   const reach = P.legMax + P.ankle - P.hip[1];
   if (m.y - y - low > reach + b[1]) return null;
-  const floor = gnd(fr.hip[0], m.y), top = Math.max(floor + P.hStand - P.hip[1], y + low + P.upGap);
+  const floor = gnd(fr.hip[0], m.y), top = Math.max(floor + P.hStand - P.hip[1], clear + P.upGap);
   // 胴の端が坂に乗り、腰の真下へ脚が届かない時は、高い側から離れて足を下ろす。
   const gap = y > floor ? Math.max(0, top - floor - reach) : 0;
   return { y, r: groundRect(x, m.y, m.ign), lo: Math.min(...xs), hi: Math.max(...xs), top, gap, dir: Math.sign(m.x - x) };
@@ -2029,7 +2037,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const aL = rolling ? sgn(a) * Math.min(Math.abs(a), Math.abs(m.aAct) + P.leanLead) : a, gL = Math.max(gM + sA * aL, 0.2 * gM, 1e-3);   // gL：坂に沿って速さを変える間の、縦に支える重さ（1 kg あたり）。体は aL と gL の比だけ傾ければ釣り合う
     let thDes = rolling ? clamp(-Math.atan(aL / gL) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
       : clamp(-P.leanK * aL * gM / gL, -P.leanMax, P.leanMax) - clamp(m.aRc / gM, -P.leanMax, P.leanMax);   // 撃っている間は、反動と釣り合う分だけ先に傾ける（反動と床の力の比。歩きの傾きと同じ限りまで：大砲の 1 発で深く傾けると倒れる）
-    if (rolling) thDes = rollTilt(m, thDes, sA, hT);
+    // 短い脚で止まる時に胴を床へ傾けると、姿勢を保とうとして逆に加速する。
+    if (rolling || (!inp.mx && hT <= P.hip[1] - P.box[1])) thDes = floorTilt(m, thDes, sA, hT);
     if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.lf * clamp(m.lf * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
     if (m.jump && !rolling) thDes = canBoost(m, inp) ? boostTh(m, inp.mx) : 0;   // 跳ぶ溜めと蹴りの間に、離れたあとの姿勢を作っておく（噴くなら噴く姿勢、噴かないならまっすぐ。設計の見直し 164）
     m.acmd = aL;
