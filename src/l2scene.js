@@ -273,20 +273,40 @@
   //   far（横 384 で遅い歩き）は原作の書き違いで働かない（いつも 6598。検証 245.1）。宙の段 6958 は天井で縦 0 にして終わる（人型の浮く段と同じ。245.2。前の「縦 0 のまま続ける」は誤り）
   //  逃げる（検証 249。プ＋実）：時計が flee をこえた（61 から）拍に会話 4。画面の中心から遠くへ出た拍に消え（L2PEN）、任務成功の印 2。
   //   gun：284 拍ごとに自機へ 10 px／f（実。解析 52）、撃つと近さを 123 拍見ない（撃つ所 $060A60D0 が r11＋2 に 123 を入れ、立つ段 $060A616A は 0 の時だけ近さを見る。プ）
-  const L2GR = A.GAME_U.l2.g0, onGround = (e, h) => { const g = A.groundAt(e.x, e.y + 4 * PX); return g > -1e8 && e.y - h * PX <= g ? g : null; };
+  const L2GR = A.GAME_U.l2.g0;
   //  任務 2 の落石（$060A9584。解析 49 の 3 章。プ＋実）：大きさ 0〜7（記録の添え値の下 3 ビット）、耐久力 1。表は [地面からの高さ, 当たりの点の広がり px（自機の箱を広げる幅。hitMe）, 自機への傷（式の値）, 割れて出る岩 [大きさ, 横のずれ, 縦のずれ（原作の向き、下が＋）] px]
   //  検証 77.1（プ＋実）：大きさ 0 から出る岩は 1〜5 の 5 つ。出る所は親の位置＋ずれ（表 $060A9924＋64）。5〜7 の当たりは中心の 1 点で、ふつうの岩として転がり、割れても何も出さない。
   //   割れるたびに出るかけら（$060A9760。当たり無し）は飾りなので出さない。自機との当たりは自機の箱 hitMe
   //  5 つ目：撃たれる箱の半分の幅 px（自機に当たる点の広がりとは別。検証 80.3。プ）
   const ROCK = [[24, 20, 783, [[1, -6, -6], [2, 9, 0], [3, -10, 2], [4, 0, 15], [5, 18, 17]], 24], [10, 8, 400, [[5, 0, -1], [2, 7, 6]], 14], [10, 8, 300, [[5, 1, -7], [7, -4, 4]], 12], [10, 8, 300, [[6, 0, -4], [7, 0, -4]], 12], [10, 8, 500, [[2, -7, 1], [3, 5, 3]], 14], [8, 0, 216, [], 8], [6, 0, 216, [], 8], [6, 0, 216, [], 8]];
+  // 割れて出る岩のある岩は、その岩を固めた物とみなす：重さは半径の 2 乗に比例し、ずれは重心から測り直す。6 つ目：慣性モーメント ÷ mr²（割れない岩は一様な円板）
+  const solid = q => {
+    if (q[5] !== undefined) return q[5];
+    const S = q[3], mass = S.map(([k]) => ROCK[k][0] ** 2), all = mass.reduce((a, b) => a + b, 0), mean = f => S.reduce((t, o, i) => t + mass[i] * f(o), 0) / all;
+    if (!S.length) return q[5] = 0.5;
+    const cx = mean(o => o[1]), cy = mean(o => o[2]);
+    for (const o of S) { o[1] -= cx; o[2] -= cy; }
+    return q[5] = mean(o => o[1] ** 2 + o[2] ** 2 + solid(ROCK[o[0]]) * ROCK[o[0]][0] ** 2) / q[0] ** 2;
+  };
+  ROCK.forEach(solid);
   V.kit.ROCK = ROCK;   // 描く側（page.html の rockPic）も同じ表を読む
   const ROCKV = { x: 63, y: [127, 56], d: 16 };   // 石の出たときの速さ（$060A95E0〜。検証 145.1。プ）：横 −(乱数 & 63)/16、縦 ((乱数 & 127) − 56)/16 px／f（縦は下が＋）
-  // 落石が地面で跳ねる（見直し 84）：坂の面で返る。面に垂直な速さはそのまま返り（原作も、はねる高さは変わらない）、面に沿う速さは 2/3 になる：回っていない円板が滑らずに当たると、床の摩擦の力積で沿う速さの 1/3 が回転に移る（慣性 ½mr²）。角ばった岩なので、回転は次の当たりまで持ち越さないとした【案】。横はいつも左へ min px／f 以上（原作の決まり $060A9838）
-  //  原作は、めりこんだ点の角（ほとんどが 0 か 90 度）で速さを回す（検証 376.2）。点の表の作りの癖なので写さない。同じ始めから転がした 77 個の平均の速さは、実機 1.94、この式 2.02 px／f
-  const HOP = { along: 2 / 3, min: 15 / 16 }, rockHop = (e, th) => { const c = Math.cos(th), sn = Math.sin(th), vt = (e.vx * c + e.vy * sn) * HOP.along, vn = Math.abs(e.vx * sn - e.vy * c); e.vx = Math.min(vt * c + vn * sn, -HOP.min); e.vy = vt * sn - vn * c; };
-  const rockGo = (s, e) => { const B = () => A.dice(s, 256), V = ROCKV; e.vx = -(B() & V.x) / V.d; e.vy = ((B() & V.y[0]) - V.y[1]) / V.d; const q = ROCK[e.sz]; e.hb = A.pxBoxes([q[4], q[4]], PX); e.still = 0; };
+  // 落石は丸い岩として転がり、跳ねる（sim.js の ballStep）。力は面の重力と、地形からの力だけ。速さ vx・vy は m/s（上が＋）、om は左回りの角速度、th は回った角。
+  //  出た時の速さは原作の乱数の airK 倍：重力が原作より弱くても、宙で描く弧の形は同じになる。反発係数はメートル級の花崗岩の球どうしの測定（Durda ほか 2011）、摩擦係数は岩どうしの値
+  const ROCKB = { e: 0.83, mu: 0.6 }, rockIn = (s, e, sz, o) => { const q = ROCK[sz]; return Object.assign(e, { sz, vart: 'l2_rock', face: 1, blip: 0, hb: A.pxBoxes([q[4], q[4]], PX), ...o }); };
+  const rockGo = s => { const B = () => A.dice(s, 256), V = ROCKV, k = A.airK(L2GR) * PX * 60 / V.d; return { vx: -(B() & V.x) * k, vy: (V.y[1] - (B() & V.y[0])) * k, om: 0, th: 0 }; };
   //  かけら $060A97C0（検証 506.3。プ＋実）：割れるたびに 1 つ、岩の速さに散り方（sim.js の chipOf）を足して飛び、煙を引く。割れた岩の大きさで絵が 3 組、4 枚を 29 f ずつ送って終わる
-  const rockSplit = (s, w, e) => { A.seOut(w.m, '29'); const c = ROCK[e.sz][3].length ? 7 : e.sz; A.chipOf(w, e.x, e.y, e.vx || 0, e.vy || 0, 'l2trail', undefined, { pic: 'l2rockchip' + c, kinds: 1, life: 4 * 29, run: 1 / 29, half: c === 7 ? 8 : 4 }); for (const [k, dx, dy] of ROCK[e.sz][3]) { const c = mk('l2fly', 1, [8, 8], { x: e.x + dx * PX, y: e.y - dy * PX, ly: 1, col: '#8a8a7a', k7: 100, h: 'r7', ...L2K(s, 'r7', 0), vart: 'l2_rock', face: 1, sz: k, age: 0 }); rockGo(s, c); s.act.push(c); w.enemies.push(c); } };   // 割れて出る岩は、割れた所から同じ乱数の速さで出す（出る所は ROCK の 4 つ目のずれ）
+  //  割れて出る岩は、割れる前の岩の中で占めていた所（ROCK の 4 つ目を、回った角 th だけ回す）から、その所の速さと同じ角速度で離れる。割れるだけでは力を受けないので、運動量・回る勢い・エネルギーの合計は変わらない
+  const rockSplit = (s, w, e) => {
+    const S = ROCK[e.sz][3], c = S.length ? 7 : e.sz, cs = Math.cos(e.th), sn = Math.sin(e.th);
+    A.seOut(w.m, '29');
+    A.chipOf(w, e.x, e.y, e.vx, e.vy, 'l2trail', undefined, { pic: 'l2rockchip' + c, kinds: 1, life: 4 * 29, run: 1 / 29, half: c === 7 ? 8 : 4 });
+    for (const [k, px, py] of S) {
+      const dx = (px * cs + py * sn) * PX, dy = (px * sn - py * cs) * PX;   // 原作の向き（縦は下が＋）のずれ px → 回ったあとのずれ m（上が＋）
+      const q = rockIn(s, mk('l2fly', 1, [8, 8], { x: e.x + dx, y: e.y + dy, ly: 1, col: '#8a8a7a', k7: 100, h: 'r7', ...L2K(s, 'r7', 0), age: 0 }), k, { vx: e.vx - e.om * dy, vy: e.vy + e.om * dx, om: e.om, th: e.th });
+      s.act.push(q); w.enemies.push(q);
+    }
+  };
   // 任務 6 の人型 R21 が次の動きを選ぶ（$060A3C80。検証 82 章。プ＋実）：向いている側 probe[0] px 先・probe[1] px 上が地形なら、乱数 & jump が立てば跳ぶ。それ以外は乱数 & 7 で表 pick（立つ 1・歩く 2・速い移動 2・跳ぶ 2・撃つ 1）から選ぶ。
   //  立つ 30×(1〜4) f、歩く walk.v px／f で walk.len f（壁で向きを返す）、速い移動 (乱数 & 127)＋53 f（1 f に dash.a ずつ dash.v まで速める）、跳ぶ R9.jump（l2jump）、撃つ aim[0] f 構えて 1 発、aim[1] f 待つ。
   //  表 pick の並びは原作の表 $060A3D2C の順（立つ・歩く・速い移動・跳ぶ・歩く・速い移動・撃つ・跳ぶ。検証 167.1）。原点の高さ：原作の物の位置は足もと（検証 167.2）。R21P.foot の 24 px は試作の機体の胴の位置から足もとへ直す試作の決め
@@ -1022,11 +1042,14 @@
       if (Math.abs(vx) <= MSL.max) e.vx = vx;
       if (Math.abs(vy) <= MSL.max) e.vy = vy;
     },
-    r7(s, w, e) { const m = w.m; if (e.sz == null) Object.assign(e, { sz: e.par & 7, vart: 'l2_rock', face: 1, blip: 0 }); const q = ROCK[e.sz]; if (e.vy == null || e.still) rockGo(s, e);
-      e.vy = Math.min(6, e.vy + L2GR); e.x += e.vx * PX; e.y -= e.vy * PX;
-      const g = e.vy > 0 && onGround(e, q[0]); if (g != null && g !== false) { const d = 4 * PX; e.y = g + q[0] * PX; A.seOut(m, '10'); rockHop(e, Math.atan2(A.groundAt(e.x - d, e.y) - A.groundAt(e.x + d, e.y), 2 * d)); }   // 地面で跳ねる（坂の角は画面の向き、下が正）
+    r7(s, w, e) {
+      if (e.sz == null) rockIn(s, e, e.par & 7, rockGo(s));
+      const q = ROCK[e.sz], n = A.ballStep(e, 1 / 60, { r: q[0] * PX, k: q[5], ...ROCKB });
+      e.th += e.om / 60;
+      if (n) A.seOut(w.m, '10');   // 跳ねた音（載って転がる間は鳴らない）
       if (s.mx(e.x) < 20) { e.hp = 0; e.gone = 1; return; }   // 地図の左の端で消える（実）
-      if (hitPw(w, e.x, e.y, q[1], q[2])) e.hp = 0; },   // 自機に当たると割れる（当たりの点の広がりだけ広げて見る）
+      if (hitPw(w, e.x, e.y, q[1], q[2])) e.hp = 0;   // 自機に当たると割れる（当たりの点の広がりだけ広げて見る）
+    },
     r6(s, w, e) { const m = w.m, Q = R2F, a0 = GLT.r6.acc[glOf(w, e)] / 16, side = m.x > e.x ? 1 : -1, dx = (m.x - e.x) / PX, dy = (m.y - e.y) / PX;   // 上の R2F
       const wob = (k, ph) => bob(e, Q.wob[k], ph), solid = A.solidAt(e.x, e.y);   // 揺れの位相：寄る・浮く間は 1 f に step、上がる・逃げる間は残りの f
       const acc = c => { e.vx = A.clamp(e.vx + e.ax, -c[0], c[0]); e.vy = A.clamp(e.vy + e.ay, -c[1], c[1]); const go = (x, y, dx, dy) => A.solidAt(x + dx * Q.ahead * PX, y + dy * Q.ahead * PX), nx = e.x + e.vx * PX, ny = e.y + e.vy * PX;
@@ -1742,7 +1765,7 @@
   // 試験の操作：限界を地図の端まで開け、置き場の命令 −5〜−8 も済んだことにする（自機を先の所へ運ぶ試験は、そこまでの組を一度に越えるので、原作では先に済んでいる限界の変化が運んだ所で起きるため）。遊びの決まりには使わない
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
   V.tally = tally;
-  V.kit.l2t = { L2HIT, l2shot, l2b, armPivot, r14Move, r14Speed, r14Aim, r25Aim, r25Speed, L2H, mapSides, qzMove, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, r28Jump, R31, L2MINE, L2MK, AGUN, allyGun, l2see, l2near, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2spin, l2talking, l2msl, MSLPW };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
+  V.kit.l2t = { rockSplit, L2HIT, l2shot, l2b, armPivot, r14Move, r14Speed, r14Aim, r25Aim, r25Speed, L2H, mapSides, qzMove, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, r28Jump, R31, L2MINE, L2MK, AGUN, allyGun, l2see, l2near, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2spin, l2talking, l2msl, MSLPW };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
   // 人が選んで乗れる機体（段階 6-3。行の形は vscene.js の mechs）：任務 3 の試合の相手 5 機。値の組は足の段の行 HUM、耐久力は試合の表、絵は L2ART
   R12.forEach((q, i) => { V.kit.mechs['l2d' + (i + 1)] = { game: 'l2', name: '任務 3 の相手 ' + (i + 1) + ' 人目', pset: HUM[q.hum].pset, hp: L2DEF[23].duel[i], pic: 'vx_l2_3_' + L2ART[23][i] }; });
   // 床の材質（検証 364・365）：L2STOP は、原作で足を離した時の減速が、ふつうの床の何倍か [床（材質 6 など）, 足場（材質 5）]。

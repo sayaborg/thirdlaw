@@ -34,24 +34,24 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
   console.log((ok ? 'ok  ' : 'NG  ') + '配置の 52：爆弾の間 ' + gap.join('・') + ' f、出る所 ' + dx.join('・') + ' px、横の速さ ' + [...new Set(vx)].join('・') + '、3 発目（画面の中）はすぐ落ちる ' + drop + '、傷 ' + (b && b.dmg) + '、耐久 ' + (e && e.hp0));
   // 撃ち落とすと、壊れた形の絵（落とした数の分だけ爆弾が減る）で、横の速さのまま 1 px/f 上へはねてから落ち、地面で爆発する（$82:B838〜B87F。検証 126.2。試作 489）
   if (e) { const S0 = S, u = S0.PXM * 60.0988; e.hp = 0; S0.felled(w, e); const q = w.loose[w.loose.length - 1], ok2 = !!q && q.pic === 'v7fly' && q.fr === 7 && Math.abs(q.vx / u + 1.5) < 0.01 && q.vy > u; for (let k = 0; k < 300 && w.loose.includes(q); k++) frame(w); const ok3 = ok2 && !w.loose.includes(q); console.log((ok3 ? 'ok  ' : 'NG  ') + '配置の 52 の残骸：コマ ' + (q && q.fr) + '、横 ' + (q && (q.vx / u).toFixed(2)) + ' px/f、着いて消える ' + ok3); if (!ok3) process.exitCode = 1; } }
-// 4. 場面 9 の投げる物（$82:CBBA。検証 119。試作 283）：床で縦の速さの符号を反対にして 2 px 上へ、何度でも跳ねる。時間では消えず、画面の箱の外で消える
-{ const w = play('v:9'), s = w.st, m = w.m; w.ghost = true; frame(w); const x = s.X(s.camL + 200), g = S.groundAt(x, s.Y(s.camT)), q = { x, y: g + 40 * S.gameUnits('v').px, vx: -1.125 * VPF, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, art: 'shotEn', mv: 'bounce', boom: 1, solidFrom: Infinity, t: 0 };
-  w.shots.push(q); const bn = []; let pv = 0, f = 0;
-  for (; f < 900 && w.shots.includes(q); f++) { frame(w); const v = -q.vy / VPF; if (pv > 0 && v < 0) bn.push(pv.toFixed(3) + '→' + v.toFixed(3)); pv = v; }
-  const flip = bn.length > 0 && bn.every(t => { const [a, b] = t.split('→').map(Number); return Math.abs(b + a + 0.148) < 0.002; }), ok = flip;
-  console.log((ok ? 'ok  ' : 'NG  ') + '場面 9 の投げる物：跳ねた ' + bn.length + ' 回（縦の速さ 下が正 ' + bn.slice(0, 3).join('・') + '。跳ねたあと ＝ −（前 ＋ 重さ 0.148））、' + f + ' f で消えた（画面の外か壁）'); }
-// 5. 場面 11 の飛ぶボスが落とす物（$82:CFE9。検証 121。試作 284）：3 つ同じ所、横は 0.25 px/f² で 0 へ、重さ 1/32 px/f²、地図の縦 448 で爆発、傷 2
+// 4. 場面 9 の投げる物（$82:CBBA。検証 119。試作 283）：重さで落ち、床で縦の速さの符号を反対にして、何度でも跳ねる。床からの高さが増えない。時間では消えず、画面の箱の外で消える
+{ const w = play('v:9'), s = w.st, m = w.m; w.ghost = true; frame(w); const x = s.X(s.camL + 200), g = S.groundAt(x, s.Y(s.camT)), P = S.PXM, q = VS.kit.bomb7(s, w, x, g + 40 * P, -1.125, 0, 20, 'bounce');
+  const bn = [], y0 = q.y, k9 = S.airK(), g9 = S.origG() * k9 ** 2; let pv = 0, f = 0, rise = 0;
+  for (; f < 900 && w.shots.includes(q); f++) { frame(w); const v = -q.vy / VPF; if (pv > 0 && v < 0) bn.push(pv.toFixed(3) + '→' + v.toFixed(3)); pv = v; rise = Math.max(rise, (q.y - y0) / P); }
+  const flip = bn.length > 0 && bn.every(t => { const [a, b] = t.split('→').map(Number); return Math.abs(b + a) < 1.1 * g9 + 0.001; }), ok = flip && rise < 0.5;
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 9 の投げる物：跳ねた ' + bn.length + ' 回（縦の速さ 下が正 ' + bn.slice(0, 3).join('・') + '。1 f の重さ ' + g9.toFixed(4) + ' より大きくは変わらない）、始めの高さを越えた量 ' + rise.toFixed(2) + ' px、' + f + ' f で消えた（画面の外か壁）'); }
+// 5. 場面 11 の飛ぶボスが落とす物（$82:CFE9。検証 121。試作 284）：3 つ同じ所、横は 0 へ減り、世界の重力で落ち、地図の縦 448 で爆発、傷 2
 { const w = play('v:11'), s = w.st, m = w.m; w.ghost = true; frame(w); const b = s.boss; let got = [], f = 0;
   // 出る所と落ちる所（$82:CE10・$82:D045。試作 480）：600 f 待ち、画面の (128, 320) から 1 f に 1 px 上がり、地図の縦 416 で動き出す。倒すと落ちて、画面の縦 208 で壊れる
   let n = 0, t0 = 0, y0 = 0, x0 = 0; for (; n < 1500 && b.ph !== 0; n++) { m.hp = m.hpMax; frame(w); if (!t0 && b.ph === 'rise') { t0 = n; x0 = s.mx(b.x) - s.camL; y0 = s.my(b.y); } }
   { const okIn = Math.abs(t0 - 600) <= 2 && Math.abs(x0 - 128) < 1 && Math.abs(n - t0 - (y0 - 416)) <= 2; console.log((okIn ? 'ok  ' : 'NG  ') + '場面 11 の飛ぶボスの出方：' + t0 + ' f 後に横 ' + x0.toFixed(0) + '・地図の縦 ' + y0.toFixed(0) + ' から、' + (n - t0) + ' f 上がって動き出す'); if (!okIn) process.exitCode = 1; }
   for (; f < 600 && !got.length; f++) { b.ph = 0; b.vxp = 0; b.tx = s.mx(b.x) + 100; m.x = b.x; m.y = b.y - 60 * S.gameUnits('v').px; m.vx = m.vy = 0; frame(w); got = w.shots.filter(q => q.mv === 'drop11'); }   // 行き先を 100 px 先に保つ（傾き 0。突進に移らない。検証 123）
   const same = got.length === 3 && got.every(q => q.x === got[0].x && q.y === got[0].y), q = got[0], tr = [], d0 = q ? Math.round(s.mx(q.x) - s.mx(b.x)) : '-';
-  for (let k = 0; k < 400 && q && w.shots.includes(q) && q.life > 0; k++) { tr.push([q.vx / VPF, -q.vy / VPF, s.my(q.y)]); frame(w); }
-  const dv = tr.slice(1).map((t, i) => t[1] - tr[i][1]), xs = tr.map(t => t[0]), g = dv.length > 2 && dv.every(d => Math.abs(d - 1 / 32) < 1e-9);
+  for (let k = 0; k < 900 && q && w.shots.includes(q) && q.life > 0; k++) { tr.push([q.vx / VPF, -q.vy / VPF, s.my(q.y)]); frame(w); }
+  const dv = tr.slice(1).map((t, i) => t[1] - tr[i][1]), xs = tr.map(t => t[0]), g = dv.length > 2 && dv.every(d => Math.abs(d * VPF - S.getG() / 60) < 1e-6);
   const stop = xs.every((v, i) => i === 0 || Math.abs(v) <= Math.abs(xs[i - 1])) && xs[xs.length - 1] === 0, end = tr.length ? tr[tr.length - 1][2] : 0;
   const ok = same && g && stop && q.dmg === 2 && end >= 448 - 8 && Math.abs(d0 + 10) <= 1;
-  console.log((ok ? 'ok  ' : 'NG  ') + '場面 11 の落とす物：' + got.length + ' つ同じ所 ' + same + '、ボスとの横の差 ' + d0 + '（傾き 0 は −10。そのフレームのボスの動きぶんずれる）、初めの速さ ' + (tr[0] ? tr[0][0].toFixed(2) + '・' + tr[0][1].toFixed(2) : '-') + '、縦の増え 1/32 ' + g + '、横は 0 へ ' + stop + '、消えた地図の縦 ' + Math.round(end) + '（448 で爆発）、傷 ' + (q && q.dmg));
+  console.log((ok ? 'ok  ' : 'NG  ') + '場面 11 の落とす物：' + got.length + ' つ同じ所 ' + same + '、ボスとの横の差 ' + d0 + '（傾き 0 は −10。そのフレームのボスの動きぶんずれる）、初めの速さ ' + (tr[0] ? tr[0][0].toFixed(2) + '・' + tr[0][1].toFixed(2) : '-') + '、縦の増えが世界の重力 ' + g + '、横は 0 へ ' + stop + '、消えた地図の縦 ' + Math.round(end) + '（448 で爆発）、傷 ' + (q && q.dmg));
   b.hp = 0; S.felled(w, b); const c0 = b.ph; let k = 0; while (b.hp > 0 && k < 900) { m.hp = m.hpMax; frame(w); k++; } const okF = c0 === 'fall' && k > 20 && b.vyp > 0 && s.my(b.y) - s.camT >= 208 - 1; console.log((okF ? 'ok  ' : 'NG  ') + '場面 11 の飛ぶボスの落ち方：' + k + ' f 落ちて画面の縦 ' + (s.my(b.y) - s.camT).toFixed(0) + ' で壊れる'); if (!okF) process.exitCode = 1; }
 // 6. 場面 12 の種類 6A：目標の高さは出た高さ ＋ 8（$84:C5CE。検証 124）。箱 BOX9660（横 −48〜303）の外で消える（検証 125。試作 286）
 { const w = play('v:12'), s = w.st; w.ghost = true; frame(w); const o = { k: 0x6A, x: Math.round(s.camL) + 290, y: Math.round(s.camT) + 40 }; s.todo = [o]; frame(w);
@@ -81,17 +81,17 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
     const fs = w2 => { const ff = w2.st.f; while (w2.st.f === ff) { S.step(w2, { mx: 0, shield: true, aimX: m.x + f * 30, aimY: m.y }, dt); VS2.step(w2, dt); } }; fs(w);
     res.push(g + (front ? '・前' : '・後ろ') + ' ' + Math.round((h0 - m.hp) / w.dmgJ)); }
   const okG = res.join('|') === 'stop・前 0|pass・前 12|stop・後ろ 12';
-  // 山なりの物 lob30：64 f で横 0、下向きは 2 px／f まで
-  const w = play('v:7', { enter: false }), s = w.st; w.ghost = true; frame(w); const q = { x: w.m.x - 200 * P, y: w.m.y + 100 * P, vx: -1.5 * VPF, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'lob30', box: null, guard: 'stop', t: 0, solidFrom: Infinity }; w.shots.push(q);
-  let vx64 = null, vmin = 0; for (let i = 0; i < 100 && w.shots.includes(q); i++) { frame(w); if (q.t === 64) vx64 = q.vx; vmin = Math.min(vmin, q.vy / VPF); }
+  // 山なりの物 lob30：原作の 64 f で横 0、下向きは 2 px／f まで。宙の時間は airK 倍
+  const w = play('v:7', { enter: false }), s = w.st; w.ghost = true; frame(w); const q = VS.kit.bomb7(s, w, w.m.x - 200 * P, w.m.y + 100 * P, -1.5, 3, 16, 'lob30'), k30 = S.airK(q.g0); q.box = null;
+  let vx64 = null, vmin = 0; for (let i = 0; i < 110 / k30 && w.shots.includes(q); i++) { frame(w); if (vx64 === null && q.t >= 64) vx64 = q.vx; vmin = Math.min(vmin, q.vy / VPF / k30); }
   // 種類 32 の弾 beam32：24 f は動かない、そのあと速める
   const w3 = play('v:7', { enter: false }), s3 = w3.st; w3.ghost = true; frame(w3); const b = { x: w3.m.x + 60 * P, y: w3.m.y + 60 * P, vx: 0, vy: 0, life: Infinity, big: 1, own: 0, dmg: 20, mv: 'beam32', guard: 'stop', dir: 1, sp: 2.5, tx: s3.mx(w3.m.x + 48 * P), tv: 1, t: 0, solidFrom: Infinity }; w3.shots.push(b);
   const x0 = b.x; let still = 0, v30 = 0; for (let i = 0; i < 30; i++) { frame(w3); if (b.t <= 24 && b.x === x0) still++; if (b.t === 30) v30 = b.vx / VPF; }
   // 場面 6 の落とす物 drop6：上がって、縦の速さが 0 になった f に自機へ速さ 2
-  const w6 = play('v:6', { enter: false }); w6.ghost = true; frame(w6); const d = { x: w6.m.x + 80 * P, y: w6.m.y + 40 * P, vx: 0, vy: 3 * VPF, life: Infinity, big: 1, own: 0, dmg: 16, mv: 'drop6', guard: 'stop', t: 0, solidFrom: Infinity }; w6.shots.push(d);
-  let up = 0; for (let i = 0; i < 30 && !d.aim; i++) { frame(w6); up++; } const sp6 = Math.hypot(d.vx, d.vy) / VPF;
-  const ok = okG && vx64 === 0 && Math.abs(vmin + 2) < 1e-9 && still === 24 && v30 > 2.8 && v30 < 2.95 && up === 21 && Math.abs(sp6 - 2) < 1e-6;
-  console.log((ok ? 'ok  ' : 'NG  ') + '盾（傷）：' + res.join('・') + '／山なりの物：64 f の横 ' + vx64 + '・下向きの最大 ' + vmin.toFixed(3) + '／種類 32 の弾：止まった ' + still + ' f・30 f 目の速さ ' + v30.toFixed(3) + '／場面 6 の落とす物：' + up + ' f で向きを決め、速さ ' + sp6.toFixed(3) + '（原作：前の stop だけ 0、64 f で 0・2、24 f・2.5＋0.0625×6、21 f・2）'); if (!ok) process.exitCode = 1; }
+  const w6 = play('v:6', { enter: false }); w6.ghost = true; frame(w6); const d = VS.kit.bomb7(w6.st, w6, w6.m.x + 80 * P, w6.m.y + 40 * P, 0, 3, 16, 'drop6'); d.solidFrom = Infinity; const up6 = 3 / (S.origG() * S.airK());
+  let up = 0; for (let i = 0; i < 200 && !d.aim; i++) { frame(w6); up++; } const sp6 = Math.hypot(d.vx, d.vy) / VPF;
+  const ok = okG && vx64 === 0 && Math.abs(vmin + 2) < 0.02 && still === 24 && v30 > 2.8 && v30 < 2.95 && Math.abs(up - up6) <= 1 && Math.abs(sp6 - 2) < 1e-6;
+  console.log((ok ? 'ok  ' : 'NG  ') + '盾（傷）：' + res.join('・') + '／山なりの物：64 f の横 ' + vx64 + '・下向きの最大 ' + vmin.toFixed(3) + '／種類 32 の弾：止まった ' + still + ' f・30 f 目の速さ ' + v30.toFixed(3) + '／場面 6 の落とす物：' + up + ' f で向きを決め、速さ ' + sp6.toFixed(3) + '（原作：前の stop だけ 0、64 f で 0・2、24 f・2.5＋0.0625×6、上がり切る ' + up6.toFixed(1) + ' f・2）'); if (!ok) process.exitCode = 1; }
 // 7b. 盾は前から来た物だけ（K の決定 2026-12-17）：場面 14 の飛ぶ物（$82:DBDD。検証 132.2・133.6）も盾を見る。前なら傷なし、後ろや盾なしは 8。どれも当たると消える（〔試作 320〕前は盾を見ずにいつも 8）
 { const P = S.PXM, res = []; let gone = 1;
   for (const [sh, front] of [[0, 1], [1, 1], [1, 0]]) { const w = play('v:14'), s = w.st, m = w.m; w.ghost = true; frame(w); const f = m.facing || 1; m.hp = m.hpMax; const h0 = m.hp;
