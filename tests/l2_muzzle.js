@@ -86,3 +86,20 @@ for (const k of [1, 2, 4, 8]) for (const vx of [-1, 0, 1]) {
   close((b.x - start) / px, 24 + vx, '機体の速度を引き継ぐ弾');
 }
 console.log('PR-AT2 の発射・移動・速度の合成を 12 条件で確認');
+
+// 正面固定は銃の軸を水平にする。固定・解除とも武器の旋回速度を守る。
+for (const weapon of ['MG-100', 'MG-120', 'ASR-15', 'PR-AT2']) for (const face of [-1, 1]) {
+  const w = play('l2:1', { enter: false }), m = w.m;
+  m.wv = S.l2Arms([weapon]);
+  m.facing = face;
+  m.aim = face > 0 ? Math.PI / 4 : 3 * Math.PI / 4;
+  const step = lockPressed => S.step(w, { lockPressed, aimX: m.x + face * 15, aimY: m.y + 30 }, 1 / 240);
+  step(true);
+  assert.ok(m.aimLock && Math.sin(m.aim) > 0 && Math.sin(m.aim) < Math.SQRT1_2);
+  for (let i = 1; i < 160; i++) step(false);
+  close(Math.sin(m.aim), 0, weapon + ' 固定中は水平');
+  close(Math.cos(m.aim), face, weapon + ' 前方を向く');
+  step(true);
+  assert.ok(!m.aimLock && Math.sin(m.aim) > 0 && Math.sin(m.aim) < Math.SQRT1_2);
+}
+console.log('正面固定の切り替えと旋回を 4 種・左右で確認');

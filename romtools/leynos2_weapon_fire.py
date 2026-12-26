@@ -23,6 +23,14 @@ e = Sat(); e.run(2); _st = {}
 def load(name):
     if name not in _st: _st[name] = open(SAVE + name, 'rb').read()
     e.load(_st[name])
+def fix_launch_offset():
+    """比較用。作業メモリー上で通常弾の初期位置のずれだけを 0 にする。次の load で元に戻る。"""
+    # $0602181C の AND #255,R0。乱数を引く回数は変えない。
+    if e.peek16(0x0602181C) != 0xC9FF:
+        raise RuntimeError('発射処理が想定と異なる')
+    e.poke8(0x0602181D, 0)
+
+
 def setslot(s, k):
     for i, v in enumerate(R[str(k)]):
         if i == 0: v = (k << 8) | (v & 255)

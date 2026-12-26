@@ -1,7 +1,9 @@
 """レイノス2 任務 3 の原作 ROM をエミュレーターで測る。比較先は dmgdist_proto.js。
-python3 romtools/scratch/verify/l2dmgdist.py 11,13,35,47 [-40,-70,-100,-130,-160] [--trace] [--no-missiles] [--omit=物体番号,フレーム]
+python3 romtools/scratch/verify/l2dmgdist.py 11,13,35,47 [-40,-70,-100,-130,-160] [--trace] [--compare] [--no-missiles] [--fixed] [--level] [--omit=物体番号,フレーム]
 """
 import collections
+import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -30,16 +32,22 @@ def trace(f, target, loss):
     objects = W.objs()
     missiles = [(n, x - 1024, y - 1024) for n, (proc, _, x, y) in objects.items()
                 if proc in (0x06036454, 0x06036528)]
-    shots = [(n, life, x - 1024, y - 1024) for n, (proc, life, x, y) in objects.items()
-             if proc == 0x06021AF0]
+    shots = []
+    for n, (proc, life, x, y) in objects.items():
+        if proc == 0x06021AF0:
+            b = W.OT + 120 * n
+            shots.append((n, life, x - 1024, y - 1024, W.s16(e.peek16(b + 16)) / 16,
+                          W.s16(e.peek16(b + 18)) / 16))
     print('発射入力から', f, '敵の箱（中心・半幅の順で横、縦）', rect,
-          '損傷', loss, '弾（番号・残り・横・下）', shots, '誘導弾（番号・横・下）', missiles)
+          '損傷', loss, '弾（番号・残り・横・下・横速度・下速度）', shots, '誘導弾（番号・横・下）', missiles)
 
 
-def measure(gun, distance, verbose, no_missiles, omit):
+def measure(gun, distance, verbose, no_missiles, omit, fixed, level):
     W.load('l2_duel_m3_r1.st')
     e.run(2)
     W.setslot(2, gun)
+    if fixed:
+        W.fix_launch_offset()
     e.run(4)
     enemies = [W.OT + 120 * n for n in range(81, 113)]
     target = max((a for a in enemies if 0x060A0000 <= read32(a + 4) < 0x060C0000
@@ -56,6 +64,10 @@ def measure(gun, distance, verbose, no_missiles, omit):
         write16(target + 32, (1024 + distance) * 16)
         write16(target + 34, 1024 * 16)
         write16(target + 28, 5601)
+        # 水平比較のときだけ、自動照準の印を落として銃の角度を 0 にする。
+        if level and f >= 3:
+            e.poke8(0x06018994, e.peek8(0x06018994) & ~4)
+            write16(0x060189A0, 0)
         keys = ['RIGHT' if distance > 0 else 'LEFT'] if f < 3 else []
         # 比較実験でだけ、射線に入る敵の誘導弾を退避。元の保存状態は変えない。
         if no_missiles or (omit and f + 1 - AIM == omit[1]):
@@ -78,8 +90,24 @@ def measure(gun, distance, verbose, no_missiles, omit):
             break
     else:
         raise RuntimeError('任務 3 の射撃が完了しない')
-    print(gun, W.N[str(gun)], '距離', distance, '傷', dict(counts),
-          '合計', sum(a * b for a, b in counts.items()), '当たった f', *hits, flush=True)
+    return dict(counts), hits
+
+
+def prototype(guns, distances):
+    """同条件を開発版で実行し、各距離での損傷ごとの回数と命中時刻を読む。"""
+    args = ['node', str(Path(__file__).with_name('dmgdist_proto.js')),
+            ','.join(W.N[str(g)] for g in guns), ','.join(map(str, distances)), '--json']
+    args.extend(k for k in ('--no-missiles', '--fixed', '--level') if k in sys.argv)
+    out = {}
+    for row in subprocess.check_output(args, text=True).splitlines():
+        data = json.loads(row)
+        out[data['gun'], data['distance']] = ({int(k): v for k, v in data['counts'].items()}, data['hits'])
+    return out
+
+
+def total(counts):
+    return sum(damage * n for damage, n in counts.items())
+
 
 
 if __name__ == '__main__':
@@ -88,6 +116,26 @@ if __name__ == '__main__':
     if omit and (len(omit) != 2 or not 113 <= omit[0] <= 127 or not 1 <= omit[1] <= FIRE):
         raise SystemExit('--omit=物体番号,フレーム（物体 113〜127、発射入力から 1〜50）')
     distances = list(map(int, args[1].split(','))) if len(args) > 1 else DISTANCES
-    for gun in map(int, args[0].split(',')):
+    guns = list(map(int, args[0].split(',')))
+    if omit and '--compare' in sys.argv:
+        raise SystemExit('--omit は原作の物体番号を使うため、開発版との同時比較には使えません')
+    dev = prototype(guns, distances) if '--compare' in sys.argv else None
+    same_damage = same_time = same_first = same_total = 0
+    for gun in guns:
         for distance in distances:
-            measure(gun, distance, '--trace' in sys.argv, '--no-missiles' in sys.argv, omit)
+            counts, hits = measure(gun, distance, '--trace' in sys.argv, '--no-missiles' in sys.argv,
+                                   omit, '--fixed' in sys.argv, '--level' in sys.argv)
+            name = W.N[str(gun)]
+            print(gun, name, '距離', distance, '傷', counts,
+                  '合計', total(counts), '当たった f', *hits, flush=True)
+            if dev is not None:
+                other, times = dev[name, distance]
+                same_total += total(counts) == total(other)
+                same_damage += counts == other
+                same_time += hits == times
+                same_first += hits[:1] == times[:1]
+                if counts != other or hits != times:
+                    print('  開発版の傷', other, '合計', total(other), '当たった f', *times)
+    if dev is not None:
+        print(len(guns) * len(distances), '条件での一致数　初弾', same_first, '全命中時刻', same_time,
+              '損傷別の回数', same_damage, '合計損傷', same_total)

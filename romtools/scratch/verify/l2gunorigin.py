@@ -24,10 +24,7 @@ def fire(weapon, direction):
     W.setslot(2, weapon)
     e.run(4)
     if args.fixed:
-        # $0602181C の AND #255,R0。乱数を引く回数は維持し、発射位置のずれだけを消す。
-        if e.peek16(0x0602181C) != 0xC9FF:
-            raise RuntimeError('発射処理が想定と異なる')
-        e.poke8(0x0602181D, 0)
+        W.fix_launch_offset()
     for f in range(16):
         e.step([direction] if f < 3 else [])
     for _ in range(5):

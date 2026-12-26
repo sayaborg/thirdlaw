@@ -13,7 +13,7 @@ parser.add_argument('--rush', action='store_true', help='ヴァルケン場面14
 parser.add_argument('--guard', action='store_true', help='第6面の建物の番人が最初に跳ぶ高さと距離を測る')
 parser.add_argument('--coast', action='store_true', help='任務7で通常時と過熱時の減速と気流中の落下を測る')
 parser.add_argument('--climb', action='store_true', help='任務7で気流に逆らって上昇し、マウスで照準を戻す')
-parser.add_argument('--missions', action='store_true', help='全ミッションの出撃・一時停止・再開と機体設定の保存を確認する')
+parser.add_argument('--missions', action='store_true', help='全ミッションの出撃・一時停止・再開、任務3の正面固定と機体設定の保存を確認する')
 args = parser.parse_args()
 base = args.url.removesuffix('?dev=1').rstrip('/') + '/'
 build = Path(__file__).with_name('build.py').read_text(encoding='utf-8')
@@ -278,6 +278,15 @@ def check_missions(browser, touch):
         action('#start', 'Enter')
         expect(game.locator('#menu')).to_be_hidden()
         frame.wait_for_function('(s) => TL_TEST.stage() === s && TL_TEST.w().t > .2', arg=stage)
+        if stage == 'l2:3':
+            action('#bLock', 'f')
+            expect(game.locator('#bLock')).to_contain_text('前に固定')
+            frame.wait_for_function('''() => {
+                const m = TL_TEST.w().m;
+                return m.aimLock && Math.abs(Math.sin(m.aim)) < 1e-7;
+            }''')
+            action('#bLock', 'f')
+            expect(game.locator('#bLock')).to_contain_text('自由')
         action('#bPause', 'p')
         expect(game.locator('#bPause')).to_have_attribute('aria-pressed', 'true')
         t = frame.evaluate('() => TL_TEST.w().t')
@@ -409,7 +418,7 @@ def check_missions(browser, touch):
     if errors:
         raise RuntimeError(errors)
     page.close()
-    print('タッチ' if touch else 'キーボード', len(order), 'ミッションの出撃・一時停止・再開、装備の保存・必要点・出撃時の配分・G-SONIC・初期装備の切り替えを確認')
+    print('タッチ' if touch else 'キーボード', len(order), 'ミッションの出撃・一時停止・再開、任務3の正面固定、装備の保存・必要点・出撃時の配分・G-SONIC・初期装備の切り替えを確認')
 
 
 def check(browser):

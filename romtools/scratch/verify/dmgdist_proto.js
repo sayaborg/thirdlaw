@@ -1,5 +1,5 @@
-// レイノス2 任務 3。l2dmgdist.py と命中時の損傷を比べる。開発版は平地・水平照準のため命中回数は比較しない。
-// node romtools/scratch/verify/dmgdist_proto.js MG-100,MG-120 [-40,-70,-100,-130,-160] [--trace] [--no-missiles]
+// レイノス2 任務 3。l2dmgdist.py と命中時の損傷を比べる。比較用に両機を平地に置く。--level は正面固定、--fixed は発射位置のばらつきなし。
+// node romtools/scratch/verify/dmgdist_proto.js MG-100,MG-120 [-40,-70,-100,-130,-160] [--trace] [--no-missiles] [--fixed] [--level]
 const S = require('../../../src/sim.js'), { play, frame, put } = require('../../../tests/world.js');
 const aim = 40, fire = 50;
 const noMissiles = process.argv.includes('--no-missiles');
@@ -9,6 +9,8 @@ function hold(w, x, y) {
   w.m.vx = w.m.vy = w.m.th = w.m.om = 0;
 }
 for (const gun of process.argv[2].split(',')) for (const d of distances) {
+  // この比較用プロセスでだけ、初期位置のばらつきに対応する発射時刻の差を消す。
+  if (process.argv.includes('--fixed')) S.L2WPN[gun].back = 0;
   const gear = S.l2Start();
   gear[0] = gun;
   const w = play('l2:3', { enter: false, gear: { l2: gear } }), m = w.m;
@@ -28,6 +30,7 @@ for (const gun of process.argv[2].split(',')) for (const d of distances) {
   let total = 0;
   for (let f = 0; f < aim + fire; f++) {
     m.hp = m.hpMax;
+    if (f === 3 && process.argv.includes('--level')) m.aimLock = true;
     hold(w, x, y);
     hold(enemy.w, x + d * px, y);
     enemy.x = enemy.w.m.x;
@@ -44,9 +47,9 @@ for (const gun of process.argv[2].split(',')) for (const d of distances) {
       const pos = v => Math.round(v / px * 16) / 16;
       // 原作と同じく足元を原点にして右・下を正とする。
       const xy = o => [pos(o.x - x), pos(floor - o.y)];
-      const shots = w.shots.filter(s => s.own).map(s => [Math.round(s.life * 60), ...xy(s)]);
+      const shots = w.shots.filter(s => s.own).map(s => [Math.round(s.life * 60), ...xy(s), pos(s.vx / 60), pos(-s.vy / 60)]);
       const missiles = w.enemies.filter(e => e.h === 'msl' && e.hp > 0 && e.ph !== 'blast').map(xy);
-      console.log('発射入力から', f + 1 - aim, '損傷', loss, '弾（残り・横・下）', JSON.stringify(shots),
+      console.log('発射入力から', f + 1 - aim, '損傷', loss, '弾（残り・横・下・横速度・下速度）', JSON.stringify(shots),
         '誘導弾（横・下）', JSON.stringify(missiles));
     }
     if (loss > 0) {
@@ -55,5 +58,6 @@ for (const gun of process.argv[2].split(',')) for (const d of distances) {
       hits.push(f + 1 - aim);
     }
   }
-  console.log(gun, '距離', d, '傷', JSON.stringify(counts), '合計', Math.round(total), '当たった f', hits.join(' '));
+  if (process.argv.includes('--json')) console.log(JSON.stringify({ gun, distance: d, counts, hits }));
+  else console.log(gun, '距離', d, '傷', JSON.stringify(counts), '合計', Math.round(total), '当たった f', hits.join(' '));
 }

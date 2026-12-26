@@ -1929,26 +1929,30 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   if (zgHeat || m.zgRaised) m.zgRaised = raise || lower;
   if (raise) {
     inp = { ...inp, aimX: m.x + (Math.sign(inp.mx) || m.facing) * P.uArm, aimY: m.y + 30 };
-  } else if (lower || !off && (m.aimLock || level && inp.aimX != null)) {
-    const side = lower ? m.facing : inp.aimX < m.x ? -1 : 1;
-    const f = m.aimLock ? Math.sign(inp.mx) || m.facing : side;
-    inp = { ...inp, aimX: m.x + f * 30, aimY: m.y + 1 };
+  } else if (lower) {
+    inp = { ...inp, aimX: m.x + m.facing * 30, aimY: m.y + 1 };
   }
   const tilt = Math.abs(wrap(m.th));
   if (off || lies(m)) { m.jump = false; for (const f of m.feet) f.st = 'AIR'; } // 股関節の可動範囲を超えた → 脚は支えられない
   // ── 向きと照準 ──
   // 照準入力がなくても脚は速度に合わせて踏み替える。胴の向きは保つ。
-  faceTo(m, inp.aimX == null ? m.facing : inp.aimX >= m.x ? 1 : -1, gM);
-  if (inp.aimX != null) {
-    const { sho, back, rise } = frame(m);
-    const ddx = inp.aimX - sho[0] + m.facing * back, ddy = inp.aimY - sho[1];
-    // 前腕の線（肩から上腕の長さだけずれている）が照準点を通る角度
-    // 砲身の線は肩を通らない（肘ぶん下、砲身の軸ぶん上にずれる）ので、そのぶん向きを補正する
-    let want = Math.atan2(ddy, ddx) + m.facing * Math.asin(clamp((P.uArm - rise) / Math.max(0.01, Math.hypot(ddx, ddy)), -1, 1));
-    if (Math.sin(want) < 0) { // 水平より下：上腕は真下のまま、肘を伸ばして狙う。肘（肩の真下）から的への向き
-      const ex = ddx, ey = ddy + P.uArm, L = Math.max(0.01, Math.hypot(ex, ey));
-      const w2 = Math.atan2(ey, ex) - m.facing * Math.asin(clamp(rise / L, -1, 1));
-      if (Math.sin(w2) < 0) want = w2; else want = m.facing > 0 ? 0 : Math.PI;
+  const locked = !off && m.aimLock, horizontal = locked || !off && level && inp.aimX != null;
+  const side = inp.aimX == null ? m.facing : inp.aimX >= m.x ? 1 : -1;
+  faceTo(m, locked ? Math.sign(inp.mx) || m.facing : side, gM);
+  if (horizontal || inp.aimX != null) {
+    let want;
+    if (horizontal) want = m.facing > 0 ? 0 : Math.PI;   // 固定時も銃を回す速さは守る。銃口の高さは武器ごとに異なる。
+    else {
+      const { sho, back, rise } = frame(m);
+      const ddx = inp.aimX - sho[0] + m.facing * back, ddy = inp.aimY - sho[1];
+      // 前腕の線（肩から上腕の長さだけずれている）が照準点を通る角度
+      // 砲身の線は肩を通らない（肘ぶん下、砲身の軸ぶん上にずれる）ので、そのぶん向きを補正する
+      want = Math.atan2(ddy, ddx) + m.facing * Math.asin(clamp((P.uArm - rise) / Math.max(0.01, Math.hypot(ddx, ddy)), -1, 1));
+      if (Math.sin(want) < 0) { // 水平より下：上腕は真下のまま、肘を伸ばして狙う。肘（肩の真下）から的への向き
+        const ex = ddx, ey = ddy + P.uArm, L = Math.max(0.01, Math.hypot(ex, ey));
+        const w2 = Math.atan2(ey, ex) - m.facing * Math.asin(clamp(rise / L, -1, 1));
+        if (Math.sin(w2) < 0) want = w2; else want = m.facing > 0 ? 0 : Math.PI;
+      }
     }
     let d = want - m.aim;
     d = Math.atan2(Math.sin(d), Math.cos(d));
