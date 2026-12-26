@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 745）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 746）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 745 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 746 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -270,7 +270,7 @@ const LY_PX = 0.19;
 const L2_PX = 0.16;
 const L2_CRUISE = 4 * L2_PX * 60; // 無重力の通常速度 [m/s]
 const L2_ACCEL = .375 * L2_PX * 3600; // 通常噴射の目標加速度 [m/s²]
-const L2_COAST = 4 / 256 * L2_PX * 3600; // 無重力で方向を離した軸の減速 [m/s²]。過熱中も同じ（l2coast.py）。
+const L2_COAST = 4 / 256 * L2_PX * 3600; // 無重力で方向を離した軸を逆噴射で減速する上限 [m/s²]。
 // レイノス2 の縮尺（試作 549）：全高を立ち絵でそろえる（ユーザーの決定 2026-11-30。6.0 m）。自機の立ち絵は、基準の機体 1 で足の裏から頭まで 37 px（機体により 35〜39。実：romtools/leynos2_body_art.py）なので、6.0 ÷ 37 ＝ 0.16 m。レイノス2 の値（機体の寸法と速さ・武器・爆発・単位の表 GAME_U.l2）はどれもここから引く
 // レイノス2 の自機（AS-7ES）の寸法：立ち姿の絵の px（実。関節は page.html の MECH_ART の l2b と同じ点）。股関節 (20,28)・膝 (24.5,34)・足首 (19,41.6)・足の裏 45.6・重心 (20,20.4)・頭の先 8（上半身の絵の左上から）。
 //  足首の高さは 4 px【案】：絵からは 4〜5 px と読める。5 px だと、膝を深く曲げたまま足首の範囲（60 度）を使い切り、原作の歩きの速さに届かない（16.8 → 6.7 m/s）。4 px なら脚の長さが 2.70 m で、ヴァルケンと同じになる
@@ -2224,7 +2224,7 @@ function magGap(m, x, y) {
 }
 function step(w, inp, dt) {
   const m = w.m, P = m.P, off = spent(m), aMag = w.aMag || 0, magOn = G === 0 && aMag > 0 && !slips(w) && !off; let gM = G, magN = false;
-  inp = Object.assign({}, PAD0, off ? {} : inp); if (off) { m.getup = 0; m.thr = []; }
+  inp = Object.assign({}, PAD0, off ? {} : inp); if (off) m.getup = 0;
   if (!inp.mx) inp.dash = false;   // ダッシュは、向きを押している間だけ（検証 620.1。プ＋実）
   if (m.pack) { m.packF = m.packA || [0, 0]; m.packA = null; }
   if (magOn) {
@@ -2273,9 +2273,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const zgHeat = gM === 0 && P.fuelHot > 0;
   // 気流は胴と空中の足を、それぞれの質量と対気速度に応じて押す。無敵中は押されない。
   const air = !w.ghost && w.air;
-  // レイノス2 は気流に対して制動する。過熱中も同じ基準で慣性を減らす。
+  // レイノス2 は気流に対して制動する。
   const rvx = (zgHeat ? air?.vx : null) ?? (w.refVx || 0), rvy = (zgHeat ? air?.vy : null) ?? (w.refVy || 0);
-  let coastX = 0, coastY = 0;
   const directed = !!(inp.mx || inp.my);
   const boost = zgHeat && !off && !m.hot && !!inp.jump && directed;
   const autoAim = zgHeat && !off && !m.hot && !level && !m.aimLock && !inp.fire && !inp.cannon && !inp.subs?.length;
@@ -2360,6 +2359,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   D.cp = m.x + m.vx / Math.sqrt(gM / Math.max(0.5, m.y - (m.dbg.ys || 0)));
   let vdes = 0; if (!inp.jump) m.lit = false;   // lit：今の押している間に、もう噴いたか（噴き始めの音は、新しく押してから 1 回だけ。ヴァルケン $82:9372。検証 542.2。プ＋実）
   m.boost = m.zgBoost = false;
+  let jets = false;
   const sinkT = Math.sqrt(2 * (inp.jump ? P.jDeep : P.jPrep) / Math.max(gM, 0.1));   // 脚の力を抜いて、溜めの深さまで沈むのにかかる時間
 
   if (m.ign !== null && ((hip[1] < m.ign - 0.5 && !(m.over >= m.ign)) || w.t > m.ignT)) m.ign = null; // 足場の下へ抜けた
@@ -2495,10 +2495,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const alpha = Math.atan2(rl[1], rl[0] * f), d0 = alpha + Math.PI / 2, R = Math.hypot(rl[0], rl[1]);
     if (off) { /* 噴射もバーニアも出ない */ }
     else if (zgHeat && m.hot) {
-      // 過熱中は噴射できない。基準に対して縦横に毎フレーム 4/256 px/f ずつ減速する（l2coast.py）。
-      m.thr = []; m.zg = null;
-      coastX = clamp((rvx - m.vx) / dt, -L2_COAST, L2_COAST);
-      coastY = clamp((rvy - m.vy) / dt, -L2_COAST, L2_COAST);
+      // 過熱中は制動噴射も止める。気流や接触などの外力はそのまま受ける。
       fuelStep(m, P, dt, 0, P.fuelHot);
     }
     else if (up) {
@@ -2513,8 +2510,11 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     else if (gM === 0 || w.fly) {   // w.fly：重さのある所を、無重力と同じ 3 基の噴射で飛ぶ（面の係が立てる。場面 17）。噴射で出せる強さのうち、重さを支える分 hold を先に取り、残りで動く。背負う噴射器（m.pack）があれば、重さはそれが支える（力は重心を通る。表 PACK）
       // ── 無重力：押したい向き（入力）か、止めにいく向き（入力なし）へ、3 基の噴射で押す。姿勢も噴射だけで戻す ──
       if (m.pack) { fy += P.M * gM; m.packF[1] += gM; }
+      jets = true;
       m.zgN = ((m.zgN || 0) + 1) % 4;
-      if (m.zgN === 1 || !m.zg) { // 割り振りは 60 回/秒。そのあいだは機体に対して同じ力を保つ
+      // 推力は機体座標で 1 フレーム保つ。振り向いた時は軸の向きが変わるため、その場で配分し直す。
+      const prev = m.zg?.face === f ? m.zg : null;
+      if (m.zgN === 1 || !prev) {
         const hold = m.pack ? 0 : gM;
         const A = P.zgA - hold, br = inp.noBrake ? 0 : 1;
         const drive = (input, v, ref, horizontal) => {
@@ -2539,7 +2539,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
         const tauW = P.I * (P.zgKp * wrap(-m.th) * rate * rate - P.zgKd * m.om * rate);
         const c = Math.cos(m.th), s = Math.sin(m.th), Dx = (c * axW + s * ayW) * f * P.M, Dy = (-s * axW + c * ayW) * P.M;
         const e = clamp(wrap((f > 0 ? m.aim : Math.PI - m.aim) - m.th * f), 0, Math.PI / 2);
-        m.zg = zgAlloc(P, [Dx, Dy], tauW * f, e, m.zg, gain);
+        m.zg = zgAlloc(P, [Dx, Dy], tauW * f, e, prev, gain);
+        m.zg.face = f;
       }
       m.thr = [];
       for (let i = 0; i < 3; i++) { // 力は、その時点の噴射口の位置にかける。回す力はここから自然に出る（別に足さない）
@@ -2570,6 +2571,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       tq += clamp(P.I * (30 * wrap(-m.th) - 8 * m.om), -P.I * P.rcs, P.I * P.rcs);
     }
   }
+  // 接地・過熱などで噴射を中断したら、離床時に古い推力を再使用しない。
+  if (!jets && (m.zg || !m.thr)) { m.thr = []; m.zg = null; m.zgN = 0; }
   // 胴体が地面に当たったとき（膝をつく・倒れる）
   const b = P.box; let touch = false, seat = false;   // touch：体が地形に触れている、seat：そのうち、床の面が胴を下から支えている
   const pts = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [0, P.head], [b[0], 0], [b[2], 0]].map(q => fr.loc(q));
@@ -2660,14 +2663,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       }
       if (magN) { const dd = magGap(m, f.px, f.py); if (dd < P.dMag) gy -= 0.5 * P.M * w.aMag * clamp(1 - dd / P.dMag, 0, 1); } // 磁石が足を床へ引く（反作用は床）
       if (air?.k) { gx += mf * air.k * (air.vx - f.pvx); gy += mf * air.k * (air.vy - f.pvy); }
-      f.pvx += ((Fx + gx) / mf + coastX) * dt; f.pvy += ((Fy + gy - mf * gM) / mf + coastY) * dt; f.px += f.pvx * dt; f.py += f.pvy * dt;
+      f.pvx += (Fx + gx) / mf * dt; f.pvy += (Fy + gy - mf * gM) / mf * dt; f.px += f.pvx * dt; f.py += f.pvy * dt;
       fx -= Fx; fy -= Fy; tq += -((hipP[0] - m.x) * Fy - (hipP[1] - m.y) * Fx) - th_;  // 胴体への反作用：股関節の位置に逆向きの力、股関節の力は逆向きの回す力
       f.phi = clamp(a, -2.6, 2.6); f.om = wl;
     });
     fy += nAir * mf * gM; }                                                  // 空中の足のぶんの重さは、足の側で引いている
   const Mb = P.M - nAir * P.mFoot;
-  // 胴と足先に同じ減速をかけ、姿勢を変えない。気流は別に作用する。
-  fx += Mb * coastX; fy += Mb * coastY;
   if (air?.k) { fx += Mb * air.k * (air.vx - m.vx); fy += Mb * air.k * (air.vy - m.vy); }
   // ── 積分 ──
   [m.vx, m.vy, m.om] = touch ? dampV(Dv, [Mb, Mb, P.I], [m.vx + fx / Mb * dt, m.vy + fy / Mb * dt, m.om + tq / P.I * dt], dt) : [m.vx + fx / Mb * dt, m.vy + fy / Mb * dt, m.om + tq / P.I * dt];
