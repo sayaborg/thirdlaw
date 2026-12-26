@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 714）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 715）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 714 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 715 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -1533,7 +1533,9 @@ function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q)
     // 乱数は薬莢や火花の出方と独立させる。
     const releaseF = q.back ? dice(w.firing ??= { seed: w.carry?.seed ?? 1 }, 256) / 256 * q.back / q.v : 0;
     const da = q.sp && q.sp[0] === 'r' ? u * q.sp[1] * Math.PI / 180 : 0, p = q.sp && q.sp[0] === 'p' ? u * pxf(q.sp[1], L2_PX) : 0, ca = Math.cos(m.aim + da), sa = Math.sin(m.aim + da);
-    w.shots.push({ x: fr.muz[0] + m.vx * releaseF * F, y: fr.muz[1] + m.vy * releaseF * F, releaseF, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, fx: q.fx, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay || q.thru ? { pierce: 1, per: 1, wide: q.wide, fan: q.fan } : {}), ...(q.stay ? { solidFrom: Infinity } : {}) }); } }
+    // 通常弾（$06021AF0）は発射の拍に銃口へ置く。次の拍まで飛距離・寿命・威力の時間を進めない。
+    const launchWait = q.bank || q.thru || q.stay ? 0 : F, t = launchWait + releaseF * F;
+    w.shots.push({ x: fr.muz[0] + m.vx * t, y: fr.muz[1] + m.vy * t, launchWait, age: 0, releaseF, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, fx: q.fx, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay || q.thru ? { pierce: 1, per: 1, wide: q.wide, fan: q.fan } : {}), ...(q.stay ? { solidFrom: Infinity } : {}) }); } }
 // 撃つと後ろ上へ飛ぶ小さい物（薬莢と見る【推定】）。絵だけで、当たりは無い。軽いので反動は数えない
 //  表 CASE（武器の一式の作品ごと。機体を選ぶと、面の作品とは別になる。プ＋実）：pic 絵、half 絵の半分 px、v：[後ろの最小, 最大, 上の最小, 最大] px／f、life 命 f（無ければ、居られる範囲を出るか、床で 1 度はねて次に着くまで）
 //   レイノス2（$060214CE。検証 450.4）：武器の欄 shell を持つ物が 1 回撃つごとに 1 つ。l2Case の at：銃口から [前, 上] px、pic：水平からの銃の角（度）でコマを選ぶ境
@@ -2867,6 +2869,11 @@ function firstShotContact(w, s, from, once) {
   return first;
 }
 function hopShot(w, s, dt, k) { const m = w.m;
+  if (s.launchWait > 0) {
+    const wait = Math.min(dt, s.launchWait);
+    s.launchWait -= wait; dt -= wait;
+    if (dt < 1e-12) return false;
+  }
   if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾（レイノスの山なりの弾）。本物の放物線
   if (s.axAt && (s.age || 0) >= s.axAt[0]) { s.ax = s.axAt[1]; s.axAt = null; }   // axAt [f, 加速]：出てから f 目に横の加速を替える
   if (s.ax) s.vx += s.ax * dt;
@@ -10028,7 +10035,7 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
     thingsPut(1);
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
     for (const s of w.shots) { // 弾：原作の絵。自機の主砲は線のまま（原作に同じ武器がない）
-      if (s.art === 0 || s.releaseF > (s.age || 0)) continue;   // 絵の無い弾（近くの打撃）
+      if (s.art === 0 || s.launchWait > 1e-9 || s.releaseF > (s.age || 0)) continue;   // 絵の無い弾（近くの打撃）
       mjetPut(s); const tail = TRAIL[s.art] && shotPic({ art: TRAIL[s.art].pic }), vi = shotPic(s), age = s.age || 0; if (vi) { shotPut(vi, ax(s.x), ay(s.y), age, s.mir, [Math.cos(shotAng(w, s)), Math.sin(shotAng(w, s))]); const mid = s.tx !== undefined && shotPic(s, 'mid');   // 尾 tx（地図の横 px）を持つ弾＝光線：尾まで 16 px ごとに mid を並べ、尾は頭の絵を左右に返す（$82:A673）
         if (mid) { const xt = s.tx - w.st.camL, d = Math.sign(xt - ax(s.x)); for (let x = xt - 16 * d; (ax(s.x) - x) * d < 0; x -= 16 * d) shotPut(mid, x, ay(s.y), age); shotPut(vi, xt, ay(s.y), age, [!s.mir[0], 0]); }
         continue; }
