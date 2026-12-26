@@ -506,6 +506,11 @@ function thinAt(x, y, k) { for (const r of rectsAt(x)) if (r[4] && (!k || r[4] =
 function blockedAhead(m, x0, d, len, ys) { const P = m.P; let g = ys;
   for (let l = 0; l <= len; l += P.stepReach / 4) { const x = x0 + d * l; if (solidAt(x, g + P.stepMax)) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) return false; }
   return false; }
+// x0 から len 先までの間で、床 ys から一段で上れる最初の段（無ければ null）。段は、縁のすぐ手前の床より高い平らな面（坂を上りきった先の平地は段ではない）。
+//  速いほど先まで見るので、途中の段を飛ばさないよう歩幅より細かくたどる
+function nextStep(P, x0, len, ys, ign) { const n = Math.ceil(Math.abs(len) / (P.stepReach / 4)), top = ys + P.stepMax;
+  for (let i = 1; i <= n; i++) { const r = groundRect(x0 + len * i / n, top, ign); if (r && !r[4] && r[5] === undefined && r[2] > ys + 0.05 && r[2] > groundAt(len > 0 ? r[0] - 1e-6 : r[1] + 1e-6, top, ign) + 0.05) return r; }
+  return null; }
 // 体の無い、決まりで位置を直に進める飛ぶ物を、地形で止める（原作の飛ぶ機体の共通の当たり $82:A2E6。検証 283・386・388 章。設計の見直し 94・95）。half：体の半分の高さ（m）、px：1 px の長さ、vx：横の速さ（符号だけ見る）
 //  壁（中心が入った）：進んで来た側の面の外 1 px へ押し出す（$82:86F0・$8706）。天井（体の上が入った）：天井の下へ戻す（$82:8736）。床（体の下が入った）：床の上 1 px へ戻し、true を返す（$82:8752。呼ぶ側が縦の速さを 0 にする）。
 //  壁と天井では、原作も速さを変えない（押し続ける）。横から低い段に入った時は、体の下が先に入るので段の上へ上がる（実機でも同じ）
@@ -2262,14 +2267,14 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     hr = Math.min(hr + Math.min(P.hRiseV[0], P.hRiseK * (hT - hr) + P.hRiseV[1]) * dt, hT);
     if (vyF < 0) hr = Math.min(hr, hipH + P.hDrop); m.hRef = hr;
     let Fy = clamp(P.M * (gM + sA * a + kz * (hr - hipH) - cz * vyF), 0, fMax);   // sA·a：横へ a で加速しながら坂の面に沿うのに要る、縦の加速（設計の見直し 128）
-    // 着地で腰が沈んだまま次の段に進むと、足より先に胴の下端が角に当たる。
-    // 一歩先までに上れる段があれば、角までの時間と胴の回転から必要な脚の力を求める。
-    if (m.vx && !rolling && !m.jump && !inp.crouch && !free(P)) {
-      const [x, y] = fr.loc([m.vx * m.facing > 0 ? P.box[2] : P.box[0], P.box[1]]);
-      const r = groundRect(x + m.vx * P.tSwing, yS + P.stepMax, m.ign);
-      if (r && !r[4] && r[5] === undefined && r[2] > yS + 0.05) {
+    // 着地で腰が沈んだまま次の段に進むと、足より先に胴の下端が角に当たるか、足を段に上げられない。
+    // 一歩先までに上れる段があれば、胴の下端と腰が段に来るまでの時間と胴の回転から、必要な脚の力を求める。
+    if (m.vx && gM > 0 && !m.jump && !inp.crouch) {
+      const nose = fr.loc([m.vx * m.facing > 0 ? P.box[2] : P.box[0], P.box[1]]);
+      const r = nextStep(P, hip[0], nose[0] - hip[0] + m.vx * P.tSwing, yS, m.ign);
+      if (r) for (const [[x, y], gap] of [[nose, P.upGap], [hip, P.footUp]]) {
         const t = (r[m.vx > 0 ? 0 : 1] - x) / m.vx;
-        const vy = m.vy + m.om * (x - m.x), rise = r[2] + P.upGap - y - vy * t;
+        const vy = m.vy + m.om * (x - m.x), rise = r[2] + gap - y - vy * t;
         if (t > 0 && rise > 0) Fy = Math.max(Fy, Math.min(fMax, P.M * (gM + 2 * rise / (t * t))));
       }
     }
