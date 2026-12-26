@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 719）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 720）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 719 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 720 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -1459,14 +1459,20 @@ const L2MSL_KG = [
   massPerRound(L2WPN['MSL.48-VP'], L2WPN['MSL.55-XP']),
   massPerRound(L2WPN['MSL.89-C'], L2WPN['MSL.89-C2'])
 ];
+// 同時発射の全弾で射出直前の速度を共有。発射口で射出の反作用を受け、分離後の推力は受けない。
+function mslLauncher(m) {
+  const { vx, vy, om } = m;
+  return (x, y, kg, ux, uy) => {
+    impulse(m, x, y, -kg * ux, -kg * uy);
+    return [vx - om * (y - m.y), vy + om * (x - m.x)];
+  };
+}
 function mslVolley(w, m, fr, q) { const F = 1 / 60, f = m.facing;
   const kg = Math.min(L2MSL_KG[q.size], q.kg / q.mag);
-  // 同時発射は全弾が射出直前の発射口の速度を引き継ぐ。射出後のロケット推力は機体に作用しない。
-  const { vx, vy, om } = m;
+  const eject = mslLauncher(m);
   for (let k = 0; k < q.n; k++) { const a = -(q.ang[0] + q.ang[1] * k) * U1024, dx = Math.cos(a) * f, dy = Math.sin(a), h = Math.atan2(fr.s * dx + fr.c * dy, fr.c * dx - fr.s * dy), v = pxf(q.v, L2_PX), at = fr.loc(onBody(m.P, [MSL_AT[0], MSL_AT[1] - (q.gap || 0) * k]));
-    const base = [vx - om * (at[1] - m.y), vy + om * (at[0] - m.x)];
     const ux = Math.cos(h) * v, uy = Math.sin(h) * v;
-    impulse(m, at[0], at[1], -kg * ux, -kg * uy);
+    const base = eject(at[0], at[1], kg, ux, uy);
     w.shots.push({ x: at[0], y: at[1], h, base, vx: base[0] + ux, vy: base[1] + uy, life: q.life * F, big: 0, own: 1, box0: MSL_BOX, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, bl: q.bl, kg, eJ: kitJ(m),
       pm: q.homeAt ? 3 : 1, acc: q.acc, accAt: q.accAt, vmax: q.vmax && pxf(q.vmax, L2_PX), homeAt: q.homeAt, seek: SEEK.l2, turn: (q.turnP ? 1 + Math.floor(rnd(w) * q.turn) : q.turn) * U1024, turnP: q.turnP, bank: q.bank || 'b' }); } }
 // ── 光の線（レーザー）。3 作で 1 つ ── 銃口から照準の向きへ原作の 4 px きざみで進み、地形か、within(x, y, 進んだ長さ) が偽になる所で止まる。敵は突き抜ける（ヴァルケンもレイノス2 も。検証 319.1・296.4）。返す値：敵 → 線がその中を通る長さ [m]。光なので反動も押す力も無い。
@@ -2986,7 +2992,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
   setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
   knockMe, struck, touchMe, guardMul, VBL, placeEn, airK, origG, atOrig, VWPN, LWPN,
-  L2WPN, L2MSL_KG, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
+  L2WPN, L2MSL_KG, mslLauncher, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
   KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt,
   groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, dice, onLeg, planted,
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
@@ -5668,7 +5674,7 @@ const L1 = (function () {
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, offFloor, turn8, aim8, sees8, sway8, dice, planted, dieStep, clearField, casing, haltX, origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, spotOf, aimDir, a256, dir32, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, VCAR, carHalt, carStep, vFoot, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, L2MSL_KG, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, pacePad, paceTau, paceB, closeV, closeD, chaseWay, fieldY, getG: () => G, enBox, boxAt, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { origY, offFloor, turn8, aim8, sees8, sway8, dice, planted, dieStep, clearField, casing, haltX, origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, spotOf, aimDir, a256, dir32, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, VCAR, carHalt, carStep, vFoot, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, L2MSL_KG, mslLauncher, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, pacePad, paceTau, paceB, closeV, closeD, chaseWay, fieldY, getG: () => G, enBox, boxAt, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -7325,7 +7331,7 @@ const VS = (function () {
   //  銃の回り：待ち（r10+22）＋1 f のあいだ狙う → 撃つ長さ（r10+1）＋1 f のあいだ、型 0 は 5 f おきに弾（記録 $06039254）、型 1 は 25 f おきにまっすぐの誘導弾、型 2・3 は 10 f おきに誘導弾 → 切りかえ 2 f。GL 3 の型 0 で 1 回り 149 f（実測と合う）。
   //  値は表 $06039DF2（型ごと、GL 1〜5）。型 0 の弾の速さと命は記録 $06039254 の 9 px／f・35 f（検証 15・17.3）。誘導弾の威力は MSLPW.r14
   //  検証 378.2（プ＋実）：銃の回りはほかの人型と同じ係 suitGun で、型ごとの行 R14GUN だけが違う。型 1 は腕の向きへまっすぐ、威力は型 1 が当たり 233・爆発 150、型 2・3 が 528・78。
-  //   出る所：型 0・1 は、足もとの root px 上を腕の付け根にして、点 at（前・下 px）を腕の向きで回した所。型 2・3（home）は回さず、足もとから前・上 at px
+  //   出る所：型 0・1 は、足もとの root px 上を腕の付け根にして、点 at（前・下 px）を腕の向きで回した所。型 2・3（home）は足もとから前・上 at px に取り付け、機体の姿勢に従う。
   const R14ALL = { wait: [180, 150, 120, 90, 60], turn: [4, 8, 12, 16, 20], lim: L2LIM.r14, root: ARMROOT.r14, at: [12, 8] };
   const R14MSL = { ...R14ALL, len: [90, 100, 120, 160, 190], every: 10, pw: MSLPW.r14, at: [10, 18] };
   const R14GUN = [{ ...R14ALL, len: [15, 20, 25, 35, 45], every: 5, rec: '06039254' },
@@ -7337,7 +7343,7 @@ const VS = (function () {
   //   組の間（検証 31 章。プ）：撃ち終わると印で 2 つを交互に選ぶ。待つ (乱数 & 127)＋53 f（向いている方へ滑る：原作は 1 f に 2/16 px ずつ 3 px／f まで）と、歩く ((乱数 & 3)＋1)×60 f（自機の側へ。原作 12/16 px／f）。どちらも毎 f 1/128 で跳ぶ。尽きたら撃つ。
   //  3 人目：弾 $060391F0（10 px／f）。4 人目：まっすぐの誘導弾（曲がる間 −6 → 6 px／f）。5 人目：弾 $06039290（16 px／f）
   const R12 = [{ hum: 'd1', fell: L2STAY, ...R14GUN[3], h: 'r14', pay: ['r14', 3] }, { hum: 'd2', fell: L2STAY /* 2・3 人目：$06034EFC（検証 574.2） */, h: 'r2', pay: ['r2', 1], turn: GLT.r2.turn, lim: L2LIM.duel2, rec: '06039218', root: HVG.root, burst: HVG.at }, { hum: 'd3', fell: L2STAY, ...R9.gun, msl: { ...R9.gun.msl, n: 6 }, pay: ['r9', 1] },
-    { hum: 'd4', pay: ['d4'], ...GLT.d4, every: 14, line: GLT.d4.msl, pw: MSLPW.duel4, msl: null, root: ARMROOT.d4, at: [16, 4], lim: [-168, 168], toss: 1, hov: GLT.d4.hov }, { hum: 'd5', pay: ['d5'], fell: L2STAY, ...GLT.d5, arFire: 33, every: 32, rec: '06039290', root: ARMROOT.r26, at: [12, 1], lim: [-240, 204] }];   // pay：倒した時の点と量を引く [種類, 型]（l2pay。検証 587.2）。h：種類の名前（遠くで消えた時の罰点の表 L2PEN.m を引く鍵 e.hk）。hum：足の段の行（下の HUM.d1〜d5）。1 人目の銃は R14 の銃そのもの（型 2 の行。検証 203・204・207）。
+    { hum: 'd4', pay: ['d4'], ...GLT.d4, every: 14, line: GLT.d4.msl, pw: MSLPW.duel4, msl: null, root: ARMROOT.d4, at: [16, 4], lim: [-168, 168], toss: 1, hov: GLT.d4.hov }, { hum: 'd5', pay: ['d5'], fell: L2STAY, ...GLT.d5, arFire: 33, every: 32, rec: '06039290', root: ARMROOT.r26, at: [12, 1], lim: [-240, 204] }];   // pay：倒した時の点と量を引く [種類, 型]（l2pay。検証 587.2）。h：種類の名前（遠くで消えた時の罰点の表 L2PEN.m を引く鍵 e.hk）。hum：足の段の行（下の HUM.d1〜d5）。1 人目の発射器は R14 の型 3。
   //  3 人目（検証 222）：cool＝撃った時に足の段の数え q.cool に入れる値（撃ってから 123 拍は近くの打撃をしない）。msl＝2 つ目の銃（every 拍ごとに誘導弾 n 発をいっしょに。足もとから前 at[0]・上 at[1] px。威力は 1 人目と同じ 528＝MSLPW.r14。実の間 603 f）
   //   近くの段（足の段 near）の間は、銃も 2 つ目の銃も数えを進めない（原作 $060A1D74。数えは e.gc）。構える段 guard の間は 1 つ目の銃だけ止まる
   //  検証 332.3（プ＋実）：3〜5 人目と任務 2 の最後の敵の銃は同じ形の係で、行だけが違う：待つ wait＋1 f → 撃つ段 len＋1 f（始めと every f おきに 1 発）→ 切りかえ 2 f（撃つ回り l2cyc）。
@@ -7364,13 +7370,16 @@ const VS = (function () {
     if (q.burst) { if (burst) l2fire(w, q.rec, e.x, oy, e.arm, f, l2spot(s, q.burst)); return; }   // 足の段 burst の間、毎 f 1 発（長さは HUM.d2.burst）
     if (P && P.ph === 'near') return;   // 近くの打撃の段の間は、銃も 2 つ目の銃も数えを進めない（腕は回る。原作 $060A1D74）
     const M = q.msl, C = e.gc || (e.gc = [{}, {}]);
-    if (M && l2cyc(C[1], { wait: M.wait[g] + 1, len: 1, sw: 1 }) >= 0) for (let i = 0; i < M.n; i++) l2msl(s, w, e.x + f * M.at[0] * PX, fy + M.at[1] * PX, f, M.turn, MSLPW.r14);
+    if (M && l2cyc(C[1], { wait: M.wait[g] + 1, len: 1, sw: 1 }) >= 0) suitMsl(s, w, e, f, M.at, M.turn, MSLPW.r14, M.n);
     if (P && P.ph === 'guard') return;   // 構える間は 1 つ目の銃だけが止まる（r10＋3 が 3。$060A1EAA・$060A2126。プ）
     const k0 = C[0].k, on = l2beat(C[0], q.wait[g], q.len[g], q.every);
     if (q.arFire) e.arNow = C[0].k >= 0 ? q.arFire : null;
     if (q.toss && k0 >= 0 && C[0].k < 0 && P && P.vx === 0 && Math.abs(me[1] - l2eye(e)) < TOSS.near * PX) e.toss = 'up';   // 1 回りの終わり
     if (!on) return;
-    if (q.home) l2msl(s, w, e.x + f * q.at[0] * PX, fy + q.at[1] * PX, f, q.home[g], q.pw); else if (q.line) l2mslAt(s, w, e.x, oy, e.arm, f, q.at, q.line[g], q.pw); else l2fire(w, q.rec, e.x, oy, e.arm, f, q.at); if (q.cool && P) P.cool = q.cool; };
+    if (q.home) suitMsl(s, w, e, f, q.at, q.home[g], q.pw);
+    else if (q.line) suitMsl(s, w, e, f, [0, (oy - fy) / PX], q.line[g], q.pw, 1, q.at);
+    else l2fire(w, q.rec, e.x, oy, e.arm, f, q.at);
+    if (q.cool && P) P.cool = q.cool; };
   // 任務 1 の最後の敵（$060A4924。本体 物体 108・動き $060A4A6C。レイノス2 解析 55 の 5 章・57 の 5 章。プ＋実）
   //  本体：18 段の決まった並び（表 $060A4C24）をくり返す。dx ＝ 自機 − 本体の横。A：|dx| ≤ 176 なら速く離れる（480 まで）、≤ 480 ならゆっくり離れる 180 f、それより遠いと速く寄る（176 まで）。
   //   B：≤ 176 なら速く寄る 120 f、≤ 480 なら速く寄る 180 f、遠いとゆっくり寄って 176 で速く寄る 120 f。寄る：ゆっくり寄る（傷 100 か 360 f で終わる）。合わせる：ゆっくり ±16 px まで。止まる：1/16 ずつ 0 へ。待つ：60 f。
@@ -7479,14 +7488,28 @@ const VS = (function () {
   //  段と、尾・噴射の光（$06036528。検証 508.2 の続き、道具 romtools/scratch/verify/l2mslphase.py。プ＋実）：押し出される間（push）はどちらも無く、ねらって飛ぶ間（home）は煙と光、まっすぐ飛ぶ物（line）と、ねらい終えて落ちる間（free。$0603669A）は煙だけ。光は r11＋1 が 1 の時だけ（台本 $0603677C）。爆発（l2blast）に変わると、どちらも無くなる
   const mslPh = (e, ph) => { const n = 'l2msl' + (e.pw[4] || ''); e.ph = ph; e.tail = ph === 'push' ? null : n; e.jet = ph === 'home' ? n : null; };
   // $06036488〜$060364D2。誘導弾の横初速は (16 + (乱数 & 56)) / 16 の8段階。直進弾は指定速度。
-  const l2msl = (s, w, x, y, face, turn, pw, ang) => {
+  const l2msl = (s, w, x, y, face, turn, pw, ang, eject) => {
     const vx = turn > 0 ? 1 + A.dice(s, 8) / 2 : -turn;
     const vy = turn <= 0 ? 0 : (l2zg(s) ? A.dice(s, 64) - 31 : -A.dice(s, 32)) / 16;
     const e = mk('l2fly', MSL.hp, [MSL.box, MSL.box], { ar: MSL.ar, x, y, ly: 1, col: '#c0a060', k7: 100, h: 'msl', vart: 'l2_msl' + (pw[4] || ''), alert: 1, age: 0, pts: 0, glw: 0, turn, face, pw,
       vx: face * vx, vy, fuel: MSL.life }); mslPh(e, turn > 0 ? 'push' : 'line');
     if (ang) { const c = Math.cos(ang * U1024), n = Math.sin(ang * U1024), u = face * e.vx, v = e.vy; e.vx = face * (u * c - v * n); e.vy = u * n + v * c; }
+    if (!kidPut(s, w, e)) return;
+    if (eject) {
+      const [vx, vy] = eject(x, y, A.L2MSL_KG[pw[4] || 0], e.vx * VPF, -e.vy * VPF);
+      e.vx += vx / VPF; e.vy -= vy / VPF;
+    }
     e.bornF = s.f; e.artAng = Math.atan2(-e.vy, e.vx);
-    if (kidPut(s, w, e)) A.seOut(w.m, pw[3]); };
+    A.seOut(w.m, pw[3]); };
+  // 機体の絵と同じ重心の周りで発射器を回す。腕に付く砲は肩を移し、照準は世界の角度を使う。
+  const suitMsl = (s, w, e, f, at, turn, pw, n = 1, barrel) => {
+    const m = e.w && e.w.m, eject = m && A.mslLauncher(m);
+    let angle = m ? -f * m.th / U1024 : 0;
+    let [x, y] = m ? l2muz(m.x, m.y, angle, f, [at[0], (m.P.hStand - m.P.hip[1]) / PX - at[1]])
+      : [e.x + f * at[0] * PX, e.y + at[1] * PX];
+    if (barrel) { angle = e.arm; [x, y] = l2muz(x, y, angle, f, barrel); }
+    for (let i = 0; i < n; i++) l2msl(s, w, x, y, f, turn, pw, angle, eject);
+  };
   const l2mslAt = (s, w, x, y, u, f, at, turn, pw) => { const [px, py] = l2muz(x, y, u, f, at || [0, 0]); return l2msl(s, w, px, py, f, turn, pw, u); };   // 誘導弾を砲から撃つ（l2fire と同じ銃口と向き）
   const r22arm = (w, s, e) => { const q = R22.arm[e.h]; e.hard = 1; e.blip = 0; if (!e.a22) { e.a22 = 1; e.x += q.off[0] * PX; e.y -= q.off[1] * PX; } if (!s.cut22) return; const t = s.f - s.cut22 - q.wait, v = t < 0 ? null : t < q.n1 ? q.v1 : t < q.n1 + q.n2 ? q.v2 : null; if (!t) A.seOut(w.m, '16'); if (t === q.n1) A.seOut(w.m, '28');
     if (v) { e.x += v[0] * PX; e.y -= v[1] * PX; } };   // 上の R22（腕）
