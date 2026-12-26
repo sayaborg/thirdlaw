@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 754）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 755）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 754 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 755 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -2862,11 +2862,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const ph = f.phi || 0;
       const tx = f.mass ? f.px : hp[0] + P.lAir * Math.sin(ph); // 接地していないときの足の位置：重さのある点として動かした結果
       const ty = f.mass ? f.py : hp[1] - P.lAir * Math.cos(ph);
-      f.x += m.vx * dt + clamp(tx - f.x, -P.airFootV * dt, P.airFootV * dt);
+      const gone = tx - f.x, near = clamp(gone, -P.airFootV * dt, P.airFootV * dt);   // 体から見た足の離れと、この刻みで詰める分。残りが landTol より小さければ着ける（体の横の速さにはよらない）
+      f.x += m.vx * dt + near;
       let gA = gnd(f.x, Math.max(hp[1] - P.footUp, yPrev)); if (gA > hp[1] && !reachAt(f.x, gA)) gA = gnd(f.x, hp[1] - P.footUp);   // 腰より上の床は、脚の届く間だけ（検証 431.3）
        // 見る床は、腰より下の床と、足が今まで上にいた床
       f.y = (gM > 0 || magN) ? Math.max(gA, ty) : ty;
-      if (!off && !m.getup && (gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(tx - f.x) < P.landTol && Math.abs(ph - Math.asin(m.lf * P.standX / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9 && !solidAt(f.x, gA + 0.05)) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。設計の見直し 64）。床の真上が段の中なら、そこには着けない（胴が段の角に乗った時に下の床へ着くと、段の中の脚を押し出す力で跳ね飛ぶ）
+      if (!off && !m.getup && (gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(gone - near) < P.landTol && Math.abs(ph - Math.asin(m.lf * P.standX / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9 && !solidAt(f.x, gA + 0.05)) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。設計の見直し 64）。床の真上が段の中なら、そこには着けない（胴が段の角に乗った時に下の床へ着くと、段の中の脚を押し出す力で跳ね飛ぶ）
         f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, alongTop(groundRect(f.x, gA + 0.05, m.ign), m.vx, m.vy), push); m.ev.push(['land', -m.vy]);
       }
     }
