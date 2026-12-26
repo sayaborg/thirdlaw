@@ -304,7 +304,7 @@ function heldPerFrame(o, dt, fps, think) { o.pacc = (o.pacc || 0) + dt * fps; if
 //   1. 欲しい加速 ＝（目標の速さ − 今の速さ）÷ τ。τ は chaseTau（横と縦で別）：姿勢が変わるより早くは力の向きを変えられない
 //   2. 上：U ＝ G ＋ 縦の加速（0〜推力）。横：H は、傾き boostLean で U に足りる分（U・tan boostLean）と推力の残り（√(推力² − U²)）まで。縦が先で、横のために余分に上へ飛ばない。
 //      ただし横に要る分 Hn（傾き boostLean で出せる加速の半分まで）は残す：縦が推力を全部使うと、壁の前で横に止まれない（設計の見直し 90）
-//      下の側も同じ：止まりきれる速さの範囲 win の中を追う時（chaseWay）は、落ちながらでも Hn に足りる分 Hn ÷ tan boostLean は噴く。0 まで落とすと、体が計画より上に居る間は横の力が出ず、折り返せない（設計の見直し 166）。win の無い追い方は床の手前で止まらないので、傾いたまま床に触れて転ぶ。だから入れない
+//      下の側も同じ：止まりきれる速さの範囲 win の中を追う時（chaseWay）は、落ちながらでも Hn に足りる分 Hn ÷ tan boostLean は噴く。0 まで落とすと、体が計画より上に居る間は横の力が出ず、折り返せない（設計の見直し 166）。win の無い追い方は床の手前で止まらないので入れず、床が近いほど傾きを弱める（landEase）
 //   3. 傾き：atan(H ÷ U)。U が小さい時（落ちている時）は B.chaseLeanU × G で割る：出せる力が小さいのに大きく傾けない（U が 0 へ近づくとまっすぐへ戻る）
 //   4. しぼり throttle：欲しい力の、今の噴射の向きの成分 ÷ 推力（0〜1）。傾きすぎて噴射の向きが外れていれば 0（逆さで下へ噴かない）
 //   胴が横から壁に当たっている時は、その壁の側へは傾けない（見直し 44・50）
@@ -366,6 +366,15 @@ const haltX = (m, landing = false) => {
   const d = air ? closeD(v, brakeAcc(m.P, 0), chaseTau(m.P)[0]) : haltD(m.P, v);
   return m.x + sgn(m.vx) * d;
 };
+// 立った体の足もとから床までの高さ
+const legRoom = m => m.y - groundAt(m.x, m.y, m.ign) - (m.P.hStand - m.P.hip[1]);
+// 噴いて降りる間、横入力に掛ける割合。落下を止める距離に姿勢を戻す間の降下を足し、床までの高さがそれより低いほど弱める。
+function landEase(m) {
+  const P = m.P, down = -m.vy;
+  if (down <= 0 || free(P)) return 1;
+  const a = brakeAcc(P, 1, -1), stop = a > 0 ? down * (down / (2 * a) + chaseTau(P)[0]) : Infinity;
+  return clamp(legRoom(m) / stop, 0, 1);
+}
 function chasePad(m, tv, dp, foot, win) {
   if (!m) return { mx: Math.sign(tv[0]), my: G === 0 ? Math.sign(tv[1]) : 0, jump: false };
   const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(P, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => { const u = tv[i] + (dp ? k(dp[i], brake(i), i) : 0); return (win ? clamp(u, win[i][0], win[i][1]) : u) - vel[i]; });   // win：出してよい速さの範囲 [[横の下, 上], [縦の下, 上]]（chaseWay が渡す）
@@ -378,7 +387,7 @@ function chasePad(m, tv, dp, foot, win) {
  
   const a = m.th + Math.atan2(P.noz[1], P.noz[0] * m.facing) + Math.PI / 2, throttle = clamp((U * Math.cos(a) - H * Math.sin(a)) / T, 0, 1);   // a：噴射の向きの傾き（噴射口が重心の真下に来る時が 0）
   const up = (m.th - a) / P.boostLean, mx = H === 0 && m.wallN && up * m.wallN < 0 ? up : Math.atan2(H, Math.max(U, P.chaseLeanU * G)) / P.boostLean;   // up：機体が壁に沿ってまっすぐ立つ入力。胴が壁に触れ、横に行く気が無い時に使う。入力 0 だと、噴射の向きに合わせて傾こうとする首振りが、壁で傾けない胴を壁へ押しつけ、摩擦で止まった（設計の見直し 72）
-  return { mx: clamp(mx, -1, 1), my: 0, jump: throttle > 0, throttle }; }
+  return { mx: clamp(mx, -1, 1) * (win ? 1 : landEase(m)), my: 0, jump: throttle > 0, throttle }; }   // win のある追い方（chaseWay）は、床の手前で止まれる速さで降りる
 // 床の上を、横の速さ v（m/s）で車輪で走り続ける入力（設計の見直し 145）
 //  paceTau：車輪が速さの差を詰める時間（stepCore の係数 3 の逆数）。paceB：止まる強さ（車輪のブレーキの半分。残りの半分は、画面や坂に付いていく分）
 const paceTau = 1 / 3;
@@ -530,20 +539,16 @@ function headRoom(m, fr) {
   return Math.min(room(head), room(fr.loc([b[0], b[3]])), room(fr.loc([b[2], b[3]])));
 }
 // 敵の操縦者の「跳ぶ」は脚だけ（stepSuit）。足が離れたあとも噴くのは、しぼり throttle を付けた時だけ（検証 430）。
-// 脚で跳び、そのまま噴き続ける敵。落下を止める距離に姿勢を戻す間の降下を足し、床が近いほど横入力を弱める。
+// 脚で跳び、そのまま噴き続ける敵。
 function flyPad(m, o, targetX) {
   if (!o.jump || !inAir(m)) return o;
-  const P = m.P, down = -m.vy, pad = { ...o, throttle: 1 };
-  const h = m.y - groundAt(m.x, m.y, m.ign) - (P.hStand - P.hip[1]);
+  const pad = { ...o, throttle: 1 }, h = legRoom(m);
   if (targetX != null && h > 0) {
     // 立った高さを越えたら、今から制動したときの停止位置を基準に切り返す。
     const stopX = haltX(m);
     pad.mx = clamp((targetX - stopX) / Math.max(Math.abs(stopX - m.x), PXM), -1, 1);
   }
-  if (down > 0 && pad.mx && !free(P)) {
-    const a = brakeAcc(P, 1, -1), stop = a > 0 ? down * (down / (2 * a) + chaseTau(P)[0]) : Infinity;
-    pad.mx *= clamp(h / stop, 0, 1);
-  }
+  pad.mx *= landEase(m);
   return pad;
 }
 const roofNear = m => G > 0 && inAir(m) && m.vy > 0 && m.vy * m.vy >= 2 * G * headRoom(m, frame(m));   // 宙で、噴かなくても勢いだけで頭が天井に届く。この間は噴かない（canBoost。噴き足すと頭を強く打って倒れる）
@@ -2675,7 +2680,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       let gA = gnd(f.x, Math.max(hp[1] - P.footUp, yPrev)); if (gA > hp[1] && !reachAt(f.x, gA)) gA = gnd(f.x, hp[1] - P.footUp);   // 腰より上の床は、脚の届く間だけ（検証 431.3）
        // 見る床は、腰より下の床と、足が今まで上にいた床
       f.y = (gM > 0 || magN) ? Math.max(gA, ty) : ty;
-      if (!off && !m.getup && (gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(tx - f.x) < P.landTol && Math.abs(ph - Math.asin(m.lf * P.standX / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。設計の見直し 64）
+      if (!off && !m.getup && (gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(tx - f.x) < P.landTol && Math.abs(ph - Math.asin(m.lf * P.standX / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9 && !solidAt(f.x, gA + 0.05)) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。設計の見直し 64）。床の真上が段の中なら、そこには着けない（胴が段の角に乗った時に下の床へ着くと、段の中の脚を押し出す力で跳ね飛ぶ）
         f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, alongTop(groundRect(f.x, gA + 0.05, m.ign), m.vx, m.vy), push); m.ev.push(['land', -m.vy]);
       }
     }
