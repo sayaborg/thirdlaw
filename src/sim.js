@@ -1795,6 +1795,13 @@ function dampV(D, W, v0, dt) { const A = [0, 1, 2].map(i => [0, 1, 2].map(j => (
 const lies = m => Math.abs(wrap(m.th)) > 1.25;
 // 耐久が尽きた自機：操縦が切れ、力を出す物（脚・噴射・姿勢のバーニア・磁石）が全部止まる。残るのは重さ・持っていた速さ・地形との当たりだけで、体は物理で崩れ落ちる（検証 556。設計の見直し 144）
 const spent = m => m.hpMax > 0 && m.hp <= 0;
+// 段差で足が床に入り込んだ時も、接触力と磁石は同じ上面を見る。すり抜け足場は下から拾わない。
+function magGap(m, x, y) {
+  const floor = groundRect(x, y + m.P.gProbe, m.ign);
+  if (!floor) return Infinity;
+  const gap = y - topOf(floor, x);
+  return floor[4] && gap < -0.3 ? y - groundAt(x, y + 0.3, m.ign) : gap;
+}
 function step(w, inp, dt) {
   const m = w.m, P = m.P, off = spent(m), aMag = w.aMag || 0, magOn = G === 0 && aMag > 0 && !slips(w) && !off; let gM = G, magN = false;
   inp = Object.assign({}, PAD0, off ? {} : inp); if (off) { m.getup = 0; m.thr = []; }
@@ -1802,7 +1809,7 @@ function step(w, inp, dt) {
   if (m.pack) { m.packF = m.packA || [0, 0]; m.packA = null; }
   if (magOn) {
     if (planted(m)) gM = aMag;
-    else if (Math.abs(wrap(m.th)) < 0.9) magN = m.feet.some(f => { const x = f.mass ? f.px : f.x, y = f.mass ? f.py : f.y, g = groundAt(x, y + 0.3, m.ign); return g > -1e8 && y - g < P.dMag; });
+    else if (Math.abs(wrap(m.th)) < 0.9) magN = m.feet.some(f => magGap(m, f.mass ? f.px : f.x, f.mass ? f.py : f.y) < P.dMag);
   }
   // 足が床を踏んでいられるのは、床へ引く力（重力か磁石）がある間だけ（検証 381.2・382.2）。無ければ触れていても宙の足にする（噴射は宙の間だけ働くので、立った足のままだと床から離れられない）
   if ((G === 0 && !magOn || w.fly) && !inAir(m)) { m.jump = false; for (const f of m.feet) if (f.st !== 'AIR') { f.st = 'AIR'; f.phi = 0; f.om = 0; } }
@@ -2189,7 +2196,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
           if (tilt > 0.9) gx = -clamp((f.pvx - rectV(floor)[0]) * mf * 20, -0.8 * gy, 0.8 * gy);
         }
       }
-      if (magN) { const g1 = gnd(f.px, f.py + 0.3), dd = f.py - g1; if (g1 > -1e8 && dd < P.dMag) gy -= 0.5 * P.M * w.aMag * clamp(1 - dd / P.dMag, 0, 1); } // 磁石が足を床へ引く（反作用は床）
+      if (magN) { const dd = magGap(m, f.px, f.py); if (dd < P.dMag) gy -= 0.5 * P.M * w.aMag * clamp(1 - dd / P.dMag, 0, 1); } // 磁石が足を床へ引く（反作用は床）
       if (air?.k) { gx += mf * air.k * (air.vx - f.pvx); gy += mf * air.k * (air.vy - f.pvy); }
       f.pvx += ((Fx + gx) / mf + coastX) * dt; f.pvy += ((Fy + gy - mf * gM) / mf + coastY) * dt; f.px += f.pvx * dt; f.py += f.pvy * dt;
       fx -= Fx; fy -= Fy; tq += -((hipP[0] - m.x) * Fy - (hipP[1] - m.y) * Fx) - th_;  // 胴体への反作用：股関節の位置に逆向きの力、股関節の力は逆向きの回す力

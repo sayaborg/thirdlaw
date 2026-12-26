@@ -31,3 +31,19 @@ for (let k = 0; k < 240 * 2; k++) S.step(w3, I({}), 1 / 240);
 const y3 = e3.w.m.y, vy3 = e3.w.m.vy;
 console.log('磁石で着いた自機のそばの空中の敵：自機', w3.m.feet.some(f => f.st === 'ST' || f.st === 'RL') ? '着いている' : '離れた', '・敵の 2 秒後の上下の速さ', vy3.toFixed(2) + ' m/s', Math.abs(vy3) < 0.5 ? 'ok（落ちない）' : 'NG（落ちている）');
 if (!(Math.abs(vy3) < 0.5)) process.exitCode = 1;
+
+// 同じ高さから 1 刻みだけ進めて、足が段差に入った時の接地と磁力の境界を調べる。
+function shoe(height, thin = false, enabled = true) {
+  S.setSolids([[-60, 60, 0, -10, thin ? 1 : 0]]);
+  const w = S.newWorld(S.PSETS.l2), m = w.m;
+  w.aMag = enabled ? S.G0 : 0;
+  m.y = height + m.P.lAir - m.P.hip[1];
+  for (const f of m.feet) { f.st = 'AIR'; f.x = 0; f.y = height; }
+  S.step(w, I({}), 1 / 240);
+  return { on: S.planted(m), vy: m.feet[0].pvy };
+}
+const assert = require('node:assert/strict');
+assert.ok(shoe(-0.5).on, '段差に 0.5 m 入った足が床に着かない');
+assert.ok(!shoe(-0.5, true).on, 'すり抜け足場の下から吸着した');
+assert.ok(!shoe(-0.5, false, false).on, '磁石を切っても接地した');
+assert.ok(shoe(4.99).vy < 0 && Math.abs(shoe(5).vy) < 1e-9, '磁力の範囲は足元から 5 m 未満');
