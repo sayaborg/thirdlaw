@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 724）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 725）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 724 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 725 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -895,10 +895,28 @@ function legHit(mm, PS, x, y) { if (legFar(mm, x, y)) return null;
 function bodyHit(mm, PS, x, y) { return trunkHit(mm, PS, x, y) || !!legHit(mm, PS, x, y); }
 // 当たった弾の力積：胴体なら当たった点へ。脚は重さの無い棒なので、両端（股関節 h と足 a）に分かれる：棒の上のてこの割合 k で分け、線 a–h から外れて当たった分の回す力は、両端の横向きの力の組 c で釣り合わせる（全体の運動量と回る勢いは変わらない。設計の見直し 158）。
 //  足の側の分は、床に着いた足なら床が、宙で振れる足（f.mass）なら足の重さが受ける。運んでいる途中の足など、動きが決まっている足は受けられないので、全部を股関節へ
-function strike(mm, x, y, jx, jy) { const L = trunkHit(mm, mm.P, x, y) ? null : legHit(mm, mm.P, x, y); if (!L) { impulse(mm, x, y, jx, jy); return; }
-  const [f, h, k] = L; if (f.st !== 'ST' && !f.mass) { impulse(mm, ...h, jx, jy); return; }
-  const a = f.mass ? [f.px, f.py] : [f.x, f.y + mm.P.ankle], X = h[0] - a[0], Y = h[1] - a[1], l = Math.hypot(X, Y) || 1e-6, c = ((x - a[0] - k * X) * jy - (y - a[1] - k * Y) * jx) / l, qx = k * jx - c * Y / l, qy = k * jy + c * X / l;   // (qx, qy)：股関節の側の力積
-  impulse(mm, ...h, qx, qy); if (f.mass) { f.pvx += (jx - qx) / mm.P.mFoot; f.pvy += (jy - qy) / mm.P.mFoot; } }
+// 股関節へ伝える力積を [a b; c d] で表す。残りを足首に渡す。
+// 同じ配分で、脚の途中にある接触点の速度と衝突時の慣性も求める。
+function legLoad(m, x, y) {
+  const L = trunkHit(m, m.P, x, y) ? null : legHit(m, m.P, x, y);
+  if (!L) return null;
+  const [foot, h, k] = L;
+  if (foot.st !== 'ST' && !foot.mass) return { h, a: 1, b: 0, c: 0, d: 1 };
+  const [ax, ay] = foot.mass ? [foot.px, foot.py] : [foot.x, foot.y + m.P.ankle];
+  const X = h[0] - ax, Y = h[1] - ay, l2 = X * X + Y * Y || 1e-12;
+  const rx = (x - ax - k * X) / l2, ry = (y - ay - k * Y) / l2;
+  return { foot, h, a: k + Y * ry, b: -Y * rx, c: -X * ry, d: k + X * rx };
+}
+function strike(m, x, y, jx, jy, leg = legLoad(m, x, y)) {
+  if (!leg) return impulse(m, x, y, jx, jy);
+  const { foot, h, a, b, c, d } = leg;
+  const qx = a * jx + b * jy, qy = c * jx + d * jy;
+  impulse(m, ...h, qx, qy);
+  if (foot?.mass) {
+    foot.pvx += (jx - qx) / m.P.mFoot;
+    foot.pvy += (jy - qy) / m.P.mFoot;
+  }
+}
 // 車（脚の無い、地面を走る物。物の欄 car に表 VCAR の行。試作 603）：重さのある 1 つの点として、位置から h px 下で地面に乗る。地面にいる間だけ、床の摩擦 μ×重さ までの力で、走る速さ walk（平らと坂。機体の VK_WALK と同じ並び）× mx へ寄せる。浮いている間は落ちるだけ。前の half px が壁なら止まる
 //  VCAR：tank 場面 7 の種類 38（組 $83:A21B）、jeep 場面 12 の種類 6C（組 $83:C1E9）。h は物の ＋10、half は撃たれる箱、walk は組の ＋0E〜（プ＋実）。M 重さ kg【案】
 const VCAR = { tank: { h: 16, half: 32, walk: [0.625, 0.5, 0.4375, 0.375], M: 30000 }, jeep: { h: 8, half: 12, walk: [1.0625, 1.125, 0.5, 0.375], M: 1500 } };
@@ -1576,7 +1594,7 @@ function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q)
     const ca = Math.cos(m.aim + angle), sa = Math.sin(m.aim + angle);
     // 通常弾（$06021AF0）は発射の拍に銃口へ置く。次の拍まで飛距離・寿命・威力の時間を進めない。
     const launchWait = q.bank || q.thru || q.stay ? 0 : F, t = launchWait + releaseF * F;
-    w.shots.push({ x: fr.muz[0] + vx * t, y: fr.muz[1] + vy * t, launchWait, age: 0, releaseF, vx: ca * v + vx, vy: sa * v + vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, fx: q.fx, bl: q.bl, wdB: q.bd, E, p, grp, ...(q.stay || q.thru ? { pierce: 1, per: 1, wide: q.wide, fan: q.fan } : {}), ...(q.stay ? { solidFrom: Infinity } : {}) });
+    w.shots.push({ x: fr.muz[0] + vx * t, y: fr.muz[1] + vy * t, launchWait, age: 0, releaseF, vx: ca * v + vx, vy: sa * v + vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, fx: q.fx, bl: q.bl, wdB: q.bd, E, grp, ...(q.stay || q.thru ? { p, pierce: 1, per: 1, wide: q.wide, fan: q.fan } : { kg: p / v }), ...(q.stay ? { solidFrom: Infinity } : {}) });
   }
   // 同時発射の全弾を出した後、銃身に沿う反動は後退ばねへ、直角の反動は銃口から機体へ。
   m.rcv += axial / m.P.gunM;
@@ -2848,13 +2866,21 @@ const fxOf = (w, s, r, dt) => { if (!s.fx) return null; if (!r) for (let i = 0; 
 //  弾に当たらない味方（道案内など）は欄 thru。撃ち落とせる自機の誘導弾は欄 box0（撃たれる箱の半分の幅 m）
 const foeE = (w, q, row) => q.pw || q.E != null || q.eJ ? impactE(w, q, row) : (q.dmg || 0) * w.dmgJ;
 function struck(w, at, q, from) { const m = w.m, [x, y] = at[0].length > 2 ? [(at[0][0] + at[0][2]) / 2, (at[0][1] + at[0][3]) / 2] : at[0], ev = m.ev, L = q.vx == null ? 0 : Math.hypot(q.vx, q.vy);
-  const push = how => { if (L) { const J = shotP(w, q, L) / L; how(J * q.vx, J * q.vy); } };   // 当たった弾の運動量を受ける（shotP：反動と同じ。案 A）
+  const push = (body, point, panel, how) => {
+    if (isBullet(q)) {
+      const leg = panel ? null : legLoad(body, ...point);
+      how(...stopBullet(q, body, point, leg));
+    } else if (L) {
+      const scale = shotP(w, q, L) / L;
+      how(scale * q.vx, scale * q.vy);
+    }
+  };
   const ally = w.enemies.find(e => e.ally && e.hp > 0 && at.some(b => b.length > 2 ? boxOver(e, b) : hitEn(e, b[0], b[1])));
-  if (ally) { const E = foeE(w, q, armOf(w, ally)); if (ally.w) push((jx, jy) => strike(ally.w.m, x, y, jx, jy)); harmAlly(w, ally, E / w.dmgJ); ev.push(['spark', x, y, '', fxOf(w, q)]); return ally; }
+  if (ally) { const E = foeE(w, q, armOf(w, ally)); if (ally.w) push(ally.w.m, [x, y], false, (jx, jy) => strike(ally.w.m, x, y, jx, jy)); harmAlly(w, ally, E / w.dmgJ); ev.push(['spark', x, y, '', fxOf(w, q)]); return ally; }
   const plate = plateContact(m, at, from);
   if (plate) {
     const h = m.wv.sh, E = foeE(w, q, armOf(w, h));
-    push((jx, jy) => pushMe(w, plate[0], plate[1], jx, jy));
+    push(m, plate, true, (jx, jy) => pushMe(w, plate[0], plate[1], jx, jy));
     if (!w.ghost) h.hp = Math.max(0, h.hp - E / kitJ(m));
     if (!h.hp) { m.shield = false; m.shT = 0; }
     ev.push(h.hp ? ['spark', ...plate, '', fxOf(w, q)] : ['boom', ...plate, 0, 0, null, L2SHIELD.se]);
@@ -2869,16 +2895,49 @@ function struck(w, at, q, from) { const m = w.m, [x, y] = at[0].length > 2 ? [(a
   if (!point && !at.some(b => b.length > 2 ? touchMe(w, b) : bodyHit(m, m.P, b[0], b[1]))) return null;
   const row = armOf(w, m), E = foeE(w, q, row);
   const [hx, hy] = point || [x, y];
-  push((jx, jy) => pushMe(w, hx, hy, jx, jy, k < 1 ? impulse : strike));
+  push(m, [hx, hy], k < 1, (jx, jy) => pushMe(w, hx, hy, jx, jy, k < 1 ? impulse : strike));
   if (k === 0) { q.kept = 1; ev.push(['spark', hx, hy, '', fxOf(w, q)]); } else { ev.push(['hit', x, y, '', fxOf(w, q)]); if (loseJ(w, E * k) && m.hp <= 0) ev.push(['dead', m.x, m.y]); }
   return m; }
 const perDue = s => !(s.per >= 1) || !!s.due;   // per が 1 より小さい弾（1 f に何度も進む弾）は、進むたびに見る
 // 弾の刻み（検証 627.1。試作 649）：物理の 1 拍に進む距離が hop px より長い弾は、その長さごとに分けて進め、そのたびに地形と相手を見る（原作の速い弾と同じ。間にいる物を飛びこさない）。3 作品のどの弾にも同じ
 const SHOT_HOP = 16, shotHops = (w, s, dt) => Math.max(1, Math.ceil(Math.hypot(s.vx, s.vy) * dt / (SHOT_HOP * GAME_U[w.game].px) - 1e-6));
-// 弾 s を 1 刻み進め、消えたら真を返す。k：この拍の何刻み目か
+const isBullet = s => s.kg > 0 && s.E != null && !s.pm && !s.pierce && !s.light;
+// 貫通しない実弾。衝突直後に弾と接触点の速度が一致する力積を解く。
+// 各自由度に単位力積を与えたときの応答を足す。並進には質量、回転には慣性モーメントを使う。
+function stopBullet(s, m, [x, y], leg, car) {
+  let vx = s.vx, vy = s.vy, xx = 1 / s.kg, xy = 0, yy = xx;
+  function axis(a, b, speed, inertia) {
+    vx -= a * speed; vy -= b * speed;
+    xx += a * a / inertia; xy += a * b / inertia; yy += b * b / inertia;
+  }
+  if (!m) {
+    axis(1, 0, car.vx, car.car.M);
+    axis(0, 1, car.vy, car.car.M);
+  } else {
+    const M = trunkM(m);
+    const { foot, h, a, b, c, d } = leg || { h: [x, y], a: 1, b: 0, c: 0, d: 1 };
+    const rx = h[0] - m.x, ry = h[1] - m.y;
+    axis(a, b, m.vx, M);
+    axis(c, d, m.vy, M);
+    axis(rx * c - ry * a, rx * d - ry * b, m.om, m.P.I);
+    if (foot?.mass) {
+      axis(1 - a, -b, foot.pvx, m.P.mFoot);
+      axis(-c, 1 - d, foot.pvy, m.P.mFoot);
+    }
+  }
+  const det = xx * yy - xy * xy;
+  return [(vx * yy - vy * xy) / det, (vy * xx - vx * xy) / det];
+}
 // 弾が渡す力積は命中前に決める。盾は取り付け先の胴体で受ける。
 function pushTarget(w, s, { en, point, guard }) {
   if (!en.w && !en.car) return;
+  if (isBullet(s)) {
+    const leg = en.w && !guard ? legLoad(en.w.m, ...point) : null;
+    const [jx, jy] = stopBullet(s, en.w?.m, point, leg, en);
+    if (en.w) strike(en.w.m, ...point, jx, jy, leg);
+    else shove(en, ...point, jx, jy);
+    return;
+  }
   const speed = Math.hypot(s.vx, s.vy);
   if (!speed) return;
   const J = s.punch ? VWPN.puImp : shotP(w, s, speed);
@@ -2923,6 +2982,7 @@ function firstShotContact(w, s, from) {
   }
   return first;
 }
+// 弾 s を 1 刻み進め、消えたら真を返す。k：この拍の何刻み目か
 function hopShot(w, s, dt, k) { const m = w.m;
   if (s.launchWait > 0) {
     const wait = Math.min(dt, s.launchWait);
