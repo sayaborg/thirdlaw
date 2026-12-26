@@ -39,7 +39,7 @@ const S2 = (function () {
   const wx = (s, x) => (s.camL + x) * PX, wy = (s, y) => Y(s.camT + y);
   const place = (s, e) => { e.x = wx(s, e.sx); e.y = wy(s, e.sy); };
   function shot(w, e, vsx, vsy, dmg, extra) { // 敵の弾：速度は画面に対する px/フレーム
-    return A.foeShot(w, e.x, e.y, vsx, -vsy, dmg, extra);
+    return A.foeShot(w, e.x, e.y, vsx, -vsy, dmg, { by: e, ...extra });
   }
   // 種類 $1E の目標の点（画面の座標。$84:A87D。検証 88 章。プ＋実）：表 D.aim。x ＝ 128 ＋ (r & 63)、y ＝ base ＋ (r & mask)。[base, mask] は地図の x の区切り（min(地図の x, $800) ÷ 256）と組 e.grp（＋28 のビット 2）で引く。
   //  選び直すのは区切りが変わった時と every（64）f ごと。地形は見ない。乱数の足し算の桁上がり C（0 か 1）は 0 とした【推定：原作は前の計算の残り】。組は配置の副番号 o[3] のビット 1（検証 89。プ）
@@ -142,7 +142,7 @@ const S2 = (function () {
       if (e.ph === 0) { if (e.vx > -2) e.vx -= 0.0703; if (e.sx < 80) { e.ph = 1; e.age = 0; e.tx = 192; e.ty = 128; e.seg = aimSeg(s, e); } }   // 横 80 より左で目標 (192, 128)（$82:ACC9）
       else if (e.ph === 1) {
         aimStep(w, e); tow(e, VM.TOW['9B3A']);   // 300 f のあいだ、目標は種類 $1E と同じ選び方（$84:A87D）、動きは E70F（表 $83:9B3A。上限なし）
-        const c = e.age % 128; if ((c === 88 || c === 104) && e.sx >= 128) { A.vShot(w, e.x, e.y, ...A.vTo(w, e), 2, 8, { art: 'v1aim' }); e.vx += 1; }                                // 16 フレーム空けて 2 発（実測）。反動で右へ
+        const c = e.age % 128; if ((c === 88 || c === 104) && e.sx >= 128) { A.vShot(w, e.x, e.y, ...A.vTo(w, e), 2, 8, { by: e, art: 'v1aim' }); e.vx += 1; }                                // 16 フレーム空けて 2 発（実測）。撃つと右へ 1 px／f 下がる（反動だけでは足りないので、噴射で下がると見る）
         if (e.age >= 300) e.ph = 2;
       } else e.vx += 0.1875;
       drive(s, e);
