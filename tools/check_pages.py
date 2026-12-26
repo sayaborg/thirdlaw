@@ -9,6 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('url', nargs='?', default='https://sayaborg.github.io/thirdlaw/')
 parser.add_argument('--hop', action='store_true', help='第6面の敵が甲板で跳び、画面外へ出るまで測る')
+parser.add_argument('--rush', action='store_true', help='ヴァルケン場面14で敵の初回突進と目標速度を測る')
 parser.add_argument('--guard', action='store_true', help='第6面の建物の番人が最初に跳ぶ高さと距離を測る')
 parser.add_argument('--coast', action='store_true', help='任務7で通常時と過熱時の減速を無風で測る')
 parser.add_argument('--climb', action='store_true', help='任務7で気流に逆らって上昇し、マウスで照準を戻す')
@@ -52,6 +53,34 @@ def check_hop(page):
     if not 0 < trace.get('land', 0) < trace.get('jump', 0) < min(180, trace['exit']):
         raise RuntimeError(f'第6面で着地・跳躍・退場を確認できませんでした {trace}')
     print('第6面の敵（種7919）出現からのフレーム数', trace)
+
+
+def check_rush(page):
+    frame = page.locator('iframe').element_handle().content_frame()
+    frame.evaluate("""() => {
+        TL_TEST.go('v:14');
+        TL_TEST.god(true);
+        const s = TL_TEST.w().st, e = s.ace, trace = window.rush = {};
+        const {vpf} = gameUnits('v');
+        function watch() {
+            if (e.dashT > 0) {
+                const m = e.w.m;
+                trace.start ??= s.f;
+                trace.target = m.P.vDash / vpf;
+                trace.peak = Math.max(trace.peak || 0, Math.abs(m.vx) / vpf);
+            } else if (trace.start) {
+                trace.duration = s.f - trace.start;
+                return;
+            }
+            requestAnimationFrame(watch);
+        }
+        watch();
+    }""")
+    frame.wait_for_function('() => rush.duration != null', timeout=120000)
+    trace = frame.evaluate('() => rush')
+    if not (103 <= trace['start'] <= 112 and trace['target'] == 3.5 and 1.75 < trace['peak'] <= 3.5):
+        raise RuntimeError(f'場面14の初回突進が想定と異なります {trace}')
+    print('場面14の初回突進', trace['start'], 'f、最高', round(trace['peak'], 2), 'px/f')
 
 
 def check_guard(page):
@@ -424,6 +453,8 @@ def check(browser):
         check_hop(page)
     if args.guard:
         check_guard(page)
+    if args.rush:
+        check_rush(page)
     if args.climb:
         check_climb(page)
     if args.coast:

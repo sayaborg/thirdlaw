@@ -30,4 +30,19 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
   for (let f = 0; f < 230 && !(dash && !(s.ace.dashT > 0)); f++) { frame(w, {}); w.m.hp = w.m.hpMax; const e = s.ace, em = e.w.m; if (s.f <= 67) { xs.push(s.mx(e.x)); up += S.inAir(em); } if (e.dashT > 0) { dash = dash || s.f; vm = Math.max(vm, Math.abs(em.vx) / S.PXM / 60); } }
   const ok = Math.round(x0) === 400 && !up && xs[xs.length - 1] < x0 - 15 && Math.abs(dash - 105) <= 2 && vm > 1.75;
   say(ok, '場面 14 の相手の始まり：横 ' + x0.toFixed(0) + ' → 時計 67 で ' + xs[xs.length - 1].toFixed(0) + '（原作 400 → 307。試作は歩き出しの加速が遅い）、その間に宙にいた f ' + up + '、突進は時計 ' + dash + '（原作 105）、突進の最高 ' + vm.toFixed(1) + ' px／f'); }
+// 平地を長く走らせて突進の速度を測る。場面内では先に接触するため最高速まで届かない。
+for (const mx of [-1, 1]) {
+  S.setWorld(S.G0);
+  S.setSolids([[-10000, 10000, 0, -50]]);
+  const w = S.newWorld({ ...S.PSETS.v110 }), m = w.m;
+  let peak = 0, fell = false;
+  for (let f = -120; f < 420; f++) {
+    const input = { mx: f >= 0 ? mx : 0, dash: f >= 0, aimX: m.x + mx * 30, aimY: m.y };
+    for (let i = 0; i < 4; i++) S.step(w, input, 1 / 240);
+    peak = Math.max(peak, m.vx * mx / VPF);
+    fell ||= !!(m.fallen || m.getup);
+  }
+  say(!fell && m.P.vDash / VPF === 3.5 && peak > 3.4 && peak <= 3.5,
+    '場面 14 の相手の平地での突進 ' + (mx > 0 ? '右' : '左') + ' 最高 ' + peak.toFixed(2) + ' px/f');
+}
 process.exit(bad ? 1 : 0);

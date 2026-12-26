@@ -173,8 +173,8 @@ PDEF.lyflyally = { from: 'lyally', o: lyHull(10, [-10, -10, 10, 10]), acc: [0xB0
 //    しゃがむ深さは、始めの体の低さ 15 px（表 $83:A530 の縦 ＋5 → −10）。重さと足は体積の比の 8 倍、回りの半径は 2 倍【案】
 const big30 = () => { const o = vSized(2 * 48.5, suitOverrides)(), px = pxLen({ box: [-48, -32, 48, 32], head: 55 }, PXM); return Object.assign(o, px, { hCrouch: o.hStand - 15 * PXM, hMin: o.hStand - 17 * PXM }); };   // 48.5：種類 10 の全高（足の裏から腰 19 ＋ 腰から重心 13 ＋ 頭 16.5 px）
 Object.assign(PDEF.v48, { o: big30, acc: [null, (0x0800 + 0x2800 - 0x2600) / 65536, PXM, 0x2600 / 65536] });
-// 110（$6E 場面 14 の相手。組 $83:C736）：突進 $82:DA2D の速さの上限 7.5 px／f（$84:C809。解析 34）は車輪で出す
-PDEF.v110.dash = [7.5, PXM];
+// 110（場面 14）。突進中は $83:C768 の値に差し替え、3.5 px/f を超えると減速する（$82:A269、v14rush.py）。
+PDEF.v110.dash = [3.5, PXM];
 PDEF.v30 = { from: 'suit', acc: [0.0625, 0.0625, PXM] };
 PDEF.v34 = { from: 'suit', acc: [0.1875, 0.1875, PXM] };
 PDEF.v40 = { from: 'suit', acc: [0x2000 / 65536, 0x2800 / 65536, PXM] };

@@ -1,13 +1,14 @@
-// node romtools/scratch/verify/v14rush_proto.js [比較するリポジトリ] [--jump]
+// node romtools/scratch/verify/v14rush_proto.js [比較するリポジトリ] [--jump] [--profile]
 // v14rush.py と同じく突進中の 15 f ごとの変位を出す。--jump で自機が跳び続ける場合も調べる。
 const path = require('node:path');
 const args = process.argv.slice(2);
-const root = path.resolve(args.find(a => a !== '--jump') || path.join(__dirname, '../../..'));
+const profile = args.includes('--profile');
+const root = path.resolve(args.find(a => !a.startsWith('--')) || path.join(__dirname, '../../..'));
 const { play, frame } = require(path.join(root, 'tests/world.js'));
 const S = require(path.join(root, 'src/sim.js')), px = S.gameUnits('v').px;
 
 function run(mode, frames) {
-  const w = play('v:14', { enter: false }), ace = w.st.ace;
+  const w = play('v:14', { enter: profile }), ace = w.st.ace;
   w.ghost = true;
   const runs = [];
   let dash, down = false, falls = 0, downFrames = 0;
@@ -23,13 +24,20 @@ function run(mode, frames) {
     if (fallen) downFrames++;
     down = fallen;
     if (ace.dashT > 0) {
+      if (profile && !dash) {
+        const s = w.st;
+        console.log('時計', s.f, '自機', Math.round(s.mx(w.m.x)), '相手', s.mx(ace.x).toFixed(1), 'px 初速',
+          (body.vx / (px * 60)).toFixed(3), 'px/f');
+      }
       dash ??= { x: ace.x, start: f, max: 0, distance: [] };
       dash.last = ace.x;
+      if (profile && f - dash.start === 43) console.log('44 f の移動', ((ace.x - dash.x) / px).toFixed(1), 'px');
       dash.max = Math.max(dash.max, Math.abs(body.vx) / (px * 60));
       if ((f - dash.start) % 15 === 14) dash.distance.push(Math.round(Math.abs(ace.x - dash.x) / px));
     } else if (dash) {
       runs.push((f - dash.start) + 'f ' + Math.round((dash.last - dash.x) / px) + 'px 最高' +
         dash.max.toFixed(2) + ' [' + dash.distance.slice(0, 4) + ']');
+      if (profile) break;
       dash = null;
     }
   }
@@ -37,5 +45,5 @@ function run(mode, frames) {
 }
 
 run('止まる', 3600);
-run('動く', 3600);
-if (args.includes('--jump')) run('跳ぶ', 3200);
+if (!profile) run('動く', 3600);
+if (!profile && args.includes('--jump')) run('跳ぶ', 3200);
