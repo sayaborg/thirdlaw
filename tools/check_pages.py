@@ -1,5 +1,6 @@
 """GitHub Pages またはローカルサーバーで配信中の開発版を Chromium で確認する。"""
 import argparse
+import math
 import re
 import shutil
 from pathlib import Path
@@ -268,6 +269,9 @@ def check_gun(page):
 
 def check_coast(page):
     frame = page.locator('iframe').element_handle().content_frame()
+    # 肩の噴射方向は照準に従う。直前の試験やマウスの初期位置によらず右下へ向ける。
+    box = frame.locator('#cv').bounding_box()
+    page.mouse.move(box['x'] + .85 * box['width'], box['y'] + .82 * box['height'])
     for hot in (False, True):
         frame.evaluate("""hot => {
             TL_TEST.go('l2:7');
@@ -310,7 +314,7 @@ def check_coast(page):
             page.keyboard.up('Space')
             page.keyboard.up('d')
         mode = '過熱中' if hot else '方向キーを離した後'
-        if bool(result['thrust']) == hot or abs(result['rate'] - 4 / 256) > .001:
+        if bool(result['thrust']) == hot or abs(result['rate'] - (0 if hot else 4 / 256)) > .001:
             raise RuntimeError(f'任務7の{mode}の動きが想定と異なります {result}')
         print('任務7', mode, '重心の減速', round(result['rate'], 5), 'px/f²')
 
@@ -337,11 +341,21 @@ def check_drift(page):
                     wind: st.airV, hit: m.hp !== drift.hp, hot: !!m.hot, thrust: m.thr.length};
         }""")
         n = result['frames']
-        expected = sum(f // 16 for f in range(1, n + 1)) / 16
+        original = sum(f // 16 for f in range(1, n + 1)) / 16
+        expected = original
+        if hot:
+            # 噴射停止中は各フレームの風速に対して線形抗力だけを積分する。
+            k = 27 / (4 * .16 * 60 * 60)
+            decay = math.exp(-k)
+            expected = v = 0
+            for f in range(n):
+                wind = (f // 16) / 16
+                expected += wind + (v - wind) * (1 - decay) / k
+                v = wind + (v - wind) * decay
         if (result['hit'] or result['hot'] != hot or (hot and result['thrust']) or result['wind'] != n / 256
-                or abs(result['drop'] - expected) > 1 + n / 60):
+                or abs(result['drop'] - expected) > (.5 if hot else 1 + n / 60)):
             raise RuntimeError(f'任務7の気流中の落下が想定と異なります {result}')
-        print('任務7', '過熱' if hot else '通常', n, 'f 落下', round(result['drop'], 1), 'px、原作', expected, 'px')
+        print('任務7', '過熱' if hot else '通常', n, 'f 落下', round(result['drop'], 1), 'px、予測', round(expected, 2), 'px、原作', original, 'px')
 
 
 def check_climb(page):

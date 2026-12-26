@@ -1,7 +1,7 @@
 // 任務7。レイノス2 の標準機、熱の単位は原作の gbr+178。
 const assert = require('node:assert/strict');
 const S = require('../src/sim.js');
-const { play, frame } = require('./world.js');
+const { play, frame, GM } = require('./world.js');
 const { vpf } = S.gameUnits('l2');
 
 function space(wind, mech = 'l2') {
@@ -61,13 +61,13 @@ for (const speed of [2040, -2040, 1024, -1024, 256, -256, 16, -16, 8, -8, 4, -4,
   const x = m.x;
   for (let f = 1; f <= 60; f++) {
     run({ mx: 1, jump: true }, 1);
-    const v = Math.sign(speed) * Math.max(0, Math.abs(speed) - 4 * f);
-    assert.ok(Math.abs(m.vx * 256 / vpf - v) < 1e-6 && Math.abs(m.vy * 256 / vpf + v) < 1e-6, '過熱中は両軸で減速し、停止後は逆走しない');
+    const v = speed;
+    assert.ok(Math.abs(m.vx * 256 / vpf - v) < 1e-6 && Math.abs(m.vy * 256 / vpf + v) < 1e-6, '真空で噴射できない間は両軸の速度を保つ');
     assert.ok(!m.thr.length && heat() === 12536 - 24 * f);
   }
-  if (speed === 2040) assert.ok(Math.abs((m.x - x) * 60 / vpf - 448.125) < 2, '無風で60フレーム進む距離');
+  if (speed === 2040) assert.ok(Math.abs((m.x - x) * 60 / vpf - 478.125) < 1e-6, '無風で60フレーム進む距離');
 }
-console.log('ok  過熱中の慣性・停止・冷却');
+console.log('ok  過熱中の等速運動と冷却');
 
 // 上昇加速の直前から動いていないマウス。照準が水平のままだと肩の噴射で上向きの力を出せない。
 for (const side of [-1, 1]) {
@@ -157,15 +157,23 @@ for (const hot of [false, true]) {
   st.act = [];
   if (hot) { m.hot = true; m.fuel = 0; }
   const y = m.y, frames = hot ? 240 : 600;
-  let original = 0, drop = 0;
+  let original = 0, drop = 0, v = 0, drag = 0;
+  // 過熱中は線形の抗力だけ。各拍の風速に対する厳密解を積み上げる。
+  const k = m.P.zgA / (4*vpf*60), decay = Math.exp(-k);
   for (let f = 1; f <= frames; f++) {
     w.enemies.length = w.shots.length = 0;
     tick();
     original += Math.floor(f / 16) / 16;
     assert.equal(st.airV, f / 256);
-    if (hot) assert.ok(m.hot && !m.thr.length);
+    if (hot) {
+      assert.ok(m.hot && !m.thr.length);
+      const wind = Math.floor((f-1)/16) / 16;
+      drag += wind + (v-wind)*(1-decay)/k;
+      v = wind + (v-wind)*decay;
+      assert.ok(Math.abs(m.vy/vpf + v) < .001);
+    }
     drop = (y - m.y) * 60 / vpf;
-    if (f % 60 === 0) assert.ok(Math.abs(drop - original) < 1 + f / 60, f + ' f の落下 ' + drop + ' px');
+    if (f % 60 === 0) assert.ok(Math.abs(drop - (hot ? drag : original)) < (hot ? .25 : 1 + f / 60), f + ' f の落下 ' + drop + ' px');
   }
   console.log('ok  気流', hot ? '過熱' : '通常', frames, 'f 落下', drop.toFixed(1), 'px、原作', original, 'px');
 }
@@ -185,3 +193,45 @@ for (const [pull, height] of [[16, 182], [24, 82]]) {
   assert.ok(Math.abs(rise - height) < 25 && Math.abs(m.vy / vpf - (8 - pull / 4)) < .2);
   console.log('ok  気流の段', pull, '上昇', rise.toFixed(1), 'px');
 }
+
+// 磁石の靴で接地し、離床時に姿勢と入力を変える。接地前の噴射は再使用しない。
+for (const n of [5, 6]) for (const mx of [0, -1, 1]) {
+  const w = play('l2:'+n), m = w.m;
+  let landed = false, before, airborne = false;
+  for (let i = 0; i < 900; i++) {
+    const supported = S.planted(m), j = m.zgImp || 0;
+    if (!landed && !supported) before = m.zg;
+    GM.tick(w, {mx: i > 615 ? mx : 0, my: 0, jumpPressed: i === 600, jump: i >= 600 && i < 640,
+      aimX: m.x+9, aimY: m.y, crouch: i < 480});
+    const impulse = m.thr.reduce((sum, t) => sum + GM.DT * Math.hypot(t[2],t[3]), 0);
+    assert.ok(Math.abs((m.zgImp || 0) - j - impulse) < 1e-6, 'この物理ステップの力と噴射の積算値が一致');
+    if (supported) {
+      landed = true;
+      assert.ok(!m.zg && !m.thr.length);
+    } else if (landed && i > 600 && m.zg) {
+      assert.ok(before && before !== m.zg && m.zgN === 1);
+      const force = m.thr.reduce((sum, t) => sum + t[mx ? 2 : 3], 0);
+      assert.ok(mx ? mx * force > 0 : force < 0, '離床直後の入力または上昇に対する制動');
+      airborne = true;
+      break;
+    }
+  }
+  assert.ok(airborne);
+}
+console.log('ok  甲板での噴射停止と離床直後の再計算');
+
+// 1 フレームの途中で照準だけを反転。機体座標を左右反転しても、進行方向に噴射する指令を保つ。
+for (const dir of [-1, 1]) for (const flip of [1, 2, 3]) {
+  const {m, run} = space();
+  run({aimX: 30*dir, aimY: .5}, 60);
+  const momentum = () => S.trunkM(m)*m.vx + m.feet.reduce((p, f) => p + (f.mass ? f.pvx*m.P.mFoot : 0), 0);
+  for (let i = 0; i < 4; i++) {
+    const face = i < flip ? dir : -dir, p = momentum();
+    run({mx: dir, aimX: m.x + 30*face, aimY: m.y + .5}, .25);
+    const force = m.thr.reduce((sum, q) => sum + q[2], 0);
+    assert.equal(m.facing, face);
+    assert.ok(force * dir > 0, '向きが替わっても移動入力は同じ');
+    assert.ok(Math.abs(momentum()-p - force*GM.DT) < 1e-6);
+  }
+}
+console.log('ok  振り向き直後の推力と運動量 6 条件');
