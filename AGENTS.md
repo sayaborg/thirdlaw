@@ -38,6 +38,8 @@ python3 romtools/scratch/verify/l2shieldbox.py
 python3 romtools/scratch/verify/l2shieldmsl.py
 python3 romtools/scratch/verify/l2shieldmsl.py l2_run_m1_4500 体 -
 node tests/l2_missile.js
+python3 romtools/scratch/verify/l2duel1msl.py --trace > /tmp/thirdlaw-launch.txt
+node tests/l2_launch.js /tmp/thirdlaw-launch.txt
 node tests/l2_guard.js
 node tests/who_hit.js
 python3 romtools/scratch/verify/l2weaponpower.py

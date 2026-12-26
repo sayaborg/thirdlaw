@@ -12,7 +12,9 @@ function impact(plate, pw, face, vx, vy) {
   m.facing = face;
   const p = m.P, hp = m.hp, sh = m.wv.sh;
   const [x, y] = S.frame(m).loc([(18 - p.artCom[0]) * px, (25 - p.artCom[1]) * px]);
-  const e = { h: 'msl', ph: 'line', hp: 1, pw, x: x - vx * px, y: y + vy * px, vx, vy };
+  // 接触後の制動・誘導で、接触時の運動量が変わらないことも調べる。
+  const ph = Math.abs(vx) === 1 ? 'push' : Math.abs(vx) === 3 ? 'home' : 'line';
+  const e = { h: 'msl', ph, turn: 18, k: 0, fuel: 480, hp: 1, pw, x: x - vx * px, y: y + vy * px, vx, vy };
   const mass = p.M - p.mFoot * m.feet.filter(f => f.mass).length;
   const before = [m.vx, m.vy, m.om, sh.hp];
   T.L2H.msl(w.st, w, e);
