@@ -50,8 +50,13 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
   { const w = play('l2:2', { enter: false }), s = w.st; got(w, 5); const e = { type: 'l2fly', ext: 1, h: 'r7', par: 0, sz: 0, hp: 1, x: w.m.x + 200 * S.PXM, y: w.m.y + 40 * S.PXM, vx: 0, vy: 0, still: 0, k7: 100, age: 0 }; s.act.push(e); w.enemies.push(e); const a = got(w, 60); e.hp = 0; ck('落石', { ...a, ...got(w, 3) }, ['10', '29']); }
   ck('任務 6 の大きい敵', (() => { const w = play('l2:6', { enter: false }), g = {}; w.ghost = 1; for (let f = 0; f < 3000 * PER && !(g['16'] && g['17']); f++) { w.m.hp = w.m.hpMax; GM.tick(w, { mx: 1 }); for (const e of w.m.ev) if (e[0] === 'se') g[e[1]] = 1; } return g; })(), ['16', '17']);
   say(!bad.length, '出来事の音（レイノス・レイノス2）：輪・殴り・打撃・落石・腕' + (bad.length ? '：鳴らない ' + bad.join(' ／ ') : '')); }
-// レイノス2：爆発と、敵に当てた音（試作 458）。当てた物ごとに、鳴った番号（体に当たるふつうの音は 'body'）
-{ const PX = S.PXM, bad = [], hear = (nm, want) => { const w = play('l2:1'), m = w.m; w.st.todo.forEach(t => { t.done = 1; }); w.ghost = 1; w.st.act = []; w.enemies.length = 0; m.wv = S.l2Arms([nm]); w.enemies.push({ type: 'fly', ext: 1, hp: 1e6, hp0: 1e6, hb: S.pxBoxes([24 * PX, 60 * PX], 1), x: m.x + (/^PUNCH/.test(nm) ? 40 : 80) * PX, y: m.y, ly: 1 });
+// 命中音と爆発音。降下中は銃口が画面外で弾が消えるため、着地した機体で撃つ。
+{ const PX = S.gameUnits('l2').px, bad = [], hear = (nm, want) => {
+    const w = play('l2:1', { enter: false }), m = w.m;
+    w.st.todo.forEach(t => { t.done = 1; }); w.ghost = 1; w.st.act = []; w.enemies.length = 0;
+    m.wv = S.l2Arms([nm]);
+    const d = /^PUNCH/.test(nm) ? 40 : 80;
+    w.enemies.push({ type: 'fly', ext: 1, hp: 1e6, hp0: 1e6, hb: S.pxBoxes([24 * PX, 60 * PX], 1), x: m.x + d * PX, y: m.y, ly: 1 });
     const got = new Set(); for (let f = 0; f < 150; f++) for (let k = 0; k < PER; k++) { GM.tick(w, { fire: f === 5, mx: 0, aimX: m.x + 50, aimY: S.frame(m).sho[1] }); for (const e of m.ev) { const id = e === 'body' ? e : e[0] === 'se' ? e[1] : e[0] === 'boom' ? e[6] || 'boom' : ''; if (id && id !== S.L2WPN[nm].se) got.add(id); } }
     const g = [...got].sort().join('・'); if (g !== want) bad.push(nm + '：' + (g || '無し') + '（' + (want || '無し') + '）'); };
   for (const [nm, q] of [['MG-120', 'body'], ['SG-V20', 'body'], ['PUNCH_1', '92'], ['MSL.45-A', '05'], ['MSL.89-C', '07'], ['GL-3B', '07'], ['A101-BZ', '05'], ['G-SONIC', '']]) hear(nm, q);
