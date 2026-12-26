@@ -2317,7 +2317,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       f.t = rem <= dt ? 1 : f.t + (1 - f.t) * dt / rem;
       const xt = clamp(hp[0] + m.vx * rem + spot(i, rem), hp[0] - P.stepReach, hp[0] + P.stepReach);
       const k = f.t * f.t * (3 - 2 * f.t);
-      let gT = Math.max(gnd(xt, hp[1] - P.footUp), hp[1] - P.lAir - 1), xT = xt;   // 足場が無いか、脚の届かない下にある時は、届かない深さで止める（着けずに宙へ離れる）
+      // 着地で腰が沈んでも、踏み出した床から一段で届く高さまでは足場を探す。腰より上には置かない。
+      const top = Math.max(hp[1] - P.footUp, Math.min(hp[1], f.y0 + stepMax));
+      let gT = Math.max(gnd(xt, top), hp[1] - P.lAir - 1), xT = xt;   // 足場が無いか、脚の届かない下にある時は、届かない深さで止める（着けずに宙へ離れる）
       if (gT > f.y0 + stepMax && blockedAhead(m, f.x0, Math.sign(xt - f.x0), Math.abs(xt - f.x0), f.y0)) { if (sup.length) m.wallN = -Math.sign(xt - f.x0); xT = f.x0; gT = f.y0; }         // 段差が高すぎる → その場に下ろす。足だけが当たる段も、進めない壁として同じ印に出す（試作 390）
       f.x = f.x0 + (xT - f.x0) * k; f.y = f.y0 + (gT - f.y0) * k + P.swingLift * Math.sin(Math.PI * clamp(f.t, 0, 1));
       if (f.t >= 1) { f.x = xT; f.y = gT; if (reach(f)) { f.st = 'ST'; m.steps++; m.ev.push('step'); } else f.st = 'AIR'; }

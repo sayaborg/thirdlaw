@@ -109,12 +109,9 @@ for (const mech of MECHS) {
     const r = cell(mech, g, terr);
     const line = [mech, gn, terr, f1(r.vmax, 2), f1(r.xr), f1(r.stop, 2), jstr(r.j1), jstr(r.j2), r.down, ['hip', 'knee', 'ankle'].map(k => f1(r.over[k])).join('/'), r.bad, r.falls].join(' | ');
     lines.push(line); console.log(line);
-    if (mech === 'leynos' && g === 0.38 && terr === '段' && (!r.j1.ok || !r.j2.ok || r.bad)) {
-      console.error('NG  レイノスの機体が着地後に次の段を越えられない', line);
-      process.exitCode = 1;
-    }
-    if (g === 0 && (terr === '段' || terr === '坂') && (!r.j1.ok || !r.j2.ok || r.bad || r.falls !== '—')) {
-      console.error('NG  無重力の坂・段差で着地できないか転倒した', line);
+    const checkJump = terr === '段' || (g === 0 && terr === '坂');
+    if (checkJump && (!r.j1.ok || !r.j2.ok || r.bad || (g === 0 && r.falls !== '—'))) {
+      console.error('NG  着地できないか転倒した', line);
       process.exitCode = 1;
     }
   }
