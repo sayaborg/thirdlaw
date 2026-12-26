@@ -53,16 +53,21 @@ def check_release(base):
     e.load(base)
     for _ in range(12):
         e.step(['RIGHT', 'DOWN', 'A'])
-    x0, y0 = position()
-    for f in range(1, 61):
-        e.step([])
-        expected = 2048 - 4 * f
-        if velocity(VX) != expected or velocity(VY) != expected:
-            raise ValueError((f, velocity(VX), velocity(VY)))
-    x, y = position()
-    if (x - x0, y - y0) != (450, 450):
-        raise ValueError((x - x0, y - y0))
-    print('右下に加速して離すと 60 f で縦横とも 450 px、速度', expected / 256, 'px/f')
+    fast = e.save()
+    for keys in ([], ['RIGHT', 'DOWN']):
+        e.load(fast)
+        x0, y0 = position()
+        for f in range(1, 61):
+            e.step(keys)
+            vx = 2048 - 4 * f
+            vy = max(1024, 2048 - 96 * f) if keys else vx
+            if (velocity(VX), velocity(VY)) != (vx, vy):
+                raise ValueError((keys, f, velocity(VX), velocity(VY)))
+        x, y = position()
+        if (x - x0, y - y0) != (450, 259.375 if keys else 450):
+            raise ValueError((keys, x - x0, y - y0))
+        print('右下に加速後', '+'.join(keys) or '無入力', '60 f の移動 px', x - x0, y - y0,
+              '速度 px/f', vx / 256, vy / 256)
 
 
 def check_stop(base, keys):

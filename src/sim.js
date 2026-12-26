@@ -93,6 +93,8 @@ function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5
 //  胴体（設計の見直し 66）：頭は絵の上の端（重心の 10 px 上）、箱はヴァルケンの箱と絵の比から。銃口は原作より 0.9 m 高いまま：下げると反動の線が重心の下を通り、撃つたびに回って倒れる（転倒が 9 倍になった）
 const LY_PX = 0.19;
 const L2_PX = 0.16;
+const L2_CRUISE = 4 * L2_PX * 60; // 無重力の通常速度 [m/s]
+const L2_ACCEL = .375 * L2_PX * 3600; // 通常噴射の目標加速度 [m/s²]
 const L2_COAST = 4 / 256 * L2_PX * 3600; // 無重力で方向を離した軸の減速 [m/s²]。過熱中も同じ（l2coast.py）。
 // レイノス2 の縮尺（試作 549）：全高を立ち絵でそろえる（ユーザーの決定 2026-11-30。6.0 m）。自機の立ち絵は、基準の機体 1 で足の裏から頭まで 37 px（機体により 35〜39。実：romtools/leynos2_body_art.py）なので、6.0 ÷ 37 ＝ 0.16 m。レイノス2 の値（機体の寸法と速さ・武器・爆発・単位の表 GAME_U.l2）はどれもここから引く
 // レイノス2 の自機（AS-7ES）の寸法：立ち姿の絵の px（実。関節は page.html の MECH_ART の l2b と同じ点）。股関節 (20,28)・膝 (24.5,34)・足首 (19,41.6)・足の裏 45.6・重心 (20,20.4)・頭の先 8（上半身の絵の左上から）。
@@ -516,11 +518,14 @@ function zgSec(p, c, h, T) { return { p, T, cx: Math.cos(c), cy: Math.sin(c), ax
 function zgProj(o, x, y, s) { // 点 (x, y) を、扇 s（向き c ± h・大きさ T 以下）へ射影して o に入れる
   if (s.ax * y - s.ay * x > 0 || s.bx * y - s.by * x < 0) { const up = s.cx * y - s.cy * x > 0, ex = up ? s.ax : s.bx, ey = up ? s.ay : s.by, d = Math.max(0, x * ex + y * ey); x = d * ex; y = d * ey; }   // 扇の外：近い方の縁へ
   const r = Math.sqrt(x * x + y * y), k = r > s.T ? s.T / r : 1; o[0] = x * k; o[1] = y * k; }
-// レイノス2 の無重力加速。各軸で気流に対して 8 px/f を目指し、最大 1.5 px/f²。
+// レイノス2 の無重力。気流に対する各軸の目標は通常 4 px/f、加速中 8 px/f（l2zgboost.py --axes）。
 // 次の 1 f で速度差を埋める力と、目標速度で受ける抵抗に釣り合う力を求める。
 // 実際に出せる力は 3 基の噴射の位置・角度・上限と姿勢から zgAlloc が決める。
-function l2BoostAcc(input, speed, air, drag) {
-  const target = input * 8 * L2_PX * 60, limit = 1.5 * L2_PX * 3600;
+function l2FlightAcc(input, speed, air, drag, boost, horizontal) {
+  const target = input * L2_CRUISE * (boost ? 2 : 1);
+  // 通常の横移動だけ、同方向に速すぎる時は入力を離した時と同じ弱い制動。
+  const coast = horizontal && !boost && (speed - air - target) * input > 0;
+  const limit = coast ? L2_COAST : L2_ACCEL * (boost ? 4 : 1);
   return clamp((air + target - speed) * 60 + drag * target, -limit, limit);
 }
 function zgThrusters(P, e, gain = 1) { // 照準の上げ角 e（機体の座標で）での 3 基の位置・扇・上限
@@ -1817,13 +1822,18 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const K0 = kitOf(m), level = !!K0.flat && !!K0.flat(m.wv);   // 水平にだけ撃つ武器も、照準を前に置く。向きは照準の側（固定している間だけ左右の入力）
   // 熱を持つ機体は無重力で方向＋ジャンプを押すと加速する。肩の噴射口は上腕と一緒に向きを変える。
   const zgHeat = gM === 0 && P.fuelHot > 0;
+  // 気流は胴と空中の足を、それぞれの質量と対気速度に応じて押す。無敵中は押されない。
+  const air = !w.ghost && w.air;
   let coastX = 0, coastY = 0;
   const directed = !!(inp.mx || inp.my);
   const boost = zgHeat && !off && !m.hot && !!inp.jump && directed;
   const autoAim = zgHeat && !off && !m.hot && !level && !m.aimLock && !inp.fire && !inp.cannon && !inp.subs?.length;
-  const raise = autoAim && boost && inp.my > 0 && (inp.aimX == null || inp.idleAim);
+  // 加速をやめて縦の速度が目標を 1 f 分以上超えていれば、制動のために噴射の向きを逆にする。
+  const relativeY = m.vy - (air?.vy ?? w.refVy ?? 0);
+  const slowY = autoAim && !boost && inp.my && (relativeY - inp.my * L2_CRUISE) * Math.sign(inp.my) > L2_ACCEL / 60;
+  const raise = autoAim && (slowY ? inp.my < 0 : inp.my > 0) && (inp.aimX == null || inp.idleAim);
   // マウスのない操作でも、自動で上げた肩は制動時に下ろす。真上を向いたままだと斜め上から減速できない。
-  const lower = autoAim && m.zgRaised && !directed && !inp.noBrake && inp.aimX == null && Math.sin(m.aim) > .05;
+  const lower = autoAim && m.zgRaised && !raise && (directed || !inp.noBrake) && inp.aimX == null && Math.sin(m.aim) > .05;
   if (zgHeat || m.zgRaised) m.zgRaised = raise || lower;
   if (raise) {
     inp = { ...inp, aimX: m.x + (Math.sign(inp.mx) || m.facing) * P.uArm, aimY: m.y + 30 };
@@ -2030,19 +2040,19 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       m.zgN = ((m.zgN || 0) + 1) % 4;
       if (m.zgN === 1 || !m.zg) { // 割り振りは 60 回/秒。そのあいだは機体に対して同じ力を保つ
         const rvx = w.refVx || 0, rvy = w.refVy || 0, hold = m.pack ? 0 : gM;
-        const A = P.zgA * (boost ? 2 : 1) - hold, br = inp.noBrake ? 0 : 1;
-        const air = !w.ghost && w.air;
-        const drive = (input, v, ref, flow) => {
+        const A = P.zgA - hold, br = inp.noBrake ? 0 : 1;
+        const drive = (input, v, ref, flow, horizontal) => {
           if (!input) {
             if (zgHeat) return br * clamp((ref - v) * 60, -L2_COAST, L2_COAST);
             return br * clamp((ref - v) * P.zgKb, -A, A);
           }
-          if (!boost) return input * A;
-          return l2BoostAcc(input, v, flow ?? ref, air?.k || 0);
+          if (!zgHeat) return input * A;
+          return l2FlightAcc(input, v, flow ?? ref, air?.k || 0, boost, horizontal);
         };
-        const axW = drive(inp.mx, m.vx, rvx, air?.vx), ayW = hold + drive(inp.my, m.vy, rvy, air?.vy);
-        // 加速中の上限を変えるのは背中と肩だけ。姿勢は減衰の比を保ち、4 倍の速さで戻す。
-        const gain = boost ? Math.max(2, Math.hypot(axW, ayW) / P.zgA) : 1, rate = boost ? 4 : 1;
+        const axW = drive(inp.mx, m.vx, rvx, air?.vx, true), ayW = hold + drive(inp.my, m.vy, rvy, air?.vy, false);
+        // 上限を変えるのは背中と肩だけ。方向入力中の姿勢は減衰の比を保ち、4 倍の速さで戻す。
+        const gain = zgHeat ? Math.max(boost ? 2 : 1, Math.hypot(axW, ayW) / P.zgA) : 1;
+        const rate = zgHeat && directed ? 4 : 1;
         const tauW = P.I * (P.zgKp * wrap(-m.th) * rate * rate - P.zgKd * m.om * rate);
         const c = Math.cos(m.th), s = Math.sin(m.th), Dx = (c * axW + s * ayW) * f * P.M, Dy = (-s * axW + c * ayW) * P.M;
         const e = clamp(wrap((f > 0 ? m.aim : Math.PI - m.aim) - m.th * f), 0, Math.PI / 2);
@@ -2164,6 +2174,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
         }
       }
       if (magN) { const g1 = gnd(f.px, f.py + 0.3), dd = f.py - g1; if (g1 > -1e8 && dd < P.dMag) gy -= 0.5 * P.M * w.aMag * clamp(1 - dd / P.dMag, 0, 1); } // 磁石が足を床へ引く（反作用は床）
+      if (air?.k) { gx += mf * air.k * (air.vx - f.pvx); gy += mf * air.k * (air.vy - f.pvy); }
       f.pvx += ((Fx + gx) / mf + coastX) * dt; f.pvy += ((Fy + gy - mf * gM) / mf + coastY) * dt; f.px += f.pvx * dt; f.py += f.pvy * dt;
       fx -= Fx; fy -= Fy; tq += -((hipP[0] - m.x) * Fy - (hipP[1] - m.y) * Fx) - th_;  // 胴体への反作用：股関節の位置に逆向きの力、股関節の力は逆向きの回す力
       f.phi = clamp(a, -2.6, 2.6); f.om = wl;
@@ -2172,8 +2183,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const Mb = P.M - nAir * P.mFoot;
   // 胴と足先に同じ減速をかけ、姿勢を変えない。気流は別に作用する。
   fx += Mb * coastX; fy += Mb * coastY;
-  // 気流（面の係が w.air ＝ { vx, vy：空気の速さ m/s, k：引く強さ 1/s。無ければ機体は流されない } を置く。煙と爆発は、いつも空気の速さで流れる：trail・blastAdd。検証 595）：空気との速さの差に比例して、胴体を空気の速さへ引く（線形の抗力。力 ＝ 質量 × k × 差）。無敵は押されない（pushMe と同じ）。レイノス2 任務 7 の下向きの気流（l2scene.js の L2PULL）
-  if (w.air && w.air.k && !w.ghost) { fx += Mb * w.air.k * (w.air.vx - m.vx); fy += Mb * w.air.k * (w.air.vy - m.vy); }
+  if (air?.k) { fx += Mb * air.k * (air.vx - m.vx); fy += Mb * air.k * (air.vy - m.vy); }
   // ── 積分 ──
   [m.vx, m.vy, m.om] = touch ? dampV(Dv, [Mb, Mb, P.I], [m.vx + fx / Mb * dt, m.vy + fy / Mb * dt, m.om + tq / P.I * dt], dt) : [m.vx + fx / Mb * dt, m.vy + fy / Mb * dt, m.om + tq / P.I * dt];
   m.x += m.vx * dt; m.y += m.vy * dt; m.th += m.om * dt;

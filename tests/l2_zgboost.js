@@ -98,12 +98,18 @@ for (const side of [-1, 1]) {
 }
 console.log('ok  上昇加速中の自動照準と手動操作の優先');
 
-// 無風。原作の各軸の目標は斜めでも 8 px/f（l2zgboost.py --axes）。出せる力で近づける。
+// 無風。原作の各軸の目標は斜めでも通常 4、加速中 8 px/f（l2zgboost.py --axes）。
 for (const body in S.L2BODY) {
   const mech = body === '1' ? 'l2' : 'l2b' + body;
   for (const [mx, my] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
     const { m, run } = space(undefined, mech);
     const main = S.zgThrusters(m.P, 0)[0].T;
+    const cruise = space(undefined, mech);
+    cruise.run({ mx, my, idleAim: true }, 240);
+    assert.equal(cruise.heat(), 0);
+    assert.equal(cruise.m.zg.TH[0].T, main);
+    assert.ok(Math.abs(cruise.m.vx / vpf - 4 * mx) < .05 && Math.abs(cruise.m.vy / vpf - 4 * my) < .05,
+      mech + ' 通常噴射 ' + [mx, my]);
     run({ mx, my, jump: true, idleAim: true }, 100);
     assert.equal(m.zg.TH[0].T, main);
     assert.ok(Math.abs(m.vx / vpf - 8 * mx) < .15 && Math.abs(m.vy / vpf - 8 * my) < .15, mech + ' ' + [mx, my]);
@@ -119,7 +125,17 @@ for (const body in S.L2BODY) {
     }
   }
 }
-console.log('ok  無重力の加速と制動 8 機 × 8 方向');
+console.log('ok  無重力の通常噴射・加速・制動 8 機 × 8 方向');
+
+// 方向は押したまま加速だけをやめる。横は慣性を残し、縦は通常速度に戻る。
+for (const mx of [-1, 1]) {
+  for (const my of [-1, 1]) {
+    const { m, run } = space();
+    run({ mx, my, jump: true }, 100);
+    run({ mx, my }, 60);
+    assert.ok(Math.abs(m.vx / vpf - mx * 7.0625) < .4 && Math.abs(m.vy / vpf - my * 4) < .1, '通常噴射に戻す ' + [mx, my]);
+  }
+}
 
 for (const jump of [true, false]) {
   for (const noBrake of [true, false]) {

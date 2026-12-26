@@ -428,8 +428,8 @@ const ART = /*ART*/;
       else { i.mx = Math.abs(lx) > 0.25 ? Math.sign(lx) : 0; i.dash = Math.abs(lx) > 0.8; i.crouch = ly < -0.5; i.jump = ly > 0.5; i.jumpPressed = i.jump && !TS.pj; }
       TS.pj = !zg && ly > 0.5; } else TS.pj = false;
     if (zg) { i.my = i.tmy !== undefined ? i.tmy : ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0); i.crouch = false; i.walk = false; i.jump = i.jump && G === 0 && w.m.P.fuelHot > 0; i.jumpPressed = false; i.dash = false; i.noBrake = !brake; }
-    // 上昇加速を始める前のマウス位置を覚える。動かすかクリックすれば mpos が新しい座標を渡す。
-    if (!zg || !i.jump || i.my <= 0) idleMouse = mouse;
+    // 上下移動を始める前のマウス位置を覚える。動かすかクリックすれば mpos が新しい座標を渡す。
+    if (!zg || !i.my) idleMouse = mouse;
     if (mouse) {
       i.aimX = (mouse[0] - VW / 2) * PX + camX; i.aimY = (GY - mouse[1]) * PX + camY;
       i.idleAim = mouse === idleMouse;

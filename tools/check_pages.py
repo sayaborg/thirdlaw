@@ -129,8 +129,15 @@ def check_coast(page):
             watch();
         }""", hot)
         page.keyboard.down('d')
-        page.keyboard.down('Space')
         try:
+            if not hot:
+                start = frame.evaluate('() => TL_TEST.w().st.f')
+                frame.wait_for_function('(t) => TL_TEST.w().st.f >= t + 120', arg=start)
+                speed = frame.evaluate('() => (TL_TEST.w().m.vx - (TL_TEST.w().refVx || 0)) / (60 * .16)')
+                if abs(speed - 4) > .05:
+                    raise RuntimeError(f'任務7の通常噴射の速度が想定と異なります {speed}')
+                print('任務7 通常噴射の横速度', round(speed, 3), 'px/f')
+            page.keyboard.down('Space')
             if not hot:
                 frame.wait_for_function('() => TL_TEST.w().st.f >= coast.boost + 90')
                 page.keyboard.up('d')
