@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 732）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 733）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 732 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 733 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -1254,10 +1254,16 @@ const VBL = { A7F1: ['v4', 'v4', 'v4'], A7FF: ['vhit', 'vhit', 'vglint'], A825: 
 const GAME_U = {
   v: { org: 21, g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [40, 192], hit: 1, en: 1, iframe: { rows: [[0, 24]], sum: 1 }, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, fxN: 33, mine: 6, fell: { _: 'v8', mech: ['shed', 'v8'] /* 人型 $82:A376・A382 */, saucer: 'v4' /* $82:A9C7 */, box: 'one' /* $82:E0CB。検証 518.2 */ }, bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', down: { blasts: [[33, ['shed', 'v8', 'lostarm']]], gone: 33, pace: 1 / 2 }, roll: '2d', score: 10 },
   l: { org: 16, score: 1, g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', down: { blasts: [[0, 'lydown'], ...[8, 24, 40, 56].map(f => [f, 'lydownq'])], gone: 80, still: 1 }, warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [21, 166], hit: 18, en: 18, iframe: { rows: [] }, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: { _: 'lyd' } },
-  l2: { org: 0, g0: 3 / 16, down: { blasts: Array.from({ length: 13 }, (_, k) => [12 * k, 'l2down']), gone: 50 }, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: { rows: [[200, 17], [50, 9]] }, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: { _: 'one' }, chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵の行（loseJ。レイノスは無し：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+  l2: { org: 0, floatOrg: -5, g0: 3 / 16, down: { blasts: Array.from({ length: 13 }, (_, k) => [12 * k, 'l2down']), gone: 50 }, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: { rows: [[200, 17], [50, 9]] }, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: { _: 'one' }, chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵の行（loseJ。レイノスは無し：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 原作の自機の位置の、世界での高さ：立ち姿の足の裏から、作品の欄 org（px）だけ上の点（ヴァルケンの $14F0 は床の 21 px 上、レイノスの物の中心は 16 px 上、レイノス2 の物の位置は足もと）。
 //  試作の体の点 m.y は重心で、機体ごとに高さが違う。画面の送り・始めの位置・自機の縦を見る原作の決まりは、どれもこの点を使う（設計の見直し 168）
-const origY = (m, sole = m.y - (m.P.hStand - m.P.hip[1])) => { const U = GAME_U[WORK]; return sole + U.org * U.px; };
+// レイノス2 の無重力姿勢は同じ基準点に対して胴・腕・銃がそろって 5 px 高い。
+// 重心と関節を保ち、原作の座標を読む基準点だけを下げる（l2gunpose.py）。
+const origY = (m, sole = m.y - (m.P.hStand - m.P.hip[1])) => {
+  const u = GAME_U[WORK];
+  const offset = !G && m.P.l2Arm && u.floatOrg != null ? u.floatOrg : u.org;
+  return sole + offset * u.px;
+};
 // 物（敵・味方・仕掛け）が撃つ弾を出す道はここ 1 つ（設計の見直し 76）。at・v は世界の m・m/s、dmg は作品の威力。欄 o：own（味方の弾）、art（絵の名前。無ければ飛び方 mv の名前か、その面のふつうの弾の絵：page.html の shotPic。前に own の絵があれば味方はそちら）・mir（絵の返し [左右, 上下]）、life（原作に命の決まりがある弾の秒）、飛び方・当たり方の欄。
 //  life の 8 秒は、画面を持たない試験場で弾が残り続けないための限り（面では先に shotGone で消える）。foeShot：速さを原作の px／フレームで渡す形（上が正。画面が流れる面では、画面に対する速さ）
 // 欄 se：撃つ音（原作の音の番号）。出すと出来事 ['se', 番号] が 1 つ出る。渡さなければ作品のふつうの弾の音（GAME_U の欄 se。レイノスの 01：弾を作る $E838・$E87E が必ず頼む。検証 417.3。プ＋実）、null は音の無い弾
@@ -7234,9 +7240,15 @@ const VS = (function () {
   //  検証 326.2（プ、一部実）：どの種類がどちらで、離れられる広さがいくつかは 1 つの表 L2TIE（鍵は種類の名前 e.h）、引く道具は l2tie 1 つ。
   //   欄：r（[縦, 横] px）、wrap（回す。無ければ止める）、all（放す印 e.rel があってもかける。R26 系）、off（この時は放されている）
   //   横の範囲は画面の中心 ±r[1] と地図の中の重なる所（地図の外には足場が無いので、こえた物は地図の端で止めるか、反対の端へ回す【案】）
-  const L2TIE = { r: [448, 640], by: { r25: {}, r9: {}, r18: { wrap: 1 }, r28: { wrap: 1 }, r31: { wrap: 1 }, r32: { wrap: 1 },
-    r26: { all: 1 }, r16: { r: [440, 630], off: s => s.camL >= R16.still }, r21: { r: [400, 600] }, r23c: { r: [420, 600] } } };   // 上から R25（任務 5・6）・R9・R18・R28・R29・R31・R32・R26 系・R16・R21・QZ の芯
-  const l2tie = (s, e) => { const T = L2TIE.by[e.h]; if (!T || (e.rel && !T.all) || (T.off && T.off(s))) return;
+  const L2TIE = { r: [448, 640], by: { r25: {}, r9: {}, r18: { wrap: 1 }, r28: { wrap: 1 }, r31: { wrap: 1 },
+    r26: { all: 1 }, r16: { r: [440, 630], off: s => s.camL >= R16.still }, r21: { r: [400, 600] }, r23c: { r: [420, 600] } } };   // 上から R25（任務 5・6）・R9・R18・R28・R29・R31・R26 系・R16・R21・QZ の芯
+  const l2tie = (s, e) => {
+    // 物理で動く機体は画面の外でも位置と速度を保つ。地図の端は自機と同じ壁で受ける。
+    if (e.hum) {
+      if (e.w) e.w.sides = A.sideFaces(e.w.m.P, s.X(0), s.X(s.W));
+      return;
+    }
+    const T = L2TIE.by[e.h]; if (!T || (e.rel && !T.all) || (T.off && T.off(s))) return;
     const [ry, rx] = T.r || L2TIE.r, c = l2mid(s), cx = s.X(c[0]), cy = s.Y(c[1]), lo = Math.max(cx - rx * PX, s.X(0)), hi = Math.min(cx + rx * PX, s.X(s.W)), o = e.plan || e; let x = o.x, y = o.y; const out = Math.abs(y - cy) > ry * PX;
     if (T.wrap) { if (x < lo) x = hi; else if (x > hi) x = lo; if (out) y = cy - Math.sign(y - cy) * ry * PX; }
     else { if (out) { const d = Math.sign(x - cx || 1), to = d => cx + d * rx * PX, inn = x => x >= s.X(0) && x <= s.X(s.W); y = cy; x = to(inn(to(d)) || !inn(to(-d)) ? d : -d); } const edge = !out && Math.abs(x - cx) <= rx * PX; x = A.clamp(x, lo, hi);   // 置き直す側が地図の外なら、反対の側へ（どちらも画面の外）【案】
@@ -8188,9 +8200,11 @@ const VS = (function () {
     if (H.guard) e.arNow = q.ph === 'guard' && q.g > 0 ? H.guard.ar : null;
     if (H.gun) allyGun(s, w, e, q, H.gun, q.face);
     const inT = !e.noTerr && [1, h0 / PX, H.head].some(u => at(0, u));
-    const recover = inT && e.w && !l2out(s, e);   // 画面内で計画が地形に入ったら機体の位置へ戻す
-    e.pilot = inT && !recover ? null : humPilot; if (!e.w) { e.x = q.x; e.y = q.y; } if (!e.pilot) e.w = null;   // 物理の体は、計画の体（足もとの 1 px 上・胴・頭）が地形の外にいる間だけ持つ（地形の中へは置けない。画面の外へ置き直された時など）。体の無い間、物は計画の所にいて、出られたらその所で出し直す
-    //  計画の体の点は 足もとの 1 px 上・胴の中心・頭 head（原作の頭の点 40 px。上がる段の天井と同じ）
+    // 動作の目標が地形に入ったら、画面内外を問わず実際の体に目標を戻す。
+    // まだ体がなく地形の中にいる場合だけ、地形を出るまで生成を待つ。
+    const recover = inT && !!e.w;
+    e.pilot = inT && !recover ? null : humPilot;
+    if (!e.w) { e.x = q.x; e.y = q.y; }
     const ga = q.gun / 1024 * 2 * Math.PI, r = HUMAIR[q.ph] ? k : 1;
     q.pull = !!e.w && A.pullPlan(q, e, e.w.m, VPF, -1, humFoot(s, q.ph), recover);   // 計画を体の近くに留める（sim.js の pullPlan。設計の見直し 33）。pull：この拍に置き直した（計画の速さが体の速さになっている）
     const em = e.w && e.w.m, v = [q.vx * r * VPF, -q.vy * r * VPF], cy = q.y + h0, at0 = em ? A.bodyAt(em, q.x, cy) : [q.x, cy], y0 = em ? em.y : e.y + h0;   // cy：計画の胴の中心、y0：体の胴の中心
