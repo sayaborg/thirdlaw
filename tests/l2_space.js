@@ -38,10 +38,35 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
 { const { w, s } = near(26, 'r18', -100); let e = null, n = 0, t0 = -1, t1 = -1;
   run(w, 60 * 8, i => { e = e || s.act.find(q => q.h === 'r18'); for (const q of w.shots) if (!q.own && !q.s18 && !q.cp && Math.round(v(q)) === 16) { q.s18 = 1; n++; if (n === 1) t0 = i; if (n === 2) t1 = i; } });
   say(n >= 3 && t1 - t0 === 93, '任務 6 の 11 機の敵：8 秒で ' + n + ' 組（1 組 3 発の列。検証 39 章）、組の間 ' + (t1 - t0) + ' f（原作 93）'); }
-{ const { w, s } = near(26, 'r18', -100); let e = null, wraps = 0, lastDx = null, relAt = -1, goneAt = -1, pen0 = 0, pen1 = 0;   // 3b. 試作 322（検証 272.3）：R18 は 1200 拍のあいだ回りこむひもで画面のまわりにいて、尽きると放す印。放したあと遠くで消えて罰点 300
-  run(w, 60 * 60, i => { if (!e) { e = s.act.find(q => q.h === 'r18'); if (e) { for (const q of s.act) if (q !== e) q.hp = 0; pen0 = s.pen; } return; } if (!e.rel) e.hp = e.hp0; /* 味方の弾で倒れると見られない */ const dx = s.mx(e.x) - (s.camL + s.vw / 2);
-    if (lastDx !== null && lastDx < -600 && dx > 600) wraps++; lastDx = dx; if (relAt < 0 && e.rel) relAt = e.age; if (e.hp <= 0 || !s.act.includes(e)) { goneAt = i; pen1 = s.pen; return true; } });
-  say(wraps >= 1 && relAt >= 1199 && relAt <= 1201 && goneAt > 0 && pen1 - pen0 === 300, '任務 6 の 11 機の敵：左の端から右の端へ回りこんだ ' + wraps + ' 回、放す印が立った拍 ' + relAt + '（原作 1200）、そのあと遠くで消えて罰点 +' + (pen1 - pen0) + '（原作 300）'); }
+// R18 は離脱まで同じ機体が減速・反転する。画面の移動は対地速度に含めない。
+{
+  const { w, s } = near(26, 'r18', -100);
+  let e, prev, lastV, top = 0, change = 0, returning = false, released, gone, penalty;
+  run(w, 3600, i => {
+    if (!e) {
+      e = s.act.find(q => q.h === 'r18');
+      if (!e) return;
+      for (const q of s.act) if (q !== e) q.hp = 0;
+      penalty = s.pen;
+    }
+    if (!e.rel) e.hp = e.hp0;
+    else if (!released) released = e.age;
+    if (e.hp <= 0 || !s.act.includes(e)) { gone = i; return true; }
+    const x = s.mx(e.x);
+    if (prev != null) {
+      const vx = x - prev;
+      top = Math.max(top, Math.abs(vx));
+      if (lastV != null) change = Math.max(change, Math.abs(vx - lastV));
+      if (vx > 0 && !e.rel) returning = true;
+      lastV = vx;
+    }
+    prev = x;
+  });
+  say(returning && top <= 1.5 + 1e-8 && change <= 2 / 16 + 1e-8 &&
+    released === 1200 && gone > released && s.pen - penalty === 300,
+    'R18 の横の最大速度 ' + top.toFixed(3) + ' px/f、最大変化 ' + change.toFixed(3) +
+    ' px/f²、離脱 ' + released + ' f、退場 ' + gone + ' f、罰点 ' + (s.pen - penalty));
+}
 { const got = [];   // 3c. 試作 324（検証 274）：任務 5 の R14・R15 も遠く（画面の中心から横 1000 px の外）で消えて罰点 1000
   for (const h of ['r14', 'r15']) { const { w, s } = near(25, h, -100); let e = null; run(w, 120, () => !!(e = s.act.find(q => q.h === h))); if (!e) { got.push(h + ' -'); continue; } const p0 = s.pen; e.x = s.X(s.camL + s.vw / 2 + 1100); run(w, 1); got.push(h + ' ' + (s.act.includes(e) ? '残る' : '消える') + ' +' + (s.pen - p0)); }
   say(got.join('・') === 'r14 消える +1000・r15 消える +1000', '任務 5 の遠くで消える敵：' + got.join('・') + '（原作 どちらも消えて罰点 1000）'); }

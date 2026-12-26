@@ -402,7 +402,7 @@ function chaseWay(m, v, to, lim) { if (!m) return chasePad(m, v, null);
 //  地上の段では縦の速さを 0 にする（地上の段は地面の上にいる段。上向きの速さが残ると着く決まり（下向きの時だけ）が働かず、坂を上る間に計画の足が地形に入って止まる。
 //   体の下向きの速さだけを写す形も試したが、試合 3 人目の体が計画から大きく離れた。落ちる時は計画の重さで 0 から落ちる）
 //  must：計画が地形の中へ入った時。離れの大きさによらず、縦も横も体の所へ置き直す（体は地形の中へ入れないので、体が正しい。設計の見直し 101）
-//  横に動ける範囲 lo〜hi（胴の中心の x、m）の端で機体を止める 2 つの面（世界の欄 sides の形。step の中の説明）。自機（game.js の sides）と、レイノス2 の回さないひもの機体（l2scene.js の l2tie。設計の見直し 101）が使う
+//  横に動ける範囲 lo〜hi（胴の中心の x、m）の端で機体を止める 2 つの面（世界の欄 sides の形。step の中の説明）。自機（game.js の sides）と、レイノス2 の人型機（l2scene.js の mapSides）が使う
 // 自機だけの壁の面（w.sides の 1 つ。n：内側を向いた向き、at：面の位置）から、立った体の端が内側へどれだけ離れているか [m]（過ぎていれば負）。体の傾きによらない：中心がどこまで行けるかの決まり
 const sideGap = (m, { n: [nx, ny], at }) => { const { box: b, head } = m.P; return nx * (m.x - at) + ny * (m.y - at) - (nx ? Math.max(-b[0], b[2]) : ny > 0 ? -b[1] : head); };
 function sideFaces(P, lo, hi) { const hw = Math.max(-P.box[0], P.box[2]); return [{ n: [1, 0], at: lo - hw }, { n: [-1, 0], at: hi + hw }]; }

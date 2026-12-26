@@ -46,6 +46,9 @@ python3 romtools/scratch/verify/l2gunpose.py
 python3 romtools/scratch/verify/l2gundisplay.py
 python3 romtools/scratch/verify/l2gunedge.py
 node tests/l2_shot_edge.js
+node tests/l2_patrol.js
+python3 romtools/scratch/verify/l2qzcharge.py --motion > /tmp/thirdlaw-qz.json
+node tests/l2_qz_motion.js /tmp/thirdlaw-qz.json
 python3 romtools/scratch/verify/l2gunspread.py > /tmp/thirdlaw-spread.txt
 node tests/l2_spread.js /tmp/thirdlaw-spread.txt
 for k in 10 28 29 30 31 32 33 34; do python3 romtools/scratch/verify/l2gguns.py "$k" 30 16; done
