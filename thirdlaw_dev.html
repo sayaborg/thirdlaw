@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 717）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 718）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 717 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 718 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -1461,8 +1461,13 @@ const L2MSL_KG = [
 ];
 function mslVolley(w, m, fr, q) { const F = 1 / 60, f = m.facing;
   const kg = Math.min(L2MSL_KG[q.size], q.kg / q.mag);
+  // 同時発射は全弾が射出直前の発射口の速度を引き継ぐ。射出後のロケット推力は機体に作用しない。
+  const { vx, vy, om } = m;
   for (let k = 0; k < q.n; k++) { const a = -(q.ang[0] + q.ang[1] * k) * U1024, dx = Math.cos(a) * f, dy = Math.sin(a), h = Math.atan2(fr.s * dx + fr.c * dy, fr.c * dx - fr.s * dy), v = pxf(q.v, L2_PX), at = fr.loc(onBody(m.P, [MSL_AT[0], MSL_AT[1] - (q.gap || 0) * k]));
-    w.shots.push({ x: at[0], y: at[1], h, base: [m.vx, m.vy], vx: m.vx + Math.cos(h) * v, vy: m.vy + Math.sin(h) * v, life: q.life * F, big: 0, own: 1, box0: MSL_BOX, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, bl: q.bl, kg, eJ: kitJ(m),
+    const base = [vx - om * (at[1] - m.y), vy + om * (at[0] - m.x)];
+    const ux = Math.cos(h) * v, uy = Math.sin(h) * v;
+    impulse(m, at[0], at[1], -kg * ux, -kg * uy);
+    w.shots.push({ x: at[0], y: at[1], h, base, vx: base[0] + ux, vy: base[1] + uy, life: q.life * F, big: 0, own: 1, box0: MSL_BOX, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, bl: q.bl, kg, eJ: kitJ(m),
       pm: q.homeAt ? 3 : 1, acc: q.acc, accAt: q.accAt, vmax: q.vmax && pxf(q.vmax, L2_PX), homeAt: q.homeAt, seek: SEEK.l2, turn: (q.turnP ? 1 + Math.floor(rnd(w) * q.turn) : q.turn) * U1024, turnP: q.turnP, bank: q.bank || 'b' }); } }
 // ── 光の線（レーザー）。3 作で 1 つ ── 銃口から照準の向きへ原作の 4 px きざみで進み、地形か、within(x, y, 進んだ長さ) が偽になる所で止まる。敵は突き抜ける（ヴァルケンもレイノス2 も。検証 319.1・296.4）。返す値：敵 → 線がその中を通る長さ [m]。光なので反動も押す力も無い。
 //  r は線の太さの半分 [m]：線の点を中心にした、縦横の半分が r の四角で当たりを見る（地形で止まる所は点のまま）。無ければ点。
