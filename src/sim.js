@@ -2003,6 +2003,17 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     hr = Math.min(hr + Math.min(P.hRiseV[0], P.hRiseK * (hT - hr) + P.hRiseV[1]) * dt, hT);
     if (vyF < 0) hr = Math.min(hr, hipH + P.hDrop); m.hRef = hr;
     let Fy = clamp(P.M * (gM + sA * a + kz * (hr - hipH) - cz * vyF), 0, fMax);   // sA·a：横へ a で加速しながら坂の面に沿うのに要る、縦の加速（設計の見直し 128）
+    // 着地で腰が沈んだまま次の段に進むと、足より先に胴の下端が角に当たる。
+    // 一歩先までに上れる段があれば、角までの時間と胴の回転から必要な脚の力を求める。
+    if (m.vx && !rolling && !m.jump && !inp.crouch && !free(P)) {
+      const [x, y] = fr.loc([m.vx * m.facing > 0 ? P.box[2] : P.box[0], P.box[1]]);
+      const r = groundRect(x + m.vx * P.tSwing, yS + P.stepMax, m.ign);
+      if (r && !r[4] && r[5] === undefined && r[2] > yS + 0.05) {
+        const t = (r[m.vx > 0 ? 0 : 1] - x) / m.vx;
+        const vy = m.vy + m.om * (x - m.x), rise = r[2] + P.upGap - y - vy * t;
+        if (t > 0 && rise > 0) Fy = Math.max(Fy, Math.min(fMax, P.M * (gM + 2 * rise / (t * t))));
+      }
+    }
     if (m.jump && !m.jPrep) {
       // 蹴り始めた後にも頭上の地形は変わる。足が離れるまでは蹴り終える高さを下げられる。
       if (gM > 0) m.jE = Math.min(m.jE, 2 * gM * Math.max(0, hipH + headRoom(m, fr) - P.roofGap - P.hStand));

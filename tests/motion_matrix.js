@@ -16,7 +16,7 @@
 //   跳ぶ：1 秒立ってから歩き、x = XJ（坂・段に入って 5 m）を越えたら跳ぶ（そこまで届かなければ「届かず」）。軽く（0.05 秒押す）と、押し続け（0.5 秒）の 2 通り。
 //     押した時に支えている足が無ければ跳べない（sim.js の決まり）ので、跳び始める（jump）まで毎フレーム押し直す。押す長さは跳び始めから数える。
 //     高さ：離陸した時の重心から、着地までの一番上までの上がり。滞空：離陸から、どちらかの足が地面に着く（ST か RL）まで。
-//     着地のあと 2 秒まで動かす（上限 30 秒。着かなければ「着かず」）。着地のあと倒れたら「倒」。
+//     着地のあと 2 秒まで動かす（上限は重力ありで 60 秒、無重力で 30 秒。着かなければ「着かず」）。着地のあと倒れたら「倒」。
 //   乱れた入力：30 秒（種は固定。歩く・ダッシュ・しゃがむ・跳ぶを 0.25 秒ごとに選び直す。fuzz.js と同じ作り方）。
 //   転倒：入力ごとに最初に胴を地面に倒した時刻（fallen）。起き上がり動作の開始回数（getup）は別に数える。
 //   関節：上のどの入力でも、各フレーム・各脚の股関節・膝・足首の角度が、ユーザーの定義の範囲の外にあった割合（joint_range.js と同じ式）。
@@ -28,7 +28,7 @@ const DT = 1 / 240, deg = r => r * 180 / Math.PI, { clamp, wrap } = S;
 // ── 軸 ──
 const MECHS = ['valken', 'leynos', 'l2'].concat(Object.keys(S.L2BODY).filter(n => n !== '1').map(n => 'l2b' + n));
 const GRAV = [['1G', 1], ['0.7G', 0.7], ['0.5G', 0.5], ['0.38G', 0.38], ['0.17G', 0.17], ['無重力', 0]];
-const TJ = 30;                 // 跳ぶ入力を動かす長さの上限 [s]（着地から 2 秒で打ち切る）
+const jumpLimit = g => g === 0 ? 30 : 60;   // 低重力では助走と着地後の 2 秒を含めると 30 秒を超える。
 const MAG = 9.8;               // 無重力の床の磁石の靴（stage3.js・vscene.js の MAG と同じ、ユーザーの決定）
 const X0 = 3, X1 = 300, XEND = 4000;   // 坂と段の始まり、段の終わり（その先は平ら）、地面の端 [m]。どの機体も 12 秒の歩きで X1 に届かない
 const XJ = X0 + 5;             // 跳ぶ所 [m]：坂・段に入って 5 m（平地も同じ x）
@@ -80,11 +80,11 @@ function cell(mech, g, terr) {
   for (const [key, hold] of [['j1', 0.05], ['j2', 0.5]]) {
     let tj = null, y0 = null, ymax = -1e9, tl = null, tland = null, downAfter = false;
     let go = false;
-    run(mech, g, terr, key === 'j1' ? '短押し' : '長押し', TJ, (t, m) => { go = go || m.x >= XJ; return { mx: t >= 1 ? 1 : 0, walk: true, jump: go && (tj === null || t < tj + hold), jumpPressed: go && tj === null }; }, (t, m) => {
+    run(mech, g, terr, key === 'j1' ? '短押し' : '長押し', jumpLimit(g), (t, m) => { go = go || m.x >= XJ; return { mx: t >= 1 ? 1 : 0, walk: true, jump: go && (tj === null || t < tj + hold), jumpPressed: go && tj === null }; }, (t, m) => {
       if (tj === null && m.ev.includes('jump')) tj = t;
       if (tl === null && m.ev.includes('liftoff')) { tl = t; y0 = m.y; }
       else if (tl !== null && tland === null) { ymax = Math.max(ymax, m.y); if (m.feet.some(f => f.st === 'ST' || f.st === 'RL')) tland = t; }
-      if (tland !== null && (m.downT > 0 || m.getup > 0)) downAfter = true;
+      if (tland !== null && (m.fallen || m.downT > 0 || m.getup > 0)) downAfter = true;
       return tland !== null && t >= tland + 2;
     }, acc);
     r[key] = { h: tl === null ? null : ymax - y0, air: tl === null || tland === null ? null : tland - tl, ok: tland !== null && !downAfter, lift: tl !== null, reach: go };
@@ -109,6 +109,10 @@ for (const mech of MECHS) {
     const r = cell(mech, g, terr);
     const line = [mech, gn, terr, f1(r.vmax, 2), f1(r.xr), f1(r.stop, 2), jstr(r.j1), jstr(r.j2), r.down, ['hip', 'knee', 'ankle'].map(k => f1(r.over[k])).join('/'), r.bad, r.falls].join(' | ');
     lines.push(line); console.log(line);
+    if (mech === 'leynos' && g === 0.38 && terr === '段' && (!r.j1.ok || !r.j2.ok || r.bad)) {
+      console.error('NG  レイノスの機体が着地後に次の段を越えられない', line);
+      process.exitCode = 1;
+    }
     if (g === 0 && (terr === '段' || terr === '坂') && (!r.j1.ok || !r.j2.ok || r.bad || r.falls !== '—')) {
       console.error('NG  無重力の坂・段差で着地できないか転倒した', line);
       process.exitCode = 1;
