@@ -34,8 +34,8 @@
   kr    運動エネルギーの比 ＝ 語 19（近の威力）÷ MG-100 の 1000
   hold  押し続けて撃てるか（実。表のどの値かは読んでいない）
   n     1 回に出る弾の数（実）
-  spread  水平射撃の散布の幅（1/16 px。$060219DC）
-  sp    弾のばらつき：['p', 幅] は向きと直角の速さ ±幅 px/f（向きの速さが変わらない武器）、['r', 幅] は向きを ±幅 度（実。測った最大。原作は乱数、試作は等しい間隔）
+  spread  水平射撃の散布の幅（1/16 px。$060219DC）。2 値のときは同確率で選ぶ
+  arc   固定角で散る弾の [先頭の角、隣との角度差]（1/1024 回転、下が正）
   shell 1 回撃つごとに、薬莢と見る小さい物を 1 つ出す（表 $06021438。検証 450.4。プ）
   grp   1 回の弾は同じ相手に 1 回だけ（散弾。実：SG-V20 の傷は 1 発で 1 回。解析 51）。同じ形の散弾（SG-V*）にも同じ決まりを使う【推定】
   back  原作の発射方向の初期位置に加える後方のずれの上限 [px]。開発版は弾速で割り、銃口を出る時刻の差として扱う。
@@ -92,7 +92,7 @@ def line(k, o):
     if os.path.exists(os.path.join(ROOT, 'assets/original/sprites/shots/l2m%02X_rot.png' % ART.get(t, 0))): o['lit'] = 'l2m%02X' % ART[t]   # 銃口の光の絵のある種類（romtools/leynos2_shot_art.py --muz。試作 538）
     o['kg'] = KG[str(k)]
     o['points'] = POINTS[str(k)]
-    keys = ['k', 'kg', 'size', 'points', 'sub', 'se', 'seAt', 'seGap', 'seShot', 'seH', 'z', 'grpA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'duration', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'spread', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit', 'litGap', 'fx']
+    keys = ['k', 'kg', 'size', 'points', 'sub', 'se', 'seAt', 'seGap', 'seShot', 'seH', 'z', 'grpA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'duration', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'spread', 'arc', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'grp', 'back', 'shell', 'gun', 'lit', 'litGap', 'fx']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (nm, body)
 def row(k):
@@ -125,15 +125,14 @@ def row(k):
         if k in LEAD: o['lead'], o['cd'] = LEAD[k]
         if b[1] in THRU: o.update({'thru': 1, 'fan': THRU[b[1]]})
         v = w[12] / 16; o.update({'k': 'gun', 'v': v, 'life': b[32], 'pw': pw, 'bd': [b[44], b[45]]})
-        # $060218CA。武器の行 +34,+35 が散布の表の番号。表の縦成分は番号 × 16/5 の整数部。
-        if (11 <= k <= 20 or 35 <= k <= 40 or 47 <= k <= 50 or 55 <= k <= 58) and b[34]:
-            assert b[34] == b[35]
-            o['spread'] = b[34] * 16 // 5
-        if n > 1 and fs:
-            vy = max(abs(x['v0'][1]) for x in fs); vx = [x['v0'][0] for x in fs]
-            if vy > 1:   # 1 px/f より小さい上下は、照準（AUTO）が近くの敵へ向けたぶん（解析 49 の 2-1）。ばらつきではない
-                if max(vx) - min(vx) < 0.01: o['sp'] = ['p', vy]
-                else: o['sp'] = ['r', round(max(abs(x['deg0']) for x in fs), 1)]
+        # $060218CA。+34,+35 が散布の表の番号。表の縦成分は番号 × 16/5 の整数部。
+        if b[33] and w[17]:
+            a, c = [i * 16 // 5 for i in b[34:36]]
+            if a != c:
+                assert b[33] == 128
+            o['spread'] = a if a == c else [a, c]
+        elif not b[33] and w[17]:
+            o['arc'] = [s8(b[34]) * 4, s8(b[35]) * 4]
         # $060216AE・$06021814。発射時の $060213D8 のベクトルは MG・SG・ASR で 16 px、GG で 32 px。
         if 11 <= k <= 40: o['back'] = 32 if 21 <= k <= 27 else 16
         if F[str(k)]['name'].startswith('SG-'): o['grp'] = 1
