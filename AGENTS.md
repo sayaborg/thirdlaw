@@ -9,6 +9,7 @@
 3. ソースを変えたら先にビルドする。リポジトリ直下で以下を実行する（Python 3、Node.js 22 以上、Bash、GNU coreutils）。
    ```sh
    python3 tools/build.py
+   python3 tools/make_l2wpn.py --check
    sh tests/run_all.sh
    ```
 4. 物理の変更では歩行・跳躍・着地・転倒を比較する。進行や地形を変えた場合の補助確認として `sh tools/play_all.sh` で全 40 面の結果を数える。単独なら `node tools/playthrough.js l:5 36000`。進行が遅い面は `PLAY_TRACE=l2:6 sh tools/play_all.sh` のように指定し、1800 フレームごとの位置と目的番号を標準エラーで確認する。自動操縦は耐久と弾を補充するため、通常プレイの難易度は測れない。
