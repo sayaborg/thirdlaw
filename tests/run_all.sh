@@ -123,7 +123,7 @@ need stage2data; echo "== 地形の中に出る機体が弾き飛ばされない
 need vscenes; echo "== 撃つはずの物が撃つか（全部の面。検証 380・381。試作 405）"; node shooters.js v:
 need leynosdata; node shooters.js l:
 need vscenes; node shooters.js l2:
-need vscenes; echo "== レイノス2 任務 2 の落石の進む速さ（実機の 77 個と比べる。検証 376.2。見直し 84）"; node l2_rocks.js
+need vscenes; echo "== レイノス2 任務 2 の落石（エミュレーターの 77 軌道と比較）"; node l2_rocks.js
 need vscenes; echo "== 機体が画面の中で一瞬で別の所へ移らないか（レイノス2 任務 2 の味方。見直し 101）"; node warp.js
 need leynosdata; echo "== レイノスの面の進行（2 面目以降）"; node leynos_stages.js --case=0
 need leynosdata; node leynos_stages.js --case=1

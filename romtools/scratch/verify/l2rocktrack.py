@@ -1,12 +1,32 @@
-# レイノス2：任務 2 の落石の、毎 f の位置と速さを実機から書き出す（見直し 84。試作の tests/l2_rocks.js が同じ始めから比べる）
-# 使い方：python3 romtools/scratch/verify/l2rocktrack.py f 数 くり返しの数 > /tmp/t.json（500 14 で 77 個）。岩ごとの [大きさ, 始めの横・縦・横の速さ・縦の速さ, 終わりの横, かかった f] だけを tests/fixtures/l2_rocks.json に残した
-#  2 回目からは、始めの f に、原作の出る時と同じ範囲の乱数の速さ（横 −(0〜63)/16、縦 (0〜127 − 56)/16）を岩に書きこむ（同じ所から違う速さで転がす）
-#  位置は地図の px（画面の輪の座標から 1024 を引く。地面の高さが試作の地図と合うことで確かめた）。速さは px／f（縦は下が＋）
-import sys, json, random; sys.path[:0] = ['romtools']
-NF, NR = int(sys.argv[1]), int(sys.argv[2]); sys.argv = ['x', 'l2_run_m2_1500', '1']
-import io, contextlib
-with contextlib.redirect_stdout(io.StringIO()): exec(open('romtools/scratch/verify/l2rockbounce.py').read().split("H=[384")[0])
-st0 = open('/home/claude/rom/saturn_save/l2_run_m2_1500.st', 'rb').read(); random.seed(84); out = []
+"""任務 2 の落石の位置と速度をエミュレーターで測る。
+
+python3 romtools/scratch/verify/l2rocktrack.py 500 14 > /tmp/rocks.json
+初回は岩の初速を変えず、以降は原作の範囲内で初速を与える。自機の耐久は毎フレーム補う。
+各軌道の t は [フレーム, 横, 下, 横速度, 下速度]。単位は px と px/f。
+tests/fixtures/l2_rocks.json は 77 軌道の初期条件、最終位置の横座標、経過フレーム数。
+"""
+import json
+import random
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from leynos2_weapon_fire import e, OT as T, SAVE, s16 as S
+
+
+def P32(a):
+    return e.peek16(a) << 16 | e.peek16(a+2)
+
+
+def pk(a, v):
+    e.poke8(a, v >> 8 & 255)
+    e.poke8(a+1, v & 255)
+
+
+NF, NR = int(sys.argv[1]), int(sys.argv[2])
+with open(SAVE + 'l2_run_m2_1500.st', 'rb') as f:
+    st0 = f.read()
+random.seed(84); out = []
 for rep in range(NR):
     e.load(st0); e.run(1); tr = {}
     if rep:
