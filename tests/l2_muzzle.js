@@ -68,8 +68,9 @@ for (const f of [-1, 1]) for (const angle of [-0.5, 0, 0.35]) {
 console.log('高速弾による胴体の直撃と頭上の通過を 6 姿勢で確認');
 
 // PR-AT2 は銃口基準で 24 px/f。発射までの機体の移動量と、発射後に引き継ぐ速度を別に測る。
-for (const k of [1, 2, 4, 8]) for (const vx of [-1, 0, 1]) {
+for (const seed of [0, 1]) for (const k of [1, 2, 4, 8]) for (const vx of [-1, 0, 1]) {
   const w = play('l2:1', {enter: false}), m = w.m;
+  w.firing = { seed }; // 0 は散布角 0 の対照、1 は斜めに飛ぶ。
   m.wv = S.l2Arms(['PR-AT2']);
   m.vx = vx * px * 60;
   const [x, y] = S.frame(m).muz;
@@ -80,12 +81,15 @@ for (const k of [1, 2, 4, 8]) for (const vx of [-1, 0, 1]) {
   const b = w.shots.find(t => t.own);
   close(b.age, 0, '発射の拍');
   close((b.x - x) / px, vx, '機体と一緒に移動する銃口');
-  const start = b.x;
+  const [x0, y0] = [b.x, b.y];
   advance(false);
   close(b.age, 1, '飛行時間');
-  close((b.x - start) / px, 24 + vx, '機体の速度を引き継ぐ弾');
+  const dx = (b.x - x0) / px, dy = (b.y - y0) / px;
+  close(Math.hypot(dx - vx, dy), 24, '発射口に対する弾の速さ');
+  if (!seed) close(dx, 24 + vx, '水平弾は機体の速度を引き継ぐ');
+  else assert.ok(Math.abs(dy) > 0.1 && dx < 24 + vx);
 }
-console.log('PR-AT2 の発射・移動・速度の合成を 12 条件で確認');
+console.log('PR-AT2 の発射・移動・速度の合成を 24 条件で確認');
 
 // 正面固定は銃の軸を水平にする。固定・解除とも武器の旋回速度を守る。
 for (const weapon of ['MG-100', 'MG-120', 'ASR-15', 'PR-AT2']) for (const face of [-1, 1]) {

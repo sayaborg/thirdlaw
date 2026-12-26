@@ -28,6 +28,7 @@ function hold(w, x, y) {
 for (const gun of process.argv[2].split(',')) for (const d of distances) {
   // この比較用プロセスでだけ、初期位置のばらつきに対応する発射時刻の差を消す。
   if (process.argv.includes('--fixed')) S.L2WPN[gun].back = 0;
+  if (process.argv.includes('--no-spread')) S.L2WPN[gun].spread = 0;
   const gear = S.l2Start();
   gear[0] = gun;
   const w = play('l2:3', { enter: false, gear: { l2: gear } }), m = w.m;
