@@ -42,6 +42,8 @@ python3 romtools/scratch/verify/l2armroot.py l2_duel_m3_r4 640
 node tests/l2_guns.js
 python3 romtools/scratch/verify/l2gunorigin.py --fixed
 python3 romtools/scratch/verify/l2gunlife.py
+python3 romtools/scratch/verify/l2gunedge.py
+node tests/l2_shot_edge.js
 python3 romtools/scratch/verify/l2gunspread.py > /tmp/thirdlaw-spread.txt
 node tests/l2_spread.js /tmp/thirdlaw-spread.txt
 for k in 10 28 29 30 31 32 33 34; do python3 romtools/scratch/verify/l2gguns.py "$k" 30 16; done
