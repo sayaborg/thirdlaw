@@ -5,13 +5,13 @@
 ## 変更と確認
 
 1. `stage2-zero-g` の最新から作業する。`main` は節目の版、`gh-pages` は配信専用。引き継ぎ時は資料と環境構築ツールのある枝 [`claude/project-thread-qcc016`](https://github.com/sayaborg/thirdlaw/tree/claude/project-thread-qcc016) も伝える。
-2. 不具合を再現し、同じ条件で変更前後を測る。共通の仕組みで直し、面ごとの例外を増やさない。
+2. 原作との動作比較と、力・運動量・エネルギーの検証を優先する。原作にあっても物理で説明できない挙動は採用しない。計測元が実機・エミュレーター・開発版のどれかを明記し、同じ条件で変更前後を測る。共通の仕組みで直し、面ごとの例外を増やさない。
 3. ソースを変えたら先にビルドする。リポジトリ直下で以下を実行する（Python 3、Node.js 22 以上、Bash、GNU coreutils）。
    ```sh
    python3 tools/build.py
    sh tests/run_all.sh
    ```
-4. 物理の変更では歩行・跳躍・着地・転倒を比較する。進行や地形を変えたら `sh tools/play_all.sh` で全 40 面の結果を数える。単独なら `node tools/playthrough.js l:5 36000`。進行が遅い面は `PLAY_TRACE=l2:6 sh tools/play_all.sh` のように指定し、1800 フレームごとの位置と目的番号を標準エラーで確認する。自動操縦は耐久と弾を補充するため、通常プレイの難易度は測れない。
+4. 物理の変更では歩行・跳躍・着地・転倒を比較する。進行や地形を変えた場合の補助確認として `sh tools/play_all.sh` で全 40 面の結果を数える。単独なら `node tools/playthrough.js l:5 36000`。進行が遅い面は `PLAY_TRACE=l2:6 sh tools/play_all.sh` のように指定し、1800 フレームごとの位置と目的番号を標準エラーで確認する。自動操縦は耐久と弾を補充するため、通常プレイの難易度は測れない。
 5. 変更に関係する仕様と未完了項目だけを書き直す。完了項目は削除し、経緯や測定ログは文書に追記しない。試作番号は `tools/build.py` の `VER` で管理する。
 
 ## ROM と照合する場合
@@ -32,19 +32,22 @@ node tests/l2_zgboost.js
 python3 romtools/scratch/verify/lregen.py --shield
 python3 romtools/scratch/verify/l2repairbody.py --steps
 python3 romtools/scratch/verify/l2repairbody.py --allocation --steps 120
+python3 romtools/scratch/verify/l2shieldbox.py
+python3 romtools/scratch/verify/l2shieldmsl.py
+node tests/l2_guard.js
+node tests/who_hit.js
 python3 romtools/scratch/verify/l2weaponpower.py
 python3 romtools/scratch/verify/l2allocation.py > /tmp/thirdlaw-power.txt
 python3 romtools/scratch/verify/l2prepkeys.py --all > /tmp/thirdlaw-gear.txt
 node tests/l2_power.js /tmp/thirdlaw-power.txt /tmp/thirdlaw-gear.txt
-python3 romtools/scratch/verify/l2vshieldtiming.py --launch
+python3 romtools/scratch/verify/lyhoptrack.py --series
 python3 romtools/scratch/verify/l2sonic.py
-python3 romtools/scratch/verify/l2screen.py
 python3 romtools/scratch/verify/l2mobile.py --bodies > /tmp/thirdlaw-mobile.txt
 python3 romtools/scratch/verify/l2mobile.py --expanded > /tmp/thirdlaw-expanded.txt
 node tests/l2_mobile.js /tmp/thirdlaw-mobile.txt /tmp/thirdlaw-expanded.txt
 ```
 
-絵の再抽出は V-SHIELD が `l2vshieldtiming.py --export-plate`、G-SONIC が `l2sonic.py --export`、SCREEN が `l2screen.py --export`。その後に `python3 tools/add_leynos2_body.py` を実行する。
+G-SONIC の絵の再抽出には `l2sonic.py --export` を使う。その後に `python3 tools/add_leynos2_body.py` を実行する。
 
 展開先は `../local-rom/`（変更は `THIRDLAW_ROM_DIR`）。起動の再確認は `python3 tools/check_env.py`。個別のパスは `romtools/rom_paths.py` を参照。補助実験の一部には固定パスが残る。
 

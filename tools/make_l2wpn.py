@@ -42,11 +42,9 @@
     pow 戻る 1 f に使う機体の力 ＝ 語 13 × fill（1 回戻るのに語 13）、flat 水平にだけ出る
   seAt 音は押してから何 f 目か（実：番号 2 は 0、ほかは 4。romtools/scratch/verify/l2weaponsnd.py）。始めから持つ PUNCH（番号 2。種類 4。プ＋実：romtools/scratch/verify/l2vshield.py と同じ状態で測った。試作 447）：40 回きりで戻らない。押して lead f 目に拳が出て life f 続く。at 肩から前へ px、wide 当たりの半分の幅。番号 3 は PUNCH_1（前の名前は PUNCH）
   S-COBRA（k: 'op'。番号 7、種類 27。検証 299.4）：押すたびに出し入れする、機体の上に浮く 2 門の砲（sim.js の cobraArm）。use 出している 1 f に減る量、fill しまっている 1 f に戻る量 ＝ 語 9、rest 使い切ったあと待つ f、seek 的を選び直す f、seShot 砲の撃つ音
-  SCREEN（k: 'sc'。プ＋実：検証 299.2）：押している間だけ装甲を上げる。mag 満タン ＝ 語 4、use 1 f に減る量、fill 使っていない 1 f に戻る量 ＝ 語 9、pow その f に使う機体の力 ＝ 語 13、arm 上げる装甲の番号 ＝ 語 19、rest 使い切ったあと選べない f（$0602E78C）
   lead  押してから弾が出るまでの f、その cd は次に押せるまでの f（G-SONIC。腕を振って衝撃波を飛ばす。実：18・35。表の式ではなく、腕を振る動きの長さ）
   thru・fan：敵を突き抜け、地形で消える弾と、その当たりの広がり（進む向きと直角の線の半分の長さ [出てからの f まで, px]）（G-SONIC。プ：$06021EB2・$060220E0。実：l2gguns.py）
-番号 5・62・73 は盾で sim.js の L2SHIELD にある。4 は手の武器 V-SHIELD。
-  V-SHIELD の最低持続時間と再入力までの間は l2vshieldtiming.py --launch で測る。
+番号 5・62・73 は盾で sim.js の L2SHIELD にある。4・6・63 は採用しない。
   PUNCH は同名のため、3・70〜72 に番号を付けて区別する。
 """
 import os, sys, json, struct, math, re
@@ -54,12 +52,12 @@ from collections import Counter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, 'assets', 'original', 'romdata', 'leynos2')
 R = json.load(open(os.path.join(D, 'weapon_rows.json'))); F = json.load(open(os.path.join(D, 'weapon_fire.json')))
-SKIP = {5, 62, 73}
+SKIP = {4, 5, 6, 62, 63, 73}
 LEAD = {8: (18, 35)}   # 番号 → 押してから弾が出るまで・次に押せるまで（実）
 THRU = {31: [[2, 8], [8, 20], [999, 32]]}   # 種類 → 当たりの線の半分の長さ
 KG = json.load(open(os.path.join(ROOT, 'assets/original/romdata/leynos2/weapon_kg.json')))   # 重さ（romtools/leynos2_weapon_kg.py。プ＋実）
 POINTS = json.load(open(os.path.join(ROOT, 'assets/original/romdata/leynos2/weapon_power.json')))   # 出撃に必要な WEAPON
-NAME = {2: 'PUNCH', 3: 'PUNCH_1', 4: 'V-SHIELD', 7: 'S-COBRA', 8: 'G-SONIC', 9: 'G-SHOT', 10: 'G-CANNON', 70: 'PUNCH_2', 71: 'PUNCH_3', 72: 'PUNCH_4'}
+NAME = {2: 'PUNCH', 3: 'PUNCH_1', 7: 'S-COBRA', 8: 'G-SONIC', 9: 'G-SHOT', 10: 'G-CANNON', 70: 'PUNCH_2', 71: 'PUNCH_3', 72: 'PUNCH_4'}
 MISSILE = {24, 25, 26, 35}   # 誘導弾の種類（行の 1 バイト目。撃つ処理 $0602E790 が選びかえずに出す種類。検証 296.2）
 SHELL = {2, 6, 7, 8, 9, 16, 17, 18, 19, 20, 32}   # 撃つと薬莢と見る小さい物を出す種類（表 $06021438。プ。sim.js の L2CASE）
 STAY = {21: [[6, 10], [12, 12], [999, 16]], 34: None}   # 消えない弾：種類 → 当たりの広がり（検証 298.4）
@@ -76,7 +74,7 @@ def mode(xs): return Counter(xs).most_common(1)[0][0] if xs else None
 def sgn(p): return p - 65536 if p >= 32768 else p
 def fmt(x): return ("'%s'" % x) if isinstance(x, str) else ('%.5f' % x).rstrip('0').rstrip('.') if isinstance(x, float) else str(x)
 # 撃つ音の番号（武器の名前の頭ごと。撃って、音の頼みを見た。検証 401.1・試作 439。実）。誘導弾（MSL・RL）は X・Y の口で撃った時の音（B の口では鳴らないが、ふつうの遊びでは持たない口。検証 519.2）。レーザーは線が出ている間、鳴り続ける
-SE = {'PUNCH_': 'a4', 'PUNCH': '83', 'S-COBRA': '16', 'G-SONIC': '75', 'G-SHOT': '90', 'G-CANNON': '8d', 'SCREEN': '82', 'V-SHIELD': '82', 'MG': '90', 'GG': '89', 'SG': '8f', 'ASR': '8e', 'PR': '8d', 'L-': '74', 'NPM': '8c', 'G-VIPER': '8c', 'A1': '8b', 'C1': '8b', 'C2': '8b', 'D4': '8b', 'GL': '8b', 'MSL': '8a', 'RL': '8a'}
+SE = {'PUNCH_': 'a4', 'PUNCH': '83', 'S-COBRA': '16', 'G-SONIC': '75', 'G-SHOT': '90', 'G-CANNON': '8d', 'MG': '90', 'GG': '89', 'SG': '8f', 'ASR': '8e', 'PR': '8d', 'L-': '74', 'NPM': '8c', 'G-VIPER': '8c', 'A1': '8b', 'C1': '8b', 'C2': '8b', 'D4': '8b', 'GL': '8b', 'MSL': '8a', 'RL': '8a'}
 SEGAP = {'NPM': 12, 'G-VIPER': 12, 'GG-9044': 5, 'GG-9144F': 5, 'GG-XR1': 5}   # 連射の間、弾とは別の拍子で鳴る音の間 f（検証 415.3。実。ほかは 1 発ごと）
 # 敵に当てた音の番号（当たった処理 $06021DE0 が種類ごとに選ぶ。検証 401.3 の続き、試作 458。プ、爆発の物は実も）：無ければ体に当たるふつうの音（sim.js の 'body'）、'' は鳴らない。
 #  $94・$95・$92・$97 は、敵の爆発 $05・$07 と、$92、体に当たる $04 と同じ音（表 $06005344 の音の番号が同じで、優先の順だけ違う。録って同じと確かめた）。爆発する種類は、音も爆発の行（sim.js の BLAST）が持つ
@@ -101,8 +99,6 @@ def row(k):
     if k == 2: return line(k, {'k': 'pu', 'seAt': 0, 'lead': 13, 'cd': 36, 'mag': w[4], 'res': 0, 'rel': 0, 'at': 20, 'v': 1, 'life': 12, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 20]]})
     if b[1] == 27: return line(k, {'k': 'op', 'sub': 1, 'seShot': '21', 'mag': w[4], 'use': 4, 'fill': w[9], 'rest': 90, 'seek': 32, 'res': 0, 'rel': 0, 'v': 10.0, 'life': 45, 'art': 'l2e5own', 'pw': [5033, 3366, 983], 'pt': 1, 'bd': [3, 41], 'kr': 5.033})   # 弾は敵の弾の記録 19（$06039268）
     if b[1] == 5: return line(k, {'k': 'pu', 'seAt': 4, 'cd': 36, 'mag': w[4], 'fill': w[9] / 2816, 'pow': w[13] * w[9] / 2816, 'res': 0, 'rel': 0, 'v': 3.2, 'life': 18, 'flat': 1, 'pw': [w[19], w[20], w[21]], 'pt': b[4] & 3, 'wide': [[999, 8]]})
-    if k == 4: return line(k, {'k': 'vs', 'duration': 9, 'rest': 5})
-    if b[1] == 12: return line(k, {'k': 'sc', 'mag': w[4], 'use': 1, 'fill': w[9], 'pow': w[13], 'arm': w[19], 'rest': 40, 'res': 0, 'rel': 0})
     m = F[str(k)]['modes']
     hold = m['hold']['shots'] >= 3; src = m['hold'] if hold else m['(4, 2)']
     n = mode([p for p in src['per_shot'] if p]) or 1
@@ -145,7 +141,7 @@ def row(k):
     o['pt'] = b[4] & 3
     if o['k'] != 'la': o['kr'] = round(sgn(w[19]) / 1000, 4)
     return line(k, o)
-def lines(): return [row(k) for k in sorted({2, 4, *map(int, F)}) if k not in SKIP]
+def lines(): return [row(k) for k in sorted({2, *map(int, F)}) if k not in SKIP]
 if __name__ == '__main__':
     L = lines()
     if '--check' in sys.argv:

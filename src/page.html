@@ -100,7 +100,7 @@
     <div id="mBrief"></div>
     <div id="mGear"><h2>機体と装備</h2>
       <div class="gr"><label>機体 <select id="selMech"><option value="auto">作品の主人公機</option></select></label>
-        <label id="mOriginal" hidden><input type="checkbox" id="useOriginal">原作の初期装備で試す</label>
+        <label id="mOriginal" hidden><input type="checkbox" id="useOriginal">原作準拠の初期装備で試す</label>
         <span id="mSlots"></span></div><div class="gr" id="mGrade"></div></div>
     <div id="mGo"><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
@@ -226,7 +226,23 @@ const ART = /*ART*/;
   const pick = Object.assign({ mech: 'auto', gear: {} }, load('pick', {})); if (!MECHS[pick.mech]) pick.mech = 'auto';
   // 配分欄を持たない保存データでは、欠けている項目を標準・自動にする。
   if (Array.isArray(pick.gear.l2) && pick.gear.l2.length >= L2AT.mob) {
-    while (pick.gear.l2.length < GAMES.l2.gear.init.length) pick.gear.l2.push('');
+    const g = pick.gear.l2, init = GAMES.l2.gear.init;
+    while (g.length < init.length) g.push('');
+    // 廃止した武器の枠だけを空ける。先頭が空いた場合は残った武器を繰り上げる。
+    let changed = false;
+    for (let i = 0; i < L2AT.arms[1]; i++) {
+      if (!g[i] || Object.hasOwn(L2WPN, g[i])) continue;
+      g[i] = '';
+      changed = true;
+    }
+    if (changed) {
+      if (!g[0]) {
+        const next = g.slice(...L2AT.arms).findIndex(Boolean);
+        if (next > 0) [g[0], g[next]] = [g[next], ''];
+        else g[0] = init[0];
+      }
+      if (GM.gearOk('l2', g)) save('pick', pick);
+    }
   }
   for (const k in pick.gear) if (!GM.gearOk(k, pick.gear[k])) delete pick.gear[k];   // 表に無い武器を覚えていたら始めの組へ
   // 原作の装備を試す間も、自分で選んだ装備は書き換えない。
@@ -730,12 +746,12 @@ const ART = /*ART*/;
       const put = (k, x, y, a, px, py) => { const im = IMG[k]; if (im && im.width) spr(im, x, y, a, px, py, mir, A.sc || 1); };
       // 腕と武器：肘から先と武器は照準の向き、肩は肘の上（反動で後ろへ振れる）。held：武器の絵の置き方（L2HOLD）
       const K = kitOf(em), gun = A.arm && K.held && K.held(em.wv), glow = A.arm && K.glow && K.glow(em.wv, clockOf(w)), gp = glow && shotPic({ art: glow[0] }), held = A.arm && A.arm.gun(gun || glow && glow[0].slice(3)), aim = f2 > 0 ? em.aim : Math.PI - em.aim;
-      const plate = A.shield && (em.shield ? 'l2plate' : K.guardPic?.(em.wv));
+      const plate = A.shield && em.shield;
       const armX = A.arm ? fr2.elb[0] - ((plate ? A.arm.back : 0) + 2) * A.sc * PX * f2 : 0, armY = fr2.elb[1], gunPut = () => { if (gun) put('l2gun_' + gun, armX, armY, aim, ...held[0]); };
       if (A.back && em === w.m && inVac()) put(A.back.pic, em.x, em.y, em.th * f2, ...A.back.com);
       if (A.arm && held[2]) gunPut();
       const W = A.wear && !(A.wear.off && A.wear.off(em)) ? A.wear : {}, wear = (at, x, y, a) => { if (at) put(A.pre + 'wear', x, y, a, ...at); }; wear(W.under, em.x, em.y, em.th * f2);
-      if (plate) for (const [k, px, py] of A.shield) put(k === 'l2plate' ? plate : k, em.x, em.y, em.th * f2, px, py);
+      if (plate) for (const [k, px, py] of A.shield) put(k, em.x, em.y, em.th * f2, px, py);
       const more = A.more ? A.more(en) : {}, adds = L => { for (const [k, x, y, fr, cw] of L || []) { const im = IMG[A.pre + k]; if (im && im.width) spr(im, em.x, em.y, em.th * f2, cw / 2 - x, im.height / 2 - y, mir, A.sc || 1, [fr * cw, cw]); } };
       const legs = !A.legs || A.legs(en), nearLeg = () => { if (legs) leg(em.feet[ord[1]], false, -1); };
       if (legs) leg(em.feet[ord[0]], true, 1); if (A.skirt) nearLeg(); adds(more.under); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); adds(more.over); if (!A.skirt) nearLeg(); adds(more.front);
@@ -753,11 +769,6 @@ const ART = /*ART*/;
         }
       };
       if (A.arm) { if (!held[2]) gunPut(); arm(); if (gp && glow[1] < gp.im.width / gp.im.height) { const u = (held[1][0] - held[0][0]) * A.sc * PX, v = (held[0][1] - held[1][1]) * A.sc * PX * f2, c = Math.cos(em.aim), s = Math.sin(em.aim); shotPut(gp, ax(armX + u * c - v * s), ay(armY + u * s + v * c), glow[1], null, [c, s]); } }   // 銃口の光：武器の絵の中の銃口の所に、照準の向きで
-      const screen = K.screen?.(em.wv);
-      if (screen != null) {
-        const k = 'l2screen' + screen, im = IMG[k];
-        if (im) put(k, em.x, em.y, em.th * f2, im.width / 2, A.com[1] - [2, 2, 8, 15, 22, 29, 38][screen]);
-      }
       if (A.over && (em !== w.m || em.shield)) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };
     // 傷を受けたあと、背景だけに赤を足す（表 LOOK の red。ここまでに描いたのは背景と地形。手前の地形にも同じだけ足す）

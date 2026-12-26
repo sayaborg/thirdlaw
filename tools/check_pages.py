@@ -307,8 +307,18 @@ def check_missions(browser, touch):
     preview = slots.locator('label').first.locator('img')
     expect(preview).to_be_visible()
     expect(preview).to_have_js_property('naturalWidth', 24)
+    # 廃止した装備が混ざっていても、ほかの選択と配分を保持する。
+    frame.evaluate('''screen => {
+        const p = JSON.parse(localStorage.getItem('thirdlaw.pick'));
+        p.gear.l2.splice(5, 2, screen, 'V-SHIELD');
+        localStorage.setItem('thirdlaw.pick', JSON.stringify(p));
+    }''', 'SCREEN' if touch else 'SCREEN_2')
     page.reload()
     expect(mech).to_have_value('l2b0', timeout=45000)
+    expect(slots.locator('select').first).to_have_value('G-SONIC')
+    expect(slots.locator('select').nth(4)).to_have_value('ASR-15')
+    for i in range(5, 7):
+        expect(slots.locator('select').nth(i)).to_have_value('')
     expect(mobile).to_have_value('20')
     expect(devices.nth(0)).to_have_value('MOBILE EX +2')
     expect(info).to_contain_text('必要な WEAPON 15 点')
@@ -379,27 +389,18 @@ def check_missions(browser, touch):
             original.press('Space')
 
     toggle_gear()
-    mech.select_option('l2b4')
-    expect(slots.locator('select').first).to_be_disabled()
-    expect(slots.locator('select').nth(1)).to_have_value('V-SHIELD')
-    plate = slots.locator('label').nth(1).locator('img')
-    expect(plate).to_be_visible()
-    expect(plate).to_have_js_property('naturalHeight', 40)
-    if not touch:
-        game.locator('#start').focus()
-    action('#start', 'Enter')
-    expect(game.locator('#menu')).to_be_hidden()
-    frame.wait_for_function("() => TL_TEST.w()?.m.wv?.slots?.[1] === 'V-SHIELD'")
-    action('#bWeapon', 'q')
-    expect(game.locator('#hLv')).to_contain_text('V-SHIELD')
-    frame.evaluate('() => TL_TEST.fire(true)')
-    frame.wait_for_function('''() => {
-        const m = TL_TEST.w().m, pic = KITS.l2.guardPic(m.wv);
-        return !m.shield && pic === 'l2vplate' && ART[pic] && ART[pic] !== ART.l2plate;
-    }''')
-    frame.evaluate('() => TL_TEST.fire(false)')
-    frame.wait_for_function('() => !KITS.l2.guardPic(TL_TEST.w().m.wv)')
-    action('#bMenu', 'm')
+    for model, weapons in [('l2b4', ['PUNCH_1']), ('l2b5', ['PUNCH_2', 'PR-FS1'])]:
+        mech.select_option(model)
+        expect(slots.locator('select').first).to_be_disabled()
+        for idx, weapon in enumerate(weapons + ['']):
+            expect(slots.locator('select').nth(idx)).to_have_value(weapon)
+        expect(slots.locator('option:is([value="V-SHIELD"],[value="SCREEN"],[value="SCREEN_2"])')).to_have_count(0)
+        if not touch:
+            game.locator('#start').focus()
+        action('#start', 'Enter')
+        expect(game.locator('#menu')).to_be_hidden()
+        frame.wait_for_function("names => JSON.stringify(TL_TEST.w()?.m.wv?.slots) === JSON.stringify(names)", arg=weapons)
+        action('#bMenu', 'm')
     mech.select_option('l2')
     toggle_gear()
     expect(mobile).to_be_enabled()

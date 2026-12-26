@@ -8,9 +8,20 @@ const initial = S.l2Start();
 assert.equal(S.l2Fit().weaponPoints, 5);
 assert.equal(S.l2Fit(7).weaponPoints, 26);
 assert.match(gear.tell(S.l2Start(7), GM.MECHS.l2b7), /必要な WEAPON 26 点/);
-assert.equal(Object.keys(S.L2WPN).length, 69);
-assert.equal(S.L2WPN['V-SHIELD'].points, costs[4]);
-assert.equal(S.L2WPN['V-SHIELD'].kg, 400);
+assert.equal(Object.keys(S.L2WPN).length, 66);
+for (const name of ['V-SHIELD', 'SCREEN', 'SCREEN_2']) {
+  assert.ok(!Object.hasOwn(S.L2WPN, name));
+  assert.equal(gear.pic(name), undefined);
+  assert.equal(gear.spec(name), '');
+  assert.ok(!GM.gearOk('l2', [name, ...initial.slice(1)]));
+  assert.deepEqual(GM.gearPut('l2', { l2: initial }, 0, name), initial);
+  for (let i = 0; i < 8; i++) assert.ok(!S.l2Start(i).includes(name) && !S.l2Original(i).includes(name));
+}
+for (const type of ['original', 'placeholder']) {
+  const images = require('../assets/' + type + '/art.json');
+  assert.ok(images.l2plate);
+  assert.ok(!Object.keys(images).some(k => /^l2(vplate|screen)/.test(k)));
+}
 assert.equal(S.L2WPN.PUNCH.points, 0);
 assert.equal(S.L2WPN.PUNCH_1.points, 1);
 assert.equal(S.L2WPN['G-SONIC'].points, 10);
@@ -38,9 +49,7 @@ const all = S.l2Fit(1, g);
 assert.equal(all.weaponPoints, 24);
 assert.equal(all.pow, S.l2Fit().pow);
 assert.equal(gear.spec(''), '');
-assert.equal(gear.pic('V-SHIELD'), 'l2vplate');
 assert.equal(gear.pic('G-SONIC'), 'l2sonic0');
-assert.equal(gear.pic('SCREEN_2'), 'l2screen2');
 for (const v of ['', 20, ...Object.keys(S.L2PLATES), ...Object.keys(S.L2DEVS)]) assert.equal(gear.pic(v), undefined);
 for (const body in S.L2BODY) assert.ok(art[gear.pic('PUNCH', { body })]);
 console.log('ok 武器', Object.keys(S.L2WPN).length, '種と盾 3 種、空き枠と追加枠、初期装備と GARWIN の必要点');
@@ -139,11 +148,11 @@ for (let n = 0; n < 8; n++) {
   const a = w.m.wv, p = a.fit.power;
   assert.deepEqual(a.slots, g.slice(...S.L2AT.arms).filter(Boolean));
   assert.deepEqual([p.mob.value, p.wp.value, p.repair.value], g.slice(mob));
-  assert.equal(p.shortage, [0, 0, 0, 0, 0, 8, 0, 14][n]);
+  assert.equal(p.shortage, [0, 0, 0, 0, 0, 0, 0, 14][n]);
   for (let f = 0; f < 12; f++) frame(w, { fire: true, cannon: true, aimX: w.m.x + 20, aimY: w.m.y });
   assert.ok(Number.isFinite(w.m.x + w.m.y));
 }
-console.log('ok 原作の初期装備で 8 機出撃');
+console.log('ok 原作準拠の初期装備で 8 機出撃');
 
 if (process.argv[3]) {
   // l2prepkeys.py --all の番号を名前に直す。重複する PUNCH は機体ごとに区別する。
@@ -156,11 +165,11 @@ if (process.argv[3]) {
     const values = row.split(/\s+/).map(Number), arms = values.slice(1, 8);
     assert.equal(values[0], n);
     const f = S.l2Fit(n, S.l2Original(n));
-    assert.deepEqual(f.arms, arms.filter(id => id > 1 && id !== 5).map(id => weapons[id]));
+    assert.deepEqual(f.arms, arms.filter(id => id > 1 && ![4, 5, 6, 63].includes(id)).map(id => weapons[id]));
     assert.equal(f.sh, arms.includes(5) ? 'SHIELD' : '');
     assert.deepEqual([...f.own, ...f.add], values.slice(8, 12).filter(Boolean).map(id => devices[id]));
     assert.equal(f.nm, Object.keys(S.L2PLATES)[values[12] - 1]);
     assert.deepEqual([f.lv, f.power.mob.value, f.power.wp.value, f.power.repair.value], values.slice(13));
   });
-  console.log('ok 原作 8 機の武器・盾・装置・装甲・配分と照合');
+  console.log('ok 原作 8 機の採用武器・盾・装置・装甲・配分と照合');
 }
