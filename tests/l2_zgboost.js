@@ -146,6 +146,30 @@ for (const jump of [true, false]) {
   }
 }
 
+// l2coast.py --wind。段16へ強まる気流だけを受ける。過熱中は噴射を使えない。
+for (const hot of [false, true]) {
+  const w = play('l2:7', { enter: false }), { m, st } = w;
+  st.todo.forEach(t => { t.done = true; });
+  const tick = () => frame(w, { mx: 0, my: 0, aimX: m.x + 30, aimY: m.y + 1 });
+  for (let i = 0; i < 20; i++) tick();
+  st.pull = 16;
+  st.airV = 0;
+  st.act = [];
+  if (hot) { m.hot = true; m.fuel = 0; }
+  const y = m.y, frames = hot ? 240 : 600;
+  let original = 0, drop = 0;
+  for (let f = 1; f <= frames; f++) {
+    w.enemies.length = w.shots.length = 0;
+    tick();
+    original += Math.floor(f / 16) / 16;
+    assert.equal(st.airV, f / 256);
+    if (hot) assert.ok(m.hot && !m.thr.length);
+    drop = (y - m.y) * 60 / vpf;
+    if (f % 60 === 0) assert.ok(Math.abs(drop - original) < 1 + f / 60, f + ' f の落下 ' + drop + ' px');
+  }
+  console.log('ok  気流', hot ? '過熱' : '通常', frames, 'f 落下', drop.toFixed(1), 'px、原作', original, 'px');
+}
+
 // 任務 7 で 50 f 上昇。段 16 は原作 182 px、段 24 は 82 px。
 for (const [pull, height] of [[16, 182], [24, 82]]) {
   const w = play('l2:7', { enter: false }), { m, st } = w;

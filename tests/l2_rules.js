@@ -140,13 +140,13 @@ const mk = n => { const w = play(VS.id(n), { enter: false }), s = w.st; return {
   const hurt = []; run(w, 70, () => { for (const q of s.act) if (q.h === 'blast') { xs.add(Math.round((q.x - x0) / P)); if (q.bd) hurt.push(Math.round((q.x - x0) / P)); } }); const v = [...xs].sort((a, c) => a - c), hv = [...new Set(hurt)];
   say(mine - land === 32 && v.length === 15 && v[0] === -112 && v[14] === 112 && hv.join() === '0', '緑の爆弾：燃える ' + (mine - land) + ' 拍、地雷のあと火 ' + v.length + ' つ（横 ' + v[0] + '〜' + v[v.length - 1] + ' px）、傷のある火の横 ' + hv + '（原作 32・15・±112、中心だけ。検証 80.2）'); }
 // 任務 7 の下向きの気流（ユーザーの決定 2026-12-17。試作 288）：空気は段 n で n/4 px／拍で下へ流れ、機体を空気の速さへ引く。段 16 の流れに噴射のいちばん大きい加速が釣り合う。
-//  段を置いて 600 拍（気流だけを測るので敵と弾は毎拍消す。〔試作 296〕前は敵の弾に押された分も混じっていた）：上へ噴かし続けると、段 12 は上がる・段 20 は下がる。何もしないと止めにいく噴射が流れを弱めて、流れよりゆっくり下がる。空気の速さは 1/256 px／拍² で上がる
+//  段を置いて 600 拍（気流だけを測るので敵と弾は毎拍消す。〔試作 296〕前は敵の弾に押された分も混じっていた）：上へ噴かし続けると、段 12 は上がる・段 20 は下がる。何もしないと流れより遅く動き始め、やがて同じ速さで流される。空気の速さは 1/256 px／拍² で上がる
 { const VPF = S.gameUnits('l2').vpf, res = [];
   for (const [n, my] of [[12, 1], [20, 1], [8, 0]]) { const { w, s } = mk(27); s.todo.forEach(t => { t.done = 1; }); run(w, 1); s.pull = n; s.airV = n / 4; const m = w.m, y0 = m.y;
     for (let i = 0; i < 600; i++) { frame(w, { mx: 0, my, aimX: m.x + 10, aimY: m.y }); m.hp = m.hpMax; s.pull = n; s.act = []; w.enemies.length = 0; if (w.shots) w.shots.length = 0; }
     res.push([n, my, Math.round((m.y - y0) / P), +(m.vy / VPF).toFixed(2)]); }
   const { w, s } = mk(27); s.todo.forEach(t => { t.done = 1; }); s.pull = 4; s.airV = 0; run(w, 60); const ramp = s.airV;
-  say(res[0][2] > 0 && res[1][2] < 0 && res[2][3] < 0 && res[2][3] > -8 / 4 && Math.abs(ramp - 60 / 256) < 2 / 256, '任務 7 の気流：' + res.map(r => '段 ' + r[0] + (r[1] ? '・上へ噴かす' : '・何もしない') + ' 600 拍で ' + r[2] + ' px（縦の速さ ' + r[3] + ' px／拍）').join('、') + '、空気の速さ 60 拍で ' + ramp.toFixed(3) + '（1/256 ずつ）'); }
+  say(res[0][2] > 0 && res[1][2] < 0 && res[2][2] < 0 && res[2][2] > -600 * 8 / 4 && res[2][3] === -8 / 4 && Math.abs(ramp - 60 / 256) < 2 / 256, '任務 7 の気流：' + res.map(r => '段 ' + r[0] + (r[1] ? '・上へ噴かす' : '・何もしない') + ' 600 拍で ' + r[2] + ' px（縦の速さ ' + r[3] + ' px／拍）').join('、') + '、空気の速さ 60 拍で ' + ramp.toFixed(3) + '（1/256 ずつ）'); }
 // 試作 293（検証 141〜145）：R1 の段は歩く→撃つ→走る→撃つ…（「止まる」は無い）、R28 の跳ぶ組は 4 通りで右向き、強い機体の撃つ長さと腕の回る量は難しさの表、石の速さは 1/16 刻み
 { const { w, s } = mk(21); w.ghost = 1; const m = w.m, o = s.d.l2.sp.find(q => q[7] === 'r1' && !q[9]), dx = s.X(o[0] - 120) - m.x; m.x += dx; for (const f of m.feet) f.x += dx; s.todo.forEach(t => { if (t.o !== o) t.done = 1; }); VS.cam(w, Infinity);
   let e = null; const seq = [];

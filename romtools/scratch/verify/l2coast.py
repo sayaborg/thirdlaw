@@ -1,4 +1,4 @@
-"""レイノス2 任務7。無風での慣性と入力の効き方を通常時と過熱時で比べる。"""
+"""レイノス2 任務7。通常時と過熱時の慣性を比べる。--wind は気流が強くなる間の落下。"""
 import sys
 from pathlib import Path
 
@@ -86,8 +86,38 @@ def check_stop(base, keys):
     print('+'.join(keys) or '無入力', '縦横の減速と停止を', 2 * len(speeds) - 1, '条件で確認')
 
 
+def check_wind(base, hot, frames):
+    # 目標を段16、今の風速を0にする。速度の記憶は1/256、座標は1/16 px単位。
+    state = bytearray(base)
+    for offset, value in ((206, 1024), (208, 0)):
+        state[heat.off(offset)] = value >> 8
+        state[heat.off(offset + 1)] = value & 255
+    e.load(bytes(state))
+    y = position()[1]
+    expected = 0
+    for f in range(1, frames + 1):
+        e.poke8(0x060189A8, 2)
+        e.poke8(0x060189A9, 188)
+        e.step([])
+        expected += (f // 16) / 16
+        distance = position()[1] - y
+        if distance != expected or velocity(VY) != 0:
+            raise ValueError(f'{f} f の落下 {distance} px、予測 {expected} px')
+        if f % 60 == 0:
+            state = e.save()
+            flow = heat.gb(state, 208) * 256 + heat.gb(state, 209)
+            if flow != f or (heat.gb(state, 176) == 3) != hot:
+                raise ValueError(f'{f} f 風速 {flow}/256、状態 {heat.gb(state, 176)}')
+            print('過熱' if hot else '通常', f, 'f 落下', distance, 'px')
+
+
 if __name__ == '__main__':
     e.load((SATURN_SAVE / 'l2_begin_m7.st').read_bytes())
+    if sys.argv[1:] == ['--wind']:
+        e.run(20)
+        check_wind(e.save(), False, 600)
+        check_wind(overheat(), True, 240)
+        sys.exit(0)
     e.run(21)
     normal = e.save()
     check_release(normal)

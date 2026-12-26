@@ -1838,6 +1838,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const zgHeat = gM === 0 && P.fuelHot > 0;
   // 気流は胴と空中の足を、それぞれの質量と対気速度に応じて押す。無敵中は押されない。
   const air = !w.ghost && w.air;
+  // レイノス2 は気流に対して制動する。過熱中も同じ基準で慣性を減らす。
+  const rvx = (zgHeat ? air?.vx : null) ?? (w.refVx || 0), rvy = (zgHeat ? air?.vy : null) ?? (w.refVy || 0);
   let coastX = 0, coastY = 0;
   const directed = !!(inp.mx || inp.my);
   const boost = zgHeat && !off && !m.hot && !!inp.jump && directed;
@@ -2035,8 +2037,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     else if (zgHeat && m.hot) {
       // 過熱中は噴射できない。基準に対して縦横に毎フレーム 4/256 px/f ずつ減速する（l2coast.py）。
       m.thr = []; m.zg = null;
-      coastX = clamp(((w.refVx || 0) - m.vx) / dt, -L2_COAST, L2_COAST);
-      coastY = clamp(((w.refVy || 0) - m.vy) / dt, -L2_COAST, L2_COAST);
+      coastX = clamp((rvx - m.vx) / dt, -L2_COAST, L2_COAST);
+      coastY = clamp((rvy - m.vy) / dt, -L2_COAST, L2_COAST);
       fuelStep(m, P, dt, 0, P.fuelHot);
     }
     else if (up) {
@@ -2053,17 +2055,17 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       if (m.pack) { fy += P.M * gM; m.packF[1] += gM; }
       m.zgN = ((m.zgN || 0) + 1) % 4;
       if (m.zgN === 1 || !m.zg) { // 割り振りは 60 回/秒。そのあいだは機体に対して同じ力を保つ
-        const rvx = w.refVx || 0, rvy = w.refVy || 0, hold = m.pack ? 0 : gM;
+        const hold = m.pack ? 0 : gM;
         const A = P.zgA - hold, br = inp.noBrake ? 0 : 1;
-        const drive = (input, v, ref, flow, horizontal) => {
+        const drive = (input, v, ref, horizontal) => {
           if (!input) {
             if (zgHeat) return br * clamp((ref - v) * 60, -L2_COAST, L2_COAST);
             return br * clamp((ref - v) * P.zgKb, -A, A);
           }
           if (!zgHeat) return input * A;
-          return l2FlightAcc(input, v, flow ?? ref, air?.k || 0, boost, horizontal);
+          return l2FlightAcc(input, v, ref, air?.k || 0, boost, horizontal);
         };
-        const axW = drive(inp.mx, m.vx, rvx, air?.vx, true), ayW = hold + drive(inp.my, m.vy, rvy, air?.vy, false);
+        const axW = drive(inp.mx, m.vx, rvx, true), ayW = hold + drive(inp.my, m.vy, rvy, false);
         // 上限を変えるのは背中と肩だけ。方向入力中の姿勢は減衰の比を保ち、4 倍の速さで戻す。
         const gain = zgHeat ? Math.max(boost ? 2 : 1, Math.hypot(axW, ayW) / P.zgA) : 1;
         const rate = zgHeat && directed ? 4 : 1;

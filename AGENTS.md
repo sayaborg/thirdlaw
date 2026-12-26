@@ -27,6 +27,7 @@ node romtools/scratch/verify/v14rush_proto.js --profile
 python3 romtools/scratch/verify/l2zgboost.py 0 16 24
 python3 romtools/scratch/verify/l2zgboost.py --axes
 python3 romtools/scratch/verify/l2coast.py
+python3 romtools/scratch/verify/l2coast.py --wind
 node tests/l2_zgboost.js
 python3 romtools/scratch/verify/lregen.py --shield
 python3 romtools/scratch/verify/l2repairbody.py --steps
