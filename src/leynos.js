@@ -224,8 +224,8 @@ const LS = (function () {
   function hoverPilot(w, en, em, dt) { const m = w.m, s = w.st, air = A.inAir(em);
     A.perFrame(en, dt, FPS, () => { en.leave = K.roam(en, m.x - A.haltX(em)); if (air) { en.wt = HOVER.wait; en.jp = 0; } else if (en.wt > 0) en.wt--; else if (Math.abs(m.y - em.y) >= HOVER.gap * PX || (en.pt & 127) === 63) en.jp = 1; }, 'pacc');
     if (!air) return { mx: 0, jump: !!en.jp };
-    const to = A.bodyAt(em, em.x, en.leave ? Math.max(m.y, s.Y(s.camT + HOVER.top)) : m.y)[1];   // 体の入れる高さ（立った体より下は狙わない）
-    return A.chasePad(em, [en.pd * A.LY_WALK[en.pset] * VPF, HOVER.up * VPF * A.clamp((to - em.y) / (HOVER.gap * PX), -1, 1)], [0, 0]); }
+    const [, to, land] = A.bodyAt(em, em.x, en.leave ? Math.max(m.y, s.Y(s.camT + HOVER.top)) : m.y), rise = land ? -1 : A.clamp((to - em.y) / (HOVER.gap * PX), -1, 1);   // 狙う高さが立った体より低ければ（land）、床に着くまで同じ速さで降りる
+    return A.chasePad(em, [en.pd * A.LY_WALK[en.pset] * VPF, HOVER.up * VPF * rise], [0, 0]); }
   // 機体の種類（表 UNIT の、この面たちだけの行。欄は src/leynos1.js）
   Object.assign(K.UNIT, {
     ace: { name: '強い機体', type: 'lyace', shoot: K.suitGun(K.SUITGUN.aim), art: 'lyu_ace', pset: 'lyace5', keep: 1, fell: null, hp: 'ace', ptype: 10, pilot: hoverPilot, col: '#d04a4a' },   // 5 面目の強い機体（$C36C → $4FCE）
