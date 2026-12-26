@@ -25,8 +25,18 @@ const run = (w, n, f, pad = () => ({})) => { const m = w.m; for (let i = 0; i < 
   say(e && talk === (e.par & 255) && near < 64 && gone > talkAt, '任務 4 の指図 9：会話 ' + talk + '（原作 5）、その時の横の差 ' + near.toFixed(0) + ' px（64 未満）、そのあと ' + (gone - talkAt) + ' f で消えた'); }
 // 3. 任務 6 の R32（見ている間は耐久を満たす。〔見直し 35〕要塞の中の R14 が地面を歩くようになり、その誘導弾で R32 が倒れることがある）：無重力の間は飛ぶ（加速は −1・0・＋1 の 1/16 px／f²、速さ 5.5 px／f まで）。重力が入ると地上の段（歩きは 10/16、後ずさり 5/16。選んだ拍は 0）。倒されると罰点 ＋1000
 { const w = play('l2:6'), s = w.st; w.ghost = 1; const R = new Set(), phs = new Set(), acc = new Set(), walk = new Set(); let vmax = 0, gOn = -1;
+  // 要塞前の敵が残っている間は進めない。味方に任せず、近い R14 を狙う。
+  const advance = i => {
+    const pad = { mx: i % 900 < 700 ? 1 : 0 };
+    if (s.seq[0].i !== 1) return pad;
+    const distance = e => Math.hypot(e.x - w.m.x, e.y - w.m.y);
+    const target = s.act.filter(e => e.h === 'r14' && e.hp > 0).sort((a, b) => distance(a) - distance(b))[0];
+    if (!target) return pad;
+    const [left, bottom, right, top] = S.enBox(target);
+    return { ...pad, aimX: target.x + (left + right) / 2, aimY: target.y + (bottom + top) / 2, fire: true };
+  };
   run(w, 5000, i => { if (s.gOn && gOn < 0) gOn = i; for (const e of s.mine) if (e.h === 'r32' && e.plan) { const q = e.plan; R.add(e); e.hp = e.hp0; phs.add((s.gOn ? '重力:' : '無重力:') + q.ph);
-      if (q.ph === 'fly') { acc.add(q.ax * 16); acc.add(q.ay * 16); vmax = Math.max(vmax, Math.abs(q.vx), Math.abs(q.vy)); } if (q.ph === 'walk' && !q.pull) walk.add(Math.abs(q.vx) * 16); } }, i => ({ mx: (i % 900) < 700 ? 1 : 0 }));   // 置き直した拍は体の速さなので除く（設計の見直し 33）
+      if (q.ph === 'fly') { acc.add(q.ax * 16); acc.add(q.ay * 16); vmax = Math.max(vmax, Math.abs(q.vx), Math.abs(q.vy)); } if (q.ph === 'walk' && !q.pull) walk.add(Math.abs(q.vx) * 16); } }, advance);   // 置き直した拍は体の速さなので除く（設計の見直し 33）
   const e = [...R].find(q => q.hp > 0 && q.w) || [...R].find(q => q.hp > 0); s.pen = 0;   // 体のある（画面の近くの）1 機。遠い物は回りこむひもで反対の端へ移る拍があり、置いた弾に当たらない
   const pen = s.pen; if (e) { e.hp = 1; const b = e.w ? e.w.m : e;   /* 体のある機体は胴の中心（物の位置は足もとの高さで、宙では脚が無いことがある） */ w.shots.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 1, dmg: 99, solidFrom: Infinity, box: null }); run(w, 2); }   // solidFrom：地形で消えない（体の無い時は位置が地形の中のことがある）
   say(R.size >= 3 && phs.has('無重力:fly') && phs.has('重力:walk') && [...acc].every(v => [-1, 0, 1].includes(v)) && vmax <= 5.5 && [...walk].every(v => [0, 5, 10].includes(v)) && s.pen - pen === 1000,

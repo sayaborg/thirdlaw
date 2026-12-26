@@ -11,7 +11,7 @@
    python3 tools/build.py
    sh tests/run_all.sh
    ```
-4. 物理の変更では歩行・跳躍・着地・転倒を比較する。進行や地形を変えたら `sh tools/play_all.sh` で全 40 面の結果を数える。単独なら `node tools/playthrough.js l:5 36000`。自動操縦は耐久と弾を補充するため、通常プレイの難易度は測れない。
+4. 物理の変更では歩行・跳躍・着地・転倒を比較する。進行や地形を変えたら `sh tools/play_all.sh` で全 40 面の結果を数える。単独なら `node tools/playthrough.js l:5 36000`。進行が遅い面は `PLAY_TRACE=l2:6 sh tools/play_all.sh` のように指定し、1800 フレームごとの位置と目的番号を標準エラーで確認する。自動操縦は耐久と弾を補充するため、通常プレイの難易度は測れない。
 5. 変更に関係する仕様と未完了項目だけを書き直す。完了項目は削除し、経緯や測定ログは文書に追記しない。試作番号は `tools/build.py` の `VER` で管理する。
 
 ## ROM と照合する場合
@@ -52,4 +52,4 @@ node tests/l2_mobile.js /tmp/thirdlaw-mobile.txt /tmp/thirdlaw-expanded.txt
 
 開発用素材の公開範囲は限定しない。ROM はリポジトリ外に置き、それ以外のプロジェクトファイルはリポジトリで管理する。
 
-配信時はビルドした `dist/` の `index.html`、`thirdlaw_dev.html`、`sound/`、`movie/` を `gh-pages` のルートに同期し、`.nojekyll` を残す。Pages のデプロイ成功後、`python3 tools/check_pages.py` で[開発版](https://sayaborg.github.io/thirdlaw/?dev=1) の版・出撃・移動・射撃・加速・音声の読み込みを確認する。全 22 ミッションの出撃・一時停止・再開と機体設定の保存は `--missions`、ヴァルケン場面 14 の初回突進は `--rush`、レイノス第 6 面の敵の着地・跳躍・退場は `--hop`、建物の番人の初回跳躍は `--guard`、任務 7 の気流中の上昇は `--climb`、通常速度と制動・過熱後の慣性は `--coast` で測る。ローカル版は引数に `http://127.0.0.1:8124/` を指定する。Python の `playwright` と Chromium が必要。
+配信時はビルドした `dist/` の `index.html`、`thirdlaw_dev.html`、`sound/`、`movie/` を `gh-pages` のルートに同期し、`.nojekyll` を残す。Pages のデプロイ成功後、`python3 tools/check_pages.py` で[開発版](https://sayaborg.github.io/thirdlaw/?dev=1) の版・出撃・移動・射撃・加速・音声の読み込みを確認する。全 22 ミッションの出撃・一時停止・再開と機体設定の保存は `--missions`、ヴァルケン場面 14 の初回突進は `--rush`、レイノス第 6 面の敵の着地・跳躍・退場は `--hop`、建物の番人の初回跳躍は `--guard`、任務 7 の気流中の上昇は `--climb`、通常速度と制動・過熱後の慣性・気流中の落下は `--coast` で測る。ローカル版は引数に `http://127.0.0.1:8124/` を指定する。Python の `playwright` と Chromium が必要。

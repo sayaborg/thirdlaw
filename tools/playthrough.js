@@ -101,7 +101,13 @@ function pilot(w, H, steps) { const m = w.m, K = steps && { n: 0, foe: null, at:
     return o; }; drive.n = () => K ? K.n : ''; return drive; }
 function run(id, way, late = 0) { const w = play(id, { mech: process.env.MECH || 'auto', grade: +process.env.GRADE || 0, ...((GOAL[id] || process.env.GEAR_L) && { gear: GEAR }) }), T = GM.STAGES[id], K = GOAL[id], drive = pilot(w, WAY[way] || WAY.右, K && K()), full = w.m.hpMax * 1000; w.m.hp = full; if (w.m.wv && w.m.wv.lv && +id.slice(2) >= 4) w.m.wv.lv[0] = 3;   /* ヴァルケンの場面 4 からは、バルカンを育て切って来たとする（拾える P はそこまでに足りる） */ let f = 0, err = '', end = ''; const at = [];
   const A = w.m.wv || {}, res = Object.keys(A.ws || {}).map(k => [A.ws[k], A.ws[k].res ? 'res' : 'mag']), ammo = (A.n && A.n.length ? Array.from(A.n).map((v, i) => [A.n, i]) : res).concat('ms' in A ? [[A, 'ms']] : []).map(([o, k]) => [o, k, o[k]]);   // 弾の残り（レイノスは n、レイノス2 は予備 res か、予備の無い武器は mag、ヴァルケンは ms）
-  try { for (; f < LIM; f++) { const m = w.m; frame(w, f < late ? {} : drive()); if (m.hp > 0) m.hp = full; for (const [o, k, v] of ammo) o[k] = v; if (!isFinite(m.x + m.y + m.th)) { end = '位置が数でない'; break; } if (f % 1800 === 0) at.push(w.st.mx ? Math.round(w.st.mx(m.x)) + ',' + Math.round(w.st.my(m.y)) + (drive.n ? '#' + drive.n() : '') : '');
+  const trace = process.env.PLAY_TRACE === id;
+  try { for (; f < LIM; f++) { const m = w.m; frame(w, f < late ? {} : drive()); if (m.hp > 0) m.hp = full; for (const [o, k, v] of ammo) o[k] = v; if (!isFinite(m.x + m.y + m.th)) { end = '位置が数でない'; break; }
+    if (f % 1800 === 0) {
+      const point = w.st.mx ? Math.round(w.st.mx(m.x)) + ',' + Math.round(w.st.my(m.y)) + (drive.n ? '#' + drive.n() : '') : '';
+      at.push(point);
+      if (trace) console.error(id, way, '開始待ち', late, 'f、経過', f, 'f、位置と目的', point);
+    }
     const r = GM.after(w); if (r) { end = r.to ? '次へ ' + r.to : r.end ? '終わり' : '失敗（' + w.over.why + '）'; break; } } } catch (e) { end = '例外'; err = String(e.stack).split('\n').slice(0, 3).join(' / '); }
   return [end && !/^失敗|^位置|^例外/.test(end), `| ${id} | ${way} | ${end || '上限'} | ${f} | ${(w.hurtSum / w.m.hpMax).toFixed(1)} | ${end ? '' : at.join(' ')} ${err} |`]; }
 console.log('| 面 | 向き | 終わり方 | f | 回 | 止まった面の道のり（30 秒ごとの地図位置 px） |\n|---|---|---|---|---|---|');

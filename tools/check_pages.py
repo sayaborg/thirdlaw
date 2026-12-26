@@ -11,7 +11,7 @@ parser.add_argument('url', nargs='?', default='https://sayaborg.github.io/thirdl
 parser.add_argument('--hop', action='store_true', help='第6面の敵が甲板で跳び、画面外へ出るまで測る')
 parser.add_argument('--rush', action='store_true', help='ヴァルケン場面14で敵の初回突進と目標速度を測る')
 parser.add_argument('--guard', action='store_true', help='第6面の建物の番人が最初に跳ぶ高さと距離を測る')
-parser.add_argument('--coast', action='store_true', help='任務7で通常時と過熱時の減速を無風で測る')
+parser.add_argument('--coast', action='store_true', help='任務7で通常時と過熱時の減速と気流中の落下を測る')
 parser.add_argument('--climb', action='store_true', help='任務7で気流に逆らって上昇し、マウスで照準を戻す')
 parser.add_argument('--missions', action='store_true', help='全ミッションの出撃・一時停止・再開と機体設定の保存を確認する')
 args = parser.parse_args()
@@ -179,6 +179,35 @@ def check_coast(page):
         if bool(result['thrust']) == hot or abs(result['rate'] - 4 / 256) > .001:
             raise RuntimeError(f'任務7の{mode}の動きが想定と異なります {result}')
         print('任務7', mode, '重心の減速', round(result['rate'], 5), 'px/f²')
+
+
+def check_drift(page):
+    frame = page.locator('iframe').element_handle().content_frame()
+    for hot in (False, True):
+        frame.evaluate("""() => { TL_TEST.go('l2:7'); TL_TEST.god(false); }""")
+        frame.wait_for_function('() => TL_TEST.w().st.f >= 20')
+        frame.evaluate("""hot => {
+            const {st, m, shots} = TL_TEST.w();
+            // 無敵にすると風も無効になる。QZ の砲撃を止め、被弾しなかったことも確認する。
+            for (const part of st.qzp) if (part.qg) part.qg = { ...part.qg, first: Infinity };
+            shots.length = 0;
+            st.pull = 16;
+            st.airV = 0;
+            if (hot) { m.hot = true; m.fuel = 0; }
+            window.drift = { f: st.f, y: m.y, hp: m.hp };
+        }""", hot)
+        frame.wait_for_function('() => TL_TEST.w().st.f >= drift.f + 240', timeout=120000)
+        result = frame.evaluate("""() => {
+            const {st, m} = TL_TEST.w();
+            return {frames: st.f - drift.f, drop: (drift.y - m.y) / gameUnits('l2').px,
+                    wind: st.airV, hit: m.hp !== drift.hp, hot: !!m.hot, thrust: m.thr.length};
+        }""")
+        n = result['frames']
+        expected = sum(f // 16 for f in range(1, n + 1)) / 16
+        if (result['hit'] or result['hot'] != hot or (hot and result['thrust']) or result['wind'] != n / 256
+                or abs(result['drop'] - expected) > 1 + n / 60):
+            raise RuntimeError(f'任務7の気流中の落下が想定と異なります {result}')
+        print('任務7', '過熱' if hot else '通常', n, 'f 落下', round(result['drop'], 1), 'px、原作', expected, 'px')
 
 
 def check_climb(page):
@@ -459,6 +488,7 @@ def check(browser):
         check_climb(page)
     if args.coast:
         check_coast(page)
+        check_drift(page)
     if errors or not sounds:
         raise RuntimeError(errors or '音声を読み込めませんでした')
 
