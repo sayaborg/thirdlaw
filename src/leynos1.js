@@ -52,9 +52,9 @@ const L1 = (function () {
   // 砲 1 門を 1 フレームぶん動かす。x・y は砲を持つ物の位置、tx・ty は的。撃ったら向き（0〜7）、撃たなければ −1
   //  face（1 右向き、−1 左向き）を渡すと、横のずれを向きで返し、撃てる向きも向きごとのものを使う。t：拍子を見る時計（省くと面の時計。物の数えで撃つ砲台は物の数えを渡す）
   const gunAt = (g, x, y, face) => [x + g[0] * (face || 1) * PX, y - g[1] * PX], gunDir = (g, x, y, tx, ty, face) => { const [gx, gy] = gunAt(g, x, y, face); return (g[7] === 16 ? dir16 : dir8)(Math.round((tx - gx) / PX), Math.round((gy - ty) / PX)); };
-  function gun(w, s, x, y, g, tx, ty, own, dmg, face, t = s.f) { if ((t & g[2]) !== g[3]) return -1; const [gx, gy] = gunAt(g, x, y, face), n = g[7] || 8, d = gunDir(g, x, y, tx, ty, face), mk = face < 0 && g[6] ? g[6] : g[5];
+  function gun(w, s, x, y, g, tx, ty, own, dmg, face, t = s.f, by) { if ((t & g[2]) !== g[3]) return -1; const [gx, gy] = gunAt(g, x, y, face), n = g[7] || 8, d = gunDir(g, x, y, tx, ty, face), mk = face < 0 && g[6] ? g[6] : g[5];
     if (d < 0 || (mk && !(mk >> d & 1))) return -1; const a = d * 2 * Math.PI / n;
-    A.foeShot(w, gx, gy, Math.sin(a) * g[4], -Math.cos(a) * g[4], dmg || 1, { own: own ? 1 : 0 }); return d; }
+    A.foeShot(w, gx, gy, Math.sin(a) * g[4], -Math.cos(a) * g[4], dmg || 1, { by, own: own ? 1 : 0 }); return d; }
   // 大きい物の「段階」（原作の +$1A。解析 18）：耐久力が尽きても、段階の数えが 0 以上なら、数えを 1 減らして耐久力を決まった値に戻す（爆発が 1 つ出る）。数えが負のときに尽きると本当の撃破
   //  row：傷のある爆発の名前（番人の $6D2A だけ。無ければ絵だけ）。e.stg：段階の数え、refill：戻す耐久力（原作の値）。戻したら true
   // 難しさ（設定の画面の NORMAL・HARD・HYPER。検証 332.4・403.2。プ＋実）：原作は面の始めに 46 バイトの表（$1FB10・$1FB3E・$1FB6C）を主記憶 $F0C0〜 へ写し、変わるのはこの 3 つだけ。段は世界の欄 w.grade（0〜2）
@@ -131,7 +131,7 @@ const L1 = (function () {
     ally: { at: [[12, 0]], v: 2, dmg: 1 },                                        // 味方の機体（$B30E）
     guard: { at: [[16, 6]], v: A.LWPN.v[E_AS], dmg: A.LWPN.pw[E_AS], o: { light: 1, pierce: 1, per: A.LWPN.prPer, solidFrom: Infinity, art: A.LWPN.art[E_AS], seH: A.LWPN.seH[E_AS], se: '09' } } };   // 護衛の味方：自機の E-AS と同じ光（$29CC → $AA7A → $E5EA。プ）
   // 機体が撃つ：操縦の「撃つ」e.fire の f に（aim は自分の拍子で）、行 G のとおりに出す。q：ねらう相手（省くと自機）
-  function suitFire(w, s, e, G, q = w.m) { if (G.aim ? e.t % 32 : !e.fire) return; const f = e.face || (e.ally ? 1 : -1), y = e.y + (e.cy || 0), o = { own: e.ally ? 1 : 0, ...(G.o && { mir: [f < 0, 0], ...G.o }) }; let vx = f * G.v, vy = 0;
+  function suitFire(w, s, e, G, q = w.m) { if (G.aim ? e.t % 32 : !e.fire) return; const f = e.face || (e.ally ? 1 : -1), y = e.y + (e.cy || 0), o = { by: e, own: e.ally ? 1 : 0, ...(G.o && { mir: [f < 0, 0], ...G.o }) }; let vx = f * G.v, vy = 0;
     if (G.aim) { const a = dir16(q.x - e.x, y - q.y) * Math.PI / 8; if (Math.sin(a) * f < Math.cos(Math.PI / 8) - 1e-6) return; vx = Math.sin(a) * G.v; vy = -Math.cos(a) * G.v; }
     for (const [fr, up, u = 0] of G.at) A.foeShot(w, e.x + f * fr * PX, y + up * PX, vx, vy + u - (G.rnd ? VYS[A.dice(s.luck, 8)] : 0), G.dmg || s.nd, o); }
   const suitGun = G => (w, s, e) => suitFire(w, s, e, G);   // 機体の種類の表の欄 shoot に入れる形
@@ -150,7 +150,7 @@ const L1 = (function () {
   // 1 面目：敵の機体（$C1CA）・飛ぶ敵（$C69A）・右から来る味方（$AC04。画面の横 336、縦 128）・左から来る味方・脚で歩く敵（$C646）・運ぶ機体（$C4FC）・もう一度、左から来る味方
   const LOT = [[1, 'suit'], [2, 'fly'], [4, lotAlly('allyR', 'lyally')], [8, ALLYD], [16, 'walk'], [32, 'carry'], [64, ALLYD]];
   // 重力で落ちる弾（原作 $6FE4・$6E80 など）：原作の速さ（px／フレーム、上が正）を、今の重力で同じ形の放物線になるように直して撃つ
-  function lob(w, x, y, vx, vy, dmg, bl, art = 'lgl', lit = 'lmuzb') { const k = A.airK(); A.foeShot(w, x, y, vx * k, vy * k, dmg, { life: 12, grav: 1, bl, art, se: '04', lit }); }   // 音 04：山なりの弾を出す処理 $E300・$E908・$6768 がどれも頼む（プ。試作 454）。lit：銃口の光（呼ぶのは $E300・$E908 だけ。$6768 は無い。プ＋実）。bl：当たったあとの爆発（sim.js の BLASTS。検証 323.1）
+  function lob(w, x, y, vx, vy, dmg, bl, art = 'lgl', lit = 'lmuzb', by) { const k = A.airK(); A.foeShot(w, x, y, vx * k, vy * k, dmg, { life: 12, grav: 1, bl, art, se: '04', lit, by }); }   // 音 04：山なりの弾を出す処理 $E300・$E908・$6768 がどれも頼む（プ。試作 454）。lit：銃口の光（呼ぶのは $E300・$E908 だけ。$6768 は無い。プ＋実）。bl：当たったあとの爆発（sim.js の BLASTS。検証 323.1）
   // 通信の文。id（原作の文の番地、または番地の並び。解析 16・18・19）を渡すと、原作の絵の版では原作の文（LYTEXT。tools/build.py が入れる）を出す。無い版と試験では、こちらで書いた短い文 t を出す
   //  頁の送り方（【案】時間で送る）と制御の印（〔…〕）を取り除く決まりは、会話の係 src/talk.js にある
   const say = (s, t, sec, id) => T.say(s, 'l', t, sec, id), sayStep = T.step;   // 会話の係（src/talk.js）。頁の時間は 3 作品で同じ決まり
@@ -160,9 +160,9 @@ const L1 = (function () {
   const inFall = e => !!e.w && A.getG() > 0 && A.inAir(e.w.m);
   function volley(w, s, e) { if (e.shoot && !A.landStop(e)) for (let n = inFall(e) ? 2 : 1; n > 0; n--) e.shoot(w, s, e); e.fire = 0; }
   function walkShot(w, s, e) {   // 脚で歩く敵（原作 $55F4）：前 54 px の所から砲弾（威力 3、毎フレーム 2 px でまっすぐ）。別の種類（原作 $33F0。e.w2）は前 22 px・6 px 下から
-    if (e.fire) { if (s.onWalk) { s.onWalk(); s.onWalk = null; } const f = e.face || -1, o = { se: null, lit: 'lmuzw', art: 'lshell', mir: [f < 0, 0], bl: 'ly1' }; if (e.w2) shot(w, e.x + f * 22 * PX, e.y + 10 * PX, f * 2, 0, 3, o); else shot(w, e.x + f * 54 * PX, e.y + 16 * PX, f * 2, 0, 3, o); }
+    if (e.fire) { if (s.onWalk) { s.onWalk(); s.onWalk = null; } const f = e.face || -1, o = { by: e, se: null, lit: 'lmuzw', art: 'lshell', mir: [f < 0, 0], bl: 'ly1' }; if (e.w2) shot(w, e.x + f * 22 * PX, e.y + 10 * PX, f * 2, 0, 3, o); else shot(w, e.x + f * 54 * PX, e.y + 16 * PX, f * 2, 0, 3, o); }
     // 上の砲（砲の表 $5758。試作 54）：16 あけて 2 発・48 休む拍子で、自機を 8 方位でねらう、速さ 4。画面の中にいるときだけ。別の種類は砲の表 $35DC（32 フレームごと、速さ 2.5、前から上までの 3 方位）
-    const m = w.m; if (s.mx(e.x) > s.camL && s.mx(e.x) < s.camL + VW) { if (e.w2) gun(w, s, e.x, e.y + 16 * PX, GT.walk2, m.x, m.y, 0, 1, e.face || -1); else gun(w, s, e.x, e.y + 16 * PX, GT.top, m.x, m.y, 0, 1); } }
+    const m = w.m; if (s.mx(e.x) > s.camL && s.mx(e.x) < s.camL + VW) { if (e.w2) gun(w, s, e.x, e.y + 16 * PX, GT.walk2, m.x, m.y, 0, 1, e.face || -1, s.f, e); else gun(w, s, e.x, e.y + 16 * PX, GT.top, m.x, m.y, 0, 1, 0, s.f, e); } }
   // 敵を出す（面に共通。src/leynos.js からも使う）。原作の敵の枠は 10 個。o は上書きする値。機体は表 LOT_AT の高さから落ちてくる（原作と同じ）
   const nEn = E => E.filter(e => e.hp > 0 && e.ly && !e.ally && !e.fix).length;   // fix：地図に固定の物（枠の数に入れない）
   const foeRoom = w => nEn(w.enemies) < 10;   // 敵の枠 10 個（原作 $BB66）に空きがあるか。敵を出す所は全部これを見る

@@ -5,7 +5,7 @@ const near = (a, b) => Math.abs(a - b) < 0.6;
 // 原作（検証 439.2・439.3）：[組, 機体か, 右を向いた時の前, 左を向いた時の前, 上, 傷]。上は、中心から 3 px 上 ＋ 中心の高さ（物の ＋10。小さい機体 36・12・66 は 16 px、ほかは 24 px。検証 558・試作 603）
 for (const [k, mech, fr, fl, up, dmg] of [['93D1', 1, 8, 8, 34, 10], ['A093', 1, 12, 12, 19, 6], ['A0C5', 1, 12, 12, 19, 8], ['C342', 1, 12, 12, 19, 18], ['C3B2', 1, 12, 12, 27, 18], ['C1E9', 1, 8, 8, 40, 18], ['BBB9', 1, 28, 28, 24, 8], ['AC9A', 1, 0, 0, 24, 8],
   ['C288', 0, 32, 32, 10, 18], ['A8FF', 0, 28, 28, 0, 8], ['AC1F', 0, 8, 8, 0, 2], ['C300', 0, 8, 8, 0, 18], ['F4C6', 0, 16, 16, -8, 6]]) { const R = S.VARM[k], got = [];
-  for (const side of [1, -1]) { const w = world(), m = w.m, x = m.x - side * 100 * P, e = { x, y: mech ? m.y - (m.P.hStand - m.P.hip[1]) : m.y, face: side, vFace: side }; if (mech) e.w = { m: { x, y: m.y } };
+  for (const side of [1, -1]) { const w = world(), m = w.m, x = m.x - side * 100 * P, e = { x, y: mech ? m.y - (m.P.hStand - m.P.hip[1]) : m.y, face: side, vFace: side }; if (mech) { const b = S.newWorld().m; b.x = x; b.y = m.y; e.w = { m: b }; }
     const q = S.vFire(w, e, R); got.push(q ? [(q.x - e.x) / P * side, (q.y - e.y) / P, q.dmg, q.vy] : null);
     e.y += 200 * P; if (mech) e.w.m.y += 200 * P; if (S.vFire(w, e, R)) got.push('外でも撃つ'); }
   const [a, b] = got; say(got.length === 2 && a && b && near(a[0], fr) && near(b[0], fl) && near(a[1], up) && near(b[1], up) && a[2] === dmg && Math.abs(a[3]) < 1e-6, k + '：' + (a ? '前 ' + a[0].toFixed(0) + '・' + b[0].toFixed(0) + '、上 ' + a[1].toFixed(0) + '、傷 ' + a[2] : '撃たない') + '（原作 ' + fr + '・' + fl + '、' + up + '、' + dmg + '）'); }

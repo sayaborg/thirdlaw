@@ -810,7 +810,7 @@ const boxAt = (e, b = enBox(e)) => [e.x + b[0], e.y + b[1], e.x + b[2], e.y + b[
 const touchEn = (w, e) => { if (isThru(e)) return null; for (const b of enBoxes(e, e.tb)) { const q = boxAt(e, b); if (touchMe(w, q)) return q; } return null; };
 const touchPt = (w, x, y) => touchMe(w, [x, y, x, y]);
 const l2RoundEnergy = pw => keMG() * pw[0] / L2WPN['MG-100'].pw[0];
-// 弾が渡す運動量 [N·s]。発射時の反動、弾の質量、運動エネルギーの順に使う。
+// 弾が渡す運動量 [N·s]。発射時の反動、弾の質量、運動エネルギーの順に使う。ヴァルケンとレイノスの、物が撃つ弾は質量 slugKg を持つ。
 // レイノス2 の弾で運動エネルギーが未設定なら、自機の武器と同じく近距離威力を MG-100 比で換算する。
 // 距離別の損傷や相手の装甲は入射運動量を変えない。
 function shotP(w, s, speed) {
@@ -1110,8 +1110,8 @@ const L2K = 18 / 26;
 //   vhit：小さい爆発と音 7E（$84:960A、絵の並び $83:8AAE）、vspark：同じ絵で音なし（$84:9604）、vglint：小さい光（$84:9659、$83:8AC0）、vmute：爆発 1 つ（$84:958A）、vdrift：弾の速さで動く爆発（$84:95A1）、v4：1 つと飛び散る 4 つ（$84:933F）
 const VBL = { A7F1: ['v4', 'v4', 'v4'], A7FF: ['vhit', 'vhit', 'vglint'], A825: ['vmute', 'vmute', 'vhit'], A82B: ['vmute', '', 'vhit'], A831: ['vdrift', '', 'vdrift'], A837: [['vmute', 'v11chip'], '', 'vdrift'] };
 const GAME_U = {
-  v: { org: 21, g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [40, 192], hit: 1, en: 1, iframe: { rows: [[0, 24]], sum: 1 }, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, fxN: 33, mine: 6, fell: { _: 'v8', mech: ['shed', 'v8'] /* 人型 $82:A376・A382 */, saucer: 'v4' /* $82:A9C7 */, box: 'one' /* $82:E0CB。検証 518.2 */ }, bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', down: { blasts: [[33, ['shed', 'v8', 'lostarm']]], gone: 33, pace: 1 / 2 }, roll: '2d', score: 10 },
-  l: { org: 16, score: 1, g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', down: { blasts: [[0, 'lydown'], ...[8, 24, 40, 56].map(f => [f, 'lydownq'])], gone: 80, still: 1 }, warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [21, 166], hit: 18, en: 18, iframe: { rows: [] }, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: { _: 'lyd' } },
+  v: { slug: MG.v, org: 21, g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [40, 192], hit: 1, en: 1, iframe: { rows: [[0, 24]], sum: 1 }, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, fxN: 33, mine: 6, fell: { _: 'v8', mech: ['shed', 'v8'] /* 人型 $82:A376・A382 */, saucer: 'v4' /* $82:A9C7 */, box: 'one' /* $82:E0CB。検証 518.2 */ }, bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', down: { blasts: [[33, ['shed', 'v8', 'lostarm']]], gone: 33, pace: 1 / 2 }, roll: '2d', score: 10 },
+  l: { slug: pxf(LWPN.v[1], LY_PX), org: 16, score: 1, g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', down: { blasts: [[0, 'lydown'], ...[8, 24, 40, 56].map(f => [f, 'lydownq'])], gone: 80, still: 1 }, warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [21, 166], hit: 18, en: 18, iframe: { rows: [] }, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: { _: 'lyd' } },
   l2: { org: 0, floatOrg: -5, g0: 3 / 16, down: { blasts: Array.from({ length: 13 }, (_, k) => [12 * k, 'l2down']), gone: 50 }, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: { rows: [[200, 17], [50, 9]] }, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: { _: 'one' }, chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵の行（loseJ。レイノスは無し：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 原作の自機の位置の、世界での高さ：立ち姿の足の裏から、作品の欄 org（px）だけ上の点（ヴァルケンの $14F0 は床の 21 px 上、レイノスの物の中心は 16 px 上、レイノス2 の物の位置は足もと）。
 //  試作の体の点 m.y は重心で、機体ごとに高さが違う。画面の送り・始めの位置・自機の縦を見る原作の決まりは、どれもこの点を使う（設計の見直し 168）
@@ -1128,7 +1128,17 @@ const origY = (m, sole = m.y - (m.P.hStand - m.P.hip[1])) => {
 // 欄 lit：銃口の光の絵（その場に 1 回出て消える飾り。出来事 ['pic', x, y, 絵の名前, 欄]）。渡さなければ、まっすぐ飛ぶ銃の弾（gunShot。自分で動く物・落とす物・はねる物でない弾）が作品のふつうの光（GAME_U の欄 lit。レイノス $E9AE、ヴァルケン $84:961C。検証 555.3。プ＋実）を出す。音とは別（試作 601）
 const gunShot = o => !(o.mv || o.hom || o.grav || o.acc || o.ax || o.bnc || o.free);
 const muzLit = (w, x, y, lit, o) => { if (lit) w.m.ev.push(['pic', x, y, lit, o]); };
-function shotOut(w, x, y, vx, vy, dmg, o) { const { se, lit = gunShot(o || {}) ? GAME_U[w.game].lit : null, ...q } = Object.assign({ x, y, vx, vy, life: 8, own: 0, dmg, out: 1 }, o); w.shots.push(q); muzLit(w, x, y, lit, { mir: q.mir, own: q.own, v: [vx, vy] }); seOut(w.m, se === undefined ? GAME_U[w.game].se : se); return q; }
+//  弾の重さ：物が撃つ弾は、その作品の自機の標準の銃の弾と、威力あたりの重さが同じ（標準の速さ GAME_U の slug で飛べば、威力の分の運動エネルギーになる重さ）。
+//   それより遅い弾の威力の残りは、炸薬が出すと見る。重さや運動量・エネルギーを自分で持つ弾（レイノス2・投げる岩）と光は、それを使う
+//  欄 by：撃った物。機体（w）か車（car）なら、弾が得た運動量と同じ大きさで逆向きの反動を、弾の出る所で受ける
+const slugKg = (w, dmg) => 2 * dmg * w.dmgJ / GAME_U[w.game].slug ** 2;
+function recoil(w, by, q) { const v = Math.hypot(q.vx, q.vy); if (!v || !by.w && !by.car) return;
+  const kg = shotP(w, q, v) / v, b = by.w ? by.w.m : by; shove(by, q.x, q.y, kg * (b.vx - q.vx), kg * (b.vy - q.vy)); }
+function shotOut(w, x, y, vx, vy, dmg, o) {
+  const { se, by, lit = gunShot(o || {}) ? GAME_U[w.game].lit : null, ...q } = Object.assign({ x, y, vx, vy, life: 8, own: 0, dmg, out: 1 }, o);
+  if (GAME_U[w.game].slug && !q.light && q.kg == null && q.E == null) q.kg = slugKg(w, dmg);
+  w.shots.push(q); if (by) recoil(w, by, q);
+  muzLit(w, x, y, lit, { mir: q.mir, own: q.own, v: [vx, vy] }); seOut(w.m, se === undefined ? GAME_U[w.game].se : se); return q; }
 function foeShot(w, x, y, vx, vy, dmg, o) { const V = gameUnits(w.game).vpf; return shotOut(w, x, y, vx * V + (w.refVx || 0), vy * V, dmg, o); }
 // 作品の単位の表から、原作の値（px・フレーム）を物理の値へ直す数を作る（段階 3-3。換算の元はこの表だけ）。px：1 px の長さ [m]、fps：原作の 1 秒のフレーム数、vpf：1 px／フレーム ＝ 何 m/s。
 //  ow・oh：原作の出力の画面の大きさ（px）。page.html の画面（OW・OH）はここから引く。見える世界の広さ（各作品の進行の係の vw・vh。page.html の VW・VH）は、ヴァルケン・レイノスは出力と同じ、レイノス2 は任務ごとの倍率で決まる（l2scene.js の L2CAM。検証 17.2・22・28 章。試作 240）
@@ -2732,7 +2742,7 @@ const vSight = (w, e, R) => { const [dx, dy] = vTo(w, e), side = dx > 0 ? 1 : -1
 const vShot = (w, x, y, dx, dy, v, dmg, o) => { const a = a256(dir32(dx, dy)); return foeShot(w, x, y, Math.cos(a) * v, Math.sin(a) * v, dmg, { se: '0b', ...o }); };
 //  撃つ係：撃てる向きなら、銃口から 2.5 px／f の弾を 1 発。向きは位置どうしの差で決め、弾は銃口からその向きに平行に出る（$84:A120。検証 157.3）
 //  行の欄 lit：銃口の光の絵（作品のふだんの光でない物だけ。右向きに描き、左へ撃つ時は返す）
-const vFire = (w, e, R) => { const q = vSight(w, e, R); return q && vShot(w, ...vMuz(e, R, q[2]), q[0], q[1], 2.5, R.dmg, { art: R.art, ...(R.se && { se: R.se }), ...(R.lit && { lit: R.lit, mir: [q[0] < 0, 0] }) }); };
+const vFire = (w, e, R) => { const q = vSight(w, e, R); return q && vShot(w, ...vMuz(e, R, q[2]), q[0], q[1], 2.5, R.dmg, { by: e, art: R.art, ...(R.se && { se: R.se }), ...(R.lit && { lit: R.lit, mir: [q[0] < 0, 0] }) }); };
 //  間合いを 1 f 進め、撃つ f なら撃つ。ok が偽の間は、数えるだけで撃たない
 const vArm = (w, e, R, ok = true) => tlist(e, R.beat) && ok ? vFire(w, e, R) : null;
 // 種類の表の既定の操縦者
