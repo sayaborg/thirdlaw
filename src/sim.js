@@ -1312,16 +1312,18 @@ const L2MSL_KG = [
   massPerRound(L2WPN['MSL.89-C'], L2WPN['MSL.89-C2'])
 ];
 // 同時発射の全弾で射出直前の速度を共有。発射口で射出の反作用を受け、分離後の推力は受けない。
-function mslLauncher(m) {
+function launcher(m, pivot, spin) {
   const { vx, vy, om } = m;
   return (x, y, kg, ux, uy) => {
     impulse(m, x, y, -kg * ux, -kg * uy);
-    return [vx - om * (y - m.y), vy + om * (x - m.x)];
+    // 胴の回転は腕の支点まで。そこから先は世界に対する砲身の角速度を使う。
+    const [ax, ay] = pivot || [x, y], rate = pivot ? spin : 0;
+    return [vx - om * (ay - m.y) - rate * (y - ay), vy + om * (ax - m.x) + rate * (x - ax)];
   };
 }
 function mslVolley(w, m, fr, q) { const F = 1 / 60, f = m.facing;
   const kg = Math.min(L2MSL_KG[q.size], q.kg / q.mag);
-  const eject = mslLauncher(m);
+  const eject = launcher(m);
   for (let k = 0; k < q.n; k++) { const a = -(q.ang[0] + q.ang[1] * k) * U1024, dx = Math.cos(a) * f, dy = Math.sin(a), h = Math.atan2(fr.s * dx + fr.c * dy, fr.c * dx - fr.s * dy), v = pxf(q.v, L2_PX), at = fr.loc(onBody(m.P, [MSL_AT[0], MSL_AT[1] - (q.gap || 0) * k]));
     const ux = Math.cos(h) * v, uy = Math.sin(h) * v;
     const base = eject(at[0], at[1], kg, ux, uy);
@@ -2953,7 +2955,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
   setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
   knockMe, struck, touchMe, guardMul, VBL, placeEn, airK, origG, atOrig, VWPN, LWPN,
-  L2WPN, L2MSL_KG, mslLauncher, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
+  L2WPN, L2MSL_KG, launcher, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
   KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt,
   groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, dice, onLeg, planted,
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,

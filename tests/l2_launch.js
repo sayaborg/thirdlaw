@@ -91,7 +91,11 @@ for (const face of [-1, 1]) for (const par of [1, 2, 3]) {
       let jx = 0, jy = 0, spin = 0;
       if (b) {
         const x = b.x - m.x, y = b.y - m.y, kg = 12.5, vpf = px * 60;
-        const ux = b.vx * vpf - vx + om * y, uy = -b.vy * vpf - vy - om * x;
+        // 型1は世界に対して腕が回る。型2・3は胴と共に回る。
+        const axis = e.y + 26 * px - m.y, rate = -face * e.arm * Math.PI / 512 * 60;
+        const mx = par === 1 ? vx - om * axis - rate * (y - axis) : vx - om * y;
+        const my = par === 1 ? vy + rate * x : vy + om * x;
+        const ux = b.vx * vpf - mx, uy = -b.vy * vpf - my;
         if (par === 1) assert.ok(near(Math.hypot(ux, uy), 3 * vpf));
         else { // 乱数の種 7919 の初速を機体の軸に戻す。
           assert.ok(near((ux * Math.cos(th) + uy * Math.sin(th)) / vpf, 2 * face));
