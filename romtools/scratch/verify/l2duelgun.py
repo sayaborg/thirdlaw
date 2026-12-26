@@ -1,4 +1,4 @@
-# レイノス2 の実機：任務 3 の相手を、武器を替えて同じ簡単な操縦（100 px より遠ければ相手の方へ歩く・近ければ相手を向いて止まる・撃ち続ける）で倒すまでの f と、相手の横の動き（検証 616 章。試作は duelgun_proto.js）。使い方：python3 l2duelgun.py 番号[,…] [状態 l2_duel_m3_r1]
+# レイノス2 の原作 ROM（エミュレーター）：任務 3 の相手を、武器を替えて同じ簡単な操縦（100 px より遠ければ相手の方へ歩く・近ければ相手を向いて止まる・撃ち続ける）で倒すまでの f と、相手の横の動き（検証 616 章。試作は duelgun_proto.js）。使い方：python3 l2duelgun.py 番号[,…] [状態 l2_duel_m3_r1]
 import sys; sys.path[:0] = ['romtools/scratch/verify', 'romtools']
 import leynos2_weapon_fire as W
 e = W.e; st = (sys.argv[2] if len(sys.argv) > 2 else 'l2_duel_m3_r1') + '.st'; P = lambda a: e.peek8(a) << 8 | e.peek8(a + 1); L = lambda a: P(a) << 16 | P(a + 2); S = lambda v: v - 65536 if v > 32767 else v

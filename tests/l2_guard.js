@@ -25,7 +25,7 @@ const A = m => ({ aimX: m.x + 100 * m.facing, aimY: m.y + 60 });
     const mass = p.M - p.mFoot * m.feet.filter(f => f.mass).length;
     const j = (m.vx - vx) * mass, torque = (m.om - om) * p.I;
     const stopped = target === plate && m.hp === hp && h - plate.hp === S.shotDmg(q, w.armOf(plate));
-    return { w, m, point, plate, j, stopped, torque, vertical: (m.vy - vy) * mass };
+    return { w, m, point, plate, j, stopped, torque, loss: h - plate.hp, vertical: (m.vy - vy) * mass };
   };
   // MG-100 の近距離威力 1000 を基準に、運動エネルギーから入射運動量を求める。
   const J = S.MG.j * S.MG.v * 886 / 1000 / 200;
@@ -38,6 +38,21 @@ const A = m => ({ aimX: m.x + 100 * m.facing, aimY: m.y + 60 });
       n++;
     }
   say(!failed, '通常の盾の損傷・力積・回転 ' + n + ' 条件、失敗 ' + failed);
+  // 敵機の銃が出す弾には運動エネルギー E と、装甲別の損傷を決める pw の両方がある。
+  const shields = ['SHIELD', 'SHIELD_2', 'SHIELD_3'];
+  for (const gun of ['MG-100', 'MG-120', 'ASR-15', 'PR-AT2']) {
+    const w = play('l2:1', { enter: false });
+    w.m.wv = S.l2Arms([gun]);
+    frame(w, { fire: true, aimX: w.m.x + 20, aimY: w.m.y });
+    const s = w.shots.find(q => q.own);
+    const rows = shields.map(name => [0, ...s.wdB].map(age => {
+      const r = hit(name, 1, 0, 28, s.pt, { ...s, own: 0, age, vx: -Math.hypot(s.vx, s.vy), vy: 0 });
+      return r.stopped && close(r.j, -s.p) && close(r.torque, (r.point[1] - r.m.y) * s.p) ? r.loss : null;
+    }));
+    const values = rows.map(r => r.join('/')).join(' ');
+    say(rows.flat().every(Number.isFinite) && (gun !== 'MG-100' || values === '81/32/7 7/0/0 80/31/7'),
+      gun + ' 盾 3 種の近・中・遠の損傷と力積 ' + values);
+  }
   const test = (q, boxes) => hit('SHIELD_2', 1, 0, 28, 0, q, boxes);
   for (const [extra, j] of [[{ p: 200 }, 200], [{ p: 0 }, 0], [{ kg: 2 }, 400], [{ light: 1 }, 0], [{ wdB: [1, 3], age: 4 }, J]]) {
     const r = test(extra);

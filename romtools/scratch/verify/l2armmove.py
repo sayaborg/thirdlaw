@@ -1,4 +1,4 @@
-# レイノス2 の実機：武器ごとに、撃ちながら 立つ・歩く・引き返す・跳ぶ 時の自機の横の動き（px）を測る（検証 615 章。試作は armmove_proto.js）。使い方：python3 l2armmove.py 番号[,番号…] [状態]
+# レイノス2 の原作 ROM（エミュレーター）：武器ごとに、撃ちながら 立つ・歩く・引き返す・跳ぶ 時の自機の横の動き（px）を測る（検証 615 章。試作は armslide_proto.js）。使い方：python3 l2armmove.py 番号[,番号…] [状態]
 import sys; sys.path[:0] = ['romtools/scratch/verify', 'romtools']
 import leynos2_weapon_fire as W
 e = W.e; N = W.N; st = (sys.argv[2] if len(sys.argv) > 2 else 'l2_m1_play') + '.st'

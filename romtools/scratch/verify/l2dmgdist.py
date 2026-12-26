@@ -1,16 +1,80 @@
-# レイノス2 の実機：任務 3 の相手を自機から決まった横の距離に留め、武器の 1 回の傷（1 f に減った耐久）を距離ごとに数える（検証 617 章。試作は dmgdist_proto.js）。使い方：python3 l2dmgdist.py 番号[,…] [距離,…]
-import sys, collections; sys.path[:0] = ['romtools/scratch/verify', 'romtools']
+"""レイノス2 任務 3 の原作 ROM をエミュレーターで測る。比較先は dmgdist_proto.js。
+python3 romtools/scratch/verify/l2dmgdist.py 11,13,35,47 [-40,-70,-100,-130,-160] [--trace]
+"""
+import collections
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import leynos2_weapon_fire as W
-e = W.e; P = lambda a: e.peek8(a) << 8 | e.peek8(a + 1); L = lambda a: P(a) << 16 | P(a + 2); OT = 0x06018824
-def w(a, v): e.poke8(a, v >> 8 & 255); e.poke8(a + 1, v & 255)
-DS = list(map(int, sys.argv[2].split(','))) if len(sys.argv) > 2 else [40, 70, 100, 130, 160]
-for k in map(int, sys.argv[1].split(',')):
-    for d in DS:
-        W.load('l2_duel_m3_r1.st'); e.run(2); W.setslot(2, k); e.run(4); T = [n for n in range(81, 113) if 0x060A0000 <= L(OT + 120 * n + 4) < 0x060C0000 and 0 < P(OT + 120 * n + 0x1C) < 0x7000]; t = OT + 120 * max(T, key=lambda n: P(OT + 120 * n + 0x1C)); C = collections.Counter(); last = P(t + 0x1C); f = 0; q = 0; K = collections.Counter(); F = []
-        while f < 150 and q < 500:
-            q += 1; tk = P(0x06018A58); w(0x060189A8, 700)
-            if tk & 1 and tk >> 8: e.step(['A'] if q % 16 < 4 else []); continue
-            w(t + 0x20, (1024 + d) * 16); w(t + 0x22, 1024 * 16); w(t + 0x1C, 5601); e.step((['RIGHT' if d > 0 else 'LEFT'] if f < 3 else []) + ['B']); f += 1; h = P(t + 0x1C)
-            if 0 < 5601 - h < 5601: C[5601 - h] += 1; F.append(f)
-            K['%X' % L(t + 4)] += 1
-        print(k, W.N.get(str(k)), '距離', d, '傷（1 f の減り: 回数）', dict(C), '合計', sum(a * b for a, b in C.items()), '当たった f', *F, flush=True)
+
+e = W.e
+# 保存状態では右に壁がある。標準は開けた左方向。位置は自機の足元を原点とする。
+DISTANCES = [-40, -70, -100, -130, -160]
+AIM = 40
+FIRE = 50
+
+
+def read32(a):
+    return e.peek16(a) << 16 | e.peek16(a + 2)
+
+
+def write16(a, v):
+    e.poke8(a, v >> 8 & 255)
+    e.poke8(a + 1, v & 255)
+
+
+def trace(f, target, loss):
+    box = read32(target + 76)
+    rect = [W.s16(e.peek16(box + 2 * i)) / 16 for i in range(4)] if box else []
+    shots = [(n, life, x - 1024, y - 1024) for n, (proc, life, x, y) in W.objs().items()
+             if proc == 0x06021AF0]
+    print('発射入力から', f, '敵の箱（中心・半幅の順で横、縦）', rect,
+          '損傷', loss, '弾（番号・残り・横・下）', shots)
+
+
+def measure(gun, distance, verbose):
+    W.load('l2_duel_m3_r1.st')
+    e.run(2)
+    W.setslot(2, gun)
+    e.run(4)
+    enemies = [W.OT + 120 * n for n in range(81, 113)]
+    target = max((a for a in enemies if 0x060A0000 <= read32(a + 4) < 0x060C0000
+                  and 0 < e.peek16(a + 28) < 0x7000), key=lambda a: e.peek16(a + 28))
+    counts = collections.Counter()
+    hits = []
+    f = 0
+    for tick in range(1, 501):
+        talk = e.peek16(0x06018A58)
+        write16(0x060189A8, 700)
+        if talk & 1 and talk >> 8:
+            e.step(['A'] if tick % 16 < 4 else [])
+            continue
+        write16(target + 32, (1024 + distance) * 16)
+        write16(target + 34, 1024 * 16)
+        write16(target + 28, 5601)
+        keys = ['RIGHT' if distance > 0 else 'LEFT'] if f < 3 else []
+        e.step(keys + (['B'] if f >= AIM else []))
+        f += 1
+        if f <= AIM:
+            continue
+        loss = 5601 - e.peek16(target + 28)
+        if verbose:
+            trace(f - AIM, target, loss)
+        if 0 < loss < 5601:
+            counts[loss] += 1
+            hits.append(f - AIM)
+        if f == AIM + FIRE:
+            break
+    else:
+        raise RuntimeError('任務 3 の射撃が完了しない')
+    print(gun, W.N[str(gun)], '距離', distance, '傷', dict(counts),
+          '合計', sum(a * b for a, b in counts.items()), '当たった f', *hits, flush=True)
+
+
+if __name__ == '__main__':
+    args = [v for v in sys.argv[1:] if v != '--trace']
+    distances = list(map(int, args[1].split(','))) if len(args) > 1 else DISTANCES
+    for gun in map(int, args[0].split(',')):
+        for distance in distances:
+            measure(gun, distance, '--trace' in sys.argv)

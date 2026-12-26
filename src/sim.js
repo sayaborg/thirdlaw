@@ -767,7 +767,7 @@ function shotP(w, s, speed) {
   const E = s.E ?? (s.pw ? keMG() * s.pw[0] / L2WPN['MG-100'].pw[0] : s.own ? shotE(s) : foeE(w, s));
   return 2 * E / speed;
 }
-function shotE(s, row) { return s.E != null ? s.E : shotDmg(s, row) * (s.eJ || DMGJ); }   // 弾のエネルギー [J]（計画 E）。E があればそれ、無ければ 威力 × 威力 1 あたりの J（row：的の装甲。威力 pw を持つ弾だけが使う）
+function shotE(s) { return s.E ?? shotDmg(s) * (s.eJ || DMGJ); }
 // 敵に与える威力 ＝ 弾のエネルギー ÷ 面の作品の敵の耐久 1 あたりの J（w.enJ）。エネルギーの決め方は弾の種類で 1 つ：
 //  原作の近・中・遠の威力を持つ弾（レイノス2。pw）は、的の装甲で数えた傷 × 一式の 1 あたりの J（eJ）。主砲などエネルギーそのもの（E）を持つ弾は E。ほかは威力 × eJ。enJ の無い世界（試験）は原作の威力のまま
 // 2026-12-16 訂正：案 H のとき、E も eJ も持たない弾（ヴァルケン・レイノスの自機の弾）の威力を J に直さずに返していて、レイノスの敵（耐久力を原作の数で持つ）が 1 発で倒れていた。今は全部の弾が「エネルギー ÷ w.enJ」
@@ -834,7 +834,10 @@ function armDmg(pw, ty, row) { return Math.max(0, Math.round((pw * row[ty][0] - 
 function armOf(w, t) { return (w.armOf && w.armOf(t)) || L2ARM_STD; }
 // 近・中・遠（0・1・2）：弾が出てからのフレーム数 age が境 wdB[0] より小さければ近、wdB[1] より小さければ中（自機の武器：行の 44・45 バイト目。敵の弾の記録は ≤ なので記録の値 ＋1）
 function shotStage(s) { const a = s.age || 0, b = s.wdB || [Infinity, Infinity]; return a < b[0] ? 0 : a < b[1] ? 1 : 2; }
-function enDmg(w, s, en) { const row = armOf(w, en); return Math.round((s.pw ? shotDmg(s, row) * (s.eJ || w.dmgJ) : shotE(s)) / w.enJ * 1e9) / 1e9; }   // 敵に与える威力（レイノス2 の弾は、原作の近・中・遠の傷を面の作品の単位に直す。試作 190）：エネルギー ÷ 面の作品の敵の耐久 1 あたりの J（ユーザーの決定 2026-12-04：J でそろえる）。主砲も E（1140 kJ。ヴァルケンの単位で 436）で（ユーザーの決定 2026-12-04：原作に無い武器だが、120mm 滑腔砲のような物として残す）
+// 射手の陣営によらず、レイノス2 の弾は飛行時間と命中した装甲で損傷を決める。
+// 弾の運動エネルギー E は力積に使い、装甲を通した損傷とは分ける。
+function impactE(w, s, row) { return s.pw ? shotDmg(s, row) * (s.eJ || w.dmgJ) : shotE(s); }
+function enDmg(w, s, en) { return Math.round(impactE(w, s, armOf(w, en)) / w.enJ * 1e9) / 1e9; }
 function shotDmg(s, row) { if (s.pw) return armDmg(s.pw[shotStage(s)], s.pt || 0, row || L2ARM_STD);   // レイノス2：弾が出てからのフレーム数で、近・中・遠の威力を選ぶ（解析 43。プ：$06021DBA、武器の行の 44・45 バイト目。試作 173〜189 は撃った所からの距離で、境目は【仮】だった）
   return s.wd != null ? s.wd : s.big ? CANNON.dmg : MG.dmg; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
 // ── 自分で飛ぶ弾（ミサイル・誘導弾）の飛び方。3 作で 1 つ ──
@@ -2585,7 +2588,7 @@ const fxOf = (w, s, r, dt) => { if (!s.fx) return null; if (!r) for (let i = 0; 
 //  at：当たりを見る点 [x, y] か箱 [左, 下, 右, 上] の並び。q：攻撃。弾そのものか、威力の記録（pw 威力・pt 種類＝レイノス2、dmg＝ほか）。速さ vx・vy を持つ攻撃（弾）だけが、当たった体を押す
 //  味方 → 盾 → 自機の誘導弾 → 自機 の順（レイノス2 $060208E0）に見て、最初の 1 つに傷を入れて返す（無ければ null）。その作品に無い相手の段は空になるだけ。レイノスは自機 → 味方の順（$4D7E）だが、重なっている時だけの差なので 1 つにそろえた【案】
 //  弾に当たらない味方（道案内など）は欄 thru。撃ち落とせる自機の誘導弾は欄 box0（撃たれる箱の半分の幅 m）
-const foeE = (w, q, row) => q.E != null || q.eJ ? shotE(q, row) : (q.pw ? shotDmg(q, row) : q.dmg || 0) * w.dmgJ;   // 敵の攻撃のエネルギー [J]：威力 × dmgJ（威力 1 あたりの J。面の作品ごと。試作 184、計画 E）。一式の武器の弾は E のまま
+const foeE = (w, q, row) => q.pw || q.E != null || q.eJ ? impactE(w, q, row) : (q.dmg || 0) * w.dmgJ;
 function struck(w, at, q, from) { const m = w.m, [x, y] = at[0].length > 2 ? [(at[0][0] + at[0][2]) / 2, (at[0][1] + at[0][3]) / 2] : at[0], ev = m.ev, L = q.vx == null ? 0 : Math.hypot(q.vx, q.vy);
   const push = how => { if (L) { const J = shotP(w, q, L) / L; how(J * q.vx, J * q.vy); } };   // 当たった弾の運動量を受ける（shotP：反動と同じ。案 A）
   const ally = w.enemies.find(e => e.ally && e.hp > 0 && at.some(b => b.length > 2 ? boxOver(e, b) : hitEn(e, b[0], b[1])));
