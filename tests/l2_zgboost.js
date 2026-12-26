@@ -107,9 +107,28 @@ for (const body in S.L2BODY) {
     run({ mx, my, jump: true, idleAim: true }, 100);
     assert.equal(m.zg.TH[0].T, main);
     assert.ok(Math.abs(m.vx / vpf - 8 * mx) < .15 && Math.abs(m.vy / vpf - 8 * my) < .15, mech + ' ' + [mx, my]);
+
+    // 通常制動。肩と脚の動きによる胴の揺れを含めて測る。原作は 60 f 後に各軸 7.0625 px/f。
+    const x = m.x, y = m.y;
+    run({}, 60);
+    const speed = 8 - 60 * 4 / 256;
+    const travel = 450; // l2coast.py の右下への加速後に両軸で実測。
+    for (const [dir, v, d] of [[mx, m.vx, m.x - x], [my, m.vy, m.y - y]]) {
+      assert.ok(Math.abs(v / vpf - dir * speed) < .08, mech + ' 減速 ' + [mx, my]);
+      assert.ok(Math.abs(d * 60 / vpf - dir * travel) < 4, mech + ' 惰性移動 ' + [mx, my]);
+    }
   }
 }
-console.log('ok  無重力の加速 8 機 × 8 方向');
+console.log('ok  無重力の加速と制動 8 機 × 8 方向');
+
+for (const jump of [true, false]) {
+  for (const noBrake of [true, false]) {
+    const { m, run } = space();
+    run({ mx: 1, jump: true }, 100);
+    run({ jump, noBrake }, 60);
+    assert.ok(Math.abs(m.vx / vpf - (noBrake ? 8 : 8 - 60 * 4 / 256)) < .08, '方向を離した軸だけ制動する');
+  }
+}
 
 // 任務 7 で 50 f 上昇。段 16 は原作 182 px、段 24 は 82 px。
 for (const [pull, height] of [[16, 182], [24, 82]]) {

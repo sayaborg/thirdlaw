@@ -93,6 +93,7 @@ function walkerOverrides() { return pxLen({ thigh: 10.81, shin: 12.5, ankle: 3.5
 //  胴体（設計の見直し 66）：頭は絵の上の端（重心の 10 px 上）、箱はヴァルケンの箱と絵の比から。銃口は原作より 0.9 m 高いまま：下げると反動の線が重心の下を通り、撃つたびに回って倒れる（転倒が 9 倍になった）
 const LY_PX = 0.19;
 const L2_PX = 0.16;
+const L2_COAST = 4 / 256 * L2_PX * 3600; // 無重力で方向を離した軸の減速 [m/s²]。過熱中も同じ（l2coast.py）。
 // レイノス2 の縮尺（試作 549）：全高を立ち絵でそろえる（ユーザーの決定 2026-11-30。6.0 m）。自機の立ち絵は、基準の機体 1 で足の裏から頭まで 37 px（機体により 35〜39。実：romtools/leynos2_body_art.py）なので、6.0 ÷ 37 ＝ 0.16 m。レイノス2 の値（機体の寸法と速さ・武器・爆発・単位の表 GAME_U.l2）はどれもここから引く
 // レイノス2 の自機（AS-7ES）の寸法：立ち姿の絵の px（実。関節は page.html の MECH_ART の l2b と同じ点）。股関節 (20,28)・膝 (24.5,34)・足首 (19,41.6)・足の裏 45.6・重心 (20,20.4)・頭の先 8（上半身の絵の左上から）。
 //  足首の高さは 4 px【案】：絵からは 4〜5 px と読める。5 px だと、膝を深く曲げたまま足首の範囲（60 度）を使い切り、原作の歩きの速さに届かない（16.8 → 6.7 m/s）。4 px なら脚の長さが 2.70 m で、ヴァルケンと同じになる
@@ -1819,11 +1820,17 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   let coastX = 0, coastY = 0;
   const directed = !!(inp.mx || inp.my);
   const boost = zgHeat && !off && !m.hot && !!inp.jump && directed;
-  if (!off && (m.aimLock || level && inp.aimX != null)) {
-    const f = m.aimLock ? Math.sign(inp.mx) || m.facing : inp.aimX < m.x ? -1 : 1;
-    inp = { ...inp, aimX: m.x + f * 30, aimY: m.y + 1 };
-  } else if (boost && inp.my > 0 && !level && (inp.aimX == null || inp.idleAim) && !inp.fire && !inp.cannon && !inp.subs?.length) {
+  const autoAim = zgHeat && !off && !m.hot && !level && !m.aimLock && !inp.fire && !inp.cannon && !inp.subs?.length;
+  const raise = autoAim && boost && inp.my > 0 && (inp.aimX == null || inp.idleAim);
+  // マウスのない操作でも、自動で上げた肩は制動時に下ろす。真上を向いたままだと斜め上から減速できない。
+  const lower = autoAim && m.zgRaised && !directed && !inp.noBrake && inp.aimX == null && Math.sin(m.aim) > .05;
+  if (zgHeat || m.zgRaised) m.zgRaised = raise || lower;
+  if (raise) {
     inp = { ...inp, aimX: m.x + (Math.sign(inp.mx) || m.facing) * P.uArm, aimY: m.y + 30 };
+  } else if (lower || !off && (m.aimLock || level && inp.aimX != null)) {
+    const side = lower ? m.facing : inp.aimX < m.x ? -1 : 1;
+    const f = m.aimLock ? Math.sign(inp.mx) || m.facing : side;
+    inp = { ...inp, aimX: m.x + f * 30, aimY: m.y + 1 };
   }
   const tilt = Math.abs(wrap(m.th));
   if (off || lies(m)) { m.jump = false; for (const f of m.feet) f.st = 'AIR'; } // 股関節の可動範囲を超えた → 脚は支えられない
@@ -2004,9 +2011,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     else if (zgHeat && m.hot) {
       // 過熱中は噴射できない。基準に対して縦横に毎フレーム 4/256 px/f ずつ減速する（l2coast.py）。
       m.thr = []; m.zg = null;
-      const a = 4 / 256 * L2_PX * 3600;
-      coastX = clamp(((w.refVx || 0) - m.vx) / dt, -a, a);
-      coastY = clamp(((w.refVy || 0) - m.vy) / dt, -a, a);
+      coastX = clamp(((w.refVx || 0) - m.vx) / dt, -L2_COAST, L2_COAST);
+      coastY = clamp(((w.refVy || 0) - m.vy) / dt, -L2_COAST, L2_COAST);
       fuelStep(m, P, dt, 0, P.fuelHot);
     }
     else if (up) {
@@ -2027,7 +2033,10 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
         const A = P.zgA * (boost ? 2 : 1) - hold, br = inp.noBrake ? 0 : 1;
         const air = !w.ghost && w.air;
         const drive = (input, v, ref, flow) => {
-          if (!input) return br * clamp(-P.zgKb * (v - ref), -A, A);
+          if (!input) {
+            if (zgHeat) return br * clamp((ref - v) * 60, -L2_COAST, L2_COAST);
+            return br * clamp((ref - v) * P.zgKb, -A, A);
+          }
           if (!boost) return input * A;
           return l2BoostAcc(input, v, flow ?? ref, air?.k || 0);
         };

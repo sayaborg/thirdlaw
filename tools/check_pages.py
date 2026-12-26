@@ -10,7 +10,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('url', nargs='?', default='https://sayaborg.github.io/thirdlaw/')
 parser.add_argument('--hop', action='store_true', help='第6面の敵が甲板で跳び、画面外へ出るまで測る')
 parser.add_argument('--guard', action='store_true', help='第6面の建物の番人が最初に跳ぶ高さと距離を測る')
-parser.add_argument('--coast', action='store_true', help='任務7で過熱後の無風時の減速を測る')
+parser.add_argument('--coast', action='store_true', help='任務7で通常時と過熱時の減速を無風で測る')
 parser.add_argument('--climb', action='store_true', help='任務7で気流に逆らって上昇し、マウスで照準を戻す')
 parser.add_argument('--missions', action='store_true', help='全ミッションの出撃・一時停止・再開と機体設定の保存を確認する')
 args = parser.parse_args()
@@ -105,39 +105,44 @@ def check_guard(page):
 
 def check_coast(page):
     frame = page.locator('iframe').element_handle().content_frame()
-    frame.evaluate("""() => {
-        TL_TEST.go('l2:7');
-        TL_TEST.god(true);  // 気流と被弾の影響を除く。
-        const w = TL_TEST.w(), m = w.m, trace = window.coast = {};
-        // 姿勢の変化で胴と足に速度差が出るため、全体の重心で比較する。
-        const speed = () => m.vx + m.feet.reduce((dv, f) =>
-            dv + (f.mass ? (f.pvx - m.vx) * m.P.mFoot / m.P.M : 0), 0);
-        function watch() {
-            if (m.zgBoost) trace.boost = true;
-            if (m.hot) {
-                trace.start ??= { f: w.st.f, vx: speed() };
-                const frames = w.st.f - trace.start.f;
-                if (frames >= 20) {
-                    trace.thrust = m.thr.length;
-                    trace.rate = (trace.start.vx - speed()) / (frames * 60 * 0.16);
-                    return;
+    for hot in (False, True):
+        frame.evaluate("""hot => {
+            TL_TEST.go('l2:7');
+            TL_TEST.god(true);  // 気流と被弾の影響を除く。
+            const w = TL_TEST.w(), m = w.m, trace = window.coast = {};
+            // 姿勢の変化で胴と足に速度差が出るため、全体の重心で比較する。
+            const speed = () => m.vx + m.feet.reduce((dv, f) =>
+                dv + (f.mass ? (f.pvx - m.vx) * m.P.mFoot / m.P.M : 0), 0);
+            function watch() {
+                if (m.zgBoost) trace.boost ??= w.st.f;
+                if (trace.boost != null && !m.zgBoost && !!m.hot === hot) {
+                    trace.start ??= { f: w.st.f, vx: speed() };
+                    const frames = w.st.f - trace.start.f;
+                    if (frames >= (hot ? 20 : 60)) {
+                        trace.thrust = m.thr.length;
+                        trace.rate = (trace.start.vx - speed()) / (frames * 60 * 0.16);
+                        return;
+                    }
                 }
+                requestAnimationFrame(watch);
             }
-            requestAnimationFrame(watch);
-        }
-        watch();
-    }""")
-    page.keyboard.down('d')
-    page.keyboard.down('Space')
-    try:
-        frame.wait_for_function('() => coast.rate != null', timeout=90000)
-        result = frame.evaluate('() => coast')
-    finally:
-        page.keyboard.up('Space')
-        page.keyboard.up('d')
-    if not result.get('boost') or result['thrust'] or abs(result['rate'] - 4 / 256) > .001:
-        raise RuntimeError(f'任務7の過熱後の動きが想定と異なります {result}')
-    print('任務7で加速・過熱・噴射停止を確認。重心の減速', round(result['rate'], 5), 'px/f²')
+            watch();
+        }""", hot)
+        page.keyboard.down('d')
+        page.keyboard.down('Space')
+        try:
+            if not hot:
+                frame.wait_for_function('() => TL_TEST.w().st.f >= coast.boost + 90')
+                page.keyboard.up('d')
+            frame.wait_for_function('() => coast.rate != null', timeout=90000)
+            result = frame.evaluate('() => coast')
+        finally:
+            page.keyboard.up('Space')
+            page.keyboard.up('d')
+        mode = '過熱中' if hot else '方向キーを離した後'
+        if bool(result['thrust']) == hot or abs(result['rate'] - 4 / 256) > .001:
+            raise RuntimeError(f'任務7の{mode}の動きが想定と異なります {result}')
+        print('任務7', mode, '重心の減速', round(result['rate'], 5), 'px/f²')
 
 
 def check_climb(page):

@@ -1,4 +1,4 @@
-"""レイノス2 任務7。過熱直後の同じ状態から、無風時の慣性と入力の効き方を測る。"""
+"""レイノス2 任務7。無風での慣性と入力の効き方を通常時と過熱時で比べる。"""
 import sys
 from pathlib import Path
 
@@ -48,7 +48,24 @@ def check_inputs(base):
               '60 f の移動 px', x - x0, y - y0, '熱', heat.g(178))
 
 
-def check_stop(base):
+def check_release(base):
+    # 右下は 60 f 漂っても境界に届かない。右上は上端、左は左端に当たる。
+    e.load(base)
+    for _ in range(12):
+        e.step(['RIGHT', 'DOWN', 'A'])
+    x0, y0 = position()
+    for f in range(1, 61):
+        e.step([])
+        expected = 2048 - 4 * f
+        if velocity(VX) != expected or velocity(VY) != expected:
+            raise ValueError((f, velocity(VX), velocity(VY)))
+    x, y = position()
+    if (x - x0, y - y0) != (450, 450):
+        raise ValueError((x - x0, y - y0))
+    print('右下に加速して離すと 60 f で縦横とも 450 px、速度', expected / 256, 'px/f')
+
+
+def check_stop(base, keys):
     # 速さの符号と大きさだけを変え、縦横とも毎フレーム4ずつ減り、0を越えないことを調べる。
     speeds = (0, 1, 3, 4, 8, 16, 256, 1024, 2048)
     for u in sorted(set(speeds) | {-v for v in speeds}):
@@ -57,14 +74,20 @@ def check_stop(base):
             e.poke8(addr, value >> 8)
             e.poke8(addr + 1, value)
         for f in range(1, 5):
-            e.step(['UP', 'A'])
+            e.step(keys)
             expected = (1 if u > 0 else -1) * max(0, abs(u) - 4 * f)
             if (velocity(VX), velocity(VY)) != (expected, -expected):
                 raise ValueError((u, f, velocity(VX), velocity(VY)))
-    print('縦横の減速と停止を', 2 * len(speeds) - 1, '条件で確認')
+    print('+'.join(keys) or '無入力', '縦横の減速と停止を', 2 * len(speeds) - 1, '条件で確認')
 
 
 if __name__ == '__main__':
+    e.load((SATURN_SAVE / 'l2_begin_m7.st').read_bytes())
+    e.run(21)
+    normal = e.save()
+    check_release(normal)
+    check_stop(normal, [])
+    check_stop(normal, ['A'])
     hot = overheat()
     check_inputs(hot)
-    check_stop(hot)
+    check_stop(hot, ['UP', 'A'])
