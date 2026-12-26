@@ -1258,6 +1258,15 @@ const LA_GAP = 17;
 // 音を鳴らす出来事 ['se', 番号]：番号は作品ごとの原作の番号（武器の表の欄 se など）。空なら鳴らない。画面が「作品＋番号」の音を鳴らす。
 //  鳴り続ける音（レーザー）は出来事でなく状態：一式の欄 hum が、今鳴っている音の番号を返す（検証 401.6 の案）
 const seOut = (m, n) => { if (n) m.ev.push(['se', n]); };
+// SCREEN の光は防御と別に 1 f 遅れて現れ、離して 2 f 目まで残る。
+// 7 枚を 2 f ずつ。消えた 1 f は必ず空け、再度押すと続きから描く（l2screen.py）。
+function screenLight(a) {
+  const show = a.on && !a.blank;
+  a.pic = show || a.tail ? Math.floor((a.phase || 0) / 2) : null;
+  if (a.pic != null) a.phase = ((a.phase || 0) + 1) % 14;
+  a.blank = !show && a.tail;
+  a.tail = show;
+}
 // 使っていない間に戻る武器（欄 fill：レーザー・SCREEN・PUNCH）：1 f に fill ずつ満タン mag まで戻り、その f ごとに機体の力を pow 使う。力が 0 だと戻らない
 function fillUp(P, a, q) { const p = q.pow || 0; if (a.mag < q.mag && (!p || P.pow > 0)) { a.mag = Math.min(q.mag, a.mag + q.fill); P.pow = Math.max(0, P.pow - p); } }
 // 装備して出撃した V-SHIELD。最低 9 f、長押しなら離した 1 f 後まで防ぐ。
@@ -1282,6 +1291,7 @@ function vShieldStep(w, m, a, q, held, dt) {
 }
 // SCREEN と PUNCH の 1 f。SCREEN：引き金を引いている間 on（装甲を上げるのは thruScreen）で use ずつ減り、使い切ると rest f は選べない。PUNCH：腕を振っている間（cd）は戻らない
 function fillStep(w, m, a, q, on) { const c = clockOf(w); if (a.c === c) return; a.c = c; if (a.rest > 0) a.rest--;
+  if (q.k === 'sc') screenLight(a);
   a.on = q.k === 'sc' && on && a.mag > 0 && !(a.rest > 0); if (a.on) { a.mag = Math.max(0, a.mag - q.use); if (!a.mag) a.rest = q.rest; } else if (a.cd < 1 / 120) fillUp(m.wv, a, q); }
 // レイノス2 の PUNCH：肩から前へ水平に出る短い当たり。押す力はヴァルケンの PUNCH と同じ（欄 punch → VWPN.puImp）。原作は振っている 36 f の間、傷を受けない（検証 299.3）が、物理で説明できないので入れない【案】
 //  at：拳が出る所（肩から前へ px。始めから持つ PUNCH。実）
@@ -1568,6 +1578,10 @@ const KITS = {
     if (q.seGap && a.shotF != null) { const c = clockOf(w); if (c - a.shotF <= q.cd + 1 && c - (a.seF ?? -q.seGap) >= q.seGap) { a.seF = c; seOut(m, q.se); } } },   // 1 回撃つと弾倉が 1 減る（弾が何個出ても。実）。予備の弾倉が尽きたら撃てない（原作どおり）
     zoom: a => L2WPN[a.slots[a.cur]].z,   // 選んでいる武器の画面の倍率（l2scene.js の L2CAM。検証 296.1）。欄 out：倍率のある武器を撃つか、持ちかえたら立つ（それまでは、どの武器も選んでいない。検証 552）
     glow: (a, now) => { const nm = a.slots[a.use], t = a.ws[nm].litF; return L2WPN[nm].lit && t != null ? [L2WPN[nm].lit, now - t] : null; },   // 銃口の光：[絵の名前, 撃ってからの f]。絵のコマが尽きたら描かない。銃に付いて動き、次を撃つと始めのコマに戻る（$060D1880。プ＋実。試作 538）
+    screen: a => {
+      const name = a.slots[a.use];
+      return L2WPN[name]?.k === 'sc' ? a.ws[name].pic : null;
+    },
     // G-SONIC。入力から 2〜35 f は拳を出し、19 f 目からは弾の絵で光を描く（l2sonic.py）。
     sonic: (a, now) => {
       if (a.slots[a.use] !== 'G-SONIC') return null;

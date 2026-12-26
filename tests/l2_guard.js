@@ -3,6 +3,23 @@ const S = require('../src/sim.js'), { play, frame } = require('./world.js'), PX 
 let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + s); };
 const mk = nm => { const w = play('l2:1'), m = w.m, s = w.st; s.todo.forEach(t => { t.done = 1; }); frame(w, {}); s.act = []; w.enemies.length = 0; m.wv = S.l2Arms([].concat(nm)); for (let i = 0; i < 200; i++) frame(w, {}); return { w, m, s }; };
 const A = m => ({ aimX: m.x + 100 * m.facing, aimY: m.y + 60 });
+// VDP1 の光は装甲の効果と独立。短押し・長押し・再入力・14 f 周期を照合する。
+for (const name of ['SCREEN', 'SCREEN_2']) {
+  for (const [hold, gap, again, expected] of [
+    [1, 0, 0, '-00--'],
+    [2, 4, 3, '-001---1223--'],
+    [5, 1, 5, '-001122-33445--'],
+    [30, 0, 0, '-0011223344556600112233445566001--'],
+  ]) {
+    const { w, m } = mk(name);
+    let shown = '';
+    for (let f = 1; f <= expected.length; f++) {
+      frame(w, { ...A(m), fire: f <= hold || f > hold + gap && f <= hold + gap + again });
+      shown += S.KITS.l2.screen(m.wv) ?? '-';
+    }
+    say(shown === expected, name + ' の光（押す・離す・押す ' + [hold, gap, again] + ' f）' + shown);
+  }
+}
 { // SCREEN：残りごとに、威力 10000・種類 0 の弾が入れる傷（原作の実測の係数と、引く値 400 × 装甲の番号から）
   const { w, m } = mk('SCREEN'), a = m.wv.ws.SCREEN, out = []; let ok = true; const row = S.armOf(w, m), T = { pw: [10000, 10000, 10000], pt: 0 }, J = S.shotDmg(T, row) * w.dmgJ, dmg = () => Math.round(S.thruScreen(w, T, m, J, row) / w.dmgJ);
   for (const [n, k] of [[500, 0], [449, 28], [399, 64], [299, 136], [199, 214], [99, 286], [49, 328]]) { a.mag = n; a.on = true; const want = Math.max(0, Math.round((10000 * k - 400 * (1000 - k) / 6) / 10000)), d = dmg(); ok = ok && Math.abs(d - want) <= 1; out.push(n + '：' + d + '（' + want + '）'); }
