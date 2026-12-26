@@ -1,5 +1,6 @@
 """同一の状態から X を押した場合と押さない場合の自機の座標差を測る。
---trace で最初の弾のワールド座標と発射時の自機からの距離も表示する。右・下が正、単位 px。
+--right で発射の 30 フレーム前から右を押し続ける。
+--trace はフレーム、最初の弾の座標、自機の座標の順。右・下が正、単位 px。
 """
 import argparse
 from pathlib import Path
@@ -16,15 +17,17 @@ def camera(a):
     return (W.s16(e.peek16(a)) * 65536 + e.peek16(a + 2)) / 16
 
 
-def sample(state, weapon, fire, frames):
-    W.load(state + '.st')
+def sample(args, weapon, fire):
+    W.load(args.state + '.st')
     e.run(2)
     W.setslot(1, weapon)
-    e.run(10)
+    keys = ['RIGHT'] if args.right else []
+    for _ in range(30 if args.right else 10):
+        e.step(keys)
     prev = W.objs()
     shots, body, trace = {}, [], []
-    for frame in range(1, frames + 1):
-        e.step(['X'] if fire and frame <= 2 else [])
+    for frame in range(1, args.frames + 1):
+        e.step(keys + ['X'] if fire and frame <= 2 else keys)
         objects = W.objs()
         cx, cy = camera(0x060189FC), camera(0x06018A00)
         x, y = objects[3][2:]
@@ -41,17 +44,16 @@ def sample(state, weapon, fire, frames):
 
 
 def measure(args, weapon):
-    control, base, _ = sample(args.state, weapon, False, args.frames)
-    shots, body, trace = sample(args.state, weapon, True, args.frames)
+    control, base, _ = sample(args, weapon, False)
+    shots, body, trace = sample(args, weapon, True)
     if control or not shots:
         raise RuntimeError(f'発射の条件を確認してください {control=} {shots=}')
     dx, dy = (max(abs(a[i] - b[i]) for a, b in zip(base, body)) for i in (0, 1))
     print(args.state, W.N[str(weapon)], len(shots), '発', trace[0][0], 'f',
           '自機の最大座標差', dx, dy, 'px')
     if args.trace:
-        x0, y0 = body[trace[0][0] - 1]
         for f, x, y in trace:
-            print(f, x, y, x - x0, y - y0, sep='\t')
+            print(f, x, y, *body[f - 1], sep='\t')
 
 
 if __name__ == '__main__':
@@ -59,6 +61,7 @@ if __name__ == '__main__':
     parser.add_argument('state', nargs='?', default='l2_m1_play')
     parser.add_argument('--weapon', type=int, choices=weapons)
     parser.add_argument('--frames', type=int, default=20)
+    parser.add_argument('--right', action='store_true')
     parser.add_argument('--trace', action='store_true')
     args = parser.parse_args()
     for weapon in (args.weapon,) if args.weapon else weapons:

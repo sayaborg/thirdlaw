@@ -38,7 +38,7 @@ python3 romtools/scratch/verify/l2shieldbox.py
 python3 romtools/scratch/verify/l2shieldmsl.py
 python3 romtools/scratch/verify/l2shieldmsl.py l2_run_m1_4500 体 -
 python3 romtools/scratch/verify/l2gunorigin.py --fixed
-python3 romtools/scratch/verify/l2launchkick.py l2_go_m7 --trace
+python3 romtools/scratch/verify/l2launchkick.py l2_go_m7 --weapon 60 --right --trace
 python3 romtools/scratch/verify/l2dmgdist.py 47,11,13,35 --compare --no-missiles --fixed --level
 node tests/l2_muzzle.js
 node tests/l2_missile.js

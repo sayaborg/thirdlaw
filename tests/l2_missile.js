@@ -74,7 +74,7 @@ for (const [name, q] of Object.entries(S.L2WPN)) {
   assert.ok(shot.kg > 0 && shot.kg * q.mag <= q.kg, name);
   close((body.vx - ref.vx) * mass, shot.vx * shot.kg);
   close((body.vy - ref.vy) * mass, shot.vy * shot.kg);
-  if (name === 'MSL.45-A') close(Math.hypot(shot.vx, shot.vy) * shot.kg, 7.5);
+  if (name === 'MSL.45-A') close(Math.hypot(shot.vx - shot.base[0], shot.vy - shot.base[1]) * shot.kg, 7.5);
   count++;
 }
 assert.equal(count, 8);
@@ -125,3 +125,33 @@ for (const [name, q] of Object.entries(S.L2WPN)) {
 }
 assert.equal(launches, 48);
 console.log('ok 発射時の力積と角運動量、同時射出、連射制限を ' + launches + ' 条件で確認');
+
+// 射出から点火まで。発射口の運動を引き継ぎ、自由落下して得た速度は点火後も残す。
+let coasts = 0;
+for (const [stage, g] of [['l2:1', 9.8], ['l2:7', 0]]) {
+  for (const [name, q] of Object.entries(S.L2WPN)) {
+    if (q.k !== 'ms') continue;
+    for (const dt of [1 / 120, 1 / 240]) {
+      const w = play(stage, { enter: false }), m = w.m;
+      S.setSolids([]);
+      w.enemies = [];
+      Object.assign(m, { vx: g ? 0 : 4 * vpf, vy: 0, th: 0, om: 0, facing: 1, wv: S.l2Arms(['MG-120', name]) });
+      S.KITS.l2.shoot({ w, m, dt, fr: S.frame(m), HALF_F: 1 / 120 }, name, true, true);
+      const b = w.shots[0], { x, y, vx, vy, h } = b, t = q.accAt / 60;
+      for (let i = 0; i < Math.round(t / dt); i++) S.step(w, {}, dt);
+      assert.ok(w.shots.includes(b));
+      close(b.x, x + vx * t);
+      close(b.y, y + vy * t - g * t * t / 2);
+      close(b.vx, vx);
+      close(b.vy, vy - g * t);
+      close(b.h, h);
+      S.step(w, {}, dt);
+      const dv = q.acc * 3600 * px * dt;
+      close(b.vx, vx + Math.cos(h) * dv);
+      close(b.vy, vy - g * t + Math.sin(h) * dv);
+      coasts++;
+    }
+  }
+}
+assert.equal(coasts, 32);
+console.log('ok 誘導弾の点火前の飛行と点火時の速度を地上・無重力の ' + coasts + ' 条件で確認');
