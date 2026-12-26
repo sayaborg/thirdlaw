@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 727）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 728）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 727 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 728 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -959,6 +959,7 @@ const boxAt = (e, b = enBox(e)) => [e.x + b[0], e.y + b[1], e.x + b[2], e.y + b[
 //  原作が触れる判定だけに別の箱を使う物は、欄 tb（箱の並び。hb と同じく原作の行から pxBoxes で作る）を持つ。原作が点で見る物は touchPt
 const touchEn = (w, e) => { if (isThru(e)) return null; for (const b of enBoxes(e, e.tb)) { const q = boxAt(e, b); if (touchMe(w, q)) return q; } return null; };
 const touchPt = (w, x, y) => touchMe(w, [x, y, x, y]);
+const l2RoundEnergy = pw => keMG() * pw[0] / L2WPN['MG-100'].pw[0];
 // 弾が渡す運動量 [N·s]。発射時の反動、弾の質量、運動エネルギーの順に使う。
 // レイノス2 の弾で運動エネルギーが未設定なら、自機の武器と同じく近距離威力を MG-100 比で換算する。
 // 距離別の損傷や相手の装甲は入射運動量を変えない。
@@ -966,7 +967,7 @@ function shotP(w, s, speed) {
   if (s.light || !speed) return 0;
   if (s.p != null) return s.p;
   if (s.kg != null) return s.kg * speed;
-  const E = s.E ?? (s.pw ? keMG() * s.pw[0] / L2WPN['MG-100'].pw[0] : s.own ? shotE(s) : foeE(w, s));
+  const E = s.E ?? (s.pw ? l2RoundEnergy(s.pw) : s.own ? shotE(s) : foeE(w, s));
   return 2 * E / speed;
 }
 function shotE(s) { return s.E ?? shotDmg(s) * (s.eJ || DMGJ); }
@@ -3116,7 +3117,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
   itemOn, nextArm, armList, a256, walled, landF, jumpBeat, suitPilot,
-  vOff, looseStep, vKind, foeShot, VLAND, landStop, harmEn, contactMe,
+  vOff, looseStep, vKind, foeShot, l2RoundEnergy, VLAND, landStop, harmEn, contactMe,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
   shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Original, l2Fit, tuneTo, bodyAt, wayTo,
@@ -5807,7 +5808,7 @@ const L1 = (function () {
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, offFloor, turn8, aim8, sees8, sway8, dice, planted, dieStep, clearField, casing, haltX, origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, spotOf, aimDir, a256, dir32, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, VCAR, carHalt, carStep, vFoot, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, L2MSL_KG, mslLauncher, frame, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, pacePad, paceTau, paceB, closeV, closeD, chaseWay, fieldY, getG: () => G, enBox, boxAt, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { origY, offFloor, turn8, aim8, sees8, sway8, dice, planted, dieStep, clearField, casing, haltX, origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, spotOf, aimDir, a256, dir32, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, l2RoundEnergy, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, VCAR, carHalt, carStep, vFoot, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, L2MSL_KG, mslLauncher, frame, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, pacePad, paceTau, paceB, closeV, closeD, chaseWay, fieldY, getG: () => G, enBox, boxAt, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -6976,7 +6977,19 @@ const VS = (function () {
   const L2LIT = { 0: ['l2f2'], 1: ['l2f2'], 2: ['l2f2'], 3: ['l2f2'], 12: ['l2f2'], 15: ['l2f2', 2], 18: ['l2f3'], 24: ['l2f3'], 25: ['l2f3'], 26: ['l2f3'], 32: ['l2f3b'], 37: ['l2f3'], 38: ['l2f3g'], 42: ['l2f3g', 3] };
   const l2lit = (rec, f) => { const q = L2LIT[l2no(rec)]; return q && !(q[1] && f % q[1]) ? q[0] : null; };
   const l2n = rec => L2B[rec][10] || 1;
-  const l2shot = (w, rec, x, y, a, o) => { const b = L2B[rec], n = l2n(rec), T = w.st.seAt || (w.st.seAt = {}), due = !b[9] || !(w.st.f - T[rec] < b[9]); if (due) T[rec] = w.st.f; l2b(A.foeShot(w, x, y, Math.cos(a) * b[3] * n, Math.sin(a) * b[3] * n, undefined, { life: b[4] / n / FPS, se: due ? b[8] : null, lit: l2lit(rec, w.st.f), ...o }), rec); };   // 敵の弾を記録どおりに撃つ（a：向き。y は上が正）
+  // 敵と味方の通常弾。射出速度から質量を決める。背景の移動速度は質量に含めない。
+  const l2shot = (w, rec, x, y, a, o) => {
+    const b = L2B[rec], n = l2n(rec), v = b[3] * n, T = w.st.seAt || (w.st.seAt = {});
+    const due = !b[9] || !(w.st.f - T[rec] < b[9]);
+    if (due) T[rec] = w.st.f;
+    const q = l2b(A.foeShot(w, x, y, Math.cos(a) * v, Math.sin(a) * v, undefined,
+      { life: b[4] / n / FPS, se: due ? b[8] : null, lit: l2lit(rec, w.st.f), ...o }), rec);
+    // A 型のうち、弾の絵があり、貫通しない物を実弾と仮定する。
+    if (q.pt === 0 && q.art && !q.per && !q.pierce && !q.light && v > 0) {
+      q.E = A.l2RoundEnergy(q.pw);
+      q.kg = 2 * q.E / (v * VPF) ** 2;
+    }
+  };
   // 原作の向き（1/1024 周。機体の前が 0、下が＋）と、試作の向き（ラジアン、右が 0、上が＋）の換え。f は機体の前の向き（右 1・左 −1）。銃の向きの範囲（原作の値）はこの単位で収める
   const U1024 = 2 * Math.PI / 1024, l2rel = (dx, dy, f) => -l2dir(f * dx, dy) / U1024, l2abs = (u, f) => Math.atan2(-Math.sin(u * U1024), f * Math.cos(u * U1024));
   //  l2muz（$06033254 で回す銃口）：物の位置 (x, y) に、銃口の点 p＝[前, 下] px を砲の向き u（原作の向き：前が 0、下が＋、1/1024 周）と前の向き f で回して足した点。R11 の 109・QZ の部品が使う
