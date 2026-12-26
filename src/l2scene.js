@@ -56,7 +56,14 @@
   //  試作の状態：両足が宙なら空中、ローラーの足があればダッシュ、踏み出している足があれば歩く、ほかは止まる。傷が式の値の物は、試作の J（L2K 倍）にこの倍率をかける（sim.js の loseJ が w.hurtK を呼ぶ）
   const L2HURT = { k: { stop: 24, walk: 16, dash: 16, air: 20 }, crit: { stop: 0, walk: 3, dash: 22, air: 5 }, critK: 24, die: 128 };
   const l2state = m => A.inAir(m) ? 'air' : m.feet.some(f => f.st === 'RL') ? 'dash' : m.feet.some(f => f.st === 'SW') ? 'walk' : 'stop';
-  const l2hurt = s => (w, E) => { const st = l2state(w.m), H = L2HURT; w.hurtCrit = A.dice(s, H.die) < H.crit[st]; return E * (w.hurtCrit ? H.critK : H.k[st]) / 16; };   // hurtCrit：会心だったか（耐久が戻り始めるまでの待ちが変わる。sim.js の REGEN）
+  // 原作は 1 回の被弾ごとに、倍率を掛けて 4 ビット右へ送る（$060331AC・$060331EC）。
+  // 他作品の武器など、J からの換算で最初から端数のある攻撃はその精度を保つ。
+  const l2hurt = s => (w, damage) => {
+    const st = l2state(w.m), H = L2HURT;
+    w.hurtCrit = A.dice(s, H.die) < H.crit[st];
+    const k = w.hurtCrit ? H.critK : H.k[st], points = Math.round(damage);
+    return Math.abs(damage - points) < 1e-9 ? Math.floor(points * k / 16) : damage * k / 16;
+  };
   const l2b = (q, rec) => { const b = L2B[rec]; if (b) { q.rec = rec; Object.assign(q, l2wd(rec), q.spk != null && { fx: L2SPK[q.spk] }); } if (b && L2THRU[l2no(rec)] === '1') q.per = 1 / l2n(rec); if (b && b[5]) q.col = b[5]; if (b) q.art = b[7] ? 'l2e' + b[7] : 0; return q; };   // 8 つ目の欄：絵の番号（記録の 18 バイト目。$060354D4 の表。プ＋実。romtools/leynos2_shot_art.py）。0 は絵の無い弾（近くの打撃）
   // 傷はレイノス2 の単位（耐久力 700）のまま。試作 207 までは 256 の単位に直していて、案 H（耐久力を作品の単位に）のあと 256/700 倍に弱くなっていた（訂正。STATUS 12 章）
 
@@ -822,9 +829,12 @@
       if (e.ph === 'push') { e.vx -= Math.sign(e.vx) * Math.min(Math.abs(e.vx), MSL.dec); if (e.vx === 0) { mslPh(e, 'home'); e.k = 0; } }
       else if (e.ph === 'home') { if (e.age > MSL.life) mslPh(e, 'free'); else if (++e.k > e.turn) { e.k = 0; e.vx = A.clamp(e.vx + Math.sign(dx) * MSL.step, -MSL.max, MSL.max); e.vy = A.clamp(e.vy + (zg ? Math.sign(dy) * MSL.step : dy > 0 ? MSL.stepG[0] : -MSL.stepG[1]), -MSL.max, MSL.max); } }
       else if (e.ph === 'free' && !zg) e.vy = Math.min(6, e.vy + L2GR);
-      e.x += e.vx * PX; e.y -= e.vy * PX; e.artAng = Math.atan2(-e.vy, e.vx);   // 絵を進む向きへ回す
-      if (l2out(s, e)) { e.hp = 0; e.gone = 1; return; }   // l2out
-      if (hitPw(w, e.x, e.y, 0, e.pw[0])) l2blast(e, e.pw[1], L2BOOM[e.pw[2]]); else if (A.solidAt(e.x, e.y)) l2blast(e, e.pw[1], L2BOOM[e.pw[2]]); },   // 飛ぶ間の当たりは点 1 つ（中心。$06036878）   // 自機か地形に当たると爆発に変わる
+      const from = [e.x, e.y];
+      e.x += e.vx * PX; e.y -= e.vy * PX; e.artAng = Math.atan2(-e.vy, e.vx);
+      if (l2out(s, e)) { e.hp = 0; e.gone = 1; return; }
+      // 直撃だけに弾の運動量を渡す。原作の速度は下向きが正の px/f、物理は上向きが正の m/s。
+      const shot = { pw: [e.pw[0]], pt: 0, kg: A.L2MSL_KG[e.pw[4] || 0], vx: e.vx * VPF, vy: -e.vy * VPF };
+      if (A.struck(w, [[e.x, e.y]], shot, from) || A.solidAt(e.x, e.y)) l2blast(e, e.pw[1], L2BOOM[e.pw[2]]); },
     r7(s, w, e) { const m = w.m; if (e.sz == null) Object.assign(e, { sz: e.par & 7, vart: 'l2_rock', face: 1, blip: 0 }); const q = ROCK[e.sz]; if (e.vy == null || e.still) rockGo(s, e);
       e.vy = Math.min(6, e.vy + L2GR); e.x += e.vx * PX; e.y -= e.vy * PX;
       const g = e.vy > 0 && onGround(e, q[0]); if (g != null && g !== false) { const d = 4 * PX; e.y = g + q[0] * PX; A.seOut(m, '10'); rockHop(e, Math.atan2(A.groundAt(e.x - d, e.y) - A.groundAt(e.x + d, e.y), 2 * d)); }   // 地面で跳ねる（坂の角は画面の向き、下が正）

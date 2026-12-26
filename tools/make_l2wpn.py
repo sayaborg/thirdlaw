@@ -91,7 +91,7 @@ def line(k, o):
     if os.path.exists(os.path.join(ROOT, 'assets/original/sprites/shots/l2m%02X_rot.png' % ART.get(t, 0))): o['lit'] = 'l2m%02X' % ART[t]   # 銃口の光の絵のある種類（romtools/leynos2_shot_art.py --muz。試作 538）
     o['kg'] = KG[str(k)]
     o['points'] = POINTS[str(k)]
-    keys = ['k', 'kg', 'points', 'sub', 'se', 'seAt', 'seGap', 'seShot', 'seH', 'z', 'grpA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'duration', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit', 'litGap', 'fx']
+    keys = ['k', 'kg', 'size', 'points', 'sub', 'se', 'seAt', 'seGap', 'seShot', 'seH', 'z', 'grpA', 'hold', 'lead', 'cd', 'run', 'n', 'chg', 'mag', 'use', 'fill', 'pow', 'arm', 'duration', 'rest', 'seek', 'res', 'rel', 'ang', 'gap', 'at', 'v', 'acc', 'accAt', 'vmax', 'homeAt', 'turn', 'turnP', 'bank', 'life', 'flat', 'art', 'pw', 'pt', 'bl', 'stay', 'wide', 'thru', 'fan', 'bd', 'kr', 'sp', 'grp', 'back', 'shell', 'gun', 'lit', 'litGap', 'fx']
     body = ', '.join('%s: %s' % (q, json.dumps(o[q]).replace('"', "'") if isinstance(o[q], list) else fmt(o[q])) for q in keys if q in o)
     return "  '%s': { %s }," % (nm, body)
 def row(k):
@@ -109,7 +109,7 @@ def row(k):
         o = {'k': 'la', 'mag': mag, 'use': b[22], 'fill': 16, 'pow': w[13] / 256, 'chg': LASER[k], 'pw': [pw[0]] * 3}
     elif b[1] in MISSILE:
         n = b[20] // 4; S = w[12] / 16; salvo = b[1] == 35
-        o.update({'k': 'ms', 'sub': 1, 'hold': 0, 'cd': max(0, s8(b[22])), 'n': n, 'ang': [s8(b[34]) * 4, s8(b[35]) * 4], 'v': S * b[41] * 16 / 256, 'acc': S * b[44] / 256, 'accAt': 256 - b[40], 'life': b[32], 'pw': pw})
+        o.update({'k': 'ms', 'size': {24: 0, 25: 1, 26: 2, 35: 0}[b[1]], 'sub': 1, 'hold': 0, 'cd': max(0, s8(b[22])), 'n': n, 'ang': [s8(b[34]) * 4, s8(b[35]) * 4], 'v': S * b[41] * 16 / 256, 'acc': S * b[44] / 256, 'accAt': 256 - b[40], 'life': b[32], 'pw': pw})
         if b[31]: o['gap'] = b[31]
         if b[36]: o.update({'homeAt': 256 - b[36], 'turn': 64 if salvo else b[45]})
         if salvo: o['turnP'] = 0.25

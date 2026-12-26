@@ -36,6 +36,8 @@ python3 romtools/scratch/verify/l2repairbody.py --steps
 python3 romtools/scratch/verify/l2repairbody.py --allocation --steps 120
 python3 romtools/scratch/verify/l2shieldbox.py
 python3 romtools/scratch/verify/l2shieldmsl.py
+python3 romtools/scratch/verify/l2shieldmsl.py l2_run_m1_4500 体 -
+node tests/l2_missile.js
 node tests/l2_guard.js
 node tests/who_hit.js
 python3 romtools/scratch/verify/l2weaponpower.py

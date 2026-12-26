@@ -1,0 +1,92 @@
+// レイノス2 の誘導弾。直撃は弾の質量×速度、爆発中は直撃を繰り返さない。
+const assert = require('node:assert/strict');
+const S = require('../src/sim.js'), { play, frame: tick } = require('./world.js');
+const T = require('../src/vscene.js').kit.l2t, { px, vpf } = S.gameUnits('l2');
+const close = (v, expected) => assert.ok(Math.abs(v - expected) < 1e-7, v + ' ≠ ' + expected);
+
+function impact(plate, pw, face, vx, vy) {
+  const gear = S.l2Start();
+  gear[S.L2AT.sh] = plate;
+  const w = play('l2:1', { enter: false, gear: { l2: gear } }), m = w.m;
+  tick(w, { shield: true });
+  m.facing = face;
+  const p = m.P, hp = m.hp, sh = m.wv.sh;
+  const [x, y] = S.frame(m).loc([(18 - p.artCom[0]) * px, (25 - p.artCom[1]) * px]);
+  const e = { h: 'msl', ph: 'line', hp: 1, pw, x: x - vx * px, y: y + vy * px, vx, vy };
+  const mass = p.M - p.mFoot * m.feet.filter(f => f.mass).length;
+  const before = [m.vx, m.vy, m.om, sh.hp];
+  T.L2H.msl(w.st, w, e);
+  assert.equal(e.ph, 'blast');
+  assert.equal(m.hp, hp);
+  const after = [m.vx, m.vy, m.om];
+  const damage = before[3] - sh.hp;
+  for (let k = e.t; k > 0; k--) T.L2H.msl(w.st, w, e);
+  assert.deepEqual([m.vx, m.vy, m.om], after);
+  return { damage, jx: (m.vx - before[0]) * mass, jy: (m.vy - before[1]) * mass,
+    spin: (m.om - before[2]) * p.I, x: x - m.x, y: y - m.y };
+}
+
+let n = 0;
+for (const name of ['SHIELD', 'SHIELD_2', 'SHIELD_3']) for (const face of [-1, 1])
+  for (const pw of Object.values(T.MSLPW)) for (const [speed, vy] of [[0, 0], [1, -1], [3, 0], [4, 2]]) {
+    const vx = -speed * face;
+    const hit = impact(name, pw, face, vx, vy);
+    const kg = [12.5, 18.75, 50][pw[4] || 0];
+    const jx = kg * vx * vpf, jy = -kg * vy * vpf;
+    close(hit.jx, jx);
+    close(hit.jy, jy);
+    close(hit.spin, hit.x * jy - hit.y * jx);
+    if (name === 'SHIELD' && pw === T.MSLPW.big) assert.equal(hit.damage, 42);
+    n++;
+  }
+console.log('ok 誘導弾の直撃による移動と回転、爆発中の力積 ' + n + ' 条件');
+
+// 自機の副武器を発射し、実際にできた弾を機体の胴で受ける。発射直後の低速でも力積が発散しない。
+function intercept(shot) {
+  const w = play('l2:1', { enter: false });
+  S.setSolids([]);
+  const foe = { type: 'suit', x: w.m.x + 10, y: 0, hp: 1000000, hp0: 1000000 };
+  w.enemies = [foe];
+  const step = () => S.step(w, {}, 1 / 240);
+  step();
+  const b = foe.w.m;
+  if (shot) {
+    Object.assign(shot, { x: b.x, y: b.y, box: null });
+    w.shots.push(shot);
+  }
+  step();
+  return b;
+}
+const ref = intercept(null);
+const mass = ref.P.M - ref.P.mFoot * ref.feet.filter(f => f.mass).length;
+let count = 0;
+for (const [name, q] of Object.entries(S.L2WPN)) {
+  if (q.k !== 'ms') continue;
+  const w = play('l2:1', { enter: false });
+  w.m.wv = S.l2Arms(['MG-120', name]);
+  tick(w, { subs: [1] });
+  const volley = w.shots.filter(s => s.own && s.pm);
+  assert.equal(volley.length, q.n, name);
+  const shot = volley[0], body = intercept(shot);
+  assert.equal(shot.hit, 1, name);
+  assert.ok(shot.kg > 0 && shot.kg * q.mag <= q.kg, name);
+  close((body.vx - ref.vx) * mass, shot.vx * shot.kg);
+  close((body.vy - ref.vy) * mass, shot.vy * shot.kg);
+  if (name === 'MSL.45-A') close(Math.hypot(shot.vx, shot.vy) * shot.kg, 7.5);
+  count++;
+}
+assert.equal(count, 8);
+console.log('ok 自機の誘導弾 8 種。発射直後の直撃で質量と速度に応じた力積を伝える');
+// l2shieldmsl.py l2_run_m1_4500 体 - の空中直撃。爆発が重なる 4 フレームを区切って測る。
+{
+  const w = play('l2:1', { enter: false }), m = w.m;
+  tick(w, {});
+  for (const foot of m.feet) foot.st = 'AIR';
+  const e = { h: 'msl', ph: 'line', hp: 1, pw: T.MSLPW.big, x: m.x + px, y: m.y, vx: -1, vy: 0 };
+  const hp = m.hp;
+  for (const expected of [35, 36, 37, 38, 39]) {
+    T.L2H.msl(w.st, w, e);
+    close((hp - m.hp) / w.dmgJ, expected);
+  }
+}
+console.log('ok 空中での直撃 35 と、爆発の重なる 4 フレームで合計 39');
