@@ -49,7 +49,7 @@ def check_hop(page):
     }""")
     frame.wait_for_function('() => hopTrace.exit != null', timeout=300000)
     trace = frame.evaluate('() => hopTrace')
-    if not 0 < trace.get('land', 0) < trace.get('jump', 0) < trace['exit']:
+    if not 0 < trace.get('land', 0) < trace.get('jump', 0) < min(180, trace['exit']):
         raise RuntimeError(f'第6面で着地・跳躍・退場を確認できませんでした {trace}')
     print('第6面の敵（種7919）出現からのフレーム数', trace)
 

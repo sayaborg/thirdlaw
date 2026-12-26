@@ -24,7 +24,7 @@ console.log('ok  第5面の合流範囲（中心・四辺・1 px 外側）');
 // 第6面前半。甲板の側面で機体が止まっても、最初の接地で浮遊から跳躍に移る。
 const w = play('l:6a', { enter: false });
 sow(w, 7919);
-let enemy, born, touchedWall = false, overDeck = false, landed, jumped = false;
+let enemy, born, touchedWall = false, overDeck = false, landed, deckY, firstJump, height;
 for (let f = 0; f < 4000; f++) {
   w.m.hp = w.m.hpMax;
   frame(w, {});
@@ -47,17 +47,23 @@ for (let f = 0; f < 4000; f++) {
     if (!S.planted(body)) continue;
     assert.ok(touchedWall && f - born < 600, '浮遊時間が切れる前に壁を越えて接地');
     landed = f;
+    deckY = deck;
   } else if (f === landed + 1) {
     assert.equal(enemy.ph, 1, '接地したら跳躍へ');
     assert.ok(enemy.x > w.m.x && body.vx < 0);
   } else if (f === landed + 2) {
     assert.ok(enemy.pad.mx < 0 && enemy.pad.jump, '自機へ向かってそのまま跳ぶ');
-  } else if (enemy.n === 3) {
-    assert.ok(f - born < 200, '出現から200フレーム以内に離陸');
+  } else if (enemy.n === 3 && firstJump == null) {
+    assert.ok(f - born < 180, '出現から180フレーム以内に離陸');
     assert.ok(body.vx / (60 * LS.PX) < -1.3, '跳躍中も左向きの速度を保つ（原作は毎フレーム1.5 px）');
-    jumped = true;
-    break;
+    firstJump = f;
+    height = body.y;
+  } else if (firstJump != null) {
+    if (body.vy <= 0) break;
+    height = Math.max(height, body.y);
   }
 }
-assert.ok(overDeck && jumped, '甲板を越えてから着地して跳ぶ敵を確認');
-console.log('ok  第6面前半の敵が甲板に着地して跳躍へ移行');
+assert.ok(overDeck && firstJump, '甲板を越えてから着地して跳ぶ敵を確認');
+const rise = (height - deckY - (enemy.w.m.P.hStand - enemy.w.m.P.hip[1])) / LS.PX;
+assert.ok(rise > 20 && rise < 30, '原作の高さ25 pxに近い跳躍を保つ');
+console.log('ok  第6面前半の敵が甲板で離陸、出現から', firstJump - born, 'f、高さ', rise.toFixed(1), 'px');

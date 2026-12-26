@@ -4,7 +4,7 @@
 
 比較ツールは [romtools/scratch/verify/](../romtools/scratch/verify/) にある。リポジトリ直下で Python は原作、Node.js は開発版を実行する。
 
-1. レイノス第 6 面前半の跳ねる敵。出現から初回の跳躍・退場まで原作は 85・309 フレーム、開発版は 183・366 フレーム（種 7919）。壁を越えた後の着地と次の跳躍までを短くし、退場までの跳躍を原作の 3 回に近づける（開発版は 1 回）。`lyhoptrack.py` と `lyhop6a_proto.js` で比較し、浮遊中の縦速度は `lyhoplift.py` で照合する。第 6 面中盤の連続跳躍は原作の 49 フレーム間隔に近づける（`lyhoptrack.py st_scene6b 3060,3148 900 1` と `node tests/leynos_453.js`）。
+1. レイノス第 6 面前半の跳ねる敵。種 7919 で出現から離陸・退場まで原作は 85・309 フレーム、開発版は 171・360 フレーム。高さ 25 px を保ちつつ壁越えと着地を早め、退場までの跳躍を 1 回から原作の 3 回に近づける。比較は `lyhoptrack.py`、`lyhop6a_proto.js`、`node tests/leynos_contact.js`。第 6 面中盤の連続跳躍は原作の 49 フレーム間隔に近づける（`lyhoptrack.py st_scene6b 3060,3148 900 1` と `node tests/leynos_453.js`）。
 2. 大型の敵の跳躍準備を短くする。第 6 面の建物の番人は起動から離陸まで原作 1・開発版 42 フレーム、滞空は 70・170 フレーム。高さ 50.6 px・横移動 94 px を目安に `lyguardland.py --jump` と `node tests/leynos_guard.js` で照合する。機体別の確認は `foejumpfit_proto.js --motion`、連続跳躍は `node tests/leynos_453.js`。
 3. レイノス2 任務 7 の気流中の加速と過熱後の漂い。気流を段 16 に固定して 50 フレームで上昇する距離は原作 182 px、開発版 162 px。無入力の落下は 200 px、33 px。右加速中の落下は 200 px、47 px。`l2zgboost.py 16` と `l2zgboost_proto.js 16` で比較する。
 4. レイノス2 任務 1 のダッシュ。8 機の目標速度を保存状態に合わせても、90 フレームの最高速は原作 4.20〜9.60 px/f、開発版 1.18〜1.19 px/f。平地の車輪だけなら理論上限は 2.27 px/f。静止から 30 フレームで離し、坂での再加速と停止距離を `l2dashaccel.py` と `l2dashaccel_proto.js --saved` で比べる。

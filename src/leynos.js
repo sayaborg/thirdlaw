@@ -126,7 +126,15 @@ const LS = (function () {
   const foeAt = (w, s) => { const q = firstEnemy(w, s); return q && [q.x, q.y + (q.cy || 0)]; };
   // 跳ねて飛ぶ敵（原作 $A99A → $3060／$3148。5・6 面目）：画面の横 320・縦 128 に、速さ（−1.5, −0.03）で出る。耐久力 3
   // $3060 は浮遊。着地か時間切れで $3148 に移り、床を4回蹴ると浮遊に戻る。
-  const HOP = { under: 63, up: 0.125, top: 0.5, above: 48, lift: 0xC00 / 65536, acc: 0x500 / 65536, vmax: A.LY_WALK.lyhop, hold: 600, n: 4 };
+  const HOP = { under: 63, up: 0.125, top: 0.5, above: 48, lift: 0xC00 / 65536, acc: 0x500 / 65536, vmax: A.LY_WALK.lyhop, landThrottle: .9, landLean: .5, hold: 600, n: 4 };
+  // 推力を抜いても足裏の幅だけ着地先があるか、今の速度と重力から見積もる。
+  function canLand(body, deck) {
+    const { P, x, y, vx, vy, ign } = body, g = A.getG(), h = y - (P.hStand - P.hip[1]) - deck;
+    if (g <= 0 || h <= 0 || vy >= 0) return false;
+    const t = 2 * h / (Math.sqrt(vy * vy + 2 * g * h) - vy);
+    const at = x + vx * t, half = (P.heel + P.toe) / 2;
+    return A.groundAt(at - half, y, ign) >= deck && A.groundAt(at + half, y, ign) >= deck;
+  }
   function hopFloat(e, body, dir, player) {
     const q = planOf(e), vx = A.clamp(q.vx + HOP.acc * dir, -HOP.vmax, HOP.vmax);
     const x = q.x + vx * PX, y = q.y + q.vy * PX;
@@ -138,6 +146,11 @@ const LS = (function () {
     if (q.deck != null) {
       q.y = q.deck;
       follow(e, [vx, 0]);
+      // 足場に届く時だけ傾きを戻し、噴射を少し弱めて降りる。接地の判定は脚に任せる。
+      if (body && e.pad.throttle > 0 && body.vx * dir > 0 && canLand(body, q.deck)) {
+        e.pad.mx *= HOP.landLean;
+        e.pad.throttle *= HOP.landThrottle;
+      }
       return;
     }
     // $30AA の上昇補正は自機の48 px上まで。重力を足してから、床がなければ切り捨てた半分を引く。
