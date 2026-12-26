@@ -41,6 +41,7 @@ python3 romtools/scratch/verify/l2shieldmsl.py l2_run_m1_4500 体 -
 python3 romtools/scratch/verify/l2armroot.py l2_duel_m3_r4 640
 node tests/l2_guns.js
 python3 romtools/scratch/verify/l2gunorigin.py --fixed
+python3 romtools/scratch/verify/l2gunlife.py
 python3 romtools/scratch/verify/l2gunspread.py > /tmp/thirdlaw-spread.txt
 node tests/l2_spread.js /tmp/thirdlaw-spread.txt
 for k in 10 28 29 30 31 32 33 34; do python3 romtools/scratch/verify/l2gguns.py "$k" 30 16; done
@@ -54,6 +55,7 @@ python3 romtools/scratch/verify/l2shotstep.py l2_run_m1_12000 240
 node tests/l2_enemy_impact.js
 python3 romtools/scratch/verify/l2shotorder.py
 node tests/l2_contact_order.js
+node tests/l2_crossing.js
 python3 romtools/scratch/verify/l2r14fire.py l2_run_m5_4500 l2_run_m5_6000
 node tests/l2_enemy_launch.js
 node romtools/scratch/verify/l2mass_proto.js

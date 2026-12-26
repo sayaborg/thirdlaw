@@ -769,10 +769,17 @@ function bodyBox(mm, PS) { const c = Math.cos(mm.th), s = Math.sin(mm.th), b = P
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return [x0, y0, x1, y1]; }
 const boxMeet = (q, b) => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1];
-// 脚の線（太さ r の分だけ広げた箱と見る）が世界の箱 b と重なる所の外接の箱。重ならなければ null
-function lineBox([x0, y0, x1, y1], b, r) { let t0 = 0, t1 = 1;
+// 線分が箱の内部を通る区間。始点を 0、終点を 1 とする。辺をなぞるだけなら当たらない。
+function boxTimes(x0, y0, x1, y1, b, r) { let t0 = 0, t1 = 1;
   for (const [p, d, lo, hi] of [[x0, x1 - x0, b[0] - r, b[2] + r], [y0, y1 - y0, b[1] - r, b[3] + r]]) { if (Math.abs(d) < 1e-9) { if (p <= lo + 1e-9 || p >= hi - 1e-9) return null; continue; }
     const a = (lo - p) / d, c = (hi - p) / d; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); if (t1 - t0 <= 1e-9) return null; }
+  return [t0, t1];
+}
+// 脚や盾の線が箱と重なる所の外接の箱。
+function lineBox([x0, y0, x1, y1], b, r) {
+  const times = boxTimes(x0, y0, x1, y1, b, r);
+  if (!times) return null;
+  const [t0, t1] = times;
   const X = [x0 + (x1 - x0) * t0, x0 + (x1 - x0) * t1], Y = [y0 + (y1 - y0) * t0, y0 + (y1 - y0) * t1]; return [Math.min(...X) - r, Math.min(...Y) - r, Math.max(...X) + r, Math.max(...Y) + r]; }
 // 機体の形が世界の箱 [左, 下, 右, 上]（m）と重なる所の、体の側の箱（胴体、無ければ脚）。重ならなければ null
 function shapeBox(mm, PS, b) { const q = bodyBox(mm, PS); if (boxMeet(q, b)) return q; if (legFar(mm, clamp(mm.x, b[0], b[2]), clamp(mm.y, b[1], b[3]))) return null;
@@ -853,7 +860,14 @@ const quaking = w => w.quake > clockOf(w);
 const quake = (w, n = 48) => { w.quake = clockOf(w) + n; };
 const hpText = e => Math.ceil(e.hp) + '/' + e.hp0;   // 画面の「耐久」の表示
 function hitMark(w, t, d) { for (const q of t.glow || [t]) { q.hitF = clockOf(w); q.hitN = d; } }
-function harmEn(w, en, d) { const t = en.pass || en; if (t.hp <= 0 || en.hard || t.hard) return; if (!w.harm) t.hp -= d; else if (w.harm(t, d) === false) return; hitMark(w, t, d); felled(w, t); }
+function harmEn(w, en, d, center) {
+  const t = en.pass || en;
+  if (t.hp <= 0 || en.hard || t.hard) return;
+  if (!w.harm) t.hp -= d; else if (w.harm(t, d) === false) return;
+  // 撃ち落とした物だけを、その時刻の中心に移して破片を出す。
+  if (center && t === en && t.hp <= 0) [t.x, t.y] = center;
+  hitMark(w, t, d); felled(w, t);
+}
 function harmAlly(w, en, d) { hitMark(w, en, d); en.hp -= d; felled(w, en); }   // 味方が受ける傷（作品の数）。倒れた時の後始末は敵と同じ
 // レイノス2 の傷の式（解析 43、検証 161・162 章。プ：$06033088）：傷 ＝ 四捨五入((威力 × 係数 − 引く値) ÷ 10000)、0 より下は 0。係数と引く値は的の装甲の行 row（弾の種類 ty の列）。
 //  威力 pw を持つ弾（レイノス2 の自機の武器・敵の弾の記録）は、当たった時に的の装甲で数える。
@@ -2801,17 +2815,18 @@ function pushTarget(w, s, { en, point, guard }) {
   if (s.per) s.p = 0;
 }
 // 弾の進路上で最初に当たる相手と位置。登録順には依存させない。
-function firstShotContact(w, s, from) {
+function firstShotContact(w, s, from, start, end) {
   const [x, y] = from, dx = s.x - x, dy = s.y - y, r = thickOf(s) || 0;
   const due = perDue(s);
   let first = null, best = Infinity, priority = -1;
-  const take = (en, point, guard = false) => {
+  const length = Math.hypot(dx, dy);
+  const take = (en, point, guard = false, time, center) => {
     if (!point) return;
-    const d = Math.hypot(point[0] - x, point[1] - y);
+    const d = time ?? (length ? Math.hypot(point[0] - x, point[1] - y) / length : 0);
     // 接触位置が丸め誤差の範囲で重なる場合だけ、盾、機体、誘導弾の順にする。
     const rank = guard ? 2 : en.h === 'msl' ? 0 : 1;
     if (d < best - 1e-9 || (Math.abs(d - best) <= 1e-9 && rank > priority)) {
-      first = { en, point, guard };
+      first = { en, point, guard, center };
       best = d;
       priority = rank;
     }
@@ -2824,23 +2839,33 @@ function firstShotContact(w, s, from) {
     if (!due || s.hitSet?.has(en)) continue;
     if (body?.P) {
       if (!r) take(en, crossTrunk(body, from, s.x, s.y));
+      if (hitShot(en, s)) take(en, [s.x, s.y]);
     } else {
-      // 物体の座標系で線分を切り取り、弾が入ってきた側の端を選ぶ。
-      const ox = x - en.x, oy = y - en.y;
+      // 面が 1/60 秒ごとに動かす物も、弾と同じ時刻の位置を引いて相対運動で判定する。
+      const moving = en.flightAt && !waiting(w) && en.bornF <= w.st.f;
+      const a = moving ? en.flightAt(en, start) : en;
+      const z = moving ? en.flightAt(en, end) : en;
+      const ox = x - a.x, oy = y - a.y, ex = s.x - z.x, ey = s.y - z.y;
       for (const b of enBoxes(en)) {
-        if (Math.max(ox, ox + dx) <= b[0] - r || Math.min(ox, ox + dx) >= b[2] + r ||
-            Math.max(oy, oy + dy) <= b[1] - r || Math.min(oy, oy + dy) >= b[3] + r) continue;
-        const part = lineBox([ox, oy, ox + dx, oy + dy], b, r);
-        if (part) take(en, [en.x + clamp(ox, part[0] + r, part[2] - r), en.y + clamp(oy, part[1] + r, part[3] - r)]);
+        if (Math.max(ox, ex) <= b[0] - r || Math.min(ox, ex) >= b[2] + r ||
+            Math.max(oy, ey) <= b[1] - r || Math.min(oy, ey) >= b[3] + r) continue;
+        const times = boxTimes(ox, oy, ex, ey, b, r);
+        if (!times) continue;
+        const t = times[0];
+        take(en, [x + dx * t, y + dy * t], false, t,
+          moving ? [a.x + (z.x - a.x) * t, a.y + (z.y - a.y) * t] : null);
+      }
+      if (s.fan || s.wide) {
+        const target = moving ? { ...en, x: z.x, y: z.y } : en;
+        if (hitShot(target, s)) take(en, [s.x, s.y], false, 1, moving ? [z.x, z.y] : null);
       }
     }
-    // 脚や広がる弾の当たりは、今の形で調べる。
-    if ((body || s.fan || s.wide) && hitShot(en, s)) take(en, [s.x, s.y]);
   }
   return first;
 }
 // 弾 s を 1 刻み進め、消えたら真を返す。k：この拍の何刻み目か
 function hopShot(w, s, dt, k) { const m = w.m;
+  const end = (w.st?.acc || 0) + (k + 1) * dt * 60;
   if (s.launchWait > 0) {
     const wait = Math.min(dt, s.launchWait);
     s.launchWait -= wait; dt -= wait;
@@ -2884,7 +2909,7 @@ function hopShot(w, s, dt, k) { const m = w.m;
     if (s.path === 'dd') { s.x -= s.vx * dt; s.y -= s.vy * dt; s.vx = s.vy = 0; }   // D-D の本体は壁の手前で止まる【案：原作は地形を見ずに通る（プ：$72C8）】
     else if (en || !(s.ric > 0) || !ricochet(s, wall, dt)) dead = true; }
   if (!dead && s.own && !s.nohit) {
-    const target = firstShotContact(w, s, from);
+    const target = firstShotContact(w, s, from, end - dt * 60, end);
     if (target) {
       const { en, point, guard } = target;
       dead = guard || (!s.per && !s.pierce);
@@ -2895,7 +2920,7 @@ function hopShot(w, s, dt, k) { const m = w.m;
       if (!guard) {
         if (s.pierce && !s.per) (s.hitSet ??= new Set()).add(en);
         // 少量の損傷は粒ごとに加算する。連続被弾を止めるのは相手の被弾反応。
-        harmEn(w, en, enDmg(w, s, en));
+        harmEn(w, en, enDmg(w, s, en), target.center);
         if (firstHit(s, en.pass || en)) {
           if (s.seH == null) m.ev.push('body'); else seOut(m, s.seH);
         }

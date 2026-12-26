@@ -705,12 +705,19 @@
   //  ang（プ：始めの処理 $06036454 の終わり）：始めの速さを、撃った腕の向き（前が 0、下が＋、/1024 周）で回す
   //  段と、尾・噴射の光（$06036528。検証 508.2 の続き、道具 romtools/scratch/verify/l2mslphase.py。プ＋実）：押し出される間（push）はどちらも無く、ねらって飛ぶ間（home）は煙と光、まっすぐ飛ぶ物（line）と、ねらい終えて落ちる間（free。$0603669A）は煙だけ。光は r11＋1 が 1 の時だけ（台本 $0603677C）。爆発（l2blast）に変わると、どちらも無くなる
   const mslPh = (e, ph) => { const n = 'l2msl' + (e.pw[4] || ''); e.ph = ph; e.tail = ph === 'push' ? null : n; e.jet = ph === 'home' ? n : null; };
+  // 現在のフレームの頭から t フレーム後。迎撃の判定と面の更新で同じ軌道を使う。
+  const powered = e => e.ph === 'home' || e.ph === 'line';
+  const mslAt = (e, t) => {
+    const fall = e.ph === 'free' || (powered(e) && e.fuel < 0);
+    const dv = fall ? A.getG() * t / (VPF * FPS) : 0;
+    return { x: e.x + e.vx * t * PX, y: e.y - (e.vy + dv / 2) * t * PX, vy: e.vy + dv };
+  };
   // $06036488〜$060364D2。誘導弾の横初速は (16 + (乱数 & 56)) / 16 の8段階。直進弾は指定速度。
   const l2msl = (s, w, x, y, face, turn, pw, ang, eject) => {
     const vx = turn > 0 ? 1 + A.dice(s, 8) / 2 : -turn;
     const vy = turn <= 0 ? 0 : (l2zg(s) ? A.dice(s, 64) - 31 : -A.dice(s, 32)) / 16;
     const e = mk('l2fly', MSL.hp, [MSL.box, MSL.box], { ar: MSL.ar, x, y, ly: 1, col: '#c0a060', k7: 100, h: 'msl', vart: 'l2_msl' + (pw[4] || ''), alert: 1, age: 0, pts: 0, glw: 0, turn, face, pw,
-      vx: face * vx, vy, fuel: MSL.life }); mslPh(e, turn > 0 ? 'push' : 'line');
+      vx: face * vx, vy, fuel: MSL.life, flightAt: mslAt }); mslPh(e, turn > 0 ? 'push' : 'line');
     if (ang) { const c = Math.cos(ang * U1024), n = Math.sin(ang * U1024), u = face * e.vx, v = e.vy; e.vx = face * (u * c - v * n); e.vy = u * n + v * c; }
     if (!kidPut(s, w, e)) return;
     if (eject) {
@@ -878,10 +885,9 @@
       e.arm = armTo(e.arm, e.aw, R16.armTurn[g]); },   // 腕は毎 f 目標へ回る（$060332A4）
     msl(s, w, e) {   // $06036620・$0603667A。直前の速度で移動し、接触しなければ次の速度を決める。下が正。
       if (e.ph === 'blast') return blastStep(s, w, e);
-      if ((e.ph === 'home' || e.ph === 'line') && e.fuel-- < 0) mslPh(e, 'free');
-      // 推進中は重力を補償する。燃焼後は面の重力だけで落ち、位置には区間の平均速度を使う。
-      const from = [e.x, e.y], dv = e.ph === 'free' ? A.getG() / (VPF * FPS) : 0;
-      e.x += e.vx * PX; e.y -= (e.vy + dv / 2) * PX; e.vy += dv;
+      const from = [e.x, e.y];
+      Object.assign(e, mslAt(e, 1));
+      if (powered(e) && e.fuel-- < 0) mslPh(e, 'free');
       e.artAng = Math.atan2(-e.vy, e.vx);
       if (l2out(s, e)) { e.hp = 0; e.gone = 1; return; }
       // 直撃だけに弾の運動量を渡す。原作の速度は下向きが正の px/f、物理は上向きが正の m/s。
