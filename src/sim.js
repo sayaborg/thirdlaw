@@ -275,6 +275,10 @@ function roadV(m, hip, yS, go, v, mean) { const P = m.P, h = hip[1] - yS; let lo
   for (const q of [0.125, 0.25, 0.5, 0.75, 1]) { const y = mean(f => floorAlong(f.x, f.y, hip[0] + go * q, m.ign)) - hip[1], t = P.seeT * q, l = (y + Math.min(P.hRollB, h)) / t, u = (y + Math.max(P.hStand, h)) / t;
     [lo, hi] = [clamp(l, lo, hi), clamp(u, lo, hi)]; }
   return clamp(v, lo, hi); }
+// 進む先の床が、体の姿勢を戻しきる時間（姿勢のばね kp で、傾きが 1 割より小さくなるまで）のうちに、脚の届かない深さへ落ちるか。離れたあとは床の力で回りを止められないので、傾きは床にいる間に戻す
+function edgeNear(m, x, y) { const P = m.P, d = sgn(m.vx), far = x + m.vx * 4 / Math.sqrt(P.kp);
+  for (let l = x; (far - l) * d > 0; l += d) { const h = floorAlong(x, y, l + d, m.ign); if (!solidAt(l + d, h + 0.05) && groundAt(l + d, h + 0.05, m.ign) < h - (P.hStand - P.hRollB)) return true; }
+  return false; }
 // 床に胴の下端が触れる手前までしか傾けない。
 // 股関節から坂までの垂直距離と、股関節から胴の角までの長さで限界を求める。
 function floorTilt(m, angle, slope, height) {
@@ -2383,6 +2387,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // 短い脚で止まる時に胴を床へ傾けると、姿勢を保とうとして逆に加速する。
     if (rolling || (!inp.mx && hT <= P.hip[1] - P.box[1])) thDes = floorTilt(m, thDes, sA, hT);
     if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.lf * clamp(m.lf * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
+    if (rolling && thDes && edgeNear(m, hip[0], yS)) thDes = 0;   // 床の端の手前では、離れる前に体を起こしておく
     if (m.jump && !rolling) thDes = canBoost(m, inp) ? boostTh(m, inp.mx) : 0;   // 跳ぶ溜めと蹴りの間に、離れたあとの姿勢を作っておく（噴くなら噴く姿勢、噴かないならまっすぐ。設計の見直し 164）
     m.acmd = aL;
     const tqDes = P.I * (P.kp * wrap(thDes - m.th) - P.kd * m.om);

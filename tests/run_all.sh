@@ -114,6 +114,7 @@ echo "== 飛ぶ体が、床と壁に強くぶつからずに計画を追うか�
 echo "== 上がれない段へ歩いて入っても、つまずいて倒れないか（設計の見直し 92）"; node step_trip.js
 echo "== 段の角へ胴から降りても跳ね飛ばないか"; node corner_land.js
 echo "== 横に速いまま落ちても足が着くか"; node fast_land.js
+echo "== ダッシュで床の端から出ても、宙で回って倒れないか"; node edge_run.js
 echo "== 天井の低い所で跳んでも、頭を強く打たず、倒れないか（設計の見直し 97）"; node low_roof.js
 echo "== 坂へ走りこんで倒れないか（設計の見直し 167）"; node slope_run.js
 echo "== 下り坂で、跳ぶ・振り返る・止まるをして、倒れないか（設計の見直し 98）"; node downhill.js
