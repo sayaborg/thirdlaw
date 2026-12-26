@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 715）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 716）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 715 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 716 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -274,11 +274,13 @@ const L2_COAST = 4 / 256 * L2_PX * 3600; // 無重力で方向を離した軸の
 // レイノス2 の縮尺（試作 549）：全高を立ち絵でそろえる（ユーザーの決定 2026-11-30。6.0 m）。自機の立ち絵は、基準の機体 1 で足の裏から頭まで 37 px（機体により 35〜39。実：romtools/leynos2_body_art.py）なので、6.0 ÷ 37 ＝ 0.16 m。レイノス2 の値（機体の寸法と速さ・武器・爆発・単位の表 GAME_U.l2）はどれもここから引く
 // レイノス2 の自機（AS-7ES）の寸法：立ち姿の絵の px（実。関節は page.html の MECH_ART の l2b と同じ点）。股関節 (20,28)・膝 (24.5,34)・足首 (19,41.6)・足の裏 45.6・重心 (20,20.4)・頭の先 8（上半身の絵の左上から）。
 //  足首の高さは 4 px【案】：絵からは 4〜5 px と読める。5 px だと、膝を深く曲げたまま足首の範囲（60 度）を使い切り、原作の歩きの速さに届かない（16.8 → 6.7 m/s）。4 px なら脚の長さが 2.70 m で、ヴァルケンと同じになる
-//  胴の箱の横と下・足先・かかと・質量・腕・噴射口は、ヴァルケンの自機の m の値のまま【案】（レイノスと同じ）。腰の高さの類は、脚の長さの比で直す
+//  胴の箱の横と下・足先・かかと・質量・噴射口は、ヴァルケンの自機の m の値のまま【案】（レイノスと同じ）。腰の高さの類は、脚の長さの比で直す
 function l2Overrides() {
   const px = L2_PX, th = Math.hypot(4.5, 6) * px, sh = Math.hypot(5.5, 7.6) * px, r = (th + sh) / (BASE.thigh + BASE.shin), o = {};
   for (const k of ['hMove', 'hCrouch', 'hRollB', 'hMin', 'hLift', 'lAir', 'stepThr', 'jPrep', 'hDip', 'hDipB', 'rollHalf', 'legR']) o[k] = BASE[k] * r;
-  return Object.assign(o, pxLen({ ankle: 4, hip: [0, -7.6], hStand: 17.6, head: 12.4 }, px), { thigh: th, shin: sh, legMax: (th + sh) * 0.992, artPx: px, artCom: [-1.6, 25.2], l2Arm: true });
+  // 水平の PR-AT2 は足元から前30・上24 px（原作）。肘から銃口まで前34・上5、構えの引き2を戻すと肘は後ろ2・上19。
+  // 上腕は絵の肩中心から肘まで10 px と推定。重心の高さ25.2に対し、肩は 19 + 10 − 25.2 = 3.8 px 上。
+  return Object.assign(o, pxLen({ ankle: 4, hip: [0, -7.6], hStand: 17.6, head: 12.4, uArm: 10 }, px), { armRoot: [-2 * px, 3.8 * px], thigh: th, shin: sh, legMax: (th + sh) * 0.992, artPx: px, artCom: [-1.6, 25.2], l2Arm: true });
 }
 function leynosOverrides() {
   const px = LY_PX, th = Math.hypot(2, 5) * px, sh = Math.hypot(3, 5.5) * px, r = (th + sh) / (BASE.thigh + BASE.shin), o = {};
@@ -366,7 +368,8 @@ PDEF.l2r1 = { from: 'suit', o: suitSized(36, L2_PX), walk: [10 / 16, L2_PX], jum
 PDEF.l2r2 = { from: 'suit', o: suitSized(43, L2_PX), walk: [12 / 16, L2_PX], dash: [48 / 16, L2_PX], low: L2LOW, spike: 1 };
 PDEF.l2hum32 = { from: 'l2', walk: [10 / 16, L2_PX], dash: [64 / 16, L2_PX], acc: [3 / 16, 2 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
 // 任務 3 の試合の相手（段階 4-2。検証 208〜210 章）：1 人目（R14 の地面の段）・2 人目・3 人目・5 人目の機体。4 人目は l2hum と同じ値（歩き 22/16、滑り 126/16、噴射の縦 1/16）
-PDEF.l2duel1 = { from: 'l2', walk: [12 / 16, L2_PX], dash: [46 / 16, L2_PX], acc: [3 / 16, 1 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
+// R14 の地上機。装甲の幅は原作の当たり判定 24 px（任務3・6で共通）。上下は脚と胴を分ける。
+PDEF.l2duel1 = { from: 'l2', o: () => ({ box: [-12 * L2_PX, BASE.box[1], 12 * L2_PX, BASE.box[3]] }), walk: [12 / 16, L2_PX], dash: [46 / 16, L2_PX], acc: [3 / 16, 1 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
 PDEF.l2duel2 = { from: 'l2', walk: [12 / 16, L2_PX], dash: [48 / 16, L2_PX], low: L2LOW, acc: [3 / 16, 1 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };   // 2 人目（検証 31・230：歩き 12/16、速く 3 px／f。噴射は使わない）
 PDEF.l2duel3 = { from: 'l2', walk: [10 / 16, L2_PX], dash: [44 / 16, L2_PX], acc: [3 / 16, 1 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
 PDEF.l2duel5 = { from: 'l2', walk: [22 / 16, L2_PX], dash: [126 / 16, L2_PX], acc: [3 / 16, 3 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
@@ -1860,12 +1863,12 @@ function kitJ(m) { return GAME_U[kitOf(m).game].hit * DMGJ; }   // 一式の弾�
 function boxKind(sub) { return sub & 0x8000 ? (sub & 0x7fff) >> 1 : sub === 0 ? 'H' : 'P'; }   // 箱の副番号：0 は H、2 は P、0x8000 ＋ 2×番号 は武器（解析 73）
 // レイノス2 の武器画像の肘・銃口の座標 [px] と、胴の奥に描く印。原作の配置表 $060D02B0。
 const HOLD0 = [[11.5, 13.5], [43.5, 9.5]], HOLDR = [[11.5, 13.5], [45.5, 8.5]], HOLDV = [[11.5, 13.5], [47.5, 8.5]], HOLDC = [[13.5, 25.5], [63.5, 11.5], 1], HOLDG = [[11.5, 13.5], [35.5, 15.5]];
-const L2HOLD = { '03': [[13.5, 25.5], [64.5, 13.5], 1], '1c': HOLDC, '1d': HOLDC, '09': HOLDR, '0d': HOLDR, '0e': HOLDR, '0f': HOLDR, '10': HOLDR, '11': HOLDR, '12': HOLDV, '13': HOLDV, '14': HOLDV, '20': HOLDG, '21': HOLDG };
+const L2HOLD = { '02': [[11.5, 13.5], [42.5, 9.5]], '03': [[13.5, 25.5], [64.5, 13.5], 1], '1c': HOLDC, '1d': HOLDC, '09': HOLDR, '0d': HOLDR, '0e': HOLDR, '0f': HOLDR, '10': HOLDR, '11': HOLDR, '12': HOLDV, '13': HOLDV, '14': HOLDV, '20': HOLDG, '21': HOLDG };
 function frame(m) {
   const P = m.P;
   const c = Math.cos(m.th), s = Math.sin(m.th), f = m.facing;
   const loc = p => [m.x + c * p[0] * f - s * p[1], m.y + s * p[0] * f + c * p[1]];
-  const sho = loc(P.sho);
+  const sho = loc(P.armRoot || P.sho);   // 武器を支える関節。肩の噴射器の支点 P.sho とは独立。
   // 肘は90°屈曲：上腕は照準に直角（下向き側）、前腕と砲は照準の向き
   const ca = Math.cos(m.aim), sa = Math.sin(m.aim);
   // 上腕：水平より上を狙うときは照準に直角（肘は90°のまま、肩で回す）。水平より下は真下のままで、肘を伸ばして前腕と砲を向ける（真下を撃つときは腕が一直線）
