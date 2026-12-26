@@ -55,3 +55,28 @@ if (raw) {
   assert.ok(rms[3] < 3 && rms[4] < 5);
   assert.ok(rms[0] < 10 && rms[1] < 6 && rms[2] < 0.85);
 }
+
+// 通常の出撃。自機を押さず、発進指示は機体の進路が空くまで保持する。
+for (const n of [5, 6]) {
+  const w = play('l2:' + n), {m, st:s} = w, x = m.x;
+  const wait = 500;
+  let drift = 0, pending = false;
+  const starts = [];
+  for (let i = 0; i < wait + 360; i++) {
+    const hold = i < wait;
+    frame(w, {mx: hold ? 0 : 1, crouch: hold, aimX: m.x+9, aimY: m.y});
+    if (hold) {
+      drift = Math.max(drift, Math.abs(m.x-x)/px);
+      pending ||= s.departures.length > 0;
+      assert.equal(s.allies.length, 0);
+    }
+    for (const a of s.allies.slice(starts.length)) {
+      assert.ok(m.x - a.exitX >= 16*px, '甲板上の進路に自機がいる');
+      starts.push(i-wait+1);
+    }
+  }
+  assert.ok(pending && drift < .01);
+  assert.equal(starts.length, 3);
+  assert.equal(s.departures.length, 0);
+  console.log('任務', n, '待機中の自機の移動量 px', drift, '右入力から発進まで f', starts);
+}

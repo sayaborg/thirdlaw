@@ -141,6 +141,22 @@ def check_guard(page):
 def check_r25(page):
     frame = page.locator('iframe').element_handle().content_frame()
     for stage in ('l2:5', 'l2:6'):
+        deck = frame.evaluate("""stage => {
+            TL_TEST.go(stage);
+            const w = TL_TEST.w(), m = w.m, s = w.st, {px} = gameUnits('l2');
+            const start = m.x;
+            let drift = 0;
+            for (let i = 0; i < 500; i++) {
+                for (let k = 0; k < 4; k++) GM.tick(w, {crouch:true, mx:0, aimX:m.x+9, aimY:m.y});
+                drift = Math.max(drift, Math.abs(m.x-start)/px);
+            }
+            const y = Math.max(...m.feet.map(f => s.my(f.y))) + s.d.l2.o[1] - 1024;
+            return {drift, y};
+        }""", stage)
+        print(stage, '甲板で 500 フレーム静止', deck)
+        if deck['drift'] >= 2 or abs(deck['y']-1296) >= 1.5:
+            raise RuntimeError(f'{stage} の発進待ちで自機が押された {deck}')
+
         checks = frame.evaluate("""stage => {
             TL_TEST.go(stage);
             const w = TL_TEST.w(), s = w.st, m = w.m, {px} = gameUnits('l2');

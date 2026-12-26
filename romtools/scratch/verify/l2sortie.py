@@ -1,4 +1,6 @@
 """提供 ROM の任務 5・6 で R25 の初出位置と発進間隔を測る。"""
+import argparse
+
 from l2coast import position
 from l2energy import W, e
 
@@ -75,8 +77,27 @@ def overlap(n, handler):
     print(n, '重なり・足元の距離が 6 px 未満・相対位置を更新・相対速度と一致', *counts)
 
 
+def deck(n, handler):
+    """自機を動かさず、発進待ちの間に甲板上で押される距離と僚機の位置を測る。"""
+    for buttons in ([], ['DOWN']):
+        W.load(f'l2_try_m{n}.st')
+        x0, _ = position()
+        drift = 0
+        for _ in range(500):
+            e.step(buttons)
+            x, y = position()
+            drift = max(drift, abs(x - x0))
+        allies = [location(i) for i in (11, 10, 9) if active(i, handler)]
+        print(n, buttons, '自機', (x, y), '最大横移動', drift, '味方', allies)
+
+
 if __name__ == '__main__':
-    sortie(5, 0x060A6338, (3734, 1296))
-    sortie(6, 0x060A9684, (662, 1296))
-    overlap(5, 0x060A6338)
-    overlap(6, 0x060A9684)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--deck', action='store_true', help='無入力と下入力を各 500 フレーム比較')
+    args = parser.parse_args()
+    for n, handler, x in ((5, 0x060A6338, 3734), (6, 0x060A9684, 662)):
+        if args.deck:
+            deck(n, handler)
+        else:
+            sortie(n, handler, (x, 1296))
+            overlap(n, handler)

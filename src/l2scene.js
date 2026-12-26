@@ -1126,7 +1126,10 @@
     if (!o) return;
     const [x, y] = bayPoint(s, o);
     const near = (ax, ay) => Math.abs(ax - x) < L2MAN[1] * PX && Math.abs(ay - y) < L2MAN[3] * PX;
-    if (near(w.m.x, A.origY(w.m)) || s.allies.some(a => a.hp > 0 && near(a.x, a.y))) return;
+    // 発進の進路に自機がいる間は、発進口の内側で待つ。
+    const clear = w.m.x <= x - L2MAN[1] * PX || w.m.x >= s.X(o[0] + R25.exit + L2MAN[1])
+      || Math.abs(A.origY(w.m) - y) >= L2MAN[3] * PX;
+    if (!clear || s.allies.some(a => a.hp > 0 && near(a.x, a.y))) return;
     launchAlly(s, w, s.departures.shift(), x, y);
   };
   // 味方の的（$06020B86。R25・人型の味方 HUM が使う）：画面の中心から L2SEE.sel の中にいる敵のうち、いちばん近い物

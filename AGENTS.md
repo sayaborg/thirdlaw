@@ -47,6 +47,7 @@ python3 romtools/scratch/verify/l2gundisplay.py
 python3 romtools/scratch/verify/l2gunedge.py
 node tests/l2_shot_edge.js
 python3 romtools/scratch/verify/l2sortie.py
+python3 romtools/scratch/verify/l2sortie.py --deck
 node tests/l2_allies.js
 node tests/l2_suit_contact.js
 node tests/l2_formation.js
