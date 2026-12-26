@@ -1,4 +1,4 @@
-// node romtools/scratch/verify/v14rush_proto.js [比較するリポジトリ] [--jump] [--profile]
+// node romtools/scratch/verify/v14rush_proto.js [比較するリポジトリ] [--jump | --jump=97,104] [--profile]
 // v14rush.py と同じく突進中の 15 f ごとの変位を出す。--jump で自機が跳び続ける場合も調べる。
 const path = require('node:path');
 const args = process.argv.slice(2);
@@ -7,15 +7,15 @@ const root = path.resolve(args.find(a => !a.startsWith('--')) || path.join(__dir
 const { play, frame } = require(path.join(root, 'tests/world.js'));
 const S = require(path.join(root, 'src/sim.js')), px = S.gameUnits('v').px;
 
-function run(mode, frames) {
+function run(mode, frames, period = 0) {
   const w = play('v:14', { enter: profile }), ace = w.st.ace;
   w.ghost = true;
   const runs = [];
   let dash, down = false, falls = 0, downFrames = 0;
   for (let f = 0; f < frames; f++) {
     w.m.hp = w.m.hpMax;
-    const jump = mode === '跳ぶ' && f % 97 < 40;
-    frame(w, { mx: mode === '動く' ? (f % 360 < 180 ? -1 : 1) : 0, jump, jumpPressed: jump && f % 97 === 0 });
+    const jump = period > 0 && f % period < 40;
+    frame(w, { mx: mode === '動く' ? (f % 360 < 180 ? -1 : 1) : 0, jump, jumpPressed: jump && f % period === 0 });
     if (ace.hp <= 0) break;
     const body = ace.w?.m;
     if (!body) continue;
@@ -44,6 +44,14 @@ function run(mode, frames) {
   console.log(path.basename(root), mode, '転倒', falls, '回', downFrames, 'f', runs.join(' | '));
 }
 
-run('止まる', 3600);
-if (!profile) run('動く', 3600);
-if (!profile && args.includes('--jump')) run('跳ぶ', 3200);
+const sweep = args.find(a => a.startsWith('--jump='));
+if (sweep && !profile) {
+  for (const period of sweep.slice(7).split(',').map(Number)) {
+    if (!Number.isSafeInteger(period) || period <= 40) throw Error('跳躍周期は 41 f 以上の整数で指定してください');
+    run('跳ぶ・' + period + 'f', 3200, period);
+  }
+} else {
+  run('止まる', 3600);
+  if (!profile) run('動く', 3600);
+  if (!profile && args.includes('--jump')) run('跳ぶ', 3200, 97);
+}

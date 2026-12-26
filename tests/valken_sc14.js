@@ -25,7 +25,7 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
     ns.push(n); }
   const av = ns.reduce((a, b) => a + b) / ns.length;
   say(av >= 4 && Math.min(...ns) >= 1 && !air && min >= 104, '場面 14 の突進：自機の位置 12 か所で 60 秒ずつ、' + ns.join('・') + ' 回（平均 ' + av.toFixed(1) + '）、宙から始まった ' + air + ' 回、終わりから次まで短くて ' + min + ' f（原作 164〜187 f、地上だけ）'); }
-{ // 相手の始まり（検証 448.1。試作 486）：地図の横 400 の床から歩いて寄り、時計 67 までは跳ばず、時計 104 で突進（原作 105）。突進は歩き（1.75 px／f）より速い（原作の上限 7.5。試作は車輪の摩擦で決まる）
+{ // 相手の始まり（検証 448.1。試作 486）：地図の横 400 の床から歩いて寄り、時計 67 までは跳ばず、時計 104 で突進（原作 105）。突進は歩き（1.75 px／f）より速い（目標 3.5。試作は車輪の摩擦で決まる）
   const w = play('v:14'), s = w.st, x0 = s.mx(s.ace.x), xs = []; w.ghost = true; let up = 0, dash = 0, vm = 0;
   for (let f = 0; f < 230 && !(dash && !(s.ace.dashT > 0)); f++) { frame(w, {}); w.m.hp = w.m.hpMax; const e = s.ace, em = e.w.m; if (s.f <= 67) { xs.push(s.mx(e.x)); up += S.inAir(em); } if (e.dashT > 0) { dash = dash || s.f; vm = Math.max(vm, Math.abs(em.vx) / S.PXM / 60); } }
   const ok = Math.round(x0) === 400 && !up && xs[xs.length - 1] < x0 - 15 && Math.abs(dash - 105) <= 2 && vm > 1.75;
@@ -44,5 +44,20 @@ for (const mx of [-1, 1]) {
   }
   say(!fell && m.P.vDash / VPF === 3.5 && peak > 3.4 && peak <= 3.5,
     '場面 14 の相手の平地での突進 ' + (mx > 0 ? '右' : '左') + ' 最高 ' + peak.toFixed(2) + ' px/f');
+}
+// 自機を繰り返し跳ばせ、敵が段差を飛び降りて追う間の姿勢も見る。
+for (const period of [97, 104]) {
+  const w = play('v:14', { enter: false }), ace = w.st.ace;
+  w.ghost = true;
+  let fallen = 0, pursuit = 0;
+  for (let f = 0; f < 3200; f++) {
+    w.m.hp = w.m.hpMax;
+    frame(w, { mx: 0, jump: f % period < 40, jumpPressed: f % period === 0 });
+    const m = ace.w?.m;
+    if (!m) continue;
+    if (m.fallen || m.getup) fallen++;
+    if (m.boost && m.vy < 0) pursuit++;
+  }
+  say(ace.hp > 0 && pursuit > 0 && !fallen, '場面 14 自機の跳躍周期 ' + period + ' f：敵の降下中の噴射 ' + pursuit + ' f、転倒 ' + fallen + ' f');
 }
 process.exit(bad ? 1 : 0);

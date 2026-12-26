@@ -500,8 +500,17 @@ function flyLand(e, half, px, vx) { const r = solidAt(e.x, e.y); if (r) e.x = vx
 function roofAt(x, y) { let h = Infinity; for (const r of rectsAt(x)) if (!r[4] && x > r[0] && x < r[1] && topOf(r, x) > y) h = Math.min(h, botOf(r, x)); return h; }   // 点の上の、いちばん低い下の面（点を含む地形があれば、点より下の値になる）
 function headRoom(m, fr) { const b = m.P.box; return Math.min(...[[0, m.P.head], [b[0], b[3]], [b[2], b[3]]].map(q => { const [x, y] = fr.loc(q), h = roofAt(x, y) - y; return h < 0 ? Infinity : h; })); }
 // 敵の操縦者の「跳ぶ」は脚だけ（stepSuit）。足が離れたあとも噴くのは、しぼり throttle を付けた時だけ（検証 430）。
-//  flyPad：脚で跳び、そのまま噴き続ける操縦（自機が跳ぶを押し続けるのと同じ）。原作で噴く敵がこれを通す
-const flyPad = (m, o) => o.jump && inAir(m) ? { ...o, throttle: 1 } : o;
+// 脚で跳び、そのまま噴き続ける敵。落下を止める距離に姿勢を戻す間の降下を足し、床が近いほど横入力を弱める。
+function flyPad(m, o) {
+  if (!o.jump || !inAir(m)) return o;
+  const P = m.P, down = -m.vy, pad = { ...o, throttle: 1 };
+  if (down > 0 && o.mx && !free(P)) {
+    const h = m.y - groundAt(m.x, m.y, m.ign) - (P.hStand - P.hip[1]);
+    const a = brakeAcc(P, 1, -1), stop = a > 0 ? down * (down / (2 * a) + chaseTau(P)[0]) : Infinity;
+    pad.mx *= clamp(h / stop, 0, 1);
+  }
+  return pad;
+}
 const roofNear = m => G > 0 && inAir(m) && m.vy > 0 && m.vy * m.vy >= 2 * G * headRoom(m, frame(m));   // 宙で、噴かなくても勢いだけで頭が天井に届く。この間は噴かない（canBoost。噴き足すと頭を強く打って倒れる）
 // 床で縦の速さ vy（上が正）を返す（$82:E9AA。検証 593.2。プ＋実）：下へ動いていて点 (x, y) が地形の中なら、符号を反対にした速さ。使うのは場面 9 の投げる物とステージ1 の最後の敵の砲台
 const offFloor = (vy, x, y) => vy < 0 && solidAt(x, y) ? -vy : vy;
