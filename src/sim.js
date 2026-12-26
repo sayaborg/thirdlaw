@@ -2172,13 +2172,15 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       if (magOn) Fr = -clamp(mf * 3600 * (len - f.L) + mf * 120 * (rvx * ux + rvy * uy), -mf * 600, mf * 600); // 磁石の靴で床を待つときは、脚を伸ばしたまま保つ（膝の力。反作用は胴体）
       let th_ = -Il * (i ? 0.7 : 0.5) * wr;                                 // 股関節のまさつ（左右で少し変えてあり、ばらばらに揺れる）
       // 地面が近づいたら（あと 0.3 秒ほどで届く）脚を股関節の立つ所（ふつうは真下）へ構える。脚を動かす力なので、胴体も逆に回される
-      const gap = hipP[1] - P.lAir - gnd(hipP[0], hipP[1]);
-      // 段につまずく速さで横切る時は、足が押し上げられたら上昇中でも着地に備える。
-      const crossing = Math.abs(m.vx) > P.vTrip && m.vy <= P.landV && hipP[1] - f.y <= P.lAir;
-      const appr = m.vy < 0 || (magN && m.vy < 0.5) || crossing;
+      const below = groundRect(hipP[0], hipP[1], m.ign);
+      const gap = below ? hipP[1] - P.lAir - topOf(below, hipP[0]) : Infinity;
+      // 磁石の届く坂では、上昇中でも床との距離が縮む。接地判定と同じく床に対する速さで脚を構える。
+      const vy = magN ? offTop(below, m.vx, m.vy) : m.vy;
+      const crossing = Math.abs(m.vx) > P.vTrip && vy <= P.landV && hipP[1] - f.y <= P.lAir;
+      const appr = vy < (magN ? 0.5 : 0) || crossing;
       const aStand = Math.asin(m.lf * P.standX / P.lAir);   // 立つ所（値の組の standX）へ向ける
       const near = (!off && appr && tilt < 0.9 && (gM > 0 || magOn)) ?   // 足を着けられる傾き（下の着く決まりと同じ 0.9 rad）の間だけ：倒れた機体が構えると、脚が関節の端を押し続け、その反動で胴が床を這う（設計の見直し 159）
-        clamp(1.6 - gap / (0.3 * Math.max(0, -m.vy) + P.nearPad), 0, 1) : 0;
+        clamp(1.6 - gap / (0.3 * Math.max(0, -vy) + P.nearPad), 0, 1) : 0;
       if (!off) th_ -= Il * P.legHome * Math.max(0, G0 - gM) / len * Math.sin(a - m.th - aStand);   // 内力なので、反作用は下で胴体が受ける
       if (near > 0) th_ += Il * (-260 * near * (a - aStand) - 26 * near * wl);
       const Ft = th_ / len, Fx = Fr * ux + Ft * tx_, Fy = Fr * uy + Ft * ty_;
