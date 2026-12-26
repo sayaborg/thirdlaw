@@ -32,7 +32,7 @@ const VMOVE = (function () {
   const outBox = (q, x, y) => x < q[0] || x >= q[1] || y < q[2] || y >= q[3];   // 画面の座標 (x, y) が箱 q の外か（$82:A8E5：横 < 左、横 ≥ 右、縦 < 上、縦 ≥ 下）
   const BOX9668 = [-128, 384, -128, 384];   // 丸い部屋の発射機の弾の箱（表 $83:9668。ひな形 $83:AED0 の弾。検証 131.1）
   //  shotMv：弾の欄 mv で表 T の行 { step(q, s, w) } を引き、毎 f 動かす。画面の外で消えるのは弾の欄 box（sim.js の shotGone。試作 347 まではここで見ていた）。
-  const shotMv = (s, w, T) => { for (const q of w.shots) if (q.mv) T[q.mv].step(q, s, w); };
+  const shotMv = (s, w, T) => { for (const q of w.shots) if (q.mv) T[q.mv].step?.(q, s, w); };
   const EA28 = { 3: 1.5, 5: 2.5, 6: 3, 7: 3.5 };   // $82:EA28 の段 → 自機を相手から離れる向きに動かす速さ px／f（表 $83:E7D7。原作は速さを書く。試作は、その速さで押し出す物に当たる awayMe。検証 118・467.2）
   // 決まった動きの並び way：[[この f まで, [横, 下] の速さ px／f, 速さの変わり方 px／f²（無ければ 0）], …]。wayV：f での速さ、wayLen：全部で進む長さ [横, 下] px（面の始まりの艦 game.js の ENTER、場面 6 の空の物 vscene.js の SKY6）
   const wayAt = (W, f) => { let t = 0; for (const [b, v, a = [0, 0]] of W) { if (f < b) return { v, a, t: f - t }; t = b; } return { v: [0, 0], a: [0, 0], t: 0 }; }, wayV = (W, f) => { const { v, a, t } = wayAt(W, f); return v.map((q, i) => q + a[i] * t); };

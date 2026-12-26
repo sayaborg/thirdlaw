@@ -293,7 +293,7 @@
   const ROCKV = { x: 63, y: [127, 56], d: 16 };   // 石の出たときの速さ（$060A95E0〜。検証 145.1。プ）：横 −(乱数 & 63)/16、縦 ((乱数 & 127) − 56)/16 px／f（縦は下が＋）
   // 落石は丸い岩として転がり、跳ねる（sim.js の ballStep）。力は面の重力と、地形からの力だけ。速さ vx・vy は m/s（上が＋）、om は左回りの角速度、th は回った角。
   //  出た時の速さは原作の乱数の airK 倍：重力が原作より弱くても、宙で描く弧の形は同じになる。反発係数はメートル級の花崗岩の球どうしの測定（Durda ほか 2011）、摩擦係数は岩どうしの値
-  const ROCKB = { e: 0.83, mu: 0.6 }, rockIn = (s, e, sz, o) => { const q = ROCK[sz]; return Object.assign(e, { sz, vart: 'l2_rock', face: 1, blip: 0, hb: A.pxBoxes([q[4], q[4]], PX), ...o }); };
+  const rockIn = (s, e, sz, o) => { const q = ROCK[sz]; return Object.assign(e, { sz, vart: 'l2_rock', face: 1, blip: 0, hb: A.pxBoxes([q[4], q[4]], PX), ...o }); };
   const rockGo = s => { const B = () => A.dice(s, 256), V = ROCKV, k = A.airK(L2GR) * PX * 60 / V.d; return { vx: -(B() & V.x) * k, vy: (V.y[1] - (B() & V.y[0])) * k, om: 0, th: 0 }; };
   //  かけら $060A97C0（検証 506.3。プ＋実）：割れるたびに 1 つ、岩の速さに散り方（sim.js の chipOf）を足して飛び、煙を引く。割れた岩の大きさで絵が 3 組、4 枚を 29 f ずつ送って終わる
   //  割れて出る岩は、割れる前の岩の中で占めていた所（ROCK の 4 つ目を、回った角 th だけ回す）から、その所の速さと同じ角速度で離れる。割れるだけでは力を受けないので、運動量・回る勢い・エネルギーの合計は変わらない
@@ -1044,8 +1044,8 @@
     },
     r7(s, w, e) {
       if (e.sz == null) rockIn(s, e, e.par & 7, rockGo(s));
-      const q = ROCK[e.sz], n = A.ballStep(e, 1 / 60, { r: q[0] * PX, k: q[5], ...ROCKB });
-      e.th += e.om / 60;
+      const q = ROCK[e.sz], n = A.ballStep(e, 1 / 60, { r: q[0] * PX, k: q[5], ...A.BOUNCE });
+      e.th += e.om / 60; e.vel = [e.vx, e.vy];   // 弾の相対速度（sim.js の velOf）
       if (n) A.seOut(w.m, '10');   // 跳ねた音（載って転がる間は鳴らない）
       if (s.mx(e.x) < 20) { e.hp = 0; e.gone = 1; return; }   // 地図の左の端で消える（実）
       if (hitPw(w, e.x, e.y, q[1], q[2])) e.hp = 0;   // 自機に当たると割れる（当たりの点の広がりだけ広げて見る）
