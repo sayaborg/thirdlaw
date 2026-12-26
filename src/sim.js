@@ -666,9 +666,17 @@ function regen(w) { const m = w.m, R = REGEN[w.game]; if (m.hp <= 0 || hurting(w
 const waiting = w => !!(w.enter && w.enter.all);
 const bothWait = (w, hold) => { if (!w.noIn) w.enter = { E: {}, off: 1, hold, hums: [], all: 1 }; };
 const aboard = w => !!(w.enter && w.enter.ride);
-function loseJ(w, E) { if (w.ghost || aboard(w) || w.over && !w.over.why || spent(w.m)) return false; const m = w.m, K = GAME_U[w.game].iframe, f = clockOf(w); if (w.hurtK) E = w.hurtK(w, E / w.dmgJ) * w.dmgJ;
-  if (w.safe && f < w.safe[1] && !(K.sum && f === w.safe[0])) return false;
-  const q = K.rows.find(q => E / w.dmgJ >= q[0]); if (q && !(w.safe && w.safe[0] === f)) w.safe = [f, f + q[1] + 1];   // safe：[数え始めた f, 次に傷を受ける f]
+// 損傷を次に数える時刻は胴・盾・味方ごとに持つ。接触と力積はこの判定の前に処理する。
+function acceptDamage(w, target, f, energy, unit = w.dmgJ) {
+  const K = GAME_U[w.game].iframe, safe = target.safe;
+  if (safe && f < safe[1] && !(K.sum && f === safe[0])) return false;
+  // 割ってから比べると、損傷 50 が 49.999… に丸まる。両辺を同じ単位で比べる。
+  const q = K.rows.find(row => energy >= row[0] * unit);
+  if (q && safe?.[0] !== f) target.safe = [f, f + q[1] + 1];
+  return true;
+}
+function loseJ(w, E) { if (w.ghost || aboard(w) || w.over && !w.over.why || spent(w.m)) return false; const m = w.m, f = clockOf(w); if (w.hurtK) E = w.hurtK(w, E / w.dmgJ) * w.dmgJ;
+  if (!acceptDamage(w, w, f, E)) return false;
   w.hurtF = f; w.hurtN = E / w.dmgJ; m.hp -= E; w.hurtSum += E; if (m.hp < m.hpMax * 1e-9) m.hp = Math.min(m.hp, 0); return true; }
 const hpN = w => w.m.hp / w.dmgJ;   // 耐久力を面の作品の単位で（表示と試験の出力）
 
@@ -1285,8 +1293,6 @@ const L2WPN = {
   'PUNCH_4': { k: 'pu', kg: 5, points: 1, se: 'a4', seAt: 4, seH: '92', cd: 36, mag: 4, fill: 0.02273, pow: 0.22727, res: 0, rel: 0, v: 3.2, life: 18, flat: 1, pw: [10000, 10000, 10000], pt: 1, wide: [[999, 8]] },
 // L2WPN の行ここまで
 };
-// レイノス2 の武器を 1 回撃つ（弾 q.n 個）。運動エネルギー E ＝ kr × バルカン 1 発（試作 182）。反動 ＝ 2E／v を、同じ相手に 1 回だけ当たる組（grp）は 1 回ぶん、そうでなければ弾の数ぶん。弾はそれを等しく分けた運動量 p を持つ（案 A・B）
-//  誘導弾（ms）は反動なし（噴射で進む弾）。じかの傷はいつも近（実）。ばらつき sp は原作の乱数の代わりに等しい間隔
 // 体に付く点（レイノス2 の自機の発射口・盾の板・浮く砲。検証 496。プ＋実。試作 540）：原作の「足もとの中心から [前, 上] px」を、胴体座標 m に直す。値は原作の px のまま持つ。
 //  重心からのずれで移す（機体が傾いても体に付いたまま）。artCom：原作の重心（足もとから [前, 上] px。実）、artPx：絵の 1 px の長さ m（画面の表 MECH_ART の sc も同じ値を読む）。どちらも値の組の欄
 //  原作の重心を測っていない機体は artCom の欄が無く、自分の立ち姿の重心を使う（足もとからの px のままになる）
@@ -2713,8 +2719,9 @@ function struck(w, at, q, from) { const m = w.m, [x, y] = at[0].length > 2 ? [(a
   const ally = w.enemies.find(e => e.ally && e.hp > 0 && at.some(b => b.length > 2 ? boxOver(e, b) : hitEn(e, b[0], b[1])));
   if (ally) {
     if (ally.w) push(ally.w.m, [x, y], false, (jx, jy) => strike(ally.w.m, x, y, jx, jy));
-    const damage = foeE(w, q, armOf(w, ally)) / w.dmgJ;
-    if (firstHit(q, ally) || damage < 50) harmAlly(w, ally, damage);
+    const E = foeE(w, q, armOf(w, ally));
+    firstHit(q, ally);
+    if (w.game !== 'l2' || acceptDamage(w, ally, clockOf(w), E)) harmAlly(w, ally, E / w.dmgJ);
     ev.push(['spark', x, y, '', fxOf(w, q)]);
     return ally;
   }
@@ -2722,8 +2729,9 @@ function struck(w, at, q, from) { const m = w.m, [x, y] = at[0].length > 2 ? [(a
   if (plate) {
     const h = m.wv.sh, E = foeE(w, q, armOf(w, h));
     push(m, plate, true, (jx, jy) => pushMe(w, plate[0], plate[1], jx, jy));
-    if (!firstHit(q, h) && E / kitJ(m) >= 50) return h;
-    if (!w.ghost) h.hp = Math.max(0, h.hp - E / kitJ(m));
+    firstHit(q, h);
+    const unit = kitJ(m);
+    if (!w.ghost && acceptDamage(w, h, clockOf(w), E, unit)) h.hp = Math.max(0, h.hp - E / unit);
     if (!h.hp) { m.shield = false; m.shT = 0; }
     ev.push(h.hp ? ['spark', ...plate, '', fxOf(w, q)] : ['boom', ...plate, 0, 0, null, L2SHIELD.se]);
     return h;

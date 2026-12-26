@@ -47,6 +47,8 @@ for k in 10 28 29 30 31 32 33 34; do python3 romtools/scratch/verify/l2gguns.py 
 python3 romtools/scratch/verify/l2gguns.py 28 30 5 729
 node tests/l2_pellets.js
 node tests/l2_incoming.js
+python3 romtools/scratch/verify/l2hitgap.py
+node tests/l2_hitgap.js
 node tests/l2_impact.js
 node romtools/scratch/verify/l2mass_proto.js
 python3 romtools/scratch/verify/l2launchkick.py l2_go_m7 --weapon 60 --right --trace
