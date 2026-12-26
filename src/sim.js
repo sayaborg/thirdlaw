@@ -1360,7 +1360,9 @@ function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q)
     // 乱数は薬莢や火花の出方と独立させる。
     const releaseF = q.back ? dice(w.firing ??= { seed: w.carry?.seed ?? 1 }, 256) / 256 * q.back / q.v : 0;
     const da = q.sp && q.sp[0] === 'r' ? u * q.sp[1] * Math.PI / 180 : 0, p = q.sp && q.sp[0] === 'p' ? u * pxf(q.sp[1], L2_PX) : 0, ca = Math.cos(m.aim + da), sa = Math.sin(m.aim + da);
-    w.shots.push({ x: fr.muz[0] + m.vx * releaseF * F, y: fr.muz[1] + m.vy * releaseF * F, releaseF, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, fx: q.fx, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay || q.thru ? { pierce: 1, per: 1, wide: q.wide, fan: q.fan } : {}), ...(q.stay ? { solidFrom: Infinity } : {}) }); } }
+    // 通常弾（$06021AF0）は発射の拍に銃口へ置く。次の拍まで飛距離・寿命・威力の時間を進めない。
+    const launchWait = q.bank || q.thru || q.stay ? 0 : F, t = launchWait + releaseF * F;
+    w.shots.push({ x: fr.muz[0] + m.vx * t, y: fr.muz[1] + m.vy * t, launchWait, age: 0, releaseF, vx: ca * v - sa * p + m.vx, vy: sa * v + ca * p + m.vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, fx: q.fx, bl: q.bl, wdB: q.bd, E, p: J / n, grp, ...(q.stay || q.thru ? { pierce: 1, per: 1, wide: q.wide, fan: q.fan } : {}), ...(q.stay ? { solidFrom: Infinity } : {}) }); } }
 // 撃つと後ろ上へ飛ぶ小さい物（薬莢と見る【推定】）。絵だけで、当たりは無い。軽いので反動は数えない
 //  表 CASE（武器の一式の作品ごと。機体を選ぶと、面の作品とは別になる。プ＋実）：pic 絵、half 絵の半分 px、v：[後ろの最小, 最大, 上の最小, 最大] px／f、life 命 f（無ければ、居られる範囲を出るか、床で 1 度はねて次に着くまで）
 //   レイノス2（$060214CE。検証 450.4）：武器の欄 shell を持つ物が 1 回撃つごとに 1 つ。l2Case の at：銃口から [前, 上] px、pic：水平からの銃の角（度）でコマを選ぶ境
@@ -2694,6 +2696,11 @@ function firstShotContact(w, s, from, once) {
   return first;
 }
 function hopShot(w, s, dt, k) { const m = w.m;
+  if (s.launchWait > 0) {
+    const wait = Math.min(dt, s.launchWait);
+    s.launchWait -= wait; dt -= wait;
+    if (dt < 1e-12) return false;
+  }
   if (s.grav) s.vy -= G * dt;   // 重力で落ちる弾（レイノスの山なりの弾）。本物の放物線
   if (s.axAt && (s.age || 0) >= s.axAt[0]) { s.ax = s.axAt[1]; s.axAt = null; }   // axAt [f, 加速]：出てから f 目に横の加速を替える
   if (s.ax) s.vx += s.ax * dt;

@@ -42,8 +42,12 @@ for (const gun of process.argv[2].split(',')) for (const d of distances) {
     const loss = Math.round((hp - enemy.hp) * 10) / 10;
     if (process.argv.includes('--trace')) {
       const pos = v => Math.round(v / px * 16) / 16;
-      const shots = w.shots.filter(s => s.own).map(s => [s.age, pos(s.x - x), pos(y - s.y)]);
-      console.log('発射入力から', f + 1 - aim, '損傷', loss, '弾（経過・横・下、重心基準）', shots);
+      // 原作と同じく足元を原点にして右・下を正とする。
+      const xy = o => [pos(o.x - x), pos(floor - o.y)];
+      const shots = w.shots.filter(s => s.own).map(s => [Math.round(s.life * 60), ...xy(s)]);
+      const missiles = w.enemies.filter(e => e.h === 'msl' && e.hp > 0 && e.ph !== 'blast').map(xy);
+      console.log('発射入力から', f + 1 - aim, '損傷', loss, '弾（残り・横・下）', JSON.stringify(shots),
+        '誘導弾（横・下）', JSON.stringify(missiles));
     }
     if (loss > 0) {
       counts[loss] = (counts[loss] || 0) + 1;
