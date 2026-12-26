@@ -771,8 +771,8 @@ function bodyBox(mm, PS) { const c = Math.cos(mm.th), s = Math.sin(mm.th), b = P
 const boxMeet = (q, b) => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1];
 // 脚の線（太さ r の分だけ広げた箱と見る）が世界の箱 b と重なる所の外接の箱。重ならなければ null
 function lineBox([x0, y0, x1, y1], b, r) { let t0 = 0, t1 = 1;
-  for (const [p, d, lo, hi] of [[x0, x1 - x0, b[0] - r, b[2] + r], [y0, y1 - y0, b[1] - r, b[3] + r]]) { if (Math.abs(d) < 1e-9) { if (p <= lo || p >= hi) return null; continue; }
-    const a = (lo - p) / d, c = (hi - p) / d; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); if (t0 >= t1) return null; }
+  for (const [p, d, lo, hi] of [[x0, x1 - x0, b[0] - r, b[2] + r], [y0, y1 - y0, b[1] - r, b[3] + r]]) { if (Math.abs(d) < 1e-9) { if (p <= lo + 1e-9 || p >= hi - 1e-9) return null; continue; }
+    const a = (lo - p) / d, c = (hi - p) / d; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); if (t1 - t0 <= 1e-9) return null; }
   const X = [x0 + (x1 - x0) * t0, x0 + (x1 - x0) * t1], Y = [y0 + (y1 - y0) * t0, y0 + (y1 - y0) * t1]; return [Math.min(...X) - r, Math.min(...Y) - r, Math.max(...X) + r, Math.max(...Y) + r]; }
 // 機体の形が世界の箱 [左, 下, 右, 上]（m）と重なる所の、体の側の箱（胴体、無ければ脚）。重ならなければ null
 function shapeBox(mm, PS, b) { const q = bodyBox(mm, PS); if (boxMeet(q, b)) return q; if (legFar(mm, clamp(mm.x, b[0], b[2]), clamp(mm.y, b[1], b[3]))) return null;
@@ -2804,13 +2804,16 @@ function pushTarget(w, s, { en, point, guard }) {
 function firstShotContact(w, s, from) {
   const [x, y] = from, dx = s.x - x, dy = s.y - y, r = thickOf(s) || 0;
   const due = perDue(s);
-  let first = null, best = Infinity;
+  let first = null, best = Infinity, priority = -1;
   const take = (en, point, guard = false) => {
     if (!point) return;
-    const d = (point[0] - x) ** 2 + (point[1] - y) ** 2;
-    if (d < best || (d === best && guard && !first?.guard)) {
+    const d = Math.hypot(point[0] - x, point[1] - y);
+    // 接触位置が丸め誤差の範囲で重なる場合だけ、盾、機体、誘導弾の順にする。
+    const rank = guard ? 2 : en.h === 'msl' ? 0 : 1;
+    if (d < best - 1e-9 || (Math.abs(d - best) <= 1e-9 && rank > priority)) {
       first = { en, point, guard };
       best = d;
+      priority = rank;
     }
   };
   for (const en of w.enemies) {

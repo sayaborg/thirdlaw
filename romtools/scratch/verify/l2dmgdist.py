@@ -73,7 +73,7 @@ def missile_starts(frame, previous, launches):
     return current
 
 
-def measure(gun, distance, verbose, no_missiles, omit, fixed, level, launches=None, no_spread=False):
+def measure(gun, distance, verbose, no_missiles, omit, fixed, level, launches=None, no_spread=False, before_step=None):
     W.load('l2_duel_m3_r1.st')
     e.run(2)
     W.setslot(2, gun)
@@ -111,6 +111,8 @@ def measure(gun, distance, verbose, no_missiles, omit, fixed, level, launches=No
                 if read32(a + 4) in (0x06036454, 0x06036528):
                     write16(a + 32, (1024 + 420) * 16)
                     write16(a + 34, (1024 - 200) * 16)
+        if before_step and f >= AIM:
+            before_step(f + 1 - AIM, target)
         e.step(keys + (['B'] if f >= AIM else []))
         f += 1
         if launches is not None:
