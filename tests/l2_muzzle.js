@@ -3,20 +3,31 @@ const assert = require('node:assert/strict');
 const S = require('../src/sim.js'), { play, frame: tick } = require('./world.js');
 const px = S.gameUnits('l2').px;
 const close = (a, b, name) => assert.ok(Math.abs(a - b) < 1e-7, name + ' ' + a + ' ≠ ' + b);
-// 任務1で水平に構える。l2gunorigin.py --fixed で、弾の初期位置のばらつきを取り除いた値。
-for (const [weapon, forward, up] of [
-  ['MG-100', 27, 23], ['MG-120', 27, 23], ['ASR-15', 30, 24], ['PR-AT2', 30, 24]
+// l2gunpose.py で測った原作の基準点からの距離。任務 6、7 は開始時に無重力。
+for (const [weapon, forward, ground, space] of [
+  ['MG-100', 27, 23, 28], ['MG-120', 27, 23, 28], ['ASR-15', 30, 24, 29], ['PR-AT2', 30, 24, 29]
 ]) {
-  const w = play('l2:1', { enter: false }), m = w.m;
-  m.wv = S.l2Arms([weapon]);
-  for (const f of [-1, 1]) {
-    Object.assign(m, { facing: f, aim: f > 0 ? 0 : Math.PI, shield: false, th: 0, rc: 0 });
-    const { muz } = S.frame(m);
-    close((muz[0] - m.x) * f / px, forward, weapon + ' 足元から前');
-    close((muz[1] - S.origY(m)) / px, up, weapon + ' 足元から上');
+  for (const mission of [1, 3, 6, 7]) {
+    const w = play('l2:' + mission, { enter: false }), m = w.m;
+    m.wv = S.l2Arms([weapon]);
+    for (const f of [-1, 1]) {
+      Object.assign(m, { facing: f, aim: f > 0 ? 0 : Math.PI, shield: false, th: 0, rc: 0 });
+      const { muz } = S.frame(m);
+      close((muz[0] - m.x) * f / px, forward, weapon + ' 前');
+      close((muz[1] - S.origY(m)) / px, mission < 6 ? ground : space, weapon + ' 上 任務' + mission);
+    }
+    if (mission === 6) {
+      // 要塞内で重力が戻っても、機体や銃を瞬間移動させない。
+      const before = S.frame(m), y = m.y;
+      S.setGravity(S.G0);
+      const after = S.frame(m);
+      close(m.y, y, '重心');
+      for (const key of ['sho', 'elb', 'muz']) assert.deepEqual(after[key], before[key]);
+      close((after.muz[1] - S.origY(m)) / px, ground, weapon + ' 要塞内');
+    }
   }
 }
-console.log('立ち姿の銃口と足元の距離を 4 種・左右で確認');
+console.log('銃口と原作の基準点の距離を 4 種・左右・4 任務と要塞内で確認');
 
 let n = 0;
 for (const [weapon, forward, up] of [

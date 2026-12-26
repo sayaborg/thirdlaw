@@ -42,6 +42,8 @@ python3 romtools/scratch/verify/l2armroot.py l2_duel_m3_r4 640
 node tests/l2_guns.js
 python3 romtools/scratch/verify/l2gunorigin.py --fixed
 python3 romtools/scratch/verify/l2gunlife.py
+python3 romtools/scratch/verify/l2gunpose.py
+python3 romtools/scratch/verify/l2gundisplay.py
 python3 romtools/scratch/verify/l2gunedge.py
 node tests/l2_shot_edge.js
 python3 romtools/scratch/verify/l2gunspread.py > /tmp/thirdlaw-spread.txt

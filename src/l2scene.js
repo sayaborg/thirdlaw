@@ -257,9 +257,15 @@
   //  検証 326.2（プ、一部実）：どの種類がどちらで、離れられる広さがいくつかは 1 つの表 L2TIE（鍵は種類の名前 e.h）、引く道具は l2tie 1 つ。
   //   欄：r（[縦, 横] px）、wrap（回す。無ければ止める）、all（放す印 e.rel があってもかける。R26 系）、off（この時は放されている）
   //   横の範囲は画面の中心 ±r[1] と地図の中の重なる所（地図の外には足場が無いので、こえた物は地図の端で止めるか、反対の端へ回す【案】）
-  const L2TIE = { r: [448, 640], by: { r25: {}, r9: {}, r18: { wrap: 1 }, r28: { wrap: 1 }, r31: { wrap: 1 }, r32: { wrap: 1 },
-    r26: { all: 1 }, r16: { r: [440, 630], off: s => s.camL >= R16.still }, r21: { r: [400, 600] }, r23c: { r: [420, 600] } } };   // 上から R25（任務 5・6）・R9・R18・R28・R29・R31・R32・R26 系・R16・R21・QZ の芯
-  const l2tie = (s, e) => { const T = L2TIE.by[e.h]; if (!T || (e.rel && !T.all) || (T.off && T.off(s))) return;
+  const L2TIE = { r: [448, 640], by: { r25: {}, r9: {}, r18: { wrap: 1 }, r28: { wrap: 1 }, r31: { wrap: 1 },
+    r26: { all: 1 }, r16: { r: [440, 630], off: s => s.camL >= R16.still }, r21: { r: [400, 600] }, r23c: { r: [420, 600] } } };   // 上から R25（任務 5・6）・R9・R18・R28・R29・R31・R26 系・R16・R21・QZ の芯
+  const l2tie = (s, e) => {
+    // 物理で動く機体は画面の外でも位置と速度を保つ。地図の端は自機と同じ壁で受ける。
+    if (e.hum) {
+      if (e.w) e.w.sides = A.sideFaces(e.w.m.P, s.X(0), s.X(s.W));
+      return;
+    }
+    const T = L2TIE.by[e.h]; if (!T || (e.rel && !T.all) || (T.off && T.off(s))) return;
     const [ry, rx] = T.r || L2TIE.r, c = l2mid(s), cx = s.X(c[0]), cy = s.Y(c[1]), lo = Math.max(cx - rx * PX, s.X(0)), hi = Math.min(cx + rx * PX, s.X(s.W)), o = e.plan || e; let x = o.x, y = o.y; const out = Math.abs(y - cy) > ry * PX;
     if (T.wrap) { if (x < lo) x = hi; else if (x > hi) x = lo; if (out) y = cy - Math.sign(y - cy) * ry * PX; }
     else { if (out) { const d = Math.sign(x - cx || 1), to = d => cx + d * rx * PX, inn = x => x >= s.X(0) && x <= s.X(s.W); y = cy; x = to(inn(to(d)) || !inn(to(-d)) ? d : -d); } const edge = !out && Math.abs(x - cx) <= rx * PX; x = A.clamp(x, lo, hi);   // 置き直す側が地図の外なら、反対の側へ（どちらも画面の外）【案】
@@ -1211,9 +1217,11 @@
     if (H.guard) e.arNow = q.ph === 'guard' && q.g > 0 ? H.guard.ar : null;
     if (H.gun) allyGun(s, w, e, q, H.gun, q.face);
     const inT = !e.noTerr && [1, h0 / PX, H.head].some(u => at(0, u));
-    const recover = inT && e.w && !l2out(s, e);   // 画面内で計画が地形に入ったら機体の位置へ戻す
-    e.pilot = inT && !recover ? null : humPilot; if (!e.w) { e.x = q.x; e.y = q.y; } if (!e.pilot) e.w = null;   // 物理の体は、計画の体（足もとの 1 px 上・胴・頭）が地形の外にいる間だけ持つ（地形の中へは置けない。画面の外へ置き直された時など）。体の無い間、物は計画の所にいて、出られたらその所で出し直す
-    //  計画の体の点は 足もとの 1 px 上・胴の中心・頭 head（原作の頭の点 40 px。上がる段の天井と同じ）
+    // 動作の目標が地形に入ったら、画面内外を問わず実際の体に目標を戻す。
+    // まだ体がなく地形の中にいる場合だけ、地形を出るまで生成を待つ。
+    const recover = inT && !!e.w;
+    e.pilot = inT && !recover ? null : humPilot;
+    if (!e.w) { e.x = q.x; e.y = q.y; }
     const ga = q.gun / 1024 * 2 * Math.PI, r = HUMAIR[q.ph] ? k : 1;
     q.pull = !!e.w && A.pullPlan(q, e, e.w.m, VPF, -1, humFoot(s, q.ph), recover);   // 計画を体の近くに留める（sim.js の pullPlan。設計の見直し 33）。pull：この拍に置き直した（計画の速さが体の速さになっている）
     const em = e.w && e.w.m, v = [q.vx * r * VPF, -q.vy * r * VPF], cy = q.y + h0, at0 = em ? A.bodyAt(em, q.x, cy) : [q.x, cy], y0 = em ? em.y : e.y + h0;   // cy：計画の胴の中心、y0：体の胴の中心

@@ -21,6 +21,12 @@ def replace(address, old, new):
     e.poke8(address + 1, new & 255)
 
 
+def freeze_shot():
+    # 初期化直後の値を保つ。弾の更新の入口で呼び出し元に戻る（JMP @R12、NOP）。
+    replace(SHOT, 0xE000, 0x4C2B)
+    replace(SHOT + 2, 0x80A0, 0x0009)
+
+
 def first(state, mode):
     W.load('l2_' + state + '.st')
     e.run(2)
@@ -30,9 +36,7 @@ def first(state, mode):
     e.run(10)
     # 初期化は $06021794 で寿命を読み、$06021796 で弾に書く。
     if mode == '停止':
-        # 初期化直後の値を保つ。弾の更新の入口で呼び出し元に戻る（JMP @R12、NOP）。
-        replace(SHOT, 0xE000, 0x4C2B)
-        replace(SHOT + 2, 0x80A0, 0x0009)
+        freeze_shot()
     elif mode == '減算なし':
         replace(0x06021B50, 0x70FF, 0x0009)  # ADD #-1,R0 → NOP
     ammo = W.slot(2)[4]
