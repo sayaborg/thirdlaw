@@ -223,6 +223,7 @@ need vscenes; echo "== レイノス2 の散布と反動"; node l2_spread.js
 need vscenes; echo "== レイノス2 の銃口の速度"; node l2_muzzle_speed.js
 need vscenes; echo "== レイノス2 の通常弾と動く標的"; node l2_impact.js
 need vscenes; echo "== レイノス2 の散弾の衝撃と損傷"; node l2_pellets.js
+need vscenes; echo "== 敵の散弾を受けた機体と盾"; node l2_incoming.js
 need vscenes; echo "== レイノス2 の誘導弾の直撃と爆発"; node l2_missile.js
 need vscenes; echo "== レイノス2 の敵の誘導弾の発射と軌道"; node l2_launch.js
 echo "== 押し出す物に当たる（近づく分だけ、重なった面に。設計の見直し 54）"; node knock.js

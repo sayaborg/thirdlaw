@@ -4,10 +4,11 @@ import sys, os
 from collections import defaultdict, Counter
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..'))
 from saturn_emu import Sat
+from rom_paths import SATURN_SAVE
 OT = 0x06018824; e = Sat(); e.run(2)
 L = lambda a: (e.peek16(a) << 16) | e.peek16(a + 2)
 s16 = lambda v: v - 65536 if v & 0x8000 else v
-e.load(open('/home/claude/rom/saturn_save/' + sys.argv[1] + '.st', 'rb').read()); e.run(1)
+e.load((SATURN_SAVE / (sys.argv[1] + '.st')).read_bytes()); e.run(1)
 for _ in range(30):
     if not e.peek16(0x06018A58) & 0x200: break
     for _ in range(10): e.step(['START'])

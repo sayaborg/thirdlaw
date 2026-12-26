@@ -536,7 +536,7 @@
   //   近くの段（足の段 near）の間は、銃も 2 つ目の銃も数えを進めない（原作 $060A1D74。数えは e.gc）。構える段 guard の間は 1 つ目の銃だけ止まる
   //  検証 332.3（プ＋実）：3〜5 人目と任務 2 の最後の敵の銃は同じ形の係で、行だけが違う：待つ wait＋1 f → 撃つ段 len＋1 f（始めと every f おきに 1 発）→ 切りかえ 2 f（撃つ回り l2cyc）。
   //   2 つ目の銃（msl）は待つ msl.wait＋1 f → 撃つ 1 f → 切りかえ 1 f。
-  //   腕（e.arm）は毎 f、足もとどうしの向き（範囲 lim）へ turn/1024 周まで寄る。弾と誘導弾は腕の向きへ、点 at（前・下 px）を腕の向きで回して胴の中心に足した所から出る（プ：$060A2020・$060A5F38・$060A7A48）
+  //   腕（e.arm）は毎 f、足もとどうしの向き（範囲 lim）へ turn/1024 周まで寄る。弾と誘導弾は腕の向きへ、点 at（前・下 px）を腕の向きで回して腕の付け根に足した所から出る（プ：$060A2020・$060A5F38・$060A7A48）
   //  arFire：撃つ段の間の装甲（5 人目。待つ間は種類の値 36 でほとんど傷が入らず、撃つ間だけ 33。検証 355.2。プ＋実）
   // 4 人目が投げる物（検証 325.2。プ＋実）：銃の 1 回りが終わった f に、計画の横の速さが 0 で、自機との縦の差が near px 未満なら、腕を up ずつ to まで回し（/1024 周）、着いた f に投げ、back ずつ 0 へ戻す。その間、銃の数えは止まる。
   //  横 |横の差|/div＋v0 px／f（向いている側へ）、上へ vy px／f。落ち方は爆弾の係 r4bomb の行：1 f に acc（3/16。$06032E50・$06032DFC）、下向きは cap まで。体の foot px 下が地面に着くと地面の火（l2crawl。真ん中の火の威力 467 → 自機の装甲の式で 37／f。プ）。
@@ -551,11 +551,18 @@
   const hovStep = (s, w, e, T) => { if (e.hp <= 0) { if (e.hov) { w.deco.splice(w.deco.indexOf(e.hov), 1); e.hov = null; } return; }
     const h = e.hov || (w.deco.push(e.hov = A.cobraNew(e, A.SCOBRA.span)), e.hov); h.n = (h.n || 0) + 1; let out = h.out; if (h.n > T) { h.n = 1; out = !out; A.seOut(w.m, '16'); }
     A.cobraStep(h, out, [e.x, e.y], (i, x, y) => { const me = l2me(w.m); return l2rel(me[0] - x, me[1] - y, 1); }, (x, y, u) => l2fire(w, '06039268', x, y, u, 1, [A.SCOBRA.fwd, 0])); };
-  const suitGun = (s, w, e, q) => { const m = w.m, P = e.plan, g = glOf(w, e), f = P ? P.face : e.face || 1, fy = e.y, oy = fy + rootOf(s, e, q.root, P && P.ph) * PX, burst = !!P && P.ph === 'burst';
+  // 足から測った原作の高さを、肩から上腕が届く範囲で保つ。胴の沈み込みを二重に加えない。
+  const armPivot = (s, e, root) => {
+    const y = e.y + rootOf(s, e, root, e.plan?.ph) * PX, m = e.w?.m;
+    if (!m) return [e.x, y];
+    const [x0, y0] = A.frame(m).sho, dx = e.x - x0, dy = y - y0, d = Math.hypot(dx, dy);
+    return d <= m.P.uArm ? [e.x, y] : [x0 + dx * m.P.uArm / d, y0 + dy * m.P.uArm / d];
+  };
+  const suitGun = (s, w, e, q) => { const m = w.m, P = e.plan, g = glOf(w, e), f = P ? P.face : e.face || 1, burst = !!P && P.ph === 'burst';
     if (q.hov) hovStep(s, w, e, q.hov[g]);
     if (e.hp <= 0 || P && P.ph === 'wreck') return;   // 倒れて残る 5 人目は撃たない（$060A7AF8 が毎 f 銃を始めに戻す。検証 224.1）。逃げる 4 人目は消えるまで撃つ
     if (e.toss) { tossStep(s, w, e, f); return; } const me = l2me(m), want = q.burst && !burst ? 0 : sight(me, e.x, l2eye(e), f, q.lim); e.arm = armTo(e.arm || 0, want, q.turn[g]);   // 撃つ組を持つ相手（2 人目）は、組の外では腕を前へ戻す（強い機体と同じ）
-    if (q.burst) { if (burst) l2fire(w, q.rec, e.x, oy, e.arm, f, l2spot(s, q.burst)); return; }   // 足の段 burst の間、毎 f 1 発（長さは HUM.d2.burst）
+    if (q.burst) { if (burst) l2fire(w, q.rec, ...armPivot(s, e, q.root), e.arm, f, l2spot(s, q.burst)); return; }   // 足の段 burst の間、毎 f 1 発（長さは HUM.d2.burst）
     if (P && P.ph === 'near') return;   // 近くの打撃の段の間は、銃も 2 つ目の銃も数えを進めない（腕は回る。原作 $060A1D74）
     const M = q.msl, C = e.gc || (e.gc = [{}, {}]);
     if (M && l2cyc(C[1], { wait: M.wait[g] + 1, len: 1, sw: 1 }) >= 0) suitMsl(s, w, e, f, M.at, M.turn, MSLPW.r14, M.n);
@@ -565,8 +572,8 @@
     if (q.toss && k0 >= 0 && C[0].k < 0 && P && P.vx === 0 && Math.abs(me[1] - l2eye(e)) < TOSS.near * PX) e.toss = 'up';   // 1 回りの終わり
     if (!on) return;
     if (q.home) suitMsl(s, w, e, f, q.at, q.home[g], q.pw);
-    else if (q.line) suitMsl(s, w, e, f, [0, (oy - fy) / PX], q.line[g], q.pw, 1, q.at);
-    else l2fire(w, q.rec, e.x, oy, e.arm, f, q.at);
+    else if (q.line) l2mslAt(s, w, ...armPivot(s, e, q.root), e.arm, f, q.at, q.line[g], q.pw, e.w && A.mslLauncher(e.w.m));
+    else l2fire(w, q.rec, ...armPivot(s, e, q.root), e.arm, f, q.at);
     if (q.cool && P) P.cool = q.cool; };
   // 任務 1 の最後の敵（$060A4924。本体 物体 108・動き $060A4A6C。レイノス2 解析 55 の 5 章・57 の 5 章。プ＋実）
   //  本体：18 段の決まった並び（表 $060A4C24）をくり返す。dx ＝ 自機 − 本体の横。A：|dx| ≤ 176 なら速く離れる（480 まで）、≤ 480 ならゆっくり離れる 180 f、それより遠いと速く寄る（176 まで）。
@@ -689,16 +696,15 @@
     }
     e.bornF = s.f; e.artAng = Math.atan2(-e.vy, e.vx);
     A.seOut(w.m, pw[3]); };
-  // 機体の絵と同じ重心の周りで発射器を回す。腕に付く砲は肩を移し、照準は世界の角度を使う。
-  const suitMsl = (s, w, e, f, at, turn, pw, n = 1, barrel) => {
+  // 胴に固定した発射器だけを機体と一緒に重心の周りで回す。
+  const suitMsl = (s, w, e, f, at, turn, pw, n = 1) => {
     const m = e.w && e.w.m, eject = m && A.mslLauncher(m);
-    let angle = m ? -f * m.th / U1024 : 0;
-    let [x, y] = m ? l2muz(m.x, m.y, angle, f, [at[0], (m.P.hStand - m.P.hip[1]) / PX - at[1]])
+    const angle = m ? -f * m.th / U1024 : 0;
+    const [x, y] = m ? l2muz(m.x, m.y, angle, f, [at[0], (m.P.hStand - m.P.hip[1]) / PX - at[1]])
       : [e.x + f * at[0] * PX, e.y + at[1] * PX];
-    if (barrel) { angle = e.arm; [x, y] = l2muz(x, y, angle, f, barrel); }
     for (let i = 0; i < n; i++) l2msl(s, w, x, y, f, turn, pw, angle, eject);
   };
-  const l2mslAt = (s, w, x, y, u, f, at, turn, pw) => { const [px, py] = l2muz(x, y, u, f, at || [0, 0]); return l2msl(s, w, px, py, f, turn, pw, u); };   // 誘導弾を砲から撃つ（l2fire と同じ銃口と向き）
+  const l2mslAt = (s, w, x, y, u, f, at, turn, pw, eject) => { const [px, py] = l2muz(x, y, u, f, at || [0, 0]); return l2msl(s, w, px, py, f, turn, pw, u, eject); };   // 誘導弾を砲から撃つ（l2fire と同じ銃口と向き）
   const r22arm = (w, s, e) => { const q = R22.arm[e.h]; e.hard = 1; e.blip = 0; if (!e.a22) { e.a22 = 1; e.x += q.off[0] * PX; e.y -= q.off[1] * PX; } if (!s.cut22) return; const t = s.f - s.cut22 - q.wait, v = t < 0 ? null : t < q.n1 ? q.v1 : t < q.n1 + q.n2 ? q.v2 : null; if (!t) A.seOut(w.m, '16'); if (t === q.n1) A.seOut(w.m, '28');
     if (v) { e.x += v[0] * PX; e.y -= v[1] * PX; } };   // 上の R22（腕）
   //  検証 214・215：原作は種類ごとに自分の処理を持ち、共通のふだんの動きは無い。R19 は置かれた所に止まり（速さを位置に足す所が無い）、flyMove に届く物は今のデータに無い。消した

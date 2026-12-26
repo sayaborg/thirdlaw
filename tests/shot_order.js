@@ -19,7 +19,7 @@ function fire(front, reverse, face, angle, skip) {
   if (skip === 'off') { near.y += 30 * px; }
   if (skip === 'dead') near.hp = near.hp0 = 0;
   const s = { x, y, vx: dx * 64 * px * 60, vy: dy * 64 * px * 60, own: 1, pw: [4000], pt: 0, p: 612.5, life: 0.4 };
-  if (skip === 'group') s.grp = { hitSet: new Set([near]) };
+  if (skip === 'group') { near.r5 = 0x82; near.r4 = 9; s.grp = { hitSet: new Set([near]) }; }
   w.enemies = reverse ? [far, near] : [near, far];
   w.shots = [s];
   S.step(w, {}, 1 / 240);

@@ -39,3 +39,27 @@ for (const height of [28, 1.5]) for (const [name, harm] of Object.entries(damage
   trials++;
 }
 console.log('散弾の損傷・衝撃・停止位置', trials, '条件');
+
+// l2gguns.py の任務4の大艇。威力だけを変更し、全弾が同じ更新で命中する位置に置く。
+// 各行は武器、粒数と、威力400・729・736・750に対するROMでの合計損傷。
+const table = [
+  ['MG-100', 1, [26, 49, 50, 51]], ['MG-501', 2, [52, 98, 50, 51]],
+  ['GG-5714', 3, [78, 147, 50, 51]], ['G-SHOT', 3, [78, 147, 50, 51]],
+  ['G-CANNON', 16, [592, 68, 68, 70]], ['SG-V20', 16, [416, 784, 50, 51]],
+  ['SG-V6S', 16, [416, 784, 50, 51]]
+];
+let cases = 0;
+for (const [name, n, losses] of table) for (const [i, power] of [400, 729, 736, 750].entries()) {
+  const w = play('l2:4', { enter: false }), q = S.L2WPN[name], grp = q.grp ? {} : undefined;
+  const x = w.m.x + 28 * px, y = w.m.y;
+  const e = { type: 'l2fly', ext: 1, ar: 0, hp: 20000, hp0: 20000, ly: 1, age: 0, pts: 0, x: x + 21 * px, y,
+    hb: S.pxBoxes([20 * px, 28 * px], 1) };
+  assert.equal(q.n, n);
+  w.enemies = [e];
+  w.shots = Array.from({ length: n }, () => ({ x, y, vx: q.v * 60 * px, vy: 0, own: 1, life: 1, pw: [power], pt: q.pt, grp }));
+  S.step(w, {}, 1 / 240);
+  assert.equal(w.shots.length, 0);
+  assert.equal(20000 - e.hp, losses[i], name + ' ' + power);
+  cases++;
+}
+console.log('同時命中と一粒の損傷の境界', cases, '条件');

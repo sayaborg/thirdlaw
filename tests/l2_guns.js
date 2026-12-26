@@ -69,7 +69,7 @@ const runs = Array.from({ length: 8 }, (_, i) => ({ seed: i * 97, period: 128 })
 runs.push({ seed: 0, period: 512 });
 for (const [r, rec, lo, hi] of [[2, '06039218', 20, 29], [4, 'msl', 18, 23], [4, '06039268', 52, 55], [5, '06039290', 21, 26]]) {
   const up = [];
-  let off = 0;
+  let off = 0, muzzle = 0;
   for (const { seed, period } of runs) {
     if (up.length >= 12) break;
     const w = play('l2:3', { enter: false }), s = w.st, seen = new Set();
@@ -91,11 +91,20 @@ for (const [r, rec, lo, hi] of [[2, '06039218', 20, 29], [4, 'msl', 18, 23], [4,
       for (const q of w.shots.concat(w.enemies)) {
         if (q.own || q === e || seen.has(q)) continue;
         seen.add(q);
-        if (high < 0 && (q.rec || q.h) === rec && sup && Math.abs(q.vy) < Math.abs(q.vx) * 0.12) up.push((q.y - e.y) / PX);
+        if (high < 0 && (q.rec || q.h) === rec && sup && Math.abs(q.vy) < Math.abs(q.vx) * 0.12) {
+          const h = (q.y - e.y) / PX;
+          up.push(h);
+          if (rec === 'msl') {
+            const angle = e.arm * 2 * Math.PI / 1024, fast = ['dash', 'slide'].includes(e.plan.ph);
+            const pivot = h + 16 * Math.sin(angle) + 4 * Math.cos(angle);
+            muzzle = Math.max(muzzle, Math.abs(pivot - (fast ? 23 : 26)));
+          }
+        }
       }
     }
   }
   const min = Math.min(...up), max = Math.max(...up);
+  if (rec === 'msl') say(muzzle < 1e-7, `4 人目の腕の付け根と原作の高さの差は最大 ${muzzle.toFixed(3)} px`);
   const msg = up.length ? `足もとの ${min.toFixed(0)}〜${max.toFixed(0)} px 上から` : '発射位置を測れず';
   say(up.length >= 3 && off < 0.01 && min >= lo - 1.5 && max <= hi + 1.5,
     `試合の ${r} 人目：位置と足の差 ${off.toFixed(2)} px、水平の ${rec} は ${up.length} 発、${msg}（原作 ${lo}〜${hi}）`);

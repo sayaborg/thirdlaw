@@ -38,11 +38,15 @@ python3 romtools/scratch/verify/l2repairbody.py --allocation --steps 120
 python3 romtools/scratch/verify/l2shieldbox.py
 python3 romtools/scratch/verify/l2shieldmsl.py
 python3 romtools/scratch/verify/l2shieldmsl.py l2_run_m1_4500 体 -
+python3 romtools/scratch/verify/l2armroot.py l2_duel_m3_r4 640
+node tests/l2_guns.js
 python3 romtools/scratch/verify/l2gunorigin.py --fixed
 python3 romtools/scratch/verify/l2gunspread.py > /tmp/thirdlaw-spread.txt
 node tests/l2_spread.js /tmp/thirdlaw-spread.txt
 for k in 10 28 29 30 31 32 33 34; do python3 romtools/scratch/verify/l2gguns.py "$k" 30 16; done
+python3 romtools/scratch/verify/l2gguns.py 28 30 5 729
 node tests/l2_pellets.js
+node tests/l2_incoming.js
 node tests/l2_impact.js
 node romtools/scratch/verify/l2mass_proto.js
 python3 romtools/scratch/verify/l2launchkick.py l2_go_m7 --weapon 60 --right --trace

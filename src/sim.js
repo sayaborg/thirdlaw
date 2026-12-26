@@ -2692,6 +2692,14 @@ const fxOf = (w, s, r, dt) => { if (!s.fx) return null; if (!r) for (let i = 0; 
 //  味方 → 盾 → 自機の誘導弾 → 自機 の順（レイノス2 $060208E0）に見て、最初の 1 つに傷を入れて返す（無ければ null）。その作品に無い相手の段は空になるだけ。レイノスは自機 → 味方の順（$4D7E）だが、重なっている時だけの差なので 1 つにそろえた【案】
 //  弾に当たらない味方（道案内など）は欄 thru。撃ち落とせる自機の誘導弾は欄 box0（撃たれる箱の半分の幅 m）
 const foeE = (w, q, row) => q.pw || q.E != null || q.eJ ? impactE(w, q, row) : (q.dmg || 0) * w.dmgJ;
+// 一射で同じ相手に最初に当たった粒か。衝撃は各粒で、損傷は相手の被弾反応に従う。
+function firstHit(s, target) {
+  if (!s.grp) return true;
+  const hits = s.grp.hitSet ??= new Set();
+  if (hits.has(target)) return false;
+  hits.add(target);
+  return true;
+}
 function struck(w, at, q, from) { const m = w.m, [x, y] = at[0].length > 2 ? [(at[0][0] + at[0][2]) / 2, (at[0][1] + at[0][3]) / 2] : at[0], ev = m.ev, L = q.vx == null ? 0 : Math.hypot(q.vx, q.vy);
   const push = (body, point, panel, how) => {
     if (isBullet(q)) {
@@ -2703,11 +2711,18 @@ function struck(w, at, q, from) { const m = w.m, [x, y] = at[0].length > 2 ? [(a
     }
   };
   const ally = w.enemies.find(e => e.ally && e.hp > 0 && at.some(b => b.length > 2 ? boxOver(e, b) : hitEn(e, b[0], b[1])));
-  if (ally) { const E = foeE(w, q, armOf(w, ally)); if (ally.w) push(ally.w.m, [x, y], false, (jx, jy) => strike(ally.w.m, x, y, jx, jy)); harmAlly(w, ally, E / w.dmgJ); ev.push(['spark', x, y, '', fxOf(w, q)]); return ally; }
+  if (ally) {
+    if (ally.w) push(ally.w.m, [x, y], false, (jx, jy) => strike(ally.w.m, x, y, jx, jy));
+    const damage = foeE(w, q, armOf(w, ally)) / w.dmgJ;
+    if (firstHit(q, ally) || damage < 50) harmAlly(w, ally, damage);
+    ev.push(['spark', x, y, '', fxOf(w, q)]);
+    return ally;
+  }
   const plate = plateContact(m, at, from);
   if (plate) {
     const h = m.wv.sh, E = foeE(w, q, armOf(w, h));
     push(m, plate, true, (jx, jy) => pushMe(w, plate[0], plate[1], jx, jy));
+    if (!firstHit(q, h) && E / kitJ(m) >= 50) return h;
     if (!w.ghost) h.hp = Math.max(0, h.hp - E / kitJ(m));
     if (!h.hp) { m.shield = false; m.shT = 0; }
     ev.push(h.hp ? ['spark', ...plate, '', fxOf(w, q)] : ['boom', ...plate, 0, 0, null, L2SHIELD.se]);
@@ -2723,6 +2738,7 @@ function struck(w, at, q, from) { const m = w.m, [x, y] = at[0].length > 2 ? [(a
   const row = armOf(w, m), E = foeE(w, q, row);
   const [hx, hy] = point || [x, y];
   push(m, [hx, hy], k < 1, (jx, jy) => pushMe(w, hx, hy, jx, jy, k < 1 ? impulse : strike));
+  firstHit(q, m);
   if (k === 0) { q.kept = 1; ev.push(['spark', hx, hy, '', fxOf(w, q)]); } else { ev.push(['hit', x, y, '', fxOf(w, q)]); if (loseJ(w, E * k) && m.hp <= 0) ev.push(['dead', m.x, m.y]); }
   return m; }
 const perDue = s => !(s.per >= 1) || !!s.due;   // per が 1 より小さい弾（1 f に何度も進む弾）は、進むたびに見る
@@ -2862,17 +2878,27 @@ function hopShot(w, s, dt, k) { const m = w.m;
       pushTarget(w, s, target);
       s.hit = 1;
       m.ev.push(['spark', ...point, '', fxOf(w, s)]);
-      // 散弾の力積は一粒ずつ伝え、同じ機体の損傷だけを一射で一度にまとめる。
-      const body = en.pass || en;
-      if (!guard && !s.grp?.hitSet?.has(body)) {
-        if (s.grp) (s.grp.hitSet ??= new Set()).add(body);
+      if (!guard) {
         if (s.pierce && !s.per) (s.hitSet ??= new Set()).add(en);
+        // 少量の損傷は粒ごとに加算する。連続被弾を止めるのは相手の被弾反応。
         harmEn(w, en, enDmg(w, s, en));
-        if (s.seH == null) m.ev.push('body'); else seOut(m, s.seH);
+        if (firstHit(s, en.pass || en)) {
+          if (s.seH == null) m.ev.push('body'); else seOut(m, s.seH);
+        }
       }
     }
   }
-  if (!dead && !s.own && perDue(s) && !(s.grp && s.grp.hitMe) && struck(w, [spotOf(s.x, s.y, thickOf(s))], s, from)) { m.ev.push('body'); if (s.per) s.p = 0; if (s.grp) s.grp.hitMe = 1; if (!s.per) dead = true; s.hit = 1; }   // だれに当たるかと傷は struck。散弾の 1 発（grp）は 1 回だけ
+  if (!dead && !s.own && perDue(s) && !s.grp?.hitMe) {
+    const previousHits = s.grp?.hitSet?.size;
+    if (struck(w, [spotOf(s.x, s.y, thickOf(s))], s, from)) {
+      if (previousHits == null || previousHits !== s.grp.hitSet.size) m.ev.push('body');
+      if (s.per) s.p = 0;
+      // 斬撃の複数の判定点は一つの物体。散弾の各粒は独立して止まる。
+      if (s.grp && !isBullet(s)) s.grp.hitMe = 1;
+      if (!s.per) dead = true;
+      s.hit = 1;
+    }
+  }
   if (dead && s.path === 'dd') { const V = 60 * LY_PX, X = LY_PX;   // D-D：4 つの子（出る所のずれ px と速さ px／f。威力 2、dcPer f に 1 回、敵では消えず地形で消える。原作 $7B6E → $E7C4 → $7364。検証 321.3）
     for (const [x, y, vy, side] of [[2, 0, 1, 1], [6, 4, 1.375, -1], [-2, 0, 1, -1], [-6, 4, 1.375, 1]]) w.shots.push({ path: 'dc', art: 'ldc', x: s.x + x * X, y: s.y - y * X, vx: Math.sign(x) * 2 * V, vy: -vy * V, side: -side, life: 10, big: 0, own: s.own, wd: 2, seH: s.seH, eJ: s.eJ, pierce: 1, per: LWPN.dcPer });
     m.ev.push(['boom', s.x, s.y, 0, 0, null, '']); }   // 分かれる時に音は無い（検証 401.1。実）
