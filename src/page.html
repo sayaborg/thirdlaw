@@ -346,7 +346,7 @@ const ART = /*ART*/;
   $('start').addEventListener('click', sortie); $('mClose').addEventListener('click', closeMenu); $('bMenu').addEventListener('click', () => openMenu()); $('bMenu').addEventListener('pointerdown', e => e.stopPropagation());
   // 開発用：場面を直に選ぶ（ミッションの外で遊ぶ）
   for (const [label, L] of [...MISSIONS.map(q => [title(q), q.st.map((n, i) => [n, q.sub ? q.sub[i] : q.st.length > 1 ? '場面 ' + (i + 1) : q.name])]), ['試験場', Object.keys(STAGES).filter(n => STAGES[n].test).map(n => [n, STAGES[n].name])]]) { const og = mk('optgroup', $('selStage'), { label }); for (const [n, t] of L) mk('option', og, { value: n, textContent: t, disabled: STAGES[n].has === false }); }
-  globalThis.TL_TEST = { w: () => w, stage: () => stage, go: n => goStage(n), keys, fire: v => { mdown = !!v; }, god: v => { if (god !== !!v) $('bGod').click(); }, mech: v => { pick.mech = v; reset(); }, enArms: v => { $('selEnArms').value = v ? 'kit' : 'orig'; reset(); }, mission: id => startMission(id), menu: () => menuOn, show: (j, f) => { showJ = !!j; showF = !!f; }, mstate: () => ({ mission: mission && mission.id, msg: missionMsg, cleared: [...cleared] }) }; // 試験（tests/page_smoke.js）が進行を確かめるための入口。遊びには使わない
+  globalThis.TL_TEST = { w: () => w, draw: () => draw(0), stage: () => stage, go: n => goStage(n), keys, fire: v => { mdown = !!v; }, god: v => { if (god !== !!v) $('bGod').click(); }, mech: v => { pick.mech = v; reset(); }, enArms: v => { $('selEnArms').value = v ? 'kit' : 'orig'; reset(); }, mission: id => startMission(id), menu: () => menuOn, show: (j, f) => { showJ = !!j; showF = !!f; }, mstate: () => ({ mission: mission && mission.id, msg: missionMsg, cleared: [...cleared] }) }; // 試験（tests/page_smoke.js）が進行を確かめるための入口。遊びには使わない
   $('selStage').addEventListener('change', e => { mission = null; missionMsg = tallyMsg = ''; GM.carry.hp = 1; goStage(e.target.value); e.target.blur(); });
   $('bBrake').addEventListener('click', () => { brake = !brake; setP($('bBrake'), brake); });
   $('bGod').addEventListener('click', () => { god = !god; setP($('bGod'), god); });
@@ -928,7 +928,8 @@ const ART = /*ART*/;
     thingsPut(1);
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
     for (const s of w.shots) { // 弾：原作の絵。自機の主砲は線のまま（原作に同じ武器がない）
-      if (s.art === 0 || s.launchWait > 1e-9 || s.releaseF > (s.age || 0)) continue;   // 絵の無い弾（近くの打撃）
+      // 通常弾は銃口に登録した時点では描かない。実際に飛び始めた更新から描く。
+      if (s.art === 0 || s.launchWait > 1e-9 || (s.releaseF != null && (s.age || 0) <= s.releaseF + 1e-9)) continue;
       mjetPut(s); const tail = TRAIL[s.art] && shotPic({ art: TRAIL[s.art].pic }), vi = shotPic(s), age = s.age || 0; if (vi) { shotPut(vi, ax(s.x), ay(s.y), age, s.mir, [Math.cos(shotAng(w, s)), Math.sin(shotAng(w, s))]); const mid = s.tx !== undefined && shotPic(s, 'mid');   // 尾 tx（地図の横 px）を持つ弾＝光線：尾まで 16 px ごとに mid を並べ、尾は頭の絵を左右に返す（$82:A673）
         if (mid) { const xt = s.tx - w.st.camL, d = Math.sign(xt - ax(s.x)); for (let x = xt - 16 * d; (ax(s.x) - x) * d < 0; x -= 16 * d) shotPut(mid, x, ay(s.y), age); shotPut(vi, xt, ay(s.y), age, [!s.mir[0], 0]); }
         continue; }

@@ -24,12 +24,17 @@ def measure(name):
     e.load(state)
     ammo = W.slot(2)[4]
     spent = registered = issued = region = None
+    first_x = left = None
     for f, ref in enumerate(quiet, start=1):
         level(['B'] if f <= 2 else [])
         if spent is None and W.slot(2)[4] < ammo:
             spent = f
-        if registered is None and any(33 <= n <= 80 and row[0] == SHOT for n, row in W.objs().items()):
-            registered = f
+        if registered is None:
+            for n, (proc, _, x, _) in W.objs().items():
+                if 33 <= n <= 80 and proc == SHOT:
+                    registered = f
+                    first_x = x - W.s16(e.peek16(0x060189AC)) / 16
+                    break
         if issued is None:
             for cmd in cmds(parse(e.save())[0]):
                 if cmd['src'] == 0xE5E0 and (cmd['w'], cmd['h']) == (8, 2):
@@ -39,14 +44,18 @@ def measure(name):
                     (x, y), (u, v) = cmd['xy'][0], cmd['xy'][2]
                     if not (0 <= x < u <= 320 and 0 <= y < v <= 224):
                         raise RuntimeError(f'{name} の初弾が画面内にない')
+                    left = x
                     region = np.s_[y + dy:v + dy, x + dx:u + dx]
                     break
         if region is not None and not np.array_equal(ref[region], np.asarray(e.img().convert('RGB'))[region]):
-            return spent, registered, issued, f
+            return spent, registered, issued, f, first_x, left
     raise RuntimeError(f'{name} で初弾を確認できない')
 
 
 if __name__ == '__main__':
-    print('保存状態 消費 登録 描画命令 初弾の領域に画素差')
+    print('保存状態 消費 登録 描画命令 初弾の領域に画素差 登録時の横位置(自機基準) 初回描画の左端(画面px)')
     for stage in ('m1_play', 'go_m7'):
-        print(stage, *measure(stage))
+        row = measure(stage)
+        print(stage, *row)
+        # 登録時の移動量が違う面でも初回の表示位置は一致する。
+        assert row[2:4] == (3, 5) and row[-1] == 215, row

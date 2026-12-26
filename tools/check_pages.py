@@ -11,6 +11,7 @@ parser.add_argument('url', nargs='?', default='https://sayaborg.github.io/thirdl
 parser.add_argument('--hop', action='store_true', help='第6面の敵が甲板で跳び、画面外へ出るまで測る')
 parser.add_argument('--rush', action='store_true', help='ヴァルケン場面14で敵の初回突進と目標速度を測る')
 parser.add_argument('--guard', action='store_true', help='第6面の建物の番人が最初に跳ぶ高さと距離を測る')
+parser.add_argument('--gun', action='store_true', help='任務 1・7 で MG-100 の消費・移動・描画を測る')
 parser.add_argument('--coast', action='store_true', help='任務7で通常時と過熱時の減速と気流中の落下を測る')
 parser.add_argument('--climb', action='store_true', help='任務7で気流に逆らって上昇し、マウスで照準を戻す')
 parser.add_argument('--missions', action='store_true', help='全ミッションの出撃・一時停止・再開、任務3の正面固定と機体設定の保存を確認する')
@@ -134,6 +135,51 @@ def check_guard(page):
                               and abs(r['height'] - 50.6) < 3 and abs(r['dx'] - 94) < 5):
         raise RuntimeError(f'第6面の番人の初回跳躍が想定外です {r}')
     print('第6面の番人（離陸まで・滞空はフレーム、高さ・横移動はpx）', r)
+
+
+def check_gun(page):
+    frame = page.locator('iframe').element_handle().content_frame()
+    for stage in ('l2:1', 'l2:7'):
+        rows = frame.evaluate("""stage => {
+            TL_TEST.go(stage);
+            const w = TL_TEST.w(), m = w.m, {px} = gameUnits('l2');
+            const gun = L2WPN['MG-100'], back = gun.back;
+            const canvas = CanvasRenderingContext2D.prototype, draw = canvas.drawImage;
+            const sprites = new Set(Object.entries(ART).filter(([k]) => k.startsWith('vx_shot_l2w02')).map(([,v]) => v));
+            const tick = fire => {
+                for (let k = 0; k < 4; k++) GM.tick(w, {fire, aimX:m.x + 20, aimY:frame(m).muz[1]});
+            };
+            let painted = 0;
+            const rows = [];
+            try {
+                // 原作の計測と同じく射出位置の乱数を止める。任務 7 は QZ が射線を空けてから撃つ。
+                gun.back = 0;
+                m.wv = l2Arms(['MG-100']);
+                m.aim = 0;
+                m.facing = 1;
+                for (let i = 0; i < (stage === 'l2:7' ? 300 : 56); i++) tick(false);
+                canvas.drawImage = function(img, ...args) {
+                    if (img.src && sprites.has(img.src)) painted++;
+                    return draw.call(this, img, ...args);
+                };
+                const x = m.x;
+                for (let f = 1; f <= 3; f++) {
+                    painted = 0;
+                    tick(f <= 2);
+                    TL_TEST.draw();
+                    const b = w.shots.find(b => b.own && b.art === 'l2w02');
+                    if (!b) throw Error(stage + ' 初弾がない ' + f);
+                    rows.push([m.wv.ws['MG-100'].mag, Math.round(b.age), Math.round((b.x-x)/px), painted]);
+                }
+            } finally {
+                canvas.drawImage = draw;
+                gun.back = back;
+            }
+            return rows;
+        }""", stage)
+        print(stage, 'MG-100 残弾・弾齢・自機からの横位置・描画回数', rows)
+        if rows != [[24, 0, 27, 0], [24, 1, 43, 1], [24, 2, 59, 1]]:
+            raise RuntimeError(f'{stage} MG-100 の射出位置か描画時刻が一致しません')
 
 
 def check_coast(page):
@@ -503,6 +549,8 @@ def check(browser):
     if args.coast:
         check_coast(page)
         check_drift(page)
+    if args.gun:
+        check_gun(page)
     if errors or not sounds:
         raise RuntimeError(errors or '音声を読み込めませんでした')
 
