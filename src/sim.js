@@ -1378,11 +1378,21 @@ function l2Spread(q, firing, k) {
   while (q.v > 16 * parts) parts *= 2;
   return Math.atan2(offset * (parts + 1), q.v * 16);
 }
+// 銃口の速度は frame の肩・腕・銃身の位置を時間で微分する。照準は世界に対する角度。
+// 盾による引きと、下を狙うときの垂直な上腕は、照準が回っても動かない。
+function muzzleVelocity(m, { sho, muz, back, turn }) {
+  const ca = Math.cos(m.aim), sa = Math.sin(m.aim);
+  const dx = muz[0] - sho[0] + m.facing * back;
+  const dy = muz[1] - sho[1] + (sa < 0 ? m.P.uArm : 0);
+  return [m.vx - m.om * (sho[1] - m.y) - turn * dy - m.rcv * ca,
+          m.vy + m.om * (sho[0] - m.x) + turn * dx - m.rcv * sa];
+}
 function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q);
   // 散弾は一射分のエネルギーを各粒に分ける。連装砲は一発ごとに全量を使う。
   const F = 1 / 60, n = q.n, grp = q.grp ? {} : undefined;
   const v = pxf(q.v, L2_PX), E = q.kr * keMG() / (grp ? n : 1), p = 2 * E / v;
   const firing = w.firing ??= { seed: w.carry?.seed ?? 1 };
+  const [vx, vy] = muzzleVelocity(m, fr);
   let axial = 0, lateral = 0;
   for (let k = 0; k < n; k++) {
     // 原作の初期位置のずれを発射時刻の差に換算。銃身の内側に当たりを作らない。
@@ -1393,7 +1403,7 @@ function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q)
     const ca = Math.cos(m.aim + angle), sa = Math.sin(m.aim + angle);
     // 通常弾（$06021AF0）は発射の拍に銃口へ置く。次の拍まで飛距離・寿命・威力の時間を進めない。
     const launchWait = q.bank || q.thru || q.stay ? 0 : F, t = launchWait + releaseF * F;
-    w.shots.push({ x: fr.muz[0] + m.vx * t, y: fr.muz[1] + m.vy * t, launchWait, age: 0, releaseF, vx: ca * v + m.vx, vy: sa * v + m.vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, fx: q.fx, bl: q.bl, wdB: q.bd, E, p, grp, ...(q.stay || q.thru ? { pierce: 1, per: 1, wide: q.wide, fan: q.fan } : {}), ...(q.stay ? { solidFrom: Infinity } : {}) });
+    w.shots.push({ x: fr.muz[0] + vx * t, y: fr.muz[1] + vy * t, launchWait, age: 0, releaseF, vx: ca * v + vx, vy: sa * v + vy, life: q.life * F, rim: L2RIM, bank: q.bank || 'b', big: 0, own: 1, art: q.art, pw: q.pw, pt: q.pt, seH: q.seH, fx: q.fx, bl: q.bl, wdB: q.bd, E, p, grp, ...(q.stay || q.thru ? { pierce: 1, per: 1, wide: q.wide, fan: q.fan } : {}), ...(q.stay ? { solidFrom: Infinity } : {}) });
   }
   // 同時発射の全弾を出した後、銃身に沿う反動は後退ばねへ、直角の反動は銃口から機体へ。
   m.rcv += axial / m.P.gunM;
@@ -1724,7 +1734,7 @@ function boxKind(sub) { return sub & 0x8000 ? (sub & 0x7fff) >> 1 : sub === 0 ? 
 // レイノス2 の武器画像の肘・銃口の座標 [px] と、胴の奥に描く印。原作の配置表 $060D02B0。
 const HOLD0 = [[11.5, 13.5], [43.5, 9.5]], HOLDR = [[11.5, 13.5], [45.5, 8.5]], HOLDV = [[11.5, 13.5], [47.5, 8.5]], HOLDC = [[13.5, 25.5], [63.5, 11.5], 1], HOLDG = [[11.5, 13.5], [35.5, 15.5]];
 const L2HOLD = { '02': [[11.5, 13.5], [42.5, 9.5]], '03': [[13.5, 25.5], [64.5, 13.5], 1], '1c': HOLDC, '1d': HOLDC, '09': HOLDR, '0d': HOLDR, '0e': HOLDR, '0f': HOLDR, '10': HOLDR, '11': HOLDR, '12': HOLDV, '13': HOLDV, '14': HOLDV, '20': HOLDG, '21': HOLDG };
-function frame(m) {
+function frame(m, turn = 0) {
   const P = m.P;
   const c = Math.cos(m.th), s = Math.sin(m.th), f = m.facing;
   const loc = p => [m.x + c * p[0] * f - s * p[1], m.y + s * p[0] * f + c * p[1]];
@@ -1742,7 +1752,7 @@ function frame(m) {
   const length = hold ? (hold[1][0] - hold[0][0]) * P.artPx : P.fArm;
   const rise = hold ? (hold[0][1] - hold[1][1]) * P.artPx : P.gunUp;
   const muz = [gun[0] + ca * length - sa * f * rise, gun[1] + sa * length + ca * f * rise];
-  return { c, s, loc, hip: loc(P.hip), sho, elb, gun, hold, back, rise, muz, noz: loc(P.noz) };
+  return { c, s, loc, hip: loc(P.hip), turn, sho, elb, gun, hold, back, rise, muz, noz: loc(P.noz) };
 }
 // 脚の形（関節の角度。画面の絵と試験が同じこれを使う。設計の見直し 56）：足 ft の位置から、大腿の向き a1・すねの向き a2・足裏の向き foot（どれも機体の向きを ＋ にした角。真下・水平が 0）と、膝 (kx, ky)・足首 (ax, ay)、関節の角 hip・knee・ankle を返す。
 //  足裏は、支えている脚・運ぶ脚では水平、支えの無い空中では力を抜いて下がる（地面が近いと水平へ戻す）。水平だと足首の範囲を超える時と脚が届かない時、支えている脚と車輪で走る脚は、つま先を支点にかかとが上がり（後ろへ超える時はかかとを支点に）、運ぶ脚は足首で足裏が傾く。
@@ -1972,6 +1982,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const locked = !off && m.aimLock, horizontal = locked || !off && level && inp.aimX != null;
   const side = inp.aimX == null ? m.facing : inp.aimX >= m.x ? 1 : -1;
   faceTo(m, locked ? Math.sign(inp.mx) || m.facing : side, gM);
+  let turn = 0;
   if (horizontal || inp.aimX != null) {
     let want;
     if (horizontal) want = m.facing > 0 ? 0 : Math.PI;   // 固定時も銃を回す速さは守る。銃口の高さは武器ごとに異なる。
@@ -1989,9 +2000,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     }
     let d = want - m.aim;
     d = Math.atan2(Math.sin(d), Math.cos(d));
-    const r = P.aimRate / Math.sqrt(kitOf(m).iA(m)) * dt; m.aim += clamp(d, -r, r);   // 銃の回しにくさで遅くなる（KITS の上の iA の説明）
+    const r = P.aimRate / Math.sqrt(kitOf(m).iA(m)) * dt;   // 銃の回しにくさで遅くなる（KITS の上の iA の説明）
+    const delta = clamp(d, -r, r);
+    turn = dt > 0 ? delta / dt : 0;
+    m.aim += delta;
   }
-  let fr = frame(m);
+  let fr = frame(m, turn);
   const hip = fr.hip;
   // ── 射撃：銃の付け根に、砲身の線に沿った力積 ──
   m.cdMG -= dt; m.cdCN -= dt; const HALF_F = 0.5 * dt;

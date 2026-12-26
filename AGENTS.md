@@ -44,6 +44,8 @@ node tests/l2_spread.js /tmp/thirdlaw-spread.txt
 for k in 10 28 29 30 31 32 33 34; do python3 romtools/scratch/verify/l2gguns.py "$k" 30 16; done
 node tests/l2_pellets.js
 python3 romtools/scratch/verify/l2launchkick.py l2_go_m7 --weapon 60 --right --trace
+python3 romtools/scratch/verify/l2launchkick.py l2_go_m7 --weapon 11 --right --fixed --trace
+node tests/l2_muzzle_speed.js
 # --sync-missiles は既存の誘導弾と新たな発射の初期値だけを渡す。射線から外す比較は --no-missiles。
 # --fixed は初期位置、--level は照準、--no-spread は弾道の散らばりを固定。各フレームは --trace。
 python3 romtools/scratch/verify/l2dmgdist.py 47,11,13,35 --compare --sync-missiles --fixed --level --no-spread

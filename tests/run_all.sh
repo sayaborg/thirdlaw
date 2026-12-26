@@ -220,6 +220,7 @@ need leynos1data vscenes; echo "== レイノス2 のレーザー・機体の力�
 need vscenes; echo "== レイノス2 の PUNCH と通常の盾"; node l2_guard.js
 need vscenes; echo "== レイノス2 の銃口と弾の発射位置"; node l2_muzzle.js
 need vscenes; echo "== レイノス2 の散布と反動"; node l2_spread.js
+need vscenes; echo "== レイノス2 の銃口の速度"; node l2_muzzle_speed.js
 need vscenes; echo "== レイノス2 の散弾の衝撃と損傷"; node l2_pellets.js
 need vscenes; echo "== レイノス2 の誘導弾の直撃と爆発"; node l2_missile.js
 need vscenes; echo "== レイノス2 の敵の誘導弾の発射と軌道"; node l2_launch.js
