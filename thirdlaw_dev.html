@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 743）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 745）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 743 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 745 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -3268,7 +3268,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   knockMe, struck, touchMe, guardMul, VBL, placeEn, airK, origG, atOrig, VWPN, LWPN,
   L2WPN, L2MSL_KG, launcher, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
   KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt,
-  groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, dice, onLeg, planted,
+  groundAt, groundRect, slopeOf, topOf, botOf, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, dice, onLeg, planted,
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
@@ -5948,7 +5948,7 @@ const L1 = (function () {
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, offFloor, turn8, aim8, sees8, sway8, dice, planted, dieStep, clearField, casing, haltX, origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, spotOf, aimDir, a256, dir32, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, l2RoundEnergy, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, VCAR, carHalt, carStep, vFoot, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, L2MSL_KG, launcher, frame, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, pacePad, paceTau, paceB, closeV, closeD, wayTo, chaseWay, fieldY, getG: () => G, enBox, boxAt, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { origY, offFloor, turn8, aim8, sees8, sway8, dice, planted, dieStep, clearField, casing, haltX, origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, spotOf, aimDir, a256, dir32, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, l2RoundEnergy, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, VCAR, carHalt, carStep, vFoot, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, L2MSL_KG, launcher, frame, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, groundRect, slopeOf, topOf, botOf, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, pacePad, paceTau, paceB, closeV, closeD, wayTo, chaseWay, fieldY, getG: () => G, enBox, boxAt, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -8212,7 +8212,10 @@ const VS = (function () {
     if (!o) return;
     const [x, y] = bayPoint(s, o);
     const near = (ax, ay) => Math.abs(ax - x) < L2MAN[1] * PX && Math.abs(ay - y) < L2MAN[3] * PX;
-    if (near(w.m.x, A.origY(w.m)) || s.allies.some(a => a.hp > 0 && near(a.x, a.y))) return;
+    // 発進の進路に自機がいる間は、発進口の内側で待つ。
+    const clear = w.m.x <= x - L2MAN[1] * PX || w.m.x >= s.X(o[0] + R25.exit + L2MAN[1])
+      || Math.abs(A.origY(w.m) - y) >= L2MAN[3] * PX;
+    if (!clear || s.allies.some(a => a.hp > 0 && near(a.x, a.y))) return;
     launchAlly(s, w, s.departures.shift(), x, y);
   };
   // 味方の的（$06020B86。R25・人型の味方 HUM が使う）：画面の中心から L2SEE.sel の中にいる敵のうち、いちばん近い物
@@ -8309,7 +8312,7 @@ const VS = (function () {
       q.gc = G.gaps[q.gi] - 1;
       q.gi = (q.gi + 1) % G.gaps.length;
       const pivot = armPivot(s, e, q.fireRoot ?? height);
-      const eject = armLauncher(e, pivot, f, q.gunRate || 0);
+      const eject = G === AGUN.r28 ? r28Launcher(e, pivot) : armLauncher(e, pivot, f, q.gunRate || 0);
       for (const p of G.at) {
         const [x, y] = l2muz(...pivot, u, f, p);
         ownShot(s, w, G.rec, x, y, l2abs(u, f), G.ghost && { solidFrom: Infinity }, eject);
@@ -8331,30 +8334,102 @@ const VS = (function () {
   // 味方の部隊（検証 40〜42 章。プ＋実）：配置の記録の物体 12〜18 で、敵と同じ置き場の組の歩きで出る（配置の行の 3 つ目が 'a'。耐久力は種類の値、12 個目は装甲の番号 v22）。
   //  ふだんの決まりは種類によらず 1 つ（mineStep）：遠く（L2PEN.gone の外）に離れたら消える（罰点は足さない）。敵の弾は味方の装甲（armOf）で減らす（自機の状態の倍率はかけない。補給部隊の車 R13 も同じ。sim.js の struck）。
   //  耐久力が 0 以下になると爆発し、種類の dp を罰点に足す（40.1。任務 1・2 の地上の部隊 600、任務 6 の艇 0）。そのあと種類ごとの動き go
-  //  地上の部隊 R28（任務 1 の $060AA878）・R29（任務 2 の $060AD394）は同じ処理（42.1）。物の印 r10 は配置の記録の添え値：上の 8 ビットが 1 なら考える処理を呼ばない（立ったまま。R29）、下のビット 0 が向き（0＝右。実：R28 は 4 つとも 0 で右向き）
-  //   立つ：((乱数 & 3)＋1)×60 f。終わりに向きを印にし、足もとの probe px 上の前に地面か壁があれば向きを返す。歩く：0.625 px／f を同じ式の長さ。前に地面があれば跳ぶ（横 (乱数 & 3)×0.5、縦 3〜6 px／f 上へ）。
-  //   縦の速さが fall 以上になると落ちる段（$060AABC4 → 共通の落ちる処理 $06032DFC。検証 52 章。プ＋実）：横は壁でなければ速さのまま、縦は毎拍 3/16（L2GR）を足して上限 6 px／f、地面に着くと着地の段（$060AAC08）。
-  //   着地は絵が終わるまで（実：27 拍）止まってから立つ。跳んだあとも同じ落ちる処理を使う。上限の速さ（cap）で着いた時は強い着地の絵（$060AAE8C）で 72 拍（検証 56.3）。
-  //   前を見る横の所は自分の位置（横のずれ 0。検証 183）
+  // R28 と R29 は射線上に重心のある質点と仮定。速度は px/f、下向きが正。
+  const r28Body = A.PSETS.l2hum;
+  const r28Launcher = (e, [x, y]) => {
+    const m = { P: r28Body, feet: [], x, y, vx: (e.vx || 0) * VPF, vy: -(e.vy || 0) * VPF, om: 0 };
+    const fire = A.launcher(m);
+    return (...args) => {
+      const base = fire(...args);
+      e.vx = m.vx / VPF;
+      e.vy = -m.vy / VPF;
+      return base;
+    };
+  };
+  // $060AAB30 で選ぶ初回の変位。横と縦は原作の乱数列で 4 組に限られる。
+  const R28 = { stand: 60, v: 0.625, probe: [0, 7], leap: [[0, -5], [0.5, -4], [1, -3], [1.5, -6]],
+    prep: 10, softHeight: 86.25, land: [28, 72] };
+  const r28Jump = (e, i) => { e.ph = 'prep'; e.t = R28.prep; e.leap = R28.leap[i]; };
+  const r28Flight = (e, g) => {
+    let nx = e.x + e.vx * PX;
+    if (A.solidAt(nx, e.y + 20 * PX)) { e.vx = 0; nx = e.x; }
+    const y = e.y - (e.vy + g / 2) * PX;
+    const roof = y > e.y && A.solidAt(nx, y + 39 * PX);
+    if (roof) {
+      e.x = nx; e.y = A.botOf(roof, nx) - 39 * PX;
+      e.vy = 0; e.ph = 'fall';
+      return;
+    }
+    // 足元の軌道と床の交点。斜面では床に対する接近速度で時刻を求める。
+    const floor = A.groundRect(nx, e.y + Math.abs(nx - e.x) + 1e-8);
+    if (floor && y <= A.topOf(floor, nx) + 1e-8) {
+      const slope = A.slopeOf(floor), norm = Math.hypot(1, slope);
+      const d = (e.y - A.topOf(floor, nx)) / PX + e.vx * slope;
+      const u = e.vy + e.vx * slope;
+      const v = Math.sqrt(Math.max(0, u * u + 2 * g * d));
+      const t = A.clamp(g ? (v - u) / g : u ? d / u : 0, 0, 1);
+      // 反発なし。法線の力積に摩擦係数を掛けた範囲で接線速度を減らす。
+      const along = (e.vx - slope * (e.vy + g * t)) / norm;
+      const speed = approach(along, 0, r28Body.mu[1] * v / norm);
+      e.x += (e.vx * t + speed / norm * (1 - t)) * PX;
+      e.vx = speed / norm; e.vy = -slope * e.vx;
+      e.y = A.topOf(floor, e.x);
+      // 原作の平地で通常着地になる最大落差に相当する、法線方向の運動エネルギーで判定。
+      const hard = (v / norm) ** 2 > 2 * g * R28.softHeight + 1e-8;
+      e.ph = 'land'; e.t = R28.land[hard ? 1 : 0];
+      return;
+    }
+    e.x = nx; e.y = y; e.vy += g;
+    if (e.vy >= 0) e.ph = 'fall';
+  };
+  const r28Step = (s, w, e) => {
+    const B = () => A.dice(s, 256), len = () => ((B() & 3) + 1) * R28.stand;
+    const idle = e.par >> 8 === 1, face = e.par & 1 ? -1 : 1;
+    const g = A.getG() / (VPF * FPS);
+    if (e.ph == null) { e.ph = 'stand'; e.t = len(); e.f = face; }
+    const floor = A.groundRect(e.x, e.y + 1e-8);
+    if (e.ph === 'air' || e.ph === 'fall' || !floor || A.topOf(floor, e.x) < e.y - 1e-8) {
+      if (e.ph !== 'air') e.ph = 'fall';
+      r28Flight(e, g);
+      return;
+    }
+    const slope = A.slopeOf(floor), mu = r28Body.mu[0];
+    if (e.ph === 'prep' && --e.t <= 0) {
+      // 初回の変位から離床時の瞬間速度に換算。踏み切る向きは摩擦の範囲内に収める。
+      const k = A.airK(L2GR), up = e.vy - (e.leap[1] - L2GR / 2) * k;
+      const dx = e.leap[0] * k - e.vx, normal = Math.max(0, up - slope * dx);
+      const along = A.clamp(dx + slope * up, -mu * normal, mu * normal);
+      e.vx += (along - slope * normal) / (1 + slope * slope);
+      e.vy -= (normal + slope * along) / (1 + slope * slope);
+      e.ph = 'air';
+      r28Flight(e, g);
+      return;
+    }
+    const walk = e.ph === 'walk', probe = x => l2probe(x, e.y, e.f, R28.probe, 0);
+    const a = g / (1 + slope * slope);
+    e.vx = approach(e.vx - slope * a, walk ? e.f * R28.v : 0, mu * a);
+    const nx = e.x + e.vx * PX, step = Math.abs(nx - e.x) * mu + 1e-8;
+    const ground = A.groundAt(nx, e.y + step);
+    if (probe(nx) || A.solidAt(nx, e.y + step)) {
+      e.vx = e.vy = 0;
+      if (walk) r28Jump(e, B() & 3);
+    } else {
+      e.x = nx;
+      if (ground < e.y - step) { e.ph = 'fall'; return; }
+      e.vy = (e.y - ground) / PX; e.y = ground;
+    }
+    if (idle) { e.ph = 'stand'; return; }
+    if (e.ph === 'prep' || --e.t > 0) return;
+    if (e.ph === 'stand') { e.f = probe(e.x) ? -face : face; e.ph = 'walk'; }
+    else e.ph = 'stand';
+    e.t = len();
+  };
+
   //  艇 R31（任務 6 の $060AE7B8。41.2）：始めは縦 −2 px／f（上へ）。120 f 待ってから 123 f ごとに記録 $06039330（3 発の列）を右へ。出る所は表 $060AE988 の 1 行 (16, 0) px を銃の向きで回した所（右向きなので前へ 16 px。検証 52 章）。
   //   上下は R18 と同じ形の drift（$060AE98C → E9EC → EA30。試作 243 で読んだ。プ）：画面の外の段では縦 0 で、物の数え（r10＋15）の下 7 ビットが 0 の f に横を min(乱数 & 127, 48)/16 px／f に決め直す。
   //   画面の中で待ったあとの縦の加速は ((乱数 & 3) − 1)/16 px／f²（−1〜＋2）、上限 ±2 px／f。数えは試作の age（原作は枠の数え r10＋15 で、出る時に 0 にしないので位相が 0〜127 拍ずれる。間 128 拍と、同じ時に出た物がそろうことは同じ。検証 185）。検証 41.2 の「自機に近い間」「縦を −1・0・＋1 から」は、画面の中の判定と加速の読みに置きかえた
-  //  跳ぶ（$060AAB30。検証 141.3・141.4。プ＋実）：横は向きによらず右（(乱数 & 3)×8/16）、縦は ((乱数 & 3) − 6)。原作の乱数 x←5x＋1 の下 2 ビットは 1 回ごとに 1 ずつ進むので、縦の (& 3) は横の (& 3)＋1 になり、組は 4 通りだけ（表 leap：[横, 縦] px／f、縦は上が−）。
-  //   試作の乱数は別の式なので、組の表で原作の 4 通りを写す（design-review-02）
-  const R28 = { body: 20, stand: 60, v: 0.625, probe: [0, 7], leap: [[0, -5], [0.5, -4], [1, -3], [1.5, -6]], fall: 4, cap: 6, land: [27, 72] };   // land：着地の拍 [ふつう, 上限の速さで着いた強い着地]（検証 52.2・56.3）
   //   撃つ拍子は 3 段（検証 142）：数えを wait（120）で置く 1 拍 → 毎拍 1 減らして 0 未満まで（121 拍）→ 撃つ 1 拍、をくり返す（1 回り 123 拍。最初の弾は出てから 122 拍目）
   const R31 = { at: [16, 0], vy0: -2, wait: 120, rec: '06039330', re: 127, vx: [127, 48, 16], acc: [3, 1, 16], vmax: 2 };
-  const r28Step = (s, w, e) => { const R = R28, B = () => A.dice(s, 256), len = () => ((B() & 3) + 1) * R.stand, idle = (e.par >> 8) === 1;
-    const ahead = () => l2probe(e.x, e.y, e.f, R.probe, 0);   // 自分の位置の足もと 7 px 上（$060AA9CA・$060AAA86。検証 183）
-    e.vy = Math.min(R.cap, e.vy + L2GR); e.y -= e.vy * PX; const g = e.vy > 0 && onGround(e, 0), gnd = g != null && g !== false, hard = e.vy >= R.cap; if (gnd) { e.y = g; e.vy = 0; }
-    if (e.ph == null) { e.ph = 'stand'; e.t = len(); e.f = e.par & 1 ? -1 : 1; }
-    if (idle) return;
-    if (e.ph === 'air' || e.ph === 'fall') { const nx = e.x + e.vx * PX; if (!A.solidAt(nx, e.y + R.body * PX)) e.x = nx; if (gnd) { e.ph = 'land'; e.t = R.land[hard ? 1 : 0]; e.vx = 0; } return; }
-    if (e.ph === 'land') { if (--e.t <= 0) { e.ph = 'stand'; e.t = len(); } return; }
-    if (e.vy >= R.fall) { e.ph = 'fall'; return; }
-    if (e.ph === 'stand') { e.vx = 0; if (--e.t <= 0) { e.f = e.par & 1 ? -1 : 1; if (ahead()) e.f = -e.f; e.ph = 'walk'; e.t = len(); } return; }
-    if (ahead()) { e.ph = 'air'; [e.vx, e.vy] = R.leap[B() & 3]; return; }
-    e.vx = e.f * R.v; e.x += e.vx * PX; if (--e.t <= 0) { e.ph = 'stand'; e.t = len(); } };
   const r31Step = (s, w, e) => { const R = R31;
     if (e.age === 0) { e.vx = e.cruiseX = 0; e.vy = R.vy0; }
     const ay = drift(s, e, r => ((r & R.acc[0]) - R.acc[1]) / R.acc[2], () => {
@@ -8750,7 +8825,7 @@ const VS = (function () {
   // 試験の操作：限界を地図の端まで開け、置き場の命令 −5〜−8 も済んだことにする（自機を先の所へ運ぶ試験は、そこまでの組を一度に越えるので、原作では先に済んでいる限界の変化が運んだ所で起きるため）。遊びの決まりには使わない
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
   V.tally = tally;
-  V.kit.l2t = { L2HIT, l2shot, l2b, armPivot, r14Move, r14Speed, r14Aim, r25Aim, r25Speed, L2H, mapSides, qzMove, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, L2MK, AGUN, allyGun, l2see, l2near, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2spin, l2talking, l2msl, MSLPW };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
+  V.kit.l2t = { L2HIT, l2shot, l2b, armPivot, r14Move, r14Speed, r14Aim, r25Aim, r25Speed, L2H, mapSides, qzMove, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, r28Jump, R31, L2MINE, L2MK, AGUN, allyGun, l2see, l2near, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2spin, l2talking, l2msl, MSLPW };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
   // 人が選んで乗れる機体（段階 6-3。行の形は vscene.js の mechs）：任務 3 の試合の相手 5 機。値の組は足の段の行 HUM、耐久力は試合の表、絵は L2ART
   R12.forEach((q, i) => { V.kit.mechs['l2d' + (i + 1)] = { game: 'l2', name: '任務 3 の相手 ' + (i + 1) + ' 人目', pset: HUM[q.hum].pset, hp: L2DEF[23].duel[i], pic: 'vx_l2_3_' + L2ART[23][i] }; });
   // 床の材質（検証 364・365）：L2STOP は、原作で足を離した時の減速が、ふつうの床の何倍か [床（材質 6 など）, 足場（材質 5）]。
