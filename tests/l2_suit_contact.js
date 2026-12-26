@@ -15,13 +15,13 @@ function totals(a, b) {
 }
 const close = (x, y) => assert.ok(Math.abs(x-y) < 1e-6, x + ' != ' + y);
 let count = 0;
-function check(a, b) {
+function check(a, b, dt = 0) {
   const before = totals(a, b);
   const pose = () => [a.x, a.y, a.th, b.x, b.y, b.th];
   const start = pose();
-  const j = S.suitContact(a, b);
+  const j = S.suitContact(a, b, dt);
   const after = totals(a, b);
-  assert.deepEqual(pose(), start);
+  if (!dt) assert.deepEqual(pose(), start);
   for (let i = 0; i < 3; i++) close(before[i], after[i]);
   assert.ok(j >= 0 && after[3] <= before[3] + 1e-6);
   if (j > 0) count++;
@@ -45,8 +45,28 @@ for (let i = 0; i < 160; i++) {
   const b = body(2.3, Math.sin(t) * 2, -4, 5, -t, -Math.cos(t) * 2, 1.3);
   b.facing = -1;
   const c = {...a}, d = {...b};
-  close(check(a, b), check(d, c));
+  const dt = i % 2 ? 1/240 : 0;
+  close(check(a, b, dt), check(d, c, dt));
   for (const k of ['vx','vy','om']) { close(a[k], c[k]); close(b[k], d[k]); }
+}
+// 持続する押し合い。1/240 秒ごとに自由飛行と接触後の飛行を積分し、接触面を突き抜けないことを確認。
+{
+  const dt = 1 / 240, width = base.box[2] - base.box[0];
+  const a = body(0, 0, 0, 0), b = body(width, 0, 0, 0);
+  for (let i = 0; i < 960; i++) {
+    a.vx += 48 * dt; b.vx -= 48 * dt;
+    a.x += a.vx * dt; b.x += b.vx * dt;
+    assert.ok(S.suitContact(a, b, dt) > 0);
+    close(a.vx, 0); close(b.vx, 0);
+    close(b.x - a.x, width);
+  }
+}
+// 1 刻みの途中で接触する場合も、衝突前から両機を止めない。
+{
+  const dt = 1 / 240, width = base.box[2] - base.box[0];
+  const a = body(8 * dt, 0, 8, 0), b = body(width, 0, -8, 0);
+  assert.ok(S.suitContact(a, b, dt) > 0);
+  close(a.x, 4 * dt); close(b.x, width + 4 * dt);
 }
 assert.ok(count > 200);
 console.log('飛行中の機体どうしの接触 ' + count + ' 回。運動量と角運動量を保存し、運動エネルギーの増加なし');

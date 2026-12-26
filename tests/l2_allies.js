@@ -83,7 +83,9 @@ for (const [n, keys, x, y] of [[5, [3925, 3941, 3957], 3734, 1296], [6, [544, 86
       orders[j] = i;
     }
     for (const a of s.allies.slice(starts.length)) {
-      correct &&= orders[starts.length] <= i && s.mx(a.x) + ox - 1024 === x && s.my(a.y) + oy - 1024 === y;
+      const [bx, by] = rows[starts.length].o;
+      correct &&= orders[starts.length] <= i && bx + ox - 1024 === x && by + oy - 1024 === y;
+      correct &&= Math.abs(s.mx(a.x) - bx - 1.7) < 1e-6 && Math.abs(s.my(a.y) - by) < 1e-6;
       const clear = (bx, by) => Math.abs(a.x - bx) >= 16 * px || Math.abs(a.y - by) >= 38 * px;
       correct &&= clear(w.m.x, S.origY(w.m)) && s.allies.every(b => a === b || clear(b.x, b.y));
       starts.push(i);
@@ -91,7 +93,7 @@ for (const [n, keys, x, y] of [[5, [3925, 3941, 3957], 3734, 1296], [6, [544, 86
     prev = center;
   }
   say(correct && starts.length === 3 && orders.length === 3 && !s.departures.length,
-    '任務 ' + n + ' の発進口 (' + x + ', ' + y + ')、指示 ' + orders + ' f、重なりを避けて発進 ' + starts + ' f');
+    '任務 ' + n + ' の発進口 (' + x + ', ' + y + ') の 1.7 px 前、指示 ' + orders + ' f、重なりを避けて発進 ' + starts + ' f');
 }
 { const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; let air = 0, gnd = 0, all = 0, pv = null; const ph = new Set(), da = new Set();
   const bodies = new Map();

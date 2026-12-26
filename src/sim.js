@@ -1939,7 +1939,7 @@ function hullOf(m) {
   return { points, axes: [[c, s], [-s, c]], box: [l, b, r, h] };
 }
 // 2 機の胴の接触。両方の箱の辺に垂直な 4 軸のうち、重なりが最小の軸で押し合う。
-function suitContact(a, b) {
+function suitContact(a, b, dt = 0) {
   if (!boxMeet(bodyBox(a, a.P), bodyBox(b, b.P))) return 0;
   const u = hullOf(a), v = hullOf(b);
   let depth = Infinity, nx, ny;
@@ -1961,6 +1961,26 @@ function suitContact(a, b) {
   const {loc} = frame(a);
   const points = polygon.map(loc).sort(([x,y], [u,v]) => (x-u) * ny - (y-v) * nx);
   const ends = [points[0], points[points.length - 1]];
+  if (!dt) return resolveContact(a, b, ends, nx, ny);
+  // この刻みのうち接触した後の時間を、重なりと接近速度から見積もる。
+  const speed = Math.max(...ends.map(([x,y]) => alongN(a, x, y, nx, ny) - alongN(b, x, y, nx, ny)));
+  if (speed <= 0) return 0;
+  const left = Math.min(dt, depth / speed);
+  const atHit = m => ({P:m.P, feet:m.feet, x:m.x - m.vx * left, y:m.y - m.vy * left,
+                       vx:m.vx, vy:m.vy, om:m.om});
+  const uHit = atHit(a), vHit = atHit(b);
+  const contact = ends.map(([x,y]) => [x - (a.vx + b.vx) * left / 2, y - (a.vy + b.vy) * left / 2]);
+  const j = resolveContact(uHit, vHit, contact, nx, ny);
+  // すでに積分した自由飛行のうち、接触後の分だけ衝突後の速度で積分し直す。
+  for (const [m, hit] of [[a, uHit], [b, vHit]]) {
+    m.x += (hit.vx - m.vx) * left;
+    m.y += (hit.vy - m.vy) * left;
+    m.th += (hit.om - m.om) * left;
+    m.vx = hit.vx; m.vy = hit.vy; m.om = hit.om;
+  }
+  return j;
+}
+function resolveContact(a, b, ends, nx, ny) {
   const [u0, u1] = ends.map(([x,y]) => alongN(a, x, y, nx, ny) - alongN(b, x, y, nx, ny));
   if (u0 <= 0 && u1 <= 0) return 0;
   // Kij は j 端を単位力積で押したときの i 端の相対速度の変化。
@@ -1980,14 +2000,17 @@ function suitContact(a, b) {
   }
   return j0 + j1;
 }
-function formationContacts(w) {
+function formationContacts(w, dt) {
   const team = w.st?.allies;
   if (!team?.length || w.st.gOn) return;
-  const bodies = w.ghost || aboard(w) ? [] : [w.m];
+  const bodies = w.ghost || aboard(w) ? [] : [w.m], start = [];
   for (const a of team) if (a.hp > 0 && a.w?.m) {
-    for (const other of bodies) suitContact(other, a.w.m);
-    bodies.push(a.w.m);
+    const b = a.w.m;
+    start.push([a, b.x, b.y]);
+    for (const other of bodies) suitContact(other, b, dt);
+    bodies.push(b);
   }
+  for (const [a, x, y] of start) { a.x += a.w.m.x - x; a.y += a.w.m.y - y; }
 }
 // 重い物と、中心どうしを結ぶ向きでぶつかる：相手の位置 (x, y)、質量 mo kg、速さ (evx, evy) m/s（力の線が重心を通るので、回す力は出ない）
 function bumpMe(w, x, y, mo, evx, evy) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L; contactMe(w, x, y, nx, ny, mo, evx * nx + evy * ny); }
@@ -3039,7 +3062,7 @@ function stepShots(w, fr, dt) {
     if (pilot) stepSuit(w, en, pilot, dt);   // 脚のある機体は自機と同じ物理（en.pilot：操縦を外から渡された機体。レイノスの敵の機体・脚で歩く敵・味方など）
     else if (!en.ext) k.step(w, en, dt);
   }
-  formationContacts(w);
+  formationContacts(w, dt);
   for (const own of [false, true]) { const at = inSlot(own); const n = shotSlots(w, own); let k = 0; w.shots = w.shots.filter(q => !at(q) || k < n && (k += shotLoad([q]), true)); }   // 枠が埋まっている間に出した弾（並びの後ろ）は出ない
   for (let i = w.shots.length - 1; i >= 0; i--) {
     const s = w.shots[i], n = shotHops(w, s, dt); let dead = false;

@@ -2,7 +2,7 @@
 import json
 
 from l2energy import W, e, gb
-from l2sortie import address
+from l2sortie import active, address, location
 
 
 def ptr(a):
@@ -60,7 +60,28 @@ def trace(n, t):
     return targets, motion
 
 
+def launch(n, handler):
+    """艦からの発進。任務 6 の物体 11 は移動開始時にすでに発進している。"""
+    W.load(f'l2_try_m{n}.st')
+    slots = [11, 10, 9] if n == 5 else [10, 9]
+    rows = {slot: [] for slot in slots}
+    start = {}
+    for _ in range(180):
+        for slot in slots:
+            if not active(slot, handler) or len(rows[slot]) >= 61:
+                continue
+            x, y = location(slot)
+            x0, y0 = start.setdefault(slot, (x, y))
+            o = address(slot)
+            rows[slot].append([x - x0, y - y0, signed(o + 16) / 16, signed(o + 18) / 16])
+        if all(len(path) == 61 for path in rows.values()):
+            break
+        e.step(['RIGHT'])
+    return [rows[k] for k in slots]
+
+
 if __name__ == '__main__':
     cases = [trace(n, t) for n in (5, 6) for t in (1500, 3000)]
-    print(json.dumps({'targets': [row for rows, _ in cases for row in rows],
+    print(json.dumps({'launch': launch(5, 0x060A6338) + launch(6, 0x060A9684),
+                      'targets': [row for rows, _ in cases for row in rows],
                       'motion': [motion for _, motion in cases]}))
