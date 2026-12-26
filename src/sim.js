@@ -3095,7 +3095,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   knockMe, struck, touchMe, guardMul, VBL, placeEn, airK, origG, atOrig, VWPN, LWPN,
   L2WPN, L2MSL_KG, launcher, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
   KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt,
-  groundAt, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, dice, onLeg, planted,
+  groundAt, groundRect, slopeOf, topOf, botOf, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, dice, onLeg, planted,
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,

@@ -55,6 +55,8 @@ node tests/l2_r25_motion.js /tmp/thirdlaw-r25.json
 node tests/l2_sortie.js /tmp/thirdlaw-r25.json
 python3 romtools/scratch/verify/l2allyfire.py > /tmp/thirdlaw-ally.json
 node tests/l2_ally_fire.js /tmp/thirdlaw-ally.json
+python3 romtools/scratch/verify/l2_r28jump.py --motion > /tmp/thirdlaw-r28.json
+node tests/l2_r28_motion.js /tmp/thirdlaw-r28.json
 python3 romtools/scratch/verify/l2r14fly.py --motion > /tmp/thirdlaw-r14.json
 node tests/l2_r14_motion.js /tmp/thirdlaw-r14.json
 node tests/l2_fly.js

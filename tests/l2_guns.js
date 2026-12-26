@@ -15,7 +15,10 @@ for (const n of [5, 6]) for (const side of [-1, 1]) { const w = play('l2:' + n),
 // 2. 部隊の味方 R28：縦の差 32 px 未満で前にいる敵へ、水平に 10 px／f、33 f おき、足もとの 19 px 上から。後ろ・縦に遠い敵には撃たない
 { const res = [];
   for (const [dx, dy] of [[60, 0], [60, 31], [60, 33], [-60, 0]]) { const w = play('l2:1'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); const o = s.d.l2.sp.find(q => q[7] === 'r28'), m = w.m, d = s.X(Math.max(o[0], s.d.l2.keys[o[10]]) + 10) - m.x; m.x += d; for (const f of m.feet) f.x += d; VS.cam(w, Infinity); s.todo.forEach(t => { if (t.o !== o) t.done = 1; else t.done = 0; });
-    run(w, 2); const a = s.mine.find(q => q.h === 'r28'); if (!a) { res.push(null); continue; } s.act = []; run(w, 160); const e = foeAt(s, a.x + dx * PX, 0), ts = [], ys = new Set(), vs = new Set(); a.ph = 'stand'; a.t = 1e9; e.y = a.y + dy * PX;
+    run(w, 2); const a = s.mine.find(q => q.h === 'r28'); if (!a) { res.push(null); continue; } s.act = [];
+    for (let i = 0; i < 400 && a.ph !== 'land'; i++) run(w, 1);
+    if (a.ph !== 'land') throw Error('R28 が接地しない');
+    const e = foeAt(s, a.x + dx * PX, 0), ts = [], ys = new Set(), vs = new Set(); a.ph = 'stand'; a.t = 1e9; e.y = a.y + dy * PX;
     run(w, 140, i => { for (const q of w.shots) if (q.own && q.rec === '06039100' && !q.seen) { q.seen = 1; ts.push(i); ys.add(Math.round((q.y - a.y) / PX)); vs.add([Math.round(q.vx / PX / 60), Math.round(q.vy / PX / 60)].join('/')); } }); res.push([ts.length, ts.slice(1).map((t, k) => t - ts[k]).join('・'), [...ys].join(), [...vs].join()]); }
   say(res.every(Boolean) && res[0][0] >= 4 && res[0][1].split('・').every(v => v === '33') && res[0][2] === '19' && res[0][3] === '10/0' && res[1][0] >= 4 && !res[2][0] && !res[3][0], 'R28 の銃：前 60 px の敵へ間 ' + (res[0] || [])[1] + ' f・足もとの ' + (res[0] || [])[2] + ' px 上・速さ ' + (res[0] || [])[3] + ' px／f、縦の差 31 px ' + (res[1] || [])[0] + ' 発・33 px ' + (res[2] || [])[0] + ' 発、後ろ ' + (res[3] || [])[0] + ' 発'); }
 // 3. 敵の砲（設計の見直し 69。検証 342〜344。プ＋実）：砲は 1 f に決まった量ずつ、範囲の中だけを回る。前の向きは画面の枠の外でだけ自機の側へ
