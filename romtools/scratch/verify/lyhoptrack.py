@@ -1,4 +1,5 @@
 """レイノスの敵を追跡する。引数なしで第 6 面前半の跳躍を lyhop6a_proto.js と同じ形式で出力。
+--series で第 6 面中盤の連続跳躍の間隔と高さを測る。
 詳細な軌道を表示する場合は lyhoptrack.py 保存状態 処理番号,処理番号… フレーム数 [間隔]。
 """
 import sys
@@ -24,10 +25,17 @@ def ground_gap(x, y):
             return ((y + scroll + dy) & ~15) + 16 - scroll - y
 
 
-if len(sys.argv) not in (1, 4, 5):
+series = sys.argv[1:] == ['--series']
+if not series and len(sys.argv) not in (1, 4, 5):
     raise SystemExit(__doc__)
 events = len(sys.argv) == 1
-state, handlers, limit = ('st_stage6_play', '3060,3148', '1540') if events else sys.argv[1:4]
+if series:
+    state, handlers, limit = 'st_scene6b', '3060,3148', 900
+    jumps = []
+elif events:
+    state, handlers, limit = 'st_stage6_play', '3060,3148', 1540
+else:
+    state, handlers, limit = sys.argv[1:4]
 codes = {int(h, 16) for h in handlers.split(',')}
 interval = int(sys.argv[4]) if len(sys.argv) == 5 else 8
 enemy = previous = None
@@ -55,7 +63,17 @@ for f in range(int(limit)):
     x, y = s(word(enemy + 0xC)), s(word(enemy + 8))
     vx = velocity(enemy + 0x1E)
     counter = word(enemy + 0x2A)
-    if events:
+    if series:
+        # 4 回目は残り回数を表示する前に浮遊へ戻り、同じ欄が浮遊時間になる。
+        if jumps:
+            jumps[-1][2] = min(jumps[-1][2], y)
+        if previous and previous[0] == 0x3148 and velocity(enemy + 0x22) < 0:
+            if code == 0x3060 or counter < previous[1]:
+                jumps.append([f, y, y])
+                if len(jumps) == 4:
+                    break
+        previous = code, counter
+    elif events:
         phase = '浮遊' if code == 0x3060 else f'跳躍 残り{counter}'
         if phase != previous:
             print(f - born, phase, '横', x, '縦', y, '横速度', f'{vx:.2f}')
@@ -64,3 +82,10 @@ for f in range(int(limit)):
         vy = velocity(enemy + 0x22)
         print('f', f, f'{code:04X}', '横', x, '縦', y, f'速さ {vx:.2f} {vy:.2f}',
               '＋17', word(enemy + 0x16) & 255, '＋2A', counter, '地面まで', ground_gap(x, y))
+
+if series:
+    if len(jumps) != 4:
+        raise SystemExit(f'離陸が 4 回に届かない（{len(jumps)} 回）')
+    print('離陸 f', *(f for f, _, _ in jumps))
+    print('間隔 f', *(b[0] - a[0] for a, b in zip(jumps, jumps[1:])))
+    print('高さ px', *(y - peak for _, y, peak in jumps[:-1]))
