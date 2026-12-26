@@ -515,6 +515,13 @@ function zgSec(p, c, h, T) { return { p, T, cx: Math.cos(c), cy: Math.sin(c), ax
 function zgProj(o, x, y, s) { // 点 (x, y) を、扇 s（向き c ± h・大きさ T 以下）へ射影して o に入れる
   if (s.ax * y - s.ay * x > 0 || s.bx * y - s.by * x < 0) { const up = s.cx * y - s.cy * x > 0, ex = up ? s.ax : s.bx, ey = up ? s.ay : s.by, d = Math.max(0, x * ex + y * ey); x = d * ex; y = d * ey; }   // 扇の外：近い方の縁へ
   const r = Math.sqrt(x * x + y * y), k = r > s.T ? s.T / r : 1; o[0] = x * k; o[1] = y * k; }
+// レイノス2 の無重力加速。各軸で気流に対して 8 px/f を目指し、最大 1.5 px/f²。
+// 次の 1 f で速度差を埋める力と、目標速度で受ける抵抗に釣り合う力を求める。
+// 実際に出せる力は 3 基の噴射の位置・角度・上限と姿勢から zgAlloc が決める。
+function l2BoostAcc(input, speed, air, drag) {
+  const target = input * 8 * L2_PX * 60, limit = 1.5 * L2_PX * 3600;
+  return clamp((air + target - speed) * 60 + drag * target, -limit, limit);
+}
 function zgThrusters(P, e, gain = 1) { // 照準の上げ角 e（機体の座標で）での 3 基の位置・扇・上限
   const mc = Math.atan2(-P.noz[1], -P.noz[0]); // 主噴射：噴射口から重心へ向かう向きが中心（今の試作と同じ）、±gimbal
   const ce = Math.cos(e), se = Math.sin(e), ox = P.st[0] - P.sho[0], oy = P.st[1] - P.sho[1];
@@ -525,16 +532,16 @@ function zgThrusters(P, e, gain = 1) { // 照準の上げ角 e（機体の座標
   ];
 }
 const ZG_IT = 80, ZG_EPS = 0.01;   // 繰り返しの上限と、止める変化（N。3 基とも 1 回の変化がこれより小さければ解けている）
-function zgSolve(TH, D, tau, F0, half) { // half: 背中の扇の上半分（+1）か下半分（-1）
+function zgSolve(TH, D, tau, F0, half, cost) { // half: 背中の扇の上半分（+1）か下半分（-1）
   const sec = TH.map((t, i) => i === 1 ? zgSec(t.p, half * t.h / 2, t.h / 2, t.T) : zgSec(t.p, t.c, t.h, t.T)), LL = ZG_L * ZG_L;
   let F = F0.map((f, i) => { const o = [0, 0]; zgProj(o, f[0], f[1], sec[i]); return o; }), Fn = [[0, 0], [0, 0], [0, 0]], tk = 1; const Y = F.map(f => f.slice());
-  let L = 3 + 1e-3; for (const t of sec) L += (t.p[0] * t.p[0] + t.p[1] * t.p[1]) / LL;
+  let L = 3 + cost; for (const t of sec) L += (t.p[0] * t.p[0] + t.p[1] * t.p[1]) / LL;
   const st = 1 / L; let ex = 0, ey = 0, et = 0;
   const err = X => { ex = -D[0]; ey = -D[1]; et = -tau; for (let i = 0; i < 3; i++) { ex += X[i][0]; ey += X[i][1]; et += sec[i].p[0] * X[i][1] - sec[i].p[1] * X[i][0]; } };
   for (let it = 0; it < ZG_IT; it++) {
     err(Y); const kt = et / LL, tn = (1 + Math.sqrt(1 + 4 * tk * tk)) / 2, b = (tk - 1) / tn; let ch = 0;
     for (let i = 0; i < 3; i++) { const y = Y[i], f = F[i], n = Fn[i], q = sec[i];
-      zgProj(n, y[0] - st * (ex - kt * q.p[1] + 1e-3 * y[0]), y[1] - st * (ey + kt * q.p[0] + 1e-3 * y[1]), q);
+      zgProj(n, y[0] - st * (ex - kt * q.p[1] + cost * y[0]), y[1] - st * (ey + kt * q.p[0] + cost * y[1]), q);
       const dx = n[0] - f[0], dy = n[1] - f[1]; ch = Math.max(ch, Math.abs(dx), Math.abs(dy), Math.abs(n[0] - y[0]), Math.abs(n[1] - y[1])); y[0] = n[0] + b * dx; y[1] = n[1] + b * dy; }
     const t = F; F = Fn; Fn = t; tk = tn; if (ch < ZG_EPS) break;
   }
@@ -544,15 +551,17 @@ function zgSolve(TH, D, tau, F0, half) { // half: 背中の扇の上半分（+1�
 // 返す値：{ F: 3 基の力, s: 欲しい力のうち出せた割合, half }。prev は前回の結果（続きから解くと速く、向きが飛ばない）
 function zgAlloc(P, D, tau, e, prev, gain = 1) {
   const TH = zgThrusters(P, e, gain), Dm = Math.hypot(D[0], D[1]);
+  // 大推力時も、噴射量を抑える項が姿勢の誤差より強くならないようにする。
+  const cost = 1e-3 / Math.max(1, gain / 2);
   const ok = r => r.eF <= Math.max(300, 0.02 * Dm) && r.eT <= 400;
   const F0 = prev && prev.F ? prev.F : [[0, 0], [0, 0], [0, 0]];
   let best = null;
   for (const half of (prev && prev.half === -1 ? [-1, 1] : [1, -1])) {
-    let r = zgSolve(TH, D, tau, F0, half);
+    let r = zgSolve(TH, D, tau, F0, half, cost);
     if (ok(r)) { best = { F: r.F, s: 1, half }; break; }
     let lo = 0, hi = 1, got = null; // 力を縮めて、回す力を保ったまま出せる最大を探す
-    for (let k = 0; k < 6; k++) { const s = (lo + hi) / 2; r = zgSolve(TH, [D[0] * s, D[1] * s], tau, got ? got.F : F0, half); if (ok(r)) { lo = s; got = { F: r.F, s, half }; } else hi = s; }
-    if (!got) { r = zgSolve(TH, [0, 0], tau, F0, half); got = { F: r.F, s: 0, half }; } // 力は出せない。回す力だけ、出せるぶんを出す
+    for (let k = 0; k < 6; k++) { const s = (lo + hi) / 2; r = zgSolve(TH, [D[0] * s, D[1] * s], tau, got ? got.F : F0, half, cost); if (ok(r)) { lo = s; got = { F: r.F, s, half }; } else hi = s; }
+    if (!got) { r = zgSolve(TH, [0, 0], tau, F0, half, cost); got = { F: r.F, s: 0, half }; } // 力は出せない。回す力だけ、出せるぶんを出す
     if (!best || got.s > best.s) best = got;
   }
   best.TH = TH;
@@ -1814,7 +1823,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const f = m.aimLock ? Math.sign(inp.mx) || m.facing : inp.aimX < m.x ? -1 : 1;
     inp = { ...inp, aimX: m.x + f * 30, aimY: m.y + 1 };
   } else if (boost && inp.my > 0 && !level && (inp.aimX == null || inp.idleAim) && !inp.fire && !inp.cannon && !inp.subs?.length) {
-    inp = { ...inp, aimX: m.x + m.facing * P.uArm, aimY: m.y + 30 };
+    inp = { ...inp, aimX: m.x + (Math.sign(inp.mx) || m.facing) * P.uArm, aimY: m.y + 30 };
   }
   const tilt = Math.abs(wrap(m.th));
   if (off || lies(m)) { m.jump = false; for (const f of m.feet) f.st = 'AIR'; } // 股関節の可動範囲を超えた → 脚は支えられない
@@ -2011,14 +2020,21 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     }
     else if (gM === 0 || w.fly) {   // w.fly：重さのある所を、無重力と同じ 3 基の噴射で飛ぶ（面の係が立てる。場面 17）。噴射で出せる強さのうち、重さを支える分 hold を先に取り、残りで動く。背負う噴射器（m.pack）があれば、重さはそれが支える（力は重心を通る。表 PACK）
       // ── 無重力：押したい向き（入力）か、止めにいく向き（入力なし）へ、3 基の噴射で押す。姿勢も噴射だけで戻す ──
-      // 原作は方向＋ジャンプで速さが倍。背中と肩の上限を上げ、主噴射・姿勢制御はそのまま使う。
-      const gain = boost ? 2 : 1;
-      const rvx = w.refVx || 0, rvy = w.refVy || 0, hold = m.pack ? 0 : gM, A = P.zgA * gain - hold, my = inp.my || 0, br = inp.noBrake ? 0 : 1;
-      const axW = inp.mx ? inp.mx * A : br * clamp(-P.zgKb * (m.vx - rvx), -A, A), ayW = hold + (my ? my * A : br * clamp(-P.zgKb * (m.vy - rvy), -A, A));
       if (m.pack) { fy += P.M * gM; m.packF[1] += gM; }
-      const tauW = P.I * (P.zgKp * wrap(-m.th) - P.zgKd * m.om);
       m.zgN = ((m.zgN || 0) + 1) % 4;
       if (m.zgN === 1 || !m.zg) { // 割り振りは 60 回/秒。そのあいだは機体に対して同じ力を保つ
+        const rvx = w.refVx || 0, rvy = w.refVy || 0, hold = m.pack ? 0 : gM;
+        const A = P.zgA * (boost ? 2 : 1) - hold, br = inp.noBrake ? 0 : 1;
+        const air = !w.ghost && w.air;
+        const drive = (input, v, ref, flow) => {
+          if (!input) return br * clamp(-P.zgKb * (v - ref), -A, A);
+          if (!boost) return input * A;
+          return l2BoostAcc(input, v, flow ?? ref, air?.k || 0);
+        };
+        const axW = drive(inp.mx, m.vx, rvx, air?.vx), ayW = hold + drive(inp.my, m.vy, rvy, air?.vy);
+        // 加速中の上限を変えるのは背中と肩だけ。姿勢は減衰の比を保ち、4 倍の速さで戻す。
+        const gain = boost ? Math.max(2, Math.hypot(axW, ayW) / P.zgA) : 1, rate = boost ? 4 : 1;
+        const tauW = P.I * (P.zgKp * wrap(-m.th) * rate * rate - P.zgKd * m.om * rate);
         const c = Math.cos(m.th), s = Math.sin(m.th), Dx = (c * axW + s * ayW) * f * P.M, Dy = (-s * axW + c * ayW) * P.M;
         const e = clamp(wrap((f > 0 ? m.aim : Math.PI - m.aim) - m.th * f), 0, Math.PI / 2);
         m.zg = zgAlloc(P, [Dx, Dy], tauW * f, e, m.zg, gain);

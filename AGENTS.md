@@ -22,7 +22,9 @@
 python3 -m pip install stable-retro==1.0.2 capstone py7zr numpy Pillow
 sh tools/setup_env.sh /path/to/archives
 python3 romtools/leynos_verify.py L59
-python3 romtools/scratch/verify/l2zgboost.py 0 16
+python3 romtools/scratch/verify/l2zgboost.py 0 16 24
+python3 romtools/scratch/verify/l2zgboost.py --axes
+node tests/l2_zgboost.js
 python3 romtools/scratch/verify/lregen.py --shield
 python3 romtools/scratch/verify/l2repairbody.py --steps
 python3 romtools/scratch/verify/l2repairbody.py --allocation --steps 120

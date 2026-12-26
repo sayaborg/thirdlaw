@@ -1,4 +1,4 @@
-# レイノス2 任務 7：下へ引く段 n の中で、上だけ・上＋跳ぶを押した時に上がれるか。引数は気流の段、または --cooling（加速をやめた直後の熱）。
+# レイノス2 任務 7：下へ引く段 n の中で、上だけ・上＋跳ぶを押した時に上がれるか。引数は気流の段、--axes（無風で縦横の加速と最高速）、または --cooling（加速をやめた直後の熱）。
 # 段は gbr＋206・上がり終えた値 gbr＋208 に「段×64」を、保存データの中で 1 度だけ書く（l2energy.off）。位置は 1/16 px、下が＋。熱は gbr＋178。
 import sys; sys.path[:0] = ['romtools', 'romtools/scratch/verify']
 import l2energy as G
@@ -6,6 +6,28 @@ e = G.e
 from rom_paths import SATURN_SAVE
 raw = (SATURN_SAVE / 'l2_begin_m7.st').read_bytes(); s16 = lambda a: (e.peek16(a) ^ 0x8000) - 0x8000
 def word(s, a): return s[G.off(a)] << 8 | s[G.off(a + 1)]
+
+if sys.argv[1:] == ['--axes']:
+    # 気流が始まる前に 12 f 測る。加速は両軸別で、斜めも同じ速さに達する。
+    e.load(raw)
+    e.run(21)
+    start = e.save()
+    def position():
+        return [(e.peek16(a) << 16 | e.peek16(a + 2)) / 16 for a in (0x060189FC, 0x06018A00)]
+    for keys, direction in [(['RIGHT'], (1, 0)), (['LEFT'], (-1, 0)), (['UP'], (0, -1)),
+                            (['DOWN'], (0, 1)), (['UP', 'RIGHT'], (1, -1))]:
+        for boost, acc, top in [([], 0.375, 4), (['A'], 1.5, 8)]:
+            e.load(start)
+            last = position()
+            for f in range(1, 13):
+                e.step(keys + boost)
+                pos = position()
+                speed = [x - prev for x, prev in zip(pos, last)]
+                if speed != [d * min(acc * f, top) for d in direction]:
+                    raise ValueError(f'{keys + boost} {f} f 速度 {speed}')
+                last = pos
+            print('+'.join(keys + boost), '加速', acc, '速度', *speed)
+    sys.exit(0)
 
 if sys.argv[1:] == ['--cooling']:
     # 方向だけ残した場合と、方向を離した場合を同じ状態から比べる。

@@ -1,11 +1,11 @@
 // 任務7。レイノス2 の標準機、熱の単位は原作の gbr+178。
 const assert = require('node:assert/strict');
 const S = require('../src/sim.js');
-const { play } = require('./world.js');
+const { play, frame } = require('./world.js');
 const { vpf } = S.gameUnits('l2');
 
-function space(wind) {
-  const w = play('l2:7', { enter: false }), m = w.m;
+function space(wind, mech = 'l2') {
+  const w = play('l2:7', { enter: false, mech }), m = w.m;
   S.setSolids([[-1e5, 1e5, -1e5 + 1, -1e5]]);
   S.setGravity(0);
   w.sides = w.sideS = null;
@@ -97,3 +97,32 @@ for (const side of [-1, 1]) {
   assert.ok(!m.aimLock && Math.sin(m.aim) > .95, '固定を解除すると上昇用の姿勢に戻る');
 }
 console.log('ok  上昇加速中の自動照準と手動操作の優先');
+
+// 無風。原作の各軸の目標は斜めでも 8 px/f（l2zgboost.py --axes）。出せる力で近づける。
+for (const body in S.L2BODY) {
+  const mech = body === '1' ? 'l2' : 'l2b' + body;
+  for (const [mx, my] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const { m, run } = space(undefined, mech);
+    const main = S.zgThrusters(m.P, 0)[0].T;
+    run({ mx, my, jump: true, idleAim: true }, 100);
+    assert.equal(m.zg.TH[0].T, main);
+    assert.ok(Math.abs(m.vx / vpf - 8 * mx) < .15 && Math.abs(m.vy / vpf - 8 * my) < .15, mech + ' ' + [mx, my]);
+  }
+}
+console.log('ok  無重力の加速 8 機 × 8 方向');
+
+// 任務 7 で 50 f 上昇。段 16 は原作 182 px、段 24 は 82 px。
+for (const [pull, height] of [[16, 182], [24, 82]]) {
+  const w = play('l2:7', { enter: false }), { m, st } = w;
+  const tick = keys => frame(w, { aimX: m.x + 30, aimY: m.y + 1, ...keys });
+  for (let i = 0; i < 20; i++) tick();
+  st.pull = pull;
+  st.airV = pull / 4;
+  tick();
+  const y = m.y, hp = m.hp;
+  for (let i = 0; i < 50; i++) tick({ my: 1, jump: true, idleAim: true });
+  const rise = (m.y - y) * 60 / vpf;
+  assert.equal(m.hp, hp);
+  assert.ok(Math.abs(rise - height) < 25 && Math.abs(m.vy / vpf - (8 - pull / 4)) < .2);
+  console.log('ok  気流の段', pull, '上昇', rise.toFixed(1), 'px');
+}
