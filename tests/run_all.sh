@@ -239,6 +239,7 @@ need vscenes; echo "== 味方の射出順と反動"; node l2_ally_fire.js
 need vscenes; echo "== R25 の発進"; node l2_sortie.js
 need vscenes; echo "== R25 の目標選択・噴射・反動"; node l2_r25_motion.js
 need vscenes; echo "== R28 の踏み切り・着地・反動"; node l2_r28_motion.js
+need vscenes; echo "== R28 の被弾時の損傷・速度と離床"; node l2_r28_hit.js
 need vscenes; echo "== R14 の速度指令と重力復帰"; node l2_r14_motion.js
 need vscenes; echo "== 画面外での艇の折り返しと歩兵の位置"; node l2_patrol.js
 need vscenes; echo "== QZ の突進軌道と制動"; node l2_qz_motion.js

@@ -1227,8 +1227,12 @@ function packPush(w, to, v, dt) { const m = w.m, { acc } = PACK[m.pack], go = i 
 //  packHelp：艦の打ち出し機が横の加速 a [m/s²] で押す間、噴射器も出せるいっぱいまで押す（速さは打ち出しの決まりが決め、ここでは噴射器の受け持ちだけを書く）
 function packHelp(m, a) { m.packA = [clamp(a, 0, PACK[m.pack].acc), G]; }
 const packAt = (m, art = m.pack) => { const { at: [u, v], lo } = PACK[art], c = Math.cos(m.th), n = Math.sin(m.th), x = u * m.facing; return { art, x: m.x + x * c - v * n, y: m.y + x * n + v * c, vx: m.vx, vy: m.vy, lo, face: m.facing, th: m.th }; };   // 背負っている物を、離れた物体（sim.js の w.loose）の形で。背負う間の絵もこれで描く
-// 物の速さ [横, 上] m/s：物理の機体は体の速さ、乗り物は欄 vel（吊った機体が写すのと同じ値）、ほかは欄 vx（px／f。縦は物ごとに向きがちがうので 0 とする）
-function velOf(w, e) { return e.w ? [e.w.m.vx, e.w.m.vy] : e.vel || [(e.vx || 0) * 60 * GAME_U[w.game].px, 0]; }
+// 物の速さ [横, 上] m/s：物理の機体は体の速さ、乗り物は欄 vel（吊った機体が写すのと同じ値）、質点は px/f で下向きが正。それ以外は符号が一定しないため横だけを使う
+function velOf(w, e) {
+  if (e.w) return [e.w.m.vx, e.w.m.vy];
+  const v = gameUnits(w.game).vpf;
+  return e.vel || [(e.vx || 0) * v, e.pointKg && e.vy ? -e.vy * v : 0];
+}
 // 倒れた体が残る（検証 457.3。プ＋実。試作 500）：作品の表 GAME_U の欄 stay の f だけ、倒れた時の姿 of が見え、倒れた時の速さのまま重力で動く。当たらず、撃たない
 function stayBody(w, e, n) { const o = bodyAs(e, ...(e.stands ? [0, 0] : velOf(w, e))); const h = o.y - groundAt(o.x, o.y); o.lo = e.stands ? h : Math.min(o.lo, h); w.loose.push({ ...o, of: { ...e, hp: e.hp0 || 1 }, from: [o.x, o.y], life: n / 60 }); }
 // 「こわれる段」（検証 83・84.1・184・580・581。プ＋実）：耐久が尽きた物 e が、消えるまでの間。毎 f 1 回呼ぶ。続く間は真、終わる f に偽（印 dieDone）。行 D の欄：
@@ -2847,6 +2851,13 @@ function struck(w, at, q, from) { const m = w.m, [x, y] = at[0].length > 2 ? [(a
   const ally = w.enemies.find(e => e.ally && e.hp > 0 && at.some(b => b.length > 2 ? boxOver(e, b) : hitEn(e, b[0], b[1])));
   if (ally) {
     if (ally.w) push(ally.w.m, [x, y], false, (jx, jy) => strike(ally.w.m, x, y, jx, jy));
+    else if (ally.pointKg && isBullet(q)) {
+      // 質点の速度は画面座標（px/f、下が正）。衝突は世界座標（m/s、上が正）で解く。
+      const [vx, vy] = velOf(w, ally), v = gameUnits(w.game).vpf;
+      const [jx, jy] = stopPointBullet(q, ally.pointKg, vx, vy);
+      ally.vx = (vx + jx / ally.pointKg) / v;
+      ally.vy = -(vy + jy / ally.pointKg) / v;
+    }
     const E = foeE(w, q, armOf(w, ally));
     firstHit(q, ally);
     if (w.game !== 'l2' || acceptDamage(w, ally, clockOf(w), E)) harmAlly(w, ally, E / w.dmgJ);
@@ -2882,27 +2893,27 @@ const perDue = s => !(s.per >= 1) || !!s.due;   // per が 1 より小さい弾�
 const SHOT_HOP = 16, shotHops = (w, s, dt) => Math.max(1, Math.ceil(Math.hypot(s.vx, s.vy) * dt / (SHOT_HOP * GAME_U[w.game].px) - 1e-6));
 const isBullet = s => s.kg > 0 && s.E != null && !s.pm && !s.pierce && !s.light;
 // 貫通しない実弾。衝突直後に弾と接触点の速度が一致する力積を解く。
+function stopPointBullet(s, M, vx, vy) {
+  const reduced = 1 / (1 / s.kg + 1 / M);
+  return [reduced * (s.vx - vx), reduced * (s.vy - vy)];
+}
 // 各自由度に単位力積を与えたときの応答を足す。並進には質量、回転には慣性モーメントを使う。
 function stopBullet(s, m, [x, y], leg, car) {
+  if (!m) return stopPointBullet(s, car.car.M, car.vx, car.vy);
   let vx = s.vx, vy = s.vy, xx = 1 / s.kg, xy = 0, yy = xx;
   function axis(a, b, speed, inertia) {
     vx -= a * speed; vy -= b * speed;
     xx += a * a / inertia; xy += a * b / inertia; yy += b * b / inertia;
   }
-  if (!m) {
-    axis(1, 0, car.vx, car.car.M);
-    axis(0, 1, car.vy, car.car.M);
-  } else {
-    const M = trunkM(m);
-    const { foot, h, a, b, c, d } = leg || { h: [x, y], a: 1, b: 0, c: 0, d: 1 };
-    const rx = h[0] - m.x, ry = h[1] - m.y;
-    axis(a, b, m.vx, M);
-    axis(c, d, m.vy, M);
-    axis(rx * c - ry * a, rx * d - ry * b, m.om, m.P.I);
-    if (foot?.mass) {
-      axis(1 - a, -b, foot.pvx, m.P.mFoot);
-      axis(-c, 1 - d, foot.pvy, m.P.mFoot);
-    }
+  const M = trunkM(m);
+  const { foot, h, a, b, c, d } = leg || { h: [x, y], a: 1, b: 0, c: 0, d: 1 };
+  const rx = h[0] - m.x, ry = h[1] - m.y;
+  axis(a, b, m.vx, M);
+  axis(c, d, m.vy, M);
+  axis(rx * c - ry * a, rx * d - ry * b, m.om, m.P.I);
+  if (foot?.mass) {
+    axis(1 - a, -b, foot.pvx, m.P.mFoot);
+    axis(-c, 1 - d, foot.pvy, m.P.mFoot);
   }
   const det = xx * yy - xy * xy;
   return [(vx * yy - vy * xy) / det, (vy * xx - vx * xy) / det];

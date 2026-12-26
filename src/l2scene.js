@@ -1302,7 +1302,9 @@
     const g = A.getG() / (VPF * FPS);
     if (e.ph == null) { e.ph = 'stand'; e.t = len(); e.f = face; }
     const floor = A.groundRect(e.x, e.y + 1e-8);
-    if (e.ph === 'air' || e.ph === 'fall' || !floor || A.topOf(floor, e.x) < e.y - 1e-8) {
+    // 被弾で床から離れる時は、次の接触まで床から力を受けない。
+    if (e.ph === 'air' || e.ph === 'fall' || !floor || A.topOf(floor, e.x) < e.y - 1e-8 ||
+        e.vy + e.vx * A.slopeOf(floor) < -1e-8) {
       if (e.ph !== 'air') e.ph = 'fall';
       r28Flight(e, g);
       return;
@@ -1520,11 +1522,12 @@
   //  up（位置＝足もとから箱の真ん中まで）、gun（足と別の銃の行 AGUN）、spin（絵を砲の向き q.gun に回す。絵の角は物の欄 artAng）、idle（考える処理を呼ばない印）、far（遠くで消える印のビット。無ければ L2MINEGO×256）
   //  箱：R28 は横 ±8・足もとから 1〜39 px 上（表 $060ABA94）、R31 は ±16・±8（$060AEAA0）、R33 は ±16・±16（$060A84CC）。プ。
   //  R33 は始めの艦の砲台（任務 5 $060A822C・任務 6 $060AEBF8。検証 334.1。プ＋実）：動かず、撃つだけ。遠くで消える印は添え値の下のバイトのビット 0（$060A830E。7 つとも立っている）。欄 fore：添え値の上のバイトのこのビットが立つ物（下の 2 つ）は、地形の手前の絵よりさらに手前（$060A826E。絵の優先 2。プ＋実）
-  const L2MINE = { r28: { fell: L2STAY, dp: 600, box: L2MAN, go: r28Step, gun: AGUN.r28, idle: e => e.par >> 8 === 1 }, r31: { dp: 0, box: [16, 8], go: r31Step }, r33: { dp: 0, box: [16, 16], far: 1, gun: AGUN.r33, spin: 1, fore: 2 } };
+  const L2MINE = { r28: { pointKg: r28Body.M, fell: L2STAY, dp: 600, box: L2MAN, go: r28Step, gun: AGUN.r28, idle: e => e.par >> 8 === 1 }, r31: { dp: 0, box: [16, 8], go: r31Step }, r33: { dp: 0, box: [16, 16], far: 1, gun: AGUN.r33, spin: 1, fore: 2 } };
   L2MINE.r26 = { dp: 0, box: L2MAN, go: humStep, hum: HUM.r26, full: 1 };   // 任務 1 の R27・任務 2 の R26・任務 4 の R30（同じ処理。番地のずれだけ。46 章）
   L2MINE.r32 = { dp: 1000, box: L2MAN, go: humStep, hum: HUM.r32 };   // 任務 6 の R32（耐久力 300、倒れると罰点 ＋1000。収め方は R28 と同じ置き場の印。140.2）
   const L2MK = (s, w, o) => {
     const K = L2MINE[o[7]], e = mk('l2mine', o[3], K.box, { x: s.X(o[0]), y: s.Y(o[1]), ly: 1, mirB: 1, ally: 1, col: '#5a8aa0', h: o[7], par: o[8], fore: o[8] >> 8 & K.fore, ar: o[11], ...(K.fell ? { fell: K.fell } : null), onFell: () => l2pen(s, K.dp), go: K.go, age: 0 }); picOf(s, e);
+    if (K.pointKg) e.pointKg = K.pointKg;
     if (K.hum) humMk(e, K.hum);   // 人型の味方は物理の機体
     s.mine.push(e); s.mineN++; w.enemies.push(e); return e; };
   const mineStep = (s, w, a) => {
