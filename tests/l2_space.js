@@ -28,13 +28,27 @@ const v = q => Math.hypot(q.vx, q.vy) / (S.gameUnits('l2').px * 60);
 { const { w, s } = near(26, 'r16', -150); let e = null; const sp = {};
   run(w, 60 * 20, () => { e = e || s.act.find(q => q.h === 'r16');   /* 〔試作 295〕自機は止まる（敵はいつも自機の方へ流れるので離れて消えない。前は横 150 px について行った） */ for (const q of w.shots) if (!q.own && !q.s16) { q.s16 = 1; const k = Math.round(v(q)); sp[k] = (sp[k] || 0) + 1; } });
   say(e && e.hp0 === 4000 && sp[6] >= 7, '任務 6 の耐久力 10000 の機体：耐久力 ' + (e && e.hp0) + '（原作 4000）、弾（px／f：数） ' + JSON.stringify(sp)); }
-{ const { w, s } = near(26, 'r16', -240); let e = null; w.m.wv.out = true;   // 2b. 試作 295（検証 170・171）：流れる間は枠（縁 $F380）の外なら自機の方を向いて足し続け、|横| ≤ 1 で止まる。止まる段は動かない。狙い撃ちの間は 44 f（自機が止まっているとき）
-  run(w, 2, () => { e = e || s.act.find(q => q.h === 'r16'); }); const m = w.m; m.x = e.x - 240 * S.gameUnits('l2').px; e.ph = 'flow'; e.t = 0; e.vx = 6; e.face = 1; let stopV = null, x0 = null, still = true, n = 0;
-  run(w, 200, () => { m.x = e.x - 240 * S.gameUnits('l2').px; if (stopV === null && e.ph === 'pause') { stopV = e.vx; x0 = e.x; } else if (e.ph === 'pause' && e.x !== x0) still = false; if (e.ph !== 'flow' && e.ph !== 'pause') return true; });
+// R16 は左へ向き直り、原作で停止する速度域に入ったら両軸を制動する。
+{ const { w, s } = near(26, 'r16', -240); let e = null; w.m.wv.out = true;
+  run(w, 2, () => { e = e || s.act.find(q => q.h === 'r16'); });
+  const m = w.m, px = S.gameUnits('l2').px;
+  e.ph = 'flow'; e.t = 0; e.vx = 6; e.face = 1;
+  let brakeV, at, still = true;
+  run(w, 200, () => {
+    m.x = e.x - 240 * px;
+    if (e.ph === 'brake' && brakeV == null) brakeV = e.vx;
+    if (e.ph === 'pause') {
+      at ||= [e.x, e.y];
+      if (e.vx || e.vy || e.x !== at[0] || e.y !== at[1]) still = false;
+    }
+    return !['flow', 'brake', 'pause'].includes(e.ph);
+  });
   const ts = [], mx = m.x, my = m.y; run(w, 60 * 60, () => { m.x = mx; m.vx = 0; return e.nA > 0 && e.ph === 'atk'; });   // 狙い撃ちのくじが出るまで
   run(w, 200, i => { m.x = mx; m.vx = 0; m.y = my; m.vy = 0; for (const q of w.shots) if (!q.own && q.rec === '0603931C' && !q.cp && !q.s16b) { q.s16b = 1; if (ts.length < 3) ts.push(i); } });
   const gaps = ts.slice(1).map((v2, k) => v2 - ts[k]);
-  say(stopV !== null && Math.abs(stopV) <= 1 && still && ts.length === 3 && gaps.every(g => g >= 44 && g <= 50), 'R16：右へ 6 px／f で流れていて、左の自機の方へ向き直って止まった横の速さ ' + (stopV === null ? '-' : stopV.toFixed(3)) + ' px／f（原作 ±1 以内で止まる）、止まる段で' + (still ? '動かない' : '動いた') + '、狙い撃ち ' + ts.length + ' 発、間 ' + gaps.join('・') + ' f（原作 44。向き直る分だけ延びる）'); }
+  say(Math.abs(brakeV) <= 1 && at && still && ts.length === 3 && gaps.every(g => g >= 44 && g <= 50),
+    'R16 の制動開始時の横速度 ' + brakeV + ' px/f、両軸の静止 ' + !!(at && still) + '、狙い撃ち ' + ts.length + ' 発、間隔 ' + gaps.join('・') + ' f');
+}
 { const { w, s } = near(26, 'r18', -100); let e = null, n = 0, t0 = -1, t1 = -1;
   run(w, 60 * 8, i => { e = e || s.act.find(q => q.h === 'r18'); for (const q of w.shots) if (!q.own && !q.s18 && !q.cp && Math.round(v(q)) === 16) { q.s18 = 1; n++; if (n === 1) t0 = i; if (n === 2) t1 = i; } });
   say(n >= 3 && t1 - t0 === 93, '任務 6 の 11 機の敵：8 秒で ' + n + ' 組（1 組 3 発の列。検証 39 章）、組の間 ' + (t1 - t0) + ' f（原作 93）'); }

@@ -435,9 +435,9 @@
   const R15 = { at: [[24, -13], [24, -7], [32, 1], [24, 9], [24, 15]], aim: 3, after: 23, se: ['16', [17, '30']], die: { len: 7 }, parts: [[0, 0, 30000, [-16, 48, -20, 40], 9]] };   // parts：前と体を覆う、傷を受けない箱（$060A362C。親が倒れて 7 f 後に消える。検証 534.2。プ＋実）
   //  at：宇宙の大きい敵の誘導弾 5 発の出る所 [横, 縦]（$060A33BC。プ）。aim：撃つ構えの拍（終わりの拍に撃つ）、after：撃ったあとの拍（検証 54 章。実：126 回とも 3、120 回 23）
   // 任務 5 の最後の敵・任務 6 の 3 機（$060A1CA8。動き $060A1D58。レイノス2 解析 55 の 9 章。プ＋実）。値は表 $06039F42 を難しさ（GL）で引く（添字 0〜5。GL 1〜5 は 1〜5）
-  //  耐久力：型（添え値の下 8 ビット）が 1 なら 10000、ほかは 4000。動き（無重力。検証 170）：画面の近くなら毎 f 自機の方を向く。流れる（いつも向いている側へ ±3/16 で 10 px／f まで。l2acc ＝ $06032B88。縦は自機の方へ ±1/16 で 0.5 px／f まで。32〜256 f）
-  //   → 時間が尽きても向いている側へ足し続け、速さが ±1 px／f に入った f に止まる（ブレーキは無い）→ 16〜64 f 待つ → 4 つから乱数で 1 つ：流れる・誘導弾 3 発・狙い撃ち（r10+5 回）・子の物体（$060A25A8。解析 57 の 4 章：自機の方へ 16 px／f で 31 f まで飛び、自機に当たると傷 507 を 1 回与えて止まる → 30 f 止まる → 同じ速さで親へ戻り、17 px 以内で消える。戻る間は当たらない。撃っても壊れない。親は子が戻るまで待つ。腕の向きの範囲 FEAC〜011C は R16.aimLim）。
-  //  カメラの横が 7680 以上の所（任務 5 の最後の場面）では考える処理を呼ばない（動かない。銃だけ）。
+  // 流れる間は横に 3/16、縦に 1/16 px/f² で加速する。高度の基準は原作の自機の座標。
+  // 原作が横速度 ±1 px/f 以内で待機に入る時点から制動し、停止までを待機時間に含める。
+  // カメラの左端が 7680 px 以上の間は行動を進めず、慣性が残れば同じ上限で制動する。
   //  銃：(r10+0)＋3 回待ち、横の速さが 3 px／f 以下のとき、向いている側 (48, +32) px から 7 方向（0・±40・±84・±128／1024 周）に記録 $06039308（6 px／f、命 133）。実測の 126 f は処理落ち（2 f に 1 回）で延びた数で、試作は回数で入れた（解析 57 の 10 章【案】）
   //  狙い撃ち：自機の方へ 1 回撃つと、記録 $0603931C の「続けて出す数」15 で 1 回おきに 15 発の列（L2B の 6 列目）。これを r10+5 回くり返す
   //   間は「数え（r11＋2）が 0 まで → 腕を目標へ（−340〜＋284/1024 周に切る）→ 着いたら数え 43 → 32 の f に撃つ」で、32＋腕を回す f＋11（自機が止まっていれば 44 f。検証 171）。
@@ -914,15 +914,36 @@
       patrol(w.m, e, ay, { maxX: R18.vx[g], maxY: R18.vmax[g], acc: R18.acc[g], up: 1 });
       if (++e.g6 % (R18.gun[g] + R18.sw) === 0) l2fire(w, '06039330', e.x, e.y, 0, -1, [R18.at, 0]);
     },
-    r16(s, w, e) { const m = w.m, g = glOf(w, e) + 1, roll = ([u, n]) => u * (1 + A.dice(s, n));   // 上の R16。段は 始め → 流れる → 止まる → 攻撃（R16ATK）→ 始め の 1 本（$060A1CA8。検証 376.1）
+    r16(s, w, e) {
+      const m = w.m, g = glOf(w, e) + 1, roll = ([u, n]) => u * (1 + A.dice(s, n));
       if (e.ph == null) { e.hp = e.hp0 = R16.hp[(e.par & 255) === 1 ? 1 : 0]; e.ph = 'begin'; e.vx = e.vy = e.arm = e.aw = e.c2 = 0; }
-      if (--e.c2 < 0) e.c2 = 0;   // 物の ＋10（r11＋2）：毎 f 1 減る数え
-      if (s.camL < R16.still) {
-        if (e.ph === 'begin') { e.ph = 'flow'; A.seOut(m, R16.se.flow); e.t = roll(R16.flow); e.gw = R16.wait[g] + R16.sw; }   // $060A1E7C：流れる長さをくじで決め、銃の待ちを頭から始める
-        else if (e.ph === 'flow') { e.vx = l2acc(e.vx, e.face, R16.acc, R16.vmax); e.vy = l2acc(e.vy, Math.sign(-(m.y - e.y)), R16.vyAcc, R16.vyMax); e.x += e.vx * PX; e.y -= e.vy * PX;   // いつも向いている側へ足す。位置を足すのはこの段だけ（$06032B88 の中）
-          if (e.t > 0) e.t--; else if (Math.abs(e.vx) <= R16.stop) { e.ph = 'pause'; e.t = roll(R16.pause) + R16.pick; } }   // 時間が尽きたあと |横| ≤ stop を通った f に止まる
-        else if (e.ph === 'pause') { if (--e.t <= 0) { e.atk = R16ATK[A.dice(s, R16ATK.length)]; e.ph = e.atk ? 'atk' : 'begin'; e.n = 0; } }
-        else if (e.atk(s, w, e, ++e.n, g)) e.ph = 'begin'; }
+      if (--e.c2 < 0) e.c2 = 0;
+      const active = s.camL < R16.still;
+      if (active && e.ph === 'flow') {
+        e.vx = l2acc(e.vx, e.face, R16.acc, R16.vmax);
+        e.vy = l2acc(e.vy, Math.sign(e.y - A.origY(m)), R16.vyAcc, R16.vyMax);
+        if (e.t > 0) e.t--;
+        else if (Math.abs(e.vx) <= R16.stop) {
+          e.ph = 'brake';
+          e.t = roll(R16.pause) + R16.pick;
+        }
+      } else {
+        e.vx = approach(e.vx, 0, R16.acc);
+        e.vy = approach(e.vy, 0, R16.vyAcc);
+        if (active) {
+          if (e.ph === 'begin') {
+            e.ph = 'flow'; A.seOut(m, R16.se.flow);
+            e.t = roll(R16.flow); e.gw = R16.wait[g] + R16.sw;
+          } else if (e.ph === 'brake' || e.ph === 'pause') {
+            if (!e.vx && !e.vy) e.ph = 'pause';
+            if (--e.t <= 0) {
+              e.atk = R16ATK[A.dice(s, R16ATK.length)];
+              e.ph = e.atk ? 'atk' : 'begin'; e.n = 0;
+            }
+          } else if (e.atk(s, w, e, ++e.n, g)) e.ph = 'begin';
+        }
+      }
+      e.x += e.vx * PX; e.y -= e.vy * PX;
       l2face(s, w, e, L2SEE.r16);   // 枠（縁 $F380）の外にいる f だけ自機の方を向く（$060A1DE8。考える処理を止めたあとも。検証 376.1）。枠の中では向きが残る（検証 344.1。プ＋実）ので、近くで後ろへ回りこめば弾が来ない
       if (e.ph !== 'atk' && e.ph !== 'begin' && --e.gw <= 0 && Math.abs(e.vx) <= R16.gunV) { e.gw = R16.wait[g] + R16.sw; const x = e.x + e.face * R16.fanAt[0] * PX, y = e.y - R16.fanAt[1] * PX;   // 銃は、くじ（$060A1F56）から次の流れる段の始めまで切れる
         for (const a of R16.fan) l2fire(w, '06039308', x, y, a, e.face); }
