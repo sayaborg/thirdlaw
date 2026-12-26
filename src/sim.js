@@ -2689,11 +2689,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const ph = f.phi || 0;
       const tx = f.mass ? f.px : hp[0] + P.lAir * Math.sin(ph); // 接地していないときの足の位置：重さのある点として動かした結果
       const ty = f.mass ? f.py : hp[1] - P.lAir * Math.cos(ph);
-      f.x += m.vx * dt + clamp(tx - f.x, -P.airFootV * dt, P.airFootV * dt);
+      const gone = tx - f.x, near = clamp(gone, -P.airFootV * dt, P.airFootV * dt);   // 体から見た足の離れと、この刻みで詰める分。残りが landTol より小さければ着ける（体の横の速さにはよらない）
+      f.x += m.vx * dt + near;
       let gA = gnd(f.x, Math.max(hp[1] - P.footUp, yPrev)); if (gA > hp[1] && !reachAt(f.x, gA)) gA = gnd(f.x, hp[1] - P.footUp);   // 腰より上の床は、脚の届く間だけ（検証 431.3）
        // 見る床は、腰より下の床と、足が今まで上にいた床
       f.y = (gM > 0 || magN) ? Math.max(gA, ty) : ty;
-      if (!off && !m.getup && (gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(tx - f.x) < P.landTol && Math.abs(ph - Math.asin(m.lf * P.standX / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9 && !solidAt(f.x, gA + 0.05)) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。設計の見直し 64）。床の真上が段の中なら、そこには着けない（胴が段の角に乗った時に下の床へ着くと、段の中の脚を押し出す力で跳ね飛ぶ）
+      if (!off && !m.getup && (gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(gone - near) < P.landTol && Math.abs(ph - Math.asin(m.lf * P.standX / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9 && !solidAt(f.x, gA + 0.05)) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。設計の見直し 64）。床の真上が段の中なら、そこには着けない（胴が段の角に乗った時に下の床へ着くと、段の中の脚を押し出す力で跳ね飛ぶ）
         f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, alongTop(groundRect(f.x, gA + 0.05, m.ign), m.vx, m.vy), push); m.ev.push(['land', -m.vy]);
       }
     }
