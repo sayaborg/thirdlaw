@@ -3,9 +3,24 @@ const assert = require('node:assert/strict');
 const S = require('../src/sim.js'), { play, frame: tick } = require('./world.js');
 const px = S.gameUnits('l2').px;
 const close = (a, b, name) => assert.ok(Math.abs(a - b) < 1e-7, name + ' ' + a + ' ≠ ' + b);
+// 任務1で水平に構える。l2gunorigin.py --fixed で、弾の初期位置のばらつきを取り除いた値。
+for (const [weapon, forward, up] of [
+  ['MG-100', 27, 23], ['MG-120', 27, 23], ['ASR-15', 30, 24], ['PR-AT2', 30, 24]
+]) {
+  const w = play('l2:1', { enter: false }), m = w.m;
+  m.wv = S.l2Arms([weapon]);
+  for (const f of [-1, 1]) {
+    Object.assign(m, { facing: f, aim: f > 0 ? 0 : Math.PI, shield: false, th: 0, rc: 0 });
+    const { muz } = S.frame(m);
+    close((muz[0] - m.x) * f / px, forward, weapon + ' 足元から前');
+    close((muz[1] - S.origY(m)) / px, up, weapon + ' 足元から上');
+  }
+}
+console.log('立ち姿の銃口と足元の距離を 4 種・左右で確認');
+
 let n = 0;
 for (const [weapon, forward, up] of [
-  ['MG-100', 32, 4], ['MG-120', 32, 4], ['ASR-15', 34, 5], ['PR-AT2', 34, 5],
+  ['MG-100', 31, 4], ['MG-120', 31, 4], ['ASR-15', 34, 5], ['PR-AT2', 34, 5],
   ['GG-5714', 36, 5], ['GL-3B', 51, 12], ['A101-BZ', 50, 14], ['L-10000', 32, 4]
 ]) {
   const w = play('l2:1', {enter: false}), m = w.m;

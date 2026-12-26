@@ -57,6 +57,12 @@ for (const [i, turn] of [30, 22, 18, 12, 8].entries()) {
   for (let f = 0; f < 500 && !w.enemies.some(e => e.h === 'msl'); f++) tick(w, {});
   const q = w.enemies.find(e => e.h === 'msl'), foe = w.st.foe;
   assert.ok(q && foe);
+  // R14 の装甲は幅24 px。脚と重ならない胴の中央で測る。
+  const hull = foe.w.m;
+  for (const face of [-1, 1]) {
+    const hit = offset => S.bodyHit(hull, hull.P, ...S.frame(hull).loc([face * offset * px, 0]));
+    assert.ok(hit(11.9375) && !hit(12.0625));
+  }
   assert.equal(q.age, 0);
   assert.equal(q.turn, turn);
   assert.ok(near((q.x - foe.x) / px, q.face * 10) && near((q.y - foe.y) / px, 18));
