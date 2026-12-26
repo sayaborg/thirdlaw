@@ -1,0 +1,78 @@
+// 原作の速度指令と、噴射や射撃で実際に生じる運動量は分けて検証する。
+const assert = require('node:assert/strict');
+const VS = require('../src/vscene.js');
+const {r25Aim, r25Speed} = VS.kit.l2t;
+const raw = process.argv[2] && JSON.parse(require('fs').readFileSync(process.argv[2]));
+let compared = 0;
+if (raw) {
+  assert.equal(raw.targets.length, 43);
+  for (const [dx, dy, enemy, seed, frames, ax, ay] of raw.targets) {
+    const [duration, x, y] = r25Aim(dx, dy, enemy, seed);
+    assert.ok(duration === frames && x === ax && y === ay, `目標のずれ (${dx}, ${dy})、乱数 ${seed}`);
+  }
+  assert.deepEqual(raw.motion.map(rows => rows.length), [211, 121, 241, 241]);
+  for (const rows of raw.motion) for (let i = 1; i < rows.length; i++) {
+    const prev = rows[i-1], cur = rows[i];
+    for (let k = 0; k < 2; k++) assert.equal(16 * r25Speed(prev[k] / 16, cur[k+2]), cur[k]);
+    compared++;
+  }
+  console.log('R25 の目標選択 ' + raw.targets.length + ' 回、速度 ' + compared + ' 更新を原作と照合');
+}
+// 0 と 1 はともに次の拍に再選択。負の加速は小さい側に丸める。
+assert.deepEqual(r25Aim(320, -224, false, 3), [1, 4, -4]);
+assert.deepEqual(r25Aim(-320, 224, false, 0), [1, -4, 4]);
+assert.deepEqual(r25Aim(-6.4375, 1.8125, true, 144), [1, 2, -4]);
+assert.deepEqual(r25Aim(-8.3125, 29.1875, true, 103), [4, 2, -4]);
+assert.equal(r25Speed(-4, -3), -4);
+assert.equal(r25Speed(4, 2), 4);
+
+// 任務 5 の発進後 20 秒。被弾を除外し、胴と両脚の運動量の変化を噴射と反動で説明できるか調べる。
+const {GM, launchTeam} = require('./world.js');
+const S = require('../src/sim.js');
+const w = launchTeam(5), {vpf} = S.gameUnits('l2');
+const launch = S.launcher;
+const states = new Map(w.st.allies.map(a => [a.w.m, {shots:0, residual:0, speed:0, thrust:0}]));
+const momentum = b => [0, 1].map(i => S.trunkM(b) * (i ? b.vy : b.vx)
+    + b.feet.reduce((p, f) => p + (f.mass ? b.P.mFoot * (i ? f.pvy : f.pvx) : 0), 0));
+S.launcher = (body, ...args) => {
+  const fire = launch(body, ...args), state = states.get(body);
+  if (!state) return fire;
+  return (x, y, kg, ux, uy) => {
+    state.shots++;
+    state.kick[0] -= kg * ux;
+    state.kick[1] -= kg * uy;
+    return fire(x, y, kg, ux, uy);
+  };
+};
+try {
+  for (let i = 0; i < 1200; i++) {
+    for (const [b, s] of states) {
+      s.p = momentum(b); s.kick = [0, 0]; s.jet = [0, 0];
+    }
+    for (let j = 0; j < 4; j++) {
+      GM.tick(w, {mx:0, aimX:w.m.x+10, aimY:w.m.y});
+      for (const [b, s] of states) for (const t of b.thr) {
+        s.jet[0] += t[2] * GM.DT;
+        s.jet[1] += t[3] * GM.DT;
+      }
+    }
+    for (const [b, s] of states) for (const [k, p] of momentum(b).entries()) {
+      const unit = b.P.M * vpf;
+      s.speed = Math.max(s.speed, Math.abs(p) / unit);
+      s.thrust = Math.max(s.thrust, Math.abs(s.jet[k]) / unit);
+      const r = Math.abs(p - s.p[k] - s.jet[k] - s.kick[k]);
+      s.residual = Math.max(s.residual, r);
+    }
+    w.m.hp = w.m.hpMax;
+    w.shots.length = 0;
+  }
+} finally {
+  S.launcher = launch;
+}
+assert.equal(states.size, 3);
+for (const s of states.values()) {
+  assert.ok(s.shots > 0 && s.residual < 1e-7);
+  assert.ok(Math.abs(s.speed - 4) < 1/16 && Math.abs(s.thrust - 4/16) < 1/16);
+  console.log('R25 の重心の最大速度 ' + s.speed.toFixed(4) + ' px/f、噴射による最大速度変化 ' + s.thrust.toFixed(4)
+      + ' px/f、' + s.shots + ' 発の反動を含む運動量収支の最大誤差 ' + s.residual.toExponential(2) + ' N·s');
+}

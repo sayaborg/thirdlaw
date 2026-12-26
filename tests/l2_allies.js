@@ -95,7 +95,7 @@ for (const [n, keys, x, y] of [[5, [3925, 3941, 3957], 3734, 1296], [6, [544, 86
 }
 { const w = play('l2:6'), s = w.st, m = w.m; w.ghost = 1; let air = 0, gnd = 0, all = 0, pv = null; const ph = new Set(), da = new Set();
   const bodies = new Map();
-  let transition = 0, matched = 0, buried = 0, drift = 0, dv = 0, continuous = true;
+  let lag = 0, transition = 0, matched = 0, buried = 0, drift = 0, dv = 0, continuous = true;
   for (let i = 0; i < 5000; i++) {
     for (let k = 0; k < 4; k++) S.step(w, { mx: (i % 900) < 700 ? 1 : 0, aimX: m.x + 10, aimY: m.y }, 1 / 240);
     // 重力を切り替える面の更新と、その前後で力を積分する物理の更新を分けて測る。
@@ -105,13 +105,14 @@ for (const [n, keys, x, y] of [[5, [3925, 3941, 3957], 3734, 1296], [6, [544, 86
       if (!b) continue;
       if (!bodies.has(unit)) bodies.set(unit, b);
       if (bodies.get(unit) !== b) continuous = false;
-      if (!s.gOn && S.solidAt(b.x, b.y)) buried++;
+      if (!s.gOn && (S.solidAt(b.x, b.y) || [1, 39].some(h => S.solidAt(unit.x, unit.y + h * px)))) buried++;
       before.push({unit, x: b.x, y: b.y, vx: b.vx, vy: b.vy});
     }
     VS.cam(w); VS.step(w, 1 / 60); m.hp = m.hpMax; fell(w, 'r16');
     if (s.gOn && transition < 2) {
       for (const old of before) {
         const b = old.unit.w.m;
+        lag = Math.max(lag, Math.abs(m.x - b.x) / px);
         continuous &&= bodies.get(old.unit) === b;
         drift = Math.max(drift, Math.hypot(b.x - old.x, b.y - old.y) / px);
         dv = Math.max(dv, Math.hypot(b.vx - old.vx, b.vy - old.vy) / vpf);
@@ -121,8 +122,8 @@ for (const [n, keys, x, y] of [[5, [3925, 3941, 3957], 3734, 1296], [6, [544, 86
     }
     const a = s.allies[0]; if (!a) continue; if (!s.gOn) { if (a.hum) air++; continue; } all++; const q = a.plan; if (!q) continue; gnd++; ph.add(q.ph);
     if (q.ph === 'dash' && !q.pull && pv != null && Math.abs(q.vx) > Math.abs(pv) && Math.abs(q.vx) < 128 / 16) da.add(Math.round(Math.abs(q.vx - pv) * 16)); pv = q.ph === 'dash' && !q.pull ? q.vx : null; }
-  say(continuous && matched === 6 && buried === 0 && drift === 0 && dv === 0,
-    '任務 6 の同じ 3 機で重力復帰前後を比較。地形内の胴 ' + buried + ' 回、面の処理による移動は最大 ' + drift.toFixed(3) + ' px、速度変化 ' + dv.toFixed(3) + ' px/f');
+  say(continuous && matched === 6 && lag < 640 && buried === 0 && drift === 0 && dv === 0,
+    '任務 6 の同じ 3 機で重力復帰前後を比較。自機との横距離は最大 ' + lag.toFixed(1) + ' px、地形内の頭・胴・足元 ' + buried + ' 回、面の処理による移動は最大 ' + drift.toFixed(3) + ' px、速度変化 ' + dv.toFixed(3) + ' px/f');
   say(s.allies.length === 3 && air === 0 && all > 0 && gnd >= all - 1 && ph.has('walk') && [...da].every(v => v === 4), '任務 6 の味方の機体：無重力の所で足の形 ' + air + ' 拍、重力のある所で足の形 ' + gnd + '／' + all + ' 拍、段 ' + [...ph].join('・') + '、滑りの 1 f の速め ' + ([...da].join('・') || 'なし') + '/16（原作 4/16）'); }
 // 3b. R32 の銃：始めの画面の真ん中に 1 機だけ出し、動かない的を置くと 20 拍ごとに 1 発（記録 $060392F4）。画面の外の味方は的を選ばないので、画面の中に出す（試作 366）
 { const w = play('l2:6'), s = w.st; w.ghost = 1; s.todo.forEach(t => { t.done = 1; }); run(w, 2); for (const q of s.mine) { q.hp = 0; q.gone = 1; } const o = s.d.l2.sp.find(q => q[7] === 'r32').slice(), L = [];

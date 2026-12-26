@@ -490,24 +490,28 @@
   const R14M = { acc: 2 / 16, max: 3, front: 24, up: 20, vertical: 36 };
   const R14FLIGHT = { max: R14M.max * VPF, acc: R14M.acc * VPF * 60 };
   const r14Speed = (v, a) => A.clamp(v + a, -R14M.max, R14M.max);
-  // $060327E0 は機体側にずれを足す。照準の角度は $06004744 の丸めた正接を使う。
-  const R14TAN = Array.from({ length: 64 }, (_, i) => i === 63 ? 32767 : Math.round(256 * Math.tan((i + 1) * Math.PI / 128)));
-  const r14Aim = (dx, dy, seed) => {
-    // $06003400 の連続 3 回。使うのは下位 8 ビットだけ。
-    const draw = () => seed = (5 * seed + 1) & 255;
-    const frames = 16 + (draw() & 48);
-    const x = dx - ((draw() & 7) - 3) * 16, y = dy - ((draw() & 7) - 3) * 16;
+  // $06003400 の連続した乱数の下位 8 ビット。R14・R25 は更新間隔を引いてから行き先を選ぶ。
+  const nextByte = seed => (5 * seed + 1) & 255;
+  const flightTan = Array.from({ length: 64 }, (_, i) => i === 63 ? 32767 : Math.round(256 * Math.tan((i + 1) * Math.PI / 128)));
+  // $060327E0 は機体側にずれを足す。角度は $06004744 の正接、加速は積の下位 8 ビットを落とす。
+  const flightAim = (dx, dy, roll, mask, bias, strength) => {
+    const rx = nextByte(roll), ry = nextByte(rx);
+    const x = dx - ((rx & mask) - bias) * 16, y = dy - ((ry & mask) - bias) * 16;
     const slope = x ? Math.floor(Math.abs(256 * y / x)) : Infinity;
     let k = 0;
-    while (k < R14TAN.length && R14TAN[k] <= slope) k++;
+    while (k < flightTan.length && flightTan[k] <= slope) k++;
     const a = k * Math.PI / 128;
-    const accel = v => Math.floor(Math.round(v * 256) * R14M.acc * 16 / 256) / 16;
-    return [frames, accel(Math.sign(x) * Math.cos(a)), accel(Math.sign(y) * Math.sin(a))];
+    const accel = v => Math.floor(Math.round(v * 256) * strength / 256);
+    return [accel(Math.sign(x) * Math.cos(a)), accel(Math.sign(y) * Math.sin(a))];
+  };
+  const r14Aim = (dx, dy, seed) => {
+    const roll = nextByte(seed), [ax, ay] = flightAim(dx, dy, roll, 7, 3, R14M.acc * 16);
+    return [16 + (roll & 48), ax / 16, ay / 16];
   };
   // $06032BD8・$06032C38 の接触点は速度の向きで決まる。先の障害物までに逆噴射で止まる。
-  const r14Brake = (v, hit) => {
+  const flightBrake = (v, acc, hit) => {
     // 縦横同時に制動する余裕を見て半分の加速で見積もる。1 px 刻みで探し、1 px 手前で止める。
-    const a = R14M.acc / 2, dir = Math.sign(v);
+    const a = acc / 2, dir = Math.sign(v);
     for (let d = 0; d <= Math.ceil(v * v / (2 * a) + Math.abs(v)); d++) {
       if (hit(dir * d)) return dir * Math.min(Math.abs(v), stopSpeed(Math.max(0, d - 2), a));
     }
@@ -526,8 +530,8 @@
     e.vx = r14Speed(e.vx ?? 0, e.ax);
     e.vy = r14Speed(e.vy ?? 0, e.ay);
     const fx = Math.sign(e.vx) * R14M.front, fy = Math.sign(e.vy) * R14M.vertical;
-    const vx = r14Brake(e.vx, d => A.solidAt(e.x + (fx + d) * PX, e.y + R14M.up * PX));
-    const vy = r14Brake(e.vy, d => A.solidAt(e.x + vx * PX, e.y + (fy + d) * PX));
+    const vx = flightBrake(e.vx, R14M.acc, d => A.solidAt(e.x + (fx + d) * PX, e.y + R14M.up * PX));
+    const vy = flightBrake(e.vy, R14M.acc, d => A.solidAt(e.x + vx * PX, e.y + (fy + d) * PX));
     e.pilot = humPilot; e.pset = HUM.d1.pset;
     flySuit(s, e, vx, vy, humH(HUM.d1), R14FLIGHT);
   };
@@ -1086,15 +1090,18 @@
     if ((G.n && p.n >= G.n) || (G.slots && p.kids.length >= (p.o[8] & G.slots)) || !l2need(s, w, G.need) || (G.made && s.made >= G.made)) return; const at0 = G.pair ? l2pair(s, p) : G.span ? l2slot(s, p, G.span) : 0; if (at0 < 0) return;
     const o = p.o, k = o[11], c = G.mid && l2mid(s), sg = () => (rnd(s) < 0.5 ? -1 : 1), at = G.at != null ? [l2mid(s)[0] + G.at, o[1]] : G.mid ? [c[0] + sg() * G.mid[0], c[1] + sg() * G.mid[1]] : [o[0], o[1] + (G.dy[0] + (G.dy[1] > 1 ? A.dice(s, G.dy[1]) : 0)) * G.dy[2] + G.dy[3]], up = G.alt ? ((A.dice(s, 256) & G.alt[0]) + G.alt[1]) * G.alt[2] : 0, r = [at[0], at[1] + (G.low ? up / 16 : 0), k[0], o[3], 0, o[5], 0, k[1], up], e = k[0] === 'g' ? L2E(s, w, r) : L2F(s, w, r);
     p.kids.push(e); p.n++; s.made++; if (G.se) A.seOut(w.m, G.se); for (let i = 0; i < (G.pair ? 2 : G.span || 0); i++) s.slot[at0 + i] = e; };
-  // 任務 5・6 の味方の機体（耐久力 30000。減っても 30000 に戻す＝倒れない。解析 50・81）。3 機。動きの処理は任務 5 が $060A6338、任務 6 が $060A9684（中は同じ形：選ぶ $060A696C ↔ 動く $060A6A38）。
-  //  選ぶ：待ち（乱数 0〜15 f）のあと、狙う敵がいればその敵へ（$060327E0）、いなければ自機との差で決める：横の差が 320 px 以上なら ±4、縦は 224 px 以上なら ±4、ほかは横 0・縦 −1〜＋2 の乱数（プ）。値は加速（1/16 px／f²）。
-  //  動く（$060A6A38。検証 239。プ＋実）：毎 f 加速を速さに足して ±max（4 px／f）で切る（$06032BD8・$06032C38）。加速が 0 なら速さはそのまま残る（寄せて止めない）。
-  //  狙う敵がいるとき（解析 58 の 4 章。プ＋実）：「自分＋(0, −16 px)＋ずれ」から的への向きの、長さ v の加速（成分は 0 の側へ整数に切る）。ずれは縦横とも ((乱数 & 112) − 48) × 16 px（−768〜＋1024 px、8 通り）なので、向きはほぼでたらめ。
-  //   的は、画面の中心から横 sel[0]・縦 sel[1] px の中（画面と、その端から 40 px）にいる敵のうち、いちばん近い物（$06020B86。距離の 2 乗で比べる。検証 25 章）。撃つ：30 f ごとに記録 $060392E0（13 px／f、命 49）を、砲の向きにそって (12, 0) px から 1 発。
-  //   砲の向きは「自分＋(0, −20 px)」から的への向きを −240〜＋204／1024 周（前が 0、下が＋）に収めた値。敵への傷は先頭の車の弾と同じ威力（20・6・1）。
-  const R25 = { off: [112, 48, 16], up: 16, v: 4, max: 4, back: 10944 };
-  //  back（検証 270。プ）：任務 5・6 の味方は毎 f 動きの段の前に、画面の中心が世界の横 back（中心 0x2EC00）以上なら向きを左に書く（$060A63C6／$060A9712）。動きの段が向きを書く時（的がいる時）はそちらが勝つ。
-  //   試作は、的がいなければ左を向く（印 left と同じ向き。飛ぶ形は allyStep、足の形は HUM.r32.leftAt）。原作の飛ぶ形は選ぶ拍（1〜16 f ごと）に的のない向き（印 left のビット）を書くので、その 1 f だけ右に戻る所は写していない【推定：見た目だけの差】
+  // 任務 5・6 の味方 R25。選択した拍にも加速し、残りが 0 以下なら次の拍に選び直す。
+  const R25 = { up: 16, v: 4, max: 4, back: 10944 };
+  const r25Speed = (v, dv) => A.clamp(v + dv / 16, -R25.max, R25.max);
+  const R25FLIGHT = { max: R25.max * VPF, acc: R25.v / 16 * VPF * 60 };
+  // $060A696C・$060A9CB8。敵がいれば照準点どうし、いなければ自機との足元の差（下向きが正）。
+  const r25Aim = (dx, dy, enemy, seed) => {
+    const roll = nextByte(seed), frames = Math.max(1, roll & 15);
+    if (enemy) return [frames, ...flightAim(dx, dy, roll, 112, 48, R25.v)];
+    const x = Math.abs(dx) >= 320 ? Math.sign(dx) * R25.v : 0;
+    const y = Math.abs(dy) >= 224 ? Math.sign(dy) * R25.v : (nextByte(roll) & 3) - 1;
+    return [frames, x, y];
+  };
   // 物体 9〜11 は配置表の順に艦から出る。重力が戻っても同じ物理の機体を使う。
   const launchAlly = (s, w, o) => {
     const a = mk('l2ally', o[3], L2MAN, {
@@ -1115,31 +1122,48 @@
   };
   // 味方の的（$06020B86。R25・人型の味方 HUM が使う）：画面の中心から L2SEE.sel の中にいる敵のうち、いちばん近い物
   const l2near = (s, a) => { const ax = s.mx(a.x), ay = s.my(a.y); let tg = null, bd = 1e9; for (const e of s.act) { if (e.hp <= 0 || !l2see(s, e, L2SEE.sel)) continue; const d = Math.hypot(s.mx(e.x) - ax, s.my(e.y) - ay); if (d < bd) { bd = d; tg = e; } } return tg; };
-  const allyStep = (s, w, a) => { const m = w.m, Q = R25, B = () => A.dice(s, 256), ax = s.mx(a.x), ay = s.my(a.y), tg = l2near(s, a);
-    if (--a.t <= 0) { a.t = 1 + A.dice(s, 16); const px = s.mx(m.x), py = s.my(A.origY(m));
-      if (tg) { const ox = ((B() & Q.off[0]) - Q.off[1]) * Q.off[2], oy = ((B() & Q.off[0]) - Q.off[1]) * Q.off[2], dx = s.mx(tg.x) - (ax + ox), dy = s.my(tg.y) - (ay - Q.up + oy), L = Math.hypot(dx, dy) || 1; a.dvx = Math.trunc(dx / L * Q.v); a.dvy = Math.trunc(dy / L * Q.v); }
-      else { const dx = px - ax, dy = py - ay; a.dvx = dx >= 320 ? 4 : dx <= -320 ? -4 : 0; a.dvy = dy >= 224 ? 4 : dy <= -224 ? -4 : A.dice(s, 4) - 1; } }
+  // $06032A2C の画面中央からの限界を自機からの距離の目安にする。原作の座標の書き換えを避け、相対速度を落として編隊に戻る。
+  const formationSpeed = (v, pos, center, last, limit, acc) => {
+    const d = pos - center, ref = last == null ? 0 : A.clamp(center - last, -R25.max, R25.max);
+    const lo = ref - stopSpeed(limit + d, acc / 2), hi = ref + stopSpeed(limit - d, acc / 2);
+    return A.clamp(A.clamp(v, lo, hi), -R25.max, R25.max);
+  };
+  const allyStep = (s, w, a) => {
+    const m = w.m, Q = R25, tg = a.tg?.hp > 0 ? a.tg : null;
+    if (--a.t <= 0) {
+      const dx = ((tg ? tg.x : m.x) - a.x) / PX;
+      const dy = tg ? (a.y - tg.y) / PX + (tg.h === 'r14' ? 0 : Q.up) : (a.y - A.origY(m)) / PX;
+      [a.t, a.dvx, a.dvy] = r25Aim(dx, dy, !!tg, A.dice(s, 256));
+    }
     if (a.exitX != null) {
       if (a.x < a.exitX) { a.dvx = Q.v; a.dvy = 0; a.t = 1; }
       else a.exitX = null;
     }
     // 速度指令は原作の各軸 4 px/f まで。実際の機体は地形と噴射の制約を受ける。
-    a.vx = A.clamp(a.vx + a.dvx / 16, -Q.max, Q.max);
     const em = a.w && a.w.m, up = humH(HUM.r25g), acc = Q.v / 16;
-    let vy = A.clamp(a.vy + a.dvy / 16, -Q.max, Q.max);
-    // 横に最大 2 画面先まで、自機の高度に一番近い通路を探す。
+    const cx = s.mx(m.x), cy = s.my(A.origY(m));
+    a.vx = approach(a.vx, formationSpeed(r25Speed(a.vx, a.dvx), s.mx(a.x), cx, a.cx, 640, acc), acc);
+    let vy = formationSpeed(r25Speed(a.vy, a.dvy), s.my(a.y), cy, a.cy, 448, acc);
+    a.cx = cx; a.cy = cy;
+    // 自機を追う距離まで離れたら、停止中でも自機の側に 2 画面先まで通路を探す。
     // 縦横同時に噴く余裕を見て、半分の加速で制動する距離を床と天井から空ける。
     if (em) {
-      const reach = a.vx * (2 * s.vw / Q.max) * PX;
+      const dx = (m.x - em.x) / PX;
+      const reach = (Math.abs(dx) >= 320 ? Math.sign(dx) : a.vx / Q.max) * 2 * s.vw * PX;
       const [lo, hi] = A.wayTo({ x: em.x, y: m.y, P: em.P }, em.x + reach, A.fieldY(s));
       const margin = Math.min((hi - lo) / 2, em.P.box[2] + Q.max * Q.max * PX / acc);
-      const min = stopSpeed((em.y - hi + margin) / PX, acc);
-      const max = stopSpeed((em.y - lo - margin) / PX, acc);
+      // 上向きは姿勢を保ったまま出せる推力が小さい。通常噴射の加速度を制動距離の見積もりに使う。
+      const brake = Math.min(acc / 2, em.P.zgA / (VPF * 60));
+      const min = stopSpeed((em.y - hi + margin) / PX, acc / 2);
+      const max = stopSpeed((em.y - lo - margin) / PX, brake);
       vy = A.clamp(vy, min, max);
     }
     a.vy = approach(a.vy, A.clamp(vy, -Q.max, Q.max), acc);
     a.face = tg ? (tg.x >= a.x ? 1 : -1) : a.left || l2mid(s)[0] >= l2ox(s, Q.back, 0) ? -1 : 1;
-    flySuit(s, a, a.vx, -a.vy, up);
+    // 原作の縦の検出点は上下 36 px。上昇中は頭部の上端まで含める。
+    const fy = a.vy > 0 ? -36 : -L2MAN[2];
+    const safe = flightBrake(-a.vy, acc, d => A.solidAt(a.x + a.vx * PX, a.y + (fy + d) * PX));
+    flySuit(s, a, a.vx, safe, up, R25FLIGHT);
   };
   // 味方の銃（検証 334 章。プ＋実）：足の形と別に毎 f 呼ばれる銃の段は、どの味方も同じ形。種類ごとの行 AGUN と 1 つの決まり allyGun で書く
   //  的：自分が画面の中（$06020854）にいる時だけ、いちばん近い敵（l2near）を選び、倒れるまで変えない。的がいない間は撃たず、砲は前（0）へ戻る（$060A6444 など、的を探す段の頭でねらいに 0 を書く。検証 429.2。R25・R26 はプ＋実、R32 はプ）。stay：そのまま（艦の砲台）
@@ -1589,7 +1613,7 @@
   // 試験の操作：限界を地図の端まで開け、置き場の命令 −5〜−8 も済んだことにする（自機を先の所へ運ぶ試験は、そこまでの組を一度に越えるので、原作では先に済んでいる限界の変化が運んだ所で起きるため）。遊びの決まりには使わない
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
   V.tally = tally;
-  V.kit.l2t = { L2HIT, l2shot, l2b, armPivot, r14Move, r14Speed, r14Aim, L2H, mapSides, qzMove, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, L2MK, AGUN, allyGun, l2see, l2near, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2spin, l2talking, l2msl, MSLPW };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
+  V.kit.l2t = { L2HIT, l2shot, l2b, armPivot, r14Move, r14Speed, r14Aim, r25Aim, r25Speed, L2H, mapSides, qzMove, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, R31, L2MINE, L2MK, AGUN, allyGun, l2see, l2near, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2spin, l2talking, l2msl, MSLPW };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
   // 人が選んで乗れる機体（段階 6-3。行の形は vscene.js の mechs）：任務 3 の試合の相手 5 機。値の組は足の段の行 HUM、耐久力は試合の表、絵は L2ART
   R12.forEach((q, i) => { V.kit.mechs['l2d' + (i + 1)] = { game: 'l2', name: '任務 3 の相手 ' + (i + 1) + ' 人目', pset: HUM[q.hum].pset, hp: L2DEF[23].duel[i], pic: 'vx_l2_3_' + L2ART[23][i] }; });
   // 床の材質（検証 364・365）：L2STOP は、原作で足を離した時の減速が、ふつうの床の何倍か [床（材質 6 など）, 足場（材質 5）]。
