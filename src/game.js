@@ -290,7 +290,22 @@ const GM = (function () {
     return '配分 ' + (total - left) + ' / ' + total + '　残り ' + left + ' 点' +
       (notes.length ? '（' + notes.join('・') + '）' : '');
   }
-  const L2GEAR = { spec: l2Say, list: rowsOf(A.L2WPN), items: EMPTY, init: A.l2Start(), most: v => v && typeof v !== 'number' ? 1 : Infinity, of: q => A.l2Start(q && q.body), room: (g, q, f = A.l2Fit(q?.body, g)) => { return i => i < A.L2AT.arms[1] ? i < f.room : i < A.L2AT.devs[0] || i >= A.L2AT.devs[1] || i < A.L2AT.devs[1] - f.own.length; },
+  // 装備欄は出撃時と同じ絵を使う。手に持たない武器は弾・腕・防御の光を表示する。
+  function l2GearPic(v, mech) {
+    if (!v) return;
+    if (A.L2SHIELD.kind[v]) return 'l2plate';
+    const q = A.L2WPN[v];
+    if (!q) return;
+    if (q.gun) return 'l2gun_' + q.gun;
+    if (q.k === 'ms') return 'vx_shot_' + q.art + '_rot';
+    if (q.k === 'sc') return 'l2screen2';
+    if (q.k === 'vs') return 'l2vplate';
+    if (q.k === 'op') return 'l2b3wear';
+    if (q.k === 'pu') return 'l2b' + (mech?.body ?? 1) + 'armf';
+    if (v === 'G-SONIC') return 'l2sonic0';
+    if (v === 'G-CANNON' || v === 'G-SHOT' || v === 'G-VIPER') return 'l2b7wear';
+  }
+  const L2GEAR = { pic: l2GearPic, spec: l2Say, list: rowsOf(A.L2WPN), items: EMPTY, init: A.l2Start(), most: v => v && typeof v !== 'number' ? 1 : Infinity, of: q => A.l2Start(q && q.body), room: (g, q, f = A.l2Fit(q?.body, g)) => { return i => i < A.L2AT.arms[1] ? i < f.room : i < A.L2AT.devs[0] || i >= A.L2AT.devs[1] || i < A.L2AT.devs[1] - f.own.length; },
     parts: { [A.L2AT.plate]: { name: '装甲', list: rowsOf(A.L2PLATES) }, [A.L2AT.lv]: { name: '段', list: Array.from({ length: 26 }, (_, n) => [n, String(n)]) }, ...cells(A.L2AT.devs, { name: '装置', list: EMPTY.concat(rowsOf(A.L2DEVS).filter(q => !L2FIX.includes(q[0]))) }), [A.L2AT.sh]: { name: '盾', list: rowsOf(A.L2SHIELD.kind).map(q => q[0] ? q : EMPTY[0]) },
       [A.L2AT.mob]: powerPart('mob', '機動力 MOBILE'), [A.L2AT.wp]: powerPart('wp', '武器点 WEAPON'), [A.L2AT.repair]: powerPart('repair', '修理 REPAIR') },
     fit: (g, mech) => A.l2Fit(mech?.body, g),

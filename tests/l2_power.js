@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const S = require('../src/sim.js'), GM = require('../src/game.js');
 const { sh, devs } = S.L2AT, gear = GM.GAMES.l2.gear;
 const costs = require('../assets/original/romdata/leynos2/weapon_power.json');
+const art = require('../assets/original/art.json');
 const initial = S.l2Start();
 assert.equal(S.l2Fit().weaponPoints, 5);
 assert.equal(S.l2Fit(7).weaponPoints, 26);
@@ -15,10 +16,13 @@ assert.equal(S.L2WPN.PUNCH_1.points, 1);
 assert.equal(S.L2WPN['G-SONIC'].points, 10);
 assert.equal(S.L2WPN['G-VIPER'].points, 4);
 for (const [name, w] of Object.entries(S.L2WPN)) {
+  assert.ok(art[gear.pic(name)], name);
+  if (w.gun) assert.equal(gear.pic(name), 'l2gun_' + w.gun);
   assert.ok(Number.isInteger(w.points) && w.points >= 0);
   assert.ok(gear.spec(name).includes('WEAPON ' + w.points + ' 点'), name);
 }
 for (const [name, id] of [['SHIELD', 5], ['SHIELD_2', 62], ['SHIELD_3', 73]]) {
+  assert.equal(gear.pic(name), 'l2plate');
   const g = GM.gearPut('l2', { l2: initial }, sh, name);
   assert.equal(S.l2Fit(1, g).weaponPoints, 4 + costs[id]);
   assert.ok(gear.spec(name).includes('WEAPON ' + costs[id] + ' 点'));
@@ -34,6 +38,11 @@ const all = S.l2Fit(1, g);
 assert.equal(all.weaponPoints, 24);
 assert.equal(all.pow, S.l2Fit().pow);
 assert.equal(gear.spec(''), '');
+assert.equal(gear.pic('V-SHIELD'), 'l2vplate');
+assert.equal(gear.pic('G-SONIC'), 'l2sonic0');
+assert.equal(gear.pic('SCREEN_2'), 'l2screen2');
+for (const v of ['', 20, ...Object.keys(S.L2PLATES), ...Object.keys(S.L2DEVS)]) assert.equal(gear.pic(v), undefined);
+for (const body in S.L2BODY) assert.ok(art[gear.pic('PUNCH', { body })]);
 console.log('ok 武器', Object.keys(S.L2WPN).length, '種と盾 3 種、空き枠と追加枠、初期装備と GARWIN の必要点');
 
 // 原作の出撃確定時に読んだ配分上限。装置の効果は種類ごとに加算する。

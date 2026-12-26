@@ -61,6 +61,7 @@
   #mSlots label { display:grid; grid-template-columns:4.6em minmax(0, 1fr); gap:2px 8px; align-items:center; }
   #mSlots select { width:100%; }
   #mSlots select:disabled { appearance:none; opacity:1; background:transparent; color:var(--ink); }
+  #mSlots img { grid-area:2 / 1; width:100%; height:34px; object-fit:contain; image-rendering:pixelated; filter:brightness(1.45); }
   #mSlots small { grid-column:2; margin:0; }
   #mSlots .gr > span { grid-column:1 / -1; }
   .gr select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:8px; font:inherit; max-width:100%; }
@@ -77,7 +78,7 @@
   .bar { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 0; align-items:center; }
   .bar button, .bar select { background:var(--panel); color:var(--ink); border:1px solid var(--line); padding:5px 12px; font:inherit; font-size:13px; cursor:pointer; border-radius:3px; }
   .bar button[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
-  .cols { display:grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap:12px; margin-top:12px; }
+  .cols { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap:12px; margin-top:12px; }
   section { background:var(--panel); border:1px solid var(--line); padding:10px 14px; border-radius:3px; }
   h2 { font-size:13px; margin:0 0 6px; color:var(--acc); font-weight:600; letter-spacing:.06em; }
   dl { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; margin:0; }
@@ -269,8 +270,9 @@ const ART = /*ART*/;
     const og = mk('optgroup', $('selMech'), { label: GAMES[gm].name }); for (const k in MECHS) if (MECHS[k].game === gm) mk('option', og, { value: k, textContent: MECHS[k].name });
     if (GAMES[gm].grade) { const lb = gradeBox[gm] = mk('label', $('mGrade'), { textContent: '難しさ ' }), se = lb.sel = mk('select', lb); GAMES[gm].grade.forEach((n, i) => mk('option', se, { value: String(i), textContent: n }));
       se.addEventListener('change', () => { pick.grade = { ...pick.grade, [gm]: +se.value }; save('pick', pick); }); }   // 難しさは面の作品で決まる（機体の作品によらない）
-    const G = GAMES[gm].gear, box = gearBox[gm] = mk('span', $('mSlots'), { className: 'gr' }); box.sel = []; box.lab = []; box.say = [];
+    const G = GAMES[gm].gear, box = gearBox[gm] = mk('span', $('mSlots'), { className: 'gr' }); box.sel = []; box.lab = []; box.say = []; box.pic = [];
     if (!G) mk('span', box, { textContent: '武器は面で拾って育てる' }); else G.init.forEach((_, i) => { const lb = mk('label', box, { textContent: G.parts && G.parts[i] ? G.parts[i].name + ' ' : (G.cell || '武器 ') + (i + 1) + ' ' }), se = mk('select', lb); for (const [v, n] of GM.gearList(G, i)) mk('option', se, { value: String(v), textContent: n }); box.sel.push(se); box.lab.push(lb); box.say.push(mk('small', lb));
+      if (G.pic) box.pic[i] = mk('img', lb, { alt: '', hidden: true });
       se.addEventListener('change', () => { pick.gear[gm] = GM.gearPut(gm, pick.gear, i, GM.gearList(G, i).find(o => String(o[0]) === se.value)[0], pick.mech); save('pick', pick); menuDraw(); }); }); if (G && G.tell) box.tell = mk('span', box); }   // ほかの枠にある武器を選んだら、枠を入れかえる
   function menuDraw() { for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
     $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
@@ -292,6 +294,16 @@ const ART = /*ART*/;
         se.value = String(v);
         if (se.selectedIndex < 0) se.selectedIndex = 0;
         box.lab[i].style.display = on(i) && !(se.disabled && v === '') ? '' : 'none';
+        const image = box.pic[i];
+        if (image) {
+          const k = gear.pic(v, mech), src = ART[k];
+          image.hidden = !src;
+          if (src && image.src !== src) {
+            // 誘導弾の絵は回転用の上下の余白が大きい。
+            image.style.objectFit = k.startsWith('vx_shot_') ? 'cover' : 'contain';
+            image.src = src;
+          }
+        }
         box.say[i].textContent = part?.hint ? part.hint(fit) : gear.spec(v);
       });
       if (box.tell) box.tell.textContent = gear.tell(g, mech, fit);
