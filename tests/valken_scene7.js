@@ -14,10 +14,10 @@ const frame = (w, each) => { const f = w.st.f; while (w.st.f === f) { S.step(w, 
     if (mis && w.shots.includes(mis) && mis.life > 0) mv.push([mis.t, mis.vx / VPF, -mis.vy / VPF]);
     if (fly && fly.hp <= 0 && outF < 0) outF = s.f - f0; }
   const sp = fly ? fly.vxp : 0, wait = mv.filter(q => q[0] <= 32), acc = mv.filter(q => q[0] > 33);
-  const okW = wait.length > 0 && wait.every(q => q[1] === -0.25 && q[2] === 0), okA = acc.length > 1 && acc.every((q, i) => i === 0 || Math.abs(acc[i - 1][1] - q[1] - 0x2020 / 65536) < 1e-9);
+  const okW = wait.length > 0 && wait.every(q => q[1] === -0.25 && q[2] === 0), okA = acc.length > 1 && acc.every((q, i) => i === 0 || Math.abs(Math.hypot(acc[i - 1][1] - q[1], acc[i - 1][2] - q[2]) - 0x2020 / 65536) < 1e-9 && q[1] <= acc[i - 1][1]);
   const ok = !!fly && Math.abs(sp + 3.5) < 0.07 && fly.n === 0 && okW && okA;
   console.log((ok ? 'ok  ' : 'NG  ') + '飛ぶ機体：' + log.join('、') + '、終わりの横の速さ ' + sp.toFixed(3) + '（−3.5 まで速める）、残りのミサイル ' + (fly && fly.n) + '、消えた ' + outF + ' f 後');
-  console.log((okW && okA ? 'ok  ' : 'NG  ') + 'ミサイル：32 f は横 −0.25・縦 0 のまま（' + wait.length + ' f）、そのあと毎 f 横 −0.1255 ずつ速める（' + acc.length + ' f、最後 横 ' + (acc.length ? acc[acc.length - 1][1].toFixed(2) + '・縦 ' + acc[acc.length - 1][2].toFixed(2) : '-') + ' px／f）'); }
+  console.log((okW && okA ? 'ok  ' : 'NG  ') + 'ミサイル：32 f は横 −0.25・縦 0 のまま（' + wait.length + ' f）、そのあと毎 f 0.1255 の噴射を左と縦に割り振る（' + acc.length + ' f、最後 横 ' + (acc.length ? acc[acc.length - 1][1].toFixed(2) + '・縦 ' + acc[acc.length - 1][2].toFixed(2) : '-') + ' px／f）'); }
 // 2. 当たり：自機の箱に入ると傷 12。自機の弾は当たらない（敵の弾の枠に居る。検証 116。試作 282）
 { const w = play('v:7', { enter: false }), s = w.st, m = w.m; frame(w); const h0 = m.hp, q = { x: m.x, y: m.y, vx: 0, vy: 0, life: 10, big: 1, own: 0, dmg: 12, art: 'shotEn', vart: 'v7missile', mv: 'mis7', boom: 1, t: 0 }; w.shots.push(q); frame(w);
   const hit = Math.round((h0 - m.hp) / w.dmgJ), gone = !w.shots.includes(q);
