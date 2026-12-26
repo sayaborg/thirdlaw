@@ -280,6 +280,18 @@ def check_missions(browser, touch):
     if actual != [20, 21, 17, 2]:
         raise RuntimeError(f'装置を外した後の配分が原作と違います {actual}')
 
+    # G-SONIC は溜めの途中で離しても発射し、拳を元の位置に戻す。
+    frame.evaluate('() => TL_TEST.fire(true)')
+    frame.wait_for_function('''() => {
+        const w = TL_TEST.w(), pose = KITS.l2.sonic(w.m.wv, clockOf(w));
+        return pose?.light && ART.l2sonic0 && ART['l2sonic' + pose.light];
+    }''')
+    frame.evaluate('() => TL_TEST.fire(false)')
+    frame.wait_for_function('''() => {
+        const w = TL_TEST.w(), a = w.m.wv;
+        return a.ws['G-SONIC'].mag < 100 && !KITS.l2.sonic(a, clockOf(w));
+    }''')
+
     # 原作の初期装備を試しても、手動で選んだ武器と配分が残る。
     action('#bMenu', 'm')
     original = game.locator('#useOriginal')
@@ -316,7 +328,7 @@ def check_missions(browser, touch):
     if errors:
         raise RuntimeError(errors)
     page.close()
-    print('タッチ' if touch else 'キーボード', len(order), 'ミッションの出撃・一時停止・再開、装備の保存・必要点・出撃時の配分・初期装備の切り替えを確認')
+    print('タッチ' if touch else 'キーボード', len(order), 'ミッションの出撃・一時停止・再開、装備の保存・必要点・出撃時の配分・G-SONIC・初期装備の切り替えを確認')
 
 
 def check(browser):

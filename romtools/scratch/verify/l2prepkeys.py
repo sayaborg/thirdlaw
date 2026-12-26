@@ -29,6 +29,28 @@ def pick_body(e, body):
         raise RuntimeError('選んだ機体と一致しません')
 
 
+def launch_weapon(W, weapon):
+    """AS-7ES の枠 2 を変更して任務 1 に入る。絵も出撃時に読み込ませる。"""
+    e = W.e
+    W.load('l2_setup2.st')
+    e.run(2)
+    for _ in range(5):
+        e.run(6, ['DOWN'])
+        e.run(12)
+    e.poke8(0x0606EA4C, weapon)
+    e.run(6, ['B'])
+    e.run(200)
+    for _ in range(52):
+        e.run(6, ['B'])
+        e.run(100)
+        if e.peek16(0x060189A8) == 700 and e.peek16(0x0602536A) == 448:
+            e.run(180)
+            if W.slot(2)[0] >> 8 != weapon:
+                raise RuntimeError(f'枠 2 が武器 {weapon} ではありません')
+            return
+    raise RuntimeError('任務 1 に入れません')
+
+
 if __name__ == '__main__':
     e = Sat(); e.run(2); e.load((SATURN_SAVE / 'l2_setup2.st').read_bytes()); e.run(1)
     row = lambda a, n: [e.peek8(a + k) for k in range(n)]

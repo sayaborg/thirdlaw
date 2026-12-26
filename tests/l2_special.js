@@ -25,6 +25,24 @@ const A = m => ({ aimX: m.x + 100, aimY: m.y });
 { const { w, m } = mk('MG-120'); w.ghost = 0; const t = c => { m.hp = 400 * w.dmgJ; w.hurtF = S.clockOf(w); w.hurtCrit = c; const h = m.hp; let n = 0; while (m.hp <= h && n < 200) { frame(w, {}); n++; } return n; }, a = t(false), b = t(true); say(a >= 63 && a <= 69 && b >= 111 && b <= 117, '耐久が戻り始めるまで：ふつう ' + a + ' f・会心 ' + b + ' f（原作 67・115）'); }
 // 6. G-SONIC・G-SHOT・G-CANNON（試作 446。原作：romtools/scratch/verify/l2gguns.py・解析 49）
 { const put = (w, x, y) => { const e = { type: 'l2fly', ext: 1, h: 'x', par: 0, hp: 99999, hp0: 99999, hb: S.pxBoxes([8 * PX, 8 * PX], 1), x, y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0 }; w.enemies.push(e); return e; };
+  // VDP1 の表示と同じフレームで拳が伸び、光が弾に切り替わる。空撃ちでは動かない。
+  for (const press of [2, 70, 0]) {
+    const { w, m } = mk('G-SONIC'), state = m.wv.ws['G-SONIC'], poses = [], fired = [];
+    if (!press) state.mag = 0;
+    for (let f = 1; f <= 70; f++) {
+      const mag = state.mag;
+      frame(w, { ...A(m), fire: f <= (press || 70) });
+      if (state.mag < mag) fired.push(f);
+      poses.push(S.KITS.l2.sonic(m.wv, S.clockOf(w)));
+    }
+    const cycle = [0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 5, 6, 4, 5];
+    const ok = poses.every((p, i) => {
+      const f = i % 35 + 1;
+      if (!press || i >= 35 && press === 2 || f === 1) return !p;
+      return p && p.light === (cycle[f - 1] || 0) && (p.reach === 15) === (f === 19) && (p.reach > 0) === (f >= 15 && f <= 24);
+    });
+    say(ok && fired.join() === (press === 70 ? '19,54' : press ? '19' : ''), 'G-SONIC の拳と光（' + (press ? press + ' f 押す' : '弾切れ') + '）発射 ' + fired);
+  }
   { const { w, m } = mk('G-SONIC'), t = []; for (let f = 0; f < 60; f++) { const o = new Set(w.shots); frame(w, Object.assign({ fire: f < 2 || f >= 20 }, A(m))); if (w.shots.some(b => b.own && !o.has(b))) t.push(f); }
     say(t.length === 2 && Math.abs(t[0] - 18) <= 1 && Math.abs(t[1] - t[0] - 35) <= 1, 'G-SONIC：2 f 押すと ' + t[0] + ' f 目に出て、次は ' + (t[1] - t[0]) + ' f あと（原作 18・35）'); }
   { const { w, m } = mk('G-SONIC'), F = S.frame(m), y = F.muz[1], x = F.muz[0], near = put(w, x + 24 * PX, y + 26 * PX), a = put(w, x + 60 * PX, y), b = put(w, x + 110 * PX, y), far = put(w, x + 170 * PX, y + 30 * PX), out = put(w, x + 170 * PX, y - 44 * PX); let n = 0;

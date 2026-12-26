@@ -728,7 +728,18 @@ const ART = /*ART*/;
       const legs = !A.legs || A.legs(en), nearLeg = () => { if (legs) leg(em.feet[ord[1]], false, -1); };
       if (legs) leg(em.feet[ord[0]], true, 1); if (A.skirt) nearLeg(); adds(more.under); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); adds(more.over); if (!A.skirt) nearLeg(); adds(more.front);
       wear(W.body, em.x, em.y, em.th * f2);
-      const arm = () => { put(A.pre + 'armB', armX, armY, aim, ...A.arm.elb); put(A.pre + 'armA', armX, armY, Math.atan2((fr2.elb[0] - fr2.sho[0]) * f2, fr2.sho[1] - fr2.elb[1]), ...A.arm.elb); wear(W.elb, armX, armY, aim); };
+      const arm = () => {
+        put(A.pre + 'armB', armX, armY, aim, ...A.arm.elb);
+        put(A.pre + 'armA', armX, armY, Math.atan2((fr2.elb[0] - fr2.sho[0]) * f2, fr2.sho[1] - fr2.elb[1]), ...A.arm.elb);
+        const pose = K.sonic?.(em.wv, clockOf(w));
+        if (!pose) return wear(W.elb, armX, armY, aim);
+        // GARWIN の拳もここで差し替える。光の中心は照準の向きに拳と一緒に進む。
+        put('l2sonic0', armX, armY, aim, 1.5 - pose.reach, 7.5);
+        if (pose.light) {
+          const k = 'l2sonic' + pose.light, im = IMG[k];
+          if (im) put(k, armX, armY, aim, im.width / 2 - 16 - pose.reach, im.height / 2);
+        }
+      };
       if (A.arm) { if (!held[2]) gunPut(); arm(); if (gp && glow[1] < gp.im.width / gp.im.height) { const u = (held[1][0] - held[0][0]) * A.sc * PX, v = (held[0][1] - held[1][1]) * A.sc * PX * f2, c = Math.cos(em.aim), s = Math.sin(em.aim); shotPut(gp, ax(armX + u * c - v * s), ay(armY + u * s + v * c), glow[1], null, [c, s]); } }   // 銃口の光：武器の絵の中の銃口の所に、照準の向きで
       if (A.over && (em !== w.m || em.shield)) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };

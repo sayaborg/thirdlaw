@@ -1560,7 +1560,7 @@ const KITS = {
     const bk = q.bank || 'b', room = w.shots.filter(s => s.bank === bk).length + q.n <= L2BANK[bk];   // 弾の置き場に、1 回分の空きがある時だけ撃てる
     // lead：押すと腕を振りはじめ、lead f 目に弾が出る（弾と力が減るのも、その時）。振りはじめたら、離しても出る
     if (trig && a.mag <= 0 && !(a.res > 0) && !q.fill) note(w, 'dry');
-    let go = trig && room && (!q.pow || A_.pow > 0) && a.mag > 0 && a.cd < HALF_F && a.rel < HALF_F; if (go) { a.cd = q.cd * F; if (q.lead) a.lead = q.lead * F + dt; }
+    let go = trig && room && (!q.pow || A_.pow > 0) && a.mag > 0 && a.cd < HALF_F && a.rel < HALF_F; if (go) { a.cd = q.cd * F; if (q.lead) { a.lead = q.lead * F + dt; a.windF = clockOf(w, dt); } }
     go = leadOut(a, q, dt, go) && room;
     if (go) { A_.pow = Math.max(0, A_.pow - (q.pow || 0)); l2Volley(w, m, fr, q); if (q.shell) l2Case(w, m, fr); m.ev.push('mg'); a.shotF = clockOf(w); if (!(a.shotF - a.litF < q.litGap)) a.litF = a.shotF;   /* 光は、出てから litGap f は出し直さない */ if (!q.seGap) seOut(m, q.se); a.mag = Math.max(0, a.mag - (q.k === 'ms' ? q.n : 1));   // 誘導弾は出た数だけ減る（検証 296.2）
       if (a.mag <= 0 && a.res > 0) { a.res--; a.mag = q.mag; a.rel = l2Rel(A_, q) * F; if (q.rel) m.ev.push('reload'); } }
@@ -1568,6 +1568,15 @@ const KITS = {
     if (q.seGap && a.shotF != null) { const c = clockOf(w); if (c - a.shotF <= q.cd + 1 && c - (a.seF ?? -q.seGap) >= q.seGap) { a.seF = c; seOut(m, q.se); } } },   // 1 回撃つと弾倉が 1 減る（弾が何個出ても。実）。予備の弾倉が尽きたら撃てない（原作どおり）
     zoom: a => L2WPN[a.slots[a.cur]].z,   // 選んでいる武器の画面の倍率（l2scene.js の L2CAM。検証 296.1）。欄 out：倍率のある武器を撃つか、持ちかえたら立つ（それまでは、どの武器も選んでいない。検証 552）
     glow: (a, now) => { const nm = a.slots[a.use], t = a.ws[nm].litF; return L2WPN[nm].lit && t != null ? [L2WPN[nm].lit, now - t] : null; },   // 銃口の光：[絵の名前, 撃ってからの f]。絵のコマが尽きたら描かない。銃に付いて動き、次を撃つと始めのコマに戻る（$060D1880。プ＋実。試作 538）
+    // G-SONIC。入力から 2〜35 f は拳を出し、19 f 目からは弾の絵で光を描く（l2sonic.py）。
+    sonic: (a, now) => {
+      if (a.slots[a.use] !== 'G-SONIC') return null;
+      const state = a.ws['G-SONIC'], f = now - state.windF;
+      if (state.windF == null || f < 2 || f > 35) return null;
+      const reach = [1, 2, 5, 9, 15, 10, 6, 2, 2, 1][f - 15] || 0;
+      const light = f < 14 ? 1 + Math.floor((f - 2) / 4) : f < 19 ? 4 + (f - 14) % 3 : 0;
+      return { reach, light };
+    },
     // VDP1 は 8 f 目から再起動待ちの最終フレームまで盾を描く。通常の盾の当たり判定とは独立。
     guardPic: a => {
       const name = a.slots[a.use], q = L2WPN[name], s = a.ws[name];

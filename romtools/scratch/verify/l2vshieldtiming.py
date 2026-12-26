@@ -7,6 +7,7 @@ import argparse
 from pathlib import Path
 
 import l2energy as energy
+from l2prepkeys import launch_weapon
 from leynos2_vdp1 import cmds, parse, tex
 
 W, e = energy.W, energy.e
@@ -22,26 +23,6 @@ def prepare(state):
     e.run(2)
     W.setslot(2, 4)
     e.run(10)
-
-
-def launch():
-    W.load('l2_setup2.st')
-    e.run(2)
-    for _ in range(5):
-        e.run(6, ['DOWN'])
-        e.run(12)
-    e.poke8(0x0606EA4C, 4)
-    e.run(6, ['B'])
-    e.run(200)
-    for _ in range(52):
-        e.run(6, ['B'])
-        e.run(100)
-        if e.peek16(HP) == 700 and e.peek16(0x0602536A) == 448:
-            e.run(180)
-            if W.slot(2)[0] >> 8 != 4:
-                raise RuntimeError('枠 2 が V-SHIELD ではありません')
-            return
-    raise RuntimeError('任務 1 に入れません')
 
 
 def plate(vram):
@@ -92,7 +73,7 @@ def measure(start, keys, power, check_plate=False):
 
 
 if args.launch or args.export_plate:
-    launch()
+    launch_weapon(W, 4)
 else:
     prepare('l2_m1_play.st')
 start = e.save()
