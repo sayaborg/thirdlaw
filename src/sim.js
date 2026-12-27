@@ -38,7 +38,7 @@ const B = {
   gunM: 600, rcMax: 0.75, rcW: 20,     // 反動の受け：砲と前腕 600 kg が上腕の振りで後ろへ下がり、ばねと減衰（臨界減衰、固有角振動数 20 rad/s）で胴体へ力を伝える。行程の上限 0.75 m
   aimRate: 11.28, leanK: 0.035, leanMax: 0.3, leadMax: 2.156, airKp: 38.96, airKd: 10.48, boostLean: 0.45, // 砲台・円盤・盾持ちの決まりは種類の表 KINDS・近さ NEAR・操縦者 walkerPilot へ、バルカンと主砲の値は表 MG・CANNON へ移した（設計の見直し 12）
   chaseLeanU: 0.5, // 計画を追う操縦（chasePad）が傾きを決める時の、上への力の下限（G の倍。設計の見直し 52【案】）
-  mu: [1.5, 1.2], // 摩擦 [静止, 動]。足と車輪は滑らせないので静止だけを使う。動は、滑る残骸など（looseStep）
+  mu: [2.5, 1.2], // 摩擦 [静止, 動]。足と車輪は滑らせないので静止だけを使う。動は、滑る残骸など（looseStep）
   hRiseV: [3.102, 0.2417], hRiseK: 4.835, // 沈んだ腰を立ち姿へ戻す速さ [m/s]：上限、下限（目標に着く時）、残りの高さに比例する分 [1/s]
   jMargin: 0.154, roofGap: 0.3, hDrop: 0.231, gProbe: 0.77, floorGone: 0.924, footReset: 3.08, nearPad: 0.462, stepMax: 1.232, stepReach: 1.54, footUp: 0.462, swingLift: 0.462, landTol: 0.308, landV: 1, // 脚の決まりの長さ [m]
   vStep: 9.45,   // vStep：歩いて止まれる速さ [m/s]（ヴァルケンの歩きの最高速。これより速い機体は、止まる時だけ車輪を使う）【案】
@@ -279,18 +279,16 @@ function roadV(m, hip, yS, go, v, mean) { const P = m.P, h = hip[1] - yS; let lo
 function edgeNear(m, x, y) { const P = m.P, d = sgn(m.vx), far = x + m.vx * 4 / Math.sqrt(P.kp);
   for (let l = x; (far - l) * d > 0; l += d) { const h = floorAlong(x, y, l + d, m.ign); if (!solidAt(l + d, h + 0.05) && groundAt(l + d, h + 0.05, m.ign) < h - (P.hStand - P.hRollB)) return true; }
   return false; }
+// 体の角がこれから当たりうる坂：腰の下から進む側へ、姿勢を変えきる時間（4/√kp）の frac 倍のうちに通る所までの、いちばん急な上り（d の向きを正とする）
+function noseSlope(m, x, y, slope, d, frac) { const P = m.P, side = Math.abs((d * m.facing > 0 ? P.box[2] : P.box[0]) - P.hip[0]), go = Math.max(0, m.vx * d) * 4 / Math.sqrt(P.kp) * frac; let k = d * slope;
+  for (let l = 0, h = y; d && l <= go; l += side) { const n = floorAlong(x + d * l, h, x + d * (l + side), m.ign); k = Math.max(k, (n - h) / side); h = n; }
+  return d ? d * k : slope; }
 // 床に胴の下端が触れる手前までしか傾けない。
 // 股関節から坂までの垂直距離と、股関節から胴の角までの長さで限界を求める。
-function floorTilt(m, angle, slope, height) {
-  if (!angle) return 0;
-  const P = m.P, dir = -Math.sign(angle), beta = Math.atan(slope);
-  const side = dir * m.facing > 0 ? P.box[2] : P.box[0];
-  const x = Math.abs(side - P.hip[0]), down = P.hip[1] - P.box[1];
-  const radius = Math.hypot(x, down), gap = height * Math.cos(beta);
-  if (gap >= radius) return angle;
-  const limit = Math.asin(gap / radius) - Math.atan2(down, x) - dir * beta;
-  return -dir * Math.min(Math.abs(angle), Math.max(0, limit));
-}
+function floorTilt(m, angle, slope, height) { const P = m.P, down = P.hip[1] - P.box[1], beta = Math.atan(slope), gap = height * Math.cos(beta);
+  for (const d of [1, -1]) { const x = Math.abs((d * m.facing > 0 ? P.box[2] : P.box[0]) - P.hip[0]), radius = Math.hypot(x, down); if (gap >= radius) continue;
+    const lim = Math.asin(gap / radius) - Math.atan2(down, x) - d * beta; angle = d > 0 ? Math.max(angle, -lim) : Math.min(angle, lim); }
+  return angle; }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
 const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK', 'vTrip', 'vStep', 'vGive'], '-0.5': ['kCap', 'tSwing', 'tWalk', 'seeT'], '-1': ['leanK'] };
 let WORK = 'v';   // 今の世界の作品（GAME_U の行）。重力 G と同じく、全部の世界で 1 つ
@@ -527,9 +525,9 @@ const mapRects = (rects, W, H, px, F = 320) => rects.flatMap(r => { const [a, b,
   if (r.length <= 5) return [[a <= 0 ? -F : a, up, c >= W ? W + F : c, dn, k]];
   const w = r.length > 7, q = r.slice(); if (!w) q[3] = dn; const o = [q]; if (a <= 0) o.push([-F, r[5], 0, w ? r[7] : dn, k]); if (c >= W) o.push([W, r[6], W + F, w ? r[8] : dn, k]); return o; }).map(r => mapRect(r, H, px));
 function thinAt(x, y, k) { for (const r of rectsAt(x)) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
-// 歩いて行く先（向き d、長さ len まで）に、一歩で上がれない（stepMax より高い）段や壁があるか。ys から床を列でたどる。体の高さより深く落ちる所の先は見ない（設計の見直し 92）
+// 歩いて行く先（向き d、長さ len まで）に、一歩で上がれない（stepMax より高い）段や壁があるか。ys から床を列でたどる。つながった坂は、どれだけ急でも段ではない。体の高さより深く落ちる所の先は見ない（設計の見直し 92）
 function blockedAhead(m, x0, d, len, ys) { const P = m.P; let g = ys;
-  for (let l = 0; l <= len; l += P.stepReach / 4) { const x = x0 + d * l; if (solidAt(x, g + P.stepMax)) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) return false; }
+  for (let l = 0, was = x0; l <= len; l += P.stepReach / 4) { const x = x0 + d * l; g = Math.max(g, floorAlong(was, g, x, m.ign)); was = x; if (solidAt(x, g + P.stepMax)) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) return false; }
   return false; }
 // x0 から len 先までの間で、床 ys から一段で上れる最初の段（無ければ null）。段は、縁のすぐ手前の床より高い平らな面（坂を上りきった先の平地は段ではない）。
 //  速いほど先まで見るので、途中の段を飛ばさないよう歩幅より細かくたどる
@@ -2390,7 +2388,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     let thDes = rolling ? clamp(-Math.atan(aL / gL) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
       : clamp(-P.leanK * aL * gM / gL, -P.leanMax, P.leanMax) - clamp(m.aRc / gM, -P.leanMax, P.leanMax);   // 撃っている間は、反動と釣り合う分だけ先に傾ける（反動と床の力の比。歩きの傾きと同じ限りまで：大砲の 1 発で深く傾けると倒れる）
     // 短い脚で止まる時に胴を床へ傾けると、姿勢を保とうとして逆に加速する。
-    if (rolling || (!inp.mx && hT <= P.hip[1] - P.box[1])) thDes = floorTilt(m, thDes, sA, hT);
+    thDes = floorTilt(m, thDes, noseSlope(m, hip[0], yS, sA, inp.mx ? sgn(inp.mx) : 0, 1), Math.min(hT, hip[1] - yS));
     if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.lf * clamp(m.lf * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
     if (rolling && thDes && edgeNear(m, hip[0], yS)) thDes = 0;   // 床の端の手前では、離れる前に体を起こしておく
     if (m.jump && !rolling) thDes = canBoost(m, inp) ? boostTh(m, inp.mx) : 0;   // 跳ぶ溜めと蹴りの間に、離れたあとの姿勢を作っておく（噴くなら噴く姿勢、噴かないならまっすぐ。設計の見直し 164）
@@ -2518,13 +2516,13 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     if (fn > 0) { const push = (ux, uy, F) => { fx += F * ux; fy += F * uy; tq += (rx * uy - ry * ux) * F; }, vt = vpx * ny - vpy * nx, rn = rx * ny - ry * nx, lim = 0.6 * gripOf(r) * fn / (1 + dt * P.M * P.cWall * (1 / P.M + rn * rn / P.I));   // 摩擦の限り：押したあとの速さで見た、押し返す力から
       push(nx, ny, P.M * P.kWall * dm); damp(rx, ry, nx, ny, P.M * P.cWall, rv[0] * nx + rv[1] * ny);
       if (Math.abs(vt) * P.M * 20 < lim) damp(rx, ry, ny, -nx, P.M * 20, rv[0] * ny - rv[1] * nx); else push(ny, -nx, -Math.sign(vt) * lim); }
-    touch = true; if (ny > 0) seat = true; if (nx) m.wallN = nx; };
+    touch = true; if (ny > 0) seat = true; else if (nx) m.wallN = nx; };
   // すり抜け足場は、足までまるごと上にいた機体の胴だけを支える（上からだけ。設計の見直し 73）。m.over：足場にめりこむ前の、機体のいちばん低い点の高さ（すり抜け足場に坂は無いので、高さ 1 つで足りる）
   if (gM > 0) { const low = Math.min(...pts.map(q => q[1]), feet[0].y, feet[1].y), y0 = Math.max(m.over == null ? low : m.over, low); let on = false;
     for (const wp of pts) { const t = groundRect(wp[0], y0, m.ign); if (!t || !t[4]) continue; const d = topOf(t, wp[0]) - wp[1]; if (d > 0 && d <= P.gProbe) { press(wp, t, 0, 1, d); on = true; } }
     m.over = on ? y0 : low; }
   const nBody = pts.length;
-  if (sup.length) { pts.push([hip[0] - 0.9, yS + 1.6], [hip[0] + 0.9, yS + 1.6], [hip[0] - 0.9, yS + 2.6], [hip[0] + 0.9, yS + 2.6]); } // 脚の高さでも壁に当たる
+  if (sup.length) for (const d of [-0.9, 0.9]) { const x = hip[0] + d, y = Math.max(yS, floorAlong(hip[0], yS, x, m.ign)); pts.push([x, y + 1.6], [x, y + 2.6]); } // 脚の高さでも壁に当たる
   // 自機だけに当たる見えない壁（w.sides。game.js の sides が置く：画面の端・自機を押す壁・動ける範囲）：当たるのは自機の体だけ（弾・足・敵の機体は素通り）。無敵（試験用）でも止まる（無重力の無敵は地形をすり抜けるので、これが無いと地図の外へ飛び続ける。設計の見直し 86）
   //  壁は厚みの無い片側の面：n＝内側を向いた向き [nx, ny]（どちらかが 0）、at＝面の位置（その軸の m）、v＝面の速さ。
   //  地形でなく「体の中心がどこまで行けるか」の決まり（原作は位置を止めるだけ）なので、力でなく位置と速さで書く：立った体の端が面を深さ d 過ぎたら（sideGap）、機体の全体（脚も。胴だけを止めると、脚が流れて胴が回る）の外へ向かう速さを面の速さに止め、
@@ -2540,9 +2538,10 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     let dT = tp - wp[1], b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
     let dL = solidAt(r[0] - E, wp[1]) ? Infinity : wp[0] - r[0], dR = solidAt(r[1] + E, wp[1]) ? Infinity : r[1] - wp[0];
     if (Math.min(dT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
+    const k = slopeOf(groundRect(wp[0], wp[1] + dT + E)), cK = 1 / Math.hypot(1, k); dT *= cK;
     const dm = Math.min(dT, dB, dL, dR);
-    let nx = 0, ny = 0; if (dm === dT) ny = 1; else if (dm === dB) ny = -1; else if (dm === dL) nx = -1; else nx = 1;
-    press(wp, r, nx, ny, dm); if (ny !== 1) m.rub = true;
+    let nx = 0, ny = 0; if (dm === dT) { nx = -k * cK; ny = cK; } else if (dm === dB) ny = -1; else if (dm === dL) nx = -1; else nx = 1;
+    press(wp, r, nx, ny, dm); if (ny <= 0) m.rub = true;
     if (i >= nBody) m.wallN = hip[0] > wp[0] ? 1 : -1;   // 脚の高さの点は、上がれない段（stepMax）より上にある。段の上の面へ押し出された時も、進む向きにとっては壁（試作 390）
   }
   // 空中の足は、重さのある点として動かす（質量 P.mFoot。胴体はそのぶん軽くなり、合計は P.M のまま）。
