@@ -119,7 +119,7 @@ echo "== 上がれない段へ歩いて入っても、つまずいて倒れな�
 echo "== 段の角へ胴から降りても跳ね飛ばないか"; node corner_land.js
 echo "== 横に速いまま落ちても足が着くか"; node fast_land.js
 echo "== ダッシュで床の端から出ても、宙で回って倒れないか"; node edge_run.js
-echo "== レイノス2 のダッシュが背中の噴射でも押すか"; node dash_jet.js
+echo "== レイノス2 のダッシュと宙の動きに背中の噴射を使うか"; node dash_jet.js
 echo "== 天井の低い所で跳んでも、頭を強く打たず、倒れないか（設計の見直し 97）"; node low_roof.js
 echo "== 坂へ走りこんで倒れないか（設計の見直し 167）"; node slope_run.js
 echo "== 急な坂を、横を押すだけで歩いて越えられるか"; node steep_walk.js

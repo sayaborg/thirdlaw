@@ -1,10 +1,11 @@
 // レイノス2 の自機・味方・試合の相手がダッシュで背中の噴射も使う決まり（sim.js の dashJet）。node tests/dash_jet.js
 //  平地では、立った所から 90 f で、目標の速さか 5.2 px/f の遅い方の 85 % を越える。力の線は重心を通る。車輪が支えられない急な坂では噴かず、よじ登って倒れない。歩き・ダッシュの制動・ほかの作品では噴かない
+//  宙でも同じ噴射を使う：ダッシュから跳んで、方向を離すか逆を押すと横の速さが落ち、押し続けると残る。立って跳んで押すと 1 px/f まで。原作は romtools/scratch/verify/l2airrelease.py。バーニアで止めきれない回転も、噴射で早く止まる
 const S = require('../src/sim.js'), px = S.gameUnits('l2').px; let bad = 0;
 const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok  ' : 'NG  ') + s); };
 S.setWorld(S.G0);
-function run(set, solids, frames, inp) { S.setSolids(solids); const w = S.newWorld(S.PSETS[set]), m = w.m, r = { m, jet: 0, off: 0, top: 0 }; m.y = m.P.hStand - m.P.hip[1];
-  for (let i = 0; i < frames * 4 && !m.fallen; i++) { const x = m.x, y = m.y; S.step(w, { aimX: m.x + 50, aimY: m.y, ...inp(i / 4) }, 1 / 240); r.top = Math.max(r.top, m.vx);
+function run(set, solids, frames, inp, see) { S.setSolids(solids); const w = S.newWorld(S.PSETS[set]), m = w.m, r = { m, jet: 0, off: 0, top: 0 }; m.y = m.P.hStand - m.P.hip[1];
+  for (let i = 0; i < frames * 4 && !m.fallen; i++) { const x = m.x, y = m.y; S.step(w, { aimX: m.x + 50, aimY: m.y, ...inp(i / 4) }, 1 / 240); r.top = Math.max(r.top, m.vx); if (see) see(m);
     for (const [a, b, u, v] of m.thr || []) { r.jet++; r.off = Math.max(r.off, Math.abs((a - x) * v - (b - y) * u) / Math.hypot(u, v)); } }
   return r; }
 const flat = [[-1e4, 1e4, 0, -50]], dash = () => ({ mx: 1, dash: true });
@@ -16,5 +17,16 @@ for (const k of [1.5, 2]) { const hill = [[-1e4, 1e4, 0, -50], [12, 32, 0, -50, 
   say(!fell, `傾き ${k} の坂へダッシュし続けて倒れた ${fell}/10 回`); }
 say(!run('l2', flat, 60, () => ({ mx: 1 })).jet, '歩きでは噴かない');
 { const r = run('l2', flat, 90, f => (f >= 45 ? { mx: 0 } : dash())); say(r.jet > 0 && !r.m.thr.length, 'ダッシュを離すと止まる'); }
+// 跳んで 1 秒後の横の速さ [px/f]。run0：助走、mx：離床してから押す向き。air：宙で噴いた刻みの数
+function hop(set, run0, mx) { let air = -1, v0 = 0, v1 = null, n = 0; const w = 40;
+  const r = run(set, flat, 150, f => ({ mx: air >= 0 ? mx : run0, dash: !!run0 && air < 0, jump: f >= w && f < w + 15, jumpPressed: f === w }), m => { const up = m.feet.every(q => q.st === 'AIR'), T = m.t0 = (m.t0 || 0) + 1;
+    if (up && T > w * 4 && air < 0) { air = T; v0 = m.vx; } if (air >= 0 && T <= air + 240) { if (up && (m.thr || []).some(q => Math.hypot(q[2], q[3]) > 1e3)) n++; if (T === air + 240) v1 = m.vx; } });
+  return { v0: v0 / px / 60, v1: v1 / px / 60, n, fell: r.m.fallen, A: r.m.P.zgA / px / 60 }; }
+for (const set of ['l2', 'l2b0', 'l2b2', 'l2b3', 'l2b4', 'l2b5', 'l2b6', 'l2b7', 'l2hum']) { const off = hop(set, 1, 0), back = hop(set, 1, -1), on = hop(set, 1, 1), up = hop(set, 0, 1), still = hop(set, 0, 0), cut = 0.7 * Math.min(off.v0, off.A);
+  say(![off, back, on, up, still].some(q => q.fell) && off.v0 - off.v1 > cut && back.v0 - back.v1 > cut && on.v1 > on.v0 * 0.8 && up.v1 > 0.8 && up.v1 < 1.1 && Math.abs(still.v1) < 0.05,
+    `${set}：宙の 1 秒で、離す ${off.v0.toFixed(1)} → ${off.v1.toFixed(1)}、逆 ${back.v1.toFixed(1)}、押し続ける ${on.v1.toFixed(1)}、立って跳んで押す ${up.v1.toFixed(2)} px/f`); }
+{ const spin = set => { S.setSolids([[-1e4, 1e4, -500, -550]]); const w = S.newWorld(S.PSETS[set]), m = w.m; m.om = 6; let i = 0, top = 0; for (const f of m.feet) f.st = 'AIR'; for (; i < 960 && (Math.abs(m.om) > 0.3 || Math.abs(m.th) > 0.1); i++) { S.step(w, { aimX: m.x + 50, aimY: m.y }, 1 / 240); top = Math.max(top, Math.abs(m.th)); } return { t: i / 240, top }; };
+  const a = spin('l2'), b = spin('valken'); say(a.t < b.t && a.top < b.top, `宙で秒速 6 rad に回された時：レイノス2 は ${a.top.toFixed(2)} rad まで・${a.t.toFixed(2)} 秒で戻る（噴射の無いヴァルケンは ${b.top.toFixed(2)} rad・${b.t.toFixed(2)} 秒）`); }
+for (const set of ['valken', 'leynos']) say(!hop(set, 1, 0).n, set + ' は宙でも横へ噴かない');
 for (const set of ['valken', 'leynos']) say(!run(set, flat, 60, dash).jet, set + ' は噴かない');
 process.exit(bad ? 1 : 0);
