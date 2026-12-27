@@ -497,6 +497,8 @@ function chasePad(m, tv, dp, foot, win) {
   if (!m) return { mx: Math.sign(tv[0]), my: G === 0 ? Math.sign(tv[1]) : 0, jump: false };
   const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(P, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => { const u = tv[i] + (dp ? k(dp[i], brake(i), i) : 0); return (win ? clamp(u, win[i][0], win[i][1]) : u) - vel[i]; });   // win：出してよい速さの範囲 [[横の下, 上], [縦の下, 上]]（chaseWay が渡す）
   // 止める強さは、無重力では噴射の半分と見る（chaseWay と同じ）：残りの半分は、計画そのものの加速に付いていく分。全部で見ると、計画が動きを変えるたびに行き過ぎて揺れた（設計の見直し 93）。地上の段（foot）は脚で止めるので、そのまま
+  // 床の上でも、止まれなくなる前に、上がれない壁の手前で押すのをやめる（宙で行く先のすき間までに止まりきれる速さに抑える chaseWay と同じ決まり。計画は点で、壁の前でぴたりと止まる）
+  if (foot && blockedAhead(m, m.x, sgn(m.vx), haltD(P, Math.abs(m.vx)) + P.box[2], footAt(m))) return { mx: 0, my: 0, jump: false };
   const fly = free(P); if (fly || foot) { const [ex, ey] = err((d, b) => closeV(d, fly ? b / 2 : b, 0)); return { mx: Math.sign(ex || (fly ? 0 : tv[0])), my: fly ? Math.sign(ey) : 0, jump: false }; }   // 地上で差がちょうど無い拍（計画を体へ置き直した時）は、計画の向きへ押し続ける：1 拍でも離すと、ダッシュが切れて足の歩きに替わる
   const tau = chaseTau(P), e = err((d, b, i) => closeV(d, b, tau[i]));
   if (m.dbg.sup) { const u = e[1] + m.vy; return { mx: Math.sign(e[0]), my: 0, jump: u > legV(P) / 2, rise: u * u / (2 * G) }; }
