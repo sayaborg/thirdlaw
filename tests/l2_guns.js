@@ -68,19 +68,20 @@ console.log(ok ? 'OK' : 'NG'); // 4. 艇の銃口は体の傾きで回り、弾�
 // 5. 試合の相手の位置は足もと（物理の体の低い方の足）で、ほぼ水平の弾は行の root から出る（検証 443・444。プ＋実）：[人目, 記録か物, 上の範囲 px]。4 人目の msl は、立つ間 21〜23、速い移動の間は付け根が 3 px 低い（ARMROOT。l2armroot.py）。5 人目の下の端 21 も速い移動の間の物（付け根 22 px、銃口はその 1 px 下）。幅 1.5 px は、銃口が 12 px 先にあって傾き 0.12 までを水平と数える分。原作の範囲は地上の段で測った物なので、噴いて上がる・宙に居る・下りる段と、そのあと 10 f の弾は数えない（5 人目の弾は 1 発が 10 f 続けて同じ所から出る）（設計の見直し 139）
 const AIRPH = ['thrust', 'rise', 'hover', 'fall'];
 // 近距離では頭上の砲が下を向く。通常の8通りに、長く走って距離を取る場合も加える。
-const runs = Array.from({ length: 8 }, (_, i) => ({ seed: i * 97, period: 128 }));
+// 着地や壁の手前で体が深く沈んだ間に撃つ弾もあるので、1 発ずつでなく割合で見る（SHOTS 発のうち 9 割が原作の範囲）。続けて撃つ弾は同じ姿勢なので、1 秒に 1 発だけ数える
+const SHOTS = 80, runs = Array.from({ length: 8 }, (_, i) => ({ seed: i * 97, period: 128 }));
 runs.push({ seed: 0, period: 512 });
 for (const [r, rec, lo, hi] of [[2, '06039218', 20, 29], [4, 'msl', 18, 23], [4, '06039268', 52, 55], [5, '06039290', 21, 26]]) {
   const up = [];
   let off = 0, muzzle = 0;
   for (const { seed, period } of runs) {
-    if (up.length >= 12) break;
+    if (up.length >= SHOTS) break;
     const w = play('l2:3', { enter: false }), s = w.st, seen = new Set();
     w.ghost = 1;
     s.round = r - 1;
     s.seed += seed;
-    let high = 0;
-    for (let i = 0; i < 6000 && up.length < 12; i++) {
+    let high = 0, last = -60;
+    for (let i = 0; i < 6000 && up.length < SHOTS; i++) {
       const m = w.m;
       frame(w, { mx: Math.floor(i / period) % 2 ? 1 : -1, aimX: m.x + 10, aimY: m.y });
       m.hp = m.hpMax;
@@ -94,9 +95,9 @@ for (const [r, rec, lo, hi] of [[2, '06039218', 20, 29], [4, 'msl', 18, 23], [4,
       for (const q of w.shots.concat(w.enemies)) {
         if (q.own || q === e || seen.has(q)) continue;
         seen.add(q);
-        if (high < 0 && (q.rec || q.h) === rec && sup && Math.abs(q.vy) < Math.abs(q.vx) * 0.12) {
+        if (high < 0 && i - last >= 60 && (q.rec || q.h) === rec && sup && Math.abs(q.vy) < Math.abs(q.vx) * 0.12) {
           const h = (q.y - e.y) / PX;
-          up.push(h);
+          up.push(h); last = i;
           if (rec === 'msl') {
             const angle = e.arm * 2 * Math.PI / 1024, fast = ['dash', 'slide'].includes(e.plan.ph);
             const pivot = h + 16 * Math.sin(angle) + 4 * Math.cos(angle);
@@ -106,10 +107,10 @@ for (const [r, rec, lo, hi] of [[2, '06039218', 20, 29], [4, 'msl', 18, 23], [4,
       }
     }
   }
-  const min = Math.min(...up), max = Math.max(...up);
+  const min = Math.min(...up), max = Math.max(...up), fit = up.filter(h => h >= lo - 1.5 && h <= hi + 1.5).length;
   if (rec === 'msl') say(muzzle < 1e-7, `4 人目の腕の付け根と原作の高さの差は最大 ${muzzle.toFixed(3)} px`);
   const msg = up.length ? `足もとの ${min.toFixed(0)}〜${max.toFixed(0)} px 上から` : '発射位置を測れず';
-  say(up.length >= 3 && off < 0.01 && min >= lo - 1.5 && max <= hi + 1.5,
-    `試合の ${r} 人目：位置と足の差 ${off.toFixed(2)} px、水平の ${rec} は ${up.length} 発、${msg}（原作 ${lo}〜${hi}）`);
+  say(up.length >= 3 && off < 0.01 && fit >= up.length * 0.9,
+    `試合の ${r} 人目：位置と足の差 ${off.toFixed(2)} px、水平の ${rec} は ${up.length} 発、${msg}、原作の範囲 ${lo}〜${hi} に ${fit} 発`);
 }
 process.exit(ok ? 0 : 1);
