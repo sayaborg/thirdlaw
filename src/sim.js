@@ -232,6 +232,9 @@ PDEF.l2.dash = [l2Dash(1), L2_PX]; PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = 
 for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_PX], dash: [l2Dash(n), L2_PX], jump: L2BODY[n][4], dashJump: [L2BODY[n][5], L2BODY[n][3]], heat: L2HEAT[n], cobra: n === '3' };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 // ガンハザードの自機：歩き・ダッシュ・噴射はどの機体も同じ（romtools/gunhazard.py moves。実）。噴射で昇る加速 0.0405 px／f²。力を出すフレームで 255 続き、着地するとすぐ満ちる（gunhazard.py fuel。実）
 for (const n in GHBODY) PDEF['gh' + n] = { from: 'valken', o: () => ghOverrides(n), walk: [1.125, PXM], dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], zg: [B.zgA / (PXM * 3600), PXM] /* 無重力の面は原作でまだ測っていないので、基準の値【仮】 */, fuel: 255 / 60 };
+// ガンハザード面 1-1 の敵（docs/GUNHAZARD.md。実）：緑の敵機 ghfoe（絵の高さ 36 px。自機の 1 番と同じ形とする【案】。走る速さ 2.8）、アーク gharc（絵の高さ約 50 px。5 番と同じ形とする【案】。床を 2.5 で走り、空では横に 0.0703 px／f² で速さを替えて飛ぶ）。噴射は無重力の面では使わない
+PDEF.ghfoe = { from: 'gh1', dash: [2.8, PXM] };
+PDEF.gharc = { from: 'gh5', dash: [2.5, PXM], acc: [0.0703 * 2, 0.0405 * 2, PXM, 0x2600 / 65536] };   // 2 倍：速さを替える分と、姿勢と高さを保つ分【案】
 // 噴射の強さを原作の加速から決める（段階 4。決定 2026-12-16：機体ごとに原作の加速から。換算は a [m/s²] ＝ a [px／f²] × 1 px の長さ × 60²）。
 //  acc：[横のいちばん大きい加速, 上へのいちばん大きい加速（px／f²）, 1 px の長さ m]。主噴射は真下へしか噴けないので、
 //  横へ a で押しながら浮くには、傾き θ ＝ atan(a ÷ g) と推力 √(g² ＋ a²)。上へ a で昇るには推力 g ＋ a。その大きい方（g は 1 G。機体の値なので面の重力によらない）
@@ -891,8 +894,8 @@ function strike(m, x, y, jx, jy, leg = legLoad(m, x, y)) {
   }
 }
 // 車（脚の無い、地面を走る物。物の欄 car に表 VCAR の行。試作 603）：重さのある 1 つの点として、位置から h px 下で地面に乗る。地面にいる間だけ、床の摩擦 μ×重さ までの力で、走る速さ walk（平らと坂。機体の VK_WALK と同じ並び）× mx へ寄せる。浮いている間は落ちるだけ。前の half px が壁なら止まる
-//  VCAR：tank 場面 7 の種類 38（組 $83:A21B）、jeep 場面 12 の種類 6C（組 $83:C1E9）。h は物の ＋10、half は撃たれる箱、walk は組の ＋0E〜（プ＋実）。M 重さ kg【案】
-const VCAR = { tank: { h: 16, half: 32, walk: [0.625, 0.5, 0.4375, 0.375], M: 30000 }, jeep: { h: 8, half: 12, walk: [1.0625, 1.125, 0.5, 0.375], M: 1500 } };
+//  VCAR：tank 場面 7 の種類 38（組 $83:A21B）、jeep 場面 12 の種類 6C（組 $83:C1E9）、ghvan ガンハザード面 1-1 のトレーラー（走る速さは実、half は絵の長さ）。h は物の ＋10、half は撃たれる箱、walk は組の ＋0E〜（プ＋実）。M 重さ kg【案】
+const VCAR = { tank: { h: 16, half: 32, walk: [0.625, 0.5, 0.4375, 0.375], M: 30000 }, jeep: { h: 8, half: 12, walk: [1.0625, 1.125, 0.5, 0.375], M: 1500 }, ghvan: { h: 17, half: 38, walk: [0.7], M: 12000 } };
 const carHalt = e => e.x + e.vx * Math.abs(e.vx) / (2 * B.mu[0] * G);   // 今からブレーキをかけて止まれる所
 function carStep(e, mx, dt) { const C = e.car, h = C.h * PXM, d = 4 * PXM, at = x => groundAt(x, e.y), on = e.y - h <= at(e.x) + PXM / 2;
   if (on) { const a = at(e.x - d), b = at(e.x + d), up = a > -1e8 && b > -1e8 ? sgn(mx) * (b - a) / (2 * d) : 0, v = mx * pxf(C.walk[0], PXM) * upRate({ upK: C.walk.map(u => u / C.walk[0]) }, up), f = B.mu[0] * G * dt; e.vx += clamp(v - e.vx, -f, f); }

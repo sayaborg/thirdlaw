@@ -45,7 +45,7 @@
   #mTally { white-space:pre-line; line-height:1.7; margin-bottom:12px; font-variant-numeric:tabular-nums; }
   #mNote { color:var(--dim); min-height:1.7em; margin-bottom:12px; }
   #mBrief { white-space:pre-line; line-height:1.8; margin-block:12px 14px; }
-  #mList { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
+  #mList { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap:16px; }
   #mList h2, #mGear h2 { font-size:14px; border-bottom:1px solid var(--line); padding-bottom:4px; }
   .mi { display:flex; gap:8px; width:100%; text-align:left; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:8px 10px; margin:6px 0 0; font:inherit; line-height:1.5; cursor:pointer; }
   .mi:hover { border-color:var(--dim); }
@@ -70,7 +70,7 @@
   #mGo #start { background:var(--acc); border-color:var(--acc); color:#1a1405; font-weight:700; padding:10px 32px; }
   .mi:focus-visible, #menu select:focus-visible, #mGo button:focus-visible { outline:2px solid var(--cy); outline-offset:2px; }
   details { margin-top:8px; } summary { cursor:pointer; color:var(--dim); font-size:13px; }
-  @media (max-width: 760px) { #mList { grid-template-columns:1fr; } #menu { padding-top:12px; } }
+  @media (max-width: 760px) { #menu { padding-top:12px; } }
   #hud { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; margin:8px 0 0; font:13px ui-monospace,Menlo,Consolas,monospace; color:var(--ink); }
   #hud b { color:var(--dim); font-weight:400; margin-right:6px; }
   .mt { display:inline-block; width:90px; height:8px; background:var(--line); vertical-align:middle; }
@@ -280,7 +280,7 @@ const ART = /*ART*/;
   function restart() { const n = restartAt(); if (n in arrive) GM.back(arrive[n]); stage = n; $('selStage').value = n; reset(1); }
   // ── ミッション選択の画面（段階 6-4）。中身は表から：MISSIONS（一覧）・MECHS（機体）・GAMES の gear（装備の枠）。開いている間は進まない ──
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {}, gradeBox = {};
-  for (const gm in GAMES) { const list = MISSIONS.filter(o => o.game === gm), col = list.length && mk('section', $('mList')); if (col) mk('h2', col, { textContent: GAMES[gm].name });   // ミッションの無い作品（ガンハザード）は、機体と装備だけ
+  for (const gm in GAMES) { const list = MISSIONS.filter(o => o.game === gm), col = list.length && mk('section', $('mList')); if (col) mk('h2', col, { textContent: GAMES[gm].name });
     if (hasFilm(GAMES[gm].film)) mk('button', col, { className: 'mi', textContent: '▶ 始まりの動画' }).addEventListener('click', () => filmPlay(GAMES[gm].film, () => {}));   // 題字とデモ（原作では、題字の画面で待つと流れる）
     for (const q of list) { const b = mk('button', col, { className: 'mi', disabled: STAGES[q.st[0]].has === false }); mBtn[q.id] = [b, mk('i', b), mk('span', b, { textContent: q.name })];   // 原作のデータがない版（仮の絵の版）では選べない
       b.addEventListener('click', () => { menuSel = q; menuDraw(); }); b.addEventListener('dblclick', sortie); }
@@ -585,9 +585,10 @@ const ART = /*ART*/;
     for (const p of ps) cut(f, p); f.globalCompositeOperation = 'source-in'; f.drawImage(mapCv, 0, 0); front = { cv: frontCv, at }; }
   // 地図の絵 1 枚を地図の (0, 0) から置く。地図の下の外が見える面（レイノス。leynos1.js の CAMB）は、一番下の 1 ますの段を続けて描く
   const mapPic = (c, q, X0, Y0, Y1) => { if (!q || !q.width) return; c.drawImage(q, -X0, -Y0); for (let y = q.height; y < Y1; y += 16) c.drawImage(q, 0, q.height - 16, q.width, 16, -X0, y - Y0, q.width, 16); };
-  function bgLS() { const im = IMG['lyfg_' + w.st.name], L = w.st.camL, T = w.st.camT + (w.st.sink || 0) /* 落ちる場面 4a：景色だけが上へ流れる */; backdrop(L, T);
+  const fgOf = s => s.fg || 'lyfg_' + s.name;   // 地図の絵の名前（面の状態の欄 fg。無ければレイノスの面の名前から）
+  function bgLS() { const im = IMG[fgOf(w.st)], L = w.st.camL, T = w.st.camT + (w.st.sink || 0) /* 落ちる場面 4a：景色だけが上へ流れる */; backdrop(L, T);
       // 地図の書きかえ：開いたまま（4b・6b の入口、6a の終わりの壁、7a の壁の栓）は面の係の openMap が s.patches に足す。面の状態の欄 anim は今だけの分（6a の滝、7b の噴射の炎。解析 34）
-      const P = w.st.d.pats || {}; mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => mapPic(c, pic('lyfg_' + w.st.name), X0, Y0, Y1), Object.keys(w.st.anim || {}).filter(k => w.st.anim[k] && P[k]).map(k => P[k]));
+      const P = w.st.d.pats || {}; mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => mapPic(c, pic(fgOf(w.st)), X0, Y0, Y1), Object.keys(w.st.anim || {}).filter(k => w.st.anim[k] && P[k]).map(k => P[k]));
       if (im && im.width) {}
       else for (const r of w.st.d.rects) { const y0 = r.length > 5 ? Math.min(r[5], r[6]) : r[1]; if (r[2] > L && r[0] < L + VW && r[3] > T && y0 < T + VH) R(r[0] - L, y0 - T, r[2] - r[0], r[3] - y0, '#3d4650'); }
       if (w.st.lineY !== undefined && !(IMG.far_3 && IMG.far_3.width)) { const y = w.st.lineY - T, top = clamp(y + 2, 0, VH); R(0, y, VW, 2, '#ff4040'); R(0, top, VW, VH - top, 'rgba(255,64,64,0.18)'); } }   // 3 面目の危険な線と、その下（画面の下の端まで）。奥の絵が無い版だけ：原作は線を描かず、燃える火の粉と、動かない青い大気の景色だけ（試作 580）。絵が無い場面は当たりの形を塗る

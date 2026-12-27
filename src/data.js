@@ -7,10 +7,11 @@ const DATA = (function () {
   if (typeof module === 'undefined') return {
     STAGE1: typeof STAGE1 !== 'undefined' ? STAGE1 : null, STAGE2: typeof STAGE2 !== 'undefined' ? STAGE2 : null, STAGE3: typeof STAGE3 !== 'undefined' ? STAGE3 : null,
     VSCENES: typeof VSCENES !== 'undefined' ? VSCENES : null, L2ARMOR: typeof L2ARMOR !== 'undefined' ? L2ARMOR : null,
-    LEYNOS1: typeof LEYNOS1 !== 'undefined' ? LEYNOS1 : null, LEYNOS: typeof LEYNOS !== 'undefined' ? LEYNOS : null };
+    LEYNOS1: typeof LEYNOS1 !== 'undefined' ? LEYNOS1 : null, LEYNOS: typeof LEYNOS !== 'undefined' ? LEYNOS : null,
+    GUNHAZARD: typeof GUNHAZARD !== 'undefined' ? GUNHAZARD : null };
   const fs = require('fs'), path = require('path'), dirs = process.env.THIRDLAW_STAGE === 'placeholder' ? ['placeholder'] : ['original', 'placeholder'];
   const read = f => { for (const d of dirs) { const p = path.join(__dirname, '..', 'assets', d, f + '.js'); if (fs.existsSync(p)) return require(p); } return {}; };
-  const out = { STAGE1: null, STAGE2: null, STAGE3: null, VSCENES: null, L2ARMOR: null, LEYNOS1: null, LEYNOS: null };
-  return Object.assign(out, ...['stage1data', 'stage2data', 'stage3data', 'vscenes', 'leynos1data', 'leynosdata'].map(read));
+  const out = { STAGE1: null, STAGE2: null, STAGE3: null, VSCENES: null, L2ARMOR: null, LEYNOS1: null, LEYNOS: null, GUNHAZARD: null };
+  return Object.assign(out, ...['stage1data', 'stage2data', 'stage3data', 'vscenes', 'leynos1data', 'leynosdata', 'gunhazarddata'].map(read));
 })();
 if (typeof module !== 'undefined') module.exports = DATA;
