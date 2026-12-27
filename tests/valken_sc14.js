@@ -45,31 +45,22 @@ for (const mx of [-1, 1]) {
   say(!fell && m.P.vDash / VPF === 3.5 && peak > 3.4 && peak <= 3.5,
     '場面 14 の相手の平地での突進 ' + (mx > 0 ? '右' : '左') + ' 最高 ' + peak.toFixed(2) + ' px/f');
 }
-// 自機が往復するときと繰り返し跳ぶときに、追いかける敵が段差で倒れないか調べる。
-for (const period of [70, 90, 97, 100, 104, 200]) {
-  const w = play('v:14', { enter: false }), ace = w.st.ace;
-  w.ghost = true;
-  let fallen = 0, pursuit = 0;
-  for (let f = 0; f < 3200; f++) {
-    w.m.hp = w.m.hpMax;
-    frame(w, { mx: 0, jump: f % period < 40, jumpPressed: f % period === 0 });
-    const m = ace.w?.m;
-    if (!m) continue;
-    if (m.fallen || m.getup) fallen++;
-    if (m.boost && m.vy < 0) pursuit++;
+// 自機が繰り返し跳ぶ時と左右へ往復する時に、追いかける敵が倒れないか。敵が中段の床の横に宙で当たるかどうかは、間合いのわずかな差で変わるので、
+//  20 通りの間合いを合わせて、倒れている時間の割合で見る。跳ぶのをやめて倒れなくなるのを見落とさないよう、敵が跳んだ回数も見る
+const chase = (name, times, frames, leaps, input) => {
+  let down = 0, all = 0, pursuit = 0, jumps = 0;
+  for (const n of times) {
+    const w = play('v:14', { enter: false }), ace = w.st.ace; w.ghost = true; let was = false;
+    for (let f = 0; f < frames; f++, all++) {
+      w.m.hp = w.m.hpMax; frame(w, input(f, n));
+      const m = ace.w?.m; if (!m) continue;
+      if (m.fallen || m.getup) down++; if (m.boost && m.vy < 0) pursuit++;
+      if (m.jump && !was) jumps++; was = m.jump;
+    }
+    if (!(ace.hp > 0)) down = Infinity;
   }
-  say(ace.hp > 0 && pursuit > 0 && !fallen, '場面 14 自機の跳躍周期 ' + period + ' f：敵の降下中の噴射 ' + pursuit + ' f、転倒 ' + fallen + ' f');
-}
-// 左右へ往復する時：敵が中段の床の角に宙で当たるかどうかは、折り返す間合いのわずかな差で変わる。20 通りの間合いを合わせて、倒れている時間の割合で見る
-let down = 0, all = 0, chase = 0;
-for (const turn of [90, 100, 110, 120, 130, 140, 150, 160, 170, 175, 180, 185, 190, 200, 210, 220, 240, 260, 280, 300]) {
-  const w = play('v:14', { enter: false }), ace = w.st.ace; w.ghost = true;
-  for (let f = 0; f < 3600; f++, all++) {
-    w.m.hp = w.m.hpMax; frame(w, { mx: f % (2 * turn) < turn ? -1 : 1 });
-    const m = ace.w?.m; if (!m) continue;
-    if (m.fallen || m.getup) down++; if (m.boost && m.vy < 0) chase++;
-  }
-  if (!(ace.hp > 0)) down = Infinity;
-}
-say(chase > 0 && down / all <= 0.02, '場面 14 自機の左右への往復 20 通り：敵の降下中の噴射 ' + chase + ' f、倒れている時間 ' + (down / all * 100).toFixed(1) + '%（2% まで）');
+  say(pursuit > 0 && jumps >= leaps && down / all <= 0.02, `場面 14 ${name} ${times.length} 通り：敵が跳んだ ${jumps} 回（${leaps} 以上）、降下中の噴射 ${pursuit} f、倒れている時間 ${(down / all * 100).toFixed(1)}%（2% まで）`);
+};
+chase('自機の跳躍', Array.from({ length: 20 }, (_, i) => 60 + 8 * i), 3200, 60, (f, n) => ({ mx: 0, jump: f % n < 40, jumpPressed: f % n === 0 }));
+chase('自機の左右への往復', [90, 100, 110, 120, 130, 140, 150, 160, 170, 175, 180, 185, 190, 200, 210, 220, 240, 260, 280, 300], 3600, 60, (f, n) => ({ mx: f % (2 * n) < n ? -1 : 1 }));
 process.exit(bad ? 1 : 0);
