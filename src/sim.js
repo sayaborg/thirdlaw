@@ -274,6 +274,18 @@ function climbCap(m, x, y, d, b) {
   }
   return cap;
 }
+// 歩きから跳ぶ時の横の速さの限り：床を離れて上がりきるまでに通る所で、進む側の胴の下の角が、坂や段の上を越えていける速さ。届かない高さの壁は見ない。
+//  角が引っかかると、離れたあとは床の力で止められず、前へ回って倒れる。引っかかっても倒れない速さ vTrip より下へは落とさない（段に上がれなくなる）
+function jumpCap(m, x, y, d, want, gM) {
+  const P = m.P, up = Math.sqrt(m.jPrep ? legE(P, P.jPrep + m.jD) : m.jE), top = up * up / (2 * gM);   // up：立った高さを過ぎる時の縦の速さ。溜めの間は、今のしゃがみ方から見積もる
+  const corner = x + d * Math.abs((d * m.facing > 0 ? P.box[2] : P.box[0]) - P.hip[0]), low = y + P.hStand - (P.hip[1] - P.box[1]); let cap = Infinity, H = 0;   // H：角が始めの高さ low からどれだけ上がれば通れるか
+  for (let l = 0; l <= Math.abs(want) * up / gM; l += P.stepReach / 4) {
+    while (H <= top && solidAt(corner + d * l, low + H)) H += 0.1;
+    if (H > top) break;
+    if (H) cap = Math.min(cap, l * gM / (up - Math.sqrt(up * up - 2 * gM * H)));
+  }
+  return Math.max(cap, P.vTrip);
+}
 // 車輪で走れる速さの限り。前方で床の傾きが dk だけ上へ変わる所では、体の縦の速さを v·dk 変える間に、脚が hRoll から hMin まで縮みきらないこと：(v·dk)² ≤ 2 × 沈みしろ × 両脚の力の加速。
 //  そこまでの距離 d で、止まる時と同じ強さで落とせる分だけ、手前では速くてよい。傾きは沈みしろの 2 倍の長さごとの平均で見る（それより短い出っぱりは脚で受け流す）
 function roadCap(m, x, y, gM) {
@@ -2327,7 +2339,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     let a, wheel = null; const dir = sgn(inp.mx), v0 = m.vx * dir;
     // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。跳ぶ溜めの間は落とさない
     const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = !rolling && !m.jump && inp.mx !== 0 && blockedAhead(m, m.x, dir, over && v0 > 0 ? walkD(P, v0, P.vTrip, gM) + P.tripGap : P.tripGap, yS);
-    const want = inp.mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), vCap = m.jump || v0 <= 0 ? Infinity : climbCap(m, hip[0], yS, dir, P.bWalk * gM), goal = dir * Math.min(slow ? P.vTrip : Infinity, vCap, Math.abs(want));
+    const want = inp.mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), vCap = m.jump ? jumpCap(m, hip[0], yS, dir, want, gM) : v0 <= 0 ? Infinity : climbCap(m, hip[0], yS, dir, P.bWalk * gM), goal = dir * Math.min(slow ? P.vTrip : Infinity, vCap, Math.abs(want));
     if (rolling) {
       // ダッシュ入力なしで車輪に乗っているのは、勢いよく着地したときとダッシュをやめたとき。
       // 進んでいる向きへ入力していれば、勢いのまま転がり、歩きの速さまで落ちたら歩きに移る。入力がなければ全力で止める
