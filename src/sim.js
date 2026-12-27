@@ -286,6 +286,21 @@ function jumpCap(m, x, y, d, want, gM) {
   }
   return Math.max(cap, P.vTrip);
 }
+// 宙で着く時に、足を構える所（股関節の真下から横へ。i：左 0・右 1）。ふつうは、立つ所（standX）。
+//  足より先に、胴の下の角が、一歩で上がれない高さの台の縁に当たる時は、その側の足を台の上へ向ける。角だけが縁に乗ると床の力が体を回し、宙の噴射では止められない
+const LAND_T = 0.3;   // 着く何秒前から脚を構えるか。台も、この間に角が通る所まで見る
+function landAim(m, i, hx, hy, gM) {
+  const P = m.P, s = i ? 1 : -1, go = s * m.vx, wide = Math.abs(s * m.facing > 0 ? P.box[2] : P.box[0]), low = hy - P.hip[1] + P.box[1], e = P.landTol / 2;   // go：その側へ寄る速さ。low：胴の下の角の高さ
+  const late = h => h > 0 ? 2 * h / (Math.sqrt(m.vy * m.vy + 2 * gM * h) - m.vy) : 0;   // h だけ落ちるまでの時間
+  const top = x => { const r = groundRect(x, hy, m.ign); return r ? topOf(r, x) : -Infinity; }, h0 = top(hx);
+  if (m.vy < 0) for (let q = e; q < wide + Math.max(0, go) * LAND_T; q += e) {
+    const h = top(hx + s * q); if (h <= h0 + P.stepMax || q - wide > go * late(low - h)) continue;
+    const f = m.feet[i], fx = f.mass ? f.px : f.x, fy = f.mass ? f.py : f.y; if (fy < h - P.landTol && s * (fx - hx) < q) break;   // 足がもう台の面より下にある：横から台の中へ入ると、床に押し出されて体が跳ね上がる
+    const at = q + P.landTol - go * late(hy - P.lAir - h);   // 伸ばした足が台の高さへ来る時の、縁の少し内側
+    return at > 0 ? s * Math.min(at, P.legMax) : m.lf * P.standX;   // at ≤ 0：それまでに腰が台の上へ来る
+  }
+  return m.lf * P.standX;
+}
 // 車輪で走れる速さの限り。前方で床の傾きが dk だけ上へ変わる所では、体の縦の速さを v·dk 変える間に、脚が hRoll から hMin まで縮みきらないこと：(v·dk)² ≤ 2 × 沈みしろ × 両脚の力の加速。
 //  そこまでの距離 d で、止まる時と同じ強さで落とせる分だけ、手前では速くてよい。傾きは沈みしろの 2 倍の長さごとの平均で見る（それより短い出っぱりは脚で受け流す）
 function roadCap(m, x, y, gM) {
@@ -2587,7 +2602,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   // 空中の足は、重さのある点として動かす（質量 P.mFoot。胴体はそのぶん軽くなり、合計は P.M のまま）。
   // 足は、股関節から伸びた重さのない棒（伸ばしきった脚）の先に付いている。棒が足を引く力・股関節の力は、同じ大きさで逆向きに胴体にもかける。
   // 接地している足（歩き・ローラー）は今までどおりで、重さは胴体に含める。
-  let nAir = 0;
+  let nAir = 0; const aim = feet.map((f, i) => sup.length || m.jump ? m.lf * P.standX : landAim(m, i, ...fr.hip, gM));
   { const hipP = fr.hip, hvx = m.vx - m.om * (hipP[1] - m.y), hvy = m.vy + m.om * (hipP[0] - m.x), mf = P.mFoot;
     feet.forEach((f, i) => {
       if (f.phi === undefined) { f.phi = 0; f.om = 0; }
@@ -2607,16 +2622,16 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       let Fr = len > f.L ? -Math.min(mf * 600, Math.max(0, mf * 3600 * (len - f.L) + mf * 120 * (rvx * ux + rvy * uy))) : 0;
       if (magOn) Fr = -clamp(mf * 3600 * (len - f.L) + mf * 120 * (rvx * ux + rvy * uy), -mf * 600, mf * 600); // 磁石の靴で床を待つときは、脚を伸ばしたまま保つ（膝の力。反作用は胴体）
       let th_ = -Il * (i ? 0.7 : 0.5) * wr;                                 // 股関節のまさつ（左右で少し変えてあり、ばらばらに揺れる）
-      // 地面が近づいたら（あと 0.3 秒ほどで届く）脚を股関節の立つ所（ふつうは真下）へ構える。脚を動かす力なので、胴体も逆に回される
-      const below = groundRect(hipP[0], hipP[1], m.ign);
-      const gap = below ? hipP[1] - P.lAir - topOf(below, hipP[0]) : Infinity;
+      // 地面が近づいたら（あと LAND_T 秒ほどで届く）脚を、着く所（landAim。ふつうは真下）へ構える。脚を動かす力なので、胴体も逆に回される
+      const to = hipP[0] + aim[i], below = groundRect(to, hipP[1], m.ign);
+      const gap = below ? hipP[1] - P.lAir - topOf(below, to) : Infinity;
       // 磁石の届く坂では、上昇中でも床との距離が縮む。接地判定と同じく床に対する速さで脚を構える。
       const vy = magN ? offTop(below, m.vx, m.vy) : m.vy;
       const crossing = Math.abs(m.vx) > P.vTrip && vy <= P.landV && hipP[1] - f.y <= P.lAir;
       const appr = vy < (magN ? 0.5 : 0) || crossing;
-      const aStand = Math.asin(m.lf * P.standX / P.lAir);   // 立つ所（値の組の standX）へ向ける
+      const aStand = Math.asin(aim[i] / P.lAir);
       const near = (!off && appr && tilt < 0.9 && (gM > 0 || magOn)) ?   // 足を着けられる傾き（下の着く決まりと同じ 0.9 rad）の間だけ：倒れた機体が構えると、脚が関節の端を押し続け、その反動で胴が床を這う（設計の見直し 159）
-        clamp(1.6 - gap / (0.3 * Math.max(0, -vy) + P.nearPad), 0, 1) : 0;
+        clamp(1.6 - gap / (LAND_T * Math.max(0, -vy) + P.nearPad), 0, 1) : 0;
       if (!off) th_ -= Il * P.legHome * Math.max(0, G0 - gM) / len * Math.sin(a - m.th - aStand);   // 内力なので、反作用は下で胴体が受ける
       if (near > 0) th_ += Il * (-260 * near * (a - aStand) - 26 * near * wl);
       const Ft = th_ / len, Fx = Fr * ux + Ft * tx_, Fy = Fr * uy + Ft * ty_;
@@ -2743,7 +2758,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       let gA = gnd(f.x, Math.max(hp[1] - P.footUp, yPrev)); if (gA > hp[1] && !reachAt(f.x, gA)) gA = gnd(f.x, hp[1] - P.footUp);   // 腰より上の床は、脚の届く間だけ（検証 431.3）
        // 見る床は、腰より下の床と、足が今まで上にいた床
       f.y = (gM > 0 || magN) ? Math.max(gA, ty) : ty;
-      if (!off && !m.getup && (gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(gone - near) < P.landTol && Math.abs(ph - Math.asin(m.lf * P.standX / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9 && !solidAt(f.x, gA + 0.05)) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。設計の見直し 64）。床の真上が段の中なら、そこには着けない（胴が段の角に乗った時に下の床へ着くと、段の中の脚を押し出す力で跳ね飛ぶ）
+      if (!off && !m.getup && (gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(gone - near) < P.landTol && Math.abs(ph - Math.asin(aim[i] / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9 && !solidAt(f.x, gA + 0.05)) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。設計の見直し 64）。床の真上が段の中なら、そこには着けない（胴が段の角に乗った時に下の床へ着くと、段の中の脚を押し出す力で跳ね飛ぶ）
         f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, alongTop(groundRect(f.x, gA + 0.05, m.ign), m.vx, m.vy), push); m.ev.push(['land', -m.vy]);
       }
     }
