@@ -43,4 +43,4 @@ python3 tools/check_pages.py 'http://127.0.0.1:8124/?dev=1' --missions --coast -
 python3 tools/check_pages.py --missions --coast --climb --gun --r25 --hop --guard --rush
 ```
 
-各オプションは `python3 tools/check_pages.py --help` を参照。全22ミッションの出撃・一時停止・再開と、最後まで遊べるかの確認は分けて報告する。
+各オプションは `python3 tools/check_pages.py --help` を参照。全23ミッションの出撃・一時停止・再開と、最後まで遊べるかの確認は分けて報告する。
