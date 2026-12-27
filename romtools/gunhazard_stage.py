@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """ガンハザード面 1-1 の敵・車・人の絵と、話し手の顔を、原作の画面から取る。
   python3 romtools/gunhazard_stage.py units   → assets/original/sprites/gunhazard/gh….png（コマを横に並べた 1 枚。左向き。物の位置が紙の決まった点に来る）
+  python3 romtools/gunhazard_stage.py cars    → ghcar.png（面 1-2 の街の車。右向き）
+  python3 romtools/gunhazard_stage.py hurt    → faces/g_ark3.png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
 物の枠は $0E00 から 0x40 おき（+16 横・+1A 縦、画面の px）。絵の置き場は VRAM の $C000（バイト）。"""
@@ -11,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 from gunhazard import WRAM, Game
-from gunhazard_map import ROUTE, guard, tap
+from gunhazard_map import ROUTE, guard, right, tap
 from snesgfx import parse2, render2
 from valken_shots import ROOT
 
@@ -56,4 +58,37 @@ def faces():
         e.step((['A'] if still >= 14 and f % 6 < 2 else []) + go); guard(e, full)
 
 
-if __name__ == '__main__': {'units': units, 'faces': faces}[sys.argv[1]]()
+# 面 1-2 の街の車：会話を送ったあと右へ歩くだけの道で [フレーム, 枠]。コマは赤・青・黄・踏切の柵（どれも当たりは無く、通り抜けられる）
+CARS, CAR, TALK = ((330, 0x1180), (540, 0x1140), (1290, 0x1180), (990, 0x1140)), 24, 385
+
+
+def cars():
+    g = Game(); g.start(0, '1-2', wait=1); e, full, out = g.e, [0], {}
+    for f in range(1, max(q[0] for q in CARS) + 1):
+        e.step(['RIGHT'] * (f > 300) + (tap(f) if f < TALK else [])); guard(e, full)
+        for q, slot in CARS:
+            if q != f: continue
+            P, w = parse2(e.save()), e.ram()[WRAM]; x, y = (int(np.frombuffer(w[slot + a:slot + a + 2], '<i2')[0]) for a in (0x16, 0x1A))
+            out[q] = Image.fromarray(render2(P, 3, 0x6000)).crop((x - CAR, y - CAR, x + CAR, y + CAR))
+    o = Image.new('RGBA', (2 * CAR * len(CARS), 2 * CAR)); [o.paste(out[q], (i * 2 * CAR, 0)) for i, (q, _) in enumerate(CARS)]; o.save(os.path.join(ROOT, 'sprites', 'gunhazard', 'ghcar.png')); print('ghcar', o.size)
+
+
+HURT = 6   # アークの傷ついた顔が出る頁（下の数え方で）
+
+
+def hurt():
+    """傷ついたアークの顔 ark3：面 1-2 の終わりの戦いで、アークの耐久を 0 にした後の頁。通信の乱れの線が毎フレーム動くので、点ごとに中央の値を取る"""
+    g = Game(); g.start(0, '1-2', wait=1); e, full, last, still, page, hit, seen = g.e, [0], None, 0, 0, False, []
+    for f in range(9000):
+        w = e.ram()[WRAM]; hp = w[ARK + 0x24] + 256 * w[ARK + 0x25]; im = np.array(e.img())[:224, :256]; q = im[172:216, 60:230].astype(int)
+        window = ((q[..., 0] < 24) & (q[..., 1] > 20) & (q[..., 1] < 64) & (q[..., 2] < 48)).mean() > .5; text = q.max(2) > 200
+        still = still + 1 if window and last is not None and (text == last).all() else 0; last = text
+        if not hit and hp == 40 and not window: e.data.memory.assign(0x7E0000 + ARK + 0x24, '|u1', 0); hit = True
+        if hit and still == 14: page += 1
+        if page == HURT and still > 14: seen.append(im[175:215, 16:48])
+        if len(seen) == 40: Image.fromarray(np.median(seen, axis=0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', 'g_ark3.png')); print('ark3', f); return
+        send = still > 14 and f % 6 < 3 and page != HURT
+        e.step(['A'] * send if window else right(f) if not hit and hp != 40 else []); guard(e, full)
+
+
+if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt}[sys.argv[1]]()

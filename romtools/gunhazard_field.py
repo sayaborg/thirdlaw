@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """ガンハザードの面の、手前の地図と当たりを、主記憶に広げられた表から 1 枚で取り出す（面を歩かなくてよい）。
-  python3 romtools/gunhazard_field.py 1-2 出力フォルダ    → 1-2.png（地図。左上が世界の原点）と、当たりの種類ごとの升の数
+  python3 romtools/gunhazard_field.py 1-2 出力フォルダ [左 右 下]    → gh_1-2.png（地図）と、当たりの四角の並び（assets/original/gunhazarddata.js の rects）。左・右・下は、使う範囲（世界の px）
 表（主記憶 $7F）：$0082 部品の絵（8 バイト＝8 px の絵 4 つの札。768 個）、$1882 部品の当たり（1 バイト）、$1B82 区画の番号の並び（横 $A5 × 縦 $A7）。
 区画は 256 px 四方で、16 px の部品が 16 × 16。部品の番号の下 8 bit は $A3 の指す所（1 区画 256 バイト）、上 2 bit は $9F の指す所（1 区画 64 バイト）。
 奥の景色と、画面の行ごとの塗りは入らない（gunhazard_map.py）。"""
@@ -58,9 +58,32 @@ def field(stage):
     return picture(g.e.save(), ram, grid), ram[SOLID + grid]
 
 
-if __name__ == '__main__':
-    stage, out = sys.argv[1:]
+WALL, LEDGE = 0x81, 0x8D   # 壁と床・下から抜けられる床
+
+
+def boxes(solid):
+    """当たりの升を、横に長くつないだ四角 [左, 上, 右, 下（抜けられる床は、そのあとに 1）] にする。知らない種類の升は、種類と数を伝えて入れない"""
+    out, other = [], collections.Counter(solid[~np.isin(solid, (0, WALL, LEDGE))].tolist())
+    if other: print('入れていない当たり', {hex(k): n for k, n in other.items()})
+    for kind in (WALL, LEDGE):
+        open_ = {}
+        for y, row in enumerate(np.vstack([solid == kind, np.zeros(solid.shape[1], bool)])):
+            edge = np.flatnonzero(np.diff(np.r_[0, row.astype(int), 0]))
+            runs = set(zip(edge[::2].tolist(), edge[1::2].tolist()))
+            for run in [r for r in open_ if r not in runs]:
+                out.append([run[0] * 16, open_.pop(run) * 16, run[1] * 16, y * 16] + ([1] if kind == LEDGE else []))
+            for run in runs: open_.setdefault(run, y)
+    return sorted(out)
+
+
+def main(stage, out, *span):
     im, solid = field(stage)
+    left, right_, low = map(int, span or (0, im.shape[1], im.shape[0]))
     os.makedirs(out, exist_ok=True)
-    Image.fromarray(im).save(os.path.join(out, f'{stage}.png'))
-    print(stage, '絵', im.shape[1], '×', im.shape[0], '、当たりの升', {hex(k): n for k, n in sorted(collections.Counter(solid.ravel().tolist()).items())})
+    Image.fromarray(im[:low, left:right_]).save(os.path.join(out, f'gh_{stage}.png'))
+    rects = [[max(r[0], left) - left, r[1], min(r[2], right_) - left, min(r[3], low), *r[4:]] for r in boxes(solid) if r[2] > left and r[0] < right_ and r[1] < low]
+    print(f'{stage}：W {right_ - left}, H {low}, rects {rects}')
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])
