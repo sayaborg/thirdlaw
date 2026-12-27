@@ -1,6 +1,6 @@
 // 自機の弾で壊せる物は、得点（ヴァルケン・レイノス2）と装甲の番号（レイノス2）を持つか（検証 587.4 の 4・588.2）。全部の面を歩いて（world.js の roam）、出た物を見る。
 //  得点の欄 pts が無い物が出たら、原作でその物が得点を足すかを見る：足すなら点の表に行を書く。足さないと確かめた物だけを、わけを添えて下の表に足す。装甲の番号の無い物は、いつも誤り
-//  レイノスの面は、試作が得点を持たないので見ない
+//  レイノスの面は、試作が得点を持たないので見ない。ガンハザードの面も、原作の点は経験値で、試作は育成を持たない（段は出撃前に選ぶ）ので見ない
 const S = require('../src/sim.js'), { roam, GM } = require('./world.js');
 const WHY = {
   'v brock': 'ステージ2 のボスの岩（$82:B1F8 は数えだけで、得点 0。検証 338・362）',
@@ -12,7 +12,7 @@ const WHY = {
 };
 const seen = {}, bare = {}; let ng = 0;
 const add = (T, k, id) => (T[k] = T[k] || new Set()).add(id), say = (T, k) => k + '（' + [...T[k]].join('・') + '）';
-for (const id of Object.keys(GM.STAGES)) { const g = GM.STAGES[id].game; if (id[0] === 't' || g === 'l' || GM.STAGES[id].has === false) continue;
+for (const id of Object.keys(GM.STAGES)) { const g = GM.STAGES[id].game; if (id[0] === 't' || 'lg'.includes(g) || GM.STAGES[id].has === false) continue;
   roam(id, w => { for (const e of w.enemies) { if (e.hard || e.ally || e.pass || !(e.hp > 0) || S.isThru(e)) continue;
     const k = [g, e.type, e.h, e.pset].filter(x => x).join(' '); if (e.pts == null) add(seen, k, id); if (w.armOf && !w.armOf(e)) add(bare, k, id); } }); }
 for (const k of Object.keys(seen)) if (!WHY[k]) { ng = 1; console.log('NG  得点の行の無い物：' + say(seen, k)); }
