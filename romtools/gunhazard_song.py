@@ -6,7 +6,7 @@ import sys, wave
 import numpy as np
 from gunhazard import Game
 from gunhazard_map import ROUTE, guard
-FROM = {'11': ('1-1', 0), '11b': ('1-1', 3000)}   # 曲 → 面と、曲の始まる前まで進めるフレーム（道は gunhazard_map.py の ROUTE）
+FROM = {'1B': ('1-1', 0), '26': ('1-1', 3000)}   # 曲（原作の番号）→ 面と、曲の始まる前まで進めるフレーム（道は gunhazard_map.py の ROUTE）
 
 
 def main(name, out, sec='300'):

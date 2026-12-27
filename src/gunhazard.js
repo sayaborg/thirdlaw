@@ -45,7 +45,7 @@ const GH = (function () {
   const quiet = s => !T.talking(s);
   const STEPS = {
     walk(w, s) { if (s.mx(w.m.x) < AT.quay) return; s.lim[0] = AT.hold; s.bound = [AT.hold, s.W, 0, s.H]; say(s, 'quay', '（通信）大統領が艦に乗る。出航まで守ってくれ'); s.ph = 'quay'; },
-    quay(w, s) { if (!quiet(s)) return; s.leros.hp = 0; A.felled(w, s.leros); A.seOut(w.m, '8d'); s.song = { no: '11b' }; FL.fadeSkin(s, [['ghred', 1]]);
+    quay(w, s) { if (!quiet(s)) return; s.leros.hp = 0; A.felled(w, s.leros); A.seOut(w.m, '8d'); s.song = { no: '26' }; FL.fadeSkin(s, [['ghred', 1]]);
       say(s, ['hit', 'ark'], '（通信）アークの待ち伏せだ。大統領を艦尾のトレーラーへ', 6); s.arc = unit(s, 'arc', AT.spawn - 30, { pilot: (w2, e) => e.pad || { mx: 0, jump: false }, face: -1, hard: 1 }); w.enemies.push(s.arc); s.ph = 'meet'; },
     meet(w, s) { if (!quiet(s)) return; Object.assign(s.arc, { hard: 0, fly: 1, after: { quiet: 1 } }); s.lim[0] = 0; s.bound = null; s.next = 0; say(s, 'back', '（通信）トレーラーまで戻って、大統領を守れ'); s.ph = 'back'; },   // after：耐久が尽きても戻る（原作は 0 のまま飛び続ける）
     back(w, s) { foes(w, s); arcFly(w, s, s.arc); if (Math.abs(s.mx(w.m.x) - VAN.x) > VAN.near + 20) return; say(s, 'van', '（通信）トレーラーが動いた。一緒に格納庫へ'); s.drive = 1; s.ph = 'drive'; },
