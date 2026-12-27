@@ -44,6 +44,7 @@ need stage2data vscenes stage3data; echo "== ヴァルケンの弾が当たっ�
 if [ -f ../dist/thirdlaw_dev.html ]; then echo "== 起動（ブラウザなし）"; node page_smoke.js | grep -v '^進行' | tail -5; fi
 echo "== 関節の動いた範囲（自機）"; node joint_range.js
 echo "== 起き上がり（倒れた機体が、床の形・重さ・滑りやすさを変えても、手足で床を押して立てる。設計の見直し 156）"; node getup.js
+echo "== 坂の上に倒れても、ずり落ちながら起き始めて立てるか"; node slope_getup.js
 echo "== 運動量と回る勢いの釣り合い（重さも噴射も無い所で、機体・弾・当たりの合計が変わらない。設計の見直し 158）"; node balance.js
 echo "== 転倒と跳びの速さ（倒れて滑る間に速くならない・ダッシュから跳ぶ速さの比。設計の見直し 60）"; node tumble_jump.js
 echo "== 弾の当たりの形（脚まで。設計の見直し 62）"; node leg_hit.js
