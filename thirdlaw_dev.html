@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 765）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 766）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 765 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 766 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -400,7 +400,7 @@ function alike(k, base) { const o = {}, put = (n, p) => { const u = k ** p, v = 
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
     if (d.o) Object.assign(r, d.o()); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = d.dip ?? (r.hStand - r.hCrouch); r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); r.flies = d.flies ? 1 : 0; r.dashJet = d.dashJet ? 1 : 0; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
-    r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r, d.low); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
+    r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r, d.low); r.hStop = [-1, 1].map(d => stopH(r, d)); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
 //  これより低いと、後ろへ伸ばす途中で足首の範囲を超え、かかとが浮いて支えが前へ狭まる（加速が落ちる）。立つ高さより高くはしない（設計の見直し 61）
@@ -422,6 +422,15 @@ function stands(P, h, up, X, bend) {
 }
 // 高さ h の腰から、側 d（向いている側が 1）へ、足がいちばん遠くで立てる所 [m]
 const footFar = (P, h, d) => { let n = 0; while (n < 40 && stands(P, h, 0, d * (n + 1) / 10, true)) n++; return n / 10; };
+// 平らな床で、高さ h の腰から側 d へ、車輪の足（届く範囲の rollReach まで）が床を押せるいちばん先 [m]：足の裏が全部着くなら先の端まで、端だけで立つなら手前の端まで
+function pressFar(P, h, d) {
+  let far = 0;
+  for (let x = P.rollReach * Math.sqrt(Math.max(0, P.legMax ** 2 - (h - P.ankle) ** 2)); x > 0; x -= 0.05) { const q = stands(P, h, 0, d * x, true); if (q) far = Math.max(far, q === 1 ? x + (d > 0 ? P.toe : P.heel) : x - (d > 0 ? P.heel : P.toe)); }
+  return far;
+}
+// 車輪で、側 d へ踏ん張って止まる時の腰の高さ：走る高さ hRoll と、落とした高さ hRollB のうち、強く止まれる方。前へ倒れずに出せる減速は、重心から床を押せる先までの長さと、重心の高さの比
+//  腰を落とすと足は遠くへ届くが、膝の逆の側では足首が範囲を超えて足の裏が浮く。長い足の裏で立つ逆関節（盾持ち）は、高いままの方が強く止まれる
+function stopH(P, d) { const k = h => (pressFar(P, h, d) + d * P.hip[0]) / (h - P.hip[1]); return k(P.hRollB) > k(P.hRoll) ? P.hRollB : P.hRoll; }
 // 足を、膝の逆の側へ踏み出す時に置く所（股関節から、膝の逆の側へ m）。lead：釣り合いのための歩幅（この限りまで）、h：腰の高さ、go：足が着いている間に体が膝の逆の側へ進む長さ、need：床の力の点を置きたい所。
 //  着いた時・半ば・離れる時の 3 点で、膝の逆の側へどこまで床を押せるか sup を足し、それがいちばん大きい所を選ぶ。遠くへ出すほどよいのではない：遠すぎると足首が範囲の端に来て、つま先（かかと）だけで立ち、押せる所が逆に手前になる
 function stepAt(P, h, up, lead, go, need) {
@@ -514,6 +523,12 @@ function floorTilt(m, angle, slope, height, now) {
     const lim = Math.asin(Math.max(-1, gap / radius)) - Math.atan2(down, x) - d * beta; angle = d > 0 ? Math.max(angle, -lim) : Math.min(angle, lim);
   }
   return angle;
+}
+// 今の胴の傾きで、傾き slope の床に胴の角が触れない、いちばん低い腰の高さ（floorTilt の逆）
+function floorHip(m, slope) {
+  const P = m.P, down = P.hip[1] - P.box[1], beta = Math.atan(slope); let h = 0;
+  for (const d of [1, -1]) { const x = Math.abs((d * m.facing > 0 ? P.box[2] : P.box[0]) - P.hip[0]); h = Math.max(h, Math.hypot(x, down) * Math.sin(Math.atan2(down, x) + d * (beta - m.th)) / Math.cos(beta)); }
+  return h;
 }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
 const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK', 'vTrip', 'vStep', 'vGive'], '-0.5': ['kCap', 'tSwing', 'tWalk', 'seeT'], '-1': ['leanK'] };
@@ -691,7 +706,7 @@ function pullPlan(q, e, m, vpf, sy, foot, must) { if (!m) return false; const hf
 const rnd = s => (s.seed = (Math.imul(s.seed, 1103515245) + 12345) & 0x7fffffff) / 0x80000000;   // 掛け算は整数のまま（Math.imul）。ふつうの掛け算では下の桁が落ち、約 1 万回で同じ並びに戻る（検証 600.1）
 const dice = (s, n) => Math.floor(rnd(s) * n);   // 0〜n−1 の整数のくじ
 const sgn = v => v < 0 ? -1 : 1;
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+function wrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
 // 地形：水平な上面を持つ箱の集まり [x0, x1, 上面y, 下面y]（m、y は上向き）
 let SOLIDS = [[-1e6, 1e6, 0, -50]];
 let ENEMIES = []; // 面に置く敵のひな形 [{x, y, hp, kind}]
@@ -2572,10 +2587,11 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     let hT = inp.crouch ? P.hStand - (P.hStand - P.hCrouch) * inp.crouch : rolling ? P.hRoll : P.hStand - (P.hStand - P.hMove) * clamp(Math.abs(m.vcmd) / (0.5 * P.vWalk), 0, 1); // 動くときは腰を落とす
     // 加速・減速のあいだは腰を落とす：重心が下がり、足を遠くへ置けるので、倒れずに強く蹴れる（踏ん張れる）
     //  速さの差を、今の速さを減らす分 cut と、足す分 add に分ける。減らす時は前の足を遠くへ置くので深く、足す時は後ろの足のかかとが浮かないように浅く落とす（設計の見直し 58）
-    //  ローラーも同じ式：減らす時だけ、走る高さ hRoll から止まる高さ hRollB へ落とす（設計の見直し 61）
+    //  ローラーも同じ式：減らす時だけ、走る高さ hRoll から、進む側へ踏ん張って止まる高さ hStop へ（設計の見直し 61）
     if (!inp.crouch) {
       const vw = rolling ? vdes : goal, cut = Math.max(0, Math.abs(m.vx) - Math.max(0, vw * sgn(m.vx))), add = Math.abs(vw - m.vx) - cut, dip = (h, dv) => h * clamp(dv / (0.5 * P.vWalk), 0, 1);
-      hT -= Math.max(dip(rolling ? 0 : P.hDip, add), dip(rolling ? P.hRoll - P.hRollB : P.hDipB, cut));
+      const dive = Math.max(dip(rolling ? 0 : P.hDip, add), dip(rolling ? P.hRoll - P.hStop[m.vx * m.lf > 0 ? 1 : 0] : P.hDipB, cut));
+      hT = Math.max(hT - dive, rolling ? Math.min(hT, floorHip(m, sF) + P.upGap) : 0);   // 車輪で深く傾いている間は、胴の角が床に着くほどは落とさない：着くと、足が床から浮いて体を起こせない（歩きの傾きは浅く、下の floorTilt で足りる）
     }
     // 進む先の坂に胴の角が当たりそうな時は、腰を落とさない：立った高さでも足りない分だけ、下で体を反らす
     const nose = noseSlope(m, hip[0], yS, sF, inp.mx ? sgn(inp.mx) : 0);
@@ -2625,7 +2641,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy = Math.max(0, Fy + F * on); }
     // 姿勢：加速に合わせて前傾、欲しいトルク
     // ローラー中は加速に合わせて大きく傾ける。傾きは「実際に出ている加速＋leanLead」までに抑える（滑る路面で前のめりに倒れないため）
-    const aL = rolling ? sgn(a) * Math.min(Math.abs(a), Math.max(0, m.aAct * sgn(a)) + P.leanLead) : a, gL = Math.max(gM + m.press + sA * aL, 0.2 * gM, 1e-3);   // gL：坂に沿って速さを変える間の、縦に支える重さ（1 kg あたり）。体は aL と gL の比だけ傾ければ釣り合う
+    const aL = rolling ? sgn(a) * Math.min(Math.abs(a), Math.max(0, m.aAct * sgn(a)) + P.leanLead) : a, gL = m.jump ? G0 * P.fJump : Math.max(gM + m.press + sA * aL, 0.2 * gM, 1e-3);   // gL：坂に沿って速さを変える間の、縦に支える重さ（1 kg あたり）。跳ぶ溜めと蹴りの間は、蹴る強さ。体は aL と gL の比だけ傾ければ釣り合う
     let thDes = rolling ? clamp(-Math.atan(aL / gL) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
       : clamp(-P.leanK * aL * gM / gL, -P.leanMax, P.leanMax) - clamp(m.aRc / gM, -P.leanMax, P.leanMax);   // 撃っている間は、反動と釣り合う分だけ先に傾ける（反動と床の力の比。歩きの傾きと同じ限りまで：大砲の 1 発で深く傾けると倒れる）
     // 短い脚で止まる時に胴を床へ傾けると、姿勢を保とうとして逆に加速する。
@@ -9150,7 +9166,7 @@ const LS = (function () {
         // 艦の砲（砲の表 $4C26。試作 54）：16 あけて 2 発・48 休む拍子で、敵の枠で最初に生きている物を 8 方位でねらう、速さ 6
         K.tguns(w, s, es, foeAt(w, s), 1, 1); }
       if (es && es.sunk && !es.said) { es.said = 1; say(s, '味方の艦がやられた', 5, '1E25A'); for (let k = -2; k <= 2; k++) m.ev.push(['boom', es.x + k * 30 * PX, es.y]); }
-      // 着陸する艦（原作 $46FA）。耐久力 19 だが、やられたときの流れは未実装（弾は当たらない）
+      // 着陸する艦（原作 $46FA）。原作も壊れない：当たりの箱が無く、処理も耐久力 19 を見ない（プ）
       if (s.landGo && ld.ph === 0) { ld.ph = 1; say(s, '着陸地点に艦が降りてくる'); }
       // 着陸する艦の砲（砲の表 $4A70。試作 54）：16 ごとに 4 発・80 休む拍子で、敵の枠で最初に生きている物を 8 方位でねらう、速さ 6。原作の弾は画面の外で消えるので、艦が画面の近くにいるときだけ
       if (ld.ph >= 1 && ld.ph <= 2 && onScreen(s, ld, 32)) K.tguns(w, s, ld, foeAt(w, s), 1, 1);
