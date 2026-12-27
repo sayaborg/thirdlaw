@@ -17,6 +17,7 @@ from valken_shots import ROOT
 
 SEA = 152   # 奥の絵の、空の終わる行
 EDGE = 8   # 面の地図は横 256 px で一巡するので、画面の右端の 8 px までには、まだ前の列が残る
+TALL = 8   # 縦にこれだけ動いたら、もう 1 枚取る
 
 
 def cam(w):
@@ -36,7 +37,7 @@ def left(f):
 
 
 # 面ごとの道：[名前に足す物, 歩くフレームの数, 操作, 絵を取るか]。色が替わる所で名前を分ける
-ROUTE = {'1-1': [('', 2200, right, 1), (None, 2000, tap, 0), ('_red', 4000, left, 1)]}
+ROUTE = {'1-1': [('', 2200, right, 1), (None, 2000, tap, 0), ('_red', 4000, left, 1)], '1-2': [('', 3000, right, 1)]}
 HP, WALK = 0x0E24, 0x65   # 自機の耐久と、機体で動いている時の印。道の途中で倒れないよう、耐久を始めの値へ戻す
 
 
@@ -49,8 +50,8 @@ def guard(e, full):
 
 
 def light(shots):
-    """画面の行ごとの [空の色, 照り返しで足される色]。同じ高さの画面の、同じ行の全部の点から、一番多い値を取る。計器に隠れる行は隣の値"""
-    low = min(q[0][1] for q in shots); shots = [q for q in shots if q[0][1] == low][::3]; sky, glow = ([collections.Counter() for _ in range(224)] for _ in range(2))
+    """画面の行ごとの [空の色, 照り返しで足される色]。いちばん多い高さの画面の、同じ行の全部の点から、一番多い値を取る。計器に隠れる行は隣の値"""
+    low = collections.Counter(q[0][1] for q in shots).most_common(1)[0][0]; shots = [q for q in shots if q[0][1] == low][::3]; sky, glow = ([collections.Counter() for _ in range(224)] for _ in range(2))
     for _, st, im in shots:
         R = bg.regs(bg.blocks(st)['PPU'])[0]; L = []
         for k in (0, 1):
@@ -124,7 +125,7 @@ def main(stage, every=48):
         for f in range(frames):
             e.step(keys(f)); w = e.ram()[WRAM]; at = cam(w)
             guard(e, full)
-            if take and (last is None or abs(at[0] - last[0]) >= every or at[1] != last[1]):
+            if take and (last is None or abs(at[0] - last[0]) >= every or abs(at[1] - last[1]) >= TALL):
                 last = at; shots.append((at, e.save(), np.array(e.img())[:224, :256].astype(int))); R = bg.regs(bg.blocks(shots[-1][1])['PPU'])[0]
                 if not base and R[0]['h']: base = [r['nb'] for r in R]   # 絵の置き場は、窓の無いフレームから
         if take: join(stage, tail, shots, base)

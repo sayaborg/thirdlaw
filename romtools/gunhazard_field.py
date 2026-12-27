@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""ガンハザードの面の、手前の地図と当たりを、主記憶に広げられた表から 1 枚で取り出す（面を歩かなくてよい）。
+  python3 romtools/gunhazard_field.py 1-2 出力フォルダ    → 1-2.png（地図。左上が世界の原点）と、当たりの種類ごとの升の数
+表（主記憶 $7F）：$0082 部品の絵（8 バイト＝8 px の絵 4 つの札。768 個）、$1882 部品の当たり（1 バイト）、$1B82 区画の番号の並び（横 $A5 × 縦 $A7）。
+区画は 256 px 四方で、16 px の部品が 16 × 16。部品の番号の下 8 bit は $A3 の指す所（1 区画 256 バイト）、上 2 bit は $9F の指す所（1 区画 64 バイト）。
+奥の景色と、画面の行ごとの塗りは入らない（gunhazard_map.py）。"""
+import collections
+import os
+import struct
+import sys
+
+import numpy as np
+from PIL import Image
+
+from gunhazard import WRAM, Game
+from gunhazard_map import right, tap
+from snesgfx import blocks, rgb555, tile4
+
+PARTS, SOLID, ROOMS = 0x10082, 0x11882, 0x11B82
+
+
+def parts(ram):
+    """部品の番号（縦, 横）。升は 16 px"""
+    word = lambda a: int(ram[a]) | int(ram[a + 1]) << 8
+    W, H, low, high = word(0xA5), word(0xA7), 0x10000 + word(0xA3), 0x10000 + word(0x9F)
+    y, x = np.mgrid[0:H * 16, 0:W * 16]
+    room = ram[ROOMS:ROOMS + W * H].reshape(H, W)[y // 16, x // 16].astype(int)
+    y, x = y % 16, x % 16
+    return ram[low + room * 256 + y * 16 + x].astype(int) | (ram[high + room * 64 + y * 4 + x // 4].astype(int) >> (6 - 2 * (x % 4)) & 3) << 8
+
+
+def picture(state, ram, grid):
+    b = blocks(state)
+    colors = np.array([(*rgb555(v), 255) for v in struct.unpack('>256H', b['PPU'][63:63 + 512])], np.uint8)
+    colors[::16] = 0
+    out = np.zeros((*(16 * n for n in grid.shape), 4), np.uint8)
+    for p in np.unique(grid):
+        tile = np.zeros((16, 16, 4), np.uint8)
+        for i, (lo, hi) in enumerate(ram[PARTS + 8 * p:PARTS + 8 * p + 8].reshape(4, 2)):
+            e = int(lo) | int(hi) << 8
+            t = np.array(tile4(b['VRA'], (e & 0x3FF) * 32)).astype(int)
+            t = np.where(t, t + (e >> 10 & 7) * 16, 0)
+            t = t[::-1 if e & 0x8000 else 1, ::-1 if e & 0x4000 else 1]
+            tile[i // 2 * 8:i // 2 * 8 + 8, i % 2 * 8:i % 2 * 8 + 8] = colors[t]
+        for y, x in zip(*np.where(grid == p)):
+            out[y * 16:y * 16 + 16, x * 16:x * 16 + 16] = tile
+    return out
+
+
+def field(stage):
+    """[地図の絵, 升ごとの当たり]"""
+    g = Game()
+    g.start(0, stage)
+    for f in range(340):   # 会話の窓が閉じるまで
+        g.e.step(right(f) if f < 300 else tap(f))
+    ram = np.frombuffer(g.e.ram()[WRAM], np.uint8)
+    grid = parts(ram)
+    return picture(g.e.save(), ram, grid), ram[SOLID + grid]
+
+
+if __name__ == '__main__':
+    stage, out = sys.argv[1:]
+    im, solid = field(stage)
+    os.makedirs(out, exist_ok=True)
+    Image.fromarray(im).save(os.path.join(out, f'{stage}.png'))
+    print(stage, '絵', im.shape[1], '×', im.shape[0], '、当たりの升', {hex(k): n for k, n in sorted(collections.Counter(solid.ravel().tolist()).items())})
