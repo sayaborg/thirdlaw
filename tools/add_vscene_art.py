@@ -19,7 +19,7 @@ left = lambda name, im: im.transpose(Image.FLIP_LEFT_RIGHT) if name in RIGHT els
 # 会話の顔が重なったコマをさけるための、高さの上限（px）
 HMAX = {}
 ix = json.load(open('assets/original/sprites/index.json')); art = json.load(open('assets/original/art.json')); picks = []
-for k in [k for k in art if k.startswith('vx_') and not k.startswith('vx_l2_')]: del art[k]   # vx_l2_ はレイノス2 の絵（tools/add_leynos2_art.py）。消さない（試作 122〜129 で消していた誤り。解析 64）
+for k in [k for k in art if k.startswith('vx_') and not k.startswith(('vx_l2_', 'vx_shot_gh'))]: del art[k]   # vx_l2_ はレイノス2 の絵（tools/add_leynos2_art.py）、vx_shot_gh はガンハザードの弾（tools/add_gunhazard_art.py）。消さない（試作 122〜129 で消していた誤り。解析 64）
 # ひな形を物の表に書きこんで、その物の絵だけを集めた 1 枚（/home/claude/work/vcap/injcap.py。炎と水の色を除いた。ヴァルケン解析 54）
 # s1ship・s1mate・s7ship・s12ship：面の始まりの艦と味方（romtools/valken_open0.py・valken_open12.py）。〔訂正 試作 496〕前はその 2 本が art.json へ直に書いていて、この道具を回すたびに消えていた（試作 483〜495 は、艦が灰色の四角で出ていた）
 FILES = {**{'b30' + a: 'scene7/b30' + b for a, b in (('legn', 'legn'), ('legf', 'legf'), ('torso', 'body'), ('gun', 'gun'), ('hub', 'hub'), ('jet', 'jet'))}, 'v11gun': 'shots/v11gun', **{k: '../frames/' + k for k in ('s1ship', 's1mate', 's7ship', 's12ship')}, 's1hole': 'scene0/hole', 'vdeck': 'scene5/ship', 'v6suit': 'scene6/suit_1', 'v6mate0': 'scene6/mate_0', 'v6mate1': 'scene6/mate_1', 'vboss': 'scene4/oam_boss_body', 'varm': 'scene4/oam_boss_arm1', 'varmfly': 'scene4/oam_boss_arm0', 'v16big': 'scene16/oam_FBF3', 'v16haz': 'scene16/inj_F7FF', 'v8gun': 'scene8/cap_BAC4', 'v8body': 'scene8/shuttle', **{n: 'scene8/' + n for n in [p + str(k) for p, m in (('v8top', 7), ('v8left', 3), ('v8right', 3)) for k in range(m)]}, 'v10run': 'scene10/bg2_arm', 'v10drift': 'scene10/pin_CAEE', 'v10hole': 'scene10/collapse_after',

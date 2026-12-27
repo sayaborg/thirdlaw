@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, LWPN, L2WPN, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { origY, footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, LWPN, L2WPN, GHBODY, GHWPN, ghArms, gameUnits, perFrame, setWorld, setGravity, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js') } : { S1B, S2, S3, L1, LS, VS };   // 面の進行の係
   const AR = (node ? require('./data.js') : DATA).L2ARMOR;   // レイノス2 の装甲の表（l2scene.js の頭の注。盾の行は表 L2SHIELD の番号。守り p の行は [1000 − 6p, 400p]）
@@ -23,6 +23,7 @@ const GM = (function () {
   const MECHS = { v: { game: 'v', name: 'ASS-117A ヴァルケン', pset: 'valken', hp: 256 }, l: { game: 'l', name: 'AS-5E3 レイノス', pset: 'leynos', hp: 16, art: 'leynos' }, l2: { game: 'l2', name: 'AS-7ES レイノス2', pset: 'l2', hp: 700, art: 'l2b1' } };
   const mechJ = k => MECHS[k].hp * A.GAME_U[MECHS[k].game].hit * A.DMGJ;   // 機体の耐久力 [J]
   for (const n in A.L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', body: n, name: A.L2BODY[n][0], pset: 'l2b' + n, hp: A.L2BODY[n][2], art: 'l2b' + n };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
+  for (const n in A.GHBODY) MECHS[n === '1' ? 'g' : 'gh' + n] = { game: 'g', name: A.GHBODY[n].name, pset: 'gh' + n, hp: A.GHBODY[n].hp, art: 'gh' + n };   // ガンハザードの自機 5 機（docs/GUNHAZARD.md）。原作で始めに乗る、いちばん小さい機体が g
   // 人型の敵の機体（段階 6-3。決定 2026-12-16「人型の敵の機体も選べる」）。値の組と耐久力は敵として出る時と同じ、武器は機体の作品の一式。行は、その敵を出す所が持つ表から
   Object.assign(MECHS, { suit: { game: 'v', name: '敵メカ 種類 10（ステージ1）', pset: 'suit', hp: A.KINDS.suit.hp, art: 'suit' }, walker: { game: 'v', name: '敵メカ 盾持ち 種類 1A（ステージ1）', pset: 'walker', hp: A.KINDS.walker.hp, art: 'walker' } }, vs.mechs, l1.kit.mechs());
   // ── 面の表（面の名前 → その面の決まり）。面の名前は「作品:場面」（v:0〜v:17 ヴァルケンの場面。ステージ1〜3 は場面 0〜3、l:1〜l:8c レイノスの面、l2:1〜l2:7 レイノス2 の任務、t:zerog・t:flat 試験場。2026-12-16 案 D）。面ごとの違いは、この表と、面の進行の係（S1B・S2・S3・L1・LS・VS）にだけ置く（整理 2026-12-16）──
@@ -318,11 +319,16 @@ const GM = (function () {
         h && '盾の守り ' + h.map((r, i) => 'ABC'[i] + r[1] / 400).join('・')
       ].filter(Boolean).join('　');
     } };
+  // ガンハザード：主武器 1 つを、種類と段から選ぶ（育成の代わり。docs/GUNHAZARD.md の 5）
+  const GHLIST = Object.keys(A.GHWPN).flatMap(k => A.GHWPN[k].mag.map((_, i) => [k + (i + 1), A.GHWPN[k].name + ' ' + (i + 1)]));
+  const GHGEAR = { list: GHLIST, init: ['vg1'], most: () => Infinity, parts: { 0: { name: '主武器', list: GHLIST } }, spec: v => { const Q = A.GHWPN[v.slice(0, 2)], i = v[2] - 1;
+    return shot(Q.pw[i] + (Q.dirs ? ' × ' + Q.dirs[i].length : ''), Q.mag[i], Q.rel ? '撃ち切ると ' + (Q.rel[i] / 60).toFixed(2) + ' 秒で込め直し' : '撃たない間、' + (Q.fill[i] / 60).toFixed(2) + ' 秒に 1 発戻る', Q.gap ? 0 : Q.cd[i]); } };
   //  grade：難しさの名前（ある作品だけ。選んだ番号 opt.grade が世界の欄 w.grade。0 が原作の初期設定。レイノスの中身は leynos1.js の表 GRADE・HP）
   //  tally：ミッションのあとの成績（ある作品だけ。画面はミッション選択の上に出す。rows：[名前, 値] の行、rank：階級（あれば、一番よい物を残す））。ある作品の点は、ミッションごとに 0 から数える【案】（原作のレイノスは 8 面を通して足し、品を増やすのに使う。ここではミッションも品も始めから選べる）
   const GAMES = { v: { name: 'ヴァルケン', film: 'v_open', prep: '09', lose: { at: 67, dim: [0, 64], white: 1, song: '', hush: 160 - 67 }, arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', low: { below: 64, id: '8805', t: '（通信）機体の損傷が大きい' }, launch: { pic: 'vlaunch', x: 16, v: [1, 4], a: 0.25, life: 20 }, fade: { dim: 32, all: 60, up: 0 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）
     l: { name: 'レイノス', film: 'l_open', prep: '8', sum: '3', grade: ['NORMAL', 'HARD', 'HYPER'], lose: { at: 0, dim: [RETRY - 16, 16], song: '4' }, gear: LGEAR, tally: w => M.L1.tally(w), arms: (g, stage) => (carry.l = !carry.l || first(stage) ? A.leynosArms(g.slice()) : carry.l), restart: 'mission', fade: { dim: 16, all: 16, up: 16 } },
-    l2: { name: 'レイノス2', film: 'l2_open', prep: 'set', sum: 'res', lose: { at: 0, dim: [50, 160] /* 原作は 190 f。やり直しまでに消えきる長さ【案】 */, song: '' }, gear: L2GEAR, tally: w => M.VS.tally(w), arms: (g, stage, mech) => { const f = A.l2Fit(mech.body, g); return A.l2Arms(f.arms, f.sh, f); }, restart: 'mission', fade: { dim: 62, all: 141, up: 16 } } };   // up：ヴァルケン 実（どの場面も、始めから 2〜4 f でふつうの明るさ。検証 582.1。前の 32 f は、面の前の説明の画面の長さだった）、レイノス 実（2・3 面目の始め 16 f。lyfade.py）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
+    l2: { name: 'レイノス2', film: 'l2_open', prep: 'set', sum: 'res', lose: { at: 0, dim: [50, 160] /* 原作は 190 f。やり直しまでに消えきる長さ【案】 */, song: '' }, gear: L2GEAR, tally: w => M.VS.tally(w), arms: (g, stage, mech) => { const f = A.l2Fit(mech.body, g); return A.l2Arms(f.arms, f.sh, f); }, restart: 'mission', fade: { dim: 62, all: 141, up: 16 } },
+    g: { name: 'ガンハザード', gear: GHGEAR, arms: g => A.ghArms(g.slice()) } };   // 面はまだ無い。機体と主武器だけを、ほかの作品の面で使う   // up：ヴァルケン 実（どの場面も、始めから 2〜4 f でふつうの明るさ。検証 582.1。前の 32 f は、面の前の説明の画面の長さだった）、レイノス 実（2・3 面目の始め 16 f。lyfade.py）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
   const gearOf = (game, gear, mech) => { const G = GAMES[game].gear; return G && ((gear || {})[game] || (G.of ? G.of(MECHS[mech]) : G.init)); };   // 作品の装備の組（選んでいなければ始めの組）
   // ── ミッション（ユーザーの目標 2026-12-04：ミッションを選んでクリアする）。原作の面・任務 1 つ ＝ 1 ミッション。中の場面は続けて進む ──
   // ミッションの説明の文の番地（原作の、面の前の説明の画面。ヴァルケンは表 $81:C1E2（解析 48）、レイノス2 は題と、ディスクの絵 S1〜S7.TXT の文（試作 613）。レイノスの画面は面の番号だけで、文が無い）：ミッションを選ぶ画面に出す
@@ -382,6 +388,7 @@ const GM = (function () {
   const CHARTS = { 'v:0': [5504, 544], 'v:1': [11956, 297], 'v:2': [1736, 832], 'v:3': [2000, 800], 'v:4': [], 'v:7': [], 'v:9': [], 'v:11': [], 'v:12': [], 'v:13': [], 'v:14': [], 'v:15': [], 'v:16': [], 'v:17': [] };
   const chartOf = w => { const q = CHARTS[w.stage], s = w.st, b = s && (s.boss || s.ace); return q && s ? FL.chart(s, b ? (b.hp > 0 ? [s.mx(b.x), s.my(b.y)] : null) : q.length ? q : null) : null; };
   function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); opening(w); sides(w); offScreen(w); judge(w); lowTalk(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
-  return { FIN, STAGES, MECHS, GAMES, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, seTake, chartOf, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
+  const PLAYED = Object.keys(GAMES).filter(g => MISSIONS.some(q => q.game === g));   // 遊ぶ面のある作品。曲・動画・失敗の見せ方の欄は、この作品だけが持つ（面の無い作品は、機体と装備だけ）
+  return { FIN, STAGES, MECHS, GAMES, PLAYED, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, seTake, chartOf, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;

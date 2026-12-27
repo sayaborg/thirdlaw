@@ -162,8 +162,9 @@
       <ul>
         <li>レイノス・ヴァルケン・レイノス2 の全部の面を、一つの物理で動かす。敵の出る所と動きの決まりは原作の解析から</li>
         <li>機体は 1 G ＝ 9.8 m/s² の世界で、脚の力と噴射口（主噴射・背中・肩）だけで動く。敵の機体も同じ物理で歩く</li>
-        <li>1 px の長さは、ヴァルケンが 14 cm、レイノスが 19 cm、レイノス2 が 16 cm。跳ぶ高さと歩く速さは原作に合わせた</li>
-        <li>武器の傷と耐久力は、3 作品とも J（運動エネルギー）で数える。どの作品の機体でも、どの面にも出られる</li>
+        <li>1 px の長さは、ヴァルケンが 14 cm、レイノスが 19 cm、レイノス2 が 16 cm、ガンハザードが 14 cm。跳ぶ高さと歩く速さは原作に合わせた</li>
+        <li>武器の傷と耐久力は、どの作品も J（運動エネルギー）で数える。どの作品の機体でも、どの面にも出られる</li>
+        <li>ガンハザードは、自機 5 機と主武器（4 種類 × 5 段）だけを足した。面はまだ無く、ほかの作品の面で使う</li>
         <li>クリアしたミッションには ✓、目標も全部果たすと ★ が付く（このブラウザに残る）</li>
         <li><a href="https://github.com/sayaborg/thirdlaw/blob/stage2-zero-g/docs/DESIGN.md" target="_blank" rel="noopener">機体の動きと設計</a></li>
       </ul>
@@ -279,9 +280,9 @@ const ART = /*ART*/;
   function restart() { const n = restartAt(); if (n in arrive) GM.back(arrive[n]); stage = n; $('selStage').value = n; reset(1); }
   // ── ミッション選択の画面（段階 6-4）。中身は表から：MISSIONS（一覧）・MECHS（機体）・GAMES の gear（装備の枠）。開いている間は進まない ──
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {}, gradeBox = {};
-  for (const gm in GAMES) { const col = mk('section', $('mList')); mk('h2', col, { textContent: GAMES[gm].name });
+  for (const gm in GAMES) { const list = MISSIONS.filter(o => o.game === gm), col = list.length && mk('section', $('mList')); if (col) mk('h2', col, { textContent: GAMES[gm].name });   // ミッションの無い作品（ガンハザード）は、機体と装備だけ
     if (hasFilm(GAMES[gm].film)) mk('button', col, { className: 'mi', textContent: '▶ 始まりの動画' }).addEventListener('click', () => filmPlay(GAMES[gm].film, () => {}));   // 題字とデモ（原作では、題字の画面で待つと流れる）
-    for (const q of MISSIONS.filter(o => o.game === gm)) { const b = mk('button', col, { className: 'mi', disabled: STAGES[q.st[0]].has === false }); mBtn[q.id] = [b, mk('i', b), mk('span', b, { textContent: q.name })];   // 原作のデータがない版（仮の絵の版）では選べない
+    for (const q of list) { const b = mk('button', col, { className: 'mi', disabled: STAGES[q.st[0]].has === false }); mBtn[q.id] = [b, mk('i', b), mk('span', b, { textContent: q.name })];   // 原作のデータがない版（仮の絵の版）では選べない
       b.addEventListener('click', () => { menuSel = q; menuDraw(); }); b.addEventListener('dblclick', sortie); }
     const og = mk('optgroup', $('selMech'), { label: GAMES[gm].name }); for (const k in MECHS) if (MECHS[k].game === gm) mk('option', og, { value: k, textContent: MECHS[k].name });
     if (GAMES[gm].grade) { const lb = gradeBox[gm] = mk('label', $('mGrade'), { textContent: '難しさ ' }), se = lb.sel = mk('select', lb); GAMES[gm].grade.forEach((n, i) => mk('option', se, { value: String(i), textContent: n }));
@@ -711,6 +712,8 @@ const ART = /*ART*/;
       arm: { elb: [5.5, 15.5], gun: k => L2HOLD[k] || HOLD0, back: 12 }, shield: [['l2b' + n + 'armf', -1, 14.4], ['l2plate', -9, 18.4]],
       back: { pic: 'vx_shot_l2back', com: [27, 19.4], tips: [[-18, -7.6], [-15, 13.4]] } };   // back：宇宙の任務（5〜7）で背負う噴射器（実：romtools/leynos2_shot_art.py の --jet と同じ状態）。com 重心の位置（その絵の左上から）、tips 2 つの噴射口（重心から [前, 上] px）
     //  wear：付けている物（検証 480.3。実）。under 重心の位置（同じ測り方。体のいちばん後ろに描く）、body 重心の位置（その絵の左上から。手前の脚のあと・武器の前に描く）か、elb 肘の位置（腕と一緒に照準の向きへ回る。いちばん手前）。off 描かない間
+    // ガンハザードの自機 5 機：関節と部品の置き場は sim.js の表 GHBODY（物理の寸法と同じ元）。腕は肘で 2 つに分けた物だけで、武器は腕の絵の一部
+    for (const n in GHBODY) { const Q = GHBODY[n], [hip, knee, ank] = Q.leg, turn = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]); MECH_ART['gh' + n] = { pre: 'gh' + n, hip, knee, ank, r1: turn(hip, knee), r2: turn(knee, ank), com: [Q.at - Q.put[0][0], -Q.put[0][1] - Q.com], sc: PSETS['gh' + n].artPx / PX, arm: { elb: Q.arm[1], gun: () => HOLD0, back: 0 } }; }
     MECH_ART.l2b3.wear = { body: [27, 16.4], off: em => em.pod };   // 背中の砲。S-COBRA として浮いている間は、その砲（w.deco）が出ている
     MECH_ART.leynos.wear = { under: [-9, 5], off: em => !(em.wv && em.wv.fit && em.wv.fit.plate) };   // SHIELD の板（$2426：旗 $80A8 の間、形 $2C・絵 $83DC を体の最後＝奥に描く。照準では動かない。試作 557）
     MECH_ART.l2b7.wear = { elb: [1.5, 7.5] };   // 腕の先の拳
