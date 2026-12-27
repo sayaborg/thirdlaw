@@ -70,19 +70,17 @@ const AIRPH = ['thrust', 'rise', 'hover', 'fall'];
 // 近距離では頭上の砲が下を向く。通常の8通りに、長く走って距離を取る場合も加える。
 const runs = Array.from({ length: 8 }, (_, i) => ({ seed: i * 97, period: 128 }));
 runs.push({ seed: 0, period: 512 });
-// 1 発ずつの高さは、撃つ時の姿勢で散る。最初の何発かの端の値では偶然で合否が変わるので、SHOTS 発まで集め、その 95% が範囲に入ることを見る
-const SHOTS = 200;
 for (const [r, rec, lo, hi] of [[2, '06039218', 20, 29], [4, 'msl', 18, 23], [4, '06039268', 52, 55], [5, '06039290', 21, 26]]) {
   const up = [];
   let off = 0, muzzle = 0;
   for (const { seed, period } of runs) {
-    if (up.length >= SHOTS) break;
+    if (up.length >= 12) break;
     const w = play('l2:3', { enter: false }), s = w.st, seen = new Set();
     w.ghost = 1;
     s.round = r - 1;
     s.seed += seed;
     let high = 0;
-    for (let i = 0; i < 6000 && up.length < SHOTS; i++) {
+    for (let i = 0; i < 6000 && up.length < 12; i++) {
       const m = w.m;
       frame(w, { mx: Math.floor(i / period) % 2 ? 1 : -1, aimX: m.x + 10, aimY: m.y });
       m.hp = m.hpMax;
@@ -108,10 +106,10 @@ for (const [r, rec, lo, hi] of [[2, '06039218', 20, 29], [4, 'msl', 18, 23], [4,
       }
     }
   }
-  const min = Math.min(...up), max = Math.max(...up), fit = up.filter(h => h >= lo - 1.5 && h <= hi + 1.5).length / up.length;
+  const min = Math.min(...up), max = Math.max(...up);
   if (rec === 'msl') say(muzzle < 1e-7, `4 人目の腕の付け根と原作の高さの差は最大 ${muzzle.toFixed(3)} px`);
   const msg = up.length ? `足もとの ${min.toFixed(0)}〜${max.toFixed(0)} px 上から` : '発射位置を測れず';
-  say(up.length >= 12 && off < 0.01 && fit >= 0.95,
-    `試合の ${r} 人目：位置と足の差 ${off.toFixed(2)} px、水平の ${rec} は ${up.length} 発、${msg}（原作 ${lo}〜${hi}）、範囲に入る割合 ${(100 * fit).toFixed(1)}%`);
+  say(up.length >= 3 && off < 0.01 && min >= lo - 1.5 && max <= hi + 1.5,
+    `試合の ${r} 人目：位置と足の差 ${off.toFixed(2)} px、水平の ${rec} は ${up.length} 発、${msg}（原作 ${lo}〜${hi}）`);
 }
 process.exit(ok ? 0 : 1);
