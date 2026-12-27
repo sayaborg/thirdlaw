@@ -119,6 +119,7 @@ echo "== レイノス2 のダッシュが背中の噴射でも押すか"; node d
 echo "== 天井の低い所で跳んでも、頭を強く打たず、倒れないか（設計の見直し 97）"; node low_roof.js
 echo "== 坂へ走りこんで倒れないか（設計の見直し 167）"; node slope_run.js
 echo "== 急な坂を、横を押すだけで歩いて越えられるか"; node steep_walk.js
+echo "== 段の手前で跳んで、倒れずに段へ上がれるか"; node step_jump.js
 echo "== 下り坂で、跳ぶ・振り返る・止まるをして、倒れないか（設計の見直し 98）"; node downhill.js
 echo "== 縮みきった脚の当たりがはね返さないか（設計の見直し 100）"; node bottom.js
 need vscenes; echo "== ヴァルケンの最後の敵と、動かない場面 5 の画面（設計の見直し 110）"; node valken_giant.js
