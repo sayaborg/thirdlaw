@@ -1185,7 +1185,7 @@ const LWPN = { own: [, 1, 1, 2, 3, 2, 2, 2, 2, 2, 3, 2, 1, 2, 1], name: [, 'LG-G
   cd: [, 8, 11, 20, 20, 43, 43, 17, 15, 50, 20, 8, 8, 180, 10], pw: [, 1, 2, 1, 2, 5, 5, 5, 7, 4, 6, 1, 2, 5, 1], v: [, 10, 6, 6, 6, 2.5, 2.5, 6, 6, 2.5, 2.5, 6, 6, 6, 6],
   se: [, '01', '01', '01', '01', '04', '04', '04', '04', '04', '04', '09', '09', '04', '04'], seH: [, '13', '', '', '', '', '', '', '', '', '', '13', '13', '13', '13'],   // se：撃つ音、seH：敵に当たった音（検証 401.1・401.3。実）
   k: [, 'mg', 'mg', 'sc', 'sc', 'gl', 'gl', 'bz', 'bz', 'hm', 'hm', 'pr', 'pr', 'dd', 'bu'], flat: [, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0],
-  light: [, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0],   // light：光（E-AS・E-CN）。押す力と反動は 0（ユーザーの決定 2026-12-16。光の運動量はとても小さい）。壁も抜ける（弾の欄 solidFrom を Infinity に。E-AS。原作 $7290。ユーザーの決定 2026-12-04。E-CN も同じ光。検証 321.2）
+  light: [, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0],   // light：光（E-AS・E-CN）。押す力と反動は 0（ユーザーの決定 2026-12-16。光の運動量はとても小さい）。敵は突き抜け、地形では止まる（原作 $7290 は地形も抜ける。検証 321.2。世界設定に合わせたユーザーの決定 2026-12-28。敵と護衛の味方の同じ光も）
   skip: [, 8],   // 当たったあとに跳ねる弾の絵の速さ px／f（shotBurst。表 $2736）
   art: [, 'l', 'l', 'l', 'l', 'lgl', 'lgl', 'lbz', 'lbz', 'lhm', 'lhm', 'lpr', 'lpr', 'lball', 'lbu'],   // 弾の絵の名前（romtools/leynos_shots.py）
   n: [, 20, 20, 60, 50, 50, 45, 50, 40, 50, 50, 70, 55, 30, 10], rel: [, 50, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -1964,7 +1964,7 @@ const KITS = {
       else if (K === 'gl') one(base, { grav: 1, bl: ['ly1', 'lygl'] });
       else if (K === 'bz') one(base, { boom: lwBoom(id) });
       else if (K === 'hm') one(base, { pm: 2, turn: LWPN.hmTurn, life: 5, bl: [null, 'ly1'] });   // 地形に当たると爆発を 1 つ残す（$74D4。検証 321.3。実）
-      else if (K === 'pr') one(base, Object.assign({ pierce: 1, per: LWPN.prPer }, LWPN.light[id] ? { light: 1, solidFrom: Infinity } : {}));   // 突き抜ける光（E-AS・E-CN）。BURST は地形で消える（$743C）
+      else if (K === 'pr') one(base, Object.assign({ pierce: 1, per: LWPN.prPer }, LWPN.light[id] ? { light: 1 } : {}));   // 敵を突き抜ける光（E-AS・E-CN）。どれも地形で消える（BURST は原作も。$743C）
       else if (K === 'dd') one(base, { path: 'dd', life: 6, nohit: 1 });
       else if (K === 'bu') one(base, { path: 'bu', per: 4, bmode: 0, bf: Math.cos(base) >= 0 ? 1 : -1, life: 600 / 60 });   // BURST（レイノス 解析 32。プ：$E728・$743C・$755A）：威力 1（表は 0 だが、弾を作る処理が 1 を入れる）。動きは LYPATH   // D-D 本体は当たりを見ない（$72C8 は当たりの処理を呼ばない）
       m.ev.push('mg'); muzLit(w, fr.muz[0], fr.muz[1], LWPN.lit[id], K === 'hm' ? { vx: -Math.cos(base) * LWPN.v[id] } : {}); seOut(m, LWPN.se[id]); } },
