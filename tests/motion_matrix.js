@@ -109,8 +109,8 @@ for (const mech of MECHS) {
     const r = cell(mech, g, terr);
     const line = [mech, gn, terr, f1(r.vmax, 2), f1(r.xr), f1(r.stop, 2), jstr(r.j1), jstr(r.j2), r.down, ['hip', 'knee', 'ankle'].map(k => f1(r.over[k])).join('/'), r.bad, r.falls].join(' | ');
     lines.push(line); console.log(line);
-    const checkJump = terr === '段' || (g === 0 && terr === '坂');
-    if (checkJump && (!r.j1.ok || !r.j2.ok || r.bad || (g === 0 && r.falls !== '—'))) {
+    // 段で跳ぶ時に着いて立てるかは、跳ぶ位置を変えた割合で stair_jump.js が見る
+    if (r.bad || g === 0 && terr === '坂' && (!r.j1.ok || !r.j2.ok || r.falls !== '—')) {
       console.error('NG  着地できないか転倒した', line);
       process.exitCode = 1;
     }

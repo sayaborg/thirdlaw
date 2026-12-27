@@ -2776,7 +2776,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     } else if (f.st === 'SW') {
       const rem = (1 - f.t) * P.tSwing; // 着地までの残り時間
       f.t = rem <= dt ? 1 : f.t + (1 - f.t) * dt / rem;
-      const xt = clamp(hp[0] + m.vx * rem + spot(i, rem), hp[0] - P.stepReach, hp[0] + P.stepReach);
+      const xt = hp[0] + clamp(m.vx * rem + spot(i, rem), -Math.min(P.stepReach, span(hNow, slope)), Math.min(P.stepReach, span(hNow, -slope)));   // 一歩の先は、足もとの坂で脚の届く長さまで
       const k = f.t * f.t * (3 - 2 * f.t);
       // 着地で腰が沈んでも、踏み出した床から一段で届く高さまでは足場を探す。腰より上には置かない。
       const top = Math.max(hp[1] - P.footUp, Math.min(hp[1], f.y0 + stepMax));
