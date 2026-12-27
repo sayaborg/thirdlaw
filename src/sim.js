@@ -2349,7 +2349,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     m.dbg.rcF = F; m.aRc += (J * ax_ / P.M / dt - m.aRc) * Math.min(1, dt / P.tRc);   // aRc：続けて撃つ間の、ならした反動 [m/s²]（前が ＋。反動を打ち消すのに要る横の加速）。歩く傾きと足の置き所が使う
   }
   if (inp.hit) { // 試験用の被弾：正面から胸へ
-    shotOut(w, m.x + m.facing * 14, m.y + 0.6, -m.facing * 40, 0, KINDS._.dmg, { art: 'shotShell' });   // 傷は砲台の弾と同じ 14
+    shotOut(w, m.x + m.facing * 14, m.y + 0.6, -m.facing * 40, 0, KINDS._.dmg * DMGJ / w.dmgJ, { art: 'shotShell', kg: slugKg({ game: 'v', dmgJ: DMGJ }, KINDS._.dmg) });   // どの作品でも、ヴァルケンの砲台の弾と同じ重さ・エネルギー
   }
 
   // ── 力の集計 ──
