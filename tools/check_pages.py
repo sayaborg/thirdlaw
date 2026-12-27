@@ -7,6 +7,8 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
+MISSIONS = 23  # 開発版の一覧に並ぶミッションの数（始まりの動画は除く）
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('url', nargs='?', default='https://sayaborg.github.io/thirdlaw/')
 parser.add_argument('--hop', action='store_true', help='第6面の敵が甲板で跳び、画面外へ出るまで測る')
@@ -400,8 +402,8 @@ def check_missions(browser, touch):
     expect(game.locator('main > h1')).to_contain_text('試作 ' + version, timeout=45000)
     frame = page.locator('iframe').element_handle().content_frame()
     missions = game.locator('.mi').filter(has_not_text='始まりの動画')
-    order = frame.evaluate('() => GM.MISSIONS.map(q => [q.name, q.st[0]])')
-    expect(missions).to_have_count(22)
+    order = frame.evaluate('() => Object.keys(GM.GAMES).flatMap(g => GM.MISSIONS.filter(q => q.game === g)).map(q => [q.name, q.st[0]])')
+    expect(missions).to_have_count(MISSIONS)
     if len(order) != missions.count():
         raise RuntimeError('ミッションの表とボタンの数が違います')
 
@@ -584,8 +586,8 @@ def check(browser):
     game = page.frame_locator('iframe')
     expect(game.locator('main > h1')).to_contain_text('試作 ' + version, timeout=45000)
     missions = game.locator('.mi').filter(has_not_text='始まりの動画')
-    expect(missions).to_have_count(22)
-    print(base + '?dev=1', 'Chromium', browser.version, '試作', version, '22 ミッション')
+    expect(missions).to_have_count(MISSIONS)
+    print(base + '?dev=1', 'Chromium', browser.version, '試作', version, MISSIONS, 'ミッション')
 
     pos = game.locator('#hPos')
     canvas = game.locator('#cv')
