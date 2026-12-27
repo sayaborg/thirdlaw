@@ -59,11 +59,14 @@ def field(stage):
 
 
 WALL, LEDGE = 0x81, 0x8D   # 壁と床・下から抜けられる床
+# 坂：種類 → 升の中の [左, 右, 左の端の高さ, 右の端の高さ]（升の上の端から下へ px）。面 1-3 を歩いた足もとの高さと合う。急な坂（$88・$89・$98・$99）は縦 2 升で 1 本
+SLOPE = {0x82: (0, 16, 0, 16), 0x83: (0, 16, 0, 8), 0x84: (0, 16, 8, 16), 0x88: (0, 8, 0, 16), 0x89: (8, 16, 0, 16), **{0x85 + i: (0, 16, 16 * i / 3, 16 * (i + 1) / 3) for i in range(3)}}
+SLOPE |= {k + 0x10: (16 - b, 16 - a, r, l) for k, (a, b, l, r) in SLOPE.items()}   # 上り。下りの左右を返した形
 
 
 def boxes(solid):
-    """当たりの升を、横に長くつないだ四角 [左, 上, 右, 下（抜けられる床は、そのあとに 1）] にする。知らない種類の升は、種類と数を伝えて入れない"""
-    out, other = [], collections.Counter(solid[~np.isin(solid, (0, WALL, LEDGE))].tolist())
+    """当たりの升を、横に長くつないだ四角 [左, 上, 右, 下（抜けられる床は、そのあとに 1。坂は 0, 左の端の縦, 右の端の縦）] にする。知らない種類の升は、種類と数を伝えて入れない"""
+    out, other = [], collections.Counter(solid[~np.isin(solid, (0, WALL, LEDGE, *SLOPE))].tolist())
     if other: print('入れていない当たり', {hex(k): n for k, n in other.items()})
     for kind in (WALL, LEDGE):
         open_ = {}
@@ -73,6 +76,11 @@ def boxes(solid):
             for run in [r for r in open_ if r not in runs]:
                 out.append([run[0] * 16, open_.pop(run) * 16, run[1] * 16, y * 16] + ([1] if kind == LEDGE else []))
             for run in runs: open_.setdefault(run, y)
+    for kind, (a, b, l, r) in SLOPE.items():
+        for y, x in np.argwhere(solid == kind).tolist():
+            X, Y = x * 16, y * 16
+            out.append([X + a, Y, X + b, Y + 16, 0, round(Y + l, 2), round(Y + r, 2)])
+            if kind in (0x89, 0x99): out.append([X, Y, X + 8, Y + 16] if kind == 0x89 else [X + 8, Y, X + 16, Y + 16])   # 急な坂の下の升は、残りの半分が壁
     return sorted(out)
 
 
