@@ -35,9 +35,10 @@ class Game:
         s.e.run(300)
         s.menu = s.e.save()
 
-    def start(s, body, stage, wait=420):
+    def start(s, body, stage, wait=420, arm=(0, 0)):
+        """arm：主武器の [種類 0 バルカン・1 ショットガン・2 レーザー・3 ナパーム, 段 0〜4]"""
         s.e.load(s.menu)
-        for key, n in (('RIGHT', body), ('DOWN', 5), ('RIGHT', STAGES.index(stage))):
+        for key, n in (('RIGHT', body), ('DOWN', 2), ('RIGHT', arm[0]), ('DOWN', 1), ('RIGHT', arm[1]), ('DOWN', 2), ('RIGHT', STAGES.index(stage))):
             for _ in range(n):
                 s.e.tap(key, 4, 6)
         s.e.tap('START', 6, wait)
