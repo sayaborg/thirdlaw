@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 769）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 770）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 769 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 770 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -778,7 +778,7 @@ const mapRects = (rects, W, H, px, F = 320) => rects.flatMap(r => { const [a, b,
 function thinAt(x, y, k) { for (const r of rectsAt(x)) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
 // 歩いて行く先（向き d、長さ len まで）に、一歩で上がれない（stepMax より高い）段や壁があるか。ys から床を列でたどる。つながった坂は、どれだけ急でも段ではない。体の高さより深く落ちる所の先は見ない（設計の見直し 92）
 function blockedAhead(m, x0, d, len, ys) { const P = m.P; let g = ys;
-  for (let l = 0, was = x0; l <= len; l += P.stepReach / 4) { const x = x0 + d * l; g = Math.max(g, floorAlong(was, g, x, m.ign)); was = x; if (solidAt(x, g + P.stepMax)) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) return false; }
+  for (let i = 0, n = Math.ceil(len / (P.stepReach / 4)) || 1, was = x0; i <= n; i++) { const x = x0 + d * len * i / n; g = Math.max(g, floorAlong(was, g, x, m.ign)); was = x; if (solidAt(x, g + P.stepMax)) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) return false; }
   return false; }
 // x0 から len 先までの間で、床 ys から一段で上れる最初の段（無ければ null）。段は、縁のすぐ手前の床より高い平らな面（坂を上りきった先の平地は段ではない）。
 //  速いほど先まで見るので、途中の段を飛ばさないよう歩幅より細かくたどる
@@ -2603,6 +2603,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const go = m.vx * P.seeT, sA = Math.abs(go) > 0.5 ? mean(f => floorAlong(f.x, f.y, hip[0] + go, m.ign) - floorAlong(f.x, f.y, hip[0], m.ign)) / go : sF;
     const hipH = hip[1] - yS, cyS = Math.max(0.5, m.y - yC), vFl = roadV(m, hip, yS, go, sA * m.vx, mean), vyF = m.vy - Math.max(vFl, Math.min(0, m.vy) - P.vGive);   // vyF：これから通る床の面から離れていく速さ（縦）。床が下がっていく所では、脚は体が今落ちている速さより vGive だけ速く縮むまで（急な下り坂でも体を支え続ける）
     // 脚を伸ばす目標の高さ hRef：沈み込んだら、その少し上（0.25 m）までしか目標にしない（着地の衝撃は主に減衰で受け、ばねに溜めない）。そこからゆっくり立ち姿へ戻す。
+    //  宙から足が着いた時（landed）も同じ：上へ動きながら高い段へ着いても、前の床での高さのまま全力で伸びない
     // 着地のあと全力で押し返すと、立ち姿を通り過ぎて足が浮き、次の動作ができない時間が増えるため
     // ジャンプの溜め：キーを押したら、まず腰を jPrep だけ落とし（脚の力を抜いて沈む）、沈みきって（jLow）両足が着いてから蹴る。足を運んでいる途中なら、沈んだ高さを保って待つ（溜めの間も歩は続ける。下の足の運び）
     //  深さ：短く押せば jPrep、押している間は jDeep（しゃがんだ姿勢の深さ）まで沈み続ける。離した所で蹴る（jD：押している間に、jPrep より深く沈んだ分。離したあとの行き過ぎは数えない）。もう腰が低くて jDeep まで沈めない時（車輪で滑る間）は、沈める分をいっぱいに沈めれば jDeep と同じに数える。蹴る力はどちらも同じ fJump で、深いほど長く蹴るので高く跳ぶ（設計の見直し 65）
@@ -2612,7 +2613,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       if ((m.jLow && m.feet.every(f => f.st !== 'SW')) || m.jumpT > sinkT + P.jWait) { m.jE = (m.jR[0] + (m.jR[1] - m.jR[0]) * m.jD / Math.max(P.jDeep - P.jPrep, 1e-6)) * legE(P, P.jPrep + m.jD); if (m.rise != null) m.jE = Math.min(m.jE, 2 * gM * m.rise);   /* 操縦が高さを選んだ跳び */ m.jPrep = false; m.jumpT = 0; m.ev.push('kick'); } }
     let hr = m.hRef === undefined ? hT : m.hRef;
     hr = Math.min(hr + Math.min(P.hRiseV[0], P.hRiseK * (hT - hr) + P.hRiseV[1]) * dt, hT);
-    if (vyF < 0) hr = Math.min(hr, hipH + P.hDrop); m.hRef = hr;
+    if (vyF < 0 || m.landed) hr = Math.min(hr, hipH + P.hDrop); m.hRef = hr; m.landed = false;
     let Fy = clamp(P.M * (gM + sA * a + kz * (hr - hipH) - cz * vyF), 0, fMax);   // sA·a：横へ a で加速しながら坂の面に沿うのに要る、縦の加速（設計の見直し 128）
     // 着地で腰が沈んだまま次の段に進むと、足より先に胴の下端が角に当たるか、足を段に上げられない。
     // 一歩先までに上れる段があれば、胴の下端と腰が段に来るまでの時間と胴の回転から、必要な脚の力を求める。
@@ -2967,7 +2968,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
        // 見る床は、腰より下の床と、足が今まで上にいた床
       f.y = (gM > 0 || magN) ? Math.max(gA, ty) : ty;
       if (!off && !m.getup && (gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(gone - near) < P.landTol && Math.abs(ph - Math.asin(aim[i] / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9 && !solidAt(f.x, gA + 0.05)) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。設計の見直し 64）。床の真上が段の中なら、そこには着けない（胴が段の角に乗った時に下の床へ着くと、段の中の脚を押し出す力で跳ね飛ぶ）
-        f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, alongTop(groundRect(f.x, gA + 0.05, m.ign), m.vx, m.vy), push); m.ev.push(['land', -m.vy]);
+        f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, alongTop(groundRect(f.x, gA + 0.05, m.ign), m.vx, m.vy), push); m.landed = true; m.ev.push(['land', -m.vy]);
       }
     }
   });
