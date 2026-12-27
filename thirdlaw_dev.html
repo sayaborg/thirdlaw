@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 763）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 764）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 763 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 764 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -606,6 +606,16 @@ const haltX = (m, landing = false) => {
   const d = air ? closeD(v, brakeAcc(m.P, 0), chaseTau(m.P)[0]) : haltD(m.P, v);
   return m.x + sgn(m.vx) * d;
 };
+// 今の速さのまま跳ぶと、着くまでに胴の進む側の角が、壁や床の下の角に当たるか。溜めて蹴り終えるまで（tKick）は床の上を進む。宙で好きな向きへ押せる機体は、よけられるので見ない
+const leapHits = m => {
+  if (free(m.P)) return false;
+  const P = m.P, b = P.box, u = legV(P), tKick = Math.sqrt(2 * P.jPrep / G) + kickT(P, G, 0, u), wide = sgn(m.vx) * Math.max(-b[0], b[2]);
+  for (let t = 0; ; t += 1 / 60) {
+    const x = m.x + m.vx * (tKick + t), y = m.y + u * t - G * t * t / 2, floor = groundRect(x, y, m.ign);
+    for (const h of [b[1], b[3]]) if (solidAt(x + wide, y + h)) return !solidAt(x + wide - m.vx / 60, y + h);
+    if (u < G * t && (!floor || topOf(floor, x) >= y - P.hStand + P.hip[1])) return false;
+  }
+};
 // 立った体の足もとから床までの高さ
 const legRoom = m => m.y - groundAt(m.x, m.y, m.ign) - (m.P.hStand - m.P.hip[1]);
 // 噴いて降りる間、横入力に掛ける割合。落下を止める距離に姿勢を戻す間の降下を足し、床までの高さがそれより低いほど弱める。
@@ -881,7 +891,7 @@ function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 
       x: 0, y: mp.hStand - mp.hip[1], vx: 0, vy: 0, th: 0, om: 0, facing: 1, lf: 1, aim: 0,
       feet: [{ x: mp.hip[0] + mp.standX, y: 0, st: 'ST', t: 0, x0: 0 }, { x: mp.hip[0] + mp.standX, y: 0, st: 'ST', t: 0, x0: 0 }],
       jump: false, jumpT: 0, ign: null, ignT: 0, acmd: 0, press: 0, aAct: 0, vcmd: 0, downT: 0, steps: 0, getup: 0, hp: 0, hpMax: 0, chips: 0, lv: 1, fuel: 1, cdMG: 0, cdCN: 0, rc: 0, rcv: 0, aRc: 0, boost: false, gim: 0,
-      dbg: { p: 0, pReq: 0, Fx: 0, Fy: 0, lo: 0, hi: 0, slip: false, cp: 0, sup: 2 },
+      dbg: { p: 0, pReq: 0, cop: 0, Fx: 0, Fy: 0, lo: 0, hi: 0, slip: false, cp: 0, sup: 2 },
       ev: [], // このステップで起きた出来事（描画・効果用。物理の 1 刻みごとに消える。原作のフレームの拍子で考える操縦者は見ないで、数え steps を見る）
     },
     shots: [], blasts: [], turn: { c: 0, b: null } /* 順番待ちの爆発（stepTurns） */, items: [], loose: [], note: null, downs: 0, seed: 1,   // blasts：傷の続く爆発（blastAdd）。seed：弾の動きの乱数（rnd）の種
@@ -2505,7 +2515,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const feet = m.feet;
   const sup = feet.filter(onLeg);
   const rolling = sup.length > 0 && sup.every(f => f.st === 'RL');
-  const D = m.dbg; D.sup = sup.length; D.slip = false; D.Fx = 0; D.Fy = 0;
+  const D = m.dbg; D.sup = sup.length; D.slip = false; D.Fx = 0; D.Fy = 0; D.cop = 0;
   D.cp = m.x + m.vx / Math.sqrt(gM / Math.max(0.5, m.y - (m.dbg.ys || 0)));
   let vdes = 0; if (!inp.jump) m.lit = false;   // lit：今の押している間に、もう噴いたか（噴き始めの音は、新しく押してから 1 回だけ。ヴァルケン $82:9372。検証 542.2。プ＋実）
   m.boost = m.zgBoost = false;
@@ -2608,12 +2618,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     }
     // ダッシュを背中の噴射でも押す機体（P.dashJet）：無重力で押す加速 zgA を限りに、力の線を噴射口から重心へ通す（回す力は出ない）。体が前へ傾くと力の線は床へも向くので、その分 press（1 kg あたり）は脚が支える
     m.thr = []; m.press = 0;
-    if (P.dashJet && rolling && inp.dash && inp.mx * m.facing > 0 && a * inp.mx > 0) { const b = fr.loc(P.bp), ux = m.x - b[0], uy = m.y - b[1], l = Math.hypot(ux, uy);
-      const F = Math.min(P.M * P.zgA, P.M * 3 * Math.abs(vdes - m.vx), uy < 0 ? Math.max(0, fMax - Fy) * l / -uy : Infinity) / l;   // 前へ傾いた体を押すと床へも押すので、脚が支えきれる分まで
-      m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = -F * uy / P.M; Fy = Math.max(0, Fy - F * uy); }
+    if (P.dashJet && rolling && inp.dash && inp.mx * m.facing > 0 && a * inp.mx > 0) { const b = fr.loc(P.bp), ux = m.x - b[0], uy = m.y - b[1], l = Math.hypot(ux, uy), on = ux * sF - uy;   // on：足もとの床へ押しつける分（坂では、前へ押す力も床へ向く）
+      const F = Math.min(P.M * P.zgA, P.M * 3 * Math.abs(vdes - m.vx), on > 0 ? Math.max(0, fMax - Fy) * l / on : Infinity) / l;   // 床へ押しつける分を、脚が支えきれるまで
+      m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy = Math.max(0, Fy + F * on); }
     // 姿勢：加速に合わせて前傾、欲しいトルク
     // ローラー中は加速に合わせて大きく傾ける。傾きは「実際に出ている加速＋leanLead」までに抑える（滑る路面で前のめりに倒れないため）
-    const aL = rolling ? sgn(a) * Math.min(Math.abs(a), Math.abs(m.aAct) + P.leanLead) : a, gL = Math.max(gM + m.press + sA * aL, 0.2 * gM, 1e-3);   // gL：坂に沿って速さを変える間の、縦に支える重さ（1 kg あたり）。体は aL と gL の比だけ傾ければ釣り合う
+    const aL = rolling ? sgn(a) * Math.min(Math.abs(a), Math.max(0, m.aAct * sgn(a)) + P.leanLead) : a, gL = Math.max(gM + m.press + sA * aL, 0.2 * gM, 1e-3);   // gL：坂に沿って速さを変える間の、縦に支える重さ（1 kg あたり）。体は aL と gL の比だけ傾ければ釣り合う
     let thDes = rolling ? clamp(-Math.atan(aL / gL) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
       : clamp(-P.leanK * aL * gM / gL, -P.leanMax, P.leanMax) - clamp(m.aRc / gM, -P.leanMax, P.leanMax);   // 撃っている間は、反動と釣り合う分だけ先に傾ける（反動と床の力の比。歩きの傾きと同じ限りまで：大砲の 1 発で深く傾けると倒れる）
     // 短い脚で止まる時に胴を床へ傾けると、姿勢を保とうとして逆に加速する。
@@ -2629,18 +2639,21 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const { tip, fo } = legPose(m, f), c = Math.cos(fo) * m.lf, back = f.x + c * (tip < 0 ? P.toe : -P.heel), front = f.x + c * (tip > 0 ? -P.heel : P.toe);
       lo = Math.min(lo, back, front); hi = Math.max(hi, back, front);
     }
+    const grip = sup.reduce((q, f) => q + (P.spike ? 1 : gripOf(groundRect(f.x, f.y + 0.05, m.ign))), 0) / sup.length;   // 摩擦は機体の足の値 × 立っている床の滑りやすさ（両足の床が違えば平均）。滑り止めの足（P.spike）は床によらない
+    // 力 (X, Y) のうち床が返せる分。力は床の面で分ける：面に直角の押す力 Fn と、面に沿う力 Ft。Ft は摩擦と、車輪なら車輪の力までしか出ない。Fn は変えない（面からの高さの動きは Fn だけで決まる。設計の見直し 139）
+    //  足も車輪も、滑り出す手前で力を止める（脚と車輪の力は操縦で決められる。滑らせても、動く摩擦に落ちて弱くなるだけ。設計の見直し 162）。slip：止めている間（表示と砂ぼこり）
+    const hold = (X, Y) => { const Fn = Math.max(0, Y * cB - X * sB), Ft0 = X * cB + Y * sB, lim = P.mu[0] * grip * Fn, Ft = clamp(wheel ? clamp(Ft0, ...wheel) : Ft0, -lim, lim), slip = Math.abs(Ft0) > lim;
+      return Ft === Ft0 ? { X, Y, slip } : { X: Ft * cB - Fn * sB, Y: Fn * cB + Ft * sB, slip, cut: true }; };
+    // cop：体の重さを支えながら進む時に要る圧力中心（重心から横へ）。力は床が返せる分で見るので、上り坂に押し返される間は重心より前に来る。車輪はここを前後から挟む（下の RL）
+    const roll = hold(P.M * aL, P.M * gL); D.cop = -cyS * roll.X / Math.max(roll.Y, 0.2 * P.M * gM, 1);
     if (Fy > 1) {
       // 地面反力は「支持範囲内の1点（圧力中心）に、摩擦円錐内の力」しか出せない
       let Fx = P.M * a;
       let p = m.x + (tqDes - cyS * Fx) / Fy;
       D.pReq = p;
       if (p < lo || p > hi) { p = clamp(p, lo, hi); Fx = (tqDes - (p - m.x) * Fy) / cyS; } // 姿勢を優先し、水平力を譲る
-      const grip = sup.reduce((q, f) => q + (P.spike ? 1 : gripOf(groundRect(f.x, f.y + 0.05, m.ign))), 0) / sup.length;   // 摩擦は機体の足の値 × 立っている床の滑りやすさ（両足の床が違えば平均）。滑り止めの足（P.spike）は床によらない
-      // 力は床の面で分ける：面に直角の押す力 Fn と、面に沿う力 Ft。Ft は摩擦と、車輪なら車輪の力までしか出ない。Fn は変えない（面からの高さの動きは Fn だけで決まる。設計の見直し 139）
-      const Fn = Math.max(0, Fy * cB - Fx * sB), Ft0 = Fx * cB + Fy * sB;
-      // 足も車輪も、滑り出す手前で力を止める（脚と車輪の力は操縦で決められる。滑らせても、動く摩擦に落ちて弱くなるだけ。設計の見直し 162）。D.slip：止めている間（表示と砂ぼこり）
-      const lim = P.mu[0] * grip * Fn, Ft = clamp(wheel ? clamp(Ft0, ...wheel) : Ft0, -lim, lim); D.slip = Math.abs(Ft0) > lim;
-      if (Ft !== Ft0) { Fx = Ft * cB - Fn * sB; Fy = Fn * cB + Ft * sB; p = clamp(m.x + (tqDes - cyS * Fx) / Math.max(1, Fy), lo, hi); }
+      const got = hold(Fx, Fy); D.slip = got.slip;
+      if (got.cut) { Fx = got.X; Fy = got.Y; p = clamp(m.x + (tqDes - cyS * Fx) / Math.max(1, Fy), lo, hi); }
       fx += Fx; fy += Fy; tq += (p - m.x) * Fy + cyS * Fx;
       m.aAct += (Fx / P.M - m.aAct) * Math.min(1, dt * 8);
       D.p = p; D.Fx = Fx; D.Fy = Fy; D.lo = lo; D.hi = hi;
@@ -2894,7 +2907,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       if (!reach(f) && legPose(m, f).far) { release(f); } // かかとを上げても脚が届かない → 足が離れる
       else if (gnd(f.x, f.y + P.gProbe) < f.y - P.floorGone) f.st = 'AIR';   // 足の下の床が無くなった（壊れた足場など。車輪の「足場が切れた」と同じ決まり。試作 216）
     } else if (f.st === 'RL') {
-      // 車輪の位置：必要な圧力中心（加速するほど重心の後ろ）を前後の車輪で挟む。脚の届く範囲に収める
+      // 車輪の位置：必要な圧力中心 cop（加速するほど重心の後ろ、坂に押し返されるほど前）を前後の車輪で挟む。脚の届く範囲に収める
       const h = hp[1] - f.y, side = i ? 1 : -1;
       let rH = span(h);
       // 下りで腰の真下より高い所にある足首が曲がり切る時は、足裏全体が着くなら脚を伸ばす。
@@ -2904,7 +2917,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
         const farther = rH / P.rollReach;
         if (!flat(rH) && flat(farther)) rH = farther;
       }
-      const xc = clamp(-P.rollShift * (m.acmd || 0) / Math.max(gM + m.press, 0.2 * gM) * (m.y - yC), -rH + P.rollHalf, rH - P.rollHalf);
+      const xc = clamp(m.x - hp[0] + P.rollShift * D.cop, -rH + P.rollHalf, rH - P.rollHalf);
       const tx = hp[0] + clamp(xc + side * P.rollHalf, -rH, rH);
       const nx_ = f.x + m.vx * dt + clamp(tx - f.x, -P.rollFootV * dt, P.rollFootV * dt), g = gnd(nx_, f.y + P.gProbe);
       if (g < f.y - P.floorGone) { f.x = nx_; f.st = 'AIR'; }       // 足場が切れた
@@ -3431,7 +3444,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
   shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Original, l2Fit, tuneTo, bodyAt, wayTo,
-  chaseWay, haltX, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
+  chaseWay, haltX, leapHits, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
   setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
@@ -6118,7 +6131,7 @@ const L1 = (function () {
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, BOUNCE, shotOut, splitPush, ballStep, turn8, aim8, sees8, sway8, dice, planted, dieStep, clearField, casing, haltX, origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, spotOf, aimDir, a256, dir32, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, l2RoundEnergy, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, VCAR, carHalt, carStep, vFoot, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, L2MSL_KG, launcher, frame, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, groundRect, slopeOf, topOf, botOf, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, pacePad, paceTau, paceB, closeV, closeD, wayTo, chaseWay, fieldY, getG: () => G, enBox, boxAt, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { origY, BOUNCE, shotOut, splitPush, ballStep, turn8, aim8, sees8, sway8, dice, planted, dieStep, clearField, casing, haltX, leapHits, origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, spotOf, aimDir, a256, dir32, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, l2RoundEnergy, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, VCAR, carHalt, carStep, vFoot, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, L2MSL_KG, launcher, frame, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, groundRect, slopeOf, topOf, botOf, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, pacePad, paceTau, paceB, closeV, closeD, wayTo, chaseWay, fieldY, getG: () => G, enBox, boxAt, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -6942,6 +6955,7 @@ const VS = (function () {
   //  突進の間（$82:DA2D）は入力が 0 で、突進は進行の係が動かす（下の dashT）
   //  back・away：体当たりが当たったあと、自機から away px 離れるまで（長くて back f）ローラーで後ろへ下がる【案】（原作は当たった f に 2 px/f で戻り、次の f に跳ぶ。検証 466.1。無い力を足さずに離れるための操縦）
   //  go：横の差が near より小さい時は、行き先の向きへ go px/f の勢いがついてから跳ぶ【案】（原作は宙で横へ速まって離れる。機体には宙で横へ押す力が無いので、床の上で勢いをつける。検証 604・605）
+  //  跳ぶと胴が中段の床の角に当たる間は、跳ぶのを待つ（leapHits）【案】（原作は当たっても倒れない）
   const S14 = { mid: [120, 392], to: [64, 192, 128], near: 32, go: 1, drop: 112, up: 26, back: 90, away: 64 };
   const acePilot = (w, e, em, dt) => A.heldPerFrame(e, dt, FPS, () => { const s = w.st, m = w.m; if (e.dashT > 0) return { mx: m.x > e.x ? 1 : -1, dash: true, jump: false };
     if (e.back > 0 && Math.abs(m.x - e.x) < S14.away * PX) { e.back--; return { mx: m.x > e.x ? -1 : 1, dash: true, jump: false }; } e.back = 0;
@@ -6949,7 +6963,7 @@ const VS = (function () {
     const to = pw < S14.mid[0] || pw >= S14.mid[1] ? S14.to[2] : m.facing < 0 ? S14.to[0] : S14.to[1];
     const up = dy + S14.up < 0;   // up：原作が上を押す（自機が上）
     const mx = to < es ? -1 : 1;
-    const jump = A.inAir(em) ? up : dy >= S14.drop || Math.abs(ps - es) < S14.near && em.vx * mx >= S14.go * VPF || (s.f & 255) === 0;
+    const jump = A.inAir(em) ? up : !A.leapHits(em) && (dy >= S14.drop || Math.abs(ps - es) < S14.near && em.vx * mx >= S14.go * VPF || (s.f & 255) === 0);
     return A.flyPad(em, { mx, jump }, s.X(to + s.camL));
   });
   // 場面 14 の部品 2 個の砲（処理 $82:DAD7・$82:E955・$84:9F35。検証 134.2・試作 343。プ＋実）：数え b.n は毎 f 進み、印 $7A（突進を 1 回終えたあと）が立っていて every に届いたら 1 発撃って 0 に戻す。
