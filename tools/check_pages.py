@@ -7,6 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('url', nargs='?', default='https://sayaborg.github.io/thirdlaw/')
 parser.add_argument('--hop', action='store_true', help='第6面の敵が甲板で跳び、画面外へ出るまで測る')

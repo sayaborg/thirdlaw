@@ -29,4 +29,9 @@ for (const id of ['vg1', 'vg5']) { const w = play('g:1-1', { gear: { g: [id] } }
     if (s.ph === 'drive' && Math.abs(s.van.vx) > 0.1) far = Math.max(far, 892 - s.mx(s.van.x)); song = GM.songReq('g:1-1', w).key; }
   ok(s.clear && seen.join(' ') === ORDER, `面 1-1（${id}）：${seen.join(' → ')}、${(f / 60).toFixed(0)} 秒で終わる`);
   ok(far > 840 && s.skin === 'ghred' && song === 'g_song11b', `面 1-1（${id}）：トレーラーは ${far.toFixed(0)} px 走る（原作 847）、色は ${s.skin}、曲は ${song}`); } }
+// 自機がやられた時：体が消えて爆発が続き、画面が消えてからやり直しになる。撃つ・跳ぶ・当たる音は、別の作品の面でもガンハザードの音
+if (GM.STAGES['g:1-1'].has) { const w = play('g:1-1', { gear: { g: ['vg1'] } }), boom = []; for (let f = 0; f < 60; f++) frame(w, {}); w.m.hp = 0; for (let f = 0; f < 205; f++) { frame(w, {}); boom.push(...w.m.ev.filter(e => e[0] === 'boom')); w.m.ev.length = 0; }
+  ok(w.over && w.over.why && w.m.gone && boom.length >= 5 && GM.dimOf(w) > 200, `やられた時：爆発 ${boom.length}、画面の暗さ ${GM.dimOf(w).toFixed(0)}、理由 ${w.over && w.over.why}`); }
+{ const heard = new Set(); for (const id of ['vg1', 'sg1', 'lg1', 'ng1']) { const w = start('g', id), m = w.m; for (let k = 0; k < 800; k++) { GM.tick(w, { mx: 0, aimX: m.x + 50 * m.facing, aimY: m.y, fire: k < 480 }); for (const e of m.ev) if (e[0] === 'se') heard.add(e[1]); for (const n of S.humsOf(w)) heard.add(n); } }
+  const want = ['g:19', 'g:1b', 'g:1d', 'g:1f', 'g:25', 'g:2c', 'g:97'], miss = want.filter(k => !heard.has(k)); ok(!miss.length, '武器の音 ' + [...heard].sort().join(' ') + (miss.length ? '、鳴らない音 ' + miss.join(' ') : '')); }
 process.exitCode = bad ? 1 : 0;
