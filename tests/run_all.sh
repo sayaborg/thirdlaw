@@ -123,6 +123,7 @@ echo "== 段の手前で跳んで、倒れずに段へ上がれるか"; node ste
 echo "== 台の縁へ落ちた時に、足を台へ着けて倒れずに済むか"; node edge_land.js
 echo "== ダッシュで上り坂へ入り、倒れずに越えられるか"; node slope_dash.js
 need vscenes; echo "== 坂の途中で跳んで、倒れずに足が離れるか"; node slope_jump.js
+need vscenes; echo "== 坂の終わりの低い崖へ滑って出て、体を突き上げないか"; node crest_leg.js
 echo "== 選べる全機体が、ダッシュ・逆ダッシュ・跳躍・停止で倒れないか"; node mech_dash.js
 need leynosdata vscenes; echo "== レイノスの面の下り坂で、立ち止まってから歩き出す・撃つ"; node hill_start.js
 echo "== 下り坂で、跳ぶ・振り返る・止まるをして、倒れないか（設計の見直し 98）"; node downhill.js
