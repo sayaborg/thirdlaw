@@ -5,8 +5,8 @@ let html = fs.readFileSync(path.join(__dirname, '..', 'dist', 'thirdlaw_dev.html
 const sub = (a, b) => { if (html.split(a).length !== 2) throw new Error('見つからない：' + a); html = html.replace(a, () => b); };
 sub('IMG[k].src = v; }', 'IMG[k].src = v; IMG[k].__n = k; }'); sub('const boxPut = en => {', 'const boxPut = en => { noPic(en.vart || en.type);'); sub('function seGet(id) {', "function seGet(id) { if (id) seAsk(w.game + '_se' + id, typeof BGMLIST !== 'undefined' && !!BGMLIST && BGMLIST.includes(w.game + '_se' + id));");
 const open = () => openPage(html, (name, a) => { const k = name === 'drawImage' && a[0] && a[0].__n; if (k) im[k] = (im[k] || 0) + 1; }, { noPic: k => { box[k] = (box[k] || 0) + 1; }, seAsk: (k, has) => { if (!has) se[k] = (se[k] || 0) + 1; } });
-// 別の作品の絵か：名前から、置き場の頭（vx_・vx_shot_・far_・pri_ など）を除いた頭で見る。レイノス l・ly、レイノス2 l2。ヴァルケンの共通の場面の道具で描く地図 vs21〜vs27 は、レイノス2 の面の地図
-const bare = k => k.replace(/^(vx_shot_|vx_|far_|pri_|face_|skin_)+/, ''), OWN = { v: k => !/^l(\d|y|2)/.test(bare(k)), l: k => /^(l(?!2)|\d)/.test(bare(k)), l2: k => /^(l2|vs2[1-7])/.test(bare(k)) };
+// 別の作品の絵か：名前から、置き場の頭（vx_・vx_shot_・far_・pri_ など）を除いた頭で見る。レイノス l・ly、レイノス2 l2、ガンハザード gh（顔は g_）。ヴァルケンの共通の場面の道具で描く地図 vs21〜vs27 は、レイノス2 の面の地図
+const bare = k => k.replace(/^(vx_shot_|vx_|far_|pri_|face_|skin_)+/, ''), OWN = { v: k => !/^l(\d|y|2)/.test(bare(k)), l: k => /^(l(?!2)|\d)/.test(bare(k)), l2: k => /^(l2|vs2[1-7])/.test(bare(k)), g: k => /^g(h|_)/.test(bare(k)) };
 let bad = 0; const want = process.argv.slice(2).filter(a => !a.startsWith('--')), N = 1500, tp = '(x, y) => { const w = TL_TEST.w(), s = w.st, m = w.m; const dx = s.X(x) - m.x, dy = s.Y(y) - m.y; m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; } }';
 // 面ごとに画面を開き直す（結末の動画の後など、前の面の続きを持ちこまない）
 const go = cases(st => { const pg = open(), T = pg.run('TL_TEST'), move = pg.run(tp); pg.go(st); pg.frames(20); for (const o of [im, se, box]) for (const k in o) delete o[k]; const age = new Map(); let killed = 0;

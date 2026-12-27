@@ -17,7 +17,7 @@ echo "== ブラウザ用の A の一覧の抜け"; node a_lists.js
 need vscenes; echo "== 絵の名前の抜け（試作 496）"; node art_names.js
 need vscenes; echo "== 地形の形（天井の坂・下から抜けられる床。検証 316）"; node terrain.js
 echo "== 注の中に入った文"; node comment_code.js
-echo "== ガンハザードの 5 機と主武器（撃つ間・戻り・跳ね返り・転倒。docs/GUNHAZARD.md）"; node gunhazard.js
+echo "== ガンハザードの 5 機と主武器（撃つ間・戻り・跳ね返り・転倒）と、面 1-1 の通し（docs/GUNHAZARD.md）"; node gunhazard.js
 echo "== ジャンプ"; node jumph.js
 echo "== 着地"; node jumpland.js
 echo "== 着地で止まる"; node landstop.js | head -4
