@@ -369,6 +369,8 @@ function noseSlope(m, x, y, slope, d) {
   for (let l = 0, h = y; l <= go; l += side) { const n = floorAlong(x + d * l, h, x + d * (l + side), m.ign); k = Math.max(k, (n - h) / side); h = n; }
   return d * k;
 }
+// 四角 r の横の面（i：0 左・1 右）が、高さ y で外に出ているか。坂の四角は端の高さまでしか横の面が無い。隣の四角の上の面が端で y より高ければ、その面は地形の中の継ぎ目
+const bareSide = (r, i, y) => { const x = r[i], out = x + (i ? SEAM : -SEAM); if (topOf(r, x) < y || solidAt(out, y)) return false; const n = groundRect(out, y); return !n || topOf(n, x) < y; };
 const BODY_GAP = 0.5;   // 坂の変わり目で、体の位置がずれてもよい幅（m）。隙間は、ずれの sin（傾きの差）倍だけ変わるので、胴の角はその分だけ先の坂から離しておく
 // 胴の両側の角が床に触れない範囲へ傾きを収める。傾けなくても角が触れる急な坂では、触れない所まで反らす。
 // 股関節から坂までの垂直距離と、股関節から胴の角までの長さで限界を求める。slope：胴の角が当たりうる坂、now：今立っている坂。
@@ -2713,7 +2715,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     //  本当の面が遠い（gProbe より深い）ときは、今までどおり一番近い面へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）
     const E = SEAM, t0 = topOf(r, wp[0]), tp = topOut(wp[0], wp[1]);
     let dT = tp - wp[1], b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
-    let dL = solidAt(r[0] - E, wp[1]) ? Infinity : wp[0] - r[0], dR = solidAt(r[1] + E, wp[1]) ? Infinity : r[1] - wp[0];
+    let dL = bareSide(r, 0, wp[1]) ? wp[0] - r[0] : Infinity, dR = bareSide(r, 1, wp[1]) ? r[1] - wp[0] : Infinity;
     if (Math.min(dT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
     const dm = Math.min(dT, dB, dL, dR);
     let nx = 0, ny = 0; if (dm === dT) ny = 1; else if (dm === dB) ny = -1; else if (dm === dL) nx = -1; else nx = 1;
