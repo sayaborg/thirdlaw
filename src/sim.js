@@ -2361,10 +2361,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // 進みたい速度 → 欲しい水平力
     const sF = mean(f => slopeOf(groundRect(f.x, f.y + 0.05, m.ign)));   // 立っている床の傾き
     const cB = 1 / Math.hypot(1, sF), sB = sF * cB;   // その角 β の cos・sin
-    let a, wheel = null; const dir = sgn(inp.mx), v0 = m.vx * dir;
+    // 足が滑る急な坂（傾きが足の静止摩擦を超える）では立ち止まれない。入力が無ければ、坂の下へ歩いて降りる（止まろうとすると、足だけが坂に残って体が先に落ち、胴が坂に当たって倒れる）
+    const slide = !rolling && !m.jump && !inp.mx && Math.abs(sF) > P.mu[0] * gripOf(groundRect(sup[0].x, sup[0].y + 0.05, m.ign)), mx = slide ? -sgn(sF) : inp.mx;
+    let a, wheel = null; const dir = sgn(mx), v0 = m.vx * dir;
     // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。段に当たったら脚で押さずに立つ（wallWas：前の拍に触れた壁の向き。押し続けると、胴が段の上へ乗り出す）。跳ぶ溜めの間は落とさない
-    const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = !rolling && !m.jump && inp.mx !== 0 && blockedAhead(m, m.x, dir, over && v0 > 0 ? walkD(P, v0, P.vTrip, gM) + P.tripGap : P.tripGap, yS);
-    const want = inp.mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), vCap = m.jump ? jumpCap(m, hip[0], yS, dir, want, gM) : v0 <= 0 ? Infinity : climbCap(m, hip[0], yS, dir, P.bWalk * gM), goal = dir * Math.min(slow ? (wallWas * dir < 0 ? 0 : P.vTrip) : Infinity, vCap, Math.abs(want));
+    const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = !rolling && !m.jump && mx !== 0 && blockedAhead(m, m.x, dir, over && v0 > 0 ? walkD(P, v0, P.vTrip, gM) + P.tripGap : P.tripGap, yS);
+    const want = mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), vCap = m.jump ? jumpCap(m, hip[0], yS, dir, want, gM) : v0 <= 0 ? Infinity : climbCap(m, hip[0], yS, dir, P.bWalk * gM), goal = dir * Math.min(slow ? (wallWas * dir < 0 ? 0 : P.vTrip) : Infinity, vCap, Math.abs(want));
     if (rolling) {
       // ダッシュ入力なしで車輪に乗っているのは、勢いよく着地したときとダッシュをやめたとき。
       // 進んでいる向きへ入力していれば、勢いのまま転がり、歩きの速さまで落ちたら歩きに移る。入力がなければ全力で止める
