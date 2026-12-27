@@ -2349,7 +2349,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     m.dbg.rcF = F; m.aRc += (J * ax_ / P.M / dt - m.aRc) * Math.min(1, dt / P.tRc);   // aRc：続けて撃つ間の、ならした反動 [m/s²]（前が ＋。反動を打ち消すのに要る横の加速）。歩く傾きと足の置き所が使う
   }
   if (inp.hit) { // 試験用の被弾：正面から胸へ
-    shotOut(w, m.x + m.facing * 14, m.y + 0.6, -m.facing * 40, 0, KINDS._.dmg, { art: 'shotShell' });   // 傷は砲台の弾と同じ 14
+    shotOut(w, m.x + m.facing * 14, m.y + 0.6, -m.facing * 40, 0, KINDS._.dmg * DMGJ / w.dmgJ, { art: 'shotShell', kg: slugKg({ game: 'v', dmgJ: DMGJ }, KINDS._.dmg) });   // どの作品でも、ヴァルケンの砲台の弾と同じ重さ・エネルギー
   }
 
   // ── 力の集計 ──
@@ -2609,7 +2609,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     for (const wp of pts) { const t = groundRect(wp[0], y0, m.ign); if (!t || !t[4]) continue; const d = topOf(t, wp[0]) - wp[1]; if (d > 0 && d <= P.gProbe) { press(wp, t, 0, 1, d); on = true; } }
     m.over = on ? y0 : low; }
   const nBody = pts.length;
-  if (sup.length) for (const d of [-0.9, 0.9]) { const x = hip[0] + d, y = Math.max(yS, floorAlong(hip[0], yS, x, m.ign)); pts.push([x, y + 1.6], [x, y + 2.6]); } // 脚の高さでも壁に当たる
+  if (sup.length) for (const d of [-0.9, 0.9]) { const x = hip[0] + d, y = Math.max(yS, Math.min(...sup.map(f => f.y)), floorAlong(hip[0], yS, x, m.ign)); pts.push([x, y + 1.6], [x, y + 2.6]); } // 脚の高さでも壁に当たる。支える足より下に脚は無い（坂の下り始めで体が先へ出ると、腰の真下の床は足よりずっと低い）
   // 自機だけに当たる見えない壁（w.sides。game.js の sides が置く：画面の端・自機を押す壁・動ける範囲）：当たるのは自機の体だけ（弾・足・敵の機体は素通り）。無敵（試験用）でも止まる（無重力の無敵は地形をすり抜けるので、これが無いと地図の外へ飛び続ける。設計の見直し 86）
   //  壁は厚みの無い片側の面：n＝内側を向いた向き [nx, ny]（どちらかが 0）、at＝面の位置（その軸の m）、v＝面の速さ。
   //  地形でなく「体の中心がどこまで行けるか」の決まり（原作は位置を止めるだけ）なので、力でなく位置と速さで書く：立った体の端が面を深さ d 過ぎたら（sideGap）、機体の全体（脚も。胴だけを止めると、脚が流れて胴が回る）の外へ向かう速さを面の速さに止め、
