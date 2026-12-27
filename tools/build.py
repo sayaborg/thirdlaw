@@ -19,7 +19,7 @@ for key in ('/*ART*/', '/*SIM*/', '/*STAGE*/'):
     assert page.count(key) == 1, key
 def stage_data():   # 面の中身（読み口は src/data.js）。原作の物が先、無ければこのリポジトリの物。どちらにも無い面は選べない
     out = []
-    for f in ('stage1data', 'stage2data', 'stage3data', 'vscenes', 'leynos1data', 'leynosdata'):
+    for f in ('stage1data', 'stage2data', 'stage3data', 'vscenes', 'leynos1data', 'leynosdata', 'gunhazarddata'):
         for d in (('original', 'placeholder') if use_local else ('placeholder',)):
             p = os.path.join(root, 'assets', d, f + '.js')
             if os.path.exists(p): out.append(open(p, encoding='utf-8').read()); break
@@ -27,6 +27,8 @@ def stage_data():   # 面の中身（読み口は src/data.js）。原作の物�
 meta = os.path.join(root, 'assets', 'original' if use_local else 'placeholder', 'artmeta.js')   # 絵の大きさ・基準点・コマ数
 lytext = os.path.join(root, 'assets', 'original', 'text', 'leynos_dialog.json')   # レイノスの通信の文（原作の文。原作の絵の版だけに入れる）
 lytx = 'const LYTEXT = ' + (open(lytext, encoding='utf-8').read() if use_local and os.path.exists(lytext) else 'null') + ';'
+ghtext = os.path.join(root, 'assets', 'original', 'text', 'gunhazard_dialog.json')   # ガンハザードの会話の文と話し手（原作の文。原作の絵の版だけに入れる）
+ghtx = 'const GHTEXT = ' + (open(ghtext, encoding='utf-8').read() if use_local and os.path.exists(ghtext) else 'null') + ';'
 l2talks = os.path.join(root, 'assets', 'original', 'text', 'leynos2_talk.json')   # レイノス2 の会話の文と話し手（原作の文。原作の絵の版だけに入れる。romtools/leynos2_faces.py）
 l2tx = 'const L2TALKS = ' + (open(l2talks, encoding='utf-8').read() if use_local and os.path.exists(l2talks) else 'null') + ';'
 vktext = os.path.join(root, 'assets', 'original', 'text', 'valken_dialog_85.tsv')   # ヴァルケンの会話の文（原作の文。原作の絵の版だけに入れる。解析 20・46）
@@ -43,13 +45,13 @@ vknx = 'const VKNOTE = ' + (open(vknt, encoding='utf-8').read() if use_local and
 vktx = "const VKTEXT = " + (_json.dumps(vk_pages(), ensure_ascii=False) if use_local and os.path.exists(vktext) else 'null') + ';'
 vkdl = os.path.join(root, 'assets', 'original', 'romdata', 'valken', 'dlg_lists.json')   # ヴァルケンの場面ごとの会話の表（解析 47。ステージ1〜3 の別の作りで使う）
 vkdx = 'const VKDLG = ' + (open(vkdl, encoding='utf-8').read() if use_local and os.path.exists(vkdl) else 'null') + ';'
-sdirs = [os.path.join(root, 'assets', 'original', 'sound', g) for g in ('valken', 'leynos', 'leynos2', 'se')]; bsrc = {f[:-4]: os.path.join(d, f) for d in sdirs if use_local and os.path.isdir(d) for f in os.listdir(d) if f.endswith('.mp3')}; bgm = sorted(bsrc)
+sdirs = [os.path.join(root, 'assets', 'original', 'sound', g) for g in ('valken', 'leynos', 'leynos2', 'gunhazard', 'se')]; bsrc = {f[:-4]: os.path.join(d, f) for d in sdirs if use_local and os.path.isdir(d) for f in os.listdir(d) if f.endswith('.mp3')}; bgm = sorted(bsrc)
 bgmx = 'const BGMLIST = ' + (_json.dumps(bgm) if bgm else 'null') + ';'
 lpf = os.path.join(root, 'assets', 'original', 'sound', 'loops.json')
 bgmx += 'const BGMLOOP = ' + (open(lpf).read() if bgm and os.path.exists(lpf) else 'null') + ';'   # くり返しの切れ目（秒。始め・終わり）
 mdir = os.path.join(root, 'assets', 'original', 'movie'); films = sorted(f[:-4] for f in os.listdir(mdir) if f.endswith('.mp4')) if use_local and os.path.isdir(mdir) else []
 bgmx += 'const FILMS = ' + _json.dumps(films) + ';'   # 結末の動画の名前（romtools/movies.py。dist/movie/ に写す）
-stage = '\n'.join([bgmx, lytx, l2tx, vktx, vkdx, vknx, *stage_data(), *(rd('src/' + f + '.js') for f in ('data', 'talk', 'note', 'cam', 'field', 'vmove', 'ship', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'leynos', 'game')),
+stage = '\n'.join([bgmx, lytx, ghtx, l2tx, vktx, vkdx, vknx, *stage_data(), *(rd('src/' + f + '.js') for f in ('data', 'talk', 'note', 'cam', 'field', 'vmove', 'ship', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'leynos', 'gunhazard', 'game')),
                    open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
 out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', stage)
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)

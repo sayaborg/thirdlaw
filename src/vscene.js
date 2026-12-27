@@ -55,8 +55,7 @@ const VS = (function () {
     if (!inp.mx && s.at == null) s.at = A.clamp(x + Math.sign(u) * A.closeD(Math.abs(u), b, tau) / PX, l, r);
     const v = inp.mx ? A.clamp(inp.mx * PACE * FPS * PX, Math.min(0, to(l)), Math.max(0, to(r))) : to(s.at);
     return { ...inp, ...A.pacePad(m, s.scroll + v) }; }
-  // 画面の色の組を、名前 to の組へ寄せていく：色 1 つずつを per f に 1 段（32 段階の 1）。32 段で着く（原作の色の係 $80:C2F0 の形。実）。毎 f stepSkin が進める。rows は [行き先の組, 1 段の f, 着いてから待つ f（無ければ 0）] の並びで、1 つ着くと次へ移る（原作の台本も、終わると次の台本を呼ぶ）
-  const fadeSkin = (s, [[to, per, stay = 0], ...then]) => { s.skinTo = { to, per, stay, then, f: 0 }; }, stepSkin = s => { const q = s.skinTo; if (q && ++q.f >= 32 * q.per + q.stay) { s.skin = q.to; s.skinTo = null; if (q.then.length) fadeSkin(s, q.then); } };
+  const { fadeSkin, stepSkin } = FL;   // 画面の色の組を寄せていく（src/field.js）
   // 勝手に進む画面の止まりぎわ（場面 9 $84:8FBB・場面 16 $84:9127。プ）：速さから毎 f SLOW（px／f²）を引き、0 で止まる。画面の速さは脚の最高速なので、止まるまでの長さは原作（160 f・397 px）より短い
   //  brake：次の速さの割合。stopLen：止まるまでに進む長さ（px）
   const SLOW = 0x800 / 65536, topV = m => m.P.vWalk / PX / FPS, brake = (m, k) => Math.max(0, k - SLOW / topV(m)), stopLen = m => topV(m) ** 2 / (2 * SLOW);
