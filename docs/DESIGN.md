@@ -10,6 +10,7 @@
 | ミッション・機体・装備・勝敗 | `src/game.js` の `MISSIONS`、`STAGES`、`MECHS`、`GAMES` |
 | 運動・武器・被弾 | `src/sim.js` の `PDEF`、`KITS`、`KINDS`、`struck` |
 | 各面の進行 | `src/` のヴァルケンは `stage*.js`・`vscene.js`、レイノスは `leynos*.js`、レイノス2 は `l2scene.js` |
+| 物語の順番・間の文・会話の用語 | `src/story.js` の `CHAPTERS`、`RECORDS`、`WORDS`（[物語の計画](STORY.md)） |
 | カメラ・地形・会話 | `src/cam.js`、`src/field.js`、`src/talk.js`、`src/note.js` |
 | 素材とビルド | `assets/original/` の絵・面・音声・動画を `tools/build.py` が組み立てる。仮素材は `assets/placeholder/` と `--placeholder` |
 | 検証 | `tests/world.js` の `play` で世界を作り、`frame` で 1 フレーム進める。測定用データは `tests/fixtures/` |
