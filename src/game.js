@@ -208,9 +208,12 @@ const GM = (function () {
   //   l：口は 2 つ。会話の字・銃・着地が 1 つ目、ほかは全部 2 つ目（実。romtools/leynos_voice.py）
   //   l2：表 $06005344（プ。tools/make_l2voice.py が作る。[優先, 口]。口の無い行は口 4〜7 のどれか。表に無い番号は、口を使わない別の命令で鳴る）
   const L2VOICE = { '04': [16], '05': [6], '06': [6], '07': [4], '08': [2], '0c': [30, 7], '10': [18], '11': [18], '12': [18], '13': [30, 3], '16': [8], '17': [16], '18': [16], '19': [16], '1b': [16], '1e': [16], '20': [29, 3], '21': [16], '22': [16], '23': [16], '27': [8], '28': [30, 3], '29': [30, 3], '2a': [30, 3], '2b': [16], '2d': [30, 3], '2e': [16], '2f': [30, 3], '30': [8], '31': [18], '36': [18], '37': [18], '39': [16], '70': [1, 0], '71': [14, 2], '72': [14, 2], '73': [8], '74': [8, 1], '75': [8, 1], '80': [8, 7], '81': [15, 1], '82': [8, 1], '83': [8, 1], '84': [1, 1], '86': [8], '89': [14, 1], '8a': [14, 1], '8b': [14, 1], '8c': [14, 1], '8d': [14, 1], '8e': [14, 1], '8f': [14, 1], '90': [14, 1], '92': [15], 'a4': [8, 7] };
-  const VOICE = { v: n => ({ at: [n] }), l: n => ({ at: [['00', '01', '04', '05'].includes(n) ? 0 : 1] }), l2: n => { const [p, v = null] = L2VOICE[n] || [0, n]; return { p, at: v === null ? [4, 5, 6, 7] : [v] }; } };
+  const VOICE = { v: n => ({ at: [n] }), l: n => ({ at: [['00', '01', '04', '05'].includes(n) ? 0 : 1] }), l2: n => { const [p, v = null] = L2VOICE[n] || [0, n]; return { p, at: v === null ? [4, 5, 6, 7] : [v] }; }, g: n => ({ at: [['19', '1d', '1f', '25', '2c', '6d', '97'].includes(n) ? 1 : 0] }) };
   // seTake：番号 id の音を鳴らす口（on は、鳴っている口 → その音の優先）。空いた口、無ければ優先が同じか弱い音の口。どれも無ければ null（鳴らない。$060050B2）
-  const seTake = (on, game, id) => { const { at, p = 0 } = VOICE[game](id.slice(0, 2)), k = at.map(v => game + ':' + v), i = k.find(v => !(v in on)) ?? k.find(v => p <= on[v]); return i === undefined ? null : { at: i, p }; };
+  //   g：口は 2 つ（頼みの命令 $18・$19。実）。銃と弾の音が 2 つ目、ほかは 1 つ目。どちらが勝つかは読んでいないので、後の音が勝つ【仮】
+  // 音の番号は「番号」か「作品:番号」。作品を書かない番号は、面の作品の音。武器は別の作品の面でも使うので、武器と弾の音は作品も書く（ガンハザード。ほかの作品の表は docs/PLAN.md）
+  const seOf = (game, id) => (id.includes(':') ? id.split(':') : [game, id]);
+  const seTake = (on, from, name) => { const [game, id] = seOf(from, name), { at, p = 0 } = VOICE[game](id.slice(0, 2)), k = at.map(v => game + ':' + v), i = k.find(v => !(v in on)) ?? k.find(v => p <= on[v]); return i === undefined ? null : { at: i, p }; };
   const songVol = key => /^l2_song\d/.test(key) ? 0.85 : 1;
   const menuSong = (gm, done) => ({ key: songKey(gm, done && GAMES[gm].sum || GAMES[gm].prep), by: null });
   // far：奥の景色（形は場面の表の欄 far と同じ：居る所 → { pic 絵, bands 帯 }。tools/make_valken_scenes.py の VFAR）。ステージ1〜3 は場面の表を持たないので、面の表に置く（検証 410.2・410.5。プ＋実）。横・縦の割合：1 は 1/64・1/2、2 は 1/32・止まる、3 の外は止まる、中は 1/2・1/2
@@ -392,6 +395,6 @@ const GM = (function () {
   const chartOf = w => { const q = CHARTS[w.stage], s = w.st, b = s && (s.boss || s.ace); return q && s ? FL.chart(s, b ? (b.hp > 0 ? [s.mx(b.x), s.my(b.y)] : null) : q.length ? q : null) : null; };
   function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); opening(w); sides(w); offScreen(w); judge(w); lowTalk(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
   const PLAYED = Object.keys(GAMES).filter(g => MISSIONS.some(q => q.game === g));   // 遊ぶ面のある作品。曲・動画・失敗の見せ方の欄は、この作品だけが持つ（面の無い作品は、機体と装備だけ）
-  return { FIN, STAGES, MECHS, GAMES, PLAYED, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, seTake, chartOf, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
+  return { FIN, STAGES, MECHS, GAMES, PLAYED, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, seOf, seTake, chartOf, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;

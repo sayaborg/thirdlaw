@@ -3,7 +3,7 @@
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { setGame, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carStep, VCAR, pxBoxes, felled };
+  const A = node ? require('./sim.js') : { setGame, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carStep, VCAR, pxBoxes, felled, seOut };
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -17,7 +17,7 @@ const GH = (function () {
   const unit = (s, k, x, o) => { const { hp, cy, ...U } = UNIT[k], n = (o && o.hp || hp) * (k === 'arc' ? ARMOR : 1); return { ...U, cy, ly: 1, ext: true, t: 0, x: s.X(x), y: A.groundAt(s.X(x), s.Y(100)), ...o, ...A.hpOf('g', n) }; };
   const BARREL = 12;   // 弾の出る所：物の位置から前へ px
   const GUN = { v: 2.25, dmg: 6 };   // 敵の銃：速さ px／f、自機が受ける傷
-  const fire = (w, e) => { const f = e.face || -1; A.foeShot(w, e.x + f * BARREL * PX, e.y + e.cy, f * GUN.v, 0, GUN.dmg, { by: e, art: 'ghvul1', lit: 'ghmuz' }); };
+  const fire = (w, e) => { const f = e.face || -1; A.foeShot(w, e.x + f * BARREL * PX, e.y + e.cy, f * GUN.v, 0, GUN.dmg, { by: e, art: 'ghvul1', lit: 'ghmuz' }); A.seOut(w.m, '19'); };
   // 緑の敵機：自機との間を near px ほどに保ってダッシュで付いてくる。撃つ間は止まって向き直り、beat f ごとに 1 発
   const FOE = { near: 64, far: 110, sight: 190, beat: 175, next: 476, hop: 20 };   // hop：壁に当たった時に跳ぶ釦を押す f【仮】
   function foePilot(w, e, em) { const d = (w.m.x - A.haltX(em)) / PX, side = Math.sign(d) || 1, gap = Math.abs(d); e.go = gap > FOE.far ? side : gap < FOE.near ? -side : 0; if (A.walled(em, e.go)) e.hop = FOE.hop;
@@ -45,7 +45,7 @@ const GH = (function () {
   const quiet = s => !T.talking(s);
   const STEPS = {
     walk(w, s) { if (s.mx(w.m.x) < AT.quay) return; s.lim[0] = AT.hold; s.bound = [AT.hold, s.W, 0, s.H]; say(s, 'quay', '（通信）大統領が艦に乗る。出航まで守ってくれ'); s.ph = 'quay'; },
-    quay(w, s) { if (!quiet(s)) return; s.leros.hp = 0; A.felled(w, s.leros); s.song = { no: '11b' }; FL.fadeSkin(s, [['ghred', 1]]);
+    quay(w, s) { if (!quiet(s)) return; s.leros.hp = 0; A.felled(w, s.leros); A.seOut(w.m, '8d'); s.song = { no: '11b' }; FL.fadeSkin(s, [['ghred', 1]]);
       say(s, ['hit', 'ark'], '（通信）アークの待ち伏せだ。大統領を艦尾のトレーラーへ', 6); s.arc = unit(s, 'arc', AT.spawn - 30, { pilot: (w2, e) => e.pad || { mx: 0, jump: false }, face: -1, hard: 1 }); w.enemies.push(s.arc); s.ph = 'meet'; },
     meet(w, s) { if (!quiet(s)) return; Object.assign(s.arc, { hard: 0, fly: 1, after: { quiet: 1 } }); s.lim[0] = 0; s.bound = null; s.next = 0; say(s, 'back', '（通信）トレーラーまで戻って、大統領を守れ'); s.ph = 'back'; },   // after：耐久が尽きても戻る（原作は 0 のまま飛び続ける）
     back(w, s) { foes(w, s); arcFly(w, s, s.arc); if (Math.abs(s.mx(w.m.x) - VAN.x) > VAN.near + 20) return; say(s, 'van', '（通信）トレーラーが動いた。一緒に格納庫へ'); s.drive = 1; s.ph = 'drive'; },
