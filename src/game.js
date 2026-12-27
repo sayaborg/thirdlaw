@@ -192,13 +192,14 @@ const GM = (function () {
   const defStage = (n, o) => { const [gm, sc] = n.split(':'), game = gm === 't' ? '' : gm; STAGES[n] = Object.assign({ n, sc, game, ly: gm === 'l', view: gm === 't' ? 'v' : gm,   /* view：画面の大きさと 1 px の長さを引く作品（試験場はヴァルケンの画面） */ bgm: w => songReq(n, w).key, g: 'sel', thr: false, zg: false, has: true, solids: null, enemies: null, init: null, mod: null, marks: null,
     clear: no, wait: 0, lost: w => w.st && w.st.lost, go: none, next: none, film: none, start: none, enter: ENTER[n] || null, warned: WARNED.includes(n), se: SEIN[n] || '', talk: OPEN[n] || [], drops: DROPS[n] || null, goal: none, test: '' }, o); if (!STAGES[n].look) throw new Error(n + '：見た目 look が無い'); };   // 曲は場面から（表 BGM）
   // 曲は原作の曲の番号で持つ（検証 583.5。プ＋実）。場面 → 番号の表はここだけ。戦いの途中で替わる曲は、替わる所が面の状態の欄 song に { no 番号 } を書く（検証 401.4）。ファイルは「作品_song番号」
-  //  （頭から録ってある。romtools/valken_song.py・leynos_song.py、くり返しの切れ目は song_loop.py）。空は曲が無い（ヴァルケンの場面 15 は、曲 0 ＝ 無音を頼む）。レイノス2 の番号はディスクの曲、m の付く物は本体の音源で鳴る任務の曲
+  //  （頭から録ってある。romtools/valken_song.py・leynos_song.py、くり返しの切れ目は song_loop.py）。空は曲が無い（ヴァルケンの場面 15 は、曲 0 ＝ 無音を頼む）。レイノス2 の番号はディスクの曲、m の付く物は本体の音源で鳴る任務の曲。ガンハザードは原作の番号を読んでいないので、面の番号と、面の中で替わる順（b が 2 つ目）で呼ぶ（romtools/gunhazard_song.py）
   const SONG = { v: { 0: '0A', 1: '0C', 2: '0E', 3: '0F', 4: '10', 5: '0D', 6: '0E', 7: '0A', 8: '08', 9: '0C', 10: '10', 11: '08', 12: '12', 13: '12', 14: '08', 15: '', 16: '0C', 17: '10' },
-    l: { 1: '0', 2: '1', 3: '0', '4a': '1', '4b': '1', '4c': '2', 5: '0', '6a': '1', '6b': '1', '6c': '1', '7a': '0', '7b': '0', '8a': '7', '8b': '7', '8c': '7' }, l2: { 1: '08', 2: 'm2', 3: '', 4: 'm4', 5: 'm5', 6: 'm6', 7: '09' }, g: { '1-1': '' } };
+    l: { 1: '0', 2: '1', 3: '0', '4a': '1', '4b': '1', '4c': '2', 5: '0', '6a': '1', '6b': '1', '6c': '1', '7a': '0', '7b': '0', '8a': '7', '8b': '7', '8c': '7' }, l2: { 1: '08', 2: 'm2', 3: '', 4: 'm4', 5: 'm5', 6: 'm6', 7: '09' }, g: { '1-1': '11' } };
   // 今鳴らす曲：key ファイルの名前（空は無音）・by 頼んだ物。同じ番号でも、by が替われば頭から鳴らし直す（原作の頼み直し）。null は、頼んでいない（同じ曲なら鳴り続ける）
   //  面の始めに頼むのは、読みこみの単位ごと：ヴァルケンは場面、レイノス・レイノス2 は面・任務の始め（4a → 4b などでは頼まない。プ）
+  const songKey = (gm, no) => (no ? gm + '_song' + no : '');
   const songReq = (n, w) => { const { game: gm, sc } = STAGES[n], q = w && w.st && w.st.song, t = gm && w ? loseT(w) : null; if (!gm) return { key: '', by: null };
-    const [no, by] = t != null && t >= (GAMES[gm].lose.hush || 0) ? [GAMES[gm].lose.song, w.over] : q ? [q.no, q] : [SONG[gm][sc], GAMES[gm].restart === 'scene' || first(n) ? w : null]; return { key: no ? gm + '_song' + no : '', by }; };
+    const [no, by] = t != null && t >= (GAMES[gm].lose.hush || 0) ? [GAMES[gm].lose.song, w.over] : q ? [q.no, q] : [SONG[gm][sc], GAMES[gm].restart === 'scene' || first(n) ? w : null]; return { key: songKey(gm, no), by }; };
   // ミッション選択の画面で鳴らす曲（作品の表の欄 prep。番号の引き方は上と同じ）：原作の、面の前の画面の曲。ヴァルケンは説明の画面 $09（検証 583.4）、レイノスは武器を選ぶ画面 8（同）、レイノス2 は出撃の準備の画面 set（本体の音源で鳴る。実）。done：成績が出ている間で、欄 sum の曲（レイノスは 3、レイノス2 は res ＝ RESULT の画面の曲。どちらも実。検証 562.4・試作 665）。成績の無いヴァルケンは欄も無い
   // 曲の大きさ（倍。効果音は 1）：原作の混ざり方。曲も効果音も実機の音をそのままの大きさで録ってあるので、ふつうは 1。レイノス2 のディスクの曲（番号が数字）は、ディスクから取ったファイルの 0.85 倍で鳴る（実。romtools/leynos2_song_vol.py）
   // 効果音の口：同時に鳴る音の決まりは、作品の音の係のとおり（試作 668）。口が同じ音は、前の音を切って鳴る
@@ -211,7 +212,7 @@ const GM = (function () {
   // seTake：番号 id の音を鳴らす口（on は、鳴っている口 → その音の優先）。空いた口、無ければ優先が同じか弱い音の口。どれも無ければ null（鳴らない。$060050B2）
   const seTake = (on, game, id) => { const { at, p = 0 } = VOICE[game](id.slice(0, 2)), k = at.map(v => game + ':' + v), i = k.find(v => !(v in on)) ?? k.find(v => p <= on[v]); return i === undefined ? null : { at: i, p }; };
   const songVol = key => /^l2_song\d/.test(key) ? 0.85 : 1;
-  const menuSong = (gm, done) => ({ key: gm + '_song' + (done && GAMES[gm].sum || GAMES[gm].prep), by: null });
+  const menuSong = (gm, done) => ({ key: songKey(gm, done && GAMES[gm].sum || GAMES[gm].prep), by: null });
   // far：奥の景色（形は場面の表の欄 far と同じ：居る所 → { pic 絵, bands 帯 }。tools/make_valken_scenes.py の VFAR）。ステージ1〜3 は場面の表を持たないので、面の表に置く（検証 410.2・410.5。プ＋実）。横・縦の割合：1 は 1/64・1/2、2 は 1/32・止まる、3 の外は止まる、中は 1/2・1/2
   const far = (pic, ...band) => { const key = typeof band[band.length - 1] === 'string' ? band.pop() : 'main'; return { [key]: { pic, bands: [band] } }; };
   defStage('v:0', { look: 's1', far: { ...far('v00', 0, 1 / 64, 0, 1 / 2, -1), space: {} }, grains: [[0, 512, 0, Infinity], [0, Infinity, 736, Infinity]].map(lim => ({ pic: 'v0star', at: 1, lim })) /* コロニーの外（左）と、床の穴の下。$83:ED1C・ED2E（後のは $82:AB2C が、床が抜けた時に出す） */, marks: S1MARKS, start: c => { c.score.v = 0; } /* ゲームの始め */, enemies: S1EN, init: nw => s1b.init(nw), mod: s1b, clear: w => w.st && w.st.clear, wait: 32, next: () => s2.has() ? 'v:1' : 'v:0' });
