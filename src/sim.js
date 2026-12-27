@@ -2413,7 +2413,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       if (m.jump && !m.jPrep) { const q = P.mu[0] * P.fJump * G0; a = clamp((goal - m.vx) / kickT(P, gM, m.vy, Math.sqrt(Math.max(0, m.jE - 2 * gM * (hip[1] - yS - P.hStand)))), -q, q); }
     }
     // 脚の伸縮（ばね・減衰）→ 欲しい垂直力。脚の出力で頭打ち
-    let hT = inp.crouch ? P.hStand - (P.hStand - P.hCrouch) * inp.crouch : rolling ? P.hRoll : P.hStand - (P.hStand - P.hMove) * clamp(Math.abs(m.vcmd) / (0.5 * P.vWalk), 0, 1); // 動くときは腰を落とす
+    // 動く時の腰の高さ hGo(速さ)：立つ高さから、歩く高さ hMove へ移す。腰を落とすのは速まるにつれて。上げる（立つ姿勢の低いレイノス2）のは、進みたい速さが出る前から：膝が曲がったままでは、後ろへ伸ばした脚で蹴れない
+    const hGo = v => P.hStand - (P.hStand - P.hMove) * clamp(v / (0.5 * P.vWalk), 0, 1), vc = Math.abs(m.vcmd);
+    let hT = inp.crouch ? P.hStand - (P.hStand - P.hCrouch) * inp.crouch : rolling ? P.hRoll : Math.max(hGo(vc), hGo(Math.max(vc, Math.abs(goal))));
     // 加速・減速のあいだは腰を落とす：重心が下がり、足を遠くへ置けるので、倒れずに強く蹴れる（踏ん張れる）
     //  速さの差を、今の速さを減らす分 cut と、足す分 add に分ける。減らす時は前の足を遠くへ置くので深く、足す時は後ろの足のかかとが浮かないように浅く落とす（設計の見直し 58）
     //  ローラーも同じ式：減らす時だけ、走る高さ hRoll から、進む側へ踏ん張って止まる高さ hStop へ（設計の見直し 61）
