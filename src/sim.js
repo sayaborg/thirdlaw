@@ -339,14 +339,15 @@ function landAim(m, i, hx, hy, gM) {
   return m.lf * P.standX;
 }
 // 車輪で走れる速さの限り。前方で床の傾きが dk だけ上へ変わる所では、体の縦の速さを v·dk 変える間に、脚が hRoll から hMin まで縮みきらないこと：(v·dk)² ≤ 2 × 沈みしろ × 両脚の力の加速。
+//  床が脚の届かない深さへ急に落ちる所（崖）より先は、手前の傾きが続くとみなす：体はそこで床を離れるので、下の床を続きの坂と見ない
 //  そこまでの距離 d で、止まる時と同じ強さで落とせる分だけ、手前では速くてよい。傾きは沈みしろの 2 倍の長さごとの平均で見る（それより短い出っぱりは脚で受け流す）
 function roadCap(m, x, y, gM) {
   const P = m.P, v = Math.abs(m.vx), d = sgn(m.vx), low = P.vWalk / 2, s = P.hRoll - P.hMin, L = 2 * s, e = L / 4, late = v * poseTime(P);
   if (v <= low) return Infinity;
-  const b = Math.min(P.aBrake, P.mu[0] * gM), top = Math.sqrt(2 * s * (P.fLeg2 * G0 - gM)), kNow = slopeOf(groundRect(x, y + 0.05, m.ign)) * d;
+  const b = Math.min(P.aBrake, P.mu[0] * gM), top = Math.sqrt(2 * s * (P.fLeg2 * G0 - gM)), kNow = slopeOf(groundRect(x, y + 0.05, m.ign)) * d; let off = false;   // off：崖を過ぎた
   const h = [0, 1, 2, 3, 4].map(i => y - kNow * (4 - i) * e); let cap = Infinity;   // h[4]：今の足もと。手前は今の坂が続いているとみなす
   for (let i = 0, l = 0; l < late + v * v / (2 * b); l = ++i * e) {
-    for (let j = h.length; j <= i + 8; j++) h[j] = floorAlong(x + d * (j - 5) * e, h[j - 1], x + d * (j - 4) * e, m.ign);
+    for (let j = h.length; j <= i + 8; j++) { const y1 = off ? 0 : floorAlong(x + d * (j - 5) * e, h[j - 1], x + d * (j - 4) * e, m.ign); off = off || y1 < h[j - 1] - (P.hStand - P.hRollB); h[j] = off ? 2 * h[j - 1] - h[j - 2] : y1; }
     const k0 = (h[i + 4] - h[i]) / L, k = (h[i + 8] - h[i + 4]) / L;
     if (k > k0) cap = Math.min(cap, Math.sqrt((top / (k - k0)) ** 2 + 2 * b * Math.max(0, l - late)));
   }
@@ -499,7 +500,7 @@ function chasePad(m, tv, dp, foot, win) {
   if (!m) return { mx: Math.sign(tv[0]), my: G === 0 ? Math.sign(tv[1]) : 0, jump: false };
   const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(P, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => { const u = tv[i] + (dp ? k(dp[i], brake(i), i) : 0); return (win ? clamp(u, win[i][0], win[i][1]) : u) - vel[i]; });   // win：出してよい速さの範囲 [[横の下, 上], [縦の下, 上]]（chaseWay が渡す）
   // 止める強さは、無重力では噴射の半分と見る（chaseWay と同じ）：残りの半分は、計画そのものの加速に付いていく分。全部で見ると、計画が動きを変えるたびに行き過ぎて揺れた（設計の見直し 93）。地上の段（foot）は脚で止めるので、そのまま
-  const fly = free(P); if (fly || foot) { const [ex, ey] = err((d, b) => closeV(d, fly ? b / 2 : b, 0)); return { mx: Math.sign(ex), my: fly ? Math.sign(ey) : 0, jump: false }; }
+  const fly = free(P); if (fly || foot) { const [ex, ey] = err((d, b) => closeV(d, fly ? b / 2 : b, 0)); return { mx: Math.sign(ex || (fly ? 0 : tv[0])), my: fly ? Math.sign(ey) : 0, jump: false }; }   // 地上で差がちょうど無い拍（計画を体へ置き直した時）は、計画の向きへ押し続ける：1 拍でも離すと、ダッシュが切れて足の歩きに替わる
   const tau = chaseTau(P), e = err((d, b, i) => closeV(d, b, tau[i]));
   if (m.dbg.sup) { const u = e[1] + m.vy; return { mx: Math.sign(e[0]), my: 0, jump: u > legV(P) / 2, rise: u * u / (2 * G) }; }
   const T = G0 * P.thrust, Hn = Math.min(Math.abs(e[0] / tau[0]), brakeAcc(P, 0, 1) / 2), U = clamp(G + e[1] / tau[1], win ? Hn / Math.tan(P.boostLean) : 0, Math.sqrt(T * T - Hn * Hn)), hm = Math.min(U * Math.tan(P.boostLean), Math.sqrt(T * T - U * U));
