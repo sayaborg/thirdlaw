@@ -3,7 +3,7 @@
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, BOUNCE, shotOut, splitPush, ballStep, turn8, aim8, sees8, sway8, dice, planted, dieStep, clearField, casing, haltX, origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, spotOf, aimDir, a256, dir32, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, l2RoundEnergy, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, VCAR, carHalt, carStep, vFoot, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, L2MSL_KG, launcher, frame, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, groundRect, slopeOf, topOf, botOf, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, pacePad, paceTau, paceB, closeV, closeD, wayTo, chaseWay, fieldY, getG: () => G, enBox, boxAt, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : { origY, BOUNCE, shotOut, splitPush, ballStep, turn8, aim8, sees8, sway8, dice, planted, dieStep, clearField, casing, haltX, leapHits, origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, spotOf, aimDir, a256, dir32, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, a256, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, l2RoundEnergy, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, VCAR, carHalt, carStep, vFoot, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, L2MSL_KG, launcher, frame, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, groundRect, slopeOf, topOf, botOf, solidAt, clamp, gameUnits, setGame, hurt, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, pacePad, paceTau, paceB, closeV, closeD, wayTo, chaseWay, fieldY, getG: () => G, enBox, boxAt, placeEn, airK, PSETS };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -827,6 +827,7 @@ const VS = (function () {
   //  突進の間（$82:DA2D）は入力が 0 で、突進は進行の係が動かす（下の dashT）
   //  back・away：体当たりが当たったあと、自機から away px 離れるまで（長くて back f）ローラーで後ろへ下がる【案】（原作は当たった f に 2 px/f で戻り、次の f に跳ぶ。検証 466.1。無い力を足さずに離れるための操縦）
   //  go：横の差が near より小さい時は、行き先の向きへ go px/f の勢いがついてから跳ぶ【案】（原作は宙で横へ速まって離れる。機体には宙で横へ押す力が無いので、床の上で勢いをつける。検証 604・605）
+  //  跳ぶと胴が中段の床の角に当たる間は、跳ぶのを待つ（leapHits）【案】（原作は当たっても倒れない）
   const S14 = { mid: [120, 392], to: [64, 192, 128], near: 32, go: 1, drop: 112, up: 26, back: 90, away: 64 };
   const acePilot = (w, e, em, dt) => A.heldPerFrame(e, dt, FPS, () => { const s = w.st, m = w.m; if (e.dashT > 0) return { mx: m.x > e.x ? 1 : -1, dash: true, jump: false };
     if (e.back > 0 && Math.abs(m.x - e.x) < S14.away * PX) { e.back--; return { mx: m.x > e.x ? -1 : 1, dash: true, jump: false }; } e.back = 0;
@@ -834,7 +835,7 @@ const VS = (function () {
     const to = pw < S14.mid[0] || pw >= S14.mid[1] ? S14.to[2] : m.facing < 0 ? S14.to[0] : S14.to[1];
     const up = dy + S14.up < 0;   // up：原作が上を押す（自機が上）
     const mx = to < es ? -1 : 1;
-    const jump = A.inAir(em) ? up : dy >= S14.drop || Math.abs(ps - es) < S14.near && em.vx * mx >= S14.go * VPF || (s.f & 255) === 0;
+    const jump = A.inAir(em) ? up : !A.leapHits(em) && (dy >= S14.drop || Math.abs(ps - es) < S14.near && em.vx * mx >= S14.go * VPF || (s.f & 255) === 0);
     return A.flyPad(em, { mx, jump }, s.X(to + s.camL));
   });
   // 場面 14 の部品 2 個の砲（処理 $82:DAD7・$82:E955・$84:9F35。検証 134.2・試作 343。プ＋実）：数え b.n は毎 f 進み、印 $7A（突進を 1 回終えたあと）が立っていて every に届いたら 1 発撃って 0 に戻す。
