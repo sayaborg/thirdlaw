@@ -144,7 +144,7 @@ const PDEF = {
   suit: { from: 'valken', o: suitOverrides, walk: [VK_WALK[0x10], PXM], jump: VK_JUMP.suit[1] },             // 人型の敵メカ（原作の種類 10）
   walker: { from: 'valken', o: walkerOverrides, walk: [VK_WALK[0x1A], PXM], jump: VK_JUMP.walker[1] },       // 盾持ち（種類 1A）
   s3walk: { from: 'suit', o: vSized(VK_TALL[0x52], suitOverrides), walk: [VK_WALK[0x52], PXM], jump: VK_JUMP.s3walk[1] },          // ステージ3 の脚の多い敵（種類 52。解析 81）：歩きは原作の 0.75 px／フレーム。体は種類 10 と同じ形を、絵の高さに合わせる【案】
-  leynos: { from: 'valken', o: leynosOverrides, walk: [1.125, LY_PX], jump: [13.0, 0.263], zg: [0xD55 / 65536, LY_PX] },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
+  leynos: { from: 'valken', o: leynosOverrides, walk: [[1.125, 1.125, 1.125, 0.6], LY_PX], jump: [13.0, 0.263], zg: [0xD55 / 65536, LY_PX] },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
   l2: { from: 'valken', o: l2Overrides, walk: [1.75, L2_PX], jump: L2BODY[1][4], dashJet: 1 },       // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。寸法は上の l2Overrides
 };
 for (const k in VK_WALK) if (!NAMED.includes(+k)) PDEF['v' + k] = { ...(VK_TALL[k] ? { from: 'valken', o: vSized(VK_TALL[k], () => ({})) } : { from: 'suit' }), walk: [VK_WALK[k], PXM], jump: (VK_JUMP['v' + k] || VK_JUMP.suit)[1] };   // 場面 10 の種類 12 はふだん横に歩かず（考える処理 $84:9A7A が横を押さない）、耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実。検証 12 章・12.2）
@@ -263,33 +263,57 @@ function stepAt(P, h, up, lead, go, need) {
 const footV = (P, push) => push ? P.vWalk : Math.min(P.vWalk, P.vStep), landOn = (P, vx, push) => Math.abs(vx) > 1.15 * footV(P, push) ? 'RL' : 'ST';
 //  low：[車輪で走る間に頭が下がる px, 1 px の長さ]（表 PDEF の欄。原作の撃たれる箱の上の端の下がり）。しゃがんだ高さより下へは落とさない（残りは前へかがむ分）
 function rollH(P, low) { const h = Math.min(P.hStand, P.ankle + P.shin * Math.cos(P.jAnkle[1]) + P.thigh); return low ? Math.min(h, Math.max(P.hCrouch, P.hStand - low[0] * low[1])) : h; }
+// 姿勢を変えきるまでの時間（姿勢の制御 kp から）。先の床に合わせる動きは、この時間だけ手前から始める
+const poseTime = P => 4 / Math.sqrt(P.kp);
+// 歩いて坂へ入る速さの限り：先の坂（stepReach ごとの傾き）を上る速さ（upRate）まで、b で手前から落とせる速さ
+function climbCap(m, x, y, d, b) {
+  const P = m.P, v = m.vx * d, late = v * poseTime(P), L = P.stepReach, e = L / 4, h = [y]; let cap = Infinity;
+  for (let i = 0, l = 0; l < late + v * v / (2 * b); l = ++i * e) {
+    for (let j = h.length; j <= i + 4; j++) h[j] = floorAlong(x + d * (j - 1) * e, h[j - 1], x + d * j * e, m.ign);
+    cap = Math.min(cap, Math.sqrt((P.vWalk * upRate(P, (h[i + 4] - h[i]) / L)) ** 2 + 2 * b * Math.max(0, l - late)));
+  }
+  return cap;
+}
 // 車輪で走れる速さの限り。前方で床の傾きが dk だけ上へ変わる所では、体の縦の速さを v·dk 変える間に、脚が hRoll から hMin まで縮みきらないこと：(v·dk)² ≤ 2 × 沈みしろ × 両脚の力の加速。
 //  そこまでの距離 d で、止まる時と同じ強さで落とせる分だけ、手前では速くてよい。傾きは沈みしろの 2 倍の長さごとの平均で見る（それより短い出っぱりは脚で受け流す）
-function roadCap(m, x, y, gM) { const P = m.P, v = Math.abs(m.vx), d = sgn(m.vx), s = P.hRoll - P.hMin, L = 2 * s, b = Math.min(P.aBrake, P.mu[0] * gM), top = Math.sqrt(2 * s * (P.fLeg2 * G0 - gM)); let cap = Infinity;
-  if (v * v <= P.vWalk * P.vWalk) return cap;
-  let h0 = y, k0 = slopeOf(groundRect(x, y + 0.05, m.ign)) * d;
-  for (let l = 0; l < v * v / (2 * b); l += L) { const h = floorAlong(x + d * l, h0, x + d * (l + L), m.ign), k = (h - h0) / L; if (k > k0) cap = Math.min(cap, Math.sqrt((top / (k - k0)) ** 2 + 2 * b * l)); h0 = h; k0 = k; }
-  return Math.max(cap, P.vWalk); }
+function roadCap(m, x, y, gM) {
+  const P = m.P, v = Math.abs(m.vx), d = sgn(m.vx), low = P.vWalk / 2, s = P.hRoll - P.hMin, L = 2 * s, e = L / 4, late = v * poseTime(P);
+  if (v <= low) return Infinity;
+  const b = Math.min(P.aBrake, P.mu[0] * gM), top = Math.sqrt(2 * s * (P.fLeg2 * G0 - gM)), kNow = slopeOf(groundRect(x, y + 0.05, m.ign)) * d;
+  const h = [0, 1, 2, 3, 4].map(i => y - kNow * (4 - i) * e); let cap = Infinity;   // h[4]：今の足もと。手前は今の坂が続いているとみなす
+  for (let i = 0, l = 0; l < late + v * v / (2 * b); l = ++i * e) {
+    for (let j = h.length; j <= i + 8; j++) h[j] = floorAlong(x + d * (j - 5) * e, h[j - 1], x + d * (j - 4) * e, m.ign);
+    const k0 = (h[i + 4] - h[i]) / L, k = (h[i + 8] - h[i + 4]) / L;
+    if (k > k0) cap = Math.min(cap, Math.sqrt((top / (k - k0)) ** 2 + 2 * b * Math.max(0, l - late)));
+  }
+  return Math.max(cap, low);
+}
 // これから通る床に合わせる、体の縦の速さ。望む速さ v を、先の各点で腰が床から脚の届く高さ（沈みきらない hRollB から、立った hStand まで。今それより外なら今の高さ）に入る範囲へ収める。近い点を先に守り、両立しない遠い点は近づいてから合わせる
 function roadV(m, hip, yS, go, v, mean) { const P = m.P, h = hip[1] - yS; let lo = -Infinity, hi = Infinity;
   for (const q of [0.125, 0.25, 0.5, 0.75, 1]) { const y = mean(f => floorAlong(f.x, f.y, hip[0] + go * q, m.ign)) - hip[1], t = P.seeT * q, l = (y + Math.min(P.hRollB, h)) / t, u = (y + Math.max(P.hStand, h)) / t;
     [lo, hi] = [clamp(l, lo, hi), clamp(u, lo, hi)]; }
   return clamp(v, lo, hi); }
 // 進む先の床が、体の姿勢を戻しきる時間（姿勢のばね kp で、傾きが 1 割より小さくなるまで）のうちに、脚の届かない深さへ落ちるか。離れたあとは床の力で回りを止められないので、傾きは床にいる間に戻す
-function edgeNear(m, x, y) { const P = m.P, d = sgn(m.vx), far = x + m.vx * 4 / Math.sqrt(P.kp);
+function edgeNear(m, x, y) { const P = m.P, d = sgn(m.vx), far = x + m.vx * poseTime(P);
   for (let l = x; (far - l) * d > 0; l += d) { const h = floorAlong(x, y, l + d, m.ign); if (!solidAt(l + d, h + 0.05) && groundAt(l + d, h + 0.05, m.ign) < h - (P.hStand - P.hRollB)) return true; }
   return false; }
-// 床に胴の下端が触れる手前までしか傾けない。
-// 股関節から坂までの垂直距離と、股関節から胴の角までの長さで限界を求める。
-function floorTilt(m, angle, slope, height) {
-  if (!angle) return 0;
-  const P = m.P, dir = -Math.sign(angle), beta = Math.atan(slope);
-  const side = dir * m.facing > 0 ? P.box[2] : P.box[0];
-  const x = Math.abs(side - P.hip[0]), down = P.hip[1] - P.box[1];
-  const radius = Math.hypot(x, down), gap = height * Math.cos(beta);
-  if (gap >= radius) return angle;
-  const limit = Math.asin(gap / radius) - Math.atan2(down, x) - dir * beta;
-  return -dir * Math.min(Math.abs(angle), Math.max(0, limit));
+// 体の角がこれから当たりうる坂：腰の下から進む側へ、姿勢を変えきる時間のうちに通る所までの、いちばん急な上り（d の向きを正とする）
+function noseSlope(m, x, y, slope, d) {
+  if (!d) return slope;
+  const P = m.P, side = Math.abs((d * m.facing > 0 ? P.box[2] : P.box[0]) - P.hip[0]), go = Math.max(0, m.vx * d) * poseTime(P); let k = d * slope;
+  for (let l = 0, h = y; l <= go; l += side) { const n = floorAlong(x + d * l, h, x + d * (l + side), m.ign); k = Math.max(k, (n - h) / side); h = n; }
+  return d * k;
+}
+const BODY_GAP = 0.5;   // 坂の変わり目で、体の位置がずれてもよい幅（m）。隙間は、ずれの sin（傾きの差）倍だけ変わるので、胴の角はその分だけ先の坂から離しておく
+// 胴の両側の角が床に触れない範囲へ傾きを収める。傾けなくても角が触れる急な坂では、触れない所まで反らす。
+// 股関節から坂までの垂直距離と、股関節から胴の角までの長さで限界を求める。slope：胴の角が当たりうる坂、now：今立っている坂。
+function floorTilt(m, angle, slope, height, now) {
+  const P = m.P, down = P.hip[1] - P.box[1], beta = Math.atan(slope), gap = height * Math.cos(beta) - BODY_GAP * Math.abs(Math.sin(beta - Math.atan(now)));
+  for (const d of [1, -1]) {
+    const x = Math.abs((d * m.facing > 0 ? P.box[2] : P.box[0]) - P.hip[0]), radius = Math.hypot(x, down); if (gap >= radius) continue;
+    const lim = Math.asin(Math.max(-1, gap / radius)) - Math.atan2(down, x) - d * beta; angle = d > 0 ? Math.max(angle, -lim) : Math.min(angle, lim);
+  }
+  return angle;
 }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
 const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK', 'vTrip', 'vStep', 'vGive'], '-0.5': ['kCap', 'tSwing', 'tWalk', 'seeT'], '-1': ['leanK'] };
@@ -527,9 +551,9 @@ const mapRects = (rects, W, H, px, F = 320) => rects.flatMap(r => { const [a, b,
   if (r.length <= 5) return [[a <= 0 ? -F : a, up, c >= W ? W + F : c, dn, k]];
   const w = r.length > 7, q = r.slice(); if (!w) q[3] = dn; const o = [q]; if (a <= 0) o.push([-F, r[5], 0, w ? r[7] : dn, k]); if (c >= W) o.push([W, r[6], W + F, w ? r[8] : dn, k]); return o; }).map(r => mapRect(r, H, px));
 function thinAt(x, y, k) { for (const r of rectsAt(x)) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
-// 歩いて行く先（向き d、長さ len まで）に、一歩で上がれない（stepMax より高い）段や壁があるか。ys から床を列でたどる。体の高さより深く落ちる所の先は見ない（設計の見直し 92）
+// 歩いて行く先（向き d、長さ len まで）に、一歩で上がれない（stepMax より高い）段や壁があるか。ys から床を列でたどる。つながった坂は、どれだけ急でも段ではない。体の高さより深く落ちる所の先は見ない（設計の見直し 92）
 function blockedAhead(m, x0, d, len, ys) { const P = m.P; let g = ys;
-  for (let l = 0; l <= len; l += P.stepReach / 4) { const x = x0 + d * l; if (solidAt(x, g + P.stepMax)) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) return false; }
+  for (let l = 0, was = x0; l <= len; l += P.stepReach / 4) { const x = x0 + d * l; g = Math.max(g, floorAlong(was, g, x, m.ign)); was = x; if (solidAt(x, g + P.stepMax)) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) return false; }
   return false; }
 // x0 から len 先までの間で、床 ys から一段で上れる最初の段（無ければ null）。段は、縁のすぐ手前の床より高い平らな面（坂を上りきった先の平地は段ではない）。
 //  速いほど先まで見るので、途中の段を飛ばさないよう歩幅より細かくたどる
@@ -2303,7 +2327,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     let a, wheel = null; const dir = sgn(inp.mx), v0 = m.vx * dir;
     // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。跳ぶ溜めの間は落とさない
     const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = !rolling && !m.jump && inp.mx !== 0 && blockedAhead(m, m.x, dir, over && v0 > 0 ? walkD(P, v0, P.vTrip, gM) + P.tripGap : P.tripGap, yS);
-    const want = inp.mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), goal = slow ? dir * Math.min(P.vTrip, Math.abs(want)) : want;
+    const want = inp.mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), vCap = m.jump || v0 <= 0 ? Infinity : climbCap(m, hip[0], yS, dir, P.bWalk * gM), goal = dir * Math.min(slow ? P.vTrip : Infinity, vCap, Math.abs(want));
     if (rolling) {
       // ダッシュ入力なしで車輪に乗っているのは、勢いよく着地したときとダッシュをやめたとき。
       // 進んでいる向きへ入力していれば、勢いのまま転がり、歩きの速さまで落ちたら歩きに移る。入力がなければ全力で止める
@@ -2341,6 +2365,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const vw = rolling ? vdes : goal, cut = Math.max(0, Math.abs(m.vx) - Math.max(0, vw * sgn(m.vx))), add = Math.abs(vw - m.vx) - cut, dip = (h, dv) => h * clamp(dv / (0.5 * P.vWalk), 0, 1);
       hT -= Math.max(dip(rolling ? 0 : P.hDip, add), dip(rolling ? P.hRoll - P.hRollB : P.hDipB, cut));
     }
+    // 進む先の坂に胴の角が当たりそうな時は、腰を落とさない：立った高さでも足りない分だけ、下で体を反らす
+    const nose = noseSlope(m, hip[0], yS, sF, inp.mx ? sgn(inp.mx) : 0);
+    if (!rolling && !inp.crouch && !m.jump && floorTilt(m, 0, nose, hT, sF)) hT = P.hStand;
     const kz = rolling ? P.kzRoll : P.kz, cz = rolling ? P.czRoll : P.cz;
     const fMax = P.M * G0 * (sup.length > 1 ? P.fLeg2 : P.fLeg1);
     // これから通る床の傾き sA：腰の真下から seeT 先までの床の上がり下がりの平均。長い坂では面に沿い、短い坂や段の終わりでは脚で受け流す（坂の終わりで体を打ち上げない）
@@ -2390,7 +2417,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     let thDes = rolling ? clamp(-Math.atan(aL / gL) * P.rollLean, -P.rollLeanMax, P.rollLeanMax)
       : clamp(-P.leanK * aL * gM / gL, -P.leanMax, P.leanMax) - clamp(m.aRc / gM, -P.leanMax, P.leanMax);   // 撃っている間は、反動と釣り合う分だけ先に傾ける（反動と床の力の比。歩きの傾きと同じ限りまで：大砲の 1 発で深く傾けると倒れる）
     // 短い脚で止まる時に胴を床へ傾けると、姿勢を保とうとして逆に加速する。
-    if (rolling || (!inp.mx && hT <= P.hip[1] - P.box[1])) thDes = floorTilt(m, thDes, sA, hT);
+    thDes = floorTilt(m, thDes, nose, Math.min(hT, hip[1] - yS), sF);
     if (rolling) for (const f of sup) { const t = legPose(m, f).a1; thDes = m.lf * clamp(m.lf * thDes, Math.min(0, t - P.jHip[1]), Math.max(0, t - P.jHip[0])); }   // ローラーの傾きは、両脚の股関節の範囲の中で選ぶ（胴の傾き ＝ 大腿の向き − 股関節の角）。傾きを減らすだけで、逆の向きへは反らせない（設計の見直し 57）
     if (rolling && thDes && edgeNear(m, hip[0], yS)) thDes = 0;   // 床の端の手前では、離れる前に体を起こしておく
     if (m.jump && !rolling) thDes = canBoost(m, inp) ? boostTh(m, inp.mx) : 0;   // 跳ぶ溜めと蹴りの間に、離れたあとの姿勢を作っておく（噴くなら噴く姿勢、噴かないならまっすぐ。設計の見直し 164）
@@ -2524,7 +2551,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     for (const wp of pts) { const t = groundRect(wp[0], y0, m.ign); if (!t || !t[4]) continue; const d = topOf(t, wp[0]) - wp[1]; if (d > 0 && d <= P.gProbe) { press(wp, t, 0, 1, d); on = true; } }
     m.over = on ? y0 : low; }
   const nBody = pts.length;
-  if (sup.length) { pts.push([hip[0] - 0.9, yS + 1.6], [hip[0] + 0.9, yS + 1.6], [hip[0] - 0.9, yS + 2.6], [hip[0] + 0.9, yS + 2.6]); } // 脚の高さでも壁に当たる
+  if (sup.length) for (const d of [-0.9, 0.9]) { const x = hip[0] + d, y = Math.max(yS, floorAlong(hip[0], yS, x, m.ign)); pts.push([x, y + 1.6], [x, y + 2.6]); } // 脚の高さでも壁に当たる
   // 自機だけに当たる見えない壁（w.sides。game.js の sides が置く：画面の端・自機を押す壁・動ける範囲）：当たるのは自機の体だけ（弾・足・敵の機体は素通り）。無敵（試験用）でも止まる（無重力の無敵は地形をすり抜けるので、これが無いと地図の外へ飛び続ける。設計の見直し 86）
   //  壁は厚みの無い片側の面：n＝内側を向いた向き [nx, ny]（どちらかが 0）、at＝面の位置（その軸の m）、v＝面の速さ。
   //  地形でなく「体の中心がどこまで行けるか」の決まり（原作は位置を止めるだけ）なので、力でなく位置と速さで書く：立った体の端が面を深さ d 過ぎたら（sideGap）、機体の全体（脚も。胴だけを止めると、脚が流れて胴が回る）の外へ向かう速さを面の速さに止め、
