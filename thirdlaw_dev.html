@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 771）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 772）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -89,7 +89,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 771 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 772 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -269,6 +269,7 @@ function walkerOverrides() { return pxLen({ guardBox: [16, -27, 24, 5].map(v => 
 const LY_PX = 0.19;
 const L2_PX = 0.16;
 const L2_CRUISE = 4 * L2_PX * 60; // 無重力の通常速度 [m/s]
+const L2_AIR = L2_PX * 60; // 重さのある宙で、方向を押して出せる横の速さ [m/s]。原作の 1 px/f（l2airrelease.py）
 const L2_ACCEL = .375 * L2_PX * 3600; // 通常噴射の目標加速度 [m/s²]
 const L2_COAST = 4 / 256 * L2_PX * 3600; // 無重力で方向を離した軸を逆噴射で減速する上限 [m/s²]。
 // レイノス2 の縮尺（試作 549）：全高を立ち絵でそろえる（ユーザーの決定 2026-11-30。6.0 m）。自機の立ち絵は、基準の機体 1 で足の裏から頭まで 37 px（機体により 35〜39。実：romtools/leynos2_body_art.py）なので、6.0 ÷ 37 ＝ 0.16 m。レイノス2 の値（機体の寸法と速さ・武器・爆発・単位の表 GAME_U.l2）はどれもここから引く
@@ -868,9 +869,9 @@ function zgSolve(TH, D, tau, F0, half, cost) { // half: 背中の扇の上半分
   err(F);
   return { F, eF: Math.hypot(ex, ey), eT: Math.abs(et) };
 }
-// 返す値：{ F: 3 基の力, s: 欲しい力のうち出せた割合, half }。prev は前回の結果（続きから解くと速く、向きが飛ばない）
-function zgAlloc(P, D, tau, e, prev, gain = 1) {
-  const TH = zgThrusters(P, e, gain), Dm = Math.hypot(D[0], D[1]);
+// 返す値：{ F: 3 基の力, s: 欲しい力のうち出せた割合, half }。prev は前回の結果（続きから解くと速く、向きが飛ばない）。main が false なら、主噴射は使わず背中と肩だけで割り振る
+function zgAlloc(P, D, tau, e, prev, gain = 1, main = true) {
+  const TH = zgThrusters(P, e, gain), Dm = Math.hypot(D[0], D[1]); if (!main) TH[0].T = 0;
   // 大推力時も、噴射量を抑える項が姿勢の誤差より強くならないようにする。
   const cost = 1e-3 / Math.max(1, gain / 2);
   const ok = r => r.eF <= Math.max(300, 0.02 * Dm) && r.eT <= 400;
@@ -2686,6 +2687,26 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // ── 空中：脚は力を出せない ──
     const rl = P.noz, f = m.facing, up = m.getup ? riseOn(m, fr, gnd) : null; if (!up) m.getup = 0;
     const alpha = Math.atan2(rl[1], rl[0] * f), d0 = alpha + Math.PI / 2, R = Math.hypot(rl[0], rl[1]);
+    // 3 基の噴射への配分は、機体座標で最大 1 フレーム保つ。振り向きで軸が変わる時と、加速の切り替えで
+    // 背中と肩の出力範囲が変わる時は、熱を計上する物理ステップで配分し直す。nextJets が返す関数に、欲しい加速と回す力を渡す（保つ間は null）
+    const nextJets = () => {
+      jets = true; m.zgN = ((m.zgN || 0) + 1) % 4;
+      const prev = m.zg?.face === f && m.zg.boost === boost ? m.zg : null;
+      return m.zgN !== 1 && prev ? null : (axW, ayW, tauW, gain = 1, main = true) => {
+        const c = Math.cos(m.th), s = Math.sin(m.th), Dx = (c * axW + s * ayW) * f * P.M, Dy = (-s * axW + c * ayW) * P.M;
+        const e = clamp(wrap((f > 0 ? m.aim : Math.PI - m.aim) - m.th * f), 0, Math.PI / 2);
+        m.zg = zgAlloc(P, [Dx, Dy], tauW * f, e, prev, gain, main);
+        m.zg.face = f; m.zg.boost = boost;
+      };
+    };
+    const pushJets = () => {
+      m.thr = [];
+      for (let i = 0; i < 3; i++) { // 力は、その時点の噴射口の位置にかける。回す力はここから自然に出る（別に足さない）
+        const F = m.zg.F[i], q = fr.loc(m.zg.TH[i].p), Fx = fr.c * F[0] * f - fr.s * F[1], Fy = fr.s * F[0] * f + fr.c * F[1];
+        fx += Fx; fy += Fy; tq += (q[0] - m.x) * Fy - (q[1] - m.y) * Fx;
+        m.thr.push([q[0], q[1], Fx, Fy]); m.zgImp = (m.zgImp || 0) + Math.hypot(Fx, Fy) * dt;
+      }
+    };
     if (off) { /* 噴射もバーニアも出ない */ }
     else if (zgHeat && m.hot) {
       // 過熱中は制動噴射も止める。気流や接触などの外力はそのまま受ける。
@@ -2705,12 +2726,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     else if (gM === 0 || w.fly) {   // w.fly：重さのある所を、無重力と同じ 3 基の噴射で飛ぶ（面の係が立てる。場面 17）。噴射で出せる強さのうち、重さを支える分 hold を先に取り、残りで動く。背負う噴射器（m.pack）があれば、重さはそれが支える（力は重心を通る。表 PACK）
       // ── 無重力：押したい向き（入力）か、止めにいく向き（入力なし）へ、3 基の噴射で押す。姿勢も噴射だけで戻す ──
       if (m.pack) { fy += P.M * gM; m.packF[1] += gM; }
-      jets = true;
-      m.zgN = ((m.zgN || 0) + 1) % 4;
-      // 機体座標で最大 1 フレーム保つ。振り向きで軸が変わる時と、加速の切り替えで
-      // 背中と肩の出力範囲が変わる時は、熱を計上する物理ステップで配分し直す。
-      const prev = m.zg?.face === f && m.zg.boost === boost ? m.zg : null;
-      if (m.zgN === 1 || !prev) {
+      const plan = nextJets();
+      if (plan) {
         const hold = m.pack ? 0 : gM;
         const A = P.zgA - hold, br = inp.noBrake ? 0 : 1;
         const drive = (input, v, ref, horizontal) => {
@@ -2733,17 +2750,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
         const gain = zgHeat ? Math.max(boost ? 2 : 1, Math.hypot(axW, ayW) / P.zgA) : 1;
         const rate = zgHeat && directed ? 4 : 1;
         const tauW = P.I * (P.zgKp * wrap(-m.th) * rate * rate - P.zgKd * m.om * rate);
-        const c = Math.cos(m.th), s = Math.sin(m.th), Dx = (c * axW + s * ayW) * f * P.M, Dy = (-s * axW + c * ayW) * P.M;
-        const e = clamp(wrap((f > 0 ? m.aim : Math.PI - m.aim) - m.th * f), 0, Math.PI / 2);
-        m.zg = zgAlloc(P, [Dx, Dy], tauW * f, e, prev, gain);
-        m.zg.face = f; m.zg.boost = boost;
+        plan(axW, ayW, tauW, gain);
       }
-      m.thr = [];
-      for (let i = 0; i < 3; i++) { // 力は、その時点の噴射口の位置にかける。回す力はここから自然に出る（別に足さない）
-        const F = m.zg.F[i], q = fr.loc(m.zg.TH[i].p), Fx = fr.c * F[0] * f - fr.s * F[1], Fy = fr.s * F[0] * f + fr.c * F[1];
-        fx += Fx; fy += Fy; tq += (q[0] - m.x) * Fy - (q[1] - m.y) * Fx;
-        m.thr.push([q[0], q[1], Fx, Fy]); m.zgImp = (m.zgImp || 0) + Math.hypot(Fx, Fy) * dt;
-      }
+      pushJets();
       if (zgHeat) {
         // gbr+176/178。加速をやめた次の 1 フレームは熱を保つ。方向だけなら空中、無入力なら地上と同じ速さで冷える。
         m.zgBoost = boost;
@@ -2765,6 +2774,17 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     } else {
       fuelStep(m, P, dt, 0, P.fuelAir);
       tq += clamp(P.I * (30 * wrap(-m.th) - 8 * m.om), -P.I * P.rcs, P.I * P.rcs);
+    }
+    // ダッシュを噴射でも押す機体（P.dashJet）は、重さのある宙でも、無重力と同じ 3 基の噴射で横の速さと姿勢を変える。主噴射を上へ飛ぶのに使っている間は、背中と肩だけで行う
+    //  横：方向を押せば L2_AIR まで速め、離すか逆を押せば落とす（原作の決まり。l2airrelease.py）。押す向きへもっと速い間と、触れている壁へは押さない。強さは無重力で押す加速 zgA まで
+    //  姿勢：バーニアだけでは足りない分を足す。主噴射の間は、首振りが姿勢を保つので頼まない
+    if (P.dashJet && gM > 0 && !off && !up && !jets && !m.hot) {
+      const dv = inp.mx * L2_AIR - m.vx, move = Math.abs(dv) > L2_AIR / 100 && dv * (inp.mx || dv) > 0 && dv * wallWas >= 0, lim = P.I * P.rcs;
+      const want = P.I * (30 * wrap(-m.th) - 8 * m.om), rest = m.boost ? 0 : want - clamp(want, -lim, lim);
+      if (move || rest) {
+        const plan = nextJets(); if (plan) plan(move ? clamp(dv * P.zgKb, -P.zgA, P.zgA) : 0, 0, rest, 1, !m.boost);
+        pushJets();
+      }
     }
   }
   // 接地・過熱などで噴射を中断したら、離床時に古い推力を再使用しない。
