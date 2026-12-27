@@ -12,6 +12,9 @@ for (const [id, nm, pw] of [[11, 'E-AS', 1], [12, 'E-CN', 2]]) {   // 並んだ�
   const { w, m, u } = mk(id), y = S.frame(m).muz[1], a = put(w, m.x + 60 * PX, y), b = put(w, m.x + 110 * PX, y), c = put(w, m.x + 220 * PX, y, 48); go(w, { fire: true }); const s = w.shots[0]; for (let f = 0; f < 60; f++) go(w, {});
   const [p, q, r] = [a, b, c].map(e => lost(e, u) / pw), k = mk(id), seen = new Set(); for (let f = 0; f < 240; f++) { go(k.w, { fire: true }); k.w.shots.forEach(x => seen.add(x)); }
   say(p >= 1 && p <= 2 && q >= 1 && q <= 2 && Math.abs(r - 4) <= 1 && w.shots.includes(s) && seen.size === 30 && k.m.wv.n[0] === S.LWPN.n[k.m.wv.slots[0]] - 30, nm + '：幅 24 px の的 2 つに ' + p + '・' + q + ' 回、幅 96 px に ' + r + ' 回（原作 1・1・4）、240 f で ' + seen.size + ' 発（込め直しの間なし）'); }
+for (const id of [11, 12]) {   // 光は敵を突き抜け、地形で止まる（K の決定 2026-12-28。原作は地形も抜ける）
+  const { w, m, u } = mk(id), y = S.frame(m).muz[1], x = m.x + 110 * PX; S.setSolids([[-1e4, 1e4, 0, -50], [x, x + 16 * PX, y + 40 * PX, 0]]); const a = put(w, m.x + 60 * PX, y), b = put(w, x + 60 * PX, y); go(w, { fire: true }); const s = w.shots[0]; for (let f = 0; f < 60; f++) go(w, {});
+  say(lost(a, u) >= S.LWPN.pw[id] && b.hp === BIG && !w.shots.includes(s) && Math.abs(s.x - x) <= S.LWPN.v[id] * PX, S.LWPN.name[id] + '：壁の手前の的に ' + lost(a, u) + '、壁の向こうの的に ' + lost(b, u) + '。壁の面から ' + ((s.x - x) / PX).toFixed(1) + ' px で消える'); }
 for (const id of [3, 4]) {   // 散弾：真下では 2 発
   const n = [[50, 0], [0, -50]].map(d => { const { w, m } = mk(id); for (let f = 0; f < 90; f++) go(w, { aimX: S.frame(m).sho[0] + d[0], aimY: S.frame(m).sho[1] + d[1] }); w.shots.length = 0; const a0 = m.aim; S.step(w, { fire: true, aimX: S.frame(m).sho[0] + d[0], aimY: S.frame(m).sho[1] + d[1] }, 1 / 240); return [w.shots.length, Math.round(a0 * 1800 / Math.PI) / 10]; });
   say(n[0][0] === 3 && n[1][0] === 2, S.LWPN.name[id] + '：前へ ' + n[0][0] + ' 発、真下へ ' + n[1][0] + ' 発（原作 3・2。角 ' + n[1][1] + '）'); }

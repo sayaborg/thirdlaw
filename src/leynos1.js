@@ -129,7 +129,7 @@ const L1 = (function () {
     aim: { at: [[12, 1]], v: 2.5, aim: 1 },                                       // ねらう機体（$D218）
     two: { at: [[14, 9, 1], [14, 7], [14, -7], [14, -9, -1]], v: 2, dmg: 1 },     // 前へ 4 発（$D2A8）
     ally: { at: [[12, 0]], v: 2, dmg: 1 },                                        // 味方の機体（$B30E）
-    guard: { at: [[16, 6]], v: A.LWPN.v[E_AS], dmg: A.LWPN.pw[E_AS], o: { light: 1, pierce: 1, per: A.LWPN.prPer, solidFrom: Infinity, art: A.LWPN.art[E_AS], seH: A.LWPN.seH[E_AS], se: '09' } } };   // 護衛の味方：自機の E-AS と同じ光（$29CC → $AA7A → $E5EA。プ）
+    guard: { at: [[16, 6]], v: A.LWPN.v[E_AS], dmg: A.LWPN.pw[E_AS], o: { light: 1, pierce: 1, per: A.LWPN.prPer, art: A.LWPN.art[E_AS], seH: A.LWPN.seH[E_AS], se: '09' } } };   // 護衛の味方：自機の E-AS と同じ光（$29CC → $AA7A → $E5EA。プ）
   // 機体が撃つ：操縦の「撃つ」e.fire の f に（aim は自分の拍子で）、行 G のとおりに出す。q：ねらう相手（省くと自機）
   function suitFire(w, s, e, G, q = w.m) { if (G.aim ? e.t % 32 : !e.fire) return; const f = e.face || (e.ally ? 1 : -1), y = e.y + (e.cy || 0), o = { by: e, own: e.ally ? 1 : 0, ...(G.o && { mir: [f < 0, 0], ...G.o }) }; let vx = f * G.v, vy = 0;
     if (G.aim) { const a = dir16(q.x - e.x, y - q.y) * Math.PI / 8; if (Math.sin(a) * f < Math.cos(Math.PI / 8) - 1e-6) return; vx = Math.sin(a) * G.v; vy = -Math.cos(a) * G.v; }
