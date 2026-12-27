@@ -4,9 +4,12 @@ python3 romtools/gunhazard.py moves    5 機の歩き・跳躍・落下・ダッ
 python3 romtools/gunhazard.py heights  5 機の立った絵の高さ（px）
 python3 romtools/gunhazard.py stages   デバッグ画面にある面の一覧
 python3 romtools/gunhazard.py weapons  主武器の記録（ROM の表）
+python3 romtools/gunhazard.py shots    主武器の弾の向き・速さと、撃つ間（段 1〜5。レーザーは弾が無い）
+python3 romtools/gunhazard.py fuel     5 機の噴射が続く長さと、着地のあとの戻り
 
 原作に残るデバッグ画面（ROM の $C0:02ED を $F1 にすると出る。TCRF）から機体と面を選ぶ。書きかえた ROM は一時ファイルに置く。
 自機の記録は主記憶 $7E:0E00 から：＋0C 横の速さ、＋10 縦の速さ、＋14 画面上の横、＋18 縦（どれも 16.16、縦は下が正）。
+自機の弾の枠は $08C0 から 0x40 おき：＋0C 横の速さ、＋10 縦の速さ、＋1C 年齢、＋24 威力。デバッグ画面の状態では、間・威力・弾倉に熟練度の倍が掛かっている。
 """
 import re
 import sys
@@ -99,5 +102,40 @@ def weapons():
             print(f'{name} {lv + 1}：弾倉 {r[0]} 威力 {r[2] + 256 * r[3]} 間 {r[4]}')
 
 
+def shots():
+    g = Game()
+    fix = lambda q, a: int.from_bytes(q[a:a + 4], 'little', signed=True) / 65536
+    for kind, name in ((0, '25mm バルカン'), (1, '35mm ショットガン'), (3, 'ナパームガン')):
+        for lv in range(5):
+            g.start(BODIES['スティンガー'], '5-1', arm=(kind, lv))
+            old, new, born, head = set(), [], [], None
+            for f in range(130):
+                g.e.step(['Y'])
+                w = bytes(g.e.ram()[WRAM][0x8C0:0xCC0])
+                on = {i for i in range(16) if w[64 * i:64 * i + 4] != bytes(4) and w[64 * i + 0x1C] < 3 and (fix(w, 64 * i + 12) or fix(w, 64 * i + 16))}
+                fresh = {w[64 * i:64 * i + 2] for i in on - old}   # 枠の頭の 2 バイトは物の種類。ナパームの残す炎を数えない
+                head = head or fresh
+                if fresh & head:
+                    born.append(f)
+                    new = new or [(fix(w, 64 * i + 12), -fix(w, 64 * i + 16)) for i in sorted(on)]
+                old = on
+            print(f'{name} {lv + 1}：間 {int(np.median(np.diff(born)))} f、弾 {len(new)} 個', ' '.join(f'{np.hypot(*v):.2f} px/f {np.degrees(np.arctan2(v[1], v[0])):+.1f}°' for v in new))
+
+
+def fuel():
+    g = Game()
+    for name, body in BODIES.items():
+        g.start(body, STAGES[0])
+        out = []
+        for _ in range(2):
+            up = g.play([['B']] * 420)[:, 1]
+            g.at = g.e.save()
+            on = next(f for f in range(6, 420) if up[f] < 0 and up[f - 1] - up[f] > 0.03)   # 上りの減速が終わり、噴射で速くなり始めた所
+            out.append(next(f for f in range(on + 100, 420) if up[f] - up[f - 1] > 0.1) - on)
+            g.play([[]] * 170)
+            g.at = g.e.save()
+        print(f'{name}：噴射 {out[0]} f、着地してもう一度 {out[1]} f')
+
+
 if __name__ == '__main__':
-    {'moves': moves, 'heights': heights, 'stages': stages, 'weapons': weapons}[sys.argv[1]]()
+    {'moves': moves, 'heights': heights, 'stages': stages, 'weapons': weapons, 'shots': shots, 'fuel': fuel}[sys.argv[1]]()
