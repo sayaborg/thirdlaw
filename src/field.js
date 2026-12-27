@@ -53,6 +53,8 @@ const FLD = (function () {
     for (const r of s.cur) for (let y = Math.max(oy, Math.floor(r[1] / C)); y < Math.min(oy + n[1], Math.ceil((r[3] >= s.tall ? H : r[3]) / C)); y++) for (let x = Math.max(ox, Math.floor(r[0] / C)); x < Math.min(ox + n[0], Math.ceil(r[2] / C)); x++) if (!r[4] || x & 1) on.add((y - oy) * n[0] + x - ox);
     const at = (x, y) => [Math.floor(x / C) - ox, Math.floor(y / C) - oy], q = mark && at(...mark);
     return { n, dots: [...on].map(i => [i % n[0], Math.floor(i / n[0])]), view: at(s.camL, s.camT), mark: q && q[0] >= 0 && q[0] < n[0] && q[1] >= 0 && q[1] < n[1] ? q : null }; }
-  const api = { chart, bands, frame, ground, start, cut, band };
+  // 画面の色の組を、名前 to の組へ寄せていく：色 1 つずつを per f に 1 段（32 段階の 1）。32 段で着く（原作の色の係 $80:C2F0 の形。実）。毎 f stepSkin が進める。rows は [行き先の組, 1 段の f, 着いてから待つ f（無ければ 0）] の並びで、1 つ着くと次へ移る（原作の台本も、終わると次の台本を呼ぶ）
+  const fadeSkin = (s, [[to, per, stay = 0], ...then]) => { s.skinTo = { to, per, stay, then, f: 0 }; }, stepSkin = s => { const q = s.skinTo; if (q && ++q.f >= 32 * q.per + q.stay) { s.skin = q.to; s.skinTo = null; if (q.then.length) fadeSkin(s, q.then); } };
+  const api = { chart, bands, frame, ground, start, cut, band, fadeSkin, stepSkin };
   if (typeof module !== 'undefined') module.exports = api; return api;
 })();

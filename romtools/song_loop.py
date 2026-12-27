@@ -21,14 +21,14 @@ def corr(seg, x):   # seg を x の上でずらした時の相関
 part = lambda t, n: d[int(t * R):int(t * R) + int(n * R)]
 lags = []
 for t in range(10, 125, 8): c = corr(part(t, 8), d[int((t + 20) * R):]); lags.append(int(np.argmax(c)) / R + 20)
-fits = lambda L: sum(abs(g - round(g / L) * L) < 0.02 + 3e-4 * g for g in lags); base = max((g / k for g in lags for k in range(1, 13) if g / k >= 20), key=lambda L: (fits(L), L))
+fits = lambda L: sum(abs(g - round(g / L) * L) < 0.02 + 3e-4 * g for g in lags); bases = sorted((g / k for g in lags for k in range(1, 13) if g / k >= 20), key=lambda L: (fits(L), L), reverse=True)   # 合う数の多い順。前の長さで切れ目が見つからなければ次を試す（短い節をくり返す曲は、節の隔たりの方が多く出る）
 H = int(R / 4); W = int(R / 2); f = np.fft.rfftfreq(W, 1 / R); ok = (f > 80) & (f < R / 2); cl = np.round(12 * np.log2(f[ok] / 440)).astype(int) % 12; hw = np.hanning(W)
 def pitch(x): return np.array([np.bincount(cl, np.abs(np.fft.rfft(x[i:i + W] * hw))[ok], 12) for i in range(0, len(x) - W, H)])
 def like(L):   # 1 秒ごとに、続く 4 秒の音の高さの並びが、L だけ後ろとどれだけ似るか
     B = pitch(d[int(round(L * R)):]); A = pitch(d)[:len(B)]; A, B = A - A.mean(0), B - B.mean(0); o = []
     for i in range(0, len(B) - 16, 4): p, z = A[i:i + 16].ravel(), B[i:i + 16].ravel(); o.append(float(p @ z / (np.linalg.norm(p) * np.linalg.norm(z) + 1e-9)))
     return np.array(o)
-for k in range(1, 9):
+for base, k in ((b, k) for b in bases for k in range(1, 9) if b * k + 24 < dur):
     L = base * k; o = like(L); usual = float(np.percentile(o[len(o) // 2:], 10)); bad = np.nonzero(o[:60] < 0.75 * usual)[0]   # usual：後ろ半分の、9 割の所がこれより似る値。くり返しの始めは、頭の 60 秒の中で探す
     s = float(bad[-1] + 5 if len(bad) else 0)   # 合わない最後の所の後ろから
     if usual > 0.5 and s + L + 14 < dur: break
