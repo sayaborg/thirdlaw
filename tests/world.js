@@ -14,7 +14,7 @@ function frame(w, inp) { for (let k = 0; k < PER; k++) GM.tick(w, inp); }
 // 撃たない試験で、倒さないと先が開かない敵（任務 6 の R16：画面の中心の近くに居続ける。検証 326.2）を倒したことにする。h：処理の番地
 const fell = (w, h) => { for (const e of w.st.act) if (e.h === h) e.hp = 0; };
 // 自機を置き直す（世界の座標 m。足も一緒に）。画面の端の壁（w.sides）は前の位置のものなので消し、次の拍に作り直させる（残すと、壁の中に置かれた体がはじき飛ばされる）
-function put(w, x, y) { const m = w.m, dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; } w.sides = w.sideS = null; }
+function put(w, x, y) { const m = w.m, dx = x - m.x, dy = y - m.y; m.x = x; m.y = y; for (const f of m.feet) { f.x += dx; f.y += dy; const up = S.groundAt(f.x, f.y + 1) - f.y; if (up > 0 && up < 1) f.y += up; } w.sides = w.sideS = null; }   // 坂へ置く時、足が床に沈んだまま立たないように床の上へ
 // 配置表の物 o（面の状態の s.todo の 1 つ）を、画面と同じ決まり（FLD.band）で出す：物が画面の右の外 16 px に来る所へ自機と画面を運び、出るまで進める
 function meet(w, o) { const s = w.st; let at = o.x - 200;
   for (let k = 0; k < 3; k++) { const x = s.X(at); put(w, x, S.groundAt(x, s.Y(o.y - 100)) + 3); CV.cam(w, true); at += o.x - 288 - s.camL; }
