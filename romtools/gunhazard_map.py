@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """ガンハザードの面を歩いて、手前の面（BG1）と奥の面（BG2）の絵をつなぐ。出す所：assets/original/bg/
   python3 romtools/gunhazard_map.py 1-1    → gh_1-1.png（地図）・gh_1-1_far.png（奥の景色）
+  python3 romtools/gunhazard_map.py solid 1-2 [フレーム]   → 右へ進んで見えた所の当たりを、16 px の升で書き出す
 画面の位置は主記憶 $2C（横）・$2E（縦）。会話の窓が出ている間、PPU の値は窓の面の物になるので、送りは主記憶から、絵の置き場は窓の無いフレームの値から取る。
 面 1-1 は横 1362 から 2962 まで送られ、床は画面の座標で縦 176 px。空の色と、火の照り返しは、画面の行ごとの塗りと足し算で、VRAM の絵には入っていない。画面の色と比べて行ごとの値を求め、絵に入れる（light）。"""
 import collections
@@ -130,5 +131,28 @@ def main(stage, every=48):
     even(stage)
 
 
+SOLID, KIND = 0x1F000, {0x00: '.', 0x81: '#', 0x8D: '='}   # 当たりの表（主記憶 $7F:F000）：1 升 16 px・2 バイト（はじめの 1 つが種類）、横 64 × 縦 32 升で一巡。#：壁と床、=：下から抜けられる床
+
+
+def solid(stage, frames=3300):
+    """右へ進みながら、画面に入った升の当たりを集める。{(世界の横の升, 縦の升): 種類}"""
+    g = Game(); g.start(0, stage, wait=300); e, full, out = g.e, [0], {}
+    for f in range(int(frames)):
+        e.step(right(f)); guard(e, full)
+        if f % 4: continue
+        w = e.ram()[WRAM]; x, y = cam(w)
+        for Y in range((y + 31) // 16, (y + 208) // 16):
+            for X in range((x + 15) // 16, (x + 240) // 16):
+                v = w[SOLID + Y % 32 * 128 + X % 64 * 2]
+                if out.setdefault((X, Y), v) != v: print('途中で替わった升', X, Y, hex(out[X, Y]), hex(v)); out[X, Y] = v
+    return out
+
+
+def draw(cells):
+    xs, ys = ([q[i] for q in cells] for i in (0, 1))
+    print('横の升', min(xs), '〜', max(xs), '、種類', {hex(k): n for k, n in collections.Counter(cells.values()).items()})
+    for Y in range(min(ys), max(ys) + 1): print(str(Y).rjust(3), ''.join(KIND.get(cells[X, Y], '?') if (X, Y) in cells else ' ' for X in range(min(xs), max(xs) + 1)))
+
+
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    draw(solid(*sys.argv[2:])) if sys.argv[1] == 'solid' else main(*sys.argv[1:])
