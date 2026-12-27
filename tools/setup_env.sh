@@ -23,6 +23,8 @@ unpack() {
 }
 unpack "$roms/Juusou Kihei Valken Japan.zip" 2f31b7a2c11ace1c2dfd2dd9da699a8aa43c7a15000a31199fedabd2ff22365a valken 'Juusou Kihei Valken (Japan).sfc'
 unpack "$roms/Juusou Kihei Leynos Japan.zip" 054cd8e2b4a50b249ed134264abf292bded05e2003864b34185c4bdf9208ab19 leynos 'Juusou Kihei Leynos (Japan).md'
+gun="$roms/Front Mission Series - Gun Hazard Japan.zip"   # 調査中の 4 作目。無ければ飛ばす
+[ ! -f "$gun" ] || unpack "$gun" 9360e5566186dfdd2727b31425d7732f6a5ff523a00c4995065f5c5956371e19 gunhazard 'Front Mission Series - Gun Hazard (Japan).sfc'
 disc="$roms/Assault_Suit_Leynos_2_Japan.zip"
 cue='Assault Suit Leynos 2 (Japan).cue'
 if [ ! -f "$root/leynos2/$cue" ] && [ ! -f "$disc" ]; then
