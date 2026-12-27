@@ -21,6 +21,8 @@ args = parser.parse_args()
 base = args.url.removesuffix('?dev=1').rstrip('/') + '/'
 build = Path(__file__).with_name('build.py').read_text(encoding='utf-8')
 version = re.search(r'^VER = (\d+)$', build, re.M)[1]
+game_js = Path(__file__).parents[1].joinpath('src/game.js').read_text(encoding='utf-8')
+count = len(re.findall(r"\['\w+', '[^']*', \['", game_js.split('const MISSIONS = [')[1].split('];')[0]))   # 一覧 MISSIONS の行の数
 
 
 def check_hop(page):
@@ -401,7 +403,7 @@ def check_missions(browser, touch):
     frame = page.locator('iframe').element_handle().content_frame()
     missions = game.locator('.mi').filter(has_not_text='始まりの動画')
     order = frame.evaluate('() => GM.MISSIONS.map(q => [q.name, q.st[0]])')
-    expect(missions).to_have_count(22)
+    expect(missions).to_have_count(count)
     if len(order) != missions.count():
         raise RuntimeError('ミッションの表とボタンの数が違います')
 
@@ -584,8 +586,8 @@ def check(browser):
     game = page.frame_locator('iframe')
     expect(game.locator('main > h1')).to_contain_text('試作 ' + version, timeout=45000)
     missions = game.locator('.mi').filter(has_not_text='始まりの動画')
-    expect(missions).to_have_count(22)
-    print(base + '?dev=1', 'Chromium', browser.version, '試作', version, '22 ミッション')
+    expect(missions).to_have_count(count)
+    print(base + '?dev=1', 'Chromium', browser.version, '試作', version, count, 'ミッション')
 
     pos = game.locator('#hPos')
     canvas = game.locator('#cv')
