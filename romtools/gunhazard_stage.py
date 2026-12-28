@@ -7,6 +7,7 @@
   python3 romtools/gunhazard_stage.py ship    → ghtad.png（面 1-3 のタッドポール。ほかの敵の絵と同じ左向きに返す）・ghbomb.png（爆弾）
   python3 romtools/gunhazard_stage.py foot    → 機体を降りた人：ghal.png（アルベルト）・ghbren.png（ブレンダ）。先に romtools/scratch/verify/ghfoot.py で、面 1-5 の状態を作る
   python3 romtools/gunhazard_stage.py dura    → 面 2-6：ghgru2.png（緑色の重い機体）
+  python3 romtools/gunhazard_stage.py vent    → 面 2-5：ghquad.png（4 本足の機体）・ghgren.png（擲弾）・ghcan3.png（緑色の大砲の機体）・ghtank.png（戦車。大砲の向き 3 つ）・ghdisc.png・ghtmin.png（跳ねる弾と時限の地雷）・ghcore.png（制御装置）・faces/g_guc.png・g_guc2.png（ゲリラ隊長）。先に romtools/scratch/verify/ghvent.py と、面の地図 bg/gh_2-5c.png
   python3 romtools/gunhazard_stage.py cell    → 面 1-5 の監房：ghdoor.png（扉）・ghlie.png（倒れた兵）・faces/g_albert3.png・g_brenda4.png
   python3 romtools/gunhazard_stage.py base    → 面 1-4：ghpres.png・ghgi.png・ghcap.png・faces/g_gi.png・g_trooper.png
   python3 romtools/gunhazard_stage.py wall    → 面 1-5c：ghgun.png（回る砲台。向き 16 コマ）・ghbig.png（重い機体）・ghhop.png（跳ぶ機体）・ghnade.png・ghshell.png（弾）・ghcrate.png・ghcase1.png・ghcan.png（箱と缶）・ghship.png（輸送機）。先に romtools/scratch/verify/ghwall.py
@@ -420,21 +421,67 @@ def horn():
     paper([cut(find(*CARD[1]), 12)], 'ghcard')
 
 
-def dura():
-    """面 2-6 の緑色の重い機体。形は ghgru と同じで色だけが違うので、同じ姿のコマを見つけて色の対を集め、ghgru.png の色を置きかえる。先に ghdura.py"""
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghhorn import Walk; from ghplay import Play, two, u
-    p = Play('/tmp/ghdura_room.st', 'ghdura_art'); p.save = lambda *a: None; s = Walk(p); s.go(1720, 560); s.clear = False; s.go(1770, 560, 3)
-    G = np.array(Image.open(os.path.join(OUT, 'ghgru.png')).convert('RGBA')); H = G.shape[0]; cells = [G[:, i:i + H] for i in range(0, G.shape[1], H)]; pair = {}
-    for f in range(400):
-        s.tick(); w = p.w(); a = next((q for q in range(0xE80, 0x1240, 0x40) if u(w, q) and two(w, q + 0x24) == 240), None)
+def recolor(p, src, name, hp, step, n):
+    """形が同じで色だけの違う敵：同じ姿のコマを見つけて色の対を集め、src の絵の色を置きかえる。hp は、その敵の耐久。step() で n f 進める"""
+    from ghplay import two, u
+    G = np.array(Image.open(os.path.join(OUT, src + '.png')).convert('RGBA')); H = G.shape[0]; cells = [G[:, i:i + H] for i in range(0, G.shape[1], H)]; pair = {}
+    for f in range(n):
+        step(); w = p.w(); a = next((q for q in range(0xE80, 0x1240, 0x40) if u(w, q) and two(w, q + 0x24) == hp), None)
         if a is None: continue
-        x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (100, 100)); im = np.array(im.crop((x - H // 2, y - H // 2, x + H // 2, y + H // 2)))
+        im = np.array(sprite(p, a, H // 2))
         for c in cells:
             for q in (im, im[:, ::-1]):
                 if np.array_equal(q[..., 3] > 0, c[..., 3] > 0): pair.update(zip(map(tuple, c[c[..., 3] > 0]), map(tuple, q[c[..., 3] > 0])))
     out = G.copy(); lack = {tuple(c) for c in G[G[..., 3] > 0]} - set(pair); assert not lack, lack
     for c, d in pair.items(): out[(G == c).all(-1)] = d
-    Image.fromarray(out).save(os.path.join(OUT, 'ghgru2.png'))
+    Image.fromarray(out).save(os.path.join(OUT, name + '.png'))
 
 
-if __name__ == '__main__': {'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def sprite(p, a, n):   # 枠 a の物を、位置をまん中にした一辺 2n px に切る
+    from ghplay import two
+    w = p.w(); x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (100, 100)); return im.crop((x - n, y - n, x + n, y + n))
+
+
+def dura():
+    """面 2-6 の緑色の重い機体（ghgru と同じ形）。先に ghdura.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghhorn import Walk; from ghplay import Play
+    p = Play('/tmp/ghdura_room.st', 'ghdura_art'); p.save = lambda *a: None; s = Walk(p); s.go(1720, 560); s.clear = False; s.go(1770, 560, 3); recolor(p, 'ghgru', 'ghgru2', 240, s.tick, 400)
+
+
+LEADER = {'guc': 16, 'guc2': 28}   # 会話の頁 → 顔（ふだん・叫び）
+QUAD, GREN = (39, 42, 45, 49, 54), 95   # 4 本足の機体：立つ姿と、歩く 4 枚。擲弾の写るフレーム
+TANK = ((385, 99), (450, 1125), (385, 1053))   # 戦車：[自機を置く横（画面）, フレーム]。大砲が斜め下・水平・斜め上。車体はどれも同じなので、足もと（まん中から HULL px 下）は 1 枚目から取る
+HULL = 10
+
+
+def vent():
+    """面 2-5 の 4 本足の機体・擲弾・緑色の大砲の機体・戦車と 2 つの弾・制御装置・ゲリラ隊長の顔。先に ghvent.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghhorn import Walk; from ghplay import Play, two, u
+    p = Play('/tmp/ghvent_room.st', 'ghvent_art'); p.save = lambda *a: None; s = Walk(p); s.clear = False; s.go(1590, 900); quad = []
+    for f in range(GREN + 1):
+        x = s.me()[0]; p.guard(); p.step(['LEFT'] if x > 1600 else ['RIGHT'] if x < 1560 else [])
+        if f in QUAD: quad.append(alone(sprite(p, next(a for a in range(0xE80, 0x1240, 0x40) if u(p.w(), a) and two(p.w(), a + 0x24) == 70 and 40 < two(p.w(), a + 0x16) < 216), 48)))
+    paper(quad, 'ghquad'); w = p.w(); paper([alone(sprite(p, next(a for a in range(0xB80, 0xE00, 0x40) if two(w, a + 0x24) == 24), 8))], 'ghgren')
+    s.clear = True; s.go(1000, 900); s.clear = False; recolor(p, 'ghcan2', 'ghcan3', 288, s.tick, 500)
+    def fight(x0, n):   # 自機を画面の横 x0 のあたりに置く
+        p.e.load(open('/tmp/ghvent_fight.st', 'rb').read()); p.e.step([]); s = Walk(p); s.clear = False
+        for f in range(n): x = s.me()[0]; p.guard(); p.step(['LEFT'] if x > x0 + 15 else ['RIGHT'] if x < x0 - 15 else []); yield f
+    body, shot = [], {}
+    for x0, at in TANK:
+        for f in fight(x0, at + 1): pass
+        im = np.array(sprite(p, 0xF40, 72)); im[:, :16] = 0; im = np.array(alone(Image.fromarray(im)))
+        if body: far = 256 + 72 - two(p.w(), 0xF56); im[72 + HULL:] = body[0][72 + HULL:]; im[72 + HULL:, :34] = 0; im[:, far:] = body[0][:, far:]
+        body.append(im)
+    paper([Image.fromarray(q) for q in body], 'ghtank')
+    for f in fight(385, 700):   # 弾は、画面のまん中あたりで初めて写った姿を取る。地雷は暗い時と赤く光る時がある
+        for a in range(0xB80, 0xE00, 0x40):
+            w = p.w(); k = u(w, a)
+            if k not in (0xE21D, 0xE26D) or not (24 < two(w, a + 0x16) < 232 and 40 < two(w, a + 0x1A) < 100) or abs(two(w, a + 0x16) - two(w, 0xF56)) < 70: continue
+            q = alone(sprite(p, a, 12 if k == 0xE21D else 10)); lit = np.array(q); shot.setdefault('disc' if k == 0xE21D else int(((lit[..., 0] > 200) & (lit[..., 1] < 120)).any()), q)
+        if len(shot) == 3: break
+    paper([shot['disc']], 'ghdisc'); paper([shot[i] for i in (0, 1) for _ in range(8)], 'ghtmin')   # 1 f に 1 コマなので、8 コマずつ並べる
+    full = Image.open(os.path.join(ROOT, 'bg', 'gh_2-5c.png')).convert('RGBA'); core = Image.new('RGBA', (160, 160)); core.paste(full.crop((1216, 72, 1280, 232)), (56, 0)); core.save(os.path.join(OUT, 'ghcore.png'))   # 装置：地図の絵の、まん中の筒。位置（1240, 152）が紙のまん中
+    P = np.load('/tmp/ghvent_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in LEADER.items()]
+
+
+if __name__ == '__main__': {'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
