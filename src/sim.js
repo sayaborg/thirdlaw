@@ -120,12 +120,13 @@ function leynosOverrides() {
 //  leg 脚の絵の関節 [股関節, 膝, 足首, 足の上の端の行, 足の裏の行, かかとの横, つま先の横]、arm 腕の絵の [肩, 肘, 銃口, 肘から先の始まる横]（どれも絵の px。立ち絵を見て決めた【案】）、put 部品の左上 [体, 腕]（足の裏のまん中から [右, 下] px。実：romtools/gunhazard_art.py）
 //  絵の切り分け（tools/add_gunhazard_art.py）と画面の置き方（page.html の MECH_ART）も、この表から引く
 //  plate：構えた盾の箱（読 $C2:E9E2。原作の体の中心から前へ [始め, 終わり]、床から [短い盾の下端, 上端] px）。長い盾は床まで届く。guardF：押してから盾の箱が出るまでの f [ふつうの盾, 速い盾] と、離してから消えるまでの f（実。ghshield.py）
+//  swing：殴る動き（読。機体の記録が指す $C4 の表と、絵の頭の命令 08。romtools/scratch/verify/ghknuckle.py）。1 行 [続く f, 絵の番号（無ければ立ち姿）, 拳の横, 縦（plate と同じ測り方 px）]。拳の置き場のある行だけ、当たりがある
 const GHBODY = {
-  1: { name: 'ハービーG', hp: 250, kg: 3600, tall: 36, jump: [3.5, [8.5, 0.054]], com: 24, at: -2, leg: [[6, 1], [12.5, 6], [7, 12], 13, 16, 1, 14], arm: [[6, 4], [6, 12], [21, 11.5], 10], put: [[-20, -46], [-10, -32]], plate: [10, 27, 12, 42], guardF: [9, 5, 10] },
-  2: { name: 'スティンガー', hp: 500, kg: 5500, tall: 39, jump: [3.6875, [8.9, 0.194]], com: 26, at: 0.5, leg: [[6.5, 5], [12.5, 12], [6.5, 19.5], 18, 24, 1, 16], arm: [[9.5, 5], [8.5, 12.5], [27, 10], 12], put: [[-16, -45], [-6, -33]], plate: [15, 31, 16, 49], guardF: [9, 5, 12] },
-  3: { name: 'シルヴァファング', hp: 1000, kg: 6400, tall: 43, jump: [3.8125, [8.9, 0.302]], com: 29, at: -2.5, leg: [[7.5, 5], [13, 13], [6, 22], 21, 27, 0, 14], arm: [[6.5, 5], [6.5, 12.5], [26, 9.5], 11], put: [[-22, -48], [-12, -38]], plate: [13, 32, 16, 51], guardF: [10, 6, 15] },
-  4: { name: 'ナイトマスター', hp: 2000, kg: 6700, tall: 47, jump: [4, [8.4, 0.218]], com: 31.5, at: 1.5, leg: [[8, 2], [14, 9.5], [6, 20.5], 20, 25, 0, 15.5], arm: [[7.5, 5], [7, 13], [26, 10.5], 11], put: [[-18, -52], [-6, -38]], plate: [17, 34, 19, 55], guardF: [10, 6, 14] },
-  5: { name: 'ドラグーン', hp: 4000, kg: 8000, tall: 51, jump: [4.125, [9.5, 0.334]], com: 34, at: -1, leg: [[8, 3], [13.5, 12], [6, 22], 21, 27, 0, 15.5], arm: [[6.5, 5], [7, 13], [27, 9.5], 11], put: [[-20, -52], [-12, -43]], plate: [6, 23, 12, 55], guardF: [9, 6, 15] } };
+  1: { name: 'ハービーG', hp: 250, kg: 3600, tall: 36, jump: [3.5, [8.5, 0.054]], com: 24, at: -2, leg: [[6, 1], [12.5, 6], [7, 12], 13, 16, 1, 14], arm: [[6, 4], [6, 12], [21, 11.5], 10], put: [[-20, -46], [-10, -32]], plate: [10, 27, 12, 42], guardF: [9, 5, 10], swing: [[1], [1, 0], [1, 1, 28, 20], [5, 2, 36, 20], [1, 2], [2, 1], [3, 3], [4, 0]] },
+  2: { name: 'スティンガー', hp: 500, kg: 5500, tall: 39, jump: [3.6875, [8.9, 0.194]], com: 26, at: 0.5, leg: [[6.5, 5], [12.5, 12], [6.5, 19.5], 18, 24, 1, 16], arm: [[9.5, 5], [8.5, 12.5], [27, 10], 12], put: [[-16, -45], [-6, -33]], plate: [15, 31, 16, 49], guardF: [9, 5, 12], swing: [[1], [1, 0, 39, 24], [5, 1, 49, 26], [1, 1], [3, 2], [3, 0], [3, 3], [1]] },
+  3: { name: 'シルヴァファング', hp: 1000, kg: 6400, tall: 43, jump: [3.8125, [8.9, 0.302]], com: 29, at: -2.5, leg: [[7.5, 5], [13, 13], [6, 22], 21, 27, 0, 14], arm: [[6.5, 5], [6.5, 12.5], [26, 9.5], 11], put: [[-22, -48], [-12, -38]], plate: [13, 32, 16, 51], guardF: [10, 6, 15], swing: [[1], [1, 0, 31, 30], [5, 1, 46, 30], [1, 1], [3, 2], [3, 0], [3, 3], [1]] },
+  4: { name: 'ナイトマスター', hp: 2000, kg: 6700, tall: 47, jump: [4, [8.4, 0.218]], com: 31.5, at: 1.5, leg: [[8, 2], [14, 9.5], [6, 20.5], 20, 25, 0, 15.5], arm: [[7.5, 5], [7, 13], [26, 10.5], 11], put: [[-18, -52], [-6, -38]], plate: [17, 34, 19, 55], guardF: [10, 6, 14], swing: [[1], [1, 0], [1, 1, 40, 32], [5, 2, 55, 33], [1, 2], [2, 3], [2, 1], [2, 4], [2, 0], [1]] },
+  5: { name: 'ドラグーン', hp: 4000, kg: 8000, tall: 51, jump: [4.125, [9.5, 0.334]], com: 34, at: -1, leg: [[8, 3], [13.5, 12], [6, 22], 21, 27, 0, 15.5], arm: [[6.5, 5], [7, 13], [27, 9.5], 11], put: [[-20, -52], [-12, -43]], plate: [6, 23, 12, 55], guardF: [9, 6, 15], swing: [[1], [1, 0], [1, 1, 31, 28], [1, 2, 43, 31], [5, 3, 56, 32], [1, 3], [3, 2], [2, 4], [2, 1], [2, 5], [2, 0], [1]] } };
 //  原作の跳ぶ高さ [短く押す, 押し続ける]（px）：重さ 0x2600/65536 px／f²、押している間の上りは半分（実）。どちらも 1 フレームずつ足した和
 const ghRise = v => [1, 0.5].map(k => v * v / (2 * k * 0x2600 / 65536) + v / 2);
 // 寸法は立ち姿の絵から。腰の高さの類は立つ高さの比、伸ばした脚の長さの類は脚の長さの比、胴の箱・噴射口・歩幅は全高の比でヴァルケンの値から直す。重さは文献の値、回りの半径は全高の比
@@ -135,7 +136,7 @@ function ghOverrides(n) {
   const by = (k, names) => { for (const v of names) o[v] = Array.isArray(BASE[v]) ? BASE[v].map(q => q * k) : BASE[v] * k; };
   by(high, ['hMove', 'hCrouch', 'hRollB', 'hMin', 'jPrep', 'hDip', 'hDipB']); by(leg, ['hLift', 'lAir', 'stepThr', 'rollHalf']); by(size, ['legR', 'box', 'noz', 'bp', 'st', 'gyr']);
   return Object.assign(o, pxLen({ thigh: th, shin: sh, legMax: (th + sh) * 0.992, ankle: sole - ank[1], heel: ank[0] - heel, toe: toe - ank[0], hip: [0, stand - Q.com], hStand: stand, head: Q.tall - Q.com, sho: at(sho), uArm: elb[1] - sho[1], fArm: muz[0] - elb[0], gunUp: elb[1] - muz[1] }, px),
-    { M: Q.kg, mFoot: B.mFoot * Q.kg / B.M, artPx: px, guardF: Q.guardF, plates: [Q.plate[2], 0].map(low => [[Q.plate[0] - Q.at, low, Q.plate[1] - Q.at, Q.plate[3]]]) });
+    { M: Q.kg, mFoot: B.mFoot * Q.kg / B.M, artPx: px, guardF: Q.guardF, swing: Q.swing.map(([f, pic, x, y]) => [f, pic, x == null ? null : [x - Q.at, y]]), plates: [Q.plate[2], 0].map(low => [[Q.plate[0] - Q.at, low, Q.plate[1] - Q.at, Q.plate[3]]]) });
 }
 let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面で決めた関節から：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)、足裏 25、かかと 1、つま先 28
 // ── 機体の値の組（PSETS）──
@@ -1282,11 +1283,16 @@ const GHWPN = {
   bn: { sub: 1, name: 'バウンスショット', mag: [50, 55, 60, 65, 70], pw: [48, 144, 240, 432, 816], cd: [28, 27, 26, 25, 24], v: [6, 6, 6, 6, 6], fall: 1, ric: [3, 4, 5, 6, 7], rest: BOUNCE.e, kg: 12, art: 'ghbnc', same: 1, bl: 'ghburst', se: '37', ricSe: '2c' },   // 跳ね返る硬い球。原作は重さも減速も無いが、重さで落ち、面で跳ねるたびに遅くなる。kg【案】：面 2-5 の戦車の球と同じ
   mi: { sub: 1, name: 'マインスプリンクラー', mag: [15, 20, 25, 30, 35], pw: [80, 240, 400, 720, 1360], cd: [32, 32, 32, 32, 32], v: [5, 5, 5, 5, 5], lob: 1, lay: { f: [180, 180, 240, 240, 240], art: 'ghminb' }, kg: 8, art: 'ghmina', same: 1, bl: 'ghfire', se: '2b' },   // 床に着いてから f 目に爆発する（段 1 は実、ほかは読）。触れた敵には、その場で爆発する。着いた面に食い込んで止まる【案】（原作は、その場で止まる）。kg【案】
   sk: { sub: 1, name: 'グラウンドシーカー', mag: [40, 40, 40, 40, 40], pw: [48, 96, 192, 384, 768], cd: [28, 26, 24, 22, 20], v: [3, 3, 3, 3, 3], lob: 1, run: { r: 4, v: 3 }, life: 360, kg: 40, art: 'ghseek', same: 1, bl: 'ghfire', se: '2b' },   // 車輪の付いたミサイル。床に着くと、噴いて面に沿って run.v px／f で走り、45°より急な面にぶつかると爆発する【案】（原作は、壁を登って越える）。r（車輪までの半径 px）・kg【案】
-  fb: { sub: 1, name: 'ファイアーバーナー', mag: [100, 90, 80, 70, 60], pw: [24, 48, 96, 192, 384], cd: [5, 5, 5, 5, 6], v: [2.75, 2.75, 2.75, 2.75, 2.75], life: 17, kg: 0.5, art: 'ghflam', same: 1, bl: '', se: '2d' } };   // 燃える霧を短く吹く。続けて撃つと 5 f おき・17 f で消える（実）。kg【案】
+  fb: { sub: 1, name: 'ファイアーバーナー', mag: [100, 90, 80, 70, 60], pw: [24, 48, 96, 192, 384], cd: [5, 5, 5, 5, 6], v: [2.75, 2.75, 2.75, 2.75, 2.75], life: 17, kg: 0.5, art: 'ghflam', same: 1, bl: '', se: '2d' },   // 燃える霧を短く吹く。続けて撃つと 5 f おき・17 f で消える（実）。kg【案】
+  // 腕の武器（arm）。撃たずに、機体の表 GHBODY の swing の動きで殴る。押すたびに 1 回（押し続けても 1 回）。弾の数は限りなし。拳の広さは ±r px（$C2:FC40）、1 回に 1 体（$C1:DC91）。seH：当たった音
+  //  押す勢いと、殴った側の押し返しは、3 作品の PUNCH と同じ（欄 punch → VWPN.puImp）。原作は相手を横 2・上 2 px/f で飛ばし、間の時間をゆっくりにする（実）
+  hn: { sub: 1, arm: 1, name: 'ハードナックル', mag: Array(5).fill(Infinity), pw: [44, 88, 176, 352, 704], r: 4, se: '26', seH: '27' } };
 const ghWpn = id => [GHWPN[id.slice(0, 2)], id[2] - 1];   // 武器の名前（種類 ＋ 段。'vg1' など）→ [行, 段 0〜4]
 const ghKg = Q => Q.kg || 2 * Q.pw[0] * GAME_U.g.hit * DMGJ / pxf(Q.v[0], GAME_U.g.px) ** 2;
 // 自機の盾 4 種（主記憶 $7E7547。読＋実）：size 0 短い・1 長い（板は機体の表 GHBODY の plate）、fast 1 構えるのが速い（機体の表の guardF）。耐久は無く、止めた弾の傷は 0。原作は構える間、止まる。ここでは動ける（K の決定 2026-11-29。3 作品と同じ）
 const GHSHIELD = { sh1: { name: 'シールド（短い）', size: 0, fast: 0 }, sh2: { name: 'シールド（長い）', size: 1, fast: 0 }, sh3: { name: 'シールド（短い・速い）', size: 0, fast: 1 }, sh4: { name: 'シールド（長い・速い）', size: 1, fast: 1 } };
+// 殴っている機体の、今の動きの行（機体の表 swing）。殴っていなければ null
+const ghSwing = m => { const q = m.wv?.kit === 'g' && m.wv.ws.find(q => q.sw != null); if (!q) return null; let f = Math.floor(q.sw * 60 + 1e-6); return m.P.swing.find(r => (f -= r[0]) < 0) || null; };
 function ghArms(gear = ['vg1']) { const slots = gear.filter(id => id && !GHSHIELD[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])]; return { kit: 'g', slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0, hit: new Map() }; }) }; }
 const keMG = () => 0.5 * MG.j * MG.v;   // バルカン 1 発の運動エネルギー [J]（47.0 kJ）。3 作の武器のエネルギーの物差し（試作 182）
 //  反動（試作 182。ユーザーの決定 2026-12-04：威力は弾の運動エネルギーで決める。J で比べ、ゲームの数への換算は最後）
@@ -2047,6 +2053,11 @@ const KITS = {
       each((q, R, l) => { q.cd -= dt; if (R.rel && q.n <= 0 && dueOut(q, 'rel', dt)) q.n = R.mag[l]; });
       const want = inp.fire && a.n > 0, on = want && a.cd < HALF_F && (Q.gap || shotRoom(w, true)); if (Q.hum && a.lit && !want) armOut(m, Q.se); a.lit = want;   // lit：光が出ているか。消えた時に終わりの音
       each((q, R, l) => { if (R.fill && !(want && q === a) && q.n < R.mag[l] && (q.back += dt) >= R.fill[l] * F - HALF_F) { q.back = 0; q.n++; } });
+      const fist = A_.ws.find(q => q.sw != null), press = inp.fire && !A_.pf; A_.pf = !!inp.fire;
+      if (fist) { if ((fist.sw += dt) >= P.swing.reduce((t, r) => t + r[0], 0) * F - HALF_F) fist.sw = null; return; }   // 殴っている間は、ほかの武器を撃てない
+      if (Q.arm) { if (!press) return; a.sw = 0; a.shot = 1; armOut(m, Q.se);
+        const all = P.swing.flatMap(([f, , at]) => Array(f).fill(at && onBody(P, at))), lead = all.findIndex(at => at), to = all.findLastIndex(at => at) + 1, reach = all.slice(0, to);
+        w.shots.push({ x: m.x, y: m.y, vx: m.vx, vy: m.vy, life: to * F, releaseF: lead, art: 0, limb: reach, face: m.facing, big: 0, own: 1, wd: pw, lv: L, thick: Q.r * px, seH: armSe(m, Q.seH), eJ: kitJ(m), punch: 1, bl: '' }); return; }
       if (want && Q.gap) { const now = clockOf(w);   // 光の線：引いている間出て、最初に当たった敵で止まる。盾の板に当たると、傷は 1/4（読 $C1:B980〜）。反動は無い
         for (const [en, len] of beamCast(w, m, fr, laserEnd(w), Q.art + (L + 1), 0, Q.r[L] * px, undefined, true)) { if (en.hard || now - (a.hit.get(en) ?? -Q.gap) < Q.gap) continue; a.hit.set(en, now); harmEn(w, en, enDmg(w, { wd: len ? pw : pw / 4, lv: L, eJ: kitJ(m) }, en)); m.ev.push(['spark', en.x, en.y]); } }
       if (!on) return; a.shot = 1; a.cd = Q.cd[L] * F; a.back = 0; if (--a.n <= 0 && Q.rel) a.rel = Q.rel[L] * F + dt; m.ev.push('mg'); if (Q.gap) return;
@@ -3395,6 +3406,10 @@ function hopShot(w, s, dt, k) { const m = w.m;
     if (s.releaseF >= s.age) return false;
     dt = (s.age - s.releaseF) / 60;
   }
+  if (s.limb) {   // limb：撃った体の腕の先に付いて動く弾（体から見た場所を 1 f ごとに持つ）。次の 1 f と同じ速さで出てきた所から始まり、体が向きを変えるか倒れると終わる
+    if (s.face !== m.facing || m.hp <= 0) return true;
+    const c = Math.cos(m.th), n = Math.sin(m.th), put = p => [m.x + c * p[0] * m.facing - n * p[1], m.y + n * p[0] * m.facing + c * p[1]], k = Math.min(s.limb.length - 1, Math.floor(age + 1e-6)), [x, y] = put(s.limb[k]);
+    if (!s.grip) { s.grip = 1; const [u, v] = put(s.limb[k + 1]); s.x = 2 * x - u; s.y = 2 * y - v; } s.vx = (x - s.x) / dt; s.vy = (y - s.y) / dt; }
   const from = [s.x, s.y];
   if (s.run) { const n = nearTerr(s.x, s.y, s.ball.r * 1.1); if (n) { if (n[2] < Math.SQRT1_2) { shotBurst(w, s); return true; } s.vx = n[2] * s.run; s.vy = -n[1] * s.run; } }   // run：面に着いている間、面に沿ってこの速さで走る弾（車輪。正が右）。45°より急な面に着くと爆発する
   if (s.ball) ballStep(s, dt, s.ball);   // 跳ねて転がる弾。落ちるのも、面から受ける力もここで進める
@@ -3495,5 +3510,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghRise, GHWPN, GHSHIELD, ghWpn, ghArms, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, ghWpn, ghArms, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
 };

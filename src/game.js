@@ -328,6 +328,7 @@ const GM = (function () {
   // ガンハザード：主武器 1 つと特殊武器 1 つを、種類と段から選ぶ（育成の代わり。docs/GUNHAZARD.md の 5）
   const ghList = sub => Object.keys(A.GHWPN).filter(k => !A.GHWPN[k].man && !!A.GHWPN[k].sub === sub).flatMap(k => A.GHWPN[k].mag.map((_, i) => [k + (i + 1), A.GHWPN[k].name + ' ' + (i + 1)]));
   const GHMAIN = ghList(false), GHGEAR = { list: GHMAIN, init: ['vg1', '', ''], most: () => Infinity, parts: { 0: { name: '主武器', list: GHMAIN }, 1: { name: '特殊武器', list: EMPTY.concat(ghList(true)) }, 2: { name: '盾', list: EMPTY.concat(Object.keys(A.GHSHIELD).map(k => [k, A.GHSHIELD[k].name])) } }, spec: v => { if (!v) return ''; if (A.GHSHIELD[v]) return '前の弾を止める。壊れない'; const Q = A.GHWPN[v.slice(0, 2)], i = v[2] - 1;
+    if (Q.arm) return '威力 ' + Q.pw[i] + '。腕を伸ばして殴る。押すたびに 1 回。弾は要らない';
     return shot(Q.pw[i] + (Q.dirs ? ' × ' + Q.dirs[i].length : ''), Q.mag[i], Q.sub ? '戻らない' : Q.rel ? '撃ち切ると ' + (Q.rel[i] / 60).toFixed(2) + ' 秒で込め直し' : '撃たない間、' + (Q.fill[i] / 60).toFixed(2) + ' 秒に 1 発戻る', Q.gap ? 0 : Q.cd[i]); } };
   //  grade：難しさの名前（ある作品だけ。選んだ番号 opt.grade が世界の欄 w.grade。0 が原作の初期設定。レイノスの中身は leynos1.js の表 GRADE・HP）
   //  tally：ミッションのあとの成績（ある作品だけ。画面はミッション選択の上に出す。rows：[名前, 値] の行、rank：階級（あれば、一番よい物を残す））。ある作品の点は、ミッションごとに 0 から数える【案】（原作のレイノスは 8 面を通して足し、品を増やすのに使う。ここではミッションも品も始めから選べる）
