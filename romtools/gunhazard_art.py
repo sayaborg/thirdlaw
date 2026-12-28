@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """ガンハザードの自機 5 機と主武器の絵を、原作の画面のスプライトから取る。出す所：assets/original/sprites/gunhazard/
   python3 romtools/gunhazard_art.py    このあと tools/add_gunhazard_art.py が関節で分けて art.json に入れる
-機体：立ち姿（面 5-1、バルカン）の部品ごとに 1 枚。g<番号>_arm 手前の腕と武器・_torso 体・_legn 手前の脚・_legf 奥の脚。番号は src/sim.js の表 GHBODY。
+機体：立ち姿（面 5-1、バルカン）の部品ごとに 1 枚。g<番号>_arm 手前の腕と武器・_torso 体・_legn 手前の脚・_legf 奥の脚・_guards と _guardl 短い盾と長い盾を構えた上半身。番号は src/sim.js の表 GHBODY。
   body.json：部品の左上の、床に立つ足の裏のまん中から見た置き場 [右, 下]（px）
 弾：ghvul・ghsg（バルカン・ショットガンの弾。段ごと、右向き）、ghla（レーザーの始めの形と線の切り口。段ごと）、ghnap（ナパームの弾）、ghfire（爆発。18 f）、ghhit（銃弾が当たった火花。8 f）、ghmuz（銃口の光）、ghcase（薬莢）
+特殊武器の弾：ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）、ghseek（シーカー。右向き）
 スプライトの絵の置き場は VRAM の $C000（バイト）。"""
 import json, os
 from PIL import Image
@@ -46,6 +47,14 @@ def main():
         g.start(body, '5-1'); S = list(sprites(parse2(g.e.save()), 7))
         rows = dict(arm=(0, 1), torso=(3,), legn=(2,), legf=(4,)) if n == 1 else dict(arm=(0, 1), torso=(4,), legn=(2, 3), legf=(5, 6))   # ハービーG の脚は 16 px 角 1 枚
         for k, ix in rows.items(): im, at['g%d_%s' % (n, k)] = join([S[i] for i in ix]); save('g%d_%s' % (n, k), im)
+    # 盾を構えた上半身（腕と武器・体・盾。脚は除く）：64 × 60 の紙に、床に立つ足の裏のまん中を (24, 56) に置く。s 短い盾、l 長い盾。部品の並びは機体で違う
+    for n, ix in {1: (0, 1, 3, 4, 6, 7, 8), 2: (0, 1, 4, 7, 8, 9), 3: (2, 3, 6, 7, 8, 9), 4: (0, 1, 4, 7, 8, 9), 5: (0, 1, 4, 7, 8, 9)}.items():
+        for size, no in (('s', 1), ('l', 2)):
+            g.start(BODY[n], '5-1', shield=no)
+            for f in range(25): g.e.step(['R'])
+            S = list(sprites(parse2(g.e.save()), 10)); o = Image.new('RGBA', (64, 60))
+            for i in reversed(ix[:len(ix) - (size == 's')]): o.alpha_composite(S[i][0], (S[i][1] + 24, S[i][2] + 56))
+            save('g%d_guard%s' % (n, size), o)
     shots = [[], []]; beam = []
     for lv in range(5):
         for kind in (0, 1, 2):
@@ -71,6 +80,36 @@ def main():
         else: im.alpha_composite(q, (16 - q.width // 2,) * 2)
         frames += [im] * 3
     save('ghfire', strip(frames)); json.dump(at, open(os.path.join(OUT, 'body.json'), 'w')); print(at)
+
+    special(g, save, strip)
+
+
+def special(g, save, strip):
+    def at(hold, i, f):
+        hold(i)
+        for k in range(f): g.e.step(['A'] if k < 3 else [])
+        return parse2(g.e.save())
+    hold = g.special(0); P = at(hold, 0, 5); save('ghmis', middle(tile(P, 0x2288), 16)); P = at(hold, 0, 13)
+    save('ghpuff', strip([middle(tile(P, v), 16) for v in (0x22AA, 0x22AC, 0x22AE) for _ in range(4)]))
+    P = at(hold, 2, 5); body, frames = tile(P, 0x2280), []
+    for v in (0x2284, 0x2286, None):
+        im = Image.new('RGBA', (40, 40)); im.alpha_composite(body, (12, 12))   # 炎は弾の 12 px 後ろ
+        if v: im.alpha_composite(tile(P, v), (0, 12))
+        frames.append(im)
+    save('ghbaz', strip(frames))
+    hold = g.special(1); P = at(hold, 1, 5); turn = []
+    for f in range(22):   # 1 周 256 で、1 f に 11.5 ずつ回る（$C1:BD53）。絵は 16 向き：上から右まで 5 枚と、その裏返し
+        k = round(f * 16 / 22) % 16; q, r = divmod(k, 4); n = (4 - r, r, 4 - r, r)[q]; im = tile(P, 0x2280 + 2 * n)
+        if q in (0, 1): im = im.transpose(Image.FLIP_TOP_BOTTOM) if k else im
+        if q in (1, 2) and k != 4: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        turn.append(im)
+    save('ghlob', strip(turn)); P = at(hold, 3, 3); save('ghup', tile(P, 0x2280)); P = at(hold, 2, 12)
+    save('ghbnc', middle(tile(P, 0x2288), 16)); save('ghbnt', strip([middle(tile(P, v), 16) for v in (0x2280, 0x2282, 0x2284, 0x2286) for _ in range(2)]))
+    hold = g.special(2); P = at(hold, 2, 60); 
+    def lie(v): im = Image.new('RGBA', (32, 32)); im.paste(tile(P, v), (8, 0)); return im   # 置き場は絵の下の端（床）
+    save('ghmina', lie(0x2280)); save('ghminb', strip([lie(v) for v in (0x2286, 0x2288) for _ in range(12)])); P = at(hold, 3, 14)
+    save('ghflam', strip([tile(P, v | (f & 1) << 14) for f, v in enumerate(v for v in (0x2288, 0x2286, 0x2284, 0x2282) for _ in range(4))]))   # 1 f おきに左右を裏返す
+    hold = g.special(3); save('ghseek', middle(tile(at(hold, 0, 5), 0x2284), 16))
 
 
 if __name__ == '__main__': main()

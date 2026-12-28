@@ -39,14 +39,34 @@ class Game:
         s.e.run(300)
         s.menu = s.e.save()
 
-    def start(s, body, stage, wait=420, arm=(0, 0)):
-        """arm：主武器の [種類 0 バルカン・1 ショットガン・2 レーザー・3 ナパーム, 段 0〜4]"""
+    def start(s, body, stage, wait=420, arm=(0, 0), shield=0):
+        """arm：主武器の [種類 0 バルカン・1 ショットガン・2 レーザー・3 ナパーム, 段 0〜4]、shield：盾の番号 1〜4（面を読みこむ間に主記憶へ書く）"""
         s.e.load(s.menu)
         for key, n in (('RIGHT', body), ('DOWN', 2), ('RIGHT', arm[0]), ('DOWN', 1), ('RIGHT', arm[1]), ('DOWN', 2), ('RIGHT', STAGES.index(stage))):
             for _ in range(n):
                 s.e.tap(key, 4, 6)
-        s.e.tap('START', 6, wait)
+        s.e.tap('START', 6, 0)
+        for _ in range(wait):
+            if shield: s.e.data.memory.assign(0x7E7547, '|u1', shield)
+            s.e.step([])
         s.at = s.e.save()
+
+    def special(s, grp, stage='5-1'):
+        """特殊武器を 4 種類ずつ（grp 0〜3。表 SPECIAL の順）持たせて面に入る。機体は枠が 4 つのナイトマスター。戻り値の関数に 0〜3 を渡すと、その枠に持ち替えた所から始まる。
+        持ち物は主記憶 $7E754F から（表の番号＋1）、残弾は $7E7555 から。デバッグ画面が面を読みこむ間に書くと、原作の用意の係（$C4:281A）がそのまま使う。X で持ち替え、A で撃つ"""
+        e = s.e; e.load(s.menu)
+        for key, n in (('RIGHT', 3), ('DOWN', 5), ('RIGHT', STAGES.index(stage))):
+            for _ in range(n): e.tap(key, 4, 6)
+        for f in range(430):
+            e.step(['START'] if f < 6 else [])
+            if 8 < f < 300:
+                for i in range(4): e.data.memory.assign(0x7E0000 + 0x754F + i, '|u1', 1 + 5 * (4 * grp + i)); e.data.memory.assign(0x7E0000 + 0x7555 + 2 * i, '<u2', 40)
+        s.at = e.save()
+
+        def hold(i):
+            e.load(s.at)
+            for f in range(12 * i + 20): e.step(['X'] if f < 12 * i and f % 12 < 4 else [])
+        return hold
 
     def play(s, keys):
         """始めの状態から入力を並べて、1 フレームごとの（横の速さ, 縦の速さ, 縦の位置）"""

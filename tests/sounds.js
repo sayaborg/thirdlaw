@@ -27,7 +27,7 @@ const shoot = (stage, arms, press, n = 60, set) => { const w = play(stage, { ent
     if (!got.has(id) || [...got].some(q => GM.seOf('', q)[0] !== GM.seOf('', id)[0])) bad.push(n + ' の ' + id + ' は ' + ([...got].join('・') || '無し')); }
   // バズーカの弾が敵に当たると、爆発の音 13（$76EC）
   const bz = shoot('l:1', () => S.leynosArms([7]), 3, 60, w => { const P = S.gameUnits('l').px; w.enemies.push({ type: 'fly', ext: 1, hp: 1e6, hp0: 1e6, hb: S.pxBoxes([24 * P, 60 * P], 1), x: w.m.x + 40 * P, y: w.m.y, ly: 1 }); }).ids; if (bz !== '04・13') bad.push('150BZ ' + bz);
-  const ev = Object.values(S.KITS).filter(K => K.ev && Object.keys(K.ev).some(k => !['swap', 'lock', 'reload', 'guard'].includes(k))); if (ev.length) bad.push('知らない出来事');
+  const ev = Object.values(S.KITS).filter(K => K.ev && Object.keys(K.ev).some(k => !['swap', 'lock', 'reload', 'guard', 'lower'].includes(k))); if (ev.length) bad.push('知らない出来事');
   say(!bad.length && at.length === 4, '別の作品の面でも武器の作品の音：' + at.length + ' 面 × ' + Object.keys(ARM).length + ' 作品の武器' + (bad.length ? '：違う ' + bad.join(' ／ ') : '')); }
 // 連射の間の撃つ音の間 seGap と、弾が体に当たった音・盾を構えた音（検証 415。試作 453）
 { const gap = nm => { const w = play('l2:1'); w.st.todo.forEach(t => { t.done = 1; }); w.m.wv = S.l2Arms([nm]); const at = [], q = S.L2WPN[nm]; for (let f = 0; f < 90; f++) { w.st.act = []; w.enemies.length = 0; let on = 0; for (let k = 0; k < PER; k++) { GM.tick(w, { fire: true, aimX: w.m.x + 100 * w.m.facing, aimY: w.m.y + 60 }); on += w.m.ev.filter(e => e[0] === 'se' && e[1] === 'l2:' + q.se).length; } for (; on > 0; on--) at.push(f); } at.shift(); return [...new Set(at.slice(1).map((f, i) => f - at[i]))].join('・'); };   /* 始めの 1 回は f の途中で鳴るので、2 回目からの間を見る */
