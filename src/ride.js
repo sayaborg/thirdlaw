@@ -24,7 +24,7 @@ const RIDE = (function () {
   // 人の体を 1 つ作る。lv：銃の段。機体から降りる人は、その機体の主武器の段【案】（原作は、人の銃も店で段を選んで買う）
   function crew(w, key, lv = 1) { const Q = CREW[key], m = A.newWorld(A.PSETS[Q.pset]).m; m.pset = Q.pset; m.crew = key; m.wv = Q.arms(lv); m.hp = m.hpMax = Q.hp * w.dmgJ; return m; }
   // 体 m を、考えの側になる物として世界に置く
-  function thing(w, m, o) { const e = { type: 'body', ly: 1, ext: true, ally: 1, t: 0, vx: 0, vy: 0, w: A.suitWorld(m), ...o }; give(w, e, m); sync(e); w.enemies.push(e); return e; }
+  function thing(w, m, o) { const e = { type: 'body', ly: 1, ext: true, ally: 1, t: 0, vx: 0, vy: 0, w: A.suitWorld(w, m), ...o }; give(w, e, m); sync(e); w.enemies.push(e); return e; }
   const sync = e => { const m = e.w.m; e.x = m.x + m.P.hip[0]; e.y = A.footAt(m); e.face = m.facing; };
   // 機体を 1 つ作り、考えの側になる物として、足もとが床 (x, y) に来るように置く。mech・Q：機体の表 MECHS（game.js）の名前と行、arms 武器の一式
   const mech = (w, name, Q, arms, x, y, o) => { const m = A.newWorld(A.PSETS[Q.pset]).m; Object.assign(m, { mech: name, pset: Q.pset, wv: arms, hp: Q.hp * w.dmgJ, hpMax: Q.hp * w.dmgJ }); A.placeBody(m, x, y); return thing(w, m, o); };

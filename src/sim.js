@@ -3188,14 +3188,14 @@ function gaitSe(w, en, em, dash, dt) { const Q = GAME_U[w.game].gait; if (!Q) re
   if (!air && S.air && S.t > Q.min) seOut(w.m, -S.vy >= (Q.cap - origG()) * airK() * px * 60 ? Q.hard : Q.land);
   if (dash && !S.dash && !air) seOut(w.m, en.seDash || Q.dash); S.air = air; S.dash = dash; }
 function stepSuit(w, en, pilot, dt) { inTerr(en, () => suitStep(w, en, pilot, dt)); }
-// 物の体 m だけが居る世界（自機でない機体は、これを 1 つずつ持つ）
-function suitWorld(m) { const sw = newWorld(m.P); sw.m = m; sw.enemies = []; sw.items = []; return sw; }
+// 世界 w の物の体 m だけが居る世界（自機でない機体は、これを 1 つずつ持つ）。作品の単位（足もとと噴射の煙・傷の倍率）は w と同じ
+function suitWorld(w, m) { const sw = newWorld(m.P); setGame(sw, w.game); sw.m = m; sw.enemies = []; sw.items = []; return sw; }
 // 体を、足の裏が (x, y) に来るように、止めてまっすぐ立たせる
 function placeBody(m, x, y) { const P = m.P; Object.assign(m, { x: x - P.hip[0], y: y + P.hStand - P.hip[1], vx: 0, vy: 0, th: 0, om: 0, jump: false, boost: false, getup: 0, downT: 0 }); for (const f of m.feet) Object.assign(f, { x: x + m.facing * P.standX, y, st: 'ST', t: 0 }); }
 function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
   if (!en.w) {
-    const sw = suitWorld(newWorld(PS).m), EP = sw.m.P; sw.fly = en.flies || PS.flies ? 1 : 0; sw.m.pack = en.pack || null; EP.fuelT = Infinity;   // 噴射は尽きない（燃料は自機だけの決まり）
+    const sw = suitWorld(w, newWorld(PS).m), EP = sw.m.P; sw.fly = en.flies || PS.flies ? 1 : 0; sw.m.pack = en.pack || null; EP.fuelT = Infinity;   // 噴射は尽きない（燃料は自機だけの決まり）
     // 出し方の決まり 1 つ：出す側は位置と速さ（vx0・vy0 m/s、上が＋）だけを渡す。足もとが地面より上にあれば宙に、地面に着いているか埋まっていれば地面に立って出る（検証 352.6）。床へ引く力が無い所では、step の決まりで足がすぐ宙になる。
     //  cen の物の en.y は胴の中心、ほかは足もと
     const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, em = sw.m, fx = en.x + em.facing * EP.standX, g = groundAt(fx, topOut(fx, f0 + up)), on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：足を置く所 fx の、胴の中心の高さから見下ろした地面（中心が地形の中なら、上へ抜けた面。検証 431.3）
