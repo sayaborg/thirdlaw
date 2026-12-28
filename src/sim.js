@@ -136,7 +136,7 @@ function ghOverrides(n) {
   const by = (k, names) => { for (const v of names) o[v] = Array.isArray(BASE[v]) ? BASE[v].map(q => q * k) : BASE[v] * k; };
   by(high, ['hMove', 'hCrouch', 'hRollB', 'hMin', 'jPrep', 'hDip', 'hDipB']); by(leg, ['hLift', 'lAir', 'stepThr', 'rollHalf']); by(size, ['legR', 'box', 'noz', 'bp', 'st', 'gyr']);
   return Object.assign(o, pxLen({ thigh: th, shin: sh, legMax: (th + sh) * 0.992, ankle: sole - ank[1], heel: ank[0] - heel, toe: toe - ank[0], hip: [0, stand - Q.com], hStand: stand, head: Q.tall - Q.com, sho: at(sho), uArm: elb[1] - sho[1], fArm: muz[0] - elb[0], gunUp: elb[1] - muz[1] }, px),
-    { M: Q.kg, mFoot: B.mFoot * Q.kg / B.M, artPx: px, guardF: Q.guardF, swing: Q.swing.map(([f, pic, x, y]) => [f, pic, x == null ? null : [x - Q.at, y]]), plates: [Q.plate[2], 0].map(low => [[Q.plate[0] - Q.at, low, Q.plate[1] - Q.at, Q.plate[3]]]) });
+    { M: Q.kg, mFoot: B.mFoot * Q.kg / B.M, artPx: px, guardF: Q.guardF, swing: Q.swing.map(([f, ...r]) => [f, ...r.slice(0, 1), ...(r.length > 1 ? [[r[1] - Q.at, r[2]]] : [])]), plates: [Q.plate[2], 0].map(low => [[Q.plate[0] - Q.at, low, Q.plate[1] - Q.at, Q.plate[3]]]) });
 }
 let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面で決めた関節から：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)、足裏 25、かかと 1、つま先 28
 // ── 機体の値の組（PSETS）──
