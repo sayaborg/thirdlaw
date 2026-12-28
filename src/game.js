@@ -211,7 +211,7 @@ const GM = (function () {
   const VOICE = { v: n => ({ at: [n] }), l: n => ({ at: [['00', '01', '04', '05'].includes(n) ? 0 : 1] }), l2: n => { const [p, v = null] = L2VOICE[n] || [0, n]; return { p, at: v === null ? [4, 5, 6, 7] : [v] }; }, g: n => ({ at: [['19', '1d', '1f', '25', '2c', '6d', '97'].includes(n) ? 1 : 0] }) };
   // seTake：番号 id の音を鳴らす口（on は、鳴っている口 → その音の優先）。空いた口、無ければ優先が同じか弱い音の口。どれも無ければ null（鳴らない。$060050B2）
   //   g：口は 2 つ（頼みの命令 $18・$19。実）。銃と弾の音が 2 つ目、ほかは 1 つ目。どちらが勝つかは読んでいないので、後の音が勝つ【仮】
-  // 音の番号は「番号」か「作品:番号」。作品を書かない番号は、面の作品の音。武器は別の作品の面でも使うので、武器と弾の音は作品も書く（ガンハザード。ほかの作品の表は docs/PLAN.md）
+  // 音の番号は「番号」か「作品:番号」。作品を書かない番号は、面の作品の音。武器は別の作品の面でも使うので、武器の音には一式の作品が付く（sim.js の armSe）。爆発の表 BLAST は作品が混ざるので、行に作品も書く
   const seOf = (game, id) => (id.includes(':') ? id.split(':') : [game, id]);
   const seTake = (on, from, name) => { const [game, id] = seOf(from, name), { at, p = 0 } = VOICE[game](id.slice(0, 2)), k = at.map(v => game + ':' + v), i = k.find(v => !(v in on)) ?? k.find(v => p <= on[v]); return i === undefined ? null : { at: i, p }; };
   const songVol = key => /^l2_song\d/.test(key) ? 0.85 : 1;

@@ -1084,21 +1084,21 @@ const ART = /*ART*/;
     bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = lp !== 0;   /* 0：くり返さずに終わる曲（song_loop.py の once） */ bgmEl.volume = v; bgmEl.play().catch(() => { bgmKey = null; }); }
   // 効果音：原作の音を、音楽を止めた状態で 1 つずつ録った物（romtools/valken_se.py・leynos_se.py・leynos2_se.py → se_cut.py）。ファイルの名前は「作品_se＋原作の音の番号」。
   //  武器と爆発の音の番号は、武器の表の欄 se と爆発の行の欄 se が持ち、出来事が番号を運ぶ（検証 401.6 の案。敵・味方・仕掛けの弾は、出す所の欄 se（sim.js の shotOut））。下の表は、武器によらない出来事の番号：
-  //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、lock 照準の固定の切りかえ、reload 弾倉の入れ替えの始め、guard 盾を構えた、pickup 箱を取った、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）。
+  //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、pickup 箱を取った、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）。武器と盾の出来事 swap・lock・reload・guard は、武器の一式の表が持つ（sim.js の KITS の欄 ev）。
   //  [番号, 強さ] の行は、出来事の強さ（着地の速さ m/s）がそれをこえた時だけ鳴る：レイノスの着地は原作の 2.5 px／f ＝ 落ちた高さ 37 px から（検証 401.2。原作の重力での高さを、本物の重力の速さに直す）
-  const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', kick: '78', land: '66', bottom: '66', burn: '06', swap: '00', guard: '31', pickup: '12', boom: '53' },
-    l: { cannon: '04', land: ['05', LAND_L], boom: '1d' }, l2: { swap: '84', lock: '80', reload: '81', cannon: '8d', kick: '73', land: '86', boom: '06', body: '04', guard: '82' }, g: { kick: '0f', land: '10', boom: '67' } }, seBuf = {}, seOn = {}, seSrc = {};   // seOn・seSrc：鳴っている口 → 優先・音（口の決まりは src/game.js の seTake）
+  const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', kick: '78', land: '66', bottom: '66', burn: '06', pickup: '12', boom: '53' },
+    l: { cannon: '04', land: ['05', LAND_L], boom: '1d' }, l2: { cannon: '8d', kick: '73', land: '86', boom: '06', body: '04' }, g: { kick: '0f', land: '10', boom: '67' } }, seBuf = {}, seOn = {}, seSrc = {};   // seOn・seSrc：鳴っている口 → 優先・音（口の決まりは src/game.js の seTake）
   const audio = () => { const AC = window.AudioContext || window.webkitAudioContext; if (!bgmCtx && AC) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = VOL; bgmGain.connect(bgmCtx.destination); } if (bgmCtx && bgmCtx.state === 'suspended') bgmCtx.resume(); return bgmCtx; };
   const seLoad = key => { if (seBuf[key] !== undefined) return; seBuf[key] = null; fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { seBuf[key] = buf; }).catch(() => {}); };
   // 作品の音は、作品を選んだ時（音の口が開いてから）に全部読んでおく。読みおわる前に頼まれた音は鳴らない
   const seFor = new Set(); function sePrep(game) { if (!bgmCtx || seFor.has(game) || typeof BGMLIST === 'undefined' || !BGMLIST) return; seFor.add(game); for (const k of BGMLIST) if (k.startsWith(game + '_se')) seLoad(k); }
   // 番号の音の中身。まだ無ければ null を返す
   //  ヴァルケンは音の材料を場面ごとに読みこむので、番号が同じでも中身の違う場面がある（検証 584.2）。その場面で録ったファイルには、名前の終わりに _s場面 が付く
-  function seGet(id) { const all = id && GM.seOf(w.game, id).join('_se'), own = all + '_s' + STAGES[stage].sc, key = typeof BGMLIST !== 'undefined' && BGMLIST && BGMLIST.includes(own) ? own : all; if (!id || !audio() || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return null;
+  function seGet(id) { const [gm, no] = id ? GM.seOf(w.game, id) : [], all = gm + '_se' + no, own = all + '_s' + (gm === w.game ? STAGES[stage].sc : ''), key = typeof BGMLIST !== 'undefined' && BGMLIST && BGMLIST.includes(own) ? own : all; if (!id || !audio() || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return null;
     seLoad(key); return seBuf[key]; }
   const sePlay = (buf, loop) => { const s = bgmCtx.createBufferSource(), gn = bgmCtx.createGain(); gn.gain.value = VOL; s.buffer = buf; if (loop) { s.loop = true; [s.loopStart, s.loopEnd] = loop; } s.connect(gn); gn.connect(bgmCtx.destination); s.start(); return s; };
   // 出来事の音。id があればその番号、無ければ表 SND の番号。どの口で鳴り、どの音を切るかは GM.seTake
-  function sfx(k, id, str = 0) { if (id === undefined) { const q = (SND[w.game] || {})[k]; id = Array.isArray(q) ? (str > q[1] ? q[0] : '') : q; } const buf = seGet(id); if (!buf) return;
+  function sfx(k, id, str = 0) { if (id === undefined) { const own = (kitOf(w.m).ev || {})[k], q = own ? armSe(w.m, own) : (SND[w.game] || {})[k]; id = Array.isArray(q) ? (str > q[1] ? q[0] : '') : q; } const buf = seGet(id); if (!buf) return;
     const q = GM.seTake(seOn, w.game, id); if (!q) return;
     if (seSrc[q.at]) seSrc[q.at].stop(); const s = seSrc[q.at] = sePlay(buf); seOn[q.at] = q.p; s.onended = () => { if (seSrc[q.at] === s) { delete seSrc[q.at]; delete seOn[q.at]; } }; }
   let talkO = null;   // 前に画面に出ていた会話（会話の音。TALK.heard）
