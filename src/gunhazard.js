@@ -48,6 +48,8 @@ const GH = (function () {
     e.fly = m && (b.burn > 1 || b.burn && air) ? 1 : 0; if (e.fly) return hold(w, s, e, b, m); e.path = null; const mx = b.go ? b.dir : 0, push = m && air && mx && !wall && m.vy <= 0 && m.vx * mx < FOE.push * (b.fast ? m.P.vDash : m.P.vWalk);   // 原作は跳ぶと横の速さがすぐ付く。ここでは、壁を越えた所で、噴射で横へ押す
     return { mx, dash: !!b.fast, jump: !!(b.jump || b.down || b.sink || push), ...(push && { throttle: 1 }), crouch: b.down || b.sink || b.duck && !(m && m.P.guardDuck), ...(b.look || !mx ? { ax: w.m.x, ay: e.y } : {}) }; }
   const mindPilot = (w, e) => e.pad || stand, mindStep = (w, s, e) => { e.look = tilt(w, e, e.gun || GUN); e.pad = think(w, s, e); };
+  // 目標の行く先（下の aim）になる物：アーク、いちばん近い敵
+  const arcAt = (w, s) => s.arc, nearest = w => w.enemies.filter(e => !e.ally && !e.hard && e.hp > 0).sort((p, q) => Math.abs(p.x - w.m.x) - Math.abs(q.x - w.m.x))[0];
   // 噴射で高さを保って飛ぶ：行く向きへ、原作の宙の加速と速さの限り（BR.foes の acc・walk・dash の 0 番）で動く点を追う（点の速さは画面に対して。画面が送られれば一緒に動く）。体が離されたら、点を体の近くへ置き直す（sim.js の pullPlan）。sag：脚本の高さ level から、原作で実際に保つ高さまで（重さで下がる分。アークの実測 83 − 56）
   const HOLD = { sag: 27 };
   function hold(w, s, e, b, m) { const V = BR.foes[e.def], top = (b.fast ? V.dash : V.walk)[0] / 256, dir = b.go ? b.dir : 0, q = e.path || (e.path = { x: e.x, y: A.footAt(m), vx: m.vx / VPF, cam: s.camL }), pan = s.camL - q.cam, hip = m.P.hStand - m.P.hip[1];
@@ -94,7 +96,7 @@ const GH = (function () {
     first(w, s) { s.leros = unit(s, 'leros', AT.leros, { pilot: () => stand, face: -1, thru: 1 }); w.enemies.push(s.leros);
       for (const x of AT.boxes) crate(w, s, 'ghbox', x, 167);
       say(s, ['radio', 'walk'], '（通信）クーデターだ。港の先へ急いで、大統領を守れ', 6); },
-    goal: { walk: '港の先へ進む', quay: '艦の前で待つ', meet: '艦の前で待つ', back: '左のトレーラーまで戻る', drive: 'トレーラーを格納庫まで守る', land: 'アークを退ける', duel: 'アークを退ける' },
+    goal: { walk: ['港の先へ進む', AT.quay], quay: '艦の前で待つ', meet: '艦の前で待つ', back: ['左のトレーラーまで戻る', AT.van], drive: ['トレーラーを格納庫まで守る', AT.hall], land: ['アークを退ける', arcAt], duel: ['アークを退ける', arcAt] },
     steps: {
       walk(w, s) { if (s.mx(w.m.x) < AT.quay) return; s.lim[0] = AT.hold; s.bound = [AT.hold, s.W, 0, s.H]; say(s, 'quay', '（通信）大統領が艦に乗る。出航まで守ってくれ'); s.ph = 'quay'; },
       quay(w, s) { if (!quiet(s)) return; s.leros.hp = 0; A.felled(w, s.leros); A.seOut(w.m, '8d'); s.song = { no: '26' }; FL.fadeSkin(s, [['ghred', 1]]);
@@ -117,7 +119,7 @@ const GH = (function () {
   const STREET = { ph: 'street', van: [ST.van, 1, 1.58],
     first(w, s) { for (const [x, k] of ST.cars) w.enemies.push({ type: 'ghcar', pic: 'ghcar', ly: 1, ext: true, tb: [], fr: CAR[k], x: s.X(x), y: s.Y(s.d.floor - 9), vx: 0, vy: 0, hb: A.pxBoxes(k === 'gate' ? [-8, 16, -9, 16] : [-16, 32, -9, 14], PX), ...A.hpOf('g', 32) });
       s.lim[1] = s.bound[1] = ST.end + VW; s.van.way = tail; say(s, 'start', '（通信）ここからは敵が多い。大統領のトレーラーの前を進め', 6); },
-    goal: { street: 'トレーラーを守って街を抜ける', come: '', meet: '', duel: 'アークを退ける' },
+    goal: { street: ['トレーラーを守って街を抜ける', ST.arc], duel: ['アークを退ける', arcAt] },
     steps: {
       street(w, s) { if (s.camL < ST.end - 1 || s.mx(s.van.x) < ST.end) {   // トレーラーも画面に入ってから、アークが来る
           waves(w, s); if (!s.told && s.mx(w.m.x) > ST.mid) { s.told = 1; say(s, 'mid', '（通信）包囲が厚くなってきた。もう少しで抜けられる'); } return; }
@@ -150,7 +152,7 @@ const GH = (function () {
   const flee = (w, s) => (s.mx(s.van.x) > HILL.van + 48 ? -1 : 0), back = (w, s) => (s.mx(s.van.x) < HILL.halt - 40 ? 1 : 0);
   const HILLS = { ph: 'climb', van: null,
     first(w, s) { s.lim[1] = s.bound[1] = HILL.end + VW; say(s, 'start', '（通信）追っ手だ。岩山を越えて、大統領のトレーラーと合流しろ'); },
-    goal: { climb: '岩山を越えて右へ進む', bombs: '爆弾をしのぐ' },
+    goal: { climb: ['岩山を越えて右へ進む', HILL.halt], bombs: '爆弾をしのぐ' },
     steps: {
       climb(w, s) { waves(w, s); if (s.camL < HILL.end - 1) return; s.lim[0] = s.bound[0] = HILL.end; s.song = { no: '09' }; s.van = van(w, s, HILL.van, 1, HILL.pace); s.van.way = back; s.van.thru = 0; s.van.after = { quiet: 1, go: () => { s.van.way = flee; } };
         shipIn(w, s); shipTo(s.ship, ...[s.X(HILL.ship.rest[0]), s.Y(HILL.ship.rest[1])]); say(s, 'ship', '（通信）傭兵の大型機だ。爆弾に気をつけろ', 6); s.ph = 'talk'; },
@@ -169,7 +171,7 @@ const GH = (function () {
   const arrived = (s, e) => Math.abs(e.x - s.X(e.to)) < PX / 2;
   const BASE4 = { ph: 'ride', van: [30, 1, 1.58],
     first(w, s) { s.lim[1] = s.bound[1] = FORT.hold + VW; s.van.way = tail; },
-    goal: { ride: 'トレーラーと一緒に基地へ入る', walk: '基地の外を調べに、右へ進む', down: '橋の床から下へ降りる（しゃがんでジャンプ）' },
+    goal: { ride: ['トレーラーと一緒に基地へ入る', FORT.park], walk: ['基地の外を調べに、右へ進む', FORT.gi[0][0]], down: '橋の床から下へ降りる（しゃがんでジャンプ）' },
     steps: {
       ride(w, s) { if (s.camL < FORT.hold - 1) return; s.lim[0] = s.bound[0] = FORT.hold; s.van.way = () => (s.mx(s.van.x) < FORT.park - 12 ? 1 : 0); s.ph = 'park'; },
       park(w, s) { if (s.van.way() || !still(s.van)) return; say(s, 'quiet', '大統領：だれも出てこないな。私が基地の無線で連絡をとってみよう'); s.ph = 'quiet'; },
@@ -194,7 +196,7 @@ const GH = (function () {
       const [L, T0] = Q.view; s.lim = [L, L + VW, T0, T0 + VH]; s.bren = RD.member(w, 'bren', s.X(Q.bren[0]), s.Y(Q.bren[1]), { pilot: RD.still, thru: 1 });
       s.put(wall); s.door = { type: 'ghdoor', pic: 'ghdoor', ly: 1, ext: true, ally: 1, fr: 0, x: s.X(Q.door.x), y: s.Y(Q.door.y), vx: 0, vy: 0, hb: [], tb: [], onFell: () => s.drop(wall), ...A.hpOf('g', 32) };
       s.guard = { ...man(s, Q.guard, Q.bren[1] - INDOOR), step: null, ally: 1, thru: 1 }; w.enemies.push(s.guard, s.door); },
-    goal: { wake: '奥の人に近づく', hey: '', arm: '倒れた兵の銃を拾う', out: '右の出口へ進む' },
+    goal: { wake: ['奥の人に近づく', (w, s) => s.bren], arm: ['倒れた兵の銃を拾う', CELL.guard], out: ['右の出口へ進む', CELL.out] },
     steps: {
       wake(w, s) { if (Math.abs(w.m.x - s.bren.x) > CELL.meet * PX) return; say(s, 'hey', 'ブレンダ：私といっしょに来ない？　ここから逃がしてあげる。さあ、下がってて！', 6); s.ph = 'hey'; },
       hey(w, s) { if (!quiet(s)) return; s.door.hp = 0; A.felled(w, s.door); Object.assign(s.guard, { type: 'ghlie', pic: 'ghlie' }); s.ph = 'arm'; },   // 爆破：扉が壊れ、外の兵が倒れる
@@ -213,7 +215,7 @@ const GH = (function () {
     first(w, s) { const Q = BASE; s.mech = RD.afoot(w, [s.X(Q.suit), s.Y(Q.floor)]);
       s.bren = RD.member(w, 'bren', s.X(Q.bren), ground(s, Q.bren, 144 - INDOOR), { pilot: leadPilot, step: leadStep, after: { quiet: 1, go: (w2, e) => { e.hurt = e.thru = 1; } } });
       for (const x of Q.rest) w.enemies.push(unit(s, 'leros', x, { pilot: () => stand, face: -1, thru: 1, y: ground(s, x, Q.floor - INDOOR) })); },
-    goal: { hall: '通路の先の、自分の機体まで行く', ride: '右の出口から脱出する' },
+    goal: { hall: ['通路の先の、自分の機体まで行く', BASE.suit], ride: ['右の出口から脱出する', BASE.out] },
     steps: {
       hall(w, s) { waves(w, s);
         if (!w.m.crew) { say(s, 'ride', 'ブレンダ：さあ、これからがあなたの腕の見せ所よ'); s.ph = 'ride'; } else if (!(s.mech.hp > 0)) s.lost = '機体を壊された'; },
@@ -286,11 +288,12 @@ const GH = (function () {
   //  離れすぎて画面の外へ去った敵（倒していない）は、自機がいちど遠ざかってから、また置く（back）
   function posts(w, s, Q) { const x0 = s.mx(w.m.x), y0 = s.my(w.m.y); s.todo = (s.todo || Q.posts.map(at => ({ at }))).filter(q => { const [k, x, y] = q.at; if (Math.abs(x - x0) >= Q.ahead || Q.tall && Math.abs(y - y0) >= Q.tall) { q.back = 0; return true; } if (q.back) return true;
     const n = w.enemies.length; POST[k](w, s, x, y); for (const e of w.enemies.slice(n)) e.post = { at: q.at, back: 1 }; }); }
+  const aboard = (w, s) => ({ x: s.X((OUTER.sill[0] + OUTER.sill[1]) / 2), y: s.Y(OUTER.sill[2]) });
   const OUT = { ph: 'climb', van: null,
     first(w, s) { const Q = OUTER, [l, r, y] = Q.sill; s.lim[0] = s.bound[0] = Q.left; s.lim[1] = s.bound[1] = Q.end + VW; s.put([s.X(l), s.X(r), s.Y(y), s.Y(y + 4), 1]);
       w.enemies.push({ type: 'ghship', pic: 'ghship', ly: 1, ext: true, ally: 1, thru: 1, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(Q.ship[0]), y: s.Y(Q.ship[1]), hb: [], tb: [], ...A.hpOf('g', 1) });
       s.bren = RD.member(w, 'bren', s.X(Q.bren), ground(s, Q.bren, 336 - INDOOR), { pilot: leadPilot, step: leadStep, after: { quiet: 1, go: (w2, e) => { e.hurt = e.thru = 1; } } }); },
-    goal: { climb: '外壁を右へ進み、輸送機へ向かう', ship: '輸送機の扉に飛び乗る' },
+    goal: { climb: ['外壁を右へ進み、輸送機へ向かう', aboard], ship: ['輸送機の扉に飛び乗る', aboard] },
     steps: {
       climb(w, s) { posts(w, s, OUTER); waves(w, s); if (s.camL >= OUTER.end - 1) s.ph = 'ship'; },
       ship(w, s) { waves(w, s); const [l, r, y] = OUTER.sill, x = s.mx(w.m.x); if (Math.abs(x - (l + r) / 2) > OUTER.reach || s.my(A.footAt(w.m)) > y + 4) return; say(s, 'board', 'ブレンダ：これでこの国から脱出よ！　さあ、あなたも乗って！', 6); s.ph = 'board'; },
@@ -304,7 +307,7 @@ const GH = (function () {
   const HEADQ = { ph: 'road', van: null,
     first(w, s) { s.lim[0] = s.bound[0] = HQ.left; s.lim[1] = s.bound[1] = HQ.view[1] + VW; s.rain = { pic: 'ghray', pace: [1 / 2, 1 / 16] }; for (const [x, y] of HQ.ally) w.enemies.push(unit(s, 'leros', x, { pilot: () => stand, face: -1, thru: 1, y: ground(s, x, y) }));
       s.rand = stroll(s, 'ghrand', ...HQ.rand); s.clark = stroll(s, 'ghgi2', ...HQ.clark); w.enemies.push(stroll(s, 'ghgi2', ...HQ.gate), s.rand, s.clark); say(s, 'start', '（通信）もう少し行った所に司令部がある'); },
-    goal: { road: '右へ進み、司令部へ向かう', gate: '右へ進み、司令部へ向かう', hq: '司令部のランドルフに会う', raid: '奇襲してきた敵を倒す' },
+    goal: { road: ['右へ進み、司令部へ向かう', HQ.meet], gate: ['右へ進み、司令部へ向かう', HQ.meet], hq: ['司令部のランドルフに会う', HQ.rand[0]], raid: ['奇襲してきた敵を倒す', nearest] },
     steps: {
       road(w, s) { if (s.mx(w.m.x) < HQ.gate[0] - HQ.near || !quiet(s)) return; say(s, 'gate', '兵士：止まれ！　……協会の方ですか、失礼しました。ランドルフ少佐がこの先でお待ちです', 6); s.ph = 'gate'; },
       gate(w, s) { if (s.camL < HQ.view[0] - 1) return; s.lim[0] = s.bound[0] = HQ.view[0]; s.ph = 'hq'; },
@@ -330,7 +333,7 @@ const GH = (function () {
   const podStep = (w, s, e) => { if (e.open) e.fr = Math.min(4, 1 + (e.open++ >> 3)); };
   const OSTEN = { ph: 'road', van: null,
     first(w, s) { const Q = VIL; s.lim[0] = s.bound[0] = Q.left; s.lim[1] = s.bound[1] = Q.gate; s.told = []; s.shy = Q.shy.map(p => folk(s, ...p)); s.folk = Q.folk.map(p => folk(s, ...p)); w.enemies.push(...s.shy, ...s.folk); say(s, 'start', 'アルベルト：前方に村落を確認した'); },
-    goal: { road: '右へ進み、村へ向かう', scare: '右へ進み、村へ向かう', down: '', off: '', ask: '村人に話を聞く', walk: '村人に話を聞きながら、右へ進む', edge: '村はずれのゲリラを確かめる', pod: '', gas: '左へ戻り、機体に乗る', raid: 'ゲリラを倒す' },
+    goal: { road: ['右へ進み、村へ向かう', VIL.meet], scare: ['右へ進み、村へ向かう', VIL.meet], ask: '村人に話を聞く', walk: ['村人に話を聞きながら、右へ進む', VIL.pod[0]], edge: ['村はずれのゲリラを確かめる', VIL.foe[0]], gas: ['左へ戻り、機体に乗る', (w, s) => s.mech], raid: ['ゲリラを倒す', nearest] },
     steps: {
       road(w, s) { if (!heard(w, s, VIL.shy[0][0])) return; say(s, 'scare', '村人：うわ！　命だけは、おたすけを'); s.ph = 'scare'; },
       scare(w, s) { const [a] = s.shy; if (quiet(s)) a.to = VIL.left - 20; if (!heard(w, s, VIL.shy[1][0])) return; say(s, 'down', 'アルベルト：このままでは、話も聞けないな。機体から降りて行くとしよう'); s.ph = 'down'; },
@@ -355,7 +358,7 @@ const GH = (function () {
   const PASS = { left: 530, gate: 3505, out: 4050, ahead: 242, posts: [['gru', 1384, 454], ['gru', 1960, 550], ['gru', 2424, 534], ['gru', 2808, 461], ['gru', 3032, 477], ['ldr', 3784, 606]].map(([k, x, y]) => [k, x, y - INDOOR]) };
   const ELENE = { ph: 'climb', van: null,
     first(w, s) { s.lim[0] = s.bound[0] = PASS.left; say(s, 'start', 'ブレンダ：倒せば倒すほど、お金がもらえるわ。がんばってね！'); },
-    goal: { climb: '右へ進み、丘を越える', meet: '隊長機を倒す', boss: '隊長機を倒す', out: '右の端から、森へ向かう' },
+    goal: { climb: ['右へ進み、丘を越える', PASS.gate], meet: ['隊長機を倒す', (w, s) => s.ldr], boss: ['隊長機を倒す', (w, s) => s.ldr], out: ['右の端から、森へ向かう', PASS.out] },
     steps: {
       climb(w, s) { posts(w, s, PASS); waves(w, s); const e = w.enemies.find(q => q.type === 'ghldr'); if (e && !s.ldr) { s.ldr = e; e.hard = 1; }
         if (s.camL < PASS.gate - 1) return; [s.lim[0], s.lim[1]] = [PASS.gate, PASS.gate + VW]; s.bound = [...s.lim]; s.song = { no: '09' }; say(s, 'boss', '兵士：ここは通さん！'); s.ph = 'meet'; },
@@ -378,7 +381,7 @@ const GH = (function () {
     if (e.pod || !p || p.by || p.vx || p.vy || !e.w || A.inAir(e.w.m) || Math.abs(p.x - e.x) > POD.reach * PX) return; Object.assign(p, { by: e, load: 0, from: [p.x, p.y] }); e.pod = p; }
   const ALPEN = { ph: 'road', van: null,
     first(w, s) { s.lim[0] = s.bound[0] = ALPS.view[0]; s.lim[1] = s.bound[1] = ALPS.view[1] + VW; s.rain = { pic: 'ghrain', step: [66, -4] }; s.gone = 0; s.pods = ALPS.pods.map(p => stroll(s, 'ghpod', ...p, { step: freightStep })); w.enemies.push(...s.pods); },
-    goal: { road: '右へ進み、墜ちた輸送機を探す', find: '輸送機のポッドに近づく', pod: '', raid: 'ポッドを守り、ゲリラを倒す' },
+    goal: { road: ['右へ進み、墜ちた輸送機を探す', ALPS.see], find: ['輸送機のポッドに近づく', ALPS.pods[0][0]], raid: ['ポッドを守り、ゲリラを倒す', nearest] },
     steps: {
       road(w, s) { if (s.mx(w.m.x) < ALPS.see) return; s.song = { no: '20' }; say(s, 'find', 'アルベルト：輸送機を発見した！　中にポッドがあるぞ'); s.ph = 'find'; },
       find(w, s) { if (s.mx(w.m.x) < ALPS.near || !quiet(s)) return; say(s, 'pod', 'アルベルト：これは、化学兵器のポッドだ！'); s.ph = 'pod'; },
@@ -391,7 +394,7 @@ const GH = (function () {
   const LUBON = { left: 515, end: 4349, out: 4560, ahead: 242, posts: [['bike', 1336, 264], ['bike', 2584, 248], ['bike', 3496, 216], ['bike', 3704, 200]] };
   const FOREST = { ph: 'wood', van: null,
     first(w, s) { s.lim[0] = s.bound[0] = LUBON.left; s.lim[1] = s.bound[1] = LUBON.end + VW; say(s, 'start', 'ブレンダ：倒せば倒すほど、お金がもらえるわ。がんばってね！'); },
-    goal: { wood: '右へ進み、森を抜ける' },
+    goal: { wood: ['右へ進み、森を抜ける', LUBON.out] },
     steps: { wood(w, s) { posts(w, s, LUBON); waves(w, s); if (s.mx(w.m.x) > LUBON.out && quiet(s)) s.clear = true; } } };
   // 隠された基地（2-3・2-6）：外を登り、扉から中へ入る。迷路の奥の部屋の箱から、次の基地の ID カードを取ると終わる。係は 1 つで、違いは下の表だけ
   //  left：外で画面の左端が始まる所。door：外の扉 [横, 縦]。to：中の面。view：中で画面の左端が動ける幅。start・open・card：会話の、原作の文が無い版での短い文（open は扉が開く時。無ければ、すぐ入る）。箱から出る品（修理キットなど）は、まだ無い
@@ -400,14 +403,14 @@ const GH = (function () {
   // 扉を探す面：view 画面の左の端が行ける範囲、door 扉、to 次の面。扉の前に立つと、会話 open のあと次へ
   const toDoor = q => { const Q = { ...HIDE, ...q }, [x, y] = Q.door; return { ph: 'yard', van: null,
     first(w, s) { sight(s, Q.view); say(s, 'start', Q.start); },
-    goal: { yard: Q.goal || '基地の扉を探し、中へ入る', door: '' },
+    goal: { yard: Q.goal || '基地の扉を探し、中へ入る' },
     steps: {
       yard(w, s) { posts(w, s, Q); if (Math.abs(s.mx(w.m.x) - x) > Q.near || Math.abs(s.my(w.m.y) - y) > 2 * Q.near || A.inAir(w.m)) return; if (Q.open) say(s, 'door', Q.open); s.ph = 'door'; },
       door(w, s) { if (!Q.open || quiet(s)) s.next = Q.to; } } }; };
   // ID カードを探す面
   const toCard = q => { const Q = { ...HIDE, ...q }; return { ph: 'halls', van: null,
     first(w, s) { sight(s, Q.view); },
-    goal: { halls: '基地の奥を調べ、かくされた物を探す', end: '' },
+    goal: { halls: '基地の奥を調べ、かくされた物を探す' },
     steps: {
       halls(w, s) { posts(w, s, Q); if (!s.card) return; say(s, 'card', Q.card, 6); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } }; };
@@ -443,7 +446,7 @@ const GH = (function () {
   const FAC = { hall: 432, enter: 700, park: 656, fire: 240, core: [1240, 152, [-24, 48, -70, 150]], hp: 300, guns: [[1160, 72, -1], [1336, 72, -1], [1160, 248, 1], [1336, 248, 1]], gun: 48, posts: [[408, 231], [616, 231], [1096, 231], [1384, 231]].map(([x, y]) => ['gue', x, y - INDOOR]) };
   const PLANT = { ph: 'hall', van: null,
     first(w, s) { for (const [x, y, k] of FAC.guns) turret(w, s, x, y, k * Math.PI / 2, FAC.gun, Math.PI); const [x, y, hb] = FAC.core; s.core = thing(s, 'ghcore', x, y, { hard: 1, hb: A.pxBoxes(hb, PX), ...A.hpOf('g', FAC.hp) }); s.core.after = burn(s, s.core, [60, 150], () => { say(s, 'end', 'アルベルト：これで、やつらに化学兵器を使われることもなくなった'); s.ph = 'end'; }); w.enemies.push(s.core); },
-    goal: { hall: '工場の奥へ進む', meet: '', fight: '戦車を壊す', burn: '', core: '制御装置を壊す', end: '' },
+    goal: { hall: ['工場の奥へ進む', FAC.enter], fight: ['戦車を壊す', (w, s) => s.tank], core: ['制御装置を壊す', (w, s) => s.core] },
     steps: {
       hall(w, s) { posts(w, s, { ...HIDE, posts: FAC.posts }); if (s.camL < FAC.hall - 1) return; sight(s, [FAC.hall, FAC.hall]); s.song = { no: '4A' }; const C = A.VCAR.ghtank;
         s.tank = { type: 'ghtank', pic: 'ghtank', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, hard: 1, way: -1, def: 'C40E', mind: '99F0', shoot: tankFire, car: C, x: s.X(FAC.enter), y: ground(s, FAC.enter, 200) + C.h * PX, hb: A.pxBoxes(TANK.hb, PX), step: tankStep, ...A.hpOf('g', TANK.hp) }; s.tank.after = burn(s, s.tank, [80, 70], () => { say(s, 'fell', 'アルベルト：まだ終わっていない。装置を破壊しなければ'); sight(s, [FAC.hall]); s.core.hard = 0; s.ph = 'core'; });
@@ -462,7 +465,7 @@ const GH = (function () {
   const RADAR = { ph: 'climb', van: null,
     first(w, s) { sight(s, [SITE.left]); s.rain = { pic: 'ghsnow', step: [8, -4] }; s.gen = unit(s, 'gen', SITE.gen[0], { pilot: (w2, e) => e.pad || stand, y: ground(s, ...SITE.gen), face: -1 }); s.men = SITE.men.map(([x, y]) => stroll(s, 'ghgi', x, y + 8 - MAN.h)); w.enemies.push(s.gen, ...s.men);
       say(s, 'start', 'ブレンダ：ここが、反政府軍と落ち合う予定の場所よ。……応答がないわ。もう少し前進してみましょう', 6); },
-    goal: { climb: '右へ進み、雪山を登る', genos: '', part: '', pass: '谷を越えて、レーダーサイトへ向かう', camp: '', shell: '', raid: '政府軍の機体を倒す', last: '政府軍の機体を倒す', won: '' },
+    goal: { climb: ['右へ進み、雪山を登る', SITE.gen[0]], pass: ['谷を越えて、レーダーサイトへ向かう', SITE.men[0][0]], raid: ['政府軍の機体を倒す', nearest], last: ['政府軍の機体を倒す', nearest] },
     steps: {
       climb(w, s) { waves(w, s); if (s.camL < SITE.peak - 1 || s.my(w.m.y) > SITE.gen[1] + 60) return; sight(s, [SITE.peak, SITE.peak]); s.song = { no: '48' }; say(s, 'genos', 'ジェノス：お前はヨハンセンに試されているのだ。この先のレーダー基地が、政府軍の攻撃を受けている。守り通せば、向こうから連絡してくるだろう', 8); s.ph = 'genos'; },
       genos(w, s) { if (!quiet(s)) return; s.gen.pad = { mx: 1, jump: false, ax: s.gen.x - 9 }; s.ph = 'part'; },   // 自機に銃を向けたまま、後ろへ下がって去る
@@ -487,7 +490,9 @@ const GH = (function () {
   function tick(w) { const s = w.st; s.f++; slams(w); FL.stepSkin(s); FL.gasStep(s); STAGE[s.name].steps[s.ph](w, s); if (s.van) drive(w, s, s.van); shards(w); fuses(w);
     for (const e of w.enemies) if (e.hp > 0) { e.t++; if (e.step) e.step(w, s, e); pose(s, e); } w.enemies = w.enemies.filter(e => e.hp > 0); }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
-  const hud = w => { const s = w.st, goal = STAGE[s.name].goal[s.ph]; return { msg: T.shown(s), pos: goal ? '　' + goal + (s.ph === 'duel' ? '　アークの耐久 ' + A.hpText(s.arc) : '') : '' }; };
+  // 任務の目標（面の表 goal。段ごとに、文か [文, 行く先]）：行く先は、面の横 px か、(w, s) から物を返す関数。向きと距離は共通の側（src/order.js の goal）が足す
+  const aim = (w, s) => { const [text, to] = [].concat(STAGE[s.name].goal[s.ph] || ''); if (!text) return null; const p = typeof to === 'function' ? to(w, s) : to && { x: s.X(to) }; return { text: text + (s.ph === 'duel' ? '　アークの耐久 ' + A.hpText(s.arc) : ''), ...(p && { to: { x: p.x, y: p.y } }) }; };
+  const hud = w => ({ msg: T.shown(w.st), goal: aim(w, w.st) });
   const api = { init, step, cam, hud, PX, VW, VH, has: id => !!(D && D[id]) };
   if (node) module.exports = api; return api;
 })();
