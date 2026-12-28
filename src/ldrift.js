@@ -35,7 +35,7 @@
       if (TW.tied(p, e) && !s.cmd && v > STILL && b[0] * c[0] + b[1] * c[1] > WING.cone) return pad(em, [0, 0], PULL.F); }
     else to = [m.x - WING.back * m.facing, m.y + 4];
     const d = [to[0] - em.x, to[1] - em.y], q = Math.min(WING.max, Math.hypot(...d) * WING.k), n = unit(...d); return pad(em, [v0[0] + n[0] * q, v0[1] + n[1] * q]); }
-  function podIn(w, s, Q, i) { const p = mk('lypod', POD.hp, POD.box, { art: 'lyu_two', ls: 1, ly: 1, ally: 1, pts: 0, blip: 1, alert: 1, car: { M: POD.M, free: 1 }, x: s.home.x + Q.at[0], y: s.home.y + Q.at[1], vx: Q.v[0], vy: Q.v[1], air: Q.air, Q, no: i + 1 }); s.pods.push(p); w.enemies.push(p);
+  function podIn(w, s, Q, i) { const p = mk('lypod', POD.hp, POD.box, { art: 'lyu_two', tag: (i + 1) + '番の艇', ls: 1, ly: 1, ally: 1, pts: 0, blip: 1, alert: 1, car: { M: POD.M, free: 1 }, x: s.home.x + Q.at[0], y: s.home.y + Q.at[1], vx: Q.v[0], vy: Q.v[1], air: Q.air, Q, no: i + 1 }); s.pods.push(p); w.enemies.push(p);
     if (Q.guard) { p.guard = mk('lyguard', GUARD.hp, [-8, 16, -12, 24], { art: 'lyu_zgsuit', ls: 1, ly: 1, pts: 0, x: p.x + GUARD.side[0], y: p.y + GUARD.side[1], burst: 0, cd: 0 }); w.enemies.push(p.guard); } }
   // 銃を向けた機体：艇と一緒に流れる。速く寄るか、撃つと、撃ってくる。綱が掛かると銃を下ろす
   function guardStep(w, s, p) { const g = p.guard, m = w.m; if (!g) return; if (g.hp <= 0) { if (!s.killed) { s.killed = 1; say(s, ['', 'リーナ：……どうして、撃ったんですか']); } p.guard = null; return; }
@@ -58,7 +58,7 @@
   SCN[N] = { game: 'l', id: 'l:drift', eye: { x: 160, y: 112 }, goal: 1, data: () => ({ ...D['8a'], name: '漂う人たち', W: SPACE, H: SPACE, start: [MID + 60, MID + 40], rects: [], water: [], placed: [], pics: {}, zeroG: true, dlg: [] }),
     start(s, w) { w.aMag = 0; const home = { x: s.X(MID), y: s.Y(MID) }; Object.assign(s, { ph: 'haul', home, hold: { x: home.x + HOLD.at[0], y: home.y + HOLD.at[1] }, pods: [], lines: [], savedN: 0, lostN: 0, crew: 0, cmd: null, ease: false, me: { w: { m: w.m } } });
       w.enemies.push(mk('lyescort', 1, [-80, 160, -20, 40], { ls: 1, ly: 1, ally: 1, thru: 1, pts: 0, blip: 1, ...home }));
-      s.wing = mk('lyzg', WING.hp, [-8, 16, -12, 24], { art: 'lyallyd', ls: 1, ly: 1, ally: 1, blip: 1, cen: 1, pset: 'lyzgally', x: w.m.x - WING.back, y: w.m.y + 4, pilot: wingPilot }); w.enemies.push(s.wing);
+      s.wing = mk('lyzg', WING.hp, [-8, 16, -12, 24], { art: 'lyallyd', tag: 'リーナ', ls: 1, ly: 1, ally: 1, blip: 1, cen: 1, pset: 'lyzgally', x: w.m.x - WING.back, y: w.m.y + 4, pilot: wingPilot }); w.enemies.push(s.wing);
       PODS.forEach((Q, i) => podIn(w, s, Q, i));
       say(s, ['', 'ロイアック：戦闘は終わった。だが、敵の脱出艇が三つ、流されている。空気が残り少ない'], ['', 'リーナ：私も出ます。……もう、ハンガーで待つのは嫌なんです'], ['', 'ロイアック：敵も味方も無い。全員、連れて帰れ']); },
     // 艇を引く間は、噴射を絞る。押さない間と、艇のそばでは、艇の動きに合わせて止まる

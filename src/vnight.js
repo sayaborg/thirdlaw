@@ -10,10 +10,10 @@
   const say = (s, ...L) => T.tell(s, 'v', L.map(([who, text]) => ({ who: 'v_' + who, text })));   // こちらで書いた会話（顔は原作の番号：e4 カーツ。顔の無い人は、文の頭に呼び名を書く）。自機はカーツ：原作のどちらの結末でも、このあとどうなったかが描かれない。ジェイクとクレアの生死は結末で分かれるので、ここでは触れない
   // 運ぶ機体：at 居る所、hp 耐久、h 絵の高さの半分、tilt 倒れた角（絵だけ。256 で 90 度）、from ここまで引くと敵が来る。foes はその敵［種類, 画面の端からの側］。met 近づいた時、on 掛けた時、in 着いた時、out 失った時の会話
   const LOADS = [
-    { vart: 'v6mate0', at: 2200, hp: 240, h: 18, tilt: 0, from: 1900, foes: [[0x66, -1], [0x66, -1]],
+    { vart: 'v6mate0', tag: '運ぶ機体（味方）', at: 2200, hp: 240, h: 18, tilt: 0, from: 1900, foes: [[0x66, -1], [0x66, -1]],
       met: [['', '２番機：味方だ。脚をやられて動けない。乗員は生きている'], ['e4', '操縦席に乗せたまま、機体ごと引いていきます。後ろに付いて、綱を掛けます']], on: [['e4', '綱を掛けました。前をお願いします'], ['', '２番機：了解。前に出る']],
       in: [['', '衛生隊：乗員を収容しました。意識はあります'], ['e4', 'よかった。次へ行きます']], out: [['', '２番機：……反応が消えた'], ['e4', '……記録をお願いします。次へ行きます']] },
-    { vart: 'v6suit', at: 2800, hp: 240, h: 18, tilt: -224, from: 2350, foes: [[0x66, -1], [0x68, -1], [0x66, 1]],
+    { vart: 'v6suit', tag: '運ぶ機体（敵）', at: 2800, hp: 240, h: 18, tilt: -224, from: 2350, foes: [[0x66, -1], [0x68, -1], [0x66, 1]],
       met: [['', '２番機：敵の機体だ。中から応答がある'], ['e4', '停戦は発効しています。敵も味方もありません。運びましょう']], on: [['e4', '聞こえますか。綱を掛けました。集合地点まで引いていきます'], ['', '敵の乗員：……なぜ、撃たない']],
       in: [['', '衛生隊：敵の乗員を収容しました。手当てを始めます'], ['e4', '名前も、聞いておいてください']], out: [['e4', '……敵の機体の反応が消えました。乗員１名、記録をお願いします']] }];
   const MATE = { back: 44, front: 56, near: 10, sight: 200, hp: 1200 };   // 僚機：ふだんは自機の後ろ back、戦う時と引いている間は集合地点の側へ front だけ前に居る。sight から近い相手を撃つ
@@ -25,7 +25,7 @@
   function foeIn(w, s, [k, side]) { const x = s.X(A.clamp(side < 0 ? s.camL - 24 - 60 * s.come++ : s.camL + s.vw + 24, 40, s.W - 40)); w.enemies.push({ type: 'suit', pset: 'v' + k, x, y: A.groundAt(x, s.Y(60)), ...A.hpOf('v', FOE[k]), pilot: P7[k], sub: 0, k7: k, ...A.vKind(k), pts: 0 /* 撃ち返して倒しても、得点にしない */, foe: 1 }); }
   const S = s => LOADS[s.i];
   // 荷を出す。立てたそりとして床に置く
-  function loadIn(w, s) { const Q = S(s), C = { ...A.VCAR.sled, h: Q.h }, x = s.X(Q.at); s.load = mk(Q.vart, Q.hp, [-C.half + 8, 2 * C.half - 16, -C.h, 2 * C.h], { vart: Q.vart, ly: 1, ally: 1, pts: 0, tilt: Q.tilt, face: -1, car: C, x, y: A.groundAt(x, s.Y(60)) + C.h * PX }); w.enemies.push(s.load); s.ph = 'seek'; }
+  function loadIn(w, s) { const Q = S(s), C = { ...A.VCAR.sled, h: Q.h }, x = s.X(Q.at); s.load = mk(Q.vart, Q.hp, [-C.half + 8, 2 * C.half - 16, -C.h, 2 * C.h], { vart: Q.vart, tag: Q.tag, ly: 1, ally: 1, pts: 0, tilt: Q.tilt, face: -1, car: C, x, y: A.groundAt(x, s.Y(60)) + C.h * PX }); w.enemies.push(s.load); s.ph = 'seek'; }
   const next = (w, s) => { s.lines = []; if (++s.i < LOADS.length) loadIn(w, s); else s.ph = 'home'; };
   // 段：seek 荷へ近づく → tow 引く（離しても、また掛けられる）→ 次の荷 → home 集合地点へ戻る → voice 声 → end
   const STEP = {
@@ -40,7 +40,7 @@
     end(s) { if (!T.talking(s)) s.ending = 'night'; } };
   SCN[N] = { game: 'v', id: 'v:night', eye: CV.EYE.turn, goal: 1, map: 12, data: D => ({ ...D[12], name: '停戦の夜', start: [FROM, D[12].start[1]], objs: [], dlg: [] }),
     start(s, w) { Object.assign(s, { i: 0, savedN: 0, lostN: 0, come: 0, lines: [], me: { w: { m: w.m } } });
-      const x = w.m.x - MATE.back * PX; s.mate = { type: 'suit', vart: 'v6mate1', pset: 'valken', ly: 1, ext: 1, ally: 1, x, y: A.groundAt(x, s.Y(60)), ...A.hpOf('v', MATE.hp), arms: A.valkenArms(), pilot: matePilot, t: 0 }; w.enemies.push(s.mate); loadIn(w, s);
+      const x = w.m.x - MATE.back * PX; s.mate = { type: 'suit', vart: 'v6mate1', pset: 'valken', tag: '２番機', ly: 1, ext: 1, ally: 1, x, y: A.groundAt(x, s.Y(60)), ...A.hpOf('v', MATE.hp), arms: A.valkenArms(), pilot: matePilot, t: 0 }; w.enemies.push(s.mate); loadIn(w, s);
       say(s, ['', '衛生隊：停戦が発効しました。通信網が壊れていて、まだ知らない部隊がいます'], ['e4', 'バーシス隊のカーツです。艦との通信は、まだ戻りません。こちらを手伝います'], ['', '衛生隊：助かります。救難信号は二つ、どちらも東の通り。敵も味方も運んでください'], ['', '２番機：動けるのは、そちらと俺だけだ。後ろに付く']); },
     input(s, w, inp) { const down = !!inp.crouch; if (down && !s.down) s.pull = 1; s.down = down; return shooter(w).length ? inp : { ...inp, fire: false }; },   // 下を押した時に、綱を掛ける・離す
     tick(s, w) { glow13(s, w); for (const e of w.enemies) if (e.foe && e.hp > 0) { e.age = (e.age || 0) + 1; if (A.vArm(w, e, A.VARM[GUN[e.k7]]) && !e.shot) e.shot = 1; }

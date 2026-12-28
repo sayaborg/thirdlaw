@@ -55,7 +55,7 @@
   SCN[N] = { game: 'v', id: 'v:eye', eye: CV.EYE.turn, goal: 1, map: 's2',
     data: () => ({ name: '見張りの目', W: 2 * LOOP, H, start: [128, 112], zeroG: true, rects: D.rects, segs: [[0, LOOP, 0], [0, LOOP, LOOP]], pic: 's2bg', objs: [], dlg: [] }),
     start(s, w) { Object.assign(s, { ph: 'eyes', i: 0, lines: [], show: 0, held: 0, burn: 0 }); w.aMag = 0;
-      s.mate = RD.mech(w, MATE.mech, { pset: 'valken', hp: MATE.hp }, A.valkenArms({ cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }), w.m.x - 6, w.m.y - 4, { pilot: matePilot });
+      s.mate = RD.mech(w, MATE.mech, { pset: 'valken', hp: MATE.hp }, A.valkenArms({ cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }), w.m.x - 6, w.m.y - 4, { tag: 'ハーマン', pilot: matePilot });
       s.eyes = EYES.map(q => { const o = { x: s.X(q.at[0]), y: s.Y(q.at[1]), ly: 1 }; w.enemies.push(mk('v10drift', 1, [], { ...o, thru: 1, pts: 0 })); const e = mk('v8gun', EYE.hp, EYE.box, { ...o, pts: EYE.pts, fell: 'v1', blip: 1, to: null, t: 0, lost: 0 }); e.body = w.enemies[w.enemies.length - 1]; w.enemies.push(e); return e; });
       say(s, ['d5', '前方の宙域に、見張り衛星が三つ。対空レーザーを積んでいます'], ['ed', '光は岩を抜けない。陰を伝って近づくぞ'], ['e6', '一台が焼けるのは一度に一機だ。片方が見られてりゃ、もう片方は自由ってわけさ']); },
     tick(s, w) { s.lines = []; (STEP[s.ph])(s, w); if (s.ph === 'eyes') mateStep(w, s); for (const e of s.eyes) if (e.hp > 0) eyeStep(w, s, e); else e.body.hp = 0;

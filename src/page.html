@@ -733,6 +733,7 @@ const ART = /*ART*/;
   // 機体 em の、いま噴いている噴射口の並び [x, y, 炎の向き, 力 N, 強さ 0〜1]（力の反対向き）
   const jetsOf = em => { const L = []; for (const q of jetsOn(em)) { const F = Math.hypot(q[2], q[3]); L.push([q[0], q[1], Math.atan2(-q[3], -q[2]), F, F / jetRef(em)]); }
     if (em.boost) { const n = frame(em).noz; L.push([n[0], n[1], em.th + em.gim - Math.PI / 2, em.boost * em.P.thrust * em.P.M * G0, +em.boost]); } return L; };
+  const ALLY = '#00f8f8';   // 味方の色（レーダーと名札）
   const dirPut = (art, x, y, a) => { const p = shotPic({ art }); if (p) shotPut(p, ax(x), ay(y), clockOf(w), null, [Math.cos(a), Math.sin(a)]); };   // 向きのある絵（_dir）1 枚を、向き a（右が 0、反時計回り）で
   const mjetPut = s => { const b = MJET[s.jet || s.art], p = b && shotPic({ art: inVac() ? 'l2mjetb' : 'l2mjet' }); if (!p) return; const a = shotAng(w, s), cs = Math.cos(a), sn = Math.sin(a); shotPut(p, ax(s.x - cs * b * PX), ay(s.y - sn * b * PX), Math.floor(s.age === undefined ? clockOf(w) : s.age), null, [cs, sn]); };
   const top = pic => (lookOf().over || []).includes(pic);   // 地形の手前の絵よりさらに手前に描く絵（作品の表 LOOK の欄 over。原作の絵の優先が 1 つ上の物）
@@ -755,7 +756,7 @@ const ART = /*ART*/;
     g.save(); g.setTransform(1, 0, 0, 1, R.at[0] * u, R.at[1] * u); box(0, 0, W, H, 'rgba(0,24,0,0.6)'); const G0 = R.grid * R.px;
     for (let x = Math.ceil((cx - W / 2 * R.px) / G0) * G0; X(x) < W; x += G0) box(X(x), 0, 1, H, '#005800'); for (let y = Math.ceil((cy - H / 2 * R.px) / G0) * G0; Y(y) < H; y += G0) box(0, Y(y), W, 1, '#005800');
     frame(X(s.camL), Y(s.camT), Math.round(VW / R.px), Math.round(VH / R.px), '#900000');
-    const ally = '#00f8f8', mesh = ([l, a, t, b], x, y, f, col) => { const x0 = Math.round((x + (f < 0 ? -l - a : l) - cx) / R.px + W / 2), y0 = Math.round((y + t - cy) / R.px + H / 2); for (let j = 0; j < Math.round(b / R.px); j++) for (let i = 0; i < Math.round(a / R.px); i++) if ((x0 + i + y0 + j) & 1) box(x0 + i, y0 + j, 1, 1, col); };   // 網目：1 点おき
+    const ally = ALLY, mesh = ([l, a, t, b], x, y, f, col) => { const x0 = Math.round((x + (f < 0 ? -l - a : l) - cx) / R.px + W / 2), y0 = Math.round((y + t - cy) / R.px + H / 2); for (let j = 0; j < Math.round(b / R.px); j++) for (let i = 0; i < Math.round(a / R.px); i++) if ((x0 + i + y0 + j) & 1) box(x0 + i, y0 + j, 1, 1, col); };   // 網目：1 点おき
     if (s.hull) mesh(s.hull, 0, 0, 1, ally);
     for (const e of w.enemies) { const k = e.blip ?? (e.hide || isThru(e) || e.ally ? 0 : 1); if (!k || !(e.hp > 0)) continue; const b = e.w ? e.w.m : e, col = e.alert ? '#f8f800' : e.ally ? ally : '#f80000'; if (k === 1) at(b.x, b.y, e.alert ? 1 : R.dot, col); else for (const q of k) mesh(q, s.mx(b.x), s.my(b.y), e.face, col); }
     if (w.m.hp > 0) at(w.m.x, w.m.y, R.dot, ally); frame(0, 0, W, H, '#38b000'); g.restore(); }
@@ -1038,11 +1039,15 @@ const ART = /*ART*/;
     const behindPut = en => g.drawImage(aside(() => { enPut(en); g.save(); g.globalCompositeOperation = 'destination-out'; g.drawImage(mapCv, ...mapAt); g.restore(); }), 0, 0);
     const thingsPut = at => { for (const en of w.deco ? w.enemies.concat(w.deco) : w.enemies) if ((en.fore ? 2 : en.over ? 1 : 0) !== at) continue; else if (en.behind) behindPut(en); else if (en.see) { const p = aside(() => enPut(en)); g.save(); g.globalAlpha = en.see; g.drawImage(p, 0, 0); g.restore(); } else lit(lookOf().foe, en.hitF, en.hitN, () => enPut(en)); };   // w.deco：描くだけの飾り（弾も当たりも無い。ヴァルケン場面 10 の兵）
     // 物を描く 3 つの所：0 自機の奥（ふつう）、1 自機のすぐ手前（欄 over。場面 0 の始まりの戦艦。自機は艦の中から出て、柱と爆発は艦より手前）、2 地形の手前の絵よりさらに手前（欄 fore。原作の絵の優先が 1 つ上の物）
+    // 味方の名札（物の欄 tag：名前。空の文字なら印だけ）：頭の上に、レーダーの味方と同じ色で出す。自機と似た絵の味方がいる任務で、だれが味方かを画面だけで分かるようにする
+    const tagPut = en => { if (en.tag === undefined || !(en.hp > 0)) return; const m = en.w && en.w.m, x = Math.round(ax(m ? m.x : en.x)) * Z, y = Math.round(ay(m ? m.y + m.P.head : en.y + enBox(en)[3]) - 3) * Z; g.save(); g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineJoin = 'round'; g.lineWidth = 2 * Z; g.strokeStyle = '#000'; g.fillStyle = ALLY;
+      g.beginPath(); g.moveTo(x - 3 * Z, y - 3 * Z); g.lineTo(x + 3 * Z, y - 3 * Z); g.lineTo(x, y); g.closePath(); g.stroke(); g.fill(); if (en.tag) { g.font = '600 ' + 8 * Z + 'px sans-serif'; const h = g.measureText(en.tag).width / 2 + Z, at = x > 0 && x < cv.width ? Math.min(Math.max(x, h), cv.width - h) : x; g.strokeText(en.tag, at, y - 4 * Z); g.fillText(en.tag, at, y - 4 * Z); } g.restore(); };
     thingsPut(0); for (const [x0, y0, x1, y1, col = '#c8c0a0', wide = 1] of (w.st && w.st.lines) || []) PL(ax(x0), ay(y0), ax(x1), ay(y1), col, wide);   // 引き綱と、見張りのレーザー（面の状態の欄 lines：1 本ごとの両端 m と、綱でなければ色と太さ）
     if (s3 && s3.fx) for (const q of s3.fx) dirPut(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
     for (const o of w.loose) if (!o.puff) loose(o);   // 自機から離れた部品。煙・尾・火の粉（trail が置く物。欄 puff）は、爆発と同じく弾のあとに描く
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
     if (light) light();
+    w.enemies.forEach(tagPut);
     if (!(w.enter && w.enter.ride && w.enter.E.ride.inside) && !w.m.gone) drawOwn();   // inside：シャトルの中にいる間は描かない
     thingsPut(1);
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
