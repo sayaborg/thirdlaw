@@ -239,7 +239,7 @@ K が決めた方針（2026-12-28）：
 | **装脚戦闘車**（Legged Combat Vehicle、LCV） | 脚で歩き、人が乗る戦闘用の機械の全部 | 条約、教範、報告書、記録係の文。会話には出さない |
 | **ヴァンツァー**（Wanzer） | 地上の装甲部隊が使う、車両の系統 | 主に 2064 年の会話と文 |
 | **アサルトスーツ**（Assault Suit、AS） | 海兵隊と宇宙の部隊が使う、装甲宇宙服の系統 | 2101 年から後の会話と文。原作の台詞のまま |
-| **型式と愛称**（ASS-117A ヴァルケン） | 一つの機種 | 書類、装備の画面、機種を言い分ける会話 |
+| **型式と愛称**（AS-117A ヴァルケン） | 一つの機種 | 書類、装備の画面、機種を言い分ける会話 |
 | **機体** | 目の前にある物 | 会話と、画面の項目名 |
 
 **二つの名前がある理由**
@@ -253,8 +253,8 @@ K が決めた方針（2026-12-28）：
 
 **型式の読み方**
 
-- アサルトスーツの番号は、100 番台（ASS-117A）から AS-5E3 へ若返る。大戦の後に同盟の各軍の番号を一つにまとめ、振り直したとする。
-- X は試験中の機体（ASX-099）、後ろの A などは改良の順。ASS の 2 つめの S の意味は決めない。
+- アサルトスーツの番号は、100 番台（AS-117A）から AS-5E3 へ若返る。大戦の後に同盟の各軍の番号を一つにまとめ、振り直したとする。
+- X は試験中の機体（ASX-099）、後ろの A などは改良の順。
 - レイノス2 の敵の VRS は、相手国の型式。正式な名は開発者も覚えていない〔公〕ので、意味は決めない。
 - 「機動兵器」は、原作では大型の兵器や、機種の分からない敵を指す。総称には使わない。
 - 部隊の名は、機種ではなく兵科で付ける。原作の第 12 特別機甲部隊は、そのまま使える。
@@ -263,7 +263,7 @@ K が決めた方針（2026-12-28）：
 
 > **条約の付表**　第 3 区分　装脚戦闘車：脚で移動し、人が乗り、固定または手持ちの火器を使う車両。名称、所属する軍種、気密の有無を問わない。
 >
-> **補給の書類**　品名：スーツ、強襲用、装甲、気密　型式：ASS-117A　数量：3　状態：要整備 1
+> **補給の書類**　品名：スーツ、強襲用、装甲、気密　型式：AS-117A　数量：3　状態：要整備 1
 >
 > **2064 年、無線**　「ヴァンツァー 2 機、橋の手前。歩兵は見えない」
 >
@@ -272,6 +272,18 @@ K が決めた方針（2026-12-28）：
 > **2101 年、古い整備兵**　「俺の頃はヴァンツァーと言ったんだ。宇宙服なんて呼ぶから、弾が当たっても平気だと思うやつが出る」
 >
 > **記録係の文**　「装脚戦闘車 4 機ぶんの射撃の記録。うち 1 機は、指揮者の名が消されている」
+
+**英語の書き方**
+
+| 日本語 | 英語 | 書き方 |
+|---|---|---|
+| 装脚戦闘車 | legged combat vehicle | 初めに正式名を書き、略す時は LCV。ただし LCV は、自衛隊の軽量戦闘車両システム（Light-weight Combat Vehicle）と、小型の商用車の略として実際に使われているので、紛れる所では略さない |
+| ヴァンツァー | wanzer、複数は wanzers | 小文字の普通名詞。英語版のフロントミッションの紹介と同じ |
+| アサルトスーツ | Assault Suit、略は AS | 大文字。会話では suit。英語版のレイノス2 の紹介も「your suit」と書く |
+| 機体（会話） | suit、または型の名前 | ヴァンツァーなら wanzer |
+
+- **第 12 特別機甲部隊**：原作のレイノス2 の始まりの映像に、「S.A.S. / THE 12TH SPECIAL FORCE FORMED OF ASSAULT SUITS」と出る〔公〕。英語の部隊名は、これに合わせる。
+- **ヴァルケンの型式は「AS-117A」に決定（K、2026-12-28）。** 原作の「ASS-117A」は、英語で ass（尻）と読めるため。ほかの型式の AS-5E3、AS-7ES とも頭の字がそろう。原作の会話には型式が出てこないので、台詞は変わらない。
 
 **実際の軍隊の、同じ例**
 
@@ -420,5 +432,7 @@ K が決めた方針（2026-12-28）：
 **自律兵器とレーザー**：[2026 年 11 月の国連の会議](https://www.diplomacy.edu/updates/ccw-review-conference-autonomous-weapons-mandate/)、[指向性エネルギー兵器（GAO）](https://www.gao.gov/products/gao-23-106717)、[第二次大戦で毒ガスが使われなかった理由](https://nationalinterest.org/node/6947)。レーザーで焼き切る時間は、金属を溶かす熱だけから出した目安で、実測ではない。
 
 **機体の呼び名**：[BMP-1](https://en.wikipedia.org/wiki/BMP-1)、[ドイツ軍の Panzer の種類](https://www.bundeswehr.de/de/meldungen/panzer-bundeswehr)、[89 式装甲戦闘車](https://trafficnews.jp/post/104218)、[欧州通常戦力条約の本文](https://nuke.fas.org/control/cfe/text/cfe_t.htm)、[装軌車と装輪車](https://trafficnews.jp/post/108508)、[16 式機動戦闘車](https://trafficnews.jp/post/92843/2)、[tank の名の由来](https://www.iwm.org.uk/history/how-britain-invented-the-tank-in-the-first-world-war)、[AAV7A1](https://man.fas.org/dod-101/sys/land/aavp7a1.htm)、[TALOS](https://en.wikipedia.org/wiki/TALOS_(uniform))、[航空機の愛称と兵の呼び名](https://wearethemighty.com/mighty-history/modern-military-aircraft-nicknames)、[1962 年の型式の統一](https://en.wikipedia.org/wiki/1962_United_States_Tri-Service_aircraft_designation_system)、[米陸軍の legged vehicles](https://www.army.mil/article/246628/similarity_of_legs_wheels_tracks_suggests_target_for_energy_efficient_robots)、[山岳工兵の Schreitbagger](https://esut.de/2021/05/meldungen/27383/gebirgspioniere-testen-bagger/)、[ヴァンツァーの語源](https://en.wikipedia.org/wiki/Front_Mission)
+
+**英語の呼び名**：[LCV の意味の一覧](https://en.wikipedia.org/wiki/LCV)、[自衛隊の LCV](https://en.wikipedia.org/wiki/Light-weight_combat_vehicle)、[英語版レイノス2 の紹介](https://store.steampowered.com/app/2488300/Assault_Suit_Leynos_2_Saturn_Tribute)
 
 **条約と前例**：[宇宙条約の本文](https://www.nasa.gov/history/SP-4225/documentation/cooperation/treaty.htm)、[欧州石炭鉄鋼共同体](https://www.europarl.europa.eu/factsheets/en/sheet/1)（検索の要約だけで、本文は開けていない）、[ミサイル防衛と抑止の釣り合い（SIPRI）](https://www.sipri.org/node/5562)、[バイコヌール](https://en.wikipedia.org/wiki/Baikonur_Cosmodrome)、[世界のウラン](https://world-nuclear.org/information-library/nuclear-fuel-cycle/mining-of-uranium/world-uranium-mining-production)、[ノルウェーの政府基金](https://www.nbim.no/en/the-fund/)、[月の限られた場所の取り合い（Elvis ほか 2021）](https://www.arxiv.org/abs/2103.09045)、[月面研究基地](https://en.wikipedia.org/wiki/International_Lunar_Research_Station)、[粒子ビーム](https://en.wikipedia.org/wiki/Particle-beam_weapon)
