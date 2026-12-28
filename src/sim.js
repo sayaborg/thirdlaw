@@ -668,9 +668,9 @@ const mapRects = (rects, W, H, px, F = 320) => rects.flatMap(r => { const [a, b,
   if (r.length <= 5) return [[a <= 0 ? -F : a, up, c >= W ? W + F : c, dn, k]];
   const w = r.length > 7, q = r.slice(); if (!w) q[3] = dn; const o = [q]; if (a <= 0) o.push([-F, r[5], 0, w ? r[7] : dn, k]); if (c >= W) o.push([W, r[6], W + F, w ? r[8] : dn, k]); return o; }).map(r => mapRect(r, H, px));
 function thinAt(x, y, k) { for (const r of rectsAt(x)) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
-// 歩いて行く先（向き d、長さ len まで）に、一歩で上がれない（stepMax より高い）段や壁があるか。ys から床を列でたどる。つながった坂は、どれだけ急でも段ではない。体の高さより深く落ちる所の先は見ない（設計の見直し 92）
-function blockedAhead(m, x0, d, len, ys) { const P = m.P; let g = ys;
-  for (let i = 0, n = Math.ceil(len / (P.stepReach / 4)) || 1, was = x0; i <= n; i++) { const x = x0 + d * len * i / n; g = Math.max(g, floorAlong(was, g, x, m.ign)); was = x; if (solidAt(x, g + P.stepMax)) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) return false; }
+// 歩いて行く先（向き d、長さ len まで）に、一歩で上がれない（stepMax より高い）段や壁があるか。ys から床を列でたどる。つながった坂は、どれだけ急でも段ではない。体の高さより深く落ちる所（崖）の先は、今の床の高さのまま見る：崖から出た体は、向かいの壁へ速いまま当たる（設計の見直し 92）
+function blockedAhead(m, x0, d, len, ys) { const P = m.P, tall = frame(m).loc([0, P.head])[1] - ys; let g = ys;   // tall：今の姿勢の頭までの高さ。床から浮いた箱も、足が下をくぐっても胴は当たるので、壁と同じに見る
+  for (let i = 0, n = Math.ceil(len / (P.stepReach / 4)) || 1, was = x0; i <= n; i++) { const x = x0 + d * len * i / n; g = Math.max(g, floorAlong(was, g, x, m.ign)); was = x; if (solidAt(x, g + P.stepMax) || roofAt(x, g + P.stepMax) < g + tall) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) g = ys; }
   return false; }
 // x0 から len 先までの間で、床 ys から一段で上れる最初の段（無ければ null）。段は、縁のすぐ手前の床より高い平らな面（坂を上りきった先の平地は段ではない）。
 //  速いほど先まで見るので、途中の段を飛ばさないよう歩幅より細かくたどる
