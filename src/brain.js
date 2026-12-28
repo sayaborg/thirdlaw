@@ -40,7 +40,7 @@ const BRAIN = (function () {
     markY(b, o) { b.y = o.wy; }, ifSameY(b, o, at) { if (!land(o)) return STAY; if (Math.abs(o.wy - b.y) < 4) return go(b, at); },
     fire(b, o) { o.shoot(0); }, fire2(b, o) { o.shoot(1); }, burst(b, o, v) { if (b.f >= v >> 8) return 0; if (!(b.f & v & 255)) o.shoot(0); return STAY; },
     until: (b, o) => (land(o) ? 0 : STAY), while: (b, o) => (land(o) ? 0 : STAY), crouch(b) { b.duck = 1; }, rise(b) { if (b.f < LOWER) return STAY; b.duck = 0; },
-    flip(b) { b.dir = -b.dir; }, awayNear(b, o) { b.dir = o.x < 128 ? -1 : 1; }, awayRight(b) { b.dir = 1; }, stay: () => STAY, gone(b) { b.gone = 1; return STAY; },
+    flip(b) { b.dir = -b.dir; }, awayNear(b, o) { b.dir = o.x < 128 ? -1 : 1; }, awayRight(b) { b.dir = 1; }, stay: () => STAY, gone(b) { b.gone = 1; return STAY; }, left(b) { b.gone = 2; return STAY; },
     rank: (b, o, id) => { if (o.over) return swap(b, id); }, script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),   // rank：自機の主武器の段が、この敵の段より上なら、強い脚本に替わる（読 $C1:F089）
     lot(b, o, ...L) { let r = o.dice(256); for (const [t, at] of L) if ((r -= t) < 0) return go(b, at); } };
   const list = b => B.scripts[b.id || b.back.id][2][b.at];

@@ -1032,8 +1032,8 @@ function felled(w, en) { if (en.hp > 0) return; const R = en.after; if (R) en.hp
 //  倒れた物 1 つの点と数え。倒れ方によらず、どの一覧の物もここを通る（撃たれた時は felled、ボスと一緒に壊れる部品は dieStep）。面の側の数えは、面の状態の欄 kill（レイノス2 の EP・倒した量。検証 586）
 function reckon(w, en) { if (en.pts) gain(w, en.pts); if (w.st && w.st.kill) w.st.kill(w, en); }
 function fellShow(w, en) { if (!(en.stages && en.stages.length)) { reckon(w, en); if (en.kc) dropCount(w, en); if (!en.ally) w.downs++; } if (en.onFell) en.onFell(w, en); const k = kindOf(en), it = en.gives || k.gives && k.gives(en); if (it) putItem(w, en.x, en.y, ...it); const U = GAME_U[w.game]; const n = en.stands ?? U.stay; if (bang(w, en, en.fell) && n && en.hp <= 0) stayBody(w, en, n); }
-// 物 en の爆発を出す。f：形（BLAST・BLASTS の行の名前）。無ければ作品の表 GAME_U の fell（種類の名前 → 物の形 form → ふつうの形 _ の順に引く。種類の表 KINDS は 3 作品で使うので、作品の値はそこに書かない。検証 574.3）。null は出さない
-function bang(w, en, f) { const k = kindOf(en), U = GAME_U[w.game]; if (f === undefined) { const T = U && U.fell || {}; f = T[en.type] || T[k.form] || T._; } if (f) blastAdd(w, f, en.x, en.y + (k.form === 'mech' ? 4 : 0), { vx0: velOf(w, en)[0] / (60 * U.px), of: en }); return !!f; }
+// 物 en の爆発を出す。f：形（BLAST・BLASTS の行の名前）。無ければ作品の表 GAME_U の fell（種類の名前 → 物の形 form → ふつうの形 _ の順に引く。種類の表 KINDS は 3 作品で使うので、作品の値はそこに書かない。検証 574.3）。null は出さない。U.fellMid：物のまん中（足もとから cy 上）に出て、倒れた物の速さを受けつがずにその場に残る（ガンハザード。実）
+function bang(w, en, f) { const k = kindOf(en), U = GAME_U[w.game]; if (f === undefined) { const T = U && U.fell || {}; f = T[en.type] || T[k.form] || T._; } if (f) blastAdd(w, f, en.x, en.y + (U.fellMid ? en.cy || 0 : k.form === 'mech' ? 4 : 0), { vx0: U.fellMid ? 0 : velOf(w, en)[0] / (60 * U.px), of: en }); return !!f; }
 // 自機に触れて（または地図の決まりで）壊れて消える：撃って倒したのではないので、得点も倒した数も入らない。形は欄 rammed（無ければ、倒れた時の fell）。原作で、触れた時も倒れた時と同じ道を通る物は、これではなく felled（検証 518.3。プ）
 //  場を片づける（ヴァルケンのボスが出る時と、倒れた時。$84:9BD3・9BE7。検証 577.1。プ＋実）：場にいる敵をみな、その場の爆発 1 つ（音なし）で消す。得点も倒した数も入らない。shots：敵の弾も消す
 //   敵の枠に居ない物（飾りの枠の物と弾。欄 deco・free）は残る
@@ -1130,7 +1130,7 @@ function flyShot(w, s, dt) { const a = (s.age || 0) + 1e-6, go = a >= (s.accAt |
   s.h = h; s.vx = Math.cos(h) * v; s.vy = Math.sin(h) * v; }
 // ── 傷の続く爆発（自機の弾）。3 作で 1 つ ──
 //  弾が敵か地形に当たった所に残り、世界の時計 clockOf の拍ごとに当たりを見る。r：当たりの点（中心と、上下左右 r px。0 なら中心だけ）。beat・n：時計が beat の倍数の拍を n 回またぐと消える。
-//  every：時計がこの倍数の拍に傷を入れる。one：点を含む物 1 つだけ。g：重さで落ちる行の、原作の重さ（px／f²）。世界の重力で落ち、出る速さは airK 倍（傷の拍と長さは変えない。地形は見ない：レイノス $243A・$749C、ヴァルケン $82:9DA8。検証 574.1）。air：地形の中では消える
+//  every：時計がこの倍数の拍に傷を入れる。one：点を含む物 1 つだけ。g：重さで落ちる行の、原作の重さ（px／f²）。世界の重力で落ち、出る速さは airK 倍（傷の拍と長さは変えない。地形は見ない：レイノス $243A・$749C、ヴァルケン $82:9DA8。検証 574.1）。ax・ay：重さと関係なく速さが変わる分（px／f²）。ガンハザードの火の玉と火花は軽いガスなので、上へ噴いた勢いが空気の抵抗で止まると読む（原作の重さと同じ割合で遅くなり、落ち始める前に消える）。air：地形の中では消える
 //  all：自機・味方・敵の順に見る（レイノスの爆発は、だれが起こした物でも全部の物に当たる。検証 322・323。プ＋実）。無ければ敵だけ
 //   v8：ヴァルケンの敵を倒した時の、輪に広がる 8 つの炎（$84:92FC。検証 398.1。プ＋実）。one：その場の爆発 1 つ（ヴァルケン $82:9D80、レイノス2 $06036938）。l2big：レイノス2 の大爆発（$06036C70。同じ f に 5 つ。ずれは表 $06036CF0 を足していった物。プ。個数と拍は実）。どれも傷は無い
 //  出し方は blastAdd(世界, 行の名前, 所, 元の弾や物)。行の種類は 2 つ：爆発そのもの（BLAST）と、いくつかをまとめて出す組（BLASTS）。弾の欄 bl は、行の名前か [物に当たった時, 地形に当たった時] の組（null は無し）
@@ -1143,10 +1143,10 @@ function flyShot(w, s, dt) { const a = (s.age || 0) + 1e-6, go = a >= (s.accAt |
 const LYBL = { r: 0, beat: 8, n: 4, every: 16, one: 1, all: 1, g: 0x1587 / 65536, px: LY_PX, se: 'l:1d', d: () => ({ wd: 1 }) }, L2BL = { beat: 1, every: 1, px: L2_PX, d: s => ({ pw: [s.pw[2], s.pw[2], s.pw[2]], pt: s.pt }) };
 const VDIE = { r: 0, beat: 1, n: 36, every: 0, d: () => ({ wd: 0 }) };   // px（1 px の長さ）の無い行は、出した作品の長さ GAME_U.px で動く（one などは 2 作品が使う）
 //  se：その爆発の音「作品:番号」（作品の混ざる表なので、作品も書く。無ければ面の作品の爆発の音。検証 401.3。プ）
-const GHBL = { beat: 1, n: 48, from: 16, every: 8, box: 1, all: 1, px: PXM, drop: [1, 'ghdust'] }, GHF = { ...VDIE, n: 20, px: PXM, art: 'ghfire', se: '' }, GHJET = { ...GHF, g: 0x2600 / 65536 };
+const GHBL = { beat: 1, n: 48, from: 16, every: 8, box: 1, all: 1, px: PXM, drop: [1, 'ghdust'] }, GHF = { ...VDIE, n: 20, px: PXM, art: 'ghfire', se: '' }, GHJET = { ...GHF, ay: -0x2600 / 65536 };
 const BLAST = { s: { ...L2BL, r: 16, n: 23, art: 'l2ring', se: 'l2:05' }, b: { ...L2BL, r: 24, n: 35, art: 'l2ring3', se: 'l2:07' }, ms: { r: 48, beat: 2, n: 31, every: 2, box: 1, art: 'vcloud', px: PXM, se: 'v:53', d: () => ({ wd: 2 }) },
   ghbomb: { ...GHBL, r: 24, d: () => ({ wd: 4 }) }, ghown: { ...GHBL, d: s => ({ wd: Math.floor(s.wd / 4), ...s.blast }) }, ghball: GHF, ghjet: GHJET, ghjet68: { ...GHJET, se: 'g:68' }, ghjet69: { ...GHJET, se: 'g:69' }, ghjet8f: { ...GHJET, se: 'g:8f' }, ghwave: { ...GHF, stop: 16, rise: 1 }, ghspk: { ...GHF, n: 1, art: 'ghspk' }, ghpop: { ...GHF, n: 21, art: 'ghpop' }, ghtmin: { r: 16, beat: 1, n: 1, every: 1, box: 1, all: 1, one: 1, art: 'ghspk', se: '', d: () => ({ wd: 11 }) },   // ghtmin：面 2-5 の時限の地雷（傷は実。広さは読 $C1:E2A9・$C2:FCDC）。ghbomb：ガンハザード面 1-3 の爆弾（傷・広さ・音は実）。ghown：自機のグレネードと地雷。ghball：まわりの火の玉（音なし）
-  one: VDIE, l2self: { ...VDIE, se: 'l2:70' }, v8: { ...VDIE, art: 'vcloud', se: 'v:69', fxN: 8 }, v1: { ...VDIE, se: 'v:69' }, v29: { ...VDIE, se: 'v:29' }, v36: { ...VDIE, se: 'v:36' }, v53: { ...VDIE, se: 'v:53' }, vmute: { ...VDIE, se: '' }, v8shed: { ...VDIE, n: 1, drop: [1, 'v8chip'] }, vdrift: { ...VDIE, se: '', ride: 1 }, vhit: { ...VDIE, n: 16, art: 'vhit', se: 'v:7e' }, vspark: { ...VDIE, n: 16, art: 'vhit', se: '' }, vglint: { ...VDIE, n: 10, art: 'vglint', se: '' }, ghfire: { ...GHF, se: 'g:67' }, ghburst: { ...GHF, se: 'g:68' }, ghhit: { ...GHF, n: 21, art: 'ghpop', se: 'g:69' }, ghglow: { ...GHF, n: 5, art: 'ghglow', se: 'g:69' }, ghflash: { ...GHF, n: 5, art: 'ghflash', se: 'g:6d' }, ghflashq: { ...GHF, n: 5, art: 'ghflash' }, ghfly: { ...GHJET, n: 9, art: 'ghspark', se: 'g:6d' }, ghgrit1: { ...GHJET, n: 36, art: 'ghgrit1' }, ghgrit2: { ...GHJET, n: 36, art: 'ghgrit2' }, ghchip: { ...GHJET, art: 'ghpop', se: 'g:69' }, ghchips: { ...GHJET, art: '', drop: [4, 'ghpop'] }, v6pil: { ...VDIE, art: 'v6pillar', se: 'v:39' }, vfire: { ...VDIE, n: 16, art: 'vnaptail', se: '' }, vfire53: { ...VDIE, n: 16, art: 'vnaptail', se: 'v:53' }, vfly: { ...VDIE, se: '', g: 0x2600 / 65536 }, l2b: { ...VDIE, se: 'l2:08' }, ly16: LYBL, ly16q: { ...LYBL, se: '' }, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] },
+  one: VDIE, l2self: { ...VDIE, se: 'l2:70' }, v8: { ...VDIE, art: 'vcloud', se: 'v:69', fxN: 8 }, v1: { ...VDIE, se: 'v:69' }, v29: { ...VDIE, se: 'v:29' }, v36: { ...VDIE, se: 'v:36' }, v53: { ...VDIE, se: 'v:53' }, vmute: { ...VDIE, se: '' }, v8shed: { ...VDIE, n: 1, drop: [1, 'v8chip'] }, vdrift: { ...VDIE, se: '', ride: 1 }, vhit: { ...VDIE, n: 16, art: 'vhit', se: 'v:7e' }, vspark: { ...VDIE, n: 16, art: 'vhit', se: '' }, vglint: { ...VDIE, n: 10, art: 'vglint', se: '' }, ghfire: { ...GHF, se: 'g:67' }, ghburst: { ...GHF, se: 'g:68' }, ghhit: { ...GHF, n: 21, art: 'ghpop', se: 'g:69' }, ghglow: { ...GHF, n: 5, art: 'ghglow', se: 'g:69' }, ghflash: { ...GHF, n: 5, art: 'ghflash', se: 'g:6d' }, ghflashq: { ...GHF, n: 5, art: 'ghflash' }, ghfly: { ...GHJET, n: 9, art: 'ghspark', se: 'g:6d' }, ghgrit1: { ...GHF, g: 0x2600 / 65536, n: 36, art: 'ghgrit1' }, ghgrit2: { ...GHF, g: 0x2600 / 65536, n: 36, art: 'ghgrit2' }, ghchip: { ...GHJET, art: 'ghpop', se: 'g:69' }, ghchips: { ...GHJET, art: '', drop: [4, 'ghpop'] }, v6pil: { ...VDIE, art: 'v6pillar', se: 'v:39' }, vfire: { ...VDIE, n: 16, art: 'vnaptail', se: '' }, vfire53: { ...VDIE, n: 16, art: 'vnaptail', se: 'v:53' }, vfly: { ...VDIE, se: '', g: 0x2600 / 65536 }, l2b: { ...VDIE, se: 'l2:08' }, ly16: LYBL, ly16q: { ...LYBL, se: '' }, ly8: { ...LYBL, every: 8 }, ly0: { ...LYBL, g: 0, air: 1 }, lyrock: { ...LYBL, every: 8, g: 0, air: 1 }, ember: { ...LYBL, beat: 1, n: 20, every: 0, drop: [4, 'ly0'] },
   lplume: { ...VDIE, n: 56, px: LY_PX, ax: -0.25, art: 'lplume' },
   vball: { ...VDIE, n: 8, turn: 2, art: 'vball', se: 'v:69' } };   // 直径が最大 128 px の火の玉（$84:E877。検証 573.1。プ＋実）。turn：順番待ちで進む行（下の stepTurns）。n は絵の段の数（始めの、まだ出ていない段を入れて 8）
 //  組：[行, 横のずれ, 縦のずれ, 横の速さ, 縦の速さ, 遅れ f, 散らばる幅 横, 縦]（px・px／f。上が＋。横のずれは飛んで来た向きが＋。散らばる幅：ずれに 0〜幅 の乱数を足す）の並び
@@ -1216,7 +1216,7 @@ function stepBlasts(w) { const c = clockOf(w);
     if (!B.turn && b.c % B.beat === 0) b.n++;
     if (B.every && (B.from ? b.t >= B.from && (b.t - B.from) % B.every === 0 : b.c % B.every === 0)) blastHit(w, b);
     if (B.drop && b.t % B.drop[0] === 0) blastAdd(w, B.drop[1], b.x, b.y, { eJ: b.d.eJ });
-    if (B.g) b.vy -= G / (b.px * 3600); if (B.ax) b.vx += B.ax; if (B.stop) { b.v0 ||= [b.vx, b.vy]; b.vx -= b.v0[0] / B.stop; b.vy -= b.v0[1] / B.stop; } if (B.rise) b.y += B.rise * b.px; b.x += b.vx * b.px; b.y += b.vy * b.px; if (B.air && solidAt(b.x, b.y)) b.n = B.n; }
+    if (B.g) b.vy -= G / (b.px * 3600); if (B.ax) b.vx += B.ax; if (B.ay) b.vy += B.ay; if (B.stop) { b.v0 ||= [b.vx, b.vy]; b.vx -= b.v0[0] / B.stop; b.vy -= b.v0[1] / B.stop; } if (B.rise) b.y += B.rise * b.px; b.x += b.vx * b.px; b.y += b.vy * b.px; if (B.air && solidAt(b.x, b.y)) b.n = B.n; }
   stepTurns(w); w.blasts = w.blasts.filter(b => b.n < b.B.n); }
 // ── ヴァルケンの武器（解析 73。原作の表 $83:84C8〜 と実測。フレームと px は原作の単位）──
 //  0 VULCAN 1 LASER 2 MISSILE 3 PUNCH 4 NAPALM。レベルは 1〜3。need：次のレベルまでの P（L1→L2、L2→L3。表 $83:8458）
@@ -1290,10 +1290,10 @@ const BOUNCE = { e: 0.83, mu: 0.6 };
 //  弾の重さ（バルカン・ショットガン）：段 1 の威力がそのまま運動エネルギーになる重さ。上の段も同じ口径なので重さは同じで、威力の残りは炸薬とみる【案】（ヴァルケンの VULCAN が、段によらず同じ反動なのと同じ）
 //  熟練度と育成は入れない（docs/GUNHAZARD.md）。段は出撃の前に選ぶ
 const GHWPN = {
-  vg: { name: '25mm バルカン', mag: [40, 50, 60, 70, 80], pw: [16, 32, 64, 128, 256], cd: [14, 12, 10, 8, 7], fill: [25, 25, 23, 21, 19], v: [13, 13, 13.25, 13.5, 13.75], art: 'ghvul', bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },
+  vg: { name: '25mm バルカン', mag: [40, 50, 60, 70, 80], pw: [16, 32, 64, 128, 256], cd: [14, 12, 10, 8, 7], fill: [25, 25, 23, 21, 19], v: [13, 13, 13.25, 13.5, 13.75], art: 'ghvul', shell: 4, bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },
   sg: { name: '35mm ショットガン', mag: [20, 25, 30, 35, 40], pw: [24, 72, 120, 216, 408], cd: [33, 30, 27, 24, 21], rel: [128, 122, 117, 112, 106], v: [13, 13, 13, 13, 13], dirs: [[12, 0, -12], [12, 0, -12], [16, 4, -4, -16], [16, 4, -4, -16], [16, 8, 0, -8, -20]], art: 'ghsg', bl: ['ghhit', 'ghflash', 'ghflash'], se: '1d' },
   lg: { name: 'レーザーガン', mag: [70, 75, 80, 85, 90], pw: [14, 32, 70, 126, 238], cd: [2, 2, 2, 2, 2], rel: [72, 70, 70, 68, 68], gap: 8, r: [2, 3, 4, 5, 6], art: 'ghla', bl: ['ghglow', 'ghflashq', 'ghflashq'], hum: '1f', se: '25' },
-  pg: { name: '拳銃', man: 1, mag: [Infinity], pw: [6], cd: [28], fill: [Infinity], v: [4], kg: 0.12, art: 'ghvul', bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },   // 機体を降りた人の銃（実：威力 6・28 f ごと・4 px／f）。kg【案】：遅い弾なので反動は小さく、威力は炸薬とみる。弾の数は限りなし・音はバルカンと同じ【仮】
+  pg: { name: '拳銃', man: 1, mag: Array(5).fill(Infinity), pw: [8, 16, 32, 48, 64], cd: [30, 28, 26, 24, 22], v: [4, 4, 4, 4, 4], kg: 0.12, art: 'ghvul', bl: ['ghhit', 'ghspark', 'ghspark'], se: '5b' },   // 機体を降りた人の銃（表 $C2:EDA3 の 25 番から。間は表の値 ＋ 構える 8 f。読＋実：ghman.py）。弾は限りなし。kg【案】：遅い弾なので反動は小さく、威力は炸薬とみる
   ng: { name: 'ナパームガン', mag: [20, 24, 28, 32, 36], pw: [56, 140, 280, 504, 1008], cd: [48, 46, 44, 42, 40], fill: [81, 81, 65, 65, 65], v: [7, 7, 7, 7, 7], lob: 1, ric: [2, 2, 2, 2, 2], rest: 0.5, kg: 40, art: 'ghnap', same: 1, bl: 'ghfire', se: '97', ricSe: '2c' },
   // 特殊武器（sub。表 $C2:EDA3 の 30 番から。弾の係は docs/GUNHAZARD.md の「特殊武器」。読＋実：ghspecial.py）。弾は戻らない。same：弾の絵が段によらない。from：出る所（body 体のまん中、top 頭の上。無ければ銃口）、way：向き（front 正面、up 真上。無ければ照準）
   //  fly：自分で飛ぶ弾（flyShot の欄）。押す力 acc・押し始め accAt・曲がる速さ turn（1/256 周／f。段ごと）・空気の抵抗 drag（1 f に失う割合）。自分で噴いて進むので、撃った側に反動は無い。kg【案】（ヴァルケンのミサイルと同じ）
@@ -1343,7 +1343,7 @@ const GAME_U = {
   v: { slug: MG.v, org: 21, g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [40, 192], hit: 1, en: 1, iframe: { rows: [[0, 24]], sum: 1 }, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, fxN: 33, mine: 6, fell: { _: 'v8', mech: ['shed', 'v8'] /* 人型 $82:A376・A382 */, saucer: 'v4' /* $82:A9C7 */, box: 'one' /* $82:E0CB。検証 518.2 */ }, bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', down: { blasts: [[33, ['shed', 'v8', 'lostarm']]], gone: 33, pace: 1 / 2 }, roll: '2d', score: 10 },
   l: { slug: pxf(LWPN.v[1], LY_PX), org: 16, score: 1, g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', down: { blasts: [[0, 'lydown'], ...[8, 24, 40, 56].map(f => [f, 'lydownq'])], gone: 80, still: 1 }, warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [21, 166], hit: 18, en: 18, iframe: { rows: [] }, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: { _: 'lyd' } },
   l2: { org: 0, floatOrg: -5, g0: 3 / 16, down: { blasts: Array.from({ length: 13 }, (_, k) => [12 * k, 'l2down']), gone: 50 }, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: { rows: [[200, 17], [50, 9]] }, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: { _: 'one' }, chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } },
-  g: { slug: pxf(13, PXM), org: 20, g0: 0x2600 / 65536, at0: 0, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, hit: 18 / 16, en: 18 / 16, iframe: { rows: [] }, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 10, fell: { _: 'ghburst' }, bl: ['ghhit', 'ghflashq', 'ghflashq'], se: '19', burn: '11', roll: '12', down: { blasts: [[0, 'ghruin']], gone: 1, pace: 0.25 } /* 体はすぐ消え、世界が 1/4 の速さになって爆発が続く（実：ghdown.py） */ } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵の行（loseJ。レイノスは無し：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+  g: { slug: pxf(13, PXM), org: 20, g0: 0x2600 / 65536, at0: 0, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, hit: 18 / 16, en: 18 / 16, iframe: { rows: [] }, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 10, fell: { _: 'ghburst' }, fellMid: 1, bl: ['ghhit', 'ghflashq', 'ghflashq'], se: '19', burn: '11', roll: '12', down: { blasts: [[0, 'ghruin']], gone: 1, pace: 0.25 } /* 体はすぐ消え、世界が 1/4 の速さになって爆発が続く（実：ghdown.py） */ } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵の行（loseJ。レイノスは無し：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 原作の自機の位置の、世界での高さ：立ち姿の足の裏から、作品の欄 org（px）だけ上の点（ヴァルケンの $14F0 は床の 21 px 上、レイノスの物の中心は 16 px 上、レイノス2 の物の位置は足もと）。
 //  試作の体の点 m.y は重心で、機体ごとに高さが違う。画面の送り・始めの位置・自機の縦を見る原作の決まりは、どれもこの点を使う（設計の見直し 168）
 // レイノス2 の無重力姿勢は同じ基準点に対して胴・腕・銃がそろって 5 px 高い。
@@ -1787,11 +1787,11 @@ function l2Volley(w, m, fr, q) { if (q.k === 'ms') return mslVolley(w, m, fr, q)
 //  表 CASE（武器の一式の作品ごと。機体を選ぶと、面の作品とは別になる。プ＋実）：pic 絵、half 絵の半分 px、v：[後ろの最小, 最大, 上の最小, 最大] px／f、life 命 f（無ければ、居られる範囲を出るか、床で 1 度はねて次に着くまで）
 //   レイノス2（$060214CE。検証 450.4）：武器の欄 shell を持つ物が 1 回撃つごとに 1 つ。l2Case の at：銃口から [前, 上] px、pic：水平からの銃の角（度）でコマを選ぶ境
 //   ヴァルケン（$82:9E2B、$84:8B6F。検証 391.3。試作 597）：機体のまん中から。VWPN の欄 shell の数（撃つ何回に 1 つか）。後ろへの速さが 1 f に 0.04 px／f ずつ落ちるのは入れていない
-//   ガンハザード：バルカンとショットガンが 1 回撃つごとに 1 つ、機体のまん中から（romtools/gunhazard_art.py の画面で見た。速さの幅は【推定】）
+//   ガンハザード（実：ghcase.py）：機体のまん中から。武器の欄 shell：残りの弾がこの数で割り切れた時に 1 つ（無ければ毎回）。上への速さは決まっていて、後ろへの速さだけ散らばる。hop：床で跳ね返る割合
 //  飛び方は、原作と同じ形の弧になる時間 airK で進め、出た時の機体の速さを足す【案】（原作は機体の速さを足さない）。無重力ではまっすぐ飛ぶ。ヴァルケンの物は、原作では重さを受けずに画面の上へ出ていくが、本物の重さで落とす【案】
-const CASE = { v: { pic: 'vcase', half: [3, 3], v: [4, 4, 3, 3] }, l2: { pic: 'l2case', half: [4, 1.5], v: [0.375, 0.75, 0.75, 1.5], life: 30 }, g: { pic: 'ghcase', half: [2.5, 2.5], v: [1, 2, 1, 3], se: '1b' } };
+const CASE = { v: { pic: 'vcase', half: [3, 3], v: [4, 4, 3, 3] }, l2: { pic: 'l2case', half: [4, 1.5], v: [0.375, 0.75, 0.75, 1.5], life: 30 }, g: { pic: 'ghcase', half: [2.5, 2.5], v: [1, 2, 2, 2], hop: 0.46, se: '1b' } };
 function casing(w, m, x, y, q) { const g = kitOf(m).game || w.game, { px } = GAME_U[g], C = CASE[g], k = airK(), [a, b] = scatter(w), V = k * pxf(1, px);
-  fleck(w, C.pic, C.half.map(r => r * px), x, y, C.life && C.life / k, { lo: C.half[1] * px, hop: 0.25, se: armSe(m, C.se), vx: m.vx - m.facing * V * (C.v[0] + (C.v[1] - C.v[0]) * a), vy: m.vy + V * (C.v[2] + (C.v[3] - C.v[2]) * b), ...q }); }
+  fleck(w, C.pic, C.half.map(r => r * px), x, y, C.life && C.life / k, { lo: C.half[1] * px, hop: C.hop ?? 0.25, se: armSe(m, C.se), vx: m.vx - m.facing * V * (C.v[0] + (C.v[1] - C.v[0]) * a), vy: m.vy + V * (C.v[2] + (C.v[3] - C.v[2]) * b), ...q }); }
 const L2CASE = { at: [-13, 2], pic: [29.5, 60.5] };
 function l2Case(w, m, fr) { const C = L2CASE, c = Math.cos(m.aim), s_ = Math.sin(m.aim), f = m.facing, tilt = Math.asin(Math.min(1, Math.abs(s_))) * 180 / Math.PI;
   casing(w, m, fr.muz[0] + (C.at[0] * c - f * C.at[1] * s_) * L2_PX, fr.muz[1] + (C.at[0] * s_ + f * C.at[1] * c) * L2_PX, { fr: C.pic.filter(q => tilt >= q).length, face: f }); }
@@ -2090,7 +2090,7 @@ const KITS = {
       const [x, y] = Q.from === 'body' ? [m.x, m.y] : Q.from === 'top' ? fr.loc([0, P.head]) : fr.muz, to = Q.way === 'front' ? (m.facing > 0 ? 0 : Math.PI) : Q.way === 'up' ? Math.PI / 2 : m.aim;
       if (Q.from) impulse(m, x, y, -Math.cos(to) * p, -Math.sin(to) * p); else m.rcv += p * dirs.length / P.gunM;   // 銃口からの反動は腕で、体に付いた砲の反動は体で受ける
       for (const d of dirs) { const g = to + d * m.facing * Math.PI / 128; w.shots.push({ x, y, vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: Q.life ? Q.life * F : Q.lob || Q.ric || Y ? 8 : 3, big: 0, own: 1, art: Q.art + (Q.same ? '' : L + 1), wd: pw, lv: L, bl: Q.bl, ...(Q.blast && { blast: { r: Q.blast[L], me: Q.pw[0] / 4 } }), ...(Y ? { ...Y, turn, h: g, to, base: [m.vx, m.vy], kg: Q.kg, k: 0, seek: SEEK.g } : { p }), ...(Q.tail && { tail: Q.tail }), ...(Q.pass && { pierce: 1, pass: Q.pass[L] }), ...((lob || Q.fall) && { grav: 1 }), ...(Q.ric && { ric: Q.ric[L], ricSe: armSe(m, Q.ricSe), rest: Q.rest }), ...(Q.run && { ball: { r: Q.run.r * px, e: 0, mu: 0 }, om: 0, run: pxf(Q.run.v, px) * Math.sign(Math.cos(g)) }), ...(Q.lay && { lay: { ...Q.lay, f: Q.lay.f[L] } }), ...(Q.flow && { flow: m.facing }) }); }
-      if (!Y && !Q.life) muzLit(w, x, y, 'ghmuz'); armOut(m, Q.se); if (!Q.lob && !(Q.sub && Q.kg)) casing(w, m, m.x, m.y); },
+      if (!Y && !Q.life) muzLit(w, x, y, 'ghmuz'); armOut(m, Q.se); if (!Q.lob && !(Q.sub && Q.kg) && !(a.n % (Q.shell || 1))) casing(w, m, m.x, m.y); },
     first: a => { a.cur = 0; }, next: a => slotNext(a, id => !ghWpn(id)[0].sub || a.ws[a.slots.indexOf(id)].n > 0) /* 弾の尽きた特殊武器は飛ばす */, name: a => { const [Q, L] = ghWpn(a.slots[a.cur]); return Q.name + (Q.mag.length > 1 ? ' ' + (L + 1) : ''); }, off: () => 'keep', flat: () => 0, hum: a => { const [Q] = ghWpn(a.slots[a.use]); return a.ws[a.use].lit ? Q.hum : ''; },
     hud: (m, a) => { const [Q, L] = ghWpn(a.slots[a.cur]), s = a.ws[a.cur]; return KITS.g.name(a) + ammoHud({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }); }, pick: () => {} },
   v: { game: 'v', ev: KITSE.v, shield: { front: 1, down: () => 4 }, iA: () => 1,
@@ -3188,14 +3188,14 @@ function gaitSe(w, en, em, dash, dt) { const Q = GAME_U[w.game].gait; if (!Q) re
   if (!air && S.air && S.t > Q.min) seOut(w.m, -S.vy >= (Q.cap - origG()) * airK() * px * 60 ? Q.hard : Q.land);
   if (dash && !S.dash && !air) seOut(w.m, en.seDash || Q.dash); S.air = air; S.dash = dash; }
 function stepSuit(w, en, pilot, dt) { inTerr(en, () => suitStep(w, en, pilot, dt)); }
-// 物の体 m だけが居る世界（自機でない機体は、これを 1 つずつ持つ）
-function suitWorld(m) { const sw = newWorld(m.P); sw.m = m; sw.enemies = []; sw.items = []; return sw; }
+// 世界 w の物の体 m だけが居る世界（自機でない機体は、これを 1 つずつ持つ）。作品の単位（足もとと噴射の煙・傷の倍率）は w と同じ
+function suitWorld(w, m) { const sw = newWorld(m.P); setGame(sw, w.game); sw.m = m; sw.enemies = []; sw.items = []; return sw; }
 // 体を、足の裏が (x, y) に来るように、止めてまっすぐ立たせる
 function placeBody(m, x, y) { const P = m.P; Object.assign(m, { x: x - P.hip[0], y: y + P.hStand - P.hip[1], vx: 0, vy: 0, th: 0, om: 0, jump: false, boost: false, getup: 0, downT: 0 }); for (const f of m.feet) Object.assign(f, { x: x + m.facing * P.standX, y, st: 'ST', t: 0 }); }
 function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
   if (!en.w) {
-    const sw = suitWorld(newWorld(PS).m), EP = sw.m.P; sw.fly = en.flies || PS.flies ? 1 : 0; sw.m.pack = en.pack || null; EP.fuelT = Infinity;   // 噴射は尽きない（燃料は自機だけの決まり）
+    const sw = suitWorld(w, newWorld(PS).m), EP = sw.m.P; sw.fly = en.flies || PS.flies ? 1 : 0; sw.m.pack = en.pack || null; EP.fuelT = Infinity;   // 噴射は尽きない（燃料は自機だけの決まり）
     // 出し方の決まり 1 つ：出す側は位置と速さ（vx0・vy0 m/s、上が＋）だけを渡す。足もとが地面より上にあれば宙に、地面に着いているか埋まっていれば地面に立って出る（検証 352.6）。床へ引く力が無い所では、step の決まりで足がすぐ宙になる。
     //  cen の物の en.y は胴の中心、ほかは足もと
     const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, em = sw.m, fx = en.x + em.facing * EP.standX, g = groundAt(fx, topOut(fx, f0 + up)), on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：足を置く所 fx の、胴の中心の高さから見下ろした地面（中心が地形の中なら、上へ抜けた面。検証 431.3）
@@ -3501,6 +3501,7 @@ function hopShot(w, s, dt, k) { const m = w.m;
     for (const [x, y, vy, side] of [[2, 0, 1, 1], [6, 4, 1.375, -1], [-2, 0, 1, -1], [-6, 4, 1.375, 1]]) w.shots.push({ path: 'dc', art: 'ldc', x: s.x + x * X, y: s.y - y * X, vx: Math.sign(x) * 2 * V, vy: -vy * V, side: -side, life: 10, big: 0, own: s.own, wd: 2, seH: s.seH, eJ: s.eJ, pierce: 1, per: LWPN.dcPer });
     m.ev.push(['boom', s.x, s.y, 0, 0, null, '']); }   // 分かれる時に音は無い（検証 401.1。実）
   if (dead && s.punch && s.own && (s.hit || wall)) { const L = Math.hypot(s.vx, s.vy) || 1, J = VWPN.puImp; impulse(m, s.x, s.y, -J * s.vx / L, -J * s.vy / L); }   // 拳が何かに当たって止まると、殴った側も同じだけ押し返される（ユーザーの決定 2026-12-16。体・砲台・壁の区別は無い。原作の壁は $82:98C8。検証 547。プ＋実）
+  if (dead && wall && !s.hit) w.st?.chip?.(from, [s.x, s.y]);   // 弾で欠ける升のある面（field.js の chip）
   if (dead && (s.hit || wall)) shotBurst(w, s);   // 命が尽きた弾と画面の外で消えた弾は爆発しない
   return dead; }
 function stepShots(w, fr, dt) {
