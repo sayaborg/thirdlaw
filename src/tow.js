@@ -1,5 +1,5 @@
 'use strict';
-// 引き綱：動けない機体を、機体が綱で引いて運ぶ。どの面からも使う。荷は、そり（車の形の物。sim.js の carStep で滑る）か、浮いている機体（体 w.m を持つ物）。
+// 引き綱：動けない機体を、機体が綱で引いて運ぶ。どの面からも使う。荷は、そり（車の形の物 car。sim.js の carStep で滑る。free なら、重さの無い所に浮いていて、力を受けた分だけまっすぐ流れる）か、浮いている機体（体 w.m を持つ物）。
 //  綱は張った時だけ力を出す（押せない）。同じ大きさの逆向きの力積を、引く機体の胴の重心と、そりの重心に入れるので、引く側は重さのぶん遅くなり、跳ねれば引き戻される。
 //  荷には何本でも掛けられる（ties の 1 つが 1 本：a 引く機体、len 長さ、out いま出ている長さ、T 張力）。引く機体が倒れるか、離すと、その 1 本が外れる。
 const TOW = (function () {
@@ -21,7 +21,7 @@ const TOW = (function () {
   // 1 拍（dt 秒）：綱を引き、そりを滑らせる（浮いている機体は、機体の物理が動かす）
   function step(load, dt) { load.ties = ties(load).filter(t => (t.a.hp ?? body(t.a).hp) > 0);
     for (const t of load.ties) { const { n, T, slip } = tension(t.a, load, t.out), j = T * dt, m = body(t.a), l = body(load); t.T = T; t.out = slip ? t.out + slip : T < LINE.max / 2 ? Math.max(t.len, t.out - LINE.reel * dt) : t.out; A.shove(load, l.x, l.y, n[0] * j, n[1] * j); A.shove(t.a, m.x, m.y, -n[0] * j, -n[1] * j); }
-    if (load.car) A.carStep(load, 0, dt); }
+    if (load.car) load.car.free ? (load.x += load.vx * dt, load.y += load.vy * dt) : A.carStep(load, 0, dt); }
   // 描く線（面の状態の欄 lines：両端 m）
   const lines = load => ties(load).map(t => [body(t.a).x, body(t.a).y, body(load).x, body(load).y]);
   return { LINE, tension, near, tied, hook, free, step, lines };
