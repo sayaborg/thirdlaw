@@ -140,6 +140,7 @@ on body; echo "== 段の手前で跳んで、倒れずに段へ上がれるか";
 on body; echo "== 台の縁へ落ちた時に、足を台へ着けて倒れずに済むか"; node edge_land.js
 on body; echo "== 立てない急な坂の縁で、向きを変えても倒れないか"; node edge_turn.js
 on v l l2 gh; echo "== 坂と坂のすき間にはさまれても、抜け出せるか"; node wedge.js
+on v l l2 gh; echo "== 立てない高さのすき間から、這うか噴射で抜け出せるか"; node crawl.js
 on body; echo "== 急な坂の中に埋まった床へ足を着けないか"; node buried_step.js
 on body; echo "== ダッシュで上り坂へ入り、倒れずに越えられるか"; node slope_dash.js
 on body; need vscenes; echo "== 坂の途中で跳んで、倒れずに足が離れるか"; node slope_jump.js
