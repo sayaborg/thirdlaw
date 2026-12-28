@@ -127,6 +127,7 @@ echo "== 急な坂を、横を押すだけで歩いて越えられるか"; node 
 echo "== 段の手前で跳んで、倒れずに段へ上がれるか"; node step_jump.js
 echo "== 台の縁へ落ちた時に、足を台へ着けて倒れずに済むか"; node edge_land.js
 echo "== 立てない急な坂の縁で、向きを変えても倒れないか"; node edge_turn.js
+echo "== 急な坂の中に埋まった床へ足を着けないか"; node buried_step.js
 echo "== ダッシュで上り坂へ入り、倒れずに越えられるか"; node slope_dash.js
 need vscenes; echo "== 坂の途中で跳んで、倒れずに足が離れるか"; node slope_jump.js
 need vscenes; echo "== 坂の終わりの低い崖へ滑って出て、体を突き上げないか"; node crest_leg.js
