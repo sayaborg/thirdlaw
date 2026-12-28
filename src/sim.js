@@ -627,7 +627,12 @@ function groundAt(x, yMax, ign = null) { const r = groundRect(x, yMax, ign); ret
 const SEAM = 0.02, FACES = [[0, 1], [0, -1], [-1, 0], [1, 0]];   // FACES：四角の上・下・左・右の面の、外を向いた向き
 const standable = (P, r) => Math.abs(slopeOf(r)) <= P.mu[0] * gripOf(r);   // 四角 r の上の面に、足の静止摩擦だけで立っていられるか
 function topOut(x, y) { for (let r = solidAt(x, y); r; r = solidAt(x, y + SEAM)) y = topOf(r, x); return y; }
-const flatOf = r => 1 / Math.hypot(1, slopeOf(r));   // 上の面までの近さ：縦の深さ 1 m が、面に直角に測って何 m か（平らなら 1）
+function botOut(x, y) { let r = null; for (let q = solidAt(x, y); q; q = solidAt(x, y - SEAM)) y = botOf(r = q, x); return [y, r]; }   // 同じく下へ。外に出る面の高さと、その四角
+// 同じく横（向き d）へ。斜めの面を横に抜ける所も外
+function sideOut(x, y, d) { for (let r = solidAt(x, y); r; r = solidAt(x + d * SEAM, y)) { const e = d < 0 ? r[0] : r[1]; let to = e;
+    for (const f of [topOf, botOf]) { const a = f(r, x) - y, b = f(r, e) - y; if (a * b < 0) { const c = x + (e - x) * a / (a - b); if ((to - c) * d > 0) to = c; } }
+    x = to; } return x; }
+const flatOf = r => 1 / Math.hypot(1, slopeOf(r)), flatUnder = r => r[8] === undefined ? 1 : 1 / Math.hypot(1, (r[9] - r[8]) / (r[1] - r[0]));   // 上の面・下の面までの近さ：縦の深さ 1 m が、面に直角に測って何 m か（平らなら 1）
 // 動く地形（段階 4-3。決定 2026-12-16「動く当たりを物理で」の計画 4-3）：足で立っている床が動いていれば、その拍の機体の動きは床の座標で解く（ガリレイの変換。力も重さも同じで、床の加速は拍ごとの速さの差として機体にかかる）。
 //  FRAME：今の拍の座標の速さ（床の上なら床の速さ、ほかは 0）。rectV：箱の、今の座標での速さ（止まった地形も、床の座標では −FRAME で動いて見える）
 let FRAME = [0, 0];
@@ -2839,14 +2844,13 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const r = (slips(w) && gM === 0) ? null : solidAt(wp[0], wp[1]); if (!r) continue; // 無敵（試験用）：無重力では地形をすり抜ける
     // 一番近い面へ押し出す
     // 隣の四角とくっついている面は、地形の中の継ぎ目で、本当の面ではない。浅くめりこんだ点は、継ぎ目でなく本当の面へ押し出す（坂の小さな四角の継ぎ目が壁になって、胴が坂に引っかかり動けなくなっていた。試作 169）。
-    //  本当の面が遠い（gProbe より深い）ときは、今までどおり一番近い面へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）
-    const E = SEAM, t0 = topOf(r, wp[0]), tp = topOut(wp[0], wp[1]);
-    let up = tp - wp[1], dT = up * flatOf(groundRect(wp[0], tp + E)), b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
-    let dL = bareSide(r, 0, wp[1]) ? wp[0] - r[0] : Infinity, dR = bareSide(r, 1, wp[1]) ? r[1] - wp[0] : Infinity;
-    if (Math.min(dT, dB, dL, dR) > P.gProbe) { up = t0 - wp[1]; dT = up * flatOf(r); dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
+    //  本当の面がどれも遠い（gProbe より深い）時は、今の四角のいちばん近い辺へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）。ただし、上下左右のうち下がいちばん近い出口の点は、天井に下から入った点なので、下の面へ：継ぎ目へ押し上げると、ほかの点を押し下げる力と釣り合って宙に止まる
+    const E = SEAM, tp = topOut(wp[0], wp[1]), [yB, rB] = botOut(wp[0], wp[1]);
+    let up = tp - wp[1], down = wp[1] - yB, dT = up * flatOf(groundRect(wp[0], tp + E)), dB = down * flatUnder(rB), dL = bareSide(r, 0, wp[1]) ? wp[0] - r[0] : Infinity, dR = bareSide(r, 1, wp[1]) ? r[1] - wp[0] : Infinity;
+    if (Math.min(dT, dB, dL, dR) > P.gProbe && dB >= Math.min(dT, wp[0] - sideOut(wp[0], wp[1], -1), sideOut(wp[0], wp[1], 1) - wp[0])) { up = topOf(r, wp[0]) - wp[1]; dT = up * flatOf(r); down = wp[1] - botOf(r, wp[0]); dB = down * flatUnder(r); dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
     // どの面が近いかは、面に直角に測って比べる：縦に測ると、急な坂へ浅く入った点が深いとみなされ、坂の下の継ぎ目へ押しつけられて動けなくなる
     // 触れた時の面から出るまで、同じ面に押す：めりこんだまま動くうちに、近い面が横から上へ替わっても、点は横から入ったまま
-    const depth = [dT, dB, dL, dR], was = inFace[i], side = was !== undefined && depth[was] <= P.gProbe ? was : (i >= nBody && legFace(r, wp)) || depth.indexOf(Math.min(...depth)), dm = side ? depth[side] : up, [nx, ny] = FACES[side]; m.inFace[i] = side;
+    const depth = [dT, dB, dL, dR], was = inFace[i], side = was !== undefined && depth[was] <= P.gProbe ? was : (i >= nBody && legFace(r, wp)) || depth.indexOf(Math.min(...depth)), dm = [up, down, dL, dR][side], [nx, ny] = FACES[side]; m.inFace[i] = side;
     press(wp, r, nx, ny, dm); if (ny !== 1) m.rub = true;
     if (i >= nBody) m.wallN = hip[0] > wp[0] ? 1 : -1;   // 脚の高さの点は、上がれない段（stepMax）より上にある。段の上の面へ押し出された時も、進む向きにとっては壁（試作 390）
   }
