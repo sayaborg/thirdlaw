@@ -59,7 +59,7 @@ const BASE = {};   // 基準の値：setWorld が B から今の縮尺・重力�
 //  跳ぶ高さ：その % の跳ぶ速さで、原作で測った [短く押す, 押し続ける]（px。romtools/scratch/verify/l2jumppct.py。ダッシュからも同じ形）。跳ぶ力：それに合う [脚の力 fJump, 短く押した時の溜めの深さ m]（tools/fit_jump.js。設計の見直し 65）
 //  行の終わりの 1 組は、耐久の自然な戻り［戻りの番号（下の表 REGEN を引く）, 1 回に戻る量］（$0605E0E0 の 6 つ目の語・$060274E8。検証 651.2。プ＋実）
 const L2BODY = { 0: ['AS-5?1D LEYNOS EX', 1.50, 600, [69.8, 132.9], [16.6, 0.218], [20.4, 65.8], [5, 110], 500, [5, 20], 6, { arms: ['MG-100', 'ASR-15'] }, [36, 1]], 1: ['AS-7ES LEYNOS 2', 1.75, 700, [94.4, 183.1], [23, 0.186], [25.8, 85.3], [6, 120], 650, [5, 20], 6, { arms: ['PUNCH', 'ASR-15'] }, [20, 1]], 2: ['ASX-099 α LEYNOS', 2.00, 700, [100.7, 195.9], [25.2, 0.218], [27.4, 93.2], [7, 120], 900, [5, 25], 7, { arms: ['PUNCH_4'] }, [43, 1]], 3: ['VRS-19A GALLIVER', 2.00, 450, [82, 158.9], [19.9, 0.202], [25.2, 87.1], [8, 130], 800, [4, 23], 6, { arms: ['S-COBRA'], devs: ['G-UNIT'] }, [40, 1]],
-  4: ['ASS-117A VALKEN', 1.25, 450, [53.2, 99.8], [12.7, 0.238], [16, 47.5], [3.5, 110], 800, [1, 25], 6, { arms: ['PUNCH_1'] }, [22, 1]], 5: ['AS-633A ZYREC', 1.50, 500, [103.1, 200.8], [25.5, 0.226], [31.1, 101.5], [5.5, 130], 900, [1, 15], 7, { arms: ['PUNCH_2', 'PR-FS1'] }, [24, 1]], 6: ['AS-625 PHANTOMA', 1.25, 900, [83, 160.3], [19.9, 0.186], [24.2, 76.4], [4, 130], 500, [10, 23], 5, { arms: ['MSL.100-S', 'GG-8015'] }, [40, 1]], 7: ['VRS-00X GARWIN', 2.00, 850, [133.6, 262.6], [32.9, 0.186], [35.1, 121.3], [7.5, 130], 990, [8, 16], 4, { arms: ['G-CANNON', 'G-SHOT', 'G-SONIC', 'G-VIPER'], fix: ['α-SYSTEM'] }, [43, 4]] };
+  4: ['AS-117A VALKEN', 1.25, 450, [53.2, 99.8], [12.7, 0.238], [16, 47.5], [3.5, 110], 800, [1, 25], 6, { arms: ['PUNCH_1'] }, [22, 1]], 5: ['AS-633A ZYREC', 1.50, 500, [103.1, 200.8], [25.5, 0.226], [31.1, 101.5], [5.5, 130], 900, [1, 15], 7, { arms: ['PUNCH_2', 'PR-FS1'] }, [24, 1]], 6: ['AS-625 PHANTOMA', 1.25, 900, [83, 160.3], [19.9, 0.186], [24.2, 76.4], [4, 130], 500, [10, 23], 5, { arms: ['MSL.100-S', 'GG-8015'] }, [40, 1]], 7: ['VRS-00X GARWIN', 2.00, 850, [133.6, 262.6], [32.9, 0.186], [35.1, 121.3], [7.5, 130], 990, [8, 16], 4, { arms: ['G-CANNON', 'G-SHOT', 'G-SONIC', 'G-VIPER'], fix: ['α-SYSTEM'] }, [43, 4]] };
 // レイノスの機体の歩きの最高速（px／フレーム。原作の表は解析 08）。寸法は自機と同じ値（絵が 1 枚で関節を決められないので【仮】）で、大きさか形の違う敵は下の lyHull。加速は自機と同じ暫定値のまま。跳ぶ力は下の LY_JUMP
 //  lysuit：敵の機体（$D02A）。lysuit2：機体・別の種類（$D072。歩きは同じで、跳ぶ速さだけ違う）。lyally・lyallyd：味方 2 種（$B000、$F200）。lyally3：横から来る味方 $ADE4 の組 $B082
 // 跳ねる敵は地上で歩く代わりに、跳躍の横速度の上限（$3162）を目標に蹴る。
@@ -163,7 +163,7 @@ const VK_WALK = { 0x10: [0.5, 0.4375, 0.375, 0.3125], 0x1A: [0.375, 0.3125, 0.25
 const VK_TALL = { 0x12: 31, 0x36: 31, 0x66: 31, 0x32: 45, 0x68: 52, 0x6E: 50, 0x52: 26 };
 const NAMED = [0x10, 0x1A, 0x52];   // 名前のある行（suit・walker・s3walk）を持つ種類
 const PDEF = {
-  valken: { walk: [[1.125, 0.875, 0.75, 0.5], PXM], jump: [10.5, 0.235] },                                           // ASS-117A ヴァルケン（自機）：基準の値。歩きは原作の 1.125 px／フレーム
+  valken: { walk: [[1.125, 0.875, 0.75, 0.5], PXM], jump: [10.5, 0.235] },                                           // AS-117A ヴァルケン（自機。原作の型式は ASS-117A。docs/WORLD.md 5.3）：基準の値。歩きは原作の 1.125 px／フレーム
   suit: { from: 'valken', o: suitOverrides, walk: [VK_WALK[0x10], PXM], jump: VK_JUMP.suit[1] },             // 人型の敵メカ（原作の種類 10）
   walker: { from: 'valken', o: walkerOverrides, walk: [VK_WALK[0x1A], PXM], jump: VK_JUMP.walker[1] },       // 盾持ち（種類 1A）
   s3walk: { from: 'suit', o: vSized(VK_TALL[0x52], suitOverrides), walk: [VK_WALK[0x52], PXM], jump: VK_JUMP.s3walk[1] },          // ステージ3 の脚の多い敵（種類 52。解析 81）：歩きは原作の 0.75 px／フレーム。体は種類 10 と同じ形を、絵の高さに合わせる【案】
@@ -2901,6 +2901,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       // 進みたい向きと違う側へ体を支えに出す足は、立っていられない急な下り坂へは下ろさず、その手前の縁に置く
       const go = Math.sign(xt - f.x0), down = groundRect(xt, top, m.ign);
       if (go && go !== sgn(inp.mx) && go * slopeOf(down) < 0 && !standable(P, down)) { const edge = down[go > 0 ? 0 : 1]; if ((edge - f.x0) * go > 0) xt = edge - go * SEAM; }
+      // 一歩の先が地形の中（面が、足場を探す高さ top より上）なら、中に埋まった下の床へは下ろさず、面が top より低い所まで手前に置く
+      const wall = go && solidAt(xt, top);
+      if (wall) { const k = go > 0 ? 0 : 1, h = topOf(wall, wall[k]), at = wall[k] + (h < top ? (top - h) / slopeOf(wall) : 0) - go * SEAM; xt = (at - f.x0) * go > 0 ? at : f.x0; }
       let gT = Math.max(gnd(xt, top), hp[1] - P.lAir - 1), xT = xt;   // 足場が無いか、脚の届かない下にある時は、届かない深さで止める（着けずに宙へ離れる）
       if (gT > f.y0 + stepMax && blockedAhead(m, f.x0, Math.sign(xt - f.x0), Math.abs(xt - f.x0), f.y0)) { if (sup.length) m.wallN = -Math.sign(xt - f.x0); xT = f.x0; gT = f.y0; }         // 段差が高すぎる → その場に下ろす。足だけが当たる段も、進めない壁として同じ印に出す（試作 390）
       f.x = f.x0 + (xT - f.x0) * k; f.y = f.y0 + (gT - f.y0) * k + P.swingLift * Math.sin(Math.PI * clamp(f.t, 0, 1));
