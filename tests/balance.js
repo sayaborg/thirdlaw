@@ -7,6 +7,7 @@ const total = m => { const A = m.feet.filter(f => f.mass), mf = m.P.mFoot, M = S
 const CASES = { 漂う: {}, 回る: { om: 2 }, 撃つ: { fire: 1 }, 押される: { hit: 1 } }, worst = {};
 for (const k of Object.keys(S.PSETS)) for (const [name, C] of Object.entries(CASES)) {
   S.setWorld(0); S.setSolids([]); const w = S.newWorld(S.PSETS[k]), m = w.m; m.hp = m.hpMax = 1e12; for (const f of m.feet) f.st = 'AIR';
+  if (m.P.man) m.wv = S.ghArms(['pg1']);   // 人は、機体の銃でなく拳銃を持つ
   Object.assign(m.P, { zgKb: 0, zgKp: 0, zgKd: 0 });   // 姿勢を直す噴射を切る
   m.vx = 3; m.vy = 1; m.om = C.om || 0;
   const step = fire => S.step(w, { noBrake: 1, aimX: m.x + 30, aimY: m.y + 5, fire }, DT);

@@ -20,6 +20,7 @@
   .stick { position:absolute; width:112px; height:112px; margin:-56px 0 0 -56px; border:2px solid rgba(255,255,255,.35); border-radius:50%; display:none; pointer-events:none; }
   .stick i { position:absolute; left:50%; top:50%; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%; background:rgba(255,255,255,.35); }
   #bLock { position:absolute; right:6px; top:46px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:#a6e9ff; }
+  #bRide { position:absolute; left:6px; top:86px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:#a6e9ff; }
   #subs { position:absolute; right:6px; top:86px; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
   #arms { position:absolute; left:0; right:0; bottom:14%; display:flex; flex-wrap:wrap; justify-content:center; gap:8px; pointer-events:none; }
   #arms button { pointer-events:auto; } #arms button[aria-pressed="true"] { border-color:var(--acc); color:var(--acc); }
@@ -29,8 +30,11 @@
   /* 言葉（会話・知らせ）：遊びは止まらないので、画面の上に寄せた幅の狭い箱に小さめに出す。ボタンより下の重なり */
   #msg { position:absolute; left:50%; top:10%; transform:translateX(-50%); width:max-content; max-width:min(34em, calc(100% - 16px)); box-sizing:border-box; padding:6px 12px; border-radius:8px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.7vw,14px)/1.55 ui-monospace,Menlo,Consolas,monospace; color:#ffe9a6; pointer-events:none; }
   #msg[hidden] { display:none; }
+  #clock { position:absolute; right:6px; bottom:6px; padding:2px 6px; border-radius:4px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.5vw,13px)/1.4 ui-monospace,Menlo,Consolas,monospace; color:#b8e0c4; pointer-events:none; }   /* 任務の時計（src/order.js） */
+  #clock:empty { display:none; }
   #msg { display:flex; gap:10px; align-items:center; } #msg canvas { flex:none; width:clamp(24px,5vw,48px); image-rendering:pixelated; } #msg canvas[hidden] { display:none; }   /* 会話の話し手の顔 */
   @media (max-width:600px) { #msg { top:auto; bottom:4px; } }   /* 狭い画面ではボタンと重なるので下に */
+  @media (pointer:coarse) { #msg { pointer-events:auto; } }   /* 指で触れると、会話を次の頁へ送る。マウスでは、窓の上でも照準が効くようにすり抜ける */
   #wrap.chart #msg { display:none; }   /* 一時停止の小さい地図が出ている間は、会話の窓を引っこめる（重なるため） */
   #bMenu { top:6px; } #bPause { top:46px; }
   #bMenu, #bPause { position:absolute; left:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:var(--ink); }
@@ -67,6 +71,18 @@
   #read p { white-space:pre-line; font-size:clamp(16px, 2.2vw, 20px); line-height:2; min-height:10em; margin:0; }
   #readB { display:flex; gap:12px; margin-top:24px; }
   #readB button { font:inherit; padding:10px 24px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; } #readB #readN { border-color:var(--acc); }
+  /* 任務の前の命令（src/order.js）：左に図、右に項目。1 画面に収め、狭い画面では縦に並べる */
+  #order { position:fixed; inset:0; z-index:12; display:none; background:#0a0d0b; color:var(--ink); padding:clamp(12px, 3vw, 36px); box-sizing:border-box; overflow:auto; }
+  #order.on { display:flex; align-items:center; justify-content:center; }
+  #order > div { width:min(1080px, 100%); }
+  #order header { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline; border-bottom:2px solid var(--acc); padding-bottom:8px; }
+  #order header b { color:var(--acc); font-size:14px; } #order h2 { font-size:clamp(18px, 2.4vw, 26px); margin:0; } #order header span { color:var(--dim); margin-left:auto; }
+  #orderT0 { display:flex; flex-wrap:wrap; gap:4px 20px; padding-top:8px; font-size:14px; } #orderT0 span { color:var(--dim); margin-left:auto; }
+  #orderFig { margin:14px 0; background:#0d1a12; border:1px solid #244a33; } #orderFig canvas { display:block; width:100%; max-height:34vh; object-fit:contain; cursor:default; }
+  #order dl { display:grid; grid-template-columns:7em 1fr; gap:8px 16px; margin:14px 0 0; font-size:clamp(14px, 1.5vw, 16px); }
+  #order dt { color:var(--acc); } #order dd { margin:0; } #order dd div { display:grid; grid-template-columns:6em 1fr; } #order dd div b { font-weight:600; }
+  #order footer { display:flex; gap:12px; margin-top:20px; } #order button { font:inherit; padding:10px 28px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+  #order #orderGo { background:var(--acc); border-color:var(--acc); color:#1a1405; font-weight:700; }
   #mGear { margin-top:20px; }
   .gr { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:8px; color:var(--dim); }
   #mOriginal { padding:8px 0; color:var(--ink); cursor:pointer; }
@@ -105,7 +121,7 @@
 <body>
 <main>
   <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 /*VER*/ ― 原作の権利者とは関係ありません</span></h1>
-  <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
+  <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="clock"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
     <h1>重装機兵 THIRD LAW</h1>
@@ -122,6 +138,7 @@
     <div id="mGo"><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
   <div id="read" role="dialog" aria-labelledby="readT"><div><h2 id="readT"></h2><p id="readP" aria-live="polite"></p><div id="readB"><button id="readN">次へ <kbd>Enter</kbd></button><button id="readX">飛ばす <kbd>Esc</kbd></button></div></div></div>
+  <div id="order" role="dialog" aria-labelledby="orderT"><div><header><b id="orderK"></b><h2 id="orderT"></h2><span id="orderF"></span></header><div id="orderT0"><b id="orderH"></b><span id="orderZ"></span></div><div id="orderFig"><canvas id="orderC"></canvas></div><dl id="orderL"></dl><footer><button id="orderGo">了解 <kbd>Enter</kbd></button><button id="orderX">戻る <kbd>Esc</kbd></button></footer></div></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
     <span><b>状態</b><span id="hMode">WALK</span></span>
@@ -164,6 +181,8 @@
         <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>歩く（空中ブースト中は機体を傾ける）</dd>
         <dt><kbd>S</kbd>＋<kbd>Space</kbd></dt><dd>すり抜け足場から下へ降りる</dd>
         <dt><kbd>Shift</kbd></dt><dd>ローラーダッシュ</dd>
+        <dt><kbd>Enter</kbd></dt><dd>会話を次の頁へ送る。タッチでは会話の窓に触れる（待っていても進む）</dd>
+        <dt><kbd>X</kbd></dt><dd>機体を降りる（ガンハザードの面。機体は降りた所に残り、触れると乗る）。画面の左の「機体を降りる」ボタンでも同じ</dd>
         <dt><kbd>Space</kbd></dt><dd>押すとジャンプ、空中で押し続けるとブースト。レイノス2 の無重力では方向キーと同時に押して加速。上昇加速で肩を上げます。マウス操作・射撃・<kbd>F</kbd> での照準固定を優先します。過熱中は冷えるまで噴射できません</dd>
         <dt><kbd>S</kbd></dt><dd>しゃがむ（高く跳べる）</dd>
         <dt>マウス</dt><dd>照準。左ボタンで選んだ武器、右ボタンか <kbd>E</kbd> で主砲。レイノス2 で誘導弾や S-COBRA を持つ時は、右ボタンと <kbd>E</kbd> がその武器になる（撃ちながらでも、盾を構えていても撃てる。2 つ目からは <kbd>2</kbd> <kbd>3</kbd>。主砲は <kbd>Q</kbd> で選ぶ）</dd>
@@ -178,11 +197,11 @@
     <section>
       <h2>この版について</h2>
       <ul>
-        <li>レイノス・ヴァルケン・レイノス2 の全部の面と、ガンハザードの最初の 2 面を、一つの物理で動かす。敵の出る所と動きの決まりは原作の解析から</li>
+        <li>レイノス・ヴァルケン・レイノス2 の全部の面と、ガンハザードの最初の 5 面を、一つの物理で動かす。敵の出る所と動きの決まりは原作の解析から</li>
         <li>機体は 1 G ＝ 9.8 m/s² の世界で、脚の力と噴射口（主噴射・背中・肩）だけで動く。敵の機体も同じ物理で歩く</li>
         <li>1 px の長さは、ヴァルケンが 14 cm、レイノスが 19 cm、レイノス2 が 16 cm、ガンハザードが 14 cm。跳ぶ高さと歩く速さは原作に合わせた</li>
         <li>武器の傷と耐久力は、どの作品も J（運動エネルギー）で数える。どの作品の機体でも、どの面にも出られる</li>
-        <li>ガンハザードは、自機 5 機と主武器（4 種類 × 5 段）が、どの面でも使える。面は、1-1（港）・1-2（街）・1-3（岩山）の 3 つ</li>
+        <li>ガンハザードは、自機 5 機と主武器（4 種類 × 5 段）が、どの面でも使える。面は、1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房・基地・外壁。機体を降りて始まる）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）・2-8（ルボンの森）・2-3（ホルン師団施設）・2-6（デュア師団施設）・2-5（ヴェント司令部）の 13</li>
         <li>クリアしたミッションには ✓、目標も全部果たすと ★ が付く（このブラウザに残る）</li>
         <li><a href="https://github.com/sayaborg/thirdlaw/blob/stage2-zero-g/docs/DESIGN.md" target="_blank" rel="noopener">機体の動きと設計</a></li>
       </ul>
@@ -222,9 +241,10 @@ const ART = /*ART*/;
   const STAGES = GM.STAGES;
   const BG = { s1: () => bgS1(), s2: () => drawBg2(), s3: () => drawBg3(), vs: () => bgVS(), ls: () => bgLS(), zerog: () => bgZeroG(), flat: () => bgFlat() };
   for (const n in STAGES) if (!BG[STAGES[n].look]) throw new Error(n + '：背景の描き方が無い（' + STAGES[n].look + '）');
-  function makeWorld(again) { return GM.makeWorld(stage, { again, mech: pick.mech, grade: (pick.grade || {})[STAGES[stage].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) }); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
+  const worldOpt = (again, id = stage) => ({ again, mech: pick.mech, grade: (pick.grade || {})[STAGES[id].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) });
+  function makeWorld(again, id = stage) { return GM.makeWorld(id, worldOpt(again, id)); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
   let w = null;
-  const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false };
+  const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false, ride: false, talk: false };
   let showJ = false; const bones = [];
   let mouse = null, idleMouse = null, mdown = false, showF = false, slow = false;
   let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;   // shake：画面のゆれ。原作でゆれるのはヴァルケンの場面の出来事だけ（縦 ±1 px。検証 398.4。sim.js の quake）で、撃つ・着地・爆発のゆれはこの試作の演出【案】
@@ -266,10 +286,9 @@ const ART = /*ART*/;
   for (const k in pick.gear) if (!GM.gearOk(k, pick.gear[k])) delete pick.gear[k];   // 表に無い武器を覚えていたら始めの組へ
   // 原作の装備を試す間も、自分で選んだ装備は書き換えない。
   const activeGear = () => pick.original ? { ...pick.gear, l2: l2Original(MECHS[pick.mech]?.body) } : pick.gear;
-  let mechNow = 'v';
-  function applyMech() { mechNow = GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: activeGear() }); }   // 機体を入れる（決まりは src/game.js）
+  function applyMech() { GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: activeGear() }); }   // 機体を入れる（決まりは src/game.js）
   $('selEnArms').addEventListener('change', () => reset());
-  function reset(again) { const ly = STAGES[stage].ly; ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); rest = null; setP($('bPause'), false); $('wrap').className = ''; parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; msgPut('', null); }
+  function reset(again) { const ly = STAGES[stage].ly; if (GM.carry.clock <= 0) GM.carry.clock = -GM.lead(stage, worldOpt(again)); ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); rest = null; setP($('bPause'), false); $('wrap').className = ''; parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; msgPut('', null); }
   w = makeWorld();
   // 面の進行：ステージ1 → 2 → 3（外）→ 3（中）。次の面へ移る時は src/game.js の after
   const MISSIONS = GM.MISSIONS;   // ミッションの表（src/game.js）
@@ -287,9 +306,9 @@ const ART = /*ART*/;
   function filmPlay(name, done) { if (!hasFilm(name)) { done(); return; } filmDone = done; bgmStop(); bgmKey = null; const v = $('filmV'); v.src = 'movie/' + name + '.mp4'; v.volume = VOL; $('film').className = 'on'; $('filmX').focus(); v.play().catch(filmEnd); }
   $('filmV').addEventListener('ended', filmEnd); $('filmV').addEventListener('error', filmEnd); $('filmX').addEventListener('click', filmEnd);
   const title = q => GAMES[q.game].name + ' ' + q.name;
-  function advance(n) { if (n === GM.FIN) { finish(); return; } if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
+  function advance(n) { if (n === GM.FIN) { finish(); return; } if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); GM.carry.clock += ORDER.GAP[n] || 0; goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
   function finish() { filmPlay(STAGES[stage].film(w), () => { if (mission) missionClear(); else { goStage(stage); openMenu(); } }); }   // 作品の最後は、結末の動画を流してから。これも、そのミッションのクリア。面を選んで遊んでいる時は、始めの画面を開く
-  function startMission(id, after) { told = after || null; mission = MISSIONS.find(q => q.id === id) || null; missionMsg = tallyMsg = ''; for (const k in arrive) delete arrive[k]; if (mission) goStage(mission.st[0]); }
+  function startMission(id, after) { told = after || null; mission = MISSIONS.find(q => q.id === id) || null; missionMsg = tallyMsg = ''; for (const k in arrive) delete arrive[k]; GM.carry.clock = 0; if (mission) goStage(mission.st[0]); }
   // 再開点：ミッションの作品の決まり（GAMES の restart。機体の作品ではない。ミッションの決まり 3.2）。ミッションの外（面を選んで遊ぶ）は今の面
   const restartAt = () => !mission || GAMES[STAGES[mission.st[0]].game].restart === 'scene' ? stage : mission.st[0];
   // 面に入った時に持っていた物（武器・得点・目標）を覚え、やり直すとそこへ戻す（ミッションの決まり 3.3）
@@ -308,13 +327,27 @@ const ART = /*ART*/;
   function readPut() { $('readP').textContent = reading.P[reading.i]; }
   function readNext(skip) { const r = reading; if (!r) return; if (!skip && ++r.i < r.P.length) { readPut(); return; } reading = null; $('read').className = ''; r.done(); }
   $('readN').addEventListener('click', () => readNext()); $('readX').addEventListener('click', () => readNext(true));
+  // ── 任務の前の命令（src/order.js）── 図と項目を 1 画面に出し、「出撃」で go へ、「戻る」で選ぶ画面へ。命令の無い任務は、すぐ go へ
+  let ordering = null;
+  function order(m, go) { const q = ORDER.of(m.id); if (!q) { go(); return; } ordering = go; $('orderK').textContent = ORDER.KIND[q.kind]; $('orderT').textContent = m.name.replace(/^[^　]*　/, ''); const H = ORDER.head(m.id); $('orderF').textContent = '発令　' + q.from + '　' + H.issued; $('orderH').textContent = 'H時　' + H.h + '　' + H.def; $('orderZ').textContent = H.zone;
+    const L = $('orderL'); L.textContent = ''; for (const [name, v] of ORDER.rows(q)) { mk('dt', L, { textContent: name }); const d = mk('dd', L); for (const t of [].concat(v)) { const [who, what] = t.split('　'), r = mk(what ? 'div' : 'p', d); if (what) { mk('b', r, { textContent: who }); mk('span', r, { textContent: what }); } else { r.style.margin = 0; r.textContent = t; } } }
+    $('orderFig').hidden = !q.fig; if (q.fig) orderFig(q.fig); $('order').className = 'on'; $('orderGo').focus(); }
+  function orderEnd(ok) { const go = ordering; if (!go) return; ordering = null; $('order').className = ''; if (ok) go(); else openMenu(); }
+  $('orderGo').addEventListener('click', () => orderEnd(true)); $('orderX').addEventListener('click', () => orderEnd(false));
+  // 図：地図は、面の地形（面の状態の cur。[左, 上, 右, 下, 下から抜けられる, 左の高さ, 右の高さ]）をそのまま縮めて描く。目標の絵は、色を 1 つにして影絵にする
+  function orderFig(F) { const c = $('orderC'), g = c.getContext('2d'), W = 1200; let H = 300; const base = () => { c.width = W; c.height = H; g.fillStyle = '#0d1a12'; g.fillRect(0, 0, W, H); g.strokeStyle = '#17301f'; for (let i = 60; i < W; i += 60) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, H); g.stroke(); } for (let i = 60; i < H; i += 60) { g.beginPath(); g.moveTo(0, i); g.lineTo(W, i); g.stroke(); } };
+    if (F.map) { const [wide, tall, cur] = GM.mapOf(F.map), k = Math.min(W / wide, 400 / tall), ox = (W - wide * k) / 2, end = F.seen || wide; H = Math.max(130, Math.round(tall * k)); const oy = (H - tall * k) / 2, X = x => ox + x * k, Y = y => oy + y * k; base();   // 地図は 1200×400 に収め、真ん中に置く（字の大きさは、どの面でも同じ）
+      g.fillStyle = '#3f8a5c'; g.save(); g.beginPath(); g.rect(X(0), 0, end * k, H); g.clip(); for (const [a, t, b, d, , l, r] of cur) { g.beginPath(); g.moveTo(X(a), Y(l ?? t)); g.lineTo(X(b), Y(r ?? t)); g.lineTo(X(b), Y(d)); g.lineTo(X(a), Y(d)); g.fill(); } g.restore();
+      g.font = '600 22px sans-serif'; g.textBaseline = 'middle'; for (const [mx, my, name] of F.marks) { const x = X(mx), y = Math.min(H - 18, Math.max(18, Y(my))); g.fillStyle = '#ef6a5b'; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); const w = g.measureText(name).width, left = x + 16 + w > W ? x - 16 - w : x + 16; g.fillStyle = '#0d1a12'; g.fillRect(left - 4, y - 15, w + 8, 30); g.fillStyle = '#fff'; g.fillText(name, left, y); }
+      if (F.seen) { const t = 'この先は未確認'; g.fillStyle = '#8aa394'; g.fillText(t, (X(end) + X(wide) - g.measureText(t).width) / 2, 40); } return; }
+    base(); const im = new Image(); im.onload = () => { const k = H * 0.86 / im.height, t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const q = t.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.55; q.fillStyle = '#ef6a5b'; q.fillRect(0, 0, im.width, im.height); g.imageSmoothingEnabled = false; g.drawImage(t, (W - im.width * k) / 2, H * 0.07, im.width * k, im.height * k); g.fillStyle = '#fff'; g.font = '600 22px sans-serif'; g.fillText(F.name, 24, 40); }; im.src = ART[F.target]; }
   const chTitle = ch => ch.y + '年　' + ch.t;
   // 段を終えたと書き、次の段を選んで画面を開く。次が文だけの段なら、続けて読む（始めから終わりまで、任務の間に選び直しが要らない）
   function stepEnd(s) { storyDone.add(s.id); save('story', [...storyDone]); if (s.kind !== 'play') missionMsg = tallyMsg = ''; const n = STEPS_ON.slice(STEPS_ON.indexOf(s) + 1).find(q => !q.side); openMenu(); if (n) stepPick(n); if (n && n.kind !== 'play') stepGo(n); }
   function stepPick(s) { stepSel = s; if (s.m) menuSel = s.m; menuDraw(); sBtn[s.id][0].scrollIntoView({ block: 'center' }); }
   function stepGo(s) { if (s.kind !== 'play') { read(chTitle(s.ch), STORY.pages(s, TALK.pagesOf), () => stepEnd(s)); return; }
     Object.assign(GM.carry.flag, STORY.skipped(STEPS_ON, storyDone, s));   // 飛ばした寄り道の印
-    startMission(s.m.id, (m, all) => { const r = STORY.record(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }
+    order(s.m, () => { startMission(s.m.id, (m, all) => { const r = STORY.record(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }); }
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {}, gradeBox = {};
   for (const gm in GAMES) { const list = MISSIONS.filter(o => o.game === gm), col = list.length && mk('section', $('mList')); if (col) mk('h2', col, { textContent: GAMES[gm].name });
     if (hasFilm(GAMES[gm].film)) mk('button', col, { className: 'mi', textContent: '▶ 始まりの動画' }).addEventListener('click', () => filmPlay(GAMES[gm].film, () => {}));   // 題字とデモ（原作では、題字の画面で待つと流れる）
@@ -390,7 +423,7 @@ const ART = /*ART*/;
   $('bPause').addEventListener('click', () => { setRest(!rest); cv.focus(); }); $('bPause').addEventListener('pointerdown', e => e.stopPropagation());
   function closeMenu() { try { if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); } catch (e) {}   /* 音は押したときに始める（スマホの決まり） */
     menuOn = false; $('menu').style.display = 'none'; cv.focus(); last = 0; }
-  function sortie() { if (pick.way === 'story') { stepGo(stepSel); return; } startMission(menuSel.id); closeMenu(); }
+  function sortie() { if (pick.way === 'story') { stepGo(stepSel); return; } order(menuSel, () => { startMission(menuSel.id); closeMenu(); }); }
   $('start').addEventListener('click', sortie); $('mClose').addEventListener('click', closeMenu); $('bMenu').addEventListener('click', () => openMenu()); $('bMenu').addEventListener('pointerdown', e => e.stopPropagation());
   // 開発用：場面を直に選ぶ（ミッションの外で遊ぶ）
   for (const [label, L] of [...MISSIONS.map(q => [title(q), q.st.map((n, i) => [n, q.sub ? q.sub[i] : q.st.length > 1 ? '場面 ' + (i + 1) : q.name])]), ['試験場', Object.keys(STAGES).filter(n => STAGES[n].test).map(n => [n, STAGES[n].name])]]) { const og = mk('optgroup', $('selStage'), { label }); for (const [n, t] of L) mk('option', og, { value: n, textContent: t, disabled: STAGES[n].has === false }); }
@@ -413,6 +446,7 @@ const ART = /*ART*/;
   const GAME = ['KeyA', 'KeyD', 'KeyS', 'KeyW', 'KeyE', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'];
   addEventListener('keydown', e => {
     if (filmDone) { if (e.code === 'Escape') { e.preventDefault(); filmEnd(); } return; }   // Enter・Space は「飛ばす」ボタンが受ける
+    if (ordering) { if (e.code === 'Escape') orderEnd(false); else if (e.code === 'Enter' && e.target !== $('orderGo') && e.target !== $('orderX')) orderEnd(true); return; }
     if (reading) { if (e.code === 'Escape') readNext(true); else if (e.code === 'Enter' && e.target !== $('readN') && e.target !== $('readX')) readNext(); return; }   // 頁を読む画面のボタンの上の Enter は、ボタンが受ける
     if (menuOn) { if (e.code === 'KeyM' || e.code === 'Escape') closeMenu(); else if (e.code === 'Enter') { const t = e.target; if (!t || !['BUTTON', 'SELECT'].includes(t.tagName) || t === mBtn[menuSel.id][0] || t === sBtn[stepSel.id][0]) { e.preventDefault(); sortie(); } } return; }   // ほかのボタンと欄の上の Enter は、その物を押す
     if (e.code === 'KeyM') { openMenu(); return; }
@@ -431,6 +465,8 @@ const ART = /*ART*/;
     if (e.code === 'KeyB') $('bBrake').click();
     if (e.code === 'KeyQ') $('bWeapon').click();
     if (e.code === 'KeyF') $('bLock').click();   // 照準を前に固定する切りかえ（試作 222）
+    if (e.code === 'Enter') edge.talk = true;   // 会話を次の頁へ
+    if (e.code === 'KeyX') edge.ride = true;   // 機体を降りる（乗るのは、触れるだけ。src/ride.js）
     if (e.code === 'KeyG') $('bGod').click();
     if (e.code === 'KeyK') fall(1);
     if (e.code === 'KeyL') fall(-1);
@@ -451,6 +487,8 @@ const ART = /*ART*/;
   // 照準を前に固定する切りかえ（原作レイノス2 のボタン。解析 56 の 10 章。試作 230）：押した瞬間に自機の印を反転する（sim.js の lockPressed）。レイノス2 では、固定していないときに倒すと倒した量に 1/4 を足す
   $('bLock').addEventListener('click', () => { edge.lock = true; });   // 表示は描くときに自機の印から（面をやり直すと印も消えるので）
   $('bLock').addEventListener('pointerdown', e => e.stopPropagation());
+  $('msg').addEventListener('pointerdown', e => { edge.talk = true; e.stopPropagation(); });   // 会話の窓に触れると、次の頁へ
+  $('bRide').addEventListener('click', () => { edge.ride = true; }); $('bRide').addEventListener('pointerdown', e => e.stopPropagation());
   // 手に持たない武器のボタン（sim.js の subSlots。検証 625.1）：1 つに 1 つ。押している間、その枠の引き金を引く。キーは n 番目が数字の n、1 番目は E と右ボタンも
   const subOn = new Set(); let subKey = '';
   const subShow = () => { const a = w.m.wv, L = subSlots(a), key = L.map(i => a.slots[i]).join(); if (key === subKey) return; subKey = key; subOn.clear();
@@ -481,7 +519,7 @@ const ART = /*ART*/;
     const zg = zgCtl();
     const i = {
       mx: ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0),
-      walk: !!(keys.KeyW || keys.ArrowUp), crouch: !!(keys.KeyS || keys.ArrowDown), jump: !!keys.Space, jumpPressed: edge.jump, lockPressed: edge.lock,
+      walk: !!(keys.KeyW || keys.ArrowUp), crouch: !!(keys.KeyS || keys.ArrowDown), jump: !!keys.Space, jumpPressed: edge.jump, lockPressed: edge.lock, ride: edge.ride, talk: edge.talk,
       dash: !!(keys.ShiftLeft || keys.ShiftRight), fire: mdown && weapon === 0, cannon: mdown && weapon === 1, hit: edge.hit, aimX: null, aimY: null,
     };
     // 2 つ目の引き金（E・右ボタン）：手に持たない武器があればその 1 つ目、無ければ主砲
@@ -574,6 +612,15 @@ const ART = /*ART*/;
         a = Math.min(VW, Math.round(a)); b = Math.max(a, Math.round(b)); const h = P(y + 1) - P(y); g.rect(0, P(y), P(a), h); g.rect(P(b), P(y), g.canvas.width - P(b), h); }
       g.fillStyle = '#808080'; for (const op of ['lighten', 'difference']) { g.globalCompositeOperation = op; g.fill(); } g.restore(); }
   };
+  // 重い気体の層（src/field.js の欄 gas）：模様の点の色 × 濃さを、画面の色から引く（原作の色の引き算と同じ。濃さは模様の色の 5 段）。模様は、気体の先と一緒に動く
+  let gasCv = null; const gasPut = () => { const q = w.st && w.st.gas, im = q && q.n > 0 && skinOf('vx_shot_' + q.pic); if (!im || !im.width) return; const c = (gasCv = paper(gasCv, VW, VH)).getContext('2d'), X = Math.round(q.x - w.st.camL), Y = Math.round(q.top - w.st.camT), R0 = Math.min(VW, q.from - w.st.camL);
+    c.save(); c.beginPath(); for (let y = 0; y < im.height; y++) { const k = Math.min(y / 8, q.edge.length - 1), i = Math.floor(k), e = q.edge[i] + ((q.edge[i + 1] ?? q.edge[i]) - q.edge[i]) * (k - i), x = Math.max(0, X + Math.round(e)); if (x < R0) c.rect(x, Y + y, R0 - x, 1); } c.clip();
+    for (let x = X - im.width * Math.ceil((X + im.width) / im.width); x < R0; x += im.width) if (x > -im.width) c.drawImage(im, x, Y); const v = Math.round(255 * Math.ceil(q.n * 5) / 5); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 1 - v / 255; c.fillStyle = '#000'; c.fillRect(0, 0, VW, VH); c.restore();
+    c.save(); c.globalCompositeOperation = 'destination-over'; c.fillStyle = '#000'; c.fillRect(0, 0, VW, VH); c.restore();
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; for (const op of ['lighten', 'difference']) { g.globalCompositeOperation = op; g.drawImage(gasCv, 0, 0, cv.width, cv.height); } g.restore(); };
+  // 雨（面の状態の欄 rain ＝ { pic 縦横にくり返す模様, step 1 f に送る [横, 縦] px }）：地図の送りとは無関係に、画面へ足す（色は足し算）
+  const rainPut = () => { const q = w.st && w.st.rain, im = q && skinOf('vx_shot_' + q.pic); if (!im || !im.width) return; const at = (v, d) => -(((v % d) + d) % d), n = w.st.f || 0; g.save(); g.globalCompositeOperation = 'lighter';
+    for (let y = at(q.step[1] * n, im.height); y < VH; y += im.height) for (let x = at(q.step[0] * n, im.width); x < VW; x += im.width) g.drawImage(im, x * Z, y * Z, im.width * Z, im.height * Z); g.restore(); };
   // 噴射の柱（場面 4 のエンジン、場面 7・8 のシャトル、場面 16 の光の柱）：絵を縦にくり返し、地図の縦 top〜end の間に描く。pic コマを横に n 並べた絵、fr コマ、left 地図の横（左の端）、flow 絵を top から下へ流した px、dim 黒へ寄せた割合、a 濃さ
   const jetPut = ({ pic, n = 1, fr = 0, left, top, end = Infinity, flow = 0, dim = 0, a = 1 }, L, T) => { const im = skinOf('vx_shot_' + pic); if (!im || !im.width) return; const pw = im.width / n, ph = im.height, y0 = Math.max(top, T), y1 = Math.min(end, T + VH), x = Math.round((left - L) * Z); if (y1 <= y0) return;
     const put = () => { g.save(); g.beginPath(); g.rect(x, Math.round((y0 - T) * Z), pw * Z, Math.round((y1 - y0) * Z)); g.clip(); for (let y = y0 - (((y0 - top - flow) % ph) + ph) % ph; y < y1; y += ph) g.drawImage(im, fr * pw, 0, pw, ph, x, Math.round((y - T) * Z), pw * Z, ph * Z); g.restore(); if (dim) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(0,0,0,' + dim + ')'; g.fillRect(0, 0, cv.width, cv.height); g.restore(); } };
@@ -733,8 +780,8 @@ const ART = /*ART*/;
     const loose = o => { if (o.shed) { shedPut(o); return; } if (o.of) { g.save(); g.translate(Math.round(ax(o.x) - ax(o.from[0])) * Z, Math.round(ay(o.y) - ay(o.from[1])) * Z); enPut(o.of); g.restore(); return; }   // 倒れた体（stayBody）：倒れた時の姿を、動いた分だけずらして描く
       if (hasPic(o)) { wordPut(o); return; } if (o.vart) { const v = skinOf('vx_' + o.vart); if (v && v.width) spr(v, o.x, o.y, o.th * o.face, v.width / 2, v.height / 2, o.face > 0); return; } /* 物の絵 vart は左向き（下の物の描き方と同じ決まり） */ if (lyPic(o.art, o)) return; if (AM[o.art]) { SP(o.art, o.x, o.y, 0); return; } const im = skinOf(o.art); if (im && im.width) spr(im, o.x, o.y, o.th * o.face, im.width / 2, im.height / 2, o.face < 0, PXM / PX); };   // 離れた部品 1 つ（絵のまん中を位置に。ヴァルケンの絵の 1 px ＝ PXM）
     const spr = (img, wx, wy, ang, px, py, mirror, sc = 1, cut = [0, img.width]) => { g.save(); g.translate(ax(wx) * Z, ay(wy) * Z); g.scale(Z * sc * (mirror ? -1 : 1), Z * sc); g.rotate(-ang); g.drawImage(img, cut[0], 0, cut[1], img.height, -px, -py, cut[1], img.height); g.restore(); };   // cut：絵の中の [左, 幅]（コマを横に並べた絵の 1 コマ）
-    const legArt = (ft, far, side) => {
-      let hj = fr.hip; const q = legPose(m, ft), k = far ? 'f' : 'n', mir = m.lf < 0;   // 脚は、胴と逆を向くことがある（sim.js の faceTo）
+    const legArt = (m, fr, ft, far, side) => {
+      const f = m.facing; let hj = fr.hip; const q = legPose(m, ft), k = far ? 'f' : 'n', mir = m.lf < 0;   // 脚は、胴と逆を向くことがある（sim.js の faceTo）
       const dz = side * 2 * PXM * f; // 擬似3Dの描画規則：手前のものは 2 px 後ろ（右向きなら左）、奥のものは 2 px 前へ
       hj = [hj[0] + dz, hj[1]]; q.kx += dz; q.ax += dz;
       // 関節位置（脚の絵の中）：股関節 (7.5,2)、膝 (12,10)、足首 (8.5,19.5)。原作の立ち姿での傾きを差し引いて回す
@@ -744,8 +791,6 @@ const ART = /*ART*/;
       if (ft.st === 'RL') for (const u of [-0.6, 0.6]) { const [x, y] = q.sole(u); R(ax(x) - 1, ay(y) - 1, 2, 2, '#15181c'); }
     };
     bones.length = 0;
-    const order = f > 0 ? [1, 0] : [0, 1];
-    const own = MECHS[mechNow], pic = own.pic && IMG[own.pic], upx = GAME_U[own.game].px, LY = own.art || (pic ? 'pic' : ''); // 機体の表の欄 art を持つ機体（レイノス）：下の drawSuit で描く（絵の大きさは MECH_ART の sc で面に合わせる）
     const VSC = PXM / PX, sprV = (im, x, y, a, px, py, mir) => spr(im, x, y, a, px, py, mir, VSC);   // ヴァルケンの絵（1 px ＝ 0.14 m）を、面の縮尺に合わせて描く
     // 人型の敵メカ：自機と同じく、物理で動く脚を逆運動学で描く。逆関節（膝が後ろ）。関節（脚の絵の中、調整画面で決めた値）：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)。胴体の絵の中の重心 (14,13)
     // 敵メカ（2種とも逆関節）：自機と同じく、物理で動く脚を逆運動学で描く。関節の位置は調整画面で決めた値
@@ -843,9 +888,15 @@ const ART = /*ART*/;
     const wiresPut = en => { if (!en.wires) return; const p = shotPic({ art: en.wire }); if (p) for (const [x, up, lean] of en.wires) for (let k = 0, X = ax(en.x) + x, Y = ay(en.y) - up; Y >= -16; k++, Y -= 16) shotPut(p, X + lean * k, Y, 0); };
     const barPut = en => { if (!en.bar) return; const p = shotPic({ art: en.bar }), [dx, dy] = Array.isArray(en.out) ? en.out : e7d3(en.a8 || 0, en.out); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, en.barF || 0, null, [dx, -dy]); };
     const drawOwn = () => { barPut(w.m); if (w.m.beam) beamPut(w.m.beam);   // 光の線は、撃つ機体の後ろ（原作の画面）
-      lit(lookOf().me, w.hurtF, w.hurtN, ownPut); };
-    const ownPut = () => {
-      if (!LY) legArt(m.feet[order[0]], true, 1);
+      lit(lookOf().me, w.hurtF, w.hurtN, () => bodyPut(w.m)); };
+    // 人の絵（src/ride.js の表 CREW）：コマは動きから選ぶ。絵は左向きで、足の裏は紙のまん中の 9 px 下。体の傾きに回す
+    const crewPut = m => { const p = shotPic({ art: RIDE.CREW[m.crew].pic }); if (!p) { const [x0, y0, x1, y1] = bodyBox(m, m.P); R(ax(x0), ay(y1), ax(x1) - ax(x0), ay(y0) - ay(y1), '#e07030'); return; } const h = p.im.height; spr(p.im, m.x, m.y, m.th * m.facing, h / 2, h / 2 + 9 - (m.P.hStand - m.P.hip[1]) / PXM, m.facing > 0, PXM / PX, [RIDE.frameOf(m) * h, h]); };
+    // 乗り降りできる体（自機と、降りて残した機体・仲間）を描く：体の欄 mech（機体の表の名前）か crew（人の表の名前）から
+    const bodyPut = m => {
+      if (m.crew) { if (jetPic(1)) for (const q of jetsOf(m)) flame(m, jetPic(1), ...q.slice(0, 3), q[4]); crewPut(m); return; }
+      const fr = frame(m), f = m.facing, order = f > 0 ? [1, 0] : [0, 1];
+      const own = MECHS[m.mech], pic = own.pic && IMG[own.pic], upx = GAME_U[own.game].px, LY = own.art || (pic ? 'pic' : ''); // 機体の表の欄 art を持つ機体（レイノス）：上の drawSuit で描く（絵の大きさは MECH_ART の sc で面に合わせる）
+      if (!LY) legArt(m, fr, m.feet[order[0]], true, 1);
       const jp = jetPic(1), back = jp && inVac() && MECH_ART[LY] && MECH_ART[LY].back, jets = jp ? jetsOf(m) : [];   // 絵のある作品：噴射口ごとの炎。背負う噴射器がある間は、力の合計の反対向きの炎を、その 2 つの口に出す（炎の出る所は絵。力は物理の噴射口のまま）
       if (back) { const F = jets.reduce((s, q) => [s[0] + q[3] * Math.cos(q[2]), s[1] + q[3] * Math.sin(q[2])], [0, 0]); if (Math.hypot(...F) >= JET_MIN) for (const [u, v] of back.tips) { const [bx, by] = [u * m.P.artPx, v * m.P.artPx], c = Math.cos(m.th), n = Math.sin(m.th); flame(m, jp, m.x + bx * f * c - by * n, m.y + bx * f * n + by * c, Math.atan2(F[1], F[0]), Math.hypot(...F) / jetRef(m)); } }
       else for (const q of jets) flame(m, jp, ...q.slice(0, 3), q[4]);
@@ -860,7 +911,7 @@ const ART = /*ART*/;
       }
       const po = !LY && !m.shield && kitOf(m).pose && kitOf(m).pose(m.wv), pim = po && skinOf('vx_shot_' + po[0], 1), posed = !!(pim && pim.width), pw = posed && pim.width / VWPN.puSwing;   // 武器が上半身ごと絵を替えている間（一式の欄 pose。腕と光の玉まで 1 枚に入っている）
       if (LY) { /* 下で描く */ } else if (posed) spr(pim, m.x, m.y, m.th * f, 14, 15, f < 0, VSC, [Math.floor(po[1]) * pw, pw]); else if (m.shield && IMG.torsoShield) sprV(skinOf('torsoShield'), m.x, m.y, m.th * f, 12, 14, f < 0); else sprV(skinOf('torso'), m.x, m.y, m.th * f, 14, 14, f < 0); // シールドを構えた上半身（原作の絵は上半身ごと差し替わる）
-      if (!LY) legArt(m.feet[order[1]], false, -1);
+      if (!LY) legArt(m, fr, m.feet[order[1]], false, -1);
       if (m.pack) { loose(packAt(m)); const { jet: { art, at: [u, v] }, acc } = PACK[m.pack], [ax, ay] = m.packF || [0, 0], F = Math.hypot(ax, ay), c = Math.cos(m.th), n = Math.sin(m.th); if (F > 1 && shotPic({ art })) flame(m, art, m.x + u * f * c - v * n, m.y + u * f * n + v * c, Math.atan2(-ay, -ax), F / (acc + G)); }   // 背負う噴射器と、その光：噴射器の力（m.packF）の反対へ噴く。大きさは、出せるいちばん強い力との割合から（表 PACK の欄 jet）
       const shd = fr.sho, aArm = f > 0 ? m.aim : Math.PI - m.aim, angA = Math.atan2((fr.elb[0] - shd[0]) * f, -(fr.elb[1] - shd[1])); // 上腕の向き：肩から肘へ
       if (!m.shield && !LY && !posed) sprV(skinOf('armB'), fr.elb[0] - 2 * PXM * f, fr.elb[1], aArm, 6, 13, f < 0);   // 前腕と砲：肘の位置に、照準の向きで
@@ -952,9 +1003,10 @@ const ART = /*ART*/;
       saucer: en => { spr(IMG.saucer, en.x, en.y, 0, 16, 17, false); },
     };
     const enPut = en => {
-      if (en.self) { g.save(); g.translate(Math.round(ax(en.x) - ax(m.x)) * Z, Math.round(ay(en.y) - ay(m.y)) * Z); ownPut(); g.restore(); return; }   // ばらばらになる自機（sim.js の ruin）
+      if (en.self) { g.save(); g.translate(Math.round(ax(en.x) - ax(m.x)) * Z, Math.round(ay(en.y) - ay(m.y)) * Z); bodyPut(m); g.restore(); return; }   // ばらばらになる自機（sim.js の ruin）
       if (en.hp <= 0) return;
       wiresPut(en); if (en.hide) return; barPut(en);   // hide：体の絵を出さない物（地図の絵に描かれている場面 4 のエンジン、壊れて上がる砲台）
+      if (en.w && (en.w.m.mech || en.w.m.crew)) { bodyPut(en.w.m); return; }
       if (hasPic(en)) { wordPut(en); if (en.top) wordPut({ ...en, ...en.top }); return; }   // top：上に重ねる 2 枚目（レイノスの浮く砲台の砲塔）
       { const dr = DRAW[en.type]; if (dr) { dr(en); return; } }
       if (en.ring) en.ring.forEach(([x, y, k], i, all) => { const q = all[i + 1]; if (q ? !turnPic('lyu_ring', k, 16, (x + q[0]) / 2, (y + q[1]) / 2) : i && !turnPic('lyu_ring', all[i - 1][2], 16, x, y, 'E')) R(ax(x) - 6, ay(y) - 6, 12, 12, '#e0a050'); });   // 一騎打ちの相手の、つながって回る節（leynos.js の ringAt）。節の絵は次の節との真ん中、先の飾りは最後の節の向き
@@ -1007,7 +1059,7 @@ const ART = /*ART*/;
       const p = parts[k]; p.life -= dtR; if (p.life <= 0) { parts.splice(k, 1); continue; }
       p.x += p.vx * dtR; p.y += p.vy * dtR; p.vy -= G * dtR; R(ax(p.x), ay(p.y) - 1, 1, 1, p.col);
     }
-    frontPut(); thingsPut(2); trailPut(true); puffsPut(true); motesPut(); grainsPut(2); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
+    gasPut(); rainPut(); frontPut(); thingsPut(2); trailPut(true); puffsPut(true); motesPut(); grainsPut(2); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
     if (burn[1]) redPut(burn[1]);
     radarPut(lookOf().radar);
     { const n = missionMsg ? 0 : Math.round(GM.dimOf(w)); if (n > 0) dimPut(n, GM.white(w)); }   // ミッションを終えて止まっている間は消さない
@@ -1056,11 +1108,13 @@ const ART = /*ART*/;
     let say = null; { const md = STAGES[stage].mod, h = md && md.hud ? md.hud(w) : {};   // 面の進行の係が出す表示（msg：言葉、pos：位置の欄に足す文、mode・spd・zg：動きの欄）
       if (md) say = h.msg || ''; if (h.pos) $('hPos').textContent += h.pos; if (h.mode) $('hMode').textContent = h.mode; if (h.spd) $('hSpd').textContent = h.spd; if (h.zg != null) $('hZg').textContent = h.zg; }
     if (failWhy && !missionMsg) say = (w.st && TALK.talking(w.st) ? TALK.shown(w.st) + '　' : '') + '失敗：' + failWhy + '　― ' + STAGES[restartAt()].n + ' の始めからやり直す';   // 失敗とミッションの言葉は、係の言葉より前に出す（原作の会話が出ていれば、その後ろに続ける）
+    $('clock').textContent = mission ? ORDER.clock(mission.id, GM.carry.clock) : '';
     if (missionMsg) say = missionMsg; else if (mission) $('hPos').textContent = '［' + mission.name + '］　' + $('hPos').textContent;
     if (say != null) msgPut(say, missionMsg ? null : TALK.faceOf(w.st));
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%'; { const K = lookOf().gauge, n = K && w.hurtF != null ? clockOf(w) - w.hurtF : -1; $('bHP').style.background = n >= 0 && n < K.n ? K.col : ''; }
     { const t = '武器：' + (weapon ? '主砲' : kitOf(w.m).name(w.m.wv)); if ($('bWeapon').textContent !== t) $('bWeapon').textContent = t; }
     subShow();
+    { const on = !RIDE.canAlight(w); if ($('bRide').hidden !== on) $('bRide').hidden = on; }
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
     $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv, w) + (GAME_U[w.game].score ? '　得点 ' + GAME_U[w.game].score * GM.carry.score[w.game] : '');
     $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mBoost').style.background = m.hot ? 'var(--rd)' : 'var(--cy)';   /* 赤：過熱（満タンに戻るまで噴けない。レイノス2） */ $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%';
@@ -1085,21 +1139,21 @@ const ART = /*ART*/;
     bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = lp !== 0;   /* 0：くり返さずに終わる曲（song_loop.py の once） */ bgmEl.volume = v; bgmEl.play().catch(() => { bgmKey = null; }); }
   // 効果音：原作の音を、音楽を止めた状態で 1 つずつ録った物（romtools/valken_se.py・leynos_se.py・leynos2_se.py → se_cut.py）。ファイルの名前は「作品_se＋原作の音の番号」。
   //  武器と爆発の音の番号は、武器の表の欄 se と爆発の行の欄 se が持ち、出来事が番号を運ぶ（検証 401.6 の案。敵・味方・仕掛けの弾は、出す所の欄 se（sim.js の shotOut））。下の表は、武器によらない出来事の番号：
-  //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、lock 照準の固定の切りかえ、reload 弾倉の入れ替えの始め、guard 盾を構えた、pickup 箱を取った、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）。
+  //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、pickup 箱を取った、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）。武器と盾の出来事 swap・lock・reload・guard は、武器の一式の表が持つ（sim.js の KITS の欄 ev）。
   //  [番号, 強さ] の行は、出来事の強さ（着地の速さ m/s）がそれをこえた時だけ鳴る：レイノスの着地は原作の 2.5 px／f ＝ 落ちた高さ 37 px から（検証 401.2。原作の重力での高さを、本物の重力の速さに直す）
-  const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', kick: '78', land: '66', bottom: '66', burn: '06', swap: '00', guard: '31', pickup: '12', boom: '53' },
-    l: { cannon: '04', land: ['05', LAND_L], boom: '1d' }, l2: { swap: '84', lock: '80', reload: '81', cannon: '8d', kick: '73', land: '86', boom: '06', body: '04', guard: '82' }, g: { kick: '0f', land: '10', boom: '67' } }, seBuf = {}, seOn = {}, seSrc = {};   // seOn・seSrc：鳴っている口 → 優先・音（口の決まりは src/game.js の seTake）
+  const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', kick: '78', land: '66', bottom: '66', burn: '06', pickup: '12', boom: '53' },
+    l: { cannon: '04', land: ['05', LAND_L], boom: '1d' }, l2: { cannon: '8d', kick: '73', land: '86', boom: '06', body: '04' }, g: { kick: '0f', land: '10', boom: '67' } }, seBuf = {}, seOn = {}, seSrc = {};   // seOn・seSrc：鳴っている口 → 優先・音（口の決まりは src/game.js の seTake）
   const audio = () => { const AC = window.AudioContext || window.webkitAudioContext; if (!bgmCtx && AC) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = VOL; bgmGain.connect(bgmCtx.destination); } if (bgmCtx && bgmCtx.state === 'suspended') bgmCtx.resume(); return bgmCtx; };
   const seLoad = key => { if (seBuf[key] !== undefined) return; seBuf[key] = null; fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { seBuf[key] = buf; }).catch(() => {}); };
   // 作品の音は、作品を選んだ時（音の口が開いてから）に全部読んでおく。読みおわる前に頼まれた音は鳴らない
   const seFor = new Set(); function sePrep(game) { if (!bgmCtx || seFor.has(game) || typeof BGMLIST === 'undefined' || !BGMLIST) return; seFor.add(game); for (const k of BGMLIST) if (k.startsWith(game + '_se')) seLoad(k); }
   // 番号の音の中身。まだ無ければ null を返す
   //  ヴァルケンは音の材料を場面ごとに読みこむので、番号が同じでも中身の違う場面がある（検証 584.2）。その場面で録ったファイルには、名前の終わりに _s場面 が付く
-  function seGet(id) { const all = id && GM.seOf(w.game, id).join('_se'), own = all + '_s' + STAGES[stage].sc, key = typeof BGMLIST !== 'undefined' && BGMLIST && BGMLIST.includes(own) ? own : all; if (!id || !audio() || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return null;
+  function seGet(id) { const [gm, no] = id ? GM.seOf(w.game, id) : [], all = gm + '_se' + no, own = all + '_s' + (gm === w.game ? STAGES[stage].sc : ''), key = typeof BGMLIST !== 'undefined' && BGMLIST && BGMLIST.includes(own) ? own : all; if (!id || !audio() || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return null;
     seLoad(key); return seBuf[key]; }
   const sePlay = (buf, loop) => { const s = bgmCtx.createBufferSource(), gn = bgmCtx.createGain(); gn.gain.value = VOL; s.buffer = buf; if (loop) { s.loop = true; [s.loopStart, s.loopEnd] = loop; } s.connect(gn); gn.connect(bgmCtx.destination); s.start(); return s; };
   // 出来事の音。id があればその番号、無ければ表 SND の番号。どの口で鳴り、どの音を切るかは GM.seTake
-  function sfx(k, id, str = 0) { if (id === undefined) { const q = (SND[w.game] || {})[k]; id = Array.isArray(q) ? (str > q[1] ? q[0] : '') : q; } const buf = seGet(id); if (!buf) return;
+  function sfx(k, id, str = 0) { if (id === undefined) { const own = (kitOf(w.m).ev || {})[k], q = own ? armSe(w.m, own) : (SND[w.game] || {})[k]; id = Array.isArray(q) ? (str > q[1] ? q[0] : '') : q; } const buf = seGet(id); if (!buf) return;
     const q = GM.seTake(seOn, w.game, id); if (!q) return;
     if (seSrc[q.at]) seSrc[q.at].stop(); const s = seSrc[q.at] = sePlay(buf); seOn[q.at] = q.p; s.onended = () => { if (seSrc[q.at] === s) { delete seSrc[q.at]; delete seOn[q.at]; } }; }
   let talkO = null;   // 前に画面に出ていた会話（会話の音。TALK.heard）
@@ -1129,7 +1183,7 @@ const ART = /*ART*/;
     if (!menuOn && !filmDone && !rest) {
       acc += dtR * (slow ? 0.25 : 1) * GM.pace(w); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
-      while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = false; events(); acc -= DT; n++; }
+      while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = edge.ride = edge.talk = false; events(); acc -= DT; n++; }
       { const q = TALK.heard(w.st, talkO); talkO = q.now; for (const id of q.ids) sfx('se', id); }   // 会話の窓と文字の音
       if (n === 16) acc = 0;
       //  結果を決めるのも、いつ移るかも src/game.js（judge・after）。ここは画面を替えるだけ

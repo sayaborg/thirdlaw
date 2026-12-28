@@ -6,16 +6,18 @@ import sys, wave
 import numpy as np
 from gunhazard import WRAM, Game
 from gunhazard_map import ROUTE, guard
-FROM = {'1B': '1-1', '26': '1-1', '06': '1-2', '14': '1-2', '09': '1-3'}   # 曲（原作の番号）→ それが鳴る面（道は gunhazard_map.py の ROUTE）
+FROM = {'20': '/tmp/ghfoot_20.st', '1B': '1-1', '26': '1-1', '06': '1-2', '14': '1-2', '09': '1-3', '25': '/tmp/ghfoot_25.st', '0B': '/tmp/ghfoot_0B.st', **{q: f'/tmp/ghsankt_{q}.st' for q in ('1E', '2C', '4B')}, '0E': '/tmp/ghelene_0E.st', '2E': '/tmp/ghalp_2E.st', '15': '/tmp/ghhorn_15.st', **{q: f'/tmp/ghvent_{q}.st' for q in ('3A', '4A')}}   # 曲（原作の番号）→ それが鳴る面（道は gunhazard_map.py の ROUTE）か、頼まれた時の状態のファイル（romtools/scratch/verify/ghfoot.py が残す）
 ASK = 0x1F00   # 音の係への頼み：命令（$10 曲）と番号
 
 
 def main(name, out, sec='300'):
-    stage = FROM[name]; g = Game(); g.start(0, stage, wait=1); e, full = g.e, [0]
-    for keys in (k(i) for _, n, k, _ in ROUTE[stage] for i in range(n)):   # この曲が頼まれる所まで進む
+    stage = FROM[name]; made = stage.endswith('.st'); g = Game(); g.start(0, '1-1' if made else stage, wait=1); e, full = g.e, [0]
+    if made: e.load(open(stage, 'rb').read())
+    for keys in () if made else (k(i) for _, n, k, _ in ROUTE[stage] for i in range(n)):   # この曲が頼まれる所まで進む
         e.step(keys); guard(e, full); w = e.ram()[WRAM]
         if w[ASK] == 0x10 and w[ASK + 1] == int(name, 16): break
-    else: sys.exit('曲 ' + name + ' は、道の終わりまで頼まれなかった')
+    else:
+        if not made: sys.exit('曲 ' + name + ' は、道の終わりまで頼まれなかった')
     rate, buf, n = int(e.em.get_audio_rate()), [], 0
     while n < float(sec) * rate:
         e.step([]); buf.append(e.em.get_audio().copy()); n += len(buf[-1])

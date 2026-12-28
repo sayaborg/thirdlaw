@@ -2,7 +2,7 @@
 const S = require('../src/sim.js'), { play, frame, put, GM } = require('./world.js'); let bad = 0;
 const say = (ok, t) => { if (!ok) bad = 1; console.log((ok ? 'ok  ' : 'NG  ') + t); };
 // go で壊したあと 40 f に出た爆発の「絵・音 × 個数」
-const seen = (id, go) => { const w = play(id, { enter: false }); w.ghost = 1; const e = go(w); w.enemies = []; w.shots = []; const L = {}; for (let k = 0; k < 160; k++) { w.m.ev = []; S.step(w, {}, GM.DT); for (const q of w.m.ev) if (q[0] === 'boom') { const n = (q[5] ? '輪' : '1') + (q[6] === undefined ? '既定' : q[6]); L[n] = (L[n] || 0) + 1; } } return Object.entries(L).map(q => q.join('×')).join('、'); };
+const seen = (id, go) => { const w = play(id, { enter: false }); w.ghost = 1; const e = go(w); w.enemies = []; w.shots = []; const L = {}; for (let k = 0; k < 160; k++) { w.m.ev = []; S.step(w, {}, GM.DT); for (const q of w.m.ev) if (q[0] === 'boom') { const n = (q[5] ? '輪' : '1') + (q[6] === undefined ? '既定' : q[6].replace(/^v:/, '')); L[n] = (L[n] || 0) + 1; } } return Object.entries(L).map(q => q.join('×')).join('、'); };
 const at = (w, o) => Object.assign({ type: 'l2fly', x: w.m.x + 200, y: w.m.y, hp: 0, hp0: 1 }, o), kill = o => w => S.felled(w, at(w, o)), hit = o => w => S.crashed(w, at(w, o));
 const T = [['ふつうの敵', seen('v:4', kill({})), '輪69×1'], ['据えつけの物 v32', seen('v:3', kill({ fell: 'v32' })), '1×8、153×8'], ['箱 0E', seen('v:1', kill({ type: 'box' })), '1既定×1'],
   ['触れたミサイル（rammed）', seen('v:1', hit({ fell: 'v1', rammed: 'v8' })), '輪69×1'], ['撃ったミサイル', seen('v:1', kill({ fell: 'v1', rammed: 'v8' })), '169×1'], ['触れた形の書いてない物', seen('v:10', hit({})), '輪69×1']];

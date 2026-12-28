@@ -9,7 +9,7 @@ const els = {}, listeners = {};
 const mkEl = id => ({ id, style: {}, value: id === 'selG' ? '1' : id === 'inBack' ? '77' : id === 'inSho' ? '40' : '', textContent: '', clientWidth: 1024, width: 0, height: 0, tabIndex: 0, _l: {},
   firstChild: { style: {} }, addEventListener(t, f) { (this._l[t] = this._l[t] || []).push(f); }, setAttribute() {}, appendChild() {}, focus() {}, blur() {}, scrollIntoView() {}, click() { (this._l.click || []).forEach(f => f({})); },
   querySelector() { return { disabled: false }; }, getBoundingClientRect() { return { left: 0, top: 0, width: 768, height: 672 }; },
-  getContext() { return new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } }); } });
+  getContext() { return new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'measureText' ? q => ({ width: 22 * q.length }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } }); } });
 let raf = null, calls = 0;
 const ctx = {
   document: { getElementById: id => (els[id] = els[id] || mkEl(id)), createElement: () => mkEl('canvas'), body: { classList: { _s: new Set(), add(c) { this._s.add(c); }, contains(c) { return this._s.has(c); } } } },
@@ -23,10 +23,10 @@ for (const s of scripts) vm.runInContext(s, ctx, { filename: path.basename(file)
 let t = 0; const frames = n => { for (let i = 0; i < n; i++) { t += 1000 / 60; const f = raf; f(t); calls++; } };
 const key = (code, down) => (listeners[down ? 'keydown' : 'keyup'] || []).forEach(f => f({ code, repeat: false, preventDefault() {} }));
 // ミッション選択の画面（段階 6-4）：始めは開いていて進まない。出撃で、選んであるミッション（始めは V1）が始まり、M で開くと止まる
-{ const T = vm.runInContext('TL_TEST', ctx); els.wayFree.click(); frames(5); const t0 = T.w().t, a = T.menu(); els.start.click(); frames(5); const b = [T.menu(), T.mstate().mission], t1 = T.w().t; key('KeyM', true); key('KeyM', false); frames(5); const t2 = T.w().t, c = T.menu(); key('KeyM', true); key('KeyM', false); T.mission('');
+{ const T = vm.runInContext('TL_TEST', ctx); els.wayFree.click(); frames(5); const t0 = T.w().t, a = T.menu(); els.start.click(); els.orderGo.click(); frames(5); const b = [T.menu(), T.mstate().mission], t1 = T.w().t; key('KeyM', true); key('KeyM', false); frames(5); const t2 = T.w().t, c = T.menu(); key('KeyM', true); key('KeyM', false); T.mission('');
   const ok = a && !b[0] && b[1] === 'V1' && !(t0 > 0) && t1 > 0 && t2 === t1 && c && !T.menu(); console.log('ミッション選択の画面：始めは開いている・出撃で V1・M で止まる' + (ok ? '　ok' : '　NG ' + JSON.stringify([a, b, t0, t1, t2, c]))); if (!ok) process.exitCode = 1; }
 // 物語（docs/STORY.md）：始めは序の段。「読む」で頁が出て、読み終えると一件目の始めの任務 G1 で止まる。出撃して終えると、記録を読んでから、次の任務 G2 で止まる。
-{ const T = vm.runInContext('TL_TEST', ctx), S = () => T.mstate(); els.bMenu.click(); els.wayStory.click(); const a = [S().step, S().reading]; els.start.click(); const b = S().reading; for (let i = 0; i < 99 && S().reading; i++) els.readN.click(); const c = S().step, d = S().story.length; els.start.click(); frames(5); const e = [T.menu(), S().mission];
+{ const T = vm.runInContext('TL_TEST', ctx), S = () => T.mstate(); els.bMenu.click(); els.wayStory.click(); const a = [S().step, S().reading]; els.start.click(); els.orderGo.click(); const b = S().reading; for (let i = 0; i < 99 && S().reading; i++) els.readN.click(); const c = S().step, d = S().story.length; els.start.click(); els.orderGo.click(); frames(5); const e = [T.menu(), S().mission];
   T.clear(); const f = [T.menu(), S().reading, els.readP.textContent.startsWith('発表：')]; for (let i = 0; i < 99 && S().reading; i++) els.readN.click(); const h = [S().step, S().reading]; els.wayFree.click(); els.mClose.click(); T.mission(''); T.go('v:0');
   const ok = a.join() === 'c0.open,false' && b && c === 'G1' && d === 2 && e.join() === 'false,G1' && f.every(q => q) && h.join() === 'G2,false'; console.log('物語：序から読んで G1、終えると記録、次は G2' + (ok ? '　ok' : '　NG ' + JSON.stringify([a, b, c, d, e, f, h]))); if (!ok) process.exitCode = 1; }
 els.cv._l.mousemove.forEach(f => f({ clientX: 600, clientY: 300 }));
