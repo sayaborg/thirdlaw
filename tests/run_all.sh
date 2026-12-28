@@ -13,6 +13,7 @@ while IFS= read -r line; do
   n=$((n + 1)); printf '%s\n' 'need() { for d; do [ -f "../assets/original/$d.js" ] || { : > "$0.skip"; exit 0; }; done; }' "$line" > "$out/$n.sh"
 done <<'ITEMS'
 echo "== 物語の順番・記録・用語の読みかえ（docs/STORY.md）"; node story.js
+echo "== 任務の時刻・命令・時計（src/order.js）"; node order.js
 echo "== 値の抜け（undefined / NaN。全部の値の組）"; node psets_check.js
 echo "== ブラウザ用の A の一覧の抜け"; node a_lists.js
 need vscenes; echo "== 絵の名前の抜け（試作 496）"; node art_names.js
@@ -122,6 +123,7 @@ echo "== 段の角へ胴から降りても跳ね飛ばないか"; node corner_la
 echo "== 横に速いまま落ちても足が着くか"; node fast_land.js
 echo "== ダッシュで床の端から出ても、宙で回って倒れないか"; node edge_run.js
 echo "== レイノス2 のダッシュと宙の動きに背中の噴射を使うか"; node dash_jet.js
+echo "== 背中の噴射で押すダッシュが、下り坂で床を離れないか"; node downhill_jet.js
 echo "== 天井の低い所で跳んでも、頭を強く打たず、倒れないか（設計の見直し 97）"; node low_roof.js
 echo "== 坂へ走りこんで倒れないか（設計の見直し 167）"; node slope_run.js
 echo "== 急な坂を、横を押すだけで歩いて越えられるか"; node steep_walk.js

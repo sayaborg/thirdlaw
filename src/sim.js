@@ -412,9 +412,9 @@ function floorHip(m, slope) {
 }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
 const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK', 'vTrip', 'vStep', 'vGive'], '-0.5': ['kCap', 'tSwing', 'tWalk', 'seeT'], '-1': ['leanK'] };
-let WORK = 'v';   // 今の世界の作品（GAME_U の行）。重力 G と同じく、全部の世界で 1 つ
+let WORK = 'v', WG = 0;   // 今の世界の作品（GAME_U の行）と、値の組を作った重さ。重力 G と同じく、全部の世界で 1 つ
 function setWorld(g, game = 'v') {
-  G = g; WORK = game;
+  G = WG = g; WORK = game;
   for (const key in BASE) delete BASE[key];   // 前の値を残さない（機体の組だけにある欄が基準へ混ざらないように）
   Object.assign(BASE, cloneP(B), pxLen(BODY, PXM), { I: B.M * B.gyr * B.gyr, artPx: PXM });
   for (const e in BY_G) for (const k of BY_G[e]) BASE[k] = Array.isArray(B[k]) ? B[k].map(v => v * Math.pow(g / G0, +e)) : B[k] * Math.pow(g / G0, +e);
@@ -599,6 +599,8 @@ let MAP = [], COLS = new Map(); const COL = 4;
 //  FORE：種類 3 の足場を除いた一覧（種類 3 が無ければ null）、BARE：空の一覧。どちらも［ほかの箱, 地図の箱, 列の覚え］で、inTerr が使う
 let FORE = null; const BARE = [[], [], new Map()];
 function setSolids(a, map = []) { SOLIDS = a; MAP = map; COLS = new Map(); const near = r => r[4] !== 3; FORE = a.every(near) && map.every(near) ? null : [a.filter(near), map.filter(near), new Map()]; }
+// 別の世界を作って調べる仕事 fn をして、全部の世界で 1 つの設定（重さ・作品・地形・敵のひな形）を元に戻す。遊んでいる途中の世界は、そのまま続けられる
+function aside(fn) { const g = WG, game = WORK, q = [G, ENEMIES, SOLIDS, MAP, COLS, FORE]; try { return fn(); } finally { setWorld(g, game); [G, ENEMIES, SOLIDS, MAP, COLS, FORE] = q; } }
 function rectsAt(x) { if (!MAP.length) return SOLIDS; const k = Math.floor(x / COL); let c = COLS.get(k);
   if (!c) COLS.set(k, c = MAP.filter(r => r[1] >= (k - 1) * COL && r[0] <= (k + 2) * COL).concat(SOLIDS)); return c; }
 // 5番目の値が 1 の箱は「すり抜け足場」：上から乗れるが、下からは通り抜け、胴体は当たらない。下＋ジャンプで降りられる
@@ -772,7 +774,7 @@ function zgAlloc(P, D, tau, e, prev, gain = 1, main = true) {
 }
 
 // 面をまたいで持ち越す物の入れ物：v＝ヴァルケンの武器（原作どおり持ち越す）、won＝結末を分ける目標を果たした場面（vscene.js が書く）
-const newCarry = () => ({ v: null, l: null, hp: 1, score: { v: 0, l: 0 }, count: 0, won: {}, flag: {}, warned: 0, seed: 20261130 });   // v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合。warned：耐久が少ない警告の会話を、もう出した（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）。seed：レイノスの、面が替わっても続く乱数の種（面の状態の欄 luck から引く）
+const newCarry = () => ({ v: null, l: null, hp: 1, score: { v: 0, l: 0 }, count: 0, won: {}, flag: {}, warned: 0, seed: 20261130, clock: 0 });   // clock：任務の経過（H 時からの秒。自機が動き出す前はマイナス。src/order.js の時計）。v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合。warned：耐久が少ない警告の会話を、もう出した（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）。seed：レイノスの、面が替わっても続く乱数の種（面の状態の欄 luck から引く）
 // 積んだ装甲の重さ：機体の重さを、値の組の k 倍にする。力（脚・噴射・車輪・制動）は変わらないので、重さの倍数か加速で書いた値は k で割る。だから重いほど、跳び・走り出し・上昇が鈍る
 //  形は同じとして、慣性も k 倍。姿勢の戻しなどの制御の強さは変えない（出せる力の上限の中で働く）。何度呼んでも、いつも値の組から数えた k 倍（m.load）になる
 const FORCES = ['fLeg1', 'fLeg2', 'fJump', 'thrust', 'rcs', 'aWalk', 'aDrive', 'pw', 'aBrake', 'bWalk', 'drag'];
@@ -2568,7 +2570,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // ダッシュを背中の噴射でも押す機体（P.dashJet）：無重力で押す加速 zgA を限りに、力の線を噴射口から重心へ通す（回す力は出ない）。体が前へ傾くと力の線は床へも向くので、その分 press（1 kg あたり）は脚が支える
     m.thr = []; m.press = 0;
     if (P.dashJet && rolling && inp.dash && inp.mx * m.facing > 0 && a * inp.mx > 0) { const b = fr.loc(P.bp), ux = m.x - b[0], uy = m.y - b[1], l = Math.hypot(ux, uy), on = ux * sF - uy;   // on：足もとの床へ押しつける分（坂では、前へ押す力も床へ向く）
-      const F = Math.min(P.M * P.zgA, P.M * 3 * Math.abs(vdes - m.vx), on > 0 ? Math.max(0, fMax - Fy) * l / on : Infinity) / l;   // 床へ押しつける分を、脚が支えきれるまで
+      const F = Math.min(P.M * P.zgA, P.M * 3 * Math.abs(vdes - m.vx), on ? Math.max(0, on > 0 ? fMax - Fy : Fy) * l / Math.abs(on) : Infinity) / l;   // 脚の力が 0〜fMax に収まるまで：床へ押しつける分は支えきれるだけ、床から引き離す分（下り坂）は足が床に残るだけ
       m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy = Math.max(0, Fy + F * on); }
     // 姿勢：加速に合わせて前傾、欲しいトルク
     // ローラー中は加速に合わせて大きく傾ける。傾きは「実際に出ている加速＋leanLead」までに抑える（滑る路面で前のめりに倒れないため）
@@ -3435,7 +3437,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   chaseWay, haltX, leapHits, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
-  setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
+  setGravity, aside, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
   knockMe, struck, touchMe, guardMul, VBL, placeEn, airK, origG, atOrig, VWPN, LWPN,
   L2WPN, L2MSL_KG, launcher, lwRecoil, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
   KITS, kitOf, armSe, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt,
