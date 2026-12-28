@@ -11,7 +11,7 @@ while n<N and f<9000:
     e.step([] if on else (['RIGHT','Y'] if f%40<34 else ['RIGHT','B'])); f+=1; w=e.ram()[0x7E0000]
     if on:
         for a in range(0xBC0,0xE00,0x40):   # 弾の枠：前の f に空だったか、年齢が戻った物を 1 発と数える
-            t=w[a+0x1C] if u(w,a) else -1; new=t>=0 and (last.get(a,-1)<0 or t<last[a]); last[a]=t; shot+=new
+            t=w[a+0x1C] if u(w,a) else -1; new=t>=0 and (last.get(a,-1)<0 or t<last[a]-1); last[a]=t; shot+=new
             if new and shot<4: print('弾',hex(a),w[a:a+0x40].hex(' ',2))
         for a in range(0xE80,0x1340,0x40):
             if not u(w,a) or u(w,a+0x30)!=foe or w[a+0x1C]<2: continue
