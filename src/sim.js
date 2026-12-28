@@ -2820,13 +2820,13 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const hNow = clamp(hp[1] - (sup.length ? D.ys : gnd(hp[0], hp[1])), P.hCrouch, P.hStand);
   const span = (h, s = 0) => { const H = h - P.ankle; return P.rollReach * Math.max(0.1, (Math.sqrt(Math.max(0, P.legMax * P.legMax * (1 + s * s) - H * H)) - s * H) / (1 + s * s)); };   // 腰の高さ h から、足の裏を着けて届く長さ。s：その側へ 1 m 進むと床が下がる m
   // lead：足を置く所（腰から）。撃っている間は、反動を受けて釣り合う分だけ、反動の向きへずらす。跳ぶ溜めの間は、蹴る力の線が重心を通る所：横へ蹴る強さの分だけ、進む向きの後ろ（設計の見直し 164）
-  //  重心は蹴る間に平均 T·(vx/3 ＋ v/6) 進み、高さは沈んだ所から伸びきるまでの半ば：そこを、力の線（横と縦の比 (v − vx)/T ÷ fJump·G0）が通る。蹴り始めから終わりまでの 5 点で、足が床を押せる範囲の中で
+  //  重心は蹴る間に平均 T·(vx/3 ＋ v/6) 進み、高さは沈んだ所から伸びきるまでの半ば：そこを、力の線（横と縦の比 (v − vx)/T ÷ fJump·G0）が通る。蹴り始めから終わりまでの 5 点で、足が床を押せる範囲の中で。at は腰から測るので、体が傾いている分（重心と腰の横のずれ）も足す
   // readyJump は待機中の跳躍方向。腰を落とした状態から蹴るので沈む速さは 0。
   const ready = !m.jump && !rolling && inp.readyJump;
   const leadJ = () => {
     const d = ready ? P.jPrep : inp.jump ? P.jDeep : P.jPrep + m.jD;
     const T = kickT(P, gM, ready ? 0 : -Math.sqrt(2 * gM * d), legV(P, d)), v = (ready || inp.mx) * P.vWalk, h0 = Math.max(P.hMin, P.hStand - d);
-    let at = T * (m.vx / 3 + v / 6) - ((h0 + P.hLift) / 2 - P.hip[1]) * clamp((v - m.vx) / T / (P.fJump * G0), -P.mu[0], P.mu[0]);
+    let at = m.x - hp[0] + T * (m.vx / 3 + v / 6) - ((h0 + P.hLift) / 2 - P.hip[1]) * clamp((v - m.vx) / T / (P.fJump * G0), -P.mu[0], P.mu[0]);
     for (const q of [0, 0.25, 0.5, 0.75, 1]) { const go = T * q * (m.vx + (v - m.vx) * q / 2), h = h0 + (P.hLift - h0) * q * q; at = clamp(at, go - footFar(P, h, -m.lf), go + footFar(P, h, m.lf)); }
     return at; };
   const squat = ready || m.jump && m.jPrep && !rolling, lead = clamp(squat ? leadJ() : m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes) - m.aRc * hNow / Math.max(gM, 1), -P.leadMax, P.leadMax);
