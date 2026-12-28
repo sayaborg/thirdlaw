@@ -302,14 +302,23 @@ const footV = (P, push) => push ? P.vWalk : Math.min(P.vWalk, P.vStep), landOn =
 function rollH(P, low) { const h = Math.min(P.hStand, P.ankle + P.shin * Math.cos(P.jAnkle[1]) + P.thigh); return low ? Math.min(h, Math.max(P.hCrouch, P.hStand - low[0] * low[1])) : h; }
 // 姿勢を変えきるまでの時間（姿勢の制御 kp から）。先の床に合わせる動きは、この時間だけ手前から始める
 const poseTime = P => 4 / Math.sqrt(P.kp);
-// 歩いて坂へ入る速さの限り：先の坂（stepReach ごとの傾き）を上る速さ（upRate）まで、b で手前から落とせる速さ
-function climbCap(m, x, y, d, b) {
-  const P = m.P, v = m.vx * d, late = v * poseTime(P), L = P.stepReach, e = L / 4, h = [y]; let cap = Infinity;
-  for (let i = 0, l = 0; l < late + v * v / (2 * b); l = ++i * e) {
-    for (let j = h.length; j <= i + 4; j++) h[j] = floorAlong(x + d * (j - 1) * e, h[j - 1], x + d * j * e, m.ign);
-    cap = Math.min(cap, Math.sqrt((P.vWalk * upRate(P, (h[i + 4] - h[i]) / L)) ** 2 + 2 * b * Math.max(0, l - late)));
-  }
-  return cap;
+// 今出してよい速さ：この先 e おきの各点 i を通る速さの 2 乗の限り lim(i) を、全部守れるいちばん速い速さ
+//  slow(i)：点 i の所で、速さの 2 乗を 1 m ごとに落とせる量。late：落とし始めるまでに進む長さ。dk(i)：点 i で床の傾きが下へ折れる量
+//  床が下へ折れる所（坂の終わり）では、体は縦の勢いのまま床を離れ、長さ 2·v²·dk ÷ gM だけ飛ぶ。飛んでいる間は速さを落とせないので、着く所までの限りに、床を離れる前に収める
+//  車輪で走る間（roadCap）は dk を渡さない：足が滑る急な坂は車輪では登れず、勢いで越えるので、飛ぶ前から落とすと登りきれない
+function paceCap(v, e, late, gM, lim, slow, dk = () => 0) {
+  const Q = [], V = [], at = i => i < V.length ? V[i] : Infinity;   // V[i]：点 i を通ってよい速さの 2 乗
+  for (let i = 0, W = 0, land = late; W < v * v; i++) { const fly = 2 * Math.max(0, dk(i)) / gM, b = i * e < late ? 0 : slow(i) * e; Q[i] = [lim(i), b, fly]; land = Math.max(land, i * e + fly * v * v); if (i * e >= land) W += b; }
+  for (let i = Q.length - 1; i >= 0; i--) { const [top, b, fly] = Q[i]; V[i] = Math.max(0, Math.min(top, at(i + 1) + b)); if (!fly) continue;
+    let low = V[i], best = 0; for (let n = 1; best < low; n++) { best = Math.max(best, Math.min(low, i + n < Q.length ? n * e / fly : Infinity)); low = Math.min(low, at(i + n)); }   // low：長さ n·e まで飛ぶ間に守る限り
+    V[i] = best; }
+  return Math.sqrt(V[0]);
+}
+// 歩いて坂へ入る速さの限り：先の坂（stepReach ごとの傾き）を上る速さ（upRate）まで、歩いて止まる強さで落とす
+function climbCap(m, x, y, d, gM) {
+  const P = m.P, v = m.vx * d, L = P.stepReach, e = L / 4, h = [y];
+  const k = i => { for (let j = h.length; j <= i + 4; j++) h[j] = floorAlong(x + d * (j - 1) * e, h[j - 1], x + d * j * e, m.ign); return (h[i + 4] - h[i]) / L; };
+  return paceCap(v, e, v * poseTime(P), gM, i => (P.vWalk * upRate(P, k(i))) ** 2, () => 2 * P.bWalk * gM, i => i < 4 ? 0 : k(i - 4) - k(i));
 }
 // 歩きから跳ぶ時の横の速さの限り：床を離れて上がりきるまでに通る所で、進む側の胴の下の角が、坂や段の上を越えていける速さ。届かない高さの壁は見ない。
 //  角が引っかかると、離れたあとは床の力で止められず、前へ回って倒れる。引っかかっても倒れない速さ vTrip より下へは落とさない（段に上がれなくなる）
@@ -342,18 +351,13 @@ function landAim(m, i, hx, hy, gM) {
 //  床が脚の届かない深さへ急に落ちる所（崖）より先は、手前の傾きが続くとみなす：体はそこで床を離れるので、下の床を続きの坂と見ない
 //  そこまでに、止まる時と同じ強さで落とせる分 W（速さの 2 乗）だけ、手前では速くてよい。車輪の止める力は、下り坂では重さの坂に沿う分だけ弱まり、上り坂では強まる（足が滑る急な下りでは、落とせずに増える）。傾きは沈みしろの 2 倍の長さごとの平均で見る（それより短い出っぱりは脚で受け流す）
 function roadCap(m, x, y, gM) {
-  const P = m.P, v = Math.abs(m.vx), d = sgn(m.vx), low = P.vWalk / 2, s = P.hRoll - P.hMin, L = 2 * s, e = L / 4, late = v * poseTime(P);
+  const P = m.P, v = Math.abs(m.vx), d = sgn(m.vx), low = P.vWalk / 2, s = P.hRoll - P.hMin, L = 2 * s, e = L / 4;
   if (v <= low) return Infinity;
-  const top = Math.sqrt(2 * s * (P.fLeg2 * G0 - gM)), kNow = slopeOf(groundRect(x, y + 0.05, m.ign)) * d; let off = false;   // off：崖を過ぎた
-  const h = [0, 1, 2, 3, 4].map(i => y - kNow * (4 - i) * e); let cap = Infinity, W = 0;   // h[4]：今の足もと。手前は今の坂が続いているとみなす
-  for (let i = 0, l = 0; W < v * v; l = ++i * e) {
-    for (let j = h.length; j <= i + 8; j++) { const y1 = off ? 0 : floorAlong(x + d * (j - 5) * e, h[j - 1], x + d * (j - 4) * e, m.ign); off = off || y1 < h[j - 1] - (P.hStand - P.hRollB); h[j] = off ? 2 * h[j - 1] - h[j - 2] : y1; }
-    const k0 = (h[i + 4] - h[i]) / L, k = (h[i + 8] - h[i + 4]) / L;
-    if (k > k0) cap = Math.min(cap, Math.sqrt(Math.max(0, (top / (k - k0)) ** 2 + W)));
-    if (off && k === k0) break;   // 崖の先まで見終えた
-    const c = 1 / Math.hypot(1, k0); if (l >= late) W += 2 * e * c * (Math.min(P.aBrake, P.mu[0] * gM * c) + gM * k0 * c);
-  }
-  return Math.max(cap, low);
+  const top = 2 * s * (P.fLeg2 * G0 - gM), kNow = slopeOf(groundRect(x, y + 0.05, m.ign)) * d, h = [0, 1, 2, 3, 4].map(i => y - kNow * (4 - i) * e); let off = false;   // h[4]：今の足もと。手前は今の坂が続いているとみなす。off：崖を過ぎた
+  const k = i => { for (let j = h.length; j <= i + 8; j++) { const y1 = off ? 0 : floorAlong(x + d * (j - 5) * e, h[j - 1], x + d * (j - 4) * e, m.ign); off = off || y1 < h[j - 1] - (P.hStand - P.hRollB); h[j] = off ? 2 * h[j - 1] - h[j - 2] : y1; } return (h[i + 8] - h[i + 4]) / L; };   // 点 i から先の傾き
+  const bend = i => k(i) - k(i - 4);
+  return Math.max(low, paceCap(v, e, v * poseTime(P), gM, i => bend(i) > 0 ? top / bend(i) ** 2 : Infinity,
+    i => { const q = bend(i), c = 1 / Math.hypot(1, k(i - 4)); return off && !q ? Infinity : 2 * c * (Math.min(P.aBrake, P.mu[0] * gM * c) + gM * k(i - 4) * c); }));   // 崖の先まで見終えたら、そこで見るのをやめる
 }
 // これから通る床に合わせる、体の縦の速さ。望む速さ v を、先の各点で腰が床から脚の届く高さ（沈みきらない hRollB から、立った hStand まで。今それより外なら今の高さ）に入る範囲へ収める。近い点を先に守り、両立しない遠い点は近づいてから合わせる
 function roadV(m, hip, yS, go, v, mean) { const P = m.P, h = hip[1] - yS; let lo = -Infinity, hi = Infinity;
@@ -2451,7 +2455,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     let a, wheel = null; const dir = sgn(mx), v0 = m.vx * dir;
     // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。段に当たったら脚で押さずに立つ（wallWas：前の拍に触れた壁の向き。押し続けると、胴が段の上へ乗り出す）。跳ぶ溜めの間は落とさない
     const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = !rolling && !m.jump && mx !== 0 && blockedAhead(m, m.x, dir, over && v0 > 0 ? walkD(P, v0, P.vTrip, gM) + P.tripGap : P.tripGap, yS);
-    const want = mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), vCap = m.jump ? jumpCap(m, hip[0], yS, dir, want, gM) : v0 <= 0 ? Infinity : climbCap(m, hip[0], yS, dir, P.bWalk * gM), goal = dir * Math.min(slow ? (wallWas * dir < 0 ? 0 : P.vTrip) : Infinity, vCap, Math.abs(want));
+    const want = mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), vCap = m.jump ? jumpCap(m, hip[0], yS, dir, want, gM) : v0 <= 0 ? Infinity : climbCap(m, hip[0], yS, dir, gM), goal = dir * Math.min(slow ? (wallWas * dir < 0 ? 0 : P.vTrip) : Infinity, vCap, Math.abs(want));
     if (rolling) {
       // ダッシュ入力なしで車輪に乗っているのは、勢いよく着地したときとダッシュをやめたとき。
       // 進んでいる向きへ入力していれば、勢いのまま転がり、歩きの速さまで落ちたら歩きに移る。入力がなければ全力で止める
@@ -2816,13 +2820,13 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const hNow = clamp(hp[1] - (sup.length ? D.ys : gnd(hp[0], hp[1])), P.hCrouch, P.hStand);
   const span = (h, s = 0) => { const H = h - P.ankle; return P.rollReach * Math.max(0.1, (Math.sqrt(Math.max(0, P.legMax * P.legMax * (1 + s * s) - H * H)) - s * H) / (1 + s * s)); };   // 腰の高さ h から、足の裏を着けて届く長さ。s：その側へ 1 m 進むと床が下がる m
   // lead：足を置く所（腰から）。撃っている間は、反動を受けて釣り合う分だけ、反動の向きへずらす。跳ぶ溜めの間は、蹴る力の線が重心を通る所：横へ蹴る強さの分だけ、進む向きの後ろ（設計の見直し 164）
-  //  重心は蹴る間に平均 T·(vx/3 ＋ v/6) 進み、高さは沈んだ所から伸びきるまでの半ば：そこを、力の線（横と縦の比 (v − vx)/T ÷ fJump·G0）が通る。蹴り始めから終わりまでの 5 点で、足が床を押せる範囲の中で
+  //  重心は蹴る間に平均 T·(vx/3 ＋ v/6) 進み、高さは沈んだ所から伸びきるまでの半ば：そこを、力の線（横と縦の比 (v − vx)/T ÷ fJump·G0）が通る。蹴り始めから終わりまでの 5 点で、足が床を押せる範囲の中で。at は腰から測るので、体が傾いている分（重心と腰の横のずれ）も足す
   // readyJump は待機中の跳躍方向。腰を落とした状態から蹴るので沈む速さは 0。
   const ready = !m.jump && !rolling && inp.readyJump;
   const leadJ = () => {
     const d = ready ? P.jPrep : inp.jump ? P.jDeep : P.jPrep + m.jD;
     const T = kickT(P, gM, ready ? 0 : -Math.sqrt(2 * gM * d), legV(P, d)), v = (ready || inp.mx) * P.vWalk, h0 = Math.max(P.hMin, P.hStand - d);
-    let at = T * (m.vx / 3 + v / 6) - ((h0 + P.hLift) / 2 - P.hip[1]) * clamp((v - m.vx) / T / (P.fJump * G0), -P.mu[0], P.mu[0]);
+    let at = m.x - hp[0] + T * (m.vx / 3 + v / 6) - ((h0 + P.hLift) / 2 - P.hip[1]) * clamp((v - m.vx) / T / (P.fJump * G0), -P.mu[0], P.mu[0]);
     for (const q of [0, 0.25, 0.5, 0.75, 1]) { const go = T * q * (m.vx + (v - m.vx) * q / 2), h = h0 + (P.hLift - h0) * q * q; at = clamp(at, go - footFar(P, h, -m.lf), go + footFar(P, h, m.lf)); }
     return at; };
   const squat = ready || m.jump && m.jPrep && !rolling, lead = clamp(squat ? leadJ() : m.vx * P.tSwing * 0.5 + P.kCap * (m.vx - vdes) - m.aRc * hNow / Math.max(gM, 1), -P.leadMax, P.leadMax);

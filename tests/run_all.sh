@@ -136,6 +136,7 @@ echo "== 崖へダッシュで走り出す速さ"; node cliff_dash.js
 echo "== 床の上で計画を追う機体が壁の手前で止まる"; node foot_wall.js
 echo "== 坂の四角の境目を横の壁と取り違えない"; node slope_seam.js
 echo "== 谷へ下る坂では、着くまでに速さを落とす"; node valley_dash.js
+echo "== 緩い坂の終わりで床を離れる前に、先の急な坂に合わせて速さを落とす"; node crest_slow.js
 need leynosdata vscenes; echo "== レイノスの面の下り坂で、立ち止まってから歩き出す・撃つ"; node hill_start.js
 echo "== 下り坂で、跳ぶ・振り返る・止まるをして、倒れないか（設計の見直し 98）"; node downhill.js
 echo "== 縮みきった脚の当たりがはね返さないか（設計の見直し 100）"; node bottom.js
