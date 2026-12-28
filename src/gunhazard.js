@@ -1,4 +1,4 @@
-// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b・外壁 1-5c）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）・2-8（ルボンの森）・2-3（ホルン師団施設。外 2-3a と中 2-3b）。docs/GUNHAZARD.md の「面 1-1」〜「面 2-8」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
+// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b・外壁 1-5c）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）・2-8（ルボンの森）・2-3（ホルン師団施設。外 2-3a と中 2-3b）・2-6（デュア師団施設。外 2-6a と中 2-6b）。docs/GUNHAZARD.md の「面 1-1」〜「面 2-8」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
 // 座標は地図の px（左上原点）。1 px は作品の単位（sim.js の GAME_U.g）。数はどれも原作の実測で、測っていない値には【仮】と書く。
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
@@ -16,6 +16,7 @@ const GH = (function () {
     arc: { type: 'gharc', pset: 'gharc', pic: 'gharc', cy: 29 * PX, hp: 2868, col: '#8a4a48' },
     raid: { type: 'ghraid', pset: 'ghraid', pic: 'ghraid', cy: 25 * PX, hp: 72, col: '#7a7058', gun: { v: 2.25, dmg: 7, at: [18, 11], beat: 124, slant: Math.atan(0.5) } },
     gru: { type: 'ghgru', pset: 'ghgru', pic: 'ghgru', cy: 26 * PX, hp: 80, col: '#8a8a76', gun: { v: 2.25, dmg: 8, at: [11, 14], low: [6, 0], beat: 260, slant: Math.PI / 4 } },
+    gru2: { type: 'ghgru2', pset: 'ghgru', pic: 'ghgru2', cy: 26 * PX, hp: 240, col: '#5a6a3a', gun: { v: 3, dmg: 17, at: [11, 14], low: [6, 0], beat: 137, slant: Math.PI / 4 } },
     ldr: { type: 'ghldr', pset: 'ghldr', pic: 'ghldr', cy: 25 * PX, hp: 216, col: '#c07a3a', gun: { v: 2.25, dmg: 8, at: [14, 11], low: [17, 0], beat: 100, burst: 4, gap: 8, slant: Math.atan(0.5) } },
     por: { type: 'ghpor', pset: 'ghpor', pic: 'ghpor', cy: 33 * PX, hp: 52, col: '#7a7a5a' },
     big: { type: 'ghbig', pset: 'ghbig', pic: 'ghbig', cy: 25 * PX, hp: 96, col: '#7a6a5a' },
@@ -47,7 +48,7 @@ const GH = (function () {
   function arcRun(w, s, e) { const x = s.mx(A.haltX(e.w.m)) - s.lim[0], [r, l] = ARC.run; e.dirX = e.dirX || -1; if (x < l) e.dirX = 1; if (x > r) e.dirX = -1;
     e.pad = A.inAir(e.w.m) ? { mx: 0, jump: false } : { mx: e.dirX, dash: true, jump: false }; e.cd = (e.cd ?? 40) - 1; if (e.cd <= 0 && e.face === Math.sign(w.m.x - e.x) && !A.inAir(e.w.m)) { e.cd = ARC.beat; fire(w, e); } }
   // 姿の表：[立つ, 歩く 3 枚, ダッシュ, 宙]（絵 pic のコマ。romtools/gunhazard_stage.py の PICK の並び）
-  const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghshd: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 }, ghraid: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] }, ghldr: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] }, ghpor: { walk: [1, 2, 3, 2], stride: 6, air: 4 }, ghcan2: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghgru: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] } };   // stride：歩きの 1 コマで進む px（無ければ 4）。aim：立って斜め下・斜め上へ構える
+  const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghshd: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 }, ghraid: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] }, ghldr: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] }, ghpor: { walk: [1, 2, 3, 2], stride: 6, air: 4 }, ghcan2: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghgru: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] }, ghgru2: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] } };   // stride：歩きの 1 コマで進む px（無ければ 4）。aim：立って斜め下・斜め上へ構える
   function pose(s, e) { const P = POSE[e.pic], m = e.w && e.w.m; if (!P || !m) return; const v = Math.abs(m.vx) / VPF;
     e.fr = P.fly && e.fly ? (v < 0.6 ? P.turn : P.fly[s.f >> 3 & 1]) : A.inAir(m) ? (P.rise && m.vy > 0 ? P.rise : P.air) : P.dash && v > 1.5 ? P.dash : v > 0.2 ? P.walk[Math.floor(s.mx(e.x) / (P.stride || 4)) & 3] : P.aim && e.look ? P.aim[e.look > 0 ? 1 : 0] : 0; }
 
@@ -253,7 +254,7 @@ const GH = (function () {
   const cardStep = (w, s, e) => { if (touched(w, e)) { s.card = 1; e.hp = 0; } };
   // 置いてある物：[何, 横, 縦] を並べた表 posts から、自機が ahead px まで近づいた物を置く（どちら側からでも）。縦にも広い面は、縦の近さの限りも tall に書く
   const foe = (k, o) => (w, s, x, y) => w.enemies.push(unit(s, k, x, { pilot: foePilot, step: foeStep, face: -1, y: ground(s, x, y), ...o }));
-  const POST = { gru: foe('gru'), raid: foe('raid'), ldr: foe('ldr'), can: foe('can', CANNON), big: foe('big', { pilot: (w, e, em) => ({ ...stand, ax: em.x - 10, ay: em.y }), step: bigStep }),
+  const POST = { gru: foe('gru'), gru2: foe('gru2'), raid: foe('raid'), ldr: foe('ldr'), can: foe('can', CANNON), big: foe('big', { pilot: (w, e, em) => ({ ...stand, ax: em.x - 10, ay: em.y }), step: bigStep }),
     roof: (w, s, x, y) => turret(w, s, x, y, -Math.PI / 2), floor: (w, s, x, y) => turret(w, s, x, y, Math.PI / 2), bike: (w, s, x) => w.enemies.push(bike(s, x)), man: (w, s, x, y) => w.enemies.push(man(s, x, y)),
     mine: (w, s, x, y) => w.enemies.push(thing(s, 'ghmine', x, y, { step: mineStep })), id: (w, s, x, y) => crate(w, s, 'ghcase2', x, y, () => w.enemies.push(thing(s, 'ghcard', x, y, { ally: 1, thru: 1, step: cardStep }))) };
   for (const k in CRATE) POST[k] = (w, s, x, y) => crate(w, s, k, x, y);
@@ -373,24 +374,35 @@ const GH = (function () {
     first(w, s) { s.lim[0] = s.bound[0] = LUBON.left; s.lim[1] = s.bound[1] = LUBON.end + VW; s.wave = LUBON.foe.beat; say(s, 'start', 'ブレンダ：倒せば倒すほど、お金がもらえるわ。がんばってね！'); },
     goal: { wood: '右へ進み、森を抜ける' },
     steps: { wood(w, s) { posts(w, s, LUBON); patrol(w, s, LUBON.foe); if (s.mx(w.m.x) > LUBON.out && quiet(s)) s.clear = true; } } };
-  // 面 2-3（ホルン師団施設）：基地の外を登り、上の扉から中へ入る。中を左へ進み、奥の部屋の箱から、別の基地の ID カードを取る
-  //  door：外の扉 [横, 縦] と、入れる近さ near px。left・right：画面が止まる左と右の端。箱から出る品（修理キットなど）は、まだ無い
-  const HORN = { left: 515, door: [4280, 144], near: 12, ahead: 242, tall: 200, posts: [['floor', 1320, 496], ['roof', 2136, 64], ['roof', 3352, 176], ['roof', 3528, 512], ['roof', 3656, 80], ['roof', 4056, 320], ['roof', 4456, 80], ['ghcase2', 4280, 663],
-    ...[[2136, 519], [2616, 87], [2856, 439], [2920, 183], [3784, 215], [3784, 663], [4088, 663]].map(([x, y]) => ['man', x, y - INDOOR]),
-    ...[[2200, 232], [2232, 232], [2600, 680], [2648, 680], [2792, 184], [2856, 184], [3432, 584], [3496, 584], [3560, 584], [4136, 376], [4232, 376]].map(p => ['mine', ...p])] };
-  const YARD = { ph: 'yard', van: null,
-    first(w, s) { s.lim[0] = s.bound[0] = HORN.left; say(s, 'start', 'アルベルト：重要な物が、かくされているかもしれん。よし、潜入してみよう'); },
-    goal: { yard: '基地の上の扉を探し、中へ入る' },
-    steps: { yard(w, s) { const [x, y] = HORN.door; posts(w, s, HORN); if (Math.abs(s.mx(w.m.x) - x) < HORN.near && Math.abs(s.my(w.m.y) - y) < 2 * HORN.near && !A.inAir(w.m)) s.next = '2-3b'; } } };
-  const VAULT = { view: [256, 2146], ahead: 242, tall: 200, posts: [['floor', 2056, 408], ['roof', 2056, 584], ['floor', 2024, 920], ['floor', 1016, 920], ['ghcase2', 2216, 919], ['ghcase2', 2264, 919], ['ghcase2', 1736, 919], ['ghcase2', 552, 567], ['ghcase2', 600, 567], ['id', 568, 695], ['can', 360, 548], ['can', 328, 900],
-    ...[[1672, 632], [1640, 632], [1608, 632], [1576, 920], [1608, 920], [1640, 920], [760, 920], [696, 920], [648, 920]].map(p => ['mine', ...p])] };
-  const HALLS = { ph: 'halls', van: null,
-    first(w, s) { s.lim[0] = s.bound[0] = VAULT.view[0]; s.lim[1] = s.bound[1] = VAULT.view[1] + VW; },
+  // 隠された基地（2-3・2-6）：外を登り、扉から中へ入る。迷路の奥の部屋の箱から、次の基地の ID カードを取ると終わる。係は 1 つで、違いは下の表だけ
+  //  left：外で画面の左端が始まる所。door：外の扉 [横, 縦]。to：中の面。view：中で画面の左端が動ける幅。start・open・card：会話の、原作の文が無い版での短い文（open は扉が開く時。無ければ、すぐ入る）。箱から出る品（修理キットなど）は、まだ無い
+  const HIDE = { near: 12, ahead: 242, tall: 200 };
+  const outside = q => { const Q = { ...HIDE, ...q }, [x, y] = Q.door; return { ph: 'yard', van: null,
+    first(w, s) { s.lim[0] = s.bound[0] = Q.left; say(s, 'start', Q.start); },
+    goal: { yard: '基地の扉を探し、中へ入る', door: '' },
+    steps: {
+      yard(w, s) { posts(w, s, Q); if (Math.abs(s.mx(w.m.x) - x) > Q.near || Math.abs(s.my(w.m.y) - y) > 2 * Q.near || A.inAir(w.m)) return; if (Q.open) say(s, 'door', Q.open); s.ph = 'door'; },
+      door(w, s) { if (!Q.open || quiet(s)) s.next = Q.to; } } }; };
+  const inside = q => { const Q = { ...HIDE, ...q }; return { ph: 'halls', van: null,
+    first(w, s) { s.lim[0] = s.bound[0] = Q.view[0]; s.lim[1] = s.bound[1] = Q.view[1] + VW; },
     goal: { halls: '基地の奥を調べ、かくされた物を探す', end: '' },
     steps: {
-      halls(w, s) { posts(w, s, VAULT); if (!s.card) return; say(s, 'card', 'アルベルト：これは……別の基地の ID カードだ。いったん戻って、このカギの合う基地を探してみよう', 6); s.ph = 'end'; },
-      end(w, s) { if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS };
+      halls(w, s) { posts(w, s, Q); if (!s.card) return; say(s, 'card', Q.card, 6); s.ph = 'end'; },
+      end(w, s) { if (quiet(s)) s.clear = true; } } }; };
+  // 面 2-3（ホルン師団施設）
+  const YARD = outside({ left: 515, door: [4280, 144], to: '2-3b', start: 'アルベルト：重要な物が、かくされているかもしれん。よし、潜入してみよう', posts: [['floor', 1320, 496], ['roof', 2136, 64], ['roof', 3352, 176], ['roof', 3528, 512], ['roof', 3656, 80], ['roof', 4056, 320], ['roof', 4456, 80], ['ghcase2', 4280, 663],
+    ...[[2136, 519], [2616, 87], [2856, 439], [2920, 183], [3784, 215], [3784, 663], [4088, 663]].map(([x, y]) => ['man', x, y - INDOOR]),
+    ...[[2200, 232], [2232, 232], [2600, 680], [2648, 680], [2792, 184], [2856, 184], [3432, 584], [3496, 584], [3560, 584], [4136, 376], [4232, 376]].map(p => ['mine', ...p])] });
+  const HALLS = inside({ view: [256, 2146], card: 'アルベルト：これは……別の基地の ID カードだ。いったん戻って、このカギの合う基地を探してみよう', posts: [['floor', 2056, 408], ['roof', 2056, 584], ['floor', 2024, 920], ['floor', 1016, 920], ['ghcase2', 2216, 919], ['ghcase2', 2264, 919], ['ghcase2', 1736, 919], ['ghcase2', 552, 567], ['ghcase2', 600, 567], ['id', 568, 695], ['can', 360, 548], ['can', 328, 900],
+    ...[[1672, 632], [1640, 632], [1608, 632], [1576, 920], [1608, 920], [1640, 920], [760, 920], [696, 920], [648, 920]].map(p => ['mine', ...p])] });
+  // 面 2-6（デュア師団施設）：2-3 のカードで扉が開く
+  const DURA = outside({ left: 515, door: [2728, 112], to: '2-6b', start: 'クラーク：どうやらここは、敵の施設のようです', open: 'アルベルト：ロックが外れた！　これで内部へ侵入できるはずだ',
+    posts: [['floor', 1416, 384], ['floor', 2312, 160], ...[[1720, 320], [1400, 656], [1672, 736], [2120, 352], [2632, 688], [3208, 640]].map(p => ['roof', ...p]), ...[[1672, 824], [1944, 440], [2296, 824], [3192, 904], [2008, 152], [2248, 456], [2984, 344], [3192, 344]].map(p => ['raid', ...p]),
+      ...[[1976, 871], [1608, 167], [1624, 583], [3464, 903], [3272, 551]].map(p => ['ghcase2', ...p])] });
+  const CORE = inside({ view: [64, 2206], card: 'アルベルト：基地の ID カード・2 を手に入れた。だが、司令室も工場も見当たらない。本拠地は他の場所にあるようだな',
+    posts: [['id', 2280, 631], ['roof', 184, 376], ...[[136, 200], [232, 648], [344, 936], [1368, 936], [1672, 936], [1448, 184], [1656, 376], [2136, 440]].map(p => ['floor', ...p]), ['gru2', 1864, 536], ...[[2184, 904], [1288, 536], [680, 392], [696, 616], [712, 904], [904, 904], [520, 296], [1480, 616], [1112, 216]].map(p => ['gru', ...p]),
+      ...[[648, 199], [600, 935], [200, 183], [1832, 919]].map(p => ['ghcase2', ...p])] });
+  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE };
 
   function init(w, id) { const d = D[id], Q = STAGE[id]; A.setGame(w, 'g');
     const s = w.st = { name: id, d, fg: d.fg, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, ph: Q.ph, skin: null, skinTo: null };

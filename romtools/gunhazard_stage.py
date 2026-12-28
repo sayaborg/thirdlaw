@@ -6,6 +6,7 @@
   python3 romtools/gunhazard_stage.py hill    → 面 1-3：ghshd.png（盾を持つ敵機）・ghman.png（歩兵）
   python3 romtools/gunhazard_stage.py ship    → ghtad.png（面 1-3 のタッドポール。ほかの敵の絵と同じ左向きに返す）・ghbomb.png（爆弾）
   python3 romtools/gunhazard_stage.py foot    → 機体を降りた人：ghal.png（アルベルト）・ghbren.png（ブレンダ）。先に romtools/scratch/verify/ghfoot.py で、面 1-5 の状態を作る
+  python3 romtools/gunhazard_stage.py dura    → 面 2-6：ghgru2.png（緑色の重い機体）
   python3 romtools/gunhazard_stage.py cell    → 面 1-5 の監房：ghdoor.png（扉）・ghlie.png（倒れた兵）・faces/g_albert3.png・g_brenda4.png
   python3 romtools/gunhazard_stage.py base    → 面 1-4：ghpres.png・ghgi.png・ghcap.png・faces/g_gi.png・g_trooper.png
   python3 romtools/gunhazard_stage.py wall    → 面 1-5c：ghgun.png（回る砲台。向き 16 コマ）・ghbig.png（重い機体）・ghhop.png（跳ぶ機体）・ghnade.png・ghshell.png（弾）・ghcrate.png・ghcase1.png・ghcan.png（箱と缶）・ghship.png（輸送機）。先に romtools/scratch/verify/ghwall.py
@@ -419,4 +420,21 @@ def horn():
     paper([cut(find(*CARD[1]), 12)], 'ghcard')
 
 
-if __name__ == '__main__': {'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def dura():
+    """面 2-6 の緑色の重い機体。形は ghgru と同じで色だけが違うので、同じ姿のコマを見つけて色の対を集め、ghgru.png の色を置きかえる。先に ghdura.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghhorn import Walk; from ghplay import Play, two, u
+    p = Play('/tmp/ghdura_room.st', 'ghdura_art'); p.save = lambda *a: None; s = Walk(p); s.go(1720, 560); s.clear = False; s.go(1770, 560, 3)
+    G = np.array(Image.open(os.path.join(OUT, 'ghgru.png')).convert('RGBA')); H = G.shape[0]; cells = [G[:, i:i + H] for i in range(0, G.shape[1], H)]; pair = {}
+    for f in range(400):
+        s.tick(); w = p.w(); a = next((q for q in range(0xE80, 0x1240, 0x40) if u(w, q) and two(w, q + 0x24) == 240), None)
+        if a is None: continue
+        x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (100, 100)); im = np.array(im.crop((x - H // 2, y - H // 2, x + H // 2, y + H // 2)))
+        for c in cells:
+            for q in (im, im[:, ::-1]):
+                if np.array_equal(q[..., 3] > 0, c[..., 3] > 0): pair.update(zip(map(tuple, c[c[..., 3] > 0]), map(tuple, q[c[..., 3] > 0])))
+    out = G.copy(); lack = {tuple(c) for c in G[G[..., 3] > 0]} - set(pair); assert not lack, lack
+    for c, d in pair.items(): out[(G == c).all(-1)] = d
+    Image.fromarray(out).save(os.path.join(OUT, 'ghgru2.png'))
+
+
+if __name__ == '__main__': {'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
