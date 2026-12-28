@@ -341,16 +341,18 @@ function landAim(m, i, hx, hy, gM) {
 }
 // 車輪で走れる速さの限り。前方で床の傾きが dk だけ上へ変わる所では、体の縦の速さを v·dk 変える間に、脚が hRoll から hMin まで縮みきらないこと：(v·dk)² ≤ 2 × 沈みしろ × 両脚の力の加速。
 //  床が脚の届かない深さへ急に落ちる所（崖）より先は、手前の傾きが続くとみなす：体はそこで床を離れるので、下の床を続きの坂と見ない
-//  そこまでの距離 d で、止まる時と同じ強さで落とせる分だけ、手前では速くてよい。傾きは沈みしろの 2 倍の長さごとの平均で見る（それより短い出っぱりは脚で受け流す）
+//  そこまでに、止まる時と同じ強さで落とせる分 W（速さの 2 乗）だけ、手前では速くてよい。車輪の止める力は、下り坂では重さの坂に沿う分だけ弱まり、上り坂では強まる（足が滑る急な下りでは、落とせずに増える）。傾きは沈みしろの 2 倍の長さごとの平均で見る（それより短い出っぱりは脚で受け流す）
 function roadCap(m, x, y, gM) {
   const P = m.P, v = Math.abs(m.vx), d = sgn(m.vx), low = P.vWalk / 2, s = P.hRoll - P.hMin, L = 2 * s, e = L / 4, late = v * poseTime(P);
   if (v <= low) return Infinity;
-  const b = Math.min(P.aBrake, P.mu[0] * gM), top = Math.sqrt(2 * s * (P.fLeg2 * G0 - gM)), kNow = slopeOf(groundRect(x, y + 0.05, m.ign)) * d; let off = false;   // off：崖を過ぎた
-  const h = [0, 1, 2, 3, 4].map(i => y - kNow * (4 - i) * e); let cap = Infinity;   // h[4]：今の足もと。手前は今の坂が続いているとみなす
-  for (let i = 0, l = 0; l < late + v * v / (2 * b); l = ++i * e) {
+  const top = Math.sqrt(2 * s * (P.fLeg2 * G0 - gM)), kNow = slopeOf(groundRect(x, y + 0.05, m.ign)) * d; let off = false;   // off：崖を過ぎた
+  const h = [0, 1, 2, 3, 4].map(i => y - kNow * (4 - i) * e); let cap = Infinity, W = 0;   // h[4]：今の足もと。手前は今の坂が続いているとみなす
+  for (let i = 0, l = 0; W < v * v; l = ++i * e) {
     for (let j = h.length; j <= i + 8; j++) { const y1 = off ? 0 : floorAlong(x + d * (j - 5) * e, h[j - 1], x + d * (j - 4) * e, m.ign); off = off || y1 < h[j - 1] - (P.hStand - P.hRollB); h[j] = off ? 2 * h[j - 1] - h[j - 2] : y1; }
     const k0 = (h[i + 4] - h[i]) / L, k = (h[i + 8] - h[i + 4]) / L;
-    if (k > k0) cap = Math.min(cap, Math.sqrt((top / (k - k0)) ** 2 + 2 * b * Math.max(0, l - late)));
+    if (k > k0) cap = Math.min(cap, Math.sqrt(Math.max(0, (top / (k - k0)) ** 2 + W)));
+    if (off && k === k0) break;   // 崖の先まで見終えた
+    const c = 1 / Math.hypot(1, k0); if (l >= late) W += 2 * e * c * (Math.min(P.aBrake, P.mu[0] * gM * c) + gM * k0 * c);
   }
   return Math.max(cap, low);
 }
