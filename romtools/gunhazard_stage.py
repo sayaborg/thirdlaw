@@ -418,18 +418,21 @@ def lubon():
 
 
 def fire():
-    """爆発の絵（1 f に 1 コマ）：火の玉 ghfire（並び $C4:A389）、歩兵の小さい火の玉 ghpop（$C2:E572）、続く爆発の火の粉 ghspk（札 024A）。先に ghosten.py。飾りの枠を 1 つ借り、空の上で 1 枚ずつ出す"""
+    """爆発の絵（1 f に 1 コマ）：火の玉 ghfire（並び $C4:A389）、歩兵の小さい火の玉 ghpop（$C2:E572）、続く爆発の火の粉 ghspk（札 024A）、弾が当たった時の ghglow・ghflash・ghspark（$C2:E58C・E59A・E5A8）、殴った時の破片 ghgrit。先に ghosten.py。飾りの枠を 1 つ借り、空の上で 1 枚ずつ出す"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, u
     p = Play('/tmp/ghosten_ph15.st', 'fire'); p.save = lambda *a: None
-    def one(code, at, n):   # 係・絵の並び・半分の大きさ
+    def one(code, at, n, tile=0x200):   # 係・絵の並び・半分の大きさ・札
         w = p.w(); p.guard(); [p.put(q, 0) for q in range(0x2C0, 0x740, 0x30)]
-        for k, v in ((0, code), (4, 0x8300), (0xA, 0x200 + u(w, 0x1BAF)), (0x1E, 0), (0x2C, 0), (0x2A, at), (0x16, 200), (0x1A, 60)): p.put(0x2C0 + k, v)
+        for k, v in ((0, code), (4, 0x8300), (0xA, tile + u(w, 0x1BAF)), (0x1E, 0), (0x2C, 0), (0x2A, at), (0x16, 200), (0x1A, 60)): p.put(0x2C0 + k, v)
         p.step([]); return Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)).crop((200 - n, 60 - n, 200 + n, 60 + n))
     def roll(bank, at, code, size, n):
         rom, out = data[bank << 16:(bank + 1) << 16], []
         while u(rom, at): im = one(code, at, n); at += size; out += [im] * (rom[at - size + 2] + 1 if u(rom, at) or size == 4 else 1)
         return out
-    a, b = roll(4, 0xA389, 0x9F64, 3, 16), roll(2, 0xE572, 0x9FC5, 4, 8); paper(a, 'ghfire'); paper(b, 'ghpop'); paper([one(0x9FC5, 0xE5A2, 8)], 'ghspk'); print(len(a), len(b), 'コマ')
+    a, b = roll(4, 0xA389, 0x9F64, 3, 16), roll(2, 0xE572, 0x9FC5, 4, 8); paper(a, 'ghfire'); paper(b, 'ghpop'); paper([one(0x9FC5, 0xE5A2, 8)], 'ghspk')
+    for at, name in ((0xE58C, 'ghglow'), (0xE59A, 'ghflash'), (0xE5A8, 'ghspark')): paper(roll(2, at, 0x9FC5, 4, 8), name)   # 弾が当たった時：燃える光・閃光・火花
+    for i, tile in enumerate((0x26A, 0x26C)): paper([im for _ in range(18) for im in (one(0xA115, 0, 8, tile), Image.new('RGBA', (16, 16)))], 'ghgrit%d' % (i + 1))   # 殴った時の破片（$C4:1C79。1 f おきに見える）
+    print(len(a), len(b), 'コマ')
 
 
 def fallen():

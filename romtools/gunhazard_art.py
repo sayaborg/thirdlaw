@@ -3,7 +3,7 @@
   python3 romtools/gunhazard_art.py    このあと tools/add_gunhazard_art.py が関節で分けて art.json に入れる
 機体：立ち姿（面 5-1、バルカン）の部品ごとに 1 枚。g<番号>_arm 手前の腕と武器・_torso 体・_legn 手前の脚・_legf 奥の脚・_guards と _guardl 短い盾と長い盾を構えた上半身・_punch ハードナックルで殴る上半身（表 PUNCH の順に横へ並べた物）。番号は src/sim.js の表 GHBODY。
   body.json：部品の左上の、床に立つ足の裏のまん中から見た置き場 [右, 下]（px）
-弾：ghvul・ghsg（バルカン・ショットガンの弾。段ごと、右向き）、ghla（レーザーの始めの形と線の切り口。段ごと）、ghnap（ナパームの弾）、ghhit（銃弾が当たった火花。8 f）、ghmuz（銃口の光）、ghcase（薬莢）
+弾：ghvul・ghsg（バルカン・ショットガンの弾。段ごと、右向き）、ghla（レーザーの始めの形と線の切り口。段ごと）、ghnap（ナパームの弾）、ghmuz（銃口の光）、ghcase（薬莢）
 特殊武器の弾：ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghring（その後ろに広がる煙の輪。8 f）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）、ghseek（シーカー。右向き）
 スプライトの絵の置き場は VRAM の $C000（バイト）。"""
 import json, os
@@ -90,7 +90,7 @@ def main():
     save('ghmuz', strip([m[0], m[1]] * 2))
     g.start(0, '5-1', arm=(3, 0))
     for f in range(19): g.e.step(['Y'] if f < 2 else [])
-    P = parse2(g.e.save()); save('ghnap', tile(P, 0x22A2)); save('ghhit', strip([middle(tile(P, v), 16) for v in (0x22C0, 0x22C2) for _ in range(4)]))
+    P = parse2(g.e.save()); save('ghnap', tile(P, 0x22A2))
     json.dump(at, open(os.path.join(OUT, 'body.json'), 'w')); print(at)
 
     special(g, save, strip)
