@@ -66,7 +66,8 @@ WALL, LEDGE = 0x81, 0x8D   # 壁と床・下から抜けられる床
 SLOPE = {0x82: (0, 16, 0, 16), 0x83: (0, 16, 0, 8), 0x84: (0, 16, 8, 16), 0x88: (0, 8, 0, 16), 0x89: (8, 16, 0, 16), **{0x85 + i: (0, 16, 16 * i / 3, 16 * (i + 1) / 3) for i in range(3)}}
 BACK = {0x83: 0x94, 0x84: 0x93, 0x85: 0x97, 0x86: 0x96, 0x87: 0x95}   # 2 升・3 升で 1 本の坂は、上りでも左の升から順に番号が付く
 SLOPE |= {BACK.get(k, k + 0x10): (16 - b, 16 - a, r, l) for k, (a, b, l, r) in SLOPE.items()}   # 上り。下りの左右を返した形
-CEIL = {0xA2: (0, 16), 0xB2: (16, 0)}   # 45 度に傾いた天井：種類 → 升の下の面の [左の端, 右の端] の高さ。まわりの升と絵から（面 1-4）
+# 傾いた天井：種類 → 升の中の [左, 右, 下の面の左の端の高さ, 右の端の高さ]。まわりの升と絵から（45 度は面 1-4、横 2 升で 1 本のゆるい物と、縦 2 升で 1 本の急な物は面 3-1）。$A_ は右、$B_ は左が壁
+CEIL = {0xA2: (0, 16, 0, 16), 0xA3: (0, 16, 0, 8), 0xA4: (0, 16, 8, 16), 0xB2: (0, 16, 16, 0), 0xB3: (0, 16, 16, 8), 0xB4: (0, 16, 8, 0), 0xA9: (8, 16, 16, 0), 0xA8: (0, 8, 16, 0), 0xB9: (0, 8, 0, 16), 0xB8: (8, 16, 0, 16)}
 
 
 def boxes(solid):
@@ -86,7 +87,11 @@ def boxes(solid):
             X, Y = x * 16, y * 16
             out.append([X + a, Y, X + b, Y + 16, 0, round(Y + l, 2), round(Y + r, 2)])
             if kind in (0x89, 0x99): out.append([X, Y, X + 8, Y + 16] if kind == 0x89 else [X + 8, Y, X + 16, Y + 16])   # 急な坂の下の升は、残りの半分が壁
-    for kind, (l, r) in CEIL.items(): out += [[x * 16, y * 16, x * 16 + 16, y * 16 + 16, 0, y * 16, y * 16, y * 16 + l, y * 16 + r] for y, x in np.argwhere(solid == kind).tolist()]
+    for kind, (a, b, l, r) in CEIL.items():
+        for y, x in np.argwhere(solid == kind).tolist():
+            X, Y = x * 16, y * 16
+            out.append([X + a, Y, X + b, Y + 16, 0, Y, Y, Y + l, Y + r])
+            if kind in (0xA9, 0xB9): out.append([X, Y, X + 8, Y + 16] if kind == 0xA9 else [X + 8, Y, X + 16, Y + 16])   # 急な天井の上の升は、残りの半分が壁
     return sorted(out)
 
 
