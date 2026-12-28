@@ -116,7 +116,7 @@ const GH = (function () {
   // 面 1-2（街）：後ろを付いてくるトレーラーを守って右へ進む。右の端でアークと戦い、最後は大統領がトレーラーで体当たりする
   const CAR = { red: 0, blue: 1, yellow: 2, gate: 3 };   // 絵 ghcar のコマ。街の車と柵は、撃てば壊れるが、体は通り抜ける（触れる箱 tb が空）
   const ST = { cars: [[232, 'red'], [360, 'blue'], [632, 'gate'], [664, 'gate'], [824, 'gate'], [856, 'gate'], [1160, 'yellow'], [1304, 'blue'], [1432, 'gate'], [1608, 'red'], [1736, 'blue'], [1896, 'blue'], [2120, 'blue'], [2408, 'yellow']],
-    van: 72, go: 56, halt: 32, mid: 1280, end: 3837, spawn: 4125, arc: 4002, rush: 2.5, hit: 12, back: 10 };   // mid：画面の左端がここへ来ると、途中の会話。go・halt：自機がこれだけ前へ離れると走り出し、これだけまで寄ると止まる px。end：画面の左端が止まる所。rush：体当たりの速さ px／f。hit：アークの体の半分の幅 px【案】
+    van: 72, go: 56, halt: 32, mid: 1280, end: 3837, spawn: 4125, arc: 4002, rush: 2.5, hit: 12, back: 10, runup: 64 };   // mid：画面の左端がここへ来ると、途中の会話。go・halt：自機がこれだけ前へ離れると走り出し、これだけまで寄ると止まる px。end：画面の左端が止まる所。rush：体当たりの速さ px／f。hit：アークの体の半分の幅 px【案】。runup：体当たりの前に空ける助走 px【案】。近すぎれば、下がってから突っこむ
   const tail = (w, s) => (s.mx(w.m.x) - s.mx(s.van.x) > (still(s.van) ? ST.go : ST.halt) ? 1 : 0);
   const shy = (w, s) => (s.mx(A.carHaltX(s.van)) > ST.end + ST.back ? -1 : 0);   // 戦いの間は、画面の左の端へ下がる
   // 体当たり：くっついて同じ速さになるまでの運動量を、車の高さで受け渡す
@@ -133,7 +133,7 @@ const GH = (function () {
       come(w, s) { const e = s.arc; e.pad = run(-1); if (s.mx(A.haltX(e.w.m)) > ST.arc) return; e.pad = stand; say(s, 'ark', '（通信）アークだ。大統領を渡すな'); s.ph = 'meet'; },
       meet(w, s) { if (!quiet(s)) return; arcWake(s, '81AE'); arcDuel(s, 40, () => { say(s, 'ram', '（通信）大統領のトレーラーが突っこむ'); s.ph = 'ram'; }); },
       duel,
-      ram(w, s) { const v = s.van, e = s.arc; if (!quiet(s)) return; v.car.walk = [ST.rush]; v.way = () => 1; if (v.x + v.car.half * PX < e.w.m.x - ST.hit * PX) return;
+      ram(w, s) { const v = s.van, e = s.arc; if (!quiet(s)) return; const gap = (e.w.m.x - v.x) / PX - v.car.half - ST.hit; v.go ||= gap >= ST.runup; v.car.walk = [v.go ? ST.rush : 1]; v.way = () => (v.go ? 1 : -1); if (!v.go || gap > 0) return;
         ram(v, e); A.seOut(w.m, '67'); say(s, 'hit', '（通信）アークの機体が傷ついた', 2); v.way = shy; s.ph = 'thrown'; },
       thrown(w, s) { const m = s.arc.w.m; if (!quiet(s) || A.inAir(m) || Math.cos(m.th) < 0.95 || !still(s.van)) return; say(s, 'yield', '（通信）アークが退いていく'); s.ph = 'yield'; },   // 起き上がるのを待つ（転がって 1 回りしていてもよい）
       yield(w, s) { const e = s.arc; if (!quiet(s)) return; e.pad = run(1); if (!A.awayGone(w, e)) return; e.hp = 0; say(s, 'end', '（通信）大統領は無事だ。追っ手が来る前に先へ進む'); s.ph = 'leave'; },

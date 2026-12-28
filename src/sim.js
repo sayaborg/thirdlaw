@@ -623,6 +623,7 @@ function groundAt(x, yMax, ign = null) { const r = groundRect(x, yMax, ign); ret
 const SEAM = 0.02, FACES = [[0, 1], [0, -1], [-1, 0], [1, 0]];   // FACES：四角の上・下・左・右の面の、外を向いた向き
 const standable = (P, r) => Math.abs(slopeOf(r)) <= P.mu[0] * gripOf(r);   // 四角 r の上の面に、足の静止摩擦だけで立っていられるか
 function topOut(x, y) { for (let r = solidAt(x, y); r; r = solidAt(x, y + SEAM)) y = topOf(r, x); return y; }
+const flatOf = r => 1 / Math.hypot(1, slopeOf(r));   // 上の面までの近さ：縦の深さ 1 m が、面に直角に測って何 m か（平らなら 1）
 // 動く地形（段階 4-3。決定 2026-12-16「動く当たりを物理で」の計画 4-3）：足で立っている床が動いていれば、その拍の機体の動きは床の座標で解く（ガリレイの変換。力も重さも同じで、床の加速は拍ごとの速さの差として機体にかかる）。
 //  FRAME：今の拍の座標の速さ（床の上なら床の速さ、ほかは 0）。rectV：箱の、今の座標での速さ（止まった地形も、床の座標では −FRAME で動いて見える）
 let FRAME = [0, 0];
@@ -2771,11 +2772,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // 隣の四角とくっついている面は、地形の中の継ぎ目で、本当の面ではない。浅くめりこんだ点は、継ぎ目でなく本当の面へ押し出す（坂の小さな四角の継ぎ目が壁になって、胴が坂に引っかかり動けなくなっていた。試作 169）。
     //  本当の面が遠い（gProbe より深い）ときは、今までどおり一番近い面へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）
     const E = SEAM, t0 = topOf(r, wp[0]), tp = topOut(wp[0], wp[1]);
-    let dT = tp - wp[1], b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
+    let up = tp - wp[1], dT = up * flatOf(groundRect(wp[0], tp + E)), b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
     let dL = bareSide(r, 0, wp[1]) ? wp[0] - r[0] : Infinity, dR = bareSide(r, 1, wp[1]) ? r[1] - wp[0] : Infinity;
-    if (Math.min(dT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
+    if (Math.min(dT, dB, dL, dR) > P.gProbe) { up = t0 - wp[1]; dT = up * flatOf(r); dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
+    // どの面が近いかは、面に直角に測って比べる：縦に測ると、急な坂へ浅く入った点が深いとみなされ、坂の下の継ぎ目へ押しつけられて動けなくなる
     // 触れた時の面から出るまで、同じ面に押す：めりこんだまま動くうちに、近い面が横から上へ替わっても、点は横から入ったまま
-    const depth = [dT, dB, dL, dR], was = inFace[i], side = was !== undefined && depth[was] <= P.gProbe ? was : (i >= nBody && legFace(r, wp)) || depth.indexOf(Math.min(...depth)), dm = depth[side], [nx, ny] = FACES[side]; m.inFace[i] = side;
+    const depth = [dT, dB, dL, dR], was = inFace[i], side = was !== undefined && depth[was] <= P.gProbe ? was : (i >= nBody && legFace(r, wp)) || depth.indexOf(Math.min(...depth)), dm = side ? depth[side] : up, [nx, ny] = FACES[side]; m.inFace[i] = side;
     press(wp, r, nx, ny, dm); if (ny !== 1) m.rub = true;
     if (i >= nBody) m.wallN = hip[0] > wp[0] ? 1 : -1;   // 脚の高さの点は、上がれない段（stepMax）より上にある。段の上の面へ押し出された時も、進む向きにとっては壁（試作 390）
   }
