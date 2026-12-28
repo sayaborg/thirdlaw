@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ガンハザードの自機 5 機と弾の絵（romtools/gunhazard_art.py が作った部品）を、画面で動かす部品に分けて assets/original/art.json に足す。
 脚は大腿・すね・足に、腕は肩から肘（armA）と肘から先・武器（armB）に分ける。関節は src/sim.js の表 GHBODY（物理の寸法・画面の置き方と同じ元）。
-面の絵（romtools/gunhazard_map.py・gunhazard_stage.py が作った物）は、地図 ghfg_<面>・奥の景色 far_gh<面>。色の組の替わる面は、替わった後の絵を skin_gh<組>_<名前> で入れる（page.html の skinOf）。
+面の絵（romtools/gunhazard_map.py・gunhazard_stage.py が作った物）は、地図 ghfg_<面>・奥の景色 far_gh<面>・弾で欠けた升 ghchip_<面>。色の組の替わる面は、替わった後の絵を skin_gh<組>_<名前> で入れる（page.html の skinOf）。
   名前：gh<番号> ＋ torso・thighn・shinn・footn・thighf・shinf・footf・armA・armB、弾 vx_shot_gh…
 使い方: python3 tools/add_gunhazard_art.py"""
 import glob, json, os, subprocess
@@ -27,6 +27,6 @@ if __name__ == '__main__':
         name = os.path.basename(f)[:-4]; end = NAMES[name.rstrip('12345')]
         for e in ('_in', '_loop') if end == '_in' else (end,): art['vx_shot_' + name + e] = uri(op(name))
     for f in sorted(glob.glob(os.path.join(ROOT, 'assets/original/bg/gh_*.png'))):
-        stage, *way = os.path.basename(f)[3:-4].split('_'); far = 'far' in way; skin = [q for q in way if q != 'far']
-        art[('skin_gh%s_' % skin[0] if skin else '') + ('far_gh' if far else 'ghfg_') + stage] = uri(Image.open(f).convert('RGBA'))
+        stage, *way = os.path.basename(f)[3:-4].split('_'); far, chip = 'far' in way, 'chip' in way; skin = [q for q in way if q not in ('far', 'chip')]
+        art[('skin_gh%s_' % skin[0] if skin else '') + ('far_gh' if far else 'ghchip_' if chip else 'ghfg_') + stage] = uri(Image.open(f).convert('RGBA'))
     json.dump(art, open(path, 'w')); print('入れた絵', len(art) - n0)

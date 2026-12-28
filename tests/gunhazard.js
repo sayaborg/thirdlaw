@@ -130,6 +130,10 @@ for (const [id, mech] of [['g:1-1', 'g'], ['g:1-1', 'v'], ['v:0', 'g']]) { const
   if (!RD.PILOT[w.game]) { ok(w.m === hull, `${id}：人の表の無い作品では降りない`); continue; }
   const man = w.m, e = w.enemies.find(q => q.hull); run(60, 0); const stay = w.m === man; man.hp -= 1; run(80, 1); const far = Math.abs(w.m.x - e.x), th = Math.abs(hull.th); run(200, -1);
   ok(man !== hull && man.crew && stay && far > 2 && th < 0.1 && w.m === hull && hull.rider === man && Math.abs(hull.hp - full) < 1, `${id}（${mech}）：降りて ${far.toFixed(1)} m 離れ、戻って触れると乗る。機体の傾き ${th.toFixed(2)}`); }
+// 弾で欠ける升（読＋実：ghchip.py）：弾が当たった壁と床の升は、絵だけが 1 度替わる
+{ const w = play('g:2-1', { enter: false, mech: 'g', gear: { g: ['vg5'] } }), s = w.st, all = new Map(s.d.chip.rows.flatMap(([y, x, ...q]) => q.map((i, n) => [[(x + n) * 16, y * 16].join(), i * 16]))), cur = s.cur; w.enemies.length = 0; put(w, s.X(2130), s.Y(330)); s.camL = 2000; s.camT = 60;
+  for (let f = 0; f < 600; f++) { frame(w, { mx: 0, aimX: w.m.x + 20, aimY: w.m.y + (f < 300 ? -20 : 20), fire: 1 }); w.enemies.length = 0; }
+  const got = s.patches.filter(q => q.pic === s.d.chip.pic); ok(got.length > 1 && new Set(got.map(q => q.at.join())).size === got.length && got.every(q => all.get(q.at.join()) === q.sx) && s.cur === cur, '弾が当たった升が 1 度だけ欠け、当たりは替わらない：' + got.map(q => q.at.join()).join(' ')); }
 // 人の銃（読＋実：ghman.py）：段は降りた機体の主武器の段。表の威力と、表の間 ＋ 構える 8 f で、限りなく撃てる
 { const RD = require('../src/ride.js'), got = [1, 3, 5].map(lv => { const w = play('g:1-1', { gear: { g: ['vg' + lv] } }), born = [], pw = new Set(), old = new Set(), aim = fire => ({ mx: 0, aimX: w.m.x + 9, aimY: w.m.y, fire }); w.enemies = []; for (let f = 0; f < 60; f++) frame(w, aim(false)); RD.alight(w);
     for (let f = 0; f < 900; f++) { w.enemies = w.enemies.filter(e => e.hull); frame(w, aim(true)); for (const s of w.shots) if (!old.has(s)) { old.add(s); born.push(f); pw.add(s.wd); } } return [[...pw].join('/'), born[9] - born[8], born.length]; });

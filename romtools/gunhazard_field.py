@@ -3,6 +3,8 @@
   python3 romtools/gunhazard_field.py 1-2 出力フォルダ [左 右 下]    → gh_1-2.png（地図）と、当たりの四角の並び（assets/original/gunhazarddata.js の rects）。左・右・下は、使う範囲（世界の px）。面の名前の代わりに、エミュレータの状態のファイル（….st）も渡せる
 表（主記憶 $7F）：$0082 部品の絵（8 バイト＝8 px の絵 4 つの札。768 個）、$1882 部品の当たり（1 バイト）、$1B82 区画の番号の並び（横 $A5 × 縦 $A7）。
 区画は 256 px 四方で、16 px の部品が 16 × 16。部品の番号の下 8 bit は $A3 の指す所（1 区画 256 バイト）、上 2 bit は $9F の指す所（1 区画 64 バイト）。
+  python3 romtools/gunhazard_field.py chip 2-5B 2-5b [左 右 下]    → 弾が当たると欠ける升の絵 gh_2-5b_chip.png（assets/original/bg/。16 px の絵を横に並べた物）と、升の並び（gunhazarddata.js の chip）
+弾が地形に当たると（$C3:2D4E）、$A1 の指す表（部品ごとに 1 バイト。0 は替わらない）が 0 でない升は、部品が 1 度だけ替わる。替わった後の番号は、同じ表の 0x300 から 2 バイトずつ。
 奥の景色は、始めの画面の 1 枚だけを出す。横へ送る面の奥の景色と、画面の行ごとの塗りは gunhazard_map.py。"""
 import collections
 import os
@@ -16,6 +18,7 @@ import bg
 from gunhazard import WRAM, Game
 from gunhazard_map import right, tap
 from snesgfx import blocks, rgb555, tile4
+from valken_shots import ROOT
 
 PARTS, SOLID, ROOMS = 0x10082, 0x11882, 0x11B82
 
@@ -55,7 +58,7 @@ def field(stage):
     if stage.endswith('.st'): g.e.load(open(stage, 'rb').read()); g.e.step([])
     else:
         for f in range(340): g.e.step(right(f) if f < 300 else tap(f))   # 会話の窓が閉じるまで
-    ram = np.frombuffer(g.e.ram()[WRAM], np.uint8)
+    ram = np.frombuffer(bytes(g.e.ram()[WRAM]), np.uint8)
     grid = parts(ram)
     st = g.e.save(); print('奥の景色の送り', {k: bg.regs(bg.blocks(st)['PPU'])[0][1][k] for k in 'hv'})
     return picture(st, ram, grid), ram[SOLID + grid], bg.bgmap(st, 1)[0][1:225]
@@ -95,6 +98,26 @@ def boxes(solid):
     return sorted(out)
 
 
+def chips(stage, name, *span):
+    """弾で欠ける升：[絵を横に並べた物, 行の並び [升の縦, 始まりの升の横, 絵の番号, …（横に続く升）]]。同じ絵は 1 つにまとめる"""
+    g = Game(); g.start(0, stage)
+    for f in range(340): g.e.step(tap(f))   # 撃たずに待つ（撃つと、その升はもう替わっている）
+    ram = np.frombuffer(bytes(g.e.ram()[WRAM]), np.uint8); word = lambda a: int(ram[a]) | int(ram[a + 1]) << 8; grid = parts(ram); table = 0x10000 + word(0xA1)
+    kind = ram[table:table + 0x300].astype(int); after = np.array([word(table + 0x2FE + 2 * k) if k else i for i, k in enumerate(kind)])[grid]
+    left, right_, low = map(int, span or (0, grid.shape[1] * 16, grid.shape[0] * 16)); was, im = (picture(g.e.save(), ram, q) for q in (grid, after))
+    pics, rows = {}, []
+    for y in range(low // 16):
+        run = None
+        for x in range(left // 16, right_ // 16):
+            box = np.s_[y * 16:y * 16 + 16, x * 16:x * 16 + 16]
+            if (was[box] == im[box]).all(): run = None; continue
+            if run is None: run = [y, x - left // 16]; rows.append(run)
+            run.append(pics.setdefault(im[box].tobytes(), len(pics)))
+    strip = np.concatenate([np.frombuffer(b, np.uint8).reshape(16, 16, 4) for b in pics], 1)
+    Image.fromarray(strip).save(os.path.join(ROOT, 'bg', f'gh_{name}_chip.png'))
+    print(f"{name}：chip: {{ pic: 'ghchip_{name}', rows: {rows} }}".replace(' ', ''))
+
+
 def main(stage, out, *span):
     im, solid, far = field(stage); stage = os.path.basename(stage).removesuffix('.st')
     left, right_, low = map(int, span or (0, im.shape[1], im.shape[0]))
@@ -105,4 +128,4 @@ def main(stage, out, *span):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    chips(*sys.argv[2:]) if sys.argv[1] == 'chip' else main(*sys.argv[1:])
