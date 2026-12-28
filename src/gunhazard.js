@@ -327,10 +327,10 @@ const GH = (function () {
       won(w, s) { if (s.wave-- > 0) return; say(s, 'end', 'アルベルト：もう大丈夫だ！　ゲリラを撃退したぞ！'); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 2-4（オステン村）：村の入口で機体を降り、村人に話を聞いて歩く。村はずれでゲリラが毒ガスの容器を開けるので、村を駆け戻って機体に乗り、残ったゲリラを倒す
-  //  gate：機体で入れるのは、画面の右の端がここまで。shy 機体に驚く村人 [横, 縦]、meet 降りた人に話しかける所。near：話の始まる間 px。folk：村人 [横, 縦, 歩く幅, 会話]。会話の無い村人は、幅の間を行き来する
+  //  stop：村人の前で、画面の左端が止まる所。gate：機体で入れるのは、画面の右の端がここまで。shy 機体に驚く村人 [横, 縦]、meet 降りた人に話しかける所。near：話の始まる間 px。folk：村人 [横, 縦, 歩く幅, 会話]。会話の無い村人は、幅の間を行き来する
   //  edge：村はずれで画面の左端が止まる所。pod・foe 容器とゲリラの [横, 縦]。sick：倒れた村人の声がする所、flee：危険を知らせる所（自機の横）
   //  gas：px／f・px は実測。先の線は、人の耐久が減り始める所と、村人が倒れる所で合わせた（どちらも同じ線）。hurt：人の耐久がこの f に 1 ずつ減る【案】。原作は 8 f で、噴射し続けてガスの上を飛び越せる。試作の人は短くしか飛べず、走って戻るので、濃さを 1/4 にした
-  const VIL = { left: 515, gate: 1168, shy: [[840, 295], [1080, 359]], meet: 1118, near: 45, edge: 3072, pod: [3240, 351], foe: [3272, 343], flee: 2960, sick: [2999, 2562], pace: 0.9, rest: 130, fall: 40, hurt: 32,
+  const VIL = { left: 515, gate: 1168, shy: [[840, 295], [1080, 359]], meet: 1118, near: 45, stop: [672, 912], edge: 3072, pod: [3240, 351], foe: [3272, 343], flee: 2960, sick: [2999, 2562], pace: 0.9, rest: 130, fall: 40, hurt: 32,
     folk: [[1480, 279, 0, 'cap'], [1736, 359, 66], [1928, 359, 18], [1992, 359, 0, 'base'], [2200, 279, 18], [2376, 279, 0, 'old'], [2488, 279, 18], [2664, 311, 66], [2752, 343, 0, 'army'], [2870, 311, 18], [3002, 359, 0, 'warn']],
     gas: { pic: 'ghgas', from: 3240 + 256, x: 3165, to: 705, v: 0.5625, top: 232, low: 367, per: 160, edge: [16, 15, 13, 8, 5, 5, 2, 0, -3, -8, -12, -16, -20, -20, -20, -20, -20] },
     raid: { view: [894, 1503], over: 120 } };
@@ -345,8 +345,8 @@ const GH = (function () {
     first(w, s) { const Q = VIL; s.lim[0] = s.bound[0] = Q.left; s.lim[1] = s.bound[1] = Q.gate; s.told = []; s.shy = Q.shy.map(p => folk(s, ...p)); s.folk = Q.folk.map(p => folk(s, ...p)); w.enemies.push(...s.shy, ...s.folk); say(s, 'start', 'アルベルト：前方に村落を確認した'); },
     goal: { road: ['右へ進み、村へ向かう', VIL.meet], scare: ['右へ進み、村へ向かう', VIL.meet], ask: '村人に話を聞く', walk: ['村人に話を聞きながら、右へ進む', VIL.pod[0]], edge: ['村はずれのゲリラを確かめる', VIL.foe[0]], gas: ['左へ戻り、機体に乗る', (w, s) => s.mech], raid: ['ゲリラを倒す', nearest] },
     steps: {
-      road(w, s) { if (!heard(w, s, VIL.shy[0][0])) return; say(s, 'scare', '村人：うわ！　命だけは、おたすけを'); s.ph = 'scare'; },
-      scare(w, s) { const [a] = s.shy; if (quiet(s)) a.to = VIL.left - 20; if (!heard(w, s, VIL.shy[1][0])) return; say(s, 'down', 'アルベルト：このままでは、話も聞けないな。機体から降りて行くとしよう'); s.ph = 'down'; },
+      road(w, s) { if (!quiet(s) || !pan(s, VIL.stop[0])) return; say(s, 'scare', '村人：うわ！　命だけは、おたすけを'); s.ph = 'scare'; },   // 画面が村人の前で止まってから、話が始まる（読 $C4:5C95）
+      scare(w, s) { const [a] = s.shy; if (!quiet(s)) return; a.to = VIL.left - 20; if (!s.pan) s.lim[1] = s.bound[1] = VIL.gate; if (!pan(s, VIL.stop[1])) return; say(s, 'down', 'アルベルト：このままでは、話も聞けないな。機体から降りて行くとしよう'); s.ph = 'down'; },
       down(w, s) { if (quiet(s) && (w.m.crew || (s.mech = RD.alight(w)))) s.ph = 'off'; },   // 立ち止まるのを待って降りる
       off(w, s) { const e = s.shy[1]; e.to = s.mx(w.m.x) - VIL.near * Math.sign(s.mx(w.m.x) - s.mx(e.x)); if (!arrived(s, e)) return; e.face = Math.sign(w.m.x - e.x); say(s, 'osten', '村人：ここはオステン村だ。みんなに、なんでも聞いとくれ', 6); s.ph = 'ask'; },
       ask(w, s) { if (!quiet(s)) return; s.lim[1] = s.bound[1] = s.W; s.ph = 'walk'; },
