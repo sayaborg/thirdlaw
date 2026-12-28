@@ -27,6 +27,7 @@ on gh; echo "== ガンハザードの 5 機と主武器（撃つ間・戻り・�
 on gh text; echo "== アトラスが切れる日：守る・切り離し・連れて帰る（src/ghcut.js）"; node ghcut.js
 on v l l2; echo "== 引き綱（動けない機体を引く。src/tow.js）"; node tow.js
 on v text; need vscenes; echo "== 停戦の夜（運ぶ・撃たれるまで撃てない・失っても進む）"; node vnight.js
+on v text; need vscenes; echo "== 見張りの目（2 機で入れかわる・レーザーは 1 機だけ・ハーマンが引いても進む）"; node veye.js
 on l2 text; need vscenes; echo "== 落ちる 1 機（軌道・3 機で引く・足りない引き方）"; node l2fall.js
 on l text; need vscenes; echo "== 漂う人たち（引いて止める・銃を向けた機体・空気が切れた艇）"; node ldrift.js
 on v l l2 text; need vscenes; echo "== 次にする事の表示（全部の面に出るか）"; node goals.js

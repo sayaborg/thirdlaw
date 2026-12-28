@@ -7,7 +7,7 @@ const MARKS = ['v', 'l', 'l2', 'gh', 'text', 'page', 'body', 'every'];
 const FILES = [
   [/\.md$|^romtools\/|^assets\/original\/romdata\/|^\.gitignore$|^tests\/(run_all\.sh|pick\.js)$|^tools\//, []],   // 試作番号（tools/build.py）も含む。組み立ての誤りは every の起動の確認で見つかる
   [/^src\/vscene\.js$/, ['v', 'l2']],   // レイノス2 の任務も、この場面の仕組みに載る
-  [/^src\/(vnight|stage1|stage1boss|stage2|stage3|ship|vmove)\.js$|^assets\/original\/stage\ddata\.js$/, ['v']],
+  [/^src\/(vnight|veye|stage1|stage1boss|stage2|stage3|ship|vmove)\.js$|^assets\/original\/stage\ddata\.js$/, ['v']],
   [/^src\/(leynos|leynos1)\.js$|^assets\/original\/leynos1?data\.js$/, ['l']],
   [/^src\/(l2scene|l2fall|orbit)\.js$/, ['l2']],
   [/^src\/ldrift\.js$/, ['l']],

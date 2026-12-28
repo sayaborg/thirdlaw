@@ -52,8 +52,8 @@
       if (s.eyes[s.i].hp > 0) return; say(s, ...q.out); const n = Math.min(q.foes, FOE.max - foes(w).length); for (let k = 0; k < n; k++) foeIn(w, s, k); s.near = s.show = s.told = 0; if (++s.i === EYES.length) s.ph = 'back'; },
     back(s, w) { if (T.talking(s) || foes(w).length) return; say(s, ...(s.hurt ? [['ed', 'ハーマン、動けるか'], ['e6', '動けるさ。帰りはあんたの後ろに付くぜ']] : [['e6', 'なあ、隊長。二人だと、こんなに楽なんだな'], ['ed', '次も頼む'], ['e6', 'まかせとけ']]), ['d5', '二機とも、帰還してください。艦は待っています']); s.ph = 'end'; if (!s.hurt) s.result = 'win'; },
     end(s) { if (!T.talking(s)) s.ending = 'eye'; } };
-  SCN[N] = { game: 'v', id: 'v:eye', eye: CV.EYE.turn, goal: 1, map: 's2',
-    data: () => ({ name: '見張りの目', W: 2 * LOOP, H, start: [128, 112], zeroG: true, rects: D.rects, segs: [[0, LOOP, 0], [0, LOOP, LOOP]], pic: 's2bg', objs: [], dlg: [] }),
+  SCN[N] = { game: 'v', id: 'v:eye', grains: { pic: 'v2star', at: 1 }, eye: CV.EYE.turn, goal: 1, map: 's2',
+    data: () => ({ name: '見張りの目', W: 2 * LOOP, H, start: [128, 112], zeroG: true, rects: D.rects, segs: [[0, LOOP, 0], [0, LOOP, LOOP]], pic: 's2bg', far: { main: { pic: 'v02', bands: [[0, 0, 0, 0, -4]] } } /* 奥の景色は、任務 3 の外（アーク・ノバの前）と同じ。任務 2 の大きな岩は、隠れられる岩と見まちがえるので使わない */, objs: [], dlg: [] }),
     start(s, w) { Object.assign(s, { ph: 'eyes', i: 0, lines: [], show: 0, held: 0, burn: 0 }); w.aMag = 0;
       s.mate = RD.mech(w, MATE.mech, { pset: 'valken', hp: MATE.hp }, A.valkenArms({ cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }), w.m.x - 6, w.m.y - 4, { tag: 'ハーマン', pilot: matePilot });
       s.eyes = EYES.map(q => { const o = { x: s.X(q.at[0]), y: s.Y(q.at[1]), ly: 1 }; w.enemies.push(mk('v10drift', 1, [], { ...o, thru: 1, pts: 0 })); const e = mk('v8gun', EYE.hp, EYE.box, { ...o, pts: EYE.pts, fell: 'v1', blip: 1, to: null, t: 0, lost: 0 }); e.body = w.enemies[w.enemies.length - 1]; w.enemies.push(e); return e; });
