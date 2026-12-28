@@ -1,4 +1,4 @@
-// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b・外壁 1-5c）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）・2-8（ルボンの森）・2-3（ホルン師団施設。外 2-3a と中 2-3b）・2-6（デュア師団施設。外 2-6a と中 2-6b）・2-5（ヴェント司令部。外 2-5a・中 2-5b・工場 2-5c）。docs/GUNHAZARD.md の「面 1-1」〜「面 2-8」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
+// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b・外壁 1-5c）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）・2-8（ルボンの森）・2-3（ホルン師団施設。外 2-3a と中 2-3b）・2-6（デュア師団施設。外 2-6a と中 2-6b）・2-5（ヴェント司令部。外 2-5a・中 2-5b・工場 2-5c）・3-1（ボルクタのレーダーサイト）。docs/GUNHAZARD.md の「面 1-1」〜「面 3-1」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
 // 座標は地図の px（左上原点）。1 px は作品の単位（sim.js の GAME_U.g）。数はどれも原作の実測で、測っていない値には【仮】と書く。
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
@@ -23,6 +23,9 @@ const GH = (function () {
     can: { type: 'ghcan2', pset: 'ghcan2', pic: 'ghcan2', cy: 28 * PX, hp: 96, col: '#7a6a5a' },
     can3: { type: 'ghcan3', pset: 'ghcan2', pic: 'ghcan3', cy: 28 * PX, hp: 288, col: '#5a6a3a' },
     hop: { type: 'ghhop', pset: 'ghhop', pic: 'ghhop', cy: 15 * PX, hp: 30, col: '#6a7a4a' },
+    hov: { type: 'ghhov', pset: 'ghhov', pic: 'ghhov', cy: 24 * PX, hp: 88, col: '#7a7266', gun: { v: 2.25, dmg: 8, at: [23, -4], beat: 90, burst: 3, gap: 8, slant: Math.atan(0.5) } },
+    hov2: { type: 'ghhov2', pset: 'ghhov', pic: 'ghhov2', cy: 24 * PX, hp: 264, col: '#5a6a3a', gun: { v: 2.25, dmg: 8, at: [23, -4], beat: 90, burst: 3, gap: 8, slant: Math.atan(0.5) } },
+    gen: { type: 'ghgen', pset: 'ghgen', pic: 'ghgen', cy: 27 * PX, hp: 600, ally: 1, thru: 1, col: '#c0452a' },
     leros: { type: 'ghfoe', pset: 'ghfoe', pic: 'ghleros', cy: 19 * PX, hp: 600, ally: 1, col: '#9aa6a0' } };
   const ARMOR = 4;   // アークの装甲：同じ弾の傷が 1/4 になる（12 → 3）。耐久を 4 倍にして表す
   const ground = (s, x, y = s.d.floor ? s.d.floor - 76 : 0) => A.groundAt(s.X(x), s.Y(y));   // 横 x の、高さ y から見下ろした床。y が無ければ、道の高さ floor の少し上から。floor の無い面（山）は、いちばん上の床
@@ -49,8 +52,9 @@ const GH = (function () {
   function arcRun(w, s, e) { const x = s.mx(A.haltX(e.w.m)) - s.lim[0], [r, l] = ARC.run; e.dirX = e.dirX || -1; if (x < l) e.dirX = 1; if (x > r) e.dirX = -1;
     e.pad = A.inAir(e.w.m) ? { mx: 0, jump: false } : { mx: e.dirX, dash: true, jump: false }; e.cd = (e.cd ?? 40) - 1; if (e.cd <= 0 && e.face === Math.sign(w.m.x - e.x) && !A.inAir(e.w.m)) { e.cd = ARC.beat; fire(w, e); } }
   // 姿の表：[立つ, 歩く 3 枚, ダッシュ, 宙]（絵 pic のコマ。romtools/gunhazard_stage.py の PICK の並び）
-  const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghshd: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 }, ghraid: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] }, ghldr: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] }, ghpor: { walk: [1, 2, 3, 2], stride: 6, air: 4 }, ghcan2: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghcan3: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghgru: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] }, ghgru2: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] } };   // stride：歩きの 1 コマで進む px（無ければ 4）。aim：立って斜め下・斜め上へ構える
+  const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghshd: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 }, ghhov: { slide: [0, 1] }, ghhov2: { slide: [0, 1] }, ghgen: { walk: [1, 2, 3, 4], stride: 6, air: 5 }, ghraid: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] }, ghldr: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] }, ghpor: { walk: [1, 2, 3, 2], stride: 6, air: 4 }, ghcan2: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghcan3: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghgru: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] }, ghgru2: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] } };   // stride：歩きの 1 コマで進む px（無ければ 4）。aim：立って斜め下・斜め上へ構える
   function pose(s, e) { const P = POSE[e.pic], m = e.w && e.w.m; if (!P || !m) return; const v = Math.abs(m.vx) / VPF;
+    if (P.slide) { e.fr = P.slide[e.look < 0 ? 1 : 0]; return; }
     e.fr = P.fly && e.fly ? (v < 0.6 ? P.turn : P.fly[s.f >> 3 & 1]) : A.inAir(m) ? (P.rise && m.vy > 0 ? P.rise : P.air) : P.dash && v > 1.5 ? P.dash : v > 0.2 ? P.walk[Math.floor(s.mx(e.x) / (P.stride || 4)) & 3] : P.aim && e.look ? P.aim[e.look > 0 ? 1 : 0] : 0; }
 
   // ── トレーラー：荷台は下から抜けられる床で、走ると上の機体も運ぶ ──
@@ -289,7 +293,7 @@ const GH = (function () {
   const aside = y => (s, w) => { const r = s.camL + VW + 20; return [w.m.x > s.X(s.camL + VW / 2) || r > s.W - 14 ? s.camL - 20 : r, y]; };   // 画面の外で、自機から遠い側
   const raidOn = (s, Q) => { s.left = Q.all; s.was = s.wave = 0; };
   //  kinds：出る順の種類（UNIT の名前。無ければ、どれも raid）。RAIDER：種類ごとの操縦と係
-  const RAIDER = { raid: () => ({ pilot: foePilot, step: foeStep }), por: () => ({ pilot: porterPilot, step: porterStep }) };
+  const RAIDER = { hov2: () => SLIDER, raid: () => ({ pilot: foePilot, step: foeStep }), por: () => ({ pilot: porterPilot, step: porterStep }) };
   function raid(w, s, Q) { const n = raiders(w); if (n < s.was) s.wave = Q.gap; s.was = n; if (!s.left || n >= Q.most || s.wave-- > 0) return; const [x, y] = Q.at(s, w), k = Q.kinds ? Q.kinds[Q.all - s.left] : 'raid'; s.left--; s.was++; s.wave = Q.gap;
     w.enemies.push(unit(s, k, x, { ...RAIDER[k](), raid: 1, y: ground(s, x, y), face: x < s.mx(w.m.x) ? 1 : -1 })); }
   const HEADQ = { ph: 'road', van: null,
@@ -447,7 +451,32 @@ const GH = (function () {
       burn(w, s) { const Q = s.burn, e = Q.e; if (Q.t-- % 12 === 0) A.blastAdd(w, 'ghburst', e.x + (A.dice(w, Q.wide) - Q.wide / 2) * PX, e.y + (A.dice(w, Q.high) - Q.high / 2) * PX); if (Q.t > 0) return; e.after = null; e.hp = 0; A.felled(w, e); Q.then(); },
       core(w, s) { posts(w, s, { ...HIDE, posts: FAC.posts }); },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  // 滑る機体：止まらずに滑り、画面の左右の外 turn まで行き来する。自機の横を通りすぎ、離れた所 near〜far（自機との間 px）で、自機を向いて続けて撃つ。原作は床から 1〜35 px を浮いて進む。1 G の世界で重い機体を浮かせ続けるには重さより大きい力の噴射が要るので、床に足を着けて滑る【案】
+  const SLIDE = { turn: [-56, 247], near: 70, far: 140 };
+  const SLIDER = { pilot: (w, e, em) => { if (A.walled(em, e.leg || 0)) e.hop = FOE.hop; return { mx: e.leg || 0, dash: true, jump: e.hop > 0, ax: w.m.x, ay: em.y }; },
+    step(w, s, e) { const Q = SLIDE, at = s.mx(e.x) - s.camL, side = Math.sign(w.m.x - e.x) || 1, gap = Math.abs(w.m.x - e.x) / PX, G = e.gun; if (at < Q.turn[0]) e.leg = 1; else if (at > Q.turn[1]) e.leg = -1; else e.leg ??= side; if (e.hop > 0) e.hop--; e.look = tilt(w, e, G);
+      if (e.cd > 0) e.cd--; if (e.cd || !(e.shots > 0) && (gap < Q.near || gap > Q.far) || off(s, e) || e.face !== side) return; e.shots = (e.shots || G.burst) - 1; e.cd = e.shots ? G.gap : G.beat; fire(w, e); } };
+  // 面 3-1（ボルクタのレーダーサイト）：雪山を右へ登り、山の上で傭兵ジェノスと会う。谷を越えたレーダー基地で、工兵が砲撃で倒れ、政府軍の滑る機体が 3 機来る
+  //  peak：ジェノスと会う所で画面の左端が止まる所、gen ジェノスの居る所 [横, 縦]。foe：山の見回り。quiet から先には来ない。camp：基地で画面の左端が止まる所、view 戦いの間に動ける範囲、men 工兵 [横, 縦]、shell 砲撃が続く f【仮】
+  //  first・last：降りて来る 2 機と、その後の 1 機。at は画面の左端から 287 px
+  const SITE = { left: 515, ahead: 242, peak: 1604, gen: [1784, 329], away: 1900, quiet: 3400, camp: 4160, view: [4019, 4349], shell: 24, floor: 384, men: [[3992, 440], [4072, 440], [4168, 376], [4264, 376], [4328, 376], [4376, 376], [4488, 328]],
+    posts: [['hop', 1350, 641], ['hop', 1630, 403]], foe: { beat: 280, most: 1, at: s => [s.camL + VW + 64, 0], pick: (w, s, x, y) => (A.dice(w, 4) ? unit(s, 'hov', x, { ...SLIDER, y: ground(s, x, y), face: -1 }) : unit(s, 'hop', x, { pilot: hopPilot, step: hopStep, y: ground(s, x, y), face: -1 })) },
+    first: { all: 2, most: 2, gap: 420, kinds: ['hov2', 'hov2'], at: s => [s.camL + 287, 0] }, last: { all: 1, most: 1, gap: 0, kinds: ['hov2'], at: s => [s.camL + 287, 0] } };
+  const RADAR = { ph: 'climb', van: null,
+    first(w, s) { sight(s, [SITE.left]); s.rain = { pic: 'ghsnow', step: [8, -4] }; s.wave = SITE.foe.beat; s.gen = unit(s, 'gen', SITE.gen[0], { pilot: (w2, e) => e.pad || stand, y: ground(s, ...SITE.gen), face: -1 }); s.men = SITE.men.map(([x, y]) => stroll(s, 'ghgi', x, y + 8 - MAN.h)); w.enemies.push(s.gen, ...s.men);
+      say(s, 'start', 'ブレンダ：ここが、反政府軍と落ち合う予定の場所よ。……応答がないわ。もう少し前進してみましょう', 6); },
+    goal: { climb: '右へ進み、雪山を登る', genos: '', part: '', pass: '谷を越えて、レーダーサイトへ向かう', camp: '', shell: '', raid: '政府軍の機体を倒す', last: '政府軍の機体を倒す', won: '' },
+    steps: {
+      climb(w, s) { posts(w, s, SITE); patrol(w, s, SITE.foe); if (s.camL < SITE.peak - 1 || s.my(w.m.y) > SITE.gen[1] + 60) return; sight(s, [SITE.peak, SITE.peak]); s.song = { no: '48' }; say(s, 'genos', 'ジェノス：お前はヨハンセンに試されているのだ。この先のレーダー基地が、政府軍の攻撃を受けている。守り通せば、向こうから連絡してくるだろう', 8); s.ph = 'genos'; },
+      genos(w, s) { if (!quiet(s)) return; s.gen.pad = { mx: 1, jump: false, ax: s.gen.x - 9 }; s.ph = 'part'; },   // 自機に銃を向けたまま、後ろへ下がって去る
+      part(w, s) { if (s.mx(s.gen.x) < SITE.away) { s.gen.pad.ax = s.gen.x - 9; return; } s.gen.hp = 0; sight(s, [SITE.left]); s.song = { no: '06' }; say(s, 'gone', 'アルベルト：しかたない。前方のレーダーサイトに向かってみる'); s.wave = 0; s.ph = 'pass'; },
+      pass(w, s) { if (s.camL < SITE.quiet) patrol(w, s, SITE.foe); if (s.camL < SITE.camp || A.inAir(w.m)) return; sight(s, SITE.view); s.song = { no: '09' }; say(s, 'camp', '兵士：レーダーの修理にきまっているだろう。勝利のためなら、われわれは死をもおそれんのだ！', 6); s.ph = 'camp'; },
+      camp(w, s) { if (!quiet(s)) return; s.wave = 0; s.ph = 'shell'; },
+      shell(w, s) { if (s.wave++) { if (s.wave > SITE.shell) { raidOn(s, SITE.first); s.ph = 'raid'; } return; } for (const e of s.men) { e.hp = 0; A.blastAdd(w, 'ghburst', e.x, e.y); A.felled(w, e); } },
+      raid(w, s) { raid(w, s, SITE.first); if (s.left || raiders(w)) return; raidOn(s, SITE.last); s.ph = 'last'; },
+      last(w, s) { raid(w, s, SITE.last); if (s.left || raiders(w)) return; say(s, ['won', 'radio'], 'ヨハンセン：見事な戦いぶりだったぞ、アルベルト君。レーダーは機能を取りもどした', 8); s.ph = 'won'; },
+      won(w, s) { if (quiet(s)) s.clear = true; } } };
+  const STAGE = { '3-1': RADAR, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   function init(w, id) { const d = D[id], Q = STAGE[id]; A.setGame(w, 'g');
     const s = w.st = { name: id, d, fg: d.fg, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, ph: Q.ph, skin: null, skinTo: null };

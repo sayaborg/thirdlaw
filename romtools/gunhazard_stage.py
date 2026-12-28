@@ -353,6 +353,19 @@ PORTER = (162, 178, 148, 134, 170)   # ポッドを運ぶ機体：立つ・歩�
 ALP = {'gue': 19, 'gue2': 21}   # 会話の頁 → 顔（鉢巻きと、鉄かぶとのゲリラ兵）
 
 
+def fall(p, name):
+    """雨・雪：止まった画面を並べ、いちばん暗い色との差（雨や雪が足す色）を、その面の送りで元の並びへ戻す。送りの 1 f の平均 px も書く"""
+    F, S = [], []
+    for n in range(186):
+        if n >= 90: [p.put(a, 0) for a in range(0xE40, 0x1240, 0x40)]
+        p.step([])
+        if n >= 90: r = bg.regs(bg.blocks(p.e.save())['PPU'])[0][2]; S.append((r['h'], r['v'])); F.append(np.array(p.e.img())[32:216, 16:240, :3].astype(np.int16))
+    R = np.stack(F); R -= R.min(0); cube = np.full((256, 256, len(S), 3), -1, np.int16)
+    for i, (h, v) in enumerate(S): cube[np.ix_((np.arange(32, 216) + v) % 256, (np.arange(16, 240) + h) % 256, [i])] = R[i][:, :, None]
+    im = np.ma.median(np.ma.masked_less(cube, 0), axis=2).filled(0).astype(np.uint8); im = np.dstack([im, np.where(im.max(2) > 8, 255, 0).astype(np.uint8)]); im[im[..., 3] == 0] = 0
+    Image.fromarray(im).save(os.path.join(OUT, name + '.png')); print(name, '1 f の送り', [float(((np.diff([q[k] for q in S]) + 128) % 256 - 128).mean()) for k in (0, 1)])
+
+
 def alp():
     """面 2-2 のポッドを運ぶ機体・雨の模様・会話の顔・奥の景色。先に ghalp.py と ghalp.py steal。ほかの物を消し、載せたポッドも消して、機体だけを取る"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u, cam
@@ -363,16 +376,7 @@ def alp():
         if u(w, 0x1180) == 0x88A5: p.put(0x1180, 0)
         if f in PORTER: x, y = two(w, 0xF96) + 100, two(w, 0xF9A) + 100; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (100, 100)); out[f] = alone(im.crop((x - 40, y - 40, x + 40, y + 40))).transpose(Image.FLIP_LEFT_RIGHT)
     paper([out[f] for f in PORTER], 'ghpor')
-    # 雨：止まった画面を並べ、いちばん暗い色との差（雨が足す色）を、雨の面の送りで元の並びへ戻す
-    p.e.load(open('/tmp/ghalp_ph5.st', 'rb').read()); F, S = [], []
-    for n in range(186):
-        if n >= 90: [p.put(a, 0) for a in range(0xE40, 0x1240, 0x40)]
-        p.step([])
-        if n >= 90: r = bg.regs(bg.blocks(p.e.save())['PPU'])[0][2]; S.append((r['h'], r['v'])); F.append(np.array(p.e.img())[32:216, 16:240, :3].astype(np.int16))
-    R = np.stack(F); R -= R.min(0); cube = np.full((256, 256, len(S), 3), -1, np.int16)
-    for i, (h, v) in enumerate(S): cube[np.ix_((np.arange(32, 216) + v) % 256, (np.arange(16, 240) + h) % 256, [i])] = R[i][:, :, None]
-    im = np.ma.median(np.ma.masked_less(cube, 0), axis=2).filled(0).astype(np.uint8); im = np.dstack([im, np.where(im.max(2) > 8, 255, 0).astype(np.uint8)]); im[im[..., 3] == 0] = 0
-    Image.fromarray(im).save(os.path.join(OUT, 'ghrain.png'))
+    p.e.load(open('/tmp/ghalp_ph5.st', 'rb').read()); fall(p, 'ghrain')
     Image.fromarray(bg.bgmap(p.e.save(), 1)[0]).crop((0, 0, 256, 256)).save(os.path.join(ROOT, 'bg', 'gh_2-2_far.png'))   # 縦にも少し動くので、くり返しの 256 行を全部
     P = np.load('/tmp/ghalp_talk.npy')
     for k, i in ALP.items(): Image.fromarray(P[i - 1][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png'))
@@ -484,4 +488,26 @@ def vent():
     P = np.load('/tmp/ghvent_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in LEADER.items()]
 
 
-if __name__ == '__main__': {'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+GENOS = (0, 554, 559, 562, 565, 573)   # ジェノス：会話を頼んだ時（曲 48）からのフレーム。立つ・後ろへ下がる 4 枚・宙
+REBEL = {'genos': 100, 'sapper': 108, 'sapper2': 113, 'johan': 122}   # 会話の頁 → 顔。ジェノスとヨハンセンは、通信の乱れの線の無い頁から
+
+
+def radar():
+    """面 3-1 の浮く機体（政府軍の緑 ghhov2・山の見回りの灰色 ghhov）・ジェノスの機体・雪・会話の顔。先に ghradar.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play
+    p = Play('/tmp/ghradar_raid.st', 'ghradar_art'); p.save = lambda *a: None; out = {}
+    go = lambda: (p.guard(), p.step(p.talk() or []))
+    for f in range(61):   # 銃を水平に構えた姿と、斜め下へ向けた姿
+        go()
+        if f in (40, 60): out[f] = alone(sprite(p, 0xF40, 32))
+    paper([out[40], out[60]], 'ghhov2')
+    p.e.load(open('/tmp/ghradar_48.st', 'rb').read()); p.e.step([]); out = {}
+    for f in range(max(GENOS) + 1):
+        go()
+        if f in GENOS: out[f] = alone(sprite(p, 0xFC0, 40))
+    paper([out[f] for f in GENOS], 'ghgen'); recolor(p, 'ghhov2', 'ghhov', 88, go, 600)
+    p.e.load(open('/tmp/ghradar_base.st', 'rb').read()); fall(p, 'ghsnow')
+    P = np.load('/tmp/ghradar_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in REBEL.items()]
+
+
+if __name__ == '__main__': {'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
