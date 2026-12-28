@@ -794,7 +794,7 @@ function zgAlloc(P, D, tau, e, prev, gain = 1, main = true) {
 }
 
 // 面をまたいで持ち越す物の入れ物：v＝ヴァルケンの武器（原作どおり持ち越す）、won＝結末を分ける目標を果たした場面（vscene.js が書く）
-const newCarry = () => ({ v: null, l: null, wing: {}, hp: 1, score: { v: 0, l: 0 }, count: 0, won: {}, flag: {}, warned: 0, seed: 20261130, clock: 0 });   // clock：任務の経過（H 時からの秒。自機が動き出す前はマイナス。src/order.js の時計）。v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合。warned：耐久が少ない警告の会話を、もう出した（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）。seed：レイノスの、面が替わっても続く乱数の種（面の状態の欄 luck から引く）
+const newCarry = () => ({ v: null, l: null, wing: {}, task: '', hp: 1, score: { v: 0, l: 0 }, count: 0, won: {}, flag: {}, warned: 0, seed: 20261130, clock: 0 });   // clock：任務の経過（H 時からの秒。自機が動き出す前はマイナス。src/order.js の時計）。v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合。warned：耐久が少ない警告の会話を、もう出した（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）。seed：レイノスの、面が替わっても続く乱数の種（面の状態の欄 luck から引く）
 // 積んだ装甲の重さ：機体の重さを、値の組の k 倍にする。力（脚・噴射・車輪・制動）は変わらないので、重さの倍数か加速で書いた値は k で割る。だから重いほど、跳び・走り出し・上昇が鈍る
 //  形は同じとして、慣性も k 倍。姿勢の戻しなどの制御の強さは変えない（出せる力の上限の中で働く）。何度呼んでも、いつも値の組から数えた k 倍（m.load）になる
 const FORCES = ['fLeg1', 'fLeg2', 'fJump', 'thrust', 'rcs', 'aWalk', 'aDrive', 'pw', 'aBrake', 'bWalk', 'drag'];
@@ -3540,7 +3540,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
   shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Original, l2Fit, tuneTo, bodyAt, wayTo,
-  chaseWay, haltX, carHaltX, leapReady, pathHits, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
+  harmAlly, chaseWay, haltX, carHaltX, leapReady, pathHits, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
   setGravity, aside, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,

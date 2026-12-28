@@ -12,6 +12,10 @@ const gap = w => Math.abs(w.wing.w.m.x - w.m.x);
   w.wing.wing.rounds = 1; run(w, 900, {}); ok('弾が尽きると引いて、面から居なくなる', w.carry.wing.kurtz.out === 'empty' && w.wing.gone && !w.enemies.includes(w.wing), WG.status(w)); }
 { const w = start(); calm(w); w.wing.hp = w.wing.hp0 * 0.2; run(w, 900, {}); ok('耐久が 1/4 以下で引く', w.carry.wing.kurtz.out === 'hurt' && w.wing.gone && w.wing.hp > 0, WG.status(w)); }
 { const w = start(); calm(w); const said = new Set(); w.wing.hp = 0; run(w, 600, { mx: 1 }, q => { if (q.st.msgT > 0) said.add(q.st.msg); }); ok('倒れると脱出し、任務は続く', w.carry.wing.kurtz.out === 'lost' && !w.st.lost && !w.over && [...said].some(t => t.includes('脱出')), WG.status(w)); }
+{ const w = start(); calm(w); w.wing.hp = 0; run(w, 60, {}); const man = w.wing.man, x = man && man.w.m.x; run(w, 300, { mx: 1 }); ok('脱出した人は、離れれば残って待つ', w.wing.man === man && Math.abs(man.w.m.x - x) < 0.5, WG.status(w)); let f = 0; for (; f < 1800 && w.wing.man; f++) { w.m.hp = w.m.hpMax; frame(w, { mx: Math.abs(man.w.m.x - w.m.x) < 3 ? 0 : Math.sign(man.w.m.x - w.m.x) }); }
+  ok('そばで止まると、走ってきて乗る', w.carry.wing.kurtz.out === 'saved' && !w.enemies.includes(man), f + ' f　' + WG.status(w)); }
+{ const lost = { kurtz: { out: 'lost', at: 'A' } }, saved = { kurtz: { out: 'saved', at: 'A' } }, b = WG.muster(lost, 'B'); ok('拾えば次の任務に戻る。拾えなければ 1 つ休む', !WG.muster(saved, 'B').kurtz && b.kurtz.out === 'rest' && !WG.muster(b, 'C').kurtz);
+  ok('やり直しでは、始めた時の様子に戻る', !WG.muster(lost, 'A').kurtz && WG.muster(b, 'B').kurtz.out === 'rest'); }
 { let w = start(); w.wing.hp = w.wing.hp0 / 2; w.wing.wing.rounds = 100; frame(w, {}); GM.leave(w); w = play('v:13', { enter: false, keep: true }); frame(w, {}); const q = w.wing; ok('次の場面へ、耐久と弾を持ち越す', q && Math.abs(q.hp / q.hp0 - 0.5) < 0.01 && q.wing.rounds === 100, WG.status(w));
   w.carry.wing.kurtz.out = 'hurt'; const kept = GM.keep(); w = play('v:13', { enter: false, keep: true }); frame(w, {}); ok('引いた後の場面には出ない', !w.wing);
   GM.back(kept); GM.leave(w); w = play(ID, { enter: false, keep: true }); frame(w, {}); ok('任務の始めには、満ちて出る', w.wing && w.wing.hp === w.wing.hp0 && w.wing.wing.rounds === R.rounds); }

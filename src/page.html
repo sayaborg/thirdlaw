@@ -635,7 +635,7 @@ const ART = /*ART*/;
   const lampCv = {}, lampPic = key => { const im = skinOf(key), L = im && im.width ? lampsOf(key) : []; if (!L.length) return im;   // 物の絵 key の今の姿：灯りがあれば、今の色で塗った紙（色が替わった時だけ塗り直す）
     const cols = L.map(q => lampCol(q.cyc)), id = cols.join(); let q = lampCv[key]; if (q && q.id === id) return q.cv; q = lampCv[key] = { id, cv: paper(q && q.cv, im.width, im.height) }; const c = q.cv.getContext('2d'); c.drawImage(im, 0, 0);
     L.forEach(({ at }, i) => { c.fillStyle = cols[i]; for (const r of at) c.fillRect(...r); }); return q.cv; };
-  function bgVS() { const k0 = 'vs' + String(w.st.map).padStart(2, '0'), kz = k0 + 'z' + w.st.zk, key = w.st.zk && (IMG[kz] || IMG[kz + 't']) ? kz : k0, im = IMG[key], L = w.st.camL, T = w.st.camT; backdrop(L, T);
+  function bgVS() { const k0 = w.st.d.pic || 'vs' + String(w.st.map).padStart(2, '0'), kz = k0 + 'z' + w.st.zk, key = w.st.zk && (IMG[kz] || IMG[kz + 't']) ? kz : k0, im = IMG[key], L = w.st.camL, T = w.st.camT; backdrop(L, T);
       mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => {
       // 絵の名前：レイノス2 の区域を読みこんだあと（s.zk）はその区域の絵 vs<場面>z<区域>（無ければ地形が同じなので前の絵。検証 75 章。試作 258）
       const R = w.st.d.run, lay = R ? [key, 'run_' + key + '_' + Math.floor(clockOf(w) / R.every) % R.n] : [key], lamps = lampsOf(key);   // 場面の表の欄 run：地図の絵の上に重ねる、くり返すコマ（場面 10 の滝）
@@ -751,7 +751,7 @@ const ART = /*ART*/;
   // 小さい地図（レイノス2 の画面の左下。検証 412.2。実）：1 点 ＝ 地図の px 個ぶんで、まん中が画面の中心。at 左上・n 広さ（画面の点）、grid 地図に付いて動く線の間（点）、dot 物の印の大きさ。
   //  赤い枠が今の画面、水色が自機と味方、赤が敵、黄の 1 点が誘導弾（欄 alert）。出る形は物の欄 blip（l2scene.js の BLIP。大きい物は網目の四角）。欄の無い物は、敵なら印、味方・弾が抜ける物（爆発・絵だけの物）・隠れている物は出さない
   // 付いてくる僚機が画面の外に居る時の印：居る側の端に、名札（tagPut）と同じ色の三角を横向きで出す。画面の中では名札が出る
-  function wingPut() { const e = w.wing; if (!e || e.gone) return; const em = e.w.m, u = cv.width / OW, x = ax(em.x), y = ay(em.y) - 26, X = clamp(x, 6, VW - 6), Y = clamp(y, 10, VH - 10); if (x > 4 && x < VW - 4) return; const d = x < 0 ? [[2, -4], [2, 4], [-4, 0]] : [[-2, -4], [-2, 4], [4, 0]];
+  function wingPut() { const e = WING.shown(w); if (!e) return; const em = e.w.m, u = cv.width / OW, x = ax(em.x), y = ay(em.y) - 26, X = clamp(x, 6, VW - 6), Y = clamp(y, 10, VH - 10); if (x > 4 && x < VW - 4) return; const d = x < 0 ? [[2, -4], [2, 4], [-4, 0]] : [[-2, -4], [-2, 4], [4, 0]];
     g.save(); g.setTransform(Z, 0, 0, Z, 0, 0); g.fillStyle = ALLY; g.strokeStyle = '#003040'; g.lineWidth = 1; g.beginPath(); d.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](X + a, Y + b)); g.closePath(); g.fill(); g.stroke(); g.restore(); }
   function radarPut(R) { const s = w.st; if (!R || !s || s.camL === undefined) return; const u = cv.width / OW, [W, H] = R.n, cx = s.camL + VW / 2, cy = s.camT + VH / 2, X = x => Math.round((x - cx) / R.px + W / 2), Y = y => Math.round((y - cy) / R.px + H / 2);
     const box = (x, y, a, b, col) => { const x0 = Math.max(x, 0), y0 = Math.max(y, 0), x1 = Math.min(x + a, W), y1 = Math.min(y + b, H); if (x1 > x0 && y1 > y0) { g.fillStyle = col; g.fillRect(x0 * u, y0 * u, (x1 - x0) * u, (y1 - y0) * u); } };
@@ -899,7 +899,7 @@ const ART = /*ART*/;
     const drawOwn = () => { barPut(w.m); if (w.m.beam) beamPut(w.m.beam);   // 光の線は、撃つ機体の後ろ（原作の画面）
       lit(lookOf().me, w.hurtF, w.hurtN, () => bodyPut(w.m)); };
     // 人の絵（src/ride.js の表 CREW）：コマは動きから選ぶ。絵は左向きで、足の裏は紙のまん中の 9 px 下。体の傾きに回す
-    const crewPut = m => { const p = shotPic({ art: RIDE.CREW[m.crew].pic }); if (!p) { const [x0, y0, x1, y1] = bodyBox(m, m.P); R(ax(x0), ay(y1), ax(x1) - ax(x0), ay(y0) - ay(y1), '#e07030'); return; } const h = p.im.height; spr(p.im, m.x, m.y, m.th * m.facing, h / 2, h / 2 + 9 - (m.P.hStand - m.P.hip[1]) / PXM, m.facing > 0, PXM / PX, [RIDE.frameOf(m) * h, h]); };
+    const crewPut = m => { const C = RIDE.CREW[m.crew], fr = RIDE.frameOf(m), v = C.cells && skinOf('vx_' + C.cells[fr].pic), p = C.cells ? v && v.width && { im: v } : shotPic({ art: C.pic }); if (!p) { const [x0, y0, x1, y1] = bodyBox(m, m.P); R(ax(x0), ay(y1), ax(x1) - ax(x0), ay(y0) - ay(y1), '#e07030'); return; } const h = p.im.height; spr(p.im, m.x, m.y, m.th * m.facing, h / 2, h / 2 + C.foot - (m.P.hStand - m.P.hip[1]) / PXM, m.facing > 0, PXM / PX, [C.cells ? 0 : fr * h, h]); };
     // 乗り降りできる体（自機と、降りて残した機体・仲間）を描く：体の欄 mech（機体の表の名前）か crew（人の表の名前）から
     const bodyPut = m => {
       if (m.crew) { if (jetPic(1)) for (const q of jetsOf(m)) flame(m, jetPic(1), ...q.slice(0, 3), q[4]); crewPut(m); return; }
@@ -1045,7 +1045,7 @@ const ART = /*ART*/;
     // 味方の名札（物の欄 tag：名前。空の文字なら印だけ）：頭の上に、レーダーの味方と同じ色で出す。自機と似た絵の味方がいる任務で、だれが味方かを画面だけで分かるようにする
     const tagPut = en => { if (en.tag === undefined || !(en.hp > 0)) return; const m = en.w && en.w.m, x = Math.round(ax(m ? m.x : en.x)) * Z, y = Math.round(ay(m ? m.y + m.P.head : en.y + enBox(en)[3]) - 3) * Z; g.save(); g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineJoin = 'round'; g.lineWidth = 2 * Z; g.strokeStyle = '#000'; g.fillStyle = ALLY;
       g.beginPath(); g.moveTo(x - 3 * Z, y - 3 * Z); g.lineTo(x + 3 * Z, y - 3 * Z); g.lineTo(x, y); g.closePath(); g.stroke(); g.fill(); if (en.tag) { g.font = '600 ' + 8 * Z + 'px sans-serif'; const h = g.measureText(en.tag).width / 2 + Z, at = x > 0 && x < cv.width ? Math.min(Math.max(x, h), cv.width - h) : x; g.strokeText(en.tag, at, y - 4 * Z); g.fillText(en.tag, at, y - 4 * Z); } g.restore(); };
-    thingsPut(0); for (const [x0, y0, x1, y1] of (w.st && w.st.lines) || []) PL(ax(x0), ay(y0), ax(x1), ay(y1), '#c8c0a0', 1);   // 引き綱（面の状態の欄 lines：1 本ごとの両端 m）
+    thingsPut(0); for (const [x0, y0, x1, y1, col = '#c8c0a0', wide = 1] of (w.st && w.st.lines) || []) PL(ax(x0), ay(y0), ax(x1), ay(y1), col, wide);   // 引き綱と、見張りのレーザー（面の状態の欄 lines：1 本ごとの両端 m と、綱でなければ色と太さ）
     if (s3 && s3.fx) for (const q of s3.fx) dirPut(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
     for (const o of w.loose) if (!o.puff) loose(o);   // 自機から離れた部品。煙・尾・火の粉（trail が置く物。欄 puff）は、爆発と同じく弾のあとに描く
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
