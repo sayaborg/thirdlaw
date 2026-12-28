@@ -79,7 +79,7 @@
   #order header b { color:var(--acc); font-size:14px; } #order h2 { font-size:clamp(18px, 2.4vw, 26px); margin:0; } #order header span { color:var(--dim); margin-left:auto; }
   #orderT0 { display:flex; flex-wrap:wrap; gap:4px 20px; padding-top:8px; font-size:14px; } #orderT0 span { color:var(--dim); margin-left:auto; }
   #orderFig { margin:14px 0; background:#0d1a12; border:1px solid #244a33; } #orderFig canvas { display:block; width:100%; max-height:34vh; object-fit:contain; cursor:default; }
-  #order dl { display:grid; grid-template-columns:7em 1fr; gap:8px 16px; margin:0; font-size:clamp(14px, 1.5vw, 16px); }
+  #order dl { display:grid; grid-template-columns:7em 1fr; gap:8px 16px; margin:14px 0 0; font-size:clamp(14px, 1.5vw, 16px); }
   #order dt { color:var(--acc); } #order dd { margin:0; } #order dd div { display:grid; grid-template-columns:6em 1fr; } #order dd div b { font-weight:600; }
   #order footer { display:flex; gap:12px; margin-top:20px; } #order button { font:inherit; padding:10px 28px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
   #order #orderGo { background:var(--acc); border-color:var(--acc); color:#1a1405; font-weight:700; }
@@ -308,7 +308,7 @@ const ART = /*ART*/;
   const title = q => GAMES[q.game].name + ' ' + q.name;
   function advance(n) { if (n === GM.FIN) { finish(); return; } if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); GM.carry.clock += ORDER.GAP[n] || 0; goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
   function finish() { filmPlay(STAGES[stage].film(w), () => { if (mission) missionClear(); else { goStage(stage); openMenu(); } }); }   // 作品の最後は、結末の動画を流してから。これも、そのミッションのクリア。面を選んで遊んでいる時は、始めの画面を開く
-  function startMission(id, after) { told = after || null; mission = MISSIONS.find(q => q.id === id) || null; missionMsg = tallyMsg = ''; for (const k in arrive) delete arrive[k]; GM.carry.clock = 0; if (mission) goStage(mission.st[0]); const q = mission && ORDER.of(id); if (q && w.st) TALK.mutter(w.st, mission.game, q.mutter, q.face); }
+  function startMission(id, after) { told = after || null; mission = MISSIONS.find(q => q.id === id) || null; missionMsg = tallyMsg = ''; for (const k in arrive) delete arrive[k]; GM.carry.clock = 0; if (mission) goStage(mission.st[0]); const q = mission && ORDER.MUTTER[id]; if (q && w.st) TALK.mutter(w.st, mission.game, q.text, q.face); }
   // 再開点：ミッションの作品の決まり（GAMES の restart。機体の作品ではない。ミッションの決まり 3.2）。ミッションの外（面を選んで遊ぶ）は今の面
   const restartAt = () => !mission || GAMES[STAGES[mission.st[0]].game].restart === 'scene' ? stage : mission.st[0];
   // 面に入った時に持っていた物（武器・得点・目標）を覚え、やり直すとそこへ戻す（ミッションの決まり 3.3）
@@ -331,13 +331,15 @@ const ART = /*ART*/;
   let ordering = null;
   function order(m, go) { const q = ORDER.of(m.id); if (!q) { go(); return; } ordering = go; $('orderK').textContent = ORDER.KIND[q.kind]; $('orderT').textContent = m.name.replace(/^[^　]*　/, ''); const H = ORDER.head(m.id); $('orderF').textContent = '発令　' + q.from + '　' + H.issued; $('orderH').textContent = 'H時　' + H.h + '　' + H.def; $('orderZ').textContent = H.zone;
     const L = $('orderL'); L.textContent = ''; for (const [name, v] of ORDER.rows(q)) { mk('dt', L, { textContent: name }); const d = mk('dd', L); for (const t of [].concat(v)) { const [who, what] = t.split('　'), r = mk(what ? 'div' : 'p', d); if (what) { mk('b', r, { textContent: who }); mk('span', r, { textContent: what }); } else { r.style.margin = 0; r.textContent = t; } } }
-    orderFig(q.fig, m.st[0]); $('order').className = 'on'; $('orderGo').focus(); }
+    $('orderFig').hidden = !q.fig; if (q.fig) orderFig(q.fig); $('order').className = 'on'; $('orderGo').focus(); }
   function orderEnd(ok) { const go = ordering; if (!go) return; ordering = null; $('order').className = ''; if (ok) go(); else openMenu(); }
   $('orderGo').addEventListener('click', () => orderEnd(true)); $('orderX').addEventListener('click', () => orderEnd(false));
   // 図：地図は、面の地形（面の状態の cur。[左, 上, 右, 下, 下から抜けられる, 左の高さ, 右の高さ]）をそのまま縮めて描く。目標の絵は、色を 1 つにして影絵にする
-  function orderFig(F, st) { const c = $('orderC'), g = c.getContext('2d'), W = 1200; let H = 300; const base = () => { c.width = W; c.height = H; g.fillStyle = '#0d1a12'; g.fillRect(0, 0, W, H); g.strokeStyle = '#17301f'; for (let i = 60; i < W; i += 60) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, H); g.stroke(); } for (let i = 60; i < H; i += 60) { g.beginPath(); g.moveTo(0, i); g.lineTo(W, i); g.stroke(); } };
-    if (F.map) { const s = makeWorld(0, st).st, k = W / s.W; H = Math.round(s.tall * k); base(); g.fillStyle = '#3f8a5c'; for (const [a, t, b, d, , l, r] of s.cur) { g.beginPath(); g.moveTo(a * k, (l ?? t) * k); g.lineTo(b * k, (r ?? t) * k); g.lineTo(b * k, d * k); g.lineTo(a * k, d * k); g.fill(); }
-      g.font = '600 22px sans-serif'; g.textBaseline = 'middle'; for (const [x, y, name] of F.marks) { g.fillStyle = '#ef6a5b'; g.beginPath(); g.arc(x * k, y * k, 8, 0, 7); g.fill(); const w = g.measureText(name).width, left = x * k + 16 + w > W ? x * k - 16 - w : x * k + 16; g.fillStyle = '#0d1a12'; g.fillRect(left - 4, y * k - 15, w + 8, 30); g.fillStyle = '#fff'; g.fillText(name, left, y * k); } return; }
+  function orderFig(F) { const c = $('orderC'), g = c.getContext('2d'), W = 1200; let H = 300; const base = () => { c.width = W; c.height = H; g.fillStyle = '#0d1a12'; g.fillRect(0, 0, W, H); g.strokeStyle = '#17301f'; for (let i = 60; i < W; i += 60) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, H); g.stroke(); } for (let i = 60; i < H; i += 60) { g.beginPath(); g.moveTo(0, i); g.lineTo(W, i); g.stroke(); } };
+    if (F.map) { const [wide, tall, cur] = GM.mapOf(F.map), k = Math.min(W / wide, 400 / tall), ox = (W - wide * k) / 2, end = F.seen || wide; H = Math.max(130, Math.round(tall * k)); const oy = (H - tall * k) / 2, X = x => ox + x * k, Y = y => oy + y * k; base();   // 地図は 1200×400 に収め、真ん中に置く（字の大きさは、どの面でも同じ）
+      g.fillStyle = '#3f8a5c'; g.save(); g.beginPath(); g.rect(X(0), 0, end * k, H); g.clip(); for (const [a, t, b, d, , l, r] of cur) { g.beginPath(); g.moveTo(X(a), Y(l ?? t)); g.lineTo(X(b), Y(r ?? t)); g.lineTo(X(b), Y(d)); g.lineTo(X(a), Y(d)); g.fill(); } g.restore();
+      g.font = '600 22px sans-serif'; g.textBaseline = 'middle'; for (const [mx, my, name] of F.marks) { const x = X(mx), y = Math.min(H - 18, Math.max(18, Y(my))); g.fillStyle = '#ef6a5b'; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); const w = g.measureText(name).width, left = x + 16 + w > W ? x - 16 - w : x + 16; g.fillStyle = '#0d1a12'; g.fillRect(left - 4, y - 15, w + 8, 30); g.fillStyle = '#fff'; g.fillText(name, left, y); }
+      if (F.seen) { const t = 'この先は未確認'; g.fillStyle = '#8aa394'; g.fillText(t, (X(end) + X(wide) - g.measureText(t).width) / 2, 40); } return; }
     base(); const im = new Image(); im.onload = () => { const k = H * 0.86 / im.height, t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const q = t.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.55; q.fillStyle = '#ef6a5b'; q.fillRect(0, 0, im.width, im.height); g.imageSmoothingEnabled = false; g.drawImage(t, (W - im.width * k) / 2, H * 0.07, im.width * k, im.height * k); g.fillStyle = '#fff'; g.font = '600 22px sans-serif'; g.fillText(F.name, 24, 40); }; im.src = ART[F.target]; }
   const chTitle = ch => ch.y + '年　' + ch.t;
   // 段を終えたと書き、次の段を選んで画面を開く。次が文だけの段なら、続けて読む（始めから終わりまで、任務の間に選び直しが要らない）

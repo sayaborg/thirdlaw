@@ -409,9 +409,9 @@ function floorHip(m, slope) {
 }
 // 基準の値を面の重力 g で作る。長さは変えず、重力で変わるのは：体を支える動きの速さ（ばね ∝ g、減衰と速さ ∝ √g、歩幅の時間 ∝ 1/√g。振り子の拍子に合わせる）、歩きの加速（∝ g）、傾きの割合（∝ 1/g）
 const BY_G = { 1: ['kz', 'kzRoll', 'kp', 'aWalk'], 0.5: ['cz', 'czRoll', 'kd', 'kv', 'vWin', 'hRiseV', 'hRiseK', 'vTrip', 'vStep', 'vGive'], '-0.5': ['kCap', 'tSwing', 'tWalk', 'seeT'], '-1': ['leanK'] };
-let WORK = 'v';   // 今の世界の作品（GAME_U の行）。重力 G と同じく、全部の世界で 1 つ
+let WORK = 'v', WG = 0;   // 今の世界の作品（GAME_U の行）と、値の組を作った重さ。重力 G と同じく、全部の世界で 1 つ
 function setWorld(g, game = 'v') {
-  G = g; WORK = game;
+  G = WG = g; WORK = game;
   for (const key in BASE) delete BASE[key];   // 前の値を残さない（機体の組だけにある欄が基準へ混ざらないように）
   Object.assign(BASE, cloneP(B), pxLen(BODY, PXM), { I: B.M * B.gyr * B.gyr, artPx: PXM });
   for (const e in BY_G) for (const k of BY_G[e]) BASE[k] = Array.isArray(B[k]) ? B[k].map(v => v * Math.pow(g / G0, +e)) : B[k] * Math.pow(g / G0, +e);
@@ -596,6 +596,8 @@ let MAP = [], COLS = new Map(); const COL = 4;
 //  FORE：種類 3 の足場を除いた一覧（種類 3 が無ければ null）、BARE：空の一覧。どちらも［ほかの箱, 地図の箱, 列の覚え］で、inTerr が使う
 let FORE = null; const BARE = [[], [], new Map()];
 function setSolids(a, map = []) { SOLIDS = a; MAP = map; COLS = new Map(); const near = r => r[4] !== 3; FORE = a.every(near) && map.every(near) ? null : [a.filter(near), map.filter(near), new Map()]; }
+// 別の世界を作って調べる仕事 fn をして、全部の世界で 1 つの設定（重さ・作品・地形・敵のひな形）を元に戻す。遊んでいる途中の世界は、そのまま続けられる
+function aside(fn) { const g = WG, game = WORK, q = [G, ENEMIES, SOLIDS, MAP, COLS, FORE]; try { return fn(); } finally { setWorld(g, game); [G, ENEMIES, SOLIDS, MAP, COLS, FORE] = q; } }
 function rectsAt(x) { if (!MAP.length) return SOLIDS; const k = Math.floor(x / COL); let c = COLS.get(k);
   if (!c) COLS.set(k, c = MAP.filter(r => r[1] >= (k - 1) * COL && r[0] <= (k + 2) * COL).concat(SOLIDS)); return c; }
 // 5番目の値が 1 の箱は「すり抜け足場」：上から乗れるが、下からは通り抜け、胴体は当たらない。下＋ジャンプで降りられる
@@ -3425,7 +3427,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   chaseWay, haltX, leapHits, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
-  setGravity, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
+  setGravity, aside, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
   knockMe, struck, touchMe, guardMul, VBL, placeEn, airK, origG, atOrig, VWPN, LWPN,
   L2WPN, L2MSL_KG, launcher, lwRecoil, lwBoom, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
   KITS, kitOf, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt,
