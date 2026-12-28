@@ -313,9 +313,10 @@ const ART = /*ART*/;
   $('readN').addEventListener('click', () => readNext()); $('readX').addEventListener('click', () => readNext(true));
   const chTitle = ch => ch.y + '年　' + ch.t;
   // 段を終えたと書き、次の段を選んで画面を開く。次が文だけの段なら、続けて読む（始めから終わりまで、任務の間に選び直しが要らない）
-  function stepEnd(s) { storyDone.add(s.id); save('story', [...storyDone]); if (s.kind !== 'play') missionMsg = tallyMsg = ''; const n = STEPS_ON[STEPS_ON.indexOf(s) + 1]; openMenu(); if (n) stepPick(n); if (n && n.kind !== 'play') stepGo(n); }
+  function stepEnd(s) { storyDone.add(s.id); save('story', [...storyDone]); if (s.kind !== 'play') missionMsg = tallyMsg = ''; const n = STEPS_ON.slice(STEPS_ON.indexOf(s) + 1).find(q => !q.side); openMenu(); if (n) stepPick(n); if (n && n.kind !== 'play') stepGo(n); }
   function stepPick(s) { stepSel = s; if (s.m) menuSel = s.m; menuDraw(); sBtn[s.id][0].scrollIntoView({ block: 'center' }); }
   function stepGo(s) { if (s.kind !== 'play') { read(chTitle(s.ch), STORY.pages(s, TALK.pagesOf), () => stepEnd(s)); return; }
+    Object.assign(GM.carry.flag, STORY.skipped(STEPS_ON, storyDone, s));   // 飛ばした寄り道の印
     startMission(s.m.id, (m, all) => { const r = STORY.record(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {}, gradeBox = {};
   for (const gm in GAMES) { const list = MISSIONS.filter(o => o.game === gm), col = list.length && mk('section', $('mList')); if (col) mk('h2', col, { textContent: GAMES[gm].name });
@@ -330,7 +331,7 @@ const ART = /*ART*/;
       if (G.pic) box.pic[i] = mk('img', lb, { alt: '', hidden: true });
       se.addEventListener('change', () => { pick.gear[gm] = GM.gearPut(gm, pick.gear, i, GM.gearList(G, i).find(o => String(o[0]) === se.value)[0], pick.mech); save('pick', pick); menuDraw(); }); }); if (G && G.tell) box.tell = mk('span', box); }   // ほかの枠にある武器を選んだら、枠を入れかえる
   for (const ch of STORY.CHAPTERS) { const col = mk('section', $('mStory')), h = mk('h2', col); mk('span', h, { textContent: ch.y }); mk('b', h, { textContent: ch.t });
-    for (const s of STEPS.filter(q => q.ch === ch)) { const b = mk('button', col, { className: 'mi', disabled: !canPlay(s) }); sBtn[s.id] = [b, mk('i', b), mk('span', b, { textContent: s.m ? s.m.name : s.kind === 'open' ? '読む' : 'その後' })];
+    for (const s of STEPS.filter(q => q.ch === ch)) { const b = mk('button', col, { className: 'mi', disabled: !canPlay(s) }); sBtn[s.id] = [b, mk('i', b), mk('span', b, { textContent: s.m ? s.m.name + (s.side ? '（寄り道）' : '') : s.kind === 'open' ? '読む' : 'その後' })];
       b.addEventListener('click', () => stepPick(s)); b.addEventListener('dblclick', sortie); }
     if (ch.game && !STEPS.some(q => q.ch === ch && q.m)) mk('p', col, { textContent: 'この章の任務は、まだありません。' }); }
   stepSel = STORY.next(STEPS_ON, storyDone) || STEPS_ON[0]; if (stepSel.m && pick.way === 'story') menuSel = stepSel.m;
