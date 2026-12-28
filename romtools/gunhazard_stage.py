@@ -319,4 +319,30 @@ def osten():
     for k, i in OSTEN.items(): face(P[i - 1], k)
 
 
-if __name__ == '__main__': {'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+
+ELENE = {'ghgru': ('in', 80, (1702, 440, 442, 1704, 1092, 1656, 452), 0), 'ghldr': ('ph2', 160, (414, 420, 330, 412, 566, 546), 1)}   # 絵 → 状態・始めの耐久（その物を探す）・フレーム（立つ・歩く 3 枚・斜め下と斜め上へ構える・宙）・右を向いているか
+
+
+def elene():
+    """面 2-7 の敵 2 種と、隊長の顔。先に ghelene.py。ほかの敵と弾を消し、近づいたり離れたりして動きを引き出す"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u, cam
+    p = Play('/tmp/ghelene_in.st', 'ghelene_art'); p.save = lambda *a: None; slots = range(0xF00, 0x1100, 0x40)
+    for name, (st, hp, at, right) in ELENE.items():
+        p.e.load(open(f'/tmp/ghelene_{st}.st', 'rb').read()); p.e.step([]); a, out = None, {}
+        for f in range(max(at) + 1):
+            w = p.w(); p.guard()
+            if a is None or not u(w, a): a = next((q for q in slots if u(w, q) and two(w, q + 0x24) == hp), None)
+            k = p.talk()
+            if k is None:
+                d = two(w, a + 0x16) - two(w, 0xE16) if a else 0
+                k = (['RIGHT'] + ['B'] * (f % 130 < 40)) if a is None else (['LEFT'] if d > 0 else ['RIGHT']) * (abs(d) < 70 and f % 300 < 200 or d != 0 and 900 < f % 1500 < 1300) + ['B'] * (f % 400 < 30)
+            for q in range(0xBC0, 0xE00, 0x40): p.put(q, 0)
+            p.step(k); w = p.w()
+            for q in slots:
+                if a and q != a and u(w, q) and 0 < two(w, q + 0x24) < 300: p.put(q, 0)
+            if f in at: x, y = two(w, a + 0x16) + 72, two(w, a + 0x1A) + 72; im = Image.new('RGBA', (400, 400)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (72, 72)); im = alone(im.crop((x - 32, y - 32, x + 32, y + 32))); out[f] = im.transpose(Image.FLIP_LEFT_RIGHT) if right else im
+        paper([out[f] for f in at], name)
+    Image.fromarray(np.load('/tmp/ghelene_talk.npy')[11][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', 'g_gi3.png'))
+
+
+if __name__ == '__main__': {'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

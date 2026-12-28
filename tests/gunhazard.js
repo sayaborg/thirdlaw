@@ -26,7 +26,8 @@ for (const k of BODY) { let fell = 0, tilt = 0, n = 0; for (const id of ID.filte
   '1-2': { way: { street: () => 1 }, order: 'street come meet duel ram thrown yield leave', song: '14', van: null, skin: null },
   '1-3': { way: { climb: () => 1, bombs: s => ((s.f / 160 | 0) % 2 ? 1 : -1) }, hop: 160, ghost: 1, order: 'climb talk bombs away end', song: '09', van: [186, 10], flee: 1, skin: null },
   '2-1': { way: { road: () => 1, gate: () => 1, hq: () => 1 }, order: 'road gate hq brief raid won end', song: '4B', van: null, skin: null },
-  '2-4': { way: { road: () => 1, scare: () => 1, walk: () => 1, gas: () => -1 }, order: 'road scare down off ask walk edge pod gas raid won clear come end', song: '25', van: null, skin: null } };   // 街を右へ抜け、アークと戦い、トレーラーの体当たりのあと、アークが退く
+  '2-4': { way: { road: () => 1, scare: () => 1, walk: () => 1, gas: () => -1 }, order: 'road scare down off ask walk edge pod gas raid won clear come end', song: '25', van: null, skin: null },
+  '2-7': { way: { climb: () => 1, out: () => 1 }, order: 'climb meet boss out', song: '09', van: null, skin: null } };   // 街を右へ抜け、アークと戦い、トレーラーの体当たりのあと、アークが退く
 for (const [id, R] of Object.entries(RUN)) if (GM.STAGES['g:' + id].has) for (const arm of ['vg1', 'vg5']) { const w = play('g:' + id, { gear: { g: [arm] } }), s = w.st, seen = [], full = w.m.hp; w.ghost = R.ghost; let hop = 0, still = 0, was = 0, f = 0, song = '', far = 0, held = false, hit = 0, lag = 0, from = null, fled = false;
   for (; f < 18000 && !s.clear && w.m.hp > 0; f++) { const x = s.mx(w.m.x), mx = R.way[s.ph] ? R.way[s.ph](s, x) : 0; if (seen[seen.length - 1] !== s.ph) { seen.push(s.ph); if (s.ph === 'thrown' && arm === 'vg5') s.arc.w.m.th += 2 * Math.PI; }   // 飛ばされて 1 回りして立っても、次の段へ進むか
     if (f % 15 === 0) { still = mx && Math.abs(x - was) < 3 ? still + 1 : 0; was = x; } if (still > 1 && !hop) { hop = R.hop || 70; still = 0; } const jump = hop > 25; if (hop) hop--;

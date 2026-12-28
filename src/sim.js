@@ -237,6 +237,8 @@ PDEF.ghfoe = { from: 'gh1', dash: [2.8, PXM] };
 PDEF.ghshd = { from: 'ghfoe', dash: [2.4, PXM] };   // 面 1-3 の盾を持つ敵機：形は緑の敵機と同じとする【案】
 PDEF.ghbig = { from: 'gh5' };   // 面 1-5c の重い機体：絵の高さ約 50 px。歩くところは原作で見ていない
 PDEF.ghraid = { from: 'gh5', dash: [2.1, PXM], acc: [0.07, null, PXM, 0x2600 / 65536] };   // 面 2-1 の奇襲の敵：絵の高さ 50 px。速さは原作の実測
+PDEF.ghgru = { from: 'gh5', dash: [1.55, PXM] };   // 面 2-7 の太い腕の敵：絵の高さ 50 px。速さは原作の実測
+PDEF.ghldr = { from: 'ghraid', dash: [2.55, PXM] };   // 面 2-7 の隊長機：奇襲の敵と同じ形。速さは原作の実測
 PDEF.ghhop = { from: 'valken', o: () => ({ ...grown(29, () => ({}), PXM) }), walk: [0.44, PXM], dash: [2, PXM], jump: [8.8, 0.15], acc: [null, 0.0405, PXM, 0x2600 / 65536] };   // 面 1-5c の跳ぶ機体：絵の高さ 29 px。原作では 54 px 跳び、宙を 2 px／f で進む
 PDEF.gharc = { from: 'gh5', dash: [2.5, PXM], acc: [0.0703 * 2, 0.0405 * 2, PXM, 0x2600 / 65536] };   // 2 倍：速さを替える分と、姿勢と高さを保つ分【案】
 // 機体を降りた人（src/ride.js）：機体と同じ物理の体を、人の大きさにした物（全高 14 px ＝ 1.96 m。ヘルメットと靴を入れて【案】。原作の絵は 16 px）。重さは相似で決まり、装備ごと約 130 kg
