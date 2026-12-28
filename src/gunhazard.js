@@ -118,7 +118,7 @@ const GH = (function () {
   const ST = { cars: [[232, 'red'], [360, 'blue'], [632, 'gate'], [664, 'gate'], [824, 'gate'], [856, 'gate'], [1160, 'yellow'], [1304, 'blue'], [1432, 'gate'], [1608, 'red'], [1736, 'blue'], [1896, 'blue'], [2120, 'blue'], [2408, 'yellow']],
     van: 72, go: 56, halt: 32, mid: 1280, end: 3837, spawn: 4125, arc: 4002, rush: 2.5, hit: 12, back: 10 };   // mid：画面の左端がここへ来ると、途中の会話。go・halt：自機がこれだけ前へ離れると走り出し、これだけまで寄ると止まる px。end：画面の左端が止まる所。rush：体当たりの速さ px／f。hit：アークの体の半分の幅 px【案】
   const tail = (w, s) => (s.mx(w.m.x) - s.mx(s.van.x) > (still(s.van) ? ST.go : ST.halt) ? 1 : 0);
-  const shy = (w, s) => (s.mx(s.van.x) > ST.end + ST.back ? -1 : 0);   // 戦いの間は、画面の左の端へ下がる
+  const shy = (w, s) => (s.mx(A.carHaltX(s.van)) > ST.end + ST.back ? -1 : 0);   // 戦いの間は、画面の左の端へ下がる
   // 体当たり：くっついて同じ速さになるまでの運動量を、車の高さで受け渡す
   function ram(v, e) { const m = e.w.m, M = v.car.M, k = A.trunkM(m), j = (v.vx - m.vx) * M * k / (M + k); A.shove(e, m.x - ST.hit * PX, v.y, j, 0); A.shove(v, v.x, v.y, -j, 0); }
   const STREET = { ph: 'street', van: [ST.van, 1, 1.58],
@@ -178,7 +178,7 @@ const GH = (function () {
   const FORT = { hold: 832, park: 925, brdg: 1697, trap: 1808, deck: 400, gi: [[1720, 1807], [1752, 1840], [1944, 1889]], shot: 40, ark: [2110, 1930], face: 56, cap: [2091, 2008], pres: [2072, 1992] };
   // 戦わない人と機体：欄 to の横へ、pace px／f で歩いて止まる。rest は止まった時の絵のコマ
   function strollStep(w, s, e) { const d = s.X(e.to) - e.x, n = Math.min(Math.abs(d), e.pace * PX); e.x += Math.sign(d) * n; e.wk = (e.wk || 0) + n / PX; if (n) e.face = Math.sign(d); e.fr = n ? 1 + (e.wk >> 3) % 3 : e.rest; }
-  const stroll = (s, pic, x, y, o) => ({ type: pic, pic, ly: 1, ext: true, ally: 1, thru: 1, t: 0, tb: [], hb: [], cy: 0, fr: 0, rest: 0, pace: 1, to: x, face: -1, vx: 0, vy: 0, x: s.X(x), y: s.Y(y), step: strollStep, ...o, ...A.hpOf('g', MEN.man.hp) });
+  const stroll = (s, pic, x, y, o) => ({ type: pic, pic, ly: 1, ext: true, ally: 1, thru: 1, t: 0, tb: [], hb: [], cy: 0, fr: 0, rest: 0, pace: 1, to: x, face: -1, vx: 0, vy: 0, x: s.X(x), y: s.Y(y), step: strollStep, ...o, ...A.hpOf('g', tough(MEN.man)) });
   const arrived = (s, e) => Math.abs(e.x - s.X(e.to)) < PX / 2;
   const BASE4 = { ph: 'ride', van: [30, 1, 1.58],
     first(w, s) { s.lim[1] = s.bound[1] = FORT.hold + VW; s.van.way = tail; },
