@@ -6,7 +6,7 @@ const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1
 const mkEl = id => ({ id, style: {}, value: id === 'selG' ? '1' : id === 'inBack' ? '77' : id === 'inSho' ? '40' : '', textContent: '', clientWidth: 1024, width: 0, height: 0, tabIndex: 0, _l: {},
   firstChild: { style: {} }, addEventListener(t, f) { (this._l[t] = this._l[t] || []).push(f); }, setAttribute() {}, appendChild() {}, focus() {}, blur() {}, play: () => ({ catch() {} }), pause() {}, click() { (this._l.click || []).forEach(f => f({})); },
   querySelector() { return { disabled: false }; }, getBoundingClientRect() { return { left: 0, top: 0, width: 768, height: 672 }; },
-  getContext() { return new Proxy({}, { get: (t, k) => (k in t ? t[k] : rec(String(k))), set: (t, k, v) => { t[k] = v; return true; } }); } });
+  getContext() { return new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'measureText' ? text => { draw(k, [text]); return { width: 6 * text.length }; } : rec(String(k))), set: (t, k, v) => { t[k] = v; return true; } }); } });
 const M = Object.create(Math); M.random = () => rnd(luck);
 const els = {}, listeners = {}; let raf = null;
 const ctx = { document: { getElementById: id => (els[id] = els[id] || mkEl(id)), createElement: () => mkEl('canvas'), body: { classList: { _s: new Set(), add(c) { this._s.add(c); }, contains(c) { return this._s.has(c); } } } },

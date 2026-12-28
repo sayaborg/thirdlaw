@@ -12,6 +12,7 @@ const FILES = [
   [/^src\/(l2scene|l2fall|l2fire|orbit)\.js$/, ['l2']],
   [/^src\/(ldrift|lquiet)\.js$/, ['l']],
   [/^src\/tow\.js$/, ['v', 'l', 'l2']],
+  [/^src\/wing\.js$/, ['v']],   // 僚機。今出るのはヴァルケンの面だけ。ほかの作品の面で使う時に、その印を足す
   [/^assets\/original\/vscenes\.js$/, ['v', 'l2']],
   [/^src\/(gunhazard|ghcut|brain)\.js$|^assets\/original\/gunhazard(data|brain)\.js$/, ['gh']],   // brain.js：行動の脚本を動かす係。今使うのはガンハザードの敵だけ
   [/^src\/(story|order)\.js$|^assets\/original\/text\//, ['text']],
