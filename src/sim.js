@@ -597,7 +597,7 @@ function groundRect(x, yMax, ign = null) { // x の位置で、yMax 以下にあ
 }
 function groundAt(x, yMax, ign = null) { const r = groundRect(x, yMax, ign); return r ? topOf(r, x) : -1e9; }   // その上面の高さ（無ければ −1e9）
 // 地形の中の点 (x, y) から、上へたどって外に出る面の高さ（重なった箱の継ぎ目は越える。地形の外の点なら y のまま）。SEAM：継ぎ目とみる幅 m
-const SEAM = 0.02;
+const SEAM = 0.02, FACES = [[0, 1], [0, -1], [-1, 0], [1, 0]];   // FACES：四角の上・下・左・右の面の、外を向いた向き
 function topOut(x, y) { for (let r = solidAt(x, y); r; r = solidAt(x, y + SEAM)) y = topOf(r, x); return y; }
 // 動く地形（段階 4-3。決定 2026-12-16「動く当たりを物理で」の計画 4-3）：足で立っている床が動いていれば、その拍の機体の動きは床の座標で解く（ガリレイの変換。力も重さも同じで、床の加速は拍ごとの速さの差として機体にかかる）。
 //  FRAME：今の拍の座標の速さ（床の上なら床の速さ、ほかは 0）。rectV：箱の、今の座標での速さ（止まった地形も、床の座標では −FRAME で動いて見える）
@@ -2714,6 +2714,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   //  位置を内側へ d×kWall/cWall [m/s]（地形のばねと、速さを減らす力が釣り合う速さ）で戻す。戻す速さは体に残らない。深さは gProbe までで頭打ち（遠く外に置かれた体も、とばずに戻る）
   if (w.sides) for (const q of w.sides) { const d = -sideGap(m, q); if (d <= 0) continue;
     const [nx, ny] = q.n, u = q.v || [0, 0], out = (u[0] - m.vx) * nx + (u[1] - m.vy) * ny, go = Math.min(d, P.gProbe) * P.kWall / P.cWall * dt; if (out > 0) shiftV(w, out * nx, out * ny); carry(m, go * nx, go * ny); if (nx) m.wallN = nx; }
+  // 脚の途中の点 wp が、段 r の横の面から入ったなら、その面の番号（FACES）。脚は床に着いた足から立ち上がるので、足のある側から段に入る。坂の斜めの面から入ったなら 0
+  const legFace = (r, wp) => { const xf = sup.reduce((a, f) => Math.abs(f.x - wp[0]) < Math.abs(a - wp[0]) ? f.x : a, Infinity), k = wp[0] > xf ? 0 : 1; return (wp[0] - r[k]) * (r[k] - xf) >= 0 && bareSide(r, k, wp[1]) ? 2 + k : 0; };
+  const inFace = m.inFace || []; m.inFace = [];   // 点ごとに、今めりこんでいる面（FACES の番号。離れている点は無し）
   for (const [i, wp] of pts.entries()) {
     const r = (slips(w) && gM === 0) ? null : solidAt(wp[0], wp[1]); if (!r) continue; // 無敵（試験用）：無重力では地形をすり抜ける
     // 一番近い面へ押し出す
@@ -2723,8 +2726,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     let dT = tp - wp[1], b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
     let dL = bareSide(r, 0, wp[1]) ? wp[0] - r[0] : Infinity, dR = bareSide(r, 1, wp[1]) ? r[1] - wp[0] : Infinity;
     if (Math.min(dT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
-    const dm = Math.min(dT, dB, dL, dR);
-    let nx = 0, ny = 0; if (dm === dT) ny = 1; else if (dm === dB) ny = -1; else if (dm === dL) nx = -1; else nx = 1;
+    // 触れた時の面から出るまで、同じ面に押す：めりこんだまま動くうちに、近い面が横から上へ替わっても、点は横から入ったまま
+    const depth = [dT, dB, dL, dR], was = inFace[i], side = was !== undefined && depth[was] <= P.gProbe ? was : (i >= nBody && legFace(r, wp)) || depth.indexOf(Math.min(...depth)), dm = depth[side], [nx, ny] = FACES[side]; m.inFace[i] = side;
     press(wp, r, nx, ny, dm); if (ny !== 1) m.rub = true;
     if (i >= nBody) m.wallN = hip[0] > wp[0] ? 1 : -1;   // 脚の高さの点は、上がれない段（stepMax）より上にある。段の上の面へ押し出された時も、進む向きにとっては壁（試作 390）
   }
