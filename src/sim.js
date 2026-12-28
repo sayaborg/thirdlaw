@@ -232,15 +232,18 @@ for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_
 // ガンハザードの自機：歩き・ダッシュ・噴射はどの機体も同じ（romtools/gunhazard.py moves。実）。噴射で昇る加速 0.0405 px／f²。力を出すフレームで 255 続き、着地するとすぐ満ちる（gunhazard.py fuel。実）
 for (const n in GHBODY) PDEF['gh' + n] = { from: 'valken', o: () => ghOverrides(n), walk: [1.125, PXM], dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], zg: [B.zgA / (PXM * 3600), PXM] /* 無重力の面は原作でまだ測っていないので、基準の値【仮】 */, fuel: 255 / 60 };
 // ガンハザード面 1-1 の敵（docs/GUNHAZARD.md。実）：緑の敵機 ghfoe（絵の高さ 36 px。自機の 1 番と同じ形とする【案】。走る速さ 2.8）、アーク gharc（絵の高さ約 50 px。5 番と同じ形とする【案】。床を 2.5 で走り、空では横に 0.0703 px／f² で速さを替えて飛ぶ）。噴射は無重力の面では使わない
-PDEF.ghfoe = { from: 'gh1', dash: [2.8, PXM] };
-PDEF.ghshd = { from: 'ghfoe', dash: [2.4, PXM] };   // 面 1-3 の盾を持つ敵機：形は緑の敵機と同じとする【案】
-PDEF.ghbig = { from: 'gh5' };   // 面 1-5c の重い機体：絵の高さ約 50 px。歩くところは原作で見ていない
-PDEF.ghcan2 = { from: 'gh5', dash: [1.95, PXM] };   // 面 2-3 の大砲の機体：絵の高さ 53 px。速さは原作の実測
-PDEF.ghraid = { from: 'gh5', dash: [2.1, PXM], acc: [0.07, null, PXM, 0x2600 / 65536] };   // 面 2-1 の奇襲の敵：絵の高さ 50 px。速さは原作の実測
-PDEF.ghgru = { from: 'gh5', dash: [1.55, PXM] };   // 面 2-7 の太い腕の敵：絵の高さ 50 px。速さは原作の実測
-PDEF.ghldr = { from: 'ghraid', dash: [2.55, PXM] };   // 面 2-7 の隊長機：奇襲の敵と同じ形。速さは原作の実測
-PDEF.ghpor = { from: 'gh5', dash: [2.3, PXM] };   // 面 2-2 のポッドを運ぶ機体：形は奇襲の敵と同じとする【案】。速さは原作の実測（空で 2.0〜2.55、載せて 2.0）の間
-PDEF.ghhop = { from: 'valken', o: () => ({ ...grown(29, () => ({}), PXM) }), walk: [0.44, PXM], dash: [2, PXM], jump: [8.8, 0.15], acc: [null, 0.0405, PXM, 0x2600 / 65536] };   // 面 1-5c の跳ぶ機体：絵の高さ 29 px。原作では 54 px 跳び、宙を 2 px／f で進む
+//  敵の歩き・ダッシュ・跳ぶ高さは、原作の定義の表（gunhazardbrain.js の foes：平地の並と速い動き、跳ぶ速さ v の高さ v²／2g）の値。jump のばねの速さは、釦を足が離れるまで押した時の高さが表の高さになる値
+PDEF.ghfoe = { from: 'gh1', walk: [1.9, PXM], dash: [2.85, PXM], jump: [5.2, 0.054] };   // 50 px
+PDEF.ghshd = { from: 'ghfoe', walk: [1.4, PXM], dash: [2.1, PXM], jump: [8.8, 0.054] };   // 面 1-3 の盾を持つ敵機（84 px）：形は緑の敵機と同じとする【案】
+PDEF.ghbig = { from: 'gh5', walk: [1.4, PXM], dash: [2.1, PXM], jump: [3.4, 0.334] };   // 面 1-5c の重い機体（41 px）：絵の高さ約 50 px
+PDEF.ghcan2 = { from: 'ghbig' };   // 面 2-3 の大砲の機体：絵の高さ 53 px
+PDEF.ghraid = { from: 'ghbig', jump: [7.1, 0.334], acc: [0.07, null, PXM, 0x2600 / 65536] };   // 面 2-1 の奇襲の敵（84 px）：絵の高さ 50 px
+PDEF.ghgru = { from: 'ghbig' };   // 面 2-7 の太い腕の敵：絵の高さ 50 px
+PDEF.ghldr = { from: 'ghraid' };   // 面 2-7 の隊長機：原作も奇襲の敵と同じ定義
+PDEF.ghpor = { from: 'ghbig', jump: [6.5, 0.334], dash: [2.3, PXM] };   // 面 2-2 のポッドを運ぶ機体（76 px）：形は奇襲の敵と同じとする【案】。ダッシュは原作の実測（空で 2.0〜2.55、載せて 2.0）の間
+PDEF.ghhop = { from: 'valken', o: () => ({ ...grown(29, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM], jump: [10.3, 0.15], acc: [null, 0.0405, PXM, 0x2600 / 65536] };   // 面 1-5c の跳ぶ機体（57 px）：絵の高さ 29 px
+PDEF.ghhov = { from: 'ghbig' };   // 面 3-1 の滑る機体：絵の高さ 48 px
+PDEF.ghgen = { from: 'gh5', dash: [1.7, PXM] };   // ジェノスの機体：絵の高さ約 54 px。後ろへ下がる速さは原作の実測
 PDEF.gharc = { from: 'gh5', dash: [2.5, PXM], acc: [0.0703 * 2, 0.0405 * 2, PXM, 0x2600 / 65536] };   // 2 倍：速さを替える分と、姿勢と高さを保つ分【案】
 // 機体を降りた人（src/ride.js）：機体と同じ物理の体を、人の大きさにした物（全高 14 px ＝ 1.96 m。ヘルメットと靴を入れて【案】。原作の絵は 16 px）。重さは相似で決まり、装備ごと約 130 kg
 //  歩き 0.469 px／f（実。走りは無い）。原作は脚だけで 5.1 m 跳ぶが、人の脚では跳べないので、脚の跳びは約 0.4 m にし、背負った小型の噴射で原作の 5.1 m まで上がる【案。K の確認待ち】
@@ -2295,7 +2298,12 @@ function knockAt(w, b) { const q = shapeBox(w.m, w.m.P, b) || bodyBox(w.m, w.m.P
 function knockMe(w, b, nx, ny, v, by) { contactMe(w, ...knockAt(w, b), nx, ny, Infinity, v, by); }
 // 機体 q の体（世界の箱 b）が自機にぶつかる（設計の見直し 114）。返り値：ぶつかったか。胴体どうしで見る（先に触れる脚は、押せば逃げる）。自機の当たった点が速さ v になるまで押すが、力積は、はね返りの係数 1（失うエネルギーが無い）のぶつかりの分まで。離れていく時は押さない
 function clashMe(w, b, nx, ny, v, q) { if (!boxMeet(bodyBox(w.m, w.m.P), b)) return false;
-  const [x, y] = knockAt(w, b), k = m => yieldN(m, x, y, nx, ny), u = m => alongN(m, x, y, nx, ny); contactMe(w, x, y, nx, ny, Infinity, v, q, Math.max(0, 2 * (u(q) - u(w.m)) / (k(w.m) + k(q)))); return true; }
+  const [x, y] = knockAt(w, b); contactMe(w, x, y, nx, ny, Infinity, v, q, reboundJ(w.m, q, x, y, nx, ny)); return true; }
+// 2 機が、エネルギーを失わずにはね返る力積。離れていく時は 0
+function reboundJ(m, q, x, y, nx, ny) { const k = a => yieldN(a, x, y, nx, ny), u = a => alongN(a, x, y, nx, ny); return Math.max(0, 2 * (u(q) - u(m)) / (k(m) + k(q))); }
+// 自機と機体 q が、胴体どうしで、重心を結ぶ向きにはね返る（bumpMe と同じく、回す力は出ない）。返り値：近づいてぶつかったか
+function reboundMe(w, q) { const m = w.m; if (!boxMeet(bodyBox(m, m.P), bodyBox(q, q.P))) return false; const dx = m.x - q.x, dy = m.y - q.y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L, J = reboundJ(m, q, m.x, m.y, nx, ny);
+  if (J) contactMe(w, m.x, m.y, nx, ny, Infinity, Infinity, q, J); return J > 0; }
 
 // 磁石の靴（無重力のときだけ働く）：足の裏が床を引く。
 //  足が床に着いているあいだ：足は床に吸いついていて、脚は胴体を床へ引き寄せることも押すこともできる（引ける力は磁石の力まで）。
@@ -3422,7 +3430,7 @@ function stepShots(w, fr, dt) {
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
 if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
-  onBody, inSea, splash, isThru, clashMe, footAt, e7d3, packPush, packHelp,
+  onBody, inSea, splash, isThru, clashMe, reboundMe, footAt, e7d3, packPush, packHelp,
   PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, ballStep, BOUNCE, shotOut, splitPush, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText, aimedAt,
