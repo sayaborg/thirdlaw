@@ -4,6 +4,7 @@ python3 romtools/gunhazard.py moves    5 機の歩き・跳躍・落下・ダッ
 python3 romtools/gunhazard.py heights  5 機の立った絵の高さ（px）
 python3 romtools/gunhazard.py stages   デバッグ画面にある面の一覧
 python3 romtools/gunhazard.py weapons  主武器の記録（ROM の表）
+python3 romtools/gunhazard.py special  特殊武器の記録（ROM の表）
 python3 romtools/gunhazard.py shots    主武器の弾の向き・速さと、撃つ間（段 1〜5。レーザーは弾が無い）
 python3 romtools/gunhazard.py fuel     5 機の噴射が続く長さと、着地のあとの戻り
 
@@ -102,6 +103,25 @@ def weapons():
             print(f'{name} {lv + 1}：弾倉 {r[0]} 威力 {r[2] + 256 * r[3]} 間 {r[4]}')
 
 
+# 特殊武器の並び（画面の略号の順。$C2:EDA3 の表の 30 番から 5 段ずつ）
+SPECIAL = ['ホーミングミサイル', 'ミサイルポッド', 'バズーカ', 'デコイ', 'ワイアレスガンポッド', 'グレネードランチャー', 'バウンスショット', 'アッパーバルカン',
+           'リペアフィールド', 'スパークショット', 'マインスプリンクラー', 'ファイアーバーナーガン', 'グラウンドシーカー', 'パラライザー', 'ハードナックル', 'アーマープレート']
+
+
+def special():
+    word = lambda a: data[a] | data[a + 1] << 8
+    for k, name in enumerate(SPECIAL):
+        for lv in range(5):
+            r = 0x20000 + word(0x2EDA3 + 2 * (30 + 5 * k + lv))
+            ammo, power, wait = word(r + 8), word(r + 10), word(r + 12)
+            if name == 'アーマープレート':
+                print(f'{name} {lv + 1}：耐久 {ammo}')
+            elif name == 'ハードナックル':   # 弾数なし。後ろの 2 バイトは別の表の番地
+                print(f'{name} {lv + 1}：威力 {power}')
+            else:   # 撃ち続ける 2 種類は、間の上のバイトに別の値が入る。パラライザーは威力の上のバイトも別の値
+                print(f'{name} {lv + 1}：弾数 {ammo} 威力 {power & 255 if name == "パラライザー" else power} 間か続く長さ {wait & 255 if name in ("スパークショット", "ファイアーバーナーガン") else wait}')
+
+
 def shots():
     g = Game()
     fix = lambda q, a: int.from_bytes(q[a:a + 4], 'little', signed=True) / 65536
@@ -138,4 +158,4 @@ def fuel():
 
 
 if __name__ == '__main__':
-    {'moves': moves, 'heights': heights, 'stages': stages, 'weapons': weapons, 'shots': shots, 'fuel': fuel}[sys.argv[1]]()
+    {'moves': moves, 'heights': heights, 'stages': stages, 'weapons': weapons, 'special': special, 'shots': shots, 'fuel': fuel}[sys.argv[1]]()

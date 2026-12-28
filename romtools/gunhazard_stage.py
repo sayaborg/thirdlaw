@@ -3,7 +3,8 @@
   python3 romtools/gunhazard_stage.py units   → assets/original/sprites/gunhazard/gh….png（コマを横に並べた 1 枚。左向き。物の位置が紙の決まった点に来る）
   python3 romtools/gunhazard_stage.py cars    → ghcar.png（面 1-2 の街の車。右向き）
   python3 romtools/gunhazard_stage.py hurt    → faces/g_ark3.png
-  python3 romtools/gunhazard_stage.py hill    → 面 1-3：ghshd.png（盾を持つ敵機）・ghman.png（歩兵）
+  python3 romtools/gunhazard_stage.py hill    → 面 1-3：ghshd.png（盾を持つ敵機）・ghman.png（歩兵）。このあと raised
+  python3 romtools/gunhazard_stage.py raised  → 盾を構えた姿を ghshd.png・ghraid.png・ghldr.png の 7 コマ目に足す（先に ghelene.py）
   python3 romtools/gunhazard_stage.py ship    → ghtad.png（面 1-3 のタッドポール。ほかの敵の絵と同じ左向きに返す）・ghbomb.png（爆弾）
   python3 romtools/gunhazard_stage.py foot    → 機体を降りた人：ghal.png（アルベルト）・ghbren.png（ブレンダ）。先に romtools/scratch/verify/ghfoot.py で、面 1-5 の状態を作る
   python3 romtools/gunhazard_stage.py dura    → 面 2-6：ghgru2.png（緑色の重い機体）
@@ -535,4 +536,39 @@ def radar():
     P = np.load('/tmp/ghradar_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in REBEL.items()]
 
 
-if __name__ == '__main__': {'items': items, 'ray': ray, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+# 盾を構えた姿：行動の脚本に構える命令のある 3 種類（隊長 ghldr は ghraid と同じ絵の色違いなので、立ち姿どうしの色の組から塗り替える）。絵 → 始める状態（無ければ面 1-3 の始め）・定義・構えている間の箱・紙の一辺の半分。左向きにそろえる
+RAISED = {'ghshd': (None, 0xAF46, 0x9A79, 40), 'ghraid': ('/tmp/ghelene_ph2.st', 0xAF8A, 0x9AA0, 32)}
+
+
+def raised():
+    g = Game(); g.start(3, '1-3'); e, put, first = g.e, lambda a, v: g.e.data.memory.assign(0x7E0000 + a, '<u2', v), g.e.save()
+    for name, (st, foe, box, n) in RAISED.items():
+        e.load(open(st, 'rb').read() if st else first); e.step([]); hp = {}
+        for f in range(9000):
+            e.step(['RIGHT'] if f % 240 < 60 else [] if f % 240 < 150 else ['Y']); put(0xE24, 900); w = e.ram()[WRAM]; got = None
+            for a in (q for q in range(0xF40, 0x11C0, 0x40) if word(w, q) and word(w, q + 0x30) & 0xFFFF == foe):
+                put(a + 0x24, hp.setdefault(a, word(w, a + 0x24)))
+                if word(w, a + 0x20) & 0xFFFF != box: continue
+                back = e.save()
+                for dx in (0, -60, 60, 90):   # 自機と重ならず、画面に全部入る所へ、自機を横へずらす
+                    e.load(back)
+                    if dx: put(0xE16, word(w, a + 0x16) + dx); [e.step([]) for _ in range(3)]
+                    v = e.ram()[WRAM]; x, y = word(v, a + 0x16), word(v, a + 0x1A)
+                    if n <= x <= 256 - n and n < y < 190 and abs(x - word(v, 0xE16)) > 52 and word(v, a + 0x20) & 0xFFFF == box:
+                        got = alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - n, y - n, x + n, y + n))); got = got if word(v, a + 0xA) >> 14 & 1 else got.transpose(Image.FLIP_LEFT_RIGHT); break
+                e.load(back)
+                if got: break
+            if got: break
+        if not got: print(name, '構えなかった'); continue
+        old = Image.open(os.path.join(OUT, name + '.png')); k = old.height; o = Image.new('RGBA', (k, k)); o.paste(got.crop((0, 0, 2 * n, 2 * n)), (k // 2 - n, k // 2 - n)); print(name, f, k)
+        paper([old.crop((k * i, 0, k * i + k, k)) for i in range(6)] + [o], name)
+    a, b = (np.array(Image.open(os.path.join(OUT, q + '.png')).convert('RGBA')) for q in ('ghraid', 'ghldr')); k = a.shape[0]; new = {}
+    for i in (0, 1, 4):   # 姿の同じコマ
+        for p, q in zip(a[:, k * i:k * i + k].reshape(-1, 4), b[:, k * i:k * i + k].reshape(-1, 4)):
+            if p[3] and q[3]: new.setdefault(tuple(p), {}).setdefault(tuple(q), 0); new[tuple(p)][tuple(q)] += 1
+    c = a[:, 6 * k:7 * k].copy()
+    for y, x in np.argwhere(c[..., 3] > 0): q = tuple(c[y, x]); c[y, x] = max(new.get(q, {q: 1}).items(), key=lambda t: t[1])[0]   # 組に無い色は関節の赤い灯だけで、隊長も同じ色
+    paper([Image.fromarray(b[:, k * i:k * i + k]) for i in range(6)] + [Image.fromarray(c)], 'ghldr'); print('色', {p: len(q) for p, q in new.items() if len(q) > 1})
+
+
+if __name__ == '__main__': {'items': items, 'ray': ray, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

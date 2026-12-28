@@ -78,9 +78,10 @@ def show(s, done):
 # ゲームに渡す命令の名前（src/brain.js が動かす）。ここに無い命令は [skip, 番地] になる
 WORDS = {0xF712: 'move', 0xF75B: 'stop', 0xEDA6: 'wait', 0xF65E: 'jump', 0xEE72: 'goal', 0xEE7A: 'goalAny', 0xF176: 'range', 0xF85E: 'cease', 0xF856: 'auto', 0xF10F: 'downElse', 0xF67B: 'down', 0xEE38: 'markY', 0xEF6C: 'ifSameY', 0xF4CE: 'flag', 0xF4C6: 'unflag', 0xF540: 'fast', 0xF538: 'slow',
          0xF2D2: 'reach', 0xF2AD: 'reach', 0xF2F7: 'reach', 0xF3D3: 'reachIn', 0xF84E: 'fire', 0xF831: 'burst', 0xF14B: 'until', 0xF159: 'while', 0xF746: 'dash', 0xF866: 'fire2', 0xF86E: 'auto2', 0xF876: 'cease2', 0xF4DE: 'set', 0xF4D6: 'unset', 0xEE86: 'level', 0xF372: 'reach', 0xF167: 'falling', 0xF43A: 'sway', 0xF089: 'rank', 0xEF54: 'script', 0xEF4D: 'goto', 0xEDF0: 'flip', 0xEDEC: 'flip', 0xF6EF: 'gone', 0xF6FF: 'gone',
-         0xEBF7: 'stay', 0xEC97: 'lot', 0xED09: 'leap', 0xECC8: 'leap', 0xF7F8: 'crouch', 0xF81B: 'rise', 0xEDB7: 'wait', 0xFA0E: 'awayNear', 0xFA06: 'awayRight', 0xED6E: 'dirX', 0xED43: 'dirX',
-         0x7A10: 'hover', 0x78A7: 'face', 0x78A0: 'face', 0x75FC: 'end', 0x76E0: 'ordered', 0x77B2: 'wall', 0x7BAE: 'strayed', 0x76F0: 'offscreen', 0x79E7: 'faceGo', 0x79FE: 'faceGo', 0x77E1: 'closer', 0x7660: 'weak', 0x778A: 'hurtBeat', 0x77A3: 'hurt', 0x7654: 'script', 0x760F: 'call', 0x7624: 'call', 0x75FF: 'goto'}
+         0xEBF7: 'stay', 0xF570: 'burn', 0xF568: 'coast', 0xF5D3: 'put', 0xF8F0: 'fly', 0xF8DC: 'coast', 0xED8C: 'dirX', 0xEC97: 'lot', 0xED09: 'leap', 0xECC8: 'leap', 0xF7F8: 'crouch', 0xF81B: 'rise', 0xEDB7: 'wait', 0xFA0E: 'awayNear', 0xFA06: 'awayRight', 0xED6E: 'dirX', 0xED43: 'dirX',
+         0x7757: 'phase', 0x777A: 'phaseAt', 0x76A5: 'foot', 0x77C8: 'high', 0x7AAB: 'low', 0x7A10: 'hover', 0x78A7: 'face', 0x78A0: 'face', 0x75FC: 'end', 0x76E0: 'ordered', 0x77B2: 'wall', 0x7BAE: 'strayed', 0x76F0: 'offscreen', 0x79E7: 'faceGo', 0x79FE: 'faceGo', 0x77E1: 'closer', 0x7660: 'weak', 0x778A: 'hurtBeat', 0x77A3: 'hurt', 0x7654: 'script', 0x760F: 'call', 0x7624: 'call', 0x75FF: 'goto'}
 MADE = {'1-1': (0, 0), '1-2': (1, 0), '1-3': (2, 0), '1-5b': (5, 0), '1-5c': (6, 0), '2-1': (12, 0), '2-2': (13, 0), '2-3a': (14, 0), '2-3b': (15, 0), '2-4': (16, 0), '2-5a': (17, 0), '2-5b': (18, 0), '2-5c': (19, 0), '2-6a': (20, 0), '2-6b': (21, 0), '2-7': (22, 0), '2-8': (23, 0), '3-1': (26, 0)}
+CAST = {0xBB33: [0x812E]}   # 面の表に無く、段取りが出す敵と、その行動の脚本（アーク。飛ぶ段から地上の一騎打ち 81AE へ移る）
 THINK = 0xEBC3   # 脚本で動く敵の係（定義の ＋2A）
 
 
@@ -99,7 +100,7 @@ def boxes(d):
 def body(d):
     """速さの表は、坂の番号ごと（0 宙・1 平地・2〜6 坂）の限り 1/256 px／f。7 つずつ、並の動きと速い動き"""
     t = at(0x20000 + d + 0x32); sp = [at(0x20000 + t + 2 * i) for i in range(14)]
-    return {'walk': sp[:7], 'dash': sp[7:], 'acc': at(0x20000 + d + 0x30), 'up': (0x10000 - at(0x20000 + d + 0x34)) & 0xFFFF, 'gap': gaps(d), 'hp': T.hp(d),
+    return {'walk': sp[:7], 'dash': sp[7:], 'acc': at(0x20000 + d + 0x30), 'up': (0x10000 - at(0x20000 + d + 0x34)) & 0xFFFF, 'gap': gaps(d), 'hp': T.hp(d), 'xp': at(0x20000 + d + 0x0C),
             'tall': at(0x20000 + at(0x20000 + d + 0x0A) + 2), 'slam': int(not at(0x20000 + d + 4) & 0x307), 'box': boxes(d)}
 
 
@@ -118,9 +119,11 @@ def data():
         foes['%04X' % d] = body(d); add(par); return True
     for name, (n, scene) in MADE.items():
         a, b, spots, level = T.row(n, scene)
-        waves[name] = [level, [[*z, *T.waves(p)[:2], [['%04X' % q['foe'], q['attr'] >> 11 & 3, '%04X' % q['par'], q['weight']] for q in T.waves(p)[2] if foe(q['foe'], q['par'])]] for z, p in (T.zones(a) if a else [])]]
+        waves[name] = [level, [[*z, *T.waves(p)[:2], [['%04X' % q['foe'], q['attr'] >> 11 & 3, '%04X' % q['par'], q['weight']] for q in T.waves(p)[2] if foe(q['foe'], q['par'])]] for z, p in (T.zones(a) if a else [])], T.quota(a) if a else 0]
         posts[name] = [[x, y, '%04X' % q['foe'], '%04X' % q['par']] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if foe(q['foe'], q['par'])]
         boxes_[name] = [[x, y, k - 0x38, v & 0x7F] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if 0x38 <= k < 0x40]
+    for d, L in CAST.items():
+        for q in L: foe(d, q)
     for k in scripts:   # 番地の引数は、行き先と同じ書き方にそろえる
         for L in (scripts[k][1], *scripts[k][2].values()):
             for c in L:
@@ -129,9 +132,9 @@ def data():
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original', 'gunhazardbrain.js'); line = lambda o: '{\n' + ',\n'.join(f'    {json.dumps(k)}: {json.dumps(v)}' for k, v in o.items()) + ' }'
     with open(out, 'w') as f:
         f.write('// ガンハザードの敵の湧き方・置き場・行動の脚本・速さの表（ROM の表。romtools/gunhazard_brain.py data が書く。手で直さない）。動かすのは src/brain.js。\n'
-                '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、耐久 hp、\n'
+                '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、耐久 hp、倒した時の点 xp、\n'
                 '//   地形に当たる縦の長さ tall px、ダッシュの自機とぶつかるか slam（C1:A8BF）、弾の当たる箱 box［左, 幅, 上の端, 高さ］（物の位置から px）\n'
-                '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み]…]]…]]。posts：[横, 縦, 定義, 脚本]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]\n'
+                '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, 範囲, 倒す点の合計]。範囲は [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み]…]]…]。posts：[横, 縦, 定義, 脚本]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]\n'
                 f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
     print(len(foes), len(scripts), os.path.getsize(out))
 
