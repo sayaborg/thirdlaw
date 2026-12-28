@@ -75,6 +75,6 @@ const RIDE = (function () {
     if (m.y - A.footAt(m) < (P.hStand + P.hCrouch) / 2 - P.hip[1]) return F.crouch;
     return aim ? F.aim : F.stand;
   }
-  const api = { CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, firm, over, step, hpRate, frameOf };
+  const api = { CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, firm, step, hpRate, frameOf };
   if (node) module.exports = api; return api;
 })();
