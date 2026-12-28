@@ -287,12 +287,22 @@ const GH = (function () {
     roof: (w, s, x, y) => turret(w, s, x, y, -Math.PI / 2), floor: (w, s, x, y) => turret(w, s, x, y, Math.PI / 2), bike: (w, s, x, y) => w.enemies.push(bike(s, x, y, script(s, 'B7D0', x, y))), man: (w, s, x, y) => w.enemies.push(man(s, x, y)), gue: (w, s, x, y) => w.enemies.push(man(s, x, y, 'gue')), sen: (w, s, x, y) => w.enemies.push(man(s, x, y, 'sen')),
     mine: (w, s, x, y) => w.enemies.push(thing(s, 'ghmine', x, y, { step: mineStep })), id: (w, s, x, y) => crate(w, s, 'ghcase2', x, y, () => w.enemies.push(thing(s, 'ghcard', x, y, { ally: 1, thru: 1, step: cardStep }))) };
   // 箱の品（$C1:8FA2・$C0:6BB9）：箱が壊れると pop m/s で上がって落ち、触れると取る。中身は、原作の表 BR.boxes の同じ所の行 [横, 縦, 何, 量]
-  //  効くのは修理キット（耐久の最大の 1/4 × (量 ＋ 1)）だけ。ほかの品は、店・特殊武器の仕組みができるまで、取っても何も起きない【仮】
-  const PRIZE = { pop: 7.6, up: 4, kit: ['4 分の 1', '半分', '4 分の 3', '全部'] };
+  //  修理キットと特殊武器の弾は、最大の 1/4 × (量 ＋ 1) を足す（読 $C0:6BC7・6C0B）。特殊武器を持たない時と機体を降りている時、弾は取れずに残る。ほかの品は、店の仕組みができるまで、取っても何も起きない【仮】
+  const PRIZE = { pop: 7.6, up: 4, part: ['4 分の 1', '半分', '4 分の 3', '全部'] };
+  const some = (now, max, n) => Math.min(max, now + max * (n + 1) / 4);
+  //  種類ごとの働き：取れなければ null、取れたら会話の文（無ければ空）
+  const TAKE = {
+    0(m, n) { m.hp = some(m.hp, m.hpMax, n); return `修理キットで、耐久の${PRIZE.part[n]}を直した`; },
+    2(m, n) {
+      const i = m.wv.slots.findIndex(id => A.ghWpn(id)[0].sub); if (i < 0) return null;
+      const [Q, L] = A.ghWpn(m.wv.slots[i]), a = m.wv.ws[i]; a.n = Math.ceil(some(a.n, Q.mag[L], n)); return `${Q.name}の弾を、${PRIZE.part[n]}補った`;
+    },
+  };
   const boxAt = (s, x, y) => (BR.boxes[s.name] || []).find(([bx, by]) => Math.abs(bx - x) < NEAR[0] && Math.abs(by - y) < NEAR[1]);
   function prize(w, s, x, y, kind, n) { const e = thing(s, 'ghitem', x, y - PRIZE.up, { ally: 1, thru: 1, fr: kind, vy: PRIZE.pop, kind, n, step: prizeStep }); e.low = e.y; w.enemies.push(e); }
-  function prizeStep(w, s, e) { e.vy -= A.getG() / FPS; e.y = Math.max(e.low, e.y + e.vy / FPS); if (e.y === e.low) e.vy = 0; if (e.vy > 0 || !touched(w, e)) return; e.hp = 0; A.seOut(w.m, e.kind ? '0b' : '0a');
-    if (!e.kind) { const m = w.m; m.hp = Math.min(m.hpMax, m.hp + m.hpMax * (e.n + 1) / 4); say(s, [], `修理キットで、耐久の${PRIZE.kit[e.n]}を直した`, 3); } }
+  function prizeStep(w, s, e) { e.vy -= A.getG() / FPS; e.y = Math.max(e.low, e.y + e.vy / FPS); if (e.y === e.low) e.vy = 0; if (e.vy > 0 || !touched(w, e)) return;
+    const take = TAKE[e.kind], text = take ? take(w.m, e.n) : ''; if (text === null) return;
+    e.hp = 0; A.seOut(w.m, take ? '0a' : '0b'); if (text) say(s, [], text, 3); }
   for (const k in CRATE) POST[k] = (w, s, x, y) => { const q = boxAt(s, x, y); crate(w, s, k, x, y, q && (() => prize(w, s, x, y, q[2], q[3]))); };
   //  離れすぎて画面の外へ去った敵（倒していない）は、自機がいちど遠ざかってから、また置く（back）
   function posts(w, s, Q) { const x0 = s.mx(w.m.x), y0 = s.my(w.m.y); s.todo = (s.todo || Q.posts.map(at => ({ at }))).filter(q => { const [k, x, y] = q.at; if (Math.abs(x - x0) >= Q.ahead || Q.tall && Math.abs(y - y0) >= Q.tall) { q.back = 0; return true; } if (q.back) return true;

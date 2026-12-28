@@ -88,6 +88,10 @@ if (GM.STAGES['g:2-3a'].has) { const PX = S.gameUnits('g').px, once = (id, W, la
 if (GM.STAGES['g:2-3b'].has) { const w = play('g:2-3b', {}), s = w.st, PX = S.gameUnits('g').px, box = () => w.enemies.filter(e => e.type === 'ghcase2').sort((a, b) => Math.abs(s.mx(a.x) - 1736) - Math.abs(s.mx(b.x) - 1736))[0]; put(w, s.X(1696), s.Y(922)); for (let i = 0; i < 30; i++) frame(w, {});
   const e = box(); w.m.hp = w.m.hpMax * 0.2; for (let i = 0; i < 90 && e.hp > 0; i++) frame(w, { aimX: e.x, aimY: e.y, fire: i % 12 < 2 }); let item = 0; for (let i = 0; i < 240; i++) { item ||= w.enemies.some(q => q.type === 'ghitem' && q.fr === 0); frame(w, { mx: 1, aimX: w.m.x + 9, aimY: w.m.y }); }
   ok(e.hp <= 0 && item && w.m.hp / w.m.hpMax > 0.6 && w.m.hp / w.m.hpMax < 0.71, `箱の品：修理キットで耐久が 0.20 → ${(w.m.hp / w.m.hpMax).toFixed(2)}`); }
+// 特殊武器の弾の品（量 1 ＝ 最大の半分）：特殊武器を持っていれば取れて増え、持っていなければ残る（読 $C0:6C0B）
+if (GM.STAGES['g:2-3a'].has) { const run = sub => { const w = play('g:2-3a', { gear: { g: ['vg1', sub, ''] } }), s = w.st, near = q => Math.abs(s.mx(q.x) - 4280) < 60, box = () => w.enemies.find(e => /^ghc(rate|ase|an)|^ghbox/.test(e.type) && near(e)); w.ghost = true; put(w, s.X(4225), s.Y(650)); for (let i = 0; i < 40; i++) frame(w, {});
+    const e = box(), a = w.m.wv.ws[1]; if (a) a.n = 5; for (let i = 0; i < 90 && e.hp > 0; i++) frame(w, { aimX: e.x, aimY: e.y, fire: i % 12 < 2 }); for (let i = 0; i < 240; i++) frame(w, { mx: Math.abs(s.mx(w.m.x) - 4280) > 6 ? Math.sign(4280 - s.mx(w.m.x)) * 0.5 : 0, aimX: w.m.x + 9, aimY: w.m.y }); return [e.hp <= 0, a && a.n, w.enemies.some(q => q.type === 'ghitem')]; };
+  const has = run('ho1'), none = run(''); ok(has[0] && has[1] === 15 && !has[2] && none[0] && none[2], `箱の品：特殊武器の弾が 5 → ${has[1]}、持たない時は残る ${none[2]}`); }
 // 会話を先へ送る：頁が進み、最後の頁で終わる。こちらで書いた知らせは送れない
 { const T = require('../src/talk.js'), s = { pages: [{ text: 'い' }], conv: 'g', msg: 'あ', msgT: 3, msgL: 3 }; T.next(s); const a = s.msg; T.next(s); const b = T.talking(s), n = { pages: null, conv: null, msg: '知らせ', msgT: 3 }; T.next(n); ok(a === 'い' && !b && n.msgT === 3, '会話を先へ送る'); }
 // 面 1-5：人の姿で始まり、監房でブレンダと会い、銃を拾って通路へ出て、置いてある機体に触れて乗り、脱出する
