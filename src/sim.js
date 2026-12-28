@@ -598,6 +598,7 @@ function groundRect(x, yMax, ign = null) { // x の位置で、yMax 以下にあ
 function groundAt(x, yMax, ign = null) { const r = groundRect(x, yMax, ign); return r ? topOf(r, x) : -1e9; }   // その上面の高さ（無ければ −1e9）
 // 地形の中の点 (x, y) から、上へたどって外に出る面の高さ（重なった箱の継ぎ目は越える。地形の外の点なら y のまま）。SEAM：継ぎ目とみる幅 m
 const SEAM = 0.02, FACES = [[0, 1], [0, -1], [-1, 0], [1, 0]];   // FACES：四角の上・下・左・右の面の、外を向いた向き
+const standable = (P, r) => Math.abs(slopeOf(r)) <= P.mu[0] * gripOf(r);   // 四角 r の上の面に、足の静止摩擦だけで立っていられるか
 function topOut(x, y) { for (let r = solidAt(x, y); r; r = solidAt(x, y + SEAM)) y = topOf(r, x); return y; }
 // 動く地形（段階 4-3。決定 2026-12-16「動く当たりを物理で」の計画 4-3）：足で立っている床が動いていれば、その拍の機体の動きは床の座標で解く（ガリレイの変換。力も重さも同じで、床の加速は拍ごとの速さの差として機体にかかる）。
 //  FRAME：今の拍の座標の速さ（床の上なら床の速さ、ほかは 0）。rectV：箱の、今の座標での速さ（止まった地形も、床の座標では −FRAME で動いて見える）
@@ -2451,7 +2452,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const sF = mean(f => slopeOf(groundRect(f.x, f.y + 0.05, m.ign)));   // 立っている床の傾き
     const cB = 1 / Math.hypot(1, sF), sB = sF * cB;   // その角 β の cos・sin
     // 足が滑る急な坂（傾きが足の静止摩擦を超える）では立ち止まれない。入力が無ければ、坂の下へ歩いて降りる（止まろうとすると、足だけが坂に残って体が先に落ち、胴が坂に当たって倒れる）
-    const slide = !rolling && !m.jump && !inp.mx && Math.abs(sF) > P.mu[0] * gripOf(groundRect(sup[0].x, sup[0].y + 0.05, m.ign)), mx = slide ? -sgn(sF) : inp.mx;
+    const slide = !rolling && !m.jump && !inp.mx && !standable(P, groundRect(sup[0].x, sup[0].y + 0.05, m.ign)), mx = slide ? -sgn(sF) : inp.mx;
     let a, wheel = null; const dir = sgn(mx), v0 = m.vx * dir;
     // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。段に当たったら脚で押さずに立つ（wallWas：前の拍に触れた壁の向き。押し続けると、胴が段の上へ乗り出す）。跳ぶ溜めの間は落とさない
     const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = !rolling && !m.jump && mx !== 0 && blockedAhead(m, m.x, dir, over && v0 > 0 ? walkD(P, v0, P.vTrip, gM) + P.tripGap : P.tripGap, yS);
@@ -2873,10 +2874,13 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     } else if (f.st === 'SW') {
       const rem = (1 - f.t) * P.tSwing; // 着地までの残り時間
       f.t = rem <= dt ? 1 : f.t + (1 - f.t) * dt / rem;
-      const xt = hp[0] + clamp(m.vx * rem + spot(i, rem), -Math.min(P.stepReach, span(hNow, slope)), Math.min(P.stepReach, span(hNow, -slope)));   // 一歩の先は、足もとの坂で脚の届く長さまで
+      let xt = hp[0] + clamp(m.vx * rem + spot(i, rem), -Math.min(P.stepReach, span(hNow, slope)), Math.min(P.stepReach, span(hNow, -slope)));   // 一歩の先は、足もとの坂で脚の届く長さまで
       const k = f.t * f.t * (3 - 2 * f.t);
       // 着地で腰が沈んでも、踏み出した床から一段で届く高さまでは足場を探す。腰より上には置かない。
       const top = Math.max(hp[1] - P.footUp, Math.min(hp[1], f.y0 + stepMax));
+      // 進みたい向きと違う側へ体を支えに出す足は、立っていられない急な下り坂へは下ろさず、その手前の縁に置く
+      const go = Math.sign(xt - f.x0), down = groundRect(xt, top, m.ign);
+      if (go && go !== sgn(inp.mx) && go * slopeOf(down) < 0 && !standable(P, down)) { const edge = down[go > 0 ? 0 : 1]; if ((edge - f.x0) * go > 0) xt = edge - go * SEAM; }
       let gT = Math.max(gnd(xt, top), hp[1] - P.lAir - 1), xT = xt;   // 足場が無いか、脚の届かない下にある時は、届かない深さで止める（着けずに宙へ離れる）
       if (gT > f.y0 + stepMax && blockedAhead(m, f.x0, Math.sign(xt - f.x0), Math.abs(xt - f.x0), f.y0)) { if (sup.length) m.wallN = -Math.sign(xt - f.x0); xT = f.x0; gT = f.y0; }         // 段差が高すぎる → その場に下ろす。足だけが当たる段も、進めない壁として同じ印に出す（試作 390）
       f.x = f.x0 + (xT - f.x0) * k; f.y = f.y0 + (gT - f.y0) * k + P.swingLift * Math.sin(Math.PI * clamp(f.t, 0, 1));
