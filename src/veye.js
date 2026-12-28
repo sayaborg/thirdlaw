@@ -3,9 +3,9 @@
 //  アーク・ノバの手前の見張り衛星 3 つを、ハーマン機と 2 機で壊す。衛星の対空レーザーは遠くまで届き、見えている物を焼くが、1 台が焼けるのは一度に 1 機だけ。片方がねらわれている間に、もう片方が動いて撃つ。隠れるには、岩の陰に入る。
 //  地図は任務 2 の岩だけの区間（横 0〜2047）を 2 つ並べて使う。数は、書いてない限り地図の px。
 (function () {
-  const node = typeof module !== 'undefined' && module.exports, V = node ? require('./vscene.js') : VS, RD = node ? require('./ride.js') : RIDE, D = (node ? require('./data.js') : DATA).STAGE2;
+  const node = typeof module !== 'undefined' && module.exports, V = node ? require('./vscene.js') : VS, RD = node ? require('./ride.js') : RIDE, PL = node ? require('./pilot.js') : PILOTS, D = (node ? require('./data.js') : DATA).STAGE2;
   if (!D) return;   // 地図の無い版
-  const { A, T, CV, SCN } = V.kit, { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v'), mk = A.mkOf('v');
+  const { A, T, CV, SCN } = V.kit, { px: PX, fps: FPS, vpf: VPF } = A.gameUnits('v'), mk = A.mkOf('v'), { nearest, open, dist } = PL;
   const N = 34, LOOP = D.loopW, H = 224;
   const say = (s, ...L) => T.tell(s, 'v', L.map(([who, text]) => ({ who: 'v_' + who, text })));   // こちらで書いた会話（顔は原作の番号：ed ジェイク、e6 ハーマン、d5 クレア）
   // 見張り衛星：at 居る所、from 自機がここまで来たら、ハーマンが出はじめる。hide・show ハーマンの隠れる所と、出てねらわれる所。foes 壊れた時に来る敵の数、guard 近づいた時に居る護衛の数。near 近づいた時、out 壊れた時の会話
@@ -22,14 +22,13 @@
   const MATE = { mech: 'v', hp: 420, wait: 130, stay: 420, burn: 110, low: 0.3, sight: 230 };
   // 護衛と迎えの機体（任務 2 の種類 $22）：相手から side だけ離れて、撃つ。gap 撃つ間 f、v 弾の速さ px/f、dmg 傷
   const FOE = { hp: 120, side: [105, 22], gap: 130, v: 2, dmg: 8, max: 2 };
-  const open = (a, b) => { const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(d / (4 * PX)); for (let k = 1; k < n; k++) if (A.solidAt(a.x + (b.x - a.x) * k / n, a.y + (b.y - a.y) * k / n)) return false; return true; };   // 間に岩が無いか
   const Q = s => EYES[s.i], mate = s => s.mate.w.m, out = s => s.mate.hp < s.mate.hp0 * MATE.low, foes = w => w.enemies.filter(e => e.foe && e.hp > 0), live = s => s.eyes.filter(e => e.hp > 0);
   const inView = (s, p) => { const x = s.mx(p.x) - s.camL; return x > 0 && x < s.vw; };
   const move = (s, em, to) => A.chaseWay(em, [0, 0], to, A.fieldY(s));
   // ハーマンの考え：陰で待つ → 出てねらわせる → 焼かれすぎる前に陰へ戻る。その間も、見える相手を撃つ
   function matePilot(w, e, em) { const s = w.st, q = Q(s), eye = q && s.eyes[s.i], on = eye && eye.hp > 0 && !out(s);
     let to = q ? q[s.show && on ? 'show' : 'hide'] : null; if (!q || !s.near) to = [Math.min(s.mx(w.m.x) - 40, q ? q.hide[0] : Infinity), q ? q.hide[1] : s.my(w.m.y) + 30];
-    const p = [s.X(to[0]), s.Y(to[1])], L = [...foes(w), ...live(s)].filter(t => inView(s, t) && Math.hypot(t.x - em.x, t.y - em.y) < MATE.sight * PX && open(em, t)).sort((a, b) => Math.hypot(a.x - em.x, a.y - em.y) - Math.hypot(b.x - em.x, b.y - em.y))[0];
+    const p = [s.X(to[0]), s.Y(to[1])], L = nearest([...foes(w), ...live(s)].filter(t => inView(s, t) && dist(t, em) < MATE.sight * PX && open(em, t)), em);
     return { ...move(s, em, p), fire: !!L, ax: L ? L.x : em.x + 10, ay: L ? L.y : em.y }; }
   function mateStep(w, s) { const e = s.mate, em = mate(s), eye = s.eyes[s.i]; if (!eye) return;
     if (out(s)) { e.hp = Math.max(e.hp, 1); if (!s.hurt) { s.hurt = 1; s.show = 0; e.thru = 1; say(s, ['e6', 'すまん、もう装甲がもたない。ここから撃つのが精いっぱいだ'], ['ed', '十分だ。そこで隠れていろ']); } return; }
@@ -37,13 +36,13 @@
     if (s.show) { if (eye.to === em && eye.t > EYE.lock) s.burn++; if (s.burn > MATE.burn || s.held > MATE.stay) { s.show = 0; s.held = 0; } }
     else if (!there) s.held = 0; else if (s.held > MATE.wait && s.near) { s.show = 1; s.held = s.burn = 0; if (!s.told) { s.told = 1; say(s, ['e6', '出るぞ！　今のうちだ']); } } }
   function eyeStep(w, s, e) { const m = w.m, em = mate(s), at = { x: e.x, y: e.y };
-    const see = [em, m].filter(b => b.hp > 0 && !(b === em && out(s)) && Math.hypot(b.x - at.x, b.y - at.y) < EYE.sight * PX && open(at, b));
+    const see = [em, m].filter(b => b.hp > 0 && !(b === em && out(s)) && dist(b, at) < EYE.sight * PX && open(at, b));
     if (!see.includes(e.to)) { if (e.to && ++e.lost < EYE.lose) return; e.to = see[0] || null; e.t = e.lost = 0; } else e.lost = 0;
     if (!e.to) return; e.t++; const hot = e.t > EYE.lock; if (e.t === EYE.lock) A.seOut(m, '62');
     s.lines.push([e.x, e.y, e.to.x, e.to.y, hot ? '#ff5a3c' : '#7a2a24', hot ? 2 : 1]);
     if (hot && e.t % EYE.every === 0) e.to === m ? A.hurt(w, EYE.dmg) : A.harmAlly(w, s.mate, EYE.dmg); }
   function foeIn(w, s, k) { const x = s.X(Math.min(s.W - 20, s.camL + s.vw + 30 + 40 * k)), y = s.Y(60 + 90 * k), e = mk('e22', FOE.hp, [], { pset: 'v34', cen: 1, foe: 1, k, x, y, vx0: -2 * VPF, vy0: 0, fell: 'v1', pts: 200, age: 0, pilot: foePilot }); w.enemies.push(e); }
-  const prey = (w, em) => [w.m, mate(w.st)].filter(b => b.hp > 0 && !(b !== w.m && out(w.st))).sort((a, b) => Math.hypot(a.x - em.x, a.y - em.y) - Math.hypot(b.x - em.x, b.y - em.y))[0] || w.m;
+  const prey = (w, em) => nearest([w.m, mate(w.st)].filter(b => b.hp > 0 && !(b !== w.m && out(w.st))), em) || w.m;
   function foePilot(w, e, em) { const s = w.st, q = prey(w, em); return { ...move(s, em, [q.x + (FOE.side[0] + 25 * e.k) * PX, q.y + FOE.side[1] * PX * Math.sin(e.age / 50 + 2 * e.k)]), ax: q.x, ay: q.y }; }
   function foeStep(w, s, e) { const em = e.w && e.w.m; e.age++; if (!em || e.age % FOE.gap !== 40 + 50 * e.k || !inView(s, em)) return; const q = prey(w, em); if (open(em, q)) A.vShot(w, em.x, em.y, q.x - em.x, q.y - em.y, FOE.v, FOE.dmg, { by: e, art: 'v1aim' }); }
   // 段：eyes 衛星を順に壊す → back 帰る → end
