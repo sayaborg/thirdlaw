@@ -24,8 +24,8 @@ def says(v, after):
     if v in SAY: return [(after, SAY[v])]
     seen, nexts = flow(0xC4, v); out = []
     for pc in seen:
-        p = 0x40000 | pc   # LDA #文; LDY #Y; JSL の形だけ
-        if data[p:p + 4] == CALL and data[p - 6] == 0xA9 and data[p - 3] == 0xA0: out.append((data[p - 5] | data[p - 4] << 8, data[p - 2] | data[p - 1] << 8))
+        p = 0x40000 | pc; q = p - 6   # すぐ前に LDA #文 と LDY #Y が並ぶ形だけ（順はどちらもある）
+        if data[p:p + 4] == CALL and {data[q], data[q + 3]} == {0xA9, 0xA0}: got = {data[i]: data[i + 1] | data[i + 2] << 8 for i in (q, q + 3)}; out.append((got[0xA9], got[0xA0]))
     return out
 
 
