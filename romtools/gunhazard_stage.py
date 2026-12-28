@@ -10,6 +10,7 @@
   python3 romtools/gunhazard_stage.py base    → 面 1-4：ghpres.png・ghgi.png・ghcap.png・faces/g_gi.png・g_trooper.png
   python3 romtools/gunhazard_stage.py wall    → 面 1-5c：ghgun.png（回る砲台。向き 16 コマ）・ghbig.png（重い機体）・ghhop.png（跳ぶ機体）・ghnade.png・ghshell.png（弾）・ghcrate.png・ghcase1.png・ghcan.png（箱と缶）・ghship.png（輸送機）。先に romtools/scratch/verify/ghwall.py
   python3 romtools/gunhazard_stage.py sankt   → 面 2-1：ghraid.png（奇襲の敵）・ghrand.png（ランドルフ）・ghgi2.png（門番とクラーク）・faces/g_albert5.png・g_gi2.png・g_randolph.png・g_clark.png。先に romtools/scratch/verify/ghsankt.py
+  python3 romtools/gunhazard_stage.py osten   → 面 2-4：ghvil.png（村人）・ghpod.png（毒ガスの容器）・ghgas.png（毒ガスの模様。点の色は、画面から引く量）・faces/g_vil….png・g_mask.png。先に romtools/scratch/verify/ghosten.py
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
@@ -288,4 +289,34 @@ def sankt():
     for k, i in SANKT.items(): Image.fromarray(P[i - 1][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png'))
 
 
-if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+VIL = [('ph8', 0x1200, (988, 980, 984, 993)), ('ph12', 0x1240, (578, 620))]   # 村人：立つ・歩く 3 枚・倒れる・倒れた姿（左を向いている）
+POD = (0, 12, 18, 24, 33)   # 容器：閉じた姿から、ふたが上がって噴き出すまで（状態 ph12 からのフレーム）
+GAS = (0x5400, 0x3000, {1: (3, 7, 2), 2: (1, 6, 1), 3: (0, 5, 0)}, 9, 144)   # ガスの面：並びと絵の番地（語）、色の番号 → 画面から引く量（32 段階。空の色の変わり方から。照合で全点一致）、使う行
+OSTEN = {'vil': 32, 'vil2': 24, 'vil3': 44, 'vil4': 47, 'vil5': 49, 'mask': 60}   # 会話の頁 → 顔（ひげ・ひげの叫び・茶のひげ・黒い髪・老人・ガスマスク）
+
+
+def osten():
+    """面 2-4 の村人と容器と、会話の顔。先に ghosten.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two
+    p = Play('/tmp/ghosten_ph8.st', 'ghosten_art'); p.save = lambda *a: None; face = lambda q, k: Image.fromarray(q[7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png'))
+    def shots(st, slot, at, n, keys):
+        p.e.load(open(f'/tmp/ghosten_{st}.st', 'rb').read()); p.e.step([]); out = []
+        for f in range(max(at) + 1):
+            k = p.talk(); p.step(k if k is not None else keys + ['B'] * (f % 130 < 40 and bool(keys)))
+            if two(p.w(), 0xE64) < 60: p.put(0xE64, 200)   # 降りた人の耐久
+            if f in at: x, y = (two(p.w(), slot + a) for a in (0x16, 0x1A)); im = Image.new('RGBA', (400, 400)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (72, 72)); out.append(im.crop((x - n + 72, y - n + 72, x + n + 72, y + n + 72)))
+        return [out[sorted(at).index(f)] for f in at]
+    paper([alone(q) for st, slot, at in VIL for q in shots(st, slot, at, 16, ['RIGHT'] if st == 'ph8' else ['LEFT'])], 'ghvil')
+    face(p.pages[-1][0], 'vil6')   # 苦しむ村人。容器の前から戻る道の、始めの会話
+    paper(shots('ph12', 0x1180, POD, 40, []), 'ghpod')
+    for _ in range(300): p.step(p.talk() or [])   # 模様の絵が全部送られるまで
+    b = bg.blocks(p.e.save()); v = np.frombuffer(b['VRA'], np.uint8)[GAS[0] * 2:][:0x800].reshape(32, 32, 2).astype(int); e = v[..., 0] | v[..., 1] << 8; out = np.zeros((256, 64, 4), np.uint8)   # 横 64 px でくり返す
+    for y, x in np.ndindex(32, 8):
+        t = bg.tile2(b['VRA'], (GAS[1] + (e[y, x] & 0x3FF) * 8) * 2)[::-1 if e[y, x] & 0x8000 else 1, ::-1 if e[y, x] & 0x4000 else 1]
+        for i, c in GAS[2].items(): out[y * 8:y * 8 + 8, x * 8:x * 8 + 8][t == i] = (*(8 * q for q in c), 255)
+    Image.fromarray(out[GAS[3]:GAS[4]]).save(os.path.join(OUT, 'ghgas.png'))
+    P = np.load('/tmp/ghosten_talk.npy')
+    for k, i in OSTEN.items(): face(P[i - 1], k)
+
+
+if __name__ == '__main__': {'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

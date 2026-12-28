@@ -1,9 +1,9 @@
-// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b・外壁 1-5c）・2-1（サンクトリヒの政府軍本部）。docs/GUNHAZARD.md の「面 1-1」〜「面 2-1」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
+// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b・外壁 1-5c）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）。docs/GUNHAZARD.md の「面 1-1」〜「面 2-4」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
 // 座標は地図の px（左上原点）。1 px は作品の単位（sim.js の GAME_U.g）。数はどれも原作の実測で、測っていない値には【仮】と書く。
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { setGame, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carStep, VCAR, pxBoxes, felled, seOut, shove, footAt, trunkM, dice, solidAt, GHWPN, getG: () => G };
+  const A = node ? require('./sim.js') : { setGame, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carStep, VCAR, pxBoxes, felled, seOut, shove, footAt, trunkM, dice, hurt, solidAt, GHWPN, getG: () => G };
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -236,11 +236,12 @@ const GH = (function () {
       board(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 2-1（サンクトリヒの政府軍本部）：丘から味方の基地へ入り、入口で名乗り、司令部でランドルフから任務を受ける。直後のゲリラの奇襲を退けると終わる
   //  left：画面の左端が始まる所。gate・rand・clark 門番・ランドルフ・クラークの [横, 縦]、near 門番が呼び止める間 px、meet 自機がここへ来ると司令部の会話。view 司令部で画面の左端が動ける幅。ally 味方の機体の [横, 縦]、door 2 人が駆けこむ扉の横
-  //  raid：奇襲の数 all・同時に居る数 most・次が来るまでの間 f。left・right 出る所の [横, 縦]。画面の左端が mid より右なら左から、左なら右から出るので、画面の中へいきなりは出ない。over 倒し終えてから会話まで f
+  //  raid：奇襲の数 all・同時に居る数 most・次が来るまでの間 f。at 出る所の [横, 縦]（画面から遠い側を選ぶので、画面の中へいきなりは出ない）。over 倒し終えてから会話まで f
   const HQ = { left: 515, gate: [1672, 247], near: 49, meet: 2600, rand: [2616, 359], clark: [2648, 359], view: [2352, 2496], door: 2672, ally: [[1608, 285], [1864, 317], [2104, 317], [2296, 205]],
-    raid: { all: 10, most: 2, gap: 72, mid: 2440, left: [2432, 375], right: [2692, 343], over: 180 } };
+    raid: { all: 10, most: 2, gap: 72, at: s => (s.camL > 2440 ? [2432, 375] : [2692, 343]), over: 180 } };
   const raiders = w => w.enemies.filter(e => e.type === 'ghraid' && e.hp > 0).length;
-  function raid(w, s) { const Q = HQ.raid, n = raiders(w); if (n < s.was) s.wave = Q.gap; s.was = n; if (!s.left || n >= Q.most || s.wave-- > 0) return; const [x, y] = s.camL > Q.mid ? Q.left : Q.right; s.left--; s.was++; s.wave = Q.gap;
+  const raidOn = (s, Q) => { s.left = Q.all; s.was = s.wave = 0; };
+  function raid(w, s, Q) { const n = raiders(w); if (n < s.was) s.wave = Q.gap; s.was = n; if (!s.left || n >= Q.most || s.wave-- > 0) return; const [x, y] = Q.at(s, w); s.left--; s.was++; s.wave = Q.gap;
     w.enemies.push(unit(s, 'raid', x, { pilot: foePilot, step: foeStep, y: ground(s, x, y), face: x < s.mx(w.m.x) ? 1 : -1 })); }
   const HEADQ = { ph: 'road', van: null,
     first(w, s) { s.lim[0] = s.bound[0] = HQ.left; s.lim[1] = s.bound[1] = HQ.view[1] + VW; for (const [x, y] of HQ.ally) w.enemies.push(unit(s, 'leros', x, { pilot: () => stand, face: -1, thru: 1, y: ground(s, x, y) }));
@@ -250,18 +251,55 @@ const GH = (function () {
       road(w, s) { if (s.mx(w.m.x) < HQ.gate[0] - HQ.near || !quiet(s)) return; say(s, 'gate', '兵士：止まれ！　……協会の方ですか、失礼しました。ランドルフ少佐がこの先でお待ちです', 6); s.ph = 'gate'; },
       gate(w, s) { if (s.camL < HQ.view[0] - 1) return; s.lim[0] = s.bound[0] = HQ.view[0]; s.ph = 'hq'; },
       hq(w, s) { if (s.mx(w.m.x) < HQ.meet || !quiet(s)) return; s.song = { no: '2C' }; say(s, 'brief', 'ランドルフ：ゲリラの基地を探し出し、撃破してもらいたい', 6); s.ph = 'brief'; },
-      brief(w, s) { if (!quiet(s)) return; s.song = { no: '4B' }; say(s, 'raid', '兵士：反政府ゲリラの奇襲だ！'); s.left = HQ.raid.all; s.was = s.wave = 0; s.ph = 'raid'; },
-      raid(w, s) { raid(w, s); if (quiet(s)) for (const e of [s.rand, s.clark]) { e.to = HQ.door; if (arrived(s, e)) e.hp = 0; } if (s.left || raiders(w)) return; s.wave = HQ.raid.over; s.ph = 'won'; },
+      brief(w, s) { if (!quiet(s)) return; s.song = { no: '4B' }; say(s, 'raid', '兵士：反政府ゲリラの奇襲だ！'); raidOn(s, HQ.raid); s.ph = 'raid'; },
+      raid(w, s) { raid(w, s, HQ.raid); if (quiet(s)) for (const e of [s.rand, s.clark]) { e.to = HQ.door; if (arrived(s, e)) e.hp = 0; } if (s.left || raiders(w)) return; s.wave = HQ.raid.over; s.ph = 'won'; },
       won(w, s) { if (s.wave-- > 0) return; say(s, 'end', 'アルベルト：もう大丈夫だ！　ゲリラを撃退したぞ！'); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ };
+  // 面 2-4（オステン村）：村の入口で機体を降り、村人に話を聞いて歩く。村はずれでゲリラが毒ガスの容器を開けるので、村を駆け戻って機体に乗り、残ったゲリラを倒す
+  //  gate：機体で入れるのは、画面の右の端がここまで。shy 機体に驚く村人 [横, 縦]、meet 降りた人に話しかける所。near：話の始まる間 px。folk：村人 [横, 縦, 歩く幅, 会話]。会話の無い村人は、幅の間を行き来する
+  //  edge：村はずれで画面の左端が止まる所。pod・foe 容器とゲリラの [横, 縦]。sick：倒れた村人の声がする所、flee：危険を知らせる所（自機の横）
+  //  gas：px／f・px は実測。先の線は、人の耐久が減り始める所と、村人が倒れる所で合わせた（どちらも同じ線）。hurt：人の耐久がこの f に 1 ずつ減る【案】。原作は 8 f で、噴射し続けてガスの上を飛び越せる。試作の人は短くしか飛べず、走って戻るので、濃さを 1/4 にした
+  const VIL = { left: 515, gate: 1168, shy: [[840, 295], [1080, 359]], meet: 1118, near: 45, edge: 3072, pod: [3240, 351], foe: [3272, 343], flee: 2960, sick: [2999, 2562], pace: 0.9, rest: 130, fall: 40, hurt: 32,
+    folk: [[1480, 279, 0, 'cap'], [1736, 359, 66], [1928, 359, 18], [1992, 359, 0, 'base'], [2200, 279, 18], [2376, 279, 0, 'old'], [2488, 279, 18], [2664, 311, 66], [2752, 343, 0, 'army'], [2870, 311, 18], [3002, 359, 0, 'warn']],
+    gas: { pic: 'ghgas', from: 3240 + 256, x: 3165, to: 705, v: 0.5625, top: 232, low: 367, per: 160, edge: [16, 15, 13, 8, 5, 5, 2, 0, -3, -8, -12, -16, -20, -20, -20, -20, -20] },
+    raid: { all: 7, most: 2, gap: 100, view: [894, 1503], at: (s, w) => [s.camL + (w.m.x > s.X(s.camL + VW / 2) ? -20 : VW + 20), 263], over: 120 } };
+  // 村人：坂も床に沿って歩く。ガスを吸うと倒れる（絵のコマ：4 倒れる・5 倒れた姿）
+  function folkStep(w, s, e) { if (FL.inGas(s, e.x, e.y)) e.down = (e.down || 0) + 1; if (e.down) { if (e.down < VIL.fall) e.down++; e.fr = e.down < VIL.fall ? 4 : 5; return; }
+    if (e.span && arrived(s, e) && ++e.idle > VIL.rest) { e.idle = 0; e.to = e.to === e.home ? e.home - e.span : e.home; } strollStep(w, s, e); e.y = A.groundAt(e.x, e.y + (MAN.step - MAN.h) * PX) + MAN.h * PX; }
+  const folk = (s, x, y, span = 0) => stroll(s, 'ghvil', x, y, { step: folkStep, pace: VIL.pace, home: x, span, idle: 0 });
+  const heard = (w, s, x) => Math.abs(s.mx(w.m.x) - x) < VIL.near && quiet(s);   // 話しかける間に入ったか
+  function breathe(w, s) { if (w.m.crew && s.f % VIL.hurt === 0 && FL.inGas(s, w.m.x, w.m.y)) A.hurt(w, 1); }
+  const podStep = (w, s, e) => { if (e.open) e.fr = Math.min(4, 1 + (e.open++ >> 3)); };
+  const OSTEN = { ph: 'road', van: null,
+    first(w, s) { const Q = VIL; s.lim[0] = s.bound[0] = Q.left; s.lim[1] = s.bound[1] = Q.gate; s.told = []; s.shy = Q.shy.map(p => folk(s, ...p)); s.folk = Q.folk.map(p => folk(s, ...p)); w.enemies.push(...s.shy, ...s.folk); say(s, 'start', 'アルベルト：前方に村落を確認した'); },
+    goal: { road: '右へ進み、村へ向かう', scare: '右へ進み、村へ向かう', down: '', off: '', ask: '村人に話を聞く', walk: '村人に話を聞きながら、右へ進む', edge: '村はずれのゲリラを確かめる', pod: '', gas: '左へ戻り、機体に乗る', raid: 'ゲリラを倒す' },
+    steps: {
+      road(w, s) { if (!heard(w, s, VIL.shy[0][0])) return; say(s, 'scare', '村人：うわ！　命だけは、おたすけを'); s.ph = 'scare'; },
+      scare(w, s) { const [a] = s.shy; if (quiet(s)) a.to = VIL.left - 20; if (!heard(w, s, VIL.shy[1][0])) return; say(s, 'down', 'アルベルト：このままでは、話も聞けないな。機体から降りて行くとしよう'); s.ph = 'down'; },
+      down(w, s) { if (quiet(s) && (w.m.crew || (s.mech = RD.alight(w)))) s.ph = 'off'; },   // 立ち止まるのを待って降りる
+      off(w, s) { const e = s.shy[1]; e.to = s.mx(w.m.x) - VIL.near * Math.sign(s.mx(w.m.x) - s.mx(e.x)); if (!arrived(s, e)) return; e.face = Math.sign(w.m.x - e.x); say(s, 'osten', '村人：ここはオステン村だ。みんなに、なんでも聞いとくれ', 6); s.ph = 'ask'; },
+      ask(w, s) { if (!quiet(s)) return; s.lim[1] = s.bound[1] = s.W; s.ph = 'walk'; },
+      walk(w, s) { s.lim[1] = s.bound[1] = w.m.crew ? s.W : VIL.gate;   // 機体のままでは、村へ入らない
+        const q = VIL.folk.find(p => p[3] && !s.told.includes(p[3]) && heard(w, s, p[0])); if (q) { s.told.push(q[3]); say(s, q[3], q[3] === 'warn' ? '村人：ゲリラが村はずれに現れたんだ！' : '村人：ゲリラは、森の中の基地で何かを作っているらしい'); }
+        if (s.camL < VIL.edge - 1) return; s.lim[0] = s.bound[0] = VIL.edge; s.pod = stroll(s, 'ghpod', ...VIL.pod, { step: podStep }); s.foe = unit(s, 'raid', VIL.foe[0], { pilot: (w2, e) => e.pad || stand, y: ground(s, VIL.foe[0], VIL.foe[1]), face: -1, hard: 1, thru: 1 }); w.enemies.push(s.pod, s.foe); s.ph = 'edge'; },
+      edge(w, s) { if (!quiet(s)) return; s.song = { no: '4B' }; say(s, 'pod', 'ゲリラ兵：じゃまな村人といっしょに、きさまも始末してやる！', 6); s.ph = 'pod'; },
+      pod(w, s) { if (!quiet(s)) return; s.foe.pad = run(1); s.pod.open = 1; s.gas = { ...VIL.gas }; s.lim[0] = s.bound[0] = VIL.left; s.cry = 0; s.ph = 'gas'; },
+      gas(w, s) { breathe(w, s); if (A.awayGone(w, s.foe)) s.foe.hp = 0; const x = s.mx(w.m.x), S = VIL.sick, id = s.cry < S.length + 1 ? [[S[0], 'sick'], [VIL.flee, 'flee'], [S[1], 'sick']][s.cry] : null;
+        if (id && x < id[0] && quiet(s)) { s.cry++; say(s, id[1], id[1] === 'flee' ? 'アルベルト：みんな！　ここは危険だ！　村の外まで逃げるんだ！' : '村人：く……苦しい……'); }
+        if (!(s.mech.hp > 0)) s.lost = '機体を壊された'; if (w.m.crew) return; s.foe.hp = 0; [s.lim[0], s.lim[1]] = [VIL.raid.view[0], VIL.raid.view[1] + VW]; s.bound = [...s.lim]; say(s, 'raid', 'アルベルト：ゲリラのやつらめ、許さん！'); raidOn(s, VIL.raid); s.ph = 'raid'; },
+      raid(w, s) { breathe(w, s); raid(w, s, VIL.raid); if (s.left || raiders(w)) return; s.wave = VIL.raid.over; s.ph = 'won'; },
+      won(w, s) { if (s.wave-- > 0) return; s.gas.off = 1; s.song = { no: '25' }; say(s, 'won', 'アルベルト：みんな……しっかりするんだ！'); s.ph = 'clear'; },
+      clear(w, s) { if (!quiet(s) || s.gas.n > 0 || A.inAir(w.m)) return; s.man = folk(s, Math.round(s.camL) - 16, s.my(A.footAt(w.m)) - MAN.h); w.enemies.push(s.man); s.ph = 'come'; },
+      come(w, s) { s.man.to = s.mx(w.m.x) - VIL.near; if (!arrived(s, s.man)) return; say(s, 'end', '村人：北の森で、ゲリラのヴァンツァーを見た', 6); s.ph = 'end'; },
+      end(w, s) { if (quiet(s)) s.clear = true; } } };
+  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN };
 
   function init(w, id) { const d = D[id], Q = STAGE[id]; A.setGame(w, 'g');
     const s = w.st = { name: id, d, fg: d.fg, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, ph: Q.ph, skin: null, skinTo: null };
     FL.ground(s, d, PX); CV.view(s, VW, VH); s.van = Q.van ? van(w, s, ...Q.van) : null; FL.start(w, d.start); s.lim[0] = Math.max(0, d.start[0] - 78); s.bound = [s.lim[0], s.W, 0, s.H]; cam(w); return s; }
   function start(w) { const s = w.st; s.f = 0; STAGE[s.name].first(w, s); }
   const cam = w => { const s = w.st, m = w.m; CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], CV.EYE.g); };
-  function tick(w) { const s = w.st; s.f++; FL.stepSkin(s); STAGE[s.name].steps[s.ph](w, s); if (s.van) drive(w, s, s.van);
+  function tick(w) { const s = w.st; s.f++; FL.stepSkin(s); FL.gasStep(s); STAGE[s.name].steps[s.ph](w, s); if (s.van) drive(w, s, s.van);
     for (const e of w.enemies) if (e.hp > 0) { e.t++; if (e.step) e.step(w, s, e); pose(s, e); } w.enemies = w.enemies.filter(e => e.hp > 0); }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
   const hud = w => { const s = w.st, goal = STAGE[s.name].goal[s.ph]; return { msg: T.shown(s), pos: goal ? '　' + goal + (s.ph === 'duel' ? '　アークの耐久 ' + A.hpText(s.arc) : '') : '' }; };
