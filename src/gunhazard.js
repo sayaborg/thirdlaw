@@ -13,7 +13,7 @@ const GH = (function () {
   const UNIT = {
     foe: { type: 'ghfoe', def: 'DF7A', mind: 'B074', pset: 'ghfoe', pic: 'ghfoe', cy: 19 * PX, hp: 32, col: '#5f7a3a' },
     shd: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshd', cy: 19 * PX, hp: 47, col: '#b0a080' },
-    arc: { type: 'gharc', pset: 'gharc', pic: 'gharc', cy: 29 * PX, hp: 2868, col: '#8a4a48' },
+    arc: { type: 'gharc', def: 'BB33', pset: 'gharc', pic: 'gharc', cy: 29 * PX, hp: 2868, col: '#8a4a48' },
     raid: { type: 'ghraid', def: 'AF8A', mind: 'B120', pset: 'ghraid', pic: 'ghraid', cy: 25 * PX, hp: 72, col: '#7a7058', gun: { at: [18, 11], slant: Math.atan(0.5) } },
     gru: { type: 'ghgru', def: 'B0D0', mind: 'B0E2', pset: 'ghgru', pic: 'ghgru', cy: 26 * PX, hp: 80, col: '#8a8a76', gun: { at: [11, 14], low: [6, 0], slant: Math.PI / 4 } },
     gru2: { type: 'ghgru2', def: 'B0D0', mind: 'B438', pset: 'ghgru', pic: 'ghgru2', cy: 26 * PX, hp: 240, col: '#5a6a3a', rank: 1, gun: { at: [11, 14], low: [6, 0], slant: Math.PI / 4 } },
@@ -42,21 +42,17 @@ const GH = (function () {
   const off = (s, e) => Math.abs(s.mx(e.x) - s.camL - VW / 2) > VW / 2;   // 画面の外にいるか。外からは撃たずに、画面の中へ寄る
   const wakes = (s, e, x) => { if (e.mind) e.br = { ...BR.start(e.mind, e.face || -1, e.wave ? null : x), gap: BR.foes[e.def].gap }; return e; };
   function think(w, s, e) { const m = e.w && e.w.m; if (e.w && !m || e.hard) return stand; const b = e.br, y = m ? A.footAt(m) : e.y - MAN.h * PX, way = b.go ? b.dir : 0, air = m ? A.inAir(m) : !e.hover && !!e.vy, wall = way && (m ? A.walled(m, way) : e.stuck);
-    BR.think(b, { x: s.mx(e.x) - s.camL, y: s.my(y), wy: s.my(y), cam: s.camL, tx: s.mx(w.m.x) - s.camL, ty: s.my(A.footAt(w.m)), tface: w.m.lf || 1, air, vy: m ? m.vy : e.vy, wall, thin: !air && A.thinAt(e.x, A.groundAt(e.x, y + FOE.thin * PX), 1),
-      low: e.hp / e.hp0, hurt: e.hp < (e.was ?? e.hp), order: s.recall, t: e.t, dice: n => A.dice(w, n), shoot: () => { if (!off(s, e)) (e.shoot || fire)(w, e); } }); e.was = e.hp;
-    if (m) m.guardUp = b.duck; if (b.gone) { e.hp = 0; if (e.post) s.todo.push(e.post); } const mx = b.go ? b.dir : 0, push = m && air && mx && !wall && m.vy <= 0 && m.vx * mx < FOE.push * (b.fast ? m.P.vDash : m.P.vWalk);   // 原作は跳ぶと横の速さがすぐ付く。ここでは、壁を越えた所で、噴射で横へ押す
-    return { mx, dash: !!b.fast, jump: !!(b.jump || b.down || push), ...(push && { throttle: 1 }), crouch: b.down || b.duck && !(m && m.P.guardDuck), ...(b.look || !mx ? { ax: w.m.x, ay: e.y } : {}) }; }
+    BR.think(b, { x: s.mx(m ? A.haltX(m) : e.x) - s.camL, y: s.my(y), wy: s.my(y), sy: s.my(y) - s.camT - e.cy / PX, cam: s.camL, tx: s.mx(w.m.x) - s.camL, ty: s.my(A.footAt(w.m)), tface: w.m.lf || 1, air, vy: m ? m.vy : e.vy, wall, thin: !air && A.thinAt(e.x, A.groundAt(e.x, y + FOE.thin * PX), 1),
+      low: e.hp / e.hp0, hurt: e.hp < (e.was ?? e.hp), order: s.recall, phase: s.phase || 0, t: e.t, dice: n => A.dice(w, n), shoot: () => { if (!off(s, e)) (e.shoot || fire)(w, e); } }); e.was = e.hp;
+    if (m) m.guardUp = b.duck; if (b.gone) { e.hp = 0; if (e.post) s.todo.push(e.post); }
+    e.fly = m && (b.burn > 1 || b.burn && air) ? 1 : 0; if (e.fly) return hold(w, s, e, b, m); e.path = null; const mx = b.go ? b.dir : 0, push = m && air && mx && !wall && m.vy <= 0 && m.vx * mx < FOE.push * (b.fast ? m.P.vDash : m.P.vWalk);   // 原作は跳ぶと横の速さがすぐ付く。ここでは、壁を越えた所で、噴射で横へ押す
+    return { mx, dash: !!b.fast, jump: !!(b.jump || b.down || b.sink || push), ...(push && { throttle: 1 }), crouch: b.down || b.sink || b.duck && !(m && m.P.guardDuck), ...(b.look || !mx ? { ax: w.m.x, ay: e.y } : {}) }; }
   const mindPilot = (w, e) => e.pad || stand, mindStep = (w, s, e) => { e.look = tilt(w, e, e.gun || GUN); e.pad = think(w, s, e); };
-  // アーク：空では、画面の中を左右に往復する点（画面の px。画面が送られれば一緒に動く）を追って飛ぶ（撃たない）。格納庫では床に降り、左右へ走って撃つ
-  const ARC = { y: 83, turn: [56, 200], acc: 0.0703, max: 2, run: [207, 26], dash: 2.5, beat: 105 };
-  const flyTo = (s, e, x, y, v, dir) => { const m = e.w && e.w.m; e.pad = { ...A.chaseWay(m, v, [s.X(s.camL + x), s.Y(y) - e.cy + (m ? m.P.hStand - m.P.hip[1] : 0)], A.fieldY(s)), ax: e.x + dir }; };   // 画面の点 (x, y) は物の位置。体の位置へは、足もと（−cy）から換える
-  function arcFly(w, s, e) { const q = e.path || (e.path = { x: s.mx(e.x) - s.camL, y: s.my(e.y) - UNIT.arc.cy / PX, vx: 0, dir: -1, cam: s.camL }); if (q.x < ARC.turn[0]) q.dir = 1; if (q.x > ARC.turn[1]) q.dir = -1;
-    q.vx = A.clamp(q.vx + q.dir * ARC.acc, -ARC.max, ARC.max); q.x += q.vx; const dy = A.clamp(ARC.y - q.y, -1, 1), pan = s.camL - q.cam; q.y += dy; q.cam = s.camL;
-    flyTo(s, e, q.x, q.y, [(q.vx + pan) * VPF, -dy * VPF], q.dir); }
-  // 飛んでいたアークが床へ降りる：走る範囲の中へ戻り、横の速さが落ちてから、噴射を止めて落ちる。画面の速い動きに遅れて外にいても、床の無い所へは落ちない
-  function arcLand(w, s, e) { const [r, l] = ARC.run, x = s.mx(e.x) - s.camL; if (x > l && x < r && Math.abs(e.w.m.vx) < 0.5 * VPF) { e.fly = 0; e.pad = stand; } else flyTo(s, e, (l + r) / 2, ARC.y, [0, 0], Math.sign(w.m.x - e.x) || 1); }
-  function arcRun(w, s, e) { const x = s.mx(A.haltX(e.w.m)) - s.lim[0], [r, l] = ARC.run; e.dirX = e.dirX || -1; if (x < l) e.dirX = 1; if (x > r) e.dirX = -1;
-    e.pad = A.inAir(e.w.m) ? { mx: 0, jump: false } : { mx: e.dirX, dash: true, jump: false }; e.cd = (e.cd ?? 40) - 1; if (e.cd <= 0 && e.face === Math.sign(w.m.x - e.x) && !A.inAir(e.w.m)) { e.cd = ARC.beat; fire(w, e); } }
+  // 噴射で高さを保って飛ぶ：行く向きへ、原作の宙の加速と速さの限り（BR.foes の acc・walk・dash の 0 番）で動く点を追う（点の速さは画面に対して。画面が送られれば一緒に動く）。体が離されたら、点を体の近くへ置き直す（sim.js の pullPlan）。sag：脚本の高さ level から、原作で実際に保つ高さまで（重さで下がる分。アークの実測 83 − 56）
+  const HOLD = { sag: 27 };
+  function hold(w, s, e, b, m) { const V = BR.foes[e.def], top = (b.fast ? V.dash : V.walk)[0] / 256, dir = b.go ? b.dir : 0, q = e.path || (e.path = { x: e.x, y: A.footAt(m), vx: m.vx / VPF, cam: s.camL }), pan = s.camL - q.cam, hip = m.P.hStand - m.P.hip[1];
+    q.vx = A.clamp(q.vx + dir * V.acc / 65536, -top, top); q.vy = A.clamp(s.my(q.y) - e.cy / PX - s.camT - b.level - HOLD.sag, -1, 1); q.cam = s.camL; q.x += (q.vx + pan) * PX; q.y += q.vy * PX; A.pullPlan(q, e, m, VPF, 1, false);
+    return { ...A.chaseWay(m, [(q.vx + pan) * VPF, q.vy * VPF], [q.x, q.y + hip], A.fieldY(s)), ax: b.look ? w.m.x : e.x + (dir || 1) }; }
   // 姿の表：[立つ, 歩く 3 枚, ダッシュ, 宙]（絵 pic のコマ。romtools/gunhazard_stage.py の PICK の並び）
   const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghshd: { walk: [1, 2, 3, 2], guard: 6, dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 }, ghhov: { slide: [0, 1] }, ghhov2: { slide: [0, 1] }, ghgen: { walk: [1, 2, 3, 4], stride: 6, air: 5 }, ghraid: { walk: [1, 2, 3, 2], guard: 6, stride: 6, air: 1, aim: [4, 5] }, ghldr: { walk: [1, 2, 3, 2], guard: 6, stride: 6, air: 1, aim: [4, 5] }, ghpor: { walk: [1, 2, 3, 2], stride: 6, air: 4 }, ghcan2: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghcan3: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghgru: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] }, ghgru2: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] } };   // stride：歩きの 1 コマで進む px（無ければ 4）。aim：立って斜め下・斜め上へ構える。guard：盾を構える
   function pose(s, e) { const P = POSE[e.pic], m = e.w && e.w.m; if (!P || !m) return; const v = Math.abs(m.vx) / VPF;
@@ -79,9 +75,11 @@ const GH = (function () {
   const quiet = s => !T.talking(s), run = d => ({ mx: d, dash: true, jump: false });
   // アークを横 x に出す。hard の間は傷つかない。向かう先は、係が欄 pad に入れる
   function arcIn(w, s, x, y) { s.arc = unit(s, 'arc', x, { pilot: (w2, e) => e.pad || stand, face: -1, hard: 1, y: ground(s, x, y) }); w.enemies.push(s.arc); }
-  // 地上の一騎打ち：原作の耐久 hp（装甲の分は ARMOR）。尽きると、倒れずに then へ進む。床に降りるまでは hard。飛んでいれば、まず降りる
-  function arcDuel(s, hp, then) { Object.assign(s.arc, { hard: 1, pad: stand, after: { quiet: 1, go: (w, e) => { e.hard = 1; e.pad = stand; then(w, e); } }, ...A.hpOf('g', hp * ARMOR) }); s.ph = 'duel'; }
-  function duel(w, s) { const e = s.arc; if (e.fly) return arcLand(w, s, e); if (e.hard && !A.inAir(e.w.m)) e.hard = 0; arcRun(w, s, e); }
+  // アークの頭を起こす：原作の行動の脚本 id で動き出す。飛ぶ段は 812E（面の段取りの段 s.phase が 15 になると降りて、81AE へ移る）、地上の一騎打ちは 81AE
+  const arcWake = (s, id) => Object.assign(wakes(s, Object.assign(s.arc, { mind: id }), 0), { hard: 0, step: mindStep });
+  // 一騎打ち：原作の耐久 hp（装甲の分は ARMOR）。尽きると、倒れずに then へ進む
+  function arcDuel(s, hp, then) { Object.assign(s.arc, { after: { quiet: 1, go: (w, e) => { Object.assign(e, { hard: 1, fly: 0, step: null, pad: stand }); then(w, e); } }, ...A.hpOf('g', hp * ARMOR) }); s.ph = 'duel'; }
+  const duel = () => {};
   // 湧く敵：画面の左上がある範囲の表（BR.wave）から、画面の左 64・右 64 px 外の、自機の 32 px 上から見下ろした最初の床へ 1 体ずつ。s.left がある面（奇襲）は、その数を出し切るまで
   const SPAWN = { x: [-64, 320], up: 32 }, waving = w => w.enemies.filter(e => e.wave && e.hp > 0).length;
   function waves(w, s) { if (s.left === 0) return; const q = BR.wave(s.wv || (s.wv = {}), s.name, [s.camL + (s.d.org || 0), s.camT], waving(w), s.f, n => A.dice(w, n)); if (!q) return; const [def, side, mind] = q, x = s.camL + SPAWN.x[side]; if (x < 32 || x > s.W - 32) { s.wv.n = 0; return; }
@@ -96,14 +94,15 @@ const GH = (function () {
     first(w, s) { s.leros = unit(s, 'leros', AT.leros, { pilot: () => stand, face: -1, thru: 1 }); w.enemies.push(s.leros);
       for (const x of AT.boxes) crate(w, s, 'ghbox', x, 167);
       say(s, ['radio', 'walk'], '（通信）クーデターだ。港の先へ急いで、大統領を守れ', 6); },
-    goal: { walk: '港の先へ進む', quay: '艦の前で待つ', meet: '艦の前で待つ', back: '左のトレーラーまで戻る', drive: 'トレーラーを格納庫まで守る', duel: 'アークを退ける' },
+    goal: { walk: '港の先へ進む', quay: '艦の前で待つ', meet: '艦の前で待つ', back: '左のトレーラーまで戻る', drive: 'トレーラーを格納庫まで守る', land: 'アークを退ける', duel: 'アークを退ける' },
     steps: {
       walk(w, s) { if (s.mx(w.m.x) < AT.quay) return; s.lim[0] = AT.hold; s.bound = [AT.hold, s.W, 0, s.H]; say(s, 'quay', '（通信）大統領が艦に乗る。出航まで守ってくれ'); s.ph = 'quay'; },
       quay(w, s) { if (!quiet(s)) return; s.leros.hp = 0; A.felled(w, s.leros); A.seOut(w.m, '8d'); s.song = { no: '26' }; FL.fadeSkin(s, [['ghred', 1]]);
         say(s, ['hit', 'ark'], '（通信）アークの待ち伏せだ。大統領を艦尾のトレーラーへ', 6); arcIn(w, s, AT.spawn - 30); s.ph = 'meet'; },
-      meet(w, s) { if (!quiet(s)) return; Object.assign(s.arc, { hard: 0, fly: 1, after: { quiet: 1 } }); s.lim[0] = 0; s.bound = null; say(s, 'back', '（通信）トレーラーまで戻って、大統領を守れ'); s.ph = 'back'; },   // after：耐久が尽きても戻る（原作は 0 のまま飛び続ける）
-      back(w, s) { waves(w, s); arcFly(w, s, s.arc); if (Math.abs(s.mx(w.m.x) - AT.van) > AT.near) return; say(s, 'van', '（通信）トレーラーが動いた。一緒に格納庫へ'); s.van.way = () => (s.mx(s.van.x) > AT.stop ? -1 : 0); s.ph = 'drive'; },
-      drive(w, s) { waves(w, s); arcFly(w, s, s.arc); if (s.van.way() || !still(s.van) || s.mx(w.m.x) > AT.hall) return; arcDuel(s, 16, () => { say(s, 'end', '（通信）アークが退いた。大統領は無事だ'); s.ph = 'end'; }); s.lim[1] = Math.max(VW, s.camL + VW); },
+      meet(w, s) { if (!quiet(s)) return; arcWake(s, '812E').after = { quiet: 1 }; s.lim[0] = 0; s.bound = null; say(s, 'back', '（通信）トレーラーまで戻って、大統領を守れ'); s.ph = 'back'; },   // after：耐久が尽きても戻る（原作は 0 のまま飛び続ける）
+      back(w, s) { waves(w, s); if (Math.abs(s.mx(w.m.x) - AT.van) > AT.near) return; say(s, 'van', '（通信）トレーラーが動いた。一緒に格納庫へ'); s.van.way = () => (s.mx(s.van.x) > AT.stop ? -1 : 0); s.ph = 'drive'; },
+      drive(w, s) { waves(w, s); if (s.van.way() || !still(s.van) || s.mx(w.m.x) > AT.hall) return; s.phase = 15; s.lim[1] = Math.max(VW, s.camL + VW); s.ph = 'land'; },
+      land(w, s) { if (s.arc.br.id === '81AE') arcDuel(s, 16, () => { say(s, 'end', '（通信）アークが退いた。大統領は無事だ'); s.ph = 'end'; }); },   // アークが床へ降りきってから
       duel,
       end(w, s) { const e = s.arc; e.pad = quiet(s) ? run(1) : stand; if (A.awayGone(w, e)) s.clear = true; } } };   // 会話のあと、アークは右へ去る
 
@@ -124,7 +123,7 @@ const GH = (function () {
           waves(w, s); if (!s.told && s.mx(w.m.x) > ST.mid) { s.told = 1; say(s, 'mid', '（通信）包囲が厚くなってきた。もう少しで抜けられる'); } return; }
         s.lim[0] = s.bound[0] = ST.end; s.song = { no: '14' }; s.van.way = shy; arcIn(w, s, ST.spawn); s.ph = 'come'; },
       come(w, s) { const e = s.arc; e.pad = run(-1); if (s.mx(A.haltX(e.w.m)) > ST.arc) return; e.pad = stand; say(s, 'ark', '（通信）アークだ。大統領を渡すな'); s.ph = 'meet'; },
-      meet(w, s) { if (quiet(s)) arcDuel(s, 40, () => { say(s, 'ram', '（通信）大統領のトレーラーが突っこむ'); s.ph = 'ram'; }); },
+      meet(w, s) { if (!quiet(s)) return; arcWake(s, '81AE'); arcDuel(s, 40, () => { say(s, 'ram', '（通信）大統領のトレーラーが突っこむ'); s.ph = 'ram'; }); },
       duel,
       ram(w, s) { const v = s.van, e = s.arc; if (!quiet(s)) return; v.car.walk = [ST.rush]; v.way = () => 1; if (v.x + v.car.half * PX < e.w.m.x - ST.hit * PX) return;
         ram(v, e); A.seOut(w.m, '67'); say(s, 'hit', '（通信）アークの機体が傷ついた', 2); v.way = shy; s.ph = 'thrown'; },
