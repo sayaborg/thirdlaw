@@ -30,6 +30,8 @@
   /* 言葉（会話・知らせ）：遊びは止まらないので、画面の上に寄せた幅の狭い箱に小さめに出す。ボタンより下の重なり */
   #msg { position:absolute; left:50%; top:10%; transform:translateX(-50%); width:max-content; max-width:min(34em, calc(100% - 16px)); box-sizing:border-box; padding:6px 12px; border-radius:8px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.7vw,14px)/1.55 ui-monospace,Menlo,Consolas,monospace; color:#ffe9a6; pointer-events:none; }
   #msg[hidden] { display:none; }
+  #clock { position:absolute; right:6px; bottom:6px; padding:2px 6px; border-radius:4px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.5vw,13px)/1.4 ui-monospace,Menlo,Consolas,monospace; color:#b8e0c4; pointer-events:none; }   /* 任務の時計（src/order.js） */
+  #clock:empty { display:none; }
   #msg { display:flex; gap:10px; align-items:center; } #msg canvas { flex:none; width:clamp(24px,5vw,48px); image-rendering:pixelated; } #msg canvas[hidden] { display:none; }   /* 会話の話し手の顔 */
   @media (max-width:600px) { #msg { top:auto; bottom:4px; } }   /* 狭い画面ではボタンと重なるので下に */
   @media (pointer:coarse) { #msg { pointer-events:auto; } }   /* 指で触れると、会話を次の頁へ送る。マウスでは、窓の上でも照準が効くようにすり抜ける */
@@ -75,7 +77,8 @@
   #order > div { width:min(1080px, 100%); }
   #order header { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline; border-bottom:2px solid var(--acc); padding-bottom:8px; }
   #order header b { color:var(--acc); font-size:14px; } #order h2 { font-size:clamp(18px, 2.4vw, 26px); margin:0; } #order header span { color:var(--dim); margin-left:auto; }
-  #orderFig { margin:18px 0; background:#0d1a12; border:1px solid #244a33; } #orderFig canvas { display:block; width:100%; max-height:34vh; object-fit:contain; cursor:default; }
+  #orderT0 { display:flex; flex-wrap:wrap; gap:4px 20px; padding-top:8px; font-size:14px; } #orderT0 span { color:var(--dim); margin-left:auto; }
+  #orderFig { margin:14px 0; background:#0d1a12; border:1px solid #244a33; } #orderFig canvas { display:block; width:100%; max-height:34vh; object-fit:contain; cursor:default; }
   #order dl { display:grid; grid-template-columns:7em 1fr; gap:8px 16px; margin:0; font-size:clamp(14px, 1.5vw, 16px); }
   #order dt { color:var(--acc); } #order dd { margin:0; } #order dd div { display:grid; grid-template-columns:6em 1fr; } #order dd div b { font-weight:600; }
   #order footer { display:flex; gap:12px; margin-top:20px; } #order button { font:inherit; padding:10px 28px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
@@ -118,7 +121,7 @@
 <body>
 <main>
   <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 /*VER*/ ― 原作の権利者とは関係ありません</span></h1>
-  <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
+  <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="clock"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
     <h1>重装機兵 THIRD LAW</h1>
@@ -135,7 +138,7 @@
     <div id="mGo"><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
   <div id="read" role="dialog" aria-labelledby="readT"><div><h2 id="readT"></h2><p id="readP" aria-live="polite"></p><div id="readB"><button id="readN">次へ <kbd>Enter</kbd></button><button id="readX">飛ばす <kbd>Esc</kbd></button></div></div></div>
-  <div id="order" role="dialog" aria-labelledby="orderT"><div><header><b id="orderK"></b><h2 id="orderT"></h2><span id="orderF"></span></header><div id="orderFig"><canvas id="orderC"></canvas></div><dl id="orderL"></dl><footer><button id="orderGo">出撃 <kbd>Enter</kbd></button><button id="orderX">戻る <kbd>Esc</kbd></button></footer></div></div>
+  <div id="order" role="dialog" aria-labelledby="orderT"><div><header><b id="orderK"></b><h2 id="orderT"></h2><span id="orderF"></span></header><div id="orderT0"><b id="orderH"></b><span id="orderZ"></span></div><div id="orderFig"><canvas id="orderC"></canvas></div><dl id="orderL"></dl><footer><button id="orderGo">了解 <kbd>Enter</kbd></button><button id="orderX">戻る <kbd>Esc</kbd></button></footer></div></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
     <span><b>状態</b><span id="hMode">WALK</span></span>
@@ -238,7 +241,8 @@ const ART = /*ART*/;
   const STAGES = GM.STAGES;
   const BG = { s1: () => bgS1(), s2: () => drawBg2(), s3: () => drawBg3(), vs: () => bgVS(), ls: () => bgLS(), zerog: () => bgZeroG(), flat: () => bgFlat() };
   for (const n in STAGES) if (!BG[STAGES[n].look]) throw new Error(n + '：背景の描き方が無い（' + STAGES[n].look + '）');
-  function makeWorld(again, id = stage) { return GM.makeWorld(id, { again, mech: pick.mech, grade: (pick.grade || {})[STAGES[id].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) }); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
+  const worldOpt = (again, id = stage) => ({ again, mech: pick.mech, grade: (pick.grade || {})[STAGES[id].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) });
+  function makeWorld(again, id = stage) { return GM.makeWorld(id, worldOpt(again, id)); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
   let w = null;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false, ride: false, talk: false };
   let showJ = false; const bones = [];
@@ -284,7 +288,7 @@ const ART = /*ART*/;
   const activeGear = () => pick.original ? { ...pick.gear, l2: l2Original(MECHS[pick.mech]?.body) } : pick.gear;
   function applyMech() { GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: activeGear() }); }   // 機体を入れる（決まりは src/game.js）
   $('selEnArms').addEventListener('change', () => reset());
-  function reset(again) { const ly = STAGES[stage].ly; ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); rest = null; setP($('bPause'), false); $('wrap').className = ''; parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; msgPut('', null); }
+  function reset(again) { const ly = STAGES[stage].ly; if (GM.carry.clock <= 0) GM.carry.clock = -GM.lead(stage, worldOpt(again)); ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); rest = null; setP($('bPause'), false); $('wrap').className = ''; parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; msgPut('', null); }
   w = makeWorld();
   // 面の進行：ステージ1 → 2 → 3（外）→ 3（中）。次の面へ移る時は src/game.js の after
   const MISSIONS = GM.MISSIONS;   // ミッションの表（src/game.js）
@@ -302,9 +306,9 @@ const ART = /*ART*/;
   function filmPlay(name, done) { if (!hasFilm(name)) { done(); return; } filmDone = done; bgmStop(); bgmKey = null; const v = $('filmV'); v.src = 'movie/' + name + '.mp4'; v.volume = VOL; $('film').className = 'on'; $('filmX').focus(); v.play().catch(filmEnd); }
   $('filmV').addEventListener('ended', filmEnd); $('filmV').addEventListener('error', filmEnd); $('filmX').addEventListener('click', filmEnd);
   const title = q => GAMES[q.game].name + ' ' + q.name;
-  function advance(n) { if (n === GM.FIN) { finish(); return; } if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
+  function advance(n) { if (n === GM.FIN) { finish(); return; } if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); GM.carry.clock += ORDER.GAP[n] || 0; goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
   function finish() { filmPlay(STAGES[stage].film(w), () => { if (mission) missionClear(); else { goStage(stage); openMenu(); } }); }   // 作品の最後は、結末の動画を流してから。これも、そのミッションのクリア。面を選んで遊んでいる時は、始めの画面を開く
-  function startMission(id, after) { told = after || null; mission = MISSIONS.find(q => q.id === id) || null; missionMsg = tallyMsg = ''; for (const k in arrive) delete arrive[k]; if (mission) goStage(mission.st[0]); const q = mission && ORDER.of(id); if (q && w.st) TALK.mutter(w.st, mission.game, q.mutter, q.face); }
+  function startMission(id, after) { told = after || null; mission = MISSIONS.find(q => q.id === id) || null; missionMsg = tallyMsg = ''; for (const k in arrive) delete arrive[k]; GM.carry.clock = 0; if (mission) goStage(mission.st[0]); const q = mission && ORDER.of(id); if (q && w.st) TALK.mutter(w.st, mission.game, q.mutter, q.face); }
   // 再開点：ミッションの作品の決まり（GAMES の restart。機体の作品ではない。ミッションの決まり 3.2）。ミッションの外（面を選んで遊ぶ）は今の面
   const restartAt = () => !mission || GAMES[STAGES[mission.st[0]].game].restart === 'scene' ? stage : mission.st[0];
   // 面に入った時に持っていた物（武器・得点・目標）を覚え、やり直すとそこへ戻す（ミッションの決まり 3.3）
@@ -325,7 +329,7 @@ const ART = /*ART*/;
   $('readN').addEventListener('click', () => readNext()); $('readX').addEventListener('click', () => readNext(true));
   // ── 任務の前の命令（src/order.js）── 図と項目を 1 画面に出し、「出撃」で go へ、「戻る」で選ぶ画面へ。命令の無い任務は、すぐ go へ
   let ordering = null;
-  function order(m, go) { const q = ORDER.of(m.id); if (!q) { go(); return; } ordering = go; $('orderK').textContent = ORDER.KIND[q.kind]; $('orderT').textContent = m.name.replace(/^[^　]*　/, ''); $('orderF').textContent = '発令　' + q.from;
+  function order(m, go) { const q = ORDER.of(m.id); if (!q) { go(); return; } ordering = go; $('orderK').textContent = ORDER.KIND[q.kind]; $('orderT').textContent = m.name.replace(/^[^　]*　/, ''); const H = ORDER.head(m.id); $('orderF').textContent = '発令　' + q.from + '　' + H.issued; $('orderH').textContent = 'H時　' + H.h + '　' + H.def; $('orderZ').textContent = H.zone;
     const L = $('orderL'); L.textContent = ''; for (const [name, v] of ORDER.rows(q)) { mk('dt', L, { textContent: name }); const d = mk('dd', L); for (const t of [].concat(v)) { const [who, what] = t.split('　'), r = mk(what ? 'div' : 'p', d); if (what) { mk('b', r, { textContent: who }); mk('span', r, { textContent: what }); } else { r.style.margin = 0; r.textContent = t; } } }
     orderFig(q.fig, m.st[0]); $('order').className = 'on'; $('orderGo').focus(); }
   function orderEnd(ok) { const go = ordering; if (!go) return; ordering = null; $('order').className = ''; if (ok) go(); else openMenu(); }
@@ -1102,6 +1106,7 @@ const ART = /*ART*/;
     let say = null; { const md = STAGES[stage].mod, h = md && md.hud ? md.hud(w) : {};   // 面の進行の係が出す表示（msg：言葉、pos：位置の欄に足す文、mode・spd・zg：動きの欄）
       if (md) say = h.msg || ''; if (h.pos) $('hPos').textContent += h.pos; if (h.mode) $('hMode').textContent = h.mode; if (h.spd) $('hSpd').textContent = h.spd; if (h.zg != null) $('hZg').textContent = h.zg; }
     if (failWhy && !missionMsg) say = (w.st && TALK.talking(w.st) ? TALK.shown(w.st) + '　' : '') + '失敗：' + failWhy + '　― ' + STAGES[restartAt()].n + ' の始めからやり直す';   // 失敗とミッションの言葉は、係の言葉より前に出す（原作の会話が出ていれば、その後ろに続ける）
+    $('clock').textContent = mission ? ORDER.clock(mission.id, GM.carry.clock) : '';
     if (missionMsg) say = missionMsg; else if (mission) $('hPos').textContent = '［' + mission.name + '］　' + $('hPos').textContent;
     if (say != null) msgPut(say, missionMsg ? null : TALK.faceOf(w.st));
     $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%'; { const K = lookOf().gauge, n = K && w.hurtF != null ? clockOf(w) - w.hurtF : -1; $('bHP').style.background = n >= 0 && n < K.n ? K.col : ''; }
