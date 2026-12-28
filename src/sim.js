@@ -2059,7 +2059,7 @@ const KITS = {
     pick: (w, m, kind) => { const a = m.wv; if (kind === 'P') { const k = a.cur; note(w, 'chipP'); if (a.p[k] <= 0) return 50; if (--a.p[k] <= 0) { note(w, 'power'); armOut(m, VWPN.up); a.lv[k]++; a.p[k] = a.lv[k] >= 3 ? 0 : VWPN.need[k][a.lv[k] - 1]; } return; }
       if (typeof kind === 'number') { if (a.lv[kind]) return 100; a.lv[kind] = 1; note(w, 'arm', VWPN.name[kind]); } } } };
 const rolls = m => m.feet.every(f => f.st === 'RL');   // 両足ともローラーで床の上
-// 力を出している噴射口の並び [横, 縦, 力の横, 力の縦]（噴射口ごとの力 m.thr のうち、JET_MIN N 以上：無重力か面の欄 fly の面で宙にいる間と、背中の噴射で押すダッシュ）。炎の絵が見る。噴射の音は宙だけ（ダッシュの音は欄 roll）
+// 力を出している噴射口の並び [横, 縦, 力の横, 力の縦]（噴射口ごとの力 m.thr のうち、JET_MIN N 以上：無重力か面の欄 fly の面で宙にいる間と、背中の噴射で押す歩き出しとダッシュ）。炎の絵が見る。噴射の音は宙だけ（ダッシュの音は欄 roll）
 const JET_MIN = 1500, jetsOn = m => (m.thr || []).filter(q => Math.hypot(q[2], q[3]) >= JET_MIN);
 // 今、鳴り続けている音の番号の並び（敵の構えや突進の間の音は、物の欄 tone。レイノス2 の 20：同じ口の次の音まで鳴る。検証 584.2）：一式の欄 hum（レーザー）、面の始まりの動きの欄 hum（game.js の ENTER）、走っている間の作品の欄 roll（ヴァルケン 2D：始まりに頼み、足が離れるか止まると 75 で止める。プ＋実：vplayersnd.py。レイノス2 72：毎 f 頼む。検証 519.2。プ＋実）、噴いている間の欄 burn（レイノス2 71。無重力の A8 も同じ音。録って同じと確かめた）
 function humsOf(w) { const m = w.m, K = kitOf(m); return m.hp > 0 ? [armSe(m, K.hum && K.hum(m.wv)), ...(w.enter ? w.enter.hums : []), ...(w.st && w.st.hums || []), ...w.enemies.map(e => e.hp > 0 && e.tone), rolls(m) && GAME_U[w.game].roll, (m.boost || !planted(m) && jetsOn(m).length) && GAME_U[w.game].burn].filter(Boolean) : []; }
@@ -2571,11 +2571,14 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const hs = P.M * (gM + P.kBot * (P.hMin - hipH) - P.cBot * m.vy);
       if (hs > Fy) { Fy = hs; if (m.vy < -1.5) m.ev.push('bottom'); }
     }
-    // ダッシュを背中の噴射でも押す機体（P.dashJet）：無重力で押す加速 zgA を限りに、力の線を噴射口から重心へ通す（回す力は出ない）。体が前へ傾くと力の線は床へも向くので、その分 press（1 kg あたり）は脚が支える
+    // 床の上で進む向きへ速まる間は、脚・車輪に加えて背中の噴射でも押す（どの機体も。人には噴射が無く、後ろに荷を引く間 m.tow は使わない。歩きから跳ぶ溜めと蹴りの間は、脚が横へも蹴るので除く）。脚で蹴れるのは足が重心より後ろにある分だけで、歩き出しは原作の速まり方に届かない
+    //  無重力で押す加速 zgA を限りに、力の線を噴射口から重心へ通す（回す力は出ない）。体が前へ傾くと力の線は床へも向くので、その分 press（1 kg あたり）は脚が支える
+    //  足を床から引き離す向き（急な下り坂）には噴かない：脚が高さを保てず、車輪も床を押せない。jet：足りない速さ。歩きは、脚が最後の vWin を詰める
     m.thr = []; m.press = 0;
-    if (P.dashJet && rolling && inp.dash && inp.mx * m.facing > 0 && a * inp.mx > 0) { const b = fr.loc(P.bp), ux = m.x - b[0], uy = m.y - b[1], l = Math.hypot(ux, uy), on = ux * sF - uy;   // on：足もとの床へ押しつける分（坂では、前へ押す力も床へ向く）
-      const F = Math.min(P.M * P.zgA, P.M * 3 * Math.abs(vdes - m.vx), on ? Math.max(0, on > 0 ? fMax - Fy : Fy) * l / Math.abs(on) : Infinity) / l;   // 脚の力が 0〜fMax に収まるまで：床へ押しつける分は支えきれるだけ、床から引き離す分（下り坂）は足が床に残るだけ
-      m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy = Math.max(0, Fy + F * on); }
+    const lack = rolling ? vdes - m.vx : goal - m.vx, jet = rolling ? (inp.dash && a * lack > 0 ? lack : 0) : !m.jump && Math.abs(lack) > P.vWin ? lack - sgn(lack) * P.vWin : 0;
+    if (!P.man && !m.tow && jet * inp.mx > 0 && inp.mx * m.facing > 0) { const b = fr.loc(P.bp), ux = m.x - b[0], uy = m.y - b[1], l = Math.hypot(ux, uy), on = ux * sF - uy;   // on：足もとの床へ押しつける分（坂では、前へ押す力も床へ向く）
+      const F = on < 0 ? 0 : Math.min(P.M * P.zgA, P.M * 3 * Math.abs(jet), on ? Math.max(0, fMax - Fy) * l / on : Infinity) / l;   // 床へ押しつける分は、脚が支えきれるだけ
+      if (F) m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy += F * on; }
     // 姿勢：加速に合わせて前傾、欲しいトルク
     // ローラー中は加速に合わせて大きく傾ける。傾きは「実際に出ている加速＋leanLead」までに抑える（滑る路面で前のめりに倒れないため）
     const aL = rolling ? sgn(a) * Math.min(Math.abs(a), Math.max(0, m.aAct * sgn(a)) + P.leanLead) : a, gL = m.jump ? G0 * P.fJump : Math.max(gM + m.press + sA * aL, 0.2 * gM, 1e-3);   // gL：坂に沿って速さを変える間の、縦に支える重さ（1 kg あたり）。跳ぶ溜めと蹴りの間は、蹴る強さ。体は aL と gL の比だけ傾ければ釣り合う
@@ -2709,7 +2712,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       fuelStep(m, P, dt, 0, P.fuelAir);
       tq += clamp(P.I * (30 * wrap(-m.th) - 8 * m.om), -P.I * P.rcs, P.I * P.rcs);
     }
-    // ダッシュを噴射でも押す機体（P.dashJet）は、重さのある宙でも、無重力と同じ 3 基の噴射で横の速さと姿勢を変える。主噴射を上へ飛ぶのに使っている間は、背中と肩だけで行う
+    // 横の速さの欄 dashJet がある機体は、重さのある宙でも、無重力と同じ 3 基の噴射で横の速さと姿勢を変える。主噴射を上へ飛ぶのに使っている間は、背中と肩だけで行う
     //  横：方向を押せば P.dashJet の速さまで速め、離すか逆を押せば落とす（原作の決まり。l2airrelease.py）。押す向きへもっと速い間と、触れている壁へは押さない。強さは無重力で押す加速 zgA まで
     //  姿勢：バーニアだけでは足りない分を足す。主噴射の間は、首振りが姿勢を保つので頼まない
     if (P.dashJet && gM > 0 && !off && !up && !jets && !m.hot) {
@@ -2857,7 +2860,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   // 蹴り出し：加速したいときは足を後ろへ引いて置き、止まりたいときは前へ出して置く。
   // 地面を押せるのは足裏の中だけなので、重心より後ろに支えがないと強く蹴れない（前へ出せば強く踏ん張れる）
   //  足を置く所 at（股関節から）：膝の曲がる側へ踏み出す時は歩幅のまま、逆の側へは、着いている間に床を押せる所がいちばん先になる所（上の stepAt。設計の見直し 159）
-  const hNow = clamp(hp[1] - (sup.length ? D.ys : gnd(hp[0], hp[1])), P.hCrouch, P.hStand);
+  const hNow = sup.length ? Math.max(hp[1] - D.ys, P.hCrouch) : clamp(hp[1] - gnd(hp[0], hp[1]), P.hCrouch, P.hStand);   // 立っている間は今の本当の高さ：低く見積もると、一歩の先が脚の届かない所になる
   const span = (h, s = 0) => { const H = h - P.ankle; return P.rollReach * Math.max(0.1, (Math.sqrt(Math.max(0, P.legMax * P.legMax * (1 + s * s) - H * H)) - s * H) / (1 + s * s)); };   // 腰の高さ h から、足の裏を着けて届く長さ。s：その側へ 1 m 進むと床が下がる m
   // lead：足を置く所（腰から）。撃っている間は、反動を受けて釣り合う分だけ、反動の向きへずらす。跳ぶ溜めの間は、蹴る力の線が重心を通る所：横へ蹴る強さの分だけ、進む向きの後ろ（設計の見直し 164）
   //  重心は蹴る間に平均 T·(vx/3 ＋ v/6) 進み、高さは沈んだ所から伸びきるまでの半ば：そこを、力の線（横と縦の比 (v − vx)/T ÷ fJump·G0）が通る。蹴り始めから終わりまでの 5 点で、足が床を押せる範囲の中で。at は腰から測るので、体が傾いている分（重心と腰の横のずれ）も足す
