@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 789）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 790）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -106,7 +106,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 789 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 790 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -9487,7 +9487,7 @@ const VS = (function () {
       for (const [e, dn] of [[s.gun, 1], [s.foot, 0]]) if (live(e)) { const b = A.touchEn(w, e); if (b) { A.knockMe(w, b, -1, 0, 2 * VPF); if (dn) A.knockMe(w, b, 0, -1, 2 * VPF); } }   // 触れると左へ 2 px／f、砲は下へも 2 px／f（$82:DE9B・$82:DE21。解析 28）
       if (!live(s.core) && !s.result) { s.result = 'win'; s.endT = 0; s.beam = null; w.deco = []; s.pic17('head', 'head', [s.mx(s.core.x) - rx, s.my(s.core.y) - ry]); A.blastAdd(w, 'v17burn', s.X(rx), s.Y(ry)); /* 体と腕と頭は、終わりまで残って燃える（$82:DE16・$82:DCD1。プ＋実） */ say(s, '最終機動兵器を倒した', 5, 'A268'); }
       w.enemies = w.enemies.filter(live);
-      if (s.result && ++s.endT === 256) { s.ending = GOALS.every(k => w.carry.won[k]) ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（普通）：燃える街をひとりで見ている', 600, s.ending === 'both' ? 'A3A6' : 'A5BD'); } },   // 結末の語り（場面 19 は $85:A3A6、場面 18 は $85:A5BD。中身から決めた。解析 50）
+      if (s.result && ++s.endT === 256) { s.ending = GOALS.every(k => w.carry.won[k]) ? 'both' : 'normal'; say(s, s.ending === 'both' ? '結末（エンジンとシャトルの両方に成功）：再会' : '結末（どちらかが未達）：燃える艦で、クレアは助からなかった', 600, s.ending === 'both' ? 'A3A6' : 'A5BD'); } },   // 結末の語り（場面 19 は $85:A3A6、場面 18 は $85:A5BD。中身から決めた。解析 50）
     status(s) { return s.core.hp > 0 ? '　芯の耐久 ' + A.hpText(s.core) + (s.core.ph === 2 ? '（口が開いている）' : s.low < 2 ? '（腹の砲、胸の部品の順に壊すと、口が開く）' : '（口が開くのを待て）') : s.ending ? '　おわり' : ''; } };
   // 縦穴：場面を巨人といっしょに上がる目で見る。始めの会話が終わると上がり始め、床は落ちていくように遠ざかる。速めている間は、その分だけ重さが増す（ものさしが速まるので）
   function lift17(s, w) { const L = G17.lift, m = w.m; if (!s.lift) { if (s.f < L.after || T.talking(s) || w.enter) return; s.lift = { e: 0, v: 0, loop: L.loop }; w.fly = 1; s.bound = G17.bound;
@@ -12924,12 +12924,13 @@ const STORY = (function () {
   // 章：y 年、t 題、game 作品（始めと終わりの章には無い）、open 任務の前の頁、close 任務のあとの頁。
   //  頁は文か、原作の文の番地 { talk: [作品, 番地] }（原作の文をここへ写さない。文の表が無い版では、その頁は出ない）
   const CHAPTERS = [
-    { id: 'c0', y: '2124', t: '持ち主のない記録', open: [
+    { id: 'c0', y: '2124', t: '最後の声', open: [
       'コロニー RIF、条約記録保管所。2124年。',
       '2040年代の条約は、こう決めた。人がいるかもしれない物を撃つ時は、その場にいる人が許しを出す。撃った者の名と、場所と、時刻を残す。',
       '2122年に大国の陣営が解けて、その記録は持ち主を失った。独立したばかりの RIF が、置き場所だけを引き受けた。私は記録係をしている。',
-      '今朝、差出人のない包みが届いた。中身は機体4機ぶんの射撃の記録。場所は宇宙要塞ハーディア。部隊名の欄は、消されている。',
-      '政府の発表に、そんな4機は出てこない。\n発表と記録が合わないのは、これが初めてではない。似た件が、ほかに三つある。古い順に開けていく。'] },
+      '今朝、差出人のない包みが届いた。中身は装脚戦闘車4機ぶんの射撃の記録。場所は宇宙要塞ハーディア。部隊名の欄は、消されている。',
+      '記録は、撃たれた敵の少佐の声で切れている。\n「お前にも、奴等の血が――」\n\n奴等とは、だれか。',
+      '政府の発表に、そんな4機も、そんな少佐も出てこない。\n発表と記録が合わないのは、これが初めてではない。似た件が、ほかに三つある。奴等を探して、古い順に開けていく。'] },
     { id: 'c1', y: '2064', t: '盗まれた名前', game: 'g', open: [
       '一件目。2064年、ノルウェー、ベルゲン。',
       '軌道エレベーター「アトラス」が完成した年だ。重い荷を安く軌道へ上げる、ただ一つの道になるはずだった。',
@@ -12945,8 +12946,8 @@ const STORY = (function () {
       '2101年、欧州・アジア連合は、月に巨大な砲を造り始めた。地球を回る衛星を焼ける砲だ。同じ年、連合の艦の自動迎撃装置が、環太平洋同盟の輸送艦を沈めた。大戦は後半に入る。',
       '強襲揚陸艦バーシス、アサルトスーツ小隊。小隊長ジェイク、僚機ハーマンとカーツ、通信席クレア。\n記録の頭に、小隊長の手記が付いている。',
       { talk: ['v', '820F'] }], close: [
-      '停戦の夜、バーシスの通信席は、途切れがちな声を受けている。応答を求める声で、外宇宙探査隊と名乗っていた。',
-      '通信席は上へ報告した。返答の許可は下りなかった。',
+      '停戦の夜、救難用の周波数に、途切れがちな声が入っている。応答を求める声で、外宇宙探査隊と名乗っていた。',
+      '受けた局は上へ報告した。返答の許可は下りなかった。',
       '地球の返事は、あとで一度だけ送られた。支援は無い、自力で生き延びろ。',
       '隠されたのではない。船も金も無く、次の選挙に関わりが無かった。探査隊は、見送られた。'] },
     { id: 'c3', y: '2111', t: '見送られた人々', game: 'l', open: [
@@ -12963,11 +12964,16 @@ const STORY = (function () {
       '除隊兵と傭兵を集めた契約部隊だ。戦死しても、軍の損害には数えない。\nカイル、エディー、マリア、ドルフ。4機ぶんの記録を、順に開く。'], close: [
       'カザフスタン政府は、特殊部隊の存在を否定した。要塞は落ちたが、戦争は続いている。'] },
     { id: 'c5', y: '2124', t: '欄を埋める', open: [
+      '奴等とは、2096年に送り出され、2101年に見送られ、2111年に帰ってきた人たちだった。',
+      'カイルが本当にその血縁かは、記録からは分からない。分かるのは、そう疑われるだけで、人が一人、名簿から消せるということだ。',
       '四件の記録を並べると、形が似ている。発表では、国が勝っている。記録では、だれかが、だれかを待っている。',
       '包みの底に、送り主の手がかりがあった。日付は、要塞が落ちた夜。夕食4人ぶんと、100年物の酒が1本の請求書。',
       'この記録で止まる戦争は無い。それでも条約は、撃った者の名を残せと決めている。私は欄を埋めた。',
       '部隊名：第12特別機甲部隊。\n人数：4。\n状態：実在。'] },
   ];
+  // 寄り道の任務：続きには選ばれず、いつでも遊べる。skip は、飛ばして先へ進む時に立てる面をまたぐ印（src/sim.js の newCarry の flag）。
+  //  R3 の late3 は、大会で少佐と試合をしなかった時に原作が立てる印で、任務 5・6 の会話が、会っていない時の物になる（src/l2scene.js の L2FLAGB）
+  const SIDE = { R3: { skip: { late3: 1 } } };
   // 任務の記録：told 政府や軍の発表、kept 射撃の記録。miss は、目標の一部が未達のまま進んだ時（ヴァルケン 3・5）にだけ使う組
   const RECORDS = {
     G1: { told: '軍人アルベルト・グレイブナーが、首相を誘拐して逃げた。', kept: 'アルベルトとレロスは、首相を国外へ逃がすために港で撃っている。レロス機は途中で反応が消えた。逃げるトレーラーを動かしたのは、首相本人だ。' },
@@ -12982,29 +12988,29 @@ const STORY = (function () {
     G10: { told: 'ホルンの施設は、以前から軍の監視下にあった。', kept: '土地にくわしいはずのクラーク大尉が、この基地を知らなかったと言っている。中にあったのは兵器ではなく、別の基地の扉を開くカードだ。' },
     G11: { told: 'デュアの施設を制圧した。住民への危険は無い。', kept: '空から爆撃する案は、中に毒の容器があるかもしれないので退けられた。1機で入って、確かめている。工場は無く、次のカードだけがあった。' },
     G12: { told: 'スイス軍が、ゲリラの化学兵器の工場を破壊した。', kept: '破壊したのは傭兵。工場を守っていた隊長は、スイスの政府など眼中に無い、狙いはヨーロッパ全土だと言った。ゲリラの裏にだれがいたかは、ここには残っていない。' },
-    V1: { told: 'コロニーで建造中の戦艦を破壊した。', kept: '出たのは3機。ハーマン機は脚に弾を受け、途中で艦へ戻された。動力部の位置を知らせたのはカーツ機。撃ったのはジェイク機。' },
+    V1: { told: 'コロニーで建造中の戦艦を破壊した。損害は軽微。', kept: '出たのは3機。ハーマン機は脚に被弾し、小隊長が艦へ戻した。動力部の位置を知らせたのはカーツ機。撃ったのはジェイク機。' },
     V2: { told: '軌道上の鉱石加工施設を制圧した。', kept: '3機が別々の入口から入った。加工施設の大半はハーマン機とカーツ機が止めている。ジェイク機の前には、情報に無い機動兵器がいた。' },
     V3: { told: '小惑星要塞アーク・ノバを無力化した。民間への被害は無い。', kept: '連合の士官は、要塞を地球へ落とそうとしていた。最後の射撃は、落とすためのエンジンに向いている。要塞は地球への軌道を外れた。',
       miss: { told: '小惑星要塞アーク・ノバを無力化した。落下の被害は調査中。', kept: '連合の士官は、要塞を地球へ落とそうとしていた。最後の射撃は、落とすためのエンジンに向いている。間に合わなかった。' } },
-    V4: { told: 'バーシスは地球へ降り、地上の作戦に加わった。', kept: '降りる途中で、艦は逃げ遅れた敵の1機も拾っている。乗っていたのはリック。迎えに来た敵と戦い、ハーマン機の反応が消えた。' },
+    V4: { told: 'バーシスは地球へ降り、地上の作戦に加わった。', kept: '降りる途中で、艦は逃げ遅れた敵の1機も拾っている。乗員の名はリック。彼を迎えに来た隊との交戦で、ハーマン機の反応が消えた。' },
     V5: { told: '敵の増援のシャトルを阻止した。', kept: 'シャトルは一度、発射台を離れている。艦がブースターを射出し、受け取った1機が追いついた。',
       miss: { told: '敵の増援の一部が軌道へ上がった。戦局への影響は無い。', kept: '艦がブースターを射出し、受け取った1機が追った。届かなかった。通信席への最後の言葉は、謝罪だった。' } },
     V6: { told: 'アルプスの対空陣地を制圧した。', kept: '先に行ったのは2機。偵察機に見つかり、艦を守るために、敵の基地の中を抜けた。艦は砲撃を受けながら山を越えている。' },
-    V7: { told: 'ブリュッセルの議事堂を制圧。連合の議長は死亡。大戦は終わった。', kept: 'バーシスはもう飛べず、砲台として撃ち続けた。議事堂へ向かったのは、その砲に守られた2機。最後の射撃の時刻は、戦争が終わった後になっている。' },
+    V7: { told: 'ブリュッセルの議事堂を制圧。連合の議長は死亡。大戦は終わった。', kept: 'バーシスはもう飛べず、砲台として撃ち続けた。議事堂へ向かったのは、その砲に守られた2機。最後の射撃の時刻は、停戦の後になっている。' },
     L1: { told: 'ガニメデ基地で小規模な衝突があった。', kept: '敵の突撃艦を一度は止めた。交代で戻る間に次が来て、基地は落ちた。' },
     L2: { told: '基地の職員は、予定どおり退避した。', kept: '予定は無かった。残ったアサルトスーツ隊が、シャトルの降りる地点まで道を開けた。上空で援護した味方は、離陸の列にいない。' },
     L3: { told: 'シャトルは地球へ帰り着いた。', kept: 'ガニメデを出て10か月後の射撃。突入の時刻に、艦はハッチを閉じた。外に1人残っていた。ジウザリー。待ってくれと言う隊長の声が、記録に入っている。' },
-    L4: { told: '敵の前線基地を破壊した。場所は公表しない。', kept: '場所はオーストラリアの内陸。大戦の後に捨てられた打ち上げ基地だ。敵に手を貸していたのは、復員した兵士だった。' },
+    L4: { told: '敵の前線基地を破壊した。場所は公表しない。', kept: '場所はオーストラリアの内陸。大戦の後に捨てられた打ち上げ基地だ。敵を中から手引きしたのは、見捨てられた復員兵だった。' },
     L5: { told: '建造中の艦への奇襲を退けた。', kept: '警戒の交代の直前だった。敵の指揮官が、通信で名乗っている。ランス・カルザス。名前を調べると、一件だけ当たった。2096年の、探査艦隊の名簿だ。' },
     L6: { told: '敵の司令部を制圧した。敵の正体は調査中。', kept: '正体は、相手が自分で話している。地球に見捨てられた、外宇宙探査隊の生き残りだと。この一行には、削除を求める印が付いている。' },
     L7: { told: '放棄されたコロニーを奪い返した。', kept: '敵はここを、艦の補給に使っていた。残された荷の控えは、弾より水と食料の方が多い。' },
     L8: { told: '敵の旗艦を破壊した。戦争は終わった。', kept: '隊長は戻らなかった。敵の指揮者は撃つ前に、地球からの返事をそのまま読み上げている。支援は無い、自力で生き延びろ。10年前の返事だ。' },
     R1: { told: '森林地帯の残敵を掃討した。抵抗は軽かった。', kept: '軽い抵抗の中に、重戦車がいた。情報は、確かめられないまま渡されている。4機で囲んで止めた。' },
     R2: { told: 'アルタイ山脈の敵陣地を突破した。', kept: '山頂のレーザーが、空も車も通さなかった。登り切ったのは、一緒に出た車両ではなく、4機のアサルトスーツだった。' },
-    R3: { told: '記載なし。', kept: '戦闘ではない。中立の町ビシュケクの大会で、弾は自腹だった。対戦表の4人目、ワイッケンは偽名だ。' },
+    R3: { told: '記載なし。', kept: '戦闘ではない。中立の町ビシュケクの大会で、弾は自腹だった。対戦表の4人目、ワイッケンは偽名だ。本名は、要塞の記録に出てくる。' },
     R4: { told: '補給は届いた。', kept: '予定の道は使えなかった。3機が輸送隊を守り、1機は遅れて着いた。燃料の車が1台燃えれば、打ち上げが1回消えていた。' },
     R5: { told: '軌道艦隊が、敵の部隊を退けた。', kept: '先に出たのは4機。相手はおよそ30機。艦は、4機のいる空域へ砲撃を続けた。当たらないから続けろと、4機の側が言っている。' },
-    R6: { told: '第4機甲大隊が、要塞ハーディアを占領した。', kept: '大隊が着いたのは、4機が中を抜けた後だ。大会にいた偽名の男は、ロシア軍のデニス少佐だった。最後に、カイルの血筋のことを言いかけている。クライバー。見覚えのある姓だ。' },
+    R6: { told: '第4機甲大隊が、要塞ハーディアを占領した。', kept: '大隊が着いたのは、4機が中を抜けた後だ。止めに出たのは、ロシア軍のデニス少佐。「お前にも奴等の血が」。始めに開いた記録は、ここで切れていた。クライバー。探査艦隊の名簿にあった姓だ。' },
     R7: { told: '開発中の大型兵器の資料を押収した。', kept: '兵器そのものは残っていない。最後の射撃は、地球へ落ちながらのものだ。落ちていく1機を、ほかの3機が拾いに行った。' },
   };
   // 会話の用語の読みかえ（作品ごとに、上から順に置きかえる）：［原作の言葉, 読みかえ］。画面の設定で原作の文に戻せる。元の文（assets/original/text/）は変えない。理由は docs/STORY.md
@@ -13017,14 +13023,16 @@ const STORY = (function () {
   };
   // 続けて遊ぶ順番：［{ id, ch 章, kind: 'open'・'close'（頁を読む）・'play'（任務）, m 任務 }, …］。missions は src/game.js の MISSIONS
   const steps = missions => CHAPTERS.flatMap(ch => [{ id: ch.id + '.open', ch, kind: 'open' },
-    ...missions.filter(m => ch.game && m.game === ch.game).map(m => ({ id: m.id, ch, kind: 'play', m })), ...(ch.close ? [{ id: ch.id + '.close', ch, kind: 'close' }] : [])]);
-  // まだ終えていない始めの段（全部終えたら無い）
-  const next = (list, done) => list.find(s => !done.has(s.id)) || null;
+    ...missions.filter(m => ch.game && m.game === ch.game).map(m => ({ id: m.id, ch, kind: 'play', m, side: !!SIDE[m.id] })), ...(ch.close ? [{ id: ch.id + '.close', ch, kind: 'close' }] : [])]);
+  // まだ終えていない始めの段（寄り道は数えない。全部終えたら無い）
+  const next = (list, done) => list.find(s => !s.side && !done.has(s.id)) || null;
+  // 段 s へ出る時に立てる印：同じ章で、s より前の寄り道のうち、まだ終えていない物の skip をまとめる
+  const skipped = (list, done, s) => Object.assign({}, ...list.slice(0, list.indexOf(s)).filter(q => q.side && q.ch === s.ch && !done.has(q.id)).map(q => SIDE[q.id].skip));
   // 段の頁（文の並び）。talk(作品, 番地) は原作の文の頁を返す（src/talk.js の pagesOf）
   const pages = (s, talk) => s.ch[s.kind].flatMap(p => typeof p === 'string' ? [p] : talk(...p.talk).map(q => q.text.replace(/　{2,}/g, '\n').trim()));   // 原作の文の、字の空きをならべた行送りは改行にする
   // 任務の記録の頁。all：目標を全部果たしたか。記録がまだ無い任務（足したばかりの面）は無し
   const record = (id, all) => { const r = RECORDS[id], q = r && (!all && r.miss || r); return q ? '発表：' + q.told + '\n\n記録：' + q.kept : null; };
-  const api = { CHAPTERS, RECORDS, WORDS, steps, next, pages, record };
+  const api = { CHAPTERS, SIDE, RECORDS, WORDS, steps, next, skipped, pages, record };
   if (node) module.exports = api;
   return api;
 })();
@@ -13148,9 +13156,10 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
   $('readN').addEventListener('click', () => readNext()); $('readX').addEventListener('click', () => readNext(true));
   const chTitle = ch => ch.y + '年　' + ch.t;
   // 段を終えたと書き、次の段を選んで画面を開く。次が文だけの段なら、続けて読む（始めから終わりまで、任務の間に選び直しが要らない）
-  function stepEnd(s) { storyDone.add(s.id); save('story', [...storyDone]); if (s.kind !== 'play') missionMsg = tallyMsg = ''; const n = STEPS_ON[STEPS_ON.indexOf(s) + 1]; openMenu(); if (n) stepPick(n); if (n && n.kind !== 'play') stepGo(n); }
+  function stepEnd(s) { storyDone.add(s.id); save('story', [...storyDone]); if (s.kind !== 'play') missionMsg = tallyMsg = ''; const n = STEPS_ON.slice(STEPS_ON.indexOf(s) + 1).find(q => !q.side); openMenu(); if (n) stepPick(n); if (n && n.kind !== 'play') stepGo(n); }
   function stepPick(s) { stepSel = s; if (s.m) menuSel = s.m; menuDraw(); sBtn[s.id][0].scrollIntoView({ block: 'center' }); }
   function stepGo(s) { if (s.kind !== 'play') { read(chTitle(s.ch), STORY.pages(s, TALK.pagesOf), () => stepEnd(s)); return; }
+    Object.assign(GM.carry.flag, STORY.skipped(STEPS_ON, storyDone, s));   // 飛ばした寄り道の印
     startMission(s.m.id, (m, all) => { const r = STORY.record(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {}, gradeBox = {};
   for (const gm in GAMES) { const list = MISSIONS.filter(o => o.game === gm), col = list.length && mk('section', $('mList')); if (col) mk('h2', col, { textContent: GAMES[gm].name });
@@ -13165,7 +13174,7 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
       if (G.pic) box.pic[i] = mk('img', lb, { alt: '', hidden: true });
       se.addEventListener('change', () => { pick.gear[gm] = GM.gearPut(gm, pick.gear, i, GM.gearList(G, i).find(o => String(o[0]) === se.value)[0], pick.mech); save('pick', pick); menuDraw(); }); }); if (G && G.tell) box.tell = mk('span', box); }   // ほかの枠にある武器を選んだら、枠を入れかえる
   for (const ch of STORY.CHAPTERS) { const col = mk('section', $('mStory')), h = mk('h2', col); mk('span', h, { textContent: ch.y }); mk('b', h, { textContent: ch.t });
-    for (const s of STEPS.filter(q => q.ch === ch)) { const b = mk('button', col, { className: 'mi', disabled: !canPlay(s) }); sBtn[s.id] = [b, mk('i', b), mk('span', b, { textContent: s.m ? s.m.name : s.kind === 'open' ? '読む' : 'その後' })];
+    for (const s of STEPS.filter(q => q.ch === ch)) { const b = mk('button', col, { className: 'mi', disabled: !canPlay(s) }); sBtn[s.id] = [b, mk('i', b), mk('span', b, { textContent: s.m ? s.m.name + (s.side ? '（寄り道）' : '') : s.kind === 'open' ? '読む' : 'その後' })];
       b.addEventListener('click', () => stepPick(s)); b.addEventListener('dblclick', sortie); }
     if (ch.game && !STEPS.some(q => q.ch === ch && q.m)) mk('p', col, { textContent: 'この章の任務は、まだありません。' }); }
   stepSel = STORY.next(STEPS_ON, storyDone) || STEPS_ON[0]; if (stepSel.m && pick.way === 'story') menuSel = stepSel.m;
