@@ -56,6 +56,22 @@ def repair():
     print(f'  修理：満タン {full}、{full // 4} から。戻った f と量 {log[:6]} … {log[-2:]}、{len(log)} 回、合計 {sum(n for _, n in log)}、残り {left}→{u(w, 0x1C4E)}')
 
 
+def power():
+    """武器の威力：僚機の段（枠の ＋2E の下 3 bit）を 0〜4 に変えて、出た弾の威力（弾の枠の ＋24）を読む。$DDE2・$DDE5 は敵の弾、$BB4B は自機のバルカン"""
+    for k in (3, 5, 6, 7, 8):
+        for step in range(5):
+            enter(k); seen = {}; old = {a: 1 for a in range(0x880, 0xE00, 0x40)}
+            for f in range(700):
+                w = e.ram()[WRAM]; heal(w); p = u(w, 0x1C4A)
+                if p: put(p + 0x2E, u(w, p + 0x2E) & 0xFFF8 | step)
+                for a in old:
+                    h = u(w, a)
+                    if h and not old[a] and h not in (0xDDE2, 0xDDE5, 0xBB4B): seen.setdefault((hex(h), u(w, a + 0x24)), []).append(f)
+                    old[a] = h
+                e.step([])
+            print(f'  武器の威力：{NAME[k - 1]} 段 {step + 1}', {q: len(v) for q, v in seen.items()}, flush=True)
+
+
 def main(out):
     for k, name in enumerate(NAME):
         enter(k + 1); w = e.ram()[WRAM]; p = u(w, 0x1C4A); full = u(w, p + 0x3E) if p else 0; left = u(w, 0x1C4E); dx, used, hurt = [], [], 0
@@ -73,4 +89,4 @@ def main(out):
             e.img().convert('RGB').save(os.path.join(out, f'partner_{name}.png'))
 
 
-if __name__ == '__main__': bombard(); repair(); main(sys.argv[1] if len(sys.argv) > 1 else None)
+if __name__ == '__main__': bombard(); repair(); power(); main(sys.argv[1] if len(sys.argv) > 1 else None)

@@ -119,12 +119,13 @@ function leynosOverrides() {
 //  com 立ち姿の重心の高さ（足の裏から px。全高の 2/3【案】）、at 足の裏のまん中から見た股関節の横（px）
 //  leg 脚の絵の関節 [股関節, 膝, 足首, 足の上の端の行, 足の裏の行, かかとの横, つま先の横]、arm 腕の絵の [肩, 肘, 銃口, 肘から先の始まる横]（どれも絵の px。立ち絵を見て決めた【案】）、put 部品の左上 [体, 腕]（足の裏のまん中から [右, 下] px。実：romtools/gunhazard_art.py）
 //  絵の切り分け（tools/add_gunhazard_art.py）と画面の置き方（page.html の MECH_ART）も、この表から引く
+//  plate：構えた盾の箱（読 $C2:E9E2。原作の体の中心から前へ [始め, 終わり]、床から [短い盾の下端, 上端] px）。長い盾は床まで届く。guardF：押してから盾の箱が出るまでの f [ふつうの盾, 速い盾] と、離してから消えるまでの f（実。ghshield.py）
 const GHBODY = {
-  1: { name: 'ハービーG', hp: 250, kg: 3600, tall: 36, jump: [3.5, [8.5, 0.054]], com: 24, at: -2, leg: [[6, 1], [12.5, 6], [7, 12], 13, 16, 1, 14], arm: [[6, 4], [6, 12], [21, 11.5], 10], put: [[-20, -46], [-10, -32]] },
-  2: { name: 'スティンガー', hp: 500, kg: 5500, tall: 39, jump: [3.6875, [8.9, 0.194]], com: 26, at: 0.5, leg: [[6.5, 5], [12.5, 12], [6.5, 19.5], 18, 24, 1, 16], arm: [[9.5, 5], [8.5, 12.5], [27, 10], 12], put: [[-16, -45], [-6, -33]] },
-  3: { name: 'シルヴァファング', hp: 1000, kg: 6400, tall: 43, jump: [3.8125, [8.9, 0.302]], com: 29, at: -2.5, leg: [[7.5, 5], [13, 13], [6, 22], 21, 27, 0, 14], arm: [[6.5, 5], [6.5, 12.5], [26, 9.5], 11], put: [[-22, -48], [-12, -38]] },
-  4: { name: 'ナイトマスター', hp: 2000, kg: 6700, tall: 47, jump: [4, [8.4, 0.218]], com: 31.5, at: 1.5, leg: [[8, 2], [14, 9.5], [6, 20.5], 20, 25, 0, 15.5], arm: [[7.5, 5], [7, 13], [26, 10.5], 11], put: [[-18, -52], [-6, -38]] },
-  5: { name: 'ドラグーン', hp: 4000, kg: 8000, tall: 51, jump: [4.125, [9.5, 0.334]], com: 34, at: -1, leg: [[8, 3], [13.5, 12], [6, 22], 21, 27, 0, 15.5], arm: [[6.5, 5], [7, 13], [27, 9.5], 11], put: [[-20, -52], [-12, -43]] } };
+  1: { name: 'ハービーG', hp: 250, kg: 3600, tall: 36, jump: [3.5, [8.5, 0.054]], com: 24, at: -2, leg: [[6, 1], [12.5, 6], [7, 12], 13, 16, 1, 14], arm: [[6, 4], [6, 12], [21, 11.5], 10], put: [[-20, -46], [-10, -32]], plate: [10, 27, 12, 42], guardF: [9, 5, 10] },
+  2: { name: 'スティンガー', hp: 500, kg: 5500, tall: 39, jump: [3.6875, [8.9, 0.194]], com: 26, at: 0.5, leg: [[6.5, 5], [12.5, 12], [6.5, 19.5], 18, 24, 1, 16], arm: [[9.5, 5], [8.5, 12.5], [27, 10], 12], put: [[-16, -45], [-6, -33]], plate: [15, 31, 16, 49], guardF: [9, 5, 12] },
+  3: { name: 'シルヴァファング', hp: 1000, kg: 6400, tall: 43, jump: [3.8125, [8.9, 0.302]], com: 29, at: -2.5, leg: [[7.5, 5], [13, 13], [6, 22], 21, 27, 0, 14], arm: [[6.5, 5], [6.5, 12.5], [26, 9.5], 11], put: [[-22, -48], [-12, -38]], plate: [13, 32, 16, 51], guardF: [10, 6, 15] },
+  4: { name: 'ナイトマスター', hp: 2000, kg: 6700, tall: 47, jump: [4, [8.4, 0.218]], com: 31.5, at: 1.5, leg: [[8, 2], [14, 9.5], [6, 20.5], 20, 25, 0, 15.5], arm: [[7.5, 5], [7, 13], [26, 10.5], 11], put: [[-18, -52], [-6, -38]], plate: [17, 34, 19, 55], guardF: [10, 6, 14] },
+  5: { name: 'ドラグーン', hp: 4000, kg: 8000, tall: 51, jump: [4.125, [9.5, 0.334]], com: 34, at: -1, leg: [[8, 3], [13.5, 12], [6, 22], 21, 27, 0, 15.5], arm: [[6.5, 5], [7, 13], [27, 9.5], 11], put: [[-20, -52], [-12, -43]], plate: [6, 23, 12, 55], guardF: [9, 6, 15] } };
 //  原作の跳ぶ高さ [短く押す, 押し続ける]（px）：重さ 0x2600/65536 px／f²、押している間の上りは半分（実）。どちらも 1 フレームずつ足した和
 const ghRise = v => [1, 0.5].map(k => v * v / (2 * k * 0x2600 / 65536) + v / 2);
 // 寸法は立ち姿の絵から。腰の高さの類は立つ高さの比、伸ばした脚の長さの類は脚の長さの比、胴の箱・噴射口・歩幅は全高の比でヴァルケンの値から直す。重さは文献の値、回りの半径は全高の比
@@ -134,7 +135,7 @@ function ghOverrides(n) {
   const by = (k, names) => { for (const v of names) o[v] = Array.isArray(BASE[v]) ? BASE[v].map(q => q * k) : BASE[v] * k; };
   by(high, ['hMove', 'hCrouch', 'hRollB', 'hMin', 'jPrep', 'hDip', 'hDipB']); by(leg, ['hLift', 'lAir', 'stepThr', 'rollHalf']); by(size, ['legR', 'box', 'noz', 'bp', 'st', 'gyr']);
   return Object.assign(o, pxLen({ thigh: th, shin: sh, legMax: (th + sh) * 0.992, ankle: sole - ank[1], heel: ank[0] - heel, toe: toe - ank[0], hip: [0, stand - Q.com], hStand: stand, head: Q.tall - Q.com, sho: at(sho), uArm: elb[1] - sho[1], fArm: muz[0] - elb[0], gunUp: elb[1] - muz[1] }, px),
-    { M: Q.kg, mFoot: B.mFoot * Q.kg / B.M, artPx: px });
+    { M: Q.kg, mFoot: B.mFoot * Q.kg / B.M, artPx: px, guardF: Q.guardF, plates: [Q.plate[2], 0].map(low => [[Q.plate[0] - Q.at, low, Q.plate[1] - Q.at, Q.plate[3]]]) });
 }
 let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面で決めた関節から：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)、足裏 25、かかと 1、つま先 28
 // ── 機体の値の組（PSETS）──
@@ -1073,14 +1074,17 @@ function shotDmg(s, row) { if (s.pw) return armDmg(s.pw[shotStage(s)], s.pt || 0
   return s.wd != null ? s.wd : s.big ? CANNON.dmg : MG.dmg; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
 // ── 自分で飛ぶ弾（ミサイル・誘導弾）の飛び方。3 作で 1 つ ──
 //  pm はビット：1 速くなる（向きのまま毎 f acc px／f² ずつ、vmax まで。出てから accAt f 目から）、2 追う（弾の体を毎 f turn rad ずつ回す。homeAt f 目から。turnP があれば 1 f ごとにその割合の時だけ）。
-//   4 噴く（ヴァルケンのミサイル。検証 320.2。プ＋実）：向き h の方へ毎 f acc を速度に足す（慣性のある噴射。向きと進む方は別で、行き過ぎると戻ってくる）。追う（2）が付けば、時計が 2 の倍数の拍に h をそのまま的の方へ。速さの上限は無い
+//   8 開く（ガンハザードのポッド。$C1:BB85）：速さを保ったまま、向き h を撃つ向き to へ毎 f turn rad ずつ回す。そろったら終わり、残りのビットの飛び方になる
+//   4 噴く（ヴァルケンのミサイル。検証 320.2。プ＋実。ガンハザードの特殊武器も）：turn があれば、的の方へ毎 f turn rad まで回す。drag は空気の抵抗で 1 f に失う速さの割合。
+//    ヴァルケン：向き h の方へ毎 f acc を速度に足す（慣性のある噴射。向きと進む方は別で、行き過ぎると戻ってくる）。追う（2）が付けば、時計が 2 の倍数の拍に h をそのまま的の方へ。速さの上限は無い
 //  曲がる力は、どれも噴射から来る。
 //   1 と 2（レイノス2 の自機の誘導弾）：向き h へ噴いた分だけ速度が変わる。原作は速さの向きだけを回すが、それに要る加速は噴射の 3〜60 倍になる。試作は比例航法（homeDir）で噴射の向きを決める
 //   2 だけ（レイノスの MISSILE・M.POD）：速さを保って曲がる。進む向きに直角な噴射の分で、加速は 速さ × 曲がる速さ ＝ 17 G
 //  base：撃った時の機体の速さ。vmax はこれとの差で数える。h は弾の体の向き
 //  的：敵の弾は自機。自機の弾は近い敵 1 つ（倒した物・味方・傷を受けない物・箱を除く）。seek を持つ弾は、画面の中（w.sight。場面が入れる）の敵を、縦横それぞれ ±jit px の乱数を足した距離で選び、その敵がいなくなるまで替えない（レイノス2 $06020C4C。検証 296.2）
 //   v（ヴァルケンのミサイル L2・L3。検証 320.2。プ $82:97BD）：近い順でなく、発ごとの順ぐり（s.k 発目は、縦横とも reach px の中にいる敵を並び順に数えた k 番目）。その敵がいなくなるまで替えない
-const SEEK = { l2: { jit: 128 }, v: { ring: 1, reach: 255 } };
+//   g（ガンハザードのホーミング。$C1:C447）：画面の中の敵のうち、並び順で始めの物
+const SEEK = { l2: { jit: 128 }, v: { ring: 1, reach: 255 }, g: { ring: 1, reach: Infinity } };
 const preyOf = en => en.hp > 0 && !en.ally && !en.hard && !isThru(en) && !kindOf(en).gives;   // 自機がねらう相手になる物
 // 照準の先の敵（装置 ENEMY D-ANALYZER）：画面の中で、銃の向きから 32 方向の 1 つ分（11.25 度）の中にいる、いちばん近い物。原作は自動の照準がねらっている敵。試作の照準は手で動かすので、銃の向きで決める【案】
 function aimedAt(w) { const m = w.m, off = en => { const d = Math.atan2(en.y - m.y, en.x - m.x) - m.aim; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); }, far = en => Math.hypot(en.x - m.x, en.y - m.y);
@@ -1103,8 +1107,9 @@ function homeDir(s, t, A) {
 }
 const HOME_T = [0.1, 0.5];   // 横のずれを消すのにかける秒数の下限と上限。その間は、着くまでの時間を使う
 function flyShot(w, s, dt) { const a = (s.age || 0) + 1e-6, go = a >= (s.accAt || 0), seek = (s.pm & 2) && a >= (s.homeAt || 0), c = clockOf(w), tick = c !== s.tc; s.tc = c;
-  if (s.pm & 4) { const t = seek && tick && c % 2 === 0 ? seekOf(w, s) : null; if (t) s.h = a256(dir32(t.x - s.x, t.y - s.y));
-    const j = go ? s.acc * 3600 * PXM * dt : 0; s.vx += Math.cos(s.h) * j; s.vy += Math.sin(s.h) * j; return; }
+  if (s.pm & 8) { if (!tick) return; const d = wrap(s.to - s.h), v = Math.hypot(s.vx - s.base[0], s.vy - s.base[1]); s.h += clamp(d, -s.turn, s.turn); s.vx = s.base[0] + Math.cos(s.h) * v; s.vy = s.base[1] + Math.sin(s.h) * v; if (Math.abs(d) <= s.turn) s.pm -= 8; return; }
+  if (s.pm & 4) { const t = seek && tick && (s.turn || c % 2 === 0) ? seekOf(w, s) : null; if (t) s.h = s.turn ? s.h + clamp(wrap(Math.atan2(t.y - s.y, t.x - s.x) - s.h), -s.turn, s.turn) : a256(dir32(t.x - s.x, t.y - s.y));
+    const j = go ? s.acc * 3600 * PXM * dt : 0, keep = s.drag ? (1 - s.drag) ** (60 * dt) : 1; s.vx = s.vx * keep + Math.cos(s.h) * j; s.vy = s.vy * keep + Math.sin(s.h) * j; return; }
   if (s.pm & 1) {   // レイノス2 の誘導弾。的が見えている間（s.eye）は accH、ほかは acc で噴く。弾の体が噴射したい向きへ回りきるまでは、向きの合った分（s.gas）だけ噴く
     if (seek && tick) { const t = seekOf(w, s), to = t && homeDir(s, t, s.accH * 3600 * L2_PX); if (!t) s.eye = null; else { if (!s.turnP || rnd(w) < s.turnP) s.h += clamp(wrap(to - s.h), -s.turn, s.turn); s.gas = Math.max(0, Math.cos(to - s.h)); } }
     const j = go ? Math.min((s.eye ? s.accH * s.gas : s.acc) * 3600 * L2_PX * dt, s.vmax ? s.vmax - Math.hypot(s.vx - s.base[0], s.vy - s.base[1]) : Infinity) : 0; s.vx += Math.cos(s.h) * j; s.vy += Math.sin(s.h) * j; return; }
@@ -1252,6 +1257,8 @@ const LYPATH = {
   dc: (s, c, V) => { if (!(c & 1) && brake2(s, LWPN.dcDec * V)) { s.side = -s.side; s.vx = s.side * 2 * V; s.vy = -V; } } };   // 止まるたびに、下向きの速さと反対の横の速さをもらい直す（左右に揺れて落ちる）
 // 縦と横の速さを別々に d ずつ 0 へ近づける。両方とも前から 0 なら真
 function brake2(s, d) { const go = v => Math.sign(v) * Math.max(0, Math.abs(v) - d), end = !s.vx && !s.vy; s.vx = go(s.vx); s.vy = go(s.vy); return end; }
+//  BOUNCE：硬い物どうしの反発係数と摩擦係数（花崗岩の球の測定と、岩どうしの代表値）。落石と、跳ねて転がる弾（弾の欄 ball ＝ { r, …BOUNCE }）で使う
+const BOUNCE = { e: 0.83, mu: 0.6 };
 // ── ガンハザードの主武器（ROM の表 $C2:EE91 からと、撃って測った結果：romtools/gunhazard.py weapons・shots。実）──
 //  段 1〜5 の並び。mag 弾倉、pw 威力（ROM の値。原作の画面はこの半分を出す）、cd 撃つ間 f、v 弾の速さ px／f
 //  補充は 2 通り。fill：撃っていない間、この f ごとに 1 発ずつ戻る（バルカン・ナパーム）。rel：撃ち切ると、この f で弾倉ごと戻る（ショットガン・レーザー）
@@ -1264,10 +1271,23 @@ const GHWPN = {
   sg: { name: '35mm ショットガン', mag: [20, 25, 30, 35, 40], pw: [24, 72, 120, 216, 408], cd: [33, 30, 27, 24, 21], rel: [128, 122, 117, 112, 106], v: [13, 13, 13, 13, 13], dirs: [[12, 0, -12], [12, 0, -12], [16, 4, -4, -16], [16, 4, -4, -16], [16, 8, 0, -8, -20]], art: 'ghsg', se: '1d' },
   lg: { name: 'レーザーガン', mag: [70, 75, 80, 85, 90], pw: [14, 32, 70, 126, 238], cd: [2, 2, 2, 2, 2], rel: [72, 70, 70, 68, 68], gap: 8, r: [2, 3, 4, 5, 6], art: 'ghla', hum: '1f', se: '25' },
   pg: { name: '拳銃', man: 1, mag: [Infinity], pw: [6], cd: [28], fill: [Infinity], v: [4], kg: 0.12, art: 'ghvul', se: '19' },   // 機体を降りた人の銃（実：威力 6・28 f ごと・4 px／f）。kg【案】：遅い弾なので反動は小さく、威力は炸薬とみる。弾の数は限りなし・音はバルカンと同じ【仮】
-  ng: { name: 'ナパームガン', mag: [20, 24, 28, 32, 36], pw: [56, 140, 280, 504, 1008], cd: [48, 46, 44, 42, 40], fill: [81, 81, 65, 65, 65], v: [7, 7, 7, 7, 7], ric: 2, rest: 0.5, kg: 40, art: 'ghnap', se: '97', ricSe: '2c' } };
+  ng: { name: 'ナパームガン', mag: [20, 24, 28, 32, 36], pw: [56, 140, 280, 504, 1008], cd: [48, 46, 44, 42, 40], fill: [81, 81, 65, 65, 65], v: [7, 7, 7, 7, 7], lob: 1, ric: [2, 2, 2, 2, 2], rest: 0.5, kg: 40, art: 'ghnap', same: 1, bl: 'ghfire', se: '97', ricSe: '2c' },
+  // 特殊武器（sub。表 $C2:EDA3 の 30 番から。弾の係は docs/GUNHAZARD.md の「特殊武器」。読＋実：ghspecial.py）。弾は戻らない。same：弾の絵が段によらない。from：出る所（body 体のまん中、top 頭の上。無ければ銃口）、way：向き（front 正面、up 真上。無ければ照準）
+  //  fly：自分で飛ぶ弾（flyShot の欄）。押す力 acc・押し始め accAt・曲がる速さ turn（1/256 周／f。段ごと）・空気の抵抗 drag（1 f に失う割合）。自分で噴いて進むので、撃った側に反動は無い。kg【案】（ヴァルケンのミサイルと同じ）
+  ho: { sub: 1, name: 'ホーミングミサイル', mag: [20, 20, 20, 20, 20], pw: [66, 165, 330, 660, 1320], cd: [40, 40, 42, 44, 48], v: [0, 0, 0, 0, 0], kg: 40, fly: { pm: 6, acc: 0.25, accAt: 3, homeAt: 3, turn: [1.5, 2.25, 3, 4.3, 6], drag: 1 - Math.sqrt(15 / 16) }, art: 'ghmis', same: 1, bl: 'ghfire', se: '2a' },
+  po: { sub: 1, name: 'ミサイルポッド', mag: [22, 24, 26, 28, 20], pw: [32, 64, 128, 256, 512], cd: [31, 31, 31, 32, 34], v: [1.5, 1.5, 1.5, 1.5, 1.5], kg: 40, dirs: Array(5).fill([52, 30, -30, -52]), fly: { pm: 12, acc: 0.25, turn: [2, 2, 2, 2, 2] }, art: 'ghmis', tail: 'ghpod', same: 1, bl: 'ghfire', se: '2a' },
+  bz: { sub: 1, name: 'バズーカ', mag: [15, 15, 15, 15, 15], pw: [120, 240, 480, 960, 1920], cd: [24, 28, 28, 28, 30], v: [0, 0, 0, 0, 0], kg: 40, from: 'body', way: 'front', pass: [1, 1, 2, 2, 3], fly: { pm: 4, acc: 0.25, accAt: 3 }, art: 'ghbaz', same: 1, bl: 'ghfire', se: '38' },
+  gr: { sub: 1, name: 'グレネードランチャー', mag: [16, 18, 20, 22, 24], pw: [32, 96, 192, 384, 768], cd: [32, 36, 40, 44, 48], v: [5, 5, 5, 5, 5], lob: 1, ric: [2, 2, 2, 2, 2], rest: 0.5, kg: 40, art: 'ghlob', same: 1, bl: 'ghburst', se: '2b', ricSe: '2c' },
+  up: { sub: 1, name: 'アッパーバルカン', mag: [80, 90, 100, 110, 120], pw: [64, 128, 256, 512, 1024], cd: [8, 9, 10, 11, 11], v: [11, 11, 11, 11, 11], from: 'top', way: 'up', art: 'ghup', same: 1, se: '1a' },
+  bn: { sub: 1, name: 'バウンスショット', mag: [50, 55, 60, 65, 70], pw: [48, 144, 240, 432, 816], cd: [28, 27, 26, 25, 24], v: [6, 6, 6, 6, 6], fall: 1, ric: [3, 4, 5, 6, 7], rest: BOUNCE.e, kg: 12, art: 'ghbnc', same: 1, bl: 'ghburst', se: '37', ricSe: '2c' },   // 跳ね返る硬い球。原作は重さも減速も無いが、重さで落ち、面で跳ねるたびに遅くなる。kg【案】：面 2-5 の戦車の球と同じ
+  mi: { sub: 1, name: 'マインスプリンクラー', mag: [15, 20, 25, 30, 35], pw: [80, 240, 400, 720, 1360], cd: [32, 32, 32, 32, 32], v: [5, 5, 5, 5, 5], lob: 1, lay: { f: [180, 180, 240, 240, 240], art: 'ghminb' }, kg: 8, art: 'ghmina', same: 1, bl: 'ghfire', se: '2b' },   // 床に着いてから f 目に爆発する（段 1 は実、ほかは読）。触れた敵には、その場で爆発する。着いた面に食い込んで止まる【案】（原作は、その場で止まる）。kg【案】
+  sk: { sub: 1, name: 'グラウンドシーカー', mag: [40, 40, 40, 40, 40], pw: [48, 96, 192, 384, 768], cd: [28, 26, 24, 22, 20], v: [3, 3, 3, 3, 3], lob: 1, run: { r: 4, v: 3 }, life: 360, kg: 40, art: 'ghseek', same: 1, bl: 'ghfire', se: '2b' },   // 車輪の付いたミサイル。床に着くと、噴いて面に沿って run.v px／f で走り、45°より急な面にぶつかると爆発する【案】（原作は、壁を登って越える）。r（車輪までの半径 px）・kg【案】
+  fb: { sub: 1, name: 'ファイアーバーナー', mag: [100, 90, 80, 70, 60], pw: [24, 48, 96, 192, 384], cd: [5, 5, 5, 5, 6], v: [2.75, 2.75, 2.75, 2.75, 2.75], life: 17, kg: 0.5, art: 'ghflam', same: 1, bl: '', se: '2d' } };   // 燃える霧を短く吹く。続けて撃つと 5 f おき・17 f で消える（実）。kg【案】
 const ghWpn = id => [GHWPN[id.slice(0, 2)], id[2] - 1];   // 武器の名前（種類 ＋ 段。'vg1' など）→ [行, 段 0〜4]
 const ghKg = Q => Q.kg || 2 * Q.pw[0] * GAME_U.g.hit * DMGJ / pxf(Q.v[0], GAME_U.g.px) ** 2;
-function ghArms(slots = ['vg1']) { return { kit: 'g', slots, cur: 0, use: 0, ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0, hit: new Map() }; }) }; }
+// 自機の盾 4 種（主記憶 $7E7547。読＋実）：size 0 短い・1 長い（板は機体の表 GHBODY の plate）、fast 1 構えるのが速い（機体の表の guardF）。耐久は無く、止めた弾の傷は 0。原作は構える間、止まる。ここでは動ける（K の決定 2026-11-29。3 作品と同じ）
+const GHSHIELD = { sh1: { name: 'シールド（短い）', size: 0, fast: 0 }, sh2: { name: 'シールド（長い）', size: 1, fast: 0 }, sh3: { name: 'シールド（短い・速い）', size: 0, fast: 1 }, sh4: { name: 'シールド（長い・速い）', size: 1, fast: 1 } };
+function ghArms(gear = ['vg1']) { const slots = gear.filter(id => id && !GHSHIELD[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])]; return { kit: 'g', slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0, hit: new Map() }; }) }; }
 const keMG = () => 0.5 * MG.j * MG.v;   // バルカン 1 発の運動エネルギー [J]（47.0 kJ）。3 作の武器のエネルギーの物差し（試作 182）
 //  反動（試作 182。ユーザーの決定 2026-12-04：威力は弾の運動エネルギーで決める。J で比べ、ゲームの数への換算は最後）
 //   弾の運動エネルギー ＝ 原作の威力 × バルカン 1 発の運動エネルギー（威力 1 ＝ バルカンの威力 18 として）。反動の力積 ＝ 2 × 運動エネルギー ÷ 弾の速さ（運動量の保存）。散弾は 3 発ぶん
@@ -1370,8 +1390,6 @@ function nearTerr(x, y, near) {
 // 転がる丸い物の 1 拍。o.om は左回りを正とする角速度。b：{ r 半径 m, e 反発係数, mu 摩擦係数, k 慣性モーメント ÷ mr²（省くと一様な円板の ½） }
 //  触れるまで放物線で進め、触れた時に面から力積を受け、残りの時間を続ける。力は重さと面からの力だけなので、力学的エネルギーは増えない。
 //  触れる速さが 1 拍の重さで付く速さより遅ければ跳ねず、残りの時間は面に載って転がる（滑る）。跳ね返った回数を返す
-//  BOUNCE：硬い物どうしの反発係数と摩擦係数（花崗岩の球の測定と、岩どうしの代表値）。落石と、跳ねて転がる弾（弾の欄 ball ＝ { r, …BOUNCE }）で使う
-const BOUNCE = { e: 0.83, mu: 0.6 };
 function ballStep(o, dt, b) {
   const k = b.k ?? 0.5; let ax = 0, ay = -G, al = 0, hits = 0;
   const at = t => [o.x + (o.vx + ax * t / 2) * t, o.y + (o.vy + ay * t / 2) * t];
@@ -1434,6 +1452,8 @@ const L2SMOKE = { pic: 'l2smoke', vac: 'l2smokeb', r: 8, every: 7, on: [0, 4], l
 const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }, v1aim: { pic: 'v1aimtail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }, mis7: { pic: 'vlaunch', r: 8, every: 8, on: 3, x: 10, vx: 1, life: 40, run: 0.5 }, v17gun: { pic: 'v17tail', r: 8, every: 16, on: 5, life: 20, run: 0.5 },
   bpod: { pic: 'vlaunch', r: 8, every: 4, on: 1, x: 33, vx: 2.8125, life: 40, run: 0.5 }, v8esc: { pic: 'vlaunch', r: 8, every: 128, on: [2, 10, 18, 26, 34, 42, 50, 58], y: -10, vy: -2, life: 20, run: 1 },
   vfire: { pic: 'vnaptail', r: 16, every: 2, x: [-32, 31], y: [-32, 31], life: 16, run: 1, se: '53' } /* 燃えながら落ちる物（$84:9483）：場面 8 の護衛、ステージ1 の最後の敵の付属物（$82:AC07）、場面 11 の飛ぶボス（$82:D062） */, v8drop: { pic: 'vnaptail', r: 16, every: 4, life: 16, run: 1, se: '06' },   // 場面 8 の、落ちる護衛の残骸と、外れた部品（検証 520.2。プ＋実。音は画面が 4 f に 1 回にまとめる）
+  ghmis: { pic: 'ghpuff', r: 8, every: 4, on: 1, life: 12, run: 1 }, ghpod: { pic: 'ghpuff', r: 8, every: 8, on: 1, life: 12, run: 1 },   // ガンハザードのホーミング（4 f おき）とポッド（8 f おき。$C1:BBA3）の煙。その場に残る（実）
+  ghbnc: { pic: 'ghbnt', r: 8, every: 2, on: 1, life: 8, run: 1 },   // バウンスショットの跡（2 f おき。実）
   ghnap: { pic: 'ghfire', r: 16, every: 14, on: 1, life: 18, run: 1 },   // ガンハザードのナパームの通った跡の炎：原作は 35 px おき（7 px／f で 5 f ごと。実）。弾は airK 倍の速さで飛ぶので 14 f ごと
   vmis: { pic: 'vmistail', r: 8, every: 2, away: 3, life: 12, run: 1 }, vnap: { pic: 'vnaptail', r: 16, every: 2, x: [-16, 16], y: [-16, 16], life: 16, run: 1 },
   v16suit: { pic: 'v16shot', r: 8, every: 32, vx: -4, life: 0, ride: 1, se: '37' }, v16fire: { pic: 'v16spark', r: 8, every: 4, x: [-32, 31], y: [-32, 31], vx: -2, life: 16, run: 0.25, ride: 1 },   // 場面 16 の、漂う機体の弾（$84:F8BF）と、落ちる残骸の炎（$82:FB80。原作は 1 f に 1 つずつ頼み、物の枠が空いた時だけ出る。実機で 1 つの炎のまわりに 3〜4 つ → 4 f に 1 つ）
@@ -1943,14 +1963,14 @@ const L2TURN = [64, 60, 58, 56, 54, 52, 50, 48, 46, 44, 42, 40, 38, 35, 31, 28, 
 //  dueOut：残りの時間 a[k] を 1 拍ずつ減らし、尽きた拍に true。始めは『f × F ＋ 1 拍』を入れる（入れた拍を数えない）
 function dueOut(a, k, dt) { const H = 0.5 * dt, out = a[k] > H && a[k] - dt <= H; a[k] = Math.max(0, (a[k] || 0) - dt); return out; }
 function leadOut(a, q, dt, go) { return q.lead ? dueOut(a, 'lead', dt) : go; }
-// 一式の欄 ev：武器と盾の出来事の音の番号（検証 401）。swap 武器の切りかえ、lock 照準の固定の切りかえ、reload 弾倉の入れ替えの始め、guard 盾を構えた。無い一式は鳴らさない
-const KITSE = { v: { swap: '00', guard: '31' }, l2: { swap: '84', lock: '80', reload: '81', guard: '82' } };
+// 一式の欄 ev：武器と盾の出来事の音の番号（検証 401）。swap 武器の切りかえ、lock 照準の固定の切りかえ、reload 弾倉の入れ替えの始め、guard 盾を構えた、lower 盾を下ろし始めた。無い一式は鳴らさない
+const KITSE = { v: { swap: '00', guard: '31' }, l2: { swap: '84', lock: '80', reload: '81', guard: '82' }, g: { guard: '26', lower: '26' } };
 const KITS = {
-  none: { game: 'v', ev: KITSE.v, cross: 1, shield: { front: 1, down: 4 }, iA: () => 1,
+  none: { game: 'v', ev: KITSE.v, cross: 1, shield: { front: 1, down: () => 4 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; if (inp.fire && m.cdMG < HALF_F) { m.cdMG = MG.cd; fire(MG.j, MG.v, 0, mgDir()); } },
     first: () => {}, next: () => true, name: () => 'バルカン', hud: m => 'L' + m.lv + ' P' + m.chips + '/4',
     pick: (w, m, kind) => { m.chips++; if (m.chips >= 4) { m.chips = 0; m.lv++; } } },   // 武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる
-  l2: { game: 'l2', ev: KITSE.l2, shield: { plate: L2SHIELD.plate, down: 6 }, iA: m => L2TURN[0] / L2TURN[Math.max(0, (L2WPN[m.wv.slots[m.wv.cur]].grpA || 0) - m.wv.fit.aim)],
+  l2: { game: 'l2', ev: KITSE.l2, shield: { plate: () => L2SHIELD.plate, down: () => 6 }, iA: m => L2TURN[0] / L2TURN[Math.max(0, (L2WPN[m.wv.slots[m.wv.cur]].grpA || 0) - m.wv.fit.aim)],
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const A_ = m.wv, subs = subSlots(A_), F = 1 / 60, hand = A_.use;
     // 枠 i の引き金 on と、押した瞬間 press。前の拍の押し具合 pf は、手の武器どうしで 1 つ（押したまま持ちかえても、押した瞬間にはならない）、持たない武器は枠ごと
     const on = i => i === hand ? !!inp.fire : subs.includes(i) && !!inp.subs && inp.subs.includes(i), was = A_.pf, press = i => on(i) && !was[i === hand ? 'hand' : i]; A_.pf = Object.assign([], { hand: on(hand) }); for (const i of subs) A_.pf[i] = on(i);
@@ -2021,22 +2041,24 @@ const KITS = {
     first: a => { a.cur = 0; }, next: slotNext, name: a => LWPN.name[a.slots[a.cur]], off: () => 'keep', flat: a => LWPN.flat[a.slots[a.use]],
     hud: (m, a) => { const id = a.slots[a.cur]; return slotHud(KITS.l, a) + ammoHud({ mag: LWPN.n[id] }, { mag: a.n[a.cur], rel: a.n[a.cur] > 0 ? 0 : LWPN.rel[id] && a.rel }); }, pick: () => {} },   // 原作レイノスに箱は無い
   // ガンハザード。盾（装備の品）と特殊武器はまだ無い
-  g: { game: 'g', shield: null, iA: () => 1,
-    fire: c => { const { w, m, inp, dt, fr, P, HALF_F } = c, A_ = m.wv, a = A_.ws[A_.use], [Q, L] = ghWpn(A_.slots[A_.use]), F = 1 / 60, px = GAME_U.g.px, pw = Q.pw[L]; a.cd -= dt;
-      if (Q.rel && a.n <= 0 && dueOut(a, 'rel', dt)) a.n = Q.mag[L];
+  g: { game: 'g', ev: KITSE.g, shield: { plate: m => m.P.plates[m.wv.sh.size], up: m => m.P.guardF[m.wv.sh.fast], down: m => m.P.guardF[2] }, iA: () => 1,
+    fire: c => { const { w, m, inp, dt, fr, P, HALF_F } = c, A_ = m.wv, a = A_.ws[A_.use], [Q, L] = ghWpn(A_.slots[A_.use]), F = 1 / 60, px = GAME_U.g.px, pw = Q.pw[L];
+      const each = f => A_.ws.forEach((q, i) => f(q, ...ghWpn(A_.slots[i])));   // 間・込め直し・補充は、持っていない方の武器でも進む（原作は主武器と特殊武器を別のボタンで撃つ）
+      each((q, R, l) => { q.cd -= dt; if (R.rel && q.n <= 0 && dueOut(q, 'rel', dt)) q.n = R.mag[l]; });
       const want = inp.fire && a.n > 0, on = want && a.cd < HALF_F && (Q.gap || shotRoom(w, true)); if (Q.hum && a.lit && !want) armOut(m, Q.se); a.lit = want;   // lit：光が出ているか。消えた時に終わりの音
-      if (Q.fill && !want && a.n < Q.mag[L] && (a.back += dt) >= Q.fill[L] * F - HALF_F) { a.back = 0; a.n++; }
+      each((q, R, l) => { if (R.fill && !(want && q === a) && q.n < R.mag[l] && (q.back += dt) >= R.fill[l] * F - HALF_F) { q.back = 0; q.n++; } });
       if (want && Q.gap) { const now = clockOf(w);   // 光の線：引いている間出て、最初に当たった敵で止まる。盾の板に当たると、傷は 1/4（読 $C1:B980〜）。反動は無い
         for (const [en, len] of beamCast(w, m, fr, laserEnd(w), Q.art + (L + 1), 0, Q.r[L] * px, undefined, true)) { if (en.hard || now - (a.hit.get(en) ?? -Q.gap) < Q.gap) continue; a.hit.set(en, now); harmEn(w, en, enDmg(w, { wd: len ? pw : pw / 4, lv: L, eJ: kitJ(m) }, en)); m.ev.push(['spark', en.x, en.y]); } }
       if (!on) return; a.shot = 1; a.cd = Q.cd[L] * F; a.back = 0; if (--a.n <= 0 && Q.rel) a.rel = Q.rel[L] * F + dt; m.ev.push('mg'); if (Q.gap) return;
-      // ナパームは落ちる弾：出る速さを airK 倍にして、本物の重力で原作と同じ弧を描く
-      const lob = !!Q.ric, v = pxf(Q.v[L], px) * (lob ? airK() : 1), p = ghKg(Q) * v, dirs = (Q.dirs ? Q.dirs[L] : [0]).slice(0, shotFree(w, true));
-      m.rcv += p * dirs.length / P.gunM;
-      for (const d of dirs) { const g = m.aim + d * m.facing * Math.PI / 128; w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: lob ? 8 : 3, big: 0, own: 1, art: Q.art + (lob ? '' : L + 1), wd: pw, lv: L, p, ...(lob ? { grav: 1, ric: Q.ric, ricSe: armSe(m, Q.ricSe), rest: Q.rest, bl: 'ghfire' } : { bl: ['ghhit', 'ghwall'] }) }); }
-      muzLit(w, fr.muz[0], fr.muz[1], 'ghmuz'); armOut(m, Q.se); if (!lob) casing(w, m, m.x, m.y); },
-    first: a => { a.cur = 0; }, next: slotNext, name: a => { const [Q, L] = ghWpn(a.slots[a.cur]); return Q.name + (Q.mag.length > 1 ? ' ' + (L + 1) : ''); }, off: () => 'keep', flat: () => 0, hum: a => { const [Q] = ghWpn(a.slots[a.use]); return a.ws[a.use].lit ? Q.hum : ''; },
+      // lob：山なりに落ちる弾。出る速さを airK 倍にして、本物の重力で原作と同じ弧を描く。fall：原作では落ちない弾を、速さはそのままで、本物の重力で落とす
+      const lob = !!Q.lob, Y = Q.fly, v = pxf(Q.v[L], px) * (lob ? airK() : 1), p = Y ? 0 : ghKg(Q) * v, dirs = (Q.dirs ? Q.dirs[L] : [0]).slice(0, shotFree(w, true)), turn = Y && Y.turn && Y.turn[L] * Math.PI / 128;
+      const [x, y] = Q.from === 'body' ? [m.x, m.y] : Q.from === 'top' ? fr.loc([0, P.head]) : fr.muz, to = Q.way === 'front' ? (m.facing > 0 ? 0 : Math.PI) : Q.way === 'up' ? Math.PI / 2 : m.aim;
+      if (Q.from) impulse(m, x, y, -Math.cos(to) * p, -Math.sin(to) * p); else m.rcv += p * dirs.length / P.gunM;   // 銃口からの反動は腕で、体に付いた砲の反動は体で受ける
+      for (const d of dirs) { const g = to + d * m.facing * Math.PI / 128; w.shots.push({ x, y, vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: Q.life ? Q.life * F : Q.lob || Q.ric || Y ? 8 : 3, big: 0, own: 1, art: Q.art + (Q.same ? '' : L + 1), wd: pw, lv: L, bl: Q.bl ?? ['ghhit', 'ghwall'], ...(Y ? { ...Y, turn, h: g, to, base: [m.vx, m.vy], kg: Q.kg, k: 0, seek: SEEK.g } : { p }), ...(Q.tail && { tail: Q.tail }), ...(Q.pass && { pierce: 1, pass: Q.pass[L] }), ...((lob || Q.fall) && { grav: 1 }), ...(Q.ric && { ric: Q.ric[L], ricSe: armSe(m, Q.ricSe), rest: Q.rest }), ...(Q.run && { ball: { r: Q.run.r * px, e: 0, mu: 0 }, om: 0, run: pxf(Q.run.v, px) * Math.sign(Math.cos(g)) }), ...(Q.lay && { lay: { ...Q.lay, f: Q.lay.f[L] } }) }); }
+      if (!Y && !Q.life) muzLit(w, x, y, 'ghmuz'); armOut(m, Q.se); if (!Q.lob && !(Q.sub && Q.kg)) casing(w, m, m.x, m.y); },
+    first: a => { a.cur = 0; }, next: a => slotNext(a, id => !ghWpn(id)[0].sub || a.ws[a.slots.indexOf(id)].n > 0) /* 弾の尽きた特殊武器は飛ばす */, name: a => { const [Q, L] = ghWpn(a.slots[a.cur]); return Q.name + (Q.mag.length > 1 ? ' ' + (L + 1) : ''); }, off: () => 'keep', flat: () => 0, hum: a => { const [Q] = ghWpn(a.slots[a.use]); return a.ws[a.use].lit ? Q.hum : ''; },
     hud: (m, a) => { const [Q, L] = ghWpn(a.slots[a.cur]), s = a.ws[a.cur]; return KITS.g.name(a) + ammoHud({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }); }, pick: () => {} },
-  v: { game: 'v', ev: KITSE.v, shield: { front: 1, down: 4 }, iA: () => 1,
+  v: { game: 'v', ev: KITSE.v, shield: { front: 1, down: () => 4 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, k = a.use, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
       const shot = n => { muzLit(w, fr.muz[0], fr.muz[1], VWPN.lit[k]); if (VWPN.shell[k] && n % VWPN.shell[k] === 0) casing(w, m, m.x, m.y); };   // 撃った時の光と薬莢。n：何回目か（0 から）
     const c1 = clockOf(w), tick = c1 !== a.c, want = () => k === 1 && inp.fire && a.la > 0; a.c = c1;   // tick：原作の 1 f に 1 回数える物（どれも上の VWPN の注）
@@ -2150,7 +2172,7 @@ function crossTrunk(m, from, x, y) {
 function plateContact(m, at, from) {
   const plate = m.shield && kitOf(m).shield?.plate;
   if (!plate || !(m.wv.sh.hp > 0)) return null;
-  return panelContact(m, at, plate.map(r => [...onBody(m.P, r), ...onBody(m.P, r.slice(2))]), from);
+  return panelContact(m, at, plate(m).map(r => [...onBody(m.P, r), ...onBody(m.P, r.slice(2))]), from);
 }
 // 胴体に固定した板と、弾の点または箱が重なる位置。板は重心からの距離（m）。
 function clipPanel(poly, [x0, y0, x1, y1]) {
@@ -2383,10 +2405,14 @@ const riseOn = (m, fr, gnd) => {
 };
 function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が感じる重力、magN・magOn：磁石、off：力を出す物が全部止まっている（上の step）
   const m = w.m, P = m.P, gnd = (x, y) => groundAt(x, y, m.ign); m.ev.length = 0; w.t += dt;
-  // シールド（原作：R ボタン）：構えているあいだは撃てない。弾の傷は受けないが、勢いは受ける。
+  // シールド（原作：R ボタン）：構え始めてから下ろし終わるまで撃てない。一式の欄 shield：up 押してから効くまでの f（無ければすぐ）、down 離してから下ろし終わるまでの f。弾の傷は受けないが、勢いは受ける。
   // 原作は構えているあいだ歩けず跳べないが、ここでは動きはそのまま（ユーザーの決定）
-  const held = m.shield, SH = m.hp > 0 && !(m.wv && m.wv.sh && m.wv.sh.hp <= 0) && kitOf(m).shield; m.shT = !SH ? 0 : inp.shield ? SH.down / 60 + dt : Math.max(0, (m.shT || 0) - dt); m.shield = m.shT > 0.5 * dt; if (m.shield && !held) m.ev.push('guard');
-  if (m.shield) inp = Object.assign({}, inp, { fire: false, cannon: false });
+  const held = m.shield, SH = m.hp > 0 && !(m.wv && m.wv.sh && m.wv.sh.hp <= 0) && kitOf(m).shield, want = !!(SH && inp.shield);
+  if (want && !m.shUp && !held) m.ev.push('guard');
+  if (!want && m.shUp) m.ev.push('lower');
+  m.shUp = want ? (m.shUp || 0) + dt : 0;
+  m.shT = !SH ? 0 : want && (held || !SH.up || m.shUp > (SH.up(m) - 1) / 60 + 0.5 * dt) ? SH.down(m) / 60 + dt : Math.max(0, (m.shT || 0) - dt); m.shield = m.shT > 0.5 * dt;
+  if (m.shield || want) inp = Object.assign({}, inp, { fire: false, cannon: false });
   // 照準を前に固定する（原作レイノス2 の切りかえ。$0602D676 がボタンを押した瞬間に印を反転する。解析 56 の 10 章。試作 222）：
   //  固定している間は、照準を体の前（横）に置く。向きは左右の入力で替える。倒した量の上乗せ（固定していないとき 1/4）は面の側（vscene.js の l2Kill）
   if (inp.lockPressed) { m.aimLock = !m.aimLock; m.ev.push('lock'); }
@@ -3370,9 +3396,11 @@ function hopShot(w, s, dt, k) { const m = w.m;
     dt = (s.age - s.releaseF) / 60;
   }
   const from = [s.x, s.y];
+  if (s.run) { const n = nearTerr(s.x, s.y, s.ball.r * 1.1); if (n) { if (n[2] < Math.SQRT1_2) { shotBurst(w, s); return true; } s.vx = n[2] * s.run; s.vy = -n[1] * s.run; } }   // run：面に着いている間、面に沿ってこの速さで走る弾（車輪。正が右）。45°より急な面に着くと爆発する
   if (s.ball) ballStep(s, dt, s.ball);   // 跳ねて転がる弾。落ちるのも、面から受ける力もここで進める
   else { s.x += s.vx * dt; s.y += (coast ? s.vy + G * dt / 2 : s.vy) * dt; }   // 等加速度区間は平均速度で進む
   if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
+  if (s.fuse && tick && --s.fuse.wait <= 0) { blastAdd(w, s.fuse.bl, s.x, s.y); return true; }   // 導火の付いた弾：fuse の wait f がたつと、その場で bl の形に爆発する
   let dead = ended || (s.rim == null ? s.life <= 0 || shotGone(w, s) : s.life < -1e-9);   // 弾は、自機の弾も画面から離れると消える（GAME_U の keep。検証 348.3）
   // solidFrom：地形を見始めるフレーム（出てからの数）。無ければ初めから、Infinity は見ない。例：天井から落ちるかけら。ヴァルケン 44 は 6 フレーム目から。解析 84 の 4 章）
   // skid：地形に当たったら消えずに、横の速さをこの倍にし、縦を 0 にして、重力で落ちる（そのあとは地形を見ない。原作 $82:BF19 → $82:E661）
@@ -3383,12 +3411,13 @@ function hopShot(w, s, dt, k) { const m = w.m;
   if (wall) { m.ev.push(['spark', s.x, s.y, 'wall', fxOf(w, s, wall, dt)]); const en = s.own && w.enemies.find(en => en.hp > 0 && en.inWall && !en.ally && hitEn(en, s.x, s.y));   // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
     if (en) harmEn(w, en, enDmg(w, s, en));
     if (s.path === 'dd') { s.x -= s.vx * dt; s.y -= s.vy * dt; s.vx = s.vy = 0; }   // D-D の本体は壁の手前で止まる【案：原作は地形を見ずに通る（プ：$72C8）】
+    else if (s.lay && !en) { s.x -= s.vx * dt; s.y -= s.vy * dt; s.vx = s.vy = s.grav = 0; s.fuse = { wait: s.lay.f, bl: s.bl }; s.art = s.lay.art; s.lay = null; }   // lay { f, art }：着いた面で止まって絵が替わり、f たつと爆発する弾
     else if (en || !(s.ric > 0) || !ricochet(s, wall, dt)) dead = true; else seOut(m, s.ricSe); }
   if (!dead && s.own && !s.nohit) {
     const target = firstShotContact(w, s, from, end - dt * 60, end);
     if (target) {
       const { en, point, guard } = target;
-      dead = guard || (!s.per && !s.pierce);
+      dead = guard || (!s.per && !s.pierce) || !!s.pass && (s.hitSet?.size || 0) + 1 >= s.pass;   // pass：貫く弾が、この数の体に当たると消える
       if (dead) [s.x, s.y] = point;
       pushTarget(w, s, target);
       s.hit = 1;
@@ -3466,5 +3495,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghRise, GHWPN, ghWpn, ghArms, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghRise, GHWPN, GHSHIELD, ghWpn, ghArms, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
 };
