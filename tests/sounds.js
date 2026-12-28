@@ -2,9 +2,11 @@
 const S = require('../src/sim.js'), fs = require('fs'), path = require('path'), { play, frame, GM, put, sow } = require('./world.js'), PER = Math.round(1 / 60 / GM.DT);
 const say = (ok, t) => { console.log((ok ? '✓ ' : '✗ ') + t); if (!ok) process.exitCode = 1; };
 const used = { v: new Set(), l: new Set(), l2: new Set() }, root = path.join(__dirname, '..', 'assets', 'original', 'sound');
+// 音の名前「作品:番号」（武器と爆発の音。作品の無い番号は面の作品の音）から番号だけにする。作品が g でなければ、そのまま残して違いに出す
+const bare = (g, n) => (n.startsWith(g + ':') ? n.slice(g.length + 1) : n);
 // 撃つ：press f だけ押し、n f のあいだに出た音 [f, 番号] と、鳴り続けた音 hum
 const shoot = (stage, arms, press, n = 60, set) => { const w = play(stage, { enter: false }), m = w.m, g = w.game; w.ghost = 1; w.enemies.length = 0; if (w.st && w.st.todo) w.st.todo.forEach(t => { t.done = 1; }); m.wv = arms(m.wv) || m.wv; if (set) set(w); const out = []; let hum = '';
-  for (let f = 0; f < n; f++) for (let k = 0; k < PER; k++) { GM.tick(w, { fire: f < press, mx: 0, aimX: m.x + 50, aimY: m.y }); for (const e of m.ev) if (e[0] === 'se') { out.push([f, e[1]]); used[g].add(e[1]); } else if (set && e[0] === 'boom' && e[6]) { out.push([f, e[6]]); used[g].add(e[6]); } hum = S.kitOf(m).hum && S.kitOf(m).hum(m.wv) || hum; }
+  for (let f = 0; f < n; f++) for (let k = 0; k < PER; k++) { GM.tick(w, { fire: f < press, mx: 0, aimX: m.x + 50, aimY: m.y }); for (const e of m.ev) { const n = e[0] === 'se' ? e[1] : set && e[0] === 'boom' ? e[6] : '', [from, id] = GM.seOf(g, n || ''); if (n) { out.push([f, bare(g, n)]); used[from].add(id); } } hum = S.kitOf(m).hum && S.kitOf(m).hum(m.wv) || hum; }
   if (hum) used[g].add(hum); return { ids: [...new Set(out.map(q => q[1]))].join('・'), at: out.map(q => q[0]), hum }; };
 { const want = ['40', '23', '1b', '13', '19'], got = want.map((_, k) => shoot('v:3', a => { a.lv = a.lv.map(() => 1); a.cur = a.use = k; }, 30));
   say(got.every((r, k) => r.ids === want[k]) && got[1].hum === '3d' && got[2].at.length <= 2, 'ヴァルケン：' + got.map((r, k) => S.VWPN.name[k] + ' ' + r.ids + (r.hum ? '（光る間 ' + r.hum + '）' : '')).join('、')); }
@@ -19,8 +21,16 @@ const shoot = (stage, arms, press, n = 60, set) => { const w = play(stage, { ent
   say(want.every((v, k) => got[k].ids === v), 'レイノス：' + want.map((_, k) => S.LWPN.name[k] + ' ' + got[k].ids).filter(Boolean).join('、')); }
 { const want = { 'MG-100': '90', 'GG-5714': '89', 'SG-V20': '8f', 'ASR-15': '8e', 'PR-AT2': '8d', 'NPM-310': '8c', 'GL-3B': '8b', PUNCH: '83', PUNCH_1: 'a4', 'MSL.45-A': '8a' }, got = {}; for (const nm in want) got[nm] = shoot('l2:1', () => S.l2Arms([nm]), 30).ids; const la = shoot('l2:1', () => S.l2Arms(['L-10000']), 60);
   say(Object.keys(want).every(k => got[k] === want[k]) && la.hum === '74' && !la.ids, 'レイノス2：' + Object.entries(got).map(q => q[0] + ' ' + (q[1] || '無し')).join('、') + '、L-10000 は光る間 ' + la.hum); }
+// 別の作品の面で使っても、武器の作品の音が鳴る：4 作品の武器を、4 作品の面で撃つ。盾を構えた音などの出来事 ev も一式の作品
+{ const ARM = { 'v:40': S.valkenArms, 'l:01': () => S.leynosArms([1]), 'l2:90': () => S.l2Arms(['MG-100']), 'g:19': () => S.ghArms(['vg1']) }, at = ['v:3', 'l:1', 'l2:1', 'g:1-1'].filter(n => GM.STAGES[n]), bad = [];
+  for (const n of at) for (const id in ARM) { const w = play(n, { enter: false }), m = w.m, got = new Set(); w.ghost = 1; w.enemies.length = 0; m.wv = ARM[id](); m.ev.length = 0; for (let f = 0; f < 20; f++) for (let k = 0; k < PER; k++) { GM.tick(w, { fire: f < 4, aimX: m.x + 50, aimY: m.y }); for (const e of m.ev) if (e[0] === 'se' && e[1].includes(':')) got.add(e[1]); }
+    if (!got.has(id) || [...got].some(q => GM.seOf('', q)[0] !== GM.seOf('', id)[0])) bad.push(n + ' の ' + id + ' は ' + ([...got].join('・') || '無し')); }
+  // バズーカの弾が敵に当たると、爆発の音 13（$76EC）
+  const bz = shoot('l:1', () => S.leynosArms([7]), 3, 60, w => { const P = S.gameUnits('l').px; w.enemies.push({ type: 'fly', ext: 1, hp: 1e6, hp0: 1e6, hb: S.pxBoxes([24 * P, 60 * P], 1), x: w.m.x + 40 * P, y: w.m.y, ly: 1 }); }).ids; if (bz !== '04・13') bad.push('150BZ ' + bz);
+  const ev = Object.values(S.KITS).filter(K => K.ev && Object.keys(K.ev).some(k => !['swap', 'lock', 'reload', 'guard'].includes(k))); if (ev.length) bad.push('知らない出来事');
+  say(!bad.length && at.length === 4, '別の作品の面でも武器の作品の音：' + at.length + ' 面 × ' + Object.keys(ARM).length + ' 作品の武器' + (bad.length ? '：違う ' + bad.join(' ／ ') : '')); }
 // 連射の間の撃つ音の間 seGap と、弾が体に当たった音・盾を構えた音（検証 415。試作 453）
-{ const gap = nm => { const w = play('l2:1'); w.st.todo.forEach(t => { t.done = 1; }); w.m.wv = S.l2Arms([nm]); const at = [], q = S.L2WPN[nm]; for (let f = 0; f < 90; f++) { w.st.act = []; w.enemies.length = 0; let on = 0; for (let k = 0; k < PER; k++) { GM.tick(w, { fire: true, aimX: w.m.x + 100 * w.m.facing, aimY: w.m.y + 60 }); on += w.m.ev.filter(e => e[0] === 'se' && e[1] === q.se).length; } for (; on > 0; on--) at.push(f); } at.shift(); return [...new Set(at.slice(1).map((f, i) => f - at[i]))].join('・'); };   /* 始めの 1 回は f の途中で鳴るので、2 回目からの間を見る */
+{ const gap = nm => { const w = play('l2:1'); w.st.todo.forEach(t => { t.done = 1; }); w.m.wv = S.l2Arms([nm]); const at = [], q = S.L2WPN[nm]; for (let f = 0; f < 90; f++) { w.st.act = []; w.enemies.length = 0; let on = 0; for (let k = 0; k < PER; k++) { GM.tick(w, { fire: true, aimX: w.m.x + 100 * w.m.facing, aimY: w.m.y + 60 }); on += w.m.ev.filter(e => e[0] === 'se' && e[1] === 'l2:' + q.se).length; } for (; on > 0; on--) at.push(f); } at.shift(); return [...new Set(at.slice(1).map((f, i) => f - at[i]))].join('・'); };   /* 始めの 1 回は f の途中で鳴るので、2 回目からの間を見る */
   const got = ['MG-100', 'GG-9044', 'GG-XR1', 'NPM-310', 'G-VIPER'].map(nm => nm + ' ' + gap(nm)); say(got.slice(1).join() === 'GG-9044 5,GG-XR1 5,NPM-310 12,G-VIPER 12', '連射の音の間 f：' + got.join('、') + '（原作 GG の 2 つは 5、火は 12）');
   const w = play('l2:1'), m = w.m, body = I => { let n = 0; for (let k = 0; k < PER; k++) { GM.tick(w, I || {}); n += m.ev.filter(e => e === 'body').length; } return n; }; for (let i = 0; i < 60; i++) { w.st.act = []; w.enemies.length = 0; w.shots.length = 0; body(); }
   const put = o => { w.shots.length = 0; w.shots.push({ vx: 0, vy: 0, life: 1, big: 0, solidFrom: Infinity, age: 0, ...o }); return body(); }, T = { type: 'l2fly', ext: 1, h: 'x', par: 0, hp: 9999, hp0: 9999, hb: S.pxBoxes([20 * S.PXM, 30 * S.PXM], 1), x: m.x + 20, y: m.y, vx: 0, vy: 0, ly: 1, age: 0, pts: 0 }; w.enemies.push(T);
@@ -41,7 +51,7 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
   for (const [k, f, n] of [['v:1', 80, 1], ['v:2', 80, 1], ['v:7', 80, 1], ['v:12', 380, 2]]) see(k + ' の打ち出し', heard(play(k), f), '28', n, n);   // 場面 12 は味方と自機
   see('場面 9 の噴射器', heard(play('v:9'), 400), '2f', 1, 1); { const g = heard(play('v:6'), 460); see('母艦が着く', g, '4d', 1, 12); }
   { const w = play('v:4', { enter: false }); w.ghost = 1; for (let k = 0; k < 2 * PER; k++) GM.tick(w, {}); const s = w.st; if (s.boss) { s.boss.ph = 1; s.boss.pt = 384; s.arm.st = 2; s.arm.at = 2; } else bad.push('場面 4 の大型機が居ない'); see('場面 4 の腕', heard(w, 10), '21', 1, 1); }
-  { const w = play('v:1', { enter: false }); heard(w, 180); const r = w.enemies.find(e => e.type === 'rock'); if (r) { r.hp = 0; S.felled(w, r); see('岩', heard(w, 3), '29', 1, 1); } else bad.push('岩が居ない'); }
+  { const w = play('v:1', { enter: false }); heard(w, 180); const r = w.enemies.find(e => e.type === 'rock'); if (r) { r.hp = 0; S.felled(w, r); see('岩', heard(w, 3), 'v:29', 1, 1); } else bad.push('岩が居ない'); }
   say(!bad.length, '出来事の音（ヴァルケン）：打ち出し・噴射器・母艦・腕・岩' + (bad.length ? '：' + bad.join(' ／ ') : '')); }
 // レイノス・レイノス2 の出来事の音（試作 445）：8c の 2 回目の相手の輪 2a と殴り 2f、6c の大きい機体の打撃 1c、落石の跳ね 10 と割れ 29、任務 6 の大きい敵の腕 17・16
 { const PXL = S.gameUnits('l').px, got = (w, n, ev) => { const g = {}; for (let f = 0; f < n * PER; f++) { w.m.hp = w.m.hpMax; if (ev) ev(w, f); GM.tick(w, {}); for (const e of w.m.ev) if (e[0] === 'se') g[e[1]] = (g[e[1]] || 0) + 1; } return g; }, bad = [], ck = (nm, g, ns) => { for (const n of ns) if (!g[n]) bad.push(nm + ' ' + n); };
@@ -57,7 +67,7 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
     m.wv = S.l2Arms([nm]);
     const d = /^PUNCH/.test(nm) ? 40 : 80;
     w.enemies.push({ type: 'fly', ext: 1, hp: 1e6, hp0: 1e6, hb: S.pxBoxes([24 * PX, 60 * PX], 1), x: m.x + d * PX, y: m.y, ly: 1 });
-    const got = new Set(); for (let f = 0; f < 150; f++) for (let k = 0; k < PER; k++) { GM.tick(w, { fire: f === 5, mx: 0, aimX: m.x + 50, aimY: S.frame(m).sho[1] }); for (const e of m.ev) { const id = e === 'body' ? e : e[0] === 'se' ? e[1] : e[0] === 'boom' ? e[6] || 'boom' : ''; if (id && id !== S.L2WPN[nm].se) got.add(id); } }
+    const got = new Set(); for (let f = 0; f < 150; f++) for (let k = 0; k < PER; k++) { GM.tick(w, { fire: f === 5, mx: 0, aimX: m.x + 50, aimY: S.frame(m).sho[1] }); for (const e of m.ev) { const id = e === 'body' ? e : bare('l2', e[0] === 'se' ? e[1] : e[0] === 'boom' ? e[6] || 'boom' : ''); if (id && id !== S.L2WPN[nm].se) got.add(id); } }
     const g = [...got].sort().join('・'); if (g !== want) bad.push(nm + '：' + (g || '無し') + '（' + (want || '無し') + '）'); };
   for (const [nm, q] of [['MG-120', 'body'], ['SG-V20', 'body'], ['PUNCH_1', '92'], ['MSL.45-A', '05'], ['MSL.89-C', '07'], ['GL-3B', '07'], ['A101-BZ', '05'], ['G-SONIC', '']]) hear(nm, q);
   const src = read('l2scene'), T = ['s8', 's16', 'crawl'].map(k => (src.match(new RegExp('\\b' + k + ": \\{[^}]*se: '(\\w+)'")) || [])[1]); if (T.join() !== '05,07,07') bad.push('爆発の行 ' + T); used.l2.add('05'); used.l2.add('07'); used.l2.add('92');
@@ -77,7 +87,7 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
   say(a.join() === 'v_d4→v_ed→,l_3→,l2_1_4→l2_1_0→,,', '会話の話し手の顔 ' + a.map(q => q || 'なし').join('／')); }
 // ヴァルケンの自機の音（試作 464）：走っている間だけ 2D が続く、盾 31・箱 12（表 SND）、レベルが上がる 01、場面 6 の始まりのとどろき 63
 { const w = play('v:3', { enter: false }), m = w.m; w.ghost = 1; w.enemies.length = 0; const at = []; for (let f = 0; f < 200; f++) { w.enemies.length = 0; for (let k = 0; k < PER; k++) GM.tick(w, f < 30 ? {} : f < 90 ? { mx: -1, dash: true } : {}); if (S.humsOf(w).includes('2d')) at.push(f); }
-  const up = S.VWPN.need[0][0], a = m.wv; a.cur = 0; a.lv[0] = 1; a.p[0] = up; let n = 0, k = 0; m.ev.length = 0; while (a.lv[0] < 2 && k < 50) { S.kitOf(m).pick(w, m, 'P'); k++; } n = m.ev.filter(e => e[0] === 'se' && e[1] === '01').length;
+  const up = S.VWPN.need[0][0], a = m.wv; a.cur = 0; a.lv[0] = 1; a.p[0] = up; let n = 0, k = 0; m.ev.length = 0; while (a.lv[0] < 2 && k < 50) { S.kitOf(m).pick(w, m, 'P'); k++; } n = m.ev.filter(e => e[0] === 'se' && e[1] === 'v:01').length;
   const v6 = play('v:6'); let h6 = 0; for (let f = 0; f < 600; f++) for (let k = 0; k < PER; k++) { GM.tick(v6, {}); h6 += S.humsOf(v6).includes('63') ? 1 / PER : 0; }
   ['2d', '01', '63', '31', '12', '17l', '26', '19'].forEach(q => used.v.add(q)); say(at.length > 40 && at[0] >= 30 && at[0] < 45 && at[at.length - 1] < 140 && n === 1 && Math.abs(h6 - 444) < 3, 'ヴァルケンの自機の音：走る 30〜90 f に 2D が ' + at[0] + '〜' + at[at.length - 1] + ' f、P ' + k + ' 個でレベルが上がって 01 が ' + n + ' 回、場面 6 の 63 は ' + Math.round(h6) + ' f（原作 442）');
   let ha = 0; for (let f = 600; f < 1200; f++) for (let k = 0; k < PER; k++) { v6.m.hp = v6.m.hpMax; GM.tick(v6, {}); ha += S.humsOf(v6).includes('17a') ? 1 / PER : 0; } used.v.add('17a'); say(Math.abs(ha - 162) < 2, '場面 6 の、空を落ちる物が終わるとどろき 17：' + Math.round(ha) + ' f（原作 162）'); }
@@ -109,7 +119,7 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
   const got = { land: (n[Q.land] || 0) + (n[Q.hard] || 0), jump: n[Q.jump] || 0, dash: (n[Q.dash] || 0) + (n['13'] || 0), thrust: n['37'] || 0 }; for (const k in want) if (!want[k] || got[k] !== want[k]) bad.push(k + ' ' + got[k] + '/' + want[k]);
   const v = play('l2:1', { enter: false }), m = v.m, P = S.PXM; v.ghost = 0; for (let f = 0; f < 60; f++) for (let k = 0; k < PER; k++) GM.tick(v, { shield: true }); v.st.act = []; v.enemies.length = 0; m.wv.sh.hp = 5; let broke = '';
   v.shots = [{ x: m.x + m.facing * 20 * P, y: m.y - 5 * P, vx: 0.01, vy: 0, life: 0.05, big: 0, own: 0, dmg: 10, box: null }]; for (let k = 0; k < 2 * PER; k++) { GM.tick(v, { shield: true }); for (const e of m.ev) if (e[0] === 'boom') broke = e[6]; }
-  if (broke !== '08') bad.push('盾の壊れる音 ' + broke); for (const id of [Q.jump, Q.land, Q.hard, Q.dash]) used.l2.add(id);
+  if (broke !== 'l2:08') bad.push('盾の壊れる音 ' + broke); for (const id of [Q.jump, Q.land, Q.hard, Q.dash]) used.l2.add(id);
   say(!bad.length, 'レイノス2 の機体の足まわりの音（体がした数と同じ）：跳ぶ ' + got.jump + '・着く ' + got.land + '・滑り出す ' + got.dash + '・噴く ' + got.thrust + '、盾が壊れる ' + broke + (bad.length ? '：違う ' + bad.join(' ／ ') : '')); }
 // レイノス2 の自機の、鳴り続ける音と印（検証 519.2。試作 567）：噴いている間 71、走っている間 72、固定の切りかえ・弾倉の入れ替えは 1 回ずつ
 { const go = (stage, inp, n, ev = () => {}) => { const w = play(stage, { enter: false }), m = w.m, h = new Set(), c = {}; w.ghost = 1; w.st.todo && w.st.todo.forEach(t => { t.done = 1; }); w.enemies.length = 0; ev(w);
@@ -120,7 +130,8 @@ const L2MOVE = ['13', '16', '17', '20', '28', '2a', '2f', '30', '37', '41'];   /
 if (fs.existsSync(root)) {   // ファイル：武器・爆発の行と、画面の表 SND の番号、src/ に書いた曲の名前
   const files = new Set(fs.readdirSync(root, { recursive: true }).map(f => path.basename(f, '.mp3'))), src = fs.readdirSync(path.join(__dirname, '../src')).map(f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')).join('\n');
   for (const q of S.VWPN.se) if (q) used.v.add(q); for (const q of [...S.LWPN.se, ...S.LWPN.seH]) if (q) used.l.add(q); for (const k in S.L2WPN) if (S.L2WPN[k].se) used.l2.add(S.L2WPN[k].se); used.v.add('69'); used.v.add('29'); for (const n of foe.l) used.l.add(n); for (const n of foe.l2) used.l2.add(n); for (const n of foe.v) used.v.add(n); used.l2.add('08'); for (const g of ['v', 'l', 'l2']) foe[g].forEach(q => used[g].add(q));
-  used.g = new Set([...src.matchAll(/'g:([0-9a-f]{2})'/g)].map(q => q[1])); for (const q of [S.GAME_U.g.burn, S.GAME_U.g.roll]) used.g.add(q);   // ガンハザード：武器と弾の音は、表に作品の名前ごと書いてある
+  used.g = new Set(Object.values(S.GHWPN).flatMap(q => [q.se, q.hum, q.ricSe]).concat('1b' /* 薬莢 */, S.GAME_U.g.burn, S.GAME_U.g.roll).filter(q => q));
+  for (const q of src.matchAll(/\bse: '(v|l2|l|g):([0-9a-f]{2})'/g)) used[q[1]].add(q[2]); for (const K of Object.values(S.KITS)) for (const n of Object.values(K.ev || {})) used[K.game].add(n);   // 爆発の行と、武器と盾の出来事
   const snd = src.slice(src.indexOf('SND = {'), src.indexOf('seBuf = {}')); for (const g of ['v', 'l', 'l2', 'g']) for (const q of (snd.match(new RegExp('\\b' + g + ': \\{([^}]*)\\}')) || [, ''])[1].matchAll(/'([0-9a-f]{2})'/g)) used[g].add(q[1]);
   const mid = [['v', 'stage1boss'], ['v', 'stage2'], ['v', 'vscene'], ['l', 'leynos'], ['l2', 'l2scene'], ['g', 'gunhazard']].flatMap(([g, f]) => [...fs.readFileSync(path.join(__dirname, '../src', f + '.js'), 'utf8').matchAll(/\{ no: '(\w+)' \}/g)].map(q => g + '_song' + q[1]));   // 途中で替わる曲
   const songs = [...new Set([...Object.values(GM.STAGES).map(q => q.bgm(null)), ...mid, ...GM.PLAYED.flatMap(g => [GM.menuSong(g).key, GM.menuSong(g, 1).key]), ...GM.PLAYED.map(g => GM.GAMES[g].lose.song && g + '_song' + GM.GAMES[g].lose.song), ...[0, 1, 2, 3, 4].map(k => 'l2_song' + (10 + k))].filter(q => q))];
