@@ -259,8 +259,6 @@ const GH = (function () {
   function shards(w) { for (const q of w.shots.filter(q => q.shard && --q.shard.wait <= 0)) { const Q = q.shard, f = Math.sign(q.vx), n = Q.v.length, sum = k => Q.v.reduce((a, v) => a + v[k], 0) * VPF; w.shots.splice(w.shots.indexOf(q), 1);
       for (const [vx, vy] of Q.v) A.foeShot(w, q.x, q.y, f * vx, vy, Q.dmg, { art: Q.art, by: null, lit: null, se: '', kg: q.kg / (n + 1) });
       A.blastAdd(w, 'ghburst', q.x, q.y); A.fleck(w, q.art, [8 * PX, 8 * PX], q.x, q.y, 40, { vx: (n + 1) * q.vx - f * sum(0), vy: (n + 1) * q.vy - sum(1), fly: [0, -A.getG()] }); } }
-  // 導火の付いた弾：弾の欄 fuse の f がたつと、その場で bl の形に爆発する
-  function fuses(w) { for (const q of w.shots.filter(q => q.fuse && --q.fuse.wait <= 0)) { w.shots.splice(w.shots.indexOf(q), 1); A.blastAdd(w, q.fuse.bl, q.x, q.y); } }
   // 山なりに放る：(x, y) から、f 後に自機の居た所（横は dx px ずらす）へ落ちる速さ [横, 縦]（px／f）
   const lob = (w, x, y, f, dx = 0) => { const t = f / FPS; return [(w.m.x + dx * PX - x) / t / VPF, ((w.m.y - y) / t + A.getG() * t / 2) / VPF]; };
   // 4 本足の機体：行動の脚本で動き、背の球から擲弾を放る。擲弾は time f 後に自機の居た所へ落ちる【案】（原作は決まった速さ 3.2 px／f で、落ちるまで約 51 f）。速さは原作の表、跳ぶ時は、原作の放物線と同じ形を 1 G で描く。g：原作の重力 px／f²
@@ -500,7 +498,7 @@ const GH = (function () {
   const SLAM = { from: 1.5, tall: 34, dmg: 8 };
   function slams(w) { const m = w.m; if (Math.abs(m.vx) < SLAM.from * VPF) return;
     for (const e of w.enemies) { const Q = BR.foes[e.def]; if (!Q || !Q.slam || !e.w || e.ally || e.hp <= 0 || !A.reboundMe(w, e.w.m)) continue; A.seOut(m, '67'); if (Q.tall >= SLAM.tall) A.hurt(w, SLAM.dmg); } }
-  function tick(w) { const s = w.st; s.f++; slams(w); FL.stepSkin(s); FL.gasStep(s); STAGE[s.name].steps[s.ph](w, s); if (s.van) drive(w, s, s.van); shards(w); fuses(w);
+  function tick(w) { const s = w.st; s.f++; slams(w); FL.stepSkin(s); FL.gasStep(s); STAGE[s.name].steps[s.ph](w, s); if (s.van) drive(w, s, s.van); shards(w);
     for (const e of w.enemies) if (e.hp > 0) { e.t++; if (e.step) e.step(w, s, e); pose(s, e); } w.enemies = w.enemies.filter(e => e.hp > 0); }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
   // 任務の目標（面の表 goal。段ごとに、文か [文, 行く先]）：行く先は、面の横 px か、(w, s) から物を返す関数。向きと距離は共通の側（src/order.js の goal）が足す
