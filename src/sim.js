@@ -28,7 +28,7 @@ const B = {
   fLeg1: 6.0, fLeg2: 10.0, fJump: 8.5,  // 脚の出力上限（機体重量の倍数）
   thrust: 1.5, gimbal: 0.35, fuelT: 101 / 60, fuelRe: 0, fuelAir: Infinity, fuelHot: 0,
   rcs: 3.247,                         // 空中の姿勢用バーニア（角加速度の上限 [rad/s²]）
-  tDown: 0.25, upV: 4, upC: 20, upGap: 0.1, upTilt: 0.3,           // 起き上がり：倒れてから始めるまで [s]、体を上げる速さの限り [m/s] とその速さに合わせる強さ [1/s]、体の角と床のすき間 [m]、足を体の下へ置き始める傾き [rad]
+  tDown: 0.25, upStill: 0.05, upV: 4, upC: 20, upGap: 0.1, upTilt: 0.3,           // 起き上がり：倒れてから始めるまで [s]、押しても動いていないと見る速さ [m/s]、体を上げる速さの限り [m/s] とその速さに合わせる強さ [1/s]、体の角と床のすき間 [m]、足を体の下へ置き始める傾き [rad]
   dMag: 5,                            // 磁石の靴（ユーザーの決定）の届く距離 [m]。どの場面でも 5 m（ユーザーの決定 2026-12-01：大気圏突入の場面で決めた値に、ほかの場面もそろえる）。引く強さ aMag は場所の値なので世界 w に持つ（newWorld。段階 3）
   legHome: 1,                         // 宙の脚の、重さの足りない分を補う関節の力（1 G に足りない分の何倍か）。どの重力でも、脚は 1 G でぶら下がるのと同じ強さで、胴の立つ向きへ戻る。1 G では 0。0 にすると「力を完全に抜く」に戻る（設計の見直し 123【案】。K の確認待ち）
   mFoot: 200,         // 足（足首から先）1 本の質量 [kg]（仮）。400 だと前へ倒れる回数が約 3 倍になった（乱れた入力 60 分で 19 → 64 回）ので 200 にした（22 回）。空中でだけ別の物として動かす
@@ -2823,6 +2823,10 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   if (!off && gM > 0 && !w.fly && !m.getup && (tilt > 0.9 ? touch : seat) && !sup.length && Math.hypot(m.vx, m.vy) + Math.abs(m.om) * P.box[3] < P.upV) {
     m.downT += dt;
     if (m.downT > P.tDown) { m.downT = 0; m.getup = 1; m.ev.push('getup'); }
+  } else if (m.getup && Math.hypot(m.vx, m.vy) + Math.abs(m.om) * P.box[3] < P.upStill) {
+    // 天井などにつかえて、押しても体が動かない：手足の力を抜く。体は重さで滑り、操縦者は噴射で抜け出せる
+    m.downT += dt;
+    if (m.downT > 2 * P.tDown) { m.downT = 0; m.getup = 0; }
   } else m.downT = 0;
   // ── 足の運び ──
   fr = frame(m);

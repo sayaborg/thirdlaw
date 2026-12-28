@@ -444,7 +444,7 @@ const GH = (function () {
         w.enemies.push(s.tank); s.beat = 0; say(s, 'boss', 'ゲリラ隊長：この兵器工場の制御装置に、手を触れさせはせん', 6); s.ph = 'meet'; },
       meet(w, s) { if (s.mx(s.tank.x) < FAC.park) s.tank.way = 0; if (quiet(s)) { s.tank.hard = 0; s.ph = 'fight'; } },
       fight() {},
-      burn(w, s) { const Q = s.burn, e = Q.e; if (Q.t-- % 12 === 0) A.blastAdd(w, 'ghburst', e.x + (A.dice(w, Q.wide) - Q.wide / 2) * PX, e.y + (A.dice(w, Q.high) - Q.high / 2) * PX); if (Q.t > 0) return; e.hp = 0; A.felled(w, e); Q.then(); },
+      burn(w, s) { const Q = s.burn, e = Q.e; if (Q.t-- % 12 === 0) A.blastAdd(w, 'ghburst', e.x + (A.dice(w, Q.wide) - Q.wide / 2) * PX, e.y + (A.dice(w, Q.high) - Q.high / 2) * PX); if (Q.t > 0) return; e.after = null; e.hp = 0; A.felled(w, e); Q.then(); },
       core(w, s) { posts(w, s, { ...HIDE, posts: FAC.posts }); },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
