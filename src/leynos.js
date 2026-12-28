@@ -711,7 +711,16 @@ const LS = (function () {
     w.enemies = w.enemies.filter(e => e.hp > 0 || e.keep);
   }
   function step(w, dt) { const s = w.st; s.t += dt; K.sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
-  const hud = w => { const s = w.st, sc = SC[s.name]; return { msg: K.shown(s), pos: '　' + s.d.name + (s.zeroG ? '（無重力）' : '') + (sc ? '　' + sc.status(s, w) : '　地形だけ') }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
+  // 次にする事（画面の左上。src/order.js の goal）。面の名前 → 今の状態からの文
+  const left = f => Math.max(0, Math.ceil(f / 60)) + ' 秒', AIMS = {
+    2: s => { const L = s.land; return L.ph < 2 ? '右へ進み、シャトルの着陸地点へ向かう' : L.ph === 2 ? (L.door === 2 ? 'シャトルに乗る' : 'シャトルの扉が開くのを待つ') + '　離陸まで ' + left(S2.leave - s.f) : ''; },
+    3: s => s.aboard ? '' : s.f < S3.door[0] ? '艦を守る　扉が開くまで ' + left(S3.door[0] - s.f) : s.f < S3.door[1] ? '艦の右の扉へ戻る　閉まるまで ' + left(S3.door[1] - s.f) : '',
+    '4a': () => '敵を退けながら、地上へ降りる', '4b': s => s.open ? '開いた入口から下へ降りる' : s.guide ? '味方が入口を開けるのを待つ' : '右へ進み、建物の入口へ向かう', '4c': () => '通路を下り、底の番人を壊す',
+    5: s => !s.met ? '右にいる味方の所へ進む' : s.ace ? '強い機体を倒すか、しのぐ　残り ' + left(s.ace.at + S5.hold - s.f) : '味方と持ちこたえる',
+    '6a': s => (s.boss && !s.boss.dead ? '陸上の艦を壊しながら、' : '') + '右へ進み、崖を下る', '6b': s => s.open ? '開いた入口から下へ降りる' : '丘の上の入口へ進む', '6c': s => s.mech && s.mech.awake && !s.mech.leave ? '大きい機体を退ける' : '建物の奥へ進む',
+    '7a': () => '居住区を右へ抜ける', '7b': s => s.boss && !s.boss.dead ? '敵の艦を沈める' : '',
+    '8a': () => '敵の艦列を右へ抜ける', '8b': s => s.rival ? '敵のエースとの一騎打ちに勝つ' : '右へ進み、旗艦へ向かう', '8c': s => s.barrier ? '最後の相手を撃つ' : '建物の奥へ進む' };
+  const hud = w => { const s = w.st, sc = SC[s.name]; return { msg: K.shown(s), goal: s.clear || s.lost || !AIMS[s.name] ? '' : AIMS[s.name](s), pos: '　' + s.d.name + (s.zeroG ? '（無重力）' : '') + (sc ? '　' + sc.status(s, w) : '　地形だけ') }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const art = () => { const o = {}; if (D) for (const k in D) Object.assign(o, D[k].pics || {}); return o; };
   const api = { init, view: cam, step, cam, hud, art, scripted: n => !!SC[n], PX, VW, VH, has: () => !!D, list: () => (D ? Object.keys(D).map(k => [k, D[k].name]) : []), names: ['2', '3', '4a', '4b', '4c', '5', '6a', '6b', '6c', '7a', '7b', '8a', '8b', '8c'],
     after: { '2': '3', '3': '4a', '4c': '5', '5': '6a', '6c': '7a', '7b': '8a' },   // 面の最後の場面 → 次の面の最初の場面

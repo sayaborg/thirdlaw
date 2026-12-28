@@ -47,6 +47,7 @@
       (STEP[s.ph])(s, w); s.pull = 0; const L = s.load; if (L.hp > 0) { TW.step(L, 1 / FPS); s.lines = TW.lines(L); } else s.lines = [];
       w.enemies = w.enemies.filter(e => e.hp > 0); },
     status(s, w) { return (s.lostN ? '　失った機体 ' + s.lostN : '') + (shooter(w).length ? '' : '　射撃は撃たれてから'); },
+    saved: s => [s.savedN, LOADS.length],   // 荷の機体に 1 名ずつ
     aim(s, w) { const L = s.load, n = '収容 ' + s.savedN + '/' + LOADS.length + '　', back = { x: s.X(POINT) }; if (s.ph === 'home') return { text: n + '集合地点へ戻る', to: back }; if (s.ph !== 'seek' && s.ph !== 'tow') return null;
       return s.lines.length ? { text: n + '集合地点まで引く', to: back } : TW.near(s.me, L) ? { text: n + 'しゃがんで綱を掛ける' } : { text: n + '動けない機体へ', to: { x: L.x } }; } };
 })();

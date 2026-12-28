@@ -65,6 +65,7 @@
       if (!s.result && h <= FALL.burn) lose(s, '高度 100 km を切った。機体が焼ける');
       (STEP[s.ph])(s, w); },
     status(s) { return '　高度 ' + km(OB.alt(s.orb)) + ' km　推進剤 ' + ['マリア', ...NAME].map((n, i) => n + ' ' + Math.ceil(tugs(s)[i].kg)).join('・') + ' kg'; },
+    saved: s => [s.result === 'win' ? 1 : 0, 1],
     aim(s) { const L = s.load.w && s.load.w.m, p = low(s); if (s.result || !L) return null; return s.ph === 'chase' ? { text: 'カイル機に追いつく', to: L } : s.ph === 'hook' ? { text: TW.tied(s.load, s.me) ? '僚機が綱を掛けるのを待つ' : PULL.line + TW.LINE.reach + ' m まで寄って綱を掛ける', to: L } : { text: '右上へ引く　近地点 ' + (p > 0 ? km(p) : '0') + '/' + km(FALL.safe) + ' km' }; } };
   kit.fall = { FALL, PULL, AT, DEBRIS };
 })();

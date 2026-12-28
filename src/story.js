@@ -116,8 +116,8 @@ const STORY = (function () {
   const skipped = (list, done, s) => Object.assign({}, ...list.slice(0, list.indexOf(s)).filter(q => q.side && q.ch === s.ch && !done.has(q.id)).map(q => SIDE[q.id].skip));
   // 段の頁（文の並び）。talk(作品, 番地) は原作の文の頁を返す（src/talk.js の pagesOf）
   const pages = (s, talk) => s.ch[s.kind].flatMap(p => typeof p === 'string' ? [p] : talk(...p.talk).map(q => q.text.replace(/　{2,}/g, '\n').trim()));   // 原作の文の、字の空きをならべた行送りは改行にする
-  // 任務の記録の頁。all：目標を全部果たしたか。記録がまだ無い任務（足したばかりの面）は無し
-  const record = (id, all) => { const r = RECORDS[id], q = r && (!all && r.miss || r); return q ? '発表：' + q.told + '\n\n記録：' + q.kept : null; };
+  // 任務の記録の頁。all：目標を全部果たしたか。meter：遊んだ時の計器の値の文（src/order.js。無ければ出さない）。記録がまだ無い任務（足したばかりの面）は無し
+  const record = (id, all, meter) => { const r = RECORDS[id], q = r && (!all && r.miss || r); return q ? '発表：' + q.told + '\n\n記録：' + q.kept + (meter ? '\n\n計器：' + meter : '') : null; };
   const api = { CHAPTERS, SIDE, RECORDS, WORDS, steps, next, skipped, pages, record };
   if (node) module.exports = api;
   return api;
