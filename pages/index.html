@@ -19,10 +19,14 @@
     document.title += ' 開発版';
     const game = document.createElement('iframe');
     game.title = document.title;
-    game.src = './thirdlaw_dev.html';
     game.allow = 'fullscreen; autoplay; gamepad';
     game.addEventListener('load', () => game.focus());
     document.querySelector('main').replaceWith(game);
+    // 今置いてある版を、覚えている物を使わずに尋ね、その印を番地に付ける。版が変わると番地も変わるので、前の版は出ない
+    const page = './thirdlaw_dev.html';
+    fetch(page, { method: 'HEAD', cache: 'no-store' })
+      .then(r => r.headers.get('etag') || r.headers.get('last-modified') || '', () => '')
+      .then(mark => { game.src = mark ? page + '?v=' + encodeURIComponent(mark.replace(/^W\/|"/g, '')) : page; });
   }
 </script>
 </html>
