@@ -117,7 +117,7 @@ const GH = (function () {
   // 大型機：背景の大きさの機体。目当ての所 to へ、速さが 1 f ごとに keep 倍に落ちる動きで寄る（着く所がちょうど to になる速さで出る）
   function shipTo(e, x, y) { const k = 1 - HILL.ship.keep; e.vx = (x - e.x) * k * FPS; e.vy = (y - e.y) * k * FPS; }
   const shipGo = e => { e.x += e.vx / FPS; e.y += e.vy / FPS; if (!e.off) { e.vx *= HILL.ship.keep; e.vy *= HILL.ship.keep; } };
-  function shipIn(w, s) { const [x, y] = HILL.ship.from; s.ship = { type: 'ghtad', pic: 'ghtad', ly: 1, ext: true, hard: 1, thru: 1, tb: [], hb: [], t: 0, fr: 0, face: 1, x: s.X(x), y: s.Y(y), vx: 0, vy: 0, step: (w2, s2, e) => shipGo(e), ...A.hpOf('g', 1) }; w.enemies.push(s.ship); }
+  function shipIn(w, s) { const [x, y] = HILL.ship.from; s.ship = { type: 'ghtad', pic: 'ghtad', ly: 1, ext: true, thru: 1, tb: [], hb: [], t: 0, fr: 0, face: 1, x: s.X(x), y: s.Y(y), vx: 0, vy: 0, step: (w2, s2, e) => shipGo(e), ...A.hpOf('g', 1) }; w.enemies.push(s.ship); }
   const bomb = (w, e) => A.foeShot(w, e.x, e.y - 45 * PX, 0, 0, 14, { art: 'ghbomb', by: null, lit: null, se: '', grav: 1, life: 8, kg: 250, bl: 'ghbarrel', vx: e.vx });
   // トレーラー：爆弾で耐久が尽きると、来た所（画面の左の端。その先は崖）へ退き、戦いが終わると戻る。数は止まるまでに滑る長さ（退く時は下り、戻る時は上り）px
   const flee = (w, s) => (s.mx(s.van.x) > HILL.van + 48 ? -1 : 0), back = (w, s) => (s.mx(s.van.x) < HILL.halt - 40 ? 1 : 0);
