@@ -5,10 +5,11 @@
 const RIDE = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : { PSETS, newWorld, suitWorld, placeBody, ghArms, ghWpn, bodyBox, inAir, footAt, groundAt, haltX, kindOf, getG: () => G };
-  // 人の表：name 名前、pset 値の組、hp 耐久（作品の単位。原作の値）、arms 武器の一式を作る、pic 絵（コマの並びは FR）
+  // 人の表：name 名前、pset 値の組、hp 耐久（作品の単位。原作の値）、arms 武器の一式を作る、pic 絵（コマの並びは fr。無ければ FR）、cells コマごとに別の絵の人の、絵の並び、foot 紙のまん中から足の裏まで px
   const CREW = {
-    al: { name: 'アルベルト', pset: 'crew', hp: 220, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghal' },
-    bren: { name: 'ブレンダ', pset: 'crew', hp: 16, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghbren' } };
+    al: { name: 'アルベルト', pset: 'crew', hp: 220, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghal', foot: 9 },
+    bren: { name: 'ブレンダ', pset: 'crew', hp: 16, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghbren', foot: 9 },
+    kurtz: { name: 'カーツ', pset: 'crew', hp: 16, arms: () => null, cells: Array.from({ length: 6 }, (_, n) => ({ pic: 'v14man' + n })), foot: 8, fr: { stand: 0, walk: 0, walks: 6, crouch: 3, up: 4, fall: 4, aim: 0, airAim: 4 } } };   // 絵はヴァルケンの場面 14 の走る人
   const PILOT = { g: 'al' };   // 面の作品 → 自機から降りる人。行の無い作品では降りられない（人の絵がまだ無い）
   const SLOW = 1;   // 降りられる速さの上限 m/s【案】
   const FR = { stand: 0, walk: 1, walks: 4, crouch: 5, up: 6, fall: 7, aim: 8, airAim: 9 }, STRIDE = 0.55, HOLD = 0.35;   // STRIDE：歩く絵 1 コマで進む長さ m（原作の 8 f × 0.469 px）。HOLD：撃ったあと構えている秒【案】
@@ -69,12 +70,12 @@ const RIDE = (function () {
   const hpRate = w => { if (!w.m.crew) return w.m.hp / w.m.hpMax; const e = w.enemies.find(q => q.hull && q.hp > 0) || w.away; return e ? e.hp / e.hp0 : 1; };
   // 人の絵のコマ：動きから選ぶ
   function frameOf(m) {
-    const s = m.wv && m.wv.ws[m.wv.use], aim = !!s && s.shot && s.cd > -HOLD, P = m.P;
-    if (A.inAir(m)) return aim ? FR.airAim : m.vy > 0 || m.boost ? FR.up : FR.fall;
-    if (Math.abs(m.vx) > 0.4) return FR.walk + ((Math.floor(m.x * m.facing / STRIDE) % FR.walks) + FR.walks) % FR.walks;
-    if (m.y - A.footAt(m) < (P.hStand + P.hCrouch) / 2 - P.hip[1]) return FR.crouch;
-    return aim ? FR.aim : FR.stand;
+    const F = CREW[m.crew].fr || FR, s = m.wv && m.wv.ws[m.wv.use], aim = !!s && s.shot && s.cd > -HOLD, P = m.P;
+    if (A.inAir(m)) return aim ? F.airAim : m.vy > 0 || m.boost ? F.up : F.fall;
+    if (Math.abs(m.vx) > 0.4) return F.walk + ((Math.floor(m.x * m.facing / STRIDE) % F.walks) + F.walks) % F.walks;
+    if (m.y - A.footAt(m) < (P.hStand + P.hCrouch) / 2 - P.hip[1]) return F.crouch;
+    return aim ? F.aim : F.stand;
   }
-  const api = { CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, step, hpRate, frameOf };
+  const api = { CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, firm, step, hpRate, frameOf };
   if (node) module.exports = api; return api;
 })();
