@@ -25,6 +25,8 @@ const RIDE = (function () {
   // 体 m を、考えの側になる物として世界に置く
   function thing(w, m, o) { const e = { type: 'body', ly: 1, ext: true, ally: 1, t: 0, vx: 0, vy: 0, w: A.suitWorld(m), ...o }; give(w, e, m); sync(e); w.enemies.push(e); return e; }
   const sync = e => { const m = e.w.m; e.x = m.x + m.P.hip[0]; e.y = A.footAt(m); e.face = m.facing; };
+  // 機体を 1 つ作り、考えの側になる物として、足もとが床 (x, y) に来るように置く。mech・Q：機体の表 MECHS（game.js）の名前と行、arms 武器の一式
+  const mech = (w, name, Q, arms, x, y, o) => { const m = A.newWorld(A.PSETS[Q.pset]).m; Object.assign(m, { mech: name, pset: Q.pset, wv: arms, hp: Q.hp * w.dmgJ, hpMax: Q.hp * w.dmgJ }); A.placeBody(m, x, y); return thing(w, m, o); };
   // 考えを持たない機体：向きも姿勢も変えずに立つ
   const still = (w, e, m) => ({ mx: 0, jump: false, ax: m.x + m.facing * 10, ay: m.y });
   const hull = (w, m) => thing(w, m, { hull: 1, pilot: still });
@@ -71,6 +73,6 @@ const RIDE = (function () {
     if (m.y - A.footAt(m) < (P.hStand + P.hCrouch) / 2 - P.hip[1]) return FR.crouch;
     return aim ? FR.aim : FR.stand;
   }
-  const api = { CREW, PILOT, still, crew, member, hull, alight, afoot, board, canAlight, step, hpRate, frameOf };
+  const api = { CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, step, hpRate, frameOf };
   if (node) module.exports = api; return api;
 })();
