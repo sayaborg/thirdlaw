@@ -111,6 +111,16 @@ if (GM.STAGES['g:1-3'].has) { const w = play('g:1-3', { mech: 'g4' }), m = w.m, 
     frame(w, { mx: e ? 0 : f % 3000 < 1500 ? 1 : 0, aimX: e ? e.x : m.x + 9, aimY: e ? e.w.m.y + 1.5 : m.y, fire: !!e });
     if (!e || !e.w) continue; up = e.w.m.guardUp ? up + 1 : 0; if (old && !up) long.push(old); if (e.hp < 1e6) got[up > 6 ? 1 : 0]++; }
   ok(long.length === 8 && long.every(n => Math.abs(n - 50) < 2) && got[0] > 20 && !got[1], `盾：構える長さ ${long.join('・')} f、当たって傷になった弾　下ろしている間 ${got[0]}、構えている間 ${got[1]}`); }
+// レーザーと段の差：線は最初の敵で止まり、構えた盾には 1/4 だけ効く。自分の段より強い段の敵には、差 1 で 1/2、2 からは 1/4
+{ const box = (w, d, rank) => ({ ext: 1, type: 'box', rank, hp: 1e6, hp0: 1e6, hb: S.pxBoxes([-7, 14, -14, 28], S.gameUnits('g').px), tb: [], x: w.m.x + d * w.m.facing, y: w.m.y, vx: 0, vy: 0, t: 0 });
+  const took = (id, ranks) => { const w = start('g', id); S.setGame(w, 'g'); const es = ranks.map((r, i) => box(w, 8 + 6 * i, r)); w.enemies = es; let most = es.map(() => 0); for (let f = 0; f < 60; f++) { const was = es.map(e => e.hp); GM.tick(w, { mx: 0, aimX: w.m.x + 50 * w.m.facing, aimY: w.m.y, fire: true }); es.forEach((e, i) => { most[i] = Math.max(most[i], was[i] - e.hp); }); } return most.map(n => +n.toFixed(2)); };
+  const lz = took('lg1', [0, 0]), cut = [0, 1, 2, 3].map(r => took('vg1', [r])[0]), same = took('vg3', [2])[0];
+  ok(lz[0] === 14 && lz[1] === 0 && cut.join() === '16,8,4,4' && same === 64, `レーザーの傷：手前 ${lz[0]}、奥 ${lz[1]}。段 1 のバルカンの傷：敵の段 0〜3 で ${cut.join('・')}、段 3 のバルカンで段 2 の敵に ${same}`); }
+if (GM.STAGES['g:1-3'].has) { const w = play('g:1-3', { mech: 'g4', gear: { g: ['lg1'] } }), m = w.m, got = new Set(); let up = 0;
+  for (let f = 0; f < 16000 && got.size < 2; f++) { m.hp = m.hpMax = 1e9; const e = w.enemies.find(q => q.type === 'ghshd' && q.w); if (e) e.hp = e.was = 1e6; m.wv.ws[0].n = 70;
+    if (e && !up && e.br.duck) { put(w, e.x + e.w.m.facing * 5, w.m.y + S.footAt(e.w.m) - S.footAt(m)); m.vx = m.vy = 0; }
+    frame(w, { mx: e ? 0 : f % 3000 < 1500 ? 1 : 0, aimX: e ? e.x : m.x + 9, aimY: e ? e.w.m.y + 1.5 : m.y, fire: !!e }); if (!e || !e.w) continue; up = e.w.m.guardUp; if (e.hp < 1e6) got.add(+(1e6 - e.hp).toFixed(2)); }
+  ok([...got].sort((a, b) => a - b).join() === '3.5,14', `レーザーが盾の機体に与える傷：${[...got].join('・')}（体に 14、構えた盾に 3.5）`); }
 // 乗り降り：止まって降りると機体は立ったまま残り、離れてから触れると乗り直す。人の耐久と機体の耐久は別
 for (const [id, mech] of [['g:1-1', 'g'], ['g:1-1', 'v'], ['v:0', 'g']]) { const RD = require('../src/ride.js'), w = play(id, { mech }), aim = d => ({ mx: d, aimX: w.m.x + (d || 1) * 9, aimY: w.m.y }), run = (n, d) => { for (let i = 0; i < n; i++) frame(w, aim(d)); }; w.enemies = []; run(60, 0); const hull = w.m, full = w.m.hp; frame(w, { ...aim(0), ride: true }); GM.tick(w, aim(0));
   if (!RD.PILOT[w.game]) { ok(w.m === hull, `${id}：人の表の無い作品では降りない`); continue; }

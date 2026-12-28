@@ -1065,7 +1065,9 @@ function shotStage(s) {
 // 射手の陣営によらず、レイノス2 の弾は飛行時間と命中した装甲で損傷を決める。
 // 弾の運動エネルギー E は力積に使い、装甲を通した損傷とは分ける。
 function impactE(w, s, row) { return s.pw ? shotDmg(s, row) * (s.eJ || w.dmgJ) : shotE(s); }
-function enDmg(w, s, en) { return Math.round(impactE(w, s, armOf(w, en)) / w.enJ * 1e9) / 1e9; }
+// 段の差：段のある弾（欄 lv）が、強さの段 rank のもっと高い敵に当たると、差 1 で 1/2、2 からは 1/4 になる（ガンハザード。読 $C4:3651）。段の無い弾（ほかの作品の武器）はそのまま
+const tierCut = (s, en) => (s.lv == null || !en.rank ? 1 : 1 / 2 ** clamp(en.rank - s.lv, 0, 2));
+function enDmg(w, s, en) { return Math.round(impactE(w, s, armOf(w, en)) * tierCut(s, en) / w.enJ * 1e9) / 1e9; }
 function shotDmg(s, row) { if (s.pw) return armDmg(s.pw[shotStage(s)], s.pt || 0, row || L2ARM_STD);   // レイノス2：弾が出てからのフレーム数で、近・中・遠の威力を選ぶ（解析 43。プ：$06021DBA、武器の行の 44・45 バイト目。試作 173〜189 は撃った所からの距離で、境目は【仮】だった）
   return s.wd != null ? s.wd : s.big ? CANNON.dmg : MG.dmg; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
 // ── 自分で飛ぶ弾（ミサイル・誘導弾）の飛び方。3 作で 1 つ ──
@@ -1622,9 +1624,11 @@ function mslVolley(w, m, fr, q) { const F = 1 / 60, f = m.facing;
       pm: q.homeAt ? 3 : 1, acc: q.acc, accH: homeAcc(q), accAt: q.accAt, vmax: q.vmax && pxf(q.vmax, L2_PX), homeAt: q.homeAt, seek: SEEK.l2, turn: (q.turnP ? 1 + Math.floor(rnd(w) * q.turn) : q.turn) * U1024, turnP: q.turnP, bank: q.bank || 'b' }); } }
 // ── 光の線（レーザー）。3 作で 1 つ ── 銃口から照準の向きへ原作の 4 px きざみで進み、地形か、within(x, y, 進んだ長さ) が偽になる所で止まる。敵は突き抜ける（ヴァルケンもレイノス2 も。検証 319.1・296.4）。返す値：敵 → 線がその中を通る長さ [m]。光なので反動も押す力も無い。
 //  r は線の太さの半分 [m]：線の点を中心にした、縦横の半分が r の四角で当たりを見る（地形で止まる所は点のまま）。無ければ点。
+//  one：最初に当たった敵で止まる線（ガンハザード）。敵の構えた盾の板でも止まり、その時の長さは 0。
 //  線は m.beam に残す：p ＝ [始め, 先]、art ＝ 絵の名前、t ＝ 絵のコマ（原作の f）、out ＝ 閉じている間の太さの半分（px。閉じていなければ無し）。絵は src/page.html の beamPut
-function beamCast(w, m, fr, within, art, t, r = 0, out) { const x0 = fr.muz[0], y0 = fr.muz[1], ux = Math.cos(m.aim), uy = Math.sin(m.aim), hits = new Map(); let x = x0, y = y0;
+function beamCast(w, m, fr, within, art, t, r = 0, out, one) { const x0 = fr.muz[0], y0 = fr.muz[1], ux = Math.cos(m.aim), uy = Math.sin(m.aim), hits = new Map(); let x = x0, y = y0;
   for (let d = 0; ; d += 4 * PXM) { if (!within(x0 + ux * d, y0 + uy * d, d)) break; x = x0 + ux * d; y = y0 + uy * d; if (solidAt(x, y)) break;
+    if (one) { const en = w.enemies.find(q => q.hp > 0 && !q.ally && (onPanel(q, x, y, r, [x - ux * 4 * PXM, y - uy * 4 * PXM]) || hitThick(q, x, y, r))); if (en) { hits.set(en, onPanel(en, x, y, r, [x - ux * 4 * PXM, y - uy * 4 * PXM]) ? 0 : 4 * PXM); break; } continue; }
     for (const en of w.enemies) if (en.hp > 0 && !en.ally && hitThick(en, x, y, r)) hits.set(en, (hits.get(en) || 0) + 4 * PXM); }
   m.beam = { p: [x0, y0, x, y], art, t, out }; return hits; }
 // ヴァルケンの LASER の線の太さ（1 f に 1 回。上の VWPN の laW）：a.laR 今の太さの半分（px。0 は光っていない）、a.laN 光り始めてからの f、a.laOut 閉じている間
@@ -2021,13 +2025,13 @@ const KITS = {
       if (Q.rel && a.n <= 0 && dueOut(a, 'rel', dt)) a.n = Q.mag[L];
       const want = inp.fire && a.n > 0, on = want && a.cd < HALF_F && (Q.gap || shotRoom(w, true)); if (Q.hum && a.lit && !want) armOut(m, Q.se); a.lit = want;   // lit：光が出ているか。消えた時に終わりの音
       if (Q.fill && !want && a.n < Q.mag[L] && (a.back += dt) >= Q.fill[L] * F - HALF_F) { a.back = 0; a.n++; }
-      if (want && Q.gap) { const now = clockOf(w);   // 光の線：引いている間出て、敵を突き抜ける。反動は無い
-        for (const en of beamCast(w, m, fr, laserEnd(w), Q.art + (L + 1), 0, Q.r[L] * px).keys()) { if (en.hard || now - (a.hit.get(en) ?? -Q.gap) < Q.gap) continue; a.hit.set(en, now); harmEn(w, en, pw * kitJ(m) / w.enJ); m.ev.push(['spark', en.x, en.y]); } }
+      if (want && Q.gap) { const now = clockOf(w);   // 光の線：引いている間出て、最初に当たった敵で止まる。盾の板に当たると、傷は 1/4（読 $C1:B980〜）。反動は無い
+        for (const [en, len] of beamCast(w, m, fr, laserEnd(w), Q.art + (L + 1), 0, Q.r[L] * px, undefined, true)) { if (en.hard || now - (a.hit.get(en) ?? -Q.gap) < Q.gap) continue; a.hit.set(en, now); harmEn(w, en, enDmg(w, { wd: len ? pw : pw / 4, lv: L, eJ: kitJ(m) }, en)); m.ev.push(['spark', en.x, en.y]); } }
       if (!on) return; a.shot = 1; a.cd = Q.cd[L] * F; a.back = 0; if (--a.n <= 0 && Q.rel) a.rel = Q.rel[L] * F + dt; m.ev.push('mg'); if (Q.gap) return;
       // ナパームは落ちる弾：出る速さを airK 倍にして、本物の重力で原作と同じ弧を描く
       const lob = !!Q.ric, v = pxf(Q.v[L], px) * (lob ? airK() : 1), p = ghKg(Q) * v, dirs = (Q.dirs ? Q.dirs[L] : [0]).slice(0, shotFree(w, true));
       m.rcv += p * dirs.length / P.gunM;
-      for (const d of dirs) { const g = m.aim + d * m.facing * Math.PI / 128; w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: lob ? 8 : 3, big: 0, own: 1, art: Q.art + (lob ? '' : L + 1), wd: pw, p, ...(lob ? { grav: 1, ric: Q.ric, ricSe: armSe(m, Q.ricSe), rest: Q.rest, bl: 'ghfire' } : { bl: ['ghhit', 'ghwall'] }) }); }
+      for (const d of dirs) { const g = m.aim + d * m.facing * Math.PI / 128; w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: lob ? 8 : 3, big: 0, own: 1, art: Q.art + (lob ? '' : L + 1), wd: pw, lv: L, p, ...(lob ? { grav: 1, ric: Q.ric, ricSe: armSe(m, Q.ricSe), rest: Q.rest, bl: 'ghfire' } : { bl: ['ghhit', 'ghwall'] }) }); }
       muzLit(w, fr.muz[0], fr.muz[1], 'ghmuz'); armOut(m, Q.se); if (!lob) casing(w, m, m.x, m.y); },
     first: a => { a.cur = 0; }, next: slotNext, name: a => { const [Q, L] = ghWpn(a.slots[a.cur]); return Q.name + (Q.mag.length > 1 ? ' ' + (L + 1) : ''); }, off: () => 'keep', flat: () => 0, hum: a => { const [Q] = ghWpn(a.slots[a.use]); return a.ws[a.use].lit ? Q.hum : ''; },
     hud: (m, a) => { const [Q, L] = ghWpn(a.slots[a.cur]), s = a.ws[a.cur]; return KITS.g.name(a) + ammoHud({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }); }, pick: () => {} },
@@ -2198,6 +2202,8 @@ function panelContact(m, at, panels, from) {
 }
 // 胴に付く盾の板 P.guardBox が、今効いているか。欄 guardDuck の機体は、操縦の guard で構えている間だけ
 const guardAt = m => m.P.guardBox && (!m.P.guardDuck || m.guardUp);
+// 敵の機体が構えた盾の板に、点（太さの半分 r）が当たった所。無ければ偽
+const onPanel = (en, x, y, r, from) => { const b = en.w?.m; return b?.P && guardAt(b) && panelContact(b, [spotOf(x, y, r)], [b.P.guardBox], from); };
 function frontContact(m, x, at, from) {
   if (!m.shield || !kitOf(m).shield.front) return null;
   if (m.P.guardBox) return guardAt(m) && panelContact(m, at, [m.P.guardBox], from);
@@ -3299,7 +3305,7 @@ function firstShotContact(w, s, from, start, end) {
   for (const en of w.enemies) {
     if (en.hp <= 0 || en.ally || isThru(en)) continue;
     const body = en.w?.m;
-    if (body?.P && guardAt(body)) take(en, panelContact(body, [spotOf(s.x, s.y, r)], [body.P.guardBox], from), true);
+    take(en, onPanel(en, s.x, s.y, r, from), true);
     // 貫通弾自身が通過した物だけを除く。別の粒が先に当たっていても、その物で止まる。
     if (!due || s.hitSet?.has(en)) continue;
     if (body?.P) {
