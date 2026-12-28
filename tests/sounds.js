@@ -136,7 +136,7 @@ if (fs.existsSync(root)) {   // ファイル：武器・爆発の行と、画面
   const mid = [['v', 'stage1boss'], ['v', 'stage2'], ['v', 'vscene'], ['l', 'leynos'], ['l2', 'l2scene'], ['g', 'gunhazard']].flatMap(([g, f]) => [...fs.readFileSync(path.join(__dirname, '../src', f + '.js'), 'utf8').matchAll(/\{ no: '(\w+)' \}/g)].map(q => g + '_song' + q[1]));   // 途中で替わる曲
   const songs = [...new Set([...Object.values(GM.STAGES).map(q => q.bgm(null)), ...mid, ...GM.PLAYED.flatMap(g => [GM.menuSong(g).key, GM.menuSong(g, 1).key]), ...GM.PLAYED.map(g => GM.GAMES[g].lose.song && g + '_song' + GM.GAMES[g].lose.song), ...[0, 1, 2, 3, 4].map(k => 'l2_song' + (10 + k))].filter(q => q))];
   const miss = [...Object.entries(used).flatMap(([g, u]) => [...u].map(n => g + '_se' + n)), ...songs].filter(f => !files.has(f));
-  say(!miss.length && mid.length === 12 && songs.length === 36, '音 ' + Object.values(used).reduce((a, u) => a + u.size, 0) + ' 個と、曲 ' + songs.length + '（途中で替わる所 ' + mid.length + '）のファイルがそろう' + (miss.length ? '：無い物 ' + miss.join(' ') : ''));
+  say(!miss.length && mid.length === 23 && songs.length === 47, '音 ' + Object.values(used).reduce((a, u) => a + u.size, 0) + ' 個と、曲 ' + songs.length + '（途中で替わる所 ' + mid.length + '）のファイルがそろう' + (miss.length ? '：無い物 ' + miss.join(' ') : ''));
   // 曲の大きさ：効果音を 1 として、レイノス2 のディスクの曲だけ 0.85（実。romtools/leynos2_song_vol.py）。画面の側は全体の大きさ VOL 1 つだけを持つ
   const page = require('fs').readFileSync(__dirname + '/../src/page.html', 'utf8'), disc = songs.filter(k => GM.songVol(k) !== 1);
   say(disc.length > 0 && disc.every(k => k.startsWith('l2_song') && GM.songVol(k) === 0.85) && GM.songVol('l2_songm2') === 1 && GM.songVol('l2_songres') === 1 && !/(gain\.value|volume) = [\d.]/.test(page), '曲の大きさ：ディスクの曲 ' + disc.length + ' 曲だけ 0.85 倍、ほかは効果音と同じ 1 倍'); }
