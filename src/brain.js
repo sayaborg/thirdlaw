@@ -4,15 +4,16 @@ const BRAIN = (function () {
   const node = typeof module !== 'undefined', B = (node ? require('./data.js') : DATA).GHBRAIN;
   const s16 = v => (v > 32767 ? v - 65536 : v), ALL = 255, STAY = 1, HERE = 2, LEG = 90;   // ALL：条件の列を最後まで見る。命令の返す値：STAY 次の f も同じ命令、HERE 命令が自分で行き先を決めた。無ければ次の命令へ。LEG：脚で踏みこんで足が離れるまで待つ限り f（原作は 1 f で跳ぶ）
   // 頭の中身。go 動いてよい、dir 行く向き、fast 速い動き、auto 撃ち続ける [主, 副]、look 自機を向くか（0 なら行く向き）、goal 行きたい所（画面の左端から px）、home 置き場の横（湧いた敵は null）
-  const start = (id, dir, home = null) => ({ id, home, dir, go: 0, fast: 0, auto: [0, 0], cd: [0, 0], look: 1, goal: 0, jump: 0, down: 0, duck: 0, gone: 0, f: 0, ...first(id) });
+  const start = (id, dir, home = null) => ({ id, home, dir, go: 0, fast: 0, auto: [0, 0], cd: [0, 0], look: 1, goal: 0, jump: 0, down: 0, duck: 0, gone: 0, level: 0, f: 0, ...first(id) });
   const first = id => ({ at: B.scripts[id][0], i: 0, f: 0, till: ALL });
   const go = (b, at) => { b.at = at; b.i = 0; b.f = 0; return HERE; };
   const swap = (b, id) => { b.id = id; b.back = null; Object.assign(b, first(id)); return HERE; };
   const head = (b, o, x) => { b.dir = x < o.x ? -1 : 1; return Math.abs(x - o.x); };
-  const land = o => !o.air;
+  const land = o => !o.air, mark = (b, v, on) => { if (v & 0x200) b.auto[0] = on; if (v & 0x100) b.auto[1] = on; };
   // 体の様子 o（gunhazard.js の body）：x・y 画面の px、tx・ty・tface 相手の所と向き、air 宙、vy 上へ正、wall 行く向きの壁、thin 降りられる床の上、low 残りの耐久の割合、hurt この f に傷を受けた、order 面の段取りが引かせる、t 出てからの f、dice(n) 0〜n−1
   const COND = {
-    face: b => { b.look = 1; }, faceGo: b => { b.look = 0; }, end: () => HERE, skip: () => 0,
+    face: b => { b.look = 1; }, faceGo: b => { b.look = 0; }, end: () => HERE, skip: () => 0, hover(b) { b.go = 1; },   // hover：床から浮いて進む体の係（$C4:7A10）。いつも行く向きへ動く
+   
     ordered: (b, o) => o.order, wall: (b, o) => o.wall && land(o), weak: (b, o) => o.low <= 0.25, hurt: (b, o) => o.hurt, hurtBeat: (b, o) => o.hurt && o.t & 256,
     closer: (b, o, n) => Math.abs(o.tx - o.x) < n,
     strayed: (b, o, n) => b.home !== null && head(b, o, b.home - o.cam) > n,
@@ -29,6 +30,7 @@ const BRAIN = (function () {
     reach: (b, o) => (head(b, o, b.goal) <= 8 ? 0 : STAY), reachIn: (b, o, n) => (b.f >= n || head(b, o, b.goal) <= 8 ? 0 : STAY),
     sway(b, o, n) { if (!(b.f - 1 & 8)) b.goal = o.tx - o.tface * n; return head(b, o, b.goal) < 16 ? 0 : STAY; },   // 相手の後ろへ回りこむ
     auto(b) { b.auto[0] = 1; }, cease(b) { b.auto[0] = 0; }, auto2(b) { b.auto[1] = 1; }, cease2(b) { b.auto[1] = 0; },
+    set(b, o, v) { mark(b, v, 1); if (v & 0x8000) o.shoot(0); if (v & 0x4000) o.shoot(1); }, unset(b, o, v) { mark(b, v, 0); }, level(b, o, v) { b.level = (v & 255) * 4 - 768; },   // 欄 $2E：0200・0100 は撃ち続ける（主・副）、8000・4000 は 1 発（主・副）。level：床から浮く高さ px（$C1:EC61）
     flag(b, o, v) { if (v & 16) b.fast = 1; }, unflag(b, o, v) { if (v & 16) b.fast = 0; }, fast(b) { b.fast = 1; }, slow(b) { b.fast = 0; },
     downElse(b, o, at) { const r = fall(b, o); return r === HERE ? go(b, at) : r; }, down(b, o) { return fall(b, o) === STAY ? STAY : 0; },
     markY(b, o) { b.y = o.wy; }, ifSameY(b, o, at) { if (!land(o)) return STAY; if (Math.abs(o.wy - b.y) < 4) return go(b, at); },
