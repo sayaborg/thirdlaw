@@ -332,7 +332,7 @@ function paceCap(v, e, late, gM, lim, slow, dk = () => 0) {
   for (let i = Q.length - 1; i >= 0; i--) { const [top, b, fly] = Q[i]; V[i] = Math.max(0, Math.min(top, at(i + 1) + b)); if (!fly) continue;
     let low = V[i], best = 0; for (let n = 1; best < low; n++) { best = Math.max(best, Math.min(low, i + n < Q.length ? n * e / fly : Infinity)); low = Math.min(low, at(i + n)); }   // low：長さ n·e まで飛ぶ間に守る限り
     V[i] = best; }
-  return Math.sqrt(V[0]);
+  return Math.sqrt(at(0));   // 速さの 2 乗が 0 に丸まるほど遅ければ、見る点が無く、限りも無い
 }
 // 歩いて坂へ入る速さの限り：先の坂（stepReach ごとの傾き）を上る速さ（upRate）まで、歩いて止まる強さで落とす
 function climbCap(m, x, y, d, gM) {
