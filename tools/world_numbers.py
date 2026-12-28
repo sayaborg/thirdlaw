@@ -31,12 +31,25 @@ def hohmann(au):
     return a**1.5 / 2, sqrt(MU_S * (2 / AU - 1 / (a * AU))) - sqrt(MU_S / AU)
 
 
+def cut_at_root(spec, z):
+    """軌道エレベーターの根元を切り離した後、高さ z [m] の綱にかかる力 [切る前に対する %]。
+    綱はどこも同じ応力（比強度 spec [m²/s²] の半分）で張る先細りで、高さ 10 万 km の先におもりが付く。切り離すと、全体が上へ速まる"""
+    c, end, n = spec / 2, R_E + 1e8, 20000
+    area = lambda r: exp((MU_E * (1 / R_E - 1 / r) - OMEGA**2 * (r * r - R_E**2) / 2) / c)      # 根元を 1 とした太さ
+    mass = lambda a, b: sum(area(a + (i + 0.5) * (b - a) / n) for i in range(n)) * (b - a) / n
+    pull = OMEGA**2 * end - MU_E / end**2                                                      # 先のおもりが 1 kg あたり引く力
+    a = c / (mass(R_E, end) + c * area(end) / pull)
+    t = area(R_E + z)                                                                          # 切る前の力（根元の力が 1）
+    return 100 * (t - 1 + mass(R_E, R_E + z) * a / c) / t
+
+
 def elevator():
     phi = MU_E / R_E - MU_E / R_GEO - OMEGA**2 / 2 * (R_GEO**2 - R_E**2)
     rows = [('静止軌道の高度', (R_GEO - R_E) / 1e3, 'km'), ('1 kg を上げる仕事', phi / 1e6, 'MJ'), ('同', phi / 3.6e6, 'kWh')]
     rows += [(f'比強度 {s} GPa/(g/cm³) の時の太さの比', exp(phi / (s * 1e6)), '倍') for s in (30, 48, 77)]
     rows += [('放すだけで地球を離れる高度', release_altitude(0), 'km'), ('木星へ届く高度', release_altitude(hohmann(5.203)[1]), 'km')]
     rows += [('ロケットの、軌道に着く時の残りの重さ（Δv 9.4・噴射 3.4 km/s）', 100 * exp(-9.4 / 3.4), '%')]
+    rows += [(f'根元を切り離した後、高さ 300 km の綱にかかる力（比強度 {s}）', cut_at_root(s * 1e6, 3e5), '% （切る前を 100）') for s in (30, 50, 80)]
     show('軌道エレベーター', *rows)
 
 
