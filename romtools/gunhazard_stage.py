@@ -7,6 +7,7 @@
   python3 romtools/gunhazard_stage.py ship    → ghtad.png（面 1-3 のタッドポール。ほかの敵の絵と同じ左向きに返す）・ghbomb.png（爆弾）
   python3 romtools/gunhazard_stage.py foot    → 機体を降りた人：ghal.png（アルベルト）・ghbren.png（ブレンダ）。先に romtools/scratch/verify/ghfoot.py で、面 1-5 の状態を作る
   python3 romtools/gunhazard_stage.py cell    → 面 1-5 の監房：ghdoor.png（扉）・ghlie.png（倒れた兵）・faces/g_albert3.png・g_brenda4.png
+  python3 romtools/gunhazard_stage.py base    → 面 1-4：ghpres.png・ghgi.png・ghcap.png・faces/g_gi.png・g_trooper.png
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
@@ -175,6 +176,29 @@ def cell():
         e.step(['A'] if still >= 14 and f % 6 < 2 else []); f += 1
 
 
+TALKS = lambda f: ['A'] * (f % 40 < 3)
+BASE = {'ghpres': (0x11C0, 16, [('s2', TALKS, 1301), ('s2', TALKS, 1427), ('s2', TALKS, 1437), ('s2', TALKS, 1445), ('s14', None, 60)]),   # 大統領：立つ・歩く 3 枚（右向きなので返す）・ひざまずく
+        'ghgi': (0x1200, 16, [('s9', 'down', t) for t in (319, 322, 327)]),   # 基地の兵：歩く 3 枚（始めの 1 枚を、立つ姿にも使う）
+        'ghcap': (0xF80, 24, [('s14', None, t) for t in (105, 98, 101, 103)])}   # 大統領を捕らえた機体：立つ・歩く 3 枚
+
+
+def base():
+    """面 1-4 の人と機体と、兵 2 人の顔。先に ghfoot.py"""
+    g = Game(); g.start(0, '1-1', 1); e = g.e
+    def run(st, keys, n):
+        e.load(open(f'/tmp/ghfoot_{st}.st', 'rb').read())
+        for f in range(n + 1): e.step((['DOWN'] + ['B'] * (f % 60 < 8)) if keys == 'down' else keys(f) if keys else [])
+        return e.ram()[WRAM]
+    for name, (a, n, L) in BASE.items():
+        P = []
+        for q in L: w = run(*q); x, y = word(w, a + 0x16), word(w, a + 0x1A); P.append(alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - n, y - n, x + n, y + n))))
+        paper([p.transpose(Image.FLIP_LEFT_RIGHT) if q[0] == 's2' else p for p, q in zip(P, L)], name)
+    for name, q in {'gi': ('s9', 'down', 400), 'trooper': ('s14', TALKS, 540)}.items():   # 顔は、窓の継ぎ目の行が毎 f 動くので、続く 9 枚のまん中の値を取る
+        run(*q); F = []
+        for _ in range(9): e.step([]); F.append(np.array(e.img())[175:215, 16:48])
+        Image.fromarray(np.median(F, 0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{name}.png'))
+
+
 BRENDA = {5: 'brenda2', 13: 'brenda', 37: 'brenda3'}   # 会話の頁 → 顔（叫ぶ・横顔・正面）
 
 
@@ -192,4 +216,4 @@ def brenda():
         if page in BRENDA: Image.fromarray(np.median(seen, axis=0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{BRENDA[page]}.png'))
 
 
-if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'brenda': brenda}[sys.argv[1]]()

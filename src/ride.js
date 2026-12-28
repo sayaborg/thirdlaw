@@ -39,9 +39,9 @@ const RIDE = (function () {
     A.placeBody(man, mech.x, A.footAt(mech)); man.facing = man.lf = mech.facing; man.aim = mech.facing > 0 ? 0 : Math.PI; man.ev = [];
     give(w, host, man); const e = hull(w, mech); e.near = host; return e;   // near：降りた人が、まだ機体の前に居る（離れるまで、触れても乗らない）
   }
-  // 自機が、人の姿で面を始める。at：機体を置いておく床の点 [x, y]。無ければ、機体はこの面に無い
+  // 自機が、人の姿で面を始める。at：機体を置いておく床の点 [x, y]。無ければ、機体はこの面に無い（w.away。耐久だけを次の面へ持ち越す）
   function afoot(w, at) {
-    const e = out(w, w); if (!at) { w.enemies.splice(w.enemies.indexOf(e), 1); return null; }
+    const e = out(w, w); if (!at) { w.away = w.enemies.splice(w.enemies.indexOf(e), 1)[0]; return null; }
     A.placeBody(e.w.m, ...at); sync(e); return e;
   }
   function board(w, host, e) {
@@ -62,7 +62,7 @@ const RIDE = (function () {
     for (const e of w.enemies.slice()) if (e.rides && e.hp > 0 && e.w) turn(w, e, e.alight);   // rides：自分で乗り降りする物。alight：降りたい（操縦者が書く）
   }
   // 面をまたいで持ち越す耐久の割合：降りたまま面が終われば、置いてきた機体の分
-  const hpRate = w => { if (!w.m.crew) return w.m.hp / w.m.hpMax; const e = w.enemies.find(q => q.hull && q.hp > 0); return e ? e.hp / e.hp0 : 1; };
+  const hpRate = w => { if (!w.m.crew) return w.m.hp / w.m.hpMax; const e = w.enemies.find(q => q.hull && q.hp > 0) || w.away; return e ? e.hp / e.hp0 : 1; };
   // 人の絵のコマ：動きから選ぶ
   function frameOf(m) {
     const s = m.wv && m.wv.ws[m.wv.use], aim = !!s && s.shot && s.cd > -HOLD, P = m.P;

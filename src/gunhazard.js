@@ -1,4 +1,4 @@
-// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-5（監房 1-5a と基地 1-5b）。docs/GUNHAZARD.md の「面 1-1」〜「面 1-5」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
+// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b）。docs/GUNHAZARD.md の「面 1-1」〜「面 1-5」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
 // 座標は地図の px（左上原点）。1 px は作品の単位（sim.js の GAME_U.g）。数はどれも原作の実測で、測っていない値には【仮】と書く。
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
@@ -54,7 +54,7 @@ const GH = (function () {
   // ── 出来事 ── 面の表 STAGE の steps が、段 s.ph の順。原作は会話の間止まるが、試作は止めない（会話の係 talk.js の決まり）ので、会話の終わりを待つ段だけが先へ進まない
   const quiet = s => !T.talking(s), run = d => ({ mx: d, dash: true, jump: false });
   // アークを横 x に出す。hard の間は傷つかない。向かう先は、係が欄 pad に入れる
-  function arcIn(w, s, x) { s.arc = unit(s, 'arc', x, { pilot: (w2, e) => e.pad || stand, face: -1, hard: 1 }); w.enemies.push(s.arc); }
+  function arcIn(w, s, x, y) { s.arc = unit(s, 'arc', x, { pilot: (w2, e) => e.pad || stand, face: -1, hard: 1, y: ground(s, x, y) }); w.enemies.push(s.arc); }
   // 地上の一騎打ち：原作の耐久 hp（装甲の分は ARMOR）。尽きると、倒れずに then へ進む。床に降りるまでは hard。飛んでいれば、まず降りる
   function arcDuel(s, hp, then) { Object.assign(s.arc, { hard: 1, pad: stand, after: { quiet: 1, go: (w, e) => { e.hard = 1; e.pad = stand; then(w, e); } }, ...A.hpOf('g', hp * ARMOR) }); s.ph = 'duel'; }
   function duel(w, s) { const e = s.arc; if (e.fly) return arcLand(w, s, e); if (e.hard && !A.inAir(e.w.m)) e.hard = 0; arcRun(w, s, e); }
@@ -134,6 +134,32 @@ const GH = (function () {
       away(w, s) { const e = s.ship; if (!quiet(s)) return; e.off = 1; e.vx = Math.min(e.vx + HILL.ship.out / 60 * VPF, HILL.ship.out * VPF); s.van.way = back; if (s.mx(e.x) < s.W + 130 || !still(s.van)) return; e.hp = 0; say(s, 'end', '（通信）大統領は無事だ。先を急ごう'); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
 
+  // 面 1-4（基地）：敵の出ない会話の面。トレーラーを連れて入り、大統領が無線を使いに行く。外の橋から下へ降りると、兵が裏切りを知らせ、アークが大統領を捕らえる
+  //  hold・brdg・trap：画面の左端が止まる所。park トレーラーが止まる所。gi 兵の [居る所, 話す所]。deck 橋の下の床の高さ。shot 兵が撃たれる間 f【仮】。ark アークが [来る所, 止まる所]、face 自機との間 px【案】、cap・pres 大統領を捕らえた機体と大統領の [来る所, 止まる所]
+  const FORT = { hold: 832, park: 925, brdg: 1697, trap: 1808, deck: 400, gi: [[1720, 1807], [1752, 1840], [1944, 1889]], shot: 40, ark: [2110, 1930], face: 56, cap: [2091, 2008], pres: [2072, 1992] };
+  // 戦わない人と機体：欄 to の横へ、pace px／f で歩いて止まる。rest は止まった時の絵のコマ
+  function strollStep(w, s, e) { const d = s.X(e.to) - e.x, n = Math.min(Math.abs(d), e.pace * PX); e.x += Math.sign(d) * n; e.wk = (e.wk || 0) + n / PX; if (n) e.face = Math.sign(d); e.fr = n ? 1 + (e.wk >> 3) % 3 : e.rest; }
+  const stroll = (s, pic, x, y, o) => ({ type: pic, pic, ly: 1, ext: true, ally: 1, hard: 1, thru: 1, t: 0, tb: [], hb: [], cy: 0, fr: 0, rest: 0, pace: 1, to: x, face: -1, vx: 0, vy: 0, x: s.X(x), y: s.Y(y), step: strollStep, ...o, ...A.hpOf('g', MAN.hp) });
+  const arrived = (s, e) => Math.abs(e.x - s.X(e.to)) < PX / 2;
+  const BASE4 = { ph: 'ride', van: [30, 1, 1.58],
+    first(w, s) { s.lim[1] = s.bound[1] = FORT.hold + VW; s.van.way = tail; },
+    goal: { ride: 'トレーラーと一緒に基地へ入る', walk: '基地の外を調べに、右へ進む', down: '橋の床から下へ降りる（しゃがんでジャンプ）' },
+    steps: {
+      ride(w, s) { if (s.camL < FORT.hold - 1) return; s.lim[0] = s.bound[0] = FORT.hold; s.van.way = () => (s.mx(s.van.x) < FORT.park - 12 ? 1 : 0); s.ph = 'park'; },
+      park(w, s) { if (s.van.way() || !still(s.van)) return; say(s, 'quiet', '大統領：だれも出てこないな。私が基地の無線で連絡をとってみよう'); s.ph = 'quiet'; },
+      quiet(w, s) { if (!quiet(s)) return; const v = s.van; w.enemies.push(s.pres = stroll(s, 'ghpres', s.mx(v.x) + 24, s.my(ground(s, s.mx(v.x), s.my(v.y) - INDOOR)) - MAN.h, { to: FORT.hold + VW + 20, face: 1 })); s.ph = 'send'; },
+      send(w, s) { if (!arrived(s, s.pres)) return; s.pres.hp = 0; say(s, 'alone', 'アルベルト：いやな予感がする。基地の周囲を偵察しておくか'); s.ph = 'alone'; },
+      alone(w, s) { if (!quiet(s)) return; s.lim[1] = s.bound[1] = FORT.brdg + VW; s.ph = 'walk'; },
+      walk(w, s) { if (s.camL < FORT.brdg - 1) return; s.lim[0] = s.bound[0] = FORT.brdg; s.gi = FORT.gi.map(([x]) => stroll(s, 'ghgi', x, FORT.deck - MAN.h)); w.enemies.push(...s.gi); s.ph = 'down'; },
+      down(w, s) { if (A.inAir(w.m) || s.my(A.footAt(w.m)) < FORT.deck - 4) return; s.song = { no: '26' }; s.gi.forEach((e, i) => { e.to = FORT.gi[i][1]; }); say(s, 'gi', '兵士：この基地の士官は、アークの側についた。早く大統領を連れて脱出しろ', 6); s.ph = 'warn'; },
+      warn(w, s) { if (!quiet(s)) return; say(s, 'shot', '兵士：うわあっ！！', 3); s.wave = 0; s.ph = 'shot'; },
+      shot(w, s) { const e = s.gi[2 - s.wave / FORT.shot]; if (s.wave++ % FORT.shot === 0 && e) { e.hp = 0; A.felled(w, e); } if (!quiet(s) || s.wave < FORT.shot * 3) return;
+        s.bound[1] = FORT.trap + VW; arcIn(w, s, FORT.ark[0], FORT.deck - 60); say(s, 'hah', 'アルベルト：はっ！！', 2); s.ph = 'trap'; },
+      trap(w, s) { const e = s.arc, near = s.mx(A.haltX(e.w.m)) <= Math.max(FORT.ark[1], s.mx(w.m.x) + FORT.face); e.pad = near ? stand : { mx: -1, jump: false }; if (s.lim[0] < FORT.trap) { s.lim[0]++; s.lim[1]++; s.bound[0] = Math.min(s.lim[0], s.mx(w.m.x) - 16); return; }   // 画面は 1 f に 1 px ずつ右へ寄る
+        if (!near || !quiet(s)) return; s.song = { no: '14' }; const [c, p] = [FORT.cap, FORT.pres]; w.enemies.push(stroll(s, 'ghcap', c[0], FORT.deck - 15, { to: c[1] }), stroll(s, 'ghpres', p[0], FORT.deck - MAN.h, { to: p[1], rest: 4 }));
+        say(s, 'ark', 'アーク：大統領は捕らえた。こいつらを司令部の監房にぶちこんでおけ', 6); s.ph = 'ark'; },
+      ark(w, s) { if (quiet(s)) s.next = '1-5a'; } } };
+
   // 面 1-5：機体を降りた人で始まる（乗り降りは src/ride.js）。監房でブレンダと会い、扉を破って基地の通路へ出て、自分の機体に乗って脱出する
   //  監房：meet 会話が始まる相手との間 px【仮】。view 画面が止まっている所。door 扉、guard 扉の外の兵、reach 倒れた兵の銃に手が届く間 px、out 部屋を出る所（原作は、ここで下とジャンプ。試作は歩いて出る【案】）
   const CELL = { bren: [56, 144], meet: 90, view: [3, 3], door: { x: 200, y: 121, wall: [192, 96, 208, 144] }, guard: 232, reach: 12, out: 246 };
@@ -164,7 +190,7 @@ const GH = (function () {
       hall(w, s) { const Q = BASE, x = s.mx(w.m.x); if (s.post < Q.post.length && x > Q.post[s.post]) { s.post++; w.enemies.push(man(s, Math.max(40, x - Q.behind), s.my(A.footAt(w.m)) - INDOOR)); }
         if (!w.m.crew) { say(s, 'ride', 'ブレンダ：さあ、これからがあなたの腕の見せ所よ'); s.ph = 'ride'; } else if (!(s.mech.hp > 0)) s.lost = '機体を壊された'; },
       ride(w, s) { if (!w.m.crew && s.mx(w.m.x) > BASE.out && quiet(s)) s.clear = true; } } };
-  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-5a': JAIL, '1-5b': JAILBREAK };
+  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK };
 
   function init(w, id) { const d = D[id], Q = STAGE[id]; A.setGame(w, 'g');
     const s = w.st = { name: id, d, fg: d.fg, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, ph: Q.ph, skin: null, skinTo: null };

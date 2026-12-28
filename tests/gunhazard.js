@@ -34,6 +34,16 @@ for (const [id, R] of Object.entries(RUN)) if (GM.STAGES['g:' + id].has) for (co
   ok(s.clear && seen.join(' ') === R.order, `面 ${id}（${arm}）：${seen.join(' → ')}、${(f / 60).toFixed(0)} 秒で終わる、自機の耐久 ${(100 * w.m.hp / full).toFixed(0)} %、壊した車 ${hit}`);
   const near = R.van ? Math.abs(far - R.van[0]) <= R.van[1] : lag <= 256;    // 1-2：アークが来る時、トレーラーは同じ画面にいる
   ok(near && fled === !!R.flee && s.skin === R.skin && song === 'g_song' + R.song, `面 ${id}（${arm}）：トレーラーは ${far.toFixed(0)} px 走る（${R.van ? '見こみ ' + R.van[0] : 'アークが来る時、自機の ' + lag.toFixed(0) + ' px 後ろ'}${R.flee ? '。爆弾で退いて戻る' : ''}）、色は ${s.skin}、曲は ${song}`); } }
+// 面 1-4：トレーラーと基地に入り、橋から下へ降り、アークに捕まる。敵は出ず、次は監房
+if (GM.STAGES['g:1-4'].has) { const w = play('g:1-4', { mech: 'g' }), s = w.st, seen = []; let f = 0, held = false, still = 0, was = 0, hop = 0;
+  for (; f < 9000 && !w.over; f++) { const x = s.mx(w.m.x), down = s.ph === 'down', off = down && x > 1870; if (seen[seen.length - 1] !== s.ph) seen.push(s.ph); const mx = 'ride walk'.includes(s.ph) ? 1 : off ? -1 : 0;
+    if (f % 15 === 0) { still = mx && Math.abs(x - was) < 2 ? still + 1 : 0; was = x; } if (still > 2 && !hop) { hop = 60; still = 0; } if (hop) hop--; const jump = down && !off ? f % 60 < 8 : hop > 15; frame(w, { mx, crouch: down && !off, jump, jumpPressed: jump && !held, aimX: w.m.x + 9, aimY: w.m.y }); held = jump; }
+  ok(seen.join(' ') === 'ride park quiet send alone walk down warn shot trap ark' && GM.STAGES['g:1-4'].go(w) === 'g:1-5a' && !w.enemies.some(e => !e.ally && !e.hard) && w.m.hp === w.m.hpMax, `面 1-4：${seen.join(' → ')}、${(f / 60).toFixed(0)} 秒`); }
+// 面の地図の、2 升・3 升で 1 本のゆるい坂は、つなぎ目で段にならない（面 1-3・1-4）
+{ const { GUNHAZARD: D } = require('../src/data.js'); for (const id of ['1-3', '1-4']) if (D && D[id]) { const L = D[id].rects.filter(r => r.length === 7 && Math.abs(r[5] - r[6]) < 12 && r[2] - r[0] === 16), bad = L.filter(r => L.some(q => q[0] === r[2] && q[1] === r[1] && Math.sign(q[6] - q[5]) === Math.sign(r[6] - r[5]) && Math.abs(q[5] - r[6]) > 0.1));
+  ok(L.length > 3 && !bad.length, `面 ${id} のゆるい坂 ${L.length} 升、つなぎ目の段 ${bad.length}`); } }
+// 会話を先へ送る：頁が進み、最後の頁で終わる。こちらで書いた知らせは送れない
+{ const T = require('../src/talk.js'), s = { pages: [{ text: 'い' }], conv: 'g', msg: 'あ', msgT: 3, msgL: 3 }; T.next(s); const a = s.msg; T.next(s); const b = T.talking(s), n = { pages: null, conv: null, msg: '知らせ', msgT: 3 }; T.next(n); ok(a === 'い' && !b && n.msgT === 3, '会話を先へ送る'); }
 // 面 1-5：人の姿で始まり、監房でブレンダと会い、銃を拾って通路へ出て、置いてある機体に触れて乗り、脱出する
 if (GM.STAGES['g:1-5a'].has) { const PX = S.gameUnits('g').px, walk = (id, way, n) => { const w = play(id, { mech: 'g' }), s = w.st, seen = []; let still = 0, was = 0, hop = 0, held = false, f = 0, lead = 0, tilt = 0;
     for (; f < n && !w.over; f++) { const x = s.mx(w.m.x); if (seen[seen.length - 1] !== s.ph) seen.push(s.ph); const mx = way[s.ph] || 0; if (f % 15 === 0) { still = mx && Math.abs(x - was) < 2 ? still + 1 : 0; was = x; } if (still > 2 && !hop) { hop = 60; still = 0; } const jump = hop > 15; if (hop) hop--;

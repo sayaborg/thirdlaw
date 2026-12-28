@@ -32,6 +32,7 @@
   #msg[hidden] { display:none; }
   #msg { display:flex; gap:10px; align-items:center; } #msg canvas { flex:none; width:clamp(24px,5vw,48px); image-rendering:pixelated; } #msg canvas[hidden] { display:none; }   /* 会話の話し手の顔 */
   @media (max-width:600px) { #msg { top:auto; bottom:4px; } }   /* 狭い画面ではボタンと重なるので下に */
+  @media (pointer:coarse) { #msg { pointer-events:auto; } }   /* 指で触れると、会話を次の頁へ送る。マウスでは、窓の上でも照準が効くようにすり抜ける */
   #wrap.chart #msg { display:none; }   /* 一時停止の小さい地図が出ている間は、会話の窓を引っこめる（重なるため） */
   #bMenu { top:6px; } #bPause { top:46px; }
   #bMenu, #bPause { position:absolute; left:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:var(--ink); }
@@ -147,6 +148,7 @@
         <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>歩く（空中ブースト中は機体を傾ける）</dd>
         <dt><kbd>S</kbd>＋<kbd>Space</kbd></dt><dd>すり抜け足場から下へ降りる</dd>
         <dt><kbd>Shift</kbd></dt><dd>ローラーダッシュ</dd>
+        <dt><kbd>Enter</kbd></dt><dd>会話を次の頁へ送る。タッチでは会話の窓に触れる（待っていても進む）</dd>
         <dt><kbd>X</kbd></dt><dd>機体を降りる（ガンハザードの面。機体は降りた所に残り、触れると乗る）。画面の左の「機体を降りる」ボタンでも同じ</dd>
         <dt><kbd>Space</kbd></dt><dd>押すとジャンプ、空中で押し続けるとブースト。レイノス2 の無重力では方向キーと同時に押して加速。上昇加速で肩を上げます。マウス操作・射撃・<kbd>F</kbd> での照準固定を優先します。過熱中は冷えるまで噴射できません</dd>
         <dt><kbd>S</kbd></dt><dd>しゃがむ（高く跳べる）</dd>
@@ -162,11 +164,11 @@
     <section>
       <h2>この版について</h2>
       <ul>
-        <li>レイノス・ヴァルケン・レイノス2 の全部の面と、ガンハザードの最初の 4 面を、一つの物理で動かす。敵の出る所と動きの決まりは原作の解析から</li>
+        <li>レイノス・ヴァルケン・レイノス2 の全部の面と、ガンハザードの最初の 5 面を、一つの物理で動かす。敵の出る所と動きの決まりは原作の解析から</li>
         <li>機体は 1 G ＝ 9.8 m/s² の世界で、脚の力と噴射口（主噴射・背中・肩）だけで動く。敵の機体も同じ物理で歩く</li>
         <li>1 px の長さは、ヴァルケンが 14 cm、レイノスが 19 cm、レイノス2 が 16 cm、ガンハザードが 14 cm。跳ぶ高さと歩く速さは原作に合わせた</li>
         <li>武器の傷と耐久力は、どの作品も J（運動エネルギー）で数える。どの作品の機体でも、どの面にも出られる</li>
-        <li>ガンハザードは、自機 5 機と主武器（4 種類 × 5 段）が、どの面でも使える。面は、1-1（港）・1-2（街）・1-3（岩山）・1-5（監房と基地。機体を降りて始まる）の 4 つ</li>
+        <li>ガンハザードは、自機 5 機と主武器（4 種類 × 5 段）が、どの面でも使える。面は、1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房と基地。機体を降りて始まる）の 5 つ</li>
         <li>クリアしたミッションには ✓、目標も全部果たすと ★ が付く（このブラウザに残る）</li>
         <li><a href="https://github.com/sayaborg/thirdlaw/blob/stage2-zero-g/docs/DESIGN.md" target="_blank" rel="noopener">機体の動きと設計</a></li>
       </ul>
@@ -208,7 +210,7 @@ const ART = /*ART*/;
   for (const n in STAGES) if (!BG[STAGES[n].look]) throw new Error(n + '：背景の描き方が無い（' + STAGES[n].look + '）');
   function makeWorld(again) { return GM.makeWorld(stage, { again, mech: pick.mech, grade: (pick.grade || {})[STAGES[stage].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) }); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
   let w = null;
-  const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false, ride: false };
+  const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false, ride: false, talk: false };
   let showJ = false; const bones = [];
   let mouse = null, idleMouse = null, mdown = false, showF = false, slow = false;
   let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;   // shake：画面のゆれ。原作でゆれるのはヴァルケンの場面の出来事だけ（縦 ±1 px。検証 398.4。sim.js の quake）で、撃つ・着地・爆発のゆれはこの試作の演出【案】
@@ -384,6 +386,7 @@ const ART = /*ART*/;
     if (e.code === 'KeyB') $('bBrake').click();
     if (e.code === 'KeyQ') $('bWeapon').click();
     if (e.code === 'KeyF') $('bLock').click();   // 照準を前に固定する切りかえ（試作 222）
+    if (e.code === 'Enter') edge.talk = true;   // 会話を次の頁へ
     if (e.code === 'KeyX') edge.ride = true;   // 機体を降りる（乗るのは、触れるだけ。src/ride.js）
     if (e.code === 'KeyG') $('bGod').click();
     if (e.code === 'KeyK') fall(1);
@@ -405,6 +408,7 @@ const ART = /*ART*/;
   // 照準を前に固定する切りかえ（原作レイノス2 のボタン。解析 56 の 10 章。試作 230）：押した瞬間に自機の印を反転する（sim.js の lockPressed）。レイノス2 では、固定していないときに倒すと倒した量に 1/4 を足す
   $('bLock').addEventListener('click', () => { edge.lock = true; });   // 表示は描くときに自機の印から（面をやり直すと印も消えるので）
   $('bLock').addEventListener('pointerdown', e => e.stopPropagation());
+  $('msg').addEventListener('pointerdown', e => { edge.talk = true; e.stopPropagation(); });   // 会話の窓に触れると、次の頁へ
   $('bRide').addEventListener('click', () => { edge.ride = true; }); $('bRide').addEventListener('pointerdown', e => e.stopPropagation());
   // 手に持たない武器のボタン（sim.js の subSlots。検証 625.1）：1 つに 1 つ。押している間、その枠の引き金を引く。キーは n 番目が数字の n、1 番目は E と右ボタンも
   const subOn = new Set(); let subKey = '';
@@ -436,7 +440,7 @@ const ART = /*ART*/;
     const zg = zgCtl();
     const i = {
       mx: ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0),
-      walk: !!(keys.KeyW || keys.ArrowUp), crouch: !!(keys.KeyS || keys.ArrowDown), jump: !!keys.Space, jumpPressed: edge.jump, lockPressed: edge.lock, ride: edge.ride,
+      walk: !!(keys.KeyW || keys.ArrowUp), crouch: !!(keys.KeyS || keys.ArrowDown), jump: !!keys.Space, jumpPressed: edge.jump, lockPressed: edge.lock, ride: edge.ride, talk: edge.talk,
       dash: !!(keys.ShiftLeft || keys.ShiftRight), fire: mdown && weapon === 0, cannon: mdown && weapon === 1, hit: edge.hit, aimX: null, aimY: null,
     };
     // 2 つ目の引き金（E・右ボタン）：手に持たない武器があればその 1 つ目、無ければ主砲
@@ -1090,7 +1094,7 @@ const ART = /*ART*/;
     if (!menuOn && !filmDone && !rest) {
       acc += dtR * (slow ? 0.25 : 1) * GM.pace(w); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
-      while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = edge.ride = false; events(); acc -= DT; n++; }
+      while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = edge.ride = edge.talk = false; events(); acc -= DT; n++; }
       { const q = TALK.heard(w.st, talkO); talkO = q.now; for (const id of q.ids) sfx('se', id); }   // 会話の窓と文字の音
       if (n === 16) acc = 0;
       //  結果を決めるのも、いつ移るかも src/game.js（judge・after）。ここは画面を替えるだけ
