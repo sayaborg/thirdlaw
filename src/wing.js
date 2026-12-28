@@ -7,10 +7,10 @@ const WING = (function () {
   // 役割：lead 戦う時に自機より敵の側へ出る長さ、gap 前に出ても、相手とこれだけは間を空ける、back 自機の後ろに居てよい長さ（敵がいない間は、後ろ back から前 lead までの中なら動かない）、half 残りの耐久がこの割合を切ると、戦う時も自機の後ろへ下がる、near 立ち止まる幅、far ここまで離れたら、撃ちながら追いつくのが先、sight 撃つ相手を探す広さ、rounds 持って出る弾の数、low 残りの耐久がこの割合を切ると引く（ガンハザードの原作の決まり）
   //  lead は使い捨ての試しで効き目が一番あった値、rounds は原作の並の僚機（段 1）の値。どちらも遊んで直す【案】
   const ROLE = { line: { lead: 7, gap: 9, back: 6, near: 1.2, far: 13, sight: 28, rounds: 300, half: 0.5, low: 0.25 } };
-  // 乗る人：mech 機体（game.js の表 MECHS の名前）、arms 武器の一式を作る（最後の任務なので、VULCAN はレベル 2）、face 会話の顔、lines 言うこと（こちらで書いた文【案】）
+  // 乗る人：mech 機体（game.js の表 MECHS の名前）、arms 武器の一式を作る（最後の任務なので、VULCAN はレベル 2）、face 会話の顔、crew 脱出した時の人（src/ride.js の表 CREW）、lines 言うこと（こちらで書いた文【案】）
   const WHO = {
-    kurtz: { name: 'カーツ', mech: 'v', arms: () => A.valkenArms({ cur: 0, lv: [2, 0, 0, 1, 0], p: [8, 3, 4, 5, 5] }), role: 'line', game: 'v', face: 'v_e4', lines: { join: '降りました。隊長の前を受け持ちます', hurt: '機体がもちません。引きます。先へ行ってください', empty: '弾が尽きました。引きます。先へ行ってください', lost: '脱出しました。私は無事です。先へ行ってください' } } };
-  const KEEP = 5, SAME = 15, HOLD = 1.5, OUT = 9;   // 相手選びの重み（m に直した損得）：KEEP 今の相手は替えない、SAME 自機がねらっている相手は譲る。HOLD：選び直すまでの秒。OUT：画面の外へこれだけ出たら、引き終わり【案】
+    kurtz: { name: 'カーツ', mech: 'v', arms: () => A.valkenArms({ cur: 0, lv: [2, 0, 0, 1, 0], p: [8, 3, 4, 5, 5] }), role: 'line', crew: 'kurtz', game: 'v', face: 'v_e4', lines: { join: '降りました。隊長の前を受け持ちます', hurt: '機体がもちません。引きます。先へ行ってください', empty: '弾が尽きました。引きます。先へ行ってください', lost: '脱出しました。私は無事です。拾えなければ、先へ行ってください', saved: '助かりました。後ろに乗せてもらいます' } } };
+  const KEEP = 5, SAME = 15, HOLD = 1.5, OUT = 9, CALL = 8, REACH = 0.8;   // 相手選びの重み（m に直した損得）：KEEP 今の相手は替えない、SAME 自機がねらっている相手は譲る。HOLD：選び直すまでの秒。OUT：画面の外へこれだけ出たら、引き終わり。CALL：脱出した人が、止まった自機へ走り出す近さ。REACH：そこまで行けば乗れる近さ【案】
   const view = w => { const s = w.st; return [s.X(s.camL), s.X(s.camL + s.vw)]; };
   const open = (x, y, X, Y) => { const n = Math.ceil(Math.hypot(X - x, Y - y)); for (let k = 1; k < n; k++) if (A.solidAt(x + (X - x) * k / n, y + (Y - y) * k / n)) return false; return true; };   // 間に地形が無いか（1 m おき）
   const foes = w => w.enemies.filter(e => e.hp > 0 && !e.ally && !e.hard && !e.deco && !e.hide && !e.child && !A.isThru(e) && isFinite(e.x));
@@ -38,20 +38,31 @@ const WING = (function () {
     const K = WHO[Q.who], x = w.st.X(Q.at), e = RD.mech(w, K.mech, MECHS[K.mech], K.arms(), x, A.groundAt(x, w.m.y + 3), { pilot, role: ROLE[K.role], who: K, wing: q });
     e.hp = e.hp0 * q.hp; if (!q.met) { q.met = 1; tell(w, e, 'join'); } return e;
   }
-  // 1 拍。Q：面の表の欄 wing { who, at }。面をまたぐ様子 q は w.carry.wing[who]：hp 耐久の割合、rounds 残りの弾、out 引いた・失った
+  // 脱出した人：伏せて待ち、自機がそばで止まると走ってくる。敵は人をねらわず、伏せた人の上を弾が通る（欄 thru）。名前のある仲間は、ここでは死なない（docs/WINGMAN.md）
+  const come = (w, em) => RD.firm(w.m) && !w.m.crew && Math.abs(w.m.x - em.x) < CALL && Math.abs(A.groundAt(w.m.x, w.m.y) - A.groundAt(em.x, em.y)) < 3;
+  const manPilot = (w, e, em) => { const d = w.m.x - em.x, go = come(w, em) && Math.abs(d) > REACH / 2; return { mx: go ? Math.sign(d) : 0, crouch: !go, ax: em.x + (Math.sign(d) || 1) * 10, ay: em.y }; };
+  const bail = (w, e) => { const m = e.w.m, y = A.groundAt(m.x, m.y + 1); return isFinite(y) ? RD.member(w, e.who.crew, m.x, y, { pilot: manPilot, thru: 1, hard: 1 }) : null; };
+  // 拾えたか：人が、止まっている自機の足もとに着いた
+  const picked = (w, man) => come(w, man.w.m) && Math.abs(w.m.x - man.w.m.x) < REACH;
+  // 任務の始め：前の任務の様子 all から、次の任務 id の始めの様子を作る。拾えなかった仲間は、次の任務を 1 つ休む。拾われた・自分で引いた仲間は、満ちて戻る。同じ任務のやり直しでは、始めた時の様子に戻る
+  const muster = (all, id) => Object.fromEntries(Object.entries(all || {}).filter(([, q]) => q.at !== id ? q.out === 'lost' : q.rest).map(([k]) => [k, { hp: 0, rounds: 0, out: 'rest', rest: 1, at: id }]));
+  // 1 拍。Q：面の表の欄 wing { who, at }。面をまたぐ様子 q は w.carry.wing[who]：hp 耐久の割合、rounds 残りの弾、out 引いた・脱出した・拾われた・休み、at どの任務の様子か
   function step(w, Q, MECHS) {
     if (!Q || !w.st || w.enter) return;   // 自機が動けるようになってから。先に艦から出る所は、始まりの動きの絵が見せる
-    const all = w.carry.wing || (w.carry.wing = {}), q = all[Q.who] || (all[Q.who] = { hp: 1, rounds: ROLE[WHO[Q.who].role].rounds, out: '' });
+    const all = w.carry.wing || (w.carry.wing = {}), q = all[Q.who] || (all[Q.who] = { hp: 1, rounds: ROLE[WHO[Q.who].role].rounds, out: '', at: w.carry.task });
     if (!w.wing) { if (q.out) return; w.wing = join(w, Q, q, MECHS); w.wing.fired = 0; }
     const e = w.wing, em = e.w.m; if (e.say && !(w.st.msgT > 0)) { TK.tell(w.st, e.who.game, [{ who: e.who.face, text: e.who.name + '：' + e.say }]); e.say = ''; }
+    if (e.man && picked(w, e.man)) { w.enemies.splice(w.enemies.indexOf(e.man), 1); e.man = null; q.out = 'saved'; tell(w, e, 'saved'); w.m.ev.push(['ride']); }
     if (e.gone) return;
     q.rounds -= (e.spent || 0) - e.fired; e.fired = e.spent || 0; q.hp = Math.max(0, e.hp / e.hp0);
-    if (!(e.hp > 0)) { q.out = 'lost'; e.gone = 1; tell(w, e, 'lost'); return; }
+    if (!(e.hp > 0)) { q.out = 'lost'; e.gone = 1; e.man = bail(w, e); tell(w, e, 'lost'); return; }
     if (!q.out && (q.hp <= e.role.low || q.rounds <= 0)) { q.out = q.hp <= e.role.low ? 'hurt' : 'empty'; e.think = 0; tell(w, e, q.out); }
     if (q.out) { const [l, r] = view(w); if (em.x < l - OUT || em.x > r + OUT) { e.gone = 1; w.enemies.splice(w.enemies.indexOf(e), 1); } }
   }
   // 画面の文：だれが、残りの耐久と弾はどれだけか
-  const status = w => { const e = w.wing; if (!e) return ''; const q = e.wing, d = Math.round(e.w.m.x - w.m.x); return '　' + e.who.name + '機 ' + (q.out === 'lost' ? '脱出' : e.gone ? '後退した' : q.out ? '後退中' : '耐久 ' + Math.ceil(q.hp * 100) + '%　弾 ' + Math.max(0, q.rounds) + (Math.abs(d) > e.role.far ? (d > 0 ? '　前方 ' : '　後方 ') + Math.abs(d) + ' m' : '')); };
-  const api = { ROLE, WHO, step, status, choose };
+  const status = w => { const e = w.wing; if (!e) return ''; const q = e.wing, d = Math.round((e.man || e).w.m.x - w.m.x); return '　' + e.who.name + '機 ' + (q.out === 'saved' ? '乗員を収容' : e.man ? '脱出。乗員は' + (d > 0 ? '前方 ' : '後方 ') + Math.abs(d) + ' m' : q.out === 'lost' ? '脱出' : e.gone ? '後退した' : q.out ? '後退中' : '耐久 ' + Math.ceil(q.hp * 100) + '%　弾 ' + Math.max(0, q.rounds) + (Math.abs(d) > e.role.far ? (d > 0 ? '　前方 ' : '　後方 ') + Math.abs(d) + ' m' : '')); };
+  // 印を付ける物：戦っている僚機か、拾われるのを待つ人
+  const shown = w => { const e = w.wing; return e && (e.man || !e.gone && e) || null; };
+  const api = { ROLE, WHO, CALL, step, status, shown, muster, choose };
   if (node) module.exports = api; return api;
 })();

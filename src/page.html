@@ -748,7 +748,7 @@ const ART = /*ART*/;
   // 小さい地図（レイノス2 の画面の左下。検証 412.2。実）：1 点 ＝ 地図の px 個ぶんで、まん中が画面の中心。at 左上・n 広さ（画面の点）、grid 地図に付いて動く線の間（点）、dot 物の印の大きさ。
   //  赤い枠が今の画面、水色が自機と味方、赤が敵、黄の 1 点が誘導弾（欄 alert）。出る形は物の欄 blip（l2scene.js の BLIP。大きい物は網目の四角）。欄の無い物は、敵なら印、味方・弾が抜ける物（爆発・絵だけの物）・隠れている物は出さない
   // 僚機の印：自機と同じ形なので、頭の上に水色（レーダーの味方の色）の三角を出す。画面の外に居る時は、居る側の端に横向きで出す
-  function wingPut() { const e = w.wing; if (!e || e.gone) return; const em = e.w.m, u = cv.width / OW, x = ax(em.x), y = ay(em.y) - 26, in1 = x > 4 && x < VW - 4, X = clamp(x, 6, VW - 6), Y = clamp(y, 10, VH - 10), d = in1 ? [[-4, -5], [4, -5], [0, 0]] : x < 0 ? [[2, -4], [2, 4], [-4, 0]] : [[-2, -4], [-2, 4], [4, 0]];
+  function wingPut() { const e = WING.shown(w); if (!e) return; const em = e.w.m, u = cv.width / OW, x = ax(em.x), y = ay(em.y) - 26, in1 = x > 4 && x < VW - 4, X = clamp(x, 6, VW - 6), Y = clamp(y, 10, VH - 10), d = in1 ? [[-4, -5], [4, -5], [0, 0]] : x < 0 ? [[2, -4], [2, 4], [-4, 0]] : [[-2, -4], [-2, 4], [4, 0]];
     g.save(); g.setTransform(Z, 0, 0, Z, 0, 0); g.fillStyle = '#40e0f8'; g.strokeStyle = '#003040'; g.lineWidth = 1; g.beginPath(); d.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](X + a, Y + b)); g.closePath(); g.fill(); g.stroke(); g.restore(); }
   function radarPut(R) { const s = w.st; if (!R || !s || s.camL === undefined) return; const u = cv.width / OW, [W, H] = R.n, cx = s.camL + VW / 2, cy = s.camT + VH / 2, X = x => Math.round((x - cx) / R.px + W / 2), Y = y => Math.round((y - cy) / R.px + H / 2);
     const box = (x, y, a, b, col) => { const x0 = Math.max(x, 0), y0 = Math.max(y, 0), x1 = Math.min(x + a, W), y1 = Math.min(y + b, H); if (x1 > x0 && y1 > y0) { g.fillStyle = col; g.fillRect(x0 * u, y0 * u, (x1 - x0) * u, (y1 - y0) * u); } };
@@ -896,7 +896,7 @@ const ART = /*ART*/;
     const drawOwn = () => { barPut(w.m); if (w.m.beam) beamPut(w.m.beam);   // 光の線は、撃つ機体の後ろ（原作の画面）
       lit(lookOf().me, w.hurtF, w.hurtN, () => bodyPut(w.m)); };
     // 人の絵（src/ride.js の表 CREW）：コマは動きから選ぶ。絵は左向きで、足の裏は紙のまん中の 9 px 下。体の傾きに回す
-    const crewPut = m => { const p = shotPic({ art: RIDE.CREW[m.crew].pic }); if (!p) { const [x0, y0, x1, y1] = bodyBox(m, m.P); R(ax(x0), ay(y1), ax(x1) - ax(x0), ay(y0) - ay(y1), '#e07030'); return; } const h = p.im.height; spr(p.im, m.x, m.y, m.th * m.facing, h / 2, h / 2 + 9 - (m.P.hStand - m.P.hip[1]) / PXM, m.facing > 0, PXM / PX, [RIDE.frameOf(m) * h, h]); };
+    const crewPut = m => { const C = RIDE.CREW[m.crew], fr = RIDE.frameOf(m), v = C.one && skinOf('vx_' + C.pic + fr), p = C.one ? v && v.width && { im: v } : shotPic({ art: C.pic }); if (!p) { const [x0, y0, x1, y1] = bodyBox(m, m.P); R(ax(x0), ay(y1), ax(x1) - ax(x0), ay(y0) - ay(y1), '#e07030'); return; } const h = p.im.height; spr(p.im, m.x, m.y, m.th * m.facing, h / 2, h / 2 + C.foot - (m.P.hStand - m.P.hip[1]) / PXM, m.facing > 0, PXM / PX, [C.one ? 0 : fr * h, h]); };
     // 乗り降りできる体（自機と、降りて残した機体・仲間）を描く：体の欄 mech（機体の表の名前）か crew（人の表の名前）から
     const bodyPut = m => {
       if (m.crew) { if (jetPic(1)) for (const q of jetsOf(m)) flame(m, jetPic(1), ...q.slice(0, 3), q[4]); crewPut(m); return; }
