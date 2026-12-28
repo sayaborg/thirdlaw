@@ -29,6 +29,7 @@ on v; need vscenes; echo "== 僚機（付いてくる・別の敵を撃つ・引
 on v text; need vscenes; echo "== 停戦の夜（運ぶ・撃たれるまで撃てない・失っても進む）"; node vnight.js
 on l2 text; need vscenes; echo "== 落ちる 1 機（軌道・3 機で引く・足りない引き方）"; node l2fall.js
 on l text; need vscenes; echo "== 漂う人たち（引いて止める・銃を向けた機体・空気が切れた艇）"; node ldrift.js
+on v l l2 text; need vscenes; echo "== 次にする事の表示（全部の面に出るか）"; node goals.js
 on body; echo "== ジャンプ"; node jumph.js
 on body; echo "== 着地"; node jumpland.js
 on body; echo "== 着地で止まる"; node landstop.js | head -4
