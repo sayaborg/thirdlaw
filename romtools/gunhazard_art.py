@@ -4,7 +4,7 @@
 機体：立ち姿（面 5-1、バルカン）の部品ごとに 1 枚。g<番号>_arm 手前の腕と武器・_torso 体・_legn 手前の脚・_legf 奥の脚。番号は src/sim.js の表 GHBODY。
   body.json：部品の左上の、床に立つ足の裏のまん中から見た置き場 [右, 下]（px）
 弾：ghvul・ghsg（バルカン・ショットガンの弾。段ごと、右向き）、ghla（レーザーの始めの形と線の切り口。段ごと）、ghnap（ナパームの弾）、ghfire（爆発。18 f）、ghhit（銃弾が当たった火花。8 f）、ghmuz（銃口の光）、ghcase（薬莢）
-特殊武器の弾：ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）
+特殊武器の弾：ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）、ghseek（シーカー。右向き）
 スプライトの絵の置き場は VRAM の $C000（バイト）。"""
 import json, os
 from PIL import Image
@@ -101,6 +101,7 @@ def special(g, save, strip):
     def lie(v): im = Image.new('RGBA', (32, 32)); im.paste(tile(P, v), (8, 0)); return im   # 置き場は絵の下の端（床）
     save('ghmina', lie(0x2280)); save('ghminb', strip([lie(v) for v in (0x2286, 0x2288) for _ in range(12)])); P = at(hold, 3, 14)
     save('ghflam', strip([tile(P, v | (f & 1) << 14) for f, v in enumerate(v for v in (0x2288, 0x2286, 0x2284, 0x2282) for _ in range(4))]))   # 1 f おきに左右を裏返す
+    hold = g.special(3); save('ghseek', middle(tile(at(hold, 0, 5), 0x2284), 16))
 
 
 if __name__ == '__main__': main()
