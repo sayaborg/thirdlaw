@@ -1,5 +1,5 @@
 // 僚機（src/wing.js）：出る・付いてくる・自機と別の敵を撃つ・傷か弾切れで引く・脱出しても任務は続く・次の場面へ様子を持ち越す・任務の始めとやり直しで戻る
-const { play, frame, sow, GM } = require('./world.js'), S = require('../src/sim.js'), WG = require('../src/wing.js');
+const { play, frame, sow, GM } = require('./world.js'), S = require('../src/sim.js'), A = S, WG = require('../src/wing.js');
 let bad = 0; const ok = (name, c, v = '') => { console.log((c ? 'ok  ' : 'NG  ') + name + '　' + v); if (!c) bad = 1; };
 const ID = 'v:12', R = WG.ROLE.line, start = (opt = {}) => { const w = play(ID, { enter: false, ...opt }); sow(w, 977); frame(w, {}); return w; };
 const calm = w => { w.st.todo.forEach(o => { o.done = 1; }); w.st.act = []; w.enemies = w.enemies.filter(e => e.ally); };   // 敵の出ない面にする
@@ -20,4 +20,6 @@ const gap = w => Math.abs(w.wing.w.m.x - w.m.x);
   w.carry.wing.kurtz.out = 'hurt'; const kept = GM.keep(); w = play('v:13', { enter: false, keep: true }); frame(w, {}); ok('引いた後の場面には出ない', !w.wing);
   GM.back(kept); GM.leave(w); w = play(ID, { enter: false, keep: true }); frame(w, {}); ok('任務の始めには、満ちて出る', w.wing && w.wing.hp === w.wing.hp0 && w.wing.wing.rounds === R.rounds); }
 { const w = play('v:0', { enter: false }); frame(w, {}); ok('欄 wing の無い面には出ない', !w.wing && WG.status(w) === ''); }
+{ const wall = 1300, w = play('g:2-7', { enter: false }); sow(w, 977); frame(w, {}); calm(w); A.placeBody(w.m, w.st.X(1400), A.groundAt(w.st.X(1400), w.st.Y(440))); let f = 0; for (; f < 1500 && w.st.mx(w.wing.w.m.x) < wall + 60; f++) { w.m.hp = w.m.hpMax; frame(w, {}); }
+  ok('高さ 14 m の段を噴いて登り、付いてくる', w.st.mx(w.wing.w.m.x) >= wall + 60, f + ' f　' + WG.status(w)); }
 process.exitCode = bad;

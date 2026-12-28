@@ -4,7 +4,7 @@
 const GH = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : { setGame, ghWpn, ghArms, GHBODY, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, footAt, trunkM, dice, hurt, solidAt, touchMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, thinAt, getG: () => G };
-  const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE, BR = node ? require('./brain.js') : BRAIN;
+  const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE, BR = node ? require('./brain.js') : BRAIN, PL = node ? require('./pilot.js') : PILOTS;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
 
@@ -239,15 +239,12 @@ const GH = (function () {
   //  基地：suit 自分の機体、rest 並んでいるほかの機体、out 出口（原作の印は 1828。地図の右の端 1840 で止まる機体が届くように、少し手前）
   const BASE = { bren: 246, suit: 1552, rest: [1639, 1719], floor: 416, out: 1804 };
   // 前を行く仲間：自機の at px 先を保って歩き、見える敵を撃つ。物の欄 lead（自機から右へ px。無ければ at）と range（居てよい横 [左, 右]。無ければ面の端まで）で変えられる。傷つくと（欄 hurt）撃てなくなるが、付いてくる【案】
-  const LEAD = { at: 125, slack: 15, sight: 190, hop: 70 };   // hop：壁に当たると、床から 1 回ずつ、この f だけ跳ぶ釦を押す（原作のブレンダは 1 回で約 69 px 上がる）
-  function leadPilot(w, e, em) { const s = w.st, to = A.clamp(s.mx(w.m.x) + (e.lead ?? LEAD.at), ...(e.range || [40, s.W - 40])), d = to - s.mx(A.haltX(em)), mx = Math.abs(d) > LEAD.slack ? Math.sign(d) : 0, foe = e.hurt ? null : w.enemies.filter(q => !q.ally && q.hp > 0 && Math.abs(q.x - em.x) < LEAD.sight * PX).sort((a, b) => Math.abs(a.x - em.x) - Math.abs(b.x - em.x))[0];
-    if (!(e.hop > 0) && A.walled(em, mx)) e.hop = LEAD.hop;
-    return { mx, jump: e.hop > 0, throttle: A.inAir(em) ? 1 : null, crouch: !!e.hurt && !mx, ax: foe ? foe.x : em.x + (mx || em.facing) * 10, ay: foe ? (foe.w ? foe.w.m.y : foe.y) : em.y, fire: !!foe }; }
-  // 操縦者（pilot）は物理の 1 歩ごとに呼ばれるので、f の数えは、1 f ごとの step で進める
-  const leadStep = (w, s, e) => { if (e.hop > 0) e.hop--; };
+  const LEAD = { at: 125, slack: 15, sight: 190 };
+  function leadPilot(w, e, em) { const s = w.st, to = s.X(A.clamp(s.mx(w.m.x) + (e.lead ?? LEAD.at), ...(e.range || [40, s.W - 40]))), foe = !e.hurt && PL.nearest(w.enemies.filter(q => !q.ally && q.hp > 0 && Math.abs(q.x - em.x) < LEAD.sight * PX), em), P = PL.walk(em, to, { near: LEAD.slack * PX, foe: foe && PL.bodyOf(foe) });
+    return { ...P, crouch: !!e.hurt && !P.mx, fire: !!foe }; }
   const JAILBREAK = { ph: 'hall', van: null,
     first(w, s) { const Q = BASE; s.mech = RD.afoot(w, [s.X(Q.suit), s.Y(Q.floor)]);
-      s.bren = RD.member(w, 'bren', s.X(Q.bren), ground(s, Q.bren, 144 - INDOOR), { pilot: leadPilot, step: leadStep, after: { quiet: 1, go: (w2, e) => { e.hurt = e.thru = 1; } } });
+      s.bren = RD.member(w, 'bren', s.X(Q.bren), ground(s, Q.bren, 144 - INDOOR), { pilot: leadPilot, after: { quiet: 1, go: (w2, e) => { e.hurt = e.thru = 1; } } });
       for (const x of Q.rest) w.enemies.push(unit(s, 'leros', x, { pilot: () => stand, face: -1, thru: 1, y: ground(s, x, Q.floor - INDOOR) })); },
     goal: { hall: ['通路の先の、自分の機体まで行く', BASE.suit], ride: ['右の出口から脱出する', BASE.out] },
     steps: {
@@ -336,7 +333,7 @@ const GH = (function () {
   const OUT = { ph: 'climb', van: null,
     first(w, s) { const Q = OUTER, [l, r, y] = Q.sill; s.lim[0] = s.bound[0] = Q.left; s.lim[1] = s.bound[1] = Q.end + VW; s.put([s.X(l), s.X(r), s.Y(y), s.Y(y + 4), 1]);
       w.enemies.push({ type: 'ghship', pic: 'ghship', ly: 1, ext: true, ally: 1, thru: 1, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(Q.ship[0]), y: s.Y(Q.ship[1]), hb: [], tb: [], ...A.hpOf('g', 1) });
-      s.bren = RD.member(w, 'bren', s.X(Q.bren), ground(s, Q.bren, 336 - INDOOR), { pilot: leadPilot, step: leadStep, after: { quiet: 1, go: (w2, e) => { e.hurt = e.thru = 1; } } }); },
+      s.bren = RD.member(w, 'bren', s.X(Q.bren), ground(s, Q.bren, 336 - INDOOR), { pilot: leadPilot, after: { quiet: 1, go: (w2, e) => { e.hurt = e.thru = 1; } } }); },
     goal: { climb: ['外壁を右へ進み、輸送機へ向かう', aboard], ship: ['輸送機の扉に飛び乗る', aboard] },
     steps: {
       climb(w, s) { posts(w, s, OUTER); waves(w, s); if (s.camL >= OUTER.end - 1) s.ph = 'ship'; },
@@ -543,6 +540,6 @@ const GH = (function () {
   // pos：原作の計器にある、湧く敵の残り（点の合計のうち、まだ倒していない割合）
   const hud = w => { const s = w.st; return { msg: T.shown(s), goal: aim(w, s), pos: s.quota === undefined ? '' : '　敵の残り ' + Math.ceil(100 * s.quota / BR.quota(s.name)) + '%' }; };   // 湧く敵の段に入るまでは、残りを出さない
   const api = { init, step, cam, hud, PX, VW, VH, has: id => !!(D && D[STAGE[id].map || id]), saved: s => STAGE[s.name].saved ? STAGE[s.name].saved(s) : null, goal: (id, carry) => STAGE[id].saved ? !!carry.won[id] : null,   // map：ほかの面の地図を使う面。saved：連れ帰った人数 [人, 居た人]。goal：その全員を連れ帰ったか（人を連れて帰る面だけ）
-    STAGE, kit: { A, T, RD, PX, FPS, say, unit, man, stroll, strollStep, thing, quiet, nearest, sight, leadPilot, leadStep, ground, MAN } };   // 面を別のファイルから足す時に使う（src/ghcut.js）
+    STAGE, kit: { A, T, RD, PX, FPS, say, unit, man, stroll, strollStep, thing, quiet, nearest, sight, leadPilot, ground, MAN } };   // 面を別のファイルから足す時に使う（src/ghcut.js）
   if (node) { module.exports = api; require('./ghcut.js'); } return api;
 })();
