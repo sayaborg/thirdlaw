@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 798）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 799）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -28,10 +28,11 @@
   #bWeapon { position:absolute; right:6px; top:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:#ffe9a6; }
   body.touch main > h1 { display:none; } body.touch main { padding:0; } body.touch #hud, body.touch #dev, body.touch .cols { margin-left:8px; margin-right:8px; }
   /* 言葉（会話・知らせ）：遊びは止まらないので、画面の上に寄せた幅の狭い箱に小さめに出す。ボタンより下の重なり */
-  #msg { position:absolute; left:50%; top:10%; transform:translateX(-50%); width:max-content; max-width:min(34em, calc(100% - 16px)); box-sizing:border-box; padding:6px 12px; border-radius:8px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.7vw,14px)/1.55 ui-monospace,Menlo,Consolas,monospace; color:#ffe9a6; pointer-events:none; }
+  #pic { --goalF:clamp(9px,1.6vw,14px); }   /* 次にする事の字の大きさ。会話の窓は、その 1 行の下から */
+  #msg { position:absolute; left:50%; top:max(10%, calc(var(--goalF)*1.4 + 14px)); transform:translateX(-50%); width:max-content; max-width:min(34em, calc(100% - 16px)); box-sizing:border-box; padding:6px 12px; border-radius:8px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.7vw,14px)/1.55 ui-monospace,Menlo,Consolas,monospace; color:#ffe9a6; pointer-events:none; }
   #msg[hidden] { display:none; }
   #clock { position:absolute; right:6px; bottom:6px; padding:2px 6px; border-radius:4px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.5vw,13px)/1.4 ui-monospace,Menlo,Consolas,monospace; color:#b8e0c4; pointer-events:none; }   /* 任務の時計（src/order.js） */
-  #goal { position:absolute; left:6px; top:6px; max-width:calc(100% - 12px); box-sizing:border-box; padding:2px 6px; border-radius:4px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.6vw,14px)/1.4 ui-monospace,Menlo,Consolas,monospace; color:#ffe6a8; pointer-events:none; }   /* 次にする事（src/order.js の goal） */
+  #goal { position:absolute; left:6px; top:6px; max-width:calc(100% - 12px); box-sizing:border-box; padding:2px 6px; border-radius:4px; background:rgba(12,16,20,.62); font:600 var(--goalF)/1.4 ui-monospace,Menlo,Consolas,monospace; color:#ffe6a8; pointer-events:none; }   /* 次にする事（src/order.js の goal） */
   #clock:empty, #goal:empty { display:none; }
   #msg { display:flex; gap:10px; align-items:center; } #msg canvas { flex:none; width:clamp(24px,5vw,48px); image-rendering:pixelated; } #msg canvas[hidden] { display:none; }   /* 会話の話し手の顔 */
   @media (max-width:600px) { #msg { top:auto; bottom:4px; } }   /* 狭い画面ではボタンと重なるので下に */
@@ -121,7 +122,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 798 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 799 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -8070,7 +8071,7 @@ const S2 = (function () {
   // 無敵（試験用）のとき：前半（phase 1）で自機が画面の外へ出たら、画面の中（左から 60 px、高さ 112 px）へ戻す。地形と岩もすり抜けるので、外へ流れ出ても進めるように
   function ghost(w) { const q = w.m, s = w.st; if (s.phase === 1 && (sx(s, q.x) < 12 || sx(s, q.x) > 250 || sy(s, q.y) < 0 || sy(s, q.y) > 224)) { q.x = (s.camL + 60) * PX; q.y = Y(112); q.vx = w.refVx; q.vy = 0; } }
   // 画面の表示（page.html が出す。msg：言葉、mode・spd・zg：動きの欄。速さは画面に対して）
-  const hud = w => { const s = w.st, m = w.m; return { msg: T.shown(s), mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
+  const hud = w => { const s = w.st, m = w.m; return { msg: T.shown(s), goal: s.clear ? '' : s.boss ? '機動兵器を壊す' : '岩と敵の間を抜け、中心部へ進む', mode: 'ZERO-G', spd: Math.hypot(m.vx - (w.refVx || 0), m.vy).toFixed(1) + ' m/s（画面に対して）',
     zg: '進んだ距離 ' + s.camL.toFixed(0) + ' px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.boss && s.boss.hp > 0 ? '　機動兵器 ' + Math.max(0, s.boss.hp).toFixed(0) + '/500' : '') }; };
   const api = { init, step, SCROLL: SCROLL * PX, ghost, hud, spawn, spawnBoss, sx, sy, PX, X, Y, OFF, GATE, POD, has: () => !!D, aim: () => D.aim, rockAt };   // spawn：試験が配置の 1 行（種類・x・y・副番号）を置く。rockAt：ボスの岩の向かう点（試験が見る）
   if (node) module.exports = api;
@@ -8417,7 +8418,7 @@ const S3 = (function () {
     for (let i = s.fx.length - 1; i >= 0; i--) { s.fx[i].t += dt; if (s.fx[i].t > s.fx[i].life) s.fx.splice(i, 1); }
   }
   // 画面の表示（page.html が出す。msg：言葉、mode・spd：無重力のときの動きの欄、zg：マップの位置と噴いた量）
-  const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = A.planted(m), o = { msg: T.shown(s),
+  const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = A.planted(m), o = { msg: T.shown(s), goal: s.clear ? '' : s.room && s.room.on && !s.room.done ? '発射機を全部壊す' : s.sc === 'inn' ? '艦内を右へ抜ける' : s.gate ? '壊した扉から艦内へ入る' : '艦内へ入る扉を探して壊す',
     zg: 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.room && s.room.on && !s.room.done ? '　発射機 ' + s.room.L.map(e => Math.max(0, e.hp)).join(' / ') : '') };
     if (zg) { o.mode = att ? 'MAGNET' : 'ZERO-G'; o.spd = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; } return o; };
   const api = { init, view, step, hud, PX, ROOM, HANGAR, LANES, LANE_WAIT, INF, infStep, infGo, ground, stepX, manStep, PEOPLE, grow, has: () => !!D };   // INF・infGo はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う
@@ -8568,7 +8569,7 @@ const S1B = (function () {
   }
   function step(w, dt) { const s = w.st; T.step(s, dt); cam(w, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => { s.mapStep(w); tick(w); }); }
   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
-  const hud = w => { const s = w.st; return { msg: T.shown(s), pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
+  const hud = w => { const s = w.st; return { msg: T.shown(s), goal: s.clear ? '' : s.boss ? '昇りきる前に、動力部を壊す' : '右へ進み、動力部へ向かう', pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
   const api = { init, view: w => cam(w, 0), step, input, hud, X, Y, SAUCER, END };
   if (node) module.exports = api;
   return api;
@@ -8852,7 +8853,7 @@ const L1 = (function () {
     w.enemies = E.filter(e => e.hp > 0 || e === sh);
   }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
-  const hud = w => { const s = w.st; return { msg: T.shown(s), pos: '　' + (s.ship && !s.ship.sink ? '艦まで あと ' + s.dist + '　艦の耐久 ' + A.hpText(s.ship) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
+  const hud = w => { const s = w.st; return { msg: T.shown(s), goal: s.clear || s.lost ? '' : s.ship && !s.ship.sink ? '基地に着く前に、敵の艦を落とす' : '基地の前で敵を止める', pos: '　' + (s.ship && !s.ship.sink ? '艦まで あと ' + s.dist + '　艦の耐久 ' + A.hpText(s.ship) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
   // ミッションのあとの成績（画面 $13A7E。検証 512・試作 662。プ）：倒した点に、面ごとの加点（数 × 1 つの点。表 $14158・$14148）を足す。加点は面の状態の欄 extra［名前, 1 つの点, 数(s, w)］。2・3・6・8 面目には無い
   //  〔訂正〕3 面目の秒も表にはあるが、数を写す命令（$FDEE）は 4c にしか無く、いつも 0（$FD12〜。プ）
   function tally(w) { const s = w.st, X = s.extra, n = X ? X[2](s, w) : 0, got = w.carry.score.l, score = got + (X ? n * X[1] : 0); return { score, rows: [['倒した点', got], ...(X ? [[X[0], n + ' × ' + X[1]]] : []), ['得点', score]] }; }
@@ -9987,7 +9988,21 @@ const VS = (function () {
   //  場面 5 は限り s.lim が 1 画面なので動かない。場面 17 は限りが 1 px／f で右へ 48 px 動いて止まり、縦は 96〜160 の帯
   //  eye0：面の始まりの動き（w.enter）の間の送り方。場面 9 は、放したあとすぐ勝手に進む画面（autoScroll）が始まるので、その始まりの点に置いておく（原作も放す時は画面の横 173 で、ふだんの点 80 より前）
   const EYES = { 9: { eye0: { x: START, y: CV.EYE.turn.y }, limY: [0, 224] /* 画面の縦は 0 のまま（検証 399.1。プ＋実） */ }, 4: { eye: { x: 64, y: 112 } }, 6: { eye: { x: 'turn', y: 122 }, limY: [256, 480] }, 7: { eye: CV.EYE.aim, limY: [0, 720] /* 地図の高さ 736 より 16 px 上まで（$80:9E06。検証 463.1。プ＋実） */ }, 8: { eye: { x: 128, y: 144 } }, 10: { eye: CV.EYE.aim }, 11: { eye: { x: 'turn', y: 64 }, limY: [256, 480] }, 16: { eye: { x: 'turn', y: [64, 160] }, limY: lim16 }, 17: { eye: { x: 'turn', y: [96, 160] } } };
-  for (const n in SCN) Object.assign(SCN[n], { game: 'v', id: 'v:' + n, eye: CV.EYE.turn }, EYES[n]);   // ここまでの場面はヴァルケン。面の名前は「v:場面」
+  // 次にする事（画面の左上。src/order.js の goal）。場面 15 は会話だけなので無い
+  const sec = f => Math.max(0, Math.ceil(f / 60)) + ' 秒', up = e => !!e && e.hp > 0, AIMS = {
+    4: s => s.result ? '' : 'エンジンを 4 基とも壊す　' + s.count + '/4　残り ' + sec(S4.fail - s.clock),
+    5: s => s.next ? '' : s.deck ? '母艦の甲板に降りる' : '敵を退けながら落ちる　母艦が来るまで ' + sec(S5.ship - s.clock),
+    6: s => s.result ? '' : up(s.duel) ? '甲板に降りた敵の機体を退ける' : '母艦を守る',
+    7: s => s.result || s.silo ? '' : up(s.boss) ? '道をふさぐ敵を壊す' : '右へ進み、発射場のシャトルへ向かう',
+    8: s => s.result ? '' : 'シャトルを落とす　残り ' + Math.max(0, s.left - 1) + ' 段　' + sec(s.clock),
+    9: s => s.k9 != null ? '右へ進み、森を抜ける' : '敵を 4 機退ける　' + Math.min(4, s.kills) + '/4',
+    10: s => '右へ進み、基地を抜ける',
+    11: s => s.result ? '' : '高射砲を壊し、母艦を通す　残り ' + s.guns.filter(up).length + '/8　母艦の傷 ' + Math.min(100, Math.floor(s.harm / S11.fail * 100)) + '%',
+    12: s => '右へ進み、議事堂へ向かう', 13: s => '右へ進み、議事堂へ向かう',
+    14: s => !s.result ? '敵のエースを倒す' : s.broke === UP14.plates.length ? '右へ進み、議長の部屋へ向かう' : '',
+    16: s => s.bigDead ? '右の端へ進む' : up(s.big) ? '追ってくる敵を倒す' : '止まらずに右へ進む',
+    17: s => s.result ? '' : s.low < 2 ? '腹の砲、胸の部品の順に壊す' : '口が開いた時に、芯を撃つ' };
+  for (const n in SCN) Object.assign(SCN[n], { game: 'v', id: 'v:' + n, eye: CV.EYE.turn }, EYES[n], AIMS[n] && { aim: AIMS[n] });   // ここまでの場面はヴァルケン。面の名前は「v:場面」
   const GOALS = [4, 8];   // 結末を分ける目標（場面 4 のエンジン、場面 8 のシャトル。成功の印 $19DC・$19DE。解析 19 の 13.3）。失敗しても次へ進む（ミッションの決まり 3.1：目標の一部が未達のクリア）
   function step(w, dt) { const s = w.st; s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => { s.f++; s.mapStep(w); stepSkin(s); if (SCN[s.n]) SCN[s.n].tick(s, w); shotMv(s, w); dlgTick(s); if (s.result === 'win') w.carry.won[s.n] = 1; cam(w); }); }
   const hud = w => { const s = w.st, Q = SCN[s.n] || {}; return { msg: T.shown(s), pos: Q.status ? Q.status(s, w) : '', goal: Q.aim && !s.ending && !s.lost ? Q.aim(s, w) : null }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文。goal：次にする事。場面ごとの文は場面の表の status と aim）
@@ -10000,7 +10015,8 @@ const VS = (function () {
   // 場面の結果が決まったか（面の表の欄 clear。設計の見直し 104）：次の場面か結末が決まった時。結果 result が先に出る場面は、あとは時間を待つだけなので result が出た時。
   //  場面の行の欄 walkOut（場面 14）は、結果のあとも自分で歩いて出口へ行くので、出口に着いた時に決まる
   const decided = s => !!s && (s.next != null || !!s.ending || !!s.result && !(SCN[s.n] && SCN[s.n].walkOut));
-  const api = { film: s => SCN[s.n].game + '_' + s.ending, init, decided, view: w => cam(w, 0), step, cam, hud, input, kit, mechs, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) || SCN[n].goal ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
+  const saved = s => SCN[s.n] && SCN[s.n].saved ? SCN[s.n].saved(s) : null;   // 連れ帰った人数 [人, 乗っていた人]。人を連れて帰る任務だけ（場面の表の saved）
+  const api = { saved, film: s => SCN[s.n].game + '_' + s.ending, init, decided, view: w => cam(w, 0), step, cam, hud, input, kit, mechs, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) || SCN[n].goal ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
   if (node) { module.exports = api; require('./l2scene.js'); require('./vnight.js'); require('./l2fall.js'); require('./ldrift.js'); }   // node：レイノス2 の任務を場面の表に入れる（画面の版は tools/build.py が並べる）
   return api;
 })();
@@ -11768,6 +11784,9 @@ const VS = (function () {
       if (!s.result && fail) { if (c) { whiten(s, 1); l2talk(s, R13.big.die); } s.result = 'fail'; s.lost = fail; say(s, 'MISSION FAILED　' + fail, 5); }
       if (s.result === 'win' || s.result === 'cut') l2ending(s, w, d); },
     input(s, w, inp) { return s.hold ? Object.assign({}, inp, HOLD) : inp; },   // 段の欄 hold から先は、操縦が切れる：任務 6 の最後の演出（R22。実）と、任務 7 の成功（最後の敵が尽きて 240 f。プ $0602731A。検証 557.3）
+    // 次にする事（画面の左上。src/order.js の goal）
+    aim(s, w) { const d = L2DEF[n]; return s.result ? '' : d.base ? (s.base ? (s.boss5 && s.boss5.hp > 0 ? '最後の敵を倒す' : '前線基地の敵を倒す') : '山を越え、前線基地へ向かう') : d.duel ? (s.foe ? '試合の相手を倒す' : '次の相手を待つ')
+      : d.escort ? (s.cars ? '補給部隊を打ち上げ基地まで守る　残り ' + s.cars.filter(c => c.hp > 0).length + ' 台' : '補給部隊に追いつく') : s.cut22 ? '' : s.qz ? 'QZ を、大気圏へ落ちきる前に壊す' : s.boss5 && s.boss5.hp > 0 ? '大きい敵を倒す' : '敵を退けながら、先へ進む'; },
     status(s, w) { const d = L2DEF[n], left = s.act.length + s.todo.filter(t => !t.used && l2use(s, w, t)).length; return '　GL-' + (s.gl || 3) + '　EP' + s.ep + '　DP' + Math.round(w.hurtSum / w.dmgJ) + (d.base ? (s.base ? '　基地の中（出した ' + s.made + '/' + d.base.made + '、残り ' + s.act.length + '）' + (s.boss5 && s.boss5.hp > 0 ? '　最後の敵 ' + Math.ceil(s.boss5.hp) + '/' + s.boss5.hp0 : '') : '　前線基地へ') : d.duel ? '　試合' + (s.foe ? '　相手 ' + Math.max(0, Math.ceil(s.foe.hp)) + '/' + d.duel[Math.min(s.round, d.duel.length - 1)] : '') : d.escort ? (s.cars ? '　補給部隊 ' + s.cars.filter(c => c.hp > 0).length + ' 台（' + s.cars.map(c => Math.max(0, Math.ceil(c.hp))).join('・') + '）' : '　補給部隊と合流せよ') : s.cut22 ? '　艦が離れていく' : s.qz ? '　QZ ' + Math.max(0, Math.ceil(s.qz.hp)) + '/10000' : (s.boss5 ? '　大きい敵 ' + Math.max(0, Math.ceil(s.boss5.hp)) + '/' + s.boss5.hp0 : '　先へ進め（敵 残り ' + left + '）')); } });
   // 試験の操作：限界を地図の端まで開け、置き場の命令 −5〜−8 も済んだことにする（自機を先の所へ運ぶ試験は、そこまでの組を一度に越えるので、原作では先に済んでいる限界の変化が運んだ所で起きるため）。遊びの決まりには使わない
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
@@ -11880,6 +11899,7 @@ if (typeof module !== 'undefined') module.exports = ORBIT;
       (STEP[s.ph])(s, w); s.pull = 0; const L = s.load; if (L.hp > 0) { TW.step(L, 1 / FPS); s.lines = TW.lines(L); } else s.lines = [];
       w.enemies = w.enemies.filter(e => e.hp > 0); },
     status(s, w) { return (s.lostN ? '　失った機体 ' + s.lostN : '') + (shooter(w).length ? '' : '　射撃は撃たれてから'); },
+    saved: s => [s.savedN, LOADS.length],   // 荷の機体に 1 名ずつ
     aim(s, w) { const L = s.load, n = '収容 ' + s.savedN + '/' + LOADS.length + '　', back = { x: s.X(POINT) }; if (s.ph === 'home') return { text: n + '集合地点へ戻る', to: back }; if (s.ph !== 'seek' && s.ph !== 'tow') return null;
       return s.lines.length ? { text: n + '集合地点まで引く', to: back } : TW.near(s.me, L) ? { text: n + 'しゃがんで綱を掛ける' } : { text: n + '動けない機体へ', to: { x: L.x } }; } };
 })();
@@ -11951,6 +11971,7 @@ if (typeof module !== 'undefined') module.exports = ORBIT;
       if (!s.result && h <= FALL.burn) lose(s, '高度 100 km を切った。機体が焼ける');
       (STEP[s.ph])(s, w); },
     status(s) { return '　高度 ' + km(OB.alt(s.orb)) + ' km　推進剤 ' + ['マリア', ...NAME].map((n, i) => n + ' ' + Math.ceil(tugs(s)[i].kg)).join('・') + ' kg'; },
+    saved: s => [s.result === 'win' ? 1 : 0, 1],
     aim(s) { const L = s.load.w && s.load.w.m, p = low(s); if (s.result || !L) return null; return s.ph === 'chase' ? { text: 'カイル機に追いつく', to: L } : s.ph === 'hook' ? { text: TW.tied(s.load, s.me) ? '僚機が綱を掛けるのを待つ' : PULL.line + TW.LINE.reach + ' m まで寄って綱を掛ける', to: L } : { text: '右上へ引く　近地点 ' + (p > 0 ? km(p) : '0') + '/' + km(FALL.safe) + ' km' }; } };
   kit.fall = { FALL, PULL, AT, DEBRIS };
 })();
@@ -12025,6 +12046,7 @@ if (typeof module !== 'undefined') module.exports = ORBIT;
       for (const p of s.pods) { podStep(w, s, p); guardStep(w, s, p); }
       w.enemies = w.enemies.filter(e => e.hp > 0); (STEP[s.ph])(s, w); },
     status(s) { return '　空気 ' + live(s).map(p => p.no + ' 番 ' + Math.ceil(p.air) + ' 秒').join('・') + (s.lostN ? '　失った艇 ' + s.lostN : ''); },
+    saved: s => [s.crew, PODS.reduce((n, p) => n + p.crew, 0)],
     aim(s) { const n = '収容 ' + s.savedN + '/' + PODS.length + '　', p = held(s); if (p) { const t = '空気 ' + Math.ceil(p.air) + ' 秒　'; return !ready(s, p) ? { text: n + 'リーナ機が綱を掛けるのを待つ' } : { text: n + t + (s.ease ? '手を離して止める' : '母艦の回収口へ引く'), to: s.hold }; }
       const L = live(s).sort((a, b) => a.air - b.air)[0]; return L ? { text: n + '空気 ' + Math.ceil(L.air) + ' 秒　' + L.no + ' 番の脱出艇へ', to: L } : null; } };
   kit.drift = { PODS, POD, PULL, HOLD, GUARD };
@@ -12743,7 +12765,16 @@ const LS = (function () {
     w.enemies = w.enemies.filter(e => e.hp > 0 || e.keep);
   }
   function step(w, dt) { const s = w.st; s.t += dt; K.sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
-  const hud = w => { const s = w.st, sc = SC[s.name]; return { msg: K.shown(s), pos: '　' + s.d.name + (s.zeroG ? '（無重力）' : '') + (sc ? '　' + sc.status(s, w) : '　地形だけ') }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
+  // 次にする事（画面の左上。src/order.js の goal）。面の名前 → 今の状態からの文
+  const left = f => Math.max(0, Math.ceil(f / 60)) + ' 秒', AIMS = {
+    2: s => { const L = s.land; return L.ph < 2 ? '右へ進み、シャトルの着陸地点へ向かう' : L.ph === 2 ? (L.door === 2 ? 'シャトルに乗る' : 'シャトルの扉が開くのを待つ') + '　離陸まで ' + left(S2.leave - s.f) : ''; },
+    3: s => s.aboard ? '' : s.f < S3.door[0] ? '艦を守る　扉が開くまで ' + left(S3.door[0] - s.f) : s.f < S3.door[1] ? '艦の右の扉へ戻る　閉まるまで ' + left(S3.door[1] - s.f) : '',
+    '4a': () => '敵を退けながら、地上へ降りる', '4b': s => s.open ? '開いた入口から下へ降りる' : s.guide ? '味方が入口を開けるのを待つ' : '右へ進み、建物の入口へ向かう', '4c': () => '通路を下り、底の番人を壊す',
+    5: s => !s.met ? '右にいる味方の所へ進む' : s.ace ? '強い機体を倒すか、しのぐ　残り ' + left(s.ace.at + S5.hold - s.f) : '味方と持ちこたえる',
+    '6a': s => (s.boss && !s.boss.dead ? '陸上の艦を壊しながら、' : '') + '右へ進み、崖を下る', '6b': s => s.open ? '開いた入口から下へ降りる' : '丘の上の入口へ進む', '6c': s => s.mech && s.mech.awake && !s.mech.leave ? '大きい機体を退ける' : '建物の奥へ進む',
+    '7a': () => '居住区を右へ抜ける', '7b': s => s.boss && !s.boss.dead ? '敵の艦を沈める' : '',
+    '8a': () => '敵の艦列を右へ抜ける', '8b': s => s.rival ? '敵のエースとの一騎打ちに勝つ' : '右へ進み、旗艦へ向かう', '8c': s => s.barrier ? '最後の相手を撃つ' : '建物の奥へ進む' };
+  const hud = w => { const s = w.st, sc = SC[s.name]; return { msg: K.shown(s), goal: s.clear || s.lost || !AIMS[s.name] ? '' : AIMS[s.name](s), pos: '　' + s.d.name + (s.zeroG ? '（無重力）' : '') + (sc ? '　' + sc.status(s, w) : '　地形だけ') }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const art = () => { const o = {}; if (D) for (const k in D) Object.assign(o, D[k].pics || {}); return o; };
   const api = { init, view: cam, step, cam, hud, art, scripted: n => !!SC[n], PX, VW, VH, has: () => !!D, list: () => (D ? Object.keys(D).map(k => [k, D[k].name]) : []), names: ['2', '3', '4a', '4b', '4c', '5', '6a', '6b', '6c', '7a', '7b', '8a', '8b', '8c'],
     after: { '2': '3', '3': '4a', '4c': '5', '5': '6a', '6c': '7a', '7b': '8a' },   // 面の最後の場面 → 次の面の最初の場面
@@ -13705,8 +13736,10 @@ const GM = (function () {
   // 面の地形：命令の図（src/order.js の fig）に使う。[幅, 高さ, 箱の一覧（面の状態の cur）]
   const mapOf = stage => apart(() => { const s = makeWorld(stage, { mech: 'auto', grade: 0, g: 1, enter: false }).st; return [s.W, s.tall, s.cur]; });
   function tick(w, inp = {}) { w.carry.clock += DT; const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } if (inp.talk) TK.next(w.st); A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); if (!held(w)) RD.step(w, inp); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); opening(w); sides(w); offScreen(w); judge(w); lowTalk(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
+  // 任務を終えた時の計器の値：sec H 時からの秒、hp 残った耐久の割合 %、saved 連れ帰った人数 [人, 乗っていた人]（無い任務は null）。文にするのは src/order.js の meter
+  const facts = w => { const md = STAGES[w.stage].mod; return { sec: Math.floor(w.carry.clock), hp: Math.round(100 * clamp(RD.hpRate(w), 0, 1)), saved: md && md.saved && w.st ? md.saved(w.st) : null }; };
   const PLAYED = Object.keys(GAMES).filter(g => MISSIONS.some(q => q.game === g));   // 遊ぶ面のある作品。曲・動画・失敗の見せ方の欄は、この作品だけが持つ（面の無い作品は、機体と装備だけ）
-  return { FIN, STAGES, MECHS, GAMES, PLAYED, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, seOf, seTake, chartOf, mechJ, makeWorld, lead, mapOf, applyMech, DT, tick, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
+  return { FIN, STAGES, MECHS, GAMES, PLAYED, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, seOf, seTake, chartOf, mechJ, makeWorld, lead, mapOf, applyMech, DT, tick, facts, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;
 
@@ -13828,8 +13861,8 @@ const STORY = (function () {
   const skipped = (list, done, s) => Object.assign({}, ...list.slice(0, list.indexOf(s)).filter(q => q.side && q.ch === s.ch && !done.has(q.id)).map(q => SIDE[q.id].skip));
   // 段の頁（文の並び）。talk(作品, 番地) は原作の文の頁を返す（src/talk.js の pagesOf）
   const pages = (s, talk) => s.ch[s.kind].flatMap(p => typeof p === 'string' ? [p] : talk(...p.talk).map(q => q.text.replace(/　{2,}/g, '\n').trim()));   // 原作の文の、字の空きをならべた行送りは改行にする
-  // 任務の記録の頁。all：目標を全部果たしたか。記録がまだ無い任務（足したばかりの面）は無し
-  const record = (id, all) => { const r = RECORDS[id], q = r && (!all && r.miss || r); return q ? '発表：' + q.told + '\n\n記録：' + q.kept : null; };
+  // 任務の記録の頁。all：目標を全部果たしたか。meter：遊んだ時の計器の値の文（src/order.js。無ければ出さない）。記録がまだ無い任務（足したばかりの面）は無し
+  const record = (id, all, meter) => { const r = RECORDS[id], q = r && (!all && r.miss || r); return q ? '発表：' + q.told + '\n\n記録：' + q.kept + (meter ? '\n\n計器：' + meter : '') : null; };
   const api = { CHAPTERS, SIDE, RECORDS, WORDS, steps, next, skipped, pages, record };
   if (node) module.exports = api;
   return api;
@@ -13866,6 +13899,9 @@ const ORDER = (function () {
   const hms = sec => { const n = Math.floor(sec), a = Math.abs(n); return 'H' + (n < 0 ? '−' : '＋') + [a / 3600, a / 60 % 60, a % 60].map(q => two(Math.floor(q))).join(':'); };
   // 任務中の時計：H 時のある任務は H±、無い任務は実際の時刻（0412Z）。clock は H 時（無い任務は始まり）からの秒
   const clock = (id, sec) => WHEN[id][4] ? hms(sec) : dtg(hour(id) + sec * 1e3).slice(2, 7);
+
+  // 任務を終えた時の計器の値（src/game.js の facts）を、記録の文にする
+  const meter = (id, f) => f ? clock(id, f.sec) + ' に終了。機体の損傷 ' + (100 - f.hp) + '%。' + (f.saved ? '収容 ' + f.saved[0] + '名／' + f.saved[1] + '名。' : '') : '';
 
   //  kind：order ふつうの作戦命令、frag 断片命令（変わった項目だけを書き、ほかは「変更なし」。項目の名は全部残す）
   //  fig：図（宇宙の、地形の無い面には無し）。map は地図を作る面。marks は [横, 縦, 名前]、seen は軍が知っている所の右の端（その先は「未確認」と書く）。どちらも地図の px。target は目標の絵 pic
@@ -14027,9 +14063,9 @@ const ORDER = (function () {
   const rows = q => Object.keys(ROWS).map(k => [ROWS[k], q[k] || '変更なし']);
   // 見出し：発令した所と日時群、H 時、命令全体で使う時間帯
   const head = id => { const [, at, , lead, def] = WHEN[id], h = hour(id), L = local(id, h); return { from: LIST[id].from, issued: dtg(h - lead * 6e4), h: dtg(h) + (L ? '（現地 ' + L + '）' : ''), def, zone: '時刻はすべて協定世界時（Z）', at: AT[at][0] }; };
-  // 任務中の目標：g は面が出す { text 次にする事, to 行く先の点（m。無くてもよい） }。自機 m から見た向きと距離を足す
-  const goal = (g, m) => { if (!g) return ''; if (!g.to) return g.text; const x = g.to.x - m.x, y = (g.to.y ?? m.y) - m.y, d = Math.hypot(x, y); return g.text + '　' + '→↗↑↖←↙↓↘'[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8] + ' ' + Math.round(d) + ' m'; };
-  const api = { AT, WHEN, GAP, KIND, ROWS, LIST, hour, local, dtg, hms, clock, goal, head, of, rows };
+  // 任務中の目標：g は面が出す { text 次にする事, to 行く先の点（m） }。行く先が無ければ、文だけでよい。自機 m から見た向きと距離を足す
+  const goal = (g, m) => { if (!g || typeof g === 'string') return g || ''; if (!g.to) return g.text; const x = g.to.x - m.x, y = (g.to.y ?? m.y) - m.y, d = Math.hypot(x, y); return g.text + '　' + '→↗↑↖←↙↓↘'[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8] + ' ' + Math.round(d) + ' m'; };
+  const api = { AT, WHEN, GAP, KIND, ROWS, LIST, hour, local, dtg, hms, clock, meter, goal, head, of, rows };
   if (node) module.exports = api;
   return api;
 })();
@@ -14120,10 +14156,10 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
   let mission = null, missionMsg = '', tallyMsg = '', doneOf = '' /* 成績を出したままの作品。次に画面へ触れるまで */, failWhy = '';
   // 成績（作品の表 GAMES の欄 tally）の文と、ミッションごとの一番よい階級
   const ranks = load('ranks', {}), tallyText = q => q.rows.map(r => r.join('：')).join('\n');
-  const cleared = new Set(load('cleared', []));
+  const cleared = new Set(load('cleared', [])), facts = load('facts', {});   // facts：任務ごとの、一番新しく終えた時の計器の値（記録に出す）
   // クリア：目標の一部が未達（ヴァルケンのステージ3・5 の「進む失敗」）なら ✓、全部果たせば ★（ミッションの決まり 3.1）。次のミッションは N キー（3.5）
   function missionClear() { const miss = mission.st.filter(n => STAGES[n].goal() === false), all = !miss.length;
-    cleared.add(mission.id); if (all) cleared.add(mission.id + '+'); save('cleared', [...cleared]);
+    cleared.add(mission.id); if (all) cleared.add(mission.id + '+'); save('cleared', [...cleared]); facts[mission.id] = GM.facts(w); save('facts', facts);
     const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); const T = GAMES[mission.game].tally; if (T) { const q = T(w); tallyMsg = tallyText(q); doneOf = mission.game; if (q.rank && !(ranks[mission.id] <= q.rank)) { ranks[mission.id] = q.rank; save('ranks', ranks); } } const was = mission, go = told; mission = told = null; if (go) go(was, all); else openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く。物語の中の任務なら、記録を読んで次の段へ（下の told）
   // 動画（結末は面の表の欄 film、始まりは作品の表 GAMES の欄 film の名前。tools/build.py が dist/movie/ に置き、FILMS に名前を入れる）。流れている間はゲームも曲も止まり、終わるか「飛ばす」で done へ。動画が無い版・流せない時は、すぐ done
   const hasFilm = name => typeof FILMS !== 'undefined' && FILMS.includes(name);
@@ -14170,9 +14206,10 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
   // 段を終えたと書き、次の段を選んで画面を開く。次が文だけの段なら、続けて読む（始めから終わりまで、任務の間に選び直しが要らない）
   function stepEnd(s) { storyDone.add(s.id); save('story', [...storyDone]); if (s.kind !== 'play') missionMsg = tallyMsg = ''; const n = STEPS_ON.slice(STEPS_ON.indexOf(s) + 1).find(q => !q.side); openMenu(); if (n) stepPick(n); if (n && n.kind !== 'play') stepGo(n); }
   function stepPick(s) { stepSel = s; if (s.m) menuSel = s.m; menuDraw(); sBtn[s.id][0].scrollIntoView({ block: 'center' }); }
+  const recordOf = (id, all) => STORY.record(id, all, ORDER.meter(id, facts[id]));
   function stepGo(s) { if (s.kind !== 'play') { read(chTitle(s.ch), STORY.pages(s, TALK.pagesOf), () => stepEnd(s)); return; }
     Object.assign(GM.carry.flag, STORY.skipped(STEPS_ON, storyDone, s));   // 飛ばした寄り道の印
-    order(s.m, () => { startMission(s.m.id, (m, all) => { const r = STORY.record(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }); }
+    order(s.m, () => { startMission(s.m.id, (m, all) => { const r = recordOf(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }); }
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {}, gradeBox = {};
   for (const gm in GAMES) { const list = MISSIONS.filter(o => o.game === gm), col = list.length && mk('section', $('mList')); if (col) mk('h2', col, { textContent: GAMES[gm].name });
     if (hasFilm(GAMES[gm].film)) mk('button', col, { className: 'mi', textContent: '▶ 始まりの動画' }).addEventListener('click', () => filmPlay(GAMES[gm].film, () => {}));   // 題字とデモ（原作では、題字の画面で待つと流れる）
@@ -14231,7 +14268,7 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
       if (box.tell) box.tell.textContent = gear.tell(g, mech, fit);
     }
     for (const gm in gradeBox) { gradeBox[gm].style.display = gm === menuSel.game ? '' : 'none'; gradeBox[gm].sel.value = String((pick.grade || {})[gm] || 0); }
-    $('mBrief').textContent = text ? '' : TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).concat(inStory && storyDone.has(menuSel.id) ? ['', STORY.record(menuSel.id, cleared.has(menuSel.id + '+')) || ''] : []).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）。物語で終えた任務は、その記録も
+    $('mBrief').textContent = text ? '' : TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).concat(inStory && storyDone.has(menuSel.id) ? ['', recordOf(menuSel.id, cleared.has(menuSel.id + '+')) || ''] : []).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）。物語で終えた任務は、その記録も
     $('mNote').textContent = missionMsg || (inStory ? (STORY.next(STEPS_ON, storyDone) ? '一つの物語として、2064年から2124年までを順に遊びます。選んである所が続きです' : '物語を最後まで終えました。どの段でも、もう一度選べます') : 'ミッションを選んで出撃してください'); $('mTally').textContent = tallyMsg; }
   $('useOriginal').addEventListener('change', e => { pick.original = e.target.checked; save('pick', pick); menuDraw(); });
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });
