@@ -35,7 +35,7 @@ const WING = (function () {
   const tell = (w, e, k) => { e.say = e.who.lines[k]; };
   // 出る：機体を、地図の横 at px の床に置く。MECHS：機体の表
   function join(w, Q, q, MECHS) {
-    const K = WHO[Q.who], x = w.st.X(Q.at), e = RD.mech(w, K.mech, MECHS[K.mech], K.arms(), x, A.groundAt(x, w.m.y + 3), { pilot, role: ROLE[K.role], who: K, wing: q });
+    const K = WHO[Q.who], x = w.st.X(Q.at), e = RD.mech(w, K.mech, MECHS[K.mech], K.arms(), x, A.groundAt(x, w.m.y + 3), { pilot, role: ROLE[K.role], who: K, wing: q, tag: K.name });
     e.hp = e.hp0 * q.hp; if (!q.met) { q.met = 1; tell(w, e, 'join'); } return e;
   }
   // 1 拍。Q：面の表の欄 wing { who, at }。面をまたぐ様子 q は w.carry.wing[who]：hp 耐久の割合、rounds 残りの弾、out 引いた・失った
