@@ -393,6 +393,13 @@ def check_climb(page):
     print('任務7の気流で上昇し、加速中に照準を手動に切り替え', r['frames'], 'f', round(r['height'], 1), 'px')
 
 
+def sortie(game, press):
+    """出撃する。命令（ブリーフィング）のある任務は、「了解」も押す。press は (ボタン, キー) を受ける操作。"""
+    press('#start', 'Enter')
+    if game.locator('#order').is_visible():
+        press('#orderGo', 'Enter')
+
+
 def check_missions(browser, touch):
     size = {'width': 390, 'height': 844} if touch else {'width': 1440, 'height': 900}
     page = browser.new_page(viewport=size, has_touch=touch, is_mobile=touch)
@@ -423,7 +430,7 @@ def check_missions(browser, touch):
         else:
             button.press('Space')
         expect(button).to_have_attribute('aria-pressed', 'true')
-        action('#start', 'Enter')
+        sortie(game, action)
         expect(game.locator('#menu')).to_be_hidden()
         frame.wait_for_function('(s) => TL_TEST.stage() === s && TL_TEST.w().t > .2', arg=stage)
         if stage == 'l2:3':
@@ -486,7 +493,7 @@ def check_missions(browser, touch):
     if not touch:
         game.locator('#start').focus()
     # PHANTOMA は 30 点で倍率が 90% に戻る。機体変更後の出撃にも設定が届くか確認する。
-    action('#start', 'Enter')
+    sortie(game, action)
     expect(game.locator('#menu')).to_be_hidden()
     frame = page.locator('iframe').element_handle().content_frame()
     frame.wait_for_function('() => TL_TEST.w()?.m.wv?.fit?.mobile === 90')
@@ -514,7 +521,7 @@ def check_missions(browser, touch):
     expect(mobile).to_have_value('22')
     if not touch:
         game.locator('#start').focus()
-    action('#start', 'Enter')
+    sortie(game, action)
     expect(game.locator('#menu')).to_be_hidden()
     frame.wait_for_function('() => TL_TEST.w()?.m.wv?.fit?.power?.total === 60')
     actual = frame.evaluate('''() => {
@@ -554,7 +561,7 @@ def check_missions(browser, touch):
         expect(slots.locator('option:is([value="V-SHIELD"],[value="SCREEN"],[value="SCREEN_2"])')).to_have_count(0)
         if not touch:
             game.locator('#start').focus()
-        action('#start', 'Enter')
+        sortie(game, action)
         expect(game.locator('#menu')).to_be_hidden()
         frame.wait_for_function("names => JSON.stringify(TL_TEST.w()?.m.wv?.slots) === JSON.stringify(names)", arg=weapons)
         action('#bMenu', 'm')
@@ -597,7 +604,7 @@ def check(browser):
 
     def start(name):
         missions.filter(has_text=name).click()
-        game.locator('#start').click()
+        sortie(game, lambda button, key: game.locator(button).click())
         expect(pos).to_contain_text(name)
 
     # 画面の距離計と残弾で、移動と射撃を確認する。
