@@ -22,7 +22,7 @@ for (const k of BODY) { let fell = 0, tilt = 0, n = 0; for (const id of ID.filte
 //  ghost：傷を受けない。面 1-3 の爆弾は原作の傷（直撃 14 と、続けて 4 を 5 回）で、狙って避けない操作では、残る時と倒れる時が半々になる
 //  操作：段の行きたい側（WAY。無ければ動かない）へダッシュと歩きを交ぜて進み、止まったら跳ぶ。近い敵を撃つ
 { const PX = S.gameUnits('g').px, RUN = {
-  '1-1': { way: { walk: () => 1, back: () => -1, drive: (s, x) => (s.mx(s.van.x) - x < -10 ? -1 : 0) }, order: 'walk quay meet back drive land duel end', song: '26', van: [847, 10], skin: 'ghred' },   // 右へ歩き、レロスとの会話、アークから逃げて左へ、トレーラーで格納庫へ、アークを退ける
+  '1-1': { way: { walk: () => 1, back: () => -1, drive: (s, x) => (s.mx(s.van.x) - x < -10 ? -1 : 0) }, order: 'walk quay raid meet back drive land duel end', song: '26', van: [847, 10], skin: 'ghred' },   // 右へ歩き、レロスとの会話、アークから逃げて左へ、トレーラーで格納庫へ、アークを退ける
   '1-2': { way: { street: () => 1 }, order: 'street last come meet duel ram thrown yield leave', song: '14', van: null, skin: null },
   '1-3': { way: { climb: () => 1, bombs: s => ((s.f / 160 | 0) % 2 ? 1 : -1) }, hop: 160, ghost: 1, order: 'climb talk bombs back away gone end', song: '09', van: [186, 10], flee: 1, skin: null },
   '2-1': { way: { road: () => 1, gate: () => 1, hq: () => 1 }, order: 'road gate hq brief raid won end', song: '4B', van: null, skin: null },
@@ -130,6 +130,14 @@ for (const [id, mech] of [['g:1-1', 'g'], ['g:1-1', 'v'], ['v:0', 'g']]) { const
   if (!RD.PILOT[w.game]) { ok(w.m === hull, `${id}：人の表の無い作品では降りない`); continue; }
   const man = w.m, e = w.enemies.find(q => q.hull); run(60, 0); const stay = w.m === man; man.hp -= 1; run(80, 1); const far = Math.abs(w.m.x - e.x), th = Math.abs(hull.th); run(200, -1);
   ok(man !== hull && man.crew && stay && far > 2 && th < 0.1 && w.m === hull && hull.rider === man && Math.abs(hull.hp - full) < 1, `${id}（${mech}）：降りて ${far.toFixed(1)} m 離れ、戻って触れると乗る。機体の傾き ${th.toFixed(2)}`); }
+// 弾で欠ける升（読＋実：ghchip.py）：弾が当たった壁と床の升は、絵だけが 1 度替わる
+{ const w = play('g:2-1', { enter: false, mech: 'g', gear: { g: ['vg5'] } }), s = w.st, all = new Map(s.d.chip.rows.flatMap(([y, x, ...q]) => q.map((i, n) => [[(x + n) * 16, y * 16].join(), i * 16]))), cur = s.cur; w.enemies.length = 0; put(w, s.X(2130), s.Y(330)); s.camL = 2000; s.camT = 60;
+  for (let f = 0; f < 600; f++) { frame(w, { mx: 0, aimX: w.m.x + 20, aimY: w.m.y + (f < 300 ? -20 : 20), fire: 1 }); w.enemies.length = 0; }
+  const got = s.patches.filter(q => q.pic === s.d.chip.pic); ok(got.length > 1 && new Set(got.map(q => q.at.join())).size === got.length && got.every(q => all.get(q.at.join()) === q.sx) && s.cur === cur, '弾が当たった升が 1 度だけ欠け、当たりは替わらない：' + got.map(q => q.at.join()).join(' ')); }
+// 人の銃（読＋実：ghman.py）：段は降りた機体の主武器の段。表の威力と、表の間 ＋ 構える 8 f で、限りなく撃てる
+{ const RD = require('../src/ride.js'), got = [1, 3, 5].map(lv => { const w = play('g:1-1', { gear: { g: ['vg' + lv] } }), born = [], pw = new Set(), old = new Set(), aim = fire => ({ mx: 0, aimX: w.m.x + 9, aimY: w.m.y, fire }); w.enemies = []; for (let f = 0; f < 60; f++) frame(w, aim(false)); RD.alight(w);
+    for (let f = 0; f < 900; f++) { w.enemies = w.enemies.filter(e => e.hull); frame(w, aim(true)); for (const s of w.shots) if (!old.has(s)) { old.add(s); born.push(f); pw.add(s.wd); } } return [[...pw].join('/'), born[9] - born[8], born.length]; });
+  ok(got.map(g => g.slice(0, 2).join()).join(' ') === '8,30 32,26 64,22' && got.every(g => g[2] >= 30), '人の銃の威力・間・900 f の弾数（段 1・3・5）：' + got.map(g => g.join('・')).join('、')); }
 // 自機がやられた時：体が消えて爆発が続き、画面が消えてからやり直しになる。撃つ・跳ぶ・当たる音は、別の作品の面でもガンハザードの音
 if (GM.STAGES['g:1-1'].has) { const w = play('g:1-1', { gear: { g: ['vg1'] } }), boom = []; for (let f = 0; f < 60; f++) frame(w, {}); w.m.hp = 0; for (let f = 0; f < 205; f++) { frame(w, {}); boom.push(...w.m.ev.filter(e => e[0] === 'boom')); w.m.ev.length = 0; }
   ok(w.over && w.over.why && w.m.gone && boom.length >= 5 && GM.dimOf(w) > 200, `やられた時：爆発 ${boom.length}、画面の暗さ ${GM.dimOf(w).toFixed(0)}、理由 ${w.over && w.over.why}`); }
