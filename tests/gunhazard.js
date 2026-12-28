@@ -1,5 +1,5 @@
 // ガンハザードの自機 5 機と主武器 4 種 × 5 段（docs/GUNHAZARD.md）：撃つ間・撃ち切るまで・戻り方・跳ね返りが原作の表のとおりで、撃ちながら立つ・歩く・ダッシュ・跳ぶのどれでも倒れないか。node tests/gunhazard.js
-const S = require('../src/sim.js'), { play, frame, GM } = require('./world.js'); let bad = 0; const ok = (t, s) => { if (!t) bad++; console.log((t ? 'ok  ' : 'NG  ') + s); };
+const S = require('../src/sim.js'), { play, frame, put, GM } = require('./world.js'); let bad = 0; const ok = (t, s) => { if (!t) bad++; console.log((t ? 'ok  ' : 'NG  ') + s); };
 const BODY = Object.keys(GM.MECHS).filter(k => GM.MECHS[k].game === 'g'), KIND = Object.keys(S.GHWPN).filter(k => !S.GHWPN[k].man), ID = KIND.flatMap(k => [1, 2, 3, 4, 5].map(n => k + n));
 const start = (mech, id) => { const w = play('t:flat', { enter: false, mech, gear: { g: [id] } }); w.enemies.length = 0; for (let i = 0; i < 60; i++) step(w, {}); return w; };
 const step = (w, o) => { const m = w.m; frame(w, { mx: 0, aimX: m.x + 50 * m.facing, aimY: m.y, ...o }); w.enemies.length = 0; };
@@ -83,6 +83,10 @@ if (GM.STAGES['g:2-3a'].has) { const PX = S.gameUnits('g').px, trip = (id, W) =>
   ok(bits.length === 3 && Math.abs(sum('vx') / old - 1) < 0.02 && Math.abs(sum('vy')) < 0.05 * Math.abs(old), `割れる砲弾：${bits.length} つに割れ、横の運動量は前の ${(sum('vx') / old).toFixed(3)} 倍`);
   hold(120); w.enemies = []; const hp = w.m.hp; s.todo = [{ at: ['mine', s.mx(w.m.x), s.my(S.footAt(w.m)) - 8] }]; hold(3); const lost = (hp - w.m.hp) / w.dmgJ; ok(Math.abs(lost - 63) < 1 && !w.enemies.some(e => e.type === 'ghmine'), `地雷：耐久が ${lost.toFixed(0)} 減って消える`);
   s.todo = [{ at: ['can', s.mx(w.m.x) - 110, 170] }]; let split = 0; for (let f = 0; f < 600; f++) { hold(1); if (w.shots.some(q => q.art === 'ghbit')) split++; } const far = Math.abs(w.m.x - w.enemies.find(e => e.type === 'ghcan2').x) / PX; ok(split > 60 && far < 200, `大砲の機体：自機から ${far.toFixed(0)} px の所で撃ち、弾は空中で割れる`); }
+// 箱の品：原作の表の箱が 1 発の弾で壊れ、修理キットに触れると、耐久の最大の決まった分だけ戻る
+if (GM.STAGES['g:2-3b'].has) { const w = play('g:2-3b', {}), s = w.st, PX = S.gameUnits('g').px, box = () => w.enemies.filter(e => e.type === 'ghcase2').sort((a, b) => Math.abs(s.mx(a.x) - 1736) - Math.abs(s.mx(b.x) - 1736))[0]; put(w, s.X(1696), s.Y(922)); for (let i = 0; i < 30; i++) frame(w, {});
+  const e = box(); w.m.hp = w.m.hpMax * 0.2; for (let i = 0; i < 90 && e.hp > 0; i++) frame(w, { aimX: e.x, aimY: e.y, fire: i % 12 < 2 }); let item = 0; for (let i = 0; i < 240; i++) { item ||= w.enemies.some(q => q.type === 'ghitem' && q.fr === 0); frame(w, { mx: 1, aimX: w.m.x + 9, aimY: w.m.y }); }
+  ok(e.hp <= 0 && item && w.m.hp / w.m.hpMax > 0.6 && w.m.hp / w.m.hpMax < 0.71, `箱の品：修理キットで耐久が 0.20 → ${(w.m.hp / w.m.hpMax).toFixed(2)}`); }
 // 会話を先へ送る：頁が進み、最後の頁で終わる。こちらで書いた知らせは送れない
 { const T = require('../src/talk.js'), s = { pages: [{ text: 'い' }], conv: 'g', msg: 'あ', msgT: 3, msgL: 3 }; T.next(s); const a = s.msg; T.next(s); const b = T.talking(s), n = { pages: null, conv: null, msg: '知らせ', msgT: 3 }; T.next(n); ok(a === 'い' && !b && n.msgT === 3, '会話を先へ送る'); }
 // 面 1-5：人の姿で始まり、監房でブレンダと会い、銃を拾って通路へ出て、置いてある機体に触れて乗り、脱出する

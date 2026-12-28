@@ -48,6 +48,6 @@ const BRAIN = (function () {
   // 湧く敵：画面の左上がある範囲の表を引く。枠が空いている間だけ、4 f のうち 3 f で数え、間がたつと 1 体。種類は重みのくじで、外れたらすぐ引き直す。返す値 [定義, 出る側, 脚本]
   function wave(q, name, cam, alive, f, dice) { const z = B.waves[name][1].find(([l, r, t, b]) => cam[0] >= l && cam[0] < r && cam[1] >= t && cam[1] < b); if (!z) return null; if (q.z !== z) { q.z = z; q.n = z[5]; }
     if (alive >= z[4] || !(f & 3) || --q.n >= 0) return null; let r = dice(256); for (const [def, side, id, w] of z[6]) if ((r -= w) < 0) { q.n = z[5]; return [def, side, id]; } q.n = 0; return null; }
-  return { start, think, wave, foes: B && B.foes, posts: B && B.posts };
+  return { start, think, wave, foes: B && B.foes, posts: B && B.posts, boxes: B && B.boxes };
 })();
 if (typeof module !== 'undefined') module.exports = BRAIN;

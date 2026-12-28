@@ -13,6 +13,8 @@
   python3 romtools/gunhazard_stage.py wall    → 面 1-5c：ghgun.png（回る砲台。向き 16 コマ）・ghbig.png（重い機体）・ghhop.png（跳ぶ機体）・ghnade.png・ghshell.png（弾）・ghcrate.png・ghcase1.png・ghcan.png（箱と缶）・ghship.png（輸送機）。先に romtools/scratch/verify/ghwall.py
   python3 romtools/gunhazard_stage.py sankt   → 面 2-1：ghraid.png（奇襲の敵）・ghrand.png（ランドルフ）・ghgi2.png（門番とクラーク）・faces/g_albert5.png・g_gi2.png・g_randolph.png・g_clark.png。先に romtools/scratch/verify/ghsankt.py
   python3 romtools/gunhazard_stage.py osten   → 面 2-4：ghvil.png（村人）・ghpod.png（毒ガスの容器）・ghgas.png（毒ガスの模様。点の色は、画面から引く量）・faces/g_vil….png・g_mask.png。先に romtools/scratch/verify/ghosten.py
+  python3 romtools/gunhazard_stage.py items   → ghitem.png（箱から出る 7 種の品）
+  python3 romtools/gunhazard_stage.py ray     → ghray.png（面 2-1 の光の帯。先に ghsankt.py）
   python3 romtools/gunhazard_stage.py horn    → 面 2-3：ghmine.png（地雷）・ghcase2.png（箱）・ghcard.png（ID カードの箱）・ghcan2.png（大砲の機体）・ghcsh.png・ghbit.png（割れる砲弾と、割れた弾）。先に romtools/scratch/verify/ghhorn.py
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
@@ -353,6 +355,18 @@ PORTER = (162, 178, 148, 134, 170)   # ポッドを運ぶ機体：立つ・歩�
 ALP = {'gue': 19, 'gue2': 21}   # 会話の頁 → 顔（鉢巻きと、鉄かぶとのゲリラ兵）
 
 
+def ray():
+    """面 2-1 の手前の光の帯：3 枚目の背景（地図は VRAM の $5400 語、字は $3000 語。$44・$03 の設定は計器の行の物）を、そのまま絵にする。原作は画面に足し算で重ね、地図の送りの横 1/2・縦 1/16 で動かす"""
+    from snesgfx import blocks, rgb555
+    b = blocks(open('/tmp/ghsankt_in.st', 'rb').read()); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
+    for i, e in enumerate(V.view('<u2')[0x5400:0x5800].tolist()):
+        q = np.unpackbits(V[0x6000 + (e & 0x3FF) * 16:][:16].reshape(8, 2, 1), axis=2); t = q[:, 0] + 2 * q[:, 1]; y, x = divmod(i, 32)
+        if e & 0x4000: t = t[:, ::-1]
+        if e & 0x8000: t = t[::-1]
+        for c in range(1, 4): im[y * 8:y * 8 + 8, x * 8:x * 8 + 8][t == c] = (*rgb555(int(cg[(e >> 10 & 7) * 4 + c])), 255)
+    im[im[..., :3].max(2) == 0] = 0; Image.fromarray(im).save(os.path.join(OUT, 'ghray.png'))
+
+
 def fall(p, name):
     """雨・雪：止まった画面を並べ、いちばん暗い色との差（雨や雪が足す色）を、その面の送りで元の並びへ戻す。送りの 1 f の平均 px も書く"""
     F, S = [], []
@@ -423,6 +437,17 @@ def horn():
     s.go(*CARD[0]); idle(p, 40); paper([cut(find(*CARD[1]), 12)], 'ghcase2')
     for f in range(90): s.tick(['LEFT'] if f < 4 else ['DOWN'] + ['Y'] * (f % 14 < 7) if f < 24 else [])   # 撃って開け、煙が晴れるのを待つ
     paper([cut(find(*CARD[1]), 12)], 'ghcard')
+
+
+def items():
+    """箱から出る 7 種の品（修理キット・品・特殊武器の弾・武器・部品・特殊武器・お金）。面 2-6 の箱を開けた所（/mnt/project-files/gunhazard/ghbox_1624.st）で、品の種類（＋38・＋3C）を書きかえて撮る"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, SUIT, two
+    path, a, out = '/mnt/project-files/gunhazard/ghbox_1624.st', 0x1180, []; p = Play(path, 'ghitem'); p.save = lambda *a: None; at = open(path, 'rb').read()
+    for k in range(7):
+        p.e.load(at); p.e.step([]); [p.put(a + o, v) for o, v in ((0x38, k), (0x3C, 2 * k), (0xA, 0x2B88), (0, 0x8FCE))]
+        for f in range(45): p.guard(); p.put(SUIT + 0x16, two(p.w(), a + 0x16) - 44); p.step([])
+        x, y = two(p.w(), a + 0x16), two(p.w(), a + 0x1A); out.append(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)).crop((x - 12, y - 12, x + 12, y + 12)))
+    paper(out, 'ghitem')
 
 
 def recolor(p, src, name, hp, step, n):
@@ -510,4 +535,4 @@ def radar():
     P = np.load('/tmp/ghradar_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in REBEL.items()]
 
 
-if __name__ == '__main__': {'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'items': items, 'ray': ray, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

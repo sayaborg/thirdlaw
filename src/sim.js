@@ -2292,7 +2292,12 @@ function knockAt(w, b) { const q = shapeBox(w.m, w.m.P, b) || bodyBox(w.m, w.m.P
 function knockMe(w, b, nx, ny, v, by) { contactMe(w, ...knockAt(w, b), nx, ny, Infinity, v, by); }
 // 機体 q の体（世界の箱 b）が自機にぶつかる（設計の見直し 114）。返り値：ぶつかったか。胴体どうしで見る（先に触れる脚は、押せば逃げる）。自機の当たった点が速さ v になるまで押すが、力積は、はね返りの係数 1（失うエネルギーが無い）のぶつかりの分まで。離れていく時は押さない
 function clashMe(w, b, nx, ny, v, q) { if (!boxMeet(bodyBox(w.m, w.m.P), b)) return false;
-  const [x, y] = knockAt(w, b), k = m => yieldN(m, x, y, nx, ny), u = m => alongN(m, x, y, nx, ny); contactMe(w, x, y, nx, ny, Infinity, v, q, Math.max(0, 2 * (u(q) - u(w.m)) / (k(w.m) + k(q)))); return true; }
+  const [x, y] = knockAt(w, b); contactMe(w, x, y, nx, ny, Infinity, v, q, reboundJ(w.m, q, x, y, nx, ny)); return true; }
+// 2 機が、エネルギーを失わずにはね返る力積。離れていく時は 0
+function reboundJ(m, q, x, y, nx, ny) { const k = a => yieldN(a, x, y, nx, ny), u = a => alongN(a, x, y, nx, ny); return Math.max(0, 2 * (u(q) - u(m)) / (k(m) + k(q))); }
+// 自機と機体 q が、胴体どうしで、重心を結ぶ向きにはね返る（bumpMe と同じく、回す力は出ない）。返り値：近づいてぶつかったか
+function reboundMe(w, q) { const m = w.m; if (!boxMeet(bodyBox(m, m.P), bodyBox(q, q.P))) return false; const dx = m.x - q.x, dy = m.y - q.y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L, J = reboundJ(m, q, m.x, m.y, nx, ny);
+  if (J) contactMe(w, m.x, m.y, nx, ny, Infinity, Infinity, q, J); return J > 0; }
 
 // 磁石の靴（無重力のときだけ働く）：足の裏が床を引く。
 //  足が床に着いているあいだ：足は床に吸いついていて、脚は胴体を床へ引き寄せることも押すこともできる（引ける力は磁石の力まで）。
@@ -3416,7 +3421,7 @@ function stepShots(w, fr, dt) {
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
 if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
-  onBody, inSea, splash, isThru, clashMe, footAt, e7d3, packPush, packHelp,
+  onBody, inSea, splash, isThru, clashMe, reboundMe, footAt, e7d3, packPush, packHelp,
   PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, ballStep, BOUNCE, shotOut, splitPush, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText, aimedAt,

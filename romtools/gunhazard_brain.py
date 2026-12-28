@@ -90,14 +90,21 @@ def gaps(d):
     return {0x736B: lambda: [rec(10), 0], 0x7399: lambda: [v & 255, 0], 0x73A2: lambda: [0, rec(11)], 0x73B0: lambda: [0, v >> 8], 0x73B9: lambda: [rec(10), rec(11)], 0x73D0: lambda: [v & 255, v >> 8], 0x7447: lambda: [58, 0]}.get(how, lambda: [0, 0])()
 
 
+def boxes(d):
+    """当たる箱（定義の ＋18）：[左, 幅, 上の端, 高さ, 札] が 9 バイトずつ。頭の 1 バイトが奇数なら、残りの 7 bit が箱の数。物の位置から。左を向くと左右が逆（C1:01E4〜0546）"""
+    b = 0x20000 + at(0x20000 + d + 0x18); n = ROM[b] >> 1 if ROM[b] & 1 else 1; s = lambda a: (at(a) ^ 0x8000) - 0x8000
+    return [[s(b + 9 * i + 1), at(b + 9 * i + 3), s(b + 9 * i + 5), at(b + 9 * i + 7)] for i in range(n)]
+
+
 def body(d):
     """速さの表は、坂の番号ごと（0 宙・1 平地・2〜6 坂）の限り 1/256 px／f。7 つずつ、並の動きと速い動き"""
     t = at(0x20000 + d + 0x32); sp = [at(0x20000 + t + 2 * i) for i in range(14)]
-    return {'walk': sp[:7], 'dash': sp[7:], 'acc': at(0x20000 + d + 0x30), 'up': (0x10000 - at(0x20000 + d + 0x34)) & 0xFFFF, 'gap': gaps(d), 'hp': T.hp(d)}
+    return {'walk': sp[:7], 'dash': sp[7:], 'acc': at(0x20000 + d + 0x30), 'up': (0x10000 - at(0x20000 + d + 0x34)) & 0xFFFF, 'gap': gaps(d), 'hp': T.hp(d),
+            'tall': at(0x20000 + at(0x20000 + d + 0x0A) + 2), 'slam': int(not at(0x20000 + d + 4) & 0x307), 'box': boxes(d)}
 
 
 def data():
-    foes, scripts, waves, posts = {}, {}, {}, {}
+    foes, scripts, waves, posts, boxes_ = {}, {}, {}, {}, {}
 
     def add(s):
         k = '%04X' % s
@@ -113,6 +120,7 @@ def data():
         a, b, spots, level = T.row(n, scene)
         waves[name] = [level, [[*z, *T.waves(p)[:2], [['%04X' % q['foe'], q['attr'] >> 11 & 3, '%04X' % q['par'], q['weight']] for q in T.waves(p)[2] if foe(q['foe'], q['par'])]] for z, p in (T.zones(a) if a else [])]]
         posts[name] = [[x, y, '%04X' % q['foe'], '%04X' % q['par']] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if foe(q['foe'], q['par'])]
+        boxes_[name] = [[x, y, k - 0x38, v & 0x7F] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if 0x38 <= k < 0x40]
     for k in scripts:   # 番地の引数は、行き先と同じ書き方にそろえる
         for L in (scripts[k][1], *scripts[k][2].values()):
             for c in L:
@@ -121,9 +129,10 @@ def data():
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original', 'gunhazardbrain.js'); line = lambda o: '{\n' + ',\n'.join(f'    {json.dumps(k)}: {json.dumps(v)}' for k, v in o.items()) + ' }'
     with open(out, 'w') as f:
         f.write('// ガンハザードの敵の湧き方・置き場・行動の脚本・速さの表（ROM の表。romtools/gunhazard_brain.py data が書く。手で直さない）。動かすのは src/brain.js。\n'
-                '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、耐久 hp\n'
-                '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み]…]]…]]。posts：[横, 縦, 定義, 脚本]\n'
-                f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
+                '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、耐久 hp、\n'
+                '//   地形に当たる縦の長さ tall px、ダッシュの自機とぶつかるか slam（C1:A8BF）、弾の当たる箱 box［左, 幅, 上の端, 高さ］（物の位置から px）\n'
+                '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み]…]]…]]。posts：[横, 縦, 定義, 脚本]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]\n'
+                f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
     print(len(foes), len(scripts), os.path.getsize(out))
 
 
