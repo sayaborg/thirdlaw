@@ -19,10 +19,12 @@ const calm = (w, s) => { s.rate = 0; w.m.hp = w.m.hpMax; };
     const e = s.ace, x = s.X(s.camL - 60), g = S.groundAt(x, e.w.m.y + 40 * PX), m = e.w.m, dx = x - e.x, dy = g + (air ? 90 : 0) * PX - (S.groundAt(e.x, m.y) > -1e8 ? S.groundAt(e.x, m.y) : m.y); for (const o of [e, m, ...m.feet]) { o.x += dx; o.y += dy; } m.vx = 0; frame(w, {}); frame(w, {}); return [S.inAir(m), !!e.leave, !!s.clear].join(); };
   const got = [res(true), res(false)]; say(got[0] === 'true,true,true' && got[1] === 'false,false,false', '5 面目の強い機体を画面の外（横 −60）へ：宙・去る・面が終わる ' + got[0] + '、地面 ' + got[1] + '（原作は宙の時だけ去る）'); }
 // 3. 2 面目の体当たりの機体：触れている間だけ、4 f に 1 ずつ艦の数え 30 を削る。機体は壊れず、右へ去って消える
-{ const w = play('l:2', { enter: false }), s = w.st; w.ghost = 1; w.m.x = s.X(3000); let k = null, hit = 0, sink = 0, end = 0;
+//  触れて離れる拍は始めの位置で変わるので、4 通りの平均で見る
+{ const T = [], E = []; for (const at of [3000, 3007, 3015, 3023]) { const w = play('l:2', { enter: false }), s = w.st; w.ghost = 1; w.m.x = s.X(at); let k = null, hit = 0, sink = 0, end = 0;
   for (let f = 0; f < 9000 && !end; f++) { calm(w, s); frame(w, { mx: 1, jump: f % 200 < 30 }); k = k || w.enemies.find(e => e.type === 'lykami'); if (!k) continue; k.hp = k.hp > 0 ? k.hp0 : k.hp;
     if (!hit && s.escort.hull < 30) hit = f; if (!sink && s.escort.hp <= 0) sink = f; if (sink && k.hp <= 0) end = f - sink; if (!sink && k.hp <= 0) break; }
-  say(hit && sink - hit >= 110 && sink - hit < 240 && end > 60, '体当たりの機体：触れて ' + (sink - hit) + ' f 後に艦が落ち（原作 100〜120 f）、' + end + ' f 後に機体が去って消えた'); }
+  T.push(hit ? sink - hit : NaN); E.push(end); }
+  const t = T.reduce((a, q) => a + q, 0) / T.length; say(Math.min(...T) >= 110 && t < 240 && Math.min(...E) > 60, `体当たりの機体：触れてから平均 ${t.toFixed(0)} f（${T.join('・')}）で艦が落ち（原作 100〜120 f）、${E.join('・')} f 後に機体が去って消えた`); }
 // 4. 跳ぶ・歩く：山なりの弾の機体（別の型）は種類 1 なので跳ぶ。ねらう機体は歩き 0.8125 px／f
 { const w = play('l:4b', { enter: false }), s = w.st; w.ghost = 1; let j = 0; const e = K.spawn(w, s, 'lob2'); let was = false;
   for (let f = 0; f < 700 && e.hp > 0; f++) { calm(w, s); e.hp = e.hp0; frame(w, {}); const a = S.inAir(e.w.m); if (f > 120 && a && !was) j++; was = a; }
