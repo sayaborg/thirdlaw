@@ -4,6 +4,7 @@
 機体：立ち姿（面 5-1、バルカン）の部品ごとに 1 枚。g<番号>_arm 手前の腕と武器・_torso 体・_legn 手前の脚・_legf 奥の脚。番号は src/sim.js の表 GHBODY。
   body.json：部品の左上の、床に立つ足の裏のまん中から見た置き場 [右, 下]（px）
 弾：ghvul・ghsg（バルカン・ショットガンの弾。段ごと、右向き）、ghla（レーザーの始めの形と線の切り口。段ごと）、ghnap（ナパームの弾）、ghfire（爆発。18 f）、ghhit（銃弾が当たった火花。8 f）、ghmuz（銃口の光）、ghcase（薬莢）
+特殊武器の弾：ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）
 スプライトの絵の置き場は VRAM の $C000（バイト）。"""
 import json, os
 from PIL import Image
@@ -71,6 +72,30 @@ def main():
         else: im.alpha_composite(q, (16 - q.width // 2,) * 2)
         frames += [im] * 3
     save('ghfire', strip(frames)); json.dump(at, open(os.path.join(OUT, 'body.json'), 'w')); print(at)
+
+    special(g, save, strip)
+
+
+def special(g, save, strip):
+    def at(hold, i, f):
+        hold(i)
+        for k in range(f): g.e.step(['A'] if k < 3 else [])
+        return parse2(g.e.save())
+    hold = g.special(0); P = at(hold, 0, 5); save('ghmis', middle(tile(P, 0x2288), 16)); P = at(hold, 0, 13)
+    save('ghpuff', strip([middle(tile(P, v), 16) for v in (0x22AA, 0x22AC, 0x22AE) for _ in range(4)]))
+    P = at(hold, 2, 5); body, frames = tile(P, 0x2280), []
+    for v in (0x2284, 0x2286, None):
+        im = Image.new('RGBA', (40, 40)); im.alpha_composite(body, (12, 12))   # 炎は弾の 12 px 後ろ
+        if v: im.alpha_composite(tile(P, v), (0, 12))
+        frames.append(im)
+    save('ghbaz', strip(frames))
+    hold = g.special(1); P = at(hold, 1, 5); turn = []
+    for f in range(22):   # 1 周 256 で、1 f に 11.5 ずつ回る（$C1:BD53）。絵は 16 向き：上から右まで 5 枚と、その裏返し
+        k = round(f * 16 / 22) % 16; q, r = divmod(k, 4); n = (4 - r, r, 4 - r, r)[q]; im = tile(P, 0x2280 + 2 * n)
+        if q in (0, 1): im = im.transpose(Image.FLIP_TOP_BOTTOM) if k else im
+        if q in (1, 2) and k != 4: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        turn.append(im)
+    save('ghlob', strip(turn)); P = at(hold, 3, 3); save('ghup', tile(P, 0x2280))
 
 
 if __name__ == '__main__': main()

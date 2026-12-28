@@ -325,10 +325,10 @@ const GM = (function () {
         h && '盾の守り ' + h.map((r, i) => 'ABC'[i] + r[1] / 400).join('・')
       ].filter(Boolean).join('　');
     } };
-  // ガンハザード：主武器 1 つを、種類と段から選ぶ（育成の代わり。docs/GUNHAZARD.md の 5）
-  const GHLIST = Object.keys(A.GHWPN).filter(k => !A.GHWPN[k].man).flatMap(k => A.GHWPN[k].mag.map((_, i) => [k + (i + 1), A.GHWPN[k].name + ' ' + (i + 1)]));
-  const GHGEAR = { list: GHLIST, init: ['vg1'], most: () => Infinity, parts: { 0: { name: '主武器', list: GHLIST } }, spec: v => { const Q = A.GHWPN[v.slice(0, 2)], i = v[2] - 1;
-    return shot(Q.pw[i] + (Q.dirs ? ' × ' + Q.dirs[i].length : ''), Q.mag[i], Q.rel ? '撃ち切ると ' + (Q.rel[i] / 60).toFixed(2) + ' 秒で込め直し' : '撃たない間、' + (Q.fill[i] / 60).toFixed(2) + ' 秒に 1 発戻る', Q.gap ? 0 : Q.cd[i]); } };
+  // ガンハザード：主武器 1 つと特殊武器 1 つを、種類と段から選ぶ（育成の代わり。docs/GUNHAZARD.md の 5）
+  const ghList = sub => Object.keys(A.GHWPN).filter(k => !A.GHWPN[k].man && !!A.GHWPN[k].sub === sub).flatMap(k => A.GHWPN[k].mag.map((_, i) => [k + (i + 1), A.GHWPN[k].name + ' ' + (i + 1)]));
+  const GHMAIN = ghList(false), GHGEAR = { list: GHMAIN, init: ['vg1', ''], most: () => Infinity, parts: { 0: { name: '主武器', list: GHMAIN }, 1: { name: '特殊武器', list: EMPTY.concat(ghList(true)) } }, spec: v => { if (!v) return ''; const Q = A.GHWPN[v.slice(0, 2)], i = v[2] - 1;
+    return shot(Q.pw[i] + (Q.dirs ? ' × ' + Q.dirs[i].length : ''), Q.mag[i], Q.sub ? '戻らない' : Q.rel ? '撃ち切ると ' + (Q.rel[i] / 60).toFixed(2) + ' 秒で込め直し' : '撃たない間、' + (Q.fill[i] / 60).toFixed(2) + ' 秒に 1 発戻る', Q.gap ? 0 : Q.cd[i]); } };
   //  grade：難しさの名前（ある作品だけ。選んだ番号 opt.grade が世界の欄 w.grade。0 が原作の初期設定。レイノスの中身は leynos1.js の表 GRADE・HP）
   //  tally：ミッションのあとの成績（ある作品だけ。画面はミッション選択の上に出す。rows：[名前, 値] の行、rank：階級（あれば、一番よい物を残す））。ある作品の点は、ミッションごとに 0 から数える【案】（原作のレイノスは 8 面を通して足し、品を増やすのに使う。ここではミッションも品も始めから選べる）
   const GAMES = { v: { name: 'ヴァルケン', film: 'v_open', prep: '09', lose: { at: 67, dim: [0, 64], white: 1, song: '', hush: 160 - 67 }, arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', low: { below: 64, id: '8805', t: '（通信）機体の損傷が大きい' }, launch: { pic: 'vlaunch', x: 16, v: [1, 4], a: 0.25, life: 20 }, fade: { dim: 32, all: 60, up: 0 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）

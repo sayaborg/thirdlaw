@@ -1,6 +1,6 @@
 // ガンハザードの自機 5 機と主武器 4 種 × 5 段（docs/GUNHAZARD.md）：撃つ間・撃ち切るまで・戻り方・跳ね返りが原作の表のとおりで、撃ちながら立つ・歩く・ダッシュ・跳ぶのどれでも倒れないか。node tests/gunhazard.js
 const S = require('../src/sim.js'), { play, frame, put, GM } = require('./world.js'); let bad = 0; const ok = (t, s) => { if (!t) bad++; console.log((t ? 'ok  ' : 'NG  ') + s); };
-const BODY = Object.keys(GM.MECHS).filter(k => GM.MECHS[k].game === 'g'), KIND = Object.keys(S.GHWPN).filter(k => !S.GHWPN[k].man), ID = KIND.flatMap(k => [1, 2, 3, 4, 5].map(n => k + n));
+const BODY = Object.keys(GM.MECHS).filter(k => GM.MECHS[k].game === 'g'), KIND = Object.keys(S.GHWPN).filter(k => !S.GHWPN[k].man && !S.GHWPN[k].sub), ID = KIND.flatMap(k => [1, 2, 3, 4, 5].map(n => k + n));
 const start = (mech, id) => { const w = play('t:flat', { enter: false, mech, gear: { g: [id] } }); w.enemies.length = 0; for (let i = 0; i < 60; i++) step(w, {}); return w; };
 const step = (w, o) => { const m = w.m; frame(w, { mx: 0, aimX: m.x + 50 * m.facing, aimY: m.y, ...o }); w.enemies.length = 0; };
 ok(BODY.length === 5 && ID.every(id => play('t:flat', { mech: 'g', gear: { g: [id] } }).m.wv.slots[0] === id), '機体 ' + BODY.length + ' 機、選んだ主武器 ' + ID.length + ' 通りを持って出る');
@@ -129,6 +129,19 @@ for (const [id, mech] of [['g:1-1', 'g'], ['g:1-1', 'v'], ['v:0', 'g']]) { const
 // 自機がやられた時：体が消えて爆発が続き、画面が消えてからやり直しになる。撃つ・跳ぶ・当たる音は、別の作品の面でもガンハザードの音
 if (GM.STAGES['g:1-1'].has) { const w = play('g:1-1', { gear: { g: ['vg1'] } }), boom = []; for (let f = 0; f < 60; f++) frame(w, {}); w.m.hp = 0; for (let f = 0; f < 205; f++) { frame(w, {}); boom.push(...w.m.ev.filter(e => e[0] === 'boom')); w.m.ev.length = 0; }
   ok(w.over && w.over.why && w.m.gone && boom.length >= 5 && GM.dimOf(w) > 200, `やられた時：爆発 ${boom.length}、画面の暗さ ${GM.dimOf(w).toFixed(0)}、理由 ${w.over && w.over.why}`); }
+// 特殊武器：原作で段 1 を右へ撃ち、出てからの f ごとに進んだ px（romtools/scratch/verify/ghspecial.py と同じ始め方で、毎 f 測った）と比べる。グレネードは重力がちがうので、同じ横の距離での落ち方を見る
+{ const PX = S.gameUnits('g').px, SUB = Object.keys(S.GHWPN).filter(k => S.GHWPN[k].sub), hold = (id, foes = []) => { const w = play('t:flat', { enter: false, mech: 'g', gear: { g: ['vg1', id] } }), m = w.m; w.enemies.length = 0; for (let i = 0; i < 60; i++) step(w, {}); m.wv.cur = m.wv.use = 1; w.enemies.push(...foes.map(q => q(m))); return w; };
+  const go = (w, n, fire, look) => { const m = w.m; let q = null, at = null; for (let f = 0; f < n; f++) { frame(w, { mx: 0, aimX: m.x + 5e3 * m.facing, aimY: m.y, fire: fire(f) }); if (!q && w.shots.length) { q = w.shots.slice(); at = [q[0].x, q[0].y]; } if (q && look) look(f, q.map(b => [(b.x - at[0]) / PX * m.facing, (b.y - at[1]) / PX]), w); } return q; };
+  const REAL = { ho: [[19, 32], [29, 73], [35, 102]], po: [[19, 18], [29, 35], [35, 55]], bz: [[19, 38], [29, 94]] }, far = {};
+  for (const k in REAL) { const got = {}; go(hold(k + '1'), 40, f => f === 0, (f, p) => { got[f] = p[0][0]; }); far[k] = REAL[k].map(([f, x]) => [got[f], x]); }
+  ok(Object.values(far).flat().every(([a, b]) => Math.abs(a - b) < 6), '特殊武器の進んだ px（開発版・原作）：' + Object.entries(far).map(([k, v]) => S.GHWPN[k].name + ' ' + v.map(q => q[0].toFixed(0) + '・' + q[1]).join('、')).join('　'));
+  const drop = []; go(hold('gr1'), 60, f => f === 0, (f, p) => { if (p[0][0] <= 76) drop[0] = p[0]; }); ok(Math.abs(drop[0][1] + 17) < 4, `グレネード：横へ ${drop[0][0].toFixed(0)} px 進む間に ${(-drop[0][1]).toFixed(0)} px 落ちる（原作は 75 px で 17 px）`);
+  const left = SUB.map(k => { const w = hold(k + '1'), a = w.m.wv.ws[1], n = a.n; go(w, n * S.GHWPN[k].cd[0] + 100, () => true); const dry = a.n; go(w, 300, () => false); return [n, dry, a.n]; });
+  ok(left.every(([, d, n]) => d === 0 && n === 0), '特殊武器は撃ち切ると戻らない（弾の数 ' + left.map(q => q[0]).join('・') + '）');
+  const foe = (x, y) => m => ({ type: 'ghx', ext: 1, hp: 1e9, hp0: 1e9, tb: [], hb: S.pxBoxes([-7, 14, -14, 28], PX), x: m.x + x * PX * m.facing, y: m.y + y * PX, vx: 0, vy: 0, t: 0 });
+  const aimed = [1, 5].map(n => { const w = hold('ho' + n, [foe(110, 60)]), e = w.enemies[0]; go(w, 90, f => f === 0); return e.hp < 1e9; }), three = [1, 3, 5].map(n => { const w = hold('bz' + n, [60, 90, 120, 150].map(x => foe(x, 0))), all = w.enemies.slice(); go(w, 60, f => f === 0); return all.filter(e => e.hp < 1e9).length; });
+  ok(aimed.every(Boolean), 'ホーミングは、右上へ 110・60 px の相手に当たる（段 1・5）'); ok(three.join() === '1,2,3', 'バズーカが貫く数（段 1・3・5）：' + three.join('・'));
+  const w = play('t:flat', { mech: 'g', gear: { g: ['vg1', ''] } }); ok(w.m.wv.slots.length === 1 && GM.gearOk('g', ['vg1', '']) && GM.gearOk('g', ['lg5', 'bz3']) && !GM.gearOk('g', ['bz3', 'vg1']), '特殊武器は無しでも出られ、主武器の枠には入らない'); }
 { const heard = new Set(); for (const id of ['vg1', 'sg1', 'lg1', 'ng1']) { const w = start('g', id), m = w.m; for (let k = 0; k < 800; k++) { GM.tick(w, { mx: 0, aimX: m.x + 50 * m.facing, aimY: m.y, fire: k < 480 }); for (const e of m.ev) if (e[0] === 'se') heard.add(e[1]); for (const n of S.humsOf(w)) heard.add(n); } }
   const want = ['g:19', 'g:1b', 'g:1d', 'g:1f', 'g:25', 'g:2c', 'g:97'], miss = want.filter(k => !heard.has(k)); ok(!miss.length, '武器の音 ' + [...heard].sort().join(' ') + (miss.length ? '、鳴らない音 ' + miss.join(' ') : '')); }
 process.exitCode = bad ? 1 : 0;
