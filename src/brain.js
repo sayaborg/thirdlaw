@@ -41,7 +41,7 @@ const BRAIN = (function () {
     fire(b, o) { o.shoot(0); }, fire2(b, o) { o.shoot(1); }, burst(b, o, v) { if (b.f >= v >> 8) return 0; if (!(b.f & v & 255)) o.shoot(0); return STAY; },
     until: (b, o) => (land(o) ? 0 : STAY), while: (b, o) => (land(o) ? 0 : STAY), crouch(b) { b.duck = 1; }, rise(b) { if (b.f < LOWER) return STAY; b.duck = 0; },
     flip(b) { b.dir = -b.dir; }, awayNear(b, o) { b.dir = o.x < 128 ? -1 : 1; }, awayRight(b) { b.dir = 1; }, stay: () => STAY, gone(b) { b.gone = 1; return STAY; },
-    rank() {}, script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),   // rank：自機の武器の段が高いと強い脚本に替わる。段の数え方は未解析なので、替わらない側にする【仮】
+    rank: (b, o, id) => { if (o.over) return swap(b, id); }, script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),   // rank：自機の主武器の段が、この敵の段より上なら、強い脚本に替わる（読 $C1:F089）
     lot(b, o, ...L) { let r = o.dice(256); for (const [t, at] of L) if ((r -= t) < 0) return go(b, at); } };
   const list = b => B.scripts[b.id || b.back.id][2][b.at];
   function think(b, o) {
@@ -54,6 +54,6 @@ const BRAIN = (function () {
   // 湧く敵：画面の左上がある範囲の表を引く。枠が空いている間だけ、4 f のうち 3 f で数え、間がたつと 1 体。種類は重みのくじで、外れたらすぐ引き直す。返す値 [定義, 出る側, 脚本]
   function wave(q, name, cam, alive, f, dice) { const z = B.waves[name][1].find(([l, r, t, b]) => cam[0] >= l && cam[0] < r && cam[1] >= t && cam[1] < b); if (!z) return null; if (q.z !== z) { q.z = z; q.n = z[5]; }
     if (alive >= z[4] || !(f & 3) || --q.n >= 0) return null; let r = dice(256); for (const [def, side, id, w] of z[6]) if ((r -= w) < 0) { q.n = z[5]; return [def, side, id]; } q.n = 0; return null; }
-  return { start, think, wave, foes: B && B.foes, posts: B && B.posts, boxes: B && B.boxes };
+  return { start, think, wave, quota: name => B.waves[name][2], foes: B && B.foes, posts: B && B.posts, boxes: B && B.boxes };
 })();
 if (typeof module !== 'undefined') module.exports = BRAIN;

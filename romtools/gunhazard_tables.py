@@ -57,6 +57,16 @@ def unpack(num):
     o = 0x7D400 + 3 * (num & 0x3FFF); p = (ROM[o + 2] & 0x3F) << 16 | at(o); return {0: raw, 2: planes, 4: lzss}[ROM[p] & 15](p)
 
 
+def quota(ptr):
+    """湧く敵の表の頭の 3 バイト：この面で湧く敵を倒す点の合計。倒すたびに定義の ＋0C × 4 の（強さの段）乗が引かれ、0 になると湧かなくなる（$C1:26C0・$C3:5CB4）"""
+    return at(0x70000 + ptr) | ROM[0x70000 + ptr + 2] << 16
+
+
+def slots(ptr, level):
+    """範囲ごとの、色の組 3 つの強さの段（$C1:2E95・303C）。敵の性質の下 3 bit が組の番号（性質の 0x40 が立つ敵は、人の色で段 0）"""
+    v = at(0x70000 + ptr + 4); return [min(4, (v >> 5 * i & 15) + level) if v >> 5 * i & 16 else None for i in range(3)]
+
+
 def zones(ptr):
     """範囲の行。返す [((左, 右, 上, 下), 中身の番地)]"""
     o = 0x70000 + ptr + 5; out = []
