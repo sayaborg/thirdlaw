@@ -10,6 +10,9 @@ function run({ fire = true, kill = 0 } = {}) { const w = play('g:cut'), s = w.st
 const a = run(); ok('守って切り離し、艇へ戻ると終わる', a.s.clear, (a.f / 60).toFixed(0) + ' 秒、切り離し ' + (a.cutAt / 60).toFixed(0) + ' 秒、収容 ' + a.s.savedN + '、段 ' + a.s.ph + '、出た敵 ' + [...a.seen]);
 ok('作業員の半分より多くを連れて帰れる', a.s.savedN > CREW.at.length / 2); ok('計器の値に、収容した人数が残る', String(GM.facts(a.w).saved) === a.s.savedN + ',' + CREW.at.length);
 ok('揺れで倒れたままにならない', a.fell < 120, a.fell + ' f');
+// 歩兵は自機の画面の中を綱で降り、降りる間は撃たず、床に着くと作業員をねらう
+{ const w = play('g:cut'), s = w.st, seen = new Map(); frame(w, { mx: 0 }); for (let f = 0; f < 60 * 30 && !(s.ph === 'hold' && s.wave > 800); f++) { w.m.hp = w.m.hpMax; const d = s.X(1000) - w.m.x; frame(w, { mx: Math.abs(d) < 1 ? 0 : Math.sign(d), aimX: w.m.x + 9, aimY: w.m.y }); for (const e of w.enemies) if (e.type === 'ghman') { const x = s.mx(e.x) - s.camL; if (e.rope && x > 0 && x < 256 && s.my(e.y) > s.camT) seen.set(e, (seen.get(e) || 0) + 1); } }
+  const L = [...seen]; ok('歩兵が綱で降りる所が、画面の中で 2 秒より長く見える', L.length === 2 && L.every(q => q[1] > 120), L.map(q => (q[1] / 60).toFixed(1) + ' 秒').join('・')); ok('床に着いた歩兵は、作業員をねらう', L.some(q => !q[0].rope) && L.every(([e]) => s.crew.includes(e.prey(w, e)))); }
 const b = run({ kill: 6 }); ok('全員を失っても、任務は続いて終わる', b.s.clear && b.s.savedN === 0 && GM.STAGES['g:cut'].goal() === false);
 ok('全員を連れ帰ると、目標を全部果たした印が立つ', a.s.savedN < CREW.at.length || a.won);
 process.exitCode = bad;

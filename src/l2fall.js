@@ -44,8 +44,8 @@
   SCN[N] = { game: 'l2', id: 'l2:fall', eye: CV.EYE.l2, map: 27, hurt: L7.hurt, harm: L7.harm, arm: L7.arm, data: D => ({ ...D[27], name: '落ちる 1 機', H: 64000, start: [40000, 32000], l2: undefined, far: undefined, sky: 'limb' }),
     // 地図は何も無い空で、広さだけを使う（どちらへ引いても、端に届く前に推進剤が尽きる）
     start(s, w) { const m = w.m; w.aMag = 0; s.gl = 3; Object.assign(s, { ph: 'chase', lines: [], cmd: null, me: { w: { m }, kg: PULL.tank }, orb: OB.fallTo(OB.retro(FALL.from, FALL.retro), FALL.at), pulled: [0, 0] });
-      s.load = suitIn(w, m.x + AT.start[0], m.y + AT.start[1], { alert: 1 /* レーダーでは黄 */, pilot: () => ({ mx: 0, jump: false }) });
-      s.mates = AT.mates.map(([x, y], i) => suitIn(w, m.x + x, m.y + y, { pilot: pilotOf(i), kg: PULL.tank, no: i }));
+      s.load = suitIn(w, m.x + AT.start[0], m.y + AT.start[1], { tag: 'カイル', alert: 1 /* レーダーでは黄 */, pilot: () => ({ mx: 0, jump: false }) });
+      s.mates = AT.mates.map(([x, y], i) => suitIn(w, m.x + x, m.y + y, { tag: NAME[i], pilot: pilotOf(i), kg: PULL.tank, no: i }));
       debrisIn(w, s);
       say(s, [2, 'いた！ カイルの機体、前方１２００メートル！'], [1, 'QZの破片だらけだ。ぶつかるなよ。'], [3, 'あいつは、もう噴けない。このままだと、７分で空気にぶつかって焼ける。']); },
     // 綱を掛けている間、方向の入力は「引く向き」になり、噴射は PULL.F まで絞られる。僚機は同じ向きへ引く
