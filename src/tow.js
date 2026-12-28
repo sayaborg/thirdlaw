@@ -1,24 +1,29 @@
 'use strict';
-// 引き綱：動けない機体を、そり（車の形の物。sim.js の carStep で滑る）に載せ、機体が綱で引いて運ぶ。どの面からも使う。
+// 引き綱：動けない機体を、機体が綱で引いて運ぶ。どの面からも使う。荷は、そり（車の形の物。sim.js の carStep で滑る）か、浮いている機体（体 w.m を持つ物）。
 //  綱は張った時だけ力を出す（押せない）。同じ大きさの逆向きの力積を、引く機体の胴の重心と、そりの重心に入れるので、引く側は重さのぶん遅くなり、跳ねれば引き戻される。
-//  だれが引くか（by）は、近くで引き綱の操作をした機体。by が倒れるか、離すと、そりは摩擦で止まる。
+//  荷には何本でも掛けられる（ties の 1 つが 1 本：a 引く機体、out いま出ている長さ、T 張力）。引く機体が倒れるか、離すと、その 1 本が外れる。
 const TOW = (function () {
   const node = typeof module !== 'undefined' && module.exports;
   const A = node ? require('./sim.js') : { shove, carStep };
   //  len 綱の長さ [m]、reach 綱を掛けられる近さ [m]、w・z 綱の固有の速さ [rad/s] と減衰の比（重さから硬さを決めるので、軽い物でも重い物でも同じ張り方）、max 巻胴が滑って綱が出ていく張力 [N]、reel 出た綱を巻き戻す速さ [m/s]（張力が半分より小さい間だけ）
   const LINE = { len: 5, reach: 7, w: 10, z: 0.7, max: 60e3, reel: 1 };
   const mass = b => b.w ? b.w.m.P.M : b.car.M, body = b => b.w ? b.w.m : b;
-  // 張力 [N]：いま出ている長さ b.out からの伸びと、伸びる速さから。綱なので 0 より小さくはならない
-  function tension(a, b) { const p = body(a), q = body(b), dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1e-9, n = [dx / d, dy / d], x = d - (b.out ?? LINE.len);
+  // 張力 [N]：いま出ている長さ out からの伸びと、伸びる速さから。綱なので 0 より小さくはならない
+  function tension(a, b, out = LINE.len) { const p = body(a), q = body(b), dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1e-9, n = [dx / d, dy / d], x = d - out;
     if (x <= 0) return { n, T: 0, slip: 0 };
     const k = mass(a) * mass(b) / (mass(a) + mass(b)), v = (p.vx - q.vx) * n[0] + (p.vy - q.vy) * n[1];
     return { n, T: Math.min(LINE.max, Math.max(0, k * (LINE.w ** 2 * x + 2 * LINE.z * LINE.w * v))), slip: Math.max(0, x - LINE.max / (k * LINE.w ** 2)) }; }   // slip：滑って出ていく長さ。伸びのまま残すと、強く引かれた綱が、はじかれたように荷を投げる
   const near = (a, b) => Math.hypot(body(a).x - body(b).x, body(a).y - body(b).y) <= LINE.reach;
-  const hook = (load, a) => { if (load.by === a) load.by = null; else if (near(a, load)) { load.by = a; load.out = LINE.len; } return load.by === a; };
-  // 1 拍（dt 秒）：綱を引き、そりを滑らせる
-  function step(load, dt) { const a = load.by; if (a && !((a.hp ?? body(a).hp) > 0)) load.by = null;
-    if (load.by) { const { n, T, slip } = tension(load.by, load), j = T * dt; load.T = T; load.out = slip ? load.out + slip : T < LINE.max / 2 ? Math.max(LINE.len, load.out - LINE.reel * dt) : load.out; A.shove(load, load.x, load.y, n[0] * j, n[1] * j); const m = body(load.by); A.shove(load.by, m.x, m.y, -n[0] * j, -n[1] * j); } else load.T = 0;
-    A.carStep(load, 0, dt); }
-  return { LINE, tension, near, hook, step };
+  const ties = load => load.ties || (load.ties = []), tied = (load, a) => ties(load).some(t => t.a === a);
+  const free = (load, a) => { load.ties = ties(load).filter(t => a && t.a !== a); };   // a を省けば、全部外す
+  // 掛ける・離す。掛かっているかを返す
+  const hook = (load, a) => { if (tied(load, a)) free(load, a); else if (near(a, load)) load.ties.push({ a, out: LINE.len, T: 0 }); return tied(load, a); };
+  // 1 拍（dt 秒）：綱を引き、そりを滑らせる（浮いている機体は、機体の物理が動かす）
+  function step(load, dt) { load.ties = ties(load).filter(t => (t.a.hp ?? body(t.a).hp) > 0);
+    for (const t of load.ties) { const { n, T, slip } = tension(t.a, load, t.out), j = T * dt, m = body(t.a), l = body(load); t.T = T; t.out = slip ? t.out + slip : T < LINE.max / 2 ? Math.max(LINE.len, t.out - LINE.reel * dt) : t.out; A.shove(load, l.x, l.y, n[0] * j, n[1] * j); A.shove(t.a, m.x, m.y, -n[0] * j, -n[1] * j); }
+    if (load.car) A.carStep(load, 0, dt); }
+  // 描く線（面の状態の欄 lines：両端 m）
+  const lines = load => ties(load).map(t => [body(t.a).x, body(t.a).y, body(load).x, body(load).y]);
+  return { LINE, tension, near, tied, hook, free, step, lines };
 })();
 if (typeof module !== 'undefined') module.exports = TOW;
