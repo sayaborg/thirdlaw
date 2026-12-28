@@ -231,20 +231,22 @@ PDEF.l2.dash = [l2Dash(1), L2_PX]; PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = 
 for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_PX], dash: [l2Dash(n), L2_PX], jump: L2BODY[n][4], dashJump: [L2BODY[n][5], L2BODY[n][3]], heat: L2HEAT[n], cobra: n === '3' };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 // ガンハザードの自機：歩き・ダッシュ・噴射はどの機体も同じ（romtools/gunhazard.py moves。実）。噴射で昇る加速 0.0405 px／f²。力を出すフレームで 255 続き、着地するとすぐ満ちる（gunhazard.py fuel。実）
 for (const n in GHBODY) PDEF['gh' + n] = { from: 'valken', o: () => ghOverrides(n), walk: [1.125, PXM], dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], zg: [B.zgA / (PXM * 3600), PXM] /* 無重力の面は原作でまだ測っていないので、基準の値【仮】 */, fuel: 255 / 60 };
-// ガンハザード面 1-1 の敵（docs/GUNHAZARD.md。実）：緑の敵機 ghfoe（絵の高さ 36 px。自機の 1 番と同じ形とする【案】。走る速さ 2.8）、アーク gharc（絵の高さ約 50 px。5 番と同じ形とする【案】。床を 2.5 で走り、空では横に 0.0703 px／f² で速さを替えて飛ぶ）。噴射は無重力の面では使わない
+// ガンハザード面 1-1 の敵（docs/GUNHAZARD.md。実）：緑の敵機 ghfoe（絵の高さ 36 px。自機の 1 番と同じ形とする【案】。走る速さ 2.8）、アーク gharc（絵の高さ約 50 px。5 番と同じ形とする【案】。床を 2.6 で走り、空では横に 0.0703 px／f² で速さを替えて飛ぶ）。噴射は無重力の面では使わない
 //  敵の歩き・ダッシュ・跳ぶ高さは、原作の定義の表（gunhazardbrain.js の foes：平地の並と速い動き、跳ぶ速さ v の高さ v²／2g）の値。jump のばねの速さは、釦を足が離れるまで押した時の高さが表の高さになる値
 PDEF.ghfoe = { from: 'gh1', walk: [1.9, PXM], dash: [2.85, PXM], jump: [5.2, 0.054] };   // 50 px
-PDEF.ghshd = { from: 'ghfoe', walk: [1.4, PXM], dash: [2.1, PXM], jump: [8.8, 0.054] };   // 面 1-3 の盾を持つ敵機（84 px）：形は緑の敵機と同じとする【案】
+// 構えた盾の板：原作の盾の箱（当たると傷が 0 になる札 3 の箱）[前へ, 幅, 下へ, 高さ] px と、物の位置の床からの高さ cy px
+const ghPlate = ([x, wide, y, tall], cy) => r => ({ guardBox: [x * PXM + r.hip[0], (cy - y - tall) * PXM - r.hStand, (x + wide) * PXM + r.hip[0], (cy - y) * PXM - r.hStand], guardDuck: 1 });
+PDEF.ghshd = { from: 'ghfoe', o: ghPlate([11, 14, -27, 34], 19), walk: [1.4, PXM], dash: [2.1, PXM], jump: [8.8, 0.054] };   // 面 1-3 の盾を持つ敵機（84 px）：形は緑の敵機と同じとする【案】
 PDEF.ghbig = { from: 'gh5', walk: [1.4, PXM], dash: [2.1, PXM], jump: [3.4, 0.334] };   // 面 1-5c の重い機体（41 px）：絵の高さ約 50 px
 PDEF.ghcan2 = { from: 'ghbig' };   // 面 2-3 の大砲の機体：絵の高さ 53 px
-PDEF.ghraid = { from: 'ghbig', jump: [7.1, 0.334], acc: [0.07, null, PXM, 0x2600 / 65536] };   // 面 2-1 の奇襲の敵（84 px）：絵の高さ 50 px
+PDEF.ghraid = { from: 'ghbig', o: ghPlate([11, 16, -29, 36], 25), jump: [7.1, 0.334], acc: [0.07, null, PXM, 0x2600 / 65536] };   // 面 2-1 の奇襲の敵（84 px）：絵の高さ 50 px
 PDEF.ghgru = { from: 'ghbig' };   // 面 2-7 の太い腕の敵：絵の高さ 50 px
 PDEF.ghldr = { from: 'ghraid' };   // 面 2-7 の隊長機：原作も奇襲の敵と同じ定義
 PDEF.ghpor = { from: 'ghbig', jump: [6.5, 0.334], dash: [2.3, PXM] };   // 面 2-2 のポッドを運ぶ機体（76 px）：形は奇襲の敵と同じとする【案】。ダッシュは原作の実測（空で 2.0〜2.55、載せて 2.0）の間
 PDEF.ghhop = { from: 'valken', o: () => ({ ...grown(29, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM], jump: [10.3, 0.15], acc: [null, 0.0405, PXM, 0x2600 / 65536] };   // 面 1-5c の跳ぶ機体（57 px）：絵の高さ 29 px
 PDEF.ghhov = { from: 'ghbig' };   // 面 3-1 の滑る機体：絵の高さ 48 px
 PDEF.ghgen = { from: 'gh5', dash: [1.7, PXM] };   // ジェノスの機体：絵の高さ約 54 px。後ろへ下がる速さは原作の実測
-PDEF.gharc = { from: 'gh5', dash: [2.5, PXM], acc: [0.0703 * 2, 0.0405 * 2, PXM, 0x2600 / 65536] };   // 2 倍：速さを替える分と、姿勢と高さを保つ分【案】
+PDEF.gharc = { from: 'gh5', walk: [1.6, PXM], dash: [2.6, PXM], jump: [5.2, 0.054], acc: [0.0703 * 2, 0.0405 * 2, PXM, 0x2600 / 65536] };   // 2 倍：速さを替える分と、姿勢と高さを保つ分【案】
 // 機体を降りた人（src/ride.js）：機体と同じ物理の体を、人の大きさにした物（全高 14 px ＝ 1.96 m。ヘルメットと靴を入れて【案】。原作の絵は 16 px）。重さは相似で決まり、装備ごと約 130 kg
 //  歩き 0.469 px／f（実。走りは無い）。原作は脚だけで 5.1 m 跳ぶが、人の脚では跳べないので、脚の跳びは約 0.4 m にし、背負った小型の噴射で原作の 5.1 m まで上がる【案。K の確認待ち】
 //  後から変える値：jump・dip 脚の跳ぶ力と沈む深さ [m]、acc の 2 つ目 噴射で昇る加速（px／f²。0.1484 で 1 G ＝ 推力は重さの 2 倍）、fuel 噴ける長さ [s]
@@ -269,7 +271,7 @@ const LEN = { aWalk: 1, vWin: 1, hRiseV: 1, vTrip: 1, vGive: 1, leanK: -1 }, STE
 function alike(k, base) { const o = {}, put = (n, p) => { const u = k ** p, v = base[n] || BASE[n]; o[n] = Array.isArray(v) ? v.map(q => q * u) : v * u; }; for (const p in BY_G) for (const n of BY_G[p]) put(n, (LEN[n] || 0) - p); for (const n of STEP) put(n, 1); return o; }
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o()); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = d.dip ?? (r.hStand - r.hCrouch); r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) r.fuelT = d.fuel; r.flies = d.flies ? 1 : 0; r.dashJet = d.dashJet ? pxf(d.dashJet[0], d.dashJet[1]) : r.dashJet || 0; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
+    if (d.o) Object.assign(r, d.o(r)); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = d.dip ?? (r.hStand - r.hCrouch); r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) r.fuelT = d.fuel; r.flies = d.flies ? 1 : 0; r.dashJet = d.dashJet ? pxf(d.dashJet[0], d.dashJet[1]) : r.dashJet || 0; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
     r.man = d.man || r.man || 0; r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r, d.low); r.hStop = [-1, 1].map(d => stopH(r, d)); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
@@ -621,6 +623,7 @@ function groundAt(x, yMax, ign = null) { const r = groundRect(x, yMax, ign); ret
 const SEAM = 0.02, FACES = [[0, 1], [0, -1], [-1, 0], [1, 0]];   // FACES：四角の上・下・左・右の面の、外を向いた向き
 const standable = (P, r) => Math.abs(slopeOf(r)) <= P.mu[0] * gripOf(r);   // 四角 r の上の面に、足の静止摩擦だけで立っていられるか
 function topOut(x, y) { for (let r = solidAt(x, y); r; r = solidAt(x, y + SEAM)) y = topOf(r, x); return y; }
+const flatOf = r => 1 / Math.hypot(1, slopeOf(r));   // 上の面までの近さ：縦の深さ 1 m が、面に直角に測って何 m か（平らなら 1）
 // 動く地形（段階 4-3。決定 2026-12-16「動く当たりを物理で」の計画 4-3）：足で立っている床が動いていれば、その拍の機体の動きは床の座標で解く（ガリレイの変換。力も重さも同じで、床の加速は拍ごとの速さの差として機体にかかる）。
 //  FRAME：今の拍の座標の速さ（床の上なら床の速さ、ほかは 0）。rectV：箱の、今の座標での速さ（止まった地形も、床の座標では −FRAME で動いて見える）
 let FRAME = [0, 0];
@@ -935,6 +938,8 @@ function carStep(e, mx, dt) { const C = e.car, h = C.h * PXM, d = 4 * PXM, at = 
   if (on) { const a = at(e.x - d), b = at(e.x + d), up = a > -1e8 && b > -1e8 ? sgn(mx) * (b - a) / (2 * d) : 0, v = mx * pxf(C.walk[0], PXM) * upRate({ upK: C.walk.map(u => u / C.walk[0]) }, up), f = (C.mu ?? B.mu[0]) * G * dt; e.vx += clamp(v - e.vx, -f, f); }
   e.vy = on && e.vy <= 0 ? 0 : e.vy - G * dt; const nx = e.x + e.vx * dt; if (e.vx && solidAt(nx + Math.sign(e.vx) * C.half * PXM, e.y)) e.vx = 0; else e.x = nx;
   e.y += e.vy * dt; const g = at(e.x); if (g > -1e8 && (e.y - h < g || on && e.vy <= 0 && e.y - h < g + d)) { e.y = g + h; e.vy = 0; } }   // 坂を下る間も地面から離れない（4 px までの段）
+// 車が今の速さから摩擦で止まる所の横の位置（機体の haltX と同じ役）
+const carHaltX = e => e.x + e.vx * Math.abs(e.vx) / (2 * (e.car.mu ?? B.mu[0]) * G);
 // 弾と拳が、当たった物を押す：機体は当たった所で受け（strike）、車は重さの中心で受ける
 function shove(en, x, y, jx, jy) { if (en.w) strike(en.w.m, x, y, jx, jy); else { en.vx += jx / en.car.M; en.vy += jy / en.car.M; } }
 // 胴体の箱（頭まで）の、世界での外接の箱 [x0, y0, x1, y1]
@@ -1061,7 +1066,9 @@ function shotStage(s) {
 // 射手の陣営によらず、レイノス2 の弾は飛行時間と命中した装甲で損傷を決める。
 // 弾の運動エネルギー E は力積に使い、装甲を通した損傷とは分ける。
 function impactE(w, s, row) { return s.pw ? shotDmg(s, row) * (s.eJ || w.dmgJ) : shotE(s); }
-function enDmg(w, s, en) { return Math.round(impactE(w, s, armOf(w, en)) / w.enJ * 1e9) / 1e9; }
+// 段の差：段のある弾（欄 lv）が、強さの段 rank のもっと高い敵に当たると、差 1 で 1/2、2 からは 1/4 になる（ガンハザード。読 $C4:3651）。段の無い弾（ほかの作品の武器）はそのまま
+const tierCut = (s, en) => (s.lv == null || !en.rank ? 1 : 1 / 2 ** clamp(en.rank - s.lv, 0, 2));
+function enDmg(w, s, en) { return Math.round(impactE(w, s, armOf(w, en)) * tierCut(s, en) / w.enJ * 1e9) / 1e9; }
 function shotDmg(s, row) { if (s.pw) return armDmg(s.pw[shotStage(s)], s.pt || 0, row || L2ARM_STD);   // レイノス2：弾が出てからのフレーム数で、近・中・遠の威力を選ぶ（解析 43。プ：$06021DBA、武器の行の 44・45 バイト目。試作 173〜189 は撃った所からの距離で、境目は【仮】だった）
   return s.wd != null ? s.wd : s.big ? CANNON.dmg : MG.dmg; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
 // ── 自分で飛ぶ弾（ミサイル・誘導弾）の飛び方。3 作で 1 つ ──
@@ -1618,9 +1625,11 @@ function mslVolley(w, m, fr, q) { const F = 1 / 60, f = m.facing;
       pm: q.homeAt ? 3 : 1, acc: q.acc, accH: homeAcc(q), accAt: q.accAt, vmax: q.vmax && pxf(q.vmax, L2_PX), homeAt: q.homeAt, seek: SEEK.l2, turn: (q.turnP ? 1 + Math.floor(rnd(w) * q.turn) : q.turn) * U1024, turnP: q.turnP, bank: q.bank || 'b' }); } }
 // ── 光の線（レーザー）。3 作で 1 つ ── 銃口から照準の向きへ原作の 4 px きざみで進み、地形か、within(x, y, 進んだ長さ) が偽になる所で止まる。敵は突き抜ける（ヴァルケンもレイノス2 も。検証 319.1・296.4）。返す値：敵 → 線がその中を通る長さ [m]。光なので反動も押す力も無い。
 //  r は線の太さの半分 [m]：線の点を中心にした、縦横の半分が r の四角で当たりを見る（地形で止まる所は点のまま）。無ければ点。
+//  one：最初に当たった敵で止まる線（ガンハザード）。敵の構えた盾の板でも止まり、その時の長さは 0。
 //  線は m.beam に残す：p ＝ [始め, 先]、art ＝ 絵の名前、t ＝ 絵のコマ（原作の f）、out ＝ 閉じている間の太さの半分（px。閉じていなければ無し）。絵は src/page.html の beamPut
-function beamCast(w, m, fr, within, art, t, r = 0, out) { const x0 = fr.muz[0], y0 = fr.muz[1], ux = Math.cos(m.aim), uy = Math.sin(m.aim), hits = new Map(); let x = x0, y = y0;
+function beamCast(w, m, fr, within, art, t, r = 0, out, one) { const x0 = fr.muz[0], y0 = fr.muz[1], ux = Math.cos(m.aim), uy = Math.sin(m.aim), hits = new Map(); let x = x0, y = y0;
   for (let d = 0; ; d += 4 * PXM) { if (!within(x0 + ux * d, y0 + uy * d, d)) break; x = x0 + ux * d; y = y0 + uy * d; if (solidAt(x, y)) break;
+    if (one) { const en = w.enemies.find(q => q.hp > 0 && !q.ally && (onPanel(q, x, y, r, [x - ux * 4 * PXM, y - uy * 4 * PXM]) || hitThick(q, x, y, r))); if (en) { hits.set(en, onPanel(en, x, y, r, [x - ux * 4 * PXM, y - uy * 4 * PXM]) ? 0 : 4 * PXM); break; } continue; }
     for (const en of w.enemies) if (en.hp > 0 && !en.ally && hitThick(en, x, y, r)) hits.set(en, (hits.get(en) || 0) + 4 * PXM); }
   m.beam = { p: [x0, y0, x, y], art, t, out }; return hits; }
 // ヴァルケンの LASER の線の太さ（1 f に 1 回。上の VWPN の laW）：a.laR 今の太さの半分（px。0 は光っていない）、a.laN 光り始めてからの f、a.laOut 閉じている間
@@ -2017,13 +2026,13 @@ const KITS = {
       if (Q.rel && a.n <= 0 && dueOut(a, 'rel', dt)) a.n = Q.mag[L];
       const want = inp.fire && a.n > 0, on = want && a.cd < HALF_F && (Q.gap || shotRoom(w, true)); if (Q.hum && a.lit && !want) armOut(m, Q.se); a.lit = want;   // lit：光が出ているか。消えた時に終わりの音
       if (Q.fill && !want && a.n < Q.mag[L] && (a.back += dt) >= Q.fill[L] * F - HALF_F) { a.back = 0; a.n++; }
-      if (want && Q.gap) { const now = clockOf(w);   // 光の線：引いている間出て、敵を突き抜ける。反動は無い
-        for (const en of beamCast(w, m, fr, laserEnd(w), Q.art + (L + 1), 0, Q.r[L] * px).keys()) { if (en.hard || now - (a.hit.get(en) ?? -Q.gap) < Q.gap) continue; a.hit.set(en, now); harmEn(w, en, pw * kitJ(m) / w.enJ); m.ev.push(['spark', en.x, en.y]); } }
+      if (want && Q.gap) { const now = clockOf(w);   // 光の線：引いている間出て、最初に当たった敵で止まる。盾の板に当たると、傷は 1/4（読 $C1:B980〜）。反動は無い
+        for (const [en, len] of beamCast(w, m, fr, laserEnd(w), Q.art + (L + 1), 0, Q.r[L] * px, undefined, true)) { if (en.hard || now - (a.hit.get(en) ?? -Q.gap) < Q.gap) continue; a.hit.set(en, now); harmEn(w, en, enDmg(w, { wd: len ? pw : pw / 4, lv: L, eJ: kitJ(m) }, en)); m.ev.push(['spark', en.x, en.y]); } }
       if (!on) return; a.shot = 1; a.cd = Q.cd[L] * F; a.back = 0; if (--a.n <= 0 && Q.rel) a.rel = Q.rel[L] * F + dt; m.ev.push('mg'); if (Q.gap) return;
       // ナパームは落ちる弾：出る速さを airK 倍にして、本物の重力で原作と同じ弧を描く
       const lob = !!Q.ric, v = pxf(Q.v[L], px) * (lob ? airK() : 1), p = ghKg(Q) * v, dirs = (Q.dirs ? Q.dirs[L] : [0]).slice(0, shotFree(w, true));
       m.rcv += p * dirs.length / P.gunM;
-      for (const d of dirs) { const g = m.aim + d * m.facing * Math.PI / 128; w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: lob ? 8 : 3, big: 0, own: 1, art: Q.art + (lob ? '' : L + 1), wd: pw, p, ...(lob ? { grav: 1, ric: Q.ric, ricSe: armSe(m, Q.ricSe), rest: Q.rest, bl: 'ghfire' } : { bl: ['ghhit', 'ghwall'] }) }); }
+      for (const d of dirs) { const g = m.aim + d * m.facing * Math.PI / 128; w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: lob ? 8 : 3, big: 0, own: 1, art: Q.art + (lob ? '' : L + 1), wd: pw, lv: L, p, ...(lob ? { grav: 1, ric: Q.ric, ricSe: armSe(m, Q.ricSe), rest: Q.rest, bl: 'ghfire' } : { bl: ['ghhit', 'ghwall'] }) }); }
       muzLit(w, fr.muz[0], fr.muz[1], 'ghmuz'); armOut(m, Q.se); if (!lob) casing(w, m, m.x, m.y); },
     first: a => { a.cur = 0; }, next: slotNext, name: a => { const [Q, L] = ghWpn(a.slots[a.cur]); return Q.name + (Q.mag.length > 1 ? ' ' + (L + 1) : ''); }, off: () => 'keep', flat: () => 0, hum: a => { const [Q] = ghWpn(a.slots[a.use]); return a.ws[a.use].lit ? Q.hum : ''; },
     hud: (m, a) => { const [Q, L] = ghWpn(a.slots[a.cur]), s = a.ws[a.cur]; return KITS.g.name(a) + ammoHud({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }); }, pick: () => {} },
@@ -2192,9 +2201,13 @@ function panelContact(m, at, panels, from) {
   }
   return null;
 }
+// 胴に付く盾の板 P.guardBox が、今効いているか。欄 guardDuck の機体は、操縦の guard で構えている間だけ
+const guardAt = m => m.P.guardBox && (!m.P.guardDuck || m.guardUp);
+// 敵の機体が構えた盾の板に、点（太さの半分 r）が当たった所。無ければ偽
+const onPanel = (en, x, y, r, from) => { const b = en.w?.m; return b?.P && guardAt(b) && panelContact(b, [spotOf(x, y, r)], [b.P.guardBox], from); };
 function frontContact(m, x, at, from) {
   if (!m.shield || !kitOf(m).shield.front) return null;
-  if (m.P.guardBox) return panelContact(m, at, [m.P.guardBox], from);
+  if (m.P.guardBox) return guardAt(m) && panelContact(m, at, [m.P.guardBox], from);
   return (x - m.x) * m.facing > 0 ? at[0] : null;
 }
 function guardMul(w, x, g, at) { return frontContact(w.m, x, at) ? GUARD[g] : 1; }
@@ -2759,11 +2772,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // 隣の四角とくっついている面は、地形の中の継ぎ目で、本当の面ではない。浅くめりこんだ点は、継ぎ目でなく本当の面へ押し出す（坂の小さな四角の継ぎ目が壁になって、胴が坂に引っかかり動けなくなっていた。試作 169）。
     //  本当の面が遠い（gProbe より深い）ときは、今までどおり一番近い面へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）
     const E = SEAM, t0 = topOf(r, wp[0]), tp = topOut(wp[0], wp[1]);
-    let dT = tp - wp[1], b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
+    let up = tp - wp[1], dT = up * flatOf(groundRect(wp[0], tp + E)), b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
     let dL = bareSide(r, 0, wp[1]) ? wp[0] - r[0] : Infinity, dR = bareSide(r, 1, wp[1]) ? r[1] - wp[0] : Infinity;
-    if (Math.min(dT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
+    if (Math.min(dT, dB, dL, dR) > P.gProbe) { up = t0 - wp[1]; dT = up * flatOf(r); dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
+    // どの面が近いかは、面に直角に測って比べる：縦に測ると、急な坂へ浅く入った点が深いとみなされ、坂の下の継ぎ目へ押しつけられて動けなくなる
     // 触れた時の面から出るまで、同じ面に押す：めりこんだまま動くうちに、近い面が横から上へ替わっても、点は横から入ったまま
-    const depth = [dT, dB, dL, dR], was = inFace[i], side = was !== undefined && depth[was] <= P.gProbe ? was : (i >= nBody && legFace(r, wp)) || depth.indexOf(Math.min(...depth)), dm = depth[side], [nx, ny] = FACES[side]; m.inFace[i] = side;
+    const depth = [dT, dB, dL, dR], was = inFace[i], side = was !== undefined && depth[was] <= P.gProbe ? was : (i >= nBody && legFace(r, wp)) || depth.indexOf(Math.min(...depth)), dm = side ? depth[side] : up, [nx, ny] = FACES[side]; m.inFace[i] = side;
     press(wp, r, nx, ny, dm); if (ny !== 1) m.rub = true;
     if (i >= nBody) m.wallN = hip[0] > wp[0] ? 1 : -1;   // 脚の高さの点は、上がれない段（stepMax）より上にある。段の上の面へ押し出された時も、進む向きにとっては壁（試作 390）
   }
@@ -3296,7 +3310,7 @@ function firstShotContact(w, s, from, start, end) {
   for (const en of w.enemies) {
     if (en.hp <= 0 || en.ally || isThru(en)) continue;
     const body = en.w?.m;
-    if (body?.P?.guardBox) take(en, panelContact(body, [spotOf(s.x, s.y, r)], [body.P.guardBox], from), true);
+    take(en, onPanel(en, s.x, s.y, r, from), true);
     // 貫通弾自身が通過した物だけを除く。別の粒が先に当たっていても、その物で止まる。
     if (!due || s.hitSet?.has(en)) continue;
     if (body?.P) {
@@ -3441,7 +3455,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
   shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Original, l2Fit, tuneTo, bodyAt, wayTo,
-  chaseWay, haltX, leapReady, pathHits, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
+  chaseWay, haltX, carHaltX, leapReady, pathHits, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
   setGravity, aside, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,

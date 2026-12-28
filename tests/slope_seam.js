@@ -10,4 +10,10 @@ for (const set of ['valken', 'leynos', 'l2', 'l2hum']) for (const k of [1, 2]) f
     Object.assign(m, { vx: 6 * d, facing: d, th: -d * z / 8 });
     for (let i = 0; i < 480 && m.x * d > 3 && m.x * d < 30 / k - 4; i++) { S.step(w, { mx: 0, aimX: m.x + 30 * d, aimY: m.y }, 1 / 240); if (m.rub && m.feet.every(f => f.st === 'AIR')) side++; } }
   const ok = !side; if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'NG  '}${set} 傾き ${k} ${d > 0 ? '右' : '左'}：横の壁とみた拍 ${side}`); }
+// 傾き 2 の坂の上が 0.5 にゆるむ所で、下の角を坂へ浅く入れ、上の角をゆるい坂に掛けて止まった機体が、跳んで抜けられる。取り違える版では、下の角が坂の中の継ぎ目へ下向きに押され、上の角との間にはさまれて動けなかった（ガンハザードの面 1-3）
+{ S.setWorld(S.G0, 'g'); const u = 1.12, ramp = (x, n, y, h) => [[x * u, (x + n) * u, y * u, (y - h) * u, undefined, y * u - h * u, y * u], [x * u, (x + n) * u, (y - h) * u, -99]];
+  S.setSolids([[-1e3, -u, -2 * u, -99], ...ramp(-1, 1, 0, 2), ...ramp(0, 1, 2, 2), ...ramp(1, 2, 3, 1), ...ramp(3, 2, 4, 1), [5 * u, 1e3, 4 * u, -99]]);
+  for (const mx of [1, 0, -1]) { const w = S.newWorld(S.PSETS.gh1), m = w.m; Object.assign(m, { x: 0.21, y: 1.46, th: -0.276, facing: 1 }); m.feet.forEach((f, i) => Object.assign(f, { x: [-0.36, 0.81][i], y: [-0.73, 1.63][i], st: 'RL' }));
+    let up = 0; for (let i = 0; i < 480; i++) { S.step(w, { mx, jump: i % 240 < 200, jumpPressed: i % 240 === 0, aimX: m.x + 30, aimY: m.y }, 1 / 240); up = Math.max(up, m.y - 1.46); }
+    const ok = up > 1.5; if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'NG  '}急な坂にはさまった機体が、${['左を押して', '方向を押さずに', '右を押して'][mx + 1]}跳ぶ：${up.toFixed(1)} m 上がる`); } }
 process.exit(bad ? 1 : 0);
