@@ -629,13 +629,9 @@ def raised():
     paper([Image.fromarray(b[:, k * i:k * i + k]) for i in range(6)] + [Image.fromarray(c)], 'ghldr'); print('色', {p: len(q) for p, q in new.items() if len(q) > 1})
 
 
-<<<<<<< HEAD
 def atlas():
     """綱の根元の球：地図の絵 gh_11-4C.png から、球の所を切り出す（切り離すと動くので、地図とは別の物にする）"""
     Image.open(os.path.join(ROOT, 'bg', 'gh_11-4C.png')).convert('RGBA').crop((960, 96, 1216, 352)).save(os.path.join(OUT, 'ghroot.png'))
 
 
-if __name__ == '__main__': {'atlas': atlas, 'lowgun': lowgun, 'items': items, 'ray': ray, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
-=======
-if __name__ == '__main__': {'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
->>>>>>> origin/stage2-zero-g
+if __name__ == '__main__': {'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
