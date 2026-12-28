@@ -635,6 +635,10 @@ const ART = /*ART*/;
     return G.lut[31] ? G.cv : null; };
   const rainPut = () => { const q = w.st && w.st.rain, src = q && skinOf('vx_shot_' + q.pic), im = src && src.width && q.lit ? glarePic(q, src) : src; if (!im || !im.width) return; const at = (v, d) => -(((v % d) + d) % d), n = w.st.f || 0, go = (i, cam) => (q.at || [0, 0])[i] + (q.step || [0, 0])[i] * n + (q.pace || [0, 0])[i] * cam; g.save(); g.globalCompositeOperation = 'lighter';
     for (let y = at(go(1, w.st.camT), im.height); y < VH; y += im.height) for (let x = at(go(0, w.st.camL), im.width); x < VW; x += im.width) g.drawImage(im, x * Z, y * Z, im.width * Z, im.height * Z); g.restore(); };
+  // 光の球（面の状態の欄 dome ＝ { at 始まりの f, x・y 画面の中の中心 px, full 画面が白くなりきるまでの f, fade 白が 1 段（32 段）戻る f }。ガンハザードの面 1-1）：足し算の円が広がり、色は黄みのある光から白へ 2／f ずつ明るくなる。白くなりきると、画面の全部が 1 段ずつ戻る（実。romtools/scratch/verify/ghquay.py）
+  const DOME = { r: t => 1 + 1.5 * t + 0.0085 * t * t, lit: t => [136, 136, 56].map(v => Math.min(248, v + 2 * t)) };
+  const domePut = () => { const q = w.st && w.st.dome; if (!q) return; const t = w.st.f - q.at, back = Math.floor((t - q.full) / q.fade), n = 31 - Math.max(0, back); if (t < 0 || n <= 0) return; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgb(' + (back < 0 ? DOME.lit(t) : [n * 8, n * 8, n * 8]) + ')';
+    if (back < 0) { g.beginPath(); g.arc(q.x * Z, q.y * Z, DOME.r(t) * Z, 0, 2 * Math.PI); g.fill(); } else g.fillRect(0, 0, cv.width, cv.height); g.restore(); };
   // 噴射の柱（場面 4 のエンジン、場面 7・8 のシャトル、場面 16 の光の柱）：絵を縦にくり返し、地図の縦 top〜end の間に描く。pic コマを横に n 並べた絵、fr コマ、left 地図の横（左の端）、flow 絵を top から下へ流した px、dim 黒へ寄せた割合、a 濃さ
   const jetPut = ({ pic, n = 1, fr = 0, left, top, end = Infinity, flow = 0, dim = 0, a = 1 }, L, T) => { const im = skinOf('vx_shot_' + pic); if (!im || !im.width) return; const pw = im.width / n, ph = im.height, y0 = Math.max(top, T), y1 = Math.min(end, T + VH), x = Math.round((left - L) * Z); if (y1 <= y0) return;
     const put = () => { g.save(); g.beginPath(); g.rect(x, Math.round((y0 - T) * Z), pw * Z, Math.round((y1 - y0) * Z)); g.clip(); for (let y = y0 - (((y0 - top - flow) % ph) + ph) % ph; y < y1; y += ph) g.drawImage(im, fr * pw, 0, pw, ph, x, Math.round((y - T) * Z), pw * Z, ph * Z); g.restore(); if (dim) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(0,0,0,' + dim + ')'; g.fillRect(0, 0, cv.width, cv.height); g.restore(); } };
@@ -1073,7 +1077,7 @@ const ART = /*ART*/;
       const p = parts[k]; p.life -= dtR; if (p.life <= 0) { parts.splice(k, 1); continue; }
       p.x += p.vx * dtR; p.y += p.vy * dtR; p.vy -= G * dtR; R(ax(p.x), ay(p.y) - 1, 1, 1, p.col);
     }
-    gasPut(); rainPut(); frontPut(); thingsPut(2); trailPut(true); puffsPut(true); motesPut(); grainsPut(2); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
+    gasPut(); rainPut(); domePut(); frontPut(); thingsPut(2); trailPut(true); puffsPut(true); motesPut(); grainsPut(2); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
     if (burn[1]) redPut(burn[1]);
     radarPut(lookOf().radar);
     { const n = missionMsg ? 0 : Math.round(GM.dimOf(w)); if (n > 0) dimPut(n, GM.white(w)); }   // ミッションを終えて止まっている間は消さない

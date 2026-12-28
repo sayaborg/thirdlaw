@@ -17,6 +17,7 @@
   python3 romtools/gunhazard_stage.py sankt   → 面 2-1：ghraid.png（奇襲の敵）・ghrand.png（ランドルフ）・ghgi2.png（門番とクラーク）・faces/g_albert5.png・g_gi2.png・g_randolph.png・g_clark.png。先に romtools/scratch/verify/ghsankt.py
   python3 romtools/gunhazard_stage.py osten   → 面 2-4：ghvil.png（村人）・ghpod.png（毒ガスの容器）・ghgas.png（毒ガスの模様。点の色は、画面から引く量）・faces/g_vil….png・g_mask.png。先に romtools/scratch/verify/ghosten.py
   python3 romtools/gunhazard_stage.py items   → ghitem.png（箱から出る 7 種の品）
+  python3 romtools/gunhazard_stage.py quay    → 面 1-1 の襲撃：ghcru.png（巡航ミサイル）・ghlimo.png（大統領の車）・ghsec.png（付きの者）・ghember.png（火の粉）
   python3 romtools/gunhazard_stage.py sun     → ghsun.png（面 1-2 の太陽と、レンズに入る光）
   python3 romtools/gunhazard_stage.py ray     → ghray.png（面 2-1 の光の帯。先に ghsankt.py）
   python3 romtools/gunhazard_stage.py horn    → 面 2-3：ghmine.png（地雷）・ghcase2.png（箱）・ghcard.png（ID カードの箱）・ghcan2.png（大砲の機体）・ghcsh.png・ghbit.png（割れる砲弾と、割れた弾）。先に romtools/scratch/verify/ghhorn.py
@@ -44,6 +45,9 @@ PICK = [(7032, VAN, 'ghvan', 0), (1980, FRIEND, 'ghleros', 0), (728, BOX, 'ghbox
         *((f, ARK, 'gharc', 0) for f in (3000, 2994, 2964, 2988, 3546, 3570, 3624, 3684, 3996))]     # 立ち・歩き 3 枚・ダッシュ・上がる・飛ぶ 2 枚・向き替え
 
 
+DECK = 176   # 面 1-1 の床の高さ（地図の縦 px）
+
+
 def units():
     g = Game(); g.start(0, '1-1'); e, F, out, full = g.e, 0, {}, [0]; want = {q[0] for q in PICK}
     for _, n, keys, _ in ROUTE['1-1']:
@@ -53,7 +57,7 @@ def units():
             P, w = parse2(e.save()), e.ram()[WRAM]; im = Image.fromarray(render2(P, 3, 0x6000)); at = lambda a: int(np.frombuffer(w[a:a + 2], '<i2')[0])
             for q, slot, name, flip in PICK:
                 if q != F: continue
-                n2 = SIZE[name] // 2; x, y = at(slot + 0x16), at(slot + 0x1A); c = im.crop((x - n2, y - n2, x + n2, y + n2)); c.paste((0, 0, 0, 0), (0, n2 + 22, 2 * n2, 2 * n2))   # 足もとより下は岸壁の波の絵
+                n2 = SIZE[name] // 2; x, y = at(slot + 0x16), at(slot + 0x1A); c = im.crop((x - n2, y - n2, x + n2, y + n2)); c.paste((0, 0, 0, 0), (0, min(2 * n2, n2 + DECK - cam(w)[1] - y), 2 * n2, 2 * n2)); c = alone(c)   # 甲板より下は岸壁の波の絵。離れた点は、ほかの物の絵
                 out[q, name] = c.transpose(Image.FLIP_LEFT_RIGHT) if flip else c
             if F >= max(want): break
     for name in SIZE: fr = [out[q, n] for q, _, n, _ in PICK if n == name]; o = Image.new('RGBA', (len(fr) * fr[0].width, fr[0].height)); [o.paste(q, (i * q.width, 0)) for i, q in enumerate(fr)]; o.save(os.path.join(ROOT, 'sprites', 'gunhazard', name + '.png')); print(name, len(fr), 'コマ', fr[0].size)
@@ -359,15 +363,15 @@ PORTER = (162, 178, 148, 134, 170)   # ポッドを運ぶ機体：立つ・歩�
 ALP = {'gue': 19, 'gue2': 21}   # 会話の頁 → 顔（鉢巻きと、鉄かぶとのゲリラ兵）
 
 
-def veil(state, name):
-    """画面に足し算で重なる 3 枚目の背景（地図は VRAM の $5400 語、字は $3000 語。PPU の状態にある $44・$03 の設定は計器の行の物）を、そのまま 256×256 の絵にする"""
+def veil(state, name, only=(1, 2, 3)):
+    """画面に足し算で重なる 3 枚目の背景（地図は VRAM の $5400 語、字は $3000 語。PPU の状態にある $44・$03 の設定は計器の行の物）を、そのまま 256×256 の絵にする。only：絵にする色の番号"""
     from snesgfx import blocks, rgb555
     b = blocks(state); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
     for i, e in enumerate(V.view('<u2')[0x5400:0x5800].tolist()):
         q = np.unpackbits(V[0x6000 + (e & 0x3FF) * 16:][:16].reshape(8, 2, 1), axis=2); t = q[:, 0] + 2 * q[:, 1]; y, x = divmod(i, 32)
         if e & 0x4000: t = t[:, ::-1]
         if e & 0x8000: t = t[::-1]
-        for c in range(1, 4): im[y * 8:y * 8 + 8, x * 8:x * 8 + 8][t == c] = (*rgb555(int(cg[(e >> 10 & 7) * 4 + c])), 255)
+        for c in only: im[y * 8:y * 8 + 8, x * 8:x * 8 + 8][t == c] = (*rgb555(int(cg[(e >> 10 & 7) * 4 + c])), 255)
     im[im[..., :3].max(2) == 0] = 0; Image.fromarray(im).save(os.path.join(OUT, name + '.png'))
 
 
@@ -382,6 +386,23 @@ def sun():
     g, full = Game(), [0]; g.start(0, '1-2')
     for f in range(170): guard(g.e, full); g.e.step(right(f))
     veil(g.e.save(), 'ghsun')
+
+
+CRUISE = (2600, 2604, 2628, 2486)   # 巡航ミサイルのコマ：水平に飛ぶ 2 枚・降りる 2 枚（炎の形だけが違う）を取るフレーム
+
+
+def quay():
+    """面 1-1 の襲撃の絵。右の端まで進み、会話を送って、決まったフレームの物の絵だけを名前で選んで切り出す。火の粉は、雲の形の色 1・2 が画面に出ない（実）ので、色 3 だけ"""
+    from gunhazard import Game; from gunhazard_map import right, tap, guard; from snesgfx import obj_list
+    g, full, out = Game(), [0], {}; g.start(0, '1-1')
+    def cut(P, names, box):
+        L = [o for o in obj_list(P, 3) if o['name'] in names and 0 < o['x'] < 256]; at = min(L, key=lambda o: o['x']); im = Image.fromarray(render2(P, 3, 0x6000, sel=lambda o: o['name'] in names))
+        return im.crop((at['x'] + box[0], at['y'] + 1 + box[1], at['x'] + box[2], at['y'] + 1 + box[3]))
+    for f in range(3000):
+        guard(g.e, full); g.e.step(right(f) if f < 2200 else tap(f))
+        if f in CRUISE: out[f] = cut(parse2(g.e.save()), {256, 258, 260, 262, 288, 290, 292, 294}, (0, -16, 48, 32) if f < CRUISE[2] and f > CRUISE[3] else (0, -23, 48, 25))   # 降りる絵は、まん中の 16 px が機首より 7 px 上
+        if f == 2400: P = parse2(g.e.save()); paper([cut(P, {102, 104}, (0, -16, 32, 16))], 'ghlimo'); paper([cut(P, {n}, (0, 0, 16, 16)) for n in (266, 296)], 'ghsec')
+    paper([out[f] for f in CRUISE], 'ghcru'); veil(g.e.save(), 'ghember', (3,))
 
 
 def fall(p, name):
@@ -650,4 +671,4 @@ def atlas():
     ball.save(os.path.join(OUT, 'ghroot.png'))
 
 
-if __name__ == '__main__': {'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

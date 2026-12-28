@@ -99,18 +99,34 @@ const GH = (function () {
   const foeOf = (s, def, mind, x, y, o) => { const k = KIND[def]; return MEN[k] ? man(s, x, y, k, { mind, ...o }) : unit(s, k, x, { mind, ...KINDS[k], y: ground(s, x, y), ...o }); };
 
   // 面 1-1（港）
-  const AT = { talk: 980, quay: 2496, hold: 2398, leros: 2583, spawn: 2640, boxes: [1340, 1500, 1676, 1900], van: 892, near: 48, stop: 45, hall: 300 };
+  const AT = { talk: 980, quay: 2496, hold: 2398, leros: 2583, limo: 2484, men: [2504, 2496], pres: 2524, spawn: 2640, boxes: [1340, 1500, 1676, 1900], van: 892, near: 48, stop: 45, hall: 300 };
+  // 襲撃（実。romtools/scratch/verify/ghquay.py。f は 1 発目が画面の右の端に出てから、横は画面の左端から、縦は地図の px）：巡航ミサイルが 1 発目は車の上で破裂し、光の球が広がって画面が白くなり、赤い空に戻る間に 4 発が艦へ飛ぶ
+  //  cru：[出る f, 飛ぶ高さ, 降り始める横]。hit：1 発目が破裂する横。pace：速さ px／f、dive：降りる加速 px／f²。boom：破裂の [f, 横, 縦]。limo・leros：車とレロスの機体が壊れる f。dome：光の球の [f, 横, 縦]、red：画面が白くなりきって赤い空に替わる f、ark：アークが来る f
+  const RAID = { cru: [[0, 107, 204], [130, 39, 176], [174, 39, 184], [208, 48, 168], [240, 57, 216]], hit: 128, pace: 4, dive: 1 / 16, boom: [[36, 120, 104], [40, 130, 116], [44, 136, 100], [52, 76, 158], [58, 124, 92]], limo: 52, leros: 78, dome: [76, 128, 136], red: 181, fade: 3, ark: 394 };
+  function cruise(w, s, e) { const x = s.mx(e.x) - s.camL, one = !e.no; if (x < RAID.cru[e.no][2]) e.vy -= RAID.dive * VPF; e.vx = -RAID.pace * VPF; e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = (e.vy ? 2 : 0) + (e.t++ >> 2 & 1);
+    if (one ? x < RAID.hit : A.solidAt(e.x, e.y) || x < -32) { e.hp = 0; if (!one) A.blastAdd(w, 'ghend', e.x, e.y); } }
+  function raid(w, s) { const t = s.raid++, R = RAID, at = (x, y) => [s.X(s.camL + x), s.Y(y)], drop = e => { e.hp = 0; };
+    for (const [no, [f, y]] of R.cru.entries()) if (t === f) w.enemies.push(stroll(s, 'ghcru', s.camL + VW + 24, y, { step: cruise, no, tail: 'ghpod' }));
+    for (const [f, ...p] of R.boom) if (t === f) A.blastAdd(w, 'ghburst', ...at(...p));
+    if (t === R.limo) { A.blastAdd(w, 'ghend', s.limo.x, s.limo.y); drop(s.limo); for (const e of s.men) { drop(e); manDown(w, e); } }
+    if (t === R.leros) { s.leros.hp = 0; A.felled(w, s.leros); A.seOut(w.m, '8d'); }
+    if (t === R.dome[0]) s.dome = { at: s.f, x: R.dome[1], y: R.dome[2], full: R.red - R.dome[0], fade: R.fade };
+    if (t === R.red) { s.skin = 'ghred'; s.rain = { pic: 'ghember', step: [3, 8], pace: [1, 1] }; s.song = { no: '26' }; } }
+  // 大統領：自機の進む先を、前へ lead px あけて走り、トレーラーまで導く（実：画面の送りと同じ速さで、箱は跳び越える。原作の間は 95〜130 px）
+  const PRES = { lead: 110, slack: 10 };
+  const guide = to => (w, s, e) => { const gap = s.mx(w.m.x) - s.mx(e.x), left = s.mx(e.x) > to; return { mx: left && gap < PRES.lead + (e.go ? PRES.slack : -PRES.slack) ? (e.go = 1, -1) : (e.go = 0), jump: e.stuck }; };
   const PORT = { ph: 'walk', van: [AT.van, -1, 0.7],
-    first(w, s) { s.leros = unit(s, 'leros', AT.leros, { pilot: () => stand, face: -1, thru: 1 }); w.enemies.push(s.leros);
+    first(w, s) { s.leros = unit(s, 'leros', AT.leros, { pilot: () => stand, face: -1, thru: 1 }); w.enemies.push(s.leros, s.limo = stroll(s, 'ghlimo', AT.limo, s.d.floor - 16, { face: -1 }), s.pres = man(s, AT.pres, s.d.floor - 20, 'man', { type: 'ghpres', pic: 'ghpres', ally: 1, thru: 1, hb: [], guide: () => stand, face: 1 }), ...(s.men = AT.men.map((x, i) => stroll(s, 'ghsec', x, s.d.floor - MAN.h, { fr: i, rest: i }))));
       for (const x of AT.boxes) crate(w, s, 'ghbox', x, 167);
       say(s, 'radio', '（通信）クーデターだ。港の先へ急いで、大統領を守れ', 6); },
-    goal: { walk: ['港の先へ進む', AT.quay], quay: '艦の前で待つ', meet: '艦の前で待つ', back: ['左のトレーラーまで戻る', AT.van], drive: ['トレーラーを格納庫まで守る', AT.hall], land: ['アークを退ける', arcAt], duel: ['アークを退ける', arcAt] },
+    goal: { walk: ['港の先へ進む', AT.quay], quay: '艦の前で待つ', raid: '艦の前で待つ', meet: '艦の前で待つ', back: ['左のトレーラーまで戻る', AT.van], drive: ['トレーラーを格納庫まで守る', AT.hall], land: ['アークを退ける', arcAt], duel: ['アークを退ける', arcAt] },
     steps: {
       walk(w, s) { if (!s.told && s.camL >= AT.talk) { s.told = 1; say(s, 'walk', '（通信）管制施設は、ほどなくやつらの手に落ちる'); } if (s.mx(w.m.x) < AT.quay) return; s.lim[0] = AT.hold; s.bound = [AT.hold, s.W, 0, s.H]; say(s, 'quay', '（通信）大統領が艦に乗る。出航まで守ってくれ'); s.ph = 'quay'; },
-      quay(w, s) { if (!quiet(s)) return; s.leros.hp = 0; A.felled(w, s.leros); A.seOut(w.m, '8d'); s.song = { no: '26' }; FL.fadeSkin(s, [['ghred', 1]]);
+      quay(w, s) { if (!quiet(s)) return; s.raid = 0; s.ph = 'raid'; },
+      raid(w, s) { raid(w, s); if (s.raid <= RAID.ark) return;
         say(s, ['hit', 'ark'], '（通信）アークの待ち伏せだ。大統領を艦尾のトレーラーへ', 6); arcIn(w, s, AT.spawn - 30); s.ph = 'meet'; },
-      meet(w, s) { if (!quiet(s)) return; arcWake(s, '812E').after = { quiet: 1 }; s.lim[0] = 0; s.bound = null; say(s, 'back', '（通信）トレーラーまで戻って、大統領を守れ'); s.ph = 'back'; },   // after：耐久が尽きても戻る（原作は 0 のまま飛び続ける）
-      back(w, s) { waves(w, s); if (Math.abs(s.mx(w.m.x) - AT.van) > AT.near) return; say(s, 'van', '（通信）トレーラーが動いた。一緒に格納庫へ'); s.van.way = () => (s.mx(s.van.x) > AT.stop ? -1 : 0); s.ph = 'drive'; },
+      meet(w, s) { if (!quiet(s)) return; arcWake(s, '812E').after = { quiet: 1 }; s.lim[0] = 0; s.bound = null; s.pres.guide = guide(AT.van); say(s, 'back', '（通信）トレーラーまで戻って、大統領を守れ'); s.ph = 'back'; },   // after：耐久が尽きても戻る（原作は 0 のまま飛び続ける）
+      back(w, s) { waves(w, s); if (Math.abs(s.mx(w.m.x) - AT.van) > AT.near) return; s.pres.hp = 0; say(s, 'van', '（通信）トレーラーが動いた。一緒に格納庫へ'); s.van.way = () => (s.mx(s.van.x) > AT.stop ? -1 : 0); s.ph = 'drive'; },
       drive(w, s) { waves(w, s); if (s.van.way() || !still(s.van) || s.mx(w.m.x) > AT.hall) return; s.phase = 15; s.lim[1] = Math.max(VW, s.camL + VW); s.ph = 'land'; },
       land(w, s) { if (s.arc.br.id === '81AE') arcDuel(s, 16, () => { say(s, 'end', '（通信）アークが退いた。大統領は無事だ'); s.ph = 'end'; }); },   // アークが床へ降りきってから
       duel,
@@ -148,7 +164,7 @@ const GH = (function () {
   //  fuse：この f だけ飛んだら引き上げる（爆弾の後の wait f は数えない）。bob：上下のゆれ [幅 px, 周期 f]（表 C2:814E）
   // 歩兵：機体と同じ行動の脚本で動く。人は坂を床に沿って歩く。速さは原作の表（平地の並と速い動き）
   const MEN = { man: { def: 'AECA' }, gue: { def: 'AF08' }, sen: { def: 'AECA', rank: 1 } }, MAN = { h: 8, step: 20 };   // h：物の位置が足もとから何 px 上か。step：1 歩で足を合わせられる高さ px。sen：面 2-5 の工場の歩兵
-  function manStep(w, s, e) { const p = e.pad = think(w, s, e), V = BR.foes[e.def], v = (p.dash ? V.dash : V.walk)[1] / 256; e.face = p.ax !== undefined ? Math.sign(p.ax - e.x) || 1 : p.mx || e.face; if (p.jump && !p.crouch && !e.vy) e.vy = V.up / 256 * VPF;
+  function manStep(w, s, e) { const p = e.pad = e.guide ? e.guide(w, s, e) : think(w, s, e), V = BR.foes[e.def], v = (p.dash ? V.dash : V.walk)[1] / 256; e.face = p.ax !== undefined ? Math.sign(p.ax - e.x) || 1 : p.mx || e.face; if (p.jump && !p.crouch && !e.vy) e.vy = V.up / 256 * VPF;
     const x = e.x + p.mx * v * PX, at = A.groundAt(x, e.y + (MAN.step - MAN.h) * PX), foot = e.y - MAN.h * PX; e.stuck = !(x > s.X(s.lim[0] - 80) && x < s.X(s.W) && !A.solidAt(x, foot + MAN.step * PX)); if (!e.stuck) e.x = x;
     if (foot - at > MAN.step * PX || e.vy) { e.vy -= A.getG() / FPS; e.y += e.vy / FPS; if (e.vy < 0 && e.y - MAN.h * PX <= at) { e.y = at + MAN.h * PX; e.vy = 0; } } else if (!e.stuck) e.y = at + MAN.h * PX;
     e.wk = (e.wk || 0) + (p.mx ? v : 0); e.fr = p.mx ? 1 + (e.wk >> 3) % 3 : 0; }

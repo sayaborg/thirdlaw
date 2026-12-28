@@ -22,7 +22,7 @@ for (const k of BODY) { let fell = 0, tilt = 0, n = 0; for (const id of ID.filte
 //  ghost：傷を受けない。面 1-3 の爆弾は原作の傷（直撃 14 と、続けて 4 を 5 回）で、狙って避けない操作では、残る時と倒れる時が半々になる
 //  操作：段の行きたい側（WAY。無ければ動かない）へダッシュと歩きを交ぜて進み、止まったら跳ぶ。近い敵を撃つ
 { const PX = S.gameUnits('g').px, RUN = {
-  '1-1': { way: { walk: () => 1, back: () => -1, drive: (s, x) => (s.mx(s.van.x) - x < -10 ? -1 : 0) }, order: 'walk quay meet back drive land duel end', song: '26', van: [847, 10], skin: 'ghred' },   // 右へ歩き、レロスとの会話、アークから逃げて左へ、トレーラーで格納庫へ、アークを退ける
+  '1-1': { way: { walk: () => 1, back: () => -1, drive: (s, x) => (s.mx(s.van.x) - x < -10 ? -1 : 0) }, order: 'walk quay raid meet back drive land duel end', song: '26', van: [847, 10], skin: 'ghred' },   // 右へ歩き、レロスとの会話、アークから逃げて左へ、トレーラーで格納庫へ、アークを退ける
   '1-2': { way: { street: () => 1 }, order: 'street last come meet duel ram thrown yield leave', song: '14', van: null, skin: null },
   '1-3': { way: { climb: () => 1, bombs: s => ((s.f / 160 | 0) % 2 ? 1 : -1) }, hop: 160, ghost: 1, order: 'climb talk bombs back away gone end', song: '09', van: [186, 10], flee: 1, skin: null },
   '2-1': { way: { road: () => 1, gate: () => 1, hq: () => 1 }, order: 'road gate hq brief raid won end', song: '4B', van: null, skin: null },
