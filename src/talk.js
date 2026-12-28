@@ -19,7 +19,9 @@ const TALK = (function () {
   const HEAR = { v: { open: '10', close: '10', type: [5, '20'] }, l: { type: [4, '00'] }, l2: { open: '0c', type: [1.5, ''] }, g: { type: [2, ''] } };
   const pageSec = p => p.sec || Math.max(3, p.text.length / 10);
   // 番地（1 つか並び）から頁の並び。文の表が無い版では空
-  function pagesOf(game, ids) { const b = BOOKS[game], T = b && b.table(); if (!T || !ids) return []; return [].concat(ids).reduce((a, id) => a.concat(b.pages(T, id)), []); }
+  function pagesOf(game, ids) { const b = BOOKS[game], T = b && b.table(); if (!T || !ids) return []; return [].concat(ids).reduce((a, id) => a.concat(b.pages(T, id)), []).map(q => ({ ...q, text: worded(game, q.text) })); }
+  // 用語の読みかえ：作品 → ［元の言葉, 読みかえ］の並び（src/story.js の WORDS）。null なら原作の文のまま。頁を取り出すここ 1 か所だけで置きかえる
+  let words = null; const reword = W => { words = W; }, worded = (game, t) => ((words && words[game]) || []).reduce((a, [from, to]) => a.split(from).join(to), t);
   function put(s, t, sec, who) { s.msg = t; s.msgT = s.msgL = sec; s.who = who || null; }   // msgL：この文を出す長さ（下の shown が使う）
   function begin(s, game, pages) { s.conv = game; s.convN = (s.convN || 0) + 1; if (pages.length) show(s, pages); }   // 原作の会話を始める。conv：会話の作品（こちらで書いた短い知らせの間は無い）、convN：何回目の会話か
   function show(s, pages) { s.pages = pages.slice(1); put(s, pages[0].text, pageSec(pages[0]), pages[0].who); }
@@ -47,7 +49,7 @@ const TALK = (function () {
   const faceOf = s => (s && s.msgT > 0 && s.who) || null;   // 今の頁の話し手の顔の絵の名前。ヴァルケンは絵の資源の番号（会話の印 FA・FF）、レイノスは頁の頭の話し手の番号、レイノス2 は任務ごとの話し手の番号
   const talking = s => !!(s && s.pages && s.msgT > 0);   // 原作の会話の文が出ている間（こちらで書いた短い知らせは含めない）
   const has = game => !!(BOOKS[game] && BOOKS[game].table());
-  const api = { HEAR, heard, say, step, next, talking, faceOf, shown, lists, listsOf, has, pagesOf };
+  const api = { HEAR, heard, say, step, next, talking, faceOf, shown, lists, listsOf, has, pagesOf, reword };
   if (node) module.exports = api;
   return api;
 })();
