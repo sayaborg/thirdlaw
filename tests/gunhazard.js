@@ -54,6 +54,23 @@ if (GM.STAGES['g:2-2'].has) { const go = drop => { const w = play('g:2-2', { mec
       const p = drop && s.pods.find(q => from ? q === from.p : q.by && q.load >= 1 && s.mx(q.x) > 2100); if (p && !from) { from = { p, x: p.x }; p.by.hp = 0; } else if (from) { fast = Math.max(fast, Math.abs(p.vx) * 60); if (!p.by && !p.vx && !p.vy) { slid = (p.x - from.x) / S.gameUnits('g').px; break; } } }
     return { w, s, f, fast, slid }; }, a = go(false), b = go(true);
   ok(a.s.gone === 2 && a.w.over && !a.s.clear && b.fast > 5 && b.slid > 20 && b.slid < 250, `面 2-2：撃たないと ${(a.f / 60).toFixed(0)} 秒で ${a.s.gone} つ奪われて失敗。運び屋を壊すと、ポッドは ${b.fast.toFixed(1)} m/s で落ち、${b.slid.toFixed(0)} px 先で止まる`); }
+// 面 2-3：道しるべ（面の px）をたどって迷路を抜け、外の上の扉から中へ入り、奥の箱の ID カードを取ると終わる。傷を受けない機体で通す。詰まったら 2 つ前の道しるべからやり直す
+if (GM.STAGES['g:2-3a'].has) { const PX = S.gameUnits('g').px, trip = (id, W) => { const w = play(id, { mech: 'g', ghost: 1, gear: { g: ['vg3'] } }), s = w.st, met = new Set(); let i = 0, f = 0, last = 0, held = false, rest = 0;
+    for (; f < 18000 && !w.over; f++) { const x = s.mx(w.m.x), y = s.my(w.m.y), j = W.findIndex((q, k) => k >= i && k < i + 5 && Math.abs(q[0] - x) < 24 && Math.abs(q[1] - y) < 34); for (const q of w.enemies) met.add(q.type);
+      if (j >= 0) { i = j + 1; last = f; } else if (f > last && (f - last) % 1500 === 0) i = Math.max(0, i - 2); const p = W[Math.min(i, W.length - 1)], d = p[0] - x; if (!S.inAir(w.m)) rest++; else if (!held) rest = 0;
+      const jump = y - p[1] > 14 && (held ? S.inAir(w.m) && (w.m.fuel ?? 1) > 0.02 || f % 50 < 40 : rest > 14), e = w.enemies.filter(q => !q.ally && q.hp > 0).map(q => [Math.hypot(q.x - w.m.x, q.y - w.m.y), q]).sort((a, b) => a[0] - b[0])[0];
+      frame(w, { mx: Math.abs(d) > 8 ? Math.sign(d) : 0, jump, jumpPressed: jump && !held, aimX: e ? e[1].x : w.m.x + 9, aimY: e ? e[1].y + (e[1].cy || 0) : w.m.y, fire: !!e && e[0] < 200 * PX }); held = jump; }
+    return { w, s, f, met }; };
+  const a = trip('g:2-3a', [[1924, 404], [2076, 320], [2156, 220], [2396, 260], [2716, 172], [3196, 180], [3340, 390], [3420, 572], [3820, 644], [4036, 588], [4052, 480], [4030, 335], [4110, 356], [4476, 316], [4500, 156], [4388, 148], [4284, 148]]);
+  const b = trip('g:2-3b', [[2068, 172], [1964, 340], [2204, 400], [2228, 560], [2148, 612], [1836, 660], [1676, 612], [1516, 580], [1468, 500], [1436, 420], [1372, 260], [1212, 236], [1116, 364], [988, 604], [1100, 844], [940, 900], [380, 900], [290, 820], [290, 740], [388, 692], [572, 684]]);
+  ok(GM.after({ ...a.w, over: { ...a.w.over, t: 999 } })?.to === 'g:2-3b' && ['ghgun', 'ghman', 'ghmine'].every(q => a.met.has(q)), `面 2-3 の外：${(a.f / 60).toFixed(0)} 秒で上の扉へ、出た物 ${[...a.met].join(' ')}`);
+  ok(b.s.clear && b.s.card && ['ghgun', 'ghcan2', 'ghmine', 'ghcard'].every(q => b.met.has(q)), `面 2-3 の中：${(b.f / 60).toFixed(0)} 秒で ID カードを取る、出た物 ${[...b.met].join(' ')}`);
+  // 割れる砲弾：割れる前と後で、空の筒も合わせた運動量が等しい。地雷：触れると爆発して消え、耐久が 63 減る
+  const w = play('g:2-3b', { mech: 'g' }), s = w.st, hold = n => { for (let i = 0; i < n; i++) frame(w, { mx: 0, aimX: w.m.x - 9, aimY: w.m.y }); }; hold(30); w.enemies = []; s.todo = []; const V = S.gameUnits('g').vpf, q = S.foeShot(w, w.m.x - 60 * PX, w.m.y + 20 * PX, -1.5, 0, 8, { art: 'ghcsh', by: null }), old = q.vx * q.kg; w.loose = []; q.shard = { at: 1, wait: 1, v: [[2.15, 0.65], [1.43, -1.74], [2.15, -0.65]], art: 'ghbit', dmg: 8 }; hold(1);
+  const bits = w.shots.filter(q => q.art === 'ghbit'), can = w.loose.find(q => q.pic === 'ghcsh'), sum = k => bits.reduce((a, q) => a + q[k] * q.kg, 0) + (can ? can[k] * q.kg / 4 : NaN);
+  ok(bits.length === 3 && Math.abs(sum('vx') / old - 1) < 0.02 && Math.abs(sum('vy')) < 0.05 * Math.abs(old), `割れる砲弾：${bits.length} つに割れ、横の運動量は前の ${(sum('vx') / old).toFixed(3)} 倍`);
+  hold(120); w.enemies = []; const hp = w.m.hp; s.todo = [['mine', s.mx(w.m.x), s.my(S.footAt(w.m)) - 8]]; hold(3); const lost = (hp - w.m.hp) / w.dmgJ; ok(Math.abs(lost - 63) < 1 && !w.enemies.some(e => e.type === 'ghmine'), `地雷：耐久が ${lost.toFixed(0)} 減って消える`);
+  s.todo = [['can', s.mx(w.m.x) - 174, 170]]; let split = 0; for (let f = 0; f < 600; f++) { hold(1); if (w.shots.some(q => q.art === 'ghbit')) split++; } const far = Math.abs(w.m.x - w.enemies.find(e => e.type === 'ghcan2').x) / PX; ok(split > 60 && far > 90 && far < 125, `大砲の機体：自機から ${far.toFixed(0)} px の所で撃ち、弾は空中で割れる`); }
 // 会話を先へ送る：頁が進み、最後の頁で終わる。こちらで書いた知らせは送れない
 { const T = require('../src/talk.js'), s = { pages: [{ text: 'い' }], conv: 'g', msg: 'あ', msgT: 3, msgL: 3 }; T.next(s); const a = s.msg; T.next(s); const b = T.talking(s), n = { pages: null, conv: null, msg: '知らせ', msgT: 3 }; T.next(n); ok(a === 'い' && !b && n.msgT === 3, '会話を先へ送る'); }
 // 面 1-5：人の姿で始まり、監房でブレンダと会い、銃を拾って通路へ出て、置いてある機体に触れて乗り、脱出する

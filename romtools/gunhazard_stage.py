@@ -11,6 +11,7 @@
   python3 romtools/gunhazard_stage.py wall    → 面 1-5c：ghgun.png（回る砲台。向き 16 コマ）・ghbig.png（重い機体）・ghhop.png（跳ぶ機体）・ghnade.png・ghshell.png（弾）・ghcrate.png・ghcase1.png・ghcan.png（箱と缶）・ghship.png（輸送機）。先に romtools/scratch/verify/ghwall.py
   python3 romtools/gunhazard_stage.py sankt   → 面 2-1：ghraid.png（奇襲の敵）・ghrand.png（ランドルフ）・ghgi2.png（門番とクラーク）・faces/g_albert5.png・g_gi2.png・g_randolph.png・g_clark.png。先に romtools/scratch/verify/ghsankt.py
   python3 romtools/gunhazard_stage.py osten   → 面 2-4：ghvil.png（村人）・ghpod.png（毒ガスの容器）・ghgas.png（毒ガスの模様。点の色は、画面から引く量）・faces/g_vil….png・g_mask.png。先に romtools/scratch/verify/ghosten.py
+  python3 romtools/gunhazard_stage.py horn    → 面 2-3：ghmine.png（地雷）・ghcase2.png（箱）・ghcard.png（ID カードの箱）・ghcan2.png（大砲の機体）・ghcsh.png・ghbit.png（割れる砲弾と、割れた弾）。先に romtools/scratch/verify/ghhorn.py
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
@@ -394,4 +395,28 @@ def lubon():
     paper(car, 'ghbike'); paper(shell, 'ghmort')
 
 
-if __name__ == '__main__': {'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+CANNON = (120, 204, 210, 216)   # 大砲の機体：立つ・歩く 3 枚（自機を右に置いてからのフレーム。近いと下がり、離れると寄る。右を向いているので返す）
+CARD = ((612, 685), (568, 695))   # ID カードの箱：自機を立たせる所と、箱の置き場
+
+
+def horn():
+    """面 2-3 の地雷・箱・ID カードの箱と、大砲の機体・割れる砲弾。先に ghhorn.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghhorn import Walk, idle; from ghplay import Play, two, u
+    p = Play('/tmp/ghhorn_room.st', 'ghhorn_art'); p.save = lambda *a: None; s = Walk(p, clear=False)
+    def find(x, y): w = p.w(); c = cam(w); return next(a for a in range(0xE80, 0x1240, 0x40) if u(w, a) and abs(two(w, a + 0x16) + c[0] - x) + abs(two(w, a + 0x1A) + c[1] - y) < 24)
+    def cut(a, n):
+        w = p.w(); x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (100, 100)); im = im.crop((x - n, y - n, x + n, y + n)); return alone(im) if im.getbbox() else im
+    s.go(2150, 890); s.go(1740, 612); idle(p, 40); paper([cut(find(1672, 632), 16)], 'ghmine')
+    def fight(x, n):   # 大砲の機体の右の、横 x に自機を置く
+        p.e.load(open('/tmp/ghhorn_room.st', 'rb').read()); p.e.step([]); s.go(x, 884)
+        for f in range(n): p.guard(); p.step(['LEFT'] if f < 3 else []); yield f
+    walk = {f: cut(0xF40, 32).transpose(Image.FLIP_LEFT_RIGHT) for f in fight(430, max(CANNON) + 1) if f in CANNON}; paper([walk[f] for f in CANNON], 'ghcan2')
+    for f in fight(480, 131):
+        if f == 105: paper([cut(0xBC0, 8)], 'ghcsh')
+        if f == 130: paper([cut(0xC40, 12)], 'ghbit')   # ほぼ横へ飛ぶ物。進む向きへ回して描く
+    s.go(*CARD[0]); idle(p, 40); paper([cut(find(*CARD[1]), 12)], 'ghcase2')
+    for f in range(90): s.tick(['LEFT'] if f < 4 else ['DOWN'] + ['Y'] * (f % 14 < 7) if f < 24 else [])   # 撃って開け、煙が晴れるのを待つ
+    paper([cut(find(*CARD[1]), 12)], 'ghcard')
+
+
+if __name__ == '__main__': {'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

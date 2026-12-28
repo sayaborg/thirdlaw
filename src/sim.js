@@ -236,6 +236,7 @@ for (const n in GHBODY) PDEF['gh' + n] = { from: 'valken', o: () => ghOverrides(
 PDEF.ghfoe = { from: 'gh1', dash: [2.8, PXM] };
 PDEF.ghshd = { from: 'ghfoe', dash: [2.4, PXM] };   // 面 1-3 の盾を持つ敵機：形は緑の敵機と同じとする【案】
 PDEF.ghbig = { from: 'gh5' };   // 面 1-5c の重い機体：絵の高さ約 50 px。歩くところは原作で見ていない
+PDEF.ghcan2 = { from: 'gh5', dash: [1.95, PXM] };   // 面 2-3 の大砲の機体：絵の高さ 53 px。速さは原作の実測
 PDEF.ghraid = { from: 'gh5', dash: [2.1, PXM], acc: [0.07, null, PXM, 0x2600 / 65536] };   // 面 2-1 の奇襲の敵：絵の高さ 50 px。速さは原作の実測
 PDEF.ghgru = { from: 'gh5', dash: [1.55, PXM] };   // 面 2-7 の太い腕の敵：絵の高さ 50 px。速さは原作の実測
 PDEF.ghldr = { from: 'ghraid', dash: [2.55, PXM] };   // 面 2-7 の隊長機：奇襲の敵と同じ形。速さは原作の実測
