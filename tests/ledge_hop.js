@@ -9,4 +9,4 @@ for (const [set, game] of [['valken', 'v'], ['leynos', 'l'], ['l2', 'l2']]) { S.
       let up = 0; for (let t = 0; t < 0.75 / DT; t++) { const v = m.vy; S.step(w, { mx: 0, aimX: m.x + 30, aimY: m.y }, DT); if (m.vy > v) up = Math.max(up, m.vy); }
       all++; if (up > HOP) bad++; max = Math.max(max, up); } }
   hop += bad; n += all; console.log(`${set}：跳ね上がる速さ 最大 ${max.toFixed(1)} m/s、${HOP} m/s をこえる ${bad} / ${all}`); }
-const ok = hop <= n * 0.08; console.log(`${ok ? 'OK' : 'NG'} ${HOP} m/s をこえる ${hop} / ${n}（8% まで。残りは、胴の下の角か脚の途中が段の上の面へ押し出される時）`); process.exit(ok ? 0 : 1);
+const ok = hop <= n * 0.05; console.log(`${ok ? 'OK' : 'NG'} ${HOP} m/s をこえる ${hop} / ${n}（5% まで。残りの多くは、段に乗った胴の角を支点に体が乗り上げる時）`); process.exit(ok ? 0 : 1);

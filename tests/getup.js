@@ -62,4 +62,26 @@ for (const [name, [g, solids]] of Object.entries(FLOORS)) { const T = []; let ba
   console.log((failures.length ? 'NG  ' : 'ok  ') + '段をまたいだ起き上がり ' + total + ' 条件、最長 ' + slowest.toFixed(2) + ' 秒、失敗 ' + failures.length, failures.slice(0, 4).join(' '));
   if (failures.length) ok = false;
 }
+// 箱の上に倒れ、宙の足が箱の横に残った状態。足を体の下へ戻してから踏み出し、箱の上に立つ（段の横から踏み出すと、段に阻まれて起き上がりが終わらない）。
+{
+  const failures = [];
+  let total = 0;
+  S.setWorld(S.G0, 'g');
+  S.setEnemies([]);
+  for (const k of ['gharc', 'gh1', 'ghfoe']) for (const h of [2, 3]) for (const side of [1, -1]) for (const face of [1, -1]) {
+    S.setSolids([[-100, 100, 0, -30, 0], [-6, 6, h, 0, 0]]);
+    const w = S.newWorld(S.PSETS[k]), m = w.m, b = m.P.box, x = side * (6 - b[3] * 0.8);
+    Object.assign(m, { x, y: h + b[2], th: side * Math.PI / 2, facing: face, lf: face, getup: 1 });
+    for (const foot of m.feet) Object.assign(foot, { x: side * 6.1, y: h - 0.3, st: 'AIR' });
+    let stood = 0;
+    for (let i = 1; i <= 4 / DT && !stood; i++) {
+      S.step(w, { aimX: m.x + face * 30, aimY: m.y }, DT);
+      if (!m.getup && m.feet.every(f => f.st === 'ST') && Math.abs(S.wrap(m.th)) < 0.2) stood = i * DT;
+    }
+    total++;
+    if (!stood) failures.push([k, h, side, face].join('/'));
+  }
+  console.log((failures.length ? 'NG  ' : 'ok  ') + '箱の横に足が残った起き上がり ' + total + ' 条件、失敗 ' + failures.length, failures.slice(0, 4).join(' '));
+  if (failures.length) ok = false;
+}
 if (!ok) process.exitCode = 1;
