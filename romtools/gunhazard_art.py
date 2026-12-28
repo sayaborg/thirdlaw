@@ -5,6 +5,7 @@
   body.json：部品の左上の、床に立つ足の裏のまん中から見た置き場 [右, 下]（px）
 弾：ghvul・ghsg（バルカン・ショットガンの弾。段ごと、右向き）、ghla（レーザーの始めの形と線の切り口。段ごと）、ghnap（ナパームの弾）、ghmuz（銃口の光）、ghcase（薬莢）
 特殊武器の弾：ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghring（その後ろに広がる煙の輪。8 f）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）、ghseek（シーカー。右向き）
+足もとの土ぼこり：ghstep（着地とダッシュ。升の中の置き場のまま 3・4・7 f。煙と同じ字）
 スプライトの絵の置き場は VRAM の $C000（バイト）。"""
 import json, os
 from PIL import Image
@@ -103,6 +104,7 @@ def special(g, save, strip):
         return parse2(g.e.save())
     hold = g.special(0); P = at(hold, 0, 5); save('ghmis', middle(tile(P, 0x2288), 16)); P = at(hold, 0, 13)
     save('ghpuff', strip([middle(tile(P, v), 16) for v in (0x22AA, 0x22AC, 0x22AE) for _ in range(4)]))
+    save('ghstep', strip([tile(P, v) for v, n in ((0x22AA, 3), (0x22AC, 4), (0x22AE, 7)) for _ in range(n)]))
     P = at(hold, 2, 5); body, frames = tile(P, 0x2280), []
     for v in (0x2284, 0x2286, None):
         im = Image.new('RGBA', (40, 40)); im.alpha_composite(body, (12, 12))   # 炎は弾の 12 px 後ろ

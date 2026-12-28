@@ -13,10 +13,13 @@ from PIL import Image
 
 import bg
 from gunhazard import WRAM, Game
-from valken_shots import ROOT
+from snesgfx import parse2
+from valken_shots import ROOT, one
 
-SEA = 152   # 奥の絵の、空の終わる行
+SEA = 151   # 奥の絵の、空の終わる行
 EDGE = 8   # 面の地図は横 256 px で一巡するので、画面の右端の 8 px までには、まだ前の列が残る
+OPEN = slice(40, 78)   # 奥の絵の、空がいちばん広く見える行（岩山の上の端より上）。空の色の番号を選ぶ所
+TIDE = {'1-1': (0x1C0, 201, 256)}   # 面ごとの波：[字, 地図の縦の始まり, 絵の高さ]。横 32 px の物の絵を、画面の横いっぱいに並べてある。いちばん手前で、波の下の 1 色が岸壁の根もとを隠して海になる
 TALL = 8   # 縦にこれだけ動いたら、もう 1 枚取る
 
 
@@ -50,21 +53,22 @@ def guard(e, full):
 
 
 def light(shots):
-    """画面の行ごとの [空の色, 照り返しで足される色]。いちばん多い高さの画面の、同じ行の全部の点から、一番多い値を取る。計器に隠れる行は隣の値"""
-    low = collections.Counter(q[0][1] for q in shots).most_common(1)[0][0]; shots = [q for q in shots if q[0][1] == low][::3]; sky, glow = ([collections.Counter() for _ in range(224)] for _ in range(2))
-    for _, st, im in shots:
-        R = bg.regs(bg.blocks(st)['PPU'])[0]; L = []
-        for k in (0, 1):
-            m, r = bg.bgmap(st, k)[0], R[k]; L.append(m[np.ix_((np.arange(224) + r['v']) % m.shape[0], (np.arange(256) + r['h']) % m.shape[1])].astype(int))
-        far = L[1][:, :, :3]; base = collections.Counter(map(tuple, far[40:90].reshape(-1, 3))).most_common(1)[0][0]   # 空の色の番号の、塗られる前の色
+    """画面の行ごとの [空の色, 照り返しで足される色]。同じ行の全部の点から、一番多い値を取る。奥の面は縦に送られないので空は全部の画面から、照り返しは、いちばん多い高さの画面から。計器に隠れる行は隣の値"""
+    low = collections.Counter(q[0][1] for q in shots).most_common(1)[0][0]; sky, glow = ([collections.Counter() for _ in range(224)] for _ in range(2))
+    for (x, y), st, im in shots:
+        r = bg.regs(bg.blocks(st)['PPU'])[0][1]; L = []
+        for k, h, v in ((0, x, y), (1, r['h'], r['v'])):   # 手前の面の送りは、計器や窓の値になっているフレームが多いので、主記憶から
+            m = bg.bgmap(st, k)[0]; L.append(m[np.ix_((np.arange(224) + v) % m.shape[0], (np.arange(256) + h) % m.shape[1])].astype(int))
+        far = L[1][:, :, :3]; base = collections.Counter(map(tuple, far[OPEN].reshape(-1, 3))).most_common(1)[0][0]   # 空の色の番号の、塗られる前の色
         for v in range(24, 224):
             top = L[0][v, :, 3] > 0; blue = ~top & (far[v] == base).all(1)
-            sky[v].update(map(tuple, im[v][blue])); glow[v].update(map(tuple, im[v][top] - L[0][v][top][:, :3]))
+            sky[v].update(map(tuple, im[v][blue])); y == low and glow[v].update(map(tuple, im[v][top] - L[0][v][top][:, :3]))
     def fill(rows, least):
         have = [v for v in range(224) if rows[v] and rows[v].most_common(1)[0][1] >= least]
         return np.array([rows[min(have, key=lambda h: abs(h - v))].most_common(1)[0][0] for v in range(224)]) if have else None
-    glow = np.maximum(0, fill(glow, 400)); glow = np.array([np.median(glow[max(0, v - 4):v + 5], axis=0) for v in range(224)]).astype(int)   # 床の縁の 1 行だけの照りは、照り返しに数えない
-    return base, fill(sky, 200), glow, low
+    def smooth(rows, near, end):   # 色は上から下へゆっくり変わるので、数行だけ離れた値（床の縁の照り、甲板の色の拾い違い）は、まわりの行の中央の値にする
+        rows = rows[:end]; return np.array([np.median(rows[max(0, min(v, end - 1) - near):v + near + 1], axis=0) for v in range(224)]).astype(int)
+    return base, smooth(fill(sky, 40), 8, SEA), smooth(np.maximum(0, fill(glow, 400)), 4, 224), low   # 空の下の方は、艦の右に出る道の終わりの数枚にしか見えない
 
 
 SKY = {}   # 色の組 → 奥の絵の空の点と、行ごとの空の色
@@ -85,7 +89,7 @@ def join(stage, tail, shots, base, every=48):
         for (x, y), (_, st, _) in zip(at, shots):
             im = bg.bgmap(st, layer)[0]; a, b = (0, 256 - EDGE) if back or x == x0 else (EDGE, 256 - EDGE)
             if back and x > x0: a = EDGE
-            if layer: own = collections.Counter(map(tuple, im[40:90, :, :3].reshape(-1, 3))).most_common(1)[0][0]; im[:SEA][(im[:SEA, :, :3] == own).all(2), :3] = air   # 空の色の番号の値は、画面を写した時の行で違う
+            if layer: own = collections.Counter(map(tuple, im[OPEN][:, :, :3].reshape(-1, 3))).most_common(1)[0][0]; im[:SEA][(im[:SEA, :, :3] == own).all(2), :3] = air   # 空の色の番号の値は、画面を写した時の行で違う
             ys, xs = (np.arange(224) + y) % im.shape[0], (np.arange(a, b) + x) % im.shape[1]
             out[y:y + 224, x - x0 + a:x - x0 + b] = im[np.ix_(ys, xs)]
         n = out.shape[0]; on = out[:, :, 3] > 0; at_row = np.clip(np.arange(n) - (low if layer == 0 else 0), 0, 223)
@@ -103,6 +107,13 @@ def under(a):
         if len(c) != 1: return a
         a[y] = c[0]
     return a
+
+
+def tide(stage, tail, state):
+    """波と、その下の海の色：くり返しの 1 つ分（横 32 px）を、地図と同じ縦の置き方で gh_<面>sea_far.png に出す"""
+    no, top, high = TIDE[stage]; P = parse2(state); O = P['oam']; i = next(i for i in range(128) if O[4 * i + 2] | (O[4 * i + 3] & 1) << 8 == no)
+    im = one({**P, 'vram': bytes(0x8000) + bytes(P['vram'][0xC000:]) + bytes(0x4000)}, O[4 * i + 2] | O[4 * i + 3] << 8, 4).convert('RGBA')
+    o = Image.new('RGBA', (32, high), im.getpixel((16, 24))); o.paste((0, 0, 0, 0), (0, 0, 32, top)); o.paste(im, (0, top)); o.save(os.path.join(ROOT, 'bg', f'gh_{stage}sea_far{tail}.png'))
 
 
 def even(stage):
@@ -123,12 +134,13 @@ def main(stage, every=48):
     for tail, frames, keys, take in ROUTE[stage]:
         shots, last = [], None
         for f in range(frames):
-            e.step(keys(f)); w = e.ram()[WRAM]; at = cam(w)
+            at = cam(e.ram()[WRAM]); e.step(keys(f))   # 画面に出るのは、1 つ前のフレームが決めた位置
             guard(e, full)
             if take and (last is None or abs(at[0] - last[0]) >= every or abs(at[1] - last[1]) >= TALL):
                 last = at; shots.append((at, e.save(), np.array(e.img())[:224, :256].astype(int))); R = bg.regs(bg.blocks(shots[-1][1])['PPU'])[0]
                 if not base and R[0]['h']: base = [r['nb'] for r in R]   # 絵の置き場は、窓の無いフレームから
         if take: join(stage, tail, shots, base)
+        if take and stage in TIDE: tide(stage, tail, shots[-1][1])
     even(stage)
 
 

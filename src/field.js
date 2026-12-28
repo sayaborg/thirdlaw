@@ -31,6 +31,11 @@ const FLD = (function () {
     s.breakMap = jobs => { for (const j of jobs) s.jobs.push({ every: 1, n: 1, ...j, rows: j.rows.slice(), t: 0 }); };
     s.mapStep = w => { if (!s.jobs.length) return; const out = []; for (const j of s.jobs) if (++j.t % j.every === 0) { const q = j.rows.splice(0, j.n); out.push(...q.map(tile)); }
       s.jobs = s.jobs.filter(j => j.rows.length); if (out.length) s.patch(...out); };   // 1 f に 1 回、面の係が呼ぶ
+    // 弾で欠ける升（面の中身の欄 chip ＝ { pic 16 px の絵を横に並べた物, rows［升の縦, 始まりの升の横, 絵の番号, …］の並び }）：世界の点 a から b へ進んで地形に当たった弾が、道の始めに会う升の絵を、1 度だけ替える。当たりは替わらない
+    if (d.chip) { const left = new Map(d.chip.rows.flatMap(([y, x, ...q]) => q.map((i, k) => [y * d.W + x + k, i]))), done = new Set(), C = 16;
+      s.chip = (a, b) => { const p = [s.mx(a[0]), s.my(a[1])], q = [s.mx(b[0]), s.my(b[1])], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])) || 1;
+        for (let t = 0; t <= n; t++) { const [x, y] = p.map((v, i) => Math.floor((v + (q[i] - v) * t / n) / C)), k = y * d.W + x; if (!left.has(k)) continue;
+          if (!done.has(k)) { done.add(k); s.patches.push({ cells: [[x * C, y * C, (x + 1) * C, (y + 1) * C]], pic: d.chip.pic, at: [x * C, y * C], sx: left.get(k) * C }); } return; } }; }
     s.put = (...b) => { s.dyn.push(...b); give(); };
     s.drop = (...b) => { s.dyn = s.dyn.filter(r => !b.includes(r)); give(); };
     s.layout(segs); return s;
