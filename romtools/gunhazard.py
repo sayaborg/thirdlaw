@@ -51,16 +51,16 @@ class Game:
             s.e.step([])
         s.at = s.e.save()
 
-    def special(s, grp, stage='5-1'):
+    def special(s, grp, stage='5-1', body=3, only=None, lv=0):
         """特殊武器を 4 種類ずつ（grp 0〜3。表 SPECIAL の順）持たせて面に入る。機体は枠が 4 つのナイトマスター。戻り値の関数に 0〜3 を渡すと、その枠に持ち替えた所から始まる。
-        持ち物は主記憶 $7E754F から（表の番号＋1）、残弾は $7E7555 から。デバッグ画面が面を読みこむ間に書くと、原作の用意の係（$C4:281A）がそのまま使う。X で持ち替え、A で撃つ"""
+        持ち物は主記憶 $7E754F から（表の番号＋1）、残弾は $7E7555 から。デバッグ画面が面を読みこむ間に書くと、原作の用意の係（$C4:281A）がそのまま使う。X で持ち替え、A で撃つ。body：デバッグ画面の機体の番号、only：表 SPECIAL の番号。渡すと、どの枠もその 1 種類にする"""
         e = s.e; e.load(s.menu)
-        for key, n in (('RIGHT', 3), ('DOWN', 5), ('RIGHT', STAGES.index(stage))):
+        for key, n in (('RIGHT', body), ('DOWN', 5), ('RIGHT', STAGES.index(stage))):
             for _ in range(n): e.tap(key, 4, 6)
         for f in range(430):
             e.step(['START'] if f < 6 else [])
             if 8 < f < 300:
-                for i in range(4): e.data.memory.assign(0x7E0000 + 0x754F + i, '|u1', 1 + 5 * (4 * grp + i)); e.data.memory.assign(0x7E0000 + 0x7555 + 2 * i, '<u2', 40)
+                for i in range(4): e.data.memory.assign(0x7E0000 + 0x754F + i, '|u1', 1 + lv + 5 * (4 * grp + i if only is None else only)); e.data.memory.assign(0x7E0000 + 0x7555 + 2 * i, '<u2', 40)
         s.at = e.save()
 
         def hold(i):

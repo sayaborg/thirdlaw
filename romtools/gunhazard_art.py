@@ -1,19 +1,26 @@
 #!/usr/bin/env python3
 """ガンハザードの自機 5 機と主武器の絵を、原作の画面のスプライトから取る。出す所：assets/original/sprites/gunhazard/
   python3 romtools/gunhazard_art.py    このあと tools/add_gunhazard_art.py が関節で分けて art.json に入れる
-機体：立ち姿（面 5-1、バルカン）の部品ごとに 1 枚。g<番号>_arm 手前の腕と武器・_torso 体・_legn 手前の脚・_legf 奥の脚・_guards と _guardl 短い盾と長い盾を構えた上半身。番号は src/sim.js の表 GHBODY。
+機体：立ち姿（面 5-1、バルカン）の部品ごとに 1 枚。g<番号>_arm 手前の腕と武器・_torso 体・_legn 手前の脚・_legf 奥の脚・_guards と _guardl 短い盾と長い盾を構えた上半身・_punch ハードナックルで殴る上半身（表 PUNCH の順に横へ並べた物）。番号は src/sim.js の表 GHBODY。
   body.json：部品の左上の、床に立つ足の裏のまん中から見た置き場 [右, 下]（px）
 弾：ghvul・ghsg（バルカン・ショットガンの弾。段ごと、右向き）、ghla（レーザーの始めの形と線の切り口。段ごと）、ghnap（ナパームの弾）、ghfire（爆発。18 f）、ghhit（銃弾が当たった火花。8 f）、ghmuz（銃口の光）、ghcase（薬莢）
 特殊武器の弾：ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）、ghseek（シーカー。右向き）
 スプライトの絵の置き場は VRAM の $C000（バイト）。"""
 import json, os
 from PIL import Image
-from gunhazard import Game
+from gunhazard import SPECIAL, WRAM, Game
 from valken_shots import ROOT, one, parse2
 OUT = os.path.join(ROOT, 'sprites', 'gunhazard')
 BODY = {1: 5, 2: 0, 3: 1, 4: 2, 5: 3}   # GHBODY の番号 → デバッグ画面の番号
 WX, FLOOR = 78, 172   # 面 5-1 の始めの自機の横と、足の裏の縦（スプライトの座標）
 FIRE = [('a2', 2, 0), ('e0', 2, 12), ('e2', 2, 16), ('c4', 4, 0), ('c8', 4, 0), ('cc', 4, 0)]   # 爆発の絵 [置き場, 駒の数, 四隅に置く時の間]。1 つ 3 f
+
+# 殴る動きの絵：機体 → [(絵の番地, 部品のうち脚でない物)]。並びは GHBODY の swing の絵の番号
+PUNCH = {1: [(0xE601, (0, 1, 3, 5)), (0xE699, (0, 1, 3, 5, 6)), (0xE6ED, (0, 1, 3, 5, 6)), (0xE648, (0, 1, 3, 5, 6))],
+         2: [(p, (0, 1, 4, 7, 8)) for p in (0xDA41, 0xDAFE, 0xDAA3, 0xD9E6)],
+         3: [(0xCCD3, (0, 1, 4, 5, 8)), (0xCD98, (0, 1, 4, 5, 8)), (0xCD39, (2, 3, 6, 7, 8)), (0xCC82, (0, 1, 4, 7))],
+         4: [(0xBDBE, (0, 1, 4, 7))] + [(p, (0, 1, 4, 7, 8)) for p in (0xBE6A, 0xBF27, 0xBECC, 0xBE0F)],
+         5: [(0xAECE, (0, 1, 4, 7)), (0xAF77, (2, 3, 4, 7)), (0xB02A, (2, 3, 4, 7, 8)), (0xB08C, (2, 3, 4, 7, 8)), (0xAFCF, (2, 3, 4, 7, 8)), (0xAF1F, (0, 1, 4, 7))]}
 
 
 def tile(P, v, n=2):
@@ -40,6 +47,18 @@ def middle(im, n):
     o = Image.new('RGBA', (n, n)); b = im.getbbox(); q = im.crop(b); o.paste(q, ((n - q.width + 1) // 2, (n - q.height + 1) // 2)); return o
 
 
+def punches(g):
+    """殴る上半身：1 枚 96 × 60 の紙に、床に立つ足の裏のまん中を (28, 56) に置く。絵の中身が VRAM に届くのは 1 f 遅れるので、続けて出ている終わりの f を撮る"""
+    hand = SPECIAL.index('ハードナックル')
+    for n, body in BODY.items():
+        g.special(0, body=body, only=hand)(0); log = []; o = Image.new('RGBA', (96 * len(PUNCH[n]), 60))
+        for f in range(26): g.e.step(['A'] if f < 4 else []); w = g.e.ram()[WRAM]; log.append((w[0xE08] | w[0xE09] << 8, g.e.save()))
+        for k, (pic, ix) in enumerate(PUNCH[n]):
+            f = max(f for f in range(1, 25) if log[f][0] == log[f - 1][0] == pic); S = list(sprites(parse2(log[f][1]), 9))
+            for i in reversed(ix): o.alpha_composite(S[i][0], (96 * k + S[i][1] + 28, S[i][2] + 56))
+        o.save(os.path.join(OUT, 'g%d_punch.png' % n))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True); g = Game(); at = {}
     save = lambda name, im: im.save(os.path.join(OUT, name + '.png'))
@@ -55,6 +74,7 @@ def main():
             S = list(sprites(parse2(g.e.save()), 10)); o = Image.new('RGBA', (64, 60))
             for i in reversed(ix[:len(ix) - (size == 's')]): o.alpha_composite(S[i][0], (S[i][1] + 24, S[i][2] + 56))
             save('g%d_guard%s' % (n, size), o)
+    punches(g)
     shots = [[], []]; beam = []
     for lv in range(5):
         for kind in (0, 1, 2):

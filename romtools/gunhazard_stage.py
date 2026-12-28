@@ -7,6 +7,7 @@
   python3 romtools/gunhazard_stage.py raised  → 盾を構えた姿を ghshd.png・ghraid.png・ghldr.png の 7 コマ目に足す（先に ghelene.py）
   python3 romtools/gunhazard_stage.py ship    → ghtad.png（面 1-3 のタッドポール。ほかの敵の絵と同じ左向きに返す）・ghbomb.png（爆弾）
   python3 romtools/gunhazard_stage.py foot    → 機体を降りた人：ghal.png（アルベルト）・ghbren.png（ブレンダ）。先に romtools/scratch/verify/ghfoot.py で、面 1-5 の状態を作る
+  python3 romtools/gunhazard_stage.py lowgun  → 面 3-1：ghlow.png（背の低い砲撃機）・ghkeg.png（その砲弾）
   python3 romtools/gunhazard_stage.py dura    → 面 2-6：ghgru2.png（緑色の重い機体）
   python3 romtools/gunhazard_stage.py vent    → 面 2-5：ghquad.png（4 本足の機体）・ghgren.png（擲弾）・ghcan3.png（緑色の大砲の機体）・ghtank.png（戦車。大砲の向き 3 つ）・ghdisc.png・ghtmin.png（跳ねる弾と時限の地雷）・ghcore.png（制御装置）・faces/g_guc.png・g_guc2.png（ゲリラ隊長）。先に romtools/scratch/verify/ghvent.py と、面の地図 bg/gh_2-5c.png
   python3 romtools/gunhazard_stage.py cell    → 面 1-5 の監房：ghdoor.png（扉）・ghlie.png（倒れた兵）・faces/g_albert3.png・g_brenda4.png
@@ -451,6 +452,30 @@ def items():
     paper(out, 'ghitem')
 
 
+LOWGUN = (134, 170, 176, 182, 186, 802)   # 背の低い砲撃機：立つ・歩く 4 枚・宙（状態 ghlowgun からのフレーム）
+
+
+def lowgun():
+    """面 3-1 の背の低い砲撃機と、その弾。先に ghlowgun.py。ほかの物と弾を消し、近づいたり離れたりして動きを引き出す。弾 ghkeg.png は 4 f ごとに替わる 2 枚"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
+    p = Play('/tmp/ghlowgun.st', 'ghlowgun_art'); p.save = lambda *a: None; a = next(q for q in range(0xE80, 0x1240, 0x40) if u(p.w(), q) and two(p.w(), q + 0x24) == 80); out = {}
+    def shot(q, n): w = p.w(); x, y = two(w, q + 0x16) + 72, two(w, q + 0x1A) + 72; im = Image.new('RGBA', (400, 400)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (72, 72)); return alone(im.crop((x - n, y - n, x + n, y + n)))
+    def near(f): w = p.w(); d = two(w, a + 0x16) - two(w, 0xE16); far = 120 if f % 800 < 400 else 60; return (['RIGHT'] if d > 0 else ['LEFT']) if abs(d) > far else (['LEFT'] if d > 0 else ['RIGHT']) if abs(d) < 45 else []
+    for f in range(max(LOWGUN) + 1):
+        w = p.w(); p.put(0xE24, u(w, 0xE3E)); p.put(a + 0x24, 80)
+        for q in range(0xBC0, 0xE00, 0x40): p.put(q, 0)
+        for q in range(0xE80, 0x1240, 0x40):
+            if q != a and u(w, q) and 0 < two(w, q + 0x24) < 300 and q != 0x1300: p.put(q, 0)
+        p.step(near(f))
+        if f in LOWGUN: out[f] = shot(a, 40)
+    paper([out[f] for f in LOWGUN], 'ghlow')
+    age, keg = 0, []
+    for f in range(900):
+        w = p.w(); p.put(0xE24, u(w, 0xE3E)); p.put(a + 0x24, 80); p.step(near(f)); q = next((q for q in range(0xBC0, 0xE00, 0x40) if u(p.w(), q) == 0xD83F or u(p.w(), q) == 0xD83C), None); age = age + 1 if q else 0
+        if age in (6, 10): keg += [shot(q, 8)] * 4   # 1 f に 1 コマで描くので、4 f 分ずつ並べる
+        if len(keg) == 8: paper(keg, 'ghkeg'); break
+
+
 def recolor(p, src, name, hp, step, n):
     """形が同じで色だけの違う敵：同じ姿のコマを見つけて色の対を集め、src の絵の色を置きかえる。hp は、その敵の耐久。step() で n f 進める"""
     from ghplay import two, u
@@ -571,4 +596,4 @@ def raised():
     paper([Image.fromarray(b[:, k * i:k * i + k]) for i in range(6)] + [Image.fromarray(c)], 'ghldr'); print('色', {p: len(q) for p, q in new.items() if len(q) > 1})
 
 
-if __name__ == '__main__': {'items': items, 'ray': ray, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'lowgun': lowgun, 'items': items, 'ray': ray, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
