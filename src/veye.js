@@ -10,14 +10,14 @@
   const say = (s, ...L) => T.tell(s, 'v', L.map(([who, text]) => ({ who: 'v_' + who, text })));   // こちらで書いた会話（顔は原作の番号：ed ジェイク、e6 ハーマン、d5 クレア）
   // 見張り衛星：at 居る所、from 自機がここまで来たら、ハーマンが出はじめる。hide・show ハーマンの隠れる所と、出てねらわれる所。foes 壊れた時に来る敵の数、guard 近づいた時に居る護衛の数。near 近づいた時、out 壊れた時の会話
   const EYES = [
-    { at: [1290, 70], from: 700, hide: [1040, 198], show: [1195, 192], foes: 1,
+    { at: [1060, 35], from: 620, hide: [1185, 192], show: [1195, 62], foes: 1,
       near: [['e6', '岩の向こうに一つ目だ。俺が下から顔を出す。目がこっちを向いたら、上から頼むぜ'], ['ed', '無理はするな。焼かれる前に引っこめ']], out: [['e6', 'いっちょ上がり！　次へ行こうぜ、隊長'], ['ed', '見つかったな。迎えが来るぞ']] },
-    { at: [1860, 60], from: 1420, hide: [1630, 135], show: [1735, 172], foes: 2,
+    { at: [1800, 50], from: 1420, hide: [1650, 120], show: [1800, 165], foes: 2,
       near: [['e6', '今度は岩の裏か。いやな所に置きやがる'], ['ed', '順番だ。お前が出たら、俺が撃つ']], out: [['ed', '二つ目を破壊。残りは一つ'], ['e6', '目玉ばっかり見てると、夢に出そうだ']] },
-    { at: [LOOP + 1560, 150], from: LOOP + 1000, hide: [LOOP + 1290, 203], show: [LOOP + 1290, 96], foes: 0, guard: 2,
+    { at: [LOOP + 1492, 118], from: LOOP + 1000, hide: [LOOP + 1280, 192], show: [LOOP + 1340, 45], foes: 0, guard: 2,
       near: [['ed', '最後の一つだ。護衛が付いている'], ['e6', 'お客が多いな。目は俺が引き受ける。先に護衛を頼む']], out: [['ed', '三つ目を破壊した'], ['d5', '見張りの光が、全部消えました。バーシス、前進できます']] }];
-  // 衛星のレーザー：hp 耐久、box 当たる箱、lock 向けてから焼きはじめるまで f、every 焼く間 f ごとに dmg、lose 見えなくなってから、ねらいを外すまで f
-  const EYE = { hp: 260, box: [-16, 32, -16, 32], lock: 70, every: 24, dmg: 14, lose: 15, pts: 400 };
+  // 衛星のレーザー：hp 耐久、box 当たる箱、lock 向けてから焼きはじめるまで f、every 焼く間 f ごとに dmg、lose 見えなくなってから、ねらいを外すまで f、sight 機体を見分けられる長さ【案】
+  const EYE = { hp: 260, box: [-16, 32, -16, 32], lock: 70, every: 24, dmg: 14, lose: 15, sight: 460, pts: 400 };
   // ハーマン機：wait 陰で待つ f、stay 出ている f の上限、burn これだけ焼かれたら引っこむ f、low 耐久の割合がこれより減ると、もう出ない、sight 撃つ相手を探す広さ
   const MATE = { mech: 'v', hp: 420, wait: 130, stay: 420, burn: 110, low: 0.3, sight: 230 };
   // 護衛と迎えの機体（任務 2 の種類 $22）：相手から side だけ離れて、撃つ。gap 撃つ間 f、v 弾の速さ px/f、dmg 傷
@@ -37,7 +37,7 @@
     if (s.show) { if (eye.to === em && eye.t > EYE.lock) s.burn++; if (s.burn > MATE.burn || s.held > MATE.stay) { s.show = 0; s.held = 0; } }
     else if (!there) s.held = 0; else if (s.held > MATE.wait && s.near) { s.show = 1; s.held = s.burn = 0; if (!s.told) { s.told = 1; say(s, ['e6', '出るぞ！　今のうちだ']); } } }
   function eyeStep(w, s, e) { const m = w.m, em = mate(s), at = { x: e.x, y: e.y };
-    const see = [em, m].filter(b => b.hp > 0 && !(b === em && out(s)) && open(at, b));
+    const see = [em, m].filter(b => b.hp > 0 && !(b === em && out(s)) && Math.hypot(b.x - at.x, b.y - at.y) < EYE.sight * PX && open(at, b));
     if (!see.includes(e.to)) { if (e.to && ++e.lost < EYE.lose) return; e.to = see[0] || null; e.t = e.lost = 0; } else e.lost = 0;
     if (!e.to) return; e.t++; const hot = e.t > EYE.lock; if (e.t === EYE.lock) A.seOut(m, '62');
     s.lines.push([e.x, e.y, e.to.x, e.to.y, hot ? '#ff5a3c' : '#7a2a24', hot ? 2 : 1]);
