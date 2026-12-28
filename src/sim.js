@@ -2362,7 +2362,9 @@ function step(w, inp, dt) {
   m.floor = floorOf(m) || (F && m.feet.some(f => f.st === 'SW') ? { r: F.r, x: F.r[0], y: F.r[2] } : null);   // 両足とも踏みかえの途中（SW）でも、歩いている間は同じ床の上
 }
 // 起き上がりで手足が押す床。支える位置は胴の幅に収める。
-const riseOn = (m, fr, gnd) => {
+//  天井が低くて、しゃがんだ姿勢でも立てない所（low）では、起き上がらずに這う：体を床と天井の間に浮かせ、向き dir（操作の向き。無ければ、立てる所が近い側）へ手足で運ぶ
+const CRAWL = 40;   // 這う時に、立てる所を探す長さ [m]
+const riseOn = (m, fr, gnd, mx) => {
   const P = m.P, b = P.box, corners = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map(v => fr.loc(v));
   const xs = corners.map(v => v[0]), low = m.y - Math.min(...corners.map(v => v[1]));
   const center = gnd(m.x, m.y);
@@ -2378,8 +2380,14 @@ const riseOn = (m, fr, gnd) => {
   const floor = gnd(fr.hip[0], m.y), top = Math.max(floor + P.hStand - P.hip[1], clear + Math.min(P.upGap, (reach + b[1]) / 2));   // 短い脚では、手足が床に届く高さの半ばまで
   // 胴の端が坂に乗り、腰の真下へ脚が届かない時は、高い側から離れて足を下ろす。
   //  離れる速さは、下ろした脚が床に当たっても倒れない vTrip（下の up の所）。
-  const dir = y > floor && top - floor > reach ? Math.sign(m.x - x) : 0;
-  return { y, r: groundRect(x, m.y, m.ign), lo: Math.min(...xs), hi: Math.max(...xs), top, dir };
+  const dir = y > floor && top - floor > reach ? Math.sign(m.x - x) : 0, at = { y, r: groundRect(x, m.y, m.ign), lo: Math.min(...xs), hi: Math.max(...xs), top, dir, low: false };
+  // 天井の下にある点：胴の四隅と頭（並びは m.inFace と同じ）。壁の横の面に当たっている点は、天井の下ではない
+  const under = [...corners, fr.loc([0, P.head])].filter((q, i) => !(m.inFace?.[i] >= 2));
+  const need = P.hCrouch - P.hip[1] + Math.max(P.head, b[3]) + P.roofGap, roof = (u, v) => roofAt(u, Math.max(v, gnd(u, m.y) + SEAM)), room = (u, v) => roof(u, v) - gnd(u, m.y);   // 床へめりこんだ点は、床の上から見上げる
+  if (under.every(([u, v]) => room(u, v) >= need)) return at;
+  const open = d => { for (let q = 0; q < CRAWL; q += P.stepReach / 4) { const u = m.x + d * q; if (q && solidAt(u, m.y)) break; if (room(u, m.y) >= need) return q; } return Infinity; }, L = open(-1), R = open(1);
+  const gap = Math.min(...under.map(([u, v]) => roof(u, v) - v)), rise = Math.min(...under.map(([u, v]) => v - gnd(u, m.y)));
+  return { ...at, low: true, top: m.y + (gap - rise) / 2, dir: mx || (Math.min(L, R) === Infinity ? 0 : L < R ? -1 : 1) };
 };
 function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が感じる重力、magN・magOn：磁石、off：力を出す物が全部止まっている（上の step）
   const m = w.m, P = m.P, gnd = (x, y) => groundAt(x, y, m.ign); m.ev.length = 0; w.t += dt;
@@ -2635,7 +2643,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   } else {
     m.vcmd = m.vx; m.boost = false;
     // ── 空中：脚は力を出せない ──
-    const rl = P.noz, f = m.facing, up = m.getup ? riseOn(m, fr, gnd) : null; if (!up) m.getup = 0;
+    const rl = P.noz, f = m.facing, rise = m.getup ? riseOn(m, fr, gnd, inp.mx || 0) : null, up = rise?.low && inp.jump ? null : rise; if (!up) m.getup = 0;   // 天井の下で跳ぶ操作をしている間は、手足で這う代わりに噴射で抜ける
     const alpha = Math.atan2(rl[1], rl[0] * f), d0 = alpha + Math.PI / 2, R = Math.hypot(rl[0], rl[1]);
     // 3 基の噴射への配分は、機体座標で最大 1 フレーム保つ。振り向きで軸が変わる時と、加速の切り替えで
     // 背中と肩の出力範囲が変わる時は、熱を計上する物理ステップで配分し直す。nextJets が返す関数に、欲しい加速と回す力を渡す（保つ間は null）
@@ -2666,9 +2674,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       // ── 起き上がり：手足で床を押す ── 床の力は、立っている時と同じ決まり（支えの範囲の中の 1 点に、摩擦の限りの中で、両脚の力まで）。体を真っすぐに戻すのを優先し、横の力を譲る。足が床に着いたら（下の足の運び）、立つ脚に代わる
       //  回る速さは、床から離れてもバーニアで真っすぐに止められるまで（速く回すと、起きたあと反対側へ倒れる）
       //  上がる速さは upV まで。上げる高さの手前では、重さの半分の強さで止まれる速さまで（床は体を引けないので、止めるのは重さだけ）
-      const h = m.y - up.y, d = up.top - m.y, Fy = clamp(P.M * (gM + P.upC * (sgn(d) * Math.min(P.upV, Math.sqrt(gM * Math.abs(d))) - m.vy)), 0, P.M * G0 * P.fLeg2);
-      const vx = Math.abs(wrap(m.th)) < P.upTilt ? up.dir * P.vTrip : 0;
-      const e = wrap(-m.th), tqDes = P.I * P.kd * (sgn(e) * Math.min(P.kp / P.kd * Math.abs(e), Math.sqrt(2 * P.rcs * Math.abs(e))) - m.om), lim = P.mu[0] * gripOf(up.r) * Fy, p = clamp(m.x + (tqDes - h * clamp(P.M * P.kv * (vx - m.vx), -lim, lim)) / Math.max(1, Fy), up.lo, up.hi);
+      const h = m.y - up.y, d = up.top - m.y, Fy = clamp(P.M * (gM + P.upC * (sgn(d) * Math.min(P.upV, Math.sqrt(gM * Math.abs(d))) - m.vy)), up.low ? 0.5 * P.M * gM : 0, P.M * G0 * P.fLeg2);   // 這う間は、体を下ろす時も重さの半分は手足が持つ（床を押していないと、横へ運べない）
+      const vx = up.low || Math.abs(wrap(m.th)) < P.upTilt ? up.dir * P.vTrip : 0;
+      const e = up.low ? 0 : wrap(-m.th), tqDes = P.I * P.kd * (sgn(e) * Math.min(P.kp / P.kd * Math.abs(e), Math.sqrt(2 * P.rcs * Math.abs(e))) - m.om), lim = P.mu[0] * gripOf(up.r) * Fy, p = clamp(m.x + (tqDes - h * clamp(P.M * P.kv * (vx - m.vx), -lim, lim)) / Math.max(1, Fy), up.lo, up.hi);
       const Fx = clamp((tqDes - (p - m.x) * Fy) / Math.max(0.5, h), -lim, lim);
       fx += Fx; fy += Fy; tq += (p - m.x) * Fy + h * Fx;
       if (Fy < 0.3 * P.M * gM) tq += clamp(P.I * (30 * e - 8 * m.om), -P.I * P.rcs, P.I * P.rcs);   // 立っている時と同じ：荷重が乗っていない間は、バーニアで姿勢を保つ
