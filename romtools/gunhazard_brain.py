@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""ガンハザードの敵の頭脳（行動の脚本）を ROM から読む。
+  python3 romtools/gunhazard_brain.py B120 …      … 脚本を、日本語の命令の列で出す（番号は gunhazard_tables.py の「値」）
+  python3 romtools/gunhazard_brain.py data        … 作った面の、敵の湧き方・行動の脚本・速さと武器の間を assets/original/gunhazardbrain.js に書く
+脚本はバンク $A9。敵の欄 ＋38 が脚本、＋3A が今の命令、＋3C がその命令に入ってからの f 数。1 f に 1 命令ずつ、C1:EBC3 が動かす。
+  頭の語：初めの態の番地。その後に、毎 f 上から見る条件の列（0 まで）。条件が成り立てば次の 1 語の命令を行い、成り立たなければその命令を飛ばす（C4:758C）。
+  態：為（バンク $C1 の処理の番地と引数）の列。0 で、初めの態へ戻る。
+  くじ（EC97）：バンク $C7 の表 [境・行き先] × n。0〜255 を引き、境が引いた数以下の最初の行へ行く。
+条件の処理はバンク $C4 にあり、番地の所の語が命令の長さ。為の長さは、処理が C1:EBEA からの INY の列のどこへ飛ぶかで決まる。"""
+import json
+import os
+import re
+import sys
+
+import gunhazard_dis as G
+import gunhazard_tables as T
+from gunhazard_tables import ROM, at
+
+WORD = lambda a: at(0x290000 + a)
+LOT = 0xEC97
+JUMP = {0xEF54: 4, 0xEF4D: 4, 0xF089: 4, 0xF10F: 4, 0xEF6C: 4, 0xECC8: 10}   # 自分で次の番地を決める為の長さ
+END = {0xF6EF, 0xF6FF, 0xEBF7}   # 居なくなる 2 つと、止まったまま
+GO, SCRIPT = {0x75FF, 0x760F, 0x7624}, {0x7654}
+ACT = {0xF712: '動いてよい', 0xF75B: '止まる', 0xEDA6: '待つ f', 0xF65E: '跳ぶ', 0xEE72: '目標の横', 0xEE7A: '目標の横＝乱数', 0xF176: '相手との間合い・許す幅', 0xF85E: '撃ち続けるのをやめる', 0xF856: '武器の間で撃ち続ける', 0xED43: '横の速さ＝表の 0', 0xED6E: '横の速さ＝表の 2',
+       0xF10F: '下の床へ降りられたら', 0xF67B: '下の床へ降りる', 0xEE38: '今の高さを覚える', 0xEF6C: '高さが同じなら', 0xF4CE: '旗を立てる（10 は速い動き）', 0xF4C6: '旗を下ろす', 0xF540: '速い動き', 0xF538: '並の動き', 0xF2D2: '目標へ動く（幅 8）', 0xF2AD: '目標へ動く（幅 4）',
+       0xF3D3: '目標へ動く、期限 f', 0xF84E: '撃つ', 0xF831: '撃つ：間の札と長さ f', 0xF14B: 'この状態になるまで待つ', 0xF159: 'この状態を抜けるまで待つ', 0xEE86: '狙いの向き', 0xF746: 'ダッシュの姿勢へ', 0xF866: '性質＋4000', 0xF86E: '性質＋100', 0xF876: '性質−100', 0xF568: '性質−80', 0xF570: '性質＋80',
+       0xF915: '係を替える', 0xF167: '落ち始めるまで待つ', 0xF81B: '構えを解く', 0xF43A: '相手へ揺れながら寄る', 0xF089: '強さの段が足りなければ脚本', 0xEF54: '脚本', 0xEF4D: '行く', 0xEDF0: '向きを裏返す', 0xF6EF: '消える', 0xF6FF: '消える（置き場へ戻る）', 0xEBF7: 'そのまま', 0xEC97: 'くじ', 0xED09: '相手の側へ、横・縦の速さ', 0xECC8: '相手の側へ、乱数の速さ'}
+COND = {0x78A7: '相手を向く', 0x78A0: '自機を向く', 0x75FC: '（ここまで）', 0x76E0: '面の段取りが引かせる', 0x77B2: '壁に当たった', 0x7BAE: '置き場から離れすぎた px', 0x76F0: '画面の外 px', 0x79E7: '速さの向きを向く', 0x79FE: '動く向きを向く', 0x77E1: '相手との間が狭い px', 0x7660: '耐久が 1/4 を切った',
+        0x778A: '拍（256 f おき）で、旗 4000', 0x77A3: '旗 4000', 0x7654: '脚本', 0x760F: '割りこみ', 0x7624: '割りこみ', 0x75FF: '行く'}
+
+
+def size(op):
+    if op in JUMP: return JUMP[op]
+    if not 0xE000 <= op < 0xFB00: return None
+    seen, _ = G.flow(1, op); L = [0xEBF2 - int(m[1], 16) for m in (re.match(r'(?:JMP|BRA|B..) \$(EB[EF].)', q['text']) for q in seen.values()) if m and 0xEBEA <= int(m[1], 16) <= 0xEBF2]
+    return max(L) if L and max(L) >= 2 else None
+
+
+def lot(p):
+    out, last = [], 256
+    while True:
+        p += 3; t = ROM[0x70000 + p]; out.append((last - t, at(0x70001 + p))); last = t
+        if not t: return out
+
+
+def script(s):
+    """(初めの態, 条件 [(命令, 引数)], 態 {番地: [(命令, 引数)]}, 移る先の脚本)"""
+    conds, p = [], s + 2
+    while WORD(p):
+        op = WORD(p); n = at(0x40000 + op); conds.append((op, [WORD(p + i) for i in range(2, n, 2)])); p += n
+    todo, states = [WORD(s)] + [a[0] for o, a in conds if o in GO], {}
+    more = [a[0] for o, a in conds if o in SCRIPT]
+    while todo:
+        q = p = todo.pop()
+        if p in states: continue
+        L = states[q] = []
+        while WORD(p):
+            op = WORD(p)
+            if op == LOT: a = lot(WORD(p + 2)); todo += [g for _, g in a]; L.append((op, a)); break
+            if op in END: L.append((op, [])); break
+            n = size(op)
+            if n is None: L.append((op, None)); break
+            a = [WORD(p + i) for i in range(2, n, 2)]; L.append((op, a)); p += n
+            if op in (0xF10F, 0xEF6C, 0xEF4D): todo.append(a[0])
+            if op in (0xEF54, 0xF089): more.append(a[0])
+            if op in (0xEF54, 0xEF4D): break
+    return WORD(s), conds, states, more
+
+
+def show(s, done):
+    if s in done or s < 0x8000: return
+    done.add(s); first, conds, states, more = script(s); hx = lambda a: ' '.join('%X' % v for v in a)
+    print(f'脚本 {s:04X}：初めは {first:04X}\n  条件：' + '；'.join(f"{COND.get(o, '%04X' % o)} {hx(a)}".strip() for o, a in conds))
+    for q, L in sorted(states.items()): print(f'  {q:04X}：' + '／'.join('くじ ' + ' '.join(f'{t}→{g:04X}' for t, g in a) if o == LOT else f"{ACT.get(o, '%04X' % o)} {'（読めない）' if a is None else hx(a)}".strip() for o, a in L))
+    for m in more: show(m, done)
+
+
+# ゲームに渡す命令の名前（src/brain.js が動かす）。ここに無い命令は [skip, 番地] になる
+WORDS = {0xF712: 'move', 0xF75B: 'stop', 0xEDA6: 'wait', 0xF65E: 'jump', 0xEE72: 'goal', 0xEE7A: 'goalAny', 0xF176: 'range', 0xF85E: 'cease', 0xF856: 'auto', 0xF10F: 'downElse', 0xF67B: 'down', 0xEE38: 'markY', 0xEF6C: 'ifSameY', 0xF4CE: 'flag', 0xF4C6: 'unflag', 0xF540: 'fast', 0xF538: 'slow',
+         0xF2D2: 'reach', 0xF2AD: 'reach', 0xF2F7: 'reach', 0xF3D3: 'reachIn', 0xF84E: 'fire', 0xF831: 'burst', 0xF14B: 'until', 0xF159: 'while', 0xF746: 'dash', 0xF866: 'fire2', 0xF86E: 'auto2', 0xF876: 'cease2', 0xF4DE: 'set', 0xF4D6: 'unset', 0xEE86: 'level', 0xF372: 'reach', 0xF167: 'falling', 0xF43A: 'sway', 0xF089: 'rank', 0xEF54: 'script', 0xEF4D: 'goto', 0xEDF0: 'flip', 0xEDEC: 'flip', 0xF6EF: 'gone', 0xF6FF: 'gone',
+         0xEBF7: 'stay', 0xEC97: 'lot', 0xED09: 'leap', 0xECC8: 'leap', 0xF7F8: 'crouch', 0xF81B: 'rise', 0xEDB7: 'wait', 0xFA0E: 'awayNear', 0xFA06: 'awayRight', 0xED6E: 'dirX', 0xED43: 'dirX',
+         0x7A10: 'hover', 0x78A7: 'face', 0x78A0: 'face', 0x75FC: 'end', 0x76E0: 'ordered', 0x77B2: 'wall', 0x7BAE: 'strayed', 0x76F0: 'offscreen', 0x79E7: 'faceGo', 0x79FE: 'faceGo', 0x77E1: 'closer', 0x7660: 'weak', 0x778A: 'hurtBeat', 0x77A3: 'hurt', 0x7654: 'script', 0x760F: 'call', 0x7624: 'call', 0x75FF: 'goto'}
+MADE = {'1-1': (0, 0), '1-2': (1, 0), '1-3': (2, 0), '1-5b': (5, 0), '1-5c': (6, 0), '2-1': (12, 0), '2-2': (13, 0), '2-3a': (14, 0), '2-3b': (15, 0), '2-4': (16, 0), '2-5a': (17, 0), '2-5b': (18, 0), '2-5c': (19, 0), '2-6a': (20, 0), '2-6b': (21, 0), '2-7': (22, 0), '2-8': (23, 0), '3-1': (26, 0)}
+THINK = 0xEBC3   # 脚本で動く敵の係（定義の ＋2A）
+
+
+def gaps(d):
+    """武器の間 f [主, 副]：定義の ＋2C の係ごとに、値の置き場が違う（C4:736B〜73E0）。撃つたびに 6 f 前後が足される（C4:73E1）"""
+    how, v = at(0x20000 + d + 0x2C), at(0x20000 + d + 0x38); rec = lambda k: ROM[0x70000 + v + k]
+    return {0x736B: lambda: [rec(10), 0], 0x7399: lambda: [v & 255, 0], 0x73A2: lambda: [0, rec(11)], 0x73B0: lambda: [0, v >> 8], 0x73B9: lambda: [rec(10), rec(11)], 0x73D0: lambda: [v & 255, v >> 8], 0x7447: lambda: [58, 0]}.get(how, lambda: [0, 0])()
+
+
+def boxes(d):
+    """当たる箱（定義の ＋18）：[左, 幅, 上の端, 高さ, 札] が 9 バイトずつ。頭の 1 バイトが奇数なら、残りの 7 bit が箱の数。物の位置から。左を向くと左右が逆（C1:01E4〜0546）"""
+    b = 0x20000 + at(0x20000 + d + 0x18); n = ROM[b] >> 1 if ROM[b] & 1 else 1; s = lambda a: (at(a) ^ 0x8000) - 0x8000
+    return [[s(b + 9 * i + 1), at(b + 9 * i + 3), s(b + 9 * i + 5), at(b + 9 * i + 7)] for i in range(n)]
+
+
+def body(d):
+    """速さの表は、坂の番号ごと（0 宙・1 平地・2〜6 坂）の限り 1/256 px／f。7 つずつ、並の動きと速い動き"""
+    t = at(0x20000 + d + 0x32); sp = [at(0x20000 + t + 2 * i) for i in range(14)]
+    return {'walk': sp[:7], 'dash': sp[7:], 'acc': at(0x20000 + d + 0x30), 'up': (0x10000 - at(0x20000 + d + 0x34)) & 0xFFFF, 'gap': gaps(d), 'hp': T.hp(d),
+            'tall': at(0x20000 + at(0x20000 + d + 0x0A) + 2), 'slam': int(not at(0x20000 + d + 4) & 0x307), 'box': boxes(d)}
+
+
+def data():
+    foes, scripts, waves, posts, boxes_ = {}, {}, {}, {}, {}
+
+    def add(s):
+        k = '%04X' % s
+        if s < 0x8000 or k in scripts: return
+        first, conds, states, more = script(s); put = lambda o, a: [WORDS[o], *(a or [])] if o in WORDS else ['skip', '%04X' % o]
+        scripts[k] = ['%04X' % first, [put(o, a) for o, a in conds], {'%04X' % q: [put(o, a) for o, a in L] for q, L in states.items()}]
+        for m in more: add(m)
+
+    def foe(d, par):
+        if at(0x20000 + d + 0x2A) != THINK: return False
+        foes['%04X' % d] = body(d); add(par); return True
+    for name, (n, scene) in MADE.items():
+        a, b, spots, level = T.row(n, scene)
+        waves[name] = [level, [[*z, *T.waves(p)[:2], [['%04X' % q['foe'], q['attr'] >> 11 & 3, '%04X' % q['par'], q['weight']] for q in T.waves(p)[2] if foe(q['foe'], q['par'])]] for z, p in (T.zones(a) if a else [])]]
+        posts[name] = [[x, y, '%04X' % q['foe'], '%04X' % q['par']] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if foe(q['foe'], q['par'])]
+        boxes_[name] = [[x, y, k - 0x38, v & 0x7F] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if 0x38 <= k < 0x40]
+    for k in scripts:   # 番地の引数は、行き先と同じ書き方にそろえる
+        for L in (scripts[k][1], *scripts[k][2].values()):
+            for c in L:
+                if c[0] in ('script', 'goto', 'call', 'rank', 'downElse', 'ifSameY'): c[1] = '%04X' % c[1]
+                elif c[0] == 'lot': c[1:] = [[t, '%04X' % g] for t, g in c[1:]]
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original', 'gunhazardbrain.js'); line = lambda o: '{\n' + ',\n'.join(f'    {json.dumps(k)}: {json.dumps(v)}' for k, v in o.items()) + ' }'
+    with open(out, 'w') as f:
+        f.write('// ガンハザードの敵の湧き方・置き場・行動の脚本・速さの表（ROM の表。romtools/gunhazard_brain.py data が書く。手で直さない）。動かすのは src/brain.js。\n'
+                '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、耐久 hp、\n'
+                '//   地形に当たる縦の長さ tall px、ダッシュの自機とぶつかるか slam（C1:A8BF）、弾の当たる箱 box［左, 幅, 上の端, 高さ］（物の位置から px）\n'
+                '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み]…]]…]]。posts：[横, 縦, 定義, 脚本]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]\n'
+                f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
+    print(len(foes), len(scripts), os.path.getsize(out))
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['data']: data(); sys.exit()
+    done = set()
+    for a in sys.argv[1:]: show(int(a, 16), done)
