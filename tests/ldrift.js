@@ -9,6 +9,7 @@ function run({ fast = 9, idle, until = () => false } = {}) { const w = play('l:d
     frame(w, inp); const g = s.pods[1].guard; if (g && g.burst) r.shots = 1; }
   return { w, s, ...r, go: GM.STAGES['l:drift'].go(w) }; }
 const a = run(); ok('表示どおりに引いて離せば、全員を収容して結末へ進む', a.s.savedN === PODS.length && a.s.crew === PODS.reduce((n, p) => n + p.crew, 0) && a.s.result === 'win' && a.go === GM.FIN, (a.f / 60).toFixed(0) + ' 秒、' + a.s.crew + ' 名、引く速さの最大 ' + a.vmax.toFixed(0) + ' m/s');
+ok('計器の値に、収容した人数が残る', GM.facts(a.w).saved.join() === '35,35');
 ok('ゆっくり寄れば、銃を向けた機体は撃たない', !a.shots);
 const b = run({ fast: 2 * GUARD.fast, until: s => s.pods[1].told }); ok('速く寄れば、撃ってくる', !!b.shots);
 const c = run({ idle: 1 }); ok('何もしなければ、艇は空気の少ない順に失われ、記録に残って終わる', c.s.lostN === PODS.length && !c.s.result && c.go === GM.FIN, (c.f / 60).toFixed(0) + ' 秒');
