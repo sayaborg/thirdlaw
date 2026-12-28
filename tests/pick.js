@@ -9,7 +9,8 @@ const FILES = [
   [/^src\/vscene\.js$/, ['v', 'l2']],   // レイノス2 の任務も、この場面の仕組みに載る
   [/^src\/(vnight|stage1|stage1boss|stage2|stage3|ship|vmove)\.js$|^assets\/original\/stage\ddata\.js$/, ['v']],
   [/^src\/(leynos|leynos1)\.js$|^assets\/original\/leynos1?data\.js$/, ['l']],
-  [/^src\/l2scene\.js$/, ['l2']],
+  [/^src\/(l2scene|l2fall|orbit)\.js$/, ['l2']],
+  [/^src\/tow\.js$/, ['v', 'l2']],
   [/^assets\/original\/vscenes\.js$/, ['v', 'l2']],
   [/^src\/(gunhazard|brain)\.js$|^assets\/original\/gunhazard(data|brain)\.js$/, ['gh']],   // brain.js：行動の脚本を動かす係。今使うのはガンハザードの敵だけ
   [/^src\/(story|order)\.js$|^assets\/original\/text\//, ['text']],
