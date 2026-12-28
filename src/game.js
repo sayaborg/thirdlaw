@@ -20,7 +20,7 @@ const GM = (function () {
   //  game：機体の作品（武器の一式）。pset：値の組。hpJ：耐久力 [J]（ユーザーの決定 2026-12-04：J でそろえる。weapon-scale-proposal 11 章）：
   //  ヴァルケン 256（威力 1 ＝ バルカンの 1 あたり）＝ 669 kJ、レイノス 16（1 ＝ バルカン 18）＝ 753 kJ、レイノス2 700（傷 1 ＝ L2K）＝ 1266 kJ。別の作品の面では、機体の J ÷ 面の作品の自機の J を倍率にする
   //  name：画面の名前。hp：耐久力（作品の単位。原作）。art：関節で描く部品の絵（page.html の MECH_ART の行）。pic：1 枚の絵（胴の向きに回す）。どちらも無い機体はヴァルケンの自機の部品の絵
-  const MECHS = { v: { game: 'v', name: 'ASS-117A ヴァルケン', pset: 'valken', hp: 256 }, l: { game: 'l', name: 'AS-5E3 レイノス', pset: 'leynos', hp: 16, art: 'leynos' }, l2: { game: 'l2', name: 'AS-7ES レイノス2', pset: 'l2', hp: 700, art: 'l2b1' } };
+  const MECHS = { v: { game: 'v', name: 'AS-117A ヴァルケン', pset: 'valken', hp: 256 }, l: { game: 'l', name: 'AS-5E3 レイノス', pset: 'leynos', hp: 16, art: 'leynos' }, l2: { game: 'l2', name: 'AS-7ES レイノス2', pset: 'l2', hp: 700, art: 'l2b1' } };
   const mechJ = k => MECHS[k].hp * A.GAME_U[MECHS[k].game].hit * A.DMGJ;   // 機体の耐久力 [J]
   for (const n in A.L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', body: n, name: A.L2BODY[n][0], pset: 'l2b' + n, hp: A.L2BODY[n][2], art: 'l2b' + n };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
   for (const n in A.GHBODY) MECHS[n === '1' ? 'g' : 'gh' + n] = { game: 'g', name: A.GHBODY[n].name, pset: 'gh' + n, hp: A.GHBODY[n].hp, art: 'gh' + n };   // ガンハザードの自機 5 機（docs/GUNHAZARD.md）。原作で始めに乗る、いちばん小さい機体が g
