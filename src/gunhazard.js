@@ -1,4 +1,4 @@
-// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b・外壁 1-5c）。docs/GUNHAZARD.md の「面 1-1」〜「面 1-5c」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
+// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b・外壁 1-5c）・2-1（サンクトリヒの政府軍本部）。docs/GUNHAZARD.md の「面 1-1」〜「面 2-1」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
 // 座標は地図の px（左上原点）。1 px は作品の単位（sim.js の GAME_U.g）。数はどれも原作の実測で、測っていない値には【仮】と書く。
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
@@ -14,6 +14,7 @@ const GH = (function () {
     foe: { type: 'ghfoe', pset: 'ghfoe', pic: 'ghfoe', cy: 19 * PX, hp: 32, col: '#5f7a3a' },
     shd: { type: 'ghshd', pset: 'ghshd', pic: 'ghshd', cy: 19 * PX, hp: 47, col: '#b0a080' },
     arc: { type: 'gharc', pset: 'gharc', pic: 'gharc', cy: 29 * PX, hp: 2868, col: '#8a4a48' },
+    raid: { type: 'ghraid', pset: 'ghraid', pic: 'ghraid', cy: 25 * PX, hp: 72, col: '#7a7058', gun: { v: 2.25, dmg: 7, at: [18, 11], beat: 124, slant: Math.atan(0.5) } },
     big: { type: 'ghbig', pset: 'ghbig', pic: 'ghbig', cy: 25 * PX, hp: 96, col: '#7a6a5a' },
     hop: { type: 'ghhop', pset: 'ghhop', pic: 'ghhop', cy: 15 * PX, hp: 30, col: '#6a7a4a' },
     leros: { type: 'ghfoe', pset: 'ghfoe', pic: 'ghleros', cy: 19 * PX, hp: 600, ally: 1, col: '#9aa6a0' } };
@@ -21,15 +22,15 @@ const GH = (function () {
   const ground = (s, x, y = s.d.floor ? s.d.floor - 76 : 0) => A.groundAt(s.X(x), s.Y(y));   // 横 x の、高さ y から見下ろした床。y が無ければ、道の高さ floor の少し上から。floor の無い面（山）は、いちばん上の床
   const INDOOR = 24;   // 天井のある所で、床から何 px 上から見下ろすか
   const unit = (s, k, x, o) => { const { hp, cy, ...U } = UNIT[k], n = (o && o.hp || hp) * (k === 'arc' ? ARMOR : 1); return { ...U, cy, ly: 1, ext: true, t: 0, x: s.X(x), y: ground(s, x), ...o, ...A.hpOf('g', n) }; };
-  const BARREL = 12;   // 弾の出る所：物の位置から前へ px
-  const GUN = { v: 2.25, dmg: 6 };   // 敵の銃：速さ px／f、自機が受ける傷
-  //  slant：相手が 45° に近い所に居れば、斜めに撃つ（面 1-3 の敵。実）
-  const fire = (w, e, slant, kg) => { const f = e.face || -1, dy = w.m.y - e.y - e.cy, q = slant && Math.abs(dy) > Math.abs(w.m.x - e.x) * Math.tan(Math.PI / 8) ? Math.SQRT1_2 : 0; A.foeShot(w, e.x + f * BARREL * PX, e.y + e.cy, f * GUN.v * (q || 1), Math.sign(dy) * GUN.v * q, GUN.dmg, { by: e, art: 'ghvul1', lit: 'ghmuz', kg }); A.seOut(w.m, '19'); };
-  // 緑の敵機：自機との間を near px ほどに保ってダッシュで付いてくる。撃つ間は止まって向き直り、beat f ごとに 1 発
-  const FOE = { near: 64, far: 110, sight: 190, beat: 175, next: 476, hop: 20 };   // hop：壁に当たった時に跳ぶ釦を押す f【仮】
+  // 敵の銃（機体の欄 gun。無ければこれ）：v 速さ px／f、dmg 自機が受ける傷、at 弾の出る所（物の位置から前と上へ px）、beat 撃つ間 f、slant 斜めに撃つ角（無ければ、いつも水平）
+  const GUN = { v: 2.25, dmg: 6, at: [12, 0], beat: 175 }, DIAG = { ...GUN, slant: Math.PI / 4 };   // DIAG：面 1-3 の敵（実）
+  const tilt = (w, e, { slant, at }) => { const dy = w.m.y - e.y - e.cy - at[1] * PX; return slant && Math.abs(dy) > Math.abs(w.m.x - e.x) * Math.tan(slant / 2) ? Math.sign(dy) : 0; };   // 斜めに狙う向き（上 1・下 −1・水平 0）
+  const fire = (w, e, kg) => { const f = e.face || -1, G = e.gun || GUN, k = tilt(w, e, G), a = k * (G.slant || 0); A.foeShot(w, e.x + f * G.at[0] * PX, e.y + e.cy + G.at[1] * PX, f * G.v * Math.cos(a), G.v * Math.sin(a), G.dmg, { by: e, art: 'ghvul1', lit: 'ghmuz', kg }); A.seOut(w.m, '19'); };
+  // 緑の敵機：自機との間を near px ほどに保ってダッシュで付いてくる。撃つ間は止まって向き直り、銃の間（GUN.beat）ごとに 1 発
+  const FOE = { near: 64, far: 110, sight: 190, next: 476, hop: 20 };   // hop：壁に当たった時に跳ぶ釦を押す f【仮】
   function foePilot(w, e, em) { const d = (w.m.x - A.haltX(em)) / PX, side = Math.sign(d) || 1, gap = Math.abs(d); e.go = gap > FOE.far ? side : gap < FOE.near ? -side : 0; if (A.walled(em, e.go)) e.hop = FOE.hop;
     return e.go ? { mx: e.go, dash: gap > FOE.far, jump: e.hop > 0 } : { mx: 0, jump: false, ax: w.m.x, ay: em.y }; }
-  const foeStep = (w, s, e) => { if (e.hop > 0) e.hop--; const d = (w.m.x - e.x) / PX; e.cd = Math.max(0, (e.cd ?? FOE.beat / 2) - 1); if (!e.cd && Math.abs(d) < FOE.sight && Math.sign(d) === e.face && !A.inAir(e.w.m)) { e.cd = FOE.beat; fire(w, e, e.slant); } };
+  const foeStep = (w, s, e) => { if (e.hop > 0) e.hop--; const d = (w.m.x - e.x) / PX, G = e.gun || GUN; e.look = tilt(w, e, G); e.cd = Math.max(0, (e.cd ?? G.beat / 2) - 1); if (!e.cd && Math.abs(d) < FOE.sight && Math.sign(d) === e.face && !A.inAir(e.w.m)) { e.cd = G.beat; fire(w, e); } };
   // アーク：空では、画面の中を左右に往復する点（画面の px。画面が送られれば一緒に動く）を追って飛ぶ（撃たない）。格納庫では床に降り、左右へ走って撃つ
   const ARC = { y: 83, turn: [56, 200], acc: 0.0703, max: 2, run: [207, 26], dash: 2.5, beat: 105 };
   const flyTo = (s, e, x, y, v, dir) => { const m = e.w && e.w.m; e.pad = { ...A.chaseWay(m, v, [s.X(s.camL + x), s.Y(y) - e.cy + (m ? m.P.hStand - m.P.hip[1] : 0)], A.fieldY(s)), ax: e.x + dir }; };   // 画面の点 (x, y) は物の位置。体の位置へは、足もと（−cy）から換える
@@ -41,9 +42,9 @@ const GH = (function () {
   function arcRun(w, s, e) { const x = s.mx(A.haltX(e.w.m)) - s.lim[0], [r, l] = ARC.run; e.dirX = e.dirX || -1; if (x < l) e.dirX = 1; if (x > r) e.dirX = -1;
     e.pad = A.inAir(e.w.m) ? { mx: 0, jump: false } : { mx: e.dirX, dash: true, jump: false }; e.cd = (e.cd ?? 40) - 1; if (e.cd <= 0 && e.face === Math.sign(w.m.x - e.x) && !A.inAir(e.w.m)) { e.cd = ARC.beat; fire(w, e); } }
   // 姿の表：[立つ, 歩く 3 枚, ダッシュ, 宙]（絵 pic のコマ。romtools/gunhazard_stage.py の PICK の並び）
-  const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghshd: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 } };
+  const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghshd: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 }, ghraid: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] } };   // stride：歩きの 1 コマで進む px（無ければ 4）。aim：立って斜め下・斜め上へ構える
   function pose(s, e) { const P = POSE[e.pic], m = e.w && e.w.m; if (!P || !m) return; const v = Math.abs(m.vx) / VPF;
-    e.fr = P.fly && e.fly ? (v < 0.6 ? P.turn : P.fly[s.f >> 3 & 1]) : A.inAir(m) ? (P.rise && m.vy > 0 ? P.rise : P.air) : v > 1.5 ? P.dash : v > 0.2 ? P.walk[Math.floor(s.mx(e.x) / 4) & 3] : 0; }
+    e.fr = P.fly && e.fly ? (v < 0.6 ? P.turn : P.fly[s.f >> 3 & 1]) : A.inAir(m) ? (P.rise && m.vy > 0 ? P.rise : P.air) : P.dash && v > 1.5 ? P.dash : v > 0.2 ? P.walk[Math.floor(s.mx(e.x) / (P.stride || 4)) & 3] : P.aim && e.look ? P.aim[e.look > 0 ? 1 : 0] : 0; }
 
   // ── トレーラー：荷台は下から抜けられる床で、走ると上の機体も運ぶ ──
   //  bed：荷台の前と後ろの端（物の位置から後ろへ px）、top・thick：荷台の上の面が物の位置から何 px 上かと、厚さ。欄 way(w, s) が、進む向き（1 右・−1 左・0 止まる）を返す
@@ -117,10 +118,10 @@ const GH = (function () {
   function manStep(w, s, e) { const d = (w.m.x - e.x) / PX, gap = Math.abs(d), to = gap > MAN.far ? Math.sign(d) : gap < MAN.near ? -Math.sign(d) : 0; e.face = Math.sign(d) || 1; if (gap > MAN.near && gap < MAN.far) e.go = 0; else if (to) e.go = to;
     const x = e.x + (e.go || 0) * MAN.v * PX, at = A.groundAt(x, e.y + (MAN.step - MAN.h) * PX), foot = e.y - MAN.h * PX; if (x > s.X(s.lim[0]) && x < s.X(s.W) && !A.solidAt(x, foot + MAN.step * PX)) e.x = x;
     if (foot - at > MAN.step * PX || e.vy) { e.vy -= A.getG() / FPS; e.y += e.vy / FPS; if (e.y - MAN.h * PX <= at) { e.y = at + MAN.h * PX; e.vy = 0; } } else if (e.x === x) e.y = at + MAN.h * PX;
-    e.wk = (e.wk || 0) + (e.go ? MAN.v : 0); e.fr = e.go ? 1 + (e.wk >> 3) % 3 : 0; e.cd = (e.cd ?? MAN.beat / 2) - 1; if (e.cd <= 0 && gap < FOE.sight && !e.vy) { e.cd = MAN.beat; fire(w, e, 1, A.GHWPN.pg.kg); } }   // 歩兵の弾は、人の持つ銃の弾の重さ
-  const man = (s, x, y) => ({ type: 'ghman', pic: 'ghman', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(x), y: ground(s, x, y) + MAN.h * PX, hb: A.pxBoxes([-4, 8, -8, 16], PX), step: manStep, ...A.hpOf('g', MAN.hp) });
+    e.wk = (e.wk || 0) + (e.go ? MAN.v : 0); e.fr = e.go ? 1 + (e.wk >> 3) % 3 : 0; e.cd = (e.cd ?? MAN.beat / 2) - 1; if (e.cd <= 0 && gap < FOE.sight && !e.vy) { e.cd = MAN.beat; fire(w, e, A.GHWPN.pg.kg); } }   // 歩兵の弾は、人の持つ銃の弾の重さ
+  const man = (s, x, y) => ({ type: 'ghman', pic: 'ghman', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(x), y: ground(s, x, y) + MAN.h * PX, hb: A.pxBoxes([-4, 8, -8, 16], PX), step: manStep, gun: DIAG, ...A.hpOf('g', MAN.hp) });
   function hillFoes(w, s) { if (s.wave-- > 0) return; s.wave = HILL.beat; if (w.enemies.filter(e => !e.ally).length >= HILL.most) return; const x = Math.min(s.W - 14, s.camL + VW + HILL.ahead);
-    w.enemies.push(A.dice(w, 2) ? man(s, x) : unit(s, 'shd', x, { pilot: foePilot, step: foeStep, slant: 1, face: -1 })); }
+    w.enemies.push(A.dice(w, 2) ? man(s, x) : unit(s, 'shd', x, { pilot: foePilot, step: foeStep, gun: DIAG, face: -1 })); }
   // 大型機：背景の大きさの機体。目当ての所 to へ、速さが 1 f ごとに keep 倍に落ちる動きで寄る（着く所がちょうど to になる速さで出る）
   function shipTo(e, x, y) { const k = 1 - HILL.ship.keep; e.vx = (x - e.x) * k * FPS; e.vy = (y - e.y) * k * FPS; }
   const shipGo = e => { e.x += e.vx / FPS; e.y += e.vy / FPS; if (!e.off) { e.vx *= HILL.ship.keep; e.vy *= HILL.ship.keep; } };
@@ -233,7 +234,27 @@ const GH = (function () {
       climb(w, s) { posts(w, s); hoppers(w, s); if (s.camL >= OUTER.end - 1) s.ph = 'ship'; },
       ship(w, s) { hoppers(w, s); const [l, r, y] = OUTER.sill, x = s.mx(w.m.x); if (Math.abs(x - (l + r) / 2) > OUTER.reach || s.my(A.footAt(w.m)) > y + 4) return; say(s, 'board', 'ブレンダ：これでこの国から脱出よ！　さあ、あなたも乗って！', 6); s.ph = 'board'; },
       board(w, s) { if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT };
+  // 面 2-1（サンクトリヒの政府軍本部）：丘から味方の基地へ入り、入口で名乗り、司令部でランドルフから任務を受ける。直後のゲリラの奇襲を退けると終わる
+  //  left：画面の左端が始まる所。gate・rand・clark 門番・ランドルフ・クラークの [横, 縦]、near 門番が呼び止める間 px、meet 自機がここへ来ると司令部の会話。view 司令部で画面の左端が動ける幅。ally 味方の機体の [横, 縦]、door 2 人が駆けこむ扉の横
+  //  raid：奇襲の数 all・同時に居る数 most・次が来るまでの間 f。left・right 出る所の [横, 縦]。画面の左端が mid より右なら左から、左なら右から出るので、画面の中へいきなりは出ない。over 倒し終えてから会話まで f
+  const HQ = { left: 515, gate: [1672, 247], near: 49, meet: 2600, rand: [2616, 359], clark: [2648, 359], view: [2352, 2496], door: 2672, ally: [[1608, 285], [1864, 317], [2104, 317], [2296, 205]],
+    raid: { all: 10, most: 2, gap: 72, mid: 2440, left: [2432, 375], right: [2692, 343], over: 180 } };
+  const raiders = w => w.enemies.filter(e => e.type === 'ghraid' && e.hp > 0).length;
+  function raid(w, s) { const Q = HQ.raid, n = raiders(w); if (n < s.was) s.wave = Q.gap; s.was = n; if (!s.left || n >= Q.most || s.wave-- > 0) return; const [x, y] = s.camL > Q.mid ? Q.left : Q.right; s.left--; s.was++; s.wave = Q.gap;
+    w.enemies.push(unit(s, 'raid', x, { pilot: foePilot, step: foeStep, y: ground(s, x, y), face: x < s.mx(w.m.x) ? 1 : -1 })); }
+  const HEADQ = { ph: 'road', van: null,
+    first(w, s) { s.lim[0] = s.bound[0] = HQ.left; s.lim[1] = s.bound[1] = HQ.view[1] + VW; for (const [x, y] of HQ.ally) w.enemies.push(unit(s, 'leros', x, { pilot: () => stand, face: -1, thru: 1, y: ground(s, x, y) }));
+      s.rand = stroll(s, 'ghrand', ...HQ.rand); s.clark = stroll(s, 'ghgi2', ...HQ.clark); w.enemies.push(stroll(s, 'ghgi2', ...HQ.gate), s.rand, s.clark); say(s, 'start', '（通信）もう少し行った所に司令部がある'); },
+    goal: { road: '右へ進み、司令部へ向かう', gate: '右へ進み、司令部へ向かう', hq: '司令部のランドルフに会う', raid: '奇襲してきた敵を倒す' },
+    steps: {
+      road(w, s) { if (s.mx(w.m.x) < HQ.gate[0] - HQ.near || !quiet(s)) return; say(s, 'gate', '兵士：止まれ！　……協会の方ですか、失礼しました。ランドルフ少佐がこの先でお待ちです', 6); s.ph = 'gate'; },
+      gate(w, s) { if (s.camL < HQ.view[0] - 1) return; s.lim[0] = s.bound[0] = HQ.view[0]; s.ph = 'hq'; },
+      hq(w, s) { if (s.mx(w.m.x) < HQ.meet || !quiet(s)) return; s.song = { no: '2C' }; say(s, 'brief', 'ランドルフ：ゲリラの基地を探し出し、撃破してもらいたい', 6); s.ph = 'brief'; },
+      brief(w, s) { if (!quiet(s)) return; s.song = { no: '4B' }; say(s, 'raid', '兵士：反政府ゲリラの奇襲だ！'); s.left = HQ.raid.all; s.was = s.wave = 0; s.ph = 'raid'; },
+      raid(w, s) { raid(w, s); if (quiet(s)) for (const e of [s.rand, s.clark]) { e.to = HQ.door; if (arrived(s, e)) e.hp = 0; } if (s.left || raiders(w)) return; s.wave = HQ.raid.over; s.ph = 'won'; },
+      won(w, s) { if (s.wave-- > 0) return; say(s, 'end', 'アルベルト：もう大丈夫だ！　ゲリラを撃退したぞ！'); s.ph = 'end'; },
+      end(w, s) { if (quiet(s)) s.clear = true; } } };
+  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ };
 
   function init(w, id) { const d = D[id], Q = STAGE[id]; A.setGame(w, 'g');
     const s = w.st = { name: id, d, fg: d.fg, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, ph: Q.ph, skin: null, skinTo: null };

@@ -8,7 +8,7 @@ from gunhazard import WRAM, Game
 from gunhazard_map import cam
 SUIT = 0xE00
 PAPER = [0, 38, 23]   # 会話の窓の地の色
-g = Game(); e = g.e; e.load(open('/tmp/ghhub.st', 'rb').read()); e.step([]); pages = []; last = None; still = 0
+g = Game(); e = g.e; e.load(open('/tmp/ghhub.st', 'rb').read()); e.step([]); pages = []; last = None; still = 0; saved = set()
 u = lambda w, a: int(w[a]) | int(w[a + 1]) << 8
 two = lambda w, a: (u(w, a) ^ 0x8000) - 0x8000
 four = lambda w, a: two(w, a + 2) + u(w, a) / 65536
@@ -24,22 +24,30 @@ def talk():
     return ['A'] if still >= 12 and still % 8 < 2 else []
 
 
+def save(name):
+    if name not in saved: saved.add(name); open(f'/tmp/ghsankt_{name}.st', 'wb').write(e.save())
+
+
+def asked():
+    """曲を頼んだ時の状態を残す（gunhazard_song.py が録る）"""
+    w = e.ram()[WRAM]
+    if w[0x1F00] == 0x10 and w[0x1F01]: save('%02X' % w[0x1F01])
+
+
 def key(k, on, off):
-    for f in range(on + off): e.step([k] if f < on else (talk() or []))
+    for f in range(on + off): e.step([k] if f < on else (talk() or [])); asked()
 
 
 for k, off in (('RIGHT', 110), ('RIGHT', 110), ('A', 1500), ('A', 260), ('A', 120), ('DOWN', 40), ('A', 60)): key(k, 6, off)
-key('START', 0, 900); print('地図の会話', len(pages), '頁'); open('/tmp/ghsankt_in.st', 'wb').write(e.save())
-old, st, foes, shots, saved, f = {}, None, [], set(), set(), 0
-
-
-def save(name):
-    if name not in saved: saved.add(name); open(f'/tmp/ghsankt_{name}.st', 'wb').write(e.save())
+key('START', 0, 900); print('地図の会話', len(pages), '頁'); save('in')
+old, st, foes, shots, f = {}, None, [], set(), 0
 
 
 while f < 6500 and cam(e.ram()[WRAM]) != (0, 0):
     w = e.ram()[WRAM]; c = cam(w); mx = two(w, SUIT + 0x16) + c[0]; s = (u(w, 0x1CE4), u(w, 0x1C0A) // 12, w[0x1EB9])
     if s != st: st = s; print(f'{f} 段 {s[0]}、残り {s[1]}、曲 {s[2]:02X}（画面 {c}、自機 {mx}）')
+    asked()
+    if s[0] == 6: save('won')
     foes = []
     for a in range(0xE80, 0x1240, 0x40):
         on, hp, x, y = u(w, a), two(w, a + 0x24), two(w, a + 0x16) + c[0], two(w, a + 0x1A) + c[1]
@@ -62,4 +70,4 @@ while f < 6500 and cam(e.ram()[WRAM]) != (0, 0):
 print(f, '面の終わり')
 sheet = Image.new('RGB', (1024, 56 * -(-len(pages) // 4)))
 for i, p in enumerate(pages): sheet.paste(Image.fromarray(p[0]), (256 * (i % 4), 56 * (i // 4)))
-sheet.resize((1536, sheet.height * 3 // 2)).save('/tmp/ghsankt_talk.png'); print(len(pages), '頁')
+np.save('/tmp/ghsankt_talk.npy', np.stack([p[0] for p in pages])); sheet.resize((1536, sheet.height * 3 // 2)).save('/tmp/ghsankt_talk.png'); print(len(pages), '頁')

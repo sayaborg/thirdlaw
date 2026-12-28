@@ -9,6 +9,7 @@
   python3 romtools/gunhazard_stage.py cell    → 面 1-5 の監房：ghdoor.png（扉）・ghlie.png（倒れた兵）・faces/g_albert3.png・g_brenda4.png
   python3 romtools/gunhazard_stage.py base    → 面 1-4：ghpres.png・ghgi.png・ghcap.png・faces/g_gi.png・g_trooper.png
   python3 romtools/gunhazard_stage.py wall    → 面 1-5c：ghgun.png（回る砲台。向き 16 コマ）・ghbig.png（重い機体）・ghhop.png（跳ぶ機体）・ghnade.png・ghshell.png（弾）・ghcrate.png・ghcase1.png・ghcan.png（箱と缶）・ghship.png（輸送機）。先に romtools/scratch/verify/ghwall.py
+  python3 romtools/gunhazard_stage.py sankt   → 面 2-1：ghraid.png（奇襲の敵）・ghrand.png（ランドルフ）・ghgi2.png（門番とクラーク）・faces/g_albert5.png・g_gi2.png・g_randolph.png・g_clark.png。先に romtools/scratch/verify/ghsankt.py
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
@@ -258,4 +259,33 @@ def brenda():
         if page in BRENDA: Image.fromarray(np.median(seen, axis=0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{BRENDA[page]}.png'))
 
 
-if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'brenda': brenda}[sys.argv[1]]()
+RAID = (0xF40, 32, (256, 219, 221, 227, 114, 285))   # 奇襲の敵：立つ・歩く 3 枚・斜め下と斜め上へ構える（状態 raid からのフレーム。右を向いているので返す）
+MEN = {'ghrand': (0x11C0, (0, 840, 842, 850)), 'ghgi2': (0x1200, (752, 769, 774))}   # ランドルフ（立つ・走る 3 枚）と、クラーク（走る 3 枚。立つ姿は同じ絵の門番から）
+SANKT = {'gi2': 16, 'randolph': 19, 'clark': 39, 'albert5': 40}   # 会話の頁 → 顔
+
+
+def sankt():
+    """面 2-1 の敵と、門番・クラーク・ランドルフと、会話の顔。先に ghsankt.py"""
+    g = Game(); g.start(0, '1-1', 1); e = g.e; a, n, at = RAID; out = {}
+    def shot(a, n): w = e.ram()[WRAM]; x, y = word(w, a + 0x16), word(w, a + 0x1A); return alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - n, y - n, x + n, y + n)))
+    e.load(open('/tmp/ghsankt_raid.st', 'rb').read()); e.step([])
+    for f in range(max(at) + 1):   # 自機を左右へ歩かせ、敵に追わせる
+        e.step((['LEFT'] if f % 240 < 90 else ['RIGHT'] if f % 240 < 180 else []) + ['B'] * (f % 120 < 25))
+        if word(e.ram()[WRAM], 0xE24) < 900: e.data.memory.assign(0x7E0E24, '<u2', 7000)
+        if f in at: out[f] = shot(a, n).transpose(Image.FLIP_LEFT_RIGHT)
+    paper([out[f] for f in at], 'ghraid'); men = {}
+    e.load(open('/tmp/ghsankt_men.st', 'rb').read()); e.step([])
+    for f in range(46): e.step(['RIGHT'] if f < 30 else ['A'] * (f % 30 < 3))
+    men['ghgi2'] = [shot(0x11C0, 16)]
+    e.load(open('/tmp/ghsankt_raid.st', 'rb').read()); e.step([])
+    for f in range(851):   # 会話が済むと、2 人は右の扉へ走る。敵は消しておく
+        for q in (0xF40, 0xF80): e.data.memory.assign(0x7E0000 + q, '<u2', 0)
+        e.step(['LEFT'] if f < 55 else [])
+        for name, (a, L) in MEN.items():
+            if f in L: men.setdefault(name, []).append(shot(a, 16) if f else shot(a, 16).transpose(Image.FLIP_LEFT_RIGHT))
+    for name, L in men.items(): paper(L, name)
+    P = np.load('/tmp/ghsankt_talk.npy')
+    for k, i in SANKT.items(): Image.fromarray(P[i - 1][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png'))
+
+
+if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
