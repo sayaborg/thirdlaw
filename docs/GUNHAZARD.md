@@ -5,7 +5,7 @@
 **自機の歩きの最高速と重力は、ヴァルケンと同じ値だった。** 絵の縮尺も 1 px ＝ 14 cm に近いので、ヴァルケンの物理の上に載せられる見込みが高い。
 
 印：〔測〕提供 ROM をエミュレーターで測った。〔ROM〕ROM の表を読んだ。〔文〕文献だけで、ROM では確かめていない。〔案〕こちらの提案で、決まっていない。
-測り直す時は `python3 romtools/gunhazard.py moves`（ほかに `heights`・`stages`・`weapons`・`shots`・`fuel`）。環境は[比較手順](VERIFY.md)と同じで、ZIP を同じフォルダに置いて `tools/setup_env.sh` を実行する。
+測り直す時は `python3 romtools/gunhazard.py moves`（ほかに `heights`・`stages`・`weapons`・`shots`・`fuel`）。何がどこまで分かっていて、開発版がどこで違うかは[解析と再現の進み](GUNHAZARD_COVERAGE.md)。環境は[比較手順](VERIFY.md)と同じで、ZIP を同じフォルダに置いて `tools/setup_env.sh` を実行する。
 
 ## 作品
 
