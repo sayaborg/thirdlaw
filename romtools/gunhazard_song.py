@@ -4,16 +4,18 @@
 録った音は原作のもの。assets/original/ の下にだけ置く。"""
 import sys, wave
 import numpy as np
-from gunhazard import Game
+from gunhazard import WRAM, Game
 from gunhazard_map import ROUTE, guard
-FROM = {'11': ('1-1', 0), '11b': ('1-1', 3000)}   # 曲 → 面と、曲の始まる前まで進めるフレーム（道は gunhazard_map.py の ROUTE）
+FROM = {'1B': '1-1', '26': '1-1', '06': '1-2', '14': '1-2', '09': '1-3'}   # 曲（原作の番号）→ それが鳴る面（道は gunhazard_map.py の ROUTE）
+ASK = 0x1F00   # 音の係への頼み：命令（$10 曲）と番号
 
 
 def main(name, out, sec='300'):
-    stage, at = FROM[name]
-    g = Game(); g.start(0, stage, **({} if at else {'wait': 1})); e, full = g.e, [0]
-    for f, keys in zip(range(at), (k for _, n, k, _ in ROUTE[stage] for k in [(k, i) for i in range(n)])):
-        e.step(keys[0](keys[1])); guard(e, full)
+    stage = FROM[name]; g = Game(); g.start(0, stage, wait=1); e, full = g.e, [0]
+    for keys in (k(i) for _, n, k, _ in ROUTE[stage] for i in range(n)):   # この曲が頼まれる所まで進む
+        e.step(keys); guard(e, full); w = e.ram()[WRAM]
+        if w[ASK] == 0x10 and w[ASK + 1] == int(name, 16): break
+    else: sys.exit('曲 ' + name + ' は、道の終わりまで頼まれなかった')
     rate, buf, n = int(e.em.get_audio_rate()), [], 0
     while n < float(sec) * rate:
         e.step([]); buf.append(e.em.get_audio().copy()); n += len(buf[-1])

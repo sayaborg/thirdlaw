@@ -160,11 +160,11 @@
     <section>
       <h2>この版について</h2>
       <ul>
-        <li>レイノス・ヴァルケン・レイノス2 の全部の面と、ガンハザードの最初の面を、一つの物理で動かす。敵の出る所と動きの決まりは原作の解析から</li>
+        <li>レイノス・ヴァルケン・レイノス2 の全部の面と、ガンハザードの最初の 2 面を、一つの物理で動かす。敵の出る所と動きの決まりは原作の解析から</li>
         <li>機体は 1 G ＝ 9.8 m/s² の世界で、脚の力と噴射口（主噴射・背中・肩）だけで動く。敵の機体も同じ物理で歩く</li>
         <li>1 px の長さは、ヴァルケンが 14 cm、レイノスが 19 cm、レイノス2 が 16 cm、ガンハザードが 14 cm。跳ぶ高さと歩く速さは原作に合わせた</li>
         <li>武器の傷と耐久力は、どの作品も J（運動エネルギー）で数える。どの作品の機体でも、どの面にも出られる</li>
-        <li>ガンハザードは、自機 5 機と主武器（4 種類 × 5 段）だけを足した。面はまだ無く、ほかの作品の面で使う</li>
+        <li>ガンハザードは、自機 5 機と主武器（4 種類 × 5 段）が、どの面でも使える。面は、1-1（港）・1-2（街）・1-3（岩山）の 3 つ</li>
         <li>クリアしたミッションには ✓、目標も全部果たすと ★ が付く（このブラウザに残る）</li>
         <li><a href="https://github.com/sayaborg/thirdlaw/blob/stage2-zero-g/docs/DESIGN.md" target="_blank" rel="noopener">機体の動きと設計</a></li>
       </ul>
@@ -1040,14 +1040,14 @@ const ART = /*ART*/;
   //  cannon 主砲（試作の武器）、kick 跳ぶ（床を蹴る時）、burn 噴きはじめ、swap 武器の切りかえ、lock 照準の固定の切りかえ、reload 弾倉の入れ替えの始め、guard 盾を構えた、pickup 箱を取った、spark 弾が何かに当たった、hit 自機が傷を受けた、boom 爆発（行の se が無い物）。
   //  [番号, 強さ] の行は、出来事の強さ（着地の速さ m/s）がそれをこえた時だけ鳴る：レイノスの着地は原作の 2.5 px／f ＝ 落ちた高さ 37 px から（検証 401.2。原作の重力での高さを、本物の重力の速さに直す）
   const LAND_L = Math.sqrt(2 * G0 * 37 * LY_PX), SND = { v: { cannon: '40', kick: '78', land: '66', bottom: '66', burn: '06', swap: '00', guard: '31', pickup: '12', boom: '53' },
-    l: { cannon: '04', land: ['05', LAND_L], boom: '1d' }, l2: { swap: '84', lock: '80', reload: '81', cannon: '8d', kick: '73', land: '86', boom: '06', body: '04', guard: '82' } }, seBuf = {}, seOn = {}, seSrc = {};   // seOn・seSrc：鳴っている口 → 優先・音（口の決まりは src/game.js の seTake）
+    l: { cannon: '04', land: ['05', LAND_L], boom: '1d' }, l2: { swap: '84', lock: '80', reload: '81', cannon: '8d', kick: '73', land: '86', boom: '06', body: '04', guard: '82' }, g: { kick: '0f', land: '10', boom: '67' } }, seBuf = {}, seOn = {}, seSrc = {};   // seOn・seSrc：鳴っている口 → 優先・音（口の決まりは src/game.js の seTake）
   const audio = () => { const AC = window.AudioContext || window.webkitAudioContext; if (!bgmCtx && AC) { bgmCtx = new AC(); bgmGain = bgmCtx.createGain(); bgmGain.gain.value = VOL; bgmGain.connect(bgmCtx.destination); } if (bgmCtx && bgmCtx.state === 'suspended') bgmCtx.resume(); return bgmCtx; };
   const seLoad = key => { if (seBuf[key] !== undefined) return; seBuf[key] = null; fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { seBuf[key] = buf; }).catch(() => {}); };
   // 作品の音は、作品を選んだ時（音の口が開いてから）に全部読んでおく。読みおわる前に頼まれた音は鳴らない
-  let seFor = ''; function sePrep(game) { if (!bgmCtx || seFor === game || typeof BGMLIST === 'undefined' || !BGMLIST) return; seFor = game; for (const k of BGMLIST) if (k.startsWith(game + '_se')) seLoad(k); }
+  const seFor = new Set(); function sePrep(game) { if (!bgmCtx || seFor.has(game) || typeof BGMLIST === 'undefined' || !BGMLIST) return; seFor.add(game); for (const k of BGMLIST) if (k.startsWith(game + '_se')) seLoad(k); }
   // 番号の音の中身。まだ無ければ null を返す
   //  ヴァルケンは音の材料を場面ごとに読みこむので、番号が同じでも中身の違う場面がある（検証 584.2）。その場面で録ったファイルには、名前の終わりに _s場面 が付く
-  function seGet(id) { const all = w.game + '_se' + id, own = all + '_s' + STAGES[stage].sc, key = typeof BGMLIST !== 'undefined' && BGMLIST && BGMLIST.includes(own) ? own : all; if (!id || !audio() || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return null;
+  function seGet(id) { const all = id && GM.seOf(w.game, id).join('_se'), own = all + '_s' + STAGES[stage].sc, key = typeof BGMLIST !== 'undefined' && BGMLIST && BGMLIST.includes(own) ? own : all; if (!id || !audio() || typeof BGMLIST === 'undefined' || !BGMLIST || !BGMLIST.includes(key)) return null;
     seLoad(key); return seBuf[key]; }
   const sePlay = (buf, loop) => { const s = bgmCtx.createBufferSource(), gn = bgmCtx.createGain(); gn.gain.value = VOL; s.buffer = buf; if (loop) { s.loop = true; [s.loopStart, s.loopEnd] = loop; } s.connect(gn); gn.connect(bgmCtx.destination); s.start(); return s; };
   // 出来事の音。id があればその番号、無ければ表 SND の番号。どの口で鳴り、どの音を切るかは GM.seTake
@@ -1058,9 +1058,9 @@ const ART = /*ART*/;
   const evSe = e => !Array.isArray(e) ? sfx(e) : e[0] === 'se' ? sfx('se', e[1]) : e[0] === 'boom' ? sfx('boom', e[6]) : sfx(e[0], undefined, e[0] === 'land' ? e[1] : 0);
   // 鳴り続ける音（レーザー・ローラー）：sim.js の humsOf が返す番号の音を、それぞれ止まるまで繰り返す（1 秒の周期の音。se_cut.py の ~）
   const HUM_LOOP = [0.1, 1.1]; const humSrc = {};
-  function humTick() { const on = !menuOn && !filmDone && !rest && !w.st?.lost ? humsOf(w).map(n => w.game + n) : [];   // 作品が替わると同じ番号でも別の音なので、作品の名前も付けて覚える
+  function humTick() { const on = !menuOn && !filmDone && !rest && !w.st?.lost ? humsOf(w).map(n => GM.seOf(w.game, n).join(':')) : [];   // 作品が替わると同じ番号でも別の音なので、作品の名前も付けて覚える
     for (const k in humSrc) if (!on.includes(k)) { humSrc[k].stop(); delete humSrc[k]; }
-    for (const k of on) if (!humSrc[k]) { const buf = seGet(k.slice(w.game.length)); if (buf) humSrc[k] = sePlay(buf, HUM_LOOP); } }
+    for (const k of on) if (!humSrc[k]) { const buf = seGet(k); if (buf) humSrc[k] = sePlay(buf, HUM_LOOP); } }
   // 一時停止の画面：文字と小さい地図（右上。広さは地図で変わり、右の端は動かない。単位は原作の画面の px）。今の画面の四角と目標の印は、原作では 4 f おきに入れかわる。ちらつかせずに両方を出す【案】
   const CHART_AT = [240, 39], CROSS = 3;
   function restPut() { const u = cv.width / OW, box = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x * u, y * u, a * u, b * u); }, frame = (x, y, a, b, c) => { box(x, y, a, 1, c); box(x, y + b - 1, a, 1, c); box(x, y, 1, b, c); box(x + a - 1, y, 1, b, c); };
@@ -1075,7 +1075,7 @@ const ART = /*ART*/;
     if (!last) last = t;
     const dtR = Math.min(0.05, (t - last) / 1000); last = t;
     humTick();
-    sePrep(menuOn ? menuSel.game : w.game);
+    sePrep(menuOn ? menuSel.game : w.game); if (!menuOn) sePrep(kitOf(w.m).game || w.game);   // 自機の武器の作品の音も
     if (menuOn && bgmCtx && !filmDone) bgmTick();   // 音の口は、始めに押した時に開く（ブラウザの決まり）
     if (!menuOn && !filmDone) { const R = REST[w.game] || REST.l, k = R.fade ? dtR * 60 / R.fade * (1 - R.to) : 1; hush = rest ? Math.max(R.to, hush - k) : Math.min(1, hush + k); bgmTick(); if (rest) rest.t += dtR * 60; }
     if (!menuOn && !filmDone && !rest) {
