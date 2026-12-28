@@ -134,8 +134,9 @@ const GH = (function () {
       leave(w, s) { if (quiet(s)) s.clear = true; } } };
 
   // 面 1-3（岩山）：坂を越えて右の端へ行くと、大型機タッドポールが来る。壊せない相手で、爆弾を時間までしのぐ
-  const HILL = { end: 3008, van: 2977, halt: 3161, pace: 1.58, ship: { from: [2902, -127], rest: [3131, 111], hold: 2000, beat: 66, above: 128, keep: 15 / 16, bomb: 66, out: 8 } };
-  //  end：画面の左端が止まる所。ship：from 来る所・rest 会話の間の所、hold 戦いの長さ f、beat この f ごとに自機の上（above px）へ寄る、keep 1 f ごとに残る速さ、bomb 爆弾の間 f（傷の間から）、out 去る速さ px／f【仮】
+  const HILL = { end: 3008, van: 2977, halt: 3161, pace: 1.58, ship: { from: [2876, -145], rest: [3132, 111], out: [3516, 63], slow: [2.0625, 2.25], fast: [3.125, 3.5], above: [113, 64], fuse: 1500, wait: 17, bob: [8, 128] } };
+  //  end：画面の左端が止まる所。ship（読 C1:7F6D〜8056）：from 来る所・rest 会話の間の所・out 去る先。slow・fast：速さの上限 [右と下, 左と上] px／f（表 C2:CE82・CE86）。above：自機の何 px 上を目当てにするか [いちばん低い時, くじの幅]
+  //  fuse：この f だけ飛んだら引き上げる（爆弾の後の wait f は数えない）。bob：上下のゆれ [幅 px, 周期 f]（表 C2:814E）
   // 歩兵：機体と同じ行動の脚本で動く。人は坂を床に沿って歩く。速さは原作の表（平地の並と速い動き）
   const MEN = { man: { def: 'AECA', hp: 8 }, gue: { def: 'AF08', hp: 24 } }, MAN = { h: 8, step: 20 };   // h：物の位置が足もとから何 px 上か。step：1 歩で足を合わせられる高さ px。gue の耐久は面 2-5 の強さで測った値
   function manStep(w, s, e) { const p = e.pad = think(w, s, e), V = BR.foes[e.def], v = (p.dash ? V.dash : V.walk)[1] / 256; e.face = p.ax !== undefined ? Math.sign(w.m.x - e.x) || 1 : p.mx || e.face; if (p.jump && !p.crouch && !e.vy) e.vy = V.up / 256 * VPF;
@@ -143,23 +144,27 @@ const GH = (function () {
     if (foot - at > MAN.step * PX || e.vy) { e.vy -= A.getG() / FPS; e.y += e.vy / FPS; if (e.vy < 0 && e.y - MAN.h * PX <= at) { e.y = at + MAN.h * PX; e.vy = 0; } } else if (!e.stuck) e.y = at + MAN.h * PX;
     e.wk = (e.wk || 0) + (p.mx ? v : 0); e.fr = p.mx ? 1 + (e.wk >> 3) % 3 : 0; }
   const man = (s, x, y, k = 'man', o = {}) => wakes(s, { type: 'ghman', pic: 'ghman', def: MEN[k].def, mind: 'A6CA', shoot: (w, e) => fire(w, e, A.GHWPN.pg.kg), ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(x), y: ground(s, x, y) + MAN.h * PX, hb: A.pxBoxes([-4, 8, -8, 16], PX), step: manStep, gun: DIAG, ...o, ...A.hpOf('g', MEN[k].hp) }, x);   // 歩兵の弾は、人の持つ銃の弾の重さ
-  // 大型機：背景の大きさの機体。目当ての所 to へ、速さが 1 f ごとに keep 倍に落ちる動きで寄る（着く所がちょうど to になる速さで出る）
-  function shipTo(e, x, y) { const k = 1 - HILL.ship.keep; e.vx = (x - e.x) * k * FPS; e.vy = (y - e.y) * k * FPS; }
-  const shipGo = e => { e.x += e.vx / FPS; e.y += e.vy / FPS; if (!e.off) { e.vx *= HILL.ship.keep; e.vy *= HILL.ship.keep; } };
-  function shipIn(w, s) { const [x, y] = HILL.ship.from; s.ship = { type: 'ghtad', pic: 'ghtad', ly: 1, ext: true, thru: 1, tb: [], hb: [], t: 0, fr: 0, face: 1, x: s.X(x), y: s.Y(y), vx: 0, vy: 0, step: (w2, s2, e) => shipGo(e), ...A.hpOf('g', 1) }; w.enemies.push(s.ship); }
-  const bomb = (w, e) => A.foeShot(w, e.x, e.y - 45 * PX, 0, 0, 14, { art: 'ghbomb', by: null, lit: null, se: '', grav: 1, life: 8, kg: 250, bl: 'ghbarrel', vx: e.vx });
+  // 大型機：背景の大きさの機体。目当ての所 to へ、今の速さと残りの 1/16 の平均を次の速さにして寄る（読 C1:E985）。着いた（縦横とも 1 px 以内）ら at が立つ。絵だけが上下にゆれる
+  const ease = (v, d, [pos, neg]) => Math.max(-neg, Math.min(pos, (v + d / 16) / 2));
+  function shipTo(e, x, y, lim) { e.to = [x, y]; e.lim = lim; e.at = false; }
+  function shipGo(e) { const [x, y] = e.to, [amp, beat] = HILL.ship.bob, dx = (x - e.x) / PX, dy = (y - e.base) / PX, [pos, neg] = e.lim; e.vx = ease(e.vx / VPF, dx, e.lim) * VPF; e.vy = ease(e.vy / VPF, dy, [neg, pos]) * VPF;
+    e.x += e.vx / FPS; e.base += e.vy / FPS; e.at = Math.abs(x - e.x) <= PX && Math.abs(y - e.base) <= PX; e.y = e.base - amp * Math.sin(2 * Math.PI * ++e.t / beat) * PX; }
+  function shipIn(w, s) { const [x, y] = HILL.ship.from; s.ship = { type: 'ghtad', pic: 'ghtad', ly: 1, ext: true, thru: 1, tb: [], hb: [], t: 0, fr: 0, face: 1, x: s.X(x), y: s.Y(y), base: s.Y(y), vx: 0, vy: 0, step: (w2, s2, e) => shipGo(e), ...A.hpOf('g', 1) }; w.enemies.push(s.ship); }
+  const shipRest = s => shipTo(s.ship, s.X(HILL.ship.rest[0]), s.Y(HILL.ship.rest[1]), HILL.ship.slow), over = (w, s) => { const [low, wide] = HILL.ship.above; shipTo(s.ship, w.m.x, w.m.y + (low + A.dice(w, wide)) * PX, HILL.ship.slow); };   // over：自機の今の頭上へ
+  const bomb = (w, e) => A.foeShot(w, e.x, e.base - 45 * PX, 0, 0, 14, { art: 'ghbomb', by: null, lit: null, se: '', grav: 1, life: 8, kg: 250, bl: 'ghbarrel', vx: e.vx });
   // トレーラー：爆弾で耐久が尽きると、来た所（画面の左の端。その先は崖）へ退き、戦いが終わると戻る。数は止まるまでに滑る長さ（退く時は下り、戻る時は上り）px
   const flee = (w, s) => (s.mx(s.van.x) > HILL.van + 48 ? -1 : 0), back = (w, s) => (s.mx(s.van.x) < HILL.halt - 40 ? 1 : 0);
   const HILLS = { ph: 'climb', van: null,
     first(w, s) { s.lim[1] = s.bound[1] = HILL.end + VW; say(s, 'start', '（通信）追っ手だ。岩山を越えて、大統領のトレーラーと合流しろ'); },
-    goal: { climb: ['岩山を越えて右へ進む', HILL.halt], bombs: '爆弾をしのぐ' },
+    goal: { climb: ['岩山を越えて右へ進む', HILL.halt], bombs: '爆弾をしのぐ', back: '爆弾をしのぐ' },
     steps: {
       climb(w, s) { waves(w, s); if (s.camL < HILL.end - 1) return; s.lim[0] = s.bound[0] = HILL.end; s.song = { no: '09' }; s.van = van(w, s, HILL.van, 1, HILL.pace); s.van.way = back; s.van.thru = 0; s.van.after = { quiet: 1, go: () => { s.van.way = flee; } };
-        shipIn(w, s); shipTo(s.ship, ...[s.X(HILL.ship.rest[0]), s.Y(HILL.ship.rest[1])]); say(s, 'ship', '（通信）傭兵の大型機だ。爆弾に気をつけろ', 6); s.ph = 'talk'; },
-      talk(w, s) { if (quiet(s)) { s.till = HILL.ship.hold; s.ph = 'bombs'; } },
-      bombs(w, s) { const Q = HILL.ship, e = s.ship, t = Q.hold - s.till; if (t % Q.beat === 0) shipTo(e, w.m.x, w.m.y + Q.above * PX); if (t % Q.bomb === Q.bomb / 2) bomb(w, e); if (--s.till > 0) return;
-        e.vx = e.vy = 0; say(s, 'away', '（通信）大型機が引き上げていく'); s.ph = 'away'; },
-      away(w, s) { const e = s.ship; if (!quiet(s)) return; e.off = 1; e.vx = Math.min(e.vx + HILL.ship.out / 60 * VPF, HILL.ship.out * VPF); s.van.way = back; if (s.mx(e.x) < s.W + 130 || !still(s.van)) return; e.hp = 0; say(s, 'end', '（通信）大統領は無事だ。先を急ごう'); s.ph = 'end'; },
+        shipIn(w, s); shipRest(s); say(s, 'ship', '（通信）傭兵の大型機だ。爆弾に気をつけろ', 6); s.ph = 'talk'; },
+      talk(w, s) { if (!quiet(s) || !s.ship.at) return; s.till = HILL.ship.fuse; s.wait = 0; over(w, s); s.ph = 'bombs'; },
+      bombs(w, s) { if (s.wait) { if (!--s.wait) over(w, s); return; } if (--s.till < 0) { shipRest(s); s.ph = 'back'; } else if (s.ship.at) { bomb(w, s.ship); s.wait = HILL.ship.wait; } },
+      back(w, s) { if (!s.ship.at) return; say(s, 'away', '（通信）大型機が引き上げていく'); s.ph = 'away'; },
+      away(w, s) { const e = s.ship, Q = HILL.ship; if (!quiet(s)) return; shipTo(e, s.X(Q.out[0]), s.Y(Q.out[1]), Q.fast); s.van.way = back; s.ph = 'gone'; },
+      gone(w, s) { const e = s.ship; if (!e.at || !still(s.van)) return; e.hp = 0; say(s, 'end', '（通信）大統領は無事だ。先を急ごう'); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
 
   // 面 1-4（基地）：敵の出ない会話の面。トレーラーを連れて入り、大統領が無線を使いに行く。外の橋から下へ降りると、兵が裏切りを知らせ、アークが大統領を捕らえる
