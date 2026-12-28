@@ -12,7 +12,7 @@ const SIMTOP = new Set([...fs.readFileSync(path.join(SRC, 'sim.js'), 'utf8').mat
 const bare = new Set();
 const used = src => new Set([...src.matchAll(/\bA\.([A-Za-z_$][\w$]*)/g)].map(m => m[1]));
 const lists = {}, gone = {}; for (const f of fs.readdirSync(SRC).filter(f => f.endsWith('.js') && f !== 'sim.js')) { lists[f] = listOf(fs.readFileSync(path.join(SRC, f), 'utf8')); gone[f] = [...bare].filter(k => !SIMTOP.has(k)).sort(); }
-const owner = { 'l2scene.js': 'vscene.js', 'vnight.js': 'vscene.js' };   // A を借りるファイル → 一覧を持つファイル
+const owner = { 'l2scene.js': 'vscene.js', 'vnight.js': 'vscene.js', 'l2fall.js': 'vscene.js' };   // A を借りるファイル → 一覧を持つファイル
 let bad = 0, n = 0;
 for (const f in lists) { const L = lists[owner[f]] || lists[f]; if (!L) continue; n++;
   const miss = [...used(fs.readFileSync(path.join(SRC, f), 'utf8'))].filter(k => !L.has(k)).sort();

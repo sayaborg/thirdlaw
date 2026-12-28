@@ -5,10 +5,10 @@ let bad = 0; const ok = (name, c, v = '') => { console.log((c ? 'ok  ' : 'NG  ')
 function run({ always, lose } = {}) { const w = play('v:night'), s = w.st, m = w.m, r = { early: 0, tow: [], f: 0, texts: new Set() };
   for (; r.f < 60 * 240 && !s.ending && m.hp > 0; r.f++) { const L = s.load, inp = { mx: 0, aimX: m.x + 9, aimY: m.y, fire: !!always }, shot = w.enemies.some(e => e.shot);
     if (s.ph === 'seek') inp.mx = Math.sign(L.x - 5 - m.x); else if (s.ph === 'home') inp.mx = s.mx(m.x) > 1400 ? -1 : 0;
-    else if (s.ph === 'tow' && L.hp > 0) { const d = L.x - 4 - m.x; if (L.by) inp.mx = -1; else if (Math.abs(d) > 1.5) inp.mx = Math.sign(d); else inp.crouch = r.f % 20 < 5; if (lose && !s.i && L.by && s.mx(L.x) < 2000) L.hp = 0; }
+    else if (s.ph === 'tow' && L.hp > 0) { const d = L.x - 4 - m.x; if (L.ties?.length) inp.mx = -1; else if (Math.abs(d) > 1.5) inp.mx = Math.sign(d); else inp.crouch = r.f % 20 < 5; if (lose && !s.i && L.ties?.length && s.mx(L.x) < 2000) L.hp = 0; }
     const e = w.enemies.find(q => q.shot); if (e) Object.assign(inp, { aimX: e.x, aimY: e.y + 2, fire: true });
     const n = w.shots.filter(q => q.own).length; frame(w, inp); if (!shot && !w.enemies.some(q => q.shot) && w.shots.filter(q => q.own).length > n) r.early++;
-    if (L.by) r.tow.push(Math.abs(m.vx)); if (s.msgT > 0) r.texts.add(s.msg); }
+    if (L.ties?.length) r.tow.push(Math.abs(m.vx)); if (s.msgT > 0) r.texts.add(s.msg); }
   return { w, s, ...r, goal: GM.STAGES['v:night'].goal(), go: GM.STAGES['v:night'].go(w) }; }
 const a = run({ always: 1 });
 ok('2 機とも運んで終わる', a.s.ending === 'night' && a.s.savedN === 2 && a.goal === true && a.go === GM.FIN, (a.f / 60).toFixed(0) + ' 秒');
