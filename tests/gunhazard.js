@@ -51,13 +51,13 @@ if (GM.STAGES['g:1-5a'].has) { const PX = S.gameUnits('g').px, walk = (id, way, 
     return { w, s, seen: seen.join(' '), f, lead, tilt }; };
   const a = walk('g:1-5a', { wake: -1, arm: 1, out: 1 }, 6000), b = walk('g:1-5b', { hall: 1, ride: 1 }, 9000);
   ok(a.seen === 'wake hey arm out' && GM.after({ ...a.w, over: { ...a.w.over, t: 999 } })?.to === 'g:1-5b' && a.w.m.crew === 'al' && a.w.m.wv.ws[0].n > 0, `面 1-5 監房：${a.seen}、${(a.f / 60).toFixed(0)} 秒、次は基地の通路`);
-  ok(b.seen === 'hall ride' && GM.after({ ...b.w, over: { ...b.w.over, t: 999 } })?.to === 'g:1-6' && b.w.m.mech === 'g' && !b.w.m.crew && b.s.post === 2 && b.lead < 60 && b.tilt < 1, `面 1-5 基地：${b.seen}、${(b.f / 60).toFixed(0)} 秒、機体に乗って出る。歩兵 ${b.s.post}、ブレンダの居る所のずれの最大 ${b.lead.toFixed(0)} px、人の傾きの最大 ${b.tilt.toFixed(2)}`); }
-// 面 1-6：外壁を右へ進み、輸送機の扉に触れると終わる。仲間は、足場を 1 段ずつ跳んで登る。傷を受けない機体で通す
-if (GM.STAGES['g:1-6'].has) { const w = play('g:1-6', { mech: 'g', ghost: 1 }), s = w.st, seen = [], met = new Set(); let f = 0, held = false, still = 0, was = 0, hop = 0, shells = 0;
+  ok(b.seen === 'hall ride' && GM.after({ ...b.w, over: { ...b.w.over, t: 999 } })?.to === 'g:1-5c' && b.w.m.mech === 'g' && !b.w.m.crew && b.s.post === 2 && b.lead < 60 && b.tilt < 1, `面 1-5 基地：${b.seen}、${(b.f / 60).toFixed(0)} 秒、機体に乗って出る。歩兵 ${b.s.post}、ブレンダの居る所のずれの最大 ${b.lead.toFixed(0)} px、人の傾きの最大 ${b.tilt.toFixed(2)}`); }
+// 面 1-5c：外壁を右へ進み、輸送機の扉に触れると終わる。仲間は、足場を 1 段ずつ跳んで登る。傷を受けない機体で通す
+if (GM.STAGES['g:1-5c'].has) { const w = play('g:1-5c', { mech: 'g', ghost: 1 }), s = w.st, seen = [], met = new Set(); let f = 0, held = false, still = 0, was = 0, hop = 0, shells = 0;
   for (; f < 9000 && !w.over; f++) { const x = s.mx(w.m.x); if (seen[seen.length - 1] !== s.ph) seen.push(s.ph); for (const q of w.enemies) if (!q.ally) met.add(q.type); if (w.shots.some(q => q.art === 'ghshell' || q.art === 'ghnade')) shells++;
     const mx = s.ph === 'climb' ? 1 : Math.abs(2524 - x) > 6 ? Math.sign(2524 - x) : 0; if (f % 15 === 0) { still = Math.abs(x - was) < 2 ? still + 1 : 0; was = x; } if (still > 2 && !hop) { hop = 60; still = 0; } if (hop) hop--; const jump = hop > 15;
     const e = w.enemies.filter(q => !q.ally && q.hp > 0).sort((a, b) => Math.abs(a.x - w.m.x) - Math.abs(b.x - w.m.x))[0]; frame(w, { mx, jump, jumpPressed: jump && !held, aimX: e ? e.x : w.m.x + 9, aimY: e ? e.y + (e.cy || 0) : w.m.y, fire: !!e && Math.abs(e.x - w.m.x) < 28 }); held = jump; }
-  ok(seen.join(' ') === 'climb ship board' && s.clear && ['ghgun', 'ghbig', 'ghhop', 'ghcrate'].every(q => met.has(q)) && shells > 60 && s.mx(s.bren.x) > 900, `面 1-6：${seen.join(' → ')}、${(f / 60).toFixed(0)} 秒、出た物 ${[...met].join(' ')}、ブレンダは横 ${s.mx(s.bren.x).toFixed(0)}`); }
+  ok(seen.join(' ') === 'climb ship board' && s.clear && ['ghgun', 'ghbig', 'ghhop', 'ghcrate'].every(q => met.has(q)) && shells > 60 && s.mx(s.bren.x) > 900, `面 1-5c：${seen.join(' → ')}、${(f / 60).toFixed(0)} 秒、出た物 ${[...met].join(' ')}、ブレンダは横 ${s.mx(s.bren.x).toFixed(0)}`); }
 // 乗り降り：止まって降りると機体は立ったまま残り、離れてから触れると乗り直す。人の耐久と機体の耐久は別
 for (const [id, mech] of [['g:1-1', 'g'], ['g:1-1', 'v'], ['v:0', 'g']]) { const RD = require('../src/ride.js'), w = play(id, { mech }), aim = d => ({ mx: d, aimX: w.m.x + (d || 1) * 9, aimY: w.m.y }), run = (n, d) => { for (let i = 0; i < n; i++) frame(w, aim(d)); }; w.enemies = []; run(60, 0); const hull = w.m, full = w.m.hp; frame(w, { ...aim(0), ride: true }); GM.tick(w, aim(0));
   if (!RD.PILOT[w.game]) { ok(w.m === hull, `${id}：人の表の無い作品では降りない`); continue; }

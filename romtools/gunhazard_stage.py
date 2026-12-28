@@ -8,7 +8,7 @@
   python3 romtools/gunhazard_stage.py foot    → 機体を降りた人：ghal.png（アルベルト）・ghbren.png（ブレンダ）。先に romtools/scratch/verify/ghfoot.py で、面 1-5 の状態を作る
   python3 romtools/gunhazard_stage.py cell    → 面 1-5 の監房：ghdoor.png（扉）・ghlie.png（倒れた兵）・faces/g_albert3.png・g_brenda4.png
   python3 romtools/gunhazard_stage.py base    → 面 1-4：ghpres.png・ghgi.png・ghcap.png・faces/g_gi.png・g_trooper.png
-  python3 romtools/gunhazard_stage.py wall    → 面 1-6：ghgun.png（回る砲台。向き 16 コマ）・ghbig.png（重い機体）・ghhop.png（跳ぶ機体）・ghnade.png・ghshell.png（弾）・ghcrate.png・ghcase1.png・ghcan.png（箱と缶）・ghship.png（輸送機）。先に romtools/scratch/verify/ghwall.py
+  python3 romtools/gunhazard_stage.py wall    → 面 1-5c：ghgun.png（回る砲台。向き 16 コマ）・ghbig.png（重い機体）・ghhop.png（跳ぶ機体）・ghnade.png・ghshell.png（弾）・ghcrate.png・ghcase1.png・ghcan.png（箱と缶）・ghship.png（輸送機）。先に romtools/scratch/verify/ghwall.py
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。

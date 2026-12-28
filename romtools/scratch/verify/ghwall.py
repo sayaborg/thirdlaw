@@ -1,4 +1,4 @@
-"""ガンハザード：面 1-5 の終わりから続けて面 1-6（基地の外壁）を通し、出る物の種類・所・耐久を並べる：ghwall.py（1 分ほど。先に ghfoot.py。状態は /tmp/ghwall_*.st に残し、gunhazard_stage.py wall が絵を取る）"""
+"""ガンハザード：面 1-5 の終わりから続けて面 1-5c（基地の外壁）を通し、出る物の種類・所・耐久を並べる：ghwall.py（1 分ほど。先に ghfoot.py。状態は /tmp/ghwall_*.st に残し、gunhazard_stage.py wall が絵を取る）"""
 import sys; import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'))
 import numpy as np
 from gunhazard import WRAM, Game
