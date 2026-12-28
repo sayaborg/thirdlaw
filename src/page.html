@@ -69,6 +69,17 @@
   #read p { white-space:pre-line; font-size:clamp(16px, 2.2vw, 20px); line-height:2; min-height:10em; margin:0; }
   #readB { display:flex; gap:12px; margin-top:24px; }
   #readB button { font:inherit; padding:10px 24px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; } #readB #readN { border-color:var(--acc); }
+  /* 任務の前の命令（src/order.js）：左に図、右に項目。1 画面に収め、狭い画面では縦に並べる */
+  #order { position:fixed; inset:0; z-index:12; display:none; background:#0a0d0b; color:var(--ink); padding:clamp(12px, 3vw, 36px); box-sizing:border-box; overflow:auto; }
+  #order.on { display:flex; align-items:center; justify-content:center; }
+  #order > div { width:min(1080px, 100%); }
+  #order header { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline; border-bottom:2px solid var(--acc); padding-bottom:8px; }
+  #order header b { color:var(--acc); font-size:14px; } #order h2 { font-size:clamp(18px, 2.4vw, 26px); margin:0; } #order header span { color:var(--dim); margin-left:auto; }
+  #orderFig { margin:18px 0; background:#0d1a12; border:1px solid #244a33; } #orderFig canvas { display:block; width:100%; max-height:34vh; object-fit:contain; cursor:default; }
+  #order dl { display:grid; grid-template-columns:7em 1fr; gap:8px 16px; margin:0; font-size:clamp(14px, 1.5vw, 16px); }
+  #order dt { color:var(--acc); } #order dd { margin:0; } #order dd div { display:grid; grid-template-columns:6em 1fr; } #order dd div b { font-weight:600; }
+  #order footer { display:flex; gap:12px; margin-top:20px; } #order button { font:inherit; padding:10px 28px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+  #order #orderGo { background:var(--acc); border-color:var(--acc); color:#1a1405; font-weight:700; }
   #mGear { margin-top:20px; }
   .gr { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:8px; color:var(--dim); }
   #mOriginal { padding:8px 0; color:var(--ink); cursor:pointer; }
@@ -124,6 +135,7 @@
     <div id="mGo"><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
   <div id="read" role="dialog" aria-labelledby="readT"><div><h2 id="readT"></h2><p id="readP" aria-live="polite"></p><div id="readB"><button id="readN">次へ <kbd>Enter</kbd></button><button id="readX">飛ばす <kbd>Esc</kbd></button></div></div></div>
+  <div id="order" role="dialog" aria-labelledby="orderT"><div><header><b id="orderK"></b><h2 id="orderT"></h2><span id="orderF"></span></header><div id="orderFig"><canvas id="orderC"></canvas></div><dl id="orderL"></dl><footer><button id="orderGo">出撃 <kbd>Enter</kbd></button><button id="orderX">戻る <kbd>Esc</kbd></button></footer></div></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
     <span><b>状態</b><span id="hMode">WALK</span></span>
@@ -226,7 +238,7 @@ const ART = /*ART*/;
   const STAGES = GM.STAGES;
   const BG = { s1: () => bgS1(), s2: () => drawBg2(), s3: () => drawBg3(), vs: () => bgVS(), ls: () => bgLS(), zerog: () => bgZeroG(), flat: () => bgFlat() };
   for (const n in STAGES) if (!BG[STAGES[n].look]) throw new Error(n + '：背景の描き方が無い（' + STAGES[n].look + '）');
-  function makeWorld(again) { return GM.makeWorld(stage, { again, mech: pick.mech, grade: (pick.grade || {})[STAGES[stage].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) }); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
+  function makeWorld(again, id = stage) { return GM.makeWorld(id, { again, mech: pick.mech, grade: (pick.grade || {})[STAGES[id].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) }); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
   let w = null;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false, ride: false, talk: false };
   let showJ = false; const bones = [];
@@ -292,7 +304,7 @@ const ART = /*ART*/;
   const title = q => GAMES[q.game].name + ' ' + q.name;
   function advance(n) { if (n === GM.FIN) { finish(); return; } if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
   function finish() { filmPlay(STAGES[stage].film(w), () => { if (mission) missionClear(); else { goStage(stage); openMenu(); } }); }   // 作品の最後は、結末の動画を流してから。これも、そのミッションのクリア。面を選んで遊んでいる時は、始めの画面を開く
-  function startMission(id, after) { told = after || null; mission = MISSIONS.find(q => q.id === id) || null; missionMsg = tallyMsg = ''; for (const k in arrive) delete arrive[k]; if (mission) goStage(mission.st[0]); }
+  function startMission(id, after) { told = after || null; mission = MISSIONS.find(q => q.id === id) || null; missionMsg = tallyMsg = ''; for (const k in arrive) delete arrive[k]; if (mission) goStage(mission.st[0]); const q = mission && ORDER.of(id); if (q && w.st) TALK.mutter(w.st, mission.game, q.mutter, q.face); }
   // 再開点：ミッションの作品の決まり（GAMES の restart。機体の作品ではない。ミッションの決まり 3.2）。ミッションの外（面を選んで遊ぶ）は今の面
   const restartAt = () => !mission || GAMES[STAGES[mission.st[0]].game].restart === 'scene' ? stage : mission.st[0];
   // 面に入った時に持っていた物（武器・得点・目標）を覚え、やり直すとそこへ戻す（ミッションの決まり 3.3）
@@ -311,13 +323,25 @@ const ART = /*ART*/;
   function readPut() { $('readP').textContent = reading.P[reading.i]; }
   function readNext(skip) { const r = reading; if (!r) return; if (!skip && ++r.i < r.P.length) { readPut(); return; } reading = null; $('read').className = ''; r.done(); }
   $('readN').addEventListener('click', () => readNext()); $('readX').addEventListener('click', () => readNext(true));
+  // ── 任務の前の命令（src/order.js）── 図と項目を 1 画面に出し、「出撃」で go へ、「戻る」で選ぶ画面へ。命令の無い任務は、すぐ go へ
+  let ordering = null;
+  function order(m, go) { const q = ORDER.of(m.id); if (!q) { go(); return; } ordering = go; $('orderK').textContent = ORDER.KIND[q.kind]; $('orderT').textContent = m.name.replace(/^[^　]*　/, ''); $('orderF').textContent = '発令　' + q.from;
+    const L = $('orderL'); L.textContent = ''; for (const [name, v] of ORDER.rows(q)) { mk('dt', L, { textContent: name }); const d = mk('dd', L); for (const t of [].concat(v)) { const [who, what] = t.split('　'), r = mk(what ? 'div' : 'p', d); if (what) { mk('b', r, { textContent: who }); mk('span', r, { textContent: what }); } else { r.style.margin = 0; r.textContent = t; } } }
+    orderFig(q.fig, m.st[0]); $('order').className = 'on'; $('orderGo').focus(); }
+  function orderEnd(ok) { const go = ordering; if (!go) return; ordering = null; $('order').className = ''; if (ok) go(); else openMenu(); }
+  $('orderGo').addEventListener('click', () => orderEnd(true)); $('orderX').addEventListener('click', () => orderEnd(false));
+  // 図：地図は、面の地形（面の状態の cur。[左, 上, 右, 下, 下から抜けられる, 左の高さ, 右の高さ]）をそのまま縮めて描く。目標の絵は、色を 1 つにして影絵にする
+  function orderFig(F, st) { const c = $('orderC'), g = c.getContext('2d'), W = 1200; let H = 300; const base = () => { c.width = W; c.height = H; g.fillStyle = '#0d1a12'; g.fillRect(0, 0, W, H); g.strokeStyle = '#17301f'; for (let i = 60; i < W; i += 60) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, H); g.stroke(); } for (let i = 60; i < H; i += 60) { g.beginPath(); g.moveTo(0, i); g.lineTo(W, i); g.stroke(); } };
+    if (F.map) { const s = makeWorld(0, st).st, k = W / s.W; H = Math.round(s.tall * k); base(); g.fillStyle = '#3f8a5c'; for (const [a, t, b, d, , l, r] of s.cur) { g.beginPath(); g.moveTo(a * k, (l ?? t) * k); g.lineTo(b * k, (r ?? t) * k); g.lineTo(b * k, d * k); g.lineTo(a * k, d * k); g.fill(); }
+      g.font = '600 22px sans-serif'; g.textBaseline = 'middle'; for (const [x, y, name] of F.marks) { g.fillStyle = '#ef6a5b'; g.beginPath(); g.arc(x * k, y * k, 8, 0, 7); g.fill(); const w = g.measureText(name).width, left = x * k + 16 + w > W ? x * k - 16 - w : x * k + 16; g.fillStyle = '#0d1a12'; g.fillRect(left - 4, y * k - 15, w + 8, 30); g.fillStyle = '#fff'; g.fillText(name, left, y * k); } return; }
+    base(); const im = new Image(); im.onload = () => { const k = H * 0.86 / im.height, t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const q = t.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.55; q.fillStyle = '#ef6a5b'; q.fillRect(0, 0, im.width, im.height); g.imageSmoothingEnabled = false; g.drawImage(t, (W - im.width * k) / 2, H * 0.07, im.width * k, im.height * k); g.fillStyle = '#fff'; g.font = '600 22px sans-serif'; g.fillText(F.name, 24, 40); }; im.src = ART[F.target]; }
   const chTitle = ch => ch.y + '年　' + ch.t;
   // 段を終えたと書き、次の段を選んで画面を開く。次が文だけの段なら、続けて読む（始めから終わりまで、任務の間に選び直しが要らない）
   function stepEnd(s) { storyDone.add(s.id); save('story', [...storyDone]); if (s.kind !== 'play') missionMsg = tallyMsg = ''; const n = STEPS_ON.slice(STEPS_ON.indexOf(s) + 1).find(q => !q.side); openMenu(); if (n) stepPick(n); if (n && n.kind !== 'play') stepGo(n); }
   function stepPick(s) { stepSel = s; if (s.m) menuSel = s.m; menuDraw(); sBtn[s.id][0].scrollIntoView({ block: 'center' }); }
   function stepGo(s) { if (s.kind !== 'play') { read(chTitle(s.ch), STORY.pages(s, TALK.pagesOf), () => stepEnd(s)); return; }
     Object.assign(GM.carry.flag, STORY.skipped(STEPS_ON, storyDone, s));   // 飛ばした寄り道の印
-    startMission(s.m.id, (m, all) => { const r = STORY.record(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }
+    order(s.m, () => { startMission(s.m.id, (m, all) => { const r = STORY.record(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }); }
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {}, gradeBox = {};
   for (const gm in GAMES) { const list = MISSIONS.filter(o => o.game === gm), col = list.length && mk('section', $('mList')); if (col) mk('h2', col, { textContent: GAMES[gm].name });
     if (hasFilm(GAMES[gm].film)) mk('button', col, { className: 'mi', textContent: '▶ 始まりの動画' }).addEventListener('click', () => filmPlay(GAMES[gm].film, () => {}));   // 題字とデモ（原作では、題字の画面で待つと流れる）
@@ -393,7 +417,7 @@ const ART = /*ART*/;
   $('bPause').addEventListener('click', () => { setRest(!rest); cv.focus(); }); $('bPause').addEventListener('pointerdown', e => e.stopPropagation());
   function closeMenu() { try { if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); } catch (e) {}   /* 音は押したときに始める（スマホの決まり） */
     menuOn = false; $('menu').style.display = 'none'; cv.focus(); last = 0; }
-  function sortie() { if (pick.way === 'story') { stepGo(stepSel); return; } startMission(menuSel.id); closeMenu(); }
+  function sortie() { if (pick.way === 'story') { stepGo(stepSel); return; } order(menuSel, () => { startMission(menuSel.id); closeMenu(); }); }
   $('start').addEventListener('click', sortie); $('mClose').addEventListener('click', closeMenu); $('bMenu').addEventListener('click', () => openMenu()); $('bMenu').addEventListener('pointerdown', e => e.stopPropagation());
   // 開発用：場面を直に選ぶ（ミッションの外で遊ぶ）
   for (const [label, L] of [...MISSIONS.map(q => [title(q), q.st.map((n, i) => [n, q.sub ? q.sub[i] : q.st.length > 1 ? '場面 ' + (i + 1) : q.name])]), ['試験場', Object.keys(STAGES).filter(n => STAGES[n].test).map(n => [n, STAGES[n].name])]]) { const og = mk('optgroup', $('selStage'), { label }); for (const [n, t] of L) mk('option', og, { value: n, textContent: t, disabled: STAGES[n].has === false }); }
@@ -416,6 +440,7 @@ const ART = /*ART*/;
   const GAME = ['KeyA', 'KeyD', 'KeyS', 'KeyW', 'KeyE', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'];
   addEventListener('keydown', e => {
     if (filmDone) { if (e.code === 'Escape') { e.preventDefault(); filmEnd(); } return; }   // Enter・Space は「飛ばす」ボタンが受ける
+    if (ordering) { if (e.code === 'Escape') orderEnd(false); else if (e.code === 'Enter' && e.target !== $('orderGo') && e.target !== $('orderX')) orderEnd(true); return; }
     if (reading) { if (e.code === 'Escape') readNext(true); else if (e.code === 'Enter' && e.target !== $('readN') && e.target !== $('readX')) readNext(); return; }   // 頁を読む画面のボタンの上の Enter は、ボタンが受ける
     if (menuOn) { if (e.code === 'KeyM' || e.code === 'Escape') closeMenu(); else if (e.code === 'Enter') { const t = e.target; if (!t || !['BUTTON', 'SELECT'].includes(t.tagName) || t === mBtn[menuSel.id][0] || t === sBtn[stepSel.id][0]) { e.preventDefault(); sortie(); } } return; }   // ほかのボタンと欄の上の Enter は、その物を押す
     if (e.code === 'KeyM') { openMenu(); return; }
