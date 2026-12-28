@@ -6,7 +6,7 @@ import sys, wave
 import numpy as np
 from gunhazard import WRAM, Game
 from gunhazard_map import ROUTE, guard
-FROM = {'1B': '1-1', '26': '1-1', '06': '1-2', '14': '1-2'}   # 曲（原作の番号）→ それが鳴る面（道は gunhazard_map.py の ROUTE）
+FROM = {'1B': '1-1', '26': '1-1', '06': '1-2', '14': '1-2', '09': '1-3'}   # 曲（原作の番号）→ それが鳴る面（道は gunhazard_map.py の ROUTE）
 ASK = 0x1F00   # 音の係への頼み：命令（$10 曲）と番号
 
 

@@ -22,16 +22,17 @@ for (const k of BODY) { let fell = 0, tilt = 0, n = 0; for (const id of ID.filte
 //  操作：段の行きたい側（WAY。無ければ動かない）へダッシュと歩きを交ぜて進み、止まったら跳ぶ。近い敵を撃つ
 { const PX = S.gameUnits('g').px, RUN = {
   '1-1': { way: { walk: () => 1, back: () => -1, drive: (s, x) => (s.mx(s.van.x) - x < -10 ? -1 : 0) }, order: 'walk quay meet back drive duel end', song: '26', van: [847, 10], skin: 'ghred' },   // 右へ歩き、レロスとの会話、アークから逃げて左へ、トレーラーで格納庫へ、アークを退ける
-  '1-2': { way: { street: () => 1 }, order: 'street come meet duel ram thrown yield leave', song: '14', van: null, skin: null } };   // 街を右へ抜け、アークと戦い、トレーラーの体当たりのあと、アークが退く
-for (const [id, R] of Object.entries(RUN)) if (GM.STAGES['g:' + id].has) for (const arm of ['vg1', 'vg5']) { const w = play('g:' + id, { gear: { g: [arm] } }), s = w.st, seen = [], from = s.mx(s.van.x), full = w.m.hp; let hop = 0, still = 0, was = 0, f = 0, song = '', far = 0, held = false, hit = 0, lag = 0;
+  '1-2': { way: { street: () => 1 }, order: 'street come meet duel ram thrown yield leave', song: '14', van: null, skin: null },
+  '1-3': { way: { climb: () => 1, bombs: s => ((s.f / 160 | 0) % 2 ? 1 : -1) }, hop: 160, order: 'climb talk bombs away end', song: '09', van: [186, 10], flee: 1, skin: null } };   // 街を右へ抜け、アークと戦い、トレーラーの体当たりのあと、アークが退く
+for (const [id, R] of Object.entries(RUN)) if (GM.STAGES['g:' + id].has) for (const arm of ['vg1', 'vg5']) { const w = play('g:' + id, { gear: { g: [arm] } }), s = w.st, seen = [], full = w.m.hp; let hop = 0, still = 0, was = 0, f = 0, song = '', far = 0, held = false, hit = 0, lag = 0, from = null, fled = false;
   for (; f < 18000 && !s.clear && w.m.hp > 0; f++) { const x = s.mx(w.m.x), mx = R.way[s.ph] ? R.way[s.ph](s, x) : 0; if (seen[seen.length - 1] !== s.ph) { seen.push(s.ph); if (s.ph === 'thrown' && arm === 'vg5') s.arc.w.m.th += 2 * Math.PI; }   // 飛ばされて 1 回りして立っても、次の段へ進むか
-    if (f % 15 === 0) { still = mx && Math.abs(x - was) < 3 ? still + 1 : 0; was = x; } if (still > 1 && !hop) { hop = 70; still = 0; } const jump = hop > 25; if (hop) hop--;
+    if (f % 15 === 0) { still = mx && Math.abs(x - was) < 3 ? still + 1 : 0; was = x; } if (still > 1 && !hop) { hop = R.hop || 70; still = 0; } const jump = hop > 25; if (hop) hop--;
     const e = w.enemies.filter(q => !q.ally && !q.hard && q.hp > 0).sort((a, b) => Math.abs(a.x - w.m.x) - Math.abs(b.x - w.m.x))[0], n = w.enemies.filter(q => q.type === 'ghcar').length;
     frame(w, { mx, dash: f % 200 > 20, jump, jumpPressed: jump && !held, ...(e && { aimX: e.x, aimY: e.y + (e.cy || 0), fire: Math.abs(e.x - w.m.x) < 200 * PX }) }); held = jump; hit += Math.max(0, n - w.enemies.filter(q => q.type === 'ghcar').length);
-    if (s.ph === 'come' && !lag) lag = s.mx(w.m.x) - s.mx(s.van.x); if (!'ram thrown'.includes(s.ph)) far = Math.max(far, Math.abs(from - s.mx(s.van.x))); song = GM.songReq('g:' + id, w).key; }
+    if (s.ph === 'come' && !lag) lag = s.mx(w.m.x) - s.mx(s.van.x); if (s.van && !'ram thrown'.includes(s.ph)) { const x = s.mx(s.van.x); from ??= x; far = Math.max(far, Math.abs(from - x)); if (s.ph === 'bombs') { if (far > 170 && x < from + 20) fled = true; } } song = GM.songReq('g:' + id, w).key; }
   ok(s.clear && seen.join(' ') === R.order, `面 ${id}（${arm}）：${seen.join(' → ')}、${(f / 60).toFixed(0)} 秒で終わる、自機の耐久 ${(100 * w.m.hp / full).toFixed(0)} %、壊した車 ${hit}`);
   const near = R.van ? Math.abs(far - R.van[0]) <= R.van[1] : lag <= 256;    // 1-2：アークが来る時、トレーラーは同じ画面にいる
-  ok(near && s.skin === R.skin && song === 'g_song' + R.song, `面 ${id}（${arm}）：トレーラーは ${far.toFixed(0)} px 走る（${R.van ? '原作 ' + R.van[0] : 'アークが来る時、自機の ' + lag.toFixed(0) + ' px 後ろ'}）、色は ${s.skin}、曲は ${song}`); } }
+  ok(near && fled === !!R.flee && s.skin === R.skin && song === 'g_song' + R.song, `面 ${id}（${arm}）：トレーラーは ${far.toFixed(0)} px 走る（${R.van ? '見こみ ' + R.van[0] : 'アークが来る時、自機の ' + lag.toFixed(0) + ' px 後ろ'}${R.flee ? '。爆弾で退いて戻る' : ''}）、色は ${s.skin}、曲は ${song}`); } }
 // 自機がやられた時：体が消えて爆発が続き、画面が消えてからやり直しになる。撃つ・跳ぶ・当たる音は、別の作品の面でもガンハザードの音
 if (GM.STAGES['g:1-1'].has) { const w = play('g:1-1', { gear: { g: ['vg1'] } }), boom = []; for (let f = 0; f < 60; f++) frame(w, {}); w.m.hp = 0; for (let f = 0; f < 205; f++) { frame(w, {}); boom.push(...w.m.ev.filter(e => e[0] === 'boom')); w.m.ev.length = 0; }
   ok(w.over && w.over.why && w.m.gone && boom.length >= 5 && GM.dimOf(w) > 200, `やられた時：爆発 ${boom.length}、画面の暗さ ${GM.dimOf(w).toFixed(0)}、理由 ${w.over && w.over.why}`); }

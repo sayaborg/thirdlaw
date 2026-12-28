@@ -3,6 +3,9 @@
   python3 romtools/gunhazard_stage.py units   → assets/original/sprites/gunhazard/gh….png（コマを横に並べた 1 枚。左向き。物の位置が紙の決まった点に来る）
   python3 romtools/gunhazard_stage.py cars    → ghcar.png（面 1-2 の街の車。右向き）
   python3 romtools/gunhazard_stage.py hurt    → faces/g_ark3.png
+  python3 romtools/gunhazard_stage.py hill    → 面 1-3：ghshd.png（盾を持つ敵機）・ghman.png（歩兵）
+  python3 romtools/gunhazard_stage.py ship    → ghtad.png（面 1-3 のタッドポール。ほかの敵の絵と同じ左向きに返す）・ghbomb.png（爆弾）
+  python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
 物の枠は $0E00 から 0x40 おき（+16 横・+1A 縦、画面の px）。絵の置き場は VRAM の $C000（バイト）。"""
@@ -12,6 +15,7 @@ import sys
 import numpy as np
 from PIL import Image
 
+import bg
 from gunhazard import WRAM, Game
 from gunhazard_map import ROUTE, guard, right, tap
 from snesgfx import parse2, render2
@@ -91,4 +95,66 @@ def hurt():
         e.step(['A'] * send if window else right(f) if not hit and hp != 40 else []); guard(e, full)
 
 
-if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt}[sys.argv[1]]()
+# 面 1-3：撃たずに右へ進み、盾の機体が近くに居る間は止まる道で [フレーム, 枠]。コマは立ち・歩き 3 枚・ダッシュ・宙（どちらも左向き）
+SHIELD, MEN = [(2120, 0xF80), (1970, 0xF80), (1980, 0xF80), (1985, 0xF80), (1795, 0xF80), (1790, 0xF80)], [(1000, 0xF80), (995, 0xF80), (1055, 0xF80), (460, 0xF80)]
+SHIP, BOMB = 0xF40, (7090, (146, 45), 20)   # 爆弾が横を向くフレームと、その左上、紙の一辺の半分
+OUT = os.path.join(ROOT, 'sprites', 'gunhazard')
+word = lambda w, a: int(np.frombuffer(bytes(w[a:a + 2]), '<i2')[0])
+
+
+def paper(frames, name): o = Image.new('RGBA', (sum(q.width for q in frames), frames[0].height)); [o.paste(q, (i * q.width, 0)) for i, q in enumerate(frames)]; o.save(os.path.join(OUT, name + '.png')); print(name, o.size)
+
+
+def joined(op):
+    """まん中にいちばん近い点から、つながった所だけ（よその物や煙を落とす）"""
+    H, W = op.shape; body, at = np.zeros_like(op), np.argwhere(op); todo = [tuple(at[np.abs(at - [H // 2, W // 2]).sum(1).argmin()])]
+    while todo:
+        v, u = todo.pop()
+        if 0 <= v < H and 0 <= u < W and op[v, u] and not body[v, u]: body[v, u] = True; todo += [(v + a, u + b) for a in (-1, 0, 1) for b in (-1, 0, 1)]
+    return body
+
+
+def alone(im): a = np.array(im); a[~joined(a[..., 3] > 0)] = 0; return Image.fromarray(a)
+
+
+def hill():
+    g = Game(); g.start(0, '1-3', 30); e, full, out = g.e, [0], {}
+    for f in range(1, 2200):
+        w = e.ram()[WRAM]; near = any((w[a] or w[a + 1]) and w[a + 5] == 0xA8 and w[a + 7] == 0 and word(w, a + 0x24) == 47 and abs(word(w, a + 0x16) - word(w, 0xE16)) < 230 for a in (0xF80, 0xFC0))
+        e.step(tap(f) if f < 300 else [] if near and f <= 2000 else ['LEFT'] if near and f % 300 < 60 else ['RIGHT'] if near and f % 300 < 120 else [] if near else [q for q in right(f) if q != 'Y']); guard(e, full); w = e.ram()[WRAM]
+        for q, n in ((q, n) for n, L in ((40, SHIELD), (16, MEN)) for q in L):
+            if q[0] == f: x, y = word(w, q[1] + 0x16), word(w, q[1] + 0x1A); out[q, n] = Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - n, y - n, x + n, y + n))
+    paper([alone(out[q, 40]) for q in SHIELD], 'ghshd'); paper([alone(out[q, 16]) for q in MEN], 'ghman')
+
+
+def ship():
+    """タッドポールは背景の面で描かれる。画面から奥の景色（BG2）と違う点を拾い、上下に動く間の何枚もを、物の位置をそろえて重ねる。紙は正方形（コマの幅は紙の高さと同じ決まり）"""
+    g = Game(); g.start(0, '1-3', 30); e, full, H, W = g.e, [0], 240, 240; val, op = np.zeros((H, W, 3), np.uint8), np.zeros((H, W), bool)
+    for f in range(1, BOMB[0] + 1):
+        t = f // 140 % 2; e.step(right(f) if f <= 6218 else (['RIGHT'] if t else ['LEFT']) * (f % 140 < 70)); guard(e, full); w = e.ram()[WRAM]; x, y = word(w, SHIP + 0x16), word(w, SHIP + 0x1A)
+        if f <= 3050 or f >= 3700 or f % 7 or y < 40: continue
+        s = e.save(); scr = np.array(e.img())[:224, :256, :3]; r = bg.regs(bg.blocks(s)['PPU'])[0][1]; far = bg.bgmap(s, 1)[0][np.ix_((np.arange(224) + r['v'] + 1) % 256, (np.arange(256) + r['h']) % 256)][..., :3]
+        new = (np.abs(scr.astype(int) - far).max(2) > 8) & (render2(parse2(s), 3, 0x6000)[..., 3] == 0); v, u = np.nonzero(new[24:160, 8:248]); v, u = v + 24, u + 8; V, U = v - y + H // 2, u - x + W // 2; ok = (V >= 0) & (V < H) & (U >= 0) & (U < W)
+        op[V[ok], U[ok]] = True; val[V[ok], U[ok]] = scr[v[ok], u[ok]]
+    paper([Image.fromarray(np.dstack([val, joined(op) * np.uint8(255)])).transpose(Image.FLIP_LEFT_RIGHT)], 'ghtad')
+    (x, y), n = BOMB[1:]; paper([Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - 4, y - 13, x - 4 + 2 * n, y - 13 + 2 * n))], 'ghbomb')
+
+
+BRENDA = {5: 'brenda2', 13: 'brenda', 37: 'brenda3'}   # 会話の頁 → 顔（叫ぶ・横顔・正面）
+
+
+def brenda():
+    """頁が止まるまで待ってから A で送る。通信の乱れの線が動くので、待つ間の中央の値を取る"""
+    g = Game(); g.start(0, '1-3', wait=1); e, full, old, page, f = g.e, [0], None, 0, 0
+    while page < max(BRENDA):
+        im = np.array(e.img())[168:224, 8:248].astype(int)
+        if (np.abs(im[3:50, 60:230] - [0, 33, 16]).sum(2) < 40).mean() <= .45: [e.step(['RIGHT'] + ['Y'] * (f % 90 < 50) + ['B'] * (f % 130 < 40)) for _ in range(10)]; f += 10; guard(e, full); continue
+        seen = []
+        for _ in range(50): e.step([]); seen.append(np.array(e.img())[175:215, 16:48])
+        c = np.array(e.img())[168:224, 8:248]
+        if old is None or (c != old).mean() > .01: page += 1
+        old = c; f += 59; [e.step(['A']) for _ in range(3)]; [e.step([]) for _ in range(6)]
+        if page in BRENDA: Image.fromarray(np.median(seen, axis=0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{BRENDA[page]}.png'))
+
+
+if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'brenda': brenda}[sys.argv[1]]()

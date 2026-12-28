@@ -1,9 +1,9 @@
-// ガンハザードの面の係。面 1-1（港）と 1-2（街）。docs/GUNHAZARD.md の「面 1-1」「面 1-2」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
+// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）。docs/GUNHAZARD.md の「面 1-1」〜「面 1-3」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
 // 座標は地図の px（左上原点）。1 px は作品の単位（sim.js の GAME_U.g）。数はどれも原作の実測で、測っていない値には【仮】と書く。
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { setGame, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carStep, VCAR, pxBoxes, felled, seOut, shove, trunkM };
+  const A = node ? require('./sim.js') : { setGame, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carStep, VCAR, pxBoxes, felled, seOut, shove, trunkM, dice, solidAt, getG: () => G };
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -12,18 +12,21 @@ const GH = (function () {
   // ── 機体の種類 ── cy：絵のまん中（原作の物の位置）が足もとから何 px 上か。hp：耐久（原作の値）
   const UNIT = {
     foe: { type: 'ghfoe', pset: 'ghfoe', pic: 'ghfoe', cy: 19 * PX, hp: 32, col: '#5f7a3a' },
+    shd: { type: 'ghshd', pset: 'ghshd', pic: 'ghshd', cy: 19 * PX, hp: 47, col: '#b0a080' },
     arc: { type: 'gharc', pset: 'gharc', pic: 'gharc', cy: 29 * PX, hp: 2868, col: '#8a4a48' },
     leros: { type: 'ghfoe', pset: 'ghfoe', pic: 'ghleros', cy: 19 * PX, hp: 600, ally: 1, col: '#9aa6a0' } };
   const ARMOR = 4;   // アークの装甲：同じ弾の傷が 1/4 になる（12 → 3）。耐久を 4 倍にして表す
-  const unit = (s, k, x, o) => { const { hp, cy, ...U } = UNIT[k], n = (o && o.hp || hp) * (k === 'arc' ? ARMOR : 1); return { ...U, cy, ly: 1, ext: true, t: 0, x: s.X(x), y: A.groundAt(s.X(x), s.Y(s.d.floor - 76)), ...o, ...A.hpOf('g', n) }; };
+  const ground = (s, x) => A.groundAt(s.X(x), s.Y(s.d.floor ? s.d.floor - 76 : 0));   // 横 x の床。道の高さ floor の無い面（山）は、いちばん上の床
+  const unit = (s, k, x, o) => { const { hp, cy, ...U } = UNIT[k], n = (o && o.hp || hp) * (k === 'arc' ? ARMOR : 1); return { ...U, cy, ly: 1, ext: true, t: 0, x: s.X(x), y: ground(s, x), ...o, ...A.hpOf('g', n) }; };
   const BARREL = 12;   // 弾の出る所：物の位置から前へ px
   const GUN = { v: 2.25, dmg: 6 };   // 敵の銃：速さ px／f、自機が受ける傷
-  const fire = (w, e) => { const f = e.face || -1; A.foeShot(w, e.x + f * BARREL * PX, e.y + e.cy, f * GUN.v, 0, GUN.dmg, { by: e, art: 'ghvul1', lit: 'ghmuz' }); A.seOut(w.m, '19'); };
+  //  slant：相手が 45° に近い所に居れば、斜めに撃つ（面 1-3 の敵。実）
+  const fire = (w, e, slant) => { const f = e.face || -1, dy = w.m.y - e.y - e.cy, q = slant && Math.abs(dy) > Math.abs(w.m.x - e.x) * Math.tan(Math.PI / 8) ? Math.SQRT1_2 : 0; A.foeShot(w, e.x + f * BARREL * PX, e.y + e.cy, f * GUN.v * (q || 1), Math.sign(dy) * GUN.v * q, GUN.dmg, { by: e, art: 'ghvul1', lit: 'ghmuz' }); A.seOut(w.m, '19'); };
   // 緑の敵機：自機との間を near px ほどに保ってダッシュで付いてくる。撃つ間は止まって向き直り、beat f ごとに 1 発
   const FOE = { near: 64, far: 110, sight: 190, beat: 175, next: 476, hop: 20 };   // hop：壁に当たった時に跳ぶ釦を押す f【仮】
   function foePilot(w, e, em) { const d = (w.m.x - A.haltX(em)) / PX, side = Math.sign(d) || 1, gap = Math.abs(d); e.go = gap > FOE.far ? side : gap < FOE.near ? -side : 0; if (A.walled(em, e.go)) e.hop = FOE.hop;
     return e.go ? { mx: e.go, dash: gap > FOE.far, jump: e.hop > 0 } : { mx: 0, jump: false, ax: w.m.x, ay: em.y }; }
-  const foeStep = (w, s, e) => { if (e.hop > 0) e.hop--; const d = (w.m.x - e.x) / PX; e.cd = Math.max(0, (e.cd ?? FOE.beat / 2) - 1); if (!e.cd && Math.abs(d) < FOE.sight && Math.sign(d) === e.face && !A.inAir(e.w.m)) { e.cd = FOE.beat; fire(w, e); } };
+  const foeStep = (w, s, e) => { if (e.hop > 0) e.hop--; const d = (w.m.x - e.x) / PX; e.cd = Math.max(0, (e.cd ?? FOE.beat / 2) - 1); if (!e.cd && Math.abs(d) < FOE.sight && Math.sign(d) === e.face && !A.inAir(e.w.m)) { e.cd = FOE.beat; fire(w, e, e.slant); } };
   // アーク：空では、画面の中を左右に往復する点（画面の px。画面が送られれば一緒に動く）を追って飛ぶ（撃たない）。格納庫では床に降り、左右へ走って撃つ
   const ARC = { y: 83, turn: [56, 200], acc: 0.0703, max: 2, run: [207, 26], dash: 2.5, beat: 105 };
   const flyTo = (s, e, x, y, v, dir) => { const m = e.w && e.w.m; e.pad = { ...A.chaseWay(m, v, [s.X(s.camL + x), s.Y(y) - e.cy + (m ? m.P.hStand - m.P.hip[1] : 0)], A.fieldY(s)), ax: e.x + dir }; };   // 画面の点 (x, y) は物の位置。体の位置へは、足もと（−cy）から換える
@@ -35,14 +38,14 @@ const GH = (function () {
   function arcRun(w, s, e) { const x = s.mx(A.haltX(e.w.m)) - s.lim[0], [r, l] = ARC.run; e.dirX = e.dirX || -1; if (x < l) e.dirX = 1; if (x > r) e.dirX = -1;
     e.pad = A.inAir(e.w.m) ? { mx: 0, jump: false } : { mx: e.dirX, dash: true, jump: false }; e.cd = (e.cd ?? 40) - 1; if (e.cd <= 0 && e.face === Math.sign(w.m.x - e.x) && !A.inAir(e.w.m)) { e.cd = ARC.beat; fire(w, e); } }
   // 姿の表：[立つ, 歩く 3 枚, ダッシュ, 宙]（絵 pic のコマ。romtools/gunhazard_stage.py の PICK の並び）
-  const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 } };
+  const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghshd: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 } };
   function pose(s, e) { const P = POSE[e.pic], m = e.w && e.w.m; if (!P || !m) return; const v = Math.abs(m.vx) / VPF;
     e.fr = P.fly && e.fly ? (v < 0.6 ? P.turn : P.fly[s.f >> 3 & 1]) : A.inAir(m) ? P.air : v > 1.5 ? P.dash : v > 0.2 ? P.walk[Math.floor(s.mx(e.x) / 4) & 3] : 0; }
 
   // ── トレーラー：荷台は下から抜けられる床で、走ると上の機体も運ぶ ──
   //  bed：荷台の前と後ろの端（物の位置から後ろへ px）、top・thick：荷台の上の面が物の位置から何 px 上かと、厚さ。欄 way(w, s) が、進む向き（1 右・−1 左・0 止まる）を返す
   const VAN = { bed: [-9, 38], top: 2, thick: 4 };
-  function van(w, s, x, face, pace) { const C = { ...A.VCAR.ghvan, walk: [pace] }, e = { type: 'ghvan', pic: 'ghvan', ly: 1, ext: true, ally: 1, thru: 1, car: C, x: s.X(x), y: s.Y(s.d.floor - C.h), vx: 0, vy: 0, face, fr: 0, ...A.hpOf('g', 16) }; bed(s, e); w.enemies.push(e); return e; }
+  function van(w, s, x, face, pace) { const C = { ...A.VCAR.ghvan, walk: [pace] }, e = { type: 'ghvan', pic: 'ghvan', ly: 1, ext: true, ally: 1, thru: 1, car: C, x: s.X(x), y: ground(s, x) + C.h * PX, vx: 0, vy: 0, face, fr: 0, hb: A.pxBoxes([-C.half, 2 * C.half, -C.h, 2 * C.h], PX), ...A.hpOf('g', 16) }; bed(s, e); w.enemies.push(e); return e; }
   function bed(s, e) { if (e.bed) s.drop(e.bed); const [a, b] = VAN.bed.map(q => e.x - e.face * q * PX).sort((p, q) => p - q), y = e.y + VAN.top * PX; e.bed = [a, b, y, y - VAN.thick * PX, 1, undefined, undefined, [e.vx, 0]]; s.put(e.bed); }
   function drive(w, s, v) { const go = v.way ? v.way(w, s) : 0; if (!go && Math.abs(v.vx) < 0.05) { v.vx = 0; return; } A.carStep(v, go, 1 / FPS); bed(s, v); }
   const still = v => !v.vx;
@@ -98,15 +101,46 @@ const GH = (function () {
       thrown(w, s) { const m = s.arc.w.m; if (!quiet(s) || A.inAir(m) || Math.cos(m.th) < 0.95 || !still(s.van)) return; say(s, 'yield', '（通信）アークが退いていく'); s.ph = 'yield'; },   // 起き上がるのを待つ（転がって 1 回りしていてもよい）
       yield(w, s) { const e = s.arc; if (!quiet(s)) return; e.pad = run(1); if (!A.awayGone(w, e)) return; e.hp = 0; say(s, 'end', '（通信）大統領は無事だ。追っ手が来る前に先へ進む'); s.ph = 'leave'; },
       leave(w, s) { if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '1-1': PORT, '1-2': STREET };
+
+  // 面 1-3（岩山）：坂を越えて右の端へ行くと、大型機タッドポールが来る。壊せない相手で、爆弾を時間までしのぐ
+  const HILL = { end: 3008, beat: 268, ahead: 34, most: 2, van: 2977, halt: 3161, pace: 1.58, ship: { from: [2902, -127], rest: [3131, 111], hold: 2000, beat: 66, above: 128, keep: 15 / 16, bomb: 66, out: 8 } };
+  //  end：画面の左端が止まる所。beat：敵が出る間 f、ahead：画面の右の外へ px、most：同時に居る数。ship：from 来る所・rest 会話の間の所、hold 戦いの長さ f、beat この f ごとに自機の上（above px）へ寄る、keep 1 f ごとに残る速さ、bomb 爆弾の間 f（傷の間から）、out 去る速さ px／f【仮】
+  // 歩兵：自機との間を MAN.near〜far px に保って歩き、止まって撃つ。人は坂を床に沿って歩く
+  const MAN = { v: 1, near: 50, far: 110, beat: 120, hp: 8, h: 8, step: 20 };   // beat：撃つ間 f【仮】。h：物の位置が足もとから何 px 上か。step：1 歩で足を合わせられる高さ px
+  function manStep(w, s, e) { const d = (w.m.x - e.x) / PX, gap = Math.abs(d), to = gap > MAN.far ? Math.sign(d) : gap < MAN.near ? -Math.sign(d) : 0; e.face = Math.sign(d) || 1; if (gap > MAN.near && gap < MAN.far) e.go = 0; else if (to) e.go = to;
+    const x = e.x + (e.go || 0) * MAN.v * PX, at = A.groundAt(x, e.y + (MAN.step - MAN.h) * PX), foot = e.y - MAN.h * PX; if (x > s.X(s.lim[0]) && x < s.X(s.W) && !A.solidAt(x, foot + MAN.step * PX)) e.x = x;
+    if (foot - at > MAN.step * PX || e.vy) { e.vy -= A.getG() / FPS; e.y += e.vy / FPS; if (e.y - MAN.h * PX <= at) { e.y = at + MAN.h * PX; e.vy = 0; } } else if (e.x === x) e.y = at + MAN.h * PX;
+    e.wk = (e.wk || 0) + (e.go ? MAN.v : 0); e.fr = e.go ? 1 + (e.wk >> 3) % 3 : 0; e.cd = (e.cd ?? MAN.beat / 2) - 1; if (e.cd <= 0 && gap < FOE.sight && !e.vy) { e.cd = MAN.beat; fire(w, e, 1); } }
+  const man = (s, x) => ({ type: 'ghman', pic: 'ghman', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(x), y: ground(s, x) + MAN.h * PX, hb: A.pxBoxes([-4, 8, -8, 16], PX), step: manStep, ...A.hpOf('g', MAN.hp) });
+  function hillFoes(w, s) { if (s.next-- > 0) return; s.next = HILL.beat; if (w.enemies.filter(e => !e.ally).length >= HILL.most) return; const x = Math.min(s.W - 14, s.camL + VW + HILL.ahead);
+    w.enemies.push(A.dice(w, 2) ? man(s, x) : unit(s, 'shd', x, { pilot: foePilot, step: foeStep, slant: 1, face: -1 })); }
+  // 大型機：背景の大きさの機体。目当ての所 to へ、速さが 1 f ごとに keep 倍に落ちる動きで寄る（着く所がちょうど to になる速さで出る）
+  function shipTo(e, x, y) { const k = 1 - HILL.ship.keep; e.vx = (x - e.x) * k * FPS; e.vy = (y - e.y) * k * FPS; }
+  const shipGo = e => { e.x += e.vx / FPS; e.y += e.vy / FPS; if (!e.off) { e.vx *= HILL.ship.keep; e.vy *= HILL.ship.keep; } };
+  function shipIn(w, s) { const [x, y] = HILL.ship.from; s.ship = { type: 'ghtad', pic: 'ghtad', ly: 1, ext: true, hard: 1, thru: 1, tb: [], hb: [], t: 0, fr: 0, face: 1, x: s.X(x), y: s.Y(y), vx: 0, vy: 0, step: (w2, s2, e) => shipGo(e), ...A.hpOf('g', 1) }; w.enemies.push(s.ship); }
+  const bomb = (w, e) => A.foeShot(w, e.x, e.y - 45 * PX, 0, 0, 14, { art: 'ghbomb', by: null, lit: null, se: '', grav: 1, life: 8, kg: 250, bl: 'ghbarrel', vx: e.vx });
+  // トレーラー：爆弾で耐久が尽きると、来た所（画面の左の端。その先は崖）へ退き、戦いが終わると戻る。数は止まるまでに滑る長さ（退く時は下り、戻る時は上り）px
+  const flee = (w, s) => (s.mx(s.van.x) > HILL.van + 48 ? -1 : 0), back = (w, s) => (s.mx(s.van.x) < HILL.halt - 40 ? 1 : 0);
+  const HILLS = { ph: 'climb', van: null,
+    first(w, s) { s.next = HILL.beat / 2; s.lim[1] = s.bound[1] = HILL.end + VW; say(s, 'start', '（通信）追っ手だ。岩山を越えて、大統領のトレーラーと合流しろ'); },
+    goal: { climb: '岩山を越えて右へ進む', bombs: '爆弾をしのぐ' },
+    steps: {
+      climb(w, s) { hillFoes(w, s); if (s.camL < HILL.end - 1) return; s.lim[0] = s.bound[0] = HILL.end; s.song = { no: '09' }; s.van = van(w, s, HILL.van, 1, HILL.pace); s.van.way = back; s.van.thru = 0; s.van.after = { quiet: 1, go: () => { s.van.way = flee; } };
+        shipIn(w, s); shipTo(s.ship, ...[s.X(HILL.ship.rest[0]), s.Y(HILL.ship.rest[1])]); say(s, 'ship', '（通信）傭兵の大型機だ。爆弾に気をつけろ', 6); s.ph = 'talk'; },
+      talk(w, s) { if (quiet(s)) { s.till = HILL.ship.hold; s.ph = 'bombs'; } },
+      bombs(w, s) { const Q = HILL.ship, e = s.ship, t = Q.hold - s.till; if (t % Q.beat === 0) shipTo(e, w.m.x, w.m.y + Q.above * PX); if (t % Q.bomb === Q.bomb / 2) bomb(w, e); if (--s.till > 0) return;
+        e.vx = e.vy = 0; say(s, 'away', '（通信）大型機が引き上げていく'); s.ph = 'away'; },
+      away(w, s) { const e = s.ship; if (!quiet(s)) return; e.off = 1; e.vx = Math.min(e.vx + HILL.ship.out / 60 * VPF, HILL.ship.out * VPF); s.van.way = back; if (s.mx(e.x) < s.W + 130 || !still(s.van)) return; e.hp = 0; say(s, 'end', '（通信）大統領は無事だ。先を急ごう'); s.ph = 'end'; },
+      end(w, s) { if (quiet(s)) s.clear = true; } } };
+  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS };
 
   function init(w, id) { const d = D[id], Q = STAGE[id]; A.setGame(w, 'g');
     const s = w.st = { name: id, d, fg: d.fg, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, ph: Q.ph, skin: null, skinTo: null };
-    FL.ground(s, d, PX); CV.view(s, VW, VH); s.van = van(w, s, ...Q.van); FL.start(w, d.start); s.lim[0] = Math.max(0, d.start[0] - 78); s.bound = [s.lim[0], s.W, 0, s.H]; cam(w); return s; }
+    FL.ground(s, d, PX); CV.view(s, VW, VH); s.van = Q.van ? van(w, s, ...Q.van) : null; FL.start(w, d.start); s.lim[0] = Math.max(0, d.start[0] - 78); s.bound = [s.lim[0], s.W, 0, s.H]; cam(w); return s; }
   function start(w) { const s = w.st; s.f = 0; STAGE[s.name].first(w, s); }
   const cam = w => { const s = w.st, m = w.m; CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], CV.EYE.g); };
-  function tick(w) { const s = w.st; s.f++; FL.stepSkin(s); STAGE[s.name].steps[s.ph](w, s); drive(w, s, s.van);
-    for (const e of w.enemies) if (e.hp > 0 && e.w) { e.t++; if (e.step) e.step(w, s, e); pose(s, e); } w.enemies = w.enemies.filter(e => e.hp > 0); }
+  function tick(w) { const s = w.st; s.f++; FL.stepSkin(s); STAGE[s.name].steps[s.ph](w, s); if (s.van) drive(w, s, s.van);
+    for (const e of w.enemies) if (e.hp > 0) { e.t++; if (e.step) e.step(w, s, e); pose(s, e); } w.enemies = w.enemies.filter(e => e.hp > 0); }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
   const hud = w => { const s = w.st, goal = STAGE[s.name].goal[s.ph]; return { msg: T.shown(s), pos: goal ? '　' + goal + (s.ph === 'duel' ? '　アークの耐久 ' + A.hpText(s.arc) : '') : '' }; };
   const api = { init, step, cam, hud, PX, VW, VH, has: id => !!(D && D[id]) };
