@@ -103,6 +103,13 @@ if (GM.STAGES['g:1-5c'].has) { const w = play('g:1-5c', { mech: 'g', ghost: 1 })
     const mx = s.ph === 'climb' ? 1 : Math.abs(2524 - x) > 6 ? Math.sign(2524 - x) : 0; if (f % 15 === 0) { still = Math.abs(x - was) < 2 ? still + 1 : 0; was = x; } if (still > 2 && !hop) { hop = 60; still = 0; } if (hop) hop--; const jump = hop > 15;
     const e = w.enemies.filter(q => !q.ally && q.hp > 0).sort((a, b) => Math.abs(a.x - w.m.x) - Math.abs(b.x - w.m.x))[0]; frame(w, { mx, jump, jumpPressed: jump && !held, aimX: e ? e.x : w.m.x + 9, aimY: e ? e.y + (e.cy || 0) : w.m.y, fire: !!e && Math.abs(e.x - w.m.x) < 28 }); held = jump; }
   ok(seen.join(' ') === 'climb ship board' && s.clear && ['ghgun', 'ghbig', 'ghhop', 'ghcrate'].every(q => met.has(q)) && shells > 60 && s.mx(s.bren.x) > 900, `面 1-5c：${seen.join(' → ')}、${(f / 60).toFixed(0)} 秒、出た物 ${[...met].join(' ')}、ブレンダは横 ${s.mx(s.bren.x).toFixed(0)}`); }
+// 盾：盾の機体と奇襲の機体は、構えている 50 f の間だけ、前からの弾を傷なしで止める。下ろしている間の弾は効く
+if (GM.STAGES['g:1-3'].has) { const w = play('g:1-3', { mech: 'g4' }), m = w.m, long = [], got = [0, 0]; let up = 0, e = null;
+  for (let f = 0; f < 16000 && long.length < 8; f++) { m.hp = m.hpMax = 1e9; e = w.enemies.find(q => q.type === 'ghshd' && q.w); if (e) e.hp = e.was = 1e6; const old = up;
+    if (e && !up && e.br.duck) { put(w, e.x + e.w.m.facing * 5, w.m.y + S.footAt(e.w.m) - S.footAt(m)); m.vx = m.vy = 0; }
+    frame(w, { mx: e ? 0 : f % 3000 < 1500 ? 1 : 0, aimX: e ? e.x : m.x + 9, aimY: e ? e.w.m.y + 1.5 : m.y, fire: !!e });
+    if (!e || !e.w) continue; up = e.w.m.guardUp ? up + 1 : 0; if (old && !up) long.push(old); if (e.hp < 1e6) got[up > 6 ? 1 : 0]++; }
+  ok(long.length === 8 && long.every(n => Math.abs(n - 50) < 2) && got[0] > 20 && !got[1], `盾：構える長さ ${long.join('・')} f、当たって傷になった弾　下ろしている間 ${got[0]}、構えている間 ${got[1]}`); }
 // 乗り降り：止まって降りると機体は立ったまま残り、離れてから触れると乗り直す。人の耐久と機体の耐久は別
 for (const [id, mech] of [['g:1-1', 'g'], ['g:1-1', 'v'], ['v:0', 'g']]) { const RD = require('../src/ride.js'), w = play(id, { mech }), aim = d => ({ mx: d, aimX: w.m.x + (d || 1) * 9, aimY: w.m.y }), run = (n, d) => { for (let i = 0; i < n; i++) frame(w, aim(d)); }; w.enemies = []; run(60, 0); const hull = w.m, full = w.m.hp; frame(w, { ...aim(0), ride: true }); GM.tick(w, aim(0));
   if (!RD.PILOT[w.game]) { ok(w.m === hull, `${id}：人の表の無い作品では降りない`); continue; }

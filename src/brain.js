@@ -2,7 +2,7 @@
 // 脚本は「どちらへ行きたいか・跳ぶか・撃つか」だけを決め、体は機体と同じ物理が動かす。1 f に、条件の列を上から見て、今の態の命令を 1 つ行う。
 const BRAIN = (function () {
   const node = typeof module !== 'undefined', B = (node ? require('./data.js') : DATA).GHBRAIN;
-  const s16 = v => (v > 32767 ? v - 65536 : v), ALL = 255, STAY = 1, HERE = 2, LEG = 90;   // ALL：条件の列を最後まで見る。命令の返す値：STAY 次の f も同じ命令、HERE 命令が自分で行き先を決めた。無ければ次の命令へ。LEG：脚で踏みこんで足が離れるまで待つ限り f（原作は 1 f で跳ぶ）
+  const s16 = v => (v > 32767 ? v - 65536 : v), ALL = 255, STAY = 1, HERE = 2, LEG = 90, LOWER = 18;   // ALL：条件の列を最後まで見る。命令の返す値：STAY 次の f も同じ命令、HERE 命令が自分で行き先を決めた。無ければ次の命令へ。LEG：脚で踏みこんで足が離れるまで待つ限り f（原作は 1 f で跳ぶ）。LOWER：盾を上げる動きと下ろす動きの f（盾の箱は、合わせて 50 f 出ている。実）
   // 頭の中身。go 動いてよい、dir 行く向き、fast 速い動き、auto 撃ち続ける [主, 副]、look 自機を向くか（0 なら行く向き）、goal 行きたい所（画面の左端から px）、home 置き場の横（湧いた敵は null）
   const start = (id, dir, home = null) => ({ id, home, dir, go: 0, fast: 0, auto: [0, 0], cd: [0, 0], look: 1, goal: 0, jump: 0, down: 0, duck: 0, gone: 0, level: 0, f: 0, ...first(id) });
   const first = id => ({ at: B.scripts[id][0], i: 0, f: 0, till: ALL });
@@ -35,7 +35,7 @@ const BRAIN = (function () {
     downElse(b, o, at) { const r = fall(b, o); return r === HERE ? go(b, at) : r; }, down(b, o) { return fall(b, o) === STAY ? STAY : 0; },
     markY(b, o) { b.y = o.wy; }, ifSameY(b, o, at) { if (!land(o)) return STAY; if (Math.abs(o.wy - b.y) < 4) return go(b, at); },
     fire(b, o) { o.shoot(0); }, fire2(b, o) { o.shoot(1); }, burst(b, o, v) { if (b.f >= v >> 8) return 0; if (!(b.f & v & 255)) o.shoot(0); return STAY; },
-    until: (b, o) => (land(o) ? 0 : STAY), while: (b, o) => (land(o) ? 0 : STAY), crouch(b) { b.duck = 1; }, rise(b) { b.duck = 0; },
+    until: (b, o) => (land(o) ? 0 : STAY), while: (b, o) => (land(o) ? 0 : STAY), crouch(b) { b.duck = 1; }, rise(b) { if (b.f < LOWER) return STAY; b.duck = 0; },
     flip(b) { b.dir = -b.dir; }, awayNear(b, o) { b.dir = o.x < 128 ? -1 : 1; }, awayRight(b) { b.dir = 1; }, stay: () => STAY, gone(b) { b.gone = 1; return STAY; },
     rank() {}, script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),   // rank：自機の武器の段が高いと強い脚本に替わる。段の数え方は未解析なので、替わらない側にする【仮】
     lot(b, o, ...L) { let r = o.dice(256); for (const [t, at] of L) if ((r -= t) < 0) return go(b, at); } };
