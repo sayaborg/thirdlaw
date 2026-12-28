@@ -9,6 +9,7 @@ say(play.length === ids.length && ids.every(q => play.includes(q)) && new Set(st
 { const at = id => steps.find(s => s.id === id), f = (done, id) => JSON.stringify(STORY.skipped(steps, new Set(done), at(id))), side = steps.filter(s => s.side).map(s => s.id);
   say(side.join() === Object.keys(STORY.SIDE).join() && f([], 'R2') === '{}' && f([], 'R6') === '{"late3":1}' && f(['R3'], 'R6') === '{}' && f([], 'L1') === '{}', '寄り道 ' + side + '：飛ばすと、同じ章の後の任務でだけ印が立つ'); }
 say(STORY.record('V3', true) !== STORY.record('V3', false) && STORY.record('V1', true) === STORY.record('V1', false) && STORY.record('無い', true) === null, '未達の記録は、組のある任務だけ');
+say(STORY.record('V1', true, 'あ').endsWith('計器：あ') && !STORY.record('V1', true, '').includes('計器'), '計器の値は、ある時だけ記録の終わりに付く');
 // 用語：build.py が入れる原作の文と同じ物を読んで、読みかえの行を 1 つずつ当てる
 const D = path.join(__dirname, '..', 'assets', 'original', 'text'), rd = f => fs.readFileSync(path.join(D, f), 'utf8'), all = (o, a = []) => { if (o && typeof o === 'object') { if (typeof o.text === 'string') a.push(o.text); Object.values(o).forEach(v => all(v, a)); } return a; };
 if (fs.existsSync(D)) { const T = { g: all(JSON.parse(rd('gunhazard_dialog.json'))), v: rd('valken_dialog_85.tsv').split('\n').filter(l => l.startsWith('$85:')), l: all(JSON.parse(rd('leynos_dialog.json'))), l2: all(JSON.parse(rd('leynos2_talk.json'))) };

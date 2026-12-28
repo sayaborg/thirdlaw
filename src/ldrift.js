@@ -68,6 +68,7 @@
       for (const p of s.pods) { podStep(w, s, p); guardStep(w, s, p); }
       w.enemies = w.enemies.filter(e => e.hp > 0); (STEP[s.ph])(s, w); },
     status(s) { return '　空気 ' + live(s).map(p => p.no + ' 番 ' + Math.ceil(p.air) + ' 秒').join('・') + (s.lostN ? '　失った艇 ' + s.lostN : ''); },
+    saved: s => [s.crew, PODS.reduce((n, p) => n + p.crew, 0)],
     aim(s) { const n = '収容 ' + s.savedN + '/' + PODS.length + '　', p = held(s); if (p) { const t = '空気 ' + Math.ceil(p.air) + ' 秒　'; return !ready(s, p) ? { text: n + 'リーナ機が綱を掛けるのを待つ' } : { text: n + t + (s.ease ? '手を離して止める' : '母艦の回収口へ引く'), to: s.hold }; }
       const L = live(s).sort((a, b) => a.air - b.air)[0]; return L ? { text: n + '空気 ' + Math.ceil(L.air) + ' 秒　' + L.no + ' 番の脱出艇へ', to: L } : null; } };
   kit.drift = { PODS, POD, PULL, HOLD, GUARD };

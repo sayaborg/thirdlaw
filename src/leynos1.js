@@ -276,7 +276,7 @@ const L1 = (function () {
     w.enemies = E.filter(e => e.hp > 0 || e === sh);
   }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; sayStep(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
-  const hud = w => { const s = w.st; return { msg: T.shown(s), pos: '　' + (s.ship && !s.ship.sink ? '艦まで あと ' + s.dist + '　艦の耐久 ' + A.hpText(s.ship) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
+  const hud = w => { const s = w.st; return { msg: T.shown(s), goal: s.clear || s.lost ? '' : s.ship && !s.ship.sink ? '基地に着く前に、敵の艦を落とす' : '基地の前で敵を止める', pos: '　' + (s.ship && !s.ship.sink ? '艦まで あと ' + s.dist + '　艦の耐久 ' + A.hpText(s.ship) + '（残りの段階 ' + (s.ship.stg + 1) + '）' + (s.ship.ph >= 2 ? '　基地の残り ' + Math.max(0, s.base) : '') : '') }; };
   // ミッションのあとの成績（画面 $13A7E。検証 512・試作 662。プ）：倒した点に、面ごとの加点（数 × 1 つの点。表 $14158・$14148）を足す。加点は面の状態の欄 extra［名前, 1 つの点, 数(s, w)］。2・3・6・8 面目には無い
   //  〔訂正〕3 面目の秒も表にはあるが、数を写す命令（$FDEE）は 4c にしか無く、いつも 0（$FD12〜。プ）
   function tally(w) { const s = w.st, X = s.extra, n = X ? X[2](s, w) : 0, got = w.carry.score.l, score = got + (X ? n * X[1] : 0); return { score, rows: [['倒した点', got], ...(X ? [[X[0], n + ' × ' + X[1]]] : []), ['得点', score]] }; }

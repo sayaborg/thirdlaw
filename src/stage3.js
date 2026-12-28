@@ -338,7 +338,7 @@ const S3 = (function () {
     for (let i = s.fx.length - 1; i >= 0; i--) { s.fx[i].t += dt; if (s.fx[i].t > s.fx[i].life) s.fx.splice(i, 1); }
   }
   // 画面の表示（page.html が出す。msg：言葉、mode・spd：無重力のときの動きの欄、zg：マップの位置と噴いた量）
-  const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = A.planted(m), o = { msg: T.shown(s),
+  const hud = w => { const s = w.st, m = w.m, zg = A.getG() === 0, att = A.planted(m), o = { msg: T.shown(s), goal: s.clear ? '' : s.room && s.room.on && !s.room.done ? '発射機を全部壊す' : s.sc === 'inn' ? '艦内を右へ抜ける' : s.gate ? '壊した扉から艦内へ入る' : '艦内へ入る扉を探して壊す',
     zg: 'マップ (' + (m.x / PX).toFixed(0) + ', ' + (s.H - m.y / PX).toFixed(0) + ') px　噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s' + (s.room && s.room.on && !s.room.done ? '　発射機 ' + s.room.L.map(e => Math.max(0, e.hp)).join(' / ') : '') };
     if (zg) { o.mode = att ? 'MAGNET' : 'ZERO-G'; o.spd = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; } return o; };
   const api = { init, view, step, hud, PX, ROOM, HANGAR, LANES, LANE_WAIT, INF, infStep, infGo, ground, stepX, manStep, PEOPLE, grow, has: () => !!D };   // INF・infGo はヴァルケンの場面 12 の歩兵も、grow は場面 16 の 7A も使う
