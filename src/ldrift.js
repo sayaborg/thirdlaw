@@ -57,7 +57,7 @@
   const SPACE = 24000, MID = SPACE / 2;   // 何も無い空の広さ（px）。母艦は真ん中
   SCN[N] = { game: 'l', id: 'l:drift', eye: { x: 160, y: 112 }, goal: 1, data: () => ({ ...D['8a'], name: '漂う人たち', W: SPACE, H: SPACE, start: [MID + 60, MID + 40], rects: [], water: [], placed: [], pics: {}, zeroG: true, dlg: [] }),
     start(s, w) { w.aMag = 0; const home = { x: s.X(MID), y: s.Y(MID) }; Object.assign(s, { ph: 'haul', home, hold: { x: home.x + HOLD.at[0], y: home.y + HOLD.at[1] }, pods: [], lines: [], savedN: 0, lostN: 0, crew: 0, cmd: null, ease: false, me: { w: { m: w.m } } });
-      w.enemies.push(mk('lyescort', 1, [-80, 160, -20, 40], { ls: 1, ly: 1, ally: 1, hard: 1, pts: 0, blip: 1, ...home }));
+      w.enemies.push(mk('lyescort', 1, [-80, 160, -20, 40], { ls: 1, ly: 1, ally: 1, thru: 1, pts: 0, blip: 1, ...home }));
       s.wing = mk('lyzg', WING.hp, [-8, 16, -12, 24], { art: 'lyallyd', ls: 1, ly: 1, ally: 1, blip: 1, cen: 1, pset: 'lyzgally', x: w.m.x - WING.back, y: w.m.y + 4, pilot: wingPilot }); w.enemies.push(s.wing);
       PODS.forEach((Q, i) => podIn(w, s, Q, i));
       say(s, ['', 'ロイアック：戦闘は終わった。だが、敵の脱出艇が三つ、流されている。空気が残り少ない'], ['', 'リーナ：私も出ます。……もう、ハンガーで待つのは嫌なんです'], ['', 'ロイアック：敵も味方も無い。全員、連れて帰れ']); },
