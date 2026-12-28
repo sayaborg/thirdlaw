@@ -130,6 +130,10 @@ for (const [id, mech] of [['g:1-1', 'g'], ['g:1-1', 'v'], ['v:0', 'g']]) { const
   if (!RD.PILOT[w.game]) { ok(w.m === hull, `${id}：人の表の無い作品では降りない`); continue; }
   const man = w.m, e = w.enemies.find(q => q.hull); run(60, 0); const stay = w.m === man; man.hp -= 1; run(80, 1); const far = Math.abs(w.m.x - e.x), th = Math.abs(hull.th); run(200, -1);
   ok(man !== hull && man.crew && stay && far > 2 && th < 0.1 && w.m === hull && hull.rider === man && Math.abs(hull.hp - full) < 1, `${id}（${mech}）：降りて ${far.toFixed(1)} m 離れ、戻って触れると乗る。機体の傾き ${th.toFixed(2)}`); }
+// 人の銃（読＋実：ghman.py）：段は降りた機体の主武器の段。表の威力と、表の間 ＋ 構える 8 f で、限りなく撃てる
+{ const RD = require('../src/ride.js'), got = [1, 3, 5].map(lv => { const w = play('g:1-1', { gear: { g: ['vg' + lv] } }), born = [], pw = new Set(), old = new Set(), aim = fire => ({ mx: 0, aimX: w.m.x + 9, aimY: w.m.y, fire }); w.enemies = []; for (let f = 0; f < 60; f++) frame(w, aim(false)); RD.alight(w);
+    for (let f = 0; f < 900; f++) { w.enemies = w.enemies.filter(e => e.hull); frame(w, aim(true)); for (const s of w.shots) if (!old.has(s)) { old.add(s); born.push(f); pw.add(s.wd); } } return [[...pw].join('/'), born[9] - born[8], born.length]; });
+  ok(got.map(g => g.slice(0, 2).join()).join(' ') === '8,30 32,26 64,22' && got.every(g => g[2] >= 30), '人の銃の威力・間・900 f の弾数（段 1・3・5）：' + got.map(g => g.join('・')).join('、')); }
 // 自機がやられた時：体が消えて爆発が続き、画面が消えてからやり直しになる。撃つ・跳ぶ・当たる音は、別の作品の面でもガンハザードの音
 if (GM.STAGES['g:1-1'].has) { const w = play('g:1-1', { gear: { g: ['vg1'] } }), boom = []; for (let f = 0; f < 60; f++) frame(w, {}); w.m.hp = 0; for (let f = 0; f < 205; f++) { frame(w, {}); boom.push(...w.m.ev.filter(e => e[0] === 'boom')); w.m.ev.length = 0; }
   ok(w.over && w.over.why && w.m.gone && boom.length >= 5 && GM.dimOf(w) > 200, `やられた時：爆発 ${boom.length}、画面の暗さ ${GM.dimOf(w).toFixed(0)}、理由 ${w.over && w.over.why}`); }

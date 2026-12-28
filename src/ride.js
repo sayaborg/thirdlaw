@@ -4,11 +4,11 @@
 //  降りた機体：考えを持たない物（欄 hull）として、降りた所に残る。立つ・押される・撃たれるのは、ほかの機体と同じ物理。人が触れると乗る（原作と同じ）。乗っている人は、機体の体の欄 rider に居る。
 const RIDE = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { PSETS, newWorld, suitWorld, placeBody, ghArms, bodyBox, inAir, footAt, groundAt, haltX, kindOf, getG: () => G };
+  const A = node ? require('./sim.js') : { PSETS, newWorld, suitWorld, placeBody, ghArms, ghWpn, bodyBox, inAir, footAt, groundAt, haltX, kindOf, getG: () => G };
   // 人の表：name 名前、pset 値の組、hp 耐久（作品の単位。原作の値）、arms 武器の一式を作る、pic 絵（コマの並びは FR）
   const CREW = {
-    al: { name: 'アルベルト', pset: 'crew', hp: 220, arms: () => A.ghArms(['pg1']), pic: 'ghal' },
-    bren: { name: 'ブレンダ', pset: 'crew', hp: 16, arms: () => A.ghArms(['pg1']), pic: 'ghbren' } };
+    al: { name: 'アルベルト', pset: 'crew', hp: 220, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghal' },
+    bren: { name: 'ブレンダ', pset: 'crew', hp: 16, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghbren' } };
   const PILOT = { g: 'al' };   // 面の作品 → 自機から降りる人。行の無い作品では降りられない（人の絵がまだ無い）
   const SLOW = 1;   // 降りられる速さの上限 m/s【案】
   const FR = { stand: 0, walk: 1, walks: 4, crouch: 5, up: 6, fall: 7, aim: 8, airAim: 9 }, STRIDE = 0.55, HOLD = 0.35;   // STRIDE：歩く絵 1 コマで進む長さ m（原作の 8 f × 0.469 px）。HOLD：撃ったあと構えている秒【案】
@@ -20,8 +20,9 @@ const RIDE = (function () {
     host.w.m = m; host.pset = m.pset; host.hp = m.hp / w.enJ; host.hp0 = m.hpMax / w.enJ; m.P.fuelT = Infinity;
   }
   const keepHp = (w, host) => { if (host.w) host.w.m.hp = host.hp * w.enJ; };
-  // 人の体を 1 つ作る
-  function crew(w, key) { const Q = CREW[key], m = A.newWorld(A.PSETS[Q.pset]).m; m.pset = Q.pset; m.crew = key; m.wv = Q.arms(); m.hp = m.hpMax = Q.hp * w.dmgJ; return m; }
+  const gunLv = m => (m.wv.kit === 'g' ? A.ghWpn(m.wv.slots[0])[1] + 1 : 1);   // 機体の主武器の段（ほかの作品の機体に段は無い）
+  // 人の体を 1 つ作る。lv：銃の段。機体から降りる人は、その機体の主武器の段【案】（原作は、人の銃も店で段を選んで買う）
+  function crew(w, key, lv = 1) { const Q = CREW[key], m = A.newWorld(A.PSETS[Q.pset]).m; m.pset = Q.pset; m.crew = key; m.wv = Q.arms(lv); m.hp = m.hpMax = Q.hp * w.dmgJ; return m; }
   // 体 m を、考えの側になる物として世界に置く
   function thing(w, m, o) { const e = { type: 'body', ly: 1, ext: true, ally: 1, t: 0, vx: 0, vy: 0, w: A.suitWorld(m), ...o }; give(w, e, m); sync(e); w.enemies.push(e); return e; }
   const sync = e => { const m = e.w.m; e.x = m.x + m.P.hip[0]; e.y = A.footAt(m); e.face = m.facing; };
@@ -35,7 +36,7 @@ const RIDE = (function () {
   const canAlight = (w, host = w) => { const m = bodyOf(host); return !m.crew && !!(m.rider || PILOT[w.game]) && A.getG() > 0 && !w.fly && firm(m); };
   const alight = (w, host = w) => (canAlight(w, host) ? out(w, host) : null);
   function out(w, host) {
-    keepHp(w, host); const mech = bodyOf(host), man = mech.rider || crew(w, PILOT[w.game]); mech.rider = null;
+    keepHp(w, host); const mech = bodyOf(host), man = mech.rider || crew(w, PILOT[w.game], gunLv(mech)); mech.rider = null;
     A.placeBody(man, mech.x, A.footAt(mech)); man.facing = man.lf = mech.facing; man.aim = mech.facing > 0 ? 0 : Math.PI; man.ev = [];
     give(w, host, man); const e = hull(w, mech); e.near = host; return e;   // near：降りた人が、まだ機体の前に居る（離れるまで、触れても乗らない）
   }
