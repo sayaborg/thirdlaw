@@ -631,7 +631,9 @@ def raised():
 
 def atlas():
     """綱の根元の球：地図の絵 gh_11-4C.png から、球の所を切り出す（切り離すと動くので、地図とは別の物にする）"""
-    Image.open(os.path.join(ROOT, 'bg', 'gh_11-4C.png')).convert('RGBA').crop((960, 96, 1216, 352)).save(os.path.join(OUT, 'ghroot.png'))
+    ball = Image.open(os.path.join(ROOT, 'bg', 'gh_11-4C.png')).convert('RGBA').crop((960, 96, 1216, 352))
+    for x0, x1 in ((0, 48), (208, 256)): ball.paste((0, 0, 0, 0), (x0, 240, x1, 256))   # 左右の下の角は、留め具の腕の先（src/ghcut.js の ROOT.cells と同じ所）
+    ball.save(os.path.join(OUT, 'ghroot.png'))
 
 
 if __name__ == '__main__': {'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

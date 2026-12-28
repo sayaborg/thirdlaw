@@ -8,13 +8,13 @@
   const { A, T, RD, PX, FPS, unit, man, stroll, thing, quiet, sight, leadPilot, leadStep, ground, strollStep, MAN } = GHS.kit;
   const tell = (s, ...L) => T.tell(s, 'g', L.map(text => ({ text })));   // こちらで書いた会話（顔の絵は無い。文の頭に呼び名を書く）
   const FLOOR = 368, ROOM = 880, BOAT = 72;   // FLOOR：床の高さ。ROOM：根元の部屋の左の端。BOAT：艇に乗れる所
-  const CREW = { at: [928, 976, 1024, 1152, 1200, 1248], hp: 14, pace: 0.8, gap: 14, back: 34, sway: 0.4 };   // 作業員 6 人の居る所。pace：走る速さ（約 6 m/s）。連れて出る間は、自機の後ろ back から gap ずつ空けて付いてくる
+  const CREW = { at: [928, 976, 1024, 1152, 1200, 1248], hp: 28, pace: 0.8, gap: 14, back: 34, sway: 0.4 };   // 作業員 6 人の居る所。pace：走る速さ（約 6 m/s）。連れて出る間は、自機の後ろ back から gap ずつ空けて付いてくる
   const WORK = 75 * 60;   // 留め具を外し終わるまで
   // 敵：[f, 左の通路から来る種類の並び, 上の点検口から降りる種類の並び]。守る間の始めの 3 組と、あとの 3 組は、別の陣営。通路の口は僚機が、降りてくる方は自機が受け持つ
   const COME = [[240, ['foe', 'man', 'man'], []], [900, ['foe', 'man'], ['foe']], [1700, ['shd', 'man', 'man'], ['foe', 'foe']], [2500, ['raid', 'man'], ['raid']], [3200, ['raid', 'man', 'man'], ['gru']], [3900, ['gru', 'man'], ['raid', 'raid']]];
   const LAST = [[120, ['foe', 'man', 'man'], []], [600, ['raid', 'man'], ['foe']], [1200, ['gru'], ['raid']]];
   const HATCH = { x: [1190, 990], y: 150, slow: 9, near: 90 };   // 上の点検口：降りてくる横、始めの高さ（画面の上の外）。床まで near を切ると、slow m/s より速い間は噴射で落ちる速さを殺す
-  const ROOT = { at: [1088, 224], up: 3, claws: [[848, 168], [1328, 168], [904, 410], [1272, 410], [1272, 344]] };   // 根元の球：まん中の位置、離れていく加速 m/s²【案】。claws：留め具
+  const ROOT = { at: [1088, 224], cells: [[960, 96, 1216, 336], [1008, 336, 1168, 352]], up: 3, claws: [[848, 168], [1328, 168], [904, 410], [1272, 410], [1272, 344]] };   // 根元の球：まん中の位置、cells：地図での所（左右の下の角には留め具の腕が入るので除く）、離れていく加速 m/s²【案】。claws：留め具
   const ROLL = { tilt: 5, beat: 11, fade: 45 };   // 揺れ：傾き 度、周期 秒、弱まる秒【案】
   const MATE = { mech: 'gh2', hp: 500, lead: -80, range: [890, 970] };   // 僚機：土台の警備隊の機体。自機の左を、lead だけ離れて受け持つ。守る間は、通路の口 range から出ない（弾は画面の外では消えるので、自機の画面に入る所）
   const MECH = { pset: MATE.mech, hp: A.GHBODY[2].hp };
@@ -31,7 +31,7 @@
     for (const b of [{ w: { m: w.m } }, ...w.enemies]) if (b.w && b.w.m) { const m = b.w.m; A.shove(b, m.x, m.y, A.trunkM(m) * g, 0); } }
   GHS.STAGE.cut = { map: '11-4C', ph: 'enter', van: null,
     first(w, s) { sight(s, [0, 1300 - 256]); s.savedN = 0; s.crew = CREW.at.map(x => Object.assign(stroll(s, 'ghvil', x, FLOOR - MAN.h, { step: crewStep, thru: 0, hb: A.pxBoxes([-4, 8, -8, 16], PX), face: x < ROOT.at[0] ? 1 : -1 }), A.hpOf('g', CREW.hp))); w.enemies.push(...s.crew);
-      s.root = thing(s, 'ghroot', ...ROOT.at, { ally: 1, thru: 1, hb: [], back: 1 }); w.enemies.push(s.root); s.patch({ cells: [[960, 96, 1216, 352]] });   // 球は地図から外し、動かせる物にする
+      s.root = thing(s, 'ghroot', ...ROOT.at, { ally: 1, thru: 1, hb: [], back: 1 }); w.enemies.push(s.root); s.patch({ cells: ROOT.cells });   // 球は地図から外し、動かせる物にする
       s.mate = RD.mech(w, MATE.mech, MECH, A.ghArms(['vg1']), s.X(MATE.range[0]), s.Y(FLOOR), { pilot: leadPilot, step: leadStep, lead: MATE.lead, range: MATE.range, ...A.hpOf('g', MATE.hp) });
       tell(s, 'アニタ：綱の傷は、高さ300キロ。そこで切れたら、下の300キロが地球へ落ちます。ここで、根元から切り離します', 'エミル：作業員は？', 'アニタ：留め具は手で外すしかありません。6人が残っています。連れて帰って'); },
     goal: { enter: ['右へ進み、綱の根元の部屋へ', ROOM + 60], hold: [(w, s) => '作業員を守る　切り離しまで ' + Math.ceil((WORK - s.wave) / FPS) + ' 秒', null], cut: '切り離しを待つ', out: [(w, s) => count(s) + '　作業員を連れて、左の艇へ戻る', BOAT], end: null },
@@ -41,7 +41,7 @@
       cut(w, s) { const n = s.wave++, at = ROOT.claws[n / 12]; if (at) { A.blastAdd(w, 'ghburst', s.X(at[0]), s.Y(at[1])); A.seOut(w.m, '67'); } if (n < 90) return;
         s.rolling = 0; s.wave = 0; s.mate.range = null; tell(s, 'エミル：綱が、上がっていく……', 'アニタ：引いていた力が消えて、土台が沈みます。揺れるわ。全員を連れて、艇へ'); s.ph = 'out'; },
       out(w, s) { come(w, s, LAST, ++s.wave); if (left(s).length || s.mx(w.m.x) > BOAT + 40) return;
-        tell(s, 'アニタ：艇を出します。……両方の陣営が、もう発表しました。切ったのは相手だと', 'エミル：切ったのは、あの6人だ。記録に残しておく'); s.ph = 'end'; },
+        tell(s, 'アニタ：艇を出します。……両方の陣営が、もう発表しました。切ったのは相手だと', 'エミル：切ったのは、あの6人だ。記録に残しておく'); w.carry.won.cut = +(s.savedN === CREW.at.length); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } },
     tick(w, s) { if (s.rolling === undefined) return; roll(w, s); const t = s.rolling / FPS; s.root.y = s.Y(ROOT.at[1]) + ROOT.up * t * t / 2; if (s.root.y > s.Y(-200)) s.root.hp = 0; },
     saved: s => [s.savedN, CREW.at.length] };
