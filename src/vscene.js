@@ -1124,7 +1124,21 @@ const VS = (function () {
   //  場面 5 は限り s.lim が 1 画面なので動かない。場面 17 は限りが 1 px／f で右へ 48 px 動いて止まり、縦は 96〜160 の帯
   //  eye0：面の始まりの動き（w.enter）の間の送り方。場面 9 は、放したあとすぐ勝手に進む画面（autoScroll）が始まるので、その始まりの点に置いておく（原作も放す時は画面の横 173 で、ふだんの点 80 より前）
   const EYES = { 9: { eye0: { x: START, y: CV.EYE.turn.y }, limY: [0, 224] /* 画面の縦は 0 のまま（検証 399.1。プ＋実） */ }, 4: { eye: { x: 64, y: 112 } }, 6: { eye: { x: 'turn', y: 122 }, limY: [256, 480] }, 7: { eye: CV.EYE.aim, limY: [0, 720] /* 地図の高さ 736 より 16 px 上まで（$80:9E06。検証 463.1。プ＋実） */ }, 8: { eye: { x: 128, y: 144 } }, 10: { eye: CV.EYE.aim }, 11: { eye: { x: 'turn', y: 64 }, limY: [256, 480] }, 16: { eye: { x: 'turn', y: [64, 160] }, limY: lim16 }, 17: { eye: { x: 'turn', y: [96, 160] } } };
-  for (const n in SCN) Object.assign(SCN[n], { game: 'v', id: 'v:' + n, eye: CV.EYE.turn }, EYES[n]);   // ここまでの場面はヴァルケン。面の名前は「v:場面」
+  // 次にする事（画面の左上。src/order.js の goal）。場面 15 は会話だけなので無い
+  const sec = f => Math.max(0, Math.ceil(f / 60)) + ' 秒', up = e => !!e && e.hp > 0, AIMS = {
+    4: s => s.result ? '' : 'エンジンを 4 基とも壊す　' + s.count + '/4　残り ' + sec(S4.fail - s.clock),
+    5: s => s.next ? '' : s.deck ? '母艦の甲板に降りる' : '敵を退けながら落ちる　母艦が来るまで ' + sec(S5.ship - s.clock),
+    6: s => s.result ? '' : up(s.duel) ? '甲板に降りた敵の機体を退ける' : '母艦を守る',
+    7: s => s.result || s.silo ? '' : up(s.boss) ? '道をふさぐ敵を壊す' : '右へ進み、発射場のシャトルへ向かう',
+    8: s => s.result ? '' : 'シャトルを落とす　残り ' + Math.max(0, s.left - 1) + ' 段　' + sec(s.clock),
+    9: s => s.k9 != null ? '右へ進み、森を抜ける' : '敵を 4 機退ける　' + Math.min(4, s.kills) + '/4',
+    10: s => '右へ進み、基地を抜ける',
+    11: s => s.result ? '' : '高射砲を壊し、母艦を通す　残り ' + s.guns.filter(up).length + '/8　母艦の傷 ' + Math.min(100, Math.floor(s.harm / S11.fail * 100)) + '%',
+    12: s => '右へ進み、議事堂へ向かう', 13: s => '右へ進み、議事堂へ向かう',
+    14: s => !s.result ? '敵のエースを倒す' : s.broke === UP14.plates.length ? '右へ進み、議長の部屋へ向かう' : '',
+    16: s => s.bigDead ? '右の端へ進む' : up(s.big) ? '追ってくる敵を倒す' : '止まらずに右へ進む',
+    17: s => s.result ? '' : s.low < 2 ? '腹の砲、胸の部品の順に壊す' : '口が開いた時に、芯を撃つ' };
+  for (const n in SCN) Object.assign(SCN[n], { game: 'v', id: 'v:' + n, eye: CV.EYE.turn }, EYES[n], AIMS[n] && { aim: AIMS[n] });   // ここまでの場面はヴァルケン。面の名前は「v:場面」
   const GOALS = [4, 8];   // 結末を分ける目標（場面 4 のエンジン、場面 8 のシャトル。成功の印 $19DC・$19DE。解析 19 の 13.3）。失敗しても次へ進む（ミッションの決まり 3.1：目標の一部が未達のクリア）
   function step(w, dt) { const s = w.st; s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => { s.f++; s.mapStep(w); stepSkin(s); if (SCN[s.n]) SCN[s.n].tick(s, w); shotMv(s, w); dlgTick(s); if (s.result === 'win') w.carry.won[s.n] = 1; cam(w); }); }
   const hud = w => { const s = w.st, Q = SCN[s.n] || {}; return { msg: T.shown(s), pos: Q.status ? Q.status(s, w) : '', goal: Q.aim && !s.ending && !s.lost ? Q.aim(s, w) : null }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文。goal：次にする事。場面ごとの文は場面の表の status と aim）
@@ -1137,7 +1151,8 @@ const VS = (function () {
   // 場面の結果が決まったか（面の表の欄 clear。設計の見直し 104）：次の場面か結末が決まった時。結果 result が先に出る場面は、あとは時間を待つだけなので result が出た時。
   //  場面の行の欄 walkOut（場面 14）は、結果のあとも自分で歩いて出口へ行くので、出口に着いた時に決まる
   const decided = s => !!s && (s.next != null || !!s.ending || !!s.result && !(SCN[s.n] && SCN[s.n].walkOut));
-  const api = { film: s => SCN[s.n].game + '_' + s.ending, init, decided, view: w => cam(w, 0), step, cam, hud, input, kit, mechs, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) || SCN[n].goal ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
+  const saved = s => SCN[s.n] && SCN[s.n].saved ? SCN[s.n].saved(s) : null;   // 連れ帰った人数 [人, 乗っていた人]。人を連れて帰る任務だけ（場面の表の saved）
+  const api = { saved, film: s => SCN[s.n].game + '_' + s.ending, init, decided, view: w => cam(w, 0), step, cam, hud, input, kit, mechs, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) || SCN[n].goal ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
   if (node) { module.exports = api; require('./l2scene.js'); require('./vnight.js'); require('./l2fall.js'); require('./ldrift.js'); }   // node：レイノス2 の任務を場面の表に入れる（画面の版は tools/build.py が並べる）
   return api;
 })();

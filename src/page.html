@@ -296,10 +296,10 @@ const ART = /*ART*/;
   let mission = null, missionMsg = '', tallyMsg = '', doneOf = '' /* 成績を出したままの作品。次に画面へ触れるまで */, failWhy = '';
   // 成績（作品の表 GAMES の欄 tally）の文と、ミッションごとの一番よい階級
   const ranks = load('ranks', {}), tallyText = q => q.rows.map(r => r.join('：')).join('\n');
-  const cleared = new Set(load('cleared', []));
+  const cleared = new Set(load('cleared', [])), facts = load('facts', {});   // facts：任務ごとの、一番新しく終えた時の計器の値（記録に出す）
   // クリア：目標の一部が未達（ヴァルケンのステージ3・5 の「進む失敗」）なら ✓、全部果たせば ★（ミッションの決まり 3.1）。次のミッションは N キー（3.5）
   function missionClear() { const miss = mission.st.filter(n => STAGES[n].goal() === false), all = !miss.length;
-    cleared.add(mission.id); if (all) cleared.add(mission.id + '+'); save('cleared', [...cleared]);
+    cleared.add(mission.id); if (all) cleared.add(mission.id + '+'); save('cleared', [...cleared]); facts[mission.id] = GM.facts(w); save('facts', facts);
     const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); const T = GAMES[mission.game].tally; if (T) { const q = T(w); tallyMsg = tallyText(q); doneOf = mission.game; if (q.rank && !(ranks[mission.id] <= q.rank)) { ranks[mission.id] = q.rank; save('ranks', ranks); } } const was = mission, go = told; mission = told = null; if (go) go(was, all); else openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く。物語の中の任務なら、記録を読んで次の段へ（下の told）
   // 動画（結末は面の表の欄 film、始まりは作品の表 GAMES の欄 film の名前。tools/build.py が dist/movie/ に置き、FILMS に名前を入れる）。流れている間はゲームも曲も止まり、終わるか「飛ばす」で done へ。動画が無い版・流せない時は、すぐ done
   const hasFilm = name => typeof FILMS !== 'undefined' && FILMS.includes(name);
@@ -346,9 +346,10 @@ const ART = /*ART*/;
   // 段を終えたと書き、次の段を選んで画面を開く。次が文だけの段なら、続けて読む（始めから終わりまで、任務の間に選び直しが要らない）
   function stepEnd(s) { storyDone.add(s.id); save('story', [...storyDone]); if (s.kind !== 'play') missionMsg = tallyMsg = ''; const n = STEPS_ON.slice(STEPS_ON.indexOf(s) + 1).find(q => !q.side); openMenu(); if (n) stepPick(n); if (n && n.kind !== 'play') stepGo(n); }
   function stepPick(s) { stepSel = s; if (s.m) menuSel = s.m; menuDraw(); sBtn[s.id][0].scrollIntoView({ block: 'center' }); }
+  const recordOf = (id, all) => STORY.record(id, all, ORDER.meter(id, facts[id]));
   function stepGo(s) { if (s.kind !== 'play') { read(chTitle(s.ch), STORY.pages(s, TALK.pagesOf), () => stepEnd(s)); return; }
     Object.assign(GM.carry.flag, STORY.skipped(STEPS_ON, storyDone, s));   // 飛ばした寄り道の印
-    order(s.m, () => { startMission(s.m.id, (m, all) => { const r = STORY.record(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }); }
+    order(s.m, () => { startMission(s.m.id, (m, all) => { const r = recordOf(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }); }
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {}, gradeBox = {};
   for (const gm in GAMES) { const list = MISSIONS.filter(o => o.game === gm), col = list.length && mk('section', $('mList')); if (col) mk('h2', col, { textContent: GAMES[gm].name });
     if (hasFilm(GAMES[gm].film)) mk('button', col, { className: 'mi', textContent: '▶ 始まりの動画' }).addEventListener('click', () => filmPlay(GAMES[gm].film, () => {}));   // 題字とデモ（原作では、題字の画面で待つと流れる）
@@ -407,7 +408,7 @@ const ART = /*ART*/;
       if (box.tell) box.tell.textContent = gear.tell(g, mech, fit);
     }
     for (const gm in gradeBox) { gradeBox[gm].style.display = gm === menuSel.game ? '' : 'none'; gradeBox[gm].sel.value = String((pick.grade || {})[gm] || 0); }
-    $('mBrief').textContent = text ? '' : TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).concat(inStory && storyDone.has(menuSel.id) ? ['', STORY.record(menuSel.id, cleared.has(menuSel.id + '+')) || ''] : []).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）。物語で終えた任務は、その記録も
+    $('mBrief').textContent = text ? '' : TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).concat(inStory && storyDone.has(menuSel.id) ? ['', recordOf(menuSel.id, cleared.has(menuSel.id + '+')) || ''] : []).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）。物語で終えた任務は、その記録も
     $('mNote').textContent = missionMsg || (inStory ? (STORY.next(STEPS_ON, storyDone) ? '一つの物語として、2064年から2124年までを順に遊びます。選んである所が続きです' : '物語を最後まで終えました。どの段でも、もう一度選べます') : 'ミッションを選んで出撃してください'); $('mTally').textContent = tallyMsg; }
   $('useOriginal').addEventListener('change', e => { pick.original = e.target.checked; save('pick', pick); menuDraw(); });
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });

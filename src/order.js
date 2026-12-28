@@ -30,6 +30,9 @@ const ORDER = (function () {
   // 任務中の時計：H 時のある任務は H±、無い任務は実際の時刻（0412Z）。clock は H 時（無い任務は始まり）からの秒
   const clock = (id, sec) => WHEN[id][4] ? hms(sec) : dtg(hour(id) + sec * 1e3).slice(2, 7);
 
+  // 任務を終えた時の計器の値（src/game.js の facts）を、記録の文にする
+  const meter = (id, f) => f ? clock(id, f.sec) + ' に終了。機体の損傷 ' + (100 - f.hp) + '%。' + (f.saved ? '収容 ' + f.saved[0] + '名／' + f.saved[1] + '名。' : '') : '';
+
   //  kind：order ふつうの作戦命令、frag 断片命令（変わった項目だけを書き、ほかは「変更なし」。項目の名は全部残す）
   //  fig：図（宇宙の、地形の無い面には無し）。map は地図を作る面。marks は [横, 縦, 名前]、seen は軍が知っている所の右の端（その先は「未確認」と書く）。どちらも地図の px。target は目標の絵 pic
   //  plan の時刻は目安：自動の操作で面を進めて測った時間（止まらず進むので、人より速い）の 1.5〜2 倍を、分に丸めた。面の決まりで時刻が決まる物（L1・L2・L3 の艦、R7 の QZ）は、その時刻。「中止」は「どうなったら、どうする」の形で書く
@@ -190,9 +193,9 @@ const ORDER = (function () {
   const rows = q => Object.keys(ROWS).map(k => [ROWS[k], q[k] || '変更なし']);
   // 見出し：発令した所と日時群、H 時、命令全体で使う時間帯
   const head = id => { const [, at, , lead, def] = WHEN[id], h = hour(id), L = local(id, h); return { from: LIST[id].from, issued: dtg(h - lead * 6e4), h: dtg(h) + (L ? '（現地 ' + L + '）' : ''), def, zone: '時刻はすべて協定世界時（Z）', at: AT[at][0] }; };
-  // 任務中の目標：g は面が出す { text 次にする事, to 行く先の点（m。無くてもよい） }。自機 m から見た向きと距離を足す
-  const goal = (g, m) => { if (!g) return ''; if (!g.to) return g.text; const x = g.to.x - m.x, y = (g.to.y ?? m.y) - m.y, d = Math.hypot(x, y); return g.text + '　' + '→↗↑↖←↙↓↘'[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8] + ' ' + Math.round(d) + ' m'; };
-  const api = { AT, WHEN, GAP, KIND, ROWS, LIST, hour, local, dtg, hms, clock, goal, head, of, rows };
+  // 任務中の目標：g は面が出す { text 次にする事, to 行く先の点（m） }。行く先が無ければ、文だけでよい。自機 m から見た向きと距離を足す
+  const goal = (g, m) => { if (!g || typeof g === 'string') return g || ''; if (!g.to) return g.text; const x = g.to.x - m.x, y = (g.to.y ?? m.y) - m.y, d = Math.hypot(x, y); return g.text + '　' + '→↗↑↖←↙↓↘'[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8] + ' ' + Math.round(d) + ' m'; };
+  const api = { AT, WHEN, GAP, KIND, ROWS, LIST, hour, local, dtg, hms, clock, meter, goal, head, of, rows };
   if (node) module.exports = api;
   return api;
 })();
