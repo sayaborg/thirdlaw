@@ -1047,7 +1047,6 @@ const ART = /*ART*/;
     for (const o of w.loose) if (!o.puff) loose(o);   // 自機から離れた部品。煙・尾・火の粉（trail が置く物。欄 puff）は、爆発と同じく弾のあとに描く
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
     if (light) light();
-    w.enemies.forEach(tagPut);
     if (!(w.enter && w.enter.ride && w.enter.E.ride.inside) && !w.m.gone) drawOwn();   // inside：シャトルの中にいる間は描かない
     thingsPut(1);
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
@@ -1071,6 +1070,7 @@ const ART = /*ART*/;
     }
     gasPut(); rainPut(); frontPut(); thingsPut(2); trailPut(true); puffsPut(true); motesPut(); grainsPut(2); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
     if (burn[1]) redPut(burn[1]);
+    w.enemies.forEach(tagPut);   // 手前の木などに隠れないよう、面の絵を描き終えてから出す
     radarPut(lookOf().radar);
     { const n = missionMsg ? 0 : Math.round(GM.dimOf(w)); if (n > 0) dimPut(n, GM.white(w)); }   // ミッションを終えて止まっている間は消さない
     if (showJ && STAGES[stage].marks) { // 開発用：当たりの箱（原作の配置の印を持つ面＝ステージ1 の当たり）
