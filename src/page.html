@@ -28,10 +28,11 @@
   #bWeapon { position:absolute; right:6px; top:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:#ffe9a6; }
   body.touch main > h1 { display:none; } body.touch main { padding:0; } body.touch #hud, body.touch #dev, body.touch .cols { margin-left:8px; margin-right:8px; }
   /* 言葉（会話・知らせ）：遊びは止まらないので、画面の上に寄せた幅の狭い箱に小さめに出す。ボタンより下の重なり */
-  #msg { position:absolute; left:50%; top:10%; transform:translateX(-50%); width:max-content; max-width:min(34em, calc(100% - 16px)); box-sizing:border-box; padding:6px 12px; border-radius:8px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.7vw,14px)/1.55 ui-monospace,Menlo,Consolas,monospace; color:#ffe9a6; pointer-events:none; }
+  #pic { --goalF:clamp(9px,1.6vw,14px); }   /* 次にする事の字の大きさ。会話の窓は、その 1 行の下から */
+  #msg { position:absolute; left:50%; top:max(10%, calc(var(--goalF)*1.4 + 14px)); transform:translateX(-50%); width:max-content; max-width:min(34em, calc(100% - 16px)); box-sizing:border-box; padding:6px 12px; border-radius:8px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.7vw,14px)/1.55 ui-monospace,Menlo,Consolas,monospace; color:#ffe9a6; pointer-events:none; }
   #msg[hidden] { display:none; }
   #clock { position:absolute; right:6px; bottom:6px; padding:2px 6px; border-radius:4px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.5vw,13px)/1.4 ui-monospace,Menlo,Consolas,monospace; color:#b8e0c4; pointer-events:none; }   /* 任務の時計（src/order.js） */
-  #goal { position:absolute; left:6px; top:6px; max-width:calc(100% - 12px); box-sizing:border-box; padding:2px 6px; border-radius:4px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.6vw,14px)/1.4 ui-monospace,Menlo,Consolas,monospace; color:#ffe6a8; pointer-events:none; }   /* 次にする事（src/order.js の goal） */
+  #goal { position:absolute; left:6px; top:6px; max-width:calc(100% - 12px); box-sizing:border-box; padding:2px 6px; border-radius:4px; background:rgba(12,16,20,.62); font:600 var(--goalF)/1.4 ui-monospace,Menlo,Consolas,monospace; color:#ffe6a8; pointer-events:none; }   /* 次にする事（src/order.js の goal） */
   #clock:empty, #goal:empty { display:none; }
   #msg { display:flex; gap:10px; align-items:center; } #msg canvas { flex:none; width:clamp(24px,5vw,48px); image-rendering:pixelated; } #msg canvas[hidden] { display:none; }   /* 会話の話し手の顔 */
   @media (max-width:600px) { #msg { top:auto; bottom:4px; } }   /* 狭い画面ではボタンと重なるので下に */
