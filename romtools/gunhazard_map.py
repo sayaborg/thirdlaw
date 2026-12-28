@@ -13,11 +13,13 @@ from PIL import Image
 
 import bg
 from gunhazard import WRAM, Game
-from valken_shots import ROOT
+from snesgfx import parse2
+from valken_shots import ROOT, one
 
 SEA = 151   # 奥の絵の、空の終わる行
 EDGE = 8   # 面の地図は横 256 px で一巡するので、画面の右端の 8 px までには、まだ前の列が残る
 OPEN = slice(40, 78)   # 奥の絵の、空がいちばん広く見える行（岩山の上の端より上）。空の色の番号を選ぶ所
+TIDE = {'1-1': (0x1C0, 201, 256)}   # 面ごとの波：[字, 地図の縦の始まり, 絵の高さ]。横 32 px の物の絵を、画面の横いっぱいに並べてある。いちばん手前で、波の下の 1 色が岸壁の根もとを隠して海になる
 TALL = 8   # 縦にこれだけ動いたら、もう 1 枚取る
 
 
@@ -107,6 +109,13 @@ def under(a):
     return a
 
 
+def tide(stage, tail, state):
+    """波と、その下の海の色：くり返しの 1 つ分（横 32 px）を、地図と同じ縦の置き方で gh_<面>sea_far.png に出す"""
+    no, top, high = TIDE[stage]; P = parse2(state); O = P['oam']; i = next(i for i in range(128) if O[4 * i + 2] | (O[4 * i + 3] & 1) << 8 == no)
+    im = one({**P, 'vram': bytes(0x8000) + bytes(P['vram'][0xC000:]) + bytes(0x4000)}, O[4 * i + 2] | O[4 * i + 3] << 8, 4).convert('RGBA')
+    o = Image.new('RGBA', (32, high), im.getpixel((16, 24))); o.paste((0, 0, 0, 0), (0, 0, 32, top)); o.paste(im, (0, top)); o.save(os.path.join(ROOT, 'bg', f'gh_{stage}sea_far{tail}.png'))
+
+
 def even(stage):
     """色の組ごとの絵を、右の端をそろえて同じ大きさにする（歩いていない所は透明）。画面は、同じ大きさの絵どうしで色を替えていく"""
     for name in ('', '_far'):
@@ -131,6 +140,7 @@ def main(stage, every=48):
                 last = at; shots.append((at, e.save(), np.array(e.img())[:224, :256].astype(int))); R = bg.regs(bg.blocks(shots[-1][1])['PPU'])[0]
                 if not base and R[0]['h']: base = [r['nb'] for r in R]   # 絵の置き場は、窓の無いフレームから
         if take: join(stage, tail, shots, base)
+        if take and stage in TIDE: tide(stage, tail, shots[-1][1])
     even(stage)
 
 
