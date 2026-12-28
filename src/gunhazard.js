@@ -126,7 +126,7 @@ const GH = (function () {
   function ram(v, e) { const m = e.w.m, M = v.car.M, k = A.trunkM(m), j = (v.vx - m.vx) * M * k / (M + k); A.shove(e, m.x - ST.hit * PX, v.y, j, 0); A.shove(v, v.x, v.y, -j, 0); }
   const STREET = { ph: 'street', van: [ST.van, 1, 1.58],
     first(w, s) { for (const [x, k] of ST.cars) w.enemies.push({ type: 'ghcar', pic: 'ghcar', ly: 1, ext: true, tb: [], fr: CAR[k], x: s.X(x), y: s.Y(s.d.floor - 9), vx: 0, vy: 0, hb: A.pxBoxes(k === 'gate' ? [-8, 16, -9, 16] : [-16, 32, -9, 14], PX), ...A.hpOf('g', 32) });
-      s.lim[1] = s.bound[1] = ST.end + VW; s.van.way = tail; say(s, 'start', '（通信）ここからは敵が多い。大統領のトレーラーの前を進め', 6); },
+      s.lim[1] = s.bound[1] = ST.end + VW; s.van.way = tail; s.rain = { pic: 'ghsun', at: [16, 16], lit: [56, 56] }; say(s, 'start', '（通信）ここからは敵が多い。大統領のトレーラーの前を進め', 6); },
     goal: { street: ['トレーラーを守って街を抜ける', ST.arc], duel: ['アークを退ける', arcAt] },
     steps: {
       street(w, s) { if (s.camL < ST.end - 1 || s.mx(s.van.x) < ST.end) {   // トレーラーも画面に入ってから、アークが来る
@@ -356,7 +356,7 @@ const GH = (function () {
   const heard = (w, s, x) => Math.abs(s.mx(w.m.x) - x) < VIL.near && quiet(s);   // 話しかける間に入ったか
   function breathe(w, s) { if (w.m.crew && s.f % VIL.hurt === 0 && FL.inGas(s, w.m.x, w.m.y)) A.hurt(w, 1); }
   const podStep = (w, s, e) => { if (e.open) e.fr = Math.min(4, 1 + (e.open++ >> 3)); };
-  const OSTEN = { ph: 'road', van: null,
+  const OSTEN = { roof: 112, ph: 'road', van: null,
     first(w, s) { const Q = VIL; s.lim[0] = s.bound[0] = Q.left; s.lim[1] = s.bound[1] = Q.gate; s.told = []; s.shy = Q.shy.map(p => folk(s, ...p)); s.folk = Q.folk.map(p => folk(s, ...p)); w.enemies.push(...s.shy, ...s.folk); say(s, 'start', 'アルベルト：前方に村落を確認した'); },
     goal: { road: ['右へ進み、村へ向かう', VIL.meet], scare: ['右へ進み、村へ向かう', VIL.meet], ask: '村人に話を聞く', walk: ['村人に話を聞きながら、右へ進む', VIL.pod[0]], edge: ['村はずれのゲリラを確かめる', VIL.foe[0]], gas: ['左へ戻り、機体に乗る', (w, s) => s.mech], raid: ['ゲリラを倒す', nearest] },
     steps: {
@@ -504,9 +504,11 @@ const GH = (function () {
       won(w, s) { if (quiet(s)) s.clear = true; } } };
   const STAGE = { '3-1': RADAR, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
+  // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
+  const RIM = 3;
   function init(w, id) { const Q = STAGE[id], d = D[Q.map || id]; A.setGame(w, 'g');
     const s = w.st = { name: id, d, fg: d.fg, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, ph: Q.ph, skin: null, skinTo: null };
-    FL.ground(s, d, PX); CV.view(s, VW, VH); s.van = Q.van ? van(w, s, ...Q.van) : null; FL.start(w, d.start); s.lim[0] = Math.max(0, d.start[0] - 78); s.bound = [s.lim[0], s.W, 0, s.H]; cam(w);
+    FL.ground(s, d, PX); CV.view(s, VW, VH); s.van = Q.van ? van(w, s, ...Q.van) : null; FL.start(w, d.start); s.lim[0] = Math.max(0, d.start[0] - 78); s.bound = [s.lim[0], s.W, 0, s.H]; s.lim[2] = Q.roof || RIM; s.lim[3] = Math.ceil(s.H / 256) * 256 - RIM - 256 + VH; cam(w);
     w.sight = e => { const x = s.mx(e.x) - s.camL, y = s.my(e.y) - s.camT; return x >= 0 && x < VW && y >= 0 && y < VH; };   // ホーミングが追うのは、画面の中の敵だけ（$C1:C447）
     return s; }
   function start(w) { const s = w.st; s.f = 0; STAGE[s.name].first(w, s); }

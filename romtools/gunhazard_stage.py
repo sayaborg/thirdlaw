@@ -17,6 +17,7 @@
   python3 romtools/gunhazard_stage.py sankt   → 面 2-1：ghraid.png（奇襲の敵）・ghrand.png（ランドルフ）・ghgi2.png（門番とクラーク）・faces/g_albert5.png・g_gi2.png・g_randolph.png・g_clark.png。先に romtools/scratch/verify/ghsankt.py
   python3 romtools/gunhazard_stage.py osten   → 面 2-4：ghvil.png（村人）・ghpod.png（毒ガスの容器）・ghgas.png（毒ガスの模様。点の色は、画面から引く量）・faces/g_vil….png・g_mask.png。先に romtools/scratch/verify/ghosten.py
   python3 romtools/gunhazard_stage.py items   → ghitem.png（箱から出る 7 種の品）
+  python3 romtools/gunhazard_stage.py sun     → ghsun.png（面 1-2 の太陽と、レンズに入る光）
   python3 romtools/gunhazard_stage.py ray     → ghray.png（面 2-1 の光の帯。先に ghsankt.py）
   python3 romtools/gunhazard_stage.py horn    → 面 2-3：ghmine.png（地雷）・ghcase2.png（箱）・ghcard.png（ID カードの箱）・ghcan2.png（大砲の機体）・ghcsh.png・ghbit.png（割れる砲弾と、割れた弾）。先に romtools/scratch/verify/ghhorn.py
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
@@ -358,16 +359,29 @@ PORTER = (162, 178, 148, 134, 170)   # ポッドを運ぶ機体：立つ・歩�
 ALP = {'gue': 19, 'gue2': 21}   # 会話の頁 → 顔（鉢巻きと、鉄かぶとのゲリラ兵）
 
 
-def ray():
-    """面 2-1 の手前の光の帯：3 枚目の背景（地図は VRAM の $5400 語、字は $3000 語。$44・$03 の設定は計器の行の物）を、そのまま絵にする。原作は画面に足し算で重ね、地図の送りの横 1/2・縦 1/16 で動かす"""
+def veil(state, name):
+    """画面に足し算で重なる 3 枚目の背景（地図は VRAM の $5400 語、字は $3000 語。PPU の状態にある $44・$03 の設定は計器の行の物）を、そのまま 256×256 の絵にする"""
     from snesgfx import blocks, rgb555
-    b = blocks(open('/tmp/ghsankt_in.st', 'rb').read()); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
+    b = blocks(state); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
     for i, e in enumerate(V.view('<u2')[0x5400:0x5800].tolist()):
         q = np.unpackbits(V[0x6000 + (e & 0x3FF) * 16:][:16].reshape(8, 2, 1), axis=2); t = q[:, 0] + 2 * q[:, 1]; y, x = divmod(i, 32)
         if e & 0x4000: t = t[:, ::-1]
         if e & 0x8000: t = t[::-1]
         for c in range(1, 4): im[y * 8:y * 8 + 8, x * 8:x * 8 + 8][t == c] = (*rgb555(int(cg[(e >> 10 & 7) * 4 + c])), 255)
-    im[im[..., :3].max(2) == 0] = 0; Image.fromarray(im).save(os.path.join(OUT, 'ghray.png'))
+    im[im[..., :3].max(2) == 0] = 0; Image.fromarray(im).save(os.path.join(OUT, name + '.png'))
+
+
+def ray():
+    """面 2-1 の手前の光の帯。原作は、地図の送りの横 1/2・縦 1/16 で動かす"""
+    veil(open('/tmp/ghsankt_in.st', 'rb').read(), 'ghray')
+
+
+def sun():
+    """面 1-2 の太陽と、レンズに入る光。画面に止まっていて、太陽が手前の絵に隠れると消える（決まりは docs/GUNHAZARD.md。確かめるのは scratch/verify/ghsun.py）。明るくなりきった時（始めから 170 f 右へ進んだ所）の絵"""
+    from gunhazard import Game; from gunhazard_map import right, guard
+    g, full = Game(), [0]; g.start(0, '1-2')
+    for f in range(170): guard(g.e, full); g.e.step(right(f))
+    veil(g.e.save(), 'ghsun')
 
 
 def fall(p, name):
@@ -636,4 +650,4 @@ def atlas():
     ball.save(os.path.join(OUT, 'ghroot.png'))
 
 
-if __name__ == '__main__': {'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

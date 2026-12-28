@@ -623,8 +623,17 @@ const ART = /*ART*/;
     for (let x = X - im.width * Math.ceil((X + im.width) / im.width); x < R0; x += im.width) if (x > -im.width) c.drawImage(im, x, Y); const v = Math.round(255 * Math.ceil(q.n * 5) / 5); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 1 - v / 255; c.fillStyle = '#000'; c.fillRect(0, 0, VW, VH); c.restore();
     c.save(); c.globalCompositeOperation = 'destination-over'; c.fillStyle = '#000'; c.fillRect(0, 0, VW, VH); c.restore();
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; for (const op of ['lighten', 'difference']) { g.globalCompositeOperation = op; g.drawImage(gasCv, 0, 0, cv.width, cv.height); } g.restore(); };
-  // 雨と光の帯（面の状態の欄 rain ＝ { pic 縦横にくり返す模様, step 1 f に送る [横, 縦] px, pace 地図の送りに対する割合 [横, 縦]。無い欄は 0 }）：画面へ足す（色は足し算）
-  const rainPut = () => { const q = w.st && w.st.rain, im = q && skinOf('vx_shot_' + q.pic); if (!im || !im.width) return; const at = (v, d) => -(((v % d) + d) % d), n = w.st.f || 0, go = (i, cam) => (q.step || [0, 0])[i] * n + (q.pace || [0, 0])[i] * cam; g.save(); g.globalCompositeOperation = 'lighter';
+  // 雨と光の帯（面の状態の欄 rain ＝ { pic 縦横にくり返す模様, step 1 f に送る [横, 縦] px, pace 地図の送りに対する割合 [横, 縦]、at 始めの送り [横, 縦] px、lit 光源の画面の中の所 [横, 縦]。無い欄は 0 }）：画面へ足す（色は足し算）。
+  //  lit のある光（太陽）は、光源の所の 16 px の升に手前の地図の絵が 1 点も無い間だけ照る。色の 3 つの成分は、どれも 1 f に 1 段（32 段）ずつ、本来の値か黒へ近づく（原作の色の表の書きかえと同じ。docs/GUNHAZARD.md の「太陽」）
+  const glare = { st: null, f: 0, lut: null, cv: null, pic: null, open: null };   // lut：本来の段 0〜31 → 今の段。open：升ごとに、手前の絵が無いか
+  const openAt = (im, x, y) => { if (glare.pic !== im) { const c = paper(null, im.width, im.height), W = im.width, D = (c.getContext('2d').drawImage(im, 0, 0), c.getContext('2d').getImageData(0, 0, W, im.height).data), n = Math.ceil(W / 16), full = new Set(); for (let i = 3; i < D.length; i += 4) if (D[i]) { const p = i >> 2; full.add((Math.floor(p / W) >> 4) * n + (p % W >> 4)); } glare.pic = im; glare.open = (a, b) => a >= 0 && a < n && !full.has(b * n + a); }
+    return glare.open(x >> 4, y >> 4); };
+  const glarePic = (q, im) => { const s = w.st, G = glare, fg = IMG[fgOf(s)]; if (G.st !== s) { G.st = s; G.f = s.f; G.lut = new Uint8Array(32); G.cv = null; }
+    const on = openAt(fg, Math.floor(s.camL + q.lit[0]), Math.floor(s.camT + q.lit[1])); let moved = !G.cv;
+    for (let k = Math.min(32, s.f - G.f); k-- > 0;) for (let c = 0; c < 32; c++) { const to = on ? c : 0; if (G.lut[c] !== to) { G.lut[c] += Math.sign(to - G.lut[c]); moved = true; } } G.f = s.f;
+    if (moved) { const c = G.cv = paper(G.cv, im.width, im.height), x = c.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(im, 0, 0); const D = x.getImageData(0, 0, c.width, c.height), d = D.data; for (let i = 0; i < d.length; i++) if (i % 4 < 3) d[i] = G.lut[d[i] >> 3] << 3; x.putImageData(D, 0, 0); }
+    return G.lut[31] ? G.cv : null; };
+  const rainPut = () => { const q = w.st && w.st.rain, src = q && skinOf('vx_shot_' + q.pic), im = src && src.width && q.lit ? glarePic(q, src) : src; if (!im || !im.width) return; const at = (v, d) => -(((v % d) + d) % d), n = w.st.f || 0, go = (i, cam) => (q.at || [0, 0])[i] + (q.step || [0, 0])[i] * n + (q.pace || [0, 0])[i] * cam; g.save(); g.globalCompositeOperation = 'lighter';
     for (let y = at(go(1, w.st.camT), im.height); y < VH; y += im.height) for (let x = at(go(0, w.st.camL), im.width); x < VW; x += im.width) g.drawImage(im, x * Z, y * Z, im.width * Z, im.height * Z); g.restore(); };
   // 噴射の柱（場面 4 のエンジン、場面 7・8 のシャトル、場面 16 の光の柱）：絵を縦にくり返し、地図の縦 top〜end の間に描く。pic コマを横に n 並べた絵、fr コマ、left 地図の横（左の端）、flow 絵を top から下へ流した px、dim 黒へ寄せた割合、a 濃さ
   const jetPut = ({ pic, n = 1, fr = 0, left, top, end = Infinity, flow = 0, dim = 0, a = 1 }, L, T) => { const im = skinOf('vx_shot_' + pic); if (!im || !im.width) return; const pw = im.width / n, ph = im.height, y0 = Math.max(top, T), y1 = Math.min(end, T + VH), x = Math.round((left - L) * Z); if (y1 <= y0) return;
