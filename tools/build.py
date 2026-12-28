@@ -19,7 +19,7 @@ for key in ('/*ART*/', '/*SIM*/', '/*STAGE*/'):
     assert page.count(key) == 1, key
 def stage_data():   # 面の中身（読み口は src/data.js）。原作の物が先、無ければこのリポジトリの物。どちらにも無い面は選べない
     out = []
-    for f in ('stage1data', 'stage2data', 'stage3data', 'vscenes', 'leynos1data', 'leynosdata', 'gunhazarddata'):
+    for f in ('stage1data', 'stage2data', 'stage3data', 'vscenes', 'leynos1data', 'leynosdata', 'gunhazarddata', 'gunhazardbrain'):
         for d in (('original', 'placeholder') if use_local else ('placeholder',)):
             p = os.path.join(root, 'assets', d, f + '.js')
             if os.path.exists(p): out.append(open(p, encoding='utf-8').read()); break
@@ -51,7 +51,7 @@ lpf = os.path.join(root, 'assets', 'original', 'sound', 'loops.json')
 bgmx += 'const BGMLOOP = ' + (open(lpf).read() if bgm and os.path.exists(lpf) else 'null') + ';'   # くり返しの切れ目（秒。始め・終わり）
 mdir = os.path.join(root, 'assets', 'original', 'movie'); films = sorted(f[:-4] for f in os.listdir(mdir) if f.endswith('.mp4')) if use_local and os.path.isdir(mdir) else []
 bgmx += 'const FILMS = ' + _json.dumps(films) + ';'   # 結末の動画の名前（romtools/movies.py。dist/movie/ に写す）
-stage = '\n'.join([bgmx, lytx, ghtx, l2tx, vktx, vkdx, vknx, *stage_data(), *(rd('src/' + f + '.js') for f in ('data', 'talk', 'note', 'cam', 'field', 'ride', 'vmove', 'ship', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'leynos', 'gunhazard', 'game', 'story')),
+stage = '\n'.join([bgmx, lytx, ghtx, l2tx, vktx, vkdx, vknx, *stage_data(), *(rd('src/' + f + '.js') for f in ('data', 'talk', 'note', 'cam', 'field', 'ride', 'vmove', 'ship', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'leynos', 'brain', 'gunhazard', 'game', 'story')),
                    open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
 out = page.replace('/*ART*/', open(art_path, encoding='utf-8').read()).replace('/*SIM*/', rd('src/sim.js')).replace('/*STAGE*/', stage)
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)
