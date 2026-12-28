@@ -497,7 +497,9 @@ def horn():
     def find(x, y): w = p.w(); c = cam(w); return next(a for a in range(0xE80, 0x1240, 0x40) if u(w, a) and abs(two(w, a + 0x16) + c[0] - x) + abs(two(w, a + 0x1A) + c[1] - y) < 24)
     def cut(a, n):
         w = p.w(); x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (100, 100)); im = im.crop((x - n, y - n, x + n, y + n)); return alone(im) if im.getbbox() else im
-    s.go(2150, 890); s.go(1740, 612); idle(p, 40); paper([cut(find(1672, 632), 16)], 'ghmine')
+    s.go(2150, 890); s.go(1740, 612); idle(p, 40); a = find(1672, 632); mine = [cut(a, 16)]
+    while u(p.w(), a) != 0x7380 or u(p.w(), a + 0x1C) & 7 != 5: p.step(['LEFT'])   # 近づくと、破裂の前に 4 f ずつ光る
+    paper([*mine, cut(a, 16)], 'ghmine')
     def fight(x, n):   # 大砲の機体の右の、横 x に自機を置く
         p.e.load(open('/tmp/ghhorn_room.st', 'rb').read()); p.e.step([]); s.go(x, 884)
         for f in range(n): p.guard(); p.step(['LEFT'] if f < 3 else []); yield f
