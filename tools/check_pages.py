@@ -7,7 +7,6 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-MISSIONS = 23  # 開発版の一覧に並ぶミッションの数（始まりの動画は除く）
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('url', nargs='?', default='https://sayaborg.github.io/thirdlaw/')
@@ -23,6 +22,8 @@ args = parser.parse_args()
 base = args.url.removesuffix('?dev=1').rstrip('/') + '/'
 build = Path(__file__).with_name('build.py').read_text(encoding='utf-8')
 version = re.search(r'^VER = (\d+)$', build, re.M)[1]
+game_js = Path(__file__).parents[1].joinpath('src/game.js').read_text(encoding='utf-8')
+count = len(re.findall(r"\['\w+', '[^']*', \['", game_js.split('const MISSIONS = [')[1].split('];')[0]))   # 一覧 MISSIONS の行の数
 
 
 def check_hop(page):
@@ -403,7 +404,7 @@ def check_missions(browser, touch):
     frame = page.locator('iframe').element_handle().content_frame()
     missions = game.locator('#mList .mi').filter(has_not_text='始まりの動画')
     order = frame.evaluate('() => Object.keys(GM.GAMES).flatMap(g => GM.MISSIONS.filter(q => q.game === g)).map(q => [q.name, q.st[0]])')
-    expect(missions).to_have_count(MISSIONS)
+    expect(missions).to_have_count(count)
     game.locator('#wayFree').click()   # 始めは物語の並び。全ミッションの確認は、選ぶ並びで行う
     if len(order) != missions.count():
         raise RuntimeError('ミッションの表とボタンの数が違います')
@@ -587,8 +588,8 @@ def check(browser):
     game = page.frame_locator('iframe')
     expect(game.locator('main > h1')).to_contain_text('試作 ' + version, timeout=45000)
     missions = game.locator('#mList .mi').filter(has_not_text='始まりの動画')
-    expect(missions).to_have_count(MISSIONS)
-    print(base + '?dev=1', 'Chromium', browser.version, '試作', version, MISSIONS, 'ミッション')
+    expect(missions).to_have_count(count)
+    print(base + '?dev=1', 'Chromium', browser.version, '試作', version, count, 'ミッション')
     game.locator('#wayFree').click()   # 始めは物語の並び。全ミッションの確認は、選ぶ並びで行う
 
     pos = game.locator('#hPos')
