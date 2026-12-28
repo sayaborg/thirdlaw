@@ -2,7 +2,7 @@
 const { play, frame, sow, GM } = require('./world.js'), S = require('../src/sim.js'), A = S, WG = require('../src/wing.js');
 let bad = 0; const ok = (name, c, v = '') => { console.log((c ? 'ok  ' : 'NG  ') + name + '　' + v); if (!c) bad = 1; };
 const ID = 'v:12', R = WG.ROLE.line, start = (opt = {}) => { const w = play(ID, { enter: false, ...opt }); sow(w, 977); frame(w, {}); return w; };
-const calm = w => { w.st.todo.forEach(o => { o.done = 1; }); w.st.act = []; w.enemies = w.enemies.filter(e => e.ally); };   // 敵の出ない面にする
+const calm = w => { (w.st.todo || []).forEach(o => { o.done = 1; }); w.st.act = []; w.enemies = w.enemies.filter(e => e.ally); };   // 敵の出ない面にする
 const run = (w, n, inp, see) => { for (let f = 0; f < n; f++) { w.m.hp = w.m.hpMax; frame(w, typeof inp === 'function' ? inp(w, f) : inp); if (see) see(w, f); } };
 const gap = w => Math.abs(w.wing.w.m.x - w.m.x);
 { const w = start(); calm(w); let far = 0; run(w, 1500, { mx: 1 }, (q, f) => { if (f > 300) far = Math.max(far, gap(q)); }); ok('走る自機に付いてくる', far < R.far + 4 && w.wing.w.m.x > w.m.x - R.far - 4, '一番離れた時 ' + far.toFixed(1) + ' m'); 
@@ -19,6 +19,10 @@ const gap = w => Math.abs(w.wing.w.m.x - w.m.x);
 { let w = start(); w.wing.hp = w.wing.hp0 / 2; w.wing.wing.rounds = 100; frame(w, {}); GM.leave(w); w = play('v:13', { enter: false, keep: true }); frame(w, {}); const q = w.wing; ok('次の場面へ、耐久と弾を持ち越す', q && Math.abs(q.hp / q.hp0 - 0.5) < 0.01 && q.wing.rounds === 100, WG.status(w));
   w.carry.wing.kurtz.out = 'hurt'; const kept = GM.keep(); w = play('v:13', { enter: false, keep: true }); frame(w, {}); ok('引いた後の場面には出ない', !w.wing);
   GM.back(kept); GM.leave(w); w = play(ID, { enter: false, keep: true }); frame(w, {}); ok('任務の始めには、満ちて出る', w.wing && w.wing.hp === w.wing.hp0 && w.wing.wing.rounds === R.rounds); }
+// 任務をまたぐ：ヴァルケン 6 の終わりの面で乗員を拾えなければ、7 を休む（艦から先に出る味方も居ない）。拾えば、7 にも出る
+for (const [got, name] of [[0, '6 で拾えなければ、7 を休む'], [1, '6 で拾えば、7 にも出る']]) { let w = play('v:11', { enter: false }); frame(w, {}); calm(w); const there = !!w.wing; w.wing.hp = 0; frame(w, {}); const man = w.wing.man; for (let f = 0; got && f < 1800 && w.wing.man; f++) { w.m.hp = w.m.hpMax; frame(w, { mx: Math.abs(man.w.m.x - w.m.x) < 3 ? 0 : Math.sign(man.w.m.x - w.m.x) }); }
+  GM.leave(w); w = play(ID, { keep: true }); let ship = 0; const said = new Set(); run(w, 900, {}, q => { ship = Math.max(ship, (q.deco || []).filter(e => e.type === 's1mate').length); if (q.st.msgT > 0) said.add(q.st.msg); });
+  ok(name, there && (got ? ship === 1 && w.wing && !WG.resting(w) : ship === 0 && !w.wing && WG.status(w).includes('休み') && [...said].some(t => t.includes('艦に残り'))), WG.status(w) + '　艦から出た味方 ' + ship); }
 { const w = play('v:0', { enter: false }); frame(w, {}); ok('欄 wing の無い面には出ない', !w.wing && WG.status(w) === ''); }
 { const wall = 1300, w = play('g:2-7', { enter: false }); sow(w, 977); frame(w, {}); calm(w); A.placeBody(w.m, w.st.X(1400), A.groundAt(w.st.X(1400), w.st.Y(440))); let f = 0; for (; f < 1500 && w.st.mx(w.wing.w.m.x) < wall + 60; f++) { w.m.hp = w.m.hpMax; frame(w, {}); }
   ok('高さ 14 m の段を噴いて登り、付いてくる', w.st.mx(w.wing.w.m.x) >= wall + 60, f + ' f　' + WG.status(w)); }

@@ -301,7 +301,7 @@ const GH = (function () {
   const touched = (w, e, [x, W, y, H] = MINE.box) => { return A.touchMe(w, [e.x + x * PX, e.y - (y + H) * PX, e.x + (x + W) * PX, e.y - y * PX]); };
   // 地雷：8 f ごとに、自機が near に入ったかを見る。入ると fuse f の間 4 f ずつ光り（絵の 2 コマ目）、破裂する。その時にまだ near にいれば傷を受ける（原作の係 $C1:7321〜737F）
   const mineStep = (w, s, e) => { if (e.fuse == null) { if (e.t % 8 === 0 && touched(w, e, MINE.near)) e.fuse = MINE.fuse; return; } e.fuse--; e.fr = e.fuse >> 2 & 1; if (e.fuse >= 0) return;
-    if (touched(w, e, MINE.near)) A.hurt(w, MINE.dmg); A.blastAdd(w, 'ghwaves', e.x, e.y); e.hp = 0; };
+    if (touched(w, e, MINE.near)) A.hurt(w, MINE.dmg); A.blastAdd(w, 'ghripples', e.x, e.y); e.hp = 0; };
   // ID カード：黄色い箱。自機が触れると取る
   const cardStep = (w, s, e) => { if (touched(w, e)) { s.card = 1; e.hp = 0; } };
   // 置いてある物：[何, 横, 縦] を並べた表 posts から、自機が ahead px まで近づいた物を置く（どちら側からでも）。縦にも広い面は、縦の近さの限りも tall に書く
