@@ -146,7 +146,17 @@ if (GM.STAGES['g:1-1'].has) { const w = play('g:1-1', { gear: { g: ['vg1'] } }),
     ok(Math.abs(rest - 180) < 3 && Math.abs(x - 123) < 16, `地雷は ${x.toFixed(0)} px 先の床に止まり（原作 123 px）、${rest} f で爆発する（原作 180 f）`); ok(near[0] < 60 && near[2].enemies[0].hp < 1e9, '地雷は、触れた敵にその場で爆発する'); }
   { const w = hold('sk1', [foe(150, 0)]), e = w.enemies[0]; let v = 0; e.y -= 10 * PX; go(w, 90, f => f === 0, (f, p, w2) => { const q = w2.shots[0]; if (q && f > 40) v = q.vx / PX / 60 * w.m.facing; }); ok(Math.abs(v - 3) < 0.05 && e.hp < 1e9, `シーカーは床を ${v.toFixed(2)} px/f で走り（原作 3）、先の敵に当たる`); }
   { const w = hold('fb1'), at = []; go(w, 60, () => true, (f, p, w2) => { at.push(w2.shots.length); }); ok(Math.max(...at) === 4, '火炎は 5 f おきに出て、同時に ' + Math.max(...at) + ' つまで（原作は 4 つ）'); }
-  const w = play('t:flat', { mech: 'g', gear: { g: ['vg1', ''] } }); ok(w.m.wv.slots.length === 1 && GM.gearOk('g', ['vg1', '']) && GM.gearOk('g', ['lg5', 'bz3']) && !GM.gearOk('g', ['bz3', 'vg1']), '特殊武器は無しでも出られ、主武器の枠には入らない'); }
+  const w = play('t:flat', { mech: 'g', gear: { g: ['vg1', ''] } }); ok(w.m.wv.slots.length === 1 && GM.gearOk('g', ['vg1', '', '']) && GM.gearOk('g', ['lg5', 'bz3', 'sh4']) && !GM.gearOk('g', ['bz3', 'vg1', '']), '特殊武器は無しでも出られ、主武器の枠には入らない'); }
 { const heard = new Set(); for (const id of ['vg1', 'sg1', 'lg1', 'ng1']) { const w = start('g', id), m = w.m; for (let k = 0; k < 800; k++) { GM.tick(w, { mx: 0, aimX: m.x + 50 * m.facing, aimY: m.y, fire: k < 480 }); for (const e of m.ev) if (e[0] === 'se') heard.add(e[1]); for (const n of S.humsOf(w)) heard.add(n); } }
   const want = ['g:19', 'g:1b', 'g:1d', 'g:1f', 'g:25', 'g:2c', 'g:97'], miss = want.filter(k => !heard.has(k)); ok(!miss.length, '武器の音 ' + [...heard].sort().join(' ') + (miss.length ? '、鳴らない音 ' + miss.join(' ') : '')); }
+// 盾（読＋実：docs/GUNHAZARD.md の「盾」）：構えて効くまでの f・下ろし終わるまでの f、前の弾を傷なしで止めて勢いだけ受ける、後ろの弾は当たる、構える間は撃てない、歩いても倒れない
+{ const pose = [], shot = [], walk = []; for (const mech of BODY) for (const id of Object.keys(S.GHSHIELD)) {
+    const w = play('t:flat', { enter: false, mech, gear: { g: ['vg1', '', id] } }), m = w.m, px = S.PXM, [slow, fast, off] = m.P.guardF, want = S.GHSHIELD[id].fast ? fast : slow; w.enemies.length = 0; for (let i = 0; i < 60; i++) step(w, {});
+    let up = 0, down = 0; while (!m.shield && up < 60) { step(w, { shield: true }); up++; } const n = m.wv.ws[0].n; for (let i = 0; i < 20; i++) step(w, { shield: true, fire: true }); const held = m.wv.ws[0].n === n;
+    const hit = side => { const hp = m.hp, vx = m.vx; let push = 0; S.foeShot(w, m.x + side * 70 * px, m.y, -side * 2.25, 0, 8); for (let i = 0; i < 50; i++) { step(w, { shield: true, aimX: m.x + 50 * px }); push = Math.max(push, Math.abs(m.vx - vx)); } return [hp - m.hp, push > 0]; };
+    const front = hit(1), back = hit(-1); shot.push(held && front[0] === 0 && front[1] && back[0] > 0 && m.wv.sh.hp === Infinity);
+    for (let i = 0; i < 180; i++) { step(w, { shield: true, mx: 1 }); } walk.push(m.shield && !m.fallen && Math.abs(m.th) < 0.5 && m.vx > 1);
+    while (m.shield && down < 60) { step(w, {}); down++; } pose.push(up === want && Math.abs(down - off) <= 1 || [mech, id, up, down].join(' ')); }
+  ok(pose.every(q => q === true), '盾を構えるまで・下ろすまでの f が機体の表のとおり ' + pose.filter(q => q !== true).join('、')); ok(shot.every(Boolean), '盾は前の弾を傷なしで止め、勢いは受け、後ろの弾は当たる。構える間は撃てない ' + shot.filter(Boolean).length + '/' + shot.length); ok(walk.every(Boolean), '盾を構えて歩いても倒れない ' + walk.filter(Boolean).length + '/' + walk.length);
+  const w = play('t:flat', { mech: 'g', gear: { g: ['vg1', '', ''] } }); for (let i = 0; i < 30; i++) step(w, { shield: true }); ok(!w.m.shield, '盾を持たなければ構えない'); }
 process.exitCode = bad ? 1 : 0;

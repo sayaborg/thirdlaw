@@ -119,12 +119,13 @@ function leynosOverrides() {
 //  com 立ち姿の重心の高さ（足の裏から px。全高の 2/3【案】）、at 足の裏のまん中から見た股関節の横（px）
 //  leg 脚の絵の関節 [股関節, 膝, 足首, 足の上の端の行, 足の裏の行, かかとの横, つま先の横]、arm 腕の絵の [肩, 肘, 銃口, 肘から先の始まる横]（どれも絵の px。立ち絵を見て決めた【案】）、put 部品の左上 [体, 腕]（足の裏のまん中から [右, 下] px。実：romtools/gunhazard_art.py）
 //  絵の切り分け（tools/add_gunhazard_art.py）と画面の置き方（page.html の MECH_ART）も、この表から引く
+//  plate：構えた盾の箱（読 $C2:E9E2。原作の体の中心から前へ [始め, 終わり]、床から [短い盾の下端, 上端] px）。長い盾は床まで届く。guardF：押してから盾の箱が出るまでの f [ふつうの盾, 速い盾] と、離してから消えるまでの f（実。ghshield.py）
 const GHBODY = {
-  1: { name: 'ハービーG', hp: 250, kg: 3600, tall: 36, jump: [3.5, [8.5, 0.054]], com: 24, at: -2, leg: [[6, 1], [12.5, 6], [7, 12], 13, 16, 1, 14], arm: [[6, 4], [6, 12], [21, 11.5], 10], put: [[-20, -46], [-10, -32]] },
-  2: { name: 'スティンガー', hp: 500, kg: 5500, tall: 39, jump: [3.6875, [8.9, 0.194]], com: 26, at: 0.5, leg: [[6.5, 5], [12.5, 12], [6.5, 19.5], 18, 24, 1, 16], arm: [[9.5, 5], [8.5, 12.5], [27, 10], 12], put: [[-16, -45], [-6, -33]] },
-  3: { name: 'シルヴァファング', hp: 1000, kg: 6400, tall: 43, jump: [3.8125, [8.9, 0.302]], com: 29, at: -2.5, leg: [[7.5, 5], [13, 13], [6, 22], 21, 27, 0, 14], arm: [[6.5, 5], [6.5, 12.5], [26, 9.5], 11], put: [[-22, -48], [-12, -38]] },
-  4: { name: 'ナイトマスター', hp: 2000, kg: 6700, tall: 47, jump: [4, [8.4, 0.218]], com: 31.5, at: 1.5, leg: [[8, 2], [14, 9.5], [6, 20.5], 20, 25, 0, 15.5], arm: [[7.5, 5], [7, 13], [26, 10.5], 11], put: [[-18, -52], [-6, -38]] },
-  5: { name: 'ドラグーン', hp: 4000, kg: 8000, tall: 51, jump: [4.125, [9.5, 0.334]], com: 34, at: -1, leg: [[8, 3], [13.5, 12], [6, 22], 21, 27, 0, 15.5], arm: [[6.5, 5], [7, 13], [27, 9.5], 11], put: [[-20, -52], [-12, -43]] } };
+  1: { name: 'ハービーG', hp: 250, kg: 3600, tall: 36, jump: [3.5, [8.5, 0.054]], com: 24, at: -2, leg: [[6, 1], [12.5, 6], [7, 12], 13, 16, 1, 14], arm: [[6, 4], [6, 12], [21, 11.5], 10], put: [[-20, -46], [-10, -32]], plate: [10, 27, 12, 42], guardF: [9, 5, 10] },
+  2: { name: 'スティンガー', hp: 500, kg: 5500, tall: 39, jump: [3.6875, [8.9, 0.194]], com: 26, at: 0.5, leg: [[6.5, 5], [12.5, 12], [6.5, 19.5], 18, 24, 1, 16], arm: [[9.5, 5], [8.5, 12.5], [27, 10], 12], put: [[-16, -45], [-6, -33]], plate: [15, 31, 16, 49], guardF: [9, 5, 12] },
+  3: { name: 'シルヴァファング', hp: 1000, kg: 6400, tall: 43, jump: [3.8125, [8.9, 0.302]], com: 29, at: -2.5, leg: [[7.5, 5], [13, 13], [6, 22], 21, 27, 0, 14], arm: [[6.5, 5], [6.5, 12.5], [26, 9.5], 11], put: [[-22, -48], [-12, -38]], plate: [13, 32, 16, 51], guardF: [10, 6, 15] },
+  4: { name: 'ナイトマスター', hp: 2000, kg: 6700, tall: 47, jump: [4, [8.4, 0.218]], com: 31.5, at: 1.5, leg: [[8, 2], [14, 9.5], [6, 20.5], 20, 25, 0, 15.5], arm: [[7.5, 5], [7, 13], [26, 10.5], 11], put: [[-18, -52], [-6, -38]], plate: [17, 34, 19, 55], guardF: [10, 6, 14] },
+  5: { name: 'ドラグーン', hp: 4000, kg: 8000, tall: 51, jump: [4.125, [9.5, 0.334]], com: 34, at: -1, leg: [[8, 3], [13.5, 12], [6, 22], 21, 27, 0, 15.5], arm: [[6.5, 5], [7, 13], [27, 9.5], 11], put: [[-20, -52], [-12, -43]], plate: [6, 23, 12, 55], guardF: [9, 6, 15] } };
 //  原作の跳ぶ高さ [短く押す, 押し続ける]（px）：重さ 0x2600/65536 px／f²、押している間の上りは半分（実）。どちらも 1 フレームずつ足した和
 const ghRise = v => [1, 0.5].map(k => v * v / (2 * k * 0x2600 / 65536) + v / 2);
 // 寸法は立ち姿の絵から。腰の高さの類は立つ高さの比、伸ばした脚の長さの類は脚の長さの比、胴の箱・噴射口・歩幅は全高の比でヴァルケンの値から直す。重さは文献の値、回りの半径は全高の比
@@ -134,7 +135,7 @@ function ghOverrides(n) {
   const by = (k, names) => { for (const v of names) o[v] = Array.isArray(BASE[v]) ? BASE[v].map(q => q * k) : BASE[v] * k; };
   by(high, ['hMove', 'hCrouch', 'hRollB', 'hMin', 'jPrep', 'hDip', 'hDipB']); by(leg, ['hLift', 'lAir', 'stepThr', 'rollHalf']); by(size, ['legR', 'box', 'noz', 'bp', 'st', 'gyr']);
   return Object.assign(o, pxLen({ thigh: th, shin: sh, legMax: (th + sh) * 0.992, ankle: sole - ank[1], heel: ank[0] - heel, toe: toe - ank[0], hip: [0, stand - Q.com], hStand: stand, head: Q.tall - Q.com, sho: at(sho), uArm: elb[1] - sho[1], fArm: muz[0] - elb[0], gunUp: elb[1] - muz[1] }, px),
-    { M: Q.kg, mFoot: B.mFoot * Q.kg / B.M, artPx: px });
+    { M: Q.kg, mFoot: B.mFoot * Q.kg / B.M, artPx: px, guardF: Q.guardF, plates: [Q.plate[2], 0].map(low => [[Q.plate[0] - Q.at, low, Q.plate[1] - Q.at, Q.plate[3]]]) });
 }
 let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面で決めた関節から：股関節 (16.5,6)、膝 (5.5,15)、足首 (13.5,21)、足裏 25、かかと 1、つま先 28
 // ── 機体の値の組（PSETS）──
@@ -1284,7 +1285,9 @@ const GHWPN = {
   fb: { sub: 1, name: 'ファイアーバーナー', mag: [100, 90, 80, 70, 60], pw: [24, 48, 96, 192, 384], cd: [5, 5, 5, 5, 6], v: [2.75, 2.75, 2.75, 2.75, 2.75], life: 17, kg: 0.5, art: 'ghflam', same: 1, bl: '', se: '2d' } };   // 燃える霧を短く吹く。続けて撃つと 5 f おき・17 f で消える（実）。kg【案】
 const ghWpn = id => [GHWPN[id.slice(0, 2)], id[2] - 1];   // 武器の名前（種類 ＋ 段。'vg1' など）→ [行, 段 0〜4]
 const ghKg = Q => Q.kg || 2 * Q.pw[0] * GAME_U.g.hit * DMGJ / pxf(Q.v[0], GAME_U.g.px) ** 2;
-function ghArms(gear = ['vg1']) { const slots = gear.filter(Boolean); return { kit: 'g', slots, cur: 0, use: 0, ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0, hit: new Map() }; }) }; }
+// 自機の盾 4 種（主記憶 $7E7547。読＋実）：size 0 短い・1 長い（板は機体の表 GHBODY の plate）、fast 1 構えるのが速い（機体の表の guardF）。耐久は無く、止めた弾の傷は 0。原作は構える間、止まる。ここでは動ける（K の決定 2026-11-29。3 作品と同じ）
+const GHSHIELD = { sh1: { name: 'シールド（短い）', size: 0, fast: 0 }, sh2: { name: 'シールド（長い）', size: 1, fast: 0 }, sh3: { name: 'シールド（短い・速い）', size: 0, fast: 1 }, sh4: { name: 'シールド（長い・速い）', size: 1, fast: 1 } };
+function ghArms(gear = ['vg1']) { const slots = gear.filter(id => id && !GHSHIELD[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])]; return { kit: 'g', slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0, hit: new Map() }; }) }; }
 const keMG = () => 0.5 * MG.j * MG.v;   // バルカン 1 発の運動エネルギー [J]（47.0 kJ）。3 作の武器のエネルギーの物差し（試作 182）
 //  反動（試作 182。ユーザーの決定 2026-12-04：威力は弾の運動エネルギーで決める。J で比べ、ゲームの数への換算は最後）
 //   弾の運動エネルギー ＝ 原作の威力 × バルカン 1 発の運動エネルギー（威力 1 ＝ バルカンの威力 18 として）。反動の力積 ＝ 2 × 運動エネルギー ÷ 弾の速さ（運動量の保存）。散弾は 3 発ぶん
@@ -1960,14 +1963,14 @@ const L2TURN = [64, 60, 58, 56, 54, 52, 50, 48, 46, 44, 42, 40, 38, 35, 31, 28, 
 //  dueOut：残りの時間 a[k] を 1 拍ずつ減らし、尽きた拍に true。始めは『f × F ＋ 1 拍』を入れる（入れた拍を数えない）
 function dueOut(a, k, dt) { const H = 0.5 * dt, out = a[k] > H && a[k] - dt <= H; a[k] = Math.max(0, (a[k] || 0) - dt); return out; }
 function leadOut(a, q, dt, go) { return q.lead ? dueOut(a, 'lead', dt) : go; }
-// 一式の欄 ev：武器と盾の出来事の音の番号（検証 401）。swap 武器の切りかえ、lock 照準の固定の切りかえ、reload 弾倉の入れ替えの始め、guard 盾を構えた。無い一式は鳴らさない
-const KITSE = { v: { swap: '00', guard: '31' }, l2: { swap: '84', lock: '80', reload: '81', guard: '82' } };
+// 一式の欄 ev：武器と盾の出来事の音の番号（検証 401）。swap 武器の切りかえ、lock 照準の固定の切りかえ、reload 弾倉の入れ替えの始め、guard 盾を構えた、lower 盾を下ろし始めた。無い一式は鳴らさない
+const KITSE = { v: { swap: '00', guard: '31' }, l2: { swap: '84', lock: '80', reload: '81', guard: '82' }, g: { guard: '26', lower: '26' } };
 const KITS = {
-  none: { game: 'v', ev: KITSE.v, cross: 1, shield: { front: 1, down: 4 }, iA: () => 1,
+  none: { game: 'v', ev: KITSE.v, cross: 1, shield: { front: 1, down: () => 4 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; if (inp.fire && m.cdMG < HALF_F) { m.cdMG = MG.cd; fire(MG.j, MG.v, 0, mgDir()); } },
     first: () => {}, next: () => true, name: () => 'バルカン', hud: m => 'L' + m.lv + ' P' + m.chips + '/4',
     pick: (w, m, kind) => { m.chips++; if (m.chips >= 4) { m.chips = 0; m.lv++; } } },   // 武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる
-  l2: { game: 'l2', ev: KITSE.l2, shield: { plate: L2SHIELD.plate, down: 6 }, iA: m => L2TURN[0] / L2TURN[Math.max(0, (L2WPN[m.wv.slots[m.wv.cur]].grpA || 0) - m.wv.fit.aim)],
+  l2: { game: 'l2', ev: KITSE.l2, shield: { plate: () => L2SHIELD.plate, down: () => 6 }, iA: m => L2TURN[0] / L2TURN[Math.max(0, (L2WPN[m.wv.slots[m.wv.cur]].grpA || 0) - m.wv.fit.aim)],
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const A_ = m.wv, subs = subSlots(A_), F = 1 / 60, hand = A_.use;
     // 枠 i の引き金 on と、押した瞬間 press。前の拍の押し具合 pf は、手の武器どうしで 1 つ（押したまま持ちかえても、押した瞬間にはならない）、持たない武器は枠ごと
     const on = i => i === hand ? !!inp.fire : subs.includes(i) && !!inp.subs && inp.subs.includes(i), was = A_.pf, press = i => on(i) && !was[i === hand ? 'hand' : i]; A_.pf = Object.assign([], { hand: on(hand) }); for (const i of subs) A_.pf[i] = on(i);
@@ -2038,7 +2041,7 @@ const KITS = {
     first: a => { a.cur = 0; }, next: slotNext, name: a => LWPN.name[a.slots[a.cur]], off: () => 'keep', flat: a => LWPN.flat[a.slots[a.use]],
     hud: (m, a) => { const id = a.slots[a.cur]; return slotHud(KITS.l, a) + ammoHud({ mag: LWPN.n[id] }, { mag: a.n[a.cur], rel: a.n[a.cur] > 0 ? 0 : LWPN.rel[id] && a.rel }); }, pick: () => {} },   // 原作レイノスに箱は無い
   // ガンハザード。盾（装備の品）と特殊武器はまだ無い
-  g: { game: 'g', shield: null, iA: () => 1,
+  g: { game: 'g', ev: KITSE.g, shield: { plate: m => m.P.plates[m.wv.sh.size], up: m => m.P.guardF[m.wv.sh.fast], down: m => m.P.guardF[2] }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, HALF_F } = c, A_ = m.wv, a = A_.ws[A_.use], [Q, L] = ghWpn(A_.slots[A_.use]), F = 1 / 60, px = GAME_U.g.px, pw = Q.pw[L];
       const each = f => A_.ws.forEach((q, i) => f(q, ...ghWpn(A_.slots[i])));   // 間・込め直し・補充は、持っていない方の武器でも進む（原作は主武器と特殊武器を別のボタンで撃つ）
       each((q, R, l) => { q.cd -= dt; if (R.rel && q.n <= 0 && dueOut(q, 'rel', dt)) q.n = R.mag[l]; });
@@ -2055,7 +2058,7 @@ const KITS = {
       if (!Y && !Q.life) muzLit(w, x, y, 'ghmuz'); armOut(m, Q.se); if (!Q.lob && !(Q.sub && Q.kg)) casing(w, m, m.x, m.y); },
     first: a => { a.cur = 0; }, next: a => slotNext(a, id => !ghWpn(id)[0].sub || a.ws[a.slots.indexOf(id)].n > 0) /* 弾の尽きた特殊武器は飛ばす */, name: a => { const [Q, L] = ghWpn(a.slots[a.cur]); return Q.name + (Q.mag.length > 1 ? ' ' + (L + 1) : ''); }, off: () => 'keep', flat: () => 0, hum: a => { const [Q] = ghWpn(a.slots[a.use]); return a.ws[a.use].lit ? Q.hum : ''; },
     hud: (m, a) => { const [Q, L] = ghWpn(a.slots[a.cur]), s = a.ws[a.cur]; return KITS.g.name(a) + ammoHud({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }); }, pick: () => {} },
-  v: { game: 'v', ev: KITSE.v, shield: { front: 1, down: 4 }, iA: () => 1,
+  v: { game: 'v', ev: KITSE.v, shield: { front: 1, down: () => 4 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, k = a.use, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
       const shot = n => { muzLit(w, fr.muz[0], fr.muz[1], VWPN.lit[k]); if (VWPN.shell[k] && n % VWPN.shell[k] === 0) casing(w, m, m.x, m.y); };   // 撃った時の光と薬莢。n：何回目か（0 から）
     const c1 = clockOf(w), tick = c1 !== a.c, want = () => k === 1 && inp.fire && a.la > 0; a.c = c1;   // tick：原作の 1 f に 1 回数える物（どれも上の VWPN の注）
@@ -2169,7 +2172,7 @@ function crossTrunk(m, from, x, y) {
 function plateContact(m, at, from) {
   const plate = m.shield && kitOf(m).shield?.plate;
   if (!plate || !(m.wv.sh.hp > 0)) return null;
-  return panelContact(m, at, plate.map(r => [...onBody(m.P, r), ...onBody(m.P, r.slice(2))]), from);
+  return panelContact(m, at, plate(m).map(r => [...onBody(m.P, r), ...onBody(m.P, r.slice(2))]), from);
 }
 // 胴体に固定した板と、弾の点または箱が重なる位置。板は重心からの距離（m）。
 function clipPanel(poly, [x0, y0, x1, y1]) {
@@ -2402,10 +2405,14 @@ const riseOn = (m, fr, gnd) => {
 };
 function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が感じる重力、magN・magOn：磁石、off：力を出す物が全部止まっている（上の step）
   const m = w.m, P = m.P, gnd = (x, y) => groundAt(x, y, m.ign); m.ev.length = 0; w.t += dt;
-  // シールド（原作：R ボタン）：構えているあいだは撃てない。弾の傷は受けないが、勢いは受ける。
+  // シールド（原作：R ボタン）：構え始めてから下ろし終わるまで撃てない。一式の欄 shield：up 押してから効くまでの f（無ければすぐ）、down 離してから下ろし終わるまでの f。弾の傷は受けないが、勢いは受ける。
   // 原作は構えているあいだ歩けず跳べないが、ここでは動きはそのまま（ユーザーの決定）
-  const held = m.shield, SH = m.hp > 0 && !(m.wv && m.wv.sh && m.wv.sh.hp <= 0) && kitOf(m).shield; m.shT = !SH ? 0 : inp.shield ? SH.down / 60 + dt : Math.max(0, (m.shT || 0) - dt); m.shield = m.shT > 0.5 * dt; if (m.shield && !held) m.ev.push('guard');
-  if (m.shield) inp = Object.assign({}, inp, { fire: false, cannon: false });
+  const held = m.shield, SH = m.hp > 0 && !(m.wv && m.wv.sh && m.wv.sh.hp <= 0) && kitOf(m).shield, want = !!(SH && inp.shield);
+  if (want && !m.shUp && !held) m.ev.push('guard');
+  if (!want && m.shUp) m.ev.push('lower');
+  m.shUp = want ? (m.shUp || 0) + dt : 0;
+  m.shT = !SH ? 0 : want && (held || !SH.up || m.shUp > (SH.up(m) - 1) / 60 + 0.5 * dt) ? SH.down(m) / 60 + dt : Math.max(0, (m.shT || 0) - dt); m.shield = m.shT > 0.5 * dt;
+  if (m.shield || want) inp = Object.assign({}, inp, { fire: false, cannon: false });
   // 照準を前に固定する（原作レイノス2 の切りかえ。$0602D676 がボタンを押した瞬間に印を反転する。解析 56 の 10 章。試作 222）：
   //  固定している間は、照準を体の前（横）に置く。向きは左右の入力で替える。倒した量の上乗せ（固定していないとき 1/4）は面の側（vscene.js の l2Kill）
   if (inp.lockPressed) { m.aimLock = !m.aimLock; m.ev.push('lock'); }
@@ -3488,5 +3495,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghRise, GHWPN, ghWpn, ghArms, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghRise, GHWPN, GHSHIELD, ghWpn, ghArms, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
 };

@@ -17,6 +17,7 @@ if __name__ == '__main__':
         hip, knee, ank, top = Q['leg'][:4]; elb, cut = Q['arm'][1], Q['arm'][3]; art['gh%storso' % n] = uri(op('g%s_torso' % n))
         for s in 'nf':
             for k, im in zip(('thigh', 'shin', 'foot'), cut_leg(op('g%s_leg%s' % (n, s)), {'hip': hip, 'knee': knee, 'ank': ank, 'footTop': top})): art['gh%s%s%s' % (n, k, s)] = uri(im)
+        for size in 'sl': art['gh%sguard%s' % (n, size)] = uri(op('g%s_guard%s' % (n, size)))
         arm = op('g%s_arm' % n); A, B = (Image.new('RGBA', arm.size) for _ in range(2))
         for y in range(arm.height):
             for x in range(arm.width): (B if y >= elb[1] - 2 or x >= cut and y >= elb[1] - 5 else A).putpixel((x, y), arm.getpixel((x, y)))

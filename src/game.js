@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, LWPN, L2WPN, GHBODY, GHWPN, ghArms, gameUnits, perFrame, setWorld, setGravity, aside, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { origY, footPuff, trail, TRAIL, hpN, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, LWPN, L2WPN, GHBODY, GHWPN, GHSHIELD, ghArms, gameUnits, perFrame, setWorld, setGravity, aside, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js'), GH: require('./gunhazard.js') } : { S1B, S2, S3, L1, LS, VS, GH };   // 面の進行の係
   const AR = (node ? require('./data.js') : DATA).L2ARMOR;   // レイノス2 の装甲の表（l2scene.js の頭の注。盾の行は表 L2SHIELD の番号。守り p の行は [1000 − 6p, 400p]）
@@ -327,7 +327,7 @@ const GM = (function () {
     } };
   // ガンハザード：主武器 1 つと特殊武器 1 つを、種類と段から選ぶ（育成の代わり。docs/GUNHAZARD.md の 5）
   const ghList = sub => Object.keys(A.GHWPN).filter(k => !A.GHWPN[k].man && !!A.GHWPN[k].sub === sub).flatMap(k => A.GHWPN[k].mag.map((_, i) => [k + (i + 1), A.GHWPN[k].name + ' ' + (i + 1)]));
-  const GHMAIN = ghList(false), GHGEAR = { list: GHMAIN, init: ['vg1', ''], most: () => Infinity, parts: { 0: { name: '主武器', list: GHMAIN }, 1: { name: '特殊武器', list: EMPTY.concat(ghList(true)) } }, spec: v => { if (!v) return ''; const Q = A.GHWPN[v.slice(0, 2)], i = v[2] - 1;
+  const GHMAIN = ghList(false), GHGEAR = { list: GHMAIN, init: ['vg1', '', ''], most: () => Infinity, parts: { 0: { name: '主武器', list: GHMAIN }, 1: { name: '特殊武器', list: EMPTY.concat(ghList(true)) }, 2: { name: '盾', list: EMPTY.concat(Object.keys(A.GHSHIELD).map(k => [k, A.GHSHIELD[k].name])) } }, spec: v => { if (!v) return ''; if (A.GHSHIELD[v]) return '前の弾を止める。壊れない'; const Q = A.GHWPN[v.slice(0, 2)], i = v[2] - 1;
     return shot(Q.pw[i] + (Q.dirs ? ' × ' + Q.dirs[i].length : ''), Q.mag[i], Q.sub ? '戻らない' : Q.rel ? '撃ち切ると ' + (Q.rel[i] / 60).toFixed(2) + ' 秒で込め直し' : '撃たない間、' + (Q.fill[i] / 60).toFixed(2) + ' 秒に 1 発戻る', Q.gap ? 0 : Q.cd[i]); } };
   //  grade：難しさの名前（ある作品だけ。選んだ番号 opt.grade が世界の欄 w.grade。0 が原作の初期設定。レイノスの中身は leynos1.js の表 GRADE・HP）
   //  tally：ミッションのあとの成績（ある作品だけ。画面はミッション選択の上に出す。rows：[名前, 値] の行、rank：階級（あれば、一番よい物を残す））。ある作品の点は、ミッションごとに 0 から数える【案】（原作のレイノスは 8 面を通して足し、品を増やすのに使う。ここではミッションも品も始めから選べる）

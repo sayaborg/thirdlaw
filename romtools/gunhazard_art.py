@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ガンハザードの自機 5 機と主武器の絵を、原作の画面のスプライトから取る。出す所：assets/original/sprites/gunhazard/
   python3 romtools/gunhazard_art.py    このあと tools/add_gunhazard_art.py が関節で分けて art.json に入れる
-機体：立ち姿（面 5-1、バルカン）の部品ごとに 1 枚。g<番号>_arm 手前の腕と武器・_torso 体・_legn 手前の脚・_legf 奥の脚。番号は src/sim.js の表 GHBODY。
+機体：立ち姿（面 5-1、バルカン）の部品ごとに 1 枚。g<番号>_arm 手前の腕と武器・_torso 体・_legn 手前の脚・_legf 奥の脚・_guards と _guardl 短い盾と長い盾を構えた上半身。番号は src/sim.js の表 GHBODY。
   body.json：部品の左上の、床に立つ足の裏のまん中から見た置き場 [右, 下]（px）
 弾：ghvul・ghsg（バルカン・ショットガンの弾。段ごと、右向き）、ghla（レーザーの始めの形と線の切り口。段ごと）、ghnap（ナパームの弾）、ghfire（爆発。18 f）、ghhit（銃弾が当たった火花。8 f）、ghmuz（銃口の光）、ghcase（薬莢）
 特殊武器の弾：ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）、ghseek（シーカー。右向き）
@@ -47,6 +47,14 @@ def main():
         g.start(body, '5-1'); S = list(sprites(parse2(g.e.save()), 7))
         rows = dict(arm=(0, 1), torso=(3,), legn=(2,), legf=(4,)) if n == 1 else dict(arm=(0, 1), torso=(4,), legn=(2, 3), legf=(5, 6))   # ハービーG の脚は 16 px 角 1 枚
         for k, ix in rows.items(): im, at['g%d_%s' % (n, k)] = join([S[i] for i in ix]); save('g%d_%s' % (n, k), im)
+    # 盾を構えた上半身（腕と武器・体・盾。脚は除く）：64 × 60 の紙に、床に立つ足の裏のまん中を (24, 56) に置く。s 短い盾、l 長い盾。部品の並びは機体で違う
+    for n, ix in {1: (0, 1, 3, 4, 6, 7, 8), 2: (0, 1, 4, 7, 8, 9), 3: (2, 3, 6, 7, 8, 9), 4: (0, 1, 4, 7, 8, 9), 5: (0, 1, 4, 7, 8, 9)}.items():
+        for size, no in (('s', 1), ('l', 2)):
+            g.start(BODY[n], '5-1', shield=no)
+            for f in range(25): g.e.step(['R'])
+            S = list(sprites(parse2(g.e.save()), 10)); o = Image.new('RGBA', (64, 60))
+            for i in reversed(ix[:len(ix) - (size == 's')]): o.alpha_composite(S[i][0], (S[i][1] + 24, S[i][2] + 56))
+            save('g%d_guard%s' % (n, size), o)
     shots = [[], []]; beam = []
     for lv in range(5):
         for kind in (0, 1, 2):

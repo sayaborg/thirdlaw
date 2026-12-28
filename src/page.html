@@ -203,7 +203,7 @@
         <li>機体は 1 G ＝ 9.8 m/s² の世界で、脚の力と噴射口（主噴射・背中・肩）だけで動く。敵の機体も同じ物理で歩く</li>
         <li>1 px の長さは、ヴァルケンが 14 cm、レイノスが 19 cm、レイノス2 が 16 cm、ガンハザードが 14 cm。跳ぶ高さと歩く速さは原作に合わせた</li>
         <li>武器の傷と耐久力は、どの作品も J（運動エネルギー）で数える。どの作品の機体でも、どの面にも出られる</li>
-        <li>ガンハザードは、自機 5 機と主武器（4 種類 × 5 段）が、どの面でも使える。面は、1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房・基地・外壁。機体を降りて始まる）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）・2-8（ルボンの森）・2-3（ホルン師団施設）・2-6（デュア師団施設）・2-5（ヴェント司令部）・3-1（ボルクタのレーダーサイト）の 14</li>
+        <li>ガンハザードは、自機 5 機と、主武器（4 種類 × 5 段）・特殊武器（9 種類 × 5 段）・盾（4 種類）が、どの面でも使える。面は、1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房・基地・外壁。機体を降りて始まる）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）・2-8（ルボンの森）・2-3（ホルン師団施設）・2-6（デュア師団施設）・2-5（ヴェント司令部）・3-1（ボルクタのレーダーサイト）の 14</li>
         <li>クリアしたミッションには ✓、目標も全部果たすと ★ が付く（このブラウザに残る）</li>
         <li><a href="https://github.com/sayaborg/thirdlaw/blob/stage2-zero-g/docs/DESIGN.md" target="_blank" rel="noopener">機体の動きと設計</a></li>
       </ul>
@@ -812,7 +812,7 @@ const ART = /*ART*/;
       back: { pic: 'vx_shot_l2back', com: [27, 19.4], tips: [[-18, -7.6], [-15, 13.4]] } };   // back：宇宙の任務（5〜7）で背負う噴射器（実：romtools/leynos2_shot_art.py の --jet と同じ状態）。com 重心の位置（その絵の左上から）、tips 2 つの噴射口（重心から [前, 上] px）
     //  wear：付けている物（検証 480.3。実）。under 重心の位置（同じ測り方。体のいちばん後ろに描く）、body 重心の位置（その絵の左上から。手前の脚のあと・武器の前に描く）か、elb 肘の位置（腕と一緒に照準の向きへ回る。いちばん手前）。off 描かない間
     // ガンハザードの自機 5 機：関節と部品の置き場は sim.js の表 GHBODY（物理の寸法と同じ元）。腕は肘で 2 つに分けた物だけで、武器は腕の絵の一部
-    for (const n in GHBODY) { const Q = GHBODY[n], [hip, knee, ank] = Q.leg, turn = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]); MECH_ART['gh' + n] = { pre: 'gh' + n, hip, knee, ank, r1: turn(hip, knee), r2: turn(knee, ank), com: [Q.at - Q.put[0][0], -Q.put[0][1] - Q.com], sc: PSETS['gh' + n].artPx / PX, arm: { elb: Q.arm[1], gun: () => HOLD0, back: 0 } }; }
+    for (const n in GHBODY) { const Q = GHBODY[n], [hip, knee, ank] = Q.leg, turn = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]); MECH_ART['gh' + n] = { pre: 'gh' + n, guard: em => ['gh' + n + (em.wv.sh.size ? 'guardl' : 'guards'), 24 + Q.at, 56 - Q.com], hip, knee, ank, r1: turn(hip, knee), r2: turn(knee, ank), com: [Q.at - Q.put[0][0], -Q.put[0][1] - Q.com], sc: PSETS['gh' + n].artPx / PX, arm: { elb: Q.arm[1], gun: () => HOLD0, back: 0 } }; }
     MECH_ART.l2b3.wear = { body: [27, 16.4], off: em => em.pod };   // 背中の砲。S-COBRA として浮いている間は、その砲（w.deco）が出ている
     MECH_ART.leynos.wear = { under: [-9, 5], off: em => !(em.wv && em.wv.fit && em.wv.fit.plate) };   // SHIELD の板（$2426：旗 $80A8 の間、形 $2C・絵 $83DC を体の最後＝奥に描く。照準では動かない。試作 557）
     MECH_ART.l2b7.wear = { elb: [1.5, 7.5] };   // 腕の先の拳
@@ -845,7 +845,7 @@ const ART = /*ART*/;
       const put = (k, x, y, a, px, py) => { const im = IMG[k]; if (im && im.width) spr(im, x, y, a, px, py, mir, A.sc || 1); };
       // 腕と武器：肘から先と武器は照準の向き、肩は肘の上（反動で後ろへ振れる）。held：武器の絵の置き方（L2HOLD）
       const K = kitOf(em), gun = A.arm && K.held && K.held(em.wv), glow = A.arm && K.glow && K.glow(em.wv, clockOf(w)), gp = glow && shotPic({ art: glow[0] }), held = fr2.hold || A.arm && A.arm.gun(gun || glow && glow[0].slice(3)), aim = f2 > 0 ? em.aim : Math.PI - em.aim;
-      const plate = A.shield && em.shield;
+      const plate = A.shield && em.shield, whole = em.shield && A.guard && A.guard(em);   // whole：盾を構えた上半身（腕と武器も一緒の 1 枚）
       const armX = fr2.hold ? fr2.gun[0] : A.arm ? fr2.elb[0] - ((plate ? A.arm.back : 0) + 2) * A.sc * PX * f2 : 0, armY = fr2.elb[1], gunPut = () => { if (gun) put('l2gun_' + gun, armX, armY, aim, ...held[0]); };
       if (A.back && em === w.m && inVac()) put(A.back.pic, em.x, em.y, em.th * f2, ...A.back.com);
       if (A.arm && held[2]) gunPut();
@@ -853,7 +853,7 @@ const ART = /*ART*/;
       if (plate) for (const [k, px, py] of A.shield) put(k, em.x, em.y, em.th * f2, px, py);
       const more = A.more ? A.more(en) : {}, adds = L => { for (const [k, x, y, fr, cw] of L || []) { const im = IMG[A.pre + k]; if (im && im.width) spr(im, em.x, em.y, em.th * f2, cw / 2 - x, im.height / 2 - y, mir, A.sc || 1, [fr * cw, cw]); } };
       const legs = !A.legs || A.legs(en), nearLeg = () => { if (legs) leg(em.feet[ord[1]], false, -1); };
-      if (legs) leg(em.feet[ord[0]], true, 1); if (A.skirt) nearLeg(); adds(more.under); spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); adds(more.over); if (!A.skirt) nearLeg(); adds(more.front);
+      if (legs) leg(em.feet[ord[0]], true, 1); if (A.skirt) nearLeg(); adds(more.under); if (whole) put(whole[0], em.x, em.y, em.th * f2, whole[1], whole[2]); else spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); adds(more.over); if (!A.skirt) nearLeg(); adds(more.front);
       wear(W.body, em.x, em.y, em.th * f2);
       const arm = () => {
         put(A.pre + 'armB', armX, armY, aim, ...A.arm.elb);
@@ -867,7 +867,7 @@ const ART = /*ART*/;
           if (im) put(k, armX, armY, aim, im.width / 2 - 16 - pose.reach, im.height / 2);
         }
       };
-      if (A.arm) {
+      if (A.arm && !whole) {
         if (!held[2]) gunPut();
         arm();
         if (gp && glow[1] < gp.im.width / gp.im.height) {
