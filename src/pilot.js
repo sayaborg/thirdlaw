@@ -3,7 +3,7 @@
 //  どこに居るか、だれを、いつ撃つかは、それぞれの操縦者が決める。長さは、書いてない限り m。
 const PILOTS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { solidAt, haltX, walled, foeShot, gameUnits };
+  const A = node ? require('./sim.js') : { solidAt, haltX, walled, foeShot, gameUnits, chaseWay, planted, thinAt };
   const SEE = 0.56;   // 間の地形を見る細かさ（ヴァルケンの地図の 4 px）
   const bodyOf = e => (e.w ? e.w.m : e);   // 物の体。体の無い物（車など）は、その物の所
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -22,6 +22,19 @@ const PILOTS = (function () {
     const m = bodyOf(e), t = bodyOf(q), d = dist(t, m) || 1, x = (t.x - m.x) / d, y = (t.y - m.y) / d, r = K.muz * A.gameUnits(w.game).px;
     A.foeShot(w, m.x + x * r, m.y + y * r, x * K.v, y * K.v, K.dmg, { by: e, ...(e.ally ? { own: 1 } : null) }); e.cd = K.gap;
   }
-  const api = { bodyOf, dist, nearest, open, walk, gun };
+  // 前を行く機体 m の通った道 T：STEP ごとに、体の所と、床に立っていたか。跳んだ所もそのまま覚える。同じ大きさの機体が通れた所なので、付いて行く機体も通れる
+  const STEP = 2, KEPT = 300;
+  function mark(T, m) { const q = T[T.length - 1]; if (!(q && dist(q, m) < STEP)) { T.push({ x: m.x, y: m.y, on: A.planted(m) }); if (T.length > KEPT) T.shift(); } }
+  // その道をたどる入力。道の終わりまで床続きなら null（まっすぐ歩けばよい）。M.at：今めざす点（たどり始める前は、空にしておく）。間に地形の無い、一番近い点から始め、着くか、次の点の側へ過ぎていたら、次の点へ。床の上の道は走り、ほかは飛ぶ。飛ぶ時は、道の上で REACH だけ先の点を、速さ CLIMB m/s で追う
+  const REACH = 4, CLIMB = 6;
+  function trace(em, T, M) {
+    if (!T.includes(M.at)) M.at = nearest(T.filter(q => open(em, q)), em) || nearest(T, em);
+    const n = T.length - 1; let k = T.indexOf(M.at); while (k < n && (dist(T[k], em) < STEP || (em.x - T[k].x) * (T[k + 1].x - T[k].x) + (em.y - T[k].y) * (T[k + 1].y - T[k].y) > 0)) k++;
+    M.at = T[k]; const flat = q => q.on && A.planted(em) && Math.abs(q.y - em.y) < STEP / 2, run = flat(T[k]); while (k < n && (run ? flat(T[k + 1]) : dist(T[k], em) < REACH)) k++;
+    const q = T[k], d = dist(q, em) || 1; if (run) return k === n ? null : walk(em, q.x, { near: STEP / 2, run: 0 });
+    if (q.y < em.y - STEP / 2 && A.planted(em) && em.feet.every(f => f.st === 'AIR' || A.thinAt(f.x, f.y, 1))) return { mx: 0, crouch: true, jump: true, ax: em.x + em.facing * 10, ay: em.y };   // 道が下へ続く：すり抜ける足場から降りる
+    const v = k < n ? CLIMB : 0; return { ...A.chaseWay(em, [(q.x - em.x) / d * v, (q.y - em.y) / d * v], [q.x, q.y]), ax: em.x + (Math.sign(q.x - em.x) || em.facing) * 10, ay: em.y };
+  }
+  const api = { bodyOf, dist, nearest, open, walk, mark, trace, gun };
   if (node) module.exports = api; return api;
 })();

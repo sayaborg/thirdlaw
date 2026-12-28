@@ -3,12 +3,13 @@
 //  体は自機と同じ機体・武器・物理（src/ride.js の、考えの側に体を渡す仕組み）。ここが持つのは、だれが乗るか（WHO）、役割（ROLE）、考え（pilot）の 3 つ。長さは m、時間は秒。
 const WING = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { solidAt, groundAt, haltX, walled, isThru, inAir, valkenArms }, RD = node ? require('./ride.js') : RIDE, PL = node ? require('./pilot.js') : PILOTS, TK = node ? require('./talk.js') : TALK;
+  const A = node ? require('./sim.js') : { solidAt, groundAt, haltX, isThru, planted, footAt, valkenArms }, RD = node ? require('./ride.js') : RIDE, PL = node ? require('./pilot.js') : PILOTS, TK = node ? require('./talk.js') : TALK;
   // 役割：lead 戦う時に自機より敵の側へ出る長さ、gap 前に出ても、相手とこれだけは間を空ける、back 自機の後ろに居てよい長さ（敵がいない間は、後ろ back から前 lead までの中なら動かない）、half 残りの耐久がこの割合を切ると、戦う時も自機の後ろへ下がる、near 立ち止まる幅、far ここまで離れたら、撃ちながら追いつくのが先、sight 撃つ相手を探す広さ、rounds 持って出る弾の数、low 残りの耐久がこの割合を切ると引く（ガンハザードの原作の決まり）
   //  lead は使い捨ての試しで効き目が一番あった値、rounds は原作の並の僚機（段 1）の値。どちらも遊んで直す【案】
   const ROLE = { line: { lead: 7, gap: 9, back: 6, near: 1.2, far: 13, sight: 28, rounds: 300, half: 0.5, low: 0.25 } };
-  // 乗る人：mech 機体（game.js の表 MECHS の名前）、arms 武器の一式を作る（終わりに近い任務なので、VULCAN はレベル 2）、face 会話の顔、crew 脱出した時の人（src/ride.js の表 CREW）、lines 言うこと（こちらで書いた文【案】）
+  // 乗る人：mech 機体（game.js の表 MECHS の名前）、arms 武器の一式を作る（終わりに近い任務なので、VULCAN はレベル 2）、face 会話の顔、crew 脱出した時の人（src/ride.js の表 CREW）、lines 言うこと（こちらで書いた文【案】。無い行では何も言わない）
   const WHO = {
+    harman: { name: 'ハーマン', mech: 'v', arms: () => A.valkenArms(), role: 'line', game: 'v', face: 'v_e6', lines: {} },   // 台詞は原作の会話だけ。任務 1 の面でだけ出て、失うことが無い（面の欄 home）ので、crew は要らない
     kurtz: { name: 'カーツ', mech: 'v', arms: () => A.valkenArms({ cur: 0, lv: [2, 0, 0, 1, 0], p: [8, 3, 4, 5, 5] }), role: 'line', crew: 'kurtz', game: 'v', face: 'v_e4', lines: { join: '隊長の前を受け持ちます', rest: '機体がまだ戻りません。今回は艦に残ります。隊長、お気をつけて', hurt: '機体がもちません。引きます。先へ行ってください', empty: '弾が尽きました。引きます。先へ行ってください', lost: '脱出しました。私は無事です。拾えなければ、先へ行ってください', saved: '助かりました。後ろに乗せてもらいます' } } };
   const KEEP = 5, SAME = 15, HOLD = 1.5, OUT = 9, CALL = 8, REACH = 0.8;   // 相手選びの重み（m に直した損得）：KEEP 今の相手は替えない、SAME 自機がねらっている相手は譲る。HOLD：選び直すまでの秒。OUT：画面の外へこれだけ出たら、引き終わり。CALL：脱出した人が、止まった自機へ走り出す近さ。REACH：そこまで行けば乗れる近さ【案】
   const view = w => { const s = w.st; return [s.X(s.camL), s.X(s.camL + s.vw)]; };
@@ -23,13 +24,14 @@ const WING = (function () {
   }
   // 引く向き：画面の端までの間に居る敵が少ない側。同じなら、来た方（左）
   const away = (w, em) => { const L = foes(w), [l, r] = view(w), n = s => L.filter(q => (q.x - em.x) * s > 0 && q.x > l - OUT && q.x < r + OUT).length; return n(1) < n(-1) ? 1 : -1; };
-  // 居る所は、自機と自分の「今止まろうとしたら止まる所」（haltX）どうしで比べる。走っている間も間が開かない
+  // 居る所は、自機と自分の「今止まろうとしたら止まる所」（haltX）どうしで比べる。走っている間も間が開かない。宙に居る自機は、今居る所で見る（宙では止まれないので、止まる所がはるか先になる）
   function pilot(w, e, em, dt) {
     const m = w.m, R = e.role, q = e.wing; if (!(m.hp > 0)) { e.foe = null; return RD.still(w, e, em); }
     if (!e.foe || !(e.foe.hp > 0) || (e.think = (e.think || 0) - dt) <= 0) { e.think = HOLD; e.foe = q.rounds > 0 ? choose(w, e, em, R) : null; if (q.out) e.exit = away(w, em); }
-    const f = e.foe, side = f ? Math.sign(f.x - m.x) || 1 : 0, bold = q.hp > R.half, x = A.haltX(em), X = A.haltX(m), far = Math.abs(em.x - m.x), late = e.late = far > R.far || e.late && far > R.lead + 2 * R.near, to = q.out ? em.x + e.exit * 2 * OUT : f && !late ? X + side * (bold ? Math.max(-R.back, Math.min(R.lead, Math.abs(f.x - m.x) - R.gap)) : -R.back) : Math.min(X + R.lead, Math.max(X - R.back, x)), P = PL.walk(em, to, { near: R.near, foe: f, look: m.facing }), go = P.mx;
-    const up = !q.out && far < 2 * R.near && m.y - em.y > 4 && !A.inAir(m);   // 自機が真上の段に立っている：噴射で上がる
-    return { ...P, dash: q.out || late, jump: P.jump || up || em.boost && em.vy > 0 && A.solidAt(em.x + go * 1.5, em.y - 1), fire: !!f };
+    PL.mark(e.path = e.path || [], m);   // lost：遅れていて、自機と違う段に居るか、進めずに止まっている（held 秒）。まっすぐ走っては追いつけないので、自機の通った道をたどる
+    const f = e.foe, side = f ? Math.sign(f.x - m.x) || 1 : 0, bold = q.hp > R.half, x = A.haltX(em), X = A.planted(m) ? A.haltX(m) : m.x, far = Math.abs(em.x - m.x), level = !A.planted(m) || Math.abs(A.footAt(m) - A.footAt(em)) < 4, late = e.late = far > R.far || !level || e.late && far > R.lead + 2 * R.near, to = q.out ? em.x + e.exit * 2 * OUT : f && !late ? X + side * (bold ? Math.max(-R.back, Math.min(R.lead, Math.abs(f.x - m.x) - R.gap)) : -R.back) : Math.min(X + R.lead, Math.max(X - R.back, x)), lost = e.lost = late && !q.out && (e.lost || !level || e.held > 0.5), way = lost ? PL.trace(em, e.path, e) : (e.at = null), P = way ? { ...way, ...(f && { ax: f.x, ay: f.y }) } : PL.walk(em, to, { near: R.near, foe: f, look: m.facing }), go = P.mx;
+    e.held = go && Math.abs(em.vx) < 1 ? (e.held || 0) + dt : 0;
+    return { ...P, dash: q.out || late, jump: P.jump || em.boost && em.vy > 0 && A.solidAt(em.x + go * 1.5, em.y - 1), fire: !!f };
   }
   const tell = (w, e, k) => { e.say = e.who.lines[k]; }, speak = (w, K, text) => TK.tell(w.st, K.game, [{ who: K.face, text: K.name + '：' + text }]);
   // この任務を休んでいるか
@@ -47,7 +49,7 @@ const WING = (function () {
   const picked = (w, man) => come(w, man.w.m) && Math.abs(w.m.x - man.w.m.x) < REACH;
   // 任務の始め：前の任務の様子 all から、次の任務 id の始めの様子を作る。拾えなかった仲間は、次の任務を 1 つ休む。拾われた・自分で引いた仲間は、満ちて戻る。同じ任務のやり直しでは、始めた時の様子に戻る
   const muster = (all, id) => Object.fromEntries(Object.entries(all || {}).filter(([, q]) => q.at !== id ? q.out === 'lost' : q.rest).map(([k]) => [k, { hp: 0, rounds: 0, out: 'rest', rest: 1, at: id }]));
-  // 1 拍。Q：面の表の欄 wing { who, at }。面をまたぐ様子 q は w.carry.wing[who]：hp 耐久の割合、rounds 残りの弾、out 引いた・脱出した・拾われた・休み、at どの任務の様子か
+  // 1 拍。Q：面の表の欄 wing { who, at, home }。home：原作の会話が帰る時を決めている人は、その会話まで失わない（原作の筋。弾が尽きても付いてくる。引く境目まで傷つくと、画面の外へ下がって身を隠し、弾が当たらない。会話は無線で届く）。面をまたぐ様子 q は w.carry.wing[who]：hp 耐久の割合、rounds 残りの弾、out 引いた・会話で帰った・脱出した・拾われた・休み、at どの任務の様子か
   function step(w, Q, MECHS) {
     if (!Q || !w.st || w.enter) return;   // 自機が動けるようになってから。先に艦から出る所は、始まりの動きの絵が見せる
     const all = w.carry.wing || (w.carry.wing = {}), q = all[Q.who] || (all[Q.who] = { hp: 1, rounds: ROLE[WHO[Q.who].role].rounds, out: '', at: w.carry.task });
@@ -56,8 +58,10 @@ const WING = (function () {
     if (e.man && picked(w, e.man)) { w.enemies.splice(w.enemies.indexOf(e.man), 1); e.man = null; q.out = 'saved'; tell(w, e, 'saved'); w.m.ev.push(['ride']); }
     if (e.gone) return;
     q.rounds -= (e.spent || 0) - e.fired; e.fired = e.spent || 0; q.hp = Math.max(0, e.hp / e.hp0);
+    if (Q.home && q.hp <= e.role.low) { e.hp = Math.max(e.hp, 1); e.thru = 1; }
     if (!(e.hp > 0)) { q.out = 'lost'; e.gone = 1; e.man = bail(w, e); tell(w, e, 'lost'); return; }
-    if (!q.out && (q.hp <= e.role.low || q.rounds <= 0)) { q.out = q.hp <= e.role.low ? 'hurt' : 'empty'; e.think = 0; tell(w, e, q.out); }
+    if (!q.out && (q.hp <= e.role.low || q.rounds <= 0 && !Q.home)) { q.out = q.hp <= e.role.low ? 'hurt' : 'empty'; e.think = 0; tell(w, e, q.out); }
+if (Q.home && w.st.told === Q.home) e.order = 1; if (e.order && !q.out && !(w.st.told === Q.home && TK.talking(w.st))) { q.out = 'home'; e.think = 0; }   // 帰れと言われた会話が終わったら帰る
     if (q.out) { const [l, r] = view(w); if (em.x < l - OUT || em.x > r + OUT) { e.gone = 1; w.enemies.splice(w.enemies.indexOf(e), 1); } }
   }
   // 画面の文：だれが、残りの耐久と弾はどれだけか
