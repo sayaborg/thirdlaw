@@ -25,7 +25,13 @@ let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok  ' : 'NG  ') + t); i
     ns.push(n); }
   const av = ns.reduce((a, b) => a + b) / ns.length;
   say(av >= 4 && Math.min(...ns) >= 1 && !air && min >= 104, '場面 14 の突進：自機の位置 12 か所で 60 秒ずつ、' + ns.join('・') + ' 回（平均 ' + av.toFixed(1) + '）、宙から始まった ' + air + ' 回、終わりから次まで短くて ' + min + ' f（原作 164〜187 f、地上だけ）'); }
-{ // 相手の始まり（検証 448.1。試作 486）：地図の横 400 の床から歩いて寄り、時計 67 までは跳ばず、時計 104 で突進（原作 105）。突進は歩き（1.75 px／f）より速い（目標 3.5。試作は車輪の摩擦で決まる）
+{ // 自機が立っている時の、相手の突進の速さと跳ぶ回数（v14rush.py・v14leap.py）。12 か所で 60 秒ずつ。車輪だけで押していた時は、突進の多くが 1〜2 px/f 止まりで、跳ぶのも 1 分に 5 回だった
+  const { put } = require('./world.js'); let up = 0, down = 0, fast = 0, all = 0;
+  for (let k = 0; k < 12; k++) { const w = play('v:14', { enter: false }), s = w.st, e = s.ace; put(w, s.X(126 + 18 * k), w.m.y); let was = false, vm = 0;
+    for (let f = 0; f < 3600; f++, all++) { w.m.hp = w.m.hpMax; frame(w, {}); const g = e.w?.m; if (!g) continue; if (g.jump && !was) up++; was = g.jump; if (g.fallen || g.getup) down++; if (e.dashT > 0) vm = Math.max(vm, Math.abs(g.vx) / VPF); }
+    fast += vm / 12; }
+  say(fast > 3.2 && up / 12 >= 9 && down < all / 100, '場面 14 の相手：自機が立っている時、突進の最高 ' + fast.toFixed(2) + ' px/f（原作 3.5）、1 分に跳ぶ ' + (up / 12).toFixed(1) + ' 回（原作 17）、倒れている時間 ' + (100 * down / all).toFixed(1) + '%（1% まで）'); }
+{ // 相手の始まり（検証 448.1。試作 486）：地図の横 400 の床から歩いて寄り、時計 67 までは跳ばず、時計 104 で突進（原作 105）。突進は歩き（1.75 px／f）より速い（目標 3.5）
   const w = play('v:14'), s = w.st, x0 = s.mx(s.ace.x), xs = []; w.ghost = true; let up = 0, dash = 0, vm = 0;
   for (let f = 0; f < 230 && !(dash && !(s.ace.dashT > 0)); f++) { frame(w, {}); w.m.hp = w.m.hpMax; const e = s.ace, em = e.w.m; if (s.f <= 67) { xs.push(s.mx(e.x)); up += S.inAir(em); } if (e.dashT > 0) { dash = dash || s.f; vm = Math.max(vm, Math.abs(em.vx) / S.PXM / 60); } }
   const ok = Math.round(x0) === 400 && !up && xs[xs.length - 1] < x0 - 15 && Math.abs(dash - 105) <= 2 && vm > 1.75;
