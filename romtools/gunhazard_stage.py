@@ -375,4 +375,23 @@ def alp():
     for k, i in ALP.items(): Image.fromarray(P[i - 1][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png'))
 
 
-if __name__ == '__main__': {'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+
+BIKE = (32, 72, 152); SHELL = (28, 36, 44, 52)   # 状態 ghlubon_hp40 からのフレーム：浮く車両（横・斜め・正面）と、回りながら飛ぶ砲弾の 4 つの向き
+
+
+def lubon():
+    """面 2-8 の浮く車両と、その砲弾。先に ghlubon.py。ほかの敵を消し、自機を 90 px 離して取る"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
+    p = Play('/tmp/ghlubon_hp40.st', 'ghlubon_art'); p.save = lambda *a: None; car, shell = [], []
+    def cut(a, n):
+        w = p.w(); x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (100, 100)); return alone(im.crop((x - n, y - n, x + n, y + n)))
+    for f in range(max(BIKE) + 1):
+        p.guard(); w = p.w(); d = two(w, 0xF56) - two(w, 0xE16); p.step([] if abs(d - 90) < 8 else ['RIGHT'] if d > 90 else ['LEFT'])
+        for a in range(0xE80, 0x1240, 0x40):
+            if a != 0xF40 and u(p.w(), a) and 0 < two(p.w(), a + 0x24) < 600: p.put(a, 0)
+        if f in BIKE: car.append(cut(0xF40, 24))
+        if f in SHELL: shell += [cut(0xBC0, 8)] * 8   # 1 f に 1 コマなので、向きごとに 8 コマ並べる（原作は 8 f で 90 度回る）
+    paper(car, 'ghbike'); paper(shell, 'ghmort')
+
+
+if __name__ == '__main__': {'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

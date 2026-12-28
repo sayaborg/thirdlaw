@@ -1,4 +1,4 @@
-// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b・外壁 1-5c）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）。docs/GUNHAZARD.md の「面 1-1」〜「面 2-2」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
+// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b・外壁 1-5c）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）・2-8（ルボンの森）。docs/GUNHAZARD.md の「面 1-1」〜「面 2-8」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
 // 座標は地図の px（左上原点）。1 px は作品の単位（sim.js の GAME_U.g）。数はどれも原作の実測で、測っていない値には【仮】と書く。
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
@@ -124,8 +124,9 @@ const GH = (function () {
     if (foot - at > MAN.step * PX || e.vy) { e.vy -= A.getG() / FPS; e.y += e.vy / FPS; if (e.y - MAN.h * PX <= at) { e.y = at + MAN.h * PX; e.vy = 0; } } else if (e.x === x) e.y = at + MAN.h * PX;
     e.wk = (e.wk || 0) + (e.go ? MAN.v : 0); e.fr = e.go ? 1 + (e.wk >> 3) % 3 : 0; e.cd = (e.cd ?? MAN.beat / 2) - 1; if (e.cd <= 0 && gap < FOE.sight && !e.vy) { e.cd = MAN.beat; fire(w, e, A.GHWPN.pg.kg); } }   // 歩兵の弾は、人の持つ銃の弾の重さ
   const man = (s, x, y) => ({ type: 'ghman', pic: 'ghman', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(x), y: ground(s, x, y) + MAN.h * PX, hb: A.pxBoxes([-4, 8, -8, 16], PX), step: manStep, gun: DIAG, ...A.hpOf('g', MAN.hp) });
-  function hillFoes(w, s) { if (s.wave-- > 0) return; s.wave = HILL.beat; if (w.enemies.filter(e => !e.ally).length >= HILL.most) return; const x = Math.min(s.W - 14, s.camL + VW + HILL.ahead);
-    w.enemies.push(A.dice(w, 2) ? man(s, x) : unit(s, 'shd', x, { pilot: foePilot, step: foeStep, gun: DIAG, face: -1 })); }
+  // 見回り：beat f ごとに、画面の外の at へ 1 体ずつ。同時に居るのは most まで。pick(w, s, 横, 見下ろす高さ) が、その時の 1 体を返す
+  function patrol(w, s, Q) { if (s.wave-- > 0) return; s.wave = Q.beat; if (w.enemies.filter(e => !e.ally).length < Q.most) w.enemies.push(Q.pick(w, s, ...Q.at(s, w))); }
+  const HILLS_FOE = { beat: HILL.beat, most: HILL.most, at: s => [Math.min(s.W - 14, s.camL + VW + HILL.ahead)], pick: (w, s, x) => (A.dice(w, 2) ? man(s, x) : unit(s, 'shd', x, { pilot: foePilot, step: foeStep, gun: DIAG, face: -1 })) };
   // 大型機：背景の大きさの機体。目当ての所 to へ、速さが 1 f ごとに keep 倍に落ちる動きで寄る（着く所がちょうど to になる速さで出る）
   function shipTo(e, x, y) { const k = 1 - HILL.ship.keep; e.vx = (x - e.x) * k * FPS; e.vy = (y - e.y) * k * FPS; }
   const shipGo = e => { e.x += e.vx / FPS; e.y += e.vy / FPS; if (!e.off) { e.vx *= HILL.ship.keep; e.vy *= HILL.ship.keep; } };
@@ -137,7 +138,7 @@ const GH = (function () {
     first(w, s) { s.wave = HILL.beat / 2; s.lim[1] = s.bound[1] = HILL.end + VW; say(s, 'start', '（通信）追っ手だ。岩山を越えて、大統領のトレーラーと合流しろ'); },
     goal: { climb: '岩山を越えて右へ進む', bombs: '爆弾をしのぐ' },
     steps: {
-      climb(w, s) { hillFoes(w, s); if (s.camL < HILL.end - 1) return; s.lim[0] = s.bound[0] = HILL.end; s.song = { no: '09' }; s.van = van(w, s, HILL.van, 1, HILL.pace); s.van.way = back; s.van.thru = 0; s.van.after = { quiet: 1, go: () => { s.van.way = flee; } };
+      climb(w, s) { patrol(w, s, HILLS_FOE); if (s.camL < HILL.end - 1) return; s.lim[0] = s.bound[0] = HILL.end; s.song = { no: '09' }; s.van = van(w, s, HILL.van, 1, HILL.pace); s.van.way = back; s.van.thru = 0; s.van.after = { quiet: 1, go: () => { s.van.way = flee; } };
         shipIn(w, s); shipTo(s.ship, ...[s.X(HILL.ship.rest[0]), s.Y(HILL.ship.rest[1])]); say(s, 'ship', '（通信）傭兵の大型機だ。爆弾に気をつけろ', 6); s.ph = 'talk'; },
       talk(w, s) { if (quiet(s)) { s.till = HILL.ship.hold; s.ph = 'bombs'; } },
       bombs(w, s) { const Q = HILL.ship, e = s.ship, t = Q.hold - s.till; if (t % Q.beat === 0) shipTo(e, w.m.x, w.m.y + Q.above * PX); if (t % Q.bomb === Q.bomb / 2) bomb(w, e); if (--s.till > 0) return;
@@ -227,8 +228,16 @@ const GH = (function () {
   const hopStep = (w, s, e) => { if (e.hop > 0) e.hop--; if (e.rest > 0) e.rest--; const d = (w.m.x - e.x) / PX; e.cd = Math.max(0, (e.cd ?? HOP.beat) - 1); if (!e.cd && Math.abs(d) < FOE.sight && Math.sign(d) === e.face && !A.inAir(e.w.m)) { e.cd = HOP.beat; fire(w, e); } };
   function hoppers(w, s) { const Q = OUTER.hop; if (s.mx(w.m.x) < Q.from || s.wave-- > 0) return; s.wave = Q.beat; if (w.enemies.filter(e => e.type === 'ghhop').length >= Q.most) return; const r = s.camL + VW + 14, x = r < s.W - 40 && !A.dice(w, 2) ? r : s.camL - 14;
     w.enemies.push(unit(s, 'hop', x, { pilot: hopPilot, step: hopStep, y: ground(s, x, Q.road) })); }
+  // 浮く車両：地面から up px の高さを、自機の上を行き来する。turn px 通りすぎると向きを返す。砲弾は 1 G の放物線で、time f 後に自機の居た所へ落ちる【案】（原作は初速 4 px／f の山なりで、落ちるまでが 55〜60 f）
+  //  acc・lift：横と縦の加速の限り px／f²。look：この f だけ先の地面を見て、高さを合わせる
+  const BIKE = { hp: 40, v: 1.7, acc: 0.05, turn: 70, up: 42, lift: 0.08, look: 20, sight: 150, beat: 90, time: 57, dmg: 24, muzzle: 8 };
+  function bikeStep(w, s, e) { const Q = BIKE, d = (w.m.x - e.x) / PX, a = Q.acc * VPF, b = Q.lift * VPF; if (d * e.dir < -Q.turn) e.dir = -e.dir; e.vx += A.clamp(e.dir * Q.v * VPF - e.vx, -a, a);
+    const to = Math.max(A.groundAt(e.x, 1e9), A.groundAt(e.x + e.vx * Q.look / FPS, 1e9)) + Q.up * PX; e.vy += A.clamp((to - e.y) * 0.05 * FPS - e.vy, -b, b); e.x += e.vx / FPS; e.y += e.vy / FPS;
+    const v = Math.abs(e.vx) / VPF; e.fr = v < 0.5 ? 2 : v < 1.2 ? 1 : 0; if (v > 0.1) e.face = Math.sign(e.vx); if (--e.cd > 0 || Math.abs(d) > Q.sight || off(s, e)) return; e.cd = Q.beat;
+    const t = Q.time / FPS, y = e.y + Q.muzzle * PX; A.foeShot(w, e.x, y, (w.m.x - e.x) / t / VPF, ((w.m.y - y) / t + A.getG() * t / 2) / VPF, Q.dmg, { art: 'ghmort', by: null, lit: 'ghmuz', grav: 1, life: 8, kg: 4, bl: 'ghburst' }); A.seOut(w.m, '19'); }
+  const bike = (s, x) => ({ type: 'ghbike', pic: 'ghbike', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, dir: -1, face: -1, vx: -BIKE.v * VPF, vy: 0, cd: 15, x: s.X(x), y: ground(s, x) + BIKE.up * PX, hb: A.pxBoxes([-18, 36, -9, 18], PX), step: bikeStep, ...A.hpOf('g', BIKE.hp) });
   function posts(w, s, Q) { for (const P = Q.posts; s.post < P.length && P[s.post][1] < s.mx(w.m.x) + Q.ahead; s.post++) { const [k, x, y] = P[s.post];
-      if (k === 'big') w.enemies.push(unit(s, k, x, { pilot: (w2, e, em) => ({ ...stand, ax: em.x - 10, ay: em.y }), step: bigStep, face: -1, y: ground(s, x, y) })); else if (k === 'roof' || k === 'floor') turret(w, s, x, y, k === 'roof' ? -Math.PI / 2 : Math.PI / 2); else if (CRATE[k]) crate(w, s, k, x, y); else w.enemies.push(unit(s, k, x, { pilot: foePilot, step: foeStep, face: -1, y: ground(s, x, y) })); } }
+      if (k === 'big') w.enemies.push(unit(s, k, x, { pilot: (w2, e, em) => ({ ...stand, ax: em.x - 10, ay: em.y }), step: bigStep, face: -1, y: ground(s, x, y) })); else if (k === 'roof' || k === 'floor') turret(w, s, x, y, k === 'roof' ? -Math.PI / 2 : Math.PI / 2); else if (CRATE[k]) crate(w, s, k, x, y); else if (k === 'bike') w.enemies.push(bike(s, x)); else w.enemies.push(unit(s, k, x, { pilot: foePilot, step: foeStep, face: -1, y: ground(s, x, y) })); } }
   const OUT = { ph: 'climb', van: null,
     first(w, s) { const Q = OUTER, [l, r, y] = Q.sill; s.lim[0] = s.bound[0] = Q.left; s.lim[1] = s.bound[1] = Q.end + VW; s.post = 0; s.wave = 0; s.put([s.X(l), s.X(r), s.Y(y), s.Y(y + 4), 1]);
       w.enemies.push({ type: 'ghship', pic: 'ghship', ly: 1, ext: true, ally: 1, thru: 1, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(Q.ship[0]), y: s.Y(Q.ship[1]), hb: [], tb: [], ...A.hpOf('g', 1) });
@@ -337,7 +346,14 @@ const GH = (function () {
         if (s.gone === s.pods.length) s.lost = 'ポッドを 2 つとも奪われた'; if (s.left || raiders(w) || !quiet(s)) return; s.wave = ALPS.over; s.ph = 'won'; },
       won(w, s) { if (s.wave-- > 0) return; s.song = { no: '25' }; say(s, s.gone ? 'one' : 'end', s.gone ? 'アルベルト：ポッドを 1 つ奪われてしまった' : 'アルベルト：なんとか、ポッドを奪われずにすんだな'); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN };
+  // 面 2-8（ルボンの森）：森を右へ抜ける。道の途中に浮く車両が 4 台。見回りの歩兵と機体が、左右から来る
+  const LUBON = { left: 515, end: 4349, out: 4560, ahead: 242, posts: [['bike', 1336], ['bike', 2584], ['bike', 3496], ['bike', 3704]],
+    foe: { beat: 268, most: 3, at: aside(0), pick: (w, s, x, y) => (A.dice(w, 4) ? man(s, x, y) : unit(s, 'raid', x, { ...RAIDER.raid(), y: ground(s, x, y), face: x < s.mx(w.m.x) ? 1 : -1 })) } };   // 歩兵と機体の割合は、原作で見た 21 体（16 と 5）から
+  const FOREST = { ph: 'wood', van: null,
+    first(w, s) { s.lim[0] = s.bound[0] = LUBON.left; s.lim[1] = s.bound[1] = LUBON.end + VW; s.post = 0; s.wave = LUBON.foe.beat; say(s, 'start', 'ブレンダ：倒せば倒すほど、お金がもらえるわ。がんばってね！'); },
+    goal: { wood: '右へ進み、森を抜ける' },
+    steps: { wood(w, s) { posts(w, s, LUBON); patrol(w, s, LUBON.foe); if (s.mx(w.m.x) > LUBON.out && quiet(s)) s.clear = true; } } };
+  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST };
 
   function init(w, id) { const d = D[id], Q = STAGE[id]; A.setGame(w, 'g');
     const s = w.st = { name: id, d, fg: d.fg, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, ph: Q.ph, skin: null, skinTo: null };
