@@ -13,7 +13,7 @@ const FILES = [
   [/^src\/ldrift\.js$/, ['l']],
   [/^src\/tow\.js$/, ['v', 'l', 'l2']],
   [/^assets\/original\/vscenes\.js$/, ['v', 'l2']],
-  [/^src\/(gunhazard|brain)\.js$|^assets\/original\/gunhazard(data|brain)\.js$/, ['gh']],   // brain.js：行動の脚本を動かす係。今使うのはガンハザードの敵だけ
+  [/^src\/(gunhazard|ghcut|brain)\.js$|^assets\/original\/gunhazard(data|brain)\.js$/, ['gh']],   // brain.js：行動の脚本を動かす係。今使うのはガンハザードの敵だけ
   [/^src\/(story|order)\.js$|^assets\/original\/text\//, ['text']],
   [/^src\/page\.html$|^assets\/original\/(art|bg|cells|design|frames|movie|sound|sprites)/, ['page']],
 ];
