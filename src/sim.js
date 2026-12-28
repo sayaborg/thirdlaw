@@ -2881,6 +2881,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       // 進みたい向きと違う側へ体を支えに出す足は、立っていられない急な下り坂へは下ろさず、その手前の縁に置く
       const go = Math.sign(xt - f.x0), down = groundRect(xt, top, m.ign);
       if (go && go !== sgn(inp.mx) && go * slopeOf(down) < 0 && !standable(P, down)) { const edge = down[go > 0 ? 0 : 1]; if ((edge - f.x0) * go > 0) xt = edge - go * SEAM; }
+      // 一歩の先が地形の中（面が、足場を探す高さ top より上）なら、中に埋まった下の床へは下ろさず、面が top より低い所まで手前に置く
+      const wall = go && solidAt(xt, top);
+      if (wall) { const k = go > 0 ? 0 : 1, h = topOf(wall, wall[k]), at = wall[k] + (h < top ? (top - h) / slopeOf(wall) : 0) - go * SEAM; xt = (at - f.x0) * go > 0 ? at : f.x0; }
       let gT = Math.max(gnd(xt, top), hp[1] - P.lAir - 1), xT = xt;   // 足場が無いか、脚の届かない下にある時は、届かない深さで止める（着けずに宙へ離れる）
       if (gT > f.y0 + stepMax && blockedAhead(m, f.x0, Math.sign(xt - f.x0), Math.abs(xt - f.x0), f.y0)) { if (sup.length) m.wallN = -Math.sign(xt - f.x0); xT = f.x0; gT = f.y0; }         // 段差が高すぎる → その場に下ろす。足だけが当たる段も、進めない壁として同じ印に出す（試作 390）
       f.x = f.x0 + (xT - f.x0) * k; f.y = f.y0 + (gT - f.y0) * k + P.swingLift * Math.sin(Math.PI * clamp(f.t, 0, 1));
