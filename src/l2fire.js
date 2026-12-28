@@ -40,7 +40,7 @@
     return !L.length && !men.length; }
   // 段：creep 近づいて時刻を待つ → fuel 燃料の側 → ammo 弾薬の側を助ける → map 車を調べる → end
   const STEP = {
-    creep(s, w) { const m = w.m, near = foes(w).some(e => !e.car && dist(bodyOf(e), m) < FOE.hear), hurt = foes(w).some(e => e.hp < e.hp0); if (!s.mark && s.mx(m.x) > FUEL - 520) { s.mark = 1; say(s, [3, '見ろよ、あの燃料の車。うちの補給隊の印だ。先週、帰らなかったやつだぜ。'], [0, '……ああ。だが、敵に使わせるくらいなら燃やす。時刻を待て。']); }
+    creep(s, w) { const m = w.m, near = foes(w).some(e => !e.car && dist(bodyOf(e), m) < FOE.hear), hurt = foes(w).some(e => e.hp < e.hp0); if (!s.mark && s.mx(m.x) > FUEL - 330) { s.mark = 1; say(s, [3, '見ろよ、あの燃料の車。うちの補給隊の印だ。先週、帰らなかったやつだぜ。'], [0, '……ああ。だが、敵に使わせるくらいなら燃やす。時刻を待て。']); }
       if (near || hurt) alarm(s, 1); else if (s.f / FPS >= SYNC) alarm(s, 0); },
     fuel(s, w) { ammoStep(w, s); if (!s.more && s.f - s.t0 > 8 * FPS) { s.more = 1; foeIn(w, s, FUEL + 620, 'fuel'); foeIn(w, s, FUEL + 700, 'fuel'); }
       if (foes(w).some(e => e.side === 'fuel')) return; say(s, [3, '燃料は片づいた！'], [2, 'こっちは戦車が居る。前へ出られない！'], [0, 'すぐ行く。後ろから突く。']); s.ph = 'ammo'; },
@@ -50,7 +50,7 @@
     start(s, w) { s.gl = 3; s.lim[0] = START - 200; s.lim[1] = AMMO + 760; Object.assign(s, { ph: 'creep', born: 0, away: 0 });
       const mate = (x, tag, o) => { const e = mk('l2ally', MATE.hp, MAN, { vart: 'l2_1_r26', pset: 'l2hum', mirB: 1, ly: 1, ally: 1, blip: 1, ar: 4, tag, cd: 0, x: s.X(x), y: at(s, x), pilot: matePilot, ...o }); w.enemies.push(e); return e; };
       const eddie = mate(START - MATE.back, 'エディー'); s.pair = [mate(AMMO + 430, 'ドルフ', { post: AMMO + 430 }), mate(AMMO + 490, 'マリア', { post: AMMO + 490 })]; s.mates = [eddie, ...s.pair];
-      for (const x of [FUEL - 190, FUEL + 60, FUEL + 330]) foeIn(w, s, x, 'fuel'); carIn(w, s, 'carBig', FUEL - 20, 'fuel', 500); carIn(w, s, 'carBig', FUEL + 330, 'fuel', 500);
+      for (const x of [FUEL + 110, FUEL + 170, FUEL + 330]) foeIn(w, s, x, 'fuel'); carIn(w, s, 'carBig', FUEL - 60, 'fuel', 500); carIn(w, s, 'carBig', FUEL + 330, 'fuel', 500);
       for (const x of [AMMO - 260, AMMO - 120, AMMO + 60, AMMO + 150]) foeIn(w, s, x, 'ammo'); s.cars = [-150, -60, 30, 120].map((x, i) => carIn(w, s, i === 0 ? 'carRear' : 'car', AMMO + x, 'ammo', 150));
       const x = AMMO + 220; s.tank = mk('l2tank', TANK.hp, TANK.box, { vart: 'l2_1_r5', ly: 1, ar: 1, pts: 15, foe: 1, blip: 1, side: 'ammo', face: 1, tt: 0, cd: 60, x: s.X(x), y: at(s, x) + TANK.up * PX, col: '#5a6a4a' }); w.enemies.push(s.tank);
       say(s, [0, 'ここで二手に分かれる。エディーと俺が燃料、ドルフとマリアが弾薬だ。'], [1, '同じ時刻に撃つ。早まるなよ、エディー。'], [3, '俺かよ！']); },
@@ -60,7 +60,7 @@
       for (const e of s.mates) if (e.post == null) e.hp = Math.max(e.hp, 1); (STEP[s.ph])(s, w); w.enemies = w.enemies.filter(e => e.hp > 0); },
     status(s) { return '　' + s.pair.map(e => e.tag + ' ' + (e.weak ? '後ろへ下がった' : Math.ceil(100 * e.hp / e.hp0) + '%')).join('・') + '　弾薬の車 ' + live(s.cars).length + ' 台' + (s.away ? '（逃げた ' + s.away + ' 台）' : ''); },
     aim(s, w) { const m = w.m, L = foes(w), of = k => L.filter(e => e.side === k), near = k => { const e = closest(of(k), m); return e && bodyOf(e); };
-      if (s.ph === 'creep') { const left = Math.max(0, Math.ceil(SYNC - s.f / FPS)); return s.mx(m.x) < FUEL - 460 ? { text: '燃料の車へ近づく　撃つのは ' + left + ' 秒後', to: { x: s.X(FUEL - 420) } } : { text: '撃たずに待つ　あと ' + left + ' 秒' }; }
+      if (s.ph === 'creep') { const left = Math.max(0, Math.ceil(SYNC - s.f / FPS)); return s.mx(m.x) < FUEL - 260 ? { text: '燃料の車へ近づく　撃つのは ' + left + ' 秒後', to: { x: s.X(FUEL - 225) } } : { text: '撃たずに待つ　あと ' + left + ' 秒' }; }
       if (s.ph === 'fuel') return { text: '燃料の車と守りを倒す　残り ' + of('fuel').length, to: near('fuel') }; if (s.ph !== 'ammo') return null;
       const run = s.ran ? closest(live(s.cars), m) : null; return run ? { text: '逃げる弾薬の車を止める　残り ' + live(s.cars).length + ' 台', to: run } : { text: 'ドルフとマリアを助ける　残り ' + of('ammo').length, to: near('ammo') }; } };
   kit.fire = { FUEL, AMMO, SYNC, RUN };
