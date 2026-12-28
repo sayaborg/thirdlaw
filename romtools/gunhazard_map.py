@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """ガンハザードの面を歩いて、手前の面（BG1）と奥の面（BG2）の絵をつなぐ。出す所：assets/original/bg/
   python3 romtools/gunhazard_map.py 1-1    → gh_1-1.png（地図）・gh_1-1_far.png（奥の景色）
+  python3 romtools/gunhazard_map.py solid 1-2 [フレーム]   → 右へ進んで見えた所の当たりを、16 px の升で書き出す
 画面の位置は主記憶 $2C（横）・$2E（縦）。会話の窓が出ている間、PPU の値は窓の面の物になるので、送りは主記憶から、絵の置き場は窓の無いフレームの値から取る。
 面 1-1 は横 1362 から 2962 まで送られ、床は画面の座標で縦 176 px。空の色と、火の照り返しは、画面の行ごとの塗りと足し算で、VRAM の絵には入っていない。画面の色と比べて行ごとの値を求め、絵に入れる（light）。"""
 import collections
@@ -16,6 +17,7 @@ from valken_shots import ROOT
 
 SEA = 152   # 奥の絵の、空の終わる行
 EDGE = 8   # 面の地図は横 256 px で一巡するので、画面の右端の 8 px までには、まだ前の列が残る
+TALL = 8   # 縦にこれだけ動いたら、もう 1 枚取る
 
 
 def cam(w):
@@ -35,7 +37,7 @@ def left(f):
 
 
 # 面ごとの道：[名前に足す物, 歩くフレームの数, 操作, 絵を取るか]。色が替わる所で名前を分ける
-ROUTE = {'1-1': [('', 2200, right, 1), (None, 2000, tap, 0), ('_red', 4000, left, 1)]}
+ROUTE = {'1-1': [('', 2200, right, 1), (None, 2000, tap, 0), ('_red', 4000, left, 1)], '1-2': [('', 3000, right, 1), (None, 1200, right, 0)], '1-3': [(None, 2860, right, 0)]}
 HP, WALK = 0x0E24, 0x65   # 自機の耐久と、機体で動いている時の印。道の途中で倒れないよう、耐久を始めの値へ戻す
 
 
@@ -48,8 +50,8 @@ def guard(e, full):
 
 
 def light(shots):
-    """画面の行ごとの [空の色, 照り返しで足される色]。同じ高さの画面の、同じ行の全部の点から、一番多い値を取る。計器に隠れる行は隣の値"""
-    low = min(q[0][1] for q in shots); shots = [q for q in shots if q[0][1] == low][::3]; sky, glow = ([collections.Counter() for _ in range(224)] for _ in range(2))
+    """画面の行ごとの [空の色, 照り返しで足される色]。いちばん多い高さの画面の、同じ行の全部の点から、一番多い値を取る。計器に隠れる行は隣の値"""
+    low = collections.Counter(q[0][1] for q in shots).most_common(1)[0][0]; shots = [q for q in shots if q[0][1] == low][::3]; sky, glow = ([collections.Counter() for _ in range(224)] for _ in range(2))
     for _, st, im in shots:
         R = bg.regs(bg.blocks(st)['PPU'])[0]; L = []
         for k in (0, 1):
@@ -123,12 +125,35 @@ def main(stage, every=48):
         for f in range(frames):
             e.step(keys(f)); w = e.ram()[WRAM]; at = cam(w)
             guard(e, full)
-            if take and (last is None or abs(at[0] - last[0]) >= every or at[1] != last[1]):
+            if take and (last is None or abs(at[0] - last[0]) >= every or abs(at[1] - last[1]) >= TALL):
                 last = at; shots.append((at, e.save(), np.array(e.img())[:224, :256].astype(int))); R = bg.regs(bg.blocks(shots[-1][1])['PPU'])[0]
                 if not base and R[0]['h']: base = [r['nb'] for r in R]   # 絵の置き場は、窓の無いフレームから
         if take: join(stage, tail, shots, base)
     even(stage)
 
 
+SOLID, KIND = 0x1F000, {0x00: '.', 0x81: '#', 0x8D: '='}   # 当たりの表（主記憶 $7F:F000）：1 升 16 px・2 バイト（はじめの 1 つが種類）、横 64 × 縦 32 升で一巡。#：壁と床、=：下から抜けられる床
+
+
+def solid(stage, frames=3300):
+    """右へ進みながら、画面に入った升の当たりを集める。{(世界の横の升, 縦の升): 種類}"""
+    g = Game(); g.start(0, stage, wait=300); e, full, out = g.e, [0], {}
+    for f in range(int(frames)):
+        e.step(right(f)); guard(e, full)
+        if f % 4: continue
+        w = e.ram()[WRAM]; x, y = cam(w)
+        for Y in range((y + 31) // 16, (y + 208) // 16):
+            for X in range((x + 15) // 16, (x + 240) // 16):
+                v = w[SOLID + Y % 32 * 128 + X % 64 * 2]
+                if out.setdefault((X, Y), v) != v: print('途中で替わった升', X, Y, hex(out[X, Y]), hex(v)); out[X, Y] = v
+    return out
+
+
+def draw(cells):
+    xs, ys = ([q[i] for q in cells] for i in (0, 1))
+    print('横の升', min(xs), '〜', max(xs), '、種類', {hex(k): n for k, n in collections.Counter(cells.values()).items()})
+    for Y in range(min(ys), max(ys) + 1): print(str(Y).rjust(3), ''.join(KIND.get(cells[X, Y], '?') if (X, Y) in cells else ' ' for X in range(min(xs), max(xs) + 1)))
+
+
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    draw(solid(*sys.argv[2:])) if sys.argv[1] == 'solid' else main(*sys.argv[1:])

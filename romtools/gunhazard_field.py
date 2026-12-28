@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""ガンハザードの面の、手前の地図と当たりを、主記憶に広げられた表から 1 枚で取り出す（面を歩かなくてよい）。
+  python3 romtools/gunhazard_field.py 1-2 出力フォルダ [左 右 下]    → gh_1-2.png（地図）と、当たりの四角の並び（assets/original/gunhazarddata.js の rects）。左・右・下は、使う範囲（世界の px）
+表（主記憶 $7F）：$0082 部品の絵（8 バイト＝8 px の絵 4 つの札。768 個）、$1882 部品の当たり（1 バイト）、$1B82 区画の番号の並び（横 $A5 × 縦 $A7）。
+区画は 256 px 四方で、16 px の部品が 16 × 16。部品の番号の下 8 bit は $A3 の指す所（1 区画 256 バイト）、上 2 bit は $9F の指す所（1 区画 64 バイト）。
+奥の景色は、始めの画面の 1 枚だけを出す。横へ送る面の奥の景色と、画面の行ごとの塗りは gunhazard_map.py。"""
+import collections
+import os
+import struct
+import sys
+
+import numpy as np
+from PIL import Image
+
+import bg
+from gunhazard import WRAM, Game
+from gunhazard_map import right, tap
+from snesgfx import blocks, rgb555, tile4
+
+PARTS, SOLID, ROOMS = 0x10082, 0x11882, 0x11B82
+
+
+def parts(ram):
+    """部品の番号（縦, 横）。升は 16 px"""
+    word = lambda a: int(ram[a]) | int(ram[a + 1]) << 8
+    W, H, low, high = word(0xA5), word(0xA7), 0x10000 + word(0xA3), 0x10000 + word(0x9F)
+    y, x = np.mgrid[0:H * 16, 0:W * 16]
+    room = ram[ROOMS:ROOMS + W * H].reshape(H, W)[y // 16, x // 16].astype(int)
+    y, x = y % 16, x % 16
+    return ram[low + room * 256 + y * 16 + x].astype(int) | (ram[high + room * 64 + y * 4 + x // 4].astype(int) >> (6 - 2 * (x % 4)) & 3) << 8
+
+
+def picture(state, ram, grid):
+    b = blocks(state)
+    colors = np.array([(*rgb555(v), 255) for v in struct.unpack('>256H', b['PPU'][63:63 + 512])], np.uint8)
+    colors[::16] = 0
+    out = np.zeros((*(16 * n for n in grid.shape), 4), np.uint8)
+    for p in np.unique(grid):
+        tile = np.zeros((16, 16, 4), np.uint8)
+        for i, (lo, hi) in enumerate(ram[PARTS + 8 * p:PARTS + 8 * p + 8].reshape(4, 2)):
+            e = int(lo) | int(hi) << 8
+            t = np.array(tile4(b['VRA'], (e & 0x3FF) * 32)).astype(int)
+            t = np.where(t, t + (e >> 10 & 7) * 16, 0)
+            t = t[::-1 if e & 0x8000 else 1, ::-1 if e & 0x4000 else 1]
+            tile[i // 2 * 8:i // 2 * 8 + 8, i % 2 * 8:i % 2 * 8 + 8] = colors[t]
+        for y, x in zip(*np.where(grid == p)):
+            out[y * 16:y * 16 + 16, x * 16:x * 16 + 16] = tile
+    return out
+
+
+def field(stage):
+    """[地図の絵, 升ごとの当たり, 奥の景色の画面 1 枚（送らない面はこれで足りる。送る面は gunhazard_map.py）]"""
+    g = Game()
+    g.start(0, stage)
+    for f in range(340):   # 会話の窓が閉じるまで
+        g.e.step(right(f) if f < 300 else tap(f))
+    ram = np.frombuffer(g.e.ram()[WRAM], np.uint8)
+    grid = parts(ram)
+    st = g.e.save(); print('奥の景色の送り', {k: bg.regs(bg.blocks(st)['PPU'])[0][1][k] for k in 'hv'})
+    return picture(st, ram, grid), ram[SOLID + grid], bg.bgmap(st, 1)[0][1:225]
+
+
+WALL, LEDGE = 0x81, 0x8D   # 壁と床・下から抜けられる床
+# 坂：種類 → 升の中の [左, 右, 左の端の高さ, 右の端の高さ]（升の上の端から下へ px）。面 1-3 を歩いた足もとの高さと合う。急な坂（$88・$89・$98・$99）は縦 2 升で 1 本
+SLOPE = {0x82: (0, 16, 0, 16), 0x83: (0, 16, 0, 8), 0x84: (0, 16, 8, 16), 0x88: (0, 8, 0, 16), 0x89: (8, 16, 0, 16), **{0x85 + i: (0, 16, 16 * i / 3, 16 * (i + 1) / 3) for i in range(3)}}
+SLOPE |= {k + 0x10: (16 - b, 16 - a, r, l) for k, (a, b, l, r) in SLOPE.items()}   # 上り。下りの左右を返した形
+CEIL = {0xA2: (0, 16), 0xB2: (16, 0)}   # 45 度に傾いた天井：種類 → 升の下の面の [左の端, 右の端] の高さ。まわりの升と絵から（面 1-4）
+
+
+def boxes(solid):
+    """当たりの升を、横に長くつないだ四角 [左, 上, 右, 下（抜けられる床は、そのあとに 1。坂は 0, 左の端の縦, 右の端の縦。傾いた天井は、さらに下の面の左の端の縦, 右の端の縦）] にする。知らない種類の升は、種類と数を伝えて入れない"""
+    out, other = [], collections.Counter(solid[~np.isin(solid, (0, WALL, LEDGE, *SLOPE, *CEIL))].tolist())
+    if other: print('入れていない当たり', {hex(k): n for k, n in other.items()})
+    for kind in (WALL, LEDGE):
+        open_ = {}
+        for y, row in enumerate(np.vstack([solid == kind, np.zeros(solid.shape[1], bool)])):
+            edge = np.flatnonzero(np.diff(np.r_[0, row.astype(int), 0]))
+            runs = set(zip(edge[::2].tolist(), edge[1::2].tolist()))
+            for run in [r for r in open_ if r not in runs]:
+                out.append([run[0] * 16, open_.pop(run) * 16, run[1] * 16, y * 16] + ([1] if kind == LEDGE else []))
+            for run in runs: open_.setdefault(run, y)
+    for kind, (a, b, l, r) in SLOPE.items():
+        for y, x in np.argwhere(solid == kind).tolist():
+            X, Y = x * 16, y * 16
+            out.append([X + a, Y, X + b, Y + 16, 0, round(Y + l, 2), round(Y + r, 2)])
+            if kind in (0x89, 0x99): out.append([X, Y, X + 8, Y + 16] if kind == 0x89 else [X + 8, Y, X + 16, Y + 16])   # 急な坂の下の升は、残りの半分が壁
+    for kind, (l, r) in CEIL.items(): out += [[x * 16, y * 16, x * 16 + 16, y * 16 + 16, 0, y * 16, y * 16, y * 16 + l, y * 16 + r] for y, x in np.argwhere(solid == kind).tolist()]
+    return sorted(out)
+
+
+def main(stage, out, *span):
+    im, solid, far = field(stage)
+    left, right_, low = map(int, span or (0, im.shape[1], im.shape[0]))
+    os.makedirs(out, exist_ok=True)
+    Image.fromarray(im[:low, left:right_]).save(os.path.join(out, f'gh_{stage}.png')); Image.fromarray(far).save(os.path.join(out, f'gh_{stage}_far.png'))
+    rects = [[max(r[0], left) - left, r[1], min(r[2], right_) - left, min(r[3], low), *r[4:]] for r in boxes(solid) if r[2] > left and r[0] < right_ and r[1] < low]
+    print(f'{stage}：W {right_ - left}, H {low}, rects {rects}')
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])
