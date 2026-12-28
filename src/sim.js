@@ -1890,7 +1890,7 @@ function armsPick(w, kind) { const m = w.m; if (kind === 'H') { const over = Mat
 //  next は次の武器へ進め、最後を越えたら true を返す（画面はそこで主砲に切りかえる）。first は最初の武器へ戻す
 const slotNext = (a, has = () => true) => { for (let i = a.cur + 1; i < a.slots.length; i++) if (has(a.slots[i])) { a.cur = i; return false; } return true; }, slotHud = (K, a) => K.name(a) + '（枠 ' + (a.cur + 1) + '/' + a.slots.length + '）';   // レイノス・レイノス2：枠を順に
 //  弾の残り（検証 412 章。試作 450）：どの武器も同じ形「弾 残り/弾倉 予備 n 込め直し」。q：弾倉 mag と予備 res の始めの数、s：今の数（rel・rest は残りの秒）
-const ammoHud = (q, s) => (q.mag === Infinity ? '' : ' 弾 ' + Math.max(0, Math.ceil(s.mag)) + '/' + q.mag) + (q.res ? ' 予備 ' + s.res : '') + (s.rel > 0 ? ' 込め直し' : s.rest > 0 ? ' 戻り待ち' : '');
+const ammoHud = (q, s) => (q.mag === Infinity ? s.mag > 0 ? '' : ' 弾なし' : ' 弾 ' + Math.max(0, Math.ceil(s.mag)) + '/' + q.mag) + (q.res ? ' 予備 ' + s.res : '') + (s.rel > 0 ? ' 込め直し' : s.rest > 0 ? ' 戻り待ち' : '');
 //  盾（欄 shield。持たない一式は null）：front は前から来た物を決まり GUARD で防ぐ（ヴァルケン。下の guardMul）。plate は機体と一緒に動く板で、板に触れた弾だけが止まる（レイノス2。下の plateContact）。
 //   down：離してから下ろしきるまでの f。その間は構えたままで、守り、撃てない（ヴァルケン $82:9194 ＋ レイノス2 の盾の物の箱。検証 550.2。プ＋実）
 //  iA：持っている武器の回しにくさ（慣性の比。いちばん軽い武器を 1）。腕が銃を振るのに使う仕事はどの武器でも同じとみて、回る速さは 1/√iA（½Iω² が同じ）。
@@ -2002,7 +2002,7 @@ const KITS = {
       m.rcv += p * dirs.length / P.gunM;
       for (const d of dirs) { const g = m.aim + d * m.facing * Math.PI / 128; w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: lob ? 8 : 3, big: 0, own: 1, art: Q.art + (lob ? '' : L + 1), wd: pw, p, ...(lob ? { grav: 1, ric: Q.ric, ricSe: Q.ricSe, rest: Q.rest, bl: 'ghfire' } : { bl: ['ghhit', 'ghwall'] }) }); }
       muzLit(w, fr.muz[0], fr.muz[1], 'ghmuz'); seOut(m, Q.se); if (!lob) casing(w, m, m.x, m.y); },
-    first: a => { a.cur = 0; }, next: slotNext, name: a => { const [Q, L] = ghWpn(a.slots[a.cur]); return Q.name + ' ' + (L + 1); }, off: () => 'keep', flat: () => 0, hum: a => { const [Q] = ghWpn(a.slots[a.use]); return a.ws[a.use].lit ? Q.hum : ''; },
+    first: a => { a.cur = 0; }, next: slotNext, name: a => { const [Q, L] = ghWpn(a.slots[a.cur]); return Q.name + (Q.mag.length > 1 ? ' ' + (L + 1) : ''); }, off: () => 'keep', flat: () => 0, hum: a => { const [Q] = ghWpn(a.slots[a.use]); return a.ws[a.use].lit ? Q.hum : ''; },
     hud: (m, a) => { const [Q, L] = ghWpn(a.slots[a.cur]), s = a.ws[a.cur]; return KITS.g.name(a) + ammoHud({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }); }, pick: () => {} },
   v: { game: 'v', shield: { front: 1, down: 4 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, k = a.use, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;

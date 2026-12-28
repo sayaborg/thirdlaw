@@ -5,6 +5,7 @@ import numpy as np
 from gunhazard import WRAM, Game
 from gunhazard_map import cam, guard, right, tap
 MAN, STEP = 0xE40, 0x1CE4
+ASK, songs = 0x1F00, ['25', '0B']   # 音の係への頼み（$10 曲と番号）。頼まれた時の状態を残し、gunhazard_song.py が録る
 two = lambda w, a: int(np.frombuffer(bytes(w[a:a + 2]), '<i2')[0])
 four = lambda w, a: int(np.frombuffer(bytes(w[a:a + 4]), '<i4')[0]) / 65536
 g = Game(); g.start(0, '1-4', 30); e = g.e; ram = lambda: e.ram()[WRAM]; full = [0]
@@ -14,11 +15,17 @@ def heal():
     if 0 < two(ram(), MAN + 0x24) < 120: e.data.memory.assign(0x7E0000 + MAN + 0x24, '<u2', 220)
 
 
+
+def song():
+    w = ram()
+    if w[ASK] == 0x10 and '%02X' % w[ASK + 1] in songs: songs.remove('%02X' % w[ASK + 1]); open('/tmp/ghfoot_%02X.st' % w[ASK + 1], 'wb').write(e.save())
+
+
 for f in range(14000):   # 段 9 は橋から下へ降りる（$1CE4。gunhazard_script.py）
     w = ram(); step = two(w, STEP)
     if f > 10000 and not step: break
     guard(e, full); e.step((['LEFT'] * (two(w, 0xE16) > 150) or ['DOWN'] + ['B'] * (f % 60 < 8)) if step == 9 else right(f))
-for t in range(2400): e.step(tap(t))
+for t in range(2400): e.step(tap(t)); song() if t < 100 else None
 cell = e.save(); open('/tmp/ghfoot_cell.st', 'wb').write(cell)
 
 
@@ -41,7 +48,7 @@ for t in range(120):
     for a in now - set(seen): print(f'拳銃 {t} f：速さ {four(w, a + 0xC):.2f} px/f、威力 {two(w, a + 0x24)}')
     seen = dict.fromkeys(now)
 e.load(gun)
-for t in range(440): e.step(['DOWN', 'B'] if 25 < t < 35 else [])   # 下とジャンプで出口に入る
+for t in range(440): e.step(['DOWN', 'B'] if 25 < t < 35 else []); song() if t < 200 else None   # 下とジャンプで出口に入る
 open('/tmp/ghfoot_down.st', 'wb').write(e.save())
 P, wait, n = [], [], 0
 for t in range(6000):   # 下の道を右へ。機体の枠に着くと、触れただけで乗る

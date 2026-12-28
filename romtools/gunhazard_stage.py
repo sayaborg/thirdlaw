@@ -6,6 +6,7 @@
   python3 romtools/gunhazard_stage.py hill    → 面 1-3：ghshd.png（盾を持つ敵機）・ghman.png（歩兵）
   python3 romtools/gunhazard_stage.py ship    → ghtad.png（面 1-3 のタッドポール。ほかの敵の絵と同じ左向きに返す）・ghbomb.png（爆弾）
   python3 romtools/gunhazard_stage.py foot    → 機体を降りた人：ghal.png（アルベルト）・ghbren.png（ブレンダ）。先に romtools/scratch/verify/ghfoot.py で、面 1-5 の状態を作る
+  python3 romtools/gunhazard_stage.py cell    → 面 1-5 の監房：ghdoor.png（扉）・ghlie.png（倒れた兵）・faces/g_albert3.png・g_brenda4.png
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
@@ -158,6 +159,22 @@ def foot():
         paper(out, name)
 
 
+def cell():
+    """監房：扉（閉じた絵。壊れた後の絵は地図に入っている）と、扉と一緒に倒れた兵と、会話の顔 2 つ。先に ghfoot.py"""
+    from gunhazard_field import field
+    paper([Image.fromarray(field('/tmp/ghfoot_cell.st')[0]).crop((168, 89, 232, 153))], 'ghdoor')
+    g = Game(); g.start(0, '1-1', 1); e = g.e; e.load(open('/tmp/ghfoot_gun.st', 'rb').read()); e.step([]); w = e.ram()[WRAM]; x, y = word(w, 0x1200 + 0x16), word(w, 0x1200 + 0x1A)
+    paper([alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - 16, y - 16, x + 16, y + 16)))], 'ghlie')
+    e.load(open('/tmp/ghfoot_cell.st', 'rb').read()); [e.step(['LEFT']) for _ in range(400)]; last, still, page, f = None, 0, 0, 0
+    SHOW = {6: 'brenda4', 21: 'albert3'}
+    while page < 21:   # 文字のある頁を数える。6 頁目が「うまく　アークに近づこうと」、21 頁目が「なにっ？」
+        im = np.array(e.img())[:224, :256].astype(int); text = im[172:216, 52:230].max(2) > 200; still = still + 1 if last is not None and (text == last).all() else 0; last = text
+        if still == 14 and text.sum() > 30:
+            page += 1
+            if page in SHOW: Image.fromarray(im[175:215, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{SHOW[page]}.png'))
+        e.step(['A'] if still >= 14 and f % 6 < 2 else []); f += 1
+
+
 BRENDA = {5: 'brenda2', 13: 'brenda', 37: 'brenda3'}   # 会話の頁 → 顔（叫ぶ・横顔・正面）
 
 
@@ -175,4 +192,4 @@ def brenda():
         if page in BRENDA: Image.fromarray(np.median(seen, axis=0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{BRENDA[page]}.png'))
 
 
-if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'brenda': brenda}[sys.argv[1]]()

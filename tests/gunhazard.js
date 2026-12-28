@@ -19,12 +19,13 @@ for (const k of BODY) { let fell = 0, tilt = 0, n = 0; for (const id of ID.filte
     tilt = Math.max(tilt, top); if (top > 1.2) fell++; }
   ok(!fell, `${GM.MECHS[k].name}：撃ちながら動いて倒れた ${fell} / ${n}、傾きの最大 ${tilt.toFixed(2)}`); }
 // 面を自動の操作で通す：弱い段 1 の武器と、強い段 5 で、段が順のとおりに最後まで進むか
+//  ghost：傷を受けない。面 1-3 の爆弾は原作の傷（直撃 14 と、続けて 4 を 5 回）で、狙って避けない操作では、残る時と倒れる時が半々になる
 //  操作：段の行きたい側（WAY。無ければ動かない）へダッシュと歩きを交ぜて進み、止まったら跳ぶ。近い敵を撃つ
 { const PX = S.gameUnits('g').px, RUN = {
   '1-1': { way: { walk: () => 1, back: () => -1, drive: (s, x) => (s.mx(s.van.x) - x < -10 ? -1 : 0) }, order: 'walk quay meet back drive duel end', song: '26', van: [847, 10], skin: 'ghred' },   // 右へ歩き、レロスとの会話、アークから逃げて左へ、トレーラーで格納庫へ、アークを退ける
   '1-2': { way: { street: () => 1 }, order: 'street come meet duel ram thrown yield leave', song: '14', van: null, skin: null },
-  '1-3': { way: { climb: () => 1, bombs: s => ((s.f / 160 | 0) % 2 ? 1 : -1) }, hop: 160, order: 'climb talk bombs away end', song: '09', van: [186, 10], flee: 1, skin: null } };   // 街を右へ抜け、アークと戦い、トレーラーの体当たりのあと、アークが退く
-for (const [id, R] of Object.entries(RUN)) if (GM.STAGES['g:' + id].has) for (const arm of ['vg1', 'vg5']) { const w = play('g:' + id, { gear: { g: [arm] } }), s = w.st, seen = [], full = w.m.hp; let hop = 0, still = 0, was = 0, f = 0, song = '', far = 0, held = false, hit = 0, lag = 0, from = null, fled = false;
+  '1-3': { way: { climb: () => 1, bombs: s => ((s.f / 160 | 0) % 2 ? 1 : -1) }, hop: 160, ghost: 1, order: 'climb talk bombs away end', song: '09', van: [186, 10], flee: 1, skin: null } };   // 街を右へ抜け、アークと戦い、トレーラーの体当たりのあと、アークが退く
+for (const [id, R] of Object.entries(RUN)) if (GM.STAGES['g:' + id].has) for (const arm of ['vg1', 'vg5']) { const w = play('g:' + id, { gear: { g: [arm] } }), s = w.st, seen = [], full = w.m.hp; w.ghost = R.ghost; let hop = 0, still = 0, was = 0, f = 0, song = '', far = 0, held = false, hit = 0, lag = 0, from = null, fled = false;
   for (; f < 18000 && !s.clear && w.m.hp > 0; f++) { const x = s.mx(w.m.x), mx = R.way[s.ph] ? R.way[s.ph](s, x) : 0; if (seen[seen.length - 1] !== s.ph) { seen.push(s.ph); if (s.ph === 'thrown' && arm === 'vg5') s.arc.w.m.th += 2 * Math.PI; }   // 飛ばされて 1 回りして立っても、次の段へ進むか
     if (f % 15 === 0) { still = mx && Math.abs(x - was) < 3 ? still + 1 : 0; was = x; } if (still > 1 && !hop) { hop = R.hop || 70; still = 0; } const jump = hop > 25; if (hop) hop--;
     const e = w.enemies.filter(q => !q.ally && !q.hard && !q.thru && q.hp > 0).sort((a, b) => Math.abs(a.x - w.m.x) - Math.abs(b.x - w.m.x))[0], n = w.enemies.filter(q => q.type === 'ghcar').length;
@@ -33,6 +34,19 @@ for (const [id, R] of Object.entries(RUN)) if (GM.STAGES['g:' + id].has) for (co
   ok(s.clear && seen.join(' ') === R.order, `面 ${id}（${arm}）：${seen.join(' → ')}、${(f / 60).toFixed(0)} 秒で終わる、自機の耐久 ${(100 * w.m.hp / full).toFixed(0)} %、壊した車 ${hit}`);
   const near = R.van ? Math.abs(far - R.van[0]) <= R.van[1] : lag <= 256;    // 1-2：アークが来る時、トレーラーは同じ画面にいる
   ok(near && fled === !!R.flee && s.skin === R.skin && song === 'g_song' + R.song, `面 ${id}（${arm}）：トレーラーは ${far.toFixed(0)} px 走る（${R.van ? '見こみ ' + R.van[0] : 'アークが来る時、自機の ' + lag.toFixed(0) + ' px 後ろ'}${R.flee ? '。爆弾で退いて戻る' : ''}）、色は ${s.skin}、曲は ${song}`); } }
+// 面 1-5：人の姿で始まり、監房でブレンダと会い、銃を拾って通路へ出て、置いてある機体に触れて乗り、脱出する
+if (GM.STAGES['g:1-5a'].has) { const PX = S.gameUnits('g').px, walk = (id, way, n) => { const w = play(id, { mech: 'g' }), s = w.st, seen = []; let still = 0, was = 0, hop = 0, held = false, f = 0, lead = 0, tilt = 0;
+    for (; f < n && !w.over; f++) { const x = s.mx(w.m.x); if (seen[seen.length - 1] !== s.ph) seen.push(s.ph); const mx = way[s.ph] || 0; if (f % 15 === 0) { still = mx && Math.abs(x - was) < 2 ? still + 1 : 0; was = x; } if (still > 2 && !hop) { hop = 60; still = 0; } const jump = hop > 15; if (hop) hop--;
+      const e = w.enemies.find(q => !q.ally && q.hp > 0); frame(w, { mx, jump, jumpPressed: jump && !held, aimX: e ? e.x : w.m.x + (mx || 1) * 9, aimY: e ? e.y : w.m.y, fire: !!e }); held = jump; if (w.m.crew) tilt = Math.max(tilt, Math.abs(w.m.th)); if (id === 'g:1-5b' && s.ph === 'hall' && f > 600) lead = Math.max(lead, Math.abs(s.mx(s.bren.x) - s.mx(w.m.x) - 85)); }
+    return { w, s, seen: seen.join(' '), f, lead, tilt }; };
+  const a = walk('g:1-5a', { wake: -1, arm: 1, out: 1 }, 6000), b = walk('g:1-5b', { hall: 1, ride: 1 }, 9000);
+  ok(a.seen === 'wake hey arm out' && GM.after({ ...a.w, over: { ...a.w.over, t: 999 } })?.to === 'g:1-5b' && a.w.m.crew === 'al' && a.w.m.wv.ws[0].n > 0, `面 1-5 監房：${a.seen}、${(a.f / 60).toFixed(0)} 秒、次は基地の通路`);
+  ok(b.seen === 'hall ride' && b.s.clear && b.w.m.mech === 'g' && !b.w.m.crew && b.s.post === 2 && b.lead < 60 && b.tilt < 1, `面 1-5 基地：${b.seen}、${(b.f / 60).toFixed(0)} 秒、機体に乗って出る。歩兵 ${b.s.post}、ブレンダの居る所のずれの最大 ${b.lead.toFixed(0)} px、人の傾きの最大 ${b.tilt.toFixed(2)}`); }
+// 乗り降り：止まって降りると機体は立ったまま残り、離れてから触れると乗り直す。人の耐久と機体の耐久は別
+for (const [id, mech] of [['g:1-1', 'g'], ['g:1-1', 'v'], ['v:0', 'g']]) { const RD = require('../src/ride.js'), w = play(id, { mech }), aim = d => ({ mx: d, aimX: w.m.x + (d || 1) * 9, aimY: w.m.y }), run = (n, d) => { for (let i = 0; i < n; i++) frame(w, aim(d)); }; w.enemies = []; run(60, 0); const hull = w.m, full = w.m.hp; frame(w, { ...aim(0), ride: true }); GM.tick(w, aim(0));
+  if (!RD.PILOT[w.game]) { ok(w.m === hull, `${id}：人の表の無い作品では降りない`); continue; }
+  const man = w.m, e = w.enemies.find(q => q.hull); run(60, 0); const stay = w.m === man; man.hp -= 1; run(80, 1); const far = Math.abs(w.m.x - e.x), th = Math.abs(hull.th); run(200, -1);
+  ok(man !== hull && man.crew && stay && far > 2 && th < 0.1 && w.m === hull && hull.rider === man && Math.abs(hull.hp - full) < 1, `${id}（${mech}）：降りて ${far.toFixed(1)} m 離れ、戻って触れると乗る。機体の傾き ${th.toFixed(2)}`); }
 // 自機がやられた時：体が消えて爆発が続き、画面が消えてからやり直しになる。撃つ・跳ぶ・当たる音は、別の作品の面でもガンハザードの音
 if (GM.STAGES['g:1-1'].has) { const w = play('g:1-1', { gear: { g: ['vg1'] } }), boom = []; for (let f = 0; f < 60; f++) frame(w, {}); w.m.hp = 0; for (let f = 0; f < 205; f++) { frame(w, {}); boom.push(...w.m.ev.filter(e => e[0] === 'boom')); w.m.ev.length = 0; }
   ok(w.over && w.over.why && w.m.gone && boom.length >= 5 && GM.dimOf(w) > 200, `やられた時：爆発 ${boom.length}、画面の暗さ ${GM.dimOf(w).toFixed(0)}、理由 ${w.over && w.over.why}`); }

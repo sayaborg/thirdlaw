@@ -33,17 +33,24 @@ const RIDE = (function () {
 
   const firm = m => !A.inAir(m) && !m.fallen && !m.jump && Math.abs(m.vx) < SLOW;
   const canAlight = (w, host = w) => { const m = bodyOf(host); return !m.crew && !!(m.rider || PILOT[w.game]) && A.getG() > 0 && !w.fly && firm(m); };
-  function alight(w, host = w) {
-    if (!canAlight(w, host)) return null;
+  const alight = (w, host = w) => (canAlight(w, host) ? out(w, host) : null);
+  function out(w, host) {
     keepHp(w, host); const mech = bodyOf(host), man = mech.rider || crew(w, PILOT[w.game]); mech.rider = null;
     A.placeBody(man, mech.x, A.footAt(mech)); man.facing = man.lf = mech.facing; man.aim = mech.facing > 0 ? 0 : Math.PI; man.ev = [];
     give(w, host, man); const e = hull(w, mech); e.near = host; return e;   // near：降りた人が、まだ機体の前に居る（離れるまで、触れても乗らない）
+  }
+  // 自機が、人の姿で面を始める。at：機体を置いておく床の点 [x, y]。無ければ、機体はこの面に無い
+  function afoot(w, at) {
+    const e = out(w, w); if (!at) { w.enemies.splice(w.enemies.indexOf(e), 1); return null; }
+    A.placeBody(e.w.m, ...at); sync(e); return e;
   }
   function board(w, host, e) {
     keepHp(w, host); keepHp(w, e); const man = bodyOf(host), mech = e.w.m; mech.rider = man; mech.ev = [];
     w.enemies.splice(w.enemies.indexOf(e), 1); give(w, host, mech);
   }
-  const over = (a, b) => { const p = A.bodyBox(a, a.P), q = A.bodyBox(b, b.P); return p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]; };
+  // 触れているか：胴の箱を足の裏まで延ばした四角で見る（人の頭は、機体の胴に届かない）
+  const tall = m => { const [x0, y0, x1, y1] = A.bodyBox(m, m.P); return [x0, Math.min(y0, A.footAt(m)), x1, y1]; };
+  const over = (a, b) => { const p = tall(a), q = tall(b); return p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]; };
   // 考えの側 1 つの、1 拍の乗り降り。want：降りたいか
   function turn(w, host, want) {
     const m = bodyOf(host); if (!m.crew) return want ? !!alight(w, host) : false;
@@ -64,6 +71,6 @@ const RIDE = (function () {
     if (m.y - A.footAt(m) < (P.hStand + P.hCrouch) / 2 - P.hip[1]) return FR.crouch;
     return aim ? FR.aim : FR.stand;
   }
-  const api = { CREW, PILOT, crew, member, hull, alight, board, canAlight, step, hpRate, frameOf };
+  const api = { CREW, PILOT, still, crew, member, hull, alight, afoot, board, canAlight, step, hpRate, frameOf };
   if (node) module.exports = api; return api;
 })();

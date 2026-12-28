@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """ガンハザードの面の、手前の地図と当たりを、主記憶に広げられた表から 1 枚で取り出す（面を歩かなくてよい）。
-  python3 romtools/gunhazard_field.py 1-2 出力フォルダ [左 右 下]    → gh_1-2.png（地図）と、当たりの四角の並び（assets/original/gunhazarddata.js の rects）。左・右・下は、使う範囲（世界の px）
+  python3 romtools/gunhazard_field.py 1-2 出力フォルダ [左 右 下]    → gh_1-2.png（地図）と、当たりの四角の並び（assets/original/gunhazarddata.js の rects）。左・右・下は、使う範囲（世界の px）。面の名前の代わりに、エミュレータの状態のファイル（….st）も渡せる
 表（主記憶 $7F）：$0082 部品の絵（8 バイト＝8 px の絵 4 つの札。768 個）、$1882 部品の当たり（1 バイト）、$1B82 区画の番号の並び（横 $A5 × 縦 $A7）。
 区画は 256 px 四方で、16 px の部品が 16 × 16。部品の番号の下 8 bit は $A3 の指す所（1 区画 256 バイト）、上 2 bit は $9F の指す所（1 区画 64 バイト）。
 奥の景色は、始めの画面の 1 枚だけを出す。横へ送る面の奥の景色と、画面の行ごとの塗りは gunhazard_map.py。"""
@@ -51,9 +51,10 @@ def picture(state, ram, grid):
 def field(stage):
     """[地図の絵, 升ごとの当たり, 奥の景色の画面 1 枚（送らない面はこれで足りる。送る面は gunhazard_map.py）]"""
     g = Game()
-    g.start(0, stage)
-    for f in range(340):   # 会話の窓が閉じるまで
-        g.e.step(right(f) if f < 300 else tap(f))
+    g.start(0, '1-1' if stage.endswith('.st') else stage)
+    if stage.endswith('.st'): g.e.load(open(stage, 'rb').read()); g.e.step([])
+    else:
+        for f in range(340): g.e.step(right(f) if f < 300 else tap(f))   # 会話の窓が閉じるまで
     ram = np.frombuffer(g.e.ram()[WRAM], np.uint8)
     grid = parts(ram)
     st = g.e.save(); print('奥の景色の送り', {k: bg.regs(bg.blocks(st)['PPU'])[0][1][k] for k in 'hv'})
@@ -89,7 +90,7 @@ def boxes(solid):
 
 
 def main(stage, out, *span):
-    im, solid, far = field(stage)
+    im, solid, far = field(stage); stage = os.path.basename(stage).removesuffix('.st')
     left, right_, low = map(int, span or (0, im.shape[1], im.shape[0]))
     os.makedirs(out, exist_ok=True)
     Image.fromarray(im[:low, left:right_]).save(os.path.join(out, f'gh_{stage}.png')); Image.fromarray(far).save(os.path.join(out, f'gh_{stage}_far.png'))
