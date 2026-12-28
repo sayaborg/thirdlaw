@@ -1,0 +1,19 @@
+// 僚機（src/wing.js）：出る・付いてくる・自機と別の敵を撃つ・傷か弾切れで引く・脱出しても任務は続く・次の場面へ様子を持ち越す・任務の始めとやり直しで戻る
+const { play, frame, sow, GM } = require('./world.js'), S = require('../src/sim.js'), WG = require('../src/wing.js');
+let bad = 0; const ok = (name, c, v = '') => { console.log((c ? 'ok  ' : 'NG  ') + name + '　' + v); if (!c) bad = 1; };
+const ID = 'v:12', R = WG.ROLE.line, start = (opt = {}) => { const w = play(ID, { enter: false, ...opt }); sow(w, 977); frame(w, {}); return w; };
+const calm = w => { w.st.todo.forEach(o => { o.done = 1; }); w.st.act = []; w.enemies = w.enemies.filter(e => e.ally); };   // 敵の出ない面にする
+const run = (w, n, inp, see) => { for (let f = 0; f < n; f++) { w.m.hp = w.m.hpMax; frame(w, typeof inp === 'function' ? inp(w, f) : inp); if (see) see(w, f); } };
+const gap = w => Math.abs(w.wing.w.m.x - w.m.x);
+{ const w = start(); calm(w); let far = 0; run(w, 1500, { mx: 1 }, (q, f) => { if (f > 300) far = Math.max(far, gap(q)); }); ok('走る自機に付いてくる', far < R.far + 4 && w.wing.w.m.x > w.m.x - R.far - 4, '一番離れた時 ' + far.toFixed(1) + ' m'); 
+  run(w, 300, {}); const x = w.wing.w.m.x; run(w, 120, {}); ok('自機が止まれば、近くで止まる', gap(w) < R.lead + 3 && Math.abs(w.wing.w.m.x - x) < 0.5, '間 ' + gap(w).toFixed(1) + ' m'); }
+{ const w = start(); calm(w); const y = w.m.y, put = d => { const e = { type: 'suit', pset: 'suit', ext: 1, x: w.m.x + d, y, hp: 1e6, hp0: 1e6, pilot: (q, o, em) => S.flyPad(em, {}) }; w.enemies.push(e); return e; }, a = put(12), b = put(-9); let n0 = 0, n1 = 0; run(w, 420, () => ({ aimX: a.x, aimY: a.y }), (q, f) => { if (f > 120) { n0 += q.wing.foe === a; n1 += q.wing.foe === b; } });
+  ok('自機がねらう敵とは別の敵を撃つ', n1 > n0 * 2 && b.hp < b.hp0, '別の敵をねらった f ' + n1 + '、同じ敵 ' + n0 + '、別の敵の傷 ' + (b.hp0 - b.hp)); const n = w.wing.wing.rounds; ok('撃った分だけ弾が減る', n < R.rounds && n === R.rounds - w.wing.spent, '残り ' + n);
+  w.wing.wing.rounds = 1; run(w, 900, {}); ok('弾が尽きると引いて、面から居なくなる', w.carry.wing.kurtz.out === 'empty' && w.wing.gone && !w.enemies.includes(w.wing), WG.status(w)); }
+{ const w = start(); calm(w); w.wing.hp = w.wing.hp0 * 0.2; run(w, 900, {}); ok('耐久が 1/4 以下で引く', w.carry.wing.kurtz.out === 'hurt' && w.wing.gone && w.wing.hp > 0, WG.status(w)); }
+{ const w = start(); calm(w); const said = new Set(); w.wing.hp = 0; run(w, 600, { mx: 1 }, q => { if (q.st.msgT > 0) said.add(q.st.msg); }); ok('倒れると脱出し、任務は続く', w.carry.wing.kurtz.out === 'lost' && !w.st.lost && !w.over && [...said].some(t => t.includes('脱出')), WG.status(w)); }
+{ let w = start(); w.wing.hp = w.wing.hp0 / 2; w.wing.wing.rounds = 100; frame(w, {}); GM.leave(w); w = play('v:13', { enter: false, keep: true }); frame(w, {}); const q = w.wing; ok('次の場面へ、耐久と弾を持ち越す', q && Math.abs(q.hp / q.hp0 - 0.5) < 0.01 && q.wing.rounds === 100, WG.status(w));
+  w.carry.wing.kurtz.out = 'hurt'; const kept = GM.keep(); w = play('v:13', { enter: false, keep: true }); frame(w, {}); ok('引いた後の場面には出ない', !w.wing);
+  GM.back(kept); GM.leave(w); w = play(ID, { enter: false, keep: true }); frame(w, {}); ok('任務の始めには、満ちて出る', w.wing && w.wing.hp === w.wing.hp0 && w.wing.wing.rounds === R.rounds); }
+{ const w = play('v:0', { enter: false }); frame(w, {}); ok('欄 wing の無い面には出ない', !w.wing && WG.status(w) === ''); }
+process.exitCode = bad;

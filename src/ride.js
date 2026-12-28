@@ -33,6 +33,7 @@ const RIDE = (function () {
   // 人を、足もとが床 (x, y) に来るように置く
   const member = (w, key, x, y, o) => { const m = crew(w, key); A.placeBody(m, x, y); return thing(w, m, { pset: m.pset, ...o }); };
 
+
   const firm = m => !A.inAir(m) && !m.fallen && !m.jump && Math.abs(m.vx) < SLOW;
   const canAlight = (w, host = w) => { const m = bodyOf(host); return !m.crew && !!(m.rider || PILOT[w.game]) && A.getG() > 0 && !w.fly && firm(m); };
   const alight = (w, host = w) => (canAlight(w, host) ? out(w, host) : null);
