@@ -41,7 +41,7 @@ const WING = (function () {
   // 脱出した人：伏せて待ち、自機がそばで止まると走ってくる。敵は人をねらわず、伏せた人の上を弾が通る（欄 thru）。名前のある仲間は、ここでは死なない（docs/WINGMAN.md）
   const come = (w, em) => RD.firm(w.m) && !w.m.crew && Math.abs(w.m.x - em.x) < CALL && Math.abs(A.groundAt(w.m.x, w.m.y) - A.groundAt(em.x, em.y)) < 3;
   const manPilot = (w, e, em) => { const d = w.m.x - em.x, go = come(w, em) && Math.abs(d) > REACH / 2; return { mx: go ? Math.sign(d) : 0, crouch: !go, ax: em.x + (Math.sign(d) || 1) * 10, ay: em.y }; };
-  const bail = (w, e) => { const m = e.w.m, y = A.groundAt(m.x, m.y + 1); return isFinite(y) ? RD.member(w, e.who.crew, m.x, y, { pilot: manPilot, thru: 1, hard: 1 }) : null; };
+  const bail = (w, e) => { const m = e.w.m, y = A.groundAt(m.x, m.y + 1); return isFinite(y) ? RD.member(w, e.who.crew, m.x, y, { pilot: manPilot, thru: 1 }) : null; };
   // 拾えたか：人が、止まっている自機の足もとに着いた
   const picked = (w, man) => come(w, man.w.m) && Math.abs(w.m.x - man.w.m.x) < REACH;
   // 任務の始め：前の任務の様子 all から、次の任務 id の始めの様子を作る。拾えなかった仲間は、次の任務を 1 つ休む。拾われた・自分で引いた仲間は、満ちて戻る。同じ任務のやり直しでは、始めた時の様子に戻る

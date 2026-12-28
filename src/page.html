@@ -896,7 +896,7 @@ const ART = /*ART*/;
     const drawOwn = () => { barPut(w.m); if (w.m.beam) beamPut(w.m.beam);   // 光の線は、撃つ機体の後ろ（原作の画面）
       lit(lookOf().me, w.hurtF, w.hurtN, () => bodyPut(w.m)); };
     // 人の絵（src/ride.js の表 CREW）：コマは動きから選ぶ。絵は左向きで、足の裏は紙のまん中の 9 px 下。体の傾きに回す
-    const crewPut = m => { const C = RIDE.CREW[m.crew], fr = RIDE.frameOf(m), v = C.one && skinOf('vx_' + C.pic + fr), p = C.one ? v && v.width && { im: v } : shotPic({ art: C.pic }); if (!p) { const [x0, y0, x1, y1] = bodyBox(m, m.P); R(ax(x0), ay(y1), ax(x1) - ax(x0), ay(y0) - ay(y1), '#e07030'); return; } const h = p.im.height; spr(p.im, m.x, m.y, m.th * m.facing, h / 2, h / 2 + C.foot - (m.P.hStand - m.P.hip[1]) / PXM, m.facing > 0, PXM / PX, [C.one ? 0 : fr * h, h]); };
+    const crewPut = m => { const C = RIDE.CREW[m.crew], fr = RIDE.frameOf(m), v = C.cells && skinOf('vx_' + C.cells[fr].pic), p = C.cells ? v && v.width && { im: v } : shotPic({ art: C.pic }); if (!p) { const [x0, y0, x1, y1] = bodyBox(m, m.P); R(ax(x0), ay(y1), ax(x1) - ax(x0), ay(y0) - ay(y1), '#e07030'); return; } const h = p.im.height; spr(p.im, m.x, m.y, m.th * m.facing, h / 2, h / 2 + C.foot - (m.P.hStand - m.P.hip[1]) / PXM, m.facing > 0, PXM / PX, [C.cells ? 0 : fr * h, h]); };
     // 乗り降りできる体（自機と、降りて残した機体・仲間）を描く：体の欄 mech（機体の表の名前）か crew（人の表の名前）から
     const bodyPut = m => {
       if (m.crew) { if (jetPic(1)) for (const q of jetsOf(m)) flame(m, jetPic(1), ...q.slice(0, 3), q[4]); crewPut(m); return; }
