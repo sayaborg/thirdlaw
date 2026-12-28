@@ -673,12 +673,13 @@ const mapRects = (rects, W, H, px, F = 320) => rects.flatMap(r => { const [a, b,
 function thinAt(x, y, k) { for (const r of rectsAt(x)) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
 // 歩いて行く先（向き d、床の上を長さ len まで）に、一歩で上がれない（stepMax より高い）段や壁があるか。ys から床を列でたどる。つながった坂は、どれだけ急でも段ではない（設計の見直し 92）
 //  体の高さより深く落ちる所（崖）からは、速さ v で飛び出して落ちる弧をたどり、床に着いたらまた床をたどる。宙では速さを落とせないので、飛ぶ間の長さは len に数えない
-//  tall：今の姿勢の頭までの高さ。床から浮いた箱も、足が下をくぐっても胴は当たるので、壁と同じに見る
-function blockedAhead(m, x0, d, len, ys, v = 0) { const P = m.P, tall = frame(m).loc([0, P.head])[1] - ys, n = Math.ceil(len / (P.stepReach / 4)) || 1, dx = len / n;
+//  床から浮いた箱：足が下をくぐっても胴は当たるので、天井が頭（tall：今の姿勢での高さ）より低くなる縦の面も壁と見る。床と同じく、つながって下がる天井は、どれだけ急でも壁ではない
+function blockedAhead(m, x0, d, len, ys, v = 0) { const P = m.P, tall = frame(m).loc([0, P.head])[1] - ys, n = Math.ceil(len / (P.stepReach / 4)) || 1, dx = len / n; let roof = roofAt(x0, ys + P.stepMax);
   for (let i = 0, was = x0, g = ys, fly = null, end = n; i <= end; i++) { const x = x0 + d * dx * i, top = g + P.stepMax;
     if (fly) { const y = groundAt(x, top); g = fly.y - G / 2 * ((x - fly.x) / v) ** 2; if (y >= g) { g = y; fly = null; } else if (y === NOFLOOR) return false; else end++; }   // 前の点の高さから下を見るので、間で床を突き抜けない
     else g = Math.max(g, floorAlong(was, g, x, m.ign));
-    was = x; if (solidAt(x, g + P.stepMax) || roofAt(x, g + P.stepMax) < g + tall) return true;
+    const over = roof; roof = roofAt(x, g + P.stepMax);
+    was = x; if (solidAt(x, g + P.stepMax) || roof < g + tall && over - roof > P.stepMax) return true;
     if (fly) continue;
     const y = groundAt(x, g + P.stepMax);
     if (y > g - P.hStand) g = y; else if (v > 0 && y !== NOFLOOR) { fly = { x, y: g }; end++; } else return false; }
