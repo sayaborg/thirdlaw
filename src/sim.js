@@ -340,16 +340,18 @@ function landAim(m, i, hx, hy, gM) {
 }
 // 車輪で走れる速さの限り。前方で床の傾きが dk だけ上へ変わる所では、体の縦の速さを v·dk 変える間に、脚が hRoll から hMin まで縮みきらないこと：(v·dk)² ≤ 2 × 沈みしろ × 両脚の力の加速。
 //  床が脚の届かない深さへ急に落ちる所（崖）より先は、手前の傾きが続くとみなす：体はそこで床を離れるので、下の床を続きの坂と見ない
-//  そこまでの距離 d で、止まる時と同じ強さで落とせる分だけ、手前では速くてよい。傾きは沈みしろの 2 倍の長さごとの平均で見る（それより短い出っぱりは脚で受け流す）
+//  そこまでに、止まる時と同じ強さで落とせる分 W（速さの 2 乗）だけ、手前では速くてよい。車輪の止める力は、下り坂では重さの坂に沿う分だけ弱まり、上り坂では強まる（足が滑る急な下りでは、落とせずに増える）。傾きは沈みしろの 2 倍の長さごとの平均で見る（それより短い出っぱりは脚で受け流す）
 function roadCap(m, x, y, gM) {
   const P = m.P, v = Math.abs(m.vx), d = sgn(m.vx), low = P.vWalk / 2, s = P.hRoll - P.hMin, L = 2 * s, e = L / 4, late = v * poseTime(P);
   if (v <= low) return Infinity;
-  const b = Math.min(P.aBrake, P.mu[0] * gM), top = Math.sqrt(2 * s * (P.fLeg2 * G0 - gM)), kNow = slopeOf(groundRect(x, y + 0.05, m.ign)) * d; let off = false;   // off：崖を過ぎた
-  const h = [0, 1, 2, 3, 4].map(i => y - kNow * (4 - i) * e); let cap = Infinity;   // h[4]：今の足もと。手前は今の坂が続いているとみなす
-  for (let i = 0, l = 0; l < late + v * v / (2 * b); l = ++i * e) {
+  const top = Math.sqrt(2 * s * (P.fLeg2 * G0 - gM)), kNow = slopeOf(groundRect(x, y + 0.05, m.ign)) * d; let off = false;   // off：崖を過ぎた
+  const h = [0, 1, 2, 3, 4].map(i => y - kNow * (4 - i) * e); let cap = Infinity, W = 0;   // h[4]：今の足もと。手前は今の坂が続いているとみなす
+  for (let i = 0, l = 0; W < v * v; l = ++i * e) {
     for (let j = h.length; j <= i + 8; j++) { const y1 = off ? 0 : floorAlong(x + d * (j - 5) * e, h[j - 1], x + d * (j - 4) * e, m.ign); off = off || y1 < h[j - 1] - (P.hStand - P.hRollB); h[j] = off ? 2 * h[j - 1] - h[j - 2] : y1; }
     const k0 = (h[i + 4] - h[i]) / L, k = (h[i + 8] - h[i + 4]) / L;
-    if (k > k0) cap = Math.min(cap, Math.sqrt((top / (k - k0)) ** 2 + 2 * b * Math.max(0, l - late)));
+    if (k > k0) cap = Math.min(cap, Math.sqrt(Math.max(0, (top / (k - k0)) ** 2 + W)));
+    if (off && k === k0) break;   // 崖の先まで見終えた
+    const c = 1 / Math.hypot(1, k0); if (l >= late) W += 2 * e * c * (Math.min(P.aBrake, P.mu[0] * gM * c) + gM * k0 * c);
   }
   return Math.max(cap, low);
 }
@@ -369,6 +371,8 @@ function noseSlope(m, x, y, slope, d) {
   for (let l = 0, h = y; l <= go; l += side) { const n = floorAlong(x + d * l, h, x + d * (l + side), m.ign); k = Math.max(k, (n - h) / side); h = n; }
   return d * k;
 }
+// 四角 r の横の面（i：0 左・1 右）が、高さ y で外に出ているか。坂の四角は端の高さまでしか横の面が無い。隣の四角の上の面が端で y より高ければ、その面は地形の中の継ぎ目
+const bareSide = (r, i, y) => { const x = r[i], out = x + (i ? SEAM : -SEAM); if (topOf(r, x) < y || solidAt(out, y)) return false; const n = groundRect(out, y); return !n || topOf(n, x) < y; };
 const BODY_GAP = 0.5;   // 坂の変わり目で、体の位置がずれてもよい幅（m）。隙間は、ずれの sin（傾きの差）倍だけ変わるので、胴の角はその分だけ先の坂から離しておく
 // 胴の両側の角が床に触れない範囲へ傾きを収める。傾けなくても角が触れる急な坂では、触れない所まで反らす。
 // 股関節から坂までの垂直距離と、股関節から胴の角までの長さで限界を求める。slope：胴の角が当たりうる坂、now：今立っている坂。
@@ -2713,7 +2717,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     //  本当の面が遠い（gProbe より深い）ときは、今までどおり一番近い面へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）
     const E = SEAM, t0 = topOf(r, wp[0]), tp = topOut(wp[0], wp[1]);
     let dT = tp - wp[1], b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
-    let dL = solidAt(r[0] - E, wp[1]) ? Infinity : wp[0] - r[0], dR = solidAt(r[1] + E, wp[1]) ? Infinity : r[1] - wp[0];
+    let dL = bareSide(r, 0, wp[1]) ? wp[0] - r[0] : Infinity, dR = bareSide(r, 1, wp[1]) ? r[1] - wp[0] : Infinity;
     if (Math.min(dT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
     const dm = Math.min(dT, dB, dL, dR);
     let nx = 0, ny = 0; if (dm === dT) ny = 1; else if (dm === dB) ny = -1; else if (dm === dL) nx = -1; else nx = 1;
