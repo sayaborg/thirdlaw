@@ -1,5 +1,5 @@
-// レイノス2 の自機・味方・試合の相手がダッシュで背中の噴射も使う決まり（sim.js の dashJet）。node tests/dash_jet.js
-//  平地では、立った所から 90 f で、目標の速さか 5.2 px/f の遅い方の 85 % を越える。力の線は重心を通る。車輪が支えられない急な坂では噴かず、よじ登って倒れない。歩き・ダッシュの制動・ほかの作品では噴かない
+// 床の上で速まる間は背中の噴射でも押す決まりと、レイノス2 の機体が宙でも同じ噴射で横の速さを変える決まり（sim.js の dashJet）。node tests/dash_jet.js
+//  平地では、立った所から 90 f で、目標の速さか 5.2 px/f の遅い方の 85 % を越える。力の線は重心を通る。車輪が支えられない急な坂では噴かず、よじ登って倒れない。歩きの速さに乗った後と、ダッシュの制動では噴かない
 //  宙でも同じ噴射を使う：ダッシュから跳んで、方向を離すか逆を押すと横の速さが落ち、押し続けると残る。立って跳んで押すと 1 px/f まで。原作は romtools/scratch/verify/l2airrelease.py。バーニアで止めきれない回転も、噴射で早く止まる
 const S = require('../src/sim.js'), px = S.gameUnits('l2').px; let bad = 0;
 const say = (ok, s) => { if (!ok) bad++; console.log((ok ? 'ok  ' : 'NG  ') + s); };
@@ -15,7 +15,7 @@ for (const set of ['l2hum', 'l2hum32', 'l2duel1', 'l2duel2', 'l2duel3', 'l2duel5
 for (const k of [1.5, 2]) { const hill = [[-1e4, 1e4, 0, -50], [12, 32, 0, -50, 0, 0, 20 * k], [32, 90, 20 * k, -50]]; let fell = 0;
   for (let i = 0; i < 10; i++) { const r = run('l2', hill.map(q => q.map((v, j) => j < 2 && Math.abs(v) < 1e3 ? v + i * 0.3 : v)), 240, dash); if (r.m.fallen) fell++; }
   say(!fell, `傾き ${k} の坂へダッシュし続けて倒れた ${fell}/10 回`); }
-say(!run('l2', flat, 60, () => ({ mx: 1 })).jet, '歩きでは噴かない');
+for (const set of ['valken', 'leynos', 'l2']) { const r = run(set, flat, 300, () => ({ mx: 1 })); say(r.jet > 0 && r.off < 1e-6 && !r.m.thr.length, set + ' の歩き：歩き出しだけ噴き、最高速に乗ったら止まる'); }
 { const r = run('l2', flat, 90, f => (f >= 45 ? { mx: 0 } : dash())); say(r.jet > 0 && !r.m.thr.length, 'ダッシュを離すと止まる'); }
 // 跳んで 1 秒後の横の速さ [px/f]。run0：助走、mx：離床してから押す向き。air：宙で噴いた刻みの数
 function hop(set, run0, mx) { let air = -1, v0 = 0, v1 = null, n = 0; const w = 40;
@@ -28,5 +28,5 @@ for (const set of ['l2', 'l2b0', 'l2b2', 'l2b3', 'l2b4', 'l2b5', 'l2b6', 'l2b7',
 { const spin = set => { S.setSolids([[-1e4, 1e4, -500, -550]]); const w = S.newWorld(S.PSETS[set]), m = w.m; m.om = 6; let i = 0, top = 0; for (const f of m.feet) f.st = 'AIR'; for (; i < 960 && (Math.abs(m.om) > 0.3 || Math.abs(m.th) > 0.1); i++) { S.step(w, { aimX: m.x + 50, aimY: m.y }, 1 / 240); top = Math.max(top, Math.abs(m.th)); } return { t: i / 240, top }; };
   const a = spin('l2'), b = spin('valken'); say(a.t < b.t && a.top < b.top, `宙で秒速 6 rad に回された時：レイノス2 は ${a.top.toFixed(2)} rad まで・${a.t.toFixed(2)} 秒で戻る（噴射の無いヴァルケンは ${b.top.toFixed(2)} rad・${b.t.toFixed(2)} 秒）`); }
 for (const set of ['valken', 'leynos']) say(!hop(set, 1, 0).n, set + ' は宙でも横へ噴かない');
-for (const set of ['valken', 'leynos']) say(!run(set, flat, 60, dash).jet, set + ' は噴かない');
+for (const set of ['valken', 'leynos']) { const r = run(set, flat, 60, dash), v = r.top / S.PXM / 60; say(r.jet > 0 && r.off < 1e-6 && !r.m.fallen && v > 2.5, `${set} のダッシュ：60 f で ${v.toFixed(2)} px/f（2.5 をこえる。車輪だけでは 0.7）`); }
 process.exit(bad ? 1 : 0);

@@ -1,8 +1,8 @@
 // 谷へ続く下り坂をダッシュで下りる時、谷に着くまでに、脚が受けられる速さまで落とす。node tests/valley_dash.js
 //  車輪の速さの限り roadCap が、下り坂で弱くなるブレーキを平らな所と同じ強さと見ると、落としきれずに谷へ入る
-//  背中の噴射で押す機体（レイノス2 の自機）は、傾き 1 の下り坂では重さより速く前へ押されて床を離れるので、傾き 0.5 だけで見る
+//  背中の噴射が足を床から引き離す急な下り坂でも噴くと、床を離れてブレーキが効かない
 const S = require('../src/sim.js'); let bad = 0;
-for (const set of ['valken', 'leynos', 'l2', 'l2b3']) for (const k of S.PSETS[set].dashJet ? [0.5] : [0.5, 1]) for (const d of [1, -1]) { let v = 0, th = 0, lim = 0;
+for (const set of ['valken', 'leynos', 'l2', 'l2b3']) for (const k of [0.5, 1]) for (const d of [1, -1]) { let v = 0, th = 0, lim = 0;
   for (let z = 0; z < 6; z++) { const L = 150, up = 60;   // 長さ L の下り坂の先の谷（x ＝ 0、高さ 0）から、同じ傾きで上る
     const o = [[-L, 0, k * L, -99, undefined, k * L, 0], [0, up, k * up, -99, undefined, 0, k * up]];
     S.setWorld(S.G0); S.setSolids(d > 0 ? o : o.map(r => [-r[1], -r[0], r[2], r[3], undefined, r[6], r[5]]));
