@@ -3,7 +3,7 @@
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { setGame, ghWpn, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carStep, VCAR, pxBoxes, felled, seOut, shove, footAt, trunkM, dice, hurt, solidAt, touchMe, reboundMe, blastAdd, BOUNCE, fleck, GHWPN, groundRect, thinAt, getG: () => G };
+  const A = node ? require('./sim.js') : { setGame, ghWpn, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, footAt, trunkM, dice, hurt, solidAt, touchMe, reboundMe, blastAdd, BOUNCE, fleck, GHWPN, groundRect, thinAt, getG: () => G };
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE, BR = node ? require('./brain.js') : BRAIN;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -504,7 +504,7 @@ const GH = (function () {
   // 任務の目標（面の表 goal。段ごとに、文か [文, 行く先]）：行く先は、面の横 px か、(w, s) から物を返す関数。向きと距離は共通の側（src/order.js の goal）が足す
   const aim = (w, s) => { const [text, to] = [].concat(STAGE[s.name].goal[s.ph] || ''); if (!text) return null; const p = typeof to === 'function' ? to(w, s) : to && { x: s.X(to) }; return { text: text + (s.ph === 'duel' ? '　アークの耐久 ' + A.hpText(s.arc) : ''), ...(p && { to: { x: p.x, y: p.y } }) }; };
   // pos：原作の計器にある、湧く敵の残り（点の合計のうち、まだ倒していない割合）
-  const hud = w => { const s = w.st, all = BR.quota(s.name); return { msg: T.shown(s), goal: aim(w, s), pos: all && s.quota !== undefined ? '　敵の残り ' + Math.ceil(100 * s.quota / all) + '%' : '' }; };
+  const hud = w => { const s = w.st; return { msg: T.shown(s), goal: aim(w, s), pos: s.quota === undefined ? '' : '　敵の残り ' + Math.ceil(100 * s.quota / BR.quota(s.name)) + '%' }; };   // 湧く敵の段に入るまでは、残りを出さない
   const api = { init, step, cam, hud, PX, VW, VH, has: id => !!(D && D[id]) };
   if (node) module.exports = api; return api;
 })();
