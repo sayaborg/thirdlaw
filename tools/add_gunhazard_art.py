@@ -8,7 +8,7 @@ import glob, json, os, subprocess
 from PIL import Image
 from pics import cut_leg, uri
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); D = os.path.join(ROOT, 'assets/original/sprites/gunhazard/')
-NAMES = {'ghvul': '_rot', 'ghsg': '', 'ghla': '_in', 'ghnap': '', 'ghfire': '', 'ghhit': '', 'ghmuz': '', 'ghcase': '', 'ghvan': '', 'ghleros': '', 'gharc': '', 'ghfoe': '', 'ghbox': '', 'ghcar': '', 'ghshd': '', 'ghman': '', 'ghal': '', 'ghbren': '', 'ghdoor': '', 'ghlie': '', 'ghpres': '', 'ghgi': '', 'ghcap': '', 'ghtad': '', 'ghbomb': '_rot'}   # 絵の名前の終わり（page.html の shotPic・beamPut）：_rot は進む向きへ回す、_in は光の線
+NAMES = {'ghvul': '_rot', 'ghsg': '', 'ghla': '_in', 'ghnap': '', 'ghfire': '', 'ghhit': '', 'ghmuz': '', 'ghcase': '', 'ghvan': '', 'ghleros': '', 'gharc': '', 'ghfoe': '', 'ghcar': '', 'ghshd': '', 'ghman': '', 'ghal': '', 'ghbren': '', 'ghdoor': '', 'ghlie': '', 'ghpres': '', 'ghgi': '', 'ghcap': '', 'ghgun': '_dir', 'ghbig': '', 'ghhop': '', 'ghcrate': '', 'ghbox': '', 'ghcan': '', 'ghshell': '', 'ghnade': '', 'ghship': '', 'ghtad': '', 'ghbomb': '_rot'}   # 絵の名前の終わり（page.html の shotPic・beamPut）：_rot は進む向きへ回す、_in は光の線
 if __name__ == '__main__':
     body = json.loads(subprocess.check_output(['node', '-p', 'JSON.stringify(require("./src/sim.js").GHBODY)'], cwd=ROOT))
     path = os.path.join(ROOT, 'assets/original/art.json'); art = {k: v for k, v in json.load(open(path)).items() if not k.startswith(('gh', 'vx_shot_gh', 'far_gh', 'skin_gh'))}; n0 = len(art)

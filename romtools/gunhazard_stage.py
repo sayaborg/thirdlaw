@@ -8,6 +8,7 @@
   python3 romtools/gunhazard_stage.py foot    → 機体を降りた人：ghal.png（アルベルト）・ghbren.png（ブレンダ）。先に romtools/scratch/verify/ghfoot.py で、面 1-5 の状態を作る
   python3 romtools/gunhazard_stage.py cell    → 面 1-5 の監房：ghdoor.png（扉）・ghlie.png（倒れた兵）・faces/g_albert3.png・g_brenda4.png
   python3 romtools/gunhazard_stage.py base    → 面 1-4：ghpres.png・ghgi.png・ghcap.png・faces/g_gi.png・g_trooper.png
+  python3 romtools/gunhazard_stage.py wall    → 面 1-6：ghgun.png（回る砲台。向き 16 コマ）・ghbig.png（重い機体）・ghhop.png（跳ぶ機体）・ghnade.png・ghshell.png（弾）・ghcrate.png・ghcase1.png・ghcan.png（箱と缶）・ghship.png（輸送機）。先に romtools/scratch/verify/ghwall.py
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
@@ -16,11 +17,11 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 import bg
 from gunhazard import WRAM, Game
-from gunhazard_map import ROUTE, guard, right, tap
+from gunhazard_map import ROUTE, cam, guard, right, tap
 from snesgfx import parse2, render2
 from valken_shots import ROOT
 
@@ -199,6 +200,47 @@ def base():
         Image.fromarray(np.median(F, 0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{name}.png'))
 
 
+WALL = {'ghbig': (24, [('big', 0xF80, 88, 0), ('big', 0xF80, 98, 0)]),   # 重い機体：立つ・撃つ（左手を伸ばす）
+        'ghhop': (24, [('hop', 0xF40, t, m) for t, m in ((80, 0), (288, 1), (336, 1), (192, 0), (16, 0), (32, 0))]),   # 立つ・歩く 3 枚・宙 2 枚
+        'ghcrate': (24, [('crate', 0x1140, 10, 0)]), 'ghcase1': (24, [('box', 0x1100, 20, 0)]), 'ghcan': (24, [('can', 0x1180, 8, 0)])}
+GUNS = [('gun', 0x1140, 60, range(80, 180)), ('low', 0x1140, 30, range(-52, 52))]   # 天井の砲台と床の砲台：[状態, 枠, 右へ進む f, 向けられる向き（上から時計回り、1 周 256）]
+SHIP6 = (2301, 368, 240, 2425)   # 輸送機の前で画面が止まる所・床・紙の一辺・機首の横
+AIM = (0x37, 0x3C)   # 今の向きと、目当ての向き
+
+
+def wall():
+    g = Game(); g.start(0, '1-1', 1); e = g.e
+    def shot(a, n, dy=0): w = e.ram()[WRAM]; x, y = word(w, a + 0x16) + 192, word(w, a + 0x1A) + 192 + dy; im = Image.new('RGBA', (640, 640)); im.paste(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)), (192, 192)); return im.crop((x - n, y - n, x + n, y + n))
+    def load(st, n, keys=()): e.load(open(f'/tmp/ghwall_{st}.st', 'rb').read()); [e.step(list(keys)) for _ in range(n)]
+    for name, (n, L) in WALL.items():
+        P = []
+        for st, a, t, flip in L: load(st, t); q = alone(shot(a, n)); P.append(q.transpose(Image.FLIP_LEFT_RIGHT) if flip else q)
+        paper(P, name)
+    gun = {}
+    for st, a, n, turn in GUNS:
+        load(st, n, ['RIGHT']); s = e.save()
+        for k in range(16):   # コマ k は、真下から反時計回りに 22.5° ずつ
+            v = (128 - 16 * k) % 256
+            if v not in {q % 256 for q in turn}: continue
+            e.load(s)
+            for _ in range(4): [e.data.memory.assign(0x7E0000 + a + q, '|u1', v) for q in AIM]; e.step([])
+            gun[k] = alone(shot(a, 64))
+    for k in (9, 10, 11): gun[k] = gun[16 - k].transpose(Image.FLIP_LEFT_RIGHT)   # 左上は自機が重なるので、右上を返す
+    gun[4] = gun[0].rotate(90); gun[12] = gun[4].transpose(Image.FLIP_LEFT_RIGHT)   # 真横：原作の砲台は向かないので、真下の絵を回す
+    paper([gun[k] for k in range(16)], 'ghgun')
+    for name, st, t in (('ghshell', 'gun', 20), ('ghnade', 'big', 110)): load(st, t); q = alone(shot(0xBC0, 16)); x0, y0, x1, y1 = q.getbbox(); x, y = (x0 + x1) // 2 - 12, (y0 + y1) // 2 - 12; paper([q.crop((x, y, x + 24, y + 24))], name)
+    # 輸送機は背景の面なので、画面が横に止まっている間の何枚もから、奥の景色・機体と人・床を除いて重ねる
+    load('hop', 0); f, (L, floor, side, left), seen = 2060, SHIP6, []
+    while f < 2225:
+        w = e.ram()[WRAM]; e.data.memory.assign(0x7E0E24, '<u2', 480); e.step(right(f) + (tap(f) if f % 3 else [])); f += 1; w = e.ram()[WRAM]; c = cam(w)
+        if c[0] != L: continue
+        s = e.save(); scr = np.array(e.img())[24:216, 8:248, :3]; r = bg.regs(bg.blocks(s)['PPU'])[0][1]; far = bg.bgmap(s, 1)[0][np.ix_((np.arange(24, 216) + r['v'] + 1) % 256, (np.arange(8, 248) + r['h']) % 256)][..., :3]
+        q = np.full((side, side, 4), -1, np.int16); V = np.arange(24, 216) + c[1] - floor + side; ok = (V >= 0) & (V < side); q[V[ok]] = np.dstack([scr, 255 * (np.abs(scr.astype(int) - far).max(2) > 8)])[ok]; seen.append(q)
+    seen = np.ma.masked_less(seen, 0); im = np.ma.median(seen, axis=0).filled(0).astype(np.uint8); im[..., 3] = np.where(im[..., 3] > 127, 255, 0); im[:, :left - L - 8] = 0
+    q = Image.fromarray(np.pad(joined(im[..., 3] > 0) * np.uint8(255), 1)).copy(); ImageDraw.floodfill(q, (0, 0), 128); im[..., 3] = np.where(np.array(q)[1:-1, 1:-1] == 128, 0, 255); im[im[..., 3] == 0] = 0   # 奥の景色と同じ色の点は、囲まれていれば機体の内
+    paper([Image.fromarray(im)], 'ghship')
+
+
 BRENDA = {5: 'brenda2', 13: 'brenda', 37: 'brenda3'}   # 会話の頁 → 顔（叫ぶ・横顔・正面）
 
 
@@ -216,4 +258,4 @@ def brenda():
         if page in BRENDA: Image.fromarray(np.median(seen, axis=0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{BRENDA[page]}.png'))
 
 
-if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'brenda': brenda}[sys.argv[1]]()
