@@ -7,11 +7,11 @@ const WING = (function () {
   // 役割：lead 戦う時に自機より敵の側へ出る長さ、gap 前に出ても、相手とこれだけは間を空ける、back 自機の後ろに居てよい長さ（敵がいない間は、後ろ back から前 lead までの中なら動かない）、half 残りの耐久がこの割合を切ると、戦う時も自機の後ろへ下がる、near 立ち止まる幅、far ここまで離れたら、撃ちながら追いつくのが先、sight 撃つ相手を探す広さ、rounds 持って出る弾の数、low 残りの耐久がこの割合を切ると引く（ガンハザードの原作の決まり）
   //  lead は使い捨ての試しで効き目が一番あった値、rounds は原作の並の僚機（段 1）の値。どちらも遊んで直す【案】
   const ROLE = { line: { lead: 7, gap: 9, back: 6, near: 1.2, far: 13, sight: 28, rounds: 300, half: 0.5, low: 0.25 } };
-  // 乗る人：mech 機体（game.js の表 MECHS の名前）、arms 武器の一式を作る（最後の任務なので、VULCAN はレベル 2）、face 会話の顔、crew 脱出した時の人（src/ride.js の表 CREW）、lines 言うこと（こちらで書いた文【案】）
+  // 乗る人：mech 機体（game.js の表 MECHS の名前）、skin 機体の色違い（絵の名前 skin_<skin>_…。無ければ自機と同じ色）、arms 武器の一式を作る（最後の任務なので、VULCAN はレベル 2）、face 会話の顔、crew 脱出した時の人（src/ride.js の表 CREW）、lines 言うこと（こちらで書いた文【案】）
   const WHO = {
     kurtz: { name: 'カーツ', mech: 'v', arms: () => A.valkenArms({ cur: 0, lv: [2, 0, 0, 1, 0], p: [8, 3, 4, 5, 5] }), role: 'line', crew: 'kurtz', game: 'v', face: 'v_e4', lines: { join: '降りました。隊長の前を受け持ちます', hurt: '機体がもちません。引きます。先へ行ってください', empty: '弾が尽きました。引きます。先へ行ってください', lost: '脱出しました。私は無事です。拾えなければ、先へ行ってください', saved: '助かりました。後ろに乗せてもらいます' } },
     // クラーク：原作の並の機体（ハービーG の色違い。docs/GUNHAZARD.md の「僚機」）。言うことは原作の無線の文。rest と saved は、原作に無い場面なので、こちらの文【案】
-    clark: { name: 'クラーク', mech: 'g', arms: () => A.ghArms(['vg1']), role: 'line', crew: 'clark', game: 'g', face: 'g_clark', lines: { join: '自分が、進路を切り開きましょう', rest: '機体の修理が、まだ終わりません。今回は艦に残ります', hurt: '機体にかなりのダメージを受けてしまいました。撤退します', empty: '弾薬がつきたようです。撤退します', lost: 'これ以上は、機体がもちません。脱出します！', saved: '助かりました。後ろに乗せてもらいます' } } };
+    clark: { name: 'クラーク', mech: 'g', arms: () => A.ghArms(['vg1']), role: 'line', crew: 'clark', skin: 'ghclark', game: 'g', face: 'g_clark', lines: { join: '自分が、進路を切り開きましょう', rest: '機体の修理が、まだ終わりません。今回は艦に残ります', hurt: '機体にかなりのダメージを受けてしまいました。撤退します', empty: '弾薬がつきたようです。撤退します', lost: 'これ以上は、機体がもちません。脱出します！', saved: '助かりました。後ろに乗せてもらいます' } } };
   const KEEP = 5, SAME = 15, HOLD = 1.5, OUT = 9, CALL = 8, REACH = 0.8;   // 相手選びの重み（m に直した損得）：KEEP 今の相手は替えない、SAME 自機がねらっている相手は譲る。HOLD：選び直すまでの秒。OUT：画面の外へこれだけ出たら、引き終わり。CALL：脱出した人が、止まった自機へ走り出す近さ。REACH：そこまで行けば乗れる近さ【案】
   const view = w => { const s = w.st; return [s.X(s.camL), s.X(s.camL + s.vw)]; };
   const foes = w => w.enemies.filter(e => e.hp > 0 && !e.ally && !e.hard && !e.deco && !e.hide && !e.child && !A.isThru(e) && isFinite(e.x));
@@ -36,7 +36,7 @@ const WING = (function () {
   const tell = (w, e, k) => { e.say = e.who.lines[k]; };
   // 出る：機体を、地図の横 at px の床に置く。MECHS：機体の表
   function join(w, Q, q, MECHS) {
-    const K = WHO[Q.who], x = w.st.X(Q.at), e = RD.mech(w, K.mech, MECHS[K.mech], K.arms(), x, A.groundAt(x, w.m.y + 3), { pilot, role: ROLE[K.role], who: K, wing: q, tag: K.name });
+    const K = WHO[Q.who], x = w.st.X(Q.at), e = RD.mech(w, K.mech, MECHS[K.mech], K.arms(), x, A.groundAt(x, w.m.y + 3), { pilot, role: ROLE[K.role], who: K, wing: q, tag: K.name }); e.w.m.skin = K.skin;
     e.hp = e.hp0 * q.hp; if (!q.met) { q.met = 1; tell(w, e, 'join'); } return e;
   }
   // 脱出した人：伏せて待ち、自機がそばで止まると走ってくる。敵は人をねらわず、伏せた人の上を弾が通る（欄 thru）。名前のある仲間は、ここでは死なない（docs/WINGMAN.md）

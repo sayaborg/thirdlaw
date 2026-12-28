@@ -566,6 +566,15 @@ def sprite(p, a, n):   # 枠 a の物を、位置をまん中にした一辺 2n 
     w = p.w(); x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (100, 100)); return im.crop((x - n, y - n, x + n, y + n))
 
 
+def clark():
+    """僚機クラークの機体の色：自機の 1 番（ハービーG）と同じ絵で、色の組だけが違う。dye_1_clark.png の上の行が自機、下の行が僚機の色（デバッグ画面の FRIEND の 8 番）"""
+    from gunhazard_art import BODY
+    from snesgfx import rgb555
+    g = Game(); g.start(BODY[1], '5-1'); row = lambda e, n: np.array([[*rgb555(int(c)), 255] for c in parse2(e.save())['cg'][129 + 16 * n:144 + 16 * n]], np.uint8); own = row(g.e, 4); g.e.em = None
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch/verify')); import ghpartner as P
+    P.enter(8, '2-7'); P.e.step([]); Image.fromarray(np.stack([own, row(P.e, 5)])).save(os.path.join(OUT, 'dye_1_clark.png'))
+
+
 def dura():
     """面 2-6 の緑色の重い機体（ghgru と同じ形）。先に ghdura.py"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghhorn import Walk; from ghplay import Play
@@ -672,4 +681,4 @@ def atlas():
     ball.save(os.path.join(OUT, 'ghroot.png'))
 
 
-if __name__ == '__main__': {'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

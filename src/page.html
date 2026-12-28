@@ -852,15 +852,15 @@ const ART = /*ART*/;
     MECH_ART.lymech = { pre: 'lyu_mech', com: [24, 31], leg: [16, 43.6], legs: en => !en.bare, more: en => ({ under: [...(en.leave ? [['jet', -27.5, -10, w.st.f >> 1 & 1, 24]] : []), ...(en.bare ? [] : [arm6(en, 1)])], front: en.leave ? [] : [arm6(en, 0)] }) };
     const drawSuit = en => {
       const A = MECH_ART[en.pset || en.type],
-        em = en.w.m, EP = em.P, f2 = em.facing, fr2 = frame(em), mir = f2 < 0;
+        em = en.w.m, EP = em.P, f2 = em.facing, fr2 = frame(em), mir = f2 < 0, pic = k => skinIn(em.skin, k);   // 体の欄 skin：機体の色違い（同じ絵で、色の組だけが違う）
       const leg = (ft, far, side) => {
         const sc = A.sc || 1, dz = side * 2 * PX * sc * f2, hj = fr2.hip, mir = em.lf < 0, k = far ? 'f' : 'n', { a1, a2, foot, kx, ky, ax: ax_, ay: ay_ } = legPose(em, ft);
-        if (A.leg) { spr(IMG[A.pre + 'leg' + k], ax_ + dz, ay_, ft.st === 'AIR' ? em.th * em.lf : foot, ...A.leg, mir, sc); return; }
-        spr(IMG[A.pre + 'foot' + k], ax_ + dz, ay_, foot, A.ank[0], A.ank[1], mir, sc); spr(IMG[A.pre + 'shin' + k], kx + dz, ky, a2 - A.r2, A.knee[0], A.knee[1], mir, sc); spr(IMG[A.pre + 'thigh' + k], hj[0] + dz, hj[1], a1 - A.r1, A.hip[0], A.hip[1], mir, sc);
+        if (A.leg) { spr(pic(A.pre + 'leg' + k), ax_ + dz, ay_, ft.st === 'AIR' ? em.th * em.lf : foot, ...A.leg, mir, sc); return; }
+        spr(pic(A.pre + 'foot' + k), ax_ + dz, ay_, foot, A.ank[0], A.ank[1], mir, sc); spr(pic(A.pre + 'shin' + k), kx + dz, ky, a2 - A.r2, A.knee[0], A.knee[1], mir, sc); spr(pic(A.pre + 'thigh' + k), hj[0] + dz, hj[1], a1 - A.r1, A.hip[0], A.hip[1], mir, sc);
         if (showJ) { PL(ax(hj[0] + dz), ay(hj[1]), ax(kx + dz), ay(ky), far ? '#7a5fa8' : '#d7a8ff', 1); PL(ax(kx + dz), ay(ky), ax(ax_ + dz), ay(ay_), far ? '#7a5fa8' : '#d7a8ff', 1); }
       };
       const ord = f2 > 0 ? [1, 0] : [0, 1];
-      const put = (k, x, y, a, px, py, cut) => { const im = IMG[k]; if (im && im.width) spr(im, x, y, a, px, py, mir, A.sc || 1, cut); };
+      const put = (k, x, y, a, px, py, cut) => { const im = pic(k); if (im && im.width) spr(im, x, y, a, px, py, mir, A.sc || 1, cut); };
       // 腕と武器：肘から先と武器は照準の向き、肩は肘の上（反動で後ろへ振れる）。held：武器の絵の置き方（L2HOLD）
       const K = kitOf(em), gun = A.arm && K.held && K.held(em.wv), glow = A.arm && K.glow && K.glow(em.wv, clockOf(w)), gp = glow && shotPic({ art: glow[0] }), held = fr2.hold || A.arm && A.arm.gun(gun || glow && glow[0].slice(3)), aim = f2 > 0 ? em.aim : Math.PI - em.aim;
       const plate = A.shield && em.shield, whole = A.whole && A.whole(em);   // whole：盾を構えた・殴る上半身（腕と武器も一緒の 1 枚。[絵, 体のまん中の横, 縦, 切り出し]）
@@ -869,9 +869,9 @@ const ART = /*ART*/;
       if (A.arm && held[2]) gunPut();
       const W = A.wear && !(A.wear.off && A.wear.off(em)) ? A.wear : {}, wear = (at, x, y, a) => { if (at) put(A.pre + 'wear', x, y, a, ...at); }; wear(W.under, em.x, em.y, em.th * f2);
       if (plate) for (const [k, px, py] of A.shield) put(k, em.x, em.y, em.th * f2, px, py);
-      const more = A.more ? A.more(en) : {}, adds = L => { for (const [k, x, y, fr, cw] of L || []) { const im = IMG[A.pre + k]; if (im && im.width) spr(im, em.x, em.y, em.th * f2, cw / 2 - x, im.height / 2 - y, mir, A.sc || 1, [fr * cw, cw]); } };
+      const more = A.more ? A.more(en) : {}, adds = L => { for (const [k, x, y, fr, cw] of L || []) { const im = pic(A.pre + k); if (im && im.width) spr(im, em.x, em.y, em.th * f2, cw / 2 - x, im.height / 2 - y, mir, A.sc || 1, [fr * cw, cw]); } };
       const legs = !A.legs || A.legs(en), nearLeg = () => { if (legs) leg(em.feet[ord[1]], false, -1); };
-      if (legs) leg(em.feet[ord[0]], true, 1); if (A.skirt) nearLeg(); adds(more.under); if (whole) put(whole[0], em.x, em.y, em.th * f2, ...whole.slice(1)); else spr(IMG[A.pre + 'torso'], em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); adds(more.over); if (!A.skirt) nearLeg(); adds(more.front);
+      if (legs) leg(em.feet[ord[0]], true, 1); if (A.skirt) nearLeg(); adds(more.under); if (whole) put(whole[0], em.x, em.y, em.th * f2, ...whole.slice(1)); else spr(pic(A.pre + 'torso'), em.x, em.y, em.th * f2, A.com[0], A.com[1], mir, A.sc || 1); adds(more.over); if (!A.skirt) nearLeg(); adds(more.front);
       wear(W.body, em.x, em.y, em.th * f2);
       const arm = () => {
         put(A.pre + 'armB', armX, armY, aim, ...A.arm.elb);
@@ -881,7 +881,7 @@ const ART = /*ART*/;
         // GARWIN の拳もここで差し替える。光の中心は照準の向きに拳と一緒に進む。
         put('l2sonic0', armX, armY, aim, 1.5 - pose.reach, 7.5);
         if (pose.light) {
-          const k = 'l2sonic' + pose.light, im = IMG[k];
+          const k = 'l2sonic' + pose.light, im = pic(k);
           if (im) put(k, armX, armY, aim, im.width / 2 - 16 - pose.reach, im.height / 2);
         }
       };
@@ -895,7 +895,7 @@ const ART = /*ART*/;
           shotPut(gp, ax(x), ay(y), glow[1], null, [c, s]);
         }
       }
-      if (A.over && (em !== w.m || em.shield)) spr(IMG[A.over[0]], em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
+      if (A.over && (em !== w.m || em.shield)) spr(pic(A.over[0]), em.x, em.y, em.th * f2, A.com[0] - A.over[1], A.com[1] - A.over[2], mir);
     };
     // 傷を受けたあと、背景だけに赤を足す（表 LOOK の red。ここまでに描いたのは背景と地形。手前の地形にも同じだけ足す）
     const redK = lookOf().red, redN = redK && w.hurtF != null ? clockOf(w) - w.hurtF : 0, burn = (w.st && w.st.burn) || [0, 0], redV = (redN >= 1 && redN <= redK.n ? redK.v : 0) + burn[0] - burn[1], redOn = redV > 0, light = w.st && LIGHT[w.st.light];   // burn：空が燃える所の [奥, 物] に足す赤（面の状態の欄。奥には差だけを先に足し、全部を描いたあとで物の分を全体に足す）。light：画面の明るさ（場面の表の欄 light）
