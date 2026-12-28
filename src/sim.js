@@ -2040,8 +2040,10 @@ const KITS = {
   // ガンハザード。盾（装備の品）と特殊武器はまだ無い
   g: { game: 'g', shield: null, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, HALF_F } = c, A_ = m.wv, a = A_.ws[A_.use], [Q, L] = ghWpn(A_.slots[A_.use]), F = 1 / 60, px = GAME_U.g.px, pw = Q.pw[L];
+      const each = f => A_.ws.forEach((q, i) => f(q, ...ghWpn(A_.slots[i])));   // 間・込め直し・補充は、持っていない方の武器でも進む（原作は主武器と特殊武器を別のボタンで撃つ）
+      each((q, R, l) => { q.cd -= dt; if (R.rel && q.n <= 0 && dueOut(q, 'rel', dt)) q.n = R.mag[l]; });
       const want = inp.fire && a.n > 0, on = want && a.cd < HALF_F && (Q.gap || shotRoom(w, true)); if (Q.hum && a.lit && !want) armOut(m, Q.se); a.lit = want;   // lit：光が出ているか。消えた時に終わりの音
-      A_.ws.forEach((q, i) => { const [R, l] = ghWpn(A_.slots[i]); q.cd -= dt; if (R.rel && q.n <= 0 && dueOut(q, 'rel', dt)) q.n = R.mag[l]; if (R.fill && !(want && q === a) && q.n < R.mag[l] && (q.back += dt) >= R.fill[l] * F - HALF_F) { q.back = 0; q.n++; } });   // 間と補充は、持っていない方の武器でも進む（原作は主武器と特殊武器を別のボタンで撃つ）
+      each((q, R, l) => { if (R.fill && !(want && q === a) && q.n < R.mag[l] && (q.back += dt) >= R.fill[l] * F - HALF_F) { q.back = 0; q.n++; } });
       if (want && Q.gap) { const now = clockOf(w);   // 光の線：引いている間出て、最初に当たった敵で止まる。盾の板に当たると、傷は 1/4（読 $C1:B980〜）。反動は無い
         for (const [en, len] of beamCast(w, m, fr, laserEnd(w), Q.art + (L + 1), 0, Q.r[L] * px, undefined, true)) { if (en.hard || now - (a.hit.get(en) ?? -Q.gap) < Q.gap) continue; a.hit.set(en, now); harmEn(w, en, enDmg(w, { wd: len ? pw : pw / 4, lv: L, eJ: kitJ(m) }, en)); m.ev.push(['spark', en.x, en.y]); } }
       if (!on) return; a.shot = 1; a.cd = Q.cd[L] * F; a.back = 0; if (--a.n <= 0 && Q.rel) a.rel = Q.rel[L] * F + dt; m.ev.push('mg'); if (Q.gap) return;
