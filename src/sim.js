@@ -1286,7 +1286,7 @@ const GHWPN = {
   bn: { sub: 1, name: 'バウンスショット', mag: [50, 55, 60, 65, 70], pw: [48, 144, 240, 432, 816], cd: [28, 27, 26, 25, 24], v: [6, 6, 6, 6, 6], fall: 1, ric: [3, 4, 5, 6, 7], rest: BOUNCE.e, kg: 12, art: 'ghbnc', same: 1, bl: 'ghburst', se: '37', ricSe: '2c' },   // 跳ね返る硬い球。原作は重さも減速も無いが、重さで落ち、面で跳ねるたびに遅くなる。kg【案】：面 2-5 の戦車の球と同じ
   mi: { sub: 1, name: 'マインスプリンクラー', mag: [15, 20, 25, 30, 35], pw: [80, 240, 400, 720, 1360], cd: [32, 32, 32, 32, 32], v: [5, 5, 5, 5, 5], lob: 1, lay: { f: [180, 180, 240, 240, 240], art: 'ghminb' }, kg: 8, art: 'ghmina', same: 1, bl: 'ghgren', blast: [14, 14, 14, 14, 14], se: '2b' },   // 床に着いてから f 目に爆発する（段 1 は実、ほかは読）。触れた敵には、その場で爆発する。着いた面に食い込んで止まる【案】（原作は、その場で止まる）。kg【案】
   sk: { sub: 1, name: 'グラウンドシーカー', mag: [40, 40, 40, 40, 40], pw: [48, 96, 192, 384, 768], cd: [28, 26, 24, 22, 20], v: [3, 3, 3, 3, 3], lob: 1, run: { r: 4, v: 3 }, life: 360, kg: 40, art: 'ghseek', same: 1, bl: 'ghfire', se: '2b' },   // 車輪の付いたミサイル。床に着くと、噴いて面に沿って run.v px／f で走り、45°より急な面にぶつかると爆発する【案】（原作は、壁を登って越える）。r（車輪までの半径 px）・kg【案】
-  fb: { sub: 1, name: 'ファイアーバーナー', mag: [100, 90, 80, 70, 60], pw: [24, 48, 96, 192, 384], cd: [5, 5, 5, 5, 6], v: [2.75, 2.75, 2.75, 2.75, 2.75], life: 17, kg: 0.5, art: 'ghflam', same: 1, bl: '', se: '2d' },   // 燃える霧を短く吹く。続けて撃つと 5 f おき・17 f で消える（実）。kg【案】
+  fb: { sub: 1, name: 'ファイアーバーナー', mag: [100, 90, 80, 70, 60], pw: [24, 48, 96, 192, 384], cd: [5, 5, 5, 5, 6], v: [2.75, 2.75, 2.75, 2.75, 2.75], life: 17, flow: 1, kg: 0.5, art: 'ghflam', same: 1, bl: '', se: '2d' },   // 燃える霧を短く吹く。面に当たると、面に沿って流れる（flowOn）。続けて撃つと 5 f おき・17 f で消える（実）。kg【案】
   // 腕の武器（arm）。撃たずに、機体の表 GHBODY の swing の動きで殴る。押すたびに 1 回（押し続けても 1 回）。弾の数は限りなし。拳の広さは ±r px（$C2:FC40）、1 回に 1 体（$C1:DC91）。seH：当たった音
   //  押す勢いと、殴った側の押し返しは、3 作品の PUNCH と同じ（欄 punch → VWPN.puImp）。原作は相手を横 2・上 2 px/f で飛ばし、間の時間をゆっくりにする（実）
   hn: { sub: 1, arm: 1, name: 'ハードナックル', mag: Array(5).fill(Infinity), pw: [44, 88, 176, 352, 704], r: 4, se: '26', seH: '27' } };
@@ -1437,7 +1437,7 @@ function scatter(w) { const n = w.scatN = (w.scatN || 0) + 1; return [0.7548777,
 // 決まった間ごとに置く飾り（尾・煙・火の粉）は、行 1 つで書く。原作のヴァルケンの共通の処理 $84:9D33 の行と同じ形（検証 504.3）を、3 作品で使う（設計の見直し 124）。
 //  行の欄（単位は作品の px と f。縦は上が ＋）：pic 絵、every 何 f ごとか（無ければ毎 f）、on その中の何 f 目か（並びなら、そのどれでも。無ければ 0）、r 絵の半分、x・y ずれ、vx・vy 速さ、a［横, 縦］加速、life 命の f（0 は居られる範囲を出るまで）、run 1 f に送るコマ、
 //   a 加速［横, 上］px／f²、g 1：重さで落ちる（a の代わり）。世界の重力で原作と同じ弧を描くように、出る速さとコマの進みは airK 倍、命は 1/airK 倍、飾りの枠は airK 個ぶん。g0：場面と別の自分の重さ px／f²、
-//   fr 絵の種類の数（散らばりで 1 つ選ぶ）、flip 1：左右を散らばりで返す・2：上下も返す、in 1：ずれた所から元の点へ集まって消える、stop 1：横の速さが命の終わりに 0 になる、ride 1：勝手に進む画面といっしょに動く（速さは画面に対するもの。面の状態の欄 scroll m/s を足す）、tail 引く尾（TRAIL の行の名前）、se 置く時の音、ほかの欄（lo 下の端 px（a といっしょに書くと、床では止まらず、burst があれば当たって爆発する）・burst・hop・light）は fleck と同じ意味
+//   fr 絵の種類の数（散らばりで 1 つ選ぶ）、flip 1：左右を散らばりで返す・2：上下も返す、in 1：ずれた所から元の点へ集まって消える、stop 1：横の速さが命の終わりに 0 になる、ride 1：勝手に進む画面といっしょに動く（速さは画面に対するもの。面の状態の欄 scroll m/s を足す）、tail 引く尾（TRAIL の行の名前）、way 1：絵の左右を、引く物の進む向きにそろえる、se 置く時の音、ほかの欄（lo 下の端 px（a といっしょに書くと、床では止まらず、burst があれば当たって爆発する）・burst・hop・light）は fleck と同じ意味
 //   x・y・vx・vy は、数 1 つ（決まった値）・[下, 上]（その間で散る）・{ of: [値…] }（並びの 1 つ）
 //  trail(w, 行, n, x, y, q)：数え n が行の間に当たれば、点 (x, y) [m] から 1 つ置く。q：fleck へ渡す、その時だけの欄
 //  煙と火は空気の中の物なので、出た時の速さに空気の速さ w.air を足す（画面といっしょに進む ride、点へ集まる in、重さで落ちる物 lo は別）
@@ -1462,6 +1462,7 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
   bpod: { pic: 'vlaunch', r: 8, every: 4, on: 1, x: 33, vx: 2.8125, life: 40, run: 0.5 }, v8esc: { pic: 'vlaunch', r: 8, every: 128, on: [2, 10, 18, 26, 34, 42, 50, 58], y: -10, vy: -2, life: 20, run: 1 },
   vfire: { pic: 'vnaptail', r: 16, every: 2, x: [-32, 31], y: [-32, 31], life: 16, run: 1, se: '53' } /* 燃えながら落ちる物（$84:9483）：場面 8 の護衛、ステージ1 の最後の敵の付属物（$82:AC07）、場面 11 の飛ぶボス（$82:D062） */, v8drop: { pic: 'vnaptail', r: 16, every: 4, life: 16, run: 1, se: '06' },   // 場面 8 の、落ちる護衛の残骸と、外れた部品（検証 520.2。プ＋実。音は画面が 4 f に 1 回にまとめる）
   ghmis: { pic: 'ghpuff', r: 8, every: 4, on: 1, life: 12, run: 1 }, ghpod: { pic: 'ghpuff', r: 8, every: 8, on: 1, life: 12, run: 1 },   // ガンハザードのホーミング（4 f おき）とポッド（8 f おき。$C1:BBA3）の煙。その場に残る（実）
+  ghbaz: { pic: 'ghring', r: 24, every: 1024, on: [1, 3, 5, 7, 9, 11, 13], life: 8, run: 1, way: 1 },   // バズーカの後ろに広がる煙の輪：始めの 14 f だけ、2 f おき（$C1:BD77。実：7 組）
   ghbnc: { pic: 'ghbnt', r: 8, every: 2, on: 1, life: 8, run: 1 },   // バウンスショットの跡（2 f おき。実）
   ghnap: { pic: 'ghfire', r: 16, every: 14, on: 1, life: 18, run: 1 },   // ガンハザードのナパームの通った跡の炎：原作は 35 px おき（7 px／f で 5 f ごと。実）。弾は airK 倍の速さで飛ぶので 14 f ごと
   vmis: { pic: 'vmistail', r: 8, every: 2, away: 3, life: 12, run: 1 }, vnap: { pic: 'vnaptail', r: 16, every: 2, x: [-16, 16], y: [-16, 16], life: 16, run: 1 },
@@ -1494,7 +1495,7 @@ function ruin(w) { const m = w.m, D = m.P.man ? null : GAME_U[w.game].down; if (
   const c = clockOf(w); if (m.downC == null) { m.downC = c; m.ruined = 0; } for (; m.ruined < D.blasts.length && c - m.downC >= D.blasts[m.ruined][0]; m.ruined++) blastAdd(w, D.blasts[m.ruined][1], m.x, m.y, { vx0: m.vx / (60 * GAME_U[w.game].px), of: { self: 1, x: m.x, y: m.y, w: { m } } }); m.gone = c - m.downC >= D.gone; m.adrift = !!D.still; }
 function trails(w) { const c = clockOf(w); if (w.trailC === c) return; w.trailC = c; const { px, fps } = GAME_U[w.game], vac = w.st && w.st.vac;
   const put = o => { const R = TRAIL[o.tail || o.art || o.mv]; if (!R) return; const n = Math.floor(o.age === undefined ? c : o.age), a = shotAng(w, o), cs = Math.cos(a), sn = Math.sin(a), b = (R.back || 0) * px, v = (R.away || 0) * px * fps;
-    trail(w, R, n, o.x - cs * b + (n & 32 ? R.swing || 0 : 0) * px, o.y - sn * b, { ...(vac && R.vac && { pic: R.vac }), ...(v && { vx: -cs * v, vy: -sn * v }) }); };
+    trail(w, R, n, o.x - cs * b + (n & 32 ? R.swing || 0 : 0) * px, o.y - sn * b, { ...(vac && R.vac && { pic: R.vac }), ...(R.way && { face: cs < 0 ? -1 : 1 }), ...(v && { vx: -cs * v, vy: -sn * v }) }); };
   const jet = (m, name) => { const R = m.boost && TRAIL[name], a = m.th + m.gim; if (R) trail(w, R, c, ...frame(m).noz, { vx: Math.sin(a) * R.jet * px * fps, vy: -Math.cos(a) * R.jet * px * fps, skid: -m.facing * R.skid * px * fps, lo: R.r * px }); };
   jet(w.m, GAME_U[w.game].smoke); for (const e of w.enemies) if (e.smoke && e.w && !e.dead) jet(e.w.m, e.smoke);
   // 足もとの煙：車輪で原作の 1 px／f 以上で走る自機と、着いて止まっている敵（landHold）
@@ -2068,7 +2069,7 @@ const KITS = {
       const lob = !!Q.lob, Y = Q.fly, v = pxf(Q.v[L], px) * (lob ? airK() : 1), p = Y ? 0 : ghKg(Q) * v, dirs = (Q.dirs ? Q.dirs[L] : [0]).slice(0, shotFree(w, true)), turn = Y && Y.turn && Y.turn[L] * Math.PI / 128;
       const [x, y] = Q.from === 'body' ? [m.x, m.y] : Q.from === 'top' ? fr.loc([0, P.head]) : fr.muz, to = Q.way === 'front' ? (m.facing > 0 ? 0 : Math.PI) : Q.way === 'up' ? Math.PI / 2 : m.aim;
       if (Q.from) impulse(m, x, y, -Math.cos(to) * p, -Math.sin(to) * p); else m.rcv += p * dirs.length / P.gunM;   // 銃口からの反動は腕で、体に付いた砲の反動は体で受ける
-      for (const d of dirs) { const g = to + d * m.facing * Math.PI / 128; w.shots.push({ x, y, vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: Q.life ? Q.life * F : Q.lob || Q.ric || Y ? 8 : 3, big: 0, own: 1, art: Q.art + (Q.same ? '' : L + 1), wd: pw, lv: L, bl: Q.bl ?? ['ghhit', 'ghwall'], ...(Q.blast && { blast: { r: Q.blast[L], me: Q.pw[0] / 4 } }), ...(Y ? { ...Y, turn, h: g, to, base: [m.vx, m.vy], kg: Q.kg, k: 0, seek: SEEK.g } : { p }), ...(Q.tail && { tail: Q.tail }), ...(Q.pass && { pierce: 1, pass: Q.pass[L] }), ...((lob || Q.fall) && { grav: 1 }), ...(Q.ric && { ric: Q.ric[L], ricSe: armSe(m, Q.ricSe), rest: Q.rest }), ...(Q.run && { ball: { r: Q.run.r * px, e: 0, mu: 0 }, om: 0, run: pxf(Q.run.v, px) * Math.sign(Math.cos(g)) }), ...(Q.lay && { lay: { ...Q.lay, f: Q.lay.f[L] } }) }); }
+      for (const d of dirs) { const g = to + d * m.facing * Math.PI / 128; w.shots.push({ x, y, vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: Q.life ? Q.life * F : Q.lob || Q.ric || Y ? 8 : 3, big: 0, own: 1, art: Q.art + (Q.same ? '' : L + 1), wd: pw, lv: L, bl: Q.bl ?? ['ghhit', 'ghwall'], ...(Q.blast && { blast: { r: Q.blast[L], me: Q.pw[0] / 4 } }), ...(Y ? { ...Y, turn, h: g, to, base: [m.vx, m.vy], kg: Q.kg, k: 0, seek: SEEK.g } : { p }), ...(Q.tail && { tail: Q.tail }), ...(Q.pass && { pierce: 1, pass: Q.pass[L] }), ...((lob || Q.fall) && { grav: 1 }), ...(Q.ric && { ric: Q.ric[L], ricSe: armSe(m, Q.ricSe), rest: Q.rest }), ...(Q.run && { ball: { r: Q.run.r * px, e: 0, mu: 0 }, om: 0, run: pxf(Q.run.v, px) * Math.sign(Math.cos(g)) }), ...(Q.lay && { lay: { ...Q.lay, f: Q.lay.f[L] } }), ...(Q.flow && { flow: m.facing }) }); }
       if (!Y && !Q.life) muzLit(w, x, y, 'ghmuz'); armOut(m, Q.se); if (!Q.lob && !(Q.sub && Q.kg)) casing(w, m, m.x, m.y); },
     first: a => { a.cur = 0; }, next: a => slotNext(a, id => !ghWpn(id)[0].sub || a.ws[a.slots.indexOf(id)].n > 0) /* 弾の尽きた特殊武器は飛ばす */, name: a => { const [Q, L] = ghWpn(a.slots[a.cur]); return Q.name + (Q.mag.length > 1 ? ' ' + (L + 1) : ''); }, off: () => 'keep', flat: () => 0, hum: a => { const [Q] = ghWpn(a.slots[a.use]); return a.ws[a.use].lit ? Q.hum : ''; },
     hud: (m, a) => { const [Q, L] = ghWpn(a.slots[a.cur]), s = a.ws[a.cur]; return KITS.g.name(a) + ammoHud({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }); }, pick: () => {} },
@@ -3224,6 +3225,11 @@ function faceAt(r, x, y) { const w = r[1] - r[0];
 function ricochet(s, r, dt) { const x = s.x - s.vx * dt, y = s.y - s.vy * dt, n = faceAt(r, x, y);
   if (!n) return false; const d = (s.vx * n[0] + s.vy * n[1]) / (n[0] * n[0] + n[1] * n[1]); if (d >= 0) return false;
   const k = 1 + (s.rest ?? 1); s.vx -= k * d * n[0]; s.vy -= k * d * n[1]; s.x = x; s.y = y; s.ric--; return true; }
+// 弾が地形の四角 r の面に沿って流れる（flow：撃った向き）。気体なので、面にぶつかると、面に沿う速さのある側へ速さを保って曲がる。面へほぼまっすぐ（±22.5°）当たった時は、床と天井では撃った向き、壁では上。その側がふさがっていれば反対へ。面が決まらないか両側がふさがっていれば偽
+function flowOn(s, r, dt) { const x = s.x - s.vx * dt, y = s.y - s.vy * dt, n = faceAt(r, x, y), v = Math.hypot(s.vx, s.vy);
+  if (!n || !v) return false; const q = Math.hypot(n[0], n[1]), t = [n[1] / q, -n[0] / q], along = (s.vx * t[0] + s.vy * t[1]) / v, to = Math.abs(along) > Math.sin(Math.PI / 8) ? along : Math.abs(t[0]) > Math.SQRT1_2 ? t[0] * s.flow : t[1];
+  const d = [Math.sign(to), -Math.sign(to)].find(d => !solidAt(x + d * t[0] * v * dt, y + d * t[1] * v * dt)); if (!d) return false;
+  s.vx = d * t[0] * v; s.vy = d * t[1] * v; s.x = x; s.y = y; return true; }
 // 弾 s が当たった所の火花の絵（レイノス2。弾の欄 fx：[体に当たった時, 地形に当たった時] の絵の名前。無い弾は、作品の火花の絵）。v：絵の右を向ける向き。体なら弾の向き、地形なら当たった面の中へ（火の粉は面から離れる側へ散る）。r：当たった地形の四角
 //  fx の 3 つ目は、体に当たった時に飛ぶかけらの数（$0603617C。煙は引かない。検証 222.2。プ。試作 544）
 const fxOf = (w, s, r, dt) => { if (!s.fx) return null; if (!r) for (let i = 0; i < (s.fx[2] || 0); i++) chipOf(w, s.x, s.y, 0, 0); const n = r && faceAt(r, s.x - s.vx * dt, s.y - s.vy * dt); return { art: s.fx[r ? 1 : 0], own: s.own, v: n ? [-n[0], -n[1]] : [s.vx, s.vy] }; };
@@ -3434,10 +3440,11 @@ function hopShot(w, s, dt, k) { const m = w.m;
   let wall = !sunk && s.age >= (s.solidFrom || 0) && solidAt(s.x, s.y);
   if (s.skim) { const r = solidAt(s.x, s.y); if (!!r !== !!s.dug) m.ev.push(['spark', s.x, s.y, 'wall', fxOf(w, s, r || s.dug, dt)]); s.dug = r; }   // skim：地形をすり抜け、入る時と出る時に火花を出す弾（レイノス2 の門の弾。$060A452C。検証 627.2。プ＋実）
   if (wall && s.skid) { s.vx *= s.skid; s.vy = 0; s.grav = 1; s.solidFrom = Infinity; s.skid = 0; wall = false; }
-  if (wall) { m.ev.push(['spark', s.x, s.y, 'wall', fxOf(w, s, wall, dt)]); const en = s.own && w.enemies.find(en => en.hp > 0 && en.inWall && !en.ally && hitEn(en, s.x, s.y));   // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
+  if (wall) { if (!s.flow) m.ev.push(['spark', s.x, s.y, 'wall', fxOf(w, s, wall, dt)]); const en = s.own && w.enemies.find(en => en.hp > 0 && en.inWall && !en.ally && hitEn(en, s.x, s.y));   // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
     if (en) harmEn(w, en, enDmg(w, s, en));
     if (s.path === 'dd') { s.x -= s.vx * dt; s.y -= s.vy * dt; s.vx = s.vy = 0; }   // D-D の本体は壁の手前で止まる【案：原作は地形を見ずに通る（プ：$72C8）】
     else if (s.lay && !en) { s.x -= s.vx * dt; s.y -= s.vy * dt; s.vx = s.vy = s.grav = 0; s.fuse = { wait: s.lay.f, bl: s.bl }; s.art = s.lay.art; s.lay = null; }   // lay { f, art }：着いた面で止まって絵が替わり、f たつと爆発する弾
+    else if (!en && s.flow && flowOn(s, wall, dt)) wall = null;
     else if (en || !(s.ric > 0) || !ricochet(s, wall, dt)) dead = true; else seOut(m, s.ricSe); }
   if (!dead && s.own && !s.nohit) {
     const target = firstShotContact(w, s, from, end - dt * 60, end);

@@ -4,7 +4,7 @@
 機体：立ち姿（面 5-1、バルカン）の部品ごとに 1 枚。g<番号>_arm 手前の腕と武器・_torso 体・_legn 手前の脚・_legf 奥の脚・_guards と _guardl 短い盾と長い盾を構えた上半身・_punch ハードナックルで殴る上半身（表 PUNCH の順に横へ並べた物）。番号は src/sim.js の表 GHBODY。
   body.json：部品の左上の、床に立つ足の裏のまん中から見た置き場 [右, 下]（px）
 弾：ghvul・ghsg（バルカン・ショットガンの弾。段ごと、右向き）、ghla（レーザーの始めの形と線の切り口。段ごと）、ghnap（ナパームの弾）、ghfire（爆発。18 f）、ghhit（銃弾が当たった火花。8 f）、ghmuz（銃口の光）、ghcase（薬莢）
-特殊武器の弾：ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）、ghseek（シーカー。右向き）
+特殊武器の弾：ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghring（その後ろに広がる煙の輪。8 f）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）、ghseek（シーカー。右向き）
 スプライトの絵の置き場は VRAM の $C000（バイト）。"""
 import json, os
 from PIL import Image
@@ -116,7 +116,12 @@ def special(g, save, strip):
         im = Image.new('RGBA', (40, 40)); im.alpha_composite(body, (12, 12))   # 炎は弾の 12 px 後ろ
         if v: im.alpha_composite(tile(P, v), (0, 12))
         frames.append(im)
-    save('ghbaz', strip(frames))
+    save('ghbaz', strip(frames)); puff, ring = tile(P, 0x2282), []
+    for f in range(8):   # 後ろに広がる輪：同じ絵を上下に裏返した 2 つが、弾の ∓6 px から 1 px/f で離れる（$C4:3839・$C1:C601）
+        im = Image.new('RGBA', (48, 48))
+        for s, q in ((-1, puff), (1, puff.transpose(Image.FLIP_TOP_BOTTOM))): im.alpha_composite(q, (16, 16 + s * (6 + f)))
+        ring.append(im)
+    save('ghring', strip(ring))
     hold = g.special(1); P = at(hold, 1, 5); turn = []
     for f in range(22):   # 1 周 256 で、1 f に 11.5 ずつ回る（$C1:BD53）。絵は 16 向き：上から右まで 5 枚と、その裏返し
         k = round(f * 16 / 22) % 16; q, r = divmod(k, 4); n = (4 - r, r, 4 - r, r)[q]; im = tile(P, 0x2280 + 2 * n)
