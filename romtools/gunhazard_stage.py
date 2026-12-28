@@ -199,7 +199,7 @@ BASE = {'ghpres': (0x11C0, 16, [('s2', TALKS, 1301), ('s2', TALKS, 1427), ('s2',
 
 
 def base():
-    """面 1-4 の人と機体と、兵 2 人の顔。先に ghfoot.py"""
+    """面 1-4 の人と機体と、兵 2 人の顔。先に ghfoot.py と ghgi.py"""
     g = Game(); g.start(0, '1-1', 1); e = g.e
     def run(st, keys, n):
         e.load(open(f'/tmp/ghfoot_{st}.st', 'rb').read())
@@ -209,6 +209,7 @@ def base():
         P = []
         for q in L: w = run(*q); x, y = word(w, a + 0x16), word(w, a + 0x1A); P.append(alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - n, y - n, x + n, y + n))))
         paper([p.transpose(Image.FLIP_LEFT_RIGHT) if q[0] == 's2' else p for p, q in zip(P, L)], name)
+    e.load(open('/tmp/ghfoot_shot.st', 'rb').read()); w = e.ram()[WRAM]; x, y = word(w, 0xD96), word(w, 0xD9A); paper([alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - 8, y - 8, x + 8, y + 8)))], 'ghtrc')   # 兵を撃つ弾（ghgi.py が状態を書く）
     for name, q in {'gi': ('s9', 'down', 400), 'trooper': ('s14', TALKS, 540)}.items():   # 顔は、窓の継ぎ目の行が毎 f 動くので、続く 9 枚のまん中の値を取る
         run(*q); F = []
         for _ in range(9): e.step([]); F.append(np.array(e.img())[175:215, 16:48])

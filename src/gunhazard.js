@@ -197,12 +197,15 @@ const GH = (function () {
       end(w, s) { if (quiet(s)) s.clear = true; } } };
 
   // 面 1-4（基地）：敵の出ない会話の面。トレーラーを連れて入り、大統領が無線を使いに行く。外の橋から下へ降りると、兵が裏切りを知らせ、アークが大統領を捕らえる
-  //  hold・brdg・trap：画面の左端が止まる所。park トレーラーが止まる所。gi 兵の [居る所, 話す所]。deck 橋の下の床の高さ。shot 「うわあっ」の窓が開いてから、右・中・左の兵が撃たれるまで f（測）。ark アークが [来る所, 止まる所]、face 自機との間 px【案】、cap・pres 大統領を捕らえた機体と大統領の [来る所, 止まる所]
-  const FORT = { hold: 832, park: 925, brdg: 1697, trap: 1808, deck: 400, gi: [[1720, 1807], [1752, 1840], [1944, 1889]], shot: [29, 53, 70], ark: [2110, 1930], face: 56, cap: [2091, 2008], pres: [2072, 1992] };
+  //  hold・brdg・trap：画面の左端が止まる所。park トレーラーが止まる所。gi 兵の [居る所, 話す所]。deck 橋の下の床の高さ。trace 兵を撃つ弾：「うわあっ」の窓が開いてからの [f, 地図の縦]。画面の右の端から、縦横 pace px／f で左下へ落ちる。kill 弾が兵に当たる [横, 床からの高さ]（どれも測。`romtools/scratch/verify/ghgi.py`）。ark アークが [来る所, 止まる所]、face 自機との間 px【案】、cap・pres 大統領を捕らえた機体と大統領の [来る所, 止まる所]
+  const FORT = { hold: 832, park: 925, brdg: 1697, trap: 1808, deck: 400, gi: [[1720, 1807], [1752, 1840], [1944, 1889]], trace: [[1, 286], [1, 302], [1, 318], [2, 254], [2, 270], [2, 286], [2, 336], [2, 352], [2, 368], [29, 278], [29, 262], [45, 262], [53, 262], [64, 229], [70, 229], [70, 245]], pace: 2, kill: [12, 16], ark: [2110, 1930], face: 56, cap: [2091, 2008], pres: [2072, 1992] };
   // 戦わない人と機体：欄 to の横へ、pace px／f で歩いて止まる。rest は止まった時の絵のコマ
   function strollStep(w, s, e) { const d = s.X(e.to) - e.x, n = Math.min(Math.abs(d), e.pace * PX); e.x += Math.sign(d) * n; e.wk = (e.wk || 0) + n / PX; if (n) e.face = Math.sign(d); e.fr = n ? 1 + (e.wk >> 3) % 3 : e.rest; }
   const stroll = (s, pic, x, y, o) => ({ type: pic, pic, ly: 1, ext: true, ally: 1, thru: 1, t: 0, tb: [], hb: [], cy: 0, fr: 0, rest: 0, pace: 1, to: x, face: -1, vx: 0, vy: 0, x: s.X(x), y: s.Y(y), step: strollStep, ...o, ...A.hpOf('g', tough(MEN.man)) });
   const arrived = (s, e) => Math.abs(e.x - s.X(e.to)) < PX / 2;
+  // 兵を撃つ弾：兵か床に当たって消える。自機はねらわれていないので、素通りする（原作の係 $C1:DFE4 も、弾ごとに決まった兵だけに当たる）
+  function tracer(w, s, e) { const v = FORT.pace * PX, [r, h] = FORT.kill; e.x -= v; e.y -= v; const y = s.my(e.y), hit = y >= FORT.deck - h && s.gi.find(q => q.hp > 0 && Math.abs(q.x - e.x) <= r * PX);
+    if (hit) { hit.hp = 0; manDown(w, hit); } if (hit || y >= FORT.deck) { e.hp = 0; A.blastAdd(w, hit ? 'ghhit' : 'ghspark', e.x, e.y, { vx: -v, vy: -v }); } }
   const BASE4 = { ph: 'ride', van: [30, 1, 1.58],
     first(w, s) { s.lim[1] = s.bound[1] = FORT.hold + VW; s.van.way = tail; },
     goal: { ride: ['トレーラーと一緒に基地へ入る', FORT.park], walk: ['基地の外を調べに、右へ進む', FORT.gi[0][0]], down: '橋の床から下へ降りる（しゃがんでジャンプ）' },
@@ -214,8 +217,9 @@ const GH = (function () {
       alone(w, s) { if (!quiet(s)) return; s.lim[1] = s.bound[1] = FORT.brdg + VW; s.ph = 'walk'; },
       walk(w, s) { if (!pan(s, FORT.brdg)) return; s.gi = FORT.gi.map(([x]) => stroll(s, 'ghgi', x, FORT.deck - MAN.h)); w.enemies.push(...s.gi); s.ph = 'down'; },
       down(w, s) { if (A.inAir(w.m) || s.my(A.footAt(w.m)) < FORT.deck - 4) return; s.song = { no: '26' }; s.gi.forEach((e, i) => { e.to = FORT.gi[i][1]; }); say(s, 'gi', '兵士：この基地の士官は、アークの側についた。早く大統領を連れて脱出しろ', 6); s.ph = 'warn'; },
-      warn(w, s) { if (!quiet(s)) return; say(s, 'shot', '兵士：うわあっ！！', 3); s.wave = 0; s.ph = 'shot'; },
-      shot(w, s) { const e = s.gi[2 - FORT.shot.indexOf(++s.wave)]; if (e) { e.hp = 0; A.felled(w, e); } if (!quiet(s) || s.wave < FORT.shot[2]) return;
+      warn(w, s) { if (!quiet(s) || !s.gi.every(e => arrived(s, e))) return; say(s, 'shot', '兵士：うわあっ！！', 3); s.wave = 0; s.band = []; s.ph = 'shot'; },
+      shot(w, s) { s.wave++; for (const [f, y] of FORT.trace) if (f === s.wave) s.band.push(stroll(s, 'ghtrc', FORT.brdg + VW, y, { step: tracer })), w.enemies.push(s.band.at(-1));
+        if (!quiet(s) || s.wave <= FORT.trace.at(-1)[0] || s.band.some(e => e.hp > 0)) return;
         s.bound[1] = FORT.trap + VW; arcIn(w, s, FORT.ark[0], FORT.deck - 60); say(s, 'hah', 'アルベルト：はっ！！', 2); s.ph = 'trap'; },
       trap(w, s) { const e = s.arc, near = s.mx(A.haltX(e.w.m)) <= Math.max(FORT.ark[1], s.mx(w.m.x) + FORT.face); e.pad = near ? stand : { mx: -1, jump: false }; if (s.lim[0] < FORT.trap) { s.lim[0]++; s.lim[1]++; s.bound[0] = Math.min(s.lim[0], s.mx(w.m.x) - 16); return; }   // 画面は 1 f に 1 px ずつ右へ寄る
         if (!near || !quiet(s)) return; s.song = { no: '14' }; const [c, p] = [FORT.cap, FORT.pres]; w.enemies.push(stroll(s, 'ghcap', c[0], FORT.deck - 15, { to: c[1] }), stroll(s, 'ghpres', p[0], FORT.deck - MAN.h, { to: p[1], rest: 4 }));

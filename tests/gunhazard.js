@@ -40,10 +40,11 @@ for (const [id, R] of Object.entries(RUN)) if (GM.STAGES['g:' + id].has) for (co
   const near = R.van ? Math.abs(far - R.van[0]) <= R.van[1] : lag <= 256;    // 1-2：アークが来る時、トレーラーは同じ画面にいる
   ok(near && fled === !!R.flee && s.skin === R.skin && song === 'g_song' + R.song, `面 ${id}（${arm}）：トレーラーは ${far.toFixed(0)} px 走る（${R.van ? '見こみ ' + R.van[0] : 'アークが来る時、自機の ' + lag.toFixed(0) + ' px 後ろ'}${R.flee ? '。爆弾で退いて戻る' : ''}）、色は ${s.skin}、曲は ${song}`); } }
 // 面 1-4：トレーラーと基地に入り、橋から下へ降り、アークに捕まる。敵は出ず、次は監房
-if (GM.STAGES['g:1-4'].has) { const w = play('g:1-4', { mech: 'g' }), s = w.st, seen = []; let f = 0, held = false, still = 0, was = 0, hop = 0;
-  for (; f < 9000 && !w.over; f++) { const x = s.mx(w.m.x), down = s.ph === 'down', off = down && x > 1870; if (seen[seen.length - 1] !== s.ph) seen.push(s.ph); const mx = 'ride walk'.includes(s.ph) ? 1 : off ? -1 : 0;
+if (GM.STAGES['g:1-4'].has) { const w = play('g:1-4', { mech: 'g' }), s = w.st, seen = [], shot = []; let f = 0, held = false, still = 0, was = 0, hop = 0;
+  for (; f < 9000 && !w.over; f++) { if (s.ph === 'shot') s.gi.forEach((e, i) => { if (e.hp <= 0 && !shot[2 - i]) shot[2 - i] = s.wave; }); const x = s.mx(w.m.x), down = s.ph === 'down', off = down && x > 1870; if (seen[seen.length - 1] !== s.ph) seen.push(s.ph); const mx = 'ride walk'.includes(s.ph) ? 1 : off ? -1 : 0;
     if (f % 15 === 0) { still = mx && Math.abs(x - was) < 2 ? still + 1 : 0; was = x; } if (still > 2 && !hop) { hop = 60; still = 0; } if (hop) hop--; const jump = down && !off ? f % 60 < 8 : hop > 15; frame(w, { mx, crouch: down && !off, jump, jumpPressed: jump && !held, aimX: w.m.x + 9, aimY: w.m.y }); held = jump; }
-  ok(seen.join(' ') === 'ride park quiet send alone walk down warn shot trap ark' && GM.STAGES['g:1-4'].go(w) === 'g:1-5a' && !w.enemies.some(e => !e.ally && !e.hard) && w.m.hp === w.m.hpMax, `面 1-4：${seen.join(' → ')}、${(f / 60).toFixed(0)} 秒`); }
+  ok(seen.join(' ') === 'ride park quiet send alone walk down warn shot trap ark' && GM.STAGES['g:1-4'].go(w) === 'g:1-5a' && !w.enemies.some(e => !e.ally && !e.hard) && w.m.hp === w.m.hpMax, `面 1-4：${seen.join(' → ')}、${(f / 60).toFixed(0)} 秒`);
+  ok(shot.every((n, i) => Math.abs(n - [29, 53, 70][i]) <= 2) && shot.length === 3, `面 1-4：弾が届いて兵が倒れる f ${shot.join('・')}（原作 29・53・70）`); }
 // 面の地図の、2 升・3 升で 1 本のゆるい坂は、つなぎ目で段にならない（面 1-3・1-4）
 { const { GUNHAZARD: D } = require('../src/data.js'); for (const id of ['1-3', '1-4']) if (D && D[id]) { const L = D[id].rects.filter(r => r.length === 7 && Math.abs(r[5] - r[6]) < 12 && r[2] - r[0] === 16), bad = L.filter(r => L.some(q => q[0] === r[2] && q[1] === r[1] && Math.sign(q[6] - q[5]) === Math.sign(r[6] - r[5]) && Math.abs(q[5] - r[6]) > 0.1));
   ok(L.length > 3 && !bad.length, `面 ${id} のゆるい坂 ${L.length} 升、つなぎ目の段 ${bad.length}`); } }
