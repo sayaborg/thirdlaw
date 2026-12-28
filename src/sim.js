@@ -2573,11 +2573,11 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     }
     // 床の上で進む向きへ速まる間は、脚・車輪に加えて背中の噴射でも押す（どの機体も。人には噴射が無く、後ろに荷を引く間 m.tow は使わない。歩きから跳ぶ溜めと蹴りの間は、脚が横へも蹴るので除く）。脚で蹴れるのは足が重心より後ろにある分だけで、歩き出しは原作の速まり方に届かない
     //  無重力で押す加速 zgA を限りに、力の線を噴射口から重心へ通す（回す力は出ない）。体が前へ傾くと力の線は床へも向くので、その分 press（1 kg あたり）は脚が支える
-    //  足を床から引き離す向き（急な下り坂）には噴かない：脚が高さを保てず、車輪も床を押せない。jet：足りない速さ。歩きは、脚が最後の vWin を詰める
+    //  足を床から引き離す向き（急な下り坂）には噴かない：脚が高さを保てず、車輪も床を押せない。jet：足りない速さ。詰める強さは、車輪・脚の力（上の a）と同じ。歩きは、脚が最後の vWin を詰める
     m.thr = []; m.press = 0;
     const lack = rolling ? vdes - m.vx : goal - m.vx, jet = rolling ? (inp.dash && a * lack > 0 ? lack : 0) : !m.jump && Math.abs(lack) > P.vWin ? lack - sgn(lack) * P.vWin : 0;
     if (!P.man && !m.tow && jet * inp.mx > 0 && inp.mx * m.facing > 0) { const b = fr.loc(P.bp), ux = m.x - b[0], uy = m.y - b[1], l = Math.hypot(ux, uy), on = ux * sF - uy;   // on：足もとの床へ押しつける分（坂では、前へ押す力も床へ向く）
-      const F = on < 0 ? 0 : Math.min(P.M * P.zgA, P.M * 3 * Math.abs(jet), on ? Math.max(0, fMax - Fy) * l / on : Infinity) / l;   // 床へ押しつける分は、脚が支えきれるだけ
+      const F = on < 0 ? 0 : Math.min(P.M * P.zgA, P.M * (rolling ? 3 : P.kv) * Math.abs(jet), on ? Math.max(0, fMax - Fy) * l / on : Infinity) / l;   // 床へ押しつける分は、脚が支えきれるだけ
       if (F) m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy += F * on; }
     // 姿勢：加速に合わせて前傾、欲しいトルク
     // ローラー中は加速に合わせて大きく傾ける。傾きは「実際に出ている加速＋leanLead」までに抑える（滑る路面で前のめりに倒れないため）
