@@ -8,6 +8,7 @@ const GM = (function () {
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js'), GH: require('./gunhazard.js') } : { S1B, S2, S3, L1, LS, VS, GH };   // 面の進行の係
   const AR = (node ? require('./data.js') : DATA).L2ARMOR;   // レイノス2 の装甲の表（l2scene.js の頭の注。盾の行は表 L2SHIELD の番号。守り p の行は [1000 − 6p, 400p]）
   const TK = node ? require('./talk.js') : TALK;   // 会話の係
+  const RD = node ? require('./ride.js') : RIDE;   // 機体の乗り降り
   const NT = node ? require('./note.js') : NOTE;   // 知らせの係
   const { wayV, wayLen } = node ? require('./vmove.js') : VMOVE;   // ヴァルケンの空の重さ px/f²（原作の値）
   const FL = node ? require('./field.js') : FLD;   // 面の地図（一時停止の小さい地図）
@@ -194,7 +195,7 @@ const GM = (function () {
   // 曲は原作の曲の番号で持つ（検証 583.5。プ＋実）。場面 → 番号の表はここだけ。戦いの途中で替わる曲は、替わる所が面の状態の欄 song に { no 番号 } を書く（検証 401.4）。ファイルは「作品_song番号」
   //  （頭から録ってある。romtools/valken_song.py・leynos_song.py、くり返しの切れ目は song_loop.py）。空は曲が無い（ヴァルケンの場面 15 は、曲 0 ＝ 無音を頼む）。レイノス2 の番号はディスクの曲、m の付く物は本体の音源で鳴る任務の曲。ガンハザードも原作の番号（romtools/gunhazard_song.py）
   const SONG = { v: { 0: '0A', 1: '0C', 2: '0E', 3: '0F', 4: '10', 5: '0D', 6: '0E', 7: '0A', 8: '08', 9: '0C', 10: '10', 11: '08', 12: '12', 13: '12', 14: '08', 15: '', 16: '0C', 17: '10' },
-    l: { 1: '0', 2: '1', 3: '0', '4a': '1', '4b': '1', '4c': '2', 5: '0', '6a': '1', '6b': '1', '6c': '1', '7a': '0', '7b': '0', '8a': '7', '8b': '7', '8c': '7' }, l2: { 1: '08', 2: 'm2', 3: '', 4: 'm4', 5: 'm5', 6: 'm6', 7: '09' }, g: { '1-1': '1B', '1-2': '06', '1-3': '06' } };
+    l: { 1: '0', 2: '1', 3: '0', '4a': '1', '4b': '1', '4c': '2', 5: '0', '6a': '1', '6b': '1', '6c': '1', '7a': '0', '7b': '0', '8a': '7', '8b': '7', '8c': '7' }, l2: { 1: '08', 2: 'm2', 3: '', 4: 'm4', 5: 'm5', 6: 'm6', 7: '09' }, g: { '1-1': '1B', '1-2': '06', '1-3': '06', '1-4': '20', '1-5a': '25', '1-5b': '0B', '1-5c': '0B', '2-1': '1E', '2-4': '1E', '2-7': '0E', '2-2': '2E', '2-8': '0E', '2-3a': '06', '2-3b': '15', '2-6a': '06', '2-6b': '15', '2-5a': '06', '2-5b': '3A', '2-5c': '3A' } };
   // 今鳴らす曲：key ファイルの名前（空は無音）・by 頼んだ物。同じ番号でも、by が替われば頭から鳴らし直す（原作の頼み直し）。null は、頼んでいない（同じ曲なら鳴り続ける）
   //  面の始めに頼むのは、読みこみの単位ごと：ヴァルケンは場面、レイノス・レイノス2 は面・任務の始め（4a → 4b などでは頼まない。プ）
   const songKey = (gm, no) => (no ? gm + '_song' + no : '');
@@ -226,7 +227,7 @@ const GM = (function () {
   defStage('t:flat', { name: '平地の試験場', test: 'flat', look: 'flat', game: 'l', solids: LYGROUND });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
   defStage('l:1', { look: 'ls', has: l1.has(), init: nw => l1.init(nw), mod: l1, clear: w => w.st && w.st.clear, wait: 128, next: () => ls.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
   // VS の場面（場面の番号 → 面の名前 id と作品 game は場面の表が持つ。ヴァルケンの場面は vscene.js、レイノス2 の任務は l2scene.js）
-  for (const id of ['1-1', '1-2', '1-3']) defStage('g:' + id, { look: 'ls', has: gh.has(id), init: nw => gh.init(nw, id), mod: gh, clear: w => w.st && w.st.clear, wait: 64 });   // ガンハザード（src/gunhazard.js）
+  for (const id of ['1-1', '1-2', '1-3', '1-4', '1-5a', '1-5b', '1-5c', '2-1', '2-4', '2-7', '2-2', '2-8', '2-3a', '2-3b', '2-6a', '2-6b', '2-5a', '2-5b', '2-5c']) defStage('g:' + id, { look: 'ls', has: gh.has(id), init: nw => gh.init(nw, id), mod: gh, go: w => w.st && w.st.next ? 'g:' + w.st.next : null, clear: w => w.st && w.st.clear, wait: 64 });   // ガンハザード（src/gunhazard.js）
   const vsDef = (n, id) => defStage(id, { look: 'vs', thr: true, has: vs.has(), init: nw => vs.init(nw, n), mod: vs, go: w => !w.st ? null : w.st.ending ? FIN : w.st.next ? vs.id(w.st.next) : null, clear: w => vs.decided(w.st), film: w => vs.film(w.st), goal: () => vs.goal(n, carry) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
   for (const [n, id] of vs.scenes()) vsDef(n, id);
   ls.names.forEach(nm => defStage('l:' + nm, { look: 'ls', has: ls.has(), init: nw => ls.init(nw, nm), mod: ls, go: w => w.st && w.st.next ? 'l:' + w.st.next : null, clear: w => w.st && w.st.clear, wait: 128,
@@ -238,7 +239,7 @@ const GM = (function () {
     const S = STAGES[stage]; S.start(carry);
     A.setWorld(S.g === 'sel' ? A.G0 * opt.g : A.G0, S.game || 'v'); if (S.g === 0) A.setGravity(0);
     A.setEnemies(S.enemies || []); if (S.solids) A.setSolids(S.solids);
-    const nw = A.newWorld(A.PSETS[MECHS[mechOf(stage, opt.mech)].pset]); nw.carry = carry; nw.grade = GAMES[S.game] && GAMES[S.game].grade && opt.grade || 0; if (S.thr) { nw.m.P.tBack = (opt.tBack || 0) * 1000; nw.m.P.tSho = (opt.tSho || 0) * 1000; }   // 噴射の強さ（画面の入力）は自機の値の組へ
+    const mech = mechOf(stage, opt.mech), pset = MECHS[mech].pset, nw = A.newWorld(A.PSETS[pset]); Object.assign(nw.m, { mech, pset }); nw.carry = carry; nw.grade = GAMES[S.game] && GAMES[S.game].grade && opt.grade || 0; if (S.thr) { nw.m.P.tBack = (opt.tBack || 0) * 1000; nw.m.P.tSho = (opt.tSho || 0) * 1000; }   // 噴射の強さ（画面の入力）は自機の値の組へ
     nw.stage = stage; nw.noIn = opt.enter === false; nw.drops = S.drops && { ...S.drops, i: 0, n: 0 }; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) enterStage(nw, S.enter, opt.again); if (opt.enter !== false && S.mod && S.mod.view) S.mod.view(nw); return nw;
   }
   // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
@@ -246,7 +247,7 @@ const GM = (function () {
   //  restart：失敗したときの再開点（原作の実測。ミッションの決まり 1.1・3.2）。'scene' は今の場面の始め、'mission' はミッションの始め
   const carry = A.newCarry();   // 面をまたいで持ち越す物（sim.js の newCarry：ヴァルケンの武器 v・結末を分ける目標 won）。世界には makeWorld が入れる（w.carry）
   // 耐久力の持ち越し（検証 363。プ＋実。3 作品で同じ）：ミッションの中で場面が替わっても、自機の耐久は戻らない。場面を抜ける時に割合を入れ（leave）、満タンに戻るのはミッションの始め（first）とやり直し（back）だけ。
-  const first = stage => MISSIONS.some(q => q.st[0] === stage), leave = w => { carry.hp = w.m.hp / w.m.hpMax; };
+  const first = stage => MISSIONS.some(q => q.st[0] === stage), leave = w => { carry.hp = RD.hpRate(w); };
   // 面に着いた時の持ち越す物を写しておき（keep）、やり直しで戻す（back）。ヴァルケンの武器は持ち越す分だけ（ミッションの決まり 3.3）。耐久は、原作のやり直しと同じく満タン【案】（着いた時の耐久に戻すと、少ない耐久で着いた場面から進めなくなる）
   const keep = () => JSON.parse(JSON.stringify({ v: carry.v && { cur: carry.v.cur, lv: carry.v.lv, p: carry.v.p }, l: carry.l, score: carry.score, count: carry.count, won: carry.won, flag: carry.flag }));
   const back = q => { const c = JSON.parse(JSON.stringify(q)); Object.assign(carry, c, { v: c.v && A.valkenArms(c.v), hp: 1, warned: 0 }); };
@@ -325,7 +326,7 @@ const GM = (function () {
       ].filter(Boolean).join('　');
     } };
   // ガンハザード：主武器 1 つを、種類と段から選ぶ（育成の代わり。docs/GUNHAZARD.md の 5）
-  const GHLIST = Object.keys(A.GHWPN).flatMap(k => A.GHWPN[k].mag.map((_, i) => [k + (i + 1), A.GHWPN[k].name + ' ' + (i + 1)]));
+  const GHLIST = Object.keys(A.GHWPN).filter(k => !A.GHWPN[k].man).flatMap(k => A.GHWPN[k].mag.map((_, i) => [k + (i + 1), A.GHWPN[k].name + ' ' + (i + 1)]));
   const GHGEAR = { list: GHLIST, init: ['vg1'], most: () => Infinity, parts: { 0: { name: '主武器', list: GHLIST } }, spec: v => { const Q = A.GHWPN[v.slice(0, 2)], i = v[2] - 1;
     return shot(Q.pw[i] + (Q.dirs ? ' × ' + Q.dirs[i].length : ''), Q.mag[i], Q.rel ? '撃ち切ると ' + (Q.rel[i] / 60).toFixed(2) + ' 秒で込め直し' : '撃たない間、' + (Q.fill[i] / 60).toFixed(2) + ' 秒に 1 発戻る', Q.gap ? 0 : Q.cd[i]); } };
   //  grade：難しさの名前（ある作品だけ。選んだ番号 opt.grade が世界の欄 w.grade。0 が原作の初期設定。レイノスの中身は leynos1.js の表 GRADE・HP）
@@ -345,7 +346,7 @@ const GM = (function () {
     ['L5', '5　水の上の基地', ['l:5']], ['L6', '6　崖・丘・建物', ['l:6a', 'l:6b', 'l:6c'], ['崖を下る', '丘を登る', '建物の中']], ['L7', '7　居住区・宇宙の艦', ['l:7a', 'l:7b'], ['居住区', '宇宙の艦']], ['L8', '8　最後の戦い', ['l:8a', 'l:8b', 'l:8c'], ['宇宙', '一騎打ち', '建物の中']],
     ['R1', '任務 1　森林地帯', ['l2:1']], ['R2', '任務 2　山岳地帯と前線基地', ['l2:2']], ['R3', '任務 3　トーナメント', ['l2:3']], ['R4', '任務 4　補給部隊の護衛', ['l2:4']],
     ['R5', '任務 5　攻略ポイント', ['l2:5']], ['R6', '任務 6　宇宙要塞', ['l2:6']], ['R7', '任務 7　機動兵器 QZ', ['l2:7']],
-    ['G1', '1-1　港の護衛', ['g:1-1']], ['G2', '1-2　市街を抜ける', ['g:1-2']], ['G3', '1-3　岩山を越える', ['g:1-3']]].map(([id, name, st, sub]) => ({ id, name, st, sub, game: STAGES[st[0]].game, brief: BRIEF[id] || null }));
+    ['G1', '1-1　港の護衛', ['g:1-1']], ['G2', '1-2　市街を抜ける', ['g:1-2']], ['G3', '1-3　岩山を越える', ['g:1-3']], ['G4', '1-4・1-5　基地の罠と脱出', ['g:1-4', 'g:1-5a', 'g:1-5b', 'g:1-5c'], ['基地に着く', '監房', '基地の通路', '基地の外壁']], ['G5', '2-1　サンクトリヒの政府軍本部', ['g:2-1']], ['G6', '2-4　オステン村', ['g:2-4']], ['G7', '2-7　エレヌの丘', ['g:2-7']], ['G8', '2-2　アルペンヌ', ['g:2-2']], ['G9', '2-8　ルボンの森', ['g:2-8']], ['G10', '2-3　ホルン師団施設', ['g:2-3a', 'g:2-3b'], ['基地の外', '基地の中']], ['G11', '2-6　デュア師団施設', ['g:2-6a', 'g:2-6b'], ['基地の外', '基地の中']], ['G12', '2-5　ヴェント司令部', ['g:2-5a', 'g:2-5b', 'g:2-5c'], ['基地の外', '基地の中', '化学兵器の工場']]].map(([id, name, st, sub]) => ({ id, name, st, sub, game: STAGES[st[0]].game, brief: BRIEF[id] || null }));
   //  parts：武器でない枠（枠の番号 → 名前と、入る品の一覧。レイノス2 の装甲・段・装置）
   const gearList = (G, i) => G.parts && G.parts[i] ? G.parts[i].list : i && G.items ? G.items.concat(G.list) : G.list;   // 枠 i に入る品
   // 枠 i に品 v を入れた組。ほかの枠に同じ品を持てる数だけ入れてあれば、その始めの 1 つと枠を入れかえる（入れかえると始めの枠が武器でなくなる時は、入れない）
@@ -393,7 +394,7 @@ const GM = (function () {
   //  ボスのいる間は、目標はボスに付いて動き、倒れると消える（$84:DAC3・DAD6。プ）。場面 3 の途中で書きかわる所（$82:C96B）は、原作が横の欄に縦の値を書く誤りで、入れていない【案】
   const CHARTS = { 'v:0': [5504, 544], 'v:1': [11956, 297], 'v:2': [1736, 832], 'v:3': [2000, 800], 'v:4': [], 'v:7': [], 'v:9': [], 'v:11': [], 'v:12': [], 'v:13': [], 'v:14': [], 'v:15': [], 'v:16': [], 'v:17': [] };
   const chartOf = w => { const q = CHARTS[w.stage], s = w.st, b = s && (s.boss || s.ace); return q && s ? FL.chart(s, b ? (b.hp > 0 ? [s.mx(b.x), s.my(b.y)] : null) : q.length ? q : null) : null; };
-  function tick(w, inp) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); opening(w); sides(w); offScreen(w); judge(w); lowTalk(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
+  function tick(w, inp = {}) { const md = STAGES[w.stage].mod, se = [], go = enterTick(w, inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } if (inp.talk) TK.next(w.st); A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); if (!held(w)) RD.step(w, inp); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (md) md.step(w, DT); opening(w); sides(w); offScreen(w); judge(w); lowTalk(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
   const PLAYED = Object.keys(GAMES).filter(g => MISSIONS.some(q => q.game === g));   // 遊ぶ面のある作品。曲・動画・失敗の見せ方の欄は、この作品だけが持つ（面の無い作品は、機体と装備だけ）
   return { FIN, STAGES, MECHS, GAMES, PLAYED, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, seOf, seTake, chartOf, mechJ, makeWorld, applyMech, DT, tick, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
 })();

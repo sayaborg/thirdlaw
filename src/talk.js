@@ -1,7 +1,7 @@
 'use strict';
 // 会話の係。ヴァルケン・レイノス・レイノス2 の係が共通に使う。
 // 進行の係の状態 s に msg（今の文）・msgT（残りの秒）・pages（このあとの頁）を持たせる。画面は msgT > 0 の間 msg を出す。原作の会話の頁は、話し手の顔の絵の名前 who も持つ（faceOf。無ければ顔なし。画面には 1 つの文に顔 1 つ）。
-//  原作は文が出ている間ゲームが止まり、ボタンで送る（検証 336）。試作は止めずに時間で送る（ユーザーの決定 2026-12-22「止めないまま」）：原作の文は 1 頁 3 秒（長い頁は 10 字に 1 秒）、
+//  原作は文が出ている間ゲームが止まり、ボタンで送る（検証 336）。試作は止めずに時間で送り（ユーザーの決定 2026-12-22「止めないまま」）、読み終えたら先へ送れる（next）：原作の文は 1 頁 3 秒（長い頁は 10 字に 1 秒）、
 //  こちらで書いた短い文（原作の文が無い版と試験）は呼ぶ側が決めた秒。
 // 原作の文の表は作品ごと（ヴァルケン VKTEXT・レイノス LYTEXT・ガンハザード GHTEXT。tools/build.py が原作の絵の版にだけ入れる）。頁の取り出し方は作品の表 BOOKS の 1 行。
 const TALK = (function () {
@@ -29,6 +29,8 @@ const TALK = (function () {
   function say(s, game, t, sec, ids) { const pg = pagesOf(game, ids); if (!ids && talking(s)) return 0; s.conv = null; if (ids) begin(s, game, pg); if (pg.length) return pg.reduce((a, p) => a + pageSec(p), 0); s.pages = null; put(s, t, sec || 4); return s.msgL; }   // 返すのは、全部の頁を出し終わるまでの秒。原作の会話が出ている間は、こちらで書いた知らせは出さない（会話を途中で切らない）
   // 毎フレーム（物理の 1 歩ごと）：残りの秒を減らし、尽きたら次の頁
   function step(s, dt) { if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) show(s, s.pages); } }
+  // 読み終えた人が先へ送る（原作の会話だけ。こちらで書いた知らせは時間で消える）：次の頁へ。最後の頁なら会話を終える
+  function next(s) { if (!talking(s) || !s.conv) return; if (s.pages.length) show(s, s.pages); else s.msgT = 0; }
   // 画面に今出す分。遊びは止まらない（ユーザーの決定 2026-12-22）ので、長い頁は文の切れ目で PART 字までの小分けにし、頁の長さの中で字の数に比例して順に出す（頁の時間は変わらない）。
   //  原作の文の字送りの空き（2 つ以上の空白）も切れ目とみなす
   const PART = 64, partsOf = t => t.split(/(?<=[。！？!?」])|[ \u3000]{2,}|\n/).map(q => q.trim()).filter(q => q).reduce((a, q) => { const e = a[a.length - 1]; if (e != null && e.length + q.length <= PART) a[a.length - 1] = e + q; else a.push(q); return a; }, []);
@@ -47,7 +49,7 @@ const TALK = (function () {
   const faceOf = s => (s && s.msgT > 0 && s.who) || null;   // 今の頁の話し手の顔の絵の名前。ヴァルケンは絵の資源の番号（会話の印 FA・FF）、レイノスは頁の頭の話し手の番号、レイノス2 は任務ごとの話し手の番号
   const talking = s => !!(s && s.pages && s.msgT > 0);   // 原作の会話の文が出ている間（こちらで書いた短い知らせは含めない）
   const has = game => !!(BOOKS[game] && BOOKS[game].table());
-  const api = { HEAR, heard, say, step, talking, faceOf, shown, lists, listsOf, has, pagesOf, reword };
+  const api = { HEAR, heard, say, step, next, talking, faceOf, shown, lists, listsOf, has, pagesOf, reword };
   if (node) module.exports = api;
   return api;
 })();
