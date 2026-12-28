@@ -49,7 +49,8 @@ const TALK = (function () {
   const faceOf = s => (s && s.msgT > 0 && s.who) || null;   // 今の頁の話し手の顔の絵の名前。ヴァルケンは絵の資源の番号（会話の印 FA・FF）、レイノスは頁の頭の話し手の番号、レイノス2 は任務ごとの話し手の番号
   const talking = s => !!(s && s.pages && s.msgT > 0);   // 原作の会話の文が出ている間（こちらで書いた短い知らせは含めない）
   const has = game => !!(BOOKS[game] && BOOKS[game].table());
-  const api = { HEAR, heard, say, step, next, talking, faceOf, shown, lists, listsOf, has, pagesOf, reword };
+  const tell = begin;   // こちらで書いた会話を、原作の会話と同じ出し方（顔・字送り・音）で出す
+  const api = { HEAR, heard, say, tell, step, next, talking, faceOf, shown, lists, listsOf, has, pagesOf, reword };
   if (node) module.exports = api;
   return api;
 })();
