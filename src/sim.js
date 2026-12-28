@@ -2761,9 +2761,10 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const E = SEAM, t0 = topOf(r, wp[0]), tp = topOut(wp[0], wp[1]);
     let dT = tp - wp[1], b0 = botOf(r, wp[0]), dB = solidAt(wp[0], b0 - E) ? Infinity : wp[1] - b0;
     let dL = bareSide(r, 0, wp[1]) ? wp[0] - r[0] : Infinity, dR = bareSide(r, 1, wp[1]) ? r[1] - wp[0] : Infinity;
-    if (Math.min(dT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
+    const cT = 1 / Math.hypot(1, slopeOf(r));   // 上の面までの距離は、坂に直角に測る。縦に測ると急な坂では遠く見え、坂を作る四角の中の側へ押してしまう
+    if (Math.min(dT * cT, dB, dL, dR) > P.gProbe) { dT = t0 - wp[1]; dB = wp[1] - b0; dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
     // 触れた時の面から出るまで、同じ面に押す：めりこんだまま動くうちに、近い面が横から上へ替わっても、点は横から入ったまま
-    const depth = [dT, dB, dL, dR], was = inFace[i], side = was !== undefined && depth[was] <= P.gProbe ? was : (i >= nBody && legFace(r, wp)) || depth.indexOf(Math.min(...depth)), dm = depth[side], [nx, ny] = FACES[side]; m.inFace[i] = side;
+    const depth = [dT, dB, dL, dR], near = [dT * cT, dB, dL, dR], was = inFace[i], side = was !== undefined && near[was] <= P.gProbe ? was : (i >= nBody && legFace(r, wp)) || near.indexOf(Math.min(...near)), dm = depth[side], [nx, ny] = FACES[side]; m.inFace[i] = side;
     press(wp, r, nx, ny, dm); if (ny !== 1) m.rub = true;
     if (i >= nBody) m.wallN = hip[0] > wp[0] ? 1 : -1;   // 脚の高さの点は、上がれない段（stepMax）より上にある。段の上の面へ押し出された時も、進む向きにとっては壁（試作 390）
   }
