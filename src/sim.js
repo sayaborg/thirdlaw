@@ -533,7 +533,7 @@ function chasePad(m, tv, dp, foot, win) {
   const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(P, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => { const u = tv[i] + (dp ? k(dp[i], brake(i), i) : 0); return (win ? clamp(u, win[i][0], win[i][1]) : u) - vel[i]; });   // win：出してよい速さの範囲 [[横の下, 上], [縦の下, 上]]（chaseWay が渡す）
   // 止める強さは、無重力では噴射の半分と見る（chaseWay と同じ）：残りの半分は、計画そのものの加速に付いていく分。全部で見ると、計画が動きを変えるたびに行き過ぎて揺れた（設計の見直し 93）。地上の段（foot）は脚で止めるので、そのまま
   // 床の上でも、止まれなくなる前に、上がれない壁の手前で押すのをやめる（宙で行く先のすき間までに止まりきれる速さに抑える chaseWay と同じ決まり。計画は点で、壁の前でぴたりと止まる）
-  if (foot && blockedAhead(m, m.x, sgn(m.vx), haltD(P, Math.abs(m.vx)) + P.box[2], footAt(m))) return { mx: 0, my: 0, jump: false };
+  if (foot && blockedAhead(m, m.x, sgn(m.vx), haltD(P, Math.abs(m.vx)) + P.box[2], footAt(m), Math.abs(m.vx))) return { mx: 0, my: 0, jump: false };
   const fly = free(P); if (fly || foot) { const [ex, ey] = err((d, b) => closeV(d, fly ? b / 2 : b, 0)); return { mx: Math.sign(ex || (fly ? 0 : tv[0])), my: fly ? Math.sign(ey) : 0, jump: false }; }   // 地上で差がちょうど無い拍（計画を体へ置き直した時）は、計画の向きへ押し続ける：1 拍でも離すと、ダッシュが切れて足の歩きに替わる
   const tau = chaseTau(P), e = err((d, b, i) => closeV(d, b, tau[i]));
   if (m.dbg.sup) { const u = e[1] + m.vy; return { mx: Math.sign(e[0]), my: 0, jump: u > legV(P) / 2, rise: u * u / (2 * G) }; }
@@ -621,7 +621,8 @@ function groundRect(x, yMax, ign = null) { // x の位置で、yMax 以下にあ
   for (const r of rectsAt(x)) if (x >= r[0] && x <= r[1]) { const t = topOf(r, x); if (t <= yMax && t > g && !(r[4] && ign !== null && (ign === true || Math.abs(t - ign) < 0.05))) { g = t; b = r; } }
   return b;
 }
-function groundAt(x, yMax, ign = null) { const r = groundRect(x, yMax, ign); return r ? topOf(r, x) : -1e9; }   // その上面の高さ（無ければ −1e9）
+const NOFLOOR = -1e9;   // 床が無い時の高さ
+function groundAt(x, yMax, ign = null) { const r = groundRect(x, yMax, ign); return r ? topOf(r, x) : NOFLOOR; }   // その上面の高さ（無ければ NOFLOOR）
 // 地形の中の点 (x, y) から、上へたどって外に出る面の高さ（重なった箱の継ぎ目は越える。地形の外の点なら y のまま）。SEAM：継ぎ目とみる幅 m
 const SEAM = 0.02, FACES = [[0, 1], [0, -1], [-1, 0], [1, 0]];   // FACES：四角の上・下・左・右の面の、外を向いた向き
 const standable = (P, r) => Math.abs(slopeOf(r)) <= P.mu[0] * gripOf(r);   // 四角 r の上の面に、足の静止摩擦だけで立っていられるか
@@ -670,9 +671,17 @@ const mapRects = (rects, W, H, px, F = 320) => rects.flatMap(r => { const [a, b,
   if (r.length <= 5) return [[a <= 0 ? -F : a, up, c >= W ? W + F : c, dn, k]];
   const w = r.length > 7, q = r.slice(); if (!w) q[3] = dn; const o = [q]; if (a <= 0) o.push([-F, r[5], 0, w ? r[7] : dn, k]); if (c >= W) o.push([W, r[6], W + F, w ? r[8] : dn, k]); return o; }).map(r => mapRect(r, H, px));
 function thinAt(x, y, k) { for (const r of rectsAt(x)) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
-// 歩いて行く先（向き d、長さ len まで）に、一歩で上がれない（stepMax より高い）段や壁があるか。ys から床を列でたどる。つながった坂は、どれだけ急でも段ではない。体の高さより深く落ちる所（崖）の先は、今の床の高さのまま見る：崖から出た体は、向かいの壁へ速いまま当たる（設計の見直し 92）
-function blockedAhead(m, x0, d, len, ys) { const P = m.P, tall = frame(m).loc([0, P.head])[1] - ys; let g = ys;   // tall：今の姿勢の頭までの高さ。床から浮いた箱も、足が下をくぐっても胴は当たるので、壁と同じに見る
-  for (let i = 0, n = Math.ceil(len / (P.stepReach / 4)) || 1, was = x0; i <= n; i++) { const x = x0 + d * len * i / n; g = Math.max(g, floorAlong(was, g, x, m.ign)); was = x; if (solidAt(x, g + P.stepMax) || roofAt(x, g + P.stepMax) < g + tall) return true; g = groundAt(x, g + P.stepMax); if (!(ys - g < P.hStand)) g = ys; }
+// 歩いて行く先（向き d、床の上を長さ len まで）に、一歩で上がれない（stepMax より高い）段や壁があるか。ys から床を列でたどる。つながった坂は、どれだけ急でも段ではない（設計の見直し 92）
+//  体の高さより深く落ちる所（崖）からは、速さ v で飛び出して落ちる弧をたどり、床に着いたらまた床をたどる。宙では速さを落とせないので、飛ぶ間の長さは len に数えない
+//  tall：今の姿勢の頭までの高さ。床から浮いた箱も、足が下をくぐっても胴は当たるので、壁と同じに見る
+function blockedAhead(m, x0, d, len, ys, v = 0) { const P = m.P, tall = frame(m).loc([0, P.head])[1] - ys, n = Math.ceil(len / (P.stepReach / 4)) || 1, dx = len / n;
+  for (let i = 0, was = x0, g = ys, fly = null, end = n; i <= end; i++) { const x = x0 + d * dx * i, top = g + P.stepMax;
+    if (fly) { const y = groundAt(x, top); g = fly.y - G / 2 * ((x - fly.x) / v) ** 2; if (y >= g) { g = y; fly = null; } else if (y === NOFLOOR) return false; else end++; }   // 前の点の高さから下を見るので、間で床を突き抜けない
+    else g = Math.max(g, floorAlong(was, g, x, m.ign));
+    was = x; if (solidAt(x, g + P.stepMax) || roofAt(x, g + P.stepMax) < g + tall) return true;
+    if (fly) continue;
+    const y = groundAt(x, g + P.stepMax);
+    if (y > g - P.hStand) g = y; else if (v > 0 && y !== NOFLOOR) { fly = { x, y: g }; end++; } else return false; }
   return false; }
 // x0 から len 先までの間で、床 ys から一段で上れる最初の段（無ければ null）。段は、縁のすぐ手前の床より高い平らな面（坂を上りきった先の平地は段ではない）。
 //  速いほど先まで見るので、途中の段を飛ばさないよう歩幅より細かくたどる
@@ -2548,7 +2557,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const slide = !rolling && !m.jump && !inp.mx && !standable(P, groundRect(sup[0].x, sup[0].y + 0.05, m.ign)), mx = slide ? -sgn(sF) : inp.mx;
     let a, wheel = null; const dir = sgn(mx), v0 = m.vx * dir;
     // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。段に当たったら脚で押さずに立つ（wallWas：前の拍に触れた壁の向き。押し続けると、胴が段の上へ乗り出す）。跳ぶ溜めの間は落とさない
-    const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = !rolling && !m.jump && mx !== 0 && blockedAhead(m, m.x, dir, over && v0 > 0 ? walkD(P, v0, P.vTrip, gM) + P.tripGap : P.tripGap, yS);
+    const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = !rolling && !m.jump && mx !== 0 && blockedAhead(m, m.x, dir, over && v0 > 0 ? walkD(P, v0, P.vTrip, gM) + P.tripGap : P.tripGap, yS, Math.max(0, v0));
     const want = mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), vCap = m.jump ? jumpCap(m, hip[0], yS, dir, want, gM) : v0 <= 0 ? Infinity : climbCap(m, hip[0], yS, dir, gM), goal = dir * Math.min(slow ? (wallWas * dir < 0 ? 0 : P.vTrip) : Infinity, vCap, Math.abs(want));
     if (rolling) {
       // ダッシュ入力なしで車輪に乗っているのは、勢いよく着地したときとダッシュをやめたとき。
