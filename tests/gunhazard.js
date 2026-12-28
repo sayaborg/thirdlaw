@@ -27,7 +27,8 @@ for (const k of BODY) { let fell = 0, tilt = 0, n = 0; for (const id of ID.filte
   '1-3': { way: { climb: () => 1, bombs: s => ((s.f / 160 | 0) % 2 ? 1 : -1) }, hop: 160, ghost: 1, order: 'climb talk bombs away end', song: '09', van: [186, 10], flee: 1, skin: null },
   '2-1': { way: { road: () => 1, gate: () => 1, hq: () => 1 }, order: 'road gate hq brief raid won end', song: '4B', van: null, skin: null },
   '2-4': { way: { road: () => 1, scare: () => 1, walk: () => 1, gas: () => -1 }, order: 'road scare down off ask walk edge pod gas raid won clear come end', song: '25', van: null, skin: null },
-  '2-7': { way: { climb: () => 1, out: () => 1 }, order: 'climb meet boss out', song: '09', van: null, skin: null } };   // 街を右へ抜け、アークと戦い、トレーラーの体当たりのあと、アークが退く
+  '2-7': { way: { climb: () => 1, out: () => 1 }, order: 'climb meet boss out', song: '09', van: null, skin: null },
+  '2-2': { way: { road: () => 1, find: () => 1, raid: (s, x) => { const p = s.pods.find(q => q.by), d = (p ? s.mx(p.x) : 1824) - x; return Math.abs(d) > 70 ? Math.sign(d) : 0; } }, order: 'road find pod raid won end', song: '25', van: null, skin: null } };   // 街を右へ抜け、アークと戦い、トレーラーの体当たりのあと、アークが退く
 for (const [id, R] of Object.entries(RUN)) if (GM.STAGES['g:' + id].has) for (const arm of ['vg1', 'vg5']) { const w = play('g:' + id, { gear: { g: [arm] } }), s = w.st, seen = [], full = w.m.hp; w.ghost = R.ghost; let hop = 0, still = 0, was = 0, f = 0, song = '', far = 0, held = false, hit = 0, lag = 0, from = null, fled = false;
   for (; f < 18000 && !s.clear && w.m.hp > 0; f++) { const x = s.mx(w.m.x), mx = R.way[s.ph] ? R.way[s.ph](s, x) : 0; if (seen[seen.length - 1] !== s.ph) { seen.push(s.ph); if (s.ph === 'thrown' && arm === 'vg5') s.arc.w.m.th += 2 * Math.PI; }   // 飛ばされて 1 回りして立っても、次の段へ進むか
     if (f % 15 === 0) { still = mx && Math.abs(x - was) < 3 ? still + 1 : 0; was = x; } if (still > 1 && !hop) { hop = R.hop || 70; still = 0; } const jump = hop > 25; if (hop) hop--;
@@ -45,6 +46,13 @@ if (GM.STAGES['g:1-4'].has) { const w = play('g:1-4', { mech: 'g' }), s = w.st, 
 // 面の地図の、2 升・3 升で 1 本のゆるい坂は、つなぎ目で段にならない（面 1-3・1-4）
 { const { GUNHAZARD: D } = require('../src/data.js'); for (const id of ['1-3', '1-4']) if (D && D[id]) { const L = D[id].rects.filter(r => r.length === 7 && Math.abs(r[5] - r[6]) < 12 && r[2] - r[0] === 16), bad = L.filter(r => L.some(q => q[0] === r[2] && q[1] === r[1] && Math.sign(q[6] - q[5]) === Math.sign(r[6] - r[5]) && Math.abs(q[5] - r[6]) > 0.1));
   ok(L.length > 3 && !bad.length, `面 ${id} のゆるい坂 ${L.length} 升、つなぎ目の段 ${bad.length}`); } }
+// 面 2-2：撃たずにいると、運び屋がポッドを載せて右へ逃げ、2 つとも奪われると失敗。運んでいる機体を壊すと、ポッドは勢いのまま落ち、滑って止まる
+if (GM.STAGES['g:2-2'].has) { const go = drop => { const w = play('g:2-2', { mech: 'g', ghost: 1 }), s = w.st; let f = 0, fast = 0, from = null, slid = 0;
+    for (; f < 18000 && !w.over; f++) { const x = s.mx(w.m.x); frame(w, { mx: s.ph === 'road' || s.ph === 'find' ? 1 : 0, dash: true, aimX: w.m.x + 9, aimY: w.m.y });
+      for (const e of w.enemies) if (e.type === 'ghraid') e.hp = 0;   // 運び屋だけを残す
+      const p = drop && s.pods.find(q => from ? q === from.p : q.by && q.load >= 1 && s.mx(q.x) > 2100); if (p && !from) { from = { p, x: p.x }; p.by.hp = 0; } else if (from) { fast = Math.max(fast, Math.abs(p.vx) * 60); if (!p.by && !p.vx && !p.vy) { slid = (p.x - from.x) / S.gameUnits('g').px; break; } } }
+    return { w, s, f, fast, slid }; }, a = go(false), b = go(true);
+  ok(a.s.gone === 2 && a.w.over && !a.s.clear && b.fast > 5 && b.slid > 20 && b.slid < 250, `面 2-2：撃たないと ${(a.f / 60).toFixed(0)} 秒で ${a.s.gone} つ奪われて失敗。運び屋を壊すと、ポッドは ${b.fast.toFixed(1)} m/s で落ち、${b.slid.toFixed(0)} px 先で止まる`); }
 // 会話を先へ送る：頁が進み、最後の頁で終わる。こちらで書いた知らせは送れない
 { const T = require('../src/talk.js'), s = { pages: [{ text: 'い' }], conv: 'g', msg: 'あ', msgT: 3, msgL: 3 }; T.next(s); const a = s.msg; T.next(s); const b = T.talking(s), n = { pages: null, conv: null, msg: '知らせ', msgT: 3 }; T.next(n); ok(a === 'い' && !b && n.msgT === 3, '会話を先へ送る'); }
 // 面 1-5：人の姿で始まり、監房でブレンダと会い、銃を拾って通路へ出て、置いてある機体に触れて乗り、脱出する

@@ -345,4 +345,34 @@ def elene():
     Image.fromarray(np.load('/tmp/ghelene_talk.npy')[11][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', 'g_gi3.png'))
 
 
-if __name__ == '__main__': {'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+
+PORTER = (162, 178, 148, 134, 170)   # ポッドを運ぶ機体：立つ・歩く 3 枚・宙（状態 ghsteal_hp52 からのフレーム。右を向いているので返す）
+ALP = {'gue': 19, 'gue2': 21}   # 会話の頁 → 顔（鉢巻きと、鉄かぶとのゲリラ兵）
+
+
+def alp():
+    """面 2-2 のポッドを運ぶ機体・雨の模様・会話の顔・奥の景色。先に ghalp.py と ghalp.py steal。ほかの物を消し、載せたポッドも消して、機体だけを取る"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u, cam
+    p = Play('/tmp/ghsteal_hp52.st', 'ghalp_art'); p.save = lambda *a: None; out = {}
+    for f in range(max(PORTER) + 1):
+        p.guard(); w = p.w(); mx = two(w, 0xE16) + cam(w)[0]; k = p.talk(); p.step(k if k is not None else ['LEFT'] if mx > 1680 and f < 70 else ['RIGHT'] if f < 76 else [])
+        w = p.w(); p.put(0xF40, 0); p.put(0x1140, 0)
+        if u(w, 0x1180) == 0x88A5: p.put(0x1180, 0)
+        if f in PORTER: x, y = two(w, 0xF96) + 100, two(w, 0xF9A) + 100; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (100, 100)); out[f] = alone(im.crop((x - 40, y - 40, x + 40, y + 40))).transpose(Image.FLIP_LEFT_RIGHT)
+    paper([out[f] for f in PORTER], 'ghpor')
+    # 雨：止まった画面を並べ、いちばん暗い色との差（雨が足す色）を、雨の面の送りで元の並びへ戻す
+    p.e.load(open('/tmp/ghalp_ph5.st', 'rb').read()); F, S = [], []
+    for n in range(186):
+        if n >= 90: [p.put(a, 0) for a in range(0xE40, 0x1240, 0x40)]
+        p.step([])
+        if n >= 90: r = bg.regs(bg.blocks(p.e.save())['PPU'])[0][2]; S.append((r['h'], r['v'])); F.append(np.array(p.e.img())[32:216, 16:240, :3].astype(np.int16))
+    R = np.stack(F); R -= R.min(0); cube = np.full((256, 256, len(S), 3), -1, np.int16)
+    for i, (h, v) in enumerate(S): cube[np.ix_((np.arange(32, 216) + v) % 256, (np.arange(16, 240) + h) % 256, [i])] = R[i][:, :, None]
+    im = np.ma.median(np.ma.masked_less(cube, 0), axis=2).filled(0).astype(np.uint8); im = np.dstack([im, np.where(im.max(2) > 8, 255, 0).astype(np.uint8)]); im[im[..., 3] == 0] = 0
+    Image.fromarray(im).save(os.path.join(OUT, 'ghrain.png'))
+    Image.fromarray(bg.bgmap(p.e.save(), 1)[0]).crop((0, 0, 256, 256)).save(os.path.join(ROOT, 'bg', 'gh_2-2_far.png'))   # 縦にも少し動くので、くり返しの 256 行を全部
+    P = np.load('/tmp/ghalp_talk.npy')
+    for k, i in ALP.items(): Image.fromarray(P[i - 1][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png'))
+
+
+if __name__ == '__main__': {'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

@@ -3,7 +3,8 @@
 2. 音の高さの並び（0.25 秒ごとに 12 個の強さ）が、L だけ後ろとどこでも合うかを見る。合わなければ 2L、3L… と延ばす。合い始める所が、くり返しの始め。
 3. つなぎ目は、始めの所から 12 秒の中で波の形がいちばん合う所にし、20 ms で混ぜてつなぐ。
   python3 romtools/song_loop.py 入力.wav [出力.mp3 名前]   名前を書くと assets/original/sound/loops.json の行も書く
-  python3 romtools/song_loop.py 入力.wav 出力.mp3 名前 once   くり返さずに終わる曲（レイノスの曲 3・4）：音が消えるまでを切り出し、loops.json には 0 と書く"""
+  python3 romtools/song_loop.py 入力.wav 出力.mp3 名前 once   くり返さずに終わる曲（レイノスの曲 3・4）：音が消えるまでを切り出し、loops.json には 0 と書く
+  python3 romtools/song_loop.py 入力.wav 出力.mp3 名前 noise   くり返しの無い、むらの無い雑音（ガンハザードの曲 2E の雨）：20 秒を切り出し、つなぎ目を 1 秒かけて混ぜる"""
 import sys, os, wave, json, subprocess, tempfile
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); LP = os.path.join(HERE, '../assets/original/sound/loops.json')
@@ -14,6 +15,9 @@ def put(b, row):   # mp3 と loops.json の行を書く
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', t.name, '-b:a', '64k', sys.argv[2]], check=True)
     J = json.load(open(LP)); J[sys.argv[3]] = row; json.dump(dict(sorted(J.items())), open(LP, 'w'), indent=1); print('→', sys.argv[2], row)
 if sys.argv[4:] == ['once']: put(a[:np.nonzero(np.abs(a).max(1) > 8)[0][-1] + 1], 0); sys.exit()
+if sys.argv[4:] == ['noise']:
+    i, j, n = 2 * r, 22 * r, r; g = np.linspace(0, np.pi / 2, n)[:, None]; b = a[:j + r].copy(); b[j - n:j] = a[j - n:j] * np.cos(g) + a[i - n:i] * np.sin(g); b[j:] = a[i:i + r]   # 続きの無い音どうしなので、大きさの 2 乗の和が変わらない割合で混ぜる
+    put(b, [i / r, j / r]); sys.exit()
 d = a[:q].mean(1).reshape(-1, 4).mean(1); R = r / 4; dur = len(d) / R   # d：4 点の平均で約 1/4 に間引いた音
 def corr(seg, x):   # seg を x の上でずらした時の相関
     L = len(seg); s = seg - seg.mean(); N = 1 << (len(x) + L).bit_length(); c = np.fft.irfft(np.fft.rfft(x, N) * np.fft.rfft(s[::-1], N), N)[L - 1:len(x)]

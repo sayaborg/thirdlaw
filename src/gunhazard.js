@@ -1,4 +1,4 @@
-// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b・外壁 1-5c）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）。docs/GUNHAZARD.md の「面 1-1」〜「面 2-7」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
+// ガンハザードの面の係。面 1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房 1-5a と基地 1-5b・外壁 1-5c）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）。docs/GUNHAZARD.md の「面 1-1」〜「面 2-2」。地図と当たりは DATA.GUNHAZARD（assets/original/gunhazarddata.js）。
 // 座標は地図の px（左上原点）。1 px は作品の単位（sim.js の GAME_U.g）。数はどれも原作の実測で、測っていない値には【仮】と書く。
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
@@ -17,6 +17,7 @@ const GH = (function () {
     raid: { type: 'ghraid', pset: 'ghraid', pic: 'ghraid', cy: 25 * PX, hp: 72, col: '#7a7058', gun: { v: 2.25, dmg: 7, at: [18, 11], beat: 124, slant: Math.atan(0.5) } },
     gru: { type: 'ghgru', pset: 'ghgru', pic: 'ghgru', cy: 26 * PX, hp: 80, col: '#8a8a76', gun: { v: 2.25, dmg: 8, at: [11, 14], low: [6, 0], beat: 260, slant: Math.PI / 4 } },
     ldr: { type: 'ghldr', pset: 'ghldr', pic: 'ghldr', cy: 25 * PX, hp: 216, col: '#c07a3a', gun: { v: 2.25, dmg: 8, at: [14, 11], low: [17, 0], beat: 100, burst: 4, gap: 8, slant: Math.atan(0.5) } },
+    por: { type: 'ghpor', pset: 'ghpor', pic: 'ghpor', cy: 33 * PX, hp: 52, col: '#7a7a5a' },
     big: { type: 'ghbig', pset: 'ghbig', pic: 'ghbig', cy: 25 * PX, hp: 96, col: '#7a6a5a' },
     hop: { type: 'ghhop', pset: 'ghhop', pic: 'ghhop', cy: 15 * PX, hp: 30, col: '#6a7a4a' },
     leros: { type: 'ghfoe', pset: 'ghfoe', pic: 'ghleros', cy: 19 * PX, hp: 600, ally: 1, col: '#9aa6a0' } };
@@ -45,7 +46,7 @@ const GH = (function () {
   function arcRun(w, s, e) { const x = s.mx(A.haltX(e.w.m)) - s.lim[0], [r, l] = ARC.run; e.dirX = e.dirX || -1; if (x < l) e.dirX = 1; if (x > r) e.dirX = -1;
     e.pad = A.inAir(e.w.m) ? { mx: 0, jump: false } : { mx: e.dirX, dash: true, jump: false }; e.cd = (e.cd ?? 40) - 1; if (e.cd <= 0 && e.face === Math.sign(w.m.x - e.x) && !A.inAir(e.w.m)) { e.cd = ARC.beat; fire(w, e); } }
   // 姿の表：[立つ, 歩く 3 枚, ダッシュ, 宙]（絵 pic のコマ。romtools/gunhazard_stage.py の PICK の並び）
-  const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghshd: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 }, ghraid: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] }, ghldr: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] }, ghgru: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] } };   // stride：歩きの 1 コマで進む px（無ければ 4）。aim：立って斜め下・斜め上へ構える
+  const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghshd: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 }, ghraid: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] }, ghldr: { walk: [1, 2, 3, 2], stride: 6, air: 1, aim: [4, 5] }, ghpor: { walk: [1, 2, 3, 2], stride: 6, air: 4 }, ghgru: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] } };   // stride：歩きの 1 コマで進む px（無ければ 4）。aim：立って斜め下・斜め上へ構える
   function pose(s, e) { const P = POSE[e.pic], m = e.w && e.w.m; if (!P || !m) return; const v = Math.abs(m.vx) / VPF;
     e.fr = P.fly && e.fly ? (v < 0.6 ? P.turn : P.fly[s.f >> 3 & 1]) : A.inAir(m) ? (P.rise && m.vy > 0 ? P.rise : P.air) : P.dash && v > 1.5 ? P.dash : v > 0.2 ? P.walk[Math.floor(s.mx(e.x) / (P.stride || 4)) & 3] : P.aim && e.look ? P.aim[e.look > 0 ? 1 : 0] : 0; }
 
@@ -242,11 +243,13 @@ const GH = (function () {
   //  raid：奇襲の数 all・同時に居る数 most・次が来るまでの間 f。at 出る所の [横, 縦]（画面から遠い側を選ぶので、画面の中へいきなりは出ない）。over 倒し終えてから会話まで f
   const HQ = { left: 515, gate: [1672, 247], near: 49, meet: 2600, rand: [2616, 359], clark: [2648, 359], view: [2352, 2496], door: 2672, ally: [[1608, 285], [1864, 317], [2104, 317], [2296, 205]],
     raid: { all: 10, most: 2, gap: 72, at: s => (s.camL > 2440 ? [2432, 375] : [2692, 343]), over: 180 } };
-  const raiders = w => w.enemies.filter(e => e.type === 'ghraid' && e.hp > 0).length;
+  const raiders = w => w.enemies.filter(e => e.raid && e.hp > 0).length;
   const aside = y => (s, w) => { const r = s.camL + VW + 20; return [w.m.x > s.X(s.camL + VW / 2) || r > s.W - 14 ? s.camL - 20 : r, y]; };   // 画面の外で、自機から遠い側
   const raidOn = (s, Q) => { s.left = Q.all; s.was = s.wave = 0; };
-  function raid(w, s, Q) { const n = raiders(w); if (n < s.was) s.wave = Q.gap; s.was = n; if (!s.left || n >= Q.most || s.wave-- > 0) return; const [x, y] = Q.at(s, w); s.left--; s.was++; s.wave = Q.gap;
-    w.enemies.push(unit(s, 'raid', x, { pilot: foePilot, step: foeStep, y: ground(s, x, y), face: x < s.mx(w.m.x) ? 1 : -1 })); }
+  //  kinds：出る順の種類（UNIT の名前。無ければ、どれも raid）。RAIDER：種類ごとの操縦と係
+  const RAIDER = { raid: () => ({ pilot: foePilot, step: foeStep }), por: () => ({ pilot: porterPilot, step: porterStep }) };
+  function raid(w, s, Q) { const n = raiders(w); if (n < s.was) s.wave = Q.gap; s.was = n; if (!s.left || n >= Q.most || s.wave-- > 0) return; const [x, y] = Q.at(s, w), k = Q.kinds ? Q.kinds[Q.all - s.left] : 'raid'; s.left--; s.was++; s.wave = Q.gap;
+    w.enemies.push(unit(s, k, x, { ...RAIDER[k](), raid: 1, y: ground(s, x, y), face: x < s.mx(w.m.x) ? 1 : -1 })); }
   const HEADQ = { ph: 'road', van: null,
     first(w, s) { s.lim[0] = s.bound[0] = HQ.left; s.lim[1] = s.bound[1] = HQ.view[1] + VW; for (const [x, y] of HQ.ally) w.enemies.push(unit(s, 'leros', x, { pilot: () => stand, face: -1, thru: 1, y: ground(s, x, y) }));
       s.rand = stroll(s, 'ghrand', ...HQ.rand); s.clark = stroll(s, 'ghgi2', ...HQ.clark); w.enemies.push(stroll(s, 'ghgi2', ...HQ.gate), s.rand, s.clark); say(s, 'start', '（通信）もう少し行った所に司令部がある'); },
@@ -309,7 +312,32 @@ const GH = (function () {
       meet(w, s) { if (!quiet(s)) return; s.ldr.hard = 0; s.ph = 'boss'; },
       boss(w, s) { if (s.ldr.hp > 0) return; say(s, 'end', '兵士：ば……ばかな……'); s.lim[1] = s.bound[1] = s.W; s.wave = PASS.raid.gap; s.ph = 'out'; },
       out(w, s) { raid(w, s, PASS.raid); if (s.mx(w.m.x) > PASS.out && quiet(s)) s.clear = true; } } };
-  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE };
+  // 面 2-2（アルペンヌ）：雨の森。墜ちた輸送機の所で化学兵器のポッドを 2 つ見つけ、奪いに来るゲリラから守る
+  //  see：自機がここへ来るとポッドに気づく。near：ポッドのそば。pods：[横, 縦]。view：画面の左端が動ける幅。out：運び屋がここまで運ぶと、ポッドは奪われる。talk：敵が出始めてから会話まで f
+  //  raid.kinds：原作で見た 1 回の並び（毎回変わる）。2 つとも奪われたら失敗【案】（原作では 1 つしか奪われていない）
+  const ALPS = { view: [515, 5629], see: 1647, near: 1740, pods: [[1784, 383], [1864, 383]], out: 5745, talk: 600, over: 50,
+    raid: { all: 15, most: 2, gap: 80, first: 155, at: aside(0), kinds: 'raid raid raid raid raid raid por raid por por raid por por raid raid'.split(' ') } };
+  // ポッド：half 底まで px。背に載せて運ぶ間は by の機体に付き、機体が壊れると、その勢いのまま落ちて、滑って止まる（grip 床との摩擦の割合。ぬかるんだ土に食いこむとみて 1【案】。原作は重力が強く描かれていて、約 45 px で止まる。ここは 1 G なので、もっと滑る）
+  const POD = { half: 17, reach: 14, load: 40, back: [16, 16], grip: 1 };
+  function freightStep(w, s, e) { const q = e.by; if (q && q.hp > 0) { const k = e.load = Math.min(1, e.load + 1 / POD.load), [bx, by] = POD.back; e.x = e.from[0] * (1 - k) + (q.x - q.face * bx * PX) * k; e.y = e.from[1] * (1 - k) + (q.y + q.cy + by * PX) * k; if (s.mx(q.x) > ALPS.out) { s.gone++; e.hp = q.hp = 0; } return; }
+    if (q) { e.vx = q.w.m.vx / FPS; e.vy = q.w.m.vy / FPS; e.by = null; }
+    const g = A.getG() / FPS ** 2, at = x => A.groundAt(x, e.y) + POD.half * PX, y = at(e.x), d = Math.sign(e.vx), up = d ? (at(e.x + d * 4 * PX) - y) / (4 * PX) : 0; e.x += e.vx; e.vy -= g; e.y += e.vy; if (e.y > y) return; e.y = y; e.vy = 0; e.vx = d * Math.max(0, Math.abs(e.vx) - (POD.grip + A.clamp(up, -1, 1)) * g); }
+  // 運び屋：撃たずに、いちばん近いポッドへ走り、背に載せて右へ逃げる。先に運んでいる機体があれば、付いていく
+  const nearPod = (s, x) => s.pods.filter(p => p.hp > 0).sort((a, b) => !!a.by - !!b.by || Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+  function porterPilot(w, e, em) { const p = e.pod || nearPod(w.st, e.x); if (!p || e.pod && p.load < 1) return stand; const d = (p.x - A.haltX(em)) / PX, go = e.pod ? 1 : Math.abs(d) > POD.reach / 2 ? Math.sign(d) : 0; if (A.walled(em, go)) e.hop = FOE.hop; return { mx: go, dash: e.pod || Math.abs(d) > 40, jump: e.hop > 0 }; }
+  function porterStep(w, s, e) { if (e.hop > 0) e.hop--; if (e.pod) return; const p = nearPod(s, e.x); if (!p || p.by || p.vx || p.vy || !e.w || A.inAir(e.w.m) || Math.abs(p.x - e.x) > POD.reach * PX) return; Object.assign(p, { by: e, load: 0, from: [p.x, p.y] }); e.pod = p; }
+  const ALPEN = { ph: 'road', van: null,
+    first(w, s) { s.lim[0] = s.bound[0] = ALPS.view[0]; s.lim[1] = s.bound[1] = ALPS.view[1] + VW; s.rain = { pic: 'ghrain', step: [66, -4] }; s.gone = 0; s.pods = ALPS.pods.map(p => stroll(s, 'ghpod', ...p, { step: freightStep })); w.enemies.push(...s.pods); },
+    goal: { road: '右へ進み、墜ちた輸送機を探す', find: '輸送機のポッドに近づく', pod: '', raid: 'ポッドを守り、ゲリラを倒す' },
+    steps: {
+      road(w, s) { if (s.mx(w.m.x) < ALPS.see) return; s.song = { no: '20' }; say(s, 'find', 'アルベルト：輸送機を発見した！　中にポッドがあるぞ'); s.ph = 'find'; },
+      find(w, s) { if (s.mx(w.m.x) < ALPS.near || !quiet(s)) return; say(s, 'pod', 'アルベルト：これは、化学兵器のポッドだ！'); s.ph = 'pod'; },
+      pod(w, s) { if (!quiet(s)) return; raidOn(s, ALPS.raid); s.wave = ALPS.raid.first; s.told = ALPS.talk; s.ph = 'raid'; },
+      raid(w, s) { if (!--s.told) { s.song = { no: '09' }; say(s, 'raid', 'ブレンダ：敵はポッドをねらっているわ！　持っていかれないように注意して！', 6); } raid(w, s, ALPS.raid);
+        if (s.gone === s.pods.length) s.lost = 'ポッドを 2 つとも奪われた'; if (s.left || raiders(w) || !quiet(s)) return; s.wave = ALPS.over; s.ph = 'won'; },
+      won(w, s) { if (s.wave-- > 0) return; s.song = { no: '25' }; say(s, s.gone ? 'one' : 'end', s.gone ? 'アルベルト：ポッドを 1 つ奪われてしまった' : 'アルベルト：なんとか、ポッドを奪われずにすんだな'); s.ph = 'end'; },
+      end(w, s) { if (quiet(s)) s.clear = true; } } };
+  const STAGE = { '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN };
 
   function init(w, id) { const d = D[id], Q = STAGE[id]; A.setGame(w, 'g');
     const s = w.st = { name: id, d, fg: d.fg, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, ph: Q.ph, skin: null, skinTo: null };
