@@ -9,7 +9,8 @@ const FILES = [
   [/^src\/vscene\.js$/, ['v', 'l2']],   // レイノス2 の任務も、この場面の仕組みに載る
   [/^src\/(vnight|stage1|stage1boss|stage2|stage3|ship|vmove)\.js$|^assets\/original\/stage\ddata\.js$/, ['v']],
   [/^src\/(leynos|leynos1)\.js$|^assets\/original\/leynos1?data\.js$/, ['l']],
-  [/^src\/l2scene\.js$/, ['l2']],
+  [/^src\/(l2scene|l2fall|orbit)\.js$/, ['l2']],
+  [/^src\/tow\.js$/, ['v', 'l2']],
   [/^assets\/original\/vscenes\.js$/, ['v', 'l2']],
   [/^src\/gunhazard\.js$|^assets\/original\/gunhazarddata\.js$/, ['gh']],
   [/^src\/(story|order)\.js$|^assets\/original\/text\//, ['text']],
