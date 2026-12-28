@@ -1129,7 +1129,7 @@ const VS = (function () {
   for (const n in SCN) Object.assign(SCN[n], { game: 'v', id: 'v:' + n, eye: CV.EYE.turn }, EYES[n]);   // ここまでの場面はヴァルケン。面の名前は「v:場面」
   const GOALS = [4, 8];   // 結末を分ける目標（場面 4 のエンジン、場面 8 のシャトル。成功の印 $19DC・$19DE。解析 19 の 13.3）。失敗しても次へ進む（ミッションの決まり 3.1：目標の一部が未達のクリア）
   function step(w, dt) { const s = w.st; s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => { s.f++; s.mapStep(w); stepSkin(s); if (SCN[s.n]) SCN[s.n].tick(s, w); shotMv(s, w); dlgTick(s); if (s.result === 'win') w.carry.won[s.n] = 1; cam(w); }); }
-  const hud = w => { const s = w.st; return { msg: T.shown(s), pos: SCN[s.n] && SCN[s.n].status ? SCN[s.n].status(s, w) : '' }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文。場面ごとの文は場面の表の status）
+  const hud = w => { const s = w.st, Q = SCN[s.n] || {}; return { msg: T.shown(s), pos: Q.status ? Q.status(s, w) : '', goal: Q.aim && !s.ending && !s.lost ? Q.aim(s, w) : null }; };   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文。goal：次にする事。場面ごとの文は場面の表の status と aim）
   const input = (w, inp) => { const s = w.st; return s && SCN[s.n] && SCN[s.n].input ? SCN[s.n].input(s, w, inp) : inp; };   // 場面が入力を書きかえる口（場面 16 の走りつづける状態）
   // 人が選んで乗れる敵の機体（段階 6-3。決定 2026-12-16）：機体の表 MECHS（game.js）の行。名前 → { game：作品、name：画面の名前、pset：値の組、hp：耐久力（出る時の値と同じ表から）、art：関節で描く部品の絵、pic：1 枚の絵 }
   //  レイノス2 の行は l2scene.js が足す

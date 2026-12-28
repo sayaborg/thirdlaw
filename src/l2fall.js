@@ -6,8 +6,7 @@
   const node = typeof module !== 'undefined' && module.exports, V = node ? require('./vscene.js') : VS, TW = node ? require('./tow.js') : TOW, OB = node ? require('./orbit.js') : ORBIT;
   const { A, T, CV, SCN, kit } = { ...V.kit, kit: V.kit }, { px: PX, fps: FPS } = A.gameUnits('l2'), mk = A.mkOf('l2'), L7 = SCN[27];
   const N = 32;
-  // 奥の景色：高い空から見た地球（レイノス第 3 面の絵）。帯は [行, 横の割合, 足す px, 縦の割合, 足す px]。地平線は画面の下寄りに置き、縦には動かさない（高さ 150 km では、数 km 上下しても見え方は変わらない）
-  const EARTH = { main: { pic: '3', bands: [[0, 1 / 16, 0, 0, 930]] } };
+  // 奥の景色は、地球の縁（page.html の SKY.limb）。動かさない：高さ 150 km では、数 km 上下しても見え方は変わらない
   // 軌道：高さ from の丸い軌道から、QZ が噴いて減らした速さ retro m/s（任務 7 の間、平均 0.26 m/s² を 3 分半。docs/WORLD.md の 8 章）で落ち、高さ at に来た所から始まる。
   //  safe 近地点がここより上なら、1 周する間に艦が拾える。burn ここまで落ちると、機体が焼ける
   const FALL = { from: 200e3, retro: 60, at: 150e3, safe: 120e3, burn: 100e3 };
@@ -34,7 +33,6 @@
   const tugs = s => [s.me, ...s.mates], kgOf = s => tugs(s).reduce((n, t) => n + t.kg, 0);
   function suitIn(w, x, y, o) { const e = mk('l2ally', 700, [-8, 16, -36, 40], { x, y, ly: 1, ally: 1, cen: 1, pset: 'l2', vart: 'l2_5_r25', blip: 1, ...o }); w.enemies.push(e); return e; }
   function debrisIn(w, s) { const m = w.m, Q = DEBRIS, r = (a, b) => a + A.rnd(s) * (b - a); for (let i = 0; i < Q.n; i++) w.enemies.push(mk('l2part', Q.hp, [-Q.box[0] / 2, Q.box[0], -Q.box[1] / 2, Q.box[1]], { vart: 'l2_' + Q.art[Math.floor(A.rnd(s) * Q.art.length)], x: m.x + r(...Q.x), y: m.y + AT.start[1] * 0.5 + r(-Q.y, Q.y), vx: r(-Q.v, Q.v), vy: r(-Q.v, Q.v), artAng: r(0, 6.28), om: r(-Q.om, Q.om), ly: 1, ar: 5, pts: 0, junk: 1 })); }
-  const way = s => { const m = s.me.w.m, L = s.load.w ? s.load.w.m : s.load, x = Math.round(L.x - m.x), y = Math.round(L.y - m.y); return (x < 0 ? '左へ ' : '右へ ') + Math.abs(x) + ' m・' + (y < 0 ? '下へ ' : '上へ ') + Math.abs(y) + ' m'; };
   const lose = (s, why) => { if (s.result) return; s.result = 'fail'; s.lost = why; V.kit.say(s, 'MISSION FAILED　' + why, 6); };
   // 段：chase 破片の中を追う → hook 綱を掛ける → pull 引く → saved 助かった
   const STEP = {
@@ -43,7 +41,7 @@
     pull(s, w) { if (low(s) >= FALL.safe) { s.result = 'win'; s.cmd = null; say(s, [3, '近地点、１２０キロ。……落ちない。もう落ちないぞ！'], [0, '……悪い。みんな、帰りの分は？'], [1, 'ちゃんと残してある。酒を飲む分もな。'], [2, 'ライセンが半周先で拾ってくれる。ディナー、忘れないでよ。']); s.ph = 'saved'; return; }
       if (kgOf(s) <= 0) lose(s, '引くための推進剤が尽きた'); },
     saved(s) { if (!T.talking(s)) s.ending = 'fall'; } };
-  SCN[N] = { game: 'l2', id: 'l2:fall', eye: CV.EYE.l2, map: 27, hurt: L7.hurt, harm: L7.harm, arm: L7.arm, data: D => ({ ...D[27], name: '落ちる 1 機', H: 64000, start: [40000, 32000], l2: undefined, far: EARTH }),
+  SCN[N] = { game: 'l2', id: 'l2:fall', eye: CV.EYE.l2, map: 27, hurt: L7.hurt, harm: L7.harm, arm: L7.arm, data: D => ({ ...D[27], name: '落ちる 1 機', H: 64000, start: [40000, 32000], l2: undefined, far: undefined, sky: 'limb' }),
     // 地図は何も無い空で、広さだけを使う（どちらへ引いても、端に届く前に推進剤が尽きる）
     start(s, w) { const m = w.m; w.aMag = 0; s.gl = 3; Object.assign(s, { ph: 'chase', lines: [], cmd: null, me: { w: { m }, kg: PULL.tank }, orb: OB.fallTo(OB.retro(FALL.from, FALL.retro), FALL.at), pulled: [0, 0] });
       s.load = suitIn(w, m.x + AT.start[0], m.y + AT.start[1], { alert: 1 /* レーダーでは黄 */, pilot: () => ({ mx: 0, jump: false }) });
@@ -66,7 +64,7 @@
       const h = OB.alt(s.orb), hot = A.clamp((130e3 - h) / 30e3, 0, 1); s.burn = [hot * 200, hot * 60];
       if (!s.result && h <= FALL.burn) lose(s, '高度 100 km を切った。機体が焼ける');
       (STEP[s.ph])(s, w); },
-    status(s) { const h = OB.alt(s.orb), p = low(s); return '　高度 ' + km(h) + ' km　近地点 ' + (p > 0 ? km(p) + ' km' : '地面の下') + '（' + km(FALL.safe) + ' km で助かる）　推進剤 ' + ['マリア', ...NAME].map((n, i) => n + ' ' + Math.ceil(tugs(s)[i].kg)).join('・') + ' kg'
-      + (s.ph === 'chase' ? '　カイル機は' + way(s) : s.ph === 'hook' ? '　カイル機は' + way(s) + '。12 m まで寄ると綱が掛かる' : s.ph === 'pull' ? '　方向を押すと、３機で引く' : ''); } };
+    status(s) { return '　高度 ' + km(OB.alt(s.orb)) + ' km　推進剤 ' + ['マリア', ...NAME].map((n, i) => n + ' ' + Math.ceil(tugs(s)[i].kg)).join('・') + ' kg'; },
+    aim(s) { const L = s.load.w && s.load.w.m, p = low(s); if (s.result || !L) return null; return s.ph === 'chase' ? { text: 'カイル機に追いつく', to: L } : s.ph === 'hook' ? { text: TW.tied(s.load, s.me) ? '僚機が綱を掛けるのを待つ' : PULL.line + TW.LINE.reach + ' m まで寄って綱を掛ける', to: L } : { text: '右上へ引く　近地点 ' + (p > 0 ? km(p) : '0') + '/' + km(FALL.safe) + ' km' }; } };
   kit.fall = { FALL, PULL, AT, DEBRIS };
 })();

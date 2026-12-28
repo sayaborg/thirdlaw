@@ -31,7 +31,8 @@
   #msg { position:absolute; left:50%; top:10%; transform:translateX(-50%); width:max-content; max-width:min(34em, calc(100% - 16px)); box-sizing:border-box; padding:6px 12px; border-radius:8px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.7vw,14px)/1.55 ui-monospace,Menlo,Consolas,monospace; color:#ffe9a6; pointer-events:none; }
   #msg[hidden] { display:none; }
   #clock { position:absolute; right:6px; bottom:6px; padding:2px 6px; border-radius:4px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.5vw,13px)/1.4 ui-monospace,Menlo,Consolas,monospace; color:#b8e0c4; pointer-events:none; }   /* 任務の時計（src/order.js） */
-  #clock:empty { display:none; }
+  #goal { position:absolute; left:6px; top:6px; max-width:calc(100% - 12px); box-sizing:border-box; padding:2px 6px; border-radius:4px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.6vw,14px)/1.4 ui-monospace,Menlo,Consolas,monospace; color:#ffe6a8; pointer-events:none; }   /* 次にする事（src/order.js の goal） */
+  #clock:empty, #goal:empty { display:none; }
   #msg { display:flex; gap:10px; align-items:center; } #msg canvas { flex:none; width:clamp(24px,5vw,48px); image-rendering:pixelated; } #msg canvas[hidden] { display:none; }   /* 会話の話し手の顔 */
   @media (max-width:600px) { #msg { top:auto; bottom:4px; } }   /* 狭い画面ではボタンと重なるので下に */
   @media (pointer:coarse) { #msg { pointer-events:auto; } }   /* 指で触れると、会話を次の頁へ送る。マウスでは、窓の上でも照準が効くようにすり抜ける */
@@ -121,7 +122,7 @@
 <body>
 <main>
   <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 /*VER*/ ― 原作の権利者とは関係ありません</span></h1>
-  <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="clock"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
+  <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
     <h1>重装機兵 THIRD LAW</h1>
@@ -599,8 +600,10 @@ const ART = /*ART*/;
   const stars = (L, T) => { for (let k = 0; k < 80; k++) { const wrap = (v, n) => (v % n + n) % n; R(wrap((k * 7919 % 997) / 997 * 640 - L / 4, 640) - 160, wrap((k * 104729 % 991) / 991 * 400 - T / 4, 400) - 80, 1, 1, k % 5 ? '#59606e' : '#aeb6c6'); } };
   const SKY = {   // 地図の絵の奥の空（場面の表の欄 sky の名前 → 描き方。仮の色）
     dusk(L, T) { const k = Math.max(0, Math.min(1, T / (w.st.H - VH))); g.fillStyle = 'rgb(' + Math.round(20 + 150 * k) + ',' + Math.round(24 + 90 * k) + ',' + Math.round(48 + 60 * k) + ')'; g.fillRect(0, 0, VW * Z, VH * Z); R(0, w.st.H - T, VW, 8, '#3d4650'); },   // 夕暮れ。上へ行くほど暗い
-    space(L, T) { g.fillStyle = '#080a14'; g.fillRect(0, 0, VW * Z, VH * Z); stars(L, T); }   // 宇宙（レイノス2 の任務 5〜7。原作は黒に星）
+    space(L, T) { g.fillStyle = '#080a14'; g.fillRect(0, 0, VW * Z, VH * Z); stars(L, T); },   // 宇宙（レイノス2 の任務 5〜7。原作は黒に星）
+    limb(L, T) { SKY.space(L, T); let y = Math.round(VH * 0.56); for (const [h, c] of LIMB) { R(0, y, VW, h || VH - y, c); y += h; } }   // 低い軌道から見た地球の縁（落ちる 1 機）。原作の絵は無い
   };
+  const LIMB = [[3, '#0a1026'], [3, '#101d44'], [2, '#1b3a78'], [2, '#3f7fc0'], [1, '#a8dcf0'], [2, '#5f9fcf'], [4, '#3a74ad'], [8, '#2b5c94'], [14, '#214a7e'], [24, '#1a3c6a'], [0, '#143057']];   // 上から [高さ px, 色]。夜の側から、薄い空気の層、海の順。0 は画面の下まで
   function bgZeroG() { stars(camX / PX, -camY / PX);
       for (const r of FIELD) R(ax(r[0]), ay(r[2]), (r[1] - r[0]) / PX, (r[2] - r[3]) / PX, '#4a5246'); }
   const LIGHT = {   // 画面の明るさの決まり（場面の表の欄 light の名前 → 描き方）
@@ -1105,9 +1108,10 @@ const ART = /*ART*/;
     $('hMode').textContent = m.hot ? 'HOT' : m.boost || m.zgBoost ? 'BOOST' : rl ? 'ROLLER' : !D.sup ? 'AIR' : 'WALK';
     $('hPos').textContent = m.x.toFixed(0) + ' m';
     if (STAGES[stage].test === 'zerog') { $('hMode').textContent = 'ZERO-G'; $('hSpd').textContent = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; $('hZg').textContent = '噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s'; }
-    let say = null; { const md = STAGES[stage].mod, h = md && md.hud ? md.hud(w) : {};   // 面の進行の係が出す表示（msg：言葉、pos：位置の欄に足す文、mode・spd・zg：動きの欄）
-      if (md) say = h.msg || ''; if (h.pos) $('hPos').textContent += h.pos; if (h.mode) $('hMode').textContent = h.mode; if (h.spd) $('hSpd').textContent = h.spd; if (h.zg != null) $('hZg').textContent = h.zg; }
+    let say = null, aim = null; { const md = STAGES[stage].mod, h = md && md.hud ? md.hud(w) : {};   // 面の進行の係が出す表示（msg：言葉、goal：次にする事、pos：位置の欄に足す文、mode・spd・zg：動きの欄）
+      if (md) say = h.msg || ''; aim = h.goal; if (h.pos) $('hPos').textContent += h.pos; if (h.mode) $('hMode').textContent = h.mode; if (h.spd) $('hSpd').textContent = h.spd; if (h.zg != null) $('hZg').textContent = h.zg; }
     if (failWhy && !missionMsg) say = (w.st && TALK.talking(w.st) ? TALK.shown(w.st) + '　' : '') + '失敗：' + failWhy + '　― ' + STAGES[restartAt()].n + ' の始めからやり直す';   // 失敗とミッションの言葉は、係の言葉より前に出す（原作の会話が出ていれば、その後ろに続ける）
+    $('goal').textContent = missionMsg || failWhy ? '' : ORDER.goal(aim, m);
     $('clock').textContent = mission ? ORDER.clock(mission.id, GM.carry.clock) : '';
     if (missionMsg) say = missionMsg; else if (mission) $('hPos').textContent = '［' + mission.name + '］　' + $('hPos').textContent;
     if (say != null) msgPut(say, missionMsg ? null : TALK.faceOf(w.st));

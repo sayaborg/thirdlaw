@@ -1,5 +1,5 @@
 'use strict';
-// 任務の時刻、任務の前の命令（ブリーフィング）。4 作品で同じ形。画面は page.html の #order と #clock、決まりは docs/STORY.md の「命令と時計」。
+// 任務の時刻、任務の前の命令（ブリーフィング）。4 作品で同じ形。画面は page.html の #order・#clock・#goal、決まりは docs/STORY.md の「命令と時計」。
 //  時刻の正本はここの WHEN だけ。日時群、H±、任務中の時計は、どれもここと、任務の経過（src/sim.js の newCarry の clock。H 時からの秒）から作る。
 //  命令には、その時に軍が知っている事だけを書く。外れていた情報は、記録（src/story.js の RECORDS）で分かる。
 const ORDER = (function () {
@@ -185,7 +185,9 @@ const ORDER = (function () {
   const rows = q => Object.keys(ROWS).map(k => [ROWS[k], q[k] || '変更なし']);
   // 見出し：発令した所と日時群、H 時、命令全体で使う時間帯
   const head = id => { const [, at, , lead, def] = WHEN[id], h = hour(id), L = local(id, h); return { from: LIST[id].from, issued: dtg(h - lead * 6e4), h: dtg(h) + (L ? '（現地 ' + L + '）' : ''), def, zone: '時刻はすべて協定世界時（Z）', at: AT[at][0] }; };
-  const api = { AT, WHEN, GAP, KIND, ROWS, LIST, hour, local, dtg, hms, clock, head, of, rows };
+  // 任務中の目標：g は面が出す { text 次にする事, to 行く先の点（m。無くてもよい） }。自機 m から見た向きと距離を足す
+  const goal = (g, m) => { if (!g) return ''; if (!g.to) return g.text; const x = g.to.x - m.x, y = (g.to.y ?? m.y) - m.y, d = Math.hypot(x, y); return g.text + '　' + '→↗↑↖←↙↓↘'[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8] + ' ' + Math.round(d) + ' m'; };
+  const api = { AT, WHEN, GAP, KIND, ROWS, LIST, hour, local, dtg, hms, clock, goal, head, of, rows };
   if (node) module.exports = api;
   return api;
 })();

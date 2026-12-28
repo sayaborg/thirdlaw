@@ -46,5 +46,7 @@
     tick(s, w) { glow13(s, w); for (const e of w.enemies) if (e.foe && e.hp > 0) { e.age = (e.age || 0) + 1; if (A.vArm(w, e, A.VARM[GUN[e.k7]]) && !e.shot) e.shot = 1; }
       (STEP[s.ph])(s, w); s.pull = 0; const L = s.load; if (L.hp > 0) { TW.step(L, 1 / FPS); s.lines = TW.lines(L); } else s.lines = [];
       w.enemies = w.enemies.filter(e => e.hp > 0); },
-    status(s, w) { const L = s.load, near = s.ph === 'tow' && L.hp > 0 && TW.near(s.me, L); return '　収容 ' + s.savedN + '/' + LOADS.length + (s.lostN ? '　失った機体 ' + s.lostN : '') + (s.ph === 'home' ? '　集合地点へ戻る' : s.lines.length ? '　集合地点（左）へ引く。しゃがむと綱を離す' : near ? '　しゃがむと綱を掛ける' : '　動けない機体へ向かう') + (shooter(w).length ? '' : '　射撃は撃たれてから'); } };
+    status(s, w) { return (s.lostN ? '　失った機体 ' + s.lostN : '') + (shooter(w).length ? '' : '　射撃は撃たれてから'); },
+    aim(s, w) { const L = s.load, n = '収容 ' + s.savedN + '/' + LOADS.length + '　', back = { x: s.X(POINT) }; if (s.ph === 'home') return { text: n + '集合地点へ戻る', to: back }; if (s.ph !== 'seek' && s.ph !== 'tow') return null;
+      return s.lines.length ? { text: n + '集合地点まで引く', to: back } : TW.near(s.me, L) ? { text: n + 'しゃがんで綱を掛ける' } : { text: n + '動けない機体へ', to: { x: L.x } }; } };
 })();
