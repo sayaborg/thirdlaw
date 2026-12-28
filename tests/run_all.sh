@@ -30,6 +30,7 @@ on v text; need vscenes; echo "== 停戦の夜（運ぶ・撃たれるまで撃�
 on v text; need vscenes; echo "== 見張りの目（2 機で入れかわる・レーザーは 1 機だけ・ハーマンが引いても進む）"; node veye.js
 on l2 text; need vscenes; echo "== 落ちる 1 機（軌道・3 機で引く・足りない引き方）"; node l2fall.js
 on l text; need vscenes; echo "== 漂う人たち（引いて止める・銃を向けた機体・空気が切れた艇）"; node ldrift.js
+on l text; need vscenes; need leynosdata; echo "== 黙った観測所（持つ・守る・持ちかえる）"; node lquiet.js
 on v l l2 text; need vscenes; echo "== 次にする事の表示（全部の面に出るか）"; node goals.js
 on body; echo "== ジャンプ"; node jumph.js
 on body; echo "== 着地"; node jumpland.js
