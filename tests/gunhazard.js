@@ -1,6 +1,6 @@
 // ガンハザードの自機 5 機と主武器 4 種 × 5 段（docs/GUNHAZARD.md）：撃つ間・撃ち切るまで・戻り方・跳ね返りが原作の表のとおりで、撃ちながら立つ・歩く・ダッシュ・跳ぶのどれでも倒れないか。node tests/gunhazard.js
 const S = require('../src/sim.js'), { play, frame, GM } = require('./world.js'); let bad = 0; const ok = (t, s) => { if (!t) bad++; console.log((t ? 'ok  ' : 'NG  ') + s); };
-const BODY = Object.keys(GM.MECHS).filter(k => GM.MECHS[k].game === 'g'), KIND = Object.keys(S.GHWPN), ID = KIND.flatMap(k => [1, 2, 3, 4, 5].map(n => k + n));
+const BODY = Object.keys(GM.MECHS).filter(k => GM.MECHS[k].game === 'g'), KIND = Object.keys(S.GHWPN).filter(k => !S.GHWPN[k].man), ID = KIND.flatMap(k => [1, 2, 3, 4, 5].map(n => k + n));
 const start = (mech, id) => { const w = play('t:flat', { enter: false, mech, gear: { g: [id] } }); w.enemies.length = 0; for (let i = 0; i < 60; i++) step(w, {}); return w; };
 const step = (w, o) => { const m = w.m; frame(w, { mx: 0, aimX: m.x + 50 * m.facing, aimY: m.y, ...o }); w.enemies.length = 0; };
 ok(BODY.length === 5 && ID.every(id => play('t:flat', { mech: 'g', gear: { g: [id] } }).m.wv.slots[0] === id), '機体 ' + BODY.length + ' 機、選んだ主武器 ' + ID.length + ' 通りを持って出る');

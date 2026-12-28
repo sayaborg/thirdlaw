@@ -5,6 +5,7 @@
   python3 romtools/gunhazard_stage.py hurt    → faces/g_ark3.png
   python3 romtools/gunhazard_stage.py hill    → 面 1-3：ghshd.png（盾を持つ敵機）・ghman.png（歩兵）
   python3 romtools/gunhazard_stage.py ship    → ghtad.png（面 1-3 のタッドポール。ほかの敵の絵と同じ左向きに返す）・ghbomb.png（爆弾）
+  python3 romtools/gunhazard_stage.py foot    → 機体を降りた人：ghal.png（アルベルト）・ghbren.png（ブレンダ）。先に romtools/scratch/verify/ghfoot.py で、面 1-5 の状態を作る
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
@@ -140,6 +141,23 @@ def ship():
     (x, y), n = BOMB[1:]; paper([Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - 4, y - 13, x - 4 + 2 * n, y - 13 + 2 * n))], 'ghbomb')
 
 
+# 機体を降りた人：[状態, 押し続ける釦, 何フレーム目, 枠, 左右を返すか]。コマは、立つ・歩く 4 枚・しゃがむ・上がる・落ちる・構える・宙で構える（左向き）。ブレンダは原作でしゃがまず跳ばないので、立つ・歩くコマで埋める
+MAN, BREN = 0xE40, 0x11C0
+FOOT = {'ghal': [('gun', [], 6, MAN, 1), *(('down', ['LEFT'], t, MAN, 0) for t in (4, 12, 20, 28)), ('cell', ['DOWN'], 12, MAN, 1), ('cell', ['B'], 8, MAN, 1), ('cell', 'hop', 40, MAN, 1), ('gun', ['Y'], 12, MAN, 1), ('gun', ['B', 'Y'], 12, MAN, 1)],
+        'ghbren': [('down', ['RIGHT'], t, BREN, 1) for t in (80, 64, 72, 80, 72, 80, 64, 64, 56, 56)]}
+
+
+def foot():
+    g = Game(); g.start(0, '1-1', 1); e = g.e
+    for name, L in FOOT.items():
+        out = []
+        for st, keys, at, slot, flip in L:
+            e.load(open(f'/tmp/ghfoot_{st}.st', 'rb').read())
+            for t in range(at + 1): e.step(['B'] * (t < 4) if keys == 'hop' else keys)
+            w = e.ram()[WRAM]; x, y = word(w, slot + 0x16), word(w, slot + 0x1A); im = alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - 16, y - 16, x + 16, y + 16))); out.append(im.transpose(Image.FLIP_LEFT_RIGHT) if flip else im)
+        paper(out, name)
+
+
 BRENDA = {5: 'brenda2', 13: 'brenda', 37: 'brenda3'}   # 会話の頁 → 顔（叫ぶ・横顔・正面）
 
 
@@ -157,4 +175,4 @@ def brenda():
         if page in BRENDA: Image.fromarray(np.median(seen, axis=0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{BRENDA[page]}.png'))
 
 
-if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'ship': ship, 'foot': foot, 'brenda': brenda}[sys.argv[1]]()

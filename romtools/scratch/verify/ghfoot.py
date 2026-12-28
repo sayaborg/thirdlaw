@@ -35,13 +35,14 @@ R = run([['B']] * 80); print(f'押し続けると、頂点から噴射で上が�
 e.load(cell)   # ブレンダに近づくと会話が始まり、扉を爆破する
 for t in range(5900): e.step((['LEFT'] if t < 400 else []) + tap(t))
 for t in range(660): e.step(['RIGHT'] + tap(t) + ['B'] * (60 < t < 130))   # 寝台を越え、倒れた兵の銃を拾って右の端へ
-gun, seen = e.save(), {}
+gun, seen = e.save(), {}; open('/tmp/ghfoot_gun.st', 'wb').write(gun)
 for t in range(120):
     e.step(['LEFT'] * (t < 6) + ['Y'] * (t > 20)); w = ram(); now = {a for a in range(0x8C0, 0xE00, 0x40) if w[a] | w[a + 1]}
     for a in now - set(seen): print(f'拳銃 {t} f：速さ {four(w, a + 0xC):.2f} px/f、威力 {two(w, a + 0x24)}')
     seen = dict.fromkeys(now)
 e.load(gun)
 for t in range(440): e.step(['DOWN', 'B'] if 25 < t < 35 else [])   # 下とジャンプで出口に入る
+open('/tmp/ghfoot_down.st', 'wb').write(e.save())
 P, wait, n = [], [], 0
 for t in range(6000):   # 下の道を右へ。機体の枠に着くと、触れただけで乗る
     w = ram(); c = cam(w); x, y = two(w, MAN + 0x16) + c[0], two(w, MAN + 0x1A) + c[1]; P.append((x, y))

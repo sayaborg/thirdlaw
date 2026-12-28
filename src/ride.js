@@ -1,0 +1,69 @@
+// 機体と人の乗り降り（docs/GUNHAZARD.md の「機体を降りた人」）。
+// 体（機体か人。sim.js の m）と、それを動かす考え（自機は入力、ほかは操縦者 pilot）を分け、考えの側が持つ体を入れかえる。自機も仲間も同じ道を通る。
+//  考えの側 host：自機は世界 w（体は w.m）、ほかは w.enemies の物 e（体は e.w.m）。
+//  降りた機体：考えを持たない物（欄 hull）として、降りた所に残る。立つ・押される・撃たれるのは、ほかの機体と同じ物理。人が触れると乗る（原作と同じ）。乗っている人は、機体の体の欄 rider に居る。
+const RIDE = (function () {
+  const node = typeof module !== 'undefined';
+  const A = node ? require('./sim.js') : { PSETS, newWorld, suitWorld, placeBody, ghArms, bodyBox, inAir, footAt, groundAt, haltX, kindOf, getG: () => G };
+  // 人の表：name 名前、pset 値の組、hp 耐久（作品の単位。原作の値）、arms 武器の一式を作る、pic 絵（コマの並びは FR）
+  const CREW = {
+    al: { name: 'アルベルト', pset: 'crew', hp: 220, arms: () => A.ghArms(['pg1']), pic: 'ghal' },
+    bren: { name: 'ブレンダ', pset: 'crew', hp: 16, arms: () => A.ghArms(['pg1']), pic: 'ghbren' } };
+  const PILOT = { g: 'al' };   // 面の作品 → 自機から降りる人。行の無い作品では降りられない（人の絵がまだ無い）
+  const SLOW = 1;   // 降りられる速さの上限 m/s【案】
+  const FR = { stand: 0, walk: 1, walks: 4, crouch: 5, up: 6, fall: 7, aim: 8, airAim: 9 }, STRIDE = 0.55, HOLD = 0.35;   // STRIDE：歩く絵 1 コマで進む長さ m（原作の 8 f × 0.469 px）。HOLD：撃ったあと構えている秒【案】
+
+  const bodyOf = host => (host.w ? host.w.m : host.m);
+  // 考えの側に体を渡す。耐久は、自機の体は J、ほかの物は作品の単位で持つ（sim.js の loseJ・enDmg）。噴射の燃料に限りがあるのは自機だけ
+  function give(w, host, m) {
+    if (!host.w) { w.m = m; w.sides = w.sideS = null; m.P.fuelT = A.PSETS[m.pset].fuelT; return; }
+    host.w.m = m; host.pset = m.pset; host.hp = m.hp / w.enJ; host.hp0 = m.hpMax / w.enJ; m.P.fuelT = Infinity;
+  }
+  const keepHp = (w, host) => { if (host.w) host.w.m.hp = host.hp * w.enJ; };
+  // 人の体を 1 つ作る
+  function crew(w, key) { const Q = CREW[key], m = A.newWorld(A.PSETS[Q.pset]).m; m.pset = Q.pset; m.crew = key; m.wv = Q.arms(); m.hp = m.hpMax = Q.hp * w.dmgJ; return m; }
+  // 体 m を、考えの側になる物として世界に置く
+  function thing(w, m, o) { const e = { type: 'body', ly: 1, ext: true, ally: 1, t: 0, vx: 0, vy: 0, w: A.suitWorld(m), ...o }; give(w, e, m); sync(e); w.enemies.push(e); return e; }
+  const sync = e => { const m = e.w.m; e.x = m.x + m.P.hip[0]; e.y = A.footAt(m); e.face = m.facing; };
+  // 考えを持たない機体：向きも姿勢も変えずに立つ
+  const still = (w, e, m) => ({ mx: 0, jump: false, ax: m.x + m.facing * 10, ay: m.y });
+  const hull = (w, m) => thing(w, m, { hull: 1, pilot: still });
+  // 人を、足もとが床 (x, y) に来るように置く
+  const member = (w, key, x, y, o) => { const m = crew(w, key); A.placeBody(m, x, y); return thing(w, m, { pset: m.pset, ...o }); };
+
+  const firm = m => !A.inAir(m) && !m.fallen && !m.jump && Math.abs(m.vx) < SLOW;
+  const canAlight = (w, host = w) => { const m = bodyOf(host); return !m.crew && !!(m.rider || PILOT[w.game]) && A.getG() > 0 && !w.fly && firm(m); };
+  function alight(w, host = w) {
+    if (!canAlight(w, host)) return null;
+    keepHp(w, host); const mech = bodyOf(host), man = mech.rider || crew(w, PILOT[w.game]); mech.rider = null;
+    A.placeBody(man, mech.x, A.footAt(mech)); man.facing = man.lf = mech.facing; man.aim = mech.facing > 0 ? 0 : Math.PI; man.ev = [];
+    give(w, host, man); const e = hull(w, mech); e.near = host; return e;   // near：降りた人が、まだ機体の前に居る（離れるまで、触れても乗らない）
+  }
+  function board(w, host, e) {
+    keepHp(w, host); keepHp(w, e); const man = bodyOf(host), mech = e.w.m; mech.rider = man; mech.ev = [];
+    w.enemies.splice(w.enemies.indexOf(e), 1); give(w, host, mech);
+  }
+  const over = (a, b) => { const p = A.bodyBox(a, a.P), q = A.bodyBox(b, b.P); return p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]; };
+  // 考えの側 1 つの、1 拍の乗り降り。want：降りたいか
+  function turn(w, host, want) {
+    const m = bodyOf(host); if (!m.crew) return want ? !!alight(w, host) : false;
+    for (const e of w.enemies) { if (!e.hull || e === host || !(e.hp > 0)) continue; const on = over(m, e.w.m); if (e.near === host) { if (!on) e.near = null; continue; } if (on && !m.fallen) { board(w, host, e); return true; } }
+    return false;
+  }
+  function step(w, inp) {
+    if (w.m.hp > 0 && turn(w, w, inp.ride)) w.m.ev.push(['ride']);
+    for (const e of w.enemies.slice()) if (e.rides && e.hp > 0 && e.w) turn(w, e, e.alight);   // rides：自分で乗り降りする物。alight：降りたい（操縦者が書く）
+  }
+  // 面をまたいで持ち越す耐久の割合：降りたまま面が終われば、置いてきた機体の分
+  const hpRate = w => { if (!w.m.crew) return w.m.hp / w.m.hpMax; const e = w.enemies.find(q => q.hull && q.hp > 0); return e ? e.hp / e.hp0 : 1; };
+  // 人の絵のコマ：動きから選ぶ
+  function frameOf(m) {
+    const s = m.wv && m.wv.ws[m.wv.use], aim = !!s && s.shot && s.cd > -HOLD, P = m.P;
+    if (A.inAir(m)) return aim ? FR.airAim : m.vy > 0 || m.boost ? FR.up : FR.fall;
+    if (Math.abs(m.vx) > 0.4) return FR.walk + ((Math.floor(m.x * m.facing / STRIDE) % FR.walks) + FR.walks) % FR.walks;
+    if (m.y - A.footAt(m) < (P.hStand + P.hCrouch) / 2 - P.hip[1]) return FR.crouch;
+    return aim ? FR.aim : FR.stand;
+  }
+  const api = { CREW, PILOT, crew, member, hull, alight, board, canAlight, step, hpRate, frameOf };
+  if (node) module.exports = api; return api;
+})();
