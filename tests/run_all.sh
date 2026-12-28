@@ -12,6 +12,7 @@ n=0
 while IFS= read -r line; do
   n=$((n + 1)); printf '%s\n' 'need() { for d; do [ -f "../assets/original/$d.js" ] || { : > "$0.skip"; exit 0; }; done; }' "$line" > "$out/$n.sh"
 done <<'ITEMS'
+echo "== 物語の順番・記録・用語の読みかえ（docs/STORY.md）"; node story.js
 echo "== 値の抜け（undefined / NaN。全部の値の組）"; node psets_check.js
 echo "== ブラウザ用の A の一覧の抜け"; node a_lists.js
 need vscenes; echo "== 絵の名前の抜け（試作 496）"; node art_names.js

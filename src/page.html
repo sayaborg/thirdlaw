@@ -52,6 +52,21 @@
   .mi[aria-pressed="true"] { border-color:var(--acc); background:#2a2415; }
   .mi:disabled { opacity:.4; cursor:default; }
   .mi i { flex:none; width:2em; text-align:center; font-style:normal; color:var(--acc); }
+  #mWay { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+  #mWay button { font:inherit; padding:10px 18px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+  #mWay button[aria-pressed="true"] { border-color:var(--acc); background:#2a2415; }
+  #mWay label { margin-left:auto; color:var(--dim); } #mWay select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:8px; font:inherit; }
+  #mStory { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap:16px; align-items:start; }
+  #mStory h2 { font-size:14px; border-bottom:1px solid var(--line); padding-bottom:4px; } #mStory h2 b { font-weight:inherit; } #mStory h2 span { color:var(--dim); font-weight:400; margin-right:.8em; font-variant-numeric:tabular-nums; }
+  #mStory p { color:var(--dim); margin:8px 0 0; }
+  #menu [hidden] { display:none; }
+  #read { position:fixed; inset:0; z-index:12; display:none; align-items:center; justify-content:center; background:#06080a; padding:24px; box-sizing:border-box; }
+  #read.on { display:flex; }
+  #read > div { width:min(36em, 100%); }
+  #read h2 { font-size:14px; font-weight:400; color:var(--dim); margin:0 0 20px; }
+  #read p { white-space:pre-line; font-size:clamp(16px, 2.2vw, 20px); line-height:2; min-height:10em; margin:0; }
+  #readB { display:flex; gap:12px; margin-top:24px; }
+  #readB button { font:inherit; padding:10px 24px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; } #readB #readN { border-color:var(--acc); }
   #mGear { margin-top:20px; }
   .gr { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:8px; color:var(--dim); }
   #mOriginal { padding:8px 0; color:var(--ink); cursor:pointer; }
@@ -68,7 +83,7 @@
   #mGo { position:sticky; bottom:0; display:flex; gap:12px; align-items:center; background:var(--bg); padding:14px 0; margin-top:12px; border-top:1px solid var(--line); }
   #mGo button { font:inherit; padding:10px 18px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
   #mGo #start { background:var(--acc); border-color:var(--acc); color:#1a1405; font-weight:700; padding:10px 32px; }
-  .mi:focus-visible, #menu select:focus-visible, #mGo button:focus-visible { outline:2px solid var(--cy); outline-offset:2px; }
+  .mi:focus-visible, #menu select:focus-visible, #mGo button:focus-visible, #mWay button:focus-visible, #readB button:focus-visible { outline:2px solid var(--cy); outline-offset:2px; }
   details { margin-top:8px; } summary { cursor:pointer; color:var(--dim); font-size:13px; }
   @media (max-width: 760px) { #menu { padding-top:12px; } }
   #hud { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; margin:8px 0 0; font:13px ui-monospace,Menlo,Consolas,monospace; color:var(--ink); }
@@ -96,6 +111,8 @@
     <h1>重装機兵 THIRD LAW</h1>
     <div id="mNote"></div>
     <div id="mTally"></div>
+    <div id="mWay" role="group" aria-label="遊び方"><button id="wayStory" aria-pressed="true">物語</button><button id="wayFree" aria-pressed="false">ミッションを選ぶ</button><label>会話の用語 <select id="selWords"><option value="world">設定書に合わせる</option><option value="orig">原作のまま</option></select></label></div>
+    <div id="mStory"></div>
     <div id="mList"></div>
     <div id="mBrief"></div>
     <div id="mGear"><h2>機体と装備</h2>
@@ -104,6 +121,7 @@
         <span id="mSlots"></span></div><div class="gr" id="mGrade"></div></div>
     <div id="mGo"><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
+  <div id="read" role="dialog" aria-labelledby="readT"><div><h2 id="readT"></h2><p id="readP" aria-live="polite"></p><div id="readB"><button id="readN">次へ <kbd>Enter</kbd></button><button id="readX">飛ばす <kbd>Esc</kbd></button></div></div></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
     <span><b>状態</b><span id="hMode">WALK</span></span>
@@ -262,7 +280,7 @@ const ART = /*ART*/;
   // クリア：目標の一部が未達（ヴァルケンのステージ3・5 の「進む失敗」）なら ✓、全部果たせば ★（ミッションの決まり 3.1）。次のミッションは N キー（3.5）
   function missionClear() { const miss = mission.st.filter(n => STAGES[n].goal() === false), all = !miss.length;
     cleared.add(mission.id); if (all) cleared.add(mission.id + '+'); save('cleared', [...cleared]);
-    const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); const T = GAMES[mission.game].tally; if (T) { const q = T(w); tallyMsg = tallyText(q); doneOf = mission.game; if (q.rank && !(ranks[mission.id] <= q.rank)) { ranks[mission.id] = q.rank; save('ranks', ranks); } } mission = null; openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く
+    const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); const T = GAMES[mission.game].tally; if (T) { const q = T(w); tallyMsg = tallyText(q); doneOf = mission.game; if (q.rank && !(ranks[mission.id] <= q.rank)) { ranks[mission.id] = q.rank; save('ranks', ranks); } } const was = mission, go = told; mission = told = null; if (go) go(was, all); else openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く。物語の中の任務なら、記録を読んで次の段へ（下の told）
   // 動画（結末は面の表の欄 film、始まりは作品の表 GAMES の欄 film の名前。tools/build.py が dist/movie/ に置き、FILMS に名前を入れる）。流れている間はゲームも曲も止まり、終わるか「飛ばす」で done へ。動画が無い版・流せない時は、すぐ done
   const hasFilm = name => typeof FILMS !== 'undefined' && FILMS.includes(name);
   let filmDone = null; function filmEnd() { const f = filmDone; if (!f) return; filmDone = null; $('film').className = ''; $('filmV').pause(); last = 0; f(); }
@@ -271,7 +289,7 @@ const ART = /*ART*/;
   const title = q => GAMES[q.game].name + ' ' + q.name;
   function advance(n) { if (n === GM.FIN) { finish(); return; } if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
   function finish() { filmPlay(STAGES[stage].film(w), () => { if (mission) missionClear(); else { goStage(stage); openMenu(); } }); }   // 作品の最後は、結末の動画を流してから。これも、そのミッションのクリア。面を選んで遊んでいる時は、始めの画面を開く
-  function startMission(id) { mission = MISSIONS.find(q => q.id === id) || null; missionMsg = tallyMsg = ''; for (const k in arrive) delete arrive[k]; if (mission) goStage(mission.st[0]); }
+  function startMission(id, after) { told = after || null; mission = MISSIONS.find(q => q.id === id) || null; missionMsg = tallyMsg = ''; for (const k in arrive) delete arrive[k]; if (mission) goStage(mission.st[0]); }
   // 再開点：ミッションの作品の決まり（GAMES の restart。機体の作品ではない。ミッションの決まり 3.2）。ミッションの外（面を選んで遊ぶ）は今の面
   const restartAt = () => !mission || GAMES[STAGES[mission.st[0]].game].restart === 'scene' ? stage : mission.st[0];
   // 面に入った時に持っていた物（武器・得点・目標）を覚え、やり直すとそこへ戻す（ミッションの決まり 3.3）
@@ -279,6 +297,23 @@ const ART = /*ART*/;
   function goStage(n) { stage = n; $('selStage').value = n; arrive[n] = GM.keep(); reset(); }
   function restart() { const n = restartAt(); if (n in arrive) GM.back(arrive[n]); stage = n; $('selStage').value = n; reset(1); }
   // ── ミッション選択の画面（段階 6-4）。中身は表から：MISSIONS（一覧）・MECHS（機体）・GAMES の gear（装備の枠）。開いている間は進まない ──
+  // ── 物語（docs/STORY.md）：順番・文・用語は src/story.js の表。ここは頁を見せて、次の段へ進めるだけ ──
+  //  told：物語から出撃した任務を終えた時にすること（startMission の after。ミッションを選んで出撃した時は null）。storyDone：終えた段の名前。pick.way：遊び方（story・free）、pick.words：会話の用語（world・orig）
+  const STEPS = STORY.steps(MISSIONS), storyDone = new Set(load('story', [])), sBtn = {}; let told = null, stepSel = null, reading = null;
+  const canPlay = s => s.kind !== 'play' || STAGES[s.m.st[0]].has !== false, STEPS_ON = STEPS.filter(canPlay);
+  if (!['story', 'free'].includes(pick.way)) pick.way = 'story'; if (!['world', 'orig'].includes(pick.words)) pick.words = 'world';
+  const wordsSet = () => TALK.reword(pick.words === 'world' ? STORY.WORDS : null); wordsSet();
+  // 頁を読む画面：題 t と頁 P を順に見せ、終わるか「飛ばす」で done へ。後ろの選ぶ画面は開いたままなので、ゲームは進まない
+  function read(t, P, done) { if (!P.length) { done(); return; } reading = { P, i: 0, done }; $('readT').textContent = t; $('read').className = 'on'; readPut(); $('readN').focus(); }
+  function readPut() { $('readP').textContent = reading.P[reading.i]; }
+  function readNext(skip) { const r = reading; if (!r) return; if (!skip && ++r.i < r.P.length) { readPut(); return; } reading = null; $('read').className = ''; r.done(); }
+  $('readN').addEventListener('click', () => readNext()); $('readX').addEventListener('click', () => readNext(true));
+  const chTitle = ch => ch.y + '年　' + ch.t;
+  // 段を終えたと書き、次の段を選んで画面を開く。次が文だけの段なら、続けて読む（始めから終わりまで、任務の間に選び直しが要らない）
+  function stepEnd(s) { storyDone.add(s.id); save('story', [...storyDone]); if (s.kind !== 'play') missionMsg = tallyMsg = ''; const n = STEPS_ON[STEPS_ON.indexOf(s) + 1]; openMenu(); if (n) stepPick(n); if (n && n.kind !== 'play') stepGo(n); }
+  function stepPick(s) { stepSel = s; if (s.m) menuSel = s.m; menuDraw(); sBtn[s.id][0].scrollIntoView({ block: 'center' }); }
+  function stepGo(s) { if (s.kind !== 'play') { read(chTitle(s.ch), STORY.pages(s, TALK.pagesOf), () => stepEnd(s)); return; }
+    startMission(s.m.id, (m, all) => { const r = STORY.record(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {}, gradeBox = {};
   for (const gm in GAMES) { const list = MISSIONS.filter(o => o.game === gm), col = list.length && mk('section', $('mList')); if (col) mk('h2', col, { textContent: GAMES[gm].name });
     if (hasFilm(GAMES[gm].film)) mk('button', col, { className: 'mi', textContent: '▶ 始まりの動画' }).addEventListener('click', () => filmPlay(GAMES[gm].film, () => {}));   // 題字とデモ（原作では、題字の画面で待つと流れる）
@@ -291,7 +326,18 @@ const ART = /*ART*/;
     if (!G) mk('span', box, { textContent: '武器は面で拾って育てる' }); else G.init.forEach((_, i) => { const lb = mk('label', box, { textContent: G.parts && G.parts[i] ? G.parts[i].name + ' ' : (G.cell || '武器 ') + (i + 1) + ' ' }), se = mk('select', lb); for (const [v, n] of GM.gearList(G, i)) mk('option', se, { value: String(v), textContent: n }); box.sel.push(se); box.lab.push(lb); box.say.push(mk('small', lb));
       if (G.pic) box.pic[i] = mk('img', lb, { alt: '', hidden: true });
       se.addEventListener('change', () => { pick.gear[gm] = GM.gearPut(gm, pick.gear, i, GM.gearList(G, i).find(o => String(o[0]) === se.value)[0], pick.mech); save('pick', pick); menuDraw(); }); }); if (G && G.tell) box.tell = mk('span', box); }   // ほかの枠にある武器を選んだら、枠を入れかえる
-  function menuDraw() { for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
+  for (const ch of STORY.CHAPTERS) { const col = mk('section', $('mStory')), h = mk('h2', col); mk('span', h, { textContent: ch.y }); mk('b', h, { textContent: ch.t });
+    for (const s of STEPS.filter(q => q.ch === ch)) { const b = mk('button', col, { className: 'mi', disabled: !canPlay(s) }); sBtn[s.id] = [b, mk('i', b), mk('span', b, { textContent: s.m ? s.m.name : s.kind === 'open' ? '読む' : 'その後' })];
+      b.addEventListener('click', () => stepPick(s)); b.addEventListener('dblclick', sortie); }
+    if (ch.game && !STEPS.some(q => q.ch === ch && q.m)) mk('p', col, { textContent: 'この章の任務は、まだありません。' }); }
+  stepSel = STORY.next(STEPS_ON, storyDone) || STEPS_ON[0]; if (stepSel.m && pick.way === 'story') menuSel = stepSel.m;
+  function waySet(v) { pick.way = v; save('pick', pick); if (v === 'story' && stepSel.m) menuSel = stepSel.m; menuDraw(); }
+  $('wayStory').addEventListener('click', () => waySet('story')); $('wayFree').addEventListener('click', () => waySet('free'));
+  $('selWords').addEventListener('change', e => { pick.words = e.target.value; save('pick', pick); wordsSet(); menuDraw(); });
+  function menuDraw() { const inStory = pick.way === 'story'; setP($('wayStory'), inStory); setP($('wayFree'), !inStory); $('selWords').value = pick.words; $('mStory').hidden = !inStory; $('mList').hidden = inStory;
+    for (const s of STEPS) { const [b, mark] = sBtn[s.id]; b.setAttribute('aria-pressed', s === stepSel ? 'true' : 'false'); mark.textContent = storyDone.has(s.id) ? '✓' : ''; }
+    const text = inStory && stepSel.kind !== 'play'; $('mGear').hidden = text; $('start').firstChild.textContent = text ? '読む ' : '出撃 ';
+    for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
     $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
     $('mOriginal').hidden = now !== 'l2';
     $('useOriginal').checked = !!pick.original;
@@ -326,8 +372,8 @@ const ART = /*ART*/;
       if (box.tell) box.tell.textContent = gear.tell(g, mech, fit);
     }
     for (const gm in gradeBox) { gradeBox[gm].style.display = gm === menuSel.game ? '' : 'none'; gradeBox[gm].sel.value = String((pick.grade || {})[gm] || 0); }
-    $('mBrief').textContent = TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）
-    $('mNote').textContent = missionMsg || 'ミッションを選んで出撃してください'; $('mTally').textContent = tallyMsg; }
+    $('mBrief').textContent = text ? '' : TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).concat(inStory && storyDone.has(menuSel.id) ? ['', STORY.record(menuSel.id, cleared.has(menuSel.id + '+')) || ''] : []).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）。物語で終えた任務は、その記録も
+    $('mNote').textContent = missionMsg || (inStory ? (STORY.next(STEPS_ON, storyDone) ? '一つの物語として、2064年から2124年までを順に遊びます。選んである所が続きです' : '物語を最後まで終えました。どの段でも、もう一度選べます') : 'ミッションを選んで出撃してください'); $('mTally').textContent = tallyMsg; }
   $('useOriginal').addEventListener('change', e => { pick.original = e.target.checked; save('pick', pick); menuDraw(); });
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });
   let menuOn = true; $('menu').addEventListener('pointerdown', () => { doneOf = ''; if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); });
@@ -343,11 +389,11 @@ const ART = /*ART*/;
   $('bPause').addEventListener('click', () => { setRest(!rest); cv.focus(); }); $('bPause').addEventListener('pointerdown', e => e.stopPropagation());
   function closeMenu() { try { if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); } catch (e) {}   /* 音は押したときに始める（スマホの決まり） */
     menuOn = false; $('menu').style.display = 'none'; cv.focus(); last = 0; }
-  function sortie() { startMission(menuSel.id); closeMenu(); }
+  function sortie() { if (pick.way === 'story') { stepGo(stepSel); return; } startMission(menuSel.id); closeMenu(); }
   $('start').addEventListener('click', sortie); $('mClose').addEventListener('click', closeMenu); $('bMenu').addEventListener('click', () => openMenu()); $('bMenu').addEventListener('pointerdown', e => e.stopPropagation());
   // 開発用：場面を直に選ぶ（ミッションの外で遊ぶ）
   for (const [label, L] of [...MISSIONS.map(q => [title(q), q.st.map((n, i) => [n, q.sub ? q.sub[i] : q.st.length > 1 ? '場面 ' + (i + 1) : q.name])]), ['試験場', Object.keys(STAGES).filter(n => STAGES[n].test).map(n => [n, STAGES[n].name])]]) { const og = mk('optgroup', $('selStage'), { label }); for (const [n, t] of L) mk('option', og, { value: n, textContent: t, disabled: STAGES[n].has === false }); }
-  globalThis.TL_TEST = { w: () => w, draw: () => draw(0), stage: () => stage, go: n => goStage(n), keys, fire: v => { mdown = !!v; }, god: v => { if (god !== !!v) $('bGod').click(); }, mech: v => { pick.mech = v; reset(); }, enArms: v => { $('selEnArms').value = v ? 'kit' : 'orig'; reset(); }, mission: id => startMission(id), menu: () => menuOn, show: (j, f) => { showJ = !!j; showF = !!f; }, mstate: () => ({ mission: mission && mission.id, msg: missionMsg, cleared: [...cleared] }) }; // 試験（tests/page_smoke.js）が進行を確かめるための入口。遊びには使わない
+  globalThis.TL_TEST = { w: () => w, draw: () => draw(0), stage: () => stage, go: n => goStage(n), keys, fire: v => { mdown = !!v; }, god: v => { if (god !== !!v) $('bGod').click(); }, mech: v => { pick.mech = v; reset(); }, enArms: v => { $('selEnArms').value = v ? 'kit' : 'orig'; reset(); }, mission: id => startMission(id), clear: () => missionClear(), menu: () => menuOn, show: (j, f) => { showJ = !!j; showF = !!f; }, mstate: () => ({ mission: mission && mission.id, msg: missionMsg, cleared: [...cleared], step: stepSel.id, reading: !!reading, story: [...storyDone] }) }; // 試験（tests/page_smoke.js）が進行を確かめるための入口。遊びには使わない
   $('selStage').addEventListener('change', e => { mission = null; missionMsg = tallyMsg = ''; GM.carry.hp = 1; goStage(e.target.value); e.target.blur(); });
   $('bBrake').addEventListener('click', () => { brake = !brake; setP($('bBrake'), brake); });
   $('bGod').addEventListener('click', () => { god = !god; setP($('bGod'), god); });
@@ -366,7 +412,8 @@ const ART = /*ART*/;
   const GAME = ['KeyA', 'KeyD', 'KeyS', 'KeyW', 'KeyE', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'];
   addEventListener('keydown', e => {
     if (filmDone) { if (e.code === 'Escape') { e.preventDefault(); filmEnd(); } return; }   // Enter・Space は「飛ばす」ボタンが受ける
-    if (menuOn) { if (e.code === 'KeyM' || e.code === 'Escape') closeMenu(); else if (e.code === 'Enter') { const t = e.target; if (!t || !['BUTTON', 'SELECT'].includes(t.tagName) || t === mBtn[menuSel.id][0]) { e.preventDefault(); sortie(); } } return; }   // ほかのボタンと欄の上の Enter は、その物を押す
+    if (reading) { if (e.code === 'Escape') readNext(true); else if (e.code === 'Enter' && e.target !== $('readN') && e.target !== $('readX')) readNext(); return; }   // 頁を読む画面のボタンの上の Enter は、ボタンが受ける
+    if (menuOn) { if (e.code === 'KeyM' || e.code === 'Escape') closeMenu(); else if (e.code === 'Enter') { const t = e.target; if (!t || !['BUTTON', 'SELECT'].includes(t.tagName) || t === mBtn[menuSel.id][0] || t === sBtn[stepSel.id][0]) { e.preventDefault(); sortie(); } } return; }   // ほかのボタンと欄の上の Enter は、その物を押す
     if (e.code === 'KeyM') { openMenu(); return; }
     if (GAME.includes(e.code)) e.preventDefault();
     if (e.repeat) return;

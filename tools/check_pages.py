@@ -402,9 +402,10 @@ def check_missions(browser, touch):
     game = page.frame_locator('iframe')
     expect(game.locator('main > h1')).to_contain_text('試作 ' + version, timeout=45000)
     frame = page.locator('iframe').element_handle().content_frame()
-    missions = game.locator('.mi').filter(has_not_text='始まりの動画')
-    order = frame.evaluate('() => GM.MISSIONS.map(q => [q.name, q.st[0]])')
+    missions = game.locator('#mList .mi').filter(has_not_text='始まりの動画')
+    order = frame.evaluate('() => Object.keys(GM.GAMES).flatMap(g => GM.MISSIONS.filter(q => q.game === g)).map(q => [q.name, q.st[0]])')
     expect(missions).to_have_count(count)
+    game.locator('#wayFree').click()   # 始めは物語の並び。全ミッションの確認は、選ぶ並びで行う
     if len(order) != missions.count():
         raise RuntimeError('ミッションの表とボタンの数が違います')
 
@@ -586,9 +587,10 @@ def check(browser):
     page.goto(base + '?dev=1')
     game = page.frame_locator('iframe')
     expect(game.locator('main > h1')).to_contain_text('試作 ' + version, timeout=45000)
-    missions = game.locator('.mi').filter(has_not_text='始まりの動画')
+    missions = game.locator('#mList .mi').filter(has_not_text='始まりの動画')
     expect(missions).to_have_count(count)
     print(base + '?dev=1', 'Chromium', browser.version, '試作', version, count, 'ミッション')
+    game.locator('#wayFree').click()   # 始めは物語の並び。全ミッションの確認は、選ぶ並びで行う
 
     pos = game.locator('#hPos')
     canvas = game.locator('#cv')
