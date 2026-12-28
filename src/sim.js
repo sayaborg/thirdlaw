@@ -2562,7 +2562,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // ダッシュを背中の噴射でも押す機体（P.dashJet）：無重力で押す加速 zgA を限りに、力の線を噴射口から重心へ通す（回す力は出ない）。体が前へ傾くと力の線は床へも向くので、その分 press（1 kg あたり）は脚が支える
     m.thr = []; m.press = 0;
     if (P.dashJet && rolling && inp.dash && inp.mx * m.facing > 0 && a * inp.mx > 0) { const b = fr.loc(P.bp), ux = m.x - b[0], uy = m.y - b[1], l = Math.hypot(ux, uy), on = ux * sF - uy;   // on：足もとの床へ押しつける分（坂では、前へ押す力も床へ向く）
-      const F = Math.min(P.M * P.zgA, P.M * 3 * Math.abs(vdes - m.vx), on > 0 ? Math.max(0, fMax - Fy) * l / on : Infinity) / l;   // 床へ押しつける分を、脚が支えきれるまで
+      const F = Math.min(P.M * P.zgA, P.M * 3 * Math.abs(vdes - m.vx), on ? Math.max(0, on > 0 ? fMax - Fy : Fy) * l / Math.abs(on) : Infinity) / l;   // 脚の力が 0〜fMax に収まるまで：床へ押しつける分は支えきれるだけ、床から引き離す分（下り坂）は足が床に残るだけ
       m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy = Math.max(0, Fy + F * on); }
     // 姿勢：加速に合わせて前傾、欲しいトルク
     // ローラー中は加速に合わせて大きく傾ける。傾きは「実際に出ている加速＋leanLead」までに抑える（滑る路面で前のめりに倒れないため）
