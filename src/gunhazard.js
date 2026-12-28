@@ -259,8 +259,6 @@ const GH = (function () {
   function shards(w) { for (const q of w.shots.filter(q => q.shard && --q.shard.wait <= 0)) { const Q = q.shard, f = Math.sign(q.vx), n = Q.v.length, sum = k => Q.v.reduce((a, v) => a + v[k], 0) * VPF; w.shots.splice(w.shots.indexOf(q), 1);
       for (const [vx, vy] of Q.v) A.foeShot(w, q.x, q.y, f * vx, vy, Q.dmg, { art: Q.art, by: null, lit: null, se: '', kg: q.kg / (n + 1) });
       A.blastAdd(w, 'ghburst', q.x, q.y); A.fleck(w, q.art, [8 * PX, 8 * PX], q.x, q.y, 40, { vx: (n + 1) * q.vx - f * sum(0), vy: (n + 1) * q.vy - sum(1), fly: [0, -A.getG()] }); } }
-  // 導火の付いた弾：弾の欄 fuse の f がたつと、その場で bl の形に爆発する
-  function fuses(w) { for (const q of w.shots.filter(q => q.fuse && --q.fuse.wait <= 0)) { w.shots.splice(w.shots.indexOf(q), 1); A.blastAdd(w, q.fuse.bl, q.x, q.y); } }
   // 山なりに放る：(x, y) から、f 後に自機の居た所（横は dx px ずらす）へ落ちる速さ [横, 縦]（px／f）
   const lob = (w, x, y, f, dx = 0) => { const t = f / FPS; return [(w.m.x + dx * PX - x) / t / VPF, ((w.m.y - y) / t + A.getG() * t / 2) / VPF]; };
   // 4 本足の機体：行動の脚本で動き、背の球から擲弾を放る。擲弾は time f 後に自機の居た所へ落ちる【案】（原作は決まった速さ 3.2 px／f で、落ちるまで約 51 f）。速さは原作の表、跳ぶ時は、原作の放物線と同じ形を 1 G で描く。g：原作の重力 px／f²
@@ -289,12 +287,22 @@ const GH = (function () {
     roof: (w, s, x, y) => turret(w, s, x, y, -Math.PI / 2), floor: (w, s, x, y) => turret(w, s, x, y, Math.PI / 2), bike: (w, s, x, y) => w.enemies.push(bike(s, x, y, script(s, 'B7D0', x, y))), man: (w, s, x, y) => w.enemies.push(man(s, x, y)), gue: (w, s, x, y) => w.enemies.push(man(s, x, y, 'gue')), sen: (w, s, x, y) => w.enemies.push(man(s, x, y, 'sen')),
     mine: (w, s, x, y) => w.enemies.push(thing(s, 'ghmine', x, y, { step: mineStep })), id: (w, s, x, y) => crate(w, s, 'ghcase2', x, y, () => w.enemies.push(thing(s, 'ghcard', x, y, { ally: 1, thru: 1, step: cardStep }))) };
   // 箱の品（$C1:8FA2・$C0:6BB9）：箱が壊れると pop m/s で上がって落ち、触れると取る。中身は、原作の表 BR.boxes の同じ所の行 [横, 縦, 何, 量]
-  //  効くのは修理キット（耐久の最大の 1/4 × (量 ＋ 1)）だけ。ほかの品は、店・特殊武器の仕組みができるまで、取っても何も起きない【仮】
-  const PRIZE = { pop: 7.6, up: 4, kit: ['4 分の 1', '半分', '4 分の 3', '全部'] };
+  //  修理キットと特殊武器の弾は、最大の 1/4 × (量 ＋ 1) を足す（読 $C0:6BC7・6C0B）。特殊武器を持たない時と機体を降りている時、弾は取れずに残る。ほかの品は、店の仕組みができるまで、取っても何も起きない【仮】
+  const PRIZE = { pop: 7.6, up: 4, part: ['4 分の 1', '半分', '4 分の 3', '全部'] };
+  const some = (now, max, n) => Math.min(max, now + max * (n + 1) / 4);
+  //  種類ごとの働き：取れなければ null、取れたら会話の文（無ければ空）
+  const TAKE = {
+    0(m, n) { m.hp = some(m.hp, m.hpMax, n); return `修理キットで、耐久の${PRIZE.part[n]}を直した`; },
+    2(m, n) {
+      const i = m.wv.slots.findIndex(id => A.ghWpn(id)[0].sub); if (i < 0) return null;
+      const [Q, L] = A.ghWpn(m.wv.slots[i]), a = m.wv.ws[i]; a.n = Math.ceil(some(a.n, Q.mag[L], n)); return `${Q.name}の弾を、${PRIZE.part[n]}補った`;
+    },
+  };
   const boxAt = (s, x, y) => (BR.boxes[s.name] || []).find(([bx, by]) => Math.abs(bx - x) < NEAR[0] && Math.abs(by - y) < NEAR[1]);
   function prize(w, s, x, y, kind, n) { const e = thing(s, 'ghitem', x, y - PRIZE.up, { ally: 1, thru: 1, fr: kind, vy: PRIZE.pop, kind, n, step: prizeStep }); e.low = e.y; w.enemies.push(e); }
-  function prizeStep(w, s, e) { e.vy -= A.getG() / FPS; e.y = Math.max(e.low, e.y + e.vy / FPS); if (e.y === e.low) e.vy = 0; if (e.vy > 0 || !touched(w, e)) return; e.hp = 0; A.seOut(w.m, e.kind ? '0b' : '0a');
-    if (!e.kind) { const m = w.m; m.hp = Math.min(m.hpMax, m.hp + m.hpMax * (e.n + 1) / 4); say(s, [], `修理キットで、耐久の${PRIZE.kit[e.n]}を直した`, 3); } }
+  function prizeStep(w, s, e) { e.vy -= A.getG() / FPS; e.y = Math.max(e.low, e.y + e.vy / FPS); if (e.y === e.low) e.vy = 0; if (e.vy > 0 || !touched(w, e)) return;
+    const take = TAKE[e.kind], text = take ? take(w.m, e.n) : ''; if (text === null) return;
+    e.hp = 0; A.seOut(w.m, take ? '0a' : '0b'); if (text) say(s, [], text, 3); }
   for (const k in CRATE) POST[k] = (w, s, x, y) => { const q = boxAt(s, x, y); crate(w, s, k, x, y, q && (() => prize(w, s, x, y, q[2], q[3]))); };
   //  離れすぎて画面の外へ去った敵（倒していない）は、自機がいちど遠ざかってから、また置く（back）
   function posts(w, s, Q) { const x0 = s.mx(w.m.x), y0 = s.my(w.m.y); s.todo = (s.todo || Q.posts.map(at => ({ at }))).filter(q => { const [k, x, y] = q.at; if (Math.abs(x - x0) >= Q.ahead || Q.tall && Math.abs(y - y0) >= Q.tall) { q.back = 0; return true; } if (q.back) return true;
@@ -491,14 +499,16 @@ const GH = (function () {
 
   function init(w, id) { const d = D[id], Q = STAGE[id]; A.setGame(w, 'g');
     const s = w.st = { name: id, d, fg: d.fg, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, ph: Q.ph, skin: null, skinTo: null };
-    FL.ground(s, d, PX); CV.view(s, VW, VH); s.van = Q.van ? van(w, s, ...Q.van) : null; FL.start(w, d.start); s.lim[0] = Math.max(0, d.start[0] - 78); s.bound = [s.lim[0], s.W, 0, s.H]; cam(w); return s; }
+    FL.ground(s, d, PX); CV.view(s, VW, VH); s.van = Q.van ? van(w, s, ...Q.van) : null; FL.start(w, d.start); s.lim[0] = Math.max(0, d.start[0] - 78); s.bound = [s.lim[0], s.W, 0, s.H]; cam(w);
+    w.sight = e => { const x = s.mx(e.x) - s.camL, y = s.my(e.y) - s.camT; return x >= 0 && x < VW && y >= 0 && y < VH; };   // ホーミングが追うのは、画面の中の敵だけ（$C1:C447）
+    return s; }
   function start(w) { const s = w.st; s.f = 0; STAGE[s.name].first(w, s); }
   const cam = w => { const s = w.st, m = w.m; CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], CV.EYE.g); };
   // ダッシュの体当たり（$C1:A8A1）：自機が from px／f 以上で敵の機体に近づいてぶつかると、はね返る。原作の「小さい相手は飛び、自機は止まる」「大きい相手（縦 tall px 以上）では自機がはね返り、傷 dmg を受ける」（$C1:A931。段ごとに 2 倍。段 2 の自機を盾の機体に 5 回当てて、どれも 32〔測〕）のうち、速さは重さの比から出る
   const SLAM = { from: 1.5, tall: 34, dmg: 8 };
   function slams(w) { const m = w.m; if (Math.abs(m.vx) < SLAM.from * VPF) return;
     for (const e of w.enemies) { const Q = BR.foes[e.def]; if (!Q || !Q.slam || !e.w || e.ally || e.hp <= 0 || !A.reboundMe(w, e.w.m)) continue; A.seOut(m, '67'); if (Q.tall >= SLAM.tall) A.hurt(w, SLAM.dmg); } }
-  function tick(w) { const s = w.st; s.f++; slams(w); FL.stepSkin(s); FL.gasStep(s); STAGE[s.name].steps[s.ph](w, s); if (s.van) drive(w, s, s.van); shards(w); fuses(w);
+  function tick(w) { const s = w.st; s.f++; slams(w); FL.stepSkin(s); FL.gasStep(s); STAGE[s.name].steps[s.ph](w, s); if (s.van) drive(w, s, s.van); shards(w);
     for (const e of w.enemies) if (e.hp > 0) { e.t++; if (e.step) e.step(w, s, e); pose(s, e); } w.enemies = w.enemies.filter(e => e.hp > 0); }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
   // 任務の目標（面の表 goal。段ごとに、文か [文, 行く先]）：行く先は、面の横 px か、(w, s) から物を返す関数。向きと距離は共通の側（src/order.js の goal）が足す
