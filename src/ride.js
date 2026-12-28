@@ -31,6 +31,9 @@ const RIDE = (function () {
   // 人を、足もとが床 (x, y) に来るように置く
   const member = (w, key, x, y, o) => { const m = crew(w, key); A.placeBody(m, x, y); return thing(w, m, { pset: m.pset, ...o }); };
 
+  // 機体を 1 つ作り、考えの側になる物として、足もとが床 (x, y) に来るように置く。mech・Q：機体の表 MECHS（game.js）の名前と行、arms 武器の一式
+  const mech = (w, name, Q, arms, x, y, o) => { const m = A.newWorld(A.PSETS[Q.pset]).m; Object.assign(m, { mech: name, pset: Q.pset, wv: arms, hp: Q.hp * w.dmgJ, hpMax: Q.hp * w.dmgJ }); A.placeBody(m, x, y); return thing(w, m, o); };
+
   const firm = m => !A.inAir(m) && !m.fallen && !m.jump && Math.abs(m.vx) < SLOW;
   const canAlight = (w, host = w) => { const m = bodyOf(host); return !m.crew && !!(m.rider || PILOT[w.game]) && A.getG() > 0 && !w.fly && firm(m); };
   const alight = (w, host = w) => (canAlight(w, host) ? out(w, host) : null);
@@ -71,6 +74,6 @@ const RIDE = (function () {
     if (m.y - A.footAt(m) < (P.hStand + P.hCrouch) / 2 - P.hip[1]) return FR.crouch;
     return aim ? FR.aim : FR.stand;
   }
-  const api = { CREW, PILOT, still, crew, member, hull, alight, afoot, board, canAlight, step, hpRate, frameOf };
+  const api = { CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, step, hpRate, frameOf };
   if (node) module.exports = api; return api;
 })();

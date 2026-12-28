@@ -429,7 +429,7 @@ const ART = /*ART*/;
   // 開発用：場面を直に選ぶ（ミッションの外で遊ぶ）
   for (const [label, L] of [...MISSIONS.map(q => [title(q), q.st.map((n, i) => [n, q.sub ? q.sub[i] : q.st.length > 1 ? '場面 ' + (i + 1) : q.name])]), ['試験場', Object.keys(STAGES).filter(n => STAGES[n].test).map(n => [n, STAGES[n].name])]]) { const og = mk('optgroup', $('selStage'), { label }); for (const [n, t] of L) mk('option', og, { value: n, textContent: t, disabled: STAGES[n].has === false }); }
   globalThis.TL_TEST = { w: () => w, draw: () => draw(0), stage: () => stage, go: n => goStage(n), keys, fire: v => { mdown = !!v; }, god: v => { if (god !== !!v) $('bGod').click(); }, mech: v => { pick.mech = v; reset(); }, enArms: v => { $('selEnArms').value = v ? 'kit' : 'orig'; reset(); }, mission: id => startMission(id), clear: () => missionClear(), menu: () => menuOn, show: (j, f) => { showJ = !!j; showF = !!f; }, mstate: () => ({ mission: mission && mission.id, msg: missionMsg, cleared: [...cleared], step: stepSel.id, reading: !!reading, story: [...storyDone] }) }; // 試験（tests/page_smoke.js）が進行を確かめるための入口。遊びには使わない
-  $('selStage').addEventListener('change', e => { mission = null; missionMsg = tallyMsg = ''; GM.carry.hp = 1; goStage(e.target.value); e.target.blur(); });
+  $('selStage').addEventListener('change', e => { mission = null; missionMsg = tallyMsg = ''; GM.carry.hp = 1; GM.carry.wing = {}; goStage(e.target.value); e.target.blur(); });
   $('bBrake').addEventListener('click', () => { brake = !brake; setP($('bBrake'), brake); });
   $('bGod').addEventListener('click', () => { god = !god; setP($('bGod'), god); });
   // 試験用：自機と、動いている敵メカをすべて倒す（転倒と起き上がりの動きを見る）
@@ -747,6 +747,9 @@ const ART = /*ART*/;
   }
   // 小さい地図（レイノス2 の画面の左下。検証 412.2。実）：1 点 ＝ 地図の px 個ぶんで、まん中が画面の中心。at 左上・n 広さ（画面の点）、grid 地図に付いて動く線の間（点）、dot 物の印の大きさ。
   //  赤い枠が今の画面、水色が自機と味方、赤が敵、黄の 1 点が誘導弾（欄 alert）。出る形は物の欄 blip（l2scene.js の BLIP。大きい物は網目の四角）。欄の無い物は、敵なら印、味方・弾が抜ける物（爆発・絵だけの物）・隠れている物は出さない
+  // 僚機の印：自機と同じ形なので、頭の上に水色（レーダーの味方の色）の三角を出す。画面の外に居る時は、居る側の端に横向きで出す
+  function wingPut() { const e = w.wing; if (!e || e.gone) return; const em = e.w.m, u = cv.width / OW, x = ax(em.x), y = ay(em.y) - 26, in1 = x > 4 && x < VW - 4, X = clamp(x, 6, VW - 6), Y = clamp(y, 10, VH - 10), d = in1 ? [[-4, -5], [4, -5], [0, 0]] : x < 0 ? [[2, -4], [2, 4], [-4, 0]] : [[-2, -4], [-2, 4], [4, 0]];
+    g.save(); g.setTransform(Z, 0, 0, Z, 0, 0); g.fillStyle = '#40e0f8'; g.strokeStyle = '#003040'; g.lineWidth = 1; g.beginPath(); d.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](X + a, Y + b)); g.closePath(); g.fill(); g.stroke(); g.restore(); }
   function radarPut(R) { const s = w.st; if (!R || !s || s.camL === undefined) return; const u = cv.width / OW, [W, H] = R.n, cx = s.camL + VW / 2, cy = s.camT + VH / 2, X = x => Math.round((x - cx) / R.px + W / 2), Y = y => Math.round((y - cy) / R.px + H / 2);
     const box = (x, y, a, b, col) => { const x0 = Math.max(x, 0), y0 = Math.max(y, 0), x1 = Math.min(x + a, W), y1 = Math.min(y + b, H); if (x1 > x0 && y1 > y0) { g.fillStyle = col; g.fillRect(x0 * u, y0 * u, (x1 - x0) * u, (y1 - y0) * u); } };
     const frame = (x, y, a, b, col) => { box(x, y, a, 1, col); box(x, y + b - 1, a, 1, col); box(x, y, 1, b, col); box(x + a - 1, y, 1, b, col); }, at = (x, y, n, col) => box(X(s.mx(x)) - (n >> 1), Y(s.my(y)) - (n >> 1), n, n, col);
@@ -1064,7 +1067,7 @@ const ART = /*ART*/;
     }
     gasPut(); rainPut(); frontPut(); thingsPut(2); trailPut(true); puffsPut(true); motesPut(); grainsPut(2); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
     if (burn[1]) redPut(burn[1]);
-    radarPut(lookOf().radar);
+    wingPut(); radarPut(lookOf().radar);
     { const n = missionMsg ? 0 : Math.round(GM.dimOf(w)); if (n > 0) dimPut(n, GM.white(w)); }   // ミッションを終えて止まっている間は消さない
     if (showJ && STAGES[stage].marks) { // 開発用：当たりの箱（原作の配置の印を持つ面＝ステージ1 の当たり）
       for (const r of SOLIDS) { const cT = r[4] ? '#ffe14a' : '#3cff6a'; const x0 = ax(r[0]), x1 = ax(r[1]), y0 = ay(r[2]), y1 = ay(r[3]); if (x1 < -4 || x0 > VW + 4 || y1 < -4 || y0 > VH + 4) continue;
@@ -1109,7 +1112,7 @@ const ART = /*ART*/;
     $('hPos').textContent = m.x.toFixed(0) + ' m';
     if (STAGES[stage].test === 'zerog') { $('hMode').textContent = 'ZERO-G'; $('hSpd').textContent = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; $('hZg').textContent = '噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s'; }
     let say = null, aim = null; { const md = STAGES[stage].mod, h = md && md.hud ? md.hud(w) : {};   // 面の進行の係が出す表示（msg：言葉、goal：次にする事、pos：位置の欄に足す文、mode・spd・zg：動きの欄）
-      if (md) say = h.msg || ''; aim = h.goal; if (h.pos) $('hPos').textContent += h.pos; if (h.mode) $('hMode').textContent = h.mode; if (h.spd) $('hSpd').textContent = h.spd; if (h.zg != null) $('hZg').textContent = h.zg; }
+      if (md) say = h.msg || ''; aim = h.goal; $('hPos').textContent += (h.pos || '') + WING.status(w); if (h.mode) $('hMode').textContent = h.mode; if (h.spd) $('hSpd').textContent = h.spd; if (h.zg != null) $('hZg').textContent = h.zg; }
     if (failWhy && !missionMsg) say = (w.st && TALK.talking(w.st) ? TALK.shown(w.st) + '　' : '') + '失敗：' + failWhy + '　― ' + STAGES[restartAt()].n + ' の始めからやり直す';   // 失敗とミッションの言葉は、係の言葉より前に出す（原作の会話が出ていれば、その後ろに続ける）
     $('goal').textContent = missionMsg || failWhy ? '' : ORDER.goal(aim, m);
     $('clock').textContent = mission ? ORDER.clock(mission.id, GM.carry.clock) : '';

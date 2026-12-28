@@ -11,6 +11,7 @@
 | 運動・武器・被弾 | `src/sim.js` の `PDEF`、`KITS`、`KINDS`、`struck` |
 | 各面の進行 | `src/` のヴァルケンは `stage*.js`・`vscene.js`、レイノスは `leynos*.js`、レイノス2 は `l2scene.js`、ガンハザードは `gunhazard.js` |
 | 機体と人の乗り降り | `src/ride.js` |
+| 一緒に戦う僚機 | `src/wing.js` |
 | 物語の順番・間の文・会話の用語 | `src/story.js` の `CHAPTERS`、`RECORDS`、`WORDS`（[物語の計画](STORY.md)） |
 | カメラ・地形・会話 | `src/cam.js`、`src/field.js`、`src/talk.js`、`src/note.js` |
 | 素材とビルド | `assets/original/` の絵・面・音声・動画を `tools/build.py` が組み立てる。仮素材は `assets/placeholder/` と `--placeholder` |

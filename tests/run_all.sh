@@ -25,6 +25,7 @@ on every; echo "== 項目の印（pick.js）"; node pick.js --check
 on every; echo "== 注の中に入った文"; node comment_code.js
 on gh; echo "== ガンハザードの 5 機と主武器（撃つ間・戻り・跳ね返り・転倒）と、面 1-1 の通し（docs/GUNHAZARD.md）"; node gunhazard.js
 on v l2; echo "== 引き綱（動けない機体を引く。src/tow.js）"; node tow.js
+on v; need vscenes; echo "== 僚機（付いてくる・別の敵を撃つ・引く・持ち越す。src/wing.js）"; node wing.js
 on v text; need vscenes; echo "== 停戦の夜（運ぶ・撃たれるまで撃てない・失っても進む）"; node vnight.js
 on l2 text; need vscenes; echo "== 落ちる 1 機（軌道・3 機で引く・足りない引き方）"; node l2fall.js
 on body; echo "== ジャンプ"; node jumph.js
