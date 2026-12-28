@@ -937,6 +937,8 @@ function carStep(e, mx, dt) { const C = e.car, h = C.h * PXM, d = 4 * PXM, at = 
   if (on) { const a = at(e.x - d), b = at(e.x + d), up = a > -1e8 && b > -1e8 ? sgn(mx) * (b - a) / (2 * d) : 0, v = mx * pxf(C.walk[0], PXM) * upRate({ upK: C.walk.map(u => u / C.walk[0]) }, up), f = (C.mu ?? B.mu[0]) * G * dt; e.vx += clamp(v - e.vx, -f, f); }
   e.vy = on && e.vy <= 0 ? 0 : e.vy - G * dt; const nx = e.x + e.vx * dt; if (e.vx && solidAt(nx + Math.sign(e.vx) * C.half * PXM, e.y)) e.vx = 0; else e.x = nx;
   e.y += e.vy * dt; const g = at(e.x); if (g > -1e8 && (e.y - h < g || on && e.vy <= 0 && e.y - h < g + d)) { e.y = g + h; e.vy = 0; } }   // 坂を下る間も地面から離れない（4 px までの段）
+// 車が今の速さから摩擦で止まる所の横の位置（機体の haltX と同じ役）
+const carHaltX = e => e.x + e.vx * Math.abs(e.vx) / (2 * (e.car.mu ?? B.mu[0]) * G);
 // 弾と拳が、当たった物を押す：機体は当たった所で受け（strike）、車は重さの中心で受ける
 function shove(en, x, y, jx, jy) { if (en.w) strike(en.w.m, x, y, jx, jy); else { en.vx += jx / en.car.M; en.vy += jy / en.car.M; } }
 // 胴体の箱（頭まで）の、世界での外接の箱 [x0, y0, x1, y1]
@@ -3442,7 +3444,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
   shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Original, l2Fit, tuneTo, bodyAt, wayTo,
-  chaseWay, haltX, leapReady, pathHits, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
+  chaseWay, haltX, carHaltX, leapReady, pathHits, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
   setGravity, aside, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,

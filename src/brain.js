@@ -4,7 +4,7 @@ const BRAIN = (function () {
   const node = typeof module !== 'undefined', B = (node ? require('./data.js') : DATA).GHBRAIN;
   const s16 = v => (v > 32767 ? v - 65536 : v), ALL = 255, STAY = 1, HERE = 2, LEG = 90, LOWER = 18;   // ALL：条件の列を最後まで見る。命令の返す値：STAY 次の f も同じ命令、HERE 命令が自分で行き先を決めた。無ければ次の命令へ。LEG：脚で踏みこんで足が離れるまで待つ限り f（原作は 1 f で跳ぶ）。LOWER：盾を上げる動きと下ろす動きの f（盾の箱は、合わせて 50 f 出ている。実）
   // 頭の中身。go 動いてよい、dir 行く向き、fast 速い動き、auto 撃ち続ける [主, 副]、look 自機を向くか（0 なら行く向き）、goal 行きたい所（画面の左端から px）、home 置き場の横（湧いた敵は null）
-  const start = (id, dir, home = null) => ({ id, home, dir, go: 0, fast: 0, auto: [0, 0], cd: [0, 0], look: 0, goal: 0, jump: 0, down: 0, duck: 0, gone: 0, level: 0, burn: 0, sink: 0, f: 0, ...first(id) });
+  const start = (id, dir, home = null) => ({ id, home, dir, go: 0, fast: 0, auto: [0, 0], cd: [0, 0], look: 0, goal: 0, jump: 0, down: 0, duck: 0, gone: 0, level: 0, burn: 0, sink: 0, aim: 0, hold: 0, f: 0, ...first(id) });
   const first = id => ({ at: B.scripts[id][0], i: 0, f: 0, till: ALL });
   const go = (b, at) => { b.at = at; b.i = 0; b.f = 0; return HERE; };
   const swap = (b, id) => { b.id = id; b.back = null; Object.assign(b, first(id)); return HERE; };
@@ -18,7 +18,7 @@ const BRAIN = (function () {
     closer: (b, o, n) => Math.abs(o.tx - o.x) < n,
     strayed: (b, o, n) => b.home !== null && head(b, o, b.home - o.cam) > n,
     offscreen(b, o, n) { const m = s16(n); if (o.x > -24 - m && o.x < 280 + m) return 0; b.dir = o.x < 128 ? 1 : -1; return 1; },
-    phase: (b, o, n) => o.phase >= n, foot: (b, o) => land(o), high: (b, o) => o.ty - o.y < -64,
+    phase: (b, o, n) => o.phase >= n, phaseAt: (b, o, n) => o.phase === n, foot: (b, o) => land(o), high: (b, o) => o.ty - o.y < -64,
     low(b, o) { if (land(o)) b.sink = !(o.t & 63) && o.thin && o.ty - o.y >= 24; else b.sink = 0; return o.sy >= 208; },   // 画面の下の端に近い。ついでに、下の相手へは、すり抜け足場を降りる
     script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),
     call(b, o, at) { b.back = { id: b.id, at: b.at, i: b.i, f: b.f, till: b.till }; b.id = null; return go(b, at); } };
@@ -34,7 +34,8 @@ const BRAIN = (function () {
     auto(b) { b.auto[0] = 1; }, cease(b) { b.auto[0] = 0; }, auto2(b) { b.auto[1] = 1; }, cease2(b) { b.auto[1] = 0; },
     set(b, o, v) { mark(b, v, 1); if (v & 0x8000) o.shoot(0); if (v & 0x4000) o.shoot(1); }, unset(b, o, v) { mark(b, v, 0); }, level(b, o, v) { b.level = (v & 255) * 4 - 768; },   // 欄 $2E：0200・0100 は撃ち続ける（主・副）、8000・4000 は 1 発（主・副）。level：床から浮く高さ px（$C1:EC61）
     burn(b) { b.burn = 1; }, fly(b) { b.burn = 2; b.go = 1; }, coast(b) { b.burn = 0; },   // 噴射で level の高さを保つ。burn：宙にいる間だけ、fly：床からも飛び立つ
-    flag(b, o, v) { if (v & 16) b.fast = 1; }, unflag(b, o, v) { if (v & 16) b.fast = 0; }, fast(b) { b.fast = 1; }, slow(b) { b.fast = 0; },
+    flag(b, o, v) { if (v & 16) b.fast = 1; if (v & 256) b.hold = 1; }, unflag(b, o, v) { if (v & 16) b.fast = 0; if (v & 256) b.hold = 0; }, put(b, o, field, v) { if (field === 0x36) b.aim = v; },   // 欄 $36：砲の向き aim（1 周が 0x10000）。旗 0100（hold）の間は、相手を追って回さない
+    fast(b) { b.fast = 1; }, slow(b) { b.fast = 0; },
     downElse(b, o, at) { const r = fall(b, o); return r === HERE ? go(b, at) : r; }, down(b, o) { return fall(b, o) === STAY ? STAY : 0; },
     markY(b, o) { b.y = o.wy; }, ifSameY(b, o, at) { if (!land(o)) return STAY; if (Math.abs(o.wy - b.y) < 4) return go(b, at); },
     fire(b, o) { o.shoot(0); }, fire2(b, o) { o.shoot(1); }, burst(b, o, v) { if (b.f >= v >> 8) return 0; if (!(b.f & v & 255)) o.shoot(0); return STAY; },
