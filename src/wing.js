@@ -24,12 +24,13 @@ const WING = (function () {
   }
   // 引く向き：画面の端までの間に居る敵が少ない側。同じなら、来た方（左）
   const away = (w, em) => { const L = foes(w), [l, r] = view(w), n = s => L.filter(q => (q.x - em.x) * s > 0 && q.x > l - OUT && q.x < r + OUT).length; return n(1) < n(-1) ? 1 : -1; };
-  // 居る所は、自機と自分の「今止まろうとしたら止まる所」（haltX）どうしで比べる。走っている間も間が開かない。宙に居る自機は、今居る所で見る（宙では止まれないので、止まる所がはるか先になる）
+  // 居る所は、自機と自分の「今止まろうとしたら止まる所」（haltX）どうしで比べる。走っている間も間が開かない。自機の止まる所は far より先とは見ない（宙では止まれず、はるか先になるので、僚機が自機を置いて先へ飛び出す）
   function pilot(w, e, em, dt) {
     const m = w.m, R = e.role, q = e.wing; if (!(m.hp > 0)) { e.foe = null; return RD.still(w, e, em); }
     if (!e.foe || !(e.foe.hp > 0) || (e.think = (e.think || 0) - dt) <= 0) { e.think = HOLD; e.foe = q.rounds > 0 ? choose(w, e, em, R) : null; if (q.out) e.exit = away(w, em); }
-    PL.mark(e.path = e.path || [], m);   // lost：遅れていて、自機と違う段に居るか、進めずに止まっている（held 秒）。まっすぐ走っては追いつけないので、自機の通った道をたどる
-    const f = e.foe, side = f ? Math.sign(f.x - m.x) || 1 : 0, bold = q.hp > R.half, x = A.haltX(em), X = A.planted(m) ? A.haltX(m) : m.x, far = Math.abs(em.x - m.x), level = !A.planted(m) || Math.abs(A.footAt(m) - A.footAt(em)) < 4, late = e.late = far > R.far || !level || e.late && far > R.lead + 2 * R.near, to = q.out ? em.x + e.exit * 2 * OUT : f && !late ? X + side * (bold ? Math.max(-R.back, Math.min(R.lead, Math.abs(f.x - m.x) - R.gap)) : -R.back) : Math.min(X + R.lead, Math.max(X - R.back, x)), lost = e.lost = late && !q.out && (e.lost || !level || e.held > 0.5), way = lost ? PL.trace(em, e.path, e) : (e.at = null), P = way ? { ...way, ...(f && { ax: f.x, ay: f.y }) } : PL.walk(em, to, { near: R.near, foe: f, look: m.facing }), go = P.mx;
+    PL.mark(e.path = e.path || [], m);   // lost：遅れていて、進めずに止まっている（held 秒）か、自機の真上・真下の別の段に居る。まっすぐ走っては追いつけないので、自機の通った道を、床続きの所へ出るまでたどる
+    const f = e.foe, side = f ? Math.sign(f.x - m.x) || 1 : 0, bold = q.hp > R.half, x = A.haltX(em), X = m.x + Math.max(-R.far, Math.min(R.far, A.haltX(m) - m.x)), far = Math.abs(em.x - m.x), level = !A.planted(m) || Math.abs(A.footAt(m) - A.footAt(em)) < 4, late = e.late = far > R.far || !level || e.late && far > R.lead + 2 * R.near, to = q.out ? em.x + e.exit * 2 * OUT : f && !late ? X + side * (bold ? Math.max(-R.back, Math.min(R.lead, Math.abs(f.x - m.x) - R.gap)) : -R.back) : Math.min(X + R.lead, Math.max(X - R.back, x)), lost = late && !q.out && (e.lost || !level && far < 2 * R.near || e.held > 0.5), way = lost ? PL.trace(em, e.path, e) : null, P = way ? { ...way, ...(f && { ax: f.x, ay: f.y }) } : PL.walk(em, to, { near: R.near, foe: f, look: m.facing }), go = P.mx;
+    e.lost = !!way; if (!way) e.at = null;
     e.held = go && Math.abs(em.vx) < 1 ? (e.held || 0) + dt : 0;
     return { ...P, dash: q.out || late, jump: P.jump || em.boost && em.vy > 0 && A.solidAt(em.x + go * 1.5, em.y - 1), fire: !!f };
   }
