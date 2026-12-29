@@ -141,6 +141,7 @@ on body; echo "== 背中の噴射で押すダッシュが、下り坂で床を�
 on body; echo "== 天井の低い所で跳んでも、頭を強く打たず、倒れないか（設計の見直し 97）"; node low_roof.js
 on body; echo "== 坂へ走りこんで倒れないか（設計の見直し 167）"; node slope_run.js
 on body; echo "== 急な坂を、横を押すだけで歩いて越えられるか"; node steep_walk.js
+on body; echo "== 急な坂の途中に止まった所から、歩きでもダッシュでも登り切れるか"; node steep_mid.js
 on body; echo "== 立ち止まって速さが 0 に限りなく近づいても、値が壊れないか"; node still.js
 on body; echo "== 斜めの天井や、坂と壁の境へ深く入った体が、挟まらず、飛ばされずに戻るか"; node ceil_stuck.js
 on body; echo "== 段の手前で跳んで、倒れずに段へ上がれるか"; node step_jump.js
