@@ -27,6 +27,7 @@
   python3 romtools/gunhazard_stage.py horn    → 面 2-3：ghmine.png（地雷）・ghcase2.png（箱）・ghcard.png（ID カードの箱）・ghcan2.png（大砲の機体）・ghcsh.png・ghbit.png（割れる砲弾と、割れた弾）。先に romtools/scratch/verify/ghhorn.py
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
+  python3 romtools/gunhazard_stage.py home    → 面 5-6：ghlav.png（政府軍の可変機）・ghgen.png の 7〜10 コマ目・faces/g_linker*.png・g_pilot.png・g_genos2.png・g_albert6.png。先に romtools/scratch/verify/ghhome.py
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
 物の枠は $0E00 から 0x40 おき（+16 横・+1A 縦、画面の px）。絵の置き場は VRAM の $C000（バイト）。"""
 import os
@@ -1028,4 +1029,29 @@ def cruise():
     P = np.load('/tmp/ghcruise_talk.npy'); Image.fromarray(P[4][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', 'g_sakata.png'))
 
 
-if __name__ == '__main__': {'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+MERC = [0xEBED, 0xE770, 0xE818, 0xE8CC]   # 戦うジェノスの機体：ダッシュ・昇る・上りきる・落ちる
+
+
+def home():
+    """面 5-6：政府軍の可変機（アークの機体の色違い）、戦うジェノスの機体の姿（ghgen.png の 7 コマ目から足す）、隣人リンカーと兵とジェノスの顔。先に ghhome.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, SUIT, two, u
+    face = lambda q, k: Image.fromarray(q[7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png'))
+    p = Play('/tmp/ghhome_17.st', 'ghhome_art'); p.save = lambda *a: None
+    def go(): p.put(0xF64, 180); p.guard(); p.step(p.talk() or [])
+    recolor(p, 'gharc', 'ghlav', 180, go, 2600)
+    p.e.load(open('/tmp/ghhome_31.st', 'rb').read()); p.e.step([]); got = {}; f = 0
+    while set(MERC) - set(got):   # 自機が撃つと跳びかかり、盾を構えると突っこんでくる
+        w = p.w(); k = u(w, 0xF48)
+        x, y = two(w, 0xF56), two(w, 0xF5A)
+        if k in MERC and k not in got and u(w, 0xF40) and 40 <= x <= 216 and 40 < y < 200 and abs(x - two(w, SUIT + 0x16)) > 60:
+            im = alone(sprite(p, 0xF40, 40))
+            if (np.array(im)[..., 3] > 0).sum() > 600: got[k] = im if u(w, 0xF4A) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT)
+        p.put(0xF64, 600); p.guard(); p.step(p.talk() or (['R'] if f // 200 % 2 else ['LEFT'] + ['Y'] * (f % 6 < 3))); f += 1
+    old = Image.open(os.path.join(OUT, 'ghgen.png')); paper([old.crop((80 * i, 0, 80 * i + 80, 80)) for i in range(6)] + [got[k] for k in MERC], 'ghgen')
+    P = np.load('/tmp/ghhome_talk.npy'); [face(P[i], k) for k, i in HOME.items()]
+
+
+HOME = {'linker': 12, 'linker2': 10, 'albert6': 25, 'genos2': 64, 'pilot': 41}   # 会話の頁 → 顔
+
+
+if __name__ == '__main__': {'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
