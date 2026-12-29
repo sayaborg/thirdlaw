@@ -182,6 +182,8 @@ def cell():
     paper([Image.fromarray(field('/tmp/ghfoot_cell.st')[0]).crop((168, 89, 232, 153))], 'ghdoor')
     g = Game(); g.start(0, '1-1', 1); e = g.e; e.load(open('/tmp/ghfoot_gun.st', 'rb').read()); e.step([]); w = e.ram()[WRAM]; x, y = word(w, 0x1200 + 0x16), word(w, 0x1200 + 0x1A)
     paper([alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - 16, y - 16, x + 16, y + 16)))], 'ghlie')
+    e.load(open('/tmp/ghfoot_cell.st', 'rb').read()); [e.step(['LEFT'] * (f < 400) + tap(f)) for f in range(5341)]   # 会話を送り終え、ブレンダが爆弾を投げた 1 枚
+    paper([alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((120, 74, 136, 90)))], 'ghstick')
     e.load(open('/tmp/ghfoot_cell.st', 'rb').read()); [e.step(['LEFT']) for _ in range(400)]; last, still, page, f = None, 0, 0, 0
     SHOW = {6: 'brenda4', 21: 'albert3'}
     while page < 21:   # 文字のある頁を数える。6 頁目が「うまく　アークに近づこうと」、21 頁目が「なにっ？」
@@ -199,7 +201,7 @@ BASE = {'ghpres': (0x11C0, 16, [('s2', TALKS, 1301), ('s2', TALKS, 1427), ('s2',
 
 
 def base():
-    """面 1-4 の人と機体と、兵 2 人の顔。先に ghfoot.py"""
+    """面 1-4 の人と機体と、兵 2 人の顔。先に ghfoot.py と ghgi.py"""
     g = Game(); g.start(0, '1-1', 1); e = g.e
     def run(st, keys, n):
         e.load(open(f'/tmp/ghfoot_{st}.st', 'rb').read())
@@ -209,6 +211,7 @@ def base():
         P = []
         for q in L: w = run(*q); x, y = word(w, a + 0x16), word(w, a + 0x1A); P.append(alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - n, y - n, x + n, y + n))))
         paper([p.transpose(Image.FLIP_LEFT_RIGHT) if q[0] == 's2' else p for p, q in zip(P, L)], name)
+    e.load(open('/tmp/ghfoot_shot.st', 'rb').read()); w = e.ram()[WRAM]; x, y = word(w, 0xD96), word(w, 0xD9A); paper([alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - 8, y - 8, x + 8, y + 8)))], 'ghtrc')   # 兵を撃つ弾（ghgi.py が状態を書く）
     for name, q in {'gi': ('s9', 'down', 400), 'trooper': ('s14', TALKS, 540)}.items():   # 顔は、窓の継ぎ目の行が毎 f 動くので、続く 9 枚のまん中の値を取る
         run(*q); F = []
         for _ in range(9): e.step([]); F.append(np.array(e.img())[175:215, 16:48])
@@ -496,7 +499,9 @@ def horn():
     def find(x, y): w = p.w(); c = cam(w); return next(a for a in range(0xE80, 0x1240, 0x40) if u(w, a) and abs(two(w, a + 0x16) + c[0] - x) + abs(two(w, a + 0x1A) + c[1] - y) < 24)
     def cut(a, n):
         w = p.w(); x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (100, 100)); im = im.crop((x - n, y - n, x + n, y + n)); return alone(im) if im.getbbox() else im
-    s.go(2150, 890); s.go(1740, 612); idle(p, 40); paper([cut(find(1672, 632), 16)], 'ghmine')
+    s.go(2150, 890); s.go(1740, 612); idle(p, 40); a = find(1672, 632); mine = [cut(a, 16)]
+    while u(p.w(), a) != 0x7380 or u(p.w(), a + 0x1C) & 7 != 5: p.step(['LEFT'])   # 近づくと、破裂の前に 4 f ずつ光る
+    paper([*mine, cut(a, 16)], 'ghmine')
     def fight(x, n):   # 大砲の機体の右の、横 x に自機を置く
         p.e.load(open('/tmp/ghhorn_room.st', 'rb').read()); p.e.step([]); s.go(x, 884)
         for f in range(n): p.guard(); p.step(['LEFT'] if f < 3 else []); yield f
@@ -563,6 +568,15 @@ def recolor(p, src, name, hp, step, n):
 def sprite(p, a, n):   # 枠 a の物を、位置をまん中にした一辺 2n px に切る
     from ghplay import two
     w = p.w(); x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (100, 100)); return im.crop((x - n, y - n, x + n, y + n))
+
+
+def clark():
+    """僚機クラークの機体の色：自機の 1 番（ハービーG）と同じ絵で、色の組だけが違う。dye_1_clark.png の上の行が自機、下の行が僚機の色（デバッグ画面の FRIEND の 8 番）"""
+    from gunhazard_art import BODY
+    from snesgfx import rgb555
+    g = Game(); g.start(BODY[1], '5-1'); row = lambda e, n: np.array([[*rgb555(int(c)), 255] for c in parse2(e.save())['cg'][129 + 16 * n:144 + 16 * n]], np.uint8); own = row(g.e, 4); g.e.em = None
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch/verify')); import ghpartner as P
+    P.enter(8, '2-7'); P.e.step([]); Image.fromarray(np.stack([own, row(P.e, 5)])).save(os.path.join(OUT, 'dye_1_clark.png'))
 
 
 def dura():
@@ -671,4 +685,4 @@ def atlas():
     ball.save(os.path.join(OUT, 'ghroot.png'))
 
 
-if __name__ == '__main__': {'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

@@ -54,7 +54,7 @@ const GM = (function () {
   function opening(w) { const s = w.st, S = STAGES[w.stage], q = S.talk[s && s.opened || 0]; if (!s || !q || !(w.m.hp > 0)) return; A.perFrame(s, DT, A.gameUnits(S.game).fps, () => { s.openF = (s.openF || 0) + 1; }, 'openAcc');
     if (s.openF >= q[0] && !TK.talking(s)) { s.opened = (s.opened || 0) + 1; TK.say(s, S.game, q[2], q[3], q[1]); } }
   const SEIN = { 'v:9': '1b', 'v:12': '1b' };
-  const WINGS = { 'v:11': { who: 'kurtz', at: 110 }, 'v:12': { who: 'kurtz', at: 1000 }, 'v:13': { who: 'kurtz', at: 110 } };   // 面の表の欄 wing：連れて行く僚機（src/wing.js）と、出る所（地図の横 px）。at は、自機が着く所（表 ENTERS）の少し先。会話の筋で、その人が隣に居て、失っても後の会話と食い違わない面にだけ書く（docs/WINGMAN.md）
+  const WINGS = { 'v:0': { who: 'harman', at: 1300, home: '89BA' }, 'v:11': { who: 'kurtz', at: 110 }, 'v:12': { who: 'kurtz', at: 1000 }, 'v:13': { who: 'kurtz', at: 110 }, 'g:2-7': { who: 'clark', at: 560 }, 'g:2-8': { who: 'clark', at: 520 } };   // 面の表の欄 wing：連れて行く僚機（src/wing.js）と、出る所（地図の横 px）。home：原作の会話でその人が艦へ帰される時の、会話の番地。at は、自機が着く所（表 ENTERS）の少し先。会話の筋で、その人が隣に居て、失っても後の会話と食い違わない面にだけ書く（docs/WINGMAN.md）
   const WARNED = ['v:13', 'v:14', 'v:15', 'v:16', 'v:17'];   // 面の表の欄 warned：耐久が少ない警告の会話を「もう出した」印を、始めから立てておく面（原作 $80:A020〜A0CB。検証 527.1。プ＋実）
   //  ride（試作 465。ヴァルケン場面 0）：打ち出し機のある艦に乗って入る。艦は way［この f まで, 速さ [横, 下] px／f, その間の加速 [横, 下] px／f²（無ければ 0）］で進み、at − 進む長さ の所から出て、着いた所が push の at になる。far：乗っている間だけの奥の景色（面の表の欄 far の名前）。
   //   放す前の lift［f, px／f］で床の下から持ち上がり、そのあと push。mates：先に同じ打ち出し機から出る味方の、持ち上がり始める f（横の速さは push の v。原作の値）。僚機の出る面（欄 wing）では、その僚機で、休みなら出ない。ram：ぶつかる f at・爆発の絵 art（無ければ音だけ）・音 se、boom：その間の爆発 span［始め, 終わり, 何 f ごと］・広がり spread［横, 縦 px］・音 se。hit：打ち出し機から見た、爆発する所 [横, 下 px]。

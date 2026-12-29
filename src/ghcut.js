@@ -5,7 +5,7 @@
 //  数は、書いてない限り地図の px と f（1/60 秒）。
 (function () {
   const node = typeof module !== 'undefined' && module.exports, GHS = node ? require('./gunhazard.js') : GH;
-  const { A, T, RD, PX, FPS, unit, man, stroll, thing, quiet, sight, leadPilot, leadStep, ground, strollStep, MAN } = GHS.kit;
+  const { A, T, RD, PX, FPS, unit, man, stroll, thing, quiet, sight, leadPilot, ground, strollStep, MAN } = GHS.kit;
   const tell = (s, ...L) => T.tell(s, 'g', L.map(text => ({ text })));   // こちらで書いた会話（顔の絵は無い。文の頭に呼び名を書く）
   const FLOOR = 368, ROOM = 880, BOAT = 72;   // FLOOR：床の高さ。ROOM：根元の部屋の左の端。BOAT：艇に乗れる所
   const CREW = { at: [928, 976, 1024, 1152, 1200, 1248], hp: 28, pace: 0.8, gap: 14, back: 34, sway: 0.4 };   // 作業員 6 人の居る所。pace：走る速さ（約 6 m/s）。連れて出る間は、自機の後ろ back から gap ずつ空けて付いてくる
@@ -36,7 +36,7 @@
   GHS.STAGE.cut = { map: '11-4C', ph: 'enter', van: null,
     first(w, s) { sight(s, [0, 1300 - 256]); s.savedN = 0; s.crew = CREW.at.map(x => Object.assign(stroll(s, 'ghvil', x, FLOOR - MAN.h, { step: crewStep, tag: '', thru: 0, hb: A.pxBoxes([-4, 8, -8, 16], PX), face: x < ROOT.at[0] ? 1 : -1 }), A.hpOf('g', CREW.hp))); w.enemies.push(...s.crew);
       s.root = thing(s, 'ghroot', ...ROOT.at, { ally: 1, thru: 1, hb: [], back: 1 }); w.enemies.push(s.root); s.patch({ cells: ROOT.cells });   // 球は地図から外し、動かせる物にする
-      s.mate = RD.mech(w, MATE.mech, MECH, A.ghArms(['vg1']), s.X(MATE.range[0]), s.Y(FLOOR), { tag: '警備隊', pilot: leadPilot, step: leadStep, lead: MATE.lead, range: MATE.range, ...A.hpOf('g', MATE.hp) });
+      s.mate = RD.mech(w, MATE.mech, MECH, A.ghArms(['vg1']), s.X(MATE.range[0]), s.Y(FLOOR), { tag: '警備隊', pilot: leadPilot, lead: MATE.lead, range: MATE.range, ...A.hpOf('g', MATE.hp) });
       tell(s, 'アニタ：綱が途中で切れたら、地球へ落ちます。先に根元で切り離せば、空へ離れていく。右の部屋で、6人が外しています', 'エミル：攻めて来るのは？', 'アニタ：二つの陣営の両方です。どちらもアトラスを奪いに来ます。味方は、作業員6人と警備隊の1機だけ'); },
     goal: { enter: ['右へ進み、綱の根元の部屋へ', ROOM + 60], hold: [(w, s) => '攻めて来る敵から作業員を守る　切り離しまで ' + Math.ceil((WORK - s.wave) / FPS) + ' 秒', null], cut: '切り離しを待つ', out: [(w, s) => count(s) + '　作業員を連れて、左の艇へ戻る', BOAT], end: null },
     steps: {

@@ -9,6 +9,7 @@ const RIDE = (function () {
   const CREW = {
     al: { name: 'アルベルト', pset: 'crew', hp: 220, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghal', foot: 9 },
     bren: { name: 'ブレンダ', pset: 'crew', hp: 16, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghbren', foot: 9 },
+    clark: { name: 'クラーク', pset: 'crew', hp: 16, arms: () => null, pic: 'ghal', foot: 9 },   // 絵はアルベルトの物【仮】（原作は、脱出した後の姿を出さない）
     kurtz: { name: 'カーツ', pset: 'crew', hp: 16, arms: () => null, cells: Array.from({ length: 6 }, (_, n) => ({ pic: 'v14man' + n })), foot: 8, fr: { stand: 0, walk: 0, walks: 6, crouch: 3, up: 4, fall: 4, aim: 0, airAim: 4 } } };   // 絵はヴァルケンの場面 14 の走る人
   const PILOT = { g: 'al' };   // 面の作品 → 自機から降りる人。行の無い作品では降りられない（人の絵がまだ無い）
   const SLOW = 1;   // 降りられる速さの上限 m/s【案】
@@ -69,8 +70,8 @@ const RIDE = (function () {
   // 面をまたいで持ち越す耐久の割合：降りたまま面が終われば、置いてきた機体の分
   const hpRate = w => { if (!w.m.crew) return w.m.hp / w.m.hpMax; const e = w.enemies.find(q => q.hull && q.hp > 0) || w.away; return e ? e.hp / e.hp0 : 1; };
   // 人の絵のコマ：動きから選ぶ
-  function frameOf(m) {
-    const F = CREW[m.crew].fr || FR, s = m.wv && m.wv.ws[m.wv.use], aim = !!s && s.shot && s.cd > -HOLD, P = m.P;
+  function frameOf(m) {   // ready：撃たずに構えて見張っている
+    const F = CREW[m.crew].fr || FR, s = m.wv && m.wv.ws[m.wv.use], aim = !!s && (m.ready || s.shot && s.cd > -HOLD), P = m.P;
     if (A.inAir(m)) return aim ? F.airAim : m.vy > 0 || m.boost ? F.up : F.fall;
     if (Math.abs(m.vx) > 0.4) return F.walk + ((Math.floor(m.x * m.facing / STRIDE) % F.walks) + F.walks) % F.walks;
     if (m.y - A.footAt(m) < (P.hStand + P.hCrouch) / 2 - P.hip[1]) return F.crouch;
