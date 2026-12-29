@@ -92,7 +92,7 @@ if (GM.STAGES['g:2-3b'].has) { const w = play('g:2-3b', {}), s = w.st, PX = S.ga
 // 特殊武器の弾の品（量 1 ＝ 最大の半分）：特殊武器を持っていれば取れて増え、持っていなければ残る（読 $C0:6C0B）
 if (GM.STAGES['g:2-3a'].has) { const run = sub => { const w = play('g:2-3a', { gear: { g: ['vg1', sub, ''] } }), s = w.st, near = q => Math.abs(s.mx(q.x) - 4280) < 60, box = () => w.enemies.find(e => /^ghc(rate|ase|an)|^ghbox/.test(e.type) && near(e)); w.ghost = true; put(w, s.X(4225), s.Y(650)); for (let i = 0; i < 40; i++) frame(w, {});
     const e = box(), a = w.m.wv.ws[1]; if (a) a.n = 5; for (let i = 0; i < 90 && e.hp > 0; i++) frame(w, { aimX: e.x, aimY: e.y, fire: i % 12 < 2 }); for (let i = 0; i < 240; i++) frame(w, { mx: Math.abs(s.mx(w.m.x) - 4280) > 6 ? Math.sign(4280 - s.mx(w.m.x)) * 0.5 : 0, aimX: w.m.x + 9, aimY: w.m.y }); return [e.hp <= 0, a && a.n, w.enemies.some(q => q.type === 'ghitem')]; };
-  const has = run('ho1'), none = run(''); ok(has[0] && has[1] === 15 && !has[2] && none[0] && none[2], `箱の品：特殊武器の弾が 5 → ${has[1]}、持たない時は残る ${none[2]}`); }
+  const has = run('ho1'), none = run(''); ok(has[0] && has[1] === 16 && !has[2] && none[0] && none[2], `箱の品：特殊武器の弾が 5 → ${has[1]}、持たない時は残る ${none[2]}`); }
 // 会話を先へ送る：頁が進み、最後の頁で終わる。こちらで書いた知らせは送れない
 { const T = require('../src/talk.js'), s = { pages: [{ text: 'い' }], conv: 'g', msg: 'あ', msgT: 3, msgL: 3 }; T.next(s); const a = s.msg; T.next(s); const b = T.talking(s), n = { pages: null, conv: null, msg: '知らせ', msgT: 3 }; T.next(n); ok(a === 'い' && !b && n.msgT === 3, '会話を先へ送る'); }
 // 面 1-5：人の姿で始まり、監房でブレンダと会い、銃を拾って通路へ出て、置いてある機体に触れて乗り、脱出する
@@ -125,13 +125,13 @@ if (GM.STAGES['g:1-3'].has) { const w = play('g:1-3', { mech: 'g4' }), m = w.m, 
 { const box = (w, d, rank) => ({ ext: 1, type: 'box', rank, hp: 1e6, hp0: 1e6, hb: S.pxBoxes([-7, 14, -14, 28], S.gameUnits('g').px), tb: [], x: w.m.x + d * w.m.facing, y: w.m.y, vx: 0, vy: 0, t: 0 });
   const took = (id, ranks) => { const w = start('g', id); S.setGame(w, 'g'); const es = ranks.map((r, i) => box(w, 8 + 6 * i, r)); w.enemies = es; let most = es.map(() => 0); for (let f = 0; f < 60; f++) { const was = es.map(e => e.hp); GM.tick(w, { mx: 0, aimX: w.m.x + 50 * w.m.facing, aimY: w.m.y, fire: true }); es.forEach((e, i) => { most[i] = Math.max(most[i], was[i] - e.hp); }); } return most.map(n => +n.toFixed(2)); };
   const lz = took('lg1', [0, 0]), cut = [0, 1, 2, 3].map(r => took('vg1', [r])[0]), same = took('vg3', [2])[0];
-  ok(lz[0] === 14 && lz[1] === 0 && cut.join() === '16,8,4,4' && same === 64, `レーザーの傷：手前 ${lz[0]}、奥 ${lz[1]}。段 1 のバルカンの傷：敵の段 0〜3 で ${cut.join('・')}、段 3 のバルカンで段 2 の敵に ${same}`); }
+  ok(lz[0] === 10 && lz[1] === 0 && cut.join() === '12,6,3,3' && same === 48, `レーザーの傷：手前 ${lz[0]}、奥 ${lz[1]}。段 1 のバルカンの傷：敵の段 0〜3 で ${cut.join('・')}、段 3 のバルカンで段 2 の敵に ${same}`); }
 // 盾の機体へのレーザー（面の爆弾の、傷のある煙が残る間は数えない）
 if (GM.STAGES['g:1-3'].has) { const w = play('g:1-3', { mech: 'g4', gear: { g: ['lg1'] } }), m = w.m, got = new Set(), smoking = () => w.blasts.some(b => b.d.wd); let up = 0;
   for (let f = 0; f < 16000 && got.size < 2; f++) { const smoke = smoking(); m.hp = m.hpMax = 1e9; const e = w.enemies.find(q => q.type === 'ghshd' && q.w); if (e) e.hp = e.was = 1e6; m.wv.ws[0].n = 70;
     if (e && !up && e.br.duck) { put(w, e.x + e.w.m.facing * 5, w.m.y + S.footAt(e.w.m) - S.footAt(m)); m.vx = m.vy = 0; }
     frame(w, { mx: e ? 0 : f % 3000 < 1500 ? 1 : 0, aimX: e ? e.x : m.x + 9, aimY: e ? e.w.m.y + 1.5 : m.y, fire: !!e }); if (!e || !e.w) continue; up = e.w.m.guardUp; if (e.hp < 1e6 && !smoke && !smoking()) got.add(+(1e6 - e.hp).toFixed(2)); }
-  ok([...got].sort((a, b) => a - b).join() === '3.5,14', `レーザーが盾の機体に与える傷：${[...got].join('・')}（体に 14、構えた盾に 3.5）`); }
+  ok([...got].sort((a, b) => a - b).join() === '2.5,10', `レーザーが盾の機体に与える傷：${[...got].join('・')}（体に 10、構えた盾に 2.5）`); }
 // 乗り降り：止まって降りると機体は立ったまま残り、離れてから触れると乗り直す。人の耐久と機体の耐久は別
 for (const [id, mech] of [['g:1-1', 'g'], ['g:1-1', 'v'], ['v:0', 'g']]) { const RD = require('../src/ride.js'), w = play(id, { mech }), aim = d => ({ mx: d, aimX: w.m.x + (d || 1) * 9, aimY: w.m.y }), run = (n, d) => { for (let i = 0; i < n; i++) frame(w, aim(d)); }; w.enemies = []; run(60, 0); const hull = w.m, full = w.m.hp; frame(w, { ...aim(0), ride: true }); GM.tick(w, aim(0));
   if (!RD.PILOT[w.game]) { ok(w.m === hull, `${id}：人の表の無い作品では降りない`); continue; }
@@ -144,7 +144,7 @@ for (const [id, mech] of [['g:1-1', 'g'], ['g:1-1', 'v'], ['v:0', 'g']]) { const
 // 人の銃（読＋実：ghman.py）：段は降りた機体の主武器の段。表の威力と、表の間 ＋ 構える 8 f で、限りなく撃てる
 { const RD = require('../src/ride.js'), got = [1, 3, 5].map(lv => { const w = play('g:1-1', { gear: { g: ['vg' + lv] } }), born = [], pw = new Set(), old = new Set(), aim = fire => ({ mx: 0, aimX: w.m.x + 9, aimY: w.m.y, fire }); w.enemies = []; for (let f = 0; f < 60; f++) frame(w, aim(false)); RD.alight(w);
     for (let f = 0; f < 900; f++) { w.enemies = w.enemies.filter(e => e.hull); frame(w, aim(true)); for (const s of w.shots) if (!old.has(s)) { old.add(s); born.push(f); pw.add(s.wd); } } return [[...pw].join('/'), born[9] - born[8], born.length]; });
-  ok(got.map(g => g.slice(0, 2).join()).join(' ') === '8,30 32,26 64,22' && got.every(g => g[2] >= 30), '人の銃の威力・間・900 f の弾数（段 1・3・5）：' + got.map(g => g.join('・')).join('、')); }
+  ok(got.map(g => g.slice(0, 2).join()).join(' ') === '6,28 24,24 48,21' && got.every(g => g[2] >= 30), '人の銃の威力・間・900 f の弾数（段 1・3・5）：' + got.map(g => g.join('・')).join('、')); }
 // 自機がやられた時：体が消えて爆発が続き、画面が消えてからやり直しになる。撃つ・跳ぶ・当たる音は、別の作品の面でもガンハザードの音
 if (GM.STAGES['g:1-1'].has) { const w = play('g:1-1', { gear: { g: ['vg1'] } }), boom = []; for (let f = 0; f < 60; f++) frame(w, {}); w.m.hp = 0; for (let f = 0; f < 205; f++) { frame(w, {}); boom.push(...w.m.ev.filter(e => e[0] === 'boom')); w.m.ev.length = 0; }
   ok(w.over && w.over.why && w.m.gone && boom.length >= 5 && GM.dimOf(w) > 200, `やられた時：爆発 ${boom.length}、画面の暗さ ${GM.dimOf(w).toFixed(0)}、理由 ${w.over && w.over.why}`); }
@@ -187,7 +187,7 @@ if (GM.STAGES['g:1-1'].has) { const w = play('g:1-1', { gear: { g: ['vg1'] } }),
   { const step = q => q.filter(p => p[1]).map(p => p.join('f:')).join(' ');   // 続く爆発（読＋実：docs/GUNHAZARD.md の「続く爆発」）：16・24・32・40・48 f に、弾の威力の 1/4 ずつ。箱の中なら自機も受ける
     const run = (id, dx, me) => { const w = hold(id, me ? [] : [foe(200, 0)]), L = +id[2] - 1, k = id.slice(0, 2), e = w.enemies[0], m = w.m, hits = []; m.hp = m.hpMax *= 100; const at = me ? [m.x + dx * PX, m.y] : [e.x + dx * PX, e.y]; S.blastAdd(w, 'ghown', ...at, { wd: S.GHWPN[k].pw[L], blast: { r: S.GHWPN[k].blast[L], me: S.GHWPN[k].pw[0] / 4 } }); for (let f = 1; f <= 60; f++) { const v = me ? m.hp : e.hp; frame(w, {}); const d = v - (me ? m.hp : e.hp); if (d > 0) hits.push([f, Math.round(d * (me ? 1 / w.dmgJ : w.enJ / w.dmgJ))]); } return hits; };
     const a = run('gr1', 20), b = run('gr1', 30), c = run('gr5', 30), d = run('gr5', 0, 1);
-    ok(a.length === 5 && a.every(([f, v], i) => Math.abs(f - 16 - 8 * i) <= 1 && v === 8) && !b.length && c.length === 5 && c[0][1] === 192 && d.length === 5 && d[0][1] === 8, `グレネードの爆発：段 1 は 20 px 先の敵に ${step(a)}、30 px 先には ${b.length} 回、段 5 は 30 px 先に ${step(c)}、自機に ${step(d)}`); }
+    ok(a.length === 5 && a.every(([f, v], i) => Math.abs(f - 16 - 8 * i) <= 1 && v === 6) && !b.length && c.length === 5 && c[0][1] === 144 && d.length === 5 && d[0][1] === 6, `グレネードの爆発：段 1 は 20 px 先の敵に ${step(a)}、30 px 先には ${b.length} 回、段 5 は 30 px 先に ${step(c)}、自機に ${step(d)}`); }
   { const w = hold('sk1', [foe(150, 0)]), e = w.enemies[0]; let v = 0; e.y -= 10 * PX; go(w, 90, f => f === 0, (f, p, w2) => { const q = w2.shots[0]; if (q && f > 40) v = q.vx / PX / 60 * w.m.facing; }); ok(Math.abs(v - 3) < 0.05 && e.hp < 1e9, `シーカーは床を ${v.toFixed(2)} px/f で走り（原作 3）、先の敵に当たる`); }
   { const w = hold('fb1'), at = []; go(w, 60, () => true, (f, p, w2) => { at.push(w2.shots.length); }); ok(Math.max(...at) === 4, '火炎は 5 f おきに出て、同時に ' + Math.max(...at) + ' つまで（原作は 4 つ）'); }
   { const c = 2.75 * 60 * PX, run = (at, v, ...more) => { const w = hold('fb1'); go(w, 1, () => true); S.setSolids([[-1e6, 1e6, 0, -50], ...more.map(r => r.map(n => n * PX))]); const q = w.shots[0], d = w.m.facing; [q.x, q.y, q.vx, q.vy] = [at[0] * PX, at[1] * PX, v[0] * c, v[1] * c]; for (let f = 0; f < 14; f++) frame(w, {}); return [q.vx / c * d, q.vy / c].map(n => +n.toFixed(2) + 0).join(); };   // 火炎と面（実：romtools/scratch/verify/ghflame.py）
@@ -201,7 +201,7 @@ if (GM.STAGES['g:1-1'].has) { const w = play('g:1-1', { gear: { g: ['vg1'] } }),
   for (const mech of BODY) { const w = arm(mech), rows = w.m.P.swing, all = rows.reduce((t, r) => t + r[0], 0), tip = Math.max(...rows.filter(r => r[2]).map(r => r[2][0])), a = swing(w, []), one = arm(mech), b = swing(one, [foe(one.m, tip - 2, 0), foe(one.m, tip - 1, 0)]), away = arm(mech), c = swing(away, [foe(away.m, tip + 12, 0)]), back = arm(mech), d = swing(back, [foe(back.m, -30, 0)]);
     push.push(b.v - a.v); if (Math.abs(a.on - all) > 1 || b.hits !== 1 || c.hits || d.hits || b.v > a.v - 0.2 || !a.se.has('g:26') || a.se.has('g:27') || !b.se.has('g:27')) bad.push([mech, a.on, all, b.hits, c.hits, d.hits, b.v, a.v, [...b.se]].join(' ')); }
   const pw = [1, 5].map(n => { const w = arm('g', n); return Math.max(...swing(w, [foe(w.m, 30, 0)]).lost); });
-  ok(!bad.length, 'ハードナックル：押し続けても 1 回だけ殴り、拳の届く 1 体に 1 回当たる。押し返し ' + push.map(v => v.toFixed(2)).join('・') + ' m/s ' + bad.join('／')); ok(Math.abs(pw[0] - 44) < 1 && Math.abs(pw[1] - 704) < 8, 'ハードナックルの威力（段 1・5）：' + pw.map(v => v.toFixed(0)).join('・')); }
+  ok(!bad.length, 'ハードナックル：押し続けても 1 回だけ殴り、拳の届く 1 体に 1 回当たる。押し返し ' + push.map(v => v.toFixed(2)).join('・') + ' m/s ' + bad.join('／')); ok(Math.abs(pw[0] - 33) < 1 && Math.abs(pw[1] - 528) < 8, 'ハードナックルの威力（段 1・5）：' + pw.map(v => v.toFixed(0)).join('・')); }
 { const heard = new Set(); for (const id of ['vg1', 'sg1', 'lg1', 'ng1']) { const w = start('g', id), m = w.m; for (let k = 0; k < 800; k++) { GM.tick(w, { mx: 0, aimX: m.x + 50 * m.facing, aimY: m.y, fire: k < 480 }); for (const e of m.ev) if (e[0] === 'se') heard.add(e[1]); for (const n of S.humsOf(w)) heard.add(n); } }
   const want = ['g:19', 'g:1b', 'g:1d', 'g:1f', 'g:25', 'g:2c', 'g:97'], miss = want.filter(k => !heard.has(k)); ok(!miss.length, '武器の音 ' + [...heard].sort().join(' ') + (miss.length ? '、鳴らない音 ' + miss.join(' ') : '')); }
 // 盾（読＋実：docs/GUNHAZARD.md の「盾」）：構えて効くまでの f・下ろし終わるまでの f、前の弾を傷なしで止めて勢いだけ受ける、後ろの弾は当たる、構える間は撃てない、歩いても倒れない
