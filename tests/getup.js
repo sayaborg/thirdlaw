@@ -8,7 +8,7 @@ for (const [name, [g, solids]] of Object.entries(FLOORS)) { const T = []; let ba
   for (const k of Object.keys(S.PSETS)) for (const dir of [-1, 1]) for (const v0 of [0, 6, 15]) {
     S.setWorld(g); S.setSolids(solids); const w = S.newWorld(S.PSETS[k]), m = w.m, pad = () => ({ aimX: m.x + face * 30, aimY: m.y }); m.hp = m.hpMax = 1e9; if (m.P.flies) continue;
     m.y += 8; for (let i = 0; i < 720; i++) S.step(w, pad(), DT);
-    m.vx = v0 * m.facing; S.topple(m, dir); let t0 = 0, t1 = 0, n = 0;
+    m.vx = v0 * m.facing; S.topple(m, dir, 3); let t0 = 0, t1 = 0, n = 0;
     for (let i = 0; i < 240 * (t0 ? 20 : 6) && !t1; i++) { S.step(w, pad(), DT); if (m.ev.includes('getup')) { n++; if (!t0) t0 = i; } if (t0 && !m.getup && m.feet.every(f => f.st === 'ST') && Math.abs(S.wrap(m.th)) < 0.2) t1 = i; }
     if (t0 && !t1) bad.push(`${k}/${dir}/${v0}`); if (t0 && t1) T.push((t1 - t0) / 240); if (n > 1) again++; }
   T.sort((a, b) => a - b); const mid = T[T.length >> 1], good = T.length > 10 && !bad.length && mid < 2; ok = ok && good;

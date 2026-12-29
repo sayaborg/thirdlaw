@@ -12,4 +12,4 @@ for (const set of ['valken', 'leynos', 'l2', 'gh1', 'gh3', 'gh5']) for (const h 
       tilt = Math.max(tilt, Math.abs(m.th)); if (m.x > 20 && m.y - m.P.hStand + m.P.hip[1] > h - 1) on = true; }
     n++; if (tilt > 1.2) f0++; if (on) u0++; }
   fell += f0; up += u0; console.log(`${set} 高さ ${h} m：倒れた ${f0} / 36、上がれた ${u0} / 36`); }
-const ok = fell <= 40 && up >= 836; console.log(`${ok ? 'OK' : 'NG'} 合わせて 倒れた ${fell} / ${n}（40 まで）、上がれた ${up}（836 から）`); process.exit(ok ? 0 : 1);
+const ok = fell <= 8 && up >= 852; console.log(`${ok ? 'OK' : 'NG'} 合わせて 倒れた ${fell} / ${n}（8 まで）、上がれた ${up}（852 から）`); process.exit(ok ? 0 : 1);
