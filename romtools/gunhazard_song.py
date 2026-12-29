@@ -6,7 +6,7 @@ import sys, wave
 import numpy as np
 from gunhazard import WRAM, Game
 from gunhazard_map import ROUTE, guard
-FROM = {'19': '/tmp/ghhome_19.st', **{q: f'/tmp/ghcruise_{q}.st' for q in ('17', '22', '23')}, **{q: f'/tmp/ghgale_{q}.st' for q in ('03', '3C', '44')}, '20': '/tmp/ghfoot_20.st', '1B': '1-1', '26': '1-1', '06': '1-2', '14': '1-2', '09': '1-3', '25': '/tmp/ghfoot_25.st', '0B': '/tmp/ghfoot_0B.st', **{q: f'/tmp/ghsankt_{q}.st' for q in ('1E', '2C', '4B')}, '0E': '/tmp/ghelene_0E.st', '3B': '/tmp/ghradar_3B.st', '48': '/tmp/ghradar_48.st', '18': '/tmp/ghcamp_18.st', '01': '/tmp/ghmine_01.st', '43': '/tmp/ghmine_43.st', '10': '/tmp/ghcity_10.st', '2A': '/tmp/ghcity_2A.st', '2E': '/tmp/ghalp_2E.st', '15': '/tmp/ghhorn_15.st', **{q: f'/tmp/ghvent_{q}.st' for q in ('3A', '4A')}}   # 曲（原作の番号）→ それが鳴る面（道は gunhazard_map.py の ROUTE）か、頼まれた時の状態のファイル（romtools/scratch/verify/ghfoot.py が残す）
+FROM = {'0A': '/tmp/ghpal_still.st', '19': '/tmp/ghhome_19.st', **{q: f'/tmp/ghcruise_{q}.st' for q in ('17', '22', '23')}, **{q: f'/tmp/ghgale_{q}.st' for q in ('03', '3C', '44')}, '20': '/tmp/ghfoot_20.st', '1B': '1-1', '26': '1-1', '06': '1-2', '14': '1-2', '09': '1-3', '25': '/tmp/ghfoot_25.st', '0B': '/tmp/ghfoot_0B.st', **{q: f'/tmp/ghsankt_{q}.st' for q in ('1E', '2C', '4B')}, '0E': '/tmp/ghelene_0E.st', '3B': '/tmp/ghradar_3B.st', '48': '/tmp/ghradar_48.st', '18': '/tmp/ghcamp_18.st', '01': '/tmp/ghmine_01.st', '43': '/tmp/ghmine_43.st', '10': '/tmp/ghcity_10.st', '2A': '/tmp/ghcity_2A.st', '2E': '/tmp/ghalp_2E.st', '15': '/tmp/ghhorn_15.st', **{q: f'/tmp/ghvent_{q}.st' for q in ('3A', '4A')}}   # 曲（原作の番号）→ それが鳴る面（道は gunhazard_map.py の ROUTE）か、頼まれた時の状態のファイル（romtools/scratch/verify/ghfoot.py が残す）
 ASK = 0x1F00   # 音の係への頼み：命令（$10 曲）と番号
 
 

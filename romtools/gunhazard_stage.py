@@ -28,6 +28,7 @@
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
   python3 romtools/gunhazard_stage.py home    → 面 5-6：ghlav.png（政府軍の可変機）・ghgen.png の 7〜10 コマ目・faces/g_linker*.png・g_pilot.png・g_genos2.png・g_albert6.png。先に romtools/scratch/verify/ghhome.py
+  python3 romtools/gunhazard_stage.py palace  → 面 5-7：ghgrd.png（官邸の守備隊の機体）・ghfake.png（偽の大統領）・ghfel.png（フェルダー）・ghsol.png（官邸の兵）と、その顔。先に romtools/scratch/verify/ghpal.py
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
 物の枠は $0E00 から 0x40 おき（+16 横・+1A 縦、画面の px）。絵の置き場は VRAM の $C000（バイト）。"""
 import os
@@ -840,8 +841,8 @@ def barak():
     P = np.load('/tmp/ghbarak_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in WOMAN.items()]
 
 
-def poses(p, state, foe, n, f_max, room=26):
-    """状態 state から f_max f 待つ間の、定義 foe の姿を絵の番地ごとに（左向きにそろえる）。よその物の重ならない、画素のいちばん少ないコマ。room：自機が離れているべき px。大きい物では、自機を反対の端へ、まだ取れていない姿の物を画面のまん中へ置き直す"""
+def poses(p, state, foe, n, f_max, room=26, keys=lambda f: []):
+    """状態 state から f_max f 待つ間の、定義 foe の姿を絵の番地ごとに（左向きにそろえる）。よその物の重ならない、画素のいちばん少ないコマ。keys：f から押す釦。room：自機が離れているべき px。大きい物では、自機を反対の端へ、まだ取れていない姿の物を画面のまん中へ置き直す"""
     from ghplay import SUIT, two, u
     p.e.load(open(state, 'rb').read()); p.e.step([]); got = {}
     for f in range(f_max):
@@ -857,7 +858,7 @@ def poses(p, state, foe, n, f_max, room=26):
             if im.getbbox() is None: continue
             im = alone(im); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); m = int((np.array(im)[..., 3] > 0).sum()); k = u(w, a + 8)
             if m and (k not in got or m < got[k][1]): got[k] = im, m
-        p.guard(); t = p.talk(); p.step(t if t is not None else [])
+        p.guard(); t = p.talk(); p.step(t if t is not None else keys(f))
     print(hex(foe), {hex(k): v[1] for k, v in got.items()}); return {k: v[0] for k, v in got.items()}
 
 
@@ -1054,4 +1055,40 @@ def home():
 HOME = {'linker': 12, 'linker2': 10, 'albert6': 25, 'genos2': 64, 'pilot': 41}   # 会話の頁 → 顔
 
 
-if __name__ == '__main__': {'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+GUARD = [0xF425, 0xF446, 0xF467, 0xF488, 0xF4A9, 0xF4CA, 0xF4EB, 0xF50C, 0xF685]   # 官邸の守備隊の機体：歩く 8 枚・ダッシュ
+FAKE, CHIEF = [0xE514, 0xE4B4, 0xE4C0, 0xE4CC, 0xE4D8, 0xE4E4, 0xE4F0, 0xE4FC, 0xE508], [0xE713, 0xE71F, 0xE72B, 0xE737, 0xE743, 0xE74F, 0xE75B, 0xE767, 0xE773]   # 偽の大統領とフェルダー：立つ・走る 8 枚
+USHER = [0xE5CE, 0xE5E0, 0xE604, 0xE63A]   # 官邸の兵：立つ・歩く 3 枚
+PALACE = {'fake2': 7, 'felder': 21, 'felder2': 10, 'usher': 1, 'blue': 34}   # 会話の頁 → 顔
+
+
+def people(p, state, slot, foe, L):
+    """状態 state から、枠 slot に人 foe が出るまで右へ進み、絵の番地を L の順に書きこんで、姿を写す（左向き）"""
+    from ghplay import two, u
+    p.e.load(open(state, 'rb').read()); p.e.step([]); out = []
+    while not (u(p.w(), slot + 0x30) == foe and 16 < two(p.w(), slot + 0x16) < 200): p.guard(); p.step(p.talk() or ['RIGHT'])
+    k = u(p.w(), slot + 8)
+    for _ in range(30):   # 絵の列が次へ進んだ直後から写す（しばらくは、書きこんだ番地のまま変わらない）
+        if u(p.w(), slot + 8) != k: break
+        p.step([])
+    st = p.e.save()
+    for k in L:
+        p.e.load(st); p.e.step([])
+        for a in range(0xE40, 0x1340, 0x40): p.put(a, 0) if a != slot else None
+        for _ in range(4): p.put(slot + 8, k); p.put(slot + 0xC, 0); p.step([])
+        im = alone(sprite(p, slot, 16)); out.append(im if u(p.w(), slot + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT))
+    return out
+
+
+def palace():
+    """面 5-7：官邸の守備隊の機体（ghgrd.png）、偽の大統領（ghfake.png）・フェルダー（ghfel.png）・官邸の兵（ghsol.png）と、その顔。先に ghpal.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
+    p = Play('/tmp/ghpal_16.st', 'ghpal_art'); p.save = lambda *a: None; best = {}
+    for turn, hop in ((170, 230), (110, 310)):   # 爆発や煙の重ならないコマがそろうまで、動き方を変えて 2 度見る
+        for k, im in poses(p, '/tmp/ghpal_16.st', 0xDF36, 32, 3000, keys=lambda f: ['RIGHT' if f // turn % 2 == 0 else 'LEFT'] + ['B'] * (f % hop < 30)).items():
+            if k not in best or (np.array(im)[..., 3] > 0).sum() < (np.array(best[k])[..., 3] > 0).sum(): best[k] = im
+    paper([best[k] for k in GUARD], 'ghgrd')
+    for name, st, slot, foe, L in (('ghfake', '4', 0x1240, 0xD53A, FAKE), ('ghfel', '4', 0x1280, 0xD794, CHIEF), ('ghsol', '0', 0x11C0, 0xD5B8, USHER)): paper(people(p, f'/tmp/ghpal_{st}.st', slot, foe, L), name)
+    P = np.load('/tmp/ghpal_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in PALACE.items()]
+
+
+if __name__ == '__main__': {'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
