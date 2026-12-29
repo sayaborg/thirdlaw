@@ -117,7 +117,7 @@ const GH = (function () {
   const foeOf = (s, def, mind, x, y, o) => { const k = KIND[def]; return MEN[k] ? man(s, x, y, k, { mind, ...o }) : unit(s, k, x, { mind, ...KINDS[k], y: ground(s, x, y), ...o }); };
 
   // 面 1-1（港）
-  const AT = { talk: 980, quay: 2496, hold: 2398, leros: 2583, limo: 2484, men: [2504, 2496], pres: 2524, spawn: 2640, boxes: [1340, 1500, 1676, 1900], van: 892, near: 48, stop: 45, hall: 300 };
+  const AT = { talk: 980, quay: 2496, hold: 2398, leros: 2583, limo: 2484, men: [2504, 2496], pres: 2524, spawn: 2640, boxes: [1340, 1500, 1676, 1900], van: 892, near: 48, stop: 45, hall: 300, guard: 2556 };   // guard：会話の場面で自機が立つ所。大統領とアークの間【案】
   // 襲撃（実。romtools/scratch/verify/ghquay.py。f は 1 発目が画面の右の端に出てから、横は画面の左端から、縦は地図の px）：巡航ミサイルが 1 発目は車の上で破裂し、光の球が広がって画面が白くなり、赤い空に戻る間に 4 発が艦へ飛ぶ
   //  cru：[出る f, 飛ぶ高さ, 降り始める横]。hit：1 発目が破裂する横。pace：速さ px／f、dive：降りる加速 px／f²。boom：破裂の [f, 横, 縦]。limo・leros：車とレロスの機体が壊れる f。dome：光の球の [f, 横, 縦]、red：画面が白くなりきって赤い空に替わる f、ark：アークが来る f
   const RAID = { cru: [[0, 107, 204], [130, 39, 176], [174, 39, 184], [208, 48, 168], [240, 57, 216]], hit: 128, pace: 4, dive: 1 / 16, boom: [[36, 120, 104], [40, 130, 116], [44, 136, 100], [52, 76, 158], [58, 124, 92]], limo: 52, leros: 78, dome: [76, 128, 136], red: 181, fade: 3, ark: 394 };
@@ -133,6 +133,7 @@ const GH = (function () {
   // 大統領：自機の進む先を、前へ lead px あけて走り、トレーラーまで導く（実：画面の送りと同じ速さで、箱は跳び越える。原作の間は 95〜130 px）
   const PRES = { lead: 110, slack: 10 };
   const guide = to => (w, s, e) => { const gap = s.mx(w.m.x) - s.mx(e.x), left = s.mx(e.x) > to; return { mx: left && gap < PRES.lead + (e.go ? PRES.slack : -PRES.slack) ? (e.go = 1, -1) : (e.go = 0), jump: e.stuck }; };
+  const guard = s => T.act(s, { to: s.X(AT.guard), look: s.arc });   // 会話の場面：大統領をかばって立ち、アークを見る
   const PORT = { ph: 'walk', van: [AT.van, -1, 0.7],
     first(w, s) { s.leros = unit(s, 'leros', AT.leros, { pilot: () => stand, face: -1, thru: 1 }); w.enemies.push(s.leros, s.limo = stroll(s, 'ghlimo', AT.limo, s.d.floor - 16, { face: -1 }), s.pres = man(s, AT.pres, s.d.floor - 20, 'man', { type: 'ghpres', pic: 'ghpres', ally: 1, thru: 1, hb: [], guide: () => stand, face: 1 }), ...(s.men = AT.men.map((x, i) => stroll(s, 'ghsec', x, s.d.floor - MAN.h, { fr: i, rest: i }))));
       for (const x of AT.boxes) crate(w, s, 'ghbox', x, 167);
@@ -142,8 +143,8 @@ const GH = (function () {
       walk(w, s) { if (!s.told && s.camL >= AT.talk) { s.told = 1; say(s, 'walk', '（通信）管制施設は、ほどなくやつらの手に落ちる'); } if (s.mx(w.m.x) < AT.quay) return; s.lim[0] = AT.hold; s.bound = [AT.hold, s.W, 0, s.H]; say(s, 'quay', '（通信）大統領が艦に乗る。出航まで守ってくれ'); s.ph = 'quay'; },
       quay(w, s) { if (!quiet(s)) return; s.raid = 0; s.ph = 'raid'; },
       raid(w, s) { raid(w, s); if (s.raid <= RAID.ark) return;
-        say(s, ['hit', 'ark'], '（通信）アークの待ち伏せだ。大統領を艦尾のトレーラーへ', 6); arcIn(w, s, AT.spawn - 30); s.ph = 'meet'; },
-      meet(w, s) { if (!quiet(s)) return; arcWake(s, '812E').after = { quiet: 1 }; s.lim[0] = 0; s.bound = null; s.pres.guide = guide(AT.van); say(s, 'back', '（通信）トレーラーまで戻って、大統領を守れ'); s.ph = 'back'; },   // after：耐久が尽きても戻る（原作は 0 のまま飛び続ける）
+        say(s, ['hit', 'ark'], '（通信）アークの待ち伏せだ。大統領を艦尾のトレーラーへ', 6); arcIn(w, s, AT.spawn - 30); s.ph = 'meet'; guard(s); },
+      meet(w, s) { if (!quiet(s)) return; arcWake(s, '812E').after = { quiet: 1 }; s.lim[0] = 0; s.bound = null; s.pres.guide = guide(AT.van); say(s, 'back', '（通信）トレーラーまで戻って、大統領を守れ'); s.ph = 'back'; guard(s); },   // after：耐久が尽きても戻る（原作は 0 のまま飛び続ける）
       back(w, s) { waves(w, s); if (Math.abs(s.mx(w.m.x) - AT.van) > AT.near) return; s.pres.hp = 0; say(s, 'van', '（通信）トレーラーが動いた。一緒に格納庫へ'); s.van.way = () => (s.mx(s.van.x) > AT.stop ? -1 : 0); s.ph = 'drive'; },
       drive(w, s) { waves(w, s); if (s.van.way() || !still(s.van) || s.mx(w.m.x) > AT.hall) return; s.phase = 15; s.lim[1] = Math.max(VW, s.camL + VW); s.ph = 'land'; },
       land(w, s) { if (s.arc.br.id === '81AE') arcDuel(s, 16, () => { say(s, 'end', '（通信）アークが退いた。大統領は無事だ'); s.ph = 'end'; }); },   // アークが床へ降りきってから

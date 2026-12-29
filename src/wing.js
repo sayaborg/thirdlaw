@@ -20,7 +20,7 @@ const WING = (function () {
   function marked(m, L) { let best = null, d = 0.3; for (const e of L) { const a = Math.atan2(e.y - m.y, e.x - m.x) - m.aim, r = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); if (r < d) { d = r; best = e; } } return best; }
   // 撃つ相手：見えていて、画面の中に居る敵のうち、近い物。自機の相手とは分ける
   function choose(w, e, em, R) {
-    const [l, r] = view(w), L = foes(w).filter(q => q.x > l && q.x < r && PL.dist(q, em) < R.sight), mine = marked(w.m, L);
+    const [l, r] = view(w), L = foes(w).filter(q => q.x > l && q.x < r && PL.dist(q, em) < R.sight), mine = em === w.m ? null : marked(w.m, L);   // 自機が自分で戦う時（game.js の actor）は、譲る相手がいない
     let best = null, bs = Infinity; for (const q of L) { const v = PL.dist(q, em) + (q === mine ? SAME : 0) - (q === e.foe ? KEEP : 0); if (v < bs && PL.open(em, q)) { bs = v; best = q; } }
     return best;
   }
