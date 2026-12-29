@@ -11,4 +11,4 @@ for (const set of ['valken', 'leynos', 'l2', 'gh1', 'gh3', 'gh5']) for (const h 
     for (let t = 0; t < 840 && tilt <= 1.2; t++) { A.step(w, { mx: 0, aimX: m.x + 50 * face, aimY: m.y }, 1 / 240); tilt = Math.max(tilt, Math.abs(m.th)); }
     n0++; if (tilt > 1.2) f0++; }
   fell += f0; n += n0; console.log(`${set} 台の高さ ${h} m：倒れた ${f0} / ${n0}`); }
-const ok = fell <= 85; console.log(`${ok ? 'OK' : 'NG'} 合わせて 倒れた ${fell} / ${n}（85 まで）`); process.exit(ok ? 0 : 1);
+const ok = fell <= 47; console.log(`${ok ? 'OK' : 'NG'} 合わせて 倒れた ${fell} / ${n}（47 まで）`); process.exit(ok ? 0 : 1);
