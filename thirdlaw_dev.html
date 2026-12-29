@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 821）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 822）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -122,7 +122,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 821 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 822 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -241,7 +241,7 @@ const B = {
   fLeg1: 6.0, fLeg2: 10.0, fJump: 8.5,  // 脚の出力上限（機体重量の倍数）
   thrust: 1.5, gimbal: 0.35, fuelT: 101 / 60, fuelRe: 0, fuelAir: Infinity, fuelHot: 0,
   rcs: 3.247,                         // 空中の姿勢用バーニア（角加速度の上限 [rad/s²]）
-  tBurn: 0.2,                         // 主噴射を断続して飛んでいると見る、噴き終わりからの長さ [s]。その間の姿勢は首振りが受け持つ
+  tBurn: 0.2,                         // 主噴射を断続して飛んでいると見る、噴き終わりからの長さ [s]。その間は、飛ぶ時の傾きを残す
   tDown: 0.25, upStill: 0.05, upV: 4, upC: 20, upGap: 0.1, upTilt: 0.3,           // 起き上がり：倒れてから始めるまで [s]、押しても動いていないと見る速さ [m/s]、体を上げる速さの限り [m/s] とその速さに合わせる強さ [1/s]、体の角と床のすき間 [m]、足を体の下へ置き始める傾き [rad]
   dMag: 5,                            // 磁石の靴（ユーザーの決定）の届く距離 [m]。どの場面でも 5 m（ユーザーの決定 2026-12-01：大気圏突入の場面で決めた値に、ほかの場面もそろえる）。引く強さ aMag は場所の値なので世界 w に持つ（newWorld。段階 3）
   legHome: 1,                         // 宙の脚の、重さの足りない分を補う関節の力（1 G に足りない分の何倍か）。どの重力でも、脚は 1 G でぶら下がるのと同じ強さで、胴の立つ向きへ戻る。1 G では 0。0 にすると「力を完全に抜く」に戻る（設計の見直し 123【案】。K の確認待ち）
@@ -2899,7 +2899,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       if (gM > 0) m.jE = Math.min(m.jE, 2 * gM * Math.max(0, hipH + headRoom(m, fr) - P.roofGap - P.hStand));
       Fy = Math.min(fMax, P.M * G0 * P.fJump);
     }
-    if (m.jump && m.jPrep && !m.jLow) Fy = 0; // 溜め：脚の力を抜いて腰を落とす
+    if (m.jump && m.jPrep && !m.jLow) { // 溜め：脚の力を抜いて腰を落とす。坂や段へ走り込んで床が速く上がってくる時は、平らな床で力を抜いて沈みきる速さまでに、脚で支える（抜いたままだと、胴の角が坂に突っ込む）。体が自分で落ちる分は数えない：着地してすぐの溜めは、落ちる勢いのまま沈む
+      const sink = vyF - Math.min(0, m.vy) + Math.sqrt(2 * gM * P.jDeep); Fy = sink < 0 ? clamp(P.M * (gM - cz * sink), 0, fMax) : 0; }
     if (hipH < P.hMin && m.vy < 0) { // 底づき（構造の当たり）：落ちてくる勢いを止めるだけで、はね返さない。押し上げるのは脚の力（設計の見直し 100）
       const hs = P.M * (gM + P.kBot * (P.hMin - hipH) - P.cBot * m.vy);
       if (hs > Fy) { Fy = hs; if (m.vy < -1.5) m.ev.push('bottom'); }
@@ -3031,11 +3032,11 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     }
     // 重さのある宙でも、無重力と同じ 3 基の噴射で姿勢を保つ（人には無い）。横の速さの欄 dashJet がある機体は、横の速さも変える。主噴射を上へ飛ぶのに使っている間は、背中と肩だけで行う
     //  横：方向を押せば P.dashJet の速さまで速め、逆を押せば落とす。離すと落とす機体と、惰性で進む機体（P.coast）がある（原作の決まり。l2airrelease.py・gunhazard.py air）。惰性で進む機体は、P.dashJet より速い間は半分の強さでそこまで落とす。ほかの機体は、押す向きへもっと速い間は押さない。先に壁がある時は、当たってよい速さ vTrip で着くように落とし、触れている壁へは押さない（wallPace）。強さは無重力で押す加速 zgA まで
-    //  姿勢：バーニアだけでは足りない分を足す。主噴射の間と噴き終わってから P.tBurn の間は首振りが、倒れて地形に横たわっている間は手足が姿勢を受け持つので、頼まない
+    //  姿勢：バーニアだけでは足りない分を足す。主噴射の間は首振りが、倒れて地形に横たわっている間は手足が姿勢を受け持つので、頼まない。噴き終わってから P.tBurn の間は、断続して噴いて飛ぶ途中かもしれないので、飛ぶ時の傾き boostLean を超えた分だけを戻す
     if (!P.man && gM > 0 && !off && !up && !jets && !m.hot) {
       const V = Math.min(P.dashJet, top), fast = m.vx * way > V, over = fast && m.vx * inp.mx >= 0 && (!!P.coast || top < P.dashJet);
       const dv = (over ? way * V : inp.mx || !P.coast ? inp.mx * V : m.vx) - m.vx, A = P.zgA / (over && top >= P.dashJet ? 2 : 1), move = P.dashJet && Math.abs(dv) > P.dashJet / 100 && (over || dv * (inp.mx || dv) > 0), lim = P.I * P.rcs;
-      const want = P.I * (30 * wrap(-m.th) - 8 * m.om), rest = m.fallen || m.burnT < P.tBurn ? 0 : want - clamp(want, -lim, lim);
+      const th = wrap(m.th), free = m.burnT < P.tBurn ? P.boostLean : 0, want = -P.I * (30 * (th - clamp(th, -free, free)) + 8 * m.om), rest = m.fallen || m.boost ? 0 : want - clamp(want, -lim, lim);
       if (move || rest) {
         const plan = nextJets(); if (plan) plan(move ? clamp(dv * (over && top < P.dashJet ? WALL_KB : P.zgKb), -A, A) : 0, 0, rest, 1, !m.boost);
         pushJets();
