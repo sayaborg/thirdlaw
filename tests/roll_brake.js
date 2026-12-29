@@ -5,11 +5,12 @@ S.setWorld(S.G0);
 S.setSolids([[-500, 500, 0, -50, 0]]);
 S.setEnemies([]);
 
+// aim：離した後も照準を入れるか。走る間はどちらも入れる（照準の向きで肩の噴射の向きが変わり、離す時の速さがわずかに変わるため）
 function brake(mech, dir, hold, aim) {
   const w = S.newWorld(S.PSETS[mech]), m = w.m;
   function frame(dash) {
     for (let i = 0; i < 4; i++) {
-      S.step(w, { mx: dash ? dir : 0, my: 0, dash, aimX: aim ? m.x + 30 : null, aimY: aim ? m.y : null }, 1 / 240);
+      S.step(w, { mx: dash ? dir : 0, my: 0, dash, aimX: aim || dash ? m.x + 30 : null, aimY: aim || dash ? m.y : null }, 1 / 240);
       assert(!m.fallen && !m.getup, mech + ' が転倒');
     }
   }

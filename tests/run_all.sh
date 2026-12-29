@@ -146,6 +146,8 @@ on body; echo "== 天井の低い所で跳んでも、頭を強く打たず、�
 on body; echo "== 坂へ走りこんで倒れないか（設計の見直し 167）"; node slope_run.js
 on body; echo "== 急な坂を、横を押すだけで歩いて越えられるか"; node steep_walk.js
 on body; echo "== 急な坂の途中に止まった所から、歩きでもダッシュでも登り切れるか"; node steep_mid.js
+on body; echo "== 上がれない段へ押し続けてから跳んで、倒れずに上がれるか"; node wall_jump.js
+on body; echo "== 向きを固定して後ろへ進んでも、歩きとダッシュが前と同じ速さか"; node back_speed.js
 on body; echo "== 速いまま宙から上り坂へ着いて、倒れずに受けられるか"; node slope_land.js
 on body; echo "== 立ち止まって速さが 0 に限りなく近づいても、値が壊れないか"; node still.js
 on body; echo "== 斜めの天井や、坂と壁の境へ深く入った体が、挟まらず、飛ばされずに戻るか"; node ceil_stuck.js
