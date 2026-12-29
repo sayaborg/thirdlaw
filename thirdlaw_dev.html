@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 818）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 819）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -122,7 +122,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 818 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 819 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -241,6 +241,7 @@ const B = {
   fLeg1: 6.0, fLeg2: 10.0, fJump: 8.5,  // 脚の出力上限（機体重量の倍数）
   thrust: 1.5, gimbal: 0.35, fuelT: 101 / 60, fuelRe: 0, fuelAir: Infinity, fuelHot: 0,
   rcs: 3.247,                         // 空中の姿勢用バーニア（角加速度の上限 [rad/s²]）
+  tBurn: 0.2,                         // 主噴射を断続して飛んでいると見る、噴き終わりからの長さ [s]。その間の姿勢は首振りが受け持つ
   tDown: 0.25, upStill: 0.05, upV: 4, upC: 20, upGap: 0.1, upTilt: 0.3,           // 起き上がり：倒れてから始めるまで [s]、押しても動いていないと見る速さ [m/s]、体を上げる速さの限り [m/s] とその速さに合わせる強さ [1/s]、体の角と床のすき間 [m]、足を体の下へ置き始める傾き [rad]
   dMag: 5,                            // 磁石の靴（ユーザーの決定）の届く距離 [m]。どの場面でも 5 m（ユーザーの決定 2026-12-01：大気圏突入の場面で決めた値に、ほかの場面もそろえる）。引く強さ aMag は場所の値なので世界 w に持つ（newWorld。段階 3）
   legHome: 1,                         // 宙の脚の、重さの足りない分を補う関節の力（1 G に足りない分の何倍か）。どの重力でも、脚は 1 G でぶら下がるのと同じ強さで、胴の立つ向きへ戻る。1 G では 0。0 にすると「力を完全に抜く」に戻る（設計の見直し 123【案】。K の確認待ち）
@@ -1035,7 +1036,7 @@ function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 
       P: mp,   // 機体の値の組（段階 3：機体の値は機体に持つ。物理の関数は m.P を読む）
       x: 0, y: mp.hStand - mp.hip[1], vx: 0, vy: 0, th: 0, om: 0, facing: 1, lf: 1, aim: 0,
       feet: [{ x: mp.hip[0] + mp.standX, y: 0, st: 'ST', t: 0, x0: 0 }, { x: mp.hip[0] + mp.standX, y: 0, st: 'ST', t: 0, x0: 0 }],
-      jump: false, jumpT: 0, ign: null, ignT: 0, acmd: 0, press: 0, aAct: 0, vcmd: 0, downT: 0, steps: 0, getup: 0, hp: 0, hpMax: 0, chips: 0, lv: 1, fuel: 1, cdMG: 0, cdCN: 0, rc: 0, rcv: 0, aRc: 0, boost: false, gim: 0,
+      jump: false, jumpT: 0, ign: null, ignT: 0, acmd: 0, press: 0, aAct: 0, vcmd: 0, downT: 0, burnT: Infinity, steps: 0, getup: 0, hp: 0, hpMax: 0, chips: 0, lv: 1, fuel: 1, cdMG: 0, cdCN: 0, rc: 0, rcv: 0, aRc: 0, boost: false, gim: 0,
       dbg: { p: 0, pReq: 0, cop: 0, Fx: 0, Fy: 0, lo: 0, hi: 0, slip: false, cp: 0, sup: 2 },
       ev: [], // このステップで起きた出来事（描画・効果用。物理の 1 刻みごとに消える。原作のフレームの拍子で考える操縦者は見ないで、数え steps を見る）
     },
@@ -2771,7 +2772,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   }
 
   // ── 力の集計 ──
-  let fx = 0, fy = -P.M * gM, tq = 0; const wallWas = m.wallN; m.wallN = 0; m.rub = false;   // m.rub：この拍に体が地形の横の面か下の面に当たったか（床と、自機だけの見えない壁は含めない）。m.wallN：この拍に胴か脚が横から当たった壁の向き（押し返す向き ±1。足が上がれない段も。操縦者が見る。力ではない。設計の見直し 50）
+  m.burnT += dt; let fx = 0, fy = -P.M * gM, tq = 0; const wallWas = m.wallN; m.wallN = 0; m.rub = false;   // m.rub：この拍に体が地形の横の面か下の面に当たったか（床と、自機だけの見えない壁は含めない）。m.wallN：この拍に胴か脚が横から当たった壁の向き（押し返す向き ±1。足が上がれない段も。操縦者が見る。力ではない。設計の見直し 50）
   const feet = m.feet;
   const sup = feet.filter(onLeg);
   const rolling = sup.length > 0 && sup.every(f => f.st === 'RL');
@@ -3020,18 +3021,18 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       fx += T * ux; fy += T * uy;
       tq += (fr.noz[0] - m.x) * T * uy - (fr.noz[1] - m.y) * T * ux;
       if (thr < 1) { const lim = (1 - thr) * P.I * P.rcs; tq += clamp(tqDes + T * R * Math.sin(dl), -lim, lim); }   // しぼった分だけ、噴かない時と同じ空中のバーニアで首振りの足りない分を補う（しぼり 1 で今までの噴く時、0 で噴かない時につながる）
-      fuelStep(m, P, dt, thr); m.boost = thr; if (!m.lit) { m.lit = true; m.ev.push('burn'); } m.gim = d0 + dl;
+      fuelStep(m, P, dt, thr); m.boost = thr; m.burnT = 0; if (!m.lit) { m.lit = true; m.ev.push('burn'); } m.gim = d0 + dl;
     } else {
       fuelStep(m, P, dt, 0, P.fuelAir);
       tq += clamp(P.I * (30 * wrap(-m.th) - 8 * m.om), -P.I * P.rcs, P.I * P.rcs);
     }
-    // 横の速さの欄 dashJet がある機体は、重さのある宙でも、無重力と同じ 3 基の噴射で横の速さと姿勢を変える。主噴射を上へ飛ぶのに使っている間は、背中と肩だけで行う
+    // 重さのある宙でも、無重力と同じ 3 基の噴射で姿勢を保つ（人には無い）。横の速さの欄 dashJet がある機体は、横の速さも変える。主噴射を上へ飛ぶのに使っている間は、背中と肩だけで行う
     //  横：方向を押せば P.dashJet の速さまで速め、逆を押せば落とす。離すと落とす機体と、惰性で進む機体（P.coast）がある（原作の決まり。l2airrelease.py・gunhazard.py air）。惰性で進む機体は、P.dashJet より速い間は半分の強さでそこまで落とす。ほかの機体は、押す向きへもっと速い間は押さない。先に壁がある時は、当たってよい速さ vTrip で着くように落とし、触れている壁へは押さない（wallPace）。強さは無重力で押す加速 zgA まで
-    //  姿勢：バーニアだけでは足りない分を足す。主噴射の間は、首振りが姿勢を保つので頼まない
-    if (P.dashJet && gM > 0 && !off && !up && !jets && !m.hot) {
+    //  姿勢：バーニアだけでは足りない分を足す。主噴射の間と噴き終わってから P.tBurn の間は首振りが、倒れて地形に横たわっている間は手足が姿勢を受け持つので、頼まない
+    if (!P.man && gM > 0 && !off && !up && !jets && !m.hot) {
       const V = Math.min(P.dashJet, top), fast = m.vx * way > V, over = fast && m.vx * inp.mx >= 0 && (!!P.coast || top < P.dashJet);
-      const dv = (over ? way * V : inp.mx || !P.coast ? inp.mx * V : m.vx) - m.vx, A = P.zgA / (over && top >= P.dashJet ? 2 : 1), move = Math.abs(dv) > P.dashJet / 100 && (over || dv * (inp.mx || dv) > 0), lim = P.I * P.rcs;
-      const want = P.I * (30 * wrap(-m.th) - 8 * m.om), rest = m.boost ? 0 : want - clamp(want, -lim, lim);
+      const dv = (over ? way * V : inp.mx || !P.coast ? inp.mx * V : m.vx) - m.vx, A = P.zgA / (over && top >= P.dashJet ? 2 : 1), move = P.dashJet && Math.abs(dv) > P.dashJet / 100 && (over || dv * (inp.mx || dv) > 0), lim = P.I * P.rcs;
+      const want = P.I * (30 * wrap(-m.th) - 8 * m.om), rest = m.fallen || m.burnT < P.tBurn ? 0 : want - clamp(want, -lim, lim);
       if (move || rest) {
         const plan = nextJets(); if (plan) plan(move ? clamp(dv * (over && top < P.dashJet ? WALL_KB : P.zgKb), -A, A) : 0, 0, rest, 1, !m.boost);
         pushJets();
@@ -3156,10 +3157,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   m.fallen = gM > 0 && !w.fly && (!!touch || !!m.getup) && lies(m);   // 倒れて、体が地形に触れている。操縦者は起きるまで何もしない（stepSuit）。宙で傾いただけの機体は、噴射で立て直せるので含めない
   // 起き上がりを始める時（足で支えられず、体が地形に乗っている時）：
   //  体の端の速さが、手足で体を押し上げる速さ upV より遅くなったら。坂をゆっくりずり落ちている間も、手足は床をつかめる。胴が立ったまま床に座りこんだ時（seat）も、足を下に入れられないので同じ（設計の見直し 120）
-  if (!off && gM > 0 && !w.fly && !m.getup && (tilt > 0.9 ? touch : seat) && !sup.length && Math.hypot(m.vx, m.vy) + Math.abs(m.om) * P.box[3] < P.upV) {
+  //  足が着いていても、胴の角を段にもたれさせて傾いたまま止まった時は、足を引いて同じように起きる：もたれた角が重さを支えるので、足の力だけでは真っすぐに戻れない
+  const edgeV = Math.hypot(m.vx, m.vy) + Math.abs(m.om) * P.box[3], slump = seat && sup.length && !m.jump && tilt > P.upTilt && edgeV < P.upStill;
+  if (!off && gM > 0 && !w.fly && !m.getup && (slump || (tilt > 0.9 ? touch : seat) && !sup.length && edgeV < P.upV)) {
     m.downT += dt;
-    if (m.downT > P.tDown) { m.downT = 0; m.getup = 1; m.ev.push('getup'); }
-  } else if (m.getup && Math.hypot(m.vx, m.vy) + Math.abs(m.om) * P.box[3] < P.upStill) {
+    if (m.downT > P.tDown) { m.downT = 0; m.getup = 1; for (const f of feet) f.st = 'AIR'; m.ev.push('getup'); }
+  } else if (m.getup && edgeV < P.upStill) {
     // 天井などにつかえて、押しても体が動かない：手足の力を抜く。体は重さで滑り、操縦者は噴射で抜け出せる
     m.downT += dt;
     if (m.downT > 2 * P.tDown) { m.downT = 0; m.getup = 0; }
@@ -3237,6 +3240,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       // 進みたい向きと違う側へ体を支えに出す足は、立っていられない急な下り坂へは下ろさず、その手前の縁に置く
       const go = Math.sign(xt - f.x0), down = groundRect(xt, top, m.ign);
       if (go && go !== sgn(inp.mx) && go * slopeOf(down) < 0 && !standable(P, down)) { const edge = down[go > 0 ? 0 : 1]; if ((edge - f.x0) * go > 0) xt = edge - go * SEAM; }
+      // 立ち止まっている時、脚の届かない深い床へは下ろさず、支えている足の側の縁に置く
+      if (!inp.mx && sup.length && down && hp[1] - topOf(down, xt) > P.lAir) { const k = sgn(sup[0].x - xt); xt = down[k > 0 ? 1 : 0] + k * SEAM; }
       // 一歩の先が地形の中（面が、足場を探す高さ top より上）なら、中に埋まった下の床へは下ろさず、面が top より低い所まで手前に置く
       const wall = go && solidAt(xt, top);
       if (wall) { const k = go > 0 ? 0 : 1, h = topOf(wall, wall[k]), at = wall[k] + (h < top ? (top - h) / slopeOf(wall) : 0) - go * SEAM; xt = (at - f.x0) * go > 0 ? at : f.x0; }
@@ -3260,6 +3265,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     }
   });
   if (m.getup && feet.some(onLeg)) m.getup = 0;
+  if (!inp.mx && !m.jump && tilt < P.upTilt && Math.hypot(m.vx, m.vy) < P.upStill && feet.some(f => f.st === 'ST')) for (const f of feet) if (f.st === 'AIR') release(f);   // 片足で立って止まっている：宙の足は、真下に届く床が無いので、置ける所へ運ぶ
   const allST = feet.every(f => f.st === 'ST'), allRL = rolls(m), along = f => alongTop(groundRect(f.x, f.y + 0.05, m.ign), m.vx, m.vy);
   if (allST && inp.dash || !allRL && !m.jump && feet.every(f => f.st === 'RL' || f.st === 'ST' && landOn(P, along(f), push) === 'RL')) { for (const f of feet) f.st = 'RL'; }
   else if (allRL && !inp.dash && Math.abs(wrap(m.th)) < 0.3 && feet.every(f => Math.abs(along(f)) < (push ? 1.08 : 0.95) * footV(P, push))) { for (const f of feet) f.st = 'ST'; }
