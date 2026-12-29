@@ -26,7 +26,7 @@ for (const set of ['l2', 'l2b0', 'l2b2', 'l2b3', 'l2b4', 'l2b5', 'l2b6', 'l2b7',
   say(![off, back, on, up, still].some(q => q.fell) && off.v0 - off.v1 > cut && back.v0 - back.v1 > cut && on.v1 > on.v0 * 0.8 && up.v1 > 0.8 && up.v1 < 1.1 && Math.abs(still.v1) < 0.05,
     `${set}：宙の 1 秒で、離す ${off.v0.toFixed(1)} → ${off.v1.toFixed(1)}、逆 ${back.v1.toFixed(1)}、押し続ける ${on.v1.toFixed(1)}、立って跳んで押す ${up.v1.toFixed(2)} px/f`); }
 { const spin = set => { S.setSolids([[-1e4, 1e4, -500, -550]]); const w = S.newWorld(S.PSETS[set]), m = w.m; m.om = 6; let i = 0, top = 0; for (const f of m.feet) f.st = 'AIR'; for (; i < 960 && (Math.abs(m.om) > 0.3 || Math.abs(m.th) > 0.1); i++) { S.step(w, { aimX: m.x + 50, aimY: m.y }, 1 / 240); top = Math.max(top, Math.abs(m.th)); } return { t: i / 240, top }; };
-  const a = spin('l2'), b = spin('valken'); say(a.t < b.t && a.top < b.top, `宙で秒速 6 rad に回された時：レイノス2 は ${a.top.toFixed(2)} rad まで・${a.t.toFixed(2)} 秒で戻る（噴射の無いヴァルケンは ${b.top.toFixed(2)} rad・${b.t.toFixed(2)} 秒）`); }
+for (const set of ['l2', 'valken', 'leynos', 'gh1']) { const a = spin(set); say(a.t < 1.2 && a.top < 0.6, `${set}：宙で秒速 6 rad に回されても、${a.top.toFixed(2)} rad までで、${a.t.toFixed(2)} 秒で戻る`); } }
 for (const set of ['valken', 'leynos']) say(!hop(set, 1, 0).n, set + ' は宙でも横へ噴かない');
 for (const set of ['valken', 'leynos']) { const r = run(set, flat, 60, dash), v = r.top / S.PXM / 60; say(r.jet > 0 && r.off < 1e-6 && !r.m.fallen && v > 2.5, `${set} のダッシュ：60 f で ${v.toFixed(2)} px/f（2.5 をこえる。車輪だけでは 0.7）`); }
 process.exit(bad ? 1 : 0);
