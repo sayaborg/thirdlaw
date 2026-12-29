@@ -2665,8 +2665,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       if (gM > 0) m.jE = Math.min(m.jE, 2 * gM * Math.max(0, hipH + headRoom(m, fr) - P.roofGap - P.hStand));
       Fy = Math.min(fMax, P.M * G0 * P.fJump);
     }
-    if (m.jump && m.jPrep && !m.jLow) { // 溜め：脚の力を抜いて腰を落とす。坂や段へ走り込んで床が速く上がってくる時は、平らな床で力を抜いて沈みきる速さまでに、脚で支える（抜いたままだと、胴の角が坂に突っ込む）
-      const sink = vyF + Math.sqrt(2 * gM * P.jDeep); Fy = sink < 0 ? clamp(P.M * (gM - cz * sink), 0, fMax) : 0; }
+    if (m.jump && m.jPrep && !m.jLow) { // 溜め：脚の力を抜いて腰を落とす。坂や段へ走り込んで床が速く上がってくる時は、平らな床で力を抜いて沈みきる速さまでに、脚で支える（抜いたままだと、胴の角が坂に突っ込む）。体が自分で落ちる分は数えない：着地してすぐの溜めは、落ちる勢いのまま沈む
+      const sink = vyF - Math.min(0, m.vy) + Math.sqrt(2 * gM * P.jDeep); Fy = sink < 0 ? clamp(P.M * (gM - cz * sink), 0, fMax) : 0; }
     if (hipH < P.hMin && m.vy < 0) { // 底づき（構造の当たり）：落ちてくる勢いを止めるだけで、はね返さない。押し上げるのは脚の力（設計の見直し 100）
       const hs = P.M * (gM + P.kBot * (P.hMin - hipH) - P.cBot * m.vy);
       if (hs > Fy) { Fy = hs; if (m.vy < -1.5) m.ev.push('bottom'); }
