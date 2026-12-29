@@ -63,7 +63,7 @@ def quota(ptr):
 
 
 def slots(ptr, level):
-    """範囲ごとの、色の組 3 つの強さの段（$C1:2E95・303C）。敵の性質の下 3 bit が組の番号（性質の 0x40 が立つ敵は、人の色で段 0）"""
+    """範囲ごとの、色の組 3 つの強さの段（$C1:2E95・303C）。敵の性質の下 3 bit が組の番号（性質の 0x40 が立つ敵は、人の色の組で、面の段 level そのまま）"""
     v = at(0x70000 + ptr + 4); return [min(4, (v >> 5 * i & 15) + level) if v >> 5 * i & 16 else None for i in range(3)]
 
 
