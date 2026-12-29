@@ -23,7 +23,7 @@ const TALK = (function () {
   // 用語の読みかえ：作品 → ［元の言葉, 読みかえ］の並び（src/story.js の WORDS）。null なら原作の文のまま。頁を取り出すここ 1 か所だけで置きかえる
   let words = null; const reword = W => { words = W; }, worded = (game, t) => ((words && words[game]) || []).reduce((a, [from, to]) => a.split(from).join(to), t);
   function put(s, t, sec, who) { s.msg = t; s.msgT = s.msgL = sec; s.who = who || null; }   // msgL：この文を出す長さ（下の shown が使う）
-  function begin(s, game, pages, id) { s.told = id || null; s.act = null; s.conv = game; s.convN = (s.convN || 0) + 1; if (pages.length) show(s, pages); }   // 原作の会話を始める。conv：会話の作品（こちらで書いた短い知らせの間は無い）、convN：何回目の会話か、told：原作の会話の番地（僚機が帰る時など、会話に合わせて動く物が見る。次の会話が始まるまで残る）
+  function begin(s, game, pages, id) { s.told = id || null; s.convA = null; s.conv = game; s.convN = (s.convN || 0) + 1; if (pages.length) show(s, pages); }   // 原作の会話を始める。conv：会話の作品（こちらで書いた短い知らせの間は無い）、convN：何回目の会話か、told：原作の会話の番地（僚機が帰る時など、会話に合わせて動く物が見る。次の会話が始まるまで残る）
   function show(s, pages) { s.pages = pages.slice(1); put(s, pages[0].text, pageSec(pages[0]), pages[0].who); }
   // 文を出す。ids があれば原作の会話。ids（原作の文の番地）があり文の表がある版なら原作の文を頁ごとに。無ければ、こちらで書いた文 t を sec 秒
   function say(s, game, t, sec, ids) { const pg = pagesOf(game, ids); if (!ids && talking(s)) return 0; s.conv = null; if (ids) begin(s, game, pg, ids); if (pg.length) return pg.reduce((a, p) => a + pageSec(p), 0); s.pages = null; put(s, t, sec || 4); return s.msgL; }   // 返すのは、全部の頁を出し終わるまでの秒。原作の会話が出ている間は、こちらで書いた知らせは出さない（会話を途中で切らない）
@@ -50,7 +50,7 @@ const TALK = (function () {
   const talking = s => !!(s && s.pages && s.msgT > 0);   // 原作の会話の文が出ている間（こちらで書いた短い知らせは含めない）
   // 会話の場面（AUTO PILOT）：この会話が終わるまで、自機の操作を預かる。A：{ to 立つ所の横 m（無ければその場に止まる）, look 見る物 }。動かすのは src/game.js の actor。次の会話が始まるか、会話が終わる（読み終えて先へ送っても）と操作が返る。時間も敵も止めない（K の決定 2026-12-30）。会話が済むまで、自機が先へ進めないだけ。
   //  話の山場だけに使う。ふだんの無線は、操作を預からずに流す
-  const act = (s, A) => { if (talking(s)) s.act = A; }, acting = s => (talking(s) && s.act) || null;
+  const act = (s, A) => { if (talking(s)) s.convA = A; }, acting = s => (talking(s) && s.convA) || null;
   const has = game => !!(BOOKS[game] && BOOKS[game].table());
   const tell = begin;   // こちらで書いた会話を、原作の会話と同じ出し方（顔・字送り・音）で出す
   const api = { HEAR, heard, say, act, acting, tell, step, next, talking, faceOf, shown, lists, listsOf, has, pagesOf, reword };
