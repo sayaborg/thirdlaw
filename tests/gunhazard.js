@@ -116,6 +116,11 @@ if (GM.STAGES['g:1-3'].has) { const w = play('g:1-3', { mech: 'g4' }), m = w.m, 
     frame(w, { mx: e ? 0 : f % 3000 < 1500 ? 1 : 0, aimX: e ? e.x : m.x + 9, aimY: e ? e.w.m.y + 1.5 : m.y, fire: !!e });
     if (!e || !e.w) continue; up = e.w.m.guardUp ? up + 1 : 0; if (old && !up) long.push(old); if (e.hp < 1e6) got[up > 6 ? 1 : 0]++; }
   ok(long.length === 8 && long.every(n => Math.abs(n - 50) < 2) && got[0] > 20 && !got[1], `盾：構える長さ ${long.join('・')} f、当たって傷になった弾　下ろしている間 ${got[0]}、構えている間 ${got[1]}`); }
+// ダッシュの体当たり：重い敵（面 2-7 の太い腕の敵）を押し続けても、傷は、ぶつかるごとに 1 度だけ
+{ const w = play('g:2-7', { wing: false }), m = w.m, x = w.st.X(2880); put(w, x, S.groundAt(x, 1e3) + 3); let near = 0, hurt = 0;
+  for (let f = 0; f < 3000 && near < 120; f++) { m.hp = m.hpMax; const e = w.enemies.find(q => q.type === 'ghgru' && q.w && q.hp > 0), d = e ? Math.sign(e.x - m.x) : 0; if (e) { e.hp = 1e6; if (Math.abs(e.x - m.x) < 24 * S.gameUnits('g').px) m.vx = 17 * d; }   // 2 px/f で押し続ける
+    frame(w, { mx: d, dash: true, aimX: m.x + 9 * (d || 1), aimY: m.y }); if (e && Math.abs(e.x - m.x) < 24 * S.gameUnits('g').px) { near++; if (m.hp < m.hpMax) hurt++; } }
+  ok(near === 120 && hurt < 6, `体当たり：重い敵へダッシュで押し続けた ${near} f のうち、傷を受けた ${hurt} f`); }
 // レーザーと段の差：線は最初の敵で止まり、構えた盾には 1/4 だけ効く。自分の段より強い段の敵には、差 1 で 1/2、2 からは 1/4
 { const box = (w, d, rank) => ({ ext: 1, type: 'box', rank, hp: 1e6, hp0: 1e6, hb: S.pxBoxes([-7, 14, -14, 28], S.gameUnits('g').px), tb: [], x: w.m.x + d * w.m.facing, y: w.m.y, vx: 0, vy: 0, t: 0 });
   const took = (id, ranks) => { const w = start('g', id); S.setGame(w, 'g'); const es = ranks.map((r, i) => box(w, 8 + 6 * i, r)); w.enemies = es; let most = es.map(() => 0); for (let f = 0; f < 60; f++) { const was = es.map(e => e.hp); GM.tick(w, { mx: 0, aimX: w.m.x + 50 * w.m.facing, aimY: w.m.y, fire: true }); es.forEach((e, i) => { most[i] = Math.max(most[i], was[i] - e.hp); }); } return most.map(n => +n.toFixed(2)); };
