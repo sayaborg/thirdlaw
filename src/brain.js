@@ -16,7 +16,7 @@ const BRAIN = (function () {
    
     ordered: (b, o) => o.order, wall: (b, o) => o.wall && land(o), weak: (b, o) => o.low <= 0.25, hurt: (b, o) => o.hurt, hurtBeat: (b, o) => o.hurt && o.t & 256,
     closer: (b, o, n) => Math.abs(o.tx - o.x) < n,
-    strayed: (b, o, n) => b.home !== null && head(b, o, b.home - o.cam) > n,
+    strayed: (b, o, n) => b.home !== null && Math.abs(b.home - o.cam - o.x) >= n && head(b, o, b.home - o.cam) >= n,   // 離れすぎた時だけ、置き場の方へ向く（読 $C4:7BAE）
     offscreen(b, o, n) { const m = s16(n); if (o.x > -24 - m && o.x < 280 + m) return 0; b.dir = o.x < 128 ? 1 : -1; return 1; },
     phase: (b, o, n) => o.phase >= n, phaseAt: (b, o, n) => o.phase === n, foot: (b, o) => land(o), high: (b, o) => o.ty - o.y < -64,
     low(b, o) { if (land(o)) b.sink = !(o.t & 63) && o.thin && o.ty - o.y >= 24; else b.sink = 0; return o.sy >= 208; },   // 画面の下の端に近い。ついでに、下の相手へは、すり抜け足場を降りる

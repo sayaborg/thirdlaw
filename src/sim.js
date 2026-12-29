@@ -2716,7 +2716,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // 床でも噴く機体（P.keen。作品の表の説明）は、胴の向きと逆へ進む時（back）、止まるか引き返す時、登れない段の手前（slow）も、脚と車輪の力で足りない分を噴射で押す。
     //  胴の向きへ押すなら背中の 1 基（上の shove。もう使っていれば、残りを 3 基で）、逆へ押すなら宙と同じ 3 基の配分（背中の噴射は、真後ろから前へしか強く押せない）
     if (P.keen && !m.jump) {
-      const off = Math.abs(m.vx) - (slow ? vWall : 0), back = (!rolling || inp.dash) && inp.mx * m.facing < 0 && inp.mx * m.vx >= 0 && inp.mx * lack > 0, halt = !back && (inp.mx * m.vx <= 0 || slow) && off > 0.1;
+      const off = Math.abs(m.vx) - (slow ? vWall : 0), back = (!rolling || inp.dash) && inp.mx * m.facing < 0 && inp.mx * lack > 0, halt = !back && (inp.mx * m.vx <= 0 || slow) && off > 0.1;
       const q = back ? sgn(lack) * Math.min(top, gain * Math.abs(lack)) : halt ? -sgn(m.vx) * Math.max(0, Math.min(slow ? top : P.zgA, P.kv * off) - Math.abs(m.aAct)) : 0;
       if (q * m.facing > 0 && !m.thr.length) shove(Math.abs(q)); else if (back || halt) { const plan = nextJets(); if (plan) plan(q, 0, 0, 1, false); pushJets(); }
       if (back) a = sgn(a) * Math.max(0, Math.abs(a) - Math.max(0, m.thr.reduce((r, t) => r + t[2], 0) * sgn(a) / P.M));   // 噴射で足りる分は、脚と車輪では押さない（床で押す分だけ、体を傾ける）

@@ -148,6 +148,9 @@ for (const [id, mech] of [['g:1-1', 'g'], ['g:1-1', 'v'], ['v:0', 'g']]) { const
 // 自機がやられた時：体が消えて爆発が続き、画面が消えてからやり直しになる。撃つ・跳ぶ・当たる音は、別の作品の面でもガンハザードの音
 if (GM.STAGES['g:1-1'].has) { const w = play('g:1-1', { gear: { g: ['vg1'] } }), boom = []; for (let f = 0; f < 60; f++) frame(w, {}); w.m.hp = 0; for (let f = 0; f < 205; f++) { frame(w, {}); boom.push(...w.m.ev.filter(e => e[0] === 'boom')); w.m.ev.length = 0; }
   ok(w.over && w.over.why && w.m.gone && boom.length >= 5 && GM.dimOf(w) > 200, `やられた時：爆発 ${boom.length}、画面の暗さ ${GM.dimOf(w).toFixed(0)}、理由 ${w.over && w.over.why}`); }
+// 置き場のある敵：置き場から 240 px 以上離れた時だけ、置き場の方を向く（読 $C4:7BAE）。近くでは、脚本が選んだ向きのまま進む
+{ const BR = require('../src/brain.js'), o = { cam: 0, tx: 60, ty: 100, y: 100, sy: 100, wy: 100, low: 1, t: 1, air: false, vy: 0, dice: n => 200 % n, shoot() {} }, turn = (x, home) => { const b = BR.start('B2EE', 1, home); b.i = 0; b.at = 'EA66'; let n = 0; for (let f = 0; f < 20; f++) { const d = b.dir; BR.think(b, { ...o, x }); if (b.dir !== d) n++; } return [n, b.dir, b.id]; };
+  const near = turn(150, 145), far = turn(150, 400); ok(near[0] === 0 && near[1] === 1 && far[2] === 'B8EA' && turn(150, 300)[2] === 'B2EE', `置き場の近くで向きが変わった ${near[0]} 回、250 px 離れると戻る脚本 ${far[2]}`); }
 // 歩兵（読＋実：docs/GUNHAZARD.md の「歩兵の動き」）：原作の加速で歩き、原作と同じ弧（高さ 6 px・横 17 px）で跳び、着地するまで次の動きを決めない
 { const w = play('g:1-3', { wing: false }), m = w.m, U = S.gameUnits('g'), V = require('../src/data.js').GHBRAIN.foes.AECA, P = new Map(); let top = 0, long = 0, jumps = 0, da = 0, turn = 0;
   for (let f = 0; f < 6000; f++) { m.hp = m.hpMax; frame(w, { mx: f > 400 && w.st.camL < 900 ? 1 : 0, jump: f % 130 < 40 && w.st.camL < 900, jumpPressed: f % 130 === 0, aimX: m.x + 9, aimY: m.y });

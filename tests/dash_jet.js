@@ -52,6 +52,9 @@ for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5', 'ghfoe', 'ghshd', 'ghraid'
 for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { let fell = 0; const n = 12, H = 16 * S.PXM;
   for (let i = 0; i < n; i++) { const X = (10 + i * 27) * S.PXM; if (run(set, [flat[0], [X, X + 60, H, -50]], 240, f => ({ ...dash(f), aimX: -1e6 })).m.fallen) fell++; }
   say(!fell, `${set}：後ろ向きに段へダッシュして倒れた ${fell}/${n}`); }
+// 後ろ向きに歩く途中の切り返しも、体を大きく傾けずに短く終わる（逆へ動いている間も、進みたい向きへ噴く）
+for (const set of ['gh2', 'gh5', 'ghgru']) { let f = 0, at = 0, tilt = 0; const r = run(set, flat, 240, i => { f = i; return { mx: i < 120 ? 1 : -1, dash: true, aimX: 1e6 }; }, m => { if (f > 120) { tilt = Math.max(tilt, Math.abs(m.th)); if (!at && m.vx < 0) at = f - 120; } });
+  say(!r.m.fallen && at > 0 && at < 40 && tilt < 0.5, `${set}：前へダッシュ中に後ろへ切り返して、${at} f で向きが変わる。傾き ${(tilt * 57.3).toFixed(0)}° まで`); }
 // 噴いて飛びながら切り返しても、体が倒れこまない（主噴射の首振りで足りない回す力を、背中と肩の噴射で出す）。傾きの残りは、横へ速まる胴に、振り子の足が遅れて付くため
 for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { let top = 0; const r = run(set, flat, 300, f => ({ mx: Math.floor(f / 40) % 2 ? -1 : 1, jump: f >= 30 && f < 200, jumpPressed: f === 30, throttle: 1 }), m => { top = Math.max(top, Math.abs(m.th)); });
   say(!r.m.fallen && top < 0.8, `${set}：噴いて切り返す間の傾きは ${(top * 57.3).toFixed(0)}° まで`); }
