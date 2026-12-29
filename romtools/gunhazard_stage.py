@@ -839,7 +839,58 @@ def barak():
     P = np.load('/tmp/ghbarak_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in WOMAN.items()]
 
 
+def poses(p, state, foe, n, f_max):
+    """状態 state から f_max f 待つ間の、定義 foe の姿を絵の番地ごとに（左向きにそろえる）。よその物の重ならない、画素のいちばん少ないコマ"""
+    from ghplay import SUIT, two, u
+    p.e.load(open(state, 'rb').read()); p.e.step([]); got = {}
+    for f in range(f_max):
+        w = p.w()
+        for a in range(0xE80, 0x1340, 0x40):
+            x, y = two(w, a + 0x16), two(w, a + 0x1A)
+            if not u(w, a) or u(w, a + 0x30) != foe: continue
+            p.put(a + 0x24, 70)
+            if not (n <= x <= 256 - n and n < y < 208 and max(abs(x - two(w, SUIT + 0x16)), abs(y - two(w, SUIT + 0x1A)) - 20) > 26): continue
+            im = sprite(p, a, n)
+            if im.getbbox() is None: continue
+            im = alone(im); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); m = int((np.array(im)[..., 3] > 0).sum()); k = u(w, a + 8)
+            if m and (k not in got or m < got[k][1]): got[k] = im, m
+        p.guard(); t = p.talk(); p.step(t if t is not None else [])
+    print(hex(foe), {hex(k): v[1] for k, v in got.items()}); return {k: v[0] for k, v in got.items()}
+
+
+SPRING = [0xC669, 0xC685, 0xC6A1, 0xC6BD, 0xC631, 0xC64D, 0xC6D9]   # 面 4-3 の跳ぶ機体：立つ・歩く 3 枚・昇る・宙・踏みこむ
+BOMBER = [0x9D41, 0x9D62, 0x9D85, 0x9CA1, 0x9CBD, 0x9CDE, 0x9CFF, 0x9D20]   # 爆撃機：爆弾を付けた姿・噴く 2 枚、落とした後に次の爆弾がせり出す 5 枚
+WHEELS = [0x9CBB, 0x9CD2, 0x9CE9, 0x9D00, 0x9D17, 0x9D2E, 0x9D45, 0x9D5C]   # 車輪の砲台：車輪が 1 周する 8 枚
+RUNNER = [0xA24D, 0xA265, 0xA271, 0xA27D, 0xA289, 0xA295, 0xA2A1]   # ルヴェン：立つ・走る
+
+
+def gale():
+    """面 4-3：跳ぶ機体・爆撃機・車輪の砲台・ルヴェンの姿と顔、3 連の砲の弾、砂地の草と岩。先に ghgale.py（状態 /tmp/ghgale_*.st・galeB_*.st・galeE_*.st）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
+    p = Play('/tmp/ghgale_yard.st', 'ghgale_art'); p.save = lambda *a: None
+    for name, state, foe, L, n, f in (('ghspr', '/tmp/gh43v3_v900.st', 0xB506, SPRING, 28, 1500), ('ghbmr', '/tmp/gh43v3_v900.st', 0xBB7F, BOMBER, 28, 1500), ('ghbug', '/tmp/galeB_jump.st', 0xB81C, WHEELS, 24, 700), ('ghruv', '/tmp/gh43_4-3E.st', 0xE0AA, RUNNER, 16, 700)):
+        q = poses(p, state, foe, n, f); print(name, '無い', [hex(k) for k in L if k not in q]); paper([q[k] for k in L if k in q], name)
+    p.e.load(open('/tmp/gale_boss_far.st', 'rb').read()); p.e.step([]); shot = None
+    while shot is None:
+        p.guard(); p.step([]); w = p.w(); a = next((a for a in range(0xB80, 0xE00, 0x40) if u(w, a) and u(w, a + 8) == 0xE00D and 60 < two(w, a + 0x16) < 160), None)
+        if a and (q := sprite(p, a, 12)).getbbox(): shot = alone(q)
+    paper([shot], 'ghbar')
+    # 砂地の草と岩：砂の色の組だけの、離れたかたまり
+    p.e.load(open('/tmp/ghgale_yard.st', 'rb').read()); p.e.step([]); want = {'ghweed': (32, 28), 'ghtuft': (16, 16), 'ghrock': (32, 24)}
+    while want:
+        p.guard(); p.step([]); im = render2(parse2(p.e.save()), 3, 0x6000, sel=lambda o: o['pal'] != 0); im[:150] = 0; m = im[..., 3] > 0; left = m.copy()
+        for y, x in zip(*np.nonzero(m)):
+            if not left[y, x]: continue
+            todo, put = [(y, x)], np.zeros_like(m); left[y, x] = False
+            while todo:
+                b, a = todo.pop(); put[b, a] = True; box = np.s_[max(0, b - 2):b + 3, max(0, a - 2):a + 3]
+                for v, h in zip(*np.nonzero(left[box])): v, h = v + box[0].start, h + box[1].start; left[v, h] = False; todo.append((v, h))
+            Y, X = np.nonzero(put); y0, x0, H, W = Y.min(), X.min(), np.ptp(Y) + 1, np.ptp(X) + 1; k = next((k for k, v in want.items() if v == (W, H)), None)
+            if k: q = np.zeros((32, 32, 4), np.uint8); q[32 - H:, (32 - W) // 2:(32 - W) // 2 + W] = (im * put[..., None])[y0:y0 + H, x0:x0 + W]; paper([Image.fromarray(q)], k); del want[k]
+    P = np.load('/tmp/galeE_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in {'ruven': 2, 'ruven2': 10}.items()]
+
+
 PIVOT = (-26, 18)   # 砲艦の砲身の付け根（右向きの時、物の位置から px）
 
 
-if __name__ == '__main__': {'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

@@ -54,7 +54,7 @@ def picture(state, ram, grid):
 
 
 def field(stage):
-    """[地図の絵, 升ごとの当たり, 奥の景色の画面 1 枚（送らない面はこれで足りる。送る面は gunhazard_map.py）]"""
+    """[地図の絵, 升ごとの当たり, 奥の景色（256×256 px で一巡する）]"""
     g = Game()
     g.start(0, '1-1' if stage.endswith('.st') else stage)
     if stage.endswith('.st'): g.e.load(open(stage, 'rb').read()); g.e.step([])
@@ -63,7 +63,7 @@ def field(stage):
     ram = np.frombuffer(bytes(g.e.ram()[WRAM]), np.uint8)
     grid = parts(ram)
     st = g.e.save(); print('奥の景色の送り', {k: bg.regs(bg.blocks(st)['PPU'])[0][1][k] for k in 'hv'})
-    return picture(st, ram, grid), ram[SOLID + grid], bg.bgmap(st, 1)[0][1:225]
+    return picture(st, ram, grid), ram[SOLID + grid], bg.bgmap(st, 1)[0][:256]
 
 
 WALL, LEDGE = 0x81, 0x8D   # 壁と床・下から抜けられる床
@@ -100,10 +100,18 @@ def boxes(solid):
     return sorted(out)
 
 
+def opened(stage):
+    """面 stage（.st なら、その状態）を開いて、会話の窓が閉じるまで撃たずに待つ（撃つと、その升はもう替わっている）"""
+    g = Game(); g.start(0, '1-1' if stage.endswith('.st') else stage)
+    if stage.endswith('.st'): g.e.load(open(stage, 'rb').read()); g.e.step([])
+    else:
+        for f in range(340): g.e.step(tap(f))
+    return g
+
+
 def chips(stage, name, *span):
     """弾で欠ける升：[絵を横に並べた物, 行の並び [升の縦, 始まりの升の横, 絵の番号, …（横に続く升）]]。同じ絵は 1 つにまとめる"""
-    g = Game(); g.start(0, stage)
-    for f in range(340): g.e.step(tap(f))   # 撃たずに待つ（撃つと、その升はもう替わっている）
+    g = opened(stage)
     ram = np.frombuffer(bytes(g.e.ram()[WRAM]), np.uint8); word = lambda a: int(ram[a]) | int(ram[a + 1]) << 8; grid = parts(ram); table = 0x10000 + word(0xA1)
     kind = ram[table:table + 0x300].astype(int); after = np.array([word(table + 0x2FE + 2 * k) if k else i for i, k in enumerate(kind)])[grid]
     left, right_, low = map(int, span or (0, grid.shape[1] * 16, grid.shape[0] * 16)); was, im = (picture(g.e.save(), ram, q) for q in (grid, after))
@@ -121,10 +129,7 @@ def chips(stage, name, *span):
 
 
 def front(stage, name, left=0):
-    g = Game(); g.start(0, '1-1' if stage.endswith('.st') else stage)
-    if stage.endswith('.st'): g.e.load(open(stage, 'rb').read()); g.e.step([])
-    else:
-        for f in range(340): g.e.step(tap(f))
+    g = opened(stage)
     ram = np.frombuffer(bytes(g.e.ram()[WRAM]), np.uint8); grid = parts(ram); path = os.path.join(ROOT, 'bg', f'gh_{name}'); was = np.asarray(Image.open(path + '.png').convert('RGBA'))[:, :, 3] > 0
     box = np.s_[:was.shape[0], int(left):int(left) + was.shape[1]]; on = picture(g.e.save(), ram, grid)[box][:, :, 3] > 0
     if (on != was).mean() > 0.001: raise SystemExit(f'{name}：地図の絵と形が違う（面か左の端が違う）')
