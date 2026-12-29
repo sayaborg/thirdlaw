@@ -528,15 +528,15 @@ const chaseTau = P => free(P) ? [0, 0] : [4 * P.airKd / P.airKp, 1 / Math.sqrt(P
 const closeV = (a, b, tau) => { const n = 16 * tau * tau * b, l = Math.abs(a); return Math.sign(a) * (l < n ? l / (4 * tau) : Math.sqrt(2 * b * (l - n / 2))); };
 const closeD = (v, b, tau) => { const n = 16 * tau * tau * b; return v < 4 * tau * b ? 4 * tau * v : v * v / 2 / b + n / 2; };
 // 今の速さから止まる所の横の位置 haltX（設計の見直し 135）：敵の操縦者が「自分は的のどちら側にいるか」を決める時に、今の位置の代わりに見る。原作の機体は 14〜30 f で止まるので今の位置で決めても行き過ぎないが、2 本の脚で出せる止まる強さは原作の 1/4〜1/10（見直し 133）で、そのままでは画面の外まで行き過ぎる。
-//  床の上は歩いて止まる長さ walkD、宙は噴射で止まる長さ closeD。早めに向きを返すだけで、力は足さない
+//  床の上は歩いて止まる長さ walkD。宙は、方向を離すと背中と肩の噴射で落とす機体（欄 dashJet があって惰性で進まない）は、その長さ jetHaltD、ほかは傾いて止まる長さ closeD。早めに向きを返すだけで、力は足さない
 const walkD = (P, v, v1 = 0, g = G) => (v * v - v1 * v1) / (2 * P.bWalk * g) + (v - v1) * P.tWalk;   // 歩く速さ v から v1 まで落とすのに要る長さ（重さ g の床）
-// 床で噴いて止まる機体（P.keen）：今の速さの kv 倍、強くても zgA で落とす（床の噴射の式の halt と同じ）ので、速さ c = zgA / kv まで一定に落ち、そこからは 1/kv 秒の割合で細る
-const jetHaltD = (P, v) => { const c = P.zgA / P.kv; return v > c ? (v * v + c * c) / (2 * P.zgA) : v / P.kv; };
+// 背中と肩の噴射で止まる長さ：今の速さの k 倍、強くても zgA で落とす（床は P.kv、宙は P.zgKb。どちらも噴射の式と同じ）ので、速さ c = zgA / k まで一定に落ち、そこからは 1/k 秒の割合で細る
+const jetHaltD = (P, v, k = P.kv) => { const c = P.zgA / k; return v > c ? (v * v + c * c) / (2 * P.zgA) : v / k; };
 const haltD = (P, v) => { if (P.keen) return jetHaltD(P, v); const f = Math.min(v, footV(P)); return (v * v - f * f) / (2 * P.aBrake) + walkD(P, f); };   // 止まるまでの長さ：足で止まれる速さを超える分は車輪で落とす
 // 着地が見込めるときは、脚で止まれる距離を使って進行方向を決める。
 const haltX = (m, landing = false) => {
   const v = Math.abs(m.vx), air = G === 0 || (!landing && inAir(m));
-  const d = air ? closeD(v, G > 0 && m.P.dashJet && !m.P.coast ? m.P.zgA : brakeAcc(m.P, 0), chaseTau(m.P)[0]) : haltD(m.P, v);
+  const d = !air ? haltD(m.P, v) : G > 0 && m.P.dashJet && !m.P.coast ? jetHaltD(m.P, v, m.P.zgKb) : closeD(v, brakeAcc(m.P, 0), chaseTau(m.P)[0]);
   return m.x + sgn(m.vx) * d;
 };
 // 跳ぶと、溜めて蹴り終え、足が床を離れるまでの時間
