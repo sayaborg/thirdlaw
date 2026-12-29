@@ -9,6 +9,7 @@
   python3 romtools/gunhazard_stage.py foot    → 機体を降りた人：ghal.png（アルベルト）・ghbren.png（ブレンダ）。先に romtools/scratch/verify/ghfoot.py で、面 1-5 の状態を作る
   python3 romtools/gunhazard_stage.py heli    → 面 3-2：ghheli.png（ヘリ）・ghlight.png（探照灯の光）・ghcall.png（呼ばれるロケット）・faces/g_yako.png。先に romtools/scratch/verify/ghheli.py
   python3 romtools/gunhazard_stage.py camp    → 面 3-3：ghmend.png（エミルの補給機）・ghemil.png（エミル）・faces/g_emil*.png。先に romtools/scratch/verify/ghcamp.py
+  python3 romtools/gunhazard_stage.py city    → 面 3-5：ghmihail.png（少年）・ghpapa.png（父）・faces/g_mihail*.png・g_papa*.png。先に romtools/scratch/verify/ghcity.py
   python3 romtools/gunhazard_stage.py lowgun  → 面 3-1：ghlow.png（背の低い砲撃機）・ghkeg.png（その砲弾）
   python3 romtools/gunhazard_stage.py dura    → 面 2-6：ghgru2.png（緑色の重い機体）
   python3 romtools/gunhazard_stage.py vent    → 面 2-5：ghquad.png（4 本足の機体）・ghgren.png（擲弾）・ghcan3.png（緑色の大砲の機体）・ghtank.png（戦車。大砲の向き 3 つ）・ghdisc.png・ghtmin.png（跳ねる弾と時限の地雷）・ghcore.png（制御装置）・faces/g_guc.png・g_guc2.png（ゲリラ隊長）。先に romtools/scratch/verify/ghvent.py と、面の地図 bg/gh_2-5c.png
@@ -681,6 +682,21 @@ def camp():
     P = np.load('/tmp/ghcamp_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in EMIL.items()]
 
 
+def city():
+    """面 3-5 の少年ミハエル（立つ・走る 3 枚。右を向いている）と、その父（立つ・走る 3 枚・手を上げる）・会話の顔。先に ghcity.py を始めから最後まで"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, u
+    for name, foe, flip, L in (('ghmihail', 0xD694, False, [('ph15', 60), ('ph17', 0), ('ph17', 8), ('ph17', 16)]), ('ghpapa', 0xD714, True, [('ph35', 562), ('ph35', 566), ('ph35', 574), ('ph35', 578), ('ph36', 88)])):
+        out = []
+        for st, f in L:
+            p = Play(f'/tmp/ghcity_{st}.st', 'ghcity_art'); p.save = lambda *a: None
+            for _ in range(f): p.step(p.talk() or [])
+            w = p.w(); q = alone(sprite(p, next(a for a in range(0xE80, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == foe), 16)); out.append(q.transpose(Image.FLIP_LEFT_RIGHT) if flip else q); p.e.em = None
+        paper(out, name)
+    p = Play('/tmp/ghcity_ph15.st', 'ghcity_art'); Image.fromarray(bg.bgmap(p.e.save(), 1)[0]).crop((0, 0, 256, 256)).save(os.path.join(ROOT, 'bg', 'gh_3-5_far.png'))   # 縦にも少し動くので、くり返しの 256 行を全部
+    P = np.load('/tmp/ghcity_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in MIHAIL.items()]
+
+
+MIHAIL = {'mihail': -32, 'mihail2': -5, 'mihail3': -23, 'papa': -19, 'papa2': -22}   # 会話の終わりから数えた頁 → 顔（少年：ふだん・叫ぶ・笑う、父：ふだん・叫ぶ）
 EMIL = {'emil': 60, 'emil2': 30, 'emil3': 49}   # 会話の頁 → 顔（ふだん・うつむく・叫ぶ）
 
 
@@ -726,4 +742,4 @@ def atlas():
     ball.save(os.path.join(OUT, 'ghroot.png'))
 
 
-if __name__ == '__main__': {'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'city': city, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

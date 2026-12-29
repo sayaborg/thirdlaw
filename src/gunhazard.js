@@ -582,7 +582,35 @@ const GH = (function () {
       join(w, s) { if (!quiet(s)) return; s.song = { no: '4B' }; sight(s, CAMP.field); s.ph = 'raid'; },
       raid(w, s) { if (!raided(w, s)) return; sight(s, [s.camL, s.camL]); say(s, 'won', 'エミル：ありがとうございます。基地に帰って、同志ヨハンセンに説明してみるつもりです', 7); s.ph = 'won'; },
       won(w, s) { if (quiet(s) && (!w.wing || w.wing.gone)) s.clear = true; } } };
-  const STAGE = { '3-1': RADAR, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  // 面 3-5（廃墟の市街）：追われるエミルを探す街で、父を連れて行かれた少年に会う。機体を降りて付いて行き、銀行の前で、政府軍を装う兵と戦う。段取りは $C7:651C（読・測。romtools/scratch/verify/ghcity.py）
+  //  left・stop：始めの画面の左端の範囲、boy：少年 [横, 縦]、near：少年が自機の手前で止まる間 px、call：機体を見て少年が止める所（画面の左端）。lead・pace：先を行く少年の、自機からの間と速さ
+  //  bank：銀行の前で画面の左端が止まる所（lean px 手前から寄る）、stand：そこで自機が立つ所、hide・safe：少年の止まる所と隠れる所、foes・folk：兵と、働かされている市民の横、dad：父 [出る横（画面の右端から）, 自機との間]、street：ここから見下ろして道の床を探す縦
+  const RUIN = { left: 515, stop: 1376, boy: [1640, 344], near: 28, call: 1664, lead: 95, pace: 0.95, bank: 3392, lean: 128, stand: 3401, hide: 3440, safe: 3664, foes: [['AECA', 3496, 'A6CA'], ['B012', 3608, 'AF08']], folk: [3544, 3640], dad: [24, 26], street: 400 };
+  const walker = (s, pic, x, y, o) => stroll(s, pic, x, y, { step: folkStep, pace: RUIN.pace, idle: 0, span: 0, ...o });
+  const upTo = (w, s, e, gap) => { e.to = s.mx(w.m.x) + gap * (Math.sign(s.mx(e.x) - s.mx(w.m.x)) || 1); return arrived(s, e); };   // 自機の手前 gap px まで寄ったか
+  const CITY = { ph: 'road', van: null,
+    first(w, s) { sight(s, [RUIN.left, RUIN.stop]); s.boy = walker(s, 'ghmihail', ...RUIN.boy); w.enemies.push(s.boy); say(s, ['order', 'start'], 'ヨハンセン：もう一度だけチャンスをやろう。エミルを殺すのだ', 6); },
+    goal: { road: ['右へ進み、エミルを探す', RUIN.boy[0]], near: ['右へ進み、エミルを探す', RUIN.boy[0]], meet: '少年と話す', follow: ['少年に付いて右へ進む', (w, s) => s.boy], call: '少年と話す', down: '立ち止まり、機体を降りる', walk: ['歩いて、少年に付いて行く', (w, s) => s.boy], bank: '銀行の前の様子を見る', raid: ['銀行の前の兵を倒す', nearest], lost: '少年と話す', dad: '少年の父と話す' },
+    steps: {
+      road(w, s) { if (s.camL < RUIN.stop - 1 || !quiet(s)) return; say(s, 'near', 'ブレンダ：エミルが隠れているとすれば、このあたりかな？'); s.ph = 'near'; },
+      near(w, s) { if (!quiet(s)) return; if (!s.cried) { s.cried = 1; say(s, 'throw', '少年：父さんをかえせ！'); return; } if (!upTo(w, s, s.boy, RUIN.near)) return; say(s, 'boy', '少年：父さんたちを助けてよ！　こっちだよ、ついてきて！', 6); T.act(s, { look: s.boy }); s.ph = 'meet'; },
+      meet(w, s) { if (!quiet(s)) return; sight(s, [s.camL, RUIN.call]); s.ph = 'follow'; },
+      follow(w, s) { ahead(w, s); if (s.camL < RUIN.call - 1) return; say(s, 'walk', '少年：ヴァンツァーじゃあ、めだっちゃうよ'); s.ph = 'call'; },
+      call(w, s) { ahead(w, s); if (quiet(s)) s.ph = 'down'; },
+      down(w, s) { if (w.m.crew || (s.mech = RD.alight(w))) s.ph = 'walk'; },   // 立ち止まるのを待って降りる
+      walk(w, s) { ahead(w, s); sight(s, [RUIN.left, w.m.crew ? RUIN.bank : RUIN.call]);   // 機体のままでは、先へ行かない
+        if (!s.foes && s.camL > RUIN.bank - VW) { s.foes = RUIN.foes.map(([def, x, mind]) => foeOf(s, def, mind, x, RUIN.street, { ...(def === 'AECA' ? { guide: () => stand } : { pilot: () => stand, step: null }), hard: 1, wave: 1, face: 1 })); s.folk = RUIN.folk.map(x => walker(s, 'ghpapa', x, s.my(ground(s, x, RUIN.street)) - MAN.h)); w.enemies.push(...s.foes, ...s.folk); }
+        if (!w.m.crew || s.camL < RUIN.bank - RUIN.lean) return; s.boy.to = RUIN.hide; s.song = { no: '26' }; say(s, 'bank', '少年：あれだよ！　大人たちが、むりやりに働かされてるんだ', 6); peek(s); s.ph = 'bank'; },
+      bank(w, s) { s.seen = s.seen || pan(s, RUIN.bank, RUIN.lean); if (!s.seen || !quiet(s)) return; if (!s.met) { s.met = 1; for (const e of s.foes) e.face = -1; say(s, 'raid', '兵士：おい！　きさま、何者だ！？', 6); peek(s); return; }
+        s.song = { no: '09' }; s.boy.to = RUIN.safe; for (const e of s.folk) e.to = s.W; for (const e of s.foes) { Object.assign(e, { hard: 0, guide: null }); if (e.type !== 'ghman') Object.assign(e, { pilot: mindPilot, step: mindStep }); } s.band = [...s.foes]; sight(s, [RUIN.left, RUIN.bank]); s.ph = 'raid'; },
+      raid(w, s) { for (const e of s.folk) if (s.mx(e.x) > s.camL + VW + 40) e.hp = 0; if (!raided(w, s)) return; say(s, 'won', 'アルベルト：ふう、終わったな'); s.ph = 'won'; },
+      won(w, s) { if (!quiet(s) || !upTo(w, s, s.boy, RUIN.near)) return; sight(s, [s.camL, s.camL]); say(s, 'lost', '少年：父さんが、いないんだ'); s.ph = 'lost'; },
+      lost(w, s) { if (!quiet(s)) return; if (!s.dad) { s.song = { no: '2A' }; const x = Math.min(s.W - 1, s.camL + VW + RUIN.dad[0]); s.dad = walker(s, 'ghpapa', x, s.my(ground(s, x, RUIN.street)) - MAN.h); w.enemies.push(s.dad); } if (!upTo(w, s, s.dad, RUIN.dad[1] + RUIN.near)) return; say(s, 'papa', '少年の父：反政府軍は、略奪を政府のしわざに見せかけているのです', 6); s.ph = 'dad'; },
+      dad(w, s) { if (quiet(s)) s.clear = true; } } };
+  const peek = s => T.act(s, { to: s.X(RUIN.stand), look: s.foes[0] });   // 会話の場面：柱の陰から、銀行の前を見る
+  // 少年は自機の少し先を行き、離れると待つ。戻らない
+  function ahead(w, s) { s.boy.to = A.clamp(s.mx(w.m.x) + RUIN.lead, s.boy.to, RUIN.hide); }
+  const STAGE = { '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;
