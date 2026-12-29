@@ -1,0 +1,7 @@
+// ghmaze.py と同じ測り方を開発版でして、並べて出す：node ghmaze.js 2-6b（先に ghmaze.py）。段ごとに、回数・時間の中央値 f・横に動いた量の中央値 px
+const W = require('../../../tests/world.js'), S = require('../../../src/sim.js'), id = process.argv[2], O = JSON.parse(require('fs').readFileSync(`/tmp/ghmaze_${id}.json`)), D = {};
+for (const [x, y] of O.at) for (const seed of [1, 2]) { const w = W.play('g:' + id, { mech: 'gh2', wing: false, gear: { g: ['vg1'] } }), s = w.st, m = w.m, old = new WeakMap(), wait = (n, look) => { for (let f = 0; f < n; f++) { m.hp = m.hpMax; W.frame(w, { mx: 0, aimX: m.x + 9, aimY: m.y }); look(f); } };
+  W.sow(w, seed); wait(200, () => {}); m.x = s.X(x - (s.d.org || 0)); m.y = S.groundAt(m.x, s.Y(y)) + m.P.hStand + 0.02; m.vx = m.vy = 0; wait(200, () => {});
+  wait(1800, f => { for (const e of w.enemies) if (e.def && e.hp > 0 && e.br && e.br.at) { const x = s.mx(e.x), at = e.br.at, h = old.get(e); if (h && h[0] === at) continue; if (h && h[3]) (D[e.def + ' ' + h[0]] ||= []).push([f - h[2], Math.abs(x - h[1])]); old.set(e, [at, x, f, !!h]); } }); }
+const mid = (L, i) => L.map(q => q[i]).sort((a, b) => a - b)[L.length >> 1], show = L => (L ? `${L.length} 回 ${mid(L, 0)} f ${mid(L, 1).toFixed(0)} px` : 'なし');
+for (const k of [...new Set([...Object.keys(O.steps), ...Object.keys(D)])].sort()) if ((O.steps[k] || []).length + (D[k] || []).length > 3) console.log(k, '原作', show(O.steps[k]), '｜開発版', show(D[k]));
