@@ -2762,13 +2762,15 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const F = on < 0 ? 0 : Math.min(P.M * q, on ? Math.max(0, fMax - Fy) * l / on : Infinity) / l;   // 床へ押しつける分は、脚が支えきれるだけ
       if (F) m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy += F * on; };
     const top = rolling ? P.zgMax : P.zgA, gain = (P.keen || 1) * (rolling ? 3 : P.kv);
-    if (!P.man && !m.tow && jet * inp.mx > 0 && inp.mx * m.facing > 0) shove(Math.min(top, gain * Math.abs(jet)));
+    // tip：脚に荷重が乗っていない間に、バーニアでは足りない回す力（下の姿勢の所で決める。1 刻み前の値）。ある間は、進む力も止める力も、宙と同じ 3 基の配分で一度に頼む
+    const tip = m.tip || 0, fwd = !P.man && !m.tow && jet * inp.mx > 0 && inp.mx * m.facing > 0, push = Math.min(top, gain * Math.abs(jet)); m.tip = 0;
+    if (fwd && !tip) shove(push);
     // 胴の向きと逆へ進む時（back）も、同じ決まりで噴射で押す：目標の速さは、歩きは前と同じ、ダッシュは値の組の vBack（レイノス2 だけ、原作の機体の表に前と別の値がある）。登れない段の手前（slow）で落とす時も、脚と車輪の力で足りない分を噴射で押す。床でも噴く機体（P.keen。作品の表の説明）は、止まるか引き返す時も同じ。
     //  胴の向きへ押すなら背中の 1 基（上の shove。もう使っていれば、残りを 3 基で）、逆へ押すなら宙と同じ 3 基の配分（背中の噴射は、真後ろから前へしか強く押せない）
-    if (!P.man && !m.tow && !m.jump) {
-      const off = Math.abs(m.vx) - (slow ? vWall : 0), back = inp.mx * m.facing < 0 && inp.mx * jet > 0, halt = !back && (P.keen && inp.mx * m.vx <= 0 || slow) && off > 0.1;
-      const q = back ? sgn(jet) * Math.min(top, gain * Math.abs(jet)) : halt ? -sgn(m.vx) * clamp((stop || P.kv * off) - Math.abs(m.aAct), 0, slow ? top : P.zgA) : 0;
-      if (q * m.facing > 0 && !m.thr.length) shove(Math.abs(q)); else if (back || halt) { const plan = nextJets(); if (plan) plan(q, 0, 0, 1, false); pushJets(); }
+    if (!P.man && !m.tow && (!m.jump || tip)) {
+      const off = Math.abs(m.vx) - (slow ? vWall : 0), back = !m.jump && inp.mx * m.facing < 0 && inp.mx * jet > 0, halt = !m.jump && !back && (P.keen && inp.mx * m.vx <= 0 || slow) && off > 0.1;
+      const q = back || fwd && tip ? sgn(jet) * push : halt ? -sgn(m.vx) * clamp((stop || P.kv * off) - Math.abs(m.aAct), 0, slow ? top : P.zgA) : 0;
+      if (q * m.facing > 0 && !m.thr.length && !tip) shove(Math.abs(q)); else if (back || halt || tip) { const plan = nextJets(); if (plan) plan(q, 0, tip, 1, !!tip); pushJets(); }
       if (back) a = sgn(a) * Math.max(0, Math.abs(a) - Math.max(0, m.thr.reduce((r, t) => r + t[2], 0) * sgn(a) / P.M));   // 噴射で足りる分は、脚と車輪では押さない（床で押す分だけ、体を傾ける）
     }
     Fy = Math.max(0, Fy);
@@ -2806,8 +2808,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       m.aAct += (Fx / P.M - m.aAct) * Math.min(1, dt * 8);
       D.p = p; D.Fx = Fx; D.Fy = Fy; D.lo = lo; D.hi = hi;
     }
-    if (Fy < 0.3 * P.M * gM) // 脚に荷重が乗っていない間は、空中と同じくバーニアで、脚と同じ目標の傾きへ保つ（跳ぶ溜めで脚の力を抜く間は、まっすぐ）
-      tq += clamp(P.I * (30 * wrap((m.jump ? 0 : thDes) - m.th) - 8 * m.om), -P.I * P.rcs, P.I * P.rcs);
+    if (Fy < 0.3 * P.M * gM) { // 脚に荷重が乗っていない間は、空中と同じくバーニアで、脚と同じ目標の傾きへ保つ（跳ぶ溜めで脚の力を抜く間は、まっすぐ）。足りない分 tip は、空中と同じく 3 基の噴射に頼む
+      const want = P.I * (30 * wrap((m.jump ? 0 : thDes) - m.th) - 8 * m.om), lim = P.I * P.rcs, got = clamp(want, -lim, lim); tq += got; if (!m.hot) m.tip = want - got;
+    }
     fuelStep(m, P, dt, 0, P.fuelRe);
   } else {
     m.vcmd = m.vx; m.boost = false;
