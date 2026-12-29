@@ -2255,7 +2255,7 @@ function legPose(m, ft) { const P = m.P, f = m.lf, hj = frame(m).hip, L1 = P.thi
   q.sole = u => [q.ax + f * (u * Math.cos(q.foot) + P.ankle * Math.sin(q.foot)), q.ay + u * Math.sin(q.foot) - P.ankle * Math.cos(q.foot)]; return q; }   // sole(u)：足裏の、足首の真下から前へ u m の点
 
 // 試験用：機体を倒す。向いている側へ（dir = +1）か、背中側へ（dir = -1）、回る速さと横の速さを足す
-function topple(m, dir) { const d = dir * m.facing; m.om -= d * 3.6; m.vx += d * 1.5; }
+function topple(m, dir, k = 1) { const d = dir * m.facing * k; m.om -= d * 3.6; m.vx += d * 1.5; }
 // 胴体の重さ：宙で振れている足（f.mass。別の重さのある点として動く）の分を除く。じかに押されるのは胴体で、足は脚の棒に引かれてあとから付いてくる（設計の見直し 158）
 const trunkM = m => m.P.M - m.P.mFoot * m.feet.filter(f => f.mass).length;
 function impulse(m, px, py, jx, jy) {
@@ -2757,13 +2757,14 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     //  足を床から引き離す向き（急な下り坂）には噴かない：脚が高さを保てず、車輪も床を押せない。jet：足りない速さ。詰める強さは、車輪・脚の力（上の a）と同じ。歩きは、脚が最後の vWin を詰める
     m.thr = []; m.press = 0;
     const win = P.keen ? 0 : P.vWin, lack = rolling ? vdes - m.vx : goal - m.vx, jet = rolling ? (inp.dash && a * lack > 0 ? lack : 0) : !m.jump && Math.abs(lack) > win ? lack - sgn(lack) * win : 0;
-    // 胴の向きへ加速 q（1 kg あたり）で押す：背中の噴射 1 基
-    const shove = q => { const b = fr.loc(P.bp), ux = m.x - b[0], uy = m.y - b[1], l = Math.hypot(ux, uy), on = ux * sF - uy;   // on：足もとの床へ押しつける分（坂では、前へ押す力も床へ向く）
+    // (ux, uy)：背中の噴射口から重心へ通る線。shove：胴の向きへ、加速 q（1 kg あたり）で押す（背中の噴射 1 基）
+    const b = fr.loc(P.bp), ux = m.x - b[0], uy = m.y - b[1], l = Math.hypot(ux, uy), on = ux * sF - uy;   // on：足もとの床へ押しつける分（坂では、前へ押す力も床へ向く）
+    const shove = q => {
       const F = on < 0 ? 0 : Math.min(P.M * q, on ? Math.max(0, fMax - Fy) * l / on : Infinity) / l;   // 床へ押しつける分は、脚が支えきれるだけ
       if (F) m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy += F * on; };
     const top = rolling ? P.zgMax : P.zgA, gain = (P.keen || 1) * (rolling ? 3 : P.kv);
     // tip：脚に荷重が乗っていない間に、バーニアでは足りない回す力（下の姿勢の所で決める。1 刻み前の値）。ある間は、進む力も止める力も、宙と同じ 3 基の配分で一度に頼む
-    const tip = m.tip || 0, fwd = !P.man && !m.tow && jet * inp.mx > 0 && inp.mx * m.facing > 0, push = Math.min(top, gain * Math.abs(jet)); m.tip = 0;
+    const tip = m.tip || 0, fwd = !P.man && !m.tow && on >= 0 && jet * inp.mx > 0 && inp.mx * m.facing > 0, push = Math.min(top, gain * Math.abs(jet)); m.tip = 0;
     if (fwd && !tip) shove(push);
     // 胴の向きと逆へ進む時（back）も、同じ決まりで噴射で押す：目標の速さは、歩きは前と同じ、ダッシュは値の組の vBack（レイノス2 だけ、原作の機体の表に前と別の値がある）。登れない段の手前（slow）で落とす時も、脚と車輪の力で足りない分を噴射で押す。床でも噴く機体（P.keen。作品の表の説明）は、止まるか引き返す時も同じ。
     //  胴の向きへ押すなら背中の 1 基（上の shove。もう使っていれば、残りを 3 基で）、逆へ押すなら宙と同じ 3 基の配分（背中の噴射は、真後ろから前へしか強く押せない）
