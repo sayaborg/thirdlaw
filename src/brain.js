@@ -11,6 +11,11 @@ const BRAIN = (function () {
   const head = (b, o, x) => { b.dir = x < o.x ? -1 : 1; return Math.abs(x - o.x); };
   const land = o => !o.air, mark = (b, v, on) => { if (v & 0x200) b.auto[0] = on; if (v & 0x100) b.auto[1] = on; };
   // 体の様子 o（gunhazard.js の body）：x・y 画面の px（x は今の速さから止まる所、at は今いる所。行き先と比べるのは x、離れすぎ・画面の外を見るのは at。y は足もと。sy は物の位置）、tx・ty・tface 相手の所と向き、air 宙、vy 上へ正、wall 行く向きの壁、thin 降りられる床の上、low 残りの耐久の割合、hurt この f に傷を受けた、order 面の段取りが引かせる、t 出てからの f、phase 面の段取りの段、dice(n) 0〜n−1
+  // 探照灯で探すヘリ（読 $C4:7E54）：横 side px に地形があれば離れて昇る。灯の真下 at の列を step px ずつ steps 回下へ見て、地形があれば、その over px 上まで高さを合わせ、自機がいれば（rest f に 1 度）ロケットを呼ぶ。どちらも無ければ降りる
+  const LAMP = { side: 80, at: -32, step: 16, steps: 9, over: 128, climb: 4, low: 252, push: 0x1800, rest: 120 };
+  function scout(b, o) { b.go = 1; const L = LAMP, side = o.solid(-L.side, 0) ? 1 : o.solid(L.side, 0) ? -1 : 0; b.push = side * L.push; if (side) { b.level -= L.climb; return 0; }
+    if (b.heat > 0) b.heat--; let way = 1; for (let k = 1; k <= L.steps; k++) { const y = k * L.step; if (o.solid(L.at, y)) { way = o.sy + y - L.over < b.level ? -1 : 1; break; } if (!b.heat && o.spot(L.at, y)) { o.strike(L.at, y); b.heat = L.rest; } }
+    b.level = Math.min(L.low, b.level + way * L.climb); return 0; }
   const COND = {
     face: b => { b.look = 1; }, faceGo: b => { b.look = 0; }, end: () => HERE, skip: () => 0, hover(b) { b.go = 1; },   // hover：床から浮いて進む体の係（$C4:7A10）。いつも行く向きへ動く
    
@@ -20,6 +25,7 @@ const BRAIN = (function () {
     offscreen(b, o, n) { const m = s16(n); if (o.at > -24 - m && o.at < 280 + m) return 0; b.dir = o.at < 128 ? 1 : -1; return 1; },
     phase: (b, o, n) => o.phase >= n, phaseAt: (b, o, n) => o.phase === n, foot: (b, o) => land(o), high: (b, o) => o.ty - o.y < -64,
     low(b, o) { if (land(o)) b.sink = !(o.t & 63) && o.thin && o.ty - o.y >= 24; else b.sink = 0; return o.sy >= 208; },   // 画面の下の端に近い。ついでに、下の相手へは、すり抜け足場を降りる
+    scout,
     script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),
     call(b, o, at) { b.back = { id: b.id, at: b.at, i: b.i, f: b.f, till: b.till }; b.id = null; return go(b, at); } };
   const fall = (b, o) => { if (b.down) { if (land(o) && b.f < 30) return STAY; b.down = 0; return HERE; } if (o.thin && o.y - o.ty < -10) { b.down = 1; return STAY; } };   // 足場から下の相手の方へ降りる。HERE：降りた
@@ -31,7 +37,8 @@ const BRAIN = (function () {
     dirX(b) { b.go = 1; }, leap(b) { b.go = 1; },
     goal(b, o, v) { b.goal = s16(v); }, goalAny(b, o) { b.goal = o.dice(256); },
     range(b, o, far, slack) { b.goal = Math.max(16, Math.min(240, o.tx + (o.tx > o.x ? -far : far))); return head(b, o, b.goal) < slack ? 0 : STAY; },
-    reach: (b, o) => (head(b, o, b.goal) <= 8 ? 0 : STAY), reachIn: (b, o, n) => (b.f >= n || head(b, o, b.goal) <= 8 ? 0 : STAY),
+    reach: (b, o, n = 8, test, v) => ((SEEN[test] && SEEN[test](o, s16(v))) || head(b, o, b.goal) <= n ? 0 : STAY),   // test：行き先に着く前でも、これが成り立てば次へ（読 $C1:F372）
+    reachIn: (b, o, n) => (b.f >= n || head(b, o, b.goal) <= 8 ? 0 : STAY),
     sway(b, o, n) { if (!(b.f - 1 & 8)) b.goal = o.tx - o.tface * n; return head(b, o, b.goal) < 16 ? 0 : STAY; },   // 相手の後ろへ回りこむ
     auto(b) { b.auto[0] = 1; }, cease(b) { b.auto[0] = 0; }, auto2(b) { b.auto[1] = 1; }, cease2(b) { b.auto[1] = 0; },
     set(b, o, v) { mark(b, v, 1); if (v & 0x8000) o.shoot(0); if (v & 0x4000) o.shoot(1); }, unset(b, o, v) { mark(b, v, 0); }, level(b, o, v) { b.level = (v & 255) * 4 - 768; },   // 欄 $2E：0200・0100 は撃ち続ける（主・副）、8000・4000 は 1 発（主・副）。level：床から浮く高さ px（$C1:EC61）
@@ -42,9 +49,11 @@ const BRAIN = (function () {
     markY(b, o) { b.y = o.wy; }, ifSameY(b, o, at) { if (!land(o)) return STAY; if (Math.abs(o.wy - b.y) < 4) return go(b, at); },
     fire(b, o) { o.shoot(0); }, fire2(b, o) { o.shoot(1); }, burst(b, o, v) { if (b.f >= v >> 8) return 0; if (!(b.f & v & 255)) o.shoot(0); return STAY; },
     until: (b, o) => (land(o) ? 0 : STAY), while: (b, o) => (land(o) ? 0 : STAY), crouch(b) { b.duck = 1; return b.f < KNEEL ? STAY : 0; }, rise(b) { if (b.f) b.duck = 0; return b.f < RISE + 1 ? STAY : 0; },
+    drop(b, o, def, id) { o.drop(def, id); }, crowd(b, o, n, at) { if (o.crowd() >= n) return go(b, at); },   // drop：別の敵を放す。crowd：敵が n 体以上なら行く
     flip(b) { b.dir = -b.dir; }, awayNear(b, o) { b.dir = o.x < 128 ? -1 : 1; }, awayRight(b) { b.dir = 1; }, stay: () => STAY, gone(b) { b.gone = 1; return STAY; }, left(b) { b.gone = 2; return STAY; },
     rank: (b, o, id) => { if (o.over) return swap(b, id); }, script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),   // rank：自機の主武器の段が、この敵の段より上なら、強い脚本に替わる（読 $C1:F089）
     lot(b, o, ...L) { let r = o.dice(256); for (const [t, at] of L) if ((r -= t) < 0) return go(b, at); } };
+  const SEEN = { 0xF398: (o, v) => o.at + o.cam < v, 0xF3A5: (o, v) => o.at + o.cam >= v, 0xF3C5: (o, v) => o.sy >= v && o.sy < 192 };   // reach の test：面の横が v より左・右、画面の縦が v〜192
   const list = b => B.scripts[b.id || b.back.id][2][b.at];
   function think(b, o) {
     let n = 0; if (b.id) for (let L = B.scripts[b.id][1], i = 0; i < L.length;) { if (++n >= b.till) break; const [op, ...a] = L[i++]; if (!COND[op](b, o, ...a)) { i++; continue; }

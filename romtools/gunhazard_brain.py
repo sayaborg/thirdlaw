@@ -31,7 +31,7 @@ COND = {0x78A7: '相手を向く', 0x78A0: '自機を向く', 0x75FC: '（ここ
 
 def size(op):
     if op in JUMP: return JUMP[op]
-    if not 0xE000 <= op < 0xFB00: return None
+    if not 0xE000 <= op < 0xFE00: return None
     seen, _ = G.flow(1, op); L = [0xEBF2 - int(m[1], 16) for m in (re.match(r'(?:JMP|BRA|B..) \$(EB[EF].)', q['text']) for q in seen.values()) if m and 0xEBEA <= int(m[1], 16) <= 0xEBF2]
     return max(L) if L and max(L) >= 2 else None
 
@@ -62,6 +62,7 @@ def script(s):
             if n is None: L.append((op, None)); break
             a = [WORD(p + i) for i in range(2, n, 2)]; L.append((op, a)); p += n
             if op in (0xF10F, 0xEF6C, 0xEF4D): todo.append(a[0])
+            if op == 0xF052: todo.append(a[1])
             if op in (0xEF54, 0xF089): more.append(a[0])
             if op in (0xEF54, 0xEF4D): break
     return WORD(s), conds, states, more
@@ -78,10 +79,11 @@ def show(s, done):
 # ゲームに渡す命令の名前（src/brain.js が動かす）。ここに無い命令は [skip, 番地] になる
 WORDS = {0xF712: 'move', 0xF75B: 'stop', 0xEDA6: 'wait', 0xF65E: 'jump', 0xEE72: 'goal', 0xEE7A: 'goalAny', 0xF176: 'range', 0xF85E: 'cease', 0xF856: 'auto', 0xF10F: 'downElse', 0xF67B: 'down', 0xEE38: 'markY', 0xEF6C: 'ifSameY', 0xF4CE: 'flag', 0xF4C6: 'unflag', 0xF540: 'fast', 0xF538: 'slow',
          0xF2D2: 'reach', 0xF2AD: 'reach', 0xF2F7: 'reach', 0xF3D3: 'reachIn', 0xF84E: 'fire', 0xF831: 'burst', 0xF14B: 'until', 0xF159: 'while', 0xF746: 'dash', 0xF866: 'fire2', 0xF86E: 'auto2', 0xF876: 'cease2', 0xF4DE: 'set', 0xF4D6: 'unset', 0xEE86: 'level', 0xF372: 'reach', 0xF167: 'falling', 0xF43A: 'sway', 0xF089: 'rank', 0xEF54: 'script', 0xEF4D: 'goto', 0xEDF0: 'flip', 0xEDEC: 'flip', 0xF6EF: 'gone', 0xF6FF: 'left',
-         0xEBF7: 'stay', 0xF570: 'burn', 0xF568: 'coast', 0xF5D3: 'put', 0xF8F0: 'fly', 0xF8DC: 'coast', 0xED8C: 'dirX', 0xEC97: 'lot', 0xED09: 'leap', 0xECC8: 'leap', 0xF7F8: 'crouch', 0xF81B: 'rise', 0xEDB7: 'wait', 0xFA0E: 'awayNear', 0xFA06: 'awayRight', 0xED6E: 'dirX', 0xED43: 'dirX',
+         0xEBF7: 'stay', 0xF570: 'burn', 0xF568: 'coast', 0xF5D3: 'put', 0xF8F0: 'fly', 0xF8DC: 'coast', 0xED8C: 'dirX', 0xEC97: 'lot', 0xED09: 'leap', 0xECC8: 'leap', 0xF998: 'drop', 0xF052: 'crowd', 0x7E54: 'scout', 0xF7F8: 'crouch', 0xF81B: 'rise', 0xEDB7: 'wait', 0xFA0E: 'awayNear', 0xFA06: 'awayRight', 0xED6E: 'dirX', 0xED43: 'dirX',
          0x7757: 'phase', 0x777A: 'phaseAt', 0x76A5: 'foot', 0x77C8: 'high', 0x7AAB: 'low', 0x7A10: 'hover', 0x78A7: 'face', 0x78A0: 'face', 0x75FC: 'end', 0x76E0: 'ordered', 0x77B2: 'wall', 0x7BAE: 'strayed', 0x76F0: 'offscreen', 0x79E7: 'faceGo', 0x79FE: 'faceGo', 0x77E1: 'closer', 0x7660: 'weak', 0x778A: 'hurtBeat', 0x77A3: 'hurt', 0x7654: 'script', 0x760F: 'call', 0x7624: 'call', 0x75FF: 'goto'}
-MADE = {'1-1': (0, 0), '1-2': (1, 0), '1-3': (2, 0), '1-5b': (5, 0), '1-5c': (6, 0), '2-1': (12, 0), '2-2': (13, 0), '2-3a': (14, 0), '2-3b': (15, 0), '2-4': (16, 0), '2-5a': (17, 0), '2-5b': (18, 0), '2-5c': (19, 0), '2-6a': (20, 0), '2-6b': (21, 0), '2-7': (22, 0), '2-8': (23, 0), '3-1': (26, 0)}
-CAST = {0xBB33: [0x812E]}   # 面の表に無く、段取りが出す敵と、その行動の脚本（アーク。飛ぶ段から地上の一騎打ち 81AE へ移る）
+MADE = {'1-1': (0, 0), '1-2': (1, 0), '1-3': (2, 0), '1-5b': (5, 0), '1-5c': (6, 0), '2-1': (12, 0), '2-2': (13, 0), '2-3a': (14, 0), '2-3b': (15, 0), '2-4': (16, 0), '2-5a': (17, 0), '2-5b': (18, 0), '2-5c': (19, 0), '2-6a': (20, 0), '2-6b': (21, 0), '2-7': (22, 0), '2-8': (23, 0), '3-1': (26, 0), '3-2': (27, 0)}
+CAST = {0xBB33: [0x812E], 0xB712: [0x899C]}   # 面の表に無く、段取りが出す敵と、その行動の脚本（アーク：飛ぶ段から地上の一騎打ち 81AE へ移る。面 3-2 のヘリ）
+DROP = 0xF998
 THINK = 0xEBC3   # 脚本で動く敵の係（定義の ＋2A）
 
 
@@ -113,9 +115,12 @@ def data():
     def add(s):
         k = '%04X' % s
         if s < 0x8000 or k in scripts: return
-        first, conds, states, more = script(s); put = lambda o, a: [WORDS[o], *(a or [])] if o in WORDS else ['skip', '%04X' % o]
+        first, conds, states, more = script(s); put = lambda o, a: drop(a[0]) if o == DROP else [WORDS[o], *(a or [])] if o in WORDS else ['skip', '%04X' % o]
         scripts[k] = ['%04X' % first, [put(o, a) for o, a in conds], {'%04X' % q: [put(o, a) for o, a in L] for q, L in states.items()}]
         for m in more: add(m)
+
+    def drop(p):   # 敵が敵を放す命令（C4:38A7）。放す物の表は $C7：[定義, 性質, 札, 横, 縦, 脚本]
+        d, par = at(0x70000 + p), at(0x7000A + p); foe(d, par); return [WORDS[DROP], '%04X' % d, '%04X' % par]
 
     def foe(d, par):
         if at(0x20000 + d + 0x2A) != THINK: return False
@@ -131,6 +136,7 @@ def data():
         for L in (scripts[k][1], *scripts[k][2].values()):
             for c in L:
                 if c[0] in ('script', 'goto', 'call', 'rank', 'downElse', 'ifSameY'): c[1] = '%04X' % c[1]
+                elif c[0] == 'crowd': c[2] = '%04X' % c[2]
                 elif c[0] == 'lot': c[1:] = [[t, '%04X' % g] for t, g in c[1:]]
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original', 'gunhazardbrain.js'); line = lambda o: '{\n' + ',\n'.join(f'    {json.dumps(k)}: {json.dumps(v)}' for k, v in o.items()) + ' }'
     with open(out, 'w') as f:
