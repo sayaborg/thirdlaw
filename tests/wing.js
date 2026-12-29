@@ -23,5 +23,13 @@ const gap = w => Math.abs(w.wing.w.m.x - w.m.x);
 for (const [got, name] of [[0, '6 で拾えなければ、7 を休む'], [1, '6 で拾えば、7 にも出る']]) { let w = play('v:11', { enter: false }); frame(w, {}); calm(w); const there = !!w.wing; w.wing.hp = 0; frame(w, {}); const man = w.wing.man; for (let f = 0; got && f < 1800 && w.wing.man; f++) { w.m.hp = w.m.hpMax; frame(w, { mx: Math.abs(man.w.m.x - w.m.x) < 3 ? 0 : Math.sign(man.w.m.x - w.m.x) }); }
   GM.leave(w); w = play(ID, { keep: true }); let ship = 0; const said = new Set(); run(w, 900, {}, q => { ship = Math.max(ship, (q.deco || []).filter(e => e.type === 's1mate').length); if (q.st.msgT > 0) said.add(q.st.msg); });
   ok(name, there && (got ? ship === 1 && w.wing && !WG.resting(w) : ship === 0 && !w.wing && WG.status(w).includes('休み') && [...said].some(t => t.includes('艦に残り'))), WG.status(w) + '　艦から出た味方 ' + ship); }
-{ const w = play('v:0', { enter: false }); frame(w, {}); ok('欄 wing の無い面には出ない', !w.wing && WG.status(w) === ''); }
+{ const w = play('v:1', { enter: false }); frame(w, {}); ok('欄 wing の無い面には出ない', !w.wing && WG.status(w) === ''); }
+// 任務 1：ハーマンは、原作の会話 89BA が終わると艦へ帰る。それまでは、弾が尽きても居て、倒されても失わない
+for (const [name, hit, at] of [['会話で帰る', () => {}, ''], ['弾が尽きても、会話までは付いてくる', e => { e.wing.rounds = 0; }, ''], ['倒される傷でも、会話までは失わず、身を隠す', e => { e.hp = 0; }, 'hurt']]) {
+  const w = play('v:0', { enter: false }), s = w.st; run(w, 3, {}); const e = w.wing, q = e.wing; hit(e); run(w, 300, {}); const o0 = q.out; Object.assign(s, { told: '89BA', conv: 'v', pages: [], msg: 'うわっ', msgT: 2, msgL: 2 }); run(w, 60, {}); const o1 = q.out; run(w, 120, {});
+  ok('ハーマン：' + name, e.who.name === 'ハーマン' && o0 === at && o1 === at && q.out === (at || 'home') && !e.man && q.hp > 0 && !WG.muster(w.carry.wing, 'V2').harman, [o0, o1, q.out].join('／')); }
+// 段差の多い面：自機が跳んで上がり、すり抜ける足場から降りても、通った道をたどって来る
+{ const w = play('v:0', { enter: false }); w.enemies = []; run(w, 3, {}); const X = x => w.st.X(x), PLT = require('../src/stage1boss.js'), Y = PLT.Y, go = [[1560, 388], [1800, 388], [1975, 448], [2100, 388], [2230, 388], [2420, 488], [2700, 488]]; let i = 0, far = 0;
+  run(w, 60 * 110, q => { const m = q.m, on = m.feet.some(f => f.st !== 'AIR'), g = go[i], near = Math.abs(X(g[0]) - m.x) < 2; m.fuel = 1; q.enemies = q.enemies.filter(e => e.ally); if (near && on && Math.abs(m.y - 3.5 - Y(g[1])) < 7 && i < go.length - 1) i++; return S.chaseWay(m, [0, 0], [X(g[0]), near ? Y(g[1]) - 1 : Y(Math.min(g[1], i ? go[i - 1][1] : g[1])) + 6]); }, q => { far = Math.max(far, gap(q)); });
+  ok('段差を越えて付いてくる', i === go.length - 1 && gap(w) < R.far && Math.abs(w.wing.w.m.y - w.m.y) < 4, '着いた所 ' + i + '、終わりの間 ' + gap(w).toFixed(1) + ' m、一番離れた時 ' + far.toFixed(1) + ' m'); }
 process.exitCode = bad;

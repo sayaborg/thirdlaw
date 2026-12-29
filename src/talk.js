@@ -23,10 +23,10 @@ const TALK = (function () {
   // 用語の読みかえ：作品 → ［元の言葉, 読みかえ］の並び（src/story.js の WORDS）。null なら原作の文のまま。頁を取り出すここ 1 か所だけで置きかえる
   let words = null; const reword = W => { words = W; }, worded = (game, t) => ((words && words[game]) || []).reduce((a, [from, to]) => a.split(from).join(to), t);
   function put(s, t, sec, who) { s.msg = t; s.msgT = s.msgL = sec; s.who = who || null; }   // msgL：この文を出す長さ（下の shown が使う）
-  function begin(s, game, pages) { s.conv = game; s.convN = (s.convN || 0) + 1; if (pages.length) show(s, pages); }   // 原作の会話を始める。conv：会話の作品（こちらで書いた短い知らせの間は無い）、convN：何回目の会話か
+  function begin(s, game, pages, id) { s.told = id || null; s.conv = game; s.convN = (s.convN || 0) + 1; if (pages.length) show(s, pages); }   // 原作の会話を始める。conv：会話の作品（こちらで書いた短い知らせの間は無い）、convN：何回目の会話か、told：原作の会話の番地（僚機が帰る時など、会話に合わせて動く物が見る。次の会話が始まるまで残る）
   function show(s, pages) { s.pages = pages.slice(1); put(s, pages[0].text, pageSec(pages[0]), pages[0].who); }
   // 文を出す。ids があれば原作の会話。ids（原作の文の番地）があり文の表がある版なら原作の文を頁ごとに。無ければ、こちらで書いた文 t を sec 秒
-  function say(s, game, t, sec, ids) { const pg = pagesOf(game, ids); if (!ids && talking(s)) return 0; s.conv = null; if (ids) begin(s, game, pg); if (pg.length) return pg.reduce((a, p) => a + pageSec(p), 0); s.pages = null; put(s, t, sec || 4); return s.msgL; }   // 返すのは、全部の頁を出し終わるまでの秒。原作の会話が出ている間は、こちらで書いた知らせは出さない（会話を途中で切らない）
+  function say(s, game, t, sec, ids) { const pg = pagesOf(game, ids); if (!ids && talking(s)) return 0; s.conv = null; if (ids) begin(s, game, pg, ids); if (pg.length) return pg.reduce((a, p) => a + pageSec(p), 0); s.pages = null; put(s, t, sec || 4); return s.msgL; }   // 返すのは、全部の頁を出し終わるまでの秒。原作の会話が出ている間は、こちらで書いた知らせは出さない（会話を途中で切らない）
   // 毎フレーム（物理の 1 歩ごと）：残りの秒を減らし、尽きたら次の頁
   function step(s, dt) { if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) show(s, s.pages); } }
   // 読み終えた人が先へ送る（原作の会話だけ。こちらで書いた知らせは時間で消える）：次の頁へ。最後の頁なら会話を終える
@@ -45,7 +45,7 @@ const TALK = (function () {
   //  L を渡さないときは、作品の表の lists(場面) を使う（ヴァルケン ステージ1〜3）
   const listsOf = (game, sc) => (BOOKS[game] && BOOKS[game].lists ? BOOKS[game].lists(sc) : []);
   function lists(s, game, L, v) { if (!L || !L.length) return; s.dlgI = s.dlgI || L.map(() => 0);
-    L.forEach(([key, pairs], k) => { const q = pairs[s.dlgI[k]]; if (q && v[key] !== undefined && v[key] >= q[0]) { s.dlgI[k]++; const pg = pagesOf(game, q[1]); if (pg.length) begin(s, game, pg); } }); }
+    L.forEach(([key, pairs], k) => { const q = pairs[s.dlgI[k]]; if (q && v[key] !== undefined && v[key] >= q[0]) { s.dlgI[k]++; const pg = pagesOf(game, q[1]); if (pg.length) begin(s, game, pg, q[1]); } }); }
   const faceOf = s => (s && s.msgT > 0 && s.who) || null;   // 今の頁の話し手の顔の絵の名前。ヴァルケンは絵の資源の番号（会話の印 FA・FF）、レイノスは頁の頭の話し手の番号、レイノス2 は任務ごとの話し手の番号
   const talking = s => !!(s && s.pages && s.msgT > 0);   // 原作の会話の文が出ている間（こちらで書いた短い知らせは含めない）
   const has = game => !!(BOOKS[game] && BOOKS[game].table());
