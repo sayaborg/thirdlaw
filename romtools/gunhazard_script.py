@@ -2,6 +2,7 @@
 """ガンハザードの「面の段取りの表」を ROM から読む。面を始めて、今の表の場所を主記憶から取り、段ごとの処理を逆アセンブルして出す。
   python3 romtools/gunhazard_script.py 面 [進めるフレーム数（始めの値 300）]
   python3 romtools/gunhazard_script.py talk 面 [進めるフレーム数]   … 段ごとに始まる会話だけを、始まり方・番地・頭の文で並べる
+  python3 romtools/gunhazard_script.py said                     … 物の行動の脚本（バンク $A9）が始める会話を、全部の面の分、番地の順に並べる
 進める係の物（枠 $0E40〜$1340 のうち、処理の番地が $EAA7 の物）の ＋8〜＋A が表の場所（$C7 の中）。表は 2 バイトの番地の並びで 0 で終わり、今の段は主記憶 $1CE4。
 番地は $C4 の処理。段は毎フレーム呼ばれ、$1CE4 を 1 つ増やすと次へ進む。処理が続く語（待つ画面の位置など）を取る段があり、その語は番地ではない。
 会話は $C4:556E（A＝文の番地、Y＝始め方）で予約する。Y の上 2 bit が窓の種類（KIND）、下 14 bit が始まるまでの間（f）。予約は 4 つまで重なり、$C4:54D6 が毎フレーム数えて始める。"""
@@ -40,6 +41,16 @@ def talk(stage, frames=300):
         n += 1
 
 
+OPS = {0xF92E: 0, 0xF933: 1, 0xF970: 2, 0xF975: 3}   # 行動の脚本の、会話を始める為（次の語が文の番地）→ KIND
+
+
+def said():
+    import gunhazard_text as T
+    for a in range(0x8000, 0xFFFC, 2):
+        v, text = (data[0x290000 | a + k] | data[0x290000 | a + k + 1] << 8 for k in (0, 2))
+        if v in OPS: bank, how = KIND[OPS[v]]; print(f'$A9:{a:04X} → ${bank}:{text:04X}（面は{how}）{" ".join(T.read((int(bank, 16) & 0x3F) << 16 | text)[0].split())[:40]}')
+
+
 def table(stage, frames):
     g = Game(); g.start(0, stage)
     for f in range(int(frames)): g.e.step(right(f))
@@ -59,4 +70,4 @@ def main(stage, frames=300):
 
 
 if __name__ == '__main__':
-    (talk if sys.argv[1] == 'talk' else main)(*sys.argv[1 + (sys.argv[1] == 'talk'):])
+    {'talk': talk, 'said': said}.get(sys.argv[1], main)(*sys.argv[1 + (sys.argv[1] in ('talk', 'said')):])

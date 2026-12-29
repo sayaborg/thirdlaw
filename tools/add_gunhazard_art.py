@@ -4,11 +4,11 @@
 面の絵（romtools/gunhazard_map.py・gunhazard_stage.py が作った物）は、地図 ghfg_<面>・奥の景色 far_gh<面>・弾で欠けた升 ghchip_<面>。色の組の替わる面は、替わった後の絵を skin_gh<組>_<名前> で入れる（page.html の skinOf）。
   名前：gh<番号> ＋ torso・thighn・shinn・footn・thighf・shinf・footf・armA・armB、弾 vx_shot_gh…
 使い方: python3 tools/add_gunhazard_art.py"""
-import glob, json, os, subprocess
+import base64, glob, io, json, os, subprocess
 from PIL import Image
 from pics import cut_leg, uri
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); D = os.path.join(ROOT, 'assets/original/sprites/gunhazard/')
-NAMES = {'ghvul': '_rot', 'ghsg': '', 'ghla': '_in', 'ghnap': '', 'ghmis': '_rot', 'ghbaz': '_rot', 'ghring': '', 'ghlob': '', 'ghup': '', 'ghpuff': '', 'ghstep': '', 'ghbnc': '', 'ghbnt': '', 'ghmina': '', 'ghminb': '', 'ghflam': '', 'ghseek': '_car', 'ghfire': '', 'ghglow': '', 'ghgrit': '', 'ghflash': '', 'ghspark': '', 'ghmuz': '', 'ghcase': '', 'ghvan': '', 'ghleros': '', 'gharc': '', 'ghfoe': '', 'ghcar': '', 'ghshd': '', 'ghman': '', 'ghfell': '', 'ghpop': '', 'ghspk': '', 'ghal': '', 'ghbren': '', 'ghdoor': '', 'ghlie': '', 'ghpres': '', 'ghgi': '', 'ghcap': '', 'ghgun': '_dir', 'ghbig': '', 'ghhop': '', 'ghlow': '', 'ghkeg': '', 'ghcrate': '', 'ghbox': '', 'ghcan': '', 'ghitem': '', 'ghray': '', 'ghsun': '', 'ghcru': '', 'ghlimo': '', 'ghsec': '', 'ghember': '', 'ghshell': '', 'ghnade': '', 'ghship': '', 'ghraid': '', 'ghrand': '', 'ghvil': '', 'ghpod': '', 'ghgas': '', 'ghgru': '', 'ghgru2': '', 'ghldr': '', 'ghpor': '', 'ghrain': '', 'ghbike': '', 'ghmort': '', 'ghmine': '', 'ghcard': '', 'ghcsh': '', 'ghbit': '_rot', 'ghtad': '', 'ghquad': '', 'ghgren': '', 'ghtank': '', 'ghdisc': '', 'ghtmin': '', 'ghcore': '', 'ghroot': '', 'ghhov': '', 'ghhov2': '', 'ghgen': '', 'ghsnow': '', 'ghbomb': '_rot'}   # 絵の名前の終わり（page.html の shotPic・beamPut）：_rot は進む向きへ回す、_in は光の線
+NAMES = {'ghvul': '_rot', 'ghstick': '_rot', 'ghsg': '', 'ghla': '_in', 'ghnap': '', 'ghmis': '_rot', 'ghbaz': '_rot', 'ghring': '', 'ghlob': '', 'ghup': '', 'ghpuff': '', 'ghstep': '', 'ghbnc': '', 'ghbnt': '', 'ghmina': '', 'ghminb': '', 'ghflam': '', 'ghseek': '_car', 'ghfire': '', 'ghglow': '', 'ghgrit': '', 'ghflash': '', 'ghspark': '', 'ghmuz': '', 'ghcase': '', 'ghvan': '', 'ghleros': '', 'gharc': '', 'ghfoe': '', 'ghcar': '', 'ghshd': '', 'ghman': '', 'ghfell': '', 'ghpop': '', 'ghspk': '', 'ghal': '', 'ghbren': '', 'ghdoor': '', 'ghlie': '', 'ghpres': '', 'ghgi': '', 'ghcap': '', 'ghgun': '_dir', 'ghbig': '', 'ghhop': '', 'ghlow': '', 'ghkeg': '', 'ghcrate': '', 'ghtrc': '', 'ghbox': '', 'ghcan': '', 'ghitem': '', 'ghray': '', 'ghsun': '', 'ghcru': '', 'ghlimo': '', 'ghsec': '', 'ghember': '', 'ghshell': '', 'ghnade': '', 'ghship': '', 'ghraid': '', 'ghrand': '', 'ghvil': '', 'ghpod': '', 'ghgas': '', 'ghgru': '', 'ghgru2': '', 'ghldr': '', 'ghpor': '', 'ghrain': '', 'ghbike': '', 'ghmort': '', 'ghmine': '', 'ghcard': '', 'ghcsh': '', 'ghbit': '_rot', 'ghtad': '', 'ghquad': '', 'ghgren': '', 'ghtank': '', 'ghdisc': '', 'ghtmin': '', 'ghcore': '', 'ghroot': '', 'ghhov': '', 'ghhov2': '', 'ghgen': '', 'ghsnow': '', 'ghbomb': '_rot'}   # 絵の名前の終わり（page.html の shotPic・beamPut）：_rot は進む向きへ回す、_in は光の線
 if __name__ == '__main__':
     body = json.loads(subprocess.check_output(['node', '-p', 'JSON.stringify(require("./src/sim.js").GHBODY)'], cwd=ROOT))
     path = os.path.join(ROOT, 'assets/original/art.json'); art = {k: v for k, v in json.load(open(path)).items() if not k.startswith(('gh', 'vx_shot_gh', 'far_gh', 'skin_gh'))}; n0 = len(art)
@@ -23,6 +23,11 @@ if __name__ == '__main__':
         for y in range(arm.height):
             for x in range(arm.width): (B if y >= elb[1] - 2 or x >= cut and y >= elb[1] - 5 else A).putpixel((x, y), arm.getpixel((x, y)))
         art['gh%sarmA' % n], art['gh%sarmB' % n] = uri(A), uri(B)
+    # 機体の色違い（形が同じで、色の組だけが違う）：dye_<機体の番号>_<名前>.png の上の行の色を、下の行の色に置きかえた部品を skin_gh<名前>_… で入れる
+    for f in sorted(glob.glob(D + 'dye_*.png')):
+        n, who = os.path.basename(f)[4:-4].split('_'); q = Image.open(f).convert('RGBA'); dye = {q.getpixel((x, 0)): q.getpixel((x, 1)) for x in range(q.width)}
+        for k in [k for k in art if k.startswith('gh' + n)]:
+            im = Image.open(io.BytesIO(base64.b64decode(art[k].split(',')[1]))).convert('RGBA'); [im.putpixel((x, y), dye[im.getpixel((x, y))]) for x in range(im.width) for y in range(im.height) if im.getpixel((x, y))[3]]; art['skin_gh%s_%s' % (who, k)] = uri(im)
     for f in sorted(glob.glob(D + 'gh*.png')):
         name = os.path.basename(f)[:-4]; end = NAMES[name.rstrip('12345')]
         for e in ('_in', '_loop') if end == '_in' else (end,): art['vx_shot_' + name + e] = uri(op(name))

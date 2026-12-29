@@ -1,5 +1,5 @@
 // 僚機（src/wing.js）：出る・付いてくる・自機と別の敵を撃つ・傷か弾切れで引く・脱出しても任務は続く・次の場面へ様子を持ち越す・任務の始めとやり直しで戻る
-const { play, frame, sow, GM } = require('./world.js'), S = require('../src/sim.js'), WG = require('../src/wing.js');
+const { play, frame, sow, GM } = require('./world.js'), S = require('../src/sim.js'), A = S, WG = require('../src/wing.js');
 let bad = 0; const ok = (name, c, v = '') => { console.log((c ? 'ok  ' : 'NG  ') + name + '　' + v); if (!c) bad = 1; };
 const ID = 'v:12', R = WG.ROLE.line, start = (opt = {}) => { const w = play(ID, { enter: false, ...opt }); sow(w, 977); frame(w, {}); return w; };
 const calm = w => { (w.st.todo || []).forEach(o => { o.done = 1; }); w.st.act = []; w.enemies = w.enemies.filter(e => e.ally); };   // 敵の出ない面にする
@@ -32,4 +32,6 @@ for (const [name, hit, at] of [['会話で帰る', () => {}, ''], ['弾が尽き
 { const w = play('v:0', { enter: false }); w.enemies = []; run(w, 3, {}); const X = x => w.st.X(x), PLT = require('../src/stage1boss.js'), Y = PLT.Y, go = [[1560, 388], [1800, 388], [1975, 448], [2100, 388], [2230, 388], [2420, 488], [2700, 488]]; let i = 0, far = 0;
   run(w, 60 * 110, q => { const m = q.m, on = m.feet.some(f => f.st !== 'AIR'), g = go[i], near = Math.abs(X(g[0]) - m.x) < 2; m.fuel = 1; q.enemies = q.enemies.filter(e => e.ally); if (near && on && Math.abs(m.y - 3.5 - Y(g[1])) < 7 && i < go.length - 1) i++; return S.chaseWay(m, [0, 0], [X(g[0]), near ? Y(g[1]) - 1 : Y(Math.min(g[1], i ? go[i - 1][1] : g[1])) + 6]); }, q => { far = Math.max(far, gap(q)); });
   ok('段差を越えて付いてくる', i === go.length - 1 && gap(w) < R.far && Math.abs(w.wing.w.m.y - w.m.y) < 4, '着いた所 ' + i + '、終わりの間 ' + gap(w).toFixed(1) + ' m、一番離れた時 ' + far.toFixed(1) + ' m'); }
+{ const w = play('g:2-7', { enter: false }); sow(w, 977); frame(w, {}); calm(w); A.placeBody(w.m, w.st.X(1400), A.groundAt(w.st.X(1400), w.st.Y(440))); let f = 0; const near = () => gap(w) < R.back + 2 * R.near && A.planted(w.wing.w.m) && Math.abs(A.footAt(w.wing.w.m) - A.footAt(w.m)) < 4; for (; f < 1500 && !near(); f++) { w.m.hp = w.m.hpMax; frame(w, {}); }
+  ok('高さ 14 m の段を越えて、付いてくる', near(), f + ' f　' + WG.status(w)); }
 process.exitCode = bad;
