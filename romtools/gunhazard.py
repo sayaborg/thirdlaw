@@ -94,6 +94,15 @@ def moves():
               f'／落下 {dv(hop[8:40, 1]):.4f}、押す間 {dv(hold[2:20, 1]):.4f}、噴射で上昇 {-dv(hold[80:110, 1]):.4f} 上限 {-hold[60:, 1].min():.2f}')
 
 
+def air():
+    """宙の横の動き：跳んだ後に、離す・逆を押す・押し続ける時の横の速さ（4 f おき）"""
+    g = Game(); g.start(0, '5-1'); R, L, N, B = ['RIGHT'], ['LEFT'], [], ['B']
+    for name, pre in (('歩き', [R] * 40), ('ダッシュ', [R] * 3 + [N] * 3 + [R] * 12), ('立ち', [N] * 20)):
+        for how, k in (('離す', N), ('逆', L), ('押す', R)):
+            v = g.play(pre + [pre[-1] + B] * 8 + [k + B] * 8 + [k] * 44)[:, 0]
+            print(f'{name}から跳んで{how}：', ' '.join(f'{a:.2f}' for a in v[len(pre) - 1::4]))
+
+
 def heights():
     g = Game()
     shot = lambda body: (g.start(body, '5-2'), np.array(g.e.img()).astype(int))[1]
@@ -178,4 +187,4 @@ def fuel():
 
 
 if __name__ == '__main__':
-    {'moves': moves, 'heights': heights, 'stages': stages, 'weapons': weapons, 'special': special, 'shots': shots, 'fuel': fuel}[sys.argv[1]]()
+    {'moves': moves, 'heights': heights, 'stages': stages, 'weapons': weapons, 'special': special, 'shots': shots, 'fuel': fuel, 'air': air}[sys.argv[1]]()
