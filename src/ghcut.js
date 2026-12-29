@@ -23,7 +23,7 @@
   const left = s => s.crew.filter(e => e.hp > 0), count = s => '収容 ' + s.savedN + '/' + CREW.at.length;
   const landing = (w, e, m) => ({ ...(e.pad || { mx: 0 }), ...(A.inAir(m) && m.vy < -HATCH.slow && w.st.my(A.footAt(m)) > FLOOR - HATCH.near ? { mx: 0, jump: true, throttle: 1 } : {}) });
   const near = (w, e) => left(w.st).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0];   // 歩兵は、切り離しを止めに、作業員をねらう
-  // 綱で降りる歩兵：床に着くまでは綱に沿って下がり、着いたら、ふつうの歩兵として動く
+  // 綱で降りる歩兵：床に着くまでは綱に沿って下がり、着いたら、ふつうの歩兵として動く。僚機は、降りている間は撃たない（自機の受け持ち。leadPilot）
   function roper(s, x) { const e = man(s, x, FLOOR - 24, 'man', { face: -1, prey: near }), run = e.step, foot = e.y; return Object.assign(e, { y: s.Y(HATCH.y), rope: 1, step: () => { e.y = Math.max(foot, e.y - ROPE.v / FPS); if (e.y === foot) { e.rope = 0; e.step = run; } } }); }
   function come(w, s, list, t) { s.lines = w.enemies.filter(e => e.rope && e.hp > 0).map(e => [e.x, s.Y(0), e.x, e.y]); const q = list.find(L => L[0] === t); if (!q) return; const y = FLOOR - 24;
     q[1].forEach((k, i) => { const x = Math.max(24, s.camL - 40 - 44 * i); w.enemies.push(k === 'man' ? man(s, x, y, 'man', { face: 1, prey: near }) : unit(s, k, x, { y: ground(s, x, y), face: 1 })); });
