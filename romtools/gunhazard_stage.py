@@ -28,6 +28,7 @@
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
   python3 romtools/gunhazard_stage.py home    → 面 5-6：ghlav.png（政府軍の可変機）・ghgen.png の 7〜10 コマ目・faces/g_linker*.png・g_pilot.png・g_genos2.png・g_albert6.png。先に romtools/scratch/verify/ghhome.py
+  python3 romtools/gunhazard_stage.py base    → 面 5-4：ghgun2.png（色違いの砲台）。先に romtools/scratch/verify/ghbase.py
   python3 romtools/gunhazard_stage.py capital → 面 5-8：ghbru.png（殴る機体）と、アーク・ジェノス・フェルダー・ルークの顔。先に romtools/scratch/verify/ghcap.py
   python3 romtools/gunhazard_stage.py palace  → 面 5-7：ghgrd.png（官邸の守備隊の機体）・ghfake.png（偽の大統領）・ghfel.png（フェルダー）・ghsol.png（官邸の兵）と、その顔。先に romtools/scratch/verify/ghpal.py
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
@@ -233,6 +234,22 @@ SHIP6 = (2301, 368, 240, 2425)   # 輸送機の前で画面が止まる所・床
 AIM = (0x37, 0x3C)   # 今の向きと、目当ての向き
 
 
+def guns(e, shot, L, name):
+    """回る砲台の向き 16 コマ。L：[状態の名前, 枠, 向けられる向き（上から時計回り、1 周 256）, 状態を読む係]"""
+    gun = {}
+    for st, a, turn, load in L:
+        load(); s = e.save()
+        for k in range(16):   # コマ k は、真下から反時計回りに 22.5° ずつ
+            v = (128 - 16 * k) % 256
+            if v not in {q % 256 for q in turn}: continue
+            e.load(s)
+            for _ in range(4): [e.data.memory.assign(0x7E0000 + a + q, '|u1', v) for q in AIM]; e.step([])
+            gun[k] = alone(shot(a, 64))
+    for k in (9, 10, 11): gun[k] = gun[16 - k].transpose(Image.FLIP_LEFT_RIGHT)   # 左上は自機が重なるので、右上を返す
+    gun[4] = gun[0].rotate(90); gun[12] = gun[4].transpose(Image.FLIP_LEFT_RIGHT)   # 真横：真下の絵を回す（天井の砲台は向かない）
+    paper([gun[k] for k in range(16)], name)
+
+
 def wall():
     g = Game(); g.start(0, '1-1', 1); e = g.e
     def shot(a, n, dy=0): w = e.ram()[WRAM]; x, y = word(w, a + 0x16) + 192, word(w, a + 0x1A) + 192 + dy; im = Image.new('RGBA', (640, 640)); im.paste(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)), (192, 192)); return im.crop((x - n, y - n, x + n, y + n))
@@ -241,18 +258,7 @@ def wall():
         P = []
         for st, a, t, flip in L: load(st, t); q = alone(shot(a, n)); P.append(q.transpose(Image.FLIP_LEFT_RIGHT) if flip else q)
         paper(P, name)
-    gun = {}
-    for st, a, n, turn in GUNS:
-        load(st, n, ['RIGHT']); s = e.save()
-        for k in range(16):   # コマ k は、真下から反時計回りに 22.5° ずつ
-            v = (128 - 16 * k) % 256
-            if v not in {q % 256 for q in turn}: continue
-            e.load(s)
-            for _ in range(4): [e.data.memory.assign(0x7E0000 + a + q, '|u1', v) for q in AIM]; e.step([])
-            gun[k] = alone(shot(a, 64))
-    for k in (9, 10, 11): gun[k] = gun[16 - k].transpose(Image.FLIP_LEFT_RIGHT)   # 左上は自機が重なるので、右上を返す
-    gun[4] = gun[0].rotate(90); gun[12] = gun[4].transpose(Image.FLIP_LEFT_RIGHT)   # 真横：原作の砲台は向かないので、真下の絵を回す
-    paper([gun[k] for k in range(16)], 'ghgun')
+    guns(e, shot, [(st, a, turn, lambda st=st, n=n: load(st, n, ['RIGHT'])) for st, a, n, turn in GUNS], 'ghgun')
     for name, st, t in (('ghshell', 'gun', 20), ('ghnade', 'big', 110)): load(st, t); q = alone(shot(0xBC0, 16)); x0, y0, x1, y1 = q.getbbox(); x, y = (x0 + x1) // 2 - 12, (y0 + y1) // 2 - 12; paper([q.crop((x, y, x + 24, y + 24))], name)
     # 輸送機は背景の面なので、画面が横に止まっている間の何枚もから、奥の景色・機体と人・床を除いて重ねる
     load('hop', 0); f, (L, floor, side, left), seen = 2060, SHIP6, []
@@ -1124,4 +1130,11 @@ def way():
     P = np.load('/tmp/ghway_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in {'luke2': 25, 'luke3': 11}.items()]
 
 
-if __name__ == '__main__': {'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def base():
+    """面 5-4：色違いの砲台（ghgun2.png。絵は面 1-5c の ghgun と同じで、色の組だけが違う）。先に ghbase.py"""
+    g = Game(); e = g.e
+    def shot(a, n): w = e.ram()[WRAM]; x, y = word(w, a + 0x16) + 192, word(w, a + 0x1A) + 192; im = Image.new('RGBA', (640, 640)); im.paste(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)), (192, 192)); return im.crop((x - n, y - n, x + n, y + n))
+    guns(e, shot, [(st, 0x1180, turn, lambda st=st: e.load(open(f'/tmp/ghbase_{st}.st', 'rb').read())) for st, turn in (('roof', range(80, 177)), ('floor', range(-64, 65)))], 'ghgun2')
+
+
+if __name__ == '__main__': {'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
