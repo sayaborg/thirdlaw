@@ -712,7 +712,7 @@ function blockedAhead(m, x0, d, len, ys, v = 0) { const P = m.P, tall = frame(m)
     if (fly) { const y = groundAt(x, top); g = fly.y - G / 2 * ((x - fly.x) / v) ** 2; if (y >= g) { g = y; fly = null; } else if (y === NOFLOOR) return false; else end++; }   // 前の点の高さから下を見るので、間で床を突き抜けない
     else g = Math.max(g, floorAlong(was, g, x, m.ign));
     const over = roof; roof = roofAt(x, g + P.stepMax);
-    was = x; if (solidAt(x, g + P.stepMax) || roof < g + tall && over - roof > P.stepMax) return true;
+    was = x; if (solidAt(x, g + P.stepMax) || roof < g + tall && over - roof > P.stepMax) return dx * i || 1e-6;
     if (fly) continue;
     const y = groundAt(x, g + P.stepMax);
     if (y > g - P.hStand) g = y; else if (v > 0 && y !== NOFLOOR) { fly = { x, y: g }; end++; } else return false; }
@@ -2640,7 +2640,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     let a, wheel = null; const dir = sgn(mx), v0 = m.vx * dir;
     const along = (a, q) => clamp(a, cB * (-q - gM * sB), cB * (q - gM * sB));   // 面に沿う力 q（1 kg あたり）で出る横の加速 cosβ（±q − g sinβ）の間に、狙う加速 a を収める
     // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。車輪で進む間（ダッシュと、離した後の惰行）は、出せる限りの噴射 zgMax で落とす（車輪の速さのまま段に当たると、足だけが止まって前へ倒れる）。段に当たったら脚で押さずに立つ（wallWas：前の拍に触れた壁の向き。押し続けると、胴が段の上へ乗り出す）。跳ぶ溜めの間は落とさない
-    const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = !m.jump && mx !== 0 && blockedAhead(m, m.x, dir, (over && v0 > 0 ? rolling ? over / (2 * P.zgMax) : walkD(P, v0, P.vTrip, gM) : 0) + P.tripGap, yS, Math.max(0, v0)), vWall = wallWas * dir < 0 ? 0 : P.vTrip;
+    const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), wall = mx !== 0 && blockedAhead(m, hip[0], dir, (over && v0 > 0 ? rolling ? over / (2 * P.zgMax) : walkD(P, v0, P.vTrip, gM) : 0) + P.tripGap, yS, Math.max(0, v0)), slow = !m.jump && wall, vWall = wallWas * dir < 0 ? 0 : P.vTrip;
+    // stop：車輪で進む間、残りの道のりで vTrip までちょうど落としきる減速。速さの差に比例させると、終わりぎわが弱くて間に合わない
+    const stop = rolling && slow && v0 > P.vTrip ? over / (2 * Math.max(slow - P.tripGap, 0.1)) : 0; D.wall = wall;
     const want = mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), vCap = m.jump ? jumpCap(m, hip[0], yS, dir, want, gM) : v0 <= 0 ? Infinity : climbCap(m, hip[0], yS, dir, gM), goal = dir * Math.min(slow ? vWall : Infinity, vCap, Math.abs(want));
     if (rolling) {
       // ダッシュ入力なしで車輪に乗っているのは、勢いよく着地したときとダッシュをやめたとき。
@@ -2648,7 +2650,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const keep = !inp.dash && inp.mx !== 0 && inp.mx * m.vx > 0;
       vdes = inp.dash ? inp.mx * P.vDash : keep ? inp.mx * P.vWalk : 0;
       const vRoad = roadCap(m, hip[0], yS, gM); if (Math.abs(vdes) > vRoad && vdes * m.vx > 0) vdes = sgn(vdes) * vRoad; if (slow) vdes = dir * Math.min(Math.abs(vdes), vWall);
-      a = (Math.abs(m.vx) > vRoad ? 8 : inp.dash || keep ? 3 : 8) * (vdes - m.vx);
+      a = (Math.abs(m.vx) > vRoad ? 8 : inp.dash || keep ? 3 : 8) * (vdes - m.vx); if (stop) a = -dir * stop;
       const drive = Math.min(P.aDrive, P.pw / Math.max(1, Math.abs(m.vx)));
       let lim = (a * m.vx > 0 || Math.abs(m.vx) < 0.5) ? drive : P.aBrake;
       const roll = 1.2, coast = keep && Math.abs(m.vx) <= vRoad; if (coast) lim = roll; // 惰行（転がりの抵抗だけ）
@@ -2742,7 +2744,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     //  胴の向きへ押すなら背中の 1 基（上の shove。もう使っていれば、残りを 3 基で）、逆へ押すなら宙と同じ 3 基の配分（背中の噴射は、真後ろから前へしか強く押せない）
     if (!P.man && !m.tow && !m.jump) {
       const off = Math.abs(m.vx) - (slow ? vWall : 0), back = inp.mx * m.facing < 0 && inp.mx * jet > 0, halt = !back && (P.keen && inp.mx * m.vx <= 0 || slow) && off > 0.1;
-      const q = back ? sgn(jet) * Math.min(top, gain * Math.abs(jet)) : halt ? -sgn(m.vx) * Math.max(0, Math.min(slow ? top : P.zgA, P.kv * off) - Math.abs(m.aAct)) : 0;
+      const q = back ? sgn(jet) * Math.min(top, gain * Math.abs(jet)) : halt ? -sgn(m.vx) * clamp((stop || P.kv * off) - Math.abs(m.aAct), 0, slow ? top : P.zgA) : 0;
       if (q * m.facing > 0 && !m.thr.length) shove(Math.abs(q)); else if (back || halt) { const plan = nextJets(); if (plan) plan(q, 0, 0, 1, false); pushJets(); }
       if (back) a = sgn(a) * Math.max(0, Math.abs(a) - Math.max(0, m.thr.reduce((r, t) => r + t[2], 0) * sgn(a) / P.M));   // 噴射で足りる分は、脚と車輪では押さない（床で押す分だけ、体を傾ける）
     }
@@ -3047,8 +3049,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const push = inp.mx * m.vx > 0;
   // 着く足：床へ寄る速さを片脚では受けきれない時は、足を運ぶ余裕が無いので、両足の車輪で受ける（車輪では留まれない急な坂を除く）
   const land = (x, y) => { const r = groundRect(x, y + 0.05, m.ign), v = Math.max(0, -leaving({ x }, y)) * flatOf(r); return v * v > legStop(P, gM, P.fLeg1) * flatOf(r) && wheelUp(P, gM, Math.abs(slopeOf(r))) ? 'RL' : landOn(P, alongTop(r, m.vx, m.vy), push); };
-  // ダッシュの操作で車輪を使うか：車輪では上れない急な上り坂では、足で歩いて登る（勢いのある間は landOn の決まりで車輪のまま）
-  const wheels = f => inp.dash && wheelUp(P, gM, sgn(inp.mx) * slopeOf(groundRect(f.x, f.y + 0.05, m.ign)));
+  // ダッシュの操作で車輪を使うか：車輪では上れない急な上り坂と、上がれない段の手前では、足で歩く（勢いのある間は landOn の決まりで車輪のまま）。段の前で車輪のまま押すと、前へ傾いて段に当たっては弾かれ、跳ぶ時も床を蹴れない
+  const wheels = f => inp.dash && !D.wall && wheelUp(P, gM, sgn(inp.mx) * slopeOf(groundRect(f.x, f.y + 0.05, m.ign)));
   const hipUp = hp[1] - gnd(hp[0], m.y);
   if (m.getup && tilt < P.upTilt && hipUp > P.lAir && !standable(P, m.grab)) m.getup = 0;   // 体がほぼ立って、手足のつかむ床（m.grab）が滑る急な坂で、伸ばした脚も床に届かない：もう床を押せないので、起き上がりを終え、ふだんどおりに着地する
   if (m.getup && tilt < P.upTilt && hipUp > P.hCrouch) for (const f of feet) if (f.st === 'AIR' && Math.abs((f.mass ? f.px : hp[0] + P.lAir * Math.sin(f.phi || 0)) - f.x) < P.landTol) release(f);   // 起き上がり：体がほぼ立って、腰がしゃがんだ高さまで上がり、宙の足が体に追いついたら（着地と同じ landTol。段の横に残った足から踏み出すと、段に阻まれて同じ所へ下ろし続ける）、歩く時と同じ足の運びで、足を体の下へ置く。着いたら（下の onLeg）、立つ脚に代わる
