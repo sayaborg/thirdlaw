@@ -167,16 +167,19 @@ const VK_WALK = { 0x10: [0.5, 0.4375, 0.375, 0.3125], 0x1A: [0.375, 0.3125, 0.25
 //  VK_TALL：種類 10 と大きさの違う機体の全高（絵の px。足の裏から頭の上まで。romtools/valken_suits.py・検証 558.1。実）。52 のほかは膝が前なので、形は自機と同じ
 const VK_TALL = { 0x12: 31, 0x36: 31, 0x66: 31, 0x32: 45, 0x68: 52, 0x6E: 50, 0x52: 26 };
 const NAMED = [0x10, 0x1A, 0x52];   // 名前のある行（suit・walker・s3walk）を持つ種類
+//   dashJet：宙で方向を押して、背中と肩の噴射で出せる横の速さ [原作の px／フレーム, 1 px の長さ, 離した後（0：止まる、1：惰性で進む、2：惰性で進み、dashJet より速い分は落とす）]。噴射のある機体は、自機も敵も味方もみな持つ（作品の値を受け継ぐ。人だけは無い）。速まる強さは、機体の値 zgA（無重力で押す加速）
+//     作品の値は原作の自機から（aircontrol.py・l2airrelease.py・gunhazard.py air。実）。ヴァルケンは原作では 2（ダッシュ跳びが 28 f で 1.5 へ落ちる）だが、噴射で自分から遅くなる理由が無いので 1
+const LY_AIR = [1.25, LY_PX, 1], L2_AIR = [1, L2_PX];
 const PDEF = {
-  valken: { walk: [[1.125, 0.875, 0.75, 0.5], PXM], jump: [10.5, 0.235] },                                           // AS-117A ヴァルケン（自機。原作の型式は ASS-117A。docs/WORLD.md 5.3）：基準の値。歩きは原作の 1.125 px／フレーム
+  valken: { walk: [[1.125, 0.875, 0.75, 0.5], PXM], jump: [10.5, 0.235], dashJet: [1.5, PXM, 1] },                                           // AS-117A ヴァルケン（自機。原作の型式は ASS-117A。docs/WORLD.md 5.3）：基準の値。歩きは原作の 1.125 px／フレーム
   suit: { from: 'valken', o: suitOverrides, walk: [VK_WALK[0x10], PXM], jump: VK_JUMP.suit[1] },             // 人型の敵メカ（原作の種類 10）
   walker: { from: 'valken', o: walkerOverrides, walk: [VK_WALK[0x1A], PXM], jump: VK_JUMP.walker[1] },       // 盾持ち（種類 1A）
   s3walk: { from: 'suit', o: vSized(VK_TALL[0x52], suitOverrides), walk: [VK_WALK[0x52], PXM], jump: VK_JUMP.s3walk[1] },          // ステージ3 の脚の多い敵（種類 52。解析 81）：歩きは原作の 0.75 px／フレーム。体は種類 10 と同じ形を、絵の高さに合わせる【案】
-  leynos: { from: 'valken', o: leynosOverrides, walk: [[1.125, 1.125, 1.125, 0.6], LY_PX], jump: [13.0, 0.263], zg: [0xD55 / 65536, LY_PX] },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
-  l2: { from: 'valken', o: l2Overrides, walk: [1.75, L2_PX], jump: L2BODY[1][4], dashJet: [1, L2_PX] /* 原作で、宙で方向を押して出せる横の速さ（l2airrelease.py） */ },       // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。寸法は上の l2Overrides
+  leynos: { from: 'valken', o: leynosOverrides, walk: [[1.125, 1.125, 1.125, 0.6], LY_PX], jump: [13.0, 0.263], dashJet: LY_AIR, zg: [0xD55 / 65536, LY_PX] },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
+  l2: { from: 'valken', o: l2Overrides, walk: [1.75, L2_PX], jump: L2BODY[1][4], dashJet: L2_AIR },       // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。寸法は上の l2Overrides
 };
 for (const k in VK_WALK) if (!NAMED.includes(+k)) PDEF['v' + k] = { ...(VK_TALL[k] ? { from: 'valken', o: vSized(VK_TALL[k], () => ({})) } : { from: 'suit' }), walk: [VK_WALK[k], PXM], jump: (VK_JUMP['v' + k] || VK_JUMP.suit)[1] };   // 場面 10 の種類 12 はふだん横に歩かず（考える処理 $84:9A7A が横を押さない）、耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実。検証 12 章・12.2）
-for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1] };   // レイノスの敵と味方
+for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1], dashJet: LY_AIR };   // レイノスの敵と味方
 PDEF.lydrop.o = () => { const b = leynosOverrides(), o = grown(16, () => b, LY_PX); return Object.assign(o, { tSwing: B.tSwing * o.thigh / b.thigh, stepThr: b.stepThr }); };
 //   lydrop：運ばれてきて落ちる小さい機体（全高 16 px。形は自機と同じ【案】）。歩く速さは大きい機体と同じ（原作の値）で脚だけ短いので、1 歩の時間も脚の長さの比で短くする（しないと、急な下り坂で足が間に合わずに倒れる）
 //   flies：重さのある所を、無重力と同じ 3 基の噴射で水平のまま飛ぶ機体（世界の欄 fly と同じ）。噴射の強さは、acc に重さを支える分を足す
@@ -219,8 +222,8 @@ PDEF.l2hum = { from: 'l2', walk: [22 / 16, L2_PX], dash: [126 / 16, L2_PX], acc:
 //  寸法【案】：脚の関節が絵から読めない（膝が腿の絵の中に隠れている）ので、形は種類 10 と同じにして、全高を立ち絵 36 px・43 px に合わせる（検証 507.2）
 //  低い姿で滑る（low）：撃たれる箱の上の端が 39 → 32 px に下がるのは、R1・別種・R2（試合の 2 人目も）だけ。ほかの人型は箱が替わらない（検証 531.3。プ＋実）
 const L2LOW = [7, L2_PX];
-PDEF.l2r1 = { from: 'suit', o: suitSized(36, L2_PX), walk: [10 / 16, L2_PX], jump: L2_JUMP.l2r1[1], dash: [40 / 16, L2_PX], low: L2LOW, spike: 1 };
-PDEF.l2r2 = { from: 'suit', o: suitSized(43, L2_PX), walk: [12 / 16, L2_PX], dash: [48 / 16, L2_PX], low: L2LOW, spike: 1 };
+PDEF.l2r1 = { from: 'suit', o: suitSized(36, L2_PX), walk: [10 / 16, L2_PX], jump: L2_JUMP.l2r1[1], dash: [40 / 16, L2_PX], dashJet: L2_AIR, low: L2LOW, spike: 1 };
+PDEF.l2r2 = { from: 'suit', o: suitSized(43, L2_PX), walk: [12 / 16, L2_PX], dash: [48 / 16, L2_PX], dashJet: L2_AIR, low: L2LOW, spike: 1 };
 PDEF.l2hum32 = { from: 'l2', walk: [10 / 16, L2_PX], dash: [64 / 16, L2_PX], acc: [3 / 16, 2 / 16, L2_PX, 3 / 16], accBoth: 1, spike: 1 };
 // 任務 3 の試合の相手（段階 4-2。検証 208〜210 章）：1 人目（R14 の地面の段）・2 人目・3 人目・5 人目の機体。4 人目は l2hum と同じ値（歩き 22/16、滑り 126/16、噴射の縦 1/16）
 // R14 の地上機。装甲の幅は原作の当たり判定 24 px（任務3・6で共通）。上下は脚と胴を分ける。
@@ -238,7 +241,7 @@ for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_
 // ガンハザードの自機：歩き・ダッシュ・噴射はどの機体も同じ（romtools/gunhazard.py moves。実）。噴射で昇る加速 0.0405 px／f²。力を出すフレームで 255 続き、着地するとすぐ満ちる（gunhazard.py fuel。実）
 // keen：足りない速さを詰める強さが、ほかの機体の何倍か（歩きの kv と、噴射の zgKb）。この欄のある機体は、床の上でも、歩きの速さを最後まで噴射で詰め、止まる時と引き返す時も噴く。原作の機体は、床でも宙でも 1/16 px／f² の一定の強さで、出せる速さまで速まり、同じ強さで止まる（18 f で 1.1 px／f、16 f で停止。実）ので、脚と車輪だけでは 4 倍かかる
 //  lean：横へ速まる間の体の傾き [rad]（原作の自機は、飛んでも体を傾けない）。横の速さは傾きでなく噴射 dashJet で出す
-for (const n in GHBODY) PDEF['gh' + n] = { keen: 3, lean: 0.1, from: 'valken', o: () => ghOverrides(n), walk: [1.125, PXM], dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], dashJet: [2, PXM, 1] /* 宙で横へ押して出せる速さ。離すと惰性で進み、それより速い間は半分の強さで落ちる（gunhazard.py air。実） */, zg: [1 / 16, PXM, 2] /* 2：原作は噴いて飛ぶ間も同じ加速で横へ動くので、それを背中と肩だけで出せる余裕【案】。無重力の面は原作でまだ測っていないので、宙で横へ押す加速と同じとする【仮】 */, legHold: 0.3 /* 原作の自機は、宙でも脚を真下に下げたまま【案】 */, fuel: 255 / 60 };
+for (const n in GHBODY) PDEF['gh' + n] = { keen: 3, lean: 0.1, from: 'valken', o: () => ghOverrides(n), walk: [1.125, PXM], dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], dashJet: [2, PXM, 2] /* 宙で横へ押して出せる速さ。離すと惰性で進み、それより速い間は半分の強さで落ちる（gunhazard.py air。実） */, zg: [1 / 16, PXM, 2] /* 2：原作は噴いて飛ぶ間も同じ加速で横へ動くので、それを背中と肩だけで出せる余裕【案】。無重力の面は原作でまだ測っていないので、宙で横へ押す加速と同じとする【仮】 */, legHold: 0.3 /* 原作の自機は、宙でも脚を真下に下げたまま【案】 */, fuel: 255 / 60 };
 // ガンハザード面 1-1 の敵（docs/GUNHAZARD.md。実）：緑の敵機 ghfoe（絵の高さ 36 px。自機の 1 番と同じ形とする【案】。走る速さ 2.8）、アーク gharc（絵の高さ約 50 px。5 番と同じ形とする【案】。床を 2.6 で走り、空では横に 0.0703 px／f² で速さを替えて飛ぶ）。噴射は無重力の面では使わない
 //  敵の歩き・ダッシュ・跳ぶ高さは、原作の定義の表（gunhazardbrain.js の foes：平地の並と速い動き、跳ぶ速さ v の高さ v²／2g）の値。jump のばねの速さは、釦を足が離れるまで押した時の高さが表の高さになる値
 const foeJet = v => ({ keen: 3 /* 原作の敵は床でも 24〜36 f で止まる〔測〕 */, lean: BASE.boostLean, dashJet: [v, PXM], zg: [0.0703, PXM] });   // 敵の宙の動き（読 $C1:EC05）：行く向きへ v px／f まで 0.0703 px／f² で速まり、「止まる」なら同じ強さで止まる。
@@ -281,7 +284,7 @@ const LEN = { aWalk: 1, vWin: 1, hRiseV: 1, vTrip: 1, vGive: 1, leanK: -1 }, STE
 function alike(k, base) { const o = {}, put = (n, p) => { const u = k ** p, v = base[n] || BASE[n]; o[n] = Array.isArray(v) ? v.map(q => q * u) : v * u; }; for (const p in BY_G) for (const n of BY_G[p]) put(n, (LEN[n] || 0) - p); for (const n of STEP) put(n, 1); return o; }
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o(r)); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = d.dip ?? (r.hStand - r.hCrouch); r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) { const [v, px, back = v] = d.dash; r.vDash = pxf(v, px); r.vBack = pxf(back, px); } if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) r.fuelT = d.fuel; r.flies = d.flies ? 1 : 0; r.legHold = d.legHold || 0; if (d.dashJet) { r.dashJet = pxf(d.dashJet[0], d.dashJet[1]); r.coast = d.dashJet[2] || 0; } if (d.keen) { r.keen = d.keen; r.zgKb = BASE.zgKb * d.keen; } if (d.lean) r.boostLean = d.lean; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600, d.zg[2]);
+    if (d.o) Object.assign(r, d.o(r)); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = d.dip ?? (r.hStand - r.hCrouch); r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) { const [v, px, back = v] = d.dash; r.vDash = pxf(v, px); r.vBack = pxf(back, px); } if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) r.fuelT = d.fuel; r.flies = d.flies ? 1 : 0; r.legHold = d.legHold || 0; if (d.dashJet) { r.vAir = pxf(d.dashJet[0], d.dashJet[1]); r.coast = d.dashJet[2] || 0; } r.dashJet = d.man ? 0 : r.vAir; if (d.keen) { r.keen = d.keen; r.zgKb = BASE.zgKb * d.keen; } if (d.lean) r.boostLean = d.lean; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600, d.zg[2]);
     r.man = d.man || r.man || 0; r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r, d.low); r.hStop = [-1, 1].map(d => stopH(r, d)); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
@@ -572,7 +575,7 @@ function chasePad(m, tv, dp, foot, win) {
 
   const a = m.th + Math.atan2(P.noz[1], P.noz[0] * m.facing) + Math.PI / 2, throttle = clamp((U * Math.cos(a) - H * Math.sin(a)) / T, 0, 1);   // a：噴射の向きの傾き（噴射口が重心の真下に来る時が 0）
   const up = (m.th - a) / P.boostLean, mx = H === 0 && m.wallN && up * m.wallN < 0 ? up : Math.atan2(H, Math.max(U, P.chaseLeanU * G)) / P.boostLean;   // up：機体が壁に沿ってまっすぐ立つ入力。胴が壁に触れ、横に行く気が無い時に使う。入力 0 だと、噴射の向きに合わせて傾こうとする首振りが、壁で傾けない胴を壁へ押しつけ、摩擦で止まった（設計の見直し 72）
-  return { mx: clamp(mx, -1, 1) * (win ? 1 : landEase(m)), my: 0, jump: throttle > 0, throttle }; }   // win のある追い方（chaseWay）は、床の手前で止まれる速さで降りる
+  return { mx: clamp(mx, -1, 1) * (win ? 1 : landEase(m)), my: 0, jump: throttle > 0, throttle, lean: true }; }   // lean：mx は、押す向きでなく体を傾ける量。win のある追い方（chaseWay）は、床の手前で止まれる速さで降りる
 // 床の上を、横の速さ v（m/s）で車輪で走り続ける入力（設計の見直し 145）
 //  paceTau：車輪が速さの差を詰める時間（stepCore の係数 3 の逆数）。paceB：止まる強さ（車輪のブレーキの半分。残りの半分は、画面や坂に付いていく分）
 const paceTau = 1 / 3;
@@ -2818,9 +2821,11 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // ── 空中：脚は力を出せない ──
     const rl = P.noz, f = m.facing, rise = m.getup ? riseOn(m, fr, gnd, inp.mx || 0) : null, up = rise?.low && inp.jump ? null : rise; m.grab = up && up.r; if (!up) m.getup = 0;   // 天井の下で跳ぶ操作をしている間は、手足で這う代わりに噴射で抜ける
     const alpha = Math.atan2(rl[1], rl[0] * f), d0 = alpha + Math.PI / 2, R = Math.hypot(rl[0], rl[1]);
-    // 横の速さの欄 dashJet がある機体が、宙で進む向きへ出してよい速さ。0（壁か天井に触れている）なら、噴射でも傾きでも押さない（押すと、摩擦や角の引っかかりで上がれない）
-    const way = P.dashJet && gM > 0 && !off && !up ? Math.sign(inp.mx || m.vx) : 0, top = way ? wallPace(m, fr, way) : Infinity;
-    let over1 = 0, into = 0;   // over1：主噴射の首振りだけでは足りない、回す力（宙で横へも噴く機体 dashJet だけが、同じ噴射で出す）。into：触れている壁へ、主噴射が押しつける加速（壁との摩擦で昇れなくなる）
+    // vAir：宙で左右を押して、背中と肩の噴射で出す横の速さ。計画を追って飛ぶ操縦（chasePad）の mx は傾きの量 lean で、横の動きは主噴射の傾きが受け持つので使わない
+    const vAir = inp.lean ? 0 : P.dashJet;
+    // 宙で進む向きへ出してよい速さ。0（壁か天井に触れている）なら、噴射でも傾きでも押さない（押すと、摩擦や角の引っかかりで上がれない）
+    const way = vAir && gM > 0 && !off && !up ? Math.sign(inp.mx || m.vx) : 0, top = way ? wallPace(m, fr, way) : Infinity;
+    let over1 = 0, into = 0;   // over1：主噴射の首振りだけでは足りない、回す力（vAir がある時だけ、同じ噴射で出す）。into：触れている壁へ、主噴射が押しつける加速（壁との摩擦で昇れなくなる）
     if (off) { /* 噴射もバーニアも出ない */ }
     else if (zgHeat && m.hot) {
       // 過熱中は制動噴射も止める。気流や接触などの外力はそのまま受ける。
@@ -2880,7 +2885,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const thDes = boostTh(m, m.vx * way < top ? inp.mx : 0);
       const tqDes = P.I * (P.airKp * wrap(thDes - m.th) - P.airKd * m.om);
       const dl = clamp(-Math.asin(clamp(tqDes / (T * R), -1, 1)), -P.gimbal, P.gimbal);
-      const most = T * R * Math.sin(P.gimbal); if (P.dashJet) over1 = tqDes - clamp(tqDes, -most, most);
+      const most = T * R * Math.sin(P.gimbal); if (vAir) over1 = tqDes - clamp(tqDes, -most, most);
       const ang = m.th + d0 + dl, ux = -Math.sin(ang), uy = Math.cos(ang);
       fx += T * ux; fy += T * uy; if (!top) into = Math.max(0, T * ux * way) / P.M;
       tq += (fr.noz[0] - m.x) * T * uy - (fr.noz[1] - m.y) * T * ux;
@@ -2890,16 +2895,16 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       fuelStep(m, P, dt, 0, P.fuelAir);
       tq += clamp(P.I * (30 * wrap(-m.th) - 8 * m.om), -P.I * P.rcs, P.I * P.rcs);
     }
-    // 重さのある宙でも、無重力と同じ 3 基の噴射で姿勢を保つ（人には無い）。横の速さの欄 dashJet がある機体は、横の速さも変える。主噴射を上へ飛ぶのに使っている間は、背中と肩だけで行う
-    //  横：方向を押せば P.dashJet の速さまで速め、逆を押せば落とす。離すと落とす機体と、惰性で進む機体（P.coast）がある（原作の決まり。l2airrelease.py・gunhazard.py air）。惰性で進む機体は、P.dashJet より速い間は半分の強さでそこまで落とす。ほかの機体は、押す向きへもっと速い間は押さない。先に壁がある時は、当たってよい速さ vTrip で着くように落とし、触れている壁へは押さない（wallPace。主噴射の傾きが壁へ押しつける分 into も打ち消す）。強さは無重力で押す加速 zgA まで
+    // 重さのある宙でも、無重力と同じ 3 基の噴射で姿勢を保つ（人には無い）。横の速さも変える。主噴射を上へ飛ぶのに使っている間は、背中と肩だけで行う
+    //  横：方向を押せば vAir まで速め、逆を押せば落とす。離すと落とす機体と、惰性で進む機体（P.coast）がある（原作の決まり。l2airrelease.py・gunhazard.py air）。P.coast が 2 の機体は、vAir より速い間は半分の強さでそこまで落とす。ほかの機体は、押す向きへもっと速い間は押さない。先に壁がある時は、当たってよい速さ vTrip で着くように落とし、触れている壁へは押さない（wallPace。主噴射の傾きが壁へ押しつける分 into も打ち消す）。強さは無重力で押す加速 zgA まで
     //  姿勢：バーニアだけでは足りない分を足す。主噴射の間は首振りが受け持ち、足りない分 over1 だけを足す。倒れて地形に横たわっている間は手足が姿勢を受け持つので、頼まない。噴き終わってから P.tBurn の間は、断続して噴いて飛ぶ途中かもしれないので、飛ぶ時の傾き boostLean を超えた分だけを戻す
     if (!P.man && gM > 0 && !off && !up && !jets && !m.hot) {
-      const V = Math.min(P.dashJet, top), fast = m.vx * way > V, over = fast && m.vx * inp.mx >= 0 && (!!P.coast || top < P.dashJet);
-      const dv = (over ? way * V : inp.mx || !P.coast ? inp.mx * V : m.vx) - m.vx, A = P.zgA / (over && top >= P.dashJet ? 2 : 1), move = P.dashJet && Math.abs(dv) > P.dashJet / 100 && (over || dv * (inp.mx || dv) > 0), lim = P.I * P.rcs;
+      const V = Math.min(vAir, top), fast = m.vx * way > V, over = fast && m.vx * inp.mx >= 0 && (P.coast === 2 || top < vAir);
+      const dv = (over ? way * V : inp.mx || !P.coast ? inp.mx * V : m.vx) - m.vx, A = P.zgA / (over && top >= vAir ? 2 : 1), move = vAir && Math.abs(dv) > vAir / 100 && (over || dv * (inp.mx || dv) > 0), lim = P.I * P.rcs;
       const th = wrap(m.th), free = m.burnT < P.tBurn ? P.boostLean : 0, want = -P.I * (30 * (th - clamp(th, -free, free)) + 8 * m.om), rest = m.boost ? over1 : m.fallen ? 0 : want - clamp(want, -lim, lim);
       const stop = m.fallen ? null : landBrake(m, hip, gM);
       if (move || rest || into || stop) {
-        const plan = nextJets(); if (plan) plan(stop ? stop[0] : into ? -way * into : move ? clamp(dv * (over && top < P.dashJet ? WALL_KB : P.zgKb), -A, A) : 0, stop ? stop[1] : 0, rest, 1, !m.boost);
+        const plan = nextJets(); if (plan) plan(stop ? stop[0] : into ? -way * into : move ? clamp(dv * (over && top < vAir ? WALL_KB : P.zgKb), -A, A) : 0, stop ? stop[1] : 0, rest, 1, !m.boost);
         pushJets();
       }
     }
@@ -3330,7 +3335,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     perFrame(en, dt, 60, () => { if (!en.arms) vArm(w, en, R); else if (tlist(en, R.beat) && vSight(w, en, R)) { kf = true; kax = pm.x; kay = pm.y; } }, 'gAcc'); }
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
-  step(en.w, { mx: en.dir, my: en.my || 0, flight: o.flight, dash: !!o.dash, crouch: o.crouch, readyJump: o.readyJump, jump: wantJump, throttle: leg ? 0 : o.throttle, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
+  step(en.w, { mx: en.dir, my: en.my || 0, flight: o.flight, dash: !!o.dash, crouch: o.crouch, readyJump: o.readyJump, jump: wantJump, throttle: leg ? 0 : o.throttle, lean: o.lean, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
   if (em.wv) { const eJ = kitJ(em); en.spent = (en.spent || 0) + en.w.shots.length;   // spent：出してから撃った弾の数
     for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; s.bank = null; s.out = 1; w.shots.push(s); } en.w.shots.length = 0; w.loose.push(...en.w.loose.splice(0)); for (const q of em.ev) if (q[0] === 'se') w.m.ev.push(q); }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）   // bank：機体の撃った弾は、自機の弾の置き場を使わない（原作は 128〜159 番）
   gaitSe(w, en, em, !!o.dash, dt);
