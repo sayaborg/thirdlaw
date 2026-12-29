@@ -996,5 +996,36 @@ def core():
 RUIN = [(2088, 152, 2168, 232), (2336, 384, 2368, 424), (2416, 480, 2448, 536)]   # 壊れた通気口、タンクの 2 つの形
 GUN = (640, 1120, -3, 1)   # 粒子砲のまわりの地図の横の幅と、画面の送りとの横・縦のずれ
 
+DOCTOR = [0xF26A, 0xF1F7, 0xF20E, 0xF225, 0xF23C, 0xF253, 0xF26A, 0xF281, 0xF298]   # サカタの機体：立つ・歩く 8 枚
 
-if __name__ == '__main__': {'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+
+
+def speak(text, pages):
+    """会話の文 $C6:text を、面 4-8 の始めの会話（$C4:6194）と替えて、頁の絵を取る。会いに行くのが遠い人の顔用。替えた ROM は、エミュレータが一時ファイルにだけ置く（gunhazard.py）"""
+    at = 0x46194; assert bytes(data[at:at + 3]) == b'\xA9\xA9\x51'; data[at + 1:at + 3] = bytes([text & 255, text >> 8])
+    from ghplay import SUIT, Play, two, u; from ghgale import lift; p = Play('/tmp/ghcruise_in.st', 'ghspeak'); p.save = lambda *a: None; x = cam(p.w())[0] + two(p.w(), SUIT + 0x16)
+    while u(p.w(), 0x1CE4) == 0: x += 5; p.guard(); lift(p, x, cam(p.w())[1] + 60); p.step([])
+    while len(p.pages) < pages: p.guard(); p.step(p.talk() or [])
+    p.sheet(); return [q[0] for q in p.pages]
+
+
+def safad():
+    """面 4-8 の終わりへ移した、紅海連合のサファド総司令の顔（文 $C6:4087）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); Image.fromarray(speak(0x4087, 3)[0][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', 'g_safad.png'))
+
+
+def cruise():
+    """面 4-8：盾の博士サカタの機体、巡航ミサイルの、炎の短いコマと長いコマ（頭を左の端にそろえる）、サカタの顔。先に ghcruise.py（状態 /tmp/ghcruise_*.st）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play
+    p = Play('/tmp/ghcruise_4.st', 'ghcruise_art'); p.save = lambda *a: None
+    q = poses(p, '/tmp/ghcruise_4.st', 0xDBB6, 48, 900); paper([q[k] for k in DOCTOR], 'ghsak')
+    p.e.load(open('/tmp/ghcruise_3.st', 'rb').read()); p.e.step([]); got = {}   # ミサイルは枠に番地が無いので、最初の 1 発（横 4 px／f）を、画面の物の絵から切る
+    for f in range(1, 125):
+        im = render2(parse2(p.e.save()), 3, 0x6000); box = im[92:120]; X = np.argwhere(box[..., 3].any(0))[:, 0]; X = X[X > 130]; n = len(X)
+        if n in (40, 48) and X[-1] - X[0] == n - 1: got.setdefault(n, Image.fromarray(np.pad(box[8:24, X[0]:X[0] + n], ((16, 16), (0, 48 - n), (0, 0)))))
+        p.guard(); p.step(p.talk() or [])
+    paper([got[k] for k in (40, 48)], 'ghcrm')
+    P = np.load('/tmp/ghcruise_talk.npy'); Image.fromarray(P[4][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', 'g_sakata.png'))
+
+
+if __name__ == '__main__': {'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
