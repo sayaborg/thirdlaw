@@ -53,6 +53,9 @@ const BRAIN = (function () {
     until: (b, o) => (land(o) ? 0 : STAY), while: (b, o) => (land(o) ? 0 : STAY), crouch(b) { b.duck = 1; return b.f < KNEEL ? STAY : 0; }, rise(b) { if (b.f) b.duck = 0; return b.f < RISE + 1 ? STAY : 0; },
     drop(b, o, def, id) { o.drop(def, id); }, crowd(b, o, n, at) { if (o.crowd() >= n) return go(b, at); },   // drop：別の敵を放す。crowd：敵が n 体以上なら行く
     flip(b) { b.dir = -b.dir; }, awayNear(b, o) { b.dir = o.x < 128 ? -1 : 1; }, awayRight(b) { b.dir = 1; }, stay: () => STAY, gone(b) { b.gone = 1; return STAY; }, left(b) { b.gone = 2; return STAY; },
+    ifMine(b, o, lo, hi, at) { if (o.tx >= lo && o.tx < hi) return go(b, at); },   // 相手が画面の横 lo〜hi にいれば行く（読 $C1:F0A3）
+    still(b) { b.still = 1; }, free(b) { b.still = 0; }, lock(b) { b.lock = 1; }, unlock(b) { b.lock = 0; }, turnL(b) { b.turn = -1; }, turnR(b) { b.turn = 1; },   // 宙に浮く体の印：still 進まない、lock 向きを固める、turn この向きへ向き直る（読 $C1:F550・F548・F560・F558・F500・F508）。体の側が見る
+    say(b, o, id) { o.say(id); }, hush(b, o) { if (!o.talking()) return 0; head(b, o, b.goal); return STAY; },   // 会話を始める・終わるまで待つ（読 $C1:F933・EDC7）。原作は会話の間、時が止まる。ここでは止まらないので、待つ間は目標の横に留まる
     rank: (b, o, id) => { if (o.over) return swap(b, id); }, script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),   // rank：自機の主武器の段が、この敵の段より上なら、強い脚本に替わる（読 $C1:F089）
     lot(b, o, ...L) { let r = o.dice(256); for (const [t, at] of L) if ((r -= t) < 0) return go(b, at); } };
   const SEEN = { 0xF398: (o, v) => o.at + o.cam < v, 0xF3A5: (o, v) => o.at + o.cam >= v, 0xF3C5: (o, v) => o.sy >= v && o.sy < 192 };   // reach の test：面の横が v より左・右、画面の縦が v〜192
