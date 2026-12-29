@@ -2614,7 +2614,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // 足が滑る急な坂（傾きが足の静止摩擦を超える）では立ち止まれない。入力が無ければ、坂の下へ歩いて降りる（止まろうとすると、足だけが坂に残って体が先に落ち、胴が坂に当たって倒れる）
     const slide = !rolling && !m.jump && !inp.mx && !standable(P, groundRect(sup[0].x, sup[0].y + 0.05, m.ign)), mx = slide ? -sgn(sF) : inp.mx;
     let a, wheel = null; const dir = sgn(mx), v0 = m.vx * dir;
-    // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。段に当たったら脚で押さずに立つ（wallWas：前の拍に触れた壁の向き。押し続けると、胴が段の上へ乗り出す）。跳ぶ溜めの間は落とさない
+    // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。床でも噴いて止まれる機体（P.keen）は、ダッシュでも、出せる限りの噴射 zgMax で落とす。段に当たったら脚で押さずに立つ（wallWas：前の拍に触れた壁の向き。押し続けると、胴が段の上へ乗り出す）。跳ぶ溜めの間は落とさない
     const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = (!rolling || P.keen && inp.dash) && !m.jump && mx !== 0 && blockedAhead(m, m.x, dir, (over && v0 > 0 ? rolling ? over / (2 * P.zgMax) : walkD(P, v0, P.vTrip, gM) : 0) + P.tripGap, yS, Math.max(0, v0)), vWall = wallWas * dir < 0 ? 0 : P.vTrip;
     const want = mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), vCap = m.jump ? jumpCap(m, hip[0], yS, dir, want, gM) : v0 <= 0 ? Infinity : climbCap(m, hip[0], yS, dir, gM), goal = dir * Math.min(slow ? vWall : Infinity, vCap, Math.abs(want));
     if (rolling) {
@@ -2708,7 +2708,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     if (!P.man && !m.tow && jet * inp.mx > 0 && inp.mx * m.facing > 0) { const b = fr.loc(P.bp), ux = m.x - b[0], uy = m.y - b[1], l = Math.hypot(ux, uy), on = ux * sF - uy;   // on：足もとの床へ押しつける分（坂では、前へ押す力も床へ向く）
       const F = on < 0 ? 0 : Math.min(P.M * (rolling ? P.zgMax : P.zgA), P.M * (P.keen || 1) * (rolling ? 3 : P.kv) * Math.abs(jet), on ? Math.max(0, fMax - Fy) * l / on : Infinity) / l;   // 床へ押しつける分は、脚が支えきれるだけ
       if (F) m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy += F * on; }
-    // 噴射でも止まる機体（P.keen。作品の表の説明）：止まるか引き返す間、脚と車輪の力で足りない分を、宙と同じ噴射で落とす
+    // 噴射でも止まる機体（P.keen。作品の表の説明）：止まるか引き返す間、脚と車輪の力で足りない分を、宙と同じ噴射で落とす。登れない段の手前のダッシュ（trip）も同じ
     const trip = rolling && slow, off = Math.abs(m.vx) - (trip ? vWall : 0);
     if (P.keen && !m.jump && (inp.mx * m.vx <= 0 || trip) && off > 0.1) { const plan = nextJets(); if (plan) plan(-sgn(m.vx) * Math.max(0, Math.min(trip ? P.zgMax : P.zgA, P.kv * off) - Math.abs(m.aAct)), 0, 0, 1, false); pushJets(); }
     // 姿勢：加速に合わせて前傾、欲しいトルク
