@@ -16,6 +16,7 @@ const BRAIN = (function () {
   function scout(b, o) { b.go = 1; const L = LAMP, side = o.solid(-L.side, 0) ? 1 : o.solid(L.side, 0) ? -1 : 0; b.push = side * L.push; if (side) { b.level -= L.climb; return 0; }
     if (b.heat > 0) b.heat--; let way = 1; for (let k = 1; k <= L.steps; k++) { const y = k * L.step; if (o.solid(L.at, y)) { way = o.sy + y - L.over < b.level ? -1 : 1; break; } if (!b.heat && o.spot(L.at, y)) { o.strike(L.at, y); b.heat = L.rest; } }
     b.level = Math.min(L.low, b.level + way * L.climb); return 0; }
+  const SNIPE = { side: 24, at: 4, up: 64, low: 112, near: 6 };   // 読 $C1:FD13：画面の端から目標まで、横がそろったと見る幅（中にいる間は行くのをやめる）、相手より何 px 上か（横の間の半分を足す）、これより低くなる時は撃たずに次へ、撃ってよい縦の差
   const COND = {
     face: b => { b.look = 1; }, faceGo: b => { b.look = 0; }, end: () => HERE, skip: () => 0, hover(b) { b.go = 1; },   // hover：床から浮いて進む体の係（$C4:7A10）。いつも行く向きへ動く
    
@@ -25,6 +26,7 @@ const BRAIN = (function () {
     offscreen(b, o, n) { const m = s16(n); if (o.at > -24 - m && o.at < 280 + m) return 0; b.dir = o.at < 128 ? 1 : -1; return 1; },
     phase: (b, o, n) => o.phase >= n, phaseAt: (b, o, n) => o.phase === n, foot: (b, o) => land(o), high: (b, o) => o.ty - o.y < -64,
     low(b, o) { if (land(o)) b.sink = !(o.t & 63) && o.thin && o.ty - o.y >= 24; else b.sink = 0; return o.sy >= 208; },   // 画面の下の端に近い。ついでに、下の相手へは、すり抜け足場を降りる
+    bared: (b, o) => b.broke,   // 体に付いた別の物（面 4-4 のボスの回転翼）が壊れて無い（読 $C4:7BE3）
     scout,
     script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),
     call(b, o, at) { b.back = { id: b.id, at: b.at, i: b.i, f: b.f, till: b.till }; b.id = null; return go(b, at); } };
@@ -42,7 +44,7 @@ const BRAIN = (function () {
     sway(b, o, n) { if (!(b.f - 1 & 8)) b.goal = o.tx - o.tface * n; return head(b, o, b.goal) < 16 ? 0 : STAY; },   // 相手の後ろへ回りこむ
     auto(b) { b.auto[0] = 1; }, cease(b) { b.auto[0] = 0; }, auto2(b) { b.auto[1] = 1; }, cease2(b) { b.auto[1] = 0; },
     set(b, o, v) { mark(b, v, 1); if (v & 0x8000) o.shoot(0); if (v & 0x4000) o.shoot(1); }, unset(b, o, v) { mark(b, v, 0); }, level(b, o, v) { b.level = (v & 255) * 4 - 768; },   // 欄 $2E：0200・0100 は撃ち続ける（主・副）、8000・4000 は 1 発（主・副）。level：床から浮く高さ px（$C1:EC61）
-    levelHere(b, o) { b.level = o.mid; }, levelBy(b, o, n) { b.level = o.tmid + s16(n); },   // 今の高さ・相手の高さから n px 下に保つ（読 $C1:EEFB・EED4）
+    levelAny(b, o) { b.level = (198 + o.dice(48)) * 4 - 768; }, levelHere(b, o) { b.level = o.mid; }, levelBy(b, o, n) { b.level = o.tmid + s16(n); },   // 今の高さ・相手の高さから n px 下に保つ（読 $C1:EEFB・EED4）
     task: (b, o, id, pic) => (o.task(id, pic, b.f) ? STAY : 0),   // 係を替える（読 $C1:F915）：殴る・蹴り下ろすなど、脚本の外の 1 つの動き。体の側（gunhazard.js の MOVES）が、終わるまで真を返す
     burn(b) { b.burn = 1; }, fly(b) { b.burn = 2; b.go = 1; }, coast(b) { b.burn = 0; },   // 噴射で level の高さを保つ。burn：宙にいる間だけ、fly：床からも飛び立つ
     flag(b, o, v) { if (v & 16) b.fast = 1; if (v & 256) b.hold = 1; }, unflag(b, o, v) { if (v & 16) b.fast = 0; if (v & 256) b.hold = 0; }, put(b, o, field, v) { if (field === 0x36) b.aim = v; },   // 欄 $36：砲の向き aim（1 周が 0x10000）。旗 0100（hold）の間は、相手を追って回さない
@@ -55,7 +57,11 @@ const BRAIN = (function () {
     flip(b) { b.dir = -b.dir; }, awayNear(b, o) { b.dir = o.x < 128 ? -1 : 1; }, awayRight(b) { b.dir = 1; }, stay: () => STAY, gone(b) { b.gone = 1; return STAY; }, left(b) { b.gone = 2; return STAY; },
     ifMine(b, o, lo, hi, at) { if (o.tx >= lo && o.tx < hi) return go(b, at); },   // 相手が画面の横 lo〜hi にいれば行く（読 $C1:F0A3）
     still(b) { b.still = 1; }, free(b) { b.still = 0; }, lock(b) { b.lock = 1; }, unlock(b) { b.lock = 0; }, turnL(b) { b.turn = -1; }, turnR(b) { b.turn = 1; },   // 宙に浮く体の印：still 進まない、lock 向きを固める、turn この向きへ向き直る（読 $C1:F550・F548・F560・F558・F500・F508）。体の側が見る
-    say(b, o, id) { o.say(id); }, hush(b, o) { if (!o.talking()) return 0; head(b, o, b.goal); return STAY; },   // 会話を始める・終わるまで待つ（読 $C1:F933・EDC7）。原作は会話の間、時が止まる。ここでは止まらないので、待つ間は目標の横に留まる
+    shut(b, o, n) { if (!n) o.shut(1); }, bare(b, o) { o.shut(0); },   // 残りの耐久を n にする・定義の値に戻す（読 $C1:EF2C・EF39）。0 の間は傷つかない。0 でない n は、面の段取りの側が入れる
+    ifClear(b, o, field, bit, at) { if (!b.broke) return go(b, at); },   // 欄 $2E の旗 1000（付いた物が壊れた）が立っていなければ行く（読 $C1:EF96）
+    // 相手の反対側へ回り、斜め下に見下ろす高さになった所で、3 つ目の武器を 1 発（読 $C1:FD13）
+    snipe(b, o) { const Q = SNIPE; b.goal = o.tx >= 128 ? Q.side : 256 - Q.side; b.go = head(b, o, b.goal) > Q.at ? 1 : 0; if (b.go) return STAY; const y = o.tmid - Q.up - Math.abs(o.tx - b.goal) / 2; if (y >= Q.low) { b.go = 1; return; } b.level = y; if (Math.abs(o.sy - b.level) > Q.near) return STAY; b.go = 1; o.shoot(2); },
+    say(b, o, id) { if (b.f === 1 && !o.say(id)) return; if (!o.talking()) return 0; head(b, o, b.goal); return STAY; }, hush(b, o) { if (!o.talking()) return 0; head(b, o, b.goal); return STAY; },   // 会話を始める・終わるまで待つ（読 $C1:F933・EDC7）。原作は会話の間、時が止まる。ここでは止まらないので、始めた時も終わるまで待ち、待つ間は目標の横に留まる
     rank: (b, o, id) => { if (o.over) return swap(b, id); }, script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),   // rank：自機の主武器の段が、この敵の段より上なら、強い脚本に替わる（読 $C1:F089）
     lot(b, o, ...L) { let r = o.dice(256); for (const [t, at] of L) if ((r -= t) < 0) return go(b, at); } };
   const SEEN = { 0xF398: (o, v) => o.at + o.cam < v, 0xF3A5: (o, v) => o.at + o.cam >= v, 0xF3C5: (o, v) => o.sy >= v && o.sy < 192 };   // reach の test：面の横が v より左・右、画面の縦が v〜192

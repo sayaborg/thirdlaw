@@ -839,8 +839,8 @@ def barak():
     P = np.load('/tmp/ghbarak_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in WOMAN.items()]
 
 
-def poses(p, state, foe, n, f_max):
-    """状態 state から f_max f 待つ間の、定義 foe の姿を絵の番地ごとに（左向きにそろえる）。よその物の重ならない、画素のいちばん少ないコマ"""
+def poses(p, state, foe, n, f_max, room=26):
+    """状態 state から f_max f 待つ間の、定義 foe の姿を絵の番地ごとに（左向きにそろえる）。よその物の重ならない、画素のいちばん少ないコマ。room：自機が離れているべき px。大きい物では、自機を反対の端へ、まだ取れていない姿の物を画面のまん中へ置き直す"""
     from ghplay import SUIT, two, u
     p.e.load(open(state, 'rb').read()); p.e.step([]); got = {}
     for f in range(f_max):
@@ -849,7 +849,9 @@ def poses(p, state, foe, n, f_max):
             x, y = two(w, a + 0x16), two(w, a + 0x1A)
             if not u(w, a) or u(w, a + 0x30) != foe: continue
             p.put(a + 0x24, 70)
-            if not (n <= x <= 256 - n and n < y < 208 and max(abs(x - two(w, SUIT + 0x16)), abs(y - two(w, SUIT + 0x1A)) - 20) > 26): continue
+            if room > 26: p.put(SUIT + 0x16, 236 if x < 118 else 20 if x > 138 else two(w, SUIT + 0x16))
+            if room > 26 and u(w, a + 8) not in got and not n <= x <= 256 - n: p.put(a + 0x16, 128)
+            if not (n <= x <= 256 - n and n < y < 208 and max(abs(x - two(w, SUIT + 0x16)), abs(y - two(w, SUIT + 0x1A)) - 20) > room): continue
             im = sprite(p, a, n)
             if im.getbbox() is None: continue
             im = alone(im); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); m = int((np.array(im)[..., 3] > 0).sum()); k = u(w, a + 8)
@@ -890,7 +892,46 @@ def gale():
     P = np.load('/tmp/galeE_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in {'ruven': 2, 'ruven2': 10}.items()]
 
 
+HOWITZER = [0x9851, 0x9863, 0x9875, 0x9887, 0x9899, 0x98AB, 0x982D, 0x983F]   # 曲射砲の機体：歩く 8 枚
+VULTURE = [0xBEEB, 0xBF2D, 0xBF6C, 0xBFAB, 0xBFEA, 0xC029, 0xC068, 0xC0A7, 0xC292, 0xC2D1, 0xC0E6, 0xC12F, 0xC178, 0xC1C1, 0xC20A, 0xC70B, 0xC74D, 0xC78C, 0xC7D5, 0xC81E, 0xC867, 0xC8A6, 0xC8E5]   # 歩く 8 枚・しゃがむ 2 枚・宙 5 枚・脚をたたむ 7 枚・飛ぶ
+
+
+def naval():
+    """面 4-4：天井の砲台、曲射砲の機体、ボスのヴァルチャーの体と、回る翼の 2 コマ、要塞警備兵の顔。先に ghnaval.py（状態 /tmp/ghnaval_*.st）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, two, u; from ghgale import lift
+    p = Play('/tmp/ghnaval_foot.st', 'ghnaval_art'); p.save = lambda *a: None
+    q = poses(p, '/tmp/ghnaval_tub.st', 0xB17E, 30, 1500); paper([q[k] for k in HOWITZER], 'ghhow')
+    # 翼の羽根は 1 f おきに消えるので、画素のいちばん少ないコマが羽根の無い姿になる。羽根は、同じ姿の羽根のあるコマとの差
+    q = poses(p, '/tmp/ghnaval_boss.st', 0xBDBF, 60, 6000, 60); print('無い', [hex(k) for k in VULTURE if k not in q]); paper([q[k] for k in VULTURE if k in q], 'ghvlt')
+    p.e.load(open('/tmp/ghnaval_boss.st', 'rb').read()); p.e.step([]); old, got = None, {}
+    while len(got) < 2:
+        w = p.w(); a = next(a for a in range(0xE80, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == 0xBE0B); x = two(w, a + 0x16); im = np.array(sprite(p, a, 80)) if 80 < x < 176 else None; k = u(w, a + 8)
+        if im is not None and k in (0xC6CD, 0xC69A) and u(w, a + 0xA) & 0x4000 and k not in got:
+            row = im[:, :, 3] > 0; y = int(np.argmax(row[:80].sum(1))); line = np.zeros_like(im); line[y - 1:y + 2] = im[y - 1:y + 2]; got[k] = Image.fromarray(line); print(hex(k), '羽根の縦', y - 80, '幅', int(row[y].sum()))
+        p.guard(); t = p.talk(); p.step(t if t is not None else [])
+    paper([got[k] for k in (0xC6CD, 0xC69A)], 'ghrot')
+    p.e.load(open('/tmp/ghnaval_boss.st', 'rb').read()); p.e.step([]); best = None   # 腹の下から出るロケット弾（絵 C918）：腹から離れて点火した後のコマ
+    while best is None:
+        w = p.w(); a = next((a for a in range(0xE80, 0x1340, 0x40) if u(w, a) == 0xDE69 and u(w, a + 8) == 0xC918 and 24 < two(w, a + 0x16) < 215), None)
+        if a: best = alone(sprite(p, a, 20)); best = best if two(w, a + 0xE) < 0 else best.transpose(Image.FLIP_LEFT_RIGHT)
+        p.guard(); t = p.talk(); p.step(t if t is not None else [])
+    paper([best], 'ghrkt')
+    p.e.load(open('/tmp/ghnaval_boss.st', 'rb').read()); p.e.step([]); best = None   # 続けて落とす爆弾（係 $C1:E4ED）：煙を引いて落ちる、小さい筒
+    for _ in range(2400):   # 体と煙から離れた、画素のいちばん少ないコマ
+        w = p.w(); L = [a for a in range(0xB80, 0xE00, 0x40) if u(w, a) == 0xE4ED and 24 < two(w, a + 0x16) < 230 and two(w, a + 0x1A) < 200]
+        for a in L: q = alone(sprite(p, a, 12)); n = int((np.array(q)[..., 3] > 0).sum()); best = (n, q) if n > 20 and (best is None or n < best[0]) else best
+        p.guard(); t = p.talk(); p.step(t if t is not None else [])
+    paper([best[1]], 'ghcask')
+    p.e.load(open('/tmp/ghnaval_foot.st', 'rb').read()); [(lift(p, x, 1930), p.step([])) for x in range(608, 900, 4)]; a = next(a for a in range(0xE80, 0x1340, 0x40) if u(p.w(), a) and u(p.w(), a + 0x30) == 0xB966 and 60 < two(p.w(), a + 0x16) < 200); s, gun = p.e.save(), []   # 天井の細い砲台：コマ k は、真下から反時計回りに 22.5° ずつ。向く限り（左右 48/256 周）の外のコマは、いちばん近い向きの絵
+    for k in range(16):
+        p.e.load(s); v = min((128 - 16 * k) % 256, 176); v = max(v, 80)
+        for _ in range(4): [p.e.data.memory.assign(0x7E0000 + a + q, '|u1', v) for q in AIM]; p.e.step([])
+        gun.append(alone(sprite(p, a, 40)))
+    paper(gun, 'ghstal')
+    P = np.load('/tmp/ghnaval_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in {'fort': 3, 'fort2': 5}.items()]
+
+
 PIVOT = (-26, 18)   # 砲艦の砲身の付け根（右向きの時、物の位置から px）
 
 
-if __name__ == '__main__': {'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
