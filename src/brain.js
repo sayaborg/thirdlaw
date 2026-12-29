@@ -58,7 +58,8 @@ const BRAIN = (function () {
     ifMine(b, o, lo, hi, at) { if (o.tx >= lo && o.tx < hi) return go(b, at); },   // 相手が画面の横 lo〜hi にいれば行く（読 $C1:F0A3）
     ifState(b, o, n, at) { if (n & 0x8000 ? o.tman : n === 4 && o.tguard) return go(b, at); }, ifFire(b, o, keys, at) { if (o.tfire) return go(b, at); }, ifFaced(b, o, at) { if ((o.tx - o.x) * o.tface < 0) return go(b, at); },   // 相手の体の状態（4 盾を構えている、負なら機体を降りた人）・自機が撃っているか・相手がこちらを向いているか（読 $C1:EFC2・F009・F01B）
     still(b) { b.still = 1; }, free(b) { b.still = 0; }, lock(b) { b.lock = 1; }, unlock(b) { b.lock = 0; }, turnL(b) { b.turn = -1; }, turnR(b) { b.turn = 1; },   // 宙に浮く体の印：still 進まない、lock 向きを固める、turn この向きへ向き直る（読 $C1:F550・F548・F560・F558・F500・F508）。体の側が見る
-    shut(b, o, n) { if (!n) o.shut(1); }, bare(b, o) { o.shut(0); },   // 残りの耐久を n にする・定義の値に戻す（読 $C1:EF2C・EF39）。0 の間は傷つかない。0 でない n は、面の段取りの側が入れる
+    shut(b, o, n) { o.shut(n ? 0 : 1); }, bare(b, o) { o.shut(0); },   // 残りの耐久を n にする・定義の値に戻す（読 $C1:EF2C・EF39）。0 の間は傷つかない。n の値は、面の段取りの側が入れる
+    await: (b, o, n) => (o.waits(n) ? STAY : 0), advance(b, o) { o.advance(); },   // 面の段取りの段が n になるまで待つ・段を 1 つ進める（読 $C1:F578・F519）。段を数えていない面では、待たずに進む
     ifClear(b, o, field, bit, at) { if (!b.broke) return go(b, at); },   // 欄 $2E の旗 1000（付いた物が壊れた）が立っていなければ行く（読 $C1:EF96）
     // 相手の反対側へ回り、斜め下に見下ろす高さになった所で、3 つ目の武器を 1 発（読 $C1:FD13）
     snipe(b, o) { const Q = SNIPE; b.goal = o.tx >= 128 ? Q.side : 256 - Q.side; b.go = head(b, o, b.goal) > Q.at ? 1 : 0; if (b.go) return STAY; const y = o.tmid - Q.up - Math.abs(o.tx - b.goal) / 2; if (y >= Q.low) { b.go = 1; return; } b.level = y; if (Math.abs(o.sy - b.level) > Q.near) return STAY; b.go = 1; o.shoot(2); },

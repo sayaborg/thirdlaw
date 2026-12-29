@@ -248,6 +248,7 @@ const foeJet = (v, k = 1) => ({ keen: 3 /* 原作の敵は床でも 24〜36 f �
 PDEF.ghfoe = { from: 'gh1', ...foeJet(2.625), walk: [1.9, PXM], dash: [2.85, PXM], jump: [5.2, 0.054] };   // 50 px
 // 構えた盾の板：原作の盾の箱（当たると傷が 0 になる札 3 の箱）[前へ, 幅, 下へ, 高さ] px と、物の位置の床からの高さ cy px
 const ghPlate = ([x, wide, y, tall], cy) => r => ({ guardBox: [x * PXM + r.hip[0], (cy - y - tall) * PXM - r.hStand, (x + wide) * PXM + r.hip[0], (cy - y) * PXM - r.hStand], guardDuck: 1 });
+PDEF.ghbru = { from: 'ghfoe', o: () => ({ ...grown(47, () => ({}), PXM) }), walk: [1.4, PXM], dash: [2.1, PXM] };   // 面 5-8 の殴る機体：背の高さは定義 $C2:B4CE の 47 px。速さも定義から
 PDEF.ghgrd = { from: 'ghfoe', o: () => ({ ...grown(43, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM] };   // 面 5-7 の官邸の守備隊（50 px）：絵の高さ 43 px。速さと跳ぶ速さは定義 $C2:DF36
 PDEF.ghshd = { from: 'ghfoe', o: ghPlate([11, 14, -27, 34], 19), walk: [1.4, PXM], dash: [2.1, PXM], jump: [8.8, 0.054] };   // 面 1-3 の盾を持つ敵機（84 px）：形は緑の敵機と同じとする【案】
 PDEF.ghbig = { from: 'gh5', ...foeJet(2.625), walk: [1.4, PXM], dash: [2.1, PXM], jump: [3.4, 0.334] };   // 面 1-5c の重い機体（41 px）：絵の高さ約 50 px
