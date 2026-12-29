@@ -249,7 +249,7 @@ const GH = (function () {
   const BASE = { bren: 246, suit: 1552, rest: [1639, 1719], floor: 416, out: 1804 };
   // 前を行く仲間：自機の at px 先を保って歩き、見える敵を撃つ。物の欄 lead（自機から右へ px。無ければ at）と range（居てよい横 [左, 右]。無ければ面の端まで）で変えられる。傷つくと（欄 hurt）撃てなくなるが、付いてくる【案】
   const LEAD = { at: 125, slack: 15, sight: 190 };
-  function leadPilot(w, e, em) { const s = w.st, to = s.X(A.clamp(s.mx(w.m.x) + (e.lead ?? LEAD.at), ...(e.range || [40, s.W - 40]))), foe = !e.hurt && PL.nearest(w.enemies.filter(q => !q.ally && q.hp > 0 && Math.abs(q.x - em.x) < LEAD.sight * PX), em), P = PL.walk(em, to, { near: LEAD.slack * PX, foe: foe && PL.bodyOf(foe) });
+  function leadPilot(w, e, em) { const s = w.st, to = s.X(A.clamp(s.mx(w.m.x) + (e.lead ?? LEAD.at), ...(e.range || [40, s.W - 40]))), foe = !e.hurt && PL.nearest(w.enemies.filter(q => !q.ally && q.hp > 0 && !q.rope && Math.abs(q.x - em.x) < LEAD.sight * PX), em), P = PL.walk(em, to, { near: LEAD.slack * PX, foe: foe && PL.bodyOf(foe) });
     return { ...P, crouch: !!e.hurt && !P.mx, fire: !!foe }; }
   const JAILBREAK = { ph: 'hall', van: null,
     first(w, s) { const Q = BASE; s.mech = RD.afoot(w, [s.X(Q.suit), s.Y(Q.floor)]);

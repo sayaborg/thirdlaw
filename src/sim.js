@@ -233,7 +233,7 @@ const l2Dash = n => L2BODY[n][6][0] * L2BODY[n][6][1] / 100;
 PDEF.l2.dash = [l2Dash(1), L2_PX]; PDEF.l2.heat = L2HEAT[1]; PDEF.l2.dashJump = [L2BODY[1][5], L2BODY[1][3]];
 for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_PX], dash: [l2Dash(n), L2_PX], jump: L2BODY[n][4], dashJump: [L2BODY[n][5], L2BODY[n][3]], heat: L2HEAT[n], cobra: n === '3' };                    // レイノス2 の機体 8 機（解析 44。試作 194）
 // ガンハザードの自機：歩き・ダッシュ・噴射はどの機体も同じ（romtools/gunhazard.py moves。実）。噴射で昇る加速 0.0405 px／f²。力を出すフレームで 255 続き、着地するとすぐ満ちる（gunhazard.py fuel。実）
-for (const n in GHBODY) PDEF['gh' + n] = { from: 'valken', o: () => ghOverrides(n), walk: [1.125, PXM], dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], zg: [B.zgA / (PXM * 3600), PXM] /* 無重力の面は原作でまだ測っていないので、基準の値【仮】 */, fuel: 255 / 60 };
+for (const n in GHBODY) PDEF['gh' + n] = { from: 'valken', o: () => ghOverrides(n), walk: [1.125, PXM], dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], dashJet: [2, PXM, 1] /* 宙で横へ押して出せる速さ。離すと惰性で進み、それより速い間は半分の強さで落ちる（gunhazard.py air。実） */, zg: [1 / 16, PXM] /* 無重力の面は原作でまだ測っていないので、宙で横へ押す加速と同じとする【仮】 */, fuel: 255 / 60 };
 // ガンハザード面 1-1 の敵（docs/GUNHAZARD.md。実）：緑の敵機 ghfoe（絵の高さ 36 px。自機の 1 番と同じ形とする【案】。走る速さ 2.8）、アーク gharc（絵の高さ約 50 px。5 番と同じ形とする【案】。床を 2.6 で走り、空では横に 0.0703 px／f² で速さを替えて飛ぶ）。噴射は無重力の面では使わない
 //  敵の歩き・ダッシュ・跳ぶ高さは、原作の定義の表（gunhazardbrain.js の foes：平地の並と速い動き、跳ぶ速さ v の高さ v²／2g）の値。jump のばねの速さは、釦を足が離れるまで押した時の高さが表の高さになる値
 PDEF.ghfoe = { from: 'gh1', walk: [1.9, PXM], dash: [2.85, PXM], jump: [5.2, 0.054] };   // 50 px
@@ -275,7 +275,7 @@ const LEN = { aWalk: 1, vWin: 1, hRiseV: 1, vTrip: 1, vGive: 1, leanK: -1 }, STE
 function alike(k, base) { const o = {}, put = (n, p) => { const u = k ** p, v = base[n] || BASE[n]; o[n] = Array.isArray(v) ? v.map(q => q * u) : v * u; }; for (const p in BY_G) for (const n of BY_G[p]) put(n, (LEN[n] || 0) - p); for (const n of STEP) put(n, 1); return o; }
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o(r)); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = d.dip ?? (r.hStand - r.hCrouch); r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) r.fuelT = d.fuel; r.flies = d.flies ? 1 : 0; r.dashJet = d.dashJet ? pxf(d.dashJet[0], d.dashJet[1]) : r.dashJet || 0; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
+    if (d.o) Object.assign(r, d.o(r)); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = d.dip ?? (r.hStand - r.hCrouch); r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) r.vDash = pxf(d.dash[0], d.dash[1]); if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) r.fuelT = d.fuel; r.flies = d.flies ? 1 : 0; if (d.dashJet) { r.dashJet = pxf(d.dashJet[0], d.dashJet[1]); r.coast = d.dashJet[2] || 0; } if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600);
     r.man = d.man || r.man || 0; r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r, d.low); r.hStop = [-1, 1].map(d => stopH(r, d)); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
@@ -398,6 +398,9 @@ function noseSlope(m, x, y, slope, d) {
 }
 // 四角 r の横の面（i：0 左・1 右）が、高さ y で外に出ているか。坂の四角は端の高さまでしか横の面が無い。隣の四角の上の面が端で y より高ければ、その面は地形の中の継ぎ目
 const bareSide = (r, i, y) => { const x = r[i], out = x + (i ? SEAM : -SEAM); if (topOf(r, x) < y || solidAt(out, y)) return false; const n = groundRect(out, y); return !n || topOf(n, x) < y; };
+const WALL_STEP = 0.5;   // 宙で先の壁を探す歩み [m]
+const WALL_KB = 30;   // 壁の前で落とす時に、速さの差 1 m/s あたりで押す強さ [1/s]。ふだんの zgKb では追いつかず、速いまま当たる
+const WALL_GAP = 0.15;   // 体の点からこの近さ [m] に壁の横の面がある時は、触れているとみなす（当たりのばねで、1 刻みごとに触れたり離れたりする）
 const BODY_GAP = 0.5;   // 坂の変わり目で、体の位置がずれてもよい幅（m）。隙間は、ずれの sin（傾きの差）倍だけ変わるので、胴の角はその分だけ先の坂から離しておく
 // 胴の両側の角が床に触れない範囲へ傾きを収める。傾けなくても角が触れる急な坂では、触れない所まで反らす。
 // 股関節から坂までの垂直距離と、股関節から胴の角までの長さで限界を求める。slope：胴の角が当たりうる坂、now：今立っている坂。
@@ -540,7 +543,7 @@ function chasePad(m, tv, dp, foot, win) {
   if (m.dbg.sup) { const u = e[1] + m.vy; return { mx: Math.sign(e[0]), my: 0, jump: u > legV(P) / 2, rise: u * u / (2 * G) }; }
   const T = G0 * P.thrust, Hn = Math.min(Math.abs(e[0] / tau[0]), brakeAcc(P, 0, 1) / 2), U = clamp(G + e[1] / tau[1], win ? Hn / Math.tan(P.boostLean) : 0, Math.sqrt(T * T - Hn * Hn)), hm = Math.min(U * Math.tan(P.boostLean), Math.sqrt(T * T - U * U));
   let H = clamp(e[0] / tau[0], -hm, hm); if (m.wallN && (e[0] + m.vx) * m.wallN <= 0) H = 0;   // 壁に触れていて、目標の速さが壁から離れる向きでない（今の速さとの差で見ると、触れている間のごく小さな速さで決まりが転ぶ。設計の見直し 90）
- 
+
   const a = m.th + Math.atan2(P.noz[1], P.noz[0] * m.facing) + Math.PI / 2, throttle = clamp((U * Math.cos(a) - H * Math.sin(a)) / T, 0, 1);   // a：噴射の向きの傾き（噴射口が重心の真下に来る時が 0）
   const up = (m.th - a) / P.boostLean, mx = H === 0 && m.wallN && up * m.wallN < 0 ? up : Math.atan2(H, Math.max(U, P.chaseLeanU * G)) / P.boostLean;   // up：機体が壁に沿ってまっすぐ立つ入力。胴が壁に触れ、横に行く気が無い時に使う。入力 0 だと、噴射の向きに合わせて傾こうとする首振りが、壁で傾けない胴を壁へ押しつけ、摩擦で止まった（設計の見直し 72）
   return { mx: clamp(mx, -1, 1) * (win ? 1 : landEase(m)), my: 0, jump: throttle > 0, throttle }; }   // win のある追い方（chaseWay）は、床の手前で止まれる速さで降りる
@@ -725,6 +728,15 @@ function flyPad(m, o, targetX) {
 const roofNear = m => G > 0 && inAir(m) && m.vy > 0 && m.vy * m.vy >= 2 * G * headRoom(m, frame(m));   // 宙で、噴かなくても勢いだけで頭が天井に届く。この間は噴かない（canBoost。噴き足すと頭を強く打って倒れる）
 // 床で縦の速さ vy（上が正）を返す（$82:E9AA。検証 593.2。プ＋実）：下へ動いていて点 (x, y) が地形の中なら、符号を反対にした速さ。使うのは場面 9 の投げる物とステージ1 の最後の敵の砲台
 const offFloor = (vy, x, y) => vy < 0 && solidAt(x, y) ? -vy : vy;
+// 向き d（±1）の壁か、せり出した天井へ、当たってよい速さ vTrip で着けるように、今出してよい速さ [m/s]。背中と肩の噴射の半分（zgA / 2）で落とせる分を見こむ（残りの半分は、主噴射や効くまでの遅れの分）。体の点ごとに、着く時の高さで見て、手前の坂は上へたどる。触れていれば 0
+function wallPace(m, fr, d) {
+  const P = m.P, b = P.box, side = d > 0 ? 0 : 1, vx = Math.abs(m.vx), far = Math.max(0, (vx * vx - P.vTrip * P.vTrip) / P.zgA) + WALL_GAP; let near = Infinity;
+  for (const q of [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [0, P.head]]) { const [x, y] = fr.loc(q); let up = 0;
+    for (let u = WALL_GAP; u < Math.min(near, far + WALL_STEP); u += WALL_STEP) { const v = y + up + (vx > P.vTrip ? m.vy * u / vx : 0), r = solidAt(x + d * u, v); if (!r) continue;
+      if ((r[side] - x) * d > -WALL_GAP && bareSide(r, side, v) || (r[9] - r[8]) * d < 0 && topOf(r, x + d * u) - v > v - botOf(r, x + d * u)) { near = u; break; }
+      up += topOf(r, x + d * u) - v + SEAM; } }
+  return near <= WALL_GAP ? 0 : Math.sqrt(P.vTrip * P.vTrip + P.zgA * near);
+}
 function solidAt(x, y) { for (const r of rectsAt(x)) if (!r[4] && x > r[0] && x < r[1] && y < topOf(r, x) && y > botOf(r, x)) return r; return null; }
 
 
@@ -2731,6 +2743,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
         m.thr.push([q[0], q[1], Fx, Fy]); m.zgImp = (m.zgImp || 0) + Math.hypot(Fx, Fy) * dt;
       }
     };
+    // 横の速さの欄 dashJet がある機体が、宙で進む向きへ出してよい速さ。0（壁か天井に触れている）なら、噴射でも傾きでも押さない（押すと、摩擦や角の引っかかりで上がれない）
+    const way = P.dashJet && gM > 0 && !off && !up ? Math.sign(inp.mx || m.vx) : 0, top = way ? wallPace(m, fr, way) : Infinity;
     if (off) { /* 噴射もバーニアも出ない */ }
     else if (zgHeat && m.hot) {
       // 過熱中は制動噴射も止める。気流や接触などの外力はそのまま受ける。
@@ -2787,7 +2801,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     } else if (canBoost(m, inp)) {
       // ブースト：ノズル位置に推力。重心からずれているのでトルクが出る。首振りで釣り合わせる
       const thr = inp.throttle == null ? 1 : inp.throttle, T = P.M * G0 * P.thrust * thr;   // thr：主噴射のしぼり（0〜1）。省けば 1（自機はいつも 1。K の決定 2026-12-20、設計の見直し 52）
-      const thDes = boostTh(m, inp.mx);
+      const thDes = boostTh(m, m.vx * way < top ? inp.mx : 0);
       const tqDes = P.I * (P.airKp * wrap(thDes - m.th) - P.airKd * m.om);
       const dl = clamp(-Math.asin(clamp(tqDes / (T * R), -1, 1)), -P.gimbal, P.gimbal);
       const ang = m.th + d0 + dl, ux = -Math.sin(ang), uy = Math.cos(ang);
@@ -2799,14 +2813,15 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       fuelStep(m, P, dt, 0, P.fuelAir);
       tq += clamp(P.I * (30 * wrap(-m.th) - 8 * m.om), -P.I * P.rcs, P.I * P.rcs);
     }
-    // 重さのある宙でも、無重力と同じ 3 基の噴射で姿勢を保つ（人には無い）。主噴射を上へ飛ぶのに使っている間は、背中と肩だけで行う
-    //  横：横の速さの欄 dashJet がある機体は、横の速さも変える。方向を押せば P.dashJet の速さまで速め、離すか逆を押せば落とす（原作の決まり。l2airrelease.py）。押す向きへもっと速い間と、触れている壁へは押さない。強さは無重力で押す加速 zgA まで
-    //  姿勢：バーニアだけでは足りない分を足す。主噴射の間は、首振りが姿勢を保つので頼まない
+    // 重さのある宙でも、無重力と同じ 3 基の噴射で姿勢を保つ（人には無い）。横の速さの欄 dashJet がある機体は、横の速さも変える。主噴射を上へ飛ぶのに使っている間は、背中と肩だけで行う
+    //  横：方向を押せば P.dashJet の速さまで速め、逆を押せば落とす。離すと落とす機体と、惰性で進む機体（P.coast）がある（原作の決まり。l2airrelease.py・gunhazard.py air）。惰性で進む機体は、P.dashJet より速い間は半分の強さでそこまで落とす。ほかの機体は、押す向きへもっと速い間は押さない。先に壁がある時は、当たってよい速さ vTrip で着くように落とし、触れている壁へは押さない（wallPace）。強さは無重力で押す加速 zgA まで
+    //  姿勢：バーニアだけでは足りない分を足す。主噴射の間と噴き終わってから P.tBurn の間は首振りが、倒れて地形に横たわっている間は手足が姿勢を受け持つので、頼まない
     if (!P.man && gM > 0 && !off && !up && !jets && !m.hot) {
-      const dv = inp.mx * P.dashJet - m.vx, move = P.dashJet && Math.abs(dv) > P.dashJet / 100 && dv * (inp.mx || dv) > 0 && dv * wallWas >= 0, lim = P.I * P.rcs;
+      const V = Math.min(P.dashJet, top), fast = m.vx * way > V, over = fast && m.vx * inp.mx >= 0 && (!!P.coast || top < P.dashJet);
+      const dv = (over ? way * V : inp.mx || !P.coast ? inp.mx * V : m.vx) - m.vx, A = P.zgA / (over && top >= P.dashJet ? 2 : 1), move = P.dashJet && Math.abs(dv) > P.dashJet / 100 && (over || dv * (inp.mx || dv) > 0), lim = P.I * P.rcs;
       const want = P.I * (30 * wrap(-m.th) - 8 * m.om), rest = m.fallen || m.burnT < P.tBurn ? 0 : want - clamp(want, -lim, lim);
       if (move || rest) {
-        const plan = nextJets(); if (plan) plan(move ? clamp(dv * P.zgKb, -P.zgA, P.zgA) : 0, 0, rest, 1, !m.boost);
+        const plan = nextJets(); if (plan) plan(move ? clamp(dv * (over && top < P.dashJet ? WALL_KB : P.zgKb), -A, A) : 0, 0, rest, 1, !m.boost);
         pushJets();
       }
     }
@@ -2846,9 +2861,10 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // 隣の四角とくっついている面は、地形の中の継ぎ目で、本当の面ではない。浅くめりこんだ点は、継ぎ目でなく本当の面へ押し出す（坂の小さな四角の継ぎ目が壁になって、胴が坂に引っかかり動けなくなっていた。試作 169）。
     //  本当の面が遠い（gProbe より深い）ときは、今の四角のいちばん近い辺へ（大きな段にめりこんだ足が、段の上まで持ち上げられないように）
     //  天井に下から入った点（under）だけは、深くなっても下の面へ、gProbe の深さの力で押し続ける：斜めの天井の継ぎ目へ押し上げると、ほかの点を押し下げる力と釣り合って宙に止まる
-    const E = SEAM, was = inFace[i], under = was === 1, tp = topOut(wp[0], wp[1]), [yB, rB] = botOut(wp[0], wp[1]);
+    const E = SEAM, was = inFace[i], tp = topOut(wp[0], wp[1]), [yB, rB] = botOut(wp[0], wp[1]), under = was === 1 && wp[1] - yB < tp - wp[1];   // 天井とつながった坂へ移った点は、もう天井に入った点ではない
     let up = tp - wp[1], dT = up * flatOf(groundRect(wp[0], tp + E)), down = wp[1] - yB, dB = down * flatUnder(rB), dL = bareSide(r, 0, wp[1]) ? wp[0] - r[0] : Infinity, dR = bareSide(r, 1, wp[1]) ? r[1] - wp[0] : Infinity;
-    const seam = !under && Math.min(dT, dB, dL, dR) > P.gProbe;
+    // 坂の四角は、斜めの上の面がいつも本当の面なので、深くてもそこへ、gProbe の深さの力で押す：坂の下の継ぎ目へ押すと、坂と壁の間で、頭が坂の中に残って起き上がれない
+    const ramp = r[5] !== undefined && r[5] !== r[6] && tp - topOf(r, wp[0]) < E, deep = !under && Math.min(dT, dB, dL, dR) > P.gProbe, seam = deep && !ramp; if (deep && ramp) { up = P.gProbe; dT = 0; }
     if (seam) { up = topOf(r, wp[0]) - wp[1]; dT = up * flatOf(r); down = wp[1] - botOf(r, wp[0]); dB = down * flatUnder(r); dL = wp[0] - r[0]; dR = r[1] - wp[0]; }
     // どの面が近いかは、面に直角に測って比べる：縦に測ると、急な坂へ浅く入った点が深いとみなされ、坂の下の継ぎ目へ押しつけられて動けなくなる
     // 触れた時の面から出るまで、同じ面に押す：めりこんだまま動くうちに、近い面が横から上へ替わっても、点は横から入ったまま
