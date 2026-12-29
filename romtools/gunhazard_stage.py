@@ -31,6 +31,7 @@
   python3 romtools/gunhazard_stage.py base    → 面 5-4：ghgun2.png（色違いの砲台）。先に romtools/scratch/verify/ghbase.py
   python3 romtools/gunhazard_stage.py capital → 面 5-8：ghbru.png（殴る機体）と、アーク・ジェノス・フェルダー・ルークの顔。先に romtools/scratch/verify/ghcap.py
   python3 romtools/gunhazard_stage.py palace  → 面 5-7：ghgrd.png（官邸の守備隊の機体）・ghfake.png（偽の大統領）・ghfel.png（フェルダー）・ghsol.png（官邸の兵）と、その顔。先に romtools/scratch/verify/ghpal.py
+  python3 romtools/gunhazard_stage.py command → 面 5-5：ghslp.png・ghslh.png（スレイプニルと、その頭）・ghcol.png（機体を降りたアーク）。先に romtools/scratch/verify/ghcommand.py
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
 物の枠は $0E00 から 0x40 おき（+16 横・+1A 縦、画面の px）。絵の置き場は VRAM の $C000（バイト）。"""
 import os
@@ -820,7 +821,7 @@ def barak():
                 if not u(w, a): continue
                 if d == 0xAFCE and clear(w, f): p.put(a + 0x24, 0)
                 if d != foe: continue
-                p.put(a + 0x24, 70)
+                p.put(a + 0x24, hp)
                 if not (40 <= x <= 216 and 52 < y < 208 and abs(x - two(w, SUIT + 0x16)) > 26): continue
                 im = alone(sprite(p, a, 40)); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); n = int((np.array(im)[..., 3] > 0).sum()); k = key(w, a)
                 if k not in got or n < got[k][1]: got[k] = im, n
@@ -848,7 +849,7 @@ def barak():
     P = np.load('/tmp/ghbarak_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in WOMAN.items()]
 
 
-def poses(p, state, foe, n, f_max, room=26, keys=lambda f: [], often=False):
+def poses(p, state, foe, n, f_max, room=26, keys=lambda f: [], often=False, hp=70):
     """状態 state から f_max f 待つ間の、定義 foe の姿を絵の番地ごとに（左向きにそろえる）。よその物の重ならない、画素のいちばん少ないコマ（often：いちばん多く出た、まったく同じ絵。手前の欄干に脚が隠れたコマや、火の玉の重なったコマを除く）。keys：f から押す釦。room：自機が離れているべき px。大きい物では、自機を反対の端へ、まだ取れていない姿の物を画面のまん中へ置き直す"""
     from ghplay import SUIT, two, u
     p.e.load(open(state, 'rb').read()); p.e.step([]); got, seen = {}, {}
@@ -857,7 +858,7 @@ def poses(p, state, foe, n, f_max, room=26, keys=lambda f: [], often=False):
         for a in range(0xE80, 0x1340, 0x40):
             x, y = two(w, a + 0x16), two(w, a + 0x1A)
             if not u(w, a) or u(w, a + 0x30) != foe: continue
-            p.put(a + 0x24, 70)
+            p.put(a + 0x24, hp)
             if room > 26: p.put(SUIT + 0x16, 236 if x < 118 else 20 if x > 138 else two(w, SUIT + 0x16))
             if room > 26 and u(w, a + 8) not in got and not n <= x <= 256 - n: p.put(a + 0x16, 128)
             if not (n <= x <= 256 - n and n < y < 208 and max(abs(x - two(w, SUIT + 0x16)), abs(y - two(w, SUIT + 0x1A)) - 20) > room): continue
@@ -1137,4 +1138,31 @@ def base():
     guns(e, shot, [(st, 0x1180, turn, lambda st=st: e.load(open(f'/tmp/ghbase_{st}.st', 'rb').read())) for st, turn in (('roof', range(80, 177)), ('floor', range(-64, 65)))], 'ghgun2')
 
 
-if __name__ == '__main__': {'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+SLEIP = [0xB105 + 0x52 * i for i in range(16)] + [0xB625, 0xB677, 0xB6C9, 0xB71B, 0xB76D, 0xB7BF, 0xB811, 0xB8B5, 0xB907]   # スレイプニルの体：歩く 16 枚・しゃがむ 6 枚・昇る・落ちる・着く（跳ぶ頂きの B863 は、画面の上の端にかかって取れない）
+POD, WOUND = [0xBA28, 0xB965, 0xB971, 0xB97D], [0xE049, 0xE04F, 0xE055, 0xE05B, 0xE061, 0xE067]   # 外れた頭：横・振り向く 3 枚。機体を降りたアーク：立つ・走る・かがむ 2 枚
+
+
+def command():
+    """面 5-5：スレイプニル（ghslp.png。頭のある 25 枚と、頭の外れた 25 枚）、その頭（ghslh.png）、機体を降りたアーク（ghcol.png）と、会話の顔。先に ghcommand.py を out と in で終わりまで"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, two, u
+    at, low = '/tmp/ghcommand_in_18.st', '/tmp/ghcommand_in_low.st'; p = Play(at, 'ghcommand_art'); p.save = lambda *a: None; body = []
+    for state, hp in ((at, 3200), (low, 70)):
+        if state == low:   # 耐久を半分より減らし、頭が外れるまで進める
+            p.e.load(open(at, 'rb').read()); p.e.step([])
+            for f in range(160): p.put(0x1180 + 0x24, 70) if f > 5 else None; p.guard(); p.step(p.talk() or [])
+            open(low, 'wb').write(p.e.save())
+        q = poses(p, state, 0xC009, 78, 3300, 60, hp=hp, often=True)
+        print('無い', [hex(k) for k in SLEIP if k not in q]); body += [q[k] for k in SLEIP if k in q]
+    paper(body, 'ghslp')
+    p.e.load(open(low, 'rb').read()); p.e.step([])
+    for f in range(420): p.put(0x1180 + 0x24, 0) if f == 5 else None; p.put(0xF40 + 0x24, 3200); p.guard(); p.step(p.talk() or [])
+    pod = '/tmp/ghcommand_in_pod.st'; open(pod, 'wb').write(p.e.save()); q = poses(p, pod, 0xC04F, 24, 2000, 27, hp=3200, often=True); paper([q[k] for k in POD], 'ghslh')
+    p.e.load(open('/tmp/ghcommand_out_5.st', 'rb').read()); p.e.step([]); got = {}
+    while set(WOUND) - set(got):
+        w = p.w(); a = next((a for a in range(0xE40, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == 0xDA30), None); k = a and u(w, a + 8)
+        if k in WOUND and k not in got and two(w, a + 0x16) > 11: im = alone(sprite(p, a, 16)); got[k] = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT)
+        p.put(SUIT + 0x16, 210); p.guard(); p.step(p.talk() or [])
+    paper([got[k] for k in WOUND], 'ghcol')
+
+
+if __name__ == '__main__': {'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
