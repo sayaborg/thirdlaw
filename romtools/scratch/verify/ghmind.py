@@ -1,8 +1,8 @@
-"""ガンハザード：敵の動きの統計を測る：ghmind.py 1-2 1200 DF7A 4000（面・画面の左端を止める所・敵の定義・測る f）。自機は動かず、耐久を保つ。
+"""ガンハザード：敵の動きの統計を測る：ghmind.py 1-2 1200 DF7A 4000（面か、保存した状態のファイル .st・画面の左端を止める所・敵の定義・測る f）。自機は動かず、耐久を保つ。
 結果：自機との間（px）の分布、動く・速い・宙・しゃがむの割合、撃つ数（1000 f あたり）。続けて、行動の脚本の段ごとの回数・時間の中央値・横に動いた量の中央値と、画面の外にいた割合。開発版の側は romtools/scratch/verify/ghmind.js"""
 import bisect, pathlib, re, statistics, sys; sys.path[:0]=[__file__.rsplit('/', 3)[0]]
 import gunhazard as H
-g=H.Game(); st,want,foe,N=sys.argv[1],int(sys.argv[2]),int(sys.argv[3],16),int(sys.argv[4]); g.start(1,st); e=g.e
+g=H.Game(); st,want,foe,N=sys.argv[1],int(sys.argv[2]),int(sys.argv[3],16),int(sys.argv[4]); e=g.e; g.e.load(open(st,'rb').read()) if st.endswith('.st') else g.start(1,st)
 u=lambda w,a:int(w[a])|int(w[a+1])<<8
 s16=lambda v:v-65536 if v>32767 else v
 text=(pathlib.Path(__file__).resolve().parents[3]/'assets/original/gunhazardbrain.js').read_text(); text=text[text.find('scripts: {'):]; LABELS=sorted({int(x,16) for x in re.findall(r'"([0-9A-F]{4})": \[\["[a-z]',text)})   # 段の始まる番地
