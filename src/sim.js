@@ -321,6 +321,8 @@ function stepAt(P, h, up, lead, go, need) {
   return at; }
 // 床に着く時の足：歩きより速い勢いなら、入力がなくても車輪で受けて全力で止める（足では追いつけない）。着地する時も、床に立って出る敵も同じ（設計の見直し 89）
 //  足で受け持てる速さ footV：進む向きに押している間は歩きの最高速。止まる（押さない・逆へ押す）間は、歩いて止まれる速さ vStep までで、それより速い機体は車輪に替えて止める（設計の見直し 149）。車輪へ移るのは 1.15 倍から
+// 車輪の力だけで、床の傾き slope（進む向きへ上りが＋）を、進む向きへ速まりながら上れるか：車輪の駆動と摩擦の弱い方が、坂に引かれる分より強い
+const wheelUp = (P, gM, slope) => { const c = 1 / Math.hypot(1, slope); return Math.min(P.aDrive, P.mu[0] * gM * c) > gM * slope * c; };
 const footV = (P, push) => push ? P.vWalk : Math.min(P.vWalk, P.vStep), landOn = (P, vx, push) => Math.abs(vx) > 1.15 * footV(P, push) ? 'RL' : 'ST';
 //  low：[車輪で走る間に頭が下がる px, 1 px の長さ]（表 PDEF の欄。原作の撃たれる箱の上の端の下がり）。しゃがんだ高さより下へは落とさない（残りは前へかがむ分）
 function rollH(P, low) { const h = Math.min(P.hStand, P.ankle + P.shin * Math.cos(P.jAnkle[1]) + P.thigh); return low ? Math.min(h, Math.max(P.hCrouch, P.hStand - low[0] * low[1])) : h; }
@@ -642,6 +644,10 @@ let FRAME = [0, 0];
 const rectV = r => [(r && r[7] ? r[7][0] : 0) - FRAME[0], (r && r[7] ? r[7][1] : 0) - FRAME[1]];
 // 床の滑りやすさ：箱の欄 grip（無ければ 1）を摩擦に掛ける。値は面の表の欄 grip から（設計の見直し 80。レイノス2 の床の材質：検証 364・365）
 const gripOf = r => r && r.grip || 1;
+// 力 (X, Y) のうち、傾き β（cB・sB：その cos・sin）の床が返せる分。力は床の面で分ける：面に直角の押す力 Fn と、面に沿う力 Ft。Ft は摩擦（係数 mu）と、車輪なら車輪の力 wheel までしか出ない。Fn は変えない（面からの高さの動きは Fn だけで決まる。設計の見直し 139）
+//  足も車輪も手も、滑り出す手前で力を止める（脚と車輪の力は操縦で決められる。滑らせても、動く摩擦に落ちて弱くなるだけ。設計の見直し 162）。slip：止めている間（表示と砂ぼこり）
+const holdOn = (cB, sB, mu, wheel) => (X, Y) => { const Fn = Math.max(0, Y * cB - X * sB), Ft0 = X * cB + Y * sB, lim = mu * Fn, Ft = clamp(wheel ? clamp(Ft0, ...wheel) : Ft0, -lim, lim), slip = Math.abs(Ft0) > lim;
+  return Ft === Ft0 ? { X, Y, slip } : { X: Ft * cB - Fn * sB, Y: Fn * cB + Ft * sB, slip, cut: true }; };
 function floorOf(m) {   // 立っている足（ST・RL）の下の動く床。踏みかえ（SW）だけの拍は前の床のまま（step）（r[7] のある箱）と、その時の箱の位置。次の拍に、箱が動いた分だけ機体を運ぶ（拍の刻みが面の拍より細かくても、運ぶのは箱が本当に動いた分）
   for (const f of m.feet) if (onLeg(f)) { const r = groundRect(f.x, f.y + 0.05, m.ign); if (r && r[7]) return { r, x: r[0], y: r[2] }; }
   return null; }
@@ -2724,10 +2730,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       lo = Math.min(lo, back, front); hi = Math.max(hi, back, front);
     }
     const grip = sup.reduce((q, f) => q + (P.spike ? 1 : gripOf(groundRect(f.x, f.y + 0.05, m.ign))), 0) / sup.length;   // 摩擦は機体の足の値 × 立っている床の滑りやすさ（両足の床が違えば平均）。滑り止めの足（P.spike）は床によらない
-    // 力 (X, Y) のうち床が返せる分。力は床の面で分ける：面に直角の押す力 Fn と、面に沿う力 Ft。Ft は摩擦と、車輪なら車輪の力までしか出ない。Fn は変えない（面からの高さの動きは Fn だけで決まる。設計の見直し 139）
-    //  足も車輪も、滑り出す手前で力を止める（脚と車輪の力は操縦で決められる。滑らせても、動く摩擦に落ちて弱くなるだけ。設計の見直し 162）。slip：止めている間（表示と砂ぼこり）
-    const hold = (X, Y) => { const Fn = Math.max(0, Y * cB - X * sB), Ft0 = X * cB + Y * sB, lim = P.mu[0] * grip * Fn, Ft = clamp(wheel ? clamp(Ft0, ...wheel) : Ft0, -lim, lim), slip = Math.abs(Ft0) > lim;
-      return Ft === Ft0 ? { X, Y, slip } : { X: Ft * cB - Fn * sB, Y: Fn * cB + Ft * sB, slip, cut: true }; };
+    const hold = holdOn(cB, sB, P.mu[0] * grip, wheel);
     // cop：体の重さを支えながら進む時に要る圧力中心（重心から横へ）。力は床が返せる分で見るので、上り坂に押し返される間は重心より前に来る。車輪はここを前後から挟む（下の RL）
     const roll = hold(P.M * aL, P.M * gL); D.cop = -cyS * roll.X / Math.max(roll.Y, 0.2 * P.M * gM, 1);
     if (Fy > 1) {
@@ -2765,8 +2768,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const h = m.y - up.y, d = up.top - m.y, Fy = clamp(P.M * (gM + P.upC * (sgn(d) * Math.min(P.upV, Math.sqrt(gM * Math.abs(d))) - m.vy)), up.low ? 0.5 * P.M * gM : 0, P.M * G0 * P.fLeg2);   // 這う間は、体を下ろす時も重さの半分は手足が持つ（床を押していないと、横へ運べない）
       const vx = up.low || Math.abs(wrap(m.th)) < P.upTilt ? up.dir * P.vTrip : 0;
       const e = up.low ? 0 : wrap(-m.th), tqDes = P.I * P.kd * (sgn(e) * Math.min(P.kp / P.kd * Math.abs(e), Math.sqrt(2 * P.rcs * Math.abs(e))) - m.om), lim = P.mu[0] * gripOf(up.r) * Fy, p = clamp(m.x + (tqDes - h * clamp(P.M * P.kv * (vx - m.vx), -lim, lim)) / Math.max(1, Fy), up.lo, up.hi);
-      const Fx = clamp((tqDes - (p - m.x) * Fy) / Math.max(0.5, h), -lim, lim);
-      fx += Fx; fy += Fy; tq += (p - m.x) * Fy + h * Fx;
+      const cB = flatOf(up.r), got = holdOn(cB, slopeOf(up.r) * cB, P.mu[0] * gripOf(up.r))(clamp((tqDes - (p - m.x) * Fy) / Math.max(0.5, h), -lim, lim), Fy);   // 急な坂では、手足も面に沿って滑る
+      fx += got.X; fy += got.Y; tq += (p - m.x) * got.Y + h * got.X;
       if (Fy < 0.3 * P.M * gM) tq += clamp(P.I * (30 * e - 8 * m.om), -P.I * P.rcs, P.I * P.rcs);   // 立っている時と同じ：荷重が乗っていない間は、バーニアで姿勢を保つ
     }
     else if (gM === 0 || w.fly) {   // w.fly：重さのある所を、無重力と同じ 3 基の噴射で飛ぶ（面の係が立てる。場面 17）。噴射で出せる強さのうち、重さを支える分 hold を先に取り、残りで動く。背負う噴射器（m.pack）があれば、重さはそれが支える（力は重心を通る。表 PACK）
@@ -3005,6 +3008,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const leaving = (f, y) => offTop(groundRect(f.x, y + 0.05, m.ign), m.vx, m.vy);
   const release = f => { f.st = 'SW'; f.t = 0; f.x0 = f.x; f.y0 = f.y; };
   const push = inp.mx * m.vx > 0;
+  // ダッシュの操作で車輪を使うか：車輪では上れない急な上り坂では、足で歩いて登る（勢いのある間は landOn の決まりで車輪のまま）
+  const wheels = f => inp.dash && wheelUp(P, gM, sgn(inp.mx) * slopeOf(groundRect(f.x, f.y + 0.05, m.ign)));
   if (m.getup && tilt < P.upTilt && hp[1] - gnd(hp[0], m.y) > P.hCrouch) for (const f of feet) if (f.st === 'AIR' && Math.abs((f.mass ? f.px : hp[0] + P.lAir * Math.sin(f.phi || 0)) - f.x) < P.landTol) release(f);   // 起き上がり：体がほぼ立って、腰がしゃがんだ高さまで上がり、宙の足が体に追いついたら（着地と同じ landTol。段の横に残った足から踏み出すと、段に阻まれて同じ所へ下ろし続ける）、歩く時と同じ足の運びで、足を体の下へ置く。着いたら（下の onLeg）、立つ脚に代わる
   feet.forEach((f, i) => {
     if (f.st === 'ST') {
@@ -3057,15 +3062,15 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
        // 見る床は、腰より下の床と、足が今まで上にいた床
       f.y = (gM > 0 || magN) ? Math.max(gA, ty) : ty;
       if (!off && !m.getup && (gM > 0 || magN) && ty <= gA && leaving(f, gA) <= P.landV && Math.abs(gone - near) < P.landTol && Math.abs(ph - Math.asin(aim[i] / P.lAir)) < 0.25 && (!m.jump || m.jPrep) && tilt < 0.9 && !solidAt(f.x, gA + 0.05)) {   // 溜めの間は、浮いた足もまた着ける（蹴るには床が要る。設計の見直し 64）。床の真上が段の中なら、そこには着けない（胴が段の角に乗った時に下の床へ着くと、段の中の脚を押し出す力で跳ね飛ぶ）
-        f.y = gA; f.st = inp.dash ? 'RL' : landOn(P, alongTop(groundRect(f.x, gA + 0.05, m.ign), m.vx, m.vy), push); m.landed = true; m.ev.push(['land', -m.vy]);
+        f.y = gA; f.st = wheels(f) ? 'RL' : landOn(P, alongTop(groundRect(f.x, gA + 0.05, m.ign), m.vx, m.vy), push); m.landed = true; m.ev.push(['land', -m.vy]);
       }
     }
   });
   if (m.getup && feet.some(onLeg)) m.getup = 0;
   if (!inp.mx && !m.jump && tilt < P.upTilt && Math.hypot(m.vx, m.vy) < P.upStill && feet.some(f => f.st === 'ST')) for (const f of feet) if (f.st === 'AIR') release(f);   // 片足で立って止まっている：宙の足は、真下に届く床が無いので、置ける所へ運ぶ
   const allST = feet.every(f => f.st === 'ST'), allRL = rolls(m), along = f => alongTop(groundRect(f.x, f.y + 0.05, m.ign), m.vx, m.vy);
-  if (allST && inp.dash || !allRL && !m.jump && feet.every(f => f.st === 'RL' || f.st === 'ST' && landOn(P, along(f), push) === 'RL')) { for (const f of feet) f.st = 'RL'; }
-  else if (allRL && !inp.dash && Math.abs(wrap(m.th)) < 0.3 && feet.every(f => Math.abs(along(f)) < (push ? 1.08 : 0.95) * footV(P, push))) { for (const f of feet) f.st = 'ST'; }
+  if (allST && feet.every(wheels) || !allRL && !m.jump && feet.every(f => f.st === 'RL' || f.st === 'ST' && landOn(P, along(f), push) === 'RL')) { for (const f of feet) f.st = 'RL'; }
+  else if (allRL && !feet.some(wheels) && Math.abs(wrap(m.th)) < 0.3 && feet.every(f => Math.abs(along(f)) < (push ? 1.08 : 0.95) * footV(P, push))) { for (const f of feet) f.st = 'ST'; }
   else if (allST && (!m.jump || (m.jPrep && !m.jLow))) {
     // 進みたい向きへの勢いで届く所 xi（倒立振り子：腰の高さ h から √(h／重さ) 秒ぶん）でも、支えの範囲（D.lo〜D.hi）がまだ前にある間は、床に押し戻されるだけで進めない：離れが小さくても足を運ぶ（設計の見直し 139）
     const dir = sgn(inp.mx), xi = m.x + m.vx * Math.sqrt(Math.max(0, hp[1] - Math.min(feet[0].y, feet[1].y)) / Math.max(gM, 1));
