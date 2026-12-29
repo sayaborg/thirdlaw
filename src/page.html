@@ -204,7 +204,7 @@
         <li>機体は 1 G ＝ 9.8 m/s² の世界で、脚の力と噴射口（主噴射・背中・肩）だけで動く。敵の機体も同じ物理で歩く</li>
         <li>1 px の長さは、ヴァルケンが 14 cm、レイノスが 19 cm、レイノス2 が 16 cm、ガンハザードが 14 cm。跳ぶ高さと歩く速さは原作に合わせた</li>
         <li>武器の傷と耐久力は、どの作品も J（運動エネルギー）で数える。どの作品の機体でも、どの面にも出られる</li>
-        <li>ガンハザードは、自機 5 機と、主武器（4 種類 × 5 段）・特殊武器（10 種類 × 5 段）・盾（4 種類）が、どの面でも使える。面は、1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房・基地・外壁。機体を降りて始まる）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）・2-8（ルボンの森）・2-3（ホルン師団施設）・2-6（デュア師団施設）・2-5（ヴェント司令部）・3-1（ボルクタのレーダーサイト）の 14</li>
+        <li>ガンハザードは、自機 5 機と、主武器（4 種類 × 5 段）・特殊武器（10 種類 × 5 段）・盾（4 種類）が、どの面でも使える。面は、1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房・基地・外壁。機体を降りて始まる）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）・2-8（ルボンの森）・2-3（ホルン師団施設）・2-6（デュア師団施設）・2-5（ヴェント司令部）・3-1（ボルクタのレーダーサイト）・3-2（バルトフ山のヘリ）の 15</li>
         <li>クリアしたミッションには ✓、目標も全部果たすと ★ が付く（このブラウザに残る）</li>
         <li><a href="https://github.com/sayaborg/thirdlaw/blob/stage2-zero-g/docs/DESIGN.md" target="_blank" rel="noopener">機体の動きと設計</a></li>
       </ul>
@@ -639,6 +639,8 @@ const ART = /*ART*/;
   const rainPut = () => { const q = w.st && w.st.rain, src = q && skinOf('vx_shot_' + q.pic), im = src && src.width && q.lit ? glarePic(q, src) : src; if (!im || !im.width) return; const at = (v, d) => -(((v % d) + d) % d), n = w.st.f || 0, go = (i, cam) => (q.at || [0, 0])[i] + (q.step || [0, 0])[i] * n + (q.pace || [0, 0])[i] * cam; g.save(); g.globalCompositeOperation = 'lighter';
     for (let y = at(go(1, w.st.camT), im.height); y < VH; y += im.height) for (let x = at(go(0, w.st.camL), im.width); x < VW; x += im.width) g.drawImage(im, x * Z, y * Z, im.width * Z, im.height * Z); g.restore(); };
   // 光の球（面の状態の欄 dome ＝ { at 始まりの f, x・y 画面の中の中心 px, full 画面が白くなりきるまでの f, fade 白が 1 段（32 段）戻る f }。ガンハザードの面 1-1）：足し算の円が広がり、色は黄みのある光から白へ 2／f ずつ明るくなる。白くなりきると、画面の全部が 1 段ずつ戻る（実。romtools/scratch/verify/ghquay.py）
+  // 物が照らす光（物の欄 beam ＝ { pic 絵, at [右, 下] 物の位置から絵の左上まで px }。面 3-2 のヘリの探照灯）：足し算で重ねる
+  const beamsPut = () => { for (const e of w.enemies) { const q = e.beam, im = q && skinOf('vx_shot_' + q.pic); if (!im || !im.width) continue; g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(im, Math.round(ax(e.x) + q.at[0]) * Z, Math.round(ay(e.y) + q.at[1]) * Z, im.width * Z, im.height * Z); g.restore(); } };
   const DOME = { r: t => 1 + 1.5 * t + 0.0085 * t * t, lit: t => [136, 136, 56].map(v => Math.min(248, v + 2 * t)) };
   const domePut = () => { const q = w.st && w.st.dome; if (!q) return; const t = w.st.f - q.at, back = Math.floor((t - q.full) / q.fade), n = 31 - Math.max(0, back); if (t < 0 || n <= 0) return; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgb(' + (back < 0 ? DOME.lit(t) : [n * 8, n * 8, n * 8]) + ')';
     if (back < 0) { g.beginPath(); g.arc(q.x * Z, q.y * Z, DOME.r(t) * Z, 0, 2 * Math.PI); g.fill(); } else g.fillRect(0, 0, cv.width, cv.height); g.restore(); };
@@ -1087,7 +1089,7 @@ const ART = /*ART*/;
       const p = parts[k]; p.life -= dtR; if (p.life <= 0) { parts.splice(k, 1); continue; }
       p.x += p.vx * dtR; p.y += p.vy * dtR; p.vy -= G * dtR; R(ax(p.x), ay(p.y) - 1, 1, 1, p.col);
     }
-    gasPut(); rainPut(); domePut(); frontPut(); thingsPut(2); trailPut(true); puffsPut(true); motesPut(); grainsPut(2); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
+    gasPut(); rainPut(); domePut(); beamsPut(); frontPut(); thingsPut(2); trailPut(true); puffsPut(true); motesPut(); grainsPut(2); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
     if (burn[1]) redPut(burn[1]);
     w.enemies.forEach(tagPut); wingPut();   // 手前の木などに隠れないよう、面の絵を描き終えてから出す
     radarPut(lookOf().radar);

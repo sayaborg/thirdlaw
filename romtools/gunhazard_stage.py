@@ -7,6 +7,7 @@
   python3 romtools/gunhazard_stage.py raised  → 盾を構えた姿を ghshd.png・ghraid.png・ghldr.png の 7 コマ目に足す（先に ghelene.py）
   python3 romtools/gunhazard_stage.py ship    → ghtad.png（面 1-3 のタッドポール。ほかの敵の絵と同じ左向きに返す）・ghbomb.png（爆弾）
   python3 romtools/gunhazard_stage.py foot    → 機体を降りた人：ghal.png（アルベルト）・ghbren.png（ブレンダ）。先に romtools/scratch/verify/ghfoot.py で、面 1-5 の状態を作る
+  python3 romtools/gunhazard_stage.py heli    → 面 3-2：ghheli.png（ヘリ）・ghlight.png（探照灯の光）・ghcall.png（呼ばれるロケット）・faces/g_yako.png。先に romtools/scratch/verify/ghheli.py
   python3 romtools/gunhazard_stage.py lowgun  → 面 3-1：ghlow.png（背の低い砲撃機）・ghkeg.png（その砲弾）
   python3 romtools/gunhazard_stage.py dura    → 面 2-6：ghgru2.png（緑色の重い機体）
   python3 romtools/gunhazard_stage.py vent    → 面 2-5：ghquad.png（4 本足の機体）・ghgren.png（擲弾）・ghcan3.png（緑色の大砲の機体）・ghtank.png（戦車。大砲の向き 3 つ）・ghdisc.png・ghtmin.png（跳ねる弾と時限の地雷）・ghcore.png（制御装置）・faces/g_guc.png・g_guc2.png（ゲリラ隊長）。先に romtools/scratch/verify/ghvent.py と、面の地図 bg/gh_2-5c.png
@@ -643,6 +644,21 @@ def radar():
     P = np.load('/tmp/ghradar_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in REBEL.items()]
 
 
+def heli():
+    """面 3-2 のヘリ（ローターの左右 2 枚）・探照灯の光（地図の 3 枚目の形に、画面で測った明るさ：灯から離れるほど暗い）・呼ばれて落ちるロケット・パイロットの顔。先に ghheli.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, u
+    p = Play('/tmp/ghheli_heli3.st', 'ghheli_art'); p.save = lambda *a: None; out = {}
+    for f in range(303):
+        p.guard(); p.step(p.talk() or []); w = p.w()
+        if f in (300, 302): out[f] = alone(sprite(p, 0xF80, 72))
+        if 'call' not in out and u(w, 0xBC0) and 200 < u(w, 0xBC0 + 0x16) < 230: out['call'] = alone(sprite(p, 0xBC0, 16))
+        if f == 300: veil(p.e.save(), 'ghlight')
+    paper([out[300], out[302]], 'ghheli'); paper([out['call']], 'ghcall')
+    a = np.array(Image.open(os.path.join(OUT, 'ghlight.png'))); lamp = np.hypot(*(np.mgrid[:256, :256] - np.array([38.5, 127.5])[:, None, None])) < 9; n = np.maximum(8, np.round((8 + 0.7 * (206 - np.arange(256))) / 8) * 8)[:, None, None]; on = a[..., 3] > 0
+    a[..., :3] = np.where(lamp[..., None], 248, np.clip(n - [0, 8, 0], 0, 248)); a[~on] = 0; Image.fromarray(a[24:, 72:184]).save(os.path.join(OUT, 'ghlight.png'))
+    P = np.load('/tmp/ghheli_talk.npy'); Image.fromarray(P[41][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', 'g_yako.png'))
+
+
 # 盾を構えた姿：行動の脚本に構える命令のある 3 種類（隊長 ghldr は ghraid と同じ絵の色違いなので、立ち姿どうしの色の組から塗り替える）。絵 → 始める状態（無ければ面 1-3 の始め）・定義・構えている間の箱・紙の一辺の半分。左向きにそろえる
 RAISED = {'ghshd': (None, 0xAF46, 0x9A79, 40), 'ghraid': ('/tmp/ghelene_ph2.st', 0xAF8A, 0x9AA0, 32)}
 
@@ -685,4 +701,4 @@ def atlas():
     ball.save(os.path.join(OUT, 'ghroot.png'))
 
 
-if __name__ == '__main__': {'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
