@@ -1137,7 +1137,7 @@ const ART = /*ART*/;
     let say = null, aim = null; { const md = STAGES[stage].mod, h = md && md.hud ? md.hud(w) : {};   // 面の進行の係が出す表示（msg：言葉、goal：次にする事、pos：位置の欄に足す文、mode・spd・zg：動きの欄）
       if (md) say = h.msg || ''; aim = h.goal; $('hPos').textContent += (h.pos || '') + WING.status(w); if (h.mode) $('hMode').textContent = h.mode; if (h.spd) $('hSpd').textContent = h.spd; if (h.zg != null) $('hZg').textContent = h.zg; }
     if (failWhy && !missionMsg) say = (w.st && TALK.talking(w.st) ? TALK.shown(w.st) + '　' : '') + '失敗：' + failWhy + '　― ' + STAGES[restartAt()].n + ' の始めからやり直す';   // 失敗とミッションの言葉は、係の言葉より前に出す（原作の会話が出ていれば、その後ろに続ける）
-    $('goal').textContent = missionMsg || failWhy ? '' : ORDER.goal(aim, m);
+    $('goal').textContent = missionMsg || failWhy ? '' : TALK.acting(w.st) ? 'AUTO PILOT' : ORDER.goal(aim, m);
     $('clock').textContent = mission ? ORDER.clock(mission.id, GM.carry.clock) : '';
     if (missionMsg) say = missionMsg; else if (mission) $('hPos').textContent = '［' + mission.name + '］　' + $('hPos').textContent;
     if (say != null) msgPut(say, missionMsg ? null : TALK.faceOf(w.st));
