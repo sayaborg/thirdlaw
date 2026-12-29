@@ -227,18 +227,23 @@ const GH = (function () {
       ark(w, s) { if (quiet(s)) s.next = '1-5a'; } } };
 
   // 面 1-5：機体を降りた人で始まる（乗り降りは src/ride.js）。監房でブレンダと会い、扉を破って基地の通路へ出て、自分の機体に乗って脱出する
-  //  監房：meet 会話が始まる相手との間 px【仮】。view 画面が止まっている所。door 扉、guard 扉の外の兵、reach 倒れた兵の銃に手が届く間 px、out 部屋を出る所（原作は、ここで下とジャンプ。試作は歩いて出る【案】）
-  const CELL = { bren: [56, 144], meet: 90, view: [3, 3], door: { x: 200, y: 121, wall: [192, 96, 208, 144] }, guard: 232, reach: 12, out: 246 };
+  //  監房：meet 会話が始まる相手との間 px【仮】。view 画面が止まっている所。door 扉、guard 扉の外の兵、reach 倒れた兵の銃に手が届く間 px、bomb ブレンダが扉へ投げる爆弾：投げに出る横 at・手の高さ up px・届くまで time f（原作は 46 f。1 G で同じ所へ届くように延ばす【案】）、post 扉を破った後に見張る所、out 部屋を出る所（原作は、ここで下とジャンプ。試作は歩いて出る【案】）
+  const CELL = { bren: [56, 144], meet: 90, view: [3, 3], door: { x: 200, y: 121, wall: [192, 96, 208, 144] }, guard: 232, reach: 16, bomb: { at: 88, up: 6, time: 78 }, post: 200, out: 246 };
   const JAIL = { ph: 'wake', van: null,
     first(w, s) { const Q = CELL, [x0, x1, y0, y1] = [0, 2, 1, 3].map(i => Q.door.wall[i]), wall = [s.X(x0), s.X(x1), s.Y(y0), s.Y(y1)]; RD.afoot(w); w.m.wv.ws[0].n = 0; w.m.facing = w.m.lf = -1;   // 捕まっているので、銃は空
-      const [L, T0] = Q.view; s.lim = [L, L + VW, T0, T0 + VH]; s.bren = RD.member(w, 'bren', s.X(Q.bren[0]), s.Y(Q.bren[1]), { pilot: RD.still, thru: 1 });
+      const [L, T0] = Q.view; s.lim = [L, L + VW, T0, T0 + VH]; s.bren = RD.member(w, 'bren', s.X(Q.bren[0]), s.Y(Q.bren[1]), { pilot: (w2, e, em) => PL.walk(em, s.X(e.to), { near: 2 * PX, look: 1 }), to: Q.bren[0], thru: 1 });
       s.put(wall); s.door = { type: 'ghdoor', pic: 'ghdoor', ly: 1, ext: true, ally: 1, fr: 0, x: s.X(Q.door.x), y: s.Y(Q.door.y), vx: 0, vy: 0, hb: [], tb: [], onFell: () => s.drop(wall), ...A.hpOf('g', 32) };
       s.guard = { ...man(s, Q.guard, Q.bren[1] - INDOOR), step: null, ally: 1, thru: 1 }; w.enemies.push(s.guard, s.door); },
-    goal: { wake: ['奥の人に近づく', (w, s) => s.bren], arm: ['倒れた兵の銃を拾う', CELL.guard], out: ['右の出口へ進む', CELL.out] },
+    goal: { wake: ['奥の人に近づく', (w, s) => s.bren], toss: '扉から離れて待つ', blow: '扉から離れて待つ', arm: ['倒れた兵の銃を拾う', CELL.guard], out: ['右の出口へ進む', CELL.out] },
     steps: {
       wake(w, s) { if (Math.abs(w.m.x - s.bren.x) > CELL.meet * PX) return; say(s, 'hey', 'ブレンダ：私といっしょに来ない？　ここから逃がしてあげる。さあ、下がってて！', 6); s.ph = 'hey'; },
-      hey(w, s) { if (!quiet(s)) return; s.door.hp = 0; A.felled(w, s.door); Object.assign(s.guard, { type: 'ghlie', pic: 'ghlie' }); s.ph = 'arm'; },   // 爆破：扉が壊れ、外の兵が倒れる
-      arm(w, s) { if (Math.abs(w.m.x - s.guard.x) > CELL.reach * PX) return; const Q = w.m.wv; Object.assign(Q, RD.crew(w, w.m.crew).wv); s.ph = 'out'; },
+      hey(w, s) { if (!quiet(s)) return; s.bren.to = CELL.bomb.at; s.ph = 'toss'; },
+      toss(w, s) { const Q = CELL.bomb, m = s.bren.w.m, y = m.y + Q.up * PX;
+        if (!s.bomb) { if (Math.abs(s.mx(m.x) - Q.at) < 4) s.bomb = A.foeShot(w, m.x, y, ...lob(w, m.x, y, Q.time, 0, s.door), 0, { art: 'ghstick', by: s.bren, own: 1, grav: 1, life: 8, kg: 0.5, bl: [] }); return; }
+        if (w.shots.includes(s.bomb)) return;
+        A.blastAdd(w, 'ghbarrel', s.door.x, s.door.y); s.door.hp = 0; A.felled(w, s.door); manDown(w, s.guard); s.guard.hide = 1; s.bren.to = CELL.post; s.ph = 'blow'; },   // 爆破：扉が壊れ、外の兵が倒れる。ブレンダは戸口へ出て見張る
+      blow(w, s) { if (w.loose.some(q => q.pic === 'ghfell')) return; Object.assign(s.guard, { type: 'ghlie', pic: 'ghlie', hide: 0 }); if (Math.abs(s.mx(s.bren.w.m.x) - CELL.post) > 4) return; s.bren.w.m.ready = 1; say(s, 'gun', 'ブレンダ：その歩哨の銃、もらっておきなさいよ'); s.ph = 'arm'; },
+      arm(w, s) { if (!quiet(s) || Math.abs(w.m.x - s.guard.x) > CELL.reach * PX) return; say(s, 'take', '銃を拾った'); const Q = w.m.wv; Object.assign(Q, RD.crew(w, w.m.crew).wv); s.ph = 'out'; },
       out(w, s) { if (s.mx(w.m.x) > CELL.out) s.next = '1-5b'; } } };
   //  基地：suit 自分の機体、rest 並んでいるほかの機体、out 出口（原作の印は 1828。地図の右の端 1840 で止まる機体が届くように、少し手前）
   const BASE = { bren: 246, suit: 1552, rest: [1639, 1719], floor: 416, out: 1804 };
@@ -284,7 +289,7 @@ const GH = (function () {
       A.blastAdd(w, 'ghhit', q.x, q.y); for (const [i, [vx, vy]] of Q.v.entries()) A.foeShot(w, q.x, q.y, f * vx, vy, Q.dmg, { art: Q.art, by: null, lit: null, se: i ? '' : '4d', bl: MANGUN.bl, kg: q.kg / (n + 1) });
       A.fleck(w, q.art, [8 * PX, 8 * PX], q.x, q.y, 40, { vx: (n + 1) * q.vx - f * sum(0), vy: (n + 1) * q.vy - sum(1), fly: [0, -A.getG()] }); } }
   // 山なりに放る：(x, y) から、f 後に自機の居た所（横は dx px ずらす）へ落ちる速さ [横, 縦]（px／f）
-  const lob = (w, x, y, f, dx = 0) => { const t = f / FPS; return [(w.m.x + dx * PX - x) / t / VPF, ((w.m.y - y) / t + A.getG() * t / 2) / VPF]; };
+  const lob = (w, x, y, f, dx = 0, to = w.m) => { const t = f / FPS; return [(to.x + dx * PX - x) / t / VPF, ((to.y - y) / t + A.getG() * t / 2) / VPF]; };
   // 4 本足の機体：行動の脚本で動き、背の球から擲弾を放る。擲弾は time f 後に自機の居た所へ落ちる【案】（原作は決まった速さ 3.2 px／f で、落ちるまで約 51 f）。速さは原作の表、跳ぶ時は、原作の放物線と同じ形を 1 G で描く。g：原作の重力 px／f²
   const QUAD = { hp: 70, g: 0x2600 / 65536, time: 51, dmg: harm('burst'), at: [-16, 11], hb: [-20, 44, -18, 38], stride: 6 };
   // 車の体を、頭の決めた向き p へ、原作の速さの表（平地と坂。速い動きの間は dash）で走らせる

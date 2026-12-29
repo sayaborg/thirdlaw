@@ -101,7 +101,7 @@ if (GM.STAGES['g:1-5a'].has) { const PX = S.gameUnits('g').px, walk = (id, way, 
       const e = w.enemies.find(q => !q.ally && q.hp > 0); frame(w, { mx, jump, jumpPressed: jump && !held, aimX: e ? e.x : w.m.x + (mx || 1) * 9, aimY: e ? e.y : w.m.y, fire: !!e }); held = jump; if (w.m.crew) tilt = Math.max(tilt, Math.abs(w.m.th)); if (id === 'g:1-5b' && s.ph === 'hall' && f > 600) lead = Math.max(lead, Math.abs(s.mx(s.bren.x) - s.mx(w.m.x) - 85)); }
     return { w, s, seen: seen.join(' '), f, lead, tilt, men: men.size }; };
   const a = walk('g:1-5a', { wake: -1, arm: 1, out: 1 }, 6000), b = walk('g:1-5b', { hall: 1, ride: 1 }, 9000);
-  ok(a.seen === 'wake hey arm out' && GM.after({ ...a.w, over: { ...a.w.over, t: 999 } })?.to === 'g:1-5b' && a.w.m.crew === 'al' && a.w.m.wv.ws[0].n > 0, `面 1-5 監房：${a.seen}、${(a.f / 60).toFixed(0)} 秒、次は基地の通路`);
+  ok(a.seen === 'wake hey toss blow arm out' && GM.after({ ...a.w, over: { ...a.w.over, t: 999 } })?.to === 'g:1-5b' && a.w.m.crew === 'al' && a.w.m.wv.ws[0].n > 0, `面 1-5 監房：${a.seen}、${(a.f / 60).toFixed(0)} 秒、次は基地の通路`);
   ok(b.seen === 'hall ride' && GM.after({ ...b.w, over: { ...b.w.over, t: 999 } })?.to === 'g:1-5c' && b.w.m.mech === 'g' && !b.w.m.crew && b.men > 0 && b.lead < 60 && b.tilt < 1, `面 1-5 基地：${b.seen}、${(b.f / 60).toFixed(0)} 秒、機体に乗って出る。出た歩兵 ${b.men}、ブレンダの居る所のずれの最大 ${b.lead.toFixed(0)} px、人の傾きの最大 ${b.tilt.toFixed(2)}`); }
 // 面 1-5c：外壁を右へ進み、輸送機の扉に触れると終わる。仲間は、足場を 1 段ずつ跳んで登る。傷を受けない機体で通す
 if (GM.STAGES['g:1-5c'].has) { const w = play('g:1-5c', { mech: 'g', ghost: 1 }), s = w.st, seen = [], met = new Set(); let f = 0, held = false, still = 0, was = 0, hop = 0, shells = 0;

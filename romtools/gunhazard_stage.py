@@ -182,6 +182,8 @@ def cell():
     paper([Image.fromarray(field('/tmp/ghfoot_cell.st')[0]).crop((168, 89, 232, 153))], 'ghdoor')
     g = Game(); g.start(0, '1-1', 1); e = g.e; e.load(open('/tmp/ghfoot_gun.st', 'rb').read()); e.step([]); w = e.ram()[WRAM]; x, y = word(w, 0x1200 + 0x16), word(w, 0x1200 + 0x1A)
     paper([alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((x - 16, y - 16, x + 16, y + 16)))], 'ghlie')
+    e.load(open('/tmp/ghfoot_cell.st', 'rb').read()); [e.step(['LEFT'] * (f < 400) + tap(f)) for f in range(5341)]   # 会話を送り終え、ブレンダが爆弾を投げた 1 枚
+    paper([alone(Image.fromarray(render2(parse2(e.save()), 3, 0x6000)).crop((120, 74, 136, 90)))], 'ghstick')
     e.load(open('/tmp/ghfoot_cell.st', 'rb').read()); [e.step(['LEFT']) for _ in range(400)]; last, still, page, f = None, 0, 0, 0
     SHOW = {6: 'brenda4', 21: 'albert3'}
     while page < 21:   # 文字のある頁を数える。6 頁目が「うまく　アークに近づこうと」、21 頁目が「なにっ？」
