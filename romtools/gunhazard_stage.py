@@ -28,6 +28,7 @@
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
   python3 romtools/gunhazard_stage.py faces   → assets/original/sprites/faces/g_….png
   python3 romtools/gunhazard_stage.py home    → 面 5-6：ghlav.png（政府軍の可変機）・ghgen.png の 7〜10 コマ目・faces/g_linker*.png・g_pilot.png・g_genos2.png・g_albert6.png。先に romtools/scratch/verify/ghhome.py
+  python3 romtools/gunhazard_stage.py capital → 面 5-8：ghbru.png（殴る機体）と、アーク・ジェノス・フェルダー・ルークの顔。先に romtools/scratch/verify/ghcap.py
   python3 romtools/gunhazard_stage.py palace  → 面 5-7：ghgrd.png（官邸の守備隊の機体）・ghfake.png（偽の大統領）・ghfel.png（フェルダー）・ghsol.png（官邸の兵）と、その顔。先に romtools/scratch/verify/ghpal.py
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
 物の枠は $0E00 から 0x40 おき（+16 横・+1A 縦、画面の px）。絵の置き場は VRAM の $C000（バイト）。"""
@@ -841,10 +842,10 @@ def barak():
     P = np.load('/tmp/ghbarak_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in WOMAN.items()]
 
 
-def poses(p, state, foe, n, f_max, room=26, keys=lambda f: []):
-    """状態 state から f_max f 待つ間の、定義 foe の姿を絵の番地ごとに（左向きにそろえる）。よその物の重ならない、画素のいちばん少ないコマ。keys：f から押す釦。room：自機が離れているべき px。大きい物では、自機を反対の端へ、まだ取れていない姿の物を画面のまん中へ置き直す"""
+def poses(p, state, foe, n, f_max, room=26, keys=lambda f: [], often=False):
+    """状態 state から f_max f 待つ間の、定義 foe の姿を絵の番地ごとに（左向きにそろえる）。よその物の重ならない、画素のいちばん少ないコマ（often：いちばん多く出た、まったく同じ絵。手前の欄干に脚が隠れたコマや、火の玉の重なったコマを除く）。keys：f から押す釦。room：自機が離れているべき px。大きい物では、自機を反対の端へ、まだ取れていない姿の物を画面のまん中へ置き直す"""
     from ghplay import SUIT, two, u
-    p.e.load(open(state, 'rb').read()); p.e.step([]); got = {}
+    p.e.load(open(state, 'rb').read()); p.e.step([]); got, seen = {}, {}
     for f in range(f_max):
         w = p.w()
         for a in range(0xE80, 0x1340, 0x40):
@@ -857,7 +858,8 @@ def poses(p, state, foe, n, f_max, room=26, keys=lambda f: []):
             im = sprite(p, a, n)
             if im.getbbox() is None: continue
             im = alone(im); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); m = int((np.array(im)[..., 3] > 0).sum()); k = u(w, a + 8)
-            if m and (k not in got or m < got[k][1]): got[k] = im, m
+            if often and m: q = seen.setdefault(k, {}); z = q.setdefault(im.tobytes(), [im, 0]); z[1] += 1; got[k] = max(q.values(), key=lambda v: v[1])[0], m
+            elif m and (k not in got or m < got[k][1]): got[k] = im, m
         p.guard(); t = p.talk(); p.step(t if t is not None else keys(f))
     print(hex(foe), {hex(k): v[1] for k, v in got.items()}); return {k: v[0] for k, v in got.items()}
 
@@ -1091,4 +1093,16 @@ def palace():
     P = np.load('/tmp/ghpal_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in PALACE.items()]
 
 
-if __name__ == '__main__': {'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+CAPITAL = {'felder3': 16, 'felder4': 40, 'genos3': 31, 'genos4': 35, 'luke': 49}   # 会話の頁 → 顔
+BRUTE = [0xC067, 0xC09A, 0xC0CD, 0xC100, 0xC133, 0xC166, 0xC199, 0xC1CC, 0xC39E, 0xC3D8, 0xC412, 0xC44A, 0xC489, 0xC4B4, 0xC514]   # 殴る機体：歩く 8 枚・昇る・宙・殴る 4 枚（1 f だけの C4E4 は C4B4 と同じ姿なので省く）・蹴り下ろす
+
+
+def capital():
+    """面 5-8：殴る機体（ghbru.png）と、アーク・ジェノスの会話の顔。先に ghcap.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play
+    p = Play('/tmp/ghcap_0.st', 'ghcap_art'); p.save = lambda *a: None; q = poses(p, '/tmp/ghcap_0.st', 0xB4CE, 40, 4200, keys=lambda f: (['RIGHT'] if f < 260 or f // 150 % 2 == 0 else ['LEFT']) + ['B'] * (f % 230 < 30), often=True)
+    print('無い', [hex(k) for k in BRUTE if k not in q]); paper([q[k] for k in BRUTE if k in q], 'ghbru')
+    P = np.load('/tmp/ghcap_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in CAPITAL.items()]
+
+
+if __name__ == '__main__': {'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
