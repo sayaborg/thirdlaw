@@ -1,5 +1,5 @@
 // ガンハザードの自機 5 機と主武器 4 種 × 5 段（docs/GUNHAZARD.md）：撃つ間・撃ち切るまで・戻り方・跳ね返りが原作の表のとおりで、撃ちながら立つ・歩く・ダッシュ・跳ぶのどれでも倒れないか。node tests/gunhazard.js
-const S = require('../src/sim.js'), { play, frame, put, GM } = require('./world.js'); let bad = 0; const ok = (t, s) => { if (!t) bad++; console.log((t ? 'ok  ' : 'NG  ') + s); };
+const S = require('../src/sim.js'), { play, frame, put, sow, GM } = require('./world.js'); let bad = 0; const ok = (t, s) => { if (!t) bad++; console.log((t ? 'ok  ' : 'NG  ') + s); };
 const BODY = Object.keys(GM.MECHS).filter(k => GM.MECHS[k].game === 'g'), KIND = Object.keys(S.GHWPN).filter(k => !S.GHWPN[k].man && !S.GHWPN[k].sub), ID = KIND.flatMap(k => [1, 2, 3, 4, 5].map(n => k + n));
 const start = (mech, id) => { const w = play('t:flat', { enter: false, mech, gear: { g: [id] } }); w.enemies.length = 0; for (let i = 0; i < 60; i++) step(w, {}); return w; };
 const step = (w, o) => { const m = w.m; frame(w, { mx: 0, aimX: m.x + 50 * m.facing, aimY: m.y, ...o }); w.enemies.length = 0; };
@@ -116,6 +116,12 @@ if (GM.STAGES['g:1-3'].has) { const w = play('g:1-3', { mech: 'g4' }), m = w.m, 
     frame(w, { mx: e ? 0 : f % 3000 < 1500 ? 1 : 0, aimX: e ? e.x : m.x + 9, aimY: e ? e.w.m.y + 1.5 : m.y, fire: !!e });
     if (!e || !e.w) continue; up = e.w.m.guardUp ? up + 1 : 0; if (old && !up) long.push(old); if (e.hp < 1e6) got[up > 6 ? 1 : 0]++; }
   ok(long.length === 8 && long.every(n => Math.abs(n - 50) < 2) && got[0] > 20 && !got[1], `盾：構える長さ ${long.join('・')} f、当たって傷になった弾　下ろしている間 ${got[0]}、構えている間 ${got[1]}`); }
+// 止まるまでの長さの見積もり（haltX）が、床で噴いて止まる機体で、実際と合うか。外れると、敵が間合いの手前で止まったり行き過ぎたりする
+{ const V = S.gameUnits('g').px * 60, L = [1, 1.5, 2.2].map(v0 => { const w = play('t:flat', { enter: false, mech: 'gh2' }), m = w.m, go = mx => frame(w, { mx, dash: v0 > 1.1, aimX: m.x + 99, aimY: m.y }); w.enemies.length = 0; for (let f = 0; f < 400 && m.vx < v0 * V; f++) go(1); const x = m.x, h = S.haltX(m); for (let f = 0; f < 200 && m.vx > 0.1 * V; f++) go(0); return [h - x, m.x - x].map(d => d / V * 60); });
+  ok(L.every(([a, b]) => Math.abs(a - b) < 9), '止まるまでの長さの見積もりと実際（1・1.5・2.2 px/f から。px）：' + L.map(q => q.map(d => d.toFixed(0)).join('・')).join('、')); }
+// 敵の間合い：面 1-2 の機体（脚本の間合い 96〜112 px）は、幅に入ってから滑って止まり、原作と同じ所に居る
+{ const PX = S.gameUnits('g').px, L = []; for (const n of [1, 2]) { const w = play('g:1-2', { mech: 'gh2', wing: false }), s = w.st; sow(w, n * 111); let on = 0; for (let f = 0; f < 9000 && on < 1500; f++) { const m = w.m, go = s.camL < 2600, j = go && f > 400 && f % 130 < 40; m.hp = m.hpMax; frame(w, { mx: go && f > 400 ? 1 : 0, jump: j, jumpPressed: j && f % 130 === 0, aimX: m.x + 9, aimY: m.y, fire: go && f % 90 < 50 }); if (go || ++on < 120) continue; for (const e of w.enemies) if (e.def === 'DF7A' && e.hp > 0) { const x = s.mx(e.x) - s.camL; if (x >= 0 && x < 256) L.push(Math.abs(e.x - m.x) / PX); } } }
+  L.sort((a, b) => a - b); const mid = L[L.length >> 1]; ok(L.length > 800 && mid > 78 && mid < 108, `面 1-2 の敵の間合いの真ん中 ${mid.toFixed(0)} px（原作 92、見えた ${L.length} f）`); }
 // ダッシュの体当たり：重い敵（面 2-7 の太い腕の敵）を押し続けても、傷は、ぶつかるごとに 1 度だけ
 { const w = play('g:2-7', { wing: false }), m = w.m, x = w.st.X(2880); put(w, x, S.groundAt(x, 1e3) + 3); let near = 0, hurt = 0;
   for (let f = 0; f < 3000 && near < 120; f++) { m.hp = m.hpMax; const e = w.enemies.find(q => q.type === 'ghgru' && q.w && q.hp > 0), d = e ? Math.sign(e.x - m.x) : 0; if (e) { e.hp = 1e6; if (Math.abs(e.x - m.x) < 24 * S.gameUnits('g').px) m.vx = 17 * d; }   // 2 px/f で押し続ける

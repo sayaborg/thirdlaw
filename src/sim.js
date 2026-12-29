@@ -526,7 +526,9 @@ const closeD = (v, b, tau) => { const n = 16 * tau * tau * b; return v < 4 * tau
 // 今の速さから止まる所の横の位置 haltX（設計の見直し 135）：敵の操縦者が「自分は的のどちら側にいるか」を決める時に、今の位置の代わりに見る。原作の機体は 14〜30 f で止まるので今の位置で決めても行き過ぎないが、2 本の脚で出せる止まる強さは原作の 1/4〜1/10（見直し 133）で、そのままでは画面の外まで行き過ぎる。
 //  床の上は歩いて止まる長さ walkD、宙は噴射で止まる長さ closeD。早めに向きを返すだけで、力は足さない
 const walkD = (P, v, v1 = 0, g = G) => (v * v - v1 * v1) / (2 * P.bWalk * g) + (v - v1) * P.tWalk;   // 歩く速さ v から v1 まで落とすのに要る長さ（重さ g の床）
-const haltD = (P, v) => { if (P.keen) return v * v / (2 * P.zgA) + v * P.tWalk; const f = Math.min(v, footV(P)); return (v * v - f * f) / (2 * P.aBrake) + walkD(P, f); };   // 止まるまでの長さ：足で止まれる速さを超える分は車輪で落とす
+// 床で噴いて止まる機体（P.keen）：今の速さの kv 倍、強くても zgA で落とす（床の噴射の式の halt と同じ）ので、速さ c = zgA / kv まで一定に落ち、そこからは 1/kv 秒の割合で細る
+const jetHaltD = (P, v) => { const c = P.zgA / P.kv; return v > c ? (v * v + c * c) / (2 * P.zgA) : v / P.kv; };
+const haltD = (P, v) => { if (P.keen) return jetHaltD(P, v); const f = Math.min(v, footV(P)); return (v * v - f * f) / (2 * P.aBrake) + walkD(P, f); };   // 止まるまでの長さ：足で止まれる速さを超える分は車輪で落とす
 // 着地が見込めるときは、脚で止まれる距離を使って進行方向を決める。
 const haltX = (m, landing = false) => {
   const v = Math.abs(m.vx), air = G === 0 || (!landing && inAir(m));
