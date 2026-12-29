@@ -35,4 +35,15 @@ for (const set of ['l2', 'gh1', 'gh3', 'gh5']) { let hit = null, last = 0, top =
   say(top && !r.m.fallen && hit < 6, `${set}：11 m の壁へ飛んで、当たる速さ ${(hit || 0).toFixed(1)} m/s、上へ出た ${top}`); }
 for (const set of ['valken', 'leynos']) say(!hop(set, 1, 0).n, set + ' は宙でも横へ噴かない');
 for (const set of ['valken', 'leynos']) { const r = run(set, flat, 60, dash), v = r.top / S.PXM / 60; say(r.jet > 0 && r.off < 1e-6 && !r.m.fallen && v > 2.5, `${set} のダッシュ：60 f で ${v.toFixed(2)} px/f（2.5 をこえる。車輪だけでは 0.7）`); }
+// ガンハザードの自機：床でも背中と肩の噴射で速さを詰める（原作は 18 f で 1.1 px/f、歩きから約 9 px で止まる。sim.js の roadJet）。押し続けても浅い溜めで跳ぶ（dip）
+for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { const u = S.PXM * 60, at = {}; let f = 0, x0 = 0, x1 = 0, leave = 0;
+  const r = run(set, flat, 240, i => { f = i; return { mx: i < 120 ? 1 : 0 }; }, m => { if (f <= 24) at.v = m.vx / u; if (f <= 120) x0 = m.x; x1 = m.x; });
+  run(set, flat, 60, i => { f = i; return { jump: true, jumpPressed: i === 0 }; }, m => { if (!leave && m.feet.every(q => q.st === 'AIR')) leave = f; });
+  const d = (x1 - x0) / S.PXM; say(!r.m.fallen && at.v > 0.9 && d < 20 && leave > 0 && leave < 32, `${set}：歩き出し 24 f で ${at.v.toFixed(2)} px/f、離して ${d.toFixed(0)} px で止まる、押し続けて ${leave.toFixed(0)} f で足が離れる`); }
+// 噴いて飛びながら切り返しても、体が倒れこまない（主噴射の首振りで足りない回す力を、背中と肩の噴射で出す）。傾きの残りは、横へ速まる胴に、振り子の足が遅れて付くため
+for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { let top = 0; const r = run(set, flat, 300, f => ({ mx: Math.floor(f / 40) % 2 ? -1 : 1, jump: f >= 30 && f < 200, jumpPressed: f === 30, throttle: 1 }), m => { top = Math.max(top, Math.abs(m.th)); });
+  say(!r.m.fallen && top < 0.8, `${set}：噴いて切り返す間の傾きは ${(top * 57.3).toFixed(0)}° まで`); }
+// 壁に触れて向きを押したまま噴いても、壁へ押しつける力で昇れなくならない（面 1-5 の外壁の、高さ約 24 m の壁。押しつける分を打ち消さないと 21〜30 m）
+for (const set of ['l2', 'gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { let high = -1e9; const r = run(set, [[-1e4, 3, 0, -50], [3, 1e4, 60, -50]], 300, f => ({ mx: 1, jump: f >= 120, jumpPressed: f === 120, throttle: 1 }), m => { high = Math.max(high, m.y); });
+  say(!r.m.fallen && high > 33, `${set}：壁に触れて押したまま噴いて、3 秒で ${high.toFixed(0)} m の高さ`); }
 process.exit(bad ? 1 : 0);
