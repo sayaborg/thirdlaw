@@ -97,9 +97,11 @@ const GH = (function () {
   // 湧く敵：画面の左上がある範囲の表（BR.wave）から、画面の左 64・右 64 px 外の、自機の 32 px 上から見下ろした最初の床へ 1 体ずつ。
   // 面ごとに倒す点の合計 quota があり、倒すたびに worth が引かれる。0 になると、もう湧かない（読 $C1:26C0・$C3:5CB4）。奇襲も同じ決まり
   const SPAWN = { x: [-64, 320], up: 32, low: 224 }, waving = w => w.enemies.filter(e => e.wave && e.hp > 0).length, worth = e => BR.foes[e.def].xp * 4 ** (e.rank || 0);
-  // 湧く床（読 $C1:2DFD・$C3:26C4）：横 x の高さ y から、1 升 ROW ずつ rows 升下へ見て、体の背丈 tall より広い空きの下にある、最初の床。地面の中から見始めた時は、空きに出てから数える。無ければ null
+  // 湧く所（読 $C1:2DFD・$C3:26C4）：横 x の高さ y の升から、1 升 ROW ずつ rows 升下へ見て、体の背丈 tall より広い空きの下にある、最初の床。最後の升まで空きが続いたら、その升の下の端（宙に出て、落ちて着く）。地面の中では空きを数え直す。無ければ null
   const ROW = 16;
-  function perch(s, x, y, rows, tall) { const need = (tall >> 4) + 1, X = s.X(x); for (let n = 0; rows-- > 0; y += ROW) { const mid = s.Y(y + ROW / 2); if (A.solidAt(X, mid)) { n = 0; continue; } const at = s.my(A.groundAt(X, mid)); if (++n >= need && at < y + 1.5 * ROW) return at; if (at < y + ROW) n = 0; } return null; }
+  function perch(s, x, y, rows, tall) { const need = (tall >> 4) + 1, X = s.X(x); let n = 0;
+    for (y = Math.floor(y / ROW) * ROW; rows-- > 0; y += ROW) { const mid = s.Y(y + ROW / 2); if (A.solidAt(X, mid)) { n = 0; continue; } const at = s.my(A.groundAt(X, mid)); if (++n >= need && at < y + 1.5 * ROW) return at; }
+    return n > need ? y : null; }
   // 自機の物の位置の SPAWN.up px 上から画面の下 SPAWN.low まで、無ければ画面の上の端から自機の高さの半分ほど（升の数 y/32 ＋ 1）まで探す
   const landing = (w, s, def, x) => { const y = s.my(w.m.y) - s.camT, tall = BR.foes[def].tall, top = y - SPAWN.up; return perch(s, x, top + s.camT, ((SPAWN.low - top) >> 4) + 1, tall) ?? perch(s, x, s.camT, (y >> 5) + 1, tall); };
   function waves(w, s) { s.quota ??= BR.quota(s.name); s.band = (s.band || []).filter(e => { if (e.hp > 0) return true; if (!e.fled) s.quota = Math.max(0, s.quota - worth(e)); return false; }); if (!s.quota) return;
