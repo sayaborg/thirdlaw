@@ -113,7 +113,7 @@ if (GM.STAGES['g:1-5c'].has) { const w = play('g:1-5c', { mech: 'g', ghost: 1 })
 if (GM.STAGES['g:1-3'].has) { const w = play('g:1-3', { mech: 'g4' }), m = w.m, long = [], got = [0, 0], whole = []; let up = 0, e = null, spell = 0;
   for (let f = 0; f < 16000 && long.length < 8; f++) { m.hp = m.hpMax = 1e9; e = w.enemies.find(q => q.type === 'ghshd' && q.w); if (e) e.hp = e.was = 1e6; const old = up;
     if (e && !up && e.br.duck) { put(w, e.x + e.w.m.facing * 5, w.m.y + S.footAt(e.w.m) - S.footAt(m)); m.vx = m.vy = 0; }
-    frame(w, { mx: e ? 0 : f % 3000 < 1500 ? 1 : 0, aimX: e ? e.x : m.x + 9, aimY: e ? e.w.m.y + 1.5 : m.y, fire: !!e });
+    frame(w, { mx: e ? 0 : f % 3000 < 1500 ? 1 : 0, aimX: e ? e.x : m.x + 9, aimY: e ? e.w.m.y + 1.5 : m.y, fire: !!e && !(spell > 20 && !up) });   // 盾を下ろして立つ間は撃たない（傷を受けると、立ち終わる前に下がる脚本へ移る）
     if (!e || !e.w) continue; up = e.w.m.guardUp ? up + 1 : 0; if (old && !up && e.br.at !== 'EAE8') long.push(old); if (e.hp < 1e6) got[up > 6 ? 1 : 0]++;   // EAE8：傷を受けて、構えを解いて下がる脚本
     if (e.br.at === 'E9C6') spell++; else { if (spell && e.br.at !== 'EAE8') whole.push(spell); spell = 0; } }
   ok(long.length === 8 && long.every(n => Math.abs(n - 50) < 2) && got[0] > 20 && !got[1] && whole.length && whole.every(n => Math.abs(n - 69) < 3), `盾：構える長さ ${long.join('・')} f、しゃがんで立ち終わるまで ${whole.join('・')} f、当たって傷になった弾　下ろしている間 ${got[0]}、構えている間 ${got[1]}`); }
