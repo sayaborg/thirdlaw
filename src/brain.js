@@ -16,15 +16,16 @@ const BRAIN = (function () {
    
     ordered: (b, o) => o.order, wall: (b, o) => o.wall && land(o), weak: (b, o) => o.low <= 0.25, hurt: (b, o) => o.hurt, hurtBeat: (b, o) => o.hurt && o.t & 256,
     closer: (b, o, n) => Math.abs(o.tx - o.x) < n,
-    strayed: (b, o, n) => b.home !== null && head(b, o, b.home - o.cam) > n,
+    strayed: (b, o, n) => b.home !== null && Math.abs(b.home - o.cam - o.x) >= n && head(b, o, b.home - o.cam) >= n,   // 離れすぎた時だけ、置き場の方へ向く（読 $C4:7BAE）
     offscreen(b, o, n) { const m = s16(n); if (o.x > -24 - m && o.x < 280 + m) return 0; b.dir = o.x < 128 ? 1 : -1; return 1; },
     phase: (b, o, n) => o.phase >= n, phaseAt: (b, o, n) => o.phase === n, foot: (b, o) => land(o), high: (b, o) => o.ty - o.y < -64,
     low(b, o) { if (land(o)) b.sink = !(o.t & 63) && o.thin && o.ty - o.y >= 24; else b.sink = 0; return o.sy >= 208; },   // 画面の下の端に近い。ついでに、下の相手へは、すり抜け足場を降りる
     script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),
     call(b, o, at) { b.back = { id: b.id, at: b.at, i: b.i, f: b.f, till: b.till }; b.id = null; return go(b, at); } };
   const fall = (b, o) => { if (b.down) { if (land(o) && b.f < 30) return STAY; b.down = 0; return HERE; } if (o.thin && o.y - o.ty < -10) { b.down = 1; return STAY; } };   // 足場から下の相手の方へ降りる。HERE：降りた
+  const settled = (b, o) => (land(o) || b.burn ? 0 : STAY);   // 進む・止まるは、跳んだり落ちたりしている間は、着地まで次の命令へ移らない（読 $C1:F712・F75B、体の状態 $34 の 0080）。噴いて飛ぶ体は待たない
   const ACT = {
-    skip() {}, move(b) { b.go = 1; b.duck = 0; }, stop(b) { b.go = 0; }, dash() {}, wait: (b, o, n) => (b.f < n ? STAY : 0),
+    skip() {}, move(b, o) { b.go = 1; b.duck = 0; return settled(b, o); }, stop(b, o) { b.go = 0; return settled(b, o); }, dash() {}, wait: (b, o, n) => (b.f < n ? STAY : 0),
     jump(b, o) { b.jump = land(o) && b.f < LEG ? 1 : 0; if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
     dirX(b) { b.go = 1; }, leap(b, o) { head(b, o, o.tx); b.go = b.fast = 1; },
     goal(b, o, v) { b.goal = s16(v); }, goalAny(b, o) { b.goal = o.dice(256); },
