@@ -38,6 +38,7 @@ const GH = (function () {
     bru: { type: 'ghbru', def: 'B4CE', mind: 'B634', pset: 'ghbru', pic: 'ghbru', cy: 24 * PX, col: '#8a7a4a' },
     ark: { type: 'ghlav', def: 'BB33', pset: 'gharc', pic: 'gharc', cy: 29 * PX, keep: 1, rank: 1, col: '#8a4a48', gun: { at: [8, 9], slant: Math.atan(0.5) } },
     merc: { type: 'ghgen', def: 'C202', mind: 'B73A', pset: 'ghgen', pic: 'ghgen', cy: 27 * PX, keep: 1, rank: 1, col: '#c0452a', gun: { at: [20, 0], slant: Math.atan(0.5) } },
+    luke: { type: 'ghluk', def: 'DC3E', pset: 'ghluk', pic: 'ghluk', cy: 24 * PX, keep: 1, rank: 1, col: '#a0482a', gun: { rank: 2, pw: 'burst', v: 9, at: [35, 11], art: 'ghbolt', se: '38', bl: 'ghfire' } },
     lav: { type: 'ghlav', def: 'BB33', pset: 'gharc', pic: 'ghlav', cy: 29 * PX, keep: 1, rank: 1, col: '#5a6a3a', gun: { at: [8, 9], slant: Math.atan(0.5) } },
     leros: { type: 'ghfoe', pset: 'ghfoe', pic: 'ghleros', cy: 19 * PX, hp: 600, ally: 1, col: '#9aa6a0' } };
   const ARMOR = 4;   // アークの装甲：同じ弾の傷が 1/4 になる（12 → 3）。耐久を 4 倍にして表す
@@ -111,7 +112,7 @@ const GH = (function () {
     q.vx = dir ? A.clamp(q.vx + dir * V.acc / 65536, -top, top) : 0; q.vy = A.clamp(s.my(q.y) - e.cy / PX - s.camT - b.level - (e.sag ?? HOLD.sag), -1, 1); q.cam = s.camL; q.x += (q.vx + pan) * PX; q.y += q.vy * PX; A.pullPlan(q, e, m, VPF, 1, false);
     return { ...A.chaseWay(m, [(q.vx + pan) * VPF, q.vy * VPF], [q.x, q.y + hip], A.fieldY(s)), ax: b.look ? w.m.x : e.x + (dir || 1) }; }
   // 姿の表：[立つ, 歩く 3 枚, ダッシュ, 宙]（絵 pic のコマ。romtools/gunhazard_stage.py の PICK の並び）
-  const POSE = { ghsak: { walk: [1, 2, 3, 4, 5, 6, 7, 8], air: 5 }, ghhow: { walk: [0, 1, 2, 3, 4, 5, 6, 7], stride: 6 }, ghvlt: { walk: [0, 1, 2, 3, 4, 5, 6, 7], stride: 7, load: 8, rise: 10, air: 13, fly: [22, 22], turn: 22, hub: [38, 40, 41, 40, 38, 40, 41, 40, 34, 32, 38, 40, 42, 41, 39, 38, 36, 29, 23, 17, 13, 6, 0] /* 回転翼の軸の上の端が、コマごとに体の中心より何 px 上か */ }, ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghgrd: { walk: [0, 1, 2, 3, 4, 5, 6, 7], stride: 6, dash: 8, air: 1 }, ghbru: { walk: [0, 1, 2, 3, 4, 5, 6, 7], stride: 3, rise: 8, air: 9 }, ghshd: { walk: [1, 2, 3, 2], guard: 6, dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghlav: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 }, ghlow: { walk: [1, 2, 3, 4], stride: 6, air: 5 }, ghhov: { slide: [0, 1] }, ghhov2: { slide: [0, 1] }, ghgen: { walk: [1, 2, 3, 4], stride: 6, dash: 6, rise: 7, air: 9 }, ghbrd: { walk: [1, 2, 3, 4, 5, 6, 7, 8], stride: 6, air: 9, aim: [10, 11] }, ghtub: { walk: [1, 2, 3, 4, 5, 6, 7, 8], stride: 6, air: 9 }, ghspr: { walk: [1, 2, 3, 2], load: 6, rise: 4, air: 5 }, ghzer: { walk: [0, 7, 6, 5, 4, 3, 2, 1], stride: 6.5, load: 19, rise: 20, air: 21 }, ghmend: { walk: [1, 2, 3, 4, 5, 6, 7, 8], fix: 9, air: 10 }, ghraid: { walk: [1, 2, 3, 2], guard: 6, stride: 6, air: 1, aim: [4, 5] }, ghldr: { walk: [1, 2, 3, 2], guard: 6, stride: 6, air: 1, aim: [4, 5] }, ghpor: { walk: [1, 2, 3, 2], stride: 6, air: 4 }, ghcan2: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghcan3: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghgru: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] }, ghgru2: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] } };   // stride：歩きの 1 コマで進む px（無ければ 4）。並びは、向いた方へ進む時の順。load：踏みこむ。aim：立って斜め下・斜め上へ構える。guard：盾を構える
+  const POSE = { ghsak: { walk: [1, 2, 3, 4, 5, 6, 7, 8], air: 5 }, ghhow: { walk: [0, 1, 2, 3, 4, 5, 6, 7], stride: 6 }, ghvlt: { walk: [0, 1, 2, 3, 4, 5, 6, 7], stride: 7, load: 8, rise: 10, air: 13, fly: [22, 22], turn: 22, hub: [38, 40, 41, 40, 38, 40, 41, 40, 34, 32, 38, 40, 42, 41, 39, 38, 36, 29, 23, 17, 13, 6, 0] /* 回転翼の軸の上の端が、コマごとに体の中心より何 px 上か */ }, ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghgrd: { walk: [0, 1, 2, 3, 4, 5, 6, 7], stride: 6, dash: 8, air: 1 }, ghbru: { walk: [0, 1, 2, 3, 4, 5, 6, 7], stride: 3, rise: 8, air: 9 }, ghluk: { walk: [0, 1, 2, 3, 4, 5, 6, 7], stride: 6, load: 8, rise: 9, air: 9, dash: 10 }, ghshd: { walk: [1, 2, 3, 2], guard: 6, dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghlav: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 }, ghlow: { walk: [1, 2, 3, 4], stride: 6, air: 5 }, ghhov: { slide: [0, 1] }, ghhov2: { slide: [0, 1] }, ghgen: { walk: [1, 2, 3, 4], stride: 6, dash: 6, rise: 7, air: 9 }, ghbrd: { walk: [1, 2, 3, 4, 5, 6, 7, 8], stride: 6, air: 9, aim: [10, 11] }, ghtub: { walk: [1, 2, 3, 4, 5, 6, 7, 8], stride: 6, air: 9 }, ghspr: { walk: [1, 2, 3, 2], load: 6, rise: 4, air: 5 }, ghzer: { walk: [0, 7, 6, 5, 4, 3, 2, 1], stride: 6.5, load: 19, rise: 20, air: 21 }, ghmend: { walk: [1, 2, 3, 4, 5, 6, 7, 8], fix: 9, air: 10 }, ghraid: { walk: [1, 2, 3, 2], guard: 6, stride: 6, air: 1, aim: [4, 5] }, ghldr: { walk: [1, 2, 3, 2], guard: 6, stride: 6, air: 1, aim: [4, 5] }, ghpor: { walk: [1, 2, 3, 2], stride: 6, air: 4 }, ghcan2: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghcan3: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghgru: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] }, ghgru2: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] } };   // stride：歩きの 1 コマで進む px（無ければ 4）。並びは、向いた方へ進む時の順。load：踏みこむ。aim：立って斜め下・斜め上へ構える。guard：盾を構える
   const lap = (i, n) => (i % n + n) % n;
   function pose(s, e) { const P = POSE[e.pic], m = e.w && e.w.m; if (!P || !m) return; const v = Math.abs(m.vx) / VPF;
     if (P.slide) { e.fr = P.slide[e.look < 0 ? 1 : 0]; return; }
@@ -154,8 +155,8 @@ const GH = (function () {
     const e = foeOf(s, def, mind, x, at - 1, { wave: 1, rank, face: x < s.mx(w.m.x) ? 1 : -1 }); s.band.push(e); w.enemies.push(e); }
   const raided = (w, s) => { waves(w, s); return !s.quota && !waving(w); };   // 奇襲を退けたか：点の合計を倒し終え、残りもいない
   // 原作の定義の番地から、その敵を出す。KIND：定義ごとの種類（UNIT か MEN の名前）
-  const KIND = { DF7A: 'foe', AF46: 'shd', AF8A: 'raid', B0D0: 'gru', B230: 'big', B1F6: 'can', B012: 'hop', C34E: 'por', DF36: 'grd', B4CE: 'bru', B482: 'hov', B10A: 'low', AFCE: 'brd', B1B8: 'tub', B506: 'spr', B17E: 'how', BB7F: 'bmr', AECA: 'man', AF08: 'gue' };
-  const foeOf = (s, def, mind, x, y, o) => { const k = KIND[def]; return MEN[k] ? man(s, x, y, k, { mind, ...o }) : k === 'bmr' ? bomber(s, x, mind, o) : unit(s, k, x, { mind, ...KINDS[k], y: ground(s, x, y), ...o }); };
+  const KIND = { DF7A: 'foe', AF46: 'shd', AF8A: 'raid', B0D0: 'gru', B230: 'big', B1F6: 'can', B012: 'hop', C34E: 'por', DF36: 'grd', B4CE: 'bru', B482: 'hov', B10A: 'low', AFCE: 'brd', B1B8: 'tub', B506: 'spr', B17E: 'how', BB7F: 'bmr', AECA: 'man', AF08: 'gue', BA7D: 'mine' };
+  const foeOf = (s, def, mind, x, y, o) => { const k = KIND[def]; return k === 'mine' ? mine(s, x, y, { def, ...o, y: (o.y ?? ground(s, x, y)) + MINE.up * PX }) : MEN[k] ? man(s, x, y, k, { mind, ...o }) : k === 'bmr' ? bomber(s, x, mind, o) : unit(s, k, x, { mind, ...KINDS[k], y: ground(s, x, y), ...o }); };
 
   // 面 1-1（港）
   const AT = { talk: 980, quay: 2496, hold: 2398, leros: 2583, limo: 2484, men: [2504, 2496], pres: 2524, spawn: 2640, boxes: [1340, 1500, 1676, 1900], van: 892, near: 48, stop: 45, hall: 300, guard: 2556 };   // guard：会話の場面で自機が立つ所。大統領とアークの間【案】
@@ -364,7 +365,7 @@ const GH = (function () {
   // 大砲の機体：空中で割れる砲弾を撃つ
   const CANNON = { gun: { ...BURST, se: '1d', v: 1.5, at: [24, 7], art: 'ghcsh', shard: SHARD } };
   // 地雷：自機が近づくと爆発する。撃って壊せる。傷は砲台の弾の 4 倍（実）。box は物の位置から [左, 幅, 上の端, 高さ]
-  const MINE = { box: [-8, 16, -3, 10], hp: 4, dmg: harm('heavy', 2), near: [-32, 64, -32, 64], fuse: 28 };
+  const MINE = { up: 9, box: [-8, 16, -3, 10], hp: 4, dmg: harm('heavy', 2), near: [-32, 64, -32, 64], fuse: 28 };
   const thing = (s, pic, x, y, o) => ({ type: pic, pic, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(x), y: s.Y(y), hb: A.pxBoxes(MINE.box, PX), ...A.hpOf('g', MINE.hp), ...o });
   const touched = (w, e, [x, W, y, H] = MINE.box) => { return A.touchMe(w, [e.x + x * PX, e.y - (y + H) * PX, e.x + (x + W) * PX, e.y - y * PX]); };
   // 地雷：8 f ごとに、自機が near に入ったかを見る。入ると fuse f の間 4 f ずつ光り（絵の 2 コマ目）、破裂する。その時にまだ near にいれば傷を受ける（原作の係 $C1:7321〜737F）
@@ -377,6 +378,7 @@ const GH = (function () {
   // 跳び出す地雷（原作の係 $C1:7412・脚本 8BEE、弾の係 $6079）：自機が横 near px の内へ来ると、筒を up px 打ち上げ、beat f 休む。筒は、いちばん高い所をまん中にして、gap f おきに shots 発を、真下から spread の内へまく（1 周 256）
   //  原作の筒は、昇り切った所で止まって浮く。ここでは 1 G で昇って落ちる【案】
   const LEAP = { near: 96, beat: 128, up: 53, gap: 8, shots: 8, spread: 46, v: 2.5, dmg: harm('burst') };
+  const mine = (s, x, y, o) => thing(s, 'ghmine', x, y, { step: mineStep, ...o });
   const popStep = (w, s, e) => { const Q = LEAP; if (e.cd) { e.cd--; return; } if (Math.abs(w.m.x - e.x) >= Q.near * PX) return; e.cd = Q.beat; w.enemies.push(thing(s, 'ghtube', s.mx(e.x), s.my(e.y), { step: leapStep, vy: Math.sqrt(2 * A.getG() * Q.up * PX), thru: 1, base: e.y })); };
   function leapStep(w, s, e) { const Q = LEAP, G = A.getG(), n = Q.gap * Q.shots / 2 - Math.round(e.vy / G * FPS); e.y += e.vy / FPS; e.vy -= G / FPS;   // n：まき始めてからの f
     if (n >= 0 && n < Q.gap * Q.shots && n % Q.gap === 0) { const a = -Math.PI / 2 + (A.dice(w, 2 * Q.spread + 1) - Q.spread) * 2 * Math.PI / 256; A.foeShot(w, e.x, e.y, Math.cos(a) * Q.v, Math.sin(a) * Q.v, Q.dmg, { by: null, art: 'ghpel', lit: 'ghmuz', bl: MANGUN.bl }); }
@@ -400,7 +402,7 @@ const GH = (function () {
   const foe = k => (w, s, x, y) => w.enemies.push(unit(s, k, x, { ...KINDS[k], ...script(s, UNIT[k].def, x, y), face: -1, y: ground(s, x, y) }));
   const POST = { how: foe('how'), stal: (w, s, x, y) => turret(w, s, x, y, -Math.PI / 2, STAL), gru: foe('gru'), gru2: foe('gru2'), raid: foe('raid'), brd: foe('brd'), tub: foe('tub'), bug: (w, s, x, y) => w.enemies.push(bug(s, x, y, script(s, 'B81C', x, y))), ldr: foe('ldr'), can: foe('can'), can3: foe('can3'), hop: foe('hop'), quad: (w, s, x, y) => w.enemies.push(quad(s, x, y, script(s, 'B144', x, y))), big: foe('big'),
     roof: (w, s, x, y) => turret(w, s, x, y, -Math.PI / 2), floor: (w, s, x, y) => turret(w, s, x, y, Math.PI / 2), bike: (w, s, x, y) => w.enemies.push(bike(s, x, y, script(s, 'B7D0', x, y))), man: (w, s, x, y) => w.enemies.push(man(s, x, y)), gue: (w, s, x, y) => w.enemies.push(man(s, x, y, 'gue')), sen: (w, s, x, y) => w.enemies.push(man(s, x, y, 'sen')),
-    mine: (w, s, x, y) => w.enemies.push(thing(s, 'ghmine', x, y, { step: mineStep })), pop: (w, s, x, y) => w.enemies.push(thing(s, 'ghleap', x, y, { step: popStep })),
+    mine: (w, s, x, y) => w.enemies.push(mine(s, x, y)), pop: (w, s, x, y) => w.enemies.push(thing(s, 'ghleap', x, y, { step: popStep })),
     stub: (w, s, x, y) => turret(w, s, x, y, Math.PI / 2, STAL), sock: (w, s, x, y, way) => turret(w, s, x, y, way < 0 ? Math.PI : 0, SOCKET), ...Object.fromEntries(Object.keys(WRECK).map(k => [k, (w, s, x, y) => wreck(w, s, k, x, y)])),
     sprout: (w, s, x, y) => w.enemies.push(thing(s, 'ghroof', x, y, { step: nestStep, aim: Math.PI / 2, over: 1 })), hang: (w, s, x, y) => w.enemies.push(thing(s, 'ghroof', x, y, { step: nestStep, aim: -Math.PI / 2 })), wall: (w, s, x, y, way) => w.enemies.push(thing(s, 'ghwall', x, y, { step: nestStep, face: way, aim: way < 0 ? Math.PI : 0 })), id: (w, s, x, y) => crate(w, s, 'ghcase2', x, y, () => w.enemies.push(thing(s, 'ghcard', x, y, { ally: 1, thru: 1, step: cardStep }))) };
   // 箱の品（$C1:8FA2・$C0:6BB9）：箱が壊れると pop m/s で上がって落ち、触れると取る。中身は、原作の表 BR.boxes の同じ所の行 [横, 縦, 何, 量]
@@ -947,22 +949,39 @@ const GH = (function () {
   //  lines：脚本の会話の番地 → 会話
   const CAPITAL = { left: 530, gate: 4144, near: 128, ark: [4456, 392], merc: [272, 128], hp: [300, 700], step: { leap: 4, ark: 5, beat: 6, call: 7, merc: 12, duel: 15, won: 16 },
     lines: { 0x5E09: ['ark', 'アーク：また、お前とこうして向かい合うことになるとはな', 8], 0x5FD9: ['beat', 'アーク：うぐぐ……なかなかやるな……', 6], 0x6046: ['merc', 'ジェノス：ここは私が引き受けよう。基地へ逃げなさい', 4], 0x6083: ['lois', 'ジェノス：その声は……ロイス！', 8], 0x611C: ['duel', 'ジェノス：きさまの相手は、この私だっ！', 6], 0x6185: ['won', 'ジェノス：では、私も一度帰還する！', 4], 0x61BB: ['end', 'ブレンダ：アークの機は、国防省舎に向かったようね', 7] } };
-  // 脚本に会話と退却を任せて動かす（その間は傷つかない。脚本の命令 shut が解く）
-  const cue = (s, e, id) => Object.assign(rouse(s, e, id), { hard: 1, shut: 1, say: at => { say(s, ...CAPITAL.lines[at]); T.act(s, { look: e }); s.said = at; } });
-  const foil = (w, s, k, [x, y], id, hp, next, exit) => { const e = unit(s, k, x, { face: -1, y, pilot: mindPilot }); w.enemies.push(e); bout(cue(s, e, id), hp, (w2, q) => { s.phase = CAPITAL.step[next]; cue(s, q, exit); s.ph = next; }); return e; };   // 一騎打ちの相手：脚本 id で現れ、耐久 hp が尽きると段 next へ進み、脚本 exit で退く
-  const CAPITALS = { ph: 'street', van: null,
+  // 脚本に会話と退却を任せて動かす（その間は傷つかない。脚本の命令 shut が解く）。面の lines：脚本の会話の番地 → 会話、step：段の名前 → 段の番号
+  const cue = (s, e, id) => Object.assign(rouse(s, e, id), { hard: 1, shut: 1, say: at => { say(s, ...STAGE[s.name].lines[at]); T.act(s, { look: e }); s.said = at; } });
+  const foil = (w, s, k, [x, y], id, hp, next, exit) => { const e = unit(s, k, x, { face: -1, y, pilot: mindPilot }); w.enemies.push(e); bout(cue(s, e, id), hp, (w2, q) => { s.phase = STAGE[s.name].step[next]; cue(s, q, exit); s.ph = next; }); return e; };   // 一騎打ちの相手：脚本 id で現れ、耐久 hp が尽きると段 next へ進み、脚本 exit で退く
+  const floored = (s, [x, y]) => [x, ground(s, x, y)];   // 世界の [横, 縦] px のすぐ下の床
+  const CAPITALS = { ph: 'street', van: null, lines: CAPITAL.lines, step: CAPITAL.step,
     first(w, s) { sight(s, [CAPITAL.left, CAPITAL.gate]); s.rain = { pic: 'ghrain', step: [66, -4] }; },
     goal: { street: ['アークを追って、街を東へ抜ける', CAPITAL.gate + VW / 2], gate: '残りの敵を倒す', leap: 'アークと話す', ark: ['アークを倒す', (w, s) => s.arc], beat: 'アークと話す', merc: ['ジェノスと話す', (w, s) => s.gen], duel: ['ジェノスを倒す', (w, s) => s.gen], won: 'ジェノスを見送る' },
     steps: {
       street(w, s) { waves(w, s); if (s.camL > CAPITAL.gate - CAPITAL.near) s.ph = 'gate'; },
-      gate(w, s) { const Q = CAPITAL; if (!pan(s, Q.gate) || waving(w)) return; s.phase = Q.step.leap; s.arc = foil(w, s, 'ark', [Q.ark[0], ground(s, ...Q.ark)], 'BFB0', Q.hp[0], 'beat', 'BFFE'); s.ph = 'leap'; },
+      gate(w, s) { const Q = CAPITAL; if (!pan(s, Q.gate) || waving(w)) return; s.phase = Q.step.leap; s.arc = foil(w, s, 'ark', floored(s, Q.ark), 'BFB0', Q.hp[0], 'beat', 'BFFE'); s.ph = 'leap'; },
       leap(w, s) { if (s.phase < CAPITAL.step.ark) return; s.song = { no: '14' }; s.ph = 'ark'; },
       ark() {},
       beat(w, s) { const Q = CAPITAL; if (s.phase < Q.step.call) return; s.phase = Q.step.merc; s.song = { no: '0A' }; s.gen = foil(w, s, 'merc', [s.camL + Q.merc[0], s.Y(s.camT + Q.merc[1])], 'C03C', Q.hp[1], 'won', 'C090'); s.ph = 'merc'; },
       merc(w, s) { if (s.phase < CAPITAL.step.duel) return; s.song = { no: '48' }; s.ph = 'duel'; },
       duel() {},
       won(w, s) { if (s.said === 0x61BB && quiet(s)) s.clear = true; } } };
-  const STAGE = { '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  // 面 5-9（抜け道）：東へ進み、ビルの前でルークと、続けてジェノスと戦う。2 人は原作の脚本（C19A・C1E0・C220・C250）のまま、段の番号 s.phase を合図に動く。段取りは $C7:6E78（読・測。romtools/scratch/verify/ghway.py）
+  //  luke・merc：2 人が出る [横, 縦]（画面の左右の端の外）。ほかは CAPITAL と同じ
+  const BYWAY = { left: 530, gate: 2992, near: 128, luke: [2960, 403], merc: [3264, 403], hp: [500, 800], step: { halt: 10, luke: 11, beat: 12, call: 13, merc: 18, duel: 20, won: 21 },
+    lines: { 0x6235: ['halt', 'ルーク：（通信）まてっ！', 3], 0x6243: ['luke', 'ルーク：（通信）ここを通すわけにはいかん！', 8], 0x62F1: ['beat', 'ルーク：（通信）くっ……やられる！', 3], 0x6302: ['merc', 'ジェノス：（通信）ルーク、下がれ！　私が出る！', 10], 0x63EE: ['won', 'ルーク：（通信）ジェノス様！　時間がありません', 10] } };
+  const BYWAYS = { ph: 'road', van: null, lines: BYWAY.lines, step: BYWAY.step,
+    first(w, s) { sight(s, [BYWAY.left, BYWAY.gate]); },
+    goal: { road: ['抜け道を東へ進む', BYWAY.gate + VW / 2], gate: '残りの敵を倒す', halt: 'ルークと話す', luke: ['ルークを倒す', (w, s) => s.luke], beat: 'ルークと話す', merc: ['ジェノスと話す', (w, s) => s.gen], duel: ['ジェノスを倒す', (w, s) => s.gen], won: 'ジェノスを見送る' },
+    steps: {
+      road(w, s) { waves(w, s); if (s.camL > BYWAY.gate - BYWAY.near) s.ph = 'gate'; },
+      gate(w, s) { const Q = BYWAY; if (!pan(s, Q.gate) || waving(w)) return; s.phase = Q.step.halt; s.luke = foil(w, s, 'luke', floored(s, Q.luke), 'C19A', Q.hp[0], 'beat', 'C1E0'); s.ph = 'halt'; },
+      halt(w, s) { if (s.phase < BYWAY.step.luke) return; s.song = { no: '09' }; s.ph = 'luke'; },
+      luke() {},
+      beat(w, s) { const Q = BYWAY; if (s.phase < Q.step.call) return; s.phase = Q.step.merc; s.gen = foil(w, s, 'merc', floored(s, Q.merc), 'C220', Q.hp[1], 'won', 'C250'); s.ph = 'merc'; },
+      merc(w, s) { if (s.phase < BYWAY.step.duel) return; s.song = { no: '48' }; s.ph = 'duel'; },
+      duel() {},
+      won(w, s) { if (s.said === 0x63EE && quiet(s) && off(s, s.gen)) s.clear = true; } } };
+  const STAGE = { '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;

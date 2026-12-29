@@ -1105,4 +1105,23 @@ def capital():
     P = np.load('/tmp/ghcap_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in CAPITAL.items()]
 
 
-if __name__ == '__main__': {'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+LUKE = [0xF42F, 0xF452, 0xF475, 0xF498, 0xF4BB, 0xF4DE, 0xF501, 0xF524, 0xF58D, 0xF5D3, 0xF7B7]   # ルークの機体：歩く 8 枚・踏みこむ・宙・ダッシュ
+
+
+def way():
+    """面 5-9：ルークの機体（ghluk.png）と砲弾（ghbolt.png）、ルークの会話の顔。先に ghway.py を終わりまで"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, u
+    at = '/tmp/ghway_11.st'; p = Play(at, 'ghway_art'); p.save = lambda *a: None
+    q = poses(p, at, 0xDC3E, 48, 3400, keys=lambda f: (['RIGHT'] if f // 150 % 2 == 0 else ['LEFT']) + ['B'] * (f % 230 < 30) + ['Y'] * (f % 300 < 20), often=True)
+    print('無い', [hex(k) for k in LUKE if k not in q]); paper([q[k] for k in LUKE if k in q], 'ghluk')
+    p.e.load(open(at, 'rb').read()); p.e.step([]); seen = {}
+    for f in range(900):   # 砲弾：いちばん多く出た、まったく同じ絵（砲口の火の重ならない物）
+        w = p.w(); p.put(SUIT + 0x24, 7000)
+        for a in range(0x8C0, 0xE00, 0x40):
+            if u(w, a) in (0xDF63, 0xDF66): im = sprite(p, a, 28).crop((3, 13, 35, 45)); z = seen.setdefault(im.tobytes(), [im, 0]); z[1] += im.getbbox() is not None
+        t = p.talk(); p.step(t if t is not None else [])
+    paper([max(seen.values(), key=lambda v: v[1])[0]], 'ghbolt')
+    P = np.load('/tmp/ghway_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in {'luke2': 25, 'luke3': 11}.items()]
+
+
+if __name__ == '__main__': {'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
