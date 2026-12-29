@@ -791,4 +791,55 @@ def zern():
     P = np.load('/tmp/ghzern_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in OFFICER.items()]
 
 
-if __name__ == '__main__': {'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+BIRD = (0x92F3, 0x916D, 0x9198, 0x91C3, 0x91EE, 0x9219, 0x9244, 0x926F, 0x929A, 0x93D9, 0x9704, 0x937D)   # 銃の機体：立つ・歩く 8 枚・宙・斜め下と斜め上へ構える（絵の番地）
+LEVEL = {0x92F3: 2, 0x926F: 4, 0x929A: 6, 0x93D9: 0, 0x9704: 0, 0x937D: 2}   # 銃の向きの欄（＋28 の下の字）。無い物は 0x46（水平）
+TUBE = (0x9AEE, 0x99AA, 0x99CE, 0x99F2, 0x9A16, 0x9A3A, 0x9A5E, 0x9A82, 0x9986, 0x9B5A)   # ミサイルの機体：立つ・歩く 8 枚・宙
+SKIFF = (0xA6B0, 0xA7E3, 0xA813, 0xA843, 0xA6E3, 0xA713, 0xA743, 0xA776, 0xA7A9)   # 飛ぶ砲艦の体：炎のゆらぎ 4 枚・上の筒を開く 5 枚
+WOMAN = {'camil': 11, 'camil2': 26}   # 会話の頁 → 顔（ふだん・叫ぶ）
+
+
+def barak():
+    """面 4-2 の敵 2 種（銃の機体・ミサイルの機体）と、飛ぶ砲艦（体と、付け根を中心に回す砲身）・カミーラの顔。先に ghbarak.py を、始めの状態を作ってから最後まで"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, cam, two, u
+    p = Play('/tmp/ghbarak_ph1.st', 'ghbarak_art'); p.save = lambda *a: None
+    def film(foe, key, keys, f_max, clear):   # 定義 foe の姿を番地ごとに集める。よその物の重ならない、画素のいちばん少ないコマ。clear(w, f) の間は、ほかの敵を消す
+        p.e.load(open('/tmp/ghbarak_ph1.st', 'rb').read()); p.e.step([]); got = {}
+        for f in range(f_max):
+            w = p.w()
+            for a in range(0xE80, 0x1340, 0x40):
+                d, x, y = u(w, a + 0x30), two(w, a + 0x16), two(w, a + 0x1A)
+                if not u(w, a): continue
+                if d == 0xAFCE and clear(w, f): p.put(a + 0x24, 0)
+                if d != foe: continue
+                p.put(a + 0x24, 70)
+                if not (40 <= x <= 216 and 52 < y < 208 and abs(x - two(w, SUIT + 0x16)) > 26): continue
+                im = alone(sprite(p, a, 40)); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); n = int((np.array(im)[..., 3] > 0).sum()); k = key(w, a)
+                if k not in got or n < got[k][1]: got[k] = im, n
+            p.guard(); t = p.talk(); p.step(t if t is not None else keys(w, f))
+        return {k: v[0] for k, v in got.items()}
+    A = film(0xAFCE, lambda w, a: (u(w, a + 8), int(w[a + 0x29])), lambda w, f: ['LEFT'] if f % 600 < 20 else ['RIGHT'] if f % 600 < 60 else ['B'] if 450 < f % 600 < 540 else [], 2500, lambda w, f: False)
+    paper([A[k, LEVEL.get(k, 0x46)] for k in BIRD], 'ghbrd')
+    B = film(0xB1B8, lambda w, a: u(w, a + 8), lambda w, f: ['RIGHT'] + ['B'] * (f % 60 < 30) if cam(w)[0] < 2950 else ['RIGHT'] if two(w, SUIT + 0x16) < 150 and f % 500 < 200 else ['LEFT'] if f % 500 > 440 else [], 6000, lambda w, f: cam(w)[0] < 2816 or f % 700 > 60)
+    paper([B[k] for k in TUBE], 'ghtub')
+    # 砲艦：砲身（字 160〜167・色 6）を体（字 100〜15F・色 2 と 6）と分けて描く。絵は左向きにそろえる
+    p.e.load(open('/tmp/ghcam_go.st', 'rb').read()); p.e.step([]); F, body, gun, seen = 0xF40, {}, None, {}
+    def cut(P, sel, x, y, n): im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(P, 3, 0x6000, sel=sel)), (100, 100)); return im.crop((x + 100 - n, y + 100 - n, x + 100 + n, y + 100 + n))
+    for i in range(3000):
+        if i == 1200: p.put(F + 0x24, 700)   # 耐久が半分を切ると、画面のまん中でも開く
+        w = p.w(); x, y, pic, right = two(w, F + 0x16), two(w, F + 0x1A), u(w, F + 8), not u(w, F + 0xA) & 0x4000
+        if 56 < x < 200 and 44 < y < 180 and (pic in SKIFF and seen.get(pic, 0) < 12 or gun is None and right and 0x3F <= int(w[F + 0x37]) <= 0x44):
+            P = parse2(p.e.save())
+            if pic in SKIFF and seen.get(pic, 0) < 12:   # 砂ぼこりの重ならない、画素のいちばん少ないコマ
+                q = cut(P, lambda o: o['pal'] in (2, 6) and 0x100 <= o['name'] < 0x160, x, y, 72); n = int((np.array(q)[..., 3] > 0).sum())
+                if n > 2000: seen[pic] = seen.get(pic, 0) + 1; body[pic] = min(body.get(pic, (n, q.transpose(Image.FLIP_LEFT_RIGHT) if right else q)), (n, q.transpose(Image.FLIP_LEFT_RIGHT) if right else q), key=lambda v: v[0])
+            if gun is None and right and 0x3F <= int(w[F + 0x37]) <= 0x44: gun = cut(P, lambda o: 0x160 <= o['name'] <= 0x167, x + PIVOT[0], y + PIVOT[1], 48)
+        p.guard(); p.step([] if i % 200 < 150 else ['LEFT'] if two(w, SUIT + 0x16) > 128 else ['RIGHT'])
+    print('無い', [hex(k) for k in SKIFF if k not in body], gun and gun.getbbox())
+    paper([body[k][1] for k in SKIFF if k in body], 'ghcam'); paper([gun], 'ghcgun')
+    P = np.load('/tmp/ghbarak_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in WOMAN.items()]
+
+
+PIVOT = (-26, 18)   # 砲艦の砲身の付け根（右向きの時、物の位置から px）
+
+
+if __name__ == '__main__': {'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
