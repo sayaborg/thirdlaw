@@ -1,6 +1,6 @@
 """ガンハザード：迷路の敵の、行動の段ごとの時間と移動量を測る：ghmaze.py 2-6b /tmp/ghdura_room.st "2184,904 1288,536"（開発版での面の名・始める状態・敵の置き場の横と縦）
 敵の置き場ごとに、自機を 70 px 左へ置いて 1800 f 待つ。結果は /tmp/ghmaze_<面>.json（at 自機の立った所、D 敵の定義と段 → [時間 f, 横に動いた px] の並び）。続けて node ghmaze.js 2-6b で、開発版と並べる。
-状態は ghhorn.py・ghdura.py・ghvent.py が残す（2-6a は ghdura_in、2-6b は ghdura_room、2-5a は ghvent_yard、2-5b は ghvent_room）"""
+状態は ghhorn.py・ghdura.py・ghvent.py が残す（2-6a は ghdura_in、2-6b は ghdura_room、2-5a は ghvent_yard、2-5b は ghvent_room、2-3b は ghhorn_room）"""
 import bisect, contextlib, io, json, pathlib, re, sys
 from ghhorn import Walk
 from ghplay import Play, cam, two, u
