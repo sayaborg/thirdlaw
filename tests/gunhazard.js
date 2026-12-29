@@ -20,20 +20,20 @@ for (const k of BODY) { let fell = 0, tilt = 0, n = 0; for (const id of ID.filte
   ok(!fell, `${GM.MECHS[k].name}：撃ちながら動いて倒れた ${fell} / ${n}、傾きの最大 ${tilt.toFixed(2)}`); }
 // 面を自動の操作で通す：弱い段 1 の武器と、強い段 5 で、段が順のとおりに最後まで進むか
 //  ghost：傷を受けない。面 1-3 の爆弾は原作の傷（直撃 14 と、続けて 4 を 5 回）で、狙って避けない操作では、残る時と倒れる時が半々になる
-//  操作：段の行きたい側（WAY。無ければ動かない）へダッシュと歩きを交ぜて進み、止まったら跳ぶ。近い敵を撃つ
+//  操作：段の行きたい側（way。無ければ動かない。d はいちばん近い敵までの横 px）へダッシュと歩きを交ぜて進み、止まったら跳ぶ。近い敵を撃つ
 { const PX = S.gameUnits('g').px, RUN = {
   '1-1': { way: { walk: () => 1, back: () => -1, drive: (s, x) => (s.mx(s.van.x) - x < -10 ? -1 : 0) }, order: 'walk quay raid meet back drive land duel end', song: '26', van: [847, 10], skin: 'ghred' },   // 右へ歩き、レロスとの会話、アークから逃げて左へ、トレーラーで格納庫へ、アークを退ける
   '1-2': { way: { street: () => 1 }, order: 'street last come meet duel ram thrown yield leave', song: '14', van: null, skin: null },
   '1-3': { way: { climb: () => 1, bombs: (s, x) => { const d = s.mx(s.van.x) - x; return Math.abs(d) > 24 ? Math.sign(d) : 0; } /* トレーラーのそばに居て、爆弾が当たるようにする */ }, hop: 160, ghost: 1, order: 'climb talk bombs back away gone end', song: '09', van: [186, 10], flee: 1, skin: null },
   '2-1': { way: { road: () => 1, gate: (s, x, y) => x > 1790 && x < 1945 && y < 200 ? -1 : 1 /* 建物の屋根の先は壁：左へ降りて、下を通る */, hq: () => 1 }, order: 'road gate hq brief raid won end', song: '4B', van: null, skin: null },
   '2-4': { way: { road: () => 1, scare: () => 1, walk: () => 1, gas: (s, x) => Math.sign(s.mx(s.mech.x) - x) }, order: 'road scare down off ask walk edge pod gas raid won clear come end', song: '25', van: null, skin: null },
-  '2-7': { way: { climb: () => 1, out: () => 1 }, order: 'climb meet boss out', song: '09', van: null, skin: null },
+  '2-7': { way: { climb: () => 1, boss: (s, x, y, d) => Math.abs(d) < 50 ? -Math.sign(d) : 0 /* 目の前に立ったまま撃ち合わない */, out: () => 1 }, order: 'climb meet boss out', song: '09', van: null, skin: null },
   '2-2': { way: { road: () => 1, find: () => 1, raid: (s, x) => { const p = s.pods.find(q => q.by), d = (p ? s.mx(p.x) : 1824) - x; return Math.abs(d) > 70 ? Math.sign(d) : 0; } }, order: 'road find pod raid won end', song: '25', van: null, skin: null },
   '2-8': { way: { wood: () => 1 }, order: 'wood', song: '0E', van: null, skin: null } };   // 街を右へ抜け、アークと戦い、トレーラーの体当たりのあと、アークが退く
 for (const [id, R] of Object.entries(RUN)) if (GM.STAGES['g:' + id].has) for (const arm of ['vg1', 'vg5']) { const w = play('g:' + id, { gear: { g: [arm] } }), s = w.st, seen = [], full = w.m.hp; w.ghost = R.ghost; let hop = 0, still = 0, was = 0, f = 0, song = '', far = 0, held = false, hit = 0, lag = 0, from = null, fled = false;
-  for (; f < 18000 && !s.clear && w.m.hp > 0; f++) { const x = s.mx(w.m.x), mx = R.way[s.ph] ? R.way[s.ph](s, x, s.my(w.m.y)) : 0; if (seen[seen.length - 1] !== s.ph) { seen.push(s.ph); if (s.ph === 'thrown' && arm === 'vg5') s.arc.w.m.th += 2 * Math.PI; }   // 飛ばされて 1 回りして立っても、次の段へ進むか
+  for (; f < 18000 && !s.clear && w.m.hp > 0; f++) { const e = w.enemies.filter(q => !q.ally && !q.hard && !q.thru && q.hp > 0).sort((a, b) => Math.abs(a.x - w.m.x) - Math.abs(b.x - w.m.x))[0], x = s.mx(w.m.x), mx = R.way[s.ph] ? R.way[s.ph](s, x, s.my(w.m.y), e ? (e.x - w.m.x) / PX : Infinity) : 0; if (seen[seen.length - 1] !== s.ph) { seen.push(s.ph); if (s.ph === 'thrown' && arm === 'vg5') s.arc.w.m.th += 2 * Math.PI; }   // 飛ばされて 1 回りして立っても、次の段へ進むか
     if (f % 15 === 0) { still = mx && Math.abs(x - was) < 3 ? still + 1 : 0; was = x; } if (still > 1 && !hop) { hop = R.hop || 70; still = 0; } const jump = hop > 25; if (hop) hop--;
-    const e = w.enemies.filter(q => !q.ally && !q.hard && !q.thru && q.hp > 0).sort((a, b) => Math.abs(a.x - w.m.x) - Math.abs(b.x - w.m.x))[0], n = w.enemies.filter(q => q.type === 'ghcar').length;
+    const n = w.enemies.filter(q => q.type === 'ghcar').length;
     frame(w, { mx, dash: f % 200 > 20, jump, jumpPressed: jump && !held, ...(e && { aimX: e.x, aimY: e.y + (e.cy || 0), fire: Math.abs(e.x - w.m.x) < 200 * PX }) }); held = jump; hit += Math.max(0, n - w.enemies.filter(q => q.type === 'ghcar').length);
     if (s.van && s.ph === 'come' && !lag) lag = s.mx(w.m.x) - s.mx(s.van.x); if (s.van && !'ram thrown'.includes(s.ph)) { const x = s.mx(s.van.x); from ??= x; far = Math.max(far, Math.abs(from - x)); if ('bombs back'.includes(s.ph)) { if (far > 170 && x < from + 20) fled = true; } } song = GM.songReq('g:' + id, w).key; }
   ok(s.clear && seen.join(' ') === R.order, `面 ${id}（${arm}）：${seen.join(' → ')}、${(f / 60).toFixed(0)} 秒で終わる、自機の耐久 ${(100 * w.m.hp / full).toFixed(0)} %、壊した車 ${hit}`);
