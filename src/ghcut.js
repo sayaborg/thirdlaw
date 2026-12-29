@@ -18,7 +18,7 @@
   const ROPE = { x: [1148, 1116], v: 6 };   // 歩兵が降りる綱：横（自機の受け持つ側。僚機の前に降ろすと、すぐ倒されて見えない）、降りる速さ m/s（ファストロープの速さ【案】）。降りる間は撃たない
   const ROOT = { at: [1088, 224], cells: [[960, 96, 1216, 336], [1008, 336, 1168, 352]], up: 3, claws: [[848, 168], [1328, 168], [904, 410], [1272, 410], [1272, 344]] };   // 根元の球：まん中の位置、cells：地図での所（左右の下の角には留め具の腕が入るので除く）、離れていく加速 m/s²【案】。claws：留め具
   const ROLL = { tilt: 5, beat: 11, fade: 45 };   // 揺れ：傾き 度、周期 秒、弱まる秒【案】
-  const MATE = { mech: 'gh2', hp: 500, lead: -80, range: [890, 970] };   // 僚機：土台の警備隊の機体。自機の左を、lead だけ離れて受け持つ。守る間は、通路の口 range から出ない（弾は画面の外では消えるので、自機の画面に入る所）
+  const MATE = { mech: 'gh2', lead: -80, range: [890, 970] };   // 僚機：土台の警備隊の機体。自機の左を、lead だけ離れて受け持つ。守る間は、通路の口 range から出ない（弾は画面の外では消えるので、自機の画面に入る所）
   const MECH = { pset: MATE.mech, hp: A.GHBODY[2].hp };
   const left = s => s.crew.filter(e => e.hp > 0), count = s => '収容 ' + s.savedN + '/' + CREW.at.length;
   const landing = (w, e, m) => ({ ...(e.pad || { mx: 0 }), ...(A.inAir(m) && m.vy < -HATCH.slow && w.st.my(A.footAt(m)) > FLOOR - HATCH.near ? { mx: 0, jump: true, throttle: 1 } : {}) });
@@ -36,7 +36,7 @@
   GHS.STAGE.cut = { map: '11-4C', ph: 'enter', van: null,
     first(w, s) { sight(s, [0, 1300 - 256]); s.savedN = 0; s.crew = CREW.at.map(x => Object.assign(stroll(s, 'ghvil', x, FLOOR - MAN.h, { step: crewStep, tag: '', thru: 0, hb: A.pxBoxes([-4, 8, -8, 16], PX), face: x < ROOT.at[0] ? 1 : -1 }), A.hpOf('g', CREW.hp))); w.enemies.push(...s.crew);
       s.root = thing(s, 'ghroot', ...ROOT.at, { ally: 1, thru: 1, hb: [], back: 1 }); w.enemies.push(s.root); s.patch({ cells: ROOT.cells });   // 球は地図から外し、動かせる物にする
-      s.mate = RD.mech(w, MATE.mech, MECH, A.ghArms(['vg1']), s.X(MATE.range[0]), s.Y(FLOOR), { tag: '警備隊', pilot: leadPilot, lead: MATE.lead, range: MATE.range, ...A.hpOf('g', MATE.hp) });
+      s.mate = RD.mech(w, MATE.mech, MECH, A.ghArms(['vg1']), s.X(MATE.range[0]), s.Y(FLOOR), { tag: '警備隊', pilot: leadPilot, lead: MATE.lead, range: MATE.range, ...A.hpOf('g', MECH.hp) });
       tell(s, 'アニタ：綱が途中で切れたら、地球へ落ちます。先に根元で切り離せば、空へ離れていく。右の部屋で、6人が外しています', 'エミル：攻めて来るのは？', 'アニタ：二つの陣営の両方です。どちらもアトラスを奪いに来ます。味方は、作業員6人と警備隊の1機だけ'); },
     goal: { enter: ['右へ進み、綱の根元の部屋へ', ROOM + 60], hold: [(w, s) => '攻めて来る敵から作業員を守る　切り離しまで ' + Math.ceil((WORK - s.wave) / FPS) + ' 秒', null], cut: '切り離しを待つ', out: [(w, s) => count(s) + '　作業員を連れて、左の艇へ戻る', BOAT], end: null },
     steps: {

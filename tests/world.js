@@ -29,7 +29,7 @@ function roam(id, see) { const w = play(id, { enter: false }), R = ROAM, PX = S.
       tgt = w.enemies.filter(e => isFinite(e.x) && e.hp > 0 && !at.has(e) && Math.abs(e.x - w.m.x) < R.rg * PX).sort((a, b) => Math.abs(a.x - w.m.x) - Math.abs(b.x - w.m.x))[0]; if (tgt) { at.set(tgt, f); side = -side; } }
     const q = tgt || { x: w.m.x + 200 * PX, y: w.m.y }, c = (d) => S.clamp(d, -R.sp * PX, R.sp * PX); put(w, w.m.x + c(q.x + (tgt ? side * 90 * PX : 0) - w.m.x), w.m.y + c(q.y - w.m.y)); w.m.vx = w.m.vy = 0; frame(w, {}); } }
 // 乱数の種を替えて同じ面を何通りも流す時：面の種と、面をまたいで続く種（レイノスの s.luck）の両方
-const sow = (w, n) => { w.st.seed = w.carry.seed = n; };
+const sow = (w, n) => { w.seed = w.st.seed = w.carry.seed = n; };
 // 任務 5・6 の発進指示はカメラの進行で出る。3 機目が艦を離れるまで進む。
 function launchTeam(n) {
   const w = play('l2:' + n, { enter: false });
