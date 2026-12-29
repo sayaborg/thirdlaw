@@ -38,6 +38,9 @@ const FLD = (function () {
           if (!done.has(k)) { done.add(k); s.patches.push({ cells: [[x * C, y * C, (x + 1) * C, (y + 1) * C]], pic: d.chip.pic, at: [x * C, y * C], sx: left.get(k) * C }); } return; } }; }
     s.put = (...b) => { s.dyn.push(...b); give(); };
     s.drop = (...b) => { s.dyn = s.dyn.filter(r => !b.includes(r)); give(); };
+    // 流れる床（走る艦や列車に面を固定した時の、外の地面）：地図の四角 q の箱は止まったまま、面だけが横へ v m/s で流れる。beltStep(拍の長さ) が進める。立つ機体は、動く床（sim.js の r[7]）と同じ道で運ばれる
+    s.belt = ([x0, y0, x1, y1], v) => { const r = [s.X(x0), s.X(x1), s.Y(y0), s.Y(y1), 0]; r[7] = [v, 0]; r.run = 0; s.belts = [...(s.belts || []), r]; s.put(r); };
+    s.beltStep = dt => { for (const r of s.belts || []) r.run += r[7][0] * dt; };
     s.layout(segs); return s;
   }
   // 自機（newWorld が横 0 の地面に立たせた形）を、地図の点 at に置く。壁の中なら上へずらし、重力があれば下の地面に立たせる。無重力か、下に地面が無ければ、足を離して浮かせる

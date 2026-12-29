@@ -39,8 +39,8 @@ class Game:
         s.e.run(300)
         s.menu = s.e.save()
 
-    def start(s, body, stage, wait=420, arm=(0, 0), shield=0):
-        """arm：主武器の [種類 0 バルカン・1 ショットガン・2 レーザー・3 ナパーム, 段 0〜4]、shield：盾の番号 1〜4（面を読みこむ間に主記憶へ書く）"""
+    def start(s, body, stage, wait=420, arm=(0, 0), shield=0, marks=0, came=0):
+        """arm：主武器の [種類 0 バルカン・1 ショットガン・2 レーザー・3 ナパーム, 段 0〜4]、shield：盾の番号 1〜4（面を読みこむ間に主記憶へ書く）、marks：立てておく出来事の印（$7E7614 の 1 バイト目）、came：どこから来たか（$1CDE）。同じ面の何度目の訪問かは、この 2 つから $C4:5663 が決めて $1CDA に入れる"""
         s.e.load(s.menu)
         for key, n in (('RIGHT', body), ('DOWN', 2), ('RIGHT', arm[0]), ('DOWN', 1), ('RIGHT', arm[1]), ('DOWN', 2), ('RIGHT', STAGES.index(stage))):
             for _ in range(n):
@@ -48,6 +48,7 @@ class Game:
         s.e.tap('START', 6, 0)
         for _ in range(wait):
             if shield: s.e.data.memory.assign(0x7E7547, '|u1', shield)
+            if marks: s.e.data.memory.assign(0x7E7614, '|u1', marks); s.e.data.memory.assign(0x7E1CDE, '<u2', came)
             s.e.step([])
         s.at = s.e.save()
 
