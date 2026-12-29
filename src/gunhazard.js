@@ -3,7 +3,7 @@
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { setGame, ghWpn, ghArms, GHBODY, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, footAt, trunkM, dice, hurt, solidAt, touchMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, thinAt, getG: () => G };
+  const A = node ? require('./sim.js') : { setGame, ghWpn, ghArms, GHBODY, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, footAt, trunkM, dice, hurt, solidAt, touchMe, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, thinAt, getG: () => G };
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE, BR = node ? require('./brain.js') : BRAIN, PL = node ? require('./pilot.js') : PILOTS;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -541,8 +541,10 @@ const GH = (function () {
   const cam = w => { const s = w.st, m = w.m; CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], CV.EYE.g); };
   // ダッシュの体当たり（$C1:A8A1）：自機が from px／f 以上で敵の機体に近づいてぶつかると、はね返る。原作の「小さい相手は飛び、自機は止まる」「大きい相手（縦 tall px 以上）では自機がはね返り、傷 dmg を受ける」（$C1:A931。段ごとに 2 倍。段 2 の自機を盾の機体に 5 回当てて、どれも 32〔測〕）のうち、速さは重さの比から出る
   const SLAM = { from: 1.5, tall: 34, dmg: 8 };
-  function slams(w) { const m = w.m; if (Math.abs(m.vx) < SLAM.from * VPF) return;
-    for (const e of w.enemies) { const Q = BR.foes[e.def]; if (!Q || !Q.slam || !e.w || e.ally || e.hp <= 0 || !A.reboundMe(w, e.w.m)) continue; A.seOut(m, '67'); if (Q.tall >= SLAM.tall) A.hurt(w, SLAM.dmg); } }
+  //  音と傷は、ぶつかるごとに 1 度（e.slam：前のぶつかりから、まだ離れていない）。原作の自機は 1 度ではね返って離れるが、重い相手を押し続けられる開発版では、触れている間ずっと傷つかないように
+  function slams(w) { const m = w.m, fast = Math.abs(m.vx) >= SLAM.from * VPF;
+    for (const e of w.enemies) { const Q = BR.foes[e.def]; if (!Q || !Q.slam || !e.w || e.ally || e.hp <= 0) continue; if (!A.meetMe(w, e.w.m)) { e.slam = false; continue; }
+      if (!fast || !A.reboundMe(w, e.w.m) || e.slam) continue; e.slam = true; A.seOut(m, '67'); if (Q.tall >= SLAM.tall) A.hurt(w, SLAM.dmg); } }
   function tick(w) { const s = w.st; s.f++; slams(w); FL.stepSkin(s); FL.gasStep(s); const Q = STAGE[s.name]; Q.steps[s.ph](w, s); if (Q.tick) Q.tick(w, s); if (s.van) drive(w, s, s.van); shards(w);
     for (const e of w.enemies) if (e.hp > 0) { e.t++; if (e.step) e.step(w, s, e); pose(s, e); } w.enemies = w.enemies.filter(e => e.hp > 0); }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
