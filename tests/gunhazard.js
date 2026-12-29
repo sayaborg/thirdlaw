@@ -110,12 +110,13 @@ if (GM.STAGES['g:1-5c'].has) { const w = play('g:1-5c', { mech: 'g', ghost: 1 })
     const e = w.enemies.filter(q => !q.ally && q.hp > 0).sort((a, b) => Math.abs(a.x - w.m.x) - Math.abs(b.x - w.m.x))[0]; frame(w, { mx, jump, jumpPressed: jump && !held, aimX: e ? e.x : w.m.x + 9, aimY: e ? e.y + (e.cy || 0) : w.m.y, fire: !!e && Math.abs(e.x - w.m.x) < 28 }); held = jump; }
   ok(seen.join(' ') === 'climb ship board' && s.clear && ['ghgun', 'ghbig', 'ghhop', 'ghcrate'].every(q => met.has(q)) && shells > 60 && s.mx(s.bren.x) > 900, `面 1-5c：${seen.join(' → ')}、${(f / 60).toFixed(0)} 秒、出た物 ${[...met].join(' ')}、ブレンダは横 ${s.mx(s.bren.x).toFixed(0)}`); }
 // 盾：盾の機体と奇襲の機体は、構えている 50 f の間だけ、前からの弾を傷なしで止める。下ろしている間の弾は効く
-if (GM.STAGES['g:1-3'].has) { const w = play('g:1-3', { mech: 'g4' }), m = w.m, long = [], got = [0, 0]; let up = 0, e = null;
+if (GM.STAGES['g:1-3'].has) { const w = play('g:1-3', { mech: 'g4' }), m = w.m, long = [], got = [0, 0], whole = []; let up = 0, e = null, spell = 0;
   for (let f = 0; f < 16000 && long.length < 8; f++) { m.hp = m.hpMax = 1e9; e = w.enemies.find(q => q.type === 'ghshd' && q.w); if (e) e.hp = e.was = 1e6; const old = up;
     if (e && !up && e.br.duck) { put(w, e.x + e.w.m.facing * 5, w.m.y + S.footAt(e.w.m) - S.footAt(m)); m.vx = m.vy = 0; }
     frame(w, { mx: e ? 0 : f % 3000 < 1500 ? 1 : 0, aimX: e ? e.x : m.x + 9, aimY: e ? e.w.m.y + 1.5 : m.y, fire: !!e });
-    if (!e || !e.w) continue; up = e.w.m.guardUp ? up + 1 : 0; if (old && !up && e.br.at !== 'EAE8') long.push(old); if (e.hp < 1e6) got[up > 6 ? 1 : 0]++; }   // EAE8：傷を受けて、構えを解いて下がる脚本
-  ok(long.length === 8 && long.every(n => Math.abs(n - 50) < 2) && got[0] > 20 && !got[1], `盾：構える長さ ${long.join('・')} f、当たって傷になった弾　下ろしている間 ${got[0]}、構えている間 ${got[1]}`); }
+    if (!e || !e.w) continue; up = e.w.m.guardUp ? up + 1 : 0; if (old && !up && e.br.at !== 'EAE8') long.push(old); if (e.hp < 1e6) got[up > 6 ? 1 : 0]++;   // EAE8：傷を受けて、構えを解いて下がる脚本
+    if (e.br.at === 'E9C6') spell++; else { if (spell && e.br.at !== 'EAE8') whole.push(spell); spell = 0; } }
+  ok(long.length === 8 && long.every(n => Math.abs(n - 50) < 2) && got[0] > 20 && !got[1] && whole.length && whole.every(n => Math.abs(n - 69) < 3), `盾：構える長さ ${long.join('・')} f、しゃがんで立ち終わるまで ${whole.join('・')} f、当たって傷になった弾　下ろしている間 ${got[0]}、構えている間 ${got[1]}`); }
 // 止まるまでの長さの見積もり（haltX）が、床で噴いて止まる機体で、実際と合うか。外れると、敵が間合いの手前で止まったり行き過ぎたりする
 { const V = S.gameUnits('g').px * 60, L = [1, 1.5, 2.2].map(v0 => { const w = play('t:flat', { enter: false, mech: 'gh2' }), m = w.m, go = mx => frame(w, { mx, dash: v0 > 1.1, aimX: m.x + 99, aimY: m.y }); w.enemies.length = 0; for (let f = 0; f < 400 && m.vx < v0 * V; f++) go(1); const x = m.x, h = S.haltX(m); for (let f = 0; f < 200 && m.vx > 0.1 * V; f++) go(0); return [h - x, m.x - x].map(d => d / V * 60); });
   ok(L.every(([a, b]) => Math.abs(a - b) < 9), '止まるまでの長さの見積もりと実際（1・1.5・2.2 px/f から。px）：' + L.map(q => q.map(d => d.toFixed(0)).join('・')).join('、')); }
