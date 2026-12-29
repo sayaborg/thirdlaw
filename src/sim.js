@@ -235,8 +235,7 @@ for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_
 // ガンハザードの自機：歩き・ダッシュ・噴射はどの機体も同じ（romtools/gunhazard.py moves。実）。噴射で昇る加速 0.0405 px／f²。力を出すフレームで 255 続き、着地するとすぐ満ちる（gunhazard.py fuel。実）
 // keen：足りない速さを詰める強さが、ほかの機体の何倍か（歩きの kv と、噴射の zgKb）。この欄のある機体は、床の上でも、歩きの速さを最後まで噴射で詰め、止まる時と引き返す時も噴く。原作の機体は、床でも宙でも 1/16 px／f² の一定の強さで、出せる速さまで速まり、同じ強さで止まる（18 f で 1.1 px／f、16 f で停止。実）ので、脚と車輪だけでは 4 倍かかる
 //  lean：横へ速まる間の体の傾き [rad]（原作の自機は、飛んでも体を傾けない）。横の速さは傾きでなく噴射 dashJet で出す
-//  dip：押し続けても、短く押した時の深さまでしか溜めない。原作は押して 2〜4 f で足が離れ（実）、押し続けた分の高さは噴射だけで出る
-for (const n in GHBODY) PDEF['gh' + n] = { keen: 3, lean: 0.1, dip: GHBODY[n].jump[1][1], from: 'valken', o: () => ghOverrides(n), walk: [1.125, PXM], dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], dashJet: [2, PXM, 1] /* 宙で横へ押して出せる速さ。離すと惰性で進み、それより速い間は半分の強さで落ちる（gunhazard.py air。実） */, zg: [1 / 16, PXM, 2] /* 2：原作は噴いて飛ぶ間も同じ加速で横へ動くので、それを背中と肩だけで出せる余裕【案】。無重力の面は原作でまだ測っていないので、宙で横へ押す加速と同じとする【仮】 */, legHold: 0.3 /* 原作の自機は、宙でも脚を真下に下げたまま【案】 */, fuel: 255 / 60 };
+for (const n in GHBODY) PDEF['gh' + n] = { keen: 3, lean: 0.1, from: 'valken', o: () => ghOverrides(n), walk: [1.125, PXM], dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], dashJet: [2, PXM, 1] /* 宙で横へ押して出せる速さ。離すと惰性で進み、それより速い間は半分の強さで落ちる（gunhazard.py air。実） */, zg: [1 / 16, PXM, 2] /* 2：原作は噴いて飛ぶ間も同じ加速で横へ動くので、それを背中と肩だけで出せる余裕【案】。無重力の面は原作でまだ測っていないので、宙で横へ押す加速と同じとする【仮】 */, legHold: 0.3 /* 原作の自機は、宙でも脚を真下に下げたまま【案】 */, fuel: 255 / 60 };
 // ガンハザード面 1-1 の敵（docs/GUNHAZARD.md。実）：緑の敵機 ghfoe（絵の高さ 36 px。自機の 1 番と同じ形とする【案】。走る速さ 2.8）、アーク gharc（絵の高さ約 50 px。5 番と同じ形とする【案】。床を 2.6 で走り、空では横に 0.0703 px／f² で速さを替えて飛ぶ）。噴射は無重力の面では使わない
 //  敵の歩き・ダッシュ・跳ぶ高さは、原作の定義の表（gunhazardbrain.js の foes：平地の並と速い動き、跳ぶ速さ v の高さ v²／2g）の値。jump のばねの速さは、釦を足が離れるまで押した時の高さが表の高さになる値
 const foeJet = v => ({ keen: 3 /* 原作の敵は床でも 24〜36 f で止まる〔測〕 */, lean: BASE.boostLean, dashJet: [v, PXM], zg: [0.0703, PXM] });   // 敵の宙の動き（読 $C1:EC05）：行く向きへ v px／f まで 0.0703 px／f² で速まり、「止まる」なら同じ強さで止まる。
@@ -2752,7 +2751,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const alpha = Math.atan2(rl[1], rl[0] * f), d0 = alpha + Math.PI / 2, R = Math.hypot(rl[0], rl[1]);
     // 横の速さの欄 dashJet がある機体が、宙で進む向きへ出してよい速さ。0（壁か天井に触れている）なら、噴射でも傾きでも押さない（押すと、摩擦や角の引っかかりで上がれない）
     const way = P.dashJet && gM > 0 && !off && !up ? Math.sign(inp.mx || m.vx) : 0, top = way ? wallPace(m, fr, way) : Infinity;
-    let over1 = 0, into = 0;   // over1：主噴射の首振りだけでは足りない、回す力。into：触れている壁へ、主噴射が押しつける加速（壁との摩擦で昇れなくなる）
+    let over1 = 0, into = 0;   // over1：主噴射の首振りだけでは足りない、回す力（宙で横へも噴く機体 dashJet だけが、同じ噴射で出す）。into：触れている壁へ、主噴射が押しつける加速（壁との摩擦で昇れなくなる）
     if (off) { /* 噴射もバーニアも出ない */ }
     else if (zgHeat && m.hot) {
       // 過熱中は制動噴射も止める。気流や接触などの外力はそのまま受ける。
@@ -2812,7 +2811,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const thDes = boostTh(m, m.vx * way < top ? inp.mx : 0);
       const tqDes = P.I * (P.airKp * wrap(thDes - m.th) - P.airKd * m.om);
       const dl = clamp(-Math.asin(clamp(tqDes / (T * R), -1, 1)), -P.gimbal, P.gimbal);
-      const most = T * R * Math.sin(P.gimbal); over1 = tqDes - clamp(tqDes, -most, most);
+      const most = T * R * Math.sin(P.gimbal); if (P.dashJet) over1 = tqDes - clamp(tqDes, -most, most);
       const ang = m.th + d0 + dl, ux = -Math.sin(ang), uy = Math.cos(ang);
       fx += T * ux; fy += T * uy; if (!top) into = Math.max(0, T * ux * way) / P.M;
       tq += (fr.noz[0] - m.x) * T * uy - (fr.noz[1] - m.y) * T * ux;
