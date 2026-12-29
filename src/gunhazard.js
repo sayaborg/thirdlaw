@@ -3,7 +3,7 @@
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { setGame, ghWpn, ghArms, GHBODY, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, footAt, trunkM, dice, hurt, solidAt, touchMe, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, thinAt, getG: () => G };
+  const A = node ? require('./sim.js') : { setGame, ghWpn, ghArms, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, footAt, trunkM, dice, hurt, solidAt, touchMe, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, thinAt, getG: () => G };
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE, BR = node ? require('./brain.js') : BRAIN, PL = node ? require('./pilot.js') : PILOTS;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -53,8 +53,10 @@ const GH = (function () {
     BR.think(b, { x: s.mx(m ? A.haltX(m) : e.car ? A.carHaltX(e) : e.x) - s.camL, y: s.my(y), wy: s.my(y), sy: s.my(y) - s.camT - e.cy / PX, cam: s.camL, tx: s.mx(q.x) - s.camL, ty: s.my(q.feet ? A.footAt(q) : q.y - MAN.h * PX), tface: q.lf || q.face || 1, air, vy: m ? m.vy : e.vy, wall, thin: !air && A.thinAt(e.x, A.groundAt(e.x, y + FOE.thin * PX), 1),
       low: e.hp / e.hp0, hurt: e.hp < (e.was ?? e.hp), over: arms(w.m.wv) > (e.rank || 0), order: s.recall, phase: s.phase || 0, t: e.t, dice: n => A.dice(w, n), shoot: k => { if (off(s, e)) return; if (e.shoot) e.shoot(w, e, k); else fire(w, e); } }); e.was = e.hp;
     if (m) m.guardUp = b.duck; if (b.gone || !e.keep && !e.pod && strayed(s.mx(e.x) - s.camL, s.my(y) - s.camT - e.cy / PX)) leave(s, e, s.my(y), b.gone === 1);
-    e.fly = m && (b.burn > 1 || b.burn && air) ? 1 : 0; if (e.fly) return hold(w, s, e, b, m); e.path = null; const mx = b.go ? b.dir * (air && m && !b.fast && m.P.dashJet ? BR.foes[e.def].walk[0] / BR.foes[e.def].dash[0] : 1) : 0, push = m && air && mx && !wall && m.vy <= 0 && m.vx * mx < FOE.push * (b.fast ? m.P.vDash : m.P.vWalk);   // 原作は跳ぶと横の速さがすぐ付く。ここでは、壁を越えた所で、噴射で横へ押す
-    return { mx, dash: !!b.fast, jump: !!(b.jump || b.down || b.sink || push), ...(push && { throttle: 1 }), crouch: b.down || b.sink || b.duck && !(m && m.P.guardDuck), ...(b.look || !mx ? { ax: q.x, ay: e.y } : {}) }; }
+    e.fly = m && (b.burn > 1 || b.burn && air) ? 1 : 0; if (e.fly) return hold(w, s, e, b, m); e.path = null; const mx = b.go ? b.dir * (air && m && !b.fast && m.P.dashJet ? BR.foes[e.def].walk[0] / BR.foes[e.def].dash[0] : 1) : 0, push = m && air && mx && m.wallN !== -Math.sign(mx) && m.vy <= 0 && m.vx * mx < FOE.push * (b.fast ? m.P.vDash : m.P.vWalk);   // 原作は跳ぶと横の速さがすぐ付く。ここでは、壁を越えた所で、噴射で横へ押す。壁に触れている間は押さない（押しつけたまま浮き続ける）。降りて、跳び直す
+    if (m && !air) e.top = b.jump ? y + A.ghRise(BR.foes[e.def].up / 256)[0] * PX : null; else if (m && m.vy <= 0) e.top = null;   // 跳び：脚だけで原作の高さ top に届かない時（壁に当たった直後など）は、足りない分を主噴射で昇る
+    const lift = m && air && e.top != null && y + m.vy ** 2 / (2 * A.getG()) < e.top;
+    return { mx, dash: !!b.fast, jump: !!(b.jump || b.down || b.sink || push || lift), ...((push || lift) && { throttle: 1 }), crouch: b.down || b.sink || b.duck && !(m && m.P.guardDuck), ...(b.look || !mx ? { ax: q.x, ay: e.y } : {}) }; }
   const mindPilot = (w, e) => e.pad || stand, mindStep = (w, s, e) => { e.look = tilt(w, e, e.gun || GUN); e.pad = think(w, s, e); };
   // 目標の行く先（下の aim）になる物：アーク、いちばん近い敵
   const arcAt = (w, s) => s.arc, nearest = w => w.enemies.filter(e => !e.ally && !e.hard && e.hp > 0).sort((p, q) => Math.abs(p.x - w.m.x) - Math.abs(q.x - w.m.x))[0];
@@ -166,13 +168,15 @@ const GH = (function () {
   //  end：画面の左端が止まる所。ship（読 C1:7F6D〜8056）：from 来る所・rest 会話の間の所・out 去る先。slow・fast：速さの上限 [右と下, 左と上] px／f（表 C2:CE82・CE86）。above：自機の何 px 上を目当てにするか [いちばん低い時, くじの幅]
   //  fuse：この f だけ飛んだら引き上げる（爆弾の後の wait f は数えない）。bob：上下のゆれ [幅 px, 周期 f]（表 C2:814E）
   // 歩兵：機体と同じ行動の脚本で動く。人は坂を床に沿って歩く。速さは原作の表（平地の並と速い動き）
-  const MEN = { man: { def: 'AECA' }, gue: { def: 'AF08' }, sen: { def: 'AECA', rank: 1 } }, MAN = { h: 8, step: 20 };   // h：物の位置が足もとから何 px 上か。step：1 歩で足を合わせられる高さ px。sen：面 2-5 の工場の歩兵
-  function manStep(w, s, e) { const p = e.pad = e.guide ? e.guide(w, s, e) : think(w, s, e), V = BR.foes[e.def], v = (p.dash ? V.dash : V.walk)[1] / 256; e.face = p.ax !== undefined ? Math.sign(p.ax - e.x) || 1 : p.mx || e.face; if (p.jump && !p.crouch && !e.vy) e.vy = V.up / 256 * VPF;
-    const x = e.x + p.mx * v * PX, at = A.groundAt(x, e.y + (MAN.step - MAN.h) * PX), foot = e.y - MAN.h * PX; e.stuck = !(x > s.X(s.lim[0] - 80) && x < s.X(s.W) && !A.solidAt(x, foot + MAN.step * PX)); if (!e.stuck) e.x = x;
+  const MEN = { man: { def: 'AECA' }, gue: { def: 'AF08' }, sen: { def: 'AECA', rank: 1 } }, MAN = { h: 8, step: 20, brace: 9 };   // h：物の位置が足もとから何 px 上か。step：1 歩で足を合わせられる高さ px。brace：撃つ姿で足を止める f（$C1:C69B）。撃ち終わると「止まる」が解けて、また歩く（歩兵の武器の係 $C4:7447 だけ）。sen：面 2-5 の工場の歩兵
+  function manStep(w, s, e) { const p = e.pad = e.guide ? e.guide(w, s, e) : think(w, s, e), V = BR.foes[e.def], v = (p.dash ? V.dash : V.walk)[1] / 256; e.face = p.ax !== undefined ? Math.sign(p.ax - e.x) || 1 : p.mx || e.face; const air = !!e.vy, go = e.brace ? 0 : p.mx, a = V.acc / 65536 * VPF;
+    if (e.brace && !--e.brace && e.br) e.br.go = 1; if (!air) e.vx += A.clamp(go * v * VPF - e.vx, -a, a);   // 地上では原作の加速で速さを変え、宙では変えない
+    if (p.jump && !p.crouch && !air) { const k = A.airK() * VPF; e.vy = V.up / 256 * k; e.vx = go * v * k; }   // 踏み切りで、横の速さはすぐ付く。世界の重力で、原作と同じ弧（高さ 6 px・横 17 px）
+    const x = e.x + e.vx / FPS, at = A.groundAt(x, e.y + (MAN.step - MAN.h) * PX), foot = e.y - MAN.h * PX; e.stuck = !(x > s.X(s.lim[0] - 80) && x < s.X(s.W) && !A.solidAt(x, foot + MAN.step * PX)); if (e.stuck) e.vx = 0; else e.x = x;
     if (foot - at > MAN.step * PX || e.vy) { e.vy -= A.getG() / FPS; e.y += e.vy / FPS; if (e.vy < 0 && e.y - MAN.h * PX <= at) { e.y = at + MAN.h * PX; e.vy = 0; } } else if (!e.stuck) e.y = at + MAN.h * PX;
-    e.wk = (e.wk || 0) + (p.mx ? v : 0); e.fr = p.mx ? 1 + (e.wk >> 3) % 3 : 0; }
+    const run = Math.abs(e.vx) / VPF; e.wk = (e.wk || 0) + run; e.fr = run > 0.1 ? 1 + (e.wk >> 3) % 3 : 0; }
   const manDown = (w, e) => { const k = A.airK(); A.fleck(w, 'ghfell', [8 * PX, 8 * PX], e.x, e.y, 32 / k, { face: e.face, vy: 2 * VPF * k, fly: [0, -A.getG()] }); };   // 倒れた歩兵は、音の無い小さい火の玉に包まれ、2 px／f で跳ね上がってから 32 f 落ちる（読 C1:D26A〜D2B8）。世界の重力で同じ弧になるように、時間を airK 倍で進める
-  const man = (s, x, y, k = 'man', o = {}) => wakes(s, { type: 'ghman', pic: 'ghman', def: MEN[k].def, mind: 'A6CA', shoot: (w, e) => fire(w, e, A.GHWPN.pg.kg), ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(x), y: ground(s, x, y) + MAN.h * PX, hb: A.pxBoxes([-4, 8, -8, 16], PX), step: manStep, onFell: manDown, gun: MANGUN, ...o, rank: MEN[k].rank, ...A.hpOf('g', tough(MEN[k])) }, x);   // 歩兵の弾は、人の持つ銃の弾の重さ
+  const man = (s, x, y, k = 'man', o = {}) => wakes(s, { type: 'ghman', pic: 'ghman', def: MEN[k].def, mind: 'A6CA', shoot: (w, e) => { fire(w, e, A.GHWPN.pg.kg); e.brace = MAN.brace; }, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(x), y: ground(s, x, y) + MAN.h * PX, hb: A.pxBoxes([-4, 8, -8, 16], PX), step: manStep, onFell: manDown, gun: MANGUN, ...o, rank: MEN[k].rank, ...A.hpOf('g', tough(MEN[k])) }, x);   // 歩兵の弾は、人の持つ銃の弾の重さ
   // 大型機：背景の大きさの機体。目当ての所 to へ、今の速さと残りの 1/16 の平均を次の速さにして寄る（読 C1:E985）。着いた（縦横とも 1 px 以内）ら at が立つ。絵だけが上下にゆれる
   const ease = (v, d, [pos, neg]) => Math.max(-neg, Math.min(pos, (v + d / 16) / 2));
   function shipTo(e, x, y, lim) { e.to = [x, y]; e.lim = lim; e.at = false; }

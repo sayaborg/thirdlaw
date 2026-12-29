@@ -245,7 +245,7 @@ const ghPlate = ([x, wide, y, tall], cy) => r => ({ guardBox: [x * PXM + r.hip[0
 PDEF.ghshd = { from: 'ghfoe', o: ghPlate([11, 14, -27, 34], 19), walk: [1.4, PXM], dash: [2.1, PXM], jump: [8.8, 0.054] };   // 面 1-3 の盾を持つ敵機（84 px）：形は緑の敵機と同じとする【案】
 PDEF.ghbig = { from: 'gh5', ...foeJet(2.625), walk: [1.4, PXM], dash: [2.1, PXM], jump: [3.4, 0.334] };   // 面 1-5c の重い機体（41 px）：絵の高さ約 50 px
 PDEF.ghcan2 = { from: 'ghbig' };   // 面 2-3 の大砲の機体：絵の高さ 53 px
-PDEF.ghraid = { from: 'ghbig', o: ghPlate([11, 16, -29, 36], 25), jump: [7.1, 0.334], acc: [0.07, null, PXM, 0x2600 / 65536] };   // 面 2-1 の奇襲の敵（84 px）：絵の高さ 50 px
+PDEF.ghraid = { from: 'ghbig', o: ghPlate([11, 16, -29, 36], 25), jump: [7.1, 0.334] };   // 面 2-1 の奇襲の敵（84 px）：絵の高さ 50 px
 PDEF.ghgru = { from: 'ghbig' };   // 面 2-7 の太い腕の敵：絵の高さ 50 px
 PDEF.ghldr = { from: 'ghraid' };   // 面 2-7 の隊長機：原作も奇襲の敵と同じ定義
 PDEF.ghpor = { from: 'ghbig', jump: [6.5, 0.334], dash: [2.3, PXM] };   // 面 2-2 のポッドを運ぶ機体（76 px）：形は奇襲の敵と同じとする【案】。ダッシュは原作の実測（空で 2.0〜2.55、載せて 2.0）の間
@@ -2633,8 +2633,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const slide = !rolling && !m.jump && !inp.mx && !standable(P, groundRect(sup[0].x, sup[0].y + 0.05, m.ign)), mx = slide ? -sgn(sF) : inp.mx;
     let a, wheel = null; const dir = sgn(mx), v0 = m.vx * dir;
     const along = (a, q) => clamp(a, cB * (-q - gM * sB), cB * (q - gM * sB));   // 面に沿う力 q（1 kg あたり）で出る横の加速 cosβ（±q − g sinβ）の間に、狙う加速 a を収める
-    // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。床でも噴いて止まれる機体（P.keen）は、ダッシュでも、出せる限りの噴射 zgMax で落とす。段に当たったら脚で押さずに立つ（wallWas：前の拍に触れた壁の向き。押し続けると、胴が段の上へ乗り出す）。跳ぶ溜めの間は落とさない
-    const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = (!rolling || P.keen && inp.dash) && !m.jump && mx !== 0 && blockedAhead(m, m.x, dir, (over && v0 > 0 ? rolling ? over / (2 * P.zgMax) : walkD(P, v0, P.vTrip, gM) : 0) + P.tripGap, yS, Math.max(0, v0)), vWall = wallWas * dir < 0 ? 0 : P.vTrip;
+    // 歩いて進みたい速さ。上がれない段の手前では、脚が当たってよい速さ vTrip まで、止まる時と同じ強さで落とす（設計の見直し 92）。床でも噴いて止まれる機体（P.keen）は、車輪で進む間（ダッシュと、離した後の惰行）も、出せる限りの噴射 zgMax で落とす。段に当たったら脚で押さずに立つ（wallWas：前の拍に触れた壁の向き。押し続けると、胴が段の上へ乗り出す）。跳ぶ溜めの間は落とさない
+    const over = Math.max(0, v0 * v0 - P.vTrip * P.vTrip), slow = (!rolling || P.keen) && !m.jump && mx !== 0 && blockedAhead(m, m.x, dir, (over && v0 > 0 ? rolling ? over / (2 * P.zgMax) : walkD(P, v0, P.vTrip, gM) : 0) + P.tripGap, yS, Math.max(0, v0)), vWall = wallWas * dir < 0 ? 0 : P.vTrip;
     const want = mx * P.vWalk * upRate(P, sF * dir) * (inp.crouch ? 0.5 : 1), vCap = m.jump ? jumpCap(m, hip[0], yS, dir, want, gM) : v0 <= 0 ? Infinity : climbCap(m, hip[0], yS, dir, gM), goal = dir * Math.min(slow ? vWall : Infinity, vCap, Math.abs(want));
     if (rolling) {
       // ダッシュ入力なしで車輪に乗っているのは、勢いよく着地したときとダッシュをやめたとき。
@@ -2726,13 +2726,21 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     //  足を床から引き離す向き（急な下り坂）には噴かない：脚が高さを保てず、車輪も床を押せない。jet：足りない速さ。詰める強さは、車輪・脚の力（上の a）と同じ。歩きは、脚が最後の vWin を詰める
     m.thr = []; m.press = 0;
     const win = P.keen ? 0 : P.vWin, lack = rolling ? vdes - m.vx : goal - m.vx, jet = rolling ? (inp.dash && a * lack > 0 ? lack : 0) : !m.jump && Math.abs(lack) > win ? lack - sgn(lack) * win : 0;
-    if (!P.man && !m.tow && jet * inp.mx > 0 && inp.mx * m.facing > 0) { const b = fr.loc(P.bp), ux = m.x - b[0], uy = m.y - b[1], l = Math.hypot(ux, uy), on = ux * sF - uy;   // on：足もとの床へ押しつける分（坂では、前へ押す力も床へ向く）
-      const F = on < 0 ? 0 : Math.min(P.M * (rolling ? P.zgMax : P.zgA), P.M * (P.keen || 1) * (rolling ? 3 : P.kv) * Math.abs(jet), on ? Math.max(0, fMax - Fy) * l / on : Infinity) / l;   // 床へ押しつける分は、脚が支えきれるだけ
-      if (F) m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy += F * on; }
+    // 胴の向きへ加速 q（1 kg あたり）で押す：背中の噴射 1 基
+    const shove = q => { const b = fr.loc(P.bp), ux = m.x - b[0], uy = m.y - b[1], l = Math.hypot(ux, uy), on = ux * sF - uy;   // on：足もとの床へ押しつける分（坂では、前へ押す力も床へ向く）
+      const F = on < 0 ? 0 : Math.min(P.M * q, on ? Math.max(0, fMax - Fy) * l / on : Infinity) / l;   // 床へ押しつける分は、脚が支えきれるだけ
+      if (F) m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy += F * on; };
+    const top = rolling ? P.zgMax : P.zgA, gain = (P.keen || 1) * (rolling ? 3 : P.kv);
+    if (!P.man && !m.tow && jet * inp.mx > 0 && inp.mx * m.facing > 0) shove(Math.min(top, gain * Math.abs(jet)));
+    // 床でも噴く機体（P.keen。作品の表の説明）は、胴の向きと逆へ進む時（back）、止まるか引き返す時、登れない段の手前（slow）も、脚と車輪の力で足りない分を噴射で押す。
+    //  胴の向きへ押すなら背中の 1 基（上の shove。もう使っていれば、残りを 3 基で）、逆へ押すなら宙と同じ 3 基の配分（背中の噴射は、真後ろから前へしか強く押せない）
+    if (P.keen && !m.jump) {
+      const off = Math.abs(m.vx) - (slow ? vWall : 0), back = (!rolling || inp.dash) && inp.mx * m.facing < 0 && inp.mx * lack > 0, halt = !back && (inp.mx * m.vx <= 0 || slow) && off > 0.1;
+      const q = back ? sgn(lack) * Math.min(top, gain * Math.abs(lack)) : halt ? -sgn(m.vx) * Math.max(0, Math.min(slow ? top : P.zgA, P.kv * off) - Math.abs(m.aAct)) : 0;
+      if (q * m.facing > 0 && !m.thr.length) shove(Math.abs(q)); else if (back || halt) { const plan = nextJets(); if (plan) plan(q, 0, 0, 1, false); pushJets(); }
+      if (back) a = sgn(a) * Math.max(0, Math.abs(a) - Math.max(0, m.thr.reduce((r, t) => r + t[2], 0) * sgn(a) / P.M));   // 噴射で足りる分は、脚と車輪では押さない（床で押す分だけ、体を傾ける）
+    }
     Fy = Math.max(0, Fy);
-    // 噴射でも止まる機体（P.keen。作品の表の説明）：止まるか引き返す間、脚と車輪の力で足りない分を、宙と同じ噴射で落とす。登れない段の手前のダッシュ（trip）も同じ
-    const trip = rolling && slow, off = Math.abs(m.vx) - (trip ? vWall : 0);
-    if (P.keen && !m.jump && (inp.mx * m.vx <= 0 || trip) && off > 0.1) { const plan = nextJets(); if (plan) plan(-sgn(m.vx) * Math.max(0, Math.min(trip ? P.zgMax : P.zgA, P.kv * off) - Math.abs(m.aAct)), 0, 0, 1, false); pushJets(); }
     // 姿勢：加速に合わせて前傾、欲しいトルク
     // ローラー中は加速に合わせて大きく傾ける。傾きは「実際に出ている加速＋leanLead」までに抑える（滑る路面で前のめりに倒れないため）
     const aL = rolling ? sgn(a) * Math.min(Math.abs(a), Math.max(0, m.aAct * sgn(a)) + P.leanLead) : a, gL = m.jump ? G0 * P.fJump : Math.max(gM + m.press + sA * aL, 0.2 * gM, 1e-3);   // gL：坂に沿って速さを変える間の、縦に支える重さ（1 kg あたり）。跳ぶ溜めと蹴りの間は、蹴る強さ。体は aL と gL の比だけ傾ければ釣り合う
