@@ -227,8 +227,8 @@ const GH = (function () {
       ark(w, s) { if (quiet(s)) s.next = '1-5a'; } } };
 
   // 面 1-5：機体を降りた人で始まる（乗り降りは src/ride.js）。監房でブレンダと会い、扉を破って基地の通路へ出て、自分の機体に乗って脱出する
-  //  監房：meet 会話が始まる相手との間 px【仮】。view 画面が止まっている所。door 扉、guard 扉の外の兵、reach 倒れた兵の銃に手が届く間 px、bomb ブレンダが扉へ投げる爆弾：投げに出る横 at・手の高さ up px・届くまで time f（原作は 46 f。1 G で同じ所へ届くように延ばす【案】）、post 扉を破った後に見張る所、out 部屋を出る所（原作は、ここで下とジャンプ。試作は歩いて出る【案】）
-  const CELL = { bren: [56, 144], meet: 90, view: [3, 3], door: { x: 200, y: 121, wall: [192, 96, 208, 144] }, guard: 232, reach: 16, bomb: { at: 88, up: 6, time: 78 }, post: 200, out: 246 };
+  //  監房：meet 会話が始まる相手との間 px（$C1:F1DE）。view 画面が止まっている所。door 扉、guard 扉の外の兵、reach 倒れた兵の銃に手が届く間 px、bomb ブレンダが扉へ投げる爆弾：投げに出る横 at・手の高さ up px・届くまで time f（原作は 46 f。1 G で同じ所へ届くように延ばす【案】）、post 扉を破った後に見張る所、out 部屋を出る所（原作は、ここで下とジャンプ。試作は歩いて出る【案】）
+  const CELL = { bren: [56, 144], meet: 72, view: [3, 3], door: { x: 200, y: 121, wall: [192, 96, 208, 144] }, guard: 232, reach: 16, bomb: { at: 88, up: 6, time: 78 }, post: 200, out: 246 };
   const JAIL = { ph: 'wake', van: null,
     first(w, s) { const Q = CELL, [x0, x1, y0, y1] = [0, 2, 1, 3].map(i => Q.door.wall[i]), wall = [s.X(x0), s.X(x1), s.Y(y0), s.Y(y1)]; RD.afoot(w); w.m.wv.ws[0].n = 0; w.m.facing = w.m.lf = -1;   // 捕まっているので、銃は空
       const [L, T0] = Q.view; s.lim = [L, L + VW, T0, T0 + VH]; s.bren = RD.member(w, 'bren', s.X(Q.bren[0]), s.Y(Q.bren[1]), { pilot: (w2, e, em) => PL.walk(em, s.X(e.to), { near: 2 * PX, look: 1 }), to: Q.bren[0], thru: 1 });
