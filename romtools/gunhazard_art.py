@@ -116,7 +116,7 @@ def special(g, save, strip):
         for s, q in ((-1, puff), (1, puff.transpose(Image.FLIP_TOP_BOTTOM))): im.alpha_composite(q, (16, 16 + s * (6 + f)))
         ring.append(im)
     save('ghring', strip(ring))
-    hold = g.special(1); P = at(hold, 1, 5); turn = []
+    hold = g.special(1); P = at(hold, 0, 12); save('ghdrone', middle(tile(P, 0x2286), 16).transpose(Image.FLIP_LEFT_RIGHT)); save('ghdroneb', middle(tile(P, 0x228C), 8)); P = at(hold, 1, 5); turn = []
     for f in range(22):   # 1 周 256 で、1 f に 11.5 ずつ回る（$C1:BD53）。絵は 16 向き：上から右まで 5 枚と、その裏返し
         k = round(f * 16 / 22) % 16; q, r = divmod(k, 4); n = (4 - r, r, 4 - r, r)[q]; im = tile(P, 0x2280 + 2 * n)
         if q in (0, 1): im = im.transpose(Image.FLIP_TOP_BOTTOM) if k else im
