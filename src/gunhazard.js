@@ -49,10 +49,12 @@ const GH = (function () {
   function leave(s, e, y, ever) { if (e.post && !ever) s.todo.push({ at: [e.post, s.mx(e.x), y], hp: e.hp, mind: e.mind }); e.hp = 0; e.fled = 1; }
   const wakes = (s, e, x) => { const end = e.def && BR.foes[e.def].end; if (end) e.fell ??= end; if (e.mind) e.br = { ...BR.start(e.mind, e.face || -1, e.wave ? null : x), gap: BR.foes[e.def].gap }; return e; };
   const arms = V => (V.kit === 'g' ? A.ghWpn(V.slots[V.cur])[1] : 0);   // 手に持つ主武器の段 0〜4（原作の $1C8A）
+  // 脚本が見る自分の横の位置。原作の敵は、間合いの幅に入った所で止まれと命じられ、歩く速さまで落としてから、定義の加速 acc で滑って止まる（測：面 1-2 の機体は 30〜36 px、2-2 の機体は 15〜19 px。romtools/scratch/verify/ghstop.py）。開発版の体は止まるまでの長さが違うので、「止まった時に、原作と同じ所に居る」位置を見せる：本当に止まる所から、原作で滑る分を戻す
+  const here = (e, m) => { const v = (m || e).vx / VPF, D = (m || e.car) && BR.foes[e.def]; return (m ? A.haltX(m) : e.car ? A.carHaltX(e) : e.x) - (D && D.acc ? Math.sign(v) * Math.min(Math.abs(v), D.walk[0] / 256) ** 2 * 32768 / D.acc * PX : 0); };
   function think(w, s, e) { const m = e.w && e.w.m; if (e.w && !m || e.hard) return stand; const q = mark(w, e), b = e.br, y = m ? A.footAt(m) : e.y - MAN.h * PX, way = b.go ? b.dir : 0, air = m ? A.inAir(m) : !e.hover && !!e.vy, wall = way && (m ? A.walled(m, way) : e.stuck);
-    BR.think(b, { x: s.mx(m ? A.haltX(m) : e.car ? A.carHaltX(e) : e.x) - s.camL, y: s.my(y), wy: s.my(y), sy: s.my(y) - s.camT - e.cy / PX, cam: s.camL, tx: s.mx(q.x) - s.camL, ty: s.my(q.feet ? A.footAt(q) : q.y - MAN.h * PX), tface: q.lf || q.face || 1, air, vy: m ? m.vy : e.vy, wall, thin: !air && A.thinAt(e.x, A.groundAt(e.x, y + FOE.thin * PX), 1),
+    BR.think(b, { x: s.mx(here(e, m)) - s.camL, y: s.my(y), wy: s.my(y), sy: s.my(y) - s.camT - e.cy / PX, cam: s.camL, tx: s.mx(q.x) - s.camL, ty: s.my(q.feet ? A.footAt(q) : q.y - MAN.h * PX), tface: q.lf || q.face || 1, air, vy: m ? m.vy : e.vy, wall, thin: !air && A.thinAt(e.x, A.groundAt(e.x, y + FOE.thin * PX), 1),
       low: e.hp / e.hp0, hurt: e.hp < (e.was ?? e.hp), over: arms(w.m.wv) > (e.rank || 0), order: s.recall, phase: s.phase || 0, t: e.t, dice: n => A.dice(w, n), shoot: k => { if (off(s, e)) return; if (e.shoot) e.shoot(w, e, k); else fire(w, e); } }); e.was = e.hp;
-    if (m) m.guardUp = b.duck; if (b.gone || !e.keep && !e.pod && strayed(s.mx(e.x) - s.camL, s.my(y) - s.camT - e.cy / PX)) leave(s, e, s.my(y), b.gone === 1);
+    if (m) m.guardUp = b.duck; if (b.gone || !e.keep && !e.pod && strayed(s.mx(e.x) - s.camL, s.my(y) - s.camT - e.cy / PX)) leave(s, e, s.my(y) - (e.cy / PX || MAN.h), b.gone === 1);   // 戻す高さは体の中心（足もとだと、床にわずかに沈んだ時に、次に出る床が見つからない）
     e.fly = m && (b.burn > 1 || b.burn && air) ? 1 : 0; if (e.fly) return hold(w, s, e, b, m); e.path = null; const mx = b.go ? b.dir * (air && m && !b.fast && m.P.dashJet ? BR.foes[e.def].walk[0] / BR.foes[e.def].dash[0] : 1) : 0, push = m && air && mx && m.wallN !== -Math.sign(mx) && m.vy <= 0 && m.vx * mx < FOE.push * (b.fast ? m.P.vDash : m.P.vWalk);   // 原作は跳ぶと横の速さがすぐ付く。ここでは、壁を越えた所で、噴射で横へ押す。壁に触れている間は押さない（押しつけたまま浮き続ける）。降りて、跳び直す
     if (m && !air) e.top = b.jump ? y + A.ghRise(BR.foes[e.def].up / 256)[0] * PX : null; else if (m && m.vy <= 0) e.top = null;   // 跳び：脚だけで原作の高さ top に届かない時（壁に当たった直後など）は、足りない分を主噴射で昇る
     const lift = m && air && e.top != null && y + m.vy ** 2 / (2 * A.getG()) < e.top;
@@ -94,10 +96,17 @@ const GH = (function () {
   const duel = () => {};
   // 湧く敵：画面の左上がある範囲の表（BR.wave）から、画面の左 64・右 64 px 外の、自機の 32 px 上から見下ろした最初の床へ 1 体ずつ。
   // 面ごとに倒す点の合計 quota があり、倒すたびに worth が引かれる。0 になると、もう湧かない（読 $C1:26C0・$C3:5CB4）。奇襲も同じ決まり
-  const SPAWN = { x: [-64, 320], up: 32 }, waving = w => w.enemies.filter(e => e.wave && e.hp > 0).length, worth = e => BR.foes[e.def].xp * 4 ** (e.rank || 0);
+  const SPAWN = { x: [-64, 320], up: 32, low: 224 }, waving = w => w.enemies.filter(e => e.wave && e.hp > 0).length, worth = e => BR.foes[e.def].xp * 4 ** (e.rank || 0);
+  // 湧く所（読 $C1:2DFD・$C3:26C4）：横 x の高さ y の升から、1 升 ROW ずつ rows 升下へ見て、体の背丈 tall より広い空きの下にある、最初の床。最後の升まで空きが続いたら、その升の下の端（宙に出て、落ちて着く）。地面の中では空きを数え直す。無ければ null
+  const ROW = 16;
+  function perch(s, x, y, rows, tall) { const need = (tall >> 4) + 1, X = s.X(x); let n = 0;
+    for (y = Math.floor(y / ROW) * ROW; rows-- > 0; y += ROW) { const mid = s.Y(y + ROW / 2); if (A.solidAt(X, mid)) { n = 0; continue; } const at = s.my(A.groundAt(X, mid)); if (++n >= need && at < y + 1.5 * ROW) return at; }
+    return n > need ? y : null; }
+  // 自機の物の位置の SPAWN.up px 上から画面の下 SPAWN.low まで、無ければ画面の上の端から自機の高さの半分ほど（升の数 y/32 ＋ 1）まで探す
+  const landing = (w, s, def, x) => { const y = s.my(w.m.y) - s.camT, tall = BR.foes[def].tall, top = y - SPAWN.up; return perch(s, x, top + s.camT, ((SPAWN.low - top) >> 4) + 1, tall) ?? perch(s, x, s.camT, (y >> 5) + 1, tall); };
   function waves(w, s) { s.quota ??= BR.quota(s.name); s.band = (s.band || []).filter(e => { if (e.hp > 0) return true; if (!e.fled) s.quota = Math.max(0, s.quota - worth(e)); return false; }); if (!s.quota) return;
-    const q = BR.wave(s.wv || (s.wv = {}), s.name, [s.camL + (s.d.org || 0), s.camT], waving(w), s.f, n => A.dice(w, n)); if (!q) return; const [def, side, mind] = q, x = s.camL + SPAWN.x[side]; if (x < 32 || x > s.W - 32) { s.wv.n = 0; return; }
-    const e = foeOf(s, def, mind, x, s.my(A.footAt(w.m)) - SPAWN.up, { wave: 1, face: x < s.mx(w.m.x) ? 1 : -1 }); s.band.push(e); w.enemies.push(e); }
+    const q = BR.wave(s.wv || (s.wv = {}), s.name, [s.camL + (s.d.org || 0), s.camT], waving(w), s.f, n => A.dice(w, n)); if (!q) return; const [def, side, mind] = q, x = s.camL + SPAWN.x[side], at = x < 32 || x > s.W - 32 ? null : landing(w, s, def, x); if (at === null) { s.wv.n = 0; return; }   // 出られる床が無ければ、次の拍にくじを引き直す
+    const e = foeOf(s, def, mind, x, at - 1, { wave: 1, face: x < s.mx(w.m.x) ? 1 : -1 }); s.band.push(e); w.enemies.push(e); }
   const raided = (w, s) => { waves(w, s); return !s.quota && !waving(w); };   // 奇襲を退けたか：点の合計を倒し終え、残りもいない
   // 原作の定義の番地から、その敵を出す。KIND：定義ごとの種類（UNIT か MEN の名前）
   const KIND = { DF7A: 'foe', AF46: 'shd', AF8A: 'raid', B0D0: 'gru', B230: 'big', B1F6: 'can', B012: 'hop', C34E: 'por', B482: 'hov', B10A: 'low', AECA: 'man', AF08: 'gue' };
@@ -416,7 +425,7 @@ const GH = (function () {
     goal: { climb: ['右へ進み、丘を越える', PASS.gate], meet: ['隊長機を倒す', (w, s) => s.ldr], boss: ['隊長機を倒す', (w, s) => s.ldr], out: ['右の端から、森へ向かう', PASS.out] },
     steps: {
       climb(w, s) { posts(w, s, PASS); waves(w, s); const e = w.enemies.find(q => q.type === 'ghldr'); if (e && !s.ldr) { s.ldr = e; e.hard = 1; }
-        if (!pan(s, PASS.gate)) return; s.song = { no: '09' }; say(s, 'boss', '兵士：ここは通さん！'); s.ph = 'meet'; },
+        if (!pan(s, PASS.gate) || !s.ldr) return; s.song = { no: '09' }; say(s, 'boss', '兵士：ここは通さん！'); s.ph = 'meet'; },
       meet(w, s) { if (!quiet(s)) return; s.ldr.hard = 0; s.ph = 'boss'; },
       boss(w, s) { if (s.ldr.hp > 0) return; say(s, 'end', '兵士：ば……ばかな……'); s.lim[1] = s.bound[1] = s.W; s.ph = 'out'; },
       out(w, s) { waves(w, s); if (s.mx(w.m.x) > PASS.out && quiet(s)) s.clear = true; } } };
