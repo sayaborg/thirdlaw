@@ -8,6 +8,7 @@
   python3 romtools/gunhazard_stage.py ship    → ghtad.png（面 1-3 のタッドポール。ほかの敵の絵と同じ左向きに返す）・ghbomb.png（爆弾）
   python3 romtools/gunhazard_stage.py foot    → 機体を降りた人：ghal.png（アルベルト）・ghbren.png（ブレンダ）。先に romtools/scratch/verify/ghfoot.py で、面 1-5 の状態を作る
   python3 romtools/gunhazard_stage.py heli    → 面 3-2：ghheli.png（ヘリ）・ghlight.png（探照灯の光）・ghcall.png（呼ばれるロケット）・faces/g_yako.png。先に romtools/scratch/verify/ghheli.py
+  python3 romtools/gunhazard_stage.py camp    → 面 3-3：ghmend.png（エミルの補給機）・ghemil.png（エミル）・faces/g_emil*.png。先に romtools/scratch/verify/ghcamp.py
   python3 romtools/gunhazard_stage.py lowgun  → 面 3-1：ghlow.png（背の低い砲撃機）・ghkeg.png（その砲弾）
   python3 romtools/gunhazard_stage.py dura    → 面 2-6：ghgru2.png（緑色の重い機体）
   python3 romtools/gunhazard_stage.py vent    → 面 2-5：ghquad.png（4 本足の機体）・ghgren.png（擲弾）・ghcan3.png（緑色の大砲の機体）・ghtank.png（戦車。大砲の向き 3 つ）・ghdisc.png・ghtmin.png（跳ねる弾と時限の地雷）・ghcore.png（制御装置）・faces/g_guc.png・g_guc2.png（ゲリラ隊長）。先に romtools/scratch/verify/ghvent.py と、面の地図 bg/gh_2-5c.png
@@ -659,6 +660,30 @@ def heli():
     P = np.load('/tmp/ghheli_talk.npy'); Image.fromarray(P[41][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', 'g_yako.png'))
 
 
+def camp():
+    """面 3-3 のエミルの補給機（立つ・歩く 8 枚・直す姿・宙）・エミル（立つ・走る 3 枚）・会話の顔。直す姿は、火花の一番小さいフレームを採る。先に ghcamp.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
+    p = Play('/tmp/ghcamp_ph2.st', 'ghcamp_art'); p.save = lambda *a: None; out = {}
+
+    def shoot(st, want, foe, n, flip=False, mend=0):
+        """状態 st から進め、フレーム want の、定義 foe の物の姿。mend：自機の耐久を減らして直させ、自機は横へ離す"""
+        p.e.load(open(f'/tmp/ghcamp_{st}.st', 'rb').read()); p.e.step([])
+        if mend: p.put(0xE24, 200); p.put(0x1C4E, 750)
+        for f in range(1, max(want) + 1):
+            if not mend: p.guard()
+            elif f == min(want) - 2: p.put(0xE16, two(p.w(), 0xE16) - 50)
+            p.step(p.talk() or []); w = p.w()
+            if mend: [p.put(a, 0) for a in range(0xE80, 0x1240, 0x40) if u(w, a) and u(w, a + 0x30) in (0xB012, 0xB482)]
+            if f in want: a = next(a for a in range(0xE80, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == foe); q = alone(sprite(p, a, n)); out[st, f] = q.transpose(Image.FLIP_LEFT_RIGHT) if flip else q
+        return [out[st, f] for f in want]
+    paper(shoot('ph3', [385, 415, 418, 421, 423, 426, 429, 431, 433], 0xDB19, 32) + [min(shoot('ph5', range(152, 176), 0xDB19, 32, mend=1), key=lambda q: (np.array(q)[..., 3] > 0).sum())] + shoot('ph7', [672], 0xDB19, 32, True), 'ghmend')
+    paper(shoot('ph2', [200, 683, 688, 693], 0xD5B8, 16, True), 'ghemil')
+    P = np.load('/tmp/ghcamp_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in EMIL.items()]
+
+
+EMIL = {'emil': 60, 'emil2': 30, 'emil3': 49}   # 会話の頁 → 顔（ふだん・うつむく・叫ぶ）
+
+
 # 盾を構えた姿：行動の脚本に構える命令のある 3 種類（隊長 ghldr は ghraid と同じ絵の色違いなので、立ち姿どうしの色の組から塗り替える）。絵 → 始める状態（無ければ面 1-3 の始め）・定義・構えている間の箱・紙の一辺の半分。左向きにそろえる
 RAISED = {'ghshd': (None, 0xAF46, 0x9A79, 40), 'ghraid': ('/tmp/ghelene_ph2.st', 0xAF8A, 0x9AA0, 32)}
 
@@ -701,4 +726,4 @@ def atlas():
     ball.save(os.path.join(OUT, 'ghroot.png'))
 
 
-if __name__ == '__main__': {'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

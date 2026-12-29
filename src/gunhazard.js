@@ -73,10 +73,10 @@ const GH = (function () {
     q.vx = A.clamp(q.vx + dir * V.acc / 65536, -top, top); q.vy = A.clamp(s.my(q.y) - e.cy / PX - s.camT - b.level - HOLD.sag, -1, 1); q.cam = s.camL; q.x += (q.vx + pan) * PX; q.y += q.vy * PX; A.pullPlan(q, e, m, VPF, 1, false);
     return { ...A.chaseWay(m, [(q.vx + pan) * VPF, q.vy * VPF], [q.x, q.y + hip], A.fieldY(s)), ax: b.look ? w.m.x : e.x + (dir || 1) }; }
   // 姿の表：[立つ, 歩く 3 枚, ダッシュ, 宙]（絵 pic のコマ。romtools/gunhazard_stage.py の PICK の並び）
-  const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghshd: { walk: [1, 2, 3, 2], guard: 6, dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 }, ghlow: { walk: [1, 2, 3, 4], stride: 6, air: 5 }, ghhov: { slide: [0, 1] }, ghhov2: { slide: [0, 1] }, ghgen: { walk: [1, 2, 3, 4], stride: 6, air: 5 }, ghraid: { walk: [1, 2, 3, 2], guard: 6, stride: 6, air: 1, aim: [4, 5] }, ghldr: { walk: [1, 2, 3, 2], guard: 6, stride: 6, air: 1, aim: [4, 5] }, ghpor: { walk: [1, 2, 3, 2], stride: 6, air: 4 }, ghcan2: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghcan3: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghgru: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] }, ghgru2: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] } };   // stride：歩きの 1 コマで進む px（無ければ 4）。aim：立って斜め下・斜め上へ構える。guard：盾を構える
+  const POSE = { ghfoe: { walk: [1, 2, 3, 2], dash: 4, air: 5 }, ghshd: { walk: [1, 2, 3, 2], guard: 6, dash: 4, air: 5 }, gharc: { walk: [1, 2, 3, 2], dash: 4, air: 5, fly: [6, 7], turn: 8 }, ghhop: { walk: [1, 2, 3, 2], dash: 2, rise: 4, air: 5 }, ghlow: { walk: [1, 2, 3, 4], stride: 6, air: 5 }, ghhov: { slide: [0, 1] }, ghhov2: { slide: [0, 1] }, ghgen: { walk: [1, 2, 3, 4], stride: 6, air: 5 }, ghmend: { walk: [1, 2, 3, 4, 5, 6, 7, 8], fix: 9, air: 10 }, ghraid: { walk: [1, 2, 3, 2], guard: 6, stride: 6, air: 1, aim: [4, 5] }, ghldr: { walk: [1, 2, 3, 2], guard: 6, stride: 6, air: 1, aim: [4, 5] }, ghpor: { walk: [1, 2, 3, 2], stride: 6, air: 4 }, ghcan2: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghcan3: { walk: [1, 2, 3, 2], stride: 8, air: 1 }, ghgru: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] }, ghgru2: { walk: [1, 2, 3, 2], stride: 6, air: 6, aim: [4, 5] } };   // stride：歩きの 1 コマで進む px（無ければ 4）。aim：立って斜め下・斜め上へ構える。guard：盾を構える
   function pose(s, e) { const P = POSE[e.pic], m = e.w && e.w.m; if (!P || !m) return; const v = Math.abs(m.vx) / VPF;
     if (P.slide) { e.fr = P.slide[e.look < 0 ? 1 : 0]; return; }
-    e.fr = m.guardUp && P.guard ? P.guard : P.fly && e.fly ? (v < 0.6 ? P.turn : P.fly[s.f >> 3 & 1]) : A.inAir(m) ? (P.rise && m.vy > 0 ? P.rise : P.air) : P.dash && v > 1.5 ? P.dash : v > 0.2 ? P.walk[Math.floor(s.mx(e.x) / (P.stride || 4)) & 3] : P.aim && e.look ? P.aim[e.look > 0 ? 1 : 0] : 0; }
+    e.fr = e.fix > 0 ? P.fix : m.guardUp && P.guard ? P.guard : P.fly && e.fly ? (v < 0.6 ? P.turn : P.fly[s.f >> 3 & 1]) : A.inAir(m) ? (P.rise && m.vy > 0 ? P.rise : P.air) : P.dash && v > 1.5 ? P.dash : v > 0.2 ? P.walk[Math.floor(s.mx(e.x) / (P.stride || 4)) % P.walk.length] : P.aim && e.look ? P.aim[e.look > 0 ? 1 : 0] : 0; }
 
   // ── トレーラー：荷台は下から抜けられる床で、走ると上の機体も運ぶ ──
   //  bed：荷台の前と後ろの端（物の位置から後ろへ px）、top・thick：荷台の上の面が物の位置から何 px 上かと、厚さ。欄 way(w, s) が、進む向き（1 右・−1 左・0 止まる）を返す
@@ -568,7 +568,21 @@ const GH = (function () {
       seek(w, s) { if (s.camL < NIGHT.at[s.sent][0] || s.wave-- > 0) return; heliIn(w, s); if (s.sent !== 1) say(s, s.sent ? 'third' : 'heli', s.sent ? 'アルベルト：３機目か！！' : 'パイロット：こちらヤコブレフ。革命軍のヴァンツァーを発見した'); s.ph = 'hunt'; },
       hunt() {}, burn: burning,
       search(w, s) { if (s.mx(w.m.x) > NIGHT.out && quiet(s)) s.clear = true; } } };
-  const STAGE = { '3-1': RADAR, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  // 面 3-3（エミルと会う橋）：雪山の橋で、逃げてきた補給機のパイロットと会う。機体に乗ったエミルは、僚機（src/wing.js の emil）として付いてきて、自機を直す。段取りは $C7:64DC（読・測。romtools/scratch/verify/ghcamp.py）
+  //  left・stop：始めの画面の左端の範囲、meet：会話の時の画面の左端、man・mech：エミルと、乗る前の補給機（横 px と、床から絵のまん中まで px）、field：戦う間の画面の左端の範囲
+  const CAMP = { left: 515, stop: 1872, meet: 1968, man: [2104, 15], mech: [2136, 23], pace: 0.9, field: [515, 4349] };
+  const onFloor = (s, pic, [x, up], o) => stroll(s, pic, x, s.my(ground(s, x)) - up, o);
+  const LOST = { ph: 'road', van: null,
+    first(w, s) { sight(s, [CAMP.left, CAMP.stop]); w.enemies.push(s.mech = onFloor(s, 'ghmend', CAMP.mech), s.emil = onFloor(s, 'ghemil', CAMP.man, { pace: CAMP.pace })); say(s, 'start', 'ブレンダ：地上に味方機の反応があるわ。一機だけみたいだけど', 6); },
+    goal: { road: ['右へ進み、味方機の反応を調べる', CAMP.man[0]], meet: '補給機のパイロットと話す', ride: 'エミルが補給機に乗る', join: 'エミルと話す', raid: ['敵を退ける。傷ついたら、止まるとエミル機が直しに来る', nearest], won: 'エミルを見送る' },
+    steps: {
+      road(w, s) { if (!pan(s, CAMP.meet, CAMP.meet - CAMP.stop)) return; s.song = { no: '18' }; say(s, 'meet', 'エミル：味方の部隊が全滅したんです。ぼくのヴァンツァーは補給機だったから、後方にいて……', 7); s.ph = 'meet'; },
+      meet(w, s) { if (!quiet(s)) return; s.emil.to = CAMP.mech[0]; s.ph = 'ride'; },
+      ride(w, s) { if (!arrived(s, s.emil)) return; s.emil.hp = s.mech.hp = 0; s.wingAt = CAMP.mech[0]; say(s, 'join', 'エミル：ぼくもいっしょに戦います。ぼくのヴァンツァーなら、あなたの機体を回復させられるから', 7); s.ph = 'join'; },
+      join(w, s) { if (!quiet(s)) return; s.song = { no: '4B' }; sight(s, CAMP.field); s.ph = 'raid'; },
+      raid(w, s) { if (!raided(w, s)) return; sight(s, [s.camL, s.camL]); say(s, 'won', 'エミル：ありがとうございます。基地に帰って、同志ヨハンセンに説明してみるつもりです', 7); s.ph = 'won'; },
+      won(w, s) { if (quiet(s) && (!w.wing || w.wing.gone)) s.clear = true; } } };
+  const STAGE = { '3-1': RADAR, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;
