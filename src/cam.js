@@ -22,6 +22,19 @@ const CAM = (function () {
     const go = k => { if (typeof T[k] !== 'number') return; if (typeof e[k] !== 'number') e[k] = T[k]; const d = T[k] - e[k], r = E.rate ? E.rate[k] : 1, v = (typeof r === 'function' ? r(Math.abs(d)) : r) * n; e[k] += lim1(d, -v, v); }; go(0); go(1);
     if (E.x !== null) s.camL = lim1(at[0] - e[0] * z, lim[0], lim[1] - s.vw); else e[0] = (at[0] - s.camL) / z;   // 勝手に進む間は、点は自機の今の所（止まると、そこから 1 f に 1 px で送り方の点へ移る。$84:913B）
     s.camT = lim1(Array.isArray(E.y) ? lim1(s.camT, at[1] - E.y[1], at[1] - E.y[0]) : at[1] - e[1] * z, lim[2], lim[3] - s.vh); };
-  const api = { EYE, follow, hold, view };
+  // 勝手に進む画面と、その中で走り続ける操縦者（ヴァルケンの場面 9・16、ガンハザードの面 4-5 の出口）。画面は自機の歩きの最高速 vWalk で進む
+  //  左右のボタンは「画面に対する速さ」を頼む（設計の見直し 145。検証 557.1）：操縦者 keepUp が、画面の速さ ＋ ボタン × pace（px／f）で走る。放すと、放した時に止まれる画面の横の位置 s.at を保つ（始めは start）。
+  //  床の上はいつもの車輪（sim.js の pacePad）だけで走り、力は足さない。宙では、ほかの面と同じく左右のボタンが機体の傾きになる（放せば立って、そのままの速さで飛ぶ）。止まる端とやられる端は、ほかの面と同じ（game.js の sides・offScreen）。端の手前では、止まりきれる速さまで落とす。
+  //  引っかかって置いていかれることはある（ユーザーの決定 2026-12-02）
+  //  start：進み始める時に、自機が居る画面の横。それより左に居れば、画面をその分だけ左へ置く。k：速さの割合（ヴァルケンの場面 9 の止まりぎわ）
+  function runner(A, game, { start, pace }) { const { px: PX, fps: FPS } = A.gameUnits(game);
+    const autoScroll = (s, on, m, k = 1) => { s.scroll = on ? k * m.P.vWalk : 0; if (on) { if (!s.auto) { s.camL = Math.min(s.camL, s.mx(m.x) - start); s.at = start; } s.camL += s.scroll / PX / FPS; } s.auto = on ? 1 : 0; };
+    function keepUp(s, w, inp) { const m = w.m; if (!s.auto) return inp; if (inp.mx) s.at = null; if (A.inAir(m)) return inp;
+      const x = s.mx(m.x) - s.camL, u = m.vx - s.scroll, b = A.paceB(m.P), tau = A.paceTau, to = q => A.closeV((q - x) * PX, b, tau), [l, r] = A.GAME_U[game].stop;
+      if (!inp.mx && s.at == null) s.at = A.clamp(x + Math.sign(u) * A.closeD(Math.abs(u), b, tau) / PX, l, r);
+      const v = inp.mx ? A.clamp(inp.mx * pace * FPS * PX, Math.min(0, to(l)), Math.max(0, to(r))) : to(s.at);
+      return { ...inp, ...A.pacePad(m, s.scroll + v) }; }
+    return { autoScroll, keepUp }; }
+  const api = { EYE, follow, hold, view, runner };
   if (typeof module !== 'undefined') module.exports = api; return api;
 })();

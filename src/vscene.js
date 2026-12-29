@@ -44,17 +44,8 @@ const VS = (function () {
   // 配置の物が出る条件（$84:D631〜D706。解析 56 の 6 章）：画面のまわりの幅 32 px の帯（外の四角 横 −48〜303・縦 −48〜271 の中で、内の四角 横 −16〜271・縦 −16〜239 の外）に入ったとき。画面の中に最初からある物は出ない
   // 勝手に進む画面（場面 9・16。原作はどちらも画面が毎フレーム 5 px 進み、自機はダッシュに書きかえられて走りつづける：$82:A7D9。解析 36・57・76）。
   // 速さは、原作の 5 px／f（42 m/s）ではなく、自機の歩きの最高速（値の組の vWalk）にする。原作の速さは試作の脚の約 3 倍で、引きずると脚が地面に埋まって動けなくなった（解析 76 の 5 章）。ユーザーの決定（2026-12-16）
-  // 左右のボタンは「画面に対する速さ」を頼む（設計の見直し 145。検証 557.1）：操縦者 keepUp が、画面の速さ ＋ ボタン × PACE（原作の実測 2.2 px／f）で走る。放すと、放した時に止まれる画面の横の位置 s.at を保つ（始めは START）。
-  //  床の上はいつもの車輪（sim.js の pacePad）だけで走り、力は足さない。宙では、ほかの面と同じく左右のボタンが機体の傾きになる（放せば立って、そのままの速さで飛ぶ）。止まる端とやられる端は、ほかの面と同じ（game.js の sides・offScreen）。端の手前では、止まりきれる速さまで落とす。
-  //  引っかかって置いていかれることはある（ユーザーの決定 2026-12-02）
-  // START：進み始める時に、自機が居る画面の横（原作は 116・128。実）。それより左に居れば、画面をその分だけ左へ置く
-  const START = 128, PACE = 2.2;
-  const autoScroll = (s, on, m, k = 1) => { s.scroll = on ? k * m.P.vWalk : 0; if (on) { if (!s.auto) { s.camL = Math.min(s.camL, s.mx(m.x) - START); s.at = START; } s.camL += s.scroll / PX / FPS; } s.auto = on ? 1 : 0; };   // k：速さの割合（場面 9 の止まりぎわ）
-  function keepUp(s, w, inp) { const m = w.m; if (!s.auto) return inp; if (inp.mx) s.at = null; if (A.inAir(m)) return inp;
-    const x = s.mx(m.x) - s.camL, u = m.vx - s.scroll, b = A.paceB(m.P), tau = A.paceTau, to = q => A.closeV((q - x) * PX, b, tau), [l, r] = A.GAME_U.v.stop;
-    if (!inp.mx && s.at == null) s.at = A.clamp(x + Math.sign(u) * A.closeD(Math.abs(u), b, tau) / PX, l, r);
-    const v = inp.mx ? A.clamp(inp.mx * PACE * FPS * PX, Math.min(0, to(l)), Math.max(0, to(r))) : to(s.at);
-    return { ...inp, ...A.pacePad(m, s.scroll + v) }; }
+  //  走らせ方は、ガンハザードの面 4-5 と共通の cam.js の runner。START：進み始める時に、自機が居る画面の横（原作は 116・128。実）。pace は原作の実測
+  const START = 128, { autoScroll, keepUp } = CV.runner(A, 'v', { start: START, pace: 2.2 });
   const { fadeSkin, stepSkin } = FL;   // 画面の色の組を寄せていく（src/field.js）
   // 勝手に進む画面の止まりぎわ（場面 9 $84:8FBB・場面 16 $84:9127。プ）：速さから毎 f SLOW（px／f²）を引き、0 で止まる。画面の速さは脚の最高速なので、止まるまでの長さは原作（160 f・397 px）より短い
   //  brake：次の速さの割合。stopLen：止まるまでに進む長さ（px）

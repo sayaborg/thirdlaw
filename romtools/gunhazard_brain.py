@@ -80,10 +80,10 @@ def show(s, done):
 # ゲームに渡す命令の名前（src/brain.js が動かす）。ここに無い命令は [skip, 番地] になる
 WORDS = {0xF712: 'move', 0xF75B: 'stop', 0xEDA6: 'wait', 0xF65E: 'jump', 0xEE72: 'goal', 0xEE7A: 'goalAny', 0xF176: 'range', 0xF85E: 'cease', 0xF856: 'auto', 0xF10F: 'downElse', 0xF67B: 'down', 0xEE38: 'markY', 0xEF6C: 'ifSameY', 0xF4CE: 'flag', 0xF4C6: 'unflag', 0xF540: 'fast', 0xF538: 'slow',
          0xF2D2: 'reach', 0xF2AD: 'reach', 0xF2F7: 'reach', 0xF3D3: 'reachIn', 0xF84E: 'fire', 0xF831: 'burst', 0xF14B: 'until', 0xF159: 'while', 0xF746: 'dash', 0xF866: 'fire2', 0xF86E: 'auto2', 0xF876: 'cease2', 0xF4DE: 'set', 0xF4D6: 'unset', 0xEE86: 'level', 0xF372: 'reach', 0xF2E0: 'reach', 0xF294: 'reach', 0xF0A3: 'ifMine', 0xF548: 'free', 0xF550: 'still', 0xF560: 'lock', 0xF558: 'unlock', 0xF500: 'turnL', 0xF508: 'turnR', 0xF933: 'say', 0xEDC7: 'hush', 0xF167: 'falling', 0xF43A: 'sway', 0xF089: 'rank', 0xEF54: 'script', 0xEF4D: 'goto', 0xEDF0: 'flip', 0xEDEC: 'flip', 0xF6EF: 'gone', 0xF6FF: 'left',
-         0xEBF7: 'stay', 0xF570: 'burn', 0xF568: 'coast', 0xF5D3: 'put', 0xF8F0: 'fly', 0xEF2C: 'shut', 0xEF39: 'bare', 0xEF96: 'ifClear', 0xEE97: 'levelAny', 0xFD13: 'snipe', 0xF975: 'say', 0xF8DC: 'coast', 0xED8C: 'dirX', 0xEC97: 'lot', 0xED09: 'leap', 0xECC8: 'leap', 0xF998: 'drop', 0xF052: 'crowd', 0xF915: 'task', 0xF171: 'range', 0xEEFB: 'levelHere', 0xEED4: 'levelBy', 0x7E54: 'scout', 0xF7F8: 'crouch', 0xF81B: 'rise', 0xEDB7: 'wait', 0xFA0E: 'awayNear', 0xFA06: 'awayRight', 0xED6E: 'dirX', 0xED43: 'dirX',
+         0xEBF7: 'stay', 0xF570: 'burn', 0xF568: 'coast', 0xF5D3: 'put', 0xF8F0: 'fly', 0xEF2C: 'shut', 0xEF39: 'bare', 0xEF96: 'ifClear', 0xEE97: 'levelAny', 0xFD13: 'snipe', 0xF975: 'say', 0xF8DC: 'coast', 0xED8C: 'dirX', 0xEC97: 'lot', 0xED09: 'leap', 0xECC8: 'leap', 0xF998: 'drop', 0xF9C4: 'volley', 0xF052: 'crowd', 0xF915: 'task', 0xF171: 'range', 0xEEFB: 'levelHere', 0xEED4: 'levelBy', 0x7E54: 'scout', 0xF7F8: 'crouch', 0xF81B: 'rise', 0xEDB7: 'wait', 0xFA0E: 'awayNear', 0xFA06: 'awayRight', 0xED6E: 'dirX', 0xED43: 'dirX',
          0x7757: 'phase', 0x7BE3: 'bared', 0x777A: 'phaseAt', 0x76A5: 'foot', 0x77C8: 'high', 0x7AAB: 'low', 0x7A10: 'hover', 0x78A7: 'face', 0x78A0: 'face', 0x75FC: 'end', 0x76E0: 'ordered', 0x77B2: 'wall', 0x7BAE: 'strayed', 0x76F0: 'offscreen', 0x79E7: 'faceGo', 0x79FE: 'faceGo', 0x77E1: 'closer', 0x7660: 'weak', 0x7683: 'half', 0x788F: 'face', 0x778A: 'hurtBeat', 0x77A3: 'hurt', 0x7654: 'script', 0x760F: 'call', 0x7624: 'call', 0x75FF: 'goto'}
-MADE = {'1-1': (0, 0), '1-2': (1, 0), '1-3': (2, 0), '1-5b': (5, 0), '1-5c': (6, 0), '2-1': (12, 0), '2-2': (13, 0), '2-3a': (14, 0), '2-3b': (15, 0), '2-4': (16, 0), '2-5a': (17, 0), '2-5b': (18, 0), '2-5c': (19, 0), '2-6a': (20, 0), '2-6b': (21, 0), '2-7': (22, 0), '2-8': (23, 0), '3-1': (26, 0), '3-2': (27, 0), '3-3': (28, 0), '3-5': (30, 0), '3-6': (31, 0), '3-7': (32, 0), '4-2': (38, 0), '4-3b': (40, 0), '4-3c': (42, 0), '4-3e': (39, 3), '4-4': (44, 0)}
-CAST = {0xBB33: [0x812E], 0xB712: [0x899C], 0xC28E: [0xAAD4], 0xC2D4: [0xABA2], 0xBE7F: [0xA920], 0xBDBF: [0xAC6C]}   # 面の表に無く、段取りが出す敵と、その行動の脚本（アーク：飛ぶ段から地上の一騎打ち 81AE へ移る。面 3-2 のヘリ。面 3-7 のツェルネンコの、一体の時と、飛ぶ上半身。面 4-2 の砲艦。面 4-4 のヴァルチャー）
+MADE = {'1-1': (0, 0), '1-2': (1, 0), '1-3': (2, 0), '1-5b': (5, 0), '1-5c': (6, 0), '2-1': (12, 0), '2-2': (13, 0), '2-3a': (14, 0), '2-3b': (15, 0), '2-4': (16, 0), '2-5a': (17, 0), '2-5b': (18, 0), '2-5c': (19, 0), '2-6a': (20, 0), '2-6b': (21, 0), '2-7': (22, 0), '2-8': (23, 0), '3-1': (26, 0), '3-2': (27, 0), '3-3': (28, 0), '3-5': (30, 0), '3-6': (31, 0), '3-7': (32, 0), '4-2': (38, 0), '4-3b': (40, 0), '4-3c': (42, 0), '4-3e': (39, 3), '4-4': (44, 0), '4-5a': (45, 0), '4-5b': (46, 0)}
+CAST = {0xBB33: [0x812E], 0xB712: [0x899C], 0xC28E: [0xAAD4], 0xC2D4: [0xABA2], 0xBE7F: [0xA920], 0xBDBF: [0xAC6C], 0xC088: [0xA8A8]}   # 面の表に無く、段取りが出す敵と、その行動の脚本（アーク：飛ぶ段から地上の一騎打ち 81AE へ移る。面 3-2 のヘリ。面 3-7 のツェルネンコの、一体の時と、飛ぶ上半身。面 4-2 の砲艦。面 4-4 のヴァルチャー。面 4-5 の浮く戦車）
 DROP = 0xF998
 THINK = 0xEBC3   # 脚本で動く敵の係（定義の ＋2A）
 
@@ -123,13 +123,15 @@ def data():
     def drop(p):   # 敵が敵を放す命令（C4:38A7）。放す物の表は $C7：[定義, 性質, 札, 横, 縦, 脚本]
         d, par = at(0x70000 + p), at(0x7000A + p); foe(d, par); return [WORDS[DROP], '%04X' % d, '%04X' % par]
 
+    def rank(p, level, q): i = q['attr'] & 7; return 0 if q['attr'] & 0x40 or i > 2 else T.slots(p, level)[i] or 0   # 強さの段：色の組ごと
+
     def foe(d, par):
         if at(0x20000 + d + 0x2A) != THINK: return False
         foes['%04X' % d] = body(d); add(par); return True
     for name, (n, scene) in MADE.items():
         a, b, spots, level = T.row(n, scene)
-        waves[name] = [level, [[*z, *T.waves(p)[:2], [['%04X' % q['foe'], q['attr'] >> 11 & 3, '%04X' % q['par'], q['weight']] for q in T.waves(p)[2] if foe(q['foe'], q['par'])]] for z, p in (T.zones(a) if a else [])], T.quota(a) if a else 0]
-        posts[name] = [[x, y, '%04X' % q['foe'], '%04X' % q['par']] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if foe(q['foe'], q['par'])]
+        waves[name] = [level, [[*z, *T.waves(p)[:2], [['%04X' % q['foe'], q['attr'] >> 11 & 3, '%04X' % q['par'], q['weight'], rank(p, level, q)] for q in T.waves(p)[2] if foe(q['foe'], q['par'])]] for z, p in (T.zones(a) if a else [])], T.quota(a) if a else 0]
+        posts[name] = [[x, y, '%04X' % q['foe'], '%04X' % q['par'], rank(p, level, q)] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if foe(q['foe'], q['par'])]
         boxes_[name] = [[x, y, k - 0x38, v & 0x7F] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if 0x38 <= k < 0x40]
     for d, L in CAST.items():
         for q in L: foe(d, q)
@@ -147,7 +149,7 @@ def data():
         f.write('// ガンハザードの敵の湧き方・置き場・行動の脚本・速さの表（ROM の表。romtools/gunhazard_brain.py data が書く。手で直さない）。動かすのは src/brain.js。\n'
                 '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、耐久 hp、倒した時の点 xp、倒れた時の爆発の組 end、\n'
                 '//   地形に当たる縦の長さ tall px、ダッシュの自機とぶつかるか slam（C1:A8BF）、弾の当たる箱 box［左, 幅, 上の端, 高さ］（物の位置から px）\n'
-                '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, 範囲, 倒す点の合計]。範囲は [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み]…]]…]。posts：[横, 縦, 定義, 脚本]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]\n'
+                '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, 範囲, 倒す点の合計]。範囲は [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み, 強さの段]…]]…]。posts：[横, 縦, 定義, 脚本, 強さの段]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]\n'
                 f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
     print(len(foes), len(scripts), os.path.getsize(out))
 

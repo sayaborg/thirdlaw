@@ -51,7 +51,7 @@ const BRAIN = (function () {
     fast(b) { b.fast = 1; }, slow(b) { b.fast = 0; },
     downElse(b, o, at) { const r = fall(b, o); return r === HERE ? go(b, at) : r; }, down(b, o) { return fall(b, o) === STAY ? STAY : 0; },
     markY(b, o) { b.y = o.wy; }, ifSameY(b, o, at) { if (!land(o)) return STAY; if (Math.abs(o.wy - b.y) < 4) return go(b, at); },
-    fire(b, o) { o.shoot(0); }, fire2(b, o) { o.shoot(1); }, burst(b, o, v) { if (b.f >= v >> 8) return 0; if (!(b.f & v & 255)) o.shoot(0); return STAY; },
+    fire(b, o) { o.shoot(0); }, fire2(b, o) { o.shoot(1); }, volley(b, o) { o.shoot(1); }, burst(b, o, v) { if (b.f >= v >> 8) return 0; if (!(b.f & v & 255)) o.shoot(0); return STAY; },
     until: (b, o) => (land(o) ? 0 : STAY), while: (b, o) => (land(o) ? 0 : STAY), crouch(b) { b.duck = 1; return b.f < KNEEL ? STAY : 0; }, rise(b) { if (b.f) b.duck = 0; return b.f < RISE + 1 ? STAY : 0; },
     drop(b, o, def, id) { o.drop(def, id); }, crowd(b, o, n, at) { if (o.crowd() >= n) return go(b, at); },   // drop：別の敵を放す。crowd：敵が n 体以上なら行く
     flip(b) { b.dir = -b.dir; }, awayNear(b, o) { b.dir = o.x < 128 ? -1 : 1; }, awayRight(b) { b.dir = 1; }, stay: () => STAY, gone(b) { b.gone = 1; return STAY; }, left(b) { b.gone = 2; return STAY; },
@@ -73,9 +73,9 @@ const BRAIN = (function () {
     b.f++; b.jump = 0; if (land(o) && b.f === 1) b.leap = null; const [op, ...a] = list(b)[b.i], r = ACT[op](b, o, ...a); if (r !== STAY && r !== HERE) { b.i++; b.f = 0; }
     for (const k of [0, 1]) if (b.auto[k] && b.gap[k] && --b.cd[k] < 0) { b.cd[k] = b.gap[k] + 5; o.shoot(k); }   // 5：間に足される端数（$C4:73E1）
     return b; }
-  // 湧く敵：画面の左上がある範囲の表を引く。枠が空いている間だけ、4 f のうち 3 f で数え、間がたつと 1 体。種類は重みのくじで、外れたらすぐ引き直す。返す値 [定義, 出る側, 脚本]
+  // 湧く敵：画面の左上がある範囲の表を引く。枠が空いている間だけ、4 f のうち 3 f で数え、間がたつと 1 体。種類は重みのくじで、外れたらすぐ引き直す。返す値 [定義, 出る側, 脚本, 強さの段]
   function wave(q, name, cam, alive, f, dice) { const z = B.waves[name][1].find(([l, r, t, b]) => cam[0] >= l && cam[0] < r && cam[1] >= t && cam[1] < b); if (!z) return null; if (q.z !== z) { q.z = z; q.n = z[5]; }
-    if (alive >= z[4] || !(f & 3) || --q.n >= 0) return null; let r = dice(256); for (const [def, side, id, w] of z[6]) if ((r -= w) < 0) { q.n = z[5]; return [def, side, id]; } q.n = 0; return null; }
+    if (alive >= z[4] || !(f & 3) || --q.n >= 0) return null; let r = dice(256); for (const [def, side, id, w, rank] of z[6]) if ((r -= w) < 0) { q.n = z[5]; return [def, side, id, rank]; } q.n = 0; return null; }
   return { start, think, wave, quota: name => B.waves[name][2], foes: B && B.foes, posts: B && B.posts, boxes: B && B.boxes };
 })();
 if (typeof module !== 'undefined') module.exports = BRAIN;
