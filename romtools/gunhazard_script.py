@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """ガンハザードの「面の段取りの表」を ROM から読む。面を始めて、今の表の場所を主記憶から取り、段ごとの処理を逆アセンブルして出す。
-  python3 romtools/gunhazard_script.py 面 [進めるフレーム数（始めの値 300）]
+  python3 romtools/gunhazard_script.py 面 [進めるフレーム数（始めの値 300）]    面の名前の代わりに、エミュレータの状態 .st でもよい
   python3 romtools/gunhazard_script.py talk 面 [進めるフレーム数]   … 段ごとに始まる会話だけを、始まり方・番地・頭の文で並べる
   python3 romtools/gunhazard_script.py said                     … 物の行動の脚本（バンク $A9）が始める会話を、全部の面の分、番地の順に並べる
 進める係の物（枠 $0E40〜$1340 のうち、処理の番地が $EAA7 の物）の ＋8〜＋A が表の場所（$C7 の中）。表は 2 バイトの番地の並びで 0 で終わり、今の段は主記憶 $1CE4。
@@ -52,8 +52,10 @@ def said():
 
 
 def table(stage, frames):
-    g = Game(); g.start(0, stage)
-    for f in range(int(frames)): g.e.step(right(f))
+    g = Game(); made = stage.endswith('.st'); g.start(0, '1-1' if made else stage)
+    if made: g.e.load(open(stage, 'rb').read()); g.e.step([])
+    else:
+        for f in range(int(frames)): g.e.step(right(f))
     w = g.e.ram()[WRAM]; word = lambda a: int(w[a]) | int(w[a + 1]) << 8
     at = next((word(a + 8) | int(w[a + 10] & 0x3F) << 16 for a in range(0xE40, 0x1340, 0x40) if word(a) == 0xEAA7), None)
     if at is None: sys.exit('進める係の物が無い（この面は別の形で進む）')
