@@ -5,6 +5,8 @@
 区画は 256 px 四方で、16 px の部品が 16 × 16。部品の番号の下 8 bit は $A3 の指す所（1 区画 256 バイト）、上 2 bit は $9F の指す所（1 区画 64 バイト）。
   python3 romtools/gunhazard_field.py chip 2-5B 2-5b [左 右 下]    → 弾が当たると欠ける升の絵 gh_2-5b_chip.png（assets/original/bg/。16 px の絵を横に並べた物）と、升の並び（gunhazarddata.js の chip）
 弾が地形に当たると（$C3:2D4E）、$A1 の指す表（部品ごとに 1 バイト。0 は替わらない）が 0 でない升は、部品が 1 度だけ替わる。替わった後の番号は、同じ表の 0x300 から 2 バイトずつ。
+  python3 romtools/gunhazard_field.py front 2-3 2-3a [左]    → 機体や弾より手前に出る所の型紙 gh_2-3a_front.png（assets/original/bg/。同じ所の地図 gh_2-3a.png と同じ大きさで、手前の点だけ白）。左は、地図の左の端（世界の px）
+原作の機体・敵・弾は、どれも優先 2 の物で描かれ、8 px の絵の札の優先の bit（$2000）が立った升の後ろに隠れる。
 奥の景色は、始めの画面の 1 枚だけを出す。横へ送る面の奥の景色と、画面の行ごとの塗りは gunhazard_map.py。"""
 import collections
 import os
@@ -118,6 +120,20 @@ def chips(stage, name, *span):
     print(f"{name}：chip: {{ pic: 'ghchip_{name}', rows: {rows} }}".replace(' ', ''))
 
 
+def front(stage, name, left=0):
+    g = Game(); g.start(0, '1-1' if stage.endswith('.st') else stage)
+    if stage.endswith('.st'): g.e.load(open(stage, 'rb').read()); g.e.step([])
+    else:
+        for f in range(340): g.e.step(tap(f))
+    ram = np.frombuffer(bytes(g.e.ram()[WRAM]), np.uint8); grid = parts(ram); path = os.path.join(ROOT, 'bg', f'gh_{name}'); was = np.asarray(Image.open(path + '.png').convert('RGBA'))[:, :, 3] > 0
+    box = np.s_[:was.shape[0], int(left):int(left) + was.shape[1]]; on = picture(g.e.save(), ram, grid)[box][:, :, 3] > 0
+    if (on != was).mean() > 0.001: raise SystemExit(f'{name}：地図の絵と形が違う（面か左の端が違う）')
+    high = (ram[PARTS:PARTS + 8 * 768].reshape(768, 2, 2, 2)[..., 1] >> 5 & 1).astype(bool)   # 部品ごとの、8 px の絵 4 つの優先
+    mask = high[grid].transpose(0, 2, 1, 3).reshape(2 * grid.shape[0], 2 * grid.shape[1]).repeat(8, 0).repeat(8, 1)[box] & on
+    print(name, '手前の点の割合', round(mask.mean(), 4))
+    if mask.any(): Image.fromarray((np.dstack([mask] * 4) * 255).astype(np.uint8)).save(path + '_front.png')
+
+
 def main(stage, out, *span):
     im, solid, far = field(stage); stage = os.path.basename(stage).removesuffix('.st')
     left, right_, low = map(int, span or (0, im.shape[1], im.shape[0]))
@@ -128,4 +144,4 @@ def main(stage, out, *span):
 
 
 if __name__ == '__main__':
-    chips(*sys.argv[2:]) if sys.argv[1] == 'chip' else main(*sys.argv[1:])
+    {'chip': chips, 'front': front}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])

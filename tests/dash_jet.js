@@ -39,6 +39,13 @@ for (const set of ['valken', 'leynos']) { const r = run(set, flat, 60, dash), v 
 for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { const u = S.PXM * 60, at = {}; let f = 0, x0 = 0, x1 = 0;
   const r = run(set, flat, 240, i => { f = i; return { mx: i < 120 ? 1 : 0 }; }, m => { if (f <= 24) at.v = m.vx / u; if (f <= 120) x0 = m.x; x1 = m.x; });
   const d = (x1 - x0) / S.PXM; say(!r.m.fallen && at.v > 0.9 && d < 20, `${set}：歩き出し 24 f で ${at.v.toFixed(2)} px/f、離して ${d.toFixed(0)} px で止まる`); }
+// ガンハザードの自機のダッシュ：背中の噴射を出せる限りまで使い、原作に近い早さで速まる（原作は 21 f で 3 px/f）
+for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { let f = 0, at = 0; const r = run(set, flat, 60, i => { f = i; return dash(i); }, m => { if (!at && m.vx / S.PXM / 60 > 3) at = f; });
+  say(!r.m.fallen && at > 0 && at < 32, `${set} のダッシュ：3 px/f まで ${at} f`); }
+// 登れない段（原作の木箱の高さ 16 px）へダッシュし続けても、手前で噴いて速さを落とし、倒れずに段の前で止まる（原作も止まるだけ）
+for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { let fell = 0, over = 0; const n = 12, H = 16 * S.PXM;
+  for (let i = 0; i < n; i++) { const X = (10 + i * 27) * S.PXM, r = run(set, [flat[0], [X, X + 60, H, -50]], 240, dash); if (r.m.fallen) fell++; if (r.m.x > X) over++; }
+  say(!fell && !over, `${set}：段へダッシュして倒れた ${fell}/${n}、乗り上げた ${over}/${n}`); }
 // 噴いて飛びながら切り返しても、体が倒れこまない（主噴射の首振りで足りない回す力を、背中と肩の噴射で出す）。傾きの残りは、横へ速まる胴に、振り子の足が遅れて付くため
 for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { let top = 0; const r = run(set, flat, 300, f => ({ mx: Math.floor(f / 40) % 2 ? -1 : 1, jump: f >= 30 && f < 200, jumpPressed: f === 30, throttle: 1 }), m => { top = Math.max(top, Math.abs(m.th)); });
   say(!r.m.fallen && top < 0.8, `${set}：噴いて切り返す間の傾きは ${(top * 57.3).toFixed(0)}° まで`); }
