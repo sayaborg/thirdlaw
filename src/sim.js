@@ -2804,7 +2804,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     //  姿勢：バーニアだけでは足りない分を足す。主噴射の間は、首振りが姿勢を保つので頼まない
     if (!P.man && gM > 0 && !off && !up && !jets && !m.hot) {
       const dv = inp.mx * P.dashJet - m.vx, move = P.dashJet && Math.abs(dv) > P.dashJet / 100 && dv * (inp.mx || dv) > 0 && dv * wallWas >= 0, lim = P.I * P.rcs;
-      const want = P.I * (30 * wrap(-m.th) - 8 * m.om), rest = m.touch || m.burnT < P.tBurn ? 0 : want - clamp(want, -lim, lim);
+      const want = P.I * (30 * wrap(-m.th) - 8 * m.om), rest = m.fallen || m.burnT < P.tBurn ? 0 : want - clamp(want, -lim, lim);
       if (move || rest) {
         const plan = nextJets(); if (plan) plan(move ? clamp(dv * P.zgKb, -P.zgA, P.zgA) : 0, 0, rest, 1, !m.boost);
         pushJets();
@@ -2925,7 +2925,6 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     const rx = f.px - m.x, ry = f.py - m.y, vn = (f.pvx - m.vx + m.om * ry) * nx + (f.pvy - m.vy - m.om * rx) * ny;   // vn：足の先の点での、胴体に対する足の速さ（範囲の内へ向く向きが ＋）
     if (vn < 0) { const rn = rx * ny - ry * nx, J = -vn / (1 / mf + 1 / Mb + rn * rn / P.I); f.pvx += J / mf * nx; f.pvy += J / mf * ny; m.vx -= J / Mb * nx; m.vy -= J / Mb * ny; m.om -= J * rn / P.I; } }
 
-  m.touch = touch;
   m.fallen = gM > 0 && !w.fly && (!!touch || !!m.getup) && lies(m);   // 倒れて、体が地形に触れている。操縦者は起きるまで何もしない（stepSuit）。宙で傾いただけの機体は、噴射で立て直せるので含めない
   // 起き上がりを始める時（足で支えられず、体が地形に乗っている時）：
   //  体の端の速さが、手足で体を押し上げる速さ upV より遅くなったら。坂をゆっくりずり落ちている間も、手足は床をつかめる。胴が立ったまま床に座りこんだ時（seat）も、足を下に入れられないので同じ（設計の見直し 120）
@@ -3012,6 +3011,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       // 進みたい向きと違う側へ体を支えに出す足は、立っていられない急な下り坂へは下ろさず、その手前の縁に置く
       const go = Math.sign(xt - f.x0), down = groundRect(xt, top, m.ign);
       if (go && go !== sgn(inp.mx) && go * slopeOf(down) < 0 && !standable(P, down)) { const edge = down[go > 0 ? 0 : 1]; if ((edge - f.x0) * go > 0) xt = edge - go * SEAM; }
+      // 立ち止まっている時、脚の届かない深い床へは下ろさず、支えている足の側の縁に置く
+      if (!inp.mx && sup.length && down && hp[1] - topOf(down, xt) > P.lAir) { const k = sgn(sup[0].x - xt); xt = down[k > 0 ? 1 : 0] + k * SEAM; }
       // 一歩の先が地形の中（面が、足場を探す高さ top より上）なら、中に埋まった下の床へは下ろさず、面が top より低い所まで手前に置く
       const wall = go && solidAt(xt, top);
       if (wall) { const k = go > 0 ? 0 : 1, h = topOf(wall, wall[k]), at = wall[k] + (h < top ? (top - h) / slopeOf(wall) : 0) - go * SEAM; xt = (at - f.x0) * go > 0 ? at : f.x0; }
@@ -3035,6 +3036,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     }
   });
   if (m.getup && feet.some(onLeg)) m.getup = 0;
+  if (!inp.mx && !m.jump && tilt < P.upTilt && Math.hypot(m.vx, m.vy) < P.upStill && feet.some(f => f.st === 'ST')) for (const f of feet) if (f.st === 'AIR') release(f);   // 片足で立って止まっている：宙の足は、真下に届く床が無いので、置ける所へ運ぶ
   const allST = feet.every(f => f.st === 'ST'), allRL = rolls(m), along = f => alongTop(groundRect(f.x, f.y + 0.05, m.ign), m.vx, m.vy);
   if (allST && inp.dash || !allRL && !m.jump && feet.every(f => f.st === 'RL' || f.st === 'ST' && landOn(P, along(f), push) === 'RL')) { for (const f of feet) f.st = 'RL'; }
   else if (allRL && !inp.dash && Math.abs(wrap(m.th)) < 0.3 && feet.every(f => Math.abs(along(f)) < (push ? 1.08 : 0.95) * footV(P, push))) { for (const f of feet) f.st = 'ST'; }
