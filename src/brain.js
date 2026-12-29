@@ -10,14 +10,14 @@ const BRAIN = (function () {
   const swap = (b, id) => { b.id = id; b.back = null; Object.assign(b, first(id)); return HERE; };
   const head = (b, o, x) => { b.dir = x < o.x ? -1 : 1; return Math.abs(x - o.x); };
   const land = o => !o.air, mark = (b, v, on) => { if (v & 0x200) b.auto[0] = on; if (v & 0x100) b.auto[1] = on; };
-  // 体の様子 o（gunhazard.js の body）：x・y 画面の px（y は足もと。sy は物の位置）、tx・ty・tface 相手の所と向き、air 宙、vy 上へ正、wall 行く向きの壁、thin 降りられる床の上、low 残りの耐久の割合、hurt この f に傷を受けた、order 面の段取りが引かせる、t 出てからの f、phase 面の段取りの段、dice(n) 0〜n−1
+  // 体の様子 o（gunhazard.js の body）：x・y 画面の px（x は今の速さから止まる所、at は今いる所。行き先と比べるのは x、離れすぎ・画面の外を見るのは at。y は足もと。sy は物の位置）、tx・ty・tface 相手の所と向き、air 宙、vy 上へ正、wall 行く向きの壁、thin 降りられる床の上、low 残りの耐久の割合、hurt この f に傷を受けた、order 面の段取りが引かせる、t 出てからの f、phase 面の段取りの段、dice(n) 0〜n−1
   const COND = {
     face: b => { b.look = 1; }, faceGo: b => { b.look = 0; }, end: () => HERE, skip: () => 0, hover(b) { b.go = 1; },   // hover：床から浮いて進む体の係（$C4:7A10）。いつも行く向きへ動く
    
     ordered: (b, o) => o.order, wall: (b, o) => o.wall && land(o), weak: (b, o) => o.low <= 0.25, hurt: (b, o) => o.hurt, hurtBeat: (b, o) => o.hurt && o.t & 256,
     closer: (b, o, n) => Math.abs(o.tx - o.x) < n,
-    strayed: (b, o, n) => b.home !== null && Math.abs(b.home - o.cam - o.x) >= n && head(b, o, b.home - o.cam) >= n,   // 離れすぎた時だけ、置き場の方へ向く（読 $C4:7BAE）
-    offscreen(b, o, n) { const m = s16(n); if (o.x > -24 - m && o.x < 280 + m) return 0; b.dir = o.x < 128 ? 1 : -1; return 1; },
+    strayed: (b, o, n) => b.home !== null && Math.abs(b.home - o.cam - o.at) >= n && (b.dir = b.home - o.cam < o.at ? -1 : 1),   // 離れすぎた時だけ、置き場の方へ向く（読 $C4:7BAE）
+    offscreen(b, o, n) { const m = s16(n); if (o.at > -24 - m && o.at < 280 + m) return 0; b.dir = o.at < 128 ? 1 : -1; return 1; },
     phase: (b, o, n) => o.phase >= n, phaseAt: (b, o, n) => o.phase === n, foot: (b, o) => land(o), high: (b, o) => o.ty - o.y < -64,
     low(b, o) { if (land(o)) b.sink = !(o.t & 63) && o.thin && o.ty - o.y >= 24; else b.sink = 0; return o.sy >= 208; },   // 画面の下の端に近い。ついでに、下の相手へは、すり抜け足場を降りる
     script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),
