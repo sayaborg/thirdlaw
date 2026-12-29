@@ -23,8 +23,9 @@ const BRAIN = (function () {
     script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),
     call(b, o, at) { b.back = { id: b.id, at: b.at, i: b.i, f: b.f, till: b.till }; b.id = null; return go(b, at); } };
   const fall = (b, o) => { if (b.down) { if (land(o) && b.f < 30) return STAY; b.down = 0; return HERE; } if (o.thin && o.y - o.ty < -10) { b.down = 1; return STAY; } };   // 足場から下の相手の方へ降りる。HERE：降りた
+  const settled = (b, o) => (land(o) || b.burn ? 0 : STAY);   // 進む・止まるは、跳んだり落ちたりしている間は、着地まで次の命令へ移らない（読 $C1:F712・F75B、体の状態 $34 の 0080）。噴いて飛ぶ体は待たない
   const ACT = {
-    skip() {}, move(b) { b.go = 1; b.duck = 0; }, stop(b) { b.go = 0; }, dash() {}, wait: (b, o, n) => (b.f < n ? STAY : 0),
+    skip() {}, move(b, o) { b.go = 1; b.duck = 0; return settled(b, o); }, stop(b, o) { b.go = 0; return settled(b, o); }, dash() {}, wait: (b, o, n) => (b.f < n ? STAY : 0),
     jump(b, o) { b.jump = land(o) && b.f < LEG ? 1 : 0; if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
     dirX(b) { b.go = 1; }, leap(b, o) { head(b, o, o.tx); b.go = b.fast = 1; },
     goal(b, o, v) { b.goal = s16(v); }, goalAny(b, o) { b.goal = o.dice(256); },

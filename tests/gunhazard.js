@@ -148,6 +148,13 @@ for (const [id, mech] of [['g:1-1', 'g'], ['g:1-1', 'v'], ['v:0', 'g']]) { const
 // 自機がやられた時：体が消えて爆発が続き、画面が消えてからやり直しになる。撃つ・跳ぶ・当たる音は、別の作品の面でもガンハザードの音
 if (GM.STAGES['g:1-1'].has) { const w = play('g:1-1', { gear: { g: ['vg1'] } }), boom = []; for (let f = 0; f < 60; f++) frame(w, {}); w.m.hp = 0; for (let f = 0; f < 205; f++) { frame(w, {}); boom.push(...w.m.ev.filter(e => e[0] === 'boom')); w.m.ev.length = 0; }
   ok(w.over && w.over.why && w.m.gone && boom.length >= 5 && GM.dimOf(w) > 200, `やられた時：爆発 ${boom.length}、画面の暗さ ${GM.dimOf(w).toFixed(0)}、理由 ${w.over && w.over.why}`); }
+// 歩兵（読＋実：docs/GUNHAZARD.md の「歩兵の動き」）：原作の加速で歩き、原作と同じ弧（高さ 6 px・横 17 px）で跳び、着地するまで次の動きを決めない
+{ const w = play('g:1-3', { wing: false }), m = w.m, U = S.gameUnits('g'), V = require('../src/data.js').GHBRAIN.foes.AECA, P = new Map(); let top = 0, long = 0, jumps = 0, da = 0, turn = 0;
+  for (let f = 0; f < 6000; f++) { m.hp = m.hpMax; frame(w, { mx: f > 400 && w.st.camL < 900 ? 1 : 0, jump: f % 130 < 40 && w.st.camL < 900, jumpPressed: f % 130 === 0, aimX: m.x + 9, aimY: m.y });
+    for (const e of w.enemies) if (e.def === 'AECA' && e.hp > 0 && e.br) { const o = P.get(e), q = { x: e.x, y: e.y, vx: e.vx, vy: e.vy, at: e.br.at, x0: o && o.x0, y0: o && o.y0 }; P.set(e, q); if (!o) continue;
+      if (e.vy && !o.vy && e.vy > 0) { q.x0 = o.x; q.y0 = o.y; jumps++; } if (e.vy && q.y0 != null) top = Math.max(top, (e.y - q.y0) / U.px); if (!e.vy && o.vy) { if (q.x0 != null && Math.abs(e.y - q.y0) < 2 * U.px) long = Math.max(long, Math.abs(e.x - q.x0) / U.px); q.x0 = q.y0 = null; }
+      if (!e.vy && !o.vy && !e.stuck) da = Math.max(da, Math.abs(e.vx - o.vx) / U.vpf); if (e.vy && o.vy && e.br.at !== o.at && !['E90E', 'E912', 'E8FA'].includes(e.br.at)) turn++; } }
+  ok(jumps > 5 && top > 5 && top < 9 && long < 26 && da < V.acc / 65536 + 1e-6, `歩兵：跳んだ ${jumps} 回、高さ ${top.toFixed(1)} px・横 ${long.toFixed(0)} px まで、速さの変わり方 ${da.toFixed(3)} px/f² まで、宙で態が替わった ${turn} 回`); }
 // 倒れた時の爆発（読＋実：docs/GUNHAZARD.md の「爆発の絵」）：機体は火の玉 6 つが上へ飛び、まわりに続く傷。歩兵は音の無い火の玉 2 つ。自機は 16 で、世界が 1/4 の速さになる
 { const w = play('g:1-3'), at = (f, x, y) => { w.blasts.length = 0; S.blastAdd(w, f, x, y); return w.blasts.map(b => b.B); }, F = require('../src/data.js').GHBRAIN.foes, n = (L, k) => L.filter(k).length, art = b => b.art === 'ghfire';
   const mech = at(F.AF46.end, 0, 50), man = at(F.AECA.end, 0, 50), nade = at('ghgren', 0, 50), me = at('ghruin', 0, 50); w.blasts.length = 0; w.m.hp = 0;
