@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 833）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 834）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -122,7 +122,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 833 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 834 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -454,7 +454,7 @@ for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_
 // ガンハザードの自機：歩き・ダッシュ・噴射はどの機体も同じ（romtools/gunhazard.py moves。実）。噴射で昇る加速 0.0405 px／f²。力を出すフレームで 255 続き、着地するとすぐ満ちる（gunhazard.py fuel。実）
 // keen：足りない速さを詰める強さが、ほかの機体の何倍か（歩きの kv と、噴射の zgKb）。この欄のある機体は、床の上でも、歩きの速さを最後まで噴射で詰め、止まる時と引き返す時も噴く。原作の機体は、床でも宙でも 1/16 px／f² の一定の強さで、出せる速さまで速まり、同じ強さで止まる（18 f で 1.1 px／f、16 f で停止。実）ので、脚と車輪だけでは 4 倍かかる
 //  lean：横へ速まる間の体の傾き [rad]（原作の自機は、飛んでも体を傾けない）。横の速さは傾きでなく噴射 dashJet で出す
-for (const n in GHBODY) PDEF['gh' + n] = { keen: 3, lean: 0.1, from: 'valken', o: () => ghOverrides(n), walk: [1.125, PXM], dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], dashJet: [2, PXM, 2] /* 宙で横へ押して出せる速さ。離すと惰性で進み、それより速い間は半分の強さで落ちる（gunhazard.py air。実） */, zg: [1 / 16, PXM, 2] /* 2：原作は噴いて飛ぶ間も同じ加速で横へ動くので、それを背中と肩だけで出せる余裕【案】。無重力の面は原作でまだ測っていないので、宙で横へ押す加速と同じとする【仮】 */, legHold: 0.3 /* 原作の自機は、宙でも脚を真下に下げたまま【案】 */, fuel: 255 / 60 };
+for (const n in GHBODY) PDEF['gh' + n] = { keen: 3, lean: 0.1, from: 'valken', o: () => ghOverrides(n), walk: [1.125, PXM], dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], dashJet: [2, PXM, 2] /* 宙で横へ押して出せる速さ。離すと惰性で進み、それより速い間は半分の強さで落ちる（gunhazard.py air。実） */, zg: [1 / 16, PXM, 2] /* 2：原作は噴いて飛ぶ間も同じ加速で横へ動くので、それを背中と肩だけで出せる余裕【案】。無重力の面は原作でまだ測っていないので、宙で横へ押す加速と同じとする【仮】 */, fuel: 255 / 60 };
 // ガンハザード面 1-1 の敵（docs/GUNHAZARD.md。実）：緑の敵機 ghfoe（絵の高さ 36 px。自機の 1 番と同じ形とする【案】。走る速さ 2.8）、アーク gharc（絵の高さ約 50 px。5 番と同じ形とする【案】。床を 2.6 で走り、空では横に 0.0703 px／f² で速さを替えて飛ぶ）。噴射は無重力の面では使わない
 //  敵の歩き・ダッシュ・跳ぶ高さは、原作の定義の表（gunhazardbrain.js の foes：平地の並と速い動き、跳ぶ速さ v の高さ v²／2g）の値。jump のばねの速さは、釦を足が離れるまで押した時の高さが表の高さになる値
 const foeJet = v => ({ keen: 3 /* 原作の敵は床でも 24〜36 f で止まる〔測〕 */, lean: BASE.boostLean, dashJet: [v, PXM], zg: [0.0703, PXM] });   // 敵の宙の動き（読 $C1:EC05）：行く向きへ v px／f まで 0.0703 px／f² で速まり、「止まる」なら同じ強さで止まる。
@@ -497,7 +497,7 @@ const LEN = { aWalk: 1, vWin: 1, hRiseV: 1, vTrip: 1, vGive: 1, leanK: -1 }, STE
 function alike(k, base) { const o = {}, put = (n, p) => { const u = k ** p, v = base[n] || BASE[n]; o[n] = Array.isArray(v) ? v.map(q => q * u) : v * u; }; for (const p in BY_G) for (const n of BY_G[p]) put(n, (LEN[n] || 0) - p); for (const n of STEP) put(n, 1); return o; }
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o(r)); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = d.dip ?? (r.hStand - r.hCrouch); r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) { const [v, px, back = v] = d.dash; r.vDash = pxf(v, px); r.vBack = pxf(back, px); } if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) r.fuelT = d.fuel; r.flies = d.flies ? 1 : 0; r.legHold = d.legHold || 0; if (d.dashJet) { r.vAir = pxf(d.dashJet[0], d.dashJet[1]); r.coast = d.dashJet[2] || 0; } r.dashJet = d.man ? 0 : r.vAir; if (d.keen) { r.keen = d.keen; r.zgKb = BASE.zgKb * d.keen; } if (d.lean) r.boostLean = d.lean; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600, d.zg[2]);
+    if (d.o) Object.assign(r, d.o(r)); r.I = r.M * r.gyr * r.gyr; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = d.dip ?? (r.hStand - r.hCrouch); r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) { const [v, px, back = v] = d.dash; r.vDash = pxf(v, px); r.vBack = pxf(back, px); } if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) r.fuelT = d.fuel; r.flies = d.flies ? 1 : 0; if (d.dashJet) { r.vAir = pxf(d.dashJet[0], d.dashJet[1]); r.coast = d.dashJet[2] || 0; } r.dashJet = d.man ? 0 : r.vAir; if (d.keen) { r.keen = d.keen; r.zgKb = BASE.zgKb * d.keen; } if (d.lean) r.boostLean = d.lean; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600, d.zg[2]);
     r.man = d.man || r.man || 0; r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r, d.low); r.hStop = [-1, 1].map(d => stopH(r, d)); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
@@ -3202,8 +3202,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const near = (!off && appr && tilt < 0.9 && (gM > 0 || magOn)) ?   // 足を着けられる傾き（下の着く決まりと同じ 0.9 rad）の間だけ：倒れた機体が構えると、脚が関節の端を押し続け、その反動で胴が床を這う（設計の見直し 159）
         clamp(1.6 - gap / (LAND_T * Math.max(0, -vy) + P.nearPad), 0, 1) : 0;
       if (!off) th_ -= Il * P.legHome * Math.max(0, G0 - gM) / len * Math.sin(a - m.th - aStand);   // 内力なので、反作用は下で胴体が受ける
-      const pose = Math.max(near, off || m.getup || tilt > 0.9 || solidAt(f.px, f.py) ? 0 : P.legHold);   // 脚を真下に下げる強さ（0〜1）。P.legHold：宙にいる間ずっと、弱く下げておく機体（0 は、力を抜いて振れる）。足が地形に触れている間は力を抜く：突っぱると、胴のほうが回る
-      if (pose > 0) th_ += Il * (-260 * pose * (a - aStand) - 26 * pose * wl);
+      if (near > 0) th_ += Il * (-260 * near * (a - aStand) - 26 * near * wl);
       const Ft = th_ / len, Fx = Fr * ux + Ft * tx_, Fy = Fr * uy + Ft * ty_;
       // 足先の接触力。すり抜け足場と腰より高い床には足を掛けない。
       let gx = 0, gy = 0;
@@ -13422,11 +13421,12 @@ const BRAIN = (function () {
     script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),
     call(b, o, at) { b.back = { id: b.id, at: b.at, i: b.i, f: b.f, till: b.till }; b.id = null; return go(b, at); } };
   const fall = (b, o) => { if (b.down) { if (land(o) && b.f < 30) return STAY; b.down = 0; return HERE; } if (o.thin && o.y - o.ty < -10) { b.down = 1; return STAY; } };   // 足場から下の相手の方へ降りる。HERE：降りた
-  const settled = (b, o) => (land(o) || b.burn ? 0 : STAY);   // 進む・止まるは、跳んだり落ちたりしている間は、着地まで次の命令へ移らない（読 $C1:F712・F75B、体の状態 $34 の 0080）。噴いて飛ぶ体は待たない
+  const settled = (b, o, go) => { b.go = go; b.burn = 0; return land(o) ? 0 : STAY; };   // 進む・止まるは、跳んだり落ちたりしている間は、着地まで次の命令へ移らない（読 $C1:F712・F75B、体の状態 $34 の 0080）。噴いて浮いている体は、噴くのをやめて降りる（旗 $2E の 0080 を消す）
+  const side = (b, o, x, y) => { b.leap = [s16(x), -s16(y)]; head(b, o, o.tx); if (b.leap[0] < 0) b.dir = -b.dir; };   // 跳びかかる（読 $C1:ED09）：定義の跳ぶ速さの代わりに、leap の [横, 縦] 1/256 px／f で跳ぶ。横は相手の側へ、負なら反対の側へ。向きは、踏みこみ始めに決める
   const ACT = {
-    skip() {}, move(b, o) { b.go = 1; b.duck = 0; return settled(b, o); }, stop(b, o) { b.go = 0; return settled(b, o); }, dash() {}, wait: (b, o, n) => (b.f < n ? STAY : 0),
-    jump(b, o) { b.jump = land(o) && b.f < LEG ? 1 : 0; if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
-    dirX(b) { b.go = 1; }, leap(b, o) { head(b, o, o.tx); b.go = b.fast = 1; },
+    skip() {}, move(b, o) { b.duck = 0; return settled(b, o, 1); }, stop: (b, o) => settled(b, o, 0), dash() {}, wait: (b, o, n) => (b.f < n ? STAY : 0),
+    jump(b, o) { b.jump = land(o) && b.f < LEG ? 1 : 0; const n = list(b)[b.i + 1]; if (n && n[0] === 'leap' && (b.f === 1 || !b.leap)) side(b, o, n[1], n[2]); if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
+    dirX(b) { b.go = 1; }, leap(b) { b.go = 1; },
     goal(b, o, v) { b.goal = s16(v); }, goalAny(b, o) { b.goal = o.dice(256); },
     range(b, o, far, slack) { b.goal = Math.max(16, Math.min(240, o.tx + (o.tx > o.x ? -far : far))); return head(b, o, b.goal) < slack ? 0 : STAY; },
     reach: (b, o) => (head(b, o, b.goal) <= 8 ? 0 : STAY), reachIn: (b, o, n) => (b.f >= n || head(b, o, b.goal) <= 8 ? 0 : STAY),
@@ -13448,7 +13448,7 @@ const BRAIN = (function () {
     let n = 0; if (b.id) for (let L = B.scripts[b.id][1], i = 0; i < L.length;) { if (++n >= b.till) break; const [op, ...a] = L[i++]; if (!COND[op](b, o, ...a)) { i++; continue; }
       const [then, ...q] = L[i] || ['end']; COND[then](b, o, ...q); if (then === 'goto') b.till = n; break; }   // 成り立った条件より下の条件は、行き先の態が終わるまで見ない
     while (b.i >= list(b).length) { if (b.back) { Object.assign(b, b.back); b.back = null; } else { go(b, B.scripts[b.id][0]); b.till = ALL; } }   // 態の終わり：割りこみなら元の命令へ、でなければ初めの態へ
-    b.f++; const [op, ...a] = list(b)[b.i], r = ACT[op](b, o, ...a); if (r !== STAY && r !== HERE) { b.i++; b.f = 0; }
+    b.f++; b.jump = 0; if (land(o) && b.f === 1) b.leap = null; const [op, ...a] = list(b)[b.i], r = ACT[op](b, o, ...a); if (r !== STAY && r !== HERE) { b.i++; b.f = 0; }
     for (const k of [0, 1]) if (b.auto[k] && b.gap[k] && --b.cd[k] < 0) { b.cd[k] = b.gap[k] + 5; o.shoot(k); }   // 5：間に足される端数（$C4:73E1）
     return b; }
   // 湧く敵：画面の左上がある範囲の表を引く。枠が空いている間だけ、4 f のうち 3 f で数え、間がたつと 1 体。種類は重みのくじで、外れたらすぐ引き直す。返す値 [定義, 出る側, 脚本]
@@ -13510,17 +13510,19 @@ const GH = (function () {
   const wakes = (s, e, x) => { const end = e.def && BR.foes[e.def].end; if (end) e.fell ??= end; if (e.mind) e.br = { ...BR.start(e.mind, e.face || -1, e.wave ? null : x), gap: BR.foes[e.def].gap }; return e; };
   const arms = V => (V.kit === 'g' ? A.ghWpn(V.slots[V.cur])[1] : 0);   // 手に持つ主武器の段 0〜4（原作の $1C8A）
   // 脚本が見る自分の横の位置。原作の敵は、間合いの幅に入った所で止まれと命じられ、歩く速さまで落としてから、定義の加速 acc で滑って止まる（測：面 1-2 の機体は 30〜36 px、2-2 の機体は 15〜19 px。romtools/scratch/verify/ghstop.py）。開発版の体は止まるまでの長さが違うので、「止まった時に、原作と同じ所に居る」位置を見せる：本当に止まる所から、原作で滑る分を戻す
-  const here = (e, m) => { const v = (m || e).vx / VPF, D = (m || e.car) && BR.foes[e.def]; return (m ? A.haltX(m) : e.car ? A.carHaltX(e) : e.x) - (D && D.acc ? Math.sign(v) * Math.min(Math.abs(v), D.walk[0] / 256) ** 2 * 32768 / D.acc * PX : 0); };
+  const here = (e, m) => { if (e.path) return e.x; const v = (m || e).vx / VPF, D = (m || e.car) && BR.foes[e.def]; return (m ? A.haltX(m) : e.car ? A.carHaltX(e) : e.x) - (D && D.acc ? Math.sign(v) * Math.min(Math.abs(v), D.walk[0] / 256) ** 2 * 32768 / D.acc * PX : 0); };
   // 向き d のすぐ横に壁があるか。足もと y から定義の背の高さまでを、当たりの箱の幅に gap px を足した所で見る（宙では、壁に当たって少し跳ね返った間も壁の横にいる）
   const beside = (e, y, d) => { const D = BR.foes[e.def], x = e.x + Math.sign(d) * (D.box[0][1] / 2 + FOE.gap) * PX; for (let h = FOE.thin; h < D.tall; h += 8) if (A.solidAt(x, y + h * PX)) return true; return false; };
+  // 跳ぶ高さ m と、宙で行きたい横の速さ（体が宙で出せる速さ dashJet との比）。世界の重力で、原作と同じ形の弧を描く（A.airK）。跳びかかる時（b.leap）は、その命令の速さで、踏みこむ間もその横の速さで進む
+  const rise = (b, e) => A.ghRise((b.leap ? b.leap[1] : BR.foes[e.def].up) / 256)[0] * PX, arcV = v => Math.abs(v) / 256 * A.airK() * VPF, leapV = b => arcV(b.leap[0]), airGo = (b, e, m) => { const D = BR.foes[e.def]; return Math.min(1, (b.leap ? leapV(b) : arcV((b.fast ? D.dash : D.walk)[0])) / m.P.dashJet); };
   function think(w, s, e) { const m = e.w && e.w.m; if (e.w && !m || e.hard) return stand; const q = mark(w, e), b = e.br, y = m ? A.footAt(m) : e.y - MAN.h * PX, way = b.go ? b.dir : 0, air = m ? A.inAir(m) : !e.hover && !!e.vy, wall = way && (m ? A.walled(m, way) : e.stuck);
     BR.think(b, { x: s.mx(here(e, m)) - s.camL, at: s.mx(e.x) - s.camL, y: s.my(y), wy: s.my(y), sy: s.my(y) - s.camT - e.cy / PX, cam: s.camL, tx: s.mx(q.x) - s.camL, ty: s.my(q.feet ? A.footAt(q) : q.y - MAN.h * PX), tface: q.lf || q.face || 1, air, vy: m ? m.vy : e.vy, wall, thin: !air && A.thinAt(e.x, A.groundAt(e.x, y + FOE.thin * PX), 1),
       low: e.hp / e.hp0, hurt: e.hp < (e.was ?? e.hp), over: arms(w.m.wv) > (e.rank || 0), order: s.recall, phase: s.phase || 0, t: e.t, dice: n => A.dice(w, n), shoot: k => { if (off(s, e)) return; if (e.shoot) e.shoot(w, e, k); else fire(w, e); } }); e.was = e.hp;
     if (m) m.guardUp = b.duck; if (b.gone || !e.keep && !e.pod && strayed(s.mx(e.x) - s.camL, s.my(y) - s.camT - e.cy / PX)) leave(s, e, s.my(y) - (e.cy / PX || MAN.h), b.gone === 1);   // 戻す高さは体の中心（足もとだと、床にわずかに沈んだ時に、次に出る床が見つからない）
-    e.fly = m && (b.burn > 1 || b.burn && air) ? 1 : 0; if (e.fly) return hold(w, s, e, b, m); e.path = null; const mx = b.go ? b.dir * (air && m && !b.fast && m.P.dashJet ? BR.foes[e.def].walk[0] / BR.foes[e.def].dash[0] : 1) : 0, push = m && air && mx && m.vy <= 0 && !beside(e, y, mx) && m.vx * mx < FOE.push * (b.fast ? m.P.vDash : m.P.vWalk);   // 原作は跳ぶと横の速さがすぐ付く。ここでは、壁を越えた所で、噴射で横へ押す。すぐ横に壁がある間は押さない（押しつけたまま浮き続ける）。降りて、跳び直す
-    if (m && !air) e.top = b.jump ? y + A.ghRise(BR.foes[e.def].up / 256)[0] * PX : null; else if (m && m.vy <= 0) e.top = null;   // 跳び：脚だけで原作の高さ top に届かない時（壁に当たった直後など）は、足りない分を主噴射で昇る
+    e.fly = m && (b.burn > 1 || b.burn && air) ? 1 : 0; if (e.fly) return hold(w, s, e, b, m); e.path = null; const lunge = m && !air && b.jump && b.leap, mx = b.go ? b.dir * (lunge ? Math.min(1, leapV(b) / m.P.vWalk) : air && m && m.P.dashJet ? airGo(b, e, m) : 1) : 0, push = m && air && mx && m.vy <= 0 && !beside(e, y, mx) && m.vx * b.dir < FOE.push * (m.P.dashJet ? Math.abs(mx) * m.P.dashJet : b.fast ? m.P.vDash : m.P.vWalk);   // 原作は跳ぶと横の速さがすぐ付く。ここでは、壁を越えた所で、噴射で横へ押す。すぐ横に壁がある間は押さない（押しつけたまま浮き続ける）。降りて、跳び直す
+    if (m && !air) e.top = b.jump ? y + rise(b, e) : null; else if (m && m.vy <= 0) e.top = null;   // 跳び：脚だけで原作の高さ top に届かない時（壁に当たった直後など）は、足りない分を主噴射で昇る
     const lift = m && air && e.top != null && y + m.vy ** 2 / (2 * A.getG()) < e.top;
-    return { mx, dash: !!b.fast, jump: !!(b.jump || b.down || b.sink || push || lift), ...((push || lift) && { throttle: 1 }), crouch: b.down || b.sink || b.duck && !(m && m.P.guardDuck), ...(b.look || !mx ? { ax: q.x, ay: e.y } : {}) }; }
+    return { mx, dash: !!b.fast && !lunge, jump: !!(b.jump || b.down || b.sink || push || lift), ...((push || lift) && { throttle: 1 }), ...(b.jump && b.leap && { rise: rise(b, e) }), crouch: b.down || b.sink || b.duck && !(m && m.P.guardDuck), ...(b.look || !mx ? { ax: q.x, ay: e.y } : {}) }; }
   const mindPilot = (w, e) => e.pad || stand, mindStep = (w, s, e) => { e.look = tilt(w, e, e.gun || GUN); e.pad = think(w, s, e); };
   // 目標の行く先（下の aim）になる物：アーク、いちばん近い敵
   const arcAt = (w, s) => s.arc, nearest = w => w.enemies.filter(e => !e.ally && !e.hard && e.hp > 0).sort((p, q) => Math.abs(p.x - w.m.x) - Math.abs(q.x - w.m.x))[0];
