@@ -43,13 +43,14 @@ for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { const u = S.PXM * 60, a
 for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { let f = 0, at = 0; const r = run(set, flat, 60, i => { f = i; return dash(i); }, m => { if (!at && m.vx / S.PXM / 60 > 3) at = f; });
   say(!r.m.fallen && at > 0 && at < 32, `${set} のダッシュ：3 px/f まで ${at} f`); }
 // 登れない段（原作の木箱の高さ 16 px）へダッシュし続けても、手前で噴いて速さを落とし、倒れずに段の前で止まる（原作も止まるだけ）
-for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { let fell = 0, over = 0; const n = 12, H = 16 * S.PXM;
+const ALL = ['valken', 'leynos', 'l2', 'l2b3', 'l2duel2', 'lyally', 'gh1', 'gh2', 'gh3', 'gh4', 'gh5'];
+for (const set of ALL) { let fell = 0, over = 0; const n = 12, H = 16 * S.PXM;
   for (let i = 0; i < n; i++) { const X = (10 + i * 27) * S.PXM, r = run(set, [flat[0], [X, X + 60, H, -50]], 240, dash); if (r.m.fallen) fell++; if (r.m.x > X) over++; }
   say(!fell && !over, `${set}：段へダッシュして倒れた ${fell}/${n}、乗り上げた ${over}/${n}`); }
 // 後ろ向き（自機を見たまま下がる敵と同じ）でも、前と同じ早さで歩き・ダッシュの速さが付き、段へ下がっても倒れない。原作は、向きで速さが変わらない
 for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5', 'ghfoe', 'ghshd', 'ghraid', 'ghgru']) { const far = (dash, back) => { let f = 0, x0 = 0; const r = run(set, flat, 108, i => { f = i; return { mx: i < 60 ? 0 : 1, dash: dash && i >= 60, aimX: back ? -1e6 : 1e6 }; }, m => { if (f < 60) x0 = m.x; }); return r.m.fallen ? 0 : (r.m.x - x0) / S.PXM; };   /* 60 f で向きを変えてから */
   const [a, b, c, d] = [far(false, 0), far(false, 1), far(true, 0), far(true, 1)]; say(b > 0.85 * a && d > 0.85 * c, `${set}：48 f で、歩き 前 ${a.toFixed(0)}・後ろ ${b.toFixed(0)} px、ダッシュ 前 ${c.toFixed(0)}・後ろ ${d.toFixed(0)} px`); }
-for (const set of ['gh1', 'gh2', 'gh3', 'gh4', 'gh5']) { let fell = 0; const n = 12, H = 16 * S.PXM;
+for (const set of ALL) { let fell = 0; const n = 12, H = 16 * S.PXM;
   for (let i = 0; i < n; i++) { const X = (10 + i * 27) * S.PXM; if (run(set, [flat[0], [X, X + 60, H, -50]], 240, f => ({ ...dash(f), aimX: -1e6 })).m.fallen) fell++; }
   say(!fell, `${set}：後ろ向きに段へダッシュして倒れた ${fell}/${n}`); }
 // 後ろ向きに歩く途中の切り返しも、体を大きく傾けずに短く終わる（逆へ動いている間も、進みたい向きへ噴く）
