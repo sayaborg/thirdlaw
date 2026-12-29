@@ -3049,8 +3049,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const push = inp.mx * m.vx > 0;
   // 着く足：床へ寄る速さを片脚では受けきれない時は、足を運ぶ余裕が無いので、両足の車輪で受ける（車輪では留まれない急な坂を除く）
   const land = (x, y) => { const r = groundRect(x, y + 0.05, m.ign), v = Math.max(0, -leaving({ x }, y)) * flatOf(r); return v * v > legStop(P, gM, P.fLeg1) * flatOf(r) && wheelUp(P, gM, Math.abs(slopeOf(r))) ? 'RL' : landOn(P, alongTop(r, m.vx, m.vy), push); };
-  // ダッシュの操作で車輪を使うか：車輪では上れない急な上り坂と、上がれない段の手前では、足で歩く（勢いのある間は landOn の決まりで車輪のまま）。段の前で車輪のまま押すと、前へ傾いて段に当たっては弾かれ、跳ぶ時も床を蹴れない
-  const wheels = f => inp.dash && !D.wall && wheelUp(P, gM, sgn(inp.mx) * slopeOf(groundRect(f.x, f.y + 0.05, m.ign)));
+  // ダッシュの操作で車輪を使うか：車輪では上れない急な上り坂と、上がれない段の手前で当たってよい速さまで落ちた時は、足で歩く（勢いのある間は landOn の決まりで車輪のまま）。段の前で車輪のまま押すと、前へ傾いて段に当たっては弾かれ、跳ぶ時も床を蹴れない
+  const wheels = f => inp.dash && !(D.wall && Math.abs(m.vx) < 1.2 * P.vTrip) && wheelUp(P, gM, sgn(inp.mx) * slopeOf(groundRect(f.x, f.y + 0.05, m.ign)));
   const hipUp = hp[1] - gnd(hp[0], m.y);
   if (m.getup && tilt < P.upTilt && hipUp > P.lAir && !standable(P, m.grab)) m.getup = 0;   // 体がほぼ立って、手足のつかむ床（m.grab）が滑る急な坂で、伸ばした脚も床に届かない：もう床を押せないので、起き上がりを終え、ふだんどおりに着地する
   if (m.getup && tilt < P.upTilt && hipUp > P.hCrouch) for (const f of feet) if (f.st === 'AIR' && Math.abs((f.mass ? f.px : hp[0] + P.lAir * Math.sin(f.phi || 0)) - f.x) < P.landTol) release(f);   // 起き上がり：体がほぼ立って、腰がしゃがんだ高さまで上がり、宙の足が体に追いついたら（着地と同じ landTol。段の横に残った足から踏み出すと、段に阻まれて同じ所へ下ろし続ける）、歩く時と同じ足の運びで、足を体の下へ置く。着いたら（下の onLeg）、立つ脚に代わる
