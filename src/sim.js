@@ -260,6 +260,7 @@ PDEF.ghlow = { from: 'gh5', ...foeJet(2.625), o: () => ({ ...grown(40, () => ({}
 PDEF.ghhov = { from: 'ghbig' };   // 面 3-1 の滑る機体：絵の高さ 48 px
 PDEF.ghgen = { from: 'gh5', ...foeJet(2.625), dash: [1.7, PXM] };   // ジェノスの機体：絵の高さ約 54 px。後ろへ下がる速さは原作の実測
 PDEF.ghmend = { from: 'gh5', ...foeJet(2.6, 5120 / 4608), walk: [1.6, PXM], dash: [2.6, PXM], jump: [4.2, 0.334] };   // エミルの補給機（51 px）：絵の高さ 46 px。速さは原作の定義 $C2:DB19
+PDEF.ghzer = { from: 'gh5', ...foeJet(3.56), o: () => ({ ...grown(80, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.7, PXM], jump: [5.5, 0.105] };   // 面 3-7 の大型兵器ツェルネンコ（86 px ＝ 12 m）：形は 5 番の機体を大きくした物とする【案】。速さと跳ぶ速さは定義 $C2:C28E
 PDEF.gharc = { from: 'gh5', ...foeJet(2.6, 2) /* 2：噴いて浮く間、遅れて付く脚も背中と肩だけで引く余裕【案】 */, lean: 0.1, walk: [1.6, PXM], dash: [2.6, PXM], jump: [5.2, 0.054], acc: [null, 0.0405 * 2, PXM, 0x2600 / 65536] };   // 2 倍：高さを保ちながら昇り降りする分【案】
 // 機体を降りた人（src/ride.js）：機体と同じ物理の体を、人の大きさにした物（全高 14 px ＝ 1.96 m。ヘルメットと靴を入れて【案】。原作の絵は 16 px）。重さは相似で決まり、装備ごと約 130 kg
 //  歩き 0.469 px／f（実。走りは無い）。原作は脚だけで 5.1 m 跳ぶが、人の脚では跳べないので、脚の跳びは約 0.4 m にし、背負った小型の噴射で原作の 5.1 m まで上がる【案。K の確認待ち】
@@ -994,7 +995,7 @@ function strike(m, x, y, jx, jy, leg = legLoad(m, x, y)) {
 }
 // 車（脚の無い、地面を走る物。物の欄 car に表 VCAR の行。試作 603）：重さのある 1 つの点として、位置から h px 下で地面に乗る。地面にいる間だけ、床の摩擦 μ×重さ までの力で、走る速さ walk（平らと坂。機体の VK_WALK と同じ並び）× mx へ寄せる。浮いている間は落ちるだけ。前の half px が壁なら止まる
 //  VCAR：tank 場面 7 の種類 38（組 $83:A21B）、jeep 場面 12 の種類 6C（組 $83:C1E9）、ghvan ガンハザード面 1-1 のトレーラー（走る速さは実、half は絵の長さ）、ghquad・ghtank 面 2-5 の 4 本足の機体と戦車（同じ）。h は物の ＋10、half は撃たれる箱、walk は組の ＋0E〜（プ＋実）。M 重さ kg【案】
-const VCAR = { tank: { h: 16, half: 32, walk: [0.625, 0.5, 0.4375, 0.375], M: 30000 }, jeep: { h: 8, half: 12, walk: [1.0625, 1.125, 0.5, 0.375], M: 1500 }, ghvan: { h: 17, half: 38, walk: [0.7], M: 12000 }, ghquad: { h: 20, half: 22, walk: [1.35], M: 7000 }, ghtank: { h: 41, half: 44, walk: [1.35], M: 45000 }, ghheli: { h: 24, half: 40, walk: [0], M: 9000 },
+const VCAR = { tank: { h: 16, half: 32, walk: [0.625, 0.5, 0.4375, 0.375], M: 30000 }, jeep: { h: 8, half: 12, walk: [1.0625, 1.125, 0.5, 0.375], M: 1500 }, ghvan: { h: 17, half: 38, walk: [0.7], M: 12000 }, ghquad: { h: 20, half: 22, walk: [1.35], M: 7000 }, ghtank: { h: 41, half: 44, walk: [1.35], M: 45000 }, ghheli: { h: 24, half: 40, walk: [0], M: 9000 }, ghzert: { h: 30, half: 26, walk: [0], M: 24000 }, ghzerl: { h: 43, half: 20, walk: [0], M: 20000 },
   sled: { h: 6, half: 24, walk: [0], M: 7000, mu: 0.4 } };   // sled：動けない機体を載せて引く、鉄のそり（機体ごとの重さ。mu は鋼と舗装の動摩擦。src/tow.js）
 const carHalt = e => e.x + e.vx * Math.abs(e.vx) / (2 * B.mu[0] * G);   // 今からブレーキをかけて止まれる所
 function carStep(e, mx, dt) { const C = e.car, h = C.h * PXM, d = 4 * PXM, at = x => groundAt(x, e.y), on = e.y - h <= at(e.x) + PXM / 2;

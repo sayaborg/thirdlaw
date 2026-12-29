@@ -19,7 +19,7 @@ const BRAIN = (function () {
   const COND = {
     face: b => { b.look = 1; }, faceGo: b => { b.look = 0; }, end: () => HERE, skip: () => 0, hover(b) { b.go = 1; },   // hover：床から浮いて進む体の係（$C4:7A10）。いつも行く向きへ動く
    
-    ordered: (b, o) => o.order, wall: (b, o) => o.wall && land(o), weak: (b, o) => o.low <= 0.25, hurt: (b, o) => o.hurt, hurtBeat: (b, o) => o.hurt && o.t & 256,
+    ordered: (b, o) => o.order, wall: (b, o) => o.wall && land(o), weak: (b, o) => o.low <= 0.25, half: (b, o) => o.low <= 0.5, hurt: (b, o) => o.hurt, hurtBeat: (b, o) => o.hurt && o.t & 256,
     closer: (b, o, n) => Math.abs(o.tx - o.x) < n,
     strayed: (b, o, n) => b.home !== null && Math.abs(b.home - o.cam - o.at) >= n && (b.dir = b.home - o.cam < o.at ? -1 : 1),   // 離れすぎた時だけ、置き場の方へ向く（読 $C4:7BAE）
     offscreen(b, o, n) { const m = s16(n); if (o.at > -24 - m && o.at < 280 + m) return 0; b.dir = o.at < 128 ? 1 : -1; return 1; },
@@ -42,6 +42,8 @@ const BRAIN = (function () {
     sway(b, o, n) { if (!(b.f - 1 & 8)) b.goal = o.tx - o.tface * n; return head(b, o, b.goal) < 16 ? 0 : STAY; },   // 相手の後ろへ回りこむ
     auto(b) { b.auto[0] = 1; }, cease(b) { b.auto[0] = 0; }, auto2(b) { b.auto[1] = 1; }, cease2(b) { b.auto[1] = 0; },
     set(b, o, v) { mark(b, v, 1); if (v & 0x8000) o.shoot(0); if (v & 0x4000) o.shoot(1); }, unset(b, o, v) { mark(b, v, 0); }, level(b, o, v) { b.level = (v & 255) * 4 - 768; },   // 欄 $2E：0200・0100 は撃ち続ける（主・副）、8000・4000 は 1 発（主・副）。level：床から浮く高さ px（$C1:EC61）
+    levelHere(b, o) { b.level = o.mid; }, levelBy(b, o, n) { b.level = o.tmid + s16(n); },   // 今の高さ・相手の高さから n px 下に保つ（読 $C1:EEFB・EED4）
+    task: (b, o, id, pic) => (o.task(id, pic, b.f) ? STAY : 0),   // 係を替える（読 $C1:F915）：殴る・蹴り下ろすなど、脚本の外の 1 つの動き。体の側（gunhazard.js の MOVES）が、終わるまで真を返す
     burn(b) { b.burn = 1; }, fly(b) { b.burn = 2; b.go = 1; }, coast(b) { b.burn = 0; },   // 噴射で level の高さを保つ。burn：宙にいる間だけ、fly：床からも飛び立つ
     flag(b, o, v) { if (v & 16) b.fast = 1; if (v & 256) b.hold = 1; }, unflag(b, o, v) { if (v & 16) b.fast = 0; if (v & 256) b.hold = 0; }, put(b, o, field, v) { if (field === 0x36) b.aim = v; },   // 欄 $36：砲の向き aim（1 周が 0x10000）。旗 0100（hold）の間は、相手を追って回さない
     fast(b) { b.fast = 1; }, slow(b) { b.fast = 0; },

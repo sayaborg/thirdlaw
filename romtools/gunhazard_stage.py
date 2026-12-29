@@ -754,4 +754,41 @@ def atlas():
     ball.save(os.path.join(OUT, 'ghroot.png'))
 
 
-if __name__ == '__main__': {'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+# 大型兵器ツェルネンコのコマ：物の絵の番地（枠の ＋8）。立つ・歩く 8 枚・殴る（下から 95BE と、正面へ 9548 の、それぞれ振りかぶる・伸ばす・戻す）・しゃがむ・昇る・落ちる・蹴り下ろす・着地
+ZERN = (0xD5C8, 0xD5EF, 0xD616, 0xD642, 0xD66E, 0xD69A, 0xD6C6, 0xD6F2, 0xD911, 0xD932, 0xD953, 0xD9F8, 0xDA2B, 0xDA85, 0xDAD2, 0xDAF3, 0xDB4E, 0xDBBE, 0xDD10, 0xDD5E, 0xDD85, 0xDDAC, 0xDDFA, 0xDDD3)
+ZTOP = (0xD719, 0xE09F, 0xE0DC, 0xE14D)   # 飛ぶ上半身：浮く・ためる・伸ばす・伸びきる
+OFFICER = {'eremiya': 4, 'escort': 2, 'escort2': 8}   # 会話の頁 → 顔（士官・叫ぶ兵・兵）
+
+
+def zern():
+    """面 3-7 の大型兵器ツェルネンコ（一体の時・飛ぶ上半身・残る脚）・脚の砲の弾・士官と兵の顔。先に ghzern.py。炎や爆発の重ならない姿を選ぶため、同じ番地の絵のうち、いちばん画素の少ないコマを取る"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, two, u
+    p = Play('/tmp/ghzern_ph14.st', 'ghzern_art'); p.save = lambda *a: None; LOW, TOP, best, most, seen = 0xF40, 0xF80, {}, {}, {}
+    size = lambda im: int((np.array(im)[..., 3] > 0).sum())
+    def tick(gap):   # 自機を、ボスから gap px（負なら左の端）の所に置く
+        w = p.w(); d = two(w, LOW + 0x16) - two(w, SUIT + 0x16); far = two(w, SUIT + 0x16) > 14
+        if u(w, LOW) in (0xC812, 0xC818): p.put(SUIT + 0x16, 8 if two(w, LOW + 0x16) > 128 else 248)   # 殴る間は、自機を絵の外へどける
+        p.put(SUIT + 0x24, 7000); k = p.talk(); p.step(k if k is not None else (['LEFT'] if far else []) if gap < 0 else ['RIGHT'] if d > gap else ['LEFT'] if d < -gap else [])
+    def look(a, tag):
+        w = p.w(); x, k = two(w, a + 0x16), (tag, u(w, a + 8))
+        if not u(w, a) or not 72 < x < 184 or seen.get(k, 0) > 14: return
+        seen[k] = seen.get(k, 0) + 1; im = alone(sprite(p, a, 72)); im = im.transpose(Image.FLIP_LEFT_RIGHT) if not u(w, a + 0xA) & 0x4000 else im; n = size(im)
+        if k not in best or n < size(best[k]): best[k] = im
+        if k not in most or n > size(most[k]): most[k] = im
+    for _ in range(140): tick(-1)
+    at = p.e.save()
+    for _ in range(1700): look(LOW, 'one'); tick(40)
+    p.e.load(at); p.e.step([]); p.put(LOW + 0x24, 1300); shot = None
+    for f in range(1500):
+        if u(p.w(), TOP): look(TOP, 'top')
+        if f == 700: p.put(LOW + 0x16, 180)   # 脚は画面の端で半分隠れているので、中へ動かす
+        if u(p.w(), TOP) and f > 700: look(LOW, 'legs')
+        w = p.w(); b = [a for a in range(0xB80, 0xE00, 0x40) if u(w, a) in (0xDAD0, 0xDAD3) and 40 < two(w, a + 0x16) < 200 and abs(two(w, a + 0x16) - two(w, TOP + 0x16)) > 60]
+        if b and shot is None: shot = alone(sprite(p, b[0], 12))
+        tick(-1)
+    print('無い', [hex(k) for k in ZERN if ('one', k) not in best], [hex(k) for k in ZTOP if ('top', k) not in best])
+    paper([best['one', k] for k in ZERN], 'ghzer'); paper([best['top', k] for k in ZTOP] + [most['top', ZTOP[0]]], 'ghzert'); paper([next(v for k, v in best.items() if k[0] == 'legs')], 'ghzerl'); paper([shot], 'ghtail')
+    P = np.load('/tmp/ghzern_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in OFFICER.items()]
+
+
+if __name__ == '__main__': {'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
