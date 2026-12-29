@@ -3099,7 +3099,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   if (!m.jump && tilt < P.upTilt && (inp.mx ? touch && inp.mx * m.vx < P.vTrip : Math.hypot(m.vx, m.vy) < P.upStill) && feet.some(f => f.st === 'ST')) for (const f of feet) if (f.st === 'AIR') release(f);   // 片足で立って止まっているか、進もうとして体が地形につかえている：宙の足は、真下に届く床が無いので、置ける所へ運ぶ
   const allST = feet.every(f => f.st === 'ST'), allRL = rolls(m), down = feet.filter(onLeg), along = f => alongTop(groundRect(f.x, f.y + 0.05, m.ign), m.vx, m.vy);
   if (allST && feet.every(wheels) || !allRL && !m.jump && feet.every(f => f.st === 'RL' || f.st === 'ST' && landOn(P, along(f), push) === 'RL')) { for (const f of feet) f.st = 'RL'; }
-  else if (down.length && !D.both && down.every(f => f.st === 'RL' && !wheels(f) && Math.abs(along(f)) < (push ? 1.08 : 0.95) * footV(P, push)) && Math.abs(wrap(m.th)) < 0.3) { for (const f of down) f.st = 'ST'; }   // 片足だけ床にある時も、その足で決める
+  else if (down.some(f => f.st === 'RL') && !D.both && down.every(f => f.st === 'ST' || !wheels(f) && Math.abs(along(f)) < (push ? 1.08 : 0.95) * footV(P, push)) && Math.abs(wrap(m.th)) < 0.3) { for (const f of down) f.st = 'ST'; }   // 片足だけ床にある時も、着く拍がずれて片足だけ車輪の時も、床にある足で決める
   else if (allST && (!m.jump || (m.jPrep && !m.jLow))) {
     // 進みたい向きへの勢いで届く所 xi（倒立振り子：腰の高さ h から √(h／重さ) 秒ぶん）でも、支えの範囲（D.lo〜D.hi）がまだ前にある間は、床に押し戻されるだけで進めない：離れが小さくても足を運ぶ（設計の見直し 139）
     const dir = sgn(inp.mx), xi = m.x + m.vx * Math.sqrt(Math.max(0, hp[1] - Math.min(feet[0].y, feet[1].y)) / Math.max(gM, 1));
