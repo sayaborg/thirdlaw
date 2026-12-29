@@ -535,7 +535,7 @@ const GH = (function () {
   const RADAR = { ph: 'climb', van: null,
     first(w, s) { sight(s, [SITE.left]); s.rain = { pic: 'ghsnow', step: [8, -4] }; s.gen = unit(s, 'gen', SITE.gen[0], { pilot: (w2, e) => e.pad || stand, y: ground(s, ...SITE.gen), face: -1 }); s.men = SITE.men.map(([x, y]) => stroll(s, 'ghgi', x, y + 8 - MAN.h)); w.enemies.push(s.gen, ...s.men);
       say(s, 'start', 'ブレンダ：ここが、反政府軍と落ち合う予定の場所よ。……応答がないわ。もう少し前進してみましょう', 6); },
-    goal: { climb: ['右へ進み、雪山を登る', SITE.gen[0]], pass: ['谷を越えて、レーダーサイトへ向かう', SITE.men[0][0]], raid: ['政府軍の機体を倒す', nearest], last: ['政府軍の機体を倒す', nearest] },
+    goal: { climb: ['右へ進み、雪山を登る', SITE.gen[0]], pass: ['谷を越えて、レーダーサイトへ向かう', SITE.men[3][0]], raid: ['政府軍の機体を倒す', nearest], last: ['政府軍の機体を倒す', nearest] },
     steps: {
       climb(w, s) { waves(w, s); if (s.camL < SITE.peak - 1 || s.my(w.m.y) > SITE.gen[1] + 60) return; sight(s, [SITE.peak, SITE.peak]); s.song = { no: '48' }; say(s, 'genos', 'ジェノス：お前はヨハンセンに試されているのだ。この先のレーダー基地が、政府軍の攻撃を受けている。守り通せば、向こうから連絡してくるだろう', 8); s.ph = 'genos'; },
       genos(w, s) { if (!quiet(s)) return; s.gen.pad = { mx: 1, jump: false, ax: s.gen.x - 9 }; s.ph = 'part'; },   // 自機に銃を向けたまま、後ろへ下がって去る
