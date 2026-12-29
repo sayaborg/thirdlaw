@@ -83,6 +83,7 @@ const GHBRAIN = {
     "A520": ["A52A", [["high"], ["goto", "A544"]], {"A544": [["cease"], ["coast"], ["goal", 200], ["script", "A49E"]], "A52A": [["level", 206], ["fly"], ["auto"], ["goal", 48], ["reach"], ["goal", 192], ["reach"], ["goal", 128], ["reach"], ["cease"], ["coast"], ["goal", 200], ["script", "A49E"]]}],
     "B1CA": ["B1E6", [["face"], ["end"], ["strayed", 240], ["script", "B8EA"], ["ordered"], ["script", "B058"], ["wall"], ["call", "E8FA"]], {"E8FA": [["move"], ["downElse", "E90E"], ["markY"], ["jump"], ["dirX"], ["move"], ["ifSameY", "E912"]], "E912": [["flip"], ["move"], ["wait", 48]], "E90E": [["move"]], "B1E6": [["lot", [80, "B1EA"], [48, "EB14"], [48, "EABE"], [32, "E9C6"], [32, "EA66"], [16, "E986"]]], "E986": [["stop"], ["wait", 32], ["move"]], "EA66": [["move"], ["wait", 32], ["stop"]], "E9C6": [["stop"], ["crouch"], ["wait", 32], ["rise"], ["until", 0]], "EABE": [["move"], ["dash"], ["flag", 16], ["goal", 64], ["auto"], ["reach"], ["cease"], ["move"]], "EB14": [["stop"], ["down"], ["move"]], "B1EA": [["ifFire", 32768, "EA02"], ["move"], ["range", 96, 32], ["stop"], ["burst", 8199]], "EA02": [["stop"], ["burst", 16391], ["wait", 16]]}],
     "B8A6": ["B8BA", [["face"], ["end"], ["ordered"], ["script", "B058"], ["wall"], ["call", "E8FA"]], {"E8FA": [["move"], ["downElse", "E90E"], ["markY"], ["jump"], ["dirX"], ["move"], ["ifSameY", "E912"]], "E912": [["flip"], ["move"], ["wait", 48]], "E90E": [["move"]], "B8BA": [["move"], ["lot", [128, "EA66"], [64, "B8C0"], [48, "EAE8"], [16, "EB00"]]], "EB00": [["move"], ["flag", 16], ["range", 48, 8], ["unflag", 16], ["stop"]], "EAE8": [["move"], ["flag", 16], ["range", 96, 32], ["unflag", 16], ["stop"], ["wait", 32]], "B8C0": [["crowd", 8, "B8DC"], ["stop"], ["wait", 48], ["skip", "F9E5"], ["drop", "BA7D", "0000"], ["move"], ["wait", 16]], "B8DC": [["move"], ["range", 64, 32], ["wait", 16]], "EA66": [["move"], ["wait", 32], ["stop"]]}],
+    "B264": ["B294", [["face"], ["end"], ["strayed", 240], ["script", "B8EA"], ["ordered"], ["script", "B058"], ["wall"], ["call", "E8FA"], ["low"], ["goto", "EB4E"], ["hurtBeat"], ["goto", "E864"], ["offscreen", 65520], ["goto", "E99E"]], {"E99E": [["move"], ["jump"], ["dirX"], ["while", 1]], "E864": [["move"], ["jump"], ["leap", 65280, 64384]], "EB4E": [["move"], ["auto"], ["goto", "E87C"]], "E87C": [["move"], ["jump"], ["falling"], ["level", 206], ["burn"], ["goalAny"], ["reach"], ["reachIn", 32], ["goalAny"], ["reachIn", 32], ["coast"]], "E8FA": [["move"], ["downElse", "E90E"], ["markY"], ["jump"], ["dirX"], ["move"], ["ifSameY", "E912"]], "E912": [["flip"], ["move"], ["wait", 48]], "E90E": [["move"]], "B294": [["lot", [80, "EAE8"], [96, "E9E0"], [32, "E93A"], [24, "EABE"], [16, "E95A"], [8, "E986"]]], "E986": [["stop"], ["wait", 32], ["move"]], "E95A": [["move"], ["fast"], ["range", 0, 64], ["slow"], ["stop"], ["wait", 32], ["move"]], "EABE": [["move"], ["dash"], ["flag", 16], ["goal", 64], ["auto"], ["reach"], ["cease"], ["move"]], "E93A": [["move"], ["sway", 24], ["stop"], ["wait", 32], ["move"]], "E9E0": [["stop"], ["wait", 16], ["burst", 8199], ["cease"], ["wait", 16]], "EAE8": [["move"], ["flag", 16], ["range", 96, 32], ["unflag", 16], ["stop"], ["wait", 32]]}],
     "812E": ["813A", [["phase", 15], ["goto", "8150"]], {"8150": [["goal", 128], ["reach"], ["coast"], ["shut", 16], ["advance"], ["script", "81AE"]], "813A": [["level", 206], ["fly"], ["goal", 48], ["reach"], ["goal", 192], ["reach"], ["goto", "8140"]], "8140": [["goal", 48], ["reach"], ["goal", 192], ["reach"], ["goto", "8140"]]}],
     "81AE": ["81CA", [["face"], ["end"], ["low"], ["goto", "E87C"], ["offscreen", 65520], ["goto", "8216"], ["wall"], ["goto", "8216"]], {"8216": [["move"], ["jump"], ["dirX"], ["while", 1], ["move"]], "E87C": [["move"], ["jump"], ["falling"], ["level", 206], ["burn"], ["goalAny"], ["reach"], ["reachIn", 32], ["goalAny"], ["reachIn", 32], ["coast"]], "81CA": [["lot", [96, "AFB2"], [32, "8200"], [16, "81EA"], [16, "81CE"], [24, "E93A"], [72, "820A"]]], "820A": [["move"], ["jump"], ["leap", 256, 64896]], "E93A": [["move"], ["sway", 24], ["stop"], ["wait", 32], ["move"]], "81CE": [["move"], ["dash"], ["fast"], ["goal", 64], ["auto"], ["reach"], ["goal", 176], ["reach"], ["move"], ["slow"], ["cease"]], "81EA": [["goal", 128], ["move"], ["jump"], ["dirX", 384], ["falling"], ["auto"], ["burn"], ["script", "8224"]], "8200": [["move"], ["jump"], ["falling"], ["script", "8244"]], "AFB2": [["move"], ["goal", 176], ["reach"], ["stop"], ["burst", 8207], ["move"]]}],
     "8224": ["8232", [["face"], ["end"], ["foot"], ["goto", "81EA"]], {"81EA": [["goal", 128], ["move"], ["jump"], ["dirX", 384], ["falling"], ["auto"], ["burn"], ["script", "8224"]], "8232": [["level", 204], ["reach"], ["cease"], ["wait", 16], ["coast"], ["script", "81AE"]]}],
@@ -146,7 +147,8 @@ const GHBRAIN = {
     "5-6": [1, [[512, 2048, 0, 32767, 2, 60, [["DF7A", 1, "B82A", 96, 1]]]], 2400],
     "5-7": [1, [[1024, 32767, 0, 32767, 2, 100, [["DF36", 1, "B82A", 96, 1], ["DF36", 0, "B82A", 96, 1]]]], 4000],
     "5-8": [1, [[768, 2560, 0, 32767, 3, 120, [["B4CE", 1, "B634", 80, 1], ["B4CE", 0, "B5A4", 80, 1]]]], 2400],
-    "5-9": [1, [[640, 2304, 0, 32767, 3, 120, [["AF46", 1, "B1CA", 64, 1], ["B10A", 1, "B8A6", 48, 1]]]], 2400] },
+    "5-9": [1, [[640, 2304, 0, 32767, 3, 120, [["AF46", 1, "B1CA", 64, 1], ["B10A", 1, "B8A6", 48, 1]]]], 2400],
+    "5-4": [1, [[512, 32767, 0, 32767, 3, 120, [["B012", 0, "B264", 64, 1], ["B4CE", 1, "B5A4", 32, 1]]]], 2000] },
   posts: {
     "1-1": [],
     "1-2": [],
@@ -182,7 +184,8 @@ const GHBRAIN = {
     "5-6": [],
     "5-7": [[1304, 408, "AECA", "B7F6", 1], [1576, 408, "AECA", "B7F6", 1], [1608, 408, "AECA", "B7F6", 1], [1944, 408, "AECA", "B7F6", 1], [2312, 408, "AECA", "B7F6", 1], [2776, 408, "AECA", "B7F6", 1], [2760, 152, "AECA", "B7F6", 1], [2392, 152, "AECA", "B7F6", 1], [2328, 152, "AECA", "B7F6", 1], [1768, 152, "AECA", "B7F6", 1], [1720, 152, "AECA", "B7F6", 1]],
     "5-8": [[4456, 392, "BB33", "BFB0", 1]],
-    "5-9": [] },
+    "5-9": [],
+    "5-4": [] },
   boxes: {
     "1-1": [],
     "1-2": [],
@@ -218,5 +221,6 @@ const GHBRAIN = {
     "5-6": [],
     "5-7": [],
     "5-8": [],
-    "5-9": [] } };
+    "5-9": [],
+    "5-4": [] } };
 if (typeof module !== 'undefined') module.exports = { GHBRAIN };
