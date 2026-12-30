@@ -111,6 +111,7 @@ FOES = {
     'ghcan2': [0xB1F6, 'gh91a_8', [0x9C47, 0x9C68, 0x9C47, 0x9C47], ['ghcan3', 'ghcanv']],
     'ghhop': [0xB012, 'ghwall_ship', [0x8BCA, 0x8A5F, 0x8A48, 0x8A31, 0x8AD9, 0x8AF7], []],
     'ghbug': [0xB81C, 'galeB_jump', run(0x9CBB, 23, 8), []],
+    'ghwgun': [0xB85A, 'gh113_kBA7D', [0x9ECC], ['ghwgunv']],
     'ghcsr': [0xB40E, 'ghbpb_in', [*run(0xB7A5, 35, 8), 0xBA1B, 0xB80E, 0xB7A5], []],
     'ghrok': [0xB090, 'ghden_foe', [*run(0x8DF6, 30, 9), 0x8F30, 0x8F71, 0x9086, 0x90CB, 0x90EC, 0x9114, 0x9164, 0x913C], ['ghrokv']],
     'ghjun': [0xB056, 'chk_26', [*run(0x8C19, 25, 8), 0x8D41, 0x8D01, 0x8D21], []],
@@ -163,5 +164,27 @@ def sheet(name, d, state, pics, kin):
         print(who, '角', top, 'コマ', len(rows[0]), '今の絵にだけある画素', bad, '対応の無い色', len(lost))
 
 
+# 体の絵とは別に重ねる砲：絵の名前 → [定義, その敵の居る状態, 一辺の半分 px]。横が砲の角の番号、まん中が砲の付け根
+GUNS = {'ghcgun': [0xBE7F, 'ghcam_go', 64], 'ghbsg': [0xBD73, 'ghduoA_15', 40]}
+
+
+def gun(name, d, state, n):
+    P = parse2(open('/tmp/' + state + '.st', 'rb').read()); w = P['ram'][:0x20000]; u = lambda a: w[a] | w[a + 1] << 8
+    a = next(q for q in range(0xE80, 0x1340, 0x40) if u(q) and u(q + 0x30) == d); L = arms(d); O = Image.new('RGBA', (2 * n * len(L), 2 * n))
+    for i, k in enumerate(L): O.paste(paint(P, u(a + 0xA), flat(k, w[a + 5], None), n).transpose(Image.FLIP_LEFT_RIGHT), (2 * n * i, 0))
+    O.save(OUT + name + '.png', optimize=True); print(name, '角', len(L))
+
+
+def bishop(n=60):
+    """ghbsn.png：ビショップの新型の、背の砲を除いた体。横は、揺れる姿 5 枚 × 前の砲口を開く 5 段（枚の番号 ＝ 姿 ＋ 5 × 段）。
+    体の絵（$A8:AE2D〜）の「腕」は 2 つ：$C1:7706 が背の砲（GUNS の ghbsg）、$C1:778F が脚と砲口（表 $C4:8FD9 を $1CE8 の 1/4 で引く）"""
+    d, state = GUNS['ghbsg'][:2]; P = parse2(open('/tmp/' + state + '.st', 'rb').read()); w = P['ram'][:0x20000]; u = lambda a: w[a] | w[a + 1] << 8
+    a = next(q for q in range(0xE80, 0x1340, 0x40) if u(q) and u(q + 0x30) == d); base, bank = u(a + 0xA), 0xA8; O = Image.new('RGBA', (2 * n * 25, 2 * n))
+    for i, k in enumerate(run(0xAE2D, 35, 5)):
+        L = parts(k, bank); dy = next(q[2] for q in L if q[0] == '腕' and q[3] == 0x778E); body = [q[1:] if q[0] == '絵' else q for q in L if q[0] in ('絵', '転送')]
+        for leg in range(5): O.paste(paint(P, base, flat(at(0x48FD9 + 2 * leg), bank, None, 0, dy) + body, n).transpose(Image.FLIP_LEFT_RIGHT), (2 * n * (i + 5 * leg), 0))
+    O.save(OUT + 'ghbsn.png', optimize=True); print('ghbsn', 25)
+
+
 if __name__ == '__main__':
-    for q in sys.argv[1:] or FOES: sheet(q, *FOES[q])
+    for q in sys.argv[1:] or [*FOES, *GUNS, 'ghbsn']: bishop() if q == 'ghbsn' else gun(q, *GUNS[q]) if q in GUNS else sheet(q, *FOES[q])

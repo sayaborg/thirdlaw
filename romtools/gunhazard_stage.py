@@ -919,21 +919,20 @@ def barak():
     paper([A[k, LEVEL.get(k, 0x46)] for k in BIRD], 'ghbrd')
     B = film(0xB1B8, lambda w, a: u(w, a + 8), lambda w, f: ['RIGHT'] + ['B'] * (f % 60 < 30) if cam(w)[0] < 2950 else ['RIGHT'] if two(w, SUIT + 0x16) < 150 and f % 500 < 200 else ['LEFT'] if f % 500 > 440 else [], 6000, lambda w, f: cam(w)[0] < 2816 or f % 700 > 60)
     paper([B[k] for k in TUBE], 'ghtub')
-    # 砲艦：砲身（字 160〜167・色 6）を体（字 100〜15F・色 2 と 6）と分けて描く。絵は左向きにそろえる
-    p.e.load(open('/tmp/ghcam_go.st', 'rb').read()); p.e.step([]); F, body, gun, seen = 0xF40, {}, None, {}
+    # 砲艦の体（字 100〜15F・色 2 と 6）。絵は左向きにそろえる
+    p.e.load(open('/tmp/ghcam_go.st', 'rb').read()); p.e.step([]); F, body, seen = 0xF40, {}, {}
     def cut(P, sel, x, y, n): im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(P, 3, 0x6000, sel=sel)), (100, 100)); return im.crop((x + 100 - n, y + 100 - n, x + 100 + n, y + 100 + n))
     for i in range(3000):
         if i == 1200: p.put(F + 0x24, 700)   # 耐久が半分を切ると、画面のまん中でも開く
         w = p.w(); x, y, pic, right = two(w, F + 0x16), two(w, F + 0x1A), u(w, F + 8), not u(w, F + 0xA) & 0x4000
-        if 56 < x < 200 and 44 < y < 180 and (pic in SKIFF and seen.get(pic, 0) < 12 or gun is None and right and 0x3F <= int(w[F + 0x37]) <= 0x44):
+        if 56 < x < 200 and 44 < y < 180 and (pic in SKIFF and seen.get(pic, 0) < 12):
             P = parse2(p.e.save())
             if pic in SKIFF and seen.get(pic, 0) < 12:   # 砂ぼこりの重ならない、画素のいちばん少ないコマ
                 q = cut(P, lambda o: o['pal'] in (2, 6) and 0x100 <= o['name'] < 0x160, x, y, 72); n = int((np.array(q)[..., 3] > 0).sum())
                 if n > 2000: seen[pic] = seen.get(pic, 0) + 1; body[pic] = min(body.get(pic, (n, q.transpose(Image.FLIP_LEFT_RIGHT) if right else q)), (n, q.transpose(Image.FLIP_LEFT_RIGHT) if right else q), key=lambda v: v[0])
-            if gun is None and right and 0x3F <= int(w[F + 0x37]) <= 0x44: gun = cut(P, lambda o: 0x160 <= o['name'] <= 0x167, x + PIVOT[0], y + PIVOT[1], 48)
         p.guard(); p.step([] if i % 200 < 150 else ['LEFT'] if two(w, SUIT + 0x16) > 128 else ['RIGHT'])
-    print('無い', [hex(k) for k in SKIFF if k not in body], gun and gun.getbbox())
-    paper([body[k][1] for k in SKIFF if k in body], 'ghcam'); paper([gun], 'ghcgun')
+    print('無い', [hex(k) for k in SKIFF if k not in body])
+    paper([body[k][1] for k in SKIFF if k in body], 'ghcam')   # 砲は gunhazard_arms.py が組む
     P = np.load('/tmp/ghbarak_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in WOMAN.items()]
 
 
@@ -1084,10 +1083,10 @@ def core():
     # 壁の砲：台に、30° おきの 5 つの向きの砲身。上 60° から下 60° の順。壁の右側にいる物の絵（左向き）
     p.e.load(open('/tmp/ghcore_maze.st', 'rb').read()); p.e.step([]); X, Y = SHIFT['4-5B']; cx, cy = 1688, 2808; wall = []
     for _ in fly(p, 1610 - X, cy - Y, 620, 2): pass
-    for a in (-60, -30, 0, 30, 60):
+    for a in (0,):   # 角ごとの姿は gunhazard_arms.py が組む
         x, y = int(cx - 70 * np.cos(np.radians(a))), int(cy + 70 * np.sin(np.radians(a)))
         for _ in fly(p, x - X, y - Y, 150, 2): pass
-        wall.append(alone(sprite(p, slots(p, 0xB85A)[0], 24)))
+        wall.append(alone(sprite(p, slots(p, 0xB85A)[0], 32)))
     paper(wall, 'ghwgun')
     P = np.load('/tmp/ghcore_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in {'kom': 7, 'kom2': 5}.items()]; P = np.load('/tmp/ghcoreB_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in {'nav': 5, 'nav2': 14}.items()]
 
@@ -1797,17 +1796,8 @@ def depot():
 def lair():
     """面 8-1 の 2 回目の訪問（館・地下の兵器工場・監房）：ビショップの新型（ghbsn.png）、撃たれて倒れたルーク（ghlukd.png）、逃げる輸送機の昇る台（ghdock.png。物と同じように動く背景）、監房の柱の折れた跡（ghruin23.png）。先に ghlair.py go で段ごとの状態を作る"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); import bg; import gunhazard_field as F; from ghplay import SUIT, Play, two, u
-    p = Play('/tmp/ghduoA_14.st', 'ghlair_art'); p.save = lambda *a: None; best = {}
+    p = Play('/tmp/ghlast_0_1_36.st', 'ghlair_art'); p.save = lambda *a: None   # ビショップの新型は gunhazard_arms.py が組む
     find = lambda foe: next((a for a in range(0xE40, 0x1340, 0x40) if u(p.w(), a) and u(p.w(), a + 0x30) == foe), None)
-    for f in range(1500):   # ルークは画面の外へどけ、自機は左の下に置く（腕の向きがそろう）。いちばん多く出た同じ絵＝弾や火の重ならないコマ
-        w = p.w(); L, B = find(0xDC3E), find(0xBD73)
-        if L: p.put(L + 0x16, 2000); p.put(L + 0x1A, 300)
-        if B:
-            p.put(B + 0x24, 7000); x, y = two(w, B + 0x16), two(w, B + 0x1A)
-            if 62 < x < 194 and 60 < y < 160 and u(w, B + 0xA) & 0x4000 and abs(x - two(w, SUIT + 0x16)) > 84:
-                im = alone(sprite(p, B, 60)); q = best.setdefault(u(w, B + 8), {}).setdefault(im.tobytes(), [0, im]); q[0] += 1
-        dx = 768 - u(w, 0x89) - two(w, SUIT + 0x16); p.guard(); t = p.talk(); p.step(t if t is not None else ['RIGHT'] if dx > 8 else ['LEFT'] if dx < -8 else [])
-    best = {k: max(v.values(), key=lambda q: q[0]) for k, v in best.items()}; print({hex(k): v[0] for k, v in best.items()}); paper([best[k][1] for k in BISHOP], 'ghbsn')
     p.e.load(open('/tmp/ghlast_0_1_36.st', 'rb').read()); p.e.step([]); im = None
     for _ in range(200):
         p.guard(); p.step(p.talk() or []); a = find(0xE0AA)
@@ -1818,7 +1808,6 @@ def lair():
     im = Image.fromarray(F.picture(p.e.save(), ram, F.parts(ram))); im.crop((176, 64, 208, 144)).save(os.path.join(OUT, 'ghruin23.png')); p.e.em = None
 
 
-BISHOP = [0xAE2D, 0xAE50, 0xAE73, 0xAE96, 0xAEB9]
 KIDS = [0xE634, 0xE628, 0xE62E, 0xE634, 0xE63A]   # 子供：立つ・歩く 4 枚
 ANITA = [0xE849, 0xE843, 0xE849, 0xE84F, 0xE855, 0xE874]
 
