@@ -568,7 +568,7 @@ def lowgun():
         if len(keg) == 8: paper(keg, 'ghkeg'); break
 
 
-GLOW = {(248, 232, 112, 255), (248, 176, 72, 255), (248, 248, 248, 255)}   # 銃口の炎の色。機体の色が違っても同じ
+GLOW = {(248, 232, 112, 255), (248, 176, 72, 255), (216, 144, 48, 255), (248, 248, 248, 255)}   # 銃口の炎の色。機体の色が違っても同じ
 
 
 def recolor(p, src, name, mark, step, n):
@@ -1794,4 +1794,37 @@ def rally():
         recolor(p, src, src.rstrip('2') + 'v', foe, go, n)
 
 
-if __name__ == '__main__': {'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def bombard():
+    """面 9-2：空中艦（ghraider.png。2 枚目の背景に描いてある）、落とす爆弾（ghcanis.png）、紫の盾の機体と爆撃機（ghshdv・ghbmrv.png）。地図は gunhazard_field.py 9-2。先に scratch/verify/ghstage.py（start 9-2 bomb、go bomb …）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
+    from snesgfx import blocks, rgb555
+    p = Play('/tmp/ghbomb_in.st', 'ghbomb_art'); p.save = lambda *a: None; ship = np.zeros((312, 312, 4), np.uint8); LEFT, TOP = 56, 64   # LEFT：物の位置から左へ何 px まで取るか、TOP：世界の縦 0 に当たる、背景の表の行
+    here = lambda k: next((a for a in range(0xE40, 0x1340, 0x40) if u(p.w(), a) and u(p.w(), a + 0x30) == k), None)
+    def deck():   # 背景の表 $5000 語の 256×256
+        b = blocks(p.e.save()); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
+        for i, e in enumerate(V.view('<u2')[0x5000:0x5400].tolist()):
+            q = np.unpackbits(V[(e & 0x3FF) * 32:][:32].reshape(2, 8, 2, 1), axis=3); t = q[0, :, 0] + 2 * q[0, :, 1] + 4 * q[1, :, 0] + 8 * q[1, :, 1]; y, x = divmod(i, 32)
+            if e & 0x4000: t = t[:, ::-1]
+            if e & 0x8000: t = t[::-1]
+            for c in range(1, 16): im[y * 8:y * 8 + 8, x * 8:x * 8 + 8][t == c] = (*rgb555(int(cg[(e >> 10 & 7) * 16 + c])), 255)
+        return im
+    for state, n, late in (('11', 330, 0), ('11', 330, 20), ('11', 330, 40), ('13', 330, 0), ('24', 260, 0), ('24', 260, 30), ('26', 200, 0)):
+        p.e.load(open(f'/tmp/ghbomb_{state}.st', 'rb').read())
+        for f in range(n):
+            w, a = p.w(), here(0xCE4A)
+            if a and f % 6 == 0 and two(w, 0x8B) < 16 and two(w, a + 0x1A) + two(w, 0x8B) < 40:   # 画面が上の端まで上がっている間だけ、上の行まで読みこまれる
+                o = np.arange(8, 248) - two(w, a + 0x16); o = o[(o >= -LEFT) & (o < 312 - LEFT)]; new, old = deck()[TOP:TOP + 104, (o + 192) % 256], ship[:104, o + LEFT]; ship[:104, o + LEFT] = np.where(old[..., 3:] == 0, new, old)
+            p.guard(); p.step(p.talk() or (['A'] if (f + late) % 60 < 45 else []))
+    paper([Image.fromarray(ship)], 'ghraider')
+    p.e.load(open('/tmp/ghbomb_24.st', 'rb').read()); seen = {}
+    for f in range(1000):
+        w = p.w()
+        for a in range(0xE40, 0x1340, 0x40):
+            if u(w, a) and u(w, a + 0x30) == 0xD290 and 26 < two(w, a + 0x1A) < 190 and 30 < two(w, a + 0x16) < 226: seen.setdefault(u(w, a + 8), sprite(p, a, 20, True))
+        p.guard(); p.step(p.talk() or ['RIGHT'])
+    paper([seen[k] for k in (0xDE93, 0xDE9E, 0xDE88)], 'ghcanis')
+    def go(): p.guard(); p.step(p.talk() or (['RIGHT'] if p.f % 300 < 120 else ['LEFT'] if p.f % 300 > 260 else []))
+    for src, foe in (('ghshd', 0xAF46), ('ghbmr', 0xBB7F)): p.e.load(open('/tmp/ghbomb_5.st', 'rb').read()); recolor(p, src, src + 'v', foe, go, 3000)
+
+
+if __name__ == '__main__': {'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
