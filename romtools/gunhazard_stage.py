@@ -1452,7 +1452,7 @@ def rail():
 
 
 def fleet():
-    """面 7-3：空（gh_7-3sky_far.png。画面に止まっている雲。VRAM の $5000 語の地図）・海面の裏（gh_7-3_far.png。地図と同じ縦の 512 px）・壊れたノズル 2 種（ghruin12・13.png）。先に ghfleet.py・ghfleet.py run と、gunhazard_field.py 7-3・gunhazard_field.py /tmp/ghfleet_n17.st（どちらも /tmp へ）"""
+    """面 7-3：空（gh_7-3sky_far.png。画面に止まっている雲。VRAM の $5000 語の地図）・後ろの艦（gh_7-3ship_far.png）・海面の裏（gh_7-3_far.png。地図と同じ縦の 512 px）・壊れたノズル 2 種（ghruin12・13.png）。先に ghfleet.py・ghfleet.py run と、gunhazard_field.py 7-3・gunhazard_field.py /tmp/ghfleet_n17.st（どちらも /tmp へ）"""
     import struct
     from snesgfx import blocks, rgb555
     BG = os.path.join(ROOT, 'bg'); b = blocks(open('/tmp/ghfleet_n5.st', 'rb').read()); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
@@ -1460,6 +1460,7 @@ def fleet():
         q = np.unpackbits(V[0x6000 + (e & 0x3FF) * 16:][:16].reshape(8, 2, 1), axis=2); t = q[:, 0] + 2 * q[:, 1]; y, x = divmod(i, 32); t = t[:, ::-1] if e & 0x4000 else t; t = t[::-1] if e & 0x8000 else t
         for c in range(4): im[y * 8:y * 8 + 8, x * 8:x * 8 + 8][t == c] = (*rgb555(int(cg[(e >> 10 & 7) * 4 + c])), 255)
     Image.fromarray(np.roll(im, -1, 0)).save(os.path.join(BG, 'gh_7-3sky_far.png'))   # 画面の 1 行めは、絵の 2 行め（測）
+    st = open('/tmp/ghfleet_n5.st', 'rb').read(); i = st.find(b['PPU']); p = bytearray(b['PPU']); struct.pack_into('>H', p, 14 + 11, 0x5C00); Image.fromarray(bg.bgmap(st[:i] + bytes(p) + st[i + len(p):], 1)[0]).save(os.path.join(BG, 'gh_7-3ship_far.png'))   # 後ろの艦：水面より上の行だけ、2 枚目の背景の地図が $5C00 語に替わる（$2108 への HDMA）
     a = np.array(Image.open('/tmp/gh_7-3_far.png').convert('RGBA')); o = np.zeros((512, 256, 4), np.uint8); o[224:304] = a[176:256]; o[304:] = a[255, 0]; Image.fromarray(o).save(os.path.join(BG, 'gh_7-3_far.png'))   # 絵の縦は地図より 48 px 上（測）
     broke = Image.open('/tmp/gh_ghfleet_n17.png').convert('RGBA'); Image.open('/tmp/gh_7-3.png').save(os.path.join(BG, 'gh_7-3.png'))
     for i, (x, y) in ((12, (744, 184)), (13, (1112, 392))): paper([broke.crop((x - 24, y - 40, x + 24, y + 24))], f'ghruin{i}')

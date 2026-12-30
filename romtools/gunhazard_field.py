@@ -7,6 +7,8 @@
 弾が地形に当たると（$C3:2D4E）、$A1 の指す表（部品ごとに 1 バイト。0 は替わらない）が 0 でない升は、部品が 1 度だけ替わる。替わった後の番号は、同じ表の 0x300 から 2 バイトずつ。
   python3 romtools/gunhazard_field.py front 2-3 2-3a [左]    → 機体や弾より手前に出る所の型紙 gh_2-3a_front.png（assets/original/bg/。同じ所の地図 gh_2-3a.png と同じ大きさで、手前の点だけ白）。左は、地図の左の端（世界の px）
 原作の機体・敵・弾は、どれも優先 2 の物で描かれ、8 px の絵の札の優先の bit（$2000）が立った升の後ろに隠れる。
+  python3 romtools/gunhazard_field.py sky 状態.st 面の名前…    → 奥の景色の絵 gh_<面>_far.png（assets/original/bg/）の空を、画面の行ごとの色に塗り直す
+  python3 romtools/gunhazard_field.py veil 状態.st 光の名前 粒の名前    → 地面へ足される行ごとの光（画面の大きさ）と、同じ背景で流れる粒の模様（assets/original/sprites/gunhazard/）
 奥の景色は、始めの画面の 1 枚だけを出す。横へ送る面の奥の景色と、画面の行ごとの塗りは gunhazard_map.py。"""
 import collections
 import os
@@ -17,7 +19,7 @@ import numpy as np
 from PIL import Image
 
 import bg
-from gunhazard import WRAM, Game
+from gunhazard import WRAM, Game, data
 from gunhazard_map import right, tap
 from snesgfx import blocks, rgb555, tile4
 from valken_shots import ROOT
@@ -158,6 +160,48 @@ def front(stage, name, left=0):
     if mask.any(): Image.fromarray((np.dstack([mask] * 4) * 255).astype(np.uint8)).save(path + '_front.png')
 
 
+def tints(state):
+    """画面の行ごとに替わる色 {色の番号: [224 行の (赤, 緑, 青)。替わらない行は None]}。HDMA（$2121・$2122 へ 4 バイトずつ）の表から読む。表の始めは、計器の下の画面の行 23 に当たる（測）"""
+    b, out = blocks(state), {}; ram, d = b['RAM'], b['DMA']
+    rom = lambda bank, a: data[((bank & 0x3F) << 16 | a & 0xFFFF) % len(data)]
+    at = lambda bank, a: ram[(bank - 0x7E) << 16 | a & 0xFFFF] if bank in (0x7E, 0x7F) else rom(bank, a)
+    for i in range(8):
+        r = d[19 * i:19 * i + 19]
+        if r[5] != 3 or r[6] != 0x21: continue
+        bank, a, y = r[9], r[7] << 8 | r[8], 23
+        while y < 224 and (n := at(bank, a)):
+            each, rows = n > 128, n & 127 if n > 128 else n
+            src, q = (r[12], at(bank, a + 1) | at(bank, a + 2) << 8) if r[1] else (bank, a + 1)
+            for k in range(rows):
+                if y + k < 224: v = [at(src, q + 4 * k * each + t) for t in range(4)]; out.setdefault(v[0], [None] * 224)[y + k] = rgb555(v[2] | v[3] << 8)
+            y += rows; a += 3 if r[1] else 1 + 4 * (rows if each else 1)
+    return out
+
+
+def sky(state, *names):
+    """空の色：絵の空は、表の終わりの色 1 色で塗ってある。そこを行ごとの色にする（計器に隠れる行は、表の始めの色）"""
+    rows = max(tints(open(state, 'rb').read()).values(), key=lambda q: len({v for v in q if v})); have = [v for v in rows if v]; end = 23 + len(have); rows = [have[0]] * 23 + have
+    for n in names:
+        f = os.path.join(ROOT, 'bg', f'gh_{n}_far.png'); im = np.array(Image.open(f).convert('RGBA')); flat = (im[..., :3] == have[-1]).all(2)
+        for y in range(min(end, len(im))): im[y][flat[y]] = (*rows[y], 255)
+        Image.fromarray(im).save(f); print(n, '塗った点', int(flat[:end].sum()), rows[0], '→', rows[-1])
+
+
+def veil(state, light, grain):
+    """雪や砂の面の 3 枚目の背景（色の組 4）：番号 1・2 は地面へ足す光の濃淡（ほぼ同じ。開発版は間の値）、3 は流れる粒。どれも画面の下ほど明るい。粒の所は光の代わりに粒の色が足されるので、絵には光より明るい分だけを入れる"""
+    st = open(state, 'rb').read(); T = tints(st)
+    def rows(i):
+        out, last = [], (0, 0, 0)
+        for v in T[i]: last = v or last; out.append(last)
+        return np.array(out)
+    glow = (rows(0x11) + rows(0x12)) // 2; V = np.frombuffer(blocks(st)['VRA'], np.uint8); dots = np.zeros((256, 256), bool)
+    for i, e in enumerate(V.view('<u2')[0x5400:0x5800].tolist()):
+        q = np.unpackbits(V[0x6000 + (e & 0x3FF) * 16:][:16].reshape(8, 2, 1), axis=2); t = (q[:, 0] & q[:, 1]).astype(bool); y, x = divmod(i, 32)
+        dots[y * 8:y * 8 + 8, x * 8:x * 8 + 8] = t[::-1 if e & 0x8000 else 1, ::-1 if e & 0x4000 else 1]
+    OUT = os.path.join(ROOT, 'sprites', 'gunhazard'); im = np.zeros((224, 256, 4), np.uint8); im[..., 3] = 255; im[..., :3] = glow[:, None]; Image.fromarray(im).save(os.path.join(OUT, light + '.png'))
+    more = rows(0x13) - glow; peak = int(more.sum(1).argmax()); im = np.zeros((256, 256, 4), np.uint8); im[dots] = (*more[peak], 255); Image.fromarray(im).save(os.path.join(OUT, grain + '.png')); print('粒', int(dots.sum()), '光より明るい分', more[::12].tolist(), '一番の行', peak, '光', glow[::16].tolist())
+
+
 def main(stage, out, *span):
     im, solid, far = field(stage); stage = os.path.basename(stage).removesuffix('.st')
     left, right_, low = map(int, span or (0, im.shape[1], im.shape[0]))
@@ -168,4 +212,4 @@ def main(stage, out, *span):
 
 
 if __name__ == '__main__':
-    {'chip': chips, 'flow': flow, 'front': front}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])
+    {'chip': chips, 'flow': flow, 'front': front, 'sky': sky, 'veil': veil}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])
