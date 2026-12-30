@@ -1296,7 +1296,7 @@ def cave():
     waves = []
     for q in seen(900, 2350, 56):
         if not any((q[:32] == o[:32]).all() for o in waves): waves.append(q)
-    low = seen(900, 2440, 1)[0]; tall = np.concatenate([waves[0][:176], low[176:], low[:7]]); print('水のコマ', len(waves))
+    low = seen(900, 2440, 1)[0]; tall = np.concatenate([waves[0][:176], low[176:], low[:32]]); print('水のコマ', len(waves))
     Image.fromarray(np.concatenate([np.concatenate([q[:32], tall[32:]]) for q in waves], 1)).save(path)
     got = {}; p.e.load(open('/tmp/ghcave_go.st', 'rb').read()); p.e.step([]); carry(p, 700, 2225, 12)
     for f in range(40):   # 自機を水面へ落とす
@@ -1562,4 +1562,11 @@ def tunnel():
     for tag, i, n in (('boss', 6, 'bront'), ('down', 0, 'bront2'), ('down', 2, 'bront3')): Image.fromarray(np.load(f'/tmp/ghtun_{tag}_talk.npy')[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{n}.png'))
 
 
-if __name__ == '__main__': {'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def gate():
+    """面 7-8：地図・奥の海（gh_7-8・gh_7-8_far.png）と、壊れたゲート 3 種（ghruin20〜22.png：左に口・右に口・いちばん奥）。先に ghgate.py・ghgate.py run と、gunhazard_field.py 7-8・gunhazard_field.py /tmp/ghgate_n11.st（どちらも /tmp へ）"""
+    BG = os.path.join(ROOT, 'bg'); broke = Image.open('/tmp/gh_ghgate_n11.png').convert('RGBA')
+    for n in ('', '_far'): Image.open(f'/tmp/gh_7-8{n}.png').save(os.path.join(BG, f'gh_7-8{n}.png'))
+    for i, (x, y, l, t, r, b) in ((20, (856, 424, -40, -56, 8, 40)), (21, (1352, 488, -8, -56, 40, 40)), (22, (4472, 696, -40, -72, 8, 56))): paper([broke.crop((x + l, y + t, x + r, y + b))], f'ghruin{i}')
+
+
+if __name__ == '__main__': {'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
