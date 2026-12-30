@@ -1,4 +1,4 @@
-"""結末と、始まり（題字とデモ）を、原作の画面と音のまま動画にする（3 作品で 1 つ。設計の見直し 112・試作 612）。リポジトリの根で動かす。
+"""結末と、始まり（題字とデモ）を、原作の画面と音のまま動画にする（4 作品で 1 つ。設計の見直し 112・試作 612）。リポジトリの根で動かす。
   python3 -W ignore romtools/movies.py 名前     （名前：下の表 FILMS。assets/original/movie/名前.mp4 に書く）
 最後の面の状態から、成功の印を書いて結末へ進める。始め（画面に絵が出た f）から、終わりまでを撮る。得点の画面は入れない。
 始まりは、電源を入れてボタンを押さずに待つと流れる物。機械の題字のあとから、デモの終わりまで。
@@ -9,7 +9,7 @@ import numpy as np
 ST = 'assets/original/romdata/states/'
 
 class Retro:   # スーパーファミコン・メガドライブ
-    def __init__(s, which, st=None): from emu import Emu; s.e = Emu(which); st and s.e.load(open(ST + st, 'rb').read()); s.fps = 60.0988 if which == 'v' else 59.9227
+    def __init__(s, which, st=None): from emu import Emu; s.e = Emu(which); st and s.e.load(open(ST + st, 'rb').read()); s.fps = 59.9227 if which == 'l' else 60.0988
     def step(s, keys=()): s.e.step(list(keys)); s.au = s.e.em.get_audio().copy(); s.rate = int(s.e.em.get_audio_rate())
     def pic(s): return np.asarray(s.e.em.get_screen())
 class Saturn:
@@ -41,13 +41,19 @@ def leynos2():   # 任務 7 の終わりの印 $0602F9D0。終わりの会話は
         if f == 60: e.poke8(0x0602F9D0, 1)
         m.step(['A'] if f % 12 < 4 else [])
     show(m); return m
+def hazard():   # 原作に残るデバッグ画面（romtools/gunhazard.py）の SCENE（9 行下）で、7 つ右の ENDING を選ぶ。会話は A を押していなくても進む
+    from gunhazard import Game
+    m = Retro.__new__(Retro); m.e = Game().e; m.fps = 60.0988
+    for key, n in (('DOWN', 9), ('RIGHT', 7), ('START', 1)):
+        for _ in range(n): m.e.tap(key, 4, 6)
+    show(m); show(m); return m
 def boot(m, f, n):   # 電源を入れて f f 待ち、そのあと n 回目に絵が出る所から
     for _ in range(f): m.step()
     for _ in range(n): show(m)
     return m
-#  名前：[作り方, 終わりの決まり]。['dark', n]：n f より後に初めて真っ暗になる所、['len', n]：n f で切る（レイノスは最後の絵のまま、いつまでも終わらない）
-FILMS = {'v_open': [lambda: boot(Retro('v'), 0, 1), ['dark', 7500]], 'l_open': [lambda: boot(Retro('l'), 0, 2), ['dark', 5300]], 'l2_open': [lambda: boot(Saturn(), 950, 1), ['dark', 3900]],
-  'v_normal': [lambda: valken(0), ['dark', 10000]], 'v_both': [lambda: valken(1), ['dark', 10000]], 'l_end': [leynos, ['len', 9000]], 'l2_end': [leynos2, ['dark', 0]]}
+#  名前：[作り方, 終わりの決まり]。['dark', n]：n f より後に初めて真っ暗になる所、['len', n]：n f で切る（レイノスとガンハザードは最後の絵のまま、いつまでも終わらない）
+FILMS = {'v_open': [lambda: boot(Retro('v'), 0, 1), ['dark', 7500]], 'l_open': [lambda: boot(Retro('l'), 0, 2), ['dark', 5300]], 'l2_open': [lambda: boot(Saturn(), 950, 1), ['dark', 3900]], 'g_open': [lambda: boot(Retro('g'), 0, 2), ['dark', 11300]],
+  'v_normal': [lambda: valken(0), ['dark', 10000]], 'v_both': [lambda: valken(1), ['dark', 10000]], 'l_end': [leynos, ['len', 9000]], 'l2_end': [leynos2, ['dark', 0]], 'g_end': [hazard, ['len', 56700]]}
 
 def main(name):
     make, (how, after) = FILMS[name]; m = make(); h, w = m.pic().shape[:2]; z = 1 if h > 300 else 2; tmp = tempfile.mkdtemp(); vid, snd = tmp + '/v.mp4', tmp + '/a.wav'; out = 'assets/original/movie/%s.mp4' % name
@@ -55,7 +61,7 @@ def main(name):
     au, n = [], 0
     while not (n > after and (how == 'len' or dark(m))):
         a = np.ascontiguousarray(m.pic()); assert a.shape[:2] == (h, w), (n, a.shape); ff.stdin.write(a.tobytes()); m.step(); au.append(m.au); n += 1
-        if n > 26000: raise SystemExit('終わりが見つからない')
+        if how == 'dark' and n > 26000: raise SystemExit('終わりが見つからない')
     ff.stdin.close(); ff.wait(); au = np.concatenate(au).astype(np.int16)
     with wave.open(snd, 'wb') as q: q.setnchannels(2); q.setsampwidth(2); q.setframerate(m.rate); q.writeframes(au.tobytes())
     os.makedirs(os.path.dirname(out), exist_ok=True)
