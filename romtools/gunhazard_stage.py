@@ -47,7 +47,7 @@ from PIL import Image, ImageDraw
 import bg
 from gunhazard import WRAM, Game, data
 from gunhazard_map import ROUTE, cam, guard, right, tap
-from snesgfx import parse2, render2
+from snesgfx import parse2, render2, rgb555
 from valken_shots import ROOT
 
 VAN, FRIEND, ARK, FOE, BOX = 0x0E80, 0x0EC0, 0x0F40, 0x0F80, 0x1180   # 枠：トレーラー・レロス・アーク・緑の敵機・壊せる箱
@@ -584,6 +584,14 @@ def recolor(p, src, name, mark, step, n):
                 if np.array_equal(q[..., 3] > 0, c[..., 3] > 0): pair.update(zip(map(tuple, c[c[..., 3] > 0]), map(tuple, q[c[..., 3] > 0])))
     out = G.copy(); lack = {tuple(c) for c in G[G[..., 3] > 0]} - set(pair) - GLOW; assert not lack, lack
     for c, d in pair.items(): out[(G == c).all(-1)] = d
+    Image.fromarray(out).save(os.path.join(OUT, name + '.png'))
+
+
+def repaint(src, old, new, name):
+    """色の組だけの違う敵を、色の表の番号で塗り替える（同じ姿のコマが写せない時）。old・new：[エミュレータの状態, 色の並ぶ組]"""
+    look = lambda f, i: [rgb555(int(v)) for v in parse2(open(f, 'rb').read())['cg'][16 * i + 1:16 * i + 16]]; a, b = look(*old), look(*new)
+    G = np.array(Image.open(os.path.join(OUT, src + '.png')).convert('RGBA')); out = G.copy()
+    for c in {tuple(int(v) for v in q[:3]) for q in G[G[..., 3] > 0]}: out[(G[..., :3] == c).all(-1) & (G[..., 3] > 0), :3] = b[a.index(c)]
     Image.fromarray(out).save(os.path.join(OUT, name + '.png'))
 
 
@@ -1827,4 +1835,10 @@ def bombard():
     for src, foe in (('ghshd', 0xAF46), ('ghbmr', 0xBB7F)): p.e.load(open('/tmp/ghbomb_5.st', 'rb').read()); recolor(p, src, src + 'v', foe, go, 3000)
 
 
-if __name__ == '__main__': {'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def galza():
+    """面 9-3（ガルツァの基地）：妨害電波の装置の壊れた跡（ghruin24.png）と、紫の大きい機体（ghbigv.png）。先に ghgalza.py と、gunhazard_field.py を /tmp/ghamaz_8.st で（出力は引数のフォルダ）"""
+    paper([Image.open(os.path.join(sys.argv[2], 'gh_ghamaz_8.png')).convert('RGBA').crop((1344, 304, 1456, 400))], 'ghruin24')
+    repaint('ghbig', ('/tmp/gh43_4-3D.st', 14), ('/tmp/ghamaz_8.st', 14), 'ghbigv')
+
+
+if __name__ == '__main__': {'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
